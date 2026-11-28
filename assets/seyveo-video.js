@@ -21,7 +21,22 @@
  input.placeholder='Название или ссылка';
  const field=document.createElement('div');field.className='sv-video-search-field';input.before(field);
  const lens=document.createElement('span');lens.setAttribute('aria-hidden','true');lens.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.4 15.4 4.8 4.8"/></svg>';field.append(lens,input);
- const style=document.createElement('style');style.id='svVideoSharedPolishV8';style.textContent=`
+ const header=page.querySelector('.sv-video-header'),summary=more?.querySelector('summary'),menu=more?.querySelector('.sv-video-saved'),disclaimer=more?.querySelector('.sv-video-disclaimer');
+ const glyph=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>';
+ const decorate=(node,label,d)=>{if(!node)return;node.innerHTML=glyph(d);const span=document.createElement('span');span.textContent=label;node.append(span)};
+ if(summary&&header&&menu){
+  summary.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.45"/><circle cx="12" cy="12" r="1.45"/><circle cx="19" cy="12" r="1.45"/></svg>';
+  summary.setAttribute('aria-label','Действия с видео');header.append(more);
+  decorate(save,'Сохранить ссылку','M6 4h12v17l-6-4-6 4z');
+  decorate(resume,'Открыть сохранённое','M4 12a8 8 0 1 1 2.4 5.7M4 5v7h7M12 8v4l3 2');
+  decorate(forget,'Удалить сохранённое','M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 10v7m4-7v7');forget.classList.add('sv-video-destructive');
+  decorate(external,'Открыть в YouTube','M13 4h7v7m0-7L10 14M10 5H5v15h15v-5');
+  if(disclaimer){disclaimer.textContent='Некоторые видео доступны только на YouTube. При сворачивании просмотр останавливается.';menu.append(disclaimer)}
+  document.addEventListener('pointerdown',e=>{if(more.open&&!more.contains(e.target))more.open=false},true);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&more.open){more.open=false;summary.focus()}});
+  menu.addEventListener('click',e=>{if(e.target.closest('button,a'))more.open=false});
+ }
+ const style=document.createElement('style');style.id='svVideoSharedPolishV9';style.textContent=`
 html:root.sv-video-screen body #sayviVideoPage{gap:12px!important;padding-top:0!important;padding-left:14px!important;padding-right:14px!important}
 html:root body #sayviVideoPage .sv-video-header{position:sticky!important;top:0;z-index:5;display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;min-height:56px!important;margin:0 -14px 0!important;padding:0 14px!important;box-sizing:border-box;border:0!important;border-bottom:1px solid var(--soft-line,rgba(0,0,0,.06))!important;background:var(--sv-white-pearl-solid,#f7f7f8);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 html:root[data-theme="dark"] body #sayviVideoPage .sv-video-header{background:rgba(28,28,30,.86)}
@@ -47,6 +62,25 @@ html:root[data-theme].sv-video-screen body #sayviVideoPage>.sv-video-header #say
 html:root[data-theme].sv-video-screen body #sayviVideoPage>.sv-video-header #sayviVideoBack svg{fill:none!important;stroke:currentColor!important;opacity:1!important;filter:none!important}
 html:root[data-theme].sv-video-screen body #sayviVideoPage .sv-video-form{border:0!important;box-shadow:none!important;margin-top:0!important}
 html:root[data-theme].sv-video-screen body #sayviVideoPage .sv-video-form::before,html:root[data-theme].sv-video-screen body #sayviVideoPage .sv-video-form::after{content:none!important;display:none!important}
+
+/* Keep the actual YouTube iframe untouched. All app actions live in the header. */
+html:root[data-theme].sv-video-screen body #sayviVideoPage{gap:9px!important;overflow-y:auto!important;scroll-padding-bottom:110px!important;padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))!important}
+html:root body #sayviVideoPage>.sv-video-header{flex:0 0 auto;overflow:visible!important}
+html:root body #sayviVideoPage .sv-video-form,html:root body #sayviVideoPage .sv-video-player{flex:0 0 auto}
+html:root body #sayviVideoPage .sv-video-player{border-radius:12px!important;min-height:200px;aspect-ratio:16/9}
+html:root body #sayviVideoPage .sv-video-hint{margin:0 2px 4px!important}
+html:root body #sayviVideoPage.sv-video-loaded .sv-video-hint{display:none!important}
+html:root body #sayviVideoPage>.sv-video-header>#sayviVideoMore{position:relative;grid-column:3;grid-row:1;justify-self:end;width:44px;height:44px;margin:0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:var(--text)}
+html:root body #sayviVideoPage #sayviVideoMore>summary{display:grid!important;place-items:center;box-sizing:border-box;width:44px;height:44px;min-height:44px;padding:0!important;margin:0!important;background:transparent!important;border:0!important;box-shadow:none!important;color:var(--text);list-style:none}
+#sayviVideoPage #sayviVideoMore>summary::after,#sayviVideoPage #sayviVideoMore>summary::-webkit-details-marker{display:none!important;content:none!important}
+#sayviVideoPage #sayviVideoMore>summary svg{width:22px;height:22px}
+html:root body #sayviVideoPage #sayviVideoMore>.sv-video-saved{position:absolute;right:0;top:calc(100% + 5px);z-index:10;display:grid;gap:0;box-sizing:border-box;width:min(254px,calc(100vw - 32px));margin:0!important;padding:5px 12px!important;border-radius:20px;border:1px solid var(--soft-line,#8883);background:var(--sv-white-pearl-menu-face,rgba(247,248,250,.95));-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 4px 15px #0001;color:var(--text)}
+html:root[data-theme="dark"] body #sayviVideoPage #sayviVideoMore>.sv-video-saved{background:rgba(28,28,30,.96)}
+html:root body #sayviVideoPage #sayviVideoMore:not([open])>.sv-video-saved{display:none!important}
+html:root body #sayviVideoPage #sayviVideoMore .sv-video-saved>:is(button,a):not([hidden]){display:grid!important;grid-template-columns:20px minmax(0,1fr);align-items:center;gap:10px;width:100%;min-height:44px!important;margin:0!important;padding:0 4px!important;border:0!important;border-bottom:1px solid var(--soft-line,#8882)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;transform:none!important;text-align:left!important;font-size:14px!important;font-weight:400!important;text-decoration:none!important;color:var(--text)!important}
+#sayviVideoPage #sayviVideoMore .sv-video-saved svg{width:20px;height:20px}
+html:root body #sayviVideoPage #sayviVideoMore .sv-video-saved>.sv-video-destructive:not([hidden]){color:#e5484d!important}
+html:root body #sayviVideoPage #sayviVideoMore .sv-video-disclaimer{margin:7px 4px!important;font-size:11px!important;line-height:1.35;color:var(--secondary)}
 `;document.head.append(style);
  const KEY='seyveo-video-saved-link-v1';
  const SAMPLE='M7lc1UVf-VE'; // Example used in the official YouTube IFrame docs.
@@ -77,6 +111,7 @@ html:root[data-theme].sv-video-screen body #sayviVideoPage .sv-video-form::befor
   playingFrame.remove();
   playingFrame=null;
   screen.hidden=true;
+  page.classList.remove('sv-video-loaded');
   screen.replaceChildren();
  }
  function choose(id){
@@ -109,7 +144,8 @@ html:root[data-theme].sv-video-screen body #sayviVideoPage .sv-video-form::befor
    if(frame===playingFrame)message('');
   },{once:true});
   screen.hidden=false;
-  if(more)more.open=true;
+  page.classList.add('sv-video-loaded');
+  if(more)more.open=false;
   screen.append(frame);
   playingFrame=frame;
   message('');
@@ -125,6 +161,7 @@ html:root[data-theme].sv-video-screen body #sayviVideoPage .sv-video-form::befor
    for(const [key,value] of Object.entries({background:'transparent','background-image':'none',border:'0','box-shadow':'none',filter:'none','backdrop-filter':'none','-webkit-backdrop-filter':'none',transform:'none',opacity:'1','border-radius':'0',color:'var(--text)'}))back.style.setProperty(key,value,'important');
   }
   if(!inside){
+   if(more)more.open=false;
    dispose();
    watch.textContent='Найти на YouTube';
    if(lastKnownHash==='#sayvi-video')message('');
@@ -167,7 +204,7 @@ html:root[data-theme].sv-video-screen body #sayviVideoPage .sv-video-form::befor
  });
  save?.addEventListener('click',()=>{
   if(!chosen)return;
-  try{localStorage.setItem(KEY,chosen);message('Сохранила ссылку на этом устройстве. Само видео не скачивается.')}
+  try{localStorage.setItem(KEY,chosen);message('Ссылка сохранена.')}
   catch{message('Не удалось сохранить ссылку на этом устройстве.')}
   setExternal();
  });
@@ -180,7 +217,7 @@ html:root[data-theme].sv-video-screen body #sayviVideoPage .sv-video-form::befor
  forget?.addEventListener('click',()=>{
   try{localStorage.removeItem(KEY)}catch{}
   setExternal();
-  message('Сохранённая ссылка удалена с этого устройства.');
+  message('Ссылка удалена.');
  });
  document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&playingFrame){
