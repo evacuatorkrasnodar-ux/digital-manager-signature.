@@ -21,7 +21,7 @@
  input.placeholder='Название или ссылка';
  const field=document.createElement('div');field.className='sv-video-search-field';input.before(field);
  const lens=document.createElement('span');lens.setAttribute('aria-hidden','true');lens.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.4 15.4 4.8 4.8"/></svg>';field.append(lens,input);
- const style=document.createElement('style');style.id='svVideoSharedPolishV7';style.textContent=`
+ const style=document.createElement('style');style.id='svVideoSharedPolishV8';style.textContent=`
 html:root.sv-video-screen body #sayviVideoPage{gap:12px!important;padding-top:0!important;padding-left:14px!important;padding-right:14px!important}
 html:root body #sayviVideoPage .sv-video-header{position:sticky!important;top:0;z-index:5;display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;min-height:56px!important;margin:0 -14px 0!important;padding:0 14px!important;box-sizing:border-box;border:0!important;border-bottom:1px solid var(--soft-line,rgba(0,0,0,.06))!important;background:var(--sv-white-pearl-solid,#f7f7f8);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 html:root[data-theme="dark"] body #sayviVideoPage .sv-video-header{background:rgba(28,28,30,.86)}
@@ -38,6 +38,15 @@ html:root body #sayviVideoPage .sv-video-search-field input{flex:1;min-width:0;w
 html:root body #sayviVideoPage #sayviVideoWatch{min-height:44px!important;padding:0 4px!important;border:0!important;box-shadow:none!important;background:transparent!important;color:#007aff!important;font-size:14px!important;font-weight:500!important;text-decoration:none!important}
 #sayviVideoPage .sv-video-hint{margin:0 2px!important;font-size:12px!important;line-height:1.45;color:var(--secondary)}
 #sayviVideoPage #sayviVideoExample[hidden]{display:none!important}
+
+html:root[data-theme].sv-video-screen body #sayviVideoPage{padding-top:0!important;gap:12px!important}
+html:root[data-theme].sv-video-screen body #sayviVideoPage>.sv-video-header{min-height:60px!important;margin-top:0!important;border:0!important;box-shadow:none!important;border-radius:0!important;background:var(--sv-white-pearl-header-face,rgba(247,247,248,.75))!important;-webkit-backdrop-filter:blur(18px) saturate(115%)!important;backdrop-filter:blur(18px) saturate(115%)!important}
+html:root[data-theme="dark"].sv-video-screen body #sayviVideoPage>.sv-video-header{background:rgba(28,28,30,.8)!important}
+html:root[data-theme].sv-video-screen body #sayviVideoPage>.sv-video-header::before,html:root[data-theme].sv-video-screen body #sayviVideoPage>.sv-video-header::after,html:root[data-theme].sv-video-screen body #sayviVideoPage #sayviVideoBack::before,html:root[data-theme].sv-video-screen body #sayviVideoPage #sayviVideoBack::after{content:none!important;display:none!important}
+html:root[data-theme].sv-video-screen body #sayviVideoPage>.sv-video-header #sayviVideoBack{background:none!important;box-shadow:none!important;border:0!important;filter:none!important;transform:none!important}
+html:root[data-theme].sv-video-screen body #sayviVideoPage>.sv-video-header #sayviVideoBack svg{fill:none!important;stroke:currentColor!important;opacity:1!important;filter:none!important}
+html:root[data-theme].sv-video-screen body #sayviVideoPage .sv-video-form{border:0!important;box-shadow:none!important;margin-top:0!important}
+html:root[data-theme].sv-video-screen body #sayviVideoPage .sv-video-form::before,html:root[data-theme].sv-video-screen body #sayviVideoPage .sv-video-form::after{content:none!important;display:none!important}
 `;document.head.append(style);
  const KEY='seyveo-video-saved-link-v1';
  const SAMPLE='M7lc1UVf-VE'; // Example used in the official YouTube IFrame docs.
@@ -110,6 +119,11 @@ html:root body #sayviVideoPage #sayviVideoWatch{min-height:44px!important;paddin
  function route(){
   const inside=location.hash==='#sayvi-video';
   document.documentElement.classList.toggle('sv-video-screen',inside);
+  if(inside&&back){
+   back.classList.remove('sv-nav-back','sv-nav-arrow','sv-header-material-circle');
+   back.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>';
+   for(const [key,value] of Object.entries({background:'transparent','background-image':'none',border:'0','box-shadow':'none',filter:'none','backdrop-filter':'none','-webkit-backdrop-filter':'none',transform:'none',opacity:'1','border-radius':'0',color:'var(--text)'}))back.style.setProperty(key,value,'important');
+  }
   if(!inside){
    dispose();
    watch.textContent='Найти на YouTube';
