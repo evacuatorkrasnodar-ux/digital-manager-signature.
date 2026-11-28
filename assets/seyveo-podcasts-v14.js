@@ -8,7 +8,7 @@ const KEY='seyveo-podcasts-v1';
 // Dedicated viewport layer; independent of the music page's grid and dock.
 const overlay=document.createElement('section');overlay.id='svPodcastViewport';overlay.hidden=true;overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','Плеер подкаста');
 const notice=document.createElement('p');notice.id='svPodcastViewportNotice';notice.hidden=true;notice.setAttribute('role','status');
-const polish=document.createElement('style');polish.id='svPodcastPlayerPolishV28';polish.textContent=`
+const polish=document.createElement('style');polish.id='svPodcastPlayerPolishV29';polish.textContent=`
 html body #svPodcastViewport[hidden],html body #svPodcastViewport [hidden]{display:none!important}
 html body #svPodcastViewport:not([hidden]){display:block!important;position:fixed!important;inset:0!important;z-index:2147483000!important;overflow:hidden!important;background:#151515!important;color:#fff!important;isolation:isolate;--text:#fff;--secondary:#ffffffa8;--soft-line:#ffffff38}
 html body #svPodcastViewport #svPodcastPlayer:not([hidden]){position:relative!important;display:flex!important;flex-direction:column!important;justify-content:flex-end!important;align-items:stretch!important;gap:14px!important;width:100%!important;height:100%!important;min-height:0!important;max-width:none!important;margin:0!important;padding:0 24px calc(22px + env(safe-area-inset-bottom,0px))!important;box-sizing:border-box!important;overflow-y:auto!important;border:0!important;border-radius:0!important;background:#151515!important;box-shadow:none!important;color:#fff!important}
@@ -235,6 +235,29 @@ html body #svPodcastViewport .sv-podcast-bottom-tools{display:grid!important;gri
 #svPodcastViewport .sv-podcast-transcript-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
 html body #svPodcastViewport .sv-podcast-transcript-head button{width:44px;height:44px;min-height:44px!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:#fff!important;font-size:23px}
 #svPodcastViewport .sv-podcast-transcript-copy{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.55;color:#f5f5f7}
+
+/* Continuous artwork backdrop. Keep every playback control and its position unchanged. */
+html body #svPodcastViewport:not([hidden]),html body #svPodcastViewport #svPodcastPlayer:not([hidden]),html body #svPodcastViewport #svPodcastFullCover{background:#151515!important}
+html body #svPodcastViewport #svPodcastFullCover .sv-podcast-art.has-cover{background:#151515!important;isolation:isolate}
+html body #svPodcastViewport #svPodcastFullCover .sv-podcast-art.has-cover .sv-podcast-art-ambient{
+ position:absolute!important;inset:-8% -10% -8%!important;width:120%!important;height:116%!important;max-height:none!important;
+ object-fit:cover!important;object-position:center 55%!important;filter:blur(36px) saturate(.85);opacity:.48;pointer-events:none;
+ -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 38%,rgba(0,0,0,.8) 60%,transparent 100%);
+ mask-image:linear-gradient(to bottom,#000 0%,#000 38%,rgba(0,0,0,.8) 60%,transparent 100%)
+}
+html body #svPodcastViewport #svPodcastFullCover .sv-podcast-art.has-cover .sv-podcast-art-main{
+ position:relative!important;z-index:1;display:block!important;width:100%!important;height:auto!important;max-height:100%!important;
+ object-fit:contain!important;object-position:center top!important;
+ -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 64%,rgba(0,0,0,.98) 72%,rgba(0,0,0,.76) 82%,rgba(0,0,0,.32) 93%,transparent 100%);
+ mask-image:linear-gradient(to bottom,#000 0%,#000 64%,rgba(0,0,0,.98) 72%,rgba(0,0,0,.76) 82%,rgba(0,0,0,.32) 93%,transparent 100%)
+}
+html body #svPodcastViewport #svPodcastFullCover::after{
+ z-index:2;background:linear-gradient(to bottom,rgba(0,0,0,.25) 0%,transparent 10%,transparent 53%,rgba(21,21,21,.28) 72%,rgba(21,21,21,.83) 91%,#151515 100%);pointer-events:none
+}
+html body #svPodcastViewport #svPodcastFullCover .sv-podcast-art.is-low-res,html body #svPodcastViewport #svPodcastFullCover .sv-podcast-art:not(.has-cover):not(.is-low-res){
+ background:radial-gradient(ellipse at 50% 24%,#333740 0%,#22252b 34%,#151515 82%)!important
+}
+@media(min-width:650px){html body #svPodcastViewport #svPodcastFullCover .sv-podcast-art.has-cover .sv-podcast-art-ambient{-webkit-mask-image:radial-gradient(ellipse at 50% 32%,#000 0%,rgba(0,0,0,.85) 35%,transparent 78%);mask-image:radial-gradient(ellipse at 50% 32%,#000 0%,rgba(0,0,0,.85) 35%,transparent 78%)}}
 `;document.head.appendChild(polish);
 overlay.append(player);player.append(notice);document.body.append(overlay);
 const speedSelect=get('svPodcastSpeed'),sleepSelect=get('svPodcastSleep'),transport=player.querySelector('.sv-podcast-transport');
