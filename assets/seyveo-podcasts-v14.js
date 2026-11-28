@@ -8,7 +8,7 @@ const KEY='seyveo-podcasts-v1';
 // Dedicated viewport layer; independent of the music page's grid and dock.
 const overlay=document.createElement('section');overlay.id='svPodcastViewport';overlay.hidden=true;overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','Плеер подкаста');
 const notice=document.createElement('p');notice.id='svPodcastViewportNotice';notice.hidden=true;notice.setAttribute('role','status');
-const polish=document.createElement('style');polish.id='svPodcastPlayerPolishV29';polish.textContent=`
+const polish=document.createElement('style');polish.id='svPodcastPlayerPolishV30';polish.textContent=`
 html body #svPodcastViewport[hidden],html body #svPodcastViewport [hidden]{display:none!important}
 html body #svPodcastViewport:not([hidden]){display:block!important;position:fixed!important;inset:0!important;z-index:2147483000!important;overflow:hidden!important;background:#151515!important;color:#fff!important;isolation:isolate;--text:#fff;--secondary:#ffffffa8;--soft-line:#ffffff38}
 html body #svPodcastViewport #svPodcastPlayer:not([hidden]){position:relative!important;display:flex!important;flex-direction:column!important;justify-content:flex-end!important;align-items:stretch!important;gap:14px!important;width:100%!important;height:100%!important;min-height:0!important;max-width:none!important;margin:0!important;padding:0 24px calc(22px + env(safe-area-inset-bottom,0px))!important;box-sizing:border-box!important;overflow-y:auto!important;border:0!important;border-radius:0!important;background:#151515!important;box-shadow:none!important;color:#fff!important}
@@ -258,6 +258,40 @@ html body #svPodcastViewport #svPodcastFullCover .sv-podcast-art.is-low-res,html
  background:radial-gradient(ellipse at 50% 24%,#333740 0%,#22252b 34%,#151515 82%)!important
 }
 @media(min-width:650px){html body #svPodcastViewport #svPodcastFullCover .sv-podcast-art.has-cover .sv-podcast-art-ambient{-webkit-mask-image:radial-gradient(ellipse at 50% 32%,#000 0%,rgba(0,0,0,.85) 35%,transparent 78%);mask-image:radial-gradient(ellipse at 50% 32%,#000 0%,rgba(0,0,0,.85) 35%,transparent 78%)}}
+
+/* Align the podcast mini player to the shared music dock and its glass. */
+html:root.sv-music-screen.sv-music-browse body #svPodcastMini:not([hidden]){
+ position:fixed!important;z-index:29!important;box-sizing:border-box!important;
+ left:max(clamp(14px,5vw,22px),env(safe-area-inset-left,0px))!important;
+ right:max(clamp(14px,5vw,22px),env(safe-area-inset-right,0px))!important;
+ top:auto!important;bottom:calc(max(8px,calc(env(safe-area-inset-bottom,0px) - 14px)) + 70px)!important;
+ width:auto!important;max-width:none!important;margin:0!important;transform:none!important;
+ height:56px!important;min-height:56px!important;max-height:56px!important;padding:0 8px!important;
+ gap:0!important;align-items:center!important
+}
+html:root[data-theme="light"][data-theme].sv-music-screen.sv-music-browse body #svPodcastMini:not([hidden]){
+ background:var(--sv-silver-dock-face,var(--sv-white-pearl-floating-dock))!important;
+ background-image:var(--sv-silver-dock-glint,none)!important;
+ -webkit-backdrop-filter:var(--sv-silver-dock-filter,blur(20px))!important;
+ backdrop-filter:var(--sv-silver-dock-filter,blur(20px))!important;
+ border:var(--sv-silver-dock-edge,1px solid rgba(255,255,255,.55))!important;
+ box-shadow:var(--sv-silver-dock-shadow,none)!important;color:#29343c!important
+}
+html:root.sv-music-screen.sv-music-browse body #svPodcastMini button{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;flex:0 0 44px;transform:none!important;color:inherit!important}
+html:root.sv-music-screen.sv-music-browse body #svPodcastMini #svPodcastMiniOpen{width:auto!important;min-width:0!important;flex:1 1 0;gap:8px;overflow:hidden}
+#svPodcastMiniArt{flex:0 0 40px}
+#svPodcastMiniArt .sv-podcast-art{width:40px;height:40px;border-radius:8px}
+#svPodcastMini .sv-podcast-mini-copy{flex:1;min-width:0;gap:3px}
+#svPodcastMini strong{font-size:13px;font-weight:550;letter-spacing:-.015em}
+#svPodcastMini small{font-size:12px;font-weight:400}
+html:root[data-theme="light"] #svPodcastMini small{color:#4d5963!important}
+#svPodcastMiniToggle svg{width:24px;height:24px}
+#svPodcastMiniForward svg{width:26px;height:26px}
+html:root.sv-podcast-mini-active.sv-music-screen.sv-music-browse body #sayviMusicPage{
+ padding-bottom:calc(max(8px,calc(env(safe-area-inset-bottom,0px) - 14px)) + 144px)!important;
+ scroll-padding-bottom:calc(max(8px,calc(env(safe-area-inset-bottom,0px) - 14px)) + 144px)!important
+}
+@media(prefers-reduced-transparency:reduce){html:root[data-theme="light"][data-theme].sv-music-screen.sv-music-browse body #svPodcastMini:not([hidden]){background:#eef0f2!important;background-image:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
 `;document.head.appendChild(polish);
 overlay.append(player);player.append(notice);document.body.append(overlay);
 const speedSelect=get('svPodcastSpeed'),sleepSelect=get('svPodcastSleep'),transport=player.querySelector('.sv-podcast-transport');
