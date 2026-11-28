@@ -8,7 +8,7 @@ const KEY='seyveo-podcasts-v1';
 // Dedicated viewport layer; independent of the music page's grid and dock.
 const overlay=document.createElement('section');overlay.id='svPodcastViewport';overlay.hidden=true;overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','Плеер подкаста');
 const notice=document.createElement('p');notice.id='svPodcastViewportNotice';notice.hidden=true;notice.setAttribute('role','status');
-const polish=document.createElement('style');polish.id='svPodcastPlayerPolishV30';polish.textContent=`
+const polish=document.createElement('style');polish.id='svPodcastPlayerPolishV31';polish.textContent=`
 html body #svPodcastViewport[hidden],html body #svPodcastViewport [hidden]{display:none!important}
 html body #svPodcastViewport:not([hidden]){display:block!important;position:fixed!important;inset:0!important;z-index:2147483000!important;overflow:hidden!important;background:#151515!important;color:#fff!important;isolation:isolate;--text:#fff;--secondary:#ffffffa8;--soft-line:#ffffff38}
 html body #svPodcastViewport #svPodcastPlayer:not([hidden]){position:relative!important;display:flex!important;flex-direction:column!important;justify-content:flex-end!important;align-items:stretch!important;gap:14px!important;width:100%!important;height:100%!important;min-height:0!important;max-width:none!important;margin:0!important;padding:0 24px calc(22px + env(safe-area-inset-bottom,0px))!important;box-sizing:border-box!important;overflow-y:auto!important;border:0!important;border-radius:0!important;background:#151515!important;box-shadow:none!important;color:#fff!important}
@@ -292,6 +292,14 @@ html:root.sv-podcast-mini-active.sv-music-screen.sv-music-browse body #sayviMusi
  scroll-padding-bottom:calc(max(8px,calc(env(safe-area-inset-bottom,0px) - 14px)) + 144px)!important
 }
 @media(prefers-reduced-transparency:reduce){html:root[data-theme="light"][data-theme].sv-music-screen.sv-music-browse body #svPodcastMini:not([hidden]){background:#eef0f2!important;background-image:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
+
+/* Compact catalogue start, without moving or restyling the shared glass header. */
+html:root.sv-music-screen.sv-music-browse:not(.sv-podcast-full-open) body #sayviMusicPage[data-music-view="podcasts"] #svMusicPodcasts:not(.sv-podcast-search-active):not(.sv-podcast-manual-active){
+ padding-top:4px!important;margin-top:0!important
+}
+#svMusicPodcasts #svPodcastResume:empty{display:none!important}
+#svMusicPodcasts #svPodcastResume>.sv-podcast-heading:first-child{margin-top:5px!important}
+#svMusicPodcasts #svPodcastResume:not(:empty){margin-top:0!important}
 `;document.head.appendChild(polish);
 overlay.append(player);player.append(notice);document.body.append(overlay);
 const speedSelect=get('svPodcastSpeed'),sleepSelect=get('svPodcastSleep'),transport=player.querySelector('.sv-podcast-transport');
