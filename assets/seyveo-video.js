@@ -13,6 +13,32 @@
   forget=$('sayviVideoForget'),external=$('sayviVideoExternal'),
   more=$('sayviVideoMore');
  if(!core||!page||!form||!input||!screen||!status)return;
+ // Use the same quiet header and smart input language as other SEYVEO sections.
+ const title=page.querySelector('.sv-video-header h1');if(title)title.textContent='YouTube';
+ if(back)back.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>';
+ const hint=page.querySelector('.sv-video-hint');if(hint)hint.textContent='Поиск откроется в YouTube. Видео по ссылке можно смотреть здесь.';
+ if(demo)demo.hidden=true;
+ input.placeholder='Название или ссылка';
+ const field=document.createElement('div');field.className='sv-video-search-field';input.before(field);
+ const lens=document.createElement('span');lens.setAttribute('aria-hidden','true');lens.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.4 15.4 4.8 4.8"/></svg>';field.append(lens,input);
+ const style=document.createElement('style');style.id='svVideoSharedPolishV7';style.textContent=`
+html:root.sv-video-screen body #sayviVideoPage{gap:12px!important;padding-top:0!important;padding-left:14px!important;padding-right:14px!important}
+html:root body #sayviVideoPage .sv-video-header{position:sticky!important;top:0;z-index:5;display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;min-height:56px!important;margin:0 -14px 0!important;padding:0 14px!important;box-sizing:border-box;border:0!important;border-bottom:1px solid var(--soft-line,rgba(0,0,0,.06))!important;background:var(--sv-white-pearl-solid,#f7f7f8);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+html:root[data-theme="dark"] body #sayviVideoPage .sv-video-header{background:rgba(28,28,30,.86)}
+html:root body #sayviVideoPage .sv-video-header h1{grid-column:2;grid-row:1;margin:0!important;font-size:17px!important;font-weight:600!important;letter-spacing:0!important;line-height:1.2;color:var(--text);text-align:center}
+html:root body #sayviVideoPage #sayviVideoBack{position:static!important;grid-column:1;grid-row:1;display:grid!important;place-items:center;align-self:center;width:44px!important;height:44px!important;min-height:44px!important;min-width:44px!important;margin:0!important;padding:0!important;background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;transform:none!important;color:var(--text)!important}
+html:root body #sayviVideoPage #sayviVideoBack::before,html:root body #sayviVideoPage #sayviVideoBack::after{display:none!important;content:none!important}
+html:root body #sayviVideoPage #sayviVideoBack svg{width:22px;height:22px}
+#sayviVideoPage .sv-video-form{gap:4px}
+#sayviVideoPage .sv-video-search-field{display:flex;align-items:center;min-height:44px;padding:0 12px;gap:8px;box-sizing:border-box;background:var(--card2,var(--card,#f3f4f5));border:1px solid var(--soft-line,rgba(0,0,0,.08));border-radius:24px;color:var(--secondary)}
+#sayviVideoPage .sv-video-search-field>span{display:grid;place-items:center;flex:0 0 20px}
+#sayviVideoPage .sv-video-search-field svg{width:20px;height:20px}
+html:root body #sayviVideoPage .sv-video-search-field input{flex:1;min-width:0;width:100%;min-height:44px!important;padding:0!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;font-size:16px!important}
+#sayviVideoPage .sv-video-primary-actions{justify-content:flex-end;margin:0}
+html:root body #sayviVideoPage #sayviVideoWatch{min-height:44px!important;padding:0 4px!important;border:0!important;box-shadow:none!important;background:transparent!important;color:#007aff!important;font-size:14px!important;font-weight:500!important;text-decoration:none!important}
+#sayviVideoPage .sv-video-hint{margin:0 2px!important;font-size:12px!important;line-height:1.45;color:var(--secondary)}
+#sayviVideoPage #sayviVideoExample[hidden]{display:none!important}
+`;document.head.append(style);
  const KEY='seyveo-video-saved-link-v1';
  const SAMPLE='M7lc1UVf-VE'; // Example used in the official YouTube IFrame docs.
  let chosen=null,playingFrame=null,lastRoute='',lastKnownHash='';
