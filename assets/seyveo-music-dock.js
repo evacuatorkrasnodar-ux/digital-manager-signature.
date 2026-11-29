@@ -354,7 +354,7 @@ function init(){
   if(view==='library'){
    const title=get('svLibraryCollectionTitle'),count=get('svLibraryCollectionCount'),sort=get('svLibrarySort');
    if(title?.firstChild)title.firstChild.textContent=libraryModes[libraryMode]+' ';
-   if(count){count.hidden=libraryMode==='playlists';count.textContent=libraryMode==='playlists'?'':String(libraryMode==='tracks'?library.length:new Set(library.map(libraryGroup)).size)}
+   if(count){count.hidden=false;count.textContent=String(libraryMode==='playlists'?personalLists.length+smartLists(library).length:libraryMode==='tracks'?library.length:new Set(library.map(libraryGroup)).size)}
    if(sort)sort.hidden=libraryMode==='playlists';
    if(sort){sort.querySelector('span').textContent=librarySorts[librarySort];sort.setAttribute('aria-label','Сортировка: '+librarySorts[librarySort]+'. Нажмите для смены порядка')}
    for(const btn of page.querySelectorAll('[data-library-mode]'))btn.setAttribute('aria-pressed',String(btn.dataset.libraryMode===libraryMode));
