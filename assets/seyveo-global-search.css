@@ -179,3 +179,12 @@ html.sv-global-search-open #sayviMusicMini{
 #svGlobalSearch .sv-knowledge-album{display:flex;align-items:center;gap:7px;min-height:44px;border-bottom:1px solid rgba(135,145,155,.15);color:inherit;text-decoration:none;font-size:13.5px;line-height:1.4;overflow-wrap:anywhere}
 #svGlobalSearch .sv-knowledge-album::after{content:"›";margin-left:auto;color:var(--secondary);font-size:17px}
 #svGlobalSearch .sv-knowledge-credit{display:inline-block;margin-top:8px}
+
+
+#svGlobalSearch .sv-knowledge-more{margin-top:5px}
+#svGlobalSearch .sv-knowledge-more summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;font-weight:550;list-style:none;color:inherit}
+#svGlobalSearch .sv-knowledge-more summary::-webkit-details-marker{display:none}
+#svGlobalSearch .sv-knowledge-more summary::after{content:"";margin-left:auto;width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin-right:3px}
+#svGlobalSearch .sv-knowledge-more[open] summary::after{transform:rotate(225deg)}
+#svGlobalSearch .sv-knowledge-photo{width:88px;height:104px;flex-basis:88px;border-radius:13px}
+#svGlobalSearch .sv-knowledge-credits a{overflow-wrap:anywhere;max-width:100%}
