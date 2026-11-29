@@ -789,20 +789,18 @@ function render(){
  if(vaultSearchTimer!==null){clearTimeout(vaultSearchTimer);vaultSearchTimer=null;}
  const query=normalize(field.value),raw=field.value.trim();
  results.replaceChildren();liveMatches=[];
- if(radioContext()){preparedPlan=null;radioResults(window.SEYVEO_RADIO?.search?.(raw)||[],raw);return;}
- if(podcastContext()){preparedPlan=null;results.append(raw?actionButton('Найти подкасты','podcast-search','Каталог подкастов'):note('Название, автор или тема.'));if(raw.length>=2)results.append(actionButton('Спросить Сэйви','ask','Другие вопросы в чате'));return;}
  if(!raw){
   preparedPlan=null;
-  const ctx=searchContext();
-  results.append(note(ctx.kind==='documents'
-   ?'Поиск по текущим документам. Уже открытый архив остаётся разблокированным.'
-   :ctx.kind==='music'
-    ?'Найди песню, исполнителя или альбом в медиатеке и музыкальном каталоге.'
-    :ctx.kind==='mail'
-     ?'Поиск по доступной почте и локальным черновикам.'
-     :'Напиши название, действие или вопрос. Сэйви определит нужный раздел или ответит в чате.'));
+  const empty=document.createElement('div');empty.className='sv-search-idle';
+  // A quiet vector illustration, not a second control or a heavy image.
+  empty.innerHTML='<svg class="sv-search-idle-art" viewBox="0 0 112 112" fill="none" aria-hidden="true"><circle cx="49" cy="48" r="32" fill="currentColor" opacity=".045"/><circle cx="49" cy="48" r="32" stroke="currentColor" stroke-width="1.5" opacity=".7"/><circle cx="49" cy="48" r="25" stroke="currentColor" stroke-width="1" opacity=".12"/><path d="M72 71l23 23" stroke="currentColor" stroke-width="9" stroke-linecap="round" opacity=".10"/><path d="M72 71l23 23" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".75"/><path d="M35 42c2-7 8-11 15-12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".3"/><path d="M88 17v12m-6-6h12M16 79v8m-4-4h8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity=".35"/></svg>';
+  empty.append(knowledgeText('h3','Пока пусто'));
+  results.append(empty);
   return;
  }
+ if(radioContext()){preparedPlan=null;radioResults(window.SEYVEO_RADIO?.search?.(raw)||[],raw);return;}
+ if(podcastContext()){preparedPlan=null;results.append(raw?actionButton('Найти подкасты','podcast-search','Каталог подкастов'):note('Название, автор или тема.'));if(raw.length>=2)results.append(actionButton('Спросить Сэйви','ask','Другие вопросы в чате'));return;}
+
  // Build the routing decision while the user types. The submission reuses
  // this in-memory plan if text and page context have not changed. Automatic
  // public lookup is separately opted in and never uses local record contents.
