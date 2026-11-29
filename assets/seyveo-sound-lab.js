@@ -4,6 +4,8 @@
 'use strict';
 const panel=document.getElementById('seyveoSoundLab'),page=document.getElementById('managePage'),audio=document.getElementById('sayviMusicAudio');
 if(!panel||!page||!audio)return;
+const homeParent=panel.parentNode,homeNext=panel.nextSibling;
+let mountedInPlayer=false;
 const output=panel.querySelector('[data-lab-values]'),copy=panel.querySelector('[data-lab-copy]'),notice=panel.querySelector('[data-lab-notice]');
 const counts={waiting:0,stalled:0,errors:0,plays:0};
 let played=false,waiting=false,timer=0,report='';
@@ -51,11 +53,22 @@ function render(){
  }
  output.replaceChildren(fragment);
 }
-function visible(){return !document.hidden&&!panel.hidden&&!page.hidden&&panel.getClientRects().length>0}
+function visible(){return !document.hidden&&!panel.hidden&&(mountedInPlayer?panel.closest('dialog')?.open:!page.hidden)&&panel.getClientRects().length>0}
 function refresh(){if(visible()){render();if(!timer)timer=setInterval(()=>{if(visible())render();else refresh()},1000)}else if(timer){clearInterval(timer);timer=0}}
 const observer=new MutationObserver(refresh);
 for(const el of [panel,page,document.getElementById('manageOverview'),document.getElementById('seyveoCleanDetail')].filter(Boolean))observer.observe(el,{attributes:true,attributeFilter:['hidden']});
 document.addEventListener('visibilitychange',refresh);
 copy.addEventListener('click',async()=>{render();try{await navigator.clipboard.writeText('SEYVEO Sound Lab\n'+report);notice.textContent='Отчёт скопирован.'}catch{notice.textContent='Копирование недоступно. Можно выделить показания вручную.'}});
+function mountInPlayer(host){
+ if(!host)return false;
+ mountedInPlayer=true;host.append(panel);panel.hidden=false;refresh();return true;
+}
+function restore(){
+ if(!mountedInPlayer)return;
+ panel.hidden=true;mountedInPlayer=false;
+ homeParent.insertBefore(panel,homeNext?.parentNode===homeParent?homeNext:null);
+ refresh();
+}
+window.SEYVEO_SOUND_LAB=Object.freeze({mountInPlayer,restore});
 refresh();
 })();
