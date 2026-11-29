@@ -32,7 +32,70 @@
   return {lufs,peakDb,gain:10**(gainDb/20),method:'gated-lufs'};
  }
  // Bounded onset analysis of the actual start and end, not just one middle excerpt.
- function beatGrid(data,rate,from,to){
+ // Track individual onsets near the proposed beat, fit a local grid, then
+ // validate its extrapolation on a separate group of beats. Bounded work.
+ function localGrid(raw,dt,origin,period,edge,tempoConfidence){
+  if(tempoConfidence<.22||!Number.isFinite(period)||period<=0)return null;
+  const n=raw.length,span=Math.min(n,Math.round(12/dt));
+  const lo=edge==='tail'?n-span:0,hi=lo+span;
+  if((hi-lo)*dt<8)return null;
+  const avg=raw.slice(lo,hi).reduce((a,b)=>a+b,0)/span;
+  if(avg<.00001)return null;
+  const peaks=[];
+  for(let i=lo+2;i<hi-2;i++){
+   if(raw[i]<avg*1.6||raw[i]<raw[i-1]||raw[i]<=raw[i+1]||raw[i]<raw[i-2]||raw[i]<raw[i+2])continue;
+   peaks.push({t:(i+.5)*dt,w:Math.min(5,Math.sqrt(raw[i]/avg))});
+  }
+  if(peaks.length<12)return null;
+  const t0=lo*dt,t1=hi*dt,mid=(t0+t1)/2;
+  // Train on the half nearest the join; test the other half independently.
+  const train=p=>edge==='tail'?p.t>=mid:p.t<mid;
+  const trainPeaks=peaks.filter(train),testPeaks=peaks.filter(p=>!train(p));
+  const nearest=(list,t,radius)=>{
+   let best=null,score=0;
+   for(const p of list){const d=Math.abs(p.t-t);if(d>radius)continue;const q=p.w*(1-d/radius);if(q>score){best=p;score=q}}
+   return best;
+  };
+  function evaluate(list,first,last,p,phase,radius){
+   const matched=[];let total=0,allWeight=0,matchedWeight=0;
+   for(const peak of list)allWeight+=peak.w;
+   for(let k=Math.ceil((first-phase)/p);phase+k*p<last;k++){
+    const t=phase+k*p;total++;const peak=nearest(list,t,radius);
+    if(peak){matched.push({k,t:peak.t,w:peak.w});matchedWeight+=peak.w}
+   }
+   const coverage=matched.length/Math.max(1,total);
+   const contrast=matchedWeight/Math.max(1e-12,allWeight);
+   return {matched,coverage,contrast};
+  }
+  const first=edge==='tail'?mid:t0,last=edge==='tail'?t1:mid;
+  let best=null;
+  for(let d=-3;d<=3;d++){
+   const p=period*(1+d*.005);
+   for(let k=0;k<32;k++){
+    const phase=k*p/32,fit=evaluate(trainPeaks,first,last,p,phase,.055);
+    const score=fit.coverage*fit.contrast;
+    if(!best||score>best.score)best={p,phase,fit,score};
+   }
+  }
+  if(!best||best.fit.matched.length<6)return null;
+  // Weighted linear fit to measured beats, not a phase chosen from the test set.
+  let sw=0,sx=0,sy=0,sxx=0,sxy=0;
+  for(const v of best.fit.matched){sw+=v.w;sx+=v.w*v.k;sy+=v.w*v.t;sxx+=v.w*v.k*v.k;sxy+=v.w*v.k*v.t}
+  const den=sw*sxx-sx*sx;
+  if(den<=0)return null;
+  const p=(sw*sxy-sx*sy)/den,phase=(sy-p*sx)/sw;
+  if(!Number.isFinite(p)||Math.abs(p/period-1)>.022)return null;
+  const a=evaluate(trainPeaks,first,last,p,phase,.065),b=evaluate(testPeaks,edge==='tail'?t0:mid,edge==='tail'?mid:t1,p,phase,.065);
+  const hits=[...a.matched,...b.matched];
+  if(a.matched.length<6||b.matched.length<6)return null;
+  const rms=Math.sqrt(hits.reduce((sum,v)=>sum+(v.t-phase-v.k*p)**2,0)/hits.length);
+  const contrast=Math.min(a.contrast,b.contrast);
+  // A dense or syncopated signal must not pass purely by chance coverage.
+  const confidence=clamp(Math.min(tempoConfidence,a.coverage,b.coverage,contrast,1-rms/.10),0,1);
+  return {bpm:60/p,tempoConfidence,confidence,period:p,phase:((origin+phase)%p+p)%p,peaks:hits.length,
+   coherence:contrast,gridMode:'tracked',gridRms:rms,coverage:Math.min(a.coverage,b.coverage),gridSpan:(hi-lo)*dt};
+ }
+ function beatGrid(data,rate,from,to,edge){
   const hop=Math.max(1,Math.round(rate*.01)),dt=hop/rate,step=Math.max(1,Math.floor(rate/12000)),bands=[[],[],[]];
   let low=0,mid=0,prior=[0,0,0];
   const alpha=1-Math.exp(-2*Math.PI*180*step/rate),beta=1-Math.exp(-2*Math.PI*1800*step/rate);
@@ -90,8 +153,11 @@
     const peaks=halves[0].peaks+halves[1].peaks;
     // Keep grid confidence separate from tempo confidence. Stable phase is required for mixing.
     const confidence=clamp(Math.min(tempoConfidence,coherence,1-shift/.15),0,1);
-    const grid={bpm:tempoConfidence>=.22?60/period:null,tempoConfidence,confidence,period,phase,peaks,coherence};
+    const grid={bpm:tempoConfidence>=.22?60/period:null,tempoConfidence,confidence,period,phase,peaks,coherence,gridMode:'global'};
     if(halves.every(h=>h.peaks>=6)&&(!best||confidence>best.confidence))best=grid;
+    // Prefer a validated local fit only if it improves the conservative score.
+    const tracked=localGrid(raw,dt,from/rate,period,edge,tempoConfidence);
+    if(tracked&&(!best||tracked.confidence>best.confidence))best=tracked;
    }
   }
   if(best?.confidence>=.22)return best;
@@ -100,8 +166,8 @@
  function profile(buffer){
   if(!buffer||!buffer.length||!buffer.sampleRate)return null;
   const rate=buffer.sampleRate,data=buffer.getChannelData(0),start=Math.min(Math.floor(rate*8),Math.floor(data.length*.15)),end=Math.min(data.length,start+rate*30);
-  const head=beatGrid(data,rate,0,Math.min(data.length,rate*24));
-  const tail=beatGrid(data,rate,Math.max(0,data.length-rate*24),data.length);
+  const head=beatGrid(data,rate,0,Math.min(data.length,rate*24),'head');
+  const tail=beatGrid(data,rate,Math.max(0,data.length-rate*24),data.length,'tail');
   const best=[head,tail].filter(Boolean).sort((a,b)=>(b.tempoConfidence??0)-(a.tempoConfidence??0))[0];
   const bpm=best?.bpm??null;
   // Sparse chroma scan; only a pitch-class hint, not a certified musical key.
@@ -119,6 +185,7 @@
   const out=a?.tail,incoming=b?.head;
   if(!out?.bpm||!incoming?.bpm||!Number.isFinite(out.phase)||!Number.isFinite(incoming.phase)||!out.period||!incoming.period||out.confidence<.60||incoming.confidence<.60||out.peaks<12||incoming.peaks<12)return null;
   if(!Number.isFinite(normalStart)||!Number.isFinite(duration))return null;
+  if((out.gridSpan&&duration>out.gridSpan-.55)||(incoming.gridSpan&&duration>incoming.gridSpan-.55))return null;
   const drift=Math.abs(out.period-incoming.period)*(duration/out.period);
   if(drift>.075)return null;
   const offset=out.phase-incoming.phase;
