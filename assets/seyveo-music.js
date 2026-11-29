@@ -882,7 +882,9 @@ function toggleSources(force){
 // Adaptive Mix v1: bounded, local two-deck crossfade. The primary element
 // remains the source of truth for metadata, transport and Media Session.
 let mix=null,mixAttempt=-1,mixPrep=null,nextPreload=null,preloadFailure=null;
-const soundLabCounts={mixStarted:0,mixCompleted:0,mixInterrupted:0,radioRetries:0};
+const soundLabCounts={mixStarted:0,mixCompleted:0,mixInterrupted:0,radioRetries:0,beatAligned:0,beatFallback:0};
+let beatTimer=0,lastBeatMode='idle',lastBeatError=null;
+function cancelBeatTimer(){clearTimeout(beatTimer);beatTimer=0}
 const mixMetaRequested=new WeakSet();
 function releasePreload(){const p=nextPreload;nextPreload=null;if(!p)return;try{p.deck.pause();p.deck.removeAttribute('src');p.deck.load()}catch{}try{URL.revokeObjectURL(p.url)}catch{}}
 function prepareNext(target){
@@ -898,7 +900,7 @@ const mixBridge=()=>window.SEYVEO_MOBILE_AUDIO;
 function mixDeckLevel(m,v){if(m.graph){if(!mixBridge()?.deckGain?.(m.deck,v))throw Error("mix gain unavailable")}else m.deck.volume=v}
 function mixLabel(on){const label=$('svNowMixing');if(label)label.hidden=!on}
 function mixCancel(){
- const m=mix;mix=null;mixPrep=null;releasePreload();mixLabel(false);
+ cancelBeatTimer();const m=mix;mix=null;mixPrep=null;releasePreload();mixLabel(false);
  if(m){if(m.phase!=='starting'&&!m.labCompleted)soundLabCounts.mixInterrupted++;clearInterval(m.timer);clearTimeout(m.deadline);try{m.deck.pause();m.deck.removeAttribute('src');m.deck.load()}catch{}if(m.graph)mixBridge()?.releaseDeck?.(m.deck);try{if(m.url)URL.revokeObjectURL(m.url)}catch{}}
  mixEngine()?.endHandoff?.();mixEngine()?.setMixGain?.(1);
 }
@@ -918,6 +920,7 @@ function mixTick(){
  if(audio.ended)return;
  if(!mixValid(m)||audio.paused||audio.seeking||m.deck.paused||m.deck.ended||m.deck.readyState<2||audio.readyState<2||audio.playbackRate!==1){mixCancel();return}
  const p=Math.min(1,Math.max(0,(audio.currentTime-m.start)/m.length));
+ if(m.beatPlan&&m.beatValid){const error=window.SEYVEO_AUDIO_ANALYSIS?.beatError?.(m.beatPlan,audio.currentTime,m.deck.currentTime);if(Number.isFinite(error)){lastBeatError=error;m.beatMaxError=Math.max(m.beatMaxError,error);if(m.beatMaxError>.10){m.beatValid=false;lastBeatMode='fallback'}}}
  const engine=mixEngine(),out=Math.cos(p*Math.PI/2),incoming=Math.sin(p*Math.PI/2);
  // Equal-power transition, with a conservative combined gain ceiling.
  const scale=1/Math.max(1,m.outGain*out+m.inGain*incoming);
@@ -927,7 +930,7 @@ function mixMaybe(){
  if(mix||mixEngine()?.isPausing?.()||mixRemoteActive()||audio.paused||audio.seeking||document.hidden||audio.playbackRate!==1||page.classList.contains('sv-karaoke-active'))return;
  const total=audio.duration,remaining=total-audio.currentTime;
  if(remaining>12)mixAttempt=-1;
- if(remaining>45){mixPrep=null;releasePreload();return}
+ if(remaining>45){cancelBeatTimer();mixPrep=null;releasePreload();return}
  if(mixAttempt===selectVersion||!Number.isFinite(total)||total<20||total>=600||remaining<1.6)return;
  const e=mixEngine(),target=mixTarget();
  if(!target){mixPrep=null;releasePreload();return}
@@ -937,14 +940,26 @@ function mixMaybe(){
   const prep={version:selectVersion,file:target.file,buffer:null};mixPrep=prep;
   mixBridge().prepareMixBuffer(target.file).then(buffer=>{if(mixPrep===prep)prep.buffer=buffer}).catch(()=>{});
  }
- if(remaining>mixWindow(target))return;
+ const windowLength=mixWindow(target),normalStart=total-windowLength,analysis=window.SEYVEO_AUDIO_ANALYSIS;
+ if(remaining>windowLength+.65)return;
+ // Opt in only with a warm local HTML audio deck and trustworthy grids.
+ // No changes to playbackRate, pitch, intro, or the established gain/handoff.
+ const candidate=!mixBridge()?.active?.()&&nextPreload?.file===target.file&&nextPreload.version===selectVersion&&nextPreload.deck.readyState>=3
+  ?analysis?.beatPlan?.(e.profileFor?.(tracks[index]),e.profileFor?.(target.file),normalStart,windowLength):null;
+ if(candidate&&audio.readyState>=3&&audio.currentTime<candidate.time-.015){
+  if(!beatTimer){const version=selectVersion;beatTimer=setTimeout(()=>{beatTimer=0;if(version===selectVersion)mixMaybe()},Math.max(16,Math.min(250,(candidate.time-audio.currentTime)*1000-8)))}
+  return;
+ }
+ if(!candidate&&remaining>windowLength)return;
+ cancelBeatTimer();
+ const beatPlan=candidate&&Math.abs(audio.currentTime-candidate.time)<=.075?candidate:null;
  const inGain=e.gainFor?.(target.file),outGain=e.gainFor?.(tracks[index]);
  if(!Number.isFinite(inGain)||!Number.isFinite(outGain)||Math.abs(e.state().gain-outGain)>.015)return;
  mixAttempt=selectVersion;
  let deck,source;const graph=!!mixBridge()?.active?.();
  const prepared=graph&&mixPrep?.version===selectVersion&&mixPrep.file===target.file?mixPrep.buffer:null;mixPrep=null;
  try{deck=prepared?mixBridge().createBufferDeck(prepared):null;if(!deck&&!graph&&nextPreload?.file===target.file&&nextPreload.version===selectVersion){deck=nextPreload.deck;source=nextPreload.url;nextPreload=null}if(!deck){deck=graph?mixBridge().createDeck():new Audio();if(!deck)return;deck.preload='auto';if(!graph){deck.volume=0;if(deck.volume!==0)return}source=URL.createObjectURL(target.file);deck.src=source}}catch{if(graph&&deck)mixBridge()?.releaseDeck?.(deck);if(source)URL.revokeObjectURL(source);return}
- const m={...target,from:tracks[index],version:selectVersion,deck,graph,url:source,inGain,outGain,phase:'starting',timer:0,deadline:0};
+ const m={...target,from:tracks[index],version:selectVersion,deck,graph,url:source,inGain,outGain,beatPlan,beatValid:false,beatMaxError:0,phase:'starting',timer:0,deadline:0};
  mix=m;
  m.deadline=setTimeout(()=>{if(mix===m&&m.phase==='starting')mixCancel()},1500);
  deck.addEventListener('error',()=>{if(mix===m)mixCancel()});
@@ -953,7 +968,10 @@ function mixMaybe(){
   clearTimeout(m.deadline);
   const left=audio.duration-audio.currentTime;
   if(!mixValid(m)||audio.paused||audio.seeking||left<1||deck.duration<12||!Number.isFinite(deck.duration)){mixCancel();return}
-  m.phase='overlap';soundLabCounts.mixStarted++;m.start=audio.currentTime;m.length=left;mixLabel(true);
+  m.phase='overlap';soundLabCounts.mixStarted++;
+  const error=analysis?.beatError?.(m.beatPlan,audio.currentTime,deck.currentTime);lastBeatError=Number.isFinite(error)?error:null;
+  m.beatValid=!!m.beatPlan&&Number.isFinite(error)&&error<=.075;m.beatMaxError=m.beatValid?error:0;lastBeatMode=m.beatValid?'candidate':'fallback';
+  m.start=audio.currentTime;m.length=left;mixLabel(true);
   m.timer=setInterval(mixTick,45);mixTick();
  }).catch(()=>{if(mix===m)mixCancel()})}catch{mixCancel()}
 }
@@ -998,7 +1016,7 @@ function mixHandoffTick(){
   const p=Math.min(1,(performance.now()-m.settleAt)/100),ease=p*p*(3-2*p);
   if(!engine.setMixGain(ease)){mixCancel();return}
   mixDeckLevel(m,engine.mixLevel()*m.inGain*(1-ease));
-  if(p>=1){m.labCompleted=true;soundLabCounts.mixCompleted++;mixCancel();}
+  if(p>=1){m.labCompleted=true;soundLabCounts.mixCompleted++;if(m.beatValid){soundLabCounts.beatAligned++;lastBeatMode='aligned'}else{soundLabCounts.beatFallback++;lastBeatMode='fallback'}mixCancel();}
  }catch{mixCancel()}
 }
 
@@ -1792,7 +1810,7 @@ for(const event of ['connect','connecting'])audio.remote?.addEventListener?.(eve
 audio.addEventListener('webkitcurrentplaybacktargetiswirelesschanged',()=>{if(mix&&mixRemoteActive())mixCancel()});
 document.addEventListener('seyveo:output-changing',()=>{if(mix)mixCancel()});
 audio.addEventListener('timeupdate',()=>{chapterTick();updateTime();savePosition();mixMaybe()});
-audio.addEventListener('seeking',()=>{chapterLastTime=-1;if(mix&&!['handoff','settling'].includes(mix.phase))mixCancel()});
+audio.addEventListener('seeking',()=>{cancelBeatTimer();chapterLastTime=-1;if(mix&&!['handoff','settling'].includes(mix.phase))mixCancel()});
 audio.addEventListener('seeked',()=>{chapterLastTime=-1;paintChapter();updateTime();savePosition(true)});
 audio.addEventListener('durationchange',updateTime);
 audio.addEventListener('loadedmetadata',()=>{restorePosition();updateTime();loadChapters()});
@@ -1800,7 +1818,7 @@ audio.addEventListener('canplay',loadChapters);
 audio.addEventListener('canplay',()=>{restorePosition();updateTime()});
 audio.addEventListener('play',stopChapterScan);
 audio.addEventListener('playing',()=>{mixPrimaryPlaying();stopChapterScan();homeMusicSession=true;const file=tracks[index];if(file&&!file.radio){recentFiles=[file,...recentFiles.filter(item=>item!==file)].slice(0,12);recentPlayedAt.set(file,Date.now());for(const item of recentPlayedAt.keys())if(!recentFiles.includes(item))recentPlayedAt.delete(item);rememberRecent()}updatePlay();sayviMessage('');qualifyDiscoveryListen()});
-audio.addEventListener('pause',()=>{if(mix&&audio.paused&&!audio.ended&&!['handoff','settling'].includes(mix.phase))mixCancel();stopDiscoveryListen();savePosition(true);updatePlay();if(chapterBusy){chapterProgress='Продолжаю анализ сборника…';updateChapterStatus()}else scheduleChapterScan()});
+audio.addEventListener('pause',()=>{cancelBeatTimer();if(mix&&audio.paused&&!audio.ended&&!['handoff','settling'].includes(mix.phase))mixCancel();stopDiscoveryListen();savePosition(true);updatePlay();if(chapterBusy){chapterProgress='Продолжаю анализ сборника…';updateChapterStatus()}else scheduleChapterScan()});
 audio.addEventListener('ended',()=>{stopDiscoveryListen();if(mixEngine()?.isPausing?.()){mixCancel();updatePlay();return}if(isRadio()){updatePlay();radioRecover('error');sayviMessage(radioWanted&&radioRetry<3?'Эфир прервался. Восстанавливаю…':'Эфир прервался. Нажмите Play для повторного подключения.');return}if(mixFinish())return;if(!navigateTrack(1,true)){savePosition(true);updatePlay();sayviMessage('Сэйви: музыка закончилась. Включить ещё раз?')}});
 audio.addEventListener('error',()=>{mixCancel();stopDiscoveryListen();updatePlay();if(isRadio()){radioRecover('error');sayviMessage(radioWanted&&radioRetry<3?'Восстанавливаю эфир…':'Эфир недоступен. Попробуйте другую станцию.');return}if(index>=0)sayviMessage('Не смогла прочитать эту запись. Возможно, её формат не поддерживается.')});
 /* Screen lock/background can dispatch lifecycle changes.
@@ -1891,7 +1909,7 @@ window.SEYVEO_MUSIC=Object.freeze({
  searchTracks,playFromSearch,playIndexFromSearch,playCollection,canonicalTrackId,refreshMini:syncResume,prepareTrackPreview,
  // Read-only access to the selected local File for optional visual analysis.
  rhythmFile:()=>isRadio()?null:tracks[index]||null,
- diagnostics:()=>({title:index>=0?infoFor(tracks[index]).title:null,artist:index>=0?infoFor(tracks[index]).artist:null,mixPhase:mix?.phase||'idle',preload:nextPreload?nextPreload.deck.readyState>=3?'ready':'loading':mixPrep?mixPrep.buffer?'ready':'preparing':'idle',activeDecks:Number(!audio.paused&&!audio.ended)+Number(!!mix&&!mix.deck.paused&&!mix.deck.ended),radioRetry,radioFallback,counts:{...soundLabCounts}}),
+ diagnostics:()=>({title:index>=0?infoFor(tracks[index]).title:null,artist:index>=0?infoFor(tracks[index]).artist:null,mixPhase:mix?.phase||'idle',preload:nextPreload?nextPreload.deck.readyState>=3?'ready':'loading':mixPrep?mixPrep.buffer?'ready':'preparing':'idle',activeDecks:Number(!audio.paused&&!audio.ended)+Number(!!mix&&!mix.deck.paused&&!mix.deck.ended),radioRetry,radioFallback,beatMode:lastBeatMode,beatError:lastBeatError,counts:{...soundLabCounts}}),
  recognitionLibrary:()=>localTracks.map(file=>{const info=infoFor(file);return {id:favoriteId(file),file,title:info.title||safeName(file),artist:info.artist||'Моя музыка',album:info.album||''}}),
  browseTracks:()=>localTracks.map((file,i)=>({index:i,artKey:favoriteId(file),title:infoFor(file).title||safeName(file),artist:infoFor(file).artist||'Моя музыка',album:infoFor(file).album||'',genre:portraitGenre(infoFor(file).genre),genreTags:genreTasteTags(infoFor(file).genre),favorite:isFavorite(file),playedAt:recentPlayedAt.get(file)||0,artwork:trackThumbnails.get(file)||null})),
  recentTracks:()=>recentFiles.filter(file=>localTracks.includes(file)).map(file=>({index:localTracks.indexOf(file),artKey:favoriteId(file),title:infoFor(file).title||safeName(file),artist:infoFor(file).artist||'Моя музыка',artwork:trackThumbnails.get(file)||null,playedAt:recentPlayedAt.get(file)||0})),
