@@ -19,6 +19,8 @@ function init(){
  const libraryGroup=item=>libraryMode==='artists'?(item.artist||'Моя музыка'):libraryMode==='genres'?(item.genre||'Жанр не указан'):(item.album||'Без альбома');
  const inside=()=>location.hash==='#sayvi-music'&&!page.hidden;
  const music=()=>window.SEYVEO_MUSIC;
+ const canonicalId=id=>music()?.canonicalTrackId?.(id)||id;
+ const canonicalIds=ids=>[...new Set(ids.map(canonicalId))];
  const PLAYLIST_KEY='seyveo-music-playlists-v1';
  let personalLists=[],playlistOpen='',playlistEditing=false,bulk=null;
  try{const saved=JSON.parse(localStorage.getItem(PLAYLIST_KEY)||'[]');if(Array.isArray(saved))personalLists=saved.filter(p=>p&&typeof p.id==='string'&&typeof p.name==='string'&&Array.isArray(p.ids)).slice(0,100).map(p=>({id:p.id,name:p.name.slice(0,80),ids:[...new Set(p.ids.filter(id=>typeof id==='string'))]}))}catch{}
@@ -102,6 +104,7 @@ function init(){
   const accessibleTitle=get('svMusicLibraryTitle');if(accessibleTitle)accessibleTitle.textContent=selected?.name||'Медиатека';
  }
  function playlistEditor(el,library,existing){
+  if(existing)existing={...existing,ids:canonicalIds(existing.ids)};
   resetBulk();setPlaylistDetail(null);
   setPlaylistEditing(true);stopCoverObserver();el.replaceChildren();page.scrollTop=0;
   const top=page.querySelector('.sv-music-head');
@@ -172,7 +175,7 @@ function init(){
   if(playlistEditing)return;
   el.replaceChildren();
   const smart=smartLists(library),byId=new Map(library.map(t=>[t.artKey,t]));
-  const getTracks=p=>p.ids.map(id=>byId.get(id)).filter(Boolean);
+  const getTracks=p=>canonicalIds(p.ids).map(id=>byId.get(id)).filter(Boolean);
   const selected=[...personalLists,...smart].find(p=>p.id===playlistOpen);
   setPlaylistDetail(selected);
   const play=(p,t)=>{if(music()?.playCollection?.(getTracks(p).map(x=>x.artKey),t?.artKey))show('player')};
@@ -180,7 +183,7 @@ function init(){
    const items=getTracks(selected),custom=!selected.id.startsWith('smart:');
    const scope=selected.id,removable=custom||scope==='smart:favorites'||scope==='smart:recent';
    const removeIds=ids=>{const keys=new Set(ids);let ok=true;
-    if(custom)ok=saveLists(personalLists.map(p=>p.id===scope?{...p,ids:p.ids.filter(id=>!keys.has(id))}:p));
+    if(custom)ok=saveLists(personalLists.map(p=>p.id===scope?{...p,ids:p.ids.filter(id=>!keys.has(canonicalId(id)))}:p));
     else if(scope==='smart:favorites')for(const id of keys){if(!music()?.removeFavoriteFromList?.(id))ok=false}
     else if(scope==='smart:recent')for(const id of keys){if(!music()?.removeRecentHistory?.(id))ok=false}
     if(!ok)window.alert('Не удалось сохранить часть изменений.');
