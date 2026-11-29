@@ -57,7 +57,7 @@
   const gain=Math.min(data.gain,peakGain);
   return {...data,gain,truePeakDb,truePeakCeiling:ceiling,truePeakRate:192000,truePeakExtraDb:20*Math.log10(gain/data.gain)};
  }
- function measure(buffer){
+ function* measureSteps(buffer){
   if(!buffer||buffer.sampleRate!==48000||![1,2].includes(buffer.numberOfChannels)||buffer.duration>180||buffer.duration<.4)return null;
   const frame=4800,steps=Math.floor(buffer.length/frame),powers=new Float64Array(steps);
   let peak=0;
@@ -68,6 +68,7 @@
     const y=shelf[0]*x+shelf[1]*x1+shelf[2]*x2-shelf[3]*y1-shelf[4]*y2;x2=x1;x1=x;y2=y1;y1=y;
     const z=high[0]*y+high[1]*u1+high[2]*u2-high[3]*z1-high[4]*z2;u2=u1;u1=y;z2=z1;z1=z;
     energy+=z*z;if((i+1)%frame===0){powers[k++]+=energy/frame;energy=0}
+    if((i&8191)===8191)yield;
    }
   }
   const blocks=[];for(let i=3;i<steps;i++){const p=(powers[i]+powers[i-1]+powers[i-2]+powers[i-3])/4;if(-.691+db(p)>=-70)blocks.push(p)}
@@ -82,7 +83,7 @@
  // Bounded onset analysis of the actual start and end, not just one middle excerpt.
  // Track individual onsets near the proposed beat, fit a local grid, then
  // validate its extrapolation on a separate group of beats. Bounded work.
- function localGrid(raw,dt,origin,period,edge,tempoConfidence){
+ function* localGrid(raw,dt,origin,period,edge,tempoConfidence){
   if(tempoConfidence<.22||!Number.isFinite(period)||period<=0)return null;
   const n=raw.length,span=Math.min(n,Math.round(12/dt));
   const lo=edge==='tail'?n-span:0,hi=lo+span;
@@ -101,7 +102,9 @@
   const trainPeaks=peaks.filter(train),testPeaks=peaks.filter(p=>!train(p));
   const nearest=(list,t,radius)=>{
    let best=null,score=0;
-   for(const p of list){const d=Math.abs(p.t-t);if(d>radius)continue;const q=p.w*(1-d/radius);if(q>score){best=p;score=q}}
+   // The peaks are sorted. Search only the narrow matching interval.
+   let lo=0,hi=list.length;while(lo<hi){const mid=(lo+hi)>>1;if(list[mid].t<t-radius)lo=mid+1;else hi=mid}
+   for(let i=lo;i<list.length&&list[i].t<=t+radius;i++){const p=list[i],d=Math.abs(p.t-t);if(d>radius)continue;const q=p.w*(1-d/radius);if(q>score){best=p;score=q}}
    return best;
   };
   function evaluate(list,first,last,p,phase,radius){
@@ -123,6 +126,7 @@
     const phase=k*p/32,fit=evaluate(trainPeaks,first,last,p,phase,.055);
     const score=fit.coverage*fit.contrast;
     if(!best||score>best.score)best={p,phase,fit,score};
+    if((k&7)===7)yield;
    }
   }
   if(!best||best.fit.matched.length<6)return null;
@@ -143,7 +147,7 @@
   return {bpm:60/p,tempoConfidence,confidence,period:p,phase:((origin+phase)%p+p)%p,peaks:hits.length,
    coherence:contrast,gridMode:'tracked',gridRms:rms,coverage:Math.min(a.coverage,b.coverage),gridSpan:(hi-lo)*dt};
  }
- function beatGrid(data,rate,from,to,edge){
+ function* beatGrid(data,rate,from,to,edge){
   const hop=Math.max(1,Math.round(rate*.01)),dt=hop/rate,step=Math.max(1,Math.floor(rate/12000)),bands=[[],[],[]];
   let low=0,mid=0,prior=[0,0,0];
   const alpha=1-Math.exp(-2*Math.PI*180*step/rate),beta=1-Math.exp(-2*Math.PI*1800*step/rate);
@@ -153,6 +157,7 @@
    const levels=[a,b,c].map(v=>Math.log1p(1000*v/Math.max(1,n)));
    for(let k=0;k<3;k++)bands[k].push(Math.max(0,levels[k]-prior[k]));
    prior=levels;
+   if(Math.floor((i-from)/hop)%32===31)yield;
   }
   if(bands[0].length<800)return null;
   const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
@@ -175,6 +180,7 @@
   for(let l=min-1;l<=max+1;l++){
    // Preserve the strongest periodic band while requiring repetition over two beats.
    scores[l]=Math.max(...signals.map(({x})=>.7*corr(x,l)+.3*corr(x,2*l)));
+   if((l&3)===0)yield;
   }
   const candidates=[];for(let l=min;l<=max;l++)if(scores[l]>=scores[l-1]&&scores[l]>=scores[l+1])candidates.push(l);
   candidates.sort((a,b)=>scores[b]-scores[a]);
@@ -204,7 +210,8 @@
     const grid={bpm:tempoConfidence>=.22?60/period:null,tempoConfidence,confidence,period,phase,peaks,coherence,gridMode:'global'};
     if(halves.every(h=>h.peaks>=6)&&(!best||confidence>best.confidence))best=grid;
     // Prefer a validated local fit only if it improves the conservative score.
-    const tracked=localGrid(raw,dt,from/rate,period,edge,tempoConfidence);
+    // A fit cannot beat the existing score if its tempo bound is lower.
+    const tracked=(!best||tempoConfidence>best.confidence)?yield* localGrid(raw,dt,from/rate,period,edge,tempoConfidence):null;
     if(tracked&&(!best||tracked.confidence>best.confidence))best=tracked;
    }
   }
@@ -226,7 +233,7 @@
   }
   return all.sort((a,b)=>b.score-a.score);
  }
- function tonalProfile(buffer,from,to){
+ function* tonalProfile(buffer,from,to){
   const rate=buffer.sampleRate,step=Math.max(1,Math.floor(rate/11025)),sr=rate/step,n=4096;
   const data=buffer.getChannelData(0),right=buffer.numberOfChannels>1?buffer.getChannelData(1):null;
   if(to-from<n*step*2)return null;
@@ -238,11 +245,12 @@
    let energy=0;
    for(let i=0;i<n;i++){const j=offset+i*step,v=right?(data[j]+right[j])*.5:data[j];x[i]=v*window[i];energy+=x[i]*x[i]}
    if(energy/n<1e-7)continue;
-   const powers=notes.map(({coeff})=>{
+   const powers=[];for(const {coeff} of notes){
     let best=0;
     for(const c of coeff){let a=0,b=0;for(let i=0;i<n;i++){const v=x[i]+c*a-b;b=a;a=v}best=Math.max(best,Math.max(0,a*a+b*b-c*a*b))}
-    return Math.sqrt(best);
-   });
+    powers.push(Math.sqrt(best));
+    if((powers.length&3)===0)yield;
+   }
    const top=Math.max(...powers);if(!top)continue;
    const chroma=new Float64Array(12);
    // Keep local spectral peaks; suppress broadband leakage and weak bins.
@@ -275,15 +283,15 @@
   else if((out.mode==='major'&&d===9)||(out.mode==='minor'&&d===3))return 'relative';
   return 'distant';
  }
- function profile(buffer){
+ function* profileSteps(buffer){
   if(!buffer||!buffer.length||!buffer.sampleRate)return null;
   const rate=buffer.sampleRate,data=buffer.getChannelData(0),start=Math.min(Math.floor(rate*8),Math.floor(data.length*.15)),end=Math.min(data.length,start+rate*30);
-  const head=beatGrid(data,rate,0,Math.min(data.length,rate*24),'head');
-  const tail=beatGrid(data,rate,Math.max(0,data.length-rate*24),data.length,'tail');
+  const head=yield* beatGrid(data,rate,0,Math.min(data.length,rate*24),'head');
+  const tail=yield* beatGrid(data,rate,Math.max(0,data.length-rate*24),data.length,'tail');
   const best=[head,tail].filter(Boolean).sort((a,b)=>(b.tempoConfidence??0)-(a.tempoConfidence??0))[0];
   const bpm=best?.bpm??null;
-  const keyHead=tonalProfile(buffer,0,Math.min(data.length,rate*24));
-  const keyTail=tonalProfile(buffer,Math.max(0,data.length-rate*24),data.length);
+  const keyHead=yield* tonalProfile(buffer,0,Math.min(data.length,rate*24));
+  const keyTail=yield* tonalProfile(buffer,Math.max(0,data.length-rate*24),data.length);
   const key=keyHead&&keyTail&&keyHead.root!==null&&keyHead.root===keyTail.root&&keyHead.mode===keyTail.mode
    ?{root:keyHead.root,mode:keyHead.mode,confidence:Math.min(keyHead.confidence,keyTail.confidence)}:null;
   // A dominant pitch is not a musical key. Retain null when no key is established.
@@ -317,5 +325,11 @@
   // Only shorten a blend when both boundary keys are supported by evidence.
   return harmony(a,b)==='distant'?Math.min(duration,3.2):duration;
  }
- return {measure,profile,transition,beatPlan,beatError,harmony,truePeak,protect};
+ function drain(iterator){let v;do{v=iterator.next()}while(!v.done);return v.value}
+ async function cooperative(iterator,checkpoint){let v;do{v=iterator.next();if(!v.done)await checkpoint()}while(!v.done);return v.value}
+ const measure=buffer=>drain(measureSteps(buffer));
+ const profile=buffer=>drain(profileSteps(buffer));
+ const measureAsync=(buffer,checkpoint)=>cooperative(measureSteps(buffer),checkpoint);
+ const profileAsync=(buffer,checkpoint)=>cooperative(profileSteps(buffer),checkpoint);
+ return {measure,profile,measureAsync,profileAsync,transition,beatPlan,beatError,harmony,truePeak,protect};
 });
