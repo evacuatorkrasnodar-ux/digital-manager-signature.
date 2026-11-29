@@ -10764,7 +10764,7 @@ html:root body #svSoundLabDialog{position:fixed!important;inset:0!important;marg
 #svSoundLabBack svg{width:19px;height:19px}#svSoundLabBack:active{transform:none!important;box-shadow:none!important}
 #svSoundLabFrame{display:block;flex:1 1 0;width:100%;height:0;min-height:0;border:0;background:#f5f6f8}
 </style>
-<dialog id="svSoundLabDialog" aria-labelledby="svSoundLabTitle"><div id="svSoundLabHeader"><button id="svSoundLabBack" type="button" aria-label="Назад в плеер"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><strong id="svSoundLabTitle">Sound Lab Pro<small id="svSoundLabBuild" style="display:block;font-size:10px;font-weight:450;letter-spacing:.04em;color:#697786;margin-top:3px">GLASS · 30.11 · R2</small></strong><span aria-hidden="true"></span></div></dialog>
+<dialog id="svSoundLabDialog" aria-labelledby="svSoundLabTitle"><div id="svSoundLabHeader"><button id="svSoundLabBack" type="button" aria-label="Назад в плеер"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><strong id="svSoundLabTitle">Sound Lab Pro<small id="svSoundLabBuild" style="display:block;font-size:10px;font-weight:450;letter-spacing:.04em;color:#697786;margin-top:3px">ADAPTIVE · R3</small></strong><span aria-hidden="true"></span></div></dialog>
 <script id="svEmbeddedSoundLabInit">
 
 function mountSoundLab(labRoot,pauseMainPlayer,isOpen){'use strict';
@@ -11580,14 +11580,99 @@ button:disabled{opacity:.42}
 .needle:before{width:2px;left:calc(50% - 1px);background:#66819d}
 @media(max-width:420px){main{padding:12px 10px max(28px,env(safe-area-inset-bottom))}.panel,.sv-lab-glass{padding:13px!important;border-radius:20px!important}.sv-lab-hero h3{font-size:21px!important}.sv-lab-quick button{flex:0 1 auto}.tabs{gap:5px}.tabs button{font-size:11px!important}.sv-lab-hero #intelligenceModules>div{padding:8px 3px!important}}
 @media(prefers-reduced-motion:reduce){button,.needle,.sv-spatial-visual *{transition:none!important}}
-`;labRoot.append(polish);
+ `;labRoot.append(polish);
+// One persistent set of controls, three responsive workspaces. Reparent, never recreate the audio element.
+const labMain=labRoot.querySelector('main'),labTransport=$('openFile').closest('section'),labDeck=labMain.querySelector('.deck'),labEQ=$('bands').closest('section'),labMaster=labMain.querySelector('.controls'),labCar=$('carLab'),labFooter=labMain.querySelector('.footer');
+labTransport.classList.add('sv-lab-transport');
+const labNav=document.createElement('nav');labNav.className='sv-lab-nav';labNav.setAttribute('aria-label','Разделы Sound Lab');
+const labPageNames=[['sayvi','Сэйви','<circle cx="12" cy="12" r="7"/><ellipse cx="12" cy="12" rx="11" ry="3.7" transform="rotate(-27 12 12)"/>'],['modules','Модули','<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>'],['pro','Профи','<path d="M5 4v16M12 4v16M19 4v16"/><circle cx="5" cy="9" r="2" fill="white"/><circle cx="12" cy="15" r="2" fill="white"/><circle cx="19" cy="8" r="2" fill="white"/>']];
+const labNavButtons=labPageNames.map(([page,label,shape])=>{const b=document.createElement('button');b.type='button';b.dataset.labTab=page;b.setAttribute('aria-pressed','false');b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+shape+'</svg><span>'+label+'</span>';labNav.append(b);return b});
+labTransport.after(labNav);
+function labColumn(name,items){const col=document.createElement('div');col.className='sv-lab-column sv-lab-column-'+name;for(const [el,page] of items){el.dataset.labPage=page;col.append(el)}return col}
+const assistantColumn=labColumn('assistant',[[intelligencePanel,'sayvi'],[memoryPanel,'sayvi'],[livePanel,'modules']]);
+const monitorColumn=labColumn('monitor',[[labDeck,'pro'],[labCar,'pro']]);
+const controlColumn=labColumn('control',[[labEQ,'pro'],[labMaster,'pro'],[spatialPanel,'modules'],[resonancePanel,'modules'],[roomPanel,'modules']]);
+labNav.after(assistantColumn,monitorColumn,controlColumn);
+labMain.classList.add('sv-lab-responsive');
+function selectLabPage(page,scroll){
+ if(!labPageNames.some(x=>x[0]===page))return;
+ labMain.dataset.labPage=page;
+ labNavButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.labTab===page)));
+ eqDirty=true;visibleLast=-Infinity;
+ if(scroll)labRoot.host.scrollTop=0;
+}
+labNavButtons.forEach(b=>b.onclick=()=>selectLabPage(b.dataset.labTab,true));
+selectLabPage('sayvi',false);
+const labMobileActions=document.createElement('div');labMobileActions.className='sv-lab-mobile-actions';labMobileActions.innerHTML='<button type="button" data-lab-jump="modules">Интеллектуальные модули <span aria-hidden="true">›</span></button><button type="button" data-lab-jump="pro">Профессиональная настройка <span aria-hidden="true">›</span></button>';intelligencePanel.append(labMobileActions);
+for(const b of labMobileActions.querySelectorAll('button'))b.onclick=()=>selectLabPage(b.dataset.labJump,true);
+const responsiveStyle=document.createElement('style');responsiveStyle.textContent=`
+.sv-lab-responsive{max-width:1800px;width:100%;margin:auto;min-width:0}
+.sv-lab-nav{display:flex;position:sticky;top:0;z-index:6;gap:4px;padding:5px;margin:10px 0 12px;border:1px solid rgba(120,136,153,.18);border-radius:23px;background:rgba(248,250,252,.94);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.sv-lab-nav button{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;border-color:transparent;background:transparent;font-size:13px;border-radius:18px!important;padding:5px 7px;min-height:44px!important}
+.sv-lab-nav button[aria-pressed=true]{background:#fff;border-color:#e0e6ec;color:#426e99}
+.sv-lab-nav svg{width:19px;height:19px;flex-shrink:0}
+.sv-lab-column{min-width:0}
+.sv-lab-mobile-actions{display:grid;gap:7px;margin-top:12px}
+.sv-lab-mobile-actions button{display:flex;justify-content:space-between;align-items:center;text-align:left;background:transparent;border-color:#e0e7ee;font-size:13px;padding:8px 12px}
+.sv-lab-mobile-actions button span{font-size:20px;font-weight:400;color:#8296ab}
+@media(max-width:759px){
+ .sv-lab-responsive{display:block;padding:10px 10px max(24px,env(safe-area-inset-bottom))}
+ .sv-lab-responsive[data-lab-page=sayvi] [data-lab-page]:not([data-lab-page=sayvi]),.sv-lab-responsive[data-lab-page=modules] [data-lab-page]:not([data-lab-page=modules]),.sv-lab-responsive[data-lab-page=pro] [data-lab-page]:not([data-lab-page=pro]){display:none!important}
+ .sv-lab-column{display:contents}
+ .sv-lab-transport{padding:12px!important;border-radius:19px!important}
+ .sv-lab-transport .track{font-size:16px;margin:5px 0 2px}
+ .sv-lab-transport .transport{margin-top:8px!important;gap:7px}
+ .sv-lab-hero .sv-live-orb{width:74px!important;height:74px!important;margin:12px auto!important}
+ .sv-lab-hero .sv-live-orb:after{inset:23px -14px!important}
+ .sv-lab-hero h3{font-size:20px!important;margin:7px 0 5px!important}
+ .sv-lab-hero #intelligenceState{margin:8px 0}
+ .sv-lab-hero .sv-lab-voice{padding-top:2px!important;margin-top:4px!important}
+ .sv-lab-hero .sv-lab-quick{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin:6px 0 12px!important;padding-bottom:2px}
+ .sv-lab-hero .sv-lab-quick::-webkit-scrollbar{display:none}
+ .sv-lab-hero .sv-lab-quick button{flex:0 0 auto;white-space:nowrap}
+ .sv-lab-hero #intelligenceModules{margin:10px 0!important}
+ .sv-lab-hero #intelligenceDetail{margin:7px 0}
+ .sv-lab-responsive[data-lab-page=sayvi] .footer{font-size:11px}
+}
+@media(min-width:760px){
+ .sv-lab-responsive{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start;padding:12px 14px max(20px,env(safe-area-inset-bottom))}
+ .sv-lab-transport,.sv-lab-responsive .footer{grid-column:1/-1}
+ .sv-lab-nav,.sv-lab-mobile-actions{display:none!important}
+ .sv-lab-column-assistant{grid-column:1;grid-row:2/4}
+ .sv-lab-column-monitor{grid-column:2;grid-row:2}
+ .sv-lab-column-control{grid-column:2;grid-row:3}
+ .sv-lab-column>.sv-lab-glass,.sv-lab-column>.deck,.sv-lab-column>.car-lab,.sv-lab-column>.eq{margin:0 0 12px!important}
+ .sv-lab-column .deck,.sv-lab-column .controls,.sv-lab-column .car-layout{grid-template-columns:minmax(0,1fr)}
+ .sv-lab-column .deck,.sv-lab-column .controls{gap:12px}
+ .sv-lab-column .band-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .sv-lab-column .dial-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .sv-lab-column .scope{height:170px}.sv-lab-column .orb{height:145px}
+ .sv-lab-column .car-stage svg{max-height:300px}
+ .sv-lab-column .car-3d-frame{height:280px}
+ .sv-lab-column .sv-lab-glass,.sv-lab-column .panel{padding:12px!important;border-radius:18px!important}
+ .sv-lab-transport .transport{margin-top:6px!important}
+ .sv-lab-transport .track{font-size:17px}
+}
+@media(min-width:1180px){
+ .sv-lab-responsive{grid-template-columns:minmax(0,.95fr) minmax(0,1.08fr) minmax(0,1fr);grid-template-rows:auto auto;gap:12px}
+ .sv-lab-column-assistant{grid-column:1;grid-row:2}.sv-lab-column-monitor{grid-column:2;grid-row:2}.sv-lab-column-control{grid-column:3;grid-row:2}
+ .sv-lab-responsive .footer{grid-row:3}
+}
+@media(min-width:1180px) and (min-height:640px){
+ .sv-lab-responsive{height:100%;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;padding-bottom:8px;align-items:stretch}
+ .sv-lab-column{overflow:auto;min-height:0;scrollbar-width:thin;scrollbar-color:#d6dfe8 transparent;padding-right:3px;overscroll-behavior:contain}
+ .sv-lab-responsive .footer{margin:0;font-size:10px;line-height:1.35;max-height:2.7em;overflow:auto}
+}
+@media(min-width:1600px){.sv-lab-responsive{gap:14px;padding-left:18px;padding-right:18px}.sv-lab-column .dial-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+`;labRoot.append(responsiveStyle);
+for(const col of [assistantColumn,monitorColumn,controlColumn])col.addEventListener('scroll',()=>{visibleLast=-Infinity},{passive:true});
 function paintCar(data){const active=!!data;$('carLive').textContent=active?'LIVE':'STANDBY';function bandPeak(lo,hi){if(!data||!ac)return -Infinity;const step=ac.sampleRate/analyser.fftSize;let m=-Infinity;for(let i=Math.max(1,Math.floor(lo/step));i<=Math.min(data.f.length-1,Math.ceil(hi/step));i++)m=Math.max(m,data.f[i]);return m}const levels={left:active?db(data.lp):-Infinity,right:active?db(data.rp):-Infinity,bass:bandPeak(20,120),high:bandPeak(2500,12000)};for(const k of Object.keys(levels)){const n=levels[k],v=Number.isFinite(n)?clamp((n+60)/60,0,1):0;$('car-'+k).textContent=active?(k==='left'||k==='right'?dbText(n):(Number.isFinite(n)?n.toFixed(1)+' dB':'−∞ dB')):'—';$('car-'+k+'-bar').style.width=(v*100)+'%'}for(const node of speakerNodes){const v=levels[node.dataset.band];node.style.opacity=String(.28+(Number.isFinite(v)?clamp((v+75)/75,0,1)*.72:0))}}
 
 function updateVisibleCanvases(t){
  if(t-visibleLast<180)return;visibleLast=t;
  const host=labRoot.host,viewport=host.getBoundingClientRect();
  for(const id of ['orb','scope','leftMeter','rightMeter','eqPlot']){
-  const c=$(id),r=c.getBoundingClientRect(),old=visibleCanvases.get(id),visible=r.width>2&&r.height>2&&r.bottom>Math.max(0,viewport.top)&&r.top<Math.min(innerHeight,viewport.bottom);
+  const c=$(id),r=c.getBoundingClientRect(),old=visibleCanvases.get(id),col=c.closest('.sv-lab-column'),clip=col&&col.clientHeight>0&&getComputedStyle(col).overflowY==='auto'?col.getBoundingClientRect():viewport,visible=r.width>2&&r.height>2&&r.bottom>Math.max(0,viewport.top,clip.top)&&r.top<Math.min(innerHeight,viewport.bottom,clip.bottom);
   visibleCanvases.set(id,visible);if(id==='eqPlot'&&visible&&!old)eqDirty=true;
  }
 }
