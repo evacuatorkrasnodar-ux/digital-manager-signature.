@@ -51,7 +51,7 @@
   function apply(){
    if(!gainAvailable())return false;
    const target=clamp(base*factor*fade*transport*voiceDuck*mixGain);
-   if(graphRequired)return bridge.setGain(target);
+   if(graphRequired)return bridge.setGain(target,audio.paused);
    expected=target;
    try{audio.volume=target}catch{return false}
    if(Math.abs(audio.volume-target)>.025){expected=audio.volume;return false}return true;
@@ -67,59 +67,72 @@
    },50);return true;
   }
   function setMixGain(v){if(!Number.isFinite(v)||!gainAvailable())return false;mixGain=clamp(v);return apply()}
-  function mixLevel(){return clamp(base*fade*voiceDuck)}
+  function mixLevel(){return clamp(base*fade*voiceDuck*transport)}
   function setBaseVolume(v){if(!Number.isFinite(v)||!gainAvailable())return false;base=clamp(v);return apply()}
   function setFade(v){if(!Number.isFinite(v)||!gainAvailable())return false;fade=clamp(v);return apply()}
   function setVoiceDuck(v){if(!Number.isFinite(v)||!gainAvailable())return false;if(voiceRamp)w.clearInterval(voiceRamp);voiceRamp=0;const target=clamp(v),from=voiceDuck,at=Date.now();if(d.hidden||audio.paused||Math.abs(from-target)<.001){voiceDuck=target;return apply()}voiceRamp=w.setInterval(()=>{const t=clamp((Date.now()-at)/220);voiceDuck=from+(target-from)*t;if(!apply()||t===1){w.clearInterval(voiceRamp);voiceRamp=0}},25);return true}
-  // Independent transport envelope: never overwrite the sleep fade or base volume.
+  // Independent, reversible transport envelope. Hold silence after pause;
+  // never reopen the gain until actual playback resumes or the source changes.
+  const clock=()=>w.performance?.now?.()??Date.now();
   function cancelTransport(){
    ++transportEpoch;if(transportRamp){w.clearInterval(transportRamp);transportRamp=0}
    pausing=false;startPending=false;
   }
+  function resetTransportForSource(){
+   cancelTransport();transport=1;apply();
+  }
   function rampTransport(target,ms,done){
    if(transportRamp){w.clearInterval(transportRamp);transportRamp=0}
-   const version=++transportEpoch,from=transport,at=Date.now();
-   if(!gainAvailable()||!apply()){transport=1;apply();done?.();return}
+   const version=++transportEpoch,from=transport,at=clock();
+   if(!gainAvailable()||!apply()){transport=target;apply();done?.();return}
+   if(Math.abs(from-target)<.0001){transport=target;apply();done?.();return}
    transportRamp=w.setInterval(()=>{
     if(version!==transportEpoch)return;
-    const t=clamp((Date.now()-at)/ms),ease=t*t*(3-2*t);
+    const t=clamp((clock()-at)/ms),ease=t*t*(3-2*t);
     transport=from+(target-from)*ease;
     const ok=apply();
-    if(t===1||!ok){w.clearInterval(transportRamp);transportRamp=0;if(!ok){transport=1;apply()}done?.()}
-   },25);
+    if(t===1||!ok){w.clearInterval(transportRamp);transportRamp=0;transport=target;apply();done?.()}
+   },16);
+  }
+  function beginFadeIn(){
+   if(!startPending||pausing||audio.paused||!gainAvailable())return;
+   startPending=false;rampTransport(1,440);
   }
   function playSmooth(){
    if(graphRequired)bridge?.prepare?.();
-   if(!gainAvailable())return audio.play();
-   const reversing=pausing&&!audio.paused;
-   cancelTransport();
-   if(reversing){rampTransport(1,280);return Promise.resolve()}
-   if(!audio.paused&&!audio.ended){transport=1;apply();return Promise.resolve()}
-   transport=0;
+   if(!gainAvailable()){cancelTransport();transport=1;return audio.play()}
+   const reversing=pausing&&!audio.paused&&!audio.ended;
+   if(reversing){cancelTransport();rampTransport(1,340);return Promise.resolve()}
+   if(!audio.paused&&!audio.ended)return Promise.resolve();
+   cancelTransport();transport=0;
    if(!apply()){transport=1;apply();return audio.play()}
    startPending=true;
    const version=transportEpoch;
    try{
     const p=audio.play();
-    if(p?.catch)return p.catch(error=>{if(version===transportEpoch){cancelTransport();transport=1;apply()}throw error});
+    if(p?.then)return p.then(value=>{if(version===transportEpoch&&audio.readyState>=3)beginFadeIn();return value},error=>{if(version===transportEpoch){cancelTransport();transport=1;apply()}throw error});
     return p;
    }catch(error){cancelTransport();transport=1;apply();throw error}
   }
-  function pauseSmooth(){
-   if(audio.paused||audio.ended){cancelTransport();transport=1;apply();return}
-   if(!gainAvailable()||w.document.hidden){cancelTransport();audio.pause();transport=1;apply();return}
+  function pauseSmooth(done){
+   if(pausing)return;
+   if(audio.paused||audio.ended||!gainAvailable()||d.hidden){
+    cancelTransport();audio.pause();transport=0;apply();done?.();return;
+   }
    cancelTransport();pausing=true;
-   rampTransport(0,220,()=>{pausing=false;audio.pause();transport=1;apply()});
+   rampTransport(0,320,()=>{pausing=false;audio.pause();transport=0;apply();done?.()});
   }
-  audio.addEventListener('playing',()=>{
-   if(!gainAvailable()||pausing||!startPending)return;
-   startPending=false;rampTransport(1,380);
+  audio.addEventListener('playing',beginFadeIn);
+  audio.addEventListener('pause',()=>{
+   if(!audio.paused)return;
+   cancelTransport();transport=0;apply();
   });
-  const resetTransport=()=>{if(!audio.paused&&!audio.ended&&!audio.error)return;cancelTransport();transport=1;apply()};
-  for(const name of ['pause','ended','error'])audio.addEventListener(name,resetTransport);
+  for(const name of ['ended','error'])audio.addEventListener(name,()=>{
+   if(audio.paused||audio.ended||audio.error)resetTransportForSource();
+  });
   d.addEventListener('visibilitychange',()=>{
    if(!d.hidden)return;
-   const stop=pausing;cancelTransport();if(stop)audio.pause();transport=1;setVoiceDuck(1);apply();
+   const stop=pausing;cancelTransport();if(stop)audio.pause();transport=audio.paused?0:1;setVoiceDuck(1);apply();
   });
   audio.addEventListener('volumechange',()=>{
    if(graphRequired||Math.abs(audio.volume-expected)<.00001)return;
@@ -188,7 +201,7 @@
   audio.addEventListener('loadedmetadata',()=>sync());
   audio.addEventListener('playing',()=>sync());
   d.addEventListener('visibilitychange',()=>{if(!d.hidden)sync()});
-  w.SEYVEO_ADAPTIVE_SOUND=Object.freeze({state,setPure,baseVolume:()=>base,profileFor,prepareProfile,setBaseVolume,setMixGain,mixLevel,setFade,setVoiceDuck,playSmooth,pauseSmooth,isPausing:()=>pausing});
+  w.SEYVEO_ADAPTIVE_SOUND=Object.freeze({state,setPure,baseVolume:()=>base,profileFor,prepareProfile,setBaseVolume,setMixGain,mixLevel,setFade,setVoiceDuck,playSmooth,pauseSmooth,resetTransportForSource,isPausing:()=>pausing});
   sync(true);
  }
  return {estimate,install};
