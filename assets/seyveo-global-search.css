@@ -4,9 +4,9 @@
 #svGlobalSearch{
  position:fixed;inset:0;z-index:29;
  box-sizing:border-box;display:flex;flex-direction:column;
- width:100%;min-width:0;height:100dvh;
+ width:100%;min-width:0;height:100vh;height:100dvh;
  padding:calc(env(safe-area-inset-top,0px) + 45px) max(16px,calc((100vw - 520px)/2))
-  calc(env(safe-area-inset-bottom,0px) + 108px);
+  0;
  background:var(--bg,#111917);color:var(--text);
  overflow:hidden;
 }
@@ -43,7 +43,10 @@
 #svGlobalSearch input::placeholder{color:var(--secondary);opacity:.8}
 #svGlobalSearch .sv-search-results{
  min-height:0;flex:1;overflow-y:auto;overflow-x:hidden;
- margin-top:12px;padding:0 0 8px;overscroll-behavior:contain;
+ /* Content scrolls beneath the floating dock; only the last row gets clearance. */
+ margin-top:12px;padding:0 0 calc(env(safe-area-inset-bottom,0px) + 108px);
+ scroll-padding-bottom:calc(env(safe-area-inset-bottom,0px) + 108px);
+ overscroll-behavior:contain;-webkit-overflow-scrolling:touch;box-sizing:border-box;
  scrollbar-width:none;
 }
 #svGlobalSearch .sv-search-results::-webkit-scrollbar{display:none}
