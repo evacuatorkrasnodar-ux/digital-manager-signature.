@@ -6490,7 +6490,7 @@ html:root.sv-music-player-open #sayviMusicPage[data-music-view="player"] .sv-mus
 
 #sayviMusicPage #svMusicRecognizeHome>svg{color:inherit}
 #svSmartMusicBody a.sv-smart-music-choice{text-decoration:none;box-sizing:border-box}
-</style><script src="assets/seyveo-adaptive-sound.js?v=4-voice-duck"></script><script src="assets/seyveo-music-fingerprint.js?v=1-local"></script><script src="assets/seyveo-music-smart.js?v=20261128-recognition-radio-v3"></script><script src="assets/seyveo-music-dock.js?v=20261129-playlist-menu"></script><script src="assets/seyveo-podcasts-v14.js?v=20261129-side-blend"></script><script src="assets/seyveo-video-core.js?v=1"></script><script src="assets/seyveo-video.js?v=20261129-clean-standalone"></script><script src="assets/magnetic-ink-dock.js?v=20261126-dock-response-v202"></script><script src="assets/seyveo-browser-dock.js?v=7"></script><script src="assets/seyveo-liquid-gl.js?v=20261128-home-crease-dock-v1"></script><script src="assets/orb-language.js?v=20261128-radio-home-fog-v3"></script><script src="assets/quiet-signal-life.js?v=1"></script><script src="assets/dock-voice-life.js?v=1"></script><script src="assets/seyveo-smart-home.js?v=4"></script><script src="assets/seyveo-nav-glyphs.js?v=20261126-back-v144"></script><script src="assets/navigation-system.js?v=8"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script><script src="assets/company-qr.js?v=7" defer></script><script>
+</style><script src="assets/seyveo-adaptive-sound.js?v=4-voice-duck"></script><script src="assets/seyveo-music-fingerprint.js?v=1-local"></script><script src="assets/seyveo-music-smart.js?v=20261128-recognition-radio-v3"></script><script src="assets/seyveo-music-dock.js?v=20261129-swipe-standard"></script><script src="assets/seyveo-podcasts-v14.js?v=20261129-side-blend"></script><script src="assets/seyveo-video-core.js?v=1"></script><script src="assets/seyveo-video.js?v=20261129-clean-standalone"></script><script src="assets/magnetic-ink-dock.js?v=20261126-dock-response-v202"></script><script src="assets/seyveo-browser-dock.js?v=7"></script><script src="assets/seyveo-liquid-gl.js?v=20261128-home-crease-dock-v1"></script><script src="assets/orb-language.js?v=20261128-radio-home-fog-v3"></script><script src="assets/quiet-signal-life.js?v=1"></script><script src="assets/dock-voice-life.js?v=1"></script><script src="assets/seyveo-smart-home.js?v=4"></script><script src="assets/seyveo-nav-glyphs.js?v=20261126-back-v144"></script><script src="assets/navigation-system.js?v=8"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script><script src="assets/company-qr.js?v=7" defer></script><script>
 /* SEYVEO Management · one tap, one destination. Preserve original handlers. */
 (function(){
  const menu=document.getElementById('seyveoCleanManageMenu'),detail=document.getElementById('seyveoCleanDetail'),legacy=document.getElementById('seyveoCleanLegacy'),network=document.getElementById('seyveoNetworkPage'),back=document.getElementById('seyveoCleanBack'),title=document.getElementById('seyveoCleanTitle');
@@ -9544,24 +9544,24 @@ html:root body #sayviMusicPage #svMusicHistoryClear{
 #sayviMusicPage #svMusicHistoryClear svg{width:19px;height:19px;flex:none}
 @keyframes svHistoryMenuAppear{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:no-preference){#sayviMusicPage #svMusicHistoryMenu:not([hidden]){animation:svHistoryMenuAppear .22s ease-out both}}
-#sayviMusicPage :is(#svMusicHistoryTracks,#svMusicLibraryTracks) .sv-history-swipe{position:relative;width:100%;min-width:0;overflow:hidden;--sv-history-offset:0px;touch-action:pan-y}
-#sayviMusicPage :is(#svMusicHistoryTracks,#svMusicLibraryTracks) .sv-history-swipe.is-open{--sv-history-offset:-56px}
-html:root body #sayviMusicPage :is(#svMusicHistoryTracks,#svMusicLibraryTracks) .sv-history-swipe>button.sv-music-library-track{
+#sayviMusicPage :is(#svMusicHistoryTracks,#svMusicLibraryTracks,#svMusicRecent) .sv-history-swipe{position:relative;width:100%;min-width:0;overflow:hidden;--sv-history-offset:0px;touch-action:pan-y}
+#sayviMusicPage :is(#svMusicHistoryTracks,#svMusicLibraryTracks,#svMusicRecent) .sv-history-swipe.is-open{--sv-history-offset:-56px}
+html:root body #sayviMusicPage :is(#svMusicHistoryTracks,#svMusicLibraryTracks,#svMusicRecent) .sv-history-swipe>button.sv-music-library-track{
  width:calc(100% + var(--sv-history-offset))!important;max-width:calc(100% + var(--sv-history-offset))!important;min-width:0!important;
  transform:none!important;touch-action:pan-y;transition:width .23s cubic-bezier(.22,.7,.25,1),max-width .23s cubic-bezier(.22,.7,.25,1)!important;
 }
-html:root body #sayviMusicPage :is(#svMusicHistoryTracks,#svMusicLibraryTracks) .sv-history-remove:not([hidden]){
+html:root body #sayviMusicPage :is(#svMusicHistoryTracks,#svMusicLibraryTracks,#svMusicRecent) .sv-history-remove:not([hidden]){
  display:grid!important;place-items:center;position:absolute;top:50%!important;right:-50px!important;
  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-width:44px!important;max-height:44px!important;
  padding:0!important;margin:0!important;border:0!important;border-radius:12px!important;background:#c94c50!important;background-image:none!important;
  color:#fff!important;box-shadow:none!important;transform:translate(var(--sv-history-offset),-50%)!important;
  transition:transform .23s cubic-bezier(.22,.7,.25,1)!important;
 }
-#sayviMusicPage :is(#svMusicHistoryTracks,#svMusicLibraryTracks) .sv-history-remove[hidden]{display:none!important}
-#sayviMusicPage :is(#svMusicHistoryTracks,#svMusicLibraryTracks) .sv-history-remove svg{width:20px;height:20px;fill:none!important;stroke:#fff!important;pointer-events:none}
-#sayviMusicPage :is(#svMusicHistoryTracks,#svMusicLibraryTracks) .sv-history-remove::before,#sayviMusicPage :is(#svMusicHistoryTracks,#svMusicLibraryTracks) .sv-history-remove::after{content:none!important;display:none!important}
-html:root body #sayviMusicPage :is(#svMusicHistoryTracks,#svMusicLibraryTracks) .sv-history-swipe.is-moving>button{transition:none!important}
-@media(prefers-reduced-motion:reduce){html:root body #sayviMusicPage :is(#svMusicHistoryTracks,#svMusicLibraryTracks) .sv-history-swipe>button{transition:none!important}}
+#sayviMusicPage :is(#svMusicHistoryTracks,#svMusicLibraryTracks,#svMusicRecent) .sv-history-remove[hidden]{display:none!important}
+#sayviMusicPage :is(#svMusicHistoryTracks,#svMusicLibraryTracks,#svMusicRecent) .sv-history-remove svg{width:20px;height:20px;fill:none!important;stroke:#fff!important;pointer-events:none}
+#sayviMusicPage :is(#svMusicHistoryTracks,#svMusicLibraryTracks,#svMusicRecent) .sv-history-remove::before,#sayviMusicPage :is(#svMusicHistoryTracks,#svMusicLibraryTracks,#svMusicRecent) .sv-history-remove::after{content:none!important;display:none!important}
+html:root body #sayviMusicPage :is(#svMusicHistoryTracks,#svMusicLibraryTracks,#svMusicRecent) .sv-history-swipe.is-moving>button{transition:none!important}
+@media(prefers-reduced-motion:reduce){html:root body #sayviMusicPage :is(#svMusicHistoryTracks,#svMusicLibraryTracks,#svMusicRecent) .sv-history-swipe>button{transition:none!important}}
 </style>
 
 <style id="svHomeSharedOrbAxis">
@@ -9957,6 +9957,9 @@ html:root body #sayviMusicPage #svMusicLibrary.sv-pl-detail .sv-pl-actions>.sv-p
 #sayviMusicPage #svMusicLibrary .sv-pl-picker{max-height:none!important;overflow:visible!important}
 html:root body #sayviMusicPage[data-music-view="library"]:has(#svMusicLibrary.sv-pl-editing){padding-bottom:calc(145px + env(safe-area-inset-bottom,0px))!important}
 #sayviMusicPage #svMusicLibrary .sv-pl-pick-row{min-height:54px;gap:10px;padding:6px 0;cursor:pointer}
+html:root body #sayviMusicPage :is(#svMusicLibraryTracks,#svMusicRecent) .sv-history-swipe>:is(.sv-pl-pick-row,.sv-music-recent-card){width:calc(100% + var(--sv-history-offset))!important;max-width:calc(100% + var(--sv-history-offset))!important;min-width:0!important;box-sizing:border-box;touch-action:pan-y;user-select:none;-webkit-user-select:none;transition:width .23s cubic-bezier(.22,.7,.25,1),max-width .23s cubic-bezier(.22,.7,.25,1)!important}
+html:root body #sayviMusicPage :is(#svMusicLibraryTracks,#svMusicRecent) .sv-history-swipe.is-moving>:is(.sv-pl-pick-row,.sv-music-recent-card){transition:none!important}
+@media(prefers-reduced-motion:reduce){html:root body #sayviMusicPage :is(#svMusicLibraryTracks,#svMusicRecent) .sv-history-swipe>:is(.sv-pl-pick-row,.sv-music-recent-card){transition:none!important}}
 html:root body #sayviMusicPage #svMusicLibrary .sv-pl-pick-row input[type="checkbox"]{
  appearance:none!important;-webkit-appearance:none!important;display:grid;place-items:center;
  box-sizing:border-box;width:20px!important;height:20px!important;flex:0 0 20px;margin:0!important;padding:0!important;
@@ -10064,7 +10067,7 @@ html:root body #sayviMusicPage.sv-pl-editor-open>.sv-music-head>.sv-pl-selection
 /* One destructive glyph across existing swipe rails. Keep rail geometry and gesture handlers. */
 :root{--sv-destructive-ink:#D93238;--sv-destructive-glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.55' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 7h15M9 7V5.5h6V7m-9 0 .7 12h10.6L18 7M10 10.5v5.5m4-5.5v5.5'/%3E%3C/svg%3E")}
 :root[data-theme="dark"]{--sv-destructive-ink:#FF777A}
-html:root body #sayviMusicPage :is(#svMusicHistoryTracks,#svMusicLibraryTracks) button.sv-history-remove:not([hidden]),
+html:root body #sayviMusicPage :is(#svMusicHistoryTracks,#svMusicLibraryTracks,#svMusicRecent) button.sv-history-remove:not([hidden]),
 html:root body #sayviMusicPage #sayviMusicCollection .sv-queue-slide > button.sv-queue-swipe-delete:not([hidden]),
 html:root[data-theme] body #svWorkShell[data-active="notes"] #notesDialog #notesList .sv-nb4-slide > button.sv-nb4-remove,
 html:root[data-theme] body #sayviSurfacePage[data-sv-subject="mail"] button.sv-mail-swipe-action[data-mail-swipe-action="trash"],
@@ -10073,22 +10076,22 @@ html:root[data-theme] body #sayviSurfacePage[data-sv-subject="mail"] button.sv-m
  color:var(--sv-destructive-ink)!important;-webkit-text-fill-color:currentColor!important;min-width:44px!important;min-height:44px!important;
  display:grid!important;place-items:center!important;align-content:center!important;gap:0!important;font-size:0!important;
 }
-html:root body #sayviMusicPage :is(#svMusicHistoryTracks,#svMusicLibraryTracks) button.sv-history-remove:not([hidden]) > *,
+html:root body #sayviMusicPage :is(#svMusicHistoryTracks,#svMusicLibraryTracks,#svMusicRecent) button.sv-history-remove:not([hidden]) > *,
 html:root body #sayviMusicPage #sayviMusicCollection .sv-queue-slide > button.sv-queue-swipe-delete:not([hidden]) > *,
 html:root[data-theme] body #svWorkShell[data-active="notes"] #notesDialog #notesList .sv-nb4-slide > button.sv-nb4-remove > *,
 html:root[data-theme] body #sayviSurfacePage[data-sv-subject="mail"] button.sv-mail-swipe-action[data-mail-swipe-action="trash"] > *,
 html:root[data-theme] body #sayviSurfacePage[data-sv-subject="mail"] button.sv-mail-draft-swipe-delete > *{display:none!important}
-html:root body #sayviMusicPage :is(#svMusicHistoryTracks,#svMusicLibraryTracks) button.sv-history-remove:not([hidden])::before,
+html:root body #sayviMusicPage :is(#svMusicHistoryTracks,#svMusicLibraryTracks,#svMusicRecent) button.sv-history-remove:not([hidden])::before,
 html:root body #sayviMusicPage #sayviMusicCollection .sv-queue-slide > button.sv-queue-swipe-delete:not([hidden])::before,
 html:root[data-theme] body #svWorkShell[data-active="notes"] #notesDialog #notesList .sv-nb4-slide > button.sv-nb4-remove::before,
 html:root[data-theme] body #sayviSurfacePage[data-sv-subject="mail"] button.sv-mail-swipe-action[data-mail-swipe-action="trash"]::before,
 html:root[data-theme] body #sayviSurfacePage[data-sv-subject="mail"] button.sv-mail-draft-swipe-delete::before{content:""!important;display:block!important;position:static!important;width:22px!important;height:22px!important;flex:0 0 22px!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;transform:none!important;background:currentColor!important;-webkit-mask:var(--sv-destructive-glyph) center/contain no-repeat!important;mask:var(--sv-destructive-glyph) center/contain no-repeat!important;pointer-events:none!important}
-html:root body #sayviMusicPage :is(#svMusicHistoryTracks,#svMusicLibraryTracks) button.sv-history-remove:not([hidden])::after,
+html:root body #sayviMusicPage :is(#svMusicHistoryTracks,#svMusicLibraryTracks,#svMusicRecent) button.sv-history-remove:not([hidden])::after,
 html:root body #sayviMusicPage #sayviMusicCollection .sv-queue-slide > button.sv-queue-swipe-delete:not([hidden])::after,
 html:root[data-theme] body #svWorkShell[data-active="notes"] #notesDialog #notesList .sv-nb4-slide > button.sv-nb4-remove::after,
 html:root[data-theme] body #sayviSurfacePage[data-sv-subject="mail"] button.sv-mail-swipe-action[data-mail-swipe-action="trash"]::after,
 html:root[data-theme] body #sayviSurfacePage[data-sv-subject="mail"] button.sv-mail-draft-swipe-delete::after{content:none!important;display:none!important}
-html:root body #sayviMusicPage :is(#svMusicHistoryTracks,#svMusicLibraryTracks) button.sv-history-remove:not([hidden]):focus-visible,
+html:root body #sayviMusicPage :is(#svMusicHistoryTracks,#svMusicLibraryTracks,#svMusicRecent) button.sv-history-remove:not([hidden]):focus-visible,
 html:root body #sayviMusicPage #sayviMusicCollection .sv-queue-slide > button.sv-queue-swipe-delete:not([hidden]):focus-visible,
 html:root[data-theme] body #svWorkShell[data-active="notes"] #notesDialog #notesList .sv-nb4-slide > button.sv-nb4-remove:focus-visible,
 html:root[data-theme] body #sayviSurfacePage[data-sv-subject="mail"] button.sv-mail-swipe-action[data-mail-swipe-action="trash"]:focus-visible,
