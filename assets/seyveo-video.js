@@ -36,7 +36,7 @@
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&more.open){more.open=false;summary.focus()}});
   menu.addEventListener('click',e=>{if(e.target.closest('button,a'))more.open=false});
  }
- const style=document.createElement('style');style.id='svVideoSharedPolishV9';style.textContent=`
+ const style=document.createElement('style');style.id='svVideoSharedPolishV10';style.textContent=`
 html:root.sv-video-screen body #sayviVideoPage{gap:12px!important;padding-top:0!important;padding-left:14px!important;padding-right:14px!important}
 html:root body #sayviVideoPage .sv-video-header{position:sticky!important;top:0;z-index:5;display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;min-height:56px!important;margin:0 -14px 0!important;padding:0 14px!important;box-sizing:border-box;border:0!important;border-bottom:1px solid var(--soft-line,rgba(0,0,0,.06))!important;background:var(--sv-white-pearl-solid,#f7f7f8);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 html:root[data-theme="dark"] body #sayviVideoPage .sv-video-header{background:rgba(28,28,30,.86)}
@@ -81,15 +81,80 @@ html:root body #sayviVideoPage #sayviVideoMore .sv-video-saved>:is(button,a):not
 #sayviVideoPage #sayviVideoMore .sv-video-saved svg{width:20px;height:20px}
 html:root body #sayviVideoPage #sayviVideoMore .sv-video-saved>.sv-video-destructive:not([hidden]){color:#e5484d!important}
 html:root body #sayviVideoPage #sayviVideoMore .sv-video-disclaimer{margin:7px 4px!important;font-size:11px!important;line-height:1.35;color:var(--secondary)}
+
+/* Music source: use the existing music header and dock, no second navigation. */
+#svMusicYouTube[hidden],#svMusicYouTube [hidden],#sayviVideoPage [hidden]{display:none!important}
+#sayviMusicPage[data-music-view="youtube"] [data-title-view="youtube"]{display:block!important}
+html:root.sv-music-screen.sv-music-browse body #sayviMusicPage[data-music-view="youtube"]>.sv-music-head>.sv-music-inner-back{display:grid!important;grid-column:1;grid-row:1;place-items:center;width:44px;height:44px;padding:0;border:0!important;background:transparent!important;box-shadow:none!important;color:var(--text);transform:none!important}
+#sayviMusicPage #svMusicYouTube:not([hidden]){display:flex!important;flex-direction:column;gap:12px;width:100%;max-width:680px;margin:0 auto;min-width:0;box-sizing:border-box}
+html:root.sv-music-screen.sv-music-browse body #sayviMusicPage[data-music-view="youtube"]{overflow-y:auto!important;padding-bottom:calc(140px + env(safe-area-inset-bottom,0px))!important;scroll-padding-bottom:140px!important}
+#svMusicYouTube .sv-video-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#svMusicYouTube .sv-video-form{display:grid;gap:4px;min-width:0}
+#svMusicYouTube .sv-video-search-field{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid var(--soft-line);border-radius:24px;background:var(--card2,var(--card));color:var(--secondary)}
+#svMusicYouTube .sv-video-search-field svg{width:20px;height:20px}
+html body #svMusicYouTube .sv-video-search-field input{width:100%;min-width:0;min-height:44px;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;font-size:16px!important;color:var(--text)}
+#svMusicYouTube .sv-video-primary-actions{display:flex;justify-content:flex-end}
+html body :is(#svMusicYouTube,#sayviVideoPage) .sv-yt-action{display:grid!important;place-items:center;min-height:44px!important;min-width:44px;padding:0 5px!important;border:0!important;background:transparent!important;box-shadow:none!important;transform:none!important;color:var(--text)!important;font:500 13px/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+html body #svMusicYouTube #sayviVideoWatch{color:#007aff!important;border:0!important;background:transparent!important;box-shadow:none!important;min-height:44px!important;font-size:14px!important;padding:0 4px!important}
+#svMusicYouTube .sv-video-hint,#svMusicYouTube .sv-video-status{font-size:12px;line-height:1.45;color:var(--secondary);margin:0;overflow-wrap:anywhere}
+#svMusicYouTube.sv-video-loaded .sv-video-hint{display:none!important}
+#svMusicYouTube .sv-video-player{position:relative;width:100%;min-width:200px;min-height:200px;aspect-ratio:16/9;overflow:hidden;border-radius:12px;background:#000;flex:none}
+#svMusicYouTube .sv-video-iframe{position:absolute;inset:0;width:100%;height:100%;border:0;min-height:200px}
+#svMusicYouTube #sayviVideoMore{display:none!important}
+:is(#svMusicYouTube,#sayviVideoPage) .sv-yt-transport{display:grid;grid-template-columns:repeat(5,minmax(44px,1fr));align-items:center;justify-items:center;gap:0}
+:is(#svMusicYouTube,#sayviVideoPage) .sv-yt-action svg{width:22px;height:22px}
+:is(#svMusicYouTube,#sayviVideoPage) .sv-yt-transport .sv-yt-toggle svg{width:32px;height:32px}
+:is(#svMusicYouTube,#sayviVideoPage) .sv-yt-action:disabled{opacity:.35}
+:is(#svMusicYouTube,#sayviVideoPage) .sv-yt-action[aria-pressed=true]{color:#ce4167!important}
+:is(#svMusicYouTube,#sayviVideoPage) .sv-yt-library{display:grid;gap:8px;min-width:0}
+:is(#svMusicYouTube,#sayviVideoPage) .sv-yt-tabs{display:flex;gap:4px;border-radius:20px;padding:3px;background:var(--card2,var(--card));min-width:0}
+:is(#svMusicYouTube,#sayviVideoPage) .sv-yt-tabs button{flex:1;min-width:0;font-size:12px!important}
+:is(#svMusicYouTube,#sayviVideoPage) .sv-yt-tabs button[aria-pressed=true]{background:var(--card,#fff)!important;border-radius:17px!important}
+:is(#svMusicYouTube,#sayviVideoPage) .sv-yt-row{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--soft-line);min-height:52px}
+:is(#svMusicYouTube,#sayviVideoPage) .sv-yt-row .sv-yt-name{display:flex!important;flex:1;min-width:0;justify-content:flex-start;align-items:center;gap:9px;text-align:left;overflow:hidden}
+:is(#svMusicYouTube,#sayviVideoPage) .sv-yt-row .sv-yt-name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(#svMusicYouTube,#sayviVideoPage) .sv-yt-row .sv-yt-remove{color:#e5484d!important}
+:is(#svMusicYouTube,#sayviVideoPage) .sv-yt-empty{margin:8px 0;font-size:13px;color:var(--secondary);text-align:center}
 `;document.head.append(style);
  const KEY='seyveo-video-saved-link-v1';
  const SAMPLE='M7lc1UVf-VE'; // Example used in the official YouTube IFrame docs.
- let chosen=null,playingFrame=null,lastRoute='',lastKnownHash='';
+ let chosen=null,playingFrame=null,lastRoute='',lastKnownHash='',musicMode=false,yt=null,ytReady=false,ytPlaying=false,apiPromise=null,observer=null,session=0,tab='queue';
+ const LIB='seyveo-youtube-library-v1',musicPage=$('sayviMusicPage'),originalNodes=[form,hint,screen,status].filter(Boolean);
+ let library={queue:[],favorites:[],history:[]};
+ try{const saved=JSON.parse(localStorage.getItem(LIB)||'null');for(const key of Object.keys(library))if(Array.isArray(saved?.[key]))library[key]=[...new Set(saved[key].map(core.videoId).filter(Boolean))].slice(0,200);const old=core.videoId(localStorage.getItem(KEY));if(old&&!library.favorites.includes(old))library.favorites.push(old)}catch{}
+ const persistLibrary=()=>{try{localStorage.setItem(LIB,JSON.stringify(library))}catch{message('Не удалось сохранить список.')}};
+ const host=()=>musicMode?$('svMusicYouTube'):page;
+ const make=(tag,cls)=>{const n=document.createElement(tag);if(cls)n.className=cls;return n};
+ const action=(label,d,fn)=>{const b=make('button','sv-yt-action');b.type='button';b.setAttribute('aria-label',label);b.title=label;b.innerHTML=glyph(d);b.addEventListener('click',fn);return b};
+ const heartPath='M20.3 5.5a5 5 0 0 0-7.2 0L12 6.6l-1.1-1.1a5 5 0 0 0-7.2 7.2L12 21l8.3-8.3a5 5 0 0 0 0-7.2Z',playPath='m9 5 11 7-11 7z',pausePath='M9 5v14m6-14v14';
+ const transport=make('div','sv-yt-transport');transport.hidden=true;
+ const prev=action('Предыдущее','M6 5v14m13-14L8 12l11 7z',()=>step(-1));
+ const toggle=action('Воспроизвести',playPath,()=>{if(!ytReady)return;try{if(ytPlaying)yt.pauseVideo();else if(playerVisible())yt.playVideo()}catch{}});toggle.classList.add('sv-yt-toggle');
+ const next=action('Следующее','M18 5v14M5 5l11 7-11 7z',()=>step(1));
+ const favorite=action('В избранное',heartPath,()=>{if(!chosen)return;library.favorites=library.favorites.includes(chosen)?library.favorites.filter(x=>x!==chosen):[chosen,...library.favorites].slice(0,200);persistLibrary();renderLibrary()});
+ const share=action('Поделиться','M12 15V3m-4 4 4-4 4 4M7 10H5v11h14V10h-2',()=>void shareVideo());
+ transport.append(favorite,prev,toggle,next,share);
+ const addQueue=action('Добавить в очередь','M4 6h13M4 12h13M4 18h8m7-3v6m-3-3h6',()=>{const id=core.videoId(input.value.trim());if(!id){message('Вставьте ссылку на видео.');return}if(!library.queue.includes(id)){library.queue.push(id);library.queue=library.queue.slice(-200);persistLibrary()}tab='queue';renderLibrary();message('Добавлено в очередь.')});
+ form.querySelector('.sv-video-primary-actions')?.prepend(addQueue);
+ const libraryBox=make('section','sv-yt-library'),tabs=make('div','sv-yt-tabs'),rows=make('div');libraryBox.append(tabs,rows);const tabButtons={};
+ for(const [key,label] of [['queue','Очередь'],['favorites','Избранное'],['history','История']]){const b=make('button','sv-yt-action');b.type='button';b.textContent=label;b.addEventListener('click',()=>{tab=key;renderLibrary()});tabs.append(b);tabButtons[key]=b}
+ page.append(transport,libraryBox);
+ function renderLibrary(){for(const key of Object.keys(tabButtons))tabButtons[key].setAttribute('aria-pressed',String(key===tab));rows.replaceChildren();if(!library[tab].length){const p=make('p','sv-yt-empty');p.textContent={queue:'Добавь видео по ссылке в очередь.',favorites:'Здесь будут избранные видео.',history:'Здесь будут просмотренные видео.'}[tab];rows.append(p)}
+ for(const id of library[tab]){const row=make('div','sv-yt-row'),open=action('Открыть видео '+id,'m9 5 11 7-11 7z',()=>play(id));open.classList.add('sv-yt-name');const label=make('span');label.textContent='YouTube · '+id;open.append(label);const remove=action('Удалить из списка','M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 10v7m4-7v7',()=>{library[tab]=library[tab].filter(x=>x!==id);persistLibrary();renderLibrary()});remove.classList.add('sv-yt-remove');row.append(open,remove);rows.append(row)}
+ const i=library.queue.indexOf(chosen);prev.disabled=i<=0;next.disabled=!library.queue.length||i===library.queue.length-1;favorite.setAttribute('aria-pressed',String(!!chosen&&library.favorites.includes(chosen)));favorite.setAttribute('aria-label',library.favorites.includes(chosen)?'Убрать из избранного':'В избранное');favorite.querySelector('svg')?.setAttribute('fill',library.favorites.includes(chosen)?'currentColor':'none');toggle.disabled=!ytReady;toggle.innerHTML=glyph(ytPlaying?pausePath:playPath);toggle.setAttribute('aria-label',ytPlaying?'Пауза':'Воспроизвести')}
+ function step(delta){const i=library.queue.indexOf(chosen),id=library.queue[i+delta];if(id)play(id)}
+ async function shareVideo(){if(!chosen)return;const url='https://www.youtube.com/watch?v='+chosen;try{if(navigator.share){await navigator.share({url});return}}catch(e){if(e.name==='AbortError')return}try{await navigator.clipboard.writeText(url);message('Ссылка скопирована.')}catch{window.prompt('Скопируйте ссылку',url)}}
+ function playerVisible(){if(!active()||document.hidden||screen.hidden)return false;const r=screen.getBoundingClientRect();return r.width>=200&&r.height>=200&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth}
+ function pauseOther(){for(const id of ['sayviMusicAudio','svPodcastAudio']){const a=$(id);if(a&&!a.paused)a.pause()}}
+ function loadAPI(){if(window.YT?.Player)return Promise.resolve(window.YT);if(apiPromise)return apiPromise;apiPromise=new Promise((resolve,reject)=>{let script=document.querySelector('script[src="https://www.youtube.com/iframe_api"]');if(!script){script=make('script');script.src='https://www.youtube.com/iframe_api';document.head.append(script)}let ticks=0;const timer=setInterval(()=>{if(window.YT?.Player){clearInterval(timer);resolve(window.YT)}else if(++ticks>100){clearInterval(timer);reject(Error('API unavailable'))}},100)}).catch(e=>{apiPromise=null;throw e});return apiPromise}
+ function mountMusic(value){const panel=$('svMusicYouTube');if(value===musicMode||value&&!panel)return;dispose();musicMode=value;if(value){if(more)more.open=false;panel.append(...originalNodes,transport,libraryBox);panel.classList.remove('sv-video-loaded')}else{page.append(...originalNodes,transport,libraryBox)}renderLibrary()}
+ document.addEventListener('seyveo:music-view',e=>mountMusic(e.detail?.view==='youtube'));
+ for(const id of ['sayviMusicAudio','svPodcastAudio'])$(id)?.addEventListener('play',()=>{if(playingFrame)dispose()});
  // The HTML is the single source of markup; no duplicate toolbar or player.
  input.addEventListener('input',()=>{
   watch.textContent=core.videoId(input.value.trim())?'Смотреть':'Найти на YouTube';
  });
- const active=()=>location.hash==='#sayvi-video'&&!page.hidden;
+ const active=()=>musicMode?location.hash==='#sayvi-music'&&musicPage?.dataset.musicView==='youtube'&&!$('svMusicYouTube')?.hidden:location.hash==='#sayvi-video'&&!page.hidden;
  const message=(value)=>{status.textContent=value;status.hidden=!value};
  const safeLoad=()=>{
   try{const id=localStorage.getItem(KEY);return core.videoId(id)}catch{return null}
@@ -105,6 +170,7 @@ html:root body #sayviVideoPage #sayviVideoMore .sv-video-disclaimer{margin:7px 4
   save.disabled=!chosen;
  };
  function dispose(){
+  session++;observer?.disconnect();observer=null;ytReady=false;ytPlaying=false;const old=yt;yt=null;try{old?.destroy()}catch{};transport.hidden=true;host()?.classList.remove('sv-video-loaded');renderLibrary();
   if(!playingFrame)return;
   // Removing the iframe stops playback and releases the remote video decoder.
   playingFrame.removeAttribute('src');
@@ -119,7 +185,7 @@ html:root body #sayviVideoPage #sayviVideoMore .sv-video-disclaimer{margin:7px 4
   if(playingFrame)dispose();
   chosen=id;
   input.value='https://www.youtube.com/watch?v='+id;
-  setExternal();
+  setExternal();renderLibrary();
   return true;
  }
  function play(id){
@@ -130,12 +196,11 @@ html:root body #sayviVideoPage #sayviVideoMore .sv-video-disclaimer{margin:7px 4
   if(!src)return false;
   dispose();
   // Prevent two audio streams in the same space; never delete the local queue.
-  const music=$('sayviMusicAudio');
-  if(music&&!music.paused)music.pause();
+  pauseOther();
   const frame=document.createElement('iframe');
   frame.className='sv-video-iframe';
   frame.title='YouTube · официальный видеоплеер';
-  frame.src=src;
+  const url=new URL(src);url.searchParams.set('enablejsapi','1');if(/^https?:$/.test(location.protocol))url.searchParams.set('origin',location.origin);frame.src=url.href;
   frame.setAttribute('allow','encrypted-media; accelerometer; gyroscope; picture-in-picture; web-share');
   frame.setAttribute('allowfullscreen','');
   frame.setAttribute('loading','eager');
@@ -144,10 +209,13 @@ html:root body #sayviVideoPage #sayviVideoMore .sv-video-disclaimer{margin:7px 4
    if(frame===playingFrame)message('');
   },{once:true});
   screen.hidden=false;
-  page.classList.add('sv-video-loaded');
+  host()?.classList.add('sv-video-loaded');
   if(more)more.open=false;
   screen.append(frame);
-  playingFrame=frame;
+  playingFrame=frame;transport.hidden=false;renderLibrary();
+  const token=++session;
+  loadAPI().then(YT=>{if(token!==session||playingFrame!==frame||!active())return;yt=new YT.Player(frame,{events:{onReady:()=>{if(token!==session)return;ytReady=true;renderLibrary()},onStateChange:e=>{if(token!==session)return;ytPlaying=e.data===1;if(ytPlaying){if(!playerVisible()){try{e.target.pauseVideo()}catch{};return}pauseOther();library.history=[chosen,...library.history.filter(x=>x!==chosen)].slice(0,200);persistLibrary()}if(e.data===0&&playerVisible()){const i=library.queue.indexOf(chosen);if(i>=0&&i<library.queue.length-1){const nextId=library.queue[i+1];play(nextId);message('Следующее видео готово к воспроизведению.');return}}renderLibrary()},onError:()=>{if(token===session)message('Это видео может быть доступно только на YouTube.')}}})}).catch(()=>{if(token===session){message('Управляйте воспроизведением в видеоплеере YouTube.');renderLibrary()}});
+  if('IntersectionObserver' in window){observer=new IntersectionObserver(entries=>{if(token!==session||document.fullscreenElement||document.webkitFullscreenElement)return;if(entries.some(e=>!e.isIntersecting)){if(ytReady){try{yt.pauseVideo()}catch{}}else dispose()}},{threshold:0});observer.observe(screen)}
   message('');
   watch.textContent='Смотреть';
   return true;
@@ -160,7 +228,7 @@ html:root body #sayviVideoPage #sayviVideoMore .sv-video-disclaimer{margin:7px 4
    back.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>';
    for(const [key,value] of Object.entries({background:'transparent','background-image':'none',border:'0','box-shadow':'none',filter:'none','backdrop-filter':'none','-webkit-backdrop-filter':'none',transform:'none',opacity:'1','border-radius':'0',color:'var(--text)'}))back.style.setProperty(key,value,'important');
   }
-  if(!inside){
+  if(!inside&&!musicMode){
    if(more)more.open=false;
    dispose();
    watch.textContent='Найти на YouTube';
@@ -169,6 +237,7 @@ html:root body #sayviVideoPage #sayviVideoMore .sv-video-disclaimer{margin:7px 4
   lastKnownHash=location.hash;
  }
  function open({from=null,id=null}={}){
+  if(from==='music'&&location.hash==='#sayvi-music'&&window.SEYVEO_MUSIC_DOCK?.show?.('youtube')){if(id)choose(core.videoId(id));return true}
   if(!active()&&location.hash!=='#sayvi-video')
    lastRoute=from==='life'||location.hash==='#life'?'#life'
     :from==='music'||location.hash==='#sayvi-music'?'#sayvi-music':'';
@@ -236,5 +305,5 @@ html:root body #sayviVideoPage #sayviVideoMore .sv-video-disclaimer{margin:7px 4
    externalDataLoadedOnlyAfterPlay:true,
    saved:!!safeLoad()
   })});
- setExternal();route();
+ setExternal();renderLibrary();route();
 })();
