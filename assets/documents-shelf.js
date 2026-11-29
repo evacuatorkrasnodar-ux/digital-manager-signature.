@@ -422,10 +422,10 @@ function paintFolder(state){
  folder.more.setAttribute('aria-label',folder.selecting?'Завершить выбор':'Действия со списком');
  folder.more.replaceChildren(actionIcon(folder.selecting?'check':'more'));
  folder.bar.hidden=!folder.selecting;folder.selectionHead.hidden=!folder.selecting;
- folder.all.textContent=selectable.length&&folder.selected.size===selectable.length?'Снять выбор':'Выбрать все';
+ folder.all.textContent=selectable.length&&folder.selected.size===selectable.length?'Снять все':'Выбрать все';
  folder.all.disabled=!selectable.length||folder.busy;
  folder.count.textContent='Выбрано: '+folder.selected.size;
- folder.move.hidden=folder.trash;folder.remove.hidden=folder.trash;folder.restore.hidden=!folder.trash;
+ folder.move.hidden=folder.trash;folder.remove.hidden=folder.trash;folder.restore.hidden=!folder.trash;folder.selectionHead.classList.toggle('sv-delete-extra',!folder.trash);
  for(const b of [folder.move,folder.remove,folder.restore])b.disabled=!folder.selected.size||folder.busy;
  folder.dialog.classList.toggle('sv-doc-selecting',folder.selecting);
  folder.swipeClose?.();
@@ -523,7 +523,7 @@ function openFolderPage(state,category,trigger){
  const remove=make('Удалить выбранные','delete',()=>void run('remove',[...folder.selected]),'is-danger');
  const restore=make('Восстановить','restore',()=>void run('restore',[...folder.selected]));
  move.dataset.svBulkRole='action';move.append(el('span','','Переместить'));restore.dataset.svBulkRole='action';restore.append(el('span','','Вернуть'));remove.dataset.svBulkRole='delete';
- const done=make('Готово','',()=>{if(!folder.busy){hideMenu();folder.selecting=false;folder.selected.clear();paintFolder(state)}});selectionHead.append(all,done);bar.append(move,restore,count,remove);
+ const done=make('Готово','',()=>{if(!folder.busy){hideMenu();folder.selecting=false;folder.selected.clear();paintFolder(state)}});window.SEYVEO_DELETE_STANDARD.mount(selectionHead,done,all,count,remove,move);selectionHead.append(restore);restore.classList.add('sv-delete-secondary');bar.classList.add('sv-delete-legacy');
  body.append(list,status);dialog.append(head,menu,selectionHead,body,bar);state.recent.parentElement.append(dialog);
  folder={dialog,category,title,body,list,status,busy:false,selecting:false,selected:new Set(),sort:'new',trash:false,more,menu,bar,selectionHead,all,count,move,remove,restore};state.folderPage=folder;
  more.addEventListener('click',()=>{
