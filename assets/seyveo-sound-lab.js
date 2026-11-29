@@ -64,7 +64,7 @@ function rows(){
  ['Последняя оценка расхождения',fmt(Number.isFinite(x.beatError)?x.beatError*1000:null,'мс',0)],
  ['Завершено с согласованием сеток',c.beatAligned??'—'],['Завершено обычным Mix',c.beatFallback??'—']]],
  ['Переходы',[
- ['Adaptive Mix',mixPhases[x.mixPhase]||'—'],['Следующий трек',preloadPhases[x.preload]||'—'],['Начато',c.mixStarted??'—'],['Завершено',c.mixCompleted??'—'],['Прервано (в т.ч. вручную)',c.mixInterrupted??'—'],['Тишина в конце текущей записи',fmt(p.tailSilence?.seconds,'с',1)],['Переходов без хвостовой тишины',c.tailSkipped??'—'],['Убрано хвостовой тишины',fmt(c.tailSeconds,'с',1)]]],
+ ['Adaptive Mix',mixPhases[x.mixPhase]||'—'],['Следующий трек',preloadPhases[x.preload]||'—'],['Начато',c.mixStarted??'—'],['Завершено',c.mixCompleted??'—'],['Прервано (в т.ч. вручную)',c.mixInterrupted??'—'],['Тишина в конце текущей записи',fmt(p.tailSilence?.seconds,'с',1)],['Переходов без хвостовой тишины',c.tailSkipped??'—'],['Убрано хвостовой тишины',fmt(c.tailSeconds,'с',1)],['Ожидания данных во время Mix',c.overlapWaits??'—'],['Ожидания основной дорожки',c.handoffWaits??'—'],['Повторные попытки передачи',c.handoffRetries??'—'],['Превышения времени передачи',c.handoffTimeouts??'—'],['Макс. время передачи',fmt(c.handoffMaxMs,'мс',0)],['Макс. расхождение при передаче',fmt(c.handoffMaxOffsetMs,'мс',1)]]],
  ['Производительность · анализ',[
  ['Этап',({idle:'Ожидание',decode:'Декодирование',loudness:'LUFS',peak:'True Peak',profile:'Ритм и гармония',sample:'Выборочный RMS'})[perf.stage]||'—'],
  ['Бюджет порции вычислений',fmt(perf.budgetMs,'мс',0)],['Макс. измеренная порция',fmt(perf.maxSliceMs,'мс',1)],

@@ -882,7 +882,7 @@ function toggleSources(force){
 // Adaptive Mix v1: bounded, local two-deck crossfade. The primary element
 // remains the source of truth for metadata, transport and Media Session.
 let mix=null,mixAttempt=-1,mixPrep=null,nextPreload=null,preloadFailure=null;
-const soundLabCounts={mixStarted:0,mixCompleted:0,mixInterrupted:0,radioRetries:0,beatAligned:0,beatFallback:0,tailSkipped:0,tailSeconds:0};
+const soundLabCounts={mixStarted:0,mixCompleted:0,mixInterrupted:0,radioRetries:0,beatAligned:0,beatFallback:0,tailSkipped:0,tailSeconds:0,handoffWaits:0,handoffRetries:0,handoffTimeouts:0,handoffMaxMs:0,handoffMaxOffsetMs:0,overlapWaits:0};
 let beatTimer=0,lastBeatMode='idle',lastBeatError=null,lastHarmony='idle',lastHarmonyWindow=null;
 function cancelBeatTimer(){clearTimeout(beatTimer);beatTimer=0}
 const mixMetaRequested=new WeakSet();
@@ -929,7 +929,22 @@ function mixValid(m){
 function mixTick(){
  const m=mix;if(!m||m.phase!=='overlap')return;
  if(audio.ended)return;
- if(!mixValid(m)||audio.paused||audio.seeking||m.deck.paused||m.deck.ended||m.deck.readyState<2||audio.readyState<2||audio.playbackRate!==1){mixCancel();return}
+ if(!mixValid(m)||audio.paused||audio.seeking||m.deck.paused||m.deck.ended||audio.playbackRate!==1){mixCancel();return}
+ // A transient data wait is not a user cancellation. Keep whichever deck
+ // can play audible; don't abruptly return to a stalled outgoing source.
+ if(m.deck.readyState<2||audio.readyState<2){
+  if(!m.overlapWaitAt){m.overlapWaitAt=performance.now();soundLabCounts.overlapWaits++}
+  const engine=mixEngine();
+  try{
+   if(m.deck.readyState>=3&&audio.readyState<2&&m.deck.currentTime>=.25){
+    if(performance.now()-m.overlapWaitAt>=250){m.beatValid=false;mixFinish();return}
+    mixDeckLevel(m,engine.mixLevel()*m.inGain);engine.setMixGain(0);
+   }else if(audio.readyState>=2){mixDeckLevel(m,0);engine.setMixGain(1)}
+  }catch{mixCancel();return}
+  if(performance.now()-m.overlapWaitAt>1500)mixCancel();
+  return;
+ }
+ m.overlapWaitAt=0;
  // Finish at the verified musical end rather than fading through empty PCM.
  if(m.end<audio.duration-.75&&audio.currentTime>=m.end&&m.deck.currentTime>=.25){mixFinish();return}
  const p=Math.min(1,Math.max(0,(audio.currentTime-m.start)/m.length));
@@ -1008,10 +1023,12 @@ function mixFinish(){
  if(m.shuffleAt!==null)shufflePosition=m.shuffleAt;
  const position=m.deck.currentTime,oldDuration=audio.duration,early=!audio.ended;
  if(!switchTrack(m.at,true,true,position,true)){mixCancel();return false}
- if(early)noteTailSkip(m.end,oldDuration);
- m.version=selectVersion;m.alignAttempts=0;m.lastPrimary=null;m.advanceSince=null;
- m.timer=setInterval(mixHandoffTick,25);
- m.deadline=setTimeout(()=>{if(mix===m)mixCancel()},4000);
+ if(early&&m.end<oldDuration-.75&&position>=.25)noteTailSkip(m.end,oldDuration);
+ m.version=selectVersion;m.alignAttempts=0;m.lastPrimary=null;m.advanceSince=null;m.handoffAt=performance.now();m.waitingPrimary=false;m.retried=false;m.lastAlignAt=0;
+ m.timer=setInterval(mixHandoffTick,20);
+ // Keep the already audible deck while the primary is being prepared.
+ // A fixed 4 s cutoff could itself create silence on slower devices.
+ m.deadline=setTimeout(()=>{if(mix===m){soundLabCounts.handoffTimeouts++;mixCancel()}},10000);
  return true;
 }
 function mixPrimaryPlaying(){
@@ -1023,24 +1040,36 @@ function mixHandoffTick(){
  if(m.version!==selectVersion||tracks[index]!==m.file||m.deck.ended||m.deck.paused||document.hidden){mixCancel();return}
  const engine=mixEngine();
  try{
+  const clock=performance.now();
+  const hold=()=>{m.phase='handoff';m.lastPrimary=null;m.advanceSince=null;mixDeckLevel(m,engine.mixLevel()*m.inGain);engine.setMixGain(0)};
   if(audio.paused||audio.seeking||audio.readyState<3||positionPending!==null){
-   m.phase='handoff';m.lastPrimary=null;m.advanceSince=null;
-   engine.setMixGain(0);mixDeckLevel(m,engine.mixLevel()*m.inGain);return;
+   if(!m.waitingPrimary){m.waitingPrimary=true;soundLabCounts.handoffWaits++}
+   hold();
+   // Retry a failed automatic play only once, never during a user's pause.
+   if(audio.paused&&!m.retried&&!engine.isPausing?.()&&clock-m.handoffAt>1000&&!audio.error){
+    m.retried=true;soundLabCounts.handoffRetries++;Promise.resolve(audio.play()).catch(()=>{});
+   }
+   return;
   }
-  const now=audio.currentTime,other=m.deck.currentTime;
+  m.waitingPrimary=false;
+  const now=audio.currentTime,other=m.deck.currentTime,offset=Math.abs(now-other);
   if(m.phase==='handoff'){
-   if(Math.abs(now-other)>.13&&m.alignAttempts<2){
-    m.alignAttempts++;m.lastPrimary=null;m.advanceSince=null;
+   if(offset>.045&&m.alignAttempts<3&&clock-m.lastAlignAt>180){
+    hold();m.alignAttempts++;m.lastAlignAt=clock;soundLabCounts.handoffRetries++;
     audio.currentTime=Math.min(other,Math.max(0,audio.duration-.05));return;
    }
    if(m.lastPrimary===null||now<m.lastPrimary){m.lastPrimary=now;m.advanceSince=null;return}
-   if(now-m.lastPrimary<.045)return;
-   m.phase='settling';m.settleAt=performance.now();
+   if(now-m.lastPrimary<.06)return;
+   // Avoid mixing two audibly displaced copies of the same recording.
+   // If precise alignment fails, make a very short handoff instead.
+   m.phase='settling';m.settleAt=clock;m.settleMs=offset<=.045?60:20;
+   soundLabCounts.handoffMaxOffsetMs=Math.max(soundLabCounts.handoffMaxOffsetMs,offset*1000);
   }
-  const p=Math.min(1,(performance.now()-m.settleAt)/100),ease=p*p*(3-2*p);
+  if(m.phase==='settling'&&m.settleMs===60&&offset>.065){m.settleMs=20}
+  const p=Math.min(1,(clock-m.settleAt)/m.settleMs),ease=p*p*(3-2*p);
   if(!engine.setMixGain(ease)){mixCancel();return}
   mixDeckLevel(m,engine.mixLevel()*m.inGain*(1-ease));
-  if(p>=1){m.labCompleted=true;soundLabCounts.mixCompleted++;if(m.beatValid){soundLabCounts.beatAligned++;lastBeatMode='aligned'}else{soundLabCounts.beatFallback++;lastBeatMode='fallback'}mixCancel();}
+  if(p>=1){m.labCompleted=true;soundLabCounts.handoffMaxMs=Math.max(soundLabCounts.handoffMaxMs,clock-m.handoffAt);soundLabCounts.mixCompleted++;if(m.beatValid){soundLabCounts.beatAligned++;lastBeatMode='aligned'}else{soundLabCounts.beatFallback++;lastBeatMode='fallback'}mixCancel();}
  }catch{mixCancel()}
 }
 
@@ -1570,7 +1599,7 @@ function switchTrack(i,autoplay=false,fromNavigation=false,resumeSeconds=0,mixHa
   const playing=mixHandoff?(mixEngine()?.setMixGain?.(0),audio.play()):continuous?audio.play():smoothPlay();
   if(playing&&typeof playing.catch==='function')playing.catch(()=>{
    if(version!==selectVersion)return;
-   if(mixHandoff)mixCancel();
+   if(mixHandoff&&mix&&['handoff','settling'].includes(mix.phase))return; // Audible backup remains active; the handoff watchdog owns recovery.
    sayviMessage('Для воспроизведения коснитесь значка Play. Система могла остановить автоматический запуск.');
   });
  }else sayviMessage('');
