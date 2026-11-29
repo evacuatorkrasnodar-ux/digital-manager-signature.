@@ -1,6 +1,7 @@
 /* SEYVEO Adaptive Sound v2: local, attenuation-only loudness matching.
  * Local Web Audio gain on restricted mobile devices; radio remains direct.
- * The first stage uses a sampled RMS estimate, not BS.1770 / LUFS. */
+ * Full bounded K-weighted loudness and estimated true peak when possible;
+ * RMS is a clearly identified fallback. */
 (function(host,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
@@ -19,7 +20,7 @@
   if(!count||sum<=0)return null;
   const rmsDb=10*Math.log10(sum/count);
   // Never amplify quiet tracks or introduce clipping. Preserve musical dynamics.
-  return {rmsDb,gain:10**(clamp(TARGET-rmsDb,MIN_DB,0)/20)};
+  return {rmsDb,gain:10**(clamp(TARGET-rmsDb,MIN_DB,0)/20),method:'rms'};
  }
  function install(w){
   const d=w.document,audio=d.getElementById('sayviMusicAudio');
@@ -38,7 +39,9 @@
   const analysis=w.SEYVEO_AUDIO_ANALYSIS;
   const memory=w.navigator.deviceMemory||4;
   const mobile=/Android|iPhone|iPad|iPod/i.test(w.navigator.userAgent||'');
-  const analysisLimit=mobile||memory<=4?90:180;
+  const analysisLimit=memory<=2?90:mobile||memory<=4?180:300;
+  const canFull=duration=>!!analysis&&Number.isFinite(duration)&&duration>=.4&&duration<=analysisLimit;
+  const needsUpgrade=(data,duration)=>!!data&&data.analysisMode==='duration-unknown'&&canFull(duration);
   let profileBusy=false,analysisStage='idle';
   const perf={completed:0,cancelled:0,cacheHits:0,yields:0,maxSliceMs:0,lastMs:null};
   const abortAnalysis=()=>{const error=new Error('Analysis superseded');error.name='AbortError';throw error};
@@ -51,7 +54,7 @@
   function peakFor(selected){const data=selected&&cache.get(selected);return !pure&&Number.isFinite(data?.truePeakDb)?10**(data.truePeakDb/20)*data.gain:null}
   async function decodeAnalysis(selected,duration,valid){
    const started=now();if(!valid())abortAnalysis();analysisStage='decode';
-   const full=!!analysis&&Number.isFinite(duration)&&duration<=analysisLimit&&!d.hidden;
+   const full=canFull(duration)&&!d.hidden;
    const context=full?new Offline(2,1,48000):new Offline(1,1,16000);
    const bytes=await selected.arrayBuffer();if(!valid())abortAnalysis();
    const decoded=await new Promise((resolve,reject)=>{
@@ -62,11 +65,12 @@
    if(full&&Number.isFinite(data?.peakDb)&&analysis.truePeak&&analysis.protect){
     analysisStage='peak';try{const peak=await analysis.truePeak(decoded,data.peakDb,checkpoint);data=analysis.protect(data,peak)}catch(error){if(error?.name==='AbortError')throw error}
    }
+   if(data)data={...data,analysisMode:data.method==='gated-lufs'?'full':!Number.isFinite(duration)?'duration-unknown':full?'measurement-fallback':'duration-limit'};
    if(analysis&&!d.hidden&&!profiles.has(selected)){analysisStage='profile';try{const p=await (analysis.profileAsync?analysis.profileAsync(decoded,checkpoint):analysis.profile(decoded));if(!valid())abortAnalysis();profiles.set(selected,p)}catch(error){if(error?.name==='AbortError')throw error}}
    if(!valid())abortAnalysis();perf.completed++;perf.lastMs=now()-started;return data;
   }
   async function prepareProfile(selected,duration){
-   if(pure||!Offline||profileBusy||busy||bridge?.isDecoding?.()||d.hidden||!selected||cache.has(selected)||selected.size>MAX_BYTES||(Number.isFinite(duration)&&duration>MAX_SECONDS))return;
+   if(pure||!Offline||profileBusy||busy||bridge?.isDecoding?.()||d.hidden||!selected||(cache.has(selected)&&!needsUpgrade(cache.get(selected),duration))||selected.size>MAX_BYTES||(Number.isFinite(duration)&&duration>MAX_SECONDS))return;
    profileBusy=true;const version=generation;
    const valid=()=>!pure&&!d.hidden&&(generation===version||file()===selected);
    try{const data=await decodeAnalysis(selected,duration,valid);cache.set(selected,data)}
@@ -75,7 +79,7 @@
   }
   const file=()=>w.SEYVEO_MUSIC?.rhythmFile?.()||null;
   const emit=()=>d.dispatchEvent(new w.CustomEvent('seyveo:adaptive-sound'));
-  const state=()=>({pure,phase,gain:factor,attenuationDb:result?Math.round(20*Math.log10(result.gain)*10)/10:null,sampled:!!result?.sampled,lufs:result?.lufs??null,peakDb:result?.peakDb??null,truePeakDb:result?.truePeakDb??null,truePeakCeiling:result?.truePeakCeiling??null,truePeakRate:result?.truePeakRate??null,truePeakExtraDb:result?.truePeakExtraDb??null,method:result?.method||'rms',supported:gainAvailable()&&!!Offline,gainAvailable:gainAvailable(),mixAvailable:gainAvailable()&&(!graphRequired||!!bridge?.ready?.()),graph:!!bridge?.active?.()});
+  const state=()=>({pure,phase,gain:factor,attenuationDb:result?Math.round(20*Math.log10(result.gain)*10)/10:null,sampled:!!result?.sampled,lufs:result?.lufs??null,rmsDb:result?.rmsDb??null,analysisMode:result?.analysisMode??null,peakDb:result?.peakDb??null,truePeakDb:result?.truePeakDb??null,truePeakCeiling:result?.truePeakCeiling??null,truePeakRate:result?.truePeakRate??null,truePeakExtraDb:result?.truePeakExtraDb??null,method:result?.method??null,supported:gainAvailable()&&!!Offline,gainAvailable:gainAvailable(),mixAvailable:gainAvailable()&&(!graphRequired||!!bridge?.ready?.()),graph:!!bridge?.active?.()});
   function apply(){
    if(!gainAvailable())return false;
    const target=clamp(base*factor*fade*transport*voiceDuck*mixGain);
@@ -179,7 +183,7 @@
    if(long&&(!sampler||!/\.mp3$/i.test(selected.name)||selected.size>180*1024*1024)){phase='limited';emit();return}
    if(long&&d.hidden)return;
    const cached=cache.get(selected);
-   if(cached!==undefined){perf.cacheHits++;finish(cached,selected,version);return}
+   if(cached!==undefined&&!needsUpgrade(cached,audio.duration)){perf.cacheHits++;finish(cached,selected,version);return}
    busy=true;phase='analysing';emit();
    let data=null;
    try{
@@ -187,11 +191,11 @@
      analysisStage='sample';const valid=()=>version===generation&&!pure&&file()===selected&&!d.hidden;
      const rmsDb=await sampler(selected,audio.duration,valid);
      if(!valid()){if(version===generation&&!pure&&file()===selected){phase='waiting';emit()}return}
-     if(Number.isFinite(rmsDb))data={rmsDb,gain:10**(clamp(TARGET-rmsDb,MIN_DB,0)/20),sampled:true};
+     if(Number.isFinite(rmsDb))data={rmsDb,gain:10**(clamp(TARGET-rmsDb,MIN_DB,0)/20),method:'rms',sampled:true,analysisMode:'file-limit'};
      cache.set(selected,data);
     }else{
     data=await decodeAnalysis(selected,audio.duration,()=>version===generation&&!pure&&file()===selected&&!d.hidden);cache.set(selected,data);}
-   }catch(error){if(error?.name==='AbortError'){perf.cancelled++;if(version===generation&&!pure&&file()===selected){phase='waiting';emit()}}else if(version===generation)cache.set(selected,null)}
+   }catch(error){if(error?.name==='AbortError'){perf.cancelled++;if(version===generation&&!pure&&file()===selected){phase='waiting';emit()}}else if(version===generation){data=cached?{...cached,analysisMode:'measurement-fallback'}:null;cache.set(selected,data)}}
    finally{busy=false;analysisStage='idle';if(phase!=='waiting'||version!==generation)finish(data,selected,version);if(pending){pending=false;analyse()}}
   }
   function finish(data,selected,version){
@@ -205,11 +209,11 @@
    if(force||selected!==lastFile){
     lastFile=selected;generation++;result=null;
     const cached=selected&&!pure?cache.get(selected):undefined;
-    if(cached&&gainAvailable()){perf.cacheHits++;result=cached;phase='active';changeGain(cached.gain)}
+    if(cached&&gainAvailable()){perf.cacheHits++;result=cached;phase=needsUpgrade(cached,audio.duration)?'waiting':'active';changeGain(cached.gain)}
     else{changeGain(1);phase=pure?'pure':!selected?'idle':!gainAvailable()||!Offline?'unsupported':cached===null?'limited':'waiting'}
     emit();
    }
-   if(phase==='waiting'&&Number.isFinite(audio.duration)&&audio.duration>0)analyse();
+   if((phase==='waiting'||(phase==='active'&&needsUpgrade(result,audio.duration)))&&Number.isFinite(audio.duration)&&audio.duration>0)analyse();
   }
   function setPure(value){
    pure=!!value;try{w.localStorage.setItem(key,pure?'pure':'adaptive')}catch{}

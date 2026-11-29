@@ -40,22 +40,22 @@ function rows(){
  ['Формат источника',q?.format||(quality.radio?'Радио':quality.pending?'Анализ…':'Не определён')],
  ['Класс источника',q?(q.hiRes?'Hi-Res (параметры файла)':q.lossless?'Lossless':'С потерями'):'—'],
  ['Частота исходника',fmt(q?.sampleRate? q.sampleRate/1000:null,'кГц',q?.sampleRate%1000?1:0)],
- ['Разрядность исходника',fmt(q?.bits,'бит',0)],
+ ['Разрядность исходника',q?.format==='MP3'?'Не применима к MP3':fmt(q?.bits,'бит',0)],
  ['Каналы исходника',q?.channels??'—'],['Битрейт (первый кадр MP3)',fmt(q?.bitrateKbps,'кбит/с',0)],
  ['Частота Web Audio',fmt(processingRate?processingRate/1000:null,'кГц',processingRate%1000?1:0)],
  ['Преобразование частоты',q&&processingRate?(q.sampleRate===processingRate?'Совпадает с частотой графа':'Частоты различаются'):'Не определяется'],
  ['Фактические параметры ЦАП','Не доступны браузеру'],['Bit-perfect','Не подтверждён']]],
  ['Анализ записи',[
  ['Adaptive Sound',phases[a.phase]||'—'],['Метод',a.phase==='active'?(a.method==='gated-lufs'?'Оценка LUFS':a.sampled?'Выборочный RMS':'RMS'):'—'],
- ['Громкость',fmt(a.lufs,'LUFS')],['Пик отсчётов',fmt(a.peakDb,'dBFS')],['Коррекция',fmt(a.attenuationDb,'дБ',0)],['Темп (оценка)',fmt(p.bpm,'BPM',0)],['Уверенность темпа',pct(p.tempoConfidence)],['Уверенность сетки ударов',pct(p.confidence)],['Лимит полного анализа',fmt(e.analysisLimit,'с',0)]]],
+ ['Громкость',Number.isFinite(a.lufs)?fmt(a.lufs,'LUFS'):fmt(a.rmsDb,'dBFS RMS')],['Пик отсчётов',fmt(a.peakDb,'dBFS')],['Объём анализа',({full:'Полный PCM · 48 кГц', 'duration-unknown':'Предварительный · длительность неизвестна','duration-limit':'RMS · лимит длительности','file-limit':'Выборочный RMS · лимит файла','measurement-fallback':'RMS · полное измерение недоступно'})[a.analysisMode]||'—'],['Коррекция',fmt(a.attenuationDb,'дБ',0)],['Темп (оценка)',fmt(p.bpm,'BPM',0)],['Уверенность темпа',pct(p.tempoConfidence)],['Уверенность сетки ударов',pct(p.confidence)],['Лимит полного анализа',fmt(e.analysisLimit,'с',0)]]],
  ['True Peak Protection',[
- ['Режим',a.pure?'Без коррекции':Number.isFinite(a.truePeakDb)?'Оценка 4× · статическая коррекция':a.phase==='analysing'?'Анализ…':'Межотсчётный пик не измерен'],
+ ['Режим',a.pure?'Без коррекции':Number.isFinite(a.truePeakDb)?'Оценка 4× · статическая коррекция':a.phase==='analysing'?'Анализ…':a.analysisMode&&a.analysisMode!=='full'?'Недоступно в режиме RMS':'Межотсчётный пик не измерен'],
  ['Исходный True Peak (оценка)',fmt(a.truePeakDb,'dBTP')],['Частота анализа',fmt(a.truePeakRate?a.truePeakRate/1000:null,'кГц',0)],
  ['Целевой потолок',fmt(a.truePeakCeiling,'dBTP')],['Дополнительное ослабление',fmt(a.truePeakExtraDb,'дБ',2)],
  ['Пик после коррекции (расчёт)',fmt(Number.isFinite(a.truePeakDb)&&Number.isFinite(a.gain)&&a.gain>0?a.truePeakDb+20*Math.log10(a.gain):null,'dBTP')],
  ['Контроль физического выхода','Не измеряется']]],
  ['Harmonic Intelligence',[
- ['Тональность записи (оценка)',keyLabel(p.key)],['Тональность начала',keyLabel(p.keyHead)],['Уверенность начала',pct(p.keyHead?.confidence)],['Тональность конца',keyLabel(p.keyTail)],['Уверенность конца',pct(p.keyTail?.confidence)],['Гармония последнего перехода',({idle:'Ожидание',same:'Одинаковая тональность',relative:'Параллельные тональности',neighbor:'Близкие тональности',distant:'Различные тональности',unknown:'Не определена'})[x.harmony]||'—'],['Планируемая длительность Mix',fmt(x.harmonyWindow,'с',1)]]],
+ ['Тональность записи (оценка)',keyLabel(p.key)],['Тональность начала',keyLabel(p.keyHead)],['Уверенность кандидата начала',pct(p.keyHead?.confidence)],['Тональность конца',keyLabel(p.keyTail)],['Уверенность кандидата конца',pct(p.keyTail?.confidence)],['Гармония последнего перехода',({idle:'Ожидание',same:'Одинаковая тональность',relative:'Параллельные тональности',neighbor:'Близкие тональности',distant:'Различные тональности',unknown:'Не определена'})[x.harmony]||'—'],['Планируемая длительность Mix',fmt(x.harmonyWindow,'с',1)]]],
  ['Adaptive Beat Sync',[
  ['Темп начала (оценка)',fmt(p.head?.bpm,'BPM',1)],['Уверенность темпа начала',pct(p.head?.tempoConfidence)],['Уверенность сетки начала',pct(p.head?.confidence)],
  ['Темп конца (оценка)',fmt(p.tail?.bpm,'BPM',1)],['Уверенность темпа конца',pct(p.tail?.tempoConfidence)],['Уверенность сетки конца',pct(p.tail?.confidence)],['Метод сетки начала',p.head?.gridMode==='tracked'?'Локальная сетка':p.head?.gridMode==='global'?'Общая фаза':'—'],['Метод сетки конца',p.tail?.gridMode==='tracked'?'Локальная сетка':p.tail?.gridMode==='global'?'Общая фаза':'—'],['Совпадение ударов начала',pct(p.head?.coverage)],['Совпадение ударов конца',pct(p.tail?.coverage)],['Отклонение сетки начала',fmt(Number.isFinite(p.head?.gridRms)?p.head.gridRms*1000:null,'мс',1)],['Отклонение сетки конца',fmt(Number.isFinite(p.tail?.gridRms)?p.tail.gridRms*1000:null,'мс',1)],

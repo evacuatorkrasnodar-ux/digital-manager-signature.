@@ -22,7 +22,7 @@
  });
  const tpBound=Math.max(...tpFilters.map(h=>h.reduce((a,b)=>a+Math.abs(b),0)));
  async function truePeak(buffer,samplePeakDb,yieldTask=()=>Promise.resolve()){
-  if(!buffer||buffer.sampleRate!==48000||![1,2].includes(buffer.numberOfChannels)||buffer.duration>180||buffer.duration<.4||!Number.isFinite(samplePeakDb))return null;
+  if(!buffer||buffer.sampleRate!==48000||![1,2].includes(buffer.numberOfChannels)||buffer.duration>300||buffer.duration<.4||!Number.isFinite(samplePeakDb))return null;
   let peak=10**(samplePeakDb/20);
   // No extra PCM buffer: only inspect small blocks; skip when the FIR's
   // absolute-sum bound proves a block cannot exceed the current peak.
@@ -44,7 +44,7 @@
       }
      }
     }
-    if(block%16384===16128)await yieldTask();
+    if(block%2048===1792)await yieldTask();
    }
   }
   return peak>0?20*Math.log10(peak):null;
@@ -58,7 +58,7 @@
   return {...data,gain,truePeakDb,truePeakCeiling:ceiling,truePeakRate:192000,truePeakExtraDb:20*Math.log10(gain/data.gain)};
  }
  function* measureSteps(buffer){
-  if(!buffer||buffer.sampleRate!==48000||![1,2].includes(buffer.numberOfChannels)||buffer.duration>180||buffer.duration<.4)return null;
+  if(!buffer||buffer.sampleRate!==48000||![1,2].includes(buffer.numberOfChannels)||buffer.duration>300||buffer.duration<.4)return null;
   const frame=4800,steps=Math.floor(buffer.length/frame),powers=new Float64Array(steps);
   let peak=0;
   for(let c=0;c<buffer.numberOfChannels;c++){
@@ -68,7 +68,7 @@
     const y=shelf[0]*x+shelf[1]*x1+shelf[2]*x2-shelf[3]*y1-shelf[4]*y2;x2=x1;x1=x;y2=y1;y1=y;
     const z=high[0]*y+high[1]*u1+high[2]*u2-high[3]*z1-high[4]*z2;u2=u1;u1=y;z2=z1;z1=z;
     energy+=z*z;if((i+1)%frame===0){powers[k++]+=energy/frame;energy=0}
-    if((i&8191)===8191)yield;
+    if((i&4095)===4095)yield;
    }
   }
   const blocks=[];for(let i=3;i<steps;i++){const p=(powers[i]+powers[i-1]+powers[i-2]+powers[i-3])/4;if(-.691+db(p)>=-70)blocks.push(p)}
@@ -242,14 +242,18 @@
   const frames=[],total=new Float64Array(12);
   for(let k=0;k<16;k++){
    const offset=from+Math.floor((to-from-n*step)*k/15),x=new Float64Array(n);
+   // Pick the stronger channel for each tonal frame: a mono sum can
+   // cancel out-of-phase musical content in stereo masters.
+   let channel=data;
+   if(right){let leftPower=0,rightPower=0;for(let i=0;i<n;i+=8){const j=offset+i*step;leftPower+=data[j]**2;rightPower+=right[j]**2}if(rightPower>leftPower)channel=right;}
    let energy=0;
-   for(let i=0;i<n;i++){const j=offset+i*step,v=right?(data[j]+right[j])*.5:data[j];x[i]=v*window[i];energy+=x[i]*x[i]}
+   for(let i=0;i<n;i++){const v=channel[offset+i*step];x[i]=v*window[i];energy+=x[i]*x[i]}
    if(energy/n<1e-7)continue;
    const powers=[];for(const {coeff} of notes){
     let best=0;
     for(const c of coeff){let a=0,b=0;for(let i=0;i<n;i++){const v=x[i]+c*a-b;b=a;a=v}best=Math.max(best,Math.max(0,a*a+b*b-c*a*b))}
     powers.push(Math.sqrt(best));
-    if((powers.length&3)===0)yield;
+    yield;
    }
    const top=Math.max(...powers);if(!top)continue;
    const chroma=new Float64Array(12);
@@ -285,9 +289,15 @@
  }
  function* profileSteps(buffer){
   if(!buffer||!buffer.length||!buffer.sampleRate)return null;
-  const rate=buffer.sampleRate,data=buffer.getChannelData(0),start=Math.min(Math.floor(rate*8),Math.floor(data.length*.15)),end=Math.min(data.length,start+rate*30);
-  const head=yield* beatGrid(data,rate,0,Math.min(data.length,rate*24),'head');
-  const tail=yield* beatGrid(data,rate,Math.max(0,data.length-rate*24),data.length,'tail');
+  const rate=buffer.sampleRate,left=buffer.getChannelData(0),right=buffer.numberOfChannels>1?buffer.getChannelData(1):null;
+  const headEnd=Math.min(left.length,rate*24),tailStart=Math.max(0,left.length-rate*24);
+  function stronger(from,to){
+   if(!right)return left;
+   let a=0,b=0;for(let i=from;i<to;i+=256){a+=left[i]**2;b+=right[i]**2}
+   return b>a?right:left;
+  }
+  const head=yield* beatGrid(stronger(0,headEnd),rate,0,headEnd,'head');
+  const tail=yield* beatGrid(stronger(tailStart,left.length),rate,tailStart,left.length,'tail');
   const best=[head,tail].filter(Boolean).sort((a,b)=>(b.tempoConfidence??0)-(a.tempoConfidence??0))[0];
   const bpm=best?.bpm??null;
   const keyHead=yield* tonalProfile(buffer,0,Math.min(data.length,rate*24));
