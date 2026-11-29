@@ -297,7 +297,7 @@ function mount(target,{
     try{for(const id of ids){await drafts.remove(area,id);if(draftId===id){newDraft();if(mode==='create')render();}}selectedDrafts=null;await refreshDrafts();}
     catch{setDraftFeedback('Не удалось удалить все выбранные черновики.');void refreshDrafts();}
    },'sv-doc-draft-bulk-delete');remove.disabled=!selectedDrafts.size;remove.dataset.svBulkRole='delete';remove.setAttribute('aria-label','Удалить выбранные черновики');remove.innerHTML=window.SEYVEO_DOCUMENT_ICONS?.markup('delete')||'';
-   bar.append(count,remove);details.classList.add('sv-doc-draft-selecting');
+   window.SEYVEO_DELETE_STANDARD.mount(head,cancel,all,count,remove);bar.classList.add('sv-delete-legacy');details.classList.add('sv-doc-draft-selecting');
    if(draftPage)document.body.append(bar);else details.append(bar);
    details.addEventListener('toggle',()=>{if(!details.open&&selectedDrafts&&details.isConnected){selectedDrafts=null;clearDraftFooter();void refreshDrafts();}});
   }
