@@ -2239,8 +2239,7 @@ html:root[data-theme="light"] body main #sayviHistory .sv-history-menu{backgroun
 html:root[data-theme="light"] body main #sayviHistory .sv-history-menu button{color:#303942!important;}
 html:root[data-theme="light"] body main #sayviHistory .sv-history-menu button + button{border-top:1px solid rgba(140,150,160,.13)!important;}
 html:root[data-theme="light"] body main #sayviHistory #sayviHistoryClear{color:#d94148!important;}
-html:root[data-theme="light"] body main #sayviHistory .history-search,
-html:root[data-theme="light"] body main #sayviHistory #sayviHistorySelectAll{background:var(--sv-sayvi-dock-face)!important;border:var(--sv-sayvi-dock-edge)!important;border-radius:999px!important;color:#57636b!important;box-shadow:none!important;}
+html:root[data-theme="light"] body main #sayviHistory .history-search{background:var(--sv-sayvi-dock-face)!important;border:var(--sv-sayvi-dock-edge)!important;border-radius:999px!important;color:#57636b!important;box-shadow:none!important;}
 html:root[data-theme="light"] body main #sayviHistory .history-search{height:44px!important;margin:7px 0 0!important;}
 html:root[data-theme="light"] body main #sayviHistory .history-search input{color:#242a31!important;}
 html:root[data-theme="light"] body main #sayviHistory .history-search input::placeholder{color:#77838c!important;}
@@ -2248,7 +2247,28 @@ html:root[data-theme="light"] body main #sayviHistory .history-search svg{stroke
 html:root[data-theme="light"] body main #sayviHistory .history-group-title,html:root[data-theme="light"] body main #sayviHistory .history-item-subtitle,html:root[data-theme="light"] body main #sayviHistory .history-item-time{color:#707d87!important;}
 html:root[data-theme="light"] body main #sayviHistory .history-row.is-selected .sv-history-check{border-color:#087df1!important;background:#087df1!important;color:#fff!important;}
 @media(prefers-reduced-transparency:reduce){html:root[data-theme="light"] body main #sayviHistory .sv-history-chrome{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;}}
+/* Use the actual shared bulk-selection component, with a top placement on this route. */
+html body main #sayviHistory #sayviHistorySelection.sv-bulk-selection-capsule:not([hidden]){
+ display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;grid-template-rows:44px!important;
+ align-items:center!important;justify-items:center!important;gap:4px!important;
+ box-sizing:border-box!important;width:min(420px,100%)!important;max-width:420px!important;height:52px!important;min-height:52px!important;
+ padding:3px 8px!important;margin:6px auto 2px!important;border-radius:999px!important;
+}
+html:root[data-theme="light"] body main #sayviHistory #sayviHistorySelection{
+ --sv-white-pearl-edge:var(--sv-sayvi-dock-edge);
+ --sv-white-pearl-floating-dock:var(--sv-sayvi-dock-face);
+ --sv-white-pearl-dock-shadow:var(--sv-sayvi-dock-shadow);
+ --sv-white-pearl-floating-blur:var(--sv-sayvi-dock-filter);
+ background:var(--sv-sayvi-dock-face)!important;border:var(--sv-sayvi-dock-edge)!important;
+ box-shadow:var(--sv-sayvi-dock-shadow)!important;
+}
+html body main #sayviHistory #sayviHistorySelectAll{grid-area:1/1!important;justify-self:start!important;min-height:44px!important;padding:0 4px!important;background:transparent!important;border:0!important;box-shadow:none!important;color:#007aff!important;font-size:13px!important;}
+html body main #sayviHistory #sayviHistorySelectionCount{grid-area:1/2!important;justify-self:center!important;min-width:0!important;text-align:center!important;font-size:13px!important;}
+html body main #sayviHistory #sayviHistoryDeleteSelected{grid-area:1/3!important;justify-self:end!important;}
+html body main #sayviHistory .sv-history-check{border-radius:50%!important;}
+html:root[data-theme="dark"] body main #sayviHistory #sayviHistorySelectAll{color:#8bc2ff!important;}
 </style>
+<link rel="stylesheet" href="assets/seyveo-bulk-selection.css?v=20261126-draft-dock-v125">
 </head>
 <body>
 <main>
@@ -2289,7 +2309,7 @@ html:root[data-theme="light"] body main #sayviHistory .history-row.is-selected .
    <button id="sayviHistorySelect" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="m7.7 12 2.8 2.8 5.8-5.8"/></svg><span>Выбрать</span></button>
    <button id="sayviHistoryClear" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M9 6.5V4h6v2.5M6.6 6.5l.9 13h9l.9-13M10 10.5v5.5M14 10.5v5.5"/></svg><span>Очистить историю</span></button>
   </div>
-  <div id="sayviHistorySelection" class="sv-history-selection" hidden><button id="sayviHistorySelectAll" type="button">Выбрать все</button><span id="sayviHistorySelectionCount" aria-live="polite">Выбрано: 0</span><button id="sayviHistoryDeleteSelected" type="button" aria-label="Удалить выбранные разговоры" title="Удалить выбранные" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M9 6.5V4h6v2.5M6.6 6.5l.9 13h9l.9-13M10 10.5v5.5M14 10.5v5.5"/></svg></button></div>
+  <div id="sayviHistorySelection" class="sv-history-selection sv-bulk-selection-capsule" hidden><button id="sayviHistorySelectAll" data-sv-bulk-role="action" type="button">Выбрать все</button><span id="sayviHistorySelectionCount" data-sv-bulk-role="count" aria-live="polite">Выбрано: 0</span><button id="sayviHistoryDeleteSelected" data-sv-bulk-role="delete" type="button" aria-label="Удалить выбранные разговоры" title="Удалить выбранные" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M9 6.5V4h6v2.5M6.6 6.5l.9 13h9l.9-13M10 10.5v5.5M14 10.5v5.5"/></svg></button></div>
   <label class="history-search" id="sayviHistorySearchBar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.5"/><path d="m16 16 4.3 4.3"/></svg><input id="sayviHistorySearch" type="search" placeholder="Поиск разговоров" aria-label="Поиск по истории" autocomplete="off"></label>
   </div>
   <div id="sayviHistoryList" role="region" aria-label="Список разговоров"></div>
@@ -2787,7 +2807,7 @@ html:root[data-theme="light"] body main #sayviHistory .history-row.is-selected .
    const open=document.createElement('button');open.className='history-item';open.type='button';
    const name=document.createElement('span');name.className='history-item-title';name.textContent=first.replace(/\s+/g,' ').slice(0,120);
    const sub=document.createElement('div');sub.className='history-item-subtitle';
-   const detail=document.createElement('span');detail.textContent=last.replace(/\s+/g,' ').slice(0,125);
+   const detail=document.createElement('span');detail.textContent=(first===last&&/SEYVEO[-_ ]WEATHER/i.test(lastTurn?.text||'')?'Метеостанция Сэйви':last).replace(/\s+/g,' ').slice(0,125);
    const time=document.createElement('time');time.className='history-item-time';time.textContent=historyTime.format(date);
    sub.append(detail,time);open.append(name,sub);
    open.setAttribute('aria-label','Открыть разговор: '+name.textContent);
