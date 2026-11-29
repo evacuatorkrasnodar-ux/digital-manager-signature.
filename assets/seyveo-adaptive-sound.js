@@ -30,14 +30,14 @@
   let pure=false;try{pure=w.localStorage.getItem(key)==='pure'}catch{}
   let base=audio.volume,fade=1,factor=1,expected=audio.volume,lastFile=null,phase='idle',result=null,generation=0,busy=false,pending=false,ramp=0;
   let transport=1,transportRamp=0,transportEpoch=0,pausing=false,startPending=false;
-  let voiceDuck=1,voiceRamp=0;
+  let voiceDuck=1,voiceRamp=0,mixGain=1;
   const cache=new WeakMap();
   const file=()=>w.SEYVEO_MUSIC?.rhythmFile?.()||null;
   const emit=()=>d.dispatchEvent(new w.CustomEvent('seyveo:adaptive-sound'));
   const state=()=>({pure,phase,gain:factor,attenuationDb:result?Math.round(20*Math.log10(result.gain)*10)/10:null,sampled:!!result?.sampled,supported:!ios&&!!Offline});
   function apply(){
    if(ios)return false;
-   const target=clamp(base*factor*fade*transport*voiceDuck);
+   const target=clamp(base*factor*fade*transport*voiceDuck*mixGain);
    expected=target;
    try{audio.volume=target}catch{return false}
    if(Math.abs(audio.volume-target)>.025){expected=audio.volume;return false}return true;
@@ -52,6 +52,8 @@
     if(!apply()||progress===1){stopRamp();if(progress!==1){phase='unsupported';factor=1;apply();emit()}}
    },50);return true;
   }
+  function setMixGain(v){if(!Number.isFinite(v)||ios)return false;mixGain=clamp(v);return apply()}
+  function mixLevel(){return clamp(base*fade*voiceDuck)}
   function setBaseVolume(v){if(!Number.isFinite(v)||ios)return false;base=clamp(v);return apply()}
   function setFade(v){if(!Number.isFinite(v)||ios)return false;fade=clamp(v);return apply()}
   function setVoiceDuck(v){if(!Number.isFinite(v)||ios)return false;if(voiceRamp)w.clearInterval(voiceRamp);voiceRamp=0;const target=clamp(v),from=voiceDuck,at=Date.now();if(d.hidden||audio.paused||Math.abs(from-target)<.001){voiceDuck=target;return apply()}voiceRamp=w.setInterval(()=>{const t=clamp((Date.now()-at)/220);voiceDuck=from+(target-from)*t;if(!apply()||t===1){w.clearInterval(voiceRamp);voiceRamp=0}},25);return true}
@@ -162,7 +164,7 @@
   audio.addEventListener('loadedmetadata',()=>sync());
   audio.addEventListener('playing',()=>sync());
   d.addEventListener('visibilitychange',()=>{if(!d.hidden)sync()});
-  w.SEYVEO_ADAPTIVE_SOUND=Object.freeze({state,setPure,baseVolume:()=>base,setBaseVolume,setFade,setVoiceDuck,playSmooth,pauseSmooth,isPausing:()=>pausing});
+  w.SEYVEO_ADAPTIVE_SOUND=Object.freeze({state,setPure,baseVolume:()=>base,setBaseVolume,setMixGain,mixLevel,setFade,setVoiceDuck,playSmooth,pauseSmooth,isPausing:()=>pausing});
   sync(true);
  }
  return {estimate,install};
