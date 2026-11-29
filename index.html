@@ -10758,10 +10758,10 @@ html:root body #svSoundLabDialog{position:fixed!important;inset:0!important;marg
 #svSoundLabDialog:not([open]){display:none!important}
 #svSoundLabDialog[open]{display:flex!important;flex-direction:column!important}
 #svSoundLabDialog::backdrop{background:#f5f6f8}
-#svSoundLabHeader{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;flex:none;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));background:rgba(255,255,255,.86);border-bottom:1px solid rgba(112,126,144,.18);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);color:#17212c}
+#svSoundLabHeader{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;flex:none;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));background:rgba(255,255,255,.78);border-bottom:1px solid rgba(112,126,144,.15);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);color:#263343}
 #svSoundLabHeader strong{text-align:center;font-size:16px;font-weight:600;letter-spacing:-.02em}
 #svSoundLabBack{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:rgba(120,130,145,.09);border-radius:50%;box-shadow:none;color:#596570}
-#svSoundLabBack svg{width:20px;height:20px}
+#svSoundLabBack svg{width:19px;height:19px}#svSoundLabBack:active{transform:none!important;box-shadow:none!important}
 #svSoundLabFrame{display:block;flex:1 1 0;width:100%;height:0;min-height:0;border:0;background:#f5f6f8}
 </style>
 <dialog id="svSoundLabDialog" aria-labelledby="svSoundLabTitle"><div id="svSoundLabHeader"><button id="svSoundLabBack" type="button" aria-label="Назад в плеер"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><strong id="svSoundLabTitle">Sound Lab Pro</strong><span aria-hidden="true"></span></div></dialog>
@@ -11531,6 +11531,56 @@ labRoot.addEventListener('input',e=>{if(intelligenceActive&&['spatialWidth','car
 labRoot.addEventListener('change',e=>{if(intelligenceActive&&['carSeat','carCrossMode'].includes(e.target.id)){const v=e.target.value;stopIntelligence(false);e.target.value=v}},true);
 labRoot.querySelectorAll('[data-car-model]').forEach(b=>b.addEventListener('click',()=>syncIntelligence()));
 syncIntelligence();
+// Shared light-glass design layer. No audio routing or 3D model changes.
+for(const panel of [intelligencePanel,livePanel,memoryPanel,roomPanel,spatialPanel,resonancePanel])panel.classList.add('sv-lab-glass');
+intelligencePanel.classList.add('sv-lab-hero');
+quickActions.classList.add('sv-lab-quick');
+voicePanel.classList.add('sv-lab-voice');
+const heroStatus=$('intelligenceState');heroStatus.after(voicePanel,quickActions);
+const livePrivacy=livePanel.lastElementChild;
+if(livePrivacy&&livePrivacy.tagName==='P'){
+ const privacy=document.createElement('details');privacy.className='muted sv-lab-details';
+ const summary=document.createElement('summary');summary.textContent='Как работает живая настройка';privacy.append(summary);livePrivacy.replaceWith(privacy);privacy.append(livePrivacy);
+}
+const polish=document.createElement('style');polish.textContent=`
+:host{--bg:#f4f6f8;--edge:rgba(116,131,150,.19);--ink:#263343;--muted:#697786;--accent:#426e99;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+main{padding:14px 16px max(32px,env(safe-area-inset-bottom));max-width:1180px}
+.panel,.sv-lab-glass{background:rgba(255,255,255,.88)!important;border:1px solid var(--edge)!important;border-radius:22px!important;box-shadow:none!important;padding:16px!important;min-width:0}
+.sv-lab-glass{margin:12px 0!important}
+.sv-lab-hero{background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(247,250,253,.93))!important}
+.eyebrow{font-size:10px;letter-spacing:.105em;font-weight:600;color:#687b90}
+[id$="Badge"],#liveTag,#carLive{font-variant-numeric:tabular-nums;letter-spacing:.07em;color:#52789a}
+.sv-lab-glass h3,.car-copy h3{letter-spacing:-.025em;font-weight:620;color:var(--ink)}
+.sv-lab-hero h3{font-size:22px!important;margin:10px 0 6px!important}
+.muted,.status{font-size:12px;line-height:1.55;color:var(--muted)}
+button,select{min-height:44px!important;border-radius:15px!important;background:rgba(115,130,148,.075);border:1px solid rgba(115,130,148,.16);color:#516274;box-shadow:none!important;letter-spacing:-.012em}
+button{transition:background .18s ease,border-color .18s ease,color .18s ease}
+button:active{transform:none!important;box-shadow:none!important}
+button[aria-pressed=true],button.active,.primary{background:#e8eff7;color:#386b9e;border-color:#d3e1ee;font-weight:600}
+button:disabled{opacity:.42}
+.play{width:44px!important;height:44px!important;border-radius:50%!important;padding:0!important}
+.tabs button,.car-view-tabs button{font-size:12px!important;padding:7px 10px!important}
+.sv-lab-voice{padding-top:10px!important;margin-top:8px!important;border-top:0!important}
+.sv-car-smart{background:rgba(255,255,255,.65)!important;border-color:rgba(132,147,164,.23)!important;box-shadow:none!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.sv-car-smart button{border-radius:50%!important}
+.sv-lab-quick{justify-content:flex-start!important;margin:7px 0 15px!important;gap:6px!important}
+.sv-lab-quick button{padding:7px 11px!important;font-size:12px!important;border-radius:18px!important}
+.sv-lab-hero #intelligenceToggle,.sv-lab-hero #intelligenceAccept{flex:1 1 130px}
+.sv-lab-hero #intelligenceModules>div{background:rgba(255,255,255,.52)!important;border-color:#e0e7ee!important;border-radius:14px!important}
+.sv-lab-hero #intelligenceModules output{font-size:14px!important;font-weight:600}
+.sv-live-orb{width:78px!important;height:78px!important;background:radial-gradient(circle at 30% 23%,#fff 0%,rgba(226,245,249,.93) 32%,rgba(173,214,228,.6) 65%,#f8fcff 92%)!important;border:1px solid #c1dbe5!important;box-shadow:0 6px 18px #719bb619!important}
+.sv-live-orb:after{border-color:#b4cfdf!important}
+.sv-lab-glass details{border-top:1px solid #e4e9ef;padding-top:10px;margin-top:12px!important}
+.sv-lab-glass details summary{cursor:pointer;color:#62768b;padding:5px 0}
+.meter,.band,.dial,.facts div,.car-readout>div{background:#f6f8fa;border-color:#e4e9ee;border-radius:13px}
+.band output,.dial output,.car-readout strong{color:#496d90}
+.knob{background:repeating-conic-gradient(from 225deg,#b2bdc8 0deg 1deg,transparent 1deg 15deg),#f0f3f6;border-color:#dce3ea}
+.knob:before{background:conic-gradient(from 35deg,#fbfcfd,#d1d9e1,#f5f7fa,#c7d0d9,#fbfcfd);border-color:#cdd5de}
+.knob:after{background:linear-gradient(135deg,#fff,#edf1f5 65%,#fafbfc);border-color:#d9e0e7}
+.needle:before{width:2px;left:calc(50% - 1px);background:#66819d}
+@media(max-width:420px){main{padding:12px 10px max(28px,env(safe-area-inset-bottom))}.panel,.sv-lab-glass{padding:13px!important;border-radius:20px!important}.sv-lab-hero h3{font-size:21px!important}.sv-lab-quick button{flex:0 1 auto}.tabs{gap:5px}.tabs button{font-size:11px!important}.sv-lab-hero #intelligenceModules>div{padding:8px 3px!important}}
+@media(prefers-reduced-motion:reduce){button,.needle,.sv-spatial-visual *{transition:none!important}}
+`;labRoot.append(polish);
 function paintCar(data){const active=!!data;$('carLive').textContent=active?'LIVE':'STANDBY';function bandPeak(lo,hi){if(!data||!ac)return -Infinity;const step=ac.sampleRate/analyser.fftSize;let m=-Infinity;for(let i=Math.max(1,Math.floor(lo/step));i<=Math.min(data.f.length-1,Math.ceil(hi/step));i++)m=Math.max(m,data.f[i]);return m}const levels={left:active?db(data.lp):-Infinity,right:active?db(data.rp):-Infinity,bass:bandPeak(20,120),high:bandPeak(2500,12000)};for(const k of Object.keys(levels)){const n=levels[k],v=Number.isFinite(n)?clamp((n+60)/60,0,1):0;$('car-'+k).textContent=active?(k==='left'||k==='right'?dbText(n):(Number.isFinite(n)?n.toFixed(1)+' dB':'−∞ dB')):'—';$('car-'+k+'-bar').style.width=(v*100)+'%'}for(const node of speakerNodes){const v=levels[node.dataset.band];node.style.opacity=String(.28+(Number.isFinite(v)?clamp((v+75)/75,0,1)*.72:0))}}
 
 function updateVisibleCanvases(t){
