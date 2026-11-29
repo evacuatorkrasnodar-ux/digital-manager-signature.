@@ -56,7 +56,7 @@
       const day=source.getForecast(date);
       return day?{date,max:day.max,min:day.min,code:day.code}:null;
     }).filter(Boolean);
-    const brief={city,days,updatedAt};
+    const brief={city,days:days.slice(0,7),updatedAt};
     return validBrief(brief)&&days[0]?.date===dateKey()?brief:null;
   };
 
@@ -415,7 +415,9 @@
     try{data=JSON.parse(raw.slice(PREFIX.length));}catch{return false;}
     if(!data||typeof data.city!=='string'||data.city.length>80||
        !Array.isArray(data.days)||data.days.length<1||
-       data.days.length>7||!data.days.every(validDay))return false;
+       data.days.length>10||!data.days.every(validDay))return false;
+    // Older saved 10-day cards remain readable under the seven-day layout.
+    data.days=data.days.slice(0,7);
     const container=document.createElement('section');
     container.className='sv-sayvi-weather-drawing';
     container.setAttribute('aria-label','Прогноз погоды от Сэйви');
@@ -601,7 +603,7 @@
         svg.append(svgElement('text',{x:xl,y:Math.min(146,yl+18),
           'text-anchor':'middle','class':'sv-sayvi-weather-graph-low'},temperature(day.min)));
         svg.append(svgElement('text',{x:xh,y:168,'text-anchor':'middle',
-          'class':'sv-sayvi-weather-graph-day'},index===0?'сегодня':shortDay(day.date)));
+          'class':'sv-sayvi-weather-graph-day'},day.date===dateKey()?'сегодня':shortDay(day.date)));
       });
       chart.append(svg);
       container.append(chart);
@@ -632,6 +634,17 @@
     openStation,openDiscussion,startHomeWeek:()=>startHomeWeek(),stopHomeWeek:()=>stopHomeWeek(),
     isMessage:message=>typeof message==='string'&&message.startsWith(PREFIX),
     render:draw,
+    // Both Home and written chat use the same validated, same-origin feed.
+    chatMessage:async()=>{
+      let brief=getBrief();
+      if(!brief){
+        await window.SAYVI_WEATHER?.refresh?.();
+        brief=getBrief();
+      }
+      if(!brief)return null;
+      return PREFIX+JSON.stringify({...brief,station:stationSummary(),
+        geomagnetic:window.SAYVI_WEATHER?.getGeomagneticDays?.()||[]});
+    },
     acceptHandoff:append=>{
       let handoff=null;
       try{
@@ -644,7 +657,7 @@
       if(!handoff||!validBrief(handoff)||!Number.isFinite(handoff.at)||
          Date.now()-handoff.at>MAX_HANDOFF_AGE||Date.now()<handoff.at-5000)return;
       const {city,days,updatedAt,station,geomagnetic}=handoff;
-      append(PREFIX+JSON.stringify({city,days,updatedAt,station,geomagnetic}));
+      append(PREFIX+JSON.stringify({city,days:days.slice(0,7),updatedAt,station,geomagnetic}));
     }
   });
 })();
