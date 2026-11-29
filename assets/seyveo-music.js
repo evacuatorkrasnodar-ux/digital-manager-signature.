@@ -351,7 +351,8 @@ function restorePosition(){
  if(positionPending===null||!positionFile||audio.getAttribute('src')!==positionSource||audio.readyState<1)return;
  const total=audio.duration;
  if(!Number.isFinite(total)||total<=0)return;
- const target=Math.min(positionPending,Math.max(0,total-.1));
+ const liveMix=mix?.phase==='handoff'&&mix.file===positionFile?mix.deck.currentTime:positionPending;
+ const target=Math.min(Math.max(positionPending,Number.isFinite(liveMix)?liveMix:0),Math.max(0,total-.1));
  try{audio.currentTime=target;positionPending=null;writePosition(positionFile,target)}catch{}
 }
 
@@ -861,14 +862,14 @@ function toggleSources(force){
 
 // Adaptive Mix v1: bounded, local two-deck crossfade. The primary element
 // remains the source of truth for metadata, transport and Media Session.
-let mix=null,mixAttempt=-1;
+let mix=null,mixAttempt=-1,mixPrep=null;
 const mixEngine=()=>window.SEYVEO_ADAPTIVE_SOUND;
 const mixBridge=()=>window.SEYVEO_MOBILE_AUDIO;
 function mixDeckLevel(m,v){if(m.graph){if(!mixBridge()?.deckGain?.(m.deck,v))throw Error("mix gain unavailable")}else m.deck.volume=v}
 function mixLabel(on){const label=$('svNowMixing');if(label)label.hidden=!on}
 function mixCancel(){
- const m=mix;mix=null;mixLabel(false);
- if(m){clearInterval(m.timer);clearTimeout(m.deadline);try{m.deck.pause();m.deck.removeAttribute('src');m.deck.load()}catch{}if(m.graph)mixBridge()?.releaseDeck?.(m.deck);try{URL.revokeObjectURL(m.url)}catch{}}
+ const m=mix;mix=null;mixPrep=null;mixLabel(false);
+ if(m){clearInterval(m.timer);clearTimeout(m.deadline);try{m.deck.pause();m.deck.removeAttribute('src');m.deck.load()}catch{}if(m.graph)mixBridge()?.releaseDeck?.(m.deck);try{if(m.url)URL.revokeObjectURL(m.url)}catch{}}
  mixEngine()?.setMixGain?.(1);
 }
 function mixTarget(){
@@ -892,12 +893,19 @@ function mixMaybe(){
  if(mix||audio.paused||audio.seeking||document.hidden||audio.playbackRate!==1||page.classList.contains('sv-karaoke-active'))return;
  const total=audio.duration,remaining=total-audio.currentTime;
  if(remaining>12)mixAttempt=-1;
- if(mixAttempt===selectVersion||!Number.isFinite(total)||total<20||total>=600||remaining>5.5||remaining<1.6)return;
+ if(remaining>25){mixPrep=null;return}
+ if(mixAttempt===selectVersion||!Number.isFinite(total)||total<20||total>=600||remaining<1.6)return;
  const e=mixEngine(),target=mixTarget();
- if(!target||!e?.setMixGain||!e?.mixLevel||!e.state?.().mixAvailable||e.state?.().pure)return;
+ if(!target||!e?.setMixGain||!e?.mixLevel||!e.state?.().mixAvailable||e.state?.().pure){mixPrep=null;return}
+ if(mixBridge()?.ready?.()&&mixBridge()?.prepareMixBuffer&&(mixPrep?.version!==selectVersion||mixPrep?.file!==target.file)){
+  const prep={version:selectVersion,file:target.file,buffer:null};mixPrep=prep;
+  mixBridge().prepareMixBuffer(target.file).then(buffer=>{if(mixPrep===prep)prep.buffer=buffer}).catch(()=>{});
+ }
+ if(remaining>5.5)return;
  mixAttempt=selectVersion;
  let deck,source;const graph=!!mixBridge()?.active?.();
- try{deck=graph?mixBridge().createDeck():new Audio();if(!deck)return;deck.preload='auto';if(!graph){deck.volume=0;if(deck.volume!==0)return}source=URL.createObjectURL(target.file);deck.src=source}catch{if(graph&&deck)mixBridge()?.releaseDeck?.(deck);if(source)URL.revokeObjectURL(source);return}
+ const prepared=graph&&mixPrep?.version===selectVersion&&mixPrep.file===target.file?mixPrep.buffer:null;mixPrep=null;
+ try{deck=prepared?mixBridge().createBufferDeck(prepared):null;if(!deck){deck=graph?mixBridge().createDeck():new Audio();if(!deck)return;deck.preload='auto';if(!graph){deck.volume=0;if(deck.volume!==0)return}source=URL.createObjectURL(target.file);deck.src=source}}catch{if(graph&&deck)mixBridge()?.releaseDeck?.(deck);if(source)URL.revokeObjectURL(source);return}
  const m={...target,from:tracks[index],version:selectVersion,deck,graph,url:source,phase:'starting',timer:0,deadline:0};
  mix=m;
  m.deadline=setTimeout(()=>{if(mix===m&&m.phase==='starting')mixCancel()},1500);
