@@ -10764,7 +10764,7 @@ html:root body #svSoundLabDialog{position:fixed!important;inset:0!important;marg
 #svSoundLabBack svg{width:17px;height:17px}#svSoundLabBack:active{transform:none!important;box-shadow:none!important}
 #svSoundLabFrame{display:block;flex:1 1 0;width:100%;height:0;min-height:0;border:0;background:#f5f6f8}
 </style>
-<dialog id="svSoundLabDialog" aria-labelledby="svSoundLabTitle"><div id="svSoundLabHeader"><button id="svSoundLabBack" type="button" aria-label="Назад в плеер"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><strong id="svSoundLabTitle">Sound Lab Pro<small id="svSoundLabBuild" style="display:block;font-size:10px;font-weight:450;letter-spacing:.04em;color:#697786;margin-top:3px">ADAPTIVE · R8</small></strong><span aria-hidden="true"></span></div></dialog>
+<dialog id="svSoundLabDialog" aria-labelledby="svSoundLabTitle"><div id="svSoundLabHeader"><button id="svSoundLabBack" type="button" aria-label="Назад в плеер"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><strong id="svSoundLabTitle">Sound Lab Pro<small id="svSoundLabBuild" style="display:block;font-size:10px;font-weight:450;letter-spacing:.04em;color:#697786;margin-top:3px">ADAPTIVE · R9</small></strong><span aria-hidden="true"></span></div></dialog>
 <script id="svEmbeddedSoundLabInit">
 
 function mountSoundLab(labRoot,pauseMainPlayer,isOpen){'use strict';
@@ -10888,7 +10888,7 @@ async function prepareBMWDisplay(src){
  return URL.createObjectURL(new Blob([out],{type:'model/gltf-binary'}));
 }
 let bmwDisplayURL=null;
-function renderCar3d(){const token=++carRenderToken,host=$('car3dFrame'),credit=$('car3dCredit');host.replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}credit.replaceChildren();activeCarViewer=null;originalGlass=[];for(const id of ['carTop','carResetView','carClearLocal','carFront','carRear','carSpin','carGlass'])$(id).hidden=true;if(carView!=='3d'||!isOpen())return;
+function renderCar3d(){const token=++carRenderToken,host=$('car3dFrame'),credit=$('car3dCredit');host.replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}credit.replaceChildren();activeCarViewer=null;originalGlass=[];for(const id of ['carTop','carResetView','carClearLocal','carFront','carRear','carSpin','carGlass'])$(id).hidden=true;if(carView!=='3d'||!isOpen()||(labRoot.querySelector('main')?.dataset.environment&&labRoot.querySelector('main').dataset.environment!=='car'))return;
 const local=localCarModels[selectedCar];if(local){$('carClearLocal').hidden=false;credit.textContent='Загрузка локальной модели…';viewerLibrary().then(async()=>{if(token!==carRenderToken)return;const Viewer=customElements.get('model-viewer');if(Viewer&&'modelCacheSize' in Viewer)Viewer.modelCacheSize=0;let src=local,prepared=null;if(selectedCar==='x5'){try{prepared=await prepareBMWDisplay(local)}catch(e){console.warn('BMW display repair:',e)}if(token!==carRenderToken){if(prepared)URL.revokeObjectURL(prepared);return}if(prepared){bmwDisplayURL=prepared;src=prepared}}const v=document.createElement('model-viewer');if(prepared){v.setAttribute('environment-image','neutral');v.setAttribute('exposure','1.1');}v.setAttribute('camera-controls','');v.setAttribute('loading','eager');v.setAttribute('touch-action','pan-y');v.setAttribute('shadow-intensity','1');v.setAttribute('camera-orbit','35deg 65deg auto');v.setAttribute('alt',carModels[selectedCar].name);v.addEventListener('load',()=>{if(token!==carRenderToken)return;credit.textContent='Локальная модель · '+(carMeta[selectedCar]||'GLB')+' · вращение и масштабирование';for(const id of ['carTop','carResetView','carFront','carRear','carSpin'])$(id).hidden=false;$('carSpin').setAttribute('aria-pressed','false');$('carGlass').setAttribute('aria-pressed','false');originalGlass=(v.model?.materials||[]).filter(m=>/window|windscreen|windshield|стекл/i.test(m.name||'')&&m.pbrMetallicRoughness&&typeof m.pbrMetallicRoughness.setBaseColorFactor==='function'&&typeof m.setAlphaMode==='function').map(m=>({m,color:Array.from(m.pbrMetallicRoughness.baseColorFactor),mode:m.getAlphaMode()}));$('carGlass').hidden=!originalGlass.length;if(carCredits[selectedCar]){const credits=document.createElement('div');credits.textContent=carCredits[selectedCar];credit.append(credits);if(carCredits[selectedCar].includes('David_Holiday')){const a=document.createElement('a');a.href='https://sketchfab.com/3d-models/2020-bmw-x5-m-competition-9b211d525797457e988c903f67d0b753';a.target='_blank';a.rel='noopener noreferrer';a.textContent='Исходная модель';const l=document.createElement('a');l.href='https://creativecommons.org/licenses/by/4.0/';l.target='_blank';l.rel='noopener noreferrer';l.textContent='CC BY 4.0';credits.append(document.createTextNode(' · '),a,document.createTextNode(' · '),l,document.createTextNode(' · Источник загрузки: Mona x Supercars. Стёкла могут быть изменены в режиме просмотра.'))}}});v.addEventListener('error',event=>{if(token===carRenderToken){const detail=event.detail?.sourceError?.message||event.detail?.type||'';credit.textContent=garageBlockedBlob?'Локальный сервер блокирует GLB. Обновите проект и перезапустите сервер SEYVEO.':'Не удалось отобразить GLB'+(detail?' · '+String(detail).slice(0,200):'')+'. Проверьте WebGL и повторите загрузку.'}});host.append(v);activeCarViewer=v;v.src=src}).catch(e=>{if(token===carRenderToken)credit.textContent=e.message+'. Режим «Акустика» остаётся доступен.'});return}
 const p=carPreviews[selectedCar],photos={cls:{src:'https://upload.wikimedia.org/wikipedia/commons/4/47/Mercedes-Benz_C218_FL_CLS_400_Designo_Diamond_White_Metallic_%281%29.jpg',page:'https://commons.wikimedia.org/wiki/File:Mercedes-Benz_C218_FL_CLS_400_Designo_Diamond_White_Metallic_(1).jpg'},x5:{src:'https://upload.wikimedia.org/wikipedia/commons/7/7d/BMW_G05_X5_M_silver_%282%29.jpg',page:'https://commons.wikimedia.org/wiki/File:BMW_G05_X5_M_silver_(2).jpg'}},photo=photos[selectedCar];const image=document.createElement('img');image.className='car-real-photo';image.alt=carModels[selectedCar].name+' · фотография';image.referrerPolicy='no-referrer';image.addEventListener('error',()=>{if(token!==carRenderToken)return;host.replaceChildren();const notice=document.createElement('div');notice.className='car-photo-error';notice.textContent='Фото недоступно. Можно загрузить GLB или открыть схему акустики.';host.append(notice)});host.append(image);image.src=photo.src;credit.append(document.createTextNode('Фото: '));const author=document.createElement('a');author.href=photo.page;author.target='_blank';author.rel='noopener noreferrer';author.textContent='Damian B Oh';const license=document.createElement('a');license.href='https://creativecommons.org/licenses/by-sa/4.0/';license.target='_blank';license.rel='noopener noreferrer';license.textContent='CC BY-SA 4.0';const external=document.createElement('a');external.href=selectedCar==='x5'?'https://sketchfab.com/3d-models/bmw-x5-m-g05-4abeaa4dfee24ae5a49e12b624882e1b':'https://sketchfab.com/models/'+p.id+'/embed';external.target='_blank';external.rel='noopener noreferrer';external.textContent=selectedCar==='x5'?'Источник GLB · Mona x Supercars · CC BY':'Внешний образец кузова';credit.append(author,document.createTextNode(' · '),license,document.createTextNode(' · Без изменений. '),external,document.createTextNode(' (другая комплектация). Для вращения внутри SEYVEO загрузите GLB.'))}
 function setCarView(view){carView=view;$('car3dPanel').hidden=view!=='3d';$('carStage').hidden=$('carDiagramLegend').hidden=view==='3d';if($('carPositionPanel'))$('carPositionPanel').hidden=view==='3d';if($('carCrossoverPanel'))$('carCrossoverPanel').hidden=view==='3d';$('carView3d').setAttribute('aria-pressed',String(view==='3d'));$('carViewAudio').setAttribute('aria-pressed',String(view==='audio'));renderCar3d()}
@@ -11922,13 +11922,13 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  ['headphones','Наушники','<path d="M3 14v-2a9 9 0 0 1 18 0v2"/><rect x="3" y="12" width="5" height="8" rx="2"/><rect x="16" y="12" width="5" height="8" rx="2"/>',[0,0,0,-1,0,0,0,-1,-1,0],.92,'focus'],
  ['studio','Студия','<path d="M5 4v16m7-16v16m7-16v16"/><circle cx="5" cy="9" r="2" fill="white"/><circle cx="12" cy="15" r="2" fill="white"/><circle cx="19" cy="8" r="2" fill="white"/>',builtins.studio,1,'original']
  ];
- let activeEnvironment=null,environmentSnapshot=null;
+ let activeEnvironment=null,environmentSnapshot=null,workspaceEnvironment='studio';
  const environmentButtons=environments.map(([id,label,shape,eq,width,scene])=>{
   const button=document.createElement('button');button.type='button';button.className='sv-lab-env-mode';button.setAttribute('aria-pressed','false');button.innerHTML=labPlayerIcon(shape)+'<span>'+label+'</span>';envModes.append(button);
   button.onclick=()=>{
    if(roomTest){envStatus.textContent='Сначала завершите измерение салона.';return}
    cancelVoiceMotion();stopLiveAuto(false);
-   if(activeEnvironment===id&&environmentSnapshot){
+   if(activeEnvironment===id&&environmentSnapshot&&workspaceEnvironment===id){
     const old=environmentSnapshot;activeEnvironment=null;environmentSnapshot=null;values=old.eq.slice();spatialMode=old.scene;spatialWidth=old.width;spatialEffective=old.effective;bypass=old.bypass;protect=old.protect;carAlign=old.align;crossoverActive=old.cross;
     refresh();updatePlacement();envStatus.textContent='Предыдущая настройка восстановлена.';syncEnvironmentDock();return;
    }
@@ -11938,7 +11938,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
    if(id!=='car'){carAlign=false;crossoverActive=false}
    activeEnvironment=id;refresh();updatePlacement();syncEnvironmentDock();
    envStatus.textContent=id==='cinema'?'Кинотеатр · расширенное стерео, не многоканальный звук':label+' · профиль применён';
-   if(id==='car'){selectLabPage('pro',false);requestAnimationFrame(()=>labCar.scrollIntoView({block:'nearest',behavior:'auto'}))}
+   setEnvironmentWorkspace(id,true);
   };
   return {id,button,eq,width,scene};
  });
@@ -11949,7 +11949,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  function syncEnvironmentDock(){
   const m=environmentButtons.find(x=>x.id===activeEnvironment);
   if(m&&(bypass||!protect||spatialMode!==m.scene||Math.abs(spatialWidth-m.width)>.001||values.some((v,i)=>Math.abs(v-m.eq[i])>.01))){activeEnvironment=null;environmentSnapshot=null}
-  for(const x of environmentButtons)x.button.setAttribute('aria-pressed',String(x.id===activeEnvironment));
+  for(const x of environmentButtons)x.button.setAttribute('aria-pressed',String(x.id===workspaceEnvironment));
   envMic.setAttribute('aria-pressed',$('carVoiceMic').getAttribute('aria-pressed')||'false');
  }
  syncEnvironmentDock();
@@ -11971,6 +11971,58 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
 @media(horizontal-viewport-segments:2){.sv-lab-top{grid-column:1;grid-row:1}}
 @media(horizontal-viewport-segments:3){.sv-lab-top{grid-column:2;grid-row:1}}
 `;labRoot.append(envStyle);
+
+ // R9: independent visual workspaces, the existing DSP and all controls stay mounted.
+ const environmentStage=document.createElement('section');environmentStage.className='panel sv-lab-scene';environmentStage.dataset.labPage='pro';
+ const sceneHeading=document.createElement('div');sceneHeading.className='row between';
+ const sceneName=document.createElement('h2');sceneName.className='section-title';const sceneBadge=document.createElement('span');sceneBadge.className='eyebrow';sceneHeading.append(sceneName,sceneBadge);
+ const scenePicture=document.createElement('div');scenePicture.className='sv-lab-scene-picture';
+ const sceneCaption=document.createElement('p');sceneCaption.className='muted sv-lab-scene-caption';
+ const sceneFacts=document.createElement('div');sceneFacts.className='sv-lab-scene-facts';
+ const sceneMeters=['Левый канал','Правый канал','Ширина стерео'].map(label=>{const el=document.createElement('div'),lab=document.createElement('span'),out=document.createElement('strong');lab.textContent=label;out.textContent='—';el.append(lab,out);sceneFacts.append(el);return out});
+ environmentStage.append(sceneHeading,scenePicture,sceneCaption,sceneFacts);monitorColumn.prepend(environmentStage,labCar);
+ const speaker=(x,y)=>'<g transform="translate('+x+' '+y+')" stroke="#8ba1b1" stroke-width="1.25"><rect width="43" height="89" rx="8" fill="url(#svSceneGlass)"/><circle cx="21.5" cy="21" r="7" fill="#d9e8ef"/><circle cx="21.5" cy="53" r="14" fill="#ecf3f6"/><circle cx="21.5" cy="53" r="5" fill="#b9d1dc"/></g>';
+ const listener='<g fill="#eaf1f5" stroke="#92a8b8" stroke-width="1.2"><rect x="151" y="126" width="58" height="35" rx="13"/><circle cx="180" cy="124" r="10" fill="#fdfefe"/><path d="M162 150v7m36-7v7" fill="none"/></g>';
+ const arcs='<g fill="none" stroke="#87b8c5" stroke-width="1.2" opacity=".70"><path d="M95 76Q132 92 175 122M265 76Q228 92 185 122"/><path d="M89 87Q126 109 165 130M271 87Q234 109 195 130" stroke-dasharray="3 5"/></g>';
+ const sceneArt={
+ hifi:()=>'<rect x="29" y="12" width="302" height="170" rx="20" fill="#f9fbfc" stroke="#e0e8ed"/><path d="M46 111H314M72 172l38-61m178 61-38-61" stroke="#e1e9ee" fill="none"/>'+speaker(54,27)+speaker(263,27)+arcs+listener,
+ cinema:()=>'<rect x="28" y="12" width="304" height="170" rx="18" fill="#f8fafc" stroke="#e0e8ed"/><rect x="90" y="24" width="180" height="48" rx="6" fill="url(#svSceneGlass)" stroke="#a9bfcc"/><path d="M100 62l160-28" stroke="#fff" opacity=".7"/>'+speaker(40,29)+speaker(277,29)+'<path d="M102 78l60 47m96-47-60 47" fill="none" stroke="#9bbdca" stroke-dasharray="4 5"/>'+[0,1].map(row=>[0,1,2,3].map(i=>'<rect x="'+(111+i*36)+'" y="'+(112+row*27)+'" width="27" height="19" rx="6" fill="'+(row===0&&i===1?'#c6e2eb':'#e5edf1')+'" stroke="#b3c5d0"/>').join('')).join(''),
+ headphones:()=>'<ellipse cx="180" cy="101" rx="135" ry="81" fill="#f8fbfc" stroke="#e0e8ed"/><g fill="none" stroke="#9cb1bf" stroke-width="10" stroke-linecap="round"><path d="M111 111V87a69 69 0 0 1 138 0v24"/></g><g stroke="#91a9ba" stroke-width="1.4" fill="url(#svSceneGlass)"><rect x="99" y="96" width="36" height="55" rx="15"/><rect x="225" y="96" width="36" height="55" rx="15"/><ellipse cx="180" cy="108" rx="39" ry="48" fill="#f7fafb"/></g><g fill="none" stroke="#88bcc8" stroke-width="1.3"><path d="M140 112q15-24 26 0t27 0 27 0"/><path d="M142 122q15-16 26 0t27 0 23 0" opacity=".55"/></g>'
+ };
+ const sceneMeta={hifi:['Домашняя акустика','Стереосистема · условная схема, без измерения комнаты'],cinema:['Кинозал','Расширенное стерео · не Dolby Atmos и не независимые каналы'],headphones:['Сцена в наушниках','Стерео · условная визуализация, без измерения слуха и HRTF']};
+ function setEnvironmentWorkspace(id,user){
+  const before=workspaceEnvironment;workspaceEnvironment=id;labMain.dataset.environment=id;
+  environmentStage.hidden=!sceneMeta[id];labCar.hidden=id!=='car';
+  if(sceneMeta[id]){sceneName.textContent=sceneMeta[id][0];sceneCaption.textContent=sceneMeta[id][1];scenePicture.innerHTML='<svg viewBox="0 0 360 194" role="img" aria-label="'+sceneMeta[id][0]+': условная схема"><defs><linearGradient id="svSceneGlass" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#c5dce5"/></linearGradient></defs>'+sceneArt[id]()+'</svg>'}
+  // Car memory is car-specific; do not silently apply it in other environments.
+  if(id!=='car')$('intelligencePersonal').checked=false;
+  if(before!==id&&(id==='car'||before==='car'))renderCar3d();
+  syncEnvironmentDock();eqDirty=true;visibleLast=-Infinity;
+  if(user){selectLabPage('pro',false);monitorColumn.scrollTop=0;labRoot.host.scrollTop=0}
+ }
+ function updateEnvironmentScene(data){
+  if(environmentStage.hidden)return;
+  sceneBadge.textContent=data?'СИГНАЛ':'ОЖИДАНИЕ';
+  sceneMeters[0].textContent=data?dbText(db(data.lp)):'—';sceneMeters[1].textContent=data?dbText(db(data.rp)):'—';sceneMeters[2].textContent=Math.round((bypass?1:spatialEffective)*100)+'%';
+ }
+ setEnvironmentWorkspace('studio',false);
+ const workspaceStyle=document.createElement('style');workspaceStyle.textContent=`
+.sv-lab-responsive [hidden].sv-lab-scene,.sv-lab-responsive [hidden].car-lab{display:none!important}
+.sv-lab-responsive:not([data-environment=car]) .sv-lab-memory,.sv-lab-responsive:not([data-environment=car]) .sv-lab-hero>label:has(#intelligencePersonal),.sv-lab-responsive:not([data-environment=car]) .sv-lab-hero>label.sv-lab-car-personal{display:none!important}
+.sv-lab-responsive:not([data-environment=car]) .sv-lab-hero>label.sv-lab-car-personal{display:none!important}
+.sv-lab-hero #carVoiceMic{display:none!important}
+.sv-lab-hero .sv-car-smart{align-items:center}
+.sv-lab-hero #carVoiceSend{flex-shrink:0}
+.sv-lab-scene{margin:0 0 12px!important;min-width:0}
+.sv-lab-scene-picture{margin:12px 0 2px;background:linear-gradient(145deg,#fff,#f1f6f8);border:1px solid #e1e8ed;border-radius:17px;overflow:hidden}
+.sv-lab-scene-picture svg{display:block;width:100%;height:auto;max-height:300px}
+.sv-lab-scene-caption{font-size:11px;text-align:center;margin:8px 0 12px}
+.sv-lab-scene-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.sv-lab-scene-facts>div{display:grid;gap:6px;padding:8px 3px;border:1px solid #e0e7ed;background:#f7f9fa;border-radius:12px;text-align:center;min-width:0}
+.sv-lab-scene-facts span{font-size:10px;color:#596f80}.sv-lab-scene-facts strong{font-size:12px;font-weight:600;color:#3e6988;font-variant-numeric:tabular-nums}
+`;labRoot.append(workspaceStyle);
+ $('intelligencePersonal').closest('label').classList.add('sv-lab-car-personal');
+
 
 
 
@@ -12004,7 +12056,7 @@ function tick(t){
   if(visibleCanvases.get('eqPlot')&&(eqDirty||t-eqLast>1000)&&t-eqLast>180){drawEQ();eqDirty=false;eqLast=t}
   if(playing&&anyVisual){visualCost+=performance.now()-begin;visualFrames++;if(visualFrames>=20){const avg=visualCost/visualFrames;visualBudget=avg>12?66:avg>6?50:33;visualCost=0;visualFrames=0}}
  }
- if(adviceDue){lastAdvice=t;syncEnvironmentDock();if(!volumePane.hidden&&Number(volumeRange.value)!==settings.volume)syncPlayerVolume();paintCar(data);liveTick(t,data);spatialTick(t,data);resonanceTick(t,data);updateMobileModules();if(intelligenceActive)syncIntelligence();const p=data?Math.max(data.lp,data.rp):0;if(p>=.999)clipHold=t+2500;$('leftDb').textContent=dbText(db(data?.lp||0));$('rightDb').textContent=dbText(db(data?.rp||0));$('peak').textContent=data?dbText(db(p)):'—';$('clip').textContent=data?(t<clipHold?'Пик ≥ 0 dBFS':'Нет пика'):'—';$('clip').classList.toggle('clip',t<clipHold);$('liveTag').textContent=playing?'АКТИВНО':'ОЖИДАНИЕ';if(data)$('sayvi').textContent=t<clipHold?'Сэйви: сигнал близок к цифровой перегрузке. Уменьшите Preamp или Output.':bypass?'Сэйви: сравнение с исходным сигналом, громкость регулируется отдельно.':'Сэйви: анализ цифрового сигнала активен. Настройки остаются под вашим контролем.';}}
+ if(adviceDue){lastAdvice=t;syncEnvironmentDock();updateEnvironmentScene(data);if(!volumePane.hidden&&Number(volumeRange.value)!==settings.volume)syncPlayerVolume();paintCar(data);liveTick(t,data);spatialTick(t,data);resonanceTick(t,data);updateMobileModules();if(intelligenceActive)syncIntelligence();const p=data?Math.max(data.lp,data.rp):0;if(p>=.999)clipHold=t+2500;$('leftDb').textContent=dbText(db(data?.lp||0));$('rightDb').textContent=dbText(db(data?.rp||0));$('peak').textContent=data?dbText(db(p)):'—';$('clip').textContent=data?(t<clipHold?'Пик ≥ 0 dBFS':'Нет пика'):'—';$('clip').classList.toggle('clip',t<clipHold);$('liveTag').textContent=playing?'АКТИВНО':'ОЖИДАНИЕ';if(data)$('sayvi').textContent=t<clipHold?'Сэйви: сигнал близок к цифровой перегрузке. Уменьшите Preamp или Output.':bypass?'Сэйви: сравнение с исходным сигналом, громкость регулируется отдельно.':'Сэйви: анализ цифрового сигнала активен. Настройки остаются под вашим контролем.';}}
 window.addEventListener('resize',()=>{visibleLast=-Infinity;eqDirty=true});
 if(!available){$('engineState').textContent='Web Audio не поддерживается';$('sayvi').textContent='Этот браузер не поддерживает аудиолабораторию.'}refresh();
 function open(){eqDirty=true;visibleLast=-Infinity;visualLast=0;if(!frame)frame=requestAnimationFrame(tick);if(carView==='3d')renderCar3d()}
