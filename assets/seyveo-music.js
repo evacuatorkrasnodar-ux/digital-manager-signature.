@@ -52,7 +52,7 @@ const fallbackInfo=file=>metadata?.filenameParts(file?.name)||{
 let trackDescriptions=new WeakMap(),trackThumbnails=new WeakMap(),coverDataURL=null,coverReader=null;
 let recentFiles=[];
 const recentPlayedAt=new Map();
-const infoFor=file=>file?.radio?{title:file.name,artist:(file.city||file.country),display:file.name,album:'SEYVEO RADIO'}:file?(trackDescriptions.get(file)||fallbackInfo(file)):fallbackInfo(null);
+const infoFor=file=>file?.radio?{title:file.name,artist:(file.city||file.country),display:file.name,album:'SEYVEO RADIO'}:file?(trackDescriptions.get(file)||cleanTrackInfo(fallbackInfo(file))):fallbackInfo(null);
 const safeName=file=>infoFor(file).display;
 const smoothPlay=()=>window.SEYVEO_ADAPTIVE_SOUND?.playSmooth?.()??audio.play();
 const smoothPause=()=>{const engine=window.SEYVEO_ADAPTIVE_SOUND;if(engine?.pauseSmooth)engine.pauseSmooth();else audio.pause()};
@@ -283,6 +283,36 @@ const favoriteId=file=>file?[
  String(file.lastModified||0)
 ].join('|'):'';
 
+
+// Local musical identity is separate from the original file/storage ID.
+// Keep versions with distinct titles; strip only download-site decoration.
+const cleanTrackTitle=value=>String(value||'').replace(/\s*[\[(]\s*[\p{L}\d-]+(?:\(\d+\))?(?:\.[\p{L}\d-]+)*\.(?:net|ru|com|org|me|su|info|music|site)\s*[\])]/giu,' ').replace(/\s+/g,' ').trim();
+const songNorm=value=>String(value||'').normalize('NFKC').toLocaleLowerCase('ru-RU').replace(/ё/g,'е').replace(/\s+/g,' ').trim();
+function songIdentity(info){
+ const title=songNorm(cleanTrackTitle(info?.title)),artist=songNorm(info?.artist);
+ return title&&artist&&!/^(?:моя музыка|неизвестный исполнитель|unknown artist|unknown|n\/a|без исполнителя)$/i.test(artist)&&title!=='без названия'?JSON.stringify([artist,title]):'';
+}
+function cleanTrackInfo(info){
+ if(!info)return info;
+ const title=cleanTrackTitle(info.title)||info.title;
+ return {...info,title,display:info.artist?info.artist+' — '+title:title};
+}
+const describeTrack=async file=>cleanTrackInfo(await metadata.describe(file));
+async function indexTrack(file){
+ if(!trackDescriptions.has(file)&&metadata?.describe){
+  try{const info=await describeTrack(file);if(info){const {artwork,...details}=info;trackDescriptions.set(file,details)}}catch{}
+ }
+ return songIdentity(infoFor(file));
+}
+// Old duplicate copies stay on disk; their saved IDs resolve to the visible song.
+const trackAliases=new Map(),songIndex=new Map();
+const canonicalTrackId=id=>trackAliases.get(id)||id;
+function rebuildSongIndex(){
+ songIndex.clear();
+ for(const file of localTracks){const key=songIdentity(infoFor(file));if(key&&!songIndex.has(key))songIndex.set(key,file)}
+}
+const savedSongCount=()=>localTracks.filter(file=>savedTrackIds.has(favoriteId(file))).length;
+
 // Remember the exact local file and playback position, not a transient URL.
 const POSITION_KEY='seyveo-music-position-v1';
 let positionFile=null,positionSource='',positionPending=null,positionLastSave=0;
@@ -331,7 +361,7 @@ function restoreRecent(){
  try{
   const saved=JSON.parse(localStorage.getItem(RECENT_KEY)||'[]');if(!Array.isArray(saved))return;
   const byId=new Map(localTracks.map(file=>[favoriteId(file),file]));
-  for(const entry of saved.slice(0,12)){const file=byId.get(entry?.id);if(!file||recentFiles.includes(file))continue;recentFiles.push(file);recentPlayedAt.set(file,Number(entry.at)||0)}
+  for(const entry of saved.slice(0,12)){const file=byId.get(canonicalTrackId(entry?.id));if(!file)continue;if(!recentFiles.includes(file))recentFiles.push(file);recentPlayedAt.set(file,Math.max(recentPlayedAt.get(file)||0,Number(entry.at)||0))}
  }catch{}
 }
 const libraryNote=$('svMusicStorageStatus');
@@ -341,7 +371,7 @@ function libraryRefresh(){
  collectionRender();syncResume();
  document.dispatchEvent(new Event('seyveo:music-library'));
 }
-function libraryCount(){return savedTrackIds.size+' сохранено на этом устройстве';}
+function libraryCount(){return savedSongCount()+' сохранено на этом устройстве';}
 function openLibraryDB(){
  return new Promise((resolve,reject)=>{
   if(!window.indexedDB){reject(Error('IndexedDB unavailable'));return}
@@ -363,19 +393,21 @@ async function libraryTransaction(mode,operation){
  })}finally{db.close()}
 }
 function removeLibraryTracks(ids){
- const keys=new Set(Array.isArray(ids)?ids:[]);
+ const keys=new Set((Array.isArray(ids)?ids:[]).map(canonicalTrackId));
  const task=libraryQueue.then(async()=>{
   const existing=new Set(localTracks.map(f=>favoriteId(f)));
   const targets=[...keys].filter(id=>existing.has(id));if(!targets.length)return true;
   const removed=new Set(targets);
-  const persisted=targets.filter(id=>savedTrackIds.has(id));
+  for(const [id,canonical] of trackAliases)if(removed.has(canonical))removed.add(id);
+  const persisted=[...removed].filter(id=>savedTrackIds.has(id));
   if(persisted.length)await libraryTransaction('readwrite',store=>{for(const id of persisted)store.delete(id)});
   // Keep the current source alive until playback changes; never delete the original device file.
   const current=tracks[index];
   localTracks=localTracks.filter(f=>!removed.has(favoriteId(f)));
   tracks=tracks.filter(f=>f===current||f.radio||!removed.has(favoriteId(f)));
   index=current?tracks.indexOf(current):-1;resetShuffle(current);
-  for(const id of removed){savedTrackIds.delete(id);favorites.delete(id)}
+  for(const id of removed){savedTrackIds.delete(id);favorites.delete(id);trackAliases.delete(id)}
+  rebuildSongIndex();
   recentFiles=recentFiles.filter(f=>!removed.has(favoriteId(f)));
   for(const f of recentPlayedAt.keys())if(!recentFiles.includes(f))recentPlayedAt.delete(f);
   rememberRecent();
@@ -401,14 +433,24 @@ async function restoreLibrary(){
     restored.push({file,addedAt:record.addedAt||0});
    }catch{failed++}
   }
+  const groups=new Map(),resume=readPosition();
   for(const {file} of restored.sort((a,b)=>a.addedAt-b.addedAt)){
    const id=favoriteId(file);if(savedTrackIds.has(id))continue;
-   localTracks.push(file);savedTrackIds.add(id);
+   savedTrackIds.add(id);
+   const identity=await indexTrack(file),key=identity?'song:'+identity:'file:'+id;
+   const group=groups.get(key)||[];group.push(file);groups.set(key,group);
   }
+  for(const group of groups.values()){
+   const file=group.find(item=>favoriteId(item)===resume?.id)||group[0],id=favoriteId(file);
+   localTracks.push(file);
+   for(const item of group){const alias=favoriteId(item);if(alias!==id)trackAliases.set(alias,id)}
+  }
+  rebuildSongIndex();
+  favorites=new Set([...favorites].map(canonicalTrackId));
   restoreRecent();
   libraryLoading=false;
   if(localTracks.length&&!tracks.length){
-   const saved=readPosition(),found=saved?localTracks.findIndex(file=>favoriteId(file)===saved.id):-1;
+   const saved=readPosition(),found=saved?localTracks.findIndex(file=>favoriteId(file)===canonicalTrackId(saved.id)):-1;
    tracks=localTracks;
    switchTrack(found>=0?found:Math.max(0,localTracks.indexOf(recentFiles[0])),false,false,found>=0?saved.seconds:0);
   }
@@ -484,7 +526,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)replaySave(
 function replaySummary(period){
  const months=Object.keys(replayMonths).filter(k=>k===period||(/^\d{4}$/.test(period)&&k.startsWith(period+'-')));
  const rows=new Map();let seconds=0;
- for(const month of months){const b=replayMonths[month];seconds+=Number(b.seconds)||0;for(const [key,item] of Object.entries(b.items||{})){const old=rows.get(key);rows.set(key,{...item,key,seconds:(old?.seconds||0)+(Number(item.seconds)||0)});}}
+ for(const month of months){const b=replayMonths[month];seconds+=Number(b.seconds)||0;for(const [rawKey,item] of Object.entries(b.items||{})){const key=rawKey.startsWith('file:')?'file:'+canonicalTrackId(rawKey.slice(5)):rawKey;const old=rows.get(key);rows.set(key,{...item,title:cleanTrackTitle(item.title),key,seconds:(old?.seconds||0)+(Number(item.seconds)||0)});}}
  const all=[...rows.values()].sort((a,b)=>b.seconds-a.seconds);
  const artists=new Map();for(const t of all.filter(t=>!t.radio&&t.artist)){const old=artists.get(t.artist);artists.set(t.artist,{title:t.artist,seconds:(old?.seconds||0)+t.seconds});}
  const radioSeconds=all.filter(t=>t.radio).reduce((sum,t)=>sum+t.seconds,0);
@@ -559,7 +601,7 @@ function enrichReplayPortrait(){
  if(!targets.length)return Promise.resolve(false);
  portraitScan=(async()=>{let changed=false;for(const file of targets){
   if(document.hidden)break;portraitScanned.add(file);
-  try{const info=await metadata.describe(file);if(!info)continue;const prior=trackDescriptions.get(file)||{};const {artwork,...details}=info;trackDescriptions.set(file,{...prior,...details});const key='file:'+favoriteId(file);
+  try{const info=await describeTrack(file);if(!info)continue;const prior=trackDescriptions.get(file)||{};const {artwork,...details}=info;trackDescriptions.set(file,{...prior,...details});const key='file:'+favoriteId(file);
    for(const bucket of Object.values(replayMonths)){const row=bucket.items?.[key];if(!row)continue;if(info.genre){row.genre=info.genre;const source=portraitSource(info.genre);if(source)row.source=source;changed=true}if(info.language){row.language=info.language;changed=true}}
   }catch{}
  }if(changed){replayDirty=true;replaySave()}return changed})().finally(()=>{portraitScan=null});
@@ -853,7 +895,7 @@ function prepareTrackPreview(trackIndex){
  if(!metadata?.describe)return Promise.resolve(result());
  const task=trackPreviewQueue.then(async()=>{
   if(trackThumbnails.has(file))return result();
-  const info=trackDescriptions.get(file)?.artwork?trackDescriptions.get(file):await metadata.describe(file);
+  const info=trackDescriptions.get(file)?.artwork?trackDescriptions.get(file):await describeTrack(file);
   if(!info)return result();
   if(!trackDescriptions.has(file)){const {artwork,...details}=info;trackDescriptions.set(file,details)}
   if(info.artwork&&!trackThumbnails.has(file)){
@@ -1265,7 +1307,7 @@ function switchTrack(i,autoplay=false,fromNavigation=false,resumeSeconds=0){
  // Bounded local ID3 read never interrupts or delays the real audio element.
  if(metadata?.describe){
   stage?.classList.add('is-checking-artwork');
-  Promise.resolve(metadata.describe(file)).then(info=>{
+  Promise.resolve(describeTrack(file)).then(info=>{
    if(version!==selectVersion||tracks[index]!==file||!info)return;
    trackDescriptions.set(file,info);
    updateFavorite();
@@ -1320,17 +1362,19 @@ function ingest(list){
  libraryMessage('Сохранение музыки на устройстве… Не закрывайте приложение до завершения.');
  libraryQueue=libraryQueue.then(async()=>{
   const existing=new Map(localTracks.map(file=>[favoriteId(file),file]));
-  const selected=new Map();let added=0;
+  const selected=new Map();let added=0,duplicates=0;
   for(const file of chosen){
-   const id=favoriteId(file);let entry=existing.get(id);
-   if(!entry){entry=file;localTracks.push(entry);if(tracks!==localTracks&&tracks.length&&!isRadio())tracks.push(entry);existing.set(id,entry);added++}
-   selected.set(id,entry);
+   const id=favoriteId(file),identity=await indexTrack(file);
+   let entry=existing.get(canonicalTrackId(id))||(identity?songIndex.get(identity):null);
+   if(!entry){entry=file;localTracks.push(entry);if(tracks!==localTracks&&tracks.length&&!isRadio())tracks.push(entry);existing.set(id,entry);if(identity)songIndex.set(identity,entry);added++}
+   else duplicates++;
+   selected.set(favoriteId(entry),entry);
   }
   if(!tracks.length){tracks=localTracks;switchTrack(0,false)}
   libraryRefresh();
   libraryMessage('Сохранение музыки на устройстве…');
   const skipped=candidates.length-chosen.length;
-  const suffix=skipped?' Пропущено: '+skipped+' (до 40 файлов за раз, до 180 МБ каждый).':'';
+  const suffix=(duplicates?' Повторы не добавлены: '+duplicates+'.':'')+(skipped?' Пропущено: '+skipped+' (до 40 файлов за раз, до 180 МБ каждый).':'');
   try{
    await saveLibraryFiles([...selected.values()]);
    const result=texts.length?await lyrics.attach(texts,window.SEYVEO_MUSIC.recognitionLibrary()):null;
@@ -1596,9 +1640,9 @@ function playIndexFromSearch(trackIndex){
 function playCollection(ids,startId){
  if(!Array.isArray(ids))return false;
  const byId=new Map(localTracks.map(file=>[favoriteId(file),file]));
- const order=[...new Set(ids)].map(id=>byId.get(id)).filter(Boolean);
+ const order=[...new Set(ids.map(canonicalTrackId))].map(id=>byId.get(id)).filter(Boolean);
  if(!order.length)return false;
- const at=startId?order.findIndex(file=>favoriteId(file)===startId):0;
+ const at=startId?order.findIndex(file=>favoriteId(file)===canonicalTrackId(startId)):0;
  if(at<0)return false;
  tracks=order;open();return switchTrack(at,true);
 }
@@ -1628,14 +1672,14 @@ function playRadio(stations,id){
 window.SEYVEO_MUSIC=Object.freeze({
  playRadio,replaySummary,replayPortrait,enrichReplayPortrait,discoveryTaste,sharedGenreTaste,genreTasteTags,removeRecentHistory,removeFavoriteFromList,removeLibraryTracks,
  understand,open,minimize:minimizeMusic,openQueue:showQueue,toggleQueue,closePanels:hidePanels,
- searchTracks,playFromSearch,playIndexFromSearch,playCollection,refreshMini:syncResume,prepareTrackPreview,
+ searchTracks,playFromSearch,playIndexFromSearch,playCollection,canonicalTrackId,refreshMini:syncResume,prepareTrackPreview,
  // Read-only access to the selected local File for optional visual analysis.
  rhythmFile:()=>isRadio()?null:tracks[index]||null,
  recognitionLibrary:()=>localTracks.map(file=>{const info=infoFor(file);return {id:favoriteId(file),file,title:info.title||safeName(file),artist:info.artist||'Моя музыка',album:info.album||''}}),
  browseTracks:()=>localTracks.map((file,i)=>({index:i,artKey:favoriteId(file),title:infoFor(file).title||safeName(file),artist:infoFor(file).artist||'Моя музыка',album:infoFor(file).album||'',genre:portraitGenre(infoFor(file).genre),genreTags:genreTasteTags(infoFor(file).genre),favorite:isFavorite(file),playedAt:recentPlayedAt.get(file)||0,artwork:trackThumbnails.get(file)||null})),
  recentTracks:()=>recentFiles.filter(file=>localTracks.includes(file)).map(file=>({index:localTracks.indexOf(file),artKey:favoriteId(file),title:infoFor(file).title||safeName(file),artist:infoFor(file).artist||'Моя музыка',artwork:trackThumbnails.get(file)||null,playedAt:recentPlayedAt.get(file)||0})),
  state:()=>Object.freeze({
-  libraryLoading,libraryCount:localTracks.length,librarySaving:librarySaving>0,savedCount:savedTrackIds.size,
+  libraryLoading,libraryCount:localTracks.length,librarySaving:librarySaving>0,savedCount:savedSongCount(),
   loaded:tracks.length,trackIndex:index,playing:!!tracks.length&&!audio.paused,shuffle,repeat,
   homeSession:homeMusicSession,
   source:isRadio()?'radio':'local-file',stationId:isRadio()?tracks[index].id:null,quality:isRadio()?(radioFallback?tracks[index].fallbackQuality:tracks[index].quality):null,connectedServices:0
