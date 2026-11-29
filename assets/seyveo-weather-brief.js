@@ -430,42 +430,59 @@
     const first=data.days[0];
     lead.className='sv-sayvi-weather-lead';
     lead.textContent=fullDay(first.date)+' · '+condition(first.code);
-    const main=document.createElement('div');
-    main.className='sv-sayvi-weather-temperatures';
-    const high=document.createElement('span');
-    high.textContent=temperature(first.max);
-    const low=document.createElement('span');
-    low.textContent='минимум '+temperature(first.min);
-    main.append(high,low);
-    container.append(eyebrow,heading,lead,main);
-
-    /* The advanced panels are grounded in the separately validated hourly
-       Open-Meteo snapshot. Old cached daily-only forecasts still show the
-       weekly chart below, never invented wind/pressure/humidity figures. */
+    /* Keep current conditions and the day's range distinct in one header.
+       Daily-only saved forecasts retain their own honest maximum/minimum. */
     const station=data.station;
     const current=station?.current;
     const hours=Array.isArray(station?.hours)?
       station.hours.filter(p=>p&&typeof p.time==='string'&&Number.isFinite(p.temperature)).slice(0,13):[];
     const daysExtra=Array.isArray(station?.daily)?station.daily:[];
-    if(current&&Number.isFinite(current.temperature_2m)&&hours.length>=3){
+    const hasCurrent=!!current&&Number.isFinite(current.temperature_2m);
+    const code=hasCurrent&&Number.isFinite(current.weather_code)?current.weather_code:first.code;
+    lead.textContent=fullDay(first.date)+' · '+condition(code);
+    const main=document.createElement('div');
+    main.className='sv-sayvi-weather-temperatures sv-sayvi-weather-hero';
+    const high=document.createElement('strong');
+    high.className='sv-sayvi-weather-hero-temp';
+    high.textContent=temperature(hasCurrent?current.temperature_2m:first.max);
+    high.setAttribute('aria-label',(hasCurrent?'Сейчас ':'Максимум дня ')+high.textContent);
+    const details=document.createElement('div');
+    details.className='sv-sayvi-weather-hero-details';
+    const range=document.createElement('div');
+    range.textContent='Макс. '+temperature(first.max)+' · мин. '+temperature(first.min);
+    if(hasCurrent){
+      if(Number.isFinite(current.apparent_temperature)){
+        const feels=document.createElement('div');
+        feels.textContent='Ощущается как '+temperature(current.apparent_temperature);
+        details.append(feels);
+      }
+      details.append(range);
+    }else{
+      range.textContent='Минимум '+temperature(first.min);
+      details.append(range);
+    }
+    const glyph=document.createElement('div');
+    glyph.className='sv-sayvi-weather-hero-icon';
+    glyph.dataset.weatherKind=code===0?'sun':code>=95?'storm':
+      code>=71&&code<=77||code>=85&&code<=86?'snow':
+      code>=51&&code<=67||code>=80&&code<=82?'rain':'cloud';
+    glyph.innerHTML=weatherGlyph(code);
+    if(code>=95)glyph.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.4 16h12.3a3.5 3.5 0 0 0 .2-7 5.8 5.8 0 0 0-11.2-.7A3.9 3.9 0 0 0 5.4 16Zm7-3-3 5h4l-2 4"/></svg>';
+    main.append(high,details,glyph);
+    container.append(eyebrow,heading,lead,main);
+
+    /* Preserve all validated metrics, hourly and weekly panels. */
+    if(hasCurrent&&hours.length>=3){
       const now=document.createElement('div');
       now.className='sv-sayvi-station-now';
       const nowHead=document.createElement('div');
       nowHead.className='sv-sayvi-station-row-head';
       const nowTitle=document.createElement('h4');
-      nowTitle.textContent='Сейчас';
+      nowTitle.textContent='Показатели';
       const currentTime=document.createElement('span');
       currentTime.textContent=typeof current.time==='string'?current.time.slice(11,16)+' МСК':'';
       nowHead.append(nowTitle,currentTime);
-      const nowReading=document.createElement('div');
-      nowReading.className='sv-sayvi-station-current';
-      const tempNow=document.createElement('strong');
-      tempNow.textContent=temperature(current.temperature_2m);
-      const caption=document.createElement('span');
-      caption.textContent=Number.isFinite(current.apparent_temperature)?
-       'Ощущается как '+temperature(current.apparent_temperature):condition(current.weather_code);
-      nowReading.append(tempNow,caption);
-      now.append(nowHead,nowReading);
+      now.append(nowHead);
       const metrics=document.createElement('div');metrics.className='sv-sayvi-station-metrics';
       const metric=(name,value,unit='')=>{
         if(!Number.isFinite(value))return;
