@@ -525,7 +525,11 @@ function recordingRow(record,artistName){
   const play=document.createElement('button');play.type='button';play.className='sv-catalog-play';
   play.setAttribute('aria-label','Воспроизвести '+title);
   play.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
-  play.addEventListener('click',()=>{close();window.SEYVEO_MUSIC?.playIndexFromSearch?.(local.index)});
+  play.addEventListener('click',()=>{
+   const fresh=localRecording(title,credit,artistName);
+   if(!fresh){play.replaceWith(knowledgeText('small','В каталоге','sv-catalog-unavailable'));return;}
+   close();window.SEYVEO_MUSIC?.playIndexFromSearch?.(fresh.index);
+  });
   row.append(play);
  }else row.append(knowledgeText('small','В каталоге','sv-catalog-unavailable'));
  return row;
