@@ -935,7 +935,7 @@ function paintPlayerBackdrop(src){
  if(playerBackdropIndex>=0)playerBackdropLayers[playerBackdropIndex].classList.remove('is-current');
  playerBackdropIndex=next;
 }
-/* A decoded cover can supply a palette even if it is too small for full-screen art. */
+/* Only a quality-approved cover supplies its palette to the full player. */
 function paintCoverPalette(probe){
  try{
   const c=document.createElement('canvas');c.width=12;c.height=12;
@@ -1020,9 +1020,9 @@ function showArtwork(){
   // Thumbnail is independent of the full cover and remains available
   // even when the candidate fails the editorial quality gate.
   renderMiniCover(file?.radio?String(file.id||file.name):favoriteId(file),trackThumbnails.get(file)||candidate);
-  if(file&&!file.radio)paintCoverPalette(probe);
   const approved=qualifiesFullCover(probe,file);
   if(approved){
+   paintCoverPalette(probe);
    page.style.setProperty('--sv-music-player-art','url("'+candidate+'")');page.classList.add('sv-music-player-has-art');
    paintPlayerBackdrop(candidate);
    if(artwork){artwork.style.backgroundImage='url("'+candidate+'")';artwork.hidden=false;stage?.classList.add('has-artwork')}
