@@ -11877,7 +11877,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  function syncPlayerIcon(){const paused=audio.paused;playButton.innerHTML=labPlayerIcon(paused?'<path d="m8 5 12 7-12 7z"/>':'<path d="M9 5v14m6-14v14"/>')}
  for(const event of ['play','pause','ended'])audio.addEventListener(event,syncPlayerIcon);syncPlayerIcon();
  function syncPlayerQueue(){previousButton.disabled=labFiles.length<1;nextButton.disabled=labFiles.length<2;shuffleButton.disabled=labFiles.length<2;repeatButton.disabled=labFiles.length<1;shuffleButton.setAttribute('aria-pressed',String(labShuffle));repeatButton.setAttribute('aria-pressed',String(labRepeat));queueList.replaceChildren();if(!labFiles.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='Нажмите +, чтобы открыть музыку.';queueList.append(empty);return}labFiles.forEach((f,i)=>{const item=document.createElement('button');item.type='button';item.textContent=(i===labFileIndex?'♪  ':'')+f.name;item.setAttribute('aria-current',i===labFileIndex?'true':'false');item.onclick=()=>loadLabFile(i,true);queueList.append(item)})}
- async function loadLabFile(index,autoplay){const f=labFiles[index];if(!f)return;if(roomTest)cancelRoomTest('Измерение остановлено');audio.pause();if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);audio.src=url;labFileIndex=index;trackName.classList.remove('sv-lab-player-brand');trackName.textContent=f.name;trackName.title=f.name;trackInfo.textContent=(f.type||'Локальный файл')+' · '+(f.size/1048576).toFixed(1)+' MB';playButton.disabled=!available;engineState.textContent='Файл выбран';$('sayvi').textContent='Сэйви: включите музыку для анализа.';waterRows=[];clipHold=0;updateTime();syncPlayerQueue();if(autoplay&&available)await playButton.onclick()}
+ async function loadLabFile(index,autoplay){const f=labFiles[index];if(!f)return;if(roomTest)cancelRoomTest('Измерение остановлено');audio.pause();if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);audio.src=url;labFileIndex=index;trackName.classList.remove('sv-lab-player-brand');updateLabTrackMetadata(f);trackInfo.textContent=(f.type||'Локальный файл')+' · '+(f.size/1048576).toFixed(1)+' MB';playButton.disabled=!available;engineState.textContent='Файл выбран';$('sayvi').textContent='Сэйви: включите музыку для анализа.';waterRows=[];clipHold=0;updateTime();syncPlayerQueue();if(autoplay&&available)await playButton.onclick()}
  $('file').onchange=e=>{const files=Array.from(e.target.files||[]);if(!files.length)return;labFiles=files;labHistory=[];labFileIndex=-1;e.target.value='';loadLabFile(0,false)};
  function nextLabFile(auto){if(!labFiles.length)return;if(labShuffle&&labFiles.length>1){let choices=labFiles.map((_,i)=>i).filter(i=>i!==labFileIndex&&!labHistory.includes(i));if(!choices.length){if(auto&&!labRepeat)return;labHistory=[];choices=labFiles.map((_,i)=>i).filter(i=>i!==labFileIndex)}labHistory.push(labFileIndex);loadLabFile(choices[Math.floor(Math.random()*choices.length)],auto||!audio.paused);return}const next=labFileIndex+1;if(next<labFiles.length)loadLabFile(next,auto||!audio.paused);else if(labRepeat||!auto&&labFiles.length>1)loadLabFile(0,auto||!audio.paused)}
  nextButton.onclick=()=>nextLabFile(false);previousButton.onclick=()=>{if(audio.currentTime>3||labFiles.length===1){audio.currentTime=0;return}const prev=labShuffle&&labHistory.length?labHistory.pop():(labFileIndex+labFiles.length-1)%labFiles.length;loadLabFile(prev,!audio.paused)};
@@ -12240,8 +12240,67 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  @media(max-width:850px){.sv-lab-track-artwork{width:32px;height:32px;flex-basis:32px}.sv-lab-track-artwork svg{width:20px;height:20px}}
  `;labRoot.append(r19Style);
  // Use class observation as a fallback for older Safari without :has().
- function syncLabTrackArtwork(){const idle=trackName.classList.contains('sv-lab-player-brand');trackArtwork.style.display=idle?'none':'grid';labTrackCopy.style.textAlign=idle?'center':'left'}
- new MutationObserver(syncLabTrackArtwork).observe(trackName,{attributes:true,attributeFilter:['class']});syncLabTrackArtwork();
+ 
+ // R20: compact Music-style header. Keep the original transport and DSP.
+ leftGroup.hidden=true;
+ rightGroup.append(shuffleButton,previousButton,playButton,nextButton,repeatButton,fileButton,volumeButton,queueButton);
+ const labMoreActions=document.createElement('div');labMoreActions.className='sv-lab-more-actions';labMoreActions.hidden=true;
+ queuePane.insertBefore(labMoreActions,queueTitle);
+ queueButton.setAttribute('aria-label','Очередь и управление');queueButton.title='Очередь и управление';
+ let labArtworkUrl='',labMetaToken=0;
+ const labDefaultArt=trackArtwork.innerHTML;
+ function syncLabTrackArtwork(){trackArtwork.style.display='grid';labTrackCopy.style.textAlign='left'}
+ function updateLabTrackMetadata(file){
+  const token=++labMetaToken,metadata=window.SEYVEO_MUSIC_METADATA;
+  if(labArtworkUrl){URL.revokeObjectURL(labArtworkUrl);labArtworkUrl=''}
+  trackArtwork.innerHTML=labDefaultArt;
+  const fallback=metadata?.filenameParts?.(file.name)||{title:file.name.replace(/\.[^.]+$/,''),artist:''};
+  function show(info){
+   if(token!==labMetaToken)return;
+   trackName.textContent=info.title||fallback.title;trackName.title=trackName.textContent;
+   headerSubtitle.textContent=info.artist||'Исполнитель не указан';headerSubtitle.title=headerSubtitle.textContent;
+   if(info.artwork){labArtworkUrl=URL.createObjectURL(info.artwork);const img=document.createElement('img');img.alt='';img.src=labArtworkUrl;trackArtwork.replaceChildren(img)}
+  }
+  show(fallback);if(metadata?.describe)metadata.describe(file).then(show).catch(()=>{});
+ }
+ syncLabTrackArtwork();
+ function layoutLabHeader(){
+  const w=labTransport.clientWidth;if(!w)return;
+  const compact=w<530,narrow=w<330;
+  const inline=compact?(narrow?[playButton,nextButton,queueButton]:[previousButton,playButton,nextButton,queueButton]):[shuffleButton,previousButton,playButton,nextButton,repeatButton,fileButton,volumeButton,queueButton];
+  const extra=compact?[shuffleButton,...(narrow?[previousButton]:[]),repeatButton,fileButton,volumeButton]:[];
+  if(inline.some((node,i)=>rightGroup.children[i]!==node)||rightGroup.children.length!==inline.length){rightGroup.append(...inline);labMoreActions.append(...extra)}
+  labMoreActions.hidden=!compact;
+  labTop.classList.toggle('sv-lab-player-compact',compact);
+  labTop.classList.toggle('sv-lab-player-narrow',narrow);
+ }
+ if(typeof ResizeObserver==='function'){const labTransportObserver=new ResizeObserver(layoutLabHeader);labTransportObserver.observe(labTransport)}
+ else window.addEventListener('resize',layoutLabHeader,{passive:true});
+ requestAnimationFrame(layoutLabHeader);
+ const r20Style=document.createElement('style');r20Style.textContent=`
+ .sv-lab-top.sv-lab-header-player>.sv-lab-header-back{margin-top:5px!important}
+ .sv-lab-top.sv-lab-header-player>.sv-lab-transport{padding:0 6px!important;border-radius:28px!important}
+ .sv-lab-top.sv-lab-header-player .transport{grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:"title right" "progress progress"!important;grid-template-rows:44px 9px!important;align-items:center;min-height:0!important}
+ .sv-lab-top.sv-lab-header-player .sv-lab-player-center{justify-content:flex-start!important;gap:7px;padding:0 4px!important;overflow:hidden;text-align:left}
+ .sv-lab-top.sv-lab-header-player .sv-lab-track-copy{text-align:left;min-width:0}
+ .sv-lab-top.sv-lab-header-player .sv-lab-track-artwork{display:grid!important;width:34px;height:34px;flex:0 0 34px;border-radius:50%;background:var(--sv-silver-dock-face,rgba(182,187,193,.16));color:#687987;border:1px solid rgba(126,143,158,.19)}
+ .sv-lab-top.sv-lab-header-player .sv-lab-track-artwork svg{width:20px;height:20px}
+ .sv-lab-track-artwork img{width:100%;height:100%;object-fit:cover}
+ .sv-lab-top.sv-lab-header-player #trackName{font-size:13px!important;line-height:1.2}
+ .sv-lab-top.sv-lab-header-player #trackName.sv-lab-player-brand{font-size:13px!important;letter-spacing:.18em;padding:0}
+ .sv-lab-header-subtitle{font-size:10px;line-height:1.2;letter-spacing:0;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .sv-lab-top.sv-lab-header-player .sv-lab-player-right{justify-content:flex-end;gap:0}
+ .sv-lab-top.sv-lab-header-player .sv-lab-player-icon:not(.sv-lab-header-back){width:44px!important;height:44px!important;flex:0 0 44px;min-height:44px!important}
+ .sv-lab-top.sv-lab-header-player .sv-lab-player-icon:not(.sv-lab-header-back) svg{width:19px;height:19px}
+ .sv-lab-top.sv-lab-header-player .sv-lab-player-progress{padding:0 5px 2px!important;gap:5px;align-self:center}
+ .sv-lab-top.sv-lab-header-player .sv-lab-player-progress #seek{height:9px;min-height:9px!important}
+ .sv-lab-top.sv-lab-header-player .sv-lab-player-progress #time{font-size:9px;line-height:1}
+ .sv-lab-more-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:0;padding-bottom:5px;margin-bottom:8px;border-bottom:1px solid rgba(130,145,160,.18)}
+ .sv-lab-more-actions[hidden]{display:none!important}
+ .sv-lab-player-narrow .sv-lab-track-artwork{width:29px!important;height:29px!important;flex-basis:29px!important}
+ .sv-lab-player-narrow .sv-lab-player-center{gap:4px!important;padding:0 2px!important}
+ `;labRoot.append(r20Style);
+
 
 
 
