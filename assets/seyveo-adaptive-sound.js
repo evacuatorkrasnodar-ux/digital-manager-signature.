@@ -43,7 +43,7 @@
   function profileFor(file){return profiles.get(file)||null}
   async function prepareProfile(selected,duration){
    if(!analysis||!Offline||profileBusy||busy||d.hidden||!selected||profiles.has(selected)||selected.size>MAX_BYTES||!Number.isFinite(duration)||duration>analysisLimit)return;
-   profileBusy=true;try{const ctx=new Offline(1,1,16000);const bytes=await selected.arrayBuffer();if(d.hidden)return;const decoded=await ctx.decodeAudioData(bytes);if(!d.hidden)profiles.set(selected,analysis.profile(decoded))}catch{profiles.set(selected,null)}finally{profileBusy=false}
+   profileBusy=true;try{const ctx=new Offline(1,1,16000);const bytes=await selected.arrayBuffer();if(d.hidden)return;const decoded=await ctx.decodeAudioData(bytes);if(!d.hidden)profiles.set(selected,analysis.profile(decoded))}catch{profiles.set(selected,null)}finally{profileBusy=false;if(pending){pending=false;analyse()}}
   }
   const file=()=>w.SEYVEO_MUSIC?.rhythmFile?.()||null;
   const emit=()=>d.dispatchEvent(new w.CustomEvent('seyveo:adaptive-sound'));
@@ -126,7 +126,7 @@
    base=audio.volume;apply();
   });
   async function analyse(){
-   if(busy){pending=true;return}
+   if(busy||profileBusy){pending=true;return}
    const selected=file(),version=generation;
    if(pure||!gainAvailable()||!Offline||!selected||selected!==lastFile)return;
    if(!Number.isFinite(audio.duration)||audio.duration<=0)return;
