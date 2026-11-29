@@ -48,7 +48,7 @@
   const gainAvailable=()=>graphRequired?!!bridge?.active?.():true;
   let pure=false;try{pure=w.localStorage.getItem(key)==='pure'}catch{}
   let base=audio.volume,fade=1,factor=1,expected=audio.volume,lastFile=null,phase='idle',result=null,generation=0,busy=false,pending=false,ramp=0;
-  let transport=1,transportRamp=0,transportEpoch=0,pausing=false,startPending=false;
+  let transport=1,transportRamp=0,transportEpoch=0,pausing=false,startPending=false,graphEnvelope=false,fadeStarts=0,fadePauses=0;
   let voiceDuck=1,voiceRamp=0,mixGain=1,handoff=false;
   const cache=new WeakMap(),profiles=new WeakMap(),observed=new WeakSet(),observedFull=new WeakSet();
   const analysis=w.SEYVEO_AUDIO_ANALYSIS;
@@ -118,7 +118,7 @@
   function apply(){
    if(!gainAvailable())return false;
    const target=clamp(base*factor*fade*transport*voiceDuck*mixGain);
-   if(graphRequired)return bridge.setGain(target,audio.paused);
+   if(graphRequired){if(!graphEnvelope)bridge.setTransport?.(transport);return bridge.setGain(clamp(base*factor*fade*voiceDuck*mixGain),audio.paused)}
    expected=target;
    try{audio.volume=target}catch{return false}
    if(Math.abs(audio.volume-target)>.025){expected=audio.volume;return false}return true;
@@ -145,7 +145,7 @@
   const clock=()=>w.performance?.now?.()??Date.now();
   function cancelTransport(){
    ++transportEpoch;if(transportRamp){w.clearInterval(transportRamp);transportRamp=0}
-   pausing=false;startPending=false;
+   pausing=false;startPending=false;graphEnvelope=false;bridge?.setTransport?.(transport);
   }
   function resetTransportForSource(){
    cancelTransport();transport=1;apply();
@@ -153,14 +153,17 @@
   function rampTransport(target,ms,done){
    if(transportRamp){w.clearInterval(transportRamp);transportRamp=0}
    const version=++transportEpoch,from=transport,at=clock();
+   graphEnvelope=false;
    if(!gainAvailable()||!apply()){transport=target;apply();done?.();return}
    if(Math.abs(from-target)<.0001){transport=target;apply();done?.();return}
+   graphEnvelope=!!(graphRequired&&bridge?.rampTransport?.(from,target,ms));
+   if(target===0)fadePauses++;else fadeStarts++;
    transportRamp=w.setInterval(()=>{
     if(version!==transportEpoch)return;
-    const t=clamp((clock()-at)/ms),ease=t*t*(3-2*t);
+    const t=clamp((clock()-at)/ms),ease=graphEnvelope?t:t*t*(3-2*t);
     transport=from+(target-from)*ease;
-    const ok=apply();
-    if(t===1||!ok){w.clearInterval(transportRamp);transportRamp=0;transport=target;apply();done?.()}
+    const ok=graphEnvelope?gainAvailable():apply();
+    if(t===1||!ok){w.clearInterval(transportRamp);transportRamp=0;graphEnvelope=false;transport=target;apply();done?.()}
    },16);
   }
   function beginFadeIn(){
@@ -244,7 +247,7 @@
    if(force||selected!==lastFile){
     lastFile=selected;generation++;result=null;
     const cached=selected&&!pure?cache.get(selected):undefined;
-    if(cached&&gainAvailable()){perf.cacheHits++;result=cached;phase=needsUpgrade(cached,audio.duration)?'waiting':'active';changeGain(cached.gain)}
+    if(cached&&gainAvailable()){perf.cacheHits++;if(cached.analysisMode==='duration-unknown'&&Number.isFinite(audio.duration)&&!canFull(audio.duration)){cached.analysisMode=policy.tier()==='economy'?'mobile-fast':'duration-limit'}result=cached;phase=needsUpgrade(cached,audio.duration)?'waiting':'active';changeGain(cached.gain)}
     else{changeGain(1);phase=pure?'pure':!selected?'idle':!gainAvailable()||!Offline?'unsupported':cached===null?'limited':'waiting'}
     emit();
    }
@@ -274,7 +277,7 @@
   audio.addEventListener('loadedmetadata',()=>sync());
   audio.addEventListener('playing',()=>sync());
   d.addEventListener('visibilitychange',()=>{if(!d.hidden)sync()});
-  w.SEYVEO_ADAPTIVE_SOUND=Object.freeze({state,setPure,baseVolume:()=>base,profileFor,prepareProfile,gainFor,peakFor,isAnalysisBusy:()=>busy||profileBusy,syncSource:()=>sync(),setBaseVolume,setMixGain,beginHandoff,endHandoff,mixLevel,setFade,setVoiceDuck,playSmooth,pauseSmooth,resetTransportForSource,isPausing:()=>pausing,diagnostics:()=>({transport,pausing,startPending,voiceDuck,analysisLimit:policy.limit(),fastMobile:policy.tier()==='economy',qualityTier:policy.tier(),qualityPasses:policy.passes(),performance:{...perf,stage:analysisStage,budgetMs,busy:busy||profileBusy},profile:lastFile?profiles.get(lastFile)||null:null})});
+  w.SEYVEO_ADAPTIVE_SOUND=Object.freeze({state,setPure,baseVolume:()=>base,profileFor,prepareProfile,gainFor,peakFor,isAnalysisBusy:()=>busy||profileBusy,syncSource:()=>sync(),setBaseVolume,setMixGain,beginHandoff,endHandoff,mixLevel,setFade,setVoiceDuck,playSmooth,pauseSmooth,resetTransportForSource,isPausing:()=>pausing,diagnostics:()=>({transport,pausing,startPending,voiceDuck,fadeStarts,fadePauses,graphEnvelope,analysisLimit:policy.limit(),fastMobile:policy.tier()==='economy',qualityTier:policy.tier(),qualityPasses:policy.passes(),performance:{...perf,stage:analysisStage,budgetMs,busy:busy||profileBusy},profile:lastFile?profiles.get(lastFile)||null:null})});
   sync(true);
  }
  return {estimate,install,devicePolicy};

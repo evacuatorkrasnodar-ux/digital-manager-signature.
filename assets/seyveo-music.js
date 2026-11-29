@@ -1058,15 +1058,15 @@ function mixHandoffTick(){
   m.waitingPrimary=false;
   const now=audio.currentTime,other=m.deck.currentTime,offset=Math.abs(now-other);
   if(m.phase==='handoff'){
-   if(offset>.045&&m.alignAttempts<3&&clock-m.lastAlignAt>180){
+   if(offset>(m.graph?.075:.045)&&m.alignAttempts<(m.graph?1:3)&&clock-m.lastAlignAt>180){
     hold();m.alignAttempts++;m.lastAlignAt=clock;soundLabCounts.handoffRetries++;
-    audio.currentTime=Math.min(other,Math.max(0,audio.duration-.05));return;
+    audio.currentTime=Math.min(other+(m.graph?.035:0),Math.max(0,audio.duration-.05));return;
    }
    if(m.lastPrimary===null||now<m.lastPrimary){m.lastPrimary=now;m.advanceSince=null;return}
    if(now-m.lastPrimary<.06)return;
    // Avoid mixing two audibly displaced copies of the same recording.
    // If precise alignment fails, make a very short handoff instead.
-   m.phase='settling';m.settleAt=clock;m.settleMs=offset<=.045?60:20;
+   m.phase='settling';m.settleAt=clock;m.settleMs=m.graph?35:offset<=.045?60:20;
    soundLabCounts.handoffMaxOffsetMs=Math.max(soundLabCounts.handoffMaxOffsetMs,offset*1000);
   }
   if(m.phase==='settling'&&m.settleMs===60&&offset>.065){m.settleMs=20}
@@ -1320,7 +1320,7 @@ function mediaSession(){
   // media element reports playing while its audio context is interrupted.
   const engine=window.SEYVEO_ADAPTIVE_SOUND,bridge=window.SEYVEO_MOBILE_AUDIO;
   if(isRadio())radioWanted=true;
-  const start=bridge?.ios&&!isRadio()&&(document.hidden||!bridge.ready?.()&&!audio.paused)
+  const start=bridge?.ios&&!isRadio()&&(document.hidden||!bridge.ready?.())
    ?()=>bridge.systemPlay():()=>smoothPlay();
   try{Promise.resolve(start()).then(()=>updatePlay(),()=>{updatePlay();sayviMessage('Нажмите Play для продолжения.')})}catch{updatePlay()}
  });
