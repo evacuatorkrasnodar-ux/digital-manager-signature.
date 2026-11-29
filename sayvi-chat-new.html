@@ -2389,7 +2389,8 @@ html body main #sayviHistory .sv-history-menu button:disabled{opacity:.35!import
 <script src="./assets/seyveo-document-icons.js?v=20261126-plus-v140"></script><script src="assets/seyveo-editor-capsule.js?v=20261125-marker-icon-v2"></script><script src="assets/seyveo-pdf-markup.js?v=20261125-stylus-v10"></script><script src="./assets/seyveo-docs-viewer.js?v=20261125-stylus-v10"></script>
 <script src="./assets/sayvi-rich-replies.js?v=5"></script>
 <link rel="stylesheet" href="assets/seyveo-weather-brief.css?v=15">
-<script src="assets/seyveo-weather-brief.js?v=14"></script>
+<script src="assets/seyveo-agenda-weather.js?v=15"></script>
+<script src="assets/seyveo-weather-brief.js?v=20261129-chat-weather-v1"></script>
 <script src="assets/seyveo-open-sources.js?v=1"></script>
 <script src="assets/seyveo-task-handoff.js?v=3"></script>
 <script src="assets/seyveo-task-smart-nl.js?v=7"></script>
@@ -4956,7 +4957,35 @@ html body main #sayviHistory .sv-history-menu button:disabled{opacity:.35!import
   const label=new Intl.DateTimeFormat('ru-RU',{month:'long',year:'numeric'}).format(new Date(year,month,1));
   return 'За '+label+(income?' доходы составили ':coffee?' на кофе потрачено ':' расходы составили ')+money(amount)+'. Записей: '+found.length+'. Считаю только операции, сохранённые в SEYVEO Кошельке.';
  }
+ // Route direct local forecast questions to the same station as Home.
+ function localWeatherIntent(question){
+  const q=String(question||'').toLocaleLowerCase('ru-RU').replace(/ё/g,'е')
+   .replace(/^(?:сэйви|сейви|сэй|сей)[,\s]+/u,'').replace(/[?!.,]+$/u,'').trim();
+  const normalized=q.replace(/\s+/g,' ');
+  const city=String(window.SAYVI_WEATHER?.getLocation?.()?.name||'').toLocaleLowerCase('ru-RU');
+  const local=city==='краснодар'?normalized.replace(/\s+(?:в\s+краснодаре|краснодар)(?=\s|$)/gu,''):normalized;
+  return /^(?:(?:покажи|скажи|подскажи|расскажи|какая|какая сейчас|какая сегодня|какой|посмотри|узнай|проверить|проверь|что с)\s+)?(?:погода|погоду|погодой|прогноз(?: погоды)?)(?:\s+(?:на сегодня|сегодня|сейчас|на неделю|на 7 дней|на семь дней|на ближайшие дни))?$/u.test(local.trim())
+   || /^(?:сегодня|сейчас)\s+(?:какая\s+)?погода$/u.test(local.trim());
+ }
+ async function answerLocalWeather(question,options){
+  const ctrl=new AbortController();active=ctrl;updateControls();status.textContent='';
+  const id=++sequence,replyId='weather-'+id;
+  if(!options.skipUser)append('user','user-'+id,options.displayMessage??question,true);
+  const stop=showThinking();
+  try{
+   const reply=await window.SEYVEO_WEATHER_BRIEF?.chatMessage?.();
+   if(ctrl.signal.aborted||active!==ctrl)return;
+   stop();
+   append('assistant',replyId,reply||'Сейчас не удалось обновить данные метеостанции. Попробуй ещё раз немного позже.');
+   const context=window.SEYVEO_WEATHER_BRIEF?.musicHomeText?.();
+   historyTurns.push({role:'user',content:question.slice(0,250)},{role:'assistant',content:context||'Данные метеостанции пока недоступны.'});
+   if(historyTurns.length>12)historyTurns.splice(0,historyTurns.length-12);
+  }catch(error){
+   if(!ctrl.signal.aborted&&active===ctrl){stop();append('assistant',replyId,'Сейчас не удалось получить проверенный прогноз. Попробуй ещё раз.');}
+  }finally{stop();if(active===ctrl){active=null;updateControls()}}
+ }
  async function ask(question,options={}){
+  if(!options.attachments?.length&&!options.previewFiles?.length&&!options.previewPhotos?.length&&localWeatherIntent(question))return answerLocalWeather(question,options);
   if(!options.skipUser&&!options.attachments?.length){
    const walletReply=localWalletAnswer(question);
    if(walletReply){
