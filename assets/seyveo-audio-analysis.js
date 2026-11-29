@@ -148,14 +148,14 @@
    coherence:contrast,gridMode:'tracked',gridRms:rms,coverage:Math.min(a.coverage,b.coverage),gridSpan:(hi-lo)*dt};
  }
  function* beatGrid(data,rate,from,to,edge){
-  const hop=Math.max(1,Math.round(rate*.01)),dt=hop/rate,step=Math.max(1,Math.floor(rate/12000)),bands=[[],[],[]];
-  let low=0,mid=0,prior=[0,0,0];
-  const alpha=1-Math.exp(-2*Math.PI*180*step/rate),beta=1-Math.exp(-2*Math.PI*1800*step/rate);
+  const hop=Math.max(1,Math.round(rate*.01)),dt=hop/rate,step=Math.max(1,Math.floor(rate/12000)),bands=[[],[],[],[]];
+  let sub=0,sub2=0,low=0,mid=0,prior=[0,0,0,0];
+  const alpha=1-Math.exp(-2*Math.PI*180*step/rate),beta=1-Math.exp(-2*Math.PI*1800*step/rate),gamma=1-Math.exp(-2*Math.PI*85*step/rate);
   for(let i=from;i+hop<=to;i+=hop){
-   let a=0,b=0,c=0,n=0;
-   for(let j=i;j<i+hop;j+=step){const x=data[j];low+=alpha*(x-low);mid+=beta*(x-mid);a+=low*low;b+=(mid-low)**2;c+=(x-mid)**2;n++}
-   const levels=[a,b,c].map(v=>Math.log1p(1000*v/Math.max(1,n)));
-   for(let k=0;k<3;k++)bands[k].push(Math.max(0,levels[k]-prior[k]));
+   let a=0,b=0,c=0,d=0,n=0;
+   for(let j=i;j<i+hop;j+=step){const x=data[j];sub+=gamma*(x-sub);sub2+=gamma*(sub-sub2);low+=alpha*(x-low);mid+=beta*(x-mid);a+=low*low;b+=(mid-low)**2;c+=(x-mid)**2;d+=sub2*sub2;n++}
+   const levels=[a,b,c,d].map(v=>Math.log1p(1000*v/Math.max(1,n)));
+   for(let k=0;k<4;k++)bands[k].push(Math.max(0,levels[k]-prior[k]));
    prior=levels;
    if(Math.floor((i-from)/hop)%32===31)yield;
   }
@@ -174,7 +174,12 @@
   if(!signals.length)return null;
   const min=Math.round(60/190/dt),max=Math.round(60/55/dt),scores=[];
   function corr(x,l,start=0,end=x.length){
-   let xy=0,xx=0,yy=0;for(let i=start+l;i<end;i++){xy+=x[i]*x[i-l];xx+=x[i]**2;yy+=x[i-l]**2}
+   let xy=0,xx=0,yy=0;
+   const lag=Math.floor(l),fraction=l-lag;
+   for(let i=start+Math.ceil(l);i<end;i++){
+    const a=x[i],b=fraction?x[i-lag]*(1-fraction)+x[i-lag-1]*fraction:x[i-lag];
+    xy+=a*b;xx+=a*a;yy+=b*b;
+   }
    return xy/Math.sqrt(xx*yy||1);
   }
   for(let l=min-1;l<=max+1;l++){
@@ -189,8 +194,9 @@
    const y=scores[lag],den=scores[lag-1]-2*y+scores[lag+1],refine=den<0?clamp(.5*(scores[lag-1]-scores[lag+1])/den,-.5,.5):0;
    const period=(lag+refine)*dt;
    for(const {x,raw,avg} of signals){
-    const periodic=.7*corr(x,lag)+.3*corr(x,2*lag);
-    const half=Math.floor(x.length/2),stability=Math.min(corr(x,lag,0,half),corr(x,lag,half,x.length));
+    const fractionalLag=lag+refine;
+    const periodic=.7*corr(x,fractionalLag)+.3*corr(x,2*fractionalLag);
+    const half=Math.floor(x.length/2),stability=Math.min(corr(x,fractionalLag,0,half),corr(x,fractionalLag,half,x.length));
     const tempoConfidence=clamp(Math.min(periodic,Math.max(0,stability)),0,1);
     if(!estimated||tempoConfidence>estimated.tempoConfidence)estimated={bpm:60/period,tempoConfidence};
     // Fit a phase independently in each half; don't let unrelated bands cancel.
@@ -238,7 +244,7 @@
   const data=buffer.getChannelData(0),right=buffer.numberOfChannels>1?buffer.getChannelData(1):null;
   if(to-from<n*step*2)return null;
   const window=Float64Array.from({length:n},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/(n-1)));
-  const notes=Array.from({length:48},(_,i)=>{const midi=40+i,f=440*2**((midi-69)/12);return {midi,coeff:[-.25,0,.25].map(d=>2*Math.cos(2*Math.PI*f*2**(d/12)/sr))}});
+  const notes=Array.from({length:52},(_,i)=>{const midi=36+i,f=440*2**((midi-69)/12);return {midi,coeff:[-.25,0,.25].map(d=>2*Math.cos(2*Math.PI*f*2**(d/12)/sr))}});
   const frames=[],total=new Float64Array(12);
   for(let k=0;k<16;k++){
    const offset=from+Math.floor((to-from-n*step)*k/15),x=new Float64Array(n);
@@ -247,7 +253,7 @@
    let channel=data;
    if(right){let leftPower=0,rightPower=0;for(let i=0;i<n;i+=8){const j=offset+i*step;leftPower+=data[j]**2;rightPower+=right[j]**2}if(rightPower>leftPower)channel=right;}
    let energy=0;
-   for(let i=0;i<n;i++){const v=channel[offset+i*step];x[i]=v*window[i];energy+=x[i]*x[i]}
+   for(let i=0;i<n;i++){let sum=0;const at=offset+i*step;for(let j=0;j<step;j++)sum+=channel[at+j];const v=sum/step;x[i]=v*window[i];energy+=x[i]*x[i]}
    if(energy/n<1e-7)continue;
    const powers=[];for(const {coeff} of notes){
     let best=0;
@@ -277,7 +283,8 @@
   // separation from the runner-up and agreement across independent halves.
   const confidence=clamp(Math.min((winner.score-.35)/.50,gap/.16,(concentration-.25)/.35),0,1);
   const accepted=agrees&&diversity>=3&&winner.score>=.65&&gap>=.10&&confidence>=.60;
-  return {root:accepted?winner.root:null,mode:accepted?winner.mode:null,confidence,score:winner.score,margin:gap,stable:agrees,frames:frames.length};
+  const rejection=accepted?null:!agrees?'unstable':diversity<3?'low-diversity':gap<.10?'ambiguous':'weak';
+  return {root:accepted?winner.root:null,mode:accepted?winner.mode:null,candidateRoot:winner.root,candidateMode:winner.mode,rejection,confidence,score:winner.score,margin:gap,stable:agrees,frames:frames.length};
  }
  function harmony(a,b){
   const out=a?.keyTail,incoming=b?.keyHead;
@@ -309,19 +316,20 @@
  function* profileSteps(buffer){
   if(!buffer||!buffer.length||!buffer.sampleRate)return null;
   const rate=buffer.sampleRate,left=buffer.getChannelData(0),right=buffer.numberOfChannels>1?buffer.getChannelData(1):null;
-  const headEnd=Math.min(left.length,rate*24),tailStart=Math.max(0,left.length-rate*24);
+  const tailSilence=yield* tailSilenceSteps(buffer);
+  const tailEnd=tailSilence?Math.min(left.length,Math.round(tailSilence.end*rate)):left.length;
+  const headEnd=Math.min(tailEnd,rate*24),tailStart=Math.max(0,tailEnd-rate*24);
   function stronger(from,to){
    if(!right)return left;
    let a=0,b=0;for(let i=from;i<to;i+=256){a+=left[i]**2;b+=right[i]**2}
    return b>a?right:left;
   }
-  const tailSilence=yield* tailSilenceSteps(buffer);
   const head=yield* beatGrid(stronger(0,headEnd),rate,0,headEnd,'head');
-  const tail=yield* beatGrid(stronger(tailStart,left.length),rate,tailStart,left.length,'tail');
+  const tail=yield* beatGrid(stronger(tailStart,tailEnd),rate,tailStart,tailEnd,'tail');
   const best=[head,tail].filter(Boolean).sort((a,b)=>(b.tempoConfidence??0)-(a.tempoConfidence??0))[0];
   const bpm=best?.bpm??null;
   const keyHead=yield* tonalProfile(buffer,0,headEnd);
-  const keyTail=yield* tonalProfile(buffer,tailStart,left.length);
+  const keyTail=yield* tonalProfile(buffer,tailStart,tailEnd);
   const key=keyHead&&keyTail&&keyHead.root!==null&&keyHead.root===keyTail.root&&keyHead.mode===keyTail.mode
    ?{root:keyHead.root,mode:keyHead.mode,confidence:Math.min(keyHead.confidence,keyTail.confidence)}:null;
   // A dominant pitch is not a musical key. Retain null when no key is established.
@@ -348,7 +356,7 @@
  }
  function transition(a,b){
   let duration=5.5;
-  if(a?.bpm&&b?.bpm){
+  if(a?.bpm&&b?.bpm&&a.tempoConfidence>=.45&&b.tempoConfidence>=.45){
    const ratio=a.bpm/b.bpm,delta=Math.min(Math.abs(1-ratio),Math.abs(1-ratio*2),Math.abs(1-ratio/2));
    duration=delta>.12?3.2:clamp(8*60/a.bpm,3.8,6.2);
   }

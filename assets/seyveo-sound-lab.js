@@ -23,6 +23,7 @@ const mixPhases={idle:'Ожидание',starting:'Подготовка',overlap
 const preloadPhases={idle:'Нет подготовки',loading:'Загрузка',preparing:'Подготовка',ready:'Готов'};
 const pitches=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
 const keyLabel=k=>Number.isInteger(k?.root)&&pitches[k.root]&&['major','minor'].includes(k.mode)?pitches[k.root]+' '+(k.mode==='major'?'мажор':'минор'):'Не определена';
+const candidateLabel=k=>k?.rejection?keyLabel({root:k.candidateRoot,mode:k.candidateMode})+' · '+({unstable:'разные участки', 'low-diversity':'мало нот',ambiguous:'близкие кандидаты',weak:'слабые данные'})[k.rejection]:Number.isInteger(k?.root)?'Подтверждена алгоритмом':'—';
 function rows(){
  const music=window.SEYVEO_MUSIC,engine=window.SEYVEO_ADAPTIVE_SOUND;
  const m=music?.state?.()||{},x=music?.diagnostics?.()||{},a=engine?.state?.()||{},e=engine?.diagnostics?.()||{},p=e.profile||{},c=x.counts||{};
@@ -55,7 +56,7 @@ function rows(){
  ['Пик после коррекции (расчёт)',fmt(Number.isFinite(a.truePeakDb)&&Number.isFinite(a.gain)&&a.gain>0?a.truePeakDb+20*Math.log10(a.gain):null,'dBTP')],
  ['Контроль физического выхода','Не измеряется']]],
  ['Harmonic Intelligence',[
- ['Тональность записи (оценка)',keyLabel(p.key)],['Тональность начала',keyLabel(p.keyHead)],['Уверенность кандидата начала',pct(p.keyHead?.confidence)],['Тональность конца',keyLabel(p.keyTail)],['Уверенность кандидата конца',pct(p.keyTail?.confidence)],['Гармония последнего перехода',({idle:'Ожидание',same:'Одинаковая тональность',relative:'Параллельные тональности',neighbor:'Близкие тональности',distant:'Различные тональности',unknown:'Не определена'})[x.harmony]||'—'],['Планируемая длительность Mix',fmt(x.harmonyWindow,'с',1)]]],
+ ['Тональность записи (оценка)',keyLabel(p.key)],['Тональность начала',keyLabel(p.keyHead)],['Уверенность кандидата начала',pct(p.keyHead?.confidence)],['Кандидат начала / причина',candidateLabel(p.keyHead)],['Тональность конца',keyLabel(p.keyTail)],['Уверенность кандидата конца',pct(p.keyTail?.confidence)],['Кандидат конца / причина',candidateLabel(p.keyTail)],['Гармония последнего перехода',({idle:'Ожидание',same:'Одинаковая тональность',relative:'Параллельные тональности',neighbor:'Близкие тональности',distant:'Различные тональности',unknown:'Не определена'})[x.harmony]||'—'],['Планируемая длительность Mix',fmt(x.harmonyWindow,'с',1)]]],
  ['Adaptive Beat Sync',[
  ['Темп начала (оценка)',fmt(p.head?.bpm,'BPM',1)],['Уверенность темпа начала',pct(p.head?.tempoConfidence)],['Уверенность сетки начала',pct(p.head?.confidence)],
  ['Темп конца (оценка)',fmt(p.tail?.bpm,'BPM',1)],['Уверенность темпа конца',pct(p.tail?.tempoConfidence)],['Уверенность сетки конца',pct(p.tail?.confidence)],['Метод сетки начала',p.head?.gridMode==='tracked'?'Локальная сетка':p.head?.gridMode==='global'?'Общая фаза':'—'],['Метод сетки конца',p.tail?.gridMode==='tracked'?'Локальная сетка':p.tail?.gridMode==='global'?'Общая фаза':'—'],['Совпадение ударов начала',pct(p.head?.coverage)],['Совпадение ударов конца',pct(p.tail?.coverage)],['Отклонение сетки начала',fmt(Number.isFinite(p.head?.gridRms)?p.head.gridRms*1000:null,'мс',1)],['Отклонение сетки конца',fmt(Number.isFinite(p.tail?.gridRms)?p.tail.gridRms*1000:null,'мс',1)],
