@@ -2291,6 +2291,74 @@ html:root[data-theme="light"] body main #sayviComposer.sayvi-compose-expanded #s
 html:root[data-theme="light"] body main #sayviMessages .turn .sv-turn-bubble-wrap > .sv-turn-time{text-shadow:none!important;opacity:1!important;}
 html:root[data-theme="light"] body main #sayviMessages .turn[data-role="user"] .sv-turn-bubble-wrap.sv-has-stamp > .bubble{padding-bottom:18px!important;}
 html:root[data-theme="light"] body main #sayviMessages .turn[data-role="assistant"] .sv-turn-bubble-wrap.sv-has-stamp > .bubble{padding-bottom:15px!important;}
+
+/* Sayvi chat · final light material polish. No changes to layout, gestures or menus' shared motion. */
+html:root[data-theme="light"][data-theme] body main :is(#sayviTopActions,#sayviHistory .history-head) > :is(#sayviBack,#sayviHistoryTop,#sayviHistoryClose,#sayviHistoryMenuButton){
+ --sv-sayvi-dock-shadow:none;
+ --sv-white-pearl-circle-shadow:none;
+ --sv-sayvi-dock-glint:none;
+ --sv-sayvi-dock-edge:1px solid rgba(157,165,175,.27);
+ box-shadow:none!important;
+ background-image:none!important;
+ transform:none!important;
+}
+html:root[data-theme="light"][data-theme] body main #sayviComposer{
+ --sv-sayvi-dock-filter:blur(2px) saturate(105%);
+}
+html:root[data-theme="light"][data-theme] body main :is(#sayviMenu,#sayviHistoryMenu){
+ --sv-menu-bg:rgba(249,250,251,.88);
+ --sv-menu-surface:var(--sv-menu-bg);
+ --sv-white-pearl-menu-face:var(--sv-menu-bg);
+ --sv-menu-blur:blur(20px) saturate(108%);
+ --sv-white-pearl-menu-blur:var(--sv-menu-blur);
+ --sv-depth-menu:0 8px 24px rgba(30,40,52,.09);
+ --sv-menu-shadow:var(--sv-depth-menu);
+ background:var(--sv-menu-bg)!important;
+ background-image:none!important;
+ -webkit-backdrop-filter:var(--sv-menu-blur)!important;
+ backdrop-filter:var(--sv-menu-blur)!important;
+ box-shadow:var(--sv-menu-shadow)!important;
+}
+html:root[data-theme="light"][data-theme] body main #sayviMessages .turn[data-role="user"] .sv-turn-bubble-wrap > .bubble{
+ background:#e9edef!important;
+ -webkit-backdrop-filter:none!important;
+ backdrop-filter:none!important;
+}
+@media(prefers-reduced-transparency:reduce){
+ html:root[data-theme="light"][data-theme] body main #sayviComposer{--sv-sayvi-dock-filter:none}
+ html:root[data-theme="light"][data-theme] body main :is(#sayviMenu,#sayviHistoryMenu){
+  --sv-menu-bg:#fcfcfd;--sv-menu-blur:none;
+ }
+}
+/* Weather: a single primary temperature, condition glyph and small daily range. */
+#sayviMessages .sv-sayvi-weather-hero{
+ display:grid!important;grid-template-columns:auto minmax(0,1fr) 40px;
+ align-items:center!important;gap:12px!important;margin:13px 0 15px!important;
+}
+#sayviMessages .sv-sayvi-weather-hero-temp{
+ font-size:clamp(39px,12vw,50px);font-weight:370;line-height:1;
+ letter-spacing:-.06em;white-space:nowrap;font-variant-numeric:tabular-nums;
+}
+#sayviMessages .sv-sayvi-weather-hero-details{
+ display:flex;flex-direction:column;gap:4px;min-width:0;
+ color:var(--sayvi-secondary,#707981);font-size:12px;line-height:1.35;
+}
+#sayviMessages .sv-sayvi-weather-hero-icon{
+ width:40px;height:40px;color:#859db5;display:grid;place-items:center;
+}
+#sayviMessages .sv-sayvi-weather-hero-icon svg{display:block;width:40px;height:40px}
+#sayviMessages .sv-sayvi-weather-hero-icon[data-weather-kind="sun"]{color:#d0a15d}
+#sayviMessages .sv-sayvi-weather-hero-icon[data-weather-kind="rain"]{color:#6599c2}
+#sayviMessages .sv-sayvi-weather-hero-icon[data-weather-kind="snow"]{color:#82a8ca}
+#sayviMessages .sv-sayvi-weather-hero-icon[data-weather-kind="storm"]{color:#8e91ba}
+#sayviMessages .sv-sayvi-station-now{padding-top:12px!important}
+#sayviMessages .sv-sayvi-station-metrics{margin-top:9px;gap:7px}
+#sayviMessages .sv-sayvi-station-metric{min-height:61px!important;padding:9px 11px!important}
+@media(max-width:350px){
+ #sayviMessages .sv-sayvi-weather-hero{grid-template-columns:auto minmax(0,1fr) 32px;gap:8px!important}
+ #sayviMessages .sv-sayvi-weather-hero-icon,#sayviMessages .sv-sayvi-weather-hero-icon svg{width:32px;height:32px}
+ #sayviMessages .sv-sayvi-weather-hero-details{font-size:11px}
+}
 </style>
 </head>
 <body>
@@ -2372,7 +2440,7 @@ html:root[data-theme="light"] body main #sayviMessages .turn[data-role="assistan
 <script src="./assets/sayvi-rich-replies.js?v=5"></script>
 <link rel="stylesheet" href="assets/seyveo-weather-brief.css?v=15">
 <script src="assets/seyveo-agenda-weather.js?v=15"></script>
-<script src="assets/seyveo-weather-brief.js?v=20261129-chat-weather-v1"></script>
+<script src="assets/seyveo-weather-brief.js?v=20261129-chat-polish-v2"></script>
 <script src="assets/seyveo-open-sources.js?v=1"></script>
 <script src="assets/seyveo-task-handoff.js?v=3"></script>
 <script src="assets/seyveo-task-smart-nl.js?v=7"></script>
