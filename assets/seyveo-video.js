@@ -18,7 +18,7 @@
  if(back)back.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>';
  const hint=page.querySelector('.sv-video-hint');if(hint)hint.textContent='Поиск откроется в YouTube. Видео по ссылке можно смотреть здесь.';
  if(demo)demo.hidden=true;
- input.placeholder='Название или ссылка';
+ input.placeholder='Песня, исполнитель или ссылка';
  const field=document.createElement('div');field.className='sv-video-search-field';input.before(field);
  const lens=document.createElement('span');lens.setAttribute('aria-hidden','true');lens.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.4 15.4 4.8 4.8"/></svg>';field.append(lens,input);
  const header=page.querySelector('.sv-video-header'),summary=more?.querySelector('summary'),menu=more?.querySelector('.sv-video-saved'),disclaimer=more?.querySelector('.sv-video-disclaimer');
@@ -36,7 +36,7 @@
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&more.open){more.open=false;summary.focus()}});
   menu.addEventListener('click',e=>{if(e.target.closest('button,a'))more.open=false});
  }
- const style=document.createElement('style');style.id='svVideoSharedPolishV11';style.textContent=`
+ const style=document.createElement('style');style.id='svVideoSharedPolishV12';style.textContent=`
 html:root.sv-video-screen body #sayviVideoPage{gap:12px!important;padding-top:0!important;padding-left:14px!important;padding-right:14px!important}
 html:root body #sayviVideoPage .sv-video-header{position:sticky!important;top:0;z-index:5;display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;min-height:56px!important;margin:0 -14px 0!important;padding:0 14px!important;box-sizing:border-box;border:0!important;border-bottom:1px solid var(--soft-line,rgba(0,0,0,.06))!important;background:var(--sv-white-pearl-solid,#f7f7f8);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 html:root[data-theme="dark"] body #sayviVideoPage .sv-video-header{background:rgba(28,28,30,.86)}
@@ -119,14 +119,30 @@ html body #svMusicYouTube #sayviVideoWatch{color:#007aff!important;border:0!impo
 :is(#svMusicYouTube,#sayviVideoPage) .sv-yt-external{display:flex;justify-content:center}
 html body :is(#svMusicYouTube,#sayviVideoPage) .sv-yt-external .sv-yt-action{display:flex!important;align-items:center;gap:8px;text-decoration:none!important;color:var(--secondary)!important}
 html body :is(#svMusicYouTube,#sayviVideoPage) .sv-yt-external svg{width:18px;height:18px}
+
+:is(#svMusicYouTube,#sayviVideoPage) .sv-yt-catalogue{display:grid;gap:10px;min-width:0;margin:6px 0}
+:is(#svMusicYouTube,#sayviVideoPage) .sv-yt-catalogue h2{margin:0;font:600 17px/1.3 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--text);letter-spacing:-.02em}
+:is(#svMusicYouTube,#sayviVideoPage) .sv-yt-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+html body :is(#svMusicYouTube,#sayviVideoPage) .sv-yt-grid>.sv-yt-tile{display:flex!important;flex-direction:column;justify-content:center;align-items:flex-start;gap:5px;min-width:0;min-height:100px!important;padding:12px!important;border-radius:14px!important;background:linear-gradient(145deg,var(--yt-a),var(--yt-b))!important;color:#fff!important;text-align:left!important;text-decoration:none!important}
+:is(#svMusicYouTube,#sayviVideoPage) .sv-yt-tile>strong{font-size:15px;font-weight:650;line-height:1.15}
+:is(#svMusicYouTube,#sayviVideoPage) .sv-yt-tile>small{font-size:10px;opacity:.9;line-height:1.25}
+:is(#svMusicYouTube,#sayviVideoPage) .sv-yt-tile svg{width:24px;height:24px;margin-bottom:3px}
 `;document.head.append(style);
  const KEY='seyveo-video-saved-link-v1';
  const SAMPLE='M7lc1UVf-VE'; // Example used in the official YouTube IFrame docs.
- let chosen=null,playingFrame=null,lastRoute='',lastKnownHash='',musicMode=false,yt=null,ytReady=false,ytPlaying=false,apiPromise=null,observer=null,session=0,tab='queue';
+ let chosen=null,playingFrame=null,lastRoute='',lastKnownHash='',musicMode=false,yt=null,ytReady=false,ytPlaying=false,apiPromise=null,observer=null,session=0,tab='queue',activePlaylist=null;
  const LIB='seyveo-youtube-library-v1',musicPage=$('sayviMusicPage'),originalNodes=[form,hint,screen,status].filter(Boolean);
  let library={queue:[],favorites:[],history:[]},labels={};try{const data=JSON.parse(localStorage.getItem(LIB+'-labels')||'{}');for(const [id,value] of Object.entries(data||{}))if(core.videoId(id)===id&&typeof value==='string')labels[id]=value.slice(0,120)}catch{}
  try{const saved=JSON.parse(localStorage.getItem(LIB)||'null');for(const key of Object.keys(library))if(Array.isArray(saved?.[key]))library[key]=[...new Set(saved[key].map(core.videoId).filter(Boolean))].slice(0,200);const old=core.videoId(localStorage.getItem(KEY));if(old&&!library.favorites.includes(old))library.favorites.push(old)}catch{}
  const persistLibrary=()=>{try{localStorage.setItem(LIB,JSON.stringify(library))}catch{message('Не удалось сохранить список.')}};
+ const playlistId=value=>{try{const u=new URL(String(value).trim());if(!['https:','http:'].includes(u.protocol)||!['www.youtube.com','youtube.com','m.youtube.com','music.youtube.com','youtu.be'].includes(u.hostname)||u.username||u.password||u.port)return null;const id=u.searchParams.get('list');return id&&/^PL[A-Za-z0-9_-]{10,80}$/.test(id)?id:null}catch{return null}};
+ const collections=[
+ ['Мировой топ','YouTube Music Global Charts','PL4fGSI1pDJn5kI81J1fYWK5eZRl1zJ5kM','#334d70','#778aab','M4 17 10 11l4 4 6-9M15 6h5v5'],
+ ['Новинки','Redlist - Biggest Songs','PL3oW2tjiIxvQ1BZS58qtot3-p-lD32oWT','#87566f','#bc8b9b','M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z'],
+ ['Популярное','YouTube','PLFgquLnL59alCl_2TQvOiD5Vgm1hCaGSI','#386b72','#7ba8a7','M12 21a7 7 0 0 0 7-7c0-4-3-7-5-9 0 3-2 4-2 4S9 6 9 3c-3 3-4 7-4 11a7 7 0 0 0 7 7z'],
+ ['Поп-хиты','Redlist - Just Hits','PLMC9KNkIncKtPzgY-5rmhvj7fax8fdxoj','#655d8b','#9c93bb','M9 18V5l11-2v13M9 8l11-2M9 18a3 2 0 1 1-3-2c2 0 3 1 3 2zm11-2a3 2 0 1 1-3-2c2 0 3 1 3 2z'],
+ ['Хиты 80-х','Публичная подборка','PLCD0445C57F2B7F41','#80624e','#c29e76','M3 5h18v14H3zM7 16h10l-2-4H9zM8 9h.01M16 9h.01']
+ ];
  const host=()=>musicMode?$('svMusicYouTube'):page;
  const make=(tag,cls)=>{const n=document.createElement(tag);if(cls)n.className=cls;return n};
  const action=(label,d,fn)=>{const b=make('button','sv-yt-action');b.type='button';b.setAttribute('aria-label',label);b.title=label;b.innerHTML=glyph(d);b.addEventListener('click',fn);return b};
@@ -141,23 +157,27 @@ html body :is(#svMusicYouTube,#sayviVideoPage) .sv-yt-external svg{width:18px;he
  const externalRow=make('div','sv-yt-external');externalRow.hidden=true;const externalLink=make('a','sv-yt-action');externalLink.target='_blank';externalLink.rel='noopener noreferrer';externalLink.innerHTML=glyph('M13 4h7v7m0-7L10 14M10 5H5v15h15v-5');const extLabel=make('span');extLabel.textContent='Открыть в YouTube';externalLink.append(extLabel);externalRow.append(externalLink);
  const addQueue=action('Добавить в очередь','M4 6h13M4 12h13M4 18h8m7-3v6m-3-3h6',()=>{const id=core.videoId(input.value.trim());if(!id){message('Вставьте ссылку на видео.');return}if(!library.queue.includes(id)){library.queue.push(id);library.queue=library.queue.slice(-200);persistLibrary()}tab='queue';renderLibrary();message('Добавлено в очередь.')});
  form.querySelector('.sv-video-primary-actions')?.prepend(addQueue);
+ const catalogue=make('section','sv-yt-catalogue'),catalogueTitle=make('h2'),catalogueGrid=make('div','sv-yt-grid');catalogueTitle.textContent='Музыкальные подборки';catalogue.append(catalogueTitle,catalogueGrid);
+ for(const [name,source,id,c,d,icon] of collections){const tile=action(name,icon,()=>playCollection(id,name));tile.classList.add('sv-yt-tile');tile.style.setProperty('--yt-a',c);tile.style.setProperty('--yt-b',d);const label=make('strong');label.textContent=name;const by=make('small');by.textContent=source;tile.append(label,by);catalogueGrid.append(tile)}
+ const channel=make('a','sv-yt-action sv-yt-tile');channel.href='https://www.youtube.com/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ';channel.target='_blank';channel.rel='noopener noreferrer';channel.style.setProperty('--yt-a','#535b68');channel.style.setProperty('--yt-b','#9098a4');channel.innerHTML=glyph('M13 4h7v7m0-7L10 14M10 5H5v15h15v-5');const channelName=make('strong');channelName.textContent='Больше музыки';const channelSub=make('small');channelSub.textContent='Канал YouTube ↗';channel.append(channelName,channelSub);catalogueGrid.append(channel);
  const libraryBox=make('section','sv-yt-library'),tabs=make('div','sv-yt-tabs'),rows=make('div');libraryBox.append(tabs,rows);const tabButtons={};
  for(const [key,label] of [['queue','Очередь'],['favorites','Избранное'],['history','История']]){const b=make('button','sv-yt-action');b.type='button';b.textContent=label;b.addEventListener('click',()=>{tab=key;renderLibrary()});tabs.append(b);tabButtons[key]=b}
- page.append(transport,externalRow,libraryBox);
+ page.append(transport,externalRow,catalogue,libraryBox);
  function renderLibrary(){for(const key of Object.keys(tabButtons))tabButtons[key].setAttribute('aria-pressed',String(key===tab));rows.replaceChildren();if(!library[tab].length){const p=make('p','sv-yt-empty');p.textContent={queue:'Добавь видео по ссылке в очередь.',favorites:'Здесь будут избранные видео.',history:'Здесь будут просмотренные видео.'}[tab];rows.append(p)}
  for(const id of library[tab]){const row=make('div','sv-yt-row'),open=action('Открыть видео '+id,'m9 5 11 7-11 7z',()=>play(id));open.classList.add('sv-yt-name');const label=make('span');label.textContent=labels[id]||'YouTube · '+id;open.append(label);const rename=action('Название видео','M4 20l4-.8L20 7l-4-4L4 15zM13 6l4 4',()=>{const name=prompt('Название видео',labels[id]||'');if(name===null)return;if(name.trim())labels[id]=name.trim().slice(0,120);else delete labels[id];try{localStorage.setItem(LIB+'-labels',JSON.stringify(labels))}catch{}renderLibrary()});const remove=action('Удалить из списка','M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 10v7m4-7v7',()=>{library[tab]=library[tab].filter(x=>x!==id);persistLibrary();renderLibrary()});remove.classList.add('sv-yt-remove');row.append(open,rename,remove);rows.append(row)}
- const i=library.queue.indexOf(chosen);prev.disabled=i<=0;next.disabled=!library.queue.length||i===library.queue.length-1;favorite.setAttribute('aria-pressed',String(!!chosen&&library.favorites.includes(chosen)));favorite.setAttribute('aria-label',library.favorites.includes(chosen)?'Убрать из избранного':'В избранное');favorite.querySelector('svg')?.setAttribute('fill',library.favorites.includes(chosen)?'currentColor':'none');toggle.disabled=!ytReady;toggle.innerHTML=glyph(ytPlaying?pausePath:playPath);toggle.setAttribute('aria-label',ytPlaying?'Пауза':'Воспроизвести')}
- function step(delta){const i=library.queue.indexOf(chosen),id=library.queue[i+delta];if(id)play(id)}
- async function shareVideo(){if(!chosen)return;const url='https://www.youtube.com/watch?v='+chosen;try{if(navigator.share){await navigator.share({url});return}}catch(e){if(e.name==='AbortError')return}try{await navigator.clipboard.writeText(url);message('Ссылка скопирована.')}catch{window.prompt('Скопируйте ссылку',url)}}
+ const i=library.queue.indexOf(chosen);prev.disabled=activePlaylist?!ytReady:i<=0;next.disabled=activePlaylist?!ytReady:!library.queue.length||i===library.queue.length-1;favorite.disabled=!chosen;share.disabled=!chosen&&!activePlaylist;favorite.setAttribute('aria-pressed',String(!!chosen&&library.favorites.includes(chosen)));favorite.setAttribute('aria-label',library.favorites.includes(chosen)?'Убрать из избранного':'В избранное');favorite.querySelector('svg')?.setAttribute('fill',library.favorites.includes(chosen)?'currentColor':'none');toggle.disabled=!ytReady;toggle.innerHTML=glyph(ytPlaying?pausePath:playPath);toggle.setAttribute('aria-label',ytPlaying?'Пауза':'Воспроизвести')}
+ function step(delta){if(activePlaylist){if(ytReady&&playerVisible())try{delta<0?yt.previousVideo():yt.nextVideo()}catch{};return}const i=library.queue.indexOf(chosen),id=library.queue[i+delta];if(id)play(id)}
+ function playCollection(id,name='Подборка YouTube'){if(!/^PL[A-Za-z0-9_-]{10,80}$/.test(id)||!active())return false;chosen=null;input.value='https://www.youtube.com/playlist?list='+id;const ok=play(null,id);if(ok){message(name);requestAnimationFrame(()=>screen.scrollIntoView({block:'nearest',behavior:'auto'}))}return ok}
+ async function shareVideo(){if(!chosen&&!activePlaylist)return;const url=chosen?'https://www.youtube.com/watch?v='+chosen:'https://www.youtube.com/playlist?list='+activePlaylist;try{if(navigator.share){await navigator.share({url});return}}catch(e){if(e.name==='AbortError')return}try{await navigator.clipboard.writeText(url);message('Ссылка скопирована.')}catch{window.prompt('Скопируйте ссылку',url)}}
  function playerVisible(){if(!active()||document.hidden||screen.hidden)return false;const r=screen.getBoundingClientRect();return r.width>=200&&r.height>=200&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth}
  function pauseOther(){for(const id of ['sayviMusicAudio','svPodcastAudio']){const a=$(id);if(a&&!a.paused)a.pause()}}
  function loadAPI(){if(window.YT?.Player)return Promise.resolve(window.YT);if(apiPromise)return apiPromise;apiPromise=new Promise((resolve,reject)=>{let script=document.querySelector('script[src="https://www.youtube.com/iframe_api"]');if(!script){script=make('script');script.src='https://www.youtube.com/iframe_api';document.head.append(script)}let ticks=0;const timer=setInterval(()=>{if(window.YT?.Player){clearInterval(timer);resolve(window.YT)}else if(++ticks>100){clearInterval(timer);reject(Error('API unavailable'))}},100)}).catch(e=>{apiPromise=null;throw e});return apiPromise}
- function mountMusic(value){const panel=$('svMusicYouTube');if(value===musicMode||value&&!panel)return;dispose();musicMode=value;if(value){if(more)more.open=false;panel.append(...originalNodes,transport,externalRow,libraryBox);panel.classList.remove('sv-video-loaded')}else{page.append(...originalNodes,transport,externalRow,libraryBox)}renderLibrary()}
+ function mountMusic(value){const panel=$('svMusicYouTube');if(value===musicMode||value&&!panel)return;dispose();musicMode=value;if(value){if(more)more.open=false;panel.append(...originalNodes,transport,externalRow,catalogue,libraryBox);panel.classList.remove('sv-video-loaded')}else{page.append(...originalNodes,transport,externalRow,catalogue,libraryBox)}renderLibrary()}
  document.addEventListener('seyveo:music-view',e=>mountMusic(e.detail?.view==='youtube'));
  for(const id of ['sayviMusicAudio','svPodcastAudio'])$(id)?.addEventListener('play',()=>{if(playingFrame)dispose()});
  // The HTML is the single source of markup; no duplicate toolbar or player.
  input.addEventListener('input',()=>{
-  watch.textContent=core.videoId(input.value.trim())?'Смотреть':'Найти на YouTube';
+  watch.textContent=core.videoId(input.value.trim())||playlistId(input.value)?'Смотреть':'Найти на YouTube';
  });
  const active=()=>musicMode?location.hash==='#sayvi-music'&&musicPage?.dataset.musicView==='youtube'&&!$('svMusicYouTube')?.hidden:location.hash==='#sayvi-video'&&!page.hidden;
  const message=(value)=>{status.textContent=value;status.hidden=!value};
@@ -165,7 +185,7 @@ html body :is(#svMusicYouTube,#sayviVideoPage) .sv-yt-external svg{width:18px;he
   try{const id=localStorage.getItem(KEY);return core.videoId(id)}catch{return null}
  };
  const setExternal=()=>{
-  external.hidden=!chosen;externalRow.hidden=!chosen;if(chosen)externalLink.href='https://www.youtube.com/watch?v='+chosen;else externalLink.removeAttribute('href');
+  external.hidden=!chosen;externalRow.hidden=!chosen&&!activePlaylist;if(chosen)externalLink.href='https://www.youtube.com/watch?v='+chosen;else if(activePlaylist)externalLink.href='https://www.youtube.com/playlist?list='+activePlaylist;else externalLink.removeAttribute('href');
   if(chosen)external.href='https://www.youtube.com/watch?v='+chosen;
   else external.removeAttribute('href');
   const hasSaved=!!safeLoad();
@@ -175,7 +195,7 @@ html body :is(#svMusicYouTube,#sayviVideoPage) .sv-yt-external svg{width:18px;he
   save.disabled=!chosen;
  };
  function dispose(){
-  session++;observer?.disconnect();observer=null;ytReady=false;ytPlaying=false;const old=yt;yt=null;try{old?.destroy()}catch{};transport.hidden=true;host()?.classList.remove('sv-video-loaded');renderLibrary();
+  session++;activePlaylist=null;observer?.disconnect();observer=null;ytReady=false;ytPlaying=false;const old=yt;yt=null;try{old?.destroy()}catch{};transport.hidden=true;host()?.classList.remove('sv-video-loaded');renderLibrary();
   if(!playingFrame)return;
   // Removing the iframe stops playback and releases the remote video decoder.
   playingFrame.removeAttribute('src');
@@ -193,13 +213,13 @@ html body :is(#svMusicYouTube,#sayviVideoPage) .sv-yt-external svg{width:18px;he
   setExternal();renderLibrary();
   return true;
  }
- function play(id){
+ function play(id,listId=null){
   if(!active())return false;
   if(id&&!choose(id))return false;
-  if(!chosen)return false;
-  const src=core.embed(chosen);
+  if(!chosen&&!listId)return false;
+  const src=listId?'https://www.youtube-nocookie.com/embed?listType=playlist&list='+encodeURIComponent(listId)+'&controls=1&autoplay=0&playsinline=1':core.embed(chosen);
   if(!src)return false;
-  dispose();
+  dispose();activePlaylist=listId;setExternal();
   // Prevent two audio streams in the same space; never delete the local queue.
   pauseOther();
   const frame=document.createElement('iframe');
@@ -219,7 +239,7 @@ html body :is(#svMusicYouTube,#sayviVideoPage) .sv-yt-external svg{width:18px;he
   screen.append(frame);
   playingFrame=frame;transport.hidden=false;renderLibrary();
   const token=++session;
-  loadAPI().then(YT=>{if(token!==session||playingFrame!==frame||!active())return;yt=new YT.Player(frame,{events:{onReady:()=>{if(token!==session)return;ytReady=true;renderLibrary()},onStateChange:e=>{if(token!==session)return;ytPlaying=e.data===1;if(ytPlaying){if(!playerVisible()){try{e.target.pauseVideo()}catch{};return}pauseOther();library.history=[chosen,...library.history.filter(x=>x!==chosen)].slice(0,200);persistLibrary()}if(e.data===0&&playerVisible()){const i=library.queue.indexOf(chosen);if(i>=0&&i<library.queue.length-1){const nextId=library.queue[i+1];play(nextId);message('Следующее видео готово к воспроизведению.');return}}renderLibrary()},onError:()=>{if(token===session)message('Это видео может быть доступно только на YouTube.')}}})}).catch(()=>{if(token===session){message('Управляйте воспроизведением в видеоплеере YouTube.');renderLibrary()}});
+  loadAPI().then(YT=>{if(token!==session||playingFrame!==frame||!active())return;yt=new YT.Player(frame,{events:{onReady:()=>{if(token!==session)return;ytReady=true;renderLibrary()},onStateChange:e=>{if(token!==session)return;ytPlaying=e.data===1;if(ytPlaying){if(!playerVisible()){try{e.target.pauseVideo()}catch{};return}pauseOther();if(activePlaylist){try{const actual=core.videoId(e.target.getVideoUrl());if(actual){chosen=actual;setExternal()}}catch{}}if(chosen){library.history=[chosen,...library.history.filter(x=>x!==chosen)].slice(0,200);persistLibrary()}}if(e.data===0&&!activePlaylist&&playerVisible()){const i=library.queue.indexOf(chosen);if(i>=0&&i<library.queue.length-1){const nextId=library.queue[i+1];play(nextId);message('Следующее видео готово к воспроизведению.');return}}renderLibrary()},onError:()=>{if(token===session)message('Это видео может быть доступно только на YouTube.')}}})}).catch(()=>{if(token===session){message('Управляйте воспроизведением в видеоплеере YouTube.');renderLibrary()}});
   if('IntersectionObserver' in window){observer=new IntersectionObserver(entries=>{if(token!==session||document.fullscreenElement||document.webkitFullscreenElement)return;if(entries.some(e=>!e.isIntersecting)){if(ytReady){try{yt.pauseVideo()}catch{}}else dispose()}},{threshold:0});observer.observe(screen)}
   message('');
   watch.textContent='Смотреть';
@@ -255,6 +275,7 @@ html body :is(#svMusicYouTube,#sayviVideoPage) .sv-yt-external svg{width:18px;he
   event.preventDefault();
   const typed=input.value.trim();
   if(!typed){message('Напишите название видео или вставьте ссылку.');input.focus();return}
+  const listId=playlistId(typed);if(listId){playCollection(listId);return}
   const id=core.videoId(typed);
   if(id){choose(id);play();return;}
   // Official YouTube embedded search was removed. The full in-app catalogue
