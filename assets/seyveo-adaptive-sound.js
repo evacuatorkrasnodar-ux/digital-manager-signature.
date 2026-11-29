@@ -22,6 +22,21 @@
   // Never amplify quiet tracks or introduce clipping. Preserve musical dynamics.
   return {rmsDb,gain:10**(clamp(TARGET-rmsDb,MIN_DB,0)/20),method:'rms'};
  }
+ function devicePolicy(mobile,memory){
+  let tier=mobile?'economy':'desktop',passes=0,cooldown=0;
+  const limit=()=>tier==='studio'?240:tier==='balanced'?180:tier==='economy'?30:memory<=2?90:memory<=4?180:300;
+  function observe(ms,maxSlice,full,overload=false){
+   const before=tier;
+   if(!mobile)return false;
+   if(overload||ms>9000||maxSlice>30){tier=tier==='studio'?'balanced':'economy';passes=0;cooldown=3;return before!==tier}
+   if(cooldown>0){cooldown--;return false}
+   if(memory>0&&memory<=2)return false;
+   if(tier==='economy'){passes=ms<=1600&&maxSlice<=12?passes+1:0;if(passes>=2){tier='balanced';passes=0}}
+   else if(tier==='balanced'&&full){passes=ms<=4200&&maxSlice<=15?passes+1:0;if(passes>=3){tier='studio';passes=0}}
+   return before!==tier;
+  }
+  return {tier:()=>tier,limit,observe,passes:()=>passes};
+ }
  function install(w){
   const d=w.document,audio=d.getElementById('sayviMusicAudio');
   if(!audio||w.SEYVEO_ADAPTIVE_SOUND)return;
@@ -35,43 +50,59 @@
   let base=audio.volume,fade=1,factor=1,expected=audio.volume,lastFile=null,phase='idle',result=null,generation=0,busy=false,pending=false,ramp=0;
   let transport=1,transportRamp=0,transportEpoch=0,pausing=false,startPending=false;
   let voiceDuck=1,voiceRamp=0,mixGain=1,handoff=false;
-  const cache=new WeakMap(),profiles=new WeakMap();
+  const cache=new WeakMap(),profiles=new WeakMap(),observed=new WeakSet(),observedFull=new WeakSet();
   const analysis=w.SEYVEO_AUDIO_ANALYSIS;
   const memory=w.navigator.deviceMemory||4;
   const mobile=ios||/Android/i.test(w.navigator.userAgent||'');
-  // iOS uses a bounded low-rate fast path for normal tracks. Full 48 kHz
-  // FIR measurement remains available for short tracks; desktop is unchanged.
-  const fastMobile=ios||mobile&&memory<=2;
-  const analysisLimit=fastMobile?30:memory<=2?90:mobile||memory<=4?180:300;
-  const canFull=duration=>!!analysis&&Number.isFinite(duration)&&duration>=.4&&duration<=analysisLimit;
+  // Start mobile playback conservatively; promote on measured performance.
+  const policy=devicePolicy(mobile,memory);
+  const canFull=duration=>!!analysis&&Number.isFinite(duration)&&duration>=.4&&duration<=policy.limit();
   const needsUpgrade=(data,duration)=>!!data&&data.analysisMode==='duration-unknown'&&canFull(duration);
   let profileBusy=false,analysisStage='idle';
-  const perf={completed:0,cancelled:0,profileErrors:0,cacheHits:0,yields:0,maxSliceMs:0,lastMs:null};
+  const perf={completed:0,cancelled:0,profileErrors:0,cacheHits:0,yields:0,maxSliceMs:0,lastMs:null,qualityChanges:0,qualityFallbacks:0};
   const abortAnalysis=()=>{const error=new Error('Analysis superseded');error.name='AbortError';throw error};
   const now=()=>w.performance?.now?.()??Date.now();
   const budgetMs=mobile||memory<=4?5:8;
-  function makeCheckpoint(valid){let start=now();return ()=>{if(!valid())abortAnalysis();const elapsed=now()-start;if(elapsed<budgetMs)return;perf.maxSliceMs=Math.max(perf.maxSliceMs,elapsed);perf.yields++;return new Promise(resolve=>w.setTimeout(resolve,0)).then(()=>{if(!valid())abortAnalysis();start=now()})}};
+  let waitingEpoch=0;
+  audio.addEventListener('waiting',()=>{if(!audio.paused&&!audio.seeking&&audio.currentTime>1)waitingEpoch++});
+  function makeCheckpoint(valid,stats){let start=now();return ()=>{
+   if(!valid())abortAnalysis();const elapsed=now()-start;if(elapsed<budgetMs)return;
+   stats.maxSlice=Math.max(stats.maxSlice,elapsed);stats.active+=elapsed;
+   perf.maxSliceMs=Math.max(perf.maxSliceMs,elapsed);perf.yields++;
+   if(mobile&&stats.full&&(stats.active>3500||now()-stats.started>9000||waitingEpoch!==stats.waiting)){const e=new Error('Analysis budget exceeded');e.name='QualityBudget';throw e}
+   return new Promise(resolve=>w.setTimeout(resolve,0)).then(()=>{if(!valid())abortAnalysis();start=now()})
+  }};
   function profileFor(file){return profiles.get(file)||null}
   // The next deck must use exactly the same correction as the main player.
   function gainFor(selected){if(pure)return 1;const data=selected&&cache.get(selected);return Number.isFinite(data?.gain)?data.gain:null}
   function peakFor(selected){const data=selected&&cache.get(selected);return !pure&&Number.isFinite(data?.truePeakDb)?10**(data.truePeakDb/20)*data.gain:null}
   async function decodeAnalysis(selected,duration,valid,onLoudness){
    const started=now();if(!valid())abortAnalysis();analysisStage='decode';
+   const fastMobile=policy.tier()==='economy';
    const full=canFull(duration)&&!d.hidden;
+   const stats={full,started,active:0,maxSlice:0,waiting:waitingEpoch};
    const context=full?new Offline(2,1,48000):new Offline(1,1,16000);
    const bytes=await selected.arrayBuffer();if(!valid())abortAnalysis();
    const decoded=await new Promise((resolve,reject)=>{
     try{const p=context.decodeAudioData(bytes,resolve,reject);if(p?.then)p.then(resolve,reject)}catch(e){reject(e)}
    });
-   if(!valid())abortAnalysis();const checkpoint=makeCheckpoint(valid);analysisStage='loudness';
-   let data=(full?await (analysis.measureAsync?analysis.measureAsync(decoded,checkpoint):analysis.measure(decoded)):null)||estimate(decoded);
+   if(!valid())abortAnalysis();const checkpoint=makeCheckpoint(valid,stats);analysisStage='loudness';
+   let data=mobile||!full?estimate(decoded):null,budgetHit=false;
+   if(mobile&&data&&valid())onLoudness?.({...data,analysisMode:'mobile-fast'});
+   try{
+   if(full)data=(await (analysis.measureAsync?analysis.measureAsync(decoded,checkpoint):analysis.measure(decoded)))||data||estimate(decoded);
    if(full&&Number.isFinite(data?.peakDb)&&analysis.truePeak&&analysis.protect){
-    analysisStage='peak';try{const peak=await analysis.truePeak(decoded,data.peakDb,checkpoint);data=analysis.protect(data,peak)}catch(error){if(error?.name==='AbortError')throw error}
+    analysisStage='peak';try{const peak=await analysis.truePeak(decoded,data.peakDb,checkpoint);data=analysis.protect(data,peak)}catch(error){if(error?.name==='AbortError'||error?.name==='QualityBudget')throw error}
    }
    if(data)data={...data,analysisMode:data.method==='gated-lufs'?'full':!Number.isFinite(duration)?'duration-unknown':full?'measurement-fallback':fastMobile?'mobile-fast':'duration-limit'};
-   if(fastMobile&&data&&valid())onLoudness?.(data);
-   if(analysis&&!d.hidden&&!profiles.has(selected)){analysisStage='profile';try{const p=await (analysis.profileAsync?analysis.profileAsync(decoded,checkpoint,{lightweight:fastMobile}):analysis.profile(decoded,{lightweight:fastMobile}));if(!valid())abortAnalysis();profiles.set(selected,p)}catch(error){if(error?.name==='AbortError')throw error;perf.profileErrors++}}
-   if(!valid())abortAnalysis();perf.completed++;perf.lastMs=now()-started;return data;
+   if(analysis&&!d.hidden&&!profiles.has(selected)){analysisStage='profile';try{const p=await (analysis.profileAsync?analysis.profileAsync(decoded,checkpoint,{lightweight:fastMobile}):analysis.profile(decoded,{lightweight:fastMobile}));if(!valid())abortAnalysis();profiles.set(selected,p)}catch(error){if(error?.name==='AbortError'||error?.name==='QualityBudget')throw error;perf.profileErrors++}}
+   }catch(error){if(error?.name!=='QualityBudget')throw error;budgetHit=true;perf.qualityFallbacks++;if(data)data={...data,analysisMode:data.method==='gated-lufs'?'full':'quality-budget'}}
+   if(!valid())abortAnalysis();perf.completed++;perf.lastMs=now()-started;
+   // A low-rate preload and a subsequent full measurement are different
+   // workloads. Count each class once per track; do not promote on cache hits.
+   const seen=full?observedFull:observed;
+   if(!seen.has(selected)||budgetHit){seen.add(selected);if(policy.observe(perf.lastMs,stats.maxSlice,full&&!budgetHit,budgetHit||waitingEpoch!==stats.waiting))perf.qualityChanges++}
+   return data;
   }
   async function prepareProfile(selected,duration){
    if(pure||!gainAvailable()||!Offline||profileBusy||busy||bridge?.isDecoding?.()||d.hidden||!selected||(cache.has(selected)&&!needsUpgrade(cache.get(selected),duration))||selected.size>MAX_BYTES||(Number.isFinite(duration)&&duration>MAX_SECONDS))return;
@@ -243,8 +274,8 @@
   audio.addEventListener('loadedmetadata',()=>sync());
   audio.addEventListener('playing',()=>sync());
   d.addEventListener('visibilitychange',()=>{if(!d.hidden)sync()});
-  w.SEYVEO_ADAPTIVE_SOUND=Object.freeze({state,setPure,baseVolume:()=>base,profileFor,prepareProfile,gainFor,peakFor,isAnalysisBusy:()=>busy||profileBusy,syncSource:()=>sync(),setBaseVolume,setMixGain,beginHandoff,endHandoff,mixLevel,setFade,setVoiceDuck,playSmooth,pauseSmooth,resetTransportForSource,isPausing:()=>pausing,diagnostics:()=>({transport,pausing,startPending,voiceDuck,analysisLimit,fastMobile,performance:{...perf,stage:analysisStage,budgetMs,busy:busy||profileBusy},profile:lastFile?profiles.get(lastFile)||null:null})});
+  w.SEYVEO_ADAPTIVE_SOUND=Object.freeze({state,setPure,baseVolume:()=>base,profileFor,prepareProfile,gainFor,peakFor,isAnalysisBusy:()=>busy||profileBusy,syncSource:()=>sync(),setBaseVolume,setMixGain,beginHandoff,endHandoff,mixLevel,setFade,setVoiceDuck,playSmooth,pauseSmooth,resetTransportForSource,isPausing:()=>pausing,diagnostics:()=>({transport,pausing,startPending,voiceDuck,analysisLimit:policy.limit(),fastMobile:policy.tier()==='economy',qualityTier:policy.tier(),qualityPasses:policy.passes(),performance:{...perf,stage:analysisStage,budgetMs,busy:busy||profileBusy},profile:lastFile?profiles.get(lastFile)||null:null})});
   sync(true);
  }
- return {estimate,install};
+ return {estimate,install,devicePolicy};
 });
