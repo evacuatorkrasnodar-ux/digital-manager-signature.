@@ -48,7 +48,7 @@ function rows(){
  ['Громкость',fmt(a.lufs,'LUFS')],['Пик отсчётов',fmt(a.peakDb,'dBFS')],['Коррекция',fmt(a.attenuationDb,'дБ',0)],['Темп (оценка)',fmt(p.bpm,'BPM',0)],['Уверенность темпа',pct(p.tempoConfidence)],['Уверенность сетки ударов',pct(p.confidence)],['Доминирующая нота',Number.isInteger(p.pitch)?pitches[p.pitch]:'—'],['Лимит полного анализа',fmt(e.analysisLimit,'с',0)]]],
  ['Adaptive Beat Sync',[
  ['Темп начала (оценка)',fmt(p.head?.bpm,'BPM',1)],['Уверенность темпа начала',pct(p.head?.tempoConfidence)],['Уверенность сетки начала',pct(p.head?.confidence)],
- ['Темп конца (оценка)',fmt(p.tail?.bpm,'BPM',1)],['Уверенность темпа конца',pct(p.tail?.tempoConfidence)],['Уверенность сетки конца',pct(p.tail?.confidence)],
+ ['Темп конца (оценка)',fmt(p.tail?.bpm,'BPM',1)],['Уверенность темпа конца',pct(p.tail?.tempoConfidence)],['Уверенность сетки конца',pct(p.tail?.confidence)],['Метод сетки начала',p.head?.gridMode==='tracked'?'Локальная сетка':p.head?.gridMode==='global'?'Общая фаза':'—'],['Метод сетки конца',p.tail?.gridMode==='tracked'?'Локальная сетка':p.tail?.gridMode==='global'?'Общая фаза':'—'],['Совпадение ударов начала',pct(p.head?.coverage)],['Совпадение ударов конца',pct(p.tail?.coverage)],['Отклонение сетки начала',fmt(Number.isFinite(p.head?.gridRms)?p.head.gridRms*1000:null,'мс',1)],['Отклонение сетки конца',fmt(Number.isFinite(p.tail?.gridRms)?p.tail.gridRms*1000:null,'мс',1)],
  ['Последний Mix',({idle:'Ожидание',candidate:'Проверяется',aligned:'Совпадение оценённых сеток',fallback:'Обычный Mix'})[x.beatMode]||'—'],
  ['Последняя оценка расхождения',fmt(Number.isFinite(x.beatError)?x.beatError*1000:null,'мс',0)],
  ['Завершено с согласованием сеток',c.beatAligned??'—'],['Завершено обычным Mix',c.beatFallback??'—']]],
