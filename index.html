@@ -9850,19 +9850,15 @@ html:root body #sayviMusicPage #svMusicLibrary .sv-music-library-actions>button{
 </style>
 <style id="svLibraryCollectionFinish">
 html:root body #sayviMusicPage #svMusicLibrary .sv-music-library-actions{
- display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px!important;margin-bottom:3px!important;
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px!important;margin-bottom:3px!important;
 }
 html:root body #sayviMusicPage #svMusicLibrary .sv-music-library-actions>button{
- grid-column:span 2;display:flex;flex-direction:column;justify-content:center;align-items:center;
- gap:5px!important;min-height:62px!important;padding:7px 3px!important;
-}
-html:root body #sayviMusicPage #svMusicLibrary .sv-music-library-actions>button:is([data-music-view-action="import"],[data-music-view-action="favorites"]){
- grid-column:span 3;flex-direction:row;gap:8px!important;min-height:52px!important;padding:8px 10px!important;
+ grid-column:auto;display:flex;flex-direction:row;justify-content:center;align-items:center;
+ gap:8px!important;min-height:52px!important;padding:8px 10px!important;min-width:0;
 }
 #sayviMusicPage #svMusicLibrary .sv-music-library-actions>button .sv-library-action-label{
- flex:0 1 auto;font-size:12px!important;text-align:center;line-height:1.2;
+ flex:0 1 auto;font-size:13px!important;text-align:center;line-height:1.2;
 }
-#sayviMusicPage #svMusicLibrary .sv-music-library-actions>button:is([data-music-view-action="import"],[data-music-view-action="favorites"]) .sv-library-action-label{font-size:13px!important}
 #sayviMusicPage #svMusicLibrary .sv-music-library-actions>button .sv-library-chevron{display:none!important}
 #sayviMusicPage #svMusicLibrary .sv-music-library-actions>button[data-music-view-action="favorites"] .sv-library-icon{color:#b85b78}
 #sayviMusicPage #svMusicLibrary .sv-library-collection{margin:2px 0 3px}
