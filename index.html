@@ -10764,7 +10764,7 @@ html:root body #svSoundLabDialog{position:fixed!important;inset:0!important;marg
 #svSoundLabBack svg{width:17px;height:17px}#svSoundLabBack:active{transform:none!important;box-shadow:none!important}
 #svSoundLabFrame{display:block;flex:1 1 0;width:100%;height:0;min-height:0;border:0;background:#f5f6f8}
 </style>
-<dialog id="svSoundLabDialog" aria-labelledby="svSoundLabTitle"><div id="svSoundLabHeader"><button id="svSoundLabBack" type="button" aria-label="Назад в плеер"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><strong id="svSoundLabTitle">Sound Lab Pro<small id="svSoundLabBuild" style="display:block;font-size:10px;font-weight:450;letter-spacing:.04em;color:#697786;margin-top:3px">ADAPTIVE · R6</small></strong><span aria-hidden="true"></span></div></dialog>
+<dialog id="svSoundLabDialog" aria-labelledby="svSoundLabTitle"><div id="svSoundLabHeader"><button id="svSoundLabBack" type="button" aria-label="Назад в плеер"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><strong id="svSoundLabTitle">Sound Lab Pro<small id="svSoundLabBuild" style="display:block;font-size:10px;font-weight:450;letter-spacing:.04em;color:#697786;margin-top:3px">ADAPTIVE · R7</small></strong><span aria-hidden="true"></span></div></dialog>
 <script id="svEmbeddedSoundLabInit">
 
 function mountSoundLab(labRoot,pauseMainPlayer,isOpen){'use strict';
@@ -11842,6 +11842,76 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
 @media(prefers-reduced-motion:reduce){.sv-lab-hero .sv-live-orb:before{animation:none}}
 `;labRoot.append(r6Style);
 
+ // R7: compact player inside the laboratory, using its existing audio element and DSP.
+ const transportRow=labTransport.querySelector('.transport'),oldTransportHead=labTransport.firstElementChild;
+ const trackName=$('trackName'),trackInfo=$('trackInfo'),engineState=$('engineState'),seek=$('seek'),time=$('time'),playButton=$('play'),fileButton=$('openFile');
+ const labPlayerIcon=path=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>';
+ const labPlayerButton=(label,path)=>{const el=document.createElement('button');el.type='button';el.className='sv-lab-player-icon';el.setAttribute('aria-label',label);el.title=label;el.innerHTML=labPlayerIcon(path);return el};
+ const shuffleButton=labPlayerButton('Перемешать','<path d="M3 6h2c5 0 9 12 14 12h2m-4-4 4 4-4 4M3 18h2c2 0 4-3 6-6m3-4c2-2 3-2 5-2h2m-4-4 4 4-4 4"/>');
+ const previousButton=labPlayerButton('Предыдущая композиция','<path d="M5 5v14m14-14-12 7 12 7z"/>');
+ const nextButton=labPlayerButton('Следующая композиция','<path d="M19 5v14M5 5l12 7-12 7z"/>');
+ const repeatButton=labPlayerButton('Повтор очереди','<path d="m17 2 4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4m14-1v2a3 3 0 0 1-3 3H3"/>');
+ const queueButton=labPlayerButton('Очередь','<path d="M8 5h13M8 12h13M8 19h13M3 5h.01M3 12h.01M3 19h.01"/>');
+ const volumeButton=labPlayerButton('Громкость','<path d="M3 9h4l5-4v14l-5-4H3zM16 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/>');
+ fileButton.classList.add('sv-lab-player-icon');fileButton.innerHTML=labPlayerIcon('<path d="M12 5v14M5 12h14"/>');fileButton.title='Открыть музыку';fileButton.setAttribute('aria-label','Открыть музыку');playButton.classList.add('sv-lab-player-icon');
+ const leftGroup=document.createElement('div'),centerGroup=document.createElement('div'),rightGroup=document.createElement('div'),progressGroup=document.createElement('div');
+ leftGroup.className='sv-lab-player-left';centerGroup.className='sv-lab-player-center';rightGroup.className='sv-lab-player-right';progressGroup.className='sv-lab-player-progress';
+ leftGroup.append(shuffleButton,previousButton,playButton,nextButton,repeatButton);centerGroup.append(trackName);rightGroup.append(fileButton,queueButton,volumeButton);progressGroup.append(seek,time);transportRow.append(leftGroup,centerGroup,rightGroup,progressGroup);
+ trackName.textContent='SEYVEO';trackName.classList.add('sv-lab-player-brand');oldTransportHead.hidden=true;trackInfo.hidden=true;
+ const playerExtra=document.createElement('div');playerExtra.className='sv-lab-player-extra';playerExtra.hidden=true;
+ const queuePane=document.createElement('div');queuePane.className='sv-lab-player-queue';queuePane.hidden=true;queuePane.id='svLabQueue';
+ const queueTitle=document.createElement('strong');queueTitle.textContent='Очередь воспроизведения';const queueList=document.createElement('div');queueList.className='sv-lab-player-list';queuePane.append(queueTitle,queueList);
+ const volumePane=document.createElement('div');volumePane.className='sv-lab-player-volume';volumePane.hidden=true;volumePane.id='svLabVolume';const volumeLabel=document.createElement('label');volumeLabel.textContent='Громкость лаборатории';volumeLabel.htmlFor='svLabPlayerVolumeRange';const volumeRange=document.createElement('input');volumeRange.id=volumeLabel.htmlFor;volumeRange.type='range';volumeRange.min='0';volumeRange.max='100';volumeRange.step='1';const volumeValue=document.createElement('output');volumePane.append(volumeLabel,volumeRange,volumeValue);
+ playerExtra.append(queuePane,volumePane);labTransport.append(playerExtra);queueButton.setAttribute('aria-controls',queuePane.id);volumeButton.setAttribute('aria-controls',volumePane.id);
+ function togglePlayerExtra(which){const target=which==='queue'?queuePane:volumePane,opening=target.hidden;queuePane.hidden=true;volumePane.hidden=true;target.hidden=!opening;playerExtra.hidden=!opening;queueButton.setAttribute('aria-expanded',String(!queuePane.hidden));volumeButton.setAttribute('aria-expanded',String(!volumePane.hidden));if(!volumePane.hidden)syncPlayerVolume();eqDirty=true;visibleLast=-Infinity}
+ queueButton.setAttribute('aria-expanded','false');volumeButton.setAttribute('aria-expanded','false');queueButton.onclick=()=>togglePlayerExtra('queue');volumeButton.onclick=()=>togglePlayerExtra('volume');
+ let labFiles=[],labFileIndex=-1,labShuffle=false,labRepeat=false;let labHistory=[];
+ shuffleButton.setAttribute('aria-pressed','false');repeatButton.setAttribute('aria-pressed','false');$('file').multiple=true;
+ function syncPlayerVolume(){volumeRange.value=settings.volume;volumeValue.textContent=settings.volume+'%'}
+ volumeRange.oninput=()=>{const dial=$('dial-volume');dial.value=volumeRange.value;dial.dispatchEvent(new Event('input',{bubbles:true}));syncPlayerVolume()};syncPlayerVolume();
+ function syncPlayerIcon(){const paused=audio.paused;playButton.innerHTML=labPlayerIcon(paused?'<path d="m8 5 12 7-12 7z"/>':'<path d="M9 5v14m6-14v14"/>')}
+ for(const event of ['play','pause','ended'])audio.addEventListener(event,syncPlayerIcon);syncPlayerIcon();
+ function syncPlayerQueue(){previousButton.disabled=labFiles.length<1;nextButton.disabled=labFiles.length<2;shuffleButton.disabled=labFiles.length<2;repeatButton.disabled=labFiles.length<1;shuffleButton.setAttribute('aria-pressed',String(labShuffle));repeatButton.setAttribute('aria-pressed',String(labRepeat));queueList.replaceChildren();if(!labFiles.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='Нажмите +, чтобы открыть музыку.';queueList.append(empty);return}labFiles.forEach((f,i)=>{const item=document.createElement('button');item.type='button';item.textContent=(i===labFileIndex?'♪  ':'')+f.name;item.setAttribute('aria-current',i===labFileIndex?'true':'false');item.onclick=()=>loadLabFile(i,true);queueList.append(item)})}
+ async function loadLabFile(index,autoplay){const f=labFiles[index];if(!f)return;if(roomTest)cancelRoomTest('Измерение остановлено');audio.pause();if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);audio.src=url;labFileIndex=index;trackName.classList.remove('sv-lab-player-brand');trackName.textContent=f.name;trackName.title=f.name;trackInfo.textContent=(f.type||'Локальный файл')+' · '+(f.size/1048576).toFixed(1)+' MB';playButton.disabled=!available;engineState.textContent='Файл выбран';$('sayvi').textContent='Сэйви: включите музыку для анализа.';waterRows=[];clipHold=0;updateTime();syncPlayerQueue();if(autoplay&&available)await playButton.onclick()}
+ $('file').onchange=e=>{const files=Array.from(e.target.files||[]);if(!files.length)return;labFiles=files;labHistory=[];labFileIndex=-1;e.target.value='';loadLabFile(0,false)};
+ function nextLabFile(auto){if(!labFiles.length)return;if(labShuffle&&labFiles.length>1){let choices=labFiles.map((_,i)=>i).filter(i=>i!==labFileIndex&&!labHistory.includes(i));if(!choices.length){if(auto&&!labRepeat)return;labHistory=[];choices=labFiles.map((_,i)=>i).filter(i=>i!==labFileIndex)}labHistory.push(labFileIndex);loadLabFile(choices[Math.floor(Math.random()*choices.length)],auto||!audio.paused);return}const next=labFileIndex+1;if(next<labFiles.length)loadLabFile(next,auto||!audio.paused);else if(labRepeat||!auto&&labFiles.length>1)loadLabFile(0,auto||!audio.paused)}
+ nextButton.onclick=()=>nextLabFile(false);previousButton.onclick=()=>{if(audio.currentTime>3||labFiles.length===1){audio.currentTime=0;return}const prev=labShuffle&&labHistory.length?labHistory.pop():(labFileIndex+labFiles.length-1)%labFiles.length;loadLabFile(prev,!audio.paused)};
+ shuffleButton.onclick=()=>{labShuffle=!labShuffle;labHistory=[];syncPlayerQueue()};repeatButton.onclick=()=>{labRepeat=!labRepeat;syncPlayerQueue()};audio.addEventListener('ended',()=>{if(isOpen())nextLabFile(true)});syncPlayerQueue();
+ for(const event of ['timeupdate','durationchange','loadedmetadata','emptied'])audio.addEventListener(event,()=>seek.style.setProperty('--lab-progress',seek.value/10+'%'));
+ seek.addEventListener('input',()=>seek.style.setProperty('--lab-progress',seek.value/10+'%'));
+ const r7Style=document.createElement('style');r7Style.textContent=`
+.sv-lab-transport[hidden],.sv-lab-transport [hidden]{display:none!important}
+.sv-lab-responsive .sv-lab-transport{padding:0 12px!important;border-radius:32px!important;background:linear-gradient(155deg,rgba(251,252,253,.92),rgba(226,231,236,.56))!important;border:1px solid rgba(126,143,158,.19)!important;box-shadow:0 3px 9px rgba(52,71,85,.045)!important;min-width:0}
+.sv-lab-transport .transport{display:grid!important;grid-template-columns:1fr minmax(0,1.3fr) 1fr;grid-template-areas:"left title right" "progress progress progress";gap:0!important;margin:0!important;align-items:center}
+.sv-lab-player-left,.sv-lab-player-right{display:flex;align-items:center;min-width:0;gap:0}
+.sv-lab-player-left{grid-area:left}.sv-lab-player-right{grid-area:right;justify-content:flex-end}
+.sv-lab-player-center{grid-area:title;min-width:0;text-align:center;padding:0 6px}
+.sv-lab-transport #trackName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.35;font-size:14px!important;font-weight:550;margin:0!important}
+.sv-lab-transport #trackName.sv-lab-player-brand{font-size:18px!important;letter-spacing:.28em;font-weight:450;color:#344653}
+.sv-lab-transport .sv-lab-player-icon{display:grid!important;place-items:center;flex:0 0 44px;width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;background:transparent!important;border:0!important;border-radius:50%!important;color:#566773;box-shadow:none!important}
+.sv-lab-transport .sv-lab-player-icon svg{width:21px;height:21px}
+.sv-lab-transport .sv-lab-player-icon[aria-pressed=true],.sv-lab-transport .sv-lab-player-icon[aria-expanded=true]{color:#326c9f;background:rgba(121,155,183,.13)!important}
+.sv-lab-player-progress{grid-area:progress;display:flex;align-items:center;gap:8px;min-width:0;padding:0 5px 3px}
+.sv-lab-player-progress #seek{appearance:none;-webkit-appearance:none;flex:1;min-width:0;min-height:12px!important;height:12px;background:transparent}
+.sv-lab-player-progress #seek::-webkit-slider-runnable-track{height:2px;background:linear-gradient(to right,#71838e var(--lab-progress,0%),#d8dee3 var(--lab-progress,0%));border-radius:4px}
+.sv-lab-player-progress #seek::-moz-range-track{height:2px;background:linear-gradient(to right,#71838e var(--lab-progress,0%),#d8dee3 var(--lab-progress,0%));border-radius:4px}
+.sv-lab-player-progress #seek::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:10px;border-radius:50%;background:#738590;margin-top:-4px}
+.sv-lab-player-progress #seek::-moz-range-thumb{width:10px;height:10px;border:0;border-radius:50%;background:#738590}
+.sv-lab-player-progress #seek:disabled{opacity:.55}
+.sv-lab-player-progress #time{font-size:10px;color:#627584;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sv-lab-player-extra{border-top:1px solid rgba(130,145,160,.18);padding:10px 5px 13px}
+.sv-lab-player-queue strong{font-size:13px;font-weight:600}
+.sv-lab-player-list{display:grid;gap:3px;margin-top:8px;max-height:180px;overflow:auto}
+.sv-lab-player-list button{background:transparent;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;font-size:13px}
+.sv-lab-player-list button[aria-current=true]{background:#e5edf5;color:#2d618d}
+.sv-lab-player-volume{display:flex;gap:12px;align-items:center;font-size:12px}
+.sv-lab-player-volume input{flex:1;min-width:0}.sv-lab-player-volume output{min-width:36px;text-align:right}
+@media(max-width:850px){.sv-lab-transport .transport{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"title title" "left right" "progress progress"}.sv-lab-player-center{padding:7px 4px 1px}.sv-lab-transport .sv-lab-player-icon{flex:0 0 40px;width:40px!important}.sv-lab-responsive .sv-lab-transport{padding:0 7px!important;border-radius:26px!important}}
+@media(max-width:350px){.sv-lab-transport .sv-lab-player-icon{flex-basis:36px;width:36px!important}.sv-lab-transport .sv-lab-player-icon svg{width:19px;height:19px}}
+@media(horizontal-viewport-segments:2),(horizontal-viewport-segments:3){.sv-lab-transport .transport{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"title title" "left right" "progress progress"}.sv-lab-player-center{padding:7px 4px 1px}.sv-lab-transport .sv-lab-player-icon{flex-basis:40px;width:40px!important}}
+`;labRoot.append(r7Style);
+
+
 
 for(const col of [assistantColumn,monitorColumn,controlColumn])col.addEventListener('scroll',()=>{visibleLast=-Infinity},{passive:true});
 function paintCar(data){const active=!!data;$('carLive').textContent=active?'АКТИВНО':'ОЖИДАНИЕ';function bandPeak(lo,hi){if(!data||!ac)return -Infinity;const step=ac.sampleRate/analyser.fftSize;let m=-Infinity;for(let i=Math.max(1,Math.floor(lo/step));i<=Math.min(data.f.length-1,Math.ceil(hi/step));i++)m=Math.max(m,data.f[i]);return m}const levels={left:active?db(data.lp):-Infinity,right:active?db(data.rp):-Infinity,bass:bandPeak(20,120),high:bandPeak(2500,12000)};for(const k of Object.keys(levels)){const n=levels[k],v=Number.isFinite(n)?clamp((n+60)/60,0,1):0;$('car-'+k).textContent=active?(k==='left'||k==='right'?dbText(n):(Number.isFinite(n)?n.toFixed(1)+' dB':'−∞ dB')):'—';$('car-'+k+'-bar').style.width=(v*100)+'%'}for(const node of speakerNodes){const v=levels[node.dataset.band];node.style.opacity=String(.28+(Number.isFinite(v)?clamp((v+75)/75,0,1)*.72:0))}}
@@ -11872,7 +11942,7 @@ function tick(t){
   if(visibleCanvases.get('eqPlot')&&(eqDirty||t-eqLast>1000)&&t-eqLast>180){drawEQ();eqDirty=false;eqLast=t}
   if(playing&&anyVisual){visualCost+=performance.now()-begin;visualFrames++;if(visualFrames>=20){const avg=visualCost/visualFrames;visualBudget=avg>12?66:avg>6?50:33;visualCost=0;visualFrames=0}}
  }
- if(adviceDue){lastAdvice=t;paintCar(data);liveTick(t,data);spatialTick(t,data);resonanceTick(t,data);updateMobileModules();if(intelligenceActive)syncIntelligence();const p=data?Math.max(data.lp,data.rp):0;if(p>=.999)clipHold=t+2500;$('leftDb').textContent=dbText(db(data?.lp||0));$('rightDb').textContent=dbText(db(data?.rp||0));$('peak').textContent=data?dbText(db(p)):'—';$('clip').textContent=data?(t<clipHold?'Пик ≥ 0 dBFS':'Нет пика'):'—';$('clip').classList.toggle('clip',t<clipHold);$('liveTag').textContent=playing?'АКТИВНО':'ОЖИДАНИЕ';if(data)$('sayvi').textContent=t<clipHold?'Сэйви: сигнал близок к цифровой перегрузке. Уменьшите Preamp или Output.':bypass?'Сэйви: сравнение с исходным сигналом, громкость регулируется отдельно.':'Сэйви: анализ цифрового сигнала активен. Настройки остаются под вашим контролем.';}}
+ if(adviceDue){lastAdvice=t;if(!volumePane.hidden&&Number(volumeRange.value)!==settings.volume)syncPlayerVolume();paintCar(data);liveTick(t,data);spatialTick(t,data);resonanceTick(t,data);updateMobileModules();if(intelligenceActive)syncIntelligence();const p=data?Math.max(data.lp,data.rp):0;if(p>=.999)clipHold=t+2500;$('leftDb').textContent=dbText(db(data?.lp||0));$('rightDb').textContent=dbText(db(data?.rp||0));$('peak').textContent=data?dbText(db(p)):'—';$('clip').textContent=data?(t<clipHold?'Пик ≥ 0 dBFS':'Нет пика'):'—';$('clip').classList.toggle('clip',t<clipHold);$('liveTag').textContent=playing?'АКТИВНО':'ОЖИДАНИЕ';if(data)$('sayvi').textContent=t<clipHold?'Сэйви: сигнал близок к цифровой перегрузке. Уменьшите Preamp или Output.':bypass?'Сэйви: сравнение с исходным сигналом, громкость регулируется отдельно.':'Сэйви: анализ цифрового сигнала активен. Настройки остаются под вашим контролем.';}}
 window.addEventListener('resize',()=>{visibleLast=-Infinity;eqDirty=true});
 if(!available){$('engineState').textContent='Web Audio не поддерживается';$('sayvi').textContent='Этот браузер не поддерживает аудиолабораторию.'}refresh();
 function open(){eqDirty=true;visibleLast=-Infinity;visualLast=0;if(!frame)frame=requestAnimationFrame(tick);if(carView==='3d')renderCar3d()}
