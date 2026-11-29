@@ -2213,6 +2213,42 @@ html:root[data-theme="light"][data-theme] body #sayviHistory .history-head > :is
 html:root[data-theme="light"][data-theme] body main #sayviTopActions > #sayviBack#sayviBack > svg,
 html:root[data-theme="light"][data-theme] body main #sayviTopActions > #sayviBack#sayviBack > svg path{stroke-width:1.45!important}
 </style>
+<style id="svSayviHistoryStable">
+/* One stationary history header; only the real list scrolls. */
+html body main #sayviHistory:not([hidden]){position:absolute!important;inset:0!important;display:flex!important;overflow:hidden!important;padding:0!important;}
+html body main #sayviHistory .history-shell{display:flex!important;flex-direction:column!important;height:100%!important;min-height:0!important;width:100%!important;max-width:650px!important;margin:0 auto!important;}
+html body main #sayviHistory .sv-history-chrome{position:relative;flex:0 0 auto;z-index:5;padding:calc(env(safe-area-inset-top,0px) + 7px) max(12px,env(safe-area-inset-right,0px)) 5px max(12px,env(safe-area-inset-left,0px));background:var(--sayvi-bg);border-bottom:1px solid rgba(140,150,160,.12);}
+html body main #sayviHistory .history-head{display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px!important;grid-template-rows:44px!important;align-items:center!important;gap:8px!important;height:44px!important;min-height:44px!important;margin:0!important;padding:0!important;}
+html body main #sayviHistory .history-head strong{grid-area:1/2!important;text-align:center!important;font-size:20px!important;font-weight:590!important;letter-spacing:-.02em!important;}
+html body main #sayviHistory .history-head #sayviHistoryClose{grid-area:1/1!important;margin:0!important;}
+html body main #sayviHistory .history-head #sayviHistoryMenuButton{grid-area:1/3!important;margin:0!important;}
+html body main #sayviHistory #sayviHistoryList{flex:1 1 0!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:4px max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));}
+#sayviHistoryList::-webkit-scrollbar{display:none}
+#sayviHistoryList > *{flex-shrink:0}
+html body main #sayviHistory .sv-history-menu{top:calc(env(safe-area-inset-top,0px) + 57px)!important;right:12px!important;}
+html body main #sayviHistory .history-row{min-height:62px!important;overflow:hidden;position:relative;gap:8px!important;}
+html body main #sayviHistory .history-item{touch-action:pan-y;min-height:60px!important;transition:none!important;}
+html body main #sayviHistory .sv-history-row-trash{display:none;place-items:center;flex:0 0 44px;width:44px;height:44px;border:0;background:transparent;color:#d94148;border-radius:50%;padding:0;cursor:pointer;}
+html body main #sayviHistory .history-row.is-swipe-open .sv-history-row-trash{display:grid;}
+@media(hover:hover) and (pointer:fine){html body main #sayviHistory .sv-history-row-trash{display:grid;opacity:0;}html body main #sayviHistory .history-row:is(:hover,:focus-within,.is-swipe-open) .sv-history-row-trash{opacity:1;}}
+#sayviHistory .sv-history-row-trash svg,#sayviHistory #sayviHistoryDeleteSelected svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;}
+html body main #sayviHistory #sayviHistorySelection{grid-template-columns:minmax(0,1fr) auto 44px!important;gap:8px!important;min-height:44px!important;margin:6px 0 0!important;}
+html body main #sayviHistory #sayviHistoryDeleteSelected{display:grid!important;place-items:center!important;min-width:44px!important;width:44px!important;height:44px!important;padding:0!important;color:#d94148!important;background:transparent!important;box-shadow:none!important;}
+html:root[data-theme="light"] body main #sayviHistory .sv-history-chrome{background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);}
+html:root[data-theme="light"] body main #sayviHistory .sv-history-menu{background:#fcfcfd!important;border:1px solid rgba(157,165,175,.3)!important;border-radius:16px!important;box-shadow:0 10px 28px rgba(30,40,52,.11)!important;}
+html:root[data-theme="light"] body main #sayviHistory .sv-history-menu button{color:#303942!important;}
+html:root[data-theme="light"] body main #sayviHistory .sv-history-menu button + button{border-top:1px solid rgba(140,150,160,.13)!important;}
+html:root[data-theme="light"] body main #sayviHistory #sayviHistoryClear{color:#d94148!important;}
+html:root[data-theme="light"] body main #sayviHistory .history-search,
+html:root[data-theme="light"] body main #sayviHistory #sayviHistorySelectAll{background:var(--sv-sayvi-dock-face)!important;border:var(--sv-sayvi-dock-edge)!important;border-radius:999px!important;color:#57636b!important;box-shadow:none!important;}
+html:root[data-theme="light"] body main #sayviHistory .history-search{height:44px!important;margin:7px 0 0!important;}
+html:root[data-theme="light"] body main #sayviHistory .history-search input{color:#242a31!important;}
+html:root[data-theme="light"] body main #sayviHistory .history-search input::placeholder{color:#77838c!important;}
+html:root[data-theme="light"] body main #sayviHistory .history-search svg{stroke:#57636b!important;}
+html:root[data-theme="light"] body main #sayviHistory .history-group-title,html:root[data-theme="light"] body main #sayviHistory .history-item-subtitle,html:root[data-theme="light"] body main #sayviHistory .history-item-time{color:#707d87!important;}
+html:root[data-theme="light"] body main #sayviHistory .history-row.is-selected .sv-history-check{border-color:#087df1!important;background:#087df1!important;color:#fff!important;}
+@media(prefers-reduced-transparency:reduce){html:root[data-theme="light"] body main #sayviHistory .sv-history-chrome{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;}}
+</style>
 </head>
 <body>
 <main>
@@ -2246,15 +2282,17 @@ html:root[data-theme="light"][data-theme] body main #sayviTopActions > #sayviBac
 </div>
 <section id="sayviHistory" aria-label="История разговоров" hidden>
  <div class="history-shell">
+  <div class="sv-history-chrome">
   <div class="history-head"><button id="sayviHistoryClose" type="button" aria-label="Назад в чат" title="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg></button><strong>История</strong><button id="sayviHistoryMenuButton" type="button" aria-label="Меню истории" aria-expanded="false" aria-controls="sayviHistoryMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>
   <div id="sayviHistoryMenu" class="sv-history-menu" hidden>
    <button id="sayviHistoryFind" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m16 16 4.2 4.2"/></svg><span>Найти</span></button>
    <button id="sayviHistorySelect" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="m7.7 12 2.8 2.8 5.8-5.8"/></svg><span>Выбрать</span></button>
    <button id="sayviHistoryClear" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M9 6.5V4h6v2.5M6.6 6.5l.9 13h9l.9-13M10 10.5v5.5M14 10.5v5.5"/></svg><span>Очистить историю</span></button>
   </div>
-  <div id="sayviHistorySelection" class="sv-history-selection" hidden><button id="sayviHistorySelectAll" type="button">Выбрать все</button><span id="sayviHistorySelectionCount" aria-live="polite">Выбрано: 0</span><button id="sayviHistoryDeleteSelected" type="button" disabled>Удалить</button></div>
+  <div id="sayviHistorySelection" class="sv-history-selection" hidden><button id="sayviHistorySelectAll" type="button">Выбрать все</button><span id="sayviHistorySelectionCount" aria-live="polite">Выбрано: 0</span><button id="sayviHistoryDeleteSelected" type="button" aria-label="Удалить выбранные разговоры" title="Удалить выбранные" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M9 6.5V4h6v2.5M6.6 6.5l.9 13h9l.9-13M10 10.5v5.5M14 10.5v5.5"/></svg></button></div>
   <label class="history-search" id="sayviHistorySearchBar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.5"/><path d="m16 16 4.3 4.3"/></svg><input id="sayviHistorySearch" type="search" placeholder="Поиск разговоров" aria-label="Поиск по истории" autocomplete="off"></label>
-  <div id="sayviHistoryList"></div>
+  </div>
+  <div id="sayviHistoryList" role="region" aria-label="Список разговоров"></div>
  </div>
  <div id="sayviHistoryActions" class="history-action-sheet" hidden>
   <div class="history-action-inner" role="group" aria-label="Действия с разговором">
@@ -2640,7 +2678,9 @@ html:root[data-theme="light"][data-theme] body main #sayviTopActions > #sayviBac
  }
  function setHistorySelectionMode(enabled){
   historySelectionMode=!!enabled;historySelection.clear();
-  historySelectionBar.hidden=!enabled;historyMenuButton.hidden=!!enabled;
+  historySelectionBar.hidden=!enabled;historyMenuButton.hidden=false;
+  historyMenuButton.style.visibility=enabled?'hidden':'';historyMenuButton.disabled=!!enabled;
+  document.getElementById('sayviHistoryClose').setAttribute('aria-label',enabled?'Отменить выбор':'Назад в чат');
   updateHistorySelection();closeHistoryMenu();renderHistory();
  }
  function removeHistoryConversations(ids){
@@ -2713,7 +2753,18 @@ html:root[data-theme="light"][data-theme] body main #sayviTopActions > #sayviBac
   el.append(title,subtitle);historyList.append(el);
  }
  function closeHistoryActions(){historySelected=null;historyActions.hidden=true}
+ function historyPreview(turn){
+  const raw=typeof turn?.text==='string'?turn.text.trim():'';
+  if(!raw)return 'Вложение';
+  if(/SEYVEO[-_ ]WEATHER/i.test(raw)){
+   const city=raw.match(/"city"\s*:\s*"([^"]+)"/i)?.[1];
+   return city?'Прогноз погоды · '+city:'Прогноз погоды';
+  }
+  if(/^\[+SEYVEO[-_]/i.test(raw))return 'Ответ Сэйви';
+  return raw.replace(/^[-#]+\s*/,'').replace(/\s+/g,' ').slice(0,125);
+ }
  function renderHistory(){
+  const scrollTop=historyList.scrollTop;
   historyList.replaceChildren();
   const query=historySearch.value.trim().toLocaleLowerCase('ru');
   const items=visibleHistoryConversations();
@@ -2728,8 +2779,10 @@ html:root[data-theme="light"][data-theme] body main #sayviTopActions > #sayviBac
     const heading=document.createElement('div');heading.className='history-group-title';
     heading.textContent=group;historyList.append(heading);lastGroup=group;
    }
-   const first=item.turns.find(t=>t.role==='user')?.text?.trim()||'Разговор с Сэйви';
-   const last=item.turns[item.turns.length-1]?.text?.trim()||'';
+   const firstTurn=item.turns.find(t=>t.role==='user');
+   const lastTurn=item.turns[item.turns.length-1];
+   const first=firstTurn?.text?.trim()?historyPreview(firstTurn):(/SEYVEO[-_ ]WEATHER/i.test(lastTurn?.text||'')?historyPreview(lastTurn):'Разговор с Сэйви');
+   const last=historyPreview(lastTurn);
    const row=document.createElement('div');row.className='history-row';
    const open=document.createElement('button');open.className='history-item';open.type='button';
    const name=document.createElement('span');name.className='history-item-title';name.textContent=first.replace(/\s+/g,' ').slice(0,120);
@@ -2764,20 +2817,28 @@ html:root[data-theme="light"][data-theme] body main #sayviTopActions > #sayviBac
     row.addEventListener('click',event=>{if(!open.contains(event.target))open.click()});
     historyList.append(row);continue;
    }
-   row.append(open);historyList.append(row);
+   const remove=document.createElement('button');remove.type='button';remove.className='sv-history-row-trash';remove.setAttribute('aria-label','Удалить разговор: '+name.textContent);remove.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M9 6.5V4h6v2.5M6.6 6.5l.9 13h9l.9-13M10 10.5v5.5M14 10.5v5.5"/></svg>';
+   remove.addEventListener('click',()=>{if(window.confirm('Удалить этот разговор без возможности восстановления?'))removeHistoryConversations(new Set([item.id]));});
+   row.append(open,remove);historyList.append(row);
+   let startX=0,startY=0,tracking=false,suppressClick=false;
+   open.addEventListener('pointerdown',e=>{if(e.button!==0)return;startX=e.clientX;startY=e.clientY;tracking=true;suppressClick=false;});
+   open.addEventListener('pointerup',e=>{if(!tracking)return;tracking=false;const dx=e.clientX-startX,dy=e.clientY-startY;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.4){suppressClick=true;historyList.querySelectorAll('.is-swipe-open').forEach(el=>{if(el!==row)el.classList.remove('is-swipe-open')});row.classList.toggle('is-swipe-open',dx<0);}});
+   open.addEventListener('pointercancel',()=>{tracking=false;});
+   open.addEventListener('click',e=>{if(suppressClick){suppressClick=false;e.stopImmediatePropagation();e.preventDefault();}},true);
   }
+  historyList.scrollTop=scrollTop;
  }
  function closeHistory(){setHistorySelectionMode(false);closeHistoryActions();historySearchBar.hidden=true;historySearch.value="";historyPanel.hidden=true;historyTop.setAttribute('aria-expanded','false')}
  function openHistory(){
   closeMenu();setHistorySelectionMode(false);historySearchBar.hidden=true;historySearch.value='';renderHistory();
-  historyPanel.hidden=false;historyTop.setAttribute('aria-expanded','true');
+  historyPanel.hidden=false;historyList.scrollTop=0;historyTop.setAttribute('aria-expanded','true');
  }
  historyTop.addEventListener('click',openHistory);
  document.getElementById('sayviHistoryClose').addEventListener('click',()=>{
   if(historySelectionMode)setHistorySelectionMode(false);
   else closeHistory();
  });
- historySearch.addEventListener('input',()=>{updateHistorySelection();renderHistory()});
+ historySearch.addEventListener('input',()=>{historyList.scrollTop=0;updateHistorySelection();renderHistory()});
  // Dismiss the tiny popover by tapping elsewhere or pressing Escape.
  document.addEventListener('pointerdown',event=>{
   if(historyActions.hidden)return;
@@ -2788,7 +2849,7 @@ html:root[data-theme="light"][data-theme] body main #sayviTopActions > #sayviBac
   if(event.key==='Escape'&&!historyActions.hidden)closeHistoryActions();
   if(event.key==='Escape'&&!historyMenu.hidden)closeHistoryMenu();
  });
- historyPanel.addEventListener('scroll',()=>{
+ historyList.addEventListener('scroll',()=>{
   if(!historyActions.hidden)closeHistoryActions();
  },{passive:true});
  window.addEventListener('resize',()=>{
