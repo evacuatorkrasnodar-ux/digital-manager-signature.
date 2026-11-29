@@ -2120,7 +2120,7 @@ html:root[data-theme="light"][data-theme] body :is(#sayviMenu,#sayviHistoryMenu)
 <style id="svSayviWorkComposerDock">
 /* Light Sayvi: Work Chat layout, Global Search optical height, shared dock finish.
    The original DOM, message actions, expanded editor and keyboard logic remain. */
-html:root[data-theme="light"] body main{
+:root[data-theme="light"]{
  --sv-sayvi-dock-face:rgba(182,187,193,.16);
  --sv-sayvi-dock-glint:linear-gradient(150deg,rgba(255,255,255,.10),transparent 58%,rgba(255,255,255,.025));
  --sv-sayvi-dock-filter:blur(3px) saturate(108%);
@@ -2183,8 +2183,35 @@ html:root[data-theme="light"] body main #sayviTopActions > a#sayviBack.sv-top-ac
 html:root[data-theme="light"] body main #sayviComposer > #sayviPlus > svg,
 html:root[data-theme="light"] body main #sayviComposer #sayviField > #sayviMic > svg{width:23px!important;height:23px!important;stroke-width:1.55!important}
 @media(prefers-reduced-transparency:reduce){
- html:root[data-theme="light"] body main{--sv-sayvi-dock-face:#eef0f2;--sv-sayvi-dock-filter:none;--sv-sayvi-dock-glint:none}
+ :root[data-theme="light"]{--sv-sayvi-dock-face:#eef0f2;--sv-sayvi-dock-filter:none;--sv-sayvi-dock-glint:none}
 }
+/* Match the Home white canvas, not the content card surfaces. */
+html:root[data-theme="light"],
+html:root[data-theme="light"] body,
+html:root[data-theme="light"] body > main,
+html:root[data-theme="light"] body #sayviHistory{
+ background-color:#FFFFFF!important;background-image:none!important;
+}
+html:root[data-theme="light"] body > main > #sayviMessages{background:transparent!important}
+/* The same canonical material for both header circles, including old pressed rules. */
+html:root[data-theme="light"][data-theme] body main #sayviTopActions > a#sayviBack#sayviBack.sv-top-action,
+html:root[data-theme="light"][data-theme] body main #sayviTopActions > button#sayviHistoryTop#sayviHistoryTop.sv-top-action,
+html:root[data-theme="light"][data-theme] body #sayviHistory .history-head > :is(#sayviHistoryClose,#sayviHistoryMenuButton){
+ box-sizing:border-box!important;width:44px!important;height:44px!important;
+ min-width:44px!important;max-width:44px!important;min-height:44px!important;max-height:44px!important;
+ border-radius:50%!important;display:grid!important;place-items:center!important;padding:0!important;
+ background:var(--sv-sayvi-dock-face)!important;background-image:var(--sv-sayvi-dock-glint)!important;
+ border:var(--sv-sayvi-dock-edge)!important;box-shadow:var(--sv-sayvi-dock-shadow)!important;
+ -webkit-backdrop-filter:var(--sv-sayvi-dock-filter)!important;backdrop-filter:var(--sv-sayvi-dock-filter)!important;
+ color:var(--sv-sayvi-dock-ink)!important;transform:none!important;opacity:1!important;filter:none!important;
+}
+html:root[data-theme="light"][data-theme] body main #sayviTopActions > :is(#sayviBack#sayviBack,#sayviHistoryTop#sayviHistoryTop) > svg,
+html:root[data-theme="light"][data-theme] body #sayviHistory .history-head > :is(#sayviHistoryClose,#sayviHistoryMenuButton) > svg{
+ width:22px!important;height:22px!important;fill:none!important;stroke:var(--sv-sayvi-dock-ink)!important;
+ stroke-width:1.55!important;stroke-linecap:round!important;stroke-linejoin:round!important;
+}
+html:root[data-theme="light"][data-theme] body main #sayviTopActions > #sayviBack#sayviBack > svg,
+html:root[data-theme="light"][data-theme] body main #sayviTopActions > #sayviBack#sayviBack > svg path{stroke-width:1.45!important}
 </style>
 </head>
 <body>
