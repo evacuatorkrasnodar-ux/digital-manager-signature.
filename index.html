@@ -10765,7 +10765,7 @@ html:root body #svSoundLabDialog{position:fixed!important;inset:0!important;marg
 #svSoundLabFrame{display:block;flex:1 1 0;width:100%;height:0;min-height:0;border:0;background:#f5f6f8}
 #svSoundLabDialog.sv-lab-unified-header #svSoundLabHeader{display:none!important}
 </style>
-<dialog id="svSoundLabDialog" aria-labelledby="svSoundLabTitle"><div id="svSoundLabHeader"><button id="svSoundLabBack" type="button" aria-label="Назад в плеер"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><strong id="svSoundLabTitle">Sound Lab Signature<small id="svSoundLabBuild" style="display:block;font-size:10px;font-weight:450;letter-spacing:.04em;color:#697786;margin-top:3px">ADAPTIVE · R18</small></strong><span aria-hidden="true"></span></div></dialog>
+<dialog id="svSoundLabDialog" aria-labelledby="svSoundLabTitle"><div id="svSoundLabHeader"><button id="svSoundLabBack" type="button" aria-label="Назад в плеер"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><strong id="svSoundLabTitle">Sound Lab Signature<small id="svSoundLabBuild" style="display:block;font-size:10px;font-weight:450;letter-spacing:.04em;color:#697786;margin-top:3px">ADAPTIVE · R19</small></strong><span aria-hidden="true"></span></div></dialog>
 <script id="svEmbeddedSoundLabInit">
 
 function mountSoundLab(labRoot,pauseMainPlayer,isOpen){'use strict';
@@ -12214,6 +12214,35 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  @media(min-width:1180px) and (min-height:640px){.sv-lab-column{padding-right:0!important}}
  @media(max-width:850px){.sv-lab-top.sv-lab-header-player>.sv-lab-header-back{margin-top:0}}
  `;labRoot.append(r18Style);
+ // R19: reuse the shared Music silver glass tokens (inherited into the shadow root).
+ const trackArtwork=document.createElement('span');trackArtwork.className='sv-lab-track-artwork';trackArtwork.setAttribute('aria-hidden','true');
+ trackArtwork.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><ellipse cx="6" cy="18" rx="3" ry="2.4"/><ellipse cx="18" cy="16" rx="3" ry="2.4"/></svg>';
+ const labTrackCopy=document.createElement('div');labTrackCopy.className='sv-lab-track-copy';centerGroup.append(trackArtwork,labTrackCopy);labTrackCopy.append(trackName,headerSubtitle);
+ const r19Style=document.createElement('style');r19Style.textContent=`
+ .sv-lab-top.sv-lab-header-player>.sv-lab-transport,
+ .sv-lab-top.sv-lab-header-player>.sv-lab-header-back,
+ .sv-lab-dock-slot .sv-lab-env-modes,
+ .sv-lab-dock-slot .sv-lab-env-mic{
+ background:var(--sv-silver-dock-face,rgba(182,187,193,.16))!important;
+ background-image:var(--sv-silver-dock-glint,linear-gradient(150deg,rgba(255,255,255,.10),transparent 58%,rgba(255,255,255,.025)))!important;
+ -webkit-backdrop-filter:var(--sv-silver-dock-filter,blur(3px) saturate(108%))!important;
+ backdrop-filter:var(--sv-silver-dock-filter,blur(3px) saturate(108%))!important;
+ border:var(--sv-silver-dock-edge,1px solid rgba(157,165,175,.38))!important;
+ box-shadow:var(--sv-silver-dock-shadow,inset 0 0 0 .75px rgba(255,255,255,.76),0 2px 5px rgba(30,40,52,.055),0 7px 20px rgba(30,40,52,.105))!important
+ }
+ .sv-lab-top.sv-lab-header-player .sv-lab-player-center{display:flex;justify-content:center;align-items:center;gap:8px;min-width:0}
+ .sv-lab-track-copy{min-width:0;max-width:100%;overflow:hidden}
+ .sv-lab-track-artwork{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;border-radius:50%;overflow:hidden;color:#fff;background:linear-gradient(145deg,#a4b2bf,#526a7d);border:1px solid rgba(255,255,255,.22)}
+ .sv-lab-track-artwork svg{width:24px;height:24px}
+ .sv-lab-player-center:has(#trackName.sv-lab-player-brand) .sv-lab-track-artwork{display:none}
+ .sv-lab-player-center:not(:has(#trackName.sv-lab-player-brand)) .sv-lab-track-copy{text-align:left}
+ .sv-lab-dock-slot .sv-lab-env-mic[aria-pressed=true]{color:#326ea6}
+ @media(max-width:850px){.sv-lab-track-artwork{width:32px;height:32px;flex-basis:32px}.sv-lab-track-artwork svg{width:20px;height:20px}}
+ `;labRoot.append(r19Style);
+ // Use class observation as a fallback for older Safari without :has().
+ function syncLabTrackArtwork(){const idle=trackName.classList.contains('sv-lab-player-brand');trackArtwork.style.display=idle?'none':'grid';labTrackCopy.style.textAlign=idle?'center':'left'}
+ new MutationObserver(syncLabTrackArtwork).observe(trackName,{attributes:true,attributeFilter:['class']});syncLabTrackArtwork();
+
 
 
  function syncLabHeaderClearance(){
