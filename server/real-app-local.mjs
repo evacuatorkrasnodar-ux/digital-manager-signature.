@@ -107,7 +107,10 @@ function mapHomeHeaders(){
  // Radio Browser's two catalog endpoints only. Internet audio may use
  // different HTTPS broadcaster hosts; permit media, not scripts or fetches.
  const radioCatalog='https://de1.api.radio-browser.info/json/stations/search https://nl1.api.radio-browser.info/json/stations/search';
- const extra={'script-src':sdk+" 'unsafe-eval'",'connect-src':data+' '+walletRates+' '+musicCatalog+' '+radioCatalog,
+ // Official YouTube IFrame API loader and its versioned widget script.
+ // Restrict the exception to these HTTPS script paths on the top-level Home.
+ const youtubeSDK='https://www.youtube.com/iframe_api https://www.youtube.com/s/player/';
+ const extra={'script-src':sdk+' '+youtubeSDK+" 'unsafe-eval'",'connect-src':data+' '+walletRates+' '+musicCatalog+' '+radioCatalog,
   'style-src':sdk,'img-src':data+' '+musicArtwork+' https://www.radio107.ru/images/logo.png','worker-src':'data: '+sdk,'media-src':'https:'};
  const policy=HEADERS['content-security-policy'].split(';').map(part=>{
   const directive=part.trim().split(/\s+/)[0];
