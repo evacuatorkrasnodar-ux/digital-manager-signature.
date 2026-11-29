@@ -61,10 +61,12 @@
   if(target.includes(q))return 72;
   const qs=q.split(' '),ts=target.split(' ').slice(0,100);
   if(qs.length>1&&qs.every(x=>ts.some(t=>t.startsWith(x))))return 68;
-  if(!fuzzy||q.length<4||q.length>72||qs.length>6)return 0;
+  // Short queries are too ambiguous for edit-distance guesses. Keep exact,
+  // prefix, transliteration and keyboard-layout matches, but no fuzzy guesses.
+  if(!fuzzy||q.length<5||q.length>72||qs.length>6)return 0;
   if(qs.every(x=>ts.some(t=>{
    if(t.startsWith(x))return true;
-   if(x.length<4||t.length>80)return false;
+   if(x.length<5||t.length>80)return false;
    const limit=x.length>=8?2:1;
    return distance(x,t,limit)<=limit||(t.length>x.length&&distance(x,t.slice(0,x.length),limit)<=limit);
   })))return 46;
