@@ -57,17 +57,22 @@ function sheet(item){
  if(!file&&!item?.text&&!item?.url)shell.querySelector('[data-share="chat"]').hidden=true;
  dlg.append(shell);document.body.append(dlg);
  const status=shell.querySelector('#svShareStatus');
+ let handingOff=false;
  const dismiss=async()=>{dlg.close();if(objectUrl)URL.revokeObjectURL(objectUrl);dlg.remove();try{await record('pending',null,true)}catch{}};
  dlg.addEventListener('click',async e=>{
   const action=e.target.closest('[data-share]')?.dataset.share;if(!action)return;
   if(action==='dismiss'){await dismiss();return;}
   if(action==='chat'){
+   if(handingOff)return;
+   handingOff=true;
    try{
     if(file){await record('pendingChat',{files:files.slice(0,4),at:Date.now()});}
     else sessionStorage.setItem('seyveo.sayvi.attachment-handoff.v1',JSON.stringify({type:'document',name:String(item.title||'Сообщение'),text:String(item.text||item.url||'').slice(0,2000),time:Date.now()}));
-    await record('pending',null,true);
-    location.assign('./sayvi-chat-new.html'+(file?'?seyveoSharedChat=1':'?attachmentHandoff=1'));
+    if(!window.SEYVEO_CONVERSATION?.openHandoff?.(file?'seyveoSharedChat':'attachmentHandoff'))
+     throw Error('Chat shell unavailable');
+    await dismiss();
    }catch{status.textContent='Не удалось передать файл в чат. Попробуй снова.'}
+   finally{handingOff=false;}
    return;
   }
   if(action==='tasks'){

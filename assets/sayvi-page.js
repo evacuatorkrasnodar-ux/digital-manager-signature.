@@ -3,7 +3,11 @@
 'use strict';
 const origin=location.origin,marker='seyveoSayviFrame';
 let frame=null,overlay=null,previousFocus=null,afterClose=null,readyTimer=0,ready=false;
-function destination(){return 'sayvi-chat-new.html?embed=player&v='+Date.now()}
+function destination(handoff=''){
+ const params=new URLSearchParams({embed:'player',v:String(Date.now())});
+ if(handoff==='seyveoSharedChat'||handoff==='attachmentHandoff')params.set(handoff,'1');
+ return 'sayvi-chat-new.html?'+params;
+}
 function release(){
  if(!overlay)return;
  clearTimeout(readyTimer);readyTimer=0;
@@ -20,13 +24,13 @@ function close(action){
  return true;
 }
 window.addEventListener('popstate',()=>{if(overlay&&!history.state?.[marker])release();else if(!overlay&&history.state?.[marker])open(false)});
-function open(push=true){
+function open(push=true,handoff=''){
  if(overlay)return true;
  previousFocus=document.activeElement;ready=false;
  const dialog=document.createElement('dialog');dialog.id='seyveoPersistentChat';dialog.setAttribute('aria-label','Чат Сэйви');
  Object.assign(dialog.style,{position:'fixed',inset:'0',width:'100%',height:'100%',maxWidth:'none',maxHeight:'none',margin:'0',padding:'0',border:'0',borderRadius:'0',overflow:'hidden',background:'var(--bg,#fff)'});
  const iframe=document.createElement('iframe');iframe.title='Чат Сэйви';iframe.setAttribute('allow','microphone; autoplay');iframe.style.cssText='display:block;width:100%;height:100%;border:0;background:transparent';
- iframe.src=destination();dialog.append(iframe);document.body.append(dialog);overlay=dialog;frame=iframe;
+ iframe.src=destination(handoff);dialog.append(iframe);document.body.append(dialog);overlay=dialog;frame=iframe;
  dialog.addEventListener('cancel',e=>{e.preventDefault();close()});
  try{dialog.showModal()}catch{dialog.setAttribute('open','')}
  if(push)history.pushState({...history.state,[marker]:true},'',location.href);
@@ -50,8 +54,9 @@ window.addEventListener('message',event=>{
  const routes=new Set(['#home','#tasks','#sayvi-documents']);
  close(()=>{
   if(query||raw){let safe='';try{const u=new URL(raw);if(u.protocol==='https:'&&!u.username&&!u.password)safe=u.href}catch{}if(safe||query)window.SEYVEO_BROWSER?.open?.(safe||'https://yandex.ru/search/?text='+encodeURIComponent(query));return}
-  if(!url.hash)return;
   if(routes.has(url.hash))location.hash=url.hash;
+  if(url.searchParams.get('seyveoLiveAction')==='1'&&url.hash==='#home')
+   window.SEYVEO_LIVE_ACTION?.consumeHandoffs?.();
  });
 });
 function preparePublicSearch(question){
@@ -62,6 +67,7 @@ function preparePublicSearch(question){
 }
 window.SEYVEO_CONVERSATION={
  open,close,
+ openHandoff(kind){if(overlay||!['seyveoSharedChat','attachmentHandoff'].includes(kind))return false;return open(true,kind)},
  renderTurns(){},status(){},beginStream(question){preparePublicSearch(question);return open()},updateStream(){},endStream(){},
  beginBusinessIntroduction(){return open()},
  showSearchResults(){return open()},

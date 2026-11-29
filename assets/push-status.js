@@ -3,6 +3,15 @@
  * personal calendar uploads until an authenticated push backend is deployed. */
 (function(){
 'use strict';
+// A notification routes the live shell; never replace the document/audio engine.
+if('serviceWorker' in navigator){
+ navigator.serviceWorker.addEventListener('message',event=>{
+  if(event.data?.type!=='seyveo:open-calendar')return;
+  if(event.source?.scriptURL!==new URL('./sw.js',location.href).href)return;
+  const open=()=>{if(location.hash!=='#calendar')location.hash='#calendar'};
+  if(!window.SEYVEO_CONVERSATION?.close?.(open))open();
+ });
+}
 const check=document.getElementById('calendarPushCheck');
 const result=document.getElementById('calendarPushCheckResult');
 if(!check||!result)return;

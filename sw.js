@@ -21,12 +21,18 @@ self.addEventListener('push',event=>{
 });
 self.addEventListener('notificationclick',event=>{
  event.notification.close();
- const url=new URL('./#calendar',self.registration.scope).href;
+ const root=new URL('./',self.registration.scope);
+ const entry=new URL('index.html',root);
+ const url=new URL('#calendar',entry).href;
  event.waitUntil((async()=>{
   const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
-  const existing=windows.find(item=>item.url.startsWith(self.registration.scope));
+  const existing=windows.find(item=>{
+   const current=new URL(item.url);
+   return item.frameType!=='nested'&&current.origin===root.origin&&
+    (current.pathname===root.pathname||current.pathname===entry.pathname);
+  });
   if(existing){
-   if(typeof existing.navigate==='function')await existing.navigate(url);
+   existing.postMessage({type:'seyveo:open-calendar'});
    if(typeof existing.focus==='function')await existing.focus();
   }else if(self.clients.openWindow){
    await self.clients.openWindow(url);

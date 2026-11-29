@@ -460,7 +460,10 @@ function startPlan(plan){
   if(!location.pathname.endsWith('/sayvi-chat-new.html'))return false;
   try{localStorage.setItem(HANDOFF,JSON.stringify({plan,at:Date.now()}))}
   catch{return false}
-  location.assign('./index.html#home');return true;
+  const url='./index.html?seyveoLiveAction=1#home';
+  if(typeof window.SEYVEO_CHAT_NAVIGATE==='function')window.SEYVEO_CHAT_NAVIGATE(url);
+  else location.assign(url);
+  return true;
  }
  const j={plan,token:'la-'+Date.now()+'-'+Math.random().toString(36).slice(2,9),
   cancelled:false,committing:false,internalSubmit:false,dialog:null,focused:null,saved:null,already:false,expectedHash:null};
@@ -575,7 +578,10 @@ function navigate(raw,force=false){
  if(!$('personalTaskForm')||!$('calendarEventForm')){
   if(!location.pathname.endsWith('/sayvi-chat-new.html'))return false;
   try{localStorage.setItem(NAV_HANDOFF,JSON.stringify({raw,at:Date.now()}))}catch{return false}
-  location.assign('./index.html#home');return true;
+  const url='./index.html?seyveoLiveAction=1#home';
+  if(typeof window.SEYVEO_CHAT_NAVIGATE==='function')window.SEYVEO_CHAT_NAVIGATE(url);
+  else location.assign(url);
+  return true;
  }
  if(!enabled()&&!force)return false;
  // No write, permission grant or mail sending. Reuse the actual Mail tile.
@@ -593,8 +599,8 @@ function navigate(raw,force=false){
  if(enabled())window.setTimeout(open,480);else open();
  return true;
 }
-window.SEYVEO_LIVE_ACTION=Object.freeze({start,startPlan,configure,navigate,cancel,isBusy:()=>!!job,enabled,setEnabled});
-if($('personalTaskForm')&&$('calendarEventForm')){
+function consumeHandoffs(initial=false){
+ if(!$('personalTaskForm')||!$('calendarEventForm'))return false;
  let pendingNav=null;
  try{pendingNav=JSON.parse(localStorage.getItem(NAV_HANDOFF)||'null');localStorage.removeItem(NAV_HANDOFF)}catch{}
  if(pendingNav?.raw&&Date.now()-Number(pendingNav.at)<12*3600000)
@@ -603,8 +609,11 @@ if($('personalTaskForm')&&$('calendarEventForm')){
  try{pending=JSON.parse(localStorage.getItem(HANDOFF)||'null');localStorage.removeItem(HANDOFF)}catch{}
  if(pending?.plan&&Date.now()-Number(pending.at)<12*3600000)
   window.setTimeout(()=>startPlan(pending.plan),150);
- else window.setTimeout(restore,300);
+ else if(initial)window.setTimeout(restore,300);
+ return true;
 }
+window.SEYVEO_LIVE_ACTION=Object.freeze({start,startPlan,configure,navigate,cancel,isBusy:()=>!!job,enabled,setEnabled,consumeHandoffs});
+consumeHandoffs(true);
 })();
 
 // Russian keyboard-layout helper for typed messages.
