@@ -13,12 +13,14 @@
  const allowed=['auto','graphite','light','dark','sapphire','plum'];
  const browserTheme=window.matchMedia('(prefers-color-scheme: dark)');
  function chosen(){
-  let value='graphite';
-  try{
-   const saved=JSON.parse(localStorage.getItem(key)||'null')
-    ||JSON.parse(localStorage.getItem(previous)||'null');
-   if(saved&&allowed.includes(saved.theme))value=saved.theme;
-  }catch{}
+  let value='light';
+  // Same valid saved-theme precedence as Home; ignore broken legacy records.
+  for(const storageKey of [key,previous]){
+   try{
+    const saved=JSON.parse(localStorage.getItem(storageKey)||'null');
+    if(saved&&allowed.includes(saved.theme)){value=saved.theme;break}
+   }catch{}
+  }
   return value==='auto'?(browserTheme.matches?'graphite':'light'):value;
  }
  function sync(){
@@ -2068,7 +2070,7 @@ html:root[data-theme="light"] body :is(#sayviTopActions .sv-top-action,#sayviHis
 <link rel="stylesheet" href="assets/sayvi-notifications.css?v=4">
 <link rel="stylesheet" href="assets/seyveo-back-silver-flat.css?v=20261125-axis-sync-v2">
 <link rel="stylesheet" href="assets/seyveo-dock-icon-standard.css?v=6">
-<link rel="stylesheet" href="assets/seyveo-chat-jump.css?v=2">
+<link rel="stylesheet" href="assets/seyveo-chat-jump.css?v=20261129-dock-material-v11">
 <link rel="stylesheet" href="assets/seyveo-chat-paper-sheet.css?v=2">
 <link rel="stylesheet" href="assets/sayvi-rich-replies.css?v=11">
 <link rel="stylesheet" href="assets/seyveo-chat-attachments-unified.css?v=35">
