@@ -415,12 +415,15 @@ function chooseKnowledge(pages,q,music){
  };
  return pages.filter(p=>rank(p)>=0).sort((a,b)=>rank(b)-rank(a))[0]||null;
 }
+function isWikimediaImage(value){
+ return /^https:\/\/(?:upload|thumb)\.wikimedia\.org\/wikipedia\//i.test(String(value||''));
+}
 async function loadKnowledge(q,music,signal){
  const lang=/[а-яё]/iu.test(q)?'ru':'en',base='https://'+lang+'.wikipedia.org';
  const data=await knowledgeFetch(base+'/w/api.php',{
   action:'query',generator:'search',gsrsearch:music?q+(/[а-яё]/iu.test(q)?' музыка':' music'):q,gsrnamespace:'0',gsrlimit:'5',
   prop:'extracts|pageimages|pageterms|pageprops|info',exintro:'1',explaintext:'1',exsentences:'2',exlimit:'max',
-  piprop:'thumbnail|name',pithumbsize:'320',pilicense:'free',wbptterms:'description',
+  piprop:'thumbnail|name',pithumbsize:'330',pilicense:'free',wbptterms:'description',
   ppprop:'wikibase_item|disambiguation',inprop:'url',format:'json',formatversion:'2',origin:'*'
  },signal);
  const pages=Array.isArray(data?.query?.pages)?data.query.pages:[];
@@ -428,7 +431,7 @@ async function loadKnowledge(q,music,signal){
  if(!page)return null;
  const source=base+'/?curid='+page.pageid;
  const photo=String(page.thumbnail?.source||'');
- const image=/^https:\/\/upload\.wikimedia\.org\//i.test(photo)?photo:'';
+ const image=isWikimediaImage(photo)?photo:'';
  const imagePage=page.pageimage?base+'/wiki/'+encodeURIComponent('File:'+page.pageimage):'';
  return {title:String(page.title||''),description:String(page.terms?.description?.[0]||''),
   extract:String(page.extract||'').slice(0,700),image,imagePage,source,
@@ -445,16 +448,17 @@ async function loadKnowledgePhoto(entity,signal){
  if(!filename)return null;
  const commons=await knowledgeFetch('https://commons.wikimedia.org/w/api.php',{
   action:'query',titles:'File:'+filename,prop:'imageinfo',iiprop:'url|mime|extmetadata',
-  iiurlwidth:'320',iiextmetadatafilter:'LicenseShortName|LicenseUrl|Artist',format:'json',formatversion:'2',origin:'*'
+  iiurlwidth:'330',iiextmetadatafilter:'LicenseShortName|LicenseUrl|Artist',format:'json',formatversion:'2',origin:'*'
  },signal);
  const info=commons?.query?.pages?.[0]?.imageinfo?.[0];
  const image=String(info?.thumburl||''),imagePage=String(info?.descriptionurl||'');
  const license=String(info?.extmetadata?.LicenseShortName?.value||'');
- if(!/^https:\/\/upload\.wikimedia\.org\//i.test(image)||!/^https:\/\/commons\.wikimedia\.org\//i.test(imagePage)||!/^image\//i.test(info?.mime||'')||!/(?:CC BY|CC0|public domain|общественное достояние)/i.test(license))return null;
+ if(!isWikimediaImage(image)||!/^https:\/\/commons\.wikimedia\.org\//i.test(imagePage)||!/^image\//i.test(info?.mime||'')||!/(?:CC BY|CC0|public domain|общественное достояние)/i.test(license))return null;
  const author=nice(String(info?.extmetadata?.Artist?.value||'').replace(/<[^>]*>/g,' ')).slice(0,160);
  return {image,imagePage,photoCredit:[author,license].filter(Boolean).join(' · ')};
 }
 function compactKnowledgeTitle(card){
+ if(/(?:рок-групп|музыкальн\w* групп|поп-групп|\bband\b)/iu.test(card.description))return card.title.replace(/\s*\((?:группа|музыкальная группа|band)\)$/iu,'');
  const parts=card.title.split(', ');
  const person=/(?:певец|певица|музыкант|композитор|акт[её]р|актриса|писатель|политик|спортсмен|художник|режисс[её]р|уч[её]ный|исполнитель)/iu.test(card.description);
  if(person&&parts.length===2&&/^[А-ЯЁ][а-яё-]+$/u.test(parts[0])&&/^[А-ЯЁ][а-яё-]+(?: [А-ЯЁ][а-яё-]+)?$/u.test(parts[1]))return parts[1].split(' ')[0]+' '+parts[0];
@@ -462,10 +466,12 @@ function compactKnowledgeTitle(card){
 }
 function compactKnowledgeExtract(value){
  const text=nice(value);
- if(text.length<=260)return text;
- const slice=text.slice(0,260);
+ if(text.length<=185)return text;
+ const slice=text.slice(0,185);
+ const sentence=slice.lastIndexOf('. ');
+ if(sentence>90)return slice.slice(0,sentence+1);
  const stop=slice.lastIndexOf(' ');
- return slice.slice(0,stop>180?stop:260).replace(/[,;:.\s]+$/u,'')+'…';
+ return slice.slice(0,stop>125?stop:185).replace(/[,;:.\s]+$/u,'')+'…';
 }
 const mbid=value=>typeof value==='string'&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value);
 let nextMusicBrainz=0;
@@ -601,8 +607,7 @@ function catalogSection(card){
  }
  const albums=addList('albums','Все альбомы');
  addList('songs','Все песни');
- section.append(knowledgeText('p','Воспроизведение — из вашей медиатеки. Остальное пока доступно как каталог.','sv-catalog-status'));
- section.append(knowledgeLink('MusicBrainz · источник каталога','https://musicbrainz.org/artist/'+id,'sv-knowledge-credit'));
+
  return section;
 }
 function knowledgeLink(label,url,cls=''){
@@ -614,7 +619,7 @@ function knowledgeText(tag,value,cls=''){
  const el=document.createElement(tag);el.textContent=value;if(cls)el.className=cls;return el;
 }
 function drawKnowledge(group,card){
- group.replaceChildren(heading('В интернете'));
+ group.replaceChildren(heading(card.artistId?'Исполнитель':'В интернете'));
  const article=document.createElement('article');article.className='sv-knowledge-card';
  const top=document.createElement('div');top.className='sv-knowledge-top';
  if(card.image){
@@ -633,7 +638,7 @@ function drawKnowledge(group,card){
  credits.append(knowledgeLink('Подробнее · Википедия',card.source));
  if(card.image&&card.imagePage)credits.append(knowledgeLink(card.photoCredit?'Фото · '+card.photoCredit:'Фото · автор и лицензия',card.imagePage));
  article.append(credits);
- if(card.artistId)article.append(catalogSection(card));
+ if(card.artistId){article.append(catalogSection(card));credits.append(knowledgeLink('MusicBrainz','https://musicbrainz.org/artist/'+card.artistId));article.append(credits);}
  group.append(article);
 }
 function scheduleKnowledge(raw){
