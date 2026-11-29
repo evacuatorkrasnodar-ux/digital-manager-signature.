@@ -89,12 +89,60 @@
  for(const name of ['pointerdown','touchend','click','keydown'])d.addEventListener(name,()=>{gestureAt=Date.now();if(routed&&ctx?.state!=='running')wake()},{capture:true,passive:true});
  d.addEventListener('visibilitychange',()=>{if(routed&&!d.hidden&&!local.paused)wake()});
  const secondary=new WeakMap();
+ // Decode only the beginning of an MP3 for the short crossfade. This avoids
+ // a second HTML media autoplay request and avoids decoding an entire album.
+ let decodeBusy=false;
+ async function prepareMixBuffer(file){
+  if(decodeBusy||!routed||ctx?.state!=='running'||!file||!/\.mp3$/i.test(file.name||''))return null;
+  decodeBusy=true;
+  const context=ctx;
+  try{
+   const header=new Uint8Array(await file.slice(0,10).arrayBuffer());
+   let start=0;
+   if(header.length===10&&header[0]===73&&header[1]===68&&header[2]===51){
+    if(header.slice(6,10).some(v=>v>127))return null;
+    start=10+((header[6]<<21)|(header[7]<<14)|(header[8]<<7)|header[9]);
+    if(header[3]===4&&(header[5]&16))start+=10;
+   }
+   if(start>=file.size)return null;
+   const bytes=await file.slice(start,Math.min(file.size,start+768*1024)).arrayBuffer();
+   if(ctx!==context||!routed||d.hidden)return null;
+   const buffer=await new Promise((resolve,reject)=>{
+    try{const p=context.decodeAudioData(bytes,resolve,reject);if(p?.then)p.then(resolve,reject)}catch(e){reject(e)}
+   });
+   return ctx===context&&routed&&!d.hidden&&buffer&&buffer.duration>=12&&buffer.duration<=180?buffer:null;
+  }catch{return null}finally{decodeBusy=false}
+ }
+ function createBufferDeck(buffer){
+  if(!routed||ctx?.state!=='running'||!buffer)return null;
+  const context=ctx;
+  let source=null,level=null,started=0,position=0,playing=false,ended=false;
+  try{level=context.createGain();level.gain.value=0;level.connect(context.destination)}catch{return null}
+  const elapsed=()=>Math.min(buffer.duration,playing?position+Math.max(0,context.currentTime-started):position);
+  const deck={
+   get currentTime(){return elapsed()},get duration(){return buffer.duration},
+   get paused(){return !playing},get ended(){return ended||elapsed()>=buffer.duration},get readyState(){return 4},
+   play(){
+    if(playing)return Promise.resolve();
+    try{source=context.createBufferSource();source.buffer=buffer;source.connect(level);
+     secondary.set(deck,{source,level});started=context.currentTime;playing=true;ended=false;
+     source.onended=()=>{if(playing){position=buffer.duration;playing=false;ended=true}};
+     source.start(0,position);return Promise.resolve();
+    }catch(error){playing=false;return Promise.reject(error)}
+   },
+   pause(){if(!playing)return;position=elapsed();playing=false;try{source.stop()}catch{}},
+   addEventListener(){},removeAttribute(){},load(){}
+  };
+  secondary.set(deck,{source,level});
+  return deck;
+ }
+
  function createDeck(){
   if(!routed||ctx?.state!=='running')return null;
   let deck,source,level;
   try{deck=new w.Audio();deck.preload='auto';level=ctx.createGain();level.gain.value=0;source=ctx.createMediaElementSource(deck);source.connect(level);level.connect(ctx.destination);secondary.set(deck,{source,level});return deck}catch{try{source?.disconnect();level?.disconnect()}catch{}return null}
  }
  function deckGain(deck,value){const entry=secondary.get(deck);if(!entry||ctx?.state!=='running')return false;entry.level.gain.value=Math.min(1,Math.max(0,value));return true}
- function releaseDeck(deck){const entry=secondary.get(deck);if(!entry)return;secondary.delete(deck);try{entry.source.disconnect();entry.level.disconnect()}catch{}}
- w.SEYVEO_MOBILE_AUDIO=Object.freeze({needsGraph,available:true,active:()=>routed,ready:()=>routed&&ctx?.state==='running',prepare,setGain(v){if(!routed||!gain)return false;gain.gain.value=Math.min(1,Math.max(0,v));return true},createDeck,deckGain,releaseDeck});
+ function releaseDeck(deck){const entry=secondary.get(deck);if(!entry)return;secondary.delete(deck);try{entry.source?.disconnect()}catch{}try{entry.level.disconnect()}catch{}}
+ w.SEYVEO_MOBILE_AUDIO=Object.freeze({needsGraph,available:true,active:()=>routed,ready:()=>routed&&ctx?.state==='running',prepare,setGain(v){if(!routed||!gain)return false;gain.gain.value=Math.min(1,Math.max(0,v));return true},createDeck,prepareMixBuffer,createBufferDeck,deckGain,releaseDeck});
 })(window);
