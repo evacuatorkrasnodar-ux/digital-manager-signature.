@@ -962,8 +962,22 @@ function open(){
  field.value='';
  const radio=radioContext(),podcast=podcastContext(),music=location.hash==='#sayvi-music'&&!radio;
  const scope=searchContext().kind;
- field.placeholder=radio?'Поиск радиостанций':podcast?'Название, автор или тема':({music:'Песни, исполнители, альбомы',documents:'Поиск документов',mail:'Письма, отправители',tasks:'Поиск дел',calendar:'Поиск событий',life:'Поиск личных записей',health:'Поиск записей здоровья',video:'Поиск видео',manage:'Поиск настроек'})[scope]||'Спроси или найди...';
- field.setAttribute('aria-label',radio?'Поиск радиостанций':podcast?'Поиск подкастов':'Единый поиск в SEYVEO');
+ // The same bottom capsule always names the active search scope.
+ const placeholder=radio?'Станции, частоты, жанры':podcast?'Подкасты, авторы, темы':({
+  music:'Песни, исполнители, альбомы',
+  documents:'Документы, файлы, названия',
+  mail:'Письма, отправители, темы',
+  tasks:'Дела, задачи, поручения',
+  calendar:'События, встречи, даты',
+  life:'Заметки, дела, события',
+  picture:'Фото, изображения',
+  health:'Показатели, записи здоровья',
+  video:'Видео, названия, авторы',
+  manage:'Настройки, разделы',
+  global:'Спроси или найди…'
+ })[scope]||'Поиск в разделе';
+ field.placeholder=placeholder;
+ field.setAttribute('aria-label',placeholder);
  screen.classList.toggle('sv-search-radio-mode',radio);screen.classList.toggle('sv-search-music-mode',music);
  const title=screen.querySelector('.sv-search-header h2');if(title)title.textContent=radio?'Поиск радио':podcast?'Поиск подкастов':'Поиск';
  {closeButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>';closeButton.setAttribute('aria-label',radio?'Назад к радиостанциям':music?'Назад к музыке':'Закрыть поиск')}
