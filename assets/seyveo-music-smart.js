@@ -953,19 +953,23 @@
   const ua=w.navigator.userAgent||'',apple=/iPhone|iPad|iPod|Macintosh/i.test(ua)||w.navigator.platform==='MacIntel',android=/Android/i.test(ua);
   const outputGlyphs={
    airplay:'<path d="M5.2 18.1a9.1 9.1 0 1 1 13.6 0M7.4 15.9a6 6 0 1 1 9.2 0M9.6 13.7a3 3 0 1 1 4.8 0"/><path fill="currentColor" stroke="none" d="M12 14.8 5.7 22h12.6Z"/>',
-   cast:'<path d="M3 8V5a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6M3 12a7 7 0 0 1 7 7M3 16a3 3 0 0 1 3 3"/><circle cx="3" cy="19" r="1" fill="currentColor" stroke="none"/>',
-   speaker:'<path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor" stroke="none"/><path d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/>'
+   cast:'<path d="M3 8V5a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6M3 12a7 7 0 0 1 7 7M3 16a3 3 0 0 1 3 3"/><circle cx="3" cy="19" r="1" fill="currentColor" stroke="none"/>'
   };
   const graphOutput=()=>!!w.SEYVEO_MOBILE_AUDIO?.active?.();
-  const outputKind=()=>apple?'airplay':android&&typeof audio.remote?.prompt==='function'&&!graphOutput()?'cast':'speaker';
+  const outputKind=()=>{
+   if(graphOutput()||audio.disableRemotePlayback)return null;
+   if(apple&&typeof audio.webkitShowPlaybackTargetPicker==='function')return 'airplay';
+   if(!apple&&typeof audio.remote?.prompt==='function')return 'cast';
+   return null;
+  };
   const canSink=()=>!graphOutput()&&typeof audio.setSinkId==='function'&&!!mediaDevices;
   const setOutputSink=id=>{d.dispatchEvent(new w.CustomEvent('seyveo:output-changing'));return audio.setSinkId(id)};
   function paintOutput(){
    if(!output)return;
    const kind=outputKind(),svg=output.querySelector('svg');
+   output.hidden=!kind;if(!kind){delete output.dataset.outputKind;return;}
    if(output.dataset.outputKind!==kind){output.dataset.outputKind=kind;if(svg)svg.innerHTML=outputGlyphs[kind]}
-   output.hidden=false;
-   const label=kind==='airplay'?'AirPlay и вывод звука':kind==='cast'?'Трансляция и вывод звука':'Устройство воспроизведения';
+   const label=kind==='airplay'?'AirPlay':'Трансляция звука';
    output.title=label;output.setAttribute('aria-label',label);
   }
   function outputHelp(){
@@ -993,10 +997,11 @@
    if(mode==='output'&&dialog?.open)message(outputHelp());
   }
   output?.addEventListener('click',()=>{
-   // A Web Audio graph uses the OS route. Do not send an empty facade element to AirPlay.
+   // Do not open a placeholder picker when transmission is unsupported.
+   const kind=outputKind();if(!kind)return;
    if(!graphOutput()){
     if(apple&&typeof audio.webkitShowPlaybackTargetPicker==='function'){try{audio.webkitShowPlaybackTargetPicker();return}catch{}}
-    if(android&&typeof audio.remote?.prompt==='function'){try{Promise.resolve(audio.remote.prompt()).catch(e=>{if(e?.name!=='NotAllowedError'&&e?.name!=='AbortError')outputSheet()});return}catch{}}
+    if(kind==='cast'){try{Promise.resolve(audio.remote.prompt()).catch(e=>{if(e?.name!=='NotAllowedError'&&e?.name!=='AbortError')outputSheet()});return}catch{}}
    }
    outputSheet();
   });
