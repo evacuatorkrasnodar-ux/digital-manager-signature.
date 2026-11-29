@@ -188,3 +188,46 @@ html:root body .sv-delete-standard > .sv-delete-secondary{grid-column:3!importan
 html:root body .sv-delete-standard > .sv-delete-secondary span{display:none!important}
 html:root body .sv-delete-standard button:disabled{opacity:.35!important}
 html:root body .sv-delete-standard button:focus-visible{outline:2px solid #007aff!important;outline-offset:1px!important}
+
+@layer seyveo-bulk-standard{
+/* Music is the canonical selection toolbar. No separate pill or painted buttons. */
+html:root body .sv-delete-standard.sv-delete-standard:not([hidden]){
+ display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px!important;grid-template-rows:44px!important;
+ align-items:center!important;gap:4px!important;box-sizing:border-box!important;width:100%!important;max-width:none!important;
+ min-height:44px!important;height:44px!important;padding:0 10px!important;margin:0!important;
+ background:transparent!important;background-image:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+html:root body .sv-delete-standard.sv-delete-standard.sv-delete-extra:not([hidden]){grid-template-columns:44px minmax(0,1fr) 44px 44px!important}
+html:root body .sv-delete-standard.sv-delete-standard[hidden],html:root body .sv-delete-legacy.sv-delete-legacy{display:none!important}
+html:root body .sv-delete-standard.sv-delete-standard > :is(button,.sv-delete-center) {min-width:0!important;margin:0!important;box-shadow:none!important;background:transparent!important;border:0!important;}
+html:root body .sv-delete-standard.sv-delete-standard > button:not([hidden]){
+ display:grid!important;place-items:center!important;width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;
+ color:#007aff!important;border-radius:0!important;transform:none!important;
+}
+html:root body .sv-delete-standard.sv-delete-standard > button[hidden]{display:none!important}
+html:root body .sv-delete-standard.sv-delete-standard > button svg{width:24px!important;height:24px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.55!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+html:root body .sv-delete-standard.sv-delete-standard > button::before,html:root body .sv-delete-standard.sv-delete-standard > button::after{content:none!important;display:none!important}
+html:root body .sv-delete-standard.sv-delete-standard > .sv-delete-done{grid-column:1!important;grid-row:1!important}
+html:root body .sv-delete-standard.sv-delete-standard > .sv-delete-center{grid-column:2!important;grid-row:1!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;min-height:44px!important;text-align:center!important}
+html:root body .sv-delete-standard.sv-delete-standard .sv-delete-count{display:block!important;position:static!important;width:auto!important;min-width:0!important;margin:0!important;padding:0!important;color:var(--text,var(--sayvi-text,#17191e))!important;font:600 15px/1.1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;white-space:nowrap!important}
+html:root body .sv-delete-standard.sv-delete-standard .sv-delete-all{display:block!important;position:static!important;min-height:22px!important;height:auto!important;width:auto!important;min-width:0!important;margin:0!important;padding:0 6px!important;background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;color:#007aff!important;font:500 13px/1.15 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;white-space:nowrap!important;transform:none!important}
+html:root body .sv-delete-standard.sv-delete-standard > .sv-delete-trash{grid-column:3!important;grid-row:1!important;color:#d93238!important;font-size:0!important}
+html:root body .sv-delete-standard.sv-delete-standard.sv-delete-extra > .sv-delete-trash{grid-column:4!important}
+html:root body .sv-delete-standard.sv-delete-standard > .sv-delete-secondary{grid-column:3!important;grid-row:1!important;font-size:0!important}
+html:root body .sv-delete-standard.sv-delete-standard > .sv-delete-secondary span{display:none!important}
+html:root body .sv-delete-standard.sv-delete-standard button:disabled{opacity:.35!important}
+html:root body .sv-delete-standard.sv-delete-standard button:focus-visible{outline:2px solid #007aff!important;outline-offset:1px!important}
+
+/* Legacy bars are intentionally empty after their real controls are moved. */
+html:root body #svTaskActionCapsule.sv-delete-legacy,
+html:root body .sv-doc-draft-selection-footer.sv-delete-legacy,
+html:root body .sv-doc-list-selection.sv-delete-legacy{display:none!important}
+html:root body .sv-delete-standard.sv-delete-standard .sv-delete-all::before,
+html:root body .sv-delete-standard.sv-delete-standard .sv-delete-all::after{content:none!important;display:none!important}
+html:root body .sv-delete-standard.sv-delete-standard .sv-delete-all:active{background:transparent!important;transform:none!important}
+html:root body .sv-delete-standard.sv-delete-standard .sv-delete-count{flex:none!important;overflow:visible!important}
+html:root body #svAllTasksView > #svTaskSelectionHead.sv-delete-standard:not([hidden]){flex:0 0 44px!important}
+html:root body #svcpWorkChatScreen #svcpWorkHistory #svcpWorkHistorySelection.sv-delete-standard:not([hidden]){position:relative!important;inset:auto!important;transform:none!important;flex:0 0 44px!important}
+
+}
