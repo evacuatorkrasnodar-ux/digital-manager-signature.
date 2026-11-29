@@ -11,7 +11,7 @@ if(!screen||!field||!results||!closeButton||!trigger)return;
 let active=false,previousFocus=null,previousOverflow='',searchEpoch=0,liveMatches=[];
 let preparedPlan=null,vaultSearchTimer=null,radioRequest=null,publicRequest=null;
 let publicSources=[];
-let knowledgeTimer=null,knowledgeRequest=null;
+let knowledgeTimer=null,knowledgeRequest=null,catalogRequest=null;
 const knowledgeCache=new Map();
 const KNOWLEDGE_CONSENT='seyveo-live-knowledge-consent-v1';
 const radioContext=()=>location.hash==='#sayvi-music'&&document.getElementById('sayviMusicPage')?.dataset.musicView==='radio';
@@ -26,7 +26,7 @@ function dockAvailable(){
 }
 function cancelRadioSearch(){radioRequest?.abort();radioRequest=null}
 function cancelPublicSearch(){publicRequest?.abort();publicRequest=null;publicSources=[];}
-function cancelKnowledge(){if(knowledgeTimer!==null)clearTimeout(knowledgeTimer);knowledgeTimer=null;knowledgeRequest?.abort();knowledgeRequest=null;}
+function cancelKnowledge(){if(knowledgeTimer!==null)clearTimeout(knowledgeTimer);knowledgeTimer=null;knowledgeRequest?.abort();knowledgeRequest=null;catalogRequest?.abort();catalogRequest=null;}
 const normalize=value=>String(value||'').toLocaleLowerCase('ru-RU').replace(/ё/g,'е').trim().replace(/\s+/g,' ');
 const makeMatch=query=>window.SEYVEO_SEARCH_MATCH?.prepare(query)||((value)=>normalize(value).includes(query)?72:0);
 const nice=value=>String(value||'').replace(/[\u0000-\u001f\u007f]/g,' ').trim();
@@ -467,24 +467,139 @@ function compactKnowledgeExtract(value){
  const stop=slice.lastIndexOf(' ');
  return slice.slice(0,stop>180?stop:260).replace(/[,;:.\s]+$/u,'')+'…';
 }
-let lastMusicBrainz=0;
-async function loadAlbums(entity,signal){
- if(!/^Q\d+$/.test(entity))return [];
+const mbid=value=>typeof value==='string'&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value);
+let nextMusicBrainz=0;
+async function musicbrainz(resource,params,signal){
+ if(signal.aborted)throw Error('aborted');
+ const now=Date.now(),slot=Math.max(now,nextMusicBrainz);
+ nextMusicBrainz=slot+1150;
+ if(slot>now)await new Promise((resolve,reject)=>{
+  const abort=()=>{clearTimeout(timer);reject(Error('aborted'))};
+  const timer=setTimeout(()=>{signal.removeEventListener('abort',abort);resolve()},slot-now);
+  signal.addEventListener('abort',abort,{once:true});
+ });
+ if(signal.aborted)throw Error('aborted');
+ return knowledgeFetch('https://musicbrainz.org/ws/2/'+resource,{...params,fmt:'json'},signal);
+}
+async function loadArtistId(entity,signal){
+ if(!/^Q\d+$/.test(entity))return '';
  const data=await knowledgeFetch('https://www.wikidata.org/w/api.php',{
   action:'wbgetclaims',entity,property:'P434',format:'json',origin:'*'
  },signal);
- const id=data?.claims?.P434?.find(x=>x.rank!=='deprecated')?.mainsnak?.datavalue?.value;
- if(typeof id!=='string'||!(/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id)))return [];
- // At most one MusicBrainz request per second per session.
- const now=Date.now();if(now-lastMusicBrainz<1100)return [];
- lastMusicBrainz=now;
- const releases=await knowledgeFetch('https://musicbrainz.org/ws/2/release-group',{
-  artist:id,type:'album',limit:'40',fmt:'json'
+ const id=data?.claims?.P434?.find(x=>x.rank!=='deprecated'&&mbid(x.mainsnak?.datavalue?.value))?.mainsnak?.datavalue?.value;
+ return mbid(id)?id:'';
+}
+async function catalogPage(id,kind,offset,signal){
+ const albums=kind==='albums';
+ const data=await musicbrainz(albums?'release-group':'recording',{
+  artist:id,limit:'100',offset:String(offset),...(albums?{type:'album'}:{inc:'artist-credits'})
  },signal);
- const rows=Array.isArray(releases?.['release-groups'])?releases['release-groups']:[];
- return rows.filter(x=>x['primary-type']==='Album'&&!(x['secondary-types']||[]).length&&typeof x.title==='string'&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(x.id))
-  .sort((a,b)=>String(b['first-release-date']||'').localeCompare(String(a['first-release-date']||'')))
-  .slice(0,6).map(x=>({title:x.title,year:/^\d{4}/.exec(x['first-release-date']||'')?.[0]||'',url:'https://musicbrainz.org/release-group/'+x.id}));
+ const key=albums?'release-groups':'recordings';
+ if(!Array.isArray(data[key]))throw Error('catalog-invalid');
+ const rows=data[key],count=Number(data[albums?'release-group-count':'recording-count']);
+ return {rows:rows.filter(x=>mbid(x.id)&&typeof x.title==='string'),next:offset+rows.length,
+  more:rows.length>0&&(Number.isFinite(count)?offset+rows.length<count:rows.length>=100)};
+}
+function localRecording(title,credits,artistName){
+ const names=(Array.isArray(credits)?credits:[]).flatMap(x=>[x.name,x.artist?.name]).filter(Boolean);
+ if(!names.length&&artistName)names.push(artistName);
+ if(!names.length)return null;
+ const matches=(window.SEYVEO_MUSIC?.browseTracks?.()||[]).filter(t=>normalize(t.title)===normalize(title)&&names.some(n=>normalize(n)===normalize(t.artist)));
+ return matches.length===1?matches[0]:null;
+}
+function catalogButton(label,action,cls='sv-knowledge-album'){
+ const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=label;b.addEventListener('click',action);return b;
+}
+function recordingRow(record,artistName){
+ const title=String(record.title||record.recording?.title||'').trim();
+ const row=document.createElement('div');row.className='sv-catalog-track';
+ const copy=document.createElement('div');copy.className='sv-catalog-track-copy';
+ copy.append(knowledgeText('strong',title||'Без названия'));
+ const credit=record['artist-credit']||record.recording?.['artist-credit']||[];
+ const local=localRecording(title,credit,artistName);
+ const duration=Number(record.length||record.recording?.length)||0;
+ const time=duration?Math.floor(duration/60000)+':'+String(Math.floor(duration/1000)%60).padStart(2,'0'):'';
+ if(time)copy.append(knowledgeText('small',time));
+ row.append(copy);
+ if(local){
+  const play=document.createElement('button');play.type='button';play.className='sv-catalog-play';
+  play.setAttribute('aria-label','Воспроизвести '+title);
+  play.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+  play.addEventListener('click',()=>{close();window.SEYVEO_MUSIC?.playIndexFromSearch?.(local.index)});
+  row.append(play);
+ }else row.append(knowledgeText('small','В каталоге','sv-catalog-unavailable'));
+ return row;
+}
+async function albumTracks(album,signal){
+ const data=await musicbrainz('release',{ 'release-group':album.id,status:'official',limit:'100',inc:'media'},signal);
+ const releases=(Array.isArray(data.releases)?data.releases:[]).filter(x=>mbid(x.id));
+ if(!releases.length)return [];
+ // Use one actual official edition, not duplicate tracks from every reissue.
+ const release=releases.sort((a,b)=>String(a.date||'9999').localeCompare(String(b.date||'9999')))[0];
+ const full=await musicbrainz('release/'+release.id,{inc:'recordings+artist-credits'},signal);
+ return (Array.isArray(full.media)?full.media:[]).flatMap(m=>Array.isArray(m.tracks)?m.tracks:[]);
+}
+function catalogSection(card){
+ const section=document.createElement('section');section.className='sv-catalog';
+ const artistName=compactKnowledgeTitle(card),id=card.artistId;
+ const current=()=>active&&section.isConnected;
+ const controller=new AbortController();
+ catalogRequest?.abort();catalogRequest=controller;
+ const signal=controller.signal;
+ function addList(kind,label){
+  const details=document.createElement('details');details.className='sv-catalog-list';
+  const summary=knowledgeText('summary',label);details.append(summary);
+  const items=document.createElement('div');items.className='sv-catalog-items';
+  const status=knowledgeText('p','','sv-catalog-status');status.setAttribute('role','status');
+  let offset=0,more=true,loading=false,loaded=false;
+  const seen=new Set();
+  const next=catalogButton('Показать ещё',()=>void load(),'sv-catalog-more');
+  next.hidden=true;details.append(items,status,next);section.append(details);
+  async function load(){
+   if(loading||!more||!current()||signal.aborted)return;
+   loading=true;next.hidden=true;status.textContent='Загружаю…';
+   try{
+    const page=await catalogPage(id,kind,offset,signal);
+    if(!current()||signal.aborted)return;
+    offset=page.next;more=page.more;loaded=true;
+    const rows=page.rows.filter(x=>!seen.has(x.id));
+    if(kind==='albums')rows.sort((a,b)=>String(b['first-release-date']||'').localeCompare(String(a['first-release-date']||'')));
+    for(const entry of rows){
+     seen.add(entry.id);
+     if(kind==='songs'){items.append(recordingRow(entry,artistName));continue;}
+     const album=document.createElement('details');album.className='sv-catalog-album';
+     const year=/^\d{4}/.exec(entry['first-release-date']||'')?.[0]||'';
+     album.append(knowledgeText('summary',entry.title+(year?' · '+year:'')));
+     const tracks=document.createElement('div');tracks.className='sv-catalog-album-tracks';album.append(tracks);
+     let fetched=false,busy=false;
+     album.addEventListener('toggle',async()=>{
+      if(!album.open||fetched||busy||signal.aborted)return;
+      busy=true;tracks.replaceChildren(knowledgeText('p','Загружаю песни…','sv-catalog-status'));
+      try{
+       const songs=await albumTracks(entry,signal);
+       if(!current()||signal.aborted)return;
+       tracks.replaceChildren();
+       if(!songs.length)tracks.append(knowledgeText('p','Список песен этой записи отсутствует в источнике.','sv-catalog-status'));
+       for(const song of songs)tracks.append(recordingRow(song,artistName));
+       fetched=true;
+      }catch{if(current()&&!signal.aborted)tracks.replaceChildren(knowledgeText('p','Не удалось загрузить. Закрой и открой альбом ещё раз.','sv-catalog-status'))}
+      finally{busy=false}
+     });
+     items.append(album);
+    }
+    status.textContent=seen.size?'':more?'':'В источнике пока нет записей.';
+    next.hidden=!more;
+   }catch{if(current()&&!signal.aborted){status.textContent='Каталог временно недоступен.';next.textContent='Повторить';next.hidden=false}}
+   finally{loading=false}
+  }
+  details.addEventListener('toggle',()=>{if(details.open&&!loaded)void load()});
+  return details;
+ }
+ const albums=addList('albums','Все альбомы');
+ addList('songs','Все песни');
+ section.append(knowledgeText('p','Воспроизведение — из вашей медиатеки. Остальное пока доступно как каталог.','sv-catalog-status'));
+ section.append(knowledgeLink('MusicBrainz · источник каталога','https://musicbrainz.org/artist/'+id,'sv-knowledge-credit'));
+ return section;
 }
 function knowledgeLink(label,url,cls=''){
  const a=document.createElement('a');a.textContent=label;a.href=url;
@@ -514,20 +629,7 @@ function drawKnowledge(group,card){
  credits.append(knowledgeLink('Подробнее · Википедия',card.source));
  if(card.image&&card.imagePage)credits.append(knowledgeLink(card.photoCredit?'Фото · '+card.photoCredit:'Фото · автор и лицензия',card.imagePage));
  article.append(credits);
- if(card.albums?.length){
-  article.append(knowledgeText('h4','Альбомы','sv-knowledge-album-heading'));
-  const albums=document.createElement('div');albums.className='sv-knowledge-albums';
-  const albumRow=album=>knowledgeLink(album.title+(album.year?' · '+album.year:''),album.url,'sv-knowledge-album');
-  for(const album of card.albums.slice(0,3))albums.append(albumRow(album));
-  article.append(albums);
-  if(card.albums.length>3){
-   const more=document.createElement('details');more.className='sv-knowledge-more';
-   const summary=knowledgeText('summary','Ещё альбомы');more.append(summary);
-   for(const album of card.albums.slice(3))more.append(albumRow(album));
-   article.append(more);
-  }
-  article.append(knowledgeLink('MusicBrainz · дискография','https://musicbrainz.org/','sv-knowledge-credit'));
- }
+ if(card.artistId)article.append(catalogSection(card));
  group.append(article);
 }
 function scheduleKnowledge(raw){
@@ -555,10 +657,11 @@ function scheduleKnowledge(raw){
    if(!card){if(music)group.replaceChildren(note('В музыкальных источниках совпадений нет. Другие вопросы — в чате Сэйви.'));else group.remove();return;}
    drawKnowledge(group,card);
    await Promise.all([
-    (async()=>{if(card.image)return;try{const photo=await loadKnowledgePhoto(card.entity,controller.signal);if(photo&&current()){Object.assign(card,photo);drawKnowledge(group,card)}}catch{}})(),
-    (async()=>{try{card.albums=await loadAlbums(card.entity,controller.signal);if(current()&&card.albums?.length)drawKnowledge(group,card)}catch{}})()
+    (async()=>{if(card.image)return;try{const photo=await loadKnowledgePhoto(card.entity,controller.signal);if(photo&&current())Object.assign(card,photo)}catch{}})(),
+    (async()=>{try{card.artistId=await loadArtistId(card.entity,controller.signal)}catch{}})()
    ]);
    if(!current())return;
+   drawKnowledge(group,card);
    if(knowledgeCache.size>=24)knowledgeCache.delete(knowledgeCache.keys().next().value);
    knowledgeCache.set(key,card);
   }catch{if(current())group.replaceChildren(note('Справочная информация временно недоступна.'))}
