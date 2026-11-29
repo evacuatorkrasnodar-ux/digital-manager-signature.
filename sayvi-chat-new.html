@@ -2297,7 +2297,7 @@ html:root[data-theme="light"] body main #sayviMessages .turn[data-role="assistan
 <main>
 <nav id="sayviTopActions" aria-label="Навигация чата">
  <a class="sv-top-action" id="sayviBack" href="./index.html" aria-label="Назад на Главную"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg></a>
- <button class="sv-top-action" id="sayviHistoryTop" type="button" aria-label="История разговоров" aria-controls="sayviHistory" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.8 11.4a8.2 8.2 0 1 1 2.4 6M3.8 6.6v4.8h4.8M12 7.3V12l3.2 2"/></svg></button>
+ <button class="sv-top-action" id="sayviHistoryTop" type="button" aria-label="История чатов" aria-controls="sayviHistory" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.8 11.4a8.2 8.2 0 1 1 2.4 6M3.8 6.6v4.8h4.8M12 7.3V12l3.2 2"/></svg></button>
 </nav>
 <div id="sayviMessages" role="log" aria-label="Переписка"></div>
 <div id="sayviSpeechBar" role="group" aria-label="Голосовой ввод" hidden>
@@ -2323,25 +2323,25 @@ html:root[data-theme="light"] body main #sayviMessages .turn[data-role="assistan
  <button type="button" id="sayviAttachFile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12.8 13.5 7a3.4 3.4 0 0 1 4.8 4.8l-7.2 7.3a5.2 5.2 0 0 1-7.4-7.3l7.7-7.7"/></svg><span>Добавить фото или файл</span></button>
  <button type="button" id="sayviDrawIdea"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 17.8c2-1.4 4.1-5.7 6.3-5.7 2.1 0 .1 4.3 2 4.3 1.1 0 2.6-2.2 4.2-2.2 1.2 0 .3 2.2 2.9 1.7M16.5 6.1l2.8-2.8 1.8 1.8-2.8 2.8-3 1.1z"/></svg><span>Нарисовать мысль</span></button>
 </div>
-<section id="sayviHistory" aria-label="История разговоров" hidden>
+<section id="sayviHistory" aria-label="История чатов" hidden>
  <div class="history-shell">
   <div class="sv-history-chrome">
-  <div class="history-head"><button id="sayviHistoryClose" type="button" aria-label="Назад в чат" title="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg></button><strong>История</strong><button id="sayviHistoryMenuButton" type="button" aria-label="Меню истории" aria-expanded="false" aria-controls="sayviHistoryMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>
-  <div id="sayviHistorySelection" class="sv-delete-standard" hidden><button id="sayviHistoryDone" class="sv-delete-done" type="button" aria-label="Закончить выбор"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg></button><div class="sv-delete-center"><span id="sayviHistorySelectionCount" class="sv-delete-count" aria-live="polite">Выбрано: 0</span><button id="sayviHistorySelectAll" class="sv-delete-all" type="button">Выбрать все</button></div><button id="sayviHistoryDeleteSelected" class="sv-delete-trash" type="button" aria-label="Удалить выбранные разговоры" title="Удалить выбранные" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4.5h6V7M7 7l.8 12h8.4L17 7M10 10v6m4-6v6"/></svg></button></div>
+  <div class="history-head"><button id="sayviHistoryClose" type="button" aria-label="Назад в чат" title="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg></button><strong>Чаты</strong><button id="sayviHistoryMenuButton" type="button" aria-label="Меню истории" aria-expanded="false" aria-controls="sayviHistoryMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>
+  <div id="sayviHistorySelection" class="sv-delete-standard" hidden><button id="sayviHistoryDone" class="sv-delete-done" type="button" aria-label="Закончить выбор"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg></button><div class="sv-delete-center"><span id="sayviHistorySelectionCount" class="sv-delete-count" aria-live="polite">Выбрано: 0</span><button id="sayviHistorySelectAll" class="sv-delete-all" type="button">Выбрать все</button></div><button id="sayviHistoryDeleteSelected" class="sv-delete-trash" type="button" aria-label="Удалить выбранные чаты" title="Удалить выбранные" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4.5h6V7M7 7l.8 12h8.4L17 7M10 10v6m4-6v6"/></svg></button></div>
   <div id="sayviHistoryMenu" class="sv-history-menu" hidden>
    <button id="sayviHistoryFind" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m16 16 4.2 4.2"/></svg><span>Найти</span></button>
-   <button id="sayviHistorySelect" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="m7.7 12 2.8 2.8 5.8-5.8"/></svg><span>Выбрать разговоры</span></button>
+   <button id="sayviHistorySelect" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="m7.7 12 2.8 2.8 5.8-5.8"/></svg><span>Выбрать чаты</span></button>
    <button id="sayviHistoryClear" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M9 6.5V4h6v2.5M6.6 6.5l.9 13h9l.9-13M10 10.5v5.5M14 10.5v5.5"/></svg><span>Очистить историю</span></button>
   </div>
   
-  <label class="history-search" id="sayviHistorySearchBar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.5"/><path d="m16 16 4.3 4.3"/></svg><input id="sayviHistorySearch" type="search" placeholder="Поиск разговоров" aria-label="Поиск по истории" autocomplete="off"></label>
+  <label class="history-search" id="sayviHistorySearchBar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.5"/><path d="m16 16 4.3 4.3"/></svg><input id="sayviHistorySearch" type="search" placeholder="Поиск чатов" aria-label="Поиск по истории" autocomplete="off"></label>
   </div>
-  <div id="sayviHistoryList" role="region" aria-label="Список разговоров"></div>
+  <div id="sayviHistoryList" role="region" aria-label="Список чатов"></div>
   
  </div>
  <div id="sayviHistoryActions" class="history-action-sheet" hidden>
-  <div class="history-action-inner" role="group" aria-label="Действия с разговором">
-   <button type="button" id="sayviHistoryDelete" data-action="delete"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5h17M9 6.5V4h6v2.5M6.5 6.5l1 13.5h9l1-13.5M10 10.5v6M14 10.5v6"/></svg><span>Удалить разговор</span></button>
+  <div class="history-action-inner" role="group" aria-label="Действия с чатом">
+   <button type="button" id="sayviHistoryDelete" data-action="delete"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5h17M9 6.5V4h6v2.5M6.5 6.5l1 13.5h9l1-13.5M10 10.5v6M14 10.5v6"/></svg><span>Удалить чат</span></button>
   </div>
  </div>
 </section>
@@ -2655,7 +2655,8 @@ html:root[data-theme="light"] body main #sayviMessages .turn[data-role="assistan
   catch(error){status.textContent='Историю не удалось сохранить на этом устройстве.';}
  }
  function snapshot(){
-  return {id:currentId,updated:Date.now(),turns:savedTurns.slice(-120)};
+  const lastAt=savedTurns.reduce((latest,turn)=>Math.max(latest,Number(turn.at)||0),0);
+  return {id:currentId,updated:lastAt||Number(currentId.replace('conversation-',''))||Date.now(),turns:savedTurns.slice(-120)};
  }
  function renderTurns(turns){
   recentVisual=null;recentDocument=null;workingDocument=null;documentFill=null;
@@ -2711,7 +2712,7 @@ html:root[data-theme="light"] body main #sayviMessages .turn[data-role="assistan
  function closeHistoryMenu(){historyMenu.hidden=true;historyMenuButton.setAttribute('aria-expanded','false')}
  function visibleHistoryConversations(){
   const query=historySearch.value.trim().toLocaleLowerCase('ru');
-  return conversationsForHistory().filter(item=>!query||item.turns.some(t=>typeof t.text==='string'&&t.text.toLocaleLowerCase('ru').includes(query)));
+  return conversationsForHistory().filter(item=>!query||chatTitle(item).toLocaleLowerCase('ru').includes(query)||item.turns.some(t=>historyPreview(t).toLocaleLowerCase('ru').includes(query)));
  }
  function updateHistorySelection(){
   const visible=visibleHistoryConversations();
@@ -2765,13 +2766,13 @@ html:root[data-theme="light"] body main #sayviMessages .turn[data-role="assistan
  });
  historyDeleteSelected.addEventListener('click',()=>{
   if(!historySelection.size)return;
-  if(!window.confirm('Удалить выбранные разговоры ('+historySelection.size+') без возможности восстановления?'))return;
+  if(!window.confirm('Удалить выбранные чаты ('+historySelection.size+') без возможности восстановления?'))return;
   const ids=new Set(historySelection);setHistorySelectionMode(false);removeHistoryConversations(ids);
  });
  document.getElementById('sayviHistoryClear').addEventListener('click',()=>{
   closeHistoryMenu();const items=conversationsForHistory();
   if(!items.length)return;
-  if(!window.confirm('Очистить всю историю разговоров ('+items.length+') без возможности восстановления?'))return;
+  if(!window.confirm('Очистить всю историю чатов ('+items.length+') без возможности восстановления?'))return;
   removeHistoryConversations(new Set(items.map(item=>item.id)));
  });
  document.addEventListener('pointerdown',event=>{
@@ -2817,6 +2818,16 @@ html:root[data-theme="light"] body main #sayviMessages .turn[data-role="assistan
   if(/^\[+SEYVEO[-_]/i.test(raw))return 'Ответ Сэйви';
   return raw.replace(/^[-#]+\s*/,'').replace(/\s+/g,' ').slice(0,125);
  }
+ function chatTitle(item){
+  const users=item.turns.filter(t=>t.role==='user'&&t.text?.trim());
+  const greeting=/^(?:(?:сэйви|сейви)[,\s]+)?(?:привет|здравствуй(?:те)?|доброе утро|добрый день|добрый вечер|ghbdtn|здарова|да|нет|ок|хорошо|спасибо|да уж)[!?.\s]*$/iu;
+  const topic=users.find(t=>!greeting.test(t.text.trim()));
+  const weather=item.turns.find(t=>t.role==='assistant'&&/SEYVEO[-_ ]WEATHER/i.test(t.text||''));
+  if(topic)return historyPreview(topic);
+  if(weather)return historyPreview(weather);
+  if(item.turns.some(t=>t.files?.length||t.photos?.length))return 'Чат с вложениями';
+  return users.length?'Чат с Сэйви':historyPreview(item.turns[0]);
+ }
  function renderHistory(){
   const scrollTop=historyList.scrollTop;
   historyList.replaceChildren();
@@ -2829,7 +2840,7 @@ html:root[data-theme="light"] body main #sayviMessages .turn[data-role="assistan
   document.getElementById('sayviHistoryClear').disabled=!hasHistory;
   if(!items.length&&historySelectionMode){setHistorySelectionMode(false);return;}
   if(!items.length){
-   emptyHistory(query?'Ничего не найдено':'Пока нет разговоров',query?'Попробуйте другой запрос.':'Ваши беседы с Сэйви будут появляться здесь.');
+   emptyHistory(query?'Ничего не найдено':'Пока нет чатов',query?'Попробуйте другой запрос.':'Здесь будут сохранённые чаты с Сэйви.');
    return;
   }
   let lastGroup='';
@@ -2839,18 +2850,17 @@ html:root[data-theme="light"] body main #sayviMessages .turn[data-role="assistan
     const heading=document.createElement('div');heading.className='history-group-title';
     heading.textContent=group;historyList.append(heading);lastGroup=group;
    }
-   const firstTurn=item.turns.find(t=>t.role==='user');
    const lastTurn=item.turns[item.turns.length-1];
-   const first=firstTurn?.text?.trim()?historyPreview(firstTurn):(/SEYVEO[-_ ]WEATHER/i.test(lastTurn?.text||'')?historyPreview(lastTurn):'Разговор с Сэйви');
+   const first=chatTitle(item);
    const last=historyPreview(lastTurn);
    const row=document.createElement('div');row.className='history-row';
    const open=document.createElement('button');open.className='history-item';open.type='button';
    const name=document.createElement('span');name.className='history-item-title';name.textContent=first.replace(/\s+/g,' ').slice(0,120);
    const sub=document.createElement('div');sub.className='history-item-subtitle';
-   const detail=document.createElement('span');detail.textContent=(first===last&&/SEYVEO[-_ ]WEATHER/i.test(lastTurn?.text||'')?'Метеостанция Сэйви':last).replace(/\s+/g,' ').slice(0,125);
+   const detail=document.createElement('span');detail.textContent=(first===last?'Продолжить чат':last).replace(/\s+/g,' ').slice(0,125);
    const time=document.createElement('time');time.className='history-item-time';time.textContent=historyTime.format(date);
    sub.append(detail,time);open.append(name,sub);
-   open.setAttribute('aria-label','Открыть разговор: '+name.textContent);
+   open.setAttribute('aria-label','Открыть чат: '+name.textContent);
    open.addEventListener('click',()=>{
     if(historySelectionMode){
      if(historySelection.has(item.id))historySelection.delete(item.id);else historySelection.add(item.id);
@@ -2877,8 +2887,8 @@ html:root[data-theme="light"] body main #sayviMessages .turn[data-role="assistan
     row.addEventListener('click',event=>{if(!open.contains(event.target))open.click()});
     historyList.append(row);continue;
    }
-   const remove=document.createElement('button');remove.type='button';remove.className='sv-history-row-trash';remove.setAttribute('aria-label','Удалить разговор: '+name.textContent);remove.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M9 6.5V4h6v2.5M6.6 6.5l.9 13h9l.9-13M10 10.5v5.5M14 10.5v5.5"/></svg>';
-   remove.addEventListener('click',()=>{if(window.confirm('Удалить этот разговор без возможности восстановления?'))removeHistoryConversations(new Set([item.id]));});
+   const remove=document.createElement('button');remove.type='button';remove.className='sv-history-row-trash';remove.setAttribute('aria-label','Удалить чат: '+name.textContent);remove.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M9 6.5V4h6v2.5M6.6 6.5l.9 13h9l.9-13M10 10.5v5.5M14 10.5v5.5"/></svg>';
+   remove.addEventListener('click',()=>{if(window.confirm('Удалить этот чат без возможности восстановления?'))removeHistoryConversations(new Set([item.id]));});
    row.append(open,remove);historyList.append(row);
    let startX=0,startY=0,tracking=false,suppressClick=false;
    open.addEventListener('pointerdown',e=>{if(e.button!==0)return;startX=e.clientX;startY=e.clientY;tracking=true;suppressClick=false;});
@@ -2918,7 +2928,7 @@ html:root[data-theme="light"] body main #sayviMessages .turn[data-role="assistan
  document.getElementById('sayviHistoryDelete').addEventListener('click',()=>{
   const id=historySelected;if(!id)return;
   // Destructive action requires explicit confirmation.
-  if(!window.confirm('Удалить этот разговор без возможности восстановления?'))return;
+  if(!window.confirm('Удалить этот чат без возможности восстановления?'))return;
   if(id===currentId){
    if(active){active.abort();active=null;updateControls()}
    currentId='conversation-'+Date.now();savedTurns=[];historyTurns.length=0;recentDocument=null;
