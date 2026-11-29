@@ -10764,7 +10764,7 @@ html:root body #svSoundLabDialog{position:fixed!important;inset:0!important;marg
 #svSoundLabBack svg{width:17px;height:17px}#svSoundLabBack:active{transform:none!important;box-shadow:none!important}
 #svSoundLabFrame{display:block;flex:1 1 0;width:100%;height:0;min-height:0;border:0;background:#f5f6f8}
 </style>
-<dialog id="svSoundLabDialog" aria-labelledby="svSoundLabTitle"><div id="svSoundLabHeader"><button id="svSoundLabBack" type="button" aria-label="Назад в плеер"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><strong id="svSoundLabTitle">Sound Lab Pro<small id="svSoundLabBuild" style="display:block;font-size:10px;font-weight:450;letter-spacing:.04em;color:#697786;margin-top:3px">ADAPTIVE · R11</small></strong><span aria-hidden="true"></span></div></dialog>
+<dialog id="svSoundLabDialog" aria-labelledby="svSoundLabTitle"><div id="svSoundLabHeader"><button id="svSoundLabBack" type="button" aria-label="Назад в плеер"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><strong id="svSoundLabTitle">Sound Lab Pro<small id="svSoundLabBuild" style="display:block;font-size:10px;font-weight:450;letter-spacing:.04em;color:#697786;margin-top:3px">ADAPTIVE · R12</small></strong><span aria-hidden="true"></span></div></dialog>
 <script id="svEmbeddedSoundLabInit">
 
 function mountSoundLab(labRoot,pauseMainPlayer,isOpen){'use strict';
@@ -12073,6 +12073,30 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  @media(horizontal-viewport-segments:3){.sv-lab-dock-slot .sv-lab-env-dock{width:min(780px,calc(env(viewport-segment-width 1 0,100vw) - 24px))}}
  @media(prefers-reduced-motion:reduce){.sv-lab-dock-slot .sv-lab-env-mode{transition:none}}
  `;labRoot.append(r11Style);
+ // R12: overlay the actual glass capsule, not a reserved bottom strip.
+ // Keep the technical disclosure in the workspace so it stays readable.
+ controlColumn.append(labFooter);
+ const r12Style=document.createElement('style');r12Style.textContent=`
+ :host{position:relative!important;--sv-lab-dock-clearance:calc(76px + env(safe-area-inset-bottom,0px))}
+ .sv-lab-scroll{flex:1 1 0;scroll-padding-bottom:var(--sv-lab-dock-clearance)}
+ .sv-lab-dock-slot{position:absolute!important;inset:auto 0 0!important;z-index:20;pointer-events:none;background:transparent!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+ .sv-lab-dock-slot .sv-lab-env-dock{pointer-events:none}
+ .sv-lab-dock-slot .sv-lab-env-modes,.sv-lab-dock-slot .sv-lab-env-mic{pointer-events:auto}
+ .sv-lab-dock-slot .sv-lab-env-modes{background:linear-gradient(155deg,rgba(255,255,255,.62),rgba(224,231,236,.36))!important;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+ .sv-lab-dock-slot .sv-lab-env-mic{background:linear-gradient(150deg,rgba(255,255,255,.66),rgba(226,232,237,.38))}
+ .sv-lab-dock-slot .sv-lab-env-mic[aria-pressed=true]{background:rgba(222,235,247,.82)}
+ .sv-lab-responsive{padding-bottom:var(--sv-lab-dock-clearance)!important}
+ .sv-lab-responsive .sv-lab-column>.footer{margin:8px 0!important;padding:4px 2px;font-size:10px;line-height:1.45;max-height:none!important;overflow:visible!important}
+ @media(min-width:1180px) and (min-height:640px){
+ .sv-lab-responsive{grid-template-rows:auto minmax(0,1fr)!important;padding-bottom:0!important}
+ .sv-lab-column{padding-bottom:var(--sv-lab-dock-clearance);scroll-padding-bottom:var(--sv-lab-dock-clearance)}
+ }
+ @media(horizontal-viewport-segments:2),(horizontal-viewport-segments:3){
+ .sv-lab-responsive{height:auto!important;grid-template-rows:auto auto auto auto!important;padding-bottom:var(--sv-lab-dock-clearance)!important}
+ .sv-lab-column{padding-bottom:0}
+ }
+ `;labRoot.append(r12Style);
+
 
 
  $('intelligencePersonal').closest('label').classList.add('sv-lab-car-personal');
