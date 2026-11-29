@@ -93,7 +93,7 @@
  // a second HTML media autoplay request and avoids decoding an entire album.
  let decodeBusy=false;
  async function prepareMixBuffer(file){
-  if(decodeBusy||!routed||ctx?.state!=='running'||!file||!/\.mp3$/i.test(file.name||''))return null;
+  if(decodeBusy||w.SEYVEO_ADAPTIVE_SOUND?.isAnalysisBusy?.()||!routed||ctx?.state!=='running'||!file||!/\.mp3$/i.test(file.name||''))return null;
   decodeBusy=true;
   const context=ctx;
   try{
@@ -111,7 +111,7 @@
     try{const p=context.decodeAudioData(bytes,resolve,reject);if(p?.then)p.then(resolve,reject)}catch(e){reject(e)}
    });
    return ctx===context&&routed&&!d.hidden&&buffer&&buffer.duration>=12&&buffer.duration<=180?buffer:null;
-  }catch{return null}finally{decodeBusy=false}
+  }catch{return null}finally{decodeBusy=false;d.dispatchEvent(new w.CustomEvent('seyveo:mix-buffer-ready'))}
  }
  function createBufferDeck(buffer){
   if(!routed||ctx?.state!=='running'||!buffer)return null;
@@ -144,5 +144,5 @@
  }
  function deckGain(deck,value){const entry=secondary.get(deck);if(!entry||ctx?.state!=='running')return false;entry.level.gain.value=Math.min(1,Math.max(0,value));return true}
  function releaseDeck(deck){const entry=secondary.get(deck);if(!entry)return;secondary.delete(deck);try{entry.source?.disconnect()}catch{}try{entry.level.disconnect()}catch{}}
- w.SEYVEO_MOBILE_AUDIO=Object.freeze({needsGraph,available:true,active:()=>routed,ready:()=>routed&&ctx?.state==='running',diagnostics:()=>({sampleRate:routed?ctx?.sampleRate??null:null,contextState:routed?ctx?.state??null:null}),prepare,setGain(v,immediate=false){if(!routed||!gain)return false;const target=Math.min(1,Math.max(0,v)),param=gain.gain;try{const now=ctx.currentTime;param.cancelScheduledValues(now);if(immediate||ctx.state!=='running')param.setValueAtTime(target,now);else param.setTargetAtTime(target,now,.006)}catch{param.value=target}return true},createDeck,prepareMixBuffer,createBufferDeck,deckGain,releaseDeck});
+ w.SEYVEO_MOBILE_AUDIO=Object.freeze({needsGraph,available:true,active:()=>routed,ready:()=>routed&&ctx?.state==='running',diagnostics:()=>({sampleRate:routed?ctx?.sampleRate??null:null,contextState:routed?ctx?.state??null:null}),prepare,isDecoding:()=>decodeBusy,setGain(v,immediate=false){if(!routed||!gain)return false;const target=Math.min(1,Math.max(0,v)),param=gain.gain;try{const now=ctx.currentTime;param.cancelScheduledValues(now);if(immediate||ctx.state!=='running')param.setValueAtTime(target,now);else param.setTargetAtTime(target,now,.006)}catch{param.value=target}return true},createDeck,prepareMixBuffer,createBufferDeck,deckGain,releaseDeck});
 })(window);
