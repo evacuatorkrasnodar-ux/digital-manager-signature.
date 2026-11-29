@@ -105,6 +105,7 @@
    return data;
   }
   async function prepareProfile(selected,duration){
+   if(ios&&audio.currentTime<8)return;
    if(pure||!gainAvailable()||!Offline||profileBusy||busy||bridge?.isDecoding?.()||d.hidden||!selected||(cache.has(selected)&&!needsUpgrade(cache.get(selected),duration))||selected.size>MAX_BYTES||(Number.isFinite(duration)&&duration>MAX_SECONDS))return;
    profileBusy=true;const version=generation;
    const valid=()=>!pure&&!d.hidden&&(generation===version||file()===selected);
@@ -222,6 +223,8 @@
    if(long&&d.hidden)return;
    const cached=cache.get(selected);
    if(cached!==undefined&&!needsUpgrade(cached,audio.duration)){perf.cacheHits++;finish(cached,selected,version);return}
+   // Defer new decoding, not cached correction, during track startup.
+   if(ios&&audio.currentTime<8){pending=true;return}
    busy=true;phase='analysing';emit();
    let data=null;
    try{
@@ -276,6 +279,7 @@
   d.addEventListener('seyveo:mix-buffer-ready',()=>sync());
   audio.addEventListener('loadedmetadata',()=>sync());
   audio.addEventListener('playing',()=>sync());
+  audio.addEventListener('timeupdate',()=>{if(pending&&!busy&&!profileBusy&&!d.hidden&&audio.currentTime>=8){pending=false;sync()}});
   d.addEventListener('visibilitychange',()=>{if(!d.hidden)sync()});
   w.SEYVEO_ADAPTIVE_SOUND=Object.freeze({state,setPure,baseVolume:()=>base,profileFor,prepareProfile,gainFor,peakFor,isAnalysisBusy:()=>busy||profileBusy,syncSource:()=>sync(),setBaseVolume,setMixGain,beginHandoff,endHandoff,mixLevel,setFade,setVoiceDuck,playSmooth,pauseSmooth,resetTransportForSource,isPausing:()=>pausing,diagnostics:()=>({transport,pausing,startPending,voiceDuck,fadeStarts,fadePauses,graphEnvelope,analysisLimit:policy.limit(),fastMobile:policy.tier()==='economy',qualityTier:policy.tier(),qualityPasses:policy.passes(),performance:{...perf,stage:analysisStage,budgetMs,busy:busy||profileBusy},profile:lastFile?profiles.get(lastFile)||null:null})});
   sync(true);

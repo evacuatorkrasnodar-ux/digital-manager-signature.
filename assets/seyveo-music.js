@@ -92,6 +92,7 @@ const providers=Object.freeze({
  }
 });
 let tracks=[],localTracks=[],index=-1,url=null,selectVersion=0,queueOpen=false,collectionMode='tracks',radioFallback=false;
+let seekPreview=null,seekTimer=0;
  const isRadio=()=>!!tracks[index]?.radio;
 const chapterAPI=window.SEYVEO_MUSIC_CHAPTERS;
 let chapterFile=null,chapterRows=[],chapterSource='',chapterIndex=-1,chapterJob=0,chapterTimer=0,chapterBusy=false,chapterProgress='',chapterLastTime=-1,chapterScanned=false,chapterReadBusy=false,chapterReadDone=false;
@@ -956,7 +957,7 @@ function mixTick(){
  try{mixDeckLevel(m,engine.mixLevel()*m.inGain*incoming*scale);if(!engine.setMixGain(out*scale)){mixCancel();return}}catch{mixCancel()}
 }
 function mixMaybe(){
- if(mix||mixEngine()?.isPausing?.()||mixRemoteActive()||audio.paused||audio.seeking||document.hidden||audio.playbackRate!==1||page.classList.contains('sv-karaoke-active'))return;
+ if(seekPreview!==null||mix||mixEngine()?.isPausing?.()||mixRemoteActive()||audio.paused||audio.seeking||document.hidden||audio.playbackRate!==1||page.classList.contains('sv-karaoke-active'))return;
  const total=audio.duration,remaining=total-audio.currentTime;
  if(remaining>12)mixAttempt=-1;
  if(remaining>60){cancelBeatTimer();mixPrep=null;releasePreload();return}
@@ -1079,7 +1080,7 @@ function mixHandoffTick(){
 
 function updateTime(){
  const total=!isRadio()&&Number.isFinite(audio.duration)?audio.duration:0;
- const now=Number.isFinite(audio.currentTime)?audio.currentTime:0;
+ const now=seekPreview!==null?seekPreview:Number.isFinite(audio.currentTime)?audio.currentTime:0;
  elapsed.textContent=isRadio()?'LIVE':fmt(now);duration.textContent=isRadio()?'Эфир':total?'−'+fmt(Math.ceil(Math.max(0,total-now))):'0:00';
  seek.max='1000';seek.value=total>0?String(Math.round(now/total*1000)):'0';
  seek.disabled=!total;
@@ -1564,6 +1565,7 @@ function collectionRender(){
 }
 function switchTrack(i,autoplay=false,fromNavigation=false,resumeSeconds=0,mixHandoff=false){
  if(!tracks.length)return false;
+ clearTimeout(seekTimer);seekTimer=0;seekPreview=null;
  const newIndex=((i%tracks.length)+tracks.length)%tracks.length;
  const file=tracks[newIndex];const continuous=audio.ended&&!mixHandoff&&(albumSequence({file,at:newIndex})||!!mixBridge()?.ios);
  let warmUrl=mixHandoff&&mix?.file===file?mix.url:null;if(warmUrl)mix.url=null;if(nextPreload?.file===file&&nextPreload.version===selectVersion){const p=nextPreload;nextPreload=null;warmUrl=p.url;try{p.deck.pause();p.deck.removeAttribute('src');p.deck.load()}catch{}}
@@ -1867,10 +1869,20 @@ player.addEventListener('click',play);
 previous.addEventListener('click',()=>navigateTrack(-1));
 next.addEventListener('click',()=>navigateTrack(1));
 fileInput.addEventListener('change',()=>{ingest(fileInput.files);fileInput.value=''});
+function commitSeek(){
+ clearTimeout(seekTimer);seekTimer=0;
+ if(seekPreview===null)return;
+ const target=seekPreview;seekPreview=null;
+ if(!isRadio()&&Number.isFinite(audio.duration)&&audio.duration>0)try{audio.currentTime=Math.min(target,Math.max(0,audio.duration-.05))}catch{}
+ updateTime();
+}
 seek.addEventListener('input',()=>{
- mixCancel();const duration=audio.duration;
- if(!isRadio()&&Number.isFinite(duration)&&duration>0)audio.currentTime=Number(seek.value)/1000*duration;
+ const total=audio.duration;if(isRadio()||!Number.isFinite(total)||total<=0)return;
+ if(seekPreview===null)mixCancel();
+ seekPreview=Number(seek.value)/1000*total;updateTime();
+ clearTimeout(seekTimer);seekTimer=setTimeout(commitSeek,180);
 });
+for(const event of ['change','touchend','pointerup','blur'])seek.addEventListener(event,commitSeek);
 options.addEventListener('click',event=>{
  const btn=event.target.closest('[data-music-provider]');
  if(btn&&options.contains(btn))providerChoose(btn.dataset.musicProvider);

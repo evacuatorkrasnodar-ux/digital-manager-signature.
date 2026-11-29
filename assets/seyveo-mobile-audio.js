@@ -18,13 +18,14 @@
  const raw={play:host.play.bind(host),pause:host.pause.bind(host),load:host.load.bind(host),get:host.getAttribute.bind(host),remove:host.removeAttribute.bind(host)};
  const getRaw=k=>descriptors[k]?.get.call(host);
  const setRaw=(k,v)=>descriptors[k]?.set?.call(host,v);
- let ctx=null,local=null,node=null,gain=null,transportGain=null,routed=false,gestureAt=0,watch=0,resuming=null,routeEpoch=0,reason='awaiting-gesture',fallbacks=0,backgroundTransfers=0,systemStarts=0,nativeRestore=null;
+ let ctx=null,local=null,node=null,gain=null,transportGain=null,routed=false,gestureAt=0,watch=0,resuming=null,routeEpoch=0,reason='awaiting-gesture',fallbacks=0,backgroundTransfers=0,systemStarts=0,nativeRestore=null,returnJob=null,foregroundReturns=0,returnFailures=0;
  // Feature-detected; older iOS releases need no unsupported API calls.
  try{if(ios&&w.navigator.audioSession)w.navigator.audioSession.type='playback'}catch{}
  const events=['loadstart','loadedmetadata','loadeddata','durationchange','canplay','canplaythrough','play','playing','pause','ended','timeupdate','seeking','seeked','waiting','stalled','suspend','emptied','error','progress','ratechange','volumechange','abort'];
  const emit=()=>d.dispatchEvent(new w.CustomEvent('seyveo:audio-route'));
  const isLocal=src=>typeof src==='string'&&src.indexOf('blob:')===0;
  const stopWatch=()=>{w.clearTimeout(watch);watch=0};
+ function cancelReturn(){if(!returnJob)return;returnJob=null;dropLocal()}
  function dropLocal(){
   if(!local)return;
   try{local.pause();local.removeAttribute('src');local.load()}catch{}
@@ -68,12 +69,13 @@
    // Give WebKit a document-owned media element for its media session.
    local.hidden=true;local.setAttribute('aria-hidden','true');local.setAttribute('playsinline','');host.parentNode.insertBefore(local,host.nextSibling);
    for(const name of events)local.addEventListener(name,()=>{if(routed)host.dispatchEvent(new w.Event(name))});
-   ctx.addEventListener('statechange',()=>{if(!routed)return;if(ctx.state==='running'){reason='web-audio';stopWatch();return}if(!local.paused){if(d.hidden)directFallback('background-interruption');else wake()}});
+   ctx.addEventListener('statechange',()=>{if(!routed)return;if(ctx.state==='running'){reason='web-audio';stopWatch();return}if(!local.paused){if(d.hidden){backgroundTransfers++;directFallback('background-interruption')}else wake()}});
    return true;
   }catch{reason='setup-failed';try{ctx?.close()?.catch(()=>{})}catch{}try{local?.remove()}catch{}ctx=null;local=null;node=null;gain=null;transportGain=null;return false}
  }
  function prepare(){
   if(routed){wake();return true}
+  cancelReturn();
   const src=raw.get('src');
   const recent=Date.now()-gestureAt<900||w.navigator.userActivation?.isActive;
   if(!isLocal(src)){reason='non-local';return false}if(d.hidden){reason='background';return false}if(!recent){if(!fallbacks)reason='awaiting-gesture';return false}
@@ -88,7 +90,7 @@
   local.src=src;emit();return routed;
  }
  function assign(src){
-  nativeRestore=null;
+  cancelReturn();nativeRestore=null;
   if(routed&&isLocal(src)&&ctx?.state==='running'&&!d.hidden){local.src=src;return}
   if(routed){routed=false;++routeEpoch;resuming=null;stopWatch();dropLocal();reason=isLocal(src)?'context-not-ready':'non-local'}
   setRaw('src',src);emit();
@@ -105,28 +107,54 @@
    const retry=error=>{if(!routed||local.getAttribute('src')!==selected)throw error;directFallback('local-play-rejected',false);return raw.play()};
    try{return Promise.resolve(local.play()).catch(retry)}catch(error){return retry(error)}
   }},
-  pause:{configurable:true,value:function(){return routed?local.pause():raw.pause()}},
+  pause:{configurable:true,value:function(){cancelReturn();return routed?local.pause():raw.pause()}},
   load:{configurable:true,value:function(){return routed?local.load():raw.load()}},
   getAttribute:{configurable:true,value:function(k){return routed&&String(k).toLowerCase()==='src'?local.getAttribute(k):raw.get(k)}},
-  removeAttribute:{configurable:true,value:function(k){if(String(k).toLowerCase()==='src')nativeRestore=null;return routed&&String(k).toLowerCase()==='src'?local.removeAttribute(k):raw.remove(k)}}
+  removeAttribute:{configurable:true,value:function(k){if(String(k).toLowerCase()==='src'){cancelReturn();nativeRestore=null}return routed&&String(k).toLowerCase()==='src'?local.removeAttribute(k):raw.remove(k)}}
  });
  try{Object.defineProperties(host,own)}catch{for(const k of Object.keys(own))try{delete host[k]}catch{}w.SEYVEO_MOBILE_AUDIO=Object.freeze({needsGraph,available:false,active:()=>false,diagnostics:()=>({reason:'bridge-install-failed'})});return}
  for(const name of events)host.addEventListener(name,e=>{if(routed&&e.isTrusted)e.stopImmediatePropagation()},true);
- for(const name of ['pointerdown','touchend','click','keydown'])d.addEventListener(name,()=>{gestureAt=Date.now();if(routed&&ctx?.state!=='running')wake()},{capture:true,passive:true});
-  // Prefer the actual document media element on locked/background iOS.
- // Do not automatically start a paused recording or reroute audible native
- // playback when the screen wakes. The next explicit in-app Play can opt in.
- function enterBackground(){if(!ios||!d.hidden||!routed)return;backgroundTransfers++;directFallback('background-native')}
+ // Preserve the graph when iOS keeps it running. Switch only on actual
+ // context interruption, not just because the display was locked.
+ function enterBackground(){cancelReturn();if(!ios||!d.hidden||!routed||ctx?.state==='running')return;backgroundTransfers++;directFallback('background-native')}
+ function recoverForeground(){
+  if(!ios||d.hidden||routed||returnJob||!ctx||!local||getRaw('paused')||getRaw('ended')||nativeRestore)return;
+  const src=raw.get('src');if(!isLocal(src))return;
+  const job={src,epoch:routeEpoch};returnJob=job;
+  const valid=()=>returnJob===job&&!routed&&!d.hidden&&routeEpoch===job.epoch&&raw.get('src')===src&&!getRaw('paused')&&!getRaw('ended');
+  let watchdog=0;
+  const fail=()=>{w.clearTimeout(watchdog);if(returnJob===job){returnFailures++;cancelReturn();emit()}};
+  watchdog=w.setTimeout(fail,4000);
+  // Keep the native stream audible while preparing a silent graph stream.
+  const wait=(event,condition)=>new Promise((resolve,reject)=>{
+   let timer=0;const done=ok=>{local.removeEventListener(event,check);w.clearTimeout(timer);ok?resolve():reject(Error('route not ready'))};
+   const check=()=>{if(!valid())done(false);else if(condition())done(true)};
+   local.addEventListener(event,check);timer=w.setTimeout(()=>done(false),1800);check();
+  });
+  try{const p=gain.gain;p.cancelScheduledValues(ctx.currentTime);p.setValueAtTime(0,ctx.currentTime);transportGain.gain.cancelScheduledValues(ctx.currentTime);transportGain.gain.setValueAtTime(1,ctx.currentTime);local.src=src;
+   Promise.resolve(ctx.resume()).then(()=>wait('loadedmetadata',()=>local.readyState>=1)).then(()=>{
+    if(!valid())throw Error('route changed');
+    const pos=getRaw('currentTime');local.currentTime=Math.min(pos,Math.max(0,local.duration-.05));
+    return Promise.resolve(local.play());
+   }).then(()=>wait('seeked',()=>!local.seeking&&local.readyState>=3)).then(()=>{
+    if(!valid()||ctx.state!=='running'||local.paused)throw Error('route changed');
+    if(Math.abs(local.currentTime-getRaw('currentTime'))>.3)throw Error('route position mismatch');
+    w.clearTimeout(watchdog);returnJob=null;routed=true;++routeEpoch;reason='web-audio';foregroundReturns++;
+    raw.pause();raw.remove('src');raw.load();emit();
+   }).catch(fail);
+  }catch{fail()}
+ }
+ for(const name of ['pointerdown','touchend','click','keydown'])d.addEventListener(name,()=>{gestureAt=Date.now();if(routed&&ctx?.state!=='running')wake();else if(!routed&&!d.hidden)recoverForeground()},{capture:true,passive:true});
  function systemPlay(){
   systemStarts++;
-  if(ios&&(d.hidden||routed&&ctx?.state!=='running')){
+  if(ios&&routed&&ctx?.state!=='running'){
    if(routed)directFallback('system-native',false);
    return raw.play();
   }
   if(routed){wake();return local.play()}
   return raw.play();
  }
- d.addEventListener('visibilitychange',()=>{if(d.hidden)enterBackground();else if(routed&&!local.paused)wake()});
+ d.addEventListener('visibilitychange',()=>{if(d.hidden)enterBackground();else if(routed&&!local.paused)wake();else if(!routed)recoverForeground()});
  w.addEventListener('pagehide',enterBackground);
  const secondary=new WeakMap();
  // Decode only the beginning of an MP3 for the short crossfade. This avoids
@@ -186,5 +214,5 @@
  function rampTransport(from,to,ms){if(!routed||!transportGain||ctx?.state!=='running')return false;const p=transportGain.gain,t=ctx.currentTime;try{p.cancelScheduledValues(t);p.setValueAtTime(Math.max(0,Math.min(1,from)),t);p.linearRampToValueAtTime(Math.max(0,Math.min(1,to)),t+ms/1000);return true}catch{return false}}
  function deckGain(deck,value){const entry=secondary.get(deck);if(!entry||ctx?.state!=='running')return false;entry.level.gain.value=Math.min(1,Math.max(0,value));return true}
  function releaseDeck(deck){const entry=secondary.get(deck);if(!entry)return;secondary.delete(deck);try{entry.source?.disconnect()}catch{}try{entry.level.disconnect()}catch{}}
- w.SEYVEO_MOBILE_AUDIO=Object.freeze({needsGraph,available:true,active:()=>routed,ready:()=>routed&&ctx?.state==='running',diagnostics:()=>({sampleRate:routed?ctx?.sampleRate??null:null,contextState:ctx?.state??null,reason,fallbacks,backgroundTransfers,systemStarts}),ios,prepare,systemPlay,setTransport,rampTransport,isDecoding:()=>decodeBusy,setGain(v,immediate=false){if(!routed||!gain)return false;const target=Math.min(1,Math.max(0,v)),param=gain.gain;try{const now=ctx.currentTime;param.cancelScheduledValues(now);if(immediate||ctx.state!=='running')param.setValueAtTime(target,now);else param.setTargetAtTime(target,now,.006)}catch{param.value=target}return true},createDeck,prepareMixBuffer,createBufferDeck,deckGain,releaseDeck});
+ w.SEYVEO_MOBILE_AUDIO=Object.freeze({needsGraph,available:true,active:()=>routed,ready:()=>routed&&ctx?.state==='running',diagnostics:()=>({sampleRate:routed?ctx?.sampleRate??null:null,contextState:ctx?.state??null,reason,fallbacks,backgroundTransfers,systemStarts,foregroundReturns,returnFailures}),ios,prepare,systemPlay,setTransport,rampTransport,isDecoding:()=>decodeBusy,setGain(v,immediate=false){if(!routed||!gain)return false;const target=Math.min(1,Math.max(0,v)),param=gain.gain;try{const now=ctx.currentTime;param.cancelScheduledValues(now);if(immediate||ctx.state!=='running')param.setValueAtTime(target,now);else param.setTargetAtTime(target,now,.006)}catch{param.value=target}return true},createDeck,prepareMixBuffer,createBufferDeck,deckGain,releaseDeck});
 })(window);
