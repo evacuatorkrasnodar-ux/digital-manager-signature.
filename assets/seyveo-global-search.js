@@ -89,7 +89,7 @@ function routeFor(query){
 const isPrivateQuery = value =>
  /(?:парол|паспорт|договор|переписк|зарплат|клиент|сотрудник|мои?\s+(?:письм|документ|контакт|файл)|наши?\s+(?:данн|запис)|личн|секретн)|(?:^|\s)(?:мой|моя|моё|мои|моей|моего|моих|мной|наши|наш|нашей|наших)(?:\s|$)/iu.test(value);
 
-function searchableRecords(query){
+function searchableRecords(query,ctx={kind:'global'}){
  if(query.length<2)return [];
  const records=[],match=makeMatch(query);
  // Completed tasks live in this SAME local store; their removal/restoration
@@ -138,7 +138,7 @@ function searchableRecords(query){
     meta:'Локальный черновик почты',action:'mail:drafts'});
   }
  }catch{}
- return records.slice(0,18);
+ return records.filter(entry=>scopedRecord(entry,ctx)).slice(0,18);
 }
 /* Decrypt only filenames, only while the user has explicitly unlocked the
    browser-local vault. Never store an index, body, password or plaintext. */
@@ -680,7 +680,7 @@ function render(){
  preparedPlan={raw,route:location.hash,area:currentContext.area||'',detected,lookup};
  const match=makeMatch(query);
  const sectionsFound=(currentContext.kind==='global'?sections:[]).map(x=>({x,score:Math.max(match(x.name),match(x.tags,{fuzzy:false}))})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,5).map(x=>x.x);
- const records=['global','tasks','calendar','mail','life'].includes(currentContext.kind)?searchableRecords(lookup||query).filter(entry=>scopedRecord(entry,currentContext)):[];
+ const records=['global','tasks','calendar','mail','life'].includes(currentContext.kind)?searchableRecords(lookup||query,currentContext):[];
  const musicHits=['global','music'].includes(currentContext.kind)&&!detected?.outsideScope?(window.SEYVEO_MUSIC?.searchTracks?.(lookup||query)||[]):[];
  const trackRecords=Array.isArray(musicHits)?musicHits.slice(0,6).map(hit=>({
   title:hit.title,meta:hit.artist||'Моя музыка',
@@ -816,7 +816,7 @@ function close({restoreFocus=false}={}){
 }
 function visit(action,{reveal=false}={}){
  if(action==='knowledge-enable'){
-  if(consentFor(KNOWLEDGE_CONSENT,'Включить живые карточки? После паузы при вводе публичных названий на главной, в личном пространстве и музыке запрос будет передаваться Википедии. Для дискографии используются Wikidata и MusicBrainz. Личные документы, почта, задачи и история не передаются.')){
+  if(consentFor(KNOWLEDGE_CONSENT,'Включить живые карточки? После паузы при вводе публичных названий на главной и в музыке запрос будет передаваться Википедии. Для дискографии используются Wikidata и MusicBrainz. Личные документы, почта, задачи и история не передаются.')){
    render();
   }
   return;
