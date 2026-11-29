@@ -12362,6 +12362,44 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  .sv-lab-top.sv-lab-header-player.sv-lab-player-narrow .sv-lab-track-artwork svg{width:21px!important;height:21px!important}
  .sv-lab-top.sv-lab-header-player.sv-lab-player-narrow .sv-lab-player-progress{padding-left:43px!important}
  `;labRoot.append(r23Style);
+ // R24: one shared vertical axis; progress is an inset bottom hairline, not a second content row.
+ const r24Style=document.createElement('style');r24Style.textContent=`
+ .sv-lab-top.sv-lab-header-player .transport{
+  grid-template-areas:"title brand right"!important;
+  grid-template-rows:53px!important;
+  align-items:center!important;
+ }
+ .sv-lab-top.sv-lab-header-player .sv-lab-player-center{
+  grid-column:1;grid-row:1;align-self:center;z-index:auto;
+ }
+ .sv-lab-top.sv-lab-header-player .sv-lab-fixed-brand,
+ .sv-lab-top.sv-lab-header-player .sv-lab-player-right{grid-row:1;align-self:center}
+ .sv-lab-top.sv-lab-header-player .sv-lab-player-progress,
+ .sv-lab-top.sv-lab-header-player.sv-lab-player-narrow .sv-lab-player-progress{
+  position:absolute;left:12px;right:12px;bottom:2px;height:9px;
+  padding:0!important;gap:6px;align-items:center;z-index:2;
+  pointer-events:none;
+ }
+ .sv-lab-top.sv-lab-header-player .sv-lab-player-progress #seek{
+  pointer-events:auto;min-height:9px!important;height:9px;opacity:.72;
+ }
+ .sv-lab-top.sv-lab-header-player .sv-lab-player-progress #seek::-webkit-slider-runnable-track{
+  height:1px;background:linear-gradient(to right,#25303b var(--lab-progress,0%),rgba(52,65,78,.16) var(--lab-progress,0%));
+ }
+ .sv-lab-top.sv-lab-header-player .sv-lab-player-progress #seek::-moz-range-track{
+  height:1px;background:linear-gradient(to right,#25303b var(--lab-progress,0%),rgba(52,65,78,.16) var(--lab-progress,0%));
+ }
+ .sv-lab-top.sv-lab-header-player .sv-lab-player-progress #seek::-webkit-slider-thumb{
+  width:7px;height:7px;margin-top:-3px;opacity:0;
+ }
+ .sv-lab-top.sv-lab-header-player .sv-lab-player-progress #seek::-moz-range-thumb{
+  width:7px;height:7px;opacity:0;
+ }
+ .sv-lab-top.sv-lab-header-player .sv-lab-player-progress #seek:not(:disabled):is(:hover,:active,:focus-visible)::-webkit-slider-thumb{opacity:1}
+ .sv-lab-top.sv-lab-header-player .sv-lab-player-progress #seek:not(:disabled):is(:hover,:active,:focus-visible)::-moz-range-thumb{opacity:1}
+ .sv-lab-top.sv-lab-header-player .sv-lab-player-progress #time{color:#4d5963;font-size:9px;line-height:1;text-align:right}
+ .sv-lab-top.sv-lab-header-player>.sv-lab-header-back{margin-top:5px!important}
+ `;labRoot.append(r24Style);
 
 
 
