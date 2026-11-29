@@ -55,7 +55,7 @@ const recentPlayedAt=new Map();
 const infoFor=file=>file?.radio?{title:file.name,artist:(file.city||file.country),display:file.name,album:'SEYVEO RADIO'}:file?(trackDescriptions.get(file)||cleanTrackInfo(fallbackInfo(file))):fallbackInfo(null);
 const safeName=file=>infoFor(file).display;
 const smoothPlay=()=>{if(isRadio())radioWanted=true;return window.SEYVEO_ADAPTIVE_SOUND?.playSmooth?.()??audio.play()};
-const smoothPause=()=>{radioStopRecovery();mixCancel();const engine=window.SEYVEO_ADAPTIVE_SOUND;if(engine?.pauseSmooth)engine.pauseSmooth();else audio.pause()};
+const smoothPause=()=>{radioStopRecovery();if(mix?.phase==='starting')mixCancel();const engine=window.SEYVEO_ADAPTIVE_SOUND;if(engine?.pauseSmooth)engine.pauseSmooth(mixCancel);else{mixCancel();audio.pause()}};
 // Shorten only unambiguous repeated compilation phrases in the player.
 // The original title remains in metadata, collection and media session.
 function setPlayerTitle(value,compact=true){
@@ -920,7 +920,7 @@ function mixTick(){
  try{mixDeckLevel(m,mixEngine().mixLevel()*p);if(!mixEngine().setMixGain(1-p)){mixCancel();return}}catch{mixCancel()}
 }
 function mixMaybe(){
- if(mix||mixRemoteActive()||audio.paused||audio.seeking||document.hidden||audio.playbackRate!==1||page.classList.contains('sv-karaoke-active'))return;
+ if(mix||mixEngine()?.isPausing?.()||mixRemoteActive()||audio.paused||audio.seeking||document.hidden||audio.playbackRate!==1||page.classList.contains('sv-karaoke-active'))return;
  const total=audio.duration,remaining=total-audio.currentTime;
  if(remaining>12)mixAttempt=-1;
  if(remaining>25){mixPrep=null;releasePreload();return}
@@ -1480,7 +1480,7 @@ function switchTrack(i,autoplay=false,fromNavigation=false,resumeSeconds=0,mixHa
  const version=++selectVersion;
  if(!fromNavigation)resetShuffle(file);
  savePosition(true);resetChapters(file);positionFile=null;positionSource='';positionPending=null;
- audio.pause();audio.removeAttribute('src');audio.load();safeRelease();
+ audio.pause();mixEngine()?.resetTransportForSource?.();audio.removeAttribute('src');audio.load();safeRelease();
  radioFallback=false;
   if(file.radio){
    index=newIndex;audio.src=file.stream;
@@ -1794,7 +1794,7 @@ audio.addEventListener('canplay',()=>{restorePosition();updateTime()});
 audio.addEventListener('play',stopChapterScan);
 audio.addEventListener('playing',()=>{mixPrimaryPlaying();stopChapterScan();homeMusicSession=true;const file=tracks[index];if(file&&!file.radio){recentFiles=[file,...recentFiles.filter(item=>item!==file)].slice(0,12);recentPlayedAt.set(file,Date.now());for(const item of recentPlayedAt.keys())if(!recentFiles.includes(item))recentPlayedAt.delete(item);rememberRecent()}updatePlay();sayviMessage('');qualifyDiscoveryListen()});
 audio.addEventListener('pause',()=>{if(mix&&audio.paused&&!audio.ended&&!['handoff','settling'].includes(mix.phase))mixCancel();stopDiscoveryListen();savePosition(true);updatePlay();if(chapterBusy){chapterProgress='Продолжаю анализ сборника…';updateChapterStatus()}else scheduleChapterScan()});
-audio.addEventListener('ended',()=>{stopDiscoveryListen();if(isRadio()){updatePlay();radioRecover('error');sayviMessage(radioWanted&&radioRetry<3?'Эфир прервался. Восстанавливаю…':'Эфир прервался. Нажмите Play для повторного подключения.');return}if(mixFinish())return;if(!navigateTrack(1,true)){savePosition(true);updatePlay();sayviMessage('Сэйви: музыка закончилась. Включить ещё раз?')}});
+audio.addEventListener('ended',()=>{stopDiscoveryListen();if(mixEngine()?.isPausing?.()){mixCancel();updatePlay();return}if(isRadio()){updatePlay();radioRecover('error');sayviMessage(radioWanted&&radioRetry<3?'Эфир прервался. Восстанавливаю…':'Эфир прервался. Нажмите Play для повторного подключения.');return}if(mixFinish())return;if(!navigateTrack(1,true)){savePosition(true);updatePlay();sayviMessage('Сэйви: музыка закончилась. Включить ещё раз?')}});
 audio.addEventListener('error',()=>{mixCancel();stopDiscoveryListen();updatePlay();if(isRadio()){radioRecover('error');sayviMessage(radioWanted&&radioRetry<3?'Восстанавливаю эфир…':'Эфир недоступен. Попробуйте другую станцию.');return}if(index>=0)sayviMessage('Не смогла прочитать эту запись. Возможно, её формат не поддерживается.')});
 /* Screen lock/background can dispatch lifecycle changes.
  * Never stop an actively playing track on pagehide: the OS decides if WebKit
