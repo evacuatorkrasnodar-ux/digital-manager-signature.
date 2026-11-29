@@ -41,9 +41,25 @@
   const analysisLimit=mobile||memory<=4?90:180;
   let profileBusy=false;
   function profileFor(file){return profiles.get(file)||null}
+  // The next deck must use exactly the same correction as the main player.
+  function gainFor(selected){if(pure)return 1;const data=selected&&cache.get(selected);return Number.isFinite(data?.gain)?data.gain:null}
+  async function decodeAnalysis(selected,duration){
+   const full=!!analysis&&Number.isFinite(duration)&&duration<=analysisLimit&&!d.hidden;
+   const context=full?new Offline(2,1,48000):new Offline(1,1,16000);
+   const bytes=await selected.arrayBuffer();
+   const decoded=await new Promise((resolve,reject)=>{
+    try{const p=context.decodeAudioData(bytes,resolve,reject);if(p?.then)p.then(resolve,reject)}catch(e){reject(e)}
+   });
+   const data=(full?analysis.measure(decoded):null)||estimate(decoded);
+   if(analysis&&!d.hidden&&!profiles.has(selected))profiles.set(selected,analysis.profile(decoded));
+   return data;
+  }
   async function prepareProfile(selected,duration){
-   if(!analysis||!Offline||profileBusy||busy||d.hidden||!selected||profiles.has(selected)||selected.size>MAX_BYTES||!Number.isFinite(duration)||duration>analysisLimit)return;
-   profileBusy=true;try{const ctx=new Offline(1,1,16000);const bytes=await selected.arrayBuffer();if(d.hidden)return;const decoded=await ctx.decodeAudioData(bytes);if(!d.hidden)profiles.set(selected,analysis.profile(decoded))}catch{profiles.set(selected,null)}finally{profileBusy=false;if(pending){pending=false;analyse()}}
+   if(pure||!Offline||profileBusy||busy||d.hidden||!selected||cache.has(selected)||selected.size>MAX_BYTES||(Number.isFinite(duration)&&duration>MAX_SECONDS))return;
+   profileBusy=true;
+   try{const data=await decodeAnalysis(selected,duration);cache.set(selected,data)}
+   catch{cache.set(selected,null)}
+   finally{profileBusy=false;if(pending){pending=false;analyse()}}
   }
   const file=()=>w.SEYVEO_MUSIC?.rhythmFile?.()||null;
   const emit=()=>d.dispatchEvent(new w.CustomEvent('seyveo:adaptive-sound'));
@@ -62,7 +78,7 @@
    if(!smooth||audio.paused||Math.abs(target-factor)<.001){factor=target;return apply()}
    const start=factor,at=Date.now();
    ramp=w.setInterval(()=>{
-    const progress=clamp((Date.now()-at)/450);factor=start+(target-start)*progress;
+    const progress=clamp((Date.now()-at)/1800),ease=progress*progress*(3-2*progress);factor=start+(target-start)*ease;
     if(!apply()||progress===1){stopRamp();if(progress!==1){phase='unsupported';factor=1;apply();emit()}}
    },50);return true;
   }
@@ -159,15 +175,7 @@
      if(Number.isFinite(rmsDb))data={rmsDb,gain:10**(clamp(TARGET-rmsDb,MIN_DB,0)/20),sampled:true};
      cache.set(selected,data);
     }else{
-    const full=!!analysis&&audio.duration<=analysisLimit&&!d.hidden;
-    const context=full?new Offline(2,1,48000):new Offline(1,1,16000);
-    const bytes=await selected.arrayBuffer();
-    if(version===generation&&!pure&&file()===selected){
-     const decoded=await new Promise((resolve,reject)=>{
-      try{const p=context.decodeAudioData(bytes,resolve,reject);if(p?.then)p.then(resolve,reject)}catch(e){reject(e)}
-     });
-     data=(full?analysis.measure(decoded):null)||estimate(decoded);if(analysis&&!d.hidden&&!profiles.has(selected))profiles.set(selected,analysis.profile(decoded));cache.set(selected,data);
-    }}
+    data=await decodeAnalysis(selected,audio.duration);cache.set(selected,data);}
    }catch{if(version===generation)cache.set(selected,null)}
    finally{busy=false;if(phase!=='waiting'||version!==generation)finish(data,selected,version);if(pending){pending=false;analyse()}}
   }
@@ -180,8 +188,11 @@
   function sync(force=false){
    const selected=file();
    if(force||selected!==lastFile){
-    lastFile=selected;generation++;result=null;changeGain(1);
-    phase=pure?'pure':!selected?'idle':!gainAvailable()||!Offline?'unsupported':'waiting';emit();
+    lastFile=selected;generation++;result=null;
+    const cached=selected&&!pure?cache.get(selected):undefined;
+    if(cached&&gainAvailable()){result=cached;phase='active';changeGain(cached.gain)}
+    else{changeGain(1);phase=pure?'pure':!selected?'idle':!gainAvailable()||!Offline?'unsupported':cached===null?'limited':'waiting'}
+    emit();
    }
    if(phase==='waiting'&&Number.isFinite(audio.duration)&&audio.duration>0)analyse();
   }
@@ -201,7 +212,7 @@
   audio.addEventListener('loadedmetadata',()=>sync());
   audio.addEventListener('playing',()=>sync());
   d.addEventListener('visibilitychange',()=>{if(!d.hidden)sync()});
-  w.SEYVEO_ADAPTIVE_SOUND=Object.freeze({state,setPure,baseVolume:()=>base,profileFor,prepareProfile,setBaseVolume,setMixGain,mixLevel,setFade,setVoiceDuck,playSmooth,pauseSmooth,resetTransportForSource,isPausing:()=>pausing,diagnostics:()=>({transport,pausing,startPending,voiceDuck,analysisLimit,profile:lastFile?profiles.get(lastFile)||null:null})});
+  w.SEYVEO_ADAPTIVE_SOUND=Object.freeze({state,setPure,baseVolume:()=>base,profileFor,prepareProfile,gainFor,syncSource:()=>sync(),setBaseVolume,setMixGain,mixLevel,setFade,setVoiceDuck,playSmooth,pauseSmooth,resetTransportForSource,isPausing:()=>pausing,diagnostics:()=>({transport,pausing,startPending,voiceDuck,analysisLimit,profile:lastFile?profiles.get(lastFile)||null:null})});
   sync(true);
  }
  return {estimate,install};
