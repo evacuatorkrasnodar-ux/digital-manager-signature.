@@ -1778,9 +1778,9 @@ html:root body #sayviSurfacePage .sv-delete-standard .sv-delete-all{color:#007af
   
   
   
- <button type="button" id="svNowKaraoke" aria-label="Текст песни и караоке" aria-pressed="false" aria-controls="svInlineKaraoke" title="Текст песни"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-5 3v-3H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path fill="currentColor" stroke="none" d="M10.4 8.2C8.3 8.8 7 10.3 7 12.1a1.8 1.8 0 1 0 1.8-1.8h-.1c.3-.7.9-1.2 1.9-1.5l-.2-.6Zm5.4 0c-2.1.6-3.4 2.1-3.4 3.9a1.8 1.8 0 1 0 1.8-1.8h-.1c.3-.7.9-1.2 1.9-1.5l-.2-.6Z"/></svg></button>
-<button type="button" id="svNowOutput" aria-label="Устройство воспроизведения" title="Устройство воспроизведения" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-1M12 12l8 8H4Z"/></svg></button>
-<button type="button" id="svNowQueue" aria-label="Очередь воспроизведения" title="Очередь"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16M4 10h16M4 15h8M4 20h8m4-6 4.5 3-4.5 3z"/></svg></button>
+ <button type="button" id="svNowKaraoke" aria-label="Текст песни и караоке" aria-pressed="false" aria-controls="svInlineKaraoke" title="Текст песни"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.8h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-7.5L6 21v-3.2H5a2 2 0 0 1-2-2v-10a2 2 0 0 1 2-2Z"/><path fill="currentColor" stroke="none" d="M7.3 8h3.8v3.2c0 1.9-1 3-2.8 3.6l-.6-1.1c1-.4 1.5-1 1.5-1.8H7.3Zm5.6 0h3.8v3.2c0 1.9-1 3-2.8 3.6l-.6-1.1c1-.4 1.5-1 1.5-1.8h-1.9Z"/></svg></button>
+<button type="button" id="svNowOutput" aria-label="Устройство воспроизведения" title="Устройство воспроизведения" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.2 18.1a9.1 9.1 0 1 1 13.6 0M7.4 15.9a6 6 0 1 1 9.2 0M9.6 13.7a3 3 0 1 1 4.8 0"/><path fill="currentColor" stroke="none" d="M12 14.8 5.7 22h12.6Z"/></svg></button>
+<button type="button" id="svNowQueue" aria-label="Очередь воспроизведения" title="Очередь"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="4" cy="5.5" r="1.25" fill="currentColor" stroke="none"/><circle cx="4" cy="12" r="1.25" fill="currentColor" stroke="none"/><circle cx="4" cy="18.5" r="1.25" fill="currentColor" stroke="none"/><path d="M9 5.5h11.5M9 12h11.5M9 18.5h11.5"/></svg></button>
 <button type="button" id="svNowRadioMore" class="sv-radio-only-tool" aria-label="Другие действия" aria-expanded="false" aria-controls="svNowMenu" title="Ещё"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="4.5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="19.5" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg></button>
  </div>
  <div id="svNowMenu" class="sv-now-menu" hidden role="region" aria-label="Действия и настройки плеера">
@@ -8165,6 +8165,7 @@ html.sv-music-screen body #sayviMusicPage :is(#sayviMusicSourcesPanel,#sayviMusi
 </style>
 <style id="svNowFinePolish">
 /* Optical alignment only: retain the original 44px hit areas and row positions. */
+#sayviMusicPage[data-music-view="player"] .sv-now-tools > :is(#svNowKaraoke,#svNowOutput,#svNowQueue) > svg{width:21px!important;height:21px!important;flex-basis:21px;stroke-width:1.75!important;stroke-linecap:round;stroke-linejoin:round}
 #sayviMusicPage[data-music-view="player"] .sv-now-tools > button{
  color:rgba(249,250,252,.90)!important;
 }
