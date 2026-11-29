@@ -2247,8 +2247,11 @@ html:root[data-theme="light"] body main #sayviHistory .history-row.is-selected .
 @media(prefers-reduced-transparency:reduce){html:root[data-theme="light"] body main #sayviHistory .sv-history-chrome{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;}}
 /* Native-style editing: same navigation axis, inline text actions, bottom toolbar.
    No floating bulk capsule or second header row. */
-html body main #sayviHistory .history-head > button[hidden],
-html body main #sayviHistory #sayviHistorySelection[hidden]{display:none!important;}
+/* Hidden navigation controls must beat the older high-specificity glass rules. */
+html:root[data-theme][data-theme] body main #sayviHistory#sayviHistory .history-head > :is(#sayviHistoryClose#sayviHistoryClose,#sayviHistoryMenuButton#sayviHistoryMenuButton,#sayviHistorySelectAll,#sayviHistoryDone)[hidden],
+html:root[data-theme][data-theme] body main #sayviHistory#sayviHistory.sv-history-selecting .history-head > :is(#sayviHistoryClose#sayviHistoryClose,#sayviHistoryMenuButton#sayviHistoryMenuButton),
+html body main #sayviHistory #sayviHistorySelection[hidden]{display:none!important;visibility:hidden!important;pointer-events:none!important;}
+
 html body main #sayviHistory.sv-history-selecting .history-head{
  grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;gap:4px!important;
 }
