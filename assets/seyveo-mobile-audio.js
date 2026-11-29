@@ -18,7 +18,7 @@
  const raw={play:host.play.bind(host),pause:host.pause.bind(host),load:host.load.bind(host),get:host.getAttribute.bind(host),remove:host.removeAttribute.bind(host)};
  const getRaw=k=>descriptors[k]?.get.call(host);
  const setRaw=(k,v)=>descriptors[k]?.set?.call(host,v);
- let ctx=null,local=null,node=null,gain=null,routed=false,gestureAt=0,watch=0,blocked=false;
+ let ctx=null,local=null,node=null,gain=null,routed=false,gestureAt=0,watch=0;
  const events=['loadstart','loadedmetadata','loadeddata','durationchange','canplay','canplaythrough','play','playing','pause','ended','timeupdate','seeking','seeked','waiting','stalled','suspend','emptied','error','progress','ratechange','volumechange','abort'];
  const emit=()=>d.dispatchEvent(new w.CustomEvent('seyveo:audio-route'));
  const isLocal=src=>typeof src==='string'&&src.indexOf('blob:')===0;
@@ -30,7 +30,7 @@
  function directFallback(){
   if(!routed)return;
   const src=local.getAttribute('src'),pos=local.currentTime,playing=!local.paused&&!local.ended;
-  stopWatch();routed=false;blocked=true;dropLocal();
+  stopWatch();routed=false;dropLocal();
   if(src){if(pos>0)host.addEventListener('loadedmetadata',function restore(){try{setRaw('currentTime',Math.min(pos,Math.max(0,getRaw('duration')-.05)))}catch{}},{once:true});setRaw('src',src)}
   emit();
   if(playing&&src){try{Promise.resolve(raw.play()).catch(()=>{})}catch{}}
@@ -48,14 +48,13 @@
    for(const name of events)local.addEventListener(name,()=>{if(routed)host.dispatchEvent(new w.Event(name))});
    ctx.addEventListener('statechange',()=>{if(!routed)return;if(ctx.state==='running'){stopWatch();return}if(!local.paused){if(d.hidden)directFallback();else wake()}});
    return true;
-  }catch{try{ctx?.close()?.catch(()=>{})}catch{}ctx=null;local=null;node=null;gain=null;blocked=true;return false}
+  }catch{try{ctx?.close()?.catch(()=>{})}catch{}ctx=null;local=null;node=null;gain=null;return false}
  }
  function prepare(){
   if(routed){wake();return true}
   const src=raw.get('src');
   const recent=Date.now()-gestureAt<900||w.navigator.userActivation?.isActive;
   if(!isLocal(src)||!recent||d.hidden)return false;
-  if(blocked)blocked=false;
   if(!setup())return false;
   const pos=getRaw('currentTime')||0;
   routed=true;
@@ -74,7 +73,12 @@
   if(descriptor.set)own[k].set=v=>{if(k==='src')assign(v);else if(routed)local[k]=v;else setRaw(k,v)};
  }
  Object.assign(own,{
-  play:{configurable:true,value:function(){prepare();return routed?local.play():raw.play()}},
+  play:{configurable:true,value:function(){
+   prepare();if(!routed)return raw.play();
+   const selected=local.getAttribute('src');
+   const retry=error=>{if(!routed||local.getAttribute('src')!==selected)throw error;directFallback();return raw.play()};
+   try{return Promise.resolve(local.play()).catch(retry)}catch(error){return retry(error)}
+  }},
   pause:{configurable:true,value:function(){return routed?local.pause():raw.pause()}},
   load:{configurable:true,value:function(){return routed?local.load():raw.load()}},
   getAttribute:{configurable:true,value:function(k){return routed&&String(k).toLowerCase()==='src'?local.getAttribute(k):raw.get(k)}},
