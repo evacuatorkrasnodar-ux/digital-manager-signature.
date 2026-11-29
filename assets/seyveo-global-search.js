@@ -423,7 +423,7 @@ async function loadKnowledge(q,music,signal){
  const data=await knowledgeFetch(base+'/w/api.php',{
   action:'query',generator:'search',gsrsearch:music?q+(/[а-яё]/iu.test(q)?' музыка':' music'):q,gsrnamespace:'0',gsrlimit:'5',
   prop:'extracts|pageimages|pageterms|pageprops|info',exintro:'1',explaintext:'1',exsentences:'2',exlimit:'max',
-  piprop:'thumbnail|name',pithumbsize:'330',pilicense:'free',wbptterms:'description',
+  piprop:'thumbnail|original|name',pithumbsize:'250',pilicense:'free',wbptterms:'description',
   ppprop:'wikibase_item|disambiguation',inprop:'url',format:'json',formatversion:'2',origin:'*'
  },signal);
  const pages=Array.isArray(data?.query?.pages)?data.query.pages:[];
@@ -435,27 +435,36 @@ async function loadKnowledge(q,music,signal){
  const imagePage=page.pageimage?base+'/wiki/'+encodeURIComponent('File:'+page.pageimage):'';
  return {title:String(page.title||''),description:String(page.terms?.description?.[0]||''),
   extract:String(page.extract||'').slice(0,700),image,imagePage,source,
+  imageFile:String(page.pageimage||''),imageAlternatives:isWikimediaImage(page.original?.source)&&Number(page.original?.width)>0&&page.original.width<=1600&&Number(page.original?.height)>0&&page.original.height<=1600?[page.original.source]:[],
   entity:String(page.pageprops?.wikibase_item||'')};
 }
 // Prefer an image explicitly associated with the selected Wikidata entity.
-async function loadKnowledgePhoto(entity,signal){
- if(!/^Q\d+$/.test(entity))return null;
- const data=await knowledgeFetch('https://www.wikidata.org/w/api.php',{
-  action:'wbgetclaims',entity,property:'P18',format:'json',origin:'*'
- },signal);
- const claims=(data?.claims?.P18||[]).filter(x=>x.rank!=='deprecated').sort((a,b)=>Number(b.rank==='preferred')-Number(a.rank==='preferred'));
- const filename=claims.find(x=>typeof x.mainsnak?.datavalue?.value==='string')?.mainsnak?.datavalue?.value;
- if(!filename)return null;
+async function loadKnowledgePhoto(entity,signal,pageFile=''){
+ let filename=String(pageFile||'');
+ if(/^Q\d+$/.test(entity)){
+  try{
+   const data=await knowledgeFetch('https://www.wikidata.org/w/api.php',{action:'wbgetclaims',entity,property:'P18',format:'json',origin:'*'},signal);
+   const claims=(data?.claims?.P18||[]).filter(x=>x.rank!=='deprecated').sort((a,b)=>Number(b.rank==='preferred')-Number(a.rank==='preferred'));
+   filename=claims.find(x=>typeof x.mainsnak?.datavalue?.value==='string')?.mainsnak?.datavalue?.value||filename;
+  }catch{}
+ }
+ if(!filename||signal.aborted)return null;
  const commons=await knowledgeFetch('https://commons.wikimedia.org/w/api.php',{
-  action:'query',titles:'File:'+filename,prop:'imageinfo',iiprop:'url|mime|extmetadata',
-  iiurlwidth:'330',iiextmetadatafilter:'LicenseShortName|LicenseUrl|Artist',format:'json',formatversion:'2',origin:'*'
+  action:'query',titles:'File:'+filename,prop:'imageinfo',iiprop:'url|mime|size|extmetadata',
+  iiurlwidth:'250',iiextmetadatafilter:'LicenseShortName|LicenseUrl|Artist',format:'json',formatversion:'2',origin:'*'
  },signal);
  const info=commons?.query?.pages?.[0]?.imageinfo?.[0];
- const image=String(info?.thumburl||''),imagePage=String(info?.descriptionurl||'');
+ const imagePage=String(info?.descriptionurl||'');
  const license=String(info?.extmetadata?.LicenseShortName?.value||'');
- if(!isWikimediaImage(image)||!/^https:\/\/commons\.wikimedia\.org\//i.test(imagePage)||!/^image\//i.test(info?.mime||'')||!/(?:CC BY|CC0|public domain|общественное достояние)/i.test(license))return null;
+ if(!/^https:\/\/commons\.wikimedia\.org\//i.test(imagePage)||!/^image\//i.test(info?.mime||'')||!/(?:CC BY|CC0|public domain|общественное достояние)/i.test(license))return null;
+ const candidates=[info?.thumburl];
+ // The source may provide a working original when its thumbnail CDN fails.
+ // Keep original downloads bounded on mobile devices.
+ if(Number(info?.size)>0&&Number(info.size)<=2000000)candidates.push(info.url);
+ const images=[...new Set(candidates.filter(isWikimediaImage))];
+ if(!images.length)return null;
  const author=nice(String(info?.extmetadata?.Artist?.value||'').replace(/<[^>]*>/g,' ')).slice(0,160);
- return {image,imagePage,photoCredit:[author,license].filter(Boolean).join(' · ')};
+ return {image:images[0],imageAlternatives:images.slice(1),imagePage,photoCredit:[author,license].filter(Boolean).join(' · ')};
 }
 function compactKnowledgeTitle(card){
  if(/(?:рок-групп|музыкальн\w* групп|поп-групп|\bband\b)/iu.test(card.description))return card.title.replace(/\s*\((?:группа|музыкальная группа|band)\)$/iu,'');
@@ -624,8 +633,11 @@ function drawKnowledge(group,card){
  const top=document.createElement('div');top.className='sv-knowledge-top';
  if(card.image){
   const photo=knowledgeLink('',card.imagePage||card.source,'sv-knowledge-photo');
-  const img=document.createElement('img');img.src=card.image;img.alt='';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
-  img.addEventListener('error',()=>photo.remove(),{once:true});photo.append(img);top.append(photo);
+  const img=document.createElement('img');img.alt='';img.loading='eager';img.decoding='async';img.referrerPolicy='strict-origin-when-cross-origin';
+  const candidates=[...new Set([card.image,...(card.imageAlternatives||[])].filter(isWikimediaImage))];
+  let at=0;
+  img.addEventListener('error',()=>{if(++at<candidates.length)img.src=candidates[at];else photo.remove()});
+  photo.append(img);top.append(photo);if(candidates.length)img.src=candidates[0];
  }
  const copy=document.createElement('div');copy.className='sv-knowledge-copy';
  copy.append(knowledgeText('h4',compactKnowledgeTitle(card)));
@@ -666,7 +678,10 @@ function scheduleKnowledge(raw){
    if(!card){if(music)group.replaceChildren(note('В музыкальных источниках совпадений нет. Другие вопросы — в чате Сэйви.'));else group.remove();return;}
    drawKnowledge(group,card);
    await Promise.all([
-    (async()=>{if(card.image)return;try{const photo=await loadKnowledgePhoto(card.entity,controller.signal);if(photo&&current())Object.assign(card,photo)}catch{}})(),
+    (async()=>{try{const photo=await loadKnowledgePhoto(card.entity,controller.signal,card.imageFile);if(photo&&current()){
+     // Keep the Commons credit tied to its exact photo, not to another portrait.
+     Object.assign(card,photo);
+    }}catch{}})(),
     (async()=>{try{card.artistId=await loadArtistId(card.entity,controller.signal)}catch{}})()
    ]);
    if(!current())return;
