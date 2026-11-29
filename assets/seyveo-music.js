@@ -747,7 +747,10 @@ function updatePlay(){
 let radioAirState='',radioWanted=false,radioRetry=0,radioTimer=0,radioStable=0;
 function radioStopRecovery(){radioWanted=false;radioRetry=0;clearTimeout(radioTimer);clearTimeout(radioStable);radioTimer=radioStable=0}
 function radioRecover(reason){
- if(!isRadio()||!radioWanted||radioTimer||radioRetry>=3||navigator.onLine===false)return;
+ if(!isRadio()||!radioWanted)return;
+ if(radioRetry>=3){sayviMessage('Эфир недоступен. Нажмите Play для повторного подключения.');return}
+ if(navigator.onLine===false)return;
+ if(radioTimer){if(reason==='stall')return;clearTimeout(radioTimer);radioTimer=0}
  const version=selectVersion,station=tracks[index];const delay=reason==='stall'?8500:Math.min(8000,1000*2**radioRetry);
  radioTimer=setTimeout(()=>{radioTimer=0;if(!radioWanted||version!==selectVersion||tracks[index]!==station)return;
   if(reason==='stall'&&(audio.paused||audio.readyState>=3))return;
@@ -878,13 +881,14 @@ function toggleSources(force){
 
 // Adaptive Mix v1: bounded, local two-deck crossfade. The primary element
 // remains the source of truth for metadata, transport and Media Session.
-let mix=null,mixAttempt=-1,mixPrep=null,nextPreload=null;
+let mix=null,mixAttempt=-1,mixPrep=null,nextPreload=null,preloadFailure=null;
+const mixMetaRequested=new WeakSet();
 function releasePreload(){const p=nextPreload;nextPreload=null;if(!p)return;try{p.deck.pause();p.deck.removeAttribute('src');p.deck.load()}catch{}try{URL.revokeObjectURL(p.url)}catch{}}
 function prepareNext(target){
- if(!target||document.hidden||mixBridge()?.active?.()||mixRemoteActive())return;
+ if(!target||document.hidden||mixBridge()?.active?.()||mixRemoteActive()||(preloadFailure?.file===target.file&&preloadFailure.version===selectVersion))return;
  if(nextPreload?.file===target.file&&nextPreload.version===selectVersion)return;
  releasePreload();let deck,source;
- try{deck=new Audio();deck.preload='auto';deck.volume=0;if(deck.volume!==0)return;source=URL.createObjectURL(target.file);const p={deck,url:source,file:target.file,version:selectVersion};nextPreload=p;deck.addEventListener('loadedmetadata',()=>{if(nextPreload===p)mixEngine()?.prepareProfile?.(p.file,deck.duration)},{once:true});deck.addEventListener('error',()=>{if(nextPreload===p)releasePreload()},{once:true});deck.src=source;deck.load()}catch{if(source)URL.revokeObjectURL(source);nextPreload=null}
+ try{deck=new Audio();deck.preload='auto';deck.volume=0;if(deck.volume!==0)return;source=URL.createObjectURL(target.file);const p={deck,url:source,file:target.file,version:selectVersion};nextPreload=p;deck.addEventListener('loadedmetadata',()=>{if(nextPreload===p)mixEngine()?.prepareProfile?.(p.file,deck.duration)},{once:true});deck.addEventListener('error',()=>{if(nextPreload===p){preloadFailure={file:p.file,version:p.version};releasePreload()}},{once:true});deck.src=source;deck.load()}catch{if(source)URL.revokeObjectURL(source);nextPreload=null;preloadFailure={file:target.file,version:selectVersion}}
 }
 function albumSequence(target){const a=trackDescriptions.get(tracks[index]),b=trackDescriptions.get(target?.file);return !shuffle&&!!a?.album&&a.album===b?.album&&!!a?.artist&&a.artist===b?.artist&&target.at===index+1}
 function mixWindow(target){return window.SEYVEO_AUDIO_ANALYSIS?.transition?.(mixEngine()?.profileFor?.(tracks[index]),mixEngine()?.profileFor?.(target.file))||5.5}
@@ -923,7 +927,7 @@ function mixMaybe(){
  if(mixAttempt===selectVersion||!Number.isFinite(total)||total<20||total>=600||remaining<1.6)return;
  const e=mixEngine(),target=mixTarget();
  if(!target){mixPrep=null;releasePreload();return}
- if(remaining>7){prepareNext(target);if(!trackDescriptions.has(target.file)&&nextPreload?.file===target.file&&!nextPreload.metadataRequested){nextPreload.metadataRequested=true;Promise.resolve(describeTrack(target.file)).then(info=>{if(info)trackDescriptions.set(target.file,info)}).catch(()=>{})}}
+ if(remaining>7){prepareNext(target);if(metadata?.describe&&!trackDescriptions.has(target.file)&&!mixMetaRequested.has(target.file)){mixMetaRequested.add(target.file);Promise.resolve(describeTrack(target.file)).then(info=>{if(info)trackDescriptions.set(target.file,info)}).catch(()=>{})}}
  if(albumSequence(target)||!e?.setMixGain||!e?.mixLevel||!e.state?.().mixAvailable||e.state?.().pure){mixPrep=null;return}
  if(mixBridge()?.ready?.()&&mixBridge()?.prepareMixBuffer&&(mixPrep?.version!==selectVersion||mixPrep?.file!==target.file)){
   const prep={version:selectVersion,file:target.file,buffer:null};mixPrep=prep;
@@ -1472,7 +1476,7 @@ function switchTrack(i,autoplay=false,fromNavigation=false,resumeSeconds=0,mixHa
  const newIndex=((i%tracks.length)+tracks.length)%tracks.length;
  const file=tracks[newIndex];const continuous=audio.ended&&!mixHandoff&&albumSequence({file,at:newIndex});
  let warmUrl=null;if(nextPreload?.file===file&&nextPreload.version===selectVersion){const p=nextPreload;nextPreload=null;warmUrl=p.url;try{p.deck.pause();p.deck.removeAttribute('src');p.deck.load()}catch{}}
- if(!mixHandoff)mixCancel();radioStopRecovery();
+ if(!mixHandoff)mixCancel();preloadFailure=null;radioStopRecovery();
  const version=++selectVersion;
  if(!fromNavigation)resetShuffle(file);
  savePosition(true);resetChapters(file);positionFile=null;positionSource='';positionPending=null;
@@ -1531,7 +1535,7 @@ function play(){
   return;
  }
  if(!audio.paused&&!audio.ended&&!window.SEYVEO_ADAPTIVE_SOUND?.isPausing?.()){smoothPause();return}
- if(isRadio()&&!audio.getAttribute('src'))audio.src=radioFallback?tracks[index].fallback:tracks[index].stream;
+ if(isRadio()){radioStopRecovery();if(!audio.getAttribute('src')||audio.error||audio.ended)audio.src=radioFallback?tracks[index].fallback:tracks[index].stream;}
  const p=smoothPlay();
  if(p&&typeof p.catch==='function')p.catch(()=>{
   sayviMessage('Не удалось начать воспроизведение. Возможно, формат файла не поддерживается этим устройством.');
