@@ -1977,6 +1977,8 @@ function openWorkHistory(){
 function updateWorkHistorySelection(){
  $('svcpWorkHistorySelection').hidden=!workHistorySelecting;
  $('svcpWorkHistoryCount').textContent='Выбрано: '+workHistorySelected.size;
+ const rows=Array.from($('svcpWorkHistoryList')?.querySelectorAll('[data-history-key]')||[]);
+ $('svcpWorkHistorySelectAll').textContent=rows.length&&rows.every(row=>workHistorySelected.has(row.dataset.historyKey))?'Снять все':'Выбрать все';
  $('svcpWorkHistoryDeleteSelected').disabled=workHistorySelected.size===0;
 }
 function toggleWorkHistorySelection(entry){
