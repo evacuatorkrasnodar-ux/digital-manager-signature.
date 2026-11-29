@@ -1618,17 +1618,21 @@ const musicKey=value=>String(value||'').toLocaleLowerCase('ru-RU')
 function searchTracks(query){
  const q=musicKey(query);
  if(!q||q.length<2)return [];
+ const match=window.SEYVEO_SEARCH_MATCH?.prepare(query);
  return localTracks.map((file,i)=>{
   const info=infoFor(file);
   const name=musicKey(info.title),artist=musicKey(info.artist),filename=musicKey(file.name);
   const full=[name,artist,filename].join(' ');
-  let score=0;
-  if(name===q||filename===q)score=100;
+  let score=0,artistScore=0;
+  if(match){
+   artistScore=match(info.artist);
+   score=Math.max(match(info.title),Math.round(artistScore*.85),Math.round(match(full)*.7));
+  }else if(name===q||filename===q)score=100;
   else if(name.startsWith(q))score=80;
   else if(name.includes(q))score=65;
   else if(artist===q)score=55;
   else if(full.includes(q))score=40;
-  return {title:info.title||safeName(file),artist:info.artist||'',index:i,score};
+  return {title:info.title||safeName(file),artist:info.artist||'',index:i,score,artistScore};
  }).filter(item=>item.score>0).sort((a,b)=>b.score-a.score||a.index-b.index).slice(0,12);
 }
 function playIndexFromSearch(trackIndex){
