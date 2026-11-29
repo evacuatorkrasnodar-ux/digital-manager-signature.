@@ -12400,6 +12400,11 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  .sv-lab-top.sv-lab-header-player .sv-lab-player-progress #time{color:#4d5963;font-size:9px;line-height:1;text-align:right}
  .sv-lab-top.sv-lab-header-player>.sv-lab-header-back{margin-top:5px!important}
  `;labRoot.append(r24Style);
+ // R25: inset the artwork from the rounded leading end of the capsule.
+ const r25Style=document.createElement('style');r25Style.textContent=`
+ .sv-lab-top.sv-lab-header-player .sv-lab-player-center{padding-left:10px!important;padding-right:3px!important}
+ .sv-lab-top.sv-lab-header-player.sv-lab-player-narrow .sv-lab-player-center{padding-left:7px!important;padding-right:2px!important}
+ `;labRoot.append(r25Style);
 
 
 
