@@ -1,6 +1,6 @@
 /* SEYVEO audio analysis: bounded local PCM, no upload.
  * BS.1770 K weighting / block gates at 48 kHz, stereo or mono.
- * Sample peak guard (not certified oversampled true peak).
+ * Sample peak and 4x estimated intersample peak guard (not certified).
  * Beat/key estimates are advisory; no time stretching or pitch shifting.
  */
 (function(w,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;if(w)w.SEYVEO_AUDIO_ANALYSIS=Object.freeze(api)})(typeof window==='undefined'?null:window,function(){
@@ -9,6 +9,54 @@
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  const shelf=[1.53512485958697,-2.69169618940638,1.19839281085285,-1.69065929318241,.73248077421585];
  const high=[1,-2,1,-1.99004745483398,.99007225036621];
+ // 4x band-limited interpolation with 24-tap Blackman-windowed sinc.
+ // An engineering estimate at decoded 48 kHz, not a certified BS.1770 meter.
+ const TP_TAPS=24,TP_LEFT=11;
+ const sinc=x=>Math.abs(x)<1e-12?1:Math.sin(Math.PI*x)/(Math.PI*x);
+ const tpFilters=[.25,.5,.75].map(f=>{
+  const h=Array.from({length:TP_TAPS},(_,k)=>{
+   const x=k-TP_LEFT-f,w=.42+.5*Math.cos(Math.PI*x/12)+.08*Math.cos(2*Math.PI*x/12);
+   return sinc(x)*w;
+  });
+  const sum=h.reduce((a,b)=>a+b,0);return h.map(v=>v/sum);
+ });
+ const tpBound=Math.max(...tpFilters.map(h=>h.reduce((a,b)=>a+Math.abs(b),0)));
+ async function truePeak(buffer,samplePeakDb,yieldTask=()=>Promise.resolve()){
+  if(!buffer||buffer.sampleRate!==48000||![1,2].includes(buffer.numberOfChannels)||buffer.duration>180||buffer.duration<.4||!Number.isFinite(samplePeakDb))return null;
+  let peak=10**(samplePeakDb/20);
+  // No extra PCM buffer: only inspect small blocks; skip when the FIR's
+  // absolute-sum bound proves a block cannot exceed the current peak.
+  for(let c=0;c<buffer.numberOfChannels;c++){
+   const data=buffer.getChannelData(c);
+   for(let block=0;block<data.length;block+=256){
+    const end=Math.min(data.length,block+256);let max=0;
+    for(let i=Math.max(0,block-TP_LEFT);i<Math.min(data.length,end+TP_TAPS-TP_LEFT);i++){
+     const v=Math.abs(data[i]);if(!Number.isFinite(v))return null;max=Math.max(max,v);
+    }
+    if(max*tpBound>peak){
+     for(let i=block;i<end;i++){
+      const start=i-TP_LEFT;
+      for(const h of tpFilters){
+       let v=0;
+       if(start>=0&&start+TP_TAPS<=data.length){for(let k=0;k<TP_TAPS;k++)v+=data[start+k]*h[k]}
+       else{for(let k=0;k<TP_TAPS;k++){const j=start+k;if(j>=0&&j<data.length)v+=data[j]*h[k]}}
+       peak=Math.max(peak,Math.abs(v));
+      }
+     }
+    }
+    if(block%16384===16128)await yieldTask();
+   }
+  }
+  return peak>0?20*Math.log10(peak):null;
+ }
+ function protect(data,truePeakDb){
+  if(!data||!Number.isFinite(truePeakDb))return data;
+  // Static attenuation only. Keep the existing loudness target and at least
+  // 1 dB of estimated intersample headroom, with no compression or boosting.
+  const ceiling=-1,peakGain=10**(Math.min(0,ceiling-truePeakDb)/20);
+  const gain=Math.min(data.gain,peakGain);
+  return {...data,gain,truePeakDb,truePeakCeiling:ceiling,truePeakRate:192000,truePeakExtraDb:20*Math.log10(gain/data.gain)};
+ }
  function measure(buffer){
   if(!buffer||buffer.sampleRate!==48000||![1,2].includes(buffer.numberOfChannels)||buffer.duration>180||buffer.duration<.4)return null;
   const frame=4800,steps=Math.floor(buffer.length/frame),powers=new Float64Array(steps);
@@ -269,5 +317,5 @@
   // Only shorten a blend when both boundary keys are supported by evidence.
   return harmony(a,b)==='distant'?Math.min(duration,3.2):duration;
  }
- return {measure,profile,transition,beatPlan,beatError,harmony};
+ return {measure,profile,transition,beatPlan,beatError,harmony,truePeak,protect};
 });
