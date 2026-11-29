@@ -11,6 +11,15 @@ if(!screen||!field||!results||!closeButton||!trigger)return;
 let active=false,previousFocus=null,previousOverflow='',searchEpoch=0,liveMatches=[];
 let preparedPlan=null,vaultSearchTimer=null,radioRequest=null;
 const radioContext=()=>location.hash==='#sayvi-music'&&document.getElementById('sayviMusicPage')?.dataset.musicView==='radio';
+const podcastContext=()=>location.hash==='#sayvi-music'&&$('sayviMusicPage')?.dataset.musicView==='podcasts'&&!!window.SEYVEO_PODCAST_SEARCH?.search;
+const tasksContext=()=>location.hash==='#tasks'&&window.SEYVEO_WORK_SHELL?.canSearchTasks?.()===true;
+function dockAvailable(){
+ if(trigger.hidden||trigger.disabled||trigger.dataset.svMusicAction||trigger.dataset.svBrowserAction||!trigger.getClientRects().length)return false;
+ const style=getComputedStyle(trigger),dock=trigger.closest('footer.dock');
+ if(!dock||!dock.getClientRects().length||dock.closest('dialog[open]'))return false;
+ const ds=getComputedStyle(dock),r=trigger.getBoundingClientRect();
+ return style.visibility==='visible'&&style.pointerEvents!=='none'&&ds.visibility==='visible'&&ds.pointerEvents!=='none'&&Number(ds.opacity)>0&&r.bottom>0&&r.top<window.innerHeight&&r.right>0&&r.left<window.innerWidth;
+}
 function cancelRadioSearch(){radioRequest?.abort();radioRequest=null}
 const normalize=value=>String(value||'').toLocaleLowerCase('ru-RU').replace(/ё/g,'е').trim().replace(/\s+/g,' ');
 const makeMatch=query=>window.SEYVEO_SEARCH_MATCH?.prepare(query)||((value)=>normalize(value).includes(query)?72:0);
@@ -311,6 +320,7 @@ function render(){
  const query=normalize(field.value),raw=field.value.trim();
  results.replaceChildren();liveMatches=[];
  if(radioContext()){preparedPlan=null;radioResults(window.SEYVEO_RADIO?.search?.(raw)||[],raw);return;}
+ if(podcastContext()){preparedPlan=null;results.append(raw?actionButton('Найти подкасты','podcast-search','Каталог подкастов'):note('Название, автор или тема.'));return;}
  if(!raw){
   preparedPlan=null;
   const ctx=searchContext();
@@ -378,6 +388,8 @@ async function submitSearch(){
  const raw=field.value.trim();
  if(!raw)return;
  if(radioContext()){await searchRadioOnline();return;}
+ if(podcastContext()){close();window.SEYVEO_PODCAST_SEARCH?.search(raw);return;}
+ if(tasksContext()&&!isQuestion(withoutWake(raw))&&!songWords.test(raw)&&!mailWords.test(raw)&&!documentWords.test(raw)){close();window.SEYVEO_WORK_SHELL?.searchTasks(raw);return;}
  const now=searchContext();
  const stable=preparedPlan?.raw===raw&&preparedPlan.route===location.hash
   &&preparedPlan.area===(now.area||'');
@@ -427,11 +439,11 @@ function open(){
  previousOverflow=document.body.style.overflow;
  document.body.style.overflow='hidden';
  field.value='';
- const radio=radioContext(),music=location.hash==='#sayvi-music'&&!radio;
- field.placeholder=radio?'Поиск радиостанций':'Спроси или найди...';
- field.setAttribute('aria-label',radio?'Поиск радиостанций':'Единый поиск в SEYVEO');
+ const radio=radioContext(),podcast=podcastContext(),music=location.hash==='#sayvi-music'&&!radio;
+ field.placeholder=radio?'Поиск радиостанций':podcast?'Название, автор или тема':'Спроси или найди...';
+ field.setAttribute('aria-label',radio?'Поиск радиостанций':podcast?'Поиск подкастов':'Единый поиск в SEYVEO');
  screen.classList.toggle('sv-search-radio-mode',radio);screen.classList.toggle('sv-search-music-mode',music);
- const title=screen.querySelector('.sv-search-header h2');if(title)title.textContent=radio?'Поиск радио':'Поиск';
+ const title=screen.querySelector('.sv-search-header h2');if(title)title.textContent=radio?'Поиск радио':podcast?'Поиск подкастов':'Поиск';
  if(radio||music){closeButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>';closeButton.setAttribute('aria-label',radio?'Назад к радиостанциям':'Назад к музыке')}
  else{closeButton.textContent='Отмена';closeButton.removeAttribute('aria-label')}
  render();
@@ -455,6 +467,7 @@ function close({restoreFocus=false}={}){
  previousFocus=null;
 }
 function visit(action,{reveal=false}={}){
+ if(action==='podcast-search'){void submitSearch();return;}
  if(action.startsWith('music-suggest:')){
   const artist=action.slice(14);field.value=artist;field.blur();cancelRadioSearch();++searchEpoch;
   if(vaultSearchTimer!==null){clearTimeout(vaultSearchTimer);vaultSearchTimer=null}
@@ -614,5 +627,22 @@ document.addEventListener('seyveo:browser-open',()=>{if(active)close()});
 window.addEventListener('seyveo:personal-tasks-changed',()=>{if(active)render()});
 window.addEventListener('seyveo:notes-changed',()=>{if(active)render()});
 window.addEventListener('seyveo:life-events-changed',()=>{if(active)render()});
-window.SEYVEO_GLOBAL_SEARCH=Object.freeze({open,close,isOpen:()=>active,routeFor,intention});
+window.SEYVEO_GLOBAL_SEARCH=Object.freeze({open,close,isOpen:()=>active,routeFor,intention,isDockAvailable:dockAvailable});
+ // Hide duplicate entry points only when the actual dock search is usable.
+ const root=document.documentElement;
+ let availabilityFrame=0,previousAvailability=null;
+ function refreshDockAvailability(){
+  availabilityFrame=0;
+  const available=dockAvailable();
+  root.classList.toggle('sv-dock-search-available',available);
+  if(available!==previousAvailability){previousAvailability=available;window.dispatchEvent(new CustomEvent('seyveo:dock-search-availability',{detail:{available}}))}
+ }
+ function scheduleDockAvailability(){if(!availabilityFrame)availabilityFrame=requestAnimationFrame(refreshDockAvailability)}
+ const availabilityObserver=new MutationObserver(scheduleDockAvailability);
+ for(const target of [root,trigger,trigger.closest('footer.dock'),$('sayviMusicPage')].filter(Boolean))
+  availabilityObserver.observe(target,{attributes:true,attributeFilter:['class','style','hidden','disabled','data-sv-music-action','data-sv-browser-action','data-music-view']});
+ for(const event of ['hashchange','seyveo:route-changed','resize'])window.addEventListener(event,scheduleDockAvailability);
+ document.addEventListener('seyveo:music-view',scheduleDockAvailability);
+ document.addEventListener('transitionend',e=>{if(e.target===trigger||e.target===trigger.closest('footer.dock'))scheduleDockAvailability()});
+ scheduleDockAvailability();
 })();
