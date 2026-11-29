@@ -43,6 +43,7 @@
   function profileFor(file){return profiles.get(file)||null}
   // The next deck must use exactly the same correction as the main player.
   function gainFor(selected){if(pure)return 1;const data=selected&&cache.get(selected);return Number.isFinite(data?.gain)?data.gain:null}
+  function peakFor(selected){const data=selected&&cache.get(selected);return !pure&&Number.isFinite(data?.truePeakDb)?10**(data.truePeakDb/20)*data.gain:null}
   async function decodeAnalysis(selected,duration){
    const full=!!analysis&&Number.isFinite(duration)&&duration<=analysisLimit&&!d.hidden;
    const context=full?new Offline(2,1,48000):new Offline(1,1,16000);
@@ -50,7 +51,10 @@
    const decoded=await new Promise((resolve,reject)=>{
     try{const p=context.decodeAudioData(bytes,resolve,reject);if(p?.then)p.then(resolve,reject)}catch(e){reject(e)}
    });
-   const data=(full?analysis.measure(decoded):null)||estimate(decoded);
+   let data=(full?analysis.measure(decoded):null)||estimate(decoded);
+   if(full&&Number.isFinite(data?.peakDb)&&analysis.truePeak&&analysis.protect){
+    try{const peak=await analysis.truePeak(decoded,data.peakDb,()=>new Promise(resolve=>w.setTimeout(resolve,0)));data=analysis.protect(data,peak)}catch{}
+   }
    if(analysis&&!d.hidden&&!profiles.has(selected))profiles.set(selected,analysis.profile(decoded));
    return data;
   }
@@ -63,7 +67,7 @@
   }
   const file=()=>w.SEYVEO_MUSIC?.rhythmFile?.()||null;
   const emit=()=>d.dispatchEvent(new w.CustomEvent('seyveo:adaptive-sound'));
-  const state=()=>({pure,phase,gain:factor,attenuationDb:result?Math.round(20*Math.log10(result.gain)*10)/10:null,sampled:!!result?.sampled,lufs:result?.lufs??null,peakDb:result?.peakDb??null,method:result?.method||'rms',supported:gainAvailable()&&!!Offline,gainAvailable:gainAvailable(),mixAvailable:gainAvailable()&&(!graphRequired||!!bridge?.ready?.()),graph:!!bridge?.active?.()});
+  const state=()=>({pure,phase,gain:factor,attenuationDb:result?Math.round(20*Math.log10(result.gain)*10)/10:null,sampled:!!result?.sampled,lufs:result?.lufs??null,peakDb:result?.peakDb??null,truePeakDb:result?.truePeakDb??null,truePeakCeiling:result?.truePeakCeiling??null,truePeakRate:result?.truePeakRate??null,truePeakExtraDb:result?.truePeakExtraDb??null,method:result?.method||'rms',supported:gainAvailable()&&!!Offline,gainAvailable:gainAvailable(),mixAvailable:gainAvailable()&&(!graphRequired||!!bridge?.ready?.()),graph:!!bridge?.active?.()});
   function apply(){
    if(!gainAvailable())return false;
    const target=clamp(base*factor*fade*transport*voiceDuck*mixGain);
@@ -214,7 +218,7 @@
   audio.addEventListener('loadedmetadata',()=>sync());
   audio.addEventListener('playing',()=>sync());
   d.addEventListener('visibilitychange',()=>{if(!d.hidden)sync()});
-  w.SEYVEO_ADAPTIVE_SOUND=Object.freeze({state,setPure,baseVolume:()=>base,profileFor,prepareProfile,gainFor,syncSource:()=>sync(),setBaseVolume,setMixGain,beginHandoff,endHandoff,mixLevel,setFade,setVoiceDuck,playSmooth,pauseSmooth,resetTransportForSource,isPausing:()=>pausing,diagnostics:()=>({transport,pausing,startPending,voiceDuck,analysisLimit,profile:lastFile?profiles.get(lastFile)||null:null})});
+  w.SEYVEO_ADAPTIVE_SOUND=Object.freeze({state,setPure,baseVolume:()=>base,profileFor,prepareProfile,gainFor,peakFor,syncSource:()=>sync(),setBaseVolume,setMixGain,beginHandoff,endHandoff,mixLevel,setFade,setVoiceDuck,playSmooth,pauseSmooth,resetTransportForSource,isPausing:()=>pausing,diagnostics:()=>({transport,pausing,startPending,voiceDuck,analysisLimit,profile:lastFile?profiles.get(lastFile)||null:null})});
   sync(true);
  }
  return {estimate,install};
