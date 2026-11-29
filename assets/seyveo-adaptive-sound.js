@@ -39,31 +39,39 @@
   const memory=w.navigator.deviceMemory||4;
   const mobile=/Android|iPhone|iPad|iPod/i.test(w.navigator.userAgent||'');
   const analysisLimit=mobile||memory<=4?90:180;
-  let profileBusy=false;
+  let profileBusy=false,analysisStage='idle';
+  const perf={completed:0,cancelled:0,cacheHits:0,yields:0,maxSliceMs:0,lastMs:null};
+  const abortAnalysis=()=>{const error=new Error('Analysis superseded');error.name='AbortError';throw error};
+  const now=()=>w.performance?.now?.()??Date.now();
+  const budgetMs=mobile||memory<=4?5:8;
+  function makeCheckpoint(valid){let start=now();return ()=>{if(!valid())abortAnalysis();const elapsed=now()-start;if(elapsed<budgetMs)return;perf.maxSliceMs=Math.max(perf.maxSliceMs,elapsed);perf.yields++;return new Promise(resolve=>w.setTimeout(resolve,0)).then(()=>{if(!valid())abortAnalysis();start=now()})}};
   function profileFor(file){return profiles.get(file)||null}
   // The next deck must use exactly the same correction as the main player.
   function gainFor(selected){if(pure)return 1;const data=selected&&cache.get(selected);return Number.isFinite(data?.gain)?data.gain:null}
   function peakFor(selected){const data=selected&&cache.get(selected);return !pure&&Number.isFinite(data?.truePeakDb)?10**(data.truePeakDb/20)*data.gain:null}
-  async function decodeAnalysis(selected,duration){
+  async function decodeAnalysis(selected,duration,valid){
+   const started=now(),checkpoint=makeCheckpoint(valid);if(!valid())abortAnalysis();analysisStage='decode';
    const full=!!analysis&&Number.isFinite(duration)&&duration<=analysisLimit&&!d.hidden;
    const context=full?new Offline(2,1,48000):new Offline(1,1,16000);
-   const bytes=await selected.arrayBuffer();
+   const bytes=await selected.arrayBuffer();if(!valid())abortAnalysis();
    const decoded=await new Promise((resolve,reject)=>{
     try{const p=context.decodeAudioData(bytes,resolve,reject);if(p?.then)p.then(resolve,reject)}catch(e){reject(e)}
    });
-   let data=(full?analysis.measure(decoded):null)||estimate(decoded);
+   if(!valid())abortAnalysis();analysisStage='loudness';
+   let data=(full?await (analysis.measureAsync?analysis.measureAsync(decoded,checkpoint):analysis.measure(decoded)):null)||estimate(decoded);
    if(full&&Number.isFinite(data?.peakDb)&&analysis.truePeak&&analysis.protect){
-    try{const peak=await analysis.truePeak(decoded,data.peakDb,()=>new Promise(resolve=>w.setTimeout(resolve,0)));data=analysis.protect(data,peak)}catch{}
+    analysisStage='peak';try{const peak=await analysis.truePeak(decoded,data.peakDb,checkpoint);data=analysis.protect(data,peak)}catch(error){if(error?.name==='AbortError')throw error}
    }
-   if(analysis&&!d.hidden&&!profiles.has(selected))profiles.set(selected,analysis.profile(decoded));
-   return data;
+   if(analysis&&!d.hidden&&!profiles.has(selected)){analysisStage='profile';const p=await (analysis.profileAsync?analysis.profileAsync(decoded,checkpoint):analysis.profile(decoded));if(!valid())abortAnalysis();profiles.set(selected,p)}
+   if(!valid())abortAnalysis();perf.completed++;perf.lastMs=now()-started;return data;
   }
   async function prepareProfile(selected,duration){
-   if(pure||!Offline||profileBusy||busy||d.hidden||!selected||cache.has(selected)||selected.size>MAX_BYTES||(Number.isFinite(duration)&&duration>MAX_SECONDS))return;
-   profileBusy=true;
-   try{const data=await decodeAnalysis(selected,duration);cache.set(selected,data)}
-   catch{cache.set(selected,null)}
-   finally{profileBusy=false;if(pending){pending=false;analyse()}}
+   if(pure||!Offline||profileBusy||busy||bridge?.isDecoding?.()||d.hidden||!selected||cache.has(selected)||selected.size>MAX_BYTES||(Number.isFinite(duration)&&duration>MAX_SECONDS))return;
+   profileBusy=true;const version=generation;
+   const valid=()=>!pure&&!d.hidden&&(generation===version||file()===selected);
+   try{const data=await decodeAnalysis(selected,duration,valid);cache.set(selected,data)}
+   catch(error){if(error?.name==='AbortError')perf.cancelled++;else cache.set(selected,null)}
+   finally{profileBusy=false;analysisStage='idle';if(pending){pending=false;analyse()}}
   }
   const file=()=>w.SEYVEO_MUSIC?.rhythmFile?.()||null;
   const emit=()=>d.dispatchEvent(new w.CustomEvent('seyveo:adaptive-sound'));
@@ -162,6 +170,7 @@
   });
   async function analyse(){
    if(busy||profileBusy){pending=true;return}
+   if(d.hidden||bridge?.isDecoding?.())return;
    const selected=file(),version=generation;
    if(pure||!gainAvailable()||!Offline||!selected||selected!==lastFile)return;
    if(!Number.isFinite(audio.duration)||audio.duration<=0)return;
@@ -170,7 +179,7 @@
    if(long&&(!sampler||!/\.mp3$/i.test(selected.name)||selected.size>180*1024*1024)){phase='limited';emit();return}
    if(long&&d.hidden)return;
    const cached=cache.get(selected);
-   if(cached!==undefined){finish(cached,selected,version);return}
+   if(cached!==undefined){perf.cacheHits++;finish(cached,selected,version);return}
    busy=true;phase='analysing';emit();
    let data=null;
    try{
@@ -181,9 +190,9 @@
      if(Number.isFinite(rmsDb))data={rmsDb,gain:10**(clamp(TARGET-rmsDb,MIN_DB,0)/20),sampled:true};
      cache.set(selected,data);
     }else{
-    data=await decodeAnalysis(selected,audio.duration);cache.set(selected,data);}
-   }catch{if(version===generation)cache.set(selected,null)}
-   finally{busy=false;if(phase!=='waiting'||version!==generation)finish(data,selected,version);if(pending){pending=false;analyse()}}
+    data=await decodeAnalysis(selected,audio.duration,()=>version===generation&&!pure&&file()===selected&&!d.hidden);cache.set(selected,data);}
+   }catch(error){if(error?.name==='AbortError'){perf.cancelled++;if(version===generation&&!pure&&file()===selected){phase='waiting';emit()}}else if(version===generation)cache.set(selected,null)}
+   finally{busy=false;analysisStage='idle';if(phase!=='waiting'||version!==generation)finish(data,selected,version);if(pending){pending=false;analyse()}}
   }
   function finish(data,selected,version){
    if(version!==generation||pure||file()!==selected)return;
@@ -196,7 +205,7 @@
    if(force||selected!==lastFile){
     lastFile=selected;generation++;result=null;
     const cached=selected&&!pure?cache.get(selected):undefined;
-    if(cached&&gainAvailable()){result=cached;phase='active';changeGain(cached.gain)}
+    if(cached&&gainAvailable()){perf.cacheHits++;result=cached;phase='active';changeGain(cached.gain)}
     else{changeGain(1);phase=pure?'pure':!selected?'idle':!gainAvailable()||!Offline?'unsupported':cached===null?'limited':'waiting'}
     emit();
    }
@@ -215,10 +224,11 @@
   });
   d.addEventListener('seyveo:audio-route',()=>{cancelTransport();transport=1;mixGain=handoff?0:1;sync(true);apply()});
   d.addEventListener('seyveo:music-state',()=>sync());
+  d.addEventListener('seyveo:mix-buffer-ready',()=>sync());
   audio.addEventListener('loadedmetadata',()=>sync());
   audio.addEventListener('playing',()=>sync());
   d.addEventListener('visibilitychange',()=>{if(!d.hidden)sync()});
-  w.SEYVEO_ADAPTIVE_SOUND=Object.freeze({state,setPure,baseVolume:()=>base,profileFor,prepareProfile,gainFor,peakFor,syncSource:()=>sync(),setBaseVolume,setMixGain,beginHandoff,endHandoff,mixLevel,setFade,setVoiceDuck,playSmooth,pauseSmooth,resetTransportForSource,isPausing:()=>pausing,diagnostics:()=>({transport,pausing,startPending,voiceDuck,analysisLimit,profile:lastFile?profiles.get(lastFile)||null:null})});
+  w.SEYVEO_ADAPTIVE_SOUND=Object.freeze({state,setPure,baseVolume:()=>base,profileFor,prepareProfile,gainFor,peakFor,isAnalysisBusy:()=>busy||profileBusy,syncSource:()=>sync(),setBaseVolume,setMixGain,beginHandoff,endHandoff,mixLevel,setFade,setVoiceDuck,playSmooth,pauseSmooth,resetTransportForSource,isPausing:()=>pausing,diagnostics:()=>({transport,pausing,startPending,voiceDuck,analysisLimit,performance:{...perf,stage:analysisStage,budgetMs,busy:busy||profileBusy},profile:lastFile?profiles.get(lastFile)||null:null})});
   sync(true);
  }
  return {estimate,install};
