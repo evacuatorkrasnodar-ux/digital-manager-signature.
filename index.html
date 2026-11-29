@@ -1827,7 +1827,7 @@ html[data-theme="light"]:not(.sv-music-player-open) #svSmartMusicSheet[data-musi
   <button type="button" id="sayviMusicSourcesToggle" class="sv-now-menu-row" aria-expanded="false" aria-controls="sayviMusicSourcesPanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 16 16 8m-9 5-2 2a4 4 0 0 0 6 6l4-4a4 4 0 0 0 0-6m2 0 2-2a4 4 0 0 0-6-6L9 7a4 4 0 0 0 0 6"/></svg><span>Источники</span></button>
   <button type="button" id="svSmartShare" class="sv-now-menu-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M7 10H5v11h14V10h-2"/></svg><span>Поделиться музыкой</span></button>
   <button type="button" id="svNowAdaptiveSound" class="sv-now-menu-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M6 10v4m3-7v10m3-12v14m3-12v10m3-7v4"/></svg><span>Звучание</span><small id="svNowAdaptiveSoundState">Adaptive Sound</small></button>
-  <button type="button" id="svNowSoundLab" class="sv-now-menu-row" aria-label="Sound Lab Pro — профессиональная аудиолаборатория" onclick="window.open('./seyveo-sound-lab.html','_blank','noopener')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4v5m0 4v7M12 4v10m0 4v2M19 4v2m0 4v10M3 9h4v4H3zM10 14h4v4h-4zM17 6h4v4h-4z"/></svg><span>Sound Lab Pro</span></button>
+  <button type="button" id="svNowSoundLab" class="sv-now-menu-row" aria-label="Sound Lab Pro — профессиональная аудиолаборатория" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4v5m0 4v7M12 4v10m0 4v2M19 4v2m0 4v10M3 9h4v4H3zM10 14h4v4h-4zM17 6h4v4h-4z"/></svg><span>Sound Lab Pro</span></button>
   <button type="button" id="svSmartSleep" class="sv-now-menu-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 15.5A9 9 0 0 1 8.5 3.5a9.1 9.1 0 1 0 12 12Z"/></svg><span id="svSmartSleepLabel">Таймер сна</span></button>
   <div class="sv-now-wake-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><div><button type="button" data-seyveo-screen-awake aria-pressed="false">Не гасить экран</button><small data-seyveo-screen-awake-status>Только пока SEYVEO открыт</small></div></div>
   <button type="button" id="sayviMusicStopAndHide" class="sv-now-menu-row sv-now-stop" aria-label="Остановить музыку и скрыть мини-плеер"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg><span>Остановить и скрыть</span></button>
@@ -10753,4 +10753,25 @@ html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"].sv
  html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"].sv-music-cover-palette > .sv-now-backdrop{display:none!important}
 }
 </style>
+<style id="svEmbeddedSoundLab">
+html:root body #svSoundLabDialog{position:fixed!important;inset:0!important;margin:0!important;padding:0!important;width:100%!important;max-width:none!important;height:100%!important;height:100dvh!important;max-height:none!important;border:0!important;border-radius:0!important;background:#f5f6f8!important;color:#17212c!important;overflow:hidden!important;box-shadow:none!important;transform:none!important}
+#svSoundLabDialog:not([open]){display:none!important}
+#svSoundLabDialog[open]{display:flex!important;flex-direction:column!important}
+#svSoundLabDialog::backdrop{background:#f5f6f8}
+#svSoundLabHeader{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;flex:none;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));background:rgba(255,255,255,.86);border-bottom:1px solid rgba(112,126,144,.18);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);color:#17212c}
+#svSoundLabHeader strong{text-align:center;font-size:16px;font-weight:600;letter-spacing:-.02em}
+#svSoundLabBack{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:rgba(120,130,145,.09);border-radius:50%;box-shadow:none;color:#596570}
+#svSoundLabBack svg{width:20px;height:20px}
+#svSoundLabFrame{display:block;flex:1 1 0;width:100%;height:0;min-height:0;border:0;background:#f5f6f8}
+</style>
+<dialog id="svSoundLabDialog" aria-labelledby="svSoundLabTitle"><div id="svSoundLabHeader"><button id="svSoundLabBack" type="button" aria-label="Назад в плеер"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><strong id="svSoundLabTitle">Sound Lab Pro</strong><span aria-hidden="true"></span></div></dialog>
+<script id="svEmbeddedSoundLabInit">
+(()=>{'use strict';const menuButton=document.getElementById('svNowSoundLab'),dialog=document.getElementById('svSoundLabDialog'),back=document.getElementById('svSoundLabBack');let frame=null,previousOverflow='';
+function closeLab(){if(dialog.open)dialog.close()}
+menuButton.addEventListener('click',()=>{if(dialog.open)return;document.getElementById('svNowMenuClose')?.click();dialog.showModal();previousOverflow=document.body.style.overflow;document.body.style.overflow='hidden';frame=document.createElement('iframe');frame.id='svSoundLabFrame';frame.title='Sound Lab Pro';frame.src='./seyveo-sound-lab.html?embedded=1&v=c0e15ec';dialog.append(frame);back.focus({preventScroll:true})});
+back.addEventListener('click',closeLab);
+dialog.addEventListener('close',()=>{if(frame){try{frame.contentDocument?.getElementById('audio')?.pause()}catch{}frame.remove();frame=null}document.body.style.overflow=previousOverflow;document.getElementById('svNowMore')?.focus({preventScroll:true})});
+window.addEventListener('message',event=>{if(!dialog.open||!frame||event.origin!==location.origin||event.source!==frame.contentWindow||event.data?.type!=='seyveo:soundlab-playing')return;if(window.SEYVEO_MUSIC?.state?.().playing)document.getElementById('sayviMusicPlay')?.click()});
+})();
+</script>
 </body></html>
