@@ -651,6 +651,10 @@ async function search(term){
   if(found.length)results.append(el('small','sv-podcast-directory-credit','Каталог: Apple Podcasts. Аудио — из открытых лент издателей.'));
  }catch{if(token===searchSerial)results.replaceChildren(el('p','sv-podcast-muted','Каталог временно недоступен. Попробуй ещё раз.'))}
 }
+// The global dock opens the same catalogue, not a second search engine.
+window.SEYVEO_PODCAST_SEARCH=Object.freeze({
+ search(term){if(panel.hidden)return false;const q=String(term||'').trim().slice(0,120);if(!q)return false;openSearch(true);searchInput.value=q;void search(q);return true;}
+});
 searchForm.addEventListener('submit',e=>{e.preventDefault();search(searchInput.value)});
 searchInput.addEventListener('input',()=>{if(!searchInput.value.trim()){searchSerial++;results.hidden=true;results.replaceChildren();panel.classList.remove('sv-podcast-search-active')}});
 searchInput.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();openSearch(false);searchOpen.focus()}});
