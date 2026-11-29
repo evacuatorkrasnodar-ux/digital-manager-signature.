@@ -6579,7 +6579,7 @@ html:root.sv-music-player-open #sayviMusicPage[data-music-view="player"] .sv-mus
 
 #sayviMusicPage #svMusicRecognizeHome>svg{color:inherit}
 #svSmartMusicBody a.sv-smart-music-choice{text-decoration:none;box-sizing:border-box}
-</style><script src="assets/seyveo-adaptive-sound.js?v=4-voice-duck"></script><script src="assets/seyveo-music-fingerprint.js?v=1-local"></script><script src="assets/seyveo-music-smart.js?v=20261128-recognition-radio-v3"></script><script src="assets/seyveo-music-dock.js?v=20261129-swipe-standard"></script><script src="assets/seyveo-podcasts-v14.js?v=20261129-player-handle-v3"></script><script src="assets/seyveo-video-core.js?v=1"></script><script src="assets/seyveo-video.js?v=20261129-clean-standalone"></script><script src="assets/magnetic-ink-dock.js?v=20261126-dock-response-v202"></script><script src="assets/seyveo-browser-dock.js?v=7"></script><script src="assets/seyveo-liquid-gl.js?v=20261128-home-crease-dock-v1"></script><script src="assets/orb-language.js?v=20261128-radio-home-fog-v3"></script><script src="assets/quiet-signal-life.js?v=1"></script><script src="assets/dock-voice-life.js?v=1"></script><script src="assets/seyveo-smart-home.js?v=4"></script><script src="assets/seyveo-nav-glyphs.js?v=20261126-back-v144"></script><script src="assets/navigation-system.js?v=8"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script><script src="assets/company-qr.js?v=7" defer></script><script>
+</style><script src="assets/seyveo-adaptive-sound.js?v=4-voice-duck"></script><script src="assets/seyveo-music-fingerprint.js?v=1-local"></script><script src="assets/seyveo-music-smart.js?v=20261129-adaptive-reveal-v4"></script><script src="assets/seyveo-music-dock.js?v=20261129-swipe-standard"></script><script src="assets/seyveo-podcasts-v14.js?v=20261129-player-handle-v3"></script><script src="assets/seyveo-video-core.js?v=1"></script><script src="assets/seyveo-video.js?v=20261129-clean-standalone"></script><script src="assets/magnetic-ink-dock.js?v=20261126-dock-response-v202"></script><script src="assets/seyveo-browser-dock.js?v=7"></script><script src="assets/seyveo-liquid-gl.js?v=20261128-home-crease-dock-v1"></script><script src="assets/orb-language.js?v=20261128-radio-home-fog-v3"></script><script src="assets/quiet-signal-life.js?v=1"></script><script src="assets/dock-voice-life.js?v=1"></script><script src="assets/seyveo-smart-home.js?v=4"></script><script src="assets/seyveo-nav-glyphs.js?v=20261126-back-v144"></script><script src="assets/navigation-system.js?v=8"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script><script src="assets/company-qr.js?v=7" defer></script><script>
 /* SEYVEO Management · one tap, one destination. Preserve original handlers. */
 (function(){
  const menu=document.getElementById('seyveoCleanManageMenu'),detail=document.getElementById('seyveoCleanDetail'),legacy=document.getElementById('seyveoCleanLegacy'),network=document.getElementById('seyveoNetworkPage'),back=document.getElementById('seyveoCleanBack'),title=document.getElementById('seyveoCleanTitle');
@@ -10559,7 +10559,16 @@ html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] #s
 html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] #sayviMusicMinimize .sv-player-close-handle,#svPodcastCollapse .sv-player-close-handle{
  display:block;width:36px;height:4px;border-radius:999px;background:rgba(255,255,255,.30);box-shadow:none;pointer-events:none;
 }
-html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] #svAdaptiveQuickGroup{max-width:max(44px,calc(50% - 36px))!important}
+/* Keep the original 216px animated capsule; reserve only the recognition button.
+   On compact screens the center handle sits behind the open capsule briefly. */
+html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] #svAdaptiveQuickGroup{max-width:calc(100% - 52px)!important;position:relative;z-index:4}
+html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] #sayviMusicMinimize{transition:opacity .22s ease!important}
+@media(max-width:528px){
+ html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player) #svAdaptiveQuickGroup:not(.is-collapsed) ~ #sayviMusicMinimize:not(:focus-visible){opacity:0!important;pointer-events:none!important}
+}
+@media(prefers-reduced-motion:reduce){
+ html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] #sayviMusicMinimize{transition:none!important}
+}
 html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] #svMusicRecognizeQuick{margin-left:auto!important}
 #svMusicPodcasts.sv-podcast-full-open #svPodcastCollapse{top:env(safe-area-inset-top,0px);left:50%;right:auto;transform:translateX(-50%);width:64px;height:44px}
 </style>
