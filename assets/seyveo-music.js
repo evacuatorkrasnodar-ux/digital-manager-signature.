@@ -861,7 +861,7 @@ function toggleSources(force){
 function updateTime(){
  const total=!isRadio()&&Number.isFinite(audio.duration)?audio.duration:0;
  const now=Number.isFinite(audio.currentTime)?audio.currentTime:0;
- elapsed.textContent=isRadio()?'LIVE':fmt(now);duration.textContent=isRadio()?'Эфир':total?fmt(total):'0:00';
+ elapsed.textContent=isRadio()?'LIVE':fmt(now);duration.textContent=isRadio()?'Эфир':total?'−'+fmt(Math.ceil(Math.max(0,total-now))):'0:00';
  seek.max='1000';seek.value=total>0?String(Math.round(now/total*1000)):'0';
  seek.disabled=!total;
  seek.setAttribute('aria-valuetext',fmt(now)+' из '+fmt(total));
