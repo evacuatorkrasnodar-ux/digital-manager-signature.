@@ -1384,7 +1384,7 @@ html:root[data-theme="light"] body #sayviMusicPage #svMusicReplay .sv-portrait-p
 /* My World: existing header, original navigation, compact flat content. */
 html:root[data-theme="light"].sv-space-active body #lifePage#lifePage:not([hidden]) > .life-heading{
  position:sticky!important;top:0!important;z-index:5!important;
- margin:0 0 10px!important;
+ margin:0 0 16px!important;
  padding:calc(env(safe-area-inset-top,0px) + 4px) 14px 4px!important;
  background:var(--sv-white-pearl-header-face,rgba(250,250,251,.76))!important;
  -webkit-backdrop-filter:blur(18px) saturate(108%)!important;
@@ -1412,10 +1412,11 @@ html:root[data-theme="light"].sv-space-active body #lifePage#lifePage:not([hidde
 html:root[data-theme="light"].sv-space-active body #lifePage#lifePage:not([hidden]) > .life-heading > .sv-continuity-titlebar > button#lifeBack#lifeBack.life-back svg{
  width:22px!important;height:22px!important;stroke-width:1.45!important;
 }
-html.sv-space-active body #lifePage#lifePage #calendarSpaces.calendar-spaces-grid{gap:10px!important}
+html.sv-space-active body #lifePage#lifePage #calendarSpaces.calendar-spaces-grid{gap:15px!important}
 html.sv-space-active body #lifePage#lifePage #calendarSpaces .sv-life-category-grid{grid-auto-rows:minmax(48px,auto)!important}
 html.sv-space-active body #lifePage#lifePage #calendarSpaces .calendar-space-button{min-height:48px!important;padding-top:7px!important;padding-bottom:7px!important}
-html.sv-space-active body #lifePage#lifePage .sv-world-management{margin-top:10px!important}
+html.sv-space-active body #lifePage#lifePage #calendarSpaces .calendar-space-button > svg :is(path,rect,circle,ellipse,line,polyline,polygon):not([stroke="none"]){stroke-width:1.2px!important}
+html.sv-space-active body #lifePage#lifePage .sv-world-management{margin-top:15px!important}
 html.sv-space-active body #lifePage#lifePage .sv-world-manage-icon{stroke-width:1.15!important}
 html.sv-space-active body #lifePage#lifePage .sv-world-manage-icon :is(path,circle){stroke-width:1.15!important}
 html:root[data-theme="light"] body footer.dock.sv-shared-dock:not(.seyveo-music-dock):not(.seyveo-browser-dock) > .sv-dock-active-indicator[data-accent="world"]{
