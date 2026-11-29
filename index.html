@@ -10765,7 +10765,7 @@ html:root body #svSoundLabDialog{position:fixed!important;inset:0!important;marg
 #svSoundLabFrame{display:block;flex:1 1 0;width:100%;height:0;min-height:0;border:0;background:#f5f6f8}
 #svSoundLabDialog.sv-lab-unified-header #svSoundLabHeader{display:none!important}
 </style>
-<dialog id="svSoundLabDialog" aria-labelledby="svSoundLabTitle"><div id="svSoundLabHeader"><button id="svSoundLabBack" type="button" aria-label="Назад в плеер"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><strong id="svSoundLabTitle">Sound Lab Signature<small id="svSoundLabBuild" style="display:block;font-size:10px;font-weight:450;letter-spacing:.04em;color:#697786;margin-top:3px">ADAPTIVE · R17</small></strong><span aria-hidden="true"></span></div></dialog>
+<dialog id="svSoundLabDialog" aria-labelledby="svSoundLabTitle"><div id="svSoundLabHeader"><button id="svSoundLabBack" type="button" aria-label="Назад в плеер"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><strong id="svSoundLabTitle">Sound Lab Signature<small id="svSoundLabBuild" style="display:block;font-size:10px;font-weight:450;letter-spacing:.04em;color:#697786;margin-top:3px">ADAPTIVE · R18</small></strong><span aria-hidden="true"></span></div></dialog>
 <script id="svEmbeddedSoundLabInit">
 
 function mountSoundLab(labRoot,pauseMainPlayer,isOpen){'use strict';
@@ -12204,6 +12204,17 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  .sv-lab-top.sv-lab-header-player .sv-lab-player-icon{width:36px!important;flex-basis:36px}
  }
  `;labRoot.append(r17Style);
+ // R18: explicit sibling placement overrides legacy full-width transport grid rule.
+ const r18Style=document.createElement('style');r18Style.textContent=`
+ .sv-lab-top.sv-lab-header-player{grid-template-areas:"back player";grid-template-rows:auto;align-items:start}
+ .sv-lab-top.sv-lab-header-player>.sv-lab-header-back{grid-area:back!important;align-self:start;margin-top:8px}
+ .sv-lab-top.sv-lab-header-player>.sv-lab-transport{grid-area:player!important;grid-column:2!important;grid-row:1!important;align-self:start;min-width:0;width:100%;margin:0!important}
+ .sv-lab-scroll,.sv-lab-column,.sv-lab-player-list,.sv-lab-hero .sv-lab-quick{scrollbar-width:none!important;-ms-overflow-style:none!important}
+ .sv-lab-scroll::-webkit-scrollbar,.sv-lab-column::-webkit-scrollbar,.sv-lab-player-list::-webkit-scrollbar,.sv-lab-hero .sv-lab-quick::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+ @media(min-width:1180px) and (min-height:640px){.sv-lab-column{padding-right:0!important}}
+ @media(max-width:850px){.sv-lab-top.sv-lab-header-player>.sv-lab-header-back{margin-top:0}}
+ `;labRoot.append(r18Style);
+
 
  function syncLabHeaderClearance(){
   const h=Math.ceil(labTop.getBoundingClientRect().height);
