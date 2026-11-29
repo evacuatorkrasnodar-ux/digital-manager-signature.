@@ -163,6 +163,70 @@
   if(best?.confidence>=.22)return best;
   return estimated?{bpm:estimated.tempoConfidence>=.22?estimated.bpm:null,tempoConfidence:estimated.tempoConfidence,confidence:best?.confidence??0,period:null,phase:null,peaks:0,coherence:best?.coherence??0}:null;
  }
+ // Tonal profiles (Krumhansl-Kessler), evaluated in all 24 keys.
+ const major=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88];
+ const minor=[6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+ const mod12=n=>(n%12+12)%12;
+ function keyScores(chroma){
+  const avg=chroma.reduce((a,b)=>a+b,0)/12;
+  const x=chroma.map(v=>v-avg),norm=Math.hypot(...x);
+  if(norm<1e-8)return [];
+  const all=[];
+  for(const [mode,template] of [['major',major],['minor',minor]]){
+   const mu=template.reduce((a,b)=>a+b,0)/12,y=template.map(v=>v-mu),den=norm*Math.hypot(...y);
+   for(let root=0;root<12;root++)all.push({root,mode,score:x.reduce((sum,v,i)=>sum+v*y[mod12(i-root)],0)/den});
+  }
+  return all.sort((a,b)=>b.score-a.score);
+ }
+ function tonalProfile(buffer,from,to){
+  const rate=buffer.sampleRate,step=Math.max(1,Math.floor(rate/11025)),sr=rate/step,n=4096;
+  const data=buffer.getChannelData(0),right=buffer.numberOfChannels>1?buffer.getChannelData(1):null;
+  if(to-from<n*step*2)return null;
+  const window=Float64Array.from({length:n},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/(n-1)));
+  const notes=Array.from({length:48},(_,i)=>{const midi=40+i,f=440*2**((midi-69)/12);return {midi,coeff:[-.25,0,.25].map(d=>2*Math.cos(2*Math.PI*f*2**(d/12)/sr))}});
+  const frames=[],total=new Float64Array(12);
+  for(let k=0;k<16;k++){
+   const offset=from+Math.floor((to-from-n*step)*k/15),x=new Float64Array(n);
+   let energy=0;
+   for(let i=0;i<n;i++){const j=offset+i*step,v=right?(data[j]+right[j])*.5:data[j];x[i]=v*window[i];energy+=x[i]*x[i]}
+   if(energy/n<1e-7)continue;
+   const powers=notes.map(({coeff})=>{
+    let best=0;
+    for(const c of coeff){let a=0,b=0;for(let i=0;i<n;i++){const v=x[i]+c*a-b;b=a;a=v}best=Math.max(best,Math.max(0,a*a+b*b-c*a*b))}
+    return Math.sqrt(best);
+   });
+   const top=Math.max(...powers);if(!top)continue;
+   const chroma=new Float64Array(12);
+   // Keep local spectral peaks; suppress broadband leakage and weak bins.
+   for(let i=0;i<powers.length;i++){
+    const v=powers[i];if(v<top*.10||v<(powers[i-1]||0)||v<(powers[i+1]||0))continue;
+    chroma[notes[i].midi%12]+=Math.sqrt(v/top);
+   }
+   const sum=chroma.reduce((a,b)=>a+b,0);if(!sum)continue;
+   for(let i=0;i<12;i++){chroma[i]/=sum;total[i]+=chroma[i]}
+   frames.push(chroma);
+  }
+  if(frames.length<8)return null;
+  const chroma=Array.from(total,v=>v/frames.length),ranked=keyScores(chroma),winner=ranked[0];
+  if(!winner)return null;
+  const half=Math.floor(frames.length/2),parts=[frames.slice(0,half),frames.slice(half)];
+  const agrees=parts.every(part=>{const c=Array.from({length:12},(_,i)=>part.reduce((sum,v)=>sum+v[i],0)/part.length);const top=keyScores(c)[0];return top?.root===winner.root&&top?.mode===winner.mode});
+  const gap=winner.score-ranked[1].score,sorted=chroma.slice().sort((a,b)=>b-a);
+  const diversity=sorted.filter(v=>v>.055).length,concentration=sorted.slice(0,3).reduce((a,b)=>a+b,0);
+  // Heuristic score, not a probability. Require distinct tonal evidence,
+  // separation from the runner-up and agreement across independent halves.
+  const confidence=clamp(Math.min((winner.score-.35)/.50,gap/.16,(concentration-.25)/.35),0,1);
+  const accepted=agrees&&diversity>=3&&winner.score>=.65&&gap>=.10&&confidence>=.60;
+  return {root:accepted?winner.root:null,mode:accepted?winner.mode:null,confidence,score:winner.score,margin:gap,stable:agrees,frames:frames.length};
+ }
+ function harmony(a,b){
+  const out=a?.keyTail,incoming=b?.keyHead;
+  if(!out||!incoming||!Number.isInteger(out.root)||!Number.isInteger(incoming.root)||out.confidence<.60||incoming.confidence<.60)return 'unknown';
+  const d=mod12(incoming.root-out.root);
+  if(out.mode===incoming.mode){if(d===0)return 'same';if(d===5||d===7)return 'neighbor'}
+  else if((out.mode==='major'&&d===9)||(out.mode==='minor'&&d===3))return 'relative';
+  return 'distant';
+ }
  function profile(buffer){
   if(!buffer||!buffer.length||!buffer.sampleRate)return null;
   const rate=buffer.sampleRate,data=buffer.getChannelData(0),start=Math.min(Math.floor(rate*8),Math.floor(data.length*.15)),end=Math.min(data.length,start+rate*30);
@@ -170,14 +234,12 @@
   const tail=beatGrid(data,rate,Math.max(0,data.length-rate*24),data.length,'tail');
   const best=[head,tail].filter(Boolean).sort((a,b)=>(b.tempoConfidence??0)-(a.tempoConfidence??0))[0];
   const bpm=best?.bpm??null;
-  // Sparse chroma scan; only a pitch-class hint, not a certified musical key.
-  const chroma=new Float64Array(12),step=Math.max(1,Math.round(rate/12000)),sr=rate/step,n=2048;
-  for(let k=0;k<12;k++){const offset=start+Math.floor((end-start-n*step)*k/11);if(offset<0||offset+n*step>=data.length)continue;
-   for(let midi=48;midi<84;midi++){const coeff=2*Math.cos(2*Math.PI*440*2**((midi-69)/12)/sr);let a=0,b=0;for(let i=0;i<n;i++){const x=data[offset+i*step]*(.5-.5*Math.cos(2*Math.PI*i/(n-1)));const c=x+coeff*a-b;b=a;a=c}chroma[midi%12]+=Math.sqrt(Math.max(0,a*a+b*b-coeff*a*b))}
-  }
-  const ranked=Array.from(chroma).map((v,i)=>({v,i})).sort((a,b)=>b.v-a.v);
-  const pitch=ranked[0].v>ranked[1].v*1.25?ranked[0].i:null;
-  return {bpm,confidence:best?.confidence??0,tempoConfidence:best?.tempoConfidence??0,pitch,head,tail};
+  const keyHead=tonalProfile(buffer,0,Math.min(data.length,rate*24));
+  const keyTail=tonalProfile(buffer,Math.max(0,data.length-rate*24),data.length);
+  const key=keyHead&&keyTail&&keyHead.root!==null&&keyHead.root===keyTail.root&&keyHead.mode===keyTail.mode
+   ?{root:keyHead.root,mode:keyHead.mode,confidence:Math.min(keyHead.confidence,keyTail.confidence)}:null;
+  // A dominant pitch is not a musical key. Retain null when no key is established.
+  return {bpm,confidence:best?.confidence??0,tempoConfidence:best?.tempoConfidence??0,pitch:null,head,tail,key,keyHead,keyTail};
  }
  // Only align an unmodified start when both measured beat grids are strong
  // and drift over the fade is small. Never seek past the intro or stretch time.
@@ -199,11 +261,13 @@
   return Math.abs(delta-Math.round(delta/plan.period)*plan.period);
  }
  function transition(a,b){
-  if(!a?.bpm||!b?.bpm)return 5.5;
-  const ratio=a.bpm/b.bpm,delta=Math.min(Math.abs(1-ratio),Math.abs(1-ratio*2),Math.abs(1-ratio/2));
-  if(delta>.12)return 3.2;
-  if(a.pitch!==null&&b.pitch!==null){const p=(a.pitch-b.pitch+12)%12;if(![0,5,7].includes(p))return 4}
-  return clamp(8*60/a.bpm,3.8,6.2);
+  let duration=5.5;
+  if(a?.bpm&&b?.bpm){
+   const ratio=a.bpm/b.bpm,delta=Math.min(Math.abs(1-ratio),Math.abs(1-ratio*2),Math.abs(1-ratio/2));
+   duration=delta>.12?3.2:clamp(8*60/a.bpm,3.8,6.2);
+  }
+  // Only shorten a blend when both boundary keys are supported by evidence.
+  return harmony(a,b)==='distant'?Math.min(duration,3.2):duration;
  }
- return {measure,profile,transition,beatPlan,beatError};
+ return {measure,profile,transition,beatPlan,beatError,harmony};
 });
