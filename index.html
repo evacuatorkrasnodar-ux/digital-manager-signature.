@@ -10764,7 +10764,7 @@ html:root body #svSoundLabDialog{position:fixed!important;inset:0!important;marg
 #svSoundLabBack svg{width:19px;height:19px}#svSoundLabBack:active{transform:none!important;box-shadow:none!important}
 #svSoundLabFrame{display:block;flex:1 1 0;width:100%;height:0;min-height:0;border:0;background:#f5f6f8}
 </style>
-<dialog id="svSoundLabDialog" aria-labelledby="svSoundLabTitle"><div id="svSoundLabHeader"><button id="svSoundLabBack" type="button" aria-label="Назад в плеер"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><strong id="svSoundLabTitle">Sound Lab Pro<small id="svSoundLabBuild" style="display:block;font-size:10px;font-weight:450;letter-spacing:.04em;color:#697786;margin-top:3px">ADAPTIVE · R3</small></strong><span aria-hidden="true"></span></div></dialog>
+<dialog id="svSoundLabDialog" aria-labelledby="svSoundLabTitle"><div id="svSoundLabHeader"><button id="svSoundLabBack" type="button" aria-label="Назад в плеер"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><strong id="svSoundLabTitle">Sound Lab Pro<small id="svSoundLabBuild" style="display:block;font-size:10px;font-weight:450;letter-spacing:.04em;color:#697786;margin-top:3px">ADAPTIVE · R4</small></strong><span aria-hidden="true"></span></div></dialog>
 <script id="svEmbeddedSoundLabInit">
 
 function mountSoundLab(labRoot,pauseMainPlayer,isOpen){'use strict';
@@ -11664,7 +11664,67 @@ const responsiveStyle=document.createElement('style');responsiveStyle.textConten
  .sv-lab-responsive .footer{margin:0;font-size:10px;line-height:1.35;max-height:2.7em;overflow:auto}
 }
 @media(min-width:1600px){.sv-lab-responsive{gap:14px;padding-left:18px;padding-right:18px}.sv-lab-column .dial-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-`;labRoot.append(responsiveStyle);
+ `;labRoot.append(responsiveStyle);
+// Compact module disclosures on phones; the original controls remain mounted.
+const moduleSpecs=[
+ [livePanel,'Живая настройка','<path d="M3 12h3l3-7 5 14 3-7h4"/>',()=>liveAuto?(bypass?'Пауза A/B':'Активна'):'Готова'],
+ [spatialPanel,'Звуковая сцена','<ellipse cx="12" cy="12" rx="10" ry="5"/><circle cx="12" cy="12" r="2"/>',()=>bypass?'Исходный звук':Math.round(spatialEffective*100)+'%'],
+ [resonancePanel,'Чистота звука','<path d="M4 17V8m4 9v-4m4 4V4m4 13V9m4 8v-6"/>',()=>resonanceEnabled&&!bypass?'Активна':'Выключена'],
+ [roomPanel,'Акустика салона','<path d="M4 13l2-5h12l2 5v5h-3v-2H7v2H4zM7 13h2m6 0h2"/>',()=>roomTest?'Измерение…':roomResult?'Результат готов':'Не измерена']
+];
+const mobileModuleRows=moduleSpecs.map(([panel,name,shape,status],i)=>{
+ const body=document.createElement('div');body.className='sv-lab-module-body';body.id='svLabModuleBody'+i;
+ body.append(...Array.from(panel.childNodes));
+ const toggle=document.createElement('button');toggle.type='button';toggle.className='sv-lab-module-toggle';toggle.setAttribute('aria-controls',body.id);toggle.setAttribute('aria-expanded','false');
+ toggle.innerHTML='<span class="sv-lab-module-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+shape+'</svg></span><span class="sv-lab-module-copy"><strong>'+name+'</strong><small></small></span><svg class="sv-lab-module-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+ panel.classList.add('sv-lab-disclosure');panel.append(toggle,body);
+ toggle.onclick=()=>{const open=toggle.getAttribute('aria-expanded')!=='true';toggle.setAttribute('aria-expanded',String(open));panel.classList.toggle('sv-lab-module-open',open);eqDirty=true;visibleLast=-Infinity};
+ return {label:toggle.querySelector('small'),status};
+});
+function updateMobileModules(){for(const row of mobileModuleRows){const v=row.status();if(row.label.textContent!==v)row.label.textContent=v}}
+updateMobileModules();
+const compactStyle=document.createElement('style');compactStyle.textContent=`
+.sv-lab-module-toggle{display:none!important}
+.sv-lab-module-body{min-width:0}
+@media(max-width:759px){
+ .sv-lab-disclosure{padding:0!important;overflow:hidden;border-radius:20px!important;margin:8px 0!important}
+ .sv-lab-module-toggle{display:flex!important;align-items:center;width:100%;gap:12px;padding:12px!important;background:transparent!important;border:0!important;border-radius:20px!important;text-align:left;min-height:68px!important;color:#4b6176}
+ .sv-lab-module-icon{width:44px;height:44px;flex:0 0 44px;border-radius:50%;display:grid;place-items:center;background:rgba(121,142,163,.09)}
+ .sv-lab-module-icon svg{width:22px;height:22px}
+ .sv-lab-module-copy{flex:1;min-width:0;display:grid;gap:4px}
+ .sv-lab-module-copy strong{font-size:15px;font-weight:600;letter-spacing:-.02em;color:#293d50}
+ .sv-lab-module-copy small{font-size:12px;font-weight:400;color:#72869a}
+ .sv-lab-module-chevron{width:18px;height:18px;flex-shrink:0;transition:transform .2s ease}
+ .sv-lab-module-open .sv-lab-module-chevron{transform:rotate(90deg)}
+ .sv-lab-disclosure:not(.sv-lab-module-open)>.sv-lab-module-body{display:none}
+ .sv-lab-module-body{padding:0 14px 14px}
+ .sv-lab-module-body>h3{display:none}
+ .sv-lab-module-body>.row.between:first-of-type{display:none}
+ .sv-lab-module-body .sv-spatial-visual{margin:8px 0;height:100px}
+}
+@media(horizontal-viewport-segments:2){
+ .sv-lab-responsive{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-rows:auto auto auto auto!important;column-gap:max(12px,calc(env(viewport-segment-left 1 0,0px) - env(viewport-segment-right 0 0,0px) + 12px))!important;height:auto!important;overflow:visible!important}
+ .sv-lab-responsive .sv-lab-column{display:block!important;overflow:visible!important}
+ .sv-lab-responsive .sv-lab-column>[data-lab-page]{display:block!important}
+ .sv-lab-responsive .sv-lab-column>.deck,.sv-lab-responsive .sv-lab-column>.controls{display:grid!important;grid-template-columns:minmax(0,1fr)}
+ .sv-lab-responsive .sv-lab-transport{grid-column:1;grid-row:1}
+ .sv-lab-responsive .sv-lab-column-assistant{grid-column:1;grid-row:2/4}
+ .sv-lab-responsive .sv-lab-column-monitor{grid-column:2;grid-row:1/3}
+ .sv-lab-responsive .sv-lab-column-control{grid-column:2;grid-row:3}
+ .sv-lab-responsive .footer{grid-column:1;grid-row:4}
+ .sv-lab-nav,.sv-lab-mobile-actions,.sv-lab-module-toggle{display:none!important}
+ .sv-lab-disclosure>.sv-lab-module-body{display:block!important;padding:12px}
+ .sv-lab-module-body>h3,.sv-lab-module-body>.row.between:first-of-type{display:revert}
+}
+@media(horizontal-viewport-segments:3){
+ .sv-lab-responsive{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;column-gap:max(12px,calc(env(viewport-segment-left 1 0,0px) - env(viewport-segment-right 0 0,0px) + 12px),calc(env(viewport-segment-left 2 0,0px) - env(viewport-segment-right 1 0,0px) + 12px))!important}
+ .sv-lab-responsive .sv-lab-transport{grid-column:2}
+ .sv-lab-responsive .sv-lab-column-assistant{grid-column:1;grid-row:2}
+ .sv-lab-responsive .sv-lab-column-monitor{grid-column:2;grid-row:2}
+ .sv-lab-responsive .sv-lab-column-control{grid-column:3;grid-row:2}
+ .sv-lab-responsive .footer{grid-column:2;grid-row:3}
+}
+`;labRoot.append(compactStyle);
 for(const col of [assistantColumn,monitorColumn,controlColumn])col.addEventListener('scroll',()=>{visibleLast=-Infinity},{passive:true});
 function paintCar(data){const active=!!data;$('carLive').textContent=active?'LIVE':'STANDBY';function bandPeak(lo,hi){if(!data||!ac)return -Infinity;const step=ac.sampleRate/analyser.fftSize;let m=-Infinity;for(let i=Math.max(1,Math.floor(lo/step));i<=Math.min(data.f.length-1,Math.ceil(hi/step));i++)m=Math.max(m,data.f[i]);return m}const levels={left:active?db(data.lp):-Infinity,right:active?db(data.rp):-Infinity,bass:bandPeak(20,120),high:bandPeak(2500,12000)};for(const k of Object.keys(levels)){const n=levels[k],v=Number.isFinite(n)?clamp((n+60)/60,0,1):0;$('car-'+k).textContent=active?(k==='left'||k==='right'?dbText(n):(Number.isFinite(n)?n.toFixed(1)+' dB':'−∞ dB')):'—';$('car-'+k+'-bar').style.width=(v*100)+'%'}for(const node of speakerNodes){const v=levels[node.dataset.band];node.style.opacity=String(.28+(Number.isFinite(v)?clamp((v+75)/75,0,1)*.72:0))}}
 
@@ -11694,7 +11754,7 @@ function tick(t){
   if(visibleCanvases.get('eqPlot')&&(eqDirty||t-eqLast>1000)&&t-eqLast>180){drawEQ();eqDirty=false;eqLast=t}
   if(playing&&anyVisual){visualCost+=performance.now()-begin;visualFrames++;if(visualFrames>=20){const avg=visualCost/visualFrames;visualBudget=avg>12?66:avg>6?50:33;visualCost=0;visualFrames=0}}
  }
- if(adviceDue){lastAdvice=t;paintCar(data);liveTick(t,data);spatialTick(t,data);resonanceTick(t,data);if(intelligenceActive)syncIntelligence();const p=data?Math.max(data.lp,data.rp):0;if(p>=.999)clipHold=t+2500;$('leftDb').textContent=dbText(db(data?.lp||0));$('rightDb').textContent=dbText(db(data?.rp||0));$('peak').textContent=data?dbText(db(p)):'—';$('clip').textContent=data?(t<clipHold?'Пик ≥ 0 dBFS':'Нет пика'):'—';$('clip').classList.toggle('clip',t<clipHold);$('liveTag').textContent=playing?'LIVE':'STANDBY';if(data)$('sayvi').textContent=t<clipHold?'Сэйви: сигнал близок к цифровой перегрузке. Уменьшите Preamp или Output.':bypass?'Сэйви: сравнение с исходным сигналом, громкость регулируется отдельно.':'Сэйви: анализ цифрового сигнала активен. Настройки остаются под вашим контролем.';}}
+ if(adviceDue){lastAdvice=t;paintCar(data);liveTick(t,data);spatialTick(t,data);resonanceTick(t,data);updateMobileModules();if(intelligenceActive)syncIntelligence();const p=data?Math.max(data.lp,data.rp):0;if(p>=.999)clipHold=t+2500;$('leftDb').textContent=dbText(db(data?.lp||0));$('rightDb').textContent=dbText(db(data?.rp||0));$('peak').textContent=data?dbText(db(p)):'—';$('clip').textContent=data?(t<clipHold?'Пик ≥ 0 dBFS':'Нет пика'):'—';$('clip').classList.toggle('clip',t<clipHold);$('liveTag').textContent=playing?'LIVE':'STANDBY';if(data)$('sayvi').textContent=t<clipHold?'Сэйви: сигнал близок к цифровой перегрузке. Уменьшите Preamp или Output.':bypass?'Сэйви: сравнение с исходным сигналом, громкость регулируется отдельно.':'Сэйви: анализ цифрового сигнала активен. Настройки остаются под вашим контролем.';}}
 window.addEventListener('resize',()=>{visibleLast=-Infinity;eqDirty=true});
 if(!available){$('engineState').textContent='Web Audio не поддерживается';$('sayvi').textContent='Этот браузер не поддерживает аудиолабораторию.'}refresh();
 function open(){eqDirty=true;visibleLast=-Infinity;visualLast=0;if(!frame)frame=requestAnimationFrame(tick);if(carView==='3d')renderCar3d()}
