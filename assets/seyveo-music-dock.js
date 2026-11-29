@@ -171,6 +171,7 @@ function init(){
    setPlaylistEditing(false);playlistOpen=item.id;renderTracks();page.scrollTop=0;
   }
  }
+ const trackCountLabel=n=>n+' '+(n%100>=11&&n%100<=14?'треков':n%10===1?'трек':n%10>=2&&n%10<=4?'трека':'треков');
  function renderPlaylists(el,library){
   if(playlistEditing)return;
   el.replaceChildren();
@@ -190,7 +191,7 @@ function init(){
    };
    const selectRow=bulkUI(scope,items.map(t=>t.artKey),removable?removeIds:null,'Убрать выбранные записи',ids=>{if(music()?.playCollection?.(ids))show('player')});
    const actions=document.createElement('div');actions.className='sv-pl-actions';
-   const count=document.createElement('span');count.className='sv-pl-detail-count';const n=items.length;count.textContent=n+' '+(n%100>=11&&n%100<=14?'треков':n%10===1?'трек':n%10>=2&&n%10<=4?'трека':'треков');actions.append(count);
+   const count=document.createElement('span');count.className='sv-pl-detail-count';count.textContent=trackCountLabel(items.length);actions.append(count);
    const playBtn=playlistButton('Слушать',()=>play(selected),'sv-pl-primary');playBtn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13L19 12z"/></svg><span>Слушать</span>';playBtn.disabled=!items.length;actions.append(playBtn);
    if(custom){actions.append(playlistButton('Изменить',()=>playlistEditor(el,library,selected)),playlistButton('Удалить',()=>{if(!window.confirm('Удалить плейлист? Песни останутся в медиатеке.'))return;if(saveLists(personalLists.filter(p=>p.id!==selected.id))){playlistOpen='';renderTracks()}else playlistNotice(el,'Не удалось удалить плейлист.') }))}
    if(!selectRow)el.append(actions);
@@ -211,7 +212,7 @@ function init(){
     'smart:taste':['taste','<path d="M3 10v4M6.6 7.5v9M10.2 3.8v16.4M13.8 7v10M17.4 5.5v13M21 10v4"/>']
    };
    const [kind,shape]=symbols[p.id]||['personal','<path d="M4 6h16M4 11h12M4 16h8M18 12v8m-4-4h8"/>'];art.dataset.kind=kind;art.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'+shape+'</svg>';
-   const copy=document.createElement('span');const name=document.createElement('strong');name.textContent=p.name;const meta=document.createElement('small');meta.textContent=(p.sub?p.sub+' · ':'')+getTracks(p).length+' тр.';copy.append(name,meta);const arrow=document.createElement('span');arrow.className='sv-pl-chevron';arrow.setAttribute('aria-hidden','true');arrow.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>';b.append(art,copy,arrow);b.addEventListener('click',()=>{playlistOpen=p.id;renderTracks();page.scrollTop=0});el.append(smartCard?b:historySwipe(b,{title:p.name},el,{label:'Удалить плейлист',remove:()=>{if(window.confirm('Удалить плейлист? Песни останутся в медиатеке.')){if(!saveLists(personalLists.filter(x=>x.id!==p.id)))window.alert('Не удалось удалить плейлист.');renderTracks()}}}));
+   const copy=document.createElement('span');const name=document.createElement('strong');name.textContent=p.name;const meta=document.createElement('small');meta.textContent=(p.sub?p.sub+' · ':'')+trackCountLabel(getTracks(p).length);copy.append(name,meta);const arrow=document.createElement('span');arrow.className='sv-pl-chevron';arrow.setAttribute('aria-hidden','true');arrow.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>';b.append(art,copy,arrow);b.addEventListener('click',()=>{playlistOpen=p.id;renderTracks();page.scrollTop=0});el.append(smartCard?b:historySwipe(b,{title:p.name},el,{label:'Удалить плейлист',remove:()=>{if(window.confirm('Удалить плейлист? Песни останутся в медиатеке.')){if(!saveLists(personalLists.filter(x=>x.id!==p.id)))window.alert('Не удалось удалить плейлист.');renderTracks()}}}));
   }
   for(const p of personalLists)card(p,false);
   const h=document.createElement('h4');h.className='sv-library-group-heading sv-pl-smart-heading';h.textContent='Подборки Сэйви';el.append(h);
