@@ -865,3 +865,26 @@ html:root body dialog#notePaperDialog.sv-paper-studio[open] #svPaperBrushPicker.
  :root,:root[data-theme="light"]{--sv-menu-bg:#fcfcfd;--sv-menu-blur:none}
  :root[data-theme="dark"]{--sv-menu-bg:#292b30;--sv-menu-blur:none}
 }
+
+/* Music motion contract: preserve positioning transforms, animate only opacity
+   and the independent translate property. No layout or input-event changes. */
+:root{--sv-menu-motion-time:220ms;--sv-menu-motion-ease:cubic-bezier(.2,.7,.25,1);--sv-menu-motion-distance:-5px;}
+@keyframes svSharedMenuMusicEnter{from{opacity:0}to{opacity:1}}
+@keyframes svSharedMenuMusicExit{from{opacity:1}to{opacity:0}}
+@supports(translate:0 1px){
+ @keyframes svSharedMenuMusicEnter{from{opacity:0;translate:0 var(--sv-menu-motion-distance)}to{opacity:1;translate:0 0}}
+ @keyframes svSharedMenuMusicExit{from{opacity:1;translate:0 0}to{opacity:0;translate:0 var(--sv-menu-motion-distance)}}
+}
+@layer seyveo-menu-surface-standard{
+ html:root body :is(.sv-menu-surface,.sv-task-context-menu,.sv-nb4-actions,#svcpInboxMenu,#svcpAttachMenu,#svcpReactionPicker,#svcpWorkHistoryMenu,.svcp-work-history-row-menu,.svcp-message-menu,#svfAttachMenu,#svNewTaskCameraMenu,#svNewTaskCalendarPopover,#svSmartInkPicker,#svSmartVoiceMenu,#svSmartNotePaperPanel,#svSmartNoteSayviPanel,#svNoteTopMenu,#svNoteAttachmentMenu,#svNoteFormatMenu,#svNoteMarkerPalette,#notePaperSettingsMenu,#notePaperPatternMenu,#notePaperColorMenu,#svPaperBrushPicker,#svNotebookListMenu,.sv-mail-gate-panel,.sv-mail-message-menu,.sv-mail-reply-menu,.sv-doc-list-menu,.sv-doc-folder-menu,.sv-doc-draft-actions,.sv-doc-word-menu,.sv-doc-scan-more-menu,.svdf-optional-actions,.svdv-more-options,.svdv-inline-menu,.svdv-ink-menu,#sayviMenu,#sayviHistoryMenu,.sv-reply-action-menu,#svMusicHistoryMenu,#svReplayPeriodMenu):not([hidden]):not(dialog),
+ html:root body dialog.sv-doc-file-popover[open]{
+  animation:svSharedMenuMusicEnter var(--sv-menu-motion-time) var(--sv-menu-motion-ease) backwards!important;
+ }
+ html:root body :is(#sayviMenu,#svcpAttachMenu,#svfAttachMenu,#svNoteAttachmentMenu,#svSmartVoiceMenu,.sv-task-context-menu[data-sv-opens-up="true"]){--sv-menu-motion-distance:5px}
+ html:root body :is(#sayviMenu,#sayviHistoryMenu).sv-menu-dismissing:not([hidden]){
+  animation:svSharedMenuMusicExit 150ms ease-in both!important;pointer-events:none!important;
+ }
+ @media(prefers-reduced-motion:reduce){
+  html:root body :is(.sv-menu-surface,.sv-task-context-menu,.sv-nb4-actions,#svcpInboxMenu,#svcpAttachMenu,#svcpReactionPicker,#svcpWorkHistoryMenu,.svcp-work-history-row-menu,.svcp-message-menu,#svfAttachMenu,#svNewTaskCameraMenu,#svNewTaskCalendarPopover,#svSmartInkPicker,#svSmartVoiceMenu,#svSmartNotePaperPanel,#svSmartNoteSayviPanel,#svNoteTopMenu,#svNoteAttachmentMenu,#svNoteFormatMenu,#svNoteMarkerPalette,#notePaperSettingsMenu,#notePaperPatternMenu,#notePaperColorMenu,#svPaperBrushPicker,#svNotebookListMenu,.sv-mail-gate-panel,.sv-mail-message-menu,.sv-mail-reply-menu,.sv-doc-list-menu,.sv-doc-folder-menu,.sv-doc-draft-actions,.sv-doc-word-menu,.sv-doc-scan-more-menu,.svdf-optional-actions,.svdv-more-options,.svdv-inline-menu,.svdv-ink-menu,#sayviMenu,#sayviHistoryMenu,.sv-reply-action-menu,#svMusicHistoryMenu,#svReplayPeriodMenu,.sv-doc-file-popover){animation:none!important}
+ }
+}
