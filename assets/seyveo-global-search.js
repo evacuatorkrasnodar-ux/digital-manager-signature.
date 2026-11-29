@@ -1,5 +1,5 @@
 /* SEYVEO · One global, on-device Search button.
- * Canonical app stores stay read-only. Live public cards require explicit opt-in.
+ * Canonical app stores are changed only through explicit owner actions. Live public cards require explicit opt-in.
  * Private searches remain local. No remote indexing and no second dock. */
 (()=>{
 'use strict';
@@ -11,7 +11,7 @@ const searchVoice=$('svGlobalSearchVoice'),voiceStatus=$('svGlobalSearchVoiceSta
 const SpeechInput=window.SpeechRecognition||window.webkitSpeechRecognition;
 let searchRecognition=null,viewportFrame=0;
 if(!screen||!field||!results||!closeButton||!trigger)return;
-let active=false,previousFocus=null,previousOverflow='',searchEpoch=0,liveMatches=[];
+let active=false,previousFocus=null,previousOverflow='',searchEpoch=0,liveMatches=[],artistView='';
 let preparedPlan=null,vaultSearchTimer=null,radioRequest=null,publicRequest=null;
 let publicSources=[];
 let knowledgeTimer=null,knowledgeRequest=null,catalogRequest=null;
@@ -194,6 +194,17 @@ function itemRow(entry,kind){
  const arrow=document.createElement('span');arrow.className='sv-search-result-arrow';
  arrow.textContent='›';arrow.setAttribute('aria-hidden','true');
  button.append(icon,body,arrow);
+ if(entry.trackId&&entry.action.startsWith('music-index:')){
+  button.dataset.trackId=entry.trackId;
+  const dock=window.SEYVEO_MUSIC_DOCK;
+  if(dock?.searchTrackSwipe){
+   const row=dock.searchTrackSwipe(button,{title:entry.title,artKey:entry.trackId},results,{
+    hold:()=>{for(const other of results.querySelectorAll('.sv-history-swipe.is-open'))if(other!==row){other.classList.remove('is-open');const action=other.querySelector('.sv-history-remove');action.hidden=true;action.tabIndex=-1}row.classList.add('is-open');const action=row.querySelector('.sv-history-remove');action.hidden=false;action.tabIndex=0;},
+    onRemove:()=>{if(active)refreshMusicResults()}
+   });
+   return row;
+  }
+ }
  return button;
 }
 function heading(value){
@@ -783,7 +794,9 @@ async function searchPublicHere(){
   }
  }
 }
+function refreshMusicResults(){if(artistView)visit('music-suggest:'+artistView);else render()}
 function render(){
+ artistView='';
  if(clearSearch)clearSearch.hidden=!field.value;
  cancelRadioSearch();cancelPublicSearch();cancelKnowledge();const epoch=++searchEpoch;
  if(vaultSearchTimer!==null){clearTimeout(vaultSearchTimer);vaultSearchTimer=null;}
@@ -812,9 +825,10 @@ function render(){
  const sectionsFound=(currentContext.kind==='global'?sections:[]).map(x=>({x,score:Math.max(match(x.name),match(x.tags,{fuzzy:false}))})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,5).map(x=>x.x);
  const records=['global','tasks','calendar','mail','life'].includes(currentContext.kind)?searchableRecords(lookup||query,currentContext):[];
  const musicHits=['global','music'].includes(currentContext.kind)&&!detected?.outsideScope?(window.SEYVEO_MUSIC?.searchTracks?.(lookup||query)||[]):[];
+ const libraryIds=new Map((window.SEYVEO_MUSIC?.browseTracks?.()||[]).map(t=>[t.index,t.artKey]));
  const trackRecords=Array.isArray(musicHits)?musicHits.slice(0,6).map(hit=>({
   title:hit.title,meta:hit.artist||'Моя музыка',
-  action:'music-index:'+hit.index
+  action:'music-index:'+hit.index,trackId:libraryIds.get(hit.index)
  })):[];
  const artistRecords=[...new Map(musicHits.filter(hit=>hit.artist&&hit.artistScore>=60&&hit.artist!=='Моя музыка').map(hit=>[normalize(hit.artist),{title:hit.artist,meta:'Исполнитель',action:'music-suggest:'+hit.artist}])).values()].slice(0,3);
  liveMatches=[...artistRecords,...trackRecords,...records,...sectionsFound.map(x=>({...x,title:x.name,meta:'Раздел SEYVEO'}))];
@@ -991,7 +1005,7 @@ function open(){
 }
 function close({restoreFocus=false}={}){
  if(!active)return;
- active=false;
+ active=false;artistView='';
  stopSearchVoice();
  if(viewportFrame)cancelAnimationFrame(viewportFrame);viewportFrame=0;
  screen.style.removeProperty('--sv-search-visible-height');screen.style.removeProperty('--sv-search-visible-top');screen.classList.remove('sv-search-keyboard');
@@ -1025,10 +1039,10 @@ function visit(action,{reveal=false}={}){
  if(action==='ask-artist'){const artist=field.value.trim();close();openSayvi('Расскажи об исполнителе '+artist+', его творчестве и альбомах.');return;}
  if(action==='podcast-search'){void submitSearch();return;}
  if(action.startsWith('music-suggest:')){
-  const artist=action.slice(14);field.value=artist;field.blur();cancelRadioSearch();cancelPublicSearch();cancelKnowledge();++searchEpoch;
+  const artist=action.slice(14);artistView=artist;field.value=artist;field.blur();cancelRadioSearch();cancelPublicSearch();cancelKnowledge();++searchEpoch;
   if(vaultSearchTimer!==null){clearTimeout(vaultSearchTimer);vaultSearchTimer=null}
   preparedPlan=null;
-  liveMatches=(window.SEYVEO_MUSIC?.browseTracks?.()||[]).filter(t=>normalize(t.artist)===normalize(artist)).map(t=>({title:t.title,meta:t.artist,action:'music-index:'+t.index}));
+  liveMatches=(window.SEYVEO_MUSIC?.browseTracks?.()||[]).filter(t=>normalize(t.artist)===normalize(artist)).map(t=>({title:t.title,meta:t.artist,action:'music-index:'+t.index,trackId:t.artKey}));
   results.replaceChildren(heading('Песни исполнителя'));
   for(const entry of liveMatches)results.append(itemRow(entry,'record'));
   if(!liveMatches.length)results.append(note('В медиатеке нет песен исполнителя.'));
@@ -1182,8 +1196,15 @@ field.addEventListener('keydown',event=>{
 
 results.addEventListener('click',event=>{
  const btn=event.target.closest?.('button[data-search-action]');
- if(btn&&results.contains(btn))visit(btn.dataset.searchAction,{reveal:btn.dataset.searchAction.startsWith('docs:')});
+ if(!btn||!results.contains(btn))return;
+ if(btn.dataset.trackId){
+  const track=(window.SEYVEO_MUSIC?.browseTracks?.()||[]).find(t=>t.artKey===btn.dataset.trackId);
+  if(!track){refreshMusicResults();return}
+  visit('music-index:'+track.index);return;
+ }
+ visit(btn.dataset.searchAction,{reveal:btn.dataset.searchAction.startsWith('docs:')});
 });
+document.addEventListener('seyveo:music-library',()=>{if(active)refreshMusicResults()});
 window.addEventListener('hashchange',()=>{if(active)close()});
 window.addEventListener('seyveo:route-changed',()=>{if(active)close()});
 document.addEventListener('seyveo:browser-open',()=>{if(active)close()});
