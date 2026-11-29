@@ -32,9 +32,7 @@
  max-height:min(58dvh,540px);min-width:0;overscroll-behavior:contain;
  -webkit-overflow-scrolling:touch;
 }
-#notesDialog .note-item{
- min-width:0;border:0;background:transparent;
-}
+#notesDialog .note-item{min-width:0}
 #notesDialog .note-item small{display:block;color:var(--secondary);line-height:1.4}
 #notesDialog .note-item p{
  margin:7px 0 9px;max-height:90px;
@@ -98,7 +96,6 @@
 }
 #noteReadDialog .note-read-content:focus-visible{outline:2px solid var(--text);outline-offset:-2px}
 #noteReadDialog .note-read-actions{margin-top:11px}
-#noteReadDialog .note-read-actions>button{min-height:44px}
 /* Keep the list compact, but the full text is now one tap away. */
 #notesDialog .note-item p{max-height:104px}
 /* Note editor: compact when text is short, with its own scroll for long text.
