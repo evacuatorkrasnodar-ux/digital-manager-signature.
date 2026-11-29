@@ -3293,7 +3293,7 @@ html:root[data-theme="light"][data-theme] body main #sayviMessages .turn[data-ro
   stopReplySpeech();
   // Home owns the existing Browser. Pass only the search phrase, never
   // the whole conversation, and do not open an external browser.
-  window.location.assign('./index.html?seyveoBrowserSearch='+encodeURIComponent(q));
+  (window.SEYVEO_CHAT_NAVIGATE||((url)=>location.assign(url)))('./index.html?seyveoBrowserSearch='+encodeURIComponent(q));
  }
  // Extract only the document draft, leaving Sayvi's conversational framing in chat.
  function documentDraftOnly(value){
@@ -3566,7 +3566,7 @@ html:root[data-theme="light"][data-theme] body main #sayviMessages .turn[data-ro
       const file=new File([JSON.stringify({kind:'sayvi-result',text:value,title,area:origin.area,format:origin.format})],'seyveo-editor-return.json',{type:'application/json'});
       const refs=await window.SEYVEO_CHAT_FILES?.remember([file]);const ref=refs?.[file.name];if(!ref)throw Error('Не удалось сохранить результат для редактора.');
       sessionStorage.setItem('seyveo.document-editor-return.v1',JSON.stringify({ref,at:Date.now()}));
-      location.assign('./index.html#sayvi-documents');
+      (window.SEYVEO_CHAT_NAVIGATE||((url)=>location.assign(url)))('./index.html#sayvi-documents');
      }catch(error){returnAction.disabled=false;window.alert(error.message||'Не удалось открыть редактор.');}
     });
     returnAction.innerHTML=editIcon+'<span>В редактор</span>';actions.append(returnAction);
@@ -4272,7 +4272,7 @@ html:root[data-theme="light"][data-theme] body main #sayviMessages .turn[data-ro
   edit.addEventListener('click',()=>{
    if(saved){
     try{sessionStorage.setItem('seyveo.sayvi.task-focus-date.v1',review.date)}catch{}
-    window.location.assign('./index.html#tasks');return;
+    (window.SEYVEO_CHAT_NAVIGATE||((url)=>location.assign(url)))('./index.html#tasks');return;
    }
    fields.hidden=!fields.hidden;
    if(!fields.hidden){
@@ -4852,7 +4852,7 @@ html:root[data-theme="light"][data-theme] body main #sayviMessages .turn[data-ro
    const snippet=document.createElement('span');snippet.className='sv-web-result-desc';snippet.textContent=item.snippet;
    const domain=document.createElement('span');domain.className='sv-web-result-domain';domain.textContent=item.domain+(item.image?' · '+item.imageCredit:'');
    info.append(title,snippet,domain);button.append(info);
-   button.addEventListener('click',()=>window.location.assign('./index.html?seyveoBrowserUrl='+encodeURIComponent(item.url)));
+   button.addEventListener('click',()=>(window.SEYVEO_CHAT_NAVIGATE||((url)=>location.assign(url)))('./index.html?seyveoBrowserUrl='+encodeURIComponent(item.url)));
    group.append(button);
   }
   turn.append(group);
@@ -5074,7 +5074,7 @@ html:root[data-theme="light"][data-theme] body main #sayviMessages .turn[data-ro
    if(newTask){
     // An incomplete request still requires the full manual editor.
     if(window.SEYVEO_TASK_HANDOFF.remember(newTask))
-     window.location.assign('./index.html#tasks');
+     (window.SEYVEO_CHAT_NAVIGATE||((url)=>location.assign(url)))('./index.html#tasks');
     else status.textContent='Не удалось подготовить дело. Попробуй ещё раз.';
     return;
    }
@@ -5688,5 +5688,16 @@ html:root[data-theme="light"][data-theme] body main #sayviMessages .turn[data-ro
 <script src="assets/seyveo-nav-glyphs.js?v=2"></script>
 
 
+<script>
+/* Standalone chat still works; an embedded chat returns to the live Home shell. */
+(function(){
+ const embedded=window.parent!==window&&new URLSearchParams(location.search).get('embed')==='player';
+ const send=(type,url)=>{if(!embedded)return false;window.parent.postMessage({channel:'seyveo-chat-player',type,url},location.origin);return true};
+ window.SEYVEO_CHAT_NAVIGATE=url=>{if(!send('navigate',url))location.assign(url)};
+ if(!embedded)return;
+ document.getElementById('sayviBack')?.addEventListener('click',e=>{e.preventDefault();send('close')});
+ send('ready');
+})();
+</script>
 </body>
 </html>
