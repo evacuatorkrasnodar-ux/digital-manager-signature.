@@ -971,7 +971,7 @@ function clearArtwork(){
  }
 }
 /* Strict editorial cover gate: only sufficiently large, square, opaque
-   and detailed images are allowed on the expanded player. This is a
+   images without obvious compression or blur are allowed on the expanded player. This is a
    conservative image heuristic, not a guarantee of original resolution. */
 function coverDetail(pixels,w,h){
  const gray=new Float32Array(w*h);let sum=0,square=0,transparent=0;
@@ -989,8 +989,16 @@ function coverDetail(pixels,w,h){
   if(y%8===0){blockSum+=dy;blocks++}else{otherSum+=dy;otherCount++}
  }
  const count=(w-2)*(h-2),blockRatio=(blockSum/Math.max(1,blocks))/Math.max(.5,otherSum/Math.max(1,otherCount));
- return transparent/n<=.005&&variance>=225&&edges/count>=.035&&sharp/Math.max(1,edges)>=.48&&
-  gradient/count>=2.6&&laplace/Math.max(1,gradient)>=.46&&blockRatio<2.8;
+ // Sparse artwork, typography and smooth artistic gradients are valid.
+ // Detail alone is not evidence of poor resolution. Reject obvious
+ // compression grids or diffuse edges only when the image has enough
+ // structure to support that inference.
+ if(transparent/n>.005)return false;
+ const edgeDensity=edges/count,meanGradient=gradient/count;
+ const sharpRatio=sharp/Math.max(1,edges),curvature=laplace/Math.max(1,gradient);
+ const obviousBlocking=meanGradient>=2&&blockRatio>=4.2;
+ const obviousBlur=edgeDensity>=.018&&sharpRatio<.16&&curvature<.18;
+ return !obviousBlocking&&!obviousBlur;
 }
 function qualifiesFullCover(probe,file){
  const w=probe.naturalWidth,h=probe.naturalHeight;
