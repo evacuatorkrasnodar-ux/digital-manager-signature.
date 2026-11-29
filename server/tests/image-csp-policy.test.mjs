@@ -59,3 +59,12 @@ test('Radio catalog and HTTPS media are allowed only on the main Home page',()=>
  assert.doesNotMatch(base,/radio-browser/);
  assert.match(server,/media-src 'self' blob:;/);
 });
+
+test('English Wikipedia API is allowed only on main Home',()=>{
+ const home=server.slice(server.indexOf('function mapHomeHeaders(){'),server.indexOf('function homePageHeaders(req)'));
+ assert.match(home,/const knowledgeCatalog='https:\/\/en\.wikipedia\.org\/w\/api\.php';/);
+ assert.match(home,/'connect-src':data\+' '\+walletRates\+' '\+musicCatalog\+' '\+radioCatalog\+' '\+knowledgeCatalog/);
+ const base=server.match(/connect-src ([^;]+);/)?.[1];
+ assert.ok(base);
+ assert.doesNotMatch(base,/en\.wikipedia\.org/);
+});
