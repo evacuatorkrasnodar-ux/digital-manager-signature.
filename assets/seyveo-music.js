@@ -937,7 +937,7 @@ function mixMaybe(){
  if(!target){mixPrep=null;releasePreload();return}
  if(remaining>7){prepareNext(target);if(mixBridge()?.active?.())e?.prepareProfile?.(target.file);else if(nextPreload?.file===target.file&&Number.isFinite(nextPreload.deck.duration))e?.prepareProfile?.(target.file,nextPreload.deck.duration);if(metadata?.describe&&!trackDescriptions.has(target.file)&&!mixMetaRequested.has(target.file)){mixMetaRequested.add(target.file);Promise.resolve(describeTrack(target.file)).then(info=>{if(info)trackDescriptions.set(target.file,info)}).catch(()=>{})}}
  if(albumSequence(target)||!e?.setMixGain||!e?.mixLevel||!e.state?.().mixAvailable||e.state?.().pure){mixPrep=null;return}
- if(mixBridge()?.ready?.()&&mixBridge()?.prepareMixBuffer&&(mixPrep?.version!==selectVersion||mixPrep?.file!==target.file)){
+ if(!e.isAnalysisBusy?.()&&mixBridge()?.ready?.()&&!mixBridge()?.isDecoding?.()&&mixBridge()?.prepareMixBuffer&&(mixPrep?.version!==selectVersion||mixPrep?.file!==target.file)){
   const prep={version:selectVersion,file:target.file,buffer:null};mixPrep=prep;
   mixBridge().prepareMixBuffer(target.file).then(buffer=>{if(mixPrep===prep)prep.buffer=buffer}).catch(()=>{});
  }
