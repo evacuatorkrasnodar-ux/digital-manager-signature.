@@ -13,6 +13,7 @@ let preparedPlan=null,vaultSearchTimer=null,radioRequest=null;
 const radioContext=()=>location.hash==='#sayvi-music'&&document.getElementById('sayviMusicPage')?.dataset.musicView==='radio';
 function cancelRadioSearch(){radioRequest?.abort();radioRequest=null}
 const normalize=value=>String(value||'').toLocaleLowerCase('ru-RU').replace(/ё/g,'е').trim().replace(/\s+/g,' ');
+const makeMatch=query=>window.SEYVEO_SEARCH_MATCH?.prepare(query)||((value)=>normalize(value).includes(query)?72:0);
 const nice=value=>String(value||'').replace(/[\u0000-\u001f\u007f]/g,' ').trim();
 const rows=(key,max)=>{
  try{const x=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(x)?x.slice(-max):[]}
@@ -75,12 +76,12 @@ const isPrivateQuery = value =>
 
 function searchableRecords(query){
  if(query.length<2)return [];
- const records=[];
+ const records=[],match=makeMatch(query);
  // Completed tasks live in this SAME local store; their removal/restoration
  // stays owned by SEYVEO_PERSONAL_TASK_HISTORY rather than a search index.
  for(const task of rows('seyveo-personal-tasks-v1',150)){
   if(!task||typeof task.title!=='string')continue;
-  if(!normalize(task.title).includes(query))continue;
+  if(!match(task.title))continue;
   const completed=task.done===true;
   const date=completed?task.doneAt:task.due;
   records.push({title:nice(task.title).slice(0,140),
@@ -89,12 +90,12 @@ function searchableRecords(query){
  }
  for(const item of rows('seyveo-calendar-events-v1',300)){
   if(!item||item.kind==='business'||typeof item.title!=='string')continue;
-  if(!normalize(item.title).includes(query))continue;
+  if(!match(item.title))continue;
   records.push({title:nice(item.title).slice(0,140),meta:'Календарь'+(item.date?' · '+item.date:'')+(item.time?' · '+item.time:''),action:'date:'+item.date});
  }
  const notes=window.SEYVEO_NOTES_API?.getNotes?.();
  if(Array.isArray(notes))for(const note of notes.slice(0,100)){
-  if(!note||note.paper||typeof note.text!=='string'||!normalize(note.text).includes(query))continue;
+  if(!note||note.paper||typeof note.text!=='string'||!match(note.text,{fuzzy:false}))continue;
   const flattened=nice(note.text).replace(/\s+/g,' ');
   records.push({title:flattened.slice(0,90),meta:'Личный блокнот',action:'space:notes'});
  }
@@ -104,7 +105,7 @@ function searchableRecords(query){
   const employee=window.SEYVEO_PREVIEW?.isEmployee?.()===true;
   for(const task of rows('seyveo-business-command-tasks-demo-v1',180)){
    if(!task||typeof task.text!=='string'||(employee&&task.assigneeId!=='elena'))continue;
-   if(!normalize(task.text).includes(query))continue;
+   if(!match(task.text))continue;
    records.push({title:nice(task.text).slice(0,140),
     meta:'Рабочее поручение'+(task.done?' · выполнено':''),
     action:'tasks'});
@@ -117,7 +118,7 @@ function searchableRecords(query){
   if(Array.isArray(data))for(const draft of data.slice(0,60)){
    if(!draft||typeof draft!=='object')continue;
    const subject=nice(draft.subject||''),to=nice(draft.to||''),body=nice(draft.body||'');
-   if(!normalize([subject,to,body].join(' ')).includes(query))continue;
+   if(!match([subject,to,body].join(' '),{fuzzy:false}))continue;
    records.push({title:(subject||to||'Черновик без темы').slice(0,140),
     meta:'Локальный черновик почты',action:'mail:drafts'});
   }
@@ -133,12 +134,12 @@ async function unlockedDocumentHits(query){
   const status=await vault.status();
   if(!status.unlocked)return [];
   const visible=window.SEYVEO_PREVIEW?.isEmployee?.()===true?['personal']:['personal','business'];
-  const hits=[];
+  const hits=[],match=makeMatch(query);
   for(const area of visible){
    const items=await vault.list(area);
    if(!Array.isArray(items))continue;
    for(const item of items){
-    if(typeof item?.name!=='string'||!normalize(item.name).includes(query))continue;
+    if(typeof item?.name!=='string'||!match(item.name))continue;
     hits.push({title:nice(item.name).slice(0,140),
      meta:(area==='personal'?'Личный':'Рабочий')+' · разблокированный архив',
      action:'docs:'+area});
@@ -214,7 +215,7 @@ function musicIntent(query){
  // A name already in the local Music library is a search hit even when
  // the query is made from Home or Files, without guessing a public catalog.
  const matches=window.SEYVEO_MUSIC?.searchTracks?.(q);
- if(Array.isArray(matches)&&matches.length>0)return {action:'music:track',title:q};
+ if(Array.isArray(matches)&&matches.some(hit=>hit.score>=65))return {action:'music:track',title:q};
  return null;
 }
 function intention(query){
@@ -328,18 +329,20 @@ function render(){
  const lookup=detected?.action==='music:track'?songTitle(raw):scopedTerm(raw,detected?.action||'');
  const currentContext=searchContext();
  preparedPlan={raw,route:location.hash,area:currentContext.area||'',detected,lookup};
- const sectionsFound=sections.filter(x=>normalize(x.name+' '+x.tags).includes(query)).slice(0,5);
+ const match=makeMatch(query);
+ const sectionsFound=sections.map(x=>({x,score:Math.max(match(x.name),match(x.tags,{fuzzy:false}))})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,5).map(x=>x.x);
  const records=searchableRecords(lookup||query);
  const musicHits=window.SEYVEO_MUSIC?.searchTracks?.(lookup||query)||[];
  const trackRecords=Array.isArray(musicHits)?musicHits.slice(0,6).map(hit=>({
   title:hit.title,meta:'SEYVEO SOUND'+(hit.artist?' · '+hit.artist:''),
   action:'music-index:'+hit.index
  })):[];
- liveMatches=[...trackRecords,...records,...sectionsFound.map(x=>({...x,title:x.name,meta:'Раздел SEYVEO'}))];
+ const artistRecords=[...new Map(musicHits.filter(hit=>hit.artist&&hit.artistScore>=60&&hit.artist!=='Моя музыка').map(hit=>[normalize(hit.artist),{title:hit.artist,meta:'Исполнитель · SEYVEO SOUND',action:'music-suggest:'+hit.artist}])).values()].slice(0,3);
+ liveMatches=[...artistRecords,...trackRecords,...records,...sectionsFound.map(x=>({...x,title:x.name,meta:'Раздел SEYVEO'}))];
  if(liveMatches.length){
   results.append(heading('Найдено в SEYVEO'));
   for(const entry of liveMatches.slice(0,10))results.append(itemRow(entry,
-  records.includes(entry)||trackRecords.includes(entry)?'record':'section'));
+  records.includes(entry)||trackRecords.includes(entry)||artistRecords.includes(entry)?'record':'section'));
  }
  const routeLabel=detected?.action==='tasks'?'Проверяю текущие и выполненные дела в этом устройстве. Нажми найденное дело, чтобы открыть раздел.':
   detected?.action?.startsWith('docs:')
@@ -388,6 +391,7 @@ async function submitSearch(){
    return;
   }
  }
+ if(planned?.action==='music:track'&&!/^(?:включи|включить|поставь|поставить|проиграй|послушай|запусти|слушать)\s/u.test(withoutWake(raw))&&liveMatches.some(x=>x.action.startsWith('music-index:'))){results.querySelector('button[data-search-action^="music-index:"]')?.focus({preventScroll:true});return}
  if(planned){visit(planned.action,{reveal:planned.reveal===true});return}
  // Exact local record or section can be opened directly, without opening
  // an extra menu. Multiple unrelated matches stay visible for selection.
@@ -450,6 +454,7 @@ function close({restoreFocus=false}={}){
  previousFocus=null;
 }
 function visit(action,{reveal=false}={}){
+ if(action.startsWith('music-suggest:')){field.value=action.slice(14);render();field.focus({preventScroll:true});return;}
  if(action==='radio-search'){void searchRadioOnline();return;}
  if(action.startsWith('radio:')){close();window.SEYVEO_RADIO?.play?.(action.slice(6));return;}
  const typed=field.value.trim(),intent=routeFor(typed);
