@@ -201,7 +201,7 @@
   audio.addEventListener('loadedmetadata',()=>sync());
   audio.addEventListener('playing',()=>sync());
   d.addEventListener('visibilitychange',()=>{if(!d.hidden)sync()});
-  w.SEYVEO_ADAPTIVE_SOUND=Object.freeze({state,setPure,baseVolume:()=>base,profileFor,prepareProfile,setBaseVolume,setMixGain,mixLevel,setFade,setVoiceDuck,playSmooth,pauseSmooth,resetTransportForSource,isPausing:()=>pausing});
+  w.SEYVEO_ADAPTIVE_SOUND=Object.freeze({state,setPure,baseVolume:()=>base,profileFor,prepareProfile,setBaseVolume,setMixGain,mixLevel,setFade,setVoiceDuck,playSmooth,pauseSmooth,resetTransportForSource,isPausing:()=>pausing,diagnostics:()=>({transport,pausing,startPending,voiceDuck,analysisLimit,profile:lastFile?profiles.get(lastFile)||null:null})});
   sync(true);
  }
  return {estimate,install};
