@@ -10770,7 +10770,7 @@ html:root body #svSoundLabDialog{position:fixed!important;inset:0!important;marg
 function mountSoundLab(labRoot,pauseMainPlayer,isOpen){'use strict';
 
 const $=id=>labRoot.getElementById(id), audio=$('audio'), freqs=[31,63,125,250,500,1000,2000,4000,8000,16000], clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-let ac,source,filters=[],inputGain,pan,compressor,compMix,dryMix,master,analyser,split,left,right,carDelayL,carDelayR;let carAlign=false,carDelayValues=[0,0];let voiceSession=null,voiceMotion=0;let liveSource=null,liveAuto=false,liveBase=null,liveMic=null,liveMicInput=null,liveMicSink=null,liveMicAnalyser=null,liveMicPending=false,liveMicToken=0,liveLast=0,liveStarted=0,liveSourceBins=null,liveMicBins=null,liveMicWave=null,liveRoomTrend=null;let crossoverNodes=null,crossoverActive=false;let crossoverMode='sum';const crossoverDefaults=()=>({hpf:80,lpf:80,bass:0,phase:0});const crossoverProfiles={cls:crossoverDefaults(),x5:crossoverDefaults()};let crossoverSettings=crossoverProfiles.cls;let url='',mode='spectrum',bypass=false,protect=true,values=Array(10).fill(0),settings={preamp:0,balance:0,volume:55,compression:25},controls=[],saved=[],frame=0,lastPaint=0,lastAdvice=0,waterRows=[],seekBusy=false,clipHold=0;
+let ac,source,filters=[],inputGain,pan,compressor,compMix,dryMix,master,analyser,split,left,right,carDelayL,carDelayR;let carAlign=false,carDelayValues=[0,0];let voiceSession=null,voiceMotion=0;let roomTest=null,roomResult=null;let liveSource=null,liveAuto=false,liveBase=null,liveMic=null,liveMicInput=null,liveMicSink=null,liveMicAnalyser=null,liveMicPending=false,liveMicToken=0,liveLast=0,liveStarted=0,liveSourceBins=null,liveMicBins=null,liveMicWave=null,liveRoomTrend=null;let crossoverNodes=null,crossoverActive=false;let crossoverMode='sum';const crossoverDefaults=()=>({hpf:80,lpf:80,bass:0,phase:0});const crossoverProfiles={cls:crossoverDefaults(),x5:crossoverDefaults()};let crossoverSettings=crossoverProfiles.cls;let url='',mode='spectrum',bypass=false,protect=true,values=Array(10).fill(0),settings={preamp:0,balance:0,volume:55,compression:25},controls=[],saved=[],frame=0,lastPaint=0,lastAdvice=0,waterRows=[],seekBusy=false,clipHold=0;
 const key='seyveo.soundlab.profiles.v1', available=!!(window.AudioContext||window.webkitAudioContext);
 const fmt=t=>{t=Math.floor(Math.max(0,Number.isFinite(t)?t:0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 const db=n=>n>0?20*Math.log10(n):-Infinity, dbText=n=>Number.isFinite(n)?n.toFixed(1)+' dBFS':'−∞ dBFS';
@@ -10786,7 +10786,7 @@ labRoot.querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>{cancelVoice
 $('flat').onclick=()=>{cancelVoiceMotion();stopLiveAuto(false);values.fill(0);refresh()};$('bypass').onclick=()=>{bypass=!bypass;apply()};$('protect').onclick=()=>{protect=!protect;apply()};
 $('audio').addEventListener('play',pauseMainPlayer);
 $('openFile').onclick=()=>$('file').click();$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;audio.pause();if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);audio.src=url;$('trackName').textContent=f.name;$('trackInfo').textContent=(f.type||'Локальный файл')+' · '+(f.size/1048576).toFixed(1)+' MB';$('play').disabled=!available;$('engineState').textContent='Файл выбран';$('sayvi').textContent='Сэйви: нажмите Play для запуска анализа.';waterRows=[];clipHold=0;e.target.value='';};
-$('play').onclick=async()=>{if(!audio.paused){audio.pause();return}try{createEngine();await ac.resume();await audio.play()}catch(e){$('sayvi').textContent='Не удалось запустить звук: '+e.message}};
+$('play').onclick=async()=>{if(roomTest)cancelRoomTest('Измерение остановлено');if(!audio.paused){audio.pause();return}try{createEngine();await ac.resume();await audio.play()}catch(e){$('sayvi').textContent='Не удалось запустить звук: '+e.message}};
 audio.addEventListener('play',()=>{$('play').textContent='Ⅱ';$('play').setAttribute('aria-label','Пауза')});for(const event of ['pause','ended'])audio.addEventListener(event,()=>{$('play').textContent='▶';$('play').setAttribute('aria-label','Воспроизвести')});audio.addEventListener('error',()=>{$('sayvi').textContent='Файл не удалось декодировать. Попробуйте MP3 или WAV.'});
 function updateTime(){const valid=Number.isFinite(audio.duration)&&audio.duration>0;$('seek').disabled=!valid;if(!seekBusy)$('seek').value=valid?audio.currentTime/audio.duration*1000:0;$('time').textContent=fmt(audio.currentTime)+' / '+fmt(audio.duration)}
 for(const event of ['timeupdate','durationchange','loadedmetadata','emptied'])audio.addEventListener(event,updateTime);$('seek').oninput=e=>{if(Number.isFinite(audio.duration)&&audio.duration>0){seekBusy=true;audio.currentTime=audio.duration*Number(e.target.value)/1000;seekBusy=false;updateTime()}};
@@ -11047,12 +11047,12 @@ function stopLiveAuto(keep){
  $('carLiveAdjust').textContent='';liveUI(keep?'Текущая коррекция принята. Можно сохранить профиль.':'Автонастройка остановлена. Исходный EQ восстановлен.');
 }
 $('carLiveAuto').onclick=()=>{
- if(liveAuto){stopLiveAuto(false);return}
+ if(roomTest){liveUI('Сначала завершите измерение салона.');return}if(liveAuto){stopLiveAuto(false);return}
  cancelVoiceMotion();liveBase=values.slice();liveAuto=true;liveStarted=performance.now();liveLast=0;liveRoomTrend=null;bypass=false;protect=true;apply();liveUI('Включите музыку. Сэйви начнёт анализ.');
 };
 $('carLiveAccept').onclick=()=>stopLiveAuto(true);
 $('carLiveMic').onclick=async()=>{
- if(liveMic||liveMicPending){stopLiveMic();return}stopVoiceSession();
+ if(roomTest){liveUI('Сначала завершите измерение салона.');return}if(liveMic||liveMicPending){stopLiveMic();return}stopVoiceSession();
  if(!liveAuto){liveUI('Сначала начните живую настройку.');return}
  if(!navigator.mediaDevices?.getUserMedia){liveUI('Микрофон доступен только на защищённом сайте и при поддержке браузером.');return}
  const token=++liveMicToken;liveMicPending=true;liveUI('Разрешите доступ к микрофону.');
@@ -11140,7 +11140,7 @@ function previewCarVoice(){
  host.hidden=!p.notes.length;$('carVoiceSend').disabled=!input.value.trim();
 }
 function voiceCommand(raw){
- const {delta,notes,seat,volume,reset,auto,original}=parseCarVoice(raw);
+ if(roomTest){voiceStatus('Сначала завершите измерение салона.');return}const {delta,notes,seat,volume,reset,auto,original}=parseCarVoice(raw);
  if(!notes.length){voiceStatus('Сэйви: не распознала настройку. Попробуйте «меньше баса» или «потише».');return}
  if(original){cancelVoiceMotion();stopLiveAuto(false);bypass=true;apply();voiceStatus('Сэйви: исходный звук. DSP отключён.');return}
  cancelVoiceMotion();stopLiveAuto(false);
@@ -11168,7 +11168,7 @@ $('carVoiceText').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey
 previewCarVoice();
 $('carVoiceForm').onsubmit=e=>{e.preventDefault();stopVoiceSession();const q=$('carVoiceText').value;if(!q.trim())return;$('carVoiceText').blur();voiceCommand(q);$('carVoiceText').value='';previewCarVoice()};
 $('carVoiceMic').onclick=()=>{
- if(!SpeechAPI)return;if(voiceSession){stopVoiceSession();voiceStatus('Прослушивание остановлено.');return}
+ if(roomTest){voiceStatus('Сначала завершите измерение салона.');return}if(!SpeechAPI)return;if(voiceSession){stopVoiceSession();voiceStatus('Прослушивание остановлено.');return}
  stopLiveMic();
  try{
   const session=new SpeechAPI();session.lang='ru-RU';session.continuous=false;session.interimResults=false;session.maxAlternatives=1;voiceSession=session;
@@ -11227,12 +11227,101 @@ $('carCompleteLoad').onclick=()=>{
 };
 labRoot.querySelectorAll('[data-car-model]').forEach(b=>b.addEventListener('click',()=>syncCompleteProfile()));
 syncCompleteProfile();
+// Low-level, explicitly initiated acoustic screening; no calibrated SPL or automatic gain increase.
+const roomPanel=document.createElement('section');roomPanel.style.cssText='margin:14px 0;padding:16px;border:1px solid #dce5ed;border-radius:20px;background:#fff';
+roomPanel.innerHTML='<div class="row between"><span class="eyebrow">SEYVEO / ACOUSTIC CALIBRATION</span><span id="roomBadge" class="eyebrow">READY</span></div><h3 style="margin:10px 0;font-size:17px">Акустика салона</h3><p class="muted">На стоянке подключите автомобильную акустику, установите комфортную низкую громкость и положите телефон у места прослушивания. Во время теста сохраняйте тишину.</p><div class="row"><button id="roomStart" class="primary">Измерить салон</button><button id="roomStop" disabled>Остановить</button></div><progress id="roomProgress" max="8" value="0" style="width:100%;margin-top:12px;accent-color:#5786b2"></progress><p id="roomStatus" role="status" class="muted">Тихий тестовый сигнал · требуется разрешение на микрофон.</p><div id="roomChart" style="display:grid;gap:7px"></div><div class="row" style="margin-top:10px"><button id="roomApply" disabled>Применить мягкую коррекцию</button><button id="roomClear" disabled>Сбросить результат</button></div><details class="muted" style="margin-top:10px"><summary>Как работает измерение</summary><p>Оценивается относительный отклик микрофона и всего тракта на восемь частот. Без калиброванного микрофона это не точная АЧХ салона и не измерение SPL. Тестовые тоны имеют фиксированный низкий цифровой уровень, громкость автомобиля приложение не контролирует. Аудио не записывается и не передаётся.</p></details>';
+livePanel.after(roomPanel);
+const roomFreqs=[63,125,250,500,1000,2000,4000,8000];
+function roomStatus(msg){$('roomStatus').textContent=msg}
+function roomButtons(){
+ $('roomStart').disabled=!!roomTest;$('roomStop').disabled=!roomTest;$('roomApply').disabled=!!roomTest||!roomResult||roomResult.car!==selectedCar||!roomResult.trim.some(v=>v<0);$('roomClear').disabled=!!roomTest||!roomResult;
+ $('roomBadge').textContent=roomTest?'LISTENING':roomResult?'RESULT':'READY';
+}
+function releaseRoom(t){
+ if(t.osc){try{t.osc.stop()}catch(e){}try{t.osc.disconnect()}catch(e){}}
+ for(const node of [t.gain,t.input,t.analyser,t.sink])try{node?.disconnect()}catch(e){}
+ if(t.stream)for(const track of t.stream.getTracks())track.stop();
+}
+function cancelRoomTest(msg){
+ const t=roomTest;if(!t)return;
+ roomTest=null;t.cancelled=true;releaseRoom(t);roomStatus(msg||'Измерение остановлено.');roomButtons();
+}
+async function roomWait(t,ms){
+ await new Promise(resolve=>setTimeout(resolve,ms));
+ if(roomTest!==t||t.cancelled||!isOpen()||document.hidden||ac.state!=='running')throw Error('Измерение прервано');
+}
+function roomPower(t,hz){
+ t.analyser.getFloatFrequencyData(t.bins);
+ const k=Math.round(hz*t.analyser.fftSize/ac.sampleRate);let sum=0;
+ for(let i=Math.max(1,k-2);i<=Math.min(t.bins.length-1,k+2);i++){const v=t.bins[i];if(Number.isFinite(v))sum+=10**(v/10)}
+ return Math.max(sum,1e-14);
+}
+function roomSample(t,hz){return 10*Math.log10(roomPower(t,hz))}
+function renderRoomResult(){
+ const host=$('roomChart');host.replaceChildren();
+ if(!roomResult){roomButtons();return}
+ for(let i=0;i<roomFreqs.length;i++){
+  const row=document.createElement('div');row.style.cssText='display:grid;grid-template-columns:58px 1fr 76px;align-items:center;gap:8px;font-size:12px;color:#42566c';
+  const label=document.createElement('span');label.textContent=roomFreqs[i]>=1000?roomFreqs[i]/1000+' кГц':roomFreqs[i]+' Гц';
+  const bar=document.createElement('div');bar.style.cssText='height:5px;border-radius:5px;background:#e6edf4;overflow:hidden';const fill=document.createElement('div');fill.style.cssText='height:100%;border-radius:5px;background:#7aa6ca;width:'+Math.max(0,Math.min(100,(roomResult.relative[i]+18)/36*100))+'%';bar.append(fill);
+  const out=document.createElement('span');out.style.textAlign='right';out.textContent=roomResult.ok[i]?(roomResult.relative[i]>0?'+':'')+roomResult.relative[i].toFixed(1)+' дБ':'нет сигнала';if(!roomResult.ok[i])fill.style.width='0';
+  row.append(label,bar,out);host.append(row);
+ }
+ roomButtons();
+}
+$('roomStart').onclick=async()=>{
+ if(roomTest)return;
+ if(!navigator.mediaDevices?.getUserMedia||!available){roomStatus('Для теста необходимы Web Audio и доступ к микрофону на защищённом сайте.');return}
+ if(!confirm('Запустить тихие тестовые тоны? Автомобиль должен стоять, громкость акустики — низкая.'))return;
+ cancelVoiceMotion();stopVoiceSession();stopLiveAuto(false);stopLiveMic();audio.pause();pauseMainPlayer();
+ roomResult=null;renderRoomResult();$('roomProgress').value=0;
+ const t={car:selectedCar,cancelled:false};roomTest=t;roomButtons();roomStatus('Разрешите микрофон…');
+ try{
+  createEngine();await ac.resume();
+  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},video:false});
+  if(roomTest!==t||!isOpen()||document.hidden){stream.getTracks().forEach(tr=>tr.stop());if(roomTest===t)cancelRoomTest();return}
+  t.stream=stream;await ac.resume();
+  for(const tr of stream.getAudioTracks())tr.addEventListener('ended',()=>{if(roomTest===t)cancelRoomTest('Микрофон отключён.')});
+  t.input=ac.createMediaStreamSource(stream);t.analyser=ac.createAnalyser();t.analyser.fftSize=8192;t.analyser.smoothingTimeConstant=0;t.bins=new Float32Array(t.analyser.frequencyBinCount);t.sink=ac.createGain();t.sink.gain.value=0;t.input.connect(t.analyser);t.analyser.connect(t.sink);t.sink.connect(ac.destination);
+  t.osc=ac.createOscillator();t.osc.type='sine';t.gain=ac.createGain();t.gain.gain.value=0;t.osc.connect(t.gain);t.gain.connect(ac.destination);t.osc.start();
+  const response=[],ok=[];
+  for(let i=0;i<roomFreqs.length;i++){
+   const hz=roomFreqs[i];roomStatus('Измеряю '+hz+' Гц · '+(i+1)+' из 8');
+   t.gain.gain.setTargetAtTime(0,ac.currentTime,.015);t.osc.frequency.setValueAtTime(hz,ac.currentTime);
+   await roomWait(t,320);const noise=roomSample(t,hz);
+   t.gain.gain.setTargetAtTime(.008,ac.currentTime,.04);
+   await roomWait(t,480);const a=roomSample(t,hz);await roomWait(t,200);const b=roomSample(t,hz);
+   t.gain.gain.setTargetAtTime(0,ac.currentTime,.015);
+   const p=(a+b)/2;ok.push(p-noise>=12&&Math.abs(a-b)<5&&p<-5);response.push(p);$('roomProgress').value=i+1;
+  }
+  if(roomTest!==t)return;
+  roomTest=null;releaseRoom(t);
+  const reliable=response.filter((_,i)=>ok[i]).sort((a,b)=>a-b);
+  if(reliable.length<6){roomStatus('Недостаточно чистого сигнала. Проверьте подключение акустики и тишину. Настройки не изменены.');roomButtons();return}
+  const median=reliable[Math.floor(reliable.length/2)],relative=response.map((v,i)=>ok[i]?v-median:0),trim=Array(10).fill(0);
+  for(let i=0;i<8;i++)if(ok[i])trim[i+1]=-clamp((relative[i]-5)*.25,0,3);
+  roomResult={car:t.car,relative,ok,trim};
+  renderRoomResult();roomStatus(trim.some(v=>v<0)?'Измерение завершено. Найдены выраженные полосы. Можно применить осторожную коррекцию.':'Измерение завершено. Выраженных пиков по этому тесту не найдено.');
+ }catch(e){if(roomTest===t)cancelRoomTest('Тест не завершён: '+(e.message||'ошибка микрофона')+'. Настройки не изменены.');else releaseRoom(t)}
+};
+$('roomStop').onclick=()=>cancelRoomTest();
+$('roomClear').onclick=()=>{roomResult=null;$('roomProgress').value=0;renderRoomResult();roomStatus('Результат сброшен. EQ не изменён.')};
+$('roomApply').onclick=()=>{
+ if(!roomResult||roomResult.car!==selectedCar||roomTest)return;
+ cancelVoiceMotion();stopLiveAuto(false);bypass=false;protect=true;
+ values=values.map((v,i)=>clamp(Math.round((v+roomResult.trim[i])*10)/10,-12,12));
+ roomResult.trim.fill(0);refresh();roomButtons();roomStatus('Коррекция применена. Прослушайте музыку и при желании сохраните профиль автомобиля.');
+};
+audio.addEventListener('play',()=>{if(roomTest)cancelRoomTest('Измерение остановлено при запуске музыки.')});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelRoomTest('Измерение остановлено в фоне.')});
+labRoot.querySelectorAll('[data-car-model]').forEach(b=>b.addEventListener('click',()=>{cancelRoomTest('Автомобиль изменён.');roomResult=null;$('roomProgress').value=0;renderRoomResult();roomStatus('Готово к новому измерению.')}));
+roomButtons();
 function paintCar(data){const active=!!data;$('carLive').textContent=active?'LIVE':'STANDBY';function bandPeak(lo,hi){if(!data||!ac)return -Infinity;const step=ac.sampleRate/analyser.fftSize;let m=-Infinity;for(let i=Math.max(1,Math.floor(lo/step));i<=Math.min(data.f.length-1,Math.ceil(hi/step));i++)m=Math.max(m,data.f[i]);return m}const levels={left:active?db(data.lp):-Infinity,right:active?db(data.rp):-Infinity,bass:bandPeak(20,120),high:bandPeak(2500,12000)};for(const k of Object.keys(levels)){const n=levels[k],v=Number.isFinite(n)?clamp((n+60)/60,0,1):0;$('car-'+k).textContent=active?(k==='left'||k==='right'?dbText(n):(Number.isFinite(n)?n.toFixed(1)+' dB':'−∞ dB')):'—';$('car-'+k+'-bar').style.width=(v*100)+'%'}for(const node of speakerNodes){const v=levels[node.dataset.band];node.style.opacity=String(.28+(Number.isFinite(v)?clamp((v+75)/75,0,1)*.72:0))}}
 
 function tick(t){if(!isOpen()){frame=0;return}frame=requestAnimationFrame(tick);if(document.hidden||t-lastPaint<33)return;lastPaint=t;const playing=!!ac&&!audio.paused&&!audio.ended&&ac.state==='running',data=playing?read():null;paintOrb(data,t);paintScope(data);paintMeter('leftMeter',data?.lp||0);paintMeter('rightMeter',data?.rp||0);if(t-lastAdvice>250){lastAdvice=t;paintCar(data);liveTick(t,data);const p=data?Math.max(data.lp,data.rp):0;if(p>=.999)clipHold=t+2500;$('leftDb').textContent=dbText(db(data?.lp||0));$('rightDb').textContent=dbText(db(data?.rp||0));$('peak').textContent=data?dbText(db(p)):'—';$('clip').textContent=data?(t<clipHold?'Пик ≥ 0 dBFS':'Нет пика'):'—';$('clip').classList.toggle('clip',t<clipHold);$('liveTag').textContent=playing?'LIVE':'STANDBY';if(data)$('sayvi').textContent=t<clipHold?'Сэйви: сигнал близок к цифровой перегрузке. Уменьшите Preamp или Output.':bypass?'Сэйви: сравнение с исходным сигналом, громкость регулируется отдельно.':'Сэйви: анализ цифрового сигнала активен. Настройки остаются под вашим контролем.';drawEQ()}}
 if(!available){$('engineState').textContent='Web Audio не поддерживается';$('sayvi').textContent='Этот браузер не поддерживает аудиолабораторию.'}refresh();
 function open(){if(!frame)frame=requestAnimationFrame(tick);if(carView==='3d')renderCar3d()}
-function close(){cancelVoiceMotion();stopVoiceSession();stopLiveAuto(false);stopLiveMic();audio.pause();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null;originalGlass=[]}
+function close(){cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();stopLiveAuto(false);stopLiveMic();audio.pause();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null;originalGlass=[]}
 window.addEventListener('pagehide',close);window.addEventListener('pageshow',e=>{if(e.persisted&&isOpen())open()});return {open,close};
 }
 
