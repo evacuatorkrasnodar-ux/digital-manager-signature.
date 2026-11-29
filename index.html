@@ -12243,6 +12243,12 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  
  // R20: compact Music-style header. Keep the original transport and DSP.
  leftGroup.hidden=true;
+ const labBrand=document.createElement('div');labBrand.className='sv-lab-fixed-brand';
+ const labBrandName=document.createElement('span');labBrandName.textContent='SEYVEO';
+ const labBrandSub=document.createElement('span');labBrandSub.textContent='Sound Lab Signature';
+ labBrand.append(labBrandName,labBrandSub);transportRow.append(labBrand);
+ trackName.classList.remove('sv-lab-player-brand');trackName.textContent='Нет композиции';
+ headerSubtitle.textContent='Исполнитель';
  rightGroup.append(shuffleButton,previousButton,playButton,nextButton,repeatButton,fileButton,volumeButton,queueButton);
  const labMoreActions=document.createElement('div');labMoreActions.className='sv-lab-more-actions';labMoreActions.hidden=true;
  queuePane.insertBefore(labMoreActions,queueTitle);
@@ -12266,9 +12272,9 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  syncLabTrackArtwork();
  function layoutLabHeader(){
   const w=labTransport.clientWidth;if(!w)return;
-  const compact=w<530,narrow=w<330;
-  const inline=compact?(narrow?[playButton,nextButton,queueButton]:[previousButton,playButton,nextButton,queueButton]):[shuffleButton,previousButton,playButton,nextButton,repeatButton,fileButton,volumeButton,queueButton];
-  const extra=compact?[shuffleButton,...(narrow?[previousButton]:[]),repeatButton,fileButton,volumeButton]:[];
+  const compact=w<980,narrow=w<560;
+  const inline=compact?(narrow?[playButton,queueButton]:[previousButton,playButton,nextButton,queueButton]):[shuffleButton,previousButton,playButton,nextButton,repeatButton,fileButton,volumeButton,queueButton];
+  const extra=compact?[shuffleButton,...(narrow?[previousButton,nextButton]:[]),repeatButton,fileButton,volumeButton]:[];
   if(inline.some((node,i)=>rightGroup.children[i]!==node)||rightGroup.children.length!==inline.length){rightGroup.append(...inline);labMoreActions.append(...extra)}
   labMoreActions.hidden=!compact;
   labTop.classList.toggle('sv-lab-player-compact',compact);
@@ -12300,6 +12306,29 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  .sv-lab-player-narrow .sv-lab-track-artwork{width:29px!important;height:29px!important;flex-basis:29px!important}
  .sv-lab-player-narrow .sv-lab-player-center{gap:4px!important;padding:0 2px!important}
  `;labRoot.append(r20Style);
+ // R21: permanent independent brand, optically centered, same Music palette.
+ const r21Style=document.createElement('style');r21Style.textContent=`
+ .sv-lab-top.sv-lab-header-player .transport{position:relative;grid-template-columns:minmax(0,1fr) 156px minmax(0,1fr)!important;grid-template-areas:"title brand right" "progress progress progress"!important}
+ .sv-lab-fixed-brand{grid-area:brand;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;white-space:nowrap;pointer-events:none;color:#34414b}
+ .sv-lab-fixed-brand span:first-child{font-size:17px;font-weight:450;letter-spacing:.27em;padding-left:.27em;line-height:1.15}
+ .sv-lab-fixed-brand span:last-child{font-size:10px;font-weight:400;line-height:1.2;color:#4d5963;margin-top:3px}
+ .sv-lab-top.sv-lab-header-player #trackName{color:#27323b!important;font-weight:550!important;letter-spacing:-.015em}
+ .sv-lab-top.sv-lab-header-player .sv-lab-header-subtitle{color:#4d5963!important}
+ .sv-lab-top.sv-lab-header-player .sv-lab-player-icon{color:#34414b}
+ .sv-lab-top.sv-lab-header-player .sv-lab-player-icon[aria-pressed=true],.sv-lab-top.sv-lab-header-player .sv-lab-player-icon[aria-expanded=true]{color:#307b93}
+ .sv-lab-top.sv-lab-header-player>.sv-lab-transport,.sv-lab-top.sv-lab-header-player>.sv-lab-header-back,.sv-lab-dock-slot .sv-lab-env-modes,.sv-lab-dock-slot .sv-lab-env-mic{background:rgba(255,255,255,.62)!important;background-image:none!important;-webkit-backdrop-filter:blur(18px) saturate(108%)!important;backdrop-filter:blur(18px) saturate(108%)!important;border:1px solid rgba(157,165,175,.25)!important;box-shadow:inset 0 0 0 .75px rgba(255,255,255,.76),0 2px 5px rgba(30,40,52,.055)!important}
+ .sv-lab-top.sv-lab-header-player .sv-lab-track-artwork{background:rgba(182,187,193,.12);color:#4d5963}
+ .sv-lab-player-compact .transport{grid-template-columns:minmax(0,1fr) 126px minmax(0,1fr)!important}
+ .sv-lab-top.sv-lab-header-player.sv-lab-player-compact .transport{grid-template-columns:minmax(0,1fr) 126px minmax(0,1fr)!important}
+ .sv-lab-top.sv-lab-header-player.sv-lab-player-narrow .transport{grid-template-columns:minmax(0,1fr) 86px minmax(0,1fr)!important}
+ .sv-lab-player-narrow .sv-lab-fixed-brand span:first-child{font-size:12px;letter-spacing:.19em;padding-left:.19em}
+ .sv-lab-player-narrow .sv-lab-fixed-brand span:last-child{font-size:8px;letter-spacing:-.025em}
+ .sv-lab-top.sv-lab-header-player.sv-lab-player-narrow .sv-lab-player-center{gap:3px!important;padding:0!important}
+ .sv-lab-top.sv-lab-header-player.sv-lab-player-narrow .sv-lab-track-artwork{width:24px!important;height:24px!important;flex-basis:24px!important}
+ .sv-lab-top.sv-lab-header-player.sv-lab-player-narrow #trackName{font-size:11px!important}
+ .sv-lab-top.sv-lab-header-player.sv-lab-player-narrow .sv-lab-header-subtitle{font-size:9px}
+ .sv-lab-top.sv-lab-header-player.sv-lab-player-narrow .sv-lab-player-right>.sv-lab-player-icon{width:36px!important;flex-basis:36px}
+ `;labRoot.append(r21Style);
 
 
 
