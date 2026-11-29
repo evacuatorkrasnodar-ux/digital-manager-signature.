@@ -11105,55 +11105,75 @@ labRoot.querySelectorAll('[data-car-model]').forEach(b=>b.addEventListener('clic
 liveUI();
 // Explicit voice / text commands; bounded local DSP rules, no cloud AI dependency.
 const voicePanel=document.createElement('div');voicePanel.style.cssText='margin-top:16px;padding-top:12px;border-top:1px solid #d6dee8';
-voicePanel.innerHTML='<form id="carVoiceForm" style="display:flex;flex-direction:column;gap:8px"><label for="carVoiceText" class="eyebrow">СКАЖИТЕ СЭЙВИ</label><div style="display:flex;gap:8px;align-items:center"><input id="carVoiceText" type="text" maxlength="240" autocomplete="off" placeholder="Например, мягче высокие" style="width:0;flex:1;min-width:0;min-height:44px;border:1px solid #d6dee8;border-radius:22px;padding:0 12px;background:#fff;color:#35485d;font:inherit"><button type="button" id="carVoiceMic" aria-label="Голосовая команда" aria-pressed="false" style="width:44px;height:44px;padding:0;border-radius:50%;display:grid;place-items:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3m-3 0h6"/></svg></button><button type="submit" class="primary" aria-label="Применить команду" style="width:44px;height:44px;padding:0;border-radius:50%">↑</button></div></form><p id="carVoiceStatus" class="muted" role="status">Бас, вокал, высокие, водительское место, исходный звук.</p><p class="muted" id="carVoicePrivacy">Распознавание речи зависит от браузера и может использовать его сетевой сервис. Текстовые команды обрабатываются на устройстве.</p>';
+voicePanel.innerHTML="<style>.sv-car-smart{display:flex;align-items:flex-end;gap:6px;padding:7px;border:1px solid #d6e0e9;border-radius:26px;background:rgba(255,255,255,.82);backdrop-filter:blur(16px);box-shadow:0 2px 12px #7896ad0c}.sv-car-smart textarea{flex:1;min-width:0;box-sizing:border-box;resize:none;border:0!important;background:transparent!important;color:#34465a!important;padding:11px 6px!important;font:inherit;font-size:16px;line-height:20px;min-height:44px;max-height:120px;outline:none!important;box-shadow:none!important}.sv-car-smart button{flex:0 0 44px;width:44px;height:44px;min-height:44px;padding:0!important;border-radius:50%!important;display:grid;place-items:center;box-shadow:none!important}.sv-car-smart #carVoiceMic{background:#edf1f4;color:#677888;border:1px solid #dce3e9}.sv-car-smart #carVoiceSend{background:#edf1f4;color:#617589;border:1px solid #dce3e9}.sv-car-smart #carVoiceSend:not(:disabled){background:#e2eefb;color:#2464a2;border-color:#cddff2}.sv-car-preview{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.sv-car-preview span{padding:5px 10px;border:1px solid #dbe5ed;border-radius:15px;background:#f4f7fa;color:#4d647a;font-size:12px}.sv-car-preview[hidden]{display:none}</style><form id=\"carVoiceForm\"><label for=\"carVoiceText\" class=\"eyebrow\">СЭЙВИ · УМНЫЙ ВВОД</label><div class=\"sv-car-smart\" style=\"margin-top:8px\"><textarea id=\"carVoiceText\" rows=\"1\" maxlength=\"240\" autocomplete=\"off\" placeholder=\"Как должен звучать автомобиль?\" aria-label=\"Пожелания к звуку\"></textarea><button type=\"button\" id=\"carVoiceMic\" aria-label=\"Продиктовать\" aria-pressed=\"false\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\"><rect x=\"9\" y=\"3\" width=\"6\" height=\"12\" rx=\"3\"/><path d=\"M5 11v1a7 7 0 0 0 14 0v-1M12 19v3m-3 0h6\"/></svg></button><button type=\"submit\" id=\"carVoiceSend\" aria-label=\"Применить команду\" disabled><svg width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 19V5m-6 6 6-6 6 6\"/></svg></button></div><div class=\"sv-car-preview\" id=\"carVoicePreview\" aria-live=\"polite\" hidden></div></form><p id=\"carVoiceStatus\" class=\"muted\" role=\"status\">Напишите или скажите, что изменить.</p><details class=\"muted\"><summary>О голосовом вводе</summary><p id=\"carVoicePrivacy\">Распознавание речи зависит от браузера и может использовать его сетевой сервис. Текстовые команды обрабатываются на устройстве.</p></details>";
 livePanel.append(voicePanel);
 const SpeechAPI=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(!SpeechAPI){$('carVoiceMic').disabled=true;$('carVoicePrivacy').textContent='Распознавание речи в этом браузере недоступно. Введите команду текстом.'}
 function cancelVoiceMotion(){if(voiceMotion)cancelAnimationFrame(voiceMotion);voiceMotion=0}
 function stopVoiceSession(){const session=voiceSession;voiceSession=null;if(session)try{session.abort()}catch(e){}if($('carVoiceMic'))$('carVoiceMic').setAttribute('aria-pressed','false')}
 function voiceStatus(msg){$('carVoiceStatus').textContent=msg}
-function voiceCommand(raw){
+function parseCarVoice(raw){
  const q=String(raw).toLowerCase().replace(/ё/g,'е').replace(/[^а-яa-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
- if(!q)return;
- if(/отмен|исходн|оригинал|без обработки|bypass/.test(q)){cancelVoiceMotion();stopLiveAuto(false);bypass=true;apply();voiceStatus('Сэйви: исходный звук. DSP отключён.');return}
- if(/громч|тише|громкост|максимальн.*звук/.test(q)){voiceStatus('Сэйви: громкость меняется только вручную. Уточните пожелания к частотам.');return}
- const target=values.slice(),delta=Array(10).fill(0),notes=[];
- let seat=null;
+ const delta=Array(10).fill(0),notes=[];
+ let seat=null,volume=null,reset=false,auto=false,original=false;
+ if(!q)return {delta,notes,seat,volume,reset,auto,original};
+ original=/отмен|исходн|оригинал|без обработки|bypass/.test(q);
+ if(original)return {delta,notes:['Исходный звук'],seat,volume,reset,auto,original};
  if(/водител/.test(q))seat='driver';else if(/пассажир/.test(q))seat='passenger';else if(/задн.*(ряд|сиден|мест)/.test(q))seat='rear';else if(/центр.*(салон|сцен|мест)/.test(q))seat='center';
- const less=/меньше|убав|ослаб|убери|слишком|уменьш/.test(q);
- if(/бас|низк|bass/.test(q)){const cut=/((меньше|убав\w*|ослаб\w*|убери|уменьш\w*)\s+(\w+\s+)?бас)|(бас\s+(слишком|меньше))|гудит|бубн/.test(q)||(/бас/.test(q)&&less&&!/высок|вокал/.test(q));[1,1,.65,.25].forEach((w,i)=>delta[i]+=w*(cut?-2:2));notes.push(cut?'меньше баса':'глубже бас')}
- if(/вокал|голос|реч|разборчив/.test(q)){delta[4]+=.5;delta[5]+=1.5;delta[6]+=1.5;notes.push('яснее вокал')}
- if(/высок|верх|резк|сибил|ярк/.test(q)){const bright=/ярче|больше\s+(верх|высок)|добав\S*\s+(верх|высок)/.test(q);delta[7]+=bright?.5:-.75;delta[8]+=bright?1.5:-1.5;delta[9]+=bright?1.5:-2;notes.push(bright?'ярче высокие':'мягче высокие')}
- if(/ровн|нейтрал|сброс.*(eq|эквалайзер)/.test(q)){target.fill(0);delta.fill(0);notes.push('ровный EQ')}
- const auto=/автонастрой|живая настройка|слушай музыку|анализируй музыку/.test(q);
- if(!notes.length&&!seat&&!auto){voiceStatus('Сэйви: попробуйте «глубже бас», «мягче высокие», «чистый вокал» или «место водителя».');return}
+ if(seat)notes.push({driver:'Водитель',passenger:'Пассажир',center:'Центр',rear:'Задний ряд'}[seat]);
+ const tooLoud=/слишком громко|очень громко|потише|тише|убав\S* громкост|уменьш\S* громкост|сниз\S* громкост|громкост\S* меньше|громкост\S* вниз/.test(q);
+ const louder=/погромче|громче|добав\S* громкост|увелич\S* громкост|подним\S* громкост/.test(q);
+ const absolute=q.match(/громкост\S*\s+(?:на\s+|до\s+)?(\d{1,3})(?:\s+процент\S*)?/);
+ if(tooLoud){volume=Math.max(0,settings.volume-10);notes.push('Тише · '+volume+'%')}
+ else if(louder||absolute){const requested=absolute?clamp(Number(absolute[1]),0,100):settings.volume+5;volume=requested<=settings.volume?requested:Math.max(settings.volume,Math.min(65,settings.volume+5,requested));notes.push('Громкость · '+volume+'%')}
+ if(/бас|низк|bass|гудит|бубн/.test(q)){const cut=/меньше\s+(?:\S+\s+)?бас|убав\S*\s+бас|ослаб\S*\s+бас|убери\s+бас|уменьш\S*\s+бас|бас\s+(?:слишком|меньше|гудит)|гудит|бубн/.test(q);[1,1,.65,.25].forEach((w,i)=>delta[i]+=w*(cut?-2:2));notes.push(cut?'Меньше баса':'Глубже бас')}
+ if(/вокал|голос|реч|разборчив/.test(q)){delta[4]+=.5;delta[5]+=1.5;delta[6]+=1.5;notes.push('Чище вокал')}
+ if(/высок|верх|резк|сибил|ярк/.test(q)){const bright=/ярче|больше\s+(верх|высок)|добав\S*\s+(верх|высок)/.test(q);delta[7]+=bright?.5:-.75;delta[8]+=bright?1.5:-1.5;delta[9]+=bright?1.5:-2;notes.push(bright?'Ярче высокие':'Мягче высокие')}
+ reset=/ровн|нейтрал|сброс.*(eq|эквалайзер)/.test(q);if(reset){delta.fill(0);notes.push('Ровный EQ')}
+ auto=/автонастрой|живая настройка|слушай музыку|анализируй музыку/.test(q);if(auto)notes.push('Живая настройка');
+ return {delta,notes,seat,volume,reset,auto,original};
+}
+function previewCarVoice(){
+ const input=$('carVoiceText'),host=$('carVoicePreview'),p=parseCarVoice(input.value);
+ input.style.height='auto';input.style.height=Math.min(120,Math.max(44,input.scrollHeight))+'px';
+ host.replaceChildren();for(const note of p.notes){const chip=document.createElement('span');chip.textContent=note;host.append(chip)}
+ host.hidden=!p.notes.length;$('carVoiceSend').disabled=!input.value.trim();
+}
+function voiceCommand(raw){
+ const {delta,notes,seat,volume,reset,auto,original}=parseCarVoice(raw);
+ if(!notes.length){voiceStatus('Сэйви: не распознала настройку. Попробуйте «меньше баса» или «потише».');return}
+ if(original){cancelVoiceMotion();stopLiveAuto(false);bypass=true;apply();voiceStatus('Сэйви: исходный звук. DSP отключён.');return}
  cancelVoiceMotion();stopLiveAuto(false);
- const start=values.slice();
- if(!/ровн|нейтрал|сброс.*(eq|эквалайзер)/.test(q))for(let i=0;i<10;i++)target[i]=clamp(start[i]+delta[i],-12,6);
- bypass=false;protect=true;
- if(seat){placement[selectedCar].seat=seat;carAlign=true;updatePlacement();savePlacement();notes.push('звуковая сцена · '+$('carSeat').selectedOptions[0].textContent)}
- const begin=performance.now(),duration=1600;
- voiceStatus('Сэйви настраивает'+(notes.length?' · '+notes.join(' · '):'')+'…');
+ const start=values.slice(),target=reset?Array(10).fill(0):start.map((v,i)=>delta[i]?clamp(v+delta[i],-12,6):v),startVolume=settings.volume;
+ const changesDSP=reset||auto||seat||delta.some(Boolean);
+ if(changesDSP){bypass=false;protect=true}
+ if(seat){placement[selectedCar].seat=seat;carAlign=true;updatePlacement();savePlacement()}
+ const begin=performance.now(),duration=volume!==null&&volume<startVolume?500:1600;
+ voiceStatus('Сэйви настраивает · '+notes.join(' · ')+'…');
  $('carLiveTuneOrb').dataset.active='true';$('carLiveTuneBadge').textContent='TUNING';
  function animate(t){
   if(!isOpen()||document.hidden){cancelVoiceMotion();liveUI();return}
   const f=clamp((t-begin)/duration,0,1),k=f*f*(3-2*f);
   values=start.map((v,i)=>v+(target[i]-v)*k);
-  controls.filter(c=>c.id.startsWith('eq')).forEach(c=>c.sync());apply();
+  if(volume!==null)settings.volume=startVolume+(volume-startVolume)*k;
+  controls.filter(c=>c.id.startsWith('eq')||c.id==='volume').forEach(c=>c.sync());apply();
   if(f<1){voiceMotion=requestAnimationFrame(animate);return}
-  voiceMotion=0;liveUI();voiceStatus('Сэйви: '+(notes.length?notes.join(' · ')+'. ':'')+'Готово. '+(auto?'Запускаю анализ музыки.':'Профиль можно сохранить.'));
+  voiceMotion=0;liveUI();voiceStatus('Сэйви: '+notes.join(' · ')+'. Готово.');
   if(auto&&!liveAuto)$('carLiveAuto').click();
  }
  voiceMotion=requestAnimationFrame(animate);
 }
-$('carVoiceForm').onsubmit=e=>{e.preventDefault();stopVoiceSession();voiceCommand($('carVoiceText').value)};
+$('carVoiceText').addEventListener('input',previewCarVoice);
+$('carVoiceText').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('carVoiceForm').requestSubmit()}});
+previewCarVoice();
+$('carVoiceForm').onsubmit=e=>{e.preventDefault();stopVoiceSession();const q=$('carVoiceText').value;if(!q.trim())return;$('carVoiceText').blur();voiceCommand(q);$('carVoiceText').value='';previewCarVoice()};
 $('carVoiceMic').onclick=()=>{
  if(!SpeechAPI)return;if(voiceSession){stopVoiceSession();voiceStatus('Прослушивание остановлено.');return}
  stopLiveMic();
  try{
   const session=new SpeechAPI();session.lang='ru-RU';session.continuous=false;session.interimResults=false;session.maxAlternatives=1;voiceSession=session;
   session.onstart=()=>{if(voiceSession===session){$('carVoiceMic').setAttribute('aria-pressed','true');voiceStatus('Сэйви слушает команду…')}};
-  session.onresult=e=>{if(voiceSession!==session||!isOpen()||document.hidden)return;const q=e.results?.[0]?.[0]?.transcript;if(q){$('carVoiceText').value=q;voiceCommand(q)}};
+  session.onresult=e=>{if(voiceSession!==session||!isOpen()||document.hidden)return;const q=e.results?.[0]?.[0]?.transcript;if(q){$('carVoiceText').value=q;previewCarVoice();voiceStatus('Сэйви распознала команду. Нажмите стрелку, чтобы применить.')}};
   session.onerror=()=>{if(voiceSession===session)voiceStatus('Речь не распознана. Попробуйте снова или введите текст.')};
   session.onend=()=>{if(voiceSession===session){voiceSession=null;$('carVoiceMic').setAttribute('aria-pressed','false')}};
   session.start();
