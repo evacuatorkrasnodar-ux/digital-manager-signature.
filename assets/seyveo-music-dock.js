@@ -66,7 +66,7 @@ function init(){
    else if(/^(?:недавние|недавно слушали|последние прослушанные)$/iu.test(term))found=library.filter(t=>t.playedAt>0).sort((a,b)=>b.playedAt-a.playedAt).slice(0,30);
    else{
     const tags=window.SEYVEO_MUSIC?.genreTasteTags?.(term)||[];
-    const variants=[term];if(term==='шамана'||term==='шаман')variants.push('shaman','шаман');
+    const variants=[term];if(term==='шамана'||term==='шаман')variants.push('shaman','шаман');if(term==='эда ширана'||term==='эд ширан'||term==='эд ширана')variants.push('ed sheeran','эд ширан');
     // Match whole phrase or known genre tags, never fabricate a mood or a song.
     const normalized=t=>[t.title,t.artist,t.album,t.genre].map(plNorm);
     found=library.filter(t=>normalized(t).some(v=>variants.some(k=>k.length>=2&&v.includes(k)))||(tags.length&&tags.some(tag=>(t.genreTags||[]).includes(tag))));
@@ -119,7 +119,7 @@ function init(){
   const done=document.createElement('button');done.type='button';done.className='sv-pl-header-action sv-pl-header-done';done.setAttribute('aria-label','Сохранить плейлист');done.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>';done.disabled=true;done.addEventListener('click',save);top.append(cancel,done);
   const panel=document.createElement('div');panel.className='sv-pl-smart-panel';
   const label=document.createElement('label');label.className='sv-pl-smart-label';label.htmlFor='svPlaylistCommand';label.textContent='Название или команда';panel.append(label);
-  const input=document.createElement('textarea');input.id='svPlaylistCommand';input.rows=1;input.maxLength=400;input.placeholder='В дорогу, добавь рок и Шамана';input.setAttribute('aria-label','Название и состав плейлиста');input.value=existing?.name||'';input.className='sv-pl-smart-input';panel.append(input);
+  const input=document.createElement('textarea');input.id='svPlaylistCommand';input.rows=1;input.maxLength=400;input.placeholder='В дорогу, добавь рок и Эда Ширана';input.setAttribute('aria-label','Название и состав плейлиста');input.value=existing?.name||'';input.className='sv-pl-smart-input';panel.append(input);
   const preview=document.createElement('div');preview.className='sv-pl-smart-preview';preview.setAttribute('aria-live','polite');panel.append(preview);top.append(panel);
   const message=playlistNotice(el,'');message.classList.add('sv-pl-editor-message');message.setAttribute('role','status');
   const manual=new Map((existing?.ids||[]).map(id=>[id,true]));
