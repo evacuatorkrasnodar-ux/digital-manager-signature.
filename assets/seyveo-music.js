@@ -882,7 +882,7 @@ function toggleSources(force){
 // Adaptive Mix v1: bounded, local two-deck crossfade. The primary element
 // remains the source of truth for metadata, transport and Media Session.
 let mix=null,mixAttempt=-1,mixPrep=null,nextPreload=null,preloadFailure=null;
-const soundLabCounts={mixStarted:0,mixCompleted:0,mixInterrupted:0,radioRetries:0,beatAligned:0,beatFallback:0};
+const soundLabCounts={mixStarted:0,mixCompleted:0,mixInterrupted:0,radioRetries:0,beatAligned:0,beatFallback:0,tailSkipped:0,tailSeconds:0};
 let beatTimer=0,lastBeatMode='idle',lastBeatError=null,lastHarmony='idle',lastHarmonyWindow=null;
 function cancelBeatTimer(){clearTimeout(beatTimer);beatTimer=0}
 const mixMetaRequested=new WeakSet();
@@ -894,6 +894,17 @@ function prepareNext(target){
  try{deck=new Audio();deck.preload='auto';deck.volume=0;if(deck.volume!==0)return;source=URL.createObjectURL(target.file);const p={deck,url:source,file:target.file,version:selectVersion};nextPreload=p;deck.addEventListener('loadedmetadata',()=>{if(nextPreload===p)mixEngine()?.prepareProfile?.(p.file,deck.duration)},{once:true});deck.addEventListener('error',()=>{if(nextPreload===p){preloadFailure={file:p.file,version:p.version};releasePreload()}},{once:true});deck.src=source;deck.load()}catch{if(source)URL.revokeObjectURL(source);nextPreload=null;preloadFailure={file:target.file,version:selectVersion}}
 }
 function albumSequence(target){const a=trackDescriptions.get(tracks[index]),b=trackDescriptions.get(target?.file);return !shuffle&&!!a?.album&&a.album===b?.album&&!!a?.artist&&a.artist===b?.artist&&target.at===index+1}
+function effectiveMixEnd(target,total){
+ if(!target||albumSequence(target)||chapterRows.length>1||repeat==='one'||mixEngine()?.state?.()?.pure)return total;
+ const tail=mixEngine()?.profileFor?.(tracks[index])?.tailSilence;
+ if(!tail||!Number.isFinite(tail.end)||!Number.isFinite(tail.duration)||Math.abs(total-tail.duration)>.25||tail.seconds<.8||tail.seconds>12)return total;
+ return Math.min(total,Math.max(20,total-tail.seconds));
+}
+function noteTailSkip(end,total){
+ if(Number.isFinite(end)&&Number.isFinite(total)&&total-end>=.8){
+  soundLabCounts.tailSkipped++;soundLabCounts.tailSeconds+=total-end;
+ }
+}
 function mixWindow(target){return window.SEYVEO_AUDIO_ANALYSIS?.transition?.(mixEngine()?.profileFor?.(tracks[index]),mixEngine()?.profileFor?.(target.file))||5.5}
 const mixEngine=()=>window.SEYVEO_ADAPTIVE_SOUND;
 const mixBridge=()=>window.SEYVEO_MOBILE_AUDIO;
@@ -919,6 +930,8 @@ function mixTick(){
  const m=mix;if(!m||m.phase!=='overlap')return;
  if(audio.ended)return;
  if(!mixValid(m)||audio.paused||audio.seeking||m.deck.paused||m.deck.ended||m.deck.readyState<2||audio.readyState<2||audio.playbackRate!==1){mixCancel();return}
+ // Finish at the verified musical end rather than fading through empty PCM.
+ if(m.end<audio.duration-.75&&audio.currentTime>=m.end&&m.deck.currentTime>=.25){mixFinish();return}
  const p=Math.min(1,Math.max(0,(audio.currentTime-m.start)/m.length));
  if(m.beatPlan&&m.beatValid){const error=window.SEYVEO_AUDIO_ANALYSIS?.beatError?.(m.beatPlan,audio.currentTime,m.deck.currentTime);if(Number.isFinite(error)){lastBeatError=error;m.beatMaxError=Math.max(m.beatMaxError,error);if(m.beatMaxError>.10){m.beatValid=false;lastBeatMode='fallback'}}}
  const engine=mixEngine(),out=Math.cos(p*Math.PI/2),incoming=Math.sin(p*Math.PI/2);
@@ -932,26 +945,35 @@ function mixMaybe(){
  const total=audio.duration,remaining=total-audio.currentTime;
  if(remaining>12)mixAttempt=-1;
  if(remaining>60){cancelBeatTimer();mixPrep=null;releasePreload();return}
- if(mixAttempt===selectVersion||!Number.isFinite(total)||total<20||total>=600||remaining<1.6)return;
+ if(!Number.isFinite(total)||total<20||total>=600)return;
  const e=mixEngine(),target=mixTarget();
  if(!target){mixPrep=null;releasePreload();return}
+ const end=effectiveMixEnd(target,total),musicalRemaining=end-audio.currentTime;
+ // If overlap could not start, use a ready local successor rather than
+ // waiting through confirmed silence. No automatic skip of an unready track.
+ if(end<total-.75&&musicalRemaining<=0&&nextPreload?.file===target.file&&nextPreload.version===selectVersion&&nextPreload.deck.readyState>=3){
+  const before=selectVersion;
+  if(navigateTrack(1,true)&&selectVersion!==before)noteTailSkip(end,total);
+  return;
+ }
+ if(mixAttempt===selectVersion||remaining<1.6)return;
  if(remaining>7){prepareNext(target);if(mixBridge()?.active?.())e?.prepareProfile?.(target.file);else if(nextPreload?.file===target.file&&Number.isFinite(nextPreload.deck.duration))e?.prepareProfile?.(target.file,nextPreload.deck.duration);if(metadata?.describe&&!trackDescriptions.has(target.file)&&!mixMetaRequested.has(target.file)){mixMetaRequested.add(target.file);Promise.resolve(describeTrack(target.file)).then(info=>{if(info)trackDescriptions.set(target.file,info)}).catch(()=>{})}}
  if(albumSequence(target)||!e?.setMixGain||!e?.mixLevel||!e.state?.().mixAvailable||e.state?.().pure){mixPrep=null;return}
  if(remaining>7&&!e.isAnalysisBusy?.()&&mixBridge()?.ready?.()&&!mixBridge()?.isDecoding?.()&&mixBridge()?.prepareMixBuffer&&(mixPrep?.version!==selectVersion||mixPrep?.file!==target.file)){
   const prep={version:selectVersion,file:target.file,buffer:null};mixPrep=prep;
   mixBridge().prepareMixBuffer(target.file).then(buffer=>{if(mixPrep===prep)prep.buffer=buffer}).catch(()=>{});
  }
- const windowLength=mixWindow(target),normalStart=total-windowLength,analysis=window.SEYVEO_AUDIO_ANALYSIS;
- if(remaining>windowLength+.65)return;
+ const windowLength=mixWindow(target),normalStart=end-windowLength,analysis=window.SEYVEO_AUDIO_ANALYSIS;
+ if(musicalRemaining>windowLength+.65)return;
  // Opt in only with a warm local HTML audio deck and trustworthy grids.
  // No changes to playbackRate, pitch, intro, or the established gain/handoff.
- const candidate=!mixBridge()?.active?.()&&nextPreload?.file===target.file&&nextPreload.version===selectVersion&&nextPreload.deck.readyState>=3
+ const candidate=end===total&&!mixBridge()?.active?.()&&nextPreload?.file===target.file&&nextPreload.version===selectVersion&&nextPreload.deck.readyState>=3
   ?analysis?.beatPlan?.(e.profileFor?.(tracks[index]),e.profileFor?.(target.file),normalStart,windowLength):null;
  if(candidate&&audio.readyState>=3&&audio.currentTime<candidate.time-.015){
   if(!beatTimer){const version=selectVersion;beatTimer=setTimeout(()=>{beatTimer=0;if(version===selectVersion)mixMaybe()},Math.max(16,Math.min(250,(candidate.time-audio.currentTime)*1000-8)))}
   return;
  }
- if(!candidate&&remaining>windowLength)return;
+ if(!candidate&&musicalRemaining>windowLength)return;
  cancelBeatTimer();
  const beatPlan=candidate&&Math.abs(audio.currentTime-candidate.time)<=.075?candidate:null;
  const inGain=e.gainFor?.(target.file),outGain=e.gainFor?.(tracks[index]);
@@ -960,19 +982,19 @@ function mixMaybe(){
  let deck,source;const graph=!!mixBridge()?.active?.();
  const prepared=graph&&mixPrep?.version===selectVersion&&mixPrep.file===target.file?mixPrep.buffer:null;mixPrep=null;
  try{deck=prepared?mixBridge().createBufferDeck(prepared):null;if(!deck&&!graph&&nextPreload?.file===target.file&&nextPreload.version===selectVersion){deck=nextPreload.deck;source=nextPreload.url;nextPreload=null}if(!deck){deck=graph?mixBridge().createDeck():new Audio();if(!deck)return;deck.preload='auto';if(!graph){deck.volume=0;if(deck.volume!==0)return}source=URL.createObjectURL(target.file);deck.src=source}}catch{if(graph&&deck)mixBridge()?.releaseDeck?.(deck);if(source)URL.revokeObjectURL(source);return}
- const m={...target,from:tracks[index],version:selectVersion,deck,graph,url:source,inGain,outGain,outPeak:e.peakFor?.(tracks[index])??null,inPeak:e.peakFor?.(target.file)??null,harmony:analysis?.harmony?.(e.profileFor?.(tracks[index]),e.profileFor?.(target.file))||'unknown',harmonyWindow:windowLength,beatPlan,beatValid:false,beatMaxError:0,phase:'starting',timer:0,deadline:0};
+ const m={...target,from:tracks[index],version:selectVersion,deck,graph,url:source,end,inGain,outGain,outPeak:e.peakFor?.(tracks[index])??null,inPeak:e.peakFor?.(target.file)??null,harmony:analysis?.harmony?.(e.profileFor?.(tracks[index]),e.profileFor?.(target.file))||'unknown',harmonyWindow:windowLength,beatPlan,beatValid:false,beatMaxError:0,phase:'starting',timer:0,deadline:0};
  mix=m;
  m.deadline=setTimeout(()=>{if(mix===m&&m.phase==='starting')mixCancel()},1500);
  deck.addEventListener('error',()=>{if(mix===m)mixCancel()});
  try{const sink=!graph?audio.sinkId:'';const ready=sink&&sink!=='default'?(typeof deck.setSinkId==='function'?deck.setSinkId(sink):Promise.reject(Error('output unavailable'))):Promise.resolve();Promise.resolve(ready).then(()=>{if(mix!==m||mixRemoteActive())throw Error('output changed');return deck.play()}).then(()=>{
   if(mix!==m)return;
   clearTimeout(m.deadline);
-  const left=audio.duration-audio.currentTime;
-  if(!mixValid(m)||audio.paused||audio.seeking||left<1||deck.duration<12||!Number.isFinite(deck.duration)){mixCancel();return}
+  const left=m.end-audio.currentTime;
+  if(!mixValid(m)||audio.paused||audio.seeking||audio.duration-audio.currentTime<.5||deck.duration<12||!Number.isFinite(deck.duration)){mixCancel();return}
   m.phase='overlap';soundLabCounts.mixStarted++;lastHarmony=m.harmony;lastHarmonyWindow=m.harmonyWindow;
   const error=analysis?.beatError?.(m.beatPlan,audio.currentTime,deck.currentTime);lastBeatError=Number.isFinite(error)?error:null;
   m.beatValid=!!m.beatPlan&&Number.isFinite(error)&&error<=.075;m.beatMaxError=m.beatValid?error:0;lastBeatMode=m.beatValid?'candidate':'fallback';
-  m.start=audio.currentTime;m.length=left;mixLabel(true);
+  m.start=audio.currentTime;m.length=Math.max(.35,left);mixLabel(true);
   m.timer=setInterval(mixTick,45);mixTick();
  }).catch(()=>{if(mix===m)mixCancel()})}catch{mixCancel()}
 }
@@ -984,8 +1006,9 @@ function mixFinish(){
  // positioned and genuinely advancing. Never fade it on a stale playing event.
  try{mixDeckLevel(m,mixEngine().mixLevel()*m.inGain);mixEngine().beginHandoff?.();mixEngine().setMixGain(0)}catch{mixCancel();return false}
  if(m.shuffleAt!==null)shufflePosition=m.shuffleAt;
- const position=m.deck.currentTime;
+ const position=m.deck.currentTime,oldDuration=audio.duration,early=!audio.ended;
  if(!switchTrack(m.at,true,true,position,true)){mixCancel();return false}
+ if(early)noteTailSkip(m.end,oldDuration);
  m.version=selectVersion;m.alignAttempts=0;m.lastPrimary=null;m.advanceSince=null;
  m.timer=setInterval(mixHandoffTick,25);
  m.deadline=setTimeout(()=>{if(mix===m)mixCancel()},4000);

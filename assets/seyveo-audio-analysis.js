@@ -287,6 +287,25 @@
   else if((out.mode==='major'&&d===9)||(out.mode==='minor'&&d===3))return 'relative';
   return 'distant';
  }
+ // Only remove a contiguous, very quiet file tail, never internal pauses.
+ // All channels must remain below -60 dBFS peak. Keep a 150 ms safety pad.
+ // Bounded to the final 12 seconds and preserve tracks with no such tail.
+ function* tailSilenceSteps(buffer){
+  if(!buffer||!Number.isFinite(buffer.sampleRate)||buffer.sampleRate<=0||buffer.numberOfChannels<1||buffer.numberOfChannels>2||buffer.duration<20)return null;
+  const rate=buffer.sampleRate,n=buffer.length,step=Math.max(1,Math.floor(rate*.05)),floor=Math.max(0,n-Math.floor(rate*12));
+  const channels=Array.from({length:buffer.numberOfChannels},(_,i)=>buffer.getChannelData(i));
+  let end=n;
+  while(end>floor){
+   const start=Math.max(floor,end-step);let quiet=true;
+   for(const data of channels){for(let i=start;i<end;i++){if(!Number.isFinite(data[i])||Math.abs(data[i])>.001){quiet=false;break}}if(!quiet)break}
+   if(!quiet)break;
+   end=start;yield;
+  }
+  const seconds=(n-end)/rate;
+  if(seconds<1)return null;
+  const trim=Math.max(0,seconds-.15);
+  return {duration:n/rate,seconds:trim,end:n/rate-trim};
+ }
  function* profileSteps(buffer){
   if(!buffer||!buffer.length||!buffer.sampleRate)return null;
   const rate=buffer.sampleRate,left=buffer.getChannelData(0),right=buffer.numberOfChannels>1?buffer.getChannelData(1):null;
@@ -296,6 +315,7 @@
    let a=0,b=0;for(let i=from;i<to;i+=256){a+=left[i]**2;b+=right[i]**2}
    return b>a?right:left;
   }
+  const tailSilence=yield* tailSilenceSteps(buffer);
   const head=yield* beatGrid(stronger(0,headEnd),rate,0,headEnd,'head');
   const tail=yield* beatGrid(stronger(tailStart,left.length),rate,tailStart,left.length,'tail');
   const best=[head,tail].filter(Boolean).sort((a,b)=>(b.tempoConfidence??0)-(a.tempoConfidence??0))[0];
@@ -305,7 +325,7 @@
   const key=keyHead&&keyTail&&keyHead.root!==null&&keyHead.root===keyTail.root&&keyHead.mode===keyTail.mode
    ?{root:keyHead.root,mode:keyHead.mode,confidence:Math.min(keyHead.confidence,keyTail.confidence)}:null;
   // A dominant pitch is not a musical key. Retain null when no key is established.
-  return {bpm,confidence:best?.confidence??0,tempoConfidence:best?.tempoConfidence??0,pitch:null,head,tail,key,keyHead,keyTail};
+  return {bpm,confidence:best?.confidence??0,tempoConfidence:best?.tempoConfidence??0,pitch:null,head,tail,key,keyHead,keyTail,tailSilence};
  }
  // Only align an unmodified start when both measured beat grids are strong
  // and drift over the fade is small. Never seek past the intro or stretch time.
@@ -341,5 +361,5 @@
  const profile=buffer=>drain(profileSteps(buffer));
  const measureAsync=(buffer,checkpoint)=>cooperative(measureSteps(buffer),checkpoint);
  const profileAsync=(buffer,checkpoint)=>cooperative(profileSteps(buffer),checkpoint);
- return {measure,profile,measureAsync,profileAsync,transition,beatPlan,beatError,harmony,truePeak,protect};
+ return {measure,profile,measureAsync,profileAsync,transition,beatPlan,beatError,harmony,truePeak,protect,tailSilence:buffer=>drain(tailSilenceSteps(buffer))};
 });
