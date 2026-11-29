@@ -923,25 +923,45 @@ function mixFinish(){
  const m=mix;
  if(!m||m.phase!=='overlap'||!mixValid(m)||m.deck.paused||m.deck.ended||m.deck.currentTime<.25){mixCancel();return false}
  clearInterval(m.timer);m.timer=0;m.phase='handoff';
- // Outgoing audio has ended. Keep the incoming deck audible during the
- // primary element's normal loading and soft-start envelope.
- mixEngine()?.setMixGain?.(1);
- try{mixDeckLevel(m,mixEngine().mixLevel())}catch{mixCancel();return false}
+ // Hold the already audible incoming deck until primary playback is ready,
+ // positioned and genuinely advancing. Never fade it on a stale playing event.
+ try{mixDeckLevel(m,mixEngine().mixLevel());mixEngine().setMixGain(0)}catch{mixCancel();return false}
  if(m.shuffleAt!==null)shufflePosition=m.shuffleAt;
  const position=m.deck.currentTime;
  if(!switchTrack(m.at,true,true,position,true)){mixCancel();return false}
- m.deadline=setTimeout(()=>{if(mix===m)mixCancel()},2500);
+ m.version=selectVersion;m.alignAttempts=0;m.lastPrimary=null;m.advanceSince=null;
+ m.timer=setInterval(mixHandoffTick,25);
+ m.deadline=setTimeout(()=>{if(mix===m)mixCancel()},4000);
  return true;
 }
 function mixPrimaryPlaying(){
- const m=mix;if(!m||m.phase!=='handoff')return;
- clearTimeout(m.deadline);m.phase='settling';const at=performance.now();
- m.timer=setInterval(()=>{
-  if(mix!==m)return;
-  const p=Math.min(1,(performance.now()-at)/380);
-  try{mixDeckLevel(m,mixEngine().mixLevel()*(1-p*p*(3-2*p)))}catch{mixCancel();return}
+ // The playing event alone does not mean that a requested seek has completed.
+ // The handoff poll verifies actual media time advancement.
+}
+function mixHandoffTick(){
+ const m=mix;if(!m||!['handoff','settling'].includes(m.phase))return;
+ if(m.version!==selectVersion||tracks[index]!==m.file||m.deck.ended||m.deck.paused||document.hidden){mixCancel();return}
+ const engine=mixEngine();
+ try{
+  if(audio.paused||audio.seeking||audio.readyState<3||positionPending!==null){
+   m.phase='handoff';m.lastPrimary=null;m.advanceSince=null;
+   engine.setMixGain(0);mixDeckLevel(m,engine.mixLevel());return;
+  }
+  const now=audio.currentTime,other=m.deck.currentTime;
+  if(m.phase==='handoff'){
+   if(Math.abs(now-other)>.13&&m.alignAttempts<2){
+    m.alignAttempts++;m.lastPrimary=null;m.advanceSince=null;
+    audio.currentTime=Math.min(other,Math.max(0,audio.duration-.05));return;
+   }
+   if(m.lastPrimary===null||now<m.lastPrimary){m.lastPrimary=now;m.advanceSince=null;return}
+   if(now-m.lastPrimary<.045)return;
+   m.phase='settling';m.settleAt=performance.now();
+  }
+  const p=Math.min(1,(performance.now()-m.settleAt)/100),ease=p*p*(3-2*p);
+  if(!engine.setMixGain(ease)){mixCancel();return}
+  mixDeckLevel(m,engine.mixLevel()*(1-ease));
   if(p>=1)mixCancel();
- },25);
+ }catch{mixCancel()}
 }
 
 function updateTime(){
@@ -1464,9 +1484,10 @@ function switchTrack(i,autoplay=false,fromNavigation=false,resumeSeconds=0,mixHa
   }).catch(()=>{if(version===selectVersion)stage?.classList.remove('is-checking-artwork')});
  }
  if(autoplay){
-  const playing=smoothPlay();
+  const playing=mixHandoff?(mixEngine()?.setMixGain?.(0),audio.play()):smoothPlay();
   if(playing&&typeof playing.catch==='function')playing.catch(()=>{
    if(version!==selectVersion)return;
+   if(mixHandoff)mixCancel();
    sayviMessage('Для воспроизведения коснитесь значка Play. Система могла остановить автоматический запуск.');
   });
  }else sayviMessage('');
@@ -1727,7 +1748,7 @@ options.addEventListener('click',event=>{
 });
 document.addEventListener('seyveo:audio-route',()=>{if(mix&&mix.graph&&!mixBridge()?.active?.())mixCancel()});
 audio.addEventListener('timeupdate',()=>{chapterTick();updateTime();savePosition();mixMaybe()});
-audio.addEventListener('seeking',()=>{chapterLastTime=-1;if(mix&&mix.phase!=='handoff')mixCancel()});
+audio.addEventListener('seeking',()=>{chapterLastTime=-1;if(mix&&!['handoff','settling'].includes(mix.phase))mixCancel()});
 audio.addEventListener('seeked',()=>{chapterLastTime=-1;paintChapter();updateTime();savePosition(true)});
 audio.addEventListener('durationchange',updateTime);
 audio.addEventListener('loadedmetadata',()=>{restorePosition();updateTime();loadChapters()});
@@ -1735,7 +1756,7 @@ audio.addEventListener('canplay',loadChapters);
 audio.addEventListener('canplay',()=>{restorePosition();updateTime()});
 audio.addEventListener('play',stopChapterScan);
 audio.addEventListener('playing',()=>{mixPrimaryPlaying();stopChapterScan();homeMusicSession=true;const file=tracks[index];if(file&&!file.radio){recentFiles=[file,...recentFiles.filter(item=>item!==file)].slice(0,12);recentPlayedAt.set(file,Date.now());for(const item of recentPlayedAt.keys())if(!recentFiles.includes(item))recentPlayedAt.delete(item);rememberRecent()}updatePlay();sayviMessage('');qualifyDiscoveryListen()});
-audio.addEventListener('pause',()=>{if(mix&&!audio.ended&&mix.phase!=='handoff')mixCancel();stopDiscoveryListen();savePosition(true);updatePlay();if(chapterBusy){chapterProgress='Продолжаю анализ сборника…';updateChapterStatus()}else scheduleChapterScan()});
+audio.addEventListener('pause',()=>{if(mix&&audio.paused&&!audio.ended&&!['handoff','settling'].includes(mix.phase))mixCancel();stopDiscoveryListen();savePosition(true);updatePlay();if(chapterBusy){chapterProgress='Продолжаю анализ сборника…';updateChapterStatus()}else scheduleChapterScan()});
 audio.addEventListener('ended',()=>{stopDiscoveryListen();if(isRadio()){updatePlay();sayviMessage('Эфир прервался. Нажмите Play для повторного подключения.');return}if(mixFinish())return;if(!navigateTrack(1,true)){savePosition(true);updatePlay();sayviMessage('Сэйви: музыка закончилась. Включить ещё раз?')}});
 audio.addEventListener('error',()=>{mixCancel();stopDiscoveryListen();updatePlay();if(isRadio()){const station=tracks[index],version=selectVersion;if(!radioFallback&&station.fallback){radioFallback=true;audio.src=station.fallback;artist.textContent=(station.city||station.country);audio.play().catch(()=>{if(version===selectVersion)sayviMessage('Резервный эфир недоступен.')});return}sayviMessage('Эфир недоступен. Попробуйте другую станцию.');return}if(index>=0)sayviMessage('Не смогла прочитать эту запись. Возможно, её формат не поддерживается.')});
 /* Screen lock/background can dispatch lifecycle changes.
