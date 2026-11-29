@@ -188,3 +188,28 @@ html.sv-global-search-open #sayviMusicMini{
 #svGlobalSearch .sv-knowledge-more[open] summary::after{transform:rotate(225deg)}
 #svGlobalSearch .sv-knowledge-photo{width:88px;height:104px;flex-basis:88px;border-radius:13px}
 #svGlobalSearch .sv-knowledge-credits a{overflow-wrap:anywhere;max-width:100%}
+
+
+/* Artist catalog: inline disclosure, no external navigation for music items. */
+#svGlobalSearch .sv-catalog{margin-top:14px;min-width:0}
+#svGlobalSearch .sv-catalog-list,#svGlobalSearch .sv-catalog-album{min-width:0;margin:0;border-bottom:1px solid rgba(135,145,155,.17)}
+#svGlobalSearch .sv-catalog-list>summary,#svGlobalSearch .sv-catalog-album>summary{display:flex;align-items:center;gap:12px;min-height:44px;padding:4px 0;box-sizing:border-box;list-style:none;cursor:pointer;line-height:1.35;overflow-wrap:anywhere}
+#svGlobalSearch .sv-catalog-list>summary{font-size:15px;font-weight:600}
+#svGlobalSearch .sv-catalog-album>summary{font-size:13.5px;font-weight:450}
+#svGlobalSearch .sv-catalog-list>summary::-webkit-details-marker,#svGlobalSearch .sv-catalog-album>summary::-webkit-details-marker{display:none}
+#svGlobalSearch .sv-catalog-list>summary::after,#svGlobalSearch .sv-catalog-album>summary::after{content:"";flex:0 0 7px;width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin:0 4px 3px auto;color:var(--secondary)}
+#svGlobalSearch .sv-catalog-list[open]>summary::after,#svGlobalSearch .sv-catalog-album[open]>summary::after{transform:rotate(225deg);margin-bottom:0}
+#svGlobalSearch .sv-catalog-items{min-width:0;padding:0 0 0 8px}
+#svGlobalSearch .sv-catalog-album-tracks{padding-left:8px;min-width:0}
+#svGlobalSearch .sv-catalog-track{display:flex;align-items:center;gap:8px;min-height:44px;border-bottom:1px solid rgba(135,145,155,.12)}
+#svGlobalSearch .sv-catalog-track-copy{flex:1;min-width:0;display:grid;gap:2px;padding:5px 0}
+#svGlobalSearch .sv-catalog-track-copy strong{font-size:13px;font-weight:500;overflow-wrap:anywhere}
+#svGlobalSearch .sv-catalog-track-copy small,#svGlobalSearch .sv-catalog-unavailable,#svGlobalSearch .sv-catalog-status{font-size:11px;color:var(--secondary);line-height:1.4}
+#svGlobalSearch .sv-catalog-unavailable{flex:0 0 auto;max-width:38%;text-align:right}
+#svGlobalSearch .sv-catalog-status{margin:8px 0}
+#svGlobalSearch .sv-catalog-status:empty{display:none}
+#svGlobalSearch button.sv-catalog-play,#svGlobalSearch button.sv-catalog-more{appearance:none;box-shadow:none;background:transparent;color:inherit;border:0;min-height:44px;cursor:pointer}
+#svGlobalSearch button.sv-catalog-play{display:grid;place-items:center;width:44px;flex:0 0 44px;padding:0}
+#svGlobalSearch button.sv-catalog-play svg{width:20px;height:20px}
+#svGlobalSearch button.sv-catalog-more{font:inherit;font-size:13px;padding:4px 8px;width:100%;text-align:left}
+#svGlobalSearch button.sv-catalog-more[hidden]{display:none!important}
