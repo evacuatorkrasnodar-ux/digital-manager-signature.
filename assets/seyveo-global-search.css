@@ -226,3 +226,13 @@ html.sv-global-search-open #sayviMusicMini{
 }
 #svGlobalSearch .sv-search-idle-art{display:block;width:94px;height:94px;flex:none;opacity:.72}
 #svGlobalSearch .sv-search-idle h3{margin:0;padding:0;font:500 15px/1.35 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--secondary);letter-spacing:-.01em}
+
+/* Owned search results use the same compact swipe action as the music library. */
+#svGlobalSearch .sv-history-swipe{position:relative;width:100%;min-width:0;overflow:hidden;--sv-history-offset:0px;touch-action:pan-y}
+#svGlobalSearch .sv-history-swipe.is-open{--sv-history-offset:-56px}
+#svGlobalSearch .sv-history-swipe>button.sv-search-result{width:calc(100% + var(--sv-history-offset));max-width:calc(100% + var(--sv-history-offset));min-width:0;touch-action:pan-y;user-select:none;-webkit-user-select:none;transition:width .23s cubic-bezier(.22,.7,.25,1),max-width .23s cubic-bezier(.22,.7,.25,1)}
+#svGlobalSearch .sv-history-swipe.is-moving>button.sv-search-result{transition:none!important}
+#svGlobalSearch .sv-history-remove{position:absolute;inset:0 0 0 auto;width:56px;display:grid;place-items:center;background:transparent;border:0;border-radius:0;box-shadow:none;color:#ff3b30;cursor:pointer;padding:0}
+#svGlobalSearch .sv-history-remove[hidden]{display:none!important}
+#svGlobalSearch .sv-history-remove svg{width:22px;height:22px;display:block}
+@media(prefers-reduced-motion:reduce){#svGlobalSearch .sv-history-swipe>button.sv-search-result{transition:none!important}}
