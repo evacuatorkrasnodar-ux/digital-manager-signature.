@@ -10754,10 +10754,10 @@ html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"].sv
 }
 </style>
 <style id="svEmbeddedSoundLab">
-html:root body #svSoundLabDialog{position:fixed!important;inset:0!important;margin:0!important;padding:0!important;width:100%!important;max-width:none!important;height:100%!important;height:100dvh!important;max-height:none!important;border:0!important;border-radius:0!important;background:#f5f6f8!important;color:#17212c!important;overflow:hidden!important;box-shadow:none!important;transform:none!important}
+html:root body #svSoundLabDialog{position:fixed!important;inset:0!important;margin:0!important;padding:0!important;width:100%!important;max-width:none!important;height:100%!important;height:100dvh!important;max-height:none!important;border:0!important;border-radius:0!important;background:#fff!important;color:#17212c!important;overflow:hidden!important;box-shadow:none!important;transform:none!important}
 #svSoundLabDialog:not([open]){display:none!important}
 #svSoundLabDialog[open]{display:flex!important;flex-direction:column!important}
-#svSoundLabDialog::backdrop{background:#f5f6f8}
+#svSoundLabDialog::backdrop{background:#fff}
 #svSoundLabHeader{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;flex:none;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));background:rgba(255,255,255,.78);border-bottom:1px solid rgba(112,126,144,.15);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);color:#263343}
 #svSoundLabHeader strong{text-align:center;font-size:16px;font-weight:600;letter-spacing:-.02em}
 #svSoundLabBack{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:rgba(120,130,145,.09);border-radius:50%;box-shadow:none;color:#596570}
@@ -12316,7 +12316,22 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  .sv-lab-top.sv-lab-header-player .sv-lab-header-subtitle{color:#4d5963!important}
  .sv-lab-top.sv-lab-header-player .sv-lab-player-icon{color:#34414b}
  .sv-lab-top.sv-lab-header-player .sv-lab-player-icon[aria-pressed=true],.sv-lab-top.sv-lab-header-player .sv-lab-player-icon[aria-expanded=true]{color:#307b93}
- .sv-lab-top.sv-lab-header-player>.sv-lab-transport,.sv-lab-top.sv-lab-header-player>.sv-lab-header-back,.sv-lab-dock-slot .sv-lab-env-modes,.sv-lab-dock-slot .sv-lab-env-mic{background:rgba(255,255,255,.62)!important;background-image:none!important;-webkit-backdrop-filter:blur(18px) saturate(108%)!important;backdrop-filter:blur(18px) saturate(108%)!important;border:1px solid rgba(157,165,175,.25)!important;box-shadow:inset 0 0 0 .75px rgba(255,255,255,.76),0 2px 5px rgba(30,40,52,.055)!important}
+ /* Use the exact shared Music material, not a local approximation. */
+ :host{--bg:#fff;background:#fff!important}
+ .sv-lab-top.sv-lab-header-player>.sv-lab-transport,.sv-lab-top.sv-lab-header-player>.sv-lab-header-back,.sv-lab-dock-slot .sv-lab-env-modes,.sv-lab-dock-slot .sv-lab-env-mic{
+ background:var(--sv-silver-dock-face)!important;
+ background-image:var(--sv-silver-dock-glint)!important;
+ -webkit-backdrop-filter:var(--sv-silver-dock-filter)!important;
+ backdrop-filter:var(--sv-silver-dock-filter)!important;
+ border:var(--sv-silver-dock-edge)!important;
+ box-shadow:var(--sv-silver-dock-shadow)!important;
+ }
+ .sv-lab-dock-slot .sv-lab-env-modes{border-radius:999px!important}
+ .sv-lab-dock-slot .sv-lab-env-modes .sv-lab-env-mode{color:#57636b;border:0!important;box-shadow:none!important;border-radius:999px!important}
+ .sv-lab-dock-slot .sv-lab-env-modes .sv-lab-env-mode[aria-pressed=true]{color:#2463a5;background:var(--sv-inset-fill,rgba(231,234,238,.66))!important}
+ .sv-lab-dock-slot .sv-lab-env-mode span{color:#27323b}
+ .sv-lab-dock-slot .sv-lab-env-mic{color:#57636b}
+ .sv-lab-dock-slot .sv-lab-env-mic[aria-pressed=true]{color:#2463a5}
  .sv-lab-top.sv-lab-header-player .sv-lab-track-artwork{background:rgba(182,187,193,.12);color:#4d5963}
  .sv-lab-player-compact .transport{grid-template-columns:minmax(0,1fr) 126px minmax(0,1fr)!important}
  .sv-lab-top.sv-lab-header-player.sv-lab-player-compact .transport{grid-template-columns:minmax(0,1fr) 126px minmax(0,1fr)!important}
