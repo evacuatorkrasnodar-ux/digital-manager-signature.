@@ -791,13 +791,13 @@
   function paintQuality(){
    const chip=$('sayviMusicQuality'),detail=$('svAdaptiveSourceQuality');
    const q=qualityResult;
-   const label=q?(q.hiRes?'Hi-Res':q.format==='MP3'?'MP3':'Lossless'):qualityRadio?'RADIO':qualityFile?(qualityPending?'…':'Аудио'):'';
+   const label=q?(q.hiRes?'Hi-Res':q.lossless?'Lossless':q.format):qualityRadio?'RADIO':qualityFile?(qualityPending?'…':'Аудио'):'';
    if(chip){chip.hidden=!label;chip.textContent=label;chip.title=q?'Параметры исходного файла: '+q.format+' · '+q.detail:qualityRadio?'Заявленное качество радиостанции: '+qualityRadio:qualityPending?'Анализ исходного файла':'Параметры качества не определены';chip.dataset.quality=q?.hiRes?'hires':q?'file':qualityRadio?'radio':'unknown'}
    refreshQuick();
    if(detail){
     detail.replaceChildren();
     const top=d.createElement('strong');top.textContent=q?(label===q.format?label:label+' · '+q.format):qualityRadio?'Радио':qualityPending?'Анализ исходного файла…':'Качество файла не определено';detail.append(top);
-    if(q||qualityRadio){const sub=d.createElement('small');sub.textContent=q?(q.format==='MP3'?q.bitrateKbps+' кбит/с (первый кадр) · '+q.sampleRate/1000+' кГц':q.bits+' бит · '+q.sampleRate/1000+' кГц'):'Заявлено станцией: '+qualityRadio;detail.append(sub)}
+    if(q||qualityRadio){const sub=d.createElement('small');sub.textContent=q?(q.lossless?q.bits+' бит · '+q.sampleRate/1000+' кГц':q.bitrateKbps+' кбит/с (первый кадр) · '+q.sampleRate/1000+' кГц'):'Заявлено станцией: '+qualityRadio;detail.append(sub)}
     const note=d.createElement('small');note.textContent='Параметры источника, не качество выхода Bluetooth или ЦАП.';detail.append(note);
    }
   }
@@ -1034,7 +1034,7 @@
    if(/^(?:поделись (?:этой )?(?:песней|музыкой)|поделиться (?:песней|музыкой))$/.test(q)){const opened=share();return {status:opened?'requested':'missing',message:opened?'Выберите, как поделиться песней.':'Сначала включите песню.'}}
    return null;
   }
-  w.SEYVEO_MUSIC_SMART=Object.freeze({handle,share,sleepSheet,karaoke,soundSheet,recognitionSheet});
+  w.SEYVEO_MUSIC_SMART=Object.freeze({handle,share,sleepSheet,karaoke,soundSheet,recognitionSheet,sourceQuality:()=>({file:qualityFile===music()?.rhythmFile?.()?qualityResult:null,pending:qualityPending,radio:qualityRadio})});
  }
  return {embeddedLyrics,activeLine,lyricWindow,lyricGap,draftCoverage,needsDraftReview,needsDraftUpgrade,preferDraft,adjustedLyricTime,sleepMinutes,install};
 });
