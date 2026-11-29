@@ -135,8 +135,10 @@ function init(){
    chosen=new Set(parsed.searchOnly?[]:parsed.ids);
    for(const [id,value] of manual){if(value)chosen.add(id);else chosen.delete(id)}
    note.textContent='Выбрано: '+chosen.size;
-   done.disabled=!parsed.name.trim()||!chosen.size;
+   done.disabled=!parsed.name.trim();
    preview.replaceChildren();
+   if(!parsed.name.trim()){const hint=document.createElement('small');hint.textContent='Укажите название, чтобы сохранить плейлист.';preview.append(hint)}
+   else if(!chosen.size&&!parsed.missing.length){const hint=document.createElement('small');hint.textContent='Песни можно добавить сейчас или позже.';preview.append(hint)}
    if(parsed.name){const name=document.createElement('span');name.className='sv-pl-smart-name';name.textContent=parsed.name;preview.append(name)}
    if(parsed.query&&(parsed.explicit||parsed.ids.size)){const count=document.createElement('span');count.textContent='Найдено: '+parsed.ids.size;preview.append(count)}
    if(parsed.explicit&&parsed.missing.length){const hint=document.createElement('small');hint.textContent='Нет совпадений: '+parsed.missing.join(', ');preview.append(hint)}
