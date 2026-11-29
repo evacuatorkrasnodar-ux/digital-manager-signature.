@@ -36,7 +36,7 @@ function rows(){
  return [
  ['Воспроизведение',[
  ['Источник',source],['Запись',x.title||'—'],['Состояние',e.pausing?'Затухание':e.startPending?'Запуск':m.playing?'Воспроизводится':m.loaded>0?'Пауза':'Ожидание'],
- ['Аудиодорожки SEYVEO',x.activeDecks??'—'],['Вывод',route],['Маршрут Web Audio',({ 'awaiting-gesture':'Ожидает нажатия Play','native-volume':'Системная регулировка','no-context':'Нет AudioContext','setup-failed':'Ошибка создания графа','bridge-install-failed':'Ошибка подключения графа','starting-context':'Запуск графа','web-audio':'Активен','resume-error':'Ошибка запуска контекста','resume-rejected':'Запуск контекста отклонён','resume-timeout':'Превышено время запуска','background-interruption':'Прерывание в фоне','context-not-ready':'Контекст не готов','non-local':'Системный источник','local-play-rejected':'Запуск дорожки отклонён'})[graph.reason]||'—'],['Состояние контекста',graph.contextState||'—'],['Возврат к системному выводу',graph.fallbacks??'—'],['Громкость пользователя',pct(engine?.baseVolume?.())],['Плавный старт / пауза',pct(e.transport)],['Приглушение речи',pct(e.voiceDuck)]]],
+ ['Аудиодорожки SEYVEO',x.activeDecks??'—'],['Вывод',route],['Маршрут Web Audio',({ 'awaiting-gesture':'Ожидает нажатия Play','native-volume':'Системная регулировка','no-context':'Нет AudioContext','setup-failed':'Ошибка создания графа','bridge-install-failed':'Ошибка подключения графа','starting-context':'Запуск графа','web-audio':'Активен','resume-error':'Ошибка запуска контекста','resume-rejected':'Запуск контекста отклонён','resume-timeout':'Превышено время запуска','background-interruption':'Прерывание в фоне','context-not-ready':'Контекст не готов','non-local':'Системный источник','local-play-rejected':'Запуск дорожки отклонён','background-native':'Системный фон iOS','system-native':'Системный Play','background-play-rejected':'Система отклонила продолжение'})[graph.reason]||'—'],['Состояние контекста',graph.contextState||'—'],['Возврат к системному выводу',graph.fallbacks??'—'],['Переходов в системный фон',graph.backgroundTransfers??'—'],['Запусков через системный Play',graph.systemStarts??'—'],['Громкость пользователя',pct(engine?.baseVolume?.())],['Плавный старт / пауза',pct(e.transport)],['Приглушение речи',pct(e.voiceDuck)]]],
  ['Hi-Res Intelligence',[
  ['Формат источника',q?.format||(quality.radio?'Радио':quality.pending?'Анализ…':'Не определён')],
  ['Класс источника',q?(q.hiRes?'Hi-Res (параметры файла)':q.lossless?'Lossless':'С потерями'):'—'],
@@ -92,7 +92,7 @@ function refresh(){if(visible()){render();if(!timer)timer=setInterval(()=>{if(vi
 const observer=new MutationObserver(refresh);
 for(const el of [panel,page,document.getElementById('manageOverview'),document.getElementById('seyveoCleanDetail')].filter(Boolean))observer.observe(el,{attributes:true,attributeFilter:['hidden']});
 document.addEventListener('visibilitychange',refresh);
-copy.addEventListener('click',async()=>{render();try{await navigator.clipboard.writeText('SEYVEO Sound Lab · mobile-route-v15\n'+report);notice.textContent='Отчёт скопирован.'}catch{notice.textContent='Копирование недоступно. Можно выделить показания вручную.'}});
+copy.addEventListener('click',async()=>{render();try{await navigator.clipboard.writeText('SEYVEO Sound Lab · mobile-controls-v16\n'+report);notice.textContent='Отчёт скопирован.'}catch{notice.textContent='Копирование недоступно. Можно выделить показания вручную.'}});
 function mountInPlayer(host){
  if(!host)return false;
  mountedInPlayer=true;host.append(panel);panel.hidden=false;refresh();return true;

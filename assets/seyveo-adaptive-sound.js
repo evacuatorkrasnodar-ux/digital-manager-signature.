@@ -134,7 +134,7 @@
   }
   function beginFadeIn(){
    if(!startPending||pausing||audio.paused||!gainAvailable())return;
-   startPending=false;rampTransport(1,440);
+   startPending=false;rampTransport(1,ios?650:440);
   }
   function playSmooth(){
    if(graphRequired)bridge?.prepare?.();
@@ -158,7 +158,7 @@
     cancelTransport();audio.pause();transport=0;apply();done?.();return;
    }
    cancelTransport();pausing=true;
-   rampTransport(0,320,()=>{pausing=false;audio.pause();transport=0;apply();done?.()});
+   rampTransport(0,ios?480:320,()=>{pausing=false;audio.pause();transport=0;apply();done?.()});
   }
   audio.addEventListener('playing',beginFadeIn);
   audio.addEventListener('pause',()=>{
@@ -230,7 +230,14 @@
    if(stage==='playing'||stage==='preparing')setVoiceDuck(.28);
    else if(stage==='idle'||stage==='error')setVoiceDuck(1);
   });
-  d.addEventListener('seyveo:audio-route',()=>{cancelTransport();transport=1;mixGain=handoff?0:1;sync(true);apply()});
+  let lastRoute=!!bridge?.active?.();
+  d.addEventListener('seyveo:audio-route',()=>{
+   const routed=!!bridge?.active?.();
+   // Resume confirmations are not new routes: never cancel an active fade.
+   if(routed!==lastRoute){lastRoute=routed;if(!startPending&&!pausing){cancelTransport();transport=audio.paused?0:1}mixGain=handoff?0:1;sync(true)}
+   else sync();
+   apply();
+  });
   d.addEventListener('seyveo:music-state',()=>sync());
   d.addEventListener('seyveo:mix-buffer-ready',()=>sync());
   audio.addEventListener('loadedmetadata',()=>sync());
