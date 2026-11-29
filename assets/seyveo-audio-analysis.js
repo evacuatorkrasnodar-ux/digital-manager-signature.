@@ -25,7 +25,7 @@
   const blocks=[];for(let i=3;i<steps;i++){const p=(powers[i]+powers[i-1]+powers[i-2]+powers[i-3])/4;if(-.691+db(p)>=-70)blocks.push(p)}
   if(!blocks.length)return null;
   const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
-  const gated=blocks.filter(p=>p>=mean(blocks)*.1);if(!gated.length)return null;
+  const relativeGate=mean(blocks)*.1;const gated=blocks.filter(p=>p>=relativeGate);if(!gated.length)return null;
   const lufs=-.691+db(mean(gated)),peakDb=peak>0?20*Math.log10(peak):-Infinity;
   // Attenuate only: target -16 LUFS and leave 1 dB sample-peak margin.
   const gainDb=Math.min(clamp(-16-lufs,-12,0),Math.min(0,-1-peakDb));
