@@ -7,6 +7,9 @@ const $=id=>document.getElementById(id);
 const screen=$('svGlobalSearch'),field=$('svGlobalSearchInput');
 const results=$('svGlobalSearchResults'),closeButton=$('svGlobalSearchClose');
 const trigger=$('navManage');
+const searchVoice=$('svGlobalSearchVoice'),voiceStatus=$('svGlobalSearchVoiceStatus'),clearSearch=$('svGlobalSearchClear');
+const SpeechInput=window.SpeechRecognition||window.webkitSpeechRecognition;
+let searchRecognition=null,viewportFrame=0;
 if(!screen||!field||!results||!closeButton||!trigger)return;
 let active=false,previousFocus=null,previousOverflow='',searchEpoch=0,liveMatches=[];
 let preparedPlan=null,vaultSearchTimer=null,radioRequest=null,publicRequest=null;
@@ -18,6 +21,7 @@ const radioContext=()=>location.hash==='#sayvi-music'&&document.getElementById('
 const podcastContext=()=>location.hash==='#sayvi-music'&&$('sayviMusicPage')?.dataset.musicView==='podcasts'&&!!window.SEYVEO_PODCAST_SEARCH?.search;
 const tasksContext=()=>location.hash==='#tasks'&&window.SEYVEO_WORK_SHELL?.canSearchTasks?.()===true;
 function dockAvailable(){
+ if(active)return true;
  if(trigger.hidden||trigger.disabled||trigger.dataset.svMusicAction||trigger.dataset.svBrowserAction||!trigger.getClientRects().length)return false;
  const style=getComputedStyle(trigger),dock=trigger.closest('footer.dock');
  if(!dock||!dock.getClientRects().length||dock.closest('dialog[open]'))return false;
@@ -780,6 +784,7 @@ async function searchPublicHere(){
  }
 }
 function render(){
+ if(clearSearch)clearSearch.hidden=!field.value;
  cancelRadioSearch();cancelPublicSearch();cancelKnowledge();const epoch=++searchEpoch;
  if(vaultSearchTimer!==null){clearTimeout(vaultSearchTimer);vaultSearchTimer=null;}
  const query=normalize(field.value),raw=field.value.trim();
@@ -900,6 +905,50 @@ async function searchRadioOnline(){
  catch{if(active&&radioContext()&&epoch===searchEpoch){radioResults(window.SEYVEO_RADIO?.search?.(raw)||[],raw,true);results.append(note('Онлайн-каталог временно недоступен.'))}}
  finally{clearTimeout(timeout);if(radioRequest===controller)radioRequest=null;}
 }
+function syncSearchViewport(){
+ viewportFrame=0;
+ if(!active)return;
+ const viewport=window.visualViewport;
+ const height=viewport?.height||window.innerHeight;
+ const top=viewport?.offsetTop||0;
+ if(height>0)screen.style.setProperty('--sv-search-visible-height',Math.round(height)+'px');
+ screen.style.setProperty('--sv-search-visible-top',Math.round(top)+'px');
+ screen.classList.toggle('sv-search-keyboard',window.innerHeight-height>100);
+}
+function scheduleSearchViewport(){
+ if(active&&!viewportFrame)viewportFrame=requestAnimationFrame(syncSearchViewport);
+}
+function stopSearchVoice(){
+ const recognition=searchRecognition;searchRecognition=null;
+ try{recognition?.abort()}catch{}
+ searchVoice?.setAttribute('aria-pressed','false');
+ if(voiceStatus){voiceStatus.textContent='';voiceStatus.hidden=true;}
+}
+function startSearchVoice(){
+ if(!active||!SpeechInput)return;
+ if(searchRecognition){stopSearchVoice();return;}
+ if(!consentFor('seyveo-search-voice-consent-v1','Разрешить голосовой поиск? Для распознавания речи браузер может передавать звук своему сервису.'))return;
+ const rec=new SpeechInput();searchRecognition=rec;
+ rec.lang='ru-RU';rec.interimResults=false;rec.continuous=false;
+ searchVoice?.setAttribute('aria-pressed','true');
+ if(voiceStatus){voiceStatus.hidden=false;voiceStatus.textContent='Сэйви слушает…';}
+ rec.onresult=e=>{
+  if(!active||searchRecognition!==rec)return;
+  const text=String(e.results?.[0]?.[0]?.transcript||'').trim();
+  if(text){field.value=text;field.dispatchEvent(new Event('input',{bubbles:true}));}
+ };
+ rec.onerror=e=>{
+  if(searchRecognition!==rec||!active)return;
+  if(voiceStatus){voiceStatus.hidden=false;voiceStatus.textContent=e.error==='not-allowed'?'Микрофон недоступен.':'Не удалось распознать речь.';}
+ };
+ rec.onend=()=>{
+  if(searchRecognition!==rec)return;
+  searchRecognition=null;searchVoice?.setAttribute('aria-pressed','false');
+  if(voiceStatus?.textContent==='Сэйви слушает…'){voiceStatus.hidden=true;voiceStatus.textContent='';}
+ };
+ field.blur();
+ try{rec.start()}catch{stopSearchVoice();if(voiceStatus){voiceStatus.hidden=false;voiceStatus.textContent='Голосовой поиск недоступен.';}}
+}
 function open(){
  if(active)return true;
  if(trigger.dataset.svMusicAction||trigger.dataset.svBrowserAction)return false;
@@ -919,16 +968,21 @@ function open(){
  field.setAttribute('aria-label',radio?'Поиск радиостанций':podcast?'Поиск подкастов':'Единый поиск в SEYVEO');
  screen.classList.toggle('sv-search-radio-mode',radio);screen.classList.toggle('sv-search-music-mode',music);
  const title=screen.querySelector('.sv-search-header h2');if(title)title.textContent=radio?'Поиск радио':podcast?'Поиск подкастов':'Поиск';
- if(radio||music){closeButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>';closeButton.setAttribute('aria-label',radio?'Назад к радиостанциям':'Назад к музыке')}
- else{closeButton.textContent='Отмена';closeButton.removeAttribute('aria-label')}
+ {closeButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>';closeButton.setAttribute('aria-label',radio?'Назад к радиостанциям':music?'Назад к музыке':'Закрыть поиск')}
+ if(searchVoice)searchVoice.hidden=!SpeechInput;
+ syncSearchViewport();
  render();
  // Focusing within the real tap gesture allows iOS to display the keyboard.
  field.focus({preventScroll:true});
+ scheduleSearchViewport();
  return true;
 }
 function close({restoreFocus=false}={}){
  if(!active)return;
  active=false;
+ stopSearchVoice();
+ if(viewportFrame)cancelAnimationFrame(viewportFrame);viewportFrame=0;
+ screen.style.removeProperty('--sv-search-visible-height');screen.style.removeProperty('--sv-search-visible-top');screen.classList.remove('sv-search-keyboard');
  cancelRadioSearch();cancelPublicSearch();cancelKnowledge();searchEpoch++;
  if(vaultSearchTimer!==null){clearTimeout(vaultSearchTimer);vaultSearchTimer=null;}
  preparedPlan=null;
@@ -1087,6 +1141,7 @@ function openSayvi(query,{submit=true}={}){
 }
 // Also allow the familiar desktop search shortcut without duplicating controls.
 document.addEventListener('keydown',event=>{
+ if(active&&event.key==='Escape'){event.preventDefault();close({restoreFocus:true});return;}
  if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){
   if(trigger.dataset.svMusicAction||trigger.dataset.svBrowserAction)return;
   event.preventDefault();
@@ -1098,6 +1153,11 @@ trigger.addEventListener('click',()=>{
 });
 document.getElementById('svRadioSearchOpen')?.addEventListener('click',()=>{if(!radioContext())return;if(active)close({restoreFocus:true});else open();});
 closeButton.addEventListener('click',()=>close({restoreFocus:true}));
+clearSearch?.addEventListener('click',()=>{stopSearchVoice();field.value='';render();field.focus({preventScroll:true});});
+searchVoice?.addEventListener('click',startSearchVoice);
+window.addEventListener('resize',scheduleSearchViewport);
+window.visualViewport?.addEventListener('resize',scheduleSearchViewport);
+window.visualViewport?.addEventListener('scroll',scheduleSearchViewport);
 field.addEventListener('input',render);
 field.addEventListener('search',render);
 field.addEventListener('keydown',event=>{
