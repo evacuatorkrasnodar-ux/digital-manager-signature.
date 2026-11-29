@@ -1997,7 +1997,7 @@ window.SEYVEO_MUSIC=Object.freeze({
  recentTracks:()=>recentFiles.filter(file=>localTracks.includes(file)).map(file=>({index:localTracks.indexOf(file),artKey:favoriteId(file),title:infoFor(file).title||safeName(file),artist:infoFor(file).artist||'Моя музыка',artwork:trackThumbnails.get(file)||null,playedAt:recentPlayedAt.get(file)||0})),
  state:()=>Object.freeze({
   libraryLoading,libraryCount:localTracks.length,librarySaving:librarySaving>0,savedCount:savedSongCount(),
-  loaded:tracks.length,trackIndex:index,playing:!!tracks.length&&!audio.paused,shuffle,repeat,
+  loaded:tracks.length,trackIndex:index,trackId:!isRadio()&&tracks[index]?favoriteId(tracks[index]):null,playing:!!tracks.length&&!audio.paused&&!audio.ended,shuffle,repeat,
   homeSession:homeMusicSession,
   source:isRadio()?'radio':'local-file',stationId:isRadio()?tracks[index].id:null,quality:isRadio()?(radioFallback?tracks[index].fallbackQuality:tracks[index].quality):null,connectedServices:0
  })
