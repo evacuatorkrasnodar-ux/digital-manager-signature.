@@ -4,7 +4,7 @@
    Never wrap each destination in heavy app tiles or gray pressed surfaces. */
 html.sv-space-active #lifePage {
   position:relative;
-  padding:6px 0 22px!important;
+  padding:0 0 22px!important;
   background:transparent!important;
   color:var(--text);
 }
@@ -85,7 +85,7 @@ html.sv-space-active #lifePage #calendarSpaces.calendar-spaces-grid {
  display:flex!important;flex-direction:column!important;
  align-items:stretch!important;justify-content:flex-start!important;
  flex:none!important;width:100%!important;height:auto!important;min-height:0!important;
- gap:18px!important;margin:0!important;padding:0 14px!important;
+ gap:13px!important;margin:0!important;padding:0 14px!important;
  border:0!important;border-radius:0!important;
  background:transparent!important;box-shadow:none!important;
 }
@@ -95,16 +95,16 @@ html.sv-space-active #lifePage #calendarSpaces .sv-life-category {
  background:transparent!important;border:0!important;box-shadow:none!important;
 }
 html.sv-space-active #lifePage #calendarSpaces .sv-life-category-title {
- display:block;margin:0 0 9px!important;padding:0 8px!important;
+ display:block;margin:0 0 5px!important;padding:0 8px!important;
  color:var(--secondary)!important;
- font-size:calc(12.8px * var(--sv-text-scale,1))!important;
+ font-size:calc(12px * var(--sv-text-scale,1))!important;
  line-height:1.35!important;font-weight:590!important;letter-spacing:-.012em!important;
 }
 html.sv-space-active #lifePage #calendarSpaces .sv-life-category-grid {
  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
  column-gap:12px!important;row-gap:2px!important;
  align-items:start!important;align-content:start!important;
- grid-auto-rows:minmax(64px,auto)!important;
+ grid-auto-rows:minmax(52px,auto)!important;
  width:100%!important;min-width:0!important;
  margin:0!important;padding:0!important;
  border:0!important;border-radius:0!important;
@@ -126,7 +126,7 @@ html.sv-space-active #lifePage #calendarSpaces .calendar-space-button {
   justify-content:stretch!important;
   width:100%!important;
   height:auto!important;
-  min-height:64px!important;
+  min-height:52px!important;
   max-height:none!important;
   margin:0!important;
   padding:9px 7px!important;
@@ -187,7 +187,7 @@ html.sv-space-active #lifePage #calendarSpaces .calendar-space-button > span {
   width:100%!important;
   margin:0!important;
   padding:0!important;
-  font-size:calc(15.6px * var(--sv-text-scale,1))!important;
+  font-size:calc(15px * var(--sv-text-scale,1))!important;
   font-weight:530!important;
   letter-spacing:-.018em!important;
   line-height:1.28!important;
@@ -266,7 +266,7 @@ html.sv-space-active #lifePage #calendarSpaces [data-calendar-space="play"] > sv
 }
 @media(max-width:390px) {
  html.sv-space-active #lifePage #calendarSpaces.calendar-spaces-grid {
-  gap:18px!important;padding:0 10px!important;
+  gap:13px!important;padding:0 10px!important;
  }
  html.sv-space-active #lifePage #calendarSpaces .sv-life-category-title{
   padding:0 7px!important;
@@ -276,14 +276,14 @@ html.sv-space-active #lifePage #calendarSpaces [data-calendar-space="play"] > sv
  }
  html.sv-space-active #lifePage #calendarSpaces .calendar-space-button {
   grid-template-columns:30px minmax(0,1fr)!important;
-  column-gap:8px!important;min-height:64px!important;
+  column-gap:8px!important;min-height:52px!important;
   padding:9px 4px!important;
  }
  html.sv-space-active #lifePage #calendarSpaces .calendar-space-button > svg {
   width:26px!important;height:26px!important;max-width:26px!important;max-height:26px!important;
  }
  html.sv-space-active #lifePage #calendarSpaces .calendar-space-button > span {
-  font-size:calc(15.4px * var(--sv-text-scale,1))!important;
+  font-size:calc(14.8px * var(--sv-text-scale,1))!important;
  }
 }
 /* Accessibility: do not simulate transparency when the user opts out.
@@ -296,7 +296,7 @@ html.sv-space-active #lifePage #calendarSpaces [data-calendar-space="play"] > sv
 
 /* My World Management footer: a quiet destination, not a second glass tile. */
 html.sv-space-active #lifePage .sv-world-management{
- margin:18px 17px 28px;padding:9px 0 0;
+ margin:12px 17px 24px;padding:6px 0 0;
  border-top:1px solid var(--sv-velvet-divider,var(--soft-line));
  background:transparent;box-shadow:none;
 }
@@ -310,14 +310,14 @@ html.sv-space-active #lifePage .sv-world-manage-link{
  box-shadow:none;cursor:pointer;-webkit-tap-highlight-color:transparent;
 }
 html.sv-space-active #lifePage .sv-world-manage-icon{
- width:28px;height:28px;justify-self:center;
- stroke:var(--text);stroke-width:1.8;opacity:.82;
+ width:26px;height:26px;justify-self:center;
+ stroke:var(--sv-dock-master-ink,var(--secondary));stroke-width:1.5;opacity:1;
 }
 html.sv-space-active #lifePage .sv-world-manage-copy{
  min-width:0;display:flex;flex-direction:column;gap:3px;
 }
 html.sv-space-active #lifePage .sv-world-manage-copy strong{
- color:var(--text);font-size:calc(16px * var(--sv-text-scale,1));
+ color:var(--text);font-size:calc(15px * var(--sv-text-scale,1));
  font-weight:550;letter-spacing:-.025em;line-height:1.28;
 }
 html.sv-space-active #lifePage .sv-world-manage-copy small{
@@ -345,9 +345,13 @@ html.sv-space-active #lifePage .sv-world-manage-link:focus-visible{
    A later generic workspace stylesheet uses transparent back buttons;
    these page-scoped declarations explicitly win without changing other views. */
 html body #lifePage:not([hidden]) > .life-heading {
-  margin:0 0 15px!important;
-  padding:7px 14px 0!important;
+  position:sticky!important;top:0;z-index:5;
+  margin:0 0 12px!important;
+  padding:env(safe-area-inset-top,0px) 14px 0!important;
   box-sizing:border-box!important;
+  background:var(--sv-air-dock,rgba(45,48,53,.75))!important;
+  -webkit-backdrop-filter:blur(18px) saturate(108%);backdrop-filter:blur(18px) saturate(108%);
+  border-bottom:1px solid var(--soft-line)!important;box-shadow:none!important;
 }
 html body #lifePage:not([hidden]) > .life-heading > .sv-continuity-titlebar {
   display:grid!important;
@@ -407,8 +411,32 @@ html body #lifePage:not([hidden]) > .life-heading > .sv-continuity-titlebar > h1
   width:100%!important;
   text-align:center!important;
   min-width:0!important;
-  font-size:clamp(28px,7.2vw,31px)!important;
-  font-weight:620!important;
-  line-height:1.12!important;
-  letter-spacing:-.042em!important;
+  font-size:clamp(16px,4.4vw,18px)!important;
+  font-weight:600!important;
+  line-height:1.2!important;
+  letter-spacing:-.025em!important;
+}
+
+/* Match the shared translucent search header, not a separate full-page tile. */
+html:root[data-theme="light"] body #lifePage:not([hidden]) > .life-heading{
+ background:var(--sv-white-pearl-header-face,rgba(247,247,248,.75))!important;
+ -webkit-backdrop-filter:var(--sv-white-pearl-floating-blur,blur(10px) saturate(108%));
+ backdrop-filter:var(--sv-white-pearl-floating-blur,blur(10px) saturate(108%));
+}
+html:root[data-theme] body #lifePage:not([hidden]) > .life-heading > .sv-continuity-titlebar{
+ grid-template-rows:44px!important;height:44px!important;min-height:44px!important;
+}
+html:root[data-theme] body #lifePage:not([hidden]) > .life-heading > .sv-continuity-titlebar > button#lifeBack.life-back{
+ background:transparent!important;background-image:none!important;border:0!important;
+ box-shadow:none!important;color:var(--sv-dock-master-ink,var(--secondary))!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;transform:none!important;
+}
+html:root[data-theme] body #lifePage:not([hidden]) > .life-heading > .sv-continuity-titlebar > button#lifeBack.life-back svg{
+ width:22px!important;height:22px!important;stroke-width:1.55!important;
+}
+html.sv-space-active #lifePage #calendarSpaces .calendar-space-button > svg :is(path,rect,circle,ellipse,line,polyline,polygon):not([stroke="none"]){
+ vector-effect:non-scaling-stroke;stroke-width:1.05px!important;
+}
+@media(prefers-reduced-transparency:reduce){
+ html:root body #lifePage:not([hidden]) > .life-heading{background:var(--card2,var(--bg))!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 }
