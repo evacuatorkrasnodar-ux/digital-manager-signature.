@@ -291,7 +291,19 @@ function init(){
  });
  document.addEventListener('click',e=>{if(historyMenu&&!historyMenu.hidden&&!historyMenu.contains(e.target)&&!historyMore?.contains(e.target))closeHistoryMenu()});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&historyMenu&&!historyMenu.hidden){e.preventDefault();closeHistoryMenu();historyMore?.focus()}});
- function historySwipe(button,item,list,options=null){
+ async function removeLibrary(ids){
+   if(!await music()?.removeLibraryTracks?.(ids)){window.alert('Не удалось удалить записи из медиатеки.');return false}
+   const removed=new Set(ids);
+   if(!saveLists(personalLists.map(p=>({...p,ids:p.ids.filter(id=>!removed.has(id))}))))window.alert('Не удалось обновить сохранённые плейлисты.');
+   renderTracks();return true;
+  }
+  function searchTrackSwipe(button,item,list,{hold,onRemove}={}){
+   return historySwipe(button,item,list,{label:'Удалить из медиатеки',hold,remove:async()=>{
+    if(!window.confirm('Удалить «'+item.title+'» из медиатеки SEYVEO? Исходный файл останется на устройстве.'))return;
+    if(await removeLibrary([item.artKey]))onRemove?.();
+   }});
+  }
+  function historySwipe(button,item,list,options=null){
   const row=document.createElement('div');row.className='sv-history-swipe';
   const remove=document.createElement('button');remove.type='button';remove.className='sv-history-remove';remove.hidden=true;remove.tabIndex=-1;
   remove.setAttribute('aria-label',(options?.label||'Удалить из истории')+': '+item.title);
@@ -374,7 +386,7 @@ function init(){
   if(!history.length)closeHistoryMenu();
   const library=view==='library'?(music()?.browseTracks?.()||[]):[];
   const libraryScope='library:'+libraryMode;
-  const removeLibrary=async ids=>{if(!await music()?.removeLibraryTracks?.(ids)){window.alert('Не удалось удалить записи из медиатеки.');return}const removed=new Set(ids);if(!saveLists(personalLists.map(p=>({...p,ids:p.ids.filter(id=>!removed.has(id))}))))window.alert('Не удалось обновить сохранённые плейлисты.')};
+  
   const librarySelect=view==='library'&&libraryMode!=='playlists'?bulkUI(libraryScope,library.map(t=>t.artKey),removeLibrary,'Удалить загруженные копии из медиатеки SEYVEO, не затрагивая исходные файлы',ids=>{if(music()?.playCollection?.(ids))show('player')}):null;
   page.classList.toggle('sv-library-bulk-open',!!librarySelect);
   if(view==='library'){
@@ -719,7 +731,7 @@ function init(){
  window.addEventListener('hashchange',refresh);window.addEventListener('seyveo:route-changed',refresh);
  new MutationObserver(refresh).observe(page,{attributes:true,attributeFilter:['hidden']});
  document.addEventListener('seyveo:music-state',()=>{refresh();renderTracks()});
- window.SEYVEO_MUSIC_DOCK=Object.freeze({setMode:refresh,isActive:()=>active,show,openPlayer,openNew,closePlayer});
+ window.SEYVEO_MUSIC_DOCK=Object.freeze({setMode:refresh,isActive:()=>active,show,openPlayer,openNew,closePlayer,removeLibrary,searchTrackSwipe});
  refresh();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
