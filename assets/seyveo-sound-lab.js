@@ -46,6 +46,12 @@ function rows(){
  ['Анализ записи',[
  ['Adaptive Sound',phases[a.phase]||'—'],['Метод',a.phase==='active'?(a.method==='gated-lufs'?'Оценка LUFS':a.sampled?'Выборочный RMS':'RMS'):'—'],
  ['Громкость',fmt(a.lufs,'LUFS')],['Пик отсчётов',fmt(a.peakDb,'dBFS')],['Коррекция',fmt(a.attenuationDb,'дБ',0)],['Темп (оценка)',fmt(p.bpm,'BPM',0)],['Уверенность ритма',pct(p.confidence)],['Доминирующая нота',Number.isInteger(p.pitch)?pitches[p.pitch]:'—'],['Лимит полного анализа',fmt(e.analysisLimit,'с',0)]]],
+ ['Adaptive Beat Sync',[
+ ['Темп начала (оценка)',fmt(p.head?.bpm,'BPM',1)],['Уверенность начала',pct(p.head?.confidence)],
+ ['Темп конца (оценка)',fmt(p.tail?.bpm,'BPM',1)],['Уверенность конца',pct(p.tail?.confidence)],
+ ['Последний Mix',({idle:'Ожидание',candidate:'Проверяется',aligned:'Совпадение оценённых сеток',fallback:'Обычный Mix'})[x.beatMode]||'—'],
+ ['Последняя оценка расхождения',fmt(Number.isFinite(x.beatError)?x.beatError*1000:null,'мс',0)],
+ ['Завершено с согласованием сеток',c.beatAligned??'—'],['Завершено обычным Mix',c.beatFallback??'—']]],
  ['Переходы',[
  ['Adaptive Mix',mixPhases[x.mixPhase]||'—'],['Следующий трек',preloadPhases[x.preload]||'—'],['Начато',c.mixStarted??'—'],['Завершено',c.mixCompleted??'—'],['Прервано (в т.ч. вручную)',c.mixInterrupted??'—']]],
  ['Стабильность · сеанс страницы',[
