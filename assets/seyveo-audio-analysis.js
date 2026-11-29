@@ -31,14 +31,48 @@
   const gainDb=Math.min(clamp(-16-lufs,-12,0),Math.min(0,-1-peakDb));
   return {lufs,peakDb,gain:10**(gainDb/20),method:'gated-lufs'};
  }
+ // Bounded onset analysis of the actual start and end, not just one middle excerpt.
+ function beatGrid(data,rate,from,to){
+  const hop=Math.max(1,Math.round(rate*.01)),dt=hop/rate,step=Math.max(1,Math.floor(rate/12000)),env=[];
+  let low=0,mid=0,prior=[0,0,0];
+  const alpha=1-Math.exp(-2*Math.PI*180*step/rate),beta=1-Math.exp(-2*Math.PI*1800*step/rate);
+  for(let i=from;i+hop<=to;i+=hop){
+   let a=0,b=0,c=0,n=0;
+   for(let j=i;j<i+hop;j+=step){const x=data[j];low+=alpha*(x-low);mid+=beta*(x-mid);a+=low*low;b+=(mid-low)**2;c+=(x-mid)**2;n++}
+   const levels=[a,b,c].map(v=>Math.log1p(1000*v/Math.max(1,n)));
+   env.push(levels.reduce((sum,v,k)=>sum+Math.max(0,v-prior[k])*(k===0?1.5:1),0));prior=levels;
+  }
+  if(env.length<800)return null;
+  env[0]=0;
+  const mean=env.reduce((a,b)=>a+b,0)/env.length;
+  if(mean<.00001)return null;
+  const x=env.map(v=>Math.max(0,v-mean*.7)),scores=[];
+  const min=Math.round(60/190/dt),max=Math.round(60/55/dt);
+  for(let l=min-1;l<=max+1;l++){
+   let xy=0,xx=0,yy=0;for(let i=l;i<x.length;i++){xy+=x[i]*x[i-l];xx+=x[i]**2;yy+=x[i-l]**2}
+   scores[l]=xy/Math.sqrt(xx*yy||1);
+  }
+  const candidates=[];for(let l=min;l<=max;l++)if(scores[l]>=scores[l-1]&&scores[l]>=scores[l+1])candidates.push(l);
+  candidates.sort((a,b)=>scores[b]-scores[a]);
+  const lag=candidates[0];if(!lag)return null;
+  const y=scores[lag],den=scores[lag-1]-2*y+scores[lag+1],refine=den<0?clamp(.5*(scores[lag-1]-scores[lag+1])/den,-.5,.5):0;
+  const period=(lag+refine)*dt;
+  let sx=0,sy=0,sum=0,peaks=0;
+  for(let i=1;i<x.length-1;i++)if(x[i]>mean&&x[i]>=x[i-1]&&x[i]>x[i+1]){
+   const angle=2*Math.PI*(from/rate+(i+.5)*dt)/period,weight=x[i];sx+=weight*Math.cos(angle);sy+=weight*Math.sin(angle);sum+=weight;peaks++;
+  }
+  const coherence=Math.hypot(sx,sy)/Math.max(sum,1e-12);
+  const phase=((Math.atan2(sy,sx)*period/(2*Math.PI))%period+period)%period;
+  const confidence=clamp(Math.min(y,coherence),0,1);
+  return {bpm:confidence>=.22?60/period:null,confidence,period,phase,peaks,coherence};
+ }
  function profile(buffer){
   if(!buffer||!buffer.length||!buffer.sampleRate)return null;
-  const rate=buffer.sampleRate,data=buffer.getChannelData(0),start=Math.min(Math.floor(rate*8),Math.floor(data.length*.15)),end=Math.min(data.length,start+rate*30),hop=Math.max(1,Math.round(rate*.02));
-  const env=[];let prior=0;
-  for(let i=start;i+hop<end;i+=hop){let p=0;for(let j=i;j<i+hop;j+=4)p+=data[j]*data[j];const v=Math.sqrt(p/Math.ceil(hop/4));env.push(Math.max(0,v-prior));prior=v}
-  const avg=env.reduce((a,b)=>a+b,0)/Math.max(1,env.length);const centered=env.map(x=>x-avg);
-  let best=0,lag=0;for(let l=16;l<=42;l++){let xy=0,xx=0,yy=0;for(let i=l;i<centered.length;i++){let x=centered[i],y=centered[i-l];xy+=x*y;xx+=x*x;yy+=y*y}const score=xy/Math.sqrt(xx*yy||1);if(score>best){best=score;lag=l}}
-  const bpm=best>=.22&&lag?3000/lag:null;
+  const rate=buffer.sampleRate,data=buffer.getChannelData(0),start=Math.min(Math.floor(rate*8),Math.floor(data.length*.15)),end=Math.min(data.length,start+rate*30);
+  const head=beatGrid(data,rate,0,Math.min(data.length,rate*24));
+  const tail=beatGrid(data,rate,Math.max(0,data.length-rate*24),data.length);
+  const best=[head,tail].filter(Boolean).sort((a,b)=>b.confidence-a.confidence)[0];
+  const bpm=best?.bpm??null;
   // Sparse chroma scan; only a pitch-class hint, not a certified musical key.
   const chroma=new Float64Array(12),step=Math.max(1,Math.round(rate/12000)),sr=rate/step,n=2048;
   for(let k=0;k<12;k++){const offset=start+Math.floor((end-start-n*step)*k/11);if(offset<0||offset+n*step>=data.length)continue;
@@ -46,7 +80,25 @@
   }
   const ranked=Array.from(chroma).map((v,i)=>({v,i})).sort((a,b)=>b.v-a.v);
   const pitch=ranked[0].v>ranked[1].v*1.25?ranked[0].i:null;
-  return {bpm,confidence:best,pitch};
+  return {bpm,confidence:best?.confidence??0,pitch,head,tail};
+ }
+ // Only align an unmodified start when both measured beat grids are strong
+ // and drift over the fade is small. Never seek past the intro or stretch time.
+ function beatPlan(a,b,normalStart,duration){
+  const out=a?.tail,incoming=b?.head;
+  if(!out?.bpm||!incoming?.bpm||out.confidence<.60||incoming.confidence<.60||out.peaks<12||incoming.peaks<12)return null;
+  if(!Number.isFinite(normalStart)||!Number.isFinite(duration))return null;
+  const drift=Math.abs(out.period-incoming.period)*(duration/out.period);
+  if(drift>.075)return null;
+  const offset=out.phase-incoming.phase;
+  const time=offset+Math.round((normalStart-offset)/out.period)*out.period;
+  if(Math.abs(time-normalStart)>.55)return null;
+  return {time,period:out.period,outPhase:out.phase,inPhase:incoming.phase,drift};
+ }
+ function beatError(plan,outTime,inTime){
+  if(!plan||!Number.isFinite(outTime)||!Number.isFinite(inTime))return null;
+  const delta=(outTime-plan.outPhase)-(inTime-plan.inPhase);
+  return Math.abs(delta-Math.round(delta/plan.period)*plan.period);
  }
  function transition(a,b){
   if(!a?.bpm||!b?.bpm)return 5.5;
@@ -55,5 +107,5 @@
   if(a.pitch!==null&&b.pitch!==null){const p=(a.pitch-b.pitch+12)%12;if(![0,5,7].includes(p))return 4}
   return clamp(8*60/a.bpm,3.8,6.2);
  }
- return {measure,profile,transition};
+ return {measure,profile,transition,beatPlan,beatError};
 });
