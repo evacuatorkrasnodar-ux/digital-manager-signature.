@@ -19,7 +19,7 @@ html body #svPodcastViewport #svPodcastFullCover::after{content:'';position:abso
 #svPodcastViewport #svPodcastFullCover .sv-podcast-art>svg{width:70px;height:70px}
 #svPodcastViewport .sv-podcast-cover-label{position:absolute;top:15%;left:8%;right:8%;font-size:clamp(23px,7vw,40px);font-weight:650;line-height:1.15;text-align:center;overflow-wrap:anywhere;color:#f5f5f7}
 html body #svPodcastViewport #svPodcastCollapse{display:grid!important;place-items:center!important;position:absolute!important;z-index:3;top:env(safe-area-inset-top,0px);right:auto!important;left:50%!important;transform:translateX(-50%)!important;width:64px!important;height:44px!important;min-width:64px!important;min-height:44px!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:#fff!important}
-#svPodcastViewport #svPodcastCollapse .sv-player-close-handle{display:block;width:36px;height:4px;border-radius:999px;background:rgba(255,255,255,.78);box-shadow:none;pointer-events:none}
+#svPodcastViewport #svPodcastCollapse .sv-player-close-handle{display:block;width:36px;height:4px;border-radius:999px;background:rgba(255,255,255,.30);box-shadow:none;pointer-events:none}
 #svPodcastViewport #svPodcastNowArt{display:none!important}
 #svPodcastViewport .sv-podcast-now-identity,#svPodcastViewport .sv-podcast-timeline,#svPodcastViewport .sv-podcast-transport{width:100%;max-width:480px;margin:0 auto!important;flex:0 0 auto;box-sizing:border-box}
 #svPodcastViewport .sv-podcast-now-copy{display:grid;gap:5px;min-width:0}
