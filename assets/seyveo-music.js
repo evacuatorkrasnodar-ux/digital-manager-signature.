@@ -935,8 +935,32 @@ function paintPlayerBackdrop(src){
  if(playerBackdropIndex>=0)playerBackdropLayers[playerBackdropIndex].classList.remove('is-current');
  playerBackdropIndex=next;
 }
+/* A decoded cover can supply a palette even if it is too small for full-screen art. */
+function paintCoverPalette(probe){
+ try{
+  const c=document.createElement('canvas');c.width=12;c.height=12;
+  const ctx=c.getContext('2d',{willReadFrequently:true});if(!ctx)return;
+  ctx.drawImage(probe,0,0,12,12);
+  const data=ctx.getImageData(0,0,12,12).data,sum=[0,0,0];let weight=0;
+  for(let i=0;i<data.length;i+=4){
+   const spread=Math.max(data[i],data[i+1],data[i+2])-Math.min(data[i],data[i+1],data[i+2]);
+   const w=(.3+spread/255)*data[i+3]/255;
+   for(let k=0;k<3;k++)sum[k]+=data[i+k]*w;weight+=w;
+  }
+  if(!weight)return;
+  const rgb=sum.map(v=>Math.round(v/weight));
+  const top=rgb.map(v=>Math.round(13+v*.49)).join(',');
+  const bottom=rgb.map(v=>Math.round(8+v*.20)).join(',');
+  page.style.setProperty('--sv-cover-tint-top','rgb('+top+')');
+  page.style.setProperty('--sv-cover-tint-bottom','rgb('+bottom+')');
+  page.classList.add('sv-music-cover-palette');
+ }catch{}
+}
 function clearArtwork(){
  paintPlayerBackdrop(null);
+ page.classList.remove('sv-music-cover-palette');
+ page.style.removeProperty('--sv-cover-tint-top');
+ page.style.removeProperty('--sv-cover-tint-bottom');
  page.classList.remove('sv-music-player-has-art');page.style.removeProperty('--sv-music-player-art');
  stage?.classList.remove('has-artwork','is-checking-artwork');
  renderMiniCover(null,null);
@@ -996,6 +1020,7 @@ function showArtwork(){
   // Thumbnail is independent of the full cover and remains available
   // even when the candidate fails the editorial quality gate.
   renderMiniCover(file?.radio?String(file.id||file.name):favoriteId(file),trackThumbnails.get(file)||candidate);
+  if(file&&!file.radio)paintCoverPalette(probe);
   const approved=qualifiesFullCover(probe,file);
   if(approved){
    page.style.setProperty('--sv-music-player-art','url("'+candidate+'")');page.classList.add('sv-music-player-has-art');
