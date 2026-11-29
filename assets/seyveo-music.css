@@ -415,7 +415,6 @@ html.sv-music-screen #sayviMusicPage .sv-music-collection:not([hidden]){
 #sayviMusicPage .sv-music-lyric.is-current{
  opacity:1;filter:none;transform:translateX(1px)
 }
-#sayviMusicPage .sv-music-lyric.is-past{opacity:.52;filter:none}
 #sayviMusicPage .sv-music-lyric-primary{display:block}
 #sayviMusicPage .sv-music-lyric-translation{
  display:block;margin:5px 0 0;font-size:clamp(11px,2.8vw,14px);
