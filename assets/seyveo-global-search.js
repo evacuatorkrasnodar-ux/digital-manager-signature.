@@ -9,7 +9,8 @@ const results=$('svGlobalSearchResults'),closeButton=$('svGlobalSearchClose');
 const trigger=$('navManage');
 if(!screen||!field||!results||!closeButton||!trigger)return;
 let active=false,previousFocus=null,previousOverflow='',searchEpoch=0,liveMatches=[];
-let preparedPlan=null,vaultSearchTimer=null,radioRequest=null;
+let preparedPlan=null,vaultSearchTimer=null,radioRequest=null,publicRequest=null;
+let publicSources=[];
 const radioContext=()=>location.hash==='#sayvi-music'&&document.getElementById('sayviMusicPage')?.dataset.musicView==='radio';
 const podcastContext=()=>location.hash==='#sayvi-music'&&$('sayviMusicPage')?.dataset.musicView==='podcasts'&&!!window.SEYVEO_PODCAST_SEARCH?.search;
 const tasksContext=()=>location.hash==='#tasks'&&window.SEYVEO_WORK_SHELL?.canSearchTasks?.()===true;
@@ -21,6 +22,7 @@ function dockAvailable(){
  return style.visibility==='visible'&&style.pointerEvents!=='none'&&ds.visibility==='visible'&&ds.pointerEvents!=='none'&&Number(ds.opacity)>0&&r.bottom>0&&r.top<window.innerHeight&&r.right>0&&r.left<window.innerWidth;
 }
 function cancelRadioSearch(){radioRequest?.abort();radioRequest=null}
+function cancelPublicSearch(){publicRequest?.abort();publicRequest=null;publicSources=[];}
 const normalize=value=>String(value||'').toLocaleLowerCase('ru-RU').replace(/ё/g,'е').trim().replace(/\s+/g,' ');
 const makeMatch=query=>window.SEYVEO_SEARCH_MATCH?.prepare(query)||((value)=>normalize(value).includes(query)?72:0);
 const nice=value=>String(value||'').replace(/[\u0000-\u001f\u007f]/g,' ').trim();
@@ -166,7 +168,7 @@ function itemRow(entry,kind){
  button.setAttribute('aria-label',entry.title+' · '+(entry.meta||'Открыть раздел'));
  const icon=document.createElement('span');icon.className='sv-search-result-symbol';
  icon.setAttribute('aria-hidden','true');
- const glyph=entry.action.startsWith('music-suggest:')?'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8v-2a7 5 0 0 1 14 0v2':entry.action.startsWith('music-index:')?'M9 18V5l11-2v13M9 9l11-2M9 18a3 2 0 1 1-6 0 3 2 0 0 1 6 0Zm11-2a3 2 0 1 1-6 0 3 2 0 0 1 6 0Z':entry.action.startsWith('docs:')?'M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6':entry.action.startsWith('mail:')?'M3 5h18v14H3zM3 6l9 7 9-7':entry.action.startsWith('date:')?'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16':entry.action==='tasks'?'M5 6h14M5 12h14M5 18h14':entry.action==='space:notes'?'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5':'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z';
+ const glyph=entry.action==='public-search'||entry.action.startsWith('public-source:')?'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c-5 5-5 13 0 18m0-18c5 5 5 13 0 18':entry.action==='ask'||entry.action==='ask-artist'?'M12 3l2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4L12 3Z':entry.action.startsWith('music-suggest:')?'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8v-2a7 5 0 0 1 14 0v2':entry.action.startsWith('music-index:')?'M9 18V5l11-2v13M9 9l11-2M9 18a3 2 0 1 1-6 0 3 2 0 0 1 6 0Zm11-2a3 2 0 1 1-6 0 3 2 0 0 1 6 0Z':entry.action.startsWith('docs:')?'M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6':entry.action.startsWith('mail:')?'M3 5h18v14H3zM3 6l9 7 9-7':entry.action.startsWith('date:')?'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16':entry.action==='tasks'?'M5 6h14M5 12h14M5 18h14':entry.action==='space:notes'?'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5':'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z';
  icon.innerHTML='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="'+glyph+'"/></svg>';
  const body=document.createElement('span');body.className='sv-search-result-copy';
  const title=document.createElement('strong');title.textContent=entry.title;
@@ -314,8 +316,102 @@ function radioResults(found,raw,online=false){
  else results.append(note(online?'Станции не найдены.':'Введите название радиостанции.'));
  if(raw&&raw.length>=2&&!online)results.append(actionButton('Искать в каталоге радио','radio-search','Поиск радиостанций'));
 }
+function isPublicLookup(value){
+ const q=String(value||'').trim();
+ return q.length>=2&&q.length<=240&&!isPrivateQuery(q)&&!/(?:[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?:\d[\s()+-]*){7,}|медицинск|диагноз|банковск|номер карты|адрес проживания|секрет|токен)/iu.test(q);
+}
+function publicQuery(raw){
+ const direct=routeFor(raw);
+ return direct?.action==='web'?direct.query:raw.trim();
+}
+function appendSearchActions(raw,{artist=false}={}){
+ const q=publicQuery(raw);
+ const plan=intention(raw);
+ const group=document.createElement('section');
+ group.append(heading('Сэйви и интернет'));
+ if(isPublicLookup(q)&&plan?.action!=='site'&&!plan?.action?.startsWith('connect:')&&!plan?.action?.startsWith('docs:')&&!plan?.action?.startsWith('mail:')&&plan?.action!=='tasks'){
+  group.append(actionButton('Искать в интернете','public-search','Результаты прямо здесь'));
+ }
+ group.append(actionButton(artist?'Узнать об исполнителе':'Спросить Сэйви',artist?'ask-artist':'ask',artist?'Биография, творчество, альбомы':'Ответ или действие в чате'));
+ results.append(group);
+}
+function consentFor(key,message){
+ try{if(localStorage.getItem(key)==='yes')return true}catch{}
+ if(typeof window.confirm!=='function'||!window.confirm(message))return false;
+ try{localStorage.setItem(key,'yes')}catch{}
+ return true;
+}
+function safePublicSource(row){
+ try{
+  const url=new URL(String(row?.url||''));
+  const title=nice(row?.title).slice(0,180);
+  if(url.protocol!=='https:'||url.username||url.password||!title)return null;
+  return {url:url.href,title,meta:url.hostname.replace(/^www\./,''),snippet:nice(String(row.snippet||'').replace(/<[^>]*>/g,'')).slice(0,220)};
+ }catch{return null}
+}
+async function encyclopediaSearch(query,signal){
+ const lang=/[а-яё]/iu.test(query)?'ru':'en';
+ const base='https://'+lang+'.wikipedia.org';
+ const params=new URLSearchParams({action:'query',list:'search',srsearch:query,srlimit:'5',srprop:'snippet',format:'json',origin:'*'});
+ const response=await fetch(base+'/w/api.php?'+params.toString(),{credentials:'omit',referrerPolicy:'no-referrer',signal});
+ if(!response.ok)throw Error('encyclopedia-unavailable');
+ const data=await response.json();
+ if(!Array.isArray(data?.query?.search))throw Error('encyclopedia-invalid');
+ return data.query.search.filter(row=>Number.isSafeInteger(row.pageid)&&row.pageid>0).map(row=>({title:row.title,snippet:row.snippet,url:base+'/?curid='+row.pageid}));
+}
+async function searchPublicHere(){
+ const raw=field.value.trim(),query=publicQuery(raw);
+ if(!isPublicLookup(query))return;
+ cancelPublicSearch();
+ const controller=new AbortController();publicRequest=controller;
+ const epoch=searchEpoch;
+ const current=()=>active&&epoch===searchEpoch&&publicRequest===controller&&field.value.trim()===raw&&!controller.signal.aborted;
+ results.querySelector('#svPublicSearchResults')?.remove();
+ const group=document.createElement('section');group.id='svPublicSearchResults';
+ const status=note('Ищу в интернете…');status.setAttribute('role','status');
+ group.append(heading('В интернете'),status);results.append(group);
+ field.blur();
+ let timer;
+ try{
+  let payload=null,encyclopedia=false;
+  if(window.SEYVEO_SEARCH_HUB?.searchPublic&&consentFor('seyveo-public-web-search-consent-v1','Разрешить публичный интернет-поиск? Передаётся только введённый запрос, без истории и личных записей.')){
+   timer=setTimeout(()=>controller.abort(),10000);
+   try{payload=await window.SEYVEO_SEARCH_HUB.searchPublic(query,{signal:controller.signal})}catch{}
+   clearTimeout(timer);
+  }
+  if(!current())return;
+  if(payload?.status!=='results'){
+   if(!consentFor('seyveo-encyclopedia-search-consent-v1','Общий интернет-поиск недоступен. Разрешить поиск этого публичного запроса в Википедии?')){
+    status.textContent='Интернет-поиск не выполнен. Локальные результаты доступны.';return;
+   }
+   encyclopedia=true;
+   timer=setTimeout(()=>controller.abort(),10000);
+   const rows=await encyclopediaSearch(query,controller.signal);
+   payload={status:'results',results:rows};
+  }
+  if(!current())return;
+  publicSources=(Array.isArray(payload.results)?payload.results:[]).map(safePublicSource).filter(Boolean).slice(0,6);
+  group.replaceChildren(heading(encyclopedia?'Википедия · справочные статьи':'В интернете · источники'));
+  if(!publicSources.length){group.append(note('Ничего не найдено. Попробуй уточнить запрос.'));return;}
+  for(const [index,entry] of publicSources.entries()){
+   const row=itemRow({title:entry.title,meta:entry.meta+(entry.snippet?' · '+entry.snippet:''),action:'public-source:'+index},'record');
+   const detail=row.querySelector('small');
+   if(detail){detail.style.whiteSpace='normal';detail.style.overflowWrap='anywhere';}
+   group.append(row);
+  }
+  if(encyclopedia)group.append(note('Справочная информация, не новости и не полный поиск по интернету.'));
+ }catch{
+  if(current())status.textContent='Источник временно недоступен. Попробуй ещё раз.';
+ }finally{
+  clearTimeout(timer);
+  if(publicRequest===controller){
+   if(controller.signal.aborted&&active&&epoch===searchEpoch)status.textContent='Поиск не ответил вовремя. Попробуй ещё раз.';
+   publicRequest=null;
+  }
+ }
+}
 function render(){
- cancelRadioSearch();const epoch=++searchEpoch;
+ cancelRadioSearch();cancelPublicSearch();const epoch=++searchEpoch;
  if(vaultSearchTimer!==null){clearTimeout(vaultSearchTimer);vaultSearchTimer=null;}
  const query=normalize(field.value),raw=field.value.trim();
  results.replaceChildren();liveMatches=[];
@@ -363,10 +459,11 @@ function render(){
   detected?.action?.startsWith('mail:')?'Ищу в доступной почте. Если сервис не подключён, покажу подключение.':
   detected?.action==='music:track'?'Если песня загружена в SEYVEO SOUND, включу её в плеере.':
   detected?.action?.startsWith('connect:')?'Покажу настройки подключения.':
-  detected?.action==='web'||detected?.action==='site'?'Открою результат в браузере после отправки запроса.':
+  detected?.action==='web'||detected?.action==='site'?'Поиск покажет доступные источники, а сайт откроется по твоему выбору.':
   detected?.action==='ask'?'Сэйви уже определяет тему. Ответ начнётся после отправки вопроса.':
   'Сэйви подбирает подходящее действие. Отправь запрос для выполнения.';
  if(!liveMatches.length)results.append(note(routeLabel,'sv-search-assistant-hint'));
+ if(query.length>=2)appendSearchActions(raw);
  if(query.length>=2){
   // Expensive archive listing starts only after a brief typing pause.
   // Results are invalidated by a changed query, route or closed overlay.
@@ -394,6 +491,7 @@ async function submitSearch(){
  const stable=preparedPlan?.raw===raw&&preparedPlan.route===location.hash
   &&preparedPlan.area===(now.area||'');
  const planned=stable?preparedPlan.detected:intention(raw);
+ if(planned?.action==='web'){await searchPublicHere();return;}
  // Task searches show matching local records first. Enter must not dismiss
  // several plausible results just because a task intent was recognized.
  if(planned?.action==='tasks'&&liveMatches.some(x=>x.meta?.includes('дело'))){
@@ -454,7 +552,7 @@ function open(){
 function close({restoreFocus=false}={}){
  if(!active)return;
  active=false;
- cancelRadioSearch();searchEpoch++;
+ cancelRadioSearch();cancelPublicSearch();searchEpoch++;
  if(vaultSearchTimer!==null){clearTimeout(vaultSearchTimer);vaultSearchTimer=null;}
  preparedPlan=null;
  field.blur();
@@ -467,15 +565,25 @@ function close({restoreFocus=false}={}){
  previousFocus=null;
 }
 function visit(action,{reveal=false}={}){
+ if(action==='public-search'){void searchPublicHere();return;}
+ if(action.startsWith('public-source:')){
+  const entry=publicSources[Number(action.slice(14))];
+  if(!entry)return;
+  if(typeof window.SEYVEO_BROWSER?.open==='function'){close();window.SEYVEO_BROWSER.open(entry.url);}
+  else results.append(note('Браузер пока недоступен. Источник: '+entry.url));
+  return;
+ }
+ if(action==='ask-artist'){const artist=field.value.trim();close();openSayvi('Расскажи об исполнителе '+artist+', его творчестве и альбомах.');return;}
  if(action==='podcast-search'){void submitSearch();return;}
  if(action.startsWith('music-suggest:')){
-  const artist=action.slice(14);field.value=artist;field.blur();cancelRadioSearch();++searchEpoch;
+  const artist=action.slice(14);field.value=artist;field.blur();cancelRadioSearch();cancelPublicSearch();++searchEpoch;
   if(vaultSearchTimer!==null){clearTimeout(vaultSearchTimer);vaultSearchTimer=null}
   preparedPlan=null;
   liveMatches=(window.SEYVEO_MUSIC?.browseTracks?.()||[]).filter(t=>normalize(t.artist)===normalize(artist)).map(t=>({title:t.title,meta:t.artist,action:'music-index:'+t.index}));
   results.replaceChildren(heading('Песни исполнителя'));
   for(const entry of liveMatches)results.append(itemRow(entry,'record'));
   if(!liveMatches.length)results.append(note('В медиатеке нет песен исполнителя.'));
+  appendSearchActions(artist,{artist:true});
   return;
  }
  if(action==='radio-search'){void searchRadioOnline();return;}
