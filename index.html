@@ -9857,10 +9857,11 @@ html:root body #svGlobalSearch #svGlobalSearchClear{
 }
 #svGlobalSearch #svGlobalSearchClear svg{width:18px;height:18px;stroke:currentColor}
 html:root body #svGlobalSearch #svGlobalSearchVoice{
- display:grid;place-items:center;width:var(--sv-search-bottom-height);flex:0 0 var(--sv-search-bottom-height);padding:0!important;color:var(--text);
+ display:grid;place-items:center;width:var(--sv-search-bottom-height);flex:0 0 var(--sv-search-bottom-height);padding:0!important;color:var(--sv-dock-master-ink, #59636b)!important;
 }
-#svGlobalSearch #svGlobalSearchVoice svg{width:23px;height:23px}
-#svGlobalSearch #svGlobalSearchVoice[aria-pressed="true"]{color:#2673b6!important}
+#svGlobalSearch #svGlobalSearchVoice svg{width:23px;height:23px;color:inherit!important;stroke:currentColor!important}
+#svGlobalSearch #svGlobalSearchVoice svg :is(rect,path){stroke:currentColor!important}
+html:root body #svGlobalSearch #svGlobalSearchVoice[aria-pressed="true"]{color:#2673b6!important}
 html:root body #svGlobalSearch :is(#svGlobalSearchVoice,#svGlobalSearchClear,#svGlobalSearchVoiceStatus)[hidden]{display:none!important}
 #svGlobalSearch .sv-search-voice-status{
  position:absolute;bottom:calc(100% + 6px);left:0;right:0;margin:0;text-align:center;
