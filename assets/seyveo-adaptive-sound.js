@@ -176,6 +176,13 @@
    pure=!!value;try{w.localStorage.setItem(key,pure?'pure':'adaptive')}catch{}
    sync(true);return state();
   }
+  // Duck only during actual application speech, not microphone permission or
+  // unrelated system events. Restore the user's base volume after speech.
+  d.addEventListener('seyveo:voice-status',event=>{
+   const stage=event.detail?.stage;
+   if(stage==='playing'||stage==='preparing')setVoiceDuck(.28);
+   else if(stage==='idle'||stage==='error')setVoiceDuck(1);
+  });
   d.addEventListener('seyveo:audio-route',()=>{cancelTransport();transport=1;mixGain=1;sync(true);apply()});
   d.addEventListener('seyveo:music-state',()=>sync());
   audio.addEventListener('loadedmetadata',()=>sync());
