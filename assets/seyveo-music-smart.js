@@ -868,6 +868,8 @@
   d.addEventListener('seyveo:music-view',e=>{if(e.detail?.view==='player')revealQuick();else{stopQuickTimer();quickCollapsed=false;paintQuick()}});
   const wakeQuick=e=>{
    if(!inPlayer()||dialog?.open)return;
+   // Dismissal must not reveal the capsule under the user's finger.
+   if(e.target.closest?.('#sayviMusicMinimize'))return;
    // A collapsed-symbol click is handled separately, after pointerdown.
    if(quickCollapsed&&quickGroup?.contains(e.target))return;
    revealQuick();
