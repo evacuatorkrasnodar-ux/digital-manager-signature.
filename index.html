@@ -10761,10 +10761,10 @@ html:root body #svSoundLabDialog{position:fixed!important;inset:0!important;marg
 #svSoundLabHeader{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;flex:none;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));background:rgba(255,255,255,.78);border-bottom:1px solid rgba(112,126,144,.15);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);color:#263343}
 #svSoundLabHeader strong{text-align:center;font-size:16px;font-weight:600;letter-spacing:-.02em}
 #svSoundLabBack{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:rgba(120,130,145,.09);border-radius:50%;box-shadow:none;color:#596570}
-#svSoundLabBack svg{width:19px;height:19px}#svSoundLabBack:active{transform:none!important;box-shadow:none!important}
+#svSoundLabBack svg{width:17px;height:17px}#svSoundLabBack:active{transform:none!important;box-shadow:none!important}
 #svSoundLabFrame{display:block;flex:1 1 0;width:100%;height:0;min-height:0;border:0;background:#f5f6f8}
 </style>
-<dialog id="svSoundLabDialog" aria-labelledby="svSoundLabTitle"><div id="svSoundLabHeader"><button id="svSoundLabBack" type="button" aria-label="Назад в плеер"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><strong id="svSoundLabTitle">Sound Lab Pro<small id="svSoundLabBuild" style="display:block;font-size:10px;font-weight:450;letter-spacing:.04em;color:#697786;margin-top:3px">ADAPTIVE · R4</small></strong><span aria-hidden="true"></span></div></dialog>
+<dialog id="svSoundLabDialog" aria-labelledby="svSoundLabTitle"><div id="svSoundLabHeader"><button id="svSoundLabBack" type="button" aria-label="Назад в плеер"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><strong id="svSoundLabTitle">Sound Lab Pro<small id="svSoundLabBuild" style="display:block;font-size:10px;font-weight:450;letter-spacing:.04em;color:#697786;margin-top:3px">ADAPTIVE · R5</small></strong><span aria-hidden="true"></span></div></dialog>
 <script id="svEmbeddedSoundLabInit">
 
 function mountSoundLab(labRoot,pauseMainPlayer,isOpen){'use strict';
@@ -11725,6 +11725,71 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  .sv-lab-responsive .footer{grid-column:2;grid-row:3}
 }
 `;labRoot.append(compactStyle);
+
+ // R5: mobile presentation only, keep original control nodes and audio engine.
+ labMobileActions.remove();
+ const voiceInfo=voicePanel.querySelector('details');
+ voiceInfo.open=false;
+ voiceInfo.classList.add('sv-lab-voice-info');
+ const voiceSummary=voiceInfo.querySelector('summary');
+ voiceSummary.setAttribute('aria-label','О голосовом вводе');
+ voiceSummary.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg><span>О голосовом вводе</span>';
+ $('carVoiceText').placeholder='Как улучшить звук?';
+ memoryPanel.classList.add('sv-lab-memory');
+ const memoryHead=memoryPanel.querySelector('h3');
+ const memoryBody=document.createElement('div');memoryBody.className='sv-lab-memory-body';memoryBody.id='svLabMemoryBody';
+ const memoryButton=document.createElement('button');memoryButton.type='button';memoryButton.className='sv-lab-memory-toggle';memoryButton.setAttribute('aria-controls',memoryBody.id);memoryButton.setAttribute('aria-expanded','false');
+ memoryButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13h3l3-7 4 12 3-7h3"/></svg><strong>Мой характер звука</strong><svg class="sv-lab-memory-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+ const memoryCar=$('memoryCar');
+ const memoryParts=Array.from(memoryPanel.children).slice(Array.from(memoryPanel.children).indexOf(memoryCar)+1);
+ memoryBody.append(...memoryParts);memoryHead.after(memoryButton);memoryPanel.append(memoryBody);
+ memoryButton.onclick=()=>{const open=memoryButton.getAttribute('aria-expanded')!=='true';memoryButton.setAttribute('aria-expanded',String(open));memoryPanel.classList.toggle('sv-lab-memory-open',open)};
+ const r5Style=document.createElement('style');r5Style.textContent=`
+.sv-lab-memory-toggle{display:none!important}
+.sv-lab-voice-info summary svg{width:18px;height:18px;vertical-align:middle;margin-right:5px}
+.sv-lab-hero .sv-live-orb{isolation:isolate;border:1px solid rgba(151,187,198,.65)!important;background:radial-gradient(ellipse at 29% 18%,rgba(255,255,255,.99) 0%,rgba(255,255,255,.72) 15%,transparent 39%),radial-gradient(ellipse at 66% 75%,rgba(132,207,211,.48),transparent 52%),radial-gradient(circle at 44% 42%,#edf9fa 0%,#d6eef2 58%,#b4d7e1 82%,#f8ffff 100%)!important;box-shadow:inset 0 0 8px #fff,inset 0 -7px 15px #8cb8c344,0 12px 24px -11px #608a9d55!important}
+.sv-lab-hero .sv-live-orb:before{content:"";position:absolute;inset:30% 11%;border-radius:50%;background:radial-gradient(ellipse at 35% 45%,#fff9,transparent 58%),linear-gradient(125deg,#b2d8e000,#72c7c555,#fff8,#b1d6e000);filter:blur(4px);transform:rotate(-23deg)}
+.sv-lab-hero .sv-live-orb:after{border-color:rgba(125,170,188,.67)!important;box-shadow:0 1px 0 #fff8}
+@media(max-width:759px) and (not (horizontal-viewport-segments:2)) and (not (horizontal-viewport-segments:3)){
+ .sv-lab-responsive{padding:8px 10px max(20px,env(safe-area-inset-bottom))}
+ .sv-lab-nav{margin:8px 0 8px;padding:3px;background:rgba(250,251,252,.78);border-radius:25px}
+ .sv-lab-nav button{border-radius:22px!important}
+ .sv-lab-hero{padding:13px!important;margin:8px 0!important}
+ .sv-lab-hero h3{font-size:19px!important;margin:4px 0!important}
+ .sv-lab-hero .sv-live-orb{margin:9px auto!important;width:68px!important;height:68px!important}
+ .sv-lab-hero .sv-live-orb:after{inset:21px -13px!important}
+ .sv-lab-hero #intelligenceState{margin:5px 0 9px!important;font-size:12px}
+ .sv-lab-voice{position:relative;margin:0!important;padding:0!important;border-top:0!important}
+ .sv-lab-voice form label{display:block;padding-right:44px;min-height:28px;line-height:28px}
+ .sv-lab-hero .sv-car-smart{margin-top:0!important;padding:3px!important;gap:3px;border-radius:28px;background:rgba(255,255,255,.82);box-shadow:none}
+ .sv-lab-hero .sv-car-smart textarea{padding:11px 6px!important;font-size:14px}
+ .sv-lab-voice #carVoiceStatus{margin:5px 0!important;font-size:11px}
+ .sv-lab-hero .sv-lab-voice-info{border:0!important;padding:0!important;margin:0!important}
+ .sv-lab-voice-info summary{position:absolute;right:0;top:-7px;display:grid;place-items:center;width:44px;height:44px;padding:0!important;list-style:none}
+ .sv-lab-voice-info summary::-webkit-details-marker{display:none}
+ .sv-lab-voice-info summary svg{margin:0}
+ .sv-lab-voice-info summary span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .sv-lab-voice-info p{margin:6px 0 8px}
+ .sv-lab-hero .sv-lab-quick{margin:5px 0 9px!important;gap:5px}
+ .sv-lab-hero .sv-lab-quick button{padding:5px 10px;font-size:12px}
+ .sv-lab-hero #intelligenceModules{margin:7px 0!important;gap:5px!important}
+ .sv-lab-hero #intelligenceModules>div{padding:6px 3px!important;font-size:10px}
+ .sv-lab-hero #intelligenceDetail{margin:5px 0;font-size:11px}
+ .sv-lab-hero>label{margin:8px 0!important;font-size:12px!important}
+ .sv-lab-hero>details{margin-top:6px!important;padding-top:5px!important}
+ .sv-lab-memory{padding:8px 13px!important;margin:8px 0!important}
+ .sv-lab-memory>h3,.sv-lab-memory>.row:first-child{display:none}
+ .sv-lab-memory-toggle{display:flex!important;align-items:center;gap:10px;width:100%;border:0!important;background:transparent!important;padding:0!important;text-align:left;min-height:44px!important}
+ .sv-lab-memory-toggle strong{flex:1;font-size:15px;color:#293d50;font-weight:600}
+ .sv-lab-memory-toggle svg{width:20px;height:20px;flex-shrink:0}
+ .sv-lab-memory-chevron{transition:transform .2s ease}
+ .sv-lab-memory-open .sv-lab-memory-chevron{transform:rotate(90deg)}
+ .sv-lab-memory:not(.sv-lab-memory-open)>.sv-lab-memory-body{display:none}
+ .sv-lab-memory #memoryCar{margin:0 0 5px 30px;font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){.sv-lab-memory-chevron{transition:none}}
+`;labRoot.append(r5Style);
+
 for(const col of [assistantColumn,monitorColumn,controlColumn])col.addEventListener('scroll',()=>{visibleLast=-Infinity},{passive:true});
 function paintCar(data){const active=!!data;$('carLive').textContent=active?'LIVE':'STANDBY';function bandPeak(lo,hi){if(!data||!ac)return -Infinity;const step=ac.sampleRate/analyser.fftSize;let m=-Infinity;for(let i=Math.max(1,Math.floor(lo/step));i<=Math.min(data.f.length-1,Math.ceil(hi/step));i++)m=Math.max(m,data.f[i]);return m}const levels={left:active?db(data.lp):-Infinity,right:active?db(data.rp):-Infinity,bass:bandPeak(20,120),high:bandPeak(2500,12000)};for(const k of Object.keys(levels)){const n=levels[k],v=Number.isFinite(n)?clamp((n+60)/60,0,1):0;$('car-'+k).textContent=active?(k==='left'||k==='right'?dbText(n):(Number.isFinite(n)?n.toFixed(1)+' dB':'−∞ dB')):'—';$('car-'+k+'-bar').style.width=(v*100)+'%'}for(const node of speakerNodes){const v=levels[node.dataset.band];node.style.opacity=String(.28+(Number.isFinite(v)?clamp((v+75)/75,0,1)*.72:0))}}
 
