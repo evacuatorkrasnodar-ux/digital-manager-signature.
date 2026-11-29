@@ -10764,7 +10764,7 @@ html:root body #svSoundLabDialog{position:fixed!important;inset:0!important;marg
 #svSoundLabBack svg{width:17px;height:17px}#svSoundLabBack:active{transform:none!important;box-shadow:none!important}
 #svSoundLabFrame{display:block;flex:1 1 0;width:100%;height:0;min-height:0;border:0;background:#f5f6f8}
 </style>
-<dialog id="svSoundLabDialog" aria-labelledby="svSoundLabTitle"><div id="svSoundLabHeader"><button id="svSoundLabBack" type="button" aria-label="Назад в плеер"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><strong id="svSoundLabTitle">Sound Lab Pro<small id="svSoundLabBuild" style="display:block;font-size:10px;font-weight:450;letter-spacing:.04em;color:#697786;margin-top:3px">ADAPTIVE · R7</small></strong><span aria-hidden="true"></span></div></dialog>
+<dialog id="svSoundLabDialog" aria-labelledby="svSoundLabTitle"><div id="svSoundLabHeader"><button id="svSoundLabBack" type="button" aria-label="Назад в плеер"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><strong id="svSoundLabTitle">Sound Lab Pro<small id="svSoundLabBuild" style="display:block;font-size:10px;font-weight:450;letter-spacing:.04em;color:#697786;margin-top:3px">ADAPTIVE · R8</small></strong><span aria-hidden="true"></span></div></dialog>
 <script id="svEmbeddedSoundLabInit">
 
 function mountSoundLab(labRoot,pauseMainPlayer,isOpen){'use strict';
@@ -11911,6 +11911,68 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
 @media(horizontal-viewport-segments:2),(horizontal-viewport-segments:3){.sv-lab-transport .transport{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"title title" "left right" "progress progress"}.sv-lab-player-center{padding:7px 4px 1px}.sv-lab-transport .sv-lab-player-icon{flex-basis:40px;width:40px!important}}
 `;labRoot.append(r7Style);
 
+ // R8: sound environment dock; use only the existing stereo DSP.
+ const labTop=document.createElement('div');labTop.className='sv-lab-top';labTransport.before(labTop);labTop.append(labTransport);
+ const envDock=document.createElement('div');envDock.className='sv-lab-env-dock';
+ const envModes=document.createElement('nav');envModes.className='sv-lab-env-modes';envModes.setAttribute('aria-label','Среда звучания');
+ const environments=[
+ ['car','Авто','<path d="m3 13 2-6h14l2 6v5h-3v-2H6v2H3zm0 0h18M7 13h1m8 0h1"/>',builtins.car,1,'original'],
+ ['hifi','Hi-Fi','<rect x="4" y="3" width="7" height="18" rx="2"/><rect x="13" y="3" width="7" height="18" rx="2"/><circle cx="7.5" cy="8" r="1"/><circle cx="16.5" cy="8" r="1"/><circle cx="7.5" cy="15" r="2"/><circle cx="16.5" cy="15" r="2"/>',[1,1,0,0,0,0,0,1,1,0],1,'original'],
+ ['cinema','Кинотеатр','<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8m-4-4v4m-2-12 5 2-5 2z"/>',[2,2,1,-1,0,1,1,0,0,0],1.18,'wide'],
+ ['headphones','Наушники','<path d="M3 14v-2a9 9 0 0 1 18 0v2"/><rect x="3" y="12" width="5" height="8" rx="2"/><rect x="16" y="12" width="5" height="8" rx="2"/>',[0,0,0,-1,0,0,0,-1,-1,0],.92,'focus'],
+ ['studio','Студия','<path d="M5 4v16m7-16v16m7-16v16"/><circle cx="5" cy="9" r="2" fill="white"/><circle cx="12" cy="15" r="2" fill="white"/><circle cx="19" cy="8" r="2" fill="white"/>',builtins.studio,1,'original']
+ ];
+ let activeEnvironment=null,environmentSnapshot=null;
+ const environmentButtons=environments.map(([id,label,shape,eq,width,scene])=>{
+  const button=document.createElement('button');button.type='button';button.className='sv-lab-env-mode';button.setAttribute('aria-pressed','false');button.innerHTML=labPlayerIcon(shape)+'<span>'+label+'</span>';envModes.append(button);
+  button.onclick=()=>{
+   if(roomTest){envStatus.textContent='Сначала завершите измерение салона.';return}
+   cancelVoiceMotion();stopLiveAuto(false);
+   if(activeEnvironment===id&&environmentSnapshot){
+    const old=environmentSnapshot;activeEnvironment=null;environmentSnapshot=null;values=old.eq.slice();spatialMode=old.scene;spatialWidth=old.width;spatialEffective=old.effective;bypass=old.bypass;protect=old.protect;carAlign=old.align;crossoverActive=old.cross;
+    refresh();updatePlacement();envStatus.textContent='Предыдущая настройка восстановлена.';syncEnvironmentDock();return;
+   }
+   if(!environmentSnapshot)environmentSnapshot={eq:values.slice(),scene:spatialMode,width:spatialWidth,effective:spatialEffective,bypass,protect,align:carAlign,cross:crossoverActive};
+   values=eq.slice();spatialMode=scene;spatialWidth=spatialEffective=width;spatialCorrelation=null;bypass=false;protect=true;
+   // Non-car environments do not inherit the optional stereo car delay or crossover.
+   if(id!=='car'){carAlign=false;crossoverActive=false}
+   activeEnvironment=id;refresh();updatePlacement();syncEnvironmentDock();
+   envStatus.textContent=id==='cinema'?'Кинотеатр · расширенное стерео, не многоканальный звук':label+' · профиль применён';
+   if(id==='car'){selectLabPage('pro',false);requestAnimationFrame(()=>labCar.scrollIntoView({block:'nearest',behavior:'auto'}))}
+  };
+  return {id,button,eq,width,scene};
+ });
+ const envMic=labPlayerButton('Сэйви · голосовая команда','<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1m-7 8v3m-3 0h6"/>');envMic.classList.add('sv-lab-env-mic');envMic.setAttribute('aria-pressed','false');
+ envMic.onclick=()=>{selectLabPage('sayvi',false);voicePanel.scrollIntoView({block:'nearest',behavior:'auto'});if($('carVoiceMic').disabled){$('carVoiceText').focus();voiceStatus('Голосовой ввод недоступен. Напишите команду.');return}$('carVoiceMic').click()};
+ const envStatus=document.createElement('span');envStatus.className='sv-lab-env-status';envStatus.setAttribute('role','status');
+ envDock.append(envModes,envMic,envStatus);labTop.append(envDock);
+ function syncEnvironmentDock(){
+  const m=environmentButtons.find(x=>x.id===activeEnvironment);
+  if(m&&(bypass||!protect||spatialMode!==m.scene||Math.abs(spatialWidth-m.width)>.001||values.some((v,i)=>Math.abs(v-m.eq[i])>.01))){activeEnvironment=null;environmentSnapshot=null}
+  for(const x of environmentButtons)x.button.setAttribute('aria-pressed',String(x.id===activeEnvironment));
+  envMic.setAttribute('aria-pressed',$('carVoiceMic').getAttribute('aria-pressed')||'false');
+ }
+ syncEnvironmentDock();
+ const envStyle=document.createElement('style');envStyle.textContent=`
+.sv-lab-top{min-width:0;display:grid;gap:7px;grid-column:1/-1;grid-row:1;align-content:start}
+.sv-lab-top>.sv-lab-transport{margin:0!important}
+.sv-lab-env-dock{display:grid;grid-template-columns:minmax(0,1fr) 48px;align-items:center;gap:9px;min-width:0}
+.sv-lab-env-modes{display:flex;align-items:center;min-width:0;gap:2px;overflow-x:auto;scrollbar-width:none;padding:3px;background:linear-gradient(155deg,rgba(252,253,254,.87),rgba(226,231,236,.52));border:1px solid rgba(126,143,158,.20);border-radius:29px;box-shadow:0 3px 9px rgba(52,71,85,.045)}
+.sv-lab-env-modes::-webkit-scrollbar{display:none}
+.sv-lab-env-modes .sv-lab-env-mode{display:flex;flex:1 0 64px;min-width:0;flex-direction:column;justify-content:center;align-items:center;gap:2px;padding:4px 7px!important;border:1px solid transparent!important;border-radius:25px!important;background:transparent!important;min-height:44px!important;color:#566773;font-size:11px;font-weight:500;white-space:nowrap;line-height:1.15}
+.sv-lab-env-mode svg{width:21px;height:21px;flex-shrink:0}
+.sv-lab-env-mode span{color:#2c3944}
+.sv-lab-env-modes .sv-lab-env-mode[aria-pressed=true]{color:#326ea6;background:rgba(207,218,228,.32)!important;border-color:rgba(140,155,169,.13)!important}
+.sv-lab-env-dock .sv-lab-env-mic{width:48px;height:48px;min-height:48px!important;display:grid;place-items:center;padding:0!important;border-radius:50%!important;background:linear-gradient(150deg,#fafbfc,#e8ecef);border:1px solid rgba(126,143,158,.20);color:#566773;box-shadow:none!important}
+.sv-lab-env-mic svg{width:23px;height:23px}
+.sv-lab-env-dock .sv-lab-env-mic[aria-pressed=true]{color:#326ea6;background:#e2edf7}
+.sv-lab-env-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:759px){.sv-lab-top{gap:6px}.sv-lab-env-dock{grid-template-columns:minmax(0,1fr) 44px;gap:6px}.sv-lab-env-dock .sv-lab-env-mic{width:44px;height:44px;min-height:44px!important}.sv-lab-env-modes .sv-lab-env-mode{flex-basis:60px;font-size:10px;padding:3px 5px!important}.sv-lab-env-mode svg{width:19px;height:19px}}
+@media(horizontal-viewport-segments:2){.sv-lab-top{grid-column:1;grid-row:1}}
+@media(horizontal-viewport-segments:3){.sv-lab-top{grid-column:2;grid-row:1}}
+`;labRoot.append(envStyle);
+
+
 
 
 for(const col of [assistantColumn,monitorColumn,controlColumn])col.addEventListener('scroll',()=>{visibleLast=-Infinity},{passive:true});
@@ -11942,7 +12004,7 @@ function tick(t){
   if(visibleCanvases.get('eqPlot')&&(eqDirty||t-eqLast>1000)&&t-eqLast>180){drawEQ();eqDirty=false;eqLast=t}
   if(playing&&anyVisual){visualCost+=performance.now()-begin;visualFrames++;if(visualFrames>=20){const avg=visualCost/visualFrames;visualBudget=avg>12?66:avg>6?50:33;visualCost=0;visualFrames=0}}
  }
- if(adviceDue){lastAdvice=t;if(!volumePane.hidden&&Number(volumeRange.value)!==settings.volume)syncPlayerVolume();paintCar(data);liveTick(t,data);spatialTick(t,data);resonanceTick(t,data);updateMobileModules();if(intelligenceActive)syncIntelligence();const p=data?Math.max(data.lp,data.rp):0;if(p>=.999)clipHold=t+2500;$('leftDb').textContent=dbText(db(data?.lp||0));$('rightDb').textContent=dbText(db(data?.rp||0));$('peak').textContent=data?dbText(db(p)):'—';$('clip').textContent=data?(t<clipHold?'Пик ≥ 0 dBFS':'Нет пика'):'—';$('clip').classList.toggle('clip',t<clipHold);$('liveTag').textContent=playing?'АКТИВНО':'ОЖИДАНИЕ';if(data)$('sayvi').textContent=t<clipHold?'Сэйви: сигнал близок к цифровой перегрузке. Уменьшите Preamp или Output.':bypass?'Сэйви: сравнение с исходным сигналом, громкость регулируется отдельно.':'Сэйви: анализ цифрового сигнала активен. Настройки остаются под вашим контролем.';}}
+ if(adviceDue){lastAdvice=t;syncEnvironmentDock();if(!volumePane.hidden&&Number(volumeRange.value)!==settings.volume)syncPlayerVolume();paintCar(data);liveTick(t,data);spatialTick(t,data);resonanceTick(t,data);updateMobileModules();if(intelligenceActive)syncIntelligence();const p=data?Math.max(data.lp,data.rp):0;if(p>=.999)clipHold=t+2500;$('leftDb').textContent=dbText(db(data?.lp||0));$('rightDb').textContent=dbText(db(data?.rp||0));$('peak').textContent=data?dbText(db(p)):'—';$('clip').textContent=data?(t<clipHold?'Пик ≥ 0 dBFS':'Нет пика'):'—';$('clip').classList.toggle('clip',t<clipHold);$('liveTag').textContent=playing?'АКТИВНО':'ОЖИДАНИЕ';if(data)$('sayvi').textContent=t<clipHold?'Сэйви: сигнал близок к цифровой перегрузке. Уменьшите Preamp или Output.':bypass?'Сэйви: сравнение с исходным сигналом, громкость регулируется отдельно.':'Сэйви: анализ цифрового сигнала активен. Настройки остаются под вашим контролем.';}}
 window.addEventListener('resize',()=>{visibleLast=-Infinity;eqDirty=true});
 if(!available){$('engineState').textContent='Web Audio не поддерживается';$('sayvi').textContent='Этот браузер не поддерживает аудиолабораторию.'}refresh();
 function open(){eqDirty=true;visibleLast=-Infinity;visualLast=0;if(!frame)frame=requestAnimationFrame(tick);if(carView==='3d')renderCar3d()}
