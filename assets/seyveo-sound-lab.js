@@ -1,0 +1,61 @@
+/* Sound Lab: passive diagnostics for the current page session.
+ * No recording, decoding, new audio nodes, storage or network requests. */
+(()=>{
+'use strict';
+const panel=document.getElementById('seyveoSoundLab'),page=document.getElementById('managePage'),audio=document.getElementById('sayviMusicAudio');
+if(!panel||!page||!audio)return;
+const output=panel.querySelector('[data-lab-values]'),copy=panel.querySelector('[data-lab-copy]'),notice=panel.querySelector('[data-lab-notice]');
+const counts={waiting:0,stalled:0,errors:0,plays:0};
+let played=false,waiting=false,timer=0,report='';
+audio.addEventListener('loadstart',()=>{played=false;waiting=false});
+audio.addEventListener('playing',()=>{if(!played)counts.plays++;played=true;waiting=false});
+audio.addEventListener('waiting',()=>{if(played&&!audio.paused&&!audio.seeking&&!waiting){waiting=true;counts.waiting++}});
+audio.addEventListener('stalled',()=>{if(played&&!audio.paused&&!audio.seeking)counts.stalled++});
+audio.addEventListener('error',()=>{counts.errors++;waiting=false});
+for(const event of ['pause','ended','seeking'])audio.addEventListener(event,()=>{waiting=false});
+const fmt=(n,unit='',digits=1)=>Number.isFinite(n)?n.toFixed(digits)+(unit?' '+unit:''):'—';
+const pct=n=>Number.isFinite(n)?Math.round(n*100)+' %':'—';
+const flag=v=>v===true?'Да':v===false?'Нет':'—';
+const phases={idle:'Ожидание',active:'Применяется',analysing:'Анализ',waiting:'Ожидание анализа',limited:'Ограниченный анализ',unsupported:'Не поддерживается',pure:'Без коррекции'};
+const mixPhases={idle:'Ожидание',starting:'Подготовка',overlap:'Переход',handoff:'Передача',settling:'Завершение'};
+const preloadPhases={idle:'Нет подготовки',loading:'Загрузка',preparing:'Подготовка',ready:'Готов'};
+const pitches=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+function rows(){
+ const music=window.SEYVEO_MUSIC,engine=window.SEYVEO_ADAPTIVE_SOUND;
+ const m=music?.state?.()||{},x=music?.diagnostics?.()||{},a=engine?.state?.()||{},e=engine?.diagnostics?.()||{},p=e.profile||{},c=x.counts||{};
+ const source=m.loaded>0?(m.source==='radio'?'Радио':'Локальный файл'):'Нет записи';
+ const remote=audio.remote?.state==='connected'||audio.webkitCurrentPlaybackTargetIsWireless===true;
+ const route=remote?'Беспроводной вывод':a.graph?'Web Audio':audio.sinkId&&audio.sinkId!=='default'?'Выбранный аудиовыход':'Системный вывод';
+ return [
+ ['Воспроизведение',[
+ ['Источник',source],['Запись',x.title||'—'],['Состояние',e.pausing?'Затухание':e.startPending?'Запуск':m.playing?'Воспроизводится':m.loaded>0?'Пауза':'Ожидание'],
+ ['Аудиодорожки SEYVEO',x.activeDecks??'—'],['Вывод',route],['Громкость пользователя',pct(engine?.baseVolume?.())],['Плавный старт / пауза',pct(e.transport)],['Приглушение речи',pct(e.voiceDuck)]]],
+ ['Анализ записи',[
+ ['Adaptive Sound',phases[a.phase]||'—'],['Метод',a.phase==='active'?(a.method==='gated-lufs'?'Оценка LUFS':a.sampled?'Выборочный RMS':'RMS'):'—'],
+ ['Громкость',fmt(a.lufs,'LUFS')],['Пик отсчётов',fmt(a.peakDb,'dBFS')],['Коррекция',fmt(a.attenuationDb,'дБ',0)],['Темп (оценка)',fmt(p.bpm,'BPM',0)],['Уверенность ритма',pct(p.confidence)],['Доминирующая нота',Number.isInteger(p.pitch)?pitches[p.pitch]:'—'],['Лимит полного анализа',fmt(e.analysisLimit,'с',0)]]],
+ ['Переходы',[
+ ['Adaptive Mix',mixPhases[x.mixPhase]||'—'],['Следующий трек',preloadPhases[x.preload]||'—'],['Начато',c.mixStarted??'—'],['Завершено',c.mixCompleted??'—'],['Прервано (в т.ч. вручную)',c.mixInterrupted??'—']]],
+ ['Стабильность · сеанс страницы',[
+ ['Запусков источника',counts.plays],['Ожидания данных после старта',counts.waiting],['События stalled',counts.stalled],['Ошибки медиаплеера',counts.errors],['Повторные подключения радио',c.radioRetries??'—'],['Резервный поток',m.source==='radio'?flag(x.radioFallback):'—'],['Память устройства (оценка браузера)',Number.isFinite(navigator.deviceMemory)?navigator.deviceMemory+' ГБ':'—']]]
+ ];
+}
+function render(){
+ const data=rows();report=data.map(([name,items])=>name+'\n'+items.map(([k,v])=>k+': '+v).join('\n')).join('\n\n');
+ const fragment=document.createDocumentFragment();
+ for(const [name,items] of data){
+  const section=document.createElement('section');section.className='sv-lab-group';
+  const h=document.createElement('h3');h.textContent=name;section.append(h);
+  const dl=document.createElement('dl');
+  for(const [key,value] of items){const row=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=key;dd.textContent=String(value);row.append(dt,dd);dl.append(row)}
+  section.append(dl);fragment.append(section);
+ }
+ output.replaceChildren(fragment);
+}
+function visible(){return !document.hidden&&!panel.hidden&&!page.hidden&&panel.getClientRects().length>0}
+function refresh(){if(visible()){render();if(!timer)timer=setInterval(()=>{if(visible())render();else refresh()},1000)}else if(timer){clearInterval(timer);timer=0}}
+const observer=new MutationObserver(refresh);
+for(const el of [panel,page,document.getElementById('manageOverview'),document.getElementById('seyveoCleanDetail')].filter(Boolean))observer.observe(el,{attributes:true,attributeFilter:['hidden']});
+document.addEventListener('visibilitychange',refresh);
+copy.addEventListener('click',async()=>{render();try{await navigator.clipboard.writeText('SEYVEO Sound Lab\n'+report);notice.textContent='Отчёт скопирован.'}catch{notice.textContent='Копирование недоступно. Можно выделить показания вручную.'}});
+refresh();
+})();
