@@ -216,3 +216,13 @@ html.sv-global-search-open #sayviMusicMini{
 #svGlobalSearch button.sv-catalog-play svg{width:20px;height:20px}
 #svGlobalSearch button.sv-catalog-more{font:inherit;font-size:13px;padding:4px 8px;width:100%;text-align:left}
 #svGlobalSearch button.sv-catalog-more[hidden]{display:none!important}
+
+
+/* Empty search: center within the visible space between the header and dock. */
+#svGlobalSearch .sv-search-idle{
+ min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;
+ align-items:center;justify-content:center;gap:12px;padding:12px 0 24px;
+ color:var(--sv-dock-master-ink,var(--secondary));text-align:center;pointer-events:none;
+}
+#svGlobalSearch .sv-search-idle-art{display:block;width:94px;height:94px;flex:none;opacity:.72}
+#svGlobalSearch .sv-search-idle h3{margin:0;padding:0;font:500 15px/1.35 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--secondary);letter-spacing:-.01em}
