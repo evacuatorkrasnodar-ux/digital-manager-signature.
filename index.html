@@ -10765,7 +10765,7 @@ html:root body #svSoundLabDialog{position:fixed!important;inset:0!important;marg
 #svSoundLabFrame{display:block;flex:1 1 0;width:100%;height:0;min-height:0;border:0;background:#f5f6f8}
 #svSoundLabDialog.sv-lab-unified-header #svSoundLabHeader{display:none!important}
 </style>
-<dialog id="svSoundLabDialog" aria-labelledby="svSoundLabTitle"><div id="svSoundLabHeader"><button id="svSoundLabBack" type="button" aria-label="Назад в плеер"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><strong id="svSoundLabTitle">Sound Lab Pro<small id="svSoundLabBuild" style="display:block;font-size:10px;font-weight:450;letter-spacing:.04em;color:#697786;margin-top:3px">ADAPTIVE · R13</small></strong><span aria-hidden="true"></span></div></dialog>
+<dialog id="svSoundLabDialog" aria-labelledby="svSoundLabTitle"><div id="svSoundLabHeader"><button id="svSoundLabBack" type="button" aria-label="Назад в плеер"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><strong id="svSoundLabTitle">Sound Lab Pro<small id="svSoundLabBuild" style="display:block;font-size:10px;font-weight:450;letter-spacing:.04em;color:#697786;margin-top:3px">ADAPTIVE · R14</small></strong><span aria-hidden="true"></span></div></dialog>
 <script id="svEmbeddedSoundLabInit">
 
 function mountSoundLab(labRoot,pauseMainPlayer,isOpen){'use strict';
@@ -12099,12 +12099,12 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  `;labRoot.append(r12Style);
  // R13: one fixed header/player. Keep the same transport nodes and existing event handlers.
  const headerBack=labPlayerButton('Назад в плеер','<path d="m15 6-6 6 6 6"/>');headerBack.classList.add('sv-lab-header-back');headerBack.onclick=()=>document.getElementById('svSoundLabBack').click();
- const headerSubtitle=document.createElement('span');headerSubtitle.className='sv-lab-header-subtitle';headerSubtitle.textContent='Sound Lab Pro · R13';
+ const headerSubtitle=document.createElement('span');headerSubtitle.className='sv-lab-header-subtitle';headerSubtitle.textContent='Sound Lab Pro · R14';
  centerGroup.append(headerSubtitle);transportRow.prepend(headerBack);
  labTop.classList.add('sv-lab-header-player');labScroll.before(labTop);
  labRoot.host.closest('#svSoundLabDialog').classList.add('sv-lab-unified-header');
  const r13Style=document.createElement('style');r13Style.textContent=`
- .sv-lab-header-player{display:block;flex:0 0 auto;min-width:0;width:100%;z-index:21;padding:0;position:relative;background:rgba(255,255,255,.77);border-bottom:1px solid rgba(126,143,158,.16);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+ .sv-lab-header-player{display:block;flex:0 0 auto;min-width:0;width:100%;z-index:21;padding:0;position:relative;background:transparent!important;box-shadow:none!important;border-bottom:1px solid rgba(126,143,158,.12);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
  .sv-lab-header-player>.sv-lab-transport{margin:0!important;padding:max(4px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 2px max(10px,env(safe-area-inset-left))!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
  .sv-lab-header-player .transport{grid-template-columns:44px minmax(0,1fr) minmax(120px,1.3fr) minmax(0,1fr);grid-template-areas:"back left title right" "progress progress progress progress";gap:0!important}
  .sv-lab-header-player .sv-lab-header-back{grid-area:back;background:rgba(120,130,145,.08)!important}
