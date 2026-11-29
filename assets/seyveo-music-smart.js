@@ -850,7 +850,7 @@
    const description=$('svAdaptiveQuickState')?.textContent||'';
    const label=(s?.pure?'Pure Sound':'Adaptive Sound')+(description?'. '+description:'');
    quickButton.title=label;
-   quickButton.setAttribute('aria-label',label+'. '+(quickCollapsed?'Показать управление звуком':s?.pure?'Включить Adaptive Sound':'Включить Pure Sound'));
+   quickButton.setAttribute('aria-label',label+'. '+(quickCollapsed?'Показать статус звучания':'Сведения о звучании'));
   }
   function stopQuickTimer(){if(quickTimer){w.clearTimeout(quickTimer);quickTimer=0}}
   function revealQuick(){
@@ -892,7 +892,8 @@
     sub.textContent=states[phase]||'Автоматический режим';
     quick.dataset.soundPhase=phase;
     quick.dataset.soundIndicator=indicator;
-    quick.setAttribute('aria-pressed',String(!!s?.pure));
+    quick.removeAttribute('aria-pressed');
+    const menuState=$('svNowAdaptiveSoundState');if(menuState)menuState.textContent=s?.pure?'Pure Sound':!s||phase==='unsupported'?'Недоступно':'Adaptive Sound';
     paintQuick();
     quick.disabled=!s;
    }
@@ -909,7 +910,8 @@
   }
   d.addEventListener('seyveo:adaptive-sound',updateSound);
   $('svAdaptiveSoundOpen')?.addEventListener('click',soundSheet);
-  quickButton?.addEventListener('click',()=>{if(quickCollapsed){revealQuick();return}revealQuick();const engine=w.SEYVEO_ADAPTIVE_SOUND;if(engine){engine.setPure(!engine.state().pure);updateSound()}});
+  quickButton?.addEventListener('click',revealQuick);
+  $('svNowAdaptiveSound')?.addEventListener('click',soundSheet);
   $('svAdaptiveQuickInfo')?.addEventListener('click',soundSheet);
   dialog?.addEventListener('close',()=>{delete dialog.dataset.soundPhase;delete dialog.dataset.soundIndicator});
   updateSound();syncQuality();
