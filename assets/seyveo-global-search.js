@@ -432,7 +432,7 @@ function open(){
  field.setAttribute('aria-label',radio?'Поиск радиостанций':'Единый поиск в SEYVEO');
  screen.classList.toggle('sv-search-radio-mode',radio);screen.classList.toggle('sv-search-music-mode',music);
  const title=screen.querySelector('.sv-search-header h2');if(title)title.textContent=radio?'Поиск радио':'Поиск';
- if(radio||music){closeButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg>';closeButton.setAttribute('aria-label',radio?'Назад к радиостанциям':'Назад к музыке')}
+ if(radio||music){closeButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>';closeButton.setAttribute('aria-label',radio?'Назад к радиостанциям':'Назад к музыке')}
  else{closeButton.textContent='Отмена';closeButton.removeAttribute('aria-label')}
  render();
  // Focusing within the real tap gesture allows iOS to display the keyboard.
