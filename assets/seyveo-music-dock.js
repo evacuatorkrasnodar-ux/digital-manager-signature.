@@ -10,7 +10,10 @@ function init(){
  const nav=document.createElement('nav');nav.className='sv-music-nav-only';nav.hidden=true;nav.setAttribute('aria-label','Разделы SEYVEO Music');
  for(const [key,label,icon] of tabs){const btn=document.createElement('button');btn.type='button';btn.dataset.musicNav=key;btn.setAttribute('aria-label',label);btn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon+'</svg><span>'+label+'</span>';nav.append(btn)}
  dock.append(nav);
- const panels={home:'svMusicHome',new:'svMusicNew',radio:'svMusicRadio','radio-favorites':'svMusicRadioFavorites','radio-archive':'svMusicRadioArchive',library:'svMusicLibrary',replay:'svMusicReplay',history:'svMusicHistory',podcasts:'svMusicPodcasts'};
+ const youtubePanel=document.createElement('section');youtubePanel.id='svMusicYouTube';youtubePanel.className='sv-music-browse-panel';youtubePanel.hidden=true;youtubePanel.setAttribute('aria-label','YouTube');page.append(youtubePanel);
+ const youtubeTitle=document.createElement('span');youtubeTitle.dataset.titleView='youtube';youtubeTitle.textContent='YouTube';page.querySelector('.sv-music-inner-title')?.append(youtubeTitle);
+ let youtubeReturn='home';
+ const panels={youtube:'svMusicYouTube',home:'svMusicHome',new:'svMusicNew',radio:'svMusicRadio','radio-favorites':'svMusicRadioFavorites','radio-archive':'svMusicRadioArchive',library:'svMusicLibrary',replay:'svMusicReplay',history:'svMusicHistory',podcasts:'svMusicPodcasts'};
  const get=id=>document.getElementById(id);
  let active=false,view='home',last='home',pending=false,libraryLimit=60;
  let libraryMode='tracks',librarySort=0;
@@ -620,7 +623,7 @@ function init(){
   const discovery=get('sayviDiscoveryPanel');if(discovery)discovery.hidden=key!=='new';
   get('sayviMusicDiscoveryToggle')?.setAttribute('aria-expanded',String(key==='new'));
   get('svMusicRadioToggle')?.setAttribute('aria-expanded',String(key==='radio'));
-  for(const btn of nav.querySelectorAll('button')){const selected=btn.dataset.musicNav===(key==='podcasts'?'library':['radio-favorites','radio-archive'].includes(key)?'radio':['replay','history'].includes(key)?'home':key);btn.setAttribute('aria-pressed',String(selected));if(selected)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current')}
+  for(const btn of nav.querySelectorAll('button')){const selected=btn.dataset.musicNav===(key==='youtube'?(youtubeReturn==='library'?'library':'home'):key==='podcasts'?'library':['radio-favorites','radio-archive'].includes(key)?'radio':['replay','history'].includes(key)?'home':key);btn.setAttribute('aria-pressed',String(selected));if(selected)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current')}
   page.scrollTop=0;renderTracks();if(key==='replay')renderReplay(true,changed);music()?.refreshMini?.();
   if(changed&&key!=='player'&&key!=='new'&&key!=='replay'&&key!=='radio'&&!document.hidden&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){const target=get(panels[key]);if(typeof target?.animate==='function'){target.getAnimations?.().filter(a=>a.id==='svMusicEnter').forEach(a=>a.cancel());const motion=target.animate([{opacity:.48},{opacity:1}],{duration:170,easing:'ease-out'});motion.id='svMusicEnter';}}
   document.dispatchEvent(new CustomEvent('seyveo:music-view',{detail:{view:key}}));
@@ -683,7 +686,7 @@ function init(){
   return ok;
  }
  nav.addEventListener('click',e=>{const btn=e.target.closest('button[data-music-nav]');if(!btn)return;e.preventDefault();e.stopPropagation();show(btn.dataset.musicNav)});
- page.addEventListener('click',e=>{const btn=e.target.closest('[data-music-view-action]');if(!btn)return;const key=btn.dataset.musicViewAction;if(key==='home'&&view==='library'&&page.classList.contains('sv-pl-detail-open')&&btn.classList.contains('sv-music-inner-back')){playlistOpen='';renderTracks();page.scrollTop=0;return;}if(key==='youtube'){closeNowMenu();music()?.closePanels?.();window.SEYVEO_VIDEO?.open({from:'music'});}else if(key==='import')get('sayviMusicImport')?.click();else if(key==='favorites')get('sayviMusicFavoritesToggle')?.click();else if(key==='sources')get('sayviMusicSourcesToggle')?.click();else if(key==='home'&&view==='podcasts'&&btn.classList.contains('sv-music-inner-back'))show('library');else if(key==='home'&&['radio-favorites','radio-archive'].includes(view)&&btn.classList.contains('sv-music-inner-back'))show('radio');else show(key)});
+ page.addEventListener('click',e=>{const btn=e.target.closest('[data-music-view-action]');if(!btn)return;const key=btn.dataset.musicViewAction;if(key==='home'&&view==='library'&&page.classList.contains('sv-pl-detail-open')&&btn.classList.contains('sv-music-inner-back')){playlistOpen='';renderTracks();page.scrollTop=0;return;}if(key==='youtube'){closeNowMenu();music()?.closePanels?.();if(view!=='youtube')youtubeReturn=view==='library'?'library':'home';show('youtube');}else if(key==='import')get('sayviMusicImport')?.click();else if(key==='favorites')get('sayviMusicFavoritesToggle')?.click();else if(key==='sources')get('sayviMusicSourcesToggle')?.click();else if(key==='home'&&view==='youtube'&&btn.classList.contains('sv-music-inner-back'))show(youtubeReturn);else if(key==='home'&&view==='podcasts'&&btn.classList.contains('sv-music-inner-back'))show('library');else if(key==='home'&&['radio-favorites','radio-archive'].includes(view)&&btn.classList.contains('sv-music-inner-back'))show('radio');else show(key)});
  window.addEventListener('resize',scheduleRecentFit,{passive:true});
  window.visualViewport?.addEventListener('resize',scheduleRecentFit,{passive:true});
  window.addEventListener('hashchange',refresh);window.addEventListener('seyveo:route-changed',refresh);
