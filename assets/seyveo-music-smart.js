@@ -792,6 +792,7 @@
    const q=qualityResult;
    const label=q?(q.hiRes?'Hi-Res':q.format==='MP3'?'MP3':'Lossless'):qualityRadio?'RADIO':qualityFile?(qualityPending?'…':'Аудио'):'';
    if(chip){chip.hidden=!label;chip.textContent=label;chip.title=q?'Параметры исходного файла: '+q.format+' · '+q.detail:qualityRadio?'Заявленное качество радиостанции: '+qualityRadio:qualityPending?'Анализ исходного файла':'Параметры качества не определены';chip.dataset.quality=q?.hiRes?'hires':q?'file':qualityRadio?'radio':'unknown'}
+   refreshQuick();
    if(detail){
     detail.replaceChildren();
     const top=d.createElement('strong');top.textContent=q?(label===q.format?label:label+' · '+q.format):qualityRadio?'Радио':qualityPending?'Анализ исходного файла…':'Качество файла не определено';detail.append(top);
@@ -836,50 +837,73 @@
    message('Выключите Adaptive Sound для Pure Sound — оригинального звучания без коррекции. Радио и неподдерживаемые источники не корректируются.');
    updateSound();
   }
-  // Keep the header height constant. First tap on the collapsed symbol
-  // reveals the controls only; never change sound mode by accident.
-  const quickGroup=$('svAdaptiveQuickGroup'),quickButton=$('svAdaptiveQuick'),quickInfo=$('svAdaptiveQuickInfo');
-  let quickTimer=0,quickCollapsed=false;
-  const inPlayer=()=>page.dataset.musicView==='player'&&!page.hidden;
+  // Cinematic status only: reveal on real changes, never on every tap/timeupdate.
+  const quickGroup=$('svAdaptiveQuickGroup'),quickButton=$('svAdaptiveQuick');
+  let quickTimer=0,quickStage='hidden',quickSignature='',quickTrack=null;
+  const inPlayer=()=>page.dataset.musicView==='player'&&!page.hidden&&!d.hidden&&!!music()?.rhythmFile?.();
+  const canReveal=()=>inPlayer()&&!dialog?.open&&$('svNowMenu')?.hidden!==false;
   function paintQuick(){
    if(!quickGroup||!quickButton)return;
-   quickGroup.classList.toggle('is-collapsed',quickCollapsed);
-   quickButton.setAttribute('aria-expanded',String(!quickCollapsed));
-   if(quickInfo){quickInfo.tabIndex=quickCollapsed?-1:0;quickInfo.setAttribute('aria-hidden',String(quickCollapsed))}
-   const s=w.SEYVEO_ADAPTIVE_SOUND?.state();
-   const description=$('svAdaptiveQuickState')?.textContent||'';
-   const label=(s?.pure?'Pure Sound':'Adaptive Sound')+(description?'. '+description:'');
-   quickButton.title=label;
-   quickButton.setAttribute('aria-label',label+'. '+(quickCollapsed?'Показать статус звучания':'Сведения о звучании'));
+   quickGroup.dataset.reveal=quickStage;
+   quickGroup.classList.toggle('is-collapsed',quickStage!=='expanded');
+   quickGroup.setAttribute('aria-hidden',String(quickStage==='hidden'));
+   quickButton.tabIndex=quickStage==='expanded'?0:-1;
+   quickButton.setAttribute('aria-expanded',String(quickStage==='expanded'));
+   const name=$('svAdaptiveQuickName')?.textContent||'Adaptive Sound';
+   const quality=$('svAdaptiveQuickQuality')?.textContent||'';
+   const state=$('svAdaptiveQuickState')?.textContent||'';
+   quickButton.title=[name,quality,state].filter(Boolean).join(' · ');
+   quickButton.setAttribute('aria-label',quickButton.title+'. Сведения о звучании');
   }
   function stopQuickTimer(){if(quickTimer){w.clearTimeout(quickTimer);quickTimer=0}}
-  function revealQuick(){
-   stopQuickTimer();quickCollapsed=false;paintQuick();
-   if(!inPlayer())return;
-   quickTimer=w.setTimeout(function collapse(){
-    quickTimer=0;
-    if(!inPlayer())return;
-    if(dialog?.open||quickGroup?.querySelector(':focus-visible')){
-     quickTimer=w.setTimeout(collapse,1000);return;
-    }
-    quickCollapsed=true;paintQuick();
-   },5000);
+  function setQuickStage(stage){quickStage=stage;paintQuick()}
+  function hideQuick(){stopQuickTimer();setQuickStage('hidden')}
+  function holdQuick(){
+   stopQuickTimer();
+   quickTimer=w.setTimeout(()=>{
+    if(!inPlayer()){hideQuick();return}
+    if(quickButton?.matches(':focus-visible')){holdQuick();return}
+    setQuickStage('closing');
+    quickTimer=w.setTimeout(()=>{quickTimer=0;setQuickStage('hidden')},300);
+   },3800);
   }
-  d.addEventListener('seyveo:music-view',e=>{if(e.detail?.view==='player')revealQuick();else{stopQuickTimer();quickCollapsed=false;paintQuick()}});
-  const wakeQuick=e=>{
-   if(!inPlayer()||dialog?.open)return;
-   // Dismissal must not reveal the capsule under the user's finger.
-   if(e.target.closest?.('#sayviMusicMinimize'))return;
-   // A collapsed-symbol click is handled separately, after pointerdown.
-   if(quickCollapsed&&quickGroup?.contains(e.target))return;
-   revealQuick();
-  };
-  page.addEventListener('pointerdown',wakeQuick,{passive:true});
-  if(!w.PointerEvent)page.addEventListener('touchstart',wakeQuick,{passive:true});
-  page.addEventListener('keydown',e=>{if(!quickGroup?.contains(e.target)&&inPlayer()&&!dialog?.open)revealQuick()});
-  dialog?.addEventListener('close',()=>{if(inPlayer())revealQuick()});
-  d.addEventListener('visibilitychange',()=>{if(d.hidden)stopQuickTimer();else if(inPlayer())revealQuick()});
-  if(inPlayer())revealQuick();else paintQuick();
+  function revealQuick(){
+   if(!canReveal())return;
+   stopQuickTimer();
+   if(quickStage==='expanded'){holdQuick();return}
+   setQuickStage('symbol');
+   quickTimer=w.setTimeout(()=>{
+    if(!canReveal()){hideQuick();return}
+    setQuickStage('expanded');holdQuick();
+   },130);
+  }
+  function quickQualityText(){
+   const q=qualityResult;
+   if(q){
+    const rate=(q.sampleRate/1000).toLocaleString('en-US',{maximumFractionDigits:2})+' kHz';
+    if(q.format==='MP3')return 'MP3 · '+q.bitrateKbps+' kbps · '+rate;
+    return (q.hiRes?'Hi-Res ': '')+q.format+' · '+q.bits+' bit · '+rate;
+   }
+   if(!qualityFile)return '';
+   const ext=String(qualityFile.name||'').split('.').pop().toUpperCase();
+   const format=/^(MP3|M4A|AAC|WAV|FLAC|ALAC|OGG|OPUS|AIFF|AIF|MP4)$/.test(ext)?ext:'Аудио';
+   return format+(qualityPending?' · анализ…':'');
+  }
+  function refreshQuick(force=false){
+   const q=$('svAdaptiveQuickQuality');if(q){q.textContent=quickQualityText();q.title=qualityResult?.format==='MP3'?'Битрейт первого кадра · '+qualityResult.detail:q.textContent}
+   paintQuick();
+   const file=music()?.rhythmFile?.()||null;
+   const signature=[$('svAdaptiveQuickName')?.textContent,$('svAdaptiveQuickState')?.textContent,q?.textContent].join('|');
+   const changed=file!==quickTrack||signature!==quickSignature;
+   quickTrack=file;quickSignature=signature;
+   if(!inPlayer()){hideQuick();return}
+   if(force||changed)revealQuick();
+  }
+  d.addEventListener('seyveo:music-view',e=>{if(e.detail?.view==='player')refreshQuick(true);else hideQuick()});
+  d.addEventListener('seyveo:music-state',()=>refreshQuick());
+  d.addEventListener('visibilitychange',()=>{if(d.hidden)hideQuick();else refreshQuick(true)});
+  dialog?.addEventListener('close',()=>refreshQuick(true));
+  hideQuick();
   function updateSound(){
    const s=w.SEYVEO_ADAPTIVE_SOUND?.state();
    const phase=s?.phase||'unsupported';
@@ -894,7 +918,7 @@
     quick.dataset.soundIndicator=indicator;
     quick.removeAttribute('aria-pressed');
     const menuState=$('svNowAdaptiveSoundState');if(menuState)menuState.textContent=s?.pure?'Pure Sound':!s||phase==='unsupported'?'Недоступно':'Adaptive Sound';
-    paintQuick();
+    refreshQuick();
     quick.disabled=!s;
    }
    if(mode!=='sound'||!dialog?.open)return;
@@ -910,7 +934,7 @@
   }
   d.addEventListener('seyveo:adaptive-sound',updateSound);
   $('svAdaptiveSoundOpen')?.addEventListener('click',soundSheet);
-  quickButton?.addEventListener('click',revealQuick);
+  quickButton?.addEventListener('click',()=>{hideQuick();soundSheet()});
   $('svNowAdaptiveSound')?.addEventListener('click',soundSheet);
   $('svAdaptiveQuickInfo')?.addEventListener('click',soundSheet);
   dialog?.addEventListener('close',()=>{delete dialog.dataset.soundPhase;delete dialog.dataset.soundIndicator});
