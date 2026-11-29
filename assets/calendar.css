@@ -9,7 +9,7 @@
 .calendar-header h1{font-size:clamp(24px,6.2vw,28px);line-height:1.14;font-weight:615;letter-spacing:-.04em;margin:0}
 /* SEYVEO Back: our single chevron, 44px touch target, no visible pill. */
 #calendarPage .calendar-back{
- display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;
+ display:grid;place-items:center;flex:0 0 44px;width:44px;
  padding:0;border:0;border-radius:50%;background:transparent;box-shadow:none;
  color:var(--text);cursor:pointer;-webkit-tap-highlight-color:transparent;
 }
@@ -100,12 +100,12 @@
 #calendarPage .cal-scope[hidden]{display:none!important}
 #calendarPage .cal-scope button{
  min-width:0;height:44px;min-height:44px;padding:7px 4px;border:0;border-radius:14px;
- color:var(--secondary);background:transparent;box-shadow:none;
+ color:var(--secondary);box-shadow:none;
  font:inherit;font-size:13px;font-weight:540;letter-spacing:-.01em;
 }
 #calendarPage .cal-scope button[aria-pressed="true"]{
  color:var(--text);background:rgba(184,195,201,.15);
- box-shadow:none;font-weight:590;
+ font-weight:590;
 }
 #calendarPage .cal-scope button:focus-visible{
  outline:2px solid var(--seyveo-emerald);outline-offset:2px
@@ -240,11 +240,9 @@
 /* Keep the event name visible while iOS moves the scroll area during native
    date/time picker interaction; do not affect other dialogs. */
 #calendarEventDialog .cal-form-primary{
- display:block;flex:none;min-width:0;
+ 
  padding:0 3px 12px;
- box-sizing:border-box;
 }
-#calendarEventDialog .cal-form-primary>.cal-field{min-width:0}
 #calendarEventDialog .cal-form-primary input{
  box-sizing:border-box;min-width:0;max-width:100%;
 }
@@ -941,7 +939,7 @@
    Editing, reminders, dates, delete and submit retain their original nodes. */
 #calendarEventDialog .cal-event-sheet{
  position:relative!important;
- border:0!important;border-radius:0!important;
+ border-radius:0!important;
  background:transparent!important;
  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
  box-shadow:none!important;
@@ -960,7 +958,7 @@
  display:inline-flex!important;align-items:center!important;justify-content:center!important;
  width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;
  margin:0!important;padding:0!important;
- border:0!important;border-radius:50%!important;
+ border:0!important;
  background:color-mix(in srgb,var(--text) 8%,transparent)!important;
  color:var(--text)!important;box-shadow:none!important;
  -webkit-appearance:none;appearance:none;
@@ -980,7 +978,7 @@
  box-shadow:none!important;
 }
 #calendarEventDialog .cal-kind-options{
- border:0!important;border-radius:14px!important;
+ border:0!important;
  background:rgba(155,177,188,.10)!important;
  box-shadow:none!important;
 }
@@ -995,12 +993,12 @@
 #calendarEventDialog .cal-dialog-actions>.btn.primary{
  margin-left:auto!important;
  min-width:112px!important;min-height:40px!important;
- border:0!important;border-radius:999px!important;
+ border-radius:999px!important;
  background:rgba(181,200,208,.18)!important;
- color:var(--text)!important;box-shadow:none!important;
+ color:var(--text)!important;
  -webkit-backdrop-filter:blur(16px) saturate(108%)!important;
  backdrop-filter:blur(16px) saturate(108%)!important;
- font-size:13px!important;font-weight:590!important;
+ font-size:13px!important;
 }
 #calendarEventDialog .cal-dialog-actions #calendarDeleteEvent:not([hidden]){
  min-width:64px!important;min-height:40px!important;
@@ -1040,9 +1038,8 @@
  box-sizing:border-box!important;
  padding:10px 11px 12px!important;
  margin:4px 0 8px!important;
- border:0!important;border-radius:18px!important;
+ border-radius:18px!important;
  background:var(--sv-ui-field)!important;
- box-shadow:none!important;
 }
 #calendarEventDialog #seyveoPickTime .cal-pick-time-head{
  min-height:29px!important;margin:0 2px 7px!important;
@@ -1078,7 +1075,7 @@
 #calendarEventDialog #seyveoPickTime .cal-pick-wheel-option.is-selected{
  background:rgba(165,186,196,.12)!important;
  color:var(--text)!important;font-weight:620!important;
- border:0!important;box-shadow:none!important;
+ 
 }
 #calendarEventDialog #seyveoPickTime .cal-pick-colon{
  font-size:20px!important;font-weight:450!important;
@@ -1088,8 +1085,8 @@
  border-top:1px solid color-mix(in srgb,var(--text) 7%,transparent)!important;
 }
 #calendarEventDialog #seyveoPickTime .cal-pick-time-actions button{
- min-height:40px!important;border:0!important;
- border-radius:999px!important;box-shadow:none!important;
+ min-height:40px!important;
+ border-radius:999px!important;
  font-size:12px!important;font-weight:550!important;
 }
 #calendarEventDialog #seyveoPickTime .cal-pick-time-done{
@@ -1226,9 +1223,8 @@
  padding:55px 0!important;
 }
 #calendarEventDialog #seyveoPickTime .cal-pick-wheel-option.is-selected{
- background:transparent!important;
  color:var(--text)!important;font-weight:650!important;
- box-shadow:none!important;border:0!important;
+ 
 }
 #calendarEventDialog #seyveoPickTime .cal-pick-time-done{
  min-width:114px!important;
@@ -1520,7 +1516,6 @@
  border:1px solid color-mix(in srgb,var(--text) 10%,transparent)!important;
  border-radius:22px!important;
  background:color-mix(in srgb,var(--text) 4%,transparent)!important;
- box-shadow:none!important;
  -webkit-backdrop-filter:blur(16px) saturate(105%)!important;
  backdrop-filter:blur(16px) saturate(105%)!important;
  overflow:hidden!important;
