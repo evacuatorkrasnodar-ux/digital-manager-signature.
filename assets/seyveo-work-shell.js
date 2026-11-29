@@ -538,7 +538,7 @@
   selectHistory.setAttribute('aria-label',selectionActive?'Закончить выбор дел':'Выбрать дела');
   selectHistory.removeAttribute('aria-haspopup');
   selectHistory.removeAttribute('aria-expanded');
-  allTasksSearch.hidden=!nested;
+  allTasksSearch.hidden=!nested||window.SEYVEO_GLOBAL_SEARCH?.isDockAvailable?.()===true;
   allTasksSearch.setAttribute('aria-expanded',String(nested&&searchOpen));
   if(inPersonal){
    back.hidden=!nested;
@@ -666,7 +666,7 @@
   const nested=visible&&active==='personal'&&!history&&!!toolMode;
   setHidden(nav,!visible||history||calendarOnly||nested);
   setHidden(allTasksTabs,!nested);
-  setHidden(allTasksSearch,!nested);
+  setHidden(allTasksSearch,!nested||window.SEYVEO_GLOBAL_SEARCH?.isDockAvailable?.()===true);
   setData(heading,'workTabs',String(String(!nav.hidden||nested)));
   setData(heading,'history',String(String(history)));
   // Notebook is a top-level tab: its Back and card-review shortcuts repeat
@@ -892,6 +892,7 @@
  window.addEventListener('hashchange',()=>scheduleSync());
  window.addEventListener('seyveo:route-changed',()=>scheduleSync());
  window.addEventListener('seyveo:preview-role-changed',()=>scheduleSync());
+ window.addEventListener('seyveo:dock-search-availability',()=>scheduleSync());
  // Wallet is inline; the same bar stays mounted across every tab.
  walletDialog?.addEventListener('close',()=>scheduleSync());
  sync();
@@ -907,7 +908,9 @@
   document.addEventListener('DOMContentLoaded',finishFirstPaint,{once:true});
  else finishFirstPaint();
  window.SEYVEO_WORK_SHELL=Object.freeze({
-  version:29,sync,
-  isNotesInline:()=>true
+  version:30,sync,
+  isNotesInline:()=>true,
+  canSearchTasks:()=>!!toolMode&&activeSection()==='personal'&&!tasks.classList.contains('sah-history-open'),
+  searchTasks(value){if(!toolMode||activeSection()!=='personal'||tasks.classList.contains('sah-history-open'))return false;query=String(value||'').trim().slice(0,120);searchOpen=true;paint();syncToolHeader();return true;}
  });
 })();
