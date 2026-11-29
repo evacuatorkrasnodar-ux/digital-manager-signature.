@@ -35,7 +35,7 @@ html:not([data-theme]) #calendarPage .cal-month>.cal-month-grid{
 }
 :root[data-theme="light"] #calendarPage .cal-month-grid .cal-day,
 html:not([data-theme]) #calendarPage .cal-month-grid .cal-day{
- display:flex!important;align-items:center!important;justify-content:center!important;
+ display:flex!important;justify-content:center!important;
  gap:2px!important;min-height:49px!important;margin:0!important;padding:3px 1px 2px!important;
  border:0!important;border-bottom:1px solid #EBEDF0!important;border-radius:0!important;
  background:transparent!important;box-shadow:none!important;color:#16191E!important;
@@ -100,7 +100,7 @@ html:not([data-theme]) #calendarEventDialog #seyveoPickDate .cal-pick-day.is-sel
 }
 :root[data-theme="light"] #calendarEventDialog #seyveoPickDate .cal-pick-day.is-today,
 html:not([data-theme]) #calendarEventDialog #seyveoPickDate .cal-pick-day.is-today{
- color:#FFF!important;border:0!important;
+ border:0!important;
  background:#109BDD!important;color:#FFF!important;box-shadow:none!important;
 }
 /* Same month numbers and circles in the compact date viewer of a new task. */
@@ -138,7 +138,6 @@ html body dialog#personalTaskDialog.sv-task-editor-v3 .sv-task-meeting-advice p{
  background:var(--sv-date-selected-bg,#EEF0F3)!important;color:var(--sv-date-selected-ink,#252A33)!important;border-radius:50%!important;
 }
 :root[data-theme="light"] body #calendarSpaceDialog .cal-velvet-days button.is-today{
- color:#FFF!important;
  background:#109BDD!important;color:#FFF!important;box-shadow:none!important;
 }
 @media(max-width:370px){
@@ -212,19 +211,19 @@ html:not([data-theme]) #calendarPage .cal-month-grid .cal-day{
 #calendarPage .cal-month-grid .cal-day[data-has-entries="true"] .cal-day-dots{display:none!important}
 #calendarPage .cal-month-grid .cal-day-labels{
  display:flex!important;flex-direction:column!important;align-items:stretch!important;
- gap:2px!important;width:100%!important;min-width:0!important;overflow:hidden!important;
+ min-width:0!important;overflow:hidden!important;
 }
 #calendarPage .cal-month-grid .cal-day-chip{
- display:block!important;position:relative!important;box-sizing:border-box!important;
- width:100%!important;min-width:0!important;height:12px!important;min-height:12px!important;
- padding:1px 2px 1px 10px!important;border:0!important;border-radius:5px!important;
+ position:relative!important;box-sizing:border-box!important;
+ min-width:0!important;height:12px!important;min-height:12px!important;
+ padding:1px 2px 1px 10px!important;border:0!important;
  background:#DFF2FE!important;color:#26729B!important;
- white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+ white-space:nowrap!important;overflow:hidden!important;
  text-align:left!important;font:550 8px/10px -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
  letter-spacing:-.015em!important;
 }
 #calendarPage .cal-month-grid .cal-day-chip::before{
- content:""!important;position:absolute!important;top:4px!important;left:3px!important;
+ content:""!important;position:absolute!important;top:4px!important;
  width:5px!important;height:5px!important;border-radius:50%!important;
  background:#18A7F2!important;box-shadow:inset 0 0 0 1.4px rgba(255,255,255,.8)!important;
 }
@@ -1184,7 +1183,7 @@ html:root body #calendarPage #calendarYear .cal-year-mini-day.is-today .cal-year
 }
 
 /* Small rounded marks use the existing source categories, not invented events. */
-html body #calendarPage #calendarView[data-mode="month"]:is([data-month-layout="compact"],[data-month-layout="list"]) .cal-month-grid .cal-day-dots i{height:4px!important;flex-basis:7px!important;width:7px!important;}
+html body #calendarPage #calendarView[data-mode="month"]:is([data-month-layout="compact"],[data-month-layout="list"]) .cal-month-grid .cal-day-dots i{flex-basis:7px!important;width:7px!important;}
 html body #calendarPage #calendarView[data-mode="month"]:is([data-month-layout="compact"],[data-month-layout="list"]) .cal-month-grid .cal-day-dots i.cal-dot-task{background:#E7B94E!important;}
 html body #calendarPage #calendarView[data-mode="month"]:is([data-month-layout="compact"],[data-month-layout="list"]) .cal-month-grid .cal-day-dots i.cal-dot-life{background:#9582DF!important;}
 
@@ -1229,8 +1228,8 @@ html body #calendarPage #calendarWeekAllDay .cal-timeline-all-day .cal-entry-cop
 html body #calendarPage #calendarWeekTimeline .cal-week-now-marker::before{
  content:attr(data-time)!important;display:grid!important;place-items:center!important;
  left:auto!important;right:100%!important;top:50%!important;transform:translateY(-50%)!important;
- width:auto!important;min-width:34px!important;height:18px!important;padding:0 3px!important;
- border-radius:9px!important;color:#FFF!important;
+ width:auto!important;min-width:34px!important;padding:0 3px!important;
+ color:#FFF!important;
  font:600 10px/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
  font-variant-numeric:tabular-nums!important;
 }
@@ -1319,7 +1318,7 @@ html body #calendarPage #calendarWeekTimeline .cal-week-hour-row[data-now-near] 
  visibility:hidden!important;
 }
 html body #calendarPage #calendarWeekTimeline .cal-timeline-timed[data-calendar-tone]{
- padding:2px 7px!important;gap:0!important;border-radius:5px!important;
+ padding:2px 7px!important;gap:0!important;
 }
 html body #calendarPage #calendarWeekTimeline .cal-timeline-timed .cal-entry-copy strong{
  font:600 12.5px/14px -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
@@ -1592,7 +1591,7 @@ html:root body :is(#svWorkShell,#calendarPage) > #calendarCreateMenu #calendarMo
  margin:0 0 3px!important;
 }
 html:root body :is(#svWorkShell,#calendarPage) > #calendarCreateMenu #calendarMonthModes > #calendarMonthModesBack > .cal-mode-label{
- grid-column:2!important;text-align:center!important;justify-self:stretch!important;
+ text-align:center!important;justify-self:stretch!important;
  font-size:14px!important;font-weight:600!important;
 }
 html:root body :is(#svWorkShell,#calendarPage) > #calendarCreateMenu #calendarMonthModes > button[data-month-layout]{
