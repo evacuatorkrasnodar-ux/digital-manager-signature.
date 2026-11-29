@@ -252,7 +252,7 @@ html body #svPodcastViewport #svPodcastFullCover .sv-podcast-art.has-cover .sv-p
  mask-image:linear-gradient(to bottom,#000 0%,#000 64%,rgba(0,0,0,.98) 72%,rgba(0,0,0,.76) 82%,rgba(0,0,0,.32) 93%,transparent 100%)
 }
 html body #svPodcastViewport #svPodcastFullCover::after{
- z-index:2;background:linear-gradient(to bottom,rgba(0,0,0,.25) 0%,transparent 10%,transparent 53%,rgba(21,21,21,.28) 72%,rgba(21,21,21,.83) 91%,#151515 100%);pointer-events:none
+ z-index:2;background:linear-gradient(to bottom,#151515 0,rgba(21,21,21,.55) 6px,transparent 20px),linear-gradient(to bottom,transparent 0%,transparent 53%,rgba(21,21,21,.28) 72%,rgba(21,21,21,.83) 91%,#151515 100%);pointer-events:none
 }
 html body #svPodcastViewport #svPodcastFullCover .sv-podcast-art.is-low-res,html body #svPodcastViewport #svPodcastFullCover .sv-podcast-art:not(.has-cover):not(.is-low-res){
  background:radial-gradient(ellipse at 50% 24%,#333740 0%,#22252b 34%,#151515 82%)!important
