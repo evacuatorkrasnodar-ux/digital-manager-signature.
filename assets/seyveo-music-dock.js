@@ -175,6 +175,7 @@ function init(){
   }
  }
  const trackCountLabel=n=>n+' '+(n%100>=11&&n%100<=14?'треков':n%10===1?'трек':n%10>=2&&n%10<=4?'трека':'треков');
+ document.addEventListener('click',e=>{const open=page.querySelector('.sv-pl-more-menu:not([hidden])');if(open&&!open.parentElement.contains(e.target)){open.hidden=true;open.parentElement.querySelector('.sv-pl-more')?.setAttribute('aria-expanded','false')}});
  function renderPlaylists(el,library){
   if(playlistEditing)return;
   el.replaceChildren();
@@ -196,7 +197,22 @@ function init(){
    const actions=document.createElement('div');actions.className='sv-pl-actions';
    const count=document.createElement('span');count.className='sv-pl-detail-count';count.textContent=trackCountLabel(items.length);actions.append(count);
    const playBtn=playlistButton('Слушать',()=>play(selected),'sv-pl-primary');playBtn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13L19 12z"/></svg><span>Слушать</span>';playBtn.disabled=!items.length;actions.append(playBtn);
-   if(custom){actions.append(playlistButton('Изменить',()=>playlistEditor(el,library,selected)),playlistButton('Удалить',()=>{if(!window.confirm('Удалить плейлист? Песни останутся в медиатеке.'))return;if(saveLists(personalLists.filter(p=>p.id!==selected.id))){playlistOpen='';renderTracks()}else playlistNotice(el,'Не удалось удалить плейлист.') }))}
+   if(custom){
+    const wrap=document.createElement('div');wrap.className='sv-pl-more-wrap';
+    const more=playlistButton('',()=>{const open=menu.hidden;menu.hidden=!open;more.setAttribute('aria-expanded',String(open));if(open)edit.focus({preventScroll:true})},'sv-pl-more');
+    more.setAttribute('aria-label','Действия с плейлистом');more.setAttribute('aria-expanded','false');
+    more.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>';
+    const menu=document.createElement('div');menu.className='sv-pl-more-menu';menu.hidden=true;menu.setAttribute('role','group');menu.setAttribute('aria-label','Действия с плейлистом');
+    const close=(restore=false)=>{menu.hidden=true;more.setAttribute('aria-expanded','false');if(restore)more.focus({preventScroll:true})};
+    const glyph=path=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';
+    const edit=playlistButton('',()=>{close();playlistEditor(el,library,selected)},'sv-pl-menu-row');
+    edit.innerHTML=glyph('M4 20h4l12-12-4-4L4 16v4Zm10-14 4 4')+'<span>Изменить плейлист</span>';
+    const del=playlistButton('',()=>{close(true);if(!window.confirm('Удалить плейлист? Песни останутся в медиатеке.'))return;if(saveLists(personalLists.filter(p=>p.id!==selected.id))){playlistOpen='';renderTracks()}else playlistNotice(el,'Не удалось удалить плейлист.')},'sv-pl-menu-row sv-pl-menu-delete');
+    del.innerHTML=glyph('M5 7h14M9 7V4.5h6V7M7 7l.8 12h8.4L17 7M10 10v6m4-6v6')+'<span>Удалить плейлист</span>';
+    wrap.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){e.preventDefault();e.stopPropagation();close(true)}});
+    wrap.addEventListener('focusout',e=>{if(e.relatedTarget&&!wrap.contains(e.relatedTarget))close()});
+    menu.append(edit,del);wrap.append(more,menu);actions.append(wrap);
+   }
    if(!selectRow)el.append(actions);
    if(!items.length){playlistNotice(el,custom?'Добавьте песни в этот плейлист.':'Подборка появится по мере прослушивания и добавления песен.');return}
    for(const t of items){
