@@ -115,7 +115,6 @@
 :root[data-theme=light] #personalTaskDialog .sv-task-topbar .sv-task-save{
  background:transparent;
  border-color:transparent;
- color:#25383c;
 }
 :root[data-theme=light] #personalTaskDialog #seyveoTaskDuePicker .cal-pick-day.is-selected{
  background:#29343e;color:#fff;border-color:transparent;
@@ -463,10 +462,10 @@
  font-size:12.5px;line-height:1.42;
 }
 #tasksPage .personal-tasks-panel{margin-bottom:15px}
-#tasksPage .personal-tasks-head{gap:10px;margin-bottom:7px}
-#tasksPage .personal-tasks-head h2{font-size:13px;font-weight:585}
+#tasksPage .personal-tasks-head{gap:10px;}
+#tasksPage .personal-tasks-head h2{font-weight:585}
 #tasksPage .personal-tasks-add{
- min-height:44px;padding:8px 12px;font-size:12px;font-weight:530;
+ padding:8px 12px;font-weight:530;
 }
 #tasksPage .personal-tasks-list{padding:7px 13px}
 #tasksPage .personal-tasks-empty{
@@ -744,12 +743,12 @@
 #tasksPage .personal-tasks-add svg{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round}
 #tasksPage .personal-tasks-list{
  box-sizing:border-box;min-width:0;padding:0 6px;
- border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible;
+ border-radius:0;overflow:visible;
 }
 #tasksPage .personal-tasks-list:empty{display:none}
 #tasksPage .personal-list-title{
  margin:14px 0 2px;padding:8px 2px;color:var(--secondary);
- font-size:10px;font-weight:500;letter-spacing:.065em;
+ font-weight:500;letter-spacing:.065em;
 }
 #tasksPage .personal-task-row{
  position:relative;display:flex;align-items:center;flex-wrap:wrap;
@@ -935,7 +934,7 @@
 /* SEYVEO 26 task composer: same down navigation and master matte action.
    Preserve the original submit/cancel controls, form and date picker. */
 #personalTaskDialog .personal-task-sheet{
- border:0!important;border-radius:25px!important;
+ border-radius:25px!important;
  background:var(--sv-ui-sheet)!important;
  -webkit-backdrop-filter:blur(22px) saturate(105%)!important;
  backdrop-filter:blur(22px) saturate(105%)!important;
