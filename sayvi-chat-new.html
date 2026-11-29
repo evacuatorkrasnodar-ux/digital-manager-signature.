@@ -2080,7 +2080,7 @@ html:root[data-theme="light"] body :is(#sayviTopActions .sv-top-action,#sayviHis
 <link rel="stylesheet" href="assets/seyveo-editor-capsule.css?v=1">
 <link rel="stylesheet" href="assets/seyveo-signature.css?v=1">
 <script src="assets/seyveo-signature.js?v=20261125-stylus-v2" defer></script>
-<link rel="stylesheet" href="assets/seyveo-unified-menu-material.css?v=20261126-menu-clean-v153">
+<link rel="stylesheet" href="assets/seyveo-unified-menu-material.css?v=20261129-music-motion-v1">
 <link rel="stylesheet" href="assets/seyveo-media-pearl.css?v=20261126-v191">
 <style id="svSayviApprovedSteelInk">
 /* Match neutral light dock and circular actions; retain the colored send arrow. */
@@ -2273,6 +2273,25 @@ html body main #sayviHistory #sayviHistoryList > .history-empty:only-child{margi
 html body main #sayviHistory .sv-history-menu button:disabled{opacity:.35!important;pointer-events:none!important;}
 </style>
 <link rel="stylesheet" href="assets/seyveo-bulk-selection.css?v=20261129-delete-standard-v2">
+<style id="svSayviLastPolish">
+/* Keep the attachment menu above the live editor, even when it expands. */
+html:root body main #sayviMenu:not([hidden]){
+ bottom:calc(var(--sayvi-visible-composer-height,54px) + env(safe-area-inset-bottom,0px) + 10px)!important;
+ left:max(8px,env(safe-area-inset-left,0px))!important;
+ max-width:calc(100% - 24px)!important;
+ max-height:max(72px,calc(var(--sayvi-viewport-height,100dvh) - var(--sayvi-visible-composer-height,54px) - env(safe-area-inset-bottom,0px) - 70px))!important;
+ overflow-y:auto!important;overscroll-behavior:contain;
+}
+html:root[data-theme="light"] body main #sayviComposer.sayvi-compose-expanded > #sayviPlus{
+ width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
+ max-width:44px!important;max-height:44px!important;justify-self:center!important;
+}
+html:root[data-theme="light"] body main #sayviComposer.sayvi-compose-expanded #sayviField > :is(#sayviMic,#sayviSend,#sayviStopReply){width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;}
+html:root[data-theme="light"] body main #sayviComposer.sayvi-compose-expanded #sayviInput{mask-image:none!important;-webkit-mask-image:none!important;}
+html:root[data-theme="light"] body main #sayviMessages .turn .sv-turn-bubble-wrap > .sv-turn-time{text-shadow:none!important;opacity:1!important;}
+html:root[data-theme="light"] body main #sayviMessages .turn[data-role="user"] .sv-turn-bubble-wrap.sv-has-stamp > .bubble{padding-bottom:18px!important;}
+html:root[data-theme="light"] body main #sayviMessages .turn[data-role="assistant"] .sv-turn-bubble-wrap.sv-has-stamp > .bubble{padding-bottom:15px!important;}
+</style>
 </head>
 <body>
 <main>
@@ -2871,7 +2890,7 @@ html body main #sayviHistory .sv-history-menu button:disabled{opacity:.35!import
  }
  function closeHistory(){setHistorySelectionMode(false);closeHistoryActions();historySearchBar.hidden=true;historySearch.value="";historyPanel.hidden=true;historyTop.setAttribute('aria-expanded','false')}
  function openHistory(){
-  closeMenu();historySearchBar.hidden=true;historySearch.value='';setHistorySelectionMode(false);
+  closeMenu(true);historySearchBar.hidden=true;historySearch.value='';setHistorySelectionMode(false);
   historyPanel.hidden=false;historyList.scrollTop=0;historyTop.setAttribute('aria-expanded','true');
  }
  historyTop.addEventListener('click',openHistory);
@@ -4648,15 +4667,20 @@ html body main #sayviHistory .sv-history-menu button:disabled{opacity:.35!import
   }
   addAttachments([file]);
  });
- function closeMenu(){
-  menu.hidden=true;scene.classList.remove('sayvi-menu-open');
+ let sayviMenuCloseTimer=0;
+ function closeMenu(immediate=false){
+  clearTimeout(sayviMenuCloseTimer);
   plus.setAttribute('aria-expanded','false');
+  if(menu.hidden||immediate===true||window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+   menu.hidden=true;menu.classList.remove('sv-menu-dismissing');scene.classList.remove('sayvi-menu-open');return;
+  }
+  menu.classList.add('sv-menu-dismissing');
+  sayviMenuCloseTimer=setTimeout(()=>{menu.hidden=true;menu.classList.remove('sv-menu-dismissing');scene.classList.remove('sayvi-menu-open');},150);
  }
  plus.addEventListener('click',()=>{
-  const show=menu.hidden;
-  menu.hidden=!show;
-  scene.classList.toggle('sayvi-menu-open',show);
-  plus.setAttribute('aria-expanded',String(show));
+  if(plus.getAttribute('aria-expanded')==='true'){closeMenu();return;}
+  clearTimeout(sayviMenuCloseTimer);menu.classList.remove('sv-menu-dismissing');
+  menu.hidden=false;scene.classList.add('sayvi-menu-open');plus.setAttribute('aria-expanded','true');
  });
  document.getElementById('sayviNewChat').addEventListener('click',()=>{
   active?.abort();active=null;
