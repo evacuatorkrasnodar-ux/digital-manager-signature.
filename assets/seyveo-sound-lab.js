@@ -47,6 +47,12 @@ function rows(){
  ['Анализ записи',[
  ['Adaptive Sound',phases[a.phase]||'—'],['Метод',a.phase==='active'?(a.method==='gated-lufs'?'Оценка LUFS':a.sampled?'Выборочный RMS':'RMS'):'—'],
  ['Громкость',fmt(a.lufs,'LUFS')],['Пик отсчётов',fmt(a.peakDb,'dBFS')],['Коррекция',fmt(a.attenuationDb,'дБ',0)],['Темп (оценка)',fmt(p.bpm,'BPM',0)],['Уверенность темпа',pct(p.tempoConfidence)],['Уверенность сетки ударов',pct(p.confidence)],['Лимит полного анализа',fmt(e.analysisLimit,'с',0)]]],
+ ['True Peak Protection',[
+ ['Режим',a.pure?'Без коррекции':Number.isFinite(a.truePeakDb)?'Оценка 4× · статическая коррекция':a.phase==='analysing'?'Анализ…':'Межотсчётный пик не измерен'],
+ ['Исходный True Peak (оценка)',fmt(a.truePeakDb,'dBTP')],['Частота анализа',fmt(a.truePeakRate?a.truePeakRate/1000:null,'кГц',0)],
+ ['Целевой потолок',fmt(a.truePeakCeiling,'dBTP')],['Дополнительное ослабление',fmt(a.truePeakExtraDb,'дБ',2)],
+ ['Пик после коррекции (расчёт)',fmt(Number.isFinite(a.truePeakDb)&&Number.isFinite(a.gain)&&a.gain>0?a.truePeakDb+20*Math.log10(a.gain):null,'dBTP')],
+ ['Контроль физического выхода','Не измеряется']]],
  ['Harmonic Intelligence',[
  ['Тональность записи (оценка)',keyLabel(p.key)],['Тональность начала',keyLabel(p.keyHead)],['Уверенность начала',pct(p.keyHead?.confidence)],['Тональность конца',keyLabel(p.keyTail)],['Уверенность конца',pct(p.keyTail?.confidence)],['Гармония последнего перехода',({idle:'Ожидание',same:'Одинаковая тональность',relative:'Параллельные тональности',neighbor:'Близкие тональности',distant:'Различные тональности',unknown:'Не определена'})[x.harmony]||'—'],['Планируемая длительность Mix',fmt(x.harmonyWindow,'с',1)]]],
  ['Adaptive Beat Sync',[
