@@ -38,8 +38,11 @@
   const cache=new WeakMap(),profiles=new WeakMap();
   const analysis=w.SEYVEO_AUDIO_ANALYSIS;
   const memory=w.navigator.deviceMemory||4;
-  const mobile=/Android|iPhone|iPad|iPod/i.test(w.navigator.userAgent||'');
-  const analysisLimit=memory<=2?90:mobile||memory<=4?180:300;
+  const mobile=ios||/Android/i.test(w.navigator.userAgent||'');
+  // iOS uses a bounded low-rate fast path for normal tracks. Full 48 kHz
+  // FIR measurement remains available for short tracks; desktop is unchanged.
+  const fastMobile=ios||mobile&&memory<=2;
+  const analysisLimit=fastMobile?30:memory<=2?90:mobile||memory<=4?180:300;
   const canFull=duration=>!!analysis&&Number.isFinite(duration)&&duration>=.4&&duration<=analysisLimit;
   const needsUpgrade=(data,duration)=>!!data&&data.analysisMode==='duration-unknown'&&canFull(duration);
   let profileBusy=false,analysisStage='idle';
@@ -52,7 +55,7 @@
   // The next deck must use exactly the same correction as the main player.
   function gainFor(selected){if(pure)return 1;const data=selected&&cache.get(selected);return Number.isFinite(data?.gain)?data.gain:null}
   function peakFor(selected){const data=selected&&cache.get(selected);return !pure&&Number.isFinite(data?.truePeakDb)?10**(data.truePeakDb/20)*data.gain:null}
-  async function decodeAnalysis(selected,duration,valid){
+  async function decodeAnalysis(selected,duration,valid,onLoudness){
    const started=now();if(!valid())abortAnalysis();analysisStage='decode';
    const full=canFull(duration)&&!d.hidden;
    const context=full?new Offline(2,1,48000):new Offline(1,1,16000);
@@ -65,12 +68,13 @@
    if(full&&Number.isFinite(data?.peakDb)&&analysis.truePeak&&analysis.protect){
     analysisStage='peak';try{const peak=await analysis.truePeak(decoded,data.peakDb,checkpoint);data=analysis.protect(data,peak)}catch(error){if(error?.name==='AbortError')throw error}
    }
-   if(data)data={...data,analysisMode:data.method==='gated-lufs'?'full':!Number.isFinite(duration)?'duration-unknown':full?'measurement-fallback':'duration-limit'};
-   if(analysis&&!d.hidden&&!profiles.has(selected)){analysisStage='profile';try{const p=await (analysis.profileAsync?analysis.profileAsync(decoded,checkpoint):analysis.profile(decoded));if(!valid())abortAnalysis();profiles.set(selected,p)}catch(error){if(error?.name==='AbortError')throw error;perf.profileErrors++}}
+   if(data)data={...data,analysisMode:data.method==='gated-lufs'?'full':!Number.isFinite(duration)?'duration-unknown':full?'measurement-fallback':fastMobile?'mobile-fast':'duration-limit'};
+   if(fastMobile&&data&&valid())onLoudness?.(data);
+   if(analysis&&!d.hidden&&!profiles.has(selected)){analysisStage='profile';try{const p=await (analysis.profileAsync?analysis.profileAsync(decoded,checkpoint,{lightweight:fastMobile}):analysis.profile(decoded,{lightweight:fastMobile}));if(!valid())abortAnalysis();profiles.set(selected,p)}catch(error){if(error?.name==='AbortError')throw error;perf.profileErrors++}}
    if(!valid())abortAnalysis();perf.completed++;perf.lastMs=now()-started;return data;
   }
   async function prepareProfile(selected,duration){
-   if(pure||!Offline||profileBusy||busy||bridge?.isDecoding?.()||d.hidden||!selected||(cache.has(selected)&&!needsUpgrade(cache.get(selected),duration))||selected.size>MAX_BYTES||(Number.isFinite(duration)&&duration>MAX_SECONDS))return;
+   if(pure||!gainAvailable()||!Offline||profileBusy||busy||bridge?.isDecoding?.()||d.hidden||!selected||(cache.has(selected)&&!needsUpgrade(cache.get(selected),duration))||selected.size>MAX_BYTES||(Number.isFinite(duration)&&duration>MAX_SECONDS))return;
    profileBusy=true;const version=generation;
    const valid=()=>!pure&&!d.hidden&&(generation===version||file()===selected);
    try{const data=await decodeAnalysis(selected,duration,valid);cache.set(selected,data)}
@@ -194,7 +198,7 @@
      if(Number.isFinite(rmsDb))data={rmsDb,gain:10**(clamp(TARGET-rmsDb,MIN_DB,0)/20),method:'rms',sampled:true,analysisMode:'file-limit'};
      cache.set(selected,data);
     }else{
-    data=await decodeAnalysis(selected,audio.duration,()=>version===generation&&!pure&&file()===selected&&!d.hidden);cache.set(selected,data);}
+    data=await decodeAnalysis(selected,audio.duration,()=>version===generation&&!pure&&file()===selected&&!d.hidden,early=>{if(version===generation&&gainAvailable()&&file()===selected){result=early;changeGain(early.gain,true);emit()}});cache.set(selected,data);}
    }catch(error){if(error?.name==='AbortError'){perf.cancelled++;if(version===generation&&!pure&&file()===selected){phase='waiting';emit()}}else if(version===generation){data=cached?{...cached,analysisMode:'measurement-fallback'}:null;cache.set(selected,data)}}
    finally{busy=false;analysisStage='idle';if(phase!=='waiting'||version!==generation)finish(data,selected,version);if(pending){pending=false;analyse()}}
   }
@@ -232,7 +236,7 @@
   audio.addEventListener('loadedmetadata',()=>sync());
   audio.addEventListener('playing',()=>sync());
   d.addEventListener('visibilitychange',()=>{if(!d.hidden)sync()});
-  w.SEYVEO_ADAPTIVE_SOUND=Object.freeze({state,setPure,baseVolume:()=>base,profileFor,prepareProfile,gainFor,peakFor,isAnalysisBusy:()=>busy||profileBusy,syncSource:()=>sync(),setBaseVolume,setMixGain,beginHandoff,endHandoff,mixLevel,setFade,setVoiceDuck,playSmooth,pauseSmooth,resetTransportForSource,isPausing:()=>pausing,diagnostics:()=>({transport,pausing,startPending,voiceDuck,analysisLimit,performance:{...perf,stage:analysisStage,budgetMs,busy:busy||profileBusy},profile:lastFile?profiles.get(lastFile)||null:null})});
+  w.SEYVEO_ADAPTIVE_SOUND=Object.freeze({state,setPure,baseVolume:()=>base,profileFor,prepareProfile,gainFor,peakFor,isAnalysisBusy:()=>busy||profileBusy,syncSource:()=>sync(),setBaseVolume,setMixGain,beginHandoff,endHandoff,mixLevel,setFade,setVoiceDuck,playSmooth,pauseSmooth,resetTransportForSource,isPausing:()=>pausing,diagnostics:()=>({transport,pausing,startPending,voiceDuck,analysisLimit,fastMobile,performance:{...perf,stage:analysisStage,budgetMs,busy:busy||profileBusy},profile:lastFile?profiles.get(lastFile)||null:null})});
   sync(true);
  }
  return {estimate,install};

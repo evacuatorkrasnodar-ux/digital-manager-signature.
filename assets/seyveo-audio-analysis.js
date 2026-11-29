@@ -147,7 +147,7 @@
   return {bpm:60/p,tempoConfidence,confidence,period:p,phase:((origin+phase)%p+p)%p,peaks:hits.length,
    coherence:contrast,gridMode:'tracked',gridRms:rms,coverage:Math.min(a.coverage,b.coverage),gridSpan:(hi-lo)*dt};
  }
- function* beatGrid(data,rate,from,to,edge){
+ function* beatGrid(data,rate,from,to,edge,lightweight=false){
   const hop=Math.max(1,Math.round(rate*.01)),dt=hop/rate,step=Math.max(1,Math.floor(rate/12000)),bands=[[],[],[],[]];
   let sub=0,sub2=0,low=0,mid=0,prior=[0,0,0,0];
   const alpha=1-Math.exp(-2*Math.PI*180*step/rate),beta=1-Math.exp(-2*Math.PI*1800*step/rate),gamma=1-Math.exp(-2*Math.PI*85*step/rate);
@@ -190,7 +190,7 @@
   const candidates=[];for(let l=min;l<=max;l++)if(scores[l]>=scores[l-1]&&scores[l]>=scores[l+1])candidates.push(l);
   candidates.sort((a,b)=>scores[b]-scores[a]);
   let best=null,estimated=null;
-  for(const lag of candidates.slice(0,6)){
+  for(const lag of candidates.slice(0,lightweight?3:6)){
    const y=scores[lag],den=scores[lag-1]-2*y+scores[lag+1],refine=den<0?clamp(.5*(scores[lag-1]-scores[lag+1])/den,-.5,.5):0;
    const period=(lag+refine)*dt;
    for(const {x,raw,avg} of signals){
@@ -217,7 +217,7 @@
     if(halves.every(h=>h.peaks>=6)&&(!best||confidence>best.confidence))best=grid;
     // Prefer a validated local fit only if it improves the conservative score.
     // A fit cannot beat the existing score if its tempo bound is lower.
-    const tracked=(!best||tempoConfidence>best.confidence)?yield* localGrid(raw,dt,from/rate,period,edge,tempoConfidence):null;
+    const tracked=(!lightweight||tempoConfidence>=.45)&&(!best||tempoConfidence>best.confidence)?yield* localGrid(raw,dt,from/rate,period,edge,tempoConfidence):null;
     if(tracked&&(!best||tracked.confidence>best.confidence))best=tracked;
    }
   }
@@ -239,15 +239,16 @@
   }
   return all.sort((a,b)=>b.score-a.score);
  }
- function* tonalProfile(buffer,from,to){
+ function* tonalProfile(buffer,from,to,lightweight=false){
   const rate=buffer.sampleRate,step=Math.max(1,Math.floor(rate/11025)),sr=rate/step,n=4096;
   const data=buffer.getChannelData(0),right=buffer.numberOfChannels>1?buffer.getChannelData(1):null;
   if(to-from<n*step*2)return null;
   const window=Float64Array.from({length:n},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/(n-1)));
   const notes=Array.from({length:52},(_,i)=>{const midi=36+i,f=440*2**((midi-69)/12);return {midi,coeff:[-.25,0,.25].map(d=>2*Math.cos(2*Math.PI*f*2**(d/12)/sr))}});
   const frames=[],total=new Float64Array(12);
-  for(let k=0;k<16;k++){
-   const offset=from+Math.floor((to-from-n*step)*k/15),x=new Float64Array(n);
+  const frameCount=lightweight?12:16;
+  for(let k=0;k<frameCount;k++){
+   const offset=from+Math.floor((to-from-n*step)*k/(frameCount-1)),x=new Float64Array(n);
    // Pick the stronger channel for each tonal frame: a mono sum can
    // cancel out-of-phase musical content in stereo masters.
    let channel=data;
@@ -313,7 +314,8 @@
   const trim=Math.max(0,seconds-.15);
   return {duration:n/rate,seconds:trim,end:n/rate-trim};
  }
- function* profileSteps(buffer){
+ function* profileSteps(buffer,options={}){
+  const lightweight=!!options.lightweight;
   if(!buffer||!buffer.length||!buffer.sampleRate)return null;
   const rate=buffer.sampleRate,left=buffer.getChannelData(0),right=buffer.numberOfChannels>1?buffer.getChannelData(1):null;
   const tailSilence=yield* tailSilenceSteps(buffer);
@@ -324,12 +326,12 @@
    let a=0,b=0;for(let i=from;i<to;i+=256){a+=left[i]**2;b+=right[i]**2}
    return b>a?right:left;
   }
-  const head=yield* beatGrid(stronger(0,headEnd),rate,0,headEnd,'head');
-  const tail=yield* beatGrid(stronger(tailStart,tailEnd),rate,tailStart,tailEnd,'tail');
+  const head=yield* beatGrid(stronger(0,headEnd),rate,0,headEnd,'head',lightweight);
+  const tail=yield* beatGrid(stronger(tailStart,tailEnd),rate,tailStart,tailEnd,'tail',lightweight);
   const best=[head,tail].filter(Boolean).sort((a,b)=>(b.tempoConfidence??0)-(a.tempoConfidence??0))[0];
   const bpm=best?.bpm??null;
-  const keyHead=yield* tonalProfile(buffer,0,headEnd);
-  const keyTail=yield* tonalProfile(buffer,tailStart,tailEnd);
+  const keyHead=yield* tonalProfile(buffer,0,headEnd,lightweight);
+  const keyTail=yield* tonalProfile(buffer,tailStart,tailEnd,lightweight);
   const key=keyHead&&keyTail&&keyHead.root!==null&&keyHead.root===keyTail.root&&keyHead.mode===keyTail.mode
    ?{root:keyHead.root,mode:keyHead.mode,confidence:Math.min(keyHead.confidence,keyTail.confidence)}:null;
   // A dominant pitch is not a musical key. Retain null when no key is established.
@@ -366,8 +368,8 @@
  function drain(iterator){let v;do{v=iterator.next()}while(!v.done);return v.value}
  async function cooperative(iterator,checkpoint){let v;do{v=iterator.next();if(!v.done)await checkpoint()}while(!v.done);return v.value}
  const measure=buffer=>drain(measureSteps(buffer));
- const profile=buffer=>drain(profileSteps(buffer));
+ const profile=(buffer,options)=>drain(profileSteps(buffer,options));
  const measureAsync=(buffer,checkpoint)=>cooperative(measureSteps(buffer),checkpoint);
- const profileAsync=(buffer,checkpoint)=>cooperative(profileSteps(buffer),checkpoint);
+ const profileAsync=(buffer,checkpoint,options)=>cooperative(profileSteps(buffer,options),checkpoint);
  return {measure,profile,measureAsync,profileAsync,transition,beatPlan,beatError,harmony,truePeak,protect,tailSilence:buffer=>drain(tailSilenceSteps(buffer))};
 });

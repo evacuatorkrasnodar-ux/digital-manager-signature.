@@ -11,14 +11,14 @@
  const ios=/iPhone|iPad|iPod/i.test(w.navigator.userAgent||'')||(w.navigator.platform==='MacIntel'&&w.navigator.maxTouchPoints>1);
  let nativeGain=false;try{const v=host.volume;host.volume=.5;nativeGain=Math.abs(host.volume-.5)<.01;host.volume=v}catch{}
  const needsGraph=ios||!nativeGain;
- if(!needsGraph||!C){w.SEYVEO_MOBILE_AUDIO=Object.freeze({needsGraph,available:false,active:()=>false});return}
+ if(!needsGraph||!C){w.SEYVEO_MOBILE_AUDIO=Object.freeze({needsGraph,available:false,active:()=>false,diagnostics:()=>({reason:needsGraph?'no-context':'native-volume'})});return}
  const proto=w.HTMLMediaElement.prototype;
  const keys=['src','currentSrc','currentTime','duration','paused','ended','error','readyState','seeking','playbackRate','buffered','seekable','networkState','muted','defaultPlaybackRate'];
  const descriptors=Object.fromEntries(keys.map(k=>[k,Object.getOwnPropertyDescriptor(proto,k)]).filter(x=>x[1]?.get));
  const raw={play:host.play.bind(host),pause:host.pause.bind(host),load:host.load.bind(host),get:host.getAttribute.bind(host),remove:host.removeAttribute.bind(host)};
  const getRaw=k=>descriptors[k]?.get.call(host);
  const setRaw=(k,v)=>descriptors[k]?.set?.call(host,v);
- let ctx=null,local=null,node=null,gain=null,routed=false,gestureAt=0,watch=0;
+ let ctx=null,local=null,node=null,gain=null,routed=false,gestureAt=0,watch=0,resuming=null,routeEpoch=0,reason='awaiting-gesture',fallbacks=0;
  const events=['loadstart','loadedmetadata','loadeddata','durationchange','canplay','canplaythrough','play','playing','pause','ended','timeupdate','seeking','seeked','waiting','stalled','suspend','emptied','error','progress','ratechange','volumechange','abort'];
  const emit=()=>d.dispatchEvent(new w.CustomEvent('seyveo:audio-route'));
  const isLocal=src=>typeof src==='string'&&src.indexOf('blob:')===0;
@@ -27,44 +27,53 @@
   if(!local)return;
   try{local.pause();local.removeAttribute('src');local.load()}catch{}
  }
- function directFallback(){
+ function directFallback(why='fallback',restorePlayback=true){
   if(!routed)return;
+  reason=why;fallbacks++;++routeEpoch;resuming=null;
   const src=local.getAttribute('src'),pos=local.currentTime,playing=!local.paused&&!local.ended;
   stopWatch();routed=false;dropLocal();
   if(src){if(pos>0)host.addEventListener('loadedmetadata',function restore(){try{setRaw('currentTime',Math.min(pos,Math.max(0,getRaw('duration')-.05)))}catch{}},{once:true});setRaw('src',src)}
   emit();
-  if(playing&&src){try{Promise.resolve(raw.play()).catch(()=>{})}catch{}}
+  if(restorePlayback&&playing&&src){try{Promise.resolve(raw.play()).catch(()=>{})}catch{}}
  }
  function wake(){
-  if(!ctx||ctx.state==='running')return;
-  try{Promise.resolve(ctx.resume()).catch(()=>{if(routed)directFallback()})}catch{if(routed)directFallback()}
-  stopWatch();watch=w.setTimeout(()=>{if(routed&&ctx.state!=='running')directFallback()},1800);
+  if(!ctx)return;
+  if(ctx.state==='running'){stopWatch();resuming=null;if(routed)reason='web-audio';return}
+  if(resuming)return;
+  const epoch=routeEpoch,context=ctx;
+  let p;
+  try{p=Promise.resolve(context.resume())}catch{if(routed)directFallback('resume-error');return}
+  resuming=p;
+  p.then(()=>{if(resuming===p)resuming=null;if(epoch===routeEpoch&&routed&&context.state==='running'){reason='web-audio';stopWatch();emit()}},()=>{if(resuming===p)resuming=null;if(epoch===routeEpoch&&routed)directFallback('resume-rejected')});
+  if(!watch)watch=w.setTimeout(()=>{watch=0;if(epoch===routeEpoch&&routed&&context.state!=='running')directFallback('resume-timeout')},3500);
  }
  function setup(){
   if(ctx&&local&&gain)return true;
   try{
-   ctx=new C();local=new w.Audio();local.preload='metadata';
+   ctx=new C();local=new w.Audio();local.preload='auto';local.playsInline=true;
    gain=ctx.createGain();node=ctx.createMediaElementSource(local);node.connect(gain);gain.connect(ctx.destination);
    for(const name of events)local.addEventListener(name,()=>{if(routed)host.dispatchEvent(new w.Event(name))});
-   ctx.addEventListener('statechange',()=>{if(!routed)return;if(ctx.state==='running'){stopWatch();return}if(!local.paused){if(d.hidden)directFallback();else wake()}});
+   ctx.addEventListener('statechange',()=>{if(!routed)return;if(ctx.state==='running'){reason='web-audio';stopWatch();return}if(!local.paused){if(d.hidden)directFallback('background-interruption');else wake()}});
    return true;
-  }catch{try{ctx?.close()?.catch(()=>{})}catch{}ctx=null;local=null;node=null;gain=null;return false}
+  }catch{reason='setup-failed';try{ctx?.close()?.catch(()=>{})}catch{}ctx=null;local=null;node=null;gain=null;return false}
  }
  function prepare(){
   if(routed){wake();return true}
   const src=raw.get('src');
   const recent=Date.now()-gestureAt<900||w.navigator.userActivation?.isActive;
-  if(!isLocal(src)||!recent||d.hidden)return false;
+  if(!isLocal(src)){reason='non-local';return false}if(d.hidden){reason='background';return false}if(!recent){if(!fallbacks)reason='awaiting-gesture';return false}
   if(!setup())return false;
   const pos=getRaw('currentTime')||0;
-  routed=true;
+  routed=true;++routeEpoch;reason='starting-context';
+  // Resume inside the original trusted gesture before touching media sources.
+  wake();if(!routed)return false;
   raw.pause();raw.remove('src');raw.load();
   if(pos>0)local.addEventListener('loadedmetadata',()=>{if(routed&&local.getAttribute('src')===src)try{local.currentTime=Math.min(pos,Math.max(0,local.duration-.05))}catch{}},{once:true});
-  local.src=src;wake();emit();return routed;
+  local.src=src;emit();return routed;
  }
  function assign(src){
   if(routed&&isLocal(src)&&ctx?.state==='running'&&!d.hidden){local.src=src;return}
-  if(routed){routed=false;stopWatch();dropLocal()}
+  if(routed){routed=false;++routeEpoch;resuming=null;stopWatch();dropLocal();reason=isLocal(src)?'context-not-ready':'non-local'}
   setRaw('src',src);emit();
  }
  const own={};
@@ -76,7 +85,7 @@
   play:{configurable:true,value:function(){
    prepare();if(!routed)return raw.play();
    const selected=local.getAttribute('src');
-   const retry=error=>{if(!routed||local.getAttribute('src')!==selected)throw error;directFallback();return raw.play()};
+   const retry=error=>{if(!routed||local.getAttribute('src')!==selected)throw error;directFallback('local-play-rejected',false);return raw.play()};
    try{return Promise.resolve(local.play()).catch(retry)}catch(error){return retry(error)}
   }},
   pause:{configurable:true,value:function(){return routed?local.pause():raw.pause()}},
@@ -84,7 +93,7 @@
   getAttribute:{configurable:true,value:function(k){return routed&&String(k).toLowerCase()==='src'?local.getAttribute(k):raw.get(k)}},
   removeAttribute:{configurable:true,value:function(k){return routed&&String(k).toLowerCase()==='src'?local.removeAttribute(k):raw.remove(k)}}
  });
- try{Object.defineProperties(host,own)}catch{for(const k of Object.keys(own))try{delete host[k]}catch{}w.SEYVEO_MOBILE_AUDIO=Object.freeze({needsGraph,available:false,active:()=>false});return}
+ try{Object.defineProperties(host,own)}catch{for(const k of Object.keys(own))try{delete host[k]}catch{}w.SEYVEO_MOBILE_AUDIO=Object.freeze({needsGraph,available:false,active:()=>false,diagnostics:()=>({reason:'bridge-install-failed'})});return}
  for(const name of events)host.addEventListener(name,e=>{if(routed&&e.isTrusted)e.stopImmediatePropagation()},true);
  for(const name of ['pointerdown','touchend','click','keydown'])d.addEventListener(name,()=>{gestureAt=Date.now();if(routed&&ctx?.state!=='running')wake()},{capture:true,passive:true});
  d.addEventListener('visibilitychange',()=>{if(routed&&!d.hidden&&!local.paused)wake()});
@@ -144,5 +153,5 @@
  }
  function deckGain(deck,value){const entry=secondary.get(deck);if(!entry||ctx?.state!=='running')return false;entry.level.gain.value=Math.min(1,Math.max(0,value));return true}
  function releaseDeck(deck){const entry=secondary.get(deck);if(!entry)return;secondary.delete(deck);try{entry.source?.disconnect()}catch{}try{entry.level.disconnect()}catch{}}
- w.SEYVEO_MOBILE_AUDIO=Object.freeze({needsGraph,available:true,active:()=>routed,ready:()=>routed&&ctx?.state==='running',diagnostics:()=>({sampleRate:routed?ctx?.sampleRate??null:null,contextState:routed?ctx?.state??null:null}),prepare,isDecoding:()=>decodeBusy,setGain(v,immediate=false){if(!routed||!gain)return false;const target=Math.min(1,Math.max(0,v)),param=gain.gain;try{const now=ctx.currentTime;param.cancelScheduledValues(now);if(immediate||ctx.state!=='running')param.setValueAtTime(target,now);else param.setTargetAtTime(target,now,.006)}catch{param.value=target}return true},createDeck,prepareMixBuffer,createBufferDeck,deckGain,releaseDeck});
+ w.SEYVEO_MOBILE_AUDIO=Object.freeze({needsGraph,available:true,active:()=>routed,ready:()=>routed&&ctx?.state==='running',diagnostics:()=>({sampleRate:routed?ctx?.sampleRate??null:null,contextState:ctx?.state??null,reason,fallbacks}),prepare,isDecoding:()=>decodeBusy,setGain(v,immediate=false){if(!routed||!gain)return false;const target=Math.min(1,Math.max(0,v)),param=gain.gain;try{const now=ctx.currentTime;param.cancelScheduledValues(now);if(immediate||ctx.state!=='running')param.setValueAtTime(target,now);else param.setTargetAtTime(target,now,.006)}catch{param.value=target}return true},createDeck,prepareMixBuffer,createBufferDeck,deckGain,releaseDeck});
 })(window);

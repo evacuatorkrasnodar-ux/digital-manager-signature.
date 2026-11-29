@@ -36,7 +36,7 @@ function rows(){
  return [
  ['Воспроизведение',[
  ['Источник',source],['Запись',x.title||'—'],['Состояние',e.pausing?'Затухание':e.startPending?'Запуск':m.playing?'Воспроизводится':m.loaded>0?'Пауза':'Ожидание'],
- ['Аудиодорожки SEYVEO',x.activeDecks??'—'],['Вывод',route],['Громкость пользователя',pct(engine?.baseVolume?.())],['Плавный старт / пауза',pct(e.transport)],['Приглушение речи',pct(e.voiceDuck)]]],
+ ['Аудиодорожки SEYVEO',x.activeDecks??'—'],['Вывод',route],['Маршрут Web Audio',({ 'awaiting-gesture':'Ожидает нажатия Play','native-volume':'Системная регулировка','no-context':'Нет AudioContext','setup-failed':'Ошибка создания графа','bridge-install-failed':'Ошибка подключения графа','starting-context':'Запуск графа','web-audio':'Активен','resume-error':'Ошибка запуска контекста','resume-rejected':'Запуск контекста отклонён','resume-timeout':'Превышено время запуска','background-interruption':'Прерывание в фоне','context-not-ready':'Контекст не готов','non-local':'Системный источник','local-play-rejected':'Запуск дорожки отклонён'})[graph.reason]||'—'],['Состояние контекста',graph.contextState||'—'],['Возврат к системному выводу',graph.fallbacks??'—'],['Громкость пользователя',pct(engine?.baseVolume?.())],['Плавный старт / пауза',pct(e.transport)],['Приглушение речи',pct(e.voiceDuck)]]],
  ['Hi-Res Intelligence',[
  ['Формат источника',q?.format||(quality.radio?'Радио':quality.pending?'Анализ…':'Не определён')],
  ['Класс источника',q?(q.hiRes?'Hi-Res (параметры файла)':q.lossless?'Lossless':'С потерями'):'—'],
@@ -48,7 +48,7 @@ function rows(){
  ['Фактические параметры ЦАП','Не доступны браузеру'],['Bit-perfect','Не подтверждён']]],
  ['Анализ записи',[
  ['Adaptive Sound',phases[a.phase]||'—'],['Метод',a.phase==='active'?(a.method==='gated-lufs'?'Оценка LUFS':a.sampled?'Выборочный RMS':'RMS'):'—'],
- ['Громкость',Number.isFinite(a.lufs)?fmt(a.lufs,'LUFS'):fmt(a.rmsDb,'dBFS RMS')],['Пик отсчётов',fmt(a.peakDb,'dBFS')],['Объём анализа',({full:'Полный PCM · 48 кГц', 'duration-unknown':'Предварительный · длительность неизвестна','duration-limit':'RMS · лимит длительности','file-limit':'Выборочный RMS · лимит файла','measurement-fallback':'RMS · полное измерение недоступно'})[a.analysisMode]||'—'],['Коррекция',fmt(a.attenuationDb,'дБ',0)],['Темп (оценка)',fmt(p.bpm,'BPM',0)],['Уверенность темпа',pct(p.tempoConfidence)],['Уверенность сетки ударов',pct(p.confidence)],['Лимит полного анализа',fmt(e.analysisLimit,'с',0)]]],
+ ['Громкость',Number.isFinite(a.lufs)?fmt(a.lufs,'LUFS'):fmt(a.rmsDb,'dBFS RMS')],['Пик отсчётов',fmt(a.peakDb,'dBFS')],['Объём анализа',({full:'Полный PCM · 48 кГц', 'duration-unknown':'Предварительный · длительность неизвестна','duration-limit':'RMS · лимит длительности','mobile-fast':'RMS · быстрый мобильный анализ','file-limit':'Выборочный RMS · лимит файла','measurement-fallback':'RMS · полное измерение недоступно'})[a.analysisMode]||'—'],['Коррекция',fmt(a.attenuationDb,'дБ',0)],['Темп (оценка)',fmt(p.bpm,'BPM',0)],['Уверенность темпа',pct(p.tempoConfidence)],['Уверенность сетки ударов',pct(p.confidence)],['Лимит полного анализа',fmt(e.analysisLimit,'с',0)]]],
  ['True Peak Protection',[
  ['Режим',a.pure?'Без коррекции':Number.isFinite(a.truePeakDb)?'Оценка 4× · статическая коррекция':a.phase==='analysing'?'Анализ…':a.analysisMode&&a.analysisMode!=='full'?'Недоступно в режиме RMS':'Межотсчётный пик не измерен'],
  ['Исходный True Peak (оценка)',fmt(a.truePeakDb,'dBTP')],['Частота анализа',fmt(a.truePeakRate?a.truePeakRate/1000:null,'кГц',0)],
@@ -67,7 +67,7 @@ function rows(){
  ['Adaptive Mix',mixPhases[x.mixPhase]||'—'],['Следующий трек',preloadPhases[x.preload]||'—'],['Начато',c.mixStarted??'—'],['Завершено',c.mixCompleted??'—'],['Прервано (в т.ч. вручную)',c.mixInterrupted??'—'],['Тишина в конце текущей записи',fmt(p.tailSilence?.seconds,'с',1)],['Переходов без хвостовой тишины',c.tailSkipped??'—'],['Убрано хвостовой тишины',fmt(c.tailSeconds,'с',1)],['Ожидания данных во время Mix',c.overlapWaits??'—'],['Ожидания основной дорожки',c.handoffWaits??'—'],['Повторные попытки передачи',c.handoffRetries??'—'],['Превышения времени передачи',c.handoffTimeouts??'—'],['Макс. время передачи',fmt(c.handoffMaxMs,'мс',0)],['Макс. расхождение при передаче',fmt(c.handoffMaxOffsetMs,'мс',1)]]],
  ['Производительность · анализ',[
  ['Этап',({idle:'Ожидание',decode:'Декодирование',loudness:'LUFS',peak:'True Peak',profile:'Ритм и гармония',sample:'Выборочный RMS'})[perf.stage]||'—'],
- ['Бюджет порции вычислений',fmt(perf.budgetMs,'мс',0)],['Макс. измеренная порция',fmt(perf.maxSliceMs,'мс',1)],
+ ['Профиль устройства',e.fastMobile?'Мобильный быстрый':'Стандартный'],['Бюджет порции вычислений',fmt(perf.budgetMs,'мс',0)],['Макс. измеренная порция',fmt(perf.maxSliceMs,'мс',1)],
  ['Передач управления интерфейсу',perf.yields??'—'],['Последний полный цикл анализа',fmt(Number.isFinite(perf.lastMs)?perf.lastMs/1000:null,'с',2)],
  ['Завершено циклов',perf.completed??'—'],['Отменено устаревших циклов',perf.cancelled??'—'],['Ошибки анализа ритма / гармонии',perf.profileErrors??'—'],['Использовано результатов из кэша',perf.cacheHits??'—']]],
  ['Стабильность · сеанс страницы',[
@@ -92,7 +92,7 @@ function refresh(){if(visible()){render();if(!timer)timer=setInterval(()=>{if(vi
 const observer=new MutationObserver(refresh);
 for(const el of [panel,page,document.getElementById('manageOverview'),document.getElementById('seyveoCleanDetail')].filter(Boolean))observer.observe(el,{attributes:true,attributeFilter:['hidden']});
 document.addEventListener('visibilitychange',refresh);
-copy.addEventListener('click',async()=>{render();try{await navigator.clipboard.writeText('SEYVEO Sound Lab\n'+report);notice.textContent='Отчёт скопирован.'}catch{notice.textContent='Копирование недоступно. Можно выделить показания вручную.'}});
+copy.addEventListener('click',async()=>{render();try{await navigator.clipboard.writeText('SEYVEO Sound Lab · mobile-route-v15\n'+report);notice.textContent='Отчёт скопирован.'}catch{notice.textContent='Копирование недоступно. Можно выделить показания вручную.'}});
 function mountInPlayer(host){
  if(!host)return false;
  mountedInPlayer=true;host.append(panel);panel.hidden=false;refresh();return true;
