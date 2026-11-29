@@ -2291,6 +2291,10 @@ html:root[data-theme="dark"] body main #sayviHistory .history-head > :is(#sayviH
  html body main #sayviHistory .history-head > :is(#sayviHistorySelectAll,#sayviHistoryDone):not([hidden]){font-size:12px!important;}
  html body main #sayviHistory.sv-history-selecting .history-head strong{font-size:17px!important;}
 }
+/* Empty history is a quiet, centered destination, never an editing screen. */
+html body main #sayviHistory #sayviHistoryList:has(> .history-empty:only-child){justify-content:center;}
+html body main #sayviHistory #sayviHistoryList > .history-empty:only-child{margin:0 auto!important;padding:0 12px 8vh;max-width:320px;}
+html body main #sayviHistory .sv-history-menu button:disabled{opacity:.35!important;pointer-events:none!important;}
 </style>
 </head>
 <body>
@@ -2329,7 +2333,7 @@ html:root[data-theme="dark"] body main #sayviHistory .history-head > :is(#sayviH
   <div class="history-head"><button id="sayviHistoryClose" type="button" aria-label="Назад в чат" title="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg></button><button id="sayviHistorySelectAll" type="button" hidden>Выбрать все</button><strong>История</strong><button id="sayviHistoryDone" type="button" hidden>Готово</button><button id="sayviHistoryMenuButton" type="button" aria-label="Меню истории" aria-expanded="false" aria-controls="sayviHistoryMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>
   <div id="sayviHistoryMenu" class="sv-history-menu" hidden>
    <button id="sayviHistoryFind" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m16 16 4.2 4.2"/></svg><span>Найти</span></button>
-   <button id="sayviHistorySelect" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="m7.7 12 2.8 2.8 5.8-5.8"/></svg><span>Выбрать</span></button>
+   <button id="sayviHistorySelect" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="m7.7 12 2.8 2.8 5.8-5.8"/></svg><span>Выбрать разговоры</span></button>
    <button id="sayviHistoryClear" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M9 6.5V4h6v2.5M6.6 6.5l.9 13h9l.9-13M10 10.5v5.5M14 10.5v5.5"/></svg><span>Очистить историю</span></button>
   </div>
   
@@ -2721,7 +2725,8 @@ html:root[data-theme="dark"] body main #sayviHistory .history-head > :is(#sayviH
   historySelectAll.setAttribute('aria-pressed',String(allSelected));
  }
  function setHistorySelectionMode(enabled){
-  historySelectionMode=!!enabled;historySelection.clear();
+  enabled=!!enabled&&visibleHistoryConversations().length>0;
+  historySelectionMode=enabled;historySelection.clear();
   historySelectionBar.hidden=!enabled;
   historyPanel.classList.toggle('sv-history-selecting',!!enabled);
   historySelectAll.hidden=!enabled;
@@ -2739,7 +2744,9 @@ html:root[data-theme="dark"] body main #sayviHistory .history-head > :is(#sayviH
    input.value='';updateControls();status.textContent='';
   }
   archive=archive.filter(item=>!ids.has(item.id));
-  persist();closeHistoryActions();renderHistory();
+  persist();closeHistoryActions();
+  if(!conversationsForHistory().length){historySearchBar.hidden=true;historySearch.value='';setHistorySelectionMode(false);}
+  else renderHistory();
  }
  historyMenuButton.addEventListener('click',event=>{
   event.stopPropagation();closeHistoryActions();
@@ -2817,6 +2824,12 @@ html:root[data-theme="dark"] body main #sayviHistory .history-head > :is(#sayviH
   historyList.replaceChildren();
   const query=historySearch.value.trim().toLocaleLowerCase('ru');
   const items=visibleHistoryConversations();
+  const hasHistory=conversationsForHistory().length>0;
+  historyMenuButton.hidden=historySelectionMode||!hasHistory;
+  document.getElementById('sayviHistoryFind').disabled=!hasHistory;
+  document.getElementById('sayviHistorySelect').disabled=!items.length;
+  document.getElementById('sayviHistoryClear').disabled=!hasHistory;
+  if(!items.length&&historySelectionMode){setHistorySelectionMode(false);return;}
   if(!items.length){
    emptyHistory(query?'Ничего не найдено':'Пока нет разговоров',query?'Попробуйте другой запрос.':'Ваши беседы с Сэйви будут появляться здесь.');
    return;
@@ -2879,7 +2892,7 @@ html:root[data-theme="dark"] body main #sayviHistory .history-head > :is(#sayviH
  }
  function closeHistory(){setHistorySelectionMode(false);closeHistoryActions();historySearchBar.hidden=true;historySearch.value="";historyPanel.hidden=true;historyTop.setAttribute('aria-expanded','false')}
  function openHistory(){
-  closeMenu();setHistorySelectionMode(false);historySearchBar.hidden=true;historySearch.value='';renderHistory();
+  closeMenu();historySearchBar.hidden=true;historySearch.value='';setHistorySelectionMode(false);
   historyPanel.hidden=false;historyList.scrollTop=0;historyTop.setAttribute('aria-expanded','true');
  }
  historyTop.addEventListener('click',openHistory);
