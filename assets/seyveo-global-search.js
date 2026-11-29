@@ -312,6 +312,7 @@ function render(){
  if(!raw){
   preparedPlan=null;
   const ctx=searchContext();
+  if(ctx.kind==='music')return;
   results.append(note(ctx.kind==='documents'
    ?'Поиск по текущим документам. Уже открытый архив остаётся разблокированным.'
    :ctx.kind==='music'
@@ -422,11 +423,12 @@ function open(){
  previousOverflow=document.body.style.overflow;
  document.body.style.overflow='hidden';
  field.value='';
- field.placeholder=radioContext()?'Поиск радиостанций':'Спроси или найди...';
- field.setAttribute('aria-label',radioContext()?'Поиск радиостанций':'Единый поиск в SEYVEO');
- const radio=radioContext();screen.classList.toggle('sv-search-radio-mode',radio);
+ const radio=radioContext(),music=location.hash==='#sayvi-music'&&!radio;
+ field.placeholder=radio?'Поиск радиостанций':music?'Песня, исполнитель, альбом':'Спроси или найди...';
+ field.setAttribute('aria-label',radio?'Поиск радиостанций':music?'Поиск музыки':'Единый поиск в SEYVEO');
+ screen.classList.toggle('sv-search-radio-mode',radio);screen.classList.toggle('sv-search-music-mode',music);
  const title=screen.querySelector('.sv-search-header h2');if(title)title.textContent=radio?'Поиск радио':'Поиск';
- if(radio){closeButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg>';closeButton.setAttribute('aria-label','Назад к радиостанциям')}
+ if(radio||music){closeButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg>';closeButton.setAttribute('aria-label',radio?'Назад к радиостанциям':'Назад к музыке')}
  else{closeButton.textContent='Отмена';closeButton.removeAttribute('aria-label')}
  render();
  // Focusing within the real tap gesture allows iOS to display the keyboard.
@@ -440,7 +442,7 @@ function close({restoreFocus=false}={}){
  if(vaultSearchTimer!==null){clearTimeout(vaultSearchTimer);vaultSearchTimer=null;}
  preparedPlan=null;
  field.blur();
- screen.hidden=true;screen.classList.remove('sv-search-radio-mode');closeButton.textContent='Отмена';closeButton.removeAttribute('aria-label');
+ screen.hidden=true;screen.classList.remove('sv-search-radio-mode','sv-search-music-mode');closeButton.textContent='Отмена';closeButton.removeAttribute('aria-label');
  document.documentElement.classList.remove('sv-global-search-open');
  document.body.style.overflow=previousOverflow;
  trigger.setAttribute('aria-expanded','false');
