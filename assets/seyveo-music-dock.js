@@ -69,7 +69,8 @@ function init(){
     const variants=[term];if(term==='шамана'||term==='шаман')variants.push('shaman','шаман');if(term==='эда ширана'||term==='эд ширан'||term==='эд ширана')variants.push('ed sheeran','эд ширан');
     // Match whole phrase or known genre tags, never fabricate a mood or a song.
     const normalized=t=>[t.title,t.artist,t.album,t.genre].map(plNorm);
-    found=library.filter(t=>normalized(t).some(v=>variants.some(k=>k.length>=2&&v.includes(k)))||(tags.length&&tags.some(tag=>(t.genreTags||[]).includes(tag))));
+    const matches=variants.map(k=>window.SEYVEO_SEARCH_MATCH?.prepare(k)||((v)=>v.includes(k)?72:0));
+    found=library.filter(t=>normalized(t).some(v=>matches.some(match=>match(v)>=60))||(tags.length&&tags.some(tag=>(t.genreTags||[]).includes(tag))));
    }
    if(!found.length)missing.push(term);else for(const t of found)matches.add(t.artKey);
   }
@@ -834,7 +835,7 @@ html:root.sv-music-screen.sv-music-browse body #sayviMusicPage[data-music-view="
   if(station.stream)return !!window.SEYVEO_MUSIC?.playRadio?.(stations,id);
   return false;
  }
- function localSearch(q){const terms=norm(q).split(/\s+/).filter(Boolean);return stations.filter(s=>s.stream&&terms.every(t=>norm([s.name,s.country,s.city,s.genre,s.quality].join(' ')).includes(t)))}
+ function localSearch(q){const terms=norm(q).split(/\s+/).filter(Boolean),match=window.SEYVEO_SEARCH_MATCH?.prepare(q);return stations.filter(s=>s.stream&&(match&&String(q||'').trim().length>=2?Math.max(match(s.name),match([s.name,s.country,s.city,s.genre,s.quality].join(' '),{fuzzy:false}))>0:terms.every(t=>norm([s.name,s.country,s.city,s.genre,s.quality].join(' ')).includes(t))))}
  const servers=['https://de1.api.radio-browser.info','https://nl1.api.radio-browser.info'];
  async function fetchStations(params,signal){
   for(const base of servers){try{const u=new URL('/json/stations/search',base);for(const [k,v] of Object.entries({hidebroken:'true',order:'clickcount',reverse:'true',limit:'40',...params}))u.searchParams.set(k,v);
