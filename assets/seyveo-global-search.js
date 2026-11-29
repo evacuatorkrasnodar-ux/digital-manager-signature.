@@ -465,12 +465,12 @@ function render(){
     ?'Ищу в текущих документах. Если архив открыт, повторный пароль не нужен.'
     :'Открою документы. Для закрытого архива потребуется пароль.'):
   detected?.action?.startsWith('mail:')?'Ищу в доступной почте. Если сервис не подключён, покажу подключение.':
-  detected?.action==='music:track'?'Если песня загружена в SEYVEO SOUND, включу её в плеере.':
+  detected?.action==='music:track'?'В медиатеке ничего не найдено.':
   detected?.action?.startsWith('connect:')?'Покажу настройки подключения.':
   detected?.action==='web'||detected?.action==='site'?'Поиск покажет доступные источники, а сайт откроется по твоему выбору.':
   detected?.action==='ask'?'Сэйви уже определяет тему. Ответ начнётся после отправки вопроса.':
   'Сэйви подбирает подходящее действие. Отправь запрос для выполнения.';
- if(!liveMatches.length)results.append(note(routeLabel,'sv-search-assistant-hint'));
+ if(!liveMatches.length)results.append(note(routeLabel,detected?.action==='music:track'?'sv-search-caption':'sv-search-assistant-hint'));
  if(query.length>=2)appendSearchActions(raw);
  if(query.length>=2){
   // Expensive archive listing starts only after a brief typing pause.
@@ -511,6 +511,11 @@ async function submitSearch(){
   }
  }
  if(planned?.action==='music:track'&&!/^(?:включи|включить|поставь|поставить|проиграй|послушай|запусти|слушать)\s/u.test(withoutWake(raw))&&liveMatches.some(x=>x.action.startsWith('music-index:'))){results.querySelector('button[data-search-action^="music-index:"]')?.focus({preventScroll:true});return}
+ // A missing local song must not open the player or play an unrelated track.
+ if(planned?.action==='music:track'&&!liveMatches.some(x=>x.action.startsWith('music-index:'))){
+  const next=results.querySelector('button[data-search-action="public-search"]')||results.querySelector('button[data-search-action="ask"]');
+  next?.focus({preventScroll:true});return;
+ }
  if(planned){visit(planned.action,{reveal:planned.reveal===true});return}
  // Exact local record or section can be opened directly, without opening
  // an extra menu. Multiple unrelated matches stay visible for selection.
