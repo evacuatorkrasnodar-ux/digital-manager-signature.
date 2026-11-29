@@ -168,8 +168,16 @@ function itemRow(entry,kind){
  button.setAttribute('aria-label',entry.title+' · '+(entry.meta||'Открыть раздел'));
  const icon=document.createElement('span');icon.className='sv-search-result-symbol';
  icon.setAttribute('aria-hidden','true');
- const glyph=entry.action==='public-search'||entry.action.startsWith('public-source:')?'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c-5 5-5 13 0 18m0-18c5 5 5 13 0 18':entry.action==='ask'||entry.action==='ask-artist'?'M12 3l2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4L12 3Z':entry.action.startsWith('music-suggest:')?'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8v-2a7 5 0 0 1 14 0v2':entry.action.startsWith('music-index:')?'M9 18V5l11-2v13M9 9l11-2M9 18a3 2 0 1 1-6 0 3 2 0 0 1 6 0Zm11-2a3 2 0 1 1-6 0 3 2 0 0 1 6 0Z':entry.action.startsWith('docs:')?'M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6':entry.action.startsWith('mail:')?'M3 5h18v14H3zM3 6l9 7 9-7':entry.action.startsWith('date:')?'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16':entry.action==='tasks'?'M5 6h14M5 12h14M5 18h14':entry.action==='space:notes'?'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5':'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z';
+ const glyph=entry.action==='public-search'||entry.action.startsWith('public-source:')?'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c-5 5-5 13 0 18m0-18c5 5 5 13 0 18':entry.action.startsWith('music-suggest:')?'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8v-2a7 5 0 0 1 14 0v2':entry.action.startsWith('music-index:')?'M9 18V5l11-2v13M9 9l11-2M9 18a3 2 0 1 1-6 0 3 2 0 0 1 6 0Zm11-2a3 2 0 1 1-6 0 3 2 0 0 1 6 0Z':entry.action.startsWith('docs:')?'M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6':entry.action.startsWith('mail:')?'M3 5h18v14H3zM3 6l9 7 9-7':entry.action.startsWith('date:')?'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16':entry.action==='tasks'?'M5 6h14M5 12h14M5 18h14':entry.action==='space:notes'?'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5':'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z';
+ if(entry.action==='ask'||entry.action==='ask-artist'){
+  const mark=document.createElement('span');
+  mark.className='sv-sayvi-symbol';
+  mark.style.width='26px';mark.style.height='26px';
+  icon.style.opacity='1';
+  icon.append(mark);
+ }else{
  icon.innerHTML='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="'+glyph+'"/></svg>';
+ }
  const body=document.createElement('span');body.className='sv-search-result-copy';
  const title=document.createElement('strong');title.textContent=entry.title;
  const detail=document.createElement('small');
