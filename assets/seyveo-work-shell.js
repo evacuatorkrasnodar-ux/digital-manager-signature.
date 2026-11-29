@@ -444,11 +444,11 @@
    const cancel=make('button','sv-task-cancel','Готово');cancel.type='button';
    cancel.setAttribute('aria-label','Завершить выбор дел');
    cancel.addEventListener('click',()=>setMode(''));
-   selectionHead.append(selectAll,cancel);
+   
    moveButton=make('button','sv-task-reschedule','Перенести');moveButton.type='button';moveButton.dataset.svBulkRole='action';
    moveButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="15" rx="3"/><path d="M7.5 3.5v4M16.5 3.5v4M4 10h16M9 15h6m-2-2 2 2-2 2"/></svg><span>Перенести</span>';
    moveButton.addEventListener('click',()=>openBulkDate([...selected]));
-   actionCapsule.append(moveButton,counter,deleteButton);
+   window.SEYVEO_DELETE_STANDARD.mount(selectionHead,cancel,selectAll,counter,deleteButton,moveButton);actionCapsule.classList.add('sv-delete-legacy');
   }
   function paintResults(){
    results.replaceChildren();
@@ -509,7 +509,7 @@
    }
    if(selectAll){
     const hits=matches();
-    selectAll.textContent=hits.length&&hits.every(t=>selected.has(t.id))?'Снять выбор':'Выбрать все';
+    selectAll.textContent=hits.length&&hits.every(t=>selected.has(t.id))?'Снять все':'Выбрать все';
    }
    if(moveButton){
     const activeIds=new Set(getTasks().filter(t=>!t.done).map(t=>t.id));
