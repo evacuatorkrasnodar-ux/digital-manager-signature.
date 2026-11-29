@@ -14,11 +14,11 @@
  const text=(b,pos,length)=>String.fromCharCode(...b.subarray(pos,pos+length));
  const u16=(b,p)=>b[p]|b[p+1]<<8;
  const u32=(b,p)=>(b[p]|b[p+1]<<8|b[p+2]<<16|(b[p+3]<<24))>>>0;
- const result=(format,bits,sampleRate,channels)=>{
+ const result=(format,bits,sampleRate,channels,containerBits=bits)=>{
   if(!Number.isInteger(bits)||!Number.isInteger(sampleRate)||!Number.isInteger(channels)
    ||bits<8||bits>32||sampleRate<8000||sampleRate>384000||channels<1||channels>8)return null;
   const hiRes=bits>=24&&sampleRate>=96000;
-  return Object.freeze({format,bits,sampleRate,channels,hiRes,
+  return Object.freeze({format,bits,containerBits,sampleRate,channels,hiRes,lossless:true,
    detail:bits+'-bit / '+(sampleRate/1000).toLocaleString('en-US',{maximumFractionDigits:2})+' kHz'});
  };
  function flac(b,size){
@@ -46,11 +46,16 @@
    if(id==='fmt '&&length>=16&&start+length<=b.length){
     const kind=u16(b,start),channels=u16(b,start+2),sampleRate=u32(b,start+4);
     const byteRate=u32(b,start+8),blockAlign=u16(b,start+12),bits=u16(b,start+14);
-    // Conservative: linear PCM only, never accept float, codec or extensible
-    // headers without validating the actual subformat / valid-bit depth.
-    if(kind!==1||bits%8||!blockAlign||byteRate!==sampleRate*blockAlign
+    // Extensible WAV: validate the entire PCM GUID, not just its first word.
+    let validBits=bits;
+    if(kind===65534){
+     const pcm=[1,0,0,0,0,0,16,0,128,0,0,170,0,56,155,113];
+     if(length<40||u16(b,start+16)<22||!pcm.every((v,i)=>b[start+24+i]===v))return null;
+     validBits=u16(b,start+18);
+    }else if(kind!==1)return null;
+    if(!validBits||validBits>bits||bits%8||!blockAlign||byteRate!==sampleRate*blockAlign
      ||blockAlign!==channels*(bits/8))return null;
-    fmt=result('WAV',bits,sampleRate,channels);
+    fmt=result('WAV',validBits,sampleRate,channels,bits);
    }
    if(id==='data'&&length>0){
     hasData=true;
@@ -100,9 +105,32 @@
    const kHz=(first.rate/1000).toLocaleString('en-US',{maximumFractionDigits:2});
    return Object.freeze({
     format:'MP3',bits:null,sampleRate:first.rate,channels:first.channels,
-    bitrateKbps:first.bitrate,bitrateScope:'first-frame',hiRes:false,
+    bitrateKbps:first.bitrate,bitrateScope:'first-frame',hiRes:false,lossless:false,
     detail:first.bitrate+' kbps (first frame) / '+kHz+' kHz'
    });
+  }
+  return null;
+ }
+ function aiff(b,size){
+  if(b.length<54||text(b,0,4)!=='FORM'||text(b,8,4)!=='AIFF')return null;
+  const limit=u32be(b,4)+8;if(limit>size||limit<54)return null;
+  let pos=12,fmt=null,hasData=false;
+  while(pos+8<=b.length&&pos+8<=limit){
+   const id=text(b,pos,4),length=u32be(b,pos+4),start=pos+8;
+   if(start+length>limit)return null;
+   if(id==='COMM'&&length>=18&&start+18<=b.length){
+    const channels=b[start]*256+b[start+1],frames=u32be(b,start+2),bits=b[start+6]*256+b[start+7];
+    const exp=b[start+8]*256+b[start+9],hi=u32be(b,start+10),lo=u32be(b,start+14);
+    if(!frames||exp&32768||!(hi&0x80000000)||exp===32767)return null;
+    const rate=(hi/2147483648+lo/9223372036854775808)*2**(exp-16383);
+    if(!Number.isFinite(rate)||Math.abs(rate-Math.round(rate))>.0001)return null;
+    fmt=result('AIFF',bits,Math.round(rate),channels);
+   }
+   if(id==='SSND'&&length>8&&start+8<=b.length){
+    const skip=u32be(b,start);hasData=skip<length-8;
+   }
+   if(fmt&&hasData)return fmt;
+   pos=start+length+(length&1);
   }
   return null;
  }
@@ -126,6 +154,7 @@
    const b=await read(start,Math.min(start+LIMIT-10,file.size)),size=file.size-start;
    if(text(b,0,4)==='fLaC')return flac(b,size);
    if(text(b,0,4)==='RIFF')return wav(b,size);
+   if(text(b,0,4)==='FORM')return aiff(b,size);
    return mp3(b,size);
   }catch{}
   return null;
