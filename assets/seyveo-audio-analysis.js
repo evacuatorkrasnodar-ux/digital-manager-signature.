@@ -300,8 +300,8 @@
   const tail=yield* beatGrid(stronger(tailStart,left.length),rate,tailStart,left.length,'tail');
   const best=[head,tail].filter(Boolean).sort((a,b)=>(b.tempoConfidence??0)-(a.tempoConfidence??0))[0];
   const bpm=best?.bpm??null;
-  const keyHead=yield* tonalProfile(buffer,0,Math.min(data.length,rate*24));
-  const keyTail=yield* tonalProfile(buffer,Math.max(0,data.length-rate*24),data.length);
+  const keyHead=yield* tonalProfile(buffer,0,headEnd);
+  const keyTail=yield* tonalProfile(buffer,tailStart,left.length);
   const key=keyHead&&keyTail&&keyHead.root!==null&&keyHead.root===keyTail.root&&keyHead.mode===keyTail.mode
    ?{root:keyHead.root,mode:keyHead.mode,confidence:Math.min(keyHead.confidence,keyTail.confidence)}:null;
   // A dominant pitch is not a musical key. Retain null when no key is established.

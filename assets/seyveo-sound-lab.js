@@ -68,7 +68,7 @@ function rows(){
  ['Этап',({idle:'Ожидание',decode:'Декодирование',loudness:'LUFS',peak:'True Peak',profile:'Ритм и гармония',sample:'Выборочный RMS'})[perf.stage]||'—'],
  ['Бюджет порции вычислений',fmt(perf.budgetMs,'мс',0)],['Макс. измеренная порция',fmt(perf.maxSliceMs,'мс',1)],
  ['Передач управления интерфейсу',perf.yields??'—'],['Последний полный цикл анализа',fmt(Number.isFinite(perf.lastMs)?perf.lastMs/1000:null,'с',2)],
- ['Завершено циклов',perf.completed??'—'],['Отменено устаревших циклов',perf.cancelled??'—'],['Использовано результатов из кэша',perf.cacheHits??'—']]],
+ ['Завершено циклов',perf.completed??'—'],['Отменено устаревших циклов',perf.cancelled??'—'],['Ошибки анализа ритма / гармонии',perf.profileErrors??'—'],['Использовано результатов из кэша',perf.cacheHits??'—']]],
  ['Стабильность · сеанс страницы',[
  ['Запусков источника',counts.plays],['Ожидания данных после старта',counts.waiting],['События stalled',counts.stalled],['Ошибки медиаплеера',counts.errors],['Повторные подключения радио',c.radioRetries??'—'],['Резервный поток',m.source==='radio'?flag(x.radioFallback):'—'],['Память устройства (оценка браузера)',Number.isFinite(navigator.deviceMemory)?navigator.deviceMemory+' ГБ':'—']]]
  ];

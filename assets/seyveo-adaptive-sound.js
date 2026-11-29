@@ -43,7 +43,7 @@
   const canFull=duration=>!!analysis&&Number.isFinite(duration)&&duration>=.4&&duration<=analysisLimit;
   const needsUpgrade=(data,duration)=>!!data&&data.analysisMode==='duration-unknown'&&canFull(duration);
   let profileBusy=false,analysisStage='idle';
-  const perf={completed:0,cancelled:0,cacheHits:0,yields:0,maxSliceMs:0,lastMs:null};
+  const perf={completed:0,cancelled:0,profileErrors:0,cacheHits:0,yields:0,maxSliceMs:0,lastMs:null};
   const abortAnalysis=()=>{const error=new Error('Analysis superseded');error.name='AbortError';throw error};
   const now=()=>w.performance?.now?.()??Date.now();
   const budgetMs=mobile||memory<=4?5:8;
@@ -66,7 +66,7 @@
     analysisStage='peak';try{const peak=await analysis.truePeak(decoded,data.peakDb,checkpoint);data=analysis.protect(data,peak)}catch(error){if(error?.name==='AbortError')throw error}
    }
    if(data)data={...data,analysisMode:data.method==='gated-lufs'?'full':!Number.isFinite(duration)?'duration-unknown':full?'measurement-fallback':'duration-limit'};
-   if(analysis&&!d.hidden&&!profiles.has(selected)){analysisStage='profile';try{const p=await (analysis.profileAsync?analysis.profileAsync(decoded,checkpoint):analysis.profile(decoded));if(!valid())abortAnalysis();profiles.set(selected,p)}catch(error){if(error?.name==='AbortError')throw error}}
+   if(analysis&&!d.hidden&&!profiles.has(selected)){analysisStage='profile';try{const p=await (analysis.profileAsync?analysis.profileAsync(decoded,checkpoint):analysis.profile(decoded));if(!valid())abortAnalysis();profiles.set(selected,p)}catch(error){if(error?.name==='AbortError')throw error;perf.profileErrors++}}
    if(!valid())abortAnalysis();perf.completed++;perf.lastMs=now()-started;return data;
   }
   async function prepareProfile(selected,duration){
