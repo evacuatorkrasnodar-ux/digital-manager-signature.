@@ -81,3 +81,24 @@ html:root[data-theme="light"] #homePage #svHomeInlineMusic .sv-home-music-contro
 html:root[data-theme="light"] #homePage #svHomeInlineMusic .sv-home-music-controls .sv-home-music-mode:not([aria-pressed="true"]){
  color:#858a90;
 }
+
+/* Home / Now Playing: the same outline glyphs, scaled to the compact 44px grid.
+   Keep the existing sphere, panel positioning, and compact-height fallback. */
+#homePage #svHomeInlineMusic .sv-home-music-meta strong{font-size:16px;font-weight:620;letter-spacing:-.03em}
+#homePage #svHomeInlineMusic .sv-home-music-meta small{font-size:12px;line-height:1.2}
+#homePage #svHomeInlineMusic .sv-home-music-controls :is([data-home-music=previous],[data-home-music=next]) svg{width:32px;height:32px;stroke-width:1.55}
+#homePage #svHomeInlineMusic .sv-home-music-controls [data-home-music=play] svg{width:38px;height:38px;stroke-width:1.55}
+#homePage #svHomeInlineMusic .sv-home-music-controls .sv-home-music-mode svg{width:19px;height:19px;stroke-width:1.45}
+#homePage #svHomeInlineMusic input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:999px}
+#homePage #svHomeInlineMusic input[type=range]::-webkit-slider-thumb{width:8px;height:19px;margin-top:-7.5px;border-radius:0;background:transparent;box-shadow:none}
+#homePage #svHomeInlineMusic input[type=range]::-moz-range-track{height:4px;border-radius:999px}
+#homePage #svHomeInlineMusic input[type=range]::-moz-range-progress{height:4px;border-radius:999px}
+#homePage #svHomeInlineMusic input[type=range]::-moz-range-thumb{width:8px;height:19px;border-radius:0;background:transparent;box-shadow:none}
+#homePage #svHomeInlineMusic .sv-home-music-times{font-size:10px;font-weight:500;line-height:1.1}
+#homePage #svHomeInlineMusic.sv-home-music-tight .sv-home-music-meta strong{font-size:13px}
+#homePage #svHomeInlineMusic.sv-home-music-tight .sv-home-music-meta small{font-size:10px}
+#homePage #svHomeInlineMusic.sv-home-music-tight .sv-home-music-times{font-size:9px}
+#homePage #svHomeInlineMusic.sv-home-music-tight input[type=range]::-webkit-slider-thumb{height:12px;margin-top:-4px}
+#homePage #svHomeInlineMusic.sv-home-music-tight input[type=range]::-moz-range-thumb{height:12px}
+#homePage #svHomeInlineMusic.sv-home-music-tight .sv-home-music-controls :is([data-home-music=previous],[data-home-music=next]) svg{width:29px;height:29px}
+#homePage #svHomeInlineMusic.sv-home-music-tight .sv-home-music-controls [data-home-music=play] svg{width:34px;height:34px}
