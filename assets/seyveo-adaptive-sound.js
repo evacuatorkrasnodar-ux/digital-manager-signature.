@@ -50,19 +50,19 @@
   function gainFor(selected){if(pure)return 1;const data=selected&&cache.get(selected);return Number.isFinite(data?.gain)?data.gain:null}
   function peakFor(selected){const data=selected&&cache.get(selected);return !pure&&Number.isFinite(data?.truePeakDb)?10**(data.truePeakDb/20)*data.gain:null}
   async function decodeAnalysis(selected,duration,valid){
-   const started=now(),checkpoint=makeCheckpoint(valid);if(!valid())abortAnalysis();analysisStage='decode';
+   const started=now();if(!valid())abortAnalysis();analysisStage='decode';
    const full=!!analysis&&Number.isFinite(duration)&&duration<=analysisLimit&&!d.hidden;
    const context=full?new Offline(2,1,48000):new Offline(1,1,16000);
    const bytes=await selected.arrayBuffer();if(!valid())abortAnalysis();
    const decoded=await new Promise((resolve,reject)=>{
     try{const p=context.decodeAudioData(bytes,resolve,reject);if(p?.then)p.then(resolve,reject)}catch(e){reject(e)}
    });
-   if(!valid())abortAnalysis();analysisStage='loudness';
+   if(!valid())abortAnalysis();const checkpoint=makeCheckpoint(valid);analysisStage='loudness';
    let data=(full?await (analysis.measureAsync?analysis.measureAsync(decoded,checkpoint):analysis.measure(decoded)):null)||estimate(decoded);
    if(full&&Number.isFinite(data?.peakDb)&&analysis.truePeak&&analysis.protect){
     analysisStage='peak';try{const peak=await analysis.truePeak(decoded,data.peakDb,checkpoint);data=analysis.protect(data,peak)}catch(error){if(error?.name==='AbortError')throw error}
    }
-   if(analysis&&!d.hidden&&!profiles.has(selected)){analysisStage='profile';const p=await (analysis.profileAsync?analysis.profileAsync(decoded,checkpoint):analysis.profile(decoded));if(!valid())abortAnalysis();profiles.set(selected,p)}
+   if(analysis&&!d.hidden&&!profiles.has(selected)){analysisStage='profile';try{const p=await (analysis.profileAsync?analysis.profileAsync(decoded,checkpoint):analysis.profile(decoded));if(!valid())abortAnalysis();profiles.set(selected,p)}catch(error){if(error?.name==='AbortError')throw error}}
    if(!valid())abortAnalysis();perf.completed++;perf.lastMs=now()-started;return data;
   }
   async function prepareProfile(selected,duration){
@@ -184,7 +184,7 @@
    let data=null;
    try{
     if(long){
-     const valid=()=>version===generation&&!pure&&file()===selected&&!d.hidden;
+     analysisStage='sample';const valid=()=>version===generation&&!pure&&file()===selected&&!d.hidden;
      const rmsDb=await sampler(selected,audio.duration,valid);
      if(!valid()){if(version===generation&&!pure&&file()===selected){phase='waiting';emit()}return}
      if(Number.isFinite(rmsDb))data={rmsDb,gain:10**(clamp(TARGET-rmsDb,MIN_DB,0)/20),sampled:true};
