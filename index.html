@@ -5096,8 +5096,7 @@ function printNote(note){
   popup.opener=null;popup.document.open();
   popup.document.write('<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>SEYVEO · Запись</title>'
    +'<style>body{font:16px/1.55 system-ui,sans-serif;color:#182033;max-width:740px;margin:40px auto;padding:14px}pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}</style>'
-   +'</head><body><h1>Моя запись</h1><pre>'+escapeHtml(note.text)+'</pre><script>document.getElementById('svcpWorkHistoryDone')?.addEventListener('click',()=>document.getElementById('svcpWorkHistoryBack')?.click());</script>
-</body></html>');
+   +'</head><body><h1>Моя запись</h1><pre>'+escapeHtml(note.text)+'</pre></body></html>');
   popup.document.close();popup.focus();popup.print();
  }catch{
   try{popup.close()}catch{}
@@ -10438,4 +10437,5 @@ html:root body #sayviMusicPage #svMusicPodcasts.sv-podcast-full-open #svPodcastP
 @media(max-height:650px){#svMusicPodcasts.sv-podcast-full-open #svPodcastFullCover .sv-podcast-art{height:42vh}}
 @media(prefers-reduced-transparency:reduce){#svPodcastMini{background:var(--card)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
 </style>
+<script>document.getElementById('svcpWorkHistoryDone')?.addEventListener('click',()=>document.getElementById('svcpWorkHistoryBack')?.click());</script>
 </body></html>
