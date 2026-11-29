@@ -110,7 +110,9 @@ function mapHomeHeaders(){
  // Official YouTube IFrame API loader and its versioned widget script.
  // Restrict the exception to these HTTPS script paths on the top-level Home.
  const youtubeSDK='https://www.youtube.com/iframe_api https://www.youtube.com/s/player/';
- const extra={'script-src':sdk+' '+youtubeSDK+" 'unsafe-eval'",'connect-src':data+' '+walletRates+' '+musicCatalog+' '+radioCatalog,
+ // Opt-in public English Wikipedia lookup: only the API path on Home.
+ const knowledgeCatalog='https://en.wikipedia.org/w/api.php';
+ const extra={'script-src':sdk+' '+youtubeSDK+" 'unsafe-eval'",'connect-src':data+' '+walletRates+' '+musicCatalog+' '+radioCatalog+' '+knowledgeCatalog,
   'style-src':sdk,'img-src':data+' '+musicArtwork+' https://www.radio107.ru/images/logo.png','worker-src':'data: '+sdk,'media-src':'https:'};
  const policy=HEADERS['content-security-policy'].split(';').map(part=>{
   const directive=part.trim().split(/\s+/)[0];
