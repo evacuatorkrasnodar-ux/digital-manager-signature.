@@ -173,7 +173,7 @@ html:root body .sv-delete-standard[hidden],html:root body .sv-delete-legacy{disp
 html:root body .sv-delete-standard > :is(button,.sv-delete-center) {min-width:0!important;margin:0!important;box-shadow:none!important;background:transparent!important;border:0!important;}
 html:root body .sv-delete-standard > button:not([hidden]){
  display:grid!important;place-items:center!important;width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;
- color:#007aff!important;border-radius:0!important;transform:none!important;
+ color:var(--sv-delete-action-ink,#007aff)!important;border-radius:0!important;transform:none!important;
 }
 html:root body .sv-delete-standard > button[hidden]{display:none!important}
 html:root body .sv-delete-standard > button svg{width:24px!important;height:24px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.55!important;stroke-linecap:round!important;stroke-linejoin:round!important}
@@ -203,7 +203,7 @@ html:root body .sv-delete-standard.sv-delete-standard[hidden],html:root body .sv
 html:root body .sv-delete-standard.sv-delete-standard > :is(button,.sv-delete-center) {min-width:0!important;margin:0!important;box-shadow:none!important;background:transparent!important;border:0!important;}
 html:root body .sv-delete-standard.sv-delete-standard > button:not([hidden]){
  display:grid!important;place-items:center!important;width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;
- color:#007aff!important;border-radius:0!important;transform:none!important;
+ color:var(--sv-delete-action-ink,#007aff)!important;border-radius:0!important;transform:none!important;
 }
 html:root body .sv-delete-standard.sv-delete-standard > button[hidden]{display:none!important}
 html:root body .sv-delete-standard.sv-delete-standard > button svg{width:24px!important;height:24px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.55!important;stroke-linecap:round!important;stroke-linejoin:round!important}
@@ -230,4 +230,11 @@ html:root body .sv-delete-standard.sv-delete-standard .sv-delete-count{flex:none
 html:root body #svAllTasksView > #svTaskSelectionHead.sv-delete-standard:not([hidden]){flex:0 0 44px!important}
 html:root body #svcpWorkChatScreen #svcpWorkHistory #svcpWorkHistorySelection.sv-delete-standard:not([hidden]){position:relative!important;inset:auto!important;transform:none!important;flex:0 0 44px!important}
 
+}
+
+/* Semantic ink: destructive controls never inherit the primary action blue. */
+@layer seyveo-bulk-standard{
+ html:root body .sv-delete-standard > button.sv-delete-trash:not([hidden]){--sv-delete-action-ink:#d93238;color:var(--sv-delete-action-ink)!important;}
+ html:root[data-theme="dark"] body .sv-delete-standard > button.sv-delete-trash:not([hidden]){--sv-delete-action-ink:#ff696d;}
+ html:root body .sv-delete-standard > button.sv-delete-trash svg{stroke:currentColor!important;}
 }
