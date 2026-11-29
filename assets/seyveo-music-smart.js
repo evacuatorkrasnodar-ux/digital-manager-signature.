@@ -120,18 +120,19 @@
   let lyricAbort=null,lyricFile=null,lyricGeneration=0,lyricsActive=false,lyricOffset=0;
   let activeWords=[],lyricRows=[],lastLyricTime=-1,lyricScrollTarget=null,lyricScrollDeadline=0,lyricWatch=0,lastGap='',lyricDebug=false,lyricDebugAt=0;
   function cancelLyric(){lyricAbort?.abort();lyricAbort=null}
-  const close=()=>{cancelRecognition();if(dialog?.open)dialog.close();++generation;mode=''};
+  const close=()=>{cancelRecognition();w.SEYVEO_SOUND_LAB?.restore?.();if(dialog?.open)dialog.close();++generation;mode=''};
   let generation=0,mode='',lyricData=null,current=-2,deadline=0,timer=0,originalVolume=null;
   function show(label,kind){
    if(!dialog||!body)return false;
    if(kind!=='recognize')cancelRecognition();
+   w.SEYVEO_SOUND_LAB?.restore?.();
    ++generation;mode=kind;dialog.dataset.musicSheet=kind;title.textContent=label;body.replaceChildren();
    if(!dialog.open){try{dialog.showModal()}catch{return false}}return true;
   }
   function message(t){const p=d.createElement('p');p.className='sv-smart-music-message';p.textContent=t;body.append(p);return p}
   function action(label,fn){const b=d.createElement('button');b.type='button';b.className='sv-smart-music-choice';b.textContent=label;b.addEventListener('click',fn);body.append(b);return b}
   $('svSmartMusicClose')?.addEventListener('click',close);
-  dialog?.addEventListener('close',()=>{++generation;mode='';delete dialog.dataset.musicSheet});
+  dialog?.addEventListener('close',()=>{if(dialog.open)return;w.SEYVEO_SOUND_LAB?.restore?.();++generation;mode='';delete dialog.dataset.musicSheet});
   dialog?.addEventListener('click',e=>{if(e.target===dialog)close()});
   d.addEventListener('seyveo:music-view',e=>{if(e.detail?.view!=='player'&&dialog?.open)close()});
   let recognitionCancel=null,recognitionApproved=false,recognitionSource='';
@@ -835,6 +836,16 @@
    const modeSwitch=d.createElement('span');modeSwitch.className='seyveo-silk-switch';modeSwitch.setAttribute('aria-hidden','true');
    modeButton.replaceChildren(modeLabel,modeSwitch);
    message('Выключите Adaptive Sound для Pure Sound — оригинального звучания без коррекции. Радио и неподдерживаемые источники не корректируются.');
+   if(w.SEYVEO_SOUND_LAB?.mountInPlayer){
+    const lab=action('Sound Lab',()=>{
+     if(!show('Sound Lab','soundlab'))return;
+     w.SEYVEO_SOUND_LAB.mountInPlayer(body);
+     body.scrollTop=0;
+    });
+    lab.classList.add('sv-sound-lab-link');
+    lab.replaceChildren();
+    lab.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4"/></svg><span>Sound Lab</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+   }
    updateSound();
   }
   // Cinematic status only: reveal on real changes, never on every tap/timeupdate.
