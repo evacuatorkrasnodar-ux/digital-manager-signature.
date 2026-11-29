@@ -79,9 +79,7 @@ main > .sv-chat-jump,
 #svcpWorkChatScreen[data-view="room"] .svcp-chat:has(#svcpAttachmentPreview:not([hidden])) > #svcpScrollBottom{
  display:none!important;
 }
-/* White Pearl / standalone Sayvi: a legible MILKY-WHITE floating action,
-   retaining the approved circular geometry and soft pearl outline.
-   The older 18% white nearly vanished on bright message backgrounds. */
+/* White Pearl: use the existing dock material, with unchanged circle geometry. */
 :root:not([data-theme="dark"]) body #sayviScrollBottom.sv-chat-jump,
 :root:not([data-theme="dark"]) body #sayviScrollBottom.sv-chat-jump:is(:active,:hover),
 :root:not([data-theme="dark"]) body #svcpWorkChatScreen[data-view="room"]
@@ -89,12 +87,13 @@ main > .sv-chat-jump,
 :root:not([data-theme="dark"]) body #svcpWorkChatScreen[data-view="room"]
  .svcp-chat > #svcpScrollBottom:is(:active,:hover){
  border:var(--sv-white-pearl-edge,.75px solid rgba(255,255,255,.88))!important;
- background:rgba(255,255,255,.86)!important;
- background-image:none!important;
- color:#263947!important;
- box-shadow:var(--sv-white-pearl-circle-shadow,0 3px 9px rgba(42,52,72,.1))!important;
- -webkit-backdrop-filter:var(--sv-white-pearl-blur,blur(4px) saturate(104%))!important;
- backdrop-filter:var(--sv-white-pearl-blur,blur(4px) saturate(104%))!important;
+ background:var(--sv-sayvi-dock-face,var(--sv-white-pearl-floating-dock,rgba(235,237,240,.62)))!important;
+ background-image:var(--sv-sayvi-dock-glint,none)!important;
+ border:var(--sv-sayvi-dock-edge,var(--sv-white-pearl-edge))!important;
+ color:var(--sv-sayvi-dock-ink,#57636b)!important;
+ box-shadow:var(--sv-sayvi-dock-shadow,var(--sv-white-pearl-dock-shadow,none))!important;
+ -webkit-backdrop-filter:var(--sv-sayvi-dock-filter,var(--sv-white-pearl-floating-blur,none))!important;
+ backdrop-filter:var(--sv-sayvi-dock-filter,var(--sv-white-pearl-floating-blur,none))!important;
  opacity:1!important;filter:none!important;
 }
 /* Sky Work Chat: floating latest-message button has the SAME blue
@@ -149,7 +148,7 @@ main > .sv-chat-jump,
  :root:not([data-theme="dark"]) body #sayviScrollBottom.sv-chat-jump,
  :root:not([data-theme="dark"]) body #svcpWorkChatScreen[data-view="room"]
   #svcpConversation:not([data-chat-wallpaper="sky"]):not([data-chat-wallpaper="evening"]) .svcp-chat > #svcpScrollBottom{
-  background:#FFFFFF!important;
+  background:var(--sv-white-pearl-solid,#F7F7F8)!important;
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
  }
  :root:not([data-theme="dark"]) body #svcpWorkChatScreen[data-view="room"]
