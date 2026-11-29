@@ -290,7 +290,7 @@ html:root[data-theme="light"] body #svcpWorkChatScreen #svcpInboxSheet.sv-inbox-
  min-height:38px!important;height:38px!important;
  padding:3px!important;gap:3px!important;border-radius:999px!important;
  border:var(--sv-white-pearl-edge)!important;
- background:var(--sv-nav-glass-face)!important;background-image:none!important;
+ background:var(--sv-nav-glass-face)!important;
  -webkit-backdrop-filter:var(--sv-nav-glass-filter)!important;backdrop-filter:var(--sv-nav-glass-filter)!important;
  box-shadow:var(--sv-nav-glass-shadow)!important;
 }
