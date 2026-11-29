@@ -237,6 +237,19 @@ function syncModes(){
   const label=repeat==='one'?'Повтор одной песни':repeat==='all'?'Повтор очереди':'Повтор выключен';
   repeatButton.setAttribute('aria-label',label+'. Изменить режим');repeatButton.title=label;
  }
+ for(const source of [shuffleButton,repeatButton]){
+  if(!source)continue;
+  const control=collection?.querySelector('[data-mode-source="'+source.id+'"]');
+  if(!control)continue;
+  control.disabled=source.disabled;control.hidden=source.hidden;
+  control.setAttribute('aria-pressed',source.getAttribute('aria-pressed')||'false');
+  control.setAttribute('aria-label',source.getAttribute('aria-label')||'Режим воспроизведения');
+  control.title=source.title;
+  if(source===repeatButton){
+   control.dataset.repeat=repeat;
+   const label=control.querySelector('span');if(label)label.textContent=repeat==='one'?'Повтор песни':repeat==='all'?'Повтор очереди':'Повтор';
+  }
+ }
 }
 function resetShuffle(current=tracks[index]){
  const rest=tracks.filter(file=>file!==current);
@@ -1199,6 +1212,19 @@ function collectionRender(){
  dismiss.setAttribute('aria-label','Закрыть список');dismiss.addEventListener('click',hidePanels);
  header.append(title);
  header.append(dismiss);collection.append(header);
+ if(!favoriteView){
+  const modes=document.createElement('div');modes.className='sv-queue-playback-modes';
+  modes.setAttribute('role','group');modes.setAttribute('aria-label','Режим воспроизведения');
+  for(const [source,label] of [[shuffleButton,'Перемешать'],[repeatButton,'Повтор']]){
+   if(!source)continue;
+   const control=source.cloneNode(true);control.removeAttribute('id');
+   control.className='sv-queue-mode';control.dataset.modeSource=source.id;
+   const text=document.createElement('span');text.textContent=label;control.append(text);
+   control.addEventListener('click',()=>source.click());
+   modes.append(control);
+  }
+  collection.append(modes);syncModes();
+ }
  const list=document.createElement('div');list.className='sv-collection-list';collection.append(list);
  if(!favoriteView&&queueOpen)renderChapters(list);
  if(!favoriteView){
@@ -1208,7 +1234,7 @@ function collectionRender(){
  }
  if(favoriteView&&!entries.length){
   const note=document.createElement('p');note.className='sv-music-favorites-note';
-  note.textContent='Добавьте любимую песню сердечком.';list.append(note);
+  note.textContent='Добавьте любимую песню звёздочкой.';list.append(note);
  }
  entries.forEach(({key,match})=>{
   const btn=document.createElement('button');btn.type='button';btn.className='sv-music-track-row';
