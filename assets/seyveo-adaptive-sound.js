@@ -33,7 +33,7 @@
   let pure=false;try{pure=w.localStorage.getItem(key)==='pure'}catch{}
   let base=audio.volume,fade=1,factor=1,expected=audio.volume,lastFile=null,phase='idle',result=null,generation=0,busy=false,pending=false,ramp=0;
   let transport=1,transportRamp=0,transportEpoch=0,pausing=false,startPending=false;
-  let voiceDuck=1,voiceRamp=0,mixGain=1;
+  let voiceDuck=1,voiceRamp=0,mixGain=1,handoff=false;
   const cache=new WeakMap(),profiles=new WeakMap();
   const analysis=w.SEYVEO_AUDIO_ANALYSIS;
   const memory=w.navigator.deviceMemory||4;
@@ -83,6 +83,8 @@
    },50);return true;
   }
   function setMixGain(v){if(!Number.isFinite(v)||!gainAvailable())return false;mixGain=clamp(v);return apply()}
+  function beginHandoff(){handoff=true;return setMixGain(0)}
+  function endHandoff(){handoff=false}
   function mixLevel(){return clamp(base*fade*voiceDuck*transport)}
   function setBaseVolume(v){if(!Number.isFinite(v)||!gainAvailable())return false;base=clamp(v);return apply()}
   function setFade(v){if(!Number.isFinite(v)||!gainAvailable())return false;fade=clamp(v);return apply()}
@@ -140,11 +142,11 @@
   }
   audio.addEventListener('playing',beginFadeIn);
   audio.addEventListener('pause',()=>{
-   if(!audio.paused)return;
+   if(!audio.paused||handoff)return;
    cancelTransport();transport=0;apply();
   });
   for(const name of ['ended','error'])audio.addEventListener(name,()=>{
-   if(audio.paused||audio.ended||audio.error)resetTransportForSource();
+   if(!handoff&&(audio.paused||audio.ended||audio.error))resetTransportForSource();
   });
   d.addEventListener('visibilitychange',()=>{
    if(!d.hidden)return;
@@ -207,12 +209,12 @@
    if(stage==='playing'||stage==='preparing')setVoiceDuck(.28);
    else if(stage==='idle'||stage==='error')setVoiceDuck(1);
   });
-  d.addEventListener('seyveo:audio-route',()=>{cancelTransport();transport=1;mixGain=1;sync(true);apply()});
+  d.addEventListener('seyveo:audio-route',()=>{cancelTransport();transport=1;mixGain=handoff?0:1;sync(true);apply()});
   d.addEventListener('seyveo:music-state',()=>sync());
   audio.addEventListener('loadedmetadata',()=>sync());
   audio.addEventListener('playing',()=>sync());
   d.addEventListener('visibilitychange',()=>{if(!d.hidden)sync()});
-  w.SEYVEO_ADAPTIVE_SOUND=Object.freeze({state,setPure,baseVolume:()=>base,profileFor,prepareProfile,gainFor,syncSource:()=>sync(),setBaseVolume,setMixGain,mixLevel,setFade,setVoiceDuck,playSmooth,pauseSmooth,resetTransportForSource,isPausing:()=>pausing,diagnostics:()=>({transport,pausing,startPending,voiceDuck,analysisLimit,profile:lastFile?profiles.get(lastFile)||null:null})});
+  w.SEYVEO_ADAPTIVE_SOUND=Object.freeze({state,setPure,baseVolume:()=>base,profileFor,prepareProfile,gainFor,syncSource:()=>sync(),setBaseVolume,setMixGain,beginHandoff,endHandoff,mixLevel,setFade,setVoiceDuck,playSmooth,pauseSmooth,resetTransportForSource,isPausing:()=>pausing,diagnostics:()=>({transport,pausing,startPending,voiceDuck,analysisLimit,profile:lastFile?profiles.get(lastFile)||null:null})});
   sync(true);
  }
  return {estimate,install};
