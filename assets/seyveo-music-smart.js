@@ -947,6 +947,7 @@
   const graphOutput=()=>!!w.SEYVEO_MOBILE_AUDIO?.active?.();
   const outputKind=()=>apple?'airplay':android&&typeof audio.remote?.prompt==='function'&&!graphOutput()?'cast':'speaker';
   const canSink=()=>!graphOutput()&&typeof audio.setSinkId==='function'&&!!mediaDevices;
+  const setOutputSink=id=>{d.dispatchEvent(new w.CustomEvent('seyveo:output-changing'));return audio.setSinkId(id)};
   function paintOutput(){
    if(!output)return;
    const kind=outputKind(),svg=output.querySelector('svg');
@@ -965,15 +966,15 @@
    const note=message('Системное устройство используется по умолчанию.');
    if(canSink()){
     if(typeof mediaDevices.selectAudioOutput==='function')action('Выбрать устройство',async()=>{
-     try{const item=await mediaDevices.selectAudioOutput();if(item?.deviceId){await audio.setSinkId(item.deviceId);close()}}catch(e){if(e?.name!=='NotAllowedError'&&e?.name!=='AbortError')note.textContent='Устройство недоступно. '+outputHelp()}
+     try{const item=await mediaDevices.selectAudioOutput();if(item?.deviceId){await setOutputSink(item.deviceId);close()}}catch(e){if(e?.name!=='NotAllowedError'&&e?.name!=='AbortError')note.textContent='Устройство недоступно. '+outputHelp()}
     });
     try{
      const devices=typeof mediaDevices.enumerateDevices==='function'?await mediaDevices.enumerateDevices():[];
      if(mode!=='output'||!dialog?.open)return;
      const current=audio.sinkId||'';
-     action((!current?'✓  ':'')+'Системное устройство',async()=>{try{await audio.setSinkId('');close()}catch{note.textContent=outputHelp()}});
+     action((!current?'✓  ':'')+'Системное устройство',async()=>{try{await setOutputSink('');close()}catch{note.textContent=outputHelp()}});
      for(const device of devices.filter(v=>v.kind==='audiooutput'&&v.deviceId&&v.deviceId!=='default'&&v.label)){
-      action((device.deviceId===current?'✓  ':'')+device.label,async()=>{try{await audio.setSinkId(device.deviceId);close()}catch{note.textContent='Устройство недоступно. '+outputHelp()}});
+      action((device.deviceId===current?'✓  ':'')+device.label,async()=>{try{await setOutputSink(device.deviceId);close()}catch{note.textContent='Устройство недоступно. '+outputHelp()}});
      }
     }catch{}
    }
