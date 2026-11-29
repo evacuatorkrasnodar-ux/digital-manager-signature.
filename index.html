@@ -1620,8 +1620,8 @@ html:root body #sayviSurfacePage .sv-delete-standard .sv-delete-all{color:#007af
    <form id="svPodcastSearchBar" hidden><label class="sv-podcast-search-label" for="svPodcastSearchInput">Поиск подкастов</label><input id="svPodcastSearchInput" type="search" placeholder="Название, автор или тема" autocomplete="off" maxlength="120"><button type="submit">Найти</button></form>
    <button id="svMusicHistoryMore" type="button" aria-label="Действия с историей" aria-expanded="false" aria-controls="svMusicHistoryMenu"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.45"/><circle cx="12" cy="12" r="1.45"/><circle cx="19" cy="12" r="1.45"/></svg></button>
    <div id="svMusicHistoryMenu" hidden><button id="svMusicHistoryClear" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M9 7V4.5h6V7M7 7l.8 12h8.4L17 7M10 10v6m4-6v6"/></svg><span>Очистить историю</span></button></div>
-   <div id="svAdaptiveQuickGroup" role="group" aria-label="Режим звучания">
-    <button id="svAdaptiveQuick" type="button" aria-expanded="true" aria-label="Adaptive Sound. Показать статус звучания"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M6 10v4m3-7v10m3-12v14m3-12v10m3-7v4"/></svg><span><strong id="svAdaptiveQuickName">Adaptive Sound</strong><small id="svAdaptiveQuickState">Автоматический режим</small></span></button>
+   <div id="svAdaptiveQuickGroup" role="group" aria-label="Режим звучания" class="is-collapsed" data-reveal="hidden" aria-hidden="true">
+    <button id="svAdaptiveQuick" type="button" tabindex="-1" aria-expanded="false" aria-label="Adaptive Sound. Сведения о звучании"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M6 10v4m3-7v10m3-12v14m3-12v10m3-7v4"/></svg><span><strong id="svAdaptiveQuickName">Adaptive Sound</strong><small id="svAdaptiveQuickQuality"></small><small id="svAdaptiveQuickState">Автоматический режим</small></span></button>
     <button id="svAdaptiveQuickInfo" type="button" aria-label="О технологии звучания" title="О технологии звучания"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><circle cx="12" cy="7.5" r=".7" fill="currentColor" stroke="none"/></svg></button>
    </div>
 <button id="svMusicRecognizeQuick" type="button" aria-label="Распознать музыку" title="Распознать музыку"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4M6.6 7.5v9M10.2 3.8v16.4M13.8 7v10M17.4 5.5v13M21 10v4"/></svg></button>
@@ -6581,7 +6581,7 @@ html:root.sv-music-player-open #sayviMusicPage[data-music-view="player"] .sv-mus
 
 #sayviMusicPage #svMusicRecognizeHome>svg{color:inherit}
 #svSmartMusicBody a.sv-smart-music-choice{text-decoration:none;box-sizing:border-box}
-</style><script src="assets/seyveo-adaptive-sound.js?v=6-mobile-gain"></script><script src="assets/seyveo-music-fingerprint.js?v=1-local"></script><script src="assets/seyveo-music-smart.js?v=20261129-adaptive-status-v5"></script><script src="assets/seyveo-music-dock.js?v=20261129-swipe-standard"></script><script src="assets/seyveo-podcasts-v14.js?v=20261129-player-handle-v3"></script><script src="assets/seyveo-video-core.js?v=1"></script><script src="assets/seyveo-video.js?v=20261129-clean-standalone"></script><script src="assets/magnetic-ink-dock.js?v=20261126-dock-response-v202"></script><script src="assets/seyveo-browser-dock.js?v=7"></script><script src="assets/seyveo-liquid-gl.js?v=20261128-home-crease-dock-v1"></script><script src="assets/orb-language.js?v=20261128-radio-home-fog-v3"></script><script src="assets/quiet-signal-life.js?v=1"></script><script src="assets/dock-voice-life.js?v=1"></script><script src="assets/seyveo-smart-home.js?v=4"></script><script src="assets/seyveo-nav-glyphs.js?v=20261126-back-v144"></script><script src="assets/navigation-system.js?v=8"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script><script src="assets/company-qr.js?v=7" defer></script><script>
+</style><script src="assets/seyveo-adaptive-sound.js?v=6-mobile-gain"></script><script src="assets/seyveo-music-fingerprint.js?v=1-local"></script><script src="assets/seyveo-music-smart.js?v=20261129-adaptive-cinematic-v6"></script><script src="assets/seyveo-music-dock.js?v=20261129-swipe-standard"></script><script src="assets/seyveo-podcasts-v14.js?v=20261129-player-handle-v3"></script><script src="assets/seyveo-video-core.js?v=1"></script><script src="assets/seyveo-video.js?v=20261129-clean-standalone"></script><script src="assets/magnetic-ink-dock.js?v=20261126-dock-response-v202"></script><script src="assets/seyveo-browser-dock.js?v=7"></script><script src="assets/seyveo-liquid-gl.js?v=20261128-home-crease-dock-v1"></script><script src="assets/orb-language.js?v=20261128-radio-home-fog-v3"></script><script src="assets/quiet-signal-life.js?v=1"></script><script src="assets/dock-voice-life.js?v=1"></script><script src="assets/seyveo-smart-home.js?v=4"></script><script src="assets/seyveo-nav-glyphs.js?v=20261126-back-v144"></script><script src="assets/navigation-system.js?v=8"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script><script src="assets/company-qr.js?v=7" defer></script><script>
 /* SEYVEO Management · one tap, one destination. Preserve original handlers. */
 (function(){
  const menu=document.getElementById('seyveoCleanManageMenu'),detail=document.getElementById('seyveoCleanDetail'),legacy=document.getElementById('seyveoCleanLegacy'),network=document.getElementById('seyveoNetworkPage'),back=document.getElementById('seyveoCleanBack'),title=document.getElementById('seyveoCleanTitle');
@@ -10572,15 +10572,32 @@ html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] #s
 }
 </style>
 <style id="svPlayerDismissalHandle">
-/* Adaptive Sound: unframed status reveal, with controls in the player menu. */
-html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] #svAdaptiveQuickGroup{border:0!important;background:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;width:174px;transition:width .34s cubic-bezier(.22,.75,.22,1)!important}
-html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] #svAdaptiveQuickGroup.is-collapsed{width:46px}
+/* Adaptive Sound: cinematic symbol → text → symbol → invisible.
+   Stable header height; no backdrop, border, or permanent format chip. */
+html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] #svAdaptiveQuickGroup{
+ border:0!important;background:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ width:206px;opacity:1;visibility:visible;transition:width .34s cubic-bezier(.22,.75,.22,1),opacity .24s ease!important;
+}
+html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] #svAdaptiveQuickGroup:is([data-reveal="symbol"],[data-reveal="closing"]){width:46px;pointer-events:none}
+html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] #svAdaptiveQuickGroup[data-reveal="hidden"]{width:0;opacity:0;pointer-events:none;visibility:hidden;transition:width .28s cubic-bezier(.22,.75,.22,1),opacity .22s ease,visibility 0s linear .28s!important}
 #sayviMusicPage #svAdaptiveQuickGroup #svAdaptiveQuickInfo{display:none!important}
-#sayviMusicPage #svAdaptiveQuickGroup #svAdaptiveQuick{max-width:none;flex:0 0 174px}
-#sayviMusicPage #svAdaptiveQuickGroup.is-collapsed #svAdaptiveQuick{flex-basis:46px}
+html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] #svAdaptiveQuickGroup #svAdaptiveQuick{flex:0 0 206px;max-width:none;gap:8px;min-height:44px;padding:2px 2px 2px 8px;overflow:visible}
+#sayviMusicPage #svAdaptiveQuickGroup #svAdaptiveQuick>svg{width:24px;height:24px;flex:0 0 24px;transform:scale(1);transition:color .22s ease,transform .28s cubic-bezier(.22,.75,.22,1),opacity .24s ease}
+#sayviMusicPage #svAdaptiveQuickGroup[data-reveal="hidden"] #svAdaptiveQuick>svg{opacity:0;transform:scale(.82)}
+#sayviMusicPage #svAdaptiveQuickGroup #svAdaptiveQuick>span{display:flex;flex-direction:column;justify-content:center;gap:1px;opacity:1;transform:translateX(0);transition:opacity .24s ease .08s,transform .34s cubic-bezier(.22,.75,.22,1)}
+#sayviMusicPage #svAdaptiveQuickGroup.is-collapsed #svAdaptiveQuick>span{opacity:0;transform:translateX(-5px);transition:opacity .15s ease,transform .24s ease}
+#sayviMusicPage #svAdaptiveQuickGroup #svAdaptiveQuickName{font-size:12px;font-weight:550;letter-spacing:-.01em;line-height:1.15}
+#sayviMusicPage #svAdaptiveQuickGroup :is(#svAdaptiveQuickQuality,#svAdaptiveQuickState){font-size:10px;font-weight:400;line-height:1.15;opacity:.76;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sayviMusicPage #svAdaptiveQuickGroup #svAdaptiveQuickQuality:empty{display:none}
+#sayviMusicPage #svAdaptiveQuickGroup #svAdaptiveQuick[data-sound-indicator="analysing"]>svg{animation:svAdaptiveStatusBreath 1.5s ease-in-out infinite}
+@keyframes svAdaptiveStatusBreath{50%{opacity:.55}}
 #sayviMusicPage #svNowAdaptiveSoundState{margin-left:auto;font-size:11px;font-weight:400;opacity:.65;white-space:nowrap}
 html:root.sv-music-player-open body #sayviMusicPage.sv-music-radio-player #svNowAdaptiveSound{display:none!important}
-@media(prefers-reduced-motion:reduce){html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] #svAdaptiveQuickGroup{transition:none!important}}
+@media(prefers-reduced-motion:reduce){
+ html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] #svAdaptiveQuickGroup,
+ #sayviMusicPage #svAdaptiveQuickGroup #svAdaptiveQuick>svg,
+ #sayviMusicPage #svAdaptiveQuickGroup #svAdaptiveQuick>span{transition:none!important;animation:none!important}
+}
 /* Full players share a center grab handle. Preserve ordinary browse navigation. */
 #sayviMusicMinimize .sv-player-close-handle{display:none}
 html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] > .sv-music-head{position:relative!important;justify-content:space-between}
@@ -10593,8 +10610,7 @@ html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] #s
 html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] #sayviMusicMinimize .sv-player-close-handle,#svPodcastCollapse .sv-player-close-handle{
  display:block;width:36px;height:4px;border-radius:999px;background:rgba(255,255,255,.30);box-shadow:none;pointer-events:none;
 }
-/* Keep the original 216px animated capsule; reserve only the recognition button.
-   On compact screens the center handle sits behind the open capsule briefly. */
+/* Reserve the recognition button; restore the center handle as the status folds. */
 html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] #svAdaptiveQuickGroup{max-width:calc(100% - 52px)!important;position:relative;z-index:4}
 html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] #sayviMusicMinimize{transition:opacity .22s ease!important}
 @media(max-width:528px){
