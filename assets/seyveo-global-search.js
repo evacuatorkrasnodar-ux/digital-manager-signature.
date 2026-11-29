@@ -217,8 +217,31 @@ function searchContext(){
  if(route==='#sayvi-music')return {kind:'music'};
  if(route==='#tasks')return {kind:'tasks'};
  if(route==='#calendar')return {kind:'calendar'};
- if(route==='#life'||route==='#picture')return {kind:'life'};
- return {kind:'global'};
+ if(route==='#life')return {kind:'life'};
+ if(route==='#picture')return {kind:'picture'};
+ if(route==='#sayvi-health')return {kind:'health'};
+ if(route==='#sayvi-video')return {kind:'video'};
+ if(route.startsWith('#manage'))return {kind:'manage'};
+ if(route===''||route==='#home')return {kind:'global'};
+ return {kind:'other'};
+}
+// A section changes the scope, not the identity of the dock button.
+const musicTopic=/(?:песн|трек|музык|мелоди|композици|плейлист|альбом|клип|дискограф|концерт|певец|певиц|исполнител|рок-групп|поп-групп|song|album|music|singer|lyrics|concert)/iu;
+function nonMusicTopic(query){
+ const q=normalize(query);
+ if(musicTopic.test(q))return false;
+ return /(?:автомобил|автомобил[ья]|автосалон|автозапчаст|машин[ауе]?\s+(?:купить|продать|ремонт)|(?:купить|продать|ремонт)\s+машин|двигател|\bbmw\b|\bmercedes\b|\btoyota\b|\baudi\b|\btesla\b|\bvolkswagen\b|\bhyundai\b|\bkia\b|\blada\b|\biphone\b|погод|курс валют|диагноз|банковск|налог|рецепт)/iu.test(q);
+}
+function scopedRecord(entry,ctx){
+ switch(ctx.kind){
+  case 'global':return true;
+  case 'tasks':return entry.action==='tasks';
+  case 'calendar':return entry.action.startsWith('date:');
+  case 'mail':return entry.action.startsWith('mail:');
+  case 'documents':return entry.action==='docs:'+ctx.area;
+  case 'life':return entry.action==='space:notes'||entry.action.startsWith('date:')||(entry.action==='tasks'&&!entry.meta?.startsWith('Рабочее'));
+  default:return false;
+ }
 }
 function songTitle(query){
  let value=withoutWake(query).replace(/^(?:(?:включи|включить|поставь|поставить|проиграй|послушай|запусти|запустить|найди|найти|поищи|ищи|слушать)\s+)/u,'');
@@ -229,7 +252,7 @@ function songTitle(query){
 function musicIntent(query){
  const q=withoutWake(query);
  const here=searchContext();
- const wantsMusic=songWords.test(q)||(here.kind==='music'&&!documentWords.test(q)&&!mailWords.test(q));
+ const wantsMusic=songWords.test(q)||(here.kind==='music'&&!nonMusicTopic(q)&&!documentWords.test(q)&&!mailWords.test(q));
  const isMusicVerb=/^(?:включи|включить|поставь|поставить|проиграй|воспроизведи|сыграй|послушай|запусти|запустить|слушать|найди|найти|поищи|начни играть)\s+/u.test(q);
  const namesSong=/^(?:песня|песню|песни|трек|треки|музыка|музыку|композиция|композицию)\s+/u.test(q);
  if(wantsMusic&&(isMusicVerb||namesSong||here.kind==='music')){
@@ -238,7 +261,7 @@ function musicIntent(query){
  }
  // A name already in the local Music library is a search hit even when
  // the query is made from Home or Files, without guessing a public catalog.
- const matches=window.SEYVEO_MUSIC?.searchTracks?.(q);
+ const matches=here.kind==='global'?window.SEYVEO_MUSIC?.searchTracks?.(q):[];
  if(Array.isArray(matches)&&matches.some(hit=>hit.score>=65))return {action:'music:track',title:q};
  return null;
 }
@@ -247,7 +270,12 @@ function intention(query){
  if(!q)return null;
  // A direct web/search command is distinct from private app content.
  const direct=routeFor(query);
- if(direct&&['web','site'].includes(direct.action))return direct;
+ const scope=searchContext().kind;
+ if(direct&&['web','site'].includes(direct.action))return scope==='global'?direct:{action:'ask'};
+ if(scope==='music'&&(nonMusicTopic(q)||documentWords.test(q)||mailWords.test(q)))return {action:'ask',outsideScope:true};
+ if(scope==='documents'&&!isQuestion(q))return {action:'docs:'+searchContext().area,reveal:true,contextual:true};
+ if(scope==='mail'&&!isQuestion(q))return {action:/черновик/u.test(q)?'mail:drafts':'mail:inbox',contextual:true};
+ if(scope==='tasks'&&!isQuestion(q)&&!needsAssistant(q))return {action:'tasks',contextual:true};
  if(/(?:подключ|настро|привяз)/u.test(q)){
   if(mailWords.test(q))return {action:'connect:mail'};
   if(documentWords.test(q))return {action:'connect:documents'};
@@ -327,6 +355,7 @@ function radioResults(found,raw,online=false){
  }}
  else results.append(note(online?'Станции не найдены.':'Введите название радиостанции.'));
  if(raw&&raw.length>=2&&!online)results.append(actionButton('Искать в каталоге радио','radio-search','Поиск радиостанций'));
+ if(raw&&raw.length>=2)results.append(actionButton('Спросить Сэйви','ask','Другие вопросы в чате'));
 }
 function isPublicLookup(value){
  const q=String(value||'').trim();
@@ -344,7 +373,7 @@ function knowledgeQuery(raw){
  const ctx=searchContext().kind,plan=intention(q);
  // A name typed in documents, messages or work tasks might be confidential.
  // Never make an automatic remote lookup from these contexts.
- if(!['global','music','life'].includes(ctx)||radioContext()||podcastContext())return '';
+ if(!['global','music'].includes(ctx)||radioContext()||podcastContext()||(ctx==='music'&&nonMusicTopic(q)))return '';
  if(!isPublicLookup(q)||q.length<3||q.length>70||!/^\p{L}[\p{L}\p{M}\d .,'’&-]*$/u.test(q)||q.split(/\s+/).length>5)return '';
  if(isQuestion(q)||routeFor(q)||(/(?:^|\s)(?:найди|поищи|открой|включи|поставь|покажи|создай|запиши|напомни|адрес|телефон|email)(?:\s|$)/iu.test(q)))return '';
  if(plan&&!['music:track'].includes(plan.action))return '';
@@ -370,12 +399,18 @@ function exactNameMatch(page,q){
  const match=makeMatch(q)(page.title,{fuzzy:false});
  return match>=64?match:0;
 }
+function musicalPage(page){
+ const description=String(page.terms?.description?.[0]||'');
+ const lead=String(page.extract||'').slice(0,280);
+ const label=description+' '+String(page.title||'');
+ const kind=/(?:певец|певица|музыкант|исполнитель|рэпер|композитор|музыкальн|рок-групп|поп-групп|джаз|песн[яию]|альбом|сингл|дискограф|видеоклип|концерт|пластинк|soundtrack|singer|musician|rapper|composer|music|band|song|album|single|record label)/iu;
+ return kind.test(label)||/(?:—|–|\bis\b|\bwas\b)\s+[^.!?]{0,100}(?:певец|певица|музыкант|рок-групп|музыкальная групп|песня|альбом|singer|musician|rock band|song|album)/iu.test(lead);
+}
 function chooseKnowledge(pages,q,music){
  const rank=page=>{
   const match=exactNameMatch(page,q);
-  const description=String(page.terms?.description?.[0]||'');
-  const musical=/(?:певец|певица|музыкант|исполнитель|рэпер|композитор|музыкальн|рок-групп|singer|musician|rapper|composer|music|band)/iu.test(description+' '+String(page.extract||'').slice(0,300));
-  if(!match||!page.extract||page.pageprops?.disambiguation!==undefined)return -1;
+  const musical=musicalPage(page);
+  if(!match||!page.extract||page.pageprops?.disambiguation!==undefined||(music&&!musical))return -1;
   return match+(music&&musical?45:0)+(page.thumbnail?4:0)-(Number(page.index)||0);
  };
  return pages.filter(p=>rank(p)>=0).sort((a,b)=>rank(b)-rank(a))[0]||null;
@@ -383,7 +418,7 @@ function chooseKnowledge(pages,q,music){
 async function loadKnowledge(q,music,signal){
  const lang=/[а-яё]/iu.test(q)?'ru':'en',base='https://'+lang+'.wikipedia.org';
  const data=await knowledgeFetch(base+'/w/api.php',{
-  action:'query',generator:'search',gsrsearch:music?q+' музыка':q,gsrnamespace:'0',gsrlimit:'5',
+  action:'query',generator:'search',gsrsearch:music?q+(/[а-яё]/iu.test(q)?' музыка':' music'):q,gsrnamespace:'0',gsrlimit:'5',
   prop:'extracts|pageimages|pageterms|pageprops|info',exintro:'1',explaintext:'1',exsentences:'2',exlimit:'max',
   piprop:'thumbnail|name',pithumbsize:'320',pilicense:'free',wbptterms:'description',
   ppprop:'wikibase_item|disambiguation',inprop:'url',format:'json',formatversion:'2',origin:'*'
@@ -517,7 +552,7 @@ function scheduleKnowledge(raw){
   try{
    const card=await loadKnowledge(q,music,controller.signal);
    if(!current()||controller.signal.aborted)return;
-   if(!card){group.remove();return;}
+   if(!card){if(music)group.replaceChildren(note('В музыкальных источниках совпадений нет. Другие вопросы — в чате Сэйви.'));else group.remove();return;}
    drawKnowledge(group,card);
    await Promise.all([
     (async()=>{if(card.image)return;try{const photo=await loadKnowledgePhoto(card.entity,controller.signal);if(photo&&current()){Object.assign(card,photo);drawKnowledge(group,card)}}catch{}})(),
@@ -534,8 +569,9 @@ function appendSearchActions(raw,{artist=false}={}){
  const q=publicQuery(raw);
  const plan=intention(raw);
  const group=document.createElement('section');group.id='svSearchActions';
- group.append(heading('Сэйви и интернет'));
- if(isPublicLookup(q)&&plan?.action!=='site'&&!plan?.action?.startsWith('connect:')&&!plan?.action?.startsWith('docs:')&&!plan?.action?.startsWith('mail:')&&plan?.action!=='tasks'){
+ const ctx=searchContext().kind;
+ group.append(heading(ctx==='global'?'Сэйви и интернет':'Сэйви'));
+ if(ctx==='global'&&isPublicLookup(q)&&plan?.action!=='site'&&!plan?.action?.startsWith('connect:')&&!plan?.action?.startsWith('docs:')&&!plan?.action?.startsWith('mail:')&&plan?.action!=='tasks'){
   group.append(actionButton('Искать в интернете','public-search','Результаты прямо здесь'));
  }
  group.append(actionButton(artist?'Узнать об исполнителе':'Спросить Сэйви',artist?'ask-artist':'ask',artist?'Биография, творчество, альбомы':'Ответ или действие в чате'));
@@ -622,7 +658,7 @@ function render(){
  const query=normalize(field.value),raw=field.value.trim();
  results.replaceChildren();liveMatches=[];
  if(radioContext()){preparedPlan=null;radioResults(window.SEYVEO_RADIO?.search?.(raw)||[],raw);return;}
- if(podcastContext()){preparedPlan=null;results.append(raw?actionButton('Найти подкасты','podcast-search','Каталог подкастов'):note('Название, автор или тема.'));return;}
+ if(podcastContext()){preparedPlan=null;results.append(raw?actionButton('Найти подкасты','podcast-search','Каталог подкастов'):note('Название, автор или тема.'));if(raw.length>=2)results.append(actionButton('Спросить Сэйви','ask','Другие вопросы в чате'));return;}
  if(!raw){
   preparedPlan=null;
   const ctx=searchContext();
@@ -643,9 +679,9 @@ function render(){
  const currentContext=searchContext();
  preparedPlan={raw,route:location.hash,area:currentContext.area||'',detected,lookup};
  const match=makeMatch(query);
- const sectionsFound=sections.map(x=>({x,score:Math.max(match(x.name),match(x.tags,{fuzzy:false}))})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,5).map(x=>x.x);
- const records=searchableRecords(lookup||query);
- const musicHits=window.SEYVEO_MUSIC?.searchTracks?.(lookup||query)||[];
+ const sectionsFound=(currentContext.kind==='global'?sections:[]).map(x=>({x,score:Math.max(match(x.name),match(x.tags,{fuzzy:false}))})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,5).map(x=>x.x);
+ const records=['global','tasks','calendar','mail','life'].includes(currentContext.kind)?searchableRecords(lookup||query).filter(entry=>scopedRecord(entry,currentContext)):[];
+ const musicHits=['global','music'].includes(currentContext.kind)&&!detected?.outsideScope?(window.SEYVEO_MUSIC?.searchTracks?.(lookup||query)||[]):[];
  const trackRecords=Array.isArray(musicHits)?musicHits.slice(0,6).map(hit=>({
   title:hit.title,meta:hit.artist||'Моя музыка',
   action:'music-index:'+hit.index
@@ -666,16 +702,18 @@ function render(){
   detected?.action==='music:track'?'В медиатеке ничего не найдено.':
   detected?.action?.startsWith('connect:')?'Покажу настройки подключения.':
   detected?.action==='web'||detected?.action==='site'?'Поиск покажет доступные источники, а сайт откроется по твоему выбору.':
-  detected?.action==='ask'?'Сэйви уже определяет тему. Ответ начнётся после отправки вопроса.':
+  detected?.outsideScope?'Это не музыкальный запрос. Сэйви поможет в чате.':
+  detected?.action==='ask'?'Сэйви ответит в чате.':
   'Сэйви подбирает подходящее действие. Отправь запрос для выполнения.';
  if(!liveMatches.length)results.append(note(routeLabel,detected?.action==='music:track'?'sv-search-caption':'sv-search-assistant-hint'));
  if(query.length>=2){appendSearchActions(raw);scheduleKnowledge(raw);}
- if(query.length>=2){
+ if(query.length>=2&&['global','documents'].includes(currentContext.kind)){
   // Expensive archive listing starts only after a brief typing pause.
   // Results are invalidated by a changed query, route or closed overlay.
   vaultSearchTimer=setTimeout(()=>{
    vaultSearchTimer=null;
-   void unlockedDocumentHits(lookup||query).then(found=>{
+   void unlockedDocumentHits(lookup||query).then(all=>{
+   const found=all.filter(entry=>scopedRecord(entry,currentContext));
    if(!active||epoch!==searchEpoch||normalize(field.value)!==query||!found.length)return;
    const group=document.createElement('section');group.className='sv-search-vault-hits';
    group.append(heading('В открытом архиве'));
@@ -692,7 +730,7 @@ async function submitSearch(){
  if(!raw)return;
  if(radioContext()){await searchRadioOnline();return;}
  if(podcastContext()){close();window.SEYVEO_PODCAST_SEARCH?.search(raw);return;}
- if(tasksContext()&&!isQuestion(withoutWake(raw))&&!songWords.test(raw)&&!mailWords.test(raw)&&!documentWords.test(raw)){close();window.SEYVEO_WORK_SHELL?.searchTasks(raw);return;}
+ if(tasksContext()&&!isQuestion(withoutWake(raw))&&!needsAssistant(withoutWake(raw))){close();window.SEYVEO_WORK_SHELL?.searchTasks(raw);return;}
  const now=searchContext();
  const stable=preparedPlan?.raw===raw&&preparedPlan.route===location.hash
   &&preparedPlan.area===(now.area||'');
@@ -749,7 +787,8 @@ function open(){
  document.body.style.overflow='hidden';
  field.value='';
  const radio=radioContext(),podcast=podcastContext(),music=location.hash==='#sayvi-music'&&!radio;
- field.placeholder=radio?'Поиск радиостанций':podcast?'Название, автор или тема':'Спроси или найди...';
+ const scope=searchContext().kind;
+ field.placeholder=radio?'Поиск радиостанций':podcast?'Название, автор или тема':({music:'Песни, исполнители, альбомы',documents:'Поиск документов',mail:'Письма, отправители',tasks:'Поиск дел',calendar:'Поиск событий',life:'Поиск личных записей',health:'Поиск записей здоровья',video:'Поиск видео',manage:'Поиск настроек'})[scope]||'Спроси или найди...';
  field.setAttribute('aria-label',radio?'Поиск радиостанций':podcast?'Поиск подкастов':'Единый поиск в SEYVEO');
  screen.classList.toggle('sv-search-radio-mode',radio);screen.classList.toggle('sv-search-music-mode',music);
  const title=screen.querySelector('.sv-search-header h2');if(title)title.textContent=radio?'Поиск радио':podcast?'Поиск подкастов':'Поиск';
