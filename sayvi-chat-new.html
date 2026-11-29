@@ -2212,6 +2212,23 @@ html:root[data-theme="light"][data-theme] body #sayviHistory .history-head > :is
 }
 html:root[data-theme="light"][data-theme] body main #sayviTopActions > #sayviBack#sayviBack > svg,
 html:root[data-theme="light"][data-theme] body main #sayviTopActions > #sayviBack#sayviBack > svg path{stroke-width:1.45!important}
+/* Match the Work Chat optical Stop disc (34px), not the full 44px touch target. */
+html:root[data-theme="light"][data-theme] body main #sayviComposer #sayviField > button#sayviStopReply:not([hidden]),
+html:root[data-theme="light"][data-theme] body main #sayviComposer #sayviField > button#sayviStopReply:not([hidden]):is(:hover,:active,:focus,:focus-visible){
+ box-sizing:border-box!important;width:44px!important;height:44px!important;
+ min-width:44px!important;max-width:44px!important;min-height:44px!important;max-height:44px!important;
+ display:grid!important;place-items:center!important;padding:0!important;
+ background:transparent!important;background-image:none!important;border:0!important;
+ box-shadow:none!important;transform:none!important;filter:none!important;isolation:isolate;
+}
+html:root[data-theme="light"][data-theme] body main #sayviComposer #sayviField > button#sayviStopReply:not([hidden])::before{
+ content:""!important;display:block!important;position:absolute!important;inset:5px!important;
+ width:34px!important;height:34px!important;border-radius:50%!important;
+ background:#2D6DCE!important;box-shadow:none!important;pointer-events:none!important;z-index:-1;
+}
+html:root[data-theme="light"][data-theme] body main #sayviComposer #sayviField > button#sayviStopReply .sv-stop-symbol{
+ position:relative;z-index:1;width:10px!important;height:10px!important;border-radius:2px!important;background:#fff!important;
+}
 </style>
 <style id="svSayviHistoryStable">
 /* One stationary history header; only the real list scrolls. */
