@@ -399,6 +399,39 @@ async function loadKnowledge(q,music,signal){
   extract:String(page.extract||'').slice(0,700),image,imagePage,source,
   entity:String(page.pageprops?.wikibase_item||'')};
 }
+// Prefer an image explicitly associated with the selected Wikidata entity.
+async function loadKnowledgePhoto(entity,signal){
+ if(!/^Q\d+$/.test(entity))return null;
+ const data=await knowledgeFetch('https://www.wikidata.org/w/api.php',{
+  action:'wbgetclaims',entity,property:'P18',format:'json',origin:'*'
+ },signal);
+ const claims=(data?.claims?.P18||[]).filter(x=>x.rank!=='deprecated').sort((a,b)=>Number(b.rank==='preferred')-Number(a.rank==='preferred'));
+ const filename=claims.find(x=>typeof x.mainsnak?.datavalue?.value==='string')?.mainsnak?.datavalue?.value;
+ if(!filename)return null;
+ const commons=await knowledgeFetch('https://commons.wikimedia.org/w/api.php',{
+  action:'query',titles:'File:'+filename,prop:'imageinfo',iiprop:'url|mime|extmetadata',
+  iiurlwidth:'320',iiextmetadatafilter:'LicenseShortName|LicenseUrl|Artist',format:'json',formatversion:'2',origin:'*'
+ },signal);
+ const info=commons?.query?.pages?.[0]?.imageinfo?.[0];
+ const image=String(info?.thumburl||''),imagePage=String(info?.descriptionurl||'');
+ const license=String(info?.extmetadata?.LicenseShortName?.value||'');
+ if(!/^https:\/\/upload\.wikimedia\.org\//i.test(image)||!/^https:\/\/commons\.wikimedia\.org\//i.test(imagePage)||!/^image\//i.test(info?.mime||'')||!/(?:CC BY|CC0|public domain|общественное достояние)/i.test(license))return null;
+ const author=nice(String(info?.extmetadata?.Artist?.value||'').replace(/<[^>]*>/g,' ')).slice(0,160);
+ return {image,imagePage,photoCredit:[author,license].filter(Boolean).join(' · ')};
+}
+function compactKnowledgeTitle(card){
+ const parts=card.title.split(', ');
+ const person=/(?:певец|певица|музыкант|композитор|акт[её]р|актриса|писатель|политик|спортсмен|художник|режисс[её]р|уч[её]ный|исполнитель)/iu.test(card.description);
+ if(person&&parts.length===2&&/^[А-ЯЁ][а-яё-]+$/u.test(parts[0])&&/^[А-ЯЁ][а-яё-]+(?: [А-ЯЁ][а-яё-]+)?$/u.test(parts[1]))return parts[1].split(' ')[0]+' '+parts[0];
+ return card.title;
+}
+function compactKnowledgeExtract(value){
+ const text=nice(value);
+ if(text.length<=260)return text;
+ const slice=text.slice(0,260);
+ const stop=slice.lastIndexOf(' ');
+ return slice.slice(0,stop>180?stop:260).replace(/[,;:.\s]+$/u,'')+'…';
+}
 let lastMusicBrainz=0;
 async function loadAlbums(entity,signal){
  if(!/^Q\d+$/.test(entity))return [];
@@ -436,19 +469,29 @@ function drawKnowledge(group,card){
   img.addEventListener('error',()=>photo.remove(),{once:true});photo.append(img);top.append(photo);
  }
  const copy=document.createElement('div');copy.className='sv-knowledge-copy';
- copy.append(knowledgeText('h4',card.title));
+ copy.append(knowledgeText('h4',compactKnowledgeTitle(card)));
  if(card.description)copy.append(knowledgeText('p',card.description,'sv-knowledge-description'));
  top.append(copy);article.append(top);
- if(card.extract)article.append(knowledgeText('p',card.extract,'sv-knowledge-extract'));
+ if(card.extract){
+  article.append(knowledgeText('p',compactKnowledgeExtract(card.extract),'sv-knowledge-extract'));
+ }
  const credits=document.createElement('div');credits.className='sv-knowledge-credits';
- credits.append(knowledgeLink('Википедия · источник',card.source));
- if(card.image&&card.imagePage)credits.append(knowledgeLink('Фото · автор и лицензия',card.imagePage));
+ credits.append(knowledgeLink('Подробнее · Википедия',card.source));
+ if(card.image&&card.imagePage)credits.append(knowledgeLink(card.photoCredit?'Фото · '+card.photoCredit:'Фото · автор и лицензия',card.imagePage));
  article.append(credits);
  if(card.albums?.length){
   article.append(knowledgeText('h4','Альбомы','sv-knowledge-album-heading'));
   const albums=document.createElement('div');albums.className='sv-knowledge-albums';
-  for(const album of card.albums)albums.append(knowledgeLink(album.title+(album.year?' · '+album.year:''),album.url,'sv-knowledge-album'));
-  article.append(albums,knowledgeLink('MusicBrainz · дискография','https://musicbrainz.org/','sv-knowledge-credit'));
+  const albumRow=album=>knowledgeLink(album.title+(album.year?' · '+album.year:''),album.url,'sv-knowledge-album');
+  for(const album of card.albums.slice(0,3))albums.append(albumRow(album));
+  article.append(albums);
+  if(card.albums.length>3){
+   const more=document.createElement('details');more.className='sv-knowledge-more';
+   const summary=knowledgeText('summary','Ещё альбомы');more.append(summary);
+   for(const album of card.albums.slice(3))more.append(albumRow(album));
+   article.append(more);
+  }
+  article.append(knowledgeLink('MusicBrainz · дискография','https://musicbrainz.org/','sv-knowledge-credit'));
  }
  group.append(article);
 }
@@ -470,15 +513,17 @@ function scheduleKnowledge(raw){
   const controller=new AbortController();knowledgeRequest=controller;
   const status=note('Ищу справочную информацию…');status.setAttribute('role','status');
   group.replaceChildren(status);
-  const timer=setTimeout(()=>controller.abort(),12000);
+  const timer=setTimeout(()=>controller.abort(),18000);
   try{
    const card=await loadKnowledge(q,music,controller.signal);
    if(!current()||controller.signal.aborted)return;
    if(!card){group.remove();return;}
    drawKnowledge(group,card);
-   try{card.albums=await loadAlbums(card.entity,controller.signal)}catch{}
+   await Promise.all([
+    (async()=>{if(card.image)return;try{const photo=await loadKnowledgePhoto(card.entity,controller.signal);if(photo&&current()){Object.assign(card,photo);drawKnowledge(group,card)}}catch{}})(),
+    (async()=>{try{card.albums=await loadAlbums(card.entity,controller.signal);if(current()&&card.albums?.length)drawKnowledge(group,card)}catch{}})()
+   ]);
    if(!current())return;
-   if(card.albums?.length)drawKnowledge(group,card);
    if(knowledgeCache.size>=24)knowledgeCache.delete(knowledgeCache.keys().next().value);
    knowledgeCache.set(key,card);
   }catch{if(current())group.replaceChildren(note('Справочная информация временно недоступна.'))}
