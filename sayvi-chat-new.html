@@ -2292,16 +2292,8 @@ html:root[data-theme="light"] body main #sayviMessages .turn .sv-turn-bubble-wra
 html:root[data-theme="light"] body main #sayviMessages .turn[data-role="user"] .sv-turn-bubble-wrap.sv-has-stamp > .bubble{padding-bottom:18px!important;}
 html:root[data-theme="light"] body main #sayviMessages .turn[data-role="assistant"] .sv-turn-bubble-wrap.sv-has-stamp > .bubble{padding-bottom:15px!important;}
 
-/* Sayvi chat · final light material polish. No changes to layout, gestures or menus' shared motion. */
-html:root[data-theme="light"][data-theme] body main :is(#sayviTopActions,#sayviHistory .history-head) > :is(#sayviBack,#sayviHistoryTop,#sayviHistoryClose,#sayviHistoryMenuButton){
- --sv-sayvi-dock-shadow:none;
- --sv-white-pearl-circle-shadow:none;
- --sv-sayvi-dock-glint:none;
- --sv-sayvi-dock-edge:1px solid rgba(157,165,175,.27);
- box-shadow:none!important;
- background-image:none!important;
- transform:none!important;
-}
+/* Sayvi chat · local content polish. Header buttons retain the existing shared standard. */
+
 html:root[data-theme="light"][data-theme] body main #sayviComposer{
  --sv-sayvi-dock-filter:blur(2px) saturate(105%);
 }
