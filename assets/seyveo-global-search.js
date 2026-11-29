@@ -157,7 +157,8 @@ function itemRow(entry,kind){
  button.setAttribute('aria-label',entry.title+' · '+(entry.meta||'Открыть раздел'));
  const icon=document.createElement('span');icon.className='sv-search-result-symbol';
  icon.setAttribute('aria-hidden','true');
- icon.textContent=kind==='record'?'•':'›';
+ const glyph=entry.action.startsWith('music-suggest:')?'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8v-2a7 5 0 0 1 14 0v2':entry.action.startsWith('music-index:')?'M9 18V5l11-2v13M9 9l11-2M9 18a3 2 0 1 1-6 0 3 2 0 0 1 6 0Zm11-2a3 2 0 1 1-6 0 3 2 0 0 1 6 0Z':entry.action.startsWith('docs:')?'M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6':entry.action.startsWith('mail:')?'M3 5h18v14H3zM3 6l9 7 9-7':entry.action.startsWith('date:')?'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16':entry.action==='tasks'?'M5 6h14M5 12h14M5 18h14':entry.action==='space:notes'?'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5':'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z';
+ icon.innerHTML='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="'+glyph+'"/></svg>';
  const body=document.createElement('span');body.className='sv-search-result-copy';
  const title=document.createElement('strong');title.textContent=entry.title;
  const detail=document.createElement('small');
@@ -334,10 +335,10 @@ function render(){
  const records=searchableRecords(lookup||query);
  const musicHits=window.SEYVEO_MUSIC?.searchTracks?.(lookup||query)||[];
  const trackRecords=Array.isArray(musicHits)?musicHits.slice(0,6).map(hit=>({
-  title:hit.title,meta:'SEYVEO SOUND'+(hit.artist?' · '+hit.artist:''),
+  title:hit.title,meta:hit.artist||'Моя музыка',
   action:'music-index:'+hit.index
  })):[];
- const artistRecords=[...new Map(musicHits.filter(hit=>hit.artist&&hit.artistScore>=60&&hit.artist!=='Моя музыка').map(hit=>[normalize(hit.artist),{title:hit.artist,meta:'Исполнитель · SEYVEO SOUND',action:'music-suggest:'+hit.artist}])).values()].slice(0,3);
+ const artistRecords=[...new Map(musicHits.filter(hit=>hit.artist&&hit.artistScore>=60&&hit.artist!=='Моя музыка').map(hit=>[normalize(hit.artist),{title:hit.artist,meta:'Исполнитель',action:'music-suggest:'+hit.artist}])).values()].slice(0,3);
  liveMatches=[...artistRecords,...trackRecords,...records,...sectionsFound.map(x=>({...x,title:x.name,meta:'Раздел SEYVEO'}))];
  if(liveMatches.length){
   results.append(heading('Найдено в SEYVEO'));
@@ -355,7 +356,7 @@ function render(){
   detected?.action==='web'||detected?.action==='site'?'Открою результат в браузере после отправки запроса.':
   detected?.action==='ask'?'Сэйви уже определяет тему. Ответ начнётся после отправки вопроса.':
   'Сэйви подбирает подходящее действие. Отправь запрос для выполнения.';
- results.append(note(routeLabel,'sv-search-assistant-hint'));
+ if(!liveMatches.length)results.append(note(routeLabel,'sv-search-assistant-hint'));
  if(query.length>=2){
   // Expensive archive listing starts only after a brief typing pause.
   // Results are invalidated by a changed query, route or closed overlay.
@@ -454,7 +455,16 @@ function close({restoreFocus=false}={}){
  previousFocus=null;
 }
 function visit(action,{reveal=false}={}){
- if(action.startsWith('music-suggest:')){field.value=action.slice(14);render();field.focus({preventScroll:true});return;}
+ if(action.startsWith('music-suggest:')){
+  const artist=action.slice(14);field.value=artist;field.blur();cancelRadioSearch();++searchEpoch;
+  if(vaultSearchTimer!==null){clearTimeout(vaultSearchTimer);vaultSearchTimer=null}
+  preparedPlan=null;
+  liveMatches=(window.SEYVEO_MUSIC?.browseTracks?.()||[]).filter(t=>normalize(t.artist)===normalize(artist)).map(t=>({title:t.title,meta:t.artist,action:'music-index:'+t.index}));
+  results.replaceChildren(heading('Песни исполнителя'));
+  for(const entry of liveMatches)results.append(itemRow(entry,'record'));
+  if(!liveMatches.length)results.append(note('В медиатеке нет песен исполнителя.'));
+  return;
+ }
  if(action==='radio-search'){void searchRadioOnline();return;}
  if(action.startsWith('radio:')){close();window.SEYVEO_RADIO?.play?.(action.slice(6));return;}
  const typed=field.value.trim(),intent=routeFor(typed);
