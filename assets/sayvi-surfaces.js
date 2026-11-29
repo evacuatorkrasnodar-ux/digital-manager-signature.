@@ -1725,6 +1725,7 @@ function mailView(){
   });
   if(visible.length||mailBulkSelecting)bar.append(select);
   // Keep selection actions in the existing sticky header; normal counts stay in the list.
+  if(mailBulkSelecting&&footer){window.SEYVEO_DELETE_STANDARD.mount(bar,select,bar.querySelector('.sv-mail-bulk-all'),counter,footer.querySelector('.sv-mail-bulk-clean'));footer.remove();}
   if(mailBulkSelecting&&pinnedMailHead.isConnected)pinnedMailHead.append(bar);
   else content.append(bar);
  }
@@ -1920,6 +1921,7 @@ function mailView(){
    }
   }
   if(list.length)toolbar.append(change);
+  if(footer){window.SEYVEO_DELETE_STANDARD.mount(toolbar,change,toolbar.querySelector('.sv-mail-drafts-all'),countLabel,footer.querySelector('.sv-mail-drafts-remove-selected'));footer.remove();}
   if(mailDraftSelecting&&list.length&&pinnedMailHead.isConnected)pinnedMailHead.append(toolbar);
   else content.append(toolbar);
   if(!list.length){
