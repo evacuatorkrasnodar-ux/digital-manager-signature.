@@ -930,6 +930,7 @@
    el.replaceChildren();
    const headline=d.createElement('strong');headline.textContent=s?.phase==='active'&&s.attenuationDb<0?'Звучание адаптировано':(!s?'Движок недоступен':labels[s.phase]||'Готов к локальной музыке');el.append(headline);
    if(s?.phase==='active'&&s.attenuationDb<0){const db=d.createElement('small');db.textContent='Коррекция '+s.attenuationDb+' дБ'+(s.sampled?' · выборочная оценка сборника':'');el.append(db)}
+   if(s?.method==='gated-lufs'&&Number.isFinite(s.lufs)){const metric=d.createElement('small');metric.textContent='Громкость '+s.lufs.toFixed(1)+' LUFS · пик '+s.peakDb.toFixed(1)+' dBFS';el.append(metric)}
    b.setAttribute('aria-checked',String(!!s&&!s.pure));b.disabled=!s;
   }
   d.addEventListener('seyveo:adaptive-sound',updateSound);
@@ -987,6 +988,21 @@
     if(android&&typeof audio.remote?.prompt==='function'){try{Promise.resolve(audio.remote.prompt()).catch(e=>{if(e?.name!=='NotAllowedError'&&e?.name!=='AbortError')outputSheet()});return}catch{}}
    }
    outputSheet();
+  });
+  // Only react to a positively identified, explicitly selected output loss.
+  // Never auto-resume after a physical device change or OS interruption.
+  let outputEpoch=0;
+  mediaDevices?.addEventListener?.('devicechange',async()=>{
+   const selected=audio.sinkId,epoch=++outputEpoch;
+   if(!selected||selected==='default'||graphOutput()||typeof mediaDevices.enumerateDevices!=='function')return;
+   try{
+    const devices=(await mediaDevices.enumerateDevices()).filter(x=>x.kind==='audiooutput');
+    if(epoch!==outputEpoch||audio.sinkId!==selected||!devices.some(x=>x.deviceId&&x.label))return;
+    if(devices.some(x=>x.deviceId===selected))return;
+    d.dispatchEvent(new w.CustomEvent('seyveo:output-changing'));
+    audio.pause();
+    const status=$('sayviMusicStatus');if(status)status.textContent='Устройство звука отключено. Нажмите Play для продолжения.';
+   }catch{}
   });
   d.addEventListener('seyveo:audio-route',paintOutput);d.addEventListener('seyveo:music-view',paintOutput);paintOutput();
 
