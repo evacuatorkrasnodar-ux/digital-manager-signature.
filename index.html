@@ -2801,13 +2801,17 @@ html:root[data-theme="light"] body #sayviMusicPage #svMusicReplay .sv-portrait-p
 <button type="button" id="navPicture" class="nav-item nav-picture" aria-label="Мой мир"><svg class="seyveo-my-signature" viewBox="0 0 28 24" aria-hidden="true" focusable="false"><use href="#seyveo-my-mini"/></svg><span>Мой мир</span></button>
 <button type="button" id="navManage" class="nav-item nav-manage" aria-label="Умный поиск SEYVEO" aria-controls="svGlobalSearch" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m15.7 15.7 5 5"/></svg><span>Поиск</span></button>
 </footer><section id="svGlobalSearch" role="search" aria-label="Поиск в SEYVEO" hidden>
-<div class="sv-search-chrome"><header class="sv-search-header"><h2>Поиск</h2><button type="button" id="svGlobalSearchClose" class="sv-search-close">Отмена</button></header>
-<label class="sv-search-input-shell" for="svGlobalSearchInput">
+<div class="sv-search-chrome"><header class="sv-search-header"><h2>Поиск</h2><button type="button" id="svGlobalSearchClose" class="sv-search-close" aria-label="Закрыть поиск"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button></header></div>
+<div id="svGlobalSearchResults" class="sv-search-results" aria-live="polite"></div>
+<div class="sv-search-bottom">
+<p id="svGlobalSearchVoiceStatus" class="sv-search-voice-status" role="status" hidden></p>
+<div class="sv-search-input-shell">
 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m15.7 15.7 5 5"/></svg>
 <input id="svGlobalSearchInput" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Спроси или найди..." aria-label="Единый поиск в SEYVEO">
-</label></div>
-
-<div id="svGlobalSearchResults" class="sv-search-results" aria-live="polite"></div></section><div id="svMusicHomeMiniSlot" aria-label="Музыкальный мини-плеер"></div><div id="svPodcastMini" hidden role="group" aria-label="Сейчас играет подкаст"><button id="svPodcastMiniOpen" type="button" aria-label="Открыть плеер подкаста"><span id="svPodcastMiniArt"></span><span class="sv-podcast-mini-copy"><strong id="svPodcastMiniTitle"></strong><small id="svPodcastMiniAuthor"></small></span></button><button id="svPodcastMiniToggle" type="button" aria-label="Воспроизвести"></button><button id="svPodcastMiniForward" type="button" aria-label="Вперёд на 30 секунд"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M25 8v-5M25 8h-5M25 8a12 12 0 1 0 3 9"/><text x="16" y="21" font-size="10" text-anchor="middle" fill="currentColor" stroke="none">30</text></svg></button></div><div id="sayviMusicMini" class="sv-music-mini" hidden aria-label="Сейчас играет в SEYVEO" role="group">
+<button type="button" id="svGlobalSearchClear" aria-label="Очистить поиск" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
+</div>
+<button type="button" id="svGlobalSearchVoice" aria-label="Голосовой поиск" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21m-3 0h6"/></svg></button>
+</div></section><div id="svMusicHomeMiniSlot" aria-label="Музыкальный мини-плеер"></div><div id="svPodcastMini" hidden role="group" aria-label="Сейчас играет подкаст"><button id="svPodcastMiniOpen" type="button" aria-label="Открыть плеер подкаста"><span id="svPodcastMiniArt"></span><span class="sv-podcast-mini-copy"><strong id="svPodcastMiniTitle"></strong><small id="svPodcastMiniAuthor"></small></span></button><button id="svPodcastMiniToggle" type="button" aria-label="Воспроизвести"></button><button id="svPodcastMiniForward" type="button" aria-label="Вперёд на 30 секунд"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M25 8v-5M25 8h-5M25 8a12 12 0 1 0 3 9"/><text x="16" y="21" font-size="10" text-anchor="middle" fill="currentColor" stroke="none">30</text></svg></button></div><div id="sayviMusicMini" class="sv-music-mini" hidden aria-label="Сейчас играет в SEYVEO" role="group">
  <button id="sayviMusicMiniOpen" class="sv-music-mini-open" type="button" aria-label="Открыть музыкальный плеер" title="Открыть плеер · свайп вправо — предыдущий трек, влево — следующий">
   <span class="sv-music-mini-symbol" aria-hidden="true">
    <svg class="sv-music-mini-placeholder" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 18V5l12-2v13"/><ellipse cx="6" cy="18" rx="3" ry="2.4"/><ellipse cx="18" cy="16" rx="3" ry="2.4"/></svg>
@@ -6775,7 +6779,7 @@ syncManager();render();
 </div></dialog><script src="assets/seyveo-pay.js?v=20261126-jade-platinum-v222"></script><script src="assets/seyveo-wallet-currency.js?v=3"></script><script src="assets/seyveo-wallet-goals.js?v=1"></script><script src="assets/seyveo-wallet-loyalty.js?v=20261126-v212"></script><script src="assets/seyveo-chat-polls.js?v=6"></script><script src="assets/seyveo-chat-themes.js?v=6"></script><script src="assets/seyveo-family-chat.js?v=20261125-auto-scan"></script><script src="assets/seyveo-avatar-art.js?v=3"></script>
 <script src="assets/seyveo-sayvi-holidays.js?v=20261126-holiday-auto-v150"></script>
 
-<script src="assets/seyveo-business-command.js?v=20261126-attachment-grid-v2"></script><script src="assets/seyveo-avatar-photo-engine.js?v=1"></script><script src="assets/seyveo-work-inbox-actions.js?v=20261126-notifications-glass-v156"></script><script src="assets/seyveo-unified-tasks.js?v=20261126-dock-response-v202"></script><script src="assets/seyveo-employee-schedule.js?v=4"></script><script src="assets/seyveo-dock-continuity.js?v=10"></script><script src="assets/seyveo-global-search.js?v=20261129-photo-fallback-v10"></script><script src="assets/seyveo-card-preferences.js?v=2"></script><script src="assets/seyveo-discovery.js?v=20261128-smart-feed-v30-taste"></script><script src="assets/seyveo-card-studio.js?v=20261126-card-master-v50"></script><script src="assets/seyveo-fan-workshop.js?v=11"></script><script src="assets/seyveo-card-voice.js?v=3"></script><script src="assets/seyveo-connect.js?v=4"></script><script type="module" src="assets/seyveo-card-bridge.mjs?v=20261126-bulk-v119"></script>
+<script src="assets/seyveo-business-command.js?v=20261126-attachment-grid-v2"></script><script src="assets/seyveo-avatar-photo-engine.js?v=1"></script><script src="assets/seyveo-work-inbox-actions.js?v=20261126-notifications-glass-v156"></script><script src="assets/seyveo-unified-tasks.js?v=20261126-dock-response-v202"></script><script src="assets/seyveo-employee-schedule.js?v=4"></script><script src="assets/seyveo-dock-continuity.js?v=10"></script><script src="assets/seyveo-global-search.js?v=20261129-bottom-search-v11"></script><script src="assets/seyveo-card-preferences.js?v=2"></script><script src="assets/seyveo-discovery.js?v=20261128-smart-feed-v30-taste"></script><script src="assets/seyveo-card-studio.js?v=20261126-card-master-v50"></script><script src="assets/seyveo-fan-workshop.js?v=11"></script><script src="assets/seyveo-card-voice.js?v=3"></script><script src="assets/seyveo-connect.js?v=4"></script><script type="module" src="assets/seyveo-card-bridge.mjs?v=20261126-bulk-v119"></script>
 <script src="assets/seyveo-learning-lab.js?v=1" defer></script>
 <dialog id="seyveoOfflineDialog" class="seyveo-offline-dialog" aria-labelledby="seyveoOfflineHeading"><div class="seyveo-offline-shell"><header class="seyveo-offline-head"><div><span class="seyveo-offline-kicker">SEYVEO ONE · УПРАВЛЕНИЕ</span><h2 id="seyveoOfflineHeading">Сэйви офлайн</h2><p>Сэйви рядом, даже когда нет интернета</p></div><button type="button" id="seyveoOfflineClose" aria-label="Закрыть">×</button></header><div id="seyveoOfflineChoices" class="seyveo-offline-choices"></div><div class="seyveo-offline-summary"><span>Полный офлайн-комплект</span><strong id="seyveoOfflineSize">0 МБ</strong><small id="seyveoOfflineNotice">Предварительная оценка. Готовые пакеты ещё не опубликованы.</small></div><button type="button" id="seyveoOfflineConfirm" class="seyveo-offline-save">Понятно</button><p class="seyveo-offline-foot">Офлайн-комплект будет доступен для отдельной установки после публикации проверенных файлов. Личная память хранится отдельно.</p></div></dialog><script src="assets/seyveo-offline-manager.js?v=20261125-shared-sheets-v3" defer></script>
 
@@ -9767,49 +9771,103 @@ html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"].sv
 </style>
 
 <style id="svRadioSearchFinish">
-/* Shared White Pearl header: same title axis and back glyph as music. */
-#svGlobalSearch .sv-search-chrome{display:contents}
-html:root body #svGlobalSearch:is(.sv-search-radio-mode,.sv-search-music-mode){
- --sv-search-inset:max(16px,calc((100vw - 520px)/2));
- --sv-search-chrome-height:calc(96px + env(safe-area-inset-top,0px));
- padding:0 var(--sv-search-inset) 0!important;
- border-radius:0!important;
+/* One search surface, one bottom field. No backing sheet behind the glass. */
+html:root.sv-global-search-open body footer.dock.sv-shared-dock{
+ visibility:hidden!important;opacity:0!important;pointer-events:none!important;
 }
-html:root body #svGlobalSearch:is(.sv-search-radio-mode,.sv-search-music-mode) .sv-search-chrome{
+html:root.sv-global-search-open body #svPodcastMini{visibility:hidden!important;pointer-events:none!important}
+html:root body #svGlobalSearch{
+ --sv-search-inset:max(16px,calc((100vw - 520px)/2));
+ --sv-search-chrome-height:calc(44px + env(safe-area-inset-top,0px));
+ --sv-search-bottom-gap:max(8px,env(safe-area-inset-bottom,0px));
+ --sv-search-bottom-height:54px;
+ position:fixed;inset:auto 0 auto;top:var(--sv-search-visible-top,0px);
+ width:100%;height:100vh;height:var(--sv-search-visible-height,100dvh);
+ padding:0 var(--sv-search-inset)!important;
+ border-radius:0!important;box-sizing:border-box;
+}
+html:root body #svGlobalSearch.sv-search-keyboard{--sv-search-bottom-gap:8px}
+html:root body #svGlobalSearch .sv-search-chrome{
  position:absolute;display:flex;flex-direction:column;inset:0 0 auto;z-index:3;box-sizing:border-box;
  height:var(--sv-search-chrome-height);
- padding:env(safe-area-inset-top,0px) max(var(--sv-search-inset),env(safe-area-inset-right,0px)) 8px max(var(--sv-search-inset),env(safe-area-inset-left,0px));
+ padding:env(safe-area-inset-top,0px) max(var(--sv-search-inset),env(safe-area-inset-right,0px)) 0 max(var(--sv-search-inset),env(safe-area-inset-left,0px));
  background:var(--sv-air-dock,var(--card2));-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
  border:0;border-bottom:1px solid var(--soft-line);box-shadow:none;
 }
-html:root[data-theme="light"] body #svGlobalSearch:is(.sv-search-radio-mode,.sv-search-music-mode) .sv-search-chrome{
+html:root[data-theme="light"] body #svGlobalSearch .sv-search-chrome{
  background:var(--sv-white-pearl-header-face,rgba(247,247,248,.75));
  -webkit-backdrop-filter:var(--sv-white-pearl-floating-blur,blur(10px) saturate(108%));
  backdrop-filter:var(--sv-white-pearl-floating-blur,blur(10px) saturate(108%));
 }
-html:root body #svGlobalSearch:is(.sv-search-radio-mode,.sv-search-music-mode) .sv-search-header{
+html:root body #svGlobalSearch .sv-search-header{
  position:relative;display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px;
  align-items:center;min-height:44px;height:44px;flex:0 0 44px;margin:0!important;padding:0!important;gap:4px;
  background:transparent!important;border:0!important;box-shadow:none!important;
 }
-html:root body #svGlobalSearch:is(.sv-search-radio-mode,.sv-search-music-mode) .sv-search-header h2{
+html:root body #svGlobalSearch .sv-search-header h2{
  grid-column:2;grid-row:1;text-align:center;font-size:clamp(13px,3.8vw,17px)!important;
  font-weight:600!important;letter-spacing:-.025em;line-height:1.2;
 }
-html:root body #svGlobalSearch:is(.sv-search-radio-mode,.sv-search-music-mode) #svGlobalSearchClose{
+html:root body #svGlobalSearch #svGlobalSearchClose{
  grid-column:1;grid-row:1;display:grid!important;place-items:center;
  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
  margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;
  background:transparent!important;box-shadow:none!important;color:var(--text)!important;transform:none!important;
 }
-#svGlobalSearch:is(.sv-search-radio-mode,.sv-search-music-mode) #svGlobalSearchClose svg{display:block;width:22px;height:22px}
-html:root body #svGlobalSearch:is(.sv-search-radio-mode,.sv-search-music-mode) .sv-search-input-shell{
- min-height:44px!important;height:44px!important;flex:0 0 44px;border-radius:999px!important;
- margin:0!important;box-shadow:none!important;
-}
-html:root body #svGlobalSearch:is(.sv-search-radio-mode,.sv-search-music-mode) .sv-search-results{
+#svGlobalSearch #svGlobalSearchClose svg{display:block;width:22px;height:22px}
+html:root body #svGlobalSearch .sv-search-results{
  margin-top:0!important;padding-top:calc(var(--sv-search-chrome-height) + 4px)!important;
+ padding-bottom:calc(var(--sv-search-bottom-height) + var(--sv-search-bottom-gap) + 16px)!important;
  box-sizing:border-box;scroll-padding-top:var(--sv-search-chrome-height);
+ scroll-padding-bottom:calc(var(--sv-search-bottom-height) + var(--sv-search-bottom-gap) + 16px);
+}
+html:root body #svGlobalSearch .sv-search-bottom{
+ position:absolute;z-index:4;bottom:var(--sv-search-bottom-gap);left:50%;transform:translateX(-50%);
+ width:min(382px,calc(100% - 32px));display:flex;align-items:center;gap:8px;
+ background:transparent!important;border:0!important;box-shadow:none!important;
+}
+html:root body #svGlobalSearch .sv-search-bottom .sv-search-input-shell,
+html:root body #svGlobalSearch #svGlobalSearchVoice{
+ box-sizing:border-box!important;min-height:var(--sv-search-bottom-height)!important;height:var(--sv-search-bottom-height)!important;
+ border-radius:999px!important;margin:0!important;
+ background:var(--sv-air-dock,rgba(80,85,90,.32))!important;
+ -webkit-backdrop-filter:blur(12px) saturate(108%)!important;backdrop-filter:blur(12px) saturate(108%)!important;
+ border:1px solid var(--soft-line,rgba(140,145,152,.35))!important;box-shadow:none!important;
+}
+html:root[data-theme="light"] body #svGlobalSearch .sv-search-bottom .sv-search-input-shell,
+html:root[data-theme="light"] body #svGlobalSearch #svGlobalSearchVoice{
+ background:var(--sv-silver-dock-face,rgba(182,187,193,.16))!important;
+ background-image:var(--sv-silver-dock-glint,none)!important;
+ -webkit-backdrop-filter:var(--sv-silver-dock-filter,blur(10px) saturate(108%))!important;
+ backdrop-filter:var(--sv-silver-dock-filter,blur(10px) saturate(108%))!important;
+ border:var(--sv-silver-dock-edge,1px solid rgba(157,165,175,.38))!important;
+ box-shadow:var(--sv-silver-dock-shadow,0 2px 8px rgba(30,40,52,.08))!important;
+}
+html:root body #svGlobalSearch .sv-search-bottom .sv-search-input-shell{
+ display:flex;flex:1;min-width:0;gap:9px;padding:0 7px 0 15px!important;
+}
+html:root body #svGlobalSearch #svGlobalSearchInput{
+ min-width:0;width:100%;flex:1;font-size:16px!important;background:transparent!important;outline:none!important;box-shadow:none!important;
+}
+#svGlobalSearch #svGlobalSearchInput::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+html:root body #svGlobalSearch #svGlobalSearchClear{
+ display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:0;margin:0;
+ background:transparent!important;box-shadow:none!important;border:0!important;color:var(--secondary);
+}
+#svGlobalSearch #svGlobalSearchClear svg{width:18px;height:18px;stroke:currentColor}
+html:root body #svGlobalSearch #svGlobalSearchVoice{
+ display:grid;place-items:center;width:var(--sv-search-bottom-height);flex:0 0 var(--sv-search-bottom-height);padding:0!important;color:var(--text);
+}
+#svGlobalSearch #svGlobalSearchVoice svg{width:23px;height:23px}
+#svGlobalSearch #svGlobalSearchVoice[aria-pressed="true"]{color:#2673b6!important}
+html:root body #svGlobalSearch :is(#svGlobalSearchVoice,#svGlobalSearchClear,#svGlobalSearchVoiceStatus)[hidden]{display:none!important}
+#svGlobalSearch .sv-search-voice-status{
+ position:absolute;bottom:calc(100% + 6px);left:0;right:0;margin:0;text-align:center;
+ font-size:12px;color:var(--secondary);pointer-events:none;
+}
+@media(prefers-reduced-transparency:reduce){
+ html:root body #svGlobalSearch .sv-search-bottom .sv-search-input-shell,
+ html:root body #svGlobalSearch #svGlobalSearchVoice{background:var(--card2,#e9ebee)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 }
 html:root body #svGlobalSearch.sv-search-radio-mode .sv-radio-search-result .sv-search-result{
  grid-template-columns:36px minmax(0,1fr) 18px;gap:12px;min-height:58px!important;padding:6px 4px!important;
