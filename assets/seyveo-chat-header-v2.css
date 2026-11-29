@@ -11,7 +11,7 @@ html body #svcpWorkChatScreen[data-view="room"] #svcpConversation > .svcp-identi
  height:calc(136px + env(safe-area-inset-top,0px))!important;
  /* Keep the identity stack intact, just 2px below the device safe area. */
  padding:calc(2px + env(safe-area-inset-top,0px)) 12px 0!important;
- background:transparent!important;border:0!important;box-shadow:none!important;
+ border:0!important;box-shadow:none!important;
  overflow:visible!important;pointer-events:none!important;z-index:30!important;
 }
 html body #svcpWorkChatScreen[data-view="room"] #svcpConversation > .svcp-identity-v2 > .svcp-identity-v2-stack{
