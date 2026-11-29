@@ -34,10 +34,20 @@
   let base=audio.volume,fade=1,factor=1,expected=audio.volume,lastFile=null,phase='idle',result=null,generation=0,busy=false,pending=false,ramp=0;
   let transport=1,transportRamp=0,transportEpoch=0,pausing=false,startPending=false;
   let voiceDuck=1,voiceRamp=0,mixGain=1;
-  const cache=new WeakMap();
+  const cache=new WeakMap(),profiles=new WeakMap();
+  const analysis=w.SEYVEO_AUDIO_ANALYSIS;
+  const memory=w.navigator.deviceMemory||4;
+  const mobile=/Android|iPhone|iPad|iPod/i.test(w.navigator.userAgent||'');
+  const analysisLimit=mobile||memory<=4?90:180;
+  let profileBusy=false;
+  function profileFor(file){return profiles.get(file)||null}
+  async function prepareProfile(selected,duration){
+   if(!analysis||!Offline||profileBusy||busy||d.hidden||!selected||profiles.has(selected)||selected.size>MAX_BYTES||!Number.isFinite(duration)||duration>analysisLimit)return;
+   profileBusy=true;try{const ctx=new Offline(1,1,16000);const bytes=await selected.arrayBuffer();if(d.hidden)return;const decoded=await ctx.decodeAudioData(bytes);if(!d.hidden)profiles.set(selected,analysis.profile(decoded))}catch{profiles.set(selected,null)}finally{profileBusy=false}
+  }
   const file=()=>w.SEYVEO_MUSIC?.rhythmFile?.()||null;
   const emit=()=>d.dispatchEvent(new w.CustomEvent('seyveo:adaptive-sound'));
-  const state=()=>({pure,phase,gain:factor,attenuationDb:result?Math.round(20*Math.log10(result.gain)*10)/10:null,sampled:!!result?.sampled,supported:gainAvailable()&&!!Offline,gainAvailable:gainAvailable(),mixAvailable:gainAvailable()&&(!graphRequired||!!bridge?.ready?.()),graph:!!bridge?.active?.()});
+  const state=()=>({pure,phase,gain:factor,attenuationDb:result?Math.round(20*Math.log10(result.gain)*10)/10:null,sampled:!!result?.sampled,lufs:result?.lufs??null,peakDb:result?.peakDb??null,method:result?.method||'rms',supported:gainAvailable()&&!!Offline,gainAvailable:gainAvailable(),mixAvailable:gainAvailable()&&(!graphRequired||!!bridge?.ready?.()),graph:!!bridge?.active?.()});
   function apply(){
    if(!gainAvailable())return false;
    const target=clamp(base*factor*fade*transport*voiceDuck*mixGain);
@@ -136,13 +146,14 @@
      if(Number.isFinite(rmsDb))data={rmsDb,gain:10**(clamp(TARGET-rmsDb,MIN_DB,0)/20),sampled:true};
      cache.set(selected,data);
     }else{
-    const context=new Offline(1,1,16000);
+    const full=!!analysis&&audio.duration<=analysisLimit&&!d.hidden;
+    const context=full?new Offline(2,1,48000):new Offline(1,1,16000);
     const bytes=await selected.arrayBuffer();
     if(version===generation&&!pure&&file()===selected){
      const decoded=await new Promise((resolve,reject)=>{
       try{const p=context.decodeAudioData(bytes,resolve,reject);if(p?.then)p.then(resolve,reject)}catch(e){reject(e)}
      });
-     data=estimate(decoded);cache.set(selected,data);
+     data=(full?analysis.measure(decoded):null)||estimate(decoded);if(analysis&&!d.hidden&&!profiles.has(selected))profiles.set(selected,analysis.profile(decoded));cache.set(selected,data);
     }}
    }catch{if(version===generation)cache.set(selected,null)}
    finally{busy=false;if(phase!=='waiting'||version!==generation)finish(data,selected,version);if(pending){pending=false;analyse()}}
@@ -170,7 +181,7 @@
   audio.addEventListener('loadedmetadata',()=>sync());
   audio.addEventListener('playing',()=>sync());
   d.addEventListener('visibilitychange',()=>{if(!d.hidden)sync()});
-  w.SEYVEO_ADAPTIVE_SOUND=Object.freeze({state,setPure,baseVolume:()=>base,setBaseVolume,setMixGain,mixLevel,setFade,setVoiceDuck,playSmooth,pauseSmooth,isPausing:()=>pausing});
+  w.SEYVEO_ADAPTIVE_SOUND=Object.freeze({state,setPure,baseVolume:()=>base,profileFor,prepareProfile,setBaseVolume,setMixGain,mixLevel,setFade,setVoiceDuck,playSmooth,pauseSmooth,isPausing:()=>pausing});
   sync(true);
  }
  return {estimate,install};
