@@ -10822,7 +10822,7 @@ let carView='audio',localCarModels={},modelViewerLoad=null,activeCarViewer=null;
 function viewerLibrary(){
  if(customElements.get('model-viewer'))return Promise.resolve();
  if(modelViewerLoad)return modelViewerLoad;
- const sources=['https://unpkg.com/@google/model-viewer@3.5.0/dist/model-viewer.min.js','https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js'];
+ const sources=['https://cdnjs.cloudflare.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js'];
  const attempt=src=>new Promise((resolve,reject)=>{
   if(customElements.get('model-viewer')){resolve();return}
   const script=document.createElement('script');script.type='module';script.src=src;let done=false;
@@ -10832,7 +10832,7 @@ function viewerLibrary(){
   script.onload=()=>customElements.whenDefined('model-viewer').then(()=>finish());
   document.head.append(script);
  });
- modelViewerLoad=attempt(sources[0]).catch(()=>attempt(sources[1])).catch(err=>{modelViewerLoad=null;throw err});
+ modelViewerLoad=attempt(sources[0]).catch(err=>{modelViewerLoad=null;throw err});
  return modelViewerLoad;
 }
 let carRenderToken=0;
