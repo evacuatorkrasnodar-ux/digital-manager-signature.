@@ -1,5 +1,5 @@
-/* SEYVEO Adaptive Sound v1: local, attenuation-only loudness matching.
- * No equalizer, compression, audio upload, Web Audio media routing or radio changes.
+/* SEYVEO Adaptive Sound v2: local, attenuation-only loudness matching.
+ * Local Web Audio gain on restricted mobile devices; radio remains direct.
  * The first stage uses a sampled RMS estimate, not BS.1770 / LUFS. */
 (function(host,factory){
  const api=factory();
@@ -27,6 +27,9 @@
   const key='seyveo-adaptive-sound-v1';
   const ios=/iPhone|iPad|iPod/i.test(w.navigator.userAgent||'')||(w.navigator.platform==='MacIntel'&&w.navigator.maxTouchPoints>1);
   const Offline=w.OfflineAudioContext||w.webkitOfflineAudioContext;
+  const bridge=w.SEYVEO_MOBILE_AUDIO;
+  const graphRequired=!!(ios||bridge?.needsGraph);
+  const gainAvailable=()=>graphRequired?!!bridge?.active?.():true;
   let pure=false;try{pure=w.localStorage.getItem(key)==='pure'}catch{}
   let base=audio.volume,fade=1,factor=1,expected=audio.volume,lastFile=null,phase='idle',result=null,generation=0,busy=false,pending=false,ramp=0;
   let transport=1,transportRamp=0,transportEpoch=0,pausing=false,startPending=false;
@@ -34,10 +37,11 @@
   const cache=new WeakMap();
   const file=()=>w.SEYVEO_MUSIC?.rhythmFile?.()||null;
   const emit=()=>d.dispatchEvent(new w.CustomEvent('seyveo:adaptive-sound'));
-  const state=()=>({pure,phase,gain:factor,attenuationDb:result?Math.round(20*Math.log10(result.gain)*10)/10:null,sampled:!!result?.sampled,supported:!ios&&!!Offline});
+  const state=()=>({pure,phase,gain:factor,attenuationDb:result?Math.round(20*Math.log10(result.gain)*10)/10:null,sampled:!!result?.sampled,supported:gainAvailable()&&!!Offline,gainAvailable:gainAvailable(),mixAvailable:gainAvailable()&&(!graphRequired||!!bridge?.ready?.()),graph:!!bridge?.active?.()});
   function apply(){
-   if(ios)return false;
+   if(!gainAvailable())return false;
    const target=clamp(base*factor*fade*transport*voiceDuck*mixGain);
+   if(graphRequired)return bridge.setGain(target);
    expected=target;
    try{audio.volume=target}catch{return false}
    if(Math.abs(audio.volume-target)>.025){expected=audio.volume;return false}return true;
@@ -52,11 +56,11 @@
     if(!apply()||progress===1){stopRamp();if(progress!==1){phase='unsupported';factor=1;apply();emit()}}
    },50);return true;
   }
-  function setMixGain(v){if(!Number.isFinite(v)||ios)return false;mixGain=clamp(v);return apply()}
+  function setMixGain(v){if(!Number.isFinite(v)||!gainAvailable())return false;mixGain=clamp(v);return apply()}
   function mixLevel(){return clamp(base*fade*voiceDuck)}
-  function setBaseVolume(v){if(!Number.isFinite(v)||ios)return false;base=clamp(v);return apply()}
-  function setFade(v){if(!Number.isFinite(v)||ios)return false;fade=clamp(v);return apply()}
-  function setVoiceDuck(v){if(!Number.isFinite(v)||ios)return false;if(voiceRamp)w.clearInterval(voiceRamp);voiceRamp=0;const target=clamp(v),from=voiceDuck,at=Date.now();if(d.hidden||audio.paused||Math.abs(from-target)<.001){voiceDuck=target;return apply()}voiceRamp=w.setInterval(()=>{const t=clamp((Date.now()-at)/220);voiceDuck=from+(target-from)*t;if(!apply()||t===1){w.clearInterval(voiceRamp);voiceRamp=0}},25);return true}
+  function setBaseVolume(v){if(!Number.isFinite(v)||!gainAvailable())return false;base=clamp(v);return apply()}
+  function setFade(v){if(!Number.isFinite(v)||!gainAvailable())return false;fade=clamp(v);return apply()}
+  function setVoiceDuck(v){if(!Number.isFinite(v)||!gainAvailable())return false;if(voiceRamp)w.clearInterval(voiceRamp);voiceRamp=0;const target=clamp(v),from=voiceDuck,at=Date.now();if(d.hidden||audio.paused||Math.abs(from-target)<.001){voiceDuck=target;return apply()}voiceRamp=w.setInterval(()=>{const t=clamp((Date.now()-at)/220);voiceDuck=from+(target-from)*t;if(!apply()||t===1){w.clearInterval(voiceRamp);voiceRamp=0}},25);return true}
   // Independent transport envelope: never overwrite the sleep fade or base volume.
   function cancelTransport(){
    ++transportEpoch;if(transportRamp){w.clearInterval(transportRamp);transportRamp=0}
@@ -65,7 +69,7 @@
   function rampTransport(target,ms,done){
    if(transportRamp){w.clearInterval(transportRamp);transportRamp=0}
    const version=++transportEpoch,from=transport,at=Date.now();
-   if(ios||!apply()){transport=1;apply();done?.();return}
+   if(!gainAvailable()||!apply()){transport=1;apply();done?.();return}
    transportRamp=w.setInterval(()=>{
     if(version!==transportEpoch)return;
     const t=clamp((Date.now()-at)/ms),ease=t*t*(3-2*t);
@@ -75,7 +79,8 @@
    },25);
   }
   function playSmooth(){
-   if(ios)return audio.play();
+   if(graphRequired)bridge?.prepare?.();
+   if(!gainAvailable())return audio.play();
    const reversing=pausing&&!audio.paused;
    cancelTransport();
    if(reversing){rampTransport(1,280);return Promise.resolve()}
@@ -92,12 +97,12 @@
   }
   function pauseSmooth(){
    if(audio.paused||audio.ended){cancelTransport();transport=1;apply();return}
-   if(ios||w.document.hidden){cancelTransport();audio.pause();transport=1;apply();return}
+   if(!gainAvailable()||w.document.hidden){cancelTransport();audio.pause();transport=1;apply();return}
    cancelTransport();pausing=true;
    rampTransport(0,220,()=>{pausing=false;audio.pause();transport=1;apply()});
   }
   audio.addEventListener('playing',()=>{
-   if(ios||pausing||!startPending)return;
+   if(!gainAvailable()||pausing||!startPending)return;
    startPending=false;rampTransport(1,380);
   });
   const resetTransport=()=>{if(!audio.paused&&!audio.ended&&!audio.error)return;cancelTransport();transport=1;apply()};
@@ -107,13 +112,13 @@
    const stop=pausing;cancelTransport();if(stop)audio.pause();transport=1;setVoiceDuck(1);apply();
   });
   audio.addEventListener('volumechange',()=>{
-   if(ios||Math.abs(audio.volume-expected)<.00001)return;
+   if(graphRequired||Math.abs(audio.volume-expected)<.00001)return;
    base=audio.volume;apply();
   });
   async function analyse(){
    if(busy){pending=true;return}
    const selected=file(),version=generation;
-   if(pure||ios||!Offline||!selected||selected!==lastFile)return;
+   if(pure||!gainAvailable()||!Offline||!selected||selected!==lastFile)return;
    if(!Number.isFinite(audio.duration)||audio.duration<=0)return;
    const long=audio.duration>MAX_SECONDS||selected.size>MAX_BYTES;
    const sampler=w.SEYVEO_MUSIC_CHAPTERS?.sampleLoudness;
@@ -152,7 +157,7 @@
    const selected=file();
    if(force||selected!==lastFile){
     lastFile=selected;generation++;result=null;changeGain(1);
-    phase=pure?'pure':!selected?'idle':ios||!Offline?'unsupported':'waiting';emit();
+    phase=pure?'pure':!selected?'idle':!gainAvailable()||!Offline?'unsupported':'waiting';emit();
    }
    if(phase==='waiting'&&Number.isFinite(audio.duration)&&audio.duration>0)analyse();
   }
@@ -160,6 +165,7 @@
    pure=!!value;try{w.localStorage.setItem(key,pure?'pure':'adaptive')}catch{}
    sync(true);return state();
   }
+  d.addEventListener('seyveo:audio-route',()=>{cancelTransport();transport=1;mixGain=1;sync(true);apply()});
   d.addEventListener('seyveo:music-state',()=>sync());
   audio.addEventListener('loadedmetadata',()=>sync());
   audio.addEventListener('playing',()=>sync());
