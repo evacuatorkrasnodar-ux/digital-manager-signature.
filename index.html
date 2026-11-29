@@ -1463,8 +1463,8 @@ html:root body #sayviSurfacePage .sv-delete-standard .sv-delete-all{color:#007af
 #seyveoSoundLab .sv-lab-intro{font-size:12px;line-height:1.55;color:var(--secondary);margin:10px 12px 18px}
 #seyveoSoundLab .sv-lab-group{margin:0 0 20px}
 #seyveoSoundLab .sv-lab-group h3{margin:0 12px 8px;font-size:12px;font-weight:550;color:var(--secondary)}
-#seyveoSoundLab dl{margin:0;padding:0 12px;border-radius:16px;background:var(--card2,var(--card));border:1px solid rgba(128,128,128,.15)}
-#seyveoSoundLab dl>div{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:center;gap:12px;min-height:44px;padding:8px 0;box-sizing:border-box;border-bottom:1px solid rgba(128,128,128,.15);font-size:13px}
+#seyveoSoundLab dl{margin:0;padding:0 12px;border-radius:14px;background:var(--sv-lab-face,rgba(128,128,128,.055));border:1px solid var(--sv-lab-line,rgba(128,128,128,.15))}
+#seyveoSoundLab dl>div{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:center;gap:12px;min-height:44px;padding:8px 0;box-sizing:border-box;border-bottom:1px solid var(--sv-lab-line,rgba(128,128,128,.15));font-size:13px}
 #seyveoSoundLab dl>div:last-child{border:0}
 #seyveoSoundLab dt{font-weight:450}
 #seyveoSoundLab dd{margin:0;text-align:right;font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--secondary);overflow-wrap:anywhere}
@@ -1475,6 +1475,23 @@ html:root body #sayviSurfacePage .sv-delete-standard .sv-delete-all{color:#007af
 #svSmartMusicBody #seyveoSoundLab .sv-lab-intro{margin:8px 4px 14px}
 #svSmartMusicBody #seyveoSoundLab .sv-lab-group h3{margin-left:4px}
 #svSmartMusicSheet[data-music-sheet="soundlab"] #svSmartMusicBody{max-height:62dvh}
+
+/* In Now Playing use the live sheet palette, never the light root card. */
+#svSmartMusicSheet[data-music-sheet="soundlab"] #seyveoSoundLab{
+ --sv-lab-face:rgba(255,255,255,.045);--sv-lab-line:rgba(236,246,255,.13);
+ --text:#f7fafb;--secondary:#cbd5df;color:var(--text);padding:0 2px 8px;
+}
+#svSmartMusicSheet[data-music-sheet="soundlab"] #seyveoSoundLab dl{
+ background:var(--sv-lab-face)!important;border-color:var(--sv-lab-line)!important;box-shadow:none!important;
+}
+#svSmartMusicSheet[data-music-sheet="soundlab"] #seyveoSoundLab dt{color:var(--text)!important}
+#svSmartMusicSheet[data-music-sheet="soundlab"] #seyveoSoundLab :is(dd,.sv-lab-intro,.sv-lab-group h3){color:var(--secondary)!important}
+#svSmartMusicSheet[data-music-sheet="soundlab"] #seyveoSoundLab dl>div{min-height:44px;padding:5px 0}
+#svSmartMusicSheet[data-music-sheet="soundlab"] #seyveoSoundLab .sv-lab-group{margin-bottom:15px}
+#svSmartMusicSheet[data-music-sheet="soundlab"] #seyveoSoundLab [data-lab-copy]{color:var(--text)!important;background:transparent!important;border:1px solid var(--sv-lab-line)!important;border-radius:22px;box-shadow:none!important;padding:8px 18px;font:inherit}
+html[data-theme="light"]:not(.sv-music-player-open) #svSmartMusicSheet[data-music-sheet="soundlab"] #seyveoSoundLab{
+ --text:#17191c;--secondary:#59636d;--sv-lab-face:rgba(120,130,145,.055);--sv-lab-line:rgba(120,130,145,.16);
+}
 </style></head><body>
 <div class="app"><header class="top" id="homeHeader"><button class="mark home-brand-trigger seyveo-brand-trigger" id="homeBrandTrigger" type="button" aria-label="Показать паспорт SEYVEO" aria-expanded="false" aria-controls="homePassportPopover"><img src="assets/seyveo-pwa-circular-s-192.png?v=1" alt="" width="44" height="44"><span class="seyveo-brand-caption" aria-hidden="true"><span class="seyveo-brand-name">SEYVEO</span><span class="seyveo-brand-specialty">IT · AI · AUTOMATION</span></span></button><h1 class="home-sr-heading">Главная · SEYVEO</h1><div class="home-header-actions"><div class="home-world-anchor"><button id="homeWorldTrigger" class="home-profile-trigger home-owner-trigger" type="button" aria-label="Профиль владельца и бизнес" title="Владелец и бизнес" aria-haspopup="true" aria-expanded="false" aria-controls="homePassportPopover"><span id="seyveoHeaderAvatar" class="seyveo-avatar seyveo-company-avatar" aria-hidden="true"><img src="assets/company-building-avatar.svg?v=1" alt="" width="44" height="44" draggable="false"></span></button><section id="homeWorldPopover" class="home-world-popover" aria-labelledby="homeWorldTitle" hidden><div class="home-world-title"><h2 id="homeWorldTitle">Мой мир</h2><p>Всё личное — в одном месте</p></div><div class="home-world-grid"><button type="button" class="home-world-choice" data-world-space="health"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2.5-5 4.2 10 2.3-5H21"/></svg><span>Здоровье</span></button><button type="button" class="home-world-choice" data-world-space="care"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 8.6c0 4.8-8.5 10.6-8.5 10.6S3.5 13.4 3.5 8.6A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 8.5 1.4Z"/></svg><span>Забота</span></button><button type="button" class="home-world-choice home-world-choice-wide" data-world-space="contacts"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Контакты</span><span class="home-world-choice-chevron" aria-hidden="true">›</span></button><button type="button" class="home-world-choice home-world-choice-wide" data-world-space="smart-home" aria-label="Открыть Умный дом"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-7 9 7v9H3zM9 20v-7h6v7"/></svg><span>Умный дом</span><span class="home-world-choice-chevron" aria-hidden="true">›</span></button><button type="button" class="home-world-choice home-world-choice-wide" data-world-space="documents" aria-label="Открыть Личные документы"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h8l4 4v14H7zM15 3v5h4M10 12h6M10 16h6"/></svg><span>Личные документы</span><span class="home-world-choice-chevron" aria-hidden="true">›</span></button><button type="button" class="home-world-choice home-world-choice-wide" data-world-space="mail" aria-label="Открыть Почту SEYVEO"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.6"/><path d="m4 7 8 6 8-6"/></svg><span>Почта</span><span class="home-world-choice-chevron" aria-hidden="true">›</span></button><button type="button" class="home-world-choice home-world-choice-wide" data-world-space="browser" aria-label="Открыть Браузер SEYVEO"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c-5 4-5 14 0 18M12 3c5 4 5 14 0 18"/></svg><span>Браузер</span><span class="home-world-choice-chevron" aria-hidden="true">›</span></button><button type="button" class="home-world-choice home-world-choice-wide" data-world-space="play" hidden style="display:none!important" aria-label="Открыть YouTube"><svg class="seyveo-youtube-white" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="stroke:none;fill:none;opacity:1;display:block;width:26px;height:23px;flex:none;"><path fill="#fff" fill-rule="evenodd" clip-rule="evenodd" stroke="none" d="M5.7 5H18.3C20.9 5 22.5 6.6 22.5 9.1V14.9C22.5 17.4 20.9 19 18.3 19H5.7C3.1 19 1.5 17.4 1.5 14.9V9.1C1.5 6.6 3.1 5 5.7 5ZM9.85 8.45V15.55L16.5 12Z"/></svg><span>YouTube</span><span class="home-world-choice-chevron" aria-hidden="true">›</span></button></div></section></div></div>
 <section id="homePassportPopover" class="home-passports" hidden aria-label="Сведения SEYVEO и карточка бизнеса">
@@ -9496,21 +9513,21 @@ html:root body #svSmartMusicSheet[data-music-sheet="recognize"] .sv-recognition-
    Keep the approved live palette, accessibility and existing handlers. */
 html:root body #sayviMusicPage #sayviMusicCollection[data-collection-mode="favorites"] .sv-collection-head,
 html:root body #sayviMusicPage #sayviMusicSourcesPanel .sv-sources-head,
-html:root body #svSmartMusicSheet:is([data-music-sheet="share"],[data-music-sheet="sleep"],[data-music-sheet="sound"])>header{
+html:root body #svSmartMusicSheet:is([data-music-sheet="share"],[data-music-sheet="sleep"],[data-music-sheet="sound"],[data-music-sheet="soundlab"])>header{
  display:grid!important;grid-template-columns:minmax(0,1fr) 44px!important;align-items:center!important;
  min-height:44px!important;padding:0 4px!important;gap:8px!important;box-sizing:border-box;
 }
 html:root body #sayviMusicPage #sayviMusicCollection[data-collection-mode="favorites"] .sv-music-collection-label,
 html:root body #sayviMusicPage #sayviMusicSourcesPanel #svMusicSourcesTitle,
-html:root body #svSmartMusicSheet:is([data-music-sheet="share"],[data-music-sheet="sleep"],[data-music-sheet="sound"]) #svSmartMusicTitle{
+html:root body #svSmartMusicSheet:is([data-music-sheet="share"],[data-music-sheet="sleep"],[data-music-sheet="sound"],[data-music-sheet="soundlab"]) #svSmartMusicTitle{
  font-size:15px!important;font-weight:550!important;letter-spacing:-.025em;line-height:1.2;
 }
 html:root body #sayviMusicPage #sayviMusicCollection[data-collection-mode="favorites"] .sv-music-panel-close>svg,
 html:root body #sayviMusicPage #sayviMusicSourcesPanel #sayviMusicSourcesClose>svg,
-html:root body #svSmartMusicSheet:is([data-music-sheet="share"],[data-music-sheet="sleep"],[data-music-sheet="sound"]) #svSmartMusicClose>svg{
+html:root body #svSmartMusicSheet:is([data-music-sheet="share"],[data-music-sheet="sleep"],[data-music-sheet="sound"],[data-music-sheet="soundlab"]) #svSmartMusicClose>svg{
  width:16px!important;height:16px!important;min-width:16px!important;min-height:16px!important;stroke-width:1.35!important;
 }
-html:root body #svSmartMusicSheet:is([data-music-sheet="share"],[data-music-sheet="sleep"],[data-music-sheet="sound"]) #svSmartMusicClose{
+html:root body #svSmartMusicSheet:is([data-music-sheet="share"],[data-music-sheet="sleep"],[data-music-sheet="sound"],[data-music-sheet="soundlab"]) #svSmartMusicClose{
  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
  display:grid!important;place-items:center!important;justify-self:end;
  margin:0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;transform:none!important;
@@ -9526,7 +9543,7 @@ html:root body #sayviMusicPage #sayviMusicSourcesPanel .sv-music-provider-row{
 }
 html:root body #sayviMusicPage #sayviMusicSourcesPanel .sv-source-icon{width:19px!important;height:19px!important;flex-basis:19px!important}
 html:root body #sayviMusicPage #sayviMusicSourcesPanel .sv-music-providers-desc{font-size:11px!important;line-height:1.4;margin-top:8px}
-html:root body #svSmartMusicSheet:is([data-music-sheet="share"],[data-music-sheet="sleep"],[data-music-sheet="sound"]){
+html:root body #svSmartMusicSheet:is([data-music-sheet="share"],[data-music-sheet="sleep"],[data-music-sheet="sound"],[data-music-sheet="soundlab"]){
  padding:4px 12px 12px!important;border-radius:22px!important;
  width:calc(100% - 28px)!important;max-width:420px!important;gap:4px!important;
  bottom:max(14px,env(safe-area-inset-bottom,0px))!important;
