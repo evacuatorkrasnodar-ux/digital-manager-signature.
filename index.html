@@ -10764,7 +10764,7 @@ html:root body #svSoundLabDialog{position:fixed!important;inset:0!important;marg
 #svSoundLabBack svg{width:19px;height:19px}#svSoundLabBack:active{transform:none!important;box-shadow:none!important}
 #svSoundLabFrame{display:block;flex:1 1 0;width:100%;height:0;min-height:0;border:0;background:#f5f6f8}
 </style>
-<dialog id="svSoundLabDialog" aria-labelledby="svSoundLabTitle"><div id="svSoundLabHeader"><button id="svSoundLabBack" type="button" aria-label="Назад в плеер"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><strong id="svSoundLabTitle">Sound Lab Pro</strong><span aria-hidden="true"></span></div></dialog>
+<dialog id="svSoundLabDialog" aria-labelledby="svSoundLabTitle"><div id="svSoundLabHeader"><button id="svSoundLabBack" type="button" aria-label="Назад в плеер"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><strong id="svSoundLabTitle">Sound Lab Pro<small id="svSoundLabBuild" style="display:block;font-size:10px;font-weight:450;letter-spacing:.04em;color:#697786;margin-top:3px">GLASS · 30.11 · R2</small></strong><span aria-hidden="true"></span></div></dialog>
 <script id="svEmbeddedSoundLabInit">
 
 function mountSoundLab(labRoot,pauseMainPlayer,isOpen){'use strict';
@@ -11536,7 +11536,7 @@ for(const panel of [intelligencePanel,livePanel,memoryPanel,roomPanel,spatialPan
 intelligencePanel.classList.add('sv-lab-hero');
 quickActions.classList.add('sv-lab-quick');
 voicePanel.classList.add('sv-lab-voice');
-const heroStatus=$('intelligenceState');heroStatus.after(voicePanel,quickActions);
+const heroStatus=$('intelligenceState');heroStatus.after(voicePanel,quickActions);const heroOrb=$('carLiveTuneOrb');heroStatus.before(heroOrb);intelligencePanel.querySelector('h3').textContent='Сэйви · Умный звук';
 const livePrivacy=livePanel.lastElementChild;
 if(livePrivacy&&livePrivacy.tagName==='P'){
  const privacy=document.createElement('details');privacy.className='muted sv-lab-details';
@@ -11551,7 +11551,7 @@ main{padding:14px 16px max(32px,env(safe-area-inset-bottom));max-width:1180px}
 .eyebrow{font-size:10px;letter-spacing:.105em;font-weight:600;color:#687b90}
 [id$="Badge"],#liveTag,#carLive{font-variant-numeric:tabular-nums;letter-spacing:.07em;color:#52789a}
 .sv-lab-glass h3,.car-copy h3{letter-spacing:-.025em;font-weight:620;color:var(--ink)}
-.sv-lab-hero h3{font-size:22px!important;margin:10px 0 6px!important}
+.sv-lab-hero h3{font-size:24px!important;margin:10px 0 6px!important;text-align:center}.sv-lab-hero #intelligenceState{text-align:center}.sv-lab-hero .sv-live-orb{margin:18px auto 16px!important;width:96px!important;height:96px!important}.sv-lab-hero .sv-live-orb:after{inset:30px -19px!important}.sv-lab-hero #intelligenceModules{margin-top:16px!important}
 .muted,.status{font-size:12px;line-height:1.55;color:var(--muted)}
 button,select{min-height:44px!important;border-radius:15px!important;background:rgba(115,130,148,.075);border:1px solid rgba(115,130,148,.16);color:#516274;box-shadow:none!important;letter-spacing:-.012em}
 button{transition:background .18s ease,border-color .18s ease,color .18s ease}
