@@ -1792,7 +1792,7 @@ html[data-theme="light"]:not(.sv-music-player-open) #svSmartMusicSheet[data-musi
    <h2 id="sayviMusicTrack" class="sv-music-title">Моя музыка</h2>
    <div class="sv-music-artist-quality"><p id="sayviMusicArtist" class="sv-music-artist">Выберите свою музыку</p></div>
   </div>
-  <button id="sayviMusicFavorite" class="sv-music-favorite" type="button" aria-label="Добавить в избранное" aria-pressed="false" title="Избранное"><svg class="sv-music-favorite-heart" viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path d="M11.78 3.08 Q12 2.56 12.22 3.08 L14.57 9.02 Q14.65 9.24 14.94 9.24 H21.58 Q22.08 9.24 21.7 9.56 L16.55 14.11 Q16.31 14.34 16.4 14.67 L18.03 20.86 Q18.16 21.36 17.76 21.04 L12.34 16.91 Q12 16.64 11.66 16.91 L6.24 21.04 Q5.84 21.36 5.97 20.86 L7.6 14.67 Q7.69 14.34 7.45 14.11 L2.3 9.56 Q1.92 9.24 2.42 9.24 H9.06 Q9.35 9.24 9.43 9.02 Z" stroke-linejoin="round"/></svg></button>
+  <button id="sayviMusicFavorite" class="sv-music-favorite" type="button" aria-label="Добавить в избранное" aria-pressed="false" title="Избранное"><svg class="sv-music-favorite-heart" viewBox="0 0.4 24 24" focusable="false" aria-hidden="true"><path d="M11.78 3.08 Q12 2.56 12.22 3.08 L14.57 9.02 Q14.65 9.24 14.94 9.24 H21.58 Q22.08 9.24 21.7 9.56 L16.55 14.11 Q16.31 14.34 16.4 14.67 L18.03 20.86 Q18.16 21.36 17.76 21.04 L12.34 16.91 Q12 16.64 11.66 16.91 L6.24 21.04 Q5.84 21.36 5.97 20.86 L7.6 14.67 Q7.69 14.34 7.45 14.11 L2.3 9.56 Q1.92 9.24 2.42 9.24 H9.06 Q9.35 9.24 9.43 9.02 Z" stroke-linejoin="round"/></svg></button>
   <button type="button" id="svNowMore" aria-label="Другие действия" aria-expanded="false" aria-controls="svNowMenu" title="Ещё"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="2" fill="currentColor" stroke="none"/></svg></button>
  </div>
  <input id="sayviMusicSeek" class="sv-music-seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Положение воспроизведения" disabled/>
@@ -10638,6 +10638,7 @@ html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:no
 }
 html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] #sayviMusicFavorite > svg{
  width:20px!important;height:20px!important;stroke-width:1.5!important;stroke-linecap:round;stroke-linejoin:round;
+ position:absolute!important;inset:0!important;margin:auto!important;display:block!important;transform:none!important;
 }
 </style>
 <style id="svPlayerDismissalHandle">
