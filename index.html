@@ -10506,9 +10506,9 @@ html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] .s
 }
 html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] :is(#sayviMusicFavorite,#svNowMore) svg{width:17px!important;height:17px!important}
 html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] #sayviMusicTrack{font-size:clamp(18px,4.9vw,24px)!important;font-weight:500!important;letter-spacing:-.02em;line-height:1.16!important}
-html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] #sayviMusicArtist{font-size:clamp(13px,3.4vw,16px)!important;font-weight:400!important;line-height:1.2!important;opacity:.82}
-html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] > .sv-music-seek{margin:8px auto 0!important;height:24px!important}
-html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] > .sv-music-times{margin:0 auto 0!important;font-size:11px!important;opacity:.78}
+html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] #sayviMusicArtist{font-size:clamp(13px,3.4vw,16px)!important;font-weight:350!important;line-height:1.2!important;height:1.2em!important;min-height:1.2em!important;max-height:1.2em!important;opacity:.82}
+html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] > .sv-music-seek{margin:4px auto 0!important;height:24px!important}
+html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] > .sv-music-times{margin:0 auto 0!important;font-size:11px!important;font-weight:350!important;opacity:.78}
 html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] :is(#sayviMusicSeek,#svNowVolume){
  -webkit-appearance:none!important;appearance:none!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0!important;outline-offset:3px;
  --sv-range-filled:rgba(245,250,251,.9);--sv-range-empty:rgba(231,242,246,.23);
@@ -10545,6 +10545,13 @@ html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:no
 html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player) #svNowVolumeRow[hidden] + .sv-now-tools{margin:clamp(18px,4dvh,34px) auto 8px!important;padding-top:0!important}
 html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player) .sv-now-tools #svNowOutput[hidden]~#svNowQueue{margin-left:auto!important}
 html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player) .sv-now-tools #svNowKaraoke[aria-pressed="true"]{color:#bce5ef!important}
+/* Compact, stable metadata budget: still reserve room for a two-line title. */
+html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player) > .sv-music-track-bar{
+ --sv-now-meta-height:calc(2 * clamp(18px,4.9vw,24px) * 1.16 + clamp(13px,3.4vw,16px) * 1.2 + 3px);
+}
+html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] #sayviMusicFavorite > svg{
+ width:19px!important;height:19px!important;stroke-width:1.75!important;stroke-linecap:round;stroke-linejoin:round;
+}
 </style>
 <style id="svPlayerDismissalHandle">
 /* Full players share a center grab handle. Preserve ordinary browse navigation. */
