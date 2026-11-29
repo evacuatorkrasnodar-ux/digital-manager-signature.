@@ -10764,7 +10764,7 @@ html:root body #svSoundLabDialog{position:fixed!important;inset:0!important;marg
 #svSoundLabBack svg{width:17px;height:17px}#svSoundLabBack:active{transform:none!important;box-shadow:none!important}
 #svSoundLabFrame{display:block;flex:1 1 0;width:100%;height:0;min-height:0;border:0;background:#f5f6f8}
 </style>
-<dialog id="svSoundLabDialog" aria-labelledby="svSoundLabTitle"><div id="svSoundLabHeader"><button id="svSoundLabBack" type="button" aria-label="Назад в плеер"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><strong id="svSoundLabTitle">Sound Lab Pro<small id="svSoundLabBuild" style="display:block;font-size:10px;font-weight:450;letter-spacing:.04em;color:#697786;margin-top:3px">ADAPTIVE · R9</small></strong><span aria-hidden="true"></span></div></dialog>
+<dialog id="svSoundLabDialog" aria-labelledby="svSoundLabTitle"><div id="svSoundLabHeader"><button id="svSoundLabBack" type="button" aria-label="Назад в плеер"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><strong id="svSoundLabTitle">Sound Lab Pro<small id="svSoundLabBuild" style="display:block;font-size:10px;font-weight:450;letter-spacing:.04em;color:#697786;margin-top:3px">ADAPTIVE · R10</small></strong><span aria-hidden="true"></span></div></dialog>
 <script id="svEmbeddedSoundLabInit">
 
 function mountSoundLab(labRoot,pauseMainPlayer,isOpen){'use strict';
@@ -11042,7 +11042,7 @@ crossPanel.after(livePanel);livePanel.hidden=carView==='3d';
 function liveUI(msg){
  $('carLiveAuto').setAttribute('aria-pressed',String(liveAuto));$('carLiveAuto').textContent=liveAuto?'Остановить':'Начать настройку';
  $('carLiveAccept').disabled=!liveAuto;$('carLiveTuneBadge').textContent=liveAuto?'АКТИВНО':'ОЖИДАНИЕ';$('carLiveTuneOrb').dataset.active=String(liveAuto);
- $('carLiveMic').setAttribute('aria-pressed',String(!!liveMic));$('carLiveMic').textContent=liveMic?'Отключить микрофон':liveMicPending?'Подключение…':'Слушать салон';
+ $('carLiveMic').setAttribute('aria-pressed',String(!!liveMic));$('carLiveMic').textContent=liveMic?'Отключить микрофон':liveMicPending?'Подключение…':currentSoundEnvironment()==='car'?'Слушать салон':'Слушать комнату';
  if(msg)$('carLiveTuneStatus').textContent=msg;
 }
 function stopLiveMic(){
@@ -11059,12 +11059,12 @@ function stopLiveAuto(keep){
  $('carLiveAdjust').textContent='';liveUI(keep?'Текущая коррекция принята. Можно сохранить профиль.':'Автонастройка остановлена. Исходный EQ восстановлен.');
 }
 $('carLiveAuto').onclick=()=>{
- if(roomTest){liveUI('Сначала завершите измерение салона.');return}if(liveAuto){stopLiveAuto(false);return}
+ if(roomTest){liveUI('Сначала завершите акустическое измерение.');return}if(liveAuto){stopLiveAuto(false);return}
  cancelVoiceMotion();liveBase=values.slice();liveAuto=true;liveStarted=performance.now();liveLast=0;liveRoomTrend=null;bypass=false;protect=true;apply();liveUI('Включите музыку. Сэйви начнёт анализ.');
 };
 $('carLiveAccept').onclick=()=>stopLiveAuto(true);
 $('carLiveMic').onclick=async()=>{
- if(roomTest){liveUI('Сначала завершите измерение салона.');return}if(liveMic||liveMicPending){stopLiveMic();return}stopVoiceSession();
+ if(roomTest){liveUI('Сначала завершите акустическое измерение.');return}if(liveMic||liveMicPending){stopLiveMic();return}stopVoiceSession();
  if(!liveAuto){liveUI('Сначала начните живую настройку.');return}
  if(!navigator.mediaDevices?.getUserMedia){liveUI('Микрофон доступен только на защищённом сайте и при поддержке браузером.');return}
  const token=++liveMicToken;liveMicPending=true;liveUI('Разрешите доступ к микрофону.');
@@ -11076,7 +11076,7 @@ $('carLiveMic').onclick=async()=>{
   liveMic=stream;liveMicInput=ac.createMediaStreamSource(stream);liveMicAnalyser=ac.createAnalyser();liveMicAnalyser.fftSize=4096;liveMicAnalyser.smoothingTimeConstant=.85;
   liveMicSink=ac.createGain();liveMicSink.gain.value=0;liveMicInput.connect(liveMicAnalyser);liveMicAnalyser.connect(liveMicSink);liveMicSink.connect(ac.destination);
   for(const tr of stream.getAudioTracks())tr.addEventListener('ended',()=>{if(liveMic===stream){stopLiveMic();liveUI('Микрофон отключён. Анализ музыки продолжается.')}});
-  liveRoomTrend=null;liveUI('Слушаю музыку и салон. Оценка приблизительная.');
+  liveRoomTrend=null;liveUI('Слушаю музыку и окружающий звук. Оценка приблизительная.');
  }catch(e){if(stream)stream.getTracks().forEach(t=>t.stop());if(token===liveMicToken){stopLiveMic();liveUI('Микрофон недоступен. Анализ музыки продолжается.')}}
  finally{if(token===liveMicToken){liveMicPending=false;liveUI()}}
 };
@@ -11110,7 +11110,7 @@ function liveTick(t,data){
  values=values.map((v,i)=>{const target=clamp(liveBase[i]-trims[i],-12,12);return v+clamp(target-v,-.12,.12)});
  controls.filter(c=>c.id.startsWith('eq')).forEach(c=>c.sync());apply();
  $('carLiveAdjust').textContent='Низкие: −'+Math.max(0,liveBase[1]-values[1]).toFixed(1)+' дБ · Высокие: −'+Math.max(0,liveBase[9]-values[9]).toFixed(1)+' дБ';
- liveUI(micReady?'Мягкая коррекция · музыка и оценка салона':liveMic?'Слушаю салон · проверяю сигнал':'Мягкая коррекция · анализ музыки');
+ liveUI(micReady?'Мягкая коррекция · музыка и оценка помещения':liveMic?'Слушаю окружающий звук · проверяю сигнал':'Мягкая коррекция · анализ музыки');
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopLiveMic()});
 labRoot.querySelectorAll('[data-car-model]').forEach(b=>b.addEventListener('click',()=>stopLiveAuto(false)));
@@ -11160,7 +11160,7 @@ function previewCarVoice(){
  host.hidden=!p.notes.length;$('carVoiceSend').disabled=!input.value.trim();
 }
 function voiceCommand(raw){
- if(roomTest){voiceStatus('Сначала завершите измерение салона.');return}const memoryCommand=String(raw).toLowerCase().replace(/ё/g,'е');if(/(отключ|выключ|останов).*умн.*звук/.test(memoryCommand)){stopIntelligence(false);voiceStatus('Сэйви: единый режим выключен.');return}if(/умн.*звук|audio intelligence/.test(memoryCommand)){startIntelligence();voiceStatus($('intelligenceState').textContent);return}if(/мой звук|мой характер звука/.test(memoryCommand)){if(!$('memoryApply').disabled){$('memoryApply').click();voiceStatus('Сэйви: персональная рекомендация применена.')}else voiceStatus('Сэйви: сначала отметьте понравившийся звук.');return}if(/нравится звук|запомни.*звук/.test(memoryCommand)&&!/не нравится/.test(memoryCommand)){$('memoryLike').click();voiceStatus($('memoryStatus').textContent);return}const {delta,notes,seat,volume,reset,auto,original,spatial,resonance}=parseCarVoice(raw);
+ if(roomTest){voiceStatus('Сначала завершите акустическое измерение.');return}const memoryCommand=String(raw).toLowerCase().replace(/ё/g,'е');if(/(отключ|выключ|останов).*умн.*звук/.test(memoryCommand)){stopIntelligence(false);voiceStatus('Сэйви: единый режим выключен.');return}if(/умн.*звук|audio intelligence/.test(memoryCommand)){startIntelligence();voiceStatus($('intelligenceState').textContent);return}if(/мой звук|мой характер звука/.test(memoryCommand)){if(!$('memoryApply').disabled){$('memoryApply').click();voiceStatus('Сэйви: персональная рекомендация применена.')}else voiceStatus('Сэйви: сначала отметьте понравившийся звук.');return}if(/нравится звук|запомни.*звук/.test(memoryCommand)&&!/не нравится/.test(memoryCommand)){$('memoryLike').click();voiceStatus($('memoryStatus').textContent);return}const {delta,notes,seat,volume,reset,auto,original,spatial,resonance}=parseCarVoice(raw);
  if(!notes.length){voiceStatus('Сэйви: не распознала настройку. Попробуйте «меньше баса» или «потише».');return}
  if(original){cancelVoiceMotion();stopLiveAuto(false);bypass=true;apply();voiceStatus('Сэйви: исходный звук. DSP отключён.');return}
  cancelVoiceMotion();const volumeOnly=intelligenceActive&&volume!==null&&!reset&&!auto&&!seat&&!spatial&&resonance===null&&!delta.some(Boolean);if(!volumeOnly)stopLiveAuto(false);
@@ -11188,7 +11188,7 @@ $('carVoiceText').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey
 previewCarVoice();
 $('carVoiceForm').onsubmit=e=>{e.preventDefault();stopVoiceSession();const q=$('carVoiceText').value;if(!q.trim())return;$('carVoiceText').blur();voiceCommand(q);$('carVoiceText').value='';previewCarVoice()};
 $('carVoiceMic').onclick=()=>{
- if(roomTest){voiceStatus('Сначала завершите измерение салона.');return}if(!SpeechAPI)return;if(voiceSession){stopVoiceSession();voiceStatus('Прослушивание остановлено.');return}
+ if(roomTest){voiceStatus('Сначала завершите акустическое измерение.');return}if(!SpeechAPI)return;if(voiceSession){stopVoiceSession();voiceStatus('Прослушивание остановлено.');return}
  stopLiveMic();
  try{
   const session=new SpeechAPI();session.lang='ru-RU';session.continuous=false;session.interimResults=false;session.maxAlternatives=1;voiceSession=session;
@@ -11206,7 +11206,7 @@ $('openFile').closest('section').after(livePanel);livePanel.hidden=false;
 livePanel.style.cssText='margin:12px 0;padding:16px;border:1px solid #dce5ed;border-radius:22px;background:linear-gradient(145deg,#fff,#f8fbfd);min-width:0';
 const quickActions=document.createElement('div');quickActions.style.cssText='display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0';
 for(const [title,command] of [['Потише','потише'],['Чистый вокал','чистый вокал'],['Мягче звук','мягче высокие'],['Водитель','под водительское место'],['Исходный звук','исходный звук']]){
- const button=document.createElement('button');button.type='button';button.textContent=title;button.style.cssText='min-height:44px;padding:8px 12px;border-radius:18px;font-size:13px;box-shadow:none';
+ const button=document.createElement('button');button.type='button';button.textContent=title;if(title==='Водитель')button.classList.add('sv-lab-driver-action');button.style.cssText='min-height:44px;padding:8px 12px;border-radius:18px;font-size:13px;box-shadow:none';
  button.onclick=()=>{$('carVoiceText').value=command;previewCarVoice();$('carVoiceForm').requestSubmit()};quickActions.append(button);
 }
 voicePanel.after(quickActions);
@@ -11434,14 +11434,17 @@ labRoot.querySelectorAll('[data-car-model]').forEach(b=>b.addEventListener('clic
 syncResonance();
 // Sound Memory learns only from explicit positive feedback, independently for each car.
 const soundMemoryKey='seyveo.soundlab.soundmemory.v1';
-let soundMemory={cls:[],x5:[]},memoryUndo=null,memoryApplied=null;
+let soundMemory={cls:[],x5:[],hifi:[],cinema:[],headphones:[],studio:[]},memoryUndo=null,memoryApplied=null;
+function currentSoundEnvironment(){return labRoot.querySelector('main')?.dataset.environment||'studio'}
+function memorySlot(){const env=currentSoundEnvironment();return env==='car'?selectedCar:env}
+function memoryName(){const slot=memorySlot();return ({hifi:'Домашняя акустика',cinema:'Кинотеатр',headphones:'Наушники',studio:'Студия'})[slot]||carModels[slot].name}
 function validMemorySample(v){return Array.isArray(v)&&v.length===10&&v.every(x=>Number.isFinite(x)&&x>=-12&&x<=12)}
 try{
  const data=JSON.parse(localStorage.getItem(soundMemoryKey)||'{}');
- for(const slot of ['cls','x5'])if(Array.isArray(data[slot]))soundMemory[slot]=data[slot].filter(validMemorySample).slice(-12);
+ for(const slot of Object.keys(soundMemory))if(Array.isArray(data[slot]))soundMemory[slot]=data[slot].filter(validMemorySample).slice(-12);
 }catch(e){}
 const memoryPanel=document.createElement('section');memoryPanel.style.cssText='margin:14px 0;padding:16px;border:1px solid #dce5ed;border-radius:20px;background:#fff';
-memoryPanel.innerHTML='<div class="row between"><span class="eyebrow">SEYVEO / ПАМЯТЬ ЗВУКА</span><span id="memoryBadge" class="eyebrow">ГОТОВО</span></div><h3 style="margin:10px 0;font-size:17px">Мой характер звука</h3><p id="memoryCar" class="muted"></p><div id="memoryGraph" style="display:grid;gap:12px;margin:12px 0"></div><div class="row"><button id="memoryLike" class="primary">Мне нравится звук</button><button id="memoryApply" disabled>Мой звук</button><button id="memoryUndo" disabled>Вернуть</button></div><p id="memoryStatus" role="status" class="muted"></p><details class="muted"><summary>Память Сэйви</summary><p>Сэйви запоминает только EQ, который вы явно отметили как понравившийся. Рекомендация объединяет до 12 последних оценок отдельно для каждого автомобиля. Громкость, микрофон и другие настройки не сохраняются здесь и не включаются автоматически. Данные остаются в браузере.</p><button id="memoryClear">Очистить память этого авто</button></details>';
+memoryPanel.innerHTML='<div class="row between"><span class="eyebrow">SEYVEO / ПАМЯТЬ ЗВУКА</span><span id="memoryBadge" class="eyebrow">ГОТОВО</span></div><h3 style="margin:10px 0;font-size:17px">Мой характер звука</h3><p id="memoryCar" class="muted"></p><div id="memoryGraph" style="display:grid;gap:12px;margin:12px 0"></div><div class="row"><button id="memoryLike" class="primary">Мне нравится звук</button><button id="memoryApply" disabled>Мой звук</button><button id="memoryUndo" disabled>Вернуть</button></div><p id="memoryStatus" role="status" class="muted"></p><details class="muted"><summary>Память Сэйви</summary><p>Сэйви запоминает только EQ, который вы явно отметили как понравившийся. Рекомендация объединяет до 12 последних оценок отдельно для каждой звуковой среды и каждого автомобиля. Громкость, микрофон и другие настройки не сохраняются здесь и не включаются автоматически. Данные остаются в браузере.</p><button id="memoryClear">Очистить память этой среды</button></details>';
 livePanel.after(memoryPanel);
 const memoryGroups=[['Бас',[0,1,2]],['Теплота',[3,4]],['Вокал',[5,6]],['Высокие',[7,8,9]]];
 const memoryRows=memoryGroups.map(([label])=>{const row=document.createElement('div');row.innerHTML='<div class="row between" style="font-size:13px"><span></span><output>—</output></div><div style="position:relative;height:5px;border-radius:5px;background:#e6edf4;margin-top:6px"><i style="position:absolute;left:50%;height:100%;width:1px;background:#98aabd"></i><div style="position:absolute;height:100%;border-radius:5px;background:#83a9c8;left:50%;width:0;transition:width .35s,left .35s"></div></div>';row.querySelector('span').textContent=label;$('memoryGraph').append(row);return {out:row.querySelector('output'),bar:row.lastElementChild.lastElementChild}});
@@ -11452,8 +11455,8 @@ function memoryRecommendation(samples){
 function persistMemory(){try{localStorage.setItem(soundMemoryKey,JSON.stringify(soundMemory));return true}catch(e){return false}}
 function memorySame(a,b){return !!a&&!!b&&a.length===b.length&&a.every((v,i)=>Math.abs(v-b[i])<.025)}
 function syncSoundMemory(message){
- if($('intelligenceState'))syncIntelligence();const list=soundMemory[selectedCar],rec=memoryRecommendation(list);
- $('memoryCar').textContent=carModels[selectedCar].name+' · '+list.length+' из 12 оценок';
+ if($('intelligenceState'))syncIntelligence();const list=soundMemory[memorySlot()],rec=memoryRecommendation(list);
+ $('memoryCar').textContent=memoryName()+' · '+list.length+' из 12 оценок';
  $('memoryBadge').textContent=list.length>=3?'ИЗУЧЕНО':list.length?'ОБУЧЕНИЕ':'ГОТОВО';
  $('memoryApply').disabled=!rec;$('memoryUndo').disabled=!memoryUndo||!memorySame(values,memoryApplied);
  $('memoryClear').disabled=!list.length;
@@ -11463,14 +11466,14 @@ function syncSoundMemory(message){
 $('memoryLike').onclick=()=>{
  if(roomTest||bypass||voiceMotion||!ac||audio.paused||audio.ended){syncSoundMemory('Включите музыку и DSP, дождитесь окончания настройки, затем оцените звук.');return}
  if(liveAuto)stopLiveAuto(true);
- const list=soundMemory[selectedCar],sample=values.map(v=>Math.round(clamp(v,-12,12)*10)/10);
+ const list=soundMemory[memorySlot()],sample=values.map(v=>Math.round(clamp(v,-12,12)*10)/10);
  if(memorySame(list[list.length-1],sample)){syncSoundMemory('Этот вариант уже запомнен.');return}
  list.push(sample);if(list.length>12)list.shift();const ok=persistMemory();
  syncSoundMemory(ok?'Сэйви запомнила понравившийся характер звука.':'Память доступна только в текущей сессии.');
 };
 $('memoryApply').onclick=()=>{
  if(roomTest)return;
- const rec=memoryRecommendation(soundMemory[selectedCar]);if(!rec)return;
+ const rec=memoryRecommendation(soundMemory[memorySlot()]);if(!rec)return;
  cancelVoiceMotion();stopLiveAuto(false);
  memoryUndo={eq:values.slice(),bypass,protect};memoryApplied=rec.slice();
  values=rec.slice();bypass=false;protect=true;refresh();syncSoundMemory('Ваш характер звука применён. Громкость не изменена.');
@@ -11482,7 +11485,7 @@ $('memoryUndo').onclick=()=>{
 };
 $('memoryClear').onclick=()=>{
  if(roomTest||!confirm('Очистить только предпочтения для '+carModels[selectedCar].name+'? Сохранённые профили и модели останутся.'))return;
- soundMemory[selectedCar]=[];memoryUndo=null;memoryApplied=null;const ok=persistMemory();syncSoundMemory(ok?'Память этого автомобиля очищена.':'Не удалось обновить постоянное хранилище.');
+ soundMemory[memorySlot()]=[];memoryUndo=null;memoryApplied=null;const ok=persistMemory();syncSoundMemory(ok?'Память этой среды очищена.':'Не удалось обновить постоянное хранилище.');
 };
 labRoot.querySelectorAll('[data-car-model]').forEach(b=>b.addEventListener('click',()=>{memoryUndo=null;memoryApplied=null;syncSoundMemory()}));
 syncSoundMemory();
@@ -11501,7 +11504,7 @@ function intelligenceInputCeiling(eq,preamp,protectedMode,original){
  return preamp-(protectedMode?Math.max(0,eq.reduce((n,v)=>n+Math.max(0,v),0)+preamp):0);
 }
 function syncIntelligence(message){
- const on=intelligenceActive,playing=!!ac&&!audio.paused&&!audio.ended&&ac.state==='running',rec=memoryRecommendation(soundMemory[selectedCar]);
+ const on=intelligenceActive,playing=!!ac&&!audio.paused&&!audio.ended&&ac.state==='running',rec=memoryRecommendation(soundMemory[memorySlot()]);
  $('intelligenceToggle').textContent=on?'Выключить Сэйви':'Включить Сэйви';$('intelligenceToggle').setAttribute('aria-pressed',String(on));$('intelligenceAccept').disabled=!on;
  $('intelligencePersonal').disabled=on||!rec;if(!rec&&!on)$('intelligencePersonal').checked=false;
  $('intelligenceBadge').textContent=!on?'ГОТОВО':bypass?'A/B':playing?'АКТИВНО':'ОЖИДАНИЕ';
@@ -11512,10 +11515,10 @@ function syncIntelligence(message){
 }
 function startIntelligence(){
  if(intelligenceActive)return;
- if(roomTest){syncIntelligence('Сначала завершите измерение салона.');return}
+ if(roomTest){syncIntelligence('Сначала завершите акустическое измерение.');return}
  if(!available){syncIntelligence('Web Audio недоступен.');return}
  cancelVoiceMotion();stopLiveAuto(false);
- const personal=$('intelligencePersonal').checked?memoryRecommendation(soundMemory[selectedCar]):null;
+ const personal=$('intelligencePersonal').checked?memoryRecommendation(soundMemory[memorySlot()]):null;
  intelligenceSnapshot={eq:values.slice(),bypass,protect,spatialMode,spatialWidth,spatialEffective,resonanceEnabled,personal:!!personal};
  intelligenceGainCeiling=intelligenceInputCeiling(values,settings.preamp,protect,bypass);
  if(personal)values=personal.slice();
@@ -11926,7 +11929,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  const environmentButtons=environments.map(([id,label,shape,eq,width,scene])=>{
   const button=document.createElement('button');button.type='button';button.className='sv-lab-env-mode';button.setAttribute('aria-pressed','false');button.innerHTML=labPlayerIcon(shape)+'<span>'+label+'</span>';envModes.append(button);
   button.onclick=()=>{
-   if(roomTest){envStatus.textContent='Сначала завершите измерение салона.';return}
+   if(roomTest){envStatus.textContent='Сначала завершите акустическое измерение.';return}
    cancelVoiceMotion();stopLiveAuto(false);
    if(activeEnvironment===id&&environmentSnapshot&&workspaceEnvironment===id){
     const old=environmentSnapshot;activeEnvironment=null;environmentSnapshot=null;values=old.eq.slice();spatialMode=old.scene;spatialWidth=old.width;spatialEffective=old.effective;bypass=old.bypass;protect=old.protect;carAlign=old.align;crossoverActive=old.cross;
@@ -11981,21 +11984,24 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  const sceneFacts=document.createElement('div');sceneFacts.className='sv-lab-scene-facts';
  const sceneMeters=['Левый канал','Правый канал','Ширина стерео'].map(label=>{const el=document.createElement('div'),lab=document.createElement('span'),out=document.createElement('strong');lab.textContent=label;out.textContent='—';el.append(lab,out);sceneFacts.append(el);return out});
  environmentStage.append(sceneHeading,scenePicture,sceneCaption,sceneFacts);monitorColumn.prepend(environmentStage,labCar);
- const speaker=(x,y)=>'<g transform="translate('+x+' '+y+')" stroke="#8ba1b1" stroke-width="1.25"><rect width="43" height="89" rx="8" fill="url(#svSceneGlass)"/><circle cx="21.5" cy="21" r="7" fill="#d9e8ef"/><circle cx="21.5" cy="53" r="14" fill="#ecf3f6"/><circle cx="21.5" cy="53" r="5" fill="#b9d1dc"/></g>';
- const listener='<g fill="#eaf1f5" stroke="#92a8b8" stroke-width="1.2"><rect x="151" y="126" width="58" height="35" rx="13"/><circle cx="180" cy="124" r="10" fill="#fdfefe"/><path d="M162 150v7m36-7v7" fill="none"/></g>';
- const arcs='<g fill="none" stroke="#87b8c5" stroke-width="1.2" opacity=".70"><path d="M95 76Q132 92 175 122M265 76Q228 92 185 122"/><path d="M89 87Q126 109 165 130M271 87Q234 109 195 130" stroke-dasharray="3 5"/></g>';
+ roomPanel.classList.add('sv-lab-car-room-only');
+ const speaker=(x,y)=>'<g transform="translate('+x+' '+y+')" filter="url(#svSceneShadow)"><path d="M43 3l8-5v84l-8 9z" fill="#8496a4"/><path d="M3 0l8-5h40l-8 5z" fill="#f3f6f7"/><rect width="43" height="89" rx="5" fill="url(#svCabinet)" stroke="#a2afba"/><rect x="4" y="4" width="35" height="81" rx="4" fill="url(#svSpeakerFace)"/><circle cx="21.5" cy="21" r="7" fill="url(#svCone)" stroke="#697c88"/><circle cx="21.5" cy="52" r="14" fill="url(#svCone)" stroke="#647683"/><circle cx="21.5" cy="52" r="5" fill="#879ca8"/><path d="M9 78h25" stroke="#90a5b1" stroke-width=".6"/><path d="M6 91h5m21 0h5" stroke="#9eacb6" stroke-width="2"/></g>';
+ const seat=(x,y,selected=false)=>'<g transform="translate('+x+' '+y+')" filter="url(#svSceneShadow)"><rect x="4" y="0" width="23" height="13" rx="5" fill="url(#svSeat)" stroke="#b3c2cb"/><rect x="3" y="10" width="25" height="13" rx="5" fill="'+(selected?'#a9ccd9':'#d6e0e6')+'"/><rect x="0" y="9" width="5" height="15" rx="2.5" fill="#bac8d0"/><rect x="26" y="9" width="5" height="15" rx="2.5" fill="#bac8d0"/></g>';
+ const listener='<g filter="url(#svSceneShadow)"><rect x="133" y="133" width="94" height="34" rx="10" fill="url(#svSeat)" stroke="#c1cdd4"/><rect x="140" y="125" width="80" height="25" rx="8" fill="#e2e8ec"/><rect x="129" y="134" width="12" height="30" rx="6" fill="#bac8d0"/><rect x="219" y="134" width="12" height="30" rx="6" fill="#bac8d0"/><circle cx="180" cy="124" r="7" fill="#fff" stroke="#9fb4c2"/></g>';
+ const roomBase='<rect x="18" y="12" width="324" height="174" rx="19" fill="url(#svFloor)" stroke="#e0e7eb"/><path d="M26 112h308M54 181l65-69m187 69-65-69" fill="none" stroke="#dce5eb"/>';
  const sceneArt={
- hifi:()=>'<rect x="29" y="12" width="302" height="170" rx="20" fill="#f9fbfc" stroke="#e0e8ed"/><path d="M46 111H314M72 172l38-61m178 61-38-61" stroke="#e1e9ee" fill="none"/>'+speaker(54,27)+speaker(263,27)+arcs+listener,
- cinema:()=>'<rect x="28" y="12" width="304" height="170" rx="18" fill="#f8fafc" stroke="#e0e8ed"/><rect x="90" y="24" width="180" height="48" rx="6" fill="url(#svSceneGlass)" stroke="#a9bfcc"/><path d="M100 62l160-28" stroke="#fff" opacity=".7"/>'+speaker(40,29)+speaker(277,29)+'<path d="M102 78l60 47m96-47-60 47" fill="none" stroke="#9bbdca" stroke-dasharray="4 5"/>'+[0,1].map(row=>[0,1,2,3].map(i=>'<rect x="'+(111+i*36)+'" y="'+(112+row*27)+'" width="27" height="19" rx="6" fill="'+(row===0&&i===1?'#c6e2eb':'#e5edf1')+'" stroke="#b3c5d0"/>').join('')).join(''),
- headphones:()=>'<ellipse cx="180" cy="101" rx="135" ry="81" fill="#f8fbfc" stroke="#e0e8ed"/><g fill="none" stroke="#9cb1bf" stroke-width="10" stroke-linecap="round"><path d="M111 111V87a69 69 0 0 1 138 0v24"/></g><g stroke="#91a9ba" stroke-width="1.4" fill="url(#svSceneGlass)"><rect x="99" y="96" width="36" height="55" rx="15"/><rect x="225" y="96" width="36" height="55" rx="15"/><ellipse cx="180" cy="108" rx="39" ry="48" fill="#f7fafb"/></g><g fill="none" stroke="#88bcc8" stroke-width="1.3"><path d="M140 112q15-24 26 0t27 0 27 0"/><path d="M142 122q15-16 26 0t27 0 23 0" opacity=".55"/></g>'
+ hifi:()=>roomBase+'<rect x="111" y="36" width="138" height="38" rx="5" fill="url(#svSceneGlass)" stroke="#c5d3dc"/><rect x="142" y="56" width="76" height="9" rx="3" fill="#9daeb9"/>'+speaker(48,26)+speaker(263,26)+listener,
+ cinema:()=>roomBase+'<rect x="93" y="23" width="174" height="68" rx="5" fill="#8497a7" filter="url(#svSceneShadow)"/><rect x="97" y="27" width="166" height="60" rx="3" fill="url(#svScreen)"/><path d="M100 78L260 36" stroke="#fff" opacity=".36"/>'+speaker(38,33)+speaker(280,33)+[0,1].map(row=>[0,1,2,3].map(i=>seat(112+i*36,119+row*27,row===0&&i===1)).join('')).join(''),
+ headphones:()=>'<ellipse cx="180" cy="104" rx="142" ry="81" fill="url(#svFloor)" stroke="#e0e8ed"/><g filter="url(#svSceneShadow)"><path d="M110 109V87a70 70 0 0 1 140 0v22" fill="none" stroke="#7b8d9b" stroke-width="14" stroke-linecap="round"/><path d="M110 98V87a70 70 0 0 1 140 0v11" fill="none" stroke="#e8eef2" stroke-width="9" stroke-linecap="round"/><rect x="97" y="96" width="37" height="58" rx="15" fill="url(#svCabinet)" stroke="#9caeb9"/><rect x="226" y="96" width="37" height="58" rx="15" fill="url(#svCabinet)" stroke="#9caeb9"/><rect x="116" y="101" width="19" height="48" rx="9" fill="#8d9da8"/><rect x="225" y="101" width="19" height="48" rx="9" fill="#8d9da8"/></g><ellipse cx="180" cy="116" rx="39" ry="49" fill="#f8fbfc" stroke="#d3dfe5"/>'
  };
  const sceneMeta={hifi:['Домашняя акустика','Стереосистема · условная схема, без измерения комнаты'],cinema:['Кинозал','Расширенное стерео · не Dolby Atmos и не независимые каналы'],headphones:['Сцена в наушниках','Стерео · условная визуализация, без измерения слуха и HRTF']};
  function setEnvironmentWorkspace(id,user){
   const before=workspaceEnvironment;workspaceEnvironment=id;labMain.dataset.environment=id;
   environmentStage.hidden=!sceneMeta[id];labCar.hidden=id!=='car';
-  if(sceneMeta[id]){sceneName.textContent=sceneMeta[id][0];sceneCaption.textContent=sceneMeta[id][1];scenePicture.innerHTML='<svg viewBox="0 0 360 194" role="img" aria-label="'+sceneMeta[id][0]+': условная схема"><defs><linearGradient id="svSceneGlass" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#c5dce5"/></linearGradient></defs>'+sceneArt[id]()+'</svg>'}
+  if(sceneMeta[id]){sceneName.textContent=sceneMeta[id][0];sceneCaption.textContent=sceneMeta[id][1];scenePicture.innerHTML='<svg viewBox="0 0 360 194" role="img" aria-label="'+sceneMeta[id][0]+': условная схема"><defs><linearGradient id="svSceneGlass" x2="100%" y2="100%"><stop stop-color="#fff"/><stop offset="1" stop-color="#c5dce5"/></linearGradient><linearGradient id="svCabinet" x2="100%" y2="100%"><stop stop-color="#f8fafb"/><stop offset=".48" stop-color="#bac8d1"/><stop offset="1" stop-color="#8f9fac"/></linearGradient><linearGradient id="svSpeakerFace" x2="0%" y2="100%"><stop stop-color="#8395a2"/><stop offset="1" stop-color="#b0bec7"/></linearGradient><radialGradient id="svCone"><stop stop-color="#dce7ed"/><stop offset=".5" stop-color="#a7bac7"/><stop offset="1" stop-color="#637785"/></radialGradient><linearGradient id="svFloor" x2="0%" y2="100%"><stop stop-color="#fcfefe"/><stop offset="1" stop-color="#e7eef2"/></linearGradient><linearGradient id="svScreen" x2="100%" y2="100%"><stop stop-color="#e4f2f7"/><stop offset="1" stop-color="#9cb8c9"/></linearGradient><linearGradient id="svSeat" x2="0%" y2="100%"><stop stop-color="#f1f5f7"/><stop offset="1" stop-color="#b5c6d0"/></linearGradient><filter id="svSceneShadow" x="-30%" y="-30%" width="170%" height="180%"><feDropShadow dx="1" dy="4" stdDeviation="3" flood-color="#7b96a5" flood-opacity=".20"/></filter></defs>'+sceneArt[id]()+'<g class="sv-scene-waves" fill="none" stroke="#70b5c7" stroke-width="1.5" opacity=".18"><path data-wave="l" d="M90 90Q129 85 168 126"/><path data-wave="r" d="M270 90Q231 85 192 126"/></g></svg>'}
   // Car memory is car-specific; do not silently apply it in other environments.
-  if(id!=='car')$('intelligencePersonal').checked=false;
+  if(before!==id){$('intelligencePersonal').checked=false;memoryUndo=null;memoryApplied=null;stopLiveMic()}
+  syncSoundMemory();liveUI();
   if(before!==id&&(id==='car'||before==='car'))renderCar3d();
   syncEnvironmentDock();eqDirty=true;visibleLast=-Infinity;
   if(user){selectLabPage('pro',false);monitorColumn.scrollTop=0;labRoot.host.scrollTop=0}
@@ -12008,8 +12014,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  setEnvironmentWorkspace('studio',false);
  const workspaceStyle=document.createElement('style');workspaceStyle.textContent=`
 .sv-lab-responsive [hidden].sv-lab-scene,.sv-lab-responsive [hidden].car-lab{display:none!important}
-.sv-lab-responsive:not([data-environment=car]) .sv-lab-memory,.sv-lab-responsive:not([data-environment=car]) .sv-lab-hero>label:has(#intelligencePersonal),.sv-lab-responsive:not([data-environment=car]) .sv-lab-hero>label.sv-lab-car-personal{display:none!important}
-.sv-lab-responsive:not([data-environment=car]) .sv-lab-hero>label.sv-lab-car-personal{display:none!important}
+.sv-lab-responsive:not([data-environment=car]) .sv-lab-driver-action,.sv-lab-responsive:not([data-environment=car]) .sv-lab-car-room-only,.sv-lab-responsive[data-environment=headphones] #carLiveMic{display:none!important}
 .sv-lab-hero #carVoiceMic{display:none!important}
 .sv-lab-hero .sv-car-smart{align-items:center}
 .sv-lab-hero #carVoiceSend{flex-shrink:0}
@@ -12021,6 +12026,29 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
 .sv-lab-scene-facts>div{display:grid;gap:6px;padding:8px 3px;border:1px solid #e0e7ed;background:#f7f9fa;border-radius:12px;text-align:center;min-width:0}
 .sv-lab-scene-facts span{font-size:10px;color:#596f80}.sv-lab-scene-facts strong{font-size:12px;font-weight:600;color:#3e6988;font-variant-numeric:tabular-nums}
 `;labRoot.append(workspaceStyle);
+ function animateEnvironmentWaves(data,t){
+  if(environmentStage.hidden||!environmentStage.getClientRects().length)return;
+  const hp=workspaceEnvironment==='headphones';
+  for(const [key,level,dir] of [['l',data?.lp||0,1],['r',data?.rp||0,-1]]){
+   const path=scenePicture.querySelector('[data-wave='+key+']');if(!path)continue;
+   const amp=data?clamp(level,0,1)*18:0,phase=svLabReduceMotion.matches?0:t*.004;
+   const x0=hp?(dir===1?136:224):(dir===1?96:264),y0=hp?120:88,dx=hp?35:76,dy=hp?0:38;
+   let d='';for(let i=0;i<=24;i++){const u=i/24,x=x0+dir*dx*u,y=y0+dy*u+Math.sin(u*10-phase)*amp*Math.sin(Math.PI*u);d+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)}
+   path.setAttribute('d',d);path.setAttribute('opacity',String(data?(.3+clamp(level,0,1)*.7):.28));path.setAttribute('stroke-width',String(1.1+clamp(level,0,1)*1.5));
+  }
+ }
+ const r10Style=document.createElement('style');r10Style.textContent=`
+ .sv-lab-scene-picture{background:linear-gradient(145deg,#fff,#edf3f6);border-color:#e5ebef}
+ .sv-lab-scene-picture svg{max-height:320px}
+ .sv-lab-scene-picture .sv-scene-waves{opacity:.9}
+ .sv-lab-column .knob:before{background:conic-gradient(from 25deg,#f9fafb,#c3cfd8,#f2f5f7,#b6c4cf,#f9fafb)!important;border-color:#c8d3db}
+ .sv-lab-column .knob:after{background:radial-gradient(circle at 35% 25%,#fff,#edf1f4 65%,#dfe6eb)!important}
+ .sv-lab-responsive[data-environment=car] .car-stage svg{max-height:345px}
+ .sv-lab-scene-picture svg,.sv-lab-responsive[data-environment=car] .car-stage svg{animation:svSceneEnterR10 .26s ease-out}
+ @keyframes svSceneEnterR10{from{opacity:.5;transform:translateY(3px)}to{opacity:1;transform:none}}
+ @media(prefers-reduced-motion:reduce){.sv-lab-scene-picture svg,.sv-lab-responsive[data-environment=car] .car-stage svg{animation:none}}
+ `;labRoot.append(r10Style);
+
  $('intelligencePersonal').closest('label').classList.add('sv-lab-car-personal');
 
 
@@ -12045,11 +12073,11 @@ function tick(t){
  const adviceDue=t-lastAdvice>250,drawDue=t-visualLast>(playing?visualBudget:250);
  if(!adviceDue&&!drawDue)return;
  updateVisibleCanvases(t);
- const anyVisual=['orb','scope','leftMeter','rightMeter'].some(id=>visibleCanvases.get(id));
+ const anyVisual=['orb','scope','leftMeter','rightMeter'].some(id=>visibleCanvases.get(id))||(!environmentStage.hidden&&!!environmentStage.getClientRects().length);
  const data=playing&&(adviceDue||(drawDue&&anyVisual))?read():null;
  if(drawDue){
   visualLast=t;const begin=performance.now();
-  if(visibleCanvases.get('orb'))paintOrb(data,t);
+  if(visibleCanvases.get('orb'))paintOrb(data,t);animateEnvironmentWaves(data,t);
   if(visibleCanvases.get('scope'))paintScope(data);
   if(visibleCanvases.get('leftMeter'))paintMeter('leftMeter',data?.lp||0);
   if(visibleCanvases.get('rightMeter'))paintMeter('rightMeter',data?.rp||0);
