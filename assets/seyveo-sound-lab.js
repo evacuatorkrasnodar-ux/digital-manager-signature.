@@ -26,6 +26,7 @@ const keyLabel=k=>Number.isInteger(k?.root)&&pitches[k.root]&&['major','minor'].
 function rows(){
  const music=window.SEYVEO_MUSIC,engine=window.SEYVEO_ADAPTIVE_SOUND;
  const m=music?.state?.()||{},x=music?.diagnostics?.()||{},a=engine?.state?.()||{},e=engine?.diagnostics?.()||{},p=e.profile||{},c=x.counts||{};
+ const perf=e.performance||{};
  const source=m.loaded>0?(m.source==='radio'?'Радио':'Локальный файл'):'Нет записи';
  const remote=audio.remote?.state==='connected'||audio.webkitCurrentPlaybackTargetIsWireless===true;
  const quality=window.SEYVEO_MUSIC_SMART?.sourceQuality?.()||{},q=quality.file,graph=window.SEYVEO_MOBILE_AUDIO?.diagnostics?.()||{};
@@ -63,12 +64,18 @@ function rows(){
  ['Завершено с согласованием сеток',c.beatAligned??'—'],['Завершено обычным Mix',c.beatFallback??'—']]],
  ['Переходы',[
  ['Adaptive Mix',mixPhases[x.mixPhase]||'—'],['Следующий трек',preloadPhases[x.preload]||'—'],['Начато',c.mixStarted??'—'],['Завершено',c.mixCompleted??'—'],['Прервано (в т.ч. вручную)',c.mixInterrupted??'—']]],
+ ['Производительность · анализ',[
+ ['Этап',({idle:'Ожидание',decode:'Декодирование',loudness:'LUFS',peak:'True Peak',profile:'Ритм и гармония',sample:'Выборочный RMS'})[perf.stage]||'—'],
+ ['Бюджет порции вычислений',fmt(perf.budgetMs,'мс',0)],['Макс. измеренная порция',fmt(perf.maxSliceMs,'мс',1)],
+ ['Передач управления интерфейсу',perf.yields??'—'],['Последний полный цикл анализа',fmt(Number.isFinite(perf.lastMs)?perf.lastMs/1000:null,'с',2)],
+ ['Завершено циклов',perf.completed??'—'],['Отменено устаревших циклов',perf.cancelled??'—'],['Использовано результатов из кэша',perf.cacheHits??'—']]],
  ['Стабильность · сеанс страницы',[
  ['Запусков источника',counts.plays],['Ожидания данных после старта',counts.waiting],['События stalled',counts.stalled],['Ошибки медиаплеера',counts.errors],['Повторные подключения радио',c.radioRetries??'—'],['Резервный поток',m.source==='radio'?flag(x.radioFallback):'—'],['Память устройства (оценка браузера)',Number.isFinite(navigator.deviceMemory)?navigator.deviceMemory+' ГБ':'—']]]
  ];
 }
 function render(){
- const data=rows();report=data.map(([name,items])=>name+'\n'+items.map(([k,v])=>k+': '+v).join('\n')).join('\n\n');
+ const data=rows(),nextReport=data.map(([name,items])=>name+'\n'+items.map(([k,v])=>k+': '+v).join('\n')).join('\n\n');
+ if(nextReport===report&&output.childNodes.length)return;report=nextReport;
  const fragment=document.createDocumentFragment();
  for(const [name,items] of data){
   const section=document.createElement('section');section.className='sv-lab-group';
