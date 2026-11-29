@@ -27,11 +27,22 @@ function rows(){
  const m=music?.state?.()||{},x=music?.diagnostics?.()||{},a=engine?.state?.()||{},e=engine?.diagnostics?.()||{},p=e.profile||{},c=x.counts||{};
  const source=m.loaded>0?(m.source==='radio'?'Радио':'Локальный файл'):'Нет записи';
  const remote=audio.remote?.state==='connected'||audio.webkitCurrentPlaybackTargetIsWireless===true;
+ const quality=window.SEYVEO_MUSIC_SMART?.sourceQuality?.()||{},q=quality.file,graph=window.SEYVEO_MOBILE_AUDIO?.diagnostics?.()||{};
+ const processingRate=a.graph&&!remote?graph.sampleRate:null;
  const route=remote?'Беспроводной вывод':a.graph?'Web Audio':audio.sinkId&&audio.sinkId!=='default'?'Выбранный аудиовыход':'Системный вывод';
  return [
  ['Воспроизведение',[
  ['Источник',source],['Запись',x.title||'—'],['Состояние',e.pausing?'Затухание':e.startPending?'Запуск':m.playing?'Воспроизводится':m.loaded>0?'Пауза':'Ожидание'],
  ['Аудиодорожки SEYVEO',x.activeDecks??'—'],['Вывод',route],['Громкость пользователя',pct(engine?.baseVolume?.())],['Плавный старт / пауза',pct(e.transport)],['Приглушение речи',pct(e.voiceDuck)]]],
+ ['Hi-Res Intelligence',[
+ ['Формат источника',q?.format||(quality.radio?'Радио':quality.pending?'Анализ…':'Не определён')],
+ ['Класс источника',q?(q.hiRes?'Hi-Res (параметры файла)':q.lossless?'Lossless':'С потерями'):'—'],
+ ['Частота исходника',fmt(q?.sampleRate? q.sampleRate/1000:null,'кГц',q?.sampleRate%1000?1:0)],
+ ['Разрядность исходника',fmt(q?.bits,'бит',0)],
+ ['Каналы исходника',q?.channels??'—'],['Битрейт (первый кадр MP3)',fmt(q?.bitrateKbps,'кбит/с',0)],
+ ['Частота Web Audio',fmt(processingRate?processingRate/1000:null,'кГц',processingRate%1000?1:0)],
+ ['Преобразование частоты',q&&processingRate?(q.sampleRate===processingRate?'Совпадает с частотой графа':'Частоты различаются'):'Не определяется'],
+ ['Фактические параметры ЦАП','Не доступны браузеру'],['Bit-perfect','Не подтверждён']]],
  ['Анализ записи',[
  ['Adaptive Sound',phases[a.phase]||'—'],['Метод',a.phase==='active'?(a.method==='gated-lufs'?'Оценка LUFS':a.sampled?'Выборочный RMS':'RMS'):'—'],
  ['Громкость',fmt(a.lufs,'LUFS')],['Пик отсчётов',fmt(a.peakDb,'dBFS')],['Коррекция',fmt(a.attenuationDb,'дБ',0)],['Темп (оценка)',fmt(p.bpm,'BPM',0)],['Уверенность ритма',pct(p.confidence)],['Доминирующая нота',Number.isInteger(p.pitch)?pitches[p.pitch]:'—'],['Лимит полного анализа',fmt(e.analysisLimit,'с',0)]]],
