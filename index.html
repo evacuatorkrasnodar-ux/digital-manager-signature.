@@ -11451,14 +11451,15 @@ $('carCompleteLoad').onclick=()=>{
 garageSelectionHooks.push(()=>syncCompleteProfile());
 syncCompleteProfile();
 // Low-level, explicitly initiated acoustic screening; no calibrated SPL or automatic gain increase.
-const roomPanel=document.createElement('section');roomPanel.style.cssText='margin:14px 0;padding:16px;border:1px solid #dce5ed;border-radius:20px;background:#fff';
-roomPanel.innerHTML='<div class="row between"><span class="eyebrow">SEYVEO / ACOUSTIC CALIBRATION</span><span id="roomBadge" class="eyebrow">ГОТОВО</span></div><h3 style="margin:10px 0;font-size:17px">Акустика салона</h3><p class="muted">На стоянке подключите автомобильную акустику, установите комфортную низкую громкость и положите телефон у места прослушивания. Во время теста сохраняйте тишину.</p><div class="row"><button id="roomStart" class="primary">Измерить салон</button><button id="roomStop" disabled>Остановить</button></div><progress id="roomProgress" max="8" value="0" style="width:100%;margin-top:12px;accent-color:#5786b2"></progress><p id="roomStatus" role="status" class="muted">Тихий тестовый сигнал · требуется разрешение на микрофон.</p><div id="roomChart" style="display:grid;gap:7px"></div><div class="row" style="margin-top:10px"><button id="roomApply" disabled>Применить мягкую коррекцию</button><button id="roomClear" disabled>Сбросить результат</button></div><details class="muted" style="margin-top:10px"><summary>Как работает измерение</summary><p>Оценивается относительный отклик микрофона и всего тракта на восемь частот. Без калиброванного микрофона это не точная АЧХ салона и не измерение SPL. Тестовые тоны имеют фиксированный низкий цифровой уровень, громкость автомобиля приложение не контролирует. Аудио не записывается и не передаётся.</p></details>';
+const roomPanel=document.createElement('section');roomPanel.style.cssText='margin:14px 0;padding:16px;border:1px solid #dce5ed;border-radius:20px;background:#fff';roomPanel.classList.add('sv-lab-room-compact');
+roomPanel.innerHTML='<div class="row between"><span class="eyebrow">SEYVEO / ACOUSTIC CALIBRATION</span><span id="roomBadge" class="eyebrow">ГОТОВО</span></div><h3 style="margin:10px 0;font-size:17px">Акустика салона</h3><p class="muted sv-room-intro">На стоянке подключите акустику, уменьшите громкость и положите телефон на место прослушивания. Сохраняйте тишину.</p><div class="row sv-room-actions"><button id="roomStart" class="primary">Начать измерение</button><button id="roomStop" disabled hidden>Остановить</button></div><progress id="roomProgress" max="8" value="0" hidden></progress><p id="roomStatus" role="status" class="muted" hidden></p><div id="roomChart" hidden></div><div class="row sv-room-results" hidden><button id="roomApply" disabled hidden>Применить коррекцию</button><button id="roomClear" disabled hidden>Сбросить</button></div>';
 livePanel.after(roomPanel);
 const roomFreqs=[63,125,250,500,1000,2000,4000,8000];
-function roomStatus(msg){$('roomStatus').textContent=msg}
+function roomStatus(msg){const el=$('roomStatus');el.textContent=msg;el.hidden=!msg||msg==='Готово к новому измерению.'}
 function roomButtons(){
  $('roomStart').disabled=!!roomTest;$('roomStop').disabled=!roomTest;$('roomApply').disabled=!!roomTest||!roomResult||roomResult.car!==selectedCar||!roomResult.trim.some(v=>v<0);$('roomClear').disabled=!!roomTest||!roomResult;
  $('roomBadge').textContent=roomTest?'АНАЛИЗ':roomResult?'РЕЗУЛЬТАТ':'ГОТОВО';
+ $('roomStart').hidden=!!roomTest;$('roomStart').textContent=roomResult?'Повторить измерение':'Начать измерение';$('roomStop').hidden=!roomTest;$('roomProgress').hidden=!roomTest;$('roomChart').hidden=!roomResult;$('roomApply').hidden=$('roomApply').disabled;$('roomClear').hidden=!roomResult;roomPanel.querySelector('.sv-room-results').hidden=!roomResult;roomPanel.classList.toggle('sv-room-measured',!!roomResult);
 }
 function releaseRoom(t){
  if(t.osc){try{t.osc.stop()}catch(e){}try{t.osc.disconnect()}catch(e){}}
@@ -13112,7 +13113,13 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  addLabHeadingHelp(analyserPanel.querySelector('.section-title'),'Анализ сигнала',()=>modeNotes[mode]+' Все показания относятся к цифровому сигналу в браузере, а не к измерениям акустики.');
  $('modeNote').classList.add('sv-lab-help-replaced');
  analyserPanel.querySelector('.row.between>.eyebrow')?.classList.add('sv-lab-help-replaced');
- addLabHeadingHelp(labCar.querySelector('.section-title'),'Автомобильная акустика','Выберите автомобиль, затем 3D или LIVE. Полупрозрачный вид и волны показывают условное размещение динамиков и активность цифрового стереосигнала, а не измеренную акустику салона. Прозрачность зависит от материалов модели. Настраивайте звук только на стоянке.');
+ addLabHeadingHelp(labCar.querySelector('.section-title'),'Автомобильная акустика','Выберите автомобиль, затем 3D или LIVE. Вид сверху и волны показывают условное размещение динамиков и активность цифрового стереосигнала, а не измеренную акустику салона. Настраивайте звук только на стоянке.');
+ const roomHelp=makeLabHelpButton('Акустика салона','На стоянке подключите акустику, уменьшите громкость, положите телефон на место прослушивания и сохраняйте тишину. Тест оценивает относительный отклик микрофона и всего тракта на восьми частотах. Без калиброванного микрофона это не точная АЧХ салона и не измерение SPL. Тоны имеют низкий фиксированный цифровой уровень; громкость автомобиля приложение не контролирует. Аудио не записывается и не передаётся.');
+ const roomActionRow=roomPanel.querySelector('.sv-room-actions');roomActionRow.append(roomHelp);
+ let roomHelpSeen=false;const roomToggle=roomPanel.querySelector('.sv-lab-module-toggle');
+ const pulseRoomHelp=()=>{if(roomHelpSeen||!roomHelp.getClientRects().length)return;roomHelpSeen=true;roomHelp.classList.add('sv-room-help-pulse')};
+ roomToggle?.addEventListener('click',()=>requestAnimationFrame(pulseRoomHelp));
+ if(typeof IntersectionObserver==='function'){const roomHelpObserver=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){pulseRoomHelp();if(roomHelpSeen)roomHelpObserver.disconnect()}});roomHelpObserver.observe(roomHelp)}
  // The short schematic label stays visible to prevent confusing the visualization with a measurement.
  addLabHeadingHelp(sceneName,()=>sceneName.textContent,()=>sceneCaption.textContent);
  sceneCaption.classList.add('sv-lab-help-replaced');sceneBadge.classList.add('sv-lab-help-replaced');
@@ -13138,6 +13145,22 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  .sv-lab-help-heading>.sv-lab-help-trigger{margin:-10px 0!important}
  .sv-lab-help-trigger,.sv-lab-help-close{display:grid!important;place-items:center;flex:0 0 44px;width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;color:#718391;box-shadow:none!important;transform:none!important}
  .sv-lab-help-trigger svg,.sv-lab-help-close svg{width:18px;height:18px;flex-shrink:0}
+ .sv-lab-help-trigger{color:#2877bb!important}
+ .sv-lab-room-compact [hidden]{display:none!important}
+ .sv-lab-room-compact .sv-room-intro{font-size:13px;line-height:1.55;margin:6px 0 10px}
+ .sv-lab-room-compact .sv-room-actions{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+ .sv-lab-room-compact .sv-room-actions>button:not(.sv-lab-help-trigger){flex:1;min-width:0;min-height:44px;font-size:14px;padding:8px 12px!important;border-radius:999px!important}
+ .sv-lab-room-compact #roomProgress{width:100%;height:5px;margin:12px 0 0;accent-color:#2877bb;border:0;border-radius:8px;overflow:hidden}
+ .sv-lab-room-compact #roomProgress::-webkit-progress-bar{background:#e8edf2;border-radius:8px}
+ .sv-lab-room-compact #roomProgress::-webkit-progress-value{background:#2877bb;border-radius:8px}
+ .sv-lab-room-compact #roomStatus{font-size:12px;line-height:1.45;margin:10px 0}
+ .sv-lab-room-compact #roomChart{display:grid;gap:7px;margin-top:12px}
+ .sv-lab-room-compact .sv-room-results{margin-top:10px;gap:6px}
+ .sv-lab-room-compact .sv-room-results>button{font-size:13px;min-height:44px;border-radius:999px!important;padding:8px 12px!important}
+ .sv-lab-room-compact.sv-room-measured .sv-lab-module-copy small,.sv-lab-room-compact.sv-room-measured #roomBadge{color:#27805a}
+ .sv-room-help-pulse>svg{animation:svRoomHelpPulse 1.15s ease-in-out 2}
+ @keyframes svRoomHelpPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(1.12)}}
+ @media(prefers-reduced-motion:reduce){.sv-room-help-pulse>svg{animation:none}}
  .sv-lab-help-trigger[aria-expanded=true]{color:#2463a5;background:rgba(121,155,183,.13)!important}
  .sv-lab-help-popover{position:absolute;z-index:27;width:min(330px,calc(100% - 16px));box-sizing:border-box;padding:6px 12px 14px;border:var(--sv-silver-dock-edge);border-radius:22px;background:rgba(250,251,253,.97);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 6px 24px rgba(30,40,52,.12);overflow:auto;overscroll-behavior:contain;scrollbar-width:none;transform-origin:top right;animation:svLabHelpEnter .18s cubic-bezier(.2,.8,.2,1) both}
  .sv-lab-help-popover[hidden]{display:none!important}
