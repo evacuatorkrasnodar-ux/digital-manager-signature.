@@ -13645,6 +13645,12 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
 
  // R73: direct acoustic callouts and compact selected-component profile sheet.
  const acousticQuick=document.createElement('section');acousticQuick.className='sv-acoustic-quick';acousticQuick.hidden=true;acousticQuick.setAttribute('aria-label','Настройки выбранного компонента');garageStageWrap.after(acousticQuick);
+ // R81: short map labels; retain complete editable names and accessible titles.
+ function acousticMapName(c){
+  const name=c.name||c.type;
+  const short={'Твитер слева':'Твитер Л','Твитер справа':'Твитер П','Передний левый':'Фронт Л','Передний правый':'Фронт П','Задний левый':'Тыл Л','Задний правый':'Тыл П','Сабвуфер':'Саб'};
+  return Object.prototype.hasOwnProperty.call(short,name)?short[name]:name;
+ }
  function layoutAcousticCallouts(){
   if(liveGarageOverlay.hasAttribute('hidden'))return;
   const m=liveGarageOverlay.getScreenCTM();if(!m||m.a<=0||m.d<=0)return;
@@ -13659,23 +13665,27 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   for(const g of liveGarageNodes.values())g.querySelector('.sv-acoustic-callout').style.display='none';
   for(const side of [-1,1]){
    const group=acousticItems().filter(c=>(c.x<145?-1:1)===side).sort((a,b)=>a.y-b.y);
+   if(!group.length)continue;
+   const nearEdge=side<0?Math.min(...group.map(c=>c.x)):Math.max(...group.map(c=>c.x));
+   const reach=clamp(b.width*.19,64,90)/m.a;
+   const column=side<0?Math.max(left,nearEdge-reach):Math.min(right,nearEdge+reach);
    const max=Math.max(1,Math.floor((bottom-top)/spacing)+1);
    let visible=group.slice(0,max);const selected=group.find(c=>c.id===acousticSelected);
    if(selected&&!visible.includes(selected)){visible[max-1]=selected;visible.sort((a,b)=>a.y-b.y)}
    let last=top-spacing;
    visible.forEach((c,i)=>{
     const call=liveGarageNodes.get(c.id)?.querySelector('.sv-acoustic-callout');if(!call)return;
-    const edge=side<0?left:right,room=Math.abs(edge-c.x)-13;if(room<20/m.a)return;
+    const edge=column,room=Math.abs(edge-c.x)-13;if(room<20/m.a)return;
     const yy=Math.max(last+spacing,Math.min(c.y-12/m.d,bottom-(visible.length-1-i)*spacing));last=yy;
-    const y=yy-(visual.get(c.id)?.y??c.y),far=edge-c.x,start=side*(c.type==='Сабвуфер'?15:11),bend=far*.55;
+    const y=yy-(visual.get(c.id)?.y??c.y),far=edge-c.x,start=side*(c.type==='Сабвуфер'?15:11),bend=side*Math.min(Math.abs(far)*.60,Math.abs(start)+16/m.a);
     const t=call.querySelector('text'),path=call.querySelector('path'),hit=call.querySelector('rect');call.style.display='';
     path.setAttribute('d','M'+start+' 0 L'+(start+side*5)+' 0 L'+bend+' '+y+' H'+far);
     t.setAttribute('x',far);t.setAttribute('y',y-4/m.d);t.setAttribute('text-anchor',side<0?'start':'end');t.setAttribute('font-size',font);
-    const maxChars=Math.max(5,Math.min(24,Math.floor(room/(font*.55))));const words=(c.name||c.type).split(/\s+/),lines=[];let line='';
+    const maxChars=Math.max(5,Math.min(24,Math.floor(room/(font*.55))));const words=acousticMapName(c).split(/\s+/),lines=[];let line='';
     for(const word of words){if(line&&(line+' '+word).length>maxChars){lines.push(line);line=word}else line+=(line?' ':'')+word}
     if(line)lines.push(line);if(lines.length>2){lines[1]=lines.slice(1).join(' ');lines.length=2}
     t.replaceChildren();lines.forEach((v,j)=>{const span=document.createElementNS(ns,'tspan');span.setAttribute('x',far);span.setAttribute('dy',j===0?-(lines.length-1)*font:font);span.textContent=v.length>maxChars?v.slice(0,maxChars-1)+'…':v;t.append(span)});
-    const width=Math.max(25/m.a,Math.min(room+12,maxChars*font*.59));hit.setAttribute('x',side<0?far-4/m.a:far-width);hit.setAttribute('y',y-27/m.d);hit.setAttribute('width',width+4/m.a);hit.setAttribute('height',33/m.d);
+    const width=Math.max(35/m.a,Math.min(room+12,Math.max(...lines.map(v=>v.length),1)*font*.62));hit.setAttribute('x',side<0?far-4/m.a:far-width);hit.setAttribute('y',y-27/m.d);hit.setAttribute('width',width+4/m.a);hit.setAttribute('height',33/m.d);
    });
   }
  }
