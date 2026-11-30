@@ -10852,6 +10852,53 @@ let carRenderToken=0;
 let garageBlockedBlob=false;document.addEventListener('securitypolicyviolation',e=>{if(e.effectiveDirective==='connect-src'&&String(e.blockedURI).startsWith('blob')){garageBlockedBlob=true;if(carView==='3d'&&isOpen())$('car3dCredit').textContent='Локальный сервер блокирует GLB. Обновите проект и перезапустите сервер SEYVEO.'}});
 // Garage: repair the known Sketchfab BMW export in a temporary display copy only.
 
+ 
+ // R59: local procedural Radiance HDR studio, neutral color, large softboxes.
+ // No network requests or external lighting assets.
+ let garageStudioURL=null;
+ function garageLowPower(){return (Number(navigator.deviceMemory)||8)<=4||(Number(navigator.hardwareConcurrency)||8)<=4||/iPhone|iPod/i.test(navigator.userAgent)}
+ function buildGarageStudioHDR(w=256,h=128){
+  const header=Array.from('#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y '+h+' +X '+w+'\n',c=>c.charCodeAt(0));
+  const bytes=[...header],channels=Array.from({length:4},()=>new Uint8Array(w));
+  const tau=Math.PI*2;
+  const smooth=x=>{const t=Math.min(1,Math.max(0,x));return t*t*(3-2*t)};
+  const box=(az,el,cx,cy,hw,hh)=>{const d=Math.abs(Math.atan2(Math.sin(az-cx),Math.cos(az-cx)));return (1-smooth((d-hw*.82)/(hw*.18)))*(1-smooth((Math.abs(el-cy)-hh*.78)/(hh*.22)))};
+  for(let y=0;y<h;y++){
+   const el=Math.PI*(.5-(y+.5)/h);
+   for(let x=0;x<w;x++){
+    const az=tau*((x+.5)/w-.5);
+    const light=.12+.15*Math.max(0,Math.sin(el))
+     +4.2*box(az,el,-.90,.62,.65,.23)
+     +2.7*box(az,el,1.90,.49,.80,.17)
+     +1.45*box(az,el,.35,.05,.22,.38)
+     +1.1*box(az,el,-2.62,.35,.28,.35)
+     +.35*Math.pow(Math.max(0,Math.sin(el)),8);
+    const e=Math.floor(Math.log2(light))+1,scale=256/Math.pow(2,e),v=Math.min(255,Math.round(light*scale));
+    channels[0][x]=channels[1][x]=channels[2][x]=v;channels[3][x]=e+128;
+   }
+   bytes.push(2,2,w>>8,w&255);
+   for(const c of channels){for(let x=0;x<w;x+=127){const n=Math.min(127,w-x);bytes.push(n,...c.subarray(x,x+n))}}
+  }
+  return new Uint8Array(bytes);
+ }
+ function configureGarageStudio(viewer,Viewer){
+  const low=garageLowPower();
+  if(Viewer&&'minimumRenderScale' in Viewer)Viewer.minimumRenderScale=low?.35:.6;
+  viewer.setAttribute('environment-image','neutral');
+  viewer.setAttribute('exposure','1');
+  viewer.setAttribute('shadow-softness','.75');
+  if(low)return;
+  try{
+   if(!garageStudioURL)garageStudioURL=URL.createObjectURL(new Blob([buildGarageStudioHDR()],{type:'application/octet-stream'}))+'#.hdr';
+   viewer.addEventListener('error',event=>{
+    if(viewer.getAttribute('environment-image')===garageStudioURL&&/environment/i.test(String(event.detail?.type||event.detail?.message||''))){
+     viewer.setAttribute('environment-image','neutral');viewer.setAttribute('exposure','1');
+    }
+   });
+   viewer.setAttribute('environment-image',garageStudioURL);
+  }catch(e){viewer.setAttribute('environment-image','neutral')}
+ }
+
  // R57: the known Sketchfab X5 export has no rear hatch pane in its Windows mesh.
  // Add a curved pane only for that coordinate signature, in the temporary display copy.
  function addBMWRearGlazing(g,bin){
@@ -10894,7 +10941,11 @@ async function prepareBMWDisplay(src){
  if(n+20>original.byteLength)return null;
  const g=JSON.parse(new TextDecoder().decode(new Uint8Array(original,20,n)));
  const mats=g.materials||[];
- if(!mats.some(m=>m.name==='Marina_Bay_Blue_Metallic')||!mats.some(m=>m.name==='Windows')||!mats.some(m=>m.name==='Grille1'))return null;
+ const paint=mats.find(m=>m.name==='Marina_Bay_Blue_Metallic'),paintPBR=paint?.pbrMetallicRoughness;
+ // Limit repair to the recognized BMW geometry and untextured paint.
+ if(!paintPBR||paintPBR.baseColorTexture||!mats.some(m=>m.name==='Windows')||!mats.some(m=>m.name==='Grille1'))return null;
+ const knownGeometry=g.meshes.some(mesh=>mesh.primitives.some(p=>{const a=g.accessors[p.attributes.POSITION];return mats[p.material]?.name==='Windows'&&a?.min&&a?.max&&Math.abs(a.min[0]-45.711)<1&&Math.abs(a.min[1]-176.177)<1&&Math.abs(a.max[1]-432.053)<1&&Math.abs(a.max[2]-159.059)<1}));
+ if(!knownGeometry)return null;
  const modes=new Map();
  for(const mesh of g.meshes||[])for(const p of mesh.primitives||[]){if(!modes.has(p.material))modes.set(p.material,new Set());modes.get(p.material).add(p.mode??4)}
  let coat=false;
@@ -10999,7 +11050,7 @@ let bmwDisplayURL=null;
  }
  function clearGaragePose(slot){garagePoseCache.delete(slot);try{localStorage.removeItem(garagePosePrefix+slot)}catch(e){}}
 function renderCar3d(){flushGaragePose(activeCarViewer);const token=++carRenderToken,host=$('car3dFrame'),credit=$('car3dCredit');host.replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}credit.replaceChildren();activeCarViewer=null;for(const id of ['carTop','carResetView','carClearLocal','carFront','carRear','carSpin'])$(id).hidden=true;if(carView!=='3d'||!isOpen()||(labRoot.querySelector('main')?.dataset.environment&&labRoot.querySelector('main').dataset.environment!=='car'))return;
-const local=localCarModels[selectedCar];if(local){$('carClearLocal').hidden=false;credit.textContent='Загрузка локальной модели…';viewerLibrary().then(async()=>{if(token!==carRenderToken)return;const Viewer=customElements.get('model-viewer');if(Viewer&&'modelCacheSize' in Viewer)Viewer.modelCacheSize=0;let src=local,prepared=null;if(selectedCar==='x5'){try{prepared=await prepareBMWDisplay(local)}catch(e){console.warn('BMW display repair:',e)}if(token!==carRenderToken){if(prepared)URL.revokeObjectURL(prepared);return}if(prepared){bmwDisplayURL=prepared;src=prepared}}const v=document.createElement('model-viewer');if(prepared){v.setAttribute('environment-image','neutral');v.setAttribute('exposure','1.1');}v.setAttribute('camera-controls','');v.setAttribute('loading','eager');v.setAttribute('touch-action','pan-y');v.setAttribute('shadow-intensity','1');v.setAttribute('camera-orbit','55deg 77deg 82%');v.setAttribute('interaction-prompt','none');v.setAttribute('alt',carModels[selectedCar].name);v.addEventListener('load',()=>{if(token!==carRenderToken)return;watchGaragePose(v,selectedCar);showGarageHand(v);credit.textContent='Локальная модель · '+(carMeta[selectedCar]||'GLB')+' · вращение и масштабирование';for(const id of ['carTop','carResetView','carFront','carRear','carSpin'])$(id).hidden=false;$('carSpin').setAttribute('aria-pressed','false');for(const m of (v.model?.materials||[]).filter(m=>/window|windscreen|windshield|стекл/i.test(m.name||'')&&m.pbrMetallicRoughness&&typeof m.pbrMetallicRoughness.setBaseColorFactor==='function'&&typeof m.setAlphaMode==='function')){if(selectedCar==='x5'&&prepared&&m.name==='Windows')continue;m.setAlphaMode('BLEND');if(selectedCar!=='x5')m.pbrMetallicRoughness.setBaseColorFactor([.85,.92,.97,.07]);else if(!prepared){m.pbrMetallicRoughness.setBaseColorFactor([1,1,1,.08]);if(typeof m.pbrMetallicRoughness.setRoughnessFactor==='function')m.pbrMetallicRoughness.setRoughnessFactor(.025)}}if(carCredits[selectedCar]){const credits=document.createElement('div');credits.textContent=carCredits[selectedCar];credit.append(credits);if(carCredits[selectedCar].includes('David_Holiday')){const a=document.createElement('a');a.href='https://sketchfab.com/3d-models/2020-bmw-x5-m-competition-9b211d525797457e988c903f67d0b753';a.target='_blank';a.rel='noopener noreferrer';a.textContent='Исходная модель';const l=document.createElement('a');l.href='https://creativecommons.org/licenses/by/4.0/';l.target='_blank';l.rel='noopener noreferrer';l.textContent='CC BY 4.0';credits.append(document.createTextNode(' · '),a,document.createTextNode(' · '),l,document.createTextNode(' · Источник загрузки: Mona x Supercars. Стёкла прозрачные в режиме просмотра.'))}}});v.addEventListener('error',event=>{if(token===carRenderToken){const detail=event.detail?.sourceError?.message||event.detail?.type||'';credit.textContent=garageBlockedBlob?'Локальный сервер блокирует GLB. Обновите проект и перезапустите сервер SEYVEO.':'Не удалось отобразить GLB'+(detail?' · '+String(detail).slice(0,200):'')+'. Проверьте WebGL и повторите загрузку.'}});host.append(v);activeCarViewer=v;v.src=src}).catch(e=>{if(token===carRenderToken)credit.textContent=e.message+'. Режим «Акустика» остаётся доступен.'});return}
+const local=localCarModels[selectedCar];if(local){$('carClearLocal').hidden=false;credit.textContent='Загрузка локальной модели…';viewerLibrary().then(async()=>{if(token!==carRenderToken)return;const Viewer=customElements.get('model-viewer');if(Viewer&&'modelCacheSize' in Viewer)Viewer.modelCacheSize=0;let src=local,prepared=null;if(selectedCar==='x5'){try{prepared=await prepareBMWDisplay(local)}catch(e){console.warn('BMW display repair:',e)}if(token!==carRenderToken){if(prepared)URL.revokeObjectURL(prepared);return}if(prepared){bmwDisplayURL=prepared;src=prepared}}const v=document.createElement('model-viewer');configureGarageStudio(v,Viewer);v.setAttribute('camera-controls','');v.setAttribute('loading','eager');v.setAttribute('touch-action','pan-y');v.setAttribute('shadow-intensity','1');v.setAttribute('camera-orbit','55deg 77deg 82%');v.setAttribute('interaction-prompt','none');v.setAttribute('alt',carModels[selectedCar].name);v.addEventListener('load',()=>{if(token!==carRenderToken)return;watchGaragePose(v,selectedCar);showGarageHand(v);credit.textContent='Локальная модель · '+(carMeta[selectedCar]||'GLB')+' · вращение и масштабирование';for(const id of ['carTop','carResetView','carFront','carRear','carSpin'])$(id).hidden=false;$('carSpin').setAttribute('aria-pressed','false');for(const m of (v.model?.materials||[]).filter(m=>/window|windscreen|windshield|стекл/i.test(m.name||'')&&m.pbrMetallicRoughness&&typeof m.pbrMetallicRoughness.setBaseColorFactor==='function'&&typeof m.setAlphaMode==='function')){/* Keep new imports original; preserve approved Mercedes CLS glazing. */ if(selectedCar==='cls'&&/^Mercedes_CLS/i.test(carMeta[selectedCar]||'')){m.setAlphaMode('BLEND');m.pbrMetallicRoughness.setBaseColorFactor([.85,.92,.97,.07])}}if(carCredits[selectedCar]){const credits=document.createElement('div');credits.textContent=carCredits[selectedCar];credit.append(credits);if(carCredits[selectedCar].includes('David_Holiday')){const a=document.createElement('a');a.href='https://sketchfab.com/3d-models/2020-bmw-x5-m-competition-9b211d525797457e988c903f67d0b753';a.target='_blank';a.rel='noopener noreferrer';a.textContent='Исходная модель';const l=document.createElement('a');l.href='https://creativecommons.org/licenses/by/4.0/';l.target='_blank';l.rel='noopener noreferrer';l.textContent='CC BY 4.0';credits.append(document.createTextNode(' · '),a,document.createTextNode(' · '),l,document.createTextNode(' · Источник загрузки: Mona x Supercars. Стёкла прозрачные в режиме просмотра.'))}}});v.addEventListener('error',event=>{if(token===carRenderToken){if(/environment/i.test(String(event.detail?.type||event.detail?.message||'')))return;const detail=event.detail?.sourceError?.message||event.detail?.type||'';credit.textContent=garageBlockedBlob?'Локальный сервер блокирует GLB. Обновите проект и перезапустите сервер SEYVEO.':'Не удалось отобразить GLB'+(detail?' · '+String(detail).slice(0,200):'')+'. Проверьте WebGL и повторите загрузку.'}});host.append(v);activeCarViewer=v;v.src=src}).catch(e=>{if(token===carRenderToken)credit.textContent=e.message+'. Режим «Акустика» остаётся доступен.'});return}
 const p=carPreviews[selectedCar],photos={cls:{src:'https://upload.wikimedia.org/wikipedia/commons/4/47/Mercedes-Benz_C218_FL_CLS_400_Designo_Diamond_White_Metallic_%281%29.jpg',page:'https://commons.wikimedia.org/wiki/File:Mercedes-Benz_C218_FL_CLS_400_Designo_Diamond_White_Metallic_(1).jpg'},x5:{src:'https://upload.wikimedia.org/wikipedia/commons/7/7d/BMW_G05_X5_M_silver_%282%29.jpg',page:'https://commons.wikimedia.org/wiki/File:BMW_G05_X5_M_silver_(2).jpg'}},photo=photos[selectedCar];const image=document.createElement('img');image.className='car-real-photo';image.alt=carModels[selectedCar].name+' · фотография';image.referrerPolicy='no-referrer';image.addEventListener('error',()=>{if(token!==carRenderToken)return;host.replaceChildren();const notice=document.createElement('div');notice.className='car-photo-error';notice.textContent='Фото недоступно. Можно загрузить GLB или открыть схему акустики.';host.append(notice)});host.append(image);image.src=photo.src;credit.append(document.createTextNode('Фото: '));const author=document.createElement('a');author.href=photo.page;author.target='_blank';author.rel='noopener noreferrer';author.textContent='Damian B Oh';const license=document.createElement('a');license.href='https://creativecommons.org/licenses/by-sa/4.0/';license.target='_blank';license.rel='noopener noreferrer';license.textContent='CC BY-SA 4.0';const external=document.createElement('a');external.href=selectedCar==='x5'?'https://sketchfab.com/3d-models/bmw-x5-m-g05-4abeaa4dfee24ae5a49e12b624882e1b':'https://sketchfab.com/models/'+p.id+'/embed';external.target='_blank';external.rel='noopener noreferrer';external.textContent=selectedCar==='x5'?'Источник GLB · Mona x Supercars · CC BY':'Внешний образец кузова';credit.append(author,document.createTextNode(' · '),license,document.createTextNode(' · Без изменений. '),external,document.createTextNode(' (другая комплектация). Для вращения внутри SEYVEO загрузите GLB.'))}
 function setCarView(view){carView=view;$('car3dPanel').hidden=view!=='3d';$('carStage').hidden=$('carDiagramLegend').hidden=view==='3d';if($('carPositionPanel'))$('carPositionPanel').hidden=view==='3d';if($('carCrossoverPanel'))$('carCrossoverPanel').hidden=view==='3d';$('carView3d').setAttribute('aria-pressed',String(view==='3d'));$('carViewAudio').setAttribute('aria-pressed',String(view==='audio'));renderCar3d()}
 $('carView3d').onclick=()=>setCarView('3d');$('carViewAudio').onclick=()=>setCarView('audio');
