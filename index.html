@@ -6631,7 +6631,7 @@ html:root.sv-music-player-open #sayviMusicPage[data-music-view="player"] .sv-mus
 #sayviMusicPage .sv-track-current .sv-music-track-tile-copy strong{color:var(--text);font-weight:650}
 html:root body #sayviMusicPage .sv-track-playing :is(.sv-library-track-play,.sv-music-recent-play) svg path{fill:none!important;stroke:currentColor!important;stroke-width:1.7;stroke-linecap:round}
 #sayviMusicPage .sv-track-playing :is(.sv-library-track-play,.sv-music-recent-play){color:var(--secondary)}
-</style><script src="assets/seyveo-audio-analysis.js?v=13-mobile-profile"></script><script src="assets/seyveo-adaptive-sound.js?v=20-defer-analysis"></script><script src="assets/seyveo-music-fingerprint.js?v=1-local"></script><script src="assets/seyveo-music-smart.js?v=20261129-output-polish-v12"></script><script src="assets/seyveo-sound-lab.js?v=26-compass-player-brand"></script><script src="assets/seyveo-music-dock.js?v=20261129-library-polish-v3"></script><script src="assets/seyveo-podcasts-v14.js?v=20261129-player-handle-v3"></script><script src="assets/seyveo-video-core.js?v=1"></script><script src="assets/seyveo-video.js?v=20261129-clean-standalone"></script><script src="assets/magnetic-ink-dock.js?v=20261126-dock-response-v202"></script><script src="assets/seyveo-browser-dock.js?v=7"></script><script src="assets/seyveo-liquid-gl.js?v=20261130-liquid-matter-only-v95"></script><script src="assets/seyveo-lab-liquid-v85.js?v=20261130-resolved-particles"></script><script src="assets/orb-language.js?v=20261130-output-spectrum-v4"></script><script src="assets/quiet-signal-life.js?v=1"></script><script src="assets/dock-voice-life.js?v=1"></script><script src="assets/seyveo-smart-home.js?v=4"></script><script src="assets/seyveo-nav-glyphs.js?v=20261126-back-v144"></script><script src="assets/navigation-system.js?v=8"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script><script src="assets/company-qr.js?v=7" defer></script><script>
+</style><script src="assets/seyveo-audio-analysis.js?v=13-mobile-profile"></script><script src="assets/seyveo-adaptive-sound.js?v=20-defer-analysis"></script><script src="assets/seyveo-music-fingerprint.js?v=1-local"></script><script src="assets/seyveo-music-smart.js?v=20261129-output-polish-v12"></script><script src="assets/seyveo-sound-lab.js?v=26-compass-player-brand"></script><script src="assets/seyveo-music-dock.js?v=20261129-library-polish-v3"></script><script src="assets/seyveo-podcasts-v14.js?v=20261129-player-handle-v3"></script><script src="assets/seyveo-video-core.js?v=1"></script><script src="assets/seyveo-video.js?v=20261129-clean-standalone"></script><script src="assets/magnetic-ink-dock.js?v=20261126-dock-response-v202"></script><script src="assets/seyveo-browser-dock.js?v=7"></script><script src="assets/seyveo-liquid-gl.js?v=20261130-liquid-matter-only-v95"></script><script src="assets/orb-language.js?v=20261130-output-spectrum-v4"></script><script src="assets/quiet-signal-life.js?v=1"></script><script src="assets/dock-voice-life.js?v=1"></script><script src="assets/seyveo-smart-home.js?v=4"></script><script src="assets/seyveo-nav-glyphs.js?v=20261126-back-v144"></script><script src="assets/navigation-system.js?v=8"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script><script src="assets/company-qr.js?v=7" defer></script><script>
 /* SEYVEO Management · one tap, one destination. Preserve original handlers. */
 (function(){
  const menu=document.getElementById('seyveoCleanManageMenu'),detail=document.getElementById('seyveoCleanDetail'),legacy=document.getElementById('seyveoCleanLegacy'),network=document.getElementById('seyveoNetworkPage'),back=document.getElementById('seyveoCleanBack'),title=document.getElementById('seyveoCleanTitle');
@@ -10882,17 +10882,21 @@ function drawCarSilk(x,cx,cy,r,data,t){
  }
  try{
   if(!carSilkRenderer){
-   const mobile=matchMedia('(max-width:767px)').matches||(navigator.hardwareConcurrency||4)<=4;
-   carSilkRenderer=window.SEYVEO_LAB_LIQUID_V85?.create(mobile)||null;
+   const mobile=matchMedia('(max-width: 600px)').matches||(navigator.hardwareConcurrency||8)<=4;
+   carSilkRenderer=window.SEYVEO_LIQUID_GL?.create(mobile)||null;
   }
   if(!carSilkRenderer){carSilkFailed=true;return false}
-  const side=r*2/.82,pixels=Math.max(160,Math.min(540,Math.round(side*Math.min(devicePixelRatio||1,visualBudget>=66?1:1.75))));
+  const mobile=matchMedia('(max-width: 600px)').matches||(navigator.hardwareConcurrency||8)<=4;
+  const side=r*2/.82,ratio=mobile?Math.min(devicePixelRatio||1,1.5):Math.max(1.75,Math.min(devicePixelRatio||1,2));
+  const pixels=Math.max(160,Math.min(mobile?540:850,Math.round(side*ratio)));
   const bass=Math.max(carSilkBands[0],carSilkBands[1]),mid=(carSilkBands[2]+carSilkBands[3]+carSilkBands[4]+carSilkBands[5])*.25,air=(carSilkBands[6]+carSilkBands[7])*.5;
   const frame=carSilkRenderer.render(pixels,carSilkPhase,bass,mid,air,carSilkIdle,false,carSilkBands);
   if(!frame)throw Error('Liquid Sound unavailable');
-  // Composite the original glass and living matter directly on the transparent canvas.
-  // No added optical backing; the current workspace remains visible through the glass.
-  x.drawImage(frame,cx-side/2,cy-side/2,side,side);return true;
+  // The Music player optical backing is independent of the ambient theme.
+  const left=cx-side/2,top=cy-side/2,scale=side/400;
+  const g=x.createRadialGradient(left+200*scale,top+192*scale,18*scale,cx,cy,198*scale);
+  g.addColorStop(0,'rgba(0,13,19,.83)');g.addColorStop(.52,'rgba(1,14,20,.78)');g.addColorStop(.76,'rgba(2,18,24,.42)');g.addColorStop(.89,'rgba(3,22,28,.12)');g.addColorStop(1,'rgba(3,22,29,0)');
+  x.save();x.fillStyle=g;x.fillRect(left,top,side,side);x.drawImage(frame,left,top,side,side);x.restore();return true;
  }catch{
   try{carSilkRenderer?.dispose()}catch{}carSilkRenderer=null;carSilkFailed=true;return false;
  }
@@ -15289,9 +15293,14 @@ function tick(t){
  :host .sv-lab-column .knob:after,:host .knob:after{background:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0px,transparent 1px,transparent 3px),radial-gradient(ellipse at 35% 22%,#82939c,#4a5b65 55%,#283942)!important;border-color:rgba(204,223,231,.25)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.10)!important}
  @media(max-width:759px){.sv-lab-liquid-ambient{filter:brightness(.47) saturate(.83)}}
  
- /* Align Listen with Studio and Settings; preserve original car artwork and breathing. */
- #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art{width:38px!important;height:38px!important;align-self:center!important;justify-self:center!important;margin:0!important;position:relative!important;left:auto!important;top:auto!important;transform:none!important;isolation:auto!important;background:none!important;border:0!important;box-shadow:none!important}
- #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art>.sv-room-original{mix-blend-mode:screen!important;filter:grayscale(1) invert(1) contrast(1.35) sepia(1) saturate(1.7) hue-rotate(135deg)!important;opacity:1!important;mask-image:radial-gradient(circle,#000 58%,transparent 73%)!important;-webkit-mask-image:radial-gradient(circle,#000 58%,transparent 73%)!important}
+ /* Theme-invariant Listen geometry: larger clear vector car, matching label baseline. */
+ #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art{width:60px!important;height:60px!important;align-self:end!important;justify-self:center!important;margin:0!important;position:relative!important;left:auto!important;top:auto!important;transform:none!important;isolation:auto!important;background:none!important;border:0!important;box-shadow:none!important}
+ #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art>.sv-room-original{display:none!important}
+ #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button .sv-room-body-definition{display:inline!important;opacity:1!important;stroke:#bce9ed!important;filter:drop-shadow(0 0 2px rgba(125,224,230,.38));transform:scale(1.12);transform-origin:center;transform-box:fill-box}
+ #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button .sv-room-body-definition path{stroke-width:2.7px!important}
+ #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button .sv-room-body-definition path:last-child{stroke:#82d8dd!important}
+ #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art::after{border-width:1px!important}
+ @media(max-width:390px){#carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art{width:52px!important;height:52px!important}}
  #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art::before{display:none!important}
  #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art::after{inset:2px;border-color:rgba(132,221,231,.45)}
  #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-studio-room-label{align-self:center!important;justify-self:center!important;line-height:13px!important;font-size:10px!important;font-weight:550!important;text-shadow:none!important;filter:none!important}
