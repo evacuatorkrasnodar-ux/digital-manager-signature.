@@ -12527,6 +12527,23 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   .sv-lab-column-assistant>.sv-lab-matter-first{margin-bottom:10px!important}
  }
  `;labRoot.append(r29Style);
+ // R30: a dedicated Sayvi button, distinct from the microphone within the conversation.
+ labNav.remove();
+ envMic.classList.add('sv-lab-sayvi-entry');
+ envMic.innerHTML=labPlayerIcon('<circle cx="12" cy="12" r="7"/><ellipse cx="12" cy="12" rx="11" ry="3.7" transform="rotate(-27 12 12)"/>')+'<span>Сэйви</span>';
+ assistantSheet.id='svLabSayviConversation';
+ assistantSheet.setAttribute('role','region');assistantSheet.setAttribute('aria-label','Общение с Сэйви');
+ envMic.setAttribute('aria-controls',assistantSheet.id);
+ envMic.setAttribute('aria-label','Сэйви · открыть общение');envMic.title='Сэйви';
+ const r30Style=document.createElement('style');r30Style.textContent=`
+ .sv-lab-dock-slot .sv-lab-env-mic.sv-lab-sayvi-entry{
+  display:flex!important;flex-direction:column;justify-content:center;align-items:center;gap:3px;
+ }
+ .sv-lab-dock-slot .sv-lab-sayvi-entry>svg{width:24px;height:24px;flex:none}
+ .sv-lab-dock-slot .sv-lab-sayvi-entry>span{font-size:10px;font-weight:550;letter-spacing:-.03em;line-height:1.05;color:#27323b}
+ .sv-lab-dock-slot .sv-lab-sayvi-entry[aria-expanded=true]>svg{color:#2463a5}
+ .sv-lab-dock-slot .sv-lab-sayvi-entry[aria-expanded=true]{box-shadow:var(--sv-silver-dock-shadow),inset 0 1px 2px rgba(31,42,58,.07)!important}
+ `;labRoot.append(r30Style);
 
 
 
