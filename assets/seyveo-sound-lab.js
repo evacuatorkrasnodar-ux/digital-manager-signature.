@@ -485,7 +485,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 
 
-/* SEYVEO Acoustic Atlas v9.3 — vehicle-specific, source-labelled fitment records.
+/* SEYVEO Acoustic Atlas v9.4 — vehicle-specific, source-labelled fitment records.
  * User-initiated vPIC make/model lookup; acoustic data remains manually sourced. */
 (()=>{
 'use strict';
@@ -687,7 +687,7 @@ function mount(root){
  carSelect.onchange=()=>{projectId=carSelect.value;syncHub()};
  function hideHub(){hub.hidden=true;sheet.classList.remove('sv-studio-open')}
  function showHub(){hub.hidden=false;sheet.classList.add('sv-studio-open');syncHub();sheet.scrollTop=0;hub.querySelector('[data-studio-close]').focus({preventScroll:true})}
- function closeHub(){hideHub();if(hubFrom==='brand'||hubFrom==='room'){const opener=hubFrom==='room'?root.querySelector('.sv-room-toolbar-button'):root.querySelector('.sv-lab-fixed-brand');sheet.querySelector('.sv-garage-catalog-close')?.click();opener?.focus({preventScroll:true})}else sheet.querySelector('.sv-studio-entry')?.focus({preventScroll:true});hubFrom=null}
+ function closeHub(){hideHub();if(hubFrom==='brand'||hubFrom==='room'){const opener=hubFrom==='room'?root.querySelector('.sv-car-studio-button'):root.querySelector('.sv-lab-fixed-brand');sheet.querySelector('.sv-garage-catalog-close')?.click();opener?.focus({preventScroll:true})}else sheet.querySelector('.sv-studio-entry')?.focus({preventScroll:true});hubFrom=null}
  hub.querySelector('[data-studio-close]').onclick=closeHub;
  for(const [id,title,sub,icon] of studioModules){
   const b=document.createElement('button');b.type='button';b.className='sv-studio-item';b.dataset.module=id;
@@ -703,7 +703,7 @@ function mount(root){
   };
   hub.querySelector('.sv-studio-menu').append(b);
  }
- const garageEntry=document.createElement('button');garageEntry.type='button';garageEntry.className='sv-studio-entry';garageEntry.innerHTML=svg('<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>')+'Профессиональная студия';garageEntry.onclick=()=>{hubFrom='garage';showHub()};grid.after(garageEntry);
+ const garageEntry=document.createElement('button');garageEntry.type='button';garageEntry.className='sv-studio-entry';garageEntry.innerHTML=svg('<circle cx="12" cy="5" r="2"/><path d="M12 2v1M10.8 7 4 21l3-2m6.2-12L20 21l-3-2M7.5 14a8 8 0 0 0 9 0"/>')+'Профессиональная студия';garageEntry.onclick=()=>{hubFrom='garage';showHub()};grid.after(garageEntry);
  function abortLookup(){lookupController?.abort();lookupController=null}
  function close(force=false){if(!active)return;if(!force&&dirty&&!window.confirm('Закрыть раздел без сохранения изменений?'))return;const backToHub=active.fromHub;abortLookup();panel.hidden=true;sheet.classList.remove('sv-atlas-open');active=null;dirty=false;if(!force&&backToHub&&!layer.hidden){showHub();return}if(!force&&previousFocus?.isConnected)previousFocus.focus({preventScroll:true})}
  function edit(id,name,opener,view='atlas',fromHub=false){
@@ -1012,7 +1012,7 @@ function mount(root){
  new MutationObserver(()=>{if(layer.hidden){close(true);hideHub();hubFrom=null}}).observe(layer,{attributes:true,attributeFilter:['hidden']});
  layer.addEventListener('keydown',e=>{if((active||!hub.hidden)&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(active)close();else closeHub()}},{capture:true});
  layer.addEventListener('click',e=>{if((active||!hub.hidden)&&e.target===layer){e.stopImmediatePropagation();if(active)close();else closeHub()}},{capture:true});
- const brand=root.querySelector('.sv-lab-fixed-brand'),room=root.querySelector('.sv-room-toolbar-button'),main=root.querySelector('main'),phone=window.matchMedia('(max-width:1023px)');
+ const brand=root.querySelector('.sv-lab-fixed-brand'),room=root.querySelector('.sv-room-toolbar-button'),studio=root.querySelector('.sv-car-studio-button'),main=root.querySelector('main');
  function openStudio(from){
   const pick=root.querySelector('.sv-lab-garage-pick-glyph');if(!pick)return false;
   pick.click();if(layer.hidden)return false;
@@ -1020,12 +1020,11 @@ function mount(root){
   hubFrom=from;showHub();return true;
  }
  function syncEntry(){
-  const carPhone=!!room;
+  const carPhone=!!studio;
   if(room){
-   room.toggleAttribute('data-studio-room',carPhone);
-   const label=carPhone?'Профессиональная студия':'Акустика салона';
-   room.title=label;room.setAttribute('aria-label',label);
-   const tip=room.querySelector('.sv-room-toolbar-tip');if(tip)tip.textContent=label;
+   room.removeAttribute('data-studio-room');
+   room.title='Настройка акустики с Сэйви';room.setAttribute('aria-label','Настройка акустики с Сэйви');
+   const tip=room.querySelector('.sv-room-toolbar-tip');if(tip)tip.textContent='Настройка акустики с Сэйви';
   }
   if(brand){
    brand.toggleAttribute('data-studio-passive',carPhone&&main?.dataset.environment==='car');
@@ -1033,16 +1032,14 @@ function mount(root){
    else{brand.setAttribute('role','button');brand.setAttribute('tabindex','0');brand.setAttribute('aria-label','Открыть профессиональную студию Sound Lab');brand.title='Профессиональная студия · The Intelligence of Sound.'}
   }
  }
- if(room){
-  if(!room.querySelector('.sv-studio-room-label')){const caption=document.createElement('span');caption.className='sv-studio-room-label';caption.textContent='Studio ›';caption.setAttribute('aria-hidden','true');room.append(caption)}
-  room.addEventListener('sv-open-studio',e=>{if(openStudio('room'))e.preventDefault()});
+ if(studio){
+  studio.addEventListener('sv-open-studio',e=>{if(openStudio('room'))e.preventDefault()});
  }
  if(brand){
   brand.setAttribute('data-studio-entry','');
   brand.addEventListener('click',e=>{if(brand.hasAttribute('data-studio-passive'))return;e.preventDefault();e.stopPropagation();openStudio('brand')});
   brand.addEventListener('keydown',e=>{if(!brand.hasAttribute('data-studio-passive')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();openStudio('brand')}});
  }
- if(phone.addEventListener)phone.addEventListener('change',syncEntry);else phone.addListener(syncEntry);
  if(main)new MutationObserver(syncEntry).observe(main,{attributes:true,attributeFilter:['data-environment']});
  syncEntry();
  sync();
