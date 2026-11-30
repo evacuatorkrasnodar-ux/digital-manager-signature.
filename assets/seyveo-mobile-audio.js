@@ -156,6 +156,28 @@
  }
  d.addEventListener('visibilitychange',()=>{if(d.hidden)enterBackground();else if(routed&&!local.paused)wake();else if(!routed)recoverForeground()});
  w.addEventListener('pagehide',enterBackground);
+ // Passive, lazy output spectrum tap. Never insert nodes into the audible path.
+ let visualAnalyser=null,visualBins=null,visualPlan=null,visualContext=null;
+ const visualEdges=[35,90,180,360,720,1440,2880,5760,16000];
+ function readOutputSpectrum(target){
+  if(!routed||ctx?.state!=='running'||local?.paused||local?.ended||!target||target.length!==8)return false;
+  try{
+   if(visualContext!==ctx||!visualAnalyser){
+    visualAnalyser=ctx.createAnalyser();visualAnalyser.fftSize=4096;visualAnalyser.smoothingTimeConstant=.35;
+    transportGain.connect(visualAnalyser);
+    visualContext=ctx;visualBins=new Float32Array(visualAnalyser.frequencyBinCount);
+    const step=ctx.sampleRate/visualAnalyser.fftSize;
+    visualPlan=visualEdges.slice(0,8).map((lo,i)=>[Math.max(1,Math.ceil(lo/step)),Math.min(visualBins.length-1,Math.ceil(visualEdges[i+1]/step)-1)]);
+   }
+   visualAnalyser.getFloatFrequencyData(visualBins);
+   for(let i=0;i<8;i++){
+    const [lo,hi]=visualPlan[i];let peak=-Infinity;
+    for(let k=lo;k<=hi;k++)if(Number.isFinite(visualBins[k]))peak=Math.max(peak,visualBins[k]);
+    target[i]=Number.isFinite(peak)?Math.pow(Math.max(0,Math.min(1,(peak+82)/64)),1.15):0;
+   }
+   return true;
+  }catch{return false}
+ }
  const secondary=new WeakMap();
  // Decode only the beginning of an MP3 for the short crossfade. This avoids
  // a second HTML media autoplay request and avoids decoding an entire album.
@@ -214,5 +236,5 @@
  function rampTransport(from,to,ms){if(!routed||!transportGain||ctx?.state!=='running')return false;const p=transportGain.gain,t=ctx.currentTime;try{p.cancelScheduledValues(t);p.setValueAtTime(Math.max(0,Math.min(1,from)),t);p.linearRampToValueAtTime(Math.max(0,Math.min(1,to)),t+ms/1000);return true}catch{return false}}
  function deckGain(deck,value){const entry=secondary.get(deck);if(!entry||ctx?.state!=='running')return false;entry.level.gain.value=Math.min(1,Math.max(0,value));return true}
  function releaseDeck(deck){const entry=secondary.get(deck);if(!entry)return;secondary.delete(deck);try{entry.source?.disconnect()}catch{}try{entry.level.disconnect()}catch{}}
- w.SEYVEO_MOBILE_AUDIO=Object.freeze({needsGraph,available:true,active:()=>routed,ready:()=>routed&&ctx?.state==='running',diagnostics:()=>({sampleRate:routed?ctx?.sampleRate??null:null,contextState:ctx?.state??null,reason,fallbacks,backgroundTransfers,systemStarts,foregroundReturns,returnFailures}),ios,prepare,systemPlay,setTransport,rampTransport,isDecoding:()=>decodeBusy,setGain(v,immediate=false){if(!routed||!gain)return false;const target=Math.min(1,Math.max(0,v)),param=gain.gain;try{const now=ctx.currentTime;param.cancelScheduledValues(now);if(immediate||ctx.state!=='running')param.setValueAtTime(target,now);else param.setTargetAtTime(target,now,.006)}catch{param.value=target}return true},createDeck,prepareMixBuffer,createBufferDeck,deckGain,releaseDeck});
+ w.SEYVEO_MOBILE_AUDIO=Object.freeze({needsGraph,available:true,active:()=>routed,ready:()=>routed&&ctx?.state==='running',diagnostics:()=>({sampleRate:routed?ctx?.sampleRate??null:null,contextState:ctx?.state??null,reason,fallbacks,backgroundTransfers,systemStarts,foregroundReturns,returnFailures}),ios,prepare,systemPlay,setTransport,rampTransport,readOutputSpectrum,isDecoding:()=>decodeBusy,setGain(v,immediate=false){if(!routed||!gain)return false;const target=Math.min(1,Math.max(0,v)),param=gain.gain;try{const now=ctx.currentTime;param.cancelScheduledValues(now);if(immediate||ctx.state!=='running')param.setValueAtTime(target,now);else param.setTargetAtTime(target,now,.006)}catch{param.value=target}return true},createDeck,prepareMixBuffer,createBufferDeck,deckGain,releaseDeck});
 })(window);
