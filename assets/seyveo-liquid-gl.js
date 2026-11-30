@@ -1,4 +1,4 @@
-/* SEYVEO Liquid Sound V89 · audio-driven living silk, quiet ground reflection · WebGL 1. */
+/* SEYVEO Liquid Sound V90 · audio-driven living silk, quiet ground reflection · WebGL 1. */
 (()=>{'use strict';
 window.SEYVEO_LIQUID_GL={create(mobile){
  const canvas=document.createElement('canvas');
@@ -252,7 +252,17 @@ void main(){
   col=mix(vec3(.02,.91,.88),vec3(.88,1.0,.98),g*.78);
   float taper=smoothstep(0.0,.08,w);
   alpha=strength*(.36*g+.64*soft)*taper*(1.0-smoothstep(.46,.50,abs(v-.5)));
-  if(uKind<8.5){float energy=spectrumAt((x+1.0)*.5);alpha*=1.0+.45*energy;col=mix(col,vec3(.82,1.0,.98),.22*energy*g);}
+  if(uKind<8.5){
+   float energy=spectrumAt((x+1.0)*.5);
+   alpha*=1.0+.45*energy;col=mix(col,vec3(.82,1.0,.98),.22*energy*g);
+   // Player only: a soft local spectral shimmer, with no geometry changes.
+   if(uInside<.5){
+    float u=(x+1.0)*.5;
+    float shimmer=energy*energy*(.65+.35*sin(12.0*u-uMusic.x*5.0));
+    alpha*=1.0+.15*shimmer*g;
+    col=mix(col,vec3(.90,1.0,.99),.12*shimmer*g);
+   }
+  }
  }else{
   float tip=pow(abs(x),6.0),turn=pow(v,5.0),fres=1.0-vLight;
   float focus=gauss(x+.20,.78),edge=pow(v,20.0),start=pow(1.0-v,20.0);
