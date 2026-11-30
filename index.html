@@ -15250,6 +15250,18 @@ function tick(t){
  :host .sv-lab-dock-slot.sv-lab-top-environment .sv-lab-env-modes>.sv-lab-env-mode[aria-pressed=true]>svg{color:#b4eff3!important;stroke:#b4eff3!important}
  :host .sv-lab-settings-dock>.sv-lab-setting-tab[aria-pressed=true]>span,
  :host .sv-lab-dock-slot.sv-lab-top-environment .sv-lab-env-modes>.sv-lab-env-mode[aria-pressed=true]>span{color:#b4eff3!important;-webkit-text-fill-color:#b4eff3!important}
+
+ /* Dark brushed titanium controls and subtle sound-memory scales. */
+ :host .sv-lab-column .knob,:host .knob{background:repeating-conic-gradient(from 225deg,rgba(191,216,222,.48) 0deg 1deg,transparent 1deg 15deg),#25363d!important;border-color:rgba(182,211,219,.28)!important;box-shadow:none!important}
+ :host .sv-lab-column .knob:before,:host .knob:before{background:conic-gradient(from 25deg,#82979e,#3b4e56,#81969d,#35464d,#82979e)!important;border-color:rgba(185,211,218,.35)!important;box-shadow:none!important}
+ :host .sv-lab-column .knob:after,:host .knob:after{background:radial-gradient(circle at 35% 25%,#667b83,#374b53 65%,#293a42)!important;border-color:rgba(185,211,218,.25)!important;box-shadow:none!important}
+ :host .knob .needle:before{background:#b4eff3!important;box-shadow:0 0 4px rgba(151,230,236,.28)!important}
+ #memoryGraph>div>div:nth-child(2){background:rgba(190,219,225,.13)!important}
+ #memoryGraph>div>div:nth-child(2)>i{background:rgba(190,219,225,.42)!important}
+ #memoryGraph>div>div:nth-child(2)>div{background:#8fdce9!important}
+ :host #memoryLike,:host .sv-lab-responsive button.primary:not(:disabled){background:rgba(157,221,231,.14)!important;border-color:rgba(157,221,231,.30)!important;color:#c3f6f7!important}
+ :host .sv-lab-responsive button:disabled{opacity:.42}
+ :host .sv-lab-responsive input[type=range]{accent-color:#98dce5}
  `;labRoot.append(liquidWorkspaceStyle);
 window.addEventListener('resize',()=>{visibleLast=-Infinity;eqDirty=true});
 if(!available){$('engineState').textContent='Web Audio не поддерживается';$('sayvi').textContent='Этот браузер не поддерживает аудиолабораторию.'}refresh();
