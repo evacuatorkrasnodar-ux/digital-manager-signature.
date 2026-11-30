@@ -11634,7 +11634,7 @@ const responsiveStyle=document.createElement('style');responsiveStyle.textConten
 .sv-lab-mobile-actions button span{font-size:20px;font-weight:400;color:#8296ab}
 @media(max-width:759px){
  .sv-lab-responsive{display:block;padding:10px 10px max(24px,env(safe-area-inset-bottom))}
- .sv-lab-responsive[data-lab-page=sayvi] [data-lab-page]:not([data-lab-page=sayvi]),.sv-lab-responsive[data-lab-page=modules] [data-lab-page]:not([data-lab-page=modules]),.sv-lab-responsive[data-lab-page=pro] [data-lab-page]:not([data-lab-page=pro]){display:none!important}
+ /* R29: one continuous mobile workspace, no page filters. */
  .sv-lab-column{display:contents}
  .sv-lab-transport{padding:12px!important;border-radius:19px!important}
  .sv-lab-transport .track{font-size:16px;margin:5px 0 2px}
@@ -12475,6 +12475,58 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  }
  @media(max-width:355px){.sv-lab-dock-slot .sv-lab-env-modes{grid-template-columns:repeat(5,minmax(45px,1fr));overflow-x:auto}}
  `;labRoot.append(r28Style);
+ // R29: the existing live Matter visualization leads the left workspace; conversation is on demand.
+ const matterPanel=$('orb').closest('section');
+ matterPanel.classList.add('sv-lab-matter-first');
+ matterPanel.dataset.labPage='sayvi';
+ assistantColumn.prepend(matterPanel,environmentStage,labCar);
+ monitorColumn.prepend(labDeck);
+ monitorColumn.append(livePanel,memoryPanel);
+ const assistantSheet=document.createElement('div');assistantSheet.className='sv-lab-assistant-sheet';assistantSheet.hidden=true;
+ const assistantClose=labPlayerButton('Закрыть общение','<path d="m6 6 12 12M18 6 6 18"/>');assistantClose.classList.add('sv-lab-assistant-close');
+ assistantSheet.append(intelligencePanel,assistantClose);labDockSlot.before(assistantSheet);
+ intelligencePanel.classList.add('sv-lab-assistant-content');heroOrb.hidden=true;
+ intelligencePanel.querySelector('h3').textContent='Сэйви';
+ const intelligenceOptions=document.createElement('details');intelligenceOptions.className='sv-lab-intelligence-options';
+ const optionsSummary=document.createElement('summary');optionsSummary.textContent='Управление умным звуком';
+ const intelligenceButtons=$('intelligenceToggle').parentElement,personalLabel=$('intelligencePersonal').closest('label');
+ intelligenceOptions.append(optionsSummary,intelligenceButtons,personalLabel,$('intelligenceModules'),$('intelligenceDetail'));
+ intelligencePanel.append(intelligenceOptions);
+ envMic.setAttribute('aria-label','Общение с Сэйви');envMic.title='Общение с Сэйви';envMic.setAttribute('aria-expanded','false');
+ function closeAssistantSheet(restoreFocus=false){assistantSheet.hidden=true;stopVoiceSession();envMic.setAttribute('aria-expanded','false');if(restoreFocus)envMic.focus({preventScroll:true})}
+ assistantClose.onclick=()=>closeAssistantSheet(true);
+ envMic.onclick=()=>{if(!assistantSheet.hidden){closeAssistantSheet(true);return}assistantSheet.hidden=false;envMic.setAttribute('aria-expanded','true');if($('carVoiceMic').disabled)voiceStatus('Голосовой ввод недоступен. Напишите команду.');};
+ labRoot.addEventListener('keydown',e=>{if(e.key==='Escape'&&!assistantSheet.hidden){e.preventDefault();e.stopPropagation();closeAssistantSheet(true)}});
+ const r29Style=document.createElement('style');r29Style.textContent=`
+ .sv-lab-nav{display:none!important}
+ .sv-lab-matter-first{margin-top:0!important}
+ .sv-lab-column-assistant>.sv-lab-matter-first,.sv-lab-column-assistant>.sv-lab-scene,.sv-lab-column-assistant>.car-lab{margin:0 0 12px!important}
+ .sv-lab-column-assistant>.sv-lab-matter-first .orb{height:clamp(150px,22vh,210px)}
+ .sv-lab-assistant-sheet{
+  position:absolute;z-index:23;right:max(12px,env(safe-area-inset-right));bottom:calc(var(--sv-lab-dock-clearance) + 4px);
+  width:min(440px,calc(100% - 24px));max-height:calc(100% - var(--sv-lab-dock-clearance) - var(--sv-lab-header-clearance) - 16px);
+  overflow:auto;overscroll-behavior:contain;border-radius:26px;
+  background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+  border:var(--sv-silver-dock-edge);box-shadow:0 8px 32px rgba(30,40,52,.13);
+  animation:svLabChatOpen .2s ease-out;
+ }
+ .sv-lab-assistant-sheet[hidden],.sv-lab-assistant-content .sv-live-orb[hidden]{display:none!important}
+ .sv-lab-assistant-sheet .sv-lab-assistant-content{padding:16px!important;margin:0!important;background:transparent!important;border:0!important}
+ .sv-lab-assistant-sheet .sv-lab-assistant-content>h3{text-align:left;padding-right:42px}
+ .sv-lab-assistant-sheet .sv-lab-assistant-content #intelligenceState{text-align:left}
+ .sv-lab-assistant-sheet .sv-lab-assistant-close{position:absolute;top:24px;right:9px;width:44px;height:44px;min-height:44px!important;padding:0!important;display:grid;place-items:center;background:transparent!important;border:0!important;border-radius:50%!important}
+ .sv-lab-assistant-close svg{width:20px;height:20px}
+ .sv-lab-assistant-sheet .sv-lab-hero #carVoiceMic{display:grid!important;place-items:center;flex-shrink:0}
+ .sv-lab-assistant-sheet .sv-lab-quick{flex-wrap:wrap!important}
+ .sv-lab-intelligence-options summary{font-size:13px;font-weight:550}
+ .sv-lab-assistant-sheet .sv-lab-hero .sv-lab-voice{padding:0!important}
+ @keyframes svLabChatOpen{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+ @media(prefers-reduced-motion:reduce){.sv-lab-assistant-sheet{animation:none}}
+ @media(max-width:759px){
+  .sv-lab-column-assistant,.sv-lab-column-monitor,.sv-lab-column-control{display:block!important}
+  .sv-lab-column-assistant>.sv-lab-matter-first{margin-bottom:10px!important}
+ }
+ `;labRoot.append(r29Style);
 
 
 
@@ -12530,7 +12582,7 @@ function tick(t){
 window.addEventListener('resize',()=>{visibleLast=-Infinity;eqDirty=true});
 if(!available){$('engineState').textContent='Web Audio не поддерживается';$('sayvi').textContent='Этот браузер не поддерживает аудиолабораторию.'}refresh();
 function open(){refreshLabLibrary();eqDirty=true;visibleLast=-Infinity;visualLast=0;if(!frame)frame=requestAnimationFrame(tick);if(carView==='3d')renderCar3d()}
-function close(){visibleCanvases.clear();eqDirty=true;resetResonance();syncResonance();cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();stopLiveAuto(false);stopLiveMic();audio.pause();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null;originalGlass=[]}
+function close(){closeAssistantSheet();visibleCanvases.clear();eqDirty=true;resetResonance();syncResonance();cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();stopLiveAuto(false);stopLiveMic();audio.pause();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null;originalGlass=[]}
 window.addEventListener('pagehide',close);window.addEventListener('pageshow',e=>{if(e.persisted&&isOpen())open()});return {open,close};
 }
 
