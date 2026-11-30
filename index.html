@@ -13916,6 +13916,8 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  // The calibration shortcut shares the existing garage toolbar; no extra card or row.
  garageHeader.append(roomToggle);roomEntry.remove();roomToggle.classList.add('sv-room-toolbar-button');roomToggle.title='Акустика салона';roomToggle.querySelector(':scope > span:last-child')?.remove();
  const roomTip=document.createElement('span');roomTip.className='sv-room-toolbar-tip';roomTip.textContent='Акустика салона';roomTip.hidden=true;roomToggle.append(roomTip);
+ const roomToolbarArt=roomToggle.querySelector('.sv-room-entry-art');
+ if(roomToolbarArt)roomToolbarArt.innerHTML='<svg class="sv-room-toolbar-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="3.5"/><path d="M7.5 7.5 10 5.5h4l2.5 2M8 16.5l2 2h4l2-2M5 8.5a5 5 0 0 0 0 7m14-7a5 5 0 0 1 0 7M10 11v2m2-3.5v5m2-3.5v2"/><path class="sv-room-toolbar-check" d="m9.5 12 1.7 1.7 3.3-3.4"/></svg>';
  const studioRoomCaption=document.createElement('span');studioRoomCaption.className='sv-studio-room-label';studioRoomCaption.textContent='Слушать';studioRoomCaption.setAttribute('aria-hidden','true');roomToggle.append(studioRoomCaption);
  const studioButton=document.createElement('button');studioButton.type='button';studioButton.className='sv-car-studio-button';studioButton.title='Профессиональная студия';studioButton.setAttribute('aria-label','Открыть профессиональную студию');studioButton.setAttribute('aria-haspopup','dialog');studioButton.innerHTML=labPlayerIcon('<circle cx="12" cy="5" r="2"/><path d="M12 2v1M10.8 7 4 21l3-2m6.2-12L20 21l-3-2M7.5 14a8 8 0 0 0 9 0"/>')+'<span>Studio</span>';garageHeader.append(studioButton);
  studioButton.onclick=()=>{if(studioButton.dispatchEvent(new CustomEvent('sv-open-studio',{cancelable:true})))openGarageCatalog(true)};
@@ -14762,6 +14764,12 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  #carLab .sv-lab-garage-stage-wrap #car3dFrame model-viewer{-webkit-mask-image:none!important;mask-image:none!important}
  #carLab .sv-acoustic-quick,#carLab .sv-acoustic-menu{position:relative;z-index:3}
  /* R98: flat legible controls on iOS; keep the car clear of the mobile toolbar. */
+ #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art{width:30px!important;height:30px!important;margin:0!important;display:grid;place-items:center;color:inherit!important}
+ #carLab .sv-room-toolbar-glyph{display:block;width:30px;height:30px;filter:none!important;pointer-events:none}
+ #carLab .sv-room-toolbar-glyph .sv-room-toolbar-check{display:none}
+ #carLab .sv-room-toolbar-button.is-measured .sv-room-toolbar-glyph .sv-room-toolbar-check{display:block;stroke:#277a85}
+ #carLab .sv-room-toolbar-button.is-measured .sv-room-toolbar-glyph path:nth-of-type(1){stroke-opacity:.65}
+
  #carLab .sv-lab-garage-compact-header .sv-lab-garage-segment button,
  #carLab.sv-lab-garage-is-3d .sv-lab-garage-compact-header .sv-lab-garage-segment button{color:#40566a!important;-webkit-text-fill-color:#40566a!important;opacity:1!important;visibility:visible!important;text-shadow:none!important;font-weight:600!important}
  #carLab .sv-lab-garage-compact-header .sv-lab-garage-segment button[aria-pressed=true],
