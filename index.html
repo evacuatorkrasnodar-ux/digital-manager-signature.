@@ -12964,8 +12964,10 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  garageMenuItem($('carClearLocal'),'Удалить модель','<path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/>',true);
  garageMore.append(garageMoreSummary,garageMenu);garageActions.append(garageMore);
  const garageCredits=document.createElement('details');garageCredits.className='sv-lab-garage-credits';
- const garageCreditsTitle=document.createElement('summary');garageCreditsTitle.textContent='О модели и источнике';
- const garageCreditNode=$('car3dCredit');garageCreditNode.before(garageCredits);garageCredits.append(garageCreditsTitle,garageCreditNode);
+ const garageCreditsTitle=document.createElement('summary');garageCreditsTitle.innerHTML=labPlayerIcon('<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>')+'<span>Источник модели</span>';
+ const garageCreditNode=$('car3dCredit');
+ const garageLoadNotice=document.createElement('div');garageLoadNotice.className='car-3d-credit sv-lab-garage-load-notice';garageLoadNotice.setAttribute('role','status');garageLoadNotice.hidden=true;
+ garageCreditNode.before(garageLoadNotice);garageCredits.append(garageCreditsTitle,garageCreditNode);garageMenu.append(garageCredits);
  const garageStoreNode=$('garageStore');
  const garageCopy=labCar.querySelector('.car-copy'),garageCopyDetails=document.createElement('details');garageCopyDetails.className='sv-lab-garage-acoustic-info';
  const garageCopyTitle=document.createElement('summary');garageCopyTitle.textContent='Параметры акустики';
@@ -12978,10 +12980,12 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  syncGarageCompactView();new MutationObserver(syncGarageCompactView).observe(garage3d,{attributes:true,attributeFilter:['hidden']});
  function syncGarageCredit(){
   const message=garageCreditNode.textContent.trim();
-  if(message&&!/^(Локальная модель|Фото:)/.test(message))garageCredits.open=true;
-  else if(message)garageCredits.open=false;
+  const normal=/^(Локальная модель|Фото:)/.test(message);
+  garageLoadNotice.textContent=normal?'':message;garageLoadNotice.hidden=normal||!message;
+  garageCredits.hidden=!normal;
+  if(!normal)garageCredits.open=false;
  }
- new MutationObserver(syncGarageCredit).observe(garageCreditNode,{childList:true,subtree:true,characterData:true});
+ new MutationObserver(syncGarageCredit).observe(garageCreditNode,{childList:true,subtree:true,characterData:true});syncGarageCredit();
  labRoot.addEventListener('click',e=>{if(garageMore.open&&!e.composedPath().includes(garageMore))garageMore.open=false});
  labRoot.addEventListener('keydown',e=>{if(e.key==='Escape'&&garageMore.open){e.preventDefault();e.stopPropagation();garageMore.open=false;garageMoreSummary.focus()}});
  const r39Style=document.createElement('style');r39Style.textContent=`
@@ -13007,6 +13011,15 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  #carLab.sv-lab-garage-is-3d .sv-lab-garage-acoustic-info{border-top:1px solid rgba(130,145,160,.18)}
  @media(prefers-reduced-motion:reduce){#carLab .sv-lab-garage-menu{animation:none}}
  `;labRoot.append(r39Style);
+ // R40: no source or filename block in the visible Garage; attribution remains in the menu.
+ const r40Style=document.createElement('style');r40Style.textContent=`
+ #carLab .sv-lab-garage-menu>.sv-lab-garage-credits{margin:0!important;padding:0!important;border:0}
+ #carLab .sv-lab-garage-menu>.sv-lab-garage-credits[hidden],#carLab .sv-lab-garage-load-notice[hidden]{display:none!important}
+ #carLab .sv-lab-garage-menu>.sv-lab-garage-credits>summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:44px;padding:7px 10px;font-size:13px;color:#465968}
+ #carLab .sv-lab-garage-menu>.sv-lab-garage-credits>summary::-webkit-details-marker{display:none}
+ #carLab .sv-lab-garage-menu>.sv-lab-garage-credits>summary svg{width:19px;height:19px;flex-shrink:0}
+ #carLab .sv-lab-garage-menu>.sv-lab-garage-credits .car-3d-credit{text-align:left;padding:0 10px 8px;line-height:1.45}
+ `;labRoot.append(r40Style);
 
 
 
