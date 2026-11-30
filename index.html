@@ -13630,11 +13630,12 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   for(const c of items){let g=liveGarageNodes.get(c.id);if(!g){g=createAcousticGlyph(c);liveGarageNodes.set(c.id,g)}const pos='translate('+c.x+' '+c.y+')';if(g.getAttribute('transform')!==pos)g.setAttribute('transform',pos);g.setAttribute('aria-label',c.name||c.type);g.setAttribute('aria-pressed',String(c.id===acousticSelected))}
   layoutAcousticCallouts();
  }
+ let acousticDetail=false;const acousticExpandedFields=new Set();
  const acousticEditor=document.createElement('section');acousticEditor.className='sv-acoustic-editor';acousticEditor.id='svGarageAcousticEditor';acousticEditor.hidden=true;garageHeader.after(acousticEditor);
  const acousticStatus=document.createElement('p');acousticStatus.className='sv-acoustic-status';acousticStatus.setAttribute('role','status');
  const acousticHeader=document.createElement('div');acousticHeader.className='sv-acoustic-head';
  const acousticTitle=document.createElement('strong');acousticTitle.textContent='Моя акустика';
- const acousticDone=document.createElement('button');acousticDone.type='button';acousticDone.textContent='Готово';acousticDone.onclick=()=>openGarageAcousticSection('');
+ const acousticDone=document.createElement('button');acousticDone.type='button';acousticDone.textContent='Готово';acousticDone.onclick=()=>{if(acousticDetail){acousticDetail=false;acousticSelected='';syncLiveGaragePoints();renderAcousticEditor()}else openGarageAcousticSection('')};
  acousticHeader.append(acousticTitle,acousticDone);acousticEditor.append(acousticHeader);
  const acousticTabs=document.createElement('nav');acousticTabs.className='sv-acoustic-tabs';acousticTabs.setAttribute('aria-label','Разделы акустики');
  const acousticTabButtons=[['components','Компоненты'],['connections','Подключение'],['scene','Сцена']].map(([id,label])=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{acousticTab=id;renderAcousticEditor()};acousticTabs.append(b);return [id,b]});
@@ -13651,19 +13652,21 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   field.value=String(value??'');field.addEventListener('change',()=>change(field.value));row.append(span,field);parent.append(row);return field;
  }
  function renderAcousticEditor(){
-  const items=acousticItems(),c=acousticSelectedItem();acousticBody.replaceChildren();acousticTitle.textContent=acousticTab==='connections'?'Подключение':'Моя акустика · '+items.length;acousticStatus.textContent=acousticNotice;refreshGarageAcousticCount();
+  const items=acousticItems(),c=acousticSelectedItem();acousticBody.replaceChildren();acousticTitle.textContent=acousticDetail&&c?(c.name||c.type):'';acousticHeader.hidden=!acousticDetail;acousticDone.textContent='Назад к списку';acousticStatus.textContent=acousticNotice;refreshGarageAcousticCount();
   for(const [id,b] of acousticTabButtons)b.setAttribute('aria-pressed',String(id===acousticTab));
-  const note=document.createElement('p');note.className='sv-acoustic-note';note.textContent=acousticTab==='scene'?'Расположение условное. Расчёт задержек и частотные срезы относятся к отдельному стереопрофилю.':acousticTab==='connections'?'Паспорт подключения: без отправки команд на оборудование.':'Коснитесь компонента на машине или в списке. Перетащите его по кузову.';acousticBody.append(note);
+  const note=document.createElement('p');note.className='sv-acoustic-note';note.textContent=acousticTab==='scene'?'Расположение условное.':acousticTab==='connections'?'Схема подключения · без отправки команд на оборудование.':acousticDetail?'Данные компонента сохраняются автоматически.':'Выберите компонент, чтобы открыть его параметры.';acousticBody.append(note);
   if(acousticTab==='scene')return;
+  if(!acousticDetail||!c){
   if(acousticTab==='components'){
    const addRow=document.createElement('div');addRow.className='sv-acoustic-add';const types=document.createElement('select');types.setAttribute('aria-label','Тип компонента');for(const t of acousticKinds)types.append(new Option(t,t));
-   const add=acousticButton('+ Добавить',()=>{if(items.length>=128){acousticStatus.textContent='Достигнут предел 128 компонентов на автомобиль.';return}const type=types.value,idx=items.length;const c=cleanAcoustic({id:acousticId(),type,name:type+' '+(items.filter(x=>x.type===type).length+1),x:110+(idx%4)*25,y:type==='Сабвуфер'?320:type==='DSP'||type==='Усилитель'?345:145+(idx%5)*30,channel:'Оба / моно'});items.push(c);acousticSelected=c.id;saveAcoustics();syncLiveGaragePoints();renderAcousticEditor()});addRow.append(types,add);acousticBody.append(addRow);
+   const add=acousticButton('+ Добавить',()=>{if(items.length>=128){acousticStatus.textContent='Достигнут предел 128 компонентов на автомобиль.';return}const type=types.value,idx=items.length;const c=cleanAcoustic({id:acousticId(),type,name:type+' '+(items.filter(x=>x.type===type).length+1),x:110+(idx%4)*25,y:type==='Сабвуфер'?320:type==='DSP'||type==='Усилитель'?345:145+(idx%5)*30,channel:'Оба / моно'});items.push(c);acousticSelected=c.id;acousticDetail=true;acousticExpandedFields.clear();saveAcoustics();syncLiveGaragePoints();renderAcousticEditor()});addRow.append(types,add);acousticBody.append(addRow);
   }
   const list=document.createElement('div');list.className='sv-acoustic-list';
-  for(const item of items){const b=acousticButton('',()=>{acousticSelected=item.id;syncLiveGaragePoints();renderAcousticEditor()});b.className='sv-acoustic-item';b.setAttribute('aria-pressed',String(item.id===acousticSelected));const a=document.createElement('span'),sub=document.createElement('small');a.textContent=item.name||item.type;sub.textContent=item.type+(acousticHardware(item)?'':' · '+item.channel);b.append(a,sub);list.append(b)}
-  acousticBody.append(list);
+  for(const item of items){const b=acousticButton('',()=>{acousticSelected=item.id;acousticDetail=true;acousticExpandedFields.clear();syncLiveGaragePoints();renderAcousticEditor()});b.className='sv-acoustic-item';b.setAttribute('aria-pressed',String(item.id===acousticSelected));const a=document.createElement('span'),sub=document.createElement('small');a.textContent=item.name||item.type;sub.textContent=item.type+(acousticHardware(item)?'':' · '+item.channel);b.append(a,sub);b.insertAdjacentHTML('beforeend',labPlayerIcon('<path d="m9 6 6 6-6 6"/>'));list.append(b)}
+  acousticBody.append(list);return;
+  }
   if(!c)return;
-  const form=document.createElement('div');form.className='sv-acoustic-fields';const title=document.createElement('strong');title.textContent=c.name||c.type;form.append(title);
+  const form=document.createElement('div');form.className='sv-acoustic-fields';
   const change=(key,fn=v=>v)=>v=>{c[key]=fn(v);saveAcoustics();syncLiveGaragePoints();renderAcousticEditor()};
   if(acousticTab==='connections'){
    if(!acousticHardware(c)){for(const [key,type,label] of [['amp','Усилитель','Усилитель'],['dsp','DSP','DSP']])acousticField(form,label,c[key],change(key),{choices:[{value:'',label:'Не выбран'},...items.filter(x=>x.type===type&&x.id!==c.id).map(x=>({value:x.id,label:x.name||x.type}))]})}
@@ -13671,10 +13674,13 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   }else{
    acousticField(form,'Название',c.name,change('name',v=>acousticText(v)));
    acousticField(form,'Канал',c.channel,change('channel'),{choices:acousticChannels.map(x=>({label:x,value:x}))});
-   for(const [key,label,max,min] of [['size','Размер, мм',1000,0],['power','Мощность RMS, Вт',100000,0],['ohms','Сопротивление, Ом',1000,.1],['low','От, Гц',100000,1],['high','До, Гц',100000,1]])acousticField(form,label,c[key],v=>{const n=acousticNumber(v,min,max);if((key==='low'&&n!==''&&c.high!==''&&n>c.high)||(key==='high'&&n!==''&&c.low!==''&&n<c.low)){acousticStatus.textContent='Нижняя частота не должна превышать верхнюю.';return}change(key)(n)}, {type:'number',min,max,step:key==='ohms'?.1:1});
-   for(const [key,label,min,max] of [['x','Поперёк салона',65,235],['y','Вдоль салона',65,365]])acousticField(form,label,c[key],change(key,v=>clamp(Number(v),min,max)),{type:'range',min,max,step:1});
-   acousticField(form,'Заметки',c.note,change('note',v=>acousticText(v,300)),{length:300});
-   const del=acousticButton('Удалить компонент',()=>{if(!confirm('Удалить «'+(c.name||c.type)+'»?'))return;items.splice(items.indexOf(c),1);for(const x of items){if(x.amp===c.id)x.amp='';if(x.dsp===c.id)x.dsp=''}acousticSelected='';saveAcoustics();syncLiveGaragePoints();renderAcousticEditor()});del.className='sv-acoustic-delete';form.append(del);
+   function fieldGroup(id,label){const d=document.createElement('details');d.className='sv-acoustic-field-group';d.open=acousticExpandedFields.has(id);const h=document.createElement('summary');h.textContent=label;d.append(h);const body=document.createElement('div');body.className='sv-acoustic-group-body';d.append(body);d.addEventListener('toggle',()=>{if(d.open)acousticExpandedFields.add(id);else acousticExpandedFields.delete(id)});form.append(d);return body}
+   const specs=fieldGroup('specs','Характеристики');
+   for(const [key,label,max,min] of [['size','Размер, мм',1000,0],['power','Мощность RMS, Вт',100000,0],['ohms','Сопротивление, Ом',1000,.1],['low','От, Гц',100000,1],['high','До, Гц',100000,1]])acousticField(specs,label,c[key],v=>{const n=acousticNumber(v,min,max);if((key==='low'&&n!==''&&c.high!==''&&n>c.high)||(key==='high'&&n!==''&&c.low!==''&&n<c.low)){acousticStatus.textContent='Нижняя частота не должна превышать верхнюю.';return}change(key)(n)}, {type:'number',min,max,step:key==='ohms'?.1:1});
+   const location=fieldGroup('location','Расположение в салоне');
+   for(const [key,label,min,max] of [['x','Поперёк салона',65,235],['y','Вдоль салона',65,365]])acousticField(location,label,c[key],change(key,v=>clamp(Number(v),min,max)),{type:'range',min,max,step:1});
+   const notes=fieldGroup('notes','Заметки');acousticField(notes,'Заметки',c.note,change('note',v=>acousticText(v,300)),{length:300});
+   const del=acousticButton('Удалить компонент',()=>{if(!confirm('Удалить «'+(c.name||c.type)+'»?'))return;items.splice(items.indexOf(c),1);for(const x of items){if(x.amp===c.id)x.amp='';if(x.dsp===c.id)x.dsp=''}acousticSelected='';acousticDetail=false;saveAcoustics();syncLiveGaragePoints();renderAcousticEditor()});del.className='sv-acoustic-delete';del.innerHTML=labPlayerIcon('<path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/>')+'<span>Удалить компонент</span>';form.append(del);
   }
   acousticBody.append(form);
  }
@@ -13743,8 +13749,8 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   if(!entries.length){const p=document.createElement('p');p.className='sv-acoustic-note';p.textContent='Добавьте динамики в разделе «Моя акустика».';sceneInventory.append(p)}
  }
  function refreshGarageAcousticCount(){acousticRows.get('components').button.querySelector('small').textContent=acousticItems().length+' компонентов'}
- function openGarageAcousticSection(id){
-  garageAcousticSection=id;for(const [key,row] of acousticRows){const active=key===id;row.panel.hidden=!active;if(key!=='sayvi')row.button.setAttribute('aria-expanded',String(active))}
+ function openGarageAcousticSection(id,detail=false){
+  acousticDetail=detail;acousticExpandedFields.clear();garageAcousticSection=id;for(const [key,row] of acousticRows){const active=key===id;row.panel.hidden=!active;if(key!=='sayvi')row.button.setAttribute('aria-expanded',String(active))}
   acousticEditor.hidden=id!=='components'&&id!=='connections';
   if(!acousticEditor.hidden){acousticTab=id;acousticRows.get(id).panel.append(acousticEditor);renderAcousticEditor()}
   if(id==='scene')refreshAcousticScene();if(id)garageAcousticMenu.hidden=false;syncAcousticButton();
@@ -13836,7 +13842,18 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  #carLab .sv-acoustic-body,#carLab .sv-acoustic-fields{display:grid;gap:8px;min-width:0}
  #carLab .sv-acoustic-note,#carLab .sv-acoustic-status{font-size:11px;line-height:1.45;color:#64798b;margin:0}
  #carLab .sv-acoustic-add select{flex:1;min-width:0}
- #carLab .sv-acoustic-list{display:grid;max-height:200px;overflow:auto;scrollbar-width:thin}
+ #carLab .sv-acoustic-list{display:grid;min-width:0;max-height:none;overflow:visible}
+ #carLab .sv-acoustic-head[hidden]{display:none!important}
+ #carLab .sv-acoustic-item>svg{width:15px;height:15px;flex-shrink:0;color:#738796}
+ #carLab .sv-acoustic-item>span{flex:1;min-width:0}
+ #carLab .sv-acoustic-field-group{border-top:1px solid rgba(120,140,155,.13);padding:0!important;margin:0!important}
+ #carLab .sv-acoustic-field-group>summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:550;color:#34495a;cursor:pointer;list-style:none}
+ #carLab .sv-acoustic-field-group>summary::-webkit-details-marker{display:none}
+ #carLab .sv-acoustic-field-group>summary:after{content:'';width:7px;height:7px;border-right:1.5px solid #738796;border-bottom:1.5px solid #738796;transform:rotate(45deg);margin-right:8px}
+ #carLab .sv-acoustic-field-group[open]>summary:after{transform:rotate(225deg)}
+ #carLab .sv-acoustic-group-body{display:grid;gap:6px;padding:2px 0 8px}
+ #carLab .sv-acoustic-editor .sv-acoustic-delete{display:flex;align-items:center;gap:8px}
+ #carLab .sv-acoustic-delete svg{width:18px;height:18px}
  #carLab .sv-acoustic-item{display:flex;justify-content:space-between;align-items:center;gap:6px;border-bottom:1px solid rgba(120,140,155,.12)!important;text-align:left;border-radius:0!important}
  #carLab .sv-acoustic-item>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  #carLab .sv-acoustic-item small{font-size:10px;color:#64798b;white-space:nowrap}
@@ -13944,10 +13961,10 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
    function update(){const n=Number(input.value);value.textContent=(key==='targetLevel'&&n>0?'+':'')+n+' '+unit;input.style.setProperty('--acoustic-fill',100*(n-min)/(max-min)+'%')}
    input.oninput=update;input.onchange=()=>{c[key]=Number(input.value);saveAcoustics()};update();row.append(name,value,input);acousticQuick.append(row);
   }
-  if(!acousticHardware(c)){range('Уровень (цель)','targetLevel',-12,6,.5,'дБ');range('Задержка (цель)','targetDelay',0,20,.1,'мс')}
-  const note=document.createElement('p');note.className='sv-acoustic-quick-note';note.textContent='Локальный профиль · для управления нужен DSP.';acousticQuick.append(note);
+  if(!acousticHardware(c)){range('Уровень','targetLevel',-12,6,.5,'дБ');range('Задержка','targetDelay',0,20,.1,'мс')}
+  const note=document.createElement('p');note.className='sv-acoustic-quick-note';note.textContent='Целевые параметры сохраняются в профиле. Для применения нужен DSP.';acousticQuick.append(note);
   const actions=document.createElement('div');actions.className='sv-acoustic-quick-actions';
-  const more=acousticButton('',()=>{acousticQuick.hidden=true;openGarageAcousticSection('components')});more.innerHTML=labPlayerIcon('<path d="M5 4v16M12 4v16M19 4v16"/><circle cx="5" cy="8" r="2"/><circle cx="12" cy="15" r="2"/><circle cx="19" cy="10" r="2"/>')+'<span>Параметры</span>';
+  const more=acousticButton('',()=>{acousticQuick.hidden=true;openGarageAcousticSection('components',true);acousticEditor.scrollIntoView({block:'nearest',behavior:'smooth'})});more.innerHTML=labPlayerIcon('<path d="M5 4v16M12 4v16M19 4v16"/><circle cx="5" cy="8" r="2"/><circle cx="12" cy="15" r="2"/><circle cx="19" cy="10" r="2"/>')+'<span>Параметры</span>';
   const ai=acousticButton('',()=>{if(assistantSheet.hidden)envMic.click()});ai.innerHTML='<img class="sv-acoustic-sayvi-logo" src="assets/seyveo-sayvi-user-upload.svg?v=3" alt="" draggable="false"><span>Сэйви</span>';actions.append(more,ai);acousticQuick.append(actions);
  }
  garageStageWrap.addEventListener('click',e=>{if(!acousticQuick.hidden&&!e.target.closest?.('[data-component]'))closeAcousticQuick()});
