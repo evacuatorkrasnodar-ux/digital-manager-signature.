@@ -143,6 +143,14 @@ function initGarageTitle(){
    '@media(prefers-reduced-motion:reduce){#carLab .sv-lab-garage-stage-wrap>.sv-lab-garage-toolbar *{transition:none!important}}'
   ].join('\n');
   root.append(contrastStyle);
+  // Apply the same flat selection to the Sound Lab environment/settings docks.
+  const flatLabStyle=document.createElement('style');flatLabStyle.textContent=[
+   '.sv-lab-dock-slot .sv-lab-env-modes .sv-lab-env-mode,.sv-lab-bottom-dock-row .sv-lab-settings-dock .sv-lab-setting-tab{color:#34495a!important;background:transparent!important;background-image:none!important;box-shadow:none!important;border-color:transparent!important;transform:none!important}',
+   '.sv-lab-dock-slot .sv-lab-env-modes .sv-lab-env-mode[aria-pressed=true],.sv-lab-bottom-dock-row .sv-lab-settings-dock .sv-lab-setting-tab[aria-pressed=true]{color:#1265b8!important;background:transparent!important;box-shadow:none!important}',
+   '.sv-lab-dock-slot .sv-lab-env-mode>svg,.sv-lab-bottom-dock-row .sv-lab-setting-tab>svg{color:inherit!important;opacity:1!important;filter:none!important}',
+   '.sv-lab-dock-slot .sv-lab-env-mode>span,.sv-lab-bottom-dock-row .sv-lab-setting-tab>span{color:inherit!important}',
+   '.sv-lab-dock-slot .sv-lab-env-mode::before,.sv-lab-bottom-dock-row .sv-lab-setting-tab::before{background:none!important;box-shadow:none!important;border-color:transparent!important}'
+  ].join('\n');root.append(flatLabStyle);
   let sampleTimer=0,lastSample=0,sampleBusy=false,contrastViewer=null;
   const sampleCanvas=document.createElement('canvas');
   const sampleContext=sampleCanvas.getContext('2d',{willReadFrequently:true});
