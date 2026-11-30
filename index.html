@@ -10882,16 +10882,20 @@ function drawCarSilk(x,cx,cy,r,data,t){
  }
  try{
   if(!carSilkRenderer){
-   const mobile=matchMedia('(max-width:767px)').matches||(navigator.hardwareConcurrency||4)<=4;
+   const mobile=matchMedia('(max-width:600px)').matches||(navigator.hardwareConcurrency||8)<=4;
    carSilkRenderer=window.SEYVEO_LIQUID_GL?.create(mobile)||null;
   }
   if(!carSilkRenderer){carSilkFailed=true;return false}
-  const side=r*2/.82*1.18,pixels=Math.max(160,Math.min(540,Math.round(side*Math.min(devicePixelRatio||1,visualBudget>=66?1:1.75))));
+  const mobile=matchMedia('(max-width:600px)').matches||(navigator.hardwareConcurrency||8)<=4;
+  const side=Math.min(r*2/.82*1.18,x.canvas.height/x.getTransform().d*1.08,x.canvas.width/x.getTransform().a*1.08),ratio=visualBudget>=66?1:mobile?Math.min(devicePixelRatio||1,1.5):Math.max(1.75,Math.min(devicePixelRatio||1,2)),pixels=Math.max(160,Math.min(mobile||visualBudget>=50?540:850,Math.round(side*ratio)));
   const bass=Math.max(carSilkBands[0],carSilkBands[1]),mid=(carSilkBands[2]+carSilkBands[3]+carSilkBands[4]+carSilkBands[5])*.25,air=(carSilkBands[6]+carSilkBands[7])*.5;
-  const frame=carSilkRenderer.render(pixels,carSilkPhase,bass,mid,air,carSilkIdle,false,carSilkBands,false,true);
+  const frame=carSilkRenderer.render(pixels,carSilkPhase,bass,mid,air,carSilkIdle,false,carSilkBands);
   if(!frame)throw Error('Liquid Sound unavailable');
-  // Composite crisp particles directly; no blur, halo or floor shadow.
-  x.drawImage(frame,cx-side/2,cy-side/2,side,side);return true;
+  // Match Music's original optical backing and full Liquid Sound renderer.
+  const left=cx-side/2,top=cy-side/2,scale=side/400;
+  const g=x.createRadialGradient(left+200*scale,top+192*scale,18*scale,cx,cy,198*scale);
+  g.addColorStop(0,'rgba(0,13,19,.83)');g.addColorStop(.52,'rgba(1,14,20,.78)');g.addColorStop(.76,'rgba(2,18,24,.42)');g.addColorStop(.89,'rgba(3,22,28,.12)');g.addColorStop(1,'rgba(3,22,29,0)');
+  x.save();x.fillStyle=g;x.fillRect(left,top,side,side);x.drawImage(frame,left,top,side,side);x.restore();return true;
  }catch{
   try{carSilkRenderer?.dispose()}catch{}carSilkRenderer=null;carSilkFailed=true;return false;
  }
