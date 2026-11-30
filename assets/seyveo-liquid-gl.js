@@ -1,4 +1,4 @@
-/* SEYVEO Liquid Sound V86 · audio-driven living silk, quiet ground reflection · WebGL 1. */
+/* SEYVEO Liquid Sound V87 · audio-driven living silk, quiet ground reflection · WebGL 1. */
 (()=>{'use strict';
 window.SEYVEO_LIQUID_GL={create(mobile){
  const canvas=document.createElement('canvas');
@@ -59,7 +59,15 @@ vec3 contour(float k,float u){
  // Keep the original central folds and the Home material untouched.
  if(uInside<.5&&(k<.5||k>3.5)){
   vec2 center=(l+r)*.5,axis=(r-l)*.5,perp=vec2(axis.y,-axis.x);
-  p=center-axis*cos(PI*u)+perp*sin(PI*u)*(k<.5?1.0:-1.0);
+  vec2 roundHem=center-axis*cos(PI*u)+perp*sin(PI*u)*(k<.5?1.0:-1.0);
+  // A small organic asymmetry, not a rigid circle or the old flattened silhouette.
+  p=mix(roundHem,p,.18);
+  float edgeEnvelope=sin(PI*u);
+  float phase=uMusic.x,side=k<.5?0.0:1.0;
+  float living=.016*sin(2.0*PI*u-phase*1.35+side*2.1)
+              +.020*uMusic.y*sin(3.0*PI*u-phase*3.0+side*1.6)
+              +.010*uIdle*sin(PI*u+phase*.85+side);
+  p+=(roundHem-center)*living*edgeEnvelope;
  }
  return vec3(p,z*sin(PI*u));
 }
