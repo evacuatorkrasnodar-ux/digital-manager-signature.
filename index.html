@@ -14761,6 +14761,23 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  #carLab .sv-lab-garage-compact-header>button>svg{filter:drop-shadow(0 1px 1px #172e43) drop-shadow(0 0 1px #172e43)}
  #carLab .sv-lab-garage-stage-wrap #car3dFrame model-viewer{-webkit-mask-image:none!important;mask-image:none!important}
  #carLab .sv-acoustic-quick,#carLab .sv-acoustic-menu{position:relative;z-index:3}
+ /* R98: flat legible controls on iOS; keep the car clear of the mobile toolbar. */
+ #carLab .sv-lab-garage-compact-header .sv-lab-garage-segment button,
+ #carLab.sv-lab-garage-is-3d .sv-lab-garage-compact-header .sv-lab-garage-segment button{color:#40566a!important;-webkit-text-fill-color:#40566a!important;opacity:1!important;visibility:visible!important;text-shadow:none!important;font-weight:600!important}
+ #carLab .sv-lab-garage-compact-header .sv-lab-garage-segment button[aria-pressed=true],
+ #carLab.sv-lab-garage-is-3d .sv-lab-garage-compact-header .sv-lab-garage-segment button[aria-pressed=true]{color:#105ca5!important;-webkit-text-fill-color:#105ca5!important;font-weight:650!important}
+ #carLab .sv-lab-garage-compact-header>button{color:#40566a!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important}
+ #carLab .sv-lab-garage-compact-header>button>svg{filter:none!important;stroke:currentColor}
+ #carLab .sv-lab-garage-compact-header>button>span:not(.sv-room-toolbar-tip):not(.sv-room-entry-art){color:inherit!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important}
+ @media(max-width:767px){
+  #carLab{--sv-garage-underlay:24px}
+  #carLab .sv-lab-garage-compact-header .sv-lab-garage-segment button{font-size:12px!important;line-height:1.2!important}
+ }
+ @media(min-width:768px){
+  #carLab .sv-lab-garage-compact-header>button>svg{filter:drop-shadow(0 0 1px #fff)!important}
+  #carLab .sv-lab-garage-compact-header>button>span:not(.sv-room-toolbar-tip):not(.sv-room-entry-art){text-shadow:0 0 2px #fff!important}
+ }
+
 
  #carLab .sv-lab-garage-stage-wrap #car3dFrame model-viewer{transform:none!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
  /* R96: no native loading stripe over the seamless showroom during the entrance. */
