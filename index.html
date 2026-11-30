@@ -12808,6 +12808,43 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   .sv-lab-bottom-dock-row>.sv-lab-sayvi-entry>span{font-size:9px!important;line-height:10px!important}
  }
  `;labRoot.append(r36Style);
+ // R37: a calm first screen; advanced car controls are retained in disclosures.
+ matterPanel.querySelector('.section-title').textContent='Материя звука';
+ $('liveTag').classList.add('sv-lab-quiet-status');
+ $('sayvi').classList.add('sv-lab-quiet-advice');
+ const garageMeta=labCar.firstElementChild;
+ if(garageMeta&&garageMeta.contains($('carLive')))garageMeta.classList.add('sv-lab-garage-meta');
+ $('carDiagramLegend').textContent='Условная схема динамиков';
+ function makeGarageDisclosure(panel,title){
+  const details=document.createElement('details');details.className='sv-lab-garage-disclosure';
+  const summary=document.createElement('summary');summary.innerHTML='<span>'+title+'</span>'+labPlayerIcon('<path d="m9 6 6 6-6 6"/>');
+  const body=document.createElement('div');body.className='sv-lab-garage-disclosure-body';
+  for(const node of Array.from(panel.childNodes)){
+   if(node.nodeType===1&&(node.matches('h3')||node.matches('.eyebrow')))continue;
+   body.append(node);
+  }
+  details.append(summary,body);panel.replaceChildren(details);
+  details.addEventListener('toggle',()=>{eqDirty=true;visibleLast=-Infinity});
+  return details;
+ }
+ const garagePositionDetails=makeGarageDisclosure(positionPanel,'Звуковая сцена');
+ const garageCrossDetails=makeGarageDisclosure(crossPanel,'Частотные срезы');
+ const r37Style=document.createElement('style');r37Style.textContent=`
+ .sv-lab-matter-first .sv-lab-quiet-status,.sv-lab-garage-meta{display:none!important}
+ .sv-lab-matter-first .sv-lab-quiet-advice:not(.sv-lab-important-advice){display:none!important}
+ .sv-lab-matter-first .sv-lab-quiet-advice.sv-lab-important-advice{display:block;color:#a75532}
+ .sv-lab-matter-first .meters{margin-bottom:0!important}
+ #carLab>.row.between:nth-child(2){margin-top:0!important}
+ #carLab #carPositionPanel,#carLab #carCrossoverPanel{margin:6px 0 0!important;padding:0!important;border-top:1px solid rgba(130,145,160,.18)!important}
+ #carLab .sv-lab-garage-disclosure{margin:0!important;padding:0!important;border:0!important}
+ #carLab .sv-lab-garage-disclosure>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 0!important;color:#293d50;font-size:14px;font-weight:600;cursor:pointer}
+ #carLab .sv-lab-garage-disclosure>summary::-webkit-details-marker{display:none}
+ #carLab .sv-lab-garage-disclosure>summary svg{width:17px;height:17px;flex-shrink:0;color:#6b8193;transition:transform .2s ease}
+ #carLab .sv-lab-garage-disclosure[open]>summary svg{transform:rotate(90deg)}
+ #carLab .sv-lab-garage-disclosure-body{padding:4px 0 10px;min-width:0}
+ #carLab .car-legend{font-size:10px;letter-spacing:0}
+ @media(prefers-reduced-motion:reduce){#carLab .sv-lab-garage-disclosure>summary svg{transition:none}}
+ `;labRoot.append(r37Style);
 
 
 
@@ -12859,7 +12896,7 @@ function tick(t){
   if(visibleCanvases.get('eqPlot')&&(eqDirty||t-eqLast>1000)&&t-eqLast>180){drawEQ();eqDirty=false;eqLast=t}
   if(playing&&anyVisual){visualCost+=performance.now()-begin;visualFrames++;if(visualFrames>=20){const avg=visualCost/visualFrames;visualBudget=avg>12?66:avg>6?50:33;visualCost=0;visualFrames=0}}
  }
- if(adviceDue){lastAdvice=t;syncEnvironmentDock();updateEnvironmentScene(data);if(!volumePane.hidden&&Number(volumeRange.value)!==settings.volume)syncPlayerVolume();paintCar(data);liveTick(t,data);spatialTick(t,data);resonanceTick(t,data);updateMobileModules();if(intelligenceActive)syncIntelligence();const p=data?Math.max(data.lp,data.rp):0;if(p>=.999)clipHold=t+2500;$('leftDb').textContent=dbText(db(data?.lp||0));$('rightDb').textContent=dbText(db(data?.rp||0));$('peak').textContent=data?dbText(db(p)):'—';$('clip').textContent=data?(t<clipHold?'Пик ≥ 0 dBFS':'Нет пика'):'—';$('clip').classList.toggle('clip',t<clipHold);$('liveTag').textContent=playing?'АКТИВНО':'ОЖИДАНИЕ';if(data)$('sayvi').textContent=t<clipHold?'Сэйви: сигнал близок к цифровой перегрузке. Уменьшите Preamp или Output.':bypass?'Сэйви: сравнение с исходным сигналом, громкость регулируется отдельно.':'Сэйви: анализ цифрового сигнала активен. Настройки остаются под вашим контролем.';}}
+ if(adviceDue){lastAdvice=t;syncEnvironmentDock();updateEnvironmentScene(data);if(!volumePane.hidden&&Number(volumeRange.value)!==settings.volume)syncPlayerVolume();paintCar(data);liveTick(t,data);spatialTick(t,data);resonanceTick(t,data);updateMobileModules();if(intelligenceActive)syncIntelligence();const p=data?Math.max(data.lp,data.rp):0;if(p>=.999)clipHold=t+2500;$('leftDb').textContent=dbText(db(data?.lp||0));$('rightDb').textContent=dbText(db(data?.rp||0));$('peak').textContent=data?dbText(db(p)):'—';$('clip').textContent=data?(t<clipHold?'Пик ≥ 0 dBFS':'Нет пика'):'—';$('clip').classList.toggle('clip',t<clipHold);$('liveTag').textContent=playing?'АКТИВНО':'ОЖИДАНИЕ';$('sayvi').classList.toggle('sv-lab-important-advice',!!data&&t<clipHold);if(data)$('sayvi').textContent=t<clipHold?'Сэйви: сигнал близок к цифровой перегрузке. Уменьшите Preamp или Output.':bypass?'Сэйви: сравнение с исходным сигналом, громкость регулируется отдельно.':'Сэйви: анализ цифрового сигнала активен. Настройки остаются под вашим контролем.';}}
 window.addEventListener('resize',()=>{visibleLast=-Infinity;eqDirty=true});
 if(!available){$('engineState').textContent='Web Audio не поддерживается';$('sayvi').textContent='Этот браузер не поддерживает аудиолабораторию.'}refresh();
 function open(){refreshLabLibrary();eqDirty=true;visibleLast=-Infinity;visualLast=0;if(!frame)frame=requestAnimationFrame(tick);if(carView==='3d')renderCar3d()}
