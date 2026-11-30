@@ -6631,7 +6631,7 @@ html:root.sv-music-player-open #sayviMusicPage[data-music-view="player"] .sv-mus
 #sayviMusicPage .sv-track-current .sv-music-track-tile-copy strong{color:var(--text);font-weight:650}
 html:root body #sayviMusicPage .sv-track-playing :is(.sv-library-track-play,.sv-music-recent-play) svg path{fill:none!important;stroke:currentColor!important;stroke-width:1.7;stroke-linecap:round}
 #sayviMusicPage .sv-track-playing :is(.sv-library-track-play,.sv-music-recent-play){color:var(--secondary)}
-</style><script src="assets/seyveo-audio-analysis.js?v=13-mobile-profile"></script><script src="assets/seyveo-adaptive-sound.js?v=20-defer-analysis"></script><script src="assets/seyveo-music-fingerprint.js?v=1-local"></script><script src="assets/seyveo-music-smart.js?v=20261129-output-polish-v12"></script><script src="assets/seyveo-sound-lab.js?v=24-studio-separate"></script><script src="assets/seyveo-music-dock.js?v=20261129-library-polish-v3"></script><script src="assets/seyveo-podcasts-v14.js?v=20261129-player-handle-v3"></script><script src="assets/seyveo-video-core.js?v=1"></script><script src="assets/seyveo-video.js?v=20261129-clean-standalone"></script><script src="assets/magnetic-ink-dock.js?v=20261126-dock-response-v202"></script><script src="assets/seyveo-browser-dock.js?v=7"></script><script src="assets/seyveo-liquid-gl.js?v=20261128-home-crease-dock-v1"></script><script src="assets/orb-language.js?v=20261128-radio-home-fog-v3"></script><script src="assets/quiet-signal-life.js?v=1"></script><script src="assets/dock-voice-life.js?v=1"></script><script src="assets/seyveo-smart-home.js?v=4"></script><script src="assets/seyveo-nav-glyphs.js?v=20261126-back-v144"></script><script src="assets/navigation-system.js?v=8"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script><script src="assets/company-qr.js?v=7" defer></script><script>
+</style><script src="assets/seyveo-audio-analysis.js?v=13-mobile-profile"></script><script src="assets/seyveo-adaptive-sound.js?v=20-defer-analysis"></script><script src="assets/seyveo-music-fingerprint.js?v=1-local"></script><script src="assets/seyveo-music-smart.js?v=20261129-output-polish-v12"></script><script src="assets/seyveo-sound-lab.js?v=25-responsive-studio-brand"></script><script src="assets/seyveo-music-dock.js?v=20261129-library-polish-v3"></script><script src="assets/seyveo-podcasts-v14.js?v=20261129-player-handle-v3"></script><script src="assets/seyveo-video-core.js?v=1"></script><script src="assets/seyveo-video.js?v=20261129-clean-standalone"></script><script src="assets/magnetic-ink-dock.js?v=20261126-dock-response-v202"></script><script src="assets/seyveo-browser-dock.js?v=7"></script><script src="assets/seyveo-liquid-gl.js?v=20261128-home-crease-dock-v1"></script><script src="assets/orb-language.js?v=20261128-radio-home-fog-v3"></script><script src="assets/quiet-signal-life.js?v=1"></script><script src="assets/dock-voice-life.js?v=1"></script><script src="assets/seyveo-smart-home.js?v=4"></script><script src="assets/seyveo-nav-glyphs.js?v=20261126-back-v144"></script><script src="assets/navigation-system.js?v=8"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script><script src="assets/company-qr.js?v=7" defer></script><script>
 /* SEYVEO Management · one tap, one destination. Preserve original handlers. */
 (function(){
  const menu=document.getElementById('seyveoCleanManageMenu'),detail=document.getElementById('seyveoCleanDetail'),legacy=document.getElementById('seyveoCleanLegacy'),network=document.getElementById('seyveoNetworkPage'),back=document.getElementById('seyveoCleanBack'),title=document.getElementById('seyveoCleanTitle');
@@ -12105,7 +12105,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  function syncPlayerIcon(){const paused=audio.paused;playButton.innerHTML=labPlayerIcon(paused?'<path d="m8 5 12 7-12 7z"/>':'<path d="M9 5v14m6-14v14"/>')}
  for(const event of ['play','pause','ended'])audio.addEventListener(event,syncPlayerIcon);syncPlayerIcon();
  function syncPlayerQueue(){previousButton.disabled=labFiles.length<1;nextButton.disabled=labFiles.length<2;shuffleButton.disabled=labFiles.length<2;repeatButton.disabled=labFiles.length<1;shuffleButton.setAttribute('aria-pressed',String(labShuffle));repeatButton.setAttribute('aria-pressed',String(labRepeat));queueList.replaceChildren();if(!labFiles.length){const empty=document.createElement('p');empty.className='muted';empty.textContent=window.SEYVEO_MUSIC?.state?.().libraryLoading?'Загрузка моей музыки…':'В Моей музыке пока нет песен. Нажмите +, чтобы открыть файл.';queueList.append(empty);return}labFiles.forEach((f,i)=>{const item=document.createElement('button');item.type='button';const info=labLibraryLabels.get(f)||window.SEYVEO_MUSIC_METADATA?.filenameParts?.(f.name);item.textContent=(i===labFileIndex?'♪  ':'')+(info?.title||f.name)+(info?.artist?' — '+info.artist:'');item.setAttribute('aria-current',i===labFileIndex?'true':'false');item.onclick=()=>loadLabFile(i,true);queueList.append(item)})}
- async function loadLabFile(index,autoplay){const f=labFiles[index];if(!f)return;if(roomTest)cancelRoomTest('Измерение остановлено');audio.pause();if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);audio.src=url;labFileIndex=index;trackName.classList.remove('sv-lab-player-brand');updateLabTrackMetadata(f);trackInfo.textContent=(f.type||'Локальный файл')+' · '+(f.size/1048576).toFixed(1)+' MB';playButton.disabled=!available;engineState.textContent='Файл выбран';$('sayvi').textContent='Сэйви: включите музыку для анализа.';waterRows=[];clipHold=0;updateTime();syncPlayerQueue();if(autoplay&&available)await playButton.onclick()}
+ async function loadLabFile(index,autoplay){const f=labFiles[index];if(!f)return;if(roomTest)cancelRoomTest('Измерение остановлено');audio.pause();if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);audio.src=url;labFileIndex=index;trackName.classList.remove('sv-lab-player-brand');syncLabTrackArtwork();updateLabTrackMetadata(f);trackInfo.textContent=(f.type||'Локальный файл')+' · '+(f.size/1048576).toFixed(1)+' MB';playButton.disabled=!available;engineState.textContent='Файл выбран';$('sayvi').textContent='Сэйви: включите музыку для анализа.';waterRows=[];clipHold=0;updateTime();syncPlayerQueue();if(autoplay&&available)await playButton.onclick()}
  function labFileKey(f){return JSON.stringify([f.name,f.size,f.lastModified])}
  function refreshLabLibrary(){
   const rows=window.SEYVEO_MUSIC?.recognitionLibrary?.()||[];
@@ -12117,7 +12117,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   const unchanged=next.length===labFiles.length&&next.every((f,i)=>f===labFiles[i]);
   if(!unchanged){labFiles=next;labHistory=[];labFileIndex=current?labFiles.indexOf(current):-1}
   if(labFileIndex<0&&labFiles.length){const preferred=window.SEYVEO_MUSIC?.rhythmFile?.();const at=labFiles.indexOf(preferred);loadLabFile(at>=0?at:0,false)}
-  else if(labFileIndex<0){if(url){audio.pause();audio.removeAttribute('src');audio.load();URL.revokeObjectURL(url);url=null}labMetaToken++;if(labArtworkUrl){URL.revokeObjectURL(labArtworkUrl);labArtworkUrl=''}trackArtwork.innerHTML=labDefaultArt;trackName.textContent='Нет композиции';headerSubtitle.textContent='Исполнитель';playButton.disabled=true;updateTime();syncPlayerQueue()}
+  else if(labFileIndex<0){if(url){audio.pause();audio.removeAttribute('src');audio.load();URL.revokeObjectURL(url);url=null}labMetaToken++;if(labArtworkUrl){URL.revokeObjectURL(labArtworkUrl);labArtworkUrl=''}trackArtwork.innerHTML=labDefaultArt;trackName.classList.add('sv-lab-player-brand');trackName.textContent='SEYVEO';trackName.removeAttribute('title');headerSubtitle.textContent='The Intelligence of Sound.';headerSubtitle.removeAttribute('title');syncLabTrackArtwork();playButton.disabled=true;updateTime();syncPlayerQueue()}
   else syncPlayerQueue();
  }
  document.addEventListener('seyveo:music-library',()=>{if(isOpen())refreshLabLibrary()});
@@ -12490,15 +12490,15 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  const labBrandName=document.createElement('span');labBrandName.textContent='SEYVEO';
  const labBrandSub=document.createElement('span');labBrandSub.textContent='Sound Lab Signature';
  labBrand.append(labBrandName,labBrandSub);transportRow.append(labBrand);
- trackName.classList.remove('sv-lab-player-brand');trackName.textContent='Нет композиции';
- headerSubtitle.textContent='Исполнитель';
+ trackName.classList.add('sv-lab-player-brand');trackName.textContent='SEYVEO';
+ headerSubtitle.textContent='The Intelligence of Sound.';
  rightGroup.append(shuffleButton,previousButton,playButton,nextButton,repeatButton,fileButton,volumeButton,queueButton);
  const labMoreActions=document.createElement('div');labMoreActions.className='sv-lab-more-actions';labMoreActions.hidden=true;
  queuePane.insertBefore(labMoreActions,queueTitle);
  queueButton.setAttribute('aria-label','Очередь и управление');queueButton.title='Очередь и управление';
  let labArtworkUrl='',labMetaToken=0;
  const labDefaultArt=trackArtwork.innerHTML;
- function syncLabTrackArtwork(){trackArtwork.style.display='grid';labTrackCopy.style.textAlign='left'}
+ function syncLabTrackArtwork(){const idle=trackName.classList.contains('sv-lab-player-brand');trackArtwork.style.setProperty('display',idle?'none':'grid','important');labTrackCopy.style.textAlign='left';labTrackCopy.classList.toggle('sv-lab-idle-wordmark',idle)}
  function updateLabTrackMetadata(file){
   const token=++labMetaToken,metadata=window.SEYVEO_MUSIC_METADATA;
   if(labArtworkUrl){URL.revokeObjectURL(labArtworkUrl);labArtworkUrl=''}
@@ -12536,7 +12536,8 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  .sv-lab-top.sv-lab-header-player .sv-lab-track-artwork svg{width:20px;height:20px}
  .sv-lab-track-artwork img{width:100%;height:100%;object-fit:cover}
  .sv-lab-top.sv-lab-header-player #trackName{font-size:13px!important;line-height:1.2}
- .sv-lab-top.sv-lab-header-player #trackName.sv-lab-player-brand{font-size:13px!important;letter-spacing:.18em;padding:0}
+ .sv-lab-top.sv-lab-header-player #trackName.sv-lab-player-brand{font-size:15px!important;letter-spacing:.25em;font-weight:450;padding:0;line-height:1.15;color:#344651}
+ .sv-lab-idle-wordmark .sv-lab-header-subtitle{font-size:9px!important;letter-spacing:.015em;font-weight:400;color:#647481;line-height:1.2;overflow:hidden;text-overflow:ellipsis}
  .sv-lab-header-subtitle{font-size:10px;line-height:1.2;letter-spacing:0;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  .sv-lab-top.sv-lab-header-player .sv-lab-player-right{justify-content:flex-end;gap:0}
  .sv-lab-top.sv-lab-header-player .sv-lab-player-icon:not(.sv-lab-header-back){width:44px!important;height:44px!important;flex:0 0 44px;min-height:44px!important}
@@ -12893,7 +12894,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  @media(max-width:380px){.sv-lab-dock-slot.sv-lab-top-environment .sv-lab-env-modes .sv-lab-env-mode>span{display:none}.sv-lab-dock-slot.sv-lab-top-environment .sv-lab-env-modes .sv-lab-env-mode>svg{width:21px;height:21px}}
  `;labRoot.append(r32Style);
  // R33: one brand, two responsive positions. Tablet and desktop keep the centered player wordmark.
- const brandWideScreen=window.matchMedia('(min-width:1024px)');
+ const brandWideScreen=window.matchMedia('(min-width:760px)');
  function placeLabBrand(){
   const heading=matterPanel.querySelector('.sv-lab-help-heading');
   const wide=brandWideScreen.matches;
