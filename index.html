@@ -13390,8 +13390,8 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   const radius=c.type==='Сабвуфер'?14:c.type==='Твитер'?8:c.type==='Мидбас'?11:10;
   g.innerHTML=acousticHardware(c)?'<circle r="19" fill="transparent"/><rect x="-7" y="-5" width="14" height="10" rx="2" fill="#e7eef4" stroke="#69869c"/><path d="M-4 -1H4M-4 2H4" stroke="#69869c" stroke-width="1"/>':'<circle r="19" fill="transparent"/><circle class="sv-garage-live-wave" r="'+(radius+4)+'" fill="none" stroke="#58b8bd" stroke-width="1.05" opacity=".1"/><circle class="sv-acoustic-dot" r="'+radius+'" fill="#e7f6f7" stroke="#68aeb8" stroke-width="1.15"/><circle r="'+(radius*.42)+'" fill="#4298a5"/>';
   const callout=document.createElementNS(ns,'g');callout.setAttribute('class','sv-acoustic-callout');callout.innerHTML='<path/><text/><rect/>';g.append(callout);callout.addEventListener('pointerdown',e=>e.stopPropagation());callout.addEventListener('click',e=>{e.stopPropagation();chooseAcoustic(c.id)});
-  g.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.stopPropagation();const item=acousticItems().find(x=>x.id===c.id);if(!item)return;acousticDrag={id:c.id,pointer:e.pointerId,x:e.clientX,y:e.clientY,moved:false};try{g.setPointerCapture(e.pointerId)}catch(err){}});
-  g.addEventListener('pointermove',e=>{if(!acousticDrag||acousticDrag.id!==c.id||acousticDrag.pointer!==e.pointerId)return;if(Math.hypot(e.clientX-acousticDrag.x,e.clientY-acousticDrag.y)>4)acousticDrag.moved=true;if(!acousticDrag.moved)return;e.preventDefault();e.stopPropagation();try{const p=liveGarageOverlay.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(liveGarageOverlay.getScreenCTM().inverse());const item=acousticItems().find(x=>x.id===c.id);if(item){item.x=clamp(Math.round(q.x),65,235);item.y=clamp(Math.round(q.y),65,365);g.setAttribute('transform','translate('+item.x+' '+item.y+')')}}catch(err){}});
+  g.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.stopPropagation();const item=acousticItems().find(x=>x.id===c.id);if(!item)return;acousticDrag={id:c.id,pointer:e.pointerId,x:e.clientX,y:e.clientY,originX:item.x,originY:item.y,moved:false};try{g.setPointerCapture(e.pointerId)}catch(err){}});
+  g.addEventListener('pointermove',e=>{if(!acousticDrag||acousticDrag.id!==c.id||acousticDrag.pointer!==e.pointerId)return;if(Math.hypot(e.clientX-acousticDrag.x,e.clientY-acousticDrag.y)>4)acousticDrag.moved=true;if(!acousticDrag.moved)return;e.preventDefault();e.stopPropagation();try{const matrix=liveGarageOverlay.getScreenCTM();const item=acousticItems().find(x=>x.id===c.id);if(item&&matrix){item.x=clamp(Math.round(acousticDrag.originX+(e.clientX-acousticDrag.x)/matrix.a),65,235);item.y=clamp(Math.round(acousticDrag.originY+(e.clientY-acousticDrag.y)/matrix.d),65,365);g.setAttribute('transform','translate('+item.x+' '+item.y+')')}}catch(err){}});
   const end=e=>{if(!acousticDrag||acousticDrag.id!==c.id||acousticDrag.pointer!==e.pointerId)return;const moved=acousticDrag.moved;acousticDrag=null;if(moved){saveAcoustics();chooseAcoustic(c.id,false);if(!acousticEditor.hidden)renderAcousticEditor()}else if(e.type==='pointerup')chooseAcoustic(c.id)};
   g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end);g.addEventListener('lostpointercapture',end);
   g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();chooseAcoustic(c.id)}});
@@ -13560,7 +13560,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
      if(fadeLiveGarageMaterial(state,m,roof?.10:.44)&&roof)state.roofFound=true;
     }
     v.style.opacity=state.materials.length?'0.94':'0.66';
-    v.removeAttribute('auto-rotate');v.removeAttribute('camera-controls');v.cameraTarget='auto auto auto';v.fieldOfView='auto';v.setAttribute('max-camera-orbit','auto auto 140%');v.cameraOrbit='180deg 0.1deg 115%';
+    v.removeAttribute('auto-rotate');v.removeAttribute('camera-controls');v.cameraTarget='auto auto auto';v.fieldOfView='auto';v.setAttribute('max-camera-orbit','auto auto 140%');v.cameraOrbit='180deg 0.1deg 108%';
     if(!liveGarageObserved.has(v)){liveGarageObserved.add(v);v.addEventListener('camera-change',()=>{fitLiveGarageOverlay(v);queueLiveRoofCheck(v)})}
     queueLiveRoofCheck(v);
    }
@@ -13640,6 +13640,12 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   const m=liveGarageOverlay.getScreenCTM();if(!m||m.a<=0||m.d<=0)return;
   const b=garageStageWrap.getBoundingClientRect(),left=(b.left+8-m.e)/m.a,right=(b.right-8-m.e)/m.a,top=(b.top+28-m.f)/m.d,bottom=(b.bottom-8-m.f)/m.d;
   const font=11/m.a,spacing=33/m.d;
+  const visual=new Map(),placed=[];
+  for(const c of acousticItems().slice().sort((a,b)=>a.y-b.y)){
+   let y=c.y;const gap=26/m.d;for(const p of placed){if(Math.abs(c.x-p.x)*m.a<28&&Math.abs(y-p.y)<gap)y=p.y+gap}
+   if(y>bottom)y=Math.max(top,c.y-gap);const pos={x:c.x,y};placed.push(pos);visual.set(c.id,pos);
+   const g=liveGarageNodes.get(c.id);if(g&&acousticDrag?.id!==c.id)g.setAttribute('transform','translate('+pos.x+' '+pos.y+')');
+  }
   for(const g of liveGarageNodes.values())g.querySelector('.sv-acoustic-callout').style.display='none';
   for(const side of [-1,1]){
    const group=acousticItems().filter(c=>(c.x<145?-1:1)===side).sort((a,b)=>a.y-b.y);
@@ -13651,7 +13657,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
     const call=liveGarageNodes.get(c.id)?.querySelector('.sv-acoustic-callout');if(!call)return;
     const edge=side<0?left:right,room=Math.abs(edge-c.x)-13;if(room<20/m.a)return;
     const yy=Math.max(last+spacing,Math.min(c.y-12/m.d,bottom-(visible.length-1-i)*spacing));last=yy;
-    const y=yy-c.y,far=edge-c.x,start=side*(c.type==='Сабвуфер'?15:11),bend=far*.55;
+    const y=yy-(visual.get(c.id)?.y??c.y),far=edge-c.x,start=side*(c.type==='Сабвуфер'?15:11),bend=far*.55;
     const t=call.querySelector('text'),path=call.querySelector('path'),hit=call.querySelector('rect');call.style.display='';
     path.setAttribute('d','M'+start+' 0 L'+(start+side*5)+' 0 L'+bend+' '+y+' H'+far);
     t.setAttribute('x',far);t.setAttribute('y',y-4/m.d);t.setAttribute('text-anchor',side<0?'start':'end');t.setAttribute('font-size',font);
@@ -13675,11 +13681,11 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   function range(label,key,min,max,step,unit){
    const row=document.createElement('label');row.className='sv-acoustic-quick-range';const name=document.createElement('span'),value=document.createElement('output'),input=document.createElement('input');
    name.textContent=label;input.type='range';input.min=min;input.max=max;input.step=step;input.value=c[key]===''?0:c[key];input.setAttribute('aria-label',label);
-   function update(){const n=Number(input.value);value.textContent=(key==='targetLevel'&&n>0?'+':'')+n+' '+unit}
+   function update(){const n=Number(input.value);value.textContent=(key==='targetLevel'&&n>0?'+':'')+n+' '+unit;input.style.setProperty('--acoustic-fill',100*(n-min)/(max-min)+'%')}
    input.oninput=update;input.onchange=()=>{c[key]=Number(input.value);saveAcoustics()};update();row.append(name,value,input);acousticQuick.append(row);
   }
   if(!acousticHardware(c)){range('Целевой уровень','targetLevel',-12,6,.5,'дБ');range('Целевая задержка','targetDelay',0,20,.1,'мс')}
-  const note=document.createElement('p');note.className='sv-acoustic-quick-note';note.textContent='Профиль компонента · сохраняется на устройстве. Независимое управление требует подключённого DSP.';acousticQuick.append(note);
+  const note=document.createElement('p');note.className='sv-acoustic-quick-note';note.textContent='Профиль сохранится на устройстве. Для управления динамиком нужен DSP.';acousticQuick.append(note);
   const actions=document.createElement('div');actions.className='sv-acoustic-quick-actions';
   const more=acousticButton('',()=>{acousticQuick.hidden=true;openGarageAcousticSection('components')});more.innerHTML=labPlayerIcon('<path d="M5 4v16M12 4v16M19 4v16"/><circle cx="5" cy="8" r="2"/><circle cx="12" cy="15" r="2"/><circle cx="19" cy="10" r="2"/>')+'<span>Параметры</span>';
   const ai=acousticButton('',()=>{if(assistantSheet.hidden)envMic.click()});ai.innerHTML=labPlayerIcon('<path d="M12 3l2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.4L3 12l6.6-2.4L12 3Z"/>')+'<span>Сэйви</span>';actions.append(more,ai);acousticQuick.append(actions);
@@ -13711,6 +13717,28 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  #carLab .sv-acoustic-quick-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
  @keyframes svAcousticOpen{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
  @media(prefers-reduced-motion:reduce){#carLab .sv-acoustic-quick{animation:none}}
+ 
+ /* R74 — larger LIVE-only car, quiet glass controls and accessible selection. */
+ #carLab .sv-lab-garage-stage-wrap[data-garage-mode=live] #car3dFrame{height:clamp(280px,43vh,390px)!important;background:linear-gradient(150deg,#f9fbfc,#edf2f5)!important}
+ #carLab .sv-garage-live-overlay>g>.sv-garage-live-wave{opacity:.34;stroke:#82c3ca;stroke-width:1.2}
+ #carLab .sv-garage-live-overlay>g>.sv-acoustic-dot{fill:#c7e9ed;stroke:#e2f9fb;stroke-width:1.7;filter:drop-shadow(0 1px 3px #38667188)}
+ #carLab .sv-garage-live-overlay>g>.sv-acoustic-dot+circle{fill:#70bac4}
+ #carLab .sv-garage-live-overlay>g[aria-pressed=true]>.sv-acoustic-dot,#carLab .sv-garage-live-overlay>g:focus-visible>.sv-acoustic-dot{stroke:#62e1dd!important;fill:#d7fffa;stroke-width:2!important;filter:drop-shadow(0 0 5px #43bec7)}
+ #carLab .sv-garage-live-overlay>g[aria-pressed=true]>.sv-acoustic-dot+circle{fill:#29b6b6}
+ #carLab .sv-garage-live-overlay>g[aria-pressed=true]>.sv-garage-live-wave{opacity:.85;stroke:#75d8d6;animation:svAcousticSelected 1.8s ease-out infinite;transform-box:fill-box;transform-origin:center}
+ @keyframes svAcousticSelected{0%{transform:scale(1);opacity:.85}100%{transform:scale(1.45);opacity:.06}}
+ #carLab .sv-acoustic-callout>text{font-weight:500;stroke-width:1.7}
+ #carLab .sv-acoustic-quick{gap:7px;padding:8px 12px 10px;border:1px solid #dfe7ed;background:linear-gradient(145deg,#fff,#edf3f6)}
+ #carLab .sv-acoustic-quick-range{gap:1px}
+ #carLab .sv-acoustic-quick-range input{-webkit-appearance:none!important;appearance:none!important;display:block;width:100%;height:28px!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;cursor:pointer}
+ #carLab .sv-acoustic-quick-range input::-webkit-slider-runnable-track{height:5px;border:0;border-radius:20px;background:linear-gradient(to right,#64c1c5 0%,#64c1c5 var(--acoustic-fill,0%),#d3dfe6 var(--acoustic-fill,0%),#d3dfe6 100%)}
+ #carLab .sv-acoustic-quick-range input::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:19px;height:19px;margin-top:-7px;border-radius:50%;border:1px solid #c8dce2;background:#f8ffff;box-shadow:0 1px 4px #54788333}
+ #carLab .sv-acoustic-quick-range input::-moz-range-track{height:5px;border:0;border-radius:20px;background:#d3dfe6}
+ #carLab .sv-acoustic-quick-range input::-moz-range-progress{height:5px;border-radius:20px;background:#64c1c5}
+ #carLab .sv-acoustic-quick-range input::-moz-range-thumb{width:18px;height:18px;border-radius:50%;border:1px solid #c8dce2;background:#f8ffff}
+ @media(max-width:420px){#carLab .sv-lab-garage-stage-wrap[data-garage-mode=live] #car3dFrame{height:clamp(270px,40vh,325px)!important}}
+ @media(prefers-reduced-motion:reduce){#carLab .sv-garage-live-overlay>g[aria-pressed=true]>.sv-garage-live-wave{animation:none}}
+
  `;labRoot.append(r73Style);
 
 
