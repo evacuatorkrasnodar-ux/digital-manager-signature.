@@ -14285,42 +14285,66 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  }
  function revealLiveGarageOverlay(v,animate){
   liveGarageOverlay.classList.remove('sv-live-reveal');
-  acousticItems().slice().sort((a,b)=>a.y-b.y||a.x-b.x).forEach((c,i)=>liveGarageNodes.get(c.id)?.style.setProperty('--sv-live-delay',Math.min(i*45,270)+'ms'));
+  acousticItems().slice().sort((a,b)=>a.y-b.y||a.x-b.x).forEach((c,i)=>liveGarageNodes.get(c.id)?.style.setProperty('--sv-live-delay',Math.min(i*85,510)+'ms'));
   liveGarageOverlay.removeAttribute('hidden');fitLiveGarageOverlay(v);
   if(animate&&!garageMotionReduced())liveGarageOverlay.classList.add('sv-live-reveal');
+ }
+ function garageCameraSnapshot(v){
+  const o=v.getCameraOrbit(),t=v.getCameraTarget();
+  return {theta:o.theta,phi:o.phi,radius:o.radius,target:[t.x,t.y,t.z],fov:v.getFieldOfView()};
+ }
+ function garageCameraOrbitText(o){return o.theta+'rad '+o.phi+'rad '+o.radius+'m'}
+ function garageCameraEase(t){return t*t*t*(t*(t*6-15)+10)}
+ function garageOverheadRadius(v,pose){
+  const d=v.getDimensions(),aspect=Math.max(.4,v.clientWidth/Math.max(1,v.clientHeight));
+  const vertical=Math.max(d.z/.79,d.x/(aspect*.55));
+  const radius=vertical/(2*Math.tan(pose.fov*Math.PI/360))+Math.max(0,d.y*.5);
+  return Number.isFinite(radius)&&radius>0?radius:pose.radius;
  }
  function runGarageCameraMotion(v,state,live,instant=false){
   const token=++state.reveal,reduced=instant||garageMotionReduced();
   const current=()=>v===activeCarViewer&&v.isConnected&&liveGaragePose.get(v)===state&&state.reveal===token&&(carView==='audio')===live;
-  const from=Number.isFinite(v.turntableRotation)?v.turntableRotation:0,to=live?0:state.turntable,delta=garageAngleDelta(from,to);
-  v.setAttribute('interpolation-decay','120');
-  if(live){
-   v.cameraTarget='auto auto auto';v.fieldOfView='auto';v.setAttribute('max-camera-orbit','auto auto 140%');
-   v.cameraOrbit='180deg 0.1deg '+(v.clientWidth<340?'105%':'100%');
-  }else{
-   if(state.maxOrbit===null)v.removeAttribute('max-camera-orbit');else v.setAttribute('max-camera-orbit',state.maxOrbit);
-   v.cameraTarget=state.target;v.cameraOrbit=state.orbit;v.fieldOfView=state.fov;
-  }
+  const from=garageCameraSnapshot(v),saved=state.pose||from;
+  const turnFrom=Number.isFinite(v.turntableRotation)?v.turntableRotation:0,turnTo=live?0:state.turntable,turnDelta=garageAngleDelta(turnFrom,turnTo);
+  const target=live?{theta:Math.PI,phi:.1*Math.PI/180,radius:garageOverheadRadius(v,from),fov:from.fov}:saved;
+  const thetaDelta=garageAngleDelta(from.theta,target.theta);
+  const lerp=(a,b,t)=>a+(b-a)*t;
+  v.setAttribute('interpolation-decay','75');
+  v.setAttribute('max-camera-orbit','auto auto 180%');
+  v.cameraOrbit=garageCameraOrbitText(from);
+  v.fieldOfView=from.fov+'deg';
+  if(live)v.cameraTarget='auto auto auto';else v.cameraTarget=saved.target.map(n=>n+'m').join(' ');
   function finish(){
    if(!current())return;
-   if(typeof v.resetTurntableRotation==='function')v.resetTurntableRotation(to);
+   if(typeof v.resetTurntableRotation==='function')v.resetTurntableRotation(turnTo);
    if(state.decay===null)v.removeAttribute('interpolation-decay');else v.setAttribute('interpolation-decay',state.decay);
    if(live){state.phase='ready';revealLiveGarageOverlay(v,!reduced)}
-   else{liveGaragePose.delete(v);v.toggleAttribute('camera-controls',state.controls);v.toggleAttribute('auto-rotate',state.rotate);$('carSpin').setAttribute('aria-pressed',String(state.rotate))}
+   else{
+    if(state.maxOrbit===null)v.removeAttribute('max-camera-orbit');else v.setAttribute('max-camera-orbit',state.maxOrbit);
+    liveGaragePose.delete(v);v.toggleAttribute('camera-controls',state.controls);v.toggleAttribute('auto-rotate',state.rotate);$('carSpin').setAttribute('aria-pressed',String(state.rotate));
+   }
+  }
+  function apply(p){
+   const q=garageCameraEase(p);
+   v.cameraOrbit=garageCameraOrbitText({theta:from.theta+thetaDelta*q,phi:lerp(from.phi,target.phi,q),radius:lerp(from.radius,target.radius,q)});
+   v.fieldOfView=lerp(from.fov,target.fov,q)+'deg';
+   if(typeof v.resetTurntableRotation==='function'&&Math.abs(turnDelta)>.0001)v.resetTurntableRotation(turnFrom+turnDelta*q);
   }
   Promise.resolve(v.updateComplete).then(()=>{
    if(!current())return;
-   if(reduced){if(typeof v.jumpCameraToGoal==='function')v.jumpCameraToGoal();requestAnimationFrame(finish);return}
-   const began=performance.now();
+   if(reduced){apply(1);return Promise.resolve(v.updateComplete).then(()=>{if(!current())return;if(typeof v.jumpCameraToGoal==='function')v.jumpCameraToGoal();requestAnimationFrame(finish)})}
+   let elapsed=0,previous=null,settled=0;
+   const duration=live?1550:1350;
    function step(now){
     if(!current())return;
-    const elapsed=now-began,p=Math.min(1,elapsed/640),ease=p*p*(3-2*p);
-    if(typeof v.resetTurntableRotation==='function'&&Math.abs(delta)>.001)v.resetTurntableRotation(from+delta*ease);
-    let aligned=false;
-    if(live&&elapsed>=680){try{const orbit=v.getCameraOrbit();aligned=Math.abs(orbit.phi-.1*Math.PI/180)<.018&&Math.abs(garageAngleDelta(orbit.theta,Math.PI))<.035}catch(e){}}
-    if((live&&aligned)||(!live&&elapsed>=900)||elapsed>=1800){
-     if(live&&!aligned&&typeof v.jumpCameraToGoal==='function'){v.jumpCameraToGoal();requestAnimationFrame(finish)}else finish();
-    }else requestAnimationFrame(step);
+    const dt=previous===null?0:Math.min(42,Math.max(0,now-previous));previous=now;
+    if(elapsed<duration){
+     elapsed=Math.min(duration,elapsed+dt);apply(elapsed/duration);
+    }else{
+     settled+=dt;
+     if(settled>=420){finish();return}
+    }
+    requestAnimationFrame(step);
    }
    requestAnimationFrame(step);
   });
@@ -14333,7 +14357,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
    if(state?.phase==='ready'){revealLiveGarageOverlay(v,false);return}
    if(state?.phase==='entering')return;
    if(!state){
-    state={orbit:v.cameraOrbit,target:v.cameraTarget,fov:v.fieldOfView,maxOrbit:v.getAttribute('max-camera-orbit'),decay:v.getAttribute('interpolation-decay'),rotate:v.hasAttribute('auto-rotate'),controls:v.hasAttribute('camera-controls'),turntable:Number.isFinite(v.turntableRotation)?v.turntableRotation:0,reveal:0};
+    state={pose:garageCameraSnapshot(v),orbit:v.cameraOrbit,target:v.cameraTarget,fov:v.fieldOfView,maxOrbit:v.getAttribute('max-camera-orbit'),decay:v.getAttribute('interpolation-decay'),rotate:v.hasAttribute('auto-rotate'),controls:v.hasAttribute('camera-controls'),turntable:Number.isFinite(v.turntableRotation)?v.turntableRotation:0,reveal:0};
     liveGaragePose.set(v,state);
     if(!liveGarageObserved.has(v)){liveGarageObserved.add(v);v.addEventListener('camera-change',()=>fitLiveGarageOverlay(v))}
    }
@@ -14354,8 +14378,8 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  #carLab .sv-garage-live-caption{display:none!important}
  #carLab .sv-lab-garage-stage-wrap[data-garage-mode=live]>.sv-lab-garage-toolbar{display:none!important}
  #carLab .sv-lab-garage-stage-wrap model-viewer{transition:opacity .32s ease,transform .28s ease}
- #carLab .sv-garage-live-overlay.sv-live-reveal>g{animation:svLiveAcousticReveal .32s ease-out var(--sv-live-delay,0ms) both}
- #carLab .sv-garage-live-overlay.sv-live-reveal>g>.sv-acoustic-callout{animation:svLiveAcousticReveal .32s ease-out calc(var(--sv-live-delay,0ms) + 145ms) both}
+ #carLab .sv-garage-live-overlay.sv-live-reveal>g{animation:svLiveAcousticReveal .55s ease-out var(--sv-live-delay,0ms) both}
+ #carLab .sv-garage-live-overlay.sv-live-reveal>g>.sv-acoustic-callout{animation:svLiveAcousticReveal .55s ease-out calc(var(--sv-live-delay,0ms) + 220ms) both}
  #carLab .sv-garage-live-overlay.sv-live-reveal>circle{animation:svLiveAcousticReveal .38s ease-out .12s both}
  @keyframes svLiveAcousticReveal{from{opacity:0}to{opacity:1}}
  @media(prefers-reduced-motion:reduce){#carLab .sv-garage-live-overlay.sv-live-reveal>g,#carLab .sv-garage-live-overlay.sv-live-reveal>g>.sv-acoustic-callout,#carLab .sv-garage-live-overlay.sv-live-reveal>circle{animation:none!important}}
@@ -14631,8 +14655,8 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  
  /* R82: reclaim the model viewer's unused top space and make calibration an on-demand card. */
  #carLab .sv-lab-garage-stage-wrap[data-garage-mode=live].sv-live-model-ready{--sv-live-lift:10px;margin-bottom:0!important}
- #carLab .sv-live-model-ready[data-garage-mode=live] #car3dFrame model-viewer{transform:translateY(calc(-1 * var(--sv-live-lift)))}
- #carLab .sv-live-model-ready[data-garage-mode=live] .sv-garage-live-overlay{top:calc(50% - var(--sv-live-lift))}
+ #carLab .sv-lab-garage-stage-wrap #car3dFrame model-viewer{transform:translateY(-8px)!important}
+ #carLab .sv-live-model-ready[data-garage-mode=live] .sv-garage-live-overlay{top:calc(50% - 8px)}
  .sv-lab-car-room-only.sv-lab-disclosure{padding:0!important;overflow:hidden;border-radius:20px!important;margin:8px 0!important}
  .sv-lab-car-room-only.sv-lab-disclosure>.sv-lab-module-toggle{display:flex!important;align-items:center;width:100%;gap:12px;padding:12px!important;background:transparent!important;border:0!important;border-radius:20px!important;text-align:left;min-height:64px!important;color:#4b6176;box-shadow:none!important}
  .sv-lab-car-room-only .sv-lab-module-icon{width:44px;height:44px;flex:0 0 44px;border-radius:50%;display:grid;place-items:center;background:rgba(121,142,163,.09)}
