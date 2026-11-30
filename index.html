@@ -13638,7 +13638,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  function layoutAcousticCallouts(){
   if(liveGarageOverlay.hasAttribute('hidden'))return;
   const m=liveGarageOverlay.getScreenCTM();if(!m||m.a<=0||m.d<=0)return;
-  const b=garageStageWrap.getBoundingClientRect(),left=(b.left+8-m.e)/m.a,right=(b.right-8-m.e)/m.a,top=(b.top+28-m.f)/m.d,bottom=(b.bottom-8-m.f)/m.d;
+  const b=garageStageWrap.getBoundingClientRect(),left=(b.left+12-m.e)/m.a,right=(b.right-12-m.e)/m.a,top=(b.top+28-m.f)/m.d,bottom=(b.bottom-12-m.f)/m.d;
   const font=11/m.a,spacing=33/m.d;
   const visual=new Map(),placed=[];
   for(const c of acousticItems().slice().sort((a,b)=>a.y-b.y)){
@@ -13691,7 +13691,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   const ai=acousticButton('',()=>{if(assistantSheet.hidden)envMic.click()});ai.innerHTML=labPlayerIcon('<path d="M12 3l2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.4L3 12l6.6-2.4L12 3Z"/>')+'<span>Сэйви</span>';actions.append(more,ai);acousticQuick.append(actions);
  }
  garageStageWrap.addEventListener('click',e=>{if(!acousticQuick.hidden&&!e.target.closest?.('[data-component]'))closeAcousticQuick()});
- if(typeof ResizeObserver==='function')new ResizeObserver(layoutAcousticCallouts).observe(garageStageWrap);
+ if(typeof ResizeObserver==='function')new ResizeObserver(()=>{if(activeCarViewer?.loaded&&carView==='audio')fitLiveGarageOverlay(activeCarViewer);else layoutAcousticCallouts()}).observe(garageStageWrap);
  const r73Style=document.createElement('style');r73Style.textContent=`
  #carLab .sv-garage-live-overlay>g>.sv-acoustic-dot{fill:#e2f5f6;stroke:#80b8c2;stroke-width:1.6;filter:drop-shadow(0 1px 2px #44677966)}
  #carLab .sv-garage-live-overlay>g[aria-pressed=true]>.sv-acoustic-dot{fill:#bdf3ee;stroke:#18a7ac;stroke-width:2.2}
@@ -13738,6 +13738,15 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  #carLab .sv-acoustic-quick-range input::-moz-range-thumb{width:18px;height:18px;border-radius:50%;border:1px solid #c8dce2;background:#f8ffff}
  @media(max-width:420px){#carLab .sv-lab-garage-stage-wrap[data-garage-mode=live] #car3dFrame{height:clamp(270px,40vh,325px)!important}}
  @media(prefers-reduced-motion:reduce){#carLab .sv-garage-live-overlay>g[aria-pressed=true]>.sv-garage-live-wave{animation:none}}
+
+ 
+ /* R75: edge-to-edge LIVE canvas; keep showroom 3D and settings sheet unchanged. */
+ #carLab.panel:not(.sv-lab-garage-is-3d){border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:0 2px!important}
+ #carLab:not(.sv-lab-garage-is-3d) #car3dPanel{border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;margin:0!important}
+ #carLab .sv-lab-garage-stage-wrap[data-garage-mode=live]{padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+ #carLab .sv-lab-garage-stage-wrap[data-garage-mode=live] #car3dFrame{height:clamp(320px,47vh,460px)!important;width:100%!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+ #carLab .sv-lab-garage-stage-wrap[data-garage-mode=live] #car3dFrame model-viewer{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+ @media(max-width:420px){#carLab .sv-lab-garage-stage-wrap[data-garage-mode=live] #car3dFrame{height:clamp(285px,43vh,365px)!important}}
 
  `;labRoot.append(r73Style);
 
