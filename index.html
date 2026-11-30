@@ -12936,6 +12936,77 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  @media(max-width:767px){#carLab .sv-lab-help-heading>.section-title{font-size:13px!important}}
  @media(prefers-reduced-motion:reduce){.sv-lab-help-popover{animation:none}}
  `;labRoot.append(r38Style);
+ // R39: one compact Garage toolbar; preserve the real model and every existing action.
+ const garage3d=$('car3dPanel'),garageActions=garage3d.querySelector('.car-3d-actions');
+ garageActions.classList.add('sv-lab-garage-toolbar');
+ const garageMore=document.createElement('details');garageMore.className='sv-lab-garage-more';
+ const garageMoreSummary=document.createElement('summary');garageMoreSummary.setAttribute('aria-label','Управление гаражом');garageMoreSummary.title='Управление гаражом';
+ garageMoreSummary.innerHTML=labPlayerIcon('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>');
+ const garageMenu=document.createElement('div');garageMenu.className='sv-lab-garage-menu';
+ const garageSpecs=[
+  [$('carTop'),'Вид сверху','<rect x="7" y="3" width="10" height="18" rx="3"/><path d="M7 8h10M7 16h10M10 3v3m4-3v3M10 18v3m4-3v3"/>'],
+  [$('carResetView'),'Общий вид','<path d="m12 3 9 5v8l-9 5-9-5V8zM3 8l9 5 9-5M12 13v8"/>'],
+  [$('carSpin'),'Вращение 360°','<path d="M20 7a9 9 0 1 0 1 8M20 3v5h-5"/>'],
+  [$('carGlass'),'Прозрачные стёкла','<path d="m3 17 4-10h10l4 10zM9 10l-2 4m7-4-2 4"/>']
+ ];
+ for(const [b,label,shape] of garageSpecs){
+  b.classList.add('sv-lab-garage-glyph');b.innerHTML=labPlayerIcon(shape);b.title=label;b.setAttribute('aria-label',label);garageActions.append(b);
+ }
+ function garageMenuItem(b,label,shape,danger=false){
+  b.classList.add('sv-lab-garage-menu-item');if(danger)b.classList.add('sv-lab-garage-danger');
+  b.innerHTML=labPlayerIcon(shape)+'<span>'+label+'</span>';b.setAttribute('aria-label',label);garageMenu.append(b);
+ }
+ garageMenuItem($('carFront'),'Вид спереди','<path d="m4 10 2-5h12l2 5v7h-3v-2H7v2H4zm0 0h16M7 12h2m6 0h2"/>');
+ garageMenuItem($('carRear'),'Вид сзади','<rect x="4" y="5" width="16" height="12" rx="3"/><path d="M4 13h16M6 17v2m12-2v2"/>');
+ garageMenuItem($('carLocal'),'Добавить автомобили','<path d="M12 5v14M5 12h14"/>');
+ garageMenuItem(garageExportButton,'Сохранить гараж','<path d="M12 3v12m-5-5 5 5 5-5M5 17v4h14v-4"/>');
+ garageMenuItem(garageImportButton,'Перенести гараж','<path d="M12 16V4m-5 5 5-5 5 5M5 17v4h14v-4"/>');
+ garageMenuItem($('carClearLocal'),'Удалить модель','<path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/>',true);
+ garageMore.append(garageMoreSummary,garageMenu);garageActions.append(garageMore);
+ const garageCredits=document.createElement('details');garageCredits.className='sv-lab-garage-credits';
+ const garageCreditsTitle=document.createElement('summary');garageCreditsTitle.textContent='О модели и источнике';
+ const garageCreditNode=$('car3dCredit');garageCreditNode.before(garageCredits);garageCredits.append(garageCreditsTitle,garageCreditNode);
+ const garageStoreNode=$('garageStore');
+ const garageCopy=labCar.querySelector('.car-copy'),garageCopyDetails=document.createElement('details');garageCopyDetails.className='sv-lab-garage-acoustic-info';
+ const garageCopyTitle=document.createElement('summary');garageCopyTitle.textContent='Параметры акустики';
+ if(garageCopy){garageCopy.before(garageCopyDetails);garageCopyDetails.append(garageCopyTitle,garageCopy)}
+ function syncGarageCompactView(){
+  const three=!garage3d.hidden;labCar.classList.toggle('sv-lab-garage-is-3d',three);
+  garageCopyDetails.open=!three;garageCopyTitle.hidden=!three;
+  if(!three)garageMore.open=false;
+ }
+ syncGarageCompactView();new MutationObserver(syncGarageCompactView).observe(garage3d,{attributes:true,attributeFilter:['hidden']});
+ function syncGarageCredit(){
+  const message=garageCreditNode.textContent.trim();
+  if(message&&!/^(Локальная модель|Фото:)/.test(message))garageCredits.open=true;
+  else if(message)garageCredits.open=false;
+ }
+ new MutationObserver(syncGarageCredit).observe(garageCreditNode,{childList:true,subtree:true,characterData:true});
+ labRoot.addEventListener('click',e=>{if(garageMore.open&&!e.composedPath().includes(garageMore))garageMore.open=false});
+ labRoot.addEventListener('keydown',e=>{if(e.key==='Escape'&&garageMore.open){e.preventDefault();e.stopPropagation();garageMore.open=false;garageMoreSummary.focus()}});
+ const r39Style=document.createElement('style');r39Style.textContent=`
+ #carLab .sv-lab-garage-toolbar{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:nowrap;margin:6px auto!important;padding:2px 6px;border-radius:999px;width:max-content;max-width:100%;background:var(--sv-silver-dock-face);background-image:var(--sv-silver-dock-glint);border:var(--sv-silver-dock-edge);box-shadow:var(--sv-silver-dock-shadow);-webkit-backdrop-filter:var(--sv-silver-dock-filter);backdrop-filter:var(--sv-silver-dock-filter)}
+ #carLab .sv-lab-garage-glyph,#carLab .sv-lab-garage-more>summary{display:grid;place-items:center;box-sizing:border-box;width:44px!important;height:44px!important;min-height:44px!important;flex:0 0 44px;border:0!important;border-radius:50%!important;padding:0!important;margin:0!important;box-shadow:none!important;background:transparent!important;color:#57636b;cursor:pointer}
+ #carLab .sv-lab-garage-glyph[hidden],#carLab .sv-lab-garage-menu-item[hidden]{display:none!important}
+ #carLab .sv-lab-garage-glyph svg,#carLab .sv-lab-garage-more>summary svg{width:21px;height:21px}
+ #carLab .sv-lab-garage-glyph[aria-pressed=true],#carLab .sv-lab-garage-more[open]>summary{color:#2463a5;background:rgba(121,155,183,.13)!important}
+ #carLab .sv-lab-garage-more{position:static;border:0;padding:0;margin:0}
+ #carLab .sv-lab-garage-more>summary{list-style:none}
+ #carLab .sv-lab-garage-more>summary::-webkit-details-marker{display:none}
+ #carLab .sv-lab-garage-menu{position:absolute;bottom:calc(100% + 6px);right:0;z-index:4;display:flex;flex-direction:column;width:min(250px,calc(100vw - 42px));max-height:240px;overflow:auto;scrollbar-width:none;padding:5px;border:var(--sv-silver-dock-edge);border-radius:20px;background:rgba(250,251,253,.97);box-shadow:0 6px 24px rgba(30,40,52,.12);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);animation:svLabHelpEnter .18s ease-out}
+ #carLab .sv-lab-garage-menu::-webkit-scrollbar{display:none}
+ #carLab .sv-lab-garage-menu-item{display:flex;align-items:center;gap:10px;width:100%;min-height:44px!important;padding:7px 10px!important;border:0!important;border-radius:10px!important;background:transparent!important;text-align:left;font-size:13px;color:#465968}
+ #carLab .sv-lab-garage-menu-item svg{width:19px;height:19px;flex-shrink:0}
+ #carLab .sv-lab-garage-menu-item.sv-lab-garage-danger{color:#b84b48}
+ #carLab .sv-lab-garage-credits,#carLab .sv-lab-garage-acoustic-info{margin:5px 0!important;padding:0!important;border:0}
+ #carLab .sv-lab-garage-credits>summary,#carLab .sv-lab-garage-acoustic-info>summary{font-size:12px;color:#607587;cursor:pointer;padding:9px 3px;min-height:32px}
+ #carLab .sv-lab-garage-acoustic-info>summary[hidden]{display:none!important}
+ #carLab .sv-lab-garage-credits .car-3d-credit{font-size:11px;overflow-wrap:anywhere;line-height:1.45}
+ #carLab #garageStore:empty{display:none!important}
+ #carLab #garageStore{font-size:11px;overflow-wrap:anywhere}
+ #carLab.sv-lab-garage-is-3d .sv-lab-garage-acoustic-info{border-top:1px solid rgba(130,145,160,.18)}
+ @media(prefers-reduced-motion:reduce){#carLab .sv-lab-garage-menu{animation:none}}
+ `;labRoot.append(r39Style);
 
 
 
