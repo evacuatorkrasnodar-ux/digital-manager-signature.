@@ -15291,6 +15291,13 @@ function tick(t){
  :host .sv-lab-column .knob:before,:host .knob:before{background:repeating-conic-gradient(rgba(255,255,255,.036) 0deg 1deg,rgba(0,0,0,.025) 1deg 2deg),conic-gradient(from 25deg,#afc0c6,#485b64,#9aabb3,#344650,#afc0c6)!important;border-color:rgba(212,228,235,.42)!important;box-shadow:0 1px 3px rgba(0,0,0,.28)!important}
  :host .sv-lab-column .knob:after,:host .knob:after{background:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0px,transparent 1px,transparent 3px),radial-gradient(ellipse at 35% 22%,#82939c,#4a5b65 55%,#283942)!important;border-color:rgba(204,223,231,.25)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.10)!important}
  @media(max-width:759px){.sv-lab-liquid-ambient{filter:brightness(.47) saturate(.83)}}
+ 
+ /* Align Listen with Studio and Settings; preserve original car artwork and breathing. */
+ #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art{width:38px!important;height:38px!important;align-self:center!important;justify-self:center!important;margin:0!important;position:relative!important;left:auto!important;top:auto!important;transform:none!important;isolation:auto!important;background:none!important;border:0!important;box-shadow:none!important}
+ #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art>.sv-room-original{mix-blend-mode:screen!important;filter:grayscale(1) invert(1) contrast(1.35) sepia(1) saturate(1.7) hue-rotate(135deg)!important;opacity:1!important;mask-image:radial-gradient(circle,#000 58%,transparent 73%)!important;-webkit-mask-image:radial-gradient(circle,#000 58%,transparent 73%)!important}
+ #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art::before{display:none!important}
+ #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art::after{inset:2px;border-color:rgba(132,221,231,.45)}
+ #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-studio-room-label{align-self:center!important;justify-self:center!important;line-height:13px!important;font-size:10px!important;font-weight:550!important;text-shadow:none!important;filter:none!important}
  `;labRoot.append(liquidWorkspaceStyle);
 window.addEventListener('resize',()=>{visibleLast=-Infinity;eqDirty=true});
 if(!available){$('engineState').textContent='Web Audio не поддерживается';$('sayvi').textContent='Этот браузер не поддерживает аудиолабораторию.'}refresh();
