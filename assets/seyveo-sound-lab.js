@@ -485,7 +485,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 
 
-/* SEYVEO Acoustic Atlas v9.2 — vehicle-specific, source-labelled fitment records.
+/* SEYVEO Acoustic Atlas v9.3 — vehicle-specific, source-labelled fitment records.
  * User-initiated vPIC make/model lookup; acoustic data remains manually sourced. */
 (()=>{
 'use strict';
@@ -665,7 +665,7 @@ function mount(root){
  style.textContent+='.sv-atlas-cloud{border-top:1px solid #e1e8ee;margin-top:12px;padding-top:5px}.sv-atlas-cloud>summary{display:flex;align-items:center;min-height:44px;font-weight:600;color:#385b70;cursor:pointer}.sv-atlas-cloud pre{white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 system-ui,sans-serif;background:#f1f5f8;padding:10px;border-radius:12px;color:#42586b}.sv-atlas-cloud [hidden]{display:none!important}.sv-atlas-cloud-row{border-bottom:1px solid #e1e8ee;padding:8px 0;white-space:pre-line}.sv-atlas-cloud-row button{background:transparent!important;color:#8f5960!important}.sv-atlas-cloud [data-cloud-status]{white-space:pre-line}';
  style.textContent+='.sv-atlas-pro{border-top:1px solid #e1e8ee;margin-top:12px;padding-top:5px}.sv-atlas-pro>summary{display:flex;align-items:center;min-height:44px;font-weight:600;color:#385b70;cursor:pointer}.sv-pro-directories{display:grid;gap:0}.sv-pro-directories a{display:flex;justify-content:space-between;align-items:center;min-height:44px;color:#456a88;text-decoration:none;border-bottom:1px solid #e1e8ee}.sv-pro-row{border-bottom:1px solid #e1e8ee;padding:10px 0;overflow-wrap:anywhere}.sv-pro-row strong{display:block;color:#344a5e}.sv-pro-row button{background:transparent!important;color:#8f5960!important}.sv-pro-row a{color:#456a88}.sv-pro-ad{display:inline-block;font-size:11px;color:#786b56;background:#f3efe8;padding:2px 6px;border-radius:6px}.sv-atlas-pro [data-pro-compare],.sv-atlas-pro [data-pro-status]{white-space:pre-line;font-variant-numeric:tabular-nums}.sv-atlas-pro textarea{width:100%;box-sizing:border-box;min-height:92px;border:1px solid #dce5ed;border-radius:12px;background:#fff;color:#344a5e;padding:10px;font:inherit}.sv-atlas-pro .sv-pro-check{display:flex;align-items:flex-start;gap:6px}.sv-atlas-pro .sv-pro-check input{flex:0 0 18px}.sv-atlas-pro details>summary{display:flex;align-items:center;min-height:44px;color:#456a88;cursor:pointer}';
  style.textContent+='.sv-garage-catalog-sheet.sv-studio-open{max-height:calc(100% - 12px);overflow:auto;overscroll-behavior:contain}.sv-garage-catalog-sheet.sv-studio-open>:not(.sv-studio){display:none!important}.sv-studio[hidden],.sv-atlas [data-studio-hidden]{display:none!important}.sv-studio{color:#344a5e;font:13px/1.5 system-ui,sans-serif}.sv-studio-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.sv-studio-head button{background:transparent!important;font-size:23px}.sv-studio .sv-atlas-brand{margin-top:5px;padding:12px 0 16px}.sv-studio .sv-atlas-brand strong{font-size:21px;font-weight:450;letter-spacing:.27em}.sv-studio label{display:block;color:#63788b;font-size:12px;margin:12px 0}.sv-studio select{width:100%;min-height:44px;background:#fff;color:#344a5e;border:1px solid #dce5ed;border-radius:12px;padding:8px;font:inherit;box-sizing:border-box}.sv-studio-menu{display:grid}.sv-garage-catalog-sheet .sv-studio-item{display:flex;align-items:center;gap:12px;text-align:left;background:transparent!important;border-radius:0!important;border:0;border-bottom:1px solid #e1e8ee;width:100%;min-height:62px;padding:8px 3px!important;box-shadow:none!important;transform:none!important}.sv-studio-item svg,.sv-studio-entry svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;flex:none;color:#728b9f}.sv-studio-item span{flex:1;min-width:0}.sv-studio-item strong{display:block;font-size:13px;font-weight:600;color:#344a5e}.sv-studio-item small{display:block;color:#63788b;font-size:11px;font-weight:400}.sv-studio-item:disabled{opacity:.42}.sv-studio-item svg:last-child{width:15px;height:15px}.sv-studio-entry{display:flex!important;align-items:center;justify-content:center;gap:7px;min-height:44px!important;width:100%;background:transparent!important;color:#507b9b!important;font-size:12px!important}.sv-lab-fixed-brand[data-studio-entry]{cursor:pointer;pointer-events:auto!important;min-height:44px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.sv-lab-fixed-brand[data-studio-entry]>*{pointer-events:none}.sv-lab-fixed-brand[data-studio-entry]:focus-visible{outline:2px solid #91b4d2;outline-offset:3px;border-radius:6px}.sv-lab-fixed-brand[data-studio-entry] span:last-child::after{content:" ›";color:#6e8fa7}.sv-atlas .sv-studio-save{position:sticky;bottom:0;z-index:2;background:rgba(250,252,254,.96);padding:4px 0 max(4px,env(safe-area-inset-bottom));border-top:1px solid #e1e8ee}.sv-atlas .sv-studio-save .sv-atlas-actions{margin:5px 0}.sv-atlas .sv-studio-save [data-status]{min-height:0;margin:3px 0}.sv-atlas .sv-studio-section>summary{display:none!important}.sv-atlas .sv-studio-section{border-top:0;margin-top:8px}.sv-studio p{color:#63788b;margin:8px 0}';
- style.textContent+='.sv-lab-dock-slot.sv-lab-desktop-studio-header>.sv-lab-desktop-studio-brand[data-studio-entry]{border:1px solid rgba(133,150,166,.24)!important;border-radius:22px!important;background:linear-gradient(155deg,rgba(255,255,255,.66),rgba(226,233,239,.35))!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:none!important;transition:border-color .15s ease}.sv-lab-dock-slot.sv-lab-desktop-studio-header>.sv-lab-desktop-studio-brand[data-studio-entry]:hover{border-color:rgba(95,139,172,.48)!important}#carLab .sv-room-toolbar-button>.sv-studio-room-label{display:none!important;position:absolute;left:50%;bottom:1px;transform:translateX(-50%);white-space:nowrap;pointer-events:none;color:#466d88;font-size:10px;font-weight:550;line-height:12px;letter-spacing:.01em} @media(max-width:1023px){#carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button[data-studio-room]{height:56px!important;min-height:56px!important;border-radius:18px!important}#carLab .sv-room-toolbar-button[data-studio-room]>.sv-room-entry-art{width:49px!important;height:49px!important;top:21px!important}#carLab .sv-room-toolbar-button[data-studio-room]>.sv-studio-room-label{display:block!important}.sv-lab-fixed-brand[data-studio-passive]{pointer-events:none!important;cursor:default!important}.sv-lab-fixed-brand[data-studio-passive] span:last-child::after{content:none!important}}';
+ style.textContent+='.sv-lab-dock-slot.sv-lab-desktop-studio-header>.sv-lab-desktop-studio-brand[data-studio-entry]{border:1px solid rgba(133,150,166,.24)!important;border-radius:22px!important;background:linear-gradient(155deg,rgba(255,255,255,.66),rgba(226,233,239,.35))!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:none!important;transition:border-color .15s ease}.sv-lab-dock-slot.sv-lab-desktop-studio-header>.sv-lab-desktop-studio-brand[data-studio-entry]:hover{border-color:rgba(95,139,172,.48)!important}#carLab .sv-room-toolbar-button>.sv-studio-room-label{display:block!important;position:absolute;left:50%;bottom:1px;transform:translateX(-50%);white-space:nowrap;pointer-events:none;color:#466d88;font-size:10px;font-weight:550;line-height:12px;letter-spacing:.01em} #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button[data-studio-room]{height:56px!important;min-height:56px!important;border-radius:18px!important}#carLab .sv-room-toolbar-button[data-studio-room]>.sv-room-entry-art{width:49px!important;height:49px!important;top:21px!important}#carLab .sv-room-toolbar-button[data-studio-room]>.sv-studio-room-label{display:block!important}.sv-lab-fixed-brand[data-studio-passive]{pointer-events:none!important;cursor:default!important}.sv-lab-fixed-brand[data-studio-passive] span:last-child::after{content:none!important}';
  root.append(style);
  const panel=document.createElement('section');panel.className='sv-atlas';panel.hidden=true;sheet.append(panel);
  let active=null,dirty=false,previousFocus=null,lookupController=null,hubFrom=null,projectId='';
@@ -681,7 +681,7 @@ function mount(root){
   const signature=JSON.stringify(rows.map(x=>[x.dataset.carModel,x.getAttribute('aria-label')]));
   if(carSelect.dataset.signature!==signature){carSelect.dataset.signature=signature;carSelect.replaceChildren();if(!rows.length){const o=document.createElement('option');o.textContent='Нет автомобилей';o.value='';carSelect.append(o)}for(const row of rows){const o=document.createElement('option');o.value=row.dataset.carModel;o.textContent=row.getAttribute('aria-label')||row.textContent.trim();carSelect.append(o)}}
   projectId=selected?.dataset.carModel||'';carSelect.value=projectId;carSelect.disabled=!rows.length;
-  for(const b of hub.querySelectorAll('[data-module]'))b.disabled=!selected&&!(b.dataset.module==='intelligence'&&root.querySelector('main')?.dataset.environment==='car');
+  for(const b of hub.querySelectorAll('[data-module]'))b.disabled=!selected&&!(b.dataset.module==='intelligence'&&!root.getElementById('carLab')?.hidden);
   hubNote.textContent=selected?'Инструменты используют один паспорт автомобиля.':'Добавьте автомобиль в гараж для проекта. Измерения доступны в среде «Авто».';
  }
  carSelect.onchange=()=>{projectId=carSelect.value;syncHub()};
@@ -696,7 +696,7 @@ function mount(root){
    const row=picks().find(x=>x.dataset.carModel===projectId);
    if(id==='intelligence'){
     const main=root.querySelector('main'),room=root.querySelector('.sv-room-toolbar-button');
-    if(main?.dataset.environment!=='car'||(row&&row.getAttribute('aria-pressed')!=='true')||!room||room.disabled){hubNote.textContent='Для измерений сначала выберите этот автомобиль в «Моих автомобилях» и откройте среду «Авто».';return}
+    if((row&&row.getAttribute('aria-pressed')!=='true')||!room||room.disabled||root.getElementById('carLab')?.hidden){hubNote.textContent='Для измерений сначала выберите этот автомобиль в «Моих автомобилях» и откройте среду «Авто».';return}
     hideHub();hubFrom=null;sheet.querySelector('.sv-garage-catalog-close')?.click();room.click();return;
    }
    if(!row)return;hideHub();edit(row.dataset.carModel,row.getAttribute('aria-label')||row.textContent.trim(),b,id,true);
@@ -1020,7 +1020,7 @@ function mount(root){
   hubFrom=from;showHub();return true;
  }
  function syncEntry(){
-  const carPhone=phone.matches&&main?.dataset.environment==='car'&&!!room;
+  const carPhone=!!room;
   if(room){
    room.toggleAttribute('data-studio-room',carPhone);
    const label=carPhone?'Профессиональная студия':'Акустика салона';
@@ -1028,14 +1028,14 @@ function mount(root){
    const tip=room.querySelector('.sv-room-toolbar-tip');if(tip)tip.textContent=label;
   }
   if(brand){
-   brand.toggleAttribute('data-studio-passive',carPhone);
-   if(carPhone){brand.removeAttribute('role');brand.removeAttribute('tabindex');brand.removeAttribute('aria-label');brand.title='The Intelligence of Sound.'}
+   brand.toggleAttribute('data-studio-passive',carPhone&&main?.dataset.environment==='car');
+   if(carPhone&&main?.dataset.environment==='car'){brand.removeAttribute('role');brand.removeAttribute('tabindex');brand.removeAttribute('aria-label');brand.title='The Intelligence of Sound.'}
    else{brand.setAttribute('role','button');brand.setAttribute('tabindex','0');brand.setAttribute('aria-label','Открыть профессиональную студию Sound Lab');brand.title='Профессиональная студия · The Intelligence of Sound.'}
   }
  }
  if(room){
-  const caption=document.createElement('span');caption.className='sv-studio-room-label';caption.textContent='Studio ›';caption.setAttribute('aria-hidden','true');room.append(caption);
-  room.addEventListener('sv-open-studio',e=>{if(phone.matches&&main?.dataset.environment==='car'&&openStudio('room'))e.preventDefault()});
+  if(!room.querySelector('.sv-studio-room-label')){const caption=document.createElement('span');caption.className='sv-studio-room-label';caption.textContent='Studio ›';caption.setAttribute('aria-hidden','true');room.append(caption)}
+  room.addEventListener('sv-open-studio',e=>{if(openStudio('room'))e.preventDefault()});
  }
  if(brand){
   brand.setAttribute('data-studio-entry','');
