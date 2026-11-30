@@ -246,7 +246,8 @@ void main(){
    col=mix(vec3(.015,.78,.79),vec3(.73,1.0,.96),clamp(.48*foldLight+.70*hem+.55*join,0.0,1.0));
    alpha=(uMode<.5?(.020+.46*foldLight+.56*hem+.57*join):(.46+.49*foldLight+.40*hem))*taper;
   }
-  if(uMode>.5&&uMode<1.5){float d=length(gl_PointCoord-.5);alpha*=exp(-d*d*5.2)*(1.0-smoothstep(.24,.50,d));}
+  if(uMode<.5)alpha*=.72; // Keep the volumetric backing translucent, not cloth-like.
+  if(uMode>.5&&uMode<1.5){float d=length(gl_PointCoord-.5);float core=1.0-smoothstep(.08,.38,d);alpha*=exp(-d*d*5.2)*(1.0-smoothstep(.24,.50,d));col=mix(col,vec3(.86,1.0,.98),core*.62);alpha*=1.22;}
   // Subtle individual silk filaments, confined to the turning central fold.
   if(uMode>1.5&&uMode<2.5){float taper=pow(max(0.0,sin(3.14159265*(x+1.0)*.5)),.55);col=mix(vec3(.015,.74,.77),vec3(.55,1.0,.97),pow(v,2.0));alpha=(.025+.085*middleLight+.07*pow(v,5.0))*taper*(1.0-.65*smoothstep(.70,.90,x));}
 #ifdef SURFACE_DOTS
@@ -259,16 +260,18 @@ void main(){
    highp float flow=uKind<2.5?.22:ribbon?-.07:-.18;
    highp vec2 uv=vec2(u+flow*bow*(w-.42),w-(ribbon?.035:.13)*bow*(.35+.65*u));
    // Dots and central filaments share one lattice; no overlaid line mesh.
-   highp vec2 cells=uv*vec2(ribbon?114.0:uKind<2.5?116.0:106.0,ribbon?40.0:uKind<2.5?48.0:42.0)+.5;
+   // Compact Sound Lab: keep the original contours, but resolve each luminous particle.
+   highp vec2 cells=uv*vec2(ribbon?70.0:uKind<2.5?72.0:66.0,ribbon?24.0:uKind<2.5?29.0:26.0)+.5;
    highp vec2 aa=max(fwidth(cells),vec2(.001));
-   highp vec2 core=ribbon?vec2(.12,.22):vec2(.13);
+   highp vec2 core=ribbon?vec2(.15,.21):vec2(.16);
    highp vec2 coverage=clamp((pulseIntegral(cells+aa*.5,core)-pulseIntegral(cells-aa*.5,core))/aa,0.0,1.0);
    highp float dotMask=coverage.x*coverage.y;
    highp float filament=ribbon?coverage.x*(.08+.17*sin(3.14159265*w))*(1.0-.65*smoothstep(.82,.99,u)):0.0;
    highp float mask=max(dotMask,filament);
-   highp float mean=ribbon?.1056:.0676;
-   highp float resolved=1.0-smoothstep(.85,1.65,max(aa.x,aa.y));
-   alpha*=mix(mean,mask,resolved);
+   highp float mean=ribbon?.08:.055;
+   highp float resolved=1.0-smoothstep(1.0,1.9,max(aa.x,aa.y));
+   alpha*=mix(mean,clamp(mask*1.65,0.0,1.0),resolved);
+   col=mix(col,vec3(.86,1.0,.98),clamp(dotMask*1.9,0.0,1.0)*.62);
   }
 #endif
  }
