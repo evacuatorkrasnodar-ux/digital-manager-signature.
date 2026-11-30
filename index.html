@@ -6631,7 +6631,7 @@ html:root.sv-music-player-open #sayviMusicPage[data-music-view="player"] .sv-mus
 #sayviMusicPage .sv-track-current .sv-music-track-tile-copy strong{color:var(--text);font-weight:650}
 html:root body #sayviMusicPage .sv-track-playing :is(.sv-library-track-play,.sv-music-recent-play) svg path{fill:none!important;stroke:currentColor!important;stroke-width:1.7;stroke-linecap:round}
 #sayviMusicPage .sv-track-playing :is(.sv-library-track-play,.sv-music-recent-play){color:var(--secondary)}
-</style><script src="assets/seyveo-audio-analysis.js?v=13-mobile-profile"></script><script src="assets/seyveo-adaptive-sound.js?v=20-defer-analysis"></script><script src="assets/seyveo-music-fingerprint.js?v=1-local"></script><script src="assets/seyveo-music-smart.js?v=20261129-output-polish-v12"></script><script src="assets/seyveo-sound-lab.js?v=25-responsive-studio-brand"></script><script src="assets/seyveo-music-dock.js?v=20261129-library-polish-v3"></script><script src="assets/seyveo-podcasts-v14.js?v=20261129-player-handle-v3"></script><script src="assets/seyveo-video-core.js?v=1"></script><script src="assets/seyveo-video.js?v=20261129-clean-standalone"></script><script src="assets/magnetic-ink-dock.js?v=20261126-dock-response-v202"></script><script src="assets/seyveo-browser-dock.js?v=7"></script><script src="assets/seyveo-liquid-gl.js?v=20261128-home-crease-dock-v1"></script><script src="assets/orb-language.js?v=20261128-radio-home-fog-v3"></script><script src="assets/quiet-signal-life.js?v=1"></script><script src="assets/dock-voice-life.js?v=1"></script><script src="assets/seyveo-smart-home.js?v=4"></script><script src="assets/seyveo-nav-glyphs.js?v=20261126-back-v144"></script><script src="assets/navigation-system.js?v=8"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script><script src="assets/company-qr.js?v=7" defer></script><script>
+</style><script src="assets/seyveo-audio-analysis.js?v=13-mobile-profile"></script><script src="assets/seyveo-adaptive-sound.js?v=20-defer-analysis"></script><script src="assets/seyveo-music-fingerprint.js?v=1-local"></script><script src="assets/seyveo-music-smart.js?v=20261129-output-polish-v12"></script><script src="assets/seyveo-sound-lab.js?v=26-compass-player-brand"></script><script src="assets/seyveo-music-dock.js?v=20261129-library-polish-v3"></script><script src="assets/seyveo-podcasts-v14.js?v=20261129-player-handle-v3"></script><script src="assets/seyveo-video-core.js?v=1"></script><script src="assets/seyveo-video.js?v=20261129-clean-standalone"></script><script src="assets/magnetic-ink-dock.js?v=20261126-dock-response-v202"></script><script src="assets/seyveo-browser-dock.js?v=7"></script><script src="assets/seyveo-liquid-gl.js?v=20261128-home-crease-dock-v1"></script><script src="assets/orb-language.js?v=20261128-radio-home-fog-v3"></script><script src="assets/quiet-signal-life.js?v=1"></script><script src="assets/dock-voice-life.js?v=1"></script><script src="assets/seyveo-smart-home.js?v=4"></script><script src="assets/seyveo-nav-glyphs.js?v=20261126-back-v144"></script><script src="assets/navigation-system.js?v=8"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script><script src="assets/company-qr.js?v=7" defer></script><script>
 /* SEYVEO Management · one tap, one destination. Preserve original handlers. */
 (function(){
  const menu=document.getElementById('seyveoCleanManageMenu'),detail=document.getElementById('seyveoCleanDetail'),legacy=document.getElementById('seyveoCleanLegacy'),network=document.getElementById('seyveoNetworkPage'),back=document.getElementById('seyveoCleanBack'),title=document.getElementById('seyveoCleanTitle');
@@ -12498,7 +12498,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  queueButton.setAttribute('aria-label','Очередь и управление');queueButton.title='Очередь и управление';
  let labArtworkUrl='',labMetaToken=0;
  const labDefaultArt=trackArtwork.innerHTML;
- function syncLabTrackArtwork(){const idle=trackName.classList.contains('sv-lab-player-brand');trackArtwork.style.setProperty('display',idle?'none':'grid','important');labTrackCopy.style.textAlign='left';labTrackCopy.classList.toggle('sv-lab-idle-wordmark',idle)}
+ function syncLabTrackArtwork(){const idle=trackName.classList.contains('sv-lab-player-brand'),centerBrand=labTop.classList.contains('sv-lab-player-with-brand');if(idle){trackName.textContent=centerBrand?'Нет композиции':'SEYVEO';headerSubtitle.textContent=centerBrand?'Выберите музыку':'The Intelligence of Sound.';}trackArtwork.style.setProperty('display',idle&&!centerBrand?'none':'grid','important');labTrackCopy.style.textAlign='left';labTrackCopy.classList.toggle('sv-lab-idle-wordmark',idle&&!centerBrand);labTrackCopy.classList.toggle('sv-lab-idle-track',idle&&centerBrand)}
  function updateLabTrackMetadata(file){
   const token=++labMetaToken,metadata=window.SEYVEO_MUSIC_METADATA;
   if(labArtworkUrl){URL.revokeObjectURL(labArtworkUrl);labArtworkUrl=''}
@@ -12898,15 +12898,15 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  function placeLabBrand(){
   const heading=matterPanel.querySelector('.sv-lab-help-heading');
   const wide=brandWideScreen.matches;
-  labTop.classList.remove('sv-lab-player-with-brand');
+  labTop.classList.toggle('sv-lab-player-with-brand',wide);
   labBrand.classList.remove('sv-lab-workspace-brand');
   labBrand.classList.toggle('sv-lab-matter-brand',!wide);
-  labBrand.classList.toggle('sv-lab-desktop-studio-brand',wide);
-  labDockSlot.classList.toggle('sv-lab-desktop-studio-header',wide);
-  if(wide){if(labBrand.parentNode!==labDockSlot)labDockSlot.append(labBrand)}
+  labBrand.classList.remove('sv-lab-desktop-studio-brand');
+  labDockSlot.classList.remove('sv-lab-desktop-studio-header');
+  if(wide){if(labBrand.parentNode!==transportRow)transportRow.append(labBrand)}
   else if(heading){if(labBrand.parentNode!==heading)heading.append(labBrand)}
   else if(labBrand.parentNode!==assistantColumn)assistantColumn.prepend(labBrand);
-  layoutLabHeader();visibleLast=-Infinity;
+  syncLabTrackArtwork();layoutLabHeader();visibleLast=-Infinity;
  }
  if(brandWideScreen.addEventListener)brandWideScreen.addEventListener('change',placeLabBrand);
  else brandWideScreen.addListener(placeLabBrand);
@@ -12925,6 +12925,10 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player.sv-lab-player-with-brand .sv-lab-fixed-brand{grid-column:2;grid-row:1;justify-self:center;align-self:center;min-width:0;padding:0}
  .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player.sv-lab-player-with-brand .sv-lab-fixed-brand span:first-child{font-size:17px;letter-spacing:.27em;line-height:1.15}
  .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player.sv-lab-player-with-brand .sv-lab-fixed-brand span:last-child{font-size:10px;line-height:1.2}
+ .sv-lab-top.sv-lab-player-with-brand .sv-lab-idle-track #trackName.sv-lab-player-brand{font-size:13px!important;letter-spacing:0;font-weight:550}
+ .sv-lab-top.sv-lab-player-with-brand .sv-lab-fixed-brand[role=button]{pointer-events:auto;cursor:pointer}
+ .sv-lab-top.sv-lab-player-with-brand .sv-lab-fixed-brand[role=button]:focus-visible{outline:2px solid #7595b1;outline-offset:3px;border-radius:8px}
+ @media(min-width:760px){#carLab .sv-lab-garage-compact-header>.sv-car-studio-button{order:2}#carLab .sv-lab-garage-compact-header>.sv-lab-garage-acoustic-toggle{order:3}#carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button{order:4}}
  `;labRoot.append(r33Style);
  placeLabBrand();
  // R34: Sayvi at the right of the bottom settings dock; phone transport keeps only essential controls.
