@@ -15262,6 +15262,19 @@ function tick(t){
  :host #memoryLike,:host .sv-lab-responsive button.primary:not(:disabled){background:rgba(157,221,231,.14)!important;border-color:rgba(157,221,231,.30)!important;color:#c3f6f7!important}
  :host .sv-lab-responsive button:disabled{opacity:.42}
  :host .sv-lab-responsive input[type=range]{accent-color:#98dce5}
+
+ /* Dark Live acoustic labels: keep actual positions, callouts and control behavior. */
+ #carLab .sv-garage-live-overlay .sv-acoustic-callout>text{fill:#dfedf0!important;stroke:#14242b!important;stroke-width:1.2;paint-order:stroke;stroke-linejoin:round;font-weight:550}
+ #carLab .sv-garage-live-overlay .sv-acoustic-callout>path{stroke:rgba(173,208,218,.56)!important}
+ #carLab .sv-garage-live-overlay>g[aria-pressed=true] .sv-acoustic-callout>text{fill:#b3f5f2!important;font-weight:650}
+ #carLab .sv-garage-live-overlay>g[aria-pressed=true] .sv-acoustic-callout>path{stroke:#8de2e4!important}
+ #carLab .sv-acoustic-menu-row,#carLab .sv-acoustic-menu-label strong,#carLab .sv-acoustic-seat-row label,#carLab .sv-acoustic-seat-row .sv-acoustic-seat-trigger{color:var(--ink)!important}
+ #carLab .sv-acoustic-menu-label small,#carLab .sv-acoustic-note,#carLab .sv-acoustic-status,#carLab .sv-acoustic-item small,#carLab .sv-acoustic-suggestion p{color:var(--muted)!important}
+ #carLab .sv-acoustic-menu-row[aria-expanded=true],#carLab .sv-acoustic-menu-row[aria-expanded=true] .sv-acoustic-menu-label strong,#carLab .sv-acoustic-add-smart>summary,#carLab .sv-acoustic-tabs button[aria-pressed=true],#carLab .sv-acoustic-item[aria-pressed=true]{color:var(--accent)!important}
+ #carLab .sv-acoustic-menu .sv-acoustic-field-group>summary,#carLab .sv-acoustic-suggestion strong,#carLab .sv-acoustic-check-row strong{color:var(--ink)!important}
+ #carLab .sv-acoustic-field input,#carLab .sv-acoustic-field select,#carLab .sv-acoustic-add select{background:rgba(255,255,255,.065)!important;border-color:var(--edge)!important;color:var(--ink)!important}
+ #carLab .sv-acoustic-kind-grid button[aria-pressed=true],#carLab .sv-acoustic-suggestion-actions button,.sv-acoustic-seat-menu button[aria-selected=true]{background:rgba(157,221,231,.14)!important;border-color:rgba(157,221,231,.30)!important;color:#c3f6f7!important}
+ #carLab .sv-acoustic-editor .sv-acoustic-delete{color:#f2a5a1!important}
  `;labRoot.append(liquidWorkspaceStyle);
 window.addEventListener('resize',()=>{visibleLast=-Infinity;eqDirty=true});
 if(!available){$('engineState').textContent='Web Audio не поддерживается';$('sayvi').textContent='Этот браузер не поддерживает аудиолабораторию.'}refresh();
