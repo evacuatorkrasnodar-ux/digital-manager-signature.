@@ -13024,6 +13024,46 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  }
  for(const button of labRoot.querySelectorAll('[data-car-model]'))button.addEventListener('click',syncGarageBodyLabels);
  syncGarageBodyLabels();
+ // R43: unified selectors and floating 3D controls without a separate toolbar row.
+ const garageHeading=labCar.querySelector('.sv-lab-help-heading');
+ const garageBodyTabs=labCar.querySelector('[data-car-model]').parentElement;
+ const garageViewTabs=$('carView3d').parentElement;
+ const garageSelectors=document.createElement('div');garageSelectors.className='sv-lab-garage-selectors';
+ garageHeading.parentElement.after(garageSelectors);
+ garageSelectors.append(garageBodyTabs,garageViewTabs);
+ garageBodyTabs.classList.add('sv-lab-garage-segment');garageViewTabs.classList.add('sv-lab-garage-segment');
+ $('carView3d').textContent='3D';$('carView3d').setAttribute('aria-label','Гараж · 3D');
+ $('carViewAudio').textContent='LIVE';$('carViewAudio').setAttribute('aria-label','Акустика · LIVE');
+ const garageStageWrap=document.createElement('div');garageStageWrap.className='sv-lab-garage-stage-wrap';
+ const garageFrame=$('car3dFrame');garageFrame.before(garageStageWrap);garageStageWrap.append(garageFrame,garageActions);
+ garageCopyTitle.innerHTML='<span>Параметры акустики</span>'+labPlayerIcon('<path d="m9 6 6 6-6 6"/>');
+ const r43Style=document.createElement('style');r43Style.textContent=`
+ #carLab .sv-lab-help-heading{gap:0;min-width:0}
+ #carLab .sv-lab-help-heading>.section-title{font-size:14px!important;letter-spacing:.015em}
+ #carLab .sv-lab-help-heading>.sv-lab-help-trigger{margin:-7px 0!important}
+ #carLab .sv-lab-garage-selectors{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:6px 0 8px;min-width:0}
+ #carLab .sv-lab-garage-segment{display:flex;flex:1 1 0;align-items:center;gap:2px;flex-wrap:nowrap;min-width:0;margin:0!important;padding:2px!important;border-radius:999px;background:rgba(125,140,156,.075);border:1px solid rgba(125,140,156,.12)}
+ #carLab .sv-lab-garage-segment button{flex:1 1 0;min-width:0;min-height:44px!important;padding:3px 4px!important;border:0!important;border-radius:999px!important;background:transparent;font-size:12px!important;font-weight:500;white-space:nowrap;box-shadow:none!important}
+ #carLab .sv-lab-garage-segment button[aria-pressed=true]{background:#e5edf6!important;color:#32699d;font-weight:600}
+ #carLab .sv-lab-garage-stage-wrap{position:relative;min-width:0;isolation:isolate}
+ #carLab .sv-lab-garage-stage-wrap>.sv-lab-garage-toolbar{position:absolute;z-index:3;bottom:7px;left:50%;transform:translateX(-50%);margin:0!important;padding:0 3px!important;gap:0;max-width:calc(100% - 12px)}
+ #carLab .sv-lab-garage-toolbar .sv-lab-garage-menu{right:0;max-height:min(190px,32vh)}
+ #carLab .sv-lab-garage-more:not([open])>.sv-lab-garage-menu{display:none!important}
+ #carLab .sv-lab-garage-acoustic-info>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:4px 2px!important;list-style:none}
+ #carLab .sv-lab-garage-acoustic-info>summary::-webkit-details-marker{display:none}
+ #carLab .sv-lab-garage-acoustic-info>summary svg{width:16px;height:16px;flex-shrink:0;transition:transform .18s ease}
+ #carLab .sv-lab-garage-acoustic-info[open]>summary svg{transform:rotate(90deg)}
+ #carLab .sv-lab-garage-acoustic-info>summary[hidden]{display:none!important}
+ @media(max-width:767px){
+  #carLab .car-3d-frame{height:clamp(200px,32vh,260px)!important;border-radius:18px}
+  #carLab .sv-lab-garage-selectors{margin:4px 0 6px}
+  #carLab .sv-lab-garage-segment button{font-size:11px!important}
+  #carLab .sv-lab-garage-acoustic-info{margin:3px 0 0!important}
+  #carLab .sv-lab-garage-stage-wrap #car3dFrame model-viewer{height:calc(100% - 42px)!important}
+ }
+ @media(max-width:355px){#carLab .sv-lab-garage-segment button{font-size:10px!important;padding:3px 2px!important}}
+ @media(prefers-reduced-motion:reduce){#carLab .sv-lab-garage-acoustic-info>summary svg{transition:none}}
+ `;labRoot.append(r43Style);
 
 
 
