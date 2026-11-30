@@ -14892,6 +14892,17 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  #carLab .sv-lab-garage-stage-wrap.sv-lab-garage-controls-idle>.sv-lab-garage-toolbar{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .32s ease,visibility 0s .32s}
  #carLab .sv-lab-garage-stage-wrap:focus:not(:focus-visible){outline:none}
  @media(prefers-reduced-motion:reduce){#carLab .sv-lab-garage-stage-wrap>.sv-lab-garage-toolbar,#carLab .sv-lab-garage-stage-wrap.sv-lab-garage-controls-idle>.sv-lab-garage-toolbar{transition:none}}
+
+ /* R103: readable floating garage glass, shared caption baseline, clear showroom silhouette. */
+ #carLab .sv-lab-garage-stage-wrap>.sv-lab-garage-toolbar{background:rgba(250,252,254,.35)!important;background-image:none!important;border:1px solid rgba(115,139,159,.28)!important;box-shadow:none!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+ #carLab .sv-lab-garage-toolbar .sv-lab-garage-glyph:not(:disabled),#carLab .sv-lab-garage-toolbar .sv-lab-garage-more>summary{color:#40566a!important;-webkit-text-fill-color:currentColor!important;opacity:1!important}
+ #carLab .sv-lab-garage-toolbar .sv-lab-garage-glyph:not(:disabled)>svg,#carLab .sv-lab-garage-toolbar .sv-lab-garage-more>summary>svg{stroke:currentColor!important;opacity:1!important;filter:none!important}
+ #carLab .sv-lab-garage-toolbar .sv-lab-garage-glyph[aria-pressed=true]:not(:disabled){color:#1768ad!important}
+ #carLab.sv-lab-garage-is-3d .sv-lab-garage-stage-wrap #car3dFrame model-viewer{transform:translateY(-18px)!important}
+ @media(max-width:420px){#carLab.sv-lab-garage-is-3d .sv-lab-garage-stage-wrap #car3dFrame model-viewer{transform:translateY(-12px)!important}}
+ #carLab .sv-lab-garage-compact-header>.sv-lab-garage-acoustic-toggle,#carLab .sv-lab-garage-compact-header>.sv-car-studio-button,#carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button{display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-rows:30px 13px;align-content:center;justify-items:center;align-items:end;gap:4px!important;overflow:visible!important}
+ #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art{grid-row:1;align-self:end;margin:0!important}
+ #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-studio-room-label,#carLab .sv-lab-garage-compact-header>.sv-lab-garage-acoustic-toggle>span,#carLab .sv-lab-garage-compact-header>.sv-car-studio-button>span{grid-row:2;align-self:center}
  `;labRoot.append(r45Style);
  // R47: apply the closer camera after model load and show our own non-interactive gesture hint.
  function applyGarageShowroomCamera(viewer){
