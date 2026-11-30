@@ -14671,7 +14671,9 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
 
  
  /* R75: use the shared outer panel frame in both modes; only the LIVE canvas is frameless. */
- #carLab.sv-lab-garage-is-3d #car3dFrame{background:radial-gradient(ellipse at center,#fbfcfd 0%,#f0f3f7 85%,#edf1f5 100%)!important;border-color:rgba(125,140,156,.075)!important}
+ /* R91: one continuous showroom surface, flush with the existing outer card. Preserve the camera viewport and controls. */
+ #carLab.panel.sv-lab-garage-is-3d{background:radial-gradient(ellipse at 50% 40%,#fbfcfd 0%,#f0f3f7 85%,#edf1f5 100%)!important}
+ #carLab.sv-lab-garage-is-3d .sv-lab-garage-stage-wrap,#carLab.sv-lab-garage-is-3d #car3dFrame{background:transparent!important;box-shadow:none!important;border-color:transparent!important}
  #carLab.sv-lab-garage-is-3d #car3dFrame model-viewer{transform:translateY(-12px)}
  @media(max-width:420px){#carLab.sv-lab-garage-is-3d #car3dFrame model-viewer{transform:translateY(-8px)}}
  #carLab #car3dPanel{border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;margin:0!important;min-height:0!important}
