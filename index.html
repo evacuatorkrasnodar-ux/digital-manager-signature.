@@ -10777,7 +10777,7 @@ const fmt=t=>{t=Math.floor(Math.max(0,Number.isFinite(t)?t:0));return Math.floor
 const db=n=>n>0?20*Math.log10(n):-Infinity, dbText=n=>Number.isFinite(n)?n.toFixed(1)+' dBFS':'−∞ dBFS';
 const safe=(node,value)=>{if(node&&ac)node.setTargetAtTime(value,ac.currentTime,.025)};
 function createEngine(){if(ac)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw Error('Web Audio недоступен');ac=new AC();source=ac.createMediaElementSource(audio);inputGain=ac.createGain();let chain=inputGain;source.connect(inputGain);liveSource=ac.createAnalyser();liveSource.fftSize=4096;liveSource.smoothingTimeConstant=.85;source.connect(liveSource);filters=freqs.map(f=>{const n=ac.createBiquadFilter();n.type='peaking';n.frequency.value=Math.min(f,ac.sampleRate*.45);n.Q.value=1.35;chain.connect(n);chain=n;return n});resonanceNodes=resonanceTracks.map(t=>{const n=ac.createBiquadFilter();n.type='peaking';n.frequency.value=Math.min(t.hz,ac.sampleRate*.45);n.Q.value=4;n.gain.value=0;chain.connect(n);chain=n;return n});pan=ac.createStereoPanner?ac.createStereoPanner():ac.createGain();const spatialSplit=ac.createChannelSplitter(2),spatialMerge=ac.createChannelMerger(2);chain.channelCount=2;chain.channelCountMode='explicit';chain.connect(spatialSplit);spatialNodes=[ac.createGain(),ac.createGain(),ac.createGain(),ac.createGain()];for(let i=0;i<4;i++){spatialNodes[i].gain.value=i===0||i===3?1:0;spatialSplit.connect(spatialNodes[i],i<2?0:1);spatialNodes[i].connect(spatialMerge,0,i%2)}spatialMerge.connect(pan);compressor=ac.createDynamicsCompressor();compressor.knee.value=8;compressor.attack.value=.004;compressor.release.value=.15;compMix=ac.createGain();dryMix=ac.createGain();master=ac.createGain();master.gain.value=0;const carSplit=ac.createChannelSplitter(2),carMerge=ac.createChannelMerger(2);carDelayL=ac.createDelay(.05);carDelayR=ac.createDelay(.05);pan.channelCount=2;pan.channelCountMode='explicit';pan.connect(carSplit);carSplit.connect(carDelayL,0);carSplit.connect(carDelayR,1);carDelayL.connect(carMerge,0,0);carDelayR.connect(carMerge,0,1);const crossOutput=ac.createGain(),crossDirect=ac.createGain(),crossHigh=ac.createGain(),crossLow=ac.createGain();crossDirect.gain.value=1;crossHigh.gain.value=crossLow.gain.value=0;function crossBranch(type,end){let previous=carMerge;const nodes=[];for(let i=0;i<2;i++){const f=ac.createBiquadFilter();f.type=type;f.frequency.value=80;f.Q.value=Math.SQRT1_2;previous.connect(f);previous=f;nodes.push(f)}previous.connect(end);end.connect(crossOutput);return nodes}const hpf=crossBranch('highpass',crossHigh),lpf=crossBranch('lowpass',crossLow);carMerge.connect(crossDirect);crossDirect.connect(crossOutput);crossoverNodes={hpf,lpf,direct:crossDirect,high:crossHigh,low:crossLow};crossOutput.connect(compressor);compressor.connect(compMix);compMix.connect(master);crossOutput.connect(dryMix);dryMix.connect(master);analyser=ac.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=.72;master.connect(analyser);analyser.connect(ac.destination);split=ac.createChannelSplitter(2);analyser.connect(split);left=ac.createAnalyser();right=ac.createAnalyser();left.fftSize=right.fftSize=1024;split.connect(left,0);split.connect(right,1);$('rate').textContent=(ac.sampleRate/1000).toFixed(1)+' кГц';$('engineState').textContent='Web Audio · '+ac.state;ac.onstatechange=()=>{$('engineState').textContent='Web Audio · '+ac.state};if(!pan.pan){const c=controls.find(c=>c.id==='balance');if(c)c.input.disabled=true;$('sayvi').textContent='Стереобаланс недоступен в этом браузере.'}apply()}
-function apply(){const auto=protect&&!bypass?Math.max(0,values.reduce((sum,v)=>sum+Math.max(0,v),0)+settings.preamp):0;const actual=bypass?0:intelligenceActive?Math.min(settings.preamp-auto,intelligenceGainCeiling):settings.preamp-auto;if(ac){safe(inputGain.gain,Math.pow(10,actual/20));filters.forEach((f,i)=>safe(f.gain,bypass?0:values[i]));if(pan.pan)safe(pan.pan,bypass?0:settings.balance/100);safe(carDelayL?.delayTime,carAlign&&!bypass?carDelayValues[0]/1000:0);safe(carDelayR?.delayTime,carAlign&&!bypass?carDelayValues[1]/1000:0);applyCrossover();applySpatial();applyResonance();safe(master.gain,settings.volume/100);safe(compressor.threshold,-3-settings.compression*.17);safe(compressor.ratio,1+settings.compression*.09);safe(compMix.gain,protect&&!bypass?1:0);safe(dryMix.gain,protect&&!bypass?0:1)}$('headroom').textContent=protect&&!bypass?'−'+auto.toFixed(1)+' dB':'Выкл.';$('bypass').setAttribute('aria-pressed',String(bypass));$('bypass').textContent=bypass?'A/B · Original':'A/B · DSP';$('protect').setAttribute('aria-pressed',String(protect));if($('carCrossState'))syncCrossoverState();if($('spatialState'))syncSpatial();if($('resonanceState'))syncResonance();if($('memoryUndo'))$('memoryUndo').disabled=!memoryUndo||!memorySame(values,memoryApplied);if($('intelligenceState'))syncIntelligence();eqDirty=true}
+function apply(){if(voiceComparison&&!voiceComparisonSwitching)validateVoiceComparison();const auto=protect&&!bypass?Math.max(0,values.reduce((sum,v)=>sum+Math.max(0,v),0)+settings.preamp):0;const actual=bypass?0:intelligenceActive?Math.min(settings.preamp-auto,intelligenceGainCeiling):settings.preamp-auto;if(ac){safe(inputGain.gain,Math.pow(10,actual/20));filters.forEach((f,i)=>safe(f.gain,bypass?0:values[i]));if(pan.pan)safe(pan.pan,bypass?0:settings.balance/100);safe(carDelayL?.delayTime,carAlign&&!bypass?carDelayValues[0]/1000:0);safe(carDelayR?.delayTime,carAlign&&!bypass?carDelayValues[1]/1000:0);applyCrossover();applySpatial();applyResonance();safe(master.gain,settings.volume/100);safe(compressor.threshold,-3-settings.compression*.17);safe(compressor.ratio,1+settings.compression*.09);safe(compMix.gain,protect&&!bypass?1:0);safe(dryMix.gain,protect&&!bypass?0:1)}$('headroom').textContent=protect&&!bypass?'−'+auto.toFixed(1)+' dB':'Выкл.';$('bypass').setAttribute('aria-pressed',String(bypass));$('bypass').textContent=bypass?'A/B · Original':'A/B · DSP';$('protect').setAttribute('aria-pressed',String(protect));if($('carCrossState'))syncCrossoverState();if($('spatialState'))syncSpatial();if($('resonanceState'))syncResonance();if($('memoryUndo'))$('memoryUndo').disabled=!memoryUndo||!memorySame(values,memoryApplied);if($('intelligenceState'))syncIntelligence();eqDirty=true}
 function createDial(parent,id,label,min,max,step,get,set,format){const el=document.createElement('div');el.className=parent.id==='bands'?'band':'dial';const lab=document.createElement('label');lab.htmlFor='dial-'+id;lab.textContent=label;const knob=document.createElement('div');knob.className='knob';knob.setAttribute('aria-hidden','true');knob.innerHTML='<span class="needle"></span>';const out=document.createElement('output'),input=document.createElement('input');input.type='range';input.id=lab.htmlFor;input.min=min;input.max=max;input.step=step;input.setAttribute('aria-label',label);el.append(lab,knob,out,input);parent.append(el);function sync(){const v=get();input.value=v;out.textContent=format(Math.round(v*10)/10);knob.style.setProperty('--angle',(-135+(v-min)/(max-min)*270)+'deg')}function change(v){cancelTastePreview();cancelVoiceMotion();if(liveAuto&&!(intelligenceActive&&id==='volume'))stopLiveAuto(false);set(clamp(Math.round(v/step)*step,min,max));sync();apply()}input.addEventListener('input',()=>change(Number(input.value)));let startY=0,startValue=0,pointer=null;knob.addEventListener('pointerdown',e=>{if(input.disabled)return;pointer=e.pointerId;startY=e.clientY;startValue=get();knob.setPointerCapture(pointer)});knob.addEventListener('pointermove',e=>{if(pointer===e.pointerId)change(startValue+(startY-e.clientY)*(max-min)/150)});for(const n of ['pointerup','pointercancel','lostpointercapture'])knob.addEventListener(n,()=>{pointer=null});knob.addEventListener('dblclick',()=>change(id==='volume'?55:id==='compression'?25:0));controls.push({id,input,sync});sync()}
 const signed=v=>(v>0?'+':'')+v+' dB';freqs.forEach((f,i)=>createDial($('bands'),'eq'+i,f>=1000?(f/1000)+' kHz':f+' Hz',-12,12,1,()=>values[i],v=>values[i]=v,signed));
 for(const [id,label,min,max,format] of [['preamp','Preamp',-18,6,signed],['balance','Balance',-100,100,v=>v===0?'C':Math.abs(v)+(v<0?' L':' R')],['volume','Output',0,100,v=>v+' %'],['compression','Compression',0,100,v=>v+' %']])createDial($('masterDials'),id,label,min,max,1,()=>settings[id],v=>settings[id]=v,format);
@@ -10844,7 +10844,7 @@ function ensureGarageSound(id){
  if(!crossoverProfiles[id]){crossoverProfiles[id]=crossoverDefaults();try{const p=JSON.parse(localStorage.getItem(crossoverKey)||'{}')[id];if(p&&[p.hpf,p.lpf,p.bass,p.phase].every(Number.isFinite))crossoverProfiles[id]={hpf:clamp(p.hpf,40,180),lpf:clamp(p.lpf,40,180),bass:clamp(p.bass,-18,0),phase:p.phase===180?180:0}}catch(e){}}
  if(!soundMemory[id]){soundMemory[id]=[];try{const p=JSON.parse(localStorage.getItem(soundMemoryKey)||'{}')[id];if(Array.isArray(p))soundMemory[id]=p.filter(validMemorySample).slice(-12)}catch(e){}}
 }
-function selectGarageCar(id){if(!Object.prototype.hasOwnProperty.call(carModels,id))return;cancelTastePreview();flushGaragePose(activeCarViewer);if(intelligenceActive)stopIntelligence(false);ensureGarageSound(id);selectedCar=id;writeGarageValue('selected',id);$('carStage').dataset.car=garageBase(id);syncGarageBodyLabels();for(const hook of garageSelectionHooks)hook();renderCar3d()}
+function selectGarageCar(id){if(!Object.prototype.hasOwnProperty.call(carModels,id))return;clearVoiceComparison();cancelTastePreview();flushGaragePose(activeCarViewer);if(intelligenceActive)stopIntelligence(false);ensureGarageSound(id);selectedCar=id;writeGarageValue('selected',id);$('carStage').dataset.car=garageBase(id);syncGarageBodyLabels();for(const hook of garageSelectionHooks)hook();renderCar3d()}
 
 
 const carPreviews={cls:{id:'bc75a40c9ebb4da6a072a290f037f523',title:'Mercedes-Benz CLS 63 AMG (внешний образец)',author:'ZIRODESIGN'},x5:{id:'4abeaa4dfee24ae5a49e12b624882e1b',title:'BMW X5 M G05',author:'Mona x Supercars'}};
@@ -11416,22 +11416,72 @@ function showSoundDiagnostic(){
  if(!recent.length||performance.now()-recent[recent.length-1].t>1200){voiceStatus('Сэйви: ожидаю свежий цифровой сигнал.');return}
  voiceStatus('Сэйви: '+soundDiagnosticText(summarizeSoundDiagnostic(recent)));
 }
+// Compare the previous and new manual tone settings on the same running audio graph.
+var voiceComparison=null,voiceComparisonUI=null,voiceComparisonSwitching=false;
+function compareToneState(){return {eq:values.slice(),bypass,protect}}
+function compareContext(){return JSON.stringify([memorySlot(),settings,spatialMode,spatialWidth,carAlign,carDelayValues,resonanceEnabled,crossoverActive,crossoverMode,crossoverSettings])}
+function sameCompareTone(a,b){return !!a&&!!b&&a.bypass===b.bypass&&a.protect===b.protect&&a.eq.length===b.eq.length&&a.eq.every((v,i)=>Math.abs(v-b.eq[i])<.025)}
+function syncVoiceComparison(){
+ const ui=voiceComparisonUI;if(!ui)return;const p=voiceComparison;
+ ui.host.hidden=!p;if(!p)return;
+ ui.before.setAttribute('aria-pressed',String(p.side==='before'));ui.after.setAttribute('aria-pressed',String(p.side==='after'));
+ ui.save.disabled=bypass||!ac||ac.state!=='running'||audio.paused||audio.ended;
+}
+function clearVoiceComparison(){voiceComparison=null;syncVoiceComparison()}
+function validateVoiceComparison(){
+ if(!voiceComparison)return false;
+ const p=voiceComparison;
+ if(roomTest||liveAuto||intelligenceActive||voiceMotion||p.context!==compareContext()||!sameCompareTone(compareToneState(),p[p.side])){clearVoiceComparison();return false}
+ return true;
+}
+function chooseVoiceComparison(side){
+ if(!validateVoiceComparison()){voiceStatus('Сэйви: настройки изменились. Выполните новую команду для сравнения.');return false}
+ const p=voiceComparison;if(!p[side])return false;
+ if(side!==p.side){
+  const v=p[side];voiceComparisonSwitching=true;
+  try{p.side=side;values=v.eq.slice();bypass=v.bypass;protect=v.protect;clearSoundDiagnostic();refresh()}finally{voiceComparisonSwitching=false}
+ }
+ syncVoiceComparison();voiceStatus('Сэйви: '+(side==='before'?'Звук до настройки.':'Звук после настройки.')+' Output не изменён.');return true;
+}
+function finishVoiceComparison(save){
+ if(!validateVoiceComparison()){voiceStatus('Сэйви: сравнение больше не актуально.');return}
+ if(save&&(bypass||!ac||ac.state!=='running'||audio.paused||audio.ended)){voiceStatus('Сэйви: включите музыку и выберите вариант с DSP, чтобы запомнить EQ.');return}
+ clearVoiceComparison();if(save){$('memoryLike').click();voiceStatus('Сэйви: '+$('memoryStatus').textContent)}else voiceStatus('Сэйви: выбранный вариант оставлен.');
+}
+function comparisonCommand(raw){
+ const q=String(raw).toLowerCase().replace(/ё/g,'е').trim();
+ if(/^(?:сэйви[,\s]+)?(?:сравни|сравнить)\s+(?:звук\s+)?до\s+и\s+после[.!?\s]*$/.test(q))return 'show';
+ if(/^(?:сэйви[,\s]+)?(?:звук\s+до|до настройки|верни\s+предыдущий\s+звук)[.!?\s]*$/.test(q))return 'before';
+ if(/^(?:сэйви[,\s]+)?(?:звук\s+после|после настройки|верни\s+новый\s+звук)[.!?\s]*$/.test(q))return 'after';
+ if(/^(?:сэйви[,\s]+)?(?:оставь|оставить)\s+(?:этот|выбранный)\s+(?:звук|вариант)[.!?\s]*$/.test(q))return 'keep';
+ if(/^(?:сэйви[,\s]+)?(?:запомни|сохрани)\s+(?:этот|выбранный)\s+(?:звук|вариант)[.!?\s]*$/.test(q))return 'save';
+ return '';
+}
+function runComparisonCommand(cmd){
+ if(!validateVoiceComparison()){voiceStatus('Сэйви: сначала попросите изменить бас, вокал или высокие частоты, затем сравните варианты.');return}
+ if(cmd==='show'){syncVoiceComparison();voiceStatus('Сэйви: переключайте «До» и «После» на текущем треке.');return}
+ if(cmd==='keep'||cmd==='save'){finishVoiceComparison(cmd==='save');return}
+ chooseVoiceComparison(cmd);
+}
 function previewCarVoice(){
- const input=$('carVoiceText'),host=$('carVoicePreview'),p=parseCarVoice(input.value);const m=input.value.toLowerCase();if(isSoundDiagnosticCommand(m))p.notes=['Диагностика цифрового сигнала'];else if(tasteCommand(m))p.notes=['Предпросмотр характера звука'];else if(isAcousticProfileCommand(m))p.notes=['Проверка схемы акустики'];else if(/умн.*звук|audio intelligence/.test(m))p.notes=[/(отключ|выключ|останов)/.test(m)?'Выключить умный звук':'Audio Intelligence'];else if(/мой звук|мой характер звука/.test(m))p.notes=['Персональный звук'];else if(/нравится звук|запомни.*звук/.test(m)&&!/не нравится/.test(m))p.notes=['Запомнить предпочтение'];
+ const input=$('carVoiceText'),host=$('carVoicePreview'),p=parseCarVoice(input.value);const m=input.value.toLowerCase();if(comparisonCommand(m))p.notes=['Сравнение звучания'];else if(isSoundDiagnosticCommand(m))p.notes=['Диагностика цифрового сигнала'];else if(tasteCommand(m))p.notes=['Предпросмотр характера звука'];else if(isAcousticProfileCommand(m))p.notes=['Проверка схемы акустики'];else if(/умн.*звук|audio intelligence/.test(m))p.notes=[/(отключ|выключ|останов)/.test(m)?'Выключить умный звук':'Audio Intelligence'];else if(/мой звук|мой характер звука/.test(m))p.notes=['Персональный звук'];else if(/нравится звук|запомни.*звук/.test(m)&&!/не нравится/.test(m))p.notes=['Запомнить предпочтение'];
  input.style.height='auto';input.style.height=Math.min(120,Math.max(44,input.scrollHeight))+'px';
  host.replaceChildren();for(const note of p.notes){const chip=document.createElement('span');chip.textContent=note;host.append(chip)}
  host.hidden=!p.notes.length;$('carVoiceSend').disabled=!input.value.trim();
 }
 function voiceCommand(raw){
+ const comparison=comparisonCommand(raw);if(comparison){runComparisonCommand(comparison);return}
  if(isSoundDiagnosticCommand(raw)){showSoundDiagnostic();return}
- const taste=tasteCommand(raw);if(taste){showTasteCommand(taste);return}cancelTastePreview();
+ clearVoiceComparison();const taste=tasteCommand(raw);if(taste){showTasteCommand(taste);return}cancelTastePreview();
  if(isAcousticProfileCommand(raw)){showAcousticProfileCommand();return}
  if(isRoomVoice(raw)){if(workspaceEnvironment!=='car')setEnvironmentWorkspace('car',true);voiceStatus('Сэйви: открою акустику салона. Подтвердите измерение на стоянке.');openRoomSheet();return}
  if(roomTest){voiceStatus('Сначала завершите акустическое измерение.');return}const memoryCommand=String(raw).toLowerCase().replace(/ё/g,'е');if(/(отключ|выключ|останов).*умн.*звук/.test(memoryCommand)){stopIntelligence(false);voiceStatus('Сэйви: единый режим выключен.');return}if(/умн.*звук|audio intelligence/.test(memoryCommand)){startIntelligence();voiceStatus($('intelligenceState').textContent);return}if(/мой звук|мой характер звука/.test(memoryCommand)){if(!$('memoryApply').disabled){$('memoryApply').click();voiceStatus('Сэйви: персональная рекомендация применена.')}else voiceStatus('Сэйви: сначала отметьте понравившийся звук.');return}if(/нравится звук|запомни.*звук/.test(memoryCommand)&&!/не нравится/.test(memoryCommand)){$('memoryLike').click();voiceStatus($('memoryStatus').textContent);return}const {delta,notes,seat,volume,reset,auto,original,spatial,resonance}=parseCarVoice(raw);
  if(!notes.length){voiceStatus('Сэйви: не распознала настройку. Попробуйте «мягче бас, а голос выразительнее» или «потише».');return}
  if(original){cancelVoiceMotion();stopLiveAuto(false);bypass=true;apply();voiceStatus('Сэйви: исходный звук. DSP отключён.');return}
+ const compareEligible=!liveAuto&&!intelligenceActive&&!voiceMotion&&volume===null&&!auto&&!seat&&!spatial&&resonance===null&&(reset||delta.some(Boolean));
  cancelVoiceMotion();const volumeOnly=intelligenceActive&&volume!==null&&!reset&&!auto&&!seat&&!spatial&&resonance===null&&!delta.some(Boolean);if(!volumeOnly)stopLiveAuto(false);
  const start=values.slice(),target=reset?Array(10).fill(0):start.map((v,i)=>delta[i]?clamp(v+delta[i],-12,6):v),startVolume=settings.volume;
+ const compareBefore=compareEligible?compareToneState():null,compareKey=compareEligible?compareContext():null;
  const changesDSP=reset||auto||seat||spatial||resonance===true||delta.some(Boolean);
  if(changesDSP){bypass=false;protect=true}
  if(seat){placement[selectedCar].seat=seat;carAlign=true;updatePlacement();savePlacement()}if(spatial)setSpatialMode(spatial);if(resonance!==null&&resonance!==undefined)setResonanceEnabled(resonance);
@@ -11445,7 +11495,8 @@ function voiceCommand(raw){
   if(volume!==null)settings.volume=startVolume+(volume-startVolume)*k;
   controls.filter(c=>c.id.startsWith('eq')||c.id==='volume').forEach(c=>c.sync());apply();
   if(f<1){voiceMotion=requestAnimationFrame(animate);return}
-  voiceMotion=0;liveUI();voiceStatus('Сэйви: '+notes.join(' · ')+(ac&&ac.state==='running'&&!audio.paused?'. Готово.':'. Настройки готовы — включите музыку для прослушивания.'));
+  voiceMotion=0;liveUI();if(compareBefore&&compareKey===compareContext()){const after=compareToneState();if(!sameCompareTone(compareBefore,after)){voiceComparison={before:compareBefore,after,side:'after',context:compareKey};syncVoiceComparison()}}
+  voiceStatus('Сэйви: '+notes.join(' · ')+(ac&&ac.state==='running'&&!audio.paused?'. Готово.':'. Настройки готовы — включите музыку для прослушивания.'));
   if(auto&&!liveAuto)$('carLiveAuto').click();
  }
  voiceMotion=requestAnimationFrame(animate);
@@ -11468,6 +11519,8 @@ $('carVoiceMic').onclick=()=>{
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearSoundDiagnostic();stopVoiceSession();cancelVoiceMotion();liveUI()}});
 for(const event of ['pause','ended','emptied','seeking'])audio.addEventListener(event,clearSoundDiagnostic);
+for(const event of ['play','pause'])audio.addEventListener(event,syncVoiceComparison);
+for(const event of ['ended','emptied'])audio.addEventListener(event,clearVoiceComparison);
 garageSelectionHooks.push(()=>{cancelVoiceMotion();stopVoiceSession();liveUI()});
 // Put the assistant beside playback; keep all professional controls intact.
 $('openFile').closest('section').after(livePanel);livePanel.hidden=false;
@@ -11784,7 +11837,7 @@ function syncIntelligence(message){
  $('intelligenceDetail').textContent=on?(intelligenceSnapshot?.personal?'Мой характер звука · ':'Текущая настройка · ')+'Мягкая коррекция · уровень Output под вашим контролем':rec?'Персональная рекомендация доступна':'Можно начать без сохранённых предпочтений';
 }
 function startIntelligence(){
- cancelTastePreview();if(intelligenceActive)return;
+ clearVoiceComparison();cancelTastePreview();if(intelligenceActive)return;
  if(roomTest){syncIntelligence('Сначала завершите акустическое измерение.');return}
  if(!available){syncIntelligence('Web Audio недоступен.');return}
  cancelVoiceMotion();stopLiveAuto(false);
@@ -12165,7 +12218,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  function syncPlayerIcon(){const paused=audio.paused;playButton.innerHTML=labPlayerIcon(paused?'<path d="m8 5 12 7-12 7z"/>':'<path d="M9 5v14m6-14v14"/>')}
  for(const event of ['play','pause','ended'])audio.addEventListener(event,syncPlayerIcon);syncPlayerIcon();
  function syncPlayerQueue(){previousButton.disabled=labFiles.length<1;nextButton.disabled=labFiles.length<2;shuffleButton.disabled=labFiles.length<2;repeatButton.disabled=labFiles.length<1;shuffleButton.setAttribute('aria-pressed',String(labShuffle));repeatButton.setAttribute('aria-pressed',String(labRepeat));queueList.replaceChildren();if(!labFiles.length){const empty=document.createElement('p');empty.className='muted';empty.textContent=window.SEYVEO_MUSIC?.state?.().libraryLoading?'Загрузка моей музыки…':'В Моей музыке пока нет песен. Нажмите +, чтобы открыть файл.';queueList.append(empty);return}labFiles.forEach((f,i)=>{const item=document.createElement('button');item.type='button';const info=labLibraryLabels.get(f)||window.SEYVEO_MUSIC_METADATA?.filenameParts?.(f.name);item.textContent=(i===labFileIndex?'♪  ':'')+(info?.title||f.name)+(info?.artist?' — '+info.artist:'');item.setAttribute('aria-current',i===labFileIndex?'true':'false');item.onclick=()=>loadLabFile(i,true);queueList.append(item)})}
- async function loadLabFile(index,autoplay){const f=labFiles[index];if(!f)return;clearSoundDiagnostic();if(roomTest)cancelRoomTest('Измерение остановлено');audio.pause();if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);audio.src=url;labFileIndex=index;trackName.classList.remove('sv-lab-player-brand');syncLabTrackArtwork();updateLabTrackMetadata(f);trackInfo.textContent=(f.type||'Локальный файл')+' · '+(f.size/1048576).toFixed(1)+' MB';playButton.disabled=!available;engineState.textContent='Файл выбран';$('sayvi').textContent='Сэйви: включите музыку для анализа.';waterRows=[];clipHold=0;updateTime();syncPlayerQueue();if(autoplay&&available)await playButton.onclick()}
+ async function loadLabFile(index,autoplay){const f=labFiles[index];if(!f)return;clearVoiceComparison();clearSoundDiagnostic();if(roomTest)cancelRoomTest('Измерение остановлено');audio.pause();if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);audio.src=url;labFileIndex=index;trackName.classList.remove('sv-lab-player-brand');syncLabTrackArtwork();updateLabTrackMetadata(f);trackInfo.textContent=(f.type||'Локальный файл')+' · '+(f.size/1048576).toFixed(1)+' MB';playButton.disabled=!available;engineState.textContent='Файл выбран';$('sayvi').textContent='Сэйви: включите музыку для анализа.';waterRows=[];clipHold=0;updateTime();syncPlayerQueue();if(autoplay&&available)await playButton.onclick()}
  function labFileKey(f){return JSON.stringify([f.name,f.size,f.lastModified])}
  function refreshLabLibrary(){
   const rows=window.SEYVEO_MUSIC?.recognitionLibrary?.()||[];
@@ -12300,7 +12353,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  headphones:()=>'<ellipse cx="180" cy="104" rx="142" ry="81" fill="url(#svFloor)" stroke="#e0e8ed"/><g filter="url(#svSceneShadow)"><path d="M110 109V87a70 70 0 0 1 140 0v22" fill="none" stroke="#7b8d9b" stroke-width="14" stroke-linecap="round"/><path d="M110 98V87a70 70 0 0 1 140 0v11" fill="none" stroke="#e8eef2" stroke-width="9" stroke-linecap="round"/><rect x="97" y="96" width="37" height="58" rx="15" fill="url(#svCabinet)" stroke="#9caeb9"/><rect x="226" y="96" width="37" height="58" rx="15" fill="url(#svCabinet)" stroke="#9caeb9"/><rect x="116" y="101" width="19" height="48" rx="9" fill="#8d9da8"/><rect x="225" y="101" width="19" height="48" rx="9" fill="#8d9da8"/></g><ellipse cx="180" cy="116" rx="39" ry="49" fill="#f8fbfc" stroke="#d3dfe5"/>'
  };
  const sceneMeta={hifi:['Домашняя акустика','Стереосистема · условная схема, без измерения комнаты'],cinema:['Кинозал','Расширенное стерео · не Dolby Atmos и не независимые каналы'],headphones:['Сцена в наушниках','Стерео · условная визуализация, без измерения слуха и HRTF']};
- function setEnvironmentWorkspace(id,user){cancelTastePreview();clearSoundDiagnostic();
+ function setEnvironmentWorkspace(id,user){clearVoiceComparison();cancelTastePreview();clearSoundDiagnostic();
   const before=workspaceEnvironment;workspaceEnvironment=id;labMain.dataset.environment=id;
   environmentStage.hidden=!sceneMeta[id];labCar.hidden=id!=='car';
   if(sceneMeta[id]){sceneName.textContent=sceneMeta[id][0];sceneCaption.textContent=sceneMeta[id][1];scenePicture.innerHTML='<svg viewBox="0 0 360 194" role="img" aria-label="'+sceneMeta[id][0]+': условная схема"><defs><linearGradient id="svSceneGlass" x2="100%" y2="100%"><stop stop-color="#fff"/><stop offset="1" stop-color="#c5dce5"/></linearGradient><linearGradient id="svCabinet" x2="100%" y2="100%"><stop stop-color="#f8fafb"/><stop offset=".48" stop-color="#bac8d1"/><stop offset="1" stop-color="#8f9fac"/></linearGradient><linearGradient id="svSpeakerFace" x2="0%" y2="100%"><stop stop-color="#8395a2"/><stop offset="1" stop-color="#b0bec7"/></linearGradient><radialGradient id="svCone"><stop stop-color="#dce7ed"/><stop offset=".5" stop-color="#a7bac7"/><stop offset="1" stop-color="#637785"/></radialGradient><linearGradient id="svFloor" x2="0%" y2="100%"><stop stop-color="#fcfefe"/><stop offset="1" stop-color="#e7eef2"/></linearGradient><linearGradient id="svScreen" x2="100%" y2="100%"><stop stop-color="#e4f2f7"/><stop offset="1" stop-color="#9cb8c9"/></linearGradient><linearGradient id="svSeat" x2="0%" y2="100%"><stop stop-color="#f1f5f7"/><stop offset="1" stop-color="#b5c6d0"/></linearGradient><filter id="svSceneShadow" x="-30%" y="-30%" width="170%" height="180%"><feDropShadow dx="1" dy="4" stdDeviation="3" flood-color="#7b96a5" flood-opacity=".20"/></filter></defs>'+sceneArt[id]()+'<g class="sv-scene-waves" fill="none" stroke="#70b5c7" stroke-width="1.5" opacity=".18"><path data-wave="l" d="M90 90Q129 85 168 126"/><path data-wave="r" d="M270 90Q231 85 192 126"/></g></svg>'}
@@ -12782,6 +12835,15 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  intelligenceOptions.append(optionsSummary,intelligenceButtons,personalLabel,$('intelligenceModules'),$('intelligenceDetail'));
  intelligencePanel.append(intelligenceOptions);
  const diagnosticButton=document.createElement('button');diagnosticButton.type='button';diagnosticButton.className='sv-lab-diagnostic-action';diagnosticButton.innerHTML=labPlayerIcon('<path d="M3 12h3l3-7 5 14 3-7h4"/>')+'<span>Проверить звук</span>';diagnosticButton.onclick=showSoundDiagnostic;$('carVoiceStatus').after(diagnosticButton);$('carVoiceStatus').setAttribute('role','status');
+ const comparePanel=document.createElement('section');comparePanel.className='sv-lab-voice-compare';comparePanel.hidden=true;
+ const compareTitle=document.createElement('strong');compareTitle.textContent='Сравнение звучания';
+ const compareCaption=document.createElement('p');compareCaption.textContent='Тот же трек · Output неизменен. Варианты могут различаться по воспринимаемой громкости.';
+ const compareRow=document.createElement('div');compareRow.className='sv-lab-compare-segments';
+ const compareActions=document.createElement('div');compareActions.className='sv-lab-compare-actions';
+ function compareButton(label,action){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=action;return b}
+ const compareBeforeButton=compareButton('До',()=>chooseVoiceComparison('before')),compareAfterButton=compareButton('После',()=>chooseVoiceComparison('after')),compareSaveButton=compareButton('Запомнить',()=>finishVoiceComparison(true));
+ compareRow.append(compareBeforeButton,compareAfterButton);compareActions.append(compareButton('Оставить',()=>finishVoiceComparison(false)),compareSaveButton);comparePanel.append(compareTitle,compareCaption,compareRow,compareActions);diagnosticButton.after(comparePanel);
+ voiceComparisonUI={host:comparePanel,before:compareBeforeButton,after:compareAfterButton,save:compareSaveButton};syncVoiceComparison();
  envMic.setAttribute('aria-label','Общение с Сэйви');envMic.title='Общение с Сэйви';envMic.setAttribute('aria-expanded','false');
  function closeAssistantSheet(restoreFocus=false){assistantSheet.hidden=true;stopVoiceSession();envMic.setAttribute('aria-expanded','false');if(restoreFocus)envMic.focus({preventScroll:true})}
  assistantClose.onclick=()=>closeAssistantSheet(true);
@@ -12811,6 +12873,15 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  .sv-lab-intelligence-options summary{font-size:13px;font-weight:550}
  .sv-lab-assistant-sheet .sv-lab-diagnostic-action{display:inline-flex!important;align-items:center;gap:7px;min-height:44px;padding:0 10px!important;background:transparent!important;border:0!important;box-shadow:none!important;color:#526e83;font-size:12px;border-radius:12px!important}
  .sv-lab-diagnostic-action>svg{width:18px;height:18px;stroke-width:1.55}
+ .sv-lab-voice-compare[hidden]{display:none!important}
+ .sv-lab-voice-compare{padding:10px 0!important;margin:4px 0!important;border:0!important;border-top:1px solid rgba(126,143,158,.18)!important;background:transparent!important;box-shadow:none!important}
+ .sv-lab-voice-compare>strong{font-size:13px;font-weight:550;color:#344651}
+ .sv-lab-voice-compare>p{font-size:11px;line-height:1.4;margin:4px 0 8px;color:#647481}
+ .sv-lab-compare-segments,.sv-lab-compare-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+ .sv-lab-compare-segments{padding:3px;border:1px solid rgba(126,143,158,.18);background:rgba(150,165,180,.08);border-radius:999px}
+ .sv-lab-voice-compare button{min-height:44px!important;border:0!important;border-radius:999px!important;background:transparent!important;box-shadow:none!important;font-size:13px;color:#526e83;padding:0 6px!important}
+ .sv-lab-compare-segments button[aria-pressed=true]{background:rgba(255,255,255,.92)!important;color:#285d8a;font-weight:600}
+ .sv-lab-voice-compare button:disabled{opacity:.42}
  .sv-lab-assistant-sheet #carVoiceStatus{white-space:normal;line-height:1.45;overflow-wrap:anywhere;max-height:none}
  .sv-lab-assistant-sheet .sv-lab-hero .sv-lab-voice{padding:0!important}
  @keyframes svLabChatOpen{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
@@ -13934,7 +14005,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  ['personal','Мой звук','По вашим оценкам',null]];
  function cancelTastePreview(){if(!tastePreview)return;clearTimeout(tasteTimer);const old=tastePreview.old;tastePreview=null;values=old.eq.slice();bypass=old.bypass;protect=old.protect;spatialMode=old.mode;spatialWidth=old.width;spatialEffective=old.effective;refresh();tasteMessage='Предыдущий звук восстановлен.'}
  function applyTasteVariant(original){const p=tastePreview;if(!p)return;const old=p.old;p.original=original;values=(original?old.eq:p.target).slice();bypass=original?old.bypass:false;protect=original?old.protect:true;spatialMode=!original&&p.id==='wide'?'wide':old.mode;spatialWidth=!original&&p.id==='wide'?1.18:old.width;spatialEffective=!original&&p.id==='wide'?1.18:old.effective;refresh()}
- function beginTastePreview(){cancelTastePreview();const p=tasteProfiles.find(x=>x[0]===tasteChoice);if(!p)return;
+ function beginTastePreview(){clearVoiceComparison();cancelTastePreview();const p=tasteProfiles.find(x=>x[0]===tasteChoice);if(!p)return;
  if(roomTest||liveAuto||intelligenceActive||voiceMotion){tasteMessage='Завершите активную автоматическую настройку или измерение.';renderAcousticCheck();return}
  if(!ac||ac.state!=='running'||audio.paused||audio.ended){tasteMessage='Включите музыку в Sound Lab и нажмите «Сравнить».';renderAcousticCheck();return}
  const rec=p[0]==='personal'?memoryRecommendation(soundMemory[memorySlot()]):null;if(p[0]==='personal'&&!rec){tasteMessage='Сначала отметьте понравившееся звучание.';renderAcousticCheck();return}
@@ -14526,7 +14597,7 @@ function tick(t){
 window.addEventListener('resize',()=>{visibleLast=-Infinity;eqDirty=true});
 if(!available){$('engineState').textContent='Web Audio не поддерживается';$('sayvi').textContent='Этот браузер не поддерживает аудиолабораторию.'}refresh();
 function open(){roomPanel.classList.remove('sv-lab-module-open');roomPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','false');refreshLabLibrary();eqDirty=true;visibleLast=-Infinity;visualLast=0;if(!frame)frame=requestAnimationFrame(tick);if(workspaceEnvironment!=='car')setEnvironmentWorkspace('car',false);else setCarView('3d');selectLabPage('pro',false);monitorColumn.scrollTop=0;labScrollSurface().scrollTop=0;showGarageToolbar()}
-function close(){cancelTastePreview();closeRoomSheet(false);openGarageAcousticSection('');garageAcousticMenu.hidden=true;syncAcousticButton();acousticDrag=null;if(!garageCatalogLayer.hidden)closeGarageCatalog();flushGaragePose(activeCarViewer);hideGarageHand();resetGarageToolbar();closeLabHelp();closePlayerExtra();closeAssistantSheet();visibleCanvases.clear();eqDirty=true;resetResonance();syncResonance();cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();stopLiveAuto(false);stopLiveMic();audio.pause();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null}
+function close(){clearVoiceComparison();cancelTastePreview();closeRoomSheet(false);openGarageAcousticSection('');garageAcousticMenu.hidden=true;syncAcousticButton();acousticDrag=null;if(!garageCatalogLayer.hidden)closeGarageCatalog();flushGaragePose(activeCarViewer);hideGarageHand();resetGarageToolbar();closeLabHelp();closePlayerExtra();closeAssistantSheet();visibleCanvases.clear();eqDirty=true;resetResonance();syncResonance();cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();stopLiveAuto(false);stopLiveMic();audio.pause();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null}
 window.addEventListener('pagehide',close);window.addEventListener('pageshow',e=>{if(e.persisted&&isOpen())open()});return {open,close};
 }
 
