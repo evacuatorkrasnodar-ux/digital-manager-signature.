@@ -1,4 +1,4 @@
-/* SEYVEO Liquid Sound V91 · audio-driven living silk, quiet ground reflection · WebGL 1. */
+/* SEYVEO Liquid Sound V92 · audio-driven living silk, quiet ground reflection · WebGL 1. */
 (()=>{'use strict';
 window.SEYVEO_LIQUID_GL={create(mobile){
  const canvas=document.createElement('canvas');
@@ -326,11 +326,25 @@ void main(){
  }
  if(uKind<4.5||uKind>5.5&&uKind<7.5){float shimmer=.5+.5*sin(18.0*x+9.0*v-uMusic.x*12.0);alpha*=1.0+(.12*uMusic.w)*shimmer;}
  // Optional Home silk-only material: faint teal particles and luminous folds on white glass.
- if(uInside>.5||uLightPlayer>.5){
+ if(uInside>.5){
   if(uKind>7.5){float core=gauss(v-.5,.075);float central=1.0-step(8.5,uKind);col=mix(mix(vec3(.12,.72,.72),vec3(.065,.64,.65),central),mix(vec3(.94,1.0,.99),vec3(.48,.97,.94),central),core);alpha*=.36+.55*core+.285*core*central+.112*central*(1.0-core);}
   else if(uMode<.5){col=mix(vec3(.26,.65,.66),vec3(.77,.98,.97),smoothstep(.2,.8,col.r));alpha*=uKind>2.5&&uKind<3.5?.52:.10;}
   else {col=mix(vec3(.20,.53,.55),vec3(.48,.91,.89),smoothstep(.2,.85,col.r));alpha*=.67;}
-  if(uLightPlayer>.5){col=mix(col,vec3(.08,.47,.54),uKind>7.5?.22:.14);alpha*=uKind>7.5?1.18:1.12;}
+ }
+ // Standalone Sayvi on white/transparent surfaces: same player geometry,
+ // but optical teal shading remains readable without a dark backing.
+ if(uLightPlayer>.5){
+  if(uKind>7.5){
+   float core=gauss(v-.5,.085);
+   col=mix(vec3(.12,.57,.62),vec3(.34,.86,.86),core);
+   alpha*=.92;
+  }else if(uMode<.5){
+   col=mix(vec3(.10,.43,.49),vec3(.39,.80,.81),smoothstep(.10,.90,col.g));
+   alpha*=uKind>2.5&&uKind<3.5?.85:.58;
+  }else{
+   col=mix(vec3(.075,.43,.50),vec3(.32,.77,.79),smoothstep(.1,.9,col.r));
+   alpha*=.94;
+  }
  }
  gl_FragColor=vec4(col,clamp(alpha,0.0,1.0));
 }
