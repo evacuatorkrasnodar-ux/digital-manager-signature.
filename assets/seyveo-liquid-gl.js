@@ -1,4 +1,4 @@
-/* SEYVEO Liquid Sound V88 · audio-driven living silk, quiet ground reflection · WebGL 1. */
+/* SEYVEO Liquid Sound V89 · audio-driven living silk, quiet ground reflection · WebGL 1. */
 (()=>{'use strict';
 window.SEYVEO_LIQUID_GL={create(mobile){
  const canvas=document.createElement('canvas');
@@ -28,11 +28,14 @@ float spectrumAt(float u){
 vec2 bez(vec2 a,vec2 b,vec2 c,vec2 d,float t){float q=1.0-t;return q*q*q*a+3.0*q*q*t*b+3.0*q*t*t*c+t*t*t*d;}
 vec3 contour(float k,float u){
  vec2 l=vec2(-.864,.207),r=vec2(.961,-.045),m,c1,c2,c3,c4;float z;
+ // Shared player endpoints rest on the same level; the right tip follows the final FFT band.
+ if(uInside<.5){l.y=.081;r.y=.081-.065*spectrumAt(1.0);}
  // Central ribbon: separate dip, crest and rounded return, traced in sphere-relative coordinates.
  if(k>.5&&k<2.5){
   bool nearEdge=k>1.5;
   // The two lips have distinct endpoints, so the turn has a finite width.
   vec2 leftLip=nearEdge?vec2(-.878,.248):vec2(-.865,.190);
+  if(uInside<.5)leftLip.y=l.y+(nearEdge?.028:-.028);
   vec2 dip=nearEdge?vec2(-.245,.263):vec2(-.245,.085);
   vec2 crest=nearEdge?vec2(.790,-.225):vec2(.790,-.242);
   vec2 dDip=nearEdge?vec2(1.70,0.0):vec2(1.65,-.14);
@@ -46,12 +49,12 @@ vec3 contour(float k,float u){
    float b=sin(PI*t);p.y+=(nearEdge?.070:-.055)*b*b;
   }
   else p=bez(crest,crest+dCrest*(.14/3.0),vec2(.947,-.185),r,(u-.86)/.14);
-  // Player only: level the resting ribbon toward a soft horizontal centerline.
-  // Leave both joining tips, the ribbon width, and FFT displacement intact.
+  // Player only: remove the fixed right-hand crest, not the measured audio motion.
   if(uInside<.5){
-   float levelMix=.62*smoothstep(0.0,.22,u)*(1.0-smoothstep(.80,1.0,u));
-   float centerline=.081+.060*(.5-u);
-   float lip=centerline+(nearEdge?.065:-.065);
+   float levelMix=.74+.20*smoothstep(.70,1.0,u);
+   float centerline=mix(l.y,r.y,smoothstep(.80,1.0,u))+.025*sin(2.0*PI*u);
+   float width=smoothstep(0.0,.14,u)*(1.0-smoothstep(.86,1.0,u));
+   float lip=centerline+(nearEdge?.065:-.065)*width;
    p.y=mix(p.y,lip,levelMix);
   }
   // Both lips share the same displacement, so the adjacent cloth follows the spectrum.
@@ -69,12 +72,12 @@ vec3 contour(float k,float u){
   vec2 center=(l+r)*.5,axis=(r-l)*.5,perp=vec2(axis.y,-axis.x);
   vec2 roundHem=center-axis*cos(PI*u)+perp*sin(PI*u)*(k<.5?1.0:-1.0);
   // A small organic asymmetry, not a rigid circle or the old flattened silhouette.
-  p=mix(roundHem,p,.18);
+  p=mix(roundHem,p,.28);
   float edgeEnvelope=sin(PI*u);
   float phase=uMusic.x,side=k<.5?0.0:1.0;
-  float living=.016*sin(2.0*PI*u-phase*1.35+side*2.1)
-              +.020*uMusic.y*sin(3.0*PI*u-phase*3.0+side*1.6)
-              +.010*uIdle*sin(PI*u+phase*.85+side);
+  float living=.025*sin(2.0*PI*u-phase*1.35+side*2.1)
+              +.032*uMusic.y*sin(3.0*PI*u-phase*3.0+side*1.6)
+              +.014*uIdle*sin(PI*u+phase*.85+side);
   p+=(roundHem-center)*living*edgeEnvelope;
  }
  return vec3(p,z*sin(PI*u));
@@ -184,6 +187,8 @@ void main(){
  p.xy-=vec2(.0485,.081)*(1.0-glass)*(1.0-uInside);
  // Give the living silk and every crease/glow 7% more clearance; the glass stays fixed.
  float scale=.82*mix(.91605,1.0,glass)*(1.0+mix(.015,0.0,glass)*uMusic.y)*(1.0+.020*p.z);
+ // Player only: give the smaller living matter more clearance from the unchanged glass.
+ scale*=1.0-.08*(1.0-glass)*(1.0-uInside);
  // Home only: a gentle six-second breath, synchronized across silk and creases.
  scale*=1.0+uInside*(1.0-glass)*.028*sin(uMusic.x*2.4);
  gl_Position=vec4(scale*vec2(p.x+.012*p.z,-p.y+.012*p.z),p.z*.3,1.0);
