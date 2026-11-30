@@ -13315,7 +13315,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  garageMenuItem(garageImportButton,'Импорт гаража','<path d="M12 16V4m-5 5 5-5 5 5M5 17v4h14v-4"/>');
  garageMenuItem($('carClearLocal'),'Удалить автомобиль','<path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/>',true);
  garageMore.append(garageMoreSummary);garageActions.append(garageMore);garageMenu.hidden=true;garageMenu.classList.add('sv-garage-floating-menu');labRoot.append(garageMenu);
- const garagePickButton=document.createElement('button');garagePickButton.type='button';garagePickButton.className='sv-lab-garage-glyph sv-lab-garage-pick-glyph';garagePickButton.title='Выбрать автомобиль';garagePickButton.setAttribute('aria-label','Выбрать автомобиль');garagePickButton.innerHTML=labPlayerIcon('<path d="M4 10l2-5h12l2 5v8h-3v-2H7v2H4zM4 10h16M7 13h2m6 0h2"/>');garageActions.prepend(garagePickButton);garagePickButton.onclick=()=>openGarageCatalog(true);
+ const garagePickButton=document.createElement('button');garagePickButton.type='button';garagePickButton.className='sv-lab-garage-glyph sv-lab-garage-pick-glyph';garagePickButton.title='Мои автомобили';garagePickButton.setAttribute('aria-label','Мои автомобили');garagePickButton.innerHTML=labPlayerIcon('<path d="M4 10l2-5h12l2 5v8h-3v-2H7v2H4zM4 10h16M7 13h2m6 0h2"/>');garageActions.prepend(garagePickButton);garagePickButton.onclick=()=>openGarageCatalog(true);
 
  
  // R52: pause the curated catalog until premium licensed models are available.
@@ -13326,7 +13326,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  let garageQuickPick=false;
  const garageThumbPrefix='seyveo.garage.thumb.v2.',garageThumbMemory=new Map();let garageThumbRunning=false,garageThumbEpoch=0;const garageThumbFailed=new Set();
  function closeGarageCatalog(){garageCatalogLayer.hidden=true;garageThumbEpoch++;const opener=garageQuickPick&&!garage3d.hidden&&carView==='3d'?garagePickButton:garageMoreSummary;garageQuickPick=false;opener.focus({preventScroll:true})}
- function openGarageCatalog(quick=false){garageQuickPick=quick===true;garageMore.open=false;garageCatalogLayer.classList.toggle('sv-garage-quick-pick',garageQuickPick);garageCatalogLayer.querySelector('h2').textContent=garageQuickPick?'Выбор автомобиля':'Мой гараж';garageThumbFailed.clear();garageCatalogLayer.hidden=false;refreshGarageCollection();catalogClose.focus({preventScroll:true})}
+ function openGarageCatalog(quick=false){garageQuickPick=quick===true;garageMore.open=false;garageCatalogLayer.classList.toggle('sv-garage-quick-pick',garageQuickPick);garageCatalogLayer.querySelector('h2').textContent=garageQuickPick?'Мои автомобили':'Мой гараж';garageThumbFailed.clear();garageCatalogLayer.hidden=false;refreshGarageCollection();catalogClose.focus({preventScroll:true})}
  catalogClose.onclick=closeGarageCatalog;garageCatalogLayer.addEventListener('click',e=>{if(e.target===garageCatalogLayer)closeGarageCatalog()});
  garageCatalogLayer.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();closeGarageCatalog()}});
  catalogImport.onclick=()=>{if(!garageReady||garageBusy)return;closeGarageCatalog();$('carModelFile').click()};
@@ -13396,7 +13396,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  .sv-garage-catalog-empty svg{width:48px;height:48px;opacity:.65}
  .sv-garage-catalog-empty strong{font-size:14px;font-weight:600}
  .sv-garage-catalog-empty p{margin:0;font-size:12px;color:#7a8a97}
- .sv-garage-quick-pick .sv-garage-delete{display:none!important}
+ .sv-garage-quick-pick .sv-garage-delete{touch-action:manipulation}
  .sv-garage-catalog-sheet .sv-garage-catalog-import{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0;font-size:13px;font-weight:550}
  @media(max-width:480px){.sv-garage-catalog-layer{align-items:flex-end;padding:10px 10px max(10px,env(safe-area-inset-bottom))}}
  `;labRoot.append(catalogStyle);
@@ -13468,7 +13468,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  const garageSelectors=document.createElement('div');garageSelectors.className='sv-lab-garage-selectors';
  garageHeading.parentElement.after(garageSelectors);
  garageSelectors.append(garageViewTabs);garageBodyTabs.remove();
- garageMenuItem(garageCollectionButton,'Мой гараж','<path d="M3 10V7l9-4 9 4v14H3V10zm3 11V11h12v10M6 14h12M6 17h12"/>');garageMenu.prepend(garageCollectionButton);
+ garageMenuItem(garageCollectionButton,'Мой гараж','<path d="M3 10V7l9-4 9 4v14H3V10zm3 11V11h12v10M6 14h12M6 17h12"/>');garageMenu.prepend(garageCollectionButton);garageCollectionButton.hidden=true;
  // R67: keep the help and all controls in one compact header row.
  const garageHeader=garageHeading.parentElement;
  garageHeader.classList.add('sv-lab-garage-compact-header');
@@ -14117,7 +14117,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  .sv-garage-thumb-render{position:fixed;top:0;left:0;width:320px;height:180px;min-height:0!important;opacity:.001;pointer-events:none;z-index:0;background:#f3f5f7}
  .sv-garage-preview svg{width:40px;height:40px;color:#8798a8}
  .sv-garage-pick strong{display:flex;align-items:center;justify-content:center;width:calc(100% - 36px);max-width:100%;height:34px;line-height:1.2;overflow:hidden;white-space:normal;overflow-wrap:anywhere;font-size:12px;font-weight:600;color:#30465a;padding:0 3px;box-sizing:border-box}
- .sv-garage-quick-pick .sv-garage-pick strong{width:100%}
+ .sv-garage-quick-pick .sv-garage-pick strong{width:calc(100% - 36px)}
  .sv-garage-catalog-sheet .sv-garage-delete{position:absolute;bottom:3px;right:3px;display:grid;place-items:center;min-width:44px;min-height:44px;width:44px;height:44px;padding:0!important;border:0!important;border-radius:50%;background:transparent!important;box-shadow:none!important;color:#c74753;transform:none!important;transition:opacity .18s ease,color .18s ease;touch-action:manipulation}
  .sv-garage-delete svg{width:19px;height:19px}
  .sv-garage-catalog-sheet .sv-garage-delete:hover,.sv-garage-catalog-sheet .sv-garage-delete:focus-visible{color:#e33143;background:transparent!important;opacity:1}
@@ -14125,7 +14125,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  @media(prefers-reduced-motion:reduce){.sv-garage-catalog-sheet .sv-garage-delete{transition:none}}
  .sv-garage-catalog-sheet .sv-garage-catalog-close{background:transparent!important;border:0!important;box-shadow:none!important}
  .sv-garage-floating-menu{position:fixed;z-index:9999;display:flex;flex-direction:column;gap:1px;box-sizing:border-box;padding:5px;border:1px solid rgba(125,140,156,.22);border-radius:20px;background:rgba(250,251,253,.97);box-shadow:0 6px 24px rgba(30,40,52,.12);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);scrollbar-width:none}
- .sv-garage-floating-menu[hidden],.sv-garage-floating-menu #carRear,.sv-garage-floating-menu button[hidden]{display:none!important}
+  .sv-garage-floating-menu[hidden],.sv-garage-floating-menu #carRear,.sv-garage-floating-menu #carFront,.sv-garage-floating-menu button[hidden]{display:none!important}
  .sv-garage-floating-menu.sv-garage-menu-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}
  .sv-garage-floating-menu .sv-lab-garage-menu-item{display:flex;align-items:center;gap:9px;width:100%;min-width:0;min-height:40px!important;padding:5px 10px!important;border:0!important;border-radius:10px!important;background:transparent!important;box-shadow:none!important;text-align:left;white-space:normal;font-size:13px;font-weight:450;color:#465968}
  .sv-garage-floating-menu .sv-lab-garage-menu-item svg{width:19px;height:19px;flex-shrink:0}
