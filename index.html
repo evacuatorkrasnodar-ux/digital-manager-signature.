@@ -11137,10 +11137,14 @@ let bmwDisplayURL=null;
    if(!current()){abort();return}
    if(typeof v.jumpCameraToGoal==='function')v.jumpCameraToGoal();
    const goal=garageCameraSnapshot(v);
+   // The existing Front camera is 0 degrees; finish in a shallow showroom angle.
+   goal.theta=42*Math.PI/180;goal.phi=77*Math.PI/180;
    if(!Number.isFinite(goal.radius)||goal.radius<=0){stopGarageArrival(v,true);return}
    // Keep the loaded model and its materials; move only the camera.
    v.setAttribute('max-camera-orbit','auto auto 230%');v.setAttribute('interpolation-decay','75');
-   const far={theta:goal.theta-.30,phi:Math.max(.15,Math.min(Math.PI-.15,goal.phi+.10)),radius:goal.radius*1.72};
+   const far={theta:0,phi:75*Math.PI/180,radius:goal.radius*2.15};
+   const near={theta:0,phi:far.phi,radius:goal.radius*1.10};
+   v.cameraTarget='auto auto auto';
    v.cameraOrbit=garageCameraOrbitText(far);
    return Promise.resolve(v.updateComplete).then(()=>{
     if(!current()){abort();return}
@@ -11149,13 +11153,17 @@ let bmwDisplayURL=null;
      if(!current()){abort();return}
      v.style.opacity='1';
      let elapsed=0,previous=null,settled=0;
-     const duration=garageLowPower()?1250:1750;
+     const duration=garageLowPower()?1850:2350,approachShare=.63;
      function step(now){
       if(!current()){abort();return}
       const dt=previous===null?0:Math.min(42,Math.max(0,now-previous));previous=now;
       if(elapsed<duration){
-       elapsed=Math.min(duration,elapsed+dt);const q=garageCameraEase(elapsed/duration),lerp=(x,y)=>x+(y-x)*q;
-       v.cameraOrbit=garageCameraOrbitText({theta:lerp(far.theta,goal.theta),phi:lerp(far.phi,goal.phi),radius:lerp(far.radius,goal.radius)});
+       elapsed=Math.min(duration,elapsed+dt);
+       const p=elapsed/duration,approaching=p<approachShare;
+       const q=garageCameraEase(approaching?p/approachShare:(p-approachShare)/(1-approachShare));
+       const a=approaching?far:near,b=approaching?near:goal,lerp=(x,y)=>x+(y-x)*q;
+       // First a straight-on approach, only then a gentle turn and final parking.
+       v.cameraOrbit=garageCameraOrbitText({theta:lerp(a.theta,b.theta),phi:lerp(a.phi,b.phi),radius:lerp(a.radius,b.radius)});
       }else if((settled+=dt)>=420){stopGarageArrival(v,true);return}
       requestAnimationFrame(step);
      }
