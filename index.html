@@ -13108,7 +13108,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  addLabHeadingHelp(analyserPanel.querySelector('.section-title'),'Анализ сигнала',()=>modeNotes[mode]+' Все показания относятся к цифровому сигналу в браузере, а не к измерениям акустики.');
  $('modeNote').classList.add('sv-lab-help-replaced');
  analyserPanel.querySelector('.row.between>.eyebrow')?.classList.add('sv-lab-help-replaced');
- addLabHeadingHelp(labCar.querySelector('.section-title'),'Автомобильная акустика','Выберите автомобиль, затем 3D или LIVE. Схема показывает условное расположение динамиков и активность цифрового сигнала, а не измеренную акустику салона. Настраивайте звук только на стоянке.');
+ addLabHeadingHelp(labCar.querySelector('.section-title'),'Автомобильная акустика','Выберите автомобиль, затем 3D или LIVE. Полупрозрачный вид и волны показывают условное размещение динамиков и активность цифрового стереосигнала, а не измеренную акустику салона. Прозрачность зависит от материалов модели. Настраивайте звук только на стоянке.');
  // The short schematic label stays visible to prevent confusing the visualization with a measurement.
  addLabHeadingHelp(sceneName,()=>sceneName.textContent,()=>sceneCaption.textContent);
  sceneCaption.classList.add('sv-lab-help-replaced');sceneBadge.classList.add('sv-lab-help-replaced');
@@ -13363,11 +13363,11 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  garageStageWrap.append(liveGarageOverlay,liveGarageCaption);
  const liveGarageNodes=labels.map((label,i)=>{
   const g=document.createElementNS(ns,'g');g.setAttribute('role','button');g.setAttribute('tabindex','0');g.setAttribute('aria-label',label);
-  g.innerHTML='<circle r="19" fill="transparent"/><circle class="sv-garage-live-wave" r="13" fill="none" stroke="#52b4df" stroke-width="1.25"/><circle r="7" fill="#e1f3fc" stroke="#559cc7" stroke-width="1.5"/><circle r="3" fill="#327fab"/>';
+  g.innerHTML='<circle r="19" fill="transparent"/><circle class="sv-garage-live-wave" r="10" fill="none" stroke="#58b8bd" stroke-width="1.05" opacity=".1"/><circle r="5.2" fill="#e7f6f7" stroke="#68aeb8" stroke-width="1.15"/><circle r="2.2" fill="#4298a5"/>';
   const choose=()=>{selectedSpeaker=i;updatePlacement();syncLiveGaragePoints()};g.addEventListener('click',choose);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose()}});
   liveGarageOverlay.append(g);return g;
  });
- const liveGarageSeat=document.createElementNS(ns,'circle');liveGarageSeat.setAttribute('r','6');liveGarageSeat.setAttribute('fill','#fff');liveGarageSeat.setAttribute('stroke','#247acb');liveGarageSeat.setAttribute('stroke-width','2');liveGarageSeat.setAttribute('pointer-events','none');liveGarageOverlay.append(liveGarageSeat);
+ const liveGarageSeat=document.createElementNS(ns,'circle');liveGarageSeat.setAttribute('r','4.5');liveGarageSeat.setAttribute('fill','#fff');liveGarageSeat.setAttribute('stroke','#4b91bd');liveGarageSeat.setAttribute('stroke-width','1.5');liveGarageSeat.setAttribute('pointer-events','none');liveGarageOverlay.append(liveGarageSeat);
  const liveGaragePose=new WeakMap(),liveGarageObserved=new WeakSet();
  function syncGarageLiveVisibility(failed=false){
   const live=carView==='audio',has=!!localCarModels[selectedCar]&&!failed;
@@ -13390,7 +13390,21 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
    liveGarageOverlay.style.width=Math.max(1,width)+'px';liveGarageOverlay.style.height=Math.max(1,height)+'px';
   }catch(e){}
  }
+ function fadeLiveGarageMaterial(state,m,opacity){
+  try{const p=m.pbrMetallicRoughness,old=state.materials.find(x=>x.m===m),factor=old?old.factor:Array.from(p.baseColorFactor),alpha=old?old.alpha:m.getAlphaMode();if(factor.length!==4)return false;if(!old)state.materials.push({m,factor,alpha});m.setAlphaMode('BLEND');p.setBaseColorFactor([factor[0],factor[1],factor[2],Math.min(factor[3],opacity)]);return true}catch(e){return false}
+ }
+ function queueLiveRoofCheck(v){
+  const state=liveGaragePose.get(v);if(!state||state.roofFound||state.roofChecked||carView!=='audio'||typeof v.materialFromPoint!=='function')return;
+  clearTimeout(state.roofTimer);state.roofTimer=setTimeout(()=>{
+   if(v!==activeCarViewer||carView!=='audio'||liveGaragePose.get(v)!==state)return;
+   state.roofChecked=true;
+   try{const r=v.getBoundingClientRect(),x=r.left+r.width*.5,y=r.top+r.height*.5;const m=v.materialFromPoint(x,y),other=v.materialFromPoint(x,y-r.height*.045);if(!m||m!==other||/interior|trim|rubber|tire|tyre|seat|chrome|light|lamp|mirror|dash|brake|wheel/i.test(m.name||''))return;
+    if(fadeLiveGarageMaterial(state,m,.12)){state.roofFound=true;v.style.opacity='.94'}
+   }catch(e){}
+  },250);
+ }
  function restoreLiveGarageMaterials(state){
+  clearTimeout(state.roofTimer);
   for(const entry of state.materials){try{entry.m.pbrMetallicRoughness.setBaseColorFactor(entry.factor);entry.m.setAlphaMode(entry.alpha)}catch(e){}}
   state.materials=[];
  }
@@ -13399,21 +13413,26 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   const live=carView==='audio';let state=liveGaragePose.get(v);
   if(live){
    if(!state){
-    state={materials:[],orbit:v.cameraOrbit,target:v.cameraTarget,fov:v.fieldOfView,rotate:v.hasAttribute('auto-rotate'),controls:v.hasAttribute('camera-controls')};
+    state={materials:[],orbit:v.cameraOrbit,target:v.cameraTarget,fov:v.fieldOfView,maxOrbit:v.getAttribute('max-camera-orbit'),rotate:v.hasAttribute('auto-rotate'),controls:v.hasAttribute('camera-controls'),roofFound:false,roofTimer:0};
     liveGaragePose.set(v,state);
-    // Only clearly named exterior body/roof paint and glazing are changed in memory.
+    // R70: preserve RGB and change only temporary opacity of named exterior materials.
     for(const m of v.model?.materials||[]){
-     if(!/(?:body|car.?paint|exterior.?paint|roof|window|windshield|windscreen|кузов|стекл)/i.test(m.name||'')||/interior|trim|rubber|tire|tyre|seat|chrome|light|lamp/i.test(m.name||''))continue;
-     try{const factor=Array.from(m.pbrMetallicRoughness.baseColorFactor),alpha=m.getAlphaMode();if(factor.length!==4)continue;state.materials.push({m,factor,alpha});m.setAlphaMode('BLEND');m.pbrMetallicRoughness.setBaseColorFactor([factor[0],factor[1],factor[2],Math.min(factor[3],.24)])}catch(e){}
+     const name=m.name||'';
+     if(/interior|trim|rubber|tire|tyre|seat|chrome|light|lamp|mirror|dash|brake|wheel/i.test(name))continue;
+     const roof=/roof|sunroof|panoram|window|windshield|windscreen|glass|стекл|крыш/i.test(name);
+     const body=/body|car.?paint|exterior.?paint|paintwork|bodywork|кузов|^paint$/i.test(name);
+     if(!roof&&!body)continue;
+     if(fadeLiveGarageMaterial(state,m,roof?.10:.44)&&roof)state.roofFound=true;
     }
-    v.style.opacity=state.materials.length?'0.85':'0.52';
-    v.removeAttribute('auto-rotate');v.removeAttribute('camera-controls');v.cameraTarget='auto auto auto';v.fieldOfView='auto';v.cameraOrbit='180deg 0.1deg 100%';
-    if(!liveGarageObserved.has(v)){liveGarageObserved.add(v);v.addEventListener('camera-change',()=>fitLiveGarageOverlay(v))}
+    v.style.opacity=state.materials.length?'0.94':'0.66';
+    v.removeAttribute('auto-rotate');v.removeAttribute('camera-controls');v.cameraTarget='auto auto auto';v.fieldOfView='auto';v.setAttribute('max-camera-orbit','auto auto 140%');v.cameraOrbit='180deg 0.1deg 115%';
+    if(!liveGarageObserved.has(v)){liveGarageObserved.add(v);v.addEventListener('camera-change',()=>{fitLiveGarageOverlay(v);queueLiveRoofCheck(v)})}
+    queueLiveRoofCheck(v);
    }
-   hideGarageHand();liveGarageOverlay.removeAttribute('hidden');liveGarageCaption.hidden=false;syncLiveGaragePoints();requestAnimationFrame(()=>fitLiveGarageOverlay(v));
+   hideGarageHand();liveGarageOverlay.removeAttribute('hidden');liveGarageCaption.hidden=true;syncLiveGaragePoints();requestAnimationFrame(()=>fitLiveGarageOverlay(v));
   }else{
    if(state){
-    restoreLiveGarageMaterials(state);v.style.opacity='';v.cameraTarget=state.target;v.cameraOrbit=state.orbit;v.fieldOfView=state.fov;v.toggleAttribute('auto-rotate',state.rotate);v.toggleAttribute('camera-controls',state.controls);liveGaragePose.delete(v);$('carSpin').setAttribute('aria-pressed',String(state.rotate));
+    restoreLiveGarageMaterials(state);v.style.opacity='';if(state.maxOrbit===null)v.removeAttribute('max-camera-orbit');else v.setAttribute('max-camera-orbit',state.maxOrbit);v.cameraTarget=state.target;v.cameraOrbit=state.orbit;v.fieldOfView=state.fov;v.toggleAttribute('auto-rotate',state.rotate);v.toggleAttribute('camera-controls',state.controls);liveGaragePose.delete(v);$('carSpin').setAttribute('aria-pressed',String(state.rotate));
    }
    liveGarageOverlay.setAttribute('hidden','');liveGarageCaption.hidden=true;
   }
@@ -13424,7 +13443,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  #carLab .sv-garage-live-overlay>g{pointer-events:all;cursor:pointer;outline:none}
  #carLab .sv-garage-live-overlay>g[aria-pressed=true]>circle:nth-child(3),#carLab .sv-garage-live-overlay>g:focus-visible>circle:nth-child(3){stroke:#1265b8;stroke-width:2.5}
  #carLab .sv-garage-live-overlay .sv-garage-live-wave{transition:r .25s ease,opacity .25s ease}
- #carLab .sv-garage-live-caption{position:absolute;left:0;right:0;bottom:8px;z-index:4;color:#41566a;text-align:center;font-size:10px;pointer-events:none}
+ #carLab .sv-garage-live-caption{display:none!important}
  #carLab .sv-lab-garage-stage-wrap[data-garage-mode=live]>.sv-lab-garage-toolbar{display:none!important}
  #carLab .sv-lab-garage-stage-wrap model-viewer{transition:opacity .32s ease}
  @media(prefers-reduced-motion:reduce){#carLab .sv-garage-live-wave,#carLab .sv-lab-garage-stage-wrap model-viewer{transition:none!important}}
@@ -13546,7 +13565,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
 
 
 for(const col of [assistantColumn,monitorColumn,controlColumn])col.addEventListener('scroll',()=>{visibleLast=-Infinity},{passive:true});
-function paintCar(data){const active=!!data;$('carLive').textContent=active?'АКТИВНО':'ОЖИДАНИЕ';function bandPeak(lo,hi){if(!data||!ac)return -Infinity;const step=ac.sampleRate/analyser.fftSize;let m=-Infinity;for(let i=Math.max(1,Math.floor(lo/step));i<=Math.min(data.f.length-1,Math.ceil(hi/step));i++)m=Math.max(m,data.f[i]);return m}const levels={left:active?db(data.lp):-Infinity,right:active?db(data.rp):-Infinity,bass:bandPeak(20,120),high:bandPeak(2500,12000)};for(const k of Object.keys(levels)){const n=levels[k],v=Number.isFinite(n)?clamp((n+60)/60,0,1):0;$('car-'+k).textContent=active?(k==='left'||k==='right'?dbText(n):(Number.isFinite(n)?n.toFixed(1)+' dB':'−∞ dB')):'—';$('car-'+k+'-bar').style.width=(v*100)+'%'}for(const node of speakerNodes){const v=levels[node.dataset.band];node.style.opacity=String(.28+(Number.isFinite(v)?clamp((v+75)/75,0,1)*.72:0))}if(carView==='audio'&&!liveGarageOverlay.hasAttribute('hidden')){syncLiveGaragePoints();const nodes=nodeGroups[garageBase(selectedCar)];liveGarageNodes.forEach((g,i)=>{const level=levels[nodes[i]?.dataset.band],v=Number.isFinite(level)?clamp((level+75)/75,0,1):0;const wave=g.querySelector('.sv-garage-live-wave');wave.setAttribute('r',String(10+v*12));wave.setAttribute('opacity',String(.26+v*.74))})}}
+function paintCar(data){const active=!!data;$('carLive').textContent=active?'АКТИВНО':'ОЖИДАНИЕ';function bandPeak(lo,hi){if(!data||!ac)return -Infinity;const step=ac.sampleRate/analyser.fftSize;let m=-Infinity;for(let i=Math.max(1,Math.floor(lo/step));i<=Math.min(data.f.length-1,Math.ceil(hi/step));i++)m=Math.max(m,data.f[i]);return m}const levels={left:active?db(data.lp):-Infinity,right:active?db(data.rp):-Infinity,bass:bandPeak(20,120),high:bandPeak(2500,12000)};for(const k of Object.keys(levels)){const n=levels[k],v=Number.isFinite(n)?clamp((n+60)/60,0,1):0;$('car-'+k).textContent=active?(k==='left'||k==='right'?dbText(n):(Number.isFinite(n)?n.toFixed(1)+' dB':'−∞ dB')):'—';$('car-'+k+'-bar').style.width=(v*100)+'%'}for(const node of speakerNodes){const v=levels[node.dataset.band];node.style.opacity=String(.28+(Number.isFinite(v)?clamp((v+75)/75,0,1)*.72:0))}if(carView==='audio'&&!liveGarageOverlay.hasAttribute('hidden')){syncLiveGaragePoints();const nodes=nodeGroups[garageBase(selectedCar)];liveGarageNodes.forEach((g,i)=>{const level=levels[nodes[i]?.dataset.band],v=Number.isFinite(level)?clamp((level+75)/75,0,1):0;const wave=g.querySelector('.sv-garage-live-wave');wave.setAttribute('r',String(8+v*15));wave.setAttribute('opacity',String(active?.08+v*.58:.08));g.querySelector('circle:nth-child(3)').setAttribute('fill-opacity',String(active?.55+v*.45:.55))})}}
 
 function updateVisibleCanvases(t){
  if(t-visibleLast<180)return;visibleLast=t;
