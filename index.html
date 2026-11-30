@@ -10851,6 +10851,41 @@ function viewerLibrary(){
 let carRenderToken=0;
 let garageBlockedBlob=false;document.addEventListener('securitypolicyviolation',e=>{if(e.effectiveDirective==='connect-src'&&String(e.blockedURI).startsWith('blob')){garageBlockedBlob=true;if(carView==='3d'&&isOpen())$('car3dCredit').textContent='Локальный сервер блокирует GLB. Обновите проект и перезапустите сервер SEYVEO.'}});
 // Garage: repair the known Sketchfab BMW export in a temporary display copy only.
+
+ // R57: the known Sketchfab X5 export has no rear hatch pane in its Windows mesh.
+ // Add a curved pane only for that coordinate signature, in the temporary display copy.
+ function addBMWRearGlazing(g,bin){
+  const mi=g.materials.findIndex(m=>m.name==='Windows');
+  const mesh=g.meshes.find(m=>m.primitives.some(p=>{const a=g.accessors[p.attributes.POSITION];return p.material===mi&&a?.min&&a?.max&&Math.abs(a.min[0]-45.711)<1&&Math.abs(a.min[1]-176.177)<1&&Math.abs(a.max[1]-432.053)<1&&Math.abs(a.max[2]-159.059)<1}));
+  if(!mesh||g.buffers?.length!==1||g.materials.some(m=>m.name==='SEYVEO rear glazing'))return bin;
+  const cx=128.341,cols=16,rows=8,positions=[],normals=[],indices=[];
+  // Contour measured from the inner rear hatch rim of this model, in model coordinates.
+  const top=[[77.88,459.05,144.32],[86.45,462.29,144.99],[103.73,464.80,145.41],[123.16,465.37,145.67],[128.341,465.45,145.70]];
+  const bottom=[[66.61,479.25,117.68],[72.68,484.55,116.95],[93.71,490.32,116.56],[104.06,491.61,116.56],[128.341,492.52,116.50]];
+  function sample(edge,u){
+   const f=Math.abs(2*u-1),x=cx-(cx-edge[0][0])*f;let a=edge[0],b=edge[edge.length-1];
+   for(let k=1;k<edge.length;k++)if(x<=edge[k][0]){a=edge[k-1];b=edge[k];break}
+   const t=(x-a[0])/(b[0]-a[0]);return [u<=.5?x:2*cx-x,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+  }
+  for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+   const u=i/cols,v=j/rows,a=sample(top,u),b=sample(bottom,u);
+   const arch=Math.sin(Math.PI*u)*Math.sin(Math.PI*v);
+   positions.push(a[0]+(b[0]-a[0])*v,a[1]+(b[1]-a[1])*v+.12+1.15*arch,a[2]+(b[2]-a[2])*v+.25*arch);normals.push(0,0,0);
+  }
+  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const a=j*(cols+1)+i,b=a+1,c=a+cols+1,d=c+1;indices.push(a,b,c,b,d,c)}
+  for(let i=0;i<indices.length;i+=3){const a=indices[i]*3,b=indices[i+1]*3,c=indices[i+2]*3,ux=positions[b]-positions[a],uy=positions[b+1]-positions[a+1],uz=positions[b+2]-positions[a+2],vx=positions[c]-positions[a],vy=positions[c+1]-positions[a+1],vz=positions[c+2]-positions[a+2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;for(const k of [a,b,c]){normals[k]+=nx;normals[k+1]+=ny;normals[k+2]+=nz}}
+  for(let i=0;i<normals.length;i+=3){const len=Math.hypot(normals[i],normals[i+1],normals[i+2])||1;normals[i]/=len;normals[i+1]/=len;normals[i+2]/=len}
+  const blocks=[new Float32Array(positions),new Float32Array(normals),new Uint16Array(indices)],views=[],accessors=[];
+  let offset=(bin.length+3)&~3;
+  const total=offset+blocks.reduce((sum,b)=>sum+b.byteLength,0),out=new Uint8Array((total+3)&~3);out.set(bin);
+  for(let k=0;k<blocks.length;k++){const b=blocks[k];out.set(new Uint8Array(b.buffer),offset);views.push(g.bufferViews.length);g.bufferViews.push({buffer:0,byteOffset:offset,byteLength:b.byteLength,target:k===2?34963:34962});offset+=b.byteLength}
+  const min=[0,1,2].map(k=>Math.min(...positions.filter((_,i)=>i%3===k))),max=[0,1,2].map(k=>Math.max(...positions.filter((_,i)=>i%3===k)));
+  for(let k=0;k<3;k++){accessors.push(g.accessors.length);g.accessors.push({bufferView:views[k],componentType:k===2?5123:5126,count:k===2?indices.length:positions.length/3,type:k===2?'SCALAR':'VEC3',...(k===0?{min,max}:{})})}
+  const material=g.materials.length;g.materials.push({name:'SEYVEO rear glazing',alphaMode:'OPAQUE',doubleSided:true,pbrMetallicRoughness:{baseColorFactor:[1,1,1,1],metallicFactor:0,roughnessFactor:.035},extensions:{KHR_materials_transmission:{transmissionFactor:.94},KHR_materials_ior:{ior:1.5}}});
+  mesh.primitives.push({attributes:{POSITION:accessors[0],NORMAL:accessors[1]},indices:accessors[2],material,mode:4});g.buffers[0].byteLength=out.length;
+  return out;
+ }
+
 async function prepareBMWDisplay(src){
  const original=await fetch(src).then(r=>{if(!r.ok)throw Error('GLB unavailable');return r.arrayBuffer()});
  const dv=new DataView(original);
@@ -10896,8 +10931,12 @@ async function prepareBMWDisplay(src){
   }
  }
  if(coat)g.extensionsUsed=Array.from(new Set([...(g.extensionsUsed||[]),'KHR_materials_clearcoat']));
+ const binOffset=20+n;
+ if(binOffset+8>original.byteLength||dv.getUint32(binOffset+4,true)!==0x004e4942||binOffset+8+dv.getUint32(binOffset,true)!==original.byteLength)return null;
+ const bin=addBMWRearGlazing(g,new Uint8Array(original,binOffset+8,dv.getUint32(binOffset,true)));
  const json=new TextEncoder().encode(JSON.stringify(g)),pad=(4-json.length%4)%4;
- const tail=new Uint8Array(original,20+n),out=new Uint8Array(20+json.length+pad+tail.length),head=new DataView(out.buffer);
+ const tail=new Uint8Array(8+bin.length),tailHead=new DataView(tail.buffer);tailHead.setUint32(0,bin.length,true);tailHead.setUint32(4,0x004e4942,true);tail.set(bin,8);
+ const out=new Uint8Array(20+json.length+pad+tail.length),head=new DataView(out.buffer);
  head.setUint32(0,0x46546c67,true);head.setUint32(4,2,true);head.setUint32(8,out.length,true);head.setUint32(12,json.length+pad,true);head.setUint32(16,0x4e4f534a,true);
  out.set(json,20);out.fill(32,20+json.length,20+json.length+pad);out.set(tail,20+json.length+pad);
  return URL.createObjectURL(new Blob([out],{type:'model/gltf-binary'}));
