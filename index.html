@@ -13910,8 +13910,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  @media(prefers-reduced-motion:reduce){#carLab .sv-garage-live-overlay>g[aria-pressed=true]>.sv-garage-live-wave{animation:none}}
 
  
- /* R75: edge-to-edge LIVE canvas; keep showroom 3D and settings sheet unchanged. */
- #carLab.panel:not(.sv-lab-garage-is-3d){border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:0 2px!important}
+ /* R75: use the shared outer panel frame in both modes; only the LIVE canvas is frameless. */
  #carLab:not(.sv-lab-garage-is-3d) #car3dPanel{border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;margin:0!important}
  #carLab .sv-lab-garage-stage-wrap[data-garage-mode=live]{padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
  #carLab .sv-lab-garage-stage-wrap[data-garage-mode=live] #car3dFrame{height:clamp(270px,37vh,365px)!important;width:100%!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
