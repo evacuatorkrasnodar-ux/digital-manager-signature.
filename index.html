@@ -12287,10 +12287,10 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  syncLabTrackArtwork();
  function layoutLabHeader(){
   const w=labTransport.clientWidth;if(!w)return;
-  const hasBrand=labTop.classList.contains('sv-lab-player-with-brand');const compact=w<(hasBrand?980:620),narrow=w<360;
+  const hasBrand=labTop.classList.contains('sv-lab-player-with-brand');const compact=window.matchMedia('(max-width:767px)').matches||w<(hasBrand?980:620),narrow=w<360;
   const inline=compact?(narrow?[playButton,nextButton,queueButton]:[previousButton,playButton,nextButton,queueButton]):[shuffleButton,previousButton,playButton,nextButton,repeatButton,fileButton,volumeButton,queueButton];
   const extra=compact?[shuffleButton,...(narrow?[previousButton]:[]),repeatButton,fileButton,volumeButton]:[];
-  if(inline.some((node,i)=>rightGroup.children[i]!==node)||rightGroup.children.length!==inline.length){rightGroup.append(...inline);labMoreActions.append(...extra)}
+  if(inline.some((node,i)=>rightGroup.children[i]!==node)||rightGroup.children.length!==inline.length||extra.some((node,i)=>labMoreActions.children[i]!==node)||labMoreActions.children.length!==extra.length){rightGroup.replaceChildren(...inline);labMoreActions.replaceChildren(...extra)}
   labMoreActions.hidden=!compact;
   labTop.classList.toggle('sv-lab-player-compact',compact);
   labTop.classList.toggle('sv-lab-player-narrow',narrow);
@@ -12555,7 +12555,9 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  const bottomStack=document.createElement('div');bottomStack.className='sv-lab-bottom-stack';
  labTop.classList.add('sv-lab-bottom-player');
  const settingsDock=document.createElement('nav');settingsDock.className='sv-lab-settings-dock';settingsDock.setAttribute('aria-label','Настройки Sound Lab');
- bottomStack.append(labTop,settingsDock);labScroll.after(bottomStack);
+ const bottomDockRow=document.createElement('div');bottomDockRow.className='sv-lab-bottom-dock-row';
+ bottomDockRow.append(settingsDock,envMic);
+ bottomStack.append(labTop,bottomDockRow);labScroll.after(bottomStack);
  const profileSection=$('profiles').closest('section');controlColumn.insertBefore(profileSection,labFooter);
  const settingSpecs=[
   ['eq','EQ','<path d="M5 4v16m7-16v16m7-16v16"/><circle cx="5" cy="8" r="2" fill="white"/><circle cx="12" cy="15" r="2" fill="white"/><circle cx="19" cy="11" r="2" fill="white"/>',labEQ],
@@ -12681,6 +12683,26 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player.sv-lab-player-with-brand .sv-lab-fixed-brand span:last-child{font-size:10px;line-height:1.2}
  `;labRoot.append(r33Style);
  placeLabBrand();
+ // R34: Sayvi at the right of the bottom settings dock; phone transport keeps only essential controls.
+ const r34Style=document.createElement('style');r34Style.textContent=`
+ .sv-lab-dock-slot.sv-lab-top-environment .sv-lab-env-dock{grid-template-columns:minmax(0,1fr)!important;gap:0!important}
+ .sv-lab-bottom-dock-row{display:grid;grid-template-columns:minmax(0,1fr) 60px;align-items:center;gap:8px;min-width:0;pointer-events:none}
+ .sv-lab-bottom-dock-row>.sv-lab-settings-dock{min-width:0}
+ .sv-lab-bottom-dock-row>.sv-lab-sayvi-entry{
+  display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  box-sizing:border-box;width:60px!important;height:60px!important;min-width:60px!important;min-height:60px!important;
+  padding:0!important;margin:0!important;border-radius:50%!important;transform:none!important;pointer-events:auto;
+  color:#57636b;background:var(--sv-silver-dock-face)!important;background-image:var(--sv-silver-dock-glint)!important;
+  border:var(--sv-silver-dock-edge)!important;box-shadow:var(--sv-silver-dock-shadow)!important;
+  -webkit-backdrop-filter:var(--sv-silver-dock-filter)!important;backdrop-filter:var(--sv-silver-dock-filter)!important;
+ }
+ .sv-lab-bottom-dock-row>.sv-lab-sayvi-entry>.sv-lab-sayvi-logo{display:block;width:36px;height:36px;flex:0 0 36px;object-fit:contain;background:none!important;border:0!important;box-shadow:none!important;pointer-events:none;margin:-3px 0 -2px}
+ .sv-lab-bottom-dock-row>.sv-lab-sayvi-entry>span{font-size:10px;font-weight:550;letter-spacing:-.03em;line-height:1.05;color:#27323b}
+ .sv-lab-bottom-dock-row>.sv-lab-sayvi-entry[aria-expanded=true]{outline:1px solid rgba(36,99,165,.35);outline-offset:-2px}
+ .sv-lab-assistant-sheet{top:auto;bottom:calc(var(--sv-lab-dock-clearance) + 4px);transform-origin:bottom right}
+ @media(max-width:767px){.sv-lab-bottom-dock-row{gap:5px}}
+ @media(max-width:355px){.sv-lab-bottom-dock-row{grid-template-columns:minmax(0,1fr) 52px}.sv-lab-bottom-dock-row>.sv-lab-sayvi-entry{width:52px!important;min-width:52px!important;height:52px!important;min-height:52px!important}.sv-lab-bottom-dock-row>.sv-lab-sayvi-entry>.sv-lab-sayvi-logo{width:30px;height:30px;flex-basis:30px}.sv-lab-setting-tab>span{font-size:8px}}
+ `;labRoot.append(r34Style);
 
 
 
