@@ -14366,7 +14366,8 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  function garageCameraEase(t){return t*t*t*(t*(t*6-15)+10)}
  function garageOverheadRadius(v,pose){
   const d=v.getDimensions(),aspect=Math.max(.4,v.clientWidth/Math.max(1,v.clientHeight));
-  const vertical=Math.max(d.z/.96,d.x/(aspect*.54));
+  const sceneH=Math.max(1,garageStageWrap.clientHeight),renderH=Math.max(sceneH,v.clientHeight);
+  const vertical=Math.max(d.z/.96*renderH/sceneH,d.x/(aspect*.54));
   const radius=vertical/(2*Math.tan(pose.fov*Math.PI/360))+Math.max(0,d.y*.38);
   return Number.isFinite(radius)&&radius>0?radius:pose.radius;
  }
@@ -14746,14 +14747,28 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  #carLab .sv-lab-garage-stage-wrap[data-garage-mode=live].sv-live-model-ready{--sv-live-lift:10px;margin-bottom:0!important}
  /* R94: extend the real WebGL viewport to the card edges, not just its background. */
  #carLab .sv-lab-garage-stage-wrap #car3dFrame,
- #carLab .sv-lab-garage-stage-wrap[data-garage-mode=live] #car3dFrame{position:absolute!important;inset:-10px!important;width:calc(100% + 20px)!important;height:calc(100% + 20px)!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;overflow:visible!important;background:transparent!important;box-shadow:none!important}
+ #carLab .sv-lab-garage-stage-wrap[data-garage-mode=live] #car3dFrame{position:absolute!important;inset:-10px -10px calc(-1 * var(--sv-garage-underlay)) -10px!important;width:calc(100% + 20px)!important;height:calc(100% + 10px + var(--sv-garage-underlay))!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;overflow:visible!important;background:transparent!important;box-shadow:none!important}
+ /* R97: continuous real model behind the controls, in both modes. Keep the existing layout height. */
+ #carLab{--sv-garage-underlay:74px}
+ #carLab .sv-lab-garage-stage-wrap{z-index:1}
+ #carLab .sv-lab-garage-compact-header{position:relative;z-index:2;background:transparent!important;pointer-events:none}
+ #carLab .sv-lab-garage-compact-header button,#carLab .sv-lab-garage-compact-header .sv-lab-garage-segment{pointer-events:auto}
+ #carLab .sv-lab-garage-compact-header .sv-lab-garage-segment,
+ #carLab.sv-lab-garage-is-3d .sv-lab-garage-compact-header .sv-lab-garage-segment{background:rgba(255,255,255,.28)!important;border-color:rgba(126,149,169,.36)!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+ #carLab .sv-lab-garage-compact-header .sv-lab-garage-segment button[aria-pressed=true],
+ #carLab.sv-lab-garage-is-3d .sv-lab-garage-compact-header .sv-lab-garage-segment button[aria-pressed=true]{background:rgba(184,216,243,.87)!important;color:#105ca5!important}
+ #carLab .sv-lab-garage-compact-header>button{color:#405a6e!important;text-shadow:0 0 3px #fff,0 0 8px #fff}
+ #carLab .sv-lab-garage-compact-header>button>svg{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 4px #fff9)}
+ #carLab .sv-lab-garage-stage-wrap #car3dFrame model-viewer{-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 96%,transparent 100%);mask-image:linear-gradient(to bottom,#000 0%,#000 96%,transparent 100%)}
+ #carLab .sv-acoustic-quick,#carLab .sv-acoustic-menu{position:relative;z-index:3}
+
  #carLab .sv-lab-garage-stage-wrap #car3dFrame model-viewer{transform:none!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
  /* R96: no native loading stripe over the seamless showroom during the entrance. */
  #carLab #car3dFrame model-viewer::part(default-progress-bar){display:none!important;opacity:0!important}
  #carLab #car3dFrame model-viewer::part(default-progress-mask){display:none!important;opacity:0!important}
  #carLab #car3dFrame model-viewer>[slot="progress-bar"]{display:none!important}
 
- #carLab .sv-live-model-ready[data-garage-mode=live] .sv-garage-live-overlay{top:50%}
+ #carLab .sv-live-model-ready[data-garage-mode=live] .sv-garage-live-overlay{top:calc(50% + (var(--sv-garage-underlay) - 10px)/2)}
  .sv-lab-car-room-only.sv-lab-disclosure{padding:0!important;overflow:hidden;border-radius:20px!important;margin:8px 0!important}
  .sv-lab-car-room-only.sv-lab-disclosure>.sv-lab-module-toggle{display:flex!important;align-items:center;width:100%;gap:12px;padding:12px!important;background:transparent!important;border:0!important;border-radius:20px!important;text-align:left;min-height:64px!important;color:#4b6176;box-shadow:none!important}
  .sv-lab-car-room-only .sv-lab-module-icon{width:44px;height:44px;flex:0 0 44px;border-radius:50%;display:grid;place-items:center;background:rgba(121,142,163,.09)}
