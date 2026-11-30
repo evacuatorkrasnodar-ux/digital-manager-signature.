@@ -11081,7 +11081,7 @@ const local=localCarModels[selectedCar];if(local){$('carClearLocal').hidden=fals
 const empty=document.createElement('div');empty.className='car-photo-error';empty.textContent='Гараж пуст · добавьте автомобиль GLB';host.append(empty)}
 function setCarView(view){if(view!=='3d'&&view!=='audio')return;const changed=carView!==view;if(changed&&carView==='3d')flushGaragePose(activeCarViewer);carView=view;syncGarageLiveVisibility();if($('carPositionPanel'))$('carPositionPanel').hidden=view==='3d';if($('carCrossoverPanel'))$('carCrossoverPanel').hidden=view==='3d';$('carView3d').setAttribute('aria-pressed',String(view==='3d'));$('carViewAudio').setAttribute('aria-pressed',String(view==='audio'));syncGarageCompactView();syncGarageAcousticMenu();if(activeCarViewer?.loaded&&activeCarViewer.isConnected){syncGarageLiveViewer(activeCarViewer);if(view==='3d')showGarageToolbar()}else renderCar3d()}
 $('carView3d').onclick=()=>setCarView('3d');$('carViewAudio').onclick=()=>setCarView('audio');
-$('carTop').onclick=()=>{if(activeCarViewer)activeCarViewer.cameraOrbit='0deg 0deg auto'};$('carFront').onclick=()=>{if(activeCarViewer)activeCarViewer.cameraOrbit='0deg 75deg auto'};$('carRear').onclick=()=>{if(activeCarViewer)activeCarViewer.cameraOrbit='180deg 75deg auto'};$('carSpin').onclick=()=>{if(!activeCarViewer)return;const on=!activeCarViewer.hasAttribute('auto-rotate');activeCarViewer.toggleAttribute('auto-rotate',on);$('carSpin').setAttribute('aria-pressed',String(on))};$('carResetView').onclick=()=>{if(activeCarViewer){applyGarageShowroomCamera(activeCarViewer)}};
+$('carTop').onclick=()=>{if(activeCarViewer)activeCarViewer.cameraOrbit='0deg 0deg auto'};$('carFront').onclick=()=>{if(activeCarViewer)activeCarViewer.cameraOrbit='0deg 75deg auto'};$('carRear').onclick=()=>{if(activeCarViewer)activeCarViewer.cameraOrbit='180deg 75deg auto'};$('carSpin').onclick=()=>{if(!activeCarViewer)return;const on=!activeCarViewer.hasAttribute('auto-rotate');activeCarViewer.toggleAttribute('auto-rotate',on);$('carSpin').setAttribute('aria-pressed',String(on))};$('carResetView').onclick=()=>{if(activeCarViewer){applyGarageShowroomCamera(activeCarViewer);captureGarageThumb(activeCarViewer,selectedCar,carRenderToken,true)}};
 // Transfer exact local Garage files between devices without publishing or re-encoding them.
 const garageExportButton=document.createElement('button'),garageImportButton=document.createElement('button'),garageTransferInput=document.createElement('input');
 garageExportButton.type=garageImportButton.type='button';garageExportButton.textContent='Сохранить гараж';garageImportButton.textContent='Перенести гараж';garageTransferInput.type='file';garageTransferInput.accept='.seyveo-garage,application/octet-stream';garageTransferInput.hidden=true;
@@ -13314,7 +13314,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  garageMenuItem(garageExportButton,'Экспорт гаража','<path d="M12 3v12m-5-5 5 5 5-5M5 17v4h14v-4"/>');
  garageMenuItem(garageImportButton,'Импорт гаража','<path d="M12 16V4m-5 5 5-5 5 5M5 17v4h14v-4"/>');
  garageMenuItem($('carClearLocal'),'Удалить автомобиль','<path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/>',true);
- garageMore.append(garageMoreSummary,garageMenu);garageActions.append(garageMore);
+ garageMore.append(garageMoreSummary);garageActions.append(garageMore);garageMenu.hidden=true;garageMenu.classList.add('sv-garage-floating-menu');labRoot.append(garageMenu);
  const garagePickButton=document.createElement('button');garagePickButton.type='button';garagePickButton.className='sv-lab-garage-glyph sv-lab-garage-pick-glyph';garagePickButton.title='Выбрать автомобиль';garagePickButton.setAttribute('aria-label','Выбрать автомобиль');garagePickButton.innerHTML=labPlayerIcon('<path d="M4 10l2-5h12l2 5v8h-3v-2H7v2H4zM4 10h16M7 13h2m6 0h2"/>');garageActions.prepend(garagePickButton);garagePickButton.onclick=()=>openGarageCatalog(true);
 
  
@@ -13336,13 +13336,13 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
    const tile=document.createElement('div');tile.className='sv-garage-tile';const button=document.createElement('button');button.type='button';button.className='sv-garage-pick';button.dataset.carModel=id;button.setAttribute('aria-pressed',String(id===selectedCar));
    const preview=document.createElement('div');preview.className='sv-garage-preview';let image;try{image=localStorage.getItem('seyveo.garage.thumb.'+id)}catch(e){}
    if(image&&/^data:image\/(webp|png|jpeg);base64,/.test(image)){const img=document.createElement('img');img.src=image;img.alt='';preview.append(img)}else preview.innerHTML=labPlayerIcon('<path d="M3 16v-4l3-1 3-4h7l4 4 1 1v4h-2m-12 0H5"/><circle cx="8" cy="16" r="2"/><circle cx="17" cy="16" r="2"/>');
-   const name=document.createElement('strong');name.textContent=carModels[id].name;name.title=carModels[id].name;button.append(preview,name);button.onclick=()=>{const mode=garageQuickPick?carView:'3d';selectGarageCar(id);setCarView(mode);closeGarageCatalog()};
+   const name=document.createElement('strong');const fullName=carModels[id].name;name.textContent=/\bbmw\s+m8\b/i.test(fullName)?'BMW M8 Coupé':/\baudi\s+rs7\b/i.test(fullName)?'Audi RS7 Sportback':fullName;name.title=fullName;button.setAttribute('aria-label',fullName);button.append(preview,name);button.onclick=()=>{const mode=garageQuickPick?carView:'3d';selectGarageCar(id);setCarView(mode);closeGarageCatalog()};
    const del=document.createElement('button');del.type='button';del.className='sv-garage-delete';del.setAttribute('aria-label','Удалить '+carModels[id].name);del.title='Удалить автомобиль';del.innerHTML=labPlayerIcon('<path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/>');del.onclick=()=>deleteGarageCar(id);tile.append(button,del);grid.append(tile);
   }
   if(!ids.length&&garageReady){const empty=document.createElement('p');empty.className='muted';empty.textContent='Добавьте первый автомобиль.';grid.append(empty)}
  }
- function captureGarageThumb(viewer,id,token){
-  try{if(localStorage.getItem('seyveo.garage.thumb.'+id))return}catch(e){}
+ function captureGarageThumb(viewer,id,token,force=false){
+  try{if(!force&&localStorage.getItem('seyveo.garage.thumb.'+id))return}catch(e){}
   setTimeout(()=>{if(token!==carRenderToken||viewer!==activeCarViewer||!viewer.isConnected||typeof viewer.toDataURL!=='function')return;
    try{const img=new Image();img.onload=()=>{if(!localCarModels[id])return;try{const canvas=document.createElement('canvas');canvas.width=320;canvas.height=180;const ctx=canvas.getContext('2d');const scale=Math.min(320/img.width,180/img.height);ctx.fillStyle='#f5f7f9';ctx.fillRect(0,0,320,180);ctx.drawImage(img,(320-img.width*scale)/2,(180-img.height*scale)/2,img.width*scale,img.height*scale);localStorage.setItem('seyveo.garage.thumb.'+id,canvas.toDataURL('image/webp',.72));if(!garageCatalogLayer.hidden)refreshGarageCollection()}catch(e){}};img.src=viewer.toDataURL('image/png')}catch(e){}
   },900);
@@ -13391,7 +13391,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
 
  }
  new MutationObserver(syncGarageCredit).observe(garageCreditNode,{childList:true,subtree:true,characterData:true});syncGarageCredit();
- labRoot.addEventListener('click',e=>{if(garageMore.open&&!e.composedPath().includes(garageMore))garageMore.open=false});
+ labRoot.addEventListener('click',e=>{if(garageMore.open&&!e.composedPath().includes(garageMore)&&!e.composedPath().includes(garageMenu))garageMore.open=false});
  labRoot.addEventListener('keydown',e=>{if(e.key==='Escape'&&garageMore.open){e.preventDefault();e.stopPropagation();garageMore.open=false;garageMoreSummary.focus()}});
  const r39Style=document.createElement('style');r39Style.textContent=`
  #carLab .sv-lab-garage-toolbar{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:nowrap;margin:6px auto!important;padding:2px 6px;border-radius:999px;width:max-content;max-width:100%;background:var(--sv-silver-dock-face);background-image:var(--sv-silver-dock-glint);border:var(--sv-silver-dock-edge);box-shadow:var(--sv-silver-dock-shadow);-webkit-backdrop-filter:var(--sv-silver-dock-filter);backdrop-filter:var(--sv-silver-dock-filter)}
@@ -14013,17 +14013,16 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  garageStageWrap.addEventListener('keydown',e=>{if(e.target===garageStageWrap&&(e.key==='Enter'||e.key===' ')){e.preventDefault();showGarageToolbar();garageMoreSummary.focus({preventScroll:true})}});
  function positionGarageMenu(){
   if(!garageMore.open)return;
-  const host=labRoot.host.getBoundingClientRect(),scroll=labScroll.getBoundingClientRect(),toolbar=garageActions.getBoundingClientRect();
-  const top=Math.max(host.top+8,scroll.top+8),bottom=Math.min(host.bottom-8,scroll.bottom-8,bottomStack.getBoundingClientRect().top-6);
-  const left=Math.max(host.left+8,scroll.left+8),right=Math.min(host.right-8,scroll.right-8),available=Math.max(0,bottom-top);
+  const host=labRoot.host.getBoundingClientRect(),anchor=garageMoreSummary.getBoundingClientRect();
+  const top=Math.max(8,host.top+8),bottom=Math.min(window.innerHeight-8,host.bottom-8),left=Math.max(8,host.left+8),right=Math.min(window.innerWidth-8,host.right-8),available=Math.max(0,bottom-top);
   garageMenu.classList.remove('sv-garage-menu-columns');garageMenu.style.width=Math.max(0,Math.min(250,right-left))+'px';garageMenu.style.maxHeight='none';garageMenu.style.overflow='visible';
   if(garageMenu.offsetHeight>available&&right-left>=280){garageMenu.classList.add('sv-garage-menu-columns');garageMenu.style.width=Math.min(340,right-left)+'px'}
   const h=garageMenu.offsetHeight,w=garageMenu.offsetWidth;
-  const y=toolbar.top-h-6>=top?toolbar.top-h-6:toolbar.bottom+h+6<=bottom?toolbar.bottom+6:Math.max(top,Math.min(toolbar.top-h-6,bottom-h));
-  garageMenu.style.top=(y-toolbar.top)+'px';garageMenu.style.bottom='auto';garageMenu.style.left=(Math.max(left,Math.min(right-w,toolbar.right-w))-toolbar.left)+'px';garageMenu.style.right='auto';
+  const y=anchor.top-h-8>=top?anchor.top-h-8:anchor.bottom+h+8<=bottom?anchor.bottom+8:Math.max(top,Math.min(anchor.top-h-8,bottom-h));
+  garageMenu.style.top=y+'px';garageMenu.style.bottom='auto';garageMenu.style.left=Math.max(left,Math.min(right-w,anchor.right-w))+'px';garageMenu.style.right='auto';
   if(h>available&&available>0){garageMenu.style.maxHeight=available+'px';garageMenu.style.overflow='auto'}
  }
- garageMore.addEventListener('toggle',()=>{garageStageWrap.classList.toggle('sv-garage-menu-open',garageMore.open);showGarageToolbar();if(garageMore.open){positionGarageMenu();requestAnimationFrame(positionGarageMenu)}});
+ garageMore.addEventListener('toggle',()=>{garageStageWrap.classList.toggle('sv-garage-menu-open',garageMore.open);garageMenu.hidden=!garageMore.open;garageMoreSummary.setAttribute('aria-expanded',String(garageMore.open));showGarageToolbar();if(garageMore.open){positionGarageMenu();requestAnimationFrame(positionGarageMenu)}});
  window.addEventListener('resize',positionGarageMenu,{passive:true});
  for(const node of [labScroll,assistantColumn,monitorColumn,controlColumn])node.addEventListener('scroll',positionGarageMenu,{passive:true});
  garageMenu.addEventListener('click',e=>{if(e.target.closest('button:not(:disabled)'))garageMore.open=false});
@@ -14076,19 +14075,26 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  .sv-garage-count{font-size:12px;color:#718096;margin:6px 0 12px}
  .sv-garage-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;overflow:auto;min-height:0;padding:3px}
  .sv-garage-tile{position:relative;min-width:0}
- .sv-garage-catalog-sheet .sv-garage-pick{display:flex;flex-direction:column;align-items:flex-start;width:100%;padding:8px!important;gap:4px;background:rgba(255,255,255,.92);border:1px solid #e1e7ed;border-radius:16px;text-align:left;overflow:hidden}
+ .sv-garage-catalog-sheet .sv-garage-pick{display:flex;flex-direction:column;align-items:stretch;width:100%;padding:7px!important;gap:3px;background:rgba(255,255,255,.92);border:1px solid #e1e7ed;border-radius:16px;text-align:center;overflow:hidden;box-sizing:border-box;box-shadow:none!important;transform:none!important}
  .sv-garage-pick[aria-pressed=true]{border-color:#9bbbd8!important;background:#f0f6fc!important}
- .sv-garage-preview{width:100%;aspect-ratio:16/9;display:grid;place-items:center;overflow:hidden;border-radius:10px;background:#edf1f5}
- .sv-garage-preview img{width:100%;height:100%;object-fit:contain}
+ .sv-garage-preview{width:100%;aspect-ratio:16/9;display:grid;place-items:center;overflow:hidden;border-radius:11px;background:#f3f5f7}
+ .sv-garage-preview img{width:100%;height:100%;object-fit:contain;object-position:center;display:block}
  .sv-garage-preview svg{width:40px;height:40px;color:#8798a8}
- .sv-garage-pick strong{display:block;width:calc(100% - 44px);max-width:100%;min-height:44px;line-height:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600;color:#30465a;padding-left:4px}
+ .sv-garage-pick strong{display:flex;align-items:center;justify-content:center;width:calc(100% - 36px);max-width:100%;height:34px;line-height:1.2;overflow:hidden;white-space:normal;overflow-wrap:anywhere;font-size:12px;font-weight:600;color:#30465a;padding:0 3px;box-sizing:border-box}
  .sv-garage-quick-pick .sv-garage-pick strong{width:100%}
- .sv-garage-catalog-sheet .sv-garage-delete{position:absolute;bottom:8px;right:8px;display:grid;place-items:center;min-width:44px;min-height:44px;width:44px;height:44px;padding:0!important;border:0!important;border-radius:50%;background:transparent!important;box-shadow:none!important;color:#c74753;transform:none!important;transition:opacity .18s ease,color .18s ease;touch-action:manipulation}
+ .sv-garage-catalog-sheet .sv-garage-delete{position:absolute;bottom:3px;right:3px;display:grid;place-items:center;min-width:44px;min-height:44px;width:44px;height:44px;padding:0!important;border:0!important;border-radius:50%;background:transparent!important;box-shadow:none!important;color:#c74753;transform:none!important;transition:opacity .18s ease,color .18s ease;touch-action:manipulation}
  .sv-garage-delete svg{width:19px;height:19px}
  .sv-garage-catalog-sheet .sv-garage-delete:hover,.sv-garage-catalog-sheet .sv-garage-delete:focus-visible{color:#e33143;background:transparent!important;opacity:1}
  @media(hover:hover) and (pointer:fine){.sv-garage-catalog-sheet .sv-garage-delete{opacity:0}.sv-garage-tile:hover .sv-garage-delete,.sv-garage-tile:focus-within .sv-garage-delete{opacity:1}}
  @media(prefers-reduced-motion:reduce){.sv-garage-catalog-sheet .sv-garage-delete{transition:none}}
  .sv-garage-catalog-sheet .sv-garage-catalog-close{background:transparent!important;border:0!important;box-shadow:none!important}
+ .sv-garage-floating-menu{position:fixed;z-index:9999;display:flex;flex-direction:column;gap:1px;box-sizing:border-box;padding:5px;border:1px solid rgba(125,140,156,.22);border-radius:20px;background:rgba(250,251,253,.97);box-shadow:0 6px 24px rgba(30,40,52,.12);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);scrollbar-width:none}
+ .sv-garage-floating-menu[hidden],.sv-garage-floating-menu #carRear,.sv-garage-floating-menu button[hidden]{display:none!important}
+ .sv-garage-floating-menu.sv-garage-menu-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}
+ .sv-garage-floating-menu .sv-lab-garage-menu-item{display:flex;align-items:center;gap:9px;width:100%;min-width:0;min-height:40px!important;padding:5px 10px!important;border:0!important;border-radius:10px!important;background:transparent!important;box-shadow:none!important;text-align:left;white-space:normal;font-size:13px;font-weight:450;color:#465968}
+ .sv-garage-floating-menu .sv-lab-garage-menu-item svg{width:19px;height:19px;flex-shrink:0}
+ .sv-garage-floating-menu .sv-lab-garage-danger{color:#b84b48}
+ @media(hover:hover){.sv-garage-floating-menu .sv-lab-garage-menu-item:hover{background:rgba(125,140,156,.09)!important}}
  @media(min-width:650px){.sv-garage-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
  `;labRoot.append(garageGridStyle);
  $('carLocal').disabled=garageImportButton.disabled=garageExportButton.disabled=true;
