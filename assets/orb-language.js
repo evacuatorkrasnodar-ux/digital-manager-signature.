@@ -102,7 +102,8 @@
   };
  }
  const silenceSpectrum=new Float32Array(8);
- const playerSpectrum=new Float32Array(8),homeSpectrum=new Float32Array(8);
+ const playerSpectrum=new Float32Array(8),homeSpectrum=new Float32Array(8),liveOutputSpectrum=new Float32Array(8);
+ let liveOutputLast=-Infinity,liveOutputValid=false;
  function updateSilkSpectrum(target,data,time,dt,amount){
   const spectrum=data?.silkSpectrum;
   const index=spectrum?.length?clamp(time/RHYTHM_STEP,0,spectrum.length/8-1):0;
@@ -296,7 +297,7 @@
   if(liquidGPU){try{liquidGPU.dispose?.()}catch{}liquidGPU=null}
   liquidGPUAttempted=false;resetLiquidTiming();liquidClock=-1;liquidSlowFrames=0;liquidAmbientLast=0;liquidRenderCost=0;
   if(liquidSize){liquidCanvas.width=liquidCanvas.height=1;liquidSize=0;liquidGradient=null}
-  liquidEnergy.fill(0);playerSpectrum.fill(0);liquidIdleMix=0;liquidIdleActive=false;
+  liquidEnergy.fill(0);playerSpectrum.fill(0);liveOutputSpectrum.fill(0);liveOutputValid=false;liveOutputLast=-Infinity;liquidIdleMix=0;liquidIdleActive=false;
  }
  function fallBackLiquid(reason){
   liquidAutoReason=reason;liquidMode=false;syncLiquidMode();
@@ -316,6 +317,16 @@
   const pixels=Math.max(160,Math.min(Math.round((liquidMobile?540:850)*liquidQuality),Math.round(cssSize*pixelRatio*liquidQuality)));
   if(liquidSize!==pixels){liquidCanvas.width=liquidCanvas.height=pixels;liquidSize=pixels;liquidGradient=null}
   const playing=!audio.paused&&!audio.ended&&!reduce?.matches&&!longAmbient();
+  if(playing&&timestamp-liveOutputLast>=33){
+   liveOutputLast=timestamp;
+   liveOutputValid=!!window.SEYVEO_MOBILE_AUDIO?.readOutputSpectrum?.(liveOutputSpectrum);
+  }
+  if(!playing){liveOutputValid=false;liveOutputLast=-Infinity;}
+  if(playing&&liveOutputValid){
+   bass=Math.max(liveOutputSpectrum[0],liveOutputSpectrum[1]);
+   mid=(liveOutputSpectrum[2]+liveOutputSpectrum[3]+liveOutputSpectrum[4]+liveOutputSpectrum[5])*.25;
+   air=(liveOutputSpectrum[6]+liveOutputSpectrum[7])*.5;
+  }
   if(playing){
    const t=audio.currentTime;
    const elapsed=liquidClock<0?0:clamp(t-liquidClock,0,.12);
@@ -351,7 +362,12 @@
   if(liquidGPU){
    try{
     const spectrumData=playing&&sceneFile?rhythmCache.get(sceneFile):null;
-    const spectrum=reduce?.matches?silenceSpectrum:updateSilkSpectrum(playerSpectrum,spectrumData,audio.currentTime,dt,1);
+    let spectrum;
+    if(reduce?.matches)spectrum=silenceSpectrum;
+    else if(playing&&liveOutputValid){
+     for(let i=0;i<8;i++){const value=liveOutputSpectrum[i];playerSpectrum[i]+=(value-playerSpectrum[i])*(1-Math.exp(-dt/(value>playerSpectrum[i]?65:210)))}
+     spectrum=playerSpectrum;
+    }else spectrum=updateSilkSpectrum(playerSpectrum,spectrumData,audio.currentTime,dt,1);
     const frame=liquidGPU.render(pixels,p,b,m,h,liquidIdleMix,false,spectrum);
     if(frame){ctx.drawImage(frame,0,0,400,400);liquidRenderCost=force?0:performance.now()-renderStarted;return}
    }catch{}
