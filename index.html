@@ -14699,6 +14699,9 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  #carLab .sv-lab-garage-compact-header .sv-lab-garage-segment button[aria-pressed=true]{background:#d6e5f5!important;color:#145ea9!important;font-weight:650!important;box-shadow:none!important}
  #carLab .sv-lab-garage-compact-header .sv-lab-garage-segment button:focus-visible{outline:2px solid #2977b9;outline-offset:-3px}
  @media(prefers-reduced-motion:reduce){#carLab .sv-lab-garage-compact-header .sv-lab-garage-segment button{transition:none!important}}
+ /* R95: transparent selector on the silver showroom; retain a distinct active segment. */
+ #carLab.sv-lab-garage-is-3d .sv-lab-garage-compact-header .sv-lab-garage-segment{background:transparent!important;border-color:rgba(115,135,155,.29)!important}
+ #carLab.sv-lab-garage-is-3d .sv-lab-garage-compact-header .sv-lab-garage-segment button[aria-pressed=true]{background:#c9dff3!important;color:#105ca5!important;font-weight:650!important}
  /* R91: one continuous showroom surface, flush with the existing outer card. Preserve the camera viewport and controls. */
  #carLab.panel.sv-lab-garage-is-3d{background:radial-gradient(ellipse at 50% 40%,#fbfcfd 0%,#f0f3f7 85%,#edf1f5 100%)!important}
  #carLab.sv-lab-garage-is-3d .sv-lab-garage-stage-wrap,#carLab.sv-lab-garage-is-3d #car3dFrame{background:transparent!important;box-shadow:none!important;border-color:transparent!important}
