@@ -13059,11 +13059,16 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   #carLab .sv-lab-garage-selectors{margin:4px 0 6px}
   #carLab .sv-lab-garage-segment button{font-size:11px!important}
   #carLab .sv-lab-garage-acoustic-info{margin:3px 0 0!important}
-  #carLab .sv-lab-garage-stage-wrap #car3dFrame model-viewer{height:calc(100% - 42px)!important}
+  #carLab .sv-lab-garage-stage-wrap #car3dFrame model-viewer{height:100%!important}
  }
  @media(max-width:355px){#carLab .sv-lab-garage-segment button{font-size:10px!important;padding:3px 2px!important}}
  @media(prefers-reduced-motion:reduce){#carLab .sv-lab-garage-acoustic-info>summary svg{transition:none}}
  `;labRoot.append(r43Style);
+ // R44: continuous viewer behind the floating glass, without a reserved bottom strip.
+ const r44Style=document.createElement('style');r44Style.textContent=`
+ #carLab .sv-lab-garage-stage-wrap #car3dFrame model-viewer{display:block;width:100%!important;height:100%!important;min-height:0!important;background:transparent!important}
+ #carLab .sv-lab-garage-stage-wrap>.sv-lab-garage-toolbar{background-color:transparent!important}
+ `;labRoot.append(r44Style);
 
 
 
