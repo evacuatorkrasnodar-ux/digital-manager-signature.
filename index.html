@@ -12882,14 +12882,16 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  @media(max-width:380px){.sv-lab-dock-slot.sv-lab-top-environment .sv-lab-env-modes .sv-lab-env-mode>span{display:none}.sv-lab-dock-slot.sv-lab-top-environment .sv-lab-env-modes .sv-lab-env-mode>svg{width:21px;height:21px}}
  `;labRoot.append(r32Style);
  // R33: one brand, two responsive positions. Tablet and desktop keep the centered player wordmark.
- const brandWideScreen=window.matchMedia('(min-width:768px)');
+ const brandWideScreen=window.matchMedia('(min-width:1024px)');
  function placeLabBrand(){
   const heading=matterPanel.querySelector('.sv-lab-help-heading');
-  labTop.classList.remove('sv-lab-player-with-brand');
+  const wide=brandWideScreen.matches;
+  labTop.classList.toggle('sv-lab-player-with-brand',wide);
   labBrand.classList.remove('sv-lab-workspace-brand');
-  labBrand.classList.add('sv-lab-matter-brand');
-  if(heading&&labBrand.parentNode!==heading)heading.append(labBrand);
-  else if(!heading&&labBrand.parentNode!==assistantColumn)assistantColumn.prepend(labBrand);
+  labBrand.classList.toggle('sv-lab-matter-brand',!wide);
+  if(wide){if(labBrand.parentNode!==transportRow)transportRow.append(labBrand)}
+  else if(heading){if(labBrand.parentNode!==heading)heading.append(labBrand)}
+  else if(labBrand.parentNode!==assistantColumn)assistantColumn.prepend(labBrand);
   layoutLabHeader();visibleLast=-Infinity;
  }
  if(brandWideScreen.addEventListener)brandWideScreen.addEventListener('change',placeLabBrand);
@@ -13151,7 +13153,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  /* R79: one compact brand and help row inside the matter card. */
  .sv-lab-matter-first .sv-lab-help-heading{position:relative;display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;gap:8px}
  .sv-lab-matter-first .sv-lab-help-heading>.section-title{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:0!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap!important}
- .sv-lab-matter-first .sv-lab-help-heading>.sv-lab-help-trigger{order:2;margin:0!important}
+ .sv-lab-matter-first .sv-lab-help-heading>.sv-lab-help-trigger{order:2;margin:0 0 0 auto!important}
  .sv-lab-matter-first .sv-lab-matter-brand{order:1;display:flex!important;flex-direction:column;align-items:flex-start;justify-content:center;min-height:0;padding:0 0 0 3px;margin:0 auto 0 0;gap:2px;white-space:nowrap;color:#34414b}
  .sv-lab-matter-first .sv-lab-matter-brand span:first-child{font-size:clamp(14px,2.8vw,19px);font-weight:450;letter-spacing:.23em;line-height:1.1;padding:0}
  .sv-lab-matter-first .sv-lab-matter-brand span:last-child{font-size:10px;font-weight:400;line-height:1.2;margin:0;color:#647481}
