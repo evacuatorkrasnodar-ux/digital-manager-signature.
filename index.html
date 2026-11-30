@@ -13635,15 +13635,15 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  const acousticStatus=document.createElement('p');acousticStatus.className='sv-acoustic-status';acousticStatus.setAttribute('role','status');
  const acousticHeader=document.createElement('div');acousticHeader.className='sv-acoustic-head';
  const acousticTitle=document.createElement('strong');acousticTitle.textContent='Моя акустика';
- const acousticDone=document.createElement('button');acousticDone.type='button';acousticDone.textContent='Готово';acousticDone.onclick=()=>{if(acousticDetail){acousticDetail=false;acousticSelected='';syncLiveGaragePoints();renderAcousticEditor()}else openGarageAcousticSection('')};
+ const acousticDone=document.createElement('button');acousticDone.type='button';acousticDone.textContent='Готово';acousticDone.onclick=()=>{if(acousticDetail){acousticDetail=false;acousticSelected='';syncLiveGaragePoints();renderAcousticEditor();syncAcousticButton()}else openGarageAcousticSection('')};
  acousticHeader.append(acousticTitle,acousticDone);acousticEditor.append(acousticHeader);
  const acousticTabs=document.createElement('nav');acousticTabs.className='sv-acoustic-tabs';acousticTabs.setAttribute('aria-label','Разделы акустики');
  const acousticTabButtons=[['components','Компоненты'],['connections','Подключение'],['scene','Сцена']].map(([id,label])=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{acousticTab=id;renderAcousticEditor()};acousticTabs.append(b);return [id,b]});
  const acousticBody=document.createElement('div');acousticBody.className='sv-acoustic-body';acousticEditor.append(acousticTabs,acousticBody,acousticStatus);
  garageAcousticButton.setAttribute('data-acoustic-editor','');garageAcousticButton.title='Моя акустика';garageAcousticButton.setAttribute('aria-label','Моя акустика');garageAcousticButton.setAttribute('aria-controls',acousticEditor.id);
- function syncAcousticButton(){garageAcousticButton.setAttribute('aria-expanded',String(!garageAcousticMenu.hidden))}
+ function syncAcousticButton(){const label=!garageAcousticMenu.hidden?'Закрыть настройки акустики':acousticSelectedItem()?'Параметры выбранного компонента':'Настройки акустики';garageAcousticButton.title=label;garageAcousticButton.setAttribute('aria-label',label);garageAcousticButton.setAttribute('aria-expanded',String(!garageAcousticMenu.hidden))}
  // The existing details toggle must not overwrite the new editor state.
- garageAcousticButton.onclick=()=>{if(carView!=='audio'){setCarView('audio');garageAcousticMenu.hidden=false;syncAcousticButton();return}acousticQuick.hidden=true;acousticSelected='';syncLiveGaragePoints();garageAcousticMenu.hidden=!garageAcousticMenu.hidden;if(garageAcousticMenu.hidden)openGarageAcousticSection('');syncAcousticButton()};
+ garageAcousticButton.onclick=()=>{if(carView!=='audio'){setCarView('audio');garageAcousticMenu.hidden=false;syncAcousticButton();return}if(!garageAcousticMenu.hidden){garageAcousticMenu.hidden=true;acousticSelected='';openGarageAcousticSection('');syncLiveGaragePoints();syncAcousticButton();return}const component=acousticSelectedItem();acousticQuick.hidden=true;if(component){openGarageAcousticSection('components',true)}else{garageAcousticMenu.hidden=false;openGarageAcousticSection('')}syncAcousticButton()};
  function acousticButton(label,action){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=action;return b}
  function acousticField(parent,label,value,change,options){
   const row=document.createElement('label');row.className='sv-acoustic-field';const span=document.createElement('span');span.textContent=label;let field;
@@ -13947,7 +13947,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
    });
   }
  }
- function closeAcousticQuick(){acousticQuick.hidden=true;acousticSelected='';syncLiveGaragePoints()}
+ function closeAcousticQuick(){acousticQuick.hidden=true;acousticSelected='';syncLiveGaragePoints();syncAcousticButton()}
  function renderAcousticQuick(){
   const c=acousticSelectedItem();if(!c){acousticQuick.hidden=true;return}
   acousticQuick.replaceChildren();acousticQuick.hidden=false;
@@ -13964,8 +13964,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   if(!acousticHardware(c)){range('Уровень','targetLevel',-12,6,.5,'дБ');range('Задержка','targetDelay',0,20,.1,'мс')}
   const note=document.createElement('p');note.className='sv-acoustic-quick-note';note.textContent='Целевые параметры сохраняются в профиле. Для применения нужен DSP.';acousticQuick.append(note);
   const actions=document.createElement('div');actions.className='sv-acoustic-quick-actions';
-  const more=acousticButton('',()=>{acousticQuick.hidden=true;openGarageAcousticSection('components',true);acousticEditor.scrollIntoView({block:'nearest',behavior:'smooth'})});more.innerHTML=labPlayerIcon('<path d="M5 4v16M12 4v16M19 4v16"/><circle cx="5" cy="8" r="2"/><circle cx="12" cy="15" r="2"/><circle cx="19" cy="10" r="2"/>')+'<span>Параметры</span>';
-  const ai=acousticButton('',()=>{if(assistantSheet.hidden)envMic.click()});ai.innerHTML='<img class="sv-acoustic-sayvi-logo" src="assets/seyveo-sayvi-user-upload.svg?v=3" alt="" draggable="false"><span>Сэйви</span>';actions.append(more,ai);acousticQuick.append(actions);
+  const ai=acousticButton('',()=>{if(assistantSheet.hidden)envMic.click()});ai.innerHTML='<img class="sv-acoustic-sayvi-logo" src="assets/seyveo-sayvi-user-upload.svg?v=3" alt="" draggable="false"><span>Сэйви</span>';actions.append(ai);acousticQuick.append(actions);syncAcousticButton();
  }
  garageStageWrap.addEventListener('click',e=>{if(!acousticQuick.hidden&&!e.target.closest?.('[data-component]'))closeAcousticQuick()});
  if(typeof ResizeObserver==='function')new ResizeObserver(()=>{if(activeCarViewer?.loaded&&carView==='audio')fitLiveGarageOverlay(activeCarViewer);else layoutAcousticCallouts()}).observe(garageStageWrap);
@@ -13991,7 +13990,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  #carLab .sv-acoustic-quick-range output{color:#16838a;font-variant-numeric:tabular-nums}
  #carLab .sv-acoustic-quick-range input{grid-column:1/-1;width:100%;margin:0;height:26px;accent-color:#42a8ad}
  #carLab .sv-acoustic-quick-note{margin:0;font-size:10px;color:#64798b;line-height:1.4}
- #carLab .sv-acoustic-quick-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ #carLab .sv-acoustic-quick-actions{display:flex;justify-content:center;gap:8px} #carLab .sv-acoustic-quick-actions button{width:auto;min-width:120px;padding:0 16px!important}
  @keyframes svAcousticOpen{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
  @media(prefers-reduced-motion:reduce){#carLab .sv-acoustic-quick{animation:none}}
  
