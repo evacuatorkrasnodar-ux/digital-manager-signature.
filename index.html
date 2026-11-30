@@ -10857,7 +10857,7 @@ let carView='audio',localCarModels={},modelViewerLoad=null,activeCarViewer=null;
    await validateTransferGLB(file);registerGarageCar(id,record.name);localCarModels[id]=URL.createObjectURL(file);carMeta[id]=record.name;carCredits[id]=(await readModelCredit(file))||record.credit||'';
   }catch(e){$('garageStore').textContent='Не удалось восстановить автомобиль · '+e.message}}
  }catch(e){$('garageStore').textContent='Не удалось открыть гараж · '+e.message}
- finally{garageReady=true;$('carLocal').disabled=garageImportButton.disabled=garageExportButton.disabled=false;const remembered=readGarageValue('selected');selectGarageCar(localCarModels[remembered]?remembered:Object.keys(localCarModels)[0]||'cls');refreshGarageCollection()}
+ finally{for(const id of Object.keys(localCarModels))ensureGarageSound(id);garageReady=true;$('carLocal').disabled=garageImportButton.disabled=garageExportButton.disabled=false;const remembered=readGarageValue('selected');selectGarageCar(localCarModels[remembered]?remembered:Object.keys(localCarModels)[0]||'cls');refreshGarageCollection()}
 }
 function viewerLibrary(){
  if(customElements.get('model-viewer'))return Promise.resolve();
@@ -11102,7 +11102,7 @@ garageExportButton.onclick=async()=>{
    await validateTransferGLB(file);
    entries.push({slot,name:carMeta[slot]||slot+'.glb',credit:carCredits[slot]||'',size:file.size});parts.push(file);
   }
-  if(!entries.length)throw Error('Сначала добавьте автомобили в гараж');
+  if(!entries.length)throw Error('Сначала добавьте автомобили в гараж');if(entries.length>1000||entries.reduce((n,e)=>n+e.size,0)>1024*1024*1024-1024*1024-20)throw Error('Гараж слишком велик для одного файла переноса (1 ГБ)');
   const enc=new TextEncoder(),meta=enc.encode(JSON.stringify(entries)),size=new Uint8Array(4);new DataView(size.buffer).setUint32(0,meta.length,true);
   const bundle=new Blob([enc.encode(garageTransferMagic),size,meta,...parts],{type:'application/octet-stream'});
   const url=URL.createObjectURL(bundle),link=document.createElement('a');link.href=url;link.download='SEYVEO-Garage.seyveo-garage';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
@@ -11111,8 +11111,8 @@ garageExportButton.onclick=async()=>{
 };
 garageImportButton.onclick=()=>garageTransferInput.click();
 garageTransferInput.onchange=async()=>{
- const bundle=garageTransferInput.files?.[0];garageTransferInput.value='';if(!bundle)return;
- garageImportButton.disabled=true;
+ const bundle=garageTransferInput.files?.[0];garageTransferInput.value='';if(!bundle||!garageReady||garageBusy)return;
+ garageBusy=true;garageImportButton.disabled=$('carLocal').disabled=true;
  try{
   const n=garageTransferMagic.length;
   if(bundle.size<n+4||bundle.size>1024*1024*1024||await bundle.slice(0,n).text()!==garageTransferMagic)throw Error('Это не файл переноса SEYVEO');
@@ -11134,7 +11134,7 @@ garageTransferInput.onchange=async()=>{
   await new Promise((resolve,reject)=>{const tx=db.transaction('models','readwrite');tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Сохранение отменено'));for(const {slot,bytes,name,credit} of records)tx.objectStore('models').add({bytes,name,credit},slot)});
   for(const r of records){registerGarageCar(r.slot,r.name);localCarModels[r.slot]=URL.createObjectURL(r.file);carMeta[r.slot]=r.name;carCredits[r.slot]=r.credit}
   selectGarageCar(records[0].slot);setCarView('3d');refreshGarageCollection();$('garageStore').textContent='Гараж перенесён · '+records.length+' авто сохранено на устройстве.';
- }catch(e){$('garageStore').textContent=e.message||'Не удалось перенести гараж'}finally{garageImportButton.disabled=false}
+ }catch(e){$('garageStore').textContent=e.message||'Не удалось перенести гараж'}finally{garageBusy=false;garageImportButton.disabled=$('carLocal').disabled=false}
 };
 $('carModelFile').onchange=async e=>{
  const files=Array.from(e.target.files||[]);e.target.value='';if(!files.length||!garageReady||garageBusy)return;
