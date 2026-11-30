@@ -10846,12 +10846,12 @@ $('import').onclick=()=>$('presetFile').click();$('presetFile').onchange=async e
 const modeNotes={spectrum:'Спектр сигнала после обработки · цифровой уровень, не звуковое давление.',wave:'Осциллограмма: амплитуда цифрового сигнала во времени.',waterfall:'История спектра: свежие данные сверху, прошлые ниже.',stereo:'XY-индикатор: левый канал по X, правый по Y.'};
 labRoot.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;waterRows=[];labRoot.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('modeNote').textContent=modeNotes[mode]});
 function canvas(id){const c=$(id),r=c.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,visualBudget>=66?1:2),w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(c.width!==w||c.height!==h){c.width=w;c.height=h}const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return{x,w:r.width,h:r.height}}
-function grid(x,w,h,labels=true){x.strokeStyle='#d6dee8';x.lineWidth=.6;x.fillStyle='#63758a';x.font='10px sans-serif';for(let i=0;i<5;i++){const y=12+i*(h-35)/4;x.beginPath();x.moveTo(32,y);x.lineTo(w-6,y);x.stroke()}for(const f of [20,100,1000,10000,20000]){const xx=32+Math.log(f/20)/Math.log(1000)*(w-40);x.beginPath();x.moveTo(xx,12);x.lineTo(xx,h-23);x.stroke();if(labels){x.textAlign=f===20000?'right':f===20?'left':'center';x.fillText(f>=1000?f/1000+'k':f,xx,h-7)}}x.textAlign='left'}
-function drawEQ(){const {x,w,h}=canvas('eqPlot');if(w<5)return;x.clearRect(0,0,w,h);grid(x,w,h);x.font='10px sans-serif';x.fillStyle='#596e84';for(let i=0;i<5;i++)x.fillText(['+24','+12','0','−12','−24'][i],2,15+i*(h-35)/4);const count=180,{fs,mag,phase,sum}=eqCache;sum.fill(0);if(ac&&!bypass){for(const filter of [...filters,...resonanceNodes]){filter.getFrequencyResponse(fs,mag,phase);for(let i=0;i<count;i++)if(Number.isFinite(mag[i])&&mag[i]>0)sum[i]+=db(mag[i])}}else if(!bypass){/* Before playback, show a flat reference until real filter nodes exist. */}x.beginPath();for(let i=0;i<count;i++){const xx=32+i/(count-1)*(w-40),yy=12+(24-clamp(sum[i],-24,24))/48*(h-35);i?x.lineTo(xx,yy):x.moveTo(xx,yy)}x.strokeStyle='#477db8';x.lineWidth=2;x.stroke();if(!ac){x.fillStyle='#63758a';x.fillText('АЧХ активируется после Play',38,27)}}
+function grid(x,w,h,labels=true){x.strokeStyle='rgba(190,216,225,.20)';x.lineWidth=.6;x.fillStyle='#b2c7d0';x.font='10px sans-serif';for(let i=0;i<5;i++){const y=12+i*(h-35)/4;x.beginPath();x.moveTo(32,y);x.lineTo(w-6,y);x.stroke()}for(const f of [20,100,1000,10000,20000]){const xx=32+Math.log(f/20)/Math.log(1000)*(w-40);x.beginPath();x.moveTo(xx,12);x.lineTo(xx,h-23);x.stroke();if(labels){x.textAlign=f===20000?'right':f===20?'left':'center';x.fillText(f>=1000?f/1000+'k':f,xx,h-7)}}x.textAlign='left'}
+function drawEQ(){const {x,w,h}=canvas('eqPlot');if(w<5)return;x.clearRect(0,0,w,h);grid(x,w,h);x.font='10px sans-serif';x.fillStyle='#b2c7d0';for(let i=0;i<5;i++)x.fillText(['+24','+12','0','−12','−24'][i],2,15+i*(h-35)/4);const count=180,{fs,mag,phase,sum}=eqCache;sum.fill(0);if(ac&&!bypass){for(const filter of [...filters,...resonanceNodes]){filter.getFrequencyResponse(fs,mag,phase);for(let i=0;i<count;i++)if(Number.isFinite(mag[i])&&mag[i]>0)sum[i]+=db(mag[i])}}else if(!bypass){/* Before playback, show a flat reference until real filter nodes exist. */}x.beginPath();for(let i=0;i<count;i++){const xx=32+i/(count-1)*(w-40),yy=12+(24-clamp(sum[i],-24,24))/48*(h-35);i?x.lineTo(xx,yy):x.moveTo(xx,yy)}x.strokeStyle='#8fdce9';x.lineWidth=2;x.stroke();if(!ac){x.fillStyle='#b2c7d0';x.fillText('АЧХ активируется после Play',38,27)}}
 function maxAbs(a){let p=0;for(let i=0;i<a.length;i++)p=Math.max(p,Math.abs(a[i]));return p}
 let freqData,waveData,lData,rData;function read(){if(!analyser)return null;if(!freqData){freqData=new Float32Array(analyser.frequencyBinCount);waveData=new Float32Array(analyser.fftSize);lData=new Float32Array(left.fftSize);rData=new Float32Array(right.fftSize)}analyser.getFloatFrequencyData(freqData);analyser.getFloatTimeDomainData(waveData);left.getFloatTimeDomainData(lData);right.getFloatTimeDomainData(rData);return{f:freqData,w:waveData,l:lData,r:rData,lp:maxAbs(lData),rp:maxAbs(rData)}}
 function spectral(f,hz){if(!f||!ac)return -100;const k=clamp(Math.round(hz*analyser.fftSize/ac.sampleRate),0,f.length-1);return Number.isFinite(f[k])?f[k]:-100}
-function paintMeter(id,value){const {x,w,h}=canvas(id);x.clearRect(0,0,w,h);const cx=w/2,cy=h*.99,r=Math.min(w*.43,h*.88),a0=Math.PI*1.12,a1=Math.PI*1.88;for(let i=0;i<=12;i++){const a=a0+(a1-a0)*i/12;x.beginPath();x.moveTo(cx+Math.cos(a)*r*.83,cy+Math.sin(a)*r*.83);x.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);x.strokeStyle=i>10?'#df9875':'#7798bc';x.lineWidth=1.2;x.stroke()}const a=a0+(a1-a0)*clamp((db(value)+60)/60,0,1);x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+Math.cos(a)*r*.78,cy+Math.sin(a)*r*.78);x.strokeStyle='#517fb1';x.lineWidth=1.6;x.stroke();x.beginPath();x.arc(cx,cy,3,0,Math.PI*2);x.fillStyle='#517fb1';x.fill()}
+function paintMeter(id,value){const {x,w,h}=canvas(id);x.clearRect(0,0,w,h);const cx=w/2,cy=h*.99,r=Math.min(w*.43,h*.88),a0=Math.PI*1.12,a1=Math.PI*1.88;for(let i=0;i<=12;i++){const a=a0+(a1-a0)*i/12;x.beginPath();x.moveTo(cx+Math.cos(a)*r*.83,cy+Math.sin(a)*r*.83);x.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);x.strokeStyle=i>10?'#df9875':'#7798bc';x.lineWidth=1.2;x.stroke()}const a=a0+(a1-a0)*clamp((db(value)+60)/60,0,1);x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+Math.cos(a)*r*.78,cy+Math.sin(a)*r*.78);x.strokeStyle='#9edce4';x.lineWidth=1.6;x.stroke();x.beginPath();x.arc(cx,cy,3,0,Math.PI*2);x.fillStyle='#9edce4';x.fill()}
 const svLabReduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 // Liquid Sound in the car: reuse the approved mesh, and sample the post-EQ analyser.
 const carSilkBands=new Float32Array(8),carSilkEdges=[35,90,180,360,720,1440,2880,5760,16000];
@@ -10861,10 +10861,6 @@ function releaseCarSilk(){
  carSilkFailed=false;carSilkLast=0;carSilkPhase=0;carSilkIdle=1;carSilkBands.fill(0);
 }
 function drawCarSilk(x,cx,cy,r,data,t){
- if(workspaceEnvironment!=='car'){
-  if(carSilkRenderer||carSilkFailed)releaseCarSilk();
-  return false;
- }
  if(carSilkFailed)return false;
  const reduced=svLabReduceMotion.matches;
  const dt=carSilkLast?clamp(t-carSilkLast,1,250):33;carSilkLast=t;
@@ -10903,8 +10899,7 @@ function drawCarSilk(x,cx,cy,r,data,t){
 function paintOrb(data,t){
  const {x,w,h}=canvas('orb');x.clearRect(0,0,w,h);if(w<2||h<2)return;
  const cx=w/2,cy=h*.47,r=Math.min(w*.32,h*.365),energy=data?clamp((data.lp+data.rp)/2,0,1):0,phase=svLabReduceMotion.matches?0:t*.00065;
- // In the car use standalone matter even if WebGL is unavailable.
- if(workspaceEnvironment==='car'){
+ // One luminous matter renderer in every Sound Lab environment.
   if(drawCarSilk(x,cx,cy,r,data,t))return;
   // Lightweight transparent silk fallback: no enclosing shell or orbits.
   for(let k=0;k<15;k++){
@@ -10916,20 +10911,10 @@ function paintOrb(data,t){
    }
    x.strokeStyle='rgba(99,234,229,'+(k===7?.86:.22)+')';x.lineWidth=k===7?1.7:.8;x.stroke();
   }
-  return;
- }
- if(carSilkRenderer||carSilkFailed)releaseCarSilk();
- const glow=x.createRadialGradient(cx,cy+r*.83,0,cx,cy+r*.83,r*1.35);glow.addColorStop(0,'rgba(100,166,180,.17)');glow.addColorStop(1,'rgba(100,166,180,0)');x.fillStyle=glow;x.fillRect(0,0,w,h);
- for(let k=0;k<3;k++){x.beginPath();x.ellipse(cx,cy,r*(1.22+k*.13),r*(.32+k*.07),-.25+k*.23,0,Math.PI*2);x.strokeStyle='rgba(113,169,184,'+(.31-k*.065)+')';x.lineWidth=.85;x.stroke()}
- const glass=x.createRadialGradient(cx-r*.33,cy-r*.4,r*.06,cx,cy,r);glass.addColorStop(0,'#ffffff');glass.addColorStop(.38,'#f1fafb');glass.addColorStop(.72,'#d7eff0');glass.addColorStop(.92,'#a9ccd5');glass.addColorStop(1,'#edf9fc');
- x.beginPath();x.arc(cx,cy,r,0,Math.PI*2);x.fillStyle=glass;x.fill();x.save();x.clip();
- const haze=x.createRadialGradient(cx+r*.2,cy+r*.35,0,cx+r*.2,cy+r*.35,r*.9);haze.addColorStop(0,'rgba(81,185,186,.30)');haze.addColorStop(1,'rgba(117,206,211,0)');x.fillStyle=haze;x.fillRect(cx-r,cy-r,2*r,2*r);
- for(let k=0;k<12;k++){x.beginPath();for(let j=0;j<=72;j++){const u=j/72,signal=data?data.w[Math.floor(u*(data.w.length-1))]:0,env=Math.sin(Math.PI*u),amp=r*(.075+energy*.19),yy=cy+(k-5.5)*r*.041+env*(Math.sin(u*7.5+phase+k*.13)*amp+signal*r*.17);iMove(j,x,cx-r+u*2*r,yy)}x.strokeStyle='rgba(69,159,175,'+(.075+k*.017)+')';x.lineWidth=k===6?1.9:1.05;x.stroke()}
- const shine=x.createRadialGradient(cx-r*.43,cy-r*.49,0,cx-r*.43,cy-r*.49,r*.62);shine.addColorStop(0,'rgba(255,255,255,.90)');shine.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=shine;x.fillRect(cx-r,cy-r,2*r,2*r);x.restore();
- x.beginPath();x.arc(cx,cy,r-.5,0,Math.PI*2);x.strokeStyle='rgba(119,173,187,.72)';x.lineWidth=1;x.stroke();x.beginPath();x.arc(cx,cy,r*.94,3.55,5.25);x.strokeStyle='rgba(255,255,255,.95)';x.lineWidth=2;x.stroke();
 }
+
 function iMove(i,x,a,b){if(i)x.lineTo(a,b);else x.moveTo(a,b)}
-function paintScope(data){const {x,w,h}=canvas('scope');x.clearRect(0,0,w,h);x.fillStyle='#f5f7fa';x.fillRect(0,0,w,h);if(mode==='spectrum'){grid(x,w,h);x.fillStyle='#687b91';x.font='10px sans-serif';for(let i=0;i<5;i++)x.fillText(String(-i*25),3,15+i*(h-35)/4);const n=64,bw=(w-40)/n;for(let i=0;i<n;i++){const v=spectral(data?.f,20*Math.pow(1000,i/(n-1))),bh=clamp((v+100)/100,0,1)*(h-35);x.fillStyle='rgba(78,128,187,.78)';x.fillRect(32+i*bw,h-23-bh,Math.max(1,bw-1.6),bh)}}else if(mode==='waterfall'){if(data&&!audio.paused){waterRows.unshift(Array.from({length:64},(_,i)=>spectral(data.f,20*Math.pow(1000,i/63))));if(waterRows.length>64)waterRows.pop()}const rh=(h-24)/64,bw=w/64;waterRows.forEach((row,j)=>row.forEach((v,i)=>{const a=clamp((v+100)/100,0,1);x.fillStyle='hsl('+(205-a*170)+' 75% '+(9+a*54)+'%)';x.fillRect(i*bw,j*rh,bw+1,rh+1)}));x.fillStyle='#62768c';x.font='10px sans-serif';x.fillText('20 Hz',5,h-7);x.textAlign='right';x.fillText('20 kHz',w-5,h-7);x.textAlign='left'}else{const cx=w/2,cy=h/2;x.strokeStyle='#d6dee8';x.beginPath();x.moveTo(0,cy);x.lineTo(w,cy);x.moveTo(cx,0);x.lineTo(cx,h);x.stroke();if(data){x.beginPath();if(mode==='wave'){for(let i=0;i<data.w.length;i+=3)iMove(i,x,i/(data.w.length-1)*w,cy-data.w[i]*h*.44)}else{const scale=Math.min(w,h)*.44;for(let i=0;i<data.l.length;i+=2)iMove(i,x,cx+data.l[i]*scale,cy-data.r[i]*scale)}x.strokeStyle='#477db8';x.lineWidth=1.1;x.stroke()}}}
+function paintScope(data){const {x,w,h}=canvas('scope');x.clearRect(0,0,w,h);if(mode==='spectrum'){grid(x,w,h);x.fillStyle='#b2c7d0';x.font='10px sans-serif';for(let i=0;i<5;i++)x.fillText(String(-i*25),3,15+i*(h-35)/4);const n=64,bw=(w-40)/n;for(let i=0;i<n;i++){const v=spectral(data?.f,20*Math.pow(1000,i/(n-1))),bh=clamp((v+100)/100,0,1)*(h-35);x.fillStyle='rgba(78,128,187,.78)';x.fillRect(32+i*bw,h-23-bh,Math.max(1,bw-1.6),bh)}}else if(mode==='waterfall'){if(data&&!audio.paused){waterRows.unshift(Array.from({length:64},(_,i)=>spectral(data.f,20*Math.pow(1000,i/63))));if(waterRows.length>64)waterRows.pop()}const rh=(h-24)/64,bw=w/64;waterRows.forEach((row,j)=>row.forEach((v,i)=>{const a=clamp((v+100)/100,0,1);x.fillStyle='hsl('+(205-a*170)+' 75% '+(9+a*54)+'%)';x.fillRect(i*bw,j*rh,bw+1,rh+1)}));x.fillStyle='#b2c7d0';x.font='10px sans-serif';x.fillText('20 Hz',5,h-7);x.textAlign='right';x.fillText('20 kHz',w-5,h-7);x.textAlign='left'}else{const cx=w/2,cy=h/2;x.strokeStyle='rgba(190,216,225,.20)';x.beginPath();x.moveTo(0,cy);x.lineTo(w,cy);x.moveTo(cx,0);x.lineTo(cx,h);x.stroke();if(data){x.beginPath();if(mode==='wave'){for(let i=0;i<data.w.length;i+=3)iMove(i,x,i/(data.w.length-1)*w,cy-data.w[i]*h*.44)}else{const scale=Math.min(w,h)*.44;for(let i=0;i<data.l.length;i+=2)iMove(i,x,cx+data.l[i]*scale,cy-data.r[i]*scale)}x.strokeStyle='#8fdce9';x.lineWidth=1.1;x.stroke()}}}
 
 const carModels={cls:{name:'Mercedes-Benz CLS 400',body:'SEDAN / SEPARATE TRUNK',desc:'Отдельный багажник: сабвуфер условно расположен за перегородкой салона. Положение и связь с салоном влияют на бас.',eq:[2,2,1,-1,-1,0,1,1,0,-1]},x5:{name:'BMW X5 M',body:'SUV / SHARED CARGO VOLUME',desc:'Багажный отсек связан с салоном. Сабвуфер находится в общем воздушном объёме. Реальный бас зависит от акустики, размещения и настройки.',eq:[0,1,-1,-2,0,0,1,1,0,-1]}};
 let selectedCar='cls',garageReady=false,garageBusy=false;
@@ -13149,7 +13134,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  matterPanel.classList.add('sv-lab-matter-first');
  const liquidAmbient=document.createElement('div');liquidAmbient.className='sv-lab-liquid-ambient';liquidAmbient.setAttribute('aria-hidden','true');
  for(let i=0;i<3;i++)liquidAmbient.append(document.createElement('span'));
- matterPanel.prepend(liquidAmbient);
+ labRoot.prepend(liquidAmbient);
  matterPanel.dataset.labPage='sayvi';
  assistantColumn.prepend(matterPanel,environmentStage,labCar);
  monitorColumn.prepend(labDeck);
@@ -13782,9 +13767,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   border-color:rgba(95,150,155,.32)!important;color:#e5f1f2!important;
  }
  /* Same ambient palette and 80-second crossfade as the Music player. */
- .sv-lab-matter-first .sv-lab-liquid-ambient{display:none}
- .sv-lab-responsive[data-environment=car] .sv-lab-matter-first{isolation:isolate}
- .sv-lab-responsive[data-environment=car] .sv-lab-matter-first .sv-lab-liquid-ambient{
+ .sv-lab-liquid-ambient{
   display:block;position:absolute;inset:0;z-index:-1;border-radius:inherit;overflow:hidden;pointer-events:none;
   background:radial-gradient(ellipse at 72% 21%,#4F7C80,transparent 64%),linear-gradient(155deg,#183F3E,#28565C 43%,#14232D 100%);
   filter:brightness(.34) saturate(.92);
@@ -13793,7 +13776,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  .sv-lab-liquid-ambient>span:nth-child(1){background:radial-gradient(ellipse at 72% 21%,#537A9D,transparent 64%),linear-gradient(155deg,#20364E,#365979 43%,#121D30 100%);animation-name:svLabLiquidSapphire}
  .sv-lab-liquid-ambient>span:nth-child(2){background:radial-gradient(ellipse at 72% 21%,#856D98,transparent 64%),linear-gradient(155deg,#392C49,#5B496A 43%,#211C30 100%);animation-name:svLabLiquidPlum}
  .sv-lab-liquid-ambient>span:nth-child(3){background:radial-gradient(ellipse at 72% 21%,#9D7957,transparent 64%),linear-gradient(155deg,#48342C,#735540 43%,#251E21 100%);animation-name:svLabLiquidAmber}
- .sv-lab-responsive[data-environment=car] .sv-lab-liquid-playing .sv-lab-liquid-ambient>span{animation-play-state:running}
+ :host(.sv-lab-liquid-playing) .sv-lab-liquid-ambient>span{animation-play-state:running}
  @keyframes svLabLiquidSapphire{0%,19%{opacity:0}25%,50%{opacity:1}56%,100%{opacity:0}}
  @keyframes svLabLiquidPlum{0%,44%{opacity:0}50%,75%{opacity:1}81%,100%{opacity:0}}
  @keyframes svLabLiquidAmber{0%,69%{opacity:0}75%,94%{opacity:1}100%{opacity:0}}
@@ -15177,7 +15160,7 @@ function tick(t){
  if(!isOpen()){frame=0;return}
  frame=requestAnimationFrame(tick);if(document.hidden)return;
  const playing=!!ac&&!audio.paused&&!audio.ended&&ac.state==='running';
- matterPanel.classList.toggle('sv-lab-liquid-playing',playing);
+ labRoot.host.classList.toggle('sv-lab-liquid-playing',playing);
  const adviceDue=t-lastAdvice>250,drawDue=t-visualLast>(playing?visualBudget:250);
  if(!adviceDue&&!drawDue)return;
  updateVisibleCanvases(t);
@@ -15193,10 +15176,41 @@ function tick(t){
   if(playing&&anyVisual){visualCost+=performance.now()-begin;visualFrames++;if(visualFrames>=20){const avg=visualCost/visualFrames;visualBudget=avg>12?66:avg>6?50:33;visualCost=0;visualFrames=0}}
  }
  if(adviceDue){lastAdvice=t;acousticEngineTick(t,data);syncEnvironmentDock();updateEnvironmentScene(data);if(!volumePane.hidden&&Number(volumeRange.value)!==settings.volume)syncPlayerVolume();paintCar(data);updateMobileModules();if(intelligenceActive)syncIntelligence();else if($('acousticEngineStatus'))$('acousticEngineStatus').textContent=engineStateText();const p=data?Math.max(data.lp,data.rp):0;if(p>=.999)clipHold=t+2500;$('leftDb').textContent=dbText(db(data?.lp||0));$('rightDb').textContent=dbText(db(data?.rp||0));$('peak').textContent=data?dbText(db(p)):'—';$('clip').textContent=data?(t<clipHold?'Пик ≥ 0 dBFS':'Нет пика'):'—';$('clip').classList.toggle('clip',t<clipHold);$('liveTag').textContent=playing?'АКТИВНО':'ОЖИДАНИЕ';$('sayvi').classList.toggle('sv-lab-important-advice',!!data&&t<clipHold);if(data)$('sayvi').textContent=t<clipHold?'Сэйви: сигнал близок к цифровой перегрузке. '+(protect&&!bypass?'Защита контролирует выход. ':'')+'При необходимости уменьшите Preamp или Output.':bypass?'Сэйви: сравнение с исходным сигналом, громкость регулируется отдельно.':'Сэйви: анализ цифрового сигнала активен. Настройки остаются под вашим контролем.';}}
+
+ // One continuous Music atmosphere for the complete Sound Lab shadow workspace.
+ const liquidWorkspaceStyle=document.createElement('style');liquidWorkspaceStyle.textContent=`
+ :host{color-scheme:dark!important;isolation:isolate;--bg:#101c20;--panel:rgba(255,255,255,.055);--ink:#e7f0f3;--muted:#a9bec6;--accent:#9adfe5;--warn:#ffba94;--edge:rgba(202,225,230,.16);background:#101c20!important;color:var(--ink)!important;
+ --sv-silver-dock-face:rgba(255,255,255,.085);--sv-silver-dock-glint:linear-gradient(145deg,rgba(255,255,255,.09),transparent);--sv-silver-dock-edge:1px solid rgba(208,231,236,.18);--sv-silver-dock-shadow:none;--sv-inset-fill:rgba(255,255,255,.16)}
+ .sv-lab-liquid-ambient{position:absolute;inset:0;z-index:-1;border-radius:0;pointer-events:none}
+ main,.sv-lab-responsive,.sv-lab-scroll,.sv-lab-column,.sv-lab-bottom-stack,.sv-lab-dock-slot{background:transparent!important;background-image:none!important}
+ .panel,.sv-lab-glass,.sv-lab-hero,.car-lab,.sv-lab-responsive[data-environment=car] .sv-lab-matter-first{background:rgba(255,255,255,.045)!important;border-color:var(--edge)!important;box-shadow:none!important;color:var(--ink)!important}
+ .sv-lab-matter-first #orb{background:transparent!important}
+ .meter,.band,.dial,.facts div,.car-readout>div,.profile-list input[type=text],.sv-lab-hero #intelligenceModules>div,.sv-room-tile,.sv-garage-catalog-sheet .sv-garage-pick,.sv-garage-preview{background:rgba(255,255,255,.065)!important;border-color:var(--edge)!important;color:var(--ink)!important}
+ :host :is(.section-title,h3,h4,.sv-lab-fixed-brand,.sv-lab-liquid-brand,.sv-lab-matter-brand,.sv-lab-module-copy strong,.sv-lab-memory-toggle strong,.sv-lab-queue-head strong,.sv-lab-help-popover strong){color:var(--ink)!important}
+ :host :is(.muted,.status,.eyebrow,.footer,.time,.meter-label,.meter-label span,.band label,.dial label,.facts span,.car-readout span,.sv-lab-module-copy small,.sv-lab-header-subtitle,.sv-lab-fixed-brand span:last-child,.sv-lab-liquid-brand span:last-child,.sv-lab-matter-brand span:last-child,.car-legend,.car-3d-credit,summary){color:var(--muted)!important}
+ :host :is(.band output,.dial output,.car-readout strong,.sv-lab-help-trigger,.sv-lab-help-close,[id$="Badge"],#liveTag,#carLive){color:var(--accent)!important}
+ :host :is(button,select,input[type=text],input[type=number],textarea){color:var(--ink);border-color:var(--edge)}
+ :host :is(button,select):not([aria-pressed=true]):not(.primary){color:var(--ink)!important}
+ :host :is(button[aria-pressed=true],button[aria-current=true],button.active,.primary){color:#c3f6f7!important}
+ .sv-lab-glass details,.status{border-color:var(--edge)!important}
+ .sv-lab-top.sv-lab-header-player :is(#trackName,.sv-lab-header-subtitle,.sv-lab-player-icon,.sv-lab-track-artwork){color:var(--ink)!important}
+ .sv-lab-top.sv-lab-header-player>.sv-lab-transport,.sv-lab-top.sv-lab-header-player>.sv-lab-header-back,.sv-lab-dock-slot .sv-lab-env-modes,.sv-lab-dock-slot .sv-lab-env-mic,.sv-lab-bottom-dock-row>.sv-lab-settings-dock,.sv-lab-bottom-dock-row>.sv-lab-sayvi-entry{background:var(--sv-silver-dock-face)!important;background-image:var(--sv-silver-dock-glint)!important;border:var(--sv-silver-dock-edge)!important;box-shadow:none!important}
+ .sv-lab-dock-slot .sv-lab-env-modes .sv-lab-env-mode,.sv-lab-bottom-dock-row .sv-lab-settings-dock>.sv-lab-setting-tab,.sv-lab-bottom-dock-row>.sv-lab-sayvi-entry>span{color:var(--ink)!important}
+ .sv-lab-dock-slot .sv-lab-env-modes .sv-lab-env-mode[aria-pressed=true]::before,.sv-lab-settings-dock>.sv-lab-setting-tab[aria-pressed=true]::before{background:var(--sv-inset-fill)!important;box-shadow:none!important}
+ :host :is(.sv-lab-assistant-sheet,.sv-lab-floating-queue,.sv-lab-help-popover,.sv-room-sheet,.sv-room-help-body,.sv-garage-catalog-sheet,.sv-garage-floating-menu,.sv-acoustic-seat-menu,.sv-lab-garage-menu,.sv-room-toolbar-tip){background:rgba(25,36,43,.96)!important;border-color:var(--edge)!important;color:var(--ink)!important}
+ #carLab :is(.sv-acoustic-quick,.sv-acoustic-quick button,.sv-acoustic-kind-grid button,.sv-lab-garage-compact-header .sv-lab-garage-segment,.sv-lab-garage-stage-wrap>.sv-lab-garage-toolbar){background:rgba(255,255,255,.075)!important;border-color:var(--edge)!important;color:var(--ink)!important;box-shadow:none!important}
+ #carLab .sv-lab-garage-compact-header :is(button,button>span){color:var(--ink)!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important}
+ #carLab .sv-lab-garage-compact-header .sv-lab-garage-segment button[aria-pressed=true]{background:rgba(255,255,255,.14)!important;color:#c3f6f7!important;-webkit-text-fill-color:currentColor!important}
+ #carLab .sv-lab-garage-compact-header>button>svg{filter:none!important}
+ .car-stage,.car-3d-frame,.eq-plot,.scope{background:transparent!important}
+ .car-stage .driver-ring{fill:#17272d;stroke:#9acbd7}
+ .car-stage .speaker-core{fill:#9ee7e9}
+ .clip{color:var(--warn)!important}
+ `;labRoot.append(liquidWorkspaceStyle);
 window.addEventListener('resize',()=>{visibleLast=-Infinity;eqDirty=true});
 if(!available){$('engineState').textContent='Web Audio не поддерживается';$('sayvi').textContent='Этот браузер не поддерживает аудиолабораторию.'}refresh();
 function open(){garageArrivalPending=true;garageArrivalReturnLive=false;roomPanel.classList.remove('sv-lab-module-open');roomPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','false');refreshLabLibrary();eqDirty=true;visibleLast=-Infinity;visualLast=0;if(!frame)frame=requestAnimationFrame(tick);if(workspaceEnvironment!=='car')setEnvironmentWorkspace('car',false);else setCarView('3d');selectLabPage('pro',false);monitorColumn.scrollTop=0;labScrollSurface().scrollTop=0;showGarageToolbar()}
-function close(){matterPanel.classList.remove('sv-lab-liquid-playing');releaseCarSilk();garageArrivalPending=false;garageArrivalReturnLive=false;stopGarageArrival(activeCarViewer,false);clearVoiceComparison();cancelTastePreview();closeRoomSheet(false);openGarageAcousticSection('');garageAcousticMenu.hidden=true;syncAcousticButton();acousticDrag=null;if(!garageCatalogLayer.hidden)closeGarageCatalog();flushGaragePose(activeCarViewer);hideGarageHand();resetGarageToolbar();closeLabHelp();closePlayerExtra();closeAssistantSheet();visibleCanvases.clear();eqDirty=true;resetResonance();syncResonance();cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();stopLiveAuto(false);stopLiveMic();audio.pause();acousticProtectionState=protectionInitial();applyProtectedOutput();syncProtectionStatus();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null}
+function close(){labRoot.host.classList.remove('sv-lab-liquid-playing');releaseCarSilk();garageArrivalPending=false;garageArrivalReturnLive=false;stopGarageArrival(activeCarViewer,false);clearVoiceComparison();cancelTastePreview();closeRoomSheet(false);openGarageAcousticSection('');garageAcousticMenu.hidden=true;syncAcousticButton();acousticDrag=null;if(!garageCatalogLayer.hidden)closeGarageCatalog();flushGaragePose(activeCarViewer);hideGarageHand();resetGarageToolbar();closeLabHelp();closePlayerExtra();closeAssistantSheet();visibleCanvases.clear();eqDirty=true;resetResonance();syncResonance();cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();stopLiveAuto(false);stopLiveMic();audio.pause();acousticProtectionState=protectionInitial();applyProtectedOutput();syncProtectionStatus();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null}
 window.addEventListener('pagehide',close);window.addEventListener('pageshow',e=>{if(e.persisted&&isOpen())open()});return {open,close};
 }
 
