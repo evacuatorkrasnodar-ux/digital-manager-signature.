@@ -13012,6 +13012,18 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  const r41Style=document.createElement('style');r41Style.textContent=`
  #carLab #car3dCredit,#carLab .sv-lab-garage-load-notice[hidden]{display:none!important}
  `;labRoot.append(r41Style);
+ // R42: choose acoustic body type rather than a vehicle brand.
+ const carBodyLabels={cls:'Седан',x5:'Кроссовер'};
+ function syncGarageBodyLabels(){
+  for(const button of labRoot.querySelectorAll('[data-car-model]')){
+   button.textContent=carBodyLabels[button.dataset.carModel];
+   button.setAttribute('aria-label',carBodyLabels[button.dataset.carModel]);
+  }
+  $('carName').textContent=carBodyLabels[selectedCar];
+  $('carBody').textContent=selectedCar==='cls'?'Отдельный багажник':'Общий объём салона и багажника';
+ }
+ for(const button of labRoot.querySelectorAll('[data-car-model]'))button.addEventListener('click',syncGarageBodyLabels);
+ syncGarageBodyLabels();
 
 
 
