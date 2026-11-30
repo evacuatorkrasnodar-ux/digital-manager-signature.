@@ -11868,7 +11868,26 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  const queueTitle=document.createElement('strong');queueTitle.textContent='Очередь воспроизведения';const queueList=document.createElement('div');queueList.className='sv-lab-player-list';queuePane.append(queueTitle,queueList);
  const volumePane=document.createElement('div');volumePane.className='sv-lab-player-volume';volumePane.hidden=true;volumePane.id='svLabVolume';const volumeLabel=document.createElement('label');volumeLabel.textContent='Громкость лаборатории';volumeLabel.htmlFor='svLabPlayerVolumeRange';const volumeRange=document.createElement('input');volumeRange.id=volumeLabel.htmlFor;volumeRange.type='range';volumeRange.min='0';volumeRange.max='100';volumeRange.step='1';const volumeValue=document.createElement('output');volumePane.append(volumeLabel,volumeRange,volumeValue);
  playerExtra.append(queuePane,volumePane);labTransport.append(playerExtra);queueButton.setAttribute('aria-controls',queuePane.id);volumeButton.setAttribute('aria-controls',volumePane.id);
- function togglePlayerExtra(which){const target=which==='queue'?queuePane:volumePane,opening=target.hidden;if(opening&&which==='queue')refreshLabLibrary();queuePane.hidden=true;volumePane.hidden=true;target.hidden=!opening;playerExtra.hidden=!opening;queueButton.setAttribute('aria-expanded',String(!queuePane.hidden));volumeButton.setAttribute('aria-expanded',String(!volumePane.hidden));if(!volumePane.hidden)syncPlayerVolume();eqDirty=true;visibleLast=-Infinity}
+ function syncPlayerExtra(){
+  playerExtra.hidden=queuePane.hidden&&volumePane.hidden;
+  queueButton.setAttribute('aria-expanded',String(!queuePane.hidden));volumeButton.setAttribute('aria-expanded',String(!volumePane.hidden));
+  if(!volumePane.hidden)syncPlayerVolume();eqDirty=true;visibleLast=-Infinity;
+ }
+ function closePlayerExtra(restoreFocus=false){
+  const opener=!queuePane.hidden?queueButton:volumeButton;
+  queuePane.hidden=true;volumePane.hidden=true;syncPlayerExtra();
+  if(restoreFocus)opener.focus({preventScroll:true});
+ }
+ function togglePlayerExtra(which){
+  if(which==='volume'&&!queuePane.hidden&&labMoreActions.contains(volumeButton)){
+   volumePane.hidden=!volumePane.hidden;syncPlayerExtra();return;
+  }
+  const target=which==='queue'?queuePane:volumePane,opening=target.hidden;
+  if(!opening){closePlayerExtra();return}
+  closeAssistantSheet();
+  if(which==='queue')refreshLabLibrary();
+  queuePane.hidden=which!=='queue';volumePane.hidden=which!=='volume';syncPlayerExtra();
+ }
  queueButton.setAttribute('aria-expanded','false');volumeButton.setAttribute('aria-expanded','false');queueButton.onclick=()=>togglePlayerExtra('queue');volumeButton.onclick=()=>togglePlayerExtra('volume');
  let labFiles=[],labFileIndex=-1,labShuffle=false,labRepeat=false;let labHistory=[];let labCustomFiles=[],labLibraryLabels=new Map();
  shuffleButton.setAttribute('aria-pressed','false');repeatButton.setAttribute('aria-pressed','false');$('file').multiple=true;
@@ -12495,7 +12514,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  envMic.setAttribute('aria-label','Общение с Сэйви');envMic.title='Общение с Сэйви';envMic.setAttribute('aria-expanded','false');
  function closeAssistantSheet(restoreFocus=false){assistantSheet.hidden=true;stopVoiceSession();envMic.setAttribute('aria-expanded','false');if(restoreFocus)envMic.focus({preventScroll:true})}
  assistantClose.onclick=()=>closeAssistantSheet(true);
- envMic.onclick=()=>{if(!assistantSheet.hidden){closeAssistantSheet(true);return}assistantSheet.hidden=false;envMic.setAttribute('aria-expanded','true');if($('carVoiceMic').disabled)voiceStatus('Голосовой ввод недоступен. Напишите команду.');};
+ envMic.onclick=()=>{if(!assistantSheet.hidden){closeAssistantSheet(true);return}closePlayerExtra();assistantSheet.hidden=false;envMic.setAttribute('aria-expanded','true');if($('carVoiceMic').disabled)voiceStatus('Голосовой ввод недоступен. Напишите команду.');};
  labRoot.addEventListener('keydown',e=>{if(e.key==='Escape'&&!assistantSheet.hidden){e.preventDefault();e.stopPropagation();closeAssistantSheet(true)}});
  const r29Style=document.createElement('style');r29Style.textContent=`
  .sv-lab-nav{display:none!important}
@@ -12703,6 +12722,52 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  @media(max-width:767px){.sv-lab-bottom-dock-row{gap:5px}}
  @media(max-width:355px){.sv-lab-bottom-dock-row{grid-template-columns:minmax(0,1fr) 52px}.sv-lab-bottom-dock-row>.sv-lab-sayvi-entry{width:52px!important;min-width:52px!important;height:52px!important;min-height:52px!important}.sv-lab-bottom-dock-row>.sv-lab-sayvi-entry>.sv-lab-sayvi-logo{width:30px;height:30px;flex-basis:30px}.sv-lab-setting-tab>span{font-size:8px}}
  `;labRoot.append(r34Style);
+ // R35: independent bottom-anchored queue; the transport and settings never resize.
+ playerExtra.classList.add('sv-lab-floating-queue');
+ playerExtra.setAttribute('role','region');playerExtra.setAttribute('aria-label','Очередь и управление воспроизведением');
+ bottomStack.before(playerExtra);
+ const queueHead=document.createElement('div');queueHead.className='sv-lab-queue-head';
+ const queueClose=labPlayerButton('Закрыть очередь','<path d="m6 9 6 6 6-6"/>');
+ queueClose.classList.add('sv-lab-queue-close');queueClose.onclick=()=>closePlayerExtra(true);
+ queueHead.append(queueTitle,queueClose);queuePane.prepend(queueHead);
+ queuePane.append(labMoreActions,queueList);
+ const volumeClose=labPlayerButton('Закрыть управление громкостью','<path d="m6 9 6 6 6-6"/>');
+ volumeClose.classList.add('sv-lab-volume-close');volumeClose.onclick=()=>closePlayerExtra(true);volumePane.append(volumeClose);
+ labRoot.addEventListener('keydown',e=>{if(e.key==='Escape'&&!playerExtra.hidden){e.preventDefault();e.stopPropagation();closePlayerExtra(true)}});
+ labRoot.addEventListener('click',e=>{
+  if(playerExtra.hidden)return;
+  const path=e.composedPath();if(!path.includes(playerExtra)&&!path.includes(labTransport))closePlayerExtra();
+ });
+ const r35Style=document.createElement('style');r35Style.textContent=`
+ .sv-lab-floating-queue{
+  position:absolute;z-index:25;right:max(12px,env(safe-area-inset-right));bottom:calc(var(--sv-lab-dock-clearance) + 2px);
+  width:min(440px,calc(100% - 24px));max-height:calc(100% - var(--sv-lab-header-clearance) - var(--sv-lab-dock-clearance) - 12px);
+  display:flex;flex-direction:column;min-height:0;gap:4px;padding:8px 12px 10px!important;box-sizing:border-box;
+  background:rgba(249,250,252,.96)!important;border:var(--sv-silver-dock-edge)!important;border-radius:26px;
+  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+  box-shadow:0 6px 24px rgba(30,40,52,.12);overflow:auto;overscroll-behavior:contain;pointer-events:auto;
+  scrollbar-width:none!important;-ms-overflow-style:none;transform-origin:bottom right;animation:svLabQueueEnter .22s cubic-bezier(.2,.8,.2,1) both;
+ }
+ .sv-lab-floating-queue[hidden],.sv-lab-floating-queue [hidden]{display:none!important}
+ .sv-lab-floating-queue::-webkit-scrollbar,.sv-lab-floating-queue .sv-lab-player-list::-webkit-scrollbar{display:none!important;width:0;height:0}
+ .sv-lab-floating-queue .sv-lab-player-queue{display:flex;flex-direction:column;min-height:0;flex:1 1 auto}
+ .sv-lab-queue-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0;padding:0 2px}
+ .sv-lab-floating-queue .sv-lab-queue-head strong{font-size:15px;font-weight:600;line-height:1.2;color:#253746}
+ .sv-lab-floating-queue .sv-lab-player-icon{display:grid!important;place-items:center;flex:0 0 44px;width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;color:#57636b;box-shadow:none!important;transform:none!important}
+ .sv-lab-floating-queue .sv-lab-player-icon svg{width:20px;height:20px}
+ .sv-lab-floating-queue .sv-lab-player-icon[aria-pressed=true],.sv-lab-floating-queue .sv-lab-player-icon[aria-expanded=true]{color:#2463a5;background:rgba(121,155,183,.13)!important}
+ .sv-lab-floating-queue .sv-lab-more-actions{flex-shrink:0;justify-content:space-evenly;gap:0;margin:0;padding:0 0 5px}
+ .sv-lab-floating-queue .sv-lab-player-list{display:flex;flex-direction:column;gap:0;min-height:0;max-height:min(310px,42vh);margin-top:4px;overflow:auto;overscroll-behavior:contain;scrollbar-width:none!important}
+ .sv-lab-floating-queue .sv-lab-player-list button{display:block;flex-shrink:0;min-height:44px;width:100%;padding:8px 10px;text-align:left;border:0!important;border-radius:12px;background:transparent;color:#465968;box-shadow:none}
+ .sv-lab-floating-queue .sv-lab-player-list button[aria-current=true]{background:rgba(121,155,183,.13)!important;color:#2463a5;font-weight:600}
+ .sv-lab-floating-queue .sv-lab-player-volume{flex-shrink:0;gap:8px;flex-wrap:wrap;padding:4px 2px}
+ .sv-lab-floating-queue .sv-lab-player-volume label{flex:1 0 100%;font-size:12px}
+ .sv-lab-floating-queue .sv-lab-player-queue:not([hidden])+.sv-lab-player-volume{border-top:1px solid rgba(130,145,160,.18)}
+ .sv-lab-floating-queue .sv-lab-player-queue:not([hidden])+.sv-lab-player-volume .sv-lab-volume-close{display:none!important}
+ @media(max-width:767px){.sv-lab-floating-queue{right:max(6px,env(safe-area-inset-right));left:max(6px,env(safe-area-inset-left));width:auto;max-width:none}}
+ @keyframes svLabQueueEnter{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+ @media(prefers-reduced-motion:reduce){.sv-lab-floating-queue{animation:none}}
+ `;labRoot.append(r35Style);
 
 
 
@@ -12758,7 +12823,7 @@ function tick(t){
 window.addEventListener('resize',()=>{visibleLast=-Infinity;eqDirty=true});
 if(!available){$('engineState').textContent='Web Audio не поддерживается';$('sayvi').textContent='Этот браузер не поддерживает аудиолабораторию.'}refresh();
 function open(){refreshLabLibrary();eqDirty=true;visibleLast=-Infinity;visualLast=0;if(!frame)frame=requestAnimationFrame(tick);if(carView==='3d')renderCar3d()}
-function close(){closeAssistantSheet();visibleCanvases.clear();eqDirty=true;resetResonance();syncResonance();cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();stopLiveAuto(false);stopLiveMic();audio.pause();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null;originalGlass=[]}
+function close(){closePlayerExtra();closeAssistantSheet();visibleCanvases.clear();eqDirty=true;resetResonance();syncResonance();cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();stopLiveAuto(false);stopLiveMic();audio.pause();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null;originalGlass=[]}
 window.addEventListener('pagehide',close);window.addEventListener('pageshow',e=>{if(e.persisted&&isOpen())open()});return {open,close};
 }
 
