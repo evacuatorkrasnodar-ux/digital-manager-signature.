@@ -1,4 +1,4 @@
-/* SEYVEO Liquid Sound V93 · audio-driven living silk, quiet ground reflection · WebGL 1. */
+/* SEYVEO Liquid Sound V94 · audio-driven living silk, quiet ground reflection · WebGL 1. */
 (()=>{'use strict';
 window.SEYVEO_LIQUID_GL={create(mobile){
  const canvas=document.createElement('canvas');
@@ -192,7 +192,7 @@ void main(){
  // Home only: a gentle six-second breath, synchronized across silk and creases.
  scale*=1.0+uInside*(1.0-glass)*.028*sin(uMusic.x*2.4);
  gl_Position=vec4(scale*vec2(p.x+.012*p.z,-p.y+.012*p.z),p.z*.3,1.0);
- gl_PointSize=clamp(uSize*(uKind>3.5?.00205:uKind<2.5?.00215:.00215+.00020*uMusic.w)*(1.0+.20*uLightPlayer),1.25,3.3);
+ gl_PointSize=clamp(uSize*(uKind>3.5?.00205:uKind<2.5?.00215:.00215+.00020*uMusic.w)*(1.0+.08*uLightPlayer),1.25,3.3);
  vUV=vec2(x,v);
 }
 `;
@@ -311,14 +311,17 @@ void main(){
    highp float flow=uKind<2.5?.22:ribbon?-.07:-.18;
    highp vec2 uv=vec2(u+flow*bow*(w-.42),w-(ribbon?.035:.13)*bow*(.35+.65*u));
    // Dots and central filaments share one lattice; no overlaid line mesh.
-   highp vec2 cells=uv*vec2(ribbon?114.0:uKind<2.5?116.0:106.0,ribbon?40.0:uKind<2.5?48.0:42.0)+.5;
+   highp vec2 density=vec2(ribbon?114.0:uKind<2.5?116.0:106.0,ribbon?40.0:uKind<2.5?48.0:42.0);
+   // At the compact car-player size use a resolved, airy dot lattice, not subpixel mesh.
+   density=mix(density,vec2(ribbon?76.0:72.0,ribbon?30.0:34.0),uLightPlayer);
+   highp vec2 cells=uv*density+.5;
    highp vec2 aa=max(fwidth(cells),vec2(.001));
-   highp vec2 core=(ribbon?vec2(.12,.22):vec2(.13))*(1.0+.24*uLightPlayer);
+   highp vec2 core=(ribbon?vec2(.12,.22):vec2(.13))*(1.0+.12*uLightPlayer);
    highp vec2 coverage=clamp((pulseIntegral(cells+aa*.5,core)-pulseIntegral(cells-aa*.5,core))/aa,0.0,1.0);
    highp float dotMask=coverage.x*coverage.y;
    highp float filament=ribbon?coverage.x*(.08+.17*sin(3.14159265*w))*(1.0-.65*smoothstep(.82,.99,u)):0.0;
    highp float mask=max(dotMask,filament);
-   highp float mean=(ribbon?.1056:.0676)*pow(1.0+.24*uLightPlayer,2.0);
+   highp float mean=(ribbon?.1056:.0676)*pow(1.0+.12*uLightPlayer,2.0);
    highp float resolved=1.0-smoothstep(.85,1.65,max(aa.x,aa.y));
    alpha*=mix(mean,mask,resolved);
   }
@@ -335,20 +338,20 @@ void main(){
  // but optical teal shading remains readable without a dark backing.
  if(uLightPlayer>.5){
   if(uKind>7.5){
-   float core=gauss(v-.5,.065),soft=gauss(v-.5,.22);
+   float core=gauss(v-.5,.050),soft=gauss(v-.5,.15);
    float central=1.0-step(8.5,uKind);
    float e=spectrumAt((x+1.0)*.5);
-   col=mix(vec3(.025,.57,.62),vec3(.87,1.0,.99),core*.91);
-   alpha=clamp(alpha*(1.22+.42*central)+central*(.16+.10*e)*soft*sin(3.14159265*(x+1.0)*.5),0.0,1.0);
+   // A narrow pearl highlight supported by a distinct deep turquoise edge.
+   col=mix(vec3(.015,.39,.45),vec3(.69,.98,.96),core*.86);
+   alpha=clamp(alpha*(.72+.35*central)+central*(.24+.12*e)*soft*sin(3.14159265*(x+1.0)*.5),0.0,1.0);
   }else if(uMode<.5){
-   float body=smoothstep(0.0,.13,v)*smoothstep(0.0,.13,1.0-v)*smoothstep(0.0,.16,1.0-abs(x));
-   float light=clamp(.24*vSheen+.25*(1.0-vLight)+.26*pow(v,3.0),0.0,1.0);
-   col=mix(vec3(.035,.46,.51),vec3(.13,.74,.75),light);
-   alpha=clamp(alpha*.92+body*(uKind<2.5?.42:uKind<3.5?.24:.19),0.0,.85);
+   // Remove the opaque body coat: the volume comes from actual particle layers.
+   col=mix(vec3(.035,.43,.49),vec3(.12,.69,.73),clamp(vSheen+.35*pow(v,3.0),0.0,1.0));
+   alpha*=uKind>2.5&&uKind<3.5?.64:.23;
   }else{
-   float sheen=clamp(.52*vSheen+.28*pow(v,2.0)+.20*(1.0-vLight),0.0,1.0);
-   col=mix(vec3(.025,.41,.47),vec3(.86,1.0,.99),smoothstep(.10,.82,sheen));
-   alpha*=1.24;
+   float sheen=clamp(.48*vSheen+.32*pow(v,2.0)+.20*(1.0-vLight),0.0,1.0);
+   col=mix(vec3(.015,.28,.35),vec3(.06,.68,.71),smoothstep(.18,.85,sheen));
+   alpha*=1.42;
   }
  }
  gl_FragColor=vec4(col,clamp(alpha,0.0,1.0));
