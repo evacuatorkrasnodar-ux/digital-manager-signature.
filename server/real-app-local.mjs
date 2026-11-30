@@ -112,7 +112,9 @@ function mapHomeHeaders(){
  const youtubeSDK='https://www.youtube.com/iframe_api https://www.youtube.com/s/player/';
  // Opt-in public English Wikipedia lookup: only the API path on Home.
  const knowledgeCatalog='https://en.wikipedia.org/w/api.php';
- const extra={'script-src':sdk+' '+youtubeSDK+" 'unsafe-eval'",'connect-src':'blob: '+data+' '+walletRates+' '+musicCatalog+' '+radioCatalog+' '+knowledgeCatalog,
+ // Garage catalog: permit only the public Mint GLB artifact path on Home.
+ const garageCatalog='https://cdn.mint.gg/owned-artifacts/';
+ const extra={'script-src':sdk+' '+youtubeSDK+" 'unsafe-eval'",'connect-src':'blob: '+data+' '+walletRates+' '+musicCatalog+' '+radioCatalog+' '+knowledgeCatalog+' '+garageCatalog,
   'style-src':sdk,'img-src':data+' '+musicArtwork+' https://www.radio107.ru/images/logo.png','worker-src':'data: '+sdk,'media-src':'https:'};
  const policy=HEADERS['content-security-policy'].split(';').map(part=>{
   const directive=part.trim().split(/\s+/)[0];
