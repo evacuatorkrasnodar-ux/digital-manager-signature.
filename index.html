@@ -10892,9 +10892,21 @@ function drawCarSilk(x,cx,cy,r,data,t){
   if(!carSilkRenderer){carSilkFailed=true;return false}
   const side=r*2/.82,pixels=Math.max(160,Math.min(540,Math.round(side*Math.min(devicePixelRatio||1,visualBudget>=66?1:1.75))));
   const bass=Math.max(carSilkBands[0],carSilkBands[1]),mid=(carSilkBands[2]+carSilkBands[3]+carSilkBands[4]+carSilkBands[5])*.25,air=(carSilkBands[6]+carSilkBands[7])*.5;
-  const frame=carSilkRenderer.render(pixels,carSilkPhase,bass,mid,air,carSilkIdle,false,carSilkBands,true);
+  const frame=carSilkRenderer.render(pixels,carSilkPhase,bass,mid,air,carSilkIdle,false,carSilkBands);
   if(!frame)throw Error('Liquid Sound unavailable');
-  x.drawImage(frame,cx-side/2,cy-side/2,side,side);return true;
+  // Match the music player's dark optical core locally, without tinting the white card.
+  // The original WebGL renderer supplies the glass, reflection and luminous silk.
+  x.save();
+  const field=x.createRadialGradient(cx,cy-side*.02,side*.025,cx,cy,side*.49);
+  field.addColorStop(0,'#06151b');
+  field.addColorStop(.65,'#091c22');
+  field.addColorStop(.82,'#11282d');
+  field.addColorStop(.88,'rgba(17,40,45,.90)');
+  field.addColorStop(.96,'rgba(27,65,72,.14)');
+  field.addColorStop(1,'rgba(27,65,72,0)');
+  x.fillStyle=field;x.fillRect(cx-side/2,cy-side/2,side,side);
+  x.drawImage(frame,cx-side/2,cy-side/2,side,side);
+  x.restore();return true;
  }catch{
   try{carSilkRenderer?.dispose()}catch{}carSilkRenderer=null;carSilkFailed=true;return false;
  }
@@ -10902,12 +10914,14 @@ function drawCarSilk(x,cx,cy,r,data,t){
 function paintOrb(data,t){
  const {x,w,h}=canvas('orb');x.clearRect(0,0,w,h);if(w<2||h<2)return;
  const cx=w/2,cy=h*.47,r=Math.min(w*.32,h*.365),energy=data?clamp((data.lp+data.rp)/2,0,1):0,phase=svLabReduceMotion.matches?0:t*.00065;
+ // The new renderer replaces the whole sphere; the old glass is fallback only.
+ if(drawCarSilk(x,cx,cy,r,data,t))return;
  const glow=x.createRadialGradient(cx,cy+r*.83,0,cx,cy+r*.83,r*1.35);glow.addColorStop(0,'rgba(100,166,180,.17)');glow.addColorStop(1,'rgba(100,166,180,0)');x.fillStyle=glow;x.fillRect(0,0,w,h);
  for(let k=0;k<3;k++){x.beginPath();x.ellipse(cx,cy,r*(1.22+k*.13),r*(.32+k*.07),-.25+k*.23,0,Math.PI*2);x.strokeStyle='rgba(113,169,184,'+(.31-k*.065)+')';x.lineWidth=.85;x.stroke()}
  const glass=x.createRadialGradient(cx-r*.33,cy-r*.4,r*.06,cx,cy,r);glass.addColorStop(0,'#ffffff');glass.addColorStop(.38,'#f1fafb');glass.addColorStop(.72,'#d7eff0');glass.addColorStop(.92,'#a9ccd5');glass.addColorStop(1,'#edf9fc');
  x.beginPath();x.arc(cx,cy,r,0,Math.PI*2);x.fillStyle=glass;x.fill();x.save();x.clip();
  const haze=x.createRadialGradient(cx+r*.2,cy+r*.35,0,cx+r*.2,cy+r*.35,r*.9);haze.addColorStop(0,'rgba(81,185,186,.30)');haze.addColorStop(1,'rgba(117,206,211,0)');x.fillStyle=haze;x.fillRect(cx-r,cy-r,2*r,2*r);
- if(!drawCarSilk(x,cx,cy,r,data,t))for(let k=0;k<12;k++){x.beginPath();for(let j=0;j<=72;j++){const u=j/72,signal=data?data.w[Math.floor(u*(data.w.length-1))]:0,env=Math.sin(Math.PI*u),amp=r*(.075+energy*.19),yy=cy+(k-5.5)*r*.041+env*(Math.sin(u*7.5+phase+k*.13)*amp+signal*r*.17);iMove(j,x,cx-r+u*2*r,yy)}x.strokeStyle='rgba(69,159,175,'+(.075+k*.017)+')';x.lineWidth=k===6?1.9:1.05;x.stroke()}
+ for(let k=0;k<12;k++){x.beginPath();for(let j=0;j<=72;j++){const u=j/72,signal=data?data.w[Math.floor(u*(data.w.length-1))]:0,env=Math.sin(Math.PI*u),amp=r*(.075+energy*.19),yy=cy+(k-5.5)*r*.041+env*(Math.sin(u*7.5+phase+k*.13)*amp+signal*r*.17);iMove(j,x,cx-r+u*2*r,yy)}x.strokeStyle='rgba(69,159,175,'+(.075+k*.017)+')';x.lineWidth=k===6?1.9:1.05;x.stroke()}
  const shine=x.createRadialGradient(cx-r*.43,cy-r*.49,0,cx-r*.43,cy-r*.49,r*.62);shine.addColorStop(0,'rgba(255,255,255,.90)');shine.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=shine;x.fillRect(cx-r,cy-r,2*r,2*r);x.restore();
  x.beginPath();x.arc(cx,cy,r-.5,0,Math.PI*2);x.strokeStyle='rgba(119,173,187,.72)';x.lineWidth=1;x.stroke();x.beginPath();x.arc(cx,cy,r*.94,3.55,5.25);x.strokeStyle='rgba(255,255,255,.95)';x.lineWidth=2;x.stroke();
 }
