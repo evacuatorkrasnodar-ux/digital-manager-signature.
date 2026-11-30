@@ -1,4 +1,4 @@
-/* SEYVEO Liquid Sound V87 · audio-driven living silk, quiet ground reflection · WebGL 1. */
+/* SEYVEO Liquid Sound V88 · audio-driven living silk, quiet ground reflection · WebGL 1. */
 (()=>{'use strict';
 window.SEYVEO_LIQUID_GL={create(mobile){
  const canvas=document.createElement('canvas');
@@ -46,6 +46,14 @@ vec3 contour(float k,float u){
    float b=sin(PI*t);p.y+=(nearEdge?.070:-.055)*b*b;
   }
   else p=bez(crest,crest+dCrest*(.14/3.0),vec2(.947,-.185),r,(u-.86)/.14);
+  // Player only: level the resting ribbon toward a soft horizontal centerline.
+  // Leave both joining tips, the ribbon width, and FFT displacement intact.
+  if(uInside<.5){
+   float levelMix=.62*smoothstep(0.0,.22,u)*(1.0-smoothstep(.80,1.0,u));
+   float centerline=.081+.060*(.5-u);
+   float lip=centerline+(nearEdge?.065:-.065);
+   p.y=mix(p.y,lip,levelMix);
+  }
   // Both lips share the same displacement, so the adjacent cloth follows the spectrum.
   float energy=spectrumAt(u)*pow(max(0.0,sin(PI*u)),.40);
   p.y-=mix(.23,.18,uInside)*energy;
