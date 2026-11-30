@@ -13281,9 +13281,10 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  @media(prefers-reduced-motion:reduce){.sv-lab-help-popover{animation:none}}
  
  /* R79: one compact brand and help row inside the matter card. */
- .sv-lab-matter-first .sv-lab-help-heading{position:relative;display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;gap:8px}
+ .sv-lab-matter-first{position:relative!important;--sv-lab-help-inset:10px}
+ .sv-lab-matter-first .sv-lab-help-heading{position:static!important;display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;gap:8px;padding-inline-end:44px;box-sizing:border-box}
  .sv-lab-matter-first .sv-lab-help-heading>.section-title{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:0!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap!important}
- .sv-lab-matter-first .sv-lab-help-heading>.sv-lab-help-trigger{order:2;margin:0 0 0 auto!important}
+ .sv-lab-matter-first .sv-lab-help-heading>.sv-lab-help-trigger{position:absolute!important;top:var(--sv-lab-help-inset);right:var(--sv-lab-help-inset);z-index:6;order:2;margin:0!important}
  .sv-lab-matter-first .sv-lab-matter-brand{order:1;display:flex!important;flex-direction:column;align-items:flex-start;justify-content:center;min-height:0;padding:0 0 0 3px;margin:0 auto 0 0;gap:2px;white-space:nowrap;color:#34414b}
  .sv-lab-matter-first .sv-lab-matter-brand span:first-child{font-size:clamp(14px,2.8vw,19px);font-weight:450;letter-spacing:.23em;line-height:1.1;padding:0}
  .sv-lab-matter-first .sv-lab-matter-brand span:last-child{font-size:10px;font-weight:400;line-height:1.2;margin:0;color:#647481}
