@@ -10888,19 +10888,17 @@ let garageBlockedBlob=false;document.addEventListener('securitypolicyviolation',
   viewer.setAttribute('exposure','1');
   viewer.setAttribute('shadow-softness','.75');
   if(low)return;
-  // R60: use a real .hdr URL; never depend on extension detection in a blob URL.
-  const signature='/assets/seyveo-garage-signature-r60.hdr';
-  const fallback=()=>{viewer.setAttribute('environment-image','neutral');viewer.setAttribute('exposure','1')};
-  viewer.addEventListener('error',event=>{
-   if(viewer.getAttribute('environment-image')===signature&&/environment/i.test(String(event.detail?.type||event.detail?.message||'')))fallback();
-  });
-  fetch(signature,{method:'HEAD',credentials:'same-origin'}).then(response=>{
-   if(!response.ok||!String(response.headers.get('content-type')).includes('radiance')||!viewer.isConnected)return;
-   viewer.setAttribute('environment-image',signature);
-   viewer.setAttribute('exposure','1.05');
-  }).catch(()=>{});
+  try{
+   if(!garageStudioURL)garageStudioURL=URL.createObjectURL(new Blob([buildGarageStudioHDR()],{type:'application/octet-stream'}))+'#.hdr';
+   viewer.addEventListener('error',event=>{
+    if(viewer.getAttribute('environment-image')===garageStudioURL&&/environment/i.test(String(event.detail?.type||event.detail?.message||''))){
+     viewer.setAttribute('environment-image','neutral');viewer.setAttribute('exposure','1');
+    }
+   });
+   viewer.setAttribute('environment-image',garageStudioURL);
+  }catch(e){viewer.setAttribute('environment-image','neutral')}
  }
- 
+
  // R57: the known Sketchfab X5 export has no rear hatch pane in its Windows mesh.
  // Add a curved pane only for that coordinate signature, in the temporary display copy.
  function addBMWRearGlazing(g,bin){
