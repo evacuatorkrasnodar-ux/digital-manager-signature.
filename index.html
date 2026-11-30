@@ -11136,7 +11136,7 @@ let bmwDisplayURL=null;
   Promise.resolve(v.updateComplete).then(()=>{
    if(!current()){abort();return}
    if(typeof v.jumpCameraToGoal==='function')v.jumpCameraToGoal();
-   const goal=garageCameraSnapshot(v);
+   const goal=garageCameraSnapshot(v);goal.radius=Math.max(goal.radius,garageSafeShowroomRadius(v));
    // The existing Front camera is 0 degrees; finish in a shallow showroom angle.
    goal.theta=42*Math.PI/180;goal.phi=77*Math.PI/180;
    if(!Number.isFinite(goal.radius)||goal.radius<=0){stopGarageArrival(v,true);return}
@@ -11174,7 +11174,7 @@ let bmwDisplayURL=null;
  }
  function clearGaragePose(slot){garagePoseCache.delete(slot);try{localStorage.removeItem(garagePosePrefix+slot)}catch(e){}}
 function renderCar3d(){stopGarageArrival(activeCarViewer,false);flushGaragePose(activeCarViewer);const token=++carRenderToken,host=$('car3dFrame'),credit=$('car3dCredit');host.replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}credit.replaceChildren();activeCarViewer=null;for(const id of ['carTop','carResetView','carClearLocal','carFront','carRear','carSpin'])$(id).hidden=true;syncGarageLiveVisibility();if(!isOpen()||(labRoot.querySelector('main')?.dataset.environment&&labRoot.querySelector('main').dataset.environment!=='car')||(carView==='audio'&&!localCarModels[selectedCar]))return;
-const local=localCarModels[selectedCar];if(local){$('carClearLocal').hidden=false;credit.textContent='Загрузка локальной модели…';viewerLibrary().then(async()=>{if(token!==carRenderToken)return;const Viewer=customElements.get('model-viewer');if(Viewer&&'modelCacheSize' in Viewer)Viewer.modelCacheSize=0;let src=local,prepared=null;if(selectedCar==='x5'){try{prepared=await prepareBMWDisplay(local)}catch(e){console.warn('BMW display repair:',e)}if(token!==carRenderToken){if(prepared)URL.revokeObjectURL(prepared);return}if(prepared){bmwDisplayURL=prepared;src=prepared}}const v=document.createElement('model-viewer');if(garageArrivalPending&&carView==='3d'&&!garageMotionReduced())v.style.opacity='0';configureGarageStudio(v,Viewer);v.setAttribute('camera-controls','');v.setAttribute('loading','eager');v.setAttribute('touch-action','pan-y');v.setAttribute('shadow-intensity','1');v.setAttribute('camera-orbit','55deg 77deg 82%');v.setAttribute('interaction-prompt','none');v.setAttribute('alt',carModels[selectedCar].name);v.addEventListener('load',()=>{if(token!==carRenderToken)return;const arrival=garageArrivalPending&&carView==='3d'&&!garageMotionReduced();garageArrivalPending=false;if(!arrival)v.style.opacity='';watchGaragePose(v,selectedCar,arrival);if(carView==='3d'){if(!arrival)showGarageHand(v);captureGarageThumb(v,selectedCar,token);}credit.textContent='Локальная модель · '+(carMeta[selectedCar]||'GLB')+' · вращение и масштабирование';for(const id of ['carTop','carResetView','carFront','carRear','carSpin'])$(id).hidden=false;$('carSpin').setAttribute('aria-pressed','false');if(carCredits[selectedCar]){const credits=document.createElement('div');credits.textContent=carCredits[selectedCar];credit.append(credits);if(carCredits[selectedCar].includes('David_Holiday')){const a=document.createElement('a');a.href='https://sketchfab.com/3d-models/2020-bmw-x5-m-competition-9b211d525797457e988c903f67d0b753';a.target='_blank';a.rel='noopener noreferrer';a.textContent='Исходная модель';const l=document.createElement('a');l.href='https://creativecommons.org/licenses/by/4.0/';l.target='_blank';l.rel='noopener noreferrer';l.textContent='CC BY 4.0';credits.append(document.createTextNode(' · '),a,document.createTextNode(' · '),l,document.createTextNode(' · Источник загрузки: Mona x Supercars.'))}}syncGarageLiveViewer(v,true);});v.addEventListener('error',event=>{if(token===carRenderToken){if(/environment/i.test(String(event.detail?.type||event.detail?.message||'')))return;const detail=event.detail?.sourceError?.message||event.detail?.type||'';credit.textContent=garageBlockedBlob?'Локальный сервер блокирует GLB. Обновите проект и перезапустите сервер SEYVEO.':'Не удалось отобразить GLB'+(detail?' · '+String(detail).slice(0,200):'')+'. Проверьте WebGL и повторите загрузку.';if(carView==='audio')syncGarageLiveVisibility(true)}});host.append(v);activeCarViewer=v;v.src=src}).catch(e=>{if(token===carRenderToken){credit.textContent=e.message+'. Режим «Акустика» остаётся доступен.';if(carView==='audio')syncGarageLiveVisibility(true)}});return}
+const local=localCarModels[selectedCar];if(local){$('carClearLocal').hidden=false;credit.textContent='Загрузка локальной модели…';viewerLibrary().then(async()=>{if(token!==carRenderToken)return;const Viewer=customElements.get('model-viewer');if(Viewer&&'modelCacheSize' in Viewer)Viewer.modelCacheSize=0;let src=local,prepared=null;if(selectedCar==='x5'){try{prepared=await prepareBMWDisplay(local)}catch(e){console.warn('BMW display repair:',e)}if(token!==carRenderToken){if(prepared)URL.revokeObjectURL(prepared);return}if(prepared){bmwDisplayURL=prepared;src=prepared}}const v=document.createElement('model-viewer');if(garageArrivalPending&&carView==='3d'&&!garageMotionReduced())v.style.opacity='0';configureGarageStudio(v,Viewer);v.setAttribute('camera-controls','');v.setAttribute('loading','eager');v.setAttribute('touch-action','pan-y');v.setAttribute('shadow-intensity','1');v.setAttribute('camera-orbit','55deg 77deg 82%');v.setAttribute('interaction-prompt','none');v.setAttribute('alt',carModels[selectedCar].name);v.addEventListener('load',()=>{if(token!==carRenderToken)return;const arrival=garageArrivalPending&&carView==='3d'&&!garageMotionReduced();garageArrivalPending=false;if(!arrival)v.style.opacity='';watchGaragePose(v,selectedCar,arrival);if(carView==='3d')fitGarageShowroomBounds(v);if(carView==='3d'){if(!arrival)showGarageHand(v);captureGarageThumb(v,selectedCar,token);}credit.textContent='Локальная модель · '+(carMeta[selectedCar]||'GLB')+' · вращение и масштабирование';for(const id of ['carTop','carResetView','carFront','carRear','carSpin'])$(id).hidden=false;$('carSpin').setAttribute('aria-pressed','false');if(carCredits[selectedCar]){const credits=document.createElement('div');credits.textContent=carCredits[selectedCar];credit.append(credits);if(carCredits[selectedCar].includes('David_Holiday')){const a=document.createElement('a');a.href='https://sketchfab.com/3d-models/2020-bmw-x5-m-competition-9b211d525797457e988c903f67d0b753';a.target='_blank';a.rel='noopener noreferrer';a.textContent='Исходная модель';const l=document.createElement('a');l.href='https://creativecommons.org/licenses/by/4.0/';l.target='_blank';l.rel='noopener noreferrer';l.textContent='CC BY 4.0';credits.append(document.createTextNode(' · '),a,document.createTextNode(' · '),l,document.createTextNode(' · Источник загрузки: Mona x Supercars.'))}}syncGarageLiveViewer(v,true);});v.addEventListener('error',event=>{if(token===carRenderToken){if(/environment/i.test(String(event.detail?.type||event.detail?.message||'')))return;const detail=event.detail?.sourceError?.message||event.detail?.type||'';credit.textContent=garageBlockedBlob?'Локальный сервер блокирует GLB. Обновите проект и перезапустите сервер SEYVEO.':'Не удалось отобразить GLB'+(detail?' · '+String(detail).slice(0,200):'')+'. Проверьте WebGL и повторите загрузку.';if(carView==='audio')syncGarageLiveVisibility(true)}});host.append(v);activeCarViewer=v;v.src=src}).catch(e=>{if(token===carRenderToken){credit.textContent=e.message+'. Режим «Акустика» остаётся доступен.';if(carView==='audio')syncGarageLiveVisibility(true)}});return}
 const empty=document.createElement('div');empty.className='car-photo-error';empty.textContent='Гараж пуст · добавьте автомобиль GLB';host.append(empty)}
 function setCarView(view){if(view!=='3d'&&view!=='audio')return;const changed=carView!==view;if(changed&&carView==='3d'){stopGarageArrival(activeCarViewer,false);flushGaragePose(activeCarViewer)}carView=view;syncGarageLiveVisibility();if($('carPositionPanel'))$('carPositionPanel').hidden=view==='3d';if($('carCrossoverPanel'))$('carCrossoverPanel').hidden=view==='3d';$('carView3d').setAttribute('aria-pressed',String(view==='3d'));$('carViewAudio').setAttribute('aria-pressed',String(view==='audio'));syncGarageCompactView();syncGarageAcousticMenu();if(activeCarViewer?.loaded&&activeCarViewer.isConnected){syncGarageLiveViewer(activeCarViewer);if(view==='3d')showGarageToolbar()}else renderCar3d()}
 $('carView3d').onclick=()=>setCarView('3d');$('carViewAudio').onclick=()=>setCarView('audio');
@@ -14345,6 +14345,19 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   liveGarageOverlay.removeAttribute('hidden');fitLiveGarageOverlay(v);
   if(animate&&!garageMotionReduced())liveGarageOverlay.classList.add('sv-live-reveal');
  }
+ function garageSafeShowroomRadius(v){
+  try{
+   const d=v.getDimensions(),fov=v.getFieldOfView()*Math.PI/180,aspect=v.clientWidth/Math.max(1,v.clientHeight);
+   if(!(d.x>0&&d.z>0&&fov>0&&aspect>0))return 0;
+   const horizontal=Math.atan(Math.tan(fov/2)*aspect);
+   return Math.hypot(d.x,d.z)*.5/Math.sin(Math.atan(Math.tan(horizontal)*.93));
+  }catch(e){return 0}
+ }
+ function fitGarageShowroomBounds(v){
+  if(v!==activeCarViewer||!v.loaded||carView!=='3d'||liveGaragePose.has(v))return;
+  const r=garageSafeShowroomRadius(v);
+  if(Number.isFinite(r)&&r>0)v.setAttribute('min-camera-orbit','auto auto '+r+'m');
+ }
  function garageCameraSnapshot(v){
   const o=v.getCameraOrbit(),t=v.getCameraTarget();
   return {theta:o.theta,phi:o.phi,radius:o.radius,target:[t.x,t.y,t.z],fov:v.getFieldOfView()};
@@ -14367,6 +14380,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   const lerp=(a,b,t)=>a+(b-a)*t;
   v.setAttribute('interpolation-decay','75');
   v.setAttribute('max-camera-orbit','auto auto 180%');
+  if(live)v.removeAttribute('min-camera-orbit');
   v.cameraOrbit=garageCameraOrbitText(from);
   v.fieldOfView=from.fov+'deg';
   if(live)v.cameraTarget='auto auto auto';else v.cameraTarget=saved.target.map(n=>n+'m').join(' ');
@@ -14377,7 +14391,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
    if(live){state.phase='ready';revealLiveGarageOverlay(v,!reduced)}
    else{
     if(state.maxOrbit===null)v.removeAttribute('max-camera-orbit');else v.setAttribute('max-camera-orbit',state.maxOrbit);
-    liveGaragePose.delete(v);v.toggleAttribute('camera-controls',state.controls);v.toggleAttribute('auto-rotate',state.rotate);$('carSpin').setAttribute('aria-pressed',String(state.rotate));
+    liveGaragePose.delete(v);fitGarageShowroomBounds(v);v.toggleAttribute('camera-controls',state.controls);v.toggleAttribute('auto-rotate',state.rotate);$('carSpin').setAttribute('aria-pressed',String(state.rotate));
    }
   }
   function apply(p){
@@ -14727,8 +14741,11 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  
  /* R82: reclaim the model viewer's unused top space and make calibration an on-demand card. */
  #carLab .sv-lab-garage-stage-wrap[data-garage-mode=live].sv-live-model-ready{--sv-live-lift:10px;margin-bottom:0!important}
- #carLab .sv-lab-garage-stage-wrap #car3dFrame model-viewer{transform:translateY(-8px)!important}
- #carLab .sv-live-model-ready[data-garage-mode=live] .sv-garage-live-overlay{top:calc(50% - 8px)}
+ /* R94: extend the real WebGL viewport to the card edges, not just its background. */
+ #carLab .sv-lab-garage-stage-wrap #car3dFrame,
+ #carLab .sv-lab-garage-stage-wrap[data-garage-mode=live] #car3dFrame{position:absolute!important;inset:-10px!important;width:calc(100% + 20px)!important;height:calc(100% + 20px)!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;overflow:visible!important;background:transparent!important;box-shadow:none!important}
+ #carLab .sv-lab-garage-stage-wrap #car3dFrame model-viewer{transform:none!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+ #carLab .sv-live-model-ready[data-garage-mode=live] .sv-garage-live-overlay{top:50%}
  .sv-lab-car-room-only.sv-lab-disclosure{padding:0!important;overflow:hidden;border-radius:20px!important;margin:8px 0!important}
  .sv-lab-car-room-only.sv-lab-disclosure>.sv-lab-module-toggle{display:flex!important;align-items:center;width:100%;gap:12px;padding:12px!important;background:transparent!important;border:0!important;border-radius:20px!important;text-align:left;min-height:64px!important;color:#4b6176;box-shadow:none!important}
  .sv-lab-car-room-only .sv-lab-module-icon{width:44px;height:44px;flex:0 0 44px;border-radius:50%;display:grid;place-items:center;background:rgba(121,142,163,.09)}
