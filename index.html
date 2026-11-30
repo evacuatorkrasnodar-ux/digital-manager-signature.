@@ -6631,7 +6631,7 @@ html:root.sv-music-player-open #sayviMusicPage[data-music-view="player"] .sv-mus
 #sayviMusicPage .sv-track-current .sv-music-track-tile-copy strong{color:var(--text);font-weight:650}
 html:root body #sayviMusicPage .sv-track-playing :is(.sv-library-track-play,.sv-music-recent-play) svg path{fill:none!important;stroke:currentColor!important;stroke-width:1.7;stroke-linecap:round}
 #sayviMusicPage .sv-track-playing :is(.sv-library-track-play,.sv-music-recent-play){color:var(--secondary)}
-</style><script src="assets/seyveo-audio-analysis.js?v=13-mobile-profile"></script><script src="assets/seyveo-adaptive-sound.js?v=20-defer-analysis"></script><script src="assets/seyveo-music-fingerprint.js?v=1-local"></script><script src="assets/seyveo-music-smart.js?v=20261129-output-polish-v12"></script><script src="assets/seyveo-sound-lab.js?v=26-compass-player-brand"></script><script src="assets/seyveo-music-dock.js?v=20261129-library-polish-v3"></script><script src="assets/seyveo-podcasts-v14.js?v=20261129-player-handle-v3"></script><script src="assets/seyveo-video-core.js?v=1"></script><script src="assets/seyveo-video.js?v=20261129-clean-standalone"></script><script src="assets/magnetic-ink-dock.js?v=20261126-dock-response-v202"></script><script src="assets/seyveo-browser-dock.js?v=7"></script><script src="assets/seyveo-liquid-gl.js?v=20261130-car-liquid-v91"></script><script src="assets/orb-language.js?v=20261130-output-spectrum-v4"></script><script src="assets/quiet-signal-life.js?v=1"></script><script src="assets/dock-voice-life.js?v=1"></script><script src="assets/seyveo-smart-home.js?v=4"></script><script src="assets/seyveo-nav-glyphs.js?v=20261126-back-v144"></script><script src="assets/navigation-system.js?v=8"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script><script src="assets/company-qr.js?v=7" defer></script><script>
+</style><script src="assets/seyveo-audio-analysis.js?v=13-mobile-profile"></script><script src="assets/seyveo-adaptive-sound.js?v=20-defer-analysis"></script><script src="assets/seyveo-music-fingerprint.js?v=1-local"></script><script src="assets/seyveo-music-smart.js?v=20261129-output-polish-v12"></script><script src="assets/seyveo-sound-lab.js?v=26-compass-player-brand"></script><script src="assets/seyveo-music-dock.js?v=20261129-library-polish-v3"></script><script src="assets/seyveo-podcasts-v14.js?v=20261129-player-handle-v3"></script><script src="assets/seyveo-video-core.js?v=1"></script><script src="assets/seyveo-video.js?v=20261129-clean-standalone"></script><script src="assets/magnetic-ink-dock.js?v=20261126-dock-response-v202"></script><script src="assets/seyveo-browser-dock.js?v=7"></script><script src="assets/seyveo-liquid-gl.js?v=20261130-sayvi-transparent-v92"></script><script src="assets/orb-language.js?v=20261130-output-spectrum-v4"></script><script src="assets/quiet-signal-life.js?v=1"></script><script src="assets/dock-voice-life.js?v=1"></script><script src="assets/seyveo-smart-home.js?v=4"></script><script src="assets/seyveo-nav-glyphs.js?v=20261126-back-v144"></script><script src="assets/navigation-system.js?v=8"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script><script src="assets/company-qr.js?v=7" defer></script><script>
 /* SEYVEO Management · one tap, one destination. Preserve original handlers. */
 (function(){
  const menu=document.getElementById('seyveoCleanManageMenu'),detail=document.getElementById('seyveoCleanDetail'),legacy=document.getElementById('seyveoCleanLegacy'),network=document.getElementById('seyveoNetworkPage'),back=document.getElementById('seyveoCleanBack'),title=document.getElementById('seyveoCleanTitle');
@@ -10892,10 +10892,9 @@ function drawCarSilk(x,cx,cy,r,data,t){
   if(!carSilkRenderer){carSilkFailed=true;return false}
   const side=r*2/.82,pixels=Math.max(160,Math.min(540,Math.round(side*Math.min(devicePixelRatio||1,visualBudget>=66?1:1.75))));
   const bass=Math.max(carSilkBands[0],carSilkBands[1]),mid=(carSilkBands[2]+carSilkBands[3]+carSilkBands[4]+carSilkBands[5])*.25,air=(carSilkBands[6]+carSilkBands[7])*.5;
-  const frame=carSilkRenderer.render(pixels,carSilkPhase,bass,mid,air,carSilkIdle,false,carSilkBands);
+  const frame=carSilkRenderer.render(pixels,carSilkPhase,bass,mid,air,carSilkIdle,false,carSilkBands,true);
   if(!frame)throw Error('Liquid Sound unavailable');
-  // Composite the original glass and living matter directly on the transparent canvas.
-  // No dark backing or legacy sphere; the white card remains visible through the glass.
+  // Standalone Sayvi: living matter only, no glass or background.
   x.drawImage(frame,cx-side/2,cy-side/2,side,side);return true;
  }catch{
   try{carSilkRenderer?.dispose()}catch{}carSilkRenderer=null;carSilkFailed=true;return false;
@@ -10904,8 +10903,22 @@ function drawCarSilk(x,cx,cy,r,data,t){
 function paintOrb(data,t){
  const {x,w,h}=canvas('orb');x.clearRect(0,0,w,h);if(w<2||h<2)return;
  const cx=w/2,cy=h*.47,r=Math.min(w*.32,h*.365),energy=data?clamp((data.lp+data.rp)/2,0,1):0,phase=svLabReduceMotion.matches?0:t*.00065;
- // The new renderer replaces the whole sphere; the old glass is fallback only.
- if(drawCarSilk(x,cx,cy,r,data,t))return;
+ // In the car use standalone matter even if WebGL is unavailable.
+ if(workspaceEnvironment==='car'){
+  if(drawCarSilk(x,cx,cy,r,data,t))return;
+  // Lightweight transparent silk fallback: no enclosing shell or orbits.
+  for(let k=0;k<15;k++){
+   x.beginPath();
+   for(let j=0;j<=64;j++){
+    const u=j/64,env=Math.sin(Math.PI*u),signal=data?data.w[Math.floor(u*(data.w.length-1))]:0;
+    const px=cx+(2*u-1)*r*.85,py=cy+env*((k-7)*r*.086+Math.sin(u*6.28+phase+k*.13)*r*(.06+energy*.14)+signal*r*.12);
+    iMove(j,x,px,py);
+   }
+   x.strokeStyle='rgba(38,135,150,'+(k===7?.86:.16)+')';x.lineWidth=k===7?1.7:.8;x.stroke();
+  }
+  return;
+ }
+ if(carSilkRenderer||carSilkFailed)releaseCarSilk();
  const glow=x.createRadialGradient(cx,cy+r*.83,0,cx,cy+r*.83,r*1.35);glow.addColorStop(0,'rgba(100,166,180,.17)');glow.addColorStop(1,'rgba(100,166,180,0)');x.fillStyle=glow;x.fillRect(0,0,w,h);
  for(let k=0;k<3;k++){x.beginPath();x.ellipse(cx,cy,r*(1.22+k*.13),r*(.32+k*.07),-.25+k*.23,0,Math.PI*2);x.strokeStyle='rgba(113,169,184,'+(.31-k*.065)+')';x.lineWidth=.85;x.stroke()}
  const glass=x.createRadialGradient(cx-r*.33,cy-r*.4,r*.06,cx,cy,r);glass.addColorStop(0,'#ffffff');glass.addColorStop(.38,'#f1fafb');glass.addColorStop(.72,'#d7eff0');glass.addColorStop(.92,'#a9ccd5');glass.addColorStop(1,'#edf9fc');
