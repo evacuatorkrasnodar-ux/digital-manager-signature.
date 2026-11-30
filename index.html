@@ -11331,6 +11331,12 @@ function isRoomVoice(raw){const q=String(raw).toLowerCase().replace(/ё/g,'е');
 function parseCarVoice(raw){
  const q=String(raw).toLowerCase().replace(/ё/g,'е').replace(/[^а-яa-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
  const delta=Array(10).fill(0),notes=[];
+ // Local, clause-aware intent parsing: a change to bass must not change the meaning of a vocal request.
+ const clauses=String(raw).toLowerCase().replace(/ё/g,'е').split(/[,.!?;]+|\s+(?:а|но|и|зато|при этом)\s+/).map(x=>x.replace(/[^а-яa-z0-9\s]/g,' ').replace(/\s+/g,' ').trim()).filter(Boolean);
+ const negated=x=>/(?:^|\s)(?:не|без)\s+(?:меня|измен|трог|увелич|уменьш|усил|ослаб|добав|убав|дела|надо|нужно|хочу|подним|сниж|громче|тише)/.test(x);
+ const protectedVolume=clauses.some(x=>/громкост|громче|тише/.test(x)&&negated(x));
+ const activeClauses=clauses.filter(x=>!negated(x));
+ const tone=(topic,cut,boost)=>{const matches=activeClauses.filter(x=>topic.test(x));for(let i=matches.length-1;i>=0;i--){const x=matches[i];if(cut.test(x))return -1;if(boost.test(x))return 1}return 0};
  if(isRoomVoice(raw))return {delta,notes:['Акустика салона']};
  let seat=null,volume=null,reset=false,auto=false,original=false,spatial=null,resonance=null;
  if(!q)return {delta,notes,seat,volume,reset,auto,original};
@@ -11338,20 +11344,25 @@ function parseCarVoice(raw){
  if(original)return {delta,notes:['Исходный звук'],seat,volume,reset,auto,original};
  if(/водител/.test(q))seat='driver';else if(/пассажир/.test(q))seat='passenger';else if(/задн.*(ряд|сиден|мест)/.test(q))seat='rear';else if(/центр.*(салон|сцен|мест)/.test(q))seat='center';
  if(seat)notes.push({driver:'Водитель',passenger:'Пассажир',center:'Центр',rear:'Задний ряд'}[seat]);
- const tooLoud=/слишком громко|очень громко|потише|тише|убав\S* громкост|уменьш\S* громкост|сниз\S* громкост|громкост\S* меньше|громкост\S* вниз/.test(q);
- const louder=/погромче|громче|добав\S* громкост|увелич\S* громкост|подним\S* громкост/.test(q);
- const absolute=q.match(/громкост\S*\s+(?:на\s+|до\s+)?(\d{1,3})(?:\s+процент\S*)?/);
- if(tooLoud){volume=Math.max(0,settings.volume-10);notes.push('Тише · '+volume+'%')}
- else if(louder||absolute){const requested=absolute?clamp(Number(absolute[1]),0,100):settings.volume+5;volume=requested<=settings.volume?requested:Math.max(settings.volume,Math.min(65,settings.volume+5,requested));notes.push('Громкость · '+volume+'%')}
- if(/бас|низк|bass|гудит|бубн/.test(q)){const cut=/меньше\s+(?:\S+\s+)?бас|убав\S*\s+бас|ослаб\S*\s+бас|убери\s+бас|уменьш\S*\s+бас|бас\s+(?:слишком|меньше|гудит)|гудит|бубн/.test(q);[1,1,.65,.25].forEach((w,i)=>delta[i]+=w*(cut?-2:2));notes.push(cut?'Меньше баса':'Глубже бас')}
- if(/вокал|голос|реч|разборчив/.test(q)){delta[4]+=.5;delta[5]+=1.5;delta[6]+=1.5;notes.push('Чище вокал')}
- if(/высок|верх|резк|сибил|ярк/.test(q)){const bright=/ярче|больше\s+(верх|высок)|добав\S*\s+(верх|высок)/.test(q);delta[7]+=bright?.5:-.75;delta[8]+=bright?1.5:-1.5;delta[9]+=bright?1.5:-2;notes.push(bright?'Ярче высокие':'Мягче высокие')}
+ const volumeText=activeClauses.filter(x=>!/бас|низк|вокал|голос|реч|высок|верх/.test(x)||/громкост/.test(x)).join(' ');
+ const tooLoud=/слишком громко|очень громко|потише|тише|убав\S* громкост|уменьш\S* громкост|сниз\S* громкост|громкост\S* меньше|громкост\S* вниз/.test(volumeText);
+ const louder=/погромче|громче|добав\S* громкост|увелич\S* громкост|подним\S* громкост/.test(volumeText);
+ const absolute=volumeText.match(/громкост\S*\s+(?:на\s+|до\s+)?(\d{1,3})(?:\s+процент\S*)?/);
+ if(!protectedVolume&&tooLoud){volume=Math.max(0,settings.volume-10);notes.push('Тише · '+volume+'%')}
+ else if(!protectedVolume&&(louder||absolute)){const requested=absolute?clamp(Number(absolute[1]),0,100):settings.volume+5;volume=requested<=settings.volume?requested:Math.max(settings.volume,Math.min(65,settings.volume+5,requested));notes.push('Громкость · '+volume+'%')}
+ const bass=tone(/бас|низк|bass|гудит|бубн/,/меньше|убав|ослаб|убери|уменьш|сниз|мягч|мягк|гудит|бубн|слишком|перебор/,/больше|добав|усил|увелич|глуб|плотн|мощн|сочн|насыщ/);
+ if(bass){[1,1,.65,.25].forEach((w,i)=>delta[i]+=w*bass*2);notes.push(bass<0?'Мягче бас':'Глубже бас')}
+ const vocal=tone(/вокал|голос|реч|разборчив/,/тише|меньше|убав|ослаб|сниз|уменьш|резк|крич|слишком/,/чищ|чист|выразитель|четч|четк|ясн|разборчив|ближе|вперед|громче|больше|добав|усил|выдел/);
+ if(vocal){delta[4]+=.5*vocal;delta[5]+=1.5*vocal;delta[6]+=1.5*vocal;notes.push(vocal>0?'Выразительнее вокал':'Мягче вокал')}
+ const high=tone(/высок|верх|резк|сибил|ярк|звук\s+мягч|мягч\S*\s+звук/,/меньше|убав|ослаб|уменьш|сниз|мягч|мягк|резк|сибил|слишком/,/ярче|больше|добав|усил|увелич|деталь|воздух/);
+ if(high){delta[7]+=high>0?.5:-.75;delta[8]+=high>0?1.5:-1.5;delta[9]+=high>0?1.5:-2;notes.push(high>0?'Ярче высокие':'Мягче высокие')}
  reset=/ровн|нейтрал|сброс.*(eq|эквалайзер)/.test(q);if(reset){delta.fill(0);notes.push('Ровный EQ')}
  auto=/автонастрой|живая настройка|слушай музыку|анализируй музыку/.test(q);if(auto)notes.push('Живая настройка');
  if(/адаптивн\S*\s+(сцен|пространств)|авто\s*стерео/.test(q))spatial='adaptive';
  else if(/шире|широк\S*\s+сцен|объемн\S*\s+звук|пространственн\S*\s+звук/.test(q))spatial='wide';
  else if(/узк\S*\s+сцен|уже\s+сцен|собранн\S*\s+звук/.test(q))spatial='focus';
  else if(/обычн\S*\s+стерео|естественн\S*\s+сцен/.test(q))spatial='original';
+ if(negated(q)&&!activeClauses.some(x=>/сцен|пространств|стерео|шире/.test(x)))spatial=null;
  if(spatial)notes.push({adaptive:'Адаптивная сцена',wide:'Широкая сцена',focus:'Собранная сцена',original:'Обычное стерео'}[spatial]);
  if(/(отключ\S*|выключ\S*)\s+(?:подавление\s+)?резонанс/.test(q))resonance=false;
  else if(/резонанс|убери\s+гул|уменьш\S*\s+гул|подав\S*\s+гул|убери\s+резкость/.test(q))resonance=true;
@@ -11369,7 +11380,7 @@ function voiceCommand(raw){
  if(isAcousticProfileCommand(raw)){showAcousticProfileCommand();return}
  if(isRoomVoice(raw)){if(workspaceEnvironment!=='car')setEnvironmentWorkspace('car',true);voiceStatus('Сэйви: открою акустику салона. Подтвердите измерение на стоянке.');openRoomSheet();return}
  if(roomTest){voiceStatus('Сначала завершите акустическое измерение.');return}const memoryCommand=String(raw).toLowerCase().replace(/ё/g,'е');if(/(отключ|выключ|останов).*умн.*звук/.test(memoryCommand)){stopIntelligence(false);voiceStatus('Сэйви: единый режим выключен.');return}if(/умн.*звук|audio intelligence/.test(memoryCommand)){startIntelligence();voiceStatus($('intelligenceState').textContent);return}if(/мой звук|мой характер звука/.test(memoryCommand)){if(!$('memoryApply').disabled){$('memoryApply').click();voiceStatus('Сэйви: персональная рекомендация применена.')}else voiceStatus('Сэйви: сначала отметьте понравившийся звук.');return}if(/нравится звук|запомни.*звук/.test(memoryCommand)&&!/не нравится/.test(memoryCommand)){$('memoryLike').click();voiceStatus($('memoryStatus').textContent);return}const {delta,notes,seat,volume,reset,auto,original,spatial,resonance}=parseCarVoice(raw);
- if(!notes.length){voiceStatus('Сэйви: не распознала настройку. Попробуйте «меньше баса» или «потише».');return}
+ if(!notes.length){voiceStatus('Сэйви: не распознала настройку. Попробуйте «мягче бас, а голос выразительнее» или «потише».');return}
  if(original){cancelVoiceMotion();stopLiveAuto(false);bypass=true;apply();voiceStatus('Сэйви: исходный звук. DSP отключён.');return}
  cancelVoiceMotion();const volumeOnly=intelligenceActive&&volume!==null&&!reset&&!auto&&!seat&&!spatial&&resonance===null&&!delta.some(Boolean);if(!volumeOnly)stopLiveAuto(false);
  const start=values.slice(),target=reset?Array(10).fill(0):start.map((v,i)=>delta[i]?clamp(v+delta[i],-12,6):v),startVolume=settings.volume;
@@ -11386,7 +11397,7 @@ function voiceCommand(raw){
   if(volume!==null)settings.volume=startVolume+(volume-startVolume)*k;
   controls.filter(c=>c.id.startsWith('eq')||c.id==='volume').forEach(c=>c.sync());apply();
   if(f<1){voiceMotion=requestAnimationFrame(animate);return}
-  voiceMotion=0;liveUI();voiceStatus('Сэйви: '+notes.join(' · ')+'. Готово.');
+  voiceMotion=0;liveUI();voiceStatus('Сэйви: '+notes.join(' · ')+(ac&&ac.state==='running'&&!audio.paused?'. Готово.':'. Настройки готовы — включите музыку для прослушивания.'));
   if(auto&&!liveAuto)$('carLiveAuto').click();
  }
  voiceMotion=requestAnimationFrame(animate);
@@ -11960,7 +11971,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  const voiceSummary=voiceInfo.querySelector('summary');
  voiceSummary.setAttribute('aria-label','О голосовом вводе');
  voiceSummary.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg><span>О голосовом вводе</span>';
- $('carVoiceText').placeholder='Как улучшить звук?';
+ $('carVoiceText').placeholder='Как улучшить звук? Например, мягче бас…';
  memoryPanel.classList.add('sv-lab-memory');
  const memoryHead=memoryPanel.querySelector('h3');
  const memoryBody=document.createElement('div');memoryBody.className='sv-lab-memory-body';memoryBody.id='svLabMemoryBody';
