@@ -13478,7 +13478,11 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  #carLab .sv-lab-garage-segment button[aria-pressed=true]{background:#e5edf6!important;color:#32699d;font-weight:600}
  #carLab .sv-lab-garage-stage-wrap{position:relative;min-width:0;isolation:isolate}
  #carLab .sv-lab-garage-stage-wrap>.sv-lab-garage-toolbar{position:absolute;z-index:3;bottom:7px;left:50%;transform:translateX(-50%);margin:0!important;padding:0 3px!important;gap:0;max-width:calc(100% - 12px)}
- #carLab .sv-lab-garage-toolbar .sv-lab-garage-menu{right:0;max-height:min(190px,32vh)}
+ #carLab .sv-lab-garage-toolbar .sv-lab-garage-menu{right:0;max-height:none;overflow:visible;box-sizing:border-box}
+ #carLab .sv-lab-garage-menu.sv-garage-menu-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}
+ #carLab .sv-lab-garage-menu.sv-garage-menu-columns .sv-lab-garage-menu-item{font-size:12px;gap:6px;padding:5px!important;white-space:normal}
+ #carLab .sv-lab-garage-stage-wrap.sv-garage-menu-open>.sv-lab-garage-model-title{opacity:0!important;visibility:hidden!important;transition:none!important}
+ #carLab .sv-lab-garage-stage-wrap.sv-garage-menu-open>.sv-lab-garage-toolbar{z-index:8}
  #carLab .sv-lab-garage-more:not([open])>.sv-lab-garage-menu{display:none!important}
  #carLab .sv-lab-garage-acoustic-info>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:4px 2px!important;list-style:none}
  #carLab .sv-lab-garage-acoustic-info>summary::-webkit-details-marker{display:none}
@@ -14007,7 +14011,22 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  garageStageWrap.addEventListener('focusin',showGarageToolbar);
  garageStageWrap.addEventListener('focusout',()=>requestAnimationFrame(scheduleGarageToolbarHide));
  garageStageWrap.addEventListener('keydown',e=>{if(e.target===garageStageWrap&&(e.key==='Enter'||e.key===' ')){e.preventDefault();showGarageToolbar();garageMoreSummary.focus({preventScroll:true})}});
- garageMore.addEventListener('toggle',showGarageToolbar);
+ function positionGarageMenu(){
+  if(!garageMore.open)return;
+  const host=labRoot.host.getBoundingClientRect(),scroll=labScroll.getBoundingClientRect(),toolbar=garageActions.getBoundingClientRect();
+  const top=Math.max(host.top+8,scroll.top+8),bottom=Math.min(host.bottom-8,scroll.bottom-8,bottomStack.getBoundingClientRect().top-6);
+  const left=Math.max(host.left+8,scroll.left+8),right=Math.min(host.right-8,scroll.right-8),available=Math.max(0,bottom-top);
+  garageMenu.classList.remove('sv-garage-menu-columns');garageMenu.style.width=Math.max(0,Math.min(250,right-left))+'px';garageMenu.style.maxHeight='none';garageMenu.style.overflow='visible';
+  if(garageMenu.offsetHeight>available&&right-left>=280){garageMenu.classList.add('sv-garage-menu-columns');garageMenu.style.width=Math.min(340,right-left)+'px'}
+  const h=garageMenu.offsetHeight,w=garageMenu.offsetWidth;
+  const y=toolbar.top-h-6>=top?toolbar.top-h-6:toolbar.bottom+h+6<=bottom?toolbar.bottom+6:Math.max(top,Math.min(toolbar.top-h-6,bottom-h));
+  garageMenu.style.top=(y-toolbar.top)+'px';garageMenu.style.bottom='auto';garageMenu.style.left=(Math.max(left,Math.min(right-w,toolbar.right-w))-toolbar.left)+'px';garageMenu.style.right='auto';
+  if(h>available&&available>0){garageMenu.style.maxHeight=available+'px';garageMenu.style.overflow='auto'}
+ }
+ garageMore.addEventListener('toggle',()=>{garageStageWrap.classList.toggle('sv-garage-menu-open',garageMore.open);showGarageToolbar();if(garageMore.open){positionGarageMenu();requestAnimationFrame(positionGarageMenu)}});
+ window.addEventListener('resize',positionGarageMenu,{passive:true});
+ for(const node of [labScroll,assistantColumn,monitorColumn,controlColumn])node.addEventListener('scroll',positionGarageMenu,{passive:true});
+ garageMenu.addEventListener('click',e=>{if(e.target.closest('button:not(:disabled)'))garageMore.open=false});
  garageFrame.addEventListener('load',showGarageToolbar,true);
  new MutationObserver(()=>{if(garage3d.hidden||labCar.hidden)resetGarageToolbar();else showGarageToolbar()}).observe(garage3d,{attributes:true,attributeFilter:['hidden']});
  new MutationObserver(()=>{if(labCar.hidden)resetGarageToolbar();else showGarageToolbar()}).observe(labCar,{attributes:true,attributeFilter:['hidden']});
