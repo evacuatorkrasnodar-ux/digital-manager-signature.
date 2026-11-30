@@ -10899,7 +10899,7 @@ function drawCarSilk(x,cx,cy,r,data,t){
 }
 function paintOrb(data,t){
  const {x,w,h}=canvas('orb');x.clearRect(0,0,w,h);if(w<2||h<2)return;
- const cx=w/2,cy=h*.47,r=Math.min(w*.32,h*.365),energy=data?clamp((data.lp+data.rp)/2,0,1):0,phase=svLabReduceMotion.matches?0:t*.00065;
+ const cx=w/2,cy=h*.49,r=Math.min(w*.43,h*.385),energy=data?clamp((data.lp+data.rp)/2,0,1):0,phase=svLabReduceMotion.matches?0:t*.00065;
  // One luminous matter renderer in every Sound Lab environment.
   if(drawCarSilk(x,cx,cy,r,data,t))return;
   // Lightweight transparent silk fallback: no enclosing shell or orbits.
@@ -13171,7 +13171,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  .sv-lab-nav{display:none!important}
  .sv-lab-matter-first{margin-top:0!important}
  .sv-lab-column-assistant>.sv-lab-matter-first,.sv-lab-column-assistant>.sv-lab-scene,.sv-lab-column-assistant>.car-lab{margin:0 0 12px!important}
- .sv-lab-column-assistant>.sv-lab-matter-first .orb{height:clamp(150px,22vh,210px);margin:-6px 0!important}
+ .sv-lab-column-assistant>.sv-lab-matter-first .orb{height:clamp(195px,29vh,275px);margin:-6px 0!important}
  .sv-lab-assistant-sheet{
   position:absolute;z-index:23;right:max(12px,env(safe-area-inset-right));bottom:calc(var(--sv-lab-dock-clearance) + 4px);
   width:min(440px,calc(100% - 24px));max-height:calc(100% - var(--sv-lab-dock-clearance) - var(--sv-lab-header-clearance) - 16px);
@@ -13469,7 +13469,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  .sv-lab-bottom-dock-row>.sv-lab-sayvi-entry>span{grid-row:2;display:block;position:static;margin:0!important;padding:0!important;line-height:11px!important}
  @media(max-width:767px){
   .sv-lab-column-assistant>.sv-lab-matter-first,.sv-lab-column-assistant>#carLab{padding:12px!important;margin-bottom:10px!important}
-  .sv-lab-column-assistant>.sv-lab-matter-first .orb{height:clamp(128px,18vh,164px)!important;margin:-5px 0!important}
+  .sv-lab-column-assistant>.sv-lab-matter-first .orb{height:clamp(155px,23vh,205px)!important;margin:-5px 0!important}
   .sv-lab-matter-first .meters{gap:8px;margin:2px 0 7px!important}
   .sv-lab-matter-first .meter{padding:7px!important;border-radius:12px!important;min-width:0}
   .sv-lab-matter-first .meter canvas{height:48px!important}
