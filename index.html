@@ -10844,7 +10844,7 @@ function ensureGarageSound(id){
  if(!crossoverProfiles[id]){crossoverProfiles[id]=crossoverDefaults();try{const p=JSON.parse(localStorage.getItem(crossoverKey)||'{}')[id];if(p&&[p.hpf,p.lpf,p.bass,p.phase].every(Number.isFinite))crossoverProfiles[id]={hpf:clamp(p.hpf,40,180),lpf:clamp(p.lpf,40,180),bass:clamp(p.bass,-18,0),phase:p.phase===180?180:0}}catch(e){}}
  if(!soundMemory[id]){soundMemory[id]=[];try{const p=JSON.parse(localStorage.getItem(soundMemoryKey)||'{}')[id];if(Array.isArray(p))soundMemory[id]=p.filter(validMemorySample).slice(-12)}catch(e){}}
 }
-function selectGarageCar(id){if(!Object.prototype.hasOwnProperty.call(carModels,id))return;flushGaragePose(activeCarViewer);if(intelligenceActive)stopIntelligence(false);ensureGarageSound(id);selectedCar=id;writeGarageValue('selected',id);$('carStage').dataset.car=garageBase(id);syncGarageBodyLabels();for(const hook of garageSelectionHooks)hook();if(carView==='3d')renderCar3d()}
+function selectGarageCar(id){if(!Object.prototype.hasOwnProperty.call(carModels,id))return;flushGaragePose(activeCarViewer);if(intelligenceActive)stopIntelligence(false);ensureGarageSound(id);selectedCar=id;writeGarageValue('selected',id);$('carStage').dataset.car=garageBase(id);syncGarageBodyLabels();for(const hook of garageSelectionHooks)hook();renderCar3d()}
 
 
 const carPreviews={cls:{id:'bc75a40c9ebb4da6a072a290f037f523',title:'Mercedes-Benz CLS 63 AMG (внешний образец)',author:'ZIRODESIGN'},x5:{id:'4abeaa4dfee24ae5a49e12b624882e1b',title:'BMW X5 M G05',author:'Mona x Supercars'}};
@@ -11062,7 +11062,7 @@ let bmwDisplayURL=null;
    viewer.fieldOfView=saved.fov+'deg';state.saved=JSON.stringify(saved);
   }else applyGarageShowroomCamera(viewer);
   viewer.addEventListener('camera-change',()=>{
-   if(!state.ready||viewer!==activeCarViewer||!viewer.isConnected)return;
+   if(!state.ready||carView!=='3d'||viewer!==activeCarViewer||!viewer.isConnected)return;
    try{const o=viewer.getCameraOrbit(),t=viewer.getCameraTarget(),fov=viewer.getFieldOfView();
     const p={name:state.name,orbit:[o.theta,o.phi,o.radius],target:[t.x,t.y,t.z],fov};
     if(!validGaragePose(p))return;state.pending=p;
@@ -11076,10 +11076,10 @@ let bmwDisplayURL=null;
   });
  }
  function clearGaragePose(slot){garagePoseCache.delete(slot);try{localStorage.removeItem(garagePosePrefix+slot)}catch(e){}}
-function renderCar3d(){flushGaragePose(activeCarViewer);const token=++carRenderToken,host=$('car3dFrame'),credit=$('car3dCredit');host.replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}credit.replaceChildren();activeCarViewer=null;for(const id of ['carTop','carResetView','carClearLocal','carFront','carRear','carSpin'])$(id).hidden=true;if(carView!=='3d'||!isOpen()||(labRoot.querySelector('main')?.dataset.environment&&labRoot.querySelector('main').dataset.environment!=='car'))return;
-const local=localCarModels[selectedCar];if(local){$('carClearLocal').hidden=false;credit.textContent='Загрузка локальной модели…';viewerLibrary().then(async()=>{if(token!==carRenderToken)return;const Viewer=customElements.get('model-viewer');if(Viewer&&'modelCacheSize' in Viewer)Viewer.modelCacheSize=0;let src=local,prepared=null;if(selectedCar==='x5'){try{prepared=await prepareBMWDisplay(local)}catch(e){console.warn('BMW display repair:',e)}if(token!==carRenderToken){if(prepared)URL.revokeObjectURL(prepared);return}if(prepared){bmwDisplayURL=prepared;src=prepared}}const v=document.createElement('model-viewer');configureGarageStudio(v,Viewer);v.setAttribute('camera-controls','');v.setAttribute('loading','eager');v.setAttribute('touch-action','pan-y');v.setAttribute('shadow-intensity','1');v.setAttribute('camera-orbit','55deg 77deg 82%');v.setAttribute('interaction-prompt','none');v.setAttribute('alt',carModels[selectedCar].name);v.addEventListener('load',()=>{if(token!==carRenderToken)return;watchGaragePose(v,selectedCar);showGarageHand(v);captureGarageThumb(v,selectedCar,token);credit.textContent='Локальная модель · '+(carMeta[selectedCar]||'GLB')+' · вращение и масштабирование';for(const id of ['carTop','carResetView','carFront','carRear','carSpin'])$(id).hidden=false;$('carSpin').setAttribute('aria-pressed','false');for(const m of (v.model?.materials||[]).filter(m=>/window|windscreen|windshield|стекл/i.test(m.name||'')&&m.pbrMetallicRoughness&&typeof m.pbrMetallicRoughness.setBaseColorFactor==='function'&&typeof m.setAlphaMode==='function')){/* Keep new imports original; preserve approved Mercedes CLS glazing. */ if(selectedCar==='cls'&&/^Mercedes_CLS/i.test(carMeta[selectedCar]||'')){m.setAlphaMode('BLEND');m.pbrMetallicRoughness.setBaseColorFactor([.85,.92,.97,.07])}}if(carCredits[selectedCar]){const credits=document.createElement('div');credits.textContent=carCredits[selectedCar];credit.append(credits);if(carCredits[selectedCar].includes('David_Holiday')){const a=document.createElement('a');a.href='https://sketchfab.com/3d-models/2020-bmw-x5-m-competition-9b211d525797457e988c903f67d0b753';a.target='_blank';a.rel='noopener noreferrer';a.textContent='Исходная модель';const l=document.createElement('a');l.href='https://creativecommons.org/licenses/by/4.0/';l.target='_blank';l.rel='noopener noreferrer';l.textContent='CC BY 4.0';credits.append(document.createTextNode(' · '),a,document.createTextNode(' · '),l,document.createTextNode(' · Источник загрузки: Mona x Supercars. Стёкла прозрачные в режиме просмотра.'))}}});v.addEventListener('error',event=>{if(token===carRenderToken){if(/environment/i.test(String(event.detail?.type||event.detail?.message||'')))return;const detail=event.detail?.sourceError?.message||event.detail?.type||'';credit.textContent=garageBlockedBlob?'Локальный сервер блокирует GLB. Обновите проект и перезапустите сервер SEYVEO.':'Не удалось отобразить GLB'+(detail?' · '+String(detail).slice(0,200):'')+'. Проверьте WebGL и повторите загрузку.'}});host.append(v);activeCarViewer=v;v.src=src}).catch(e=>{if(token===carRenderToken)credit.textContent=e.message+'. Режим «Акустика» остаётся доступен.'});return}
+function renderCar3d(){flushGaragePose(activeCarViewer);const token=++carRenderToken,host=$('car3dFrame'),credit=$('car3dCredit');host.replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}credit.replaceChildren();activeCarViewer=null;for(const id of ['carTop','carResetView','carClearLocal','carFront','carRear','carSpin'])$(id).hidden=true;syncGarageLiveVisibility();if(!isOpen()||(labRoot.querySelector('main')?.dataset.environment&&labRoot.querySelector('main').dataset.environment!=='car')||(carView==='audio'&&!localCarModels[selectedCar]))return;
+const local=localCarModels[selectedCar];if(local){$('carClearLocal').hidden=false;credit.textContent='Загрузка локальной модели…';viewerLibrary().then(async()=>{if(token!==carRenderToken)return;const Viewer=customElements.get('model-viewer');if(Viewer&&'modelCacheSize' in Viewer)Viewer.modelCacheSize=0;let src=local,prepared=null;if(selectedCar==='x5'){try{prepared=await prepareBMWDisplay(local)}catch(e){console.warn('BMW display repair:',e)}if(token!==carRenderToken){if(prepared)URL.revokeObjectURL(prepared);return}if(prepared){bmwDisplayURL=prepared;src=prepared}}const v=document.createElement('model-viewer');configureGarageStudio(v,Viewer);v.setAttribute('camera-controls','');v.setAttribute('loading','eager');v.setAttribute('touch-action','pan-y');v.setAttribute('shadow-intensity','1');v.setAttribute('camera-orbit','55deg 77deg 82%');v.setAttribute('interaction-prompt','none');v.setAttribute('alt',carModels[selectedCar].name);v.addEventListener('load',()=>{if(token!==carRenderToken)return;watchGaragePose(v,selectedCar);if(carView==='3d'){showGarageHand(v);captureGarageThumb(v,selectedCar,token);}credit.textContent='Локальная модель · '+(carMeta[selectedCar]||'GLB')+' · вращение и масштабирование';for(const id of ['carTop','carResetView','carFront','carRear','carSpin'])$(id).hidden=false;$('carSpin').setAttribute('aria-pressed','false');for(const m of (v.model?.materials||[]).filter(m=>/window|windscreen|windshield|стекл/i.test(m.name||'')&&m.pbrMetallicRoughness&&typeof m.pbrMetallicRoughness.setBaseColorFactor==='function'&&typeof m.setAlphaMode==='function')){/* Keep new imports original; preserve approved Mercedes CLS glazing. */ if(selectedCar==='cls'&&/^Mercedes_CLS/i.test(carMeta[selectedCar]||'')){m.setAlphaMode('BLEND');m.pbrMetallicRoughness.setBaseColorFactor([.85,.92,.97,.07])}}if(carCredits[selectedCar]){const credits=document.createElement('div');credits.textContent=carCredits[selectedCar];credit.append(credits);if(carCredits[selectedCar].includes('David_Holiday')){const a=document.createElement('a');a.href='https://sketchfab.com/3d-models/2020-bmw-x5-m-competition-9b211d525797457e988c903f67d0b753';a.target='_blank';a.rel='noopener noreferrer';a.textContent='Исходная модель';const l=document.createElement('a');l.href='https://creativecommons.org/licenses/by/4.0/';l.target='_blank';l.rel='noopener noreferrer';l.textContent='CC BY 4.0';credits.append(document.createTextNode(' · '),a,document.createTextNode(' · '),l,document.createTextNode(' · Источник загрузки: Mona x Supercars. Стёкла прозрачные в режиме просмотра.'))}}syncGarageLiveViewer(v);});v.addEventListener('error',event=>{if(token===carRenderToken){if(/environment/i.test(String(event.detail?.type||event.detail?.message||'')))return;const detail=event.detail?.sourceError?.message||event.detail?.type||'';credit.textContent=garageBlockedBlob?'Локальный сервер блокирует GLB. Обновите проект и перезапустите сервер SEYVEO.':'Не удалось отобразить GLB'+(detail?' · '+String(detail).slice(0,200):'')+'. Проверьте WebGL и повторите загрузку.';if(carView==='audio')syncGarageLiveVisibility(true)}});host.append(v);activeCarViewer=v;v.src=src}).catch(e=>{if(token===carRenderToken){credit.textContent=e.message+'. Режим «Акустика» остаётся доступен.';if(carView==='audio')syncGarageLiveVisibility(true)}});return}
 const empty=document.createElement('div');empty.className='car-photo-error';empty.textContent='Гараж пуст · добавьте автомобиль GLB';host.append(empty)}
-function setCarView(view){carView=view;$('car3dPanel').hidden=view!=='3d';$('carStage').hidden=$('carDiagramLegend').hidden=view==='3d';if($('carPositionPanel'))$('carPositionPanel').hidden=view==='3d';if($('carCrossoverPanel'))$('carCrossoverPanel').hidden=view==='3d';$('carView3d').setAttribute('aria-pressed',String(view==='3d'));$('carViewAudio').setAttribute('aria-pressed',String(view==='audio'));renderCar3d()}
+function setCarView(view){if(view!=='3d'&&view!=='audio')return;const changed=carView!==view;if(changed&&carView==='3d')flushGaragePose(activeCarViewer);carView=view;syncGarageLiveVisibility();if($('carPositionPanel'))$('carPositionPanel').hidden=view==='3d';if($('carCrossoverPanel'))$('carCrossoverPanel').hidden=view==='3d';$('carView3d').setAttribute('aria-pressed',String(view==='3d'));$('carViewAudio').setAttribute('aria-pressed',String(view==='audio'));syncGarageCompactView();if(activeCarViewer?.loaded&&activeCarViewer.isConnected){syncGarageLiveViewer(activeCarViewer);if(view==='3d')showGarageToolbar()}else renderCar3d()}
 $('carView3d').onclick=()=>setCarView('3d');$('carViewAudio').onclick=()=>setCarView('audio');
 $('carTop').onclick=()=>{if(activeCarViewer)activeCarViewer.cameraOrbit='0deg 0deg auto'};$('carFront').onclick=()=>{if(activeCarViewer)activeCarViewer.cameraOrbit='0deg 75deg auto'};$('carRear').onclick=()=>{if(activeCarViewer)activeCarViewer.cameraOrbit='180deg 75deg auto'};$('carSpin').onclick=()=>{if(!activeCarViewer)return;const on=!activeCarViewer.hasAttribute('auto-rotate');activeCarViewer.toggleAttribute('auto-rotate',on);$('carSpin').setAttribute('aria-pressed',String(on))};$('carResetView').onclick=()=>{if(activeCarViewer){applyGarageShowroomCamera(activeCarViewer)}};
 // Transfer exact local Garage files between devices without publishing or re-encoding them.
@@ -13229,7 +13229,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  const garageCopyTitle=document.createElement('summary');garageCopyTitle.textContent='Параметры акустики';
  if(garageCopy){garageCopy.before(garageCopyDetails);garageCopyDetails.append(garageCopyTitle,garageCopy)}
  function syncGarageCompactView(){
-  const three=!garage3d.hidden;labCar.classList.toggle('sv-lab-garage-is-3d',three);
+  const three=carView==='3d';labCar.classList.toggle('sv-lab-garage-is-3d',three);
   garageCopyDetails.open=!three;garageCopyTitle.hidden=!three;
   if(!three)garageMore.open=false;
  }
@@ -13356,6 +13356,80 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  #carLab .sv-lab-garage-acoustic-info:not([open]){display:none!important}
  @media(max-width:355px){#carLab .sv-lab-garage-compact-header .sv-lab-garage-segment button{font-size:10px!important;padding:0 2px!important}}
  `;labRoot.append(r67Style);
+ // R69: reuse the imported car in LIVE. Speaker positions are a conditional stereo visualization.
+ const liveGarageOverlay=document.createElementNS(ns,'svg');liveGarageOverlay.setAttribute('viewBox','0 0 300 405');
+ liveGarageOverlay.setAttribute('class','sv-garage-live-overlay');liveGarageOverlay.setAttribute('role','group');liveGarageOverlay.setAttribute('aria-label','Условное размещение динамиков');liveGarageOverlay.setAttribute('hidden','');
+ const liveGarageCaption=document.createElement('span');liveGarageCaption.className='sv-garage-live-caption';liveGarageCaption.textContent='Условная схема · стереосигнал';liveGarageCaption.hidden=true;
+ garageStageWrap.append(liveGarageOverlay,liveGarageCaption);
+ const liveGarageNodes=labels.map((label,i)=>{
+  const g=document.createElementNS(ns,'g');g.setAttribute('role','button');g.setAttribute('tabindex','0');g.setAttribute('aria-label',label);
+  g.innerHTML='<circle r="19" fill="transparent"/><circle class="sv-garage-live-wave" r="13" fill="none" stroke="#52b4df" stroke-width="1.25"/><circle r="7" fill="#e1f3fc" stroke="#559cc7" stroke-width="1.5"/><circle r="3" fill="#327fab"/>';
+  const choose=()=>{selectedSpeaker=i;updatePlacement();syncLiveGaragePoints()};g.addEventListener('click',choose);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose()}});
+  liveGarageOverlay.append(g);return g;
+ });
+ const liveGarageSeat=document.createElementNS(ns,'circle');liveGarageSeat.setAttribute('r','6');liveGarageSeat.setAttribute('fill','#fff');liveGarageSeat.setAttribute('stroke','#247acb');liveGarageSeat.setAttribute('stroke-width','2');liveGarageSeat.setAttribute('pointer-events','none');liveGarageOverlay.append(liveGarageSeat);
+ const liveGaragePose=new WeakMap(),liveGarageObserved=new WeakSet();
+ function syncGarageLiveVisibility(failed=false){
+  const live=carView==='audio',has=!!localCarModels[selectedCar]&&!failed;
+  $('car3dPanel').hidden=live&&!has;$('carStage').hidden=!live||has;
+  $('carDiagramLegend').hidden=!live||has;garageStageWrap.dataset.garageMode=live?'live':'3d';
+  liveGarageOverlay.setAttribute('hidden','');liveGarageCaption.hidden=true;
+ }
+ function syncLiveGaragePoints(){
+  const p=placement[selectedCar];if(!p)return;
+  liveGarageNodes.forEach((g,i)=>{g.setAttribute('transform','translate('+p.points[i].join(' ')+')');g.setAttribute('aria-pressed',String(i===selectedSpeaker))});
+  const seat=seatPoints[p.seat];liveGarageSeat.setAttribute('cx',seat[0]);liveGarageSeat.setAttribute('cy',seat[1]);
+ }
+ function fitLiveGarageOverlay(v){
+  if(carView!=='audio'||v!==activeCarViewer||liveGarageOverlay.hasAttribute('hidden'))return;
+  try{
+   const dims=v.getDimensions(),orbit=v.getCameraOrbit(),fov=v.getFieldOfView(),h=v.clientHeight,w=v.clientWidth;
+   const units=2*orbit.radius*Math.tan(fov*Math.PI/360);
+   if(!(units>0&&h>0&&w>0&&dims.x>0&&dims.z>0))return;
+   const width=Math.min(w*.96,dims.x*h/units*300/140),height=Math.min(h*.98,dims.z*h/units*405/330);
+   liveGarageOverlay.style.width=Math.max(1,width)+'px';liveGarageOverlay.style.height=Math.max(1,height)+'px';
+  }catch(e){}
+ }
+ function restoreLiveGarageMaterials(state){
+  for(const entry of state.materials){try{entry.m.pbrMetallicRoughness.setBaseColorFactor(entry.factor);entry.m.setAlphaMode(entry.alpha)}catch(e){}}
+  state.materials=[];
+ }
+ function syncGarageLiveViewer(v){
+  if(!v||v!==activeCarViewer||!v.loaded)return;
+  const live=carView==='audio';let state=liveGaragePose.get(v);
+  if(live){
+   if(!state){
+    state={materials:[],orbit:v.cameraOrbit,target:v.cameraTarget,fov:v.fieldOfView,rotate:v.hasAttribute('auto-rotate'),controls:v.hasAttribute('camera-controls')};
+    liveGaragePose.set(v,state);
+    // Only clearly named exterior body/roof paint and glazing are changed in memory.
+    for(const m of v.model?.materials||[]){
+     if(!/(?:body|car.?paint|exterior.?paint|roof|window|windshield|windscreen|кузов|стекл)/i.test(m.name||'')||/interior|trim|rubber|tire|tyre|seat|chrome|light|lamp/i.test(m.name||''))continue;
+     try{const factor=Array.from(m.pbrMetallicRoughness.baseColorFactor),alpha=m.getAlphaMode();if(factor.length!==4)continue;state.materials.push({m,factor,alpha});m.setAlphaMode('BLEND');m.pbrMetallicRoughness.setBaseColorFactor([factor[0],factor[1],factor[2],Math.min(factor[3],.24)])}catch(e){}
+    }
+    v.style.opacity=state.materials.length?'0.85':'0.52';
+    v.removeAttribute('auto-rotate');v.removeAttribute('camera-controls');v.cameraTarget='auto auto auto';v.fieldOfView='auto';v.cameraOrbit='180deg 0.1deg 100%';
+    if(!liveGarageObserved.has(v)){liveGarageObserved.add(v);v.addEventListener('camera-change',()=>fitLiveGarageOverlay(v))}
+   }
+   hideGarageHand();liveGarageOverlay.removeAttribute('hidden');liveGarageCaption.hidden=false;syncLiveGaragePoints();requestAnimationFrame(()=>fitLiveGarageOverlay(v));
+  }else{
+   if(state){
+    restoreLiveGarageMaterials(state);v.style.opacity='';v.cameraTarget=state.target;v.cameraOrbit=state.orbit;v.fieldOfView=state.fov;v.toggleAttribute('auto-rotate',state.rotate);v.toggleAttribute('camera-controls',state.controls);liveGaragePose.delete(v);$('carSpin').setAttribute('aria-pressed',String(state.rotate));
+   }
+   liveGarageOverlay.setAttribute('hidden','');liveGarageCaption.hidden=true;
+  }
+ }
+ const r69Style=document.createElement('style');r69Style.textContent=`
+ #carLab .sv-garage-live-overlay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:100%;height:100%;z-index:4;overflow:visible;pointer-events:none}
+ #carLab .sv-garage-live-overlay[hidden],#carLab .sv-garage-live-caption[hidden]{display:none!important}
+ #carLab .sv-garage-live-overlay>g{pointer-events:all;cursor:pointer;outline:none}
+ #carLab .sv-garage-live-overlay>g[aria-pressed=true]>circle:nth-child(3),#carLab .sv-garage-live-overlay>g:focus-visible>circle:nth-child(3){stroke:#1265b8;stroke-width:2.5}
+ #carLab .sv-garage-live-overlay .sv-garage-live-wave{transition:r .25s ease,opacity .25s ease}
+ #carLab .sv-garage-live-caption{position:absolute;left:0;right:0;bottom:8px;z-index:4;color:#41566a;text-align:center;font-size:10px;pointer-events:none}
+ #carLab .sv-lab-garage-stage-wrap[data-garage-mode=live]>.sv-lab-garage-toolbar{display:none!important}
+ #carLab .sv-lab-garage-stage-wrap model-viewer{transition:opacity .32s ease}
+ @media(prefers-reduced-motion:reduce){#carLab .sv-garage-live-wave,#carLab .sv-lab-garage-stage-wrap model-viewer{transition:none!important}}
+ `;labRoot.append(r69Style);
+
 
  // R45: showroom view — full car at a low front-three-quarter angle, controls only when needed.
  let garageToolbarTimer=0,garagePointerDown=false;
@@ -13472,7 +13546,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
 
 
 for(const col of [assistantColumn,monitorColumn,controlColumn])col.addEventListener('scroll',()=>{visibleLast=-Infinity},{passive:true});
-function paintCar(data){const active=!!data;$('carLive').textContent=active?'АКТИВНО':'ОЖИДАНИЕ';function bandPeak(lo,hi){if(!data||!ac)return -Infinity;const step=ac.sampleRate/analyser.fftSize;let m=-Infinity;for(let i=Math.max(1,Math.floor(lo/step));i<=Math.min(data.f.length-1,Math.ceil(hi/step));i++)m=Math.max(m,data.f[i]);return m}const levels={left:active?db(data.lp):-Infinity,right:active?db(data.rp):-Infinity,bass:bandPeak(20,120),high:bandPeak(2500,12000)};for(const k of Object.keys(levels)){const n=levels[k],v=Number.isFinite(n)?clamp((n+60)/60,0,1):0;$('car-'+k).textContent=active?(k==='left'||k==='right'?dbText(n):(Number.isFinite(n)?n.toFixed(1)+' dB':'−∞ dB')):'—';$('car-'+k+'-bar').style.width=(v*100)+'%'}for(const node of speakerNodes){const v=levels[node.dataset.band];node.style.opacity=String(.28+(Number.isFinite(v)?clamp((v+75)/75,0,1)*.72:0))}}
+function paintCar(data){const active=!!data;$('carLive').textContent=active?'АКТИВНО':'ОЖИДАНИЕ';function bandPeak(lo,hi){if(!data||!ac)return -Infinity;const step=ac.sampleRate/analyser.fftSize;let m=-Infinity;for(let i=Math.max(1,Math.floor(lo/step));i<=Math.min(data.f.length-1,Math.ceil(hi/step));i++)m=Math.max(m,data.f[i]);return m}const levels={left:active?db(data.lp):-Infinity,right:active?db(data.rp):-Infinity,bass:bandPeak(20,120),high:bandPeak(2500,12000)};for(const k of Object.keys(levels)){const n=levels[k],v=Number.isFinite(n)?clamp((n+60)/60,0,1):0;$('car-'+k).textContent=active?(k==='left'||k==='right'?dbText(n):(Number.isFinite(n)?n.toFixed(1)+' dB':'−∞ dB')):'—';$('car-'+k+'-bar').style.width=(v*100)+'%'}for(const node of speakerNodes){const v=levels[node.dataset.band];node.style.opacity=String(.28+(Number.isFinite(v)?clamp((v+75)/75,0,1)*.72:0))}if(carView==='audio'&&!liveGarageOverlay.hasAttribute('hidden')){syncLiveGaragePoints();const nodes=nodeGroups[garageBase(selectedCar)];liveGarageNodes.forEach((g,i)=>{const level=levels[nodes[i]?.dataset.band],v=Number.isFinite(level)?clamp((level+75)/75,0,1):0;const wave=g.querySelector('.sv-garage-live-wave');wave.setAttribute('r',String(10+v*12));wave.setAttribute('opacity',String(.26+v*.74))})}}
 
 function updateVisibleCanvases(t){
  if(t-visibleLast<180)return;visibleLast=t;
