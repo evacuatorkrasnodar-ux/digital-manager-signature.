@@ -1019,11 +1019,9 @@ function mount(root){
   if(from==='room'||main?.dataset.environment==='car')projectId=picks().find(x=>x.getAttribute('aria-pressed')==='true')?.dataset.carModel||'';
   hubFrom=from;showHub();return true;
  }
- const studioWide=window.matchMedia('(min-width:760px)');
- style.textContent+='#carLab .sv-lab-garage-compact-header>.sv-car-studio-button[data-studio-duplicate]{display:none!important}.sv-lab-desktop-studio-brand[data-studio-entry]:focus-visible{outline:2px solid #7595b1;outline-offset:2px}';
  function syncEntry(){
-  const carPhone=!!studio&&main?.dataset.environment==='car'&&(!studioWide.matches||!brand);
-  if(studio)studio.toggleAttribute('data-studio-duplicate',!!brand&&studioWide.matches);
+  const carPhone=!!studio&&main?.dataset.environment==='car';
+  if(studio)studio.removeAttribute('data-studio-duplicate');
   if(room){
    room.removeAttribute('data-studio-room');
    room.title='Настройка акустики с Сэйви';room.setAttribute('aria-label','Настройка акустики с Сэйви');
@@ -1044,7 +1042,6 @@ function mount(root){
   brand.addEventListener('keydown',e=>{if(!brand.hasAttribute('data-studio-passive')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();openStudio('brand')}});
  }
  if(main)new MutationObserver(syncEntry).observe(main,{attributes:true,attributeFilter:['data-environment']});
- if(studioWide.addEventListener)studioWide.addEventListener('change',syncEntry);else studioWide.addListener(syncEntry);
  syncEntry();
  sync();
 }
