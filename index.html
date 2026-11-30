@@ -12751,7 +12751,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  // R30: a dedicated Sayvi button, distinct from the microphone within the conversation.
  labNav.remove();
  envMic.classList.add('sv-lab-sayvi-entry');
- envMic.innerHTML='<img class="sv-lab-sayvi-logo" src="assets/seyveo-circular-interlace-approved-color.png" alt="" draggable="false"><span>Сэйви</span>';
+ envMic.innerHTML='<img class="sv-lab-sayvi-logo" src="assets/seyveo-sayvi-user-upload.svg?v=3" alt="" draggable="false"><span>Сэйви</span>';
  assistantSheet.id='svLabSayviConversation';
  assistantSheet.setAttribute('role','region');assistantSheet.setAttribute('aria-label','Общение с Сэйви');
  envMic.setAttribute('aria-controls',assistantSheet.id);
@@ -13695,22 +13695,21 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  function renderAcousticQuick(){
   const c=acousticSelectedItem();if(!c){acousticQuick.hidden=true;return}
   acousticQuick.replaceChildren();acousticQuick.hidden=false;
-  const grip=document.createElement('div');grip.className='sv-acoustic-grip';grip.setAttribute('aria-hidden','true');
   const head=document.createElement('div');head.className='sv-acoustic-quick-head';
   const glyph=document.createElement('span');glyph.className='sv-acoustic-quick-glyph';glyph.innerHTML=labPlayerIcon('<path d="M3 9h4l5-4v14l-5-4H3zM15 9q4 3 0 6M18 6q7 6 0 12"/>');
   const title=document.createElement('strong');title.textContent=c.name||c.type;
-  const close=acousticButton('',closeAcousticQuick);close.setAttribute('aria-label','Закрыть настройки');close.innerHTML=labPlayerIcon('<path d="m6 9 6 6 6-6"/>');head.append(glyph,title,close);acousticQuick.append(grip,head);
+  const close=acousticButton('',closeAcousticQuick);close.setAttribute('aria-label','Закрыть настройки');close.innerHTML=labPlayerIcon('<path d="m6 9 6 6 6-6"/>');head.append(glyph,title,close);acousticQuick.append(head);
   function range(label,key,min,max,step,unit){
    const row=document.createElement('label');row.className='sv-acoustic-quick-range';const name=document.createElement('span'),value=document.createElement('output'),input=document.createElement('input');
    name.textContent=label;input.type='range';input.min=min;input.max=max;input.step=step;input.value=c[key]===''?0:c[key];input.setAttribute('aria-label',label);
    function update(){const n=Number(input.value);value.textContent=(key==='targetLevel'&&n>0?'+':'')+n+' '+unit;input.style.setProperty('--acoustic-fill',100*(n-min)/(max-min)+'%')}
    input.oninput=update;input.onchange=()=>{c[key]=Number(input.value);saveAcoustics()};update();row.append(name,value,input);acousticQuick.append(row);
   }
-  if(!acousticHardware(c)){range('Целевой уровень','targetLevel',-12,6,.5,'дБ');range('Целевая задержка','targetDelay',0,20,.1,'мс')}
-  const note=document.createElement('p');note.className='sv-acoustic-quick-note';note.textContent='Профиль сохранится на устройстве. Для управления динамиком нужен DSP.';acousticQuick.append(note);
+  if(!acousticHardware(c)){range('Уровень (цель)','targetLevel',-12,6,.5,'дБ');range('Задержка (цель)','targetDelay',0,20,.1,'мс')}
+  const note=document.createElement('p');note.className='sv-acoustic-quick-note';note.textContent='Локальный профиль · для управления нужен DSP.';acousticQuick.append(note);
   const actions=document.createElement('div');actions.className='sv-acoustic-quick-actions';
   const more=acousticButton('',()=>{acousticQuick.hidden=true;openGarageAcousticSection('components')});more.innerHTML=labPlayerIcon('<path d="M5 4v16M12 4v16M19 4v16"/><circle cx="5" cy="8" r="2"/><circle cx="12" cy="15" r="2"/><circle cx="19" cy="10" r="2"/>')+'<span>Параметры</span>';
-  const ai=acousticButton('',()=>{if(assistantSheet.hidden)envMic.click()});ai.innerHTML=labPlayerIcon('<path d="M12 3l2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.4L3 12l6.6-2.4L12 3Z"/>')+'<span>Сэйви</span>';actions.append(more,ai);acousticQuick.append(actions);
+  const ai=acousticButton('',()=>{if(assistantSheet.hidden)envMic.click()});ai.innerHTML='<img class="sv-acoustic-sayvi-logo" src="assets/seyveo-sayvi-user-upload.svg?v=3" alt="" draggable="false"><span>Сэйви</span>';actions.append(more,ai);acousticQuick.append(actions);
  }
  garageStageWrap.addEventListener('click',e=>{if(!acousticQuick.hidden&&!e.target.closest?.('[data-component]'))closeAcousticQuick()});
  if(typeof ResizeObserver==='function')new ResizeObserver(()=>{if(activeCarViewer?.loaded&&carView==='audio')fitLiveGarageOverlay(activeCarViewer);else layoutAcousticCallouts()}).observe(garageStageWrap);
@@ -13802,6 +13801,21 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  .sv-lab-car-room-only .sv-lab-module-body>h3,.sv-lab-car-room-only .sv-lab-module-body>.row.between:first-of-type{display:none!important}
  @media(max-width:420px){#carLab .sv-lab-garage-stage-wrap[data-garage-mode=live].sv-live-model-ready{--sv-live-lift:14px}}
  @media(prefers-reduced-motion:reduce){.sv-lab-car-room-only .sv-lab-module-chevron{transition:none}}
+ 
+ /* R83: reuse the approved chat mark, compact speaker controls, retain 44px action targets. */
+ .sv-lab-bottom-dock-row>.sv-lab-sayvi-entry{grid-template-rows:28px 11px!important;gap:3px!important;overflow:hidden!important}
+ .sv-lab-bottom-dock-row>.sv-lab-sayvi-entry>.sv-lab-sayvi-logo{display:block!important;position:static!important;width:28px!important;min-width:28px!important;max-width:28px!important;height:28px!important;min-height:28px!important;max-height:28px!important;object-fit:contain!important;object-position:center!important;clip-path:none!important;mask:none!important;-webkit-mask:none!important;transform:none!important;opacity:1!important;margin:0!important;padding:0!important}
+ #carLab .sv-acoustic-quick{gap:4px;padding:8px 10px 9px;margin:3px 0 7px;border-radius:22px;background:linear-gradient(145deg,#fff,#f2f6f8);box-shadow:none}
+ #carLab .sv-acoustic-quick-head{gap:8px;min-height:44px}
+ #carLab .sv-acoustic-quick-head strong{font-size:15px;font-weight:600}
+ #carLab .sv-acoustic-quick-glyph{width:30px;height:30px;border-radius:10px;flex-shrink:0}
+ #carLab .sv-acoustic-quick-head button{border:0!important;background:transparent!important;min-height:44px!important;height:44px!important}
+ #carLab .sv-acoustic-quick-range{gap:0;font-size:12px}
+ #carLab .sv-acoustic-quick-range input{height:28px!important}
+ #carLab .sv-acoustic-quick-note{font-size:10px;line-height:1.35;margin:1px 0 3px}
+ #carLab .sv-acoustic-quick-actions{gap:6px}
+ #carLab .sv-acoustic-quick-actions button{min-height:44px!important;font-size:12px!important;background:rgba(248,250,252,.8)!important}
+ #carLab .sv-acoustic-quick-actions .sv-acoustic-sayvi-logo{display:block!important;width:23px!important;height:23px!important;flex:0 0 23px;object-fit:contain!important;object-position:center!important;position:static!important;clip-path:none!important;mask:none!important;-webkit-mask:none!important;transform:none!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;margin:0!important}
  `;labRoot.append(r73Style);
 
 
