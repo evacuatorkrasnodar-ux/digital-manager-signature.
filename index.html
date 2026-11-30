@@ -11458,7 +11458,8 @@ const roomPanel=document.createElement('section');roomPanel.style.cssText='margi
 roomPanel.innerHTML='<div class="row between"><span class="eyebrow">SEYVEO / ACOUSTIC CALIBRATION</span><span id="roomBadge" class="eyebrow">ГОТОВО</span></div><h3 style="margin:10px 0;font-size:17px">Акустика салона</h3><p class="muted sv-room-intro">На стоянке подключите акустику, уменьшите громкость и положите телефон на место прослушивания. Сохраняйте тишину.</p><div class="row sv-room-actions"><button id="roomStart" class="primary">Начать измерение</button><button id="roomStop" disabled hidden>Остановить</button></div><progress id="roomProgress" max="8" value="0" hidden></progress><p id="roomStatus" role="status" class="muted" hidden></p><div id="roomChart" hidden></div><div class="row sv-room-results" hidden><button id="roomApply" disabled hidden>Применить коррекцию</button><button id="roomClear" disabled hidden>Сбросить</button></div>';
 livePanel.after(roomPanel);
 const roomFreqs=[63,125,250,500,1000,2000,4000,8000];
-function roomStatus(msg){const el=$('roomStatus');el.textContent=msg;el.hidden=!msg||msg==='Готово к новому измерению.'}
+function roomStatus(msg,error=false){const el=$('roomStatus');el.textContent=msg;el.hidden=!msg||msg==='Готово к новому измерению.';el.classList.toggle('sv-room-error',error)}
+function roomFailure(e){const name=e?.name||'',msg=e?.message||'';if(name==='NotFoundError'||name==='DevicesNotFoundError'||/requested device not found/i.test(msg))return 'Микрофон не найден. Подключите микрофон и повторите измерение.';if(name==='NotAllowedError'||name==='PermissionDeniedError'||name==='SecurityError')return 'Нет доступа к микрофону. Разрешите его в настройках браузера.';if(name==='NotReadableError'||name==='TrackStartError')return 'Микрофон недоступен. Проверьте подключение и закройте другие программы, использующие его.';if(name==='OverconstrainedError')return 'Микрофон не поддерживает необходимые параметры измерения.';return 'Не удалось завершить измерение. Проверьте микрофон и повторите попытку.'}
 function roomButtons(){
  $('roomStart').disabled=!!roomTest;$('roomStop').disabled=!roomTest;$('roomApply').disabled=!!roomTest||!roomResult||roomResult.car!==selectedCar||!roomResult.trim.some(v=>v<0);$('roomClear').disabled=!!roomTest||!roomResult;
  $('roomBadge').textContent=roomTest?'АНАЛИЗ':roomResult?'РЕЗУЛЬТАТ':'ГОТОВО';
@@ -11529,7 +11530,7 @@ $('roomStart').onclick=async()=>{
   for(let i=0;i<8;i++)if(ok[i])trim[i+1]=-clamp((relative[i]-5)*.25,0,3);
   roomResult={car:t.car,relative,ok,trim};
   renderRoomResult();roomStatus(trim.some(v=>v<0)?'Измерение завершено. Найдены выраженные полосы. Можно применить осторожную коррекцию.':'Измерение завершено. Выраженных пиков по этому тесту не найдено.');
- }catch(e){if(roomTest===t)cancelRoomTest('Тест не завершён: '+(e.message||'ошибка микрофона')+'. Настройки не изменены.');else releaseRoom(t)}
+ }catch(e){if(roomTest===t){cancelRoomTest();roomStatus(roomFailure(e)+' Настройки звука не изменены.',true)}else releaseRoom(t)}
 };
 $('roomStop').onclick=()=>cancelRoomTest();
 $('roomClear').onclick=()=>{roomResult=null;$('roomProgress').value=0;renderRoomResult();roomStatus('Результат сброшен. EQ не изменён.')};
@@ -13147,8 +13148,12 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  roomHead.append(roomHelp,roomClose);
  const roomVisual=document.createElement('div');roomVisual.className='sv-room-visual';roomVisual.innerHTML=roomIcon(true)+'<h2 id="svRoomTitle">Акустика салона</h2>';
  const roomHelpBody=document.createElement('p');roomHelpBody.id='svRoomHelpBody';roomHelpBody.className='sv-room-help-body';roomHelpBody.hidden=true;
- roomHelpBody.textContent='На стоянке подключите акустику, уменьшите громкость, положите телефон на место прослушивания и сохраняйте тишину. Тест оценивает относительный отклик микрофона и всего тракта на восьми частотах. Без калиброванного микрофона это не точная АЧХ салона и не измерение SPL. Тоны имеют низкий фиксированный цифровой уровень; громкость автомобиля приложение не контролирует. Аудио не записывается и не передаётся.';
- roomHelp.setAttribute('aria-controls',roomHelpBody.id);roomHelp.onclick=()=>{roomHelpBody.hidden=!roomHelpBody.hidden;roomHelp.setAttribute('aria-expanded',String(!roomHelpBody.hidden))};
+ roomHelpBody.textContent='Измеряем относительный отклик микрофона и акустики на восьми частотах. Без калиброванного микрофона это не точная АЧХ и не измерение SPL. Тестовые тоны имеют низкий цифровой уровень, но громкость автомобиля приложение не контролирует. Аудио не записывается и не передаётся.';
+ roomHelp.setAttribute('aria-controls',roomHelpBody.id);
+ function setRoomHelp(open){roomHelpBody.hidden=!open;roomHelp.setAttribute('aria-expanded',String(open))}
+ roomHelp.onclick=()=>setRoomHelp(roomHelpBody.hidden);
+ roomSheet.addEventListener('click',e=>{if(!roomHelpBody.hidden&&!e.composedPath().includes(roomHelp)&&!e.composedPath().includes(roomHelpBody))setRoomHelp(false)});
+ $('roomStart').addEventListener('click',()=>setRoomHelp(false));
  roomPanel.classList.remove('sv-lab-car-room-only','sv-lab-disclosure','sv-lab-glass');roomPanel.removeAttribute('style');roomPanel.removeAttribute('data-lab-page');
  roomSheet.append(roomHead,roomVisual,roomHelpBody,roomPanel);roomLayer.append(roomSheet);labRoot.append(roomLayer);
  let roomHelpSeen=false,roomWaveFrame=0;const roomWaveSamples=new Uint8Array(256),roomMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -13179,7 +13184,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  }
  roomPanel.addEventListener('sv-room-state',syncRoomSheet);syncRoomSheet();
  roomToggle.onclick=openRoomSheet;roomClose.onclick=()=>closeRoomSheet();roomLayer.addEventListener('click',e=>{if(e.target===roomLayer)closeRoomSheet()});
- roomLayer.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeRoomSheet();return}if(e.key==='Tab'){const buttons=Array.from(roomSheet.querySelectorAll('button:not([disabled])')).filter(b=>b.getClientRects().length);if(!buttons.length)return;const first=buttons[0],last=buttons[buttons.length-1],active=labRoot.activeElement;if(e.shiftKey&&active===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&active===last){e.preventDefault();first.focus()}}});
+ roomLayer.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(!roomHelpBody.hidden){setRoomHelp(false);roomHelp.focus({preventScroll:true})}else closeRoomSheet();return}if(e.key==='Tab'){const buttons=Array.from(roomSheet.querySelectorAll('button:not([disabled])')).filter(b=>b.getClientRects().length);if(!buttons.length)return;const first=buttons[0],last=buttons[buttons.length-1],active=labRoot.activeElement;if(e.shiftKey&&active===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&active===last){e.preventDefault();first.focus()}}});
  const roomStyle=document.createElement('style');roomStyle.textContent=`
  .sv-room-entry{display:flex;justify-content:center;margin:4px 0 10px}
  .sv-room-tile{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:110px;min-height:76px!important;padding:5px 4px!important;border-radius:20px!important;background:rgba(245,248,250,.84)!important;border:1px solid rgba(126,151,166,.18)!important;box-shadow:none!important;color:#4f778d!important;transform:none!important}
@@ -13195,7 +13200,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  .sv-room-tile.is-measured .sv-room-check,.sv-room-sheet[data-state=done] .sv-room-check{display:block}
  .sv-room-layer{position:fixed;inset:0;z-index:10001;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(47,64,78,.17);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
  .sv-room-layer[hidden],.sv-room-sheet [hidden]{display:none!important}
- .sv-room-sheet{width:min(380px,100%);max-height:calc(100% - 8px);overflow:auto;overscroll-behavior:contain;scrollbar-width:none;box-sizing:border-box;padding:12px 18px 22px;border-radius:30px;background:rgba(250,252,253,.97);border:1px solid rgba(255,255,255,.92);box-shadow:0 12px 42px rgba(35,51,66,.15);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);color:#34495a;animation:svLabChatOpen .22s ease-out}
+ .sv-room-sheet{position:relative;width:min(380px,100%);max-height:calc(100% - 8px);overflow:auto;overscroll-behavior:contain;scrollbar-width:none;box-sizing:border-box;padding:12px 18px 22px;border-radius:30px;background:rgba(250,252,253,.97);border:1px solid rgba(255,255,255,.92);box-shadow:0 12px 42px rgba(35,51,66,.15);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);color:#34495a;animation:svLabChatOpen .22s ease-out}
  .sv-room-sheet::-webkit-scrollbar{display:none}
  .sv-room-head{display:flex;justify-content:space-between;align-items:center}
  .sv-room-close{display:grid!important;place-items:center;width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;color:#52616e!important;box-shadow:none!important}
@@ -13210,7 +13215,9 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  .sv-room-sheet .sv-room-intro{text-align:center;font-size:12px;line-height:1.5;margin:8px 0 14px}
  .sv-room-sheet[data-state=active] .sv-room-intro,.sv-room-sheet[data-state=done] .sv-room-intro{display:none}
  .sv-room-sheet #roomStatus{text-align:center}
- .sv-room-help-body{font-size:12px;line-height:1.5;color:#526576;background:rgba(226,237,244,.65);border-radius:16px;padding:12px;margin:0 0 12px}
+ .sv-room-help-body{position:absolute;z-index:5;top:58px;left:18px;right:18px;max-width:320px;max-height:calc(100% - 78px);overflow:auto;font-size:12px;line-height:1.55;color:#42586b;background:rgba(249,251,253,.97);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid rgba(123,153,176,.2);box-shadow:0 6px 24px rgba(30,40,52,.12);border-radius:18px;padding:13px;margin:0;animation:svLabHelpEnter .18s ease-out}
+ .sv-room-sheet #roomStatus.sv-room-error{color:#946037;background:rgba(177,127,66,.07);border-radius:12px;padding:9px 10px;margin-bottom:0}
+ @media(prefers-reduced-motion:reduce){.sv-room-help-body{animation:none}}
  .sv-room-wave path{transform-box:fill-box;transform-origin:center}
  .sv-room-sheet[data-state=active] .sv-room-rings circle{transform-origin:80px 77px;animation:svRoomRing 2.4s ease-out infinite}
  .sv-room-sheet[data-state=active] .sv-room-rings circle:nth-child(2){animation-delay:.4s}
