@@ -1,4 +1,4 @@
-/* SEYVEO Liquid Sound V85 · audio-driven living silk, quiet ground reflection · WebGL 1. */
+/* SEYVEO Liquid Sound V86 · audio-driven living silk, quiet ground reflection · WebGL 1. */
 (()=>{'use strict';
 window.SEYVEO_LIQUID_GL={create(mobile){
  const canvas=document.createElement('canvas');
@@ -55,6 +55,12 @@ vec3 contour(float k,float u){
  else if(k<3.5){m=vec2(.39,.555);c1=vec2(-.50,.24);c2=vec2(-.005,.555);c3=vec2(.785,.555);c4=vec2(1.025,.26);z=-.09;}
  else {m=vec2(-.025,.785);c1=vec2(-.91,.54);c2=vec2(-.415,.785);c3=vec2(.365,.785);c4=vec2(1.025,.33);z=-.22;}
  vec2 p=u<.5?bez(l,c1,c2,m,u*2.0):bez(m,c3,c4,r,u*2.0-1.0);
+ // Player only: the two outer hems share one circular diameter.
+ // Keep the original central folds and the Home material untouched.
+ if(uInside<.5&&(k<.5||k>3.5)){
+  vec2 center=(l+r)*.5,axis=(r-l)*.5,perp=vec2(axis.y,-axis.x);
+  p=center-axis*cos(PI*u)+perp*sin(PI*u)*(k<.5?1.0:-1.0);
+ }
  return vec3(p,z*sin(PI*u));
 }
 // The same travelling displacement is used for every cloth strip and its glow.
@@ -88,7 +94,12 @@ vec3 matter(float x,float v){
   q.z-=.24*flap*v;
   q.y+=sin(PI*u)*(.010+.035*mid)*sin(u*5.5+t*.65);
   q.z+=sin(PI*u)*.055*sin(t*.55+u*4.0)*(.30+mid);
-  return soundWave(q,u);
+  q=soundWave(q,u);
+  if(uInside<.5){
+   vec2 center=vec2(.0485,.081),d=q.xy-center;
+   q.xy=center+d*min(1.0,.925/(length(d)+.000001));
+  }
+  return q;
  }
  float f=sin(PI*v)*sin(PI*u),w=sin(PI*u);
  // Convex body: a smooth interior bulge, with zero displacement at every shared edge.
@@ -103,7 +114,13 @@ vec3 matter(float x,float v){
  }else p.x+=f*(.035*sin(PI*u*2.0+t*.32)+.115*sin(PI*u*1.6-.35)*(k<1.5?-.50:-.65));
  p.y+=w*(.010+.035*mid)*sin(u*5.5+t*.65)+.016*f*sin(u*8.0-t*.4);
  p.z+=w*.055*sin(t*.55+u*4.0)*( .30+mid);
- return soundWave(p,u);
+ vec3 moving=soundWave(p,u);
+ if(uInside<.5){
+  // Let the interior silk travel freely while the circular rim breathes subtly.
+  float rim=k<.5?1.0-smoothstep(0.0,.35,v):k>2.5?smoothstep(.65,1.0,v):0.0;
+  moving.y-=.85*rim*(moving.y-p.y+w*(.010+.035*mid)*sin(u*5.5+t*.65));
+ }
+ return moving;
 }
 // Soft emissive strips follow the animated crease positions, not the glass.
 vec3 crease(float x,float v){
@@ -112,7 +129,9 @@ vec3 crease(float x,float v){
  vec3 p=contour(k,u);
  p.y+=w*(.010+.035*mid)*sin(u*5.5+t*.65);
  p.z+=w*.055*sin(t*.55+u*4.0)*(.30+mid);
+ float beforeWaveY=p.y;
  p=soundWave(p,u);
+ if(uInside<.5&&k>3.5)p.y-=.85*(p.y-beforeWaveY+w*(.010+.035*mid)*sin(u*5.5+t*.65));
  vec2 tangent=soundWave(contour(k,min(1.0,u+.004)),min(1.0,u+.004)).xy-soundWave(contour(k,max(0.0,u-.004)),max(0.0,u-.004)).xy;
  vec2 normal=normalize(vec2(-tangent.y,tangent.x)+vec2(.000001,0.0));
  float width=uKind<8.5?(.115+.018*sin(PI*u)):uKind<9.5?.085:.065;
@@ -145,6 +164,8 @@ void main(){
  else if(uKind>7.5){p=crease(x,v);vLight=1.0;}
  else {p=matter(x,v);vec3 dx=matter(clamp(x+.006,-.9999,.9999),v)-matter(clamp(x-.006,-.9999,.9999),v);vec3 dy=matter(x,min(1.0,v+.006))-matter(x,max(0.0,v-.006));vec3 n=cross(dx,dy);n/=length(n)+.000001;n*=n.z<0.0?-1.0:1.0;vLight=abs(n.z);vec3 lightDir=normalize(vec3(-.72,-.55,.65));vSheen=pow(max(0.0,dot(n,lightDir)),2.0);}
  float glass=step(4.5,uKind)*(1.0-step(5.5,uKind));
+ // Center the circular cloth and every crease within the original glass.
+ p.xy-=vec2(.0485,.081)*(1.0-glass)*(1.0-uInside);
  // Give the living silk and every crease/glow 7% more clearance; the glass stays fixed.
  float scale=.82*mix(.91605,1.0,glass)*(1.0+mix(.015,0.0,glass)*uMusic.y)*(1.0+.020*p.z);
  // Home only: a gentle six-second breath, synchronized across silk and creases.
