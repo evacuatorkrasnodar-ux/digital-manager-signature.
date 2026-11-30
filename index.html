@@ -13542,17 +13542,31 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   const live=carView==='audio';let state=liveGaragePose.get(v);
   if(live){
    if(!state){
-    state={orbit:v.cameraOrbit,target:v.cameraTarget,fov:v.fieldOfView,maxOrbit:v.getAttribute('max-camera-orbit'),rotate:v.hasAttribute('auto-rotate'),controls:v.hasAttribute('camera-controls')};
+    state={orbit:v.cameraOrbit,target:v.cameraTarget,fov:v.fieldOfView,maxOrbit:v.getAttribute('max-camera-orbit'),rotate:v.hasAttribute('auto-rotate'),controls:v.hasAttribute('camera-controls'),turntable:Number.isFinite(v.turntableRotation)?v.turntableRotation:0,reveal:0};
     liveGaragePose.set(v,state);
     // Keep imported materials unchanged; acoustic markers render independently.
     v.style.opacity='1';
-    v.removeAttribute('auto-rotate');v.removeAttribute('camera-controls');v.cameraTarget='auto auto auto';v.fieldOfView='auto';v.setAttribute('max-camera-orbit','auto auto 140%');v.cameraOrbit='180deg 0.1deg 115%';
+    v.removeAttribute('auto-rotate');v.removeAttribute('camera-controls');
+    if(typeof v.resetTurntableRotation==='function')v.resetTurntableRotation(0);
+    v.cameraTarget='auto auto auto';v.fieldOfView='auto';v.setAttribute('max-camera-orbit','auto auto 140%');v.cameraOrbit='180deg 0.1deg 115%';
     if(!liveGarageObserved.has(v)){liveGarageObserved.add(v);v.addEventListener('camera-change',()=>fitLiveGarageOverlay(v))}
    }
-   hideGarageHand();garageStageWrap.classList.add('sv-live-model-ready');liveGarageOverlay.removeAttribute('hidden');liveGarageCaption.hidden=true;syncLiveGaragePoints();requestAnimationFrame(()=>fitLiveGarageOverlay(v));
+   hideGarageHand();garageStageWrap.classList.add('sv-live-model-ready');liveGarageOverlay.setAttribute('hidden','');liveGarageCaption.hidden=true;syncLiveGaragePoints();
+   // Wait for the stopped turntable and the exact overhead camera before showing markers.
+   const reveal=++state.reveal;
+   const current=()=>carView==='audio'&&v===activeCarViewer&&v.isConnected&&liveGaragePose.get(v)===state&&state.reveal===reveal;
+   Promise.resolve(v.updateComplete).then(()=>{
+    if(!current())return;
+    if(typeof v.resetTurntableRotation==='function')v.resetTurntableRotation(0);
+    if(typeof v.jumpCameraToGoal==='function')v.jumpCameraToGoal();
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+     if(!current())return;
+     liveGarageOverlay.removeAttribute('hidden');fitLiveGarageOverlay(v);
+    }));
+   });
   }else{
    if(state){
-    v.style.opacity='';if(state.maxOrbit===null)v.removeAttribute('max-camera-orbit');else v.setAttribute('max-camera-orbit',state.maxOrbit);v.cameraTarget=state.target;v.cameraOrbit=state.orbit;v.fieldOfView=state.fov;v.toggleAttribute('auto-rotate',state.rotate);v.toggleAttribute('camera-controls',state.controls);liveGaragePose.delete(v);$('carSpin').setAttribute('aria-pressed',String(state.rotate));
+    v.style.opacity='';if(state.maxOrbit===null)v.removeAttribute('max-camera-orbit');else v.setAttribute('max-camera-orbit',state.maxOrbit);v.cameraTarget=state.target;v.cameraOrbit=state.orbit;v.fieldOfView=state.fov;if(typeof v.resetTurntableRotation==='function')v.resetTurntableRotation(state.turntable);v.toggleAttribute('auto-rotate',state.rotate);v.toggleAttribute('camera-controls',state.controls);liveGaragePose.delete(v);$('carSpin').setAttribute('aria-pressed',String(state.rotate));
    }
    liveGarageOverlay.setAttribute('hidden','');liveGarageCaption.hidden=true;
   }
