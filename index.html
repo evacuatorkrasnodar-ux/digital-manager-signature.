@@ -13768,6 +13768,12 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  
  /* R79: one compact brand and help row inside the matter card. */
  .sv-lab-matter-first{position:relative!important;--sv-lab-help-inset:10px}
+ /* Car Sayvi: pearl atmosphere behind the transparent canvas, never over the particles. */
+ .sv-lab-responsive[data-environment=car] .sv-lab-matter-first #orb{
+  background-image:radial-gradient(ellipse 42% 52% at 50% 47%,rgba(198,233,238,.48) 0%,rgba(210,235,240,.29) 46%,rgba(222,239,244,.10) 76%,transparent 100%),radial-gradient(ellipse 31% 43% at 42% 38%,rgba(224,234,248,.26),transparent 100%),radial-gradient(ellipse 35% 44% at 59% 57%,rgba(204,233,230,.24),transparent 100%)!important;
+  background-repeat:no-repeat!important;
+ }
+
  .sv-lab-matter-first .sv-lab-help-heading{position:static!important;display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;gap:8px;padding-inline-end:44px;box-sizing:border-box}
  .sv-lab-matter-first .sv-lab-help-heading>.section-title{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:0!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap!important}
  .sv-lab-matter-first .sv-lab-help-heading>.sv-lab-help-trigger{position:absolute!important;top:var(--sv-lab-help-inset);right:var(--sv-lab-help-inset);z-index:6;order:2;margin:0!important}
