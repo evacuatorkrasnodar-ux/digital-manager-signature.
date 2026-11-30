@@ -14020,7 +14020,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  // R69: reuse the imported car in LIVE. Speaker positions are a conditional stereo visualization.
  const liveGarageOverlay=document.createElementNS(ns,'svg');liveGarageOverlay.setAttribute('viewBox','0 0 300 405');
  liveGarageOverlay.setAttribute('class','sv-garage-live-overlay');liveGarageOverlay.setAttribute('role','group');liveGarageOverlay.setAttribute('aria-label','Условное размещение динамиков');liveGarageOverlay.setAttribute('hidden','');
- const liveGarageCaption=document.createElement('span');liveGarageCaption.className='sv-garage-live-caption';liveGarageCaption.textContent='Условная схема · стереосигнал';liveGarageCaption.hidden=true;
+ const liveGarageCaption=document.createElement('span');liveGarageCaption.className='sv-garage-live-caption';liveGarageCaption.textContent='Визуализация стереосигнала · не измерение отдельных динамиков';liveGarageCaption.hidden=true;
  garageStageWrap.append(liveGarageOverlay,liveGarageCaption);
  // R71: independent, editable inventory per car. Legacy stereo DSP stays separate.
  const acousticKey='seyveo.garage.acoustics.v1',acousticKinds=['Динамик','Твитер','Мидбас','Среднечастотник','Сабвуфер','Центральный канал','Усилитель','DSP','Кроссовер'];
@@ -14050,6 +14050,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   const g=document.createElementNS(ns,'g');g.setAttribute('role','button');g.setAttribute('tabindex','0');g.dataset.component=c.id;
   const radius=c.type==='Сабвуфер'?17:c.type==='Твитер'?11.5:c.type==='Мидбас'?14:13.5;
   g.innerHTML=acousticHardware(c)?'<circle class="sv-acoustic-hit" r="24" fill="transparent"/><rect x="-7" y="-5" width="14" height="10" rx="2" fill="#e7eef4" stroke="#69869c"/><path d="M-4 -1H4M-4 2H4" stroke="#69869c" stroke-width="1"/>':'<circle class="sv-acoustic-hit" r="24" fill="transparent"/><circle class="sv-garage-live-wave" r="'+(radius+4)+'" fill="none" stroke="#58b8bd" stroke-width="1.05" opacity=".1"/><circle class="sv-acoustic-dot" r="'+radius+'" fill="#e7f6f7" stroke="#68aeb8" stroke-width="1.15"/><circle r="'+(radius*.42)+'" fill="#4298a5"/>';
+  if(!acousticHardware(c)){const ring=document.createElementNS(ns,'circle');ring.setAttribute('class','sv-acoustic-selected-ring');ring.setAttribute('r',String(radius+2.5));ring.setAttribute('fill','none');ring.setAttribute('pointer-events','none');g.append(ring)}
   const callout=document.createElementNS(ns,'g');callout.setAttribute('class','sv-acoustic-callout');callout.innerHTML='<path/><text/><rect/>';g.append(callout);callout.addEventListener('pointerdown',e=>e.stopPropagation());callout.addEventListener('click',e=>{e.stopPropagation();chooseAcoustic(c.id)});
   g.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.stopPropagation();const item=acousticItems().find(x=>x.id===c.id);if(!item)return;acousticDrag={id:c.id,pointer:e.pointerId,x:e.clientX,y:e.clientY,originX:item.x,originY:item.y,moved:false};try{g.setPointerCapture(e.pointerId)}catch(err){}});
   g.addEventListener('pointermove',e=>{if(!acousticDrag||acousticDrag.id!==c.id||acousticDrag.pointer!==e.pointerId)return;if(Math.hypot(e.clientX-acousticDrag.x,e.clientY-acousticDrag.y)>4)acousticDrag.moved=true;if(!acousticDrag.moved)return;e.preventDefault();e.stopPropagation();try{const matrix=liveGarageOverlay.getScreenCTM();const item=acousticItems().find(x=>x.id===c.id);if(item&&matrix){item.x=clamp(Math.round(acousticDrag.originX+(e.clientX-acousticDrag.x)/matrix.a),65,235);item.y=clamp(Math.round(acousticDrag.originY+(e.clientY-acousticDrag.y)/matrix.d),65,365);g.setAttribute('transform','translate('+item.x+' '+item.y+')')}}catch(err){}});
@@ -14903,6 +14904,17 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  #carLab .sv-lab-garage-compact-header>.sv-lab-garage-acoustic-toggle,#carLab .sv-lab-garage-compact-header>.sv-car-studio-button,#carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button{display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-rows:30px 13px;align-content:center;justify-items:center;align-items:end;gap:4px!important;overflow:visible!important}
  #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art{grid-row:1;align-self:end;margin:0!important}
  #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-studio-room-label,#carLab .sv-lab-garage-compact-header>.sv-lab-garage-acoustic-toggle>span,#carLab .sv-lab-garage-compact-header>.sv-car-studio-button>span{grid-row:2;align-self:center}
+
+ /* R104: frequency-driven halo plus a distinct, steady selection ring. */
+ #carLab .sv-garage-live-overlay>g>.sv-garage-live-wave,#carLab .sv-garage-live-overlay>g[aria-pressed=true]>.sv-garage-live-wave{stroke:#5caeb9;stroke-width:1.35;opacity:var(--sv-live-wave-alpha,.24);animation:none!important;transform:none!important;transition:r .12s ease-out,opacity .12s ease-out;pointer-events:none}
+ #carLab .sv-garage-live-overlay>g>.sv-acoustic-dot{stroke:#4e98a5;stroke-width:1.55;fill-opacity:var(--sv-live-dot-alpha,.82)}
+ #carLab .sv-garage-live-overlay>g>.sv-acoustic-dot+circle{fill:#4a9eae}
+ #carLab .sv-garage-live-overlay>g>.sv-acoustic-selected-ring{stroke:#159ca8;stroke-width:1.65;opacity:0;transition:opacity .15s ease}
+ #carLab .sv-garage-live-overlay>g[aria-pressed=true]>.sv-acoustic-selected-ring,#carLab .sv-garage-live-overlay>g:focus-visible>.sv-acoustic-selected-ring{opacity:1}
+ #carLab .sv-garage-live-overlay>g[aria-pressed=true]>.sv-acoustic-dot{stroke:#168f9b!important;fill:#d7fffa}
+ #carLab .sv-acoustic-callout>text{fill:#344e62;font-weight:500;stroke-width:1.35}
+ #carLab .sv-acoustic-callout>path{stroke:#728b9d;stroke-width:.9}
+ @media(prefers-reduced-motion:reduce){#carLab .sv-garage-live-overlay>g>.sv-garage-live-wave,#carLab .sv-garage-live-overlay>g>.sv-acoustic-selected-ring{transition:none!important}}
  `;labRoot.append(r45Style);
  // R47: apply the closer camera after model load and show our own non-interactive gesture hint.
  function applyGarageShowroomCamera(viewer){
@@ -14998,7 +15010,50 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
 
 
 for(const col of [assistantColumn,monitorColumn,controlColumn])col.addEventListener('scroll',()=>{visibleLast=-Infinity},{passive:true});
-function paintCar(data){const active=!!data;$('carLive').textContent=active?'АКТИВНО':'ОЖИДАНИЕ';function bandPeak(lo,hi){if(!data||!ac)return -Infinity;const step=ac.sampleRate/analyser.fftSize;let m=-Infinity;for(let i=Math.max(1,Math.floor(lo/step));i<=Math.min(data.f.length-1,Math.ceil(hi/step));i++)m=Math.max(m,data.f[i]);return m}const levels={left:active?db(data.lp):-Infinity,right:active?db(data.rp):-Infinity,bass:bandPeak(20,120),high:bandPeak(2500,12000)};for(const k of Object.keys(levels)){const n=levels[k],v=Number.isFinite(n)?clamp((n+60)/60,0,1):0;$('car-'+k).textContent=active?(k==='left'||k==='right'?dbText(n):(Number.isFinite(n)?n.toFixed(1)+' dB':'−∞ dB')):'—';$('car-'+k+'-bar').style.width=(v*100)+'%'}for(const node of speakerNodes){const v=levels[node.dataset.band];node.style.opacity=String(.28+(Number.isFinite(v)?clamp((v+75)/75,0,1)*.72:0))}if(carView==='audio'&&!liveGarageOverlay.hasAttribute('hidden')){syncLiveGaragePoints();for(const c of acousticItems()){const g=liveGarageNodes.get(c.id),wave=g?.querySelector('.sv-garage-live-wave');if(!wave)continue;const level=c.type==='Сабвуфер'?levels.bass:c.type==='Твитер'?levels.high:c.channel==='Левый'?levels.left:c.channel==='Правый'?levels.right:Math.max(levels.left,levels.right),v=c.channel==='Без канала'||!Number.isFinite(level)?0:clamp((level+75)/75,0,1);const radius=c.type==='Сабвуфер'?13:c.type==='Твитер'?7:9;wave.setAttribute('r',String(radius+v*12));wave.setAttribute('opacity',String(active?.08+v*.58:.08));g.querySelector('.sv-acoustic-dot')?.setAttribute('fill-opacity',String(active?.55+v*.45:.55))}}}
+function paintCar(data){const active=!!data;$('carLive').textContent=active?'АКТИВНО':'ОЖИДАНИЕ';function bandPeak(lo,hi){if(!data||!ac)return -Infinity;const step=ac.sampleRate/analyser.fftSize;let m=-Infinity;for(let i=Math.max(1,Math.floor(lo/step));i<=Math.min(data.f.length-1,Math.ceil(hi/step));i++)m=Math.max(m,data.f[i]);return m}const levels={left:active?db(data.lp):-Infinity,right:active?db(data.rp):-Infinity,bass:bandPeak(20,120),high:bandPeak(2500,12000)};for(const k of Object.keys(levels)){const n=levels[k],v=Number.isFinite(n)?clamp((n+60)/60,0,1):0;$('car-'+k).textContent=active?(k==='left'||k==='right'?dbText(n):(Number.isFinite(n)?n.toFixed(1)+' dB':'−∞ dB')):'—';$('car-'+k+'-bar').style.width=(v*100)+'%'}for(const node of speakerNodes){const v=levels[node.dataset.band];node.style.opacity=String(.28+(Number.isFinite(v)?clamp((v+75)/75,0,1)*.72:0))}if(carView==='audio'&&!liveGarageOverlay.hasAttribute('hidden'))syncLiveGaragePoints();}
+
+ // R104: visual approximation of the stereo output, not measured individual speaker power.
+ const liveSpeakerBands={'Твитер':[2500,16000],'Мидбас':[60,500],'Среднечастотник':[250,4000],'Сабвуфер':[20,120],'Динамик':[70,12000],'Центральный канал':[150,8000]};
+ let liveSpeakerL=null,liveSpeakerR=null,liveSpeakerPaint=-Infinity;
+ const liveSpeakerMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+ function paintLiveSpeakers(data,t){
+  if(carView!=='audio'||labCar.hidden||liveGarageOverlay.hasAttribute('hidden')||t-liveSpeakerPaint<75)return;
+  liveSpeakerPaint=t;
+  const active=!!data&&!!ac&&!!left&&!!right;
+  if(active&&!liveSpeakerMotion.matches){
+   if(!liveSpeakerL||liveSpeakerL.length!==left.frequencyBinCount)liveSpeakerL=new Float32Array(left.frequencyBinCount);
+   if(!liveSpeakerR||liveSpeakerR.length!==right.frequencyBinCount)liveSpeakerR=new Float32Array(right.frequencyBinCount);
+   left.getFloatFrequencyData(liveSpeakerL);right.getFloatFrequencyData(liveSpeakerR);
+  }
+  const cache=new Map();
+  function strength(bins,step,lo,hi,channel){
+   if(!bins||!(step>0)||lo>=hi||lo>=step*bins.length)return 0;
+   const key=channel+':'+lo+':'+hi;if(cache.has(key))return cache.get(key);
+   let peak=-Infinity;
+   const first=Math.max(1,Math.ceil(lo/step)),last=Math.min(bins.length-1,Math.floor(hi/step));
+   if(first>last){const k=Math.max(1,Math.min(bins.length-1,Math.round((lo+hi)/(2*step))));peak=bins[k]}
+   else for(let i=first;i<=last;i++)if(Number.isFinite(bins[i]))peak=Math.max(peak,bins[i]);
+   const value=Number.isFinite(peak)?clamp((peak+78)/60,0,1):0;cache.set(key,value);return value;
+  }
+  for(const c of acousticItems()){
+   const g=liveGarageNodes.get(c.id),wave=g?.querySelector('.sv-garage-live-wave'),dot=g?.querySelector('.sv-acoustic-dot');if(!wave||!dot)continue;
+   const radius=Number(dot.getAttribute('r'))||9,band=liveSpeakerBands[c.type]||liveSpeakerBands['Динамик'];
+   const lo=c.low===''?band[0]:Number(c.low),hi=c.high===''?band[1]:Number(c.high);
+   let v=0;
+   if(active&&!liveSpeakerMotion.matches&&c.channel!=='Без канала'){
+    const l=c.channel==='Правый'?0:strength(liveSpeakerL,ac.sampleRate/left.fftSize,lo,hi,'L');
+    const r=c.channel==='Левый'?0:strength(liveSpeakerR,ac.sampleRate/right.fftSize,lo,hi,'R');
+    v=Math.max(l,r);
+   }
+   const old=Number(g.dataset.liveEnergy)||0;
+   const smoothed=active&&!liveSpeakerMotion.matches?old+(v-old)*(v>old?.72:.38):0;
+   g.dataset.liveEnergy=smoothed.toFixed(3);
+   wave.setAttribute('r',(radius+3+smoothed*8).toFixed(2));
+   wave.style.setProperty('--sv-live-wave-alpha',(.24+smoothed*.58).toFixed(3));
+   dot.style.setProperty('--sv-live-dot-alpha',(.82+smoothed*.18).toFixed(3));
+  }
+ }
+
 
 function updateVisibleCanvases(t){
  if(t-visibleLast<180)return;visibleLast=t;
@@ -15015,11 +15070,11 @@ function tick(t){
  const adviceDue=t-lastAdvice>250,drawDue=t-visualLast>(playing?visualBudget:250);
  if(!adviceDue&&!drawDue)return;
  updateVisibleCanvases(t);
- const anyVisual=['orb','scope','leftMeter','rightMeter'].some(id=>visibleCanvases.get(id))||(!environmentStage.hidden&&!!environmentStage.getClientRects().length);
+ const anyVisual=['orb','scope','leftMeter','rightMeter'].some(id=>visibleCanvases.get(id))||(!environmentStage.hidden&&!!environmentStage.getClientRects().length)||(carView==='audio'&&!labCar.hidden&&!liveGarageOverlay.hasAttribute('hidden'));
  const data=playing&&(adviceDue||(drawDue&&anyVisual))?read():null;
  if(drawDue){
   visualLast=t;const begin=performance.now();
-  if(visibleCanvases.get('orb'))paintOrb(data,t);animateEnvironmentWaves(data,t);
+  if(visibleCanvases.get('orb'))paintOrb(data,t);animateEnvironmentWaves(data,t);paintLiveSpeakers(data,t);
   if(visibleCanvases.get('scope'))paintScope(data);
   if(visibleCanvases.get('leftMeter'))paintMeter('leftMeter',data?.lp||0);
   if(visibleCanvases.get('rightMeter'))paintMeter('rightMeter',data?.rp||0);
