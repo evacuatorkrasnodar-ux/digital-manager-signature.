@@ -133,11 +133,74 @@ function initGarageTitle(){
    '@media(prefers-reduced-motion:reduce){#carLab .sv-lab-garage-model-title{transition:none!important;transform:none!important}}'
   ].join('\n');
   root.append(style);
+  // R65: opaque, locally adaptive glyphs over the unchanged transparent dock.
+  const toolbar=stage.querySelector('.sv-lab-garage-toolbar');
+  const contrastStyle=document.createElement('style');
+  contrastStyle.textContent=[
+   '#carLab .sv-lab-garage-stage-wrap>.sv-lab-garage-toolbar>.sv-lab-garage-glyph,#carLab .sv-lab-garage-stage-wrap>.sv-lab-garage-toolbar>.sv-lab-garage-more>summary{color:var(--sv-garage-glyph,#34495a)!important;background:transparent!important;opacity:1;transition:color .18s ease}',
+   '#carLab .sv-lab-garage-stage-wrap>.sv-lab-garage-toolbar>.sv-lab-garage-glyph[aria-pressed=true],#carLab .sv-lab-garage-stage-wrap>.sv-lab-garage-toolbar>.sv-lab-garage-more[open]>summary{color:var(--sv-garage-active,#1265b8)!important;background:transparent!important}',
+   '#carLab .sv-lab-garage-stage-wrap>.sv-lab-garage-toolbar>.sv-lab-garage-glyph>svg,#carLab .sv-lab-garage-stage-wrap>.sv-lab-garage-toolbar>.sv-lab-garage-more>summary>svg{opacity:1!important;stroke:currentColor;stroke-width:1.75;filter:none!important}',
+   '@media(prefers-reduced-motion:reduce){#carLab .sv-lab-garage-stage-wrap>.sv-lab-garage-toolbar *{transition:none!important}}'
+  ].join('\n');
+  root.append(contrastStyle);
+  let sampleTimer=0,lastSample=0,sampleBusy=false,contrastViewer=null;
+  const sampleCanvas=document.createElement('canvas');
+  const sampleContext=sampleCanvas.getContext('2d',{willReadFrequently:true});
+  function glyphs(){return toolbar?[...toolbar.querySelectorAll(':scope > .sv-lab-garage-glyph, :scope > .sv-lab-garage-more > summary')]:[]}
+  function resetContrast(){for(const b of glyphs()){b.style.removeProperty('--sv-garage-glyph');b.style.removeProperty('--sv-garage-active');delete b.dataset.garageDark}}
+  function contrastVisible(){return dialog.open&&!stage.classList.contains('sv-lab-garage-controls-idle')&&stage.getClientRects().length>0&&!document.hidden}
+  function queueContrast(){
+   if(sampleTimer||!contrastViewer||!contrastVisible()||!sampleContext)return;
+   sampleTimer=setTimeout(()=>{sampleTimer=0;sampleContrast()},Math.max(0,600-(performance.now()-lastSample)));
+  }
+  function sampleContrast(){
+   const viewer=contrastViewer;
+   if(sampleBusy||!viewer||!viewer.loaded||!contrastVisible()||typeof viewer.toDataURL!=='function')return;
+   sampleBusy=true;lastSample=performance.now();
+   const img=new Image();
+   img.onload=()=>{
+    try{
+     if(viewer!==contrastViewer||!contrastVisible())return;
+     const vr=viewer.getBoundingClientRect();
+     if(!vr.width||!vr.height||!img.width||!img.height)return;
+     sampleCanvas.width=96;sampleCanvas.height=Math.max(1,Math.round(96*img.height/img.width));
+     sampleContext.fillStyle='#edf1f5';sampleContext.fillRect(0,0,sampleCanvas.width,sampleCanvas.height);
+     sampleContext.drawImage(img,0,0,sampleCanvas.width,sampleCanvas.height);
+     const linear=c=>{c/=255;return c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4)};
+     for(const b of glyphs()){
+      if(!b.getClientRects().length)continue;
+      const br=b.getBoundingClientRect(),x=Math.round((br.left+br.width/2-vr.left)/vr.width*sampleCanvas.width),y=Math.round((br.top+br.height/2-vr.top)/vr.height*sampleCanvas.height);
+      const x0=Math.max(0,x-3),y0=Math.max(0,y-3),w=Math.min(sampleCanvas.width-x0,7),h=Math.min(sampleCanvas.height-y0,7);
+      if(w<=0||h<=0)continue;
+      const p=sampleContext.getImageData(x0,y0,w,h).data;let lum=0;
+      for(let i=0;i<p.length;i+=4)lum+=.2126*linear(p[i])+.7152*linear(p[i+1])+.0722*linear(p[i+2]);
+      lum/=p.length/4;
+      // Light glass adds a little luminance. Hysteresis prevents flicker at the boundary.
+      const dark=lum<(b.dataset.garageDark==='1'?.32:.24);
+      b.dataset.garageDark=dark?'1':'0';
+      b.style.setProperty('--sv-garage-glyph',dark?'#ffffff':'#34495a');
+      b.style.setProperty('--sv-garage-active',dark?'#8ed0ff':'#1265b8');
+     }
+    }catch(e){/* Retain the last good contrast if a snapshot cannot be read. */}
+    finally{sampleBusy=false}
+   };
+   img.onerror=()=>{sampleBusy=false};
+   try{img.src=viewer.toDataURL('image/png')}catch(e){sampleBusy=false}
+  }
+  function bindContrast(viewer){
+   if(viewer===contrastViewer)return;
+   if(contrastViewer){contrastViewer.removeEventListener('camera-change',queueContrast);contrastViewer.removeEventListener('load',queueContrast)}
+   clearTimeout(sampleTimer);sampleTimer=0;contrastViewer=viewer;resetContrast();
+   if(viewer){viewer.addEventListener('camera-change',queueContrast);viewer.addEventListener('load',queueContrast);queueContrast()}
+  }
+  new MutationObserver(queueContrast).observe(stage,{attributes:true,attributeFilter:['class']});
+  stage.addEventListener('pointerup',queueContrast,{passive:true});
+  window.addEventListener('resize',queueContrast,{passive:true});
   let current=null, pending=0;
   function sync(){
    const viewer=frame.querySelector('model-viewer');
    if(viewer===current)return;
-   current=viewer;cancelAnimationFrame(pending);title.classList.remove('is-ready');
+   current=viewer;bindContrast(viewer);cancelAnimationFrame(pending);title.classList.remove('is-ready');
    let name=(viewer?.getAttribute('alt')||'').replace(/\s+SEYVEO$/i,'').trim();
    if(/^(?:2020\s+)?bmw\s+m8\s+coup[eé]$/i.test(name))name='BMW M8 Coupé';
    else if(/^audi\s+rs7\s+sportback$/i.test(name))name='Audi RS7 Sportback';
