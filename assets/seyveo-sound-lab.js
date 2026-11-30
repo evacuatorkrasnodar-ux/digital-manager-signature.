@@ -485,7 +485,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 
 
-/* SEYVEO Acoustic Atlas v1 — vehicle-specific, source-labelled fitment records.
+/* SEYVEO Acoustic Atlas v2 — vehicle-specific, source-labelled fitment records.
  * Local manual data only. No fabricated OEM specs, no external network requests. */
 (()=>{
 'use strict';
@@ -495,6 +495,25 @@ const field=(v,max=160)=>String(v??'').trim().slice(0,max);
 const number=(v,min,max)=>v!==''&&v!=null&&Number.isFinite(Number(v))&&Number(v)>=min&&Number(v)<=max?Number(v):null;
 const slotTypes=['Передняя дверь','Задняя дверь','Твитер','Центральный канал','Под сиденьем','Сабвуфер','Другое'];
 const goals={daily:'Повседневное звучание',sq:'Competition SQ',spl:'Competition SPL'};
+// Starter catalog: dimensions from manufacturer specifications and drawings.
+const equipment=Object.freeze([
+ {id:'focal-icu165',name:'Focal ICU 165',type:'Коаксиальный',hole:138,depth:49,outer:165,ohm:4,watts:70,source:'https://www.focal.com/products/icu-165'},
+ {id:'hertz-dcx1653',name:'Hertz DCX 165.3',type:'Коаксиальный',hole:144,depth:64,outer:165,ohm:4,watts:60,source:'https://static.hertz-audio.com/media/2021/04/DIECI3_TechSheet_DCX-165_3.pdf'},
+ {id:'audison-apx65',name:'Audison APX 6.5',type:'Коаксиальный',hole:141,depth:57,outer:165,ohm:4,watts:70,source:'https://static.audison.com/media/2022/10/AUDISON_Prima_APX6_5_Tech_Sheet.pdf'}
+]);
+function catalogFit(slot,item){
+ if(!['Передняя дверь','Задняя дверь','Другое'].includes(slot.type))return 'category';
+ if(Number.isFinite(slot.hole)&&(slot.hole<item.hole||slot.hole>=item.outer))return 'no';
+ if(Number.isFinite(slot.depth)&&slot.depth<item.depth)return 'no';
+ if(Number.isFinite(slot.oemOhm)&&item.ohm<slot.oemOhm)return 'load';
+ if(!Number.isFinite(slot.hole)||!Number.isFinite(slot.depth)||!Number.isFinite(slot.oemOhm)||!slot.source)return 'unknown';
+ return 'candidate';
+}
+function budgetSummary(slots,budget,extras){
+ const selected=slots.filter(x=>x.candidate),priced=selected.filter(x=>Number.isFinite(x.price));
+ const subtotal=priced.reduce((sum,x)=>sum+x.price,0),total=subtotal+(Number.isFinite(extras)?extras:0);
+ return {subtotal,total,selected:selected.length,missing:selected.length-priced.length,over:Number.isFinite(budget)&&total>budget,complete:selected.length>0&&selected.length===priced.length&&Number.isFinite(extras)};
+}
 function checkFit(slot){
  const pairs=[['Диаметр отверстия',slot.hole,slot.required],['Монтажная глубина',slot.depth,slot.installDepth]];
  const issues=[],missing=[];
@@ -509,6 +528,7 @@ function mount(root){
  mounted.add(root);
  const style=document.createElement('style');style.textContent=
  '.sv-garage-catalog-sheet.sv-atlas-open{max-height:calc(100% - 12px);overflow:auto;overscroll-behavior:contain}.sv-garage-catalog-sheet.sv-atlas-open>:not(.sv-atlas){display:none!important}.sv-atlas[hidden]{display:none!important}.sv-atlas{color:#344a5e;font:13px/1.5 system-ui,sans-serif}.sv-atlas h2{font-size:21px!important;letter-spacing:-.03em}.sv-atlas h3{font-size:14px;margin:12px 0 6px;font-weight:600}.sv-atlas p{margin:6px 0;color:#63788b}.sv-atlas small{color:#63788b}.sv-atlas-head{display:flex;align-items:center;gap:8px}.sv-atlas-head>div{flex:1;min-width:0}.sv-atlas-head button{background:transparent!important;flex:none}.sv-atlas-head svg,.sv-atlas-passport svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}.sv-atlas-brand{text-align:center;border-bottom:1px solid #e0e7ee;padding:10px 0 13px;margin:0 0 8px;letter-spacing:.04em}.sv-atlas-brand strong{letter-spacing:.24em;font-size:16px;display:block}.sv-atlas-brand span{font-size:11px;font-style:italic;color:#63788b}.sv-atlas label{display:block;color:#52677b;font-size:12px;margin:8px 0 0}.sv-atlas input,.sv-atlas select{width:100%;box-sizing:border-box;min-height:44px!important;padding:7px 10px!important;border:1px solid #dce5ed!important;border-radius:12px!important;background:#fff!important;color:#344a5e!important;font:inherit}.sv-atlas-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.sv-atlas-section{border-top:1px solid #e1e8ee;margin-top:12px;padding-top:6px}.sv-atlas-slot{padding:10px 0;border-bottom:1px solid #e1e8ee}.sv-atlas-slot-head{display:flex;gap:8px;align-items:center}.sv-atlas-slot-head>label{flex:1;margin:0}.sv-atlas-slot-head button{background:transparent!important;color:#8f5960!important}.sv-atlas-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.sv-atlas-actions button{flex:1;min-height:44px;padding:8px 12px!important;font-size:13px;font-weight:550}.sv-atlas-status{min-height:20px;white-space:pre-line}.sv-garage-catalog-sheet .sv-atlas-passport{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;min-height:44px;background:transparent!important;color:#507b9b!important;font-size:11px;padding:2px!important;border:0!important;box-shadow:none!important}.sv-atlas-passport svg{width:16px;height:16px;flex:none}.sv-atlas-note{font-size:12px;line-height:1.5}.sv-atlas-fit{font-size:12px;white-space:normal;overflow-wrap:anywhere}.sv-atlas input[type=checkbox]{width:18px;min-height:18px!important;vertical-align:middle;margin:0 5px 0 0}';
+ style.textContent+='.sv-atlas-equipment{margin:8px 0;padding:8px 0;border-top:1px solid #e0e7ee}.sv-atlas-equipment>summary{min-height:44px;display:flex;align-items:center;color:#456a88;font-weight:550;cursor:pointer}.sv-atlas-equipment-list{display:grid;gap:8px}.sv-atlas-equipment-row{padding:9px 0;border-bottom:1px solid #e1e8ee}.sv-atlas-equipment-row strong{display:block;color:#344a5e;font-size:13px}.sv-atlas-equipment-row a{font-size:12px;color:#527c9c;overflow-wrap:anywhere}.sv-atlas-equipment-row button{width:100%;margin-top:5px;font-size:12px;min-height:44px}.sv-atlas-equipment-row button:disabled{opacity:.45}.sv-atlas-budget-summary{white-space:pre-line;font-variant-numeric:tabular-nums}';
  root.append(style);
  const panel=document.createElement('section');panel.className='sv-atlas';panel.hidden=true;sheet.append(panel);
  let active=null,dirty=false,previousFocus=null;
@@ -516,23 +536,48 @@ function mount(root){
  function edit(id,name,opener){
   active={id,name};dirty=false;previousFocus=opener;
   const store=read(),saved=store['car:'+id],p=saved?.vehicleName===name?saved:{};
-  panel.innerHTML='<div class="sv-atlas-head"><button type="button" data-back aria-label="Назад"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button><div><h2>Паспорт акустики</h2><p data-car-name></p></div></div><div class="sv-atlas-brand"><strong>SEYVEO</strong><small>Sound Lab Signature</small><br><span>The Intelligence of Sound.</span></div><p class="sv-atlas-note">Acoustic Atlas · личная база измеренных и документированных данных. Пустое поле означает «неизвестно».</p><div class="sv-atlas-pair"><label>Год выпуска<input data-year type="number" min="1900" max="2100" inputmode="numeric" placeholder="Год"></label><label>Комплектация<input data-trim placeholder="Штатная система"></label></div><label>Объём салона, л<input data-volume type="number" min="1" max="30000" step="any" inputmode="decimal" placeholder="Неизвестно"></label><label>Как определён объём<select data-volume-method><option value="">Неизвестно</option><option value="manufacturer">Данные производителя</option><option value="measured">Измерение / расчёт</option><option value="estimated">Приблизительная оценка</option></select></label><label>Источник данных об объёме<input data-source placeholder="Документ, ссылка или метод замера"></label><label>Цель настройки<select data-goal><option value="daily">Повседневный звук</option><option value="sq">Competition SQ</option><option value="spl">Competition SPL</option></select></label><label>Бюджет (₽, необязательно)<input data-budget type="number" min="0" max="100000000" inputmode="numeric" placeholder="Не указан"></label><div class="sv-atlas-section"><h3>Посадочные места</h3><p class="sv-atlas-note">Размер отверстия — не номинальный диаметр динамика. Измерьте доступное пространство и сверьте монтажные размеры кандидата с чертежом.</p><div data-slots></div><div class="sv-atlas-actions"><button type="button" data-add>＋ Добавить место</button></div></div><div class="sv-atlas-section"><h3>Рекомендации</h3><p data-advice class="sv-atlas-status" aria-live="polite"></p><div class="sv-atlas-actions"><button type="button" data-check>Проверить данные</button><button type="button" data-save class="primary">Сохранить</button></div><p data-status role="status" class="sv-atlas-status"></p></div>';
+  panel.innerHTML='<div class="sv-atlas-head"><button type="button" data-back aria-label="Назад"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button><div><h2>Паспорт акустики</h2><p data-car-name></p></div></div><div class="sv-atlas-brand"><strong>SEYVEO</strong><small>Sound Lab Signature</small><br><span>The Intelligence of Sound.</span></div><p class="sv-atlas-note">Acoustic Atlas · личная база измеренных и документированных данных. Пустое поле означает «неизвестно».</p><div class="sv-atlas-pair"><label>Год выпуска<input data-year type="number" min="1900" max="2100" inputmode="numeric" placeholder="Год"></label><label>Комплектация<input data-trim placeholder="Штатная система"></label></div><label>Объём салона, л<input data-volume type="number" min="1" max="30000" step="any" inputmode="decimal" placeholder="Неизвестно"></label><label>Как определён объём<select data-volume-method><option value="">Неизвестно</option><option value="manufacturer">Данные производителя</option><option value="measured">Измерение / расчёт</option><option value="estimated">Приблизительная оценка</option></select></label><label>Источник данных об объёме<input data-source placeholder="Документ, ссылка или метод замера"></label><label>Цель настройки<select data-goal><option value="daily">Повседневный звук</option><option value="sq">Competition SQ</option><option value="spl">Competition SPL</option></select></label><label>Бюджет (₽, необязательно)<input data-budget type="number" min="0" max="100000000" inputmode="numeric" placeholder="Не указан"></label><div class="sv-atlas-section"><h3>Посадочные места</h3><p class="sv-atlas-note">Размер отверстия — не номинальный диаметр динамика. Измерьте доступное пространство и сверьте монтажные размеры кандидата с чертежом.</p><div data-slots></div><div class="sv-atlas-actions"><button type="button" data-add>＋ Добавить место</button></div></div><div class="sv-atlas-section"><h3>Смета оборудования</h3><label>Прочее оборудование, монтаж и материалы, ₽<input data-extras type="number" min="0" max="100000000" inputmode="numeric" placeholder="Не рассчитано"></label><p class="sv-atlas-budget-summary" data-budget-summary aria-live="polite"></p></div><div class="sv-atlas-section"><h3>Рекомендации</h3><p data-advice class="sv-atlas-status" aria-live="polite"></p><div class="sv-atlas-actions"><button type="button" data-check>Проверить данные</button><button type="button" data-save class="primary">Сохранить</button></div><p data-status role="status" class="sv-atlas-status"></p></div>';
   const q=x=>panel.querySelector(x);
   q('[data-car-name]').textContent=name;
-  for(const [k,v] of Object.entries({year:p.year,trim:p.trim,volume:p.volume,'volume-method':p.volumeMethod,source:p.source,goal:p.goal||'daily',budget:p.budget}))q('[data-'+k+']').value=v??'';
+  for(const [k,v] of Object.entries({year:p.year,trim:p.trim,volume:p.volume,'volume-method':p.volumeMethod,source:p.source,goal:p.goal||'daily',budget:p.budget,extras:p.extras}))q('[data-'+k+']').value=v??'';
   const slots=q('[data-slots]');
   function addSlot(item={}){
    if(slots.children.length>=24){q('[data-status]').textContent='До 24 посадочных мест в одном паспорте.';return}
    const el=document.createElement('div');el.className='sv-atlas-slot';
-   el.innerHTML='<div class="sv-atlas-slot-head"><label>Расположение<select data-type></select></label><button type="button" data-remove aria-label="Удалить посадочное место">×</button></div><label>Сторона / уточнение<input data-label placeholder="Например, передняя левая"></label><div class="sv-atlas-pair"><label>Отверстие, мм<input type="number" min="1" max="1500" step="any" inputmode="decimal" data-hole></label><label>Глубина, мм<input type="number" min="1" max="1500" step="any" inputmode="decimal" data-depth></label></div><label>Источник размеров<input data-source-slot placeholder="Замер или документация"></label><label>Кандидат (марка, модель)<input data-candidate placeholder="Не выбран"></label><div class="sv-atlas-pair"><label>Нужное отверстие, мм<input type="number" min="1" max="1500" step="any" inputmode="decimal" data-required></label><label>Глубина кандидата, мм<input type="number" min="1" max="1500" step="any" inputmode="decimal" data-install-depth></label></div><label>Источник размеров кандидата<input data-candidate-source placeholder="Чертёж производителя"></label><div class="sv-atlas-pair"><label>Номинал штатного динамика, Ом<input type="number" min=".25" max="64" step="any" inputmode="decimal" data-oem-ohm></label><label>Номинал кандидата, Ом<input type="number" min=".25" max="64" step="any" inputmode="decimal" data-candidate-ohm></label></div><p class="sv-atlas-fit" data-fit></p>';
+   el.innerHTML='<div class="sv-atlas-slot-head"><label>Расположение<select data-type></select></label><button type="button" data-remove aria-label="Удалить посадочное место">×</button></div><label>Сторона / уточнение<input data-label placeholder="Например, передняя левая"></label><div class="sv-atlas-pair"><label>Отверстие, мм<input type="number" min="1" max="1500" step="any" inputmode="decimal" data-hole></label><label>Глубина, мм<input type="number" min="1" max="1500" step="any" inputmode="decimal" data-depth></label></div><label>Источник размеров<input data-source-slot placeholder="Замер или документация"></label><label>Кандидат (марка, модель)<input data-candidate placeholder="Не выбран"></label><div class="sv-atlas-pair"><label>Нужное отверстие, мм<input type="number" min="1" max="1500" step="any" inputmode="decimal" data-required></label><label>Глубина кандидата, мм<input type="number" min="1" max="1500" step="any" inputmode="decimal" data-install-depth></label></div><label>Источник размеров кандидата<input data-candidate-source placeholder="Чертёж производителя"></label><div class="sv-atlas-pair"><label>Номинал штатного динамика, Ом<input type="number" min=".25" max="64" step="any" inputmode="decimal" data-oem-ohm></label><label>Номинал кандидата, Ом<input type="number" min=".25" max="64" step="any" inputmode="decimal" data-candidate-ohm></label></div><label>Цена одного динамика / стоимость этого места, ₽<input data-price type="number" min="0" max="100000000" inputmode="numeric" placeholder="Не указана"></label><details class="sv-atlas-equipment"><summary>Подобрать из каталога</summary><p class="sv-atlas-note">Стартовый каталог универсальных коаксиальных динамиков. Не гарантия установки. Цена и наличие не проверены.</p><div class="sv-atlas-equipment-list" data-equipment></div></details><p class="sv-atlas-fit" data-fit></p>';
    const sel=el.querySelector('[data-type]');for(const t of slotTypes){const op=document.createElement('option');op.value=t;op.textContent=t;sel.append(op)}
-   for(const [k,v] of Object.entries({type:item.type||slotTypes[0],label:item.label,hole:item.hole,depth:item.depth,'source-slot':item.source,candidate:item.candidate,required:item.required,'install-depth':item.installDepth,'candidate-source':item.candidateSource,'oem-ohm':item.oemOhm,'candidate-ohm':item.candidateOhm}))el.querySelector('[data-'+k+']').value=v??'';
+   for(const [k,v] of Object.entries({type:item.type||slotTypes[0],label:item.label,hole:item.hole,depth:item.depth,'source-slot':item.source,candidate:item.candidate,required:item.required,'install-depth':item.installDepth,'candidate-source':item.candidateSource,'oem-ohm':item.oemOhm,'candidate-ohm':item.candidateOhm,price:item.price}))el.querySelector('[data-'+k+']').value=v??'';
+   const eq=el.querySelector('[data-equipment]');
+   for(const product of equipment){
+    const row=document.createElement('div');row.className='sv-atlas-equipment-row';row.dataset.id=product.id;
+    const title=document.createElement('strong');title.textContent=product.name;
+    const spec=document.createElement('p');spec.textContent=product.type+' · '+product.hole+' × '+product.depth+' мм (отверстие × глубина) · '+product.ohm+' Ом · '+product.watts+' Вт ном.';
+    const link=document.createElement('a');link.href=product.source;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Данные производителя';
+    const match=document.createElement('p');match.dataset.match='';
+    const choose=document.createElement('button');choose.type='button';choose.textContent='Выбрать для проверки';
+    choose.onclick=()=>{
+     const state=catalogFit(slotData(el),product);if(!['candidate','unknown'].includes(state))return;
+     const existing=el.querySelector('[data-candidate]').value.trim();
+     if(existing&&existing!==product.name&&!window.confirm('Заменить выбранный динамик?'))return;
+     for(const [k,v] of Object.entries({candidate:product.name,required:product.hole,'install-depth':product.depth,'candidate-source':product.source,'candidate-ohm':product.ohm}))el.querySelector('[data-'+k+']').value=v;
+     if(existing!==product.name)el.querySelector('[data-price]').value='';
+     dirty=true;advise();
+    };
+    row.append(title,spec,link,match,choose);eq.append(row);
+   }
    el.querySelector('[data-remove]').onclick=()=>{el.remove();dirty=true;advise()};slots.append(el);
   }
-  function slotData(el){const v=k=>el.querySelector('[data-'+k+']').value;return {type:field(v('type')),label:field(v('label')),hole:number(v('hole'),1,1500),depth:number(v('depth'),1,1500),source:field(v('source-slot'),300),candidate:field(v('candidate')),required:number(v('required'),1,1500),installDepth:number(v('install-depth'),1,1500),candidateSource:field(v('candidate-source'),300),oemOhm:number(v('oem-ohm'),.25,64),candidateOhm:number(v('candidate-ohm'),.25,64)}}
-  function data(){const v=k=>q('[data-'+k+']').value;return {vehicleName:name,year:number(v('year'),1900,2100),trim:field(v('trim')),volume:number(v('volume'),1,30000),volumeMethod:field(v('volume-method')),source:field(v('source'),300),goal:goals[v('goal')]?v('goal'):'daily',budget:number(v('budget'),0,100000000),slots:[...slots.children].map(slotData),updatedAt:Date.now()}}
+  function slotData(el){const v=k=>el.querySelector('[data-'+k+']').value;return {type:field(v('type')),label:field(v('label')),hole:number(v('hole'),1,1500),depth:number(v('depth'),1,1500),source:field(v('source-slot'),300),candidate:field(v('candidate')),required:number(v('required'),1,1500),installDepth:number(v('install-depth'),1,1500),candidateSource:field(v('candidate-source'),300),oemOhm:number(v('oem-ohm'),.25,64),candidateOhm:number(v('candidate-ohm'),.25,64),price:number(v('price'),0,100000000)}}
+  function data(){const v=k=>q('[data-'+k+']').value;return {vehicleName:name,year:number(v('year'),1900,2100),trim:field(v('trim')),volume:number(v('volume'),1,30000),volumeMethod:field(v('volume-method')),source:field(v('source'),300),goal:goals[v('goal')]?v('goal'):'daily',budget:number(v('budget'),0,100000000),extras:number(v('extras'),0,100000000),slots:[...slots.children].map(slotData),updatedAt:Date.now()}}
   function advise(){
    const p=data(),lines=[];
+   const b=budgetSummary(p.slots,p.budget,p.extras),rub=n=>n.toLocaleString('ru-RU')+' ₽';
+   const budgetLines=['Известная стоимость: '+rub(b.total)];
+   if(b.missing)budgetLines.push('Без цены: '+b.missing+' из '+b.selected+' выбранных позиций.');
+   if(!Number.isFinite(p.extras))budgetLines.push('Монтаж и прочее оборудование не рассчитаны.');
+   if(!b.selected)budgetLines.push('Выберите оборудование для расчёта.');
+   if(Number.isFinite(p.budget))budgetLines.push(b.over?'Уже превышает бюджет на '+rub(b.total-p.budget)+'.':b.complete?'Остаток бюджета: '+rub(p.budget-b.total)+'.':'Предварительный остаток: '+rub(p.budget-b.total)+'; смета неполная.');
+   q('[data-budget-summary]').textContent=budgetLines.join('\n');
    if(!p.year||!p.trim)lines.push('Уточните год и комплектацию: штатные системы одной модели отличаются.');
    if(!p.volume||!p.volumeMethod||!p.source)lines.push('Объём салона не подтверждён: не используем его для акустических расчётов.');
    else lines.push('Объём указан: '+p.volume.toLocaleString('ru-RU')+' л · '+(p.volumeMethod==='estimated'?'оценка, не точное измерение':'по указанному вами источнику')+'. Объём салона не равен объёму корпуса сабвуфера.');
@@ -542,7 +587,14 @@ function mount(root){
     if(!v.source||!v.candidateSource)parts.push('Не подтверждены источники размеров.');
     if(v.oemOhm!==null&&v.candidateOhm!==null&&v.candidateOhm<v.oemOhm)parts.push('Сопротивление ниже штатного. Не подключайте до проверки допустимой нагрузки усилителя.');
     else parts.push('Электрическая совместимость не подтверждена: проверьте усилитель, нагрузку и фильтры.');
+    const chosen=equipment.find(x=>x.name===v.candidate);
+    if(chosen&&Number.isFinite(v.hole)&&v.hole>=chosen.outer)parts.push('Отверстие не меньше наружного диаметра: требуется отдельная проверка крепления.');
     out.textContent=parts.join(' ');
+    for(const row of slots.children[i].querySelectorAll('[data-equipment] [data-id]')){
+     const item=equipment.find(x=>x.id===row.dataset.id),state=catalogFit(v,item);
+     row.querySelector('[data-match]').textContent=({category:'Не для выбранного типа посадочного места.',no:'Не проходит проверку размеров.',load:'Ниже штатного номинала сопротивления — нужна проверка усилителя.',unknown:'Не хватает подтверждённых данных автомобиля.',candidate:'Предварительно проходит размеры и номинал сопротивления.'})[state];
+     row.querySelector('button').disabled=!['candidate','unknown'].includes(state);
+    }
    });
    if(p.goal==='sq')lines.push('Competition SQ: после проверки монтажа измерьте баланс каналов, АЧХ и сцену. Оценка по правилам конкретного класса — следующий этап.');
    else if(p.goal==='spl')lines.push('Competition SPL: необходимы профессиональный измеритель и безопасная процедура вне салона. Телефон не подходит для экстремальных уровней.');
