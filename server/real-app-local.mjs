@@ -319,10 +319,45 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
    });incoming.once('error',()=>finish());incoming.once('end',()=>finish());
   });probe.once('error',()=>finish());probeDeadline=setTimeout(()=>finish(),10000);probeDeadline.unref?.()}catch{finish()}
  }
+
+ // R60: deterministic automotive light rig served as a genuine .hdr URL.
+ // Long strip lights, dark reflection zones and a broad ceiling key.
+ let signatureGarageHDR=null;
+ function buildSignatureGarageHDR(w=512,h=256){
+  const header=Array.from('#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y '+h+' +X '+w+'\n',c=>c.charCodeAt(0));
+  const bytes=[...header],channels=Array.from({length:4},()=>new Uint8Array(w));
+  const tau=Math.PI*2;
+  const smooth=x=>{const t=Math.min(1,Math.max(0,x));return t*t*(3-2*t)};
+  const box=(az,el,cx,cy,hw,hh)=>{const d=Math.abs(Math.atan2(Math.sin(az-cx),Math.cos(az-cx)));return (1-smooth((d-hw*.88)/(hw*.12)))*(1-smooth((Math.abs(el-cy)-hh*.80)/(hh*.20)))};
+  for(let y=0;y<h;y++){
+   const el=Math.PI*(.5-(y+.5)/h);
+   for(let x=0;x<w;x++){
+    const az=tau*((x+.5)/w-.5);
+    const light=.085+.12*Math.max(0,Math.sin(el))+.18*Math.max(0,-Math.sin(el))
+     +5.8*box(az,el,-.90,.73,1.08,.24)
+     +4.6*box(az,el,1.92,.49,.92,.105)
+     +3.3*box(az,el,-2.62,.26,.12,.43)
+     +2.6*box(az,el,.35,.29,.12,.44)
+     +2.1*box(az,el,-.94,.04,.78,.045)
+     +1.4*box(az,el,1.95,.07,.63,.055)
+     +.65*Math.pow(Math.max(0,Math.sin(el)),8);
+    const e=Math.floor(Math.log2(light))+1,scale=256/Math.pow(2,e),v=Math.min(255,Math.round(light*scale));
+    channels[0][x]=channels[1][x]=channels[2][x]=v;channels[3][x]=e+128;
+   }
+   bytes.push(2,2,w>>8,w&255);
+   for(const c of channels){for(let x=0;x<w;x+=127){const n=Math.min(127,w-x);bytes.push(n,...c.subarray(x,x+n))}}
+  }
+  return new Uint8Array(bytes);
+ }
  let podcastRequests=0;
  const server=createServer(async(req,res)=>{
   if(!safe(req)){send(res,403,{error:'Только этот компьютер.'});return}
   const path=(req.url||'').split('?')[0];
+  if((req.method==='GET'||req.method==='HEAD')&&path==='/assets/seyveo-garage-signature-r60.hdr'){
+   if(!signatureGarageHDR)signatureGarageHDR=buildSignatureGarageHDR();
+   res.writeHead(200,{...HEADERS,'content-type':'image/vnd.radiance','content-length':String(signatureGarageHDR.length),'cache-control':'private, max-age=86400'});
+   res.end(req.method==='HEAD'?undefined:signatureGarageHDR);return;
+  }
   if(req.method==='GET'&&(path==='/api/seyveo-podcast-feed'||path==='/api/seyveo-podcast-episodes')){
    if(req.headers['sec-fetch-site']==='cross-site'){send(res,403,{error:'Недоверенная страница.'});return}
    if(podcastRequests>=3){send(res,429,{error:'Подожди завершения загрузки.'});return}
