@@ -14046,8 +14046,8 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  function chooseAcoustic(id,open=true){acousticSelected=id;if(open){openGarageAcousticSection('');garageAcousticMenu.hidden=true;syncAcousticButton();renderAcousticQuick()}else if(!acousticQuick.hidden)renderAcousticQuick();syncLiveGaragePoints()}
  function createAcousticGlyph(c){
   const g=document.createElementNS(ns,'g');g.setAttribute('role','button');g.setAttribute('tabindex','0');g.dataset.component=c.id;
-  const radius=c.type==='Сабвуфер'?14:c.type==='Твитер'?8:c.type==='Мидбас'?11:10;
-  g.innerHTML=acousticHardware(c)?'<circle r="19" fill="transparent"/><rect x="-7" y="-5" width="14" height="10" rx="2" fill="#e7eef4" stroke="#69869c"/><path d="M-4 -1H4M-4 2H4" stroke="#69869c" stroke-width="1"/>':'<circle r="19" fill="transparent"/><circle class="sv-garage-live-wave" r="'+(radius+4)+'" fill="none" stroke="#58b8bd" stroke-width="1.05" opacity=".1"/><circle class="sv-acoustic-dot" r="'+radius+'" fill="#e7f6f7" stroke="#68aeb8" stroke-width="1.15"/><circle r="'+(radius*.42)+'" fill="#4298a5"/>';
+  const radius=c.type==='Сабвуфер'?17:c.type==='Твитер'?11.5:c.type==='Мидбас'?14:13.5;
+  g.innerHTML=acousticHardware(c)?'<circle class="sv-acoustic-hit" r="24" fill="transparent"/><rect x="-7" y="-5" width="14" height="10" rx="2" fill="#e7eef4" stroke="#69869c"/><path d="M-4 -1H4M-4 2H4" stroke="#69869c" stroke-width="1"/>':'<circle class="sv-acoustic-hit" r="24" fill="transparent"/><circle class="sv-garage-live-wave" r="'+(radius+4)+'" fill="none" stroke="#58b8bd" stroke-width="1.05" opacity=".1"/><circle class="sv-acoustic-dot" r="'+radius+'" fill="#e7f6f7" stroke="#68aeb8" stroke-width="1.15"/><circle r="'+(radius*.42)+'" fill="#4298a5"/>';
   const callout=document.createElementNS(ns,'g');callout.setAttribute('class','sv-acoustic-callout');callout.innerHTML='<path/><text/><rect/>';g.append(callout);callout.addEventListener('pointerdown',e=>e.stopPropagation());callout.addEventListener('click',e=>{e.stopPropagation();chooseAcoustic(c.id)});
   g.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.stopPropagation();const item=acousticItems().find(x=>x.id===c.id);if(!item)return;acousticDrag={id:c.id,pointer:e.pointerId,x:e.clientX,y:e.clientY,originX:item.x,originY:item.y,moved:false};try{g.setPointerCapture(e.pointerId)}catch(err){}});
   g.addEventListener('pointermove',e=>{if(!acousticDrag||acousticDrag.id!==c.id||acousticDrag.pointer!==e.pointerId)return;if(Math.hypot(e.clientX-acousticDrag.x,e.clientY-acousticDrag.y)>4)acousticDrag.moved=true;if(!acousticDrag.moved)return;e.preventDefault();e.stopPropagation();try{const matrix=liveGarageOverlay.getScreenCTM();const item=acousticItems().find(x=>x.id===c.id);if(item&&matrix){item.x=clamp(Math.round(acousticDrag.originX+(e.clientX-acousticDrag.x)/matrix.a),65,235);item.y=clamp(Math.round(acousticDrag.originY+(e.clientY-acousticDrag.y)/matrix.d),65,365);g.setAttribute('transform','translate('+item.x+' '+item.y+')')}}catch(err){}});
@@ -14329,7 +14329,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
    const dims=v.getDimensions(),orbit=v.getCameraOrbit(),fov=v.getFieldOfView(),h=v.clientHeight,w=v.clientWidth;
    const units=2*orbit.radius*Math.tan(fov*Math.PI/360);
    if(!(units>0&&h>0&&w>0&&dims.x>0&&dims.z>0))return;
-   const width=Math.min(w*.96,dims.x*h/units*300/140),height=Math.min(h*.98,dims.z*h/units*405/330);
+   const width=Math.min(w*1.08,dims.x*h/units*300/140),height=Math.min(h*1.22,dims.z*h/units*405/330);
    liveGarageOverlay.style.width=Math.max(1,width)+'px';liveGarageOverlay.style.height=Math.max(1,height)+'px';layoutAcousticCallouts();
   }catch(e){}
  }
@@ -14353,8 +14353,8 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  function garageCameraEase(t){return t*t*t*(t*(t*6-15)+10)}
  function garageOverheadRadius(v,pose){
   const d=v.getDimensions(),aspect=Math.max(.4,v.clientWidth/Math.max(1,v.clientHeight));
-  const vertical=Math.max(d.z/.79,d.x/(aspect*.55));
-  const radius=vertical/(2*Math.tan(pose.fov*Math.PI/360))+Math.max(0,d.y*.5);
+  const vertical=Math.max(d.z/.96,d.x/(aspect*.54));
+  const radius=vertical/(2*Math.tan(pose.fov*Math.PI/360))+Math.max(0,d.y*.38);
   return Number.isFinite(radius)&&radius>0?radius:pose.radius;
  }
  function runGarageCameraMotion(v,state,live,instant=false){
@@ -14567,19 +14567,27 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   if(liveGarageOverlay.hasAttribute('hidden'))return;
   const m=liveGarageOverlay.getScreenCTM();if(!m||m.a<=0||m.d<=0)return;
   const b=garageStageWrap.getBoundingClientRect(),inset=Math.min(56,Math.max(12,(b.width-300)*.12)),left=(b.left+inset-m.e)/m.a,right=(b.right-inset-m.e)/m.a,top=(b.top+24-m.f)/m.d,bottom=(b.bottom-8-m.f)/m.d;
-  const font=10.5/m.a,spacing=33/m.d;
+  const font=10.5/m.a,spacing=34/m.d;
   const visual=new Map(),placed=[];
   for(const c of acousticItems().slice().sort((a,b)=>a.y-b.y)){
    let y=c.y;const gap=26/m.d;for(const p of placed){if(Math.abs(c.x-p.x)*m.a<28&&Math.abs(y-p.y)<gap)y=p.y+gap}
    if(y>bottom)y=Math.max(top,c.y-gap);const pos={x:c.x,y};placed.push(pos);visual.set(c.id,pos);
    const g=liveGarageNodes.get(c.id);if(g&&acousticDrag?.id!==c.id)g.setAttribute('transform','translate('+pos.x+' '+pos.y+')');
   }
-  for(const g of liveGarageNodes.values())g.querySelector('.sv-acoustic-callout').style.display='none';
+  // Aim for a 44px touch target; shrink only where neighboring nodes are too close.
+  for(const [id,g] of liveGarageNodes){
+   const pos=visual.get(id),hit=g.querySelector('.sv-acoustic-hit');if(pos&&hit){
+    let nearest=Infinity;for(const [other,p] of visual)if(other!==id)nearest=Math.min(nearest,Math.hypot((p.x-pos.x)*m.a,(p.y-pos.y)*m.d));
+    const visibleRadius=Number(g.querySelector('.sv-acoustic-dot')?.getAttribute('r'))||9;
+    hit.setAttribute('r',Math.max(visibleRadius+2,Math.min(22,nearest*.49)/Math.min(m.a,m.d)));
+   }
+   g.querySelector('.sv-acoustic-callout').style.display='none';
+  }
   for(const side of [-1,1]){
    const group=acousticItems().filter(c=>(c.x<145?-1:1)===side).sort((a,b)=>a.y-b.y);
    if(!group.length)continue;
    const nearEdge=side<0?Math.min(...group.map(c=>c.x)):Math.max(...group.map(c=>c.x));
-   const reach=clamp(b.width*.19,64,90)/m.a;
+   const reach=clamp(b.width*.22,68,108)/m.a;
    const column=side<0?Math.max(left,nearEdge-reach):Math.min(right,nearEdge+reach);
    const max=Math.max(1,Math.floor((bottom-top)/spacing)+1);
    let visible=group.slice(0,max);const selected=group.find(c=>c.id===acousticSelected);
@@ -14589,7 +14597,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
     const call=liveGarageNodes.get(c.id)?.querySelector('.sv-acoustic-callout');if(!call)return;
     const edge=column,room=Math.abs(edge-c.x)-13;if(room<20/m.a)return;
     const yy=Math.max(last+spacing,Math.min(c.y-12/m.d,bottom-(visible.length-1-i)*spacing));last=yy;
-    const y=yy-(visual.get(c.id)?.y??c.y),far=edge-c.x,start=side*(c.type==='Сабвуфер'?15:11),bend=side*Math.min(Math.abs(far)*.60,Math.abs(start)+16/m.a);
+    const y=yy-(visual.get(c.id)?.y??c.y),far=edge-c.x,start=side*(c.type==='Сабвуфер'?19:c.type==='Твитер'?13.5:15.5),bend=side*Math.min(Math.abs(far)*.60,Math.abs(start)+16/m.a);
     const t=call.querySelector('text'),path=call.querySelector('path'),hit=call.querySelector('rect');call.style.display='';
     path.setAttribute('d','M'+start+' 0 L'+(start+side*5)+' 0 L'+bend+' '+y+' H'+far);
     t.setAttribute('x',far);t.setAttribute('y',y-4/m.d);t.setAttribute('text-anchor',side<0?'start':'end');t.setAttribute('font-size',font);
