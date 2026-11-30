@@ -106,3 +106,49 @@ function restore(){
 window.SEYVEO_SOUND_LAB=Object.freeze({mountInPlayer,restore});
 refresh();
 })();
+
+
+/* Sound Lab R64: model title, synchronized with the showroom toolbar.
+ * Uses the existing model-viewer alt text; never changes the model or camera. */
+(()=>{
+'use strict';
+function initGarageTitle(){
+ const dialog=document.getElementById('svSoundLabDialog');
+ if(!dialog)return;
+ let attached=null;
+ function mount(){
+  const root=dialog.querySelector('#svSoundLabFrame')?.shadowRoot;
+  const stage=root?.querySelector('#carLab .sv-lab-garage-stage-wrap');
+  const frame=root?.getElementById('car3dFrame');
+  if(!stage||!frame||stage===attached)return;
+  attached=stage;
+  const title=document.createElement('div');
+  title.className='sv-lab-garage-model-title';
+  title.setAttribute('aria-hidden','true');
+  stage.append(title);
+  const style=document.createElement('style');
+  style.textContent=[
+   '#carLab .sv-lab-garage-model-title{position:absolute;top:12px;left:14px;z-index:3;max-width:calc(100% - 28px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none;color:#344a5d;font-size:clamp(12px,2.1vw,15px);font-weight:550;letter-spacing:-.01em;line-height:1.25;background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;opacity:1;visibility:visible;transform:translateX(0);clip-path:inset(0 0 0 0);transition:clip-path .34s cubic-bezier(.22,.75,.22,1),transform .34s cubic-bezier(.22,.75,.22,1),opacity .24s ease .08s,visibility 0s}',
+   '#carLab .sv-lab-garage-model-title:not(.is-ready),#carLab .sv-lab-garage-stage-wrap.sv-lab-garage-controls-idle>.sv-lab-garage-model-title{opacity:0;visibility:hidden;transform:translateX(-5px);clip-path:inset(0 100% 0 0);transition:clip-path .28s cubic-bezier(.22,.75,.22,1),opacity .22s ease,transform .24s ease,visibility 0s linear .32s}',
+   '@media(prefers-reduced-motion:reduce){#carLab .sv-lab-garage-model-title{transition:none!important;transform:none!important}}'
+  ].join('\n');
+  root.append(style);
+  let current=null, pending=0;
+  function sync(){
+   const viewer=frame.querySelector('model-viewer');
+   if(viewer===current)return;
+   current=viewer;cancelAnimationFrame(pending);title.classList.remove('is-ready');
+   let name=(viewer?.getAttribute('alt')||'').replace(/\s+SEYVEO$/i,'').trim();
+   if(/^(?:2020\s+)?bmw\s+m8\s+coup[eé]$/i.test(name))name='BMW M8 Coupé';
+   else if(/^audi\s+rs7\s+sportback$/i.test(name))name='Audi RS7 Sportback';
+   title.textContent=name;
+   if(name)pending=requestAnimationFrame(()=>{pending=requestAnimationFrame(()=>{if(current===viewer&&viewer.isConnected)title.classList.add('is-ready')})});
+  }
+  new MutationObserver(sync).observe(frame,{childList:true});
+  sync();
+ }
+ new MutationObserver(mount).observe(dialog,{childList:true});
+ mount();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initGarageTitle,{once:true});else initGarageTitle();
+})();
