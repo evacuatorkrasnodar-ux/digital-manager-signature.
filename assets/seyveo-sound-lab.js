@@ -223,3 +223,116 @@ function initGarageTitle(){
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initGarageTitle,{once:true});else initGarageTitle();
 })();
+
+
+/* SEYVEO Acoustic Intelligence v1 — measured, local, guided calibration.
+ * Separate low-level reference signals; no microphone monitoring or automatic DSP writes. */
+(()=>{
+'use strict';
+const mounted=new WeakSet();
+const db=p=>10*Math.log10(Math.max(p,1e-12));
+const rmsPower=a=>{let s=0;for(let i=0;i<a.length;i++)s+=a[i]*a[i];return s/a.length};
+const peak=a=>{let p=0;for(const x of a)p=Math.max(p,Math.abs(x));return p};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function makeSignal(ctx,band,channel){
+ const duration=2.8,n=Math.round(ctx.sampleRate*duration),b=ctx.createBuffer(2,n,ctx.sampleRate);
+ const signal=new Float32Array(n);let seed=93731,lo=0,hi=0,s=0;
+ const edges=({wide:[180,4500],bass:[45,120],mid:[350,1500],high:[2500,6500]})[band];
+ const a=1-Math.exp(-2*Math.PI*edges[0]/ctx.sampleRate),c=1-Math.exp(-2*Math.PI*edges[1]/ctx.sampleRate);
+ for(let i=0;i<n;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const white=seed/2147483648-1;hi+=c*(white-hi);lo+=a*(hi-lo);signal[i]=hi-lo;s+=signal[i]*signal[i]}
+ const gain=Math.min(.025/Math.sqrt(s/n),.10/Math.max(peak(signal),1e-8));
+ for(let i=0;i<n;i++){const f=Math.min(1,i/(ctx.sampleRate*.12),(n-1-i)/(ctx.sampleRate*.12));signal[i]*=gain*Math.max(0,f)}
+ if(channel!=='right')b.getChannelData(0).set(signal);
+ if(channel!=='left')b.getChannelData(1).set(signal);
+ return b;
+}
+function mount(dialog,root){
+ const car=root.getElementById('carLab');if(!car||mounted.has(root))return;
+ mounted.add(root);
+ const style=document.createElement('style');style.textContent=
+ '.sv-acoustic-entry{display:flex;justify-content:center;margin:8px 0 12px}.sv-acoustic-entry button,.sv-acoustic-action{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:1px solid #d5dfe8;border-radius:24px;padding:8px 18px;font:inherit;font-weight:550;color:#315d83;background:#f7fafc;box-shadow:none}.sv-acoustic-entry svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.55}.sv-acoustic-overlay[hidden]{display:none!important}.sv-acoustic-overlay{position:fixed;inset:0;z-index:2147483640;display:grid;place-items:center;padding:16px;background:rgba(38,57,76,.18);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}.sv-acoustic-sheet{width:min(100%,440px);max-height:85dvh;overflow:auto;box-sizing:border-box;padding:22px;border-radius:28px;background:#f9fbfd;color:#283e52;border:1px solid #fff;box-shadow:0 12px 48px #34516b19;font:14px/1.5 system-ui,sans-serif}.sv-acoustic-sheet h2{font-size:20px;line-height:1.2;margin:5px 0 8px;letter-spacing:-.03em}.sv-acoustic-sheet p{margin:8px 0}.sv-acoustic-sheet small{display:block;color:#63788b;letter-spacing:.08em}.sv-acoustic-sheet label{display:flex;align-items:flex-start;gap:8px;margin:12px 0}.sv-acoustic-sheet input{margin-top:4px}.sv-acoustic-sheet progress{width:100%;height:5px;accent-color:#699bc5}.sv-acoustic-controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.sv-acoustic-action:disabled{opacity:.45}.sv-acoustic-primary{background:#e8f1fa}.sv-acoustic-result{white-space:pre-line;font-variant-numeric:tabular-nums}.sv-acoustic-status{color:#315d83;min-height:22px}.sv-acoustic-sheet .sv-acoustic-close{float:right;border:0;background:transparent;color:#536b80;font-size:23px;width:44px;height:44px;line-height:1}.sv-acoustic-sheet [hidden]{display:none!important}';
+ root.append(style);
+ const entry=document.createElement('div');entry.className='sv-acoustic-entry';
+ entry.innerHTML='<button type="button"><svg viewBox="0 0 24 24" aria-hidden="true" stroke-linecap="round"><path d="M3 10v4m4-8v12m5-15v18m5-15v12m4-8v4"/></svg>Настроить с Сэйви</button>';
+ const anchor=car.querySelector('.sv-lab-garage-stage-wrap');if(anchor)anchor.after(entry);else car.append(entry);
+ const overlay=document.createElement('div');overlay.className='sv-acoustic-overlay';overlay.hidden=true;
+ overlay.innerHTML='<section class="sv-acoustic-sheet" role="dialog" aria-modal="true" aria-label="Акустическая калибровка"><button type="button" class="sv-acoustic-close" aria-label="Закрыть">×</button><small>SEYVEO · ACOUSTIC INTELLIGENCE</small><h2>Настройка водительского места</h2><p>Припаркуйтесь, выключите музыку и климат, закройте окна. Установите телефон на уровне ушей водителя. Подключите вывод звука к автомобилю.</p><p>Установите тихую комфортную громкость магнитолы. Не меняйте её между измерениями. Тестовые сигналы имеют ограниченный цифровой уровень, но фактическая громкость зависит от усилителя.</p><label><input type="checkbox" data-ready>Машина стоит, телефон закреплён, звук направлен в автомобиль.</label><label><input type="checkbox" data-voice checked>Озвучить рекомендацию после измерения</label><p class="sv-acoustic-status" role="status" aria-live="polite">Готова к проверке.</p><progress max="8" value="0" hidden></progress><p class="sv-acoustic-result" aria-live="polite"></p><div class="sv-acoustic-controls"><button type="button" class="sv-acoustic-action sv-acoustic-primary" data-start disabled>Начать измерение</button><button type="button" class="sv-acoustic-action" data-stop disabled>Остановить</button></div><p style="font-size:12px;color:#63788b">Микрофон работает только во время теста. Запись не сохраняется и не отправляется. Результат ориентировочный: без калиброванного микрофона не измеряем абсолютный SPL, точную АЧХ или задержки.</p></section>';
+ root.append(overlay);
+ const q=s=>overlay.querySelector(s),ready=q('[data-ready]'),voice=q('[data-voice]'),start=q('[data-start]'),stop=q('[data-stop]'),status=q('.sv-acoustic-status'),result=q('.sv-acoustic-result'),progress=q('progress');
+ let run=null;
+ function cleanup(r){
+  if(!r)return;
+  r.cancelled=true;
+  try{r.source?.stop()}catch{}
+  r.stream?.getTracks().forEach(t=>t.stop());
+  if(r.ctx&&r.ctx.state!=='closed')r.ctx.close().catch(()=>{});
+ }
+ function cancel(message){if(run){const r=run;run=null;cleanup(r)}stop.disabled=true;start.disabled=!ready.checked;ready.disabled=false;progress.hidden=true;if(message)status.textContent=message}
+ function close(){cancel('Проверка остановлена.');overlay.hidden=true;try{speechSynthesis.cancel()}catch{}}
+ function check(r){if(r.cancelled||run!==r||document.hidden||!dialog.open||overlay.hidden||r.ctx.state!=='running'||r.stream?.getAudioTracks().some(t=>t.readyState!=='live'))throw Error('Измерение прервано. Проверьте подключение и повторите.');}
+ async function measure(r,band,channel){
+  check(r);let source=null;
+  if(band){source=r.ctx.createBufferSource();source.buffer=makeSignal(r.ctx,band,channel);source.connect(r.ctx.destination);r.source=source;source.start()}
+  const samples=new Float32Array(r.analyser.fftSize);let power=0,count=0,p=0;
+  try{
+   await wait(band?650:150);check(r);
+   const end=performance.now()+(band?1400:900);
+   while(performance.now()<end){check(r);r.analyser.getFloatTimeDomainData(samples);power+=rmsPower(samples);p=Math.max(p,peak(samples));count++;await wait(55)}
+   check(r);return {power:power/Math.max(count,1),peak:p};
+  }finally{if(source){try{source.stop()}catch{}source.disconnect();if(r.source===source)r.source=null}}
+ }
+ async function startTest(){
+  if(run||!ready.checked)return;
+  if(!navigator.mediaDevices?.getUserMedia||!(window.AudioContext||window.webkitAudioContext)){status.textContent='Микрофон или Web Audio недоступен. Откройте приложение по HTTPS.';return}
+  const playing=[...document.querySelectorAll('audio,video')].some(a=>!a.paused&&!a.ended);
+  if(playing||window.SEYVEO_MUSIC?.diagnostics?.().activeDecks>0){status.textContent='Сначала поставьте текущую музыку на паузу в плеере.';return}
+  const r={cancelled:false,ctx:null,stream:null,source:null};run=r;ready.disabled=true;start.disabled=true;stop.disabled=false;result.textContent='';progress.hidden=false;progress.value=0;
+  try{
+   try{speechSynthesis.cancel()}catch{}
+   r.ctx=new (window.AudioContext||window.webkitAudioContext)();await r.ctx.resume();check(r);
+   status.textContent='Разрешите доступ к микрофону…';
+   const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1},video:false});
+   if(r.cancelled||run!==r){stream.getTracks().forEach(t=>t.stop());return}
+   r.stream=stream;await r.ctx.resume();check(r);
+   if(r.ctx.destination.maxChannelCount<2)throw Error('Стереовыход не подтверждён. Проверьте подключение автомобиля.');
+   const track=stream.getAudioTracks()[0],settings=track.getSettings?.()||{};
+   const raw=['echoCancellation','noiseSuppression','autoGainControl'].every(k=>settings[k]===false);
+   const input=r.ctx.createMediaStreamSource(stream),analyser=r.ctx.createAnalyser();analyser.fftSize=2048;input.connect(analyser);r.analyser=analyser;
+   const steps=[['Фоновый шум',null,null],['Левый канал · 1','wide','left'],['Правый канал · 1','wide','right'],['Правый канал · 2','wide','right'],['Левый канал · 2','wide','left'],['Низкие частоты','bass','both'],['Средние частоты','mid','both'],['Высокие частоты','high','both']];
+   const values=[];for(const [label,band,side] of steps){status.textContent='Сэйви слушает: '+label;values.push(await measure(r,band,side));progress.value=values.length;await wait(180)}
+   check(r);const noise=values[0].power;
+   const clean=x=>Math.max(1e-12,x.power-noise);
+   const usable=x=>x.peak<.95&&db(x.power)-db(noise)>=12;
+   const d1=db(clean(values[1]))-db(clean(values[2])),d2=db(clean(values[4]))-db(clean(values[3]));
+   const delta=(d1+d2)/2,stable=Math.abs(d1-d2)<=2;
+   let advice,summary;
+   if(!values.slice(1,5).every(usable)||!stable){advice='Не удалось надёжно сравнить каналы. Проверьте тишину, вывод звука и положение телефона. Повторите тест.'}
+   else if(!raw){advice='Микрофон не подтвердил отключение обработки. Измерение ориентировочное; не меняйте баланс только по этому результату.'}
+   else if(Math.abs(delta)>2){advice='Попробуйте немного уменьшить '+(delta>0?'левый':'правый')+' канал, затем повторите измерение. Не повышайте общий уровень.'}
+   else{advice='Заметного различия уровня левого и правого канала не обнаружено.'}
+   summary=advice;
+   const lines=[advice];
+   if(values.slice(1,5).every(usable)&&stable)lines.push('Разница каналов (микрофон): '+(delta>=0?'+':'')+delta.toFixed(1)+' дБ, левый относительно правого.');
+   if(values.slice(5).every(usable)){const mid=db(clean(values[6]));lines.push('Относительный отклик микрофона: бас '+(db(clean(values[5]))-mid).toFixed(1)+' дБ, высокие '+(db(clean(values[7]))-mid).toFixed(1)+' дБ относительно средних. Это не целевая АЧХ; не используйте как значения EQ.')}
+   else lines.push('Отклик частотных диапазонов недостаточно надёжен.');
+   lines.push('Для точной коррекции баса, фазы и задержек нужен калиброванный микрофон и измерение отдельных каналов.');
+   run=null;cleanup(r);result.textContent=lines.join('\n\n');status.textContent='Измерение завершено. Микрофон отключён.';progress.hidden=true;stop.disabled=true;ready.disabled=false;start.disabled=false;start.textContent='Повторить измерение';
+   if(voice.checked&&'speechSynthesis' in window){try{const u=new SpeechSynthesisUtterance(summary);u.lang='ru-RU';speechSynthesis.speak(u)}catch{}}
+  }catch(e){if(run!==r)return;cancel('Не удалось завершить: '+(e?.message||'Проверьте микрофон и вывод.'))}
+ }
+ entry.firstElementChild.addEventListener('click',()=>{overlay.hidden=false;ready.focus()});
+ ready.addEventListener('change',()=>{start.disabled=!!run||!ready.checked});
+ start.addEventListener('click',startTest);stop.addEventListener('click',()=>cancel('Проверка остановлена. Микрофон отключён.'));
+ q('.sv-acoustic-close').addEventListener('click',close);
+ overlay.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}});
+ dialog.addEventListener('close',close);document.addEventListener('visibilitychange',()=>{if(document.hidden&&run)cancel('Проверка остановлена при сворачивании приложения.')});
+ window.addEventListener('pagehide',close);
+}
+function init(){
+ const dialog=document.getElementById('svSoundLabDialog');if(!dialog)return;
+ let timer=0;function inspect(){const root=dialog.querySelector('#svSoundLabFrame')?.shadowRoot;if(root)mount(dialog,root)}
+ function sync(){inspect();if(dialog.open&&!timer)timer=setInterval(inspect,350);else if(!dialog.open&&timer){clearInterval(timer);timer=0}}
+ new MutationObserver(sync).observe(dialog,{attributes:true,attributeFilter:['open'],childList:true,subtree:true});sync();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
