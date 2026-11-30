@@ -12884,11 +12884,12 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  // R33: one brand, two responsive positions. Tablet and desktop keep the centered player wordmark.
  const brandWideScreen=window.matchMedia('(min-width:768px)');
  function placeLabBrand(){
-  const wide=brandWideScreen.matches;
-  labTop.classList.toggle('sv-lab-player-with-brand',wide);
-  labBrand.classList.toggle('sv-lab-workspace-brand',!wide);
-  if(wide&&labBrand.parentNode!==transportRow)transportRow.append(labBrand);
-  else if(!wide&&labBrand.parentNode!==assistantColumn)assistantColumn.prepend(labBrand);
+  const heading=matterPanel.querySelector('.sv-lab-help-heading');
+  labTop.classList.remove('sv-lab-player-with-brand');
+  labBrand.classList.remove('sv-lab-workspace-brand');
+  labBrand.classList.add('sv-lab-matter-brand');
+  if(heading&&labBrand.parentNode!==heading)heading.append(labBrand);
+  else if(!heading&&labBrand.parentNode!==assistantColumn)assistantColumn.prepend(labBrand);
   layoutLabHeader();visibleLast=-Infinity;
  }
  if(brandWideScreen.addEventListener)brandWideScreen.addEventListener('change',placeLabBrand);
@@ -13104,6 +13105,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   heading.replaceWith(group);group.append(heading,makeLabHelpButton(title,body));
  }
  addLabHeadingHelp(matterPanel.querySelector('.section-title'),'Материя звука',()=> 'Сфера реагирует на цифровой аудиосигнал. Стрелки показывают пиковые уровни левого и правого каналов в dBFS, а не громкость в помещении. '+(audio.paused?'Включите музыку, чтобы увидеть анализ.':'При приближении к 0 dBFS возможна перегрузка.'));
+ placeLabBrand();
  const analyserPanel=$('scope').closest('section');
  addLabHeadingHelp(analyserPanel.querySelector('.section-title'),'Анализ сигнала',()=>modeNotes[mode]+' Все показания относятся к цифровому сигналу в браузере, а не к измерениям акустики.');
  $('modeNote').classList.add('sv-lab-help-replaced');
@@ -13145,6 +13147,14 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  @keyframes svLabHelpEnter{from{opacity:0;transform:translateY(4px) scale(.98)}to{opacity:1;transform:none}}
  @media(max-width:767px){#carLab .sv-lab-help-heading>.section-title{font-size:13px!important}}
  @media(prefers-reduced-motion:reduce){.sv-lab-help-popover{animation:none}}
+ 
+ /* R79: one compact brand and help row inside the matter card. */
+ .sv-lab-matter-first .sv-lab-help-heading{position:relative;display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;gap:8px}
+ .sv-lab-matter-first .sv-lab-help-heading>.section-title{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:0!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap!important}
+ .sv-lab-matter-first .sv-lab-help-heading>.sv-lab-help-trigger{margin:0!important}
+ .sv-lab-matter-first .sv-lab-matter-brand{display:flex!important;flex-direction:column;align-items:flex-end;justify-content:center;min-height:0;padding:0 3px 0 0;margin:0 0 0 auto;gap:2px;white-space:nowrap;color:#34414b}
+ .sv-lab-matter-first .sv-lab-matter-brand span:first-child{font-size:clamp(14px,2.8vw,19px);font-weight:450;letter-spacing:.23em;line-height:1.1;padding:0}
+ .sv-lab-matter-first .sv-lab-matter-brand span:last-child{font-size:10px;font-weight:400;line-height:1.2;margin:0;color:#647481}
  `;labRoot.append(r38Style);
  // R39: one compact Garage toolbar; preserve the real model and every existing action.
  const garage3d=$('car3dPanel'),garageActions=garage3d.querySelector('.car-3d-actions');
