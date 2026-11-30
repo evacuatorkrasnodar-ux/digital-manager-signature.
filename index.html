@@ -11184,7 +11184,7 @@ function savePlacement(){try{localStorage.setItem(posKey,JSON.stringify(placemen
 function disableAlignment(){if(carAlign){carAlign=false;apply()}}
 function updatePlacement(){
  const p=placement[selectedCar],seat=seatPoints[p.seat],base=garageBase(selectedCar),scale=base==='cls'?.0135:.014;
- $('carSeat').value=p.seat;$('carSpeaker').value=String(selectedSpeaker);
+ $('carSeat').value=p.seat;$('carSeat').svSyncSeat?.();$('carSpeaker').value=String(selectedSpeaker);
  $('carPosX').value=p.points[selectedSpeaker][0];$('carPosY').value=p.points[selectedSpeaker][1];
  for(const slot of ['cls','x5']){const q=slot===base?p:placement[slot];nodeGroups[slot].forEach((n,i)=>{n.setAttribute('transform','translate('+q.points[i].join(' ')+')');n.style.filter=slot===base&&i===selectedSpeaker?'drop-shadow(0 0 4px #2787dd)':'';n.setAttribute('aria-pressed',String(slot===base&&i===selectedSpeaker))});seatMarkers[slot].setAttribute('cx',seatPoints[q.seat][0]);seatMarkers[slot].setAttribute('cy',seatPoints[q.seat][1])}
  const distances=p.points.map(([x,y])=>Math.hypot((x-seat[0])*scale,(y-seat[1])*scale));
@@ -13683,6 +13683,31 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  garageAcousticButton.setAttribute('aria-controls',garageAcousticMenu.id);
  acousticTabs.hidden=true;
  const acousticSeatRow=$('carSeat').closest('.row');acousticSeatRow.classList.add('sv-acoustic-seat-row');garageAcousticMenu.append(acousticSeatRow);
+ const seatSelect=$('carSeat'),seatTrigger=document.createElement('button'),seatMenu=document.createElement('div');
+ seatSelect.hidden=true;seatSelect.tabIndex=-1;seatSelect.setAttribute('aria-hidden','true');
+ seatTrigger.type='button';seatTrigger.id='svAcousticSeatTrigger';seatTrigger.className='sv-acoustic-seat-trigger';seatTrigger.setAttribute('aria-haspopup','listbox');seatTrigger.setAttribute('aria-expanded','false');seatTrigger.setAttribute('aria-controls','svAcousticSeatMenu');
+ seatTrigger.innerHTML='<span></span>'+labPlayerIcon('<path d="m7 10 5 5 5-5"/>');seatSelect.after(seatTrigger);
+ acousticSeatRow.querySelector('label').htmlFor=seatTrigger.id;
+ seatMenu.id='svAcousticSeatMenu';seatMenu.className='sv-acoustic-seat-menu';seatMenu.hidden=true;seatMenu.setAttribute('role','listbox');seatMenu.setAttribute('aria-label','Место прослушивания');labRoot.append(seatMenu);
+ const seatItems=new Map();
+ for(const opt of seatSelect.options){
+  const button=document.createElement('button');button.type='button';button.setAttribute('role','option');button.setAttribute('aria-selected','false');
+  button.innerHTML='<span></span>'+labPlayerIcon('<path d="m5 12 4 4 10-10"/>');button.querySelector('span').textContent=opt.textContent;
+  button.onclick=()=>{seatSelect.value=opt.value;seatSelect.dispatchEvent(new Event('change',{bubbles:true,composed:true}));syncSeatMenu();closeSeatMenu(true)};
+  seatMenu.append(button);seatItems.set(opt.value,button)
+ }
+ function syncSeatMenu(){const opt=seatSelect.selectedOptions[0];seatTrigger.querySelector('span').textContent=opt?.textContent||'Выбрать';seatTrigger.setAttribute('aria-label','Место прослушивания: '+(opt?.textContent||'Выбрать'));for(const [v,b] of seatItems)b.setAttribute('aria-selected',String(v===seatSelect.value))}
+ seatSelect.svSyncSeat=syncSeatMenu;syncSeatMenu();seatSelect.addEventListener('change',syncSeatMenu);
+ function closeSeatMenu(focus=false){if(seatMenu.hidden)return;seatMenu.hidden=true;seatTrigger.setAttribute('aria-expanded','false');if(focus)seatTrigger.focus({preventScroll:true})}
+ function positionSeatMenu(){if(seatMenu.hidden)return;const r=seatTrigger.getBoundingClientRect(),host=labRoot.host.getBoundingClientRect(),top=Math.max(8,host.top+8),bottom=Math.min(window.innerHeight-8,host.bottom-8),left=Math.max(8,host.left+8),right=Math.min(window.innerWidth-8,host.right-8);const w=Math.min(244,right-left);seatMenu.style.width=w+'px';seatMenu.style.maxHeight=Math.max(0,bottom-top)+'px';const h=seatMenu.offsetHeight;seatMenu.style.left=Math.max(left,Math.min(right-w,r.right-w))+'px';seatMenu.style.top=Math.max(top,Math.min(bottom-h,r.bottom+h+6<=bottom?r.bottom+6:r.top-h-6))+'px'}
+ function openSeatMenu(){syncSeatMenu();seatMenu.hidden=false;seatTrigger.setAttribute('aria-expanded','true');positionSeatMenu();seatItems.get(seatSelect.value)?.focus({preventScroll:true})}
+ seatTrigger.onclick=()=>seatMenu.hidden?openSeatMenu():closeSeatMenu(true);
+ seatTrigger.addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();openSeatMenu()}});
+ seatMenu.addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='Tab'){if(e.key==='Escape')e.preventDefault();closeSeatMenu(true);e.stopPropagation();return}const items=[...seatItems.values()];let i=items.indexOf(labRoot.activeElement);if(e.key==='ArrowDown'||e.key==='ArrowUp'||e.key==='Home'||e.key==='End'){e.preventDefault();i=e.key==='Home'?0:e.key==='End'?items.length-1:(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;items[i].focus({preventScroll:true})}});
+ labRoot.addEventListener('pointerdown',e=>{if(!e.composedPath().includes(seatMenu)&&!e.composedPath().includes(seatTrigger))closeSeatMenu()},true);
+ window.addEventListener('resize',positionSeatMenu,{passive:true});for(const node of [labScroll,assistantColumn,monitorColumn,controlColumn])node.addEventListener('scroll',()=>closeSeatMenu(),{passive:true});
+ new MutationObserver(()=>{if(garageAcousticMenu.hidden)closeSeatMenu()}).observe(garageAcousticMenu,{attributes:true,attributeFilter:['hidden']});
+
  const acousticRows=new Map();let garageAcousticSection='';
  const acousticMenuDefs=[
   ['components','Моя акустика','', '<rect x="6" y="3" width="12" height="18" rx="3"/><circle cx="12" cy="8" r="1.5"/><circle cx="12" cy="15" r="3.3"/>'],
@@ -13825,13 +13850,26 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  #carLab .sv-lab-garage-stage-wrap[data-garage-mode=live] #car3dFrame{background:linear-gradient(150deg,#fff,#f8fafc)!important;border-color:rgba(125,140,156,.12)!important}
  #carLab .sv-acoustic-menu{display:grid;gap:0;min-width:0}
  #carLab .sv-acoustic-menu[hidden],#carLab .sv-acoustic-menu-panel[hidden],#carLab .sv-acoustic-tabs[hidden],#carLab .sv-lab-garage-disclosure>summary[hidden]{display:none!important}
- #carLab .sv-acoustic-menu .sv-acoustic-seat-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;padding:4px 0 8px;min-width:0;font-size:13px}
+ #carLab .sv-acoustic-menu .sv-acoustic-seat-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;padding:6px 0 8px;min-width:0;font-size:13px}
  #carLab .sv-acoustic-seat-row label{font-size:13px;min-width:0}
- #carLab .sv-acoustic-seat-row select{min-width:0;max-width:48%;min-height:44px;font-size:13px;border-radius:22px}
- #carLab .sv-acoustic-menu-row{width:100%;display:flex;align-items:center;gap:11px;min-height:52px!important;padding:5px 2px!important;margin:0!important;border:0!important;border-top:1px solid rgba(125,140,156,.14)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;text-align:left;color:#536879;transform:none!important}
+ #carLab .sv-acoustic-seat-row select[hidden]{display:none!important}
+ #carLab .sv-acoustic-seat-row .sv-acoustic-seat-trigger{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;width:min(48%,180px);min-height:44px!important;padding:0 12px!important;border-radius:999px!important;border:1px solid rgba(125,140,156,.16)!important;background:rgba(125,140,156,.075)!important;box-shadow:none!important;transform:none!important;font-size:13px;font-weight:500;color:#536879;text-align:left}
+ #carLab .sv-acoustic-seat-trigger svg{width:15px;height:15px;flex-shrink:0;transition:transform .18s ease}
+ #carLab .sv-acoustic-seat-trigger[aria-expanded=true] svg{transform:rotate(180deg)}
+ .sv-acoustic-seat-menu{position:fixed;z-index:10001;display:flex;flex-direction:column;gap:1px;box-sizing:border-box;padding:5px;border:1px solid rgba(125,140,156,.2);border-radius:20px;background:rgba(250,252,254,.96);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 8px 26px rgba(30,40,52,.12);overflow:auto;animation:svLabHelpEnter .18s ease-out}
+ .sv-acoustic-seat-menu[hidden]{display:none!important}
+ .sv-acoustic-seat-menu button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px!important;padding:0 10px!important;border:0!important;border-radius:12px!important;background:transparent!important;box-shadow:none!important;color:#465968;font-size:13px;text-align:left;transform:none!important}
+ .sv-acoustic-seat-menu button[aria-selected=true]{color:#32699d;background:rgba(121,155,183,.12)!important;font-weight:600}
+ .sv-acoustic-seat-menu button svg{width:17px;height:17px;visibility:hidden;flex-shrink:0}
+ .sv-acoustic-seat-menu button[aria-selected=true] svg{visibility:visible}
+ @media(hover:hover){.sv-acoustic-seat-menu button:hover{background:rgba(125,140,156,.09)!important}}
+ @media(prefers-reduced-motion:reduce){.sv-acoustic-seat-menu{animation:none}}
+ #carLab .sv-acoustic-menu-row{width:100%;display:flex;align-items:center;gap:11px;min-height:48px!important;padding:5px 4px!important;margin:0!important;border:0!important;border-top:1px solid rgba(125,140,156,.14)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;text-align:left;color:#536879;transform:none!important}
  #carLab .sv-acoustic-menu-row>svg{width:21px;height:21px;flex-shrink:0;stroke-width:1.55}
  #carLab .sv-acoustic-menu-row>svg:last-child{width:16px;height:16px;transition:transform .18s ease}
  #carLab .sv-acoustic-menu-row[aria-expanded=true]>svg:last-child{transform:rotate(90deg)}
+ #carLab .sv-acoustic-menu-row[aria-expanded=true]{color:#32699d}
+ @media(hover:hover){#carLab .sv-acoustic-menu-row:hover{background:rgba(125,140,156,.045)!important}}
  #carLab .sv-acoustic-menu-label{flex:1;min-width:0;display:grid;gap:2px}
  #carLab .sv-acoustic-menu-label strong{font-size:13px;font-weight:550;color:#34495a}
  #carLab .sv-acoustic-menu-label small{font-size:11px;color:#728393;font-weight:400}
