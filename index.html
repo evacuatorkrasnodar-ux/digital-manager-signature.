@@ -12845,6 +12845,97 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  #carLab .car-legend{font-size:10px;letter-spacing:0}
  @media(prefers-reduced-motion:reduce){#carLab .sv-lab-garage-disclosure>summary svg{transition:none}}
  `;labRoot.append(r37Style);
+ // R38: contextual glass help, shared by the listening workspace. No layout shifts.
+ const labHelp=document.createElement('div');labHelp.className='sv-lab-help-popover';labHelp.id='svLabHelpPopover';labHelp.hidden=true;
+ labHelp.setAttribute('role','dialog');labHelp.setAttribute('aria-labelledby','svLabHelpTitle');
+ const labHelpHead=document.createElement('div');labHelpHead.className='sv-lab-help-head';
+ const labHelpTitle=document.createElement('strong');labHelpTitle.id='svLabHelpTitle';
+ const labHelpClose=labPlayerButton('Закрыть подсказку','<path d="m6 6 12 12M18 6 6 18"/>');labHelpClose.classList.add('sv-lab-help-close');
+ const labHelpText=document.createElement('p');labHelpText.className='sv-lab-help-text';
+ labHelpHead.append(labHelpTitle,labHelpClose);labHelp.append(labHelpHead,labHelpText);bottomStack.before(labHelp);
+ let labHelpTrigger=null;
+ function closeLabHelp(restoreFocus=false){
+  const opener=labHelpTrigger;if(opener)opener.setAttribute('aria-expanded','false');
+  labHelpTrigger=null;labHelp.hidden=true;
+  if(restoreFocus&&opener)opener.focus({preventScroll:true});
+ }
+ function positionLabHelp(){
+  if(!labHelpTrigger||labHelp.hidden)return;
+  const host=labRoot.host.getBoundingClientRect(),a=labHelpTrigger.getBoundingClientRect();
+  const top=Math.max(8,labDockSlot.getBoundingClientRect().bottom-host.top+6);
+  const bottom=Math.min(host.height-8,bottomStack.getBoundingClientRect().top-host.top-6);
+  if(bottom-top<70||a.bottom<host.top+top||a.top>host.top+bottom){closeLabHelp();return}
+  labHelp.style.maxHeight=(bottom-top)+'px';
+  const w=labHelp.offsetWidth,h=labHelp.offsetHeight;
+  const left=Math.max(8,Math.min(host.width-w-8,a.right-host.left-w));
+  const below=a.bottom-host.top+6,above=a.top-host.top-h-6;
+  const y=below+h<=bottom?below:above>=top?above:Math.max(top,bottom-h);
+  labHelp.style.left=left+'px';labHelp.style.top=y+'px';
+ }
+ function openLabHelp(trigger,title,body){
+  if(labHelpTrigger===trigger){closeLabHelp();return}
+  closeLabHelp();closePlayerExtra();closeAssistantSheet();
+  labHelpTrigger=trigger;trigger.setAttribute('aria-expanded','true');
+  labHelpTitle.textContent=typeof title==='function'?title():title;
+  labHelpText.textContent=typeof body==='function'?body():body;
+  labHelp.hidden=false;positionLabHelp();
+ }
+ labHelpClose.onclick=()=>closeLabHelp(true);
+ function makeLabHelpButton(title,body,inlineLabel=false){
+  const b=labPlayerButton('Пояснение','<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>');
+  b.classList.add('sv-lab-help-trigger');b.removeAttribute('title');
+  b.setAttribute('aria-label',typeof title==='string'?'Пояснение: '+title:'Пояснение к разделу');
+  b.setAttribute('aria-controls',labHelp.id);b.setAttribute('aria-expanded','false');
+  if(inlineLabel){b.classList.add('sv-lab-help-link');const label=document.createElement('span');label.textContent='Как это работает';b.append(label)}
+  b.onclick=()=>openLabHelp(b,title,body);return b;
+ }
+ function addLabHeadingHelp(heading,title,body){
+  const group=document.createElement('div');group.className='sv-lab-help-heading';
+  heading.replaceWith(group);group.append(heading,makeLabHelpButton(title,body));
+ }
+ addLabHeadingHelp(matterPanel.querySelector('.section-title'),'Материя звука',()=> 'Сфера реагирует на цифровой аудиосигнал. Стрелки показывают пиковые уровни левого и правого каналов в dBFS, а не громкость в помещении. '+(audio.paused?'Включите музыку, чтобы увидеть анализ.':'При приближении к 0 dBFS возможна перегрузка.'));
+ const analyserPanel=$('scope').closest('section');
+ addLabHeadingHelp(analyserPanel.querySelector('.section-title'),'Анализ сигнала',()=>modeNotes[mode]+' Все показания относятся к цифровому сигналу в браузере, а не к измерениям акустики.');
+ $('modeNote').classList.add('sv-lab-help-replaced');
+ analyserPanel.querySelector('.row.between>.eyebrow')?.classList.add('sv-lab-help-replaced');
+ addLabHeadingHelp(labCar.querySelector('.section-title'),'Автомобильная акустика','Выберите автомобиль, затем 3D или LIVE. Схема показывает условное расположение динамиков и активность цифрового сигнала, а не измеренную акустику салона. Настраивайте звук только на стоянке.');
+ // The short schematic label stays visible to prevent confusing the visualization with a measurement.
+ addLabHeadingHelp(sceneName,()=>sceneName.textContent,()=>sceneCaption.textContent);
+ sceneCaption.classList.add('sv-lab-help-replaced');sceneBadge.classList.add('sv-lab-help-replaced');
+ function replaceGarageExplanation(details,title,match){
+  const body=details.querySelector('.sv-lab-garage-disclosure-body');
+  const p=Array.from(body.querySelectorAll('p.muted')).find(x=>match.test(x.textContent));
+  if(!p)return;
+  const help=makeLabHelpButton(title,p.textContent,true);p.replaceWith(help);
+ }
+ replaceGarageExplanation(garagePositionDetails,'Звуковая сцена',/^Расчёт по условной/);
+ replaceGarageExplanation(garageCrossDetails,'Частотные срезы',/^Фильтры Linkwitz/);
+ labRoot.addEventListener('click',e=>{
+  if(labHelp.hidden)return;const path=e.composedPath();
+  if(!path.includes(labHelp)&&!path.includes(labHelpTrigger))closeLabHelp();
+ });
+ labRoot.addEventListener('keydown',e=>{if(e.key==='Escape'&&!labHelp.hidden){e.preventDefault();e.stopPropagation();closeLabHelp(true)}});
+ for(const scrollNode of [labScroll,assistantColumn,monitorColumn,controlColumn])scrollNode.addEventListener('scroll',()=>{if(!labHelp.hidden)closeLabHelp()},{passive:true});
+ window.addEventListener('resize',()=>{if(!labHelp.hidden)positionLabHelp()},{passive:true});
+ const r38Style=document.createElement('style');r38Style.textContent=`
+ .sv-lab-help-replaced{display:none!important}
+ .sv-lab-help-heading{display:flex;align-items:center;gap:2px;min-width:0}
+ .sv-lab-help-heading>.section-title{min-width:0;margin:0}
+ .sv-lab-help-heading>.sv-lab-help-trigger{margin:-10px 0!important}
+ .sv-lab-help-trigger,.sv-lab-help-close{display:grid!important;place-items:center;flex:0 0 44px;width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;color:#718391;box-shadow:none!important;transform:none!important}
+ .sv-lab-help-trigger svg,.sv-lab-help-close svg{width:18px;height:18px;flex-shrink:0}
+ .sv-lab-help-trigger[aria-expanded=true]{color:#2463a5;background:rgba(121,155,183,.13)!important}
+ .sv-lab-help-popover{position:absolute;z-index:27;width:min(330px,calc(100% - 16px));box-sizing:border-box;padding:6px 12px 14px;border:var(--sv-silver-dock-edge);border-radius:22px;background:rgba(250,251,253,.97);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 6px 24px rgba(30,40,52,.12);overflow:auto;overscroll-behavior:contain;scrollbar-width:none;transform-origin:top right;animation:svLabHelpEnter .18s cubic-bezier(.2,.8,.2,1) both}
+ .sv-lab-help-popover[hidden]{display:none!important}
+ .sv-lab-help-popover::-webkit-scrollbar{display:none;width:0;height:0}
+ .sv-lab-help-head{display:flex;align-items:center;justify-content:space-between;gap:6px;padding-left:4px}
+ .sv-lab-help-head strong{font-size:14px;font-weight:600;color:#293d50}
+ .sv-lab-help-text{font-size:13px;line-height:1.55;color:#526576;margin:0 4px;overflow-wrap:anywhere}
+ .sv-lab-help-link{display:inline-flex!important;align-items:center;gap:6px;justify-content:flex-start;width:auto!important;min-width:44px;padding:0 4px!important;border-radius:12px!important;font-size:12px;color:#52789a;flex:none}
+ @keyframes svLabHelpEnter{from{opacity:0;transform:translateY(4px) scale(.98)}to{opacity:1;transform:none}}
+ @media(max-width:767px){#carLab .sv-lab-help-heading>.section-title{font-size:13px!important}}
+ @media(prefers-reduced-motion:reduce){.sv-lab-help-popover{animation:none}}
+ `;labRoot.append(r38Style);
 
 
 
@@ -12900,7 +12991,7 @@ function tick(t){
 window.addEventListener('resize',()=>{visibleLast=-Infinity;eqDirty=true});
 if(!available){$('engineState').textContent='Web Audio не поддерживается';$('sayvi').textContent='Этот браузер не поддерживает аудиолабораторию.'}refresh();
 function open(){refreshLabLibrary();eqDirty=true;visibleLast=-Infinity;visualLast=0;if(!frame)frame=requestAnimationFrame(tick);if(carView==='3d')renderCar3d()}
-function close(){closePlayerExtra();closeAssistantSheet();visibleCanvases.clear();eqDirty=true;resetResonance();syncResonance();cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();stopLiveAuto(false);stopLiveMic();audio.pause();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null;originalGlass=[]}
+function close(){closeLabHelp();closePlayerExtra();closeAssistantSheet();visibleCanvases.clear();eqDirty=true;resetResonance();syncResonance();cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();stopLiveAuto(false);stopLiveMic();audio.pause();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null;originalGlass=[]}
 window.addEventListener('pagehide',close);window.addEventListener('pageshow',e=>{if(e.persisted&&isOpen())open()});return {open,close};
 }
 
