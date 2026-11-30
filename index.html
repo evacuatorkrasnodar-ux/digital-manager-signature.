@@ -13560,7 +13560,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
      if(fadeLiveGarageMaterial(state,m,roof?.10:.44)&&roof)state.roofFound=true;
     }
     v.style.opacity=state.materials.length?'0.94':'0.66';
-    v.removeAttribute('auto-rotate');v.removeAttribute('camera-controls');v.cameraTarget='auto auto auto';v.fieldOfView='auto';v.setAttribute('max-camera-orbit','auto auto 140%');v.cameraOrbit='180deg 0.1deg 108%';
+    v.removeAttribute('auto-rotate');v.removeAttribute('camera-controls');v.cameraTarget='auto auto auto';v.fieldOfView='auto';v.setAttribute('max-camera-orbit','auto auto 140%');v.cameraOrbit='180deg 0.1deg 115%';
     if(!liveGarageObserved.has(v)){liveGarageObserved.add(v);v.addEventListener('camera-change',()=>{fitLiveGarageOverlay(v);queueLiveRoofCheck(v)})}
     queueLiveRoofCheck(v);
    }
@@ -13638,7 +13638,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  function layoutAcousticCallouts(){
   if(liveGarageOverlay.hasAttribute('hidden'))return;
   const m=liveGarageOverlay.getScreenCTM();if(!m||m.a<=0||m.d<=0)return;
-  const b=garageStageWrap.getBoundingClientRect(),left=(b.left+12-m.e)/m.a,right=(b.right-12-m.e)/m.a,top=(b.top+28-m.f)/m.d,bottom=(b.bottom-12-m.f)/m.d;
+  const b=garageStageWrap.getBoundingClientRect(),left=(b.left+12-m.e)/m.a,right=(b.right-12-m.e)/m.a,top=(b.top+24-m.f)/m.d,bottom=(b.bottom-8-m.f)/m.d;
   const font=11/m.a,spacing=33/m.d;
   const visual=new Map(),placed=[];
   for(const c of acousticItems().slice().sort((a,b)=>a.y-b.y)){
@@ -13744,10 +13744,16 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  #carLab.panel:not(.sv-lab-garage-is-3d){border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:0 2px!important}
  #carLab:not(.sv-lab-garage-is-3d) #car3dPanel{border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;margin:0!important}
  #carLab .sv-lab-garage-stage-wrap[data-garage-mode=live]{padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
- #carLab .sv-lab-garage-stage-wrap[data-garage-mode=live] #car3dFrame{height:clamp(320px,47vh,460px)!important;width:100%!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+ #carLab .sv-lab-garage-stage-wrap[data-garage-mode=live] #car3dFrame{height:clamp(270px,37vh,365px)!important;width:100%!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
  #carLab .sv-lab-garage-stage-wrap[data-garage-mode=live] #car3dFrame model-viewer{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
- @media(max-width:420px){#carLab .sv-lab-garage-stage-wrap[data-garage-mode=live] #car3dFrame{height:clamp(285px,43vh,365px)!important}}
+ @media(max-width:420px){#carLab .sv-lab-garage-stage-wrap[data-garage-mode=live] #car3dFrame{height:clamp(250px,36vh,300px)!important}}
 
+ 
+ /* R76: compact vertical rhythm on the frameless LIVE map. */
+ #carLab.panel:not(.sv-lab-garage-is-3d){margin-top:0!important}
+ .sv-lab-column-assistant>.sv-lab-matter-first:has(+#carLab:not(.sv-lab-garage-is-3d)){margin-bottom:2px!important}
+ #carLab:not(.sv-lab-garage-is-3d) .sv-lab-garage-compact-header{margin-top:2px!important}
+ #carLab:not(.sv-lab-garage-is-3d) #car3dPanel{min-height:0!important}
  `;labRoot.append(r73Style);
 
 
