@@ -13116,6 +13116,18 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  addLabHeadingHelp(labCar.querySelector('.section-title'),'Автомобильная акустика','Выберите автомобиль, затем 3D или LIVE. Вид сверху и волны показывают условное размещение динамиков и активность цифрового стереосигнала, а не измеренную акустику салона. Настраивайте звук только на стоянке.');
  const roomHelp=makeLabHelpButton('Акустика салона','На стоянке подключите акустику, уменьшите громкость, положите телефон на место прослушивания и сохраняйте тишину. Тест оценивает относительный отклик микрофона и всего тракта на восьми частотах. Без калиброванного микрофона это не точная АЧХ салона и не измерение SPL. Тоны имеют низкий фиксированный цифровой уровень; громкость автомобиля приложение не контролирует. Аудио не записывается и не передаётся.');
  const roomActionRow=roomPanel.querySelector('.sv-room-actions');roomActionRow.append(roomHelp);
+ // Reuse the same glass contextual help for the other acoustic modules.
+ function replaceModuleHelp(panel,source,title,safety=''){
+  if(!source)return;
+  const body=source.matches('details')?source.querySelector('p')?.textContent:source.textContent;
+  if(!body)return;
+  const row=document.createElement('div');row.className='sv-lab-module-help-row';
+  if(safety){const note=document.createElement('span');note.className='muted';note.textContent=safety;row.append(note)}
+  row.append(makeLabHelpButton(title,body));source.replaceWith(row);
+ }
+ replaceModuleHelp(livePanel,Array.from(livePanel.querySelectorAll('p.muted')).find(p=>p.textContent.startsWith('Автонастройка только')),'Живая настройка','Настраивайте звук только на стоянке.');
+ replaceModuleHelp(spatialPanel,spatialPanel.querySelector('details.muted'),'Звуковая сцена');
+ replaceModuleHelp(resonancePanel,resonancePanel.querySelector('details.muted'),'Чистота звука');
  let roomHelpSeen=false;const roomToggle=roomPanel.querySelector('.sv-lab-module-toggle');
  const pulseRoomHelp=()=>{if(roomHelpSeen||!roomHelp.getClientRects().length)return;roomHelpSeen=true;roomHelp.classList.add('sv-room-help-pulse')};
  roomToggle?.addEventListener('click',()=>requestAnimationFrame(pulseRoomHelp));
@@ -13146,6 +13158,8 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  .sv-lab-help-trigger,.sv-lab-help-close{display:grid!important;place-items:center;flex:0 0 44px;width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;color:#718391;box-shadow:none!important;transform:none!important}
  .sv-lab-help-trigger svg,.sv-lab-help-close svg{width:18px;height:18px;flex-shrink:0}
  .sv-lab-help-trigger{color:#2877bb!important}
+ .sv-lab-module-help-row{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-height:44px;margin:2px 0 0}
+ .sv-lab-module-help-row>.muted{flex:1;font-size:12px;line-height:1.45;margin:0}
  .sv-lab-room-compact [hidden]{display:none!important}
  .sv-lab-room-compact .sv-room-intro{font-size:13px;line-height:1.55;margin:6px 0 10px}
  .sv-lab-room-compact .sv-room-actions{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
@@ -13161,7 +13175,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  .sv-room-help-pulse>svg{animation:svRoomHelpPulse 1.15s ease-in-out 2}
  @keyframes svRoomHelpPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(1.12)}}
  @media(prefers-reduced-motion:reduce){.sv-room-help-pulse>svg{animation:none}}
- .sv-lab-help-trigger[aria-expanded=true]{color:#2463a5;background:rgba(121,155,183,.13)!important}
+ .sv-lab-help-trigger[aria-expanded=true]{color:#2463a5!important;background:rgba(121,155,183,.13)!important}
  .sv-lab-help-popover{position:absolute;z-index:27;width:min(330px,calc(100% - 16px));box-sizing:border-box;padding:6px 12px 14px;border:var(--sv-silver-dock-edge);border-radius:22px;background:rgba(250,251,253,.97);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 6px 24px rgba(30,40,52,.12);overflow:auto;overscroll-behavior:contain;scrollbar-width:none;transform-origin:top right;animation:svLabHelpEnter .18s cubic-bezier(.2,.8,.2,1) both}
  .sv-lab-help-popover[hidden]{display:none!important}
  .sv-lab-help-popover::-webkit-scrollbar{display:none;width:0;height:0}
