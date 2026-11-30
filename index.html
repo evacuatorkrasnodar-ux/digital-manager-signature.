@@ -13502,7 +13502,8 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  `;labRoot.append(r44Style);
 
  const r67Style=document.createElement('style');r67Style.textContent=`
- #carLab{padding:10px!important;position:relative}
+ #carLab{padding:10px!important;position:relative;--sv-garage-scene-height:clamp(260px,34vh,320px)}
+ @media(max-width:767px){#carLab{--sv-garage-scene-height:clamp(200px,32vh,260px)}}
  #carLab .car-layout{grid-template-columns:minmax(0,1fr)!important;gap:6px!important}
  #carLab .sv-lab-garage-compact-header{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:center!important;--sv-garage-control-gap:14px;gap:var(--sv-garage-control-gap)!important;margin:0!important;padding:5px 0!important;min-width:0!important}
  #carLab>.sv-lab-garage-top-help{position:absolute!important;top:10px;right:10px;z-index:6;width:44px;height:44px;justify-content:center!important;align-items:center!important}
@@ -13915,16 +13916,20 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  #carLab.sv-lab-garage-is-3d #car3dFrame{background:radial-gradient(ellipse at center,#fbfcfd 0%,#f0f3f7 85%,#edf1f5 100%)!important;border-color:rgba(125,140,156,.075)!important}
  #carLab.sv-lab-garage-is-3d #car3dFrame model-viewer{transform:translateY(-12px)}
  @media(max-width:420px){#carLab.sv-lab-garage-is-3d #car3dFrame model-viewer{transform:translateY(-8px)}}
- #carLab:not(.sv-lab-garage-is-3d) #car3dPanel{border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;margin:0!important}
+ #carLab #car3dPanel{border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;margin:0!important;min-height:0!important}
+ #carLab .sv-lab-garage-stage-wrap{height:var(--sv-garage-scene-height)!important;margin:0!important}
+ #carLab .sv-lab-garage-stage-wrap #car3dFrame{height:100%!important;box-sizing:border-box}
+ #carLab #carStage:not([hidden]){height:calc(var(--sv-garage-scene-height) - 20px)!important;box-sizing:border-box;margin:0 auto!important}
+ #carLab #carStage:not([hidden]) svg{height:100%!important;max-height:100%!important;width:100%!important}
+ #carLab #carDiagramLegend:not([hidden]){height:20px;line-height:20px;margin:0!important}
  #carLab .sv-lab-garage-stage-wrap[data-garage-mode=live]{padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
- #carLab .sv-lab-garage-stage-wrap[data-garage-mode=live] #car3dFrame{height:clamp(270px,37vh,365px)!important;width:100%!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+ #carLab .sv-lab-garage-stage-wrap[data-garage-mode=live] #car3dFrame{height:100%!important;width:100%!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
  #carLab .sv-lab-garage-stage-wrap[data-garage-mode=live] #car3dFrame model-viewer{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
- @media(max-width:420px){#carLab .sv-lab-garage-stage-wrap[data-garage-mode=live] #car3dFrame{height:clamp(250px,36vh,300px)!important}}
+
 
  
  /* R76: compact vertical rhythm on the frameless LIVE map. */
- #carLab.panel:not(.sv-lab-garage-is-3d){margin-top:0!important}
- .sv-lab-column-assistant>.sv-lab-matter-first:has(+#carLab:not(.sv-lab-garage-is-3d)){margin-bottom:2px!important}
+ #carLab.panel{margin-top:0!important}
  #carLab .sv-lab-garage-compact-header{margin-top:2px!important}
  #carLab:not(.sv-lab-garage-is-3d) #car3dPanel{min-height:0!important}
  
@@ -13936,7 +13941,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  @media(max-width:420px){#carLab .sv-lab-garage-stage-wrap[data-garage-mode=live]{margin-top:0!important;margin-bottom:0!important}}
  
  /* R82: reclaim the model viewer's unused top space and make calibration an on-demand card. */
- #carLab .sv-lab-garage-stage-wrap[data-garage-mode=live].sv-live-model-ready{--sv-live-lift:clamp(16px,3.8vh,28px);margin-bottom:calc(-1 * var(--sv-live-lift))!important}
+ #carLab .sv-lab-garage-stage-wrap[data-garage-mode=live].sv-live-model-ready{--sv-live-lift:10px;margin-bottom:0!important}
  #carLab .sv-live-model-ready[data-garage-mode=live] #car3dFrame model-viewer{transform:translateY(calc(-1 * var(--sv-live-lift)))}
  #carLab .sv-live-model-ready[data-garage-mode=live] .sv-garage-live-overlay{top:calc(50% - var(--sv-live-lift))}
  .sv-lab-car-room-only.sv-lab-disclosure{padding:0!important;overflow:hidden;border-radius:20px!important;margin:8px 0!important}
@@ -13951,7 +13956,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  .sv-lab-car-room-only.sv-lab-disclosure:not(.sv-lab-module-open)>.sv-lab-module-body{display:none!important}
  .sv-lab-car-room-only.sv-lab-disclosure.sv-lab-module-open>.sv-lab-module-body{display:block!important;padding:0 14px 14px}
  .sv-lab-car-room-only .sv-lab-module-body>h3,.sv-lab-car-room-only .sv-lab-module-body>.row.between:first-of-type{display:none!important}
- @media(max-width:420px){#carLab .sv-lab-garage-stage-wrap[data-garage-mode=live].sv-live-model-ready{--sv-live-lift:14px}}
+ @media(max-width:420px){#carLab .sv-lab-garage-stage-wrap[data-garage-mode=live].sv-live-model-ready{--sv-live-lift:8px}}
  @media(prefers-reduced-motion:reduce){.sv-lab-car-room-only .sv-lab-module-chevron{transition:none}}
  
  /* R83: reuse the approved chat mark, compact speaker controls, retain 44px action targets. */
