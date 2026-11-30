@@ -13416,7 +13416,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  garageAcousticButton.setAttribute('data-acoustic-editor','');garageAcousticButton.title='Моя акустика';garageAcousticButton.setAttribute('aria-label','Моя акустика');garageAcousticButton.setAttribute('aria-controls',acousticEditor.id);
  function syncAcousticButton(){garageAcousticButton.setAttribute('aria-expanded',String(!garageAcousticMenu.hidden))}
  // The existing details toggle must not overwrite the new editor state.
- garageAcousticButton.onclick=()=>{if(carView!=='audio'){setCarView('audio');return}acousticQuick.hidden=true;acousticSelected='';syncLiveGaragePoints();garageAcousticMenu.hidden=!garageAcousticMenu.hidden;if(garageAcousticMenu.hidden)openGarageAcousticSection('');syncAcousticButton()};
+ garageAcousticButton.onclick=()=>{if(carView!=='audio'){setCarView('audio');garageAcousticMenu.hidden=false;syncAcousticButton();return}acousticQuick.hidden=true;acousticSelected='';syncLiveGaragePoints();garageAcousticMenu.hidden=!garageAcousticMenu.hidden;if(garageAcousticMenu.hidden)openGarageAcousticSection('');syncAcousticButton()};
  function acousticButton(label,action){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=action;return b}
  function acousticField(parent,label,value,change,options){
   const row=document.createElement('label');row.className='sv-acoustic-field';const span=document.createElement('span');span.textContent=label;let field;
@@ -13498,7 +13498,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   if(!acousticEditor.hidden){acousticTab=id;acousticRows.get(id).panel.append(acousticEditor);renderAcousticEditor()}
   if(id==='scene')refreshAcousticScene();if(id)garageAcousticMenu.hidden=false;syncAcousticButton();
  }
- function syncGarageAcousticMenu(){acousticQuick.hidden=true;acousticSelected='';garageAcousticMenu.hidden=carView!=='audio';openGarageAcousticSection('');legacySceneDetails.open=false;garageCopyDetails.open=false;refreshGarageAcousticCount();syncAcousticButton()}
+ function syncGarageAcousticMenu(){acousticQuick.hidden=true;acousticSelected='';garageAcousticMenu.hidden=true;openGarageAcousticSection('');legacySceneDetails.open=false;garageCopyDetails.open=false;refreshGarageAcousticCount();syncAcousticButton()}
  $('carSeat').addEventListener('change',()=>{if(garageAcousticSection==='scene')refreshAcousticScene()});
  garageSelectionHooks.push(()=>{acousticSelected='';acousticDrag=null;acousticQuick.hidden=true;refreshGarageAcousticCount();if(garageAcousticSection==='scene')refreshAcousticScene();if(!acousticEditor.hidden)renderAcousticEditor()});
 
@@ -13638,8 +13638,8 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  function layoutAcousticCallouts(){
   if(liveGarageOverlay.hasAttribute('hidden'))return;
   const m=liveGarageOverlay.getScreenCTM();if(!m||m.a<=0||m.d<=0)return;
-  const b=garageStageWrap.getBoundingClientRect(),left=(b.left+12-m.e)/m.a,right=(b.right-12-m.e)/m.a,top=(b.top+24-m.f)/m.d,bottom=(b.bottom-8-m.f)/m.d;
-  const font=11/m.a,spacing=33/m.d;
+  const b=garageStageWrap.getBoundingClientRect(),inset=Math.min(56,Math.max(12,(b.width-300)*.12)),left=(b.left+inset-m.e)/m.a,right=(b.right-inset-m.e)/m.a,top=(b.top+24-m.f)/m.d,bottom=(b.bottom-8-m.f)/m.d;
+  const font=10.5/m.a,spacing=33/m.d;
   const visual=new Map(),placed=[];
   for(const c of acousticItems().slice().sort((a,b)=>a.y-b.y)){
    let y=c.y;const gap=26/m.d;for(const p of placed){if(Math.abs(c.x-p.x)*m.a<28&&Math.abs(y-p.y)<gap)y=p.y+gap}
@@ -13754,6 +13754,13 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  .sv-lab-column-assistant>.sv-lab-matter-first:has(+#carLab:not(.sv-lab-garage-is-3d)){margin-bottom:2px!important}
  #carLab:not(.sv-lab-garage-is-3d) .sv-lab-garage-compact-header{margin-top:2px!important}
  #carLab:not(.sv-lab-garage-is-3d) #car3dPanel{min-height:0!important}
+ 
+ /* R77: compact spacing without changing model scale; open acoustic settings on demand. */
+ #carLab .sv-lab-garage-stage-wrap[data-garage-mode=live]{margin-top:-18px!important;margin-bottom:-7px!important}
+ #carLab .sv-acoustic-callout>text{font-weight:450;stroke-width:1.2}
+ #carLab .sv-garage-live-overlay>g[aria-pressed=true] .sv-acoustic-callout>text{font-weight:600}
+ #carLab .sv-acoustic-callout>path{stroke-width:.8}
+ @media(max-width:420px){#carLab .sv-lab-garage-stage-wrap[data-garage-mode=live]{margin-top:-10px!important;margin-bottom:-4px!important}}
  `;labRoot.append(r73Style);
 
 
