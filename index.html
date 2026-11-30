@@ -12287,7 +12287,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  syncLabTrackArtwork();
  function layoutLabHeader(){
   const w=labTransport.clientWidth;if(!w)return;
-  const compact=w<620,narrow=w<360;
+  const hasBrand=labTop.classList.contains('sv-lab-player-with-brand');const compact=w<(hasBrand?980:620),narrow=w<360;
   const inline=compact?(narrow?[playButton,nextButton,queueButton]:[previousButton,playButton,nextButton,queueButton]):[shuffleButton,previousButton,playButton,nextButton,repeatButton,fileButton,volumeButton,queueButton];
   const extra=compact?[shuffleButton,...(narrow?[previousButton]:[]),repeatButton,fileButton,volumeButton]:[];
   if(inline.some((node,i)=>rightGroup.children[i]!==node)||rightGroup.children.length!==inline.length){rightGroup.append(...inline);labMoreActions.append(...extra)}
@@ -12658,6 +12658,29 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  }
  @media(max-width:380px){.sv-lab-dock-slot.sv-lab-top-environment .sv-lab-env-modes .sv-lab-env-mode>span{display:none}.sv-lab-dock-slot.sv-lab-top-environment .sv-lab-env-modes .sv-lab-env-mode>svg{width:21px;height:21px}}
  `;labRoot.append(r32Style);
+ // R33: one brand, two responsive positions. Tablet and desktop keep the centered player wordmark.
+ const brandWideScreen=window.matchMedia('(min-width:768px)');
+ function placeLabBrand(){
+  const wide=brandWideScreen.matches;
+  labTop.classList.toggle('sv-lab-player-with-brand',wide);
+  labBrand.classList.toggle('sv-lab-workspace-brand',!wide);
+  if(wide&&labBrand.parentNode!==transportRow)transportRow.append(labBrand);
+  else if(!wide&&labBrand.parentNode!==assistantColumn)assistantColumn.prepend(labBrand);
+  layoutLabHeader();visibleLast=-Infinity;
+ }
+ if(brandWideScreen.addEventListener)brandWideScreen.addEventListener('change',placeLabBrand);
+ else brandWideScreen.addListener(placeLabBrand);
+ const r33Style=document.createElement('style');r33Style.textContent=`
+ .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player.sv-lab-player-with-brand .transport{
+  grid-template-columns:minmax(0,1fr) 156px minmax(0,1fr)!important;
+  grid-template-areas:"title brand right"!important;
+ }
+ .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player.sv-lab-player-with-brand .sv-lab-player-right{grid-column:3;grid-row:1;justify-self:end}
+ .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player.sv-lab-player-with-brand .sv-lab-fixed-brand{grid-column:2;grid-row:1;justify-self:center;align-self:center;min-width:0;padding:0}
+ .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player.sv-lab-player-with-brand .sv-lab-fixed-brand span:first-child{font-size:17px;letter-spacing:.27em;line-height:1.15}
+ .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player.sv-lab-player-with-brand .sv-lab-fixed-brand span:last-child{font-size:10px;line-height:1.2}
+ `;labRoot.append(r33Style);
+ placeLabBrand();
 
 
 
