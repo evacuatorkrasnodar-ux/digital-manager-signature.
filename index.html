@@ -6631,7 +6631,7 @@ html:root.sv-music-player-open #sayviMusicPage[data-music-view="player"] .sv-mus
 #sayviMusicPage .sv-track-current .sv-music-track-tile-copy strong{color:var(--text);font-weight:650}
 html:root body #sayviMusicPage .sv-track-playing :is(.sv-library-track-play,.sv-music-recent-play) svg path{fill:none!important;stroke:currentColor!important;stroke-width:1.7;stroke-linecap:round}
 #sayviMusicPage .sv-track-playing :is(.sv-library-track-play,.sv-music-recent-play){color:var(--secondary)}
-</style><script src="assets/seyveo-audio-analysis.js?v=13-mobile-profile"></script><script src="assets/seyveo-adaptive-sound.js?v=20-defer-analysis"></script><script src="assets/seyveo-music-fingerprint.js?v=1-local"></script><script src="assets/seyveo-music-smart.js?v=20261129-output-polish-v12"></script><script src="assets/seyveo-sound-lab.js?v=20-studio-entry"></script><script src="assets/seyveo-music-dock.js?v=20261129-library-polish-v3"></script><script src="assets/seyveo-podcasts-v14.js?v=20261129-player-handle-v3"></script><script src="assets/seyveo-video-core.js?v=1"></script><script src="assets/seyveo-video.js?v=20261129-clean-standalone"></script><script src="assets/magnetic-ink-dock.js?v=20261126-dock-response-v202"></script><script src="assets/seyveo-browser-dock.js?v=7"></script><script src="assets/seyveo-liquid-gl.js?v=20261128-home-crease-dock-v1"></script><script src="assets/orb-language.js?v=20261128-radio-home-fog-v3"></script><script src="assets/quiet-signal-life.js?v=1"></script><script src="assets/dock-voice-life.js?v=1"></script><script src="assets/seyveo-smart-home.js?v=4"></script><script src="assets/seyveo-nav-glyphs.js?v=20261126-back-v144"></script><script src="assets/navigation-system.js?v=8"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script><script src="assets/company-qr.js?v=7" defer></script><script>
+</style><script src="assets/seyveo-audio-analysis.js?v=13-mobile-profile"></script><script src="assets/seyveo-adaptive-sound.js?v=20-defer-analysis"></script><script src="assets/seyveo-music-fingerprint.js?v=1-local"></script><script src="assets/seyveo-music-smart.js?v=20261129-output-polish-v12"></script><script src="assets/seyveo-sound-lab.js?v=21-desktop-studio"></script><script src="assets/seyveo-music-dock.js?v=20261129-library-polish-v3"></script><script src="assets/seyveo-podcasts-v14.js?v=20261129-player-handle-v3"></script><script src="assets/seyveo-video-core.js?v=1"></script><script src="assets/seyveo-video.js?v=20261129-clean-standalone"></script><script src="assets/magnetic-ink-dock.js?v=20261126-dock-response-v202"></script><script src="assets/seyveo-browser-dock.js?v=7"></script><script src="assets/seyveo-liquid-gl.js?v=20261128-home-crease-dock-v1"></script><script src="assets/orb-language.js?v=20261128-radio-home-fog-v3"></script><script src="assets/quiet-signal-life.js?v=1"></script><script src="assets/dock-voice-life.js?v=1"></script><script src="assets/seyveo-smart-home.js?v=4"></script><script src="assets/seyveo-nav-glyphs.js?v=20261126-back-v144"></script><script src="assets/navigation-system.js?v=8"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script><script src="assets/company-qr.js?v=7" defer></script><script>
 /* SEYVEO Management · one tap, one destination. Preserve original handlers. */
 (function(){
  const menu=document.getElementById('seyveoCleanManageMenu'),detail=document.getElementById('seyveoCleanDetail'),legacy=document.getElementById('seyveoCleanLegacy'),network=document.getElementById('seyveoNetworkPage'),back=document.getElementById('seyveoCleanBack'),title=document.getElementById('seyveoCleanTitle');
@@ -12893,10 +12893,12 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  function placeLabBrand(){
   const heading=matterPanel.querySelector('.sv-lab-help-heading');
   const wide=brandWideScreen.matches;
-  labTop.classList.toggle('sv-lab-player-with-brand',wide);
+  labTop.classList.remove('sv-lab-player-with-brand');
   labBrand.classList.remove('sv-lab-workspace-brand');
   labBrand.classList.toggle('sv-lab-matter-brand',!wide);
-  if(wide){if(labBrand.parentNode!==transportRow)transportRow.append(labBrand)}
+  labBrand.classList.toggle('sv-lab-desktop-studio-brand',wide);
+  labDockSlot.classList.toggle('sv-lab-desktop-studio-header',wide);
+  if(wide){if(labBrand.parentNode!==labDockSlot)labDockSlot.append(labBrand)}
   else if(heading){if(labBrand.parentNode!==heading)heading.append(labBrand)}
   else if(labBrand.parentNode!==assistantColumn)assistantColumn.prepend(labBrand);
   layoutLabHeader();visibleLast=-Infinity;
@@ -12904,6 +12906,12 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  if(brandWideScreen.addEventListener)brandWideScreen.addEventListener('change',placeLabBrand);
  else brandWideScreen.addListener(placeLabBrand);
  const r33Style=document.createElement('style');r33Style.textContent=`
+ .sv-lab-dock-slot.sv-lab-top-environment.sv-lab-desktop-studio-header{grid-template-columns:44px minmax(0,1fr) 172px!important}
+ .sv-lab-dock-slot.sv-lab-desktop-studio-header>.sv-lab-header-back{grid-column:1;grid-row:1}
+ .sv-lab-dock-slot.sv-lab-desktop-studio-header>.sv-lab-env-dock{grid-column:2;grid-row:1;min-width:0}
+ .sv-lab-dock-slot.sv-lab-desktop-studio-header>.sv-lab-desktop-studio-brand{grid-area:auto!important;grid-column:3!important;grid-row:1!important;display:flex!important;visibility:visible!important;opacity:1!important;align-self:center;justify-self:stretch;min-height:44px;height:44px;min-width:0;margin:0;padding:0 4px;box-sizing:border-box;pointer-events:auto!important;background:transparent;white-space:nowrap;cursor:pointer}
+ .sv-lab-desktop-studio-brand span:first-child{font-size:17px;font-weight:450;letter-spacing:.27em;line-height:1.15}
+ .sv-lab-desktop-studio-brand span:last-child{font-size:10px;line-height:1.2;color:#647481}
  .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player.sv-lab-player-with-brand .transport{
   grid-template-columns:minmax(0,1fr) 156px minmax(0,1fr)!important;
   grid-template-areas:"title brand right"!important;
