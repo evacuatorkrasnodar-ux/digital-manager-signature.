@@ -10894,19 +10894,9 @@ function drawCarSilk(x,cx,cy,r,data,t){
   const bass=Math.max(carSilkBands[0],carSilkBands[1]),mid=(carSilkBands[2]+carSilkBands[3]+carSilkBands[4]+carSilkBands[5])*.25,air=(carSilkBands[6]+carSilkBands[7])*.5;
   const frame=carSilkRenderer.render(pixels,carSilkPhase,bass,mid,air,carSilkIdle,false,carSilkBands);
   if(!frame)throw Error('Liquid Sound unavailable');
-  // Match the music player's dark optical core locally, without tinting the white card.
-  // The original WebGL renderer supplies the glass, reflection and luminous silk.
-  x.save();
-  const field=x.createRadialGradient(cx,cy-side*.02,side*.025,cx,cy,side*.49);
-  field.addColorStop(0,'#06151b');
-  field.addColorStop(.65,'#091c22');
-  field.addColorStop(.82,'#11282d');
-  field.addColorStop(.88,'rgba(17,40,45,.90)');
-  field.addColorStop(.96,'rgba(27,65,72,.14)');
-  field.addColorStop(1,'rgba(27,65,72,0)');
-  x.fillStyle=field;x.fillRect(cx-side/2,cy-side/2,side,side);
-  x.drawImage(frame,cx-side/2,cy-side/2,side,side);
-  x.restore();return true;
+  // Composite the original glass and living matter directly on the transparent canvas.
+  // No dark backing or legacy sphere; the white card remains visible through the glass.
+  x.drawImage(frame,cx-side/2,cy-side/2,side,side);return true;
  }catch{
   try{carSilkRenderer?.dispose()}catch{}carSilkRenderer=null;carSilkFailed=true;return false;
  }
