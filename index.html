@@ -11647,7 +11647,7 @@ const soundMemoryKey='seyveo.soundlab.soundmemory.v1';
 let soundMemory={cls:[],x5:[],hifi:[],cinema:[],headphones:[],studio:[]},memoryUndo=null,memoryApplied=null;
 function currentSoundEnvironment(){return labRoot.querySelector('main')?.dataset.environment||'studio'}
 function memorySlot(){const env=currentSoundEnvironment();return env==='car'?selectedCar:env}
-function memoryName(){const slot=memorySlot();return ({hifi:'Домашняя акустика',cinema:'Кинотеатр',headphones:'Наушники',studio:'Студия'})[slot]||carModels[slot].name}
+function memoryName(){const slot=memorySlot();return ({hifi:'Домашняя акустика',cinema:'Кинотеатр',headphones:'Наушники',studio:'Reference'})[slot]||carModels[slot].name}
 function validMemorySample(v){return Array.isArray(v)&&v.length===10&&v.every(x=>Number.isFinite(x)&&x>=-12&&x<=12)}
 try{
  const data=JSON.parse(localStorage.getItem(soundMemoryKey)||'{}');
@@ -12168,7 +12168,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  ['hifi','Hi-Fi','<rect x="3.5" y="3" width="7" height="18" rx="1.7"/><rect x="13.5" y="3" width="7" height="18" rx="1.7"/><circle cx="7" cy="7.5" r="1.1"/><circle cx="17" cy="7.5" r="1.1"/><circle cx="7" cy="15" r="2"/><circle cx="17" cy="15" r="2"/>',[1,1,0,0,0,0,0,1,1,0],1,'original'],
  ['cinema','Кинотеатр','<rect x="3" y="4.5" width="18" height="13" rx="2"/><path d="m10 8.2 4.7 2.8-4.7 2.8zM12 17.5v3m-4 0h8"/>',[2,2,1,-1,0,1,1,0,0,0],1.18,'wide'],
  ['headphones','Наушники','<path d="M3.5 13v-1.5a8.5 8.5 0 0 1 17 0V13"/><rect x="3.5" y="12" width="4.5" height="8" rx="1.8"/><rect x="16" y="12" width="4.5" height="8" rx="1.8"/>',[0,0,0,-1,0,0,0,-1,-1,0],.92,'focus'],
- ['studio','Студия','<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 8v8m5-8v8m5-8v8M5.5 10h3m2 4h3m2-3h3"/>',builtins.studio,1,'original']
+ ['studio','Reference','<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 8v8m5-8v8m5-8v8M5.5 10h3m2 4h3m2-3h3"/>',builtins.studio,1,'original']
  ];
  let activeEnvironment=null,environmentSnapshot=null,workspaceEnvironment='studio';
  const environmentButtons=environments.map(([id,label,shape,eq,width,scene])=>{
