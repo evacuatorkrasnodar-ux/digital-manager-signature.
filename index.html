@@ -10930,6 +10930,25 @@ async function prepareBMWDisplay(src){
    m.alphaMode='BLEND';p.baseColorFactor=[0,0,0,0];
   }
  }
+
+ // R58: isolated exterior window surround materials from the verified X5 export.
+ // Clone rather than recolor shared material IDs (also used by BMW badges).
+ const trimSpecs={Color_M08:{base:.012,rough:.27,coat:.45},jean_blue:{base:.009,rough:.32,coat:.3}};
+ for(const mesh of g.meshes){
+  for(const primitive of mesh.primitives){
+   const source=mats[primitive.material],spec=trimSpecs[source?.name];
+   if(!spec)continue;
+   const a=g.accessors[primitive.attributes.POSITION];
+   // Only the main body geometry, not repeated wheel/badge assemblies.
+   if(!a?.min||!a?.max||a.min[0]<20||a.max[0]>235||a.min[1]<60||a.max[1]>500||a.max[2]<140||a.max[2]>165)continue;
+   const name='SEYVEO Shadowline '+source.name;
+   let id=mats.findIndex(m=>m.name===name);
+   if(id<0){
+    id=mats.length;mats.push({name,alphaMode:'OPAQUE',doubleSided:source.doubleSided===true,pbrMetallicRoughness:{baseColorFactor:[spec.base,spec.base,spec.base,1],metallicFactor:.12,roughnessFactor:spec.rough},extensions:{KHR_materials_clearcoat:{clearcoatFactor:spec.coat,clearcoatRoughnessFactor:.16}}});
+   }
+   primitive.material=id;coat=true;
+  }
+ }
  if(coat)g.extensionsUsed=Array.from(new Set([...(g.extensionsUsed||[]),'KHR_materials_clearcoat']));
  const binOffset=20+n;
  if(binOffset+8>original.byteLength||dv.getUint32(binOffset+4,true)!==0x004e4942||binOffset+8+dv.getUint32(binOffset,true)!==original.byteLength)return null;
