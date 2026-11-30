@@ -13519,7 +13519,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  function syncGarageLiveVisibility(failed=false){
   const live=carView==='audio',has=!!localCarModels[selectedCar]&&!failed;
   $('car3dPanel').hidden=live&&!has;$('carStage').hidden=!live||has;
-  $('carDiagramLegend').hidden=!live||has;garageStageWrap.dataset.garageMode=live?'live':'3d';
+  $('carDiagramLegend').hidden=!live||has;garageStageWrap.dataset.garageMode=live?'live':'3d';garageStageWrap.classList.remove('sv-live-model-ready');
   liveGarageOverlay.setAttribute('hidden','');liveGarageCaption.hidden=true;
  }
  function syncLiveGaragePoints(){
@@ -13576,7 +13576,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
     if(!liveGarageObserved.has(v)){liveGarageObserved.add(v);v.addEventListener('camera-change',()=>{fitLiveGarageOverlay(v);queueLiveRoofCheck(v)})}
     queueLiveRoofCheck(v);
    }
-   hideGarageHand();liveGarageOverlay.removeAttribute('hidden');liveGarageCaption.hidden=true;syncLiveGaragePoints();requestAnimationFrame(()=>fitLiveGarageOverlay(v));
+   hideGarageHand();garageStageWrap.classList.add('sv-live-model-ready');liveGarageOverlay.removeAttribute('hidden');liveGarageCaption.hidden=true;syncLiveGaragePoints();requestAnimationFrame(()=>fitLiveGarageOverlay(v));
   }else{
    if(state){
     restoreLiveGarageMaterials(state);v.style.opacity='';if(state.maxOrbit===null)v.removeAttribute('max-camera-orbit');else v.setAttribute('max-camera-orbit',state.maxOrbit);v.cameraTarget=state.target;v.cameraOrbit=state.orbit;v.fieldOfView=state.fov;v.toggleAttribute('auto-rotate',state.rotate);v.toggleAttribute('camera-controls',state.controls);liveGaragePose.delete(v);$('carSpin').setAttribute('aria-pressed',String(state.rotate));
@@ -13783,6 +13783,25 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  #carLab .sv-garage-live-overlay>g[aria-pressed=true] .sv-acoustic-callout>text{font-weight:600}
  #carLab .sv-acoustic-callout>path{stroke-width:.8}
  @media(max-width:420px){#carLab .sv-lab-garage-stage-wrap[data-garage-mode=live]{margin-top:0!important;margin-bottom:0!important}}
+ 
+ /* R82: reclaim the model viewer's unused top space and make calibration an on-demand card. */
+ #carLab .sv-lab-garage-stage-wrap[data-garage-mode=live].sv-live-model-ready{--sv-live-lift:clamp(16px,3.8vh,28px);margin-bottom:calc(-1 * var(--sv-live-lift))!important}
+ #carLab .sv-live-model-ready[data-garage-mode=live] #car3dFrame model-viewer{transform:translateY(calc(-1 * var(--sv-live-lift)))}
+ #carLab .sv-live-model-ready[data-garage-mode=live] .sv-garage-live-overlay{top:calc(50% - var(--sv-live-lift))}
+ .sv-lab-car-room-only.sv-lab-disclosure{padding:0!important;overflow:hidden;border-radius:20px!important;margin:8px 0!important}
+ .sv-lab-car-room-only.sv-lab-disclosure>.sv-lab-module-toggle{display:flex!important;align-items:center;width:100%;gap:12px;padding:12px!important;background:transparent!important;border:0!important;border-radius:20px!important;text-align:left;min-height:64px!important;color:#4b6176;box-shadow:none!important}
+ .sv-lab-car-room-only .sv-lab-module-icon{width:44px;height:44px;flex:0 0 44px;border-radius:50%;display:grid;place-items:center;background:rgba(121,142,163,.09)}
+ .sv-lab-car-room-only .sv-lab-module-icon svg{width:22px;height:22px}
+ .sv-lab-car-room-only .sv-lab-module-copy{flex:1;min-width:0;display:grid;gap:4px}
+ .sv-lab-car-room-only .sv-lab-module-copy strong{font-size:15px;font-weight:600;letter-spacing:-.02em;color:#293d50}
+ .sv-lab-car-room-only .sv-lab-module-copy small{font-size:12px;font-weight:400;color:#72869a}
+ .sv-lab-car-room-only .sv-lab-module-chevron{width:18px;height:18px;flex-shrink:0;transition:transform .2s ease}
+ .sv-lab-car-room-only.sv-lab-module-open .sv-lab-module-chevron{transform:rotate(90deg)}
+ .sv-lab-car-room-only.sv-lab-disclosure:not(.sv-lab-module-open)>.sv-lab-module-body{display:none!important}
+ .sv-lab-car-room-only.sv-lab-disclosure.sv-lab-module-open>.sv-lab-module-body{display:block!important;padding:0 14px 14px}
+ .sv-lab-car-room-only .sv-lab-module-body>h3,.sv-lab-car-room-only .sv-lab-module-body>.row.between:first-of-type{display:none!important}
+ @media(max-width:420px){#carLab .sv-lab-garage-stage-wrap[data-garage-mode=live].sv-live-model-ready{--sv-live-lift:14px}}
+ @media(prefers-reduced-motion:reduce){.sv-lab-car-room-only .sv-lab-module-chevron{transition:none}}
  `;labRoot.append(r73Style);
 
 
@@ -13935,7 +13954,7 @@ function tick(t){
  if(adviceDue){lastAdvice=t;syncEnvironmentDock();updateEnvironmentScene(data);if(!volumePane.hidden&&Number(volumeRange.value)!==settings.volume)syncPlayerVolume();paintCar(data);liveTick(t,data);spatialTick(t,data);resonanceTick(t,data);updateMobileModules();if(intelligenceActive)syncIntelligence();const p=data?Math.max(data.lp,data.rp):0;if(p>=.999)clipHold=t+2500;$('leftDb').textContent=dbText(db(data?.lp||0));$('rightDb').textContent=dbText(db(data?.rp||0));$('peak').textContent=data?dbText(db(p)):'—';$('clip').textContent=data?(t<clipHold?'Пик ≥ 0 dBFS':'Нет пика'):'—';$('clip').classList.toggle('clip',t<clipHold);$('liveTag').textContent=playing?'АКТИВНО':'ОЖИДАНИЕ';$('sayvi').classList.toggle('sv-lab-important-advice',!!data&&t<clipHold);if(data)$('sayvi').textContent=t<clipHold?'Сэйви: сигнал близок к цифровой перегрузке. Уменьшите Preamp или Output.':bypass?'Сэйви: сравнение с исходным сигналом, громкость регулируется отдельно.':'Сэйви: анализ цифрового сигнала активен. Настройки остаются под вашим контролем.';}}
 window.addEventListener('resize',()=>{visibleLast=-Infinity;eqDirty=true});
 if(!available){$('engineState').textContent='Web Audio не поддерживается';$('sayvi').textContent='Этот браузер не поддерживает аудиолабораторию.'}refresh();
-function open(){refreshLabLibrary();eqDirty=true;visibleLast=-Infinity;visualLast=0;if(!frame)frame=requestAnimationFrame(tick);if(workspaceEnvironment!=='car')setEnvironmentWorkspace('car',false);else setCarView('3d');selectLabPage('pro',false);monitorColumn.scrollTop=0;labScrollSurface().scrollTop=0;showGarageToolbar()}
+function open(){roomPanel.classList.remove('sv-lab-module-open');roomPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','false');refreshLabLibrary();eqDirty=true;visibleLast=-Infinity;visualLast=0;if(!frame)frame=requestAnimationFrame(tick);if(workspaceEnvironment!=='car')setEnvironmentWorkspace('car',false);else setCarView('3d');selectLabPage('pro',false);monitorColumn.scrollTop=0;labScrollSurface().scrollTop=0;showGarageToolbar()}
 function close(){openGarageAcousticSection('');garageAcousticMenu.hidden=true;syncAcousticButton();acousticDrag=null;if(!garageCatalogLayer.hidden)closeGarageCatalog();flushGaragePose(activeCarViewer);hideGarageHand();resetGarageToolbar();closeLabHelp();closePlayerExtra();closeAssistantSheet();visibleCanvases.clear();eqDirty=true;resetResonance();syncResonance();cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();stopLiveAuto(false);stopLiveMic();audio.pause();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null}
 window.addEventListener('pagehide',close);window.addEventListener('pageshow',e=>{if(e.persisted&&isOpen())open()});return {open,close};
 }
