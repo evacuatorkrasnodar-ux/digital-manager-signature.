@@ -15764,7 +15764,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const labAdaptiveBody=document.createElement('div'),labAdaptiveText=document.createElement('div'),labAdaptiveToggle=document.createElement('button');
  labAdaptiveToggle.type='button';labAdaptiveToggle.className='sv-lab-source-toggle';
  const returnPlayer=document.createElement('button');returnPlayer.type='button';returnPlayer.className='sv-lab-source-toggle';returnPlayer.textContent='В плеер';returnPlayer.onclick=()=>document.getElementById('svSoundLabBack').click();
- labAdaptiveBody.append(labAdaptiveText);labAdaptiveUi.append(labAdaptiveTitle,labAdaptiveBody);
+ labFooter.className='sv-lab-source-disclosure';labFooter.style.cssText='margin:8px 0 0;padding:8px 0 0;border-top:1px solid var(--edge);font-size:10px;line-height:1.45;color:var(--muted);white-space:normal;';
+ labAdaptiveBody.append(labAdaptiveText,labFooter);labAdaptiveUi.append(labAdaptiveTitle,labAdaptiveBody);
  const labAdaptiveFlash=document.createElement('span');labAdaptiveFlash.className='sv-lab-adaptive-flash';labAdaptiveFlash.setAttribute('aria-hidden','true');labTrackCopy.append(labAdaptiveFlash);
  const labMixFlash=document.createElement('span');labMixFlash.className='sv-lab-mix-flash';labMixFlash.textContent='Mixing';labMixFlash.setAttribute('role','status');labMixFlash.hidden=true;matterPanel.querySelector('.meters').append(labMixFlash);
  function labPaintMix(active){if(typeof active!=='boolean')active=['overlap','handoff','settling'].includes(mainMusic()?.diagnostics?.().mixPhase);labMixFlash.hidden=!active}
