@@ -16687,8 +16687,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  workspaceHost.style.setProperty('height','100%','important');
  workspaceHost.style.setProperty('overflow','hidden','important');
  workspaceHost.style.setProperty('background','transparent','important');
- workspaceHost.dataset.svLabBuild='20261201-garage-signature-glass-v22';
- labBrand.title='Sound Lab · 20261201-garage-signature-glass-v22';
+ workspaceHost.dataset.svLabBuild='20261201-garage-signature-glass-v23';
+ labBrand.title='Sound Lab · 20261201-garage-signature-glass-v23';
  syncLabHeaderClearance();
  // Clean rebuild baseline: the legacy garage remains inert for shared acoustic/storage references.
  // Do not mount a WebGL viewer, run arrival animation or display any garage surface.
@@ -16725,7 +16725,6 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  .name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  button{font:inherit;color:inherit;background:transparent;border:0;cursor:pointer;min-height:44px;touch-action:manipulation;padding:0}
  button:focus-visible{outline:2px solid #a4e7ef;outline-offset:2px}
- .pick{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;pointer-events:auto}
  svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
  .controls{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;padding:0 0 2px;background:transparent;pointer-events:none}
  .controls button{pointer-events:auto}
@@ -16733,7 +16732,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  .segment button{flex:1 1 0;min-width:0;border-radius:999px;font-size:12px;min-height:40px}
  .segment button[aria-pressed=true]{background:rgba(195,229,245,.14);box-shadow:inset 0 2px 4px rgba(0,9,20,.25);color:#c3f6fa;font-weight:600}
  .action{display:grid;justify-items:center;align-content:center;gap:4px;flex:0 1 62px;min-width:44px;min-height:56px;font-size:10px}
- .action:active,.pick:active{opacity:.65}
+ .action:active{opacity:.65}
  .status{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:15px;color:var(--muted,#a9bec6);font-size:12px;pointer-events:none}
  .status[hidden],.viewport[hidden]{display:none}
  .note{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-size:9px;color:var(--muted,#a9bec6);pointer-events:none}
@@ -16743,12 +16742,13 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  <div class="card">
   <div class="viewport"></div>
   <div class="stage">
-   <div class="heading"><span class="name">Мой гараж</span><button class="pick" aria-label="Мои автомобили" title="Мои автомобили"><svg viewBox="0 0 24 24"><path d="M3 11l2-5h14l2 5v8h-3v-2H6v2H3zM3 12h18M6 14h2m8 0h2"/></svg></button></div>
+   <div class="heading"><span class="name">Мой гараж</span></div>
    <div class="status">Загрузка гаража…</div>
    <div class="note" hidden>Вид сверху · расположение динамиков будет добавлено отдельно</div>
   </div>
   <div class="controls">
    <div class="segment" role="group" aria-label="Вид автомобиля"><button data-mode="3d" aria-pressed="true">3D</button><button data-mode="live" aria-pressed="false">LIVE</button></div>
+   <button type="button" class="action pick" aria-label="Мои автомобили" title="Мои автомобили"><svg viewBox="0 0 24 24"><path d="M3 11l2-5h14l2 5v8h-3v-2H6v2H3zM3 12h18M6 14h2m8 0h2"/></svg><span>Авто</span></button>
    <button class="action" data-action="settings"><svg viewBox="0 0 24 24"><path d="M5 3v6m0 4v8M12 3v11m0 4v3M19 3v4m0 4v10"/><rect x="3" y="9" width="4" height="4" rx="1"/><rect x="10" y="14" width="4" height="4" rx="1"/><rect x="17" y="7" width="4" height="4" rx="1"/></svg><span>Настройки</span></button>
    <button class="action" data-action="studio"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path d="M10 7L4 21l3-2m7-12 6 14-3-2M7 15q5 4 10 0"/></svg><span>Studio</span></button>
    <button class="action" data-action="listen"><svg viewBox="0 0 24 24"><path d="M3 10v4m4-7v10m5-13v16m5-13v10m4-7v4"/></svg><span>Слушать</span></button>
@@ -16838,9 +16838,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261201-garage-signature-glass-v22';
- document.documentElement.dataset.svSoundLabBuild='20261201-garage-signature-glass-v22';
- labBrand.title='Sound Lab · V22 · Signature Glass';
+ labRoot.host.dataset.svLabBuild='20261201-garage-signature-glass-v23';
+ document.documentElement.dataset.svSoundLabBuild='20261201-garage-signature-glass-v23';
+ labBrand.title='Sound Lab · V23 · Signature Glass';
  // Audio events also work when the studio window is closed; no extra analyser or animation.
  for(const event of ['timeupdate','volumechange','play','pause'])audio.addEventListener(event,()=>{if(ac||isOpen())acousticAutoApply()});
  document.addEventListener('seyveo:audio-route',()=>{if(ac||isOpen())acousticAutoApply()});
