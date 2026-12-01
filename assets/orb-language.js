@@ -237,8 +237,8 @@
  const longAmbient=()=>Number.isFinite(audio?.duration)&&audio.duration>MAX_RHYTHM_SECONDS;
  // Adapt to actual display callbacks and render cost; never force extra GPU frames.
  const liquidCores=navigator.hardwareConcurrency||4;
- const liquidTiers=[20,30,60,90,120];
- let liquidFPS=liquidCores>=6?60:30,liquidFPSCeiling=120,liquidFastFrames=0;
+ const liquidTiers=[20,30,60,90,120,144,165,180,200,240];
+ let liquidFPS=liquidCores>=6?60:30,liquidFPSCeiling=240,liquidFastFrames=0;
  let liquidRafLast=0,liquidRefreshMs=0,liquidRefreshSamples=0;
  let liquidNext=0,liquidScheduledInterval=0;
  function observeLiquidRefresh(timestamp){
@@ -270,14 +270,14 @@
   liquidSlowFrames=overloaded?liquidSlowFrames+1:Math.max(0,liquidSlowFrames-1);
   if(liquidSlowFrames>=12){
    if(liquidFPS>20){
-    liquidFPS=liquidTiers[liquidTiers.indexOf(liquidFPS)-1];liquidFPSCeiling=liquidFPS;
+    liquidFPS=liquidTiers[liquidTiers.indexOf(liquidFPS)-1];
    }else if(liquidQuality>.64){liquidQuality=liquidQuality>.85?.8:.64}
    else{fallBackLiquid("slow-render");return false}
    liquidSlowFrames=0;liquidFastFrames=0;
   }else{
    const next=liquidTiers[liquidTiers.indexOf(liquidFPS)+1];
    // Promote only when the browser actually supplies fast callbacks and the
-   // next tier has spare render time. 60 Hz displays cannot qualify for 90/120.
+   // next tier has spare render time, up to 240 FPS on supported displays.
    const canPromote=musicPage?.dataset.liquidRhythm==='audio'&&next&&next<=liquidFPSCeiling&&
     liquidRefreshSamples>=30&&liquidRefreshMs<=1000/next*1.09&&
     dt<=Math.max(interval*1.65,interval+liquidRefreshMs*.85)&&liquidRenderCost<1000/next*.55;
