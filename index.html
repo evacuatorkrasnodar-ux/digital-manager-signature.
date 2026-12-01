@@ -17055,9 +17055,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261201-parametric-eq-signature-v67';
- document.documentElement.dataset.svSoundLabBuild='20261201-parametric-eq-signature-v67';
- labBrand.title='Sound Lab · V67 · Parametric EQ Signature';
+ labRoot.host.dataset.svLabBuild='20261201-parametric-eq-signature-v68';
+ document.documentElement.dataset.svSoundLabBuild='20261201-parametric-eq-signature-v68';
+ labBrand.title='Sound Lab · V68 · Parametric EQ Signature';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
@@ -17714,6 +17714,21 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  @media(pointer:coarse){
  :host .sv-peq-active .sv-peq-control-row>.sv-peq-types{grid-template-rows:repeat(2,minmax(44px,auto))!important}
  :host .sv-peq-active .sv-peq-control-row>.sv-peq-types>button,:host .sv-peq-active .sv-peq-info select{min-height:44px!important}
+ }
+
+ /* V68 · optical polish only, preserve V67 layout and all DSP controls. */
+ :host .sv-peq-active .sv-peq-editor>.sv-peq-control-row{background:radial-gradient(ellipse at 18% 0,rgba(97,163,231,.12),transparent 40%),radial-gradient(ellipse at 96% 105%,rgba(107,75,210,.32),transparent 44%),linear-gradient(112deg,#11273b,#0a192b 55%,#111d36);box-shadow:inset 0 1px 2px rgba(211,236,255,.19),inset 0 -4px 15px rgba(100,77,203,.18)}
+ :host .sv-peq-active .sv-peq-field>.sv-peq-dial{background:radial-gradient(ellipse at 30% 16%,rgba(173,209,247,.51),transparent 40%),radial-gradient(ellipse at 53% 72%,rgba(5,11,22,.55),transparent 67%),conic-gradient(from 25deg,#16283e,#080e1a,#2e435e,#101e32,#16283e);border-color:#d6e8fa;box-shadow:0 0 0 2px #20344d,0 0 0 3px rgba(135,184,239,.32),0 0 8px rgba(66,155,251,.15),inset 0 0 0 2px rgba(215,232,255,.16),inset 0 -6px 12px rgba(0,0,0,.4)}
+ :host .sv-peq-active .sv-peq-dial:after{background:conic-gradient(from -135deg,#83b8ff 0deg,#bcecff 1deg,#4cc8ff var(--peq-arc,0deg),transparent var(--peq-arc,0deg) 360deg);mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));filter:drop-shadow(0 0 2px rgba(72,187,255,.75))}
+ :host .sv-peq-active .sv-peq-dial i:before{width:2px;left:calc(50% - 1px);height:36%;box-shadow:0 0 3px #d8f6ff,0 0 7px rgba(83,185,255,.75)}
+ :host .sv-peq-active .sv-peq-filter-preview svg{filter:drop-shadow(0 0 3px rgba(65,207,255,.75));color:#94edff}
+ :host .sv-peq-active .sv-peq-control-row>.sv-peq-types>button[aria-pressed=true]{border-color:#8edfff!important;background:radial-gradient(ellipse at 50% 12%,rgba(58,147,229,.48),transparent 80%),linear-gradient(180deg,#193c62,#112a45)!important;box-shadow:inset 0 0 10px rgba(56,167,255,.42),0 0 7px rgba(56,154,255,.35)!important}
+ :host .sv-peq-active .sv-peq-types>button[aria-pressed=true]>svg{filter:drop-shadow(0 0 3px rgba(103,201,255,.65))}
+ @container sv-peq-console (min-width:455px){
+ :host .sv-peq-active .sv-peq-field>.sv-peq-limits{justify-content:space-between!important;width:calc(100% + 10px);gap:4px;max-width:none;transform:none;font-size:clamp(7px,1.05cqw,12px)}
+ :host .sv-peq-active .sv-peq-limits>span{display:block;white-space:nowrap;flex:none}
+ :host .sv-peq-active .sv-peq-filter-preview{max-width:clamp(62px,10cqw,125px)}
+ :host .sv-peq-active .sv-peq-filter-preview svg{height:clamp(12px,1.65cqw,24px)!important}
  }
   `;labRoot.append(style);paramUi={sync,paint};setMode('parametric',tab);eqSection.classList.add('sv-peq-companion');eqH.textContent='Частотные регуляторы';eqKicker.textContent='02 / УПРАВЛЕНИЕ';eqMeta.textContent='10 полос · общий EQ';eqHelpButton.setAttribute('aria-label','Как работают частотные регуляторы');studioReset.textContent='Весь звук';
  }
