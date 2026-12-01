@@ -16563,34 +16563,34 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  }
 
  /* Garage: one outline, completely transparent interior; no nested background or live blur. */
- :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #carLab.panel{
+ :host .sv-lab-responsive .sv-lab-column #carLab.panel{
   background:none!important;background-color:transparent!important;background-image:none!important;
   border:1px solid var(--sv-signature-glass-edge)!important;border-radius:20px!important;
   box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;filter:none!important;
   box-sizing:border-box!important;position:relative!important;padding:10px!important;
  }
- :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #carLab.panel :is(.car-layout,#car3dPanel,.sv-lab-garage-stage-wrap,#car3dFrame,#carStage,.sv-garage-live-overlay,.sv-lab-garage-compact-header){
+ :host .sv-lab-responsive .sv-lab-column #carLab.panel :is(.car-layout,#car3dPanel,.sv-lab-garage-stage-wrap,#car3dFrame,#carStage,.sv-garage-live-overlay,.sv-lab-garage-compact-header){
   background:none!important;background-color:transparent!important;background-image:none!important;
   border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;filter:none!important;
  }
- :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #carLab.panel::before,
- :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #carLab.panel::after,
- :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #carLab.panel :is(.car-layout,#car3dPanel,.sv-lab-garage-stage-wrap,#car3dFrame,.sv-lab-garage-compact-header)::before,
- :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #carLab.panel :is(.car-layout,#car3dPanel,.sv-lab-garage-stage-wrap,#car3dFrame,.sv-lab-garage-compact-header)::after{
+ :host .sv-lab-responsive .sv-lab-column #carLab.panel::before,
+ :host .sv-lab-responsive .sv-lab-column #carLab.panel::after,
+ :host .sv-lab-responsive .sv-lab-column #carLab.panel :is(.car-layout,#car3dPanel,.sv-lab-garage-stage-wrap,#car3dFrame,.sv-lab-garage-compact-header)::before,
+ :host .sv-lab-responsive .sv-lab-column #carLab.panel :is(.car-layout,#car3dPanel,.sv-lab-garage-stage-wrap,#car3dFrame,.sv-lab-garage-compact-header)::after{
   content:none!important;display:none!important;
  }
- :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #carLab.panel .sv-lab-garage-compact-header{
+ :host .sv-lab-responsive .sv-lab-column #carLab.panel .sv-lab-garage-compact-header{
   position:relative!important;z-index:2!important;margin:0!important;padding:4px 0!important;box-sizing:border-box!important;
  }
- :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #carLab.panel .car-layout{
+ :host .sv-lab-responsive .sv-lab-column #carLab.panel .car-layout{
   grid-template-columns:minmax(0,1fr)!important;gap:4px!important;align-content:start!important;justify-content:start!important;
  }
- :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #carLab.panel #car3dFrame model-viewer{
+ :host .sv-lab-responsive .sv-lab-column #carLab.panel #car3dFrame model-viewer{
   display:block!important;background:none!important;background-color:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;filter:none!important;transform:none!important;
   -webkit-mask-image:none!important;mask-image:none!important;width:100%!important;height:100%!important;max-height:none!important;
  }
- :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #carLab.panel :is(.sv-lab-garage-toolbar,.sv-lab-garage-segment){
+ :host .sv-lab-responsive .sv-lab-column #carLab.panel :is(.sv-lab-garage-toolbar,.sv-lab-garage-segment){
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;filter:none!important;
  }
  /* One responsive workspace, based on the actual host rectangle.
@@ -16685,8 +16685,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  workspaceHost.style.setProperty('height','100%','important');
  workspaceHost.style.setProperty('overflow','hidden','important');
  workspaceHost.style.setProperty('background','transparent','important');
- workspaceHost.dataset.svLabBuild='20261201-transparent-workspace-v13';
- labBrand.title='Sound Lab · 20261201-transparent-workspace-v13';
+ workspaceHost.dataset.svLabBuild='20261201-clear-surfaces-v14';
+ labBrand.title='Sound Lab · 20261201-clear-surfaces-v14';
  syncLabHeaderClearance();
  // Align paired overview cards only when each side has precisely two visible panels.
  function syncGarageOverview(){
@@ -16704,6 +16704,45 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  for(const panel of [matterPanel,analyserPanel,memoryPanel,livePanel,roomPanel,environmentStage,labCar,labMaster,spatialPanel,resonancePanel,profileSection,eqSection])panel.classList.add('sv-signature-glass-panel');
  analyserPanel.classList.add('sv-signature-analysis');memoryPanel.classList.add('sv-signature-memory');
 
+ // Clear all actual structural ancestors, including unnamed wrapper divs.
+ // Inline important declarations prevent historical theme styles from reintroducing a surface.
+ const garageClearProps={
+  'background':'none','background-color':'transparent','background-image':'none',
+  'box-shadow':'none','filter':'none','backdrop-filter':'none','-webkit-backdrop-filter':'none',
+  'mask-image':'none','-webkit-mask-image':'none'
+ };
+ const transparentStructures=new Set([labCar,garageStageWrap,garageFrame,garageHeader,labScroll,labMain,assistantColumn,monitorColumn,controlColumn,labDockSlot,bottomStack,bottomDockRow,labTop]);
+ for(const node of [garageFrame,garageStageWrap,garageHeader,$('car3dPanel'),$('carStage'),liveGarageOverlay]){
+  for(let el=node;el&&labCar.contains(el);el=el.parentElement){transparentStructures.add(el);if(el===labCar)break}
+ }
+ function clearStructuralSurface(el){
+  if(!el)return;
+  el.setAttribute('data-sv-clear-surface','');
+  for(const [name,value] of Object.entries(garageClearProps))el.style.setProperty(name,value,'important');
+ }
+ for(const el of transparentStructures)clearStructuralSurface(el);
+ const clearSurfaceStyle=document.createElement('style');
+ clearSurfaceStyle.textContent=`
+ [data-sv-clear-surface]::before,[data-sv-clear-surface]::after{
+  content:none!important;display:none!important;background:none!important;box-shadow:none!important;
+ }
+ #car3dFrame model-viewer::part(default-progress-mask),#car3dFrame model-viewer::part(default-progress-bar){display:none!important}
+ `;
+ labRoot.append(clearSurfaceStyle);
+ function clearGarageViewerSurface(){
+  const v=garageFrame.querySelector('model-viewer');if(!v)return;
+  clearStructuralSurface(v);
+  // model-viewer owns a separate shadow tree; remove only its rendering surface backgrounds.
+  const sr=v.shadowRoot;if(!sr)return;
+  for(const el of sr.querySelectorAll('canvas,.container,.userInput,.interaction-prompt,.poster'))clearStructuralSurface(el);
+ }
+ const viewerSurfaceObserver=new MutationObserver(clearGarageViewerSurface);
+ viewerSurfaceObserver.observe(garageFrame,{childList:true});
+ garageFrame.addEventListener('load',clearGarageViewerSurface,true);
+ clearGarageViewerSurface();
+ labRoot.host.dataset.svLabBuild='20261201-clear-surfaces-v14';
+ document.documentElement.dataset.svSoundLabBuild='20261201-clear-surfaces-v14';
+ labBrand.title='Sound Lab · V14 · transparent structural surfaces';
  // Audio events also work when the studio window is closed; no extra analyser or animation.
  for(const event of ['timeupdate','volumechange','play','pause'])audio.addEventListener(event,()=>{if(ac||isOpen())acousticAutoApply()});
  document.addEventListener('seyveo:audio-route',()=>{if(ac||isOpen())acousticAutoApply()});
