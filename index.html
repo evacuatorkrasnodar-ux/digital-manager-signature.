@@ -1640,7 +1640,7 @@ html[data-theme="light"]:not(.sv-music-player-open) #svSmartMusicSheet[data-musi
  </details>
 
 </main><main id="sayviMusicPage" class="sv-music-page" data-music-view="home" hidden aria-label="Музыкальное пространство Сэйви">
-  <div class="sv-now-ambient" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="sv-now-ambient" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
   <div class="sv-now-backdrop" aria-hidden="true"><span></span><span></span></div>
   <header class="sv-music-head">
    <div class="sv-music-lockup">
@@ -1673,7 +1673,7 @@ html[data-theme="light"]:not(.sv-music-player-open) #svSmartMusicSheet[data-musi
    <small>Ваши записи остаются на устройстве.</small>
   </section>
   <div class="sv-music-scene">
-   <div class="sv-music-scene-palette" aria-hidden="true"><span></span><span></span><span></span></div>
+   <div class="sv-music-scene-palette" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
    <svg class="sv-music-scene-art" viewBox="0 0 360 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
     <defs>
      <linearGradient id="svMusicSceneWave" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#D1EEE1" stop-opacity=".85"/><stop offset=".58" stop-color="#87B9BF" stop-opacity=".45"/><stop offset="1" stop-color="#C3B4D9" stop-opacity=".07"/></linearGradient>
@@ -8796,6 +8796,24 @@ html.sv-music-player-open #sayviMusicPage :is(#svNowMenu,#sayviMusicSourcesPanel
  html.sv-music-player-open #sayviMusicPage :is(#svNowMenu,#sayviMusicSourcesPanel,#sayviMusicCollection,#svInlineKaraokeSettings):not([hidden]){--sv-sheet-bg:rgb(var(--sv-music-live-menu-rgb,34,42,46))}
 }
 </style>
+<style id="svMusicSpectrumPalette">
+#sayviMusicPage #svMusicHome .sv-music-scene-palette>span,#sayviMusicPage .sv-now-ambient>span{animation-duration:96s}
+#sayviMusicPage #svMusicHome .sv-music-scene-palette>span:nth-child(1),#sayviMusicPage .sv-now-ambient>span:nth-child(1){animation-name:svMusicSpectrumSapphire;}
+@keyframes svMusicSpectrumSapphire{0%,8.5%{opacity:0}12.5%,25%{opacity:1}27%,100%{opacity:0}}
+#sayviMusicPage #svMusicHome .sv-music-scene-palette>span:nth-child(2),#sayviMusicPage .sv-now-ambient>span:nth-child(2){animation-name:svMusicSpectrumPlum;}
+@keyframes svMusicSpectrumPlum{0%,21%{opacity:0}25%,37.5%{opacity:1}39.5%,100%{opacity:0}}
+#sayviMusicPage #svMusicHome .sv-music-scene-palette>span:nth-child(3),#sayviMusicPage .sv-now-ambient>span:nth-child(3){animation-name:svMusicSpectrumAmber;}
+@keyframes svMusicSpectrumAmber{0%,33.5%{opacity:0}37.5%,50%{opacity:1}52%,100%{opacity:0}}
+#sayviMusicPage #svMusicHome .sv-music-scene-palette>span:nth-child(4),#sayviMusicPage .sv-now-ambient>span:nth-child(4){animation-name:svMusicSpectrumRose;background:radial-gradient(ellipse at 72% 21%,#B17D91,transparent 64%),linear-gradient(155deg,#502C43,#805168 43%,#281C31 100%);}
+@keyframes svMusicSpectrumRose{0%,46%{opacity:0}50%,62.5%{opacity:1}64.5%,100%{opacity:0}}
+#sayviMusicPage #svMusicHome .sv-music-scene-palette>span:nth-child(5),#sayviMusicPage .sv-now-ambient>span:nth-child(5){animation-name:svMusicSpectrumEmerald;background:radial-gradient(ellipse at 72% 21%,#66A58D,transparent 64%),linear-gradient(155deg,#21483F,#397463 43%,#132C2C 100%);}
+@keyframes svMusicSpectrumEmerald{0%,58.5%{opacity:0}62.5%,75%{opacity:1}77%,100%{opacity:0}}
+#sayviMusicPage #svMusicHome .sv-music-scene-palette>span:nth-child(6),#sayviMusicPage .sv-now-ambient>span:nth-child(6){animation-name:svMusicSpectrumIndigo;background:radial-gradient(ellipse at 72% 21%,#7779C4,transparent 64%),linear-gradient(155deg,#303451,#4C5188 43%,#171D38 100%);}
+@keyframes svMusicSpectrumIndigo{0%,71%{opacity:0}75%,87.5%{opacity:1}89.5%,100%{opacity:0}}
+#sayviMusicPage #svMusicHome .sv-music-scene-palette>span:nth-child(7),#sayviMusicPage .sv-now-ambient>span:nth-child(7){animation-name:svMusicSpectrumChampagne;background:radial-gradient(ellipse at 72% 21%,#B7A394,transparent 64%),linear-gradient(155deg,#4B4143,#857169 43%,#29232C 100%);}
+@keyframes svMusicSpectrumChampagne{0%,83.5%{opacity:0}87.5%,96%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){#sayviMusicPage #svMusicHome .sv-music-scene-palette>span,#sayviMusicPage .sv-now-ambient>span{animation:none!important;opacity:0!important}}
+</style>
 <script id="svMusicLiveMenuPalette">
 (function(){
  const root=document.documentElement,page=document.getElementById('sayviMusicPage');
@@ -8803,7 +8821,7 @@ html.sv-music-player-open #sayviMusicPage :is(#svNowMenu,#sayviMusicSourcesPanel
  const ambient=Array.from(page.querySelectorAll('.sv-now-ambient > span'));
  const dialog=document.getElementById('svSmartMusicSheet');
  const panels=['svNowMenu','sayviMusicSourcesPanel','sayviMusicCollection','svInlineKaraokeSettings'].map(id=>document.getElementById(id)).filter(Boolean);
- const colors=[[29,65,68],[37,58,87],[67,44,79],[83,57,38]];
+ const colors=[[29,65,68],[37,58,87],[67,44,79],[83,57,38],[85,48,67],[35,75,60],[48,52,93],[83,68,64]];
  let timer=0,artKey='',artTint=null,previous='';
  function isOpen(){return !document.hidden&&root.classList.contains('sv-music-player-open')&&!page.hidden&&page.dataset.musicView==='player'&&(dialog?.open||panels.some(p=>!p.hidden&&p.getClientRects().length))}
  function paint(){
@@ -13373,7 +13391,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  const matterSignature=document.createElement('p');matterSignature.className='sv-lab-matter-signature';matterSignature.textContent='The Intelligence of Sound.';
  $('orb').after(matterSignature);
  const liquidAmbient=document.createElement('div');liquidAmbient.className='sv-lab-liquid-ambient';liquidAmbient.setAttribute('aria-hidden','true');
- for(let i=0;i<3;i++)liquidAmbient.append(document.createElement('span'));
+ for(let i=0;i<7;i++)liquidAmbient.append(document.createElement('span'));
  labRoot.prepend(liquidAmbient);
  matterPanel.dataset.labPage='sayvi';
  assistantColumn.prepend(matterPanel,environmentStage,labCar);
@@ -13724,7 +13742,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  let labQueuePaletteTimer=0,labQueuePaletteValue='';
  function paintLabQueuePalette(){
   if(playerExtra.hidden||document.hidden||!isOpen()){syncLabQueuePalette();return}
-  const colors=[[29,65,68],[37,58,87],[67,44,79],[83,57,38]],neutral=[35,36,41];
+  const colors=[[29,65,68],[37,58,87],[67,44,79],[83,57,38],[85,48,67],[35,75,60],[48,52,93],[83,68,64]],neutral=[35,36,41];
   let rgb=colors[0].slice();
   Array.from(liquidAmbient.children).forEach((layer,i)=>{
    const alpha=Math.max(0,Math.min(1,Number(getComputedStyle(layer).opacity)||0));
@@ -15998,6 +16016,28 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  ":host #bands input[type=range]::-moz-range-progress,:host #masterDials input[type=range]::-moz-range-progress{height:7px;border-radius:999px;background:#68d9f4}",
  ":host #bands input[type=range]::-moz-range-thumb,:host #masterDials input[type=range]::-moz-range-thumb{width:14px;height:14px;border:1px solid #fff9;border-radius:50%;background:linear-gradient(155deg,#fff,#b7c8dc)}",
  "@media(max-width:420px){:host #bands .band{padding:7px 3px 5px!important;border-radius:12px!important}:host #bands .band label{font-size:10px!important}:host #bands .band output{font-size:11px!important}:host section.eq .sv-lab-eq-head:before{opacity:.55;height:60px}}"
+,
+ ".sv-lab-liquid-ambient>span{animation-duration:96s}",
+ ".sv-lab-liquid-ambient>span:nth-child(1){animation-name:svLabSpectrumSapphire;}",
+ "@keyframes svLabSpectrumSapphire{0%,8.5%{opacity:0}12.5%,25%{opacity:1}27%,100%{opacity:0}}",
+ ".sv-lab-liquid-ambient>span:nth-child(2){animation-name:svLabSpectrumPlum;}",
+ "@keyframes svLabSpectrumPlum{0%,21%{opacity:0}25%,37.5%{opacity:1}39.5%,100%{opacity:0}}",
+ ".sv-lab-liquid-ambient>span:nth-child(3){animation-name:svLabSpectrumAmber;}",
+ "@keyframes svLabSpectrumAmber{0%,33.5%{opacity:0}37.5%,50%{opacity:1}52%,100%{opacity:0}}",
+ ".sv-lab-liquid-ambient>span:nth-child(4){animation-name:svLabSpectrumRose;background:radial-gradient(ellipse at 72% 21%,#B17D91,transparent 64%),linear-gradient(155deg,#502C43,#805168 43%,#281C31 100%);}",
+ "@keyframes svLabSpectrumRose{0%,46%{opacity:0}50%,62.5%{opacity:1}64.5%,100%{opacity:0}}",
+ ".sv-lab-liquid-ambient>span:nth-child(5){animation-name:svLabSpectrumEmerald;background:radial-gradient(ellipse at 72% 21%,#66A58D,transparent 64%),linear-gradient(155deg,#21483F,#397463 43%,#132C2C 100%);}",
+ "@keyframes svLabSpectrumEmerald{0%,58.5%{opacity:0}62.5%,75%{opacity:1}77%,100%{opacity:0}}",
+ ".sv-lab-liquid-ambient>span:nth-child(6){animation-name:svLabSpectrumIndigo;background:radial-gradient(ellipse at 72% 21%,#7779C4,transparent 64%),linear-gradient(155deg,#303451,#4C5188 43%,#171D38 100%);}",
+ "@keyframes svLabSpectrumIndigo{0%,71%{opacity:0}75%,87.5%{opacity:1}89.5%,100%{opacity:0}}",
+ ".sv-lab-liquid-ambient>span:nth-child(7){animation-name:svLabSpectrumChampagne;background:radial-gradient(ellipse at 72% 21%,#B7A394,transparent 64%),linear-gradient(155deg,#4B4143,#857169 43%,#29232C 100%);}",
+ "@keyframes svLabSpectrumChampagne{0%,83.5%{opacity:0}87.5%,96%{opacity:1}100%{opacity:0}}",
+ ".sv-lab-liquid-ambient{filter:brightness(.58) saturate(.94)}",
+ "@media(max-width:759px){.sv-lab-liquid-ambient{filter:brightness(.51) saturate(.94)}}",
+ ":host .sv-lab-column section.eq{background:linear-gradient(155deg,rgba(235,247,255,.038),rgba(235,247,255,.014))!important;border-color:rgba(217,235,243,.105)!important}",
+ ":host #bands .band{background:linear-gradient(155deg,rgba(235,247,255,.065),rgba(235,247,255,.025) 65%,rgba(195,227,247,.045))!important}",
+ ":host section.eq #eqPlot{background:rgba(5,12,23,.06)!important}",
+ "@media(prefers-reduced-motion:reduce){.sv-lab-liquid-ambient>span{animation:none!important;opacity:0!important}}"
  ].join('\n');labRoot.append(autoStyle);acousticAutoApply(true);
  // Audio events also work when the studio window is closed; no extra analyser or animation.
  for(const event of ['timeupdate','volumechange','play','pause'])audio.addEventListener(event,()=>{if(ac||isOpen())acousticAutoApply()});
