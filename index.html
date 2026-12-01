@@ -16412,6 +16412,31 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   :host([data-sv-lab-setting=eq][data-sv-lab-compact-height]) .sv-lab-responsive .sv-lab-column-control>section.eq:not([hidden]) :is(.sv-lab-acoustic-auto,.sv-lab-eq-live,.sv-lab-acoustic-auto-switch){min-height:36px!important}
   :host([data-sv-lab-setting=eq][data-sv-lab-compact-height]) .sv-lab-responsive .sv-lab-column-control>section.eq:not([hidden]) .sv-lab-acoustic-auto-switch{height:36px!important}
  }
+ /* Clear glass: no dark backing on the lower controls; the ambient palette is the only background. */
+ :host .sv-lab-bottom-stack>.sv-lab-top.sv-lab-header-player.sv-lab-bottom-player>.sv-lab-transport,
+ :host .sv-lab-bottom-stack>.sv-lab-bottom-dock-row>.sv-lab-settings-dock{
+  background:transparent!important;background-image:none!important;
+  border:1px solid rgba(220,237,245,.18)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.075)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+ :host .sv-lab-bottom-stack>.sv-lab-top.sv-lab-header-player.sv-lab-bottom-player>.sv-lab-transport>.transport,
+ :host .sv-lab-bottom-stack .sv-lab-player-center,
+ :host .sv-lab-bottom-stack .sv-lab-player-right,
+ :host .sv-lab-bottom-stack .sv-lab-track-copy{
+  background:transparent!important;background-image:none!important;box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+ :host .sv-lab-bottom-stack>.sv-lab-top.sv-lab-header-player.sv-lab-bottom-player>.sv-lab-transport::before,
+ :host .sv-lab-bottom-stack>.sv-lab-top.sv-lab-header-player.sv-lab-bottom-player>.sv-lab-transport::after,
+ :host .sv-lab-bottom-stack>.sv-lab-bottom-dock-row>.sv-lab-settings-dock::before,
+ :host .sv-lab-bottom-stack>.sv-lab-bottom-dock-row>.sv-lab-settings-dock::after{
+  content:none!important;display:none!important;
+ }
+ :host .sv-lab-bottom-stack>.sv-lab-bottom-dock-row>.sv-lab-settings-dock>.sv-lab-setting-tab[aria-pressed=true]::before{
+  background:rgba(207,239,250,.10)!important;box-shadow:none!important;
+ }
+ :host .sv-lab-liquid-ambient::after{content:none!important;display:none!important}
  `;labRoot.append(workspaceFitStyle);
  // Signature Glass: explicitly register real surfaces, never the canvas, 3D model or floating docks.
  for(const panel of [matterPanel,analyserPanel,memoryPanel,livePanel,roomPanel,environmentStage,labCar,labMaster,spatialPanel,resonancePanel,profileSection,eqSection])panel.classList.add('sv-signature-glass-panel');
