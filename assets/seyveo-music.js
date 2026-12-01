@@ -896,7 +896,7 @@ function prepareNext(target){
 }
 function albumSequence(target){const a=trackDescriptions.get(tracks[index]),b=trackDescriptions.get(target?.file);return !shuffle&&!!a?.album&&a.album===b?.album&&!!a?.artist&&a.artist===b?.artist&&target.at===index+1}
 function effectiveMixEnd(target,total){
- if(!target||albumSequence(target)||chapterRows.length>1||repeat==='one'||mixEngine()?.state?.()?.pure)return total;
+ if(!target||albumSequence(target)||chapterRows.length>1||repeat==='one'||mixPureBlocked())return total;
  const tail=mixEngine()?.profileFor?.(tracks[index])?.tailSilence;
  if(!tail||!Number.isFinite(tail.end)||!Number.isFinite(tail.duration)||Math.abs(total-tail.duration)>.25||tail.seconds<.8||tail.seconds>12)return total;
  return Math.min(total,Math.max(20,total-tail.seconds));
@@ -910,7 +910,8 @@ function mixWindow(target){return window.SEYVEO_AUDIO_ANALYSIS?.transition?.(mix
 const mixEngine=()=>window.SEYVEO_ADAPTIVE_SOUND;
 const mixBridge=()=>window.SEYVEO_MOBILE_AUDIO;
 function mixDeckLevel(m,v){if(m.graph){if(!mixBridge()?.deckGain?.(m.deck,v))throw Error("mix gain unavailable")}else m.deck.volume=v}
-let mixLabelActive=false;
+let mixLabelActive=false,mixSkipReason='';
+const mixPureBlocked=()=>!!mixEngine()?.state?.()?.pure&&!mixBridge()?.studioActive?.();
 function mixLabel(on){const label=$('svNowMixing');if(label)label.hidden=!on;if(mixLabelActive===!!on)return;mixLabelActive=!!on;document.dispatchEvent(new CustomEvent('seyveo:mix-state',{detail:{active:mixLabelActive}}))}
 function mixCancel(){
  cancelBeatTimer();const m=mix;mix=null;mixPrep=null;releasePreload();mixLabel(false);
@@ -926,7 +927,7 @@ function mixTarget(){
 const mixRemoteActive=()=>audio.remote?.state==='connected'||audio.remote?.state==='connecting'||audio.webkitCurrentPlaybackTargetIsWireless===true;
 function mixValid(m){
  const target=mixTarget();
- return m.version===selectVersion&&tracks[index]===m.from&&target?.file===m.file&&target.at===m.at&&target.shuffleAt===m.shuffleAt&&!mixRemoteActive()&&!document.hidden&&!mixEngine()?.state?.()?.pure&&!page.classList.contains('sv-karaoke-active');
+ return m.version===selectVersion&&tracks[index]===m.from&&target?.file===m.file&&target.at===m.at&&target.shuffleAt===m.shuffleAt&&!mixRemoteActive()&&!document.hidden&&!mixPureBlocked()&&!page.classList.contains('sv-karaoke-active');
 }
 function mixTick(){
  const m=mix;if(!m||m.phase!=='overlap')return;
@@ -964,7 +965,7 @@ function mixMaybe(){
  if(remaining>60){cancelBeatTimer();mixPrep=null;releasePreload();return}
  if(!Number.isFinite(total)||total<20||total>=600)return;
  const e=mixEngine(),target=mixTarget();
- if(!target){mixPrep=null;releasePreload();return}
+ if(!target){mixSkipReason='Нет следующего трека / повтор одного / сборник / радио';mixPrep=null;releasePreload();return}
  const end=effectiveMixEnd(target,total),musicalRemaining=end-audio.currentTime;
  // If overlap could not start, use a ready local successor rather than
  // waiting through confirmed silence. No automatic skip of an unready track.
@@ -975,7 +976,7 @@ function mixMaybe(){
  }
  if(mixAttempt===selectVersion||remaining<1.6)return;
  if(remaining>7){prepareNext(target);if(mixBridge()?.active?.())e?.prepareProfile?.(target.file);else if(nextPreload?.file===target.file&&Number.isFinite(nextPreload.deck.duration))e?.prepareProfile?.(target.file,nextPreload.deck.duration);if(metadata?.describe&&!trackDescriptions.has(target.file)&&!mixMetaRequested.has(target.file)){mixMetaRequested.add(target.file);Promise.resolve(describeTrack(target.file)).then(info=>{if(info)trackDescriptions.set(target.file,info)}).catch(()=>{})}}
- if(albumSequence(target)||!e?.setMixGain||!e?.mixLevel||!e.state?.().mixAvailable||e.state?.().pure){mixPrep=null;return}
+ if(albumSequence(target)||!e?.setMixGain||!e?.mixLevel||!e.state?.().mixAvailable||mixPureBlocked()){mixSkipReason=albumSequence(target)?'Непрерывный альбом':mixPureBlocked()?'Pure Sound без студии':'Аудиомаршрут не готов';mixPrep=null;return}
  if(remaining>7&&!e.isAnalysisBusy?.()&&mixBridge()?.ready?.()&&!mixBridge()?.isDecoding?.()&&mixBridge()?.prepareMixBuffer&&(mixPrep?.version!==selectVersion||mixPrep?.file!==target.file||!mixPrep.buffer&&!mixPrep.pending&&mixPrep.attempts<2&&performance.now()-mixPrep.at>1500)){
   const attempts=mixPrep?.version===selectVersion&&mixPrep?.file===target.file?mixPrep.attempts+1:1;
   const prep={version:selectVersion,file:target.file,buffer:null,pending:true,attempts,at:performance.now()};mixPrep=prep;
@@ -1002,19 +1003,19 @@ function mixMaybe(){
  const prepared=graph&&mixPrep?.version===selectVersion&&mixPrep.file===target.file?mixPrep.buffer:null;
  // iOS may deny a second HTML media element's autoplay. Only use a decoded
  // buffer there; otherwise the primary element continues to the next song.
- if(graph&&mixBridge()?.ios&&!prepared)return;
+ if(graph&&mixBridge()?.ios&&!prepared){mixSkipReason='Следующий трек не декодирован для iOS';return}
  mixAttempt=selectVersion;mixPrep=null;
- try{deck=prepared?mixBridge().createBufferDeck(prepared):null;if(!deck&&!graph&&nextPreload?.file===target.file&&nextPreload.version===selectVersion){deck=nextPreload.deck;source=nextPreload.url;nextPreload=null}if(!deck){deck=graph?mixBridge().createDeck():new Audio();if(!deck)return;deck.preload='auto';if(!graph){deck.volume=0;if(deck.volume!==0)return}source=URL.createObjectURL(target.file);deck.src=source}}catch{if(graph&&deck)mixBridge()?.releaseDeck?.(deck);if(source)URL.revokeObjectURL(source);return}
+ try{deck=prepared?mixBridge().createBufferDeck(prepared):null;if(!deck&&!graph&&nextPreload?.file===target.file&&nextPreload.version===selectVersion){deck=nextPreload.deck;source=nextPreload.url;nextPreload=null}if(!deck){deck=graph?mixBridge().createDeck():new Audio();if(!deck){mixSkipReason='Не удалось создать вторую аудиодорожку';return}deck.preload='auto';if(!graph){deck.volume=0;if(deck.volume!==0)return}source=URL.createObjectURL(target.file);deck.src=source}}catch{if(graph&&deck)mixBridge()?.releaseDeck?.(deck);if(source)URL.revokeObjectURL(source);return}
  const m={...target,from:tracks[index],version:selectVersion,deck,graph,url:source,end,inGain,outGain,outPeak:e.peakFor?.(tracks[index])??null,inPeak:e.peakFor?.(target.file)??null,harmony:analysis?.harmony?.(e.profileFor?.(tracks[index]),e.profileFor?.(target.file))||'unknown',harmonyWindow:windowLength,beatPlan:Number.isFinite(measuredIn)?beatPlan:null,beatValid:false,beatMaxError:0,phase:'starting',timer:0,deadline:0};
  mix=m;
- m.deadline=setTimeout(()=>{if(mix===m&&m.phase==='starting')mixCancel()},1500);
+ m.deadline=setTimeout(()=>{if(mix===m&&m.phase==='starting'){mixSkipReason='Не успела запуститься вторая дорожка';mixCancel()}},Math.min(4000,Math.max(1000,(musicalRemaining-.6)*1000)));
  deck.addEventListener('error',()=>{if(mix===m)mixCancel()});
  try{const sink=!graph?audio.sinkId:'';const ready=sink&&sink!=='default'?(typeof deck.setSinkId==='function'?deck.setSinkId(sink):Promise.reject(Error('output unavailable'))):Promise.resolve();Promise.resolve(ready).then(()=>{if(mix!==m||mixRemoteActive())throw Error('output changed');return deck.play()}).then(()=>{
   if(mix!==m)return;
   clearTimeout(m.deadline);
   const left=m.end-audio.currentTime;
   if(!mixValid(m)||audio.paused||audio.seeking||audio.duration-audio.currentTime<.5||deck.duration<12||!Number.isFinite(deck.duration)){mixCancel();return}
-  m.phase='overlap';soundLabCounts.mixStarted++;lastHarmony=m.harmony;lastHarmonyWindow=m.harmonyWindow;
+  mixSkipReason='';m.phase='overlap';soundLabCounts.mixStarted++;lastHarmony=m.harmony;lastHarmonyWindow=m.harmonyWindow;
   const error=analysis?.beatError?.(m.beatPlan,audio.currentTime,deck.currentTime);lastBeatError=Number.isFinite(error)?error:null;
   m.beatValid=!!m.beatPlan&&Number.isFinite(error)&&error<=.075;m.beatMaxError=m.beatValid?error:0;lastBeatMode=m.beatValid?'candidate':'fallback';
   m.start=audio.currentTime;m.length=Math.max(.35,left);mixLabel(true);
@@ -1998,7 +1999,7 @@ window.SEYVEO_MUSIC=Object.freeze({
  searchTracks,playFromSearch,playIndexFromSearch,playCollection,canonicalTrackId,refreshMini:syncResume,prepareTrackPreview,
  // Read-only access to the selected local File for optional visual analysis.
  rhythmFile:()=>isRadio()?null:tracks[index]||null,
- diagnostics:()=>({title:index>=0?infoFor(tracks[index]).title:null,artist:index>=0?infoFor(tracks[index]).artist:null,mixPhase:mix?.phase||'idle',preload:nextPreload?nextPreload.deck.readyState>=3?'ready':'loading':mixPrep?mixPrep.buffer?'ready':'preparing':'idle',activeDecks:Number(!audio.paused&&!audio.ended)+Number(!!mix&&!mix.deck.paused&&!mix.deck.ended),radioRetry,radioFallback,beatMode:lastBeatMode,beatError:lastBeatError,harmony:lastHarmony,harmonyWindow:lastHarmonyWindow,counts:{...soundLabCounts}}),
+ diagnostics:()=>({title:index>=0?infoFor(tracks[index]).title:null,artist:index>=0?infoFor(tracks[index]).artist:null,mixPhase:mix?.phase||'idle',mixSkipReason,preload:nextPreload?nextPreload.deck.readyState>=3?'ready':'loading':mixPrep?mixPrep.buffer?'ready':'preparing':'idle',activeDecks:Number(!audio.paused&&!audio.ended)+Number(!!mix&&!mix.deck.paused&&!mix.deck.ended),radioRetry,radioFallback,beatMode:lastBeatMode,beatError:lastBeatError,harmony:lastHarmony,harmonyWindow:lastHarmonyWindow,counts:{...soundLabCounts}}),
  recognitionLibrary:()=>localTracks.map(file=>{const info=infoFor(file);return {id:favoriteId(file),file,title:info.title||safeName(file),artist:info.artist||'Моя музыка',album:info.album||''}}),
  browseTracks:()=>localTracks.map((file,i)=>({index:i,artKey:favoriteId(file),title:infoFor(file).title||safeName(file),artist:infoFor(file).artist||'Моя музыка',album:infoFor(file).album||'',genre:portraitGenre(infoFor(file).genre),genreTags:genreTasteTags(infoFor(file).genre),favorite:isFavorite(file),playedAt:recentPlayedAt.get(file)||0,artwork:trackThumbnails.get(file)||null})),
  recentTracks:()=>recentFiles.filter(file=>localTracks.includes(file)).map(file=>({index:localTracks.indexOf(file),artKey:favoriteId(file),title:infoFor(file).title||safeName(file),artist:infoFor(file).artist||'Моя музыка',artwork:trackThumbnails.get(file)||null,playedAt:recentPlayedAt.get(file)||0})),
