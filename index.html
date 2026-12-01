@@ -16470,16 +16470,30 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-lab-rebuilt-docks .sv-lab-sayvi-entry{background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;pointer-events:auto}
  :host .sv-lab-liquid-ambient{position:absolute!important;inset:0!important;z-index:0!important;pointer-events:none!important}
  :host .sv-lab-liquid-ambient::after{content:none!important;display:none!important}
- :host .sv-lab-scroll,:host([data-sv-lab-setting]) .sv-lab-scroll{z-index:1!important;-webkit-mask-image:linear-gradient(#000 calc(100% - 14px),transparent)!important;mask-image:linear-gradient(#000 calc(100% - 14px),transparent)!important}
+ :host .sv-lab-scroll,:host([data-sv-lab-setting]) .sv-lab-scroll{z-index:1!important;-webkit-mask-image:none!important;mask-image:none!important}
  @media(max-width:759px){:host .sv-lab-rebuilt-docks{gap:4px!important}:host .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row{grid-template-columns:minmax(0,1fr) 48px!important;gap:4px}}
+ /* The visible workspace ends in real rounded panels, never a full-width clipping edge. */
+ @media(min-width:1180px) and (min-height:640px){
+  :host([data-sv-lab-setting=eq]) .sv-lab-responsive{padding-bottom:2px!important}
+  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column{display:flex!important;flex-direction:column;min-height:0!important;height:100%!important;padding-bottom:0!important;overflow:hidden!important;gap:8px!important}
+  :host([data-sv-lab-setting=eq]) .sv-lab-responsive :is(.sv-lab-column-assistant,.sv-lab-column-monitor)>.sv-signature-glass-panel:not([hidden]){min-height:0!important;flex:1 1 0!important;overflow:auto!important;scrollbar-width:thin;overscroll-behavior:contain}
+  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-assistant>.sv-lab-matter-first:not([hidden]){flex:1.35 1 0!important}
+  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-monitor>.sv-signature-analysis:not([hidden]){flex:1.15 1 0!important}
+  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq:not([hidden]){height:100%!important;min-height:0!important;max-height:100%!important;flex:1 1 0!important;overflow:auto!important;scrollbar-width:thin;overscroll-behavior:contain}
+  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq:not([hidden])>*{flex-shrink:0}
+ }
+ @media(horizontal-viewport-segments:2),(horizontal-viewport-segments:3){
+  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column{height:auto!important;overflow:visible!important}
+  :host([data-sv-lab-setting=eq]) .sv-lab-responsive :is(.sv-lab-column-assistant,.sv-lab-column-monitor)>.sv-signature-glass-panel:not([hidden]),:host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq:not([hidden]){height:auto!important;max-height:none!important;overflow:visible!important;flex:0 0 auto!important}
+ }
  `;labRoot.append(rebuiltDockStyle);
  const workspaceHost=labRoot.host;
  workspaceHost.style.setProperty('min-height','0','important');
  workspaceHost.style.setProperty('height','100%','important');
  workspaceHost.style.setProperty('overflow','hidden','important');
  workspaceHost.style.setProperty('background','transparent','important');
- workspaceHost.dataset.svLabBuild='20261201-rebuilt-docks';
- labBrand.title='Sound Lab · 20261201-rebuilt-docks';
+ workspaceHost.dataset.svLabBuild='20261201-rounded-workspace';
+ labBrand.title='Sound Lab · 20261201-rounded-workspace';
  syncLabHeaderClearance();
  // Signature Glass: explicitly register real surfaces, never the canvas, 3D model or floating docks.
  for(const panel of [matterPanel,analyserPanel,memoryPanel,livePanel,roomPanel,environmentStage,labCar,labMaster,spatialPanel,resonancePanel,profileSection,eqSection])panel.classList.add('sv-signature-glass-panel');
