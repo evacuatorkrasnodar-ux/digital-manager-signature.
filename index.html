@@ -17055,9 +17055,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261201-parametric-eq-signature-v52';
- document.documentElement.dataset.svSoundLabBuild='20261201-parametric-eq-signature-v52';
- labBrand.title='Sound Lab · V52 · Parametric EQ Signature';
+ labRoot.host.dataset.svLabBuild='20261201-parametric-eq-signature-v53';
+ document.documentElement.dataset.svSoundLabBuild='20261201-parametric-eq-signature-v53';
+ labBrand.title='Sound Lab · V53 · Parametric EQ Signature';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
@@ -17499,6 +17499,26 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  }
  @media(pointer:coarse){
  :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip :is(.tabs,.sv-peq-toolbar) button{height:44px!important;min-height:44px!important;max-height:44px!important}
+ }
+ 
+ /* V53: distribute spare width between the real controls, not between isolated groups. */
+ @container(min-width:560px){
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip{gap:4px!important;padding:3px 4px!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip .tabs{flex:1 1 auto!important;justify-content:space-evenly!important;gap:2px!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip .sv-peq-toolbar{flex:0 0 auto!important;justify-content:flex-end!important;margin-left:0!important;padding-left:4px!important;gap:2px!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip :is(.tabs,.sv-peq-toolbar) button{padding:0 3px!important;gap:3px!important}
+ }
+ @container(min-width:630px){
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip :is(.tabs,.sv-peq-toolbar) button{font-size:10px!important;padding:0 4px!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip :is(.sv-peq-nav-icon,.sv-peq-tool-icon){width:11px!important;height:11px!important;flex-basis:11px!important}
+ }
+ @container(min-width:740px){
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip .tabs{gap:3px!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip .sv-peq-toolbar{gap:4px!important;padding-left:7px!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip :is(.tabs,.sv-peq-toolbar) button{padding:0 6px!important}
+ }
+ @container(min-width:950px){
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip :is(.tabs,.sv-peq-toolbar) button{font-size:11px!important;padding:0 8px!important}
  }
  `;labRoot.append(style);paramUi={sync,paint};setMode('parametric',tab);
  }
