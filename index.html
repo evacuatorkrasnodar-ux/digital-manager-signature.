@@ -12535,7 +12535,32 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  volumeRange.oninput=()=>{const dial=$('dial-volume');dial.value=volumeRange.value;dial.dispatchEvent(new Event('input',{bubbles:true}));syncPlayerVolume()};syncPlayerVolume();
  function syncPlayerIcon(){const paused=audio.paused;playButton.innerHTML=labPlayerIcon(paused?'<path d="m8 5 12 7-12 7z"/>':'<path d="M9 5v14m6-14v14"/>')}
  for(const event of ['play','pause','ended'])audio.addEventListener(event,syncPlayerIcon);syncPlayerIcon();
- function syncPlayerQueue(){previousButton.disabled=labFiles.length<1;nextButton.disabled=labFiles.length<2;shuffleButton.disabled=labFiles.length<2;repeatButton.disabled=labFiles.length<1;shuffleButton.setAttribute('aria-pressed',String(labShuffle));repeatButton.setAttribute('aria-pressed',String(labRepeat));queueList.replaceChildren();if(!labFiles.length){const empty=document.createElement('p');empty.className='muted';empty.textContent=window.SEYVEO_MUSIC?.state?.().libraryLoading?'Загрузка моей музыки…':'В Моей музыке пока нет песен. Нажмите +, чтобы открыть файл.';queueList.append(empty);return}labFiles.forEach((f,i)=>{const item=document.createElement('button');item.type='button';const info=labLibraryLabels.get(f)||window.SEYVEO_MUSIC_METADATA?.filenameParts?.(f.name);item.textContent=(i===labFileIndex?'♪  ':'')+(info?.title||f.name)+(info?.artist?' — '+info.artist:'');item.setAttribute('aria-current',i===labFileIndex?'true':'false');item.onclick=()=>loadLabFile(i,true);queueList.append(item)})}
+ function labMusicArtKey(file){return [String(file.name||'').trim().toLocaleLowerCase('ru-RU'),String(file.size||0),String(file.lastModified||0)].join('|')}
+ function paintLabMusicArt(tile,key,src){
+  tile.classList.remove('sv-lab-music-fallback','sv-lab-music-cover');tile.replaceChildren();
+  if(src){tile.classList.add('sv-lab-music-cover');const img=document.createElement('img');img.alt='';img.decoding='async';img.src=src;img.onerror=()=>{if(img.parentNode===tile)paintLabMusicArt(tile,key,null)};tile.append(img);return}
+  const palettes=[['#77969B','#315759'],['#8299B8','#354D73'],['#A091B3','#55446F'],['#BA9A81','#74513D'],['#819D8E','#3C6555'],['#B18F9E','#754C61'],['#8D9FAE','#465A71'],['#A9A17D','#6D633F']];
+  let hash=2166136261;for(const char of String(key||'music'))hash=Math.imul(hash^char.charCodeAt(0),16777619);
+  const [light,deep]=palettes[(hash>>>0)%palettes.length];tile.classList.add('sv-lab-music-fallback');tile.style.setProperty('--sv-track-light',light);tile.style.setProperty('--sv-track-deep',deep);
+  tile.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17.2V5.6l11-2.3v11.6M9 9l11-2.3"/><ellipse cx="5.9" cy="17.6" rx="3.1" ry="2.35" transform="rotate(-12 5.9 17.6)"/><ellipse cx="16.9" cy="15.3" rx="3.1" ry="2.35" transform="rotate(-12 16.9 15.3)"/></svg>';
+ }
+ function syncPlayerQueue(){
+  previousButton.disabled=labFiles.length<1;nextButton.disabled=labFiles.length<2;shuffleButton.disabled=labFiles.length<2;repeatButton.disabled=labFiles.length<1;
+  shuffleButton.setAttribute('aria-pressed',String(labShuffle));repeatButton.setAttribute('aria-pressed',String(labRepeat));
+  const scroll=queueList.scrollTop;queueList.replaceChildren();
+  if(!labFiles.length){const empty=document.createElement('p');empty.className='muted';empty.textContent=window.SEYVEO_MUSIC?.state?.().libraryLoading?'Загрузка моей музыки…':'В Моей музыке пока нет песен. Нажмите +, чтобы открыть файл.';queueList.append(empty);return}
+  const musicRows=new Map((window.SEYVEO_MUSIC?.browseTracks?.()||[]).map(row=>[row.artKey,row]));
+  labFiles.forEach((f,i)=>{
+   const key=labMusicArtKey(f),musicRow=musicRows.get(key),info=musicRow||labLibraryLabels.get(f)||window.SEYVEO_MUSIC_METADATA?.filenameParts?.(f.name);
+   const item=document.createElement('button');item.type='button';item.className='sv-lab-music-queue-row';item.dataset.labQueueIndex=String(i);
+   const tile=document.createElement('span');tile.className='sv-lab-queue-art';tile.setAttribute('aria-hidden','true');paintLabMusicArt(tile,key,musicRow?.artwork||(i===labFileIndex?labArtworkUrl:null));
+   const copy=document.createElement('span');copy.className='sv-lab-queue-copy';const name=document.createElement('strong');name.textContent=info?.title||f.name;const artist=document.createElement('small');artist.textContent=info?.artist||'Моя музыка';copy.append(name,artist);
+   const action=document.createElement('span');action.className='sv-lab-queue-action';action.setAttribute('aria-hidden','true');
+   action.innerHTML=i===labFileIndex?'<span class="sv-lab-queue-equalizer"><i></i><i></i><i></i></span>':labPlayerIcon('<path d="M8 5.5v13L19 12z"/>');
+   item.append(tile,copy,action);item.setAttribute('aria-current',i===labFileIndex?'true':'false');item.onclick=()=>loadLabFile(i,true);queueList.append(item);
+  });
+  queueList.scrollTop=scroll;
+ }
  async function loadLabFile(index,autoplay){const f=labFiles[index];if(!f)return;resetAcousticContext();resetAcousticMotion();if(intelligenceActive)liveStarted=performance.now();clearVoiceComparison();clearSoundDiagnostic();if(roomTest)cancelRoomTest('Измерение остановлено');audio.pause();if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);audio.src=url;labFileIndex=index;trackName.classList.remove('sv-lab-player-brand');syncLabTrackArtwork();updateLabTrackMetadata(f);trackInfo.textContent=(f.type||'Локальный файл')+' · '+(f.size/1048576).toFixed(1)+' MB';playButton.disabled=!available;engineState.textContent='Файл выбран';$('sayvi').textContent='Сэйви: включите музыку для анализа.';waterRows=[];clipHold=0;updateTime();syncPlayerQueue();if(autoplay&&available)await playButton.onclick()}
  function labFileKey(f){return JSON.stringify([f.name,f.size,f.lastModified])}
  function refreshLabLibrary(){
@@ -12548,7 +12573,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   const unchanged=next.length===labFiles.length&&next.every((f,i)=>f===labFiles[i]);
   if(!unchanged){labFiles=next;labHistory=[];labFileIndex=current?labFiles.indexOf(current):-1}
   if(labFileIndex<0&&labFiles.length){const preferred=window.SEYVEO_MUSIC?.rhythmFile?.();const at=labFiles.indexOf(preferred);loadLabFile(at>=0?at:0,false)}
-  else if(labFileIndex<0){if(url){audio.pause();audio.removeAttribute('src');audio.load();URL.revokeObjectURL(url);url=null}labMetaToken++;if(labArtworkUrl){URL.revokeObjectURL(labArtworkUrl);labArtworkUrl=''}trackArtwork.innerHTML=labDefaultArt;trackName.classList.add('sv-lab-player-brand');trackName.textContent='SEYVEO';trackName.removeAttribute('title');headerSubtitle.textContent='The Intelligence of Sound.';headerSubtitle.removeAttribute('title');syncLabTrackArtwork();playButton.disabled=true;updateTime();syncPlayerQueue()}
+  else if(labFileIndex<0){if(url){audio.pause();audio.removeAttribute('src');audio.load();URL.revokeObjectURL(url);url=null}labMetaToken++;if(labArtworkUrl){URL.revokeObjectURL(labArtworkUrl);labArtworkUrl=''}trackArtwork.classList.remove('sv-lab-music-fallback','sv-lab-music-cover');trackArtwork.innerHTML=labDefaultArt;trackName.classList.add('sv-lab-player-brand');trackName.textContent='SEYVEO';trackName.removeAttribute('title');headerSubtitle.textContent='The Intelligence of Sound.';headerSubtitle.removeAttribute('title');syncLabTrackArtwork();playButton.disabled=true;updateTime();syncPlayerQueue()}
   else syncPlayerQueue();
  }
  document.addEventListener('seyveo:music-library',()=>{if(isOpen())refreshLabLibrary()});
@@ -12933,13 +12958,13 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  function updateLabTrackMetadata(file){
   const token=++labMetaToken,metadata=window.SEYVEO_MUSIC_METADATA;
   if(labArtworkUrl){URL.revokeObjectURL(labArtworkUrl);labArtworkUrl=''}
-  trackArtwork.innerHTML=labDefaultArt;
+  const artKey=labMusicArtKey(file);const cached=window.SEYVEO_MUSIC?.browseTracks?.().find(row=>row.artKey===artKey);paintLabMusicArt(trackArtwork,artKey,cached?.artwork||null);
   const fallback=metadata?.filenameParts?.(file.name)||{title:file.name.replace(/\.[^.]+$/,''),artist:''};
   function show(info){
    if(token!==labMetaToken)return;
    trackName.textContent=info.title||fallback.title;trackName.title=trackName.textContent;
    headerSubtitle.textContent=info.artist||'Исполнитель не указан';headerSubtitle.title=headerSubtitle.textContent;
-   if(info.artwork){labArtworkUrl=URL.createObjectURL(info.artwork);const img=document.createElement('img');img.alt='';img.src=labArtworkUrl;trackArtwork.replaceChildren(img)}
+   if(info.artwork){if(labArtworkUrl)URL.revokeObjectURL(labArtworkUrl);labArtworkUrl=URL.createObjectURL(info.artwork);paintLabMusicArt(trackArtwork,artKey,labArtworkUrl);const tile=queueList.querySelector('[data-lab-queue-index="'+labFileIndex+'"] .sv-lab-queue-art');if(tile)paintLabMusicArt(tile,artKey,cached?.artwork||labArtworkUrl)}
   }
   show(fallback);if(metadata?.describe)metadata.describe(file).then(show).catch(()=>{});
  }
@@ -13362,8 +13387,8 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   labTop.classList.toggle('sv-lab-player-with-brand',wide);
   labBrand.classList.remove('sv-lab-workspace-brand');
   labBrand.classList.toggle('sv-lab-matter-brand',!wide);
-  labBrandSub.textContent='';
-  labBrandSub.style.display='none';
+  labBrandSub.textContent=wide?'':'Sound Lab Signature';
+  labBrandSub.style.display=wide?'none':'';
   labBrand.classList.remove('sv-lab-desktop-studio-brand');
   labDockSlot.classList.remove('sv-lab-desktop-studio-header');
   if(wide){if(labBrand.parentNode!==transportRow)transportRow.append(labBrand)}
@@ -13450,7 +13475,23 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  .sv-lab-floating-queue .sv-lab-player-icon[aria-pressed=true],.sv-lab-floating-queue .sv-lab-player-icon[aria-expanded=true]{color:#2463a5;background:rgba(121,155,183,.13)!important}
  .sv-lab-floating-queue .sv-lab-more-actions{flex-shrink:0;justify-content:space-evenly;gap:0;margin:0;padding:0 0 5px}
  .sv-lab-floating-queue .sv-lab-player-list{display:flex;flex-direction:column;gap:0;min-height:0;max-height:min(310px,42vh);margin-top:4px;overflow:auto;overscroll-behavior:contain;scrollbar-width:none!important}
- .sv-lab-floating-queue .sv-lab-player-list button{display:block;flex-shrink:0;min-height:44px;width:100%;padding:8px 10px;text-align:left;border:0!important;border-radius:12px;background:transparent;color:#465968;box-shadow:none}
+ .sv-lab-floating-queue .sv-lab-player-list button.sv-lab-music-queue-row{display:flex;align-items:center;gap:8px;flex-shrink:0;min-height:48px;width:100%;padding:5px 4px;margin:0;text-align:left;border:0!important;border-bottom:1px solid rgba(148,163,175,.065)!important;border-radius:0;background:transparent;color:var(--ink);box-shadow:none;box-sizing:border-box}
+ .sv-lab-queue-art{display:grid;place-items:center;flex:0 0 33px;width:33px;height:33px;border-radius:8px;overflow:hidden;border:0;box-sizing:border-box}
+ .sv-lab-queue-copy{display:grid;gap:3px;flex:1;min-width:0}
+ .sv-lab-queue-copy strong,.sv-lab-queue-copy small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}
+ .sv-lab-queue-copy strong{font-size:14px;font-weight:480;color:var(--ink)}
+ .sv-lab-queue-copy small{font-size:11px;font-weight:400;color:var(--muted)}
+ .sv-lab-music-queue-row[aria-current=true] .sv-lab-queue-copy strong{font-weight:550}
+ .sv-lab-queue-action{display:grid;place-items:center;flex:0 0 25px;width:25px;color:var(--muted)}
+ .sv-lab-queue-action svg{width:14px;height:14px}
+ .sv-lab-queue-equalizer{display:flex;align-items:center;gap:2px;height:16px;color:var(--accent)}
+ .sv-lab-queue-equalizer i{display:block;width:2px;height:10px;border-radius:2px;background:currentColor;transform:scaleY(.5)}
+ .sv-lab-queue-equalizer i:nth-child(2){height:15px}
+ .sv-lab-music-fallback,.sv-lab-top.sv-lab-header-player .sv-lab-track-artwork.sv-lab-music-fallback{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 86% 4%,rgba(255,255,255,.24),transparent 58%),linear-gradient(145deg,var(--sv-track-light,#7794A9),var(--sv-track-deep,#344D63))!important;border:0!important}
+ .sv-lab-music-fallback::before{content:"";position:absolute;inset:-35% -37% 8% 23%;border-radius:50%;background:repeating-radial-gradient(ellipse at 60% 40%,transparent 0 7px,rgba(255,255,255,.13) 7.5px 8px,transparent 8.5px 13px);transform:rotate(-25deg);z-index:-1;pointer-events:none}
+ .sv-lab-music-fallback svg,.sv-lab-top.sv-lab-header-player .sv-lab-track-artwork.sv-lab-music-fallback svg{width:52%!important;height:52%!important;max-width:28px;max-height:28px;color:#F5FAFC!important;stroke-width:1.35;stroke-linejoin:round}
+ .sv-lab-music-cover img{display:block;width:100%;height:100%;object-fit:cover}
+ .sv-lab-top.sv-lab-header-player .sv-lab-track-artwork.sv-lab-music-cover{border:0!important;background:transparent!important}
  .sv-lab-floating-queue .sv-lab-player-list button[aria-current=true]{background:rgba(121,155,183,.13)!important;color:#2463a5;font-weight:600}
  .sv-lab-floating-queue .sv-lab-player-volume{flex-shrink:0;gap:8px;flex-wrap:wrap;padding:4px 2px}
  .sv-lab-floating-queue .sv-lab-player-volume label{flex:1 0 100%;font-size:12px}
@@ -13596,7 +13637,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  addLabHeadingHelp(matterPanel.querySelector('.section-title'),'Материя звука',()=> 'Сфера реагирует на цифровой аудиосигнал. Стрелки показывают пиковые уровни левого и правого каналов в dBFS, а не громкость в помещении. '+(audio.paused?'Включите музыку, чтобы увидеть анализ.':'При приближении к 0 dBFS возможна перегрузка.'));
  const liquidBrand=document.createElement('div');liquidBrand.className='sv-lab-liquid-brand';
  const liquidName=document.createElement('span');liquidName.textContent='SEYVEO';
- const liquidSub=document.createElement('span');liquidSub.textContent='';liquidSub.style.display='none';
+ const liquidSub=document.createElement('span');liquidSub.textContent='Sound Lab Signature';
  liquidBrand.append(liquidName,liquidSub);matterPanel.querySelector('.sv-lab-help-heading').append(liquidBrand);
  placeLabBrand();
  const analyserPanel=$('scope').closest('section');
