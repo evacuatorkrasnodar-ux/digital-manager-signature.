@@ -13526,6 +13526,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  });
  function selectLabSetting(id,user){
   const active=settingEntries.find(x=>x.id===id);if(!active)return;
+  labRoot.host.dataset.svLabSetting=id;
   for(const entry of settingEntries){const on=entry===active;entry.panel.hidden=!on;entry.button.setAttribute('aria-pressed',String(on))}
   eqDirty=true;visibleLast=-Infinity;
   if(user){
@@ -16103,6 +16104,21 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  ":host .sv-lab-column section.eq .sv-lab-eq-live>div:first-child{gap:2px}",
  "@media(min-width:850px){:host .sv-lab-column section.eq .sv-lab-acoustic-auto small{min-height:1.35em}:host .sv-lab-column section.eq .sv-lab-improvement-row small{min-height:2.7em}}",
  "@media(max-width:420px){:host .sv-lab-column section.eq #bands .band{padding-bottom:6px!important}}"
+,
+ ":host([data-sv-lab-setting=eq]) .sv-lab-scroll{margin-bottom:var(--sv-lab-dock-clearance)!important;scroll-padding-bottom:12px!important}",
+ ":host([data-sv-lab-setting=eq]) .sv-lab-responsive{padding-bottom:12px!important}",
+ ":host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column{padding-bottom:12px!important;scroll-padding-bottom:12px!important}",
+ ":host .sv-lab-column section.eq .sv-lab-acoustic-auto,:host .sv-lab-column section.eq .sv-lab-eq-live{padding-block:3px!important}",
+ ":host .sv-lab-column section.eq .sv-lab-improvement-row small,:host .sv-lab-column section.eq .sv-lab-acoustic-auto small{min-height:1.35em!important}",
+ ":host .sv-lab-column section.eq .sv-lab-eq-live small{height:2.7em;min-height:2.7em!important;overflow:hidden}",
+ ":host .sv-lab-column section.eq .sv-lab-improvement-heading{padding-top:7px;padding-bottom:2px}",
+ ":host .sv-lab-column section.eq #eqPlot{height:clamp(148px,23vw,182px)!important}",
+ ":host .sv-lab-column section.eq #bands .band{padding-top:8px!important;padding-bottom:7px!important}",
+ ":host .sv-lab-column section.eq #bands .band output{margin:5px 0 3px!important}",
+ ":host .sv-lab-column section.eq .sv-lab-eq-head{min-height:52px}",
+ ":host .sv-lab-column section.eq #bands .knob .sv-dial-ticks{opacity:.82}",
+ ":host .sv-lab-column section.eq #bands .knob .sv-dial-ticks:after{opacity:0!important}",
+ "@media(max-width:420px){:host .sv-lab-column section.eq #eqPlot{height:142px!important}:host .sv-lab-column section.eq #bands .band{padding:7px 3px 5px!important}}"
  ].join('\n');labRoot.append(autoStyle);acousticAutoApply(true);
  // Audio events also work when the studio window is closed; no extra analyser or animation.
  for(const event of ['timeupdate','volumechange','play','pause'])audio.addEventListener(event,()=>{if(ac||isOpen())acousticAutoApply()});
