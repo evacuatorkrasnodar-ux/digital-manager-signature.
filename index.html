@@ -11464,7 +11464,7 @@ garageSelectionHooks.push(()=>{crossoverActive=false;crossoverMode='sum';crossov
 syncCrossover();
 // On-device, opt-in adaptive EQ. Microphone is analysed only, never monitored through speakers.
 const livePanel=document.createElement('section');livePanel.id='carLiveTune';livePanel.style.cssText='margin-top:14px;padding:16px 0;border-top:1px solid #d6dee8';
-livePanel.innerHTML='<style>.sv-live-orb{width:72px;height:72px;margin:12px auto;border:1px solid #b6d2e7;border-radius:50%;background:radial-gradient(circle at 35% 25%,#fff 0%,#dceff6 37%,#b4d7e9 73%,#f6fcff 100%);box-shadow:0 6px 22px #719bb62b;position:relative;transition:box-shadow .45s,transform .45s}.sv-live-orb:after{content:"";position:absolute;inset:23px -13px;border:1px solid #97c4dc;border-radius:50%;transform:rotate(-23deg)}.sv-live-orb[data-active="true"]{animation:svLiveBreathe 3s ease-in-out infinite}@keyframes svLiveBreathe{50%{transform:scale(1.05);box-shadow:0 5px 28px #6ca9d35c}}@media(prefers-reduced-motion:reduce){.sv-live-orb[data-active="true"]{animation:none}}#bands .knob .needle{transition:transform .32s ease}</style><div class="row between"><span class="eyebrow">SEYVEO / ЖИВАЯ НАСТРОЙКА</span><span id="carLiveTuneBadge" class="eyebrow">ОЖИДАНИЕ</span></div><div class="sv-live-orb" id="carLiveTuneOrb" aria-hidden="true"></div><h3 style="text-align:center;margin:8px 0;font-size:16px">Сэйви · Живая настройка</h3><p class="muted" id="carLiveTuneStatus" role="status" style="text-align:center">Анализ музыки и мягкая коррекция частот.</p><div class="row" style="justify-content:center"><button class="primary" id="carLiveAuto" aria-pressed="false">Начать настройку</button><button id="carLiveAccept" disabled>Принять</button><button id="carLiveMic" aria-pressed="false">Слушать салон</button></div><div id="carLiveTuneMeter" style="margin-top:10px;font-size:12px;text-align:center;font-variant-numeric:tabular-nums">Микрофон выключен</div><div id="carLiveAdjust" class="muted" style="text-align:center;margin-top:8px"></div><p class="muted">Автонастройка только ослабляет выраженные частоты (до 3 дБ), громкость не повышает. Микрофон — по разрешению, анализ на устройстве, без записи и передачи звука. Салон оценивается приблизительно; шум, микрофон и аудиомаршрут влияют на результат. Настраивайте на стоянке.</p>';
+livePanel.innerHTML='<style>.sv-live-orb{width:72px;height:72px;margin:12px auto;border:1px solid #b6d2e7;border-radius:50%;background:radial-gradient(circle at 35% 25%,#fff 0%,#dceff6 37%,#b4d7e9 73%,#f6fcff 100%);box-shadow:0 6px 22px #719bb62b;position:relative;transition:box-shadow .45s,transform .45s}.sv-live-orb:after{content:"";position:absolute;inset:23px -13px;border:1px solid #97c4dc;border-radius:50%;transform:rotate(-23deg)}.sv-live-orb[data-active="true"]{animation:svLiveBreathe 3s ease-in-out infinite}@keyframes svLiveBreathe{50%{transform:scale(1.05);box-shadow:0 5px 28px #6ca9d35c}}@media(prefers-reduced-motion:reduce){.sv-live-orb[data-active="true"]{animation:none}}#bands .knob .needle{transition:transform .32s ease}</style><div class="row between"><span class="eyebrow">SEYVEO / ЖИВАЯ НАСТРОЙКА</span><span id="carLiveTuneBadge" class="eyebrow">ОЖИДАНИЕ</span></div><div class="sv-live-orb" id="carLiveTuneOrb" aria-hidden="true"></div><h3 style="text-align:center;margin:8px 0;font-size:16px">Сэйви · Живая настройка</h3><p class="muted" id="carLiveTuneStatus" role="status" style="text-align:center">Анализ музыки и мягкая коррекция частот.</p><div class="row" style="justify-content:center"><button class="primary" id="carLiveAuto" aria-pressed="false">Начать настройку</button><button id="carLiveAccept" disabled>Принять</button><button id="carLiveMic" aria-pressed="false">Слушать салон</button></div><div id="carLiveTuneMeter" style="margin-top:10px;font-size:12px;text-align:center;font-variant-numeric:tabular-nums">Микрофон выключен</div><div id="carLiveAdjust" class="muted" style="text-align:center;margin-top:8px"></div><p class="muted">Живая настройка плавно выравнивает ручной EQ и ослабляет выраженные частоты (до 3 дБ от нейтрального EQ). Output остаётся под вашим контролем. Микрофон — по разрешению, анализ на устройстве, без записи и передачи звука. Салон оценивается приблизительно; шум, микрофон и аудиомаршрут влияют на результат. Настраивайте на стоянке.</p>';
 crossPanel.after(livePanel);livePanel.hidden=carView==='3d';
 function liveUI(msg){
  $('carLiveAuto').setAttribute('aria-pressed',String(liveAuto));$('carLiveAuto').textContent=liveAuto?'Остановить':'Начать настройку';
@@ -11487,7 +11487,7 @@ function stopLiveAuto(keep){
 }
 $('carLiveAuto').onclick=()=>{
  cancelTastePreview();if(roomTest){liveUI('Сначала завершите акустическое измерение.');return}if(liveAuto){stopLiveAuto(false);return}
- cancelVoiceMotion();liveBase=values.slice();liveAuto=true;liveStarted=performance.now();liveLast=0;liveRoomTrend=null;bypass=false;protect=true;apply();liveUI('Включите музыку. Сэйви начнёт анализ.');
+ cancelVoiceMotion();liveBase=values.slice();liveAuto=true;liveStarted=performance.now();liveLast=0;liveRoomTrend=null;bypass=false;protect=true;apply();liveUI('Сэйви принимает управление EQ. Включите музыку для настройки.');
 };
 $('carLiveAccept').onclick=()=>stopLiveAuto(true);
 $('carLiveMic').onclick=async()=>{
@@ -11547,13 +11547,22 @@ function reportAcousticContext(){
  const [bass,high]=contextCuts(acousticContext,intelligenceSnapshot?.personalEq);
  voiceStatus('Сэйви: '+acousticContextLabel(acousticContext)+'. Целевая цифровая коррекция низких до '+bass.toFixed(1)+' дБ, высоких до '+high.toFixed(1)+' дБ'+(intelligenceSnapshot?.personalEq?' с учётом вашего EQ.':'.')+' Это оценка спектра записи, не жанр и не измерение помещения. Output не меняется.');
 }
+// Explicit Live EQ takes control from a neutral reference; liveBase is the undo snapshot.
+function moveLiveEq(target,fast){
+ values=values.map((v,i)=>{const delta=target[i]-v,limit=fast?.8:.12;return Math.abs(delta)<=limit?target[i]:v+clamp(delta,-limit,limit)});
+ controls.filter(c=>c.id.startsWith('eq')).forEach(c=>c.sync());apply();
+}
 function liveTick(t,data){
  if(!liveAuto||t-liveLast<350)return;liveLast=t;
  if(bypass){resetAcousticContext();liveUI('A/B · исходный звук. Настройка на паузе.');return}
- if(!data||!liveSource||Math.max(data.lp,data.rp)<.008){resetAcousticContext();liveRoomTrend=null;liveUI('Ожидаю музыку…');return}
+ if(!data||!liveSource){resetAcousticContext();liveRoomTrend=null;liveUI('Ожидаю музыку…');return}
+ // Read the original signal, not the attenuated post-EQ output.
+ if(intelligenceActive&&Math.max(data.lp,data.rp)<.008){resetAcousticContext();liveRoomTrend=null;liveUI('Ожидаю музыку…');return}
  if(!liveSourceBins)liveSourceBins=new Float32Array(liveSource.frequencyBinCount);
  const src=liveBands(liveSource,liveSourceBins);
- if(src[1]<-85){resetAcousticContext();liveUI('Нужен устойчивый музыкальный сигнал.');return}
+ if(src[1]<-85){resetAcousticContext();liveRoomTrend=null;
+  if(!intelligenceActive&&values.some(v=>Math.abs(v)>.001))moveLiveEq(Array(10).fill(0),true);
+  liveUI('Нужен устойчивый музыкальный сигнал.');return}
  if(intelligenceActive)acousticContext=contextStep(acousticContext,src,t);
  let room=[0,0],micReady=false;
  if(liveMicAnalyser){
@@ -11568,12 +11577,17 @@ function liveTick(t,data){
    if(liveRoomTrend.n>=12){room=liveRoomTrend.v.map(v=>clamp((v-8)*.10,0,1.25));micReady=true}
   }else liveRoomTrend=null;
  }
- if(t-liveStarted<2500){liveUI('Слушаю… собираю данные.');return}
+ if(t-liveStarted<2500){
+  if(!intelligenceActive)moveLiveEq(Array(10).fill(0),true);
+  liveUI(intelligenceActive?'Слушаю… собираю данные.':'Слушаю · плавно выравниваю EQ');return
+ }
  const [bass,high]=intelligenceActive?contextCuts(acousticContext,intelligenceSnapshot?.personalEq):[clamp((src[0]-src[1]-13)*.11,0,2),clamp((src[2]-src[1]-3)*.14,0,2)];
  const trims=[.8,1,.65,.15,0,0,0,.25,.8,1].map((w,i)=>w*clamp(i<4?bass+room[0]:high+room[1],0,intelligenceActive?1.5:3));
- values=values.map((v,i)=>{const target=clamp(liveBase[i]-trims[i],-12,12);return v+clamp(target-v,-.12,.12)});
- controls.filter(c=>c.id.startsWith('eq')).forEach(c=>c.sync());apply();
- $('carLiveAdjust').textContent='Низкие: −'+Math.max(0,liveBase[1]-values[1]).toFixed(1)+' дБ · Высокие: −'+Math.max(0,liveBase[9]-values[9]).toFixed(1)+' дБ';
+ const reference=intelligenceActive?liveBase:Array(10).fill(0);
+ const target=reference.map((v,i)=>clamp(v-trims[i],-12,12));
+ const settling=!intelligenceActive&&values.some((v,i)=>Math.abs(v-target[i])>1.2);
+ moveLiveEq(target,settling);
+ $('carLiveAdjust').textContent='Низкие: '+signed(Math.round((values[1]-reference[1])*10)/10)+' · Высокие: '+signed(Math.round((values[9]-reference[9])*10)/10);
  liveUI(micReady?'Мягкая коррекция · музыка и оценка помещения':liveMic?'Слушаю окружающий звук · проверяю сигнал':'Мягкая коррекция · анализ музыки');
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopLiveMic()});
@@ -15732,7 +15746,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  $('eqPlot').before(acousticAutoUi);
  const eqLiveBar=document.createElement('div');eqLiveBar.className='sv-lab-eq-live';const eqLiveCopy=document.createElement('div'),eqLiveName=document.createElement('strong'),eqLiveStatus=document.createElement('small');eqLiveName.textContent='Сэйви · Живая настройка EQ';eqLiveStatus.id='svLabEqLiveStatus';eqLiveStatus.setAttribute('role','status');eqLiveCopy.append(eqLiveName,eqLiveStatus);
  const eqLiveActions=document.createElement('div');eqLiveActions.className='sv-lab-eq-live-actions';const eqLiveToggle=document.createElement('button'),eqLiveAccept=document.createElement('button');eqLiveToggle.id='svLabEqLiveToggle';eqLiveToggle.type=eqLiveAccept.type='button';eqLiveAccept.textContent='Принять';eqLiveToggle.onclick=()=>{if(roomTest)return;if(bypass&&liveAuto){bypass=false;apply();liveUI();return}if(!liveAuto)clearVoiceComparison();$('carLiveAuto').click();syncEqLiveControl()};eqLiveAccept.onclick=()=>{if(!liveAuto)return;stopLiveAuto(true);saveStudioProfile();syncEqLiveControl()};eqLiveActions.append(eqLiveToggle,eqLiveAccept);eqLiveBar.append(eqLiveCopy,eqLiveActions);$('eqPlot').before(eqLiveBar);
- function syncEqLiveControl(){const b=$('svLabEqLiveToggle');if(!b)return;const active=liveAuto&&!bypass;b.textContent=liveAuto?(bypass?'Продолжить':'Остановить'):'Настроить';b.setAttribute('aria-pressed',String(active));b.disabled=!!roomTest;eqLiveAccept.hidden=!liveAuto;eqLiveAccept.disabled=!!roomTest||bypass;const playing=studioSignalActive();eqLiveStatus.textContent=roomTest?'Идёт измерение':bypass?'A/B · обработка отключена':liveAuto?(playing?$('carLiveTuneStatus').textContent:'Включите музыку · настройка ожидает сигнал'):'Автоматически двигает регуляторы на основе музыки';}
+ function syncEqLiveControl(){const b=$('svLabEqLiveToggle');if(!b)return;const active=liveAuto&&!bypass;b.textContent=liveAuto?(bypass?'Продолжить':'Остановить'):'Настроить';b.setAttribute('aria-pressed',String(active));b.disabled=!!roomTest;eqLiveAccept.hidden=!liveAuto;eqLiveAccept.disabled=!!roomTest||bypass;const playing=studioSignalActive();eqLiveStatus.textContent=roomTest?'Идёт измерение':bypass?'A/B · обработка отключена':liveAuto?(playing?$('carLiveTuneStatus').textContent:'Включите музыку · настройка ожидает сигнал'):'Плавно выравнивает ручной EQ и корректирует частоты по музыке';}
  syncEqLiveControl();
  const autoStyle=document.createElement('style');autoStyle.textContent=[
  '.sv-lab-acoustic-auto{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;margin:6px 0;border-bottom:1px solid rgba(135,154,168,.16)}',
