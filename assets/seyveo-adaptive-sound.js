@@ -47,10 +47,14 @@
   const graphRequired=!!(ios||bridge?.needsGraph);
   const graphActive=()=>!!bridge?.active?.();
   const gainAvailable=()=>graphRequired?!!bridge?.active?.():true;
-  let pure=false;try{pure=w.localStorage.getItem(key)==='pure'}catch{}
+  const studioKey='seyveo-soundlab-source-normalization-v1';
+  let musicPure=false,studioPure=true;try{musicPure=w.localStorage.getItem(key)==='pure';studioPure=w.localStorage.getItem(studioKey)!=='adaptive'}catch{}
+  const scope=()=>bridge?.studioMode?.()?'studio':'music';let activeScope=scope(),pure=activeScope==='studio'?studioPure:musicPure;
   let base=audio.volume,fade=1,factor=1,expected=audio.volume,lastFile=null,phase='idle',result=null,generation=0,busy=false,pending=false,ramp=0;
   let transport=1,transportRamp=0,transportEpoch=0,pausing=false,startPending=false,graphEnvelope=false,fadeStarts=0,fadePauses=0;
-  let voiceDuck=1,voiceRamp=0,mixGain=1,handoff=false;
+  let voiceDuck=1,voiceRamp=0,mixGain=1,handoff=false,lastStartAt=-Infinity;
+  const startupDelay=ios?8000:3000;
+  const startupBusy=()=>audio.paused||handoff||now()-lastStartAt<startupDelay;
   const cache=new WeakMap(),profiles=new WeakMap(),observed=new WeakSet(),observedFull=new WeakSet();
   const analysis=w.SEYVEO_AUDIO_ANALYSIS;
   const memory=w.navigator.deviceMemory||4;
@@ -106,7 +110,7 @@
    return data;
   }
   async function prepareProfile(selected,duration){
-   if(ios&&audio.currentTime<8)return;
+   if(startupBusy())return;
    if(pure||!gainAvailable()||!Offline||profileBusy||busy||bridge?.isDecoding?.()||d.hidden||!selected||(cache.has(selected)&&!needsUpgrade(cache.get(selected),duration))||selected.size>MAX_BYTES||(Number.isFinite(duration)&&duration>MAX_SECONDS))return;
    profileBusy=true;const version=generation;
    const valid=()=>!pure&&!d.hidden&&(generation===version||file()===selected);
@@ -116,7 +120,7 @@
   }
   const file=()=>w.SEYVEO_MUSIC?.rhythmFile?.()||null;
   const emit=()=>d.dispatchEvent(new w.CustomEvent('seyveo:adaptive-sound'));
-  const state=()=>({pure,phase,gain:factor,attenuationDb:result?Math.round(20*Math.log10(result.gain)*10)/10:null,sampled:!!result?.sampled,lufs:result?.lufs??null,rmsDb:result?.rmsDb??null,analysisMode:result?.analysisMode??null,peakDb:result?.peakDb??null,truePeakDb:result?.truePeakDb??null,truePeakCeiling:result?.truePeakCeiling??null,truePeakRate:result?.truePeakRate??null,truePeakExtraDb:result?.truePeakExtraDb??null,method:result?.method??null,supported:gainAvailable()&&!!Offline,gainAvailable:gainAvailable(),mixAvailable:gainAvailable()&&(!(graphRequired||graphActive())||!!bridge?.ready?.()),graph:!!bridge?.active?.()});
+  const state=()=>({pure,musicPure,studioPure,scope:activeScope,phase,gain:factor,attenuationDb:result?Math.round(20*Math.log10(result.gain)*10)/10:null,sampled:!!result?.sampled,lufs:result?.lufs??null,rmsDb:result?.rmsDb??null,analysisMode:result?.analysisMode??null,peakDb:result?.peakDb??null,truePeakDb:result?.truePeakDb??null,truePeakCeiling:result?.truePeakCeiling??null,truePeakRate:result?.truePeakRate??null,truePeakExtraDb:result?.truePeakExtraDb??null,method:result?.method??null,supported:gainAvailable()&&!!Offline,gainAvailable:gainAvailable(),mixAvailable:gainAvailable()&&(!(graphRequired||graphActive())||!!bridge?.ready?.()),graph:!!bridge?.active?.()});
   function apply(){
    if(!gainAvailable())return false;
    const target=clamp(base*factor*fade*transport*voiceDuck*mixGain);
@@ -137,7 +141,7 @@
   }
   function setMixGain(v){if(!Number.isFinite(v)||!gainAvailable())return false;mixGain=clamp(v);return apply()}
   function beginHandoff(){handoff=true;return setMixGain(0)}
-  function endHandoff(){handoff=false}
+  function endHandoff(){if(handoff)lastStartAt=now();handoff=false}
   function mixLevel(){return clamp(base*fade*voiceDuck*transport)}
   function setBaseVolume(v){if(!Number.isFinite(v)||!gainAvailable())return false;base=clamp(v);return apply()}
   function setFade(v){if(!Number.isFinite(v)||!gainAvailable())return false;fade=clamp(v);return apply()}
@@ -196,7 +200,7 @@
    cancelTransport();pausing=true;
    rampTransport(0,ios?480:320,()=>{pausing=false;audio.pause();transport=0;apply();done?.()});
   }
-  audio.addEventListener('playing',beginFadeIn);
+  audio.addEventListener('playing',()=>{lastStartAt=now();beginFadeIn()});
   audio.addEventListener('pause',()=>{
    if(!audio.paused||handoff)return;
    cancelTransport();transport=0;apply();
@@ -225,7 +229,7 @@
    const cached=cache.get(selected);
    if(cached!==undefined&&!needsUpgrade(cached,audio.duration)){perf.cacheHits++;finish(cached,selected,version);return}
    // Defer new decoding, not cached correction, during track startup.
-   if(ios&&audio.currentTime<8){pending=true;return}
+   if(startupBusy()){pending=true;return}
    busy=true;phase='analysing';emit();
    let data=null;
    try{
@@ -247,19 +251,22 @@
    emit();
   }
   function sync(force=false){
-   const selected=file();
-   if(force||selected!==lastFile){
+   const selected=file(),nextScope=scope(),scopeChanged=nextScope!==activeScope,previousPure=pure;
+   activeScope=nextScope;pure=activeScope==='studio'?studioPure:musicPure;
+   const sameSource=selected===lastFile,modeChanged=sameSource&&(scopeChanged||previousPure!==pure);
+   if(force||!sameSource||modeChanged){
     lastFile=selected;generation++;result=null;
     const cached=selected&&!pure?cache.get(selected):undefined;
-    if(cached&&gainAvailable()){perf.cacheHits++;if(cached.analysisMode==='duration-unknown'&&Number.isFinite(audio.duration)&&!canFull(audio.duration)){cached.analysisMode=policy.tier()==='economy'?'mobile-fast':'duration-limit'}result=cached;phase=needsUpgrade(cached,audio.duration)?'waiting':'active';changeGain(cached.gain)}
-    else{changeGain(1);phase=pure?'pure':!selected?'idle':!gainAvailable()||!Offline?'unsupported':cached===null?'limited':'waiting'}
+    if(cached&&gainAvailable()){perf.cacheHits++;if(cached.analysisMode==='duration-unknown'&&Number.isFinite(audio.duration)&&!canFull(audio.duration)){cached.analysisMode=policy.tier()==='economy'?'mobile-fast':'duration-limit'}result=cached;phase=needsUpgrade(cached,audio.duration)?'waiting':'active';changeGain(cached.gain,modeChanged)}
+    else{changeGain(1,modeChanged);phase=pure?'pure':!selected?'idle':!gainAvailable()||!Offline?'unsupported':cached===null?'limited':'waiting'}
     emit();
    }
    if((phase==='waiting'||(phase==='active'&&needsUpgrade(result,audio.duration)))&&Number.isFinite(audio.duration)&&audio.duration>0)analyse();
   }
-  function setPure(value){
-   pure=!!value;try{w.localStorage.setItem(key,pure?'pure':'adaptive')}catch{}
-   sync(true);return state();
+  function setPure(value,targetScope=scope()){
+   const studio=targetScope==='studio';if(studio)studioPure=!!value;else musicPure=!!value;
+   try{w.localStorage.setItem(studio?studioKey:key,value?'pure':'adaptive')}catch{}
+   if(targetScope===scope())sync();else emit();return state();
   }
   // Duck only during actual application speech, not microphone permission or
   // unrelated system events. Restore the user's base volume after speech.
@@ -280,7 +287,7 @@
   d.addEventListener('seyveo:mix-buffer-ready',()=>sync());
   audio.addEventListener('loadedmetadata',()=>sync());
   audio.addEventListener('playing',()=>sync());
-  audio.addEventListener('timeupdate',()=>{if(pending&&!busy&&!profileBusy&&!d.hidden&&audio.currentTime>=8){pending=false;sync()}});
+  audio.addEventListener('timeupdate',()=>{if(pending&&!busy&&!profileBusy&&!d.hidden&&!startupBusy()){pending=false;sync()}});
   d.addEventListener('visibilitychange',()=>{if(!d.hidden)sync()});
   w.SEYVEO_ADAPTIVE_SOUND=Object.freeze({state,setPure,baseVolume:()=>base,profileFor,prepareProfile,gainFor,peakFor,isAnalysisBusy:()=>busy||profileBusy,syncSource:()=>sync(),setBaseVolume,setMixGain,beginHandoff,endHandoff,mixLevel,setFade,setVoiceDuck,playSmooth,pauseSmooth,resetTransportForSource,isPausing:()=>pausing,diagnostics:()=>({transport,pausing,startPending,voiceDuck,fadeStarts,fadePauses,graphEnvelope,analysisLimit:policy.limit(),fastMobile:policy.tier()==='economy',qualityTier:policy.tier(),qualityPasses:policy.passes(),performance:{...perf,stage:analysisStage,budgetMs,busy:busy||profileBusy},profile:lastFile?profiles.get(lastFile)||null:null})});
   sync(true);
