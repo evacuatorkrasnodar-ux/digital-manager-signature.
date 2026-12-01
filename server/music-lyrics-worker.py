@@ -2,6 +2,7 @@
 import json
 import os
 import sys
+import subprocess
 from pathlib import Path
 
 os.environ["HF_HUB_OFFLINE"] = "1"
@@ -53,7 +54,23 @@ def separate_vocals(path, decode_audio):
             return None
         return (output / max(peak, .1)).numpy()
 
+def separate_to_file(path, destination):
+    # A short-lived process owns all Torch allocations. Its exit releases
+    # native memory before Whisper is instantiated in the parent.
+    try:
+        import numpy as np
+        from faster_whisper.audio import decode_audio
+        vocals = separate_vocals(path, decode_audio)
+        if vocals is None:
+            return 7
+        np.save(destination, vocals, allow_pickle=False)
+        return 0
+    except Exception:
+        return 6
+
 def main():
+    if len(sys.argv) == 4 and sys.argv[1] == "--separate":
+        return separate_to_file(sys.argv[2], sys.argv[3])
     if len(sys.argv) != 3 or sys.argv[2] not in {"tiny", "base", "small", "medium"}:
         respond(error="bad-audio")
         return 2
@@ -75,14 +92,6 @@ def main():
     except Exception:
         respond(error="bad-audio")
         return 4
-    progress("loading")
-    try:
-        # Keep CPU resources free for the UI and audio playback.
-        model = WhisperModel(model_name, device="cpu", compute_type="int8",
-                             cpu_threads=3, num_workers=1, local_files_only=True)
-    except Exception:
-        respond(error="model-unavailable")
-        return 5
     try:
         mix = decode_audio(path, sampling_rate=16000)
         audio = mix
@@ -92,13 +101,31 @@ def main():
             progress("separating", 0)
             attempted = True
             try:
-                vocals = separate_vocals(path, decode_audio)
-                if vocals is not None and abs(len(vocals) - len(mix)) <= 1600:
-                    audio = vocals
-                    separated = True
+                import numpy as np
+                destination = Path(path).with_name("vocals.npy")
+                result = subprocess.run(
+                    [sys.executable, str(Path(__file__).resolve()), "--separate",
+                     path, str(destination)],
+                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                    check=False,
+                )
+                if result.returncode == 0:
+                    vocals = np.load(destination, allow_pickle=False)
+                    if vocals.ndim == 1 and abs(len(vocals) - len(mix)) <= 1600:
+                        audio = vocals
+                        separated = True
+                destination.unlink(missing_ok=True)
             except Exception:
                 # The standard engine stays usable if the optional model fails.
                 pass
+        progress("loading", 35 if attempted else 0)
+        try:
+            # Load only after the separation process has exited.
+            model = WhisperModel(model_name, device="cpu", compute_type="int8",
+                                 cpu_threads=3, num_workers=1, local_files_only=True)
+        except Exception:
+            respond(error="model-unavailable")
+            return 5
         progress("decoding", 35 if attempted else 0)
         duration = min(duration, len(mix) / 16000)
         lines = []
