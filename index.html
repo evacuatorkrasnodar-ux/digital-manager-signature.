@@ -1659,7 +1659,7 @@ html[data-theme="light"]:not(.sv-music-player-open) #svSmartMusicSheet[data-musi
     <button id="svAdaptiveQuick" type="button" tabindex="-1" aria-expanded="false" aria-label="Adaptive Sound. Сведения о звучании"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M6 10v4m3-7v10m3-12v14m3-12v10m3-7v4"/></svg><span><strong id="svAdaptiveQuickName">Adaptive Sound</strong><small id="svAdaptiveQuickQuality"></small><small id="svAdaptiveQuickState">Автоматический режим</small></span></button>
     <button id="svAdaptiveQuickInfo" type="button" aria-label="О технологии звучания" title="О технологии звучания"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><circle cx="12" cy="7.5" r=".7" fill="currentColor" stroke="none"/></svg></button>
    </div>
-<button id="svMusicRecognizeQuick" type="button" aria-label="Распознать музыку" title="Распознать музыку"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4M6.6 7.5v9M10.2 3.8v16.4M13.8 7v10M17.4 5.5v13M21 10v4"/></svg></button>
+
    <button id="sayviMusicMinimize" class="sv-music-minimize" type="button" aria-label="Свернуть музыку и вернуться в предыдущий раздел; воспроизведение продолжится, если разрешит система" title="Свернуть плеер"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 9 7 7 7-7"/></svg><span class="sv-player-close-handle" aria-hidden="true"></span></button>
   </header>
  <section id="svMusicHome" class="sv-music-browse-panel" hidden aria-labelledby="svMusicHomeTitle">
@@ -1814,7 +1814,7 @@ html[data-theme="light"]:not(.sv-music-player-open) #svSmartMusicSheet[data-musi
   
   
  <button type="button" id="svNowKaraoke" aria-label="Текст песни и караоке" aria-pressed="false" aria-controls="svInlineKaraoke" title="Текст песни"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.8h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-7.5L6 21v-3.2H5a2 2 0 0 1-2-2v-10a2 2 0 0 1 2-2Z"/><path fill="currentColor" stroke="none" d="M7.3 8h3.8v3.2c0 1.9-1 3-2.8 3.6l-.6-1.1c1-.4 1.5-1 1.5-1.8H7.3Zm5.6 0h3.8v3.2c0 1.9-1 3-2.8 3.6l-.6-1.1c1-.4 1.5-1 1.5-1.8h-1.9Z"/></svg></button>
-<button type="button" id="svNowOutput" aria-label="Устройство воспроизведения" title="Устройство воспроизведения" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.2 18.1a9.1 9.1 0 1 1 13.6 0M7.4 15.9a6 6 0 1 1 9.2 0M9.6 13.7a3 3 0 1 1 4.8 0"/><path fill="currentColor" stroke="none" d="M12 14.8 5.7 22h12.6Z"/></svg></button>
+<button id="svMusicRecognizeQuick" type="button" aria-label="Распознать музыку" title="Распознать музыку"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4M6.6 7.5v9M10.2 3.8v16.4M13.8 7v10M17.4 5.5v13M21 10v4"/></svg></button>
 <button type="button" id="svNowQueue" aria-label="Очередь воспроизведения" title="Очередь"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16M4 10h16M4 15h8M4 20h8m4-6 4.5 3-4.5 3z"/></svg></button>
 <button type="button" id="svNowRadioMore" class="sv-radio-only-tool" aria-label="Другие действия" aria-expanded="false" aria-controls="svNowMenu" title="Ещё"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="4.5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="19.5" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg></button>
  </div>
@@ -8222,7 +8222,7 @@ html.sv-music-screen body #sayviMusicPage :is(#sayviMusicSourcesPanel,#sayviMusi
 </style>
 <style id="svNowFinePolish">
 /* Optical alignment only: retain the original 44px hit areas and row positions. */
-#sayviMusicPage[data-music-view="player"] .sv-now-tools > :is(#svNowKaraoke,#svNowOutput,#svNowQueue) > svg{width:21px!important;height:21px!important;flex-basis:21px;stroke-width:1.75!important;stroke-linecap:round;stroke-linejoin:round}
+#sayviMusicPage[data-music-view="player"] .sv-now-tools > :is(#svNowKaraoke,#svMusicRecognizeQuick,#svNowQueue) > svg{width:21px!important;height:21px!important;flex-basis:21px;stroke-width:1.75!important;stroke-linecap:round;stroke-linejoin:round}
 #sayviMusicPage[data-music-view="player"] .sv-now-tools > button{
  color:rgba(249,250,252,.90)!important;
 }
@@ -8621,8 +8621,8 @@ html:root body #sayviMusicPage[data-music-view="radio"] #svRadioSearchOpen{displ
 #sayviMusicPage .sv-now-fallback>svg{transition:opacity .2s ease}
 /* Quick recognition: only on the player; preserve both 44px header targets. */
 #sayviMusicPage #svMusicRecognizeQuick{display:none!important}
-html:root.sv-music-player-open #sayviMusicPage[data-music-view="player"] #svMusicRecognizeQuick{
- display:grid!important;place-items:center;flex:0 0 44px!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;padding:0!important;margin:0 4px 0 0!important;border:0!important;border-radius:50%;background:transparent!important;box-shadow:none!important;transform:none!important;color:#f7fbff!important;-webkit-tap-highlight-color:transparent;
+html:root.sv-music-player-open #sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player) > .sv-now-tools #svMusicRecognizeQuick{
+ display:grid!important;place-items:center;flex:0 0 44px!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;padding:0!important;margin:0!important;border:0!important;border-radius:50%;background:transparent!important;box-shadow:none!important;transform:none!important;color:inherit;-webkit-tap-highlight-color:transparent;
 }
 #sayviMusicPage #svMusicRecognizeQuick svg{display:block;width:24px;height:24px;stroke-width:1.5}
 #sayviMusicPage #svMusicRecognizeQuick:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
@@ -10524,7 +10524,7 @@ html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:no
 #sayviMusicPage #svNowOutput[hidden],#sayviMusicPage #svNowVolumeRow[hidden]{display:none!important}
 html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] #svNowCornerActions{display:none!important}
 #sayviMusicPage #svMusicRecognizeQuick{display:none!important}
-html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player) > .sv-music-head #svMusicRecognizeQuick{display:grid!important;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:0;background:transparent!important;color:rgba(249,250,252,.8)!important;border:0!important;box-shadow:none!important}
+html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player) > .sv-now-tools #svMusicRecognizeQuick{display:grid!important;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:0;background:transparent!important;border:0!important;box-shadow:none!important}
 #sayviMusicPage #svMusicRecognizeQuick svg{width:22px;height:22px}
 #sayviMusicPage #svNowVolumeRow{display:none}
 html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player) #svNowVolumeRow:not([hidden]){display:flex;align-items:center;gap:10px;width:var(--sv-music-art-size);max-width:100%;margin:8px auto 0;color:rgba(249,250,252,.65)}
@@ -10631,7 +10631,7 @@ html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:no
  width:var(--sv-music-art-size)!important;max-width:100%;box-sizing:border-box;justify-content:space-between!important;padding-inline:clamp(22px,6vw,36px)!important;
 }
 html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player) #svNowVolumeRow[hidden] + .sv-now-tools{margin:clamp(18px,4dvh,34px) auto 8px!important;padding-top:0!important}
-html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player) .sv-now-tools #svNowOutput[hidden]~#svNowQueue{margin-left:auto!important}
+html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player) .sv-now-tools #svMusicRecognizeQuick{margin:0!important}
 html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player) .sv-now-tools #svNowKaraoke[aria-pressed="true"]{color:#bce5ef!important}
 /* Compact, stable metadata budget: still reserve room for a two-line title. */
 html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player) > .sv-music-track-bar{
@@ -10690,7 +10690,7 @@ html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] #s
 @media(prefers-reduced-motion:reduce){
  html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] #sayviMusicMinimize{transition:none!important}
 }
-html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] #svMusicRecognizeQuick{margin-left:auto!important}
+html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"].sv-music-radio-player #svMusicRecognizeQuick{display:none!important}
 #svMusicPodcasts.sv-podcast-full-open #svPodcastCollapse{top:env(safe-area-inset-top,0px);left:50%;right:auto;transform:translateX(-50%);width:64px;height:44px}
 </style>
 <script>
