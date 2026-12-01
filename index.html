@@ -12513,7 +12513,23 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   queueButton.setAttribute('aria-expanded',String(!queuePane.hidden));volumeButton.setAttribute('aria-expanded',String(!volumePane.hidden));
   if(!volumePane.hidden)syncPlayerVolume();eqDirty=true;visibleLast=-Infinity;
  }
+ let labQueueCloseTimer=0;
+ function cancelLabQueueDismiss(){
+  if(labQueueCloseTimer)clearTimeout(labQueueCloseTimer);labQueueCloseTimer=0;
+  playerExtra.removeEventListener('animationend',onLabQueueExit);playerExtra.classList.remove('sv-lab-queue-dismissing');
+ }
+ function onLabQueueExit(e){if(e.target===playerExtra&&e.animationName==='svLabQueueExit')finishLabQueueDismiss()}
+ function finishLabQueueDismiss(){closePlayerExtra(true)}
+ function dismissLabQueue(){
+  if(playerExtra.hidden)return;
+  if(queuePane.hidden||document.hidden||window.matchMedia('(prefers-reduced-motion: reduce)').matches){closePlayerExtra(true);return}
+  if(labQueueCloseTimer)return;
+  playerExtra.addEventListener('animationend',onLabQueueExit);
+  playerExtra.classList.add('sv-lab-queue-dismissing');
+  labQueueCloseTimer=setTimeout(finishLabQueueDismiss,300);
+ }
  function closePlayerExtra(restoreFocus=false){
+  cancelLabQueueDismiss();
   const opener=!queuePane.hidden?queueButton:volumeButton;
   queuePane.hidden=true;volumePane.hidden=true;syncPlayerExtra();
   if(restoreFocus)opener.focus({preventScroll:true});
@@ -12523,8 +12539,8 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
    volumePane.hidden=!volumePane.hidden;syncPlayerExtra();return;
   }
   const target=which==='queue'?queuePane:volumePane,opening=target.hidden;
-  if(!opening){closePlayerExtra();return}
-  closeAssistantSheet();
+  if(!opening){if(which==='queue')dismissLabQueue();else closePlayerExtra();return}
+  cancelLabQueueDismiss();closeAssistantSheet();
   if(which==='queue')refreshLabLibrary();
   queuePane.hidden=which!=='queue';volumePane.hidden=which!=='volume';syncPlayerExtra();
  }
@@ -13447,7 +13463,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  bottomStack.before(playerExtra);
  const queueHead=document.createElement('div');queueHead.className='sv-lab-queue-head';
  const queueClose=labPlayerButton('Закрыть очередь','<path d="m6 9 6 6 6-6"/>');
- queueClose.classList.add('sv-lab-queue-close');queueClose.onclick=()=>closePlayerExtra(true);
+ queueClose.classList.add('sv-lab-queue-close');queueClose.onclick=()=>dismissLabQueue();
  queueHead.append(queueTitle,queueClose);queuePane.prepend(queueHead);
  queuePane.append(labMoreActions,queueList);
  const volumeClose=labPlayerButton('Закрыть управление громкостью','<path d="m6 9 6 6 6-6"/>');
@@ -13462,10 +13478,10 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   position:absolute;z-index:25;right:max(12px,env(safe-area-inset-right));bottom:calc(var(--sv-lab-dock-clearance) + 2px);
   width:min(440px,calc(100% - 24px));max-height:calc(100% - var(--sv-lab-header-clearance) - var(--sv-lab-dock-clearance) - 12px);
   display:flex;flex-direction:column;min-height:0;gap:4px;padding:8px 12px 10px!important;box-sizing:border-box;
-  background:rgba(249,250,252,.96)!important;border:var(--sv-silver-dock-edge)!important;border-radius:26px;
-  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+  background:rgb(var(--sv-lab-queue-rgb,34,42,46))!important;border:var(--sv-silver-dock-edge)!important;border-radius:26px;
+  transition:background-color .45s linear;
   box-shadow:0 6px 24px rgba(30,40,52,.12);overflow:auto;overscroll-behavior:contain;pointer-events:auto;
-  scrollbar-width:none!important;-ms-overflow-style:none;transform-origin:bottom right;animation:svLabQueueEnter .22s cubic-bezier(.2,.8,.2,1) both;
+  scrollbar-width:none!important;-ms-overflow-style:none;transform-origin:bottom right;animation:svLabQueueEnter .36s var(--sv-sheet-enter-ease,cubic-bezier(.22,.7,.25,1)) both;
  }
  .sv-lab-floating-queue[hidden],.sv-lab-floating-queue [hidden]{display:none!important}
  .sv-lab-floating-queue::-webkit-scrollbar,.sv-lab-floating-queue .sv-lab-player-list::-webkit-scrollbar{display:none!important;width:0;height:0}
@@ -13500,9 +13516,39 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  .sv-lab-floating-queue .sv-lab-player-queue:not([hidden])+.sv-lab-player-volume{border-top:1px solid rgba(130,145,160,.18)}
  .sv-lab-floating-queue .sv-lab-player-queue:not([hidden])+.sv-lab-player-volume .sv-lab-volume-close{display:none!important}
  @media(max-width:767px){.sv-lab-floating-queue{right:max(6px,env(safe-area-inset-right));left:max(6px,env(safe-area-inset-left));width:auto;max-width:none}}
- @keyframes svLabQueueEnter{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
- @media(prefers-reduced-motion:reduce){.sv-lab-floating-queue{animation:none}}
+ @supports ((-webkit-backdrop-filter:blur(20px)) or (backdrop-filter:blur(20px))){
+  .sv-lab-floating-queue{background:rgba(var(--sv-lab-queue-rgb,34,42,46),.76)!important;-webkit-backdrop-filter:blur(24px) saturate(120%);backdrop-filter:blur(24px) saturate(120%)}
+ }
+ @keyframes svLabQueueEnter{from{opacity:0}to{opacity:1}}
+ @keyframes svLabQueueExit{from{opacity:1}to{opacity:0}}
+ @supports (translate:0 1px){
+  @keyframes svLabQueueEnter{from{opacity:0;translate:0 34px}to{opacity:1;translate:0 0}}
+  @keyframes svLabQueueExit{from{opacity:1;translate:0 0}to{opacity:0;translate:0 24px}}
+ }
+ .sv-lab-floating-queue.sv-lab-queue-dismissing{animation:svLabQueueExit .23s cubic-bezier(.4,0,.8,.4) both!important;pointer-events:none!important}
+ @media(prefers-reduced-motion:reduce){.sv-lab-floating-queue,.sv-lab-floating-queue.sv-lab-queue-dismissing{animation:none!important;transition:none}}
+ @media(prefers-reduced-transparency:reduce){.sv-lab-floating-queue{background:rgb(var(--sv-lab-queue-rgb,34,42,46))!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
  `;labRoot.append(r35Style);
+ // Use the Music palette algorithm on the Lab's own ambient layers, only while the sheet is open.
+ let labQueuePaletteTimer=0,labQueuePaletteValue='';
+ function paintLabQueuePalette(){
+  if(playerExtra.hidden||document.hidden||!isOpen()){syncLabQueuePalette();return}
+  const colors=[[29,65,68],[37,58,87],[67,44,79],[83,57,38]],neutral=[35,36,41];
+  let rgb=colors[0].slice();
+  Array.from(liquidAmbient.children).forEach((layer,i)=>{
+   const alpha=Math.max(0,Math.min(1,Number(getComputedStyle(layer).opacity)||0));
+   rgb=rgb.map((v,k)=>v*(1-alpha)+colors[i+1][k]*alpha);
+  });
+  const value=rgb.map((v,k)=>Math.round(neutral[k]*.80+v*.20)).join(',');
+  if(value!==labQueuePaletteValue){playerExtra.style.setProperty('--sv-lab-queue-rgb',value);labQueuePaletteValue=value}
+ }
+ function syncLabQueuePalette(){
+  if(!playerExtra.hidden&&!document.hidden&&isOpen()){
+   if(!labQueuePaletteTimer){labQueuePaletteTimer=setInterval(paintLabQueuePalette,400);paintLabQueuePalette()}
+  }else if(labQueuePaletteTimer){clearInterval(labQueuePaletteTimer);labQueuePaletteTimer=0}
+ }
+ new MutationObserver(syncLabQueuePalette).observe(playerExtra,{attributes:true,attributeFilter:['hidden']});
+ document.addEventListener('visibilitychange',syncLabQueuePalette);
  // R36: compact mobile Matter and Garage; the approved mark occupies its own square.
  const r36Style=document.createElement('style');r36Style.textContent=`
  .sv-lab-bottom-dock-row>.sv-lab-sayvi-entry{
@@ -15272,7 +15318,7 @@ function tick(t){
  .sv-lab-top.sv-lab-header-player>.sv-lab-transport,.sv-lab-top.sv-lab-header-player>.sv-lab-header-back,.sv-lab-dock-slot .sv-lab-env-modes,.sv-lab-dock-slot .sv-lab-env-mic,.sv-lab-bottom-dock-row>.sv-lab-settings-dock,.sv-lab-bottom-dock-row>.sv-lab-sayvi-entry{background:var(--sv-silver-dock-face)!important;background-image:var(--sv-silver-dock-glint)!important;border:var(--sv-silver-dock-edge)!important;box-shadow:none!important}
  .sv-lab-dock-slot .sv-lab-env-modes .sv-lab-env-mode,.sv-lab-bottom-dock-row .sv-lab-settings-dock>.sv-lab-setting-tab,.sv-lab-bottom-dock-row>.sv-lab-sayvi-entry>span{color:var(--ink)!important}
  .sv-lab-dock-slot .sv-lab-env-modes .sv-lab-env-mode[aria-pressed=true]::before,.sv-lab-settings-dock>.sv-lab-setting-tab[aria-pressed=true]::before{background:var(--sv-inset-fill)!important;box-shadow:none!important}
- :host :is(.sv-lab-assistant-sheet,.sv-lab-floating-queue,.sv-lab-help-popover,.sv-room-sheet,.sv-room-help-body,.sv-garage-catalog-sheet,.sv-garage-floating-menu,.sv-acoustic-seat-menu,.sv-lab-garage-menu,.sv-room-toolbar-tip){background:rgba(25,36,43,.96)!important;border-color:var(--edge)!important;color:var(--ink)!important}
+ :host :is(.sv-lab-assistant-sheet,.sv-lab-help-popover,.sv-room-sheet,.sv-room-help-body,.sv-garage-catalog-sheet,.sv-garage-floating-menu,.sv-acoustic-seat-menu,.sv-lab-garage-menu,.sv-room-toolbar-tip){background:rgba(25,36,43,.96)!important;border-color:var(--edge)!important;color:var(--ink)!important}
  #carLab :is(.sv-acoustic-quick,.sv-acoustic-quick button,.sv-acoustic-kind-grid button,.sv-lab-garage-compact-header .sv-lab-garage-segment,.sv-lab-garage-stage-wrap>.sv-lab-garage-toolbar){background:rgba(255,255,255,.075)!important;border-color:var(--edge)!important;color:var(--ink)!important;box-shadow:none!important}
  #carLab .sv-lab-garage-compact-header :is(button,button>span){color:var(--ink)!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important}
  #carLab .sv-lab-garage-compact-header .sv-lab-garage-segment button[aria-pressed=true]{background:rgba(255,255,255,.14)!important;color:#c3f6f7!important;-webkit-text-fill-color:currentColor!important}
