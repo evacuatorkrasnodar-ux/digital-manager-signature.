@@ -17055,9 +17055,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261201-parametric-eq-signature-v53';
- document.documentElement.dataset.svSoundLabBuild='20261201-parametric-eq-signature-v53';
- labBrand.title='Sound Lab · V53 · Parametric EQ Signature';
+ labRoot.host.dataset.svLabBuild='20261201-parametric-eq-signature-v54';
+ document.documentElement.dataset.svSoundLabBuild='20261201-parametric-eq-signature-v54';
+ labBrand.title='Sound Lab · V54 · Parametric EQ Signature';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
@@ -17085,7 +17085,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const end=e=>{if(drag?.id===e.pointerId){drag=null;saveStudioProfile()}};dial.onpointerup=end;dial.onpointercancel=end;dial.onlostpointercapture=end;
  }
  const facts=panel.querySelector('.facts');const factIcons=[['rate','M3 12v4m4-8v8m5-13v18m5-14v10m4-7v4'],['peak','M2 12h4l3-7 4 14 4-7h5'],['clip','M3 20v-4m6 4v-8m6 8V8m6 12V4'],['headroom','M6 6h12v12H6zM9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4M10 10h4v4h-4z']];for(const [id,path] of factIcons){const item=$(id)?.parentElement;if(item){item.classList.add('sv-peq-fact');item.insertAdjacentHTML('afterbegin','<svg class="sv-peq-fact-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>')}}const stereoMeter=document.createElement('div');stereoMeter.className='sv-peq-stereo-meter';stereoMeter.innerHTML='<div><b>L</b><span><i></i></span><output>—</output></div><div><b>R</b><span><i></i></span><output>—</output></div>';facts.append(stereoMeter);const meterRows=[...stereoMeter.children];
- const note=document.createElement('small');note.className='sv-peq-note';const controlRow=document.createElement('div');controlRow.className='sv-peq-control-row';controlRow.append(info,parameters,typeRow);editor.append(controlRow,note);const graphShell=document.createElement('div');graphShell.className='sv-peq-graph-shell';plot.before(graphShell);graphShell.append(plot,bandRow);const navStrip=document.createElement('div');navStrip.className='sv-peq-nav-strip';tabs.before(navStrip);navStrip.append(tabs,toolbar);graphShell.after(editor);
+ const note=document.createElement('small');note.className='sv-peq-note';const controlRow=document.createElement('div');controlRow.className='sv-peq-control-row';controlRow.append(info,parameters,typeRow);editor.append(controlRow,note);const graphShell=document.createElement('div');graphShell.className='sv-peq-graph-shell';plot.before(graphShell);graphShell.append(plot,bandRow);const navStrip=document.createElement('div');navStrip.className='sv-peq-nav-strip';tabs.before(navStrip);navStrip.append(tabs);if(header){header.append(toolbar);header.classList.add('sv-peq-header')}else{navStrip.before(toolbar)}graphShell.after(editor);
  let selected=4,lastData=null,pointer=null,abIndex=0;const abSlots=[null,null];const captureEQ=()=>({gains:values.slice(),bands:paramBands.map(v=>({...v}))});
  const locked=()=>bypass||liveAuto||intelligenceActive||!!roomTest||!!voiceMotion;
  const labelHz=hz=>hz>=1000?(hz/1000).toFixed(hz>=10000?1:2)+' кГц':Math.round(hz)+' Гц';
@@ -17463,64 +17463,44 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  }
  
 
- /* V52: one continuous glass capsule, quiet segments and a single luminous selection. */
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip{display:flex!important;flex-wrap:wrap!important;align-items:center!important;justify-content:space-between!important;gap:3px 6px!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;margin:3px 0 7px!important;padding:3px!important;border-radius:22px!important;border:1px solid rgba(164,205,247,.25)!important;background:linear-gradient(180deg,rgba(55,83,115,.32),rgba(8,23,41,.70))!important;box-shadow:inset 0 1px 0 rgba(206,231,255,.12)!important}
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip .tabs,:host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip .sv-peq-toolbar{display:flex!important;flex:0 1 auto!important;flex-wrap:wrap!important;align-items:center!important;justify-content:flex-start!important;width:auto!important;max-width:100%!important;min-width:0!important;gap:1px!important;margin:0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip .sv-peq-toolbar{justify-content:flex-end!important;margin-left:auto!important;padding-left:4px!important;border-left:1px solid rgba(164,205,247,.17)!important}
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip :is(.tabs,.sv-peq-toolbar) button{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;width:auto!important;min-width:0!important;max-width:100%!important;height:30px!important;min-height:30px!important;max-height:30px!important;box-sizing:border-box!important;white-space:nowrap!important;padding:0 6px!important;gap:3px!important;border-radius:999px!important;font:400 10px/1 system-ui,sans-serif!important;letter-spacing:0!important;text-transform:none!important}
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip :is(.tabs,.sv-peq-toolbar) button span{font-weight:inherit!important}
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip :is(.sv-peq-nav-icon,.sv-peq-tool-icon){display:inline-block!important;width:12px!important;height:12px!important;flex:0 0 12px!important;stroke-width:1.4!important}
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip .tabs button[aria-pressed=false]:not(:disabled),:host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip .sv-peq-toolbar button:not(.sv-peq-ai):not([aria-pressed=true]):not(:disabled){background:transparent!important;color:#dbe8f5!important;border:1px solid transparent!important;box-shadow:none!important}
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip .tabs button[aria-pressed=true]:not(:disabled){background:linear-gradient(180deg,#287eb7,#164572)!important;border:1px solid #91ddff!important;color:#f0faff!important;box-shadow:inset 0 1px 6px rgba(135,220,255,.35),0 0 5px rgba(69,169,255,.20)!important}
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip .sv-peq-toolbar button[aria-pressed=true]:not(.sv-peq-ai){background:rgba(64,144,200,.18)!important;color:#bcecff!important;border:1px solid rgba(134,223,255,.45)!important;box-shadow:none!important}
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip .sv-peq-toolbar .sv-peq-ai[aria-pressed=false]{background:linear-gradient(110deg,rgba(23,59,96,.7),rgba(52,39,78,.75))!important;border:1px solid rgba(115,138,193,.65)!important;color:#dfe7ff!important;box-shadow:none!important}
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip .sv-peq-toolbar .sv-peq-ai[aria-pressed=true]{background:linear-gradient(110deg,#1166a9,#763bc0)!important;border:1px solid #b6d6ff!important;box-shadow:inset 0 0 7px rgba(155,215,255,.45),0 0 7px rgba(100,110,255,.35)!important}
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip :is(.tabs,.sv-peq-toolbar) button:focus-visible{outline:2px solid #b9eaff!important;outline-offset:1px!important}
+
+ /* V54: separate mode navigation from processing controls; use the existing header. */
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-header{display:flex!important;align-items:center!important;flex-wrap:wrap!important;gap:6px 9px!important;min-width:0!important;margin:0 0 5px!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-header>.section-title{flex:0 0 auto!important;white-space:nowrap!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-header>.sv-lab-help-trigger{flex:0 0 auto!important;margin:0!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-signature-label{flex:0 0 auto!important;white-space:nowrap!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-toolbar,:host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip{display:flex!important;align-items:center!important;box-sizing:border-box!important;min-width:0!important;gap:3px!important;padding:3px!important;border-radius:999px!important;border:1px solid rgba(164,205,247,.25)!important;background:linear-gradient(180deg,rgba(55,83,115,.32),rgba(8,23,41,.70))!important;box-shadow:inset 0 1px 0 rgba(206,231,255,.12)!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-toolbar{flex:0 1 auto!important;flex-wrap:wrap!important;margin:0 0 0 auto!important;justify-content:center!important;max-width:100%!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip{width:100%!important;margin:3px 0 7px!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip .tabs{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;flex:1 1 100%!important;min-width:0!important;width:100%!important;gap:3px!important;margin:0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active :is(.sv-peq-nav-strip .tabs,.sv-peq-toolbar) button{display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;min-width:0!important;max-width:100%!important;height:36px!important;min-height:36px!important;max-height:36px!important;white-space:nowrap!important;padding:0 9px!important;gap:5px!important;border-radius:999px!important;font:500 11px/1 system-ui,sans-serif!important;letter-spacing:0!important;text-transform:none!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip .tabs button{width:100%!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-toolbar button{width:auto!important;flex:0 0 auto!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active :is(.sv-peq-nav-icon,.sv-peq-tool-icon){display:inline-block!important;width:14px!important;height:14px!important;flex:0 0 14px!important;stroke-width:1.5!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip .tabs button[aria-pressed=false]:not(:disabled),:host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-toolbar button:not(.sv-peq-ai):not([aria-pressed=true]):not(:disabled){background:transparent!important;color:#dbe8f5!important;border:1px solid transparent!important;box-shadow:none!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip .tabs button[aria-pressed=true]:not(:disabled){background:linear-gradient(180deg,#287eb7,#164572)!important;border:1px solid #91ddff!important;color:#f0faff!important;box-shadow:inset 0 1px 6px rgba(135,220,255,.35)!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-toolbar button[aria-pressed=true]:not(.sv-peq-ai){background:rgba(64,144,200,.18)!important;color:#bcecff!important;border:1px solid rgba(134,223,255,.45)!important;box-shadow:none!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-toolbar .sv-peq-ai[aria-pressed=false]{background:linear-gradient(110deg,rgba(23,59,96,.7),rgba(52,39,78,.75))!important;border:1px solid rgba(115,138,193,.65)!important;color:#dfe7ff!important;box-shadow:none!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-toolbar .sv-peq-ai[aria-pressed=true]{background:linear-gradient(110deg,#1166a9,#763bc0)!important;border:1px solid #b6d6ff!important;box-shadow:inset 0 0 7px rgba(155,215,255,.45)!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active :is(.sv-peq-nav-strip .tabs,.sv-peq-toolbar) button:focus-visible{outline:2px solid #b9eaff!important;outline-offset:1px!important}
  :host .sv-peq-ab-divider{opacity:.42;margin:0 1px}
  :host .sv-peq-toolbar button:first-child[aria-pressed=false] .sv-peq-ab-a,:host .sv-peq-toolbar button:first-child[aria-pressed=true] .sv-peq-ab-b{opacity:.48}
  :host .sv-peq-toolbar button:first-child[aria-pressed=false] .sv-peq-ab-b,:host .sv-peq-toolbar button:first-child[aria-pressed=true] .sv-peq-ab-a{color:#bbf4ff;font-weight:600!important}
- @container(min-width:560px){
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip{flex-wrap:nowrap!important}
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip .tabs,:host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip .sv-peq-toolbar{flex-wrap:nowrap!important}
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip :is(.tabs,.sv-peq-toolbar) button{font:400 9px/1 system-ui,sans-serif!important;padding:0 2px!important;gap:2px!important}
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip :is(.sv-peq-nav-icon,.sv-peq-tool-icon){width:10px!important;height:10px!important;flex-basis:10px!important}
+ @container(min-width:700px){
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active :is(.sv-peq-nav-strip .tabs,.sv-peq-toolbar) button{font-size:12px!important;padding:0 10px!important}
  }
- @container(min-width:740px){
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip :is(.tabs,.sv-peq-toolbar) button{font:400 10px/1 system-ui,sans-serif!important;padding:0 5px!important;gap:3px!important}
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip :is(.sv-peq-nav-icon,.sv-peq-tool-icon){width:12px!important;height:12px!important;flex-basis:12px!important}
+ @container(max-width:699px){
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-toolbar{flex:1 0 100%!important;margin:0!important;justify-content:space-evenly!important}
  }
- @container(min-width:950px){
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip :is(.tabs,.sv-peq-toolbar) button{font:400 11px/1 system-ui,sans-serif!important;padding:0 8px!important;gap:4px!important}
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip :is(.sv-peq-nav-icon,.sv-peq-tool-icon){width:14px!important;height:14px!important;flex-basis:14px!important}
- }
- @container(max-width:559px){
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip{border-radius:17px!important;justify-content:center!important}
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip .tabs,:host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip .sv-peq-toolbar{justify-content:center!important;margin:0!important;padding:0!important;border:0!important}
+ @container(max-width:619px){
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip{border-radius:20px!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip .tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active :is(.sv-peq-nav-strip .tabs,.sv-peq-toolbar) button{font-size:11px!important;padding:0 4px!important;gap:4px!important}
  }
  @media(pointer:coarse){
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip :is(.tabs,.sv-peq-toolbar) button{height:44px!important;min-height:44px!important;max-height:44px!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active :is(.sv-peq-nav-strip .tabs,.sv-peq-toolbar) button{height:44px!important;min-height:44px!important;max-height:44px!important}
  }
- 
- /* V53: distribute spare width between the real controls, not between isolated groups. */
- @container(min-width:560px){
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip{gap:4px!important;padding:3px 4px!important}
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip .tabs{flex:1 1 auto!important;justify-content:space-evenly!important;gap:2px!important}
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip .sv-peq-toolbar{flex:0 0 auto!important;justify-content:flex-end!important;margin-left:0!important;padding-left:4px!important;gap:2px!important}
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip :is(.tabs,.sv-peq-toolbar) button{padding:0 3px!important;gap:3px!important}
- }
- @container(min-width:630px){
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip :is(.tabs,.sv-peq-toolbar) button{font-size:10px!important;padding:0 4px!important}
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip :is(.sv-peq-nav-icon,.sv-peq-tool-icon){width:11px!important;height:11px!important;flex-basis:11px!important}
- }
- @container(min-width:740px){
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip .tabs{gap:3px!important}
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip .sv-peq-toolbar{gap:4px!important;padding-left:7px!important}
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip :is(.tabs,.sv-peq-toolbar) button{padding:0 6px!important}
- }
- @container(min-width:950px){
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-nav-strip :is(.tabs,.sv-peq-toolbar) button{font-size:11px!important;padding:0 8px!important}
- }
- `;labRoot.append(style);paramUi={sync,paint};setMode('parametric',tab);
+  `;labRoot.append(style);paramUi={sync,paint};setMode('parametric',tab);
  }
 
  // Audio events also work when the studio window is closed; no extra analyser or animation.
