@@ -15595,7 +15595,7 @@ function tick(t){
  #carLab .sv-taste-grid button[aria-pressed=true],#carLab .sv-taste-actions button[aria-pressed=true]{background:rgba(157,221,231,.15)!important;border-color:rgba(157,221,231,.32)!important;color:#c3f6f7!important}
  #carLab :is(.sv-taste-panel>strong,.sv-acoustic-check-head strong){color:var(--ink)!important}
  #carLab :is(.sv-taste-panel>p,.sv-taste-grid button small,.sv-acoustic-check-head small,.sv-acoustic-check-row small,.sv-acoustic-quick-note,.sv-acoustic-scene-row){color:var(--muted)!important}
- .sv-lab-top.sv-lab-header-player>.sv-lab-transport,.sv-lab-bottom-dock-row>.sv-lab-settings-dock,.sv-lab-bottom-dock-row>.sv-lab-sayvi-entry{background:rgba(18,30,35,.76)!important;background-image:linear-gradient(145deg,rgba(255,255,255,.075),transparent)!important}
+ /* Lower docks use the continuous ambient background, not an independent dark backing. */
 
  /* Match the Music player: bright controls on dark glass, with no white art disc. */
  #carLab #carName,#carLab .sv-lab-garage-stage-wrap>.sv-lab-garage-model-title,#carLab .sv-lab-garage-model-title{color:#dcebed!important;-webkit-text-fill-color:#dcebed!important}
@@ -15647,7 +15647,7 @@ function tick(t){
  .sv-lab-liquid-ambient::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,transparent 18%,rgba(5,12,23,.035) 55%,rgba(4,9,16,.16) 100%)}
  :host .panel,:host .sv-lab-glass,:host .sv-lab-hero,:host .car-lab,:host .sv-lab-responsive[data-environment=car] .sv-lab-matter-first,:host #carLab.panel{background:linear-gradient(155deg,rgba(235,247,255,.038),rgba(235,247,255,.014))!important;border-color:rgba(217,235,243,.105)!important;box-shadow:none!important}
  :host :is(.meter,.band,.dial,.facts div,.car-readout>div){background:rgba(232,245,255,.038)!important;border-color:rgba(217,235,243,.09)!important;box-shadow:none!important}
- :host .sv-lab-top.sv-lab-header-player>.sv-lab-transport,:host .sv-lab-bottom-dock-row>.sv-lab-settings-dock,:host .sv-lab-bottom-dock-row>.sv-lab-sayvi-entry{background:rgba(12,21,30,.40)!important;background-image:var(--sv-silver-dock-glint)!important;border:var(--sv-silver-dock-edge)!important}
+ :host .sv-lab-top.sv-lab-header-player>.sv-lab-transport,:host .sv-lab-bottom-dock-row>.sv-lab-settings-dock,:host .sv-lab-bottom-dock-row>.sv-lab-sayvi-entry{background:transparent!important;background-image:none!important;border:var(--sv-silver-dock-edge)!important}
  :host .sv-lab-column .knob,:host .knob{background:repeating-conic-gradient(from 225deg,rgba(205,225,233,.53) 0deg 1deg,transparent 1deg 15deg),#223038!important;border-color:rgba(199,220,230,.28)!important;box-shadow:inset 0 1px 3px rgba(0,0,0,.36)!important}
  :host .sv-lab-column .knob:before,:host .knob:before{background:repeating-conic-gradient(rgba(255,255,255,.036) 0deg 1deg,rgba(0,0,0,.025) 1deg 2deg),conic-gradient(from 25deg,#afc0c6,#485b64,#9aabb3,#344650,#afc0c6)!important;border-color:rgba(212,228,235,.42)!important;box-shadow:0 1px 3px rgba(0,0,0,.28)!important}
  :host .sv-lab-column .knob:after,:host .knob:after{background:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0px,transparent 1px,transparent 3px),radial-gradient(ellipse at 35% 22%,#82939c,#4a5b65 55%,#283942)!important;border-color:rgba(204,223,231,.25)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.10)!important}
@@ -16445,6 +16445,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   background:rgba(207,239,250,.10)!important;box-shadow:none!important;
  }
  :host .sv-lab-liquid-ambient::after{content:none!important;display:none!important}
+ :host .sv-lab-liquid-ambient{position:absolute!important;inset:0!important;z-index:0!important;pointer-events:none!important}
+ :host .sv-lab-scroll,:host([data-sv-lab-setting]) .sv-lab-scroll{z-index:1!important;mask-image:none!important;-webkit-mask-image:none!important}
+ :host .sv-lab-bottom-stack{isolation:auto!important;filter:none!important;contain:none!important}
  @media(min-width:760px){
   :host .sv-lab-responsive .sv-lab-column-assistant>.sv-lab-matter-first #orb{height:var(--sv-fluid-orb,260px)!important;width:100%!important}
   :host .sv-lab-responsive .sv-lab-column #carLab.sv-lab-garage-is-3d .sv-lab-garage-stage-wrap{--sv-garage-scene-height:var(--sv-fluid-car,260px)!important}
@@ -16457,6 +16460,10 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  // Bind the actual surfaces directly, rather than relying on competing legacy CSS rules.
  const clearBacking=(element)=>{for(const [property,value] of Object.entries({'background':'transparent','background-image':'none','box-shadow':'none','backdrop-filter':'none','-webkit-backdrop-filter':'none'}))element.style.setProperty(property,value,'important')};
  for(const element of [bottomStack,bottomDockRow,labTop,labTransport,transportRow,settingsDock])clearBacking(element);
+ // The ambient layer paints the complete screen, including the space behind both docks.
+ liquidAmbient.style.setProperty('z-index','0','important');
+ labScroll.style.setProperty('z-index','1','important');
+ labRoot.host.style.setProperty('background','transparent','important');
  for(const capsule of [labTransport,settingsDock]){capsule.style.setProperty('border','1px solid rgba(220,237,245,.18)','important');capsule.style.setProperty('box-shadow','inset 0 1px 0 rgba(255,255,255,.075)','important')}
  const workspaceHost=labRoot.host;
  workspaceHost.style.setProperty('min-height','0','important');
