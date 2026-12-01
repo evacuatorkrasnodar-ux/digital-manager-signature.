@@ -17057,9 +17057,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v111';
- document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v111';
- labBrand.title='Sound Lab · V111 · Parametric EQ Signature';
+ labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v112';
+ document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v112';
+ labBrand.title='Sound Lab · V112 · Parametric EQ Signature';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
@@ -18443,8 +18443,11 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-full-bands>button:before{
  border-color:rgba(205,228,249,.29);box-shadow:inset 0 1px 0 rgba(239,249,255,.24),inset 1px 0 0 rgba(207,231,250,.10),inset 0 -1px 0 rgba(158,199,234,.14),0 1px 2px rgba(0,8,19,.10);
  }
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-full-bands>button[aria-pressed=true]{
+ background:transparent!important;box-shadow:none!important;
+ }
  :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-full-bands>button[aria-pressed=true]:before{
- border-color:rgba(190,239,255,.87);box-shadow:inset 0 1px 1px rgba(240,253,255,.42),inset 0 -1px 1px rgba(196,234,255,.22),inset 0 3px 6px rgba(0,9,20,.30),inset 0 0 9px rgba(82,192,255,.29),0 0 8px rgba(54,183,255,.26);
+ border-color:rgba(190,239,255,.87);box-shadow:inset 0 1px 1px rgba(240,253,255,.42),inset 0 -1px 1px rgba(196,234,255,.22),inset 0 3px 6px rgba(0,9,20,.30),inset 0 0 9px rgba(82,192,255,.29);
  }
  :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-editor>.sv-peq-control-row,
  :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active :is(.facts>div.sv-peq-fact,.facts>.sv-peq-stereo-meter){
