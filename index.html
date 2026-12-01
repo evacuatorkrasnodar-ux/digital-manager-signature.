@@ -15316,11 +15316,12 @@ function tick(t){
  :host #svRoomSheet details>summary{color:var(--ink,#dceef2)!important;background:transparent!important}
  :host #svRoomSheet #roomStatus.sv-room-error{color:#d2c2a8!important;background:rgba(180,141,86,.08)!important;border:0!important}
 
- /* User-supplied Sayvi artwork: a free-floating mark, no circular button face. */
- :host .sv-lab-bottom-dock-row>.sv-lab-sayvi-entry,:host .sv-lab-bottom-dock-row>.sv-lab-sayvi-entry[aria-expanded=true]{background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;outline:none!important;grid-template-rows:44px 11px!important;gap:0!important;overflow:visible!important}
- :host .sv-lab-bottom-dock-row>.sv-lab-sayvi-entry>.sv-lab-sayvi-logo{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-width:44px!important;max-height:44px!important;filter:none!important;opacity:1!important;mix-blend-mode:normal!important}
+ /* Free-floating original Sayvi mark, dock-height, no visible caption or face. */
+ :host .sv-lab-bottom-dock-row>.sv-lab-sayvi-entry,:host .sv-lab-bottom-dock-row>.sv-lab-sayvi-entry[aria-expanded=true]{background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;outline:none!important;grid-template-rows:1fr!important;grid-template-columns:1fr!important;place-items:center!important;gap:0!important;overflow:visible!important}
+ :host .sv-lab-bottom-dock-row>.sv-lab-sayvi-entry>.sv-lab-sayvi-logo{width:60px!important;height:60px!important;min-width:60px!important;min-height:60px!important;max-width:60px!important;max-height:60px!important;filter:none!important;opacity:1!important;mix-blend-mode:normal!important}
+ :host .sv-lab-bottom-dock-row>.sv-lab-sayvi-entry>span{display:none!important}
  :host .sv-lab-bottom-dock-row>.sv-lab-sayvi-entry:focus-visible{outline:2px solid currentColor!important;outline-offset:1px!important}
- @media(max-width:355px){:host .sv-lab-bottom-dock-row>.sv-lab-sayvi-entry{grid-template-rows:38px 10px!important}:host .sv-lab-bottom-dock-row>.sv-lab-sayvi-entry>.sv-lab-sayvi-logo{width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;max-width:38px!important;max-height:38px!important}}
+ @media(max-width:355px){:host .sv-lab-bottom-dock-row>.sv-lab-sayvi-entry>.sv-lab-sayvi-logo{width:52px!important;height:52px!important;min-width:52px!important;min-height:52px!important;max-width:52px!important;max-height:52px!important}}
  `;labRoot.append(liquidWorkspaceStyle);
 window.addEventListener('resize',()=>{visibleLast=-Infinity;eqDirty=true});
 if(!available){$('engineState').textContent='Web Audio не поддерживается';$('sayvi').textContent='Этот браузер не поддерживает аудиолабораторию.'}refresh();
