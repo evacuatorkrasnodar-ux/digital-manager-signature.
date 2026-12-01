@@ -10835,7 +10835,7 @@ const key='seyveo.soundlab.profiles.v1', available=!!(window.AudioContext||windo
    for(const [param,target] of targets){try{param.cancelScheduledValues(t);param.setTargetAtTime(target,t,.25)}catch{param.value=target}}
    eqDirty=true;
   }
-  if(acousticAutoButton){acousticAutoButton.setAttribute('aria-checked',String(acousticAutoEnabled));acousticAutoButton.title=acousticAutoEnabled?'Выключить автоматическую коррекцию':'Включить автоматическую коррекцию'}
+  if(acousticAutoButton)paintAcousticAutoSwitch()
   if(acousticAutoStatus)acousticAutoStatus.textContent=bypass?(acousticAutoEnabled?'На паузе · A/B без DSP':'Выключено · A/B без DSP'):roomTest?'На паузе · измерение':!acousticAutoEnabled?'Выключено · без компенсации громкости':!active?'Приостановлено · сравнение':!routed?'Готово · ожидает DSP':!playing?'Готово · ожидает музыку':p.low>0?'Тихое звучание · бас +'+p.low.toFixed(1)+' / верх +'+p.high.toFixed(1)+' дБ · запас '+(-p.trim).toFixed(1)+' дБ':'Нейтральное звучание · без дополнительной коррекции';
  }
  function setAcousticAuto(on){acousticAutoEnabled=!!on;try{localStorage.setItem(acousticAutoKey,on?'1':'0')}catch{}acousticAutoApply(true)}
@@ -15891,7 +15891,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const autoHint=document.createElement('small');autoHint.className='sv-lab-acoustic-auto-hint';autoHint.textContent='Компенсация громкости · ручной EQ сохраняется';
  autoCopy.append(autoName,acousticAutoStatus,autoHint);
  acousticAutoButton=document.createElement('button');acousticAutoButton.type='button';acousticAutoButton.className='sv-lab-acoustic-auto-switch';acousticAutoButton.setAttribute('role','switch');acousticAutoButton.setAttribute('aria-label','Adaptive Acoustic AI — автоматическая коррекция по громкости');acousticAutoButton.innerHTML='<span aria-hidden="true"></span>';
- acousticAutoButton.onclick=()=>{if(bypass||roomTest)return;setAcousticAuto(!acousticAutoEnabled);syncEqLiveControl()};
+ acousticAutoButton.onclick=()=>{if(bypass||roomTest||voiceComparison||tastePreview)return;setAcousticAuto(!acousticAutoEnabled);syncEqLiveControl()};
  acousticAutoUi.append(autoCopy,acousticAutoButton);
  $('eqPlot').before(acousticAutoUi);
  const eqLiveBar=document.createElement('div');eqLiveBar.className='sv-lab-eq-live';const eqLiveCopy=document.createElement('div'),eqLiveName=document.createElement('strong'),eqLiveStatus=document.createElement('small');eqLiveName.textContent='Сэйви · Живая настройка';eqLiveStatus.id='svLabEqLiveStatus';eqLiveStatus.setAttribute('role','status');eqLiveCopy.append(eqLiveName,eqLiveStatus);
@@ -15940,8 +15940,21 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  $('resonanceAuto').hidden=true;$('resonanceAuto').style.setProperty('display','none','important');
  // Keep the detailed scene modes and resonance readouts, without a second on/off control.
  $('protect').hidden=true;$('protect').style.setProperty('display','none','important');
+ function effectiveEqSwitch(on,locked,suspended){
+  return {checked:!!on&&!suspended,disabled:!!locked,suspended:!!suspended};
+ }
+ function paintEqSwitch(button,on,locked,suspended){
+  const state=effectiveEqSwitch(on,locked,suspended);
+  button.setAttribute('aria-checked',String(state.checked));button.disabled=state.disabled;button.dataset.suspended=String(state.suspended);
+ }
+ function paintAcousticAutoSwitch(){
+  if(!acousticAutoButton)return;
+  const suspended=!!(bypass||roomTest||voiceComparison||tastePreview);
+  paintEqSwitch(acousticAutoButton,acousticAutoEnabled,suspended,suspended);
+  acousticAutoButton.title=suspended?'Автокоррекция временно приостановлена; настройка сохранена':acousticAutoEnabled?'Выключить автоматическую коррекцию':'Включить автоматическую коррекцию';
+ }
  function paintImprovement(control,on,locked,suspended,status){
-  control.button.setAttribute('aria-checked',String(!!on));control.button.disabled=!!locked;control.button.dataset.suspended=String(!!on&&!!suspended);
+  paintEqSwitch(control.button,on,locked,suspended);
   if(control.status.textContent!==status)control.status.textContent=status;
  }
  function syncImprovements(p,playing){
@@ -15950,15 +15963,15 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   const managed=intelligenceActive?'Управляет общий режим Сэйви · ':'';
   paintImprovement(compactResonance,resonanceEnabled,automaticLock,paused,paused?(resonanceEnabled?reason:'Выключено'):managed+(resonanceEnabled?(playing?resonanceTracks.some(r=>r.gain>.08)?'Ослабление устойчивых пиков':'Анализ устойчивых пиков':'Ожидает музыку'):'Выключено · очистка частот'));
   paintImprovement(compactMotion,spatialMode==='adaptive',automaticLock,paused,paused?(spatialMode==='adaptive'?reason:'Выключено'):managed+(spatialMode==='adaptive'?(playing?'Адаптивная стереосцена · '+Math.round(spatialEffective*100)+'%':'Ожидает музыку'):spatialMode==='original'?'Выключено · исходное стерео':'Ручная стереосцена · '+Math.round(spatialEffective*100)+'%'));
-  paintImprovement(compactProtect,protect,automaticLock,paused,paused?(reason+(protectionAttenuation()>.01?' · ослабление удерживается':'')):managed+protectionStatusText());
+  paintImprovement(compactProtect,protect,automaticLock,paused,paused?((protect?reason:'Выключено')+(protectionAttenuation()>.01?' · ослабление удерживается':'')):managed+protectionStatusText());
   const engine=mainAdaptive(),state=engine?.state?.(),on=!!state&&!state.studioPure;
-  paintImprovement(compactAdaptive,on,!engine||!!roomTest,!!roomTest,!engine?'Недоступно':roomTest?'Измерение · изменение недоступно':on?'Нормализация записи · отдельна от EQ и A/B':'Выключено · исходная громкость записи');
+  paintImprovement(compactAdaptive,on,!state||!!roomTest,false,!state?'Недоступно':roomTest?(on?'Нормализация включена':'Нормализация выключена')+' · измерение отдельно':on?'Нормализация записи · отдельна от EQ и A/B':'Выключено · исходная громкость записи');
  }
  function eqControlPlan(original,measuring,live){const suspended=!!original||!!measuring;return {switchesLocked:suspended,resetLocked:suspended||!!live,dialsLocked:suspended,compareLocked:!!measuring}}
  function syncEqLiveControl(){
   const b=$('svLabEqLiveToggle');if(!b)return;const p=eqControlPlan(bypass,roomTest,liveAuto);
-  b.setAttribute('aria-checked',String(liveAuto));b.disabled=p.switchesLocked;b.dataset.suspended=String(p.switchesLocked&&liveAuto);
-  acousticAutoButton.disabled=p.switchesLocked;acousticAutoButton.dataset.suspended=String(p.switchesLocked&&acousticAutoEnabled);
+  paintEqSwitch(b,liveAuto,p.switchesLocked,p.switchesLocked);
+  paintAcousticAutoSwitch();
   $('flat').disabled=p.resetLocked;$('flat').title=roomTest?'Дождитесь окончания измерения':bypass?'Вернитесь в DSP для сброса EQ':liveAuto?'Выключите живую настройку для сброса EQ':'Обнулить только 10 полос EQ';
   $('bypass').disabled=p.compareLocked;
   for(const c of controls)if(c.id!=='volume'){c.input.disabled=p.dialsLocked||(c.id==='balance'&&!!ac&&!pan?.pan);c.input.title=p.dialsLocked?'Настройки приостановлены':c.id.startsWith('eq')&&liveAuto?'EQ управляет Сэйви. Выключите живую настройку для ручной коррекции.':''}
@@ -16181,6 +16194,13 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  ":host .sv-lab-column section.eq .sv-lab-acoustic-auto-switch[aria-checked=true]:disabled:not([data-suspended=true])>span{background:linear-gradient(155deg,#247bab,#42a8d7)!important;border-color:rgba(146,218,248,.65)!important;box-shadow:none!important}",
  ":host .sv-lab-column section.eq .sv-lab-acoustic-auto-switch[data-suspended=true]>span{background:rgba(143,159,172,.38)!important;border-color:rgba(180,198,212,.23)!important}",
  "@media(max-width:420px){:host .sv-lab-column section.eq .sv-lab-eq-head{min-height:56px}:host .sv-lab-column section.eq .sv-lab-eq-head:before{right:1%!important;width:72%!important;opacity:.86!important}:host .sv-lab-column section.eq .sv-lab-eq-toolbar .sv-lab-sound-history{gap:0}:host .sv-lab-column section.eq .sv-lab-eq-toolbar .sv-lab-eq-primary button{padding-inline:7px!important}}"
+,
+ // A/B displays effective processing, without overwriting the user's saved DSP preferences.
+ ":host .sv-lab-column section.eq .sv-lab-acoustic-auto-switch:disabled{opacity:1!important;cursor:default}",
+ ":host .sv-lab-column section.eq .sv-lab-acoustic-auto-switch[aria-checked=false]:disabled>span,:host .sv-lab-column section.eq .sv-lab-acoustic-auto-switch[data-suspended=true]>span{background:linear-gradient(155deg,rgba(165,180,195,.24),rgba(92,109,125,.19))!important;border-color:rgba(195,215,230,.24)!important;box-shadow:none!important}",
+ ":host .sv-lab-column section.eq .sv-lab-acoustic-auto-switch[aria-checked=false]>span::after{transform:translateX(0)!important}",
+ ":host .sv-lab-column section.eq .sv-lab-acoustic-auto-switch[aria-checked=true]:disabled:not([data-suspended=true])>span{background:linear-gradient(155deg,#247bab,#42a8d7)!important;border-color:rgba(146,218,248,.65)!important}",
+ ":host .sv-lab-column section.eq .sv-lab-acoustic-auto-switch[data-suspended=true]>span::after{background:linear-gradient(155deg,#f3f7fa,#c3d1dc)!important}"
  ].join('\n');labRoot.append(autoStyle);acousticAutoApply(true);
  // Audio events also work when the studio window is closed; no extra analyser or animation.
  for(const event of ['timeupdate','volumechange','play','pause'])audio.addEventListener(event,()=>{if(ac||isOpen())acousticAutoApply()});
