@@ -13362,7 +13362,8 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   labTop.classList.toggle('sv-lab-player-with-brand',wide);
   labBrand.classList.remove('sv-lab-workspace-brand');
   labBrand.classList.toggle('sv-lab-matter-brand',!wide);
-  labBrandSub.textContent=wide?'Sound Lab Signature':'LIQUID SOUND';
+  labBrandSub.textContent=wide?'':'LIQUID SOUND';
+  labBrandSub.style.display=wide?'none':'';
   labBrand.classList.remove('sv-lab-desktop-studio-brand');
   labDockSlot.classList.remove('sv-lab-desktop-studio-header');
   if(wide){if(labBrand.parentNode!==transportRow)transportRow.append(labBrand)}
