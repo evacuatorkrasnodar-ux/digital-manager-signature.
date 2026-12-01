@@ -10920,6 +10920,7 @@ var studioMotorCount=0;
   if(eq){detail.hidden=bypass||Math.abs(correction)<.05;detail.textContent='EQ '+format(Math.round(base*10)/10)+' · AI '+format(Math.round(correction*10)/10)}
   const angle=(-135+(clamp(v,min,max)-min)/(max-min)*270)+'deg';
   knob.style.setProperty('--angle',angle);
+  const arcAngle=parseFloat(angle);knob.style.setProperty('--arc-start',Math.min(0,arcAngle)+'deg');knob.style.setProperty('--arc-span',Math.abs(arcAngle)+'deg');
   needle.style.setProperty('transform','rotate('+angle+')','important');
   if(eq&&!visualOnly)eqDirty=true;
  }
@@ -15952,6 +15953,21 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  '.sv-lab-acoustic-auto-switch[aria-checked=true]>span::after{transform:translateX(16px)}',
  '.sv-lab-acoustic-auto-switch[data-suspended=true]>span{background:rgba(143,159,172,.38);border-color:rgba(180,198,212,.23)}',
  '@media(prefers-reduced-motion:reduce){.sv-lab-acoustic-auto-switch>span,.sv-lab-acoustic-auto-switch>span::after{transition:none!important}}'
+,
+ ":host .sv-lab-column section.eq{--ink:#edf5fc;--muted:#b7c5d5;--accent:#8ce8ff;background:radial-gradient(ellipse at 63% 0,rgba(108,126,185,.15),transparent 48%),linear-gradient(155deg,rgba(27,35,54,.90),rgba(14,21,34,.91))!important;border-color:rgba(193,218,242,.16)!important}",
+ ":host section.eq .sv-lab-eq-title .section-title{font-weight:650!important;color:#eff5ff!important;letter-spacing:.015em!important}",
+ ":host section.eq #eqPlot{background:linear-gradient(180deg,rgba(118,149,201,.025),rgba(10,18,32,.14))!important;border-radius:8px}",
+ ":host #bands{gap:7px!important;align-items:stretch}",
+ ":host #bands .band{padding:10px 5px 8px!important;border-radius:15px!important;border:1px solid rgba(172,199,230,.22)!important;background:linear-gradient(160deg,rgba(125,149,190,.10),rgba(19,26,41,.65) 55%,rgba(68,109,153,.12))!important;box-shadow:inset 0 1px 0 rgba(230,242,255,.055)!important}",
+ ":host #bands .band label{color:#eef5ff!important;font-size:clamp(10px,1.7vw,13px)!important;font-weight:600!important;letter-spacing:.01em}",
+ ":host #bands .band output,:host #masterDials .dial output{color:#91ecff!important;font-weight:650!important;font-size:clamp(11px,1.8vw,14px)!important;margin:7px 0 5px!important}",
+ ":host #bands .knob,:host #masterDials .knob{--arc-start:0deg;--arc-span:0deg;position:relative;width:min(88px,100%)!important;aspect-ratio:1;margin:10px auto 4px!important;border:1px solid rgba(174,217,243,.50)!important;background:conic-gradient(from var(--arc-start),#64e5ff 0deg var(--arc-span),transparent var(--arc-span) 360deg),repeating-conic-gradient(from 0deg,rgba(218,237,251,.85) 0deg 1.4deg,transparent 1.4deg 15deg),radial-gradient(circle,#111b29 0 66%,#223144 67%,#111b29 100%)!important;box-shadow:0 2px 6px rgba(0,0,0,.42),inset 0 0 0 2px rgba(7,15,27,.58),0 0 7px rgba(109,197,240,.12)!important}",
+ ":host #bands .knob:before,:host #masterDials .knob:before{inset:10%!important;background:conic-gradient(from 20deg,#dce6ee 0deg,#8796a5 38deg,#394550 75deg,#b8c5d0 143deg,#5d6b79 190deg,#303e4d 255deg,#aebdc9 316deg,#dce6ee 360deg)!important;border:1px solid rgba(224,241,255,.88)!important;box-shadow:0 2px 4px #0009,inset 0 0 0 1px rgba(12,21,34,.66)!important}",
+ ":host #bands .knob:after,:host #masterDials .knob:after{inset:13%!important;background:repeating-conic-gradient(rgba(255,255,255,.035) 0deg .7deg,rgba(0,0,0,.035) .7deg 1.4deg),conic-gradient(from 18deg,#aebbc9 0deg,#5d6a79 44deg,#2c3542 88deg,#b7c4d2 153deg,#788795 195deg,#35414f 262deg,#8999ab 320deg,#aebbc9 360deg)!important;border:1px solid rgba(26,37,51,.7)!important;box-shadow:inset 0 1px 1px rgba(255,255,255,.30),inset 0 -2px 3px rgba(0,0,0,.20)!important}",
+ ":host #bands .knob .needle:before,:host #masterDials .knob .needle:before{top:13%!important;height:19%!important;width:3px!important;left:calc(50% - 1.5px)!important;border-radius:3px!important;background:#f0fdff!important;box-shadow:0 0 3px #fff,0 0 7px #65ddff!important}",
+ ":host #bands .band input[type=range],:host #masterDials .dial input[type=range]{accent-color:#83e5ff!important}",
+ ":host #bands .band:focus-within,:host #masterDials .dial:focus-within{border-color:rgba(135,221,255,.63)!important}",
+ "@media(max-width:420px){:host #bands{gap:5px!important}:host #bands .band{padding:7px 3px 5px!important;border-radius:12px!important}:host #bands .knob{margin-top:7px!important}:host #bands .band output{font-size:11px!important}}"
  ].join('\n');labRoot.append(autoStyle);acousticAutoApply(true);
  // Audio events also work when the studio window is closed; no extra analyser or animation.
  for(const event of ['timeupdate','volumechange','play','pause'])audio.addEventListener(event,()=>{if(ac||isOpen())acousticAutoApply()});
