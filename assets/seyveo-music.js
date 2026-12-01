@@ -910,7 +910,8 @@ function mixWindow(target){return window.SEYVEO_AUDIO_ANALYSIS?.transition?.(mix
 const mixEngine=()=>window.SEYVEO_ADAPTIVE_SOUND;
 const mixBridge=()=>window.SEYVEO_MOBILE_AUDIO;
 function mixDeckLevel(m,v){if(m.graph){if(!mixBridge()?.deckGain?.(m.deck,v))throw Error("mix gain unavailable")}else m.deck.volume=v}
-function mixLabel(on){const label=$('svNowMixing');if(label)label.hidden=!on}
+let mixLabelActive=false;
+function mixLabel(on){const label=$('svNowMixing');if(label)label.hidden=!on;if(mixLabelActive===!!on)return;mixLabelActive=!!on;document.dispatchEvent(new CustomEvent('seyveo:mix-state',{detail:{active:mixLabelActive}}))}
 function mixCancel(){
  cancelBeatTimer();const m=mix;mix=null;mixPrep=null;releasePreload();mixLabel(false);
  if(m){if(m.phase!=='starting'&&!m.labCompleted)soundLabCounts.mixInterrupted++;clearInterval(m.timer);clearTimeout(m.deadline);try{m.deck.pause();m.deck.removeAttribute('src');m.deck.load()}catch{}if(m.graph)mixBridge()?.releaseDeck?.(m.deck);try{if(m.url)URL.revokeObjectURL(m.url)}catch{}}
@@ -952,7 +953,7 @@ function mixTick(){
  if(m.beatPlan&&m.beatValid){const error=window.SEYVEO_AUDIO_ANALYSIS?.beatError?.(m.beatPlan,audio.currentTime,m.deck.currentTime);if(Number.isFinite(error)){lastBeatError=error;m.beatMaxError=Math.max(m.beatMaxError,error);if(m.beatMaxError>.10){m.beatValid=false;lastBeatMode='fallback'}}}
  const engine=mixEngine(),out=Math.cos(p*Math.PI/2),incoming=Math.sin(p*Math.PI/2);
  // Equal-power transition, with a conservative combined gain ceiling.
- const peakBound=Number.isFinite(m.outPeak)&&Number.isFinite(m.inPeak)?(m.outPeak*out+m.inPeak*incoming)/10**(-1/20):0;
+ const peakBound=((Number.isFinite(m.outPeak)?m.outPeak:1)*out+(Number.isFinite(m.inPeak)?m.inPeak:1)*incoming)/10**(-1/20);
  const scale=1/Math.max(1,m.outGain*out+m.inGain*incoming,peakBound);
  try{mixDeckLevel(m,engine.mixLevel()*m.inGain*incoming*scale);if(!engine.setMixGain(out*scale)){mixCancel();return}}catch{mixCancel()}
 }
@@ -993,8 +994,10 @@ function mixMaybe(){
  if(!candidate&&musicalRemaining>windowLength)return;
  cancelBeatTimer();
  const beatPlan=candidate&&Math.abs(audio.currentTime-candidate.time)<=.075?candidate:null;
- const inGain=e.gainFor?.(target.file),outGain=e.gainFor?.(tracks[index]);
- if(!Number.isFinite(inGain)||!Number.isFinite(outGain)||Math.abs(e.state().gain-outGain)>.015)return;
+ // If detailed analysis is not ready, retain the actual outgoing gain and use a conservative ordinary crossfade.
+ const measuredIn=e.gainFor?.(target.file),currentGain=e.state().gain;
+ const inGain=Number.isFinite(measuredIn)?measuredIn:1,outGain=Number.isFinite(currentGain)?currentGain:1;
+ if(!Number.isFinite(measuredIn)&&beatPlan)lastBeatMode='fallback';
  let deck,source;const graph=!!mixBridge()?.active?.();
  const prepared=graph&&mixPrep?.version===selectVersion&&mixPrep.file===target.file?mixPrep.buffer:null;
  // iOS may deny a second HTML media element's autoplay. Only use a decoded
@@ -1002,7 +1005,7 @@ function mixMaybe(){
  if(graph&&mixBridge()?.ios&&!prepared)return;
  mixAttempt=selectVersion;mixPrep=null;
  try{deck=prepared?mixBridge().createBufferDeck(prepared):null;if(!deck&&!graph&&nextPreload?.file===target.file&&nextPreload.version===selectVersion){deck=nextPreload.deck;source=nextPreload.url;nextPreload=null}if(!deck){deck=graph?mixBridge().createDeck():new Audio();if(!deck)return;deck.preload='auto';if(!graph){deck.volume=0;if(deck.volume!==0)return}source=URL.createObjectURL(target.file);deck.src=source}}catch{if(graph&&deck)mixBridge()?.releaseDeck?.(deck);if(source)URL.revokeObjectURL(source);return}
- const m={...target,from:tracks[index],version:selectVersion,deck,graph,url:source,end,inGain,outGain,outPeak:e.peakFor?.(tracks[index])??null,inPeak:e.peakFor?.(target.file)??null,harmony:analysis?.harmony?.(e.profileFor?.(tracks[index]),e.profileFor?.(target.file))||'unknown',harmonyWindow:windowLength,beatPlan,beatValid:false,beatMaxError:0,phase:'starting',timer:0,deadline:0};
+ const m={...target,from:tracks[index],version:selectVersion,deck,graph,url:source,end,inGain,outGain,outPeak:e.peakFor?.(tracks[index])??null,inPeak:e.peakFor?.(target.file)??null,harmony:analysis?.harmony?.(e.profileFor?.(tracks[index]),e.profileFor?.(target.file))||'unknown',harmonyWindow:windowLength,beatPlan:Number.isFinite(measuredIn)?beatPlan:null,beatValid:false,beatMaxError:0,phase:'starting',timer:0,deadline:0};
  mix=m;
  m.deadline=setTimeout(()=>{if(mix===m&&m.phase==='starting')mixCancel()},1500);
  deck.addEventListener('error',()=>{if(mix===m)mixCancel()});
