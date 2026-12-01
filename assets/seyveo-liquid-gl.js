@@ -1,6 +1,6 @@
 /* SEYVEO Liquid Sound V94 · audio-driven living silk, quiet ground reflection · WebGL 1. */
 (()=>{'use strict';
-window.SEYVEO_LIQUID_GL={create(mobile,resolvedLab=false){
+window.SEYVEO_LIQUID_GL={create(mobile){
  const canvas=document.createElement('canvas');
  const gl=canvas.getContext('webgl',{alpha:true,antialias:true,depth:false,stencil:false,premultipliedAlpha:true,preserveDrawingBuffer:true,powerPreference:'low-power'});
  if(!gl)return null;
@@ -8,7 +8,7 @@ window.SEYVEO_LIQUID_GL={create(mobile,resolvedLab=false){
  let lost=false;canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true});
  const vs=`precision highp float;
 attribute vec4 aData;
-uniform mediump vec4 uMusic,uSpectrumA,uSpectrumB; uniform mediump float uKind,uMode,uIdle,uInside; uniform float uSize,uLabPointSize; uniform mediump float uLightPlayer;
+uniform mediump vec4 uMusic,uSpectrumA,uSpectrumB; uniform mediump float uKind,uMode,uIdle,uInside; uniform float uSize; uniform mediump float uLightPlayer;
 varying mediump vec2 vUV; varying mediump float vLight,vSheen;
 const float PI=3.14159265;
 // Eight measured FFT bands; interpolate between adjacent peaks, never use fake bars.
@@ -192,11 +192,11 @@ void main(){
  // Home only: a gentle six-second breath, synchronized across silk and creases.
  scale*=1.0+uInside*(1.0-glass)*.028*sin(uMusic.x*2.4);
  gl_Position=vec4(scale*vec2(p.x+.012*p.z,-p.y+.012*p.z),p.z*.3,1.0);
- gl_PointSize=uLabPointSize>0.0?uLabPointSize:clamp(uSize*(uKind>3.5?.00205:uKind<2.5?.00215:.00215+.00020*uMusic.w)*(1.0+.08*uLightPlayer),1.25,3.3);
+ gl_PointSize=clamp(uSize*(uKind>3.5?.00205:uKind<2.5?.00215:.00215+.00020*uMusic.w)*(1.0+.08*uLightPlayer),1.25,3.3);
  vUV=vec2(x,v);
 }
 `;
- const fs=(surfaceDots?'#extension GL_OES_standard_derivatives : enable\n#define SURFACE_DOTS 1\n':'')+(resolvedLab?'#define RESOLVED_LAB_PARTICLES 1\n':'')+`precision mediump float;
+ const fs=(surfaceDots?'#extension GL_OES_standard_derivatives : enable\n#define SURFACE_DOTS 1\n':'')+`precision mediump float;
 uniform mediump float uKind,uMode,uInside,uLightPlayer; uniform mediump vec4 uMusic,uSpectrumA,uSpectrumB; varying mediump vec2 vUV; varying mediump float vLight,vSheen;
 float peak(float a,float c,float w){return exp(-(1.0-cos(a-c))/(w*w));}
 float gauss(float x,float w){float q=x/w;return exp(-q*q);}
@@ -299,16 +299,6 @@ void main(){
    alpha=(uMode<.5?(.020+.46*foldLight+.56*hem+.57*join):(.46+.49*foldLight+.40*hem))*taper;
   }
   if(uMode>.5&&uMode<1.5){float d=length(gl_PointCoord-.5);alpha*=exp(-d*d*5.2)*(1.0-smoothstep(.24,.50,d));}
-#ifdef RESOLVED_LAB_PARTICLES
-  // Preserve the contour and central fold; make the outer volume particle-led.
-  if(uMode<.5)alpha*=uKind>2.5&&uKind<3.5?.44:.12;
-  if(uMode>.5&&uMode<1.5){
-   float d=length(gl_PointCoord-.5),core=1.0-smoothstep(.14,.46,d);
-   float light=clamp(.65*alpha+.30,0.0,1.0);
-   col=mix(vec3(.045,.65,.69),vec3(.77,1.0,.97),core*.82);
-   alpha=core*light;
-  }
-#endif
   // Subtle individual silk filaments, confined to the turning central fold.
   if(uMode>1.5&&uMode<2.5){float taper=pow(max(0.0,sin(3.14159265*(x+1.0)*.5)),.55);col=mix(vec3(.015,.74,.77),vec3(.55,1.0,.97),pow(v,2.0));alpha=(.025+.085*middleLight+.07*pow(v,5.0))*taper*(1.0-.65*smoothstep(.70,.90,x));}
 #ifdef SURFACE_DOTS
@@ -324,29 +314,16 @@ void main(){
    highp vec2 density=vec2(ribbon?114.0:uKind<2.5?116.0:106.0,ribbon?40.0:uKind<2.5?48.0:42.0);
    // At the compact car-player size use a resolved, airy dot lattice, not subpixel mesh.
    density=mix(density,vec2(ribbon?76.0:72.0,ribbon?30.0:34.0),uLightPlayer);
-#ifdef RESOLVED_LAB_PARTICLES
-   density=vec2(ribbon?70.0:uKind<2.5?72.0:66.0,ribbon?24.0:uKind<2.5?29.0:26.0);
-#endif
    highp vec2 cells=uv*density+.5;
    highp vec2 aa=max(fwidth(cells),vec2(.001));
    highp vec2 core=(ribbon?vec2(.12,.22):vec2(.13))*(1.0+.12*uLightPlayer);
-#ifdef RESOLVED_LAB_PARTICLES
-   core=ribbon?vec2(.15,.21):vec2(.16);
-#endif
    highp vec2 coverage=clamp((pulseIntegral(cells+aa*.5,core)-pulseIntegral(cells-aa*.5,core))/aa,0.0,1.0);
    highp float dotMask=coverage.x*coverage.y;
    highp float filament=ribbon?coverage.x*(.08+.17*sin(3.14159265*w))*(1.0-.65*smoothstep(.82,.99,u)):0.0;
    highp float mask=max(dotMask,filament);
    highp float mean=(ribbon?.1056:.0676)*pow(1.0+.12*uLightPlayer,2.0);
    highp float resolved=1.0-smoothstep(.85,1.65,max(aa.x,aa.y));
-#ifdef RESOLVED_LAB_PARTICLES
-   mean=ribbon?.08:.055;
-   resolved=1.0-smoothstep(1.0,1.9,max(aa.x,aa.y));
-   alpha*=mix(mean,clamp(mask*1.65,0.0,1.0),resolved);
-   col=mix(col,vec3(.86,1.0,.98),clamp(dotMask*1.9,0.0,1.0)*.62);
-#else
    alpha*=mix(mean,mask,resolved);
-#endif
   }
 #endif
  }
@@ -384,7 +361,7 @@ void main(){
  let vertex,fragment,program;
  try{vertex=shader(gl.VERTEX_SHADER,vs);fragment=shader(gl.FRAGMENT_SHADER,fs);program=gl.createProgram();gl.attachShader(program,vertex);gl.attachShader(program,fragment);gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));}catch(e){if(vertex)gl.deleteShader(vertex);if(fragment)gl.deleteShader(fragment);if(program)gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext();throw e}
  gl.deleteShader(vertex);gl.deleteShader(fragment);gl.useProgram(program);
- const data=gl.getAttribLocation(program,'aData'),uniform={};for(const k of ['uMusic','uKind','uMode','uSize','uLabPointSize','uIdle','uInside','uLightPlayer','uSpectrumA','uSpectrumB'])uniform[k]=gl.getUniformLocation(program,k);
+ const data=gl.getAttribLocation(program,'aData'),uniform={};for(const k of ['uMusic','uKind','uMode','uSize','uIdle','uInside','uLightPlayer','uSpectrumA','uSpectrumB'])uniform[k]=gl.getUniformLocation(program,k);
  // Separate parametric matter meshes and an analytic spherical glass layer.
  function mesh(kind,n,m,mode){
   const values=[],indices=[];
@@ -407,11 +384,10 @@ void main(){
  // Back-to-front compositing keeps the lower returning silk behind the broad face.
  const parts=[6,4,7,2,3].map(kind=>{
   const dims=kind===7?[58,24,88,36]:kind===2?[102,43,142,56]:kind===3?[82,40,114,48]:kind===4?[94,34,132,46]:[94,35,132,48];
-  const labDims=kind===7?[48,20]:kind===2?[74,30]:kind===3?[70,24]:kind===4?[68,28]:[68,28];
-   const n=resolvedLab?labDims[0]:mobile?dims[0]:dims[2],m=resolvedLab?labDims[1]:mobile?dims[1]:dims[3];
+  const n=mobile?dims[0]:dims[2],m=mobile?dims[1]:dims[3];
   const layers=[mesh(kind,mobile?64:96,mobile?20:32,0)];
   // One texture pass per surface: no separate line overlay in the lightweight renderer.
-  if(!resolvedLab&&surfaceDots&&(kind===2||kind===3||kind===4))layers.push(mesh(kind,96,44,3));
+  if(surfaceDots&&(kind===2||kind===3||kind===4))layers.push(mesh(kind,96,44,3));
   else layers.push(mesh(kind,n,m,1));return layers;
  });
  function draw(obj){
@@ -422,6 +398,6 @@ void main(){
  }
  gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
  const resources=[glass,glowMid,glowBottom,glowSeam,...parts.flat()];
- return {dispose(){if(lost)return;lost=true;for(const obj of resources){gl.deleteBuffer(obj.buffer);if(obj.index)gl.deleteBuffer(obj.index)}gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext();canvas.width=canvas.height=1;},render(size,phase,bass,mid,air,idle=0,inside=false,spectrum=null,lightPlayer=false,matterOnly=false,labPointSize=0){if(lost||gl.isContextLost())return null;if(canvas.width!==size||canvas.height!==size){canvas.width=canvas.height=size}gl.viewport(0,0,size,size);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(program);gl.uniform4f(uniform.uMusic,phase*.4,bass,mid,air);gl.uniform1f(uniform.uIdle,idle);gl.uniform1f(uniform.uInside,inside?1:0);gl.uniform1f(uniform.uLightPlayer,lightPlayer?1:0);gl.uniform4f(uniform.uSpectrumA,spectrum?.[0]||0,spectrum?.[1]||0,spectrum?.[2]||0,spectrum?.[3]||0);gl.uniform4f(uniform.uSpectrumB,spectrum?.[4]||0,spectrum?.[5]||0,spectrum?.[6]||0,spectrum?.[7]||0);gl.uniform1f(uniform.uSize,size);gl.uniform1f(uniform.uLabPointSize,resolvedLab?Math.max(2.6,Math.min(5.5,labPointSize||3.6)):0);for(const layers of parts)for(const layer of layers)draw(layer);gl.blendFuncSeparate(gl.SRC_ALPHA,(inside||lightPlayer)?gl.ONE_MINUS_SRC_ALPHA:gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);draw(glowBottom);draw(glowMid);draw(glowSeam);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);if(!inside&&!lightPlayer&&!matterOnly)draw(glass);return gl.isContextLost()?null:canvas}};
+ return {dispose(){if(lost)return;lost=true;for(const obj of resources){gl.deleteBuffer(obj.buffer);if(obj.index)gl.deleteBuffer(obj.index)}gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext();canvas.width=canvas.height=1;},render(size,phase,bass,mid,air,idle=0,inside=false,spectrum=null,lightPlayer=false,matterOnly=false){if(lost||gl.isContextLost())return null;if(canvas.width!==size||canvas.height!==size){canvas.width=canvas.height=size}gl.viewport(0,0,size,size);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(program);gl.uniform4f(uniform.uMusic,phase*.4,bass,mid,air);gl.uniform1f(uniform.uIdle,idle);gl.uniform1f(uniform.uInside,inside?1:0);gl.uniform1f(uniform.uLightPlayer,lightPlayer?1:0);gl.uniform4f(uniform.uSpectrumA,spectrum?.[0]||0,spectrum?.[1]||0,spectrum?.[2]||0,spectrum?.[3]||0);gl.uniform4f(uniform.uSpectrumB,spectrum?.[4]||0,spectrum?.[5]||0,spectrum?.[6]||0,spectrum?.[7]||0);gl.uniform1f(uniform.uSize,size);for(const layers of parts)for(const layer of layers)draw(layer);gl.blendFuncSeparate(gl.SRC_ALPHA,(inside||lightPlayer)?gl.ONE_MINUS_SRC_ALPHA:gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);draw(glowBottom);draw(glowMid);draw(glowSeam);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);if(!inside&&!lightPlayer&&!matterOnly)draw(glass);return gl.isContextLost()?null:canvas}};
 }};
 })();
