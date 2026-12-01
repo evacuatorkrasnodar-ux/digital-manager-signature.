@@ -16550,13 +16550,28 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   :host #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art{width:50px!important;height:50px!important}
   :host #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button{grid-template-rows:30px 12px!important}
  }
+
+ /* LIVE: one transparent garage card, including the lower control row. */
+ :host .sv-lab-responsive .sv-lab-column #carLab.panel:not(.sv-lab-garage-is-3d){
+  background:transparent!important;background-image:none!important;box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+ :host #carLab:not(.sv-lab-garage-is-3d) :is(.car-layout,#car3dPanel,.sv-lab-garage-stage-wrap,.sv-lab-garage-compact-header){
+  background:transparent!important;background-image:none!important;box-shadow:none!important;overflow:visible!important;
+ }
+ :host #carLab:not(.sv-lab-garage-is-3d) .sv-lab-garage-stage-wrap[data-garage-mode=live] #car3dFrame model-viewer{
+  background:transparent!important;background-image:none!important;box-shadow:none!important;width:100%!important;height:100%!important;max-height:none!important;
+ }
+ :host #carLab .sv-live-model-ready[data-garage-mode=live] .sv-garage-live-overlay{
+  top:calc(50% + var(--sv-showroom-underlay,0px)/2)!important;left:50%!important;
+ }
  `;labRoot.append(rebuiltDockStyle);
  // Keep the real WebGL viewport continuous to the control row, not the old stage edge.
  let showroomLayoutFrame=0;
  const showroomFrameProps=['position','top','right','bottom','left','width','height','min-height','max-height','overflow','background','background-image','border','border-radius','box-shadow','mask-image','-webkit-mask-image'];
  function syncShowroomUnderlay(){
   const frame=$('car3dFrame');
-  if(carView!=='3d'){
+  if(carView!=='3d'&&(carView!=='audio'||$('car3dPanel').hidden)){
    for(const prop of showroomFrameProps)frame.style.removeProperty(prop);
    garageStageWrap.style.removeProperty('--sv-showroom-underlay');
    return;
@@ -16582,8 +16597,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  workspaceHost.style.setProperty('height','100%','important');
  workspaceHost.style.setProperty('overflow','hidden','important');
  workspaceHost.style.setProperty('background','transparent','important');
- workspaceHost.dataset.svLabBuild='20261201-garage-glass-listen-v3';
- labBrand.title='Sound Lab · 20261201-garage-glass-listen-v3';
+ workspaceHost.dataset.svLabBuild='20261201-garage-live-clear-v4';
+ labBrand.title='Sound Lab · 20261201-garage-live-clear-v4';
  syncLabHeaderClearance();
  // Signature Glass: explicitly register real surfaces, never the canvas, 3D model or floating docks.
  for(const panel of [matterPanel,analyserPanel,memoryPanel,livePanel,roomPanel,environmentStage,labCar,labMaster,spatialPanel,resonancePanel,profileSection,eqSection])panel.classList.add('sv-signature-glass-panel');
