@@ -13544,6 +13544,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   if(user){
    if(active.panel.classList.contains('sv-lab-disclosure')&&!active.panel.classList.contains('sv-lab-module-open')){active.panel.classList.add('sv-lab-module-open');active.panel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','true')}
    if(getComputedStyle(controlColumn).overflowY==='auto')controlColumn.scrollTop=0;
+   else if(id==='eq'&&labRoot.host.clientWidth>=1180)labScrollSurface().scrollTop=0;
    else active.panel.scrollIntoView({block:'start',behavior:'auto'});
   }
  }
@@ -14792,12 +14793,12 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   let radius=fit;
   if(saved){
    // v2 memories without a fit value retain the actual manual zoom on this device.
-   radius=Number.isFinite(saved.fit)&&saved.fit>0?fit*Math.max(.78,Math.min(1.65,saved.orbit[2]/saved.fit)):Math.max(fit*.78,Math.min(fit*1.65,saved.orbit[2]));
+   radius=Number.isFinite(saved.fit)&&saved.fit>0?fit*Math.max(.96,Math.min(1.65,saved.orbit[2]/saved.fit)):Math.max(fit*.96,Math.min(fit*1.65,saved.orbit[2]));
   }
   return {theta,phi,radius};
  }
  function garageSafeShowroomRadius(v){
-  try{const o=v.getCameraOrbit();return garageShowroomFitRadius(v,o.theta,o.phi,v.getFieldOfView())*.78}catch(e){return 0}
+  try{const o=v.getCameraOrbit();return garageShowroomFitRadius(v,o.theta,o.phi,v.getFieldOfView())*.96}catch(e){return 0}
  }
  function fitGarageShowroomBounds(v){
   if(v!==activeCarViewer||!v.loaded||carView!=='3d'||liveGaragePose.has(v))return;
@@ -15472,12 +15473,13 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
 
  let labClearanceKey='';
  function syncLabHeaderClearance(){
-  const h=Math.ceil(labDockSlot.getBoundingClientRect().height),bottom=Math.ceil(bottomStack.getBoundingClientRect().height),bounds=labRoot.host.getBoundingClientRect();
+  const bounds=labRoot.host.getBoundingClientRect(),headerBounds=labDockSlot.getBoundingClientRect(),dockBounds=bottomStack.getBoundingClientRect();
+  const h=Math.ceil(Math.max(headerBounds.height,headerBounds.bottom-bounds.top)),bottom=Math.ceil(Math.max(dockBounds.height,bounds.bottom-dockBounds.top));
   const hostHeight=bounds.height,width=bounds.width;
   if(!(h>0&&bottom>0&&hostHeight>0&&width>0)){labClearanceKey='';return}
   const key=[h,bottom,Math.round(hostHeight),Math.round(width)].join('|');
   if(key===labClearanceKey)return;labClearanceKey=key;
-  labRoot.host.style.setProperty('--sv-lab-header-clearance',h+'px');labRoot.host.style.setProperty('--sv-lab-dock-clearance',(bottom+8)+'px');
+  labRoot.host.style.setProperty('--sv-lab-header-clearance',(h+8)+'px');labRoot.host.style.setProperty('--sv-lab-dock-clearance',(bottom+8)+'px');
   if(hostHeight>0&&h>0&&bottom>0){
    const work=Math.max(0,hostHeight-h-bottom-24);
    const host=labRoot.host;
@@ -16572,16 +16574,15 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host #carLab.sv-lab-garage-is-3d :is(.car-layout,#car3dPanel,.sv-lab-garage-stage-wrap,#car3dFrame,.sv-lab-garage-compact-header){
   background:none!important;background-image:none!important;box-shadow:none!important;
  }
- /* The 3D canvas continues under the existing transparent control row.
-    Fade the very last pixels of the canvas only, not the card or controls. */
- :host #carLab.sv-lab-garage-is-3d :is(.car-layout,#car3dPanel,.sv-lab-garage-stage-wrap){overflow:visible!important;clip-path:none!important;contain:none!important}
- :host #carLab.sv-lab-garage-is-3d .sv-lab-garage-stage-wrap{position:relative!important;z-index:1!important}
- :host #carLab.sv-lab-garage-is-3d .sv-lab-garage-stage-wrap[data-garage-mode=3d] #car3dFrame{
-  position:absolute!important;inset:0 0 calc(-1 * var(--sv-showroom-underlay,76px)) 0!important;
-  width:100%!important;height:calc(100% + var(--sv-showroom-underlay,76px))!important;max-height:none!important;
-  background:transparent!important;
-  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - 18px),transparent 100%)!important;
-  mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - 18px),transparent 100%)!important;
+ /* The vehicle canvas must never occupy the separate control row. */
+ :host .sv-lab-responsive .sv-lab-column #carLab.sv-lab-garage-is-3d .sv-lab-garage-stage-wrap{
+  position:relative!important;z-index:1!important;overflow:hidden!important;border-radius:20px!important;
+ }
+ :host .sv-lab-responsive .sv-lab-column #carLab.sv-lab-garage-is-3d .sv-lab-garage-stage-wrap[data-garage-mode=3d] #car3dFrame{
+  position:absolute!important;inset:0!important;
+  width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;
+  background:transparent!important;overflow:hidden!important;
+  -webkit-mask-image:none!important;mask-image:none!important;
  }
  :host #carLab.sv-lab-garage-is-3d #car3dFrame model-viewer{background:transparent!important;box-shadow:none!important;width:100%!important;height:100%!important;max-height:none!important}
  :host #carLab.sv-lab-garage-is-3d .sv-lab-garage-compact-header{position:relative!important;z-index:2!important;background:transparent!important;background-image:none!important;box-shadow:none!important}
@@ -16770,28 +16771,16 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   :host([data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column .sv-signature-memory h3{font-size:clamp(15px,1vw,19px)!important}
  }
  `;labRoot.append(rebuiltDockStyle);
- // Keep the real WebGL viewport continuous to the control row, not the old stage edge.
+ // Clear the retired extended showroom viewport; both modes use their own stage.
  let showroomLayoutFrame=0;
  const showroomFrameProps=['position','top','right','bottom','left','width','height','min-height','max-height','overflow','background','background-image','border','border-radius','box-shadow','mask-image','-webkit-mask-image'];
  function syncShowroomUnderlay(){
   const frame=$('car3dFrame');
-  if(carView!=='3d'){
-   for(const prop of showroomFrameProps)frame.style.removeProperty(prop);
-   garageStageWrap.style.removeProperty('--sv-showroom-underlay');
-   return;
-  }
-  const stage=garageStageWrap.getBoundingClientRect(),row=garageHeader.getBoundingClientRect(),card=labCar.getBoundingClientRect();
-  if(!stage.height||!row.height||!card.height)return;
-  // Use the actual bottom of the controls (not the old CSS percentage height).
-  const height=Math.ceil(Math.max(stage.height,Math.min(row.bottom+5,card.bottom-2)-stage.top));
-  const mask='linear-gradient(to bottom, #000 0%, #000 calc(100% - 24px), transparent 100%)';
-  const values={position:'absolute',top:'0px',right:'0px',bottom:'auto',left:'0px',width:'100%',height:height+'px','min-height':'0px','max-height':'none',overflow:'visible',background:'transparent','background-image':'none',border:'0px','border-radius':'0px','box-shadow':'none','mask-image':mask,'-webkit-mask-image':mask};
-  for(const [prop,value] of Object.entries(values)){if(frame.style.getPropertyValue(prop)!==value||frame.style.getPropertyPriority(prop)!=='important')frame.style.setProperty(prop,value,'important')}
-  const extra=Math.max(0,height-Math.round(stage.height))+'px';
-  if(garageStageWrap.style.getPropertyValue('--sv-showroom-underlay')!==extra)garageStageWrap.style.setProperty('--sv-showroom-underlay',extra);
+  for(const prop of showroomFrameProps)if(frame.style.getPropertyValue(prop))frame.style.removeProperty(prop);
+  garageStageWrap.style.removeProperty('--sv-showroom-underlay');
+  scheduleGarageRefit();
  }
  function queueShowroomUnderlay(){cancelAnimationFrame(showroomLayoutFrame);showroomLayoutFrame=requestAnimationFrame(syncShowroomUnderlay)}
- if(typeof ResizeObserver==='function'){const showroomObserver=new ResizeObserver(queueShowroomUnderlay);for(const node of [garageStageWrap,garageHeader,labCar])showroomObserver.observe(node)}
  new MutationObserver(queueShowroomUnderlay).observe(garageStageWrap,{attributes:true,attributeFilter:['data-garage-mode']});
  window.addEventListener('resize',queueShowroomUnderlay,{passive:true});
  queueShowroomUnderlay();
@@ -16801,8 +16790,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  workspaceHost.style.setProperty('height','100%','important');
  workspaceHost.style.setProperty('overflow','hidden','important');
  workspaceHost.style.setProperty('background','transparent','important');
- workspaceHost.dataset.svLabBuild='20261201-layer-cleanup-v8';
- labBrand.title='Sound Lab · 20261201-layer-cleanup-v8';
+ workspaceHost.dataset.svLabBuild='20261201-contained-garage-v9';
+ labBrand.title='Sound Lab · 20261201-contained-garage-v9';
  syncLabHeaderClearance();
  // Only use shared rows when the actual visible overview has exactly two cards per side.
  let balanceFrame=0;
