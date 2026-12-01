@@ -17055,9 +17055,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v100';
- document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v100';
- labBrand.title='Sound Lab · V100 · Parametric EQ Signature';
+ labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v101';
+ document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v101';
+ labBrand.title='Sound Lab · V101 · Parametric EQ Signature';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
@@ -17099,6 +17099,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const lightRatio=id=>{const f=fields[id].input;return clamp((Number(f.value)-Number(f.min))/(Number(f.max)-Number(f.min)),0,1)};const hr=lightRatio('hz'),gr=lightRatio('gain'),qr=lightRatio('q');
  const envNeighbors=[['hz',0,gr,0],['gain',hr,qr,Math.min(hr*6,1)],['q',gr,0,0]];
  for(const [id,left,right,warm] of envNeighbors){const st=fields[id].dial.style;st.setProperty('--peq-neighbor-left',left.toFixed(2));st.setProperty('--peq-neighbor-right',right.toFixed(2));st.setProperty('--peq-neighbor-warm',warm.toFixed(2))}
+ for(let i=0;i<peqEnvBandKnobs.length;i++){const col=i%5;const left=col>0?Math.abs(values[i-1]||0)/12:0,right=col<4&&i+1<values.length?Math.abs(values[i+1]||0)/12:0;const knob=peqEnvBandKnobs[i];knob.style.setProperty('--peq-band-neighbor-left',clamp(left,0,1).toFixed(2));knob.style.setProperty('--peq-band-neighbor-right',clamp(right,0,1).toFixed(2))}
  note.textContent=bypass?'Bypass · обработка отключена':liveAuto||intelligenceActive?'Сэйви управляет EQ · ручная настройка закрыта':roomTest||voiceMotion?'Идёт настройка звука':'Точка: частота / dB · колесо: Q · выходной спектр';
  for(let i=0;i<freqs.length;i++){const c=$('dial-eq'+i),l=c?.parentElement?.querySelector('label');if(l){const hz=effectiveParamBand(i).hz,txt=hz>=1000?Number((hz/1000).toFixed(2))+' kHz':Math.round(hz)+' Hz';if(l.textContent!==txt){l.textContent=txt;c.setAttribute('aria-label',txt)}}}
  }
@@ -17114,10 +17115,23 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const posX=(hz,g)=>g.l+Math.log(clamp(hz,20,20000)/20)/Math.log(1000)*(g.r-g.l),posY=(v,g)=>g.t+(12-clamp(v,-12,12))/24*(g.b-g.t);
  const response=new Float32Array(180),mag=new Float32Array(180),phase=new Float32Array(180),hzs=Float32Array.from({length:180},(_,i)=>20*Math.pow(1000,i/179));
  let peqEnvLast=-Infinity;const peqEnvLevels=[-1,-1,-1];
- function paintEnvLight(levels,now){if(now-peqEnvLast<100)return;peqEnvLast=now;['hz','gain','q'].forEach((id,i)=>{const level=Math.round(clamp(levels[i],0,1)*20)/20;if(level!==peqEnvLevels[i]){peqEnvLevels[i]=level;fields[id].dial.style.setProperty('--peq-spectrum-light',String(level))}})}
+ const peqEnvBandKnobs=Array.from($('bands').querySelectorAll('.knob'));
+ const peqEnvBandColors=['59,213,255','77,185,255','103,153,255','135,135,255','177,128,255'];
+ const peqEnvBandLevels=peqEnvBandKnobs.map(()=>-1);
+ peqEnvBandKnobs.forEach((knob,i)=>knob.style.setProperty('--peq-band-color',peqEnvBandColors[i%5]));
+ function paintEnvLight(levels,now){
+ if(now-peqEnvLast<100)return;peqEnvLast=now;
+ const light=v=>Math.round(clamp(v,0,1)*20)/20;
+ ['hz','gain','q'].forEach((id,i)=>{const level=light(levels[i]);if(level!==peqEnvLevels[i]){peqEnvLevels[i]=level;fields[id].dial.style.setProperty('--peq-spectrum-light',String(level))}});
+ peqEnvBandKnobs.forEach((knob,i)=>{const col=i%5,p=col/2,lo=Math.floor(p),hi=Math.min(2,lo+1),t=p-lo;
+ const local=levels[lo]*(1-t)+levels[hi]*t,level=light(local);
+ if(level!==peqEnvBandLevels[i]){peqEnvBandLevels[i]=level;knob.style.setProperty('--peq-band-light',String(level))}
+ });
+ }
  function paint(data){
  if(mode!=='parametric'&&mode!=='analysis')return;lastData=data;for(let i=0;i<2;i++){const peak=i?data?.rp:data?.lp,level=Number.isFinite(peak)&&peak>0?20*Math.log10(peak):-Infinity;const row=meterRows[i];row.querySelector('i').style.width=(Number.isFinite(level)?clamp((level+60)/60,0,1)*100:0)+'%';row.querySelector('output').textContent=Number.isFinite(level)?level.toFixed(1)+' dBFS':'—'}const {x,w,h}=canvas('scope');if(w<90||h<60)return;const g=bounds(w,h);x.clearRect(0,0,w,h);
  if(mode==='analysis'){
+ paintEnvLight([0,0,0],performance.now());
  x.fillStyle='rgba(6,12,23,.12)';x.fillRect(0,0,w,h);const level=v=>Number.isFinite(v)?v.toFixed(1)+' dBFS':'—';let ll=0,rr=0,lr=0,count=0;
  if(data?.l&&data?.r){const n=Math.min(data.l.length,data.r.length);for(let i=0;i<n;i++){const l=data.l[i],r=data.r[i];ll+=l*l;rr+=r*r;lr+=l*r;count++}}
  const rmsL=count?db(Math.sqrt(ll/count)):-Infinity,rmsR=count?db(Math.sqrt(rr/count)):-Infinity,corr=ll>0&&rr>0?clamp(lr/Math.sqrt(ll*rr),-1,1):null;
@@ -18243,6 +18257,21 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-peq-active .sv-peq-light-ring .sv-peq-reflected-silver{opacity:.72}
  :host .sv-peq-active .sv-peq-light-ring .sv-peq-needle-reflection{opacity:.40}
  @media(prefers-reduced-motion:reduce){:host .sv-peq-active .sv-peq-light-ring .sv-peq-environment circle{transition:none}}
+ 
+ /* V101 · one spatial optical system across all thirteen EQ controls. */
+ :host .sv-peq-active .sv-peq-light-ring .sv-peq-env-spectrum{opacity:calc(var(--peq-spectrum-light,0) * .78)}
+ :host .sv-peq-active .sv-peq-light-ring .sv-peq-env-rim{opacity:calc(.16 + var(--peq-spectrum-light,0) * .82)}
+ :host .sv-peq-active .sv-peq-light-ring .sv-peq-env-left{opacity:calc(var(--peq-neighbor-left,0) * .27)}
+ :host .sv-peq-active .sv-peq-light-ring .sv-peq-env-right{opacity:calc(var(--peq-neighbor-right,0) * .24)}
+ :host .sv-peq-active .sv-peq-light-ring .sv-peq-reflected-silver{opacity:.82}
+ :host .sv-lab-responsive .sv-lab-column section.eq #bands .knob:before{
+ box-shadow:inset 0 0 0 .45px rgba(211,232,255,.48),inset 0 1px 3px rgba(var(--peq-band-color,98,190,255),calc(var(--peq-band-light,0) * .70))!important;
+ }
+ :host .sv-lab-responsive .sv-lab-column section.eq #bands .knob:after{
+ background:radial-gradient(ellipse at 38% 0%,rgba(var(--peq-band-color,98,190,255),calc(var(--peq-band-light,0) * .60)),rgba(var(--peq-band-color,98,190,255),calc(var(--peq-band-light,0) * .24)) 27%,transparent 68%),radial-gradient(ellipse at 0% 40%,rgba(99,203,255,calc(var(--peq-band-neighbor-left,0) * .20)),transparent 55%),radial-gradient(ellipse at 100% 42%,rgba(139,155,255,calc(var(--peq-band-neighbor-right,0) * .20)),transparent 55%)!important;
+ box-shadow:inset 0 1px 1px rgba(218,237,255,calc(var(--peq-band-light,0) * .40))!important;
+ pointer-events:none;
+ }
  
   `;labRoot.append(style);paramUi={sync,paint};setMode('parametric',tab);eqSection.classList.add('sv-peq-companion');eqH.textContent='Частотные регуляторы';eqKicker.textContent='02 / УПРАВЛЕНИЕ';eqMeta.textContent='10 полос · общий EQ';eqHelpButton.setAttribute('aria-label','Как работают частотные регуляторы');studioReset.textContent='Весь звук';
  }
