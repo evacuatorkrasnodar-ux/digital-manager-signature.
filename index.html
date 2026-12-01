@@ -16691,8 +16691,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  workspaceHost.style.setProperty('height','100%','important');
  workspaceHost.style.setProperty('overflow','hidden','important');
  workspaceHost.style.setProperty('background','transparent','important');
- workspaceHost.dataset.svLabBuild='20261201-garage-settled-arrival-v30';
- labBrand.title='Sound Lab · 20261201-garage-settled-arrival-v30';
+ workspaceHost.dataset.svLabBuild='20261201-garage-seamless-live-v31';
+ labBrand.title='Sound Lab · 20261201-garage-seamless-live-v31';
  syncLabHeaderClearance();
  // Clean rebuild baseline: the legacy garage remains inert for shared acoustic/storage references.
  // Do not mount a WebGL viewer, run arrival animation or display any garage surface.
@@ -16843,7 +16843,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  async function ngFit(force=false,arrival=false,transition=false){
   const v=ngViewer;if(!v||!v.loaded||!ngVisible())return;
   const w=v.clientWidth,h=v.clientHeight;if(!w||!h)return;
-  const key=w+'x'+h+'|'+ngMode;if(!force&&key===ngSize)return;
+  const key=w+'x'+h+'|'+ngMode;if(!force){if(key===ngSize)return;const old=ngSize.match(/^(\d+)x(\d+)\|(3d|live)$/);if(old&&old[3]===ngMode&&Math.abs(w-Number(old[1]))<=2&&Math.abs(h-Number(old[2]))<=2)return}
   const prior=v.getCameraOrbit(),turnFrom=Number.isFinite(v.turntableRotation)?v.turntableRotation:0;
   ngCancelArrival();ngHideSpeakers();ngFitBusy=true;const epoch=ngFitEpoch,mode=ngMode;
   const current=()=>v===ngViewer&&epoch===ngFitEpoch&&ngVisible()&&ngMode===mode;
@@ -16862,7 +16862,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
     roomX=Math.min(.84,Math.max(.32,(w-2*gutter)/w));
     roomY=Math.max(.20,Math.min(.86,available));
    }
-   v.cameraTarget='auto auto auto';v.setAttribute('min-field-of-view','35deg');v.setAttribute('max-field-of-view','35deg');v.fieldOfView='35deg';
+   // The existing camera target and FOV are already correct during a mode switch.
+   // Reapplying them can trigger a model-viewer framing update before motion starts.
+   if(!transition){v.cameraTarget='auto auto auto';v.setAttribute('min-field-of-view','35deg');v.setAttribute('max-field-of-view','35deg');v.fieldOfView='35deg'}
    await v.updateComplete;if(!current())return;
    const fov=v.getFieldOfView()||35,tan=Math.tan(fov*Math.PI/360),aspect=w/h;
    const radiusAt=(theta,phi)=>ngCameraRadius(dims,theta,phi,tan,aspect,roomX,roomY)*1.04;
@@ -16882,7 +16884,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    const angleDelta=((theta-fromTheta+180)%360+360)%360-180;
    if(!move&&mode==='live')v.resetTurntableRotation?.(0);
    pose(move?fromTheta:animate?0:theta,move?fromPhi:phi,move?prior.radius:animate?far:goal);
-   await v.updateComplete;if(!current())return;v.jumpCameraToGoal?.();
+   await v.updateComplete;if(!current())return;
+   if(!move)v.jumpCameraToGoal?.();
    if(arrival){
     // Keep the model effectively invisible from creation through the first settled render.
     const initialTheta=animate?0:theta,initialRadius=animate?far:goal;
@@ -16901,7 +16904,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    if(!animate)reveal();
    if(!motion){ngFitBusy=false;v.setAttribute('min-camera-orbit','auto '+(mode==='live'?'0deg':'25deg')+' '+(Math.min(front,goal)*.98)+'m');ngSyncRotation();if(mode==='live')ngShowSpeakers(v,transition||arrival);ngQueueFit();return}
    let last=null,elapsed=0,shown=!animate;
-   const ease=p=>p*p*(3-2*p),duration=move?1450:2400;
+   const ease=p=>p*p*p*(10+p*(-15+6*p)),duration=move?1750:2400;
    function step(now){
     if(!current())return;
     if(last===null){last=now;ngArrivalFrame=requestAnimationFrame(step);return}
@@ -16909,7 +16912,15 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
     // Use a bounded simulation step, including the first visible frame.
     elapsed+=Math.min(animate&&elapsed<320?16.67:25,Math.max(0,now-last));last=now;
     const p=Math.min(1,elapsed/duration);
-    if(move){const q=ease(p),t=fromTheta+angleDelta*q,f=fromPhi+(phi-fromPhi)*q;const r=prior.radius+(goal-prior.radius)*q;pose(t,f,Math.max(r,radiusAt(t,f)));if(mode==='live')v.resetTurntableRotation?.(turnFrom*(1-q))}
+    if(move){
+     const q=ease(p),t=fromTheta+angleDelta*q,f=fromPhi+(phi-fromPhi)*q;
+     // Blend any extra framing distance in and out continuously. A hard max against
+     // the destination mode's fit radius caused an immediate jump on the first frame.
+     const r=prior.radius+(goal-prior.radius)*q;
+     const extra=Math.max(0,radiusAt(t,f)-r),envelope=Math.sin(Math.PI*q)**2;
+     pose(t,f,r+extra*envelope);
+     if(mode==='live'&&Math.abs(turnFrom)>.0001)v.resetTurntableRotation?.(turnFrom*(1-q));
+    }
     else if(p<.63){const q=ease(p/.63);pose(0,77,far+(near-far)*q)}
     else{const q=ease((p-.63)/.37),angle=theta*q;pose(angle,77,Math.max(radiusAt(angle,77),near+(goal-near)*q))}
     if(!shown){shown=true;reveal()}
@@ -16917,7 +16928,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
     ngArrivalFrame=0;pose(theta,phi,goal);
     Promise.resolve(v.updateComplete).then(()=>{
      if(!current())return;
-     v.jumpCameraToGoal?.();v.setAttribute('interpolation-decay','75');ngArriving=false;ngFitBusy=false;
+     if(!move)v.jumpCameraToGoal?.();v.setAttribute('interpolation-decay','75');ngArriving=false;ngFitBusy=false;
      v.toggleAttribute('camera-controls',mode==='3d');v.setAttribute('min-camera-orbit','auto '+(mode==='live'?'0deg':'25deg')+' '+(Math.min(front,goal)*.98)+'m');ngSyncRotation();if(mode==='live'){v.resetTurntableRotation?.(0);ngShowSpeakers(v,true)}ngQueueFit();
     });
    }
@@ -16977,9 +16988,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261201-garage-settled-arrival-v30';
- document.documentElement.dataset.svSoundLabBuild='20261201-garage-settled-arrival-v30';
- labBrand.title='Sound Lab · V30 · Settled arrival';
+ labRoot.host.dataset.svLabBuild='20261201-garage-seamless-live-v31';
+ document.documentElement.dataset.svSoundLabBuild='20261201-garage-seamless-live-v31';
+ labBrand.title='Sound Lab · V31 · Seamless LIVE';
  // Audio events also work when the studio window is closed; no extra analyser or animation.
  for(const event of ['timeupdate','volumechange','play','pause'])audio.addEventListener(event,()=>{if(ac||isOpen())acousticAutoApply()});
  document.addEventListener('seyveo:audio-route',()=>{if(ac||isOpen())acousticAutoApply()});
