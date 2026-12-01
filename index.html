@@ -13362,8 +13362,8 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   labTop.classList.toggle('sv-lab-player-with-brand',wide);
   labBrand.classList.remove('sv-lab-workspace-brand');
   labBrand.classList.toggle('sv-lab-matter-brand',!wide);
-  labBrandSub.textContent=wide?'':'LIQUID SOUND';
-  labBrandSub.style.display=wide?'none':'';
+  labBrandSub.textContent='';
+  labBrandSub.style.display='none';
   labBrand.classList.remove('sv-lab-desktop-studio-brand');
   labDockSlot.classList.remove('sv-lab-desktop-studio-header');
   if(wide){if(labBrand.parentNode!==transportRow)transportRow.append(labBrand)}
@@ -13596,7 +13596,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  addLabHeadingHelp(matterPanel.querySelector('.section-title'),'Материя звука',()=> 'Сфера реагирует на цифровой аудиосигнал. Стрелки показывают пиковые уровни левого и правого каналов в dBFS, а не громкость в помещении. '+(audio.paused?'Включите музыку, чтобы увидеть анализ.':'При приближении к 0 dBFS возможна перегрузка.'));
  const liquidBrand=document.createElement('div');liquidBrand.className='sv-lab-liquid-brand';
  const liquidName=document.createElement('span');liquidName.textContent='SEYVEO';
- const liquidSub=document.createElement('span');liquidSub.textContent='LIQUID SOUND';
+ const liquidSub=document.createElement('span');liquidSub.textContent='';liquidSub.style.display='none';
  liquidBrand.append(liquidName,liquidSub);matterPanel.querySelector('.sv-lab-help-heading').append(liquidBrand);
  placeLabBrand();
  const analyserPanel=$('scope').closest('section');
@@ -13802,10 +13802,10 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  .sv-lab-matter-first .sv-lab-help-heading>.section-title{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:0!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap!important}
  .sv-lab-matter-first .sv-lab-help-heading>.sv-lab-help-trigger{position:absolute!important;top:var(--sv-lab-help-inset);right:var(--sv-lab-help-inset);z-index:6;order:2;margin:0!important}
  .sv-lab-matter-first .sv-lab-matter-brand{order:1;display:flex!important;flex-direction:column;align-items:flex-start;justify-content:center;min-height:0;padding:0 0 0 3px;margin:0 auto 0 0;gap:2px;white-space:nowrap;color:#34414b}
- .sv-lab-matter-first .sv-lab-matter-brand span:first-child{font-size:clamp(14px,2.8vw,19px);font-weight:450;letter-spacing:.23em;line-height:1.1;padding:0}
+ .sv-lab-matter-first .sv-lab-matter-brand span:first-child{display:block;font:400 clamp(15px,2.1vw,22px)/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:.24em;padding-left:.24em;color:inherit;white-space:nowrap}
  .sv-lab-matter-first .sv-lab-matter-brand span:last-child{font-size:9px;font-weight:500;line-height:1.25;margin:0;color:#647481;letter-spacing:.20em}
  .sv-lab-matter-first .sv-lab-liquid-brand{display:none;order:1;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;padding-left:3px;color:#34414b;white-space:nowrap}
- .sv-lab-matter-first .sv-lab-liquid-brand span:first-child{font-size:18px;font-weight:450;letter-spacing:.27em;line-height:1.15}
+ .sv-lab-matter-first .sv-lab-liquid-brand span:first-child{display:block;font:400 clamp(15px,2.1vw,22px)/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:.24em;padding-left:.24em;color:inherit;white-space:nowrap}
  .sv-lab-matter-first .sv-lab-liquid-brand span:last-child{font-size:9px;font-weight:500;letter-spacing:.20em;line-height:1.25;color:#647481}
  .sv-lab-responsive[data-environment=car] .sv-lab-matter-first .sv-lab-liquid-brand{color:#eaf4f5}
  .sv-lab-responsive[data-environment=car] .sv-lab-matter-first :is(.sv-lab-liquid-brand,.sv-lab-matter-brand) span:last-child{color:#9edce4!important}
