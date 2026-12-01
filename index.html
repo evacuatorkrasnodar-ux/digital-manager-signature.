@@ -14172,10 +14172,10 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  const catalogTransfer=document.createElement('div');catalogTransfer.className='sv-garage-catalog-transfer';catalogTransfer.append(garageExportButton,garageImportButton);catalogImport.after(catalogTransfer);
  const catalogStatus=document.createElement('p');catalogStatus.className='sv-garage-catalog-status';catalogStatus.setAttribute('role','status');catalogStatus.hidden=true;catalogTransfer.after(catalogStatus);
  new MutationObserver(()=>{catalogStatus.textContent=$('garageStore').textContent;catalogStatus.hidden=!catalogStatus.textContent.trim()}).observe($('garageStore'),{childList:true,subtree:true,characterData:true});
- let garageQuickPick=false;
+ let garageQuickPick=false,garageCatalogOpener=null;
  const garageThumbPrefix='seyveo.garage.thumb.v3.',garageThumbMemory=new Map();let garageThumbRunning=false,garageThumbEpoch=0;const garageThumbFailed=new Set();
- function closeGarageCatalog(){garageCatalogLayer.hidden=true;garageThumbEpoch++;const opener=garagePickButton;garageQuickPick=false;opener.focus({preventScroll:true})}
- function openGarageCatalog(quick=false){garageQuickPick=quick===true;garageMore.open=false;garageCatalogLayer.classList.toggle('sv-garage-quick-pick',garageQuickPick);garageCatalogLayer.querySelector('h2').textContent=garageQuickPick?'Мои автомобили':'Мой гараж';garageThumbFailed.clear();garageCatalogLayer.hidden=false;refreshGarageCollection();catalogClose.focus({preventScroll:true})}
+ function closeGarageCatalog(){garageCatalogLayer.hidden=true;garageThumbEpoch++;const opener=garageCatalogOpener||garagePickButton;garageCatalogOpener=null;garageQuickPick=false;opener.focus({preventScroll:true})}
+ function openGarageCatalog(quick=false,opener=null){garageCatalogOpener=opener;garageQuickPick=quick===true;garageMore.open=false;garageCatalogLayer.classList.toggle('sv-garage-quick-pick',garageQuickPick);garageCatalogLayer.querySelector('h2').textContent=garageQuickPick?'Мои автомобили':'Мой гараж';garageThumbFailed.clear();garageCatalogLayer.hidden=false;refreshGarageCollection();catalogClose.focus({preventScroll:true})}
  catalogClose.onclick=closeGarageCatalog;garageCatalogLayer.addEventListener('click',e=>{if(e.target===garageCatalogLayer)closeGarageCatalog()});
  garageCatalogLayer.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();closeGarageCatalog()}});
  catalogImport.onclick=()=>{if(!garageReady||garageBusy)return;closeGarageCatalog();$('carModelFile').click()};
@@ -16687,8 +16687,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  workspaceHost.style.setProperty('height','100%','important');
  workspaceHost.style.setProperty('overflow','hidden','important');
  workspaceHost.style.setProperty('background','transparent','important');
- workspaceHost.dataset.svLabBuild='20261201-garage-signature-glass-v21';
- labBrand.title='Sound Lab · 20261201-garage-signature-glass-v21';
+ workspaceHost.dataset.svLabBuild='20261201-garage-signature-glass-v22';
+ labBrand.title='Sound Lab · 20261201-garage-signature-glass-v22';
  syncLabHeaderClearance();
  // Clean rebuild baseline: the legacy garage remains inert for shared acoustic/storage references.
  // Do not mount a WebGL viewer, run arrival animation or display any garage surface.
@@ -16720,9 +16720,6 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  .stage{height:var(--sv-fluid-car,260px);min-height:160px;position:relative;min-width:0;pointer-events:none;background:transparent}
  .viewport{position:absolute;inset:0;z-index:0;overflow:hidden;background:transparent}
  model-viewer{display:block;width:100%;height:100%;background:none!important;--poster-color:transparent;--progress-mask:transparent;--progress-bar-color:transparent;--progress-bar-height:0px;--poster-image:none}
- .viewport[data-test-hidden]{visibility:hidden!important}
- .surface-test{font-size:10px;line-height:1.2;color:var(--muted,#a9bec6);pointer-events:auto;min-height:44px;padding:0 5px;flex-shrink:0}
- .surface-test[aria-pressed=true]{color:#b6f5fb}
  .heading .name{flex:1}
  .heading{position:absolute;inset:0 0 auto;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;pointer-events:none}
  .name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -16746,7 +16743,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  <div class="card">
   <div class="viewport"></div>
   <div class="stage">
-   <div class="heading"><span class="name">Мой гараж</span><button class="surface-test" type="button" aria-pressed="false" title="Временно скрыть только WebGL-холст для проверки фона">V21 · фон</button><button class="pick" aria-label="Мои автомобили" title="Мои автомобили"><svg viewBox="0 0 24 24"><path d="M3 11l2-5h14l2 5v8h-3v-2H6v2H3zM3 12h18M6 14h2m8 0h2"/></svg></button></div>
+   <div class="heading"><span class="name">Мой гараж</span><button class="pick" aria-label="Мои автомобили" title="Мои автомобили"><svg viewBox="0 0 24 24"><path d="M3 11l2-5h14l2 5v8h-3v-2H6v2H3zM3 12h18M6 14h2m8 0h2"/></svg></button></div>
    <div class="status">Загрузка гаража…</div>
    <div class="note" hidden>Вид сверху · расположение динамиков будет добавлено отдельно</div>
   </div>
@@ -16833,22 +16830,17 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    ngViewport.append(v);clearViewerSurface();v.src=url;
   }catch(e){if(token===ngToken){ngStatus.hidden=false;ngStatus.textContent='3D недоступно: '+e.message}}
  }
- const ngSurfaceTest=newGarageRoot.querySelector('.surface-test');
- ngSurfaceTest.onclick=()=>{
-  const hidden=ngViewport.toggleAttribute('data-test-hidden');
-  ngSurfaceTest.setAttribute('aria-pressed',String(hidden));
-  ngSurfaceTest.textContent=hidden?'V21 · без 3D':'V21 · фон';
- };
- newGarageRoot.querySelector('.pick').onclick=()=>openGarageCatalog(false);
+ const ngPick=newGarageRoot.querySelector('.pick');
+ ngPick.onclick=()=>openGarageCatalog(true,ngPick);
  for(const button of newGarageRoot.querySelectorAll('[data-mode]'))button.onclick=()=>ngModeSet(button.dataset.mode);
  newGarageRoot.querySelector('[data-action=settings]').onclick=()=>selectLabSetting('eq',true);
  newGarageRoot.querySelector('[data-action=studio]').onclick=()=>selectLabSetting('eq',true);
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261201-garage-signature-glass-v21';
- document.documentElement.dataset.svSoundLabBuild='20261201-garage-signature-glass-v21';
- labBrand.title='Sound Lab · V21 · Signature Glass';
+ labRoot.host.dataset.svLabBuild='20261201-garage-signature-glass-v22';
+ document.documentElement.dataset.svSoundLabBuild='20261201-garage-signature-glass-v22';
+ labBrand.title='Sound Lab · V22 · Signature Glass';
  // Audio events also work when the studio window is closed; no extra analyser or animation.
  for(const event of ['timeupdate','volumechange','play','pause'])audio.addEventListener(event,()=>{if(ac||isOpen())acousticAutoApply()});
  document.addEventListener('seyveo:audio-route',()=>{if(ac||isOpen())acousticAutoApply()});
