@@ -17055,9 +17055,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v104';
- document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v104';
- labBrand.title='Sound Lab · V104 · Parametric EQ Signature';
+ labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v105';
+ document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v105';
+ labBrand.title='Sound Lab · V105 · Parametric EQ Signature';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
@@ -17138,7 +17138,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const c=peqOpticalField.getContext('2d');const hue=c.createLinearGradient(0,0,ww,0);
  hue.addColorStop(0,'#1edfff');hue.addColorStop(.24,'#00caff');hue.addColorStop(.50,'#287dff');hue.addColorStop(.72,'#6655ff');hue.addColorStop(1,'#ed65ff');
  c.fillStyle=hue;c.fillRect(0,0,ww,hh);
- const fade=c.createLinearGradient(0,0,0,hh);fade.addColorStop(0,'rgba(255,255,255,.25)');fade.addColorStop(.45,'rgba(255,255,255,.40)');fade.addColorStop(.78,'rgba(255,255,255,.70)');fade.addColorStop(.96,'rgba(255,255,255,1)');fade.addColorStop(1,'rgba(255,255,255,1)');
+ const fade=c.createLinearGradient(0,0,0,hh);fade.addColorStop(0,'rgba(255,255,255,.62)');fade.addColorStop(.38,'rgba(255,255,255,.75)');fade.addColorStop(.78,'rgba(255,255,255,.88)');fade.addColorStop(1,'rgba(255,255,255,1)');
  c.globalCompositeOperation='destination-in';c.fillStyle=fade;c.fillRect(0,0,ww,hh);c.globalCompositeOperation='source-over';peqOpticalKey=key;return peqOpticalField;
  }
  function paint(data){
@@ -17151,9 +17151,10 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const rows=[['Пик L',level(db(data?.lp||0))],['Пик R',level(db(data?.rp||0))],['RMS L',level(rmsL)],['RMS R',level(rmsR)],['Стереокорреляция',corr===null?'—':corr.toFixed(2)],['Частота Web Audio',ac?(ac.sampleRate/1000).toFixed(1)+' кГц':'—']];
  const cols=w>=380?3:2,cw=(w-20)/cols,rh=(h-24)/Math.ceil(rows.length/cols);x.textAlign='left';rows.forEach(([label,value],i)=>{const xx=10+i%cols*cw,yy=12+Math.floor(i/cols)*rh;x.fillStyle='rgba(149,173,207,.075)';x.fillRect(xx+2,yy+2,cw-5,rh-5);x.fillStyle='#aec9e1';x.font='10px system-ui';x.fillText(label,xx+9,yy+16,cw-18);x.fillStyle='#b9f1ff';x.font='600 15px system-ui';x.fillText(value,xx+9,yy+Math.min(36,rh-7),cw-18)});return;
  }
- const bg=x.createLinearGradient(0,0,0,h);bg.addColorStop(0,'rgba(6,12,23,.24)');bg.addColorStop(1,'rgba(5,11,21,.30)');x.fillStyle=bg;x.fillRect(0,0,w,h);const ambient=x.createRadialGradient(w*.52,h*.25,0,w*.52,h*.25,w*.6);ambient.addColorStop(0,'rgba(109,153,210,.08)');ambient.addColorStop(1,'rgba(43,117,185,0)');x.fillStyle=ambient;x.fillRect(0,0,w,h);x.font=(w>550?'11':'10')+'px system-ui';x.lineWidth=.6;x.fillStyle='#c2d7e8';
- for(const n of [12,6,0,-6,-12]){const y=posY(n,g);x.strokeStyle=n===0?'rgba(181,229,248,.42)':'rgba(181,229,248,.15)';x.beginPath();x.moveTo(g.l,y);x.lineTo(g.r,y);x.stroke();x.textAlign='right';x.fillText(n>0?'+'+n:String(n),g.l-5,y+3)}
- for(const hz of (w>500?[20,50,100,200,500,1000,2000,5000,10000,20000]:[20,100,1000,10000,20000])){const xx=posX(hz,g);x.strokeStyle='rgba(181,229,248,.13)';x.beginPath();x.moveTo(xx,g.t);x.lineTo(xx,g.b);x.stroke();x.textAlign='center';x.fillText(hz>=1000?hz/1000+'k':String(hz),xx,h-7)}
+ // V105 · deep optical glass confined to the EQ plot; no page or panel tint.
+ const bg=x.createLinearGradient(0,0,0,h);bg.addColorStop(0,'rgba(5,13,28,.76)');bg.addColorStop(.48,'rgba(5,17,35,.70)');bg.addColorStop(1,'rgba(5,10,26,.82)');x.fillStyle=bg;x.fillRect(0,0,w,h);const ambient=x.createRadialGradient(w*.49,h*.17,0,w*.49,h*.17,w*.60);ambient.addColorStop(0,'rgba(18,97,165,.24)');ambient.addColorStop(.52,'rgba(18,63,120,.12)');ambient.addColorStop(1,'rgba(18,63,120,0)');x.fillStyle=ambient;x.fillRect(0,0,w,h);x.font=(w>550?'11':'10')+'px system-ui';x.lineWidth=.6;x.fillStyle='#c2d7e8';
+ for(const n of [12,6,0,-6,-12]){const y=posY(n,g);x.strokeStyle=n===0?'rgba(150,203,255,.32)':'rgba(139,186,238,.15)';x.beginPath();x.moveTo(g.l,y);x.lineTo(g.r,y);x.stroke();x.textAlign='right';x.fillText(n>0?'+'+n:String(n),g.l-5,y+3)}
+ for(const hz of (w>500?[20,50,100,200,500,1000,2000,5000,10000,20000]:[20,100,1000,10000,20000])){const xx=posX(hz,g);x.strokeStyle='rgba(139,186,238,.13)';x.beginPath();x.moveTo(xx,g.t);x.lineTo(xx,g.b);x.stroke();x.textAlign='center';x.fillText(hz>=1000?hz/1000+'k':String(hz),xx,h-7)}
  x.textAlign='right';for(const n of [0,-50,-100])x.fillText(String(n),w-3,g.t+(-n/100)*(g.b-g.t)+3);
  x.save();x.beginPath();x.rect(g.l,g.t,g.r-g.l,g.b-g.t);x.clip();
  if(data?.f&&ac){
@@ -17164,30 +17165,30 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  for(let i=0;i<n;i++){const hz=20*Math.pow(1000,(i+.5)/n),k=clamp(hz/binHz,0,data.f.length-1),lo=Math.floor(k),hi=Math.min(lo+1,data.f.length-1),t=k-lo,v0=Number.isFinite(data.f[lo])?data.f[lo]:-100,v1=Number.isFinite(data.f[hi])?data.f[hi]:-100,v=v0+(v1-v0)*t,bh=clamp((v+100)/100,0,1)*(g.b-g.t);if(bh>1)bars.push([g.l+(i+.5)*bw,bh])}
  const envNow=performance.now();if(envNow-peqEnvLast>=100){const sum=[0,0,0];for(const [xx,bh] of bars){const k=Math.min(2,Math.max(0,Math.floor(3*(xx-g.l)/(g.r-g.l))));sum[k]+=bh/Math.max(1,g.b-g.t)}paintEnvLight(sum.map(v=>clamp(v*3/n,0,1)),envNow)}
 
- // V104: vertically faded spectrum, with a bright base only where signal exists.
+ // V105 · luminous optical columns: broad bloom, narrow core, real FFT heights.
  if(bars.length){const field=peqSpectrumField(g.r-g.l,g.b-g.t);
  const opticalPass=(width,alpha)=>{x.save();x.beginPath();for(const [xx,bh] of bars)x.rect(xx-bw*width/2,g.b-bh,bw*width,bh);x.clip();x.globalAlpha=alpha;x.drawImage(field,g.l,g.t,g.r-g.l,g.b-g.t);x.restore()};
- opticalPass(1.7,.16);opticalPass(.83,.43);opticalPass(.46,.97);
- x.fillStyle=grad;x.globalAlpha=.35;x.beginPath();for(const [xx,bh] of bars){const hh=Math.min(bh,5);x.rect(xx-bw*.6,g.b-hh,bw*1.2,hh)}x.fill();
+ opticalPass(2.4,.15);opticalPass(1.18,.38);opticalPass(.54,1);
+ x.fillStyle=grad;x.globalAlpha=.42;x.beginPath();for(const [xx,bh] of bars){const hh=Math.min(bh,7);x.rect(xx-bw*.85,g.b-hh,bw*1.7,hh)}x.fill();
  x.globalAlpha=.93;x.beginPath();for(const [xx,bh] of bars){const hh=Math.min(bh,1.8);x.rect(xx-bw*.27,g.b-hh,bw*.54,hh)}x.fill();
- x.globalAlpha=.40;x.beginPath();for(const [xx,bh] of bars)x.rect(xx-bw*.21,g.b-bh,bw*.42,Math.min(.8,bh));x.fill();x.globalAlpha=1;
+ x.globalAlpha=.56;x.beginPath();for(const [xx,bh] of bars)x.rect(xx-bw*.23,g.b-bh,bw*.46,Math.min(1.5,bh));x.fill();x.globalAlpha=1;
  }
 
  }else{paintEnvLight([0,0,0],performance.now())}
  response.fill(0);if(ac&&!bypass){for(const f of [...filters,...acousticAutoNodes,...resonanceNodes]){f.getFrequencyResponse(hzs,mag,phase);for(let i=0;i<response.length;i++)if(Number.isFinite(mag[i])&&mag[i]>0)response[i]+=20*Math.log10(mag[i])}}
  const trace=()=>{x.beginPath();response.forEach((v,i)=>{const xx=g.l+i/(response.length-1)*(g.r-g.l),yy=g.t+(12-v)/24*(g.b-g.t);if(i)x.lineTo(xx,yy);else x.moveTo(xx,yy)})};
  trace();x.lineTo(g.r,g.b);x.lineTo(g.l,g.b);x.closePath();x.save();x.clip();
- const fill=x.createLinearGradient(g.l,0,g.r,0);fill.addColorStop(0,'rgba(28,186,255,.55)');fill.addColorStop(.38,'rgba(24,141,255,.45)');fill.addColorStop(.72,'rgba(67,101,255,.44)');fill.addColorStop(1,'rgba(157,80,255,.48)');
+ const fill=x.createLinearGradient(g.l,0,g.r,0);fill.addColorStop(0,'rgba(24,178,255,.90)');fill.addColorStop(.38,'rgba(12,143,255,.85)');fill.addColorStop(.72,'rgba(49,106,255,.86)');fill.addColorStop(1,'rgba(145,66,255,.92)');
  // A broad colored stroke clipped below the exact response curve, not a second fake curve.
- trace();x.strokeStyle=fill;x.lineWidth=44;x.globalAlpha=.12;x.stroke();x.lineWidth=26;x.globalAlpha=.20;x.stroke();x.lineWidth=12;x.globalAlpha=.30;x.stroke();x.restore();
- trace();x.strokeStyle='rgba(53,145,255,.10)';x.lineWidth=10;x.stroke();x.strokeStyle='rgba(73,186,255,.27)';x.lineWidth=4.5;x.stroke();x.strokeStyle='#eefcff';x.lineWidth=1.7;x.shadowColor='#36a9f5';x.shadowBlur=6;x.stroke();x.restore();
+ trace();x.strokeStyle=fill;x.lineWidth=86;x.globalAlpha=.055;x.stroke();x.lineWidth=54;x.globalAlpha=.10;x.stroke();x.lineWidth=32;x.globalAlpha=.18;x.stroke();x.lineWidth=16;x.globalAlpha=.24;x.stroke();x.lineWidth=7;x.globalAlpha=.30;x.stroke();x.restore();
+ trace();x.lineJoin='round';x.lineCap='round';x.strokeStyle='rgba(37,131,255,.13)';x.lineWidth=12;x.stroke();x.strokeStyle='rgba(49,165,255,.27)';x.lineWidth=6;x.stroke();x.strokeStyle='rgba(102,219,255,.74)';x.lineWidth=3.0;x.stroke();x.strokeStyle='#e7faff';x.lineWidth=1.65;x.shadowColor='#36a9f5';x.shadowBlur=5;x.stroke();x.restore();
  // Draw the selected point last; hit testing and coordinates stay unchanged.
- for(const i of [...freqs.keys()].filter(i=>i!==selected).concat(selected)){const b=effectiveParamBand(i),xx=posX(b.hz,g),yy=posY(values[i],g),active=i===selected,rr=active?7:4.8;x.save();
- if(active){const halo=x.createRadialGradient(xx,yy,2,xx,yy,23);halo.addColorStop(0,'rgba(88,225,255,.58)');halo.addColorStop(.45,'rgba(32,158,255,.24)');halo.addColorStop(1,'rgba(25,142,255,0)');x.fillStyle=halo;x.fillRect(xx-23,yy-23,46,46);
+ for(const i of [...freqs.keys()].filter(i=>i!==selected).concat(selected)){const b=effectiveParamBand(i),xx=posX(b.hz,g),yy=posY(values[i],g),active=i===selected,rr=active?8:5.3;x.save();
+ if(active){const halo=x.createRadialGradient(xx,yy,2,xx,yy,27);halo.addColorStop(0,'rgba(88,225,255,.64)');halo.addColorStop(.45,'rgba(32,158,255,.29)');halo.addColorStop(1,'rgba(25,142,255,0)');x.fillStyle=halo;x.fillRect(xx-27,yy-27,54,54);
  if(yy<g.b){const beam=x.createLinearGradient(0,yy,0,g.b);beam.addColorStop(0,'rgba(150,240,255,.85)');beam.addColorStop(.24,'rgba(35,155,255,.46)');beam.addColorStop(1,'rgba(35,155,255,0)');x.save();x.beginPath();x.rect(g.l,g.t,g.r-g.l,g.b-g.t);x.clip();x.fillStyle=beam;x.globalAlpha=.49;x.fillRect(xx-4.5,yy,9,g.b-yy);x.globalAlpha=1;x.fillRect(xx-.8,yy,1.6,g.b-yy);x.restore()}
- for(const [rad,alpha] of [[11,.55],[17,.23],[22,.10]]){x.beginPath();x.arc(xx,yy,rad,0,Math.PI*2);x.strokeStyle='rgba(75,197,255,'+alpha+')';x.lineWidth=.8;x.stroke()}}
+ for(const [rad,alpha] of [[12,.53],[18,.25],[25,.11]]){x.beginPath();x.arc(xx,yy,rad,0,Math.PI*2);x.strokeStyle='rgba(75,197,255,'+alpha+')';x.lineWidth=.8;x.stroke()}}
  if(!active){const soft=x.createRadialGradient(xx,yy,2,xx,yy,9);soft.addColorStop(0,'rgba(138,232,255,.24)');soft.addColorStop(1,'rgba(138,232,255,0)');x.fillStyle=soft;x.fillRect(xx-9,yy-9,18,18)}
- const bead=x.createRadialGradient(xx-rr*.33,yy-rr*.42,.2,xx,yy,rr);bead.addColorStop(0,'#f8ffff');bead.addColorStop(.26,'#c2f6ff');bead.addColorStop(.60,active?'#38d8ff':'#55bde9');bead.addColorStop(.88,'#2370b9');bead.addColorStop(1,'#79d7ff');x.beginPath();x.arc(xx,yy,rr,0,Math.PI*2);x.fillStyle=bead;x.fill();x.strokeStyle=active?'#e7fcff':'#c6eaff';x.lineWidth=.8;x.stroke();x.restore()}
+ const bead=x.createRadialGradient(xx-rr*.22,yy-rr*.48,.15,xx,yy,rr);bead.addColorStop(0,'#f3ffff');bead.addColorStop(.21,'#c9f8ff');bead.addColorStop(.47,active?'#51e2ff':'#72d5fa');bead.addColorStop(.78,'#297bba');bead.addColorStop(.94,'#408fcf');bead.addColorStop(1,'#b5efff');x.beginPath();x.arc(xx,yy,rr,0,Math.PI*2);x.fillStyle=bead;x.fill();x.strokeStyle=active?'#f1ffff':'#c6ebff';x.lineWidth=1;x.stroke();x.beginPath();x.ellipse(xx,yy-rr*.48,rr*.53,rr*.22,0,0,Math.PI*2);x.fillStyle='rgba(240,253,255,.30)';x.fill();x.restore()}
  if(response.some(v=>Math.abs(v)>12)){x.fillStyle='#e6c6a3';x.textAlign='left';x.fillText('АЧХ за пределами ±12 dB',g.l+3,g.t+10)}
  }
  function point(e){const r=plot.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top,g:bounds(r.width,r.height)}}
@@ -18324,7 +18325,20 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  background:linear-gradient(155deg,rgba(66,187,255,.62),rgba(18,91,186,.52));border-color:#b6f2ff;
  box-shadow:inset 0 0 10px rgba(89,220,255,.42),inset 0 1px 0 rgba(239,253,255,.45),0 0 10px rgba(54,183,255,.42);
  }
- 
+ /* V105 · dark optical tray and glass edge, isolated to the visible EQ band strip. */
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-bands:not([hidden]){
+ background:linear-gradient(180deg,rgba(8,19,38,.78),rgba(8,23,48,.67))!important;border-top-color:rgba(137,197,245,.18)!important;
+ box-shadow:inset 0 1px 0 rgba(188,226,255,.045)!important;
+ }
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-bands button:before{
+ background:linear-gradient(180deg,rgba(123,168,224,.29),rgba(48,83,133,.25) 48%,rgba(24,45,77,.36));border-color:rgba(170,215,255,.28);
+ box-shadow:inset 0 1px 0 rgba(221,242,255,.22),inset 0 -1px 1px rgba(111,165,231,.12),0 2px 5px rgba(1,8,21,.14);
+ }
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-bands button[aria-pressed=true]:before{
+ background:linear-gradient(165deg,rgba(64,186,255,.66),rgba(15,77,162,.58));border-color:#b6f2ff;
+ box-shadow:inset 0 0 8px rgba(99,220,255,.46),inset 0 1px 0 rgba(244,254,255,.52),0 0 5px rgba(55,188,255,.57),0 0 13px rgba(36,151,255,.29);
+ }
+
   `;labRoot.append(style);paramUi={sync,paint};setMode('parametric',tab);eqSection.classList.add('sv-peq-companion');eqH.textContent='Частотные регуляторы';eqKicker.textContent='02 / УПРАВЛЕНИЕ';eqMeta.textContent='10 полос · общий EQ';eqHelpButton.setAttribute('aria-label','Как работают частотные регуляторы');studioReset.textContent='Весь звук';
  }
 
