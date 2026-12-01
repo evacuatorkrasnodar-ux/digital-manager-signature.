@@ -17055,9 +17055,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261201-parametric-eq-signature-v63';
- document.documentElement.dataset.svSoundLabBuild='20261201-parametric-eq-signature-v63';
- labBrand.title='Sound Lab · V63 · Parametric EQ Signature';
+ labRoot.host.dataset.svLabBuild='20261201-parametric-eq-signature-v64';
+ document.documentElement.dataset.svSoundLabBuild='20261201-parametric-eq-signature-v64';
+ labBrand.title='Sound Lab · V64 · Parametric EQ Signature';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
@@ -17078,7 +17078,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const fields={};for(const [id,label,min,max,step] of [['hz','Частота',0,1000,1],['gain','Усиление',-12,12,.1],['q','Q · ширина',.1,10,.05]]){
  const wrap=document.createElement('label');wrap.className='sv-peq-field';const name=document.createElement('span');name.textContent=label;const out=document.createElement('output'),dial=document.createElement('span');dial.className='sv-peq-dial';dial.setAttribute('aria-hidden','true');dial.append(document.createElement('i'));
  const input=document.createElement('input');input.type='range';input.min=min;input.max=max;input.step=step;input.setAttribute('aria-label',label);
- const limits=document.createElement('small');limits.className='sv-peq-limits';limits.textContent=id==='hz'?'20 Гц — 20 кГц':id==='gain'?'−12 — +12 dB':'0.10 — 10.0';wrap.append(name,dial,out,input,limits);parameters.append(wrap);fields[id]={out,input,dial};
+ const limits=document.createElement('small');limits.className='sv-peq-limits';for(const value of (id==='hz'?['20 Гц','20 кГц']:id==='gain'?['−12 dB','+12 dB']:['0.10','10.0'])){const limit=document.createElement('span');limit.textContent=value;limits.append(limit)}wrap.append(name,dial,out,input,limits);parameters.append(wrap);fields[id]={out,input,dial};
  input.oninput=()=>{const v=Number(input.value);edit(id,id==='hz'?Math.round(20*Math.pow(1000,v/1000)):v)};input.onchange=()=>saveStudioProfile();
  let drag=null;dial.onpointerdown=e=>{if(input.disabled)return;e.preventDefault();drag={id:e.pointerId,y:e.clientY,value:Number(input.value)};dial.setPointerCapture(e.pointerId)};
  dial.onpointermove=e=>{if(drag?.id!==e.pointerId||input.disabled)return;input.value=String(clamp(drag.value+(drag.y-e.clientY)*(max-min)/150,min,max));input.oninput()};
@@ -17628,6 +17628,51 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-header>.sv-lab-help-trigger svg,:host .sv-lab-responsive .sv-lab-column section.eq.sv-peq-companion .sv-lab-eq-head>.sv-lab-eq-info svg{width:21px!important;height:21px!important;stroke-width:1.5!important}
  :host .sv-lab-responsive .sv-lab-column section.eq.sv-peq-companion .sv-lab-eq-head::before{opacity:.55!important}
  @media(max-width:600px){:host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-header>.section-title,:host .sv-lab-responsive .sv-lab-column section.eq.sv-peq-companion .sv-lab-eq-title .section-title{font-size:16px!important}}
+
+ /* V64 · selected-band Signature console; presentation only. */
+ :host .sv-peq-active .sv-peq-control-row{width:100%;box-sizing:border-box;min-width:0;border-radius:20px;padding:12px!important;gap:10px!important;align-items:stretch;background:radial-gradient(ellipse at 10% 0,rgba(100,153,214,.13),transparent 43%),radial-gradient(ellipse at 95% 100%,rgba(108,76,205,.27),transparent 45%),linear-gradient(115deg,#11263b,#0a192d 55%,#111d36);border:1px solid rgba(168,207,250,.35);box-shadow:inset 0 1px 1px rgba(222,239,255,.17),inset 0 -7px 20px rgba(111,82,209,.17)}
+ :host .sv-peq-active .sv-peq-info{gap:9px;padding:4px 8px;align-self:stretch;justify-content:center;min-width:0}
+ :host .sv-peq-active .sv-peq-info strong{font-size:clamp(13px,1.8cqw,20px);font-weight:650;letter-spacing:-.025em;white-space:nowrap;color:#eff8ff}
+ :host .sv-peq-active .sv-peq-info strong:before{width:9px;height:9px;margin-right:8px}
+ :host .sv-peq-active .sv-peq-info select{appearance:auto;min-height:44px!important;width:100%;padding:0 10px!important;font-size:clamp(11px,1.35cqw,15px);background:linear-gradient(180deg,#22394f,#16283c)!important;border-color:rgba(160,202,245,.17)!important;color:#eff8ff!important}
+ :host .sv-peq-active .sv-peq-filter-preview{display:block;width:100%;max-width:128px;align-self:center}
+ :host .sv-peq-active .sv-peq-filter-preview svg{height:30px}
+ :host .sv-peq-active .sv-peq-parameters{min-width:0;gap:0;align-items:stretch}
+ :host .sv-peq-active .sv-peq-field{min-width:0;box-sizing:border-box;min-height:115px;padding:8px 7px!important;gap:5px!important;border-radius:0;background:transparent;align-content:center}
+ :host .sv-peq-active .sv-peq-field>span:first-child{color:#d5e5f3;font-size:clamp(11px,1.4cqw,16px);font-weight:500;line-height:1.2;white-space:nowrap}
+ :host .sv-peq-active .sv-peq-field output{font-size:clamp(15px,2.1cqw,23px);font-weight:650;letter-spacing:-.035em;line-height:1.2;color:#edf8ff}
+ :host .sv-peq-active .sv-peq-field:nth-child(2) output{color:#76e8f7}
+ :host .sv-peq-active .sv-peq-limits{display:flex;justify-content:space-between;gap:4px;width:100%;font-size:clamp(9px,1.1cqw,13px);line-height:1.2;color:#b9cddd;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+ :host .sv-peq-active .sv-peq-dial{aspect-ratio:1;flex:none;margin:7px;isolation:isolate;border:1px solid #d5e7f8;background:radial-gradient(ellipse at 29% 14%,rgba(175,213,248,.66),transparent 43%),conic-gradient(from 25deg,#14263a,#080e1a,#344b65,#102033,#14263a);box-shadow:0 0 0 2px #172c45,0 0 0 3px rgba(157,205,252,.37),inset 0 0 0 2px rgba(216,236,255,.19),inset 0 -6px 12px rgba(0,0,0,.4)}
+ :host .sv-peq-active .sv-peq-dial:before{inset:-9px;opacity:.72;background:repeating-conic-gradient(from -135deg,rgba(200,225,249,.75) 0deg 1deg,transparent 1deg 13.5deg)}
+ :host .sv-peq-active .sv-peq-dial:after{inset:-4px;background:conic-gradient(from -135deg,#d9f9ff 0deg,#52c6ff var(--peq-arc,0deg),transparent var(--peq-arc,0deg) 360deg);mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px))}
+ :host .sv-peq-active .sv-peq-dial i:before{width:3px;left:calc(50% - 1.5px);height:34%;background:#effaff;box-shadow:0 0 5px #a5e5ff}
+ :host .sv-peq-active .sv-peq-types{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;align-content:center;min-width:0;padding:4px 0}
+ :host .sv-peq-active .sv-peq-types button{grid-column:auto;min-width:0!important;width:100%;height:clamp(44px,5.9cqw,62px)!important;border-radius:15px!important;background:linear-gradient(180deg,rgba(112,154,200,.13),rgba(12,26,48,.45))!important;border:1px solid rgba(155,205,247,.16)!important;color:#c5dced!important}
+ :host .sv-peq-active .sv-peq-types button svg{max-width:30px;width:76%;height:26px}
+ :host .sv-peq-active .sv-peq-types button[aria-pressed=true]{border-color:#a1e9ff!important;background:linear-gradient(180deg,#205b86,#133453)!important;color:#e5faff!important;box-shadow:inset 0 0 11px rgba(96,201,255,.36),0 0 9px rgba(54,158,245,.22)!important}
+ :host .sv-peq-active .sv-peq-types button:disabled{opacity:.5}
+ @container sv-peq-panel (min-width:850px){
+ :host .sv-peq-active .sv-peq-control-row{grid-template-columns:minmax(0,1.04fr) minmax(0,3.8fr) minmax(0,.92fr);grid-template-areas:'info params types';min-height:140px}
+ :host .sv-peq-active .sv-peq-info{border-right:1px solid rgba(167,211,247,.12);padding-right:12px}
+ :host .sv-peq-active .sv-peq-field{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-rows:auto auto auto;justify-items:start;align-items:center;padding:8px 10px!important}
+ :host .sv-peq-active .sv-peq-field>span:first-child{grid-column:1;grid-row:1;align-self:end}
+ :host .sv-peq-active .sv-peq-field output{grid-column:1;grid-row:2;align-self:start}
+ :host .sv-peq-active .sv-peq-dial{grid-column:2;grid-row:1/3;width:min(100%,clamp(76px,9.5cqw,128px));justify-self:center;align-self:center}
+ :host .sv-peq-active .sv-peq-limits{grid-column:1/-1;grid-row:3;align-self:end}
+ :host .sv-peq-active .sv-peq-types{border-left:1px solid rgba(167,211,247,.12);padding-left:9px}
+ }
+ @container sv-peq-panel (max-width:849px){
+ :host .sv-peq-active .sv-peq-control-row{grid-template-columns:minmax(0,1fr) minmax(94px,.45fr);grid-template-areas:'info types' 'params params';padding:9px!important;gap:8px!important}
+ :host .sv-peq-active .sv-peq-info{flex-direction:column;align-items:stretch}
+ :host .sv-peq-active .sv-peq-filter-preview{max-width:110px}
+ :host .sv-peq-active .sv-peq-field{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto;justify-items:center;min-height:0;padding:5px 5px!important}
+ :host .sv-peq-active .sv-peq-field>span:first-child{grid-column:1;grid-row:1;font-size:11px}
+ :host .sv-peq-active .sv-peq-field output{grid-column:1;grid-row:2;font-size:15px}
+ :host .sv-peq-active .sv-peq-dial{grid-column:1;grid-row:3;width:clamp(46px,15cqw,96px);max-width:calc(100% - 18px);justify-self:center}
+ :host .sv-peq-active .sv-peq-limits{grid-column:1;grid-row:4;font-size:9px;gap:2px;white-space:normal;flex-wrap:wrap;justify-content:center}
+ :host .sv-peq-active .sv-peq-types button{height:44px!important}
+ }
   `;labRoot.append(style);paramUi={sync,paint};setMode('parametric',tab);eqSection.classList.add('sv-peq-companion');eqH.textContent='Частотные регуляторы';eqKicker.textContent='02 / УПРАВЛЕНИЕ';eqMeta.textContent='10 полос · общий EQ';eqHelpButton.setAttribute('aria-label','Как работают частотные регуляторы');studioReset.textContent='Весь звук';
  }
 
