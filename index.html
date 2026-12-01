@@ -14784,8 +14784,9 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  function garageOverheadRadius(v,pose){
   const d=v.getDimensions(),aspect=Math.max(.4,v.clientWidth/Math.max(1,v.clientHeight));
   const sceneH=Math.max(1,garageStageWrap.clientHeight),renderH=Math.max(sceneH,v.clientHeight);
-  const widthShare=v.clientWidth<420?.56:.60;
-  const vertical=Math.max(d.z/.86*renderH/sceneH,d.x/(aspect*widthShare));
+  const wide=labRoot.host.clientWidth>=1180&&v.clientWidth>=350;
+  const widthShare=wide?.68:(v.clientWidth<420?.56:.60);
+  const vertical=Math.max(d.z/(wide?.96:.86)*renderH/sceneH,d.x/(aspect*widthShare));
   const radius=vertical/(2*Math.tan(pose.fov*Math.PI/360))+Math.max(0,d.y*.38);
   return Number.isFinite(radius)&&radius>0?radius:pose.radius;
  }
@@ -15438,6 +15439,10 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
    host.style.setProperty('--sv-fluid-orb',clampSize(Math.min(width*.23,work*.32),135,425));
    host.style.setProperty('--sv-fluid-car',clampSize(Math.min(width*.24,work*.38),145,390));
    host.style.setProperty('--sv-fluid-knob',clampSize(Math.min(width*.052,work*.073),42,96));
+   // Desktop-only instrument sizes use both width and available workspace height.
+   host.style.setProperty('--sv-wide-orb',clampSize(Math.min(width*.2645,work*.368),145,470));
+   host.style.setProperty('--sv-wide-live',clampSize(Math.min(width*.24,work*.40),170,430));
+   host.style.setProperty('--sv-wide-knob',clampSize(Math.min(width*.060,work*.086),48,112));
    host.style.setProperty('--sv-fluid-plot',clampSize(work*.115,70,180));
    host.style.setProperty('--sv-fluid-scope',clampSize(work*.17,85,220));
   }
@@ -16626,6 +16631,61 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  @media(max-width:359px){
   :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq #bands{grid-template-columns:repeat(2,minmax(0,1fr))!important}
  }
+
+ /* Wide studio: aligned visual rows, larger instruments, same glass and audio graph. */
+ @media(min-width:1180px){
+  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-monitor>.deck{
+   margin:0!important;min-width:0!important;min-height:0!important;gap:0!important;
+  }
+  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-monitor>.deck>.sv-signature-analysis:not([hidden]){
+   box-sizing:border-box!important;margin:0!important;min-width:0!important;height:100%!important;
+  }
+  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-assistant>.sv-lab-matter-first #orb{
+   height:var(--sv-wide-orb,var(--sv-fluid-orb,260px))!important;
+  }
+  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column #carLab .sv-lab-garage-stage-wrap[data-garage-mode=live]{
+   --sv-garage-scene-height:var(--sv-wide-live,var(--sv-fluid-car,260px))!important;
+  }
+  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq:not([hidden]){
+   --sv-eq-knob-size:var(--sv-wide-knob,var(--sv-fluid-knob,60px))!important;
+  }
+  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq:not([hidden])>#bands .knob{
+   width:min(var(--sv-wide-knob,var(--sv-fluid-knob,60px)),88%)!important;
+  }
+  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq:not([hidden])>#bands{
+   flex:1 0 auto!important;align-content:stretch!important;
+  }
+  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq:not([hidden])>#bands>.band{
+   justify-content:center!important;min-width:0!important;
+  }
+  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-assistant>.sv-lab-matter-first{
+   display:flex!important;flex-direction:column;justify-content:space-between;
+  }
+  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-assistant>#carLab:not([hidden]){
+   justify-content:flex-start!important;
+  }
+ }
+ @supports(grid-template-rows:subgrid){
+  @media(min-width:1180px){
+   :host([data-sv-lab-setting=eq]) .sv-lab-responsive.sv-balanced-overview .sv-lab-column>.sv-overview-upper{
+    grid-row:1!important;align-self:stretch!important;margin:0!important;
+   }
+   :host([data-sv-lab-setting=eq]) .sv-lab-responsive.sv-balanced-overview .sv-lab-column>.sv-overview-lower{
+    grid-row:2!important;align-self:stretch!important;margin:0!important;
+   }
+   :host([data-sv-lab-setting=eq]) .sv-lab-responsive.sv-balanced-overview .sv-lab-column-monitor>.deck{
+    display:grid!important;grid-template-rows:minmax(0,1fr)!important;
+   }
+  }
+ }
+ @media(min-width:1500px) and (min-height:780px){
+  :host([data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column .section-title{font-size:clamp(14px,1vw,18px)!important}
+  :host([data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column .facts span,
+  :host([data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column .meter-label,
+  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq #bands .band label{font-size:clamp(11px,.76vw,14px)!important}
+  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq #bands .band output{font-size:clamp(12px,.82vw,15px)!important}
+  :host([data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column .sv-signature-memory h3{font-size:clamp(15px,1vw,19px)!important}
+ }
  `;labRoot.append(rebuiltDockStyle);
  // Keep the real WebGL viewport continuous to the control row, not the old stage edge.
  let showroomLayoutFrame=0;
@@ -16658,15 +16718,22 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  workspaceHost.style.setProperty('height','100%','important');
  workspaceHost.style.setProperty('overflow','hidden','important');
  workspaceHost.style.setProperty('background','transparent','important');
- workspaceHost.dataset.svLabBuild='20261201-responsive-workspace-v5';
- labBrand.title='Sound Lab · 20261201-responsive-workspace-v5';
+ workspaceHost.dataset.svLabBuild='20261201-wide-studio-polish-v6';
+ labBrand.title='Sound Lab · 20261201-wide-studio-polish-v6';
  syncLabHeaderClearance();
  // Only use shared rows when the actual visible overview has exactly two cards per side.
  let balanceFrame=0;
  function syncBalancedOverview(){
-  const visible=col=>[...col.children].filter(el=>!el.hidden&&el.getClientRects().length&&getComputedStyle(el).display!=='none');
+  const visible=col=>[...col.children].filter(el=>{const box=el.getBoundingClientRect();return !el.hidden&&box.width>2&&box.height>2&&getComputedStyle(el).display!=='none'});
   const left=visible(assistantColumn),mid=visible(monitorColumn),right=visible(controlColumn);
-  labMain.classList.toggle('sv-balanced-overview',left.length===2&&mid.length===2&&right.length===1&&right[0]===labEQ);
+  const upperLeft=matterPanel,upperMid=analyserPanel.parentElement===labDeck?labDeck:analyserPanel;
+  const lowerLeft=left.find(el=>el===labCar||el===environmentStage);
+  const balanced=left.length===2&&left.includes(upperLeft)&&!!lowerLeft&&mid.length===2&&mid.includes(upperMid)&&mid.includes(memoryPanel)&&right.length===1&&right[0]===labEQ;
+  for(const col of [assistantColumn,monitorColumn])for(const el of col.children){
+   el.classList.toggle('sv-overview-upper',balanced&&(el===upperLeft||el===upperMid));
+   el.classList.toggle('sv-overview-lower',balanced&&(el===lowerLeft||el===memoryPanel));
+  }
+  labMain.classList.toggle('sv-balanced-overview',balanced);
  }
  function queueBalancedOverview(){cancelAnimationFrame(balanceFrame);balanceFrame=requestAnimationFrame(syncBalancedOverview)}
  const balanceObserver=new MutationObserver(queueBalancedOverview);
