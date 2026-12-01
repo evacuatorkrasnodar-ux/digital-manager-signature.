@@ -11135,7 +11135,7 @@ async function prepareBMWDisplay(src){
 let bmwDisplayURL=null;
 
  // R49: local, per-model camera memory. Keep the final pose, not auto-rotation.
- const garagePosePrefix='seyveo.garage.camera.v1.',garagePoseCache=new Map(),garageViewerPose=new WeakMap();
+ const garagePosePrefix='seyveo.garage.camera.v2.',garagePoseCache=new Map(),garageViewerPose=new WeakMap();
  let garageArrivalPending=false,garageArrivalReturnLive=false;
  const garageMaxPolar=85*Math.PI/180;
  function readGarageValue(key){try{return localStorage.getItem(garagePosePrefix+key)}catch(e){return null}}
@@ -11154,10 +11154,11 @@ let bmwDisplayURL=null;
   const saved=readGaragePose(slot,state.name);
   if(arrival){viewer.cameraTarget='auto auto auto';viewer.fieldOfView='auto';viewer.cameraOrbit='55deg 77deg 82%'}else if(saved){
    viewer.cameraTarget='auto auto auto';
-   viewer.cameraOrbit=saved.orbit[0]+'rad '+Math.max(0,Math.min(garageMaxPolar,saved.orbit[1]))+'rad '+saved.orbit[2]+'m';
-   viewer.fieldOfView=saved.fov+'deg';state.saved=JSON.stringify(saved);
+   viewer.cameraOrbit=saved.orbit[0]+'rad '+Math.max(0,Math.min(garageMaxPolar,saved.orbit[1]))+'rad 82%';
+   viewer.fieldOfView='auto';state.saved=JSON.stringify(saved);
   }else applyGarageShowroomCamera(viewer);
-  viewer.addEventListener('camera-change',()=>{
+  viewer.addEventListener('camera-change',event=>{
+   if(event.detail?.source!=='user-interaction')return;
    if(!state.ready||carView!=='3d'||viewer!==activeCarViewer||!viewer.isConnected||liveGaragePose.has(viewer))return;
    try{const o=viewer.getCameraOrbit(),t=viewer.getCameraTarget(),fov=viewer.getFieldOfView();
     const p={name:state.name,orbit:[o.theta,o.phi,o.radius],target:[t.x,t.y,t.z],fov};
@@ -14468,7 +14469,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  function garageOverheadRadius(v,pose){
   const d=v.getDimensions(),aspect=Math.max(.4,v.clientWidth/Math.max(1,v.clientHeight));
   const sceneH=Math.max(1,garageStageWrap.clientHeight),renderH=Math.max(sceneH,v.clientHeight);
-  const vertical=Math.max(d.z/.96*renderH/sceneH,d.x/(aspect*.54));
+  const vertical=Math.max(d.z/.84*renderH/sceneH,d.x/(aspect*.50));
   const radius=vertical/(2*Math.tan(pose.fov*Math.PI/360))+Math.max(0,d.y*.38);
   return Number.isFinite(radius)&&radius>0?radius:pose.radius;
  }
@@ -14745,7 +14746,25 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   const ai=acousticButton('',()=>{if(assistantSheet.hidden)envMic.click()});ai.innerHTML='<img class="sv-acoustic-sayvi-logo" src="assets/seyveo-sayvi-user-upload.svg?v=3" alt="" draggable="false"><span>Сэйви</span>';actions.append(ai);acousticQuick.append(actions);syncAcousticButton();
  }
  garageStageWrap.addEventListener('click',e=>{if(!acousticQuick.hidden&&!e.target.closest?.('[data-component]'))closeAcousticQuick()});
- if(typeof ResizeObserver==='function')new ResizeObserver(()=>{if(activeCarViewer?.loaded&&carView==='audio')fitLiveGarageOverlay(activeCarViewer);else layoutAcousticCallouts()}).observe(garageStageWrap);
+ // Refit only when the actual scene dimensions change, never on a playback or theme tick.
+ let garageResizeFrame=0,garageResizeSize='';
+ function scheduleGarageRefit(){
+  cancelAnimationFrame(garageResizeFrame);
+  garageResizeFrame=requestAnimationFrame(()=>{
+   const w=garageStageWrap.clientWidth,h=garageStageWrap.clientHeight;
+   if(!w||!h)return;
+   const key=w+'x'+h;if(key===garageResizeSize)return;garageResizeSize=key;
+   const v=activeCarViewer,state=v&&liveGaragePose.get(v);
+   if(v?.loaded&&carView==='audio'&&state?.phase==='ready'){
+    const pose=garageCameraSnapshot(v);
+    v.cameraOrbit=garageCameraOrbitText({theta:Math.PI,phi:.1*Math.PI/180,radius:garageOverheadRadius(v,pose)});
+    Promise.resolve(v.updateComplete).then(()=>{if(v!==activeCarViewer||carView!=='audio'||state.phase!=='ready')return;v.jumpCameraToGoal?.();fitLiveGarageOverlay(v)});
+   }else if(v?.loaded&&carView==='3d')fitGarageShowroomBounds(v);
+   layoutAcousticCallouts();
+  });
+ }
+ if(typeof ResizeObserver==='function')new ResizeObserver(scheduleGarageRefit).observe(garageStageWrap);
+ window.addEventListener('resize',scheduleGarageRefit);
  const r73Style=document.createElement('style');r73Style.textContent=`
  #carLab .sv-garage-live-overlay>g>.sv-acoustic-dot{fill:#e2f5f6;stroke:#80b8c2;stroke-width:1.6;filter:drop-shadow(0 1px 2px #44677966)}
  #carLab .sv-garage-live-overlay>g[aria-pressed=true]>.sv-acoustic-dot{fill:#bdf3ee;stroke:#18a7ac;stroke-width:2.2}
@@ -15329,11 +15348,21 @@ function tick(t){
  :host .sv-lab-column .knob,:host .knob{background:repeating-conic-gradient(from 225deg,rgba(205,225,233,.53) 0deg 1deg,transparent 1deg 15deg),#202d35!important;border-color:rgba(199,220,230,.24)!important;box-shadow:inset 0 2px 4px rgba(0,0,0,.40)!important}
  :host .sv-lab-column .knob:before,:host .knob:before{background:repeating-conic-gradient(rgba(255,255,255,.035) 0deg 1deg,rgba(0,0,0,.025) 1deg 2deg),conic-gradient(from 25deg,#bbcbd1,#657780 15%,#394b54 31%,#a8b8bf 47%,#526570 68%,#32434b 80%,#bbcbd1)!important;border-color:rgba(224,238,244,.46)!important;box-shadow:0 2px 5px rgba(0,0,0,.34)!important}
  :host .sv-lab-column .knob:after,:host .knob:after{background:repeating-linear-gradient(0deg,rgba(255,255,255,.022) 0px,transparent 1px,transparent 3px),radial-gradient(ellipse at 34% 20%,#a0b0b8 0%,#71858e 27%,#465963 65%,#26363f 100%)!important;border-color:rgba(204,223,231,.30)!important;box-shadow:inset 0 1px 1px rgba(255,255,255,.20),inset 0 -2px 3px rgba(0,0,0,.18)!important}
- #carLab.sv-lab-garage-is-3d .sv-lab-garage-stage-wrap #car3dFrame model-viewer{transform:translateY(-28px) scale(1.09)!important;transform-origin:50% 50%}
+ #carLab.sv-lab-garage-is-3d .sv-lab-garage-stage-wrap #car3dFrame model-viewer{transform:none!important;transform-origin:50% 50%}
  #carLab .sv-lab-garage-compact-header>:is(.sv-lab-garage-acoustic-toggle,.sv-car-studio-button,.sv-room-toolbar-button){flex:0 1 72px!important;width:72px!important;min-width:44px!important;max-width:72px!important;height:72px!important;min-height:72px!important;max-height:72px!important;grid-template-rows:50px 13px!important;gap:3px!important;align-content:center!important;align-items:center!important;justify-items:center!important}
  #carLab .sv-lab-garage-compact-header>:is(.sv-lab-garage-acoustic-toggle,.sv-car-studio-button)>svg{align-self:center!important;justify-self:center!important}
  #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art{align-self:center!important;justify-self:center!important}
- @media(max-width:420px){#carLab.sv-lab-garage-is-3d .sv-lab-garage-stage-wrap #car3dFrame model-viewer{transform:translateY(-17px) scale(1.06)!important}#carLab .sv-lab-garage-compact-header>:is(.sv-lab-garage-acoustic-toggle,.sv-car-studio-button,.sv-room-toolbar-button){height:66px!important;min-height:66px!important;max-height:66px!important;grid-template-rows:44px 13px!important}}
+ @media(max-width:420px){#carLab .sv-lab-garage-compact-header>:is(.sv-lab-garage-acoustic-toggle,.sv-car-studio-button,.sv-room-toolbar-button){height:66px!important;min-height:66px!important;max-height:66px!important;grid-template-rows:44px 13px!important}}
+ /* Stable garage framing: same viewport in 3D and LIVE, independent of browser chrome.
+    Container width rather than viewport height governs the scene. */
+ #carLab{container-type:inline-size;--sv-garage-underlay:10px!important;--sv-garage-scene-height:clamp(235px,72vw,330px)!important}
+ @supports (width:1cqw){
+  #carLab .sv-lab-garage-stage-wrap{--sv-garage-scene-height:clamp(235px,72cqw,330px)!important}
+ }
+ #carLab .sv-lab-garage-stage-wrap{flex-shrink:0!important;min-height:var(--sv-garage-scene-height)!important;max-height:var(--sv-garage-scene-height)!important}
+ #carLab .sv-lab-garage-stage-wrap #car3dFrame{inset:-10px -10px -10px!important;width:calc(100% + 20px)!important;height:calc(100% + 20px)!important}
+ #carLab.sv-lab-garage-is-3d .sv-lab-garage-stage-wrap #car3dFrame model-viewer{transform:none!important}
+ #carLab .sv-live-model-ready[data-garage-mode=live] .sv-garage-live-overlay{top:50%!important;left:50%!important}
  `;labRoot.append(liquidWorkspaceStyle);
 window.addEventListener('resize',()=>{visibleLast=-Infinity;eqDirty=true});
 if(!available){$('engineState').textContent='Web Audio не поддерживается';$('sayvi').textContent='Этот браузер не поддерживает аудиолабораторию.'}refresh();
