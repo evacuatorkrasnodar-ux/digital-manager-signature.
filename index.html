@@ -16612,10 +16612,21 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   :host #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button{grid-template-rows:30px 12px!important}
  }
 
- /* LIVE: one transparent garage card, including the lower control row. */
- :host .sv-lab-responsive .sv-lab-column #carLab.panel:not(.sv-lab-garage-is-3d){
-  background:var(--sv-signature-glass)!important;background-image:var(--sv-signature-glass)!important;
-  border-color:var(--sv-signature-glass-edge)!important;box-shadow:var(--sv-signature-glass-inset)!important;
+ /* Both garage modes: glass belongs to the vehicle stage only.
+    The surrounding card and all space beneath the controls reveal the workspace. */
+ :host .sv-lab-responsive .sv-lab-column #carLab.panel{
+  background:transparent!important;background-image:none!important;
+  border-color:transparent!important;box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+ :host .sv-lab-responsive .sv-lab-column #carLab.panel .sv-lab-garage-stage-wrap::before{
+  content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:var(--sv-signature-glass);border:1px solid var(--sv-signature-glass-edge);
+  border-radius:20px;box-shadow:var(--sv-signature-glass-inset);
+ }
+ :host .sv-lab-responsive .sv-lab-column #carLab.panel .sv-lab-garage-compact-header{
+  background:transparent!important;background-image:none!important;
+  border:0!important;box-shadow:none!important;
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
  }
  :host #carLab:not(.sv-lab-garage-is-3d) :is(.car-layout,#car3dPanel,.sv-lab-garage-stage-wrap,.sv-lab-garage-compact-header){
