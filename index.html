@@ -12391,7 +12391,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  const voiceSummary=voiceInfo.querySelector('summary');
  voiceSummary.setAttribute('aria-label','О голосовом вводе');
  voiceSummary.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg><span>О голосовом вводе</span>';
- $('carVoiceText').placeholder='Как улучшить звук? Например, мягче бас…';
+ $('carVoiceText').placeholder='Как улучшить звук?';
  memoryPanel.classList.add('sv-lab-memory');
  const memoryHead=memoryPanel.querySelector('h3');
  const memoryBody=document.createElement('div');memoryBody.className='sv-lab-memory-body';memoryBody.id='svLabMemoryBody';
@@ -15460,6 +15460,37 @@ function tick(t){
  #carLab .sv-lab-garage-stage-wrap #car3dFrame{inset:-10px -10px -10px!important;width:calc(100% + 20px)!important;height:calc(100% + 20px)!important}
  #carLab.sv-lab-garage-is-3d .sv-lab-garage-stage-wrap #car3dFrame model-viewer{transform:none!important}
  #carLab .sv-live-model-ready[data-garage-mode=live] .sv-garage-live-overlay{top:50%!important;left:50%!important}
+
+ /* Sayvi composer: dark glass, readable controls and natural multiline input. */
+ :host .sv-lab-assistant-sheet .sv-lab-hero .sv-car-smart{
+  display:flex;align-items:flex-end;gap:4px!important;min-height:52px;padding:3px!important;
+  background:rgba(232,246,255,.065)!important;background-image:var(--sv-silver-dock-glint)!important;
+  border:var(--sv-silver-dock-edge)!important;border-radius:28px!important;box-shadow:none!important;
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+ }
+ :host .sv-lab-assistant-sheet #carVoiceText{
+  display:block;flex:1 1 0;min-width:0;min-height:44px;max-height:120px;
+  padding:12px 8px!important;margin:0!important;box-sizing:border-box;
+  font:400 16px/20px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+  color:var(--ink)!important;caret-color:var(--accent);-webkit-text-fill-color:var(--ink);
+  background:transparent!important;border:0!important;outline:none!important;box-shadow:none!important;
+  resize:none;overflow:auto;scrollbar-width:none;-ms-overflow-style:none;appearance:none;-webkit-appearance:none;
+ }
+ :host .sv-lab-assistant-sheet #carVoiceText::placeholder{color:var(--muted)!important;-webkit-text-fill-color:var(--muted);opacity:.85}
+ :host .sv-lab-assistant-sheet #carVoiceText::-webkit-scrollbar,:host .sv-lab-assistant-sheet::-webkit-scrollbar{display:none!important;width:0;height:0}
+ :host .sv-lab-assistant-sheet{scrollbar-width:none;-ms-overflow-style:none}
+ :host .sv-lab-assistant-sheet .sv-car-smart :is(#carVoiceMic,#carVoiceSend){
+  display:grid!important;place-items:center;flex:0 0 44px;width:44px!important;height:44px!important;
+  min-width:44px!important;min-height:44px!important;margin:0!important;padding:0!important;
+  border:0!important;border-radius:50%!important;background:transparent!important;box-shadow:none!important;
+  color:var(--ink)!important;-webkit-text-fill-color:currentColor!important;
+ }
+ :host .sv-lab-assistant-sheet .sv-car-smart :is(#carVoiceMic,#carVoiceSend)>svg{display:block!important;visibility:visible!important;opacity:1!important;width:21px!important;height:21px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.55!important}
+ :host .sv-lab-assistant-sheet .sv-car-smart :is(#carVoiceMic,#carVoiceSend)>svg *{fill:none!important;stroke:currentColor!important}
+ :host .sv-lab-assistant-sheet .sv-car-smart #carVoiceSend:not(:disabled),:host .sv-lab-assistant-sheet .sv-car-smart #carVoiceMic[aria-pressed=true]{background:rgba(157,221,231,.16)!important;color:var(--accent)!important}
+ :host .sv-lab-assistant-sheet .sv-car-smart :is(#carVoiceMic,#carVoiceSend):disabled{opacity:.42!important}
+ :host .sv-lab-assistant-sheet .sv-car-smart :is(#carVoiceMic,#carVoiceSend):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+ :host .sv-lab-assistant-sheet .sv-car-preview span{background:rgba(232,246,255,.065)!important;color:var(--ink)!important;border-color:var(--edge)!important}
  `;labRoot.append(liquidWorkspaceStyle);
 window.addEventListener('resize',()=>{visibleLast=-Infinity;eqDirty=true});
 if(!available){$('engineState').textContent='Web Audio не поддерживается';$('sayvi').textContent='Этот браузер не поддерживает аудиолабораторию.'}refresh();
