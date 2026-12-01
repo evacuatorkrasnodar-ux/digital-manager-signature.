@@ -14469,7 +14469,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  function garageOverheadRadius(v,pose){
   const d=v.getDimensions(),aspect=Math.max(.4,v.clientWidth/Math.max(1,v.clientHeight));
   const sceneH=Math.max(1,garageStageWrap.clientHeight),renderH=Math.max(sceneH,v.clientHeight);
-  const vertical=Math.max(d.z/.84*renderH/sceneH,d.x/(aspect*.50));
+  const vertical=Math.max(d.z/1.02*renderH/sceneH,d.x/(aspect*.56));
   const radius=vertical/(2*Math.tan(pose.fov*Math.PI/360))+Math.max(0,d.y*.38);
   return Number.isFinite(radius)&&radius>0?radius:pose.radius;
  }
