@@ -13503,10 +13503,10 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  for(const [i,entry] of environmentButtons.entries())entry.button.setAttribute('aria-label',environments[i][1]);
  assistantColumn.prepend(labBrand);labBrand.classList.add('sv-lab-workspace-brand');
  assistantColumn.append(roomPanel);
- const bottomStack=document.createElement('div');bottomStack.className='sv-lab-bottom-stack';
+ const bottomStack=document.createElement('div');bottomStack.className='sv-lab-bottom-stack sv-lab-rebuilt-docks';
  labTop.classList.add('sv-lab-bottom-player');
  const settingsDock=document.createElement('nav');settingsDock.className='sv-lab-settings-dock';settingsDock.setAttribute('aria-label','Настройки Sound Lab');
- const bottomDockRow=document.createElement('div');bottomDockRow.className='sv-lab-bottom-dock-row';
+ const bottomDockRow=document.createElement('div');bottomDockRow.className='sv-lab-bottom-dock-row sv-lab-rebuilt-dock-row';
  bottomDockRow.append(settingsDock,envMic);
  bottomStack.append(labTop,bottomDockRow);labScroll.after(bottomStack);
  const profileSection=$('profiles').closest('section');controlColumn.insertBefore(profileSection,labFooter);
@@ -13568,9 +13568,9 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  .sv-lab-workspace-brand span:first-child{font-size:23px;letter-spacing:.27em;line-height:1.15}
  .sv-lab-workspace-brand span:last-child{font-size:11px;margin-top:4px}
  .sv-lab-bottom-stack{
-  position:absolute;inset:auto 0 0;z-index:22;display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:0;
+  position:absolute;inset:auto 0 0;z-index:22;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-items:center;gap:6px;min-width:0;
   padding:0 max(12px,env(safe-area-inset-right)) max(7px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
-  pointer-events:none;background:transparent;
+  pointer-events:none;background:none;
  }
  .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player{
   position:relative!important;inset:auto!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"player"!important;
@@ -16420,34 +16420,6 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   :host([data-sv-lab-setting=eq][data-sv-lab-compact-height]) .sv-lab-responsive .sv-lab-column-control>section.eq:not([hidden]) :is(.sv-lab-acoustic-auto,.sv-lab-eq-live,.sv-lab-acoustic-auto-switch){min-height:36px!important}
   :host([data-sv-lab-setting=eq][data-sv-lab-compact-height]) .sv-lab-responsive .sv-lab-column-control>section.eq:not([hidden]) .sv-lab-acoustic-auto-switch{height:36px!important}
  }
- /* Clear glass: no dark backing on the lower controls; the ambient palette is the only background. */
- :host .sv-lab-bottom-stack>.sv-lab-top.sv-lab-header-player.sv-lab-bottom-player>.sv-lab-transport,
- :host .sv-lab-bottom-stack>.sv-lab-bottom-dock-row>.sv-lab-settings-dock{
-  background:transparent!important;background-image:none!important;
-  border:1px solid rgba(220,237,245,.18)!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.075)!important;
-  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
- }
- :host .sv-lab-bottom-stack>.sv-lab-top.sv-lab-header-player.sv-lab-bottom-player>.sv-lab-transport>.transport,
- :host .sv-lab-bottom-stack .sv-lab-player-center,
- :host .sv-lab-bottom-stack .sv-lab-player-right,
- :host .sv-lab-bottom-stack .sv-lab-track-copy{
-  background:transparent!important;background-image:none!important;box-shadow:none!important;
-  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
- }
- :host .sv-lab-bottom-stack>.sv-lab-top.sv-lab-header-player.sv-lab-bottom-player>.sv-lab-transport::before,
- :host .sv-lab-bottom-stack>.sv-lab-top.sv-lab-header-player.sv-lab-bottom-player>.sv-lab-transport::after,
- :host .sv-lab-bottom-stack>.sv-lab-bottom-dock-row>.sv-lab-settings-dock::before,
- :host .sv-lab-bottom-stack>.sv-lab-bottom-dock-row>.sv-lab-settings-dock::after{
-  content:none!important;display:none!important;
- }
- :host .sv-lab-bottom-stack>.sv-lab-bottom-dock-row>.sv-lab-settings-dock>.sv-lab-setting-tab[aria-pressed=true]::before{
-  background:rgba(207,239,250,.10)!important;box-shadow:none!important;
- }
- :host .sv-lab-liquid-ambient::after{content:none!important;display:none!important}
- :host .sv-lab-liquid-ambient{position:absolute!important;inset:0!important;z-index:0!important;pointer-events:none!important}
- :host .sv-lab-scroll,:host([data-sv-lab-setting]) .sv-lab-scroll{z-index:1!important;mask-image:none!important;-webkit-mask-image:none!important}
- :host .sv-lab-bottom-stack{isolation:auto!important;filter:none!important;contain:none!important}
  @media(min-width:760px){
   :host .sv-lab-responsive .sv-lab-column-assistant>.sv-lab-matter-first #orb{height:var(--sv-fluid-orb,260px)!important;width:100%!important}
   :host .sv-lab-responsive .sv-lab-column #carLab.sv-lab-garage-is-3d .sv-lab-garage-stage-wrap{--sv-garage-scene-height:var(--sv-fluid-car,260px)!important}
@@ -16457,20 +16429,57 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-monitor>.sv-signature-analysis:not([hidden]) #scope{height:var(--sv-fluid-scope,140px)!important;min-height:var(--sv-fluid-scope,140px)!important;flex:0 0 var(--sv-fluid-scope,140px)!important}
  }
  `;labRoot.append(workspaceFitStyle);
- // Bind the actual surfaces directly, rather than relying on competing legacy CSS rules.
- const clearBacking=(element)=>{for(const [property,value] of Object.entries({'background':'transparent','background-image':'none','box-shadow':'none','backdrop-filter':'none','-webkit-backdrop-filter':'none'}))element.style.setProperty(property,value,'important')};
- for(const element of [bottomStack,bottomDockRow,labTop,labTransport,transportRow,settingsDock])clearBacking(element);
- // The ambient layer paints the complete screen, including the space behind both docks.
- liquidAmbient.style.setProperty('z-index','0','important');
- labScroll.style.setProperty('z-index','1','important');
- labRoot.host.style.setProperty('background','transparent','important');
- for(const capsule of [labTransport,settingsDock]){capsule.style.setProperty('border','1px solid rgba(220,237,245,.18)','important');capsule.style.setProperty('box-shadow','inset 0 1px 0 rgba(255,255,255,.075)','important')}
+ // Rebuild the lower dock composition in one isolated stylesheet. Keep all existing control nodes and listeners.
+ const rebuiltDockStyle=document.createElement('style');rebuiltDockStyle.textContent=`
+ :host .sv-lab-rebuilt-docks{
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto!important;
+  position:absolute!important;inset:auto 0 0!important;z-index:22!important;gap:6px!important;
+  background:none!important;border:0!important;box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;filter:none!important;pointer-events:none;
+ }
+ :host .sv-lab-rebuilt-docks>.sv-lab-bottom-player{
+  display:contents!important;background:none!important;border:0!important;box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+ :host .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row{
+  display:grid!important;grid-template-columns:minmax(0,1fr) 60px!important;align-items:center;
+  gap:8px;grid-row:2!important;background:none!important;border:0!important;box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;pointer-events:none;
+ }
+ :host .sv-lab-rebuilt-docks .sv-lab-bottom-player>.sv-lab-transport,
+ :host .sv-lab-rebuilt-docks .sv-lab-rebuilt-dock-row>.sv-lab-settings-dock{
+  margin:0!important;min-width:0;box-sizing:border-box;pointer-events:auto;
+  background:linear-gradient(180deg,rgba(239,249,255,.035),transparent 50%)!important;
+  border:1px solid rgba(220,237,245,.18)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+ :host .sv-lab-rebuilt-docks .sv-lab-bottom-player>.sv-lab-transport{grid-row:1!important;grid-column:1!important;border-radius:28px!important}
+ :host .sv-lab-rebuilt-docks .sv-lab-settings-dock{border-radius:999px!important}
+ :host .sv-lab-rebuilt-docks .sv-lab-transport>.transport,
+ :host .sv-lab-rebuilt-docks .sv-lab-player-center,
+ :host .sv-lab-rebuilt-docks .sv-lab-player-right,
+ :host .sv-lab-rebuilt-docks .sv-lab-track-copy{
+  background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+ :host .sv-lab-rebuilt-docks::before,:host .sv-lab-rebuilt-docks::after,
+ :host .sv-lab-rebuilt-docks>.sv-lab-bottom-player::before,:host .sv-lab-rebuilt-docks>.sv-lab-bottom-player::after,
+ :host .sv-lab-rebuilt-dock-row::before,:host .sv-lab-rebuilt-dock-row::after,
+ :host .sv-lab-rebuilt-docks .sv-lab-transport::before,:host .sv-lab-rebuilt-docks .sv-lab-transport::after,
+ :host .sv-lab-rebuilt-docks .sv-lab-settings-dock::before,:host .sv-lab-rebuilt-docks .sv-lab-settings-dock::after{content:none!important;display:none!important}
+ :host .sv-lab-rebuilt-docks .sv-lab-setting-tab[aria-pressed=true]::before{background:rgba(207,239,250,.10)!important;box-shadow:none!important}
+ :host .sv-lab-rebuilt-docks .sv-lab-sayvi-entry{background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;pointer-events:auto}
+ :host .sv-lab-liquid-ambient{position:absolute!important;inset:0!important;z-index:0!important;pointer-events:none!important}
+ :host .sv-lab-liquid-ambient::after{content:none!important;display:none!important}
+ :host .sv-lab-scroll,:host([data-sv-lab-setting]) .sv-lab-scroll{z-index:1!important;-webkit-mask-image:linear-gradient(#000 calc(100% - 14px),transparent)!important;mask-image:linear-gradient(#000 calc(100% - 14px),transparent)!important}
+ @media(max-width:759px){:host .sv-lab-rebuilt-docks{gap:4px!important}:host .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row{grid-template-columns:minmax(0,1fr) 48px!important;gap:4px}}
+ `;labRoot.append(rebuiltDockStyle);
  const workspaceHost=labRoot.host;
  workspaceHost.style.setProperty('min-height','0','important');
  workspaceHost.style.setProperty('height','100%','important');
  workspaceHost.style.setProperty('overflow','hidden','important');
- workspaceHost.dataset.svLabBuild='20261201-fluid-clear';
- labBrand.title='Sound Lab · 20261201-fluid-clear';
+ workspaceHost.style.setProperty('background','transparent','important');
+ workspaceHost.dataset.svLabBuild='20261201-rebuilt-docks';
+ labBrand.title='Sound Lab · 20261201-rebuilt-docks';
  syncLabHeaderClearance();
  // Signature Glass: explicitly register real surfaces, never the canvas, 3D model or floating docks.
  for(const panel of [matterPanel,analyserPanel,memoryPanel,livePanel,roomPanel,environmentStage,labCar,labMaster,spatialPanel,resonancePanel,profileSection,eqSection])panel.classList.add('sv-signature-glass-panel');
