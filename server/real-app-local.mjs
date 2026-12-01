@@ -204,7 +204,7 @@ function safe(req){
  // Chrome sets Sec-Fetch-Site: cross-site on a link from ChatGPT.
  // A top-level document navigation is safe to display without CORS.
  return req.method==='GET'&&
-  (pathname==='/'||pathname==='/index.html'||pathname==='/map-test.html')&&
+  (pathname==='/'||pathname==='/index.html'||pathname==='/map-test.html'||pathname==='/garage-fps-test.html')&&
   req.headers['sec-fetch-mode']==='navigate'&&
   req.headers['sec-fetch-dest']==='document';
 }
@@ -758,6 +758,16 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
     console.error('[SEYVEO Voice QA] Не удалось открыть тест ударений:',error?.message||error);
     send(res,404,{error:'Тест ударений не найден.'});
    }
+   return;
+  }
+  // Isolated local GLB diagnostic: only the selected object URL is needed.
+  if(req.method==='GET'&&path==='/garage-fps-test.html'){
+   try{
+    const html=await readFile(resolve(ROOT,'garage-fps-test.html'),'utf8');
+    const policy=HEADERS['content-security-policy'].replace("connect-src 'self'","connect-src 'self' blob:");
+    res.writeHead(200,{...HEADERS,'content-security-policy':policy,'content-type':'text/html; charset=utf-8'});
+    res.end(html);
+   }catch{send(res,404,{error:'Диагностика 3D не найдена.'})}
    return;
   }
   // Explicit isolated map diagnostic; no private data or application APIs.
