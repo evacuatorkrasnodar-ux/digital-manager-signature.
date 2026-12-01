@@ -16496,6 +16496,20 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   background:rgba(232,246,255,.055)!important;background-image:linear-gradient(180deg,rgba(239,249,255,.045),transparent 65%)!important;
   -webkit-backdrop-filter:blur(14px) saturate(115%)!important;backdrop-filter:blur(14px) saturate(115%)!important;
  }
+ /* Garage card: end at its actual contents instead of stretching a dark empty lower area. */
+ :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-assistant>#carLab:not([hidden]){
+  flex:0 0 auto!important;min-height:0!important;height:auto!important;justify-content:flex-start!important;
+ }
+ :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-assistant>#carLab:not([hidden]) .car-layout{
+  flex:0 0 auto!important;min-height:0!important;align-content:start!important;justify-content:start!important;
+ }
+ :host #carLab.sv-lab-garage-is-3d :is(.car-layout,#car3dPanel,.sv-lab-garage-stage-wrap,#car3dFrame,.sv-lab-garage-compact-header){
+  background:none!important;background-image:none!important;box-shadow:none!important;
+ }
+ :host #carLab.sv-lab-garage-is-3d .sv-lab-garage-stage-wrap #car3dFrame{
+  inset:0!important;width:100%!important;height:100%!important;
+ }
+ :host #carLab.sv-lab-garage-is-3d #car3dFrame model-viewer{background:transparent!important;box-shadow:none!important}
  `;labRoot.append(rebuiltDockStyle);
  const workspaceHost=labRoot.host;
  workspaceHost.style.setProperty('min-height','0','important');
