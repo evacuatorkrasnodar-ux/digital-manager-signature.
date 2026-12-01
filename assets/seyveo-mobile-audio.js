@@ -18,7 +18,7 @@
  const raw={play:host.play.bind(host),pause:host.pause.bind(host),load:host.load.bind(host),get:host.getAttribute.bind(host),remove:host.removeAttribute.bind(host)};
  const getRaw=k=>descriptors[k]?.get.call(host);
  const setRaw=(k,v)=>descriptors[k]?.set?.call(host,v);
- let studioRequested=false,studioBus=null,studioOutput=null,studioInput=null;let ctx=null,local=null,node=null,gain=null,transportGain=null,routed=false,gestureAt=0,watch=0,resuming=null,routeEpoch=0,reason='awaiting-gesture',fallbacks=0,backgroundTransfers=0,systemStarts=0,nativeRestore=null,returnJob=null,foregroundReturns=0,returnFailures=0;
+ let studioRequested=false,studioBus=null,studioOutput=null,studioInput=null,studioDry=null,studioWet=null,studioMix=null,studioEnabled=false,studioPreview=false;let ctx=null,local=null,node=null,gain=null,transportGain=null,routed=false,gestureAt=0,watch=0,resuming=null,routeEpoch=0,reason='awaiting-gesture',fallbacks=0,backgroundTransfers=0,systemStarts=0,nativeRestore=null,returnJob=null,foregroundReturns=0,returnFailures=0;
  // Feature-detected; older iOS releases need no unsupported API calls.
  try{if(ios&&w.navigator.audioSession)w.navigator.audioSession.type='playback'}catch{}
  const events=['loadstart','loadedmetadata','loadeddata','durationchange','canplay','canplaythrough','play','playing','pause','ended','timeupdate','seeking','seeked','waiting','stalled','suspend','emptied','error','progress','ratechange','volumechange','abort'];
@@ -65,13 +65,13 @@
   if(ctx&&local&&gain)return true;
   try{
    ctx=new C();local=new w.Audio();local.preload='auto';local.playsInline=true;
-   gain=ctx.createGain();transportGain=ctx.createGain();node=ctx.createMediaElementSource(local);node.connect(gain);gain.connect(transportGain);studioBus=ctx.createGain();transportGain.connect(studioBus);studioBus.connect(ctx.destination);if(!needsGraph)local.volume=host.volume;
+   gain=ctx.createGain();transportGain=ctx.createGain();node=ctx.createMediaElementSource(local);node.connect(gain);gain.connect(transportGain);studioBus=ctx.createGain();studioDry=ctx.createGain();studioWet=ctx.createGain();studioMix=ctx.createGain();studioDry.gain.value=1;studioWet.gain.value=0;transportGain.connect(studioBus);studioBus.connect(studioDry);studioDry.connect(studioMix);studioWet.connect(studioMix);studioMix.connect(ctx.destination);if(!needsGraph)local.volume=host.volume;
    // Give WebKit a document-owned media element for its media session.
    local.hidden=true;local.setAttribute('aria-hidden','true');local.setAttribute('playsinline','');host.parentNode.insertBefore(local,host.nextSibling);
    for(const name of events)local.addEventListener(name,()=>{if(routed)host.dispatchEvent(new w.Event(name))});
    ctx.addEventListener('statechange',()=>{if(!routed)return;if(ctx.state==='running'){reason='web-audio';stopWatch();return}if(!local.paused){if(d.hidden){backgroundTransfers++;directFallback('background-interruption')}else wake()}});
    return true;
-  }catch{reason='setup-failed';try{ctx?.close()?.catch(()=>{})}catch{}try{local?.remove()}catch{}ctx=null;local=null;node=null;gain=null;transportGain=null;studioBus=null;return false}
+  }catch{reason='setup-failed';try{ctx?.close()?.catch(()=>{})}catch{}try{local?.remove()}catch{}ctx=null;local=null;node=null;gain=null;transportGain=null;studioBus=null;studioDry=null;studioWet=null;studioMix=null;return false}
  }
  function prepare(){
   if(!needsGraph&&!studioRequested)return false;
@@ -167,7 +167,7 @@
   try{
    if(visualContext!==ctx||!visualAnalyser){
     visualAnalyser=ctx.createAnalyser();visualAnalyser.fftSize=4096;visualAnalyser.smoothingTimeConstant=.35;
-    (studioOutput||studioBus).connect(visualAnalyser);
+    studioMix.connect(visualAnalyser);
     visualContext=ctx;visualBins=new Float32Array(visualAnalyser.frequencyBinCount);
     const step=ctx.sampleRate/visualAnalyser.fftSize;
     visualPlan=visualEdges.slice(0,8).map((lo,i)=>[Math.max(1,Math.ceil(lo/step)),Math.min(visualBins.length-1,Math.ceil(visualEdges[i+1]/step)-1)]);
@@ -241,6 +241,18 @@
  function releaseDeck(deck){const entry=secondary.get(deck);if(!entry)return;secondary.delete(deck);try{entry.source?.disconnect()}catch{}try{entry.level.disconnect()}catch{}}
  function requestStudio(){studioRequested=true;if(!setup())return false;if(!routed)recoverForeground();return true}
  function studioGraph(){return ctx&&studioBus?{context:ctx,input:studioBus}:null}
- function attachStudio(input,output){if(!studioBus||!input||!output)return false;if(studioInput===input&&studioOutput===output)return true;if(studioInput)return false;try{studioBus.connect(input);output.connect(ctx.destination);studioBus.disconnect(ctx.destination);studioInput=input;studioOutput=output;if(visualAnalyser){try{studioBus.disconnect(visualAnalyser);output.connect(visualAnalyser)}catch{}}return true}catch{try{studioBus.disconnect(input)}catch{}try{output.disconnect(ctx.destination)}catch{}return false}}
- w.SEYVEO_MOBILE_AUDIO=Object.freeze({requestStudio,studioGraph,attachStudio,studioActive:()=>!!studioOutput&&routed&&ctx?.state==='running',needsGraph,available:true,active:()=>routed,ready:()=>routed&&ctx?.state==='running',diagnostics:()=>({sampleRate:routed?ctx?.sampleRate??null:null,contextState:ctx?.state??null,reason,fallbacks,backgroundTransfers,systemStarts,foregroundReturns,returnFailures}),ios,prepare,systemPlay,setTransport,rampTransport,readOutputSpectrum,isDecoding:()=>decodeBusy,setGain(v,immediate=false){if(!routed||!gain)return false;const target=Math.min(1,Math.max(0,v)),param=gain.gain;try{const now=ctx.currentTime;param.cancelScheduledValues(now);if(immediate||ctx.state!=='running')param.setValueAtTime(target,now);else param.setTargetAtTime(target,now,.006)}catch{param.value=target}return true},createDeck,prepareMixBuffer,createBufferDeck,deckGain,releaseDeck});
+ function studioBlend(){
+  if(!studioDry||!studioWet||!ctx)return;
+  const wet=!!studioOutput&&(studioEnabled||studioPreview),t=ctx.currentTime;
+  for(const [param,target] of [[studioDry.gain,wet?0:1],[studioWet.gain,wet?1:0]]){
+   try{if(ctx.state!=='running'){param.cancelScheduledValues(t);param.setValueAtTime(target,t)}else{
+    if(typeof param.cancelAndHoldAtTime==='function')param.cancelAndHoldAtTime(t);else{const from=param.value;param.cancelScheduledValues(t);param.setValueAtTime(from,t)}
+    param.linearRampToValueAtTime(target,t+.18)
+   }}catch{param.value=target}
+  }
+ }
+ function setStudioEnabled(on){studioEnabled=!!on;studioBlend();emit()}
+ function setStudioPreview(on){studioPreview=!!on;studioBlend();emit()}
+ function attachStudio(input,output){if(!studioBus||!studioMix||!input||!output)return false;if(studioInput===input&&studioOutput===output)return true;if(studioInput)return false;try{studioBus.connect(input);output.connect(studioWet);studioInput=input;studioOutput=output;studioBlend();return true}catch{try{studioBus.disconnect(input)}catch{}try{output.disconnect(studioWet)}catch{}return false}}
+ w.SEYVEO_MOBILE_AUDIO=Object.freeze({requestStudio,studioGraph,attachStudio,setStudioEnabled,setStudioPreview,studioActive:()=>!!studioOutput&&(studioEnabled||studioPreview)&&routed&&ctx?.state==='running',needsGraph,available:true,active:()=>routed,ready:()=>routed&&ctx?.state==='running',diagnostics:()=>({sampleRate:routed?ctx?.sampleRate??null:null,contextState:ctx?.state??null,reason,fallbacks,backgroundTransfers,systemStarts,foregroundReturns,returnFailures}),ios,prepare,systemPlay,setTransport,rampTransport,readOutputSpectrum,isDecoding:()=>decodeBusy,setGain(v,immediate=false){if(!routed||!gain)return false;const target=Math.min(1,Math.max(0,v)),param=gain.gain;try{const now=ctx.currentTime;param.cancelScheduledValues(now);if(immediate||ctx.state!=='running')param.setValueAtTime(target,now);else param.setTargetAtTime(target,now,.006)}catch{param.value=target}return true},createDeck,prepareMixBuffer,createBufferDeck,deckGain,releaseDeck});
 })(window);
