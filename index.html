@@ -16599,7 +16599,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
 
  /* LIVE: one transparent garage card, including the lower control row. */
  :host .sv-lab-responsive .sv-lab-column #carLab.panel:not(.sv-lab-garage-is-3d){
-  background:transparent!important;background-image:none!important;box-shadow:none!important;
+  background:var(--sv-signature-glass)!important;background-image:var(--sv-signature-glass)!important;
+  border-color:var(--sv-signature-glass-edge)!important;box-shadow:var(--sv-signature-glass-inset)!important;
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
  }
  :host #carLab:not(.sv-lab-garage-is-3d) :is(.car-layout,#car3dPanel,.sv-lab-garage-stage-wrap,.sv-lab-garage-compact-header){
