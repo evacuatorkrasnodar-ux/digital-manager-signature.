@@ -16733,6 +16733,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  .viewport{position:absolute;grid-area:1/1/2/2;inset:calc(var(--ng-top-pad) - var(--ng-overscan)) 0 calc(-1 * var(--ng-overscan));z-index:0;overflow:visible;background:transparent}
  model-viewer{display:block;width:100%;height:100%;background:none!important;--poster-color:transparent;--progress-mask:transparent;--progress-bar-color:transparent;--progress-bar-height:0px;--poster-image:none}
  .heading .name{flex:1}
+ .ng-motion-diagnostic{flex:none;font:500 10px/1.3 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#d9eef4;white-space:nowrap;pointer-events:none;text-shadow:0 1px 3px #16262e}
+ .ng-motion-diagnostic[hidden]{display:none!important}
  .heading{position:absolute;inset:0 0 auto;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;pointer-events:none}
  .name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  button{font:inherit;color:inherit;background:transparent;border:0;cursor:pointer;min-height:44px;touch-action:manipulation;padding:0}
@@ -16805,10 +16807,38 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  // Use the existing per-car inventory and its original pointer/keyboard handlers.
  liveGarageSeat.setAttribute('hidden','');liveGarageSeat.style.display='none';
  let ngViewer=null,ngKey='',ngToken=0,ngMode='3d',ngFitTimer=0,ngPrepared=null,ngSize='',ngRotating=false,ngFitEpoch=0,ngArrivalFrame=0,ngArriving=false,ngLoading=false,ngFitBusy=false;
+ // Temporary diagnostic, active only while 360 rotation is running.
+ const ngMotionDiagnostic=document.createElement('span');ngMotionDiagnostic.className='ng-motion-diagnostic';ngMotionDiagnostic.hidden=true;
+ newGarageRoot.querySelector('.heading').append(ngMotionDiagnostic);
+ let ngDiagFrame=0,ngDiagLast=0,ngDiagStart=0,ngDiagGaps=[],ngDiagAngle=null,ngDiagChanges=0;
+ function ngStopRotationDiagnostic(){if(ngDiagFrame)cancelAnimationFrame(ngDiagFrame);ngDiagFrame=0;ngMotionDiagnostic.hidden=true;ngDiagLast=0;ngDiagStart=0;ngDiagGaps=[];ngDiagAngle=null;ngDiagChanges=0}
+ function ngStartRotationDiagnostic(){
+  if(ngDiagFrame)return;
+  ngMotionDiagnostic.hidden=false;ngMotionDiagnostic.textContent='Замер FPS…';
+  function measure(t){
+   if(!ngRotating||!ngViewer||!ngVisible()||document.hidden){ngStopRotationDiagnostic();return}
+   if(!ngDiagStart)ngDiagStart=t;
+   if(ngDiagLast)ngDiagGaps.push(t-ngDiagLast);
+   ngDiagLast=t;
+   const angle=ngViewer.turntableRotation;
+   if(Number.isFinite(angle)){if(ngDiagAngle!==null&&Math.abs(angle-ngDiagAngle)>1e-6)ngDiagChanges++;ngDiagAngle=angle}
+   if(t-ngDiagStart>=1500&&ngDiagGaps.length){
+    const sum=ngDiagGaps.reduce((a,b)=>a+b,0),fps=Math.round(1000*ngDiagGaps.length/sum);
+    const sorted=ngDiagGaps.slice().sort((a,b)=>a-b),p95=Math.round(sorted[Math.ceil(sorted.length*.95)-1]);
+    const stalls=ngDiagGaps.filter(x=>x>25).length;
+    const motion=Number.isFinite(angle)?' · 3D '+Math.round(ngDiagChanges*1000/(t-ngDiagStart)):'/с';
+    ngMotionDiagnostic.textContent=fps+' FPS · '+p95+' мс · '+stalls+' рывк.'+(Number.isFinite(angle)?motion+'/с':'');
+    ngDiagStart=t;ngDiagGaps=[];ngDiagChanges=0;
+   }
+   ngDiagFrame=requestAnimationFrame(measure);
+  }
+  ngDiagFrame=requestAnimationFrame(measure);
+ }
  function ngSyncRotation(){
   const ready=!!ngViewer?.loaded&&ngMode==='3d'&&!ngArriving&&!ngLoading&&!ngFitBusy;
   if(!ready)ngRotating=false;
   if(ngViewer)ngViewer.toggleAttribute('auto-rotate',ready&&ngRotating);
+  if(ready&&ngRotating)ngStartRotationDiagnostic();else ngStopRotationDiagnostic();
   ngRotateButton.disabled=!ready;
   ngRotateButton.setAttribute('aria-pressed',String(ready&&ngRotating));
   ngRotateButton.title=ngRotating?'Остановить вращение':'Вращение 360°';
