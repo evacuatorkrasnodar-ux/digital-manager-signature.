@@ -16510,6 +16510,18 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   inset:0!important;width:100%!important;height:100%!important;
  }
  :host #carLab.sv-lab-garage-is-3d #car3dFrame model-viewer{background:transparent!important;box-shadow:none!important}
+
+ /* Recessed glass selection: only the two Sound Lab tab groups. */
+ :host .sv-lab-dock-slot.sv-lab-top-environment .sv-lab-env-modes>.sv-lab-env-mode,
+ :host .sv-lab-rebuilt-docks .sv-lab-rebuilt-dock-row>.sv-lab-settings-dock>.sv-lab-setting-tab{transition:background-color .18s ease,box-shadow .18s ease,color .18s ease!important}
+ :host .sv-lab-dock-slot.sv-lab-top-environment .sv-lab-env-modes>.sv-lab-env-mode:is([aria-pressed=true],:active),
+ :host .sv-lab-rebuilt-docks .sv-lab-rebuilt-dock-row>.sv-lab-settings-dock>.sv-lab-setting-tab:is([aria-pressed=true],:active){background:rgba(195,229,245,.13)!important;box-shadow:inset 0 2px 4px rgba(0,9,20,.36),inset 0 -1px 1px rgba(232,249,255,.19),inset 0 0 0 .6px rgba(7,20,34,.18)!important}
+ :host .sv-lab-dock-slot.sv-lab-top-environment .sv-lab-env-modes>.sv-lab-env-mode:is([aria-pressed=true],:active)::before,
+ :host .sv-lab-rebuilt-docks .sv-lab-rebuilt-dock-row>.sv-lab-settings-dock>.sv-lab-setting-tab:is([aria-pressed=true],:active)::before{content:none!important;display:none!important}
+ :host .sv-lab-dock-slot.sv-lab-top-environment .sv-lab-env-modes>.sv-lab-env-mode:active,
+ :host .sv-lab-rebuilt-docks .sv-lab-rebuilt-dock-row>.sv-lab-settings-dock>.sv-lab-setting-tab:active{box-shadow:inset 0 3px 6px rgba(0,9,20,.43),inset 0 -1px 1px rgba(232,249,255,.20),inset 0 0 0 .6px rgba(7,20,34,.18)!important}
+ @media(prefers-reduced-motion:reduce){:host .sv-lab-dock-slot.sv-lab-top-environment .sv-lab-env-modes>.sv-lab-env-mode,
+ :host .sv-lab-rebuilt-docks .sv-lab-rebuilt-dock-row>.sv-lab-settings-dock>.sv-lab-setting-tab{transition:none!important}}
  `;labRoot.append(rebuiltDockStyle);
  const workspaceHost=labRoot.host;
  workspaceHost.style.setProperty('min-height','0','important');
@@ -16562,4 +16574,14 @@ back.addEventListener('click',closeLab);
 dialog.addEventListener('close',()=>{try{lab?.close()}finally{bridge()?.setStudioPreview?.(false);syncSwitch()}document.body.style.overflow=previousOverflow;document.getElementById('svNowMore')?.focus({preventScroll:true})});
 })();
 </script>
+<style id="svMusicRecessedGlassSelection">
+/* Only individual Music navigation buttons; preserve dock and player geometry. */
+html:root[data-theme][data-theme].sv-music-screen body footer.dock.sv-shared-dock.seyveo-music-dock.sv-music-navigation-only > .sv-music-nav-only:not([hidden]) > button{transition:background-color .18s ease,box-shadow .18s ease,color .18s ease!important}
+html:root[data-theme][data-theme].sv-music-screen body footer.dock.sv-shared-dock.seyveo-music-dock.sv-music-navigation-only > .sv-music-nav-only:not([hidden]) > button:is([aria-pressed="true"],:active){background:rgba(120,137,156,.12)!important;box-shadow:inset 0 1.8px 3px rgba(31,42,58,.17),inset 0 -1px 1px rgba(255,255,255,.82),inset 0 0 0 .6px rgba(31,42,58,.045)!important}
+html:root[data-theme][data-theme].sv-music-screen body footer.dock.sv-shared-dock.seyveo-music-dock.sv-music-navigation-only > .sv-music-nav-only:not([hidden]) > button:is([aria-pressed="true"],:active)::before{content:none!important;display:none!important}
+html:root[data-theme][data-theme].sv-music-screen body footer.dock.sv-shared-dock.seyveo-music-dock.sv-music-navigation-only > .sv-music-nav-only:not([hidden]) > button:active{box-shadow:inset 0 2.8px 4.5px rgba(31,42,58,.22),inset 0 -1px 1px rgba(255,255,255,.85),inset 0 0 0 .6px rgba(31,42,58,.055)!important}
+html:root[data-theme="dark"][data-theme].sv-music-screen body footer.dock.sv-shared-dock.seyveo-music-dock.sv-music-navigation-only > .sv-music-nav-only:not([hidden]) > button:is([aria-pressed="true"],:active){background:rgba(195,229,245,.13)!important;box-shadow:inset 0 2px 4px rgba(0,9,20,.36),inset 0 -1px 1px rgba(232,249,255,.19),inset 0 0 0 .6px rgba(7,20,34,.18)!important}
+html:root[data-theme="dark"][data-theme].sv-music-screen body footer.dock.sv-shared-dock.seyveo-music-dock.sv-music-navigation-only > .sv-music-nav-only:not([hidden]) > button:active{box-shadow:inset 0 3px 6px rgba(0,9,20,.43),inset 0 -1px 1px rgba(232,249,255,.20),inset 0 0 0 .6px rgba(7,20,34,.18)!important}
+@media(prefers-reduced-motion:reduce){html:root[data-theme][data-theme].sv-music-screen body footer.dock.sv-shared-dock.seyveo-music-dock.sv-music-navigation-only > .sv-music-nav-only:not([hidden]) > button{transition:none!important}}
+</style>
 </body></html>
