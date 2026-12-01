@@ -15522,7 +15522,7 @@ function paintCar(data){if(garageVisualRebuild)return;const active=!!data;$('car
  let liveSpeakerL=null,liveSpeakerR=null,liveSpeakerPaint=-Infinity;
  const liveSpeakerMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
  function paintLiveSpeakers(data,t){
-  if(carView!=='audio'||labCar.hidden||liveGarageOverlay.hasAttribute('hidden')||t-liveSpeakerPaint<(liveSpeakerMotion.matches?250:32))return;
+  if((garageVisualRebuild?ngMode!=='live'||!ngVisible():carView!=='audio'||labCar.hidden)||liveGarageOverlay.hasAttribute('hidden')||t-liveSpeakerPaint<(liveSpeakerMotion.matches?250:32))return;
   const dt=Number.isFinite(liveSpeakerPaint)?clamp(t-liveSpeakerPaint,1,250):32;liveSpeakerPaint=t;
   const active=!!data&&!!ac&&!!left&&!!right;
   if(active&&!liveSpeakerMotion.matches){
@@ -16687,8 +16687,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  workspaceHost.style.setProperty('height','100%','important');
  workspaceHost.style.setProperty('overflow','hidden','important');
  workspaceHost.style.setProperty('background','transparent','important');
- workspaceHost.dataset.svLabBuild='20261201-garage-cinematic-fit-v25';
- labBrand.title='Sound Lab · 20261201-garage-cinematic-fit-v25';
+ workspaceHost.dataset.svLabBuild='20261201-garage-live-reveal-v26';
+ labBrand.title='Sound Lab · 20261201-garage-live-reveal-v26';
  syncLabHeaderClearance();
  // Clean rebuild baseline: the legacy garage remains inert for shared acoustic/storage references.
  // Do not mount a WebGL viewer, run arrival animation or display any garage surface.
@@ -16739,6 +16739,30 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  .status[hidden],.viewport[hidden]{display:none}
  .note{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-size:9px;color:var(--muted,#a9bec6);pointer-events:none}
  .note[hidden]{display:none}
+ .card>.sv-garage-live-overlay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1;overflow:visible;pointer-events:none;fill:none;stroke:none;max-width:none;max-height:none}
+ .card>.sv-garage-live-overlay[hidden]{display:none!important}
+ .sv-garage-live-overlay>g{pointer-events:all;touch-action:none;cursor:pointer;outline:none}
+ .sv-garage-live-overlay .sv-acoustic-dot{fill:#e2f6f7;stroke:#77dce6;opacity:var(--sv-live-dot-alpha,1)}
+ .sv-garage-live-overlay .sv-garage-live-wave{stroke:#81eaf3;opacity:var(--sv-live-wave-alpha,.32);transition:r .18s ease,opacity .18s ease}
+ .sv-garage-live-overlay .sv-acoustic-selected-ring{stroke:none}
+ .sv-garage-live-overlay>g:is([aria-pressed=true],:focus-visible) .sv-acoustic-selected-ring{stroke:#c3faff;stroke-width:2}
+ .sv-garage-live-overlay .sv-acoustic-callout{display:none!important}
+ .sv-garage-live-overlay.sv-live-reveal>g{animation:ngSpeakerAppear .48s cubic-bezier(.2,.8,.2,1) var(--sv-live-delay,0ms) both}
+ .sv-garage-live-overlay.sv-live-reveal>g>.sv-garage-live-wave{animation:ngSpeakerPulse .7s ease-out var(--sv-live-delay,0ms) both;transform-box:fill-box;transform-origin:center}
+ @keyframes ngSpeakerAppear{from{opacity:0}to{opacity:1}}
+ @keyframes ngSpeakerPulse{0%{opacity:0;transform:scale(.3)}45%{opacity:.9;transform:scale(1.45)}100%{opacity:var(--sv-live-wave-alpha,.32);transform:scale(1)}}
+ @media(prefers-reduced-motion:reduce){.sv-garage-live-overlay.sv-live-reveal>g,.sv-garage-live-overlay.sv-live-reveal>g>.sv-garage-live-wave{animation:none!important}}
+ .sv-acoustic-quick[hidden]{display:none!important}
+ .sv-acoustic-quick{display:grid;gap:6px;padding:8px 10px 4px;color:inherit;min-width:0}
+ .sv-acoustic-quick-head,.sv-acoustic-quick-actions{display:flex;align-items:center;gap:8px}
+ .sv-acoustic-quick-head strong{flex:1;min-width:0;font-size:13px}
+ .sv-acoustic-quick-head button{width:44px}
+ .sv-acoustic-quick-range{display:grid;grid-template-columns:1fr auto;gap:2px;font-size:12px}
+ .sv-acoustic-quick-range input{grid-column:1/-1;width:100%;margin:0;accent-color:#7cdbe2;min-height:28px}
+ .sv-acoustic-quick-note{font-size:10px;margin:0;color:var(--muted)}
+ .sv-acoustic-quick-actions{justify-content:center}
+ .sv-acoustic-quick-actions button{display:flex;align-items:center;gap:6px}
+ .sv-acoustic-sayvi-logo{width:23px;height:23px;object-fit:contain}
  @media(max-width:420px){.card{padding:7px;gap:4px}.controls{gap:2px}.action{flex-basis:48px;font-size:9px}.segment{max-width:125px}}
  @container(max-width:350px){.controls{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;justify-items:center}.controls .segment{grid-column:1/-1;width:100%;max-width:160px}.controls .action{width:100%;min-width:0;min-height:44px;font-size:9px}.controls .action svg{width:20px;height:20px}}
  </style>
@@ -16760,6 +16784,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  </div>`;
  const ngViewport=newGarageRoot.querySelector('.viewport'),ngStatus=newGarageRoot.querySelector('.status'),ngName=newGarageRoot.querySelector('.name'),ngNote=newGarageRoot.querySelector('.note');
  const ngRotateButton=newGarageRoot.querySelector('[data-action=rotate]');
+ const ngCard=newGarageRoot.querySelector('.card');ngCard.append(liveGarageOverlay);ngCard.append(acousticQuick);
+ // Use the existing per-car inventory and its original pointer/keyboard handlers.
+ liveGarageSeat.setAttribute('hidden','');liveGarageSeat.style.display='none';
  let ngViewer=null,ngKey='',ngToken=0,ngMode='3d',ngFitTimer=0,ngPrepared=null,ngSize='',ngRotating=false,ngFitEpoch=0,ngArrivalFrame=0,ngArriving=false;
  function ngSyncRotation(){
   const ready=!!ngViewer?.loaded&&ngMode==='3d'&&!ngArriving;
@@ -16772,10 +16799,24 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  ngRotateButton.onclick=()=>{if(!ngViewer?.loaded||ngMode!=='3d'||ngArriving)return;ngRotating=!ngRotating;ngSyncRotation()};
  const ngVisible=()=>isOpen()&&workspaceEnvironment==='car';
  function ngDispose(){
-  ngToken++;ngCancelArrival();clearTimeout(ngFitTimer);ngFitTimer=0;ngViewport.replaceChildren();ngViewer=null;ngKey='';ngSize='';ngSyncRotation();
+  ngToken++;ngCancelArrival();ngHideSpeakers();clearTimeout(ngFitTimer);ngFitTimer=0;ngViewport.replaceChildren();ngViewer=null;ngKey='';ngSize='';ngSyncRotation();
   if(ngPrepared){URL.revokeObjectURL(ngPrepared);ngPrepared=null}
  }
  // The viewport stays full-card. Only the camera is fitted to the usable display area.
+ function ngHideSpeakers(){liveGarageOverlay.setAttribute('hidden','');liveGarageOverlay.classList.remove('sv-live-reveal');acousticQuick.hidden=true;acousticSelected='';acousticDrag=null}
+ function ngShowSpeakers(v,animate){
+  if(v!==ngViewer||ngMode!=='live'||!ngVisible())return;
+  try{
+   const d=v.getDimensions(),o=v.getCameraOrbit(),h=v.clientHeight,w=v.clientWidth,f=v.getFieldOfView();
+   const units=2*Math.max(.001,o.radius-d.y/2)*Math.tan(f*Math.PI/360);
+   if(!(units>0&&h>0&&w>0))return;
+   const width=Math.min(w*1.12,d.x*h/units*300/140),height=Math.min(h*1.20,d.z*h/units*405/330);
+   liveGarageOverlay.style.width=Math.max(1,width)+'px';liveGarageOverlay.style.height=Math.max(1,height)+'px';
+   liveGarageOverlay.classList.remove('sv-live-reveal');syncLiveGaragePoints();
+   acousticItems().slice().sort((a,b)=>a.y-b.y||a.x-b.x).forEach((c,i)=>liveGarageNodes.get(c.id)?.style.setProperty('--sv-live-delay',Math.min(i*85,650)+'ms'));
+   liveGarageOverlay.removeAttribute('hidden');if(animate&&!garageMotionReduced())liveGarageOverlay.classList.add('sv-live-reveal');
+  }catch(e){console.warn('LIVE speaker layout',e)}
+ }
  function ngCancelArrival(){
   ngFitEpoch++;if(ngArrivalFrame)cancelAnimationFrame(ngArrivalFrame);ngArrivalFrame=0;ngArriving=false;
  }
@@ -16790,11 +16831,12 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   }
   return r;
  }
- async function ngFit(force=false,arrival=false){
+ async function ngFit(force=false,arrival=false,transition=false){
   const v=ngViewer;if(!v||!v.loaded||!ngVisible())return;
   const w=v.clientWidth,h=v.clientHeight;if(!w||!h)return;
   const key=w+'x'+h+'|'+ngMode;if(!force&&key===ngSize)return;
-  ngCancelArrival();const epoch=ngFitEpoch,mode=ngMode;
+  const prior=v.getCameraOrbit(),turnFrom=Number.isFinite(v.turntableRotation)?v.turntableRotation:0;
+  ngCancelArrival();ngHideSpeakers();const epoch=ngFitEpoch,mode=ngMode;
   const current=()=>v===ngViewer&&epoch===ngFitEpoch&&ngVisible()&&ngMode===mode;
   try{
    const dims=v.getDimensions();
@@ -16810,33 +16852,37 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    const goal=radiusAt(theta,phi),front=radiusAt(0,77);
    if(!(Number.isFinite(goal)&&goal>0&&Number.isFinite(front)&&front>0))return;
    ngSize=key;
-   const animate=arrival&&mode==='3d'&&!garageMotionReduced();
+   const animate=arrival&&mode==='3d'&&!garageMotionReduced(),move=transition&&!garageMotionReduced(),motion=animate||move;
    const far=Math.max(goal,front)*2.65,near=Math.max(goal*1.10,front);
-   v.setAttribute('max-camera-orbit','auto 85deg '+(Math.max(far,goal)*1.45)+'m');
-   v.setAttribute('min-camera-orbit','auto '+(mode==='live'?'0deg':'25deg')+' '+(Math.min(front,goal)*.98)+'m');
+   v.setAttribute('max-camera-orbit','auto 85deg '+(Math.max(far,goal,prior.radius||0)*1.45)+'m');
+   v.setAttribute('min-camera-orbit','auto 0deg '+(Math.min(front,goal,prior.radius||goal)*.98)+'m');
    const pose=(t,p,r)=>{v.cameraOrbit=t+'deg '+p+'deg '+r+'m'};
-   ngArriving=animate;ngSyncRotation();v.toggleAttribute('camera-controls',mode==='3d'&&!animate);
-   v.setAttribute('interpolation-decay',animate?'75':'0');
-   pose(animate?0:theta,phi,animate?far:goal);
+   ngArriving=motion;ngSyncRotation();v.toggleAttribute('camera-controls',mode==='3d'&&!motion);
+   v.setAttribute('interpolation-decay',motion?'75':'0');
+   const fromTheta=prior.theta*180/Math.PI,fromPhi=prior.phi*180/Math.PI;
+   const angleDelta=((theta-fromTheta+180)%360+360)%360-180;
+   if(!move&&mode==='live')v.resetTurntableRotation?.(0);
+   pose(move?fromTheta:animate?0:theta,move?fromPhi:phi,move?prior.radius:animate?far:goal);
    await v.updateComplete;if(!current())return;v.jumpCameraToGoal?.();
    v.style.opacity='';ngStatus.hidden=true;
-   if(!animate){ngSyncRotation();return}
+   if(!motion){v.setAttribute('min-camera-orbit','auto '+(mode==='live'?'0deg':'25deg')+' '+(Math.min(front,goal)*.98)+'m');ngSyncRotation();if(mode==='live')ngShowSpeakers(v,transition||arrival);return}
    let start=null,last=-Infinity;
-   const ease=p=>p*p*(3-2*p),duration=2400;
+   const ease=p=>p*p*(3-2*p),duration=move?1450:2400;
    function step(now){
     if(!current())return;
     if(start===null)start=now;
     if(now-last<15.5){ngArrivalFrame=requestAnimationFrame(step);return}
     last=now;
     const p=Math.min(1,(now-start)/duration);
-    if(p<.63){const q=ease(p/.63);pose(0,77,far+(near-far)*q)}
+    if(move){const q=ease(p),t=fromTheta+angleDelta*q,f=fromPhi+(phi-fromPhi)*q;const r=prior.radius+(goal-prior.radius)*q;pose(t,f,Math.max(r,radiusAt(t,f)));if(mode==='live')v.resetTurntableRotation?.(turnFrom*(1-q))}
+    else if(p<.63){const q=ease(p/.63);pose(0,77,far+(near-far)*q)}
     else{const q=ease((p-.63)/.37),angle=theta*q;pose(angle,77,Math.max(radiusAt(angle,77),near+(goal-near)*q))}
     if(p<1){ngArrivalFrame=requestAnimationFrame(step);return}
     ngArrivalFrame=0;pose(theta,phi,goal);
     Promise.resolve(v.updateComplete).then(()=>{
      if(!current())return;
      v.jumpCameraToGoal?.();v.setAttribute('interpolation-decay','75');ngArriving=false;
-     v.setAttribute('camera-controls','');ngSyncRotation();
+     v.toggleAttribute('camera-controls',mode==='3d');v.setAttribute('min-camera-orbit','auto '+(mode==='live'?'0deg':'25deg')+' '+(Math.min(front,goal)*.98)+'m');ngSyncRotation();if(mode==='live'){v.resetTurntableRotation?.(0);ngShowSpeakers(v,true)}
     });
    }
    ngArrivalFrame=requestAnimationFrame(step);
@@ -16845,9 +16891,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  function ngQueueFit(){clearTimeout(ngFitTimer);ngFitTimer=setTimeout(()=>ngFit(),160)}
  if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(ngQueueFit);observer.observe(ngViewport)}
  function ngModeSet(mode){
-  if(ngMode!==mode){ngMode=mode;ngSize='';ngSyncRotation();ngFit(true)}
+  if(ngMode!==mode){ngMode=mode;ngSize='';ngSyncRotation();ngFit(true,false,true)}
   for(const button of newGarageRoot.querySelectorAll('[data-mode]'))button.setAttribute('aria-pressed',String(button.dataset.mode===mode));
-  ngNote.hidden=mode!=='live';
+  ngNote.hidden=true;
  }
  async function ngRefresh(){
   newGarage.hidden=!ngVisible();
@@ -16895,9 +16941,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261201-garage-cinematic-fit-v25';
- document.documentElement.dataset.svSoundLabBuild='20261201-garage-cinematic-fit-v25';
- labBrand.title='Sound Lab · V25 · Cinematic Garage';
+ labRoot.host.dataset.svLabBuild='20261201-garage-live-reveal-v26';
+ document.documentElement.dataset.svSoundLabBuild='20261201-garage-live-reveal-v26';
+ labBrand.title='Sound Lab · V26 · LIVE reveal';
  // Audio events also work when the studio window is closed; no extra analyser or animation.
  for(const event of ['timeupdate','volumechange','play','pause'])audio.addEventListener(event,()=>{if(ac||isOpen())acousticAutoApply()});
  document.addEventListener('seyveo:audio-route',()=>{if(ac||isOpen())acousticAutoApply()});
