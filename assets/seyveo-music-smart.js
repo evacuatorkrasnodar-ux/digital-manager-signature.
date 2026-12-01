@@ -829,13 +829,13 @@
    message('Автоматическая коррекция громкости.');
    const statusLine=d.createElement('p');statusLine.className='sv-adaptive-status';statusLine.setAttribute('aria-live','polite');body.append(statusLine);
    const sourceLine=d.createElement('div');sourceLine.id='svAdaptiveSourceQuality';body.append(sourceLine);paintQuality();
-   const modeButton=action('Adaptive Sound',()=>{const engine=w.SEYVEO_ADAPTIVE_SOUND;if(engine){engine.setPure(!engine.state().pure);updateSound()}});
+   const modeButton=action('Adaptive Sound',()=>{const engine=w.SEYVEO_ADAPTIVE_SOUND;if(engine){engine.setPure(!(engine.state().musicPure??engine.state().pure),'music');updateSound()}});
    modeButton.id='svAdaptivePure';
    modeButton.setAttribute('role','switch');
    const modeLabel=d.createElement('span');modeLabel.textContent='Adaptive Sound';
    const modeSwitch=d.createElement('span');modeSwitch.className='seyveo-silk-switch';modeSwitch.setAttribute('aria-hidden','true');
    modeButton.replaceChildren(modeLabel,modeSwitch);
-   message('Выключите Adaptive Sound для Pure Sound — оригинального звучания без коррекции. Радио и неподдерживаемые источники не корректируются.');
+   message('Переключатель сохраняет режим обычного плеера. При активном Sound Lab применяется его отдельная настройка нормализации. Радио и неподдерживаемые источники не корректируются.');
    if(w.SEYVEO_SOUND_LAB?.mountInPlayer){
     const lab=action('Sound Lab',()=>{
      if(!show('Sound Lab','soundlab'))return;
@@ -922,13 +922,13 @@
    const indicator=correcting?'correcting':phase==='analysing'?'analysing':['pure','limited','unsupported'].includes(phase)?'inactive':'ready';
    const quick=$('svAdaptiveQuick'),name=$('svAdaptiveQuickName'),sub=$('svAdaptiveQuickState');
    if(quick&&name&&sub){
-    name.textContent=s?.pure?'Pure Sound':'Adaptive Sound';
+    name.textContent=s?.scope==='studio'?'Sound Lab Signature':s?.pure?'Pure Sound':'Adaptive Sound';
     const states={active:correcting?'Коррекция '+s.attenuationDb+' дБ':'Коррекция не нужна',analysing:'Анализ записи…',waiting:'Ожидание записи',idle:'Готов к музыке',limited:'Запись без коррекции',unsupported:'Недоступно на устройстве',pure:'Оригинальное звучание'};
-    sub.textContent=states[phase]||'Автоматический режим';
+    sub.textContent=s?.scope==='studio'?(s.pure?'Студия · нормализация выключена':states[phase]||'Студия · нормализация'):(states[phase]||'Автоматический режим');
     quick.dataset.soundPhase=phase;
     quick.dataset.soundIndicator=indicator;
     quick.removeAttribute('aria-pressed');
-    const menuState=$('svNowAdaptiveSoundState');if(menuState)menuState.textContent=s?.pure?'Pure Sound':!s||phase==='unsupported'?'Недоступно':'Adaptive Sound';
+    const menuState=$('svNowAdaptiveSoundState');if(menuState)menuState.textContent=s?.scope==='studio'?'Профиль студии':s?.pure?'Pure Sound':!s||phase==='unsupported'?'Недоступно':'Adaptive Sound';
     refreshQuick();
     quick.disabled=!s;
    }
@@ -939,10 +939,10 @@
    if(!el||!b)return;
    const labels={pure:'Pure Sound · оригинал',active:s?.attenuationDb<0?'Adaptive Sound · коррекция '+s.attenuationDb+' дБ':'Adaptive Sound · коррекция не требуется',waiting:'Ожидание данных записи',analysing:'Анализ записи…',limited:'Без коррекции · формат или размер записи',unsupported:'Без коррекции · ограничение устройства',idle:'Готов к локальной музыке'};
    el.replaceChildren();
-   const headline=d.createElement('strong');headline.textContent=s?.phase==='active'&&s.attenuationDb<0?'Звучание адаптировано':(!s?'Движок недоступен':labels[s.phase]||'Готов к локальной музыке');el.append(headline);
+   const headline=d.createElement('strong');headline.textContent=s?.scope==='studio'?(s.pure?'Sound Lab · нормализация выключена':'Sound Lab · '+(labels[s.phase]||'Ожидание')):s?.phase==='active'&&s.attenuationDb<0?'Звучание адаптировано':(!s?'Движок недоступен':labels[s.phase]||'Готов к локальной музыке');el.append(headline);
    if(s?.phase==='active'&&s.attenuationDb<0){const db=d.createElement('small');db.textContent='Коррекция '+s.attenuationDb+' дБ'+(s.sampled?' · выборочная оценка сборника':'');el.append(db)}
    if(s?.method==='gated-lufs'&&Number.isFinite(s.lufs)){const metric=d.createElement('small');metric.textContent='Громкость '+s.lufs.toFixed(1)+' LUFS · пик '+s.peakDb.toFixed(1)+' dBFS';el.append(metric)}
-   b.setAttribute('aria-checked',String(!!s&&!s.pure));b.disabled=!s;
+   b.setAttribute('aria-checked',String(!!s&&!(s.musicPure??s.pure)));b.disabled=!s;
   }
   d.addEventListener('seyveo:adaptive-sound',updateSound);
   $('svAdaptiveSoundOpen')?.addEventListener('click',soundSheet);
@@ -1031,7 +1031,7 @@
   function handle(q){
    const pure=/^(?:включи|верни) (?:pure sound|пьюр саунд|чистый звук|оригинальное звучание)$/.test(q);
    const adaptive=/^(?:включи|верни) (?:adaptive sound|адаптив саунд|адаптивный звук|автоматический звук)$/.test(q);
-   if(pure||adaptive){const engine=w.SEYVEO_ADAPTIVE_SOUND;if(!engine)return {status:'unsupported',message:'Режим звука недоступен.'};engine.setPure(pure);updateSound();return {status:'changed',message:pure?'Pure Sound. Без дополнительной коррекции.':'Adaptive Sound. Автоматическая коррекция для поддерживаемых записей.'}}
+   if(pure||adaptive){const engine=w.SEYVEO_ADAPTIVE_SOUND;if(!engine)return {status:'unsupported',message:'Режим звука недоступен.'};engine.setPure(pure,'music');updateSound();return {status:'changed',message:engine.state().scope==='studio'?'Настройка обычного плеера сохранена. Сейчас используется отдельный профиль Sound Lab.':pure?'Pure Sound. Без дополнительной коррекции.':'Adaptive Sound. Автоматическая коррекция для поддерживаемых записей.'}}
    const minutes=sleepMinutes(q);
    if(minutes!==null){setSleep(minutes);return {status:'scheduled',message:'Музыка остановится через '+minutes+' мин. Если браузер не приостановит работу приложения.'}}
    if(/^(?:отмени|отключи)\s+таймер сна$/.test(q)){cancelSleep();return {status:'changed',message:'Таймер сна отключён.'}}
