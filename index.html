@@ -10771,7 +10771,7 @@ html:root body #svSoundLabDialog{position:fixed!important;inset:0!important;marg
 function mountSoundLab(labRoot,pauseMainPlayer,isOpen){'use strict';
 
 const $=id=>labRoot.getElementById(id), audio=$('audio'), freqs=[31,63,125,250,500,1000,2000,4000,8000,16000], clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-let ac,source,filters=[],inputGain,pan,compressor,compMix,dryMix,master,analyser,split,left,right,carDelayL,carDelayR;let carAlign=false,carDelayValues=[0,0];let intelligenceActive=false,intelligenceSnapshot=null,intelligenceGainCeiling=0;let eqDirty=true,eqLast=0,visualLast=0,visualBudget=33,visualCost=0,visualFrames=0,visibleLast=-Infinity;const visibleCanvases=new Map();const eqCache={fs:new Float32Array(180),mag:new Float32Array(180),phase:new Float32Array(180),sum:new Float32Array(180)};for(let i=0;i<180;i++)eqCache.fs[i]=20*Math.pow(1000,i/179);let resonanceNodes=[],resonanceEnabled=false,resonanceLast=0,resonanceBins=null;const resonanceBands=[[90,350],[350,1800],[1800,8000]],resonanceTracks=resonanceBands.map(([lo,hi])=>({hz:Math.sqrt(lo*hi),gain:0,count:0,peak:0,prominence:0}));let spatialNodes=null,spatialMode='original',spatialWidth=1,spatialEffective=1,spatialCorrelation=null,spatialLast=0;let voiceSession=null,voiceMotion=0;let roomTest=null,roomResult=null;let liveSource=null,liveAuto=false,liveBase=null,liveMic=null,liveMicInput=null,liveMicSink=null,liveMicAnalyser=null,liveMicPending=false,liveMicToken=0,liveLast=0,liveStarted=0,liveSourceBins=null,liveMicBins=null,liveMicWave=null,liveRoomTrend=null;let crossoverNodes=null,crossoverActive=false;let crossoverMode='sum';const crossoverDefaults=()=>({hpf:80,lpf:80,bass:0,phase:0});const crossoverProfiles={cls:crossoverDefaults(),x5:crossoverDefaults()};let crossoverSettings=crossoverProfiles.cls;let url='',mode='spectrum',bypass=false,protect=true,values=Array(10).fill(0),settings={preamp:0,balance:0,volume:55,compression:25},controls=[],saved=[],frame=0,lastPaint=0,lastAdvice=0,waterRows=[],seekBusy=false,clipHold=0;
+let ac,source,filters=[],inputGain,pan,compressor,compMix,dryMix,master,analyser,split,left,right,carDelayL,carDelayR;let carAlign=false,carDelayValues=[0,0];let intelligenceActive=false,intelligenceSnapshot=null,intelligenceGainCeiling=0;let eqDirty=true,eqLast=0,visualLast=0,orbVisualLast=-Infinity,visualBudget=33,visualCost=0,visualFrames=0,visibleLast=-Infinity;const visibleCanvases=new Map();const eqCache={fs:new Float32Array(180),mag:new Float32Array(180),phase:new Float32Array(180),sum:new Float32Array(180)};for(let i=0;i<180;i++)eqCache.fs[i]=20*Math.pow(1000,i/179);let resonanceNodes=[],resonanceEnabled=false,resonanceLast=0,resonanceBins=null;const resonanceBands=[[90,350],[350,1800],[1800,8000]],resonanceTracks=resonanceBands.map(([lo,hi])=>({hz:Math.sqrt(lo*hi),gain:0,count:0,peak:0,prominence:0}));let spatialNodes=null,spatialMode='original',spatialWidth=1,spatialEffective=1,spatialCorrelation=null,spatialLast=0;let voiceSession=null,voiceMotion=0;let roomTest=null,roomResult=null;let liveSource=null,liveAuto=false,liveBase=null,liveMic=null,liveMicInput=null,liveMicSink=null,liveMicAnalyser=null,liveMicPending=false,liveMicToken=0,liveLast=0,liveStarted=0,liveSourceBins=null,liveMicBins=null,liveMicWave=null,liveRoomTrend=null;let crossoverNodes=null,crossoverActive=false;let crossoverMode='sum';const crossoverDefaults=()=>({hpf:80,lpf:80,bass:0,phase:0});const crossoverProfiles={cls:crossoverDefaults(),x5:crossoverDefaults()};let crossoverSettings=crossoverProfiles.cls;let url='',mode='spectrum',bypass=false,protect=true,values=Array(10).fill(0),settings={preamp:0,balance:0,volume:55,compression:25},controls=[],saved=[],frame=0,lastPaint=0,lastAdvice=0,waterRows=[],seekBusy=false,clipHold=0;
 const key='seyveo.soundlab.profiles.v1', available=!!(window.AudioContext||window.webkitAudioContext);
 const fmt=t=>{t=Math.floor(Math.max(0,Number.isFinite(t)?t:0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 const db=n=>n>0?20*Math.log10(n):-Infinity, dbText=n=>Number.isFinite(n)?n.toFixed(1)+' dBFS':'−∞ dBFS';
@@ -10845,7 +10845,7 @@ $('share').onclick=async()=>{const p=snapshot($('profileName').value),blob=new B
 $('import').onclick=()=>$('presetFile').click();$('presetFile').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>100000)throw Error('Файл слишком большой');const p=validate(JSON.parse(await f.text()));restore(p);$('profileName').value=p.name;$('profileStatus').textContent='Импортирован: '+p.name+'. Нажмите «Сохранить», чтобы добавить в коллекцию.'}catch(err){$('profileStatus').textContent='Импорт: '+err.message}finally{e.target.value=''}};list();
 const modeNotes={spectrum:'Спектр сигнала после обработки · цифровой уровень, не звуковое давление.',wave:'Осциллограмма: амплитуда цифрового сигнала во времени.',waterfall:'История спектра: свежие данные сверху, прошлые ниже.',stereo:'XY-индикатор: левый канал по X, правый по Y.'};
 labRoot.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;waterRows=[];labRoot.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('modeNote').textContent=modeNotes[mode]});
-function canvas(id){const c=$(id),r=c.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,visualBudget>=66?1:2),w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(c.width!==w||c.height!==h){c.width=w;c.height=h}const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return{x,w:r.width,h:r.height}}
+function canvas(id){const c=$(id),r=c.getBoundingClientRect(),d=id==='orb'?2:Math.min(devicePixelRatio||1,visualBudget>=66?1:2),w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(c.width!==w||c.height!==h){c.width=w;c.height=h}const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return{x,w:r.width,h:r.height}}
 function grid(x,w,h,labels=true){x.strokeStyle='rgba(190,216,225,.20)';x.lineWidth=.6;x.fillStyle='#b2c7d0';x.font='10px sans-serif';for(let i=0;i<5;i++){const y=12+i*(h-35)/4;x.beginPath();x.moveTo(32,y);x.lineTo(w-6,y);x.stroke()}for(const f of [20,100,1000,10000,20000]){const xx=32+Math.log(f/20)/Math.log(1000)*(w-40);x.beginPath();x.moveTo(xx,12);x.lineTo(xx,h-23);x.stroke();if(labels){x.textAlign=f===20000?'right':f===20?'left':'center';x.fillText(f>=1000?f/1000+'k':f,xx,h-7)}}x.textAlign='left'}
 function drawEQ(){const {x,w,h}=canvas('eqPlot');if(w<5)return;x.clearRect(0,0,w,h);grid(x,w,h);x.font='10px sans-serif';x.fillStyle='#b2c7d0';for(let i=0;i<5;i++)x.fillText(['+24','+12','0','−12','−24'][i],2,15+i*(h-35)/4);const count=180,{fs,mag,phase,sum}=eqCache;sum.fill(0);if(ac&&!bypass){for(const filter of [...filters,...resonanceNodes]){filter.getFrequencyResponse(fs,mag,phase);for(let i=0;i<count;i++)if(Number.isFinite(mag[i])&&mag[i]>0)sum[i]+=db(mag[i])}}else if(!bypass){/* Before playback, show a flat reference until real filter nodes exist. */}x.beginPath();for(let i=0;i<count;i++){const xx=32+i/(count-1)*(w-40),yy=12+(24-clamp(sum[i],-24,24))/48*(h-35);i?x.lineTo(xx,yy):x.moveTo(xx,yy)}x.strokeStyle='#8fdce9';x.lineWidth=2;x.stroke();if(!ac){x.fillStyle='#b2c7d0';x.fillText('АЧХ активируется после Play',38,27)}}
 function maxAbs(a){let p=0;for(let i=0;i<a.length;i++)p=Math.max(p,Math.abs(a[i]));return p}
@@ -10882,13 +10882,12 @@ function drawCarSilk(x,cx,cy,r,data,t){
  }
  try{
   if(!carSilkRenderer){
-   const mobile=matchMedia('(max-width: 600px)').matches||(navigator.hardwareConcurrency||8)<=4;
-   carSilkRenderer=window.SEYVEO_LIQUID_GL?.create(mobile,true)||null;
+   // Same real point geometry on every screen; no viewport-dependent mesh mode.
+   carSilkRenderer=window.SEYVEO_LIQUID_GL?.create(true,true)||null;
   }
   if(!carSilkRenderer){carSilkFailed=true;return false}
-  const mobile=matchMedia('(max-width: 600px)').matches||(navigator.hardwareConcurrency||8)<=4;
-  const side=r*2/.82,ratio=mobile?Math.min(devicePixelRatio||1,1.5):Math.max(1.75,Math.min(devicePixelRatio||1,2));
-  const pixels=Math.max(160,Math.min(mobile?540:850,Math.round(side*ratio)));
+  // Fixed backing resolution: resizing changes only presentation, never particle quality.
+  const side=r*2/.82,pixels=768;
   const bass=Math.max(carSilkBands[0],carSilkBands[1]),mid=(carSilkBands[2]+carSilkBands[3]+carSilkBands[4]+carSilkBands[5])*.25,air=(carSilkBands[6]+carSilkBands[7])*.5;
   const frame=carSilkRenderer.render(pixels,carSilkPhase,bass,mid,air,carSilkIdle,false,carSilkBands);
   if(!frame)throw Error('Liquid Sound unavailable');
@@ -10906,15 +10905,17 @@ function paintOrb(data,t){
  const cx=w/2,cy=h*.45,r=Math.min(w*.44,h*.43),energy=data?clamp((data.lp+data.rp)/2,0,1):0,phase=svLabReduceMotion.matches?0:t*.00065;
  // One luminous matter renderer in every Sound Lab environment.
   if(drawCarSilk(x,cx,cy,r,data,t))return;
-  // Lightweight transparent silk fallback: no enclosing shell or orbits.
-  for(let k=0;k<15;k++){
+  // Context-loss fallback stays particle-based rather than becoming a line mesh.
+  for(let k=0;k<31;k++){
    x.beginPath();
-   for(let j=0;j<=64;j++){
-    const u=j/64,env=Math.sin(Math.PI*u),signal=data?data.w[Math.floor(u*(data.w.length-1))]:0;
-    const px=cx+(2*u-1)*r*.85,py=cy+env*((k-7)*r*.086+Math.sin(u*6.28+phase+k*.13)*r*(.06+energy*.14)+signal*r*.12);
-    iMove(j,x,px,py);
+   for(let j=0;j<=80;j++){
+    const u=j/80,env=Math.sin(Math.PI*u),signal=data?data.w[Math.floor(u*(data.w.length-1))]:0;
+    const px=cx+(2*u-1)*r*.85,py=cy+env*((k-15)*r*.043+Math.sin(u*6.28+phase+k*.065)*r*(.06+energy*.14)+signal*r*.12);
+    if(k===15)iMove(j,x,px,py);
+    else {const dot=Math.max(.45,r*.003);x.moveTo(px+dot,py);x.arc(px,py,dot,0,Math.PI*2)}
    }
-   x.strokeStyle='rgba(99,234,229,'+(k===7?.86:.22)+')';x.lineWidth=k===7?1.7:.8;x.stroke();
+   if(k===15){x.strokeStyle='rgba(99,234,229,.86)';x.lineWidth=1.7;x.stroke()}
+   else{x.fillStyle='rgba(99,234,229,.55)';x.fill()}
   }
 }
 
@@ -15186,13 +15187,16 @@ function tick(t){
  const playing=!!ac&&!audio.paused&&!audio.ended&&ac.state==='running';
  labRoot.host.classList.toggle('sv-lab-liquid-playing',playing);
  const adviceDue=t-lastAdvice>250,drawDue=t-visualLast>(playing?visualBudget:250);
- if(!adviceDue&&!drawDue)return;
  updateVisibleCanvases(t);
+ const orbInterval=svLabReduceMotion.matches?250:1000/30;
+ const orbDue=visibleCanvases.get('orb')&&t-orbVisualLast>=orbInterval-.75;
+ if(!adviceDue&&!drawDue&&!orbDue)return;
  const anyVisual=['orb','scope','leftMeter','rightMeter'].some(id=>visibleCanvases.get(id))||(!environmentStage.hidden&&!!environmentStage.getClientRects().length)||(carView==='audio'&&!labCar.hidden&&!liveGarageOverlay.hasAttribute('hidden'));
- const data=playing&&(adviceDue||(drawDue&&anyVisual))?read():null;
+ const data=playing&&(adviceDue||orbDue||(drawDue&&anyVisual))?read():null;
+ if(orbDue){const elapsed=t-orbVisualLast;orbVisualLast=Number.isFinite(elapsed)&&elapsed<orbInterval*2?t-Math.max(0,elapsed-orbInterval):t;paintOrb(data,t)}
  if(drawDue){
   visualLast=t;const begin=performance.now();
-  if(visibleCanvases.get('orb'))paintOrb(data,t);animateEnvironmentWaves(data,t);paintLiveSpeakers(data,t);
+  animateEnvironmentWaves(data,t);paintLiveSpeakers(data,t);
   if(visibleCanvases.get('scope'))paintScope(data);
   if(visibleCanvases.get('leftMeter'))paintMeter('leftMeter',data?.lp||0);
   if(visibleCanvases.get('rightMeter'))paintMeter('rightMeter',data?.rp||0);
@@ -15366,7 +15370,7 @@ function tick(t){
  `;labRoot.append(liquidWorkspaceStyle);
 window.addEventListener('resize',()=>{visibleLast=-Infinity;eqDirty=true});
 if(!available){$('engineState').textContent='Web Audio не поддерживается';$('sayvi').textContent='Этот браузер не поддерживает аудиолабораторию.'}refresh();
-function open(){garageArrivalPending=true;garageArrivalReturnLive=false;roomPanel.classList.remove('sv-lab-module-open');roomPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','false');refreshLabLibrary();eqDirty=true;visibleLast=-Infinity;visualLast=0;if(!frame)frame=requestAnimationFrame(tick);if(workspaceEnvironment!=='car')setEnvironmentWorkspace('car',false);else setCarView('3d');selectLabPage('pro',false);monitorColumn.scrollTop=0;labScrollSurface().scrollTop=0;showGarageToolbar()}
+function open(){garageArrivalPending=true;garageArrivalReturnLive=false;roomPanel.classList.remove('sv-lab-module-open');roomPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','false');refreshLabLibrary();eqDirty=true;visibleLast=-Infinity;visualLast=0;orbVisualLast=-Infinity;if(!frame)frame=requestAnimationFrame(tick);if(workspaceEnvironment!=='car')setEnvironmentWorkspace('car',false);else setCarView('3d');selectLabPage('pro',false);monitorColumn.scrollTop=0;labScrollSurface().scrollTop=0;showGarageToolbar()}
 function close(){labRoot.host.classList.remove('sv-lab-liquid-playing');releaseCarSilk();garageArrivalPending=false;garageArrivalReturnLive=false;stopGarageArrival(activeCarViewer,false);clearVoiceComparison();cancelTastePreview();closeRoomSheet(false);openGarageAcousticSection('');garageAcousticMenu.hidden=true;syncAcousticButton();acousticDrag=null;if(!garageCatalogLayer.hidden)closeGarageCatalog();flushGaragePose(activeCarViewer);hideGarageHand();resetGarageToolbar();closeLabHelp();closePlayerExtra();closeAssistantSheet();visibleCanvases.clear();eqDirty=true;resetResonance();syncResonance();cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();stopLiveAuto(false);stopLiveMic();audio.pause();acousticProtectionState=protectionInitial();applyProtectedOutput();syncProtectionStatus();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null}
 window.addEventListener('pagehide',close);window.addEventListener('pageshow',e=>{if(e.persisted&&isOpen())open()});return {open,close};
 }
