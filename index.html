@@ -15473,30 +15473,36 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
 
  let labClearanceKey='';
  function syncLabHeaderClearance(){
-  const bounds=labRoot.host.getBoundingClientRect(),headerBounds=labDockSlot.getBoundingClientRect(),dockBounds=bottomStack.getBoundingClientRect();
-  const h=Math.ceil(Math.max(headerBounds.height,headerBounds.bottom-bounds.top)),bottom=Math.ceil(Math.max(dockBounds.height,bounds.bottom-dockBounds.top));
-  const hostHeight=bounds.height,width=bounds.width;
-  if(!(h>0&&bottom>0&&hostHeight>0&&width>0)){labClearanceKey='';return}
-  const key=[h,bottom,Math.round(hostHeight),Math.round(width)].join('|');
+  const host=labRoot.host,bounds=host.getBoundingClientRect();
+  const headerBounds=labDockSlot.getBoundingClientRect(),dockBounds=bottomStack.getBoundingClientRect();
+  const width=Math.floor(bounds.width),height=Math.floor(bounds.height);
+  if(width<1||height<1){labClearanceKey='';return}
+  const header=Math.max(0,Math.ceil(headerBounds.bottom-bounds.top));
+  const dock=Math.max(0,Math.ceil(bounds.bottom-dockBounds.top));
+  if(!header||!dock){labClearanceKey='';return}
+  const layout=width>=1180?'wide':width>=760?'tablet':'phone';
+  const gap=layout==='phone'?8:Math.round(Math.max(8,Math.min(16,width*.01)));
+  const work=Math.max(0,height-header-dock-gap*4);
+  const colWidth=(width-gap*(layout==='wide'?4:layout==='tablet'?3:2))/(layout==='wide'?3:layout==='tablet'?2:1);
+  const key=[width,height,header,dock,layout].join('|');
   if(key===labClearanceKey)return;labClearanceKey=key;
-  labRoot.host.style.setProperty('--sv-lab-header-clearance',(h+8)+'px');labRoot.host.style.setProperty('--sv-lab-dock-clearance',(bottom+8)+'px');
-  if(hostHeight>0&&h>0&&bottom>0){
-   const work=Math.max(0,hostHeight-h-bottom-24);
-   const host=labRoot.host;
-   host.style.setProperty('--sv-lab-work-height',work+'px');
-   host.toggleAttribute('data-sv-lab-compact-height',work<1050);
-   const clampSize=(v,min,max)=>Math.round(Math.min(max,Math.max(min,v)))+'px';
-   host.style.setProperty('--sv-fluid-orb',clampSize(Math.min(width*.23,work*.32),135,425));
-   host.style.setProperty('--sv-fluid-car',clampSize(Math.min(width*.24,work*.38),145,390));
-   host.style.setProperty('--sv-fluid-knob',clampSize(Math.min(width*.052,work*.073),42,96));
-   // Desktop-only instrument sizes use both width and available workspace height.
-   host.style.setProperty('--sv-wide-orb',clampSize(Math.min(width*.2645,work*.368),145,470));
-   host.style.setProperty('--sv-wide-live',clampSize(Math.min(width*.24,work*.40),170,430));
-   host.style.setProperty('--sv-wide-knob',clampSize(Math.min(width*.060,work*.086),48,112));
-   host.style.setProperty('--sv-fluid-plot',clampSize(work*.115,70,180));
-   host.style.setProperty('--sv-fluid-scope',clampSize(work*.17,85,220));
-  }
-  if(hostHeight>0&&h>0&&bottom>0){const usable=Math.max(0,hostHeight-h-bottom-16);const visual=Math.max(270,usable-168);const orb=Math.round(Math.min(300,Math.max(145,visual*.56)));const garage=Math.round(Math.min(280,Math.max(125,visual-orb)));labRoot.host.style.setProperty('--sv-lab-phone-available',usable+'px');labRoot.host.style.setProperty('--sv-lab-phone-orb',orb+'px');labRoot.host.style.setProperty('--sv-lab-phone-garage',garage+'px')}
+  host.dataset.svLabLayout=layout;
+  host.toggleAttribute('data-sv-lab-compact-height',work<740);
+  const px=(v,min,max)=>Math.round(Math.max(min,Math.min(max,v)))+'px';
+  const set=(name,value)=>host.style.setProperty(name,value);
+  set('--sv-layout-gap',gap+'px');
+  set('--sv-lab-header-clearance',(header+gap)+'px');
+  set('--sv-lab-dock-clearance',(dock+gap)+'px');
+  set('--sv-lab-work-height',work+'px');
+  set('--sv-lab-phone-available',work+'px');
+  const orb=px(Math.min(colWidth*.78,work*(layout==='phone'?.34:.32)),120,410);
+  const car=px(Math.min(colWidth*.78,work*(layout==='phone'?.36:.35)),135,400);
+  const knob=px(Math.min(colWidth*.145,work*.085),40,92);
+  set('--sv-fluid-orb',orb);set('--sv-wide-orb',orb);set('--sv-lab-phone-orb',orb);
+  set('--sv-fluid-car',car);set('--sv-wide-live',car);set('--sv-lab-phone-garage',car);
+  set('--sv-fluid-knob',knob);set('--sv-wide-knob',knob);
+  set('--sv-fluid-plot',px(work*.115,64,170));
+  set('--sv-fluid-scope',px(work*.17,76,210));
   visibleLast=-Infinity;
  }
  let clearanceFrame=0;
@@ -16655,120 +16661,81 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   background:transparent!important;background-image:none!important;box-shadow:none!important;width:100%!important;height:100%!important;max-height:none!important;
  }
 
- /* Responsive workspace: one set of gutters, one scroll surface, no clipped controls. */
- :host([data-sv-lab-setting]) .sv-lab-responsive{
-  --sv-layout-gap:clamp(8px,1vw,16px);
-  width:100%!important;max-width:none!important;min-width:0!important;
-  gap:var(--sv-layout-gap)!important;
-  padding-inline:max(var(--sv-layout-gap),env(safe-area-inset-left,0px)) max(var(--sv-layout-gap),env(safe-area-inset-right,0px))!important;
-  padding-top:calc(var(--sv-lab-header-clearance) + var(--sv-layout-gap))!important;
-  padding-bottom:calc(var(--sv-lab-dock-clearance) + var(--sv-layout-gap))!important;
-  height:auto!important;min-height:100%!important;overflow:visible!important;
+ /* One responsive workspace, based on the actual host rectangle.
+    Width determines column count; available height determines instrument sizes.
+    One scroll surface remains behind the original floating glass capsules. */
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment]{
+  box-sizing:border-box!important;width:100%!important;max-width:none!important;min-width:0!important;
+  gap:var(--sv-layout-gap,8px)!important;
+  padding-inline:max(var(--sv-layout-gap,8px),env(safe-area-inset-left,0px)) max(var(--sv-layout-gap,8px),env(safe-area-inset-right,0px))!important;
+  padding-top:var(--sv-lab-header-clearance)!important;padding-bottom:var(--sv-lab-dock-clearance)!important;
+  margin:0!important;height:auto!important;min-height:100%!important;max-height:none!important;
+  overflow:visible!important;align-content:start!important;
  }
- :host([data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column{
+ :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column:not([hidden]){
+  display:flex!important;flex-direction:column!important;gap:var(--sv-layout-gap,8px)!important;
   min-width:0!important;min-height:0!important;height:auto!important;max-height:none!important;
-  padding:0!important;margin:0!important;overflow:visible!important;
+  padding:0!important;margin:0!important;overflow:visible!important;box-sizing:border-box!important;
  }
- :host([data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column>.sv-signature-glass-panel:not([hidden]){
-  box-sizing:border-box!important;min-width:0!important;max-width:100%!important;margin:0!important;
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column>[hidden],
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column[hidden]{display:none!important}
+ :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column>.sv-signature-glass-panel:not([hidden]),
+ :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column>.deck{
+  min-width:0!important;max-width:100%!important;min-height:0!important;margin:0!important;box-sizing:border-box!important;
  }
- :host([data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column>[hidden]{display:none!important}
- :host #carLab .sv-lab-garage-compact-header{flex-wrap:nowrap!important;min-width:0!important}
- :host #carLab .sv-lab-garage-compact-header>.sv-lab-garage-selectors{min-width:0!important;flex:1 1 0!important}
- :host #carLab:not(.sv-lab-garage-is-3d) .sv-lab-garage-stage-wrap[data-garage-mode=live] #car3dFrame{
+ :host([data-sv-lab-layout=wide][data-sv-lab-setting]) .sv-lab-responsive{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  grid-template-rows:auto!important;align-items:stretch!important;
+ }
+ :host([data-sv-lab-layout=wide][data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column{grid-row:1!important;align-self:stretch!important}
+ :host([data-sv-lab-layout=wide][data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column-assistant{grid-column:1!important}
+ :host([data-sv-lab-layout=wide][data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column-monitor{grid-column:2!important}
+ :host([data-sv-lab-layout=wide][data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column-control{grid-column:3!important}
+ :host([data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-column-monitor>.sv-signature-memory:not([hidden]),
+ :host([data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-column-control>section.eq:not([hidden]){flex:1 0 auto!important}
+ :host([data-sv-lab-layout=tablet][data-sv-lab-setting]) .sv-lab-responsive{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-template-rows:auto auto!important;align-items:start!important;
+ }
+ :host([data-sv-lab-layout=tablet][data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column-assistant{grid-column:1!important;grid-row:1/3!important}
+ :host([data-sv-lab-layout=tablet][data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column-monitor{grid-column:2!important;grid-row:1!important}
+ :host([data-sv-lab-layout=tablet][data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column-control{grid-column:2!important;grid-row:2!important}
+ :host([data-sv-lab-layout=phone][data-sv-lab-setting]) .sv-lab-responsive{display:flex!important;flex-direction:column!important;align-items:stretch!important}
+ :host([data-sv-lab-layout=phone][data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column{flex:0 0 auto!important}
+ :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column-assistant>.sv-lab-matter-first #orb{
+  height:var(--sv-fluid-orb,180px)!important;min-height:0!important;max-height:none!important;width:100%!important;
+ }
+ :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column #carLab.panel:not([hidden]){flex:0 0 auto!important;min-height:0!important;height:auto!important}
+ :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column #carLab.panel .sv-lab-garage-stage-wrap[data-garage-mode]{
+  --sv-garage-scene-height:var(--sv-fluid-car,220px)!important;
+  height:var(--sv-garage-scene-height)!important;min-height:var(--sv-garage-scene-height)!important;max-height:var(--sv-garage-scene-height)!important;
+  width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;
+  position:relative!important;overflow:hidden!important;isolation:isolate;
+ }
+ :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column #carLab.panel .sv-lab-garage-stage-wrap[data-garage-mode] #car3dFrame{
   position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;
-  background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;
+  background:transparent!important;border:0!important;box-shadow:none!important;
  }
  :host #carLab .sv-live-model-ready[data-garage-mode=live] .sv-garage-live-overlay{top:50%!important;left:50%!important}
- @media(min-width:1180px){
-  :host([data-sv-lab-setting]) .sv-lab-responsive{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-template-rows:minmax(min-content,1fr)!important;align-content:stretch!important;align-items:stretch!important}
-  :host([data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column{display:flex!important;flex-direction:column;gap:var(--sv-layout-gap)!important;grid-row:1!important;align-self:stretch!important}
-  :host([data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column-assistant{grid-column:1!important}
-  :host([data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column-monitor{grid-column:2!important}
-  :host([data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column-control{grid-column:3!important}
-  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq:not([hidden]){flex:1 0 auto!important;min-height:0!important}
-  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-monitor>.sv-signature-memory:not([hidden]){flex:1 0 auto!important}
-  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-assistant>#carLab:not([hidden]){flex:0 0 auto!important}
-  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-assistant>#carLab:not([hidden]) .car-layout{flex:0 0 auto!important}
+ :host([data-sv-lab-layout]) #carLab .sv-lab-garage-compact-header{min-width:0!important;flex-wrap:wrap!important}
+ :host([data-sv-lab-layout]) #carLab .sv-lab-garage-compact-header>.sv-lab-garage-selectors{min-width:0!important;flex:1 1 124px!important}
+ :host([data-sv-lab-layout][data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq:not([hidden]){
+  --sv-eq-knob-size:var(--sv-fluid-knob,52px)!important;--sv-eq-plot-height:var(--sv-fluid-plot,90px)!important;
+  min-width:0!important;min-height:0!important;height:auto!important;max-height:none!important;
  }
- @supports(grid-template-rows:subgrid){
-  @media(min-width:1180px){
-   :host([data-sv-lab-setting=eq]) .sv-lab-responsive.sv-balanced-overview{grid-template-rows:minmax(min-content,.47fr) minmax(min-content,.53fr)!important}
-   :host([data-sv-lab-setting=eq]) .sv-lab-responsive.sv-balanced-overview .sv-lab-column{display:grid!important;grid-row:1/3!important;grid-template-rows:subgrid!important;align-items:stretch!important}
-   :host([data-sv-lab-setting=eq]) .sv-lab-responsive.sv-balanced-overview .sv-lab-column-control>section.eq:not([hidden]){grid-row:1/3!important}
-  }
+ :host([data-sv-lab-layout][data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq:not([hidden])>#bands{
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:4px!important;flex:0 0 auto!important;
  }
- @media(min-width:760px) and (max-width:1179px){
-  :host([data-sv-lab-setting]) .sv-lab-responsive{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:auto auto!important;align-content:start!important;align-items:start!important}
-  :host([data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column{display:flex!important;flex-direction:column;gap:var(--sv-layout-gap)!important}
-  :host([data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column-assistant{grid-column:1!important;grid-row:1/3!important}
-  :host([data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column-monitor{grid-column:2!important;grid-row:1!important}
-  :host([data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column-control{grid-column:2!important;grid-row:2!important}
+ :host([data-sv-lab-layout][data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq:not([hidden])>#bands .knob{width:min(var(--sv-fluid-knob,52px),100%)!important;max-width:100%!important}
+ :host([data-sv-lab-layout][data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq:not([hidden])>#bands>.band{min-width:0!important}
+ :host([data-sv-lab-layout][data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq:not([hidden])>#eqPlot{
+  height:var(--sv-fluid-plot,90px)!important;min-height:var(--sv-fluid-plot,90px)!important;flex:0 0 var(--sv-fluid-plot,90px)!important;
  }
- @media(max-width:759px){
-  :host([data-sv-lab-setting]) .sv-lab-responsive{display:flex!important;flex-direction:column;--sv-layout-gap:8px;align-items:stretch!important}
-  :host([data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column{display:flex!important;flex-direction:column;gap:var(--sv-layout-gap)!important}
-  :host #carLab .sv-lab-garage-compact-header{gap:4px!important}
-  :host #carLab .sv-lab-garage-compact-header>.sv-lab-garage-selectors .sv-lab-garage-segment button{min-width:0!important;padding-inline:2px!important}
-  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq #bands{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:4px!important}
+ :host([data-sv-lab-layout][data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-monitor #scope{
+  height:var(--sv-fluid-scope,120px)!important;min-height:var(--sv-fluid-scope,120px)!important;flex:0 0 var(--sv-fluid-scope,120px)!important;
  }
  @media(max-width:359px){
-  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq #bands{grid-template-columns:repeat(2,minmax(0,1fr))!important}
- }
-
- /* Wide studio: aligned visual rows, larger instruments, same glass and audio graph. */
- @media(min-width:1180px){
-  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-monitor>.deck{
-   margin:0!important;min-width:0!important;min-height:0!important;gap:0!important;
-  }
-  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-monitor>.deck>.sv-signature-analysis:not([hidden]){
-   box-sizing:border-box!important;margin:0!important;min-width:0!important;min-height:0!important;max-width:100%!important;height:auto!important;align-self:stretch;
-  }
-  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-assistant>.sv-lab-matter-first #orb{
-   height:var(--sv-wide-orb,var(--sv-fluid-orb,260px))!important;
-  }
-  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column #carLab .sv-lab-garage-stage-wrap[data-garage-mode=live]{
-   --sv-garage-scene-height:var(--sv-wide-live,var(--sv-fluid-car,260px))!important;
-  }
-  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq:not([hidden]){
-   --sv-eq-knob-size:var(--sv-wide-knob,var(--sv-fluid-knob,60px))!important;
-  }
-  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq:not([hidden])>#bands .knob{
-   width:min(var(--sv-wide-knob,var(--sv-fluid-knob,60px)),88%)!important;
-  }
-  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq:not([hidden])>#bands{
-   flex:1 0 auto!important;align-content:stretch!important;
-  }
-  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq:not([hidden])>#bands>.band{
-   justify-content:center!important;min-width:0!important;
-  }
-  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-assistant>.sv-lab-matter-first{
-   display:flex!important;flex-direction:column;justify-content:space-between;
-  }
-  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-assistant>#carLab:not([hidden]){
-   justify-content:flex-start!important;
-  }
- }
- @supports(grid-template-rows:subgrid){
-  @media(min-width:1180px){
-   :host([data-sv-lab-setting=eq]) .sv-lab-responsive.sv-balanced-overview .sv-lab-column>.sv-overview-upper{
-    grid-row:1!important;align-self:stretch!important;margin:0!important;
-   }
-   :host([data-sv-lab-setting=eq]) .sv-lab-responsive.sv-balanced-overview .sv-lab-column>.sv-overview-lower{
-    grid-row:2!important;align-self:stretch!important;margin:0!important;
-   }
-   :host([data-sv-lab-setting=eq]) .sv-lab-responsive.sv-balanced-overview .sv-lab-column-monitor>.deck{
-    display:grid!important;grid-template-rows:minmax(0,1fr)!important;
-   }
-  }
- }
- @media(min-width:1500px) and (min-height:780px){
-  :host([data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column .section-title{font-size:clamp(14px,1vw,18px)!important}
-  :host([data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column .facts span,
-  :host([data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column .meter-label,
-  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq #bands .band label{font-size:clamp(11px,.76vw,14px)!important}
-  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq #bands .band output{font-size:clamp(12px,.82vw,15px)!important}
-  :host([data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column .sv-signature-memory h3{font-size:clamp(15px,1vw,19px)!important}
+  :host([data-sv-lab-layout=phone][data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq:not([hidden])>#bands{grid-template-columns:repeat(2,minmax(0,1fr))!important}
  }
  `;labRoot.append(rebuiltDockStyle);
  // Clear the retired extended showroom viewport; both modes use their own stage.
@@ -16790,37 +16757,10 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  workspaceHost.style.setProperty('height','100%','important');
  workspaceHost.style.setProperty('overflow','hidden','important');
  workspaceHost.style.setProperty('background','transparent','important');
- workspaceHost.dataset.svLabBuild='20261201-contained-garage-v9';
- labBrand.title='Sound Lab · 20261201-contained-garage-v9';
+ workspaceHost.dataset.svLabBuild='20261201-responsive-workspace-v10';
+ labBrand.title='Sound Lab · 20261201-responsive-workspace-v10';
  syncLabHeaderClearance();
- // Only use shared rows when the actual visible overview has exactly two cards per side.
- let balanceFrame=0;
- function syncBalancedOverview(){
-  const visible=col=>[...col.children].filter(el=>{const box=el.getBoundingClientRect();return !el.hidden&&box.width>2&&box.height>2&&getComputedStyle(el).display!=='none'});
-  const left=visible(assistantColumn),mid=visible(monitorColumn),right=visible(controlColumn);
-  const upperLeft=matterPanel,upperMid=analyserPanel.parentElement===labDeck?labDeck:analyserPanel;
-  const lowerLeft=left.find(el=>el===labCar||el===environmentStage);
-  const balanced=left.length===2&&left.includes(upperLeft)&&!!lowerLeft&&mid.length===2&&mid.includes(upperMid)&&mid.includes(memoryPanel)&&right.length===1&&right[0]===labEQ;
-  for(const col of [assistantColumn,monitorColumn])for(const el of col.children){
-   el.classList.toggle('sv-overview-upper',balanced&&(el===upperLeft||el===upperMid));
-   el.classList.toggle('sv-overview-lower',balanced&&(el===lowerLeft||el===memoryPanel));
-  }
-  labMain.classList.toggle('sv-balanced-overview',balanced);
- }
- function queueBalancedOverview(){
-  if(balanceFrame)return;
-  balanceFrame=requestAnimationFrame(()=>{balanceFrame=0;if(!isOpen())return;syncBalancedOverview()});
- }
- const overviewColumns=[assistantColumn,monitorColumn,controlColumn];
- const balanceObserver=new MutationObserver(records=>{
-  // Text, meters and nested control updates do not alter the overview grid.
-  if(records.some(r=>r.target===labMain||r.target===workspaceHost||overviewColumns.includes(r.target)||overviewColumns.includes(r.target.parentElement)||r.target===labDeck||r.target.parentElement===labDeck))queueBalancedOverview();
- });
- for(const col of overviewColumns)balanceObserver.observe(col,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
- balanceObserver.observe(labMain,{attributes:true,attributeFilter:['data-lab-page','data-environment']});
- balanceObserver.observe(workspaceHost,{attributes:true,attributeFilter:['data-sv-lab-setting']});
- window.addEventListener('resize',queueBalancedOverview,{passive:true});
- queueBalancedOverview();
+ // Shared subgrid rows retired: each column uses its own intrinsic content height.
  // Signature Glass: explicitly register real surfaces, never the canvas, 3D model or floating docks.
  for(const panel of [matterPanel,analyserPanel,memoryPanel,livePanel,roomPanel,environmentStage,labCar,labMaster,spatialPanel,resonancePanel,profileSection,eqSection])panel.classList.add('sv-signature-glass-panel');
  analyserPanel.classList.add('sv-signature-analysis');memoryPanel.classList.add('sv-signature-memory');
@@ -16834,7 +16774,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  for(const event of ['change','pointerup','keyup','click'])labRoot.addEventListener(event,queueStudioSave);
 
  function activate(){syncLabSharedVolume();if(!studioOpenedOnce){studioProfileReady=true;studioProfileRestoring=true;try{setEnvironmentWorkspace(studioProfileMemory.last,false)}finally{studioProfileRestoring=false}restoreStudioProfile(workspaceEnvironment);studioOpenedOnce=true}try{if(!mainBridge()?.requestStudio?.())return false;createEngine();return true}catch{return false}}
- function open(){labAdaptiveUi.open=false;syncLabSharedVolume();labPaintMix();garageArrivalPending=true;garageArrivalReturnLive=false;roomPanel.classList.remove('sv-lab-module-open');roomPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','false');refreshLabLibrary();eqDirty=true;visibleLast=-Infinity;visualLast=0;orbVisualLast=-Infinity;orbSampleLast=-Infinity;orbSample=null;studioTickDeadline=0;orbPaintCost=0;orbFrameGap=0;orbLastTick=0;orbFrameInterval=studioFrameMs;orbBudgetCheck=0;queueLabClearance();queueBalancedOverview();if(!frame)frame=requestAnimationFrame(tick);activate();if(workspaceEnvironment==='car')setCarView('3d');syncStudioRoute();selectLabPage('pro',false);monitorColumn.scrollTop=0;labScrollSurface().scrollTop=0;showGarageToolbar()}
+ function open(){labAdaptiveUi.open=false;syncLabSharedVolume();labPaintMix();garageArrivalPending=true;garageArrivalReturnLive=false;roomPanel.classList.remove('sv-lab-module-open');roomPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','false');refreshLabLibrary();eqDirty=true;visibleLast=-Infinity;visualLast=0;orbVisualLast=-Infinity;orbSampleLast=-Infinity;orbSample=null;studioTickDeadline=0;orbPaintCost=0;orbFrameGap=0;orbLastTick=0;orbFrameInterval=studioFrameMs;orbBudgetCheck=0;queueLabClearance();if(!frame)frame=requestAnimationFrame(tick);activate();if(workspaceEnvironment==='car')setCarView('3d');syncStudioRoute();selectLabPage('pro',false);monitorColumn.scrollTop=0;labScrollSurface().scrollTop=0;showGarageToolbar()}
 function close(event){labAdaptiveUi.open=false;clearTimeout(studioProfileSaveTimer);clearTimeout(labFlashTimer);labTrackCopy.classList.remove('sv-lab-adaptive-show');labRoot.host.classList.remove('sv-lab-liquid-playing');releaseCarSilk();garageArrivalPending=false;garageArrivalReturnLive=false;stopGarageArrival(activeCarViewer,false);clearVoiceComparison();cancelTastePreview();closeRoomSheet(false);openGarageAcousticSection('');garageAcousticMenu.hidden=true;syncAcousticButton();acousticDrag=null;if(!garageCatalogLayer.hidden)closeGarageCatalog();flushGaragePose(activeCarViewer);hideGarageHand();resetGarageToolbar();closeLabHelp();closePlayerExtra();closeAssistantSheet();visibleCanvases.clear();eqDirty=true;cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();if(intelligenceActive)stopLiveAuto(true);else if(liveAuto&&event?.type==='pagehide')stopLiveAuto(false);stopLiveMic();if(bypass){bypass=false;apply()}controls.forEach(c=>c.sync(true));saveStudioProfile();applyProtectedOutput();syncProtectionStatus();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null}
 window.addEventListener('pagehide',close);window.addEventListener('pageshow',e=>{if(e.persisted&&isOpen())open()});return {open,close,activate};
 }
