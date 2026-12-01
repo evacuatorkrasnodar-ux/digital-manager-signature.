@@ -15301,6 +15301,20 @@ function tick(t){
  #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art::after{inset:2px;border-width:1px!important;border-color:rgba(132,221,231,.45)}
  #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-studio-room-label{align-self:center!important;justify-self:center!important;line-height:13px!important;font-size:10px!important;font-weight:550!important;text-shadow:none!important;filter:none!important}
  @media(max-width:390px){#carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art{width:54px!important;height:54px!important}}
+
+ /* Acoustic measurement sheet: preserve the original car artwork, with a circular optical fade. */
+ :host #svRoomSheet .sv-room-art{aspect-ratio:1;width:min(250px,64vw,33vh);height:auto;border:0!important;background:none!important;box-shadow:none!important}
+ :host #svRoomSheet .sv-room-art>.sv-room-original{width:100%;height:100%;object-fit:contain;display:block!important;opacity:1!important;filter:none!important;mix-blend-mode:normal!important;border-radius:50%;mask-image:radial-gradient(circle closest-side,#000 64%,rgba(0,0,0,.84) 76%,transparent 100%)!important;-webkit-mask-image:radial-gradient(circle closest-side,#000 64%,rgba(0,0,0,.84) 76%,transparent 100%)!important}
+ :host #svRoomSheet #svRoomTitle{color:var(--ink,#e2f0f3)!important;font-weight:600}
+ :host #svRoomSheet[data-state=done] #svRoomTitle{color:#a7e2c7!important}
+ :host #svRoomSheet{border:1px solid rgba(207,227,236,.08)!important;box-shadow:none!important}
+ :host #svRoomSheet .sv-room-actions>button,:host #svRoomSheet .sv-room-results>button{background:rgba(195,230,238,.10)!important;background-image:none!important;border:1px solid rgba(195,230,238,.20)!important;color:#dceef2!important;-webkit-text-fill-color:currentColor!important;box-shadow:none!important;text-shadow:none!important;filter:none!important}
+ :host #svRoomSheet #roomStart:not(:disabled),:host #svRoomSheet #roomApply:not(:disabled){background:rgba(128,211,222,.17)!important;border-color:rgba(155,226,235,.30)!important;color:#e3fcff!important}
+ :host #svRoomSheet .sv-room-actions>button:disabled,:host #svRoomSheet .sv-room-results>button:disabled{background:rgba(195,230,238,.055)!important;border-color:rgba(195,230,238,.10)!important;color:rgba(220,238,242,.48)!important;opacity:1!important}
+ :host #svRoomSheet :is(details,summary,hr){border-color:rgba(195,230,238,.10)!important;box-shadow:none!important}
+ :host #svRoomSheet details{background:transparent!important;border-inline:0!important;border-radius:0!important}
+ :host #svRoomSheet details>summary{color:var(--ink,#dceef2)!important;background:transparent!important}
+ :host #svRoomSheet #roomStatus.sv-room-error{color:#d2c2a8!important;background:rgba(180,141,86,.08)!important;border:0!important}
  `;labRoot.append(liquidWorkspaceStyle);
 window.addEventListener('resize',()=>{visibleLast=-Infinity;eqDirty=true});
 if(!available){$('engineState').textContent='Web Audio не поддерживается';$('sayvi').textContent='Этот браузер не поддерживает аудиолабораторию.'}refresh();
