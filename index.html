@@ -10922,7 +10922,7 @@ var studioMotorCount=0;
  function createDial(parent,id,label,min,max,step,get,set,format){
  const eq=id.startsWith('eq'),el=document.createElement('div');el.className=parent.id==='bands'?'band':'dial';
  const lab=document.createElement('label');lab.htmlFor='dial-'+id;lab.textContent=label;
- const knob=document.createElement('div');knob.className='knob';knob.setAttribute('aria-hidden','true');knob.innerHTML='<span class="needle"></span><span class="sv-dial-ticks"></span><span class="sv-dial-arc"></span>';
+ const knob=document.createElement('div');knob.className='knob';knob.setAttribute('aria-hidden','true');knob.innerHTML='<span class="needle"></span><span class="sv-dial-ticks"></span><span class="sv-dial-arc"></span><span class="sv-dial-direction"></span>';
  const needle=knob.firstElementChild,out=document.createElement('output'),input=document.createElement('input'),detail=document.createElement('small');input.type='range';input.id=lab.htmlFor;input.min=min;input.max=max;const dialStep=eq?.1:step;input.step=dialStep;input.setAttribute('aria-label',label);
  detail.className='sv-lab-dial-extra';detail.hidden=true;el.append(lab,knob,out,input);if(eq)el.append(detail);parent.append(el);
  let displayed=NaN,destination=NaN,motorFrame=0,preview=false,previewTimer=0,pointer=null,startY=0,startValue=0;
@@ -10942,8 +10942,8 @@ var studioMotorCount=0;
   knob.style.setProperty('--angle',angle);
   const arcAngle=parseFloat(angle);knob.style.setProperty('--arc-start',Math.min(0,arcAngle)+'deg');knob.style.setProperty('--arc-span',Math.abs(arcAngle)+'deg');
   // The illuminated side is a directional guide; the needle and dB remain the exact value.
-  const side=arcAngle<0?-1:1,guideStart=side<0?-135:arcAngle,guideSpan=side<0?135+arcAngle:135-arcAngle;
-  knob.style.setProperty('--sv-guide-start',guideStart+'deg');knob.style.setProperty('--sv-guide-span',Math.max(0,guideSpan)+'deg');knob.style.setProperty('--sv-guide-opacity',eq?String(Math.min(.82,Math.abs(arcAngle)*.17)): '0');
+  const side=arcAngle<0?-1:1,guideStart=side<0?-Math.max(90,Math.abs(arcAngle)):arcAngle,guideSpan=side<0?Math.max(0,arcAngle-guideStart):Math.max(0,90-arcAngle);
+  knob.style.setProperty('--sv-guide-start',guideStart+'deg');knob.style.setProperty('--sv-guide-span',Math.max(0,guideSpan)+'deg');knob.style.setProperty('--sv-guide-opacity',eq?String(Math.min(.85,Math.abs(arcAngle)*.055)): '0');
   input.style.setProperty('--sv-range-fill',((Number(input.value)-min)/(max-min)*100)+'%');
   needle.style.setProperty('transform','rotate('+angle+')','important');
   // Motor display does not modify DSP; filter changes invalidate EQ independently.
@@ -16119,6 +16119,14 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  ":host .sv-lab-column section.eq #bands .knob .sv-dial-ticks{opacity:.82}",
  ":host .sv-lab-column section.eq #bands .knob .sv-dial-ticks:after{opacity:0!important}",
  "@media(max-width:420px){:host .sv-lab-column section.eq #eqPlot{height:142px!important}:host .sv-lab-column section.eq #bands .band{padding:7px 3px 5px!important}}"
+,
+ ":host .sv-lab-column section.eq #bands .knob{background:radial-gradient(circle closest-side,#080f19 0 76%,rgba(8,16,27,.88) 77%,rgba(17,29,44,.48) 91%,transparent 100%)!important}",
+ ":host .sv-lab-column section.eq #bands .knob:before{inset:10.5%!important;border-color:rgba(222,239,255,.58)!important;box-shadow:0 3px 6px #000b,0 0 0 2px #0a1422,inset 0 0 0 1px #e6f4ff44!important}",
+ ":host .sv-lab-column section.eq #bands .knob:after{inset:12.5%!important;background:radial-gradient(circle at center,rgba(236,245,255,.20) 0%,transparent 12%,rgba(7,14,24,.10) 97%),conic-gradient(from 6deg,#b3c0d0 0deg,#576474 42deg,#252f3c 89deg,#9aa9bb 145deg,#aebac9 174deg,#536171 211deg,#202a36 269deg,#78899c 320deg,#b3c0d0 360deg)!important;border-color:rgba(209,227,245,.32)!important;box-shadow:inset 0 1px 2px #e9f4ff55,inset 0 -2px 3px #0004!important}",
+ ":host #bands .knob .sv-dial-direction{position:absolute;inset:0;pointer-events:none;border-radius:50%;z-index:1;opacity:var(--sv-guide-opacity,0);background:conic-gradient(from var(--sv-guide-start,0deg),#4cbfdc 0deg,#79eaff var(--sv-guide-span,0deg),transparent var(--sv-guide-span,0deg) 360deg);-webkit-mask-image:radial-gradient(circle closest-side,transparent 0 80%,#000 81% 86%,transparent 87%);mask-image:radial-gradient(circle closest-side,transparent 0 80%,#000 81% 86%,transparent 87%)}",
+ ":host .sv-lab-column section.eq #bands .knob .needle:before{top:12.5%!important;height:19%!important;background:#edfcff!important;box-shadow:0 0 3px #fff,0 0 8px #61e6ff!important}",
+ ":host .sv-lab-column section.eq #bands .knob .sv-dial-ticks{opacity:.9}",
+ ":host .sv-lab-column section.eq #bands .knob .sv-dial-arc{background:conic-gradient(from var(--arc-start,0deg),#78eaff 0deg var(--arc-span,0deg),transparent var(--arc-span,0deg) 360deg)}"
  ].join('\n');labRoot.append(autoStyle);acousticAutoApply(true);
  // Audio events also work when the studio window is closed; no extra analyser or animation.
  for(const event of ['timeupdate','volumechange','play','pause'])audio.addEventListener(event,()=>{if(ac||isOpen())acousticAutoApply()});
