@@ -17055,9 +17055,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261201-parametric-eq-signature-v73';
- document.documentElement.dataset.svSoundLabBuild='20261201-parametric-eq-signature-v73';
- labBrand.title='Sound Lab · V73 · Parametric EQ Signature';
+ labRoot.host.dataset.svLabBuild='20261201-parametric-eq-signature-v74';
+ document.documentElement.dataset.svSoundLabBuild='20261201-parametric-eq-signature-v74';
+ labBrand.title='Sound Lab · V74 · Parametric EQ Signature';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
@@ -17076,7 +17076,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const bandReset=document.createElement('button');bandReset.type='button';bandReset.title='Сброс выбранной полосы';bandReset.setAttribute('aria-label','Сброс выбранной полосы');bandReset.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 8 0 1 1 2 7M4 4v6h6"/></svg>';bandReset.onclick=()=>{if(locked())return;paramBands[selected]=defaultParamBands()[selected];values[selected]=0;refresh();saveStudioProfile();paint(lastData)};typeRow.append(bandReset);
  const parameters=document.createElement('div');parameters.className='sv-peq-parameters';
  const fields={};for(const [id,label,min,max,step] of [['hz','Частота',0,1000,1],['gain','Усиление',-12,12,.1],['q','Q · ширина',.1,10,.05]]){
- const wrap=document.createElement('label');wrap.className='sv-peq-field';const name=document.createElement('span');name.textContent=label;const out=document.createElement('output'),dial=document.createElement('span');dial.className='sv-peq-dial';dial.setAttribute('aria-hidden','true');dial.append(document.createElement('i'));dial.insertAdjacentHTML('beforeend','<svg class="sv-peq-light-ring" viewBox="0 0 100 100" fill="none" aria-hidden="true"><defs><linearGradient id="sv-peq-rim-'+id+'" x1="0%" y1="0%" x2="95%" y2="100%"><stop offset="0%" stop-color="#d5efff"/><stop offset="25%" stop-color="#f1f7ff"/><stop offset="48%" stop-color="#50698f"/><stop offset="78%" stop-color="#6e89bd"/><stop offset="100%" stop-color="#c0b9e8"/></linearGradient><linearGradient id="sv-peq-arc-'+id+'" x1="0%" y1="100%" x2="90%" y2="0%"><stop offset="0%" stop-color="#d7c6aa"/><stop offset="22%" stop-color="#e0f6ff"/><stop offset="57%" stop-color="#46baff"/><stop offset="100%" stop-color="#a2e8ff"/></linearGradient></defs><circle cx="50" cy="50" r="44.7" stroke="#07111f" stroke-width="2.8"/><circle cx="50" cy="50" r="43.9" stroke="url(#sv-peq-rim-'+id+')" stroke-width="1.25"/><circle cx="50" cy="50" r="42.5" stroke="#b4d7ff" stroke-opacity=".16" stroke-width=".7"/><path d="M17.47 82.53 A46 46 0 1 1 82.53 82.53" pathLength="100" stroke="#526d94" stroke-opacity=".28" stroke-width="1.5"/><path class="sv-peq-ring-progress sv-peq-ring-halo" d="M17.47 82.53 A46 46 0 1 1 82.53 82.53" pathLength="100" stroke="#389fff" stroke-width="5.6"/><path class="sv-peq-ring-progress sv-peq-ring-core" d="M17.47 82.53 A46 46 0 1 1 82.53 82.53" pathLength="100" stroke="url(#sv-peq-arc-'+id+')" stroke-width="2.8"/><path class="sv-peq-top-halo" d="M19.2 19.2 A43.6 43.6 0 0 1 78 16.6" stroke="#5aaaff" stroke-width="3.5" stroke-linecap="round"/><path d="M19.2 19.2 A43.6 43.6 0 0 1 78 16.6" stroke="#d7efff" stroke-opacity=".92" stroke-width="1.25" stroke-linecap="round"/><path d="M19 80 A43 43 0 0 0 75 85" stroke="#9e9ad4" stroke-opacity=".52" stroke-width="1.05" stroke-linecap="round"/></svg>');
+ const wrap=document.createElement('label');wrap.className='sv-peq-field';const name=document.createElement('span');name.textContent=label;const out=document.createElement('output'),dial=document.createElement('span');dial.className='sv-peq-dial';dial.setAttribute('aria-hidden','true');dial.append(document.createElement('i'));dial.insertAdjacentHTML('beforeend','<svg class="sv-peq-light-ring" viewBox="0 0 100 100" fill="none" aria-hidden="true"><defs><linearGradient id="sv-peq-rim-'+id+'" x1="0%" y1="0%" x2="95%" y2="100%"><stop offset="0%" stop-color="#d5efff"/><stop offset="25%" stop-color="#f1f7ff"/><stop offset="48%" stop-color="#50698f"/><stop offset="78%" stop-color="#6e89bd"/><stop offset="100%" stop-color="#c0b9e8"/></linearGradient><linearGradient id="sv-peq-arc-'+id+'" x1="0%" y1="100%" x2="90%" y2="0%"><stop offset="0%" stop-color="#d7c6aa"/><stop offset="22%" stop-color="#e0f6ff"/><stop offset="57%" stop-color="#46baff"/><stop offset="100%" stop-color="#a2e8ff"/></linearGradient></defs><circle cx="50" cy="50" r="44.7" stroke="#07111f" stroke-width="2.8"/><circle cx="50" cy="50" r="43.9" stroke="url(#sv-peq-rim-'+id+')" stroke-width="1.25"/><circle cx="50" cy="50" r="42.5" stroke="#b4d7ff" stroke-opacity=".16" stroke-width=".7"/><path d="M17.47 82.53 A46 46 0 1 1 82.53 82.53" pathLength="100" stroke="#526d94" stroke-opacity=".28" stroke-width="1.5"/><path class="sv-peq-ring-progress sv-peq-ring-halo" d="M17.47 82.53 A46 46 0 1 1 82.53 82.53" pathLength="100" stroke="#389fff" stroke-width="5.6"/><path class="sv-peq-ring-progress sv-peq-ring-core" d="M17.47 82.53 A46 46 0 1 1 82.53 82.53" pathLength="100" stroke="url(#sv-peq-arc-'+id+')" stroke-width="2.8"/><path class="sv-peq-top-halo" d="M19.2 19.2 A43.6 43.6 0 0 1 78 16.6" stroke="#5aaaff" stroke-width="3.5" stroke-linecap="round"/><path d="M19.2 19.2 A43.6 43.6 0 0 1 78 16.6" stroke="#d7efff" stroke-opacity=".92" stroke-width="1.25" stroke-linecap="round"/><path d="M17.1 77.7 A43 43 0 0 0 82.9 77.7" stroke="#9e9ad4" stroke-opacity=".22" stroke-width="3.1" stroke-linecap="round"/><path class="sv-peq-metal-bounce" d="M21 82 A43 43 0 0 0 79 82" stroke="#a9b5fa" stroke-width="1.6" stroke-linecap="round"/></svg>');
  const input=document.createElement('input');input.type='range';input.min=min;input.max=max;input.step=step;input.setAttribute('aria-label',label);
  const limits=document.createElement('small');limits.className='sv-peq-limits';for(const value of (id==='hz'?['20 Гц','20 кГц']:id==='gain'?['−12 dB','+12 dB']:['0.10','10.0'])){const limit=document.createElement('span');limit.textContent=value;limits.append(limit)}wrap.append(name,dial,out,input,limits);parameters.append(wrap);fields[id]={out,input,dial};
  input.oninput=()=>{const v=Number(input.value);edit(id,id==='hz'?Math.round(20*Math.pow(1000,v/1000)):v)};input.onchange=()=>saveStudioProfile();
@@ -17795,10 +17795,10 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-peq-active .sv-peq-filter-preview svg{filter:drop-shadow(0 0 3px rgba(65,207,255,.85))}
 
 
- /* V73 · separate polished metal, optical reflections and true value arc. */
+ /* V74 · studio metal optical depth, warm bounce and cool edge light. */
  :host .sv-peq-active .sv-peq-field>.sv-peq-dial{
  isolation:isolate;
- background:radial-gradient(ellipse at 34% 17%,rgba(104,150,206,.38),transparent 37%),radial-gradient(ellipse at 25% 35%,rgba(54,91,139,.24),transparent 41%),radial-gradient(ellipse at 52% 55%,#07101e 0%,transparent 73%),conic-gradient(from 25deg,#142438,#080f1c,#293e59,#101d30,#142438);
+ background:radial-gradient(ellipse at 42% 3%,rgba(190,224,255,.55),rgba(83,137,205,.20) 22%,transparent 48%),radial-gradient(ellipse at 70% 102%,rgba(127,121,181,.34),transparent 37%),radial-gradient(ellipse at 48% 51%,#060d18 0%,rgba(7,15,28,.76) 33%,transparent 73%),conic-gradient(from 28deg,#1c3049,#0c1729,#22354f,#111e33,#1c3049);
  border-color:#354d70;
  box-shadow:0 0 0 2px #0a1627,0 0 0 4px rgba(58,91,133,.4),0 -3px 9px rgba(48,142,250,.25),0 4px 8px rgba(1,8,18,.75),inset 0 1px 3px rgba(202,225,255,.32),inset 0 -3px 5px rgba(128,133,204,.23),inset 0 -6px 12px rgba(0,0,0,.4);
  }
@@ -17807,7 +17807,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-peq-active .sv-peq-light-ring .sv-peq-ring-progress{stroke-dasharray:var(--peq-progress,0) 100!important;stroke-linecap:round;opacity:var(--peq-ring-visible,0)}
  :host .sv-peq-active .sv-peq-light-ring .sv-peq-ring-halo{opacity:calc(var(--peq-ring-visible,0) * .85);filter:blur(1.6px)}
  :host .sv-peq-active .sv-peq-light-ring .sv-peq-ring-core{filter:drop-shadow(0 0 1.3px #69c8ff)}
- :host .sv-peq-active .sv-peq-light-ring .sv-peq-top-halo{filter:blur(2px);opacity:.58}
+ :host .sv-peq-active .sv-peq-light-ring .sv-peq-top-halo{filter:blur(2px);opacity:.8}
  :host .sv-peq-active .sv-peq-field>.sv-peq-dial i{z-index:3}
  :host .sv-peq-active .sv-peq-field>.sv-peq-dial i:before{height:36%;width:2px;left:calc(50% - 1px);background:#f6fcff;box-shadow:0 0 2px #fff,0 0 5px #64bfff}
  :host .sv-peq-active .sv-peq-editor>.sv-peq-control-row{
@@ -17815,6 +17815,18 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  border-color:rgba(160,194,238,.4);box-shadow:inset 0 1px 3px rgba(206,232,255,.23),inset 0 -4px 15px rgba(109,83,217,.25);
  }
  :host .sv-peq-active .sv-peq-control-row>.sv-peq-types>button[aria-pressed=true]{background:linear-gradient(180deg,#1d3d60,#10243d)!important;border-color:#a6e5ff!important;box-shadow:inset 0 0 0 1px rgba(100,196,255,.26),inset 0 0 10px rgba(37,149,255,.58),0 0 8px rgba(54,148,255,.55)!important}
+
+ :host .sv-peq-active .sv-peq-light-ring .sv-peq-metal-bounce{opacity:.9;filter:drop-shadow(0 0 1px rgba(175,175,255,.45))}
+ :host .sv-peq-active .sv-peq-field:nth-child(2) .sv-peq-light-ring .sv-peq-metal-bounce{stroke:#f8dfbe}
+ :host .sv-peq-active .sv-peq-field:nth-child(2)>.sv-peq-dial{background:radial-gradient(ellipse at 41% 3%,rgba(190,224,255,.52),rgba(83,137,205,.19) 23%,transparent 48%),radial-gradient(ellipse at 57% 102%,rgba(235,185,126,.36),transparent 34%),radial-gradient(ellipse at 48% 51%,#060d18 0%,rgba(7,15,28,.76) 33%,transparent 73%),conic-gradient(from 28deg,#1c3049,#0c1729,#22354f,#111e33,#1c3049)}
+ :host .sv-peq-active .sv-peq-field>.sv-peq-dial i:before{height:36%;background:#fff;box-shadow:0 0 3px #fff,0 0 7px #78caff}
+ :host .sv-peq-active .sv-peq-editor>.sv-peq-control-row{background:radial-gradient(ellipse at 50% 1%,rgba(53,115,180,.17),transparent 53%),radial-gradient(ellipse at 96% 105%,rgba(115,82,220,.38),transparent 36%),radial-gradient(ellipse at 0% 104%,rgba(102,74,196,.34),transparent 23%),linear-gradient(112deg,#101f33,#09182a 53%,#111b34);box-shadow:inset 0 1px 3px rgba(206,232,255,.26),inset 0 -3px 13px rgba(109,83,217,.23)}
+ :host .sv-peq-active .sv-peq-control-row>.sv-peq-types>button[aria-pressed=true]{background:radial-gradient(ellipse at 50% 5%,rgba(32,134,241,.44),transparent 95%),#112b48!important;box-shadow:inset 0 0 0 1px rgba(114,203,255,.35),inset 0 0 10px rgba(38,151,255,.62),0 0 9px rgba(59,162,255,.62)!important}
+ @container sv-peq-console (min-width:455px){
+ :host .sv-peq-active .sv-peq-filter-preview{max-width:clamp(72px,12cqw,136px)}
+ :host .sv-peq-active .sv-peq-filter-preview svg{height:clamp(23px,3cqw,34px)!important}
+ :host .sv-peq-active .sv-peq-info strong{font-weight:550}
+ }
   `;labRoot.append(style);paramUi={sync,paint};setMode('parametric',tab);eqSection.classList.add('sv-peq-companion');eqH.textContent='Частотные регуляторы';eqKicker.textContent='02 / УПРАВЛЕНИЕ';eqMeta.textContent='10 полос · общий EQ';eqHelpButton.setAttribute('aria-label','Как работают частотные регуляторы');studioReset.textContent='Весь звук';
  }
 
