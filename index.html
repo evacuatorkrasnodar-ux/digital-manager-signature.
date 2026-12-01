@@ -15586,9 +15586,10 @@ function tick(t){
  if(t+.5<studioTickDeadline)return;studioTickDeadline=nextStudioFrame(t,studioTickDeadline);
  const playing=studioSignalActive();
  labRoot.host.classList.toggle('sv-lab-liquid-playing',playing);
- const adviceDue=t-lastAdvice>250,drawDue=t-visualLast>(playing?visualBudget:250);
+ const garagePriority=ngVisible()&&!!ngViewer&&(ngRotating||ngArriving||ngLoading||ngFitBusy||t<ngInputPriorityUntil);
+  const adviceDue=t-lastAdvice>250,drawDue=t-visualLast>(garagePriority?Math.max(125,playing?visualBudget:250):(playing?visualBudget:250));
  const eqInterval=svLabReduceMotion.matches?180:studioMotorCount||voiceMotion?Math.max(studioFrameMs,visualBudget>=50?1000/30:studioFrameMs):100;
- const eqDue=visibleCanvases.get('eqPlot')&&(eqDirty||t-eqLast>1000)&&t-eqLast>=eqInterval-.5;
+ const eqDue=visibleCanvases.get('eqPlot')&&(eqDirty||t-eqLast>1000)&&t-eqLast>=(garagePriority?Math.max(250,eqInterval):eqInterval)-.5;
  updateVisibleCanvases(t);
  // Share the animation budget with the GPU, audio analysis and input; retain the full mesh.
  const gap=orbLastTick?t-orbLastTick:0;orbLastTick=t;
@@ -15599,7 +15600,7 @@ function tick(t){
   const wanted=cost>16.7?1000/30:studioFrameMs;
   if(wanted>orbFrameInterval||cost<orbFrameInterval*.72)orbFrameInterval=wanted;
  }
- const orbInterval=svLabReduceMotion.matches?250:Math.max(orbFrameInterval,playing?studioFrameMs:1000/30);
+ const orbInterval=garagePriority?125:svLabReduceMotion.matches?250:Math.max(orbFrameInterval,playing?studioFrameMs:1000/30);
  const orbDue=visibleCanvases.get('orb')&&t-orbVisualLast>=orbInterval-.2;
  if(!adviceDue&&!drawDue&&!orbDue&&!eqDue)return;
  const anyVisual=['orb','scope','leftMeter','rightMeter'].some(id=>visibleCanvases.get(id))||(!environmentStage.hidden&&!!environmentStage.getClientRects().length)||(carView==='audio'&&!labCar.hidden&&!liveGarageOverlay.hasAttribute('hidden'));
@@ -16807,6 +16808,11 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  // Use the existing per-car inventory and its original pointer/keyboard handlers.
  liveGarageSeat.setAttribute('hidden','');liveGarageSeat.style.display='none';
  let ngViewer=null,ngKey='',ngToken=0,ngMode='3d',ngFitTimer=0,ngPrepared=null,ngSize='',ngRotating=false,ngFitEpoch=0,ngArrivalFrame=0,ngArriving=false,ngLoading=false,ngFitBusy=false;
+ let ngInputPriorityUntil=0;
+ function ngPrioritizeInput(){ngInputPriorityUntil=performance.now()+400}
+ ngViewport.addEventListener('pointerdown',ngPrioritizeInput,{passive:true});
+ ngViewport.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='touch')ngPrioritizeInput()},{passive:true});
+ ngViewport.addEventListener('wheel',ngPrioritizeInput,{passive:true});
  // Temporary diagnostic, active only while 360 rotation is running.
  const ngMotionDiagnostic=document.createElement('span');ngMotionDiagnostic.className='ng-motion-diagnostic';ngMotionDiagnostic.hidden=true;
  newGarageRoot.querySelector('.heading').append(ngMotionDiagnostic);
@@ -16846,7 +16852,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  ngRotateButton.onclick=()=>{if(!ngViewer?.loaded||ngMode!=='3d'||ngArriving)return;ngRotating=!ngRotating;ngSyncRotation()};
  const ngVisible=()=>isOpen()&&workspaceEnvironment==='car';
  function ngDispose(){
-  ngToken++;ngCancelArrival();ngHideSpeakers();clearTimeout(ngFitTimer);ngFitTimer=0;ngViewport.replaceChildren();ngViewer=null;ngKey='';ngSize='';ngLoading=false;ngFitBusy=false;ngSyncRotation();
+  ngToken++;ngInputPriorityUntil=0;ngCancelArrival();ngHideSpeakers();clearTimeout(ngFitTimer);ngFitTimer=0;ngViewport.replaceChildren();ngViewer=null;ngKey='';ngSize='';ngLoading=false;ngFitBusy=false;ngSyncRotation();
   if(ngPrepared){URL.revokeObjectURL(ngPrepared);ngPrepared=null}
  }
  // The viewport stays full-card. Only the camera is fitted to the usable display area.
@@ -17045,9 +17051,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261201-garage-clear-render-v34';
- document.documentElement.dataset.svSoundLabBuild='20261201-garage-clear-render-v34';
- labBrand.title='Sound Lab · V34 · Clear render';
+ labRoot.host.dataset.svLabBuild='20261201-garage-motion-priority-v35';
+ document.documentElement.dataset.svSoundLabBuild='20261201-garage-motion-priority-v35';
+ labBrand.title='Sound Lab · V35 · Motion priority';
  // Audio events also work when the studio window is closed; no extra analyser or animation.
  for(const event of ['timeupdate','volumechange','play','pause'])audio.addEventListener(event,()=>{if(ac||isOpen())acousticAutoApply()});
  document.addEventListener('seyveo:audio-route',()=>{if(ac||isOpen())acousticAutoApply()});
