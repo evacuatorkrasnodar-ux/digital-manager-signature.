@@ -16506,10 +16506,19 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host #carLab.sv-lab-garage-is-3d :is(.car-layout,#car3dPanel,.sv-lab-garage-stage-wrap,#car3dFrame,.sv-lab-garage-compact-header){
   background:none!important;background-image:none!important;box-shadow:none!important;
  }
- :host #carLab.sv-lab-garage-is-3d .sv-lab-garage-stage-wrap #car3dFrame{
-  inset:0!important;width:100%!important;height:100%!important;
+ /* The 3D canvas continues under the existing transparent control row.
+    Fade the very last pixels of the canvas only, not the card or controls. */
+ :host #carLab.sv-lab-garage-is-3d :is(#car3dPanel,.sv-lab-garage-stage-wrap){overflow:visible!important}
+ :host #carLab.sv-lab-garage-is-3d .sv-lab-garage-stage-wrap[data-garage-mode=3d] #car3dFrame{
+  position:absolute!important;inset:0 0 calc(-1 * var(--sv-showroom-underlay,76px)) 0!important;
+  width:100%!important;height:calc(100% + var(--sv-showroom-underlay,76px))!important;max-height:none!important;
+  background:transparent!important;
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - 18px),transparent 100%)!important;
+  mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - 18px),transparent 100%)!important;
  }
- :host #carLab.sv-lab-garage-is-3d #car3dFrame model-viewer{background:transparent!important;box-shadow:none!important}
+ :host #carLab.sv-lab-garage-is-3d #car3dFrame model-viewer{background:transparent!important;box-shadow:none!important;width:100%!important;height:100%!important;max-height:none!important}
+ :host #carLab.sv-lab-garage-is-3d .sv-lab-garage-compact-header{position:relative!important;z-index:2!important;background:transparent!important;background-image:none!important;box-shadow:none!important}
+ 
 
  /* Recessed glass selection: only the two Sound Lab tab groups. */
  :host .sv-lab-dock-slot.sv-lab-top-environment .sv-lab-env-modes>.sv-lab-env-mode,
@@ -16523,6 +16532,18 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  @media(prefers-reduced-motion:reduce){:host .sv-lab-dock-slot.sv-lab-top-environment .sv-lab-env-modes>.sv-lab-env-mode,
  :host .sv-lab-rebuilt-docks .sv-lab-rebuilt-dock-row>.sv-lab-settings-dock>.sv-lab-setting-tab{transition:none!important}}
  `;labRoot.append(rebuiltDockStyle);
+ // Measure only on layout changes; preserve the stage and control-row footprints.
+ function syncShowroomUnderlay(){
+  const stage=garageStageWrap.getBoundingClientRect(),row=garageHeader.getBoundingClientRect(),card=labCar.getBoundingClientRect();
+  if(!stage.height||!row.height||!card.height)return;
+  const extra=Math.max(0,Math.min(120,Math.round(Math.min(row.bottom+8,card.bottom-2)-stage.bottom)));
+  const value=extra+'px';
+  if(garageStageWrap.style.getPropertyValue('--sv-showroom-underlay')!==value)garageStageWrap.style.setProperty('--sv-showroom-underlay',value);
+ }
+ if(typeof ResizeObserver==='function'){const showroomObserver=new ResizeObserver(syncShowroomUnderlay);for(const node of [garageStageWrap,garageHeader,labCar])showroomObserver.observe(node)}
+ window.addEventListener('resize',syncShowroomUnderlay,{passive:true});
+ syncShowroomUnderlay();
+
  const workspaceHost=labRoot.host;
  workspaceHost.style.setProperty('min-height','0','important');
  workspaceHost.style.setProperty('height','100%','important');
