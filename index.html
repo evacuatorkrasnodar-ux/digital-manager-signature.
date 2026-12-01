@@ -14785,7 +14785,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   const d=v.getDimensions(),aspect=Math.max(.4,v.clientWidth/Math.max(1,v.clientHeight));
   const sceneH=Math.max(1,garageStageWrap.clientHeight),renderH=Math.max(sceneH,v.clientHeight);
   const widthShare=v.clientWidth<420?.56:.60;
-  const vertical=Math.max(d.z/1.08*renderH/sceneH,d.x/(aspect*widthShare));
+  const vertical=Math.max(d.z/.86*renderH/sceneH,d.x/(aspect*widthShare));
   const radius=vertical/(2*Math.tan(pose.fov*Math.PI/360))+Math.max(0,d.y*.38);
   return Number.isFinite(radius)&&radius>0?radius:pose.radius;
  }
@@ -16565,13 +16565,74 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host #carLab .sv-live-model-ready[data-garage-mode=live] .sv-garage-live-overlay{
   top:calc(50% + var(--sv-showroom-underlay,0px)/2)!important;left:50%!important;
  }
+
+ /* Responsive workspace: one set of gutters, one scroll surface, no clipped controls. */
+ :host([data-sv-lab-setting]) .sv-lab-responsive{
+  --sv-layout-gap:clamp(8px,1vw,16px);
+  width:100%!important;max-width:none!important;min-width:0!important;
+  gap:var(--sv-layout-gap)!important;
+  padding-inline:max(var(--sv-layout-gap),env(safe-area-inset-left,0px)) max(var(--sv-layout-gap),env(safe-area-inset-right,0px))!important;
+  padding-top:calc(var(--sv-lab-header-clearance) + var(--sv-layout-gap))!important;
+  padding-bottom:calc(var(--sv-lab-dock-clearance) + var(--sv-layout-gap))!important;
+  height:auto!important;min-height:100%!important;overflow:visible!important;
+ }
+ :host([data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column{
+  min-width:0!important;min-height:0!important;height:auto!important;max-height:none!important;
+  padding:0!important;margin:0!important;overflow:visible!important;
+ }
+ :host([data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column>.sv-signature-glass-panel:not([hidden]){
+  box-sizing:border-box!important;min-width:0!important;max-width:100%!important;margin:0!important;
+ }
+ :host([data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column>[hidden]{display:none!important}
+ :host #carLab .sv-lab-garage-compact-header{flex-wrap:nowrap!important;min-width:0!important}
+ :host #carLab .sv-lab-garage-compact-header>.sv-lab-garage-selectors{min-width:0!important;flex:1 1 0!important}
+ :host #carLab:not(.sv-lab-garage-is-3d) .sv-lab-garage-stage-wrap[data-garage-mode=live] #car3dFrame{
+  position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;
+  background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;
+ }
+ :host #carLab .sv-live-model-ready[data-garage-mode=live] .sv-garage-live-overlay{top:50%!important;left:50%!important}
+ @media(min-width:1180px){
+  :host([data-sv-lab-setting]) .sv-lab-responsive{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-template-rows:minmax(min-content,1fr)!important;align-content:stretch!important;align-items:stretch!important}
+  :host([data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column{display:flex!important;flex-direction:column;gap:var(--sv-layout-gap)!important;grid-row:1!important;align-self:stretch!important}
+  :host([data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column-assistant{grid-column:1!important}
+  :host([data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column-monitor{grid-column:2!important}
+  :host([data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column-control{grid-column:3!important}
+  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq:not([hidden]){flex:1 0 auto!important;min-height:0!important}
+  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-monitor>.sv-signature-memory:not([hidden]){flex:1 0 auto!important}
+  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-assistant>#carLab:not([hidden]){flex:1 0 auto!important}
+  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-assistant>#carLab:not([hidden]) .car-layout{flex:0 0 auto!important}
+ }
+ @supports(grid-template-rows:subgrid){
+  @media(min-width:1180px){
+   :host([data-sv-lab-setting=eq]) .sv-lab-responsive.sv-balanced-overview{grid-template-rows:minmax(min-content,.47fr) minmax(min-content,.53fr)!important}
+   :host([data-sv-lab-setting=eq]) .sv-lab-responsive.sv-balanced-overview .sv-lab-column{display:grid!important;grid-row:1/3!important;grid-template-rows:subgrid!important;align-items:stretch!important}
+   :host([data-sv-lab-setting=eq]) .sv-lab-responsive.sv-balanced-overview .sv-lab-column-control>section.eq:not([hidden]){grid-row:1/3!important}
+  }
+ }
+ @media(min-width:760px) and (max-width:1179px){
+  :host([data-sv-lab-setting]) .sv-lab-responsive{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:auto auto!important;align-content:start!important;align-items:start!important}
+  :host([data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column{display:flex!important;flex-direction:column;gap:var(--sv-layout-gap)!important}
+  :host([data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column-assistant{grid-column:1!important;grid-row:1/3!important}
+  :host([data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column-monitor{grid-column:2!important;grid-row:1!important}
+  :host([data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column-control{grid-column:2!important;grid-row:2!important}
+ }
+ @media(max-width:759px){
+  :host([data-sv-lab-setting]) .sv-lab-responsive{display:flex!important;flex-direction:column;--sv-layout-gap:8px;align-items:stretch!important}
+  :host([data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column{display:flex!important;flex-direction:column;gap:var(--sv-layout-gap)!important}
+  :host #carLab .sv-lab-garage-compact-header{gap:4px!important}
+  :host #carLab .sv-lab-garage-compact-header>.sv-lab-garage-selectors .sv-lab-garage-segment button{min-width:0!important;padding-inline:2px!important}
+  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq #bands{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:4px!important}
+ }
+ @media(max-width:359px){
+  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq #bands{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ }
  `;labRoot.append(rebuiltDockStyle);
  // Keep the real WebGL viewport continuous to the control row, not the old stage edge.
  let showroomLayoutFrame=0;
  const showroomFrameProps=['position','top','right','bottom','left','width','height','min-height','max-height','overflow','background','background-image','border','border-radius','box-shadow','mask-image','-webkit-mask-image'];
  function syncShowroomUnderlay(){
   const frame=$('car3dFrame');
-  if(carView!=='3d'&&(carView!=='audio'||$('car3dPanel').hidden)){
+  if(carView!=='3d'){
    for(const prop of showroomFrameProps)frame.style.removeProperty(prop);
    garageStageWrap.style.removeProperty('--sv-showroom-underlay');
    return;
@@ -16597,9 +16658,21 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  workspaceHost.style.setProperty('height','100%','important');
  workspaceHost.style.setProperty('overflow','hidden','important');
  workspaceHost.style.setProperty('background','transparent','important');
- workspaceHost.dataset.svLabBuild='20261201-garage-live-clear-v4';
- labBrand.title='Sound Lab · 20261201-garage-live-clear-v4';
+ workspaceHost.dataset.svLabBuild='20261201-responsive-workspace-v5';
+ labBrand.title='Sound Lab · 20261201-responsive-workspace-v5';
  syncLabHeaderClearance();
+ // Only use shared rows when the actual visible overview has exactly two cards per side.
+ let balanceFrame=0;
+ function syncBalancedOverview(){
+  const visible=col=>[...col.children].filter(el=>!el.hidden&&el.getClientRects().length&&getComputedStyle(el).display!=='none');
+  const left=visible(assistantColumn),mid=visible(monitorColumn),right=visible(controlColumn);
+  labMain.classList.toggle('sv-balanced-overview',left.length===2&&mid.length===2&&right.length===1&&right[0]===labEQ);
+ }
+ function queueBalancedOverview(){cancelAnimationFrame(balanceFrame);balanceFrame=requestAnimationFrame(syncBalancedOverview)}
+ const balanceObserver=new MutationObserver(queueBalancedOverview);
+ for(const col of [assistantColumn,monitorColumn,controlColumn])balanceObserver.observe(col,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
+ window.addEventListener('resize',queueBalancedOverview,{passive:true});
+ queueBalancedOverview();
  // Signature Glass: explicitly register real surfaces, never the canvas, 3D model or floating docks.
  for(const panel of [matterPanel,analyserPanel,memoryPanel,livePanel,roomPanel,environmentStage,labCar,labMaster,spatialPanel,resonancePanel,profileSection,eqSection])panel.classList.add('sv-signature-glass-panel');
  analyserPanel.classList.add('sv-signature-analysis');memoryPanel.classList.add('sv-signature-memory');
