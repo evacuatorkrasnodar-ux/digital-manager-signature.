@@ -17055,41 +17055,41 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261201-parametric-eq-v36';
- document.documentElement.dataset.svSoundLabBuild='20261201-parametric-eq-v36';
- labBrand.title='Sound Lab · V36 · Parametric EQ';
+ labRoot.host.dataset.svLabBuild='20261201-parametric-eq-signature-v37';
+ document.documentElement.dataset.svSoundLabBuild='20261201-parametric-eq-signature-v37';
+ labBrand.title='Sound Lab · V37 · Parametric EQ Signature';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
- const tab=document.createElement('button');tab.type='button';tab.dataset.mode='parametric';tab.textContent='EQ';tab.title='Parametric EQ';
+ const tab=document.createElement('button');tab.type='button';tab.dataset.mode='parametric';tab.textContent='Эквалайзер';tab.title='Parametric EQ';
  const toolbar=document.createElement('div');toolbar.className='sv-peq-toolbar';
  const title=document.createElement('span');title.textContent='PARAMETRIC EQ · 10';
  const compare=document.createElement('button');compare.type='button';compare.textContent='A/B';compare.onclick=()=>$('bypass').click();
  const reset=document.createElement('button');reset.type='button';reset.textContent='Сброс EQ';reset.onclick=()=>{if(locked())return;paramBands=defaultParamBands();values.fill(0);refresh();saveStudioProfile();paint(lastData)};
- toolbar.append(title,compare,reset);
+ const ai=document.createElement('button');ai.type='button';ai.className='sv-peq-ai';ai.textContent='Adaptive AI';ai.title='Живая настройка Сэйви';ai.onclick=()=>$('svLabEqLiveToggle')?.click();toolbar.append(title,compare,reset,ai);
  const editor=document.createElement('div');editor.className='sv-peq-editor';
  const bandRow=document.createElement('div');bandRow.className='sv-peq-bands';
  const bandButtons=freqs.map((_,i)=>{const b=document.createElement('button');b.type='button';b.textContent=String(i+1);b.setAttribute('aria-label','Полоса '+(i+1));b.onclick=()=>{selected=i;sync();paint(lastData)};bandRow.append(b);return b});
  const info=document.createElement('div');info.className='sv-peq-info';const selectedLabel=document.createElement('strong');
- const types=document.createElement('select');types.setAttribute('aria-label','Тип фильтра');for(const [v,t] of [['peaking','Bell'],['lowshelf','Low Shelf'],['highshelf','High Shelf']])types.append(new Option(t,v));info.append(selectedLabel,types);
+ const types=document.createElement('select');types.setAttribute('aria-label','Тип фильтра');for(const [v,t] of [['peaking','Bell'],['lowshelf','Low Shelf'],['highshelf','High Shelf']])types.append(new Option(t,v));const typeRow=document.createElement('div');typeRow.className='sv-peq-types';const typeButtons=[['peaking','Bell','M2 19Q7 19 10 12T18 12Q21 19 30 19'],['lowshelf','Low Shelf','M2 7H9Q14 7 17 13T30 19'],['highshelf','High Shelf','M2 19H9Q14 19 17 13T30 7']].map(([value,label,path])=>{const b=document.createElement('button');b.type='button';b.title=label;b.setAttribute('aria-label',label);b.innerHTML='<svg viewBox="0 0 32 26" width="30" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="'+path+'"/></svg>';b.onclick=()=>{edit('type',value);saveStudioProfile()};typeRow.append(b);return {b,value}});info.append(selectedLabel,types);
  const parameters=document.createElement('div');parameters.className='sv-peq-parameters';
  const fields={};for(const [id,label,min,max,step] of [['hz','Частота',0,1000,1],['gain','Усиление',-12,12,.1],['q','Q · ширина',.1,10,.05]]){
  const wrap=document.createElement('label');wrap.className='sv-peq-field';const name=document.createElement('span');name.textContent=label;const out=document.createElement('output'),dial=document.createElement('span');dial.className='sv-peq-dial';dial.setAttribute('aria-hidden','true');dial.append(document.createElement('i'));
  const input=document.createElement('input');input.type='range';input.min=min;input.max=max;input.step=step;input.setAttribute('aria-label',label);
- wrap.append(name,dial,out,input);parameters.append(wrap);fields[id]={out,input,dial};
+ const limits=document.createElement('small');limits.className='sv-peq-limits';limits.textContent=id==='hz'?'20 Гц — 20 кГц':id==='gain'?'−12 — +12 dB':'0.10 — 10.0';wrap.append(name,dial,out,input,limits);parameters.append(wrap);fields[id]={out,input,dial};
  input.oninput=()=>{const v=Number(input.value);edit(id,id==='hz'?Math.round(20*Math.pow(1000,v/1000)):v)};input.onchange=()=>saveStudioProfile();
  let drag=null;dial.onpointerdown=e=>{if(input.disabled)return;e.preventDefault();drag={id:e.pointerId,y:e.clientY,value:Number(input.value)};dial.setPointerCapture(e.pointerId)};
  dial.onpointermove=e=>{if(drag?.id!==e.pointerId||input.disabled)return;input.value=String(clamp(drag.value+(drag.y-e.clientY)*(max-min)/150,min,max));input.oninput()};
  const end=e=>{if(drag?.id===e.pointerId){drag=null;saveStudioProfile()}};dial.onpointerup=end;dial.onpointercancel=end;dial.onlostpointercapture=end;
  }
- const note=document.createElement('small');note.className='sv-peq-note';editor.append(bandRow,info,parameters,note);plot.before(toolbar);plot.after(editor);
+ const note=document.createElement('small');note.className='sv-peq-note';const controlRow=document.createElement('div');controlRow.className='sv-peq-control-row';controlRow.append(info,parameters,typeRow);editor.append(bandRow,controlRow,note);plot.before(toolbar);plot.after(editor);
  let selected=4,lastData=null,pointer=null;
  const locked=()=>bypass||liveAuto||intelligenceActive||!!roomTest||!!voiceMotion;
  const labelHz=hz=>hz>=1000?(hz/1000).toFixed(hz>=10000?1:2)+' кГц':Math.round(hz)+' Гц';
  function sync(){
- const b=effectiveParamBand(selected),off=locked();selectedLabel.textContent='Полоса '+(selected+1);types.value=b.type;types.disabled=off;
+ const b=effectiveParamBand(selected),off=locked();selectedLabel.textContent='Полоса '+(selected+1);types.value=b.type;types.disabled=off;typeButtons.forEach(({b:btn,value})=>{btn.disabled=off;btn.setAttribute('aria-pressed',String(value===b.type))});ai.setAttribute('aria-pressed',String(liveAuto||intelligenceActive));ai.disabled=!!roomTest||bypass;
  bandButtons.forEach((n,i)=>n.setAttribute('aria-pressed',String(i===selected)));compare.setAttribute('aria-pressed',String(bypass));compare.textContent=bypass?'A · Оригинал':'B · DSP';compare.disabled=!!roomTest;reset.disabled=off;
- const set=(id,v,txt,disabled)=>{const f=fields[id];f.input.value=String(v);f.out.textContent=txt;f.input.disabled=disabled;f.dial.style.setProperty('--peq-angle',(-135+270*(v-Number(f.input.min))/(Number(f.input.max)-Number(f.input.min)))+'deg')};
+ const set=(id,v,txt,disabled)=>{const f=fields[id];f.input.value=String(v);f.out.textContent=txt;f.input.disabled=disabled;const ratio=clamp((v-Number(f.input.min))/(Number(f.input.max)-Number(f.input.min)),0,1);f.dial.style.setProperty('--peq-angle',(-135+270*ratio)+'deg');f.dial.style.setProperty('--peq-arc',(270*ratio)+'deg');f.dial.classList.toggle('is-disabled',disabled)};
  set('hz',1000*Math.log(b.hz/20)/Math.log(1000),labelHz(b.hz),off);set('gain',values[selected],(values[selected]>0?'+':'')+values[selected].toFixed(1)+' dB',off);set('q',b.q,b.type==='peaking'?b.q.toFixed(2):'—',off||b.type!=='peaking');
  note.textContent=bypass?'A/B · обработка отключена':liveAuto||intelligenceActive?'Сэйви управляет EQ · ручная настройка закрыта':roomTest||voiceMotion?'Идёт настройка звука':'Точка: частота / dB · колесо: Q · выходной спектр';
  for(let i=0;i<freqs.length;i++){const c=$('dial-eq'+i),l=c?.parentElement?.querySelector('label');if(l){const hz=effectiveParamBand(i).hz,txt=hz>=1000?Number((hz/1000).toFixed(2))+' kHz':Math.round(hz)+' Hz';if(l.textContent!==txt){l.textContent=txt;c.setAttribute('aria-label',txt)}}}
@@ -17107,16 +17107,16 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const response=new Float32Array(180),mag=new Float32Array(180),phase=new Float32Array(180),hzs=Float32Array.from({length:180},(_,i)=>20*Math.pow(1000,i/179));
  function paint(data){
  if(mode!=='parametric')return;lastData=data;const {x,w,h}=canvas('scope');if(w<90||h<60)return;const g=bounds(w,h);x.clearRect(0,0,w,h);
- const bg=x.createLinearGradient(0,0,0,h);bg.addColorStop(0,'rgba(9,24,44,.44)');bg.addColorStop(1,'rgba(6,16,30,.24)');x.fillStyle=bg;x.fillRect(0,0,w,h);x.font='10px system-ui';x.lineWidth=.6;x.fillStyle='#b9d1df';
+ const bg=x.createLinearGradient(0,0,0,h);bg.addColorStop(0,'rgba(8,19,39,.88)');bg.addColorStop(1,'rgba(8,20,43,.70)');x.fillStyle=bg;x.fillRect(0,0,w,h);x.font='10px system-ui';x.lineWidth=.6;x.fillStyle='#b9d1df';
  for(const n of [12,6,0,-6,-12]){const y=posY(n,g);x.strokeStyle=n===0?'rgba(181,229,248,.42)':'rgba(181,229,248,.15)';x.beginPath();x.moveTo(g.l,y);x.lineTo(g.r,y);x.stroke();x.textAlign='right';x.fillText(n>0?'+'+n:String(n),g.l-5,y+3)}
  for(const hz of (w>500?[20,50,100,200,500,1000,2000,5000,10000,20000]:[20,100,1000,10000,20000])){const xx=posX(hz,g);x.strokeStyle='rgba(181,229,248,.13)';x.beginPath();x.moveTo(xx,g.t);x.lineTo(xx,g.b);x.stroke();x.textAlign='center';x.fillText(hz>=1000?hz/1000+'k':String(hz),xx,h-7)}
  x.textAlign='right';for(const n of [0,-50,-100])x.fillText(String(n),w-3,g.t+(-n/100)*(g.b-g.t)+3);
  x.save();x.beginPath();x.rect(g.l,g.t,g.r-g.l,g.b-g.t);x.clip();
- if(data?.f){const grad=x.createLinearGradient(g.l,0,g.r,0);grad.addColorStop(0,'#1ed8f4');grad.addColorStop(.58,'#507cff');grad.addColorStop(1,'#c778ff');x.fillStyle=grad;x.globalAlpha=.55;const n=Math.min(128,Math.max(32,Math.floor((g.r-g.l)/3))),bw=(g.r-g.l)/n;for(let i=0;i<n;i++){const v=spectral(data.f,20*Math.pow(1000,(i+.5)/n)),bh=clamp((v+100)/100,0,1)*(g.b-g.t);x.fillRect(g.l+i*bw,g.b-bh,Math.max(1,bw-.8),bh)}x.globalAlpha=1}
+ if(data?.f){const grad=x.createLinearGradient(g.l,0,g.r,0);grad.addColorStop(0,'#1ed8f4');grad.addColorStop(.58,'#507cff');grad.addColorStop(1,'#c778ff');x.fillStyle=grad;x.globalAlpha=.82;const n=Math.min(240,Math.max(40,Math.floor((g.r-g.l)/2))),bw=(g.r-g.l)/n;for(let i=0;i<n;i++){const v=spectral(data.f,20*Math.pow(1000,(i+.5)/n)),bh=clamp((v+100)/100,0,1)*(g.b-g.t);x.fillRect(g.l+i*bw,g.b-bh,Math.max(1,bw-.65),bh)}x.globalAlpha=1}
  response.fill(0);if(ac&&!bypass){for(const f of [...filters,...acousticAutoNodes,...resonanceNodes]){f.getFrequencyResponse(hzs,mag,phase);for(let i=0;i<response.length;i++)if(Number.isFinite(mag[i])&&mag[i]>0)response[i]+=20*Math.log10(mag[i])}}
  const trace=()=>{x.beginPath();response.forEach((v,i)=>{const xx=g.l+i/(response.length-1)*(g.r-g.l),yy=g.t+(12-v)/24*(g.b-g.t);if(i)x.lineTo(xx,yy);else x.moveTo(xx,yy)})};
- trace();x.lineTo(g.r,posY(0,g));x.lineTo(g.l,posY(0,g));x.closePath();const fill=x.createLinearGradient(0,g.t,0,g.b);fill.addColorStop(0,'rgba(52,176,255,.24)');fill.addColorStop(1,'rgba(96,100,255,.08)');x.fillStyle=fill;x.fill();trace();x.strokeStyle='#b1efff';x.lineWidth=1.8;x.shadowColor='#36a9f5';x.shadowBlur=6;x.stroke();x.restore();
- for(let i=0;i<freqs.length;i++){const b=effectiveParamBand(i),xx=posX(b.hz,g),yy=posY(values[i],g),active=i===selected;x.save();if(active){x.beginPath();x.arc(xx,yy,12,0,Math.PI*2);x.strokeStyle='rgba(99,220,255,.42)';x.stroke()}x.beginPath();x.arc(xx,yy,active?6:4,0,Math.PI*2);x.fillStyle=active?'#e1fbff':'#8bd5ee';x.strokeStyle='#356997';x.fill();x.stroke();x.restore()}
+ trace();x.lineTo(g.r,posY(0,g));x.lineTo(g.l,posY(0,g));x.closePath();const fill=x.createLinearGradient(0,g.t,0,g.b);fill.addColorStop(0,'rgba(52,176,255,.24)');fill.addColorStop(1,'rgba(96,100,255,.08)');x.fillStyle=fill;x.fill();trace();x.strokeStyle='#b1efff';x.lineWidth=1.8;x.shadowColor='#36a9f5';x.shadowBlur=9;x.stroke();x.restore();
+ for(let i=0;i<freqs.length;i++){const b=effectiveParamBand(i),xx=posX(b.hz,g),yy=posY(values[i],g),active=i===selected;x.save();if(active){x.beginPath();x.arc(xx,yy,12,0,Math.PI*2);x.strokeStyle='rgba(99,220,255,.42)';x.stroke()}x.beginPath();x.arc(xx,yy,active?6:4,0,Math.PI*2);const bead=x.createRadialGradient(xx-1.5,yy-2,.4,xx,yy,active?6:4);bead.addColorStop(0,'#f1ffff');bead.addColorStop(.4,'#8ee6ff');bead.addColorStop(1,'#2465a2');x.fillStyle=bead;x.strokeStyle='#b8e9ff';x.fill();x.stroke();x.restore()}
  if(response.some(v=>Math.abs(v)>12)){x.fillStyle='#e6c6a3';x.textAlign='left';x.fillText('АЧХ за пределами ±12 dB',g.l+3,g.t+10)}
  }
  function point(e){const r=plot.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top,g:bounds(r.width,r.height)}}
@@ -17145,6 +17145,43 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-peq-dial i:before{content:'';position:absolute;top:0;left:calc(50% - 1px);width:2px;height:24%;background:#c9f8ff;border-radius:2px;box-shadow:0 0 5px #71cfff}
  :host .sv-peq-field input{width:100%;min-width:0;accent-color:#80d2f6}
  :host .sv-peq-note{font-size:10px;color:var(--muted);line-height:1.35}
+
+ :host .sv-peq-active{container-type:inline-size}
+ :host .sv-peq-active .tabs{gap:3px!important;display:flex!important;flex-wrap:wrap;margin:5px 0!important}
+ :host .sv-peq-active .tabs button{border-radius:999px!important;min-height:44px!important;padding:0 10px!important;font-size:11px!important}
+ :host .sv-peq-active .tabs button[aria-pressed=true]{background:linear-gradient(180deg,rgba(49,153,227,.40),rgba(17,61,109,.42))!important;border-color:rgba(126,215,255,.65)!important;box-shadow:inset 0 1px 5px rgba(164,224,255,.24)!important;color:#e3f8ff!important}
+ :host .sv-peq-toolbar{gap:5px;margin:2px 0 5px}
+ :host .sv-peq-toolbar button{min-height:44px!important;border-radius:999px!important;background:linear-gradient(180deg,rgba(99,137,182,.18),rgba(8,19,38,.22))!important}
+ :host .sv-peq-toolbar .sv-peq-ai[aria-pressed=true]{border-color:#9f93ff!important;background:linear-gradient(100deg,rgba(15,109,194,.50),rgba(120,58,197,.45))!important}
+ :host([data-sv-lab-layout][data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-monitor .sv-peq-active #scope,:host .sv-peq-active #scope{height:clamp(150px,40cqw,238px)!important;min-height:150px!important;flex:0 0 auto!important;border-radius:12px!important;background:#102139!important}
+ :host .sv-peq-editor{gap:6px;padding-top:5px}
+ :host .sv-peq-bands{grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;border:1px solid rgba(166,207,247,.13);border-radius:15px;padding:3px;background:rgba(11,26,47,.26)}
+ :host .sv-peq-bands button{border-radius:999px!important;min-height:44px!important;background:linear-gradient(180deg,rgba(125,154,197,.15),rgba(25,49,81,.16))!important;border-color:rgba(152,194,240,.12)!important}
+ :host .sv-peq-bands button[aria-pressed=true]{background:radial-gradient(ellipse at 50% 20%,rgba(75,182,255,.6),rgba(21,83,151,.55))!important;border-color:#96ddff!important;box-shadow:inset 0 0 9px rgba(89,210,255,.42),0 0 7px rgba(61,173,255,.18)!important}
+ :host .sv-peq-control-row{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;padding:8px;border-radius:15px;border:1px solid rgba(158,203,248,.21);background:linear-gradient(130deg,rgba(15,33,59,.55),rgba(15,24,50,.48));box-shadow:inset 0 1px 0 rgba(220,237,255,.08)}
+ :host .sv-peq-info{gap:8px;padding:0 3px}
+ :host .sv-peq-info strong:before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#75e4ff;margin-right:6px;box-shadow:0 0 6px rgba(88,208,255,.5)}
+ :host .sv-peq-info select{border-radius:999px!important}
+ :host .sv-peq-parameters{gap:0;align-items:stretch}
+ :host .sv-peq-field{position:relative;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-content:center;gap:6px;border:0;border-radius:0;padding:5px 3px;background:none}
+ :host .sv-peq-field+.sv-peq-field{border-left:1px solid rgba(167,211,247,.12)}
+ :host .sv-peq-field>span:first-child{color:#d9e8f4;font-size:11px}
+ :host .sv-peq-field output{font-size:clamp(12px,3cqw,17px);color:#e1f3ff}
+ :host .sv-peq-field:nth-child(2) output{color:#7ee9ff}
+ :host .sv-peq-field input{position:absolute;width:1px;height:1px;opacity:0;bottom:2px;left:50%;margin:0}
+ :host .sv-peq-field:focus-within{outline:1px solid #82cfff;outline-offset:-2px;border-radius:9px}
+ :host .sv-peq-limits{font-size:9px;color:#afc4db;white-space:nowrap;letter-spacing:-.02em}
+ :host .sv-peq-dial{width:clamp(45px,10cqw,80px);margin:5px;isolation:isolate;border:1px solid #95c6ee;background:radial-gradient(circle at 34% 22%,rgba(111,143,184,.85),transparent 42%),conic-gradient(from 25deg,#162d49,#0b172a,#263b55,#132238,#162d49);box-shadow:0 0 0 3px #162c46,0 0 0 4px rgba(151,192,232,.23),inset 0 0 0 2px rgba(204,231,255,.16),inset 0 -7px 12px rgba(0,0,0,.4)}
+ :host .sv-peq-dial:before{content:'';position:absolute;inset:-7px;border-radius:50%;background:repeating-conic-gradient(from -135deg,rgba(202,225,249,.7) 0deg 1deg,transparent 1deg 13.5deg);mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));pointer-events:none}
+ :host .sv-peq-dial:after{content:'';position:absolute;inset:-4px;border-radius:50%;background:conic-gradient(from -135deg,#83e4ff 0deg,#4896ff var(--peq-arc,0deg),transparent var(--peq-arc,0deg) 360deg);mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));pointer-events:none}
+ :host .sv-peq-dial i{inset:7px;z-index:1}
+ :host .sv-peq-dial i:before{height:36%;width:2px;background:#effaff;box-shadow:0 0 5px #8ecbff}
+ :host .sv-peq-dial.is-disabled{opacity:.55;cursor:default}
+ :host .sv-peq-types{display:flex;gap:4px;justify-content:center}
+ :host .sv-peq-types button{display:grid;place-items:center;min-height:44px;min-width:48px;flex:1;background:linear-gradient(180deg,rgba(106,145,192,.15),rgba(13,27,50,.2))!important;border:1px solid rgba(155,205,247,.19)!important;border-radius:12px!important;color:#9cc0df!important}
+ :host .sv-peq-types button[aria-pressed=true]{border-color:#8ad6ff!important;background:rgba(43,124,201,.24)!important;box-shadow:inset 0 0 9px rgba(105,203,255,.18)!important;color:#d9f6ff!important}
+ @container(max-width:440px){:host .sv-peq-bands{grid-template-columns:repeat(5,minmax(0,1fr))}}
+ @container(min-width:650px){:host .sv-peq-control-row{grid-template-columns:minmax(95px,.85fr) minmax(0,3fr) minmax(65px,.65fr);align-items:center}:host .sv-peq-info{flex-direction:column;align-items:stretch}:host .sv-peq-field{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto;align-items:center;justify-items:start;padding:5px 9px}:host .sv-peq-field>span:first-child{grid-column:1;grid-row:1}:host .sv-peq-dial{grid-column:2;grid-row:1/4;width:clamp(44px,7cqw,76px)}:host .sv-peq-field output{grid-column:1;grid-row:2}:host .sv-peq-limits{grid-column:1;grid-row:3}:host .sv-peq-types{flex-direction:column}:host .sv-peq-types button{min-width:44px;min-height:44px}}
  `;labRoot.append(style);paramUi={sync,paint};setMode('parametric',tab);
  }
 
