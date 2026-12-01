@@ -357,7 +357,7 @@
   // WebGL only. Unsupported/lost contexts use the original lightweight SVG.
   if(!liquidGPUAttempted){
    liquidGPUAttempted=true;
-   try{liquidGPU=window.SEYVEO_LIQUID_GL?.create(false)||null}catch{liquidGPU=null}
+   try{liquidGPU=window.SEYVEO_LIQUID_GL?.create(false,false,true)||null}catch{liquidGPU=null}
   }
   if(liquidGPU){
    try{
