@@ -10927,7 +10927,7 @@ var studioMotorCount=0;
  function createDial(parent,id,label,min,max,step,get,set,format){
  const eq=id.startsWith('eq'),el=document.createElement('div');el.className=parent.id==='bands'?'band':'dial';
  const lab=document.createElement('label');lab.htmlFor='dial-'+id;lab.textContent=label;
- const knob=document.createElement('div');knob.className='knob';knob.setAttribute('aria-hidden','true');knob.innerHTML='<span class="needle"></span><span class="sv-dial-ticks"></span><span class="sv-dial-arc"></span><span class="sv-dial-direction"></span>';
+ const knob=document.createElement('div');knob.className='knob';knob.setAttribute('aria-hidden','true');knob.innerHTML='<span class="needle"></span><span class="sv-dial-ticks"></span><span class="sv-dial-arc"></span>';
  const needle=knob.firstElementChild,out=document.createElement('output'),input=document.createElement('input'),detail=document.createElement('small');input.type='range';input.id=lab.htmlFor;input.min=min;input.max=max;const dialStep=eq?.1:step;input.step=dialStep;input.setAttribute('aria-label',label);
  detail.className='sv-lab-dial-extra';detail.hidden=true;el.append(lab,knob,out,input);if(eq)el.append(detail);parent.append(el);
  let displayed=NaN,destination=NaN,motorFrame=0,preview=false,previewTimer=0,pointer=null,startY=0,startValue=0;
@@ -10950,9 +10950,7 @@ var studioMotorCount=0;
   const angle=(-135+(clamp(v,min,max)-min)/(max-min)*270)+'deg';
   knob.style.setProperty('--angle',angle);
   const arcAngle=parseFloat(angle);knob.style.setProperty('--arc-start',Math.min(0,arcAngle)+'deg');knob.style.setProperty('--arc-span',Math.abs(arcAngle)+'deg');
-  // The illuminated side is a directional guide; the needle and dB remain the exact value.
-  const side=arcAngle<0?-1:1,guideStart=side<0?-Math.max(90,Math.abs(arcAngle)):arcAngle,guideSpan=side<0?Math.max(0,arcAngle-guideStart):Math.max(0,90-arcAngle);
-  knob.style.setProperty('--sv-guide-start',guideStart+'deg');knob.style.setProperty('--sv-guide-span',Math.max(0,guideSpan)+'deg');knob.style.setProperty('--sv-guide-opacity',eq?String(Math.min(.94,Math.abs(arcAngle)*.28)): '0');
+  // Single value arc: shares the exact angle used by the needle, without a second directional guide.
   input.style.setProperty('--sv-range-fill',((Number(input.value)-min)/(max-min)*100)+'%');
   needle.style.setProperty('transform','rotate('+angle+')','important');
   // Motor display does not modify DSP; filter changes invalidate EQ independently.
@@ -17057,9 +17055,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v112';
- document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v112';
- labBrand.title='Sound Lab · V112 · Parametric EQ Signature';
+ labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v113';
+ document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v113';
+ labBrand.title='Sound Lab · V113 · Parametric EQ Signature';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
