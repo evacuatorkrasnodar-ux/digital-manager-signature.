@@ -10885,7 +10885,7 @@ function acousticProtectionCommand(raw){
  if(/^(?:сэйви[,\s]+)?(?:acoustic protection|защита(?: звука| сигнала| выхода)?|как работает защита)[.!?\s]*$/.test(q))return 'report';
  return '';
 }
-function createEngine(){if(ac)return;const bridge=mainBridge(),shared=bridge?.studioGraph?.();if(!shared)throw Error('Общий Web Audio недоступен');ac=shared.context;source=shared.input;inputGain=ac.createGain();let chain=inputGain;liveSource=ac.createAnalyser();liveSource.fftSize=8192;liveSource.smoothingTimeConstant=.85;source.connect(liveSource);filters=freqs.map(f=>{const n=ac.createBiquadFilter();n.type='peaking';n.frequency.value=Math.min(f,ac.sampleRate*.45);n.Q.value=1.35;chain.connect(n);chain=n;return n});acousticAutoTrim=ac.createGain();chain.connect(acousticAutoTrim);chain=acousticAutoTrim;acousticAutoNodes=[['lowshelf',110],['highshelf',6500]].map(([type,hz])=>{const n=ac.createBiquadFilter();n.type=type;n.frequency.value=Math.min(hz,ac.sampleRate*.45);n.gain.value=0;chain.connect(n);chain=n;return n});resonanceNodes=resonanceTracks.map(t=>{const n=ac.createBiquadFilter();n.type='peaking';n.frequency.value=Math.min(t.hz,ac.sampleRate*.45);n.Q.value=4;n.gain.value=0;chain.connect(n);chain=n;return n});pan=ac.createStereoPanner?ac.createStereoPanner():ac.createGain();const spatialSplit=ac.createChannelSplitter(2),spatialMerge=ac.createChannelMerger(2);chain.channelCount=2;chain.channelCountMode='explicit';chain.connect(spatialSplit);motionInputL=ac.createAnalyser();motionInputR=ac.createAnalyser();motionInputL.fftSize=motionInputR.fftSize=1024;spatialSplit.connect(motionInputL,0);spatialSplit.connect(motionInputR,1);spatialNodes=[ac.createGain(),ac.createGain(),ac.createGain(),ac.createGain()];for(let i=0;i<4;i++){spatialNodes[i].gain.value=i===0||i===3?1:0;spatialSplit.connect(spatialNodes[i],i<2?0:1);spatialNodes[i].connect(spatialMerge,0,i%2)}spatialMerge.connect(pan);compressor=ac.createDynamicsCompressor();compressor.knee.value=8;compressor.attack.value=.004;compressor.release.value=.15;compMix=ac.createGain();compMix.gain.value=0;dryMix=ac.createGain();dryMix.gain.value=1;master=ac.createGain();master.gain.value=1;const carSplit=ac.createChannelSplitter(2),carMerge=ac.createChannelMerger(2);carDelayL=ac.createDelay(.05);carDelayR=ac.createDelay(.05);pan.channelCount=2;pan.channelCountMode='explicit';pan.connect(carSplit);carSplit.connect(carDelayL,0);carSplit.connect(carDelayR,1);carDelayL.connect(carMerge,0,0);carDelayR.connect(carMerge,0,1);const crossOutput=ac.createGain(),crossDirect=ac.createGain(),crossHigh=ac.createGain(),crossLow=ac.createGain();crossDirect.gain.value=1;crossHigh.gain.value=crossLow.gain.value=0;function crossBranch(type,end){let previous=carMerge;const nodes=[];for(let i=0;i<2;i++){const f=ac.createBiquadFilter();f.type=type;f.frequency.value=80;f.Q.value=Math.SQRT1_2;previous.connect(f);previous=f;nodes.push(f)}previous.connect(end);end.connect(crossOutput);return nodes}const hpf=crossBranch('highpass',crossHigh),lpf=crossBranch('lowpass',crossLow);carMerge.connect(crossDirect);crossDirect.connect(crossOutput);crossoverNodes={hpf,lpf,direct:crossDirect,high:crossHigh,low:crossLow};crossOutput.connect(compressor);compressor.connect(compMix);compMix.connect(master);crossOutput.connect(dryMix);dryMix.connect(master);analyser=ac.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=.72;master.connect(analyser);split=ac.createChannelSplitter(2);analyser.connect(split);left=ac.createAnalyser();right=ac.createAnalyser();left.fftSize=right.fftSize=1024;split.connect(left,0);split.connect(right,1);$('rate').textContent=(ac.sampleRate/1000).toFixed(1)+' кГц';$('engineState').textContent='Web Audio · '+ac.state;ac.onstatechange=()=>{$('engineState').textContent='Web Audio · '+ac.state};if(!pan.pan){const c=controls.find(c=>c.id==='balance');if(c)c.input.disabled=true;$('sayvi').textContent='Стереобаланс недоступен в этом браузере.'}apply();if(!bridge.attachStudio(inputGain,analyser))throw Error('Не удалось подключить Sound Lab')}
+function createEngine(){if(ac)return;const bridge=mainBridge(),shared=bridge?.studioGraph?.();if(!shared)throw Error('Общий Web Audio недоступен');ac=shared.context;source=shared.input;inputGain=ac.createGain();let chain=inputGain;liveSource=ac.createAnalyser();liveSource.fftSize=8192;liveSource.smoothingTimeConstant=.75;liveSource.connect(inputGain);filters=freqs.map(f=>{const n=ac.createBiquadFilter();n.type='peaking';n.frequency.value=Math.min(f,ac.sampleRate*.45);n.Q.value=1.35;chain.connect(n);chain=n;return n});acousticAutoTrim=ac.createGain();chain.connect(acousticAutoTrim);chain=acousticAutoTrim;acousticAutoNodes=[['lowshelf',110],['highshelf',6500]].map(([type,hz])=>{const n=ac.createBiquadFilter();n.type=type;n.frequency.value=Math.min(hz,ac.sampleRate*.45);n.gain.value=0;chain.connect(n);chain=n;return n});resonanceNodes=resonanceTracks.map(t=>{const n=ac.createBiquadFilter();n.type='peaking';n.frequency.value=Math.min(t.hz,ac.sampleRate*.45);n.Q.value=4;n.gain.value=0;chain.connect(n);chain=n;return n});pan=ac.createStereoPanner?ac.createStereoPanner():ac.createGain();const spatialSplit=ac.createChannelSplitter(2),spatialMerge=ac.createChannelMerger(2);chain.channelCount=2;chain.channelCountMode='explicit';chain.connect(spatialSplit);motionInputL=ac.createAnalyser();motionInputR=ac.createAnalyser();motionInputL.fftSize=motionInputR.fftSize=1024;spatialSplit.connect(motionInputL,0);spatialSplit.connect(motionInputR,1);spatialNodes=[ac.createGain(),ac.createGain(),ac.createGain(),ac.createGain()];for(let i=0;i<4;i++){spatialNodes[i].gain.value=i===0||i===3?1:0;spatialSplit.connect(spatialNodes[i],i<2?0:1);spatialNodes[i].connect(spatialMerge,0,i%2)}spatialMerge.connect(pan);compressor=ac.createDynamicsCompressor();compressor.knee.value=8;compressor.attack.value=.004;compressor.release.value=.15;compMix=ac.createGain();compMix.gain.value=0;dryMix=ac.createGain();dryMix.gain.value=1;master=ac.createGain();master.gain.value=1;const carSplit=ac.createChannelSplitter(2),carMerge=ac.createChannelMerger(2);carDelayL=ac.createDelay(.05);carDelayR=ac.createDelay(.05);pan.channelCount=2;pan.channelCountMode='explicit';pan.connect(carSplit);carSplit.connect(carDelayL,0);carSplit.connect(carDelayR,1);carDelayL.connect(carMerge,0,0);carDelayR.connect(carMerge,0,1);const crossOutput=ac.createGain(),crossDirect=ac.createGain(),crossHigh=ac.createGain(),crossLow=ac.createGain();crossDirect.gain.value=1;crossHigh.gain.value=crossLow.gain.value=0;function crossBranch(type,end){let previous=carMerge;const nodes=[];for(let i=0;i<2;i++){const f=ac.createBiquadFilter();f.type=type;f.frequency.value=80;f.Q.value=Math.SQRT1_2;previous.connect(f);previous=f;nodes.push(f)}previous.connect(end);end.connect(crossOutput);return nodes}const hpf=crossBranch('highpass',crossHigh),lpf=crossBranch('lowpass',crossLow);carMerge.connect(crossDirect);crossDirect.connect(crossOutput);crossoverNodes={hpf,lpf,direct:crossDirect,high:crossHigh,low:crossLow};crossOutput.connect(compressor);compressor.connect(compMix);compMix.connect(master);crossOutput.connect(dryMix);dryMix.connect(master);analyser=ac.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=.72;master.connect(analyser);split=ac.createChannelSplitter(2);analyser.connect(split);left=ac.createAnalyser();right=ac.createAnalyser();left.fftSize=right.fftSize=1024;split.connect(left,0);split.connect(right,1);$('rate').textContent=(ac.sampleRate/1000).toFixed(1)+' кГц';$('engineState').textContent='Web Audio · '+ac.state;ac.onstatechange=()=>{$('engineState').textContent='Web Audio · '+ac.state};if(!pan.pan){const c=controls.find(c=>c.id==='balance');if(c)c.input.disabled=true;$('sayvi').textContent='Стереобаланс недоступен в этом браузере.'}apply();if(!bridge.attachStudio(liveSource,analyser)){ac=null;throw Error('Не удалось подключить Sound Lab')}}
 function apply(){syncLabSharedVolume(true);if(voiceComparison&&!voiceComparisonSwitching)validateVoiceComparison();const auto=protect&&!bypass?Math.max(0,values.reduce((sum,v)=>sum+Math.max(0,v),0)+settings.preamp):0;const actual=bypass?0:intelligenceActive?Math.min(settings.preamp-auto,intelligenceGainCeiling):settings.preamp-auto;acousticAutoApply();if(ac){safe(inputGain.gain,Math.pow(10,actual/20));filters.forEach((f,i)=>safe(f.gain,bypass?0:values[i]));if(pan.pan)safe(pan.pan,bypass?0:settings.balance/100);safe(carDelayL?.delayTime,carAlign&&!bypass?carDelayValues[0]/1000:0);safe(carDelayR?.delayTime,carAlign&&!bypass?carDelayValues[1]/1000:0);applyCrossover();applySpatial();applyResonance();applyProtectedOutput();safe(compressor.threshold,-3-settings.compression*.17);safe(compressor.ratio,1+settings.compression*.09);safe(compMix.gain,protect&&!bypass?1:0);safe(dryMix.gain,protect&&!bypass?0:1)}$('headroom').textContent=protect&&!bypass?'−'+auto.toFixed(1)+' dB':'Выкл.';$('bypass').setAttribute('aria-pressed',String(bypass));$('bypass').textContent=bypass?'A/B · Оригинал':'A/B · DSP';if($('svLabEqLiveToggle'))syncEqLiveControl();$('bypass').title='Временное сравнение обработки студии; общая громкость и удерживаемая защита выхода сохраняются';$('protect').setAttribute('aria-pressed',String(protect));syncProtectionStatus();if($('carCrossState'))syncCrossoverState();if($('spatialState'))syncSpatial();if($('resonanceState'))syncResonance();if($('memoryUndo'))$('memoryUndo').disabled=!memoryUndo||!memorySame(values,memoryApplied);if($('intelligenceState'))syncIntelligence();eqDirty=true}
 var studioMotorCount=0;
  // The motor display combines the band's own EQ setting with the real response
@@ -11576,8 +11576,8 @@ function liveBands(node,bins){
  return [[55,180],[350,2000],[3000,9000]].map(([lo,hi])=>{const step=ac.sampleRate/node.fftSize;let n=0,p=0;for(let i=Math.max(1,Math.ceil(lo/step));i<=Math.min(bins.length-1,Math.floor(hi/step));i++){p+=Math.pow(10,(Number.isFinite(bins[i])?Math.max(-120,bins[i]):-120)/10);n++}return 10*Math.log10(Math.max(1e-12,p/Math.max(1,n)))});
 }
 // Acoustic Context: smooth spectral observations from the existing pre-DSP analyser.
-var acousticContext=null;
-function resetAcousticContext(){acousticContext=null}
+var acousticContext=null,liveSpectrumTrend=null,liveSourceWave=null;
+function resetAcousticContext(){acousticContext=null;liveSpectrumTrend=null}
 function contextStep(previous,src,t){
  if(!Array.isArray(src)||src.length!==3||!src.every(Number.isFinite)||src[1]<-85)return null;
  const pair=[src[0]-src[1],src[2]-src[1]];
@@ -11613,25 +11613,38 @@ function reportAcousticContext(){
 }
 // Explicit Live EQ takes control from a neutral reference; liveBase is the undo snapshot.
 // Detect persistent local spectral excesses against neighboring octave bands.
-function liveLocalPeaks(bins,step){
- const levels=freqs.map(f=>{let power=0,n=0;const lo=Math.max(1,Math.ceil(f/Math.SQRT2/step)),hi=Math.min(bins.length-1,Math.floor(f*Math.SQRT2/step));for(let k=lo;k<=hi;k++){power+=Math.pow(10,(Number.isFinite(bins[k])?Math.max(-120,bins[k]):-120)/10);n++}return n?10*Math.log10(Math.max(1e-12,power/n)):-120});
- return levels.map((v,i)=>{const neighbors=[levels[i-1],levels[i+1]].filter(Number.isFinite);if(neighbors.length!==2||v< -75||neighbors.some(x=>x< -85))return 0;return clamp((v-(neighbors[0]+neighbors[1])/2-5)*.16,0,2)});
+function liveOctaveLevels(bins,step){
+ return freqs.map(f=>{let power=0,n=0;const lo=Math.max(1,Math.ceil(f/Math.SQRT2/step)),hi=Math.min(bins.length-1,Math.floor(f*Math.SQRT2/step));for(let k=lo;k<=hi;k++){power+=Math.pow(10,(Number.isFinite(bins[k])?Math.max(-120,bins[k]):-120)/10);n++}return n?10*Math.log10(Math.max(1e-12,power/n)):-120});
+}
+function liveLocalPeaks(levels){
+ const strongest=Math.max(...levels);
+ return levels.map((v,i)=>{
+  if(v<Math.max(-112,strongest-38))return 0;
+  const near=[i-2,i-1,i+1,i+2].filter(j=>j>=0&&j<levels.length);
+  if(!near.length)return 0;
+  const reference=near.reduce((n,j)=>n+Math.max(levels[j],strongest-42)+3*(j-i),0)/near.length;
+  return clamp((v-reference-2.5)*.22,0,2.5);
+ });
+}
+function liveSourceRms(node){
+ if(!liveSourceWave||liveSourceWave.length!==node.fftSize)liveSourceWave=new Float32Array(node.fftSize);
+ node.getFloatTimeDomainData(liveSourceWave);
+ let power=0;for(const x of liveSourceWave)power+=x*x;
+ return Math.sqrt(power/liveSourceWave.length);
 }
 function moveLiveEq(target,fast){
- values=values.map((v,i)=>{const delta=target[i]-v,limit=fast?.8:.18;return Math.abs(delta)<=limit?target[i]:v+clamp(delta,-limit,limit)});
- controls.filter(c=>c.id.startsWith('eq')).forEach(c=>c.sync());apply();
+ const next=values.map((v,i)=>{const delta=target[i]-v,limit=fast?.8:.25;return Math.abs(delta)<=limit?target[i]:v+clamp(delta,-limit,limit)});
+ if(next.some((v,i)=>Math.abs(v-values[i])>.0001)){values=next;apply();controls.filter(c=>c.id.startsWith('eq')).forEach(c=>c.sync())}
 }
 function liveTick(t,data){
  if(!liveAuto||t-liveLast<250)return;liveLast=t;
  if(bypass){resetAcousticContext();liveUI('A/B · исходный звук. Настройка на паузе.');return}
- if(!data||!liveSource){resetAcousticContext();liveRoomTrend=null;liveUI('Ожидаю музыку…');return}
- // Read the original signal, not the attenuated post-EQ output.
- if(intelligenceActive&&Math.max(data.lp,data.rp)<.008){resetAcousticContext();liveRoomTrend=null;liveUI('Ожидаю музыку…');return}
- if(!liveSourceBins)liveSourceBins=new Float32Array(liveSource.frequencyBinCount);
- const src=liveBands(liveSource,liveSourceBins);
- if(src[1]<-85){resetAcousticContext();liveRoomTrend=null;
-  if(!intelligenceActive&&values.some(v=>Math.abs(v)>.001))moveLiveEq(Array(10).fill(0),true);
-  liveUI('Нужен устойчивый музыкальный сигнал.');return}
+ if(!data||!liveSource){resetAcousticContext();liveRoomTrend=null;liveUI('Ожидаю сигнал Web Audio');return}
+ if(!liveSourceBins||liveSourceBins.length!==liveSource.frequencyBinCount)liveSourceBins=new Float32Array(liveSource.frequencyBinCount);
+ const src=liveBands(liveSource,liveSourceBins),rms=liveSourceRms(liveSource);
+ const levels=liveOctaveLevels(liveSourceBins,ac.sampleRate/liveSource.fftSize),strongest=Math.max(...levels);
+ if(rms<.00003||strongest< -110){resetAcousticContext();liveRoomTrend=null;liveUI('Ожидаю входной сигнал · EQ удерживается');return}
+ liveSpectrumTrend=liveSpectrumTrend?liveSpectrumTrend.map((v,i)=>v*.72+levels[i]*.28):levels.slice();
  if(intelligenceActive)acousticContext=contextStep(acousticContext,src,t);
  let room=[0,0],micReady=false;
  if(liveMicAnalyser){
@@ -11650,15 +11663,17 @@ function liveTick(t,data){
   if(!intelligenceActive)moveLiveEq(Array(10).fill(0),true);
   liveUI(intelligenceActive?'Слушаю… собираю данные.':'Слушаю · плавно выравниваю EQ');return
  }
- const [bass,high]=intelligenceActive?contextCuts(acousticContext,intelligenceSnapshot?.personalEq):[clamp((src[0]-src[1]-13)*.11,0,2),clamp((src[2]-src[1]-3)*.14,0,2)];
+ const [bass,high]=intelligenceActive?contextCuts(acousticContext,intelligenceSnapshot?.personalEq):[clamp((src[0]-src[1]-9)*.13,0,2),clamp((src[2]-src[1]-2)*.16,0,2)];
  const trims=[.8,1,.65,.15,0,0,0,.25,.8,1].map((w,i)=>w*clamp(i<4?bass+room[0]:high+room[1],0,intelligenceActive?1.5:3));
  const reference=intelligenceActive?liveBase:Array(10).fill(0);
  const target=reference.map((v,i)=>clamp(v-trims[i],-12,12));
- if(!intelligenceActive){const peaks=liveLocalPeaks(liveSourceBins,ac.sampleRate/liveSource.fftSize);for(let i=0;i<target.length;i++)target[i]=-Math.max(trims[i],peaks[i]);}
+ if(!intelligenceActive){const peaks=liveLocalPeaks(liveSpectrumTrend);for(let i=0;i<target.length;i++)target[i]=-Math.max(trims[i],peaks[i]);}
  const settling=!intelligenceActive&&values.some((v,i)=>Math.abs(v-target[i])>1.2);
  moveLiveEq(target,settling);
  $('carLiveAdjust').textContent='Низкие: '+signed(Math.round((values[1]-reference[1])*10)/10)+' · Высокие: '+signed(Math.round((values[9]-reference[9])*10)/10);
- liveUI(micReady?'Мягкая коррекция · музыка и оценка помещения':liveMic?'Слушаю окружающий звук · проверяю сигнал':'Мягкая коррекция · анализ музыки');
+ const changed=values.filter((v,i)=>Math.abs(v-reference[i])>=.05).length;
+ const depth=Math.max(0,...values.map((v,i)=>Math.abs(v-reference[i])));
+ liveUI((micReady?'Музыка и оценка помещения':liveMic?'Музыка · проверяю микрофон':'Сигнал анализируется')+' · '+(changed?changed+'/10 полос · до '+depth.toFixed(1)+' дБ':'EQ нейтрален · коррекция не требуется')+' · вход '+Math.round(20*Math.log10(rms))+' dBFS');
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopLiveMic()});
 garageSelectionHooks.push(()=>stopLiveAuto(false));
@@ -12268,7 +12283,7 @@ function acousticEnginePlan(x){
  return {state:x.enabled?(x.attenuation>0?'protected':'active'):'manual',adapt:true,observe:true,guard:x.protect};
 }
 function currentAcousticEnginePlan(data){
- return acousticEnginePlan({measuring:!!roomTest,playing:!!ac&&ac.state==='running'&&!audio.paused&&!audio.ended,signal:!!data,enabled:intelligenceActive||liveAuto,bypass,protect,attenuation:protectionAttenuation()});
+ return acousticEnginePlan({measuring:!!roomTest,playing:studioSignalActive()&&ac.state==='running',signal:!!data,enabled:intelligenceActive||liveAuto,bypass,protect,attenuation:protectionAttenuation()});
 }
 function acousticEngineTick(t,data){
  const plan=currentAcousticEnginePlan(data);
@@ -15751,7 +15766,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const backgroundPeakL=new Float32Array(1024),backgroundPeakR=new Float32Array(1024);
  let studioGuardAt=0;
  // Continue explicit Live EQ in the ordinary player only while the shared studio DSP is active.
- audio.addEventListener('timeupdate',()=>{if(isOpen()||document.hidden||!liveAuto||intelligenceActive||!studioSignalActive()||ac.state!=='running'||roomTest||bypass||performance.now()-liveLast<350)return;liveTick(performance.now(),read())});
+ audio.addEventListener('timeupdate',()=>{if(isOpen()||document.hidden||!liveAuto||intelligenceActive||!studioSignalActive()||ac.state!=='running'||roomTest||bypass||performance.now()-liveLast<250)return;liveTick(performance.now(),read())});
  audio.addEventListener('timeupdate',()=>{if(isOpen()||document.hidden||!studioSignalActive()||!protect||bypass||performance.now()-studioGuardAt<250||!left||!right)return;studioGuardAt=performance.now();left.getFloatTimeDomainData(backgroundPeakL);right.getFloatTimeDomainData(backgroundPeakR);let lp=0,rp=0;for(let i=0;i<1024;i++){lp=Math.max(lp,Math.abs(backgroundPeakL[i]));rp=Math.max(rp,Math.abs(backgroundPeakR[i]))}monitorAcousticProtection(studioGuardAt,{lp,rp})});
  // Keep stable, device-local acoustic settings per environment and per garage slot.
  function studioSlot(env=workspaceEnvironment){return env==='car'?'car:'+selectedCar:env}
@@ -15818,7 +15833,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  $('eqPlot').before(acousticAutoUi);
  const eqLiveBar=document.createElement('div');eqLiveBar.className='sv-lab-eq-live';const eqLiveCopy=document.createElement('div'),eqLiveName=document.createElement('strong'),eqLiveStatus=document.createElement('small');eqLiveName.textContent='Сэйви · Живая настройка';eqLiveStatus.id='svLabEqLiveStatus';eqLiveStatus.setAttribute('role','status');eqLiveCopy.append(eqLiveName,eqLiveStatus);
  const eqLiveToggle=document.createElement('button');eqLiveToggle.id='svLabEqLiveToggle';eqLiveToggle.type='button';eqLiveToggle.className='sv-lab-acoustic-auto-switch';eqLiveToggle.setAttribute('role','switch');eqLiveToggle.setAttribute('aria-label','Сэйви · Живая настройка EQ');eqLiveToggle.innerHTML='<span aria-hidden="true"></span>';
- eqLiveToggle.onclick=()=>{if(roomTest||bypass)return;if(liveAuto){stopLiveAuto(false);saveStudioProfile()}else{clearVoiceComparison();cancelTastePreview();cancelVoiceMotion();saveStudioProfile();$('carLiveAuto').click()}syncEqLiveControl()};eqLiveBar.append(eqLiveCopy,eqLiveToggle);$('eqPlot').before(eqLiveBar);const motorHint=document.createElement('small');motorHint.className='sv-lab-motor-hint';motorHint.textContent='Ручки: EQ + частотная коррекция AI. Ползунки: исходные полосы EQ.';$('eqPlot').before(motorHint);
+ eqLiveToggle.onclick=()=>{if(roomTest||bypass)return;if(liveAuto){stopLiveAuto(false);saveStudioProfile()}else{clearVoiceComparison();cancelTastePreview();cancelVoiceMotion();saveStudioProfile();$('carLiveAuto').click()}syncEqLiveControl()};eqLiveBar.append(eqLiveCopy,eqLiveToggle);$('eqPlot').before(eqLiveBar);const motorHint=document.createElement('small');motorHint.className='sv-lab-motor-hint';motorHint.textContent='Ручки: EQ + частотная коррекция AI. Ползунки: исходные полосы EQ. · EQ 1201.2';$('eqPlot').before(motorHint);
  function eqControlPlan(original,measuring,live){const suspended=!!original||!!measuring;return {switchesLocked:suspended,resetLocked:suspended||!!live,dialsLocked:suspended,compareLocked:!!measuring}}
  function syncEqLiveControl(){
   const b=$('svLabEqLiveToggle');if(!b)return;const p=eqControlPlan(bypass,roomTest,liveAuto);
