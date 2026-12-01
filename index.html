@@ -14175,7 +14175,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  let garageQuickPick=false;
  const garageThumbPrefix='seyveo.garage.thumb.v3.',garageThumbMemory=new Map();let garageThumbRunning=false,garageThumbEpoch=0;const garageThumbFailed=new Set();
  function closeGarageCatalog(){garageCatalogLayer.hidden=true;garageThumbEpoch++;const opener=garagePickButton;garageQuickPick=false;opener.focus({preventScroll:true})}
- function openGarageCatalog(quick=false){if(garageVisualRebuild)return;garageQuickPick=quick===true;garageMore.open=false;garageCatalogLayer.classList.toggle('sv-garage-quick-pick',garageQuickPick);garageCatalogLayer.querySelector('h2').textContent=garageQuickPick?'Мои автомобили':'Мой гараж';garageThumbFailed.clear();garageCatalogLayer.hidden=false;refreshGarageCollection();catalogClose.focus({preventScroll:true})}
+ function openGarageCatalog(quick=false){garageQuickPick=quick===true;garageMore.open=false;garageCatalogLayer.classList.toggle('sv-garage-quick-pick',garageQuickPick);garageCatalogLayer.querySelector('h2').textContent=garageQuickPick?'Мои автомобили':'Мой гараж';garageThumbFailed.clear();garageCatalogLayer.hidden=false;refreshGarageCollection();catalogClose.focus({preventScroll:true})}
  catalogClose.onclick=closeGarageCatalog;garageCatalogLayer.addEventListener('click',e=>{if(e.target===garageCatalogLayer)closeGarageCatalog()});
  garageCatalogLayer.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();closeGarageCatalog()}});
  catalogImport.onclick=()=>{if(!garageReady||garageBusy)return;closeGarageCatalog();$('carModelFile').click()};
@@ -16687,8 +16687,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  workspaceHost.style.setProperty('height','100%','important');
  workspaceHost.style.setProperty('overflow','hidden','important');
  workspaceHost.style.setProperty('background','transparent','important');
- workspaceHost.dataset.svLabBuild='20261201-clean-baseline-v15';
- labBrand.title='Sound Lab · 20261201-clean-baseline-v15';
+ workspaceHost.dataset.svLabBuild='20261201-new-garage-v16';
+ labBrand.title='Sound Lab · 20261201-new-garage-v16';
  syncLabHeaderClearance();
  // Clean rebuild baseline: the legacy garage remains inert for shared acoustic/storage references.
  // Do not mount a WebGL viewer, run arrival animation or display any garage surface.
@@ -16697,14 +16697,129 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  for(const panel of [matterPanel,analyserPanel,memoryPanel,livePanel,roomPanel,environmentStage,labMaster,spatialPanel,resonancePanel,profileSection,eqSection])panel.classList.add('sv-signature-glass-panel');
  analyserPanel.classList.add('sv-signature-analysis');memoryPanel.classList.add('sv-signature-memory');
  const cleanBaselineStyle=document.createElement('style');cleanBaselineStyle.textContent=`
- :host #carLab,:host #car3dPanel,:host .sv-garage-catalog-layer,:host .sv-garage-floating-menu{display:none!important}
+ :host #carLab,:host #car3dPanel,:host .sv-garage-floating-menu{display:none!important}
  :host .sv-lab-scroll,:host .sv-lab-responsive,:host .sv-lab-column,:host .sv-lab-bottom-stack,:host .sv-lab-dock-slot{background:none!important;background-image:none!important;box-shadow:none!important}
  :host .sv-lab-scroll{overflow-x:hidden!important;overflow-y:auto!important;scrollbar-width:none!important}
  :host .sv-lab-responsive .sv-lab-column{overflow:visible!important}
  `;labRoot.append(cleanBaselineStyle);
- labRoot.host.dataset.svLabBuild='20261201-clean-baseline-v15';
- document.documentElement.dataset.svSoundLabBuild='20261201-clean-baseline-v15';
- labBrand.title='Sound Lab · V15 · clean baseline';
+ // New garage is a separate shadow component. None of the legacy garage CSS can enter it.
+ const newGarage=document.createElement('section');
+ newGarage.id='svGarageRebuild';newGarage.hidden=true;
+ newGarage.style.cssText='display:block;min-width:0;width:100%;margin:0;padding:0;flex:0 0 auto;background:none;box-shadow:none;border:0';
+ assistantColumn.insertBefore(newGarage,labCar);
+ const newGarageRoot=newGarage.attachShadow({mode:'open'});
+ newGarageRoot.innerHTML=`
+ <style>
+ :host{display:block;color:var(--ink,#e7f0f3);font:inherit;min-width:0}
+ :host([hidden]){display:none!important}
+ *,*::before,*::after{box-sizing:border-box}
+ .card{border:1px solid rgba(220,234,250,.22);border-radius:20px;padding:10px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;background:transparent}
+ .stage{height:var(--sv-fluid-car,260px);min-height:160px;position:relative;min-width:0;overflow:hidden;background:transparent}
+ .viewport{position:absolute;inset:30px 0 0;overflow:hidden;background:transparent}
+ model-viewer{display:block;width:100%;height:100%;background:transparent;--poster-color:transparent}
+ .heading{position:absolute;inset:0 0 auto;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;pointer-events:none}
+ .name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ button{font:inherit;color:inherit;background:transparent;border:0;cursor:pointer;min-height:44px;touch-action:manipulation;padding:0}
+ button:focus-visible{outline:2px solid #a4e7ef;outline-offset:2px}
+ .pick{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;pointer-events:auto}
+ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+ .controls{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;padding:0 0 2px;background:transparent}
+ .segment{display:flex;flex:1 1 98px;max-width:160px;border:1px solid rgba(220,234,250,.24);border-radius:999px;padding:2px;min-width:88px}
+ .segment button{flex:1 1 0;min-width:0;border-radius:999px;font-size:12px;min-height:40px}
+ .segment button[aria-pressed=true]{background:rgba(195,229,245,.14);box-shadow:inset 0 2px 4px rgba(0,9,20,.25);color:#c3f6fa;font-weight:600}
+ .action{display:grid;justify-items:center;align-content:center;gap:4px;flex:0 1 62px;min-width:44px;min-height:56px;font-size:10px}
+ .action:active,.pick:active{opacity:.65}
+ .status{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:15px;color:var(--muted,#a9bec6);font-size:12px;pointer-events:none}
+ .status[hidden],.viewport[hidden]{display:none}
+ .note{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-size:9px;color:var(--muted,#a9bec6);pointer-events:none}
+ .note[hidden]{display:none}
+ @media(max-width:420px){.card{padding:7px;gap:4px}.controls{gap:2px}.action{flex-basis:48px;font-size:9px}.segment{max-width:125px}}
+ </style>
+ <div class="card">
+  <div class="stage">
+   <div class="heading"><span class="name">Мой гараж</span><button class="pick" aria-label="Мои автомобили" title="Мои автомобили"><svg viewBox="0 0 24 24"><path d="M3 11l2-5h14l2 5v8h-3v-2H6v2H3zM3 12h18M6 14h2m8 0h2"/></svg></button></div>
+   <div class="viewport"></div><div class="status">Загрузка гаража…</div>
+   <div class="note" hidden>Вид сверху · расположение динамиков будет добавлено отдельно</div>
+  </div>
+  <div class="controls">
+   <div class="segment" role="group" aria-label="Вид автомобиля"><button data-mode="3d" aria-pressed="true">3D</button><button data-mode="live" aria-pressed="false">LIVE</button></div>
+   <button class="action" data-action="settings"><svg viewBox="0 0 24 24"><path d="M5 3v6m0 4v8M12 3v11m0 4v3M19 3v4m0 4v10"/><rect x="3" y="9" width="4" height="4" rx="1"/><rect x="10" y="14" width="4" height="4" rx="1"/><rect x="17" y="7" width="4" height="4" rx="1"/></svg><span>Настройки</span></button>
+   <button class="action" data-action="studio"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path d="M10 7L4 21l3-2m7-12 6 14-3-2M7 15q5 4 10 0"/></svg><span>Studio</span></button>
+   <button class="action" data-action="listen"><svg viewBox="0 0 24 24"><path d="M3 10v4m4-7v10m5-13v16m5-13v10m4-7v4"/></svg><span>Слушать</span></button>
+  </div>
+ </div>`;
+ const ngViewport=newGarageRoot.querySelector('.viewport'),ngStatus=newGarageRoot.querySelector('.status'),ngName=newGarageRoot.querySelector('.name'),ngNote=newGarageRoot.querySelector('.note');
+ let ngViewer=null,ngKey='',ngToken=0,ngMode='3d',ngFitTimer=0,ngPrepared=null,ngSize='';
+ const ngVisible=()=>isOpen()&&workspaceEnvironment==='car';
+ function ngDispose(){
+  ngToken++;clearTimeout(ngFitTimer);ngFitTimer=0;ngViewport.replaceChildren();ngViewer=null;ngKey='';ngSize='';
+  if(ngPrepared){URL.revokeObjectURL(ngPrepared);ngPrepared=null}
+ }
+ function ngFit(force=false){
+  const v=ngViewer;if(!v||!v.loaded||!ngVisible())return;
+  const w=v.clientWidth,h=v.clientHeight;if(!w||!h)return;
+  const key=w+'x'+h+'|'+ngMode;if(!force&&key===ngSize)return;ngSize=key;
+  try{
+   const dims=v.getDimensions(),fov=35,aspect=w/h,tan=Math.tan(fov*Math.PI/360);
+   if(!(dims.x>0&&dims.y>0&&dims.z>0))return;
+   // Conservative bounding sphere in 3D and exact overhead box in LIVE.
+   const sphere=Math.hypot(dims.x,dims.y,dims.z)/2;
+   const radius=ngMode==='live'?Math.max(dims.z/(2*tan*.75),dims.x/(2*tan*aspect*.72))+dims.y/2:
+    sphere/Math.sin(Math.atan(tan*Math.min(1,aspect)*.82));
+   if(!Number.isFinite(radius)||radius<=0)return;
+   v.cameraTarget='auto auto auto';v.fieldOfView=fov+'deg';
+   v.setAttribute('max-camera-orbit','auto 85deg '+(radius*3)+'m');
+   v.setAttribute('min-camera-orbit','auto 0deg '+(radius*.98)+'m');
+   v.cameraOrbit=(ngMode==='live'?'180deg 0.1deg ':'55deg 72deg ')+radius+'m';
+   v.toggleAttribute('camera-controls',ngMode==='3d');
+   v.jumpCameraToGoal?.();
+  }catch(e){console.warn('Garage rebuild fit',e)}
+ }
+ function ngQueueFit(){clearTimeout(ngFitTimer);ngFitTimer=setTimeout(()=>ngFit(),160)}
+ if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(ngQueueFit);observer.observe(ngViewport)}
+ function ngModeSet(mode){
+  if(ngMode!==mode){ngMode=mode;ngSize='';ngFit(true)}
+  for(const button of newGarageRoot.querySelectorAll('[data-mode]'))button.setAttribute('aria-pressed',String(button.dataset.mode===mode));
+  ngNote.hidden=mode!=='live';
+ }
+ async function ngRefresh(){
+  newGarage.hidden=!ngVisible();
+  if(newGarage.hidden){if(ngKey||ngViewer)ngDispose();return}
+  ngName.textContent=carModels[selectedCar]?.name||'Мой гараж';
+  const src=localCarModels[selectedCar],key=selectedCar+'|'+(src||'');
+  if(key===ngKey)return;
+  ngDispose();ngKey=key;ngStatus.hidden=false;ngStatus.textContent=src?'Загрузка автомобиля…':garageReady?'Добавьте автомобиль через «Мои автомобили»':'Загрузка гаража…';
+  if(!src)return;
+  const token=ngToken,slot=selectedCar;
+  try{
+   await viewerLibrary();if(token!==ngToken||!ngVisible())return;
+   let url=src;
+   if(slot==='x5'){
+    const prepared=await prepareBMWDisplay(src).catch(()=>null);
+    if(token!==ngToken||!ngVisible()){if(prepared)URL.revokeObjectURL(prepared);return}
+    if(prepared){ngPrepared=prepared;url=prepared}
+   }
+   const v=document.createElement('model-viewer');ngViewer=v;
+   const Viewer=customElements.get('model-viewer');if(Viewer&&'minimumRenderScale' in Viewer)Viewer.minimumRenderScale=.35;
+   v.setAttribute('alt',ngName.textContent);v.setAttribute('loading','eager');v.setAttribute('interaction-prompt','none');
+   v.setAttribute('environment-image','neutral');v.setAttribute('shadow-intensity','0');v.setAttribute('exposure','1');v.setAttribute('disable-pan','');
+   v.setAttribute('touch-action','pan-y');v.setAttribute('interpolation-decay','0');v.setAttribute('field-of-view','35deg');
+   v.style.visibility='hidden';
+   v.addEventListener('load',async()=>{if(token!==ngToken||v!==ngViewer)return;await v.updateComplete;if(token!==ngToken)return;ngFit(true);v.style.visibility='';ngStatus.hidden=true;ngQueueFit()});
+   v.addEventListener('error',()=>{if(token!==ngToken)return;ngStatus.hidden=false;ngStatus.textContent='Не удалось открыть модель. Выберите автомобиль в гараже.'});
+   ngViewport.append(v);v.src=url;
+  }catch(e){if(token===ngToken){ngStatus.hidden=false;ngStatus.textContent='3D недоступно: '+e.message}}
+ }
+ newGarageRoot.querySelector('.pick').onclick=()=>openGarageCatalog(false);
+ for(const button of newGarageRoot.querySelectorAll('[data-mode]'))button.onclick=()=>ngModeSet(button.dataset.mode);
+ newGarageRoot.querySelector('[data-action=settings]').onclick=()=>selectLabSetting('eq',true);
+ newGarageRoot.querySelector('[data-action=studio]').onclick=()=>selectLabSetting('eq',true);
+ newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
+ garageSelectionHooks.push(()=>ngRefresh());
+ const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
+ labRoot.host.dataset.svLabBuild='20261201-new-garage-v16';
+ document.documentElement.dataset.svSoundLabBuild='20261201-new-garage-v16';
+ labBrand.title='Sound Lab · V16 · new garage';
  // Audio events also work when the studio window is closed; no extra analyser or animation.
  for(const event of ['timeupdate','volumechange','play','pause'])audio.addEventListener(event,()=>{if(ac||isOpen())acousticAutoApply()});
  document.addEventListener('seyveo:audio-route',()=>{if(ac||isOpen())acousticAutoApply()});
@@ -16714,8 +16829,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  for(const event of ['change','pointerup','keyup','click'])labRoot.addEventListener(event,queueStudioSave);
 
  function activate(){syncLabSharedVolume();if(!studioOpenedOnce){studioProfileReady=true;studioProfileRestoring=true;try{setEnvironmentWorkspace(studioProfileMemory.last,false)}finally{studioProfileRestoring=false}restoreStudioProfile(workspaceEnvironment);studioOpenedOnce=true}try{if(!mainBridge()?.requestStudio?.())return false;createEngine();return true}catch{return false}}
- function open(){labAdaptiveUi.open=false;syncLabSharedVolume();labPaintMix();garageArrivalPending=!garageVisualRebuild;garageArrivalReturnLive=false;roomPanel.classList.remove('sv-lab-module-open');roomPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','false');refreshLabLibrary();eqDirty=true;visibleLast=-Infinity;visualLast=0;orbVisualLast=-Infinity;orbSampleLast=-Infinity;orbSample=null;studioTickDeadline=0;orbPaintCost=0;orbFrameGap=0;orbLastTick=0;orbFrameInterval=studioFrameMs;orbBudgetCheck=0;queueLabClearance();if(!frame)frame=requestAnimationFrame(tick);activate();if(workspaceEnvironment==='car')setCarView('3d');syncStudioRoute();selectLabPage('pro',false);monitorColumn.scrollTop=0;labScrollSurface().scrollTop=0;showGarageToolbar()}
-function close(event){labAdaptiveUi.open=false;clearTimeout(studioProfileSaveTimer);clearTimeout(labFlashTimer);labTrackCopy.classList.remove('sv-lab-adaptive-show');labRoot.host.classList.remove('sv-lab-liquid-playing');releaseCarSilk();garageArrivalPending=false;garageArrivalReturnLive=false;stopGarageArrival(activeCarViewer,false);clearVoiceComparison();cancelTastePreview();closeRoomSheet(false);openGarageAcousticSection('');garageAcousticMenu.hidden=true;syncAcousticButton();acousticDrag=null;if(!garageCatalogLayer.hidden)closeGarageCatalog();flushGaragePose(activeCarViewer);hideGarageHand();resetGarageToolbar();closeLabHelp();closePlayerExtra();closeAssistantSheet();visibleCanvases.clear();eqDirty=true;cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();if(intelligenceActive)stopLiveAuto(true);else if(liveAuto&&event?.type==='pagehide')stopLiveAuto(false);stopLiveMic();if(bypass){bypass=false;apply()}controls.forEach(c=>c.sync(true));saveStudioProfile();applyProtectedOutput();syncProtectionStatus();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null}
+ function open(){labAdaptiveUi.open=false;syncLabSharedVolume();labPaintMix();garageArrivalPending=!garageVisualRebuild;garageArrivalReturnLive=false;roomPanel.classList.remove('sv-lab-module-open');roomPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','false');refreshLabLibrary();eqDirty=true;visibleLast=-Infinity;visualLast=0;orbVisualLast=-Infinity;orbSampleLast=-Infinity;orbSample=null;studioTickDeadline=0;orbPaintCost=0;orbFrameGap=0;orbLastTick=0;orbFrameInterval=studioFrameMs;orbBudgetCheck=0;queueLabClearance();if(!frame)frame=requestAnimationFrame(tick);activate();if(workspaceEnvironment==='car'){ngModeSet('3d');ngRefresh()}syncStudioRoute();selectLabPage('pro',false);monitorColumn.scrollTop=0;labScrollSurface().scrollTop=0;showGarageToolbar()}
+function close(event){ngDispose();newGarage.hidden=true;labAdaptiveUi.open=false;clearTimeout(studioProfileSaveTimer);clearTimeout(labFlashTimer);labTrackCopy.classList.remove('sv-lab-adaptive-show');labRoot.host.classList.remove('sv-lab-liquid-playing');releaseCarSilk();garageArrivalPending=false;garageArrivalReturnLive=false;stopGarageArrival(activeCarViewer,false);clearVoiceComparison();cancelTastePreview();closeRoomSheet(false);openGarageAcousticSection('');garageAcousticMenu.hidden=true;syncAcousticButton();acousticDrag=null;if(!garageCatalogLayer.hidden)closeGarageCatalog();flushGaragePose(activeCarViewer);hideGarageHand();resetGarageToolbar();closeLabHelp();closePlayerExtra();closeAssistantSheet();visibleCanvases.clear();eqDirty=true;cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();if(intelligenceActive)stopLiveAuto(true);else if(liveAuto&&event?.type==='pagehide')stopLiveAuto(false);stopLiveMic();if(bypass){bypass=false;apply()}controls.forEach(c=>c.sync(true));saveStudioProfile();applyProtectedOutput();syncProtectionStatus();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null}
 window.addEventListener('pagehide',close);window.addEventListener('pageshow',e=>{if(e.persisted&&isOpen())open()});return {open,close,activate};
 }
 
