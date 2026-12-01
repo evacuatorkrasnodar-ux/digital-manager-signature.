@@ -17055,9 +17055,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261201-parametric-eq-signature-v61';
- document.documentElement.dataset.svSoundLabBuild='20261201-parametric-eq-signature-v61';
- labBrand.title='Sound Lab · V61 · Parametric EQ Signature';
+ labRoot.host.dataset.svLabBuild='20261201-parametric-eq-signature-v62';
+ document.documentElement.dataset.svSoundLabBuild='20261201-parametric-eq-signature-v62';
+ labBrand.title='Sound Lab · V62 · Parametric EQ Signature';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
@@ -17085,7 +17085,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const end=e=>{if(drag?.id===e.pointerId){drag=null;saveStudioProfile()}};dial.onpointerup=end;dial.onpointercancel=end;dial.onlostpointercapture=end;
  }
  const facts=panel.querySelector('.facts');const factIcons=[['rate','M3 12v4m4-8v8m5-13v18m5-14v10m4-7v4'],['peak','M2 12h4l3-7 4 14 4-7h5'],['clip','M3 20v-4m6 4v-8m6 8V8m6 12V4'],['headroom','M6 6h12v12H6zM9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4M10 10h4v4h-4z']];for(const [id,path] of factIcons){const item=$(id)?.parentElement;if(item){item.classList.add('sv-peq-fact');item.insertAdjacentHTML('afterbegin','<svg class="sv-peq-fact-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>')}}const stereoMeter=document.createElement('div');stereoMeter.className='sv-peq-stereo-meter';stereoMeter.innerHTML='<div><b>L</b><span><i></i></span><output>—</output></div><div><b>R</b><span><i></i></span><output>—</output></div>';facts.append(stereoMeter);const meterRows=[...stereoMeter.children];
- const note=document.createElement('small');note.className='sv-peq-note';const controlRow=document.createElement('div');controlRow.className='sv-peq-control-row';controlRow.append(info,parameters,typeRow);editor.append(controlRow,note);const graphShell=document.createElement('div');graphShell.className='sv-peq-graph-shell';plot.before(graphShell);graphShell.append(plot,bandRow);const navStrip=document.createElement('div');navStrip.className='sv-peq-nav-strip';tabs.before(navStrip);navStrip.append(tabs);if(header){header.append(toolbar);header.classList.add('sv-peq-header')}else{navStrip.before(toolbar)}graphShell.after(editor);
+ const note=document.createElement('small');note.className='sv-peq-note';const controlRow=document.createElement('div');controlRow.className='sv-peq-control-row';controlRow.append(info,parameters,typeRow);editor.append(controlRow,note);const graphShell=document.createElement('div');graphShell.className='sv-peq-graph-shell';plot.before(graphShell);graphShell.append(plot,bandRow);const navStrip=document.createElement('div');navStrip.className='sv-peq-nav-strip';tabs.before(navStrip);navStrip.append(tabs);if(header){header.classList.add('sv-peq-header')}navStrip.before(toolbar);graphShell.after(editor);
  let selected=4,lastData=null,pointer=null,abIndex=0;const abSlots=[null,null];const captureEQ=()=>({gains:values.slice(),bands:paramBands.map(v=>({...v}))});
  const locked=()=>bypass||liveAuto||intelligenceActive||!!roomTest||!!voiceMotion;
  const labelHz=hz=>hz>=1000?(hz/1000).toFixed(hz>=10000?1:2)+' кГц':Math.round(hz)+' Гц';
@@ -17604,6 +17604,19 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-lab-responsive .sv-lab-column section.eq.sv-peq-companion .sv-lab-eq-toolbar{justify-content:flex-start!important}
  @container sv-peq-panel (max-width:719px){
  :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-header>.section-title{font-size:12px!important;letter-spacing:-.02em!important}
+ }
+ 
+ /* V62: clean title/help header; processing controls occupy their own row. */
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-header{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;width:100%!important;margin:0 0 5px!important;min-height:32px!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-header>.section-title{font-size:clamp(14px,2.4cqi,17px)!important;font-weight:650!important;letter-spacing:-.015em!important;line-height:1.2!important;margin:0!important;flex:0 1 auto!important;white-space:normal!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-header>.sv-peq-signature-label{display:none!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-header>.sv-lab-help-trigger{order:0!important;margin:0 0 0 auto!important;flex-shrink:0!important;align-self:center!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-toolbar{display:grid!important;grid-template-columns:minmax(48px,.9fr) minmax(56px,1fr) minmax(62px,1fr) minmax(92px,1.35fr);width:100%!important;min-width:0!important;max-width:none!important;margin:0 0 4px!important;flex:none!important;align-items:center!important;box-sizing:border-box!important;gap:5px!important;padding:3px 5px!important}
+ @container sv-peq-panel (min-width:720px){
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-toolbar{grid-template-columns:minmax(65px,.9fr) minmax(70px,1fr) minmax(75px,1fr) minmax(108px,1.35fr);gap:7px!important;padding:3px 6px!important}
+ }
+ @container sv-peq-panel (max-width:509px){
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-toolbar{grid-template-columns:minmax(39px,.8fr) minmax(45px,1fr) minmax(49px,1fr) minmax(85px,1.35fr);gap:2px!important;padding:3px!important}
  }
   `;labRoot.append(style);paramUi={sync,paint};setMode('parametric',tab);eqSection.classList.add('sv-peq-companion');eqH.textContent='Частотные регуляторы';eqKicker.textContent='02 / УПРАВЛЕНИЕ';eqMeta.textContent='10 полос · общий EQ';eqHelpButton.setAttribute('aria-label','Как работают частотные регуляторы');studioReset.textContent='Весь звук';
  }
