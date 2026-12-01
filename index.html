@@ -16687,8 +16687,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  workspaceHost.style.setProperty('height','100%','important');
  workspaceHost.style.setProperty('overflow','hidden','important');
  workspaceHost.style.setProperty('background','transparent','important');
- workspaceHost.dataset.svLabBuild='20261201-garage-full-card-v20';
- labBrand.title='Sound Lab · 20261201-garage-full-card-v20';
+ workspaceHost.dataset.svLabBuild='20261201-garage-signature-glass-v21';
+ labBrand.title='Sound Lab · 20261201-garage-signature-glass-v21';
  syncLabHeaderClearance();
  // Clean rebuild baseline: the legacy garage remains inert for shared acoustic/storage references.
  // Do not mount a WebGL viewer, run arrival animation or display any garage surface.
@@ -16713,7 +16713,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host{display:block;color:var(--ink,#e7f0f3);font:inherit;min-width:0}
  :host([hidden]){display:none!important}
  *,*::before,*::after{box-sizing:border-box}
- .card{position:relative;isolation:isolate;overflow:hidden;border:1px solid rgba(220,234,250,.22);border-radius:20px;padding:10px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;background:transparent}
+ .card{position:relative;isolation:isolate;overflow:hidden;border:1px solid var(--sv-signature-glass-edge,rgba(220,234,250,.21));border-radius:20px;padding:10px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;background:var(--sv-signature-glass);box-shadow:var(--sv-signature-glass-inset);-webkit-backdrop-filter:none;backdrop-filter:none}
  .stage,.viewport,model-viewer{background:none!important;border:0!important;border-radius:0!important;outline:0!important;box-shadow:none!important;filter:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
  model-viewer:focus,model-viewer:focus-within{outline:0!important;box-shadow:none!important}
  .card::before,.card::after,.stage::before,.stage::after,.viewport::before,.viewport::after{content:none!important;display:none!important}
@@ -16746,7 +16746,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  <div class="card">
   <div class="viewport"></div>
   <div class="stage">
-   <div class="heading"><span class="name">Мой гараж</span><button class="surface-test" type="button" aria-pressed="false" title="Временно скрыть только WebGL-холст для проверки фона">V20 · фон</button><button class="pick" aria-label="Мои автомобили" title="Мои автомобили"><svg viewBox="0 0 24 24"><path d="M3 11l2-5h14l2 5v8h-3v-2H6v2H3zM3 12h18M6 14h2m8 0h2"/></svg></button></div>
+   <div class="heading"><span class="name">Мой гараж</span><button class="surface-test" type="button" aria-pressed="false" title="Временно скрыть только WebGL-холст для проверки фона">V21 · фон</button><button class="pick" aria-label="Мои автомобили" title="Мои автомобили"><svg viewBox="0 0 24 24"><path d="M3 11l2-5h14l2 5v8h-3v-2H6v2H3zM3 12h18M6 14h2m8 0h2"/></svg></button></div>
    <div class="status">Загрузка гаража…</div>
    <div class="note" hidden>Вид сверху · расположение динамиков будет добавлено отдельно</div>
   </div>
@@ -16837,7 +16837,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  ngSurfaceTest.onclick=()=>{
   const hidden=ngViewport.toggleAttribute('data-test-hidden');
   ngSurfaceTest.setAttribute('aria-pressed',String(hidden));
-  ngSurfaceTest.textContent=hidden?'V20 · без 3D':'V20 · фон';
+  ngSurfaceTest.textContent=hidden?'V21 · без 3D':'V21 · фон';
  };
  newGarageRoot.querySelector('.pick').onclick=()=>openGarageCatalog(false);
  for(const button of newGarageRoot.querySelectorAll('[data-mode]'))button.onclick=()=>ngModeSet(button.dataset.mode);
@@ -16846,9 +16846,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261201-garage-full-card-v20';
- document.documentElement.dataset.svSoundLabBuild='20261201-garage-full-card-v20';
- labBrand.title='Sound Lab · V20 · full card viewport';
+ labRoot.host.dataset.svLabBuild='20261201-garage-signature-glass-v21';
+ document.documentElement.dataset.svSoundLabBuild='20261201-garage-signature-glass-v21';
+ labBrand.title='Sound Lab · V21 · Signature Glass';
  // Audio events also work when the studio window is closed; no extra analyser or animation.
  for(const event of ['timeupdate','volumechange','play','pause'])audio.addEventListener(event,()=>{if(ac||isOpen())acousticAutoApply()});
  document.addEventListener('seyveo:audio-route',()=>{if(ac||isOpen())acousticAutoApply()});
