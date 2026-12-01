@@ -16687,8 +16687,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  workspaceHost.style.setProperty('height','100%','important');
  workspaceHost.style.setProperty('overflow','hidden','important');
  workspaceHost.style.setProperty('background','transparent','important');
- workspaceHost.dataset.svLabBuild='20261201-garage-signature-glass-v23';
- labBrand.title='Sound Lab · 20261201-garage-signature-glass-v23';
+ workspaceHost.dataset.svLabBuild='20261201-garage-signature-glass-v24';
+ labBrand.title='Sound Lab · 20261201-garage-signature-glass-v24';
  syncLabHeaderClearance();
  // Clean rebuild baseline: the legacy garage remains inert for shared acoustic/storage references.
  // Do not mount a WebGL viewer, run arrival animation or display any garage surface.
@@ -16733,6 +16733,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  .segment button[aria-pressed=true]{background:rgba(195,229,245,.14);box-shadow:inset 0 2px 4px rgba(0,9,20,.25);color:#c3f6fa;font-weight:600}
  .action{display:grid;justify-items:center;align-content:center;gap:4px;flex:0 1 62px;min-width:44px;min-height:56px;font-size:10px}
  .action:active{opacity:.65}
+ .action[aria-pressed=true]{color:#b6f5fb}
+ .action:disabled{opacity:.35;cursor:default}
  .status{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:15px;color:var(--muted,#a9bec6);font-size:12px;pointer-events:none}
  .status[hidden],.viewport[hidden]{display:none}
  .note{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-size:9px;color:var(--muted,#a9bec6);pointer-events:none}
@@ -16749,16 +16751,27 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   <div class="controls">
    <div class="segment" role="group" aria-label="Вид автомобиля"><button data-mode="3d" aria-pressed="true">3D</button><button data-mode="live" aria-pressed="false">LIVE</button></div>
    <button type="button" class="action pick" aria-label="Мои автомобили" title="Мои автомобили"><svg viewBox="0 0 24 24"><path d="M3 11l2-5h14l2 5v8h-3v-2H6v2H3zM3 12h18M6 14h2m8 0h2"/></svg><span>Авто</span></button>
+   <button type="button" class="action" data-action="rotate" aria-pressed="false" aria-label="Вращение автомобиля на 360 градусов" title="Вращение 360°" disabled><svg viewBox="0 0 24 24"><path d="M20 7a9 9 0 1 0 1 8M20 3v5h-5"/></svg><span>360°</span></button>
    <button class="action" data-action="settings"><svg viewBox="0 0 24 24"><path d="M5 3v6m0 4v8M12 3v11m0 4v3M19 3v4m0 4v10"/><rect x="3" y="9" width="4" height="4" rx="1"/><rect x="10" y="14" width="4" height="4" rx="1"/><rect x="17" y="7" width="4" height="4" rx="1"/></svg><span>Настройки</span></button>
    <button class="action" data-action="studio"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path d="M10 7L4 21l3-2m7-12 6 14-3-2M7 15q5 4 10 0"/></svg><span>Studio</span></button>
    <button class="action" data-action="listen"><svg viewBox="0 0 24 24"><path d="M3 10v4m4-7v10m5-13v16m5-13v10m4-7v4"/></svg><span>Слушать</span></button>
   </div>
  </div>`;
  const ngViewport=newGarageRoot.querySelector('.viewport'),ngStatus=newGarageRoot.querySelector('.status'),ngName=newGarageRoot.querySelector('.name'),ngNote=newGarageRoot.querySelector('.note');
- let ngViewer=null,ngKey='',ngToken=0,ngMode='3d',ngFitTimer=0,ngPrepared=null,ngSize='';
+ const ngRotateButton=newGarageRoot.querySelector('[data-action=rotate]');
+ let ngViewer=null,ngKey='',ngToken=0,ngMode='3d',ngFitTimer=0,ngPrepared=null,ngSize='',ngRotating=false;
+ function ngSyncRotation(){
+  const ready=!!ngViewer?.loaded&&ngMode==='3d';
+  if(!ready)ngRotating=false;
+  if(ngViewer)ngViewer.toggleAttribute('auto-rotate',ready&&ngRotating);
+  ngRotateButton.disabled=!ready;
+  ngRotateButton.setAttribute('aria-pressed',String(ready&&ngRotating));
+  ngRotateButton.title=ngRotating?'Остановить вращение':'Вращение 360°';
+ }
+ ngRotateButton.onclick=()=>{if(!ngViewer?.loaded||ngMode!=='3d')return;ngRotating=!ngRotating;ngSyncRotation()};
  const ngVisible=()=>isOpen()&&workspaceEnvironment==='car';
  function ngDispose(){
-  ngToken++;clearTimeout(ngFitTimer);ngFitTimer=0;ngViewport.replaceChildren();ngViewer=null;ngKey='';ngSize='';
+  ngToken++;clearTimeout(ngFitTimer);ngFitTimer=0;ngViewport.replaceChildren();ngViewer=null;ngKey='';ngSize='';ngSyncRotation();
   if(ngPrepared){URL.revokeObjectURL(ngPrepared);ngPrepared=null}
  }
  async function ngFit(force=false){
@@ -16789,7 +16802,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  function ngQueueFit(){clearTimeout(ngFitTimer);ngFitTimer=setTimeout(()=>ngFit(),160)}
  if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(ngQueueFit);observer.observe(ngViewport)}
  function ngModeSet(mode){
-  if(ngMode!==mode){ngMode=mode;ngSize='';ngFit(true)}
+  if(ngMode!==mode){ngMode=mode;ngSize='';ngSyncRotation();ngFit(true)}
   for(const button of newGarageRoot.querySelectorAll('[data-mode]'))button.setAttribute('aria-pressed',String(button.dataset.mode===mode));
   ngNote.hidden=mode!=='live';
  }
@@ -16816,6 +16829,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    v.setAttribute('environment-image','neutral');v.setAttribute('shadow-intensity','0');v.setAttribute('exposure','1');v.setAttribute('disable-pan','');
    v.setAttribute('touch-action','pan-y');v.setAttribute('interpolation-decay','0');v.setAttribute('field-of-view','35deg');
    v.setAttribute('camera-orbit',ngMode==='live'?'180deg 0.1deg 120%':'55deg 72deg 120%');
+   v.setAttribute('auto-rotate-delay','0');v.setAttribute('rotation-per-second','20deg');
    v.style.opacity='0';
    // The viewer's own shadow DOM is outside the garage CSS. Clear its actual drawing surface and native focus rectangle.
    const clearViewerSurface=()=>{
@@ -16825,7 +16839,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
     root.append(style);
    };
    const emptyProgress=document.createElement('span');emptyProgress.slot='progress-bar';emptyProgress.hidden=true;v.append(emptyProgress);
-   v.addEventListener('load',async()=>{if(token!==ngToken||v!==ngViewer)return;await v.updateComplete;if(token!==ngToken)return;clearViewerSurface();await ngFit(true);await new Promise(resolve=>requestAnimationFrame(resolve));if(token!==ngToken||v!==ngViewer)return;v.jumpCameraToGoal?.();v.style.opacity='';ngStatus.hidden=true;ngQueueFit()});
+   v.addEventListener('load',async()=>{if(token!==ngToken||v!==ngViewer)return;await v.updateComplete;if(token!==ngToken)return;clearViewerSurface();await ngFit(true);await new Promise(resolve=>requestAnimationFrame(resolve));if(token!==ngToken||v!==ngViewer)return;v.jumpCameraToGoal?.();v.style.opacity='';ngStatus.hidden=true;ngSyncRotation();ngQueueFit()});
    v.addEventListener('error',()=>{if(token!==ngToken)return;ngStatus.hidden=false;ngStatus.textContent='Не удалось открыть модель. Выберите автомобиль в гараже.'});
    ngViewport.append(v);clearViewerSurface();v.src=url;
   }catch(e){if(token===ngToken){ngStatus.hidden=false;ngStatus.textContent='3D недоступно: '+e.message}}
@@ -16838,9 +16852,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261201-garage-signature-glass-v23';
- document.documentElement.dataset.svSoundLabBuild='20261201-garage-signature-glass-v23';
- labBrand.title='Sound Lab · V23 · Signature Glass';
+ labRoot.host.dataset.svLabBuild='20261201-garage-signature-glass-v24';
+ document.documentElement.dataset.svSoundLabBuild='20261201-garage-signature-glass-v24';
+ labBrand.title='Sound Lab · V24 · Signature Glass';
  // Audio events also work when the studio window is closed; no extra analyser or animation.
  for(const event of ['timeupdate','volumechange','play','pause'])audio.addEventListener(event,()=>{if(ac||isOpen())acousticAutoApply()});
  document.addEventListener('seyveo:audio-route',()=>{if(ac||isOpen())acousticAutoApply()});
