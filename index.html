@@ -6631,7 +6631,7 @@ html:root.sv-music-player-open #sayviMusicPage[data-music-view="player"] .sv-mus
 #sayviMusicPage .sv-track-current .sv-music-track-tile-copy strong{color:var(--text);font-weight:650}
 html:root body #sayviMusicPage .sv-track-playing :is(.sv-library-track-play,.sv-music-recent-play) svg path{fill:none!important;stroke:currentColor!important;stroke-width:1.7;stroke-linecap:round}
 #sayviMusicPage .sv-track-playing :is(.sv-library-track-play,.sv-music-recent-play){color:var(--secondary)}
-</style><script src="assets/seyveo-audio-analysis.js?v=13-mobile-profile"></script><script src="assets/seyveo-adaptive-sound.js?v=20-defer-analysis"></script><script src="assets/seyveo-music-fingerprint.js?v=1-local"></script><script src="assets/seyveo-music-smart.js?v=20261129-output-polish-v12"></script><script src="assets/seyveo-sound-lab.js?v=26-compass-player-brand"></script><script src="assets/seyveo-music-dock.js?v=20261129-library-polish-v3"></script><script src="assets/seyveo-podcasts-v14.js?v=20261129-player-handle-v3"></script><script src="assets/seyveo-video-core.js?v=1"></script><script src="assets/seyveo-video.js?v=20261129-clean-standalone"></script><script src="assets/magnetic-ink-dock.js?v=20261126-dock-response-v202"></script><script src="assets/seyveo-browser-dock.js?v=7"></script><script src="assets/seyveo-liquid-gl.js?v=20261201-resolved-lab-particles-v1"></script><script src="assets/orb-language.js?v=20261130-output-spectrum-v4"></script><script src="assets/quiet-signal-life.js?v=1"></script><script src="assets/dock-voice-life.js?v=1"></script><script src="assets/seyveo-smart-home.js?v=4"></script><script src="assets/seyveo-nav-glyphs.js?v=20261126-back-v144"></script><script src="assets/navigation-system.js?v=8"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script><script src="assets/company-qr.js?v=7" defer></script><script>
+</style><script src="assets/seyveo-audio-analysis.js?v=13-mobile-profile"></script><script src="assets/seyveo-adaptive-sound.js?v=20-defer-analysis"></script><script src="assets/seyveo-music-fingerprint.js?v=1-local"></script><script src="assets/seyveo-music-smart.js?v=20261129-output-polish-v12"></script><script src="assets/seyveo-sound-lab.js?v=26-compass-player-brand"></script><script src="assets/seyveo-music-dock.js?v=20261129-library-polish-v3"></script><script src="assets/seyveo-podcasts-v14.js?v=20261129-player-handle-v3"></script><script src="assets/seyveo-video-core.js?v=1"></script><script src="assets/seyveo-video.js?v=20261129-clean-standalone"></script><script src="assets/magnetic-ink-dock.js?v=20261126-dock-response-v202"></script><script src="assets/seyveo-browser-dock.js?v=7"></script><script src="assets/seyveo-liquid-gl.js?v=20261201-particle-core-lock-v2"></script><script src="assets/orb-language.js?v=20261130-output-spectrum-v4"></script><script src="assets/quiet-signal-life.js?v=1"></script><script src="assets/dock-voice-life.js?v=1"></script><script src="assets/seyveo-smart-home.js?v=4"></script><script src="assets/seyveo-nav-glyphs.js?v=20261126-back-v144"></script><script src="assets/navigation-system.js?v=8"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script><script src="assets/company-qr.js?v=7" defer></script><script>
 /* SEYVEO Management · one tap, one destination. Preserve original handlers. */
 (function(){
  const menu=document.getElementById('seyveoCleanManageMenu'),detail=document.getElementById('seyveoCleanDetail'),legacy=document.getElementById('seyveoCleanLegacy'),network=document.getElementById('seyveoNetworkPage'),back=document.getElementById('seyveoCleanBack'),title=document.getElementById('seyveoCleanTitle');
@@ -10855,13 +10855,13 @@ function paintMeter(id,value){const {x,w,h}=canvas(id);x.clearRect(0,0,w,h);cons
 const svLabReduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 // Liquid Sound in the car: reuse the approved mesh, and sample the post-EQ analyser.
 const carSilkBands=new Float32Array(8),carSilkEdges=[35,90,180,360,720,1440,2880,5760,16000];
-let carSilkRenderer=null,carSilkFailed=false,carSilkLast=0,carSilkPhase=0,carSilkIdle=1;
+let carSilkRenderer=null,carSilkFailed=false,carSilkRetryAt=0,carSilkLast=0,carSilkPhase=0,carSilkIdle=1;
 function releaseCarSilk(){
  if(carSilkRenderer){try{carSilkRenderer.dispose()}catch{}carSilkRenderer=null}
- carSilkFailed=false;carSilkLast=0;carSilkPhase=0;carSilkIdle=1;carSilkBands.fill(0);
+ carSilkFailed=false;carSilkRetryAt=0;carSilkLast=0;carSilkPhase=0;carSilkIdle=1;carSilkBands.fill(0);
 }
 function drawCarSilk(x,cx,cy,r,data,t){
- if(carSilkFailed)return false;
+ if(carSilkFailed){if(t<carSilkRetryAt)return false;carSilkFailed=false;}
  const reduced=svLabReduceMotion.matches;
  const dt=carSilkLast?clamp(t-carSilkLast,1,250):33;carSilkLast=t;
  const active=!!data&&!!ac&&!!analyser&&!reduced;
@@ -10885,11 +10885,13 @@ function drawCarSilk(x,cx,cy,r,data,t){
    // Same real point geometry on every screen; no viewport-dependent mesh mode.
    carSilkRenderer=window.SEYVEO_LIQUID_GL?.create(true,true)||null;
   }
-  if(!carSilkRenderer){carSilkFailed=true;return false}
+  if(!carSilkRenderer){carSilkFailed=true;carSilkRetryAt=t+3000;return false}
   // Fixed backing resolution: resizing changes only presentation, never particle quality.
   const side=r*2/.82,pixels=768;
   const bass=Math.max(carSilkBands[0],carSilkBands[1]),mid=(carSilkBands[2]+carSilkBands[3]+carSilkBands[4]+carSilkBands[5])*.25,air=(carSilkBands[6]+carSilkBands[7])*.5;
-  const frame=carSilkRenderer.render(pixels,carSilkPhase,bass,mid,air,carSilkIdle,false,carSilkBands);
+  // Preserve a visible particle core in CSS pixels, even after canvas downsampling.
+  const pointSize=Math.max(2.6,Math.min(5.5,pixels/Math.max(1,side)*1.8));
+  const frame=carSilkRenderer.render(pixels,carSilkPhase,bass,mid,air,carSilkIdle,false,carSilkBands,false,false,pointSize);
   if(!frame)throw Error('Liquid Sound unavailable');
   // The Music player optical backing is independent of the ambient theme.
   const left=cx-side/2,top=cy-side/2,scale=side/400;
@@ -10897,7 +10899,7 @@ function drawCarSilk(x,cx,cy,r,data,t){
   g.addColorStop(0,'rgba(0,13,19,.83)');g.addColorStop(.52,'rgba(1,14,20,.78)');g.addColorStop(.76,'rgba(2,18,24,.42)');g.addColorStop(.89,'rgba(3,22,28,.12)');g.addColorStop(1,'rgba(3,22,29,0)');
   x.save();x.fillStyle=g;x.fillRect(left,top,side,side);x.drawImage(frame,left,top,side,side);x.restore();return true;
  }catch{
-  try{carSilkRenderer?.dispose()}catch{}carSilkRenderer=null;carSilkFailed=true;return false;
+  try{carSilkRenderer?.dispose()}catch{}carSilkRenderer=null;carSilkFailed=true;carSilkRetryAt=t+3000;return false;
  }
 }
 function paintOrb(data,t){
