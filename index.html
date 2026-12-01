@@ -15044,8 +15044,11 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  function layoutAcousticCallouts(){
   if(liveGarageOverlay.hasAttribute('hidden'))return;
   const m=liveGarageOverlay.getScreenCTM();if(!m||m.a<=0||m.d<=0)return;
-  const b=garageStageWrap.getBoundingClientRect(),inset=Math.min(56,Math.max(12,(b.width-300)*.12)),left=(b.left+inset-m.e)/m.a,right=(b.right-inset-m.e)/m.a,top=(b.top+24-m.f)/m.d,bottom=(b.bottom-8-m.f)/m.d;
-  const font=10.5/m.a,spacing=34/m.d;
+  const surface=garageVisualRebuild?(liveGarageOverlay.closest('.card')?.querySelector('.stage')||garageStageWrap):garageStageWrap;
+  const b=surface.getBoundingClientRect();if(!(b.width>0&&b.height>0))return;
+  const inset=garageVisualRebuild?Math.min(30,Math.max(7,b.width*.035)):Math.min(56,Math.max(12,(b.width-300)*.12));
+  const left=(b.left+inset-m.e)/m.a,right=(b.right-inset-m.e)/m.a,top=(b.top+(garageVisualRebuild?42:24)-m.f)/m.d,bottom=(b.bottom-8-m.f)/m.d;
+  const font=(garageVisualRebuild?clamp(b.width*.033,9,12):10.5)/m.a,spacing=(garageVisualRebuild?clamp(b.height*.095,22,34):34)/m.d;
   const visual=new Map(),placed=[];
   for(const c of acousticItems().slice().sort((a,b)=>a.y-b.y)){
    let y=c.y;const gap=26/m.d;for(const p of placed){if(Math.abs(c.x-p.x)*m.a<28&&Math.abs(y-p.y)<gap)y=p.y+gap}
@@ -15065,7 +15068,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
    const group=acousticItems().filter(c=>(c.x<145?-1:1)===side).sort((a,b)=>a.y-b.y);
    if(!group.length)continue;
    const nearEdge=side<0?Math.min(...group.map(c=>c.x)):Math.max(...group.map(c=>c.x));
-   const reach=clamp(b.width*.22,68,108)/m.a;
+   const reach=(garageVisualRebuild?clamp(b.width*.29,55,176):clamp(b.width*.22,68,108))/m.a;
    const column=side<0?Math.max(left,nearEdge-reach):Math.min(right,nearEdge+reach);
    const max=Math.max(1,Math.floor((bottom-top)/spacing)+1);
    let visible=group.slice(0,max);const selected=group.find(c=>c.id===acousticSelected);
@@ -16687,8 +16690,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  workspaceHost.style.setProperty('height','100%','important');
  workspaceHost.style.setProperty('overflow','hidden','important');
  workspaceHost.style.setProperty('background','transparent','important');
- workspaceHost.dataset.svLabBuild='20261201-garage-live-reveal-v26';
- labBrand.title='Sound Lab · 20261201-garage-live-reveal-v26';
+ workspaceHost.dataset.svLabBuild='20261201-garage-live-labels-v27';
+ labBrand.title='Sound Lab · 20261201-garage-live-labels-v27';
  syncLabHeaderClearance();
  // Clean rebuild baseline: the legacy garage remains inert for shared acoustic/storage references.
  // Do not mount a WebGL viewer, run arrival animation or display any garage surface.
@@ -16746,12 +16749,17 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  .sv-garage-live-overlay .sv-garage-live-wave{stroke:#81eaf3;opacity:var(--sv-live-wave-alpha,.32);transition:r .18s ease,opacity .18s ease}
  .sv-garage-live-overlay .sv-acoustic-selected-ring{stroke:none}
  .sv-garage-live-overlay>g:is([aria-pressed=true],:focus-visible) .sv-acoustic-selected-ring{stroke:#c3faff;stroke-width:2}
- .sv-garage-live-overlay .sv-acoustic-callout{display:none!important}
+ .sv-garage-live-overlay .sv-acoustic-callout>path{fill:none;stroke:rgba(183,225,234,.72);stroke-width:1;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+ .sv-garage-live-overlay .sv-acoustic-callout>text{fill:#dfedf0;stroke:#172b34;stroke-width:1.2;paint-order:stroke;stroke-linejoin:round;font-weight:550;pointer-events:none}
+ .sv-garage-live-overlay .sv-acoustic-callout>rect{fill:transparent;pointer-events:all;cursor:pointer}
+ .sv-garage-live-overlay>g[aria-pressed=true] .sv-acoustic-callout>path{stroke:#b3f5f2;stroke-width:1.5}
+ .sv-garage-live-overlay>g[aria-pressed=true] .sv-acoustic-callout>text{fill:#b3f5f2;font-weight:650}
+ .sv-garage-live-overlay.sv-live-reveal>g>.sv-acoustic-callout{animation:ngSpeakerAppear .45s ease-out calc(var(--sv-live-delay,0ms) + 180ms) both}
  .sv-garage-live-overlay.sv-live-reveal>g{animation:ngSpeakerAppear .48s cubic-bezier(.2,.8,.2,1) var(--sv-live-delay,0ms) both}
  .sv-garage-live-overlay.sv-live-reveal>g>.sv-garage-live-wave{animation:ngSpeakerPulse .7s ease-out var(--sv-live-delay,0ms) both;transform-box:fill-box;transform-origin:center}
  @keyframes ngSpeakerAppear{from{opacity:0}to{opacity:1}}
  @keyframes ngSpeakerPulse{0%{opacity:0;transform:scale(.3)}45%{opacity:.9;transform:scale(1.45)}100%{opacity:var(--sv-live-wave-alpha,.32);transform:scale(1)}}
- @media(prefers-reduced-motion:reduce){.sv-garage-live-overlay.sv-live-reveal>g,.sv-garage-live-overlay.sv-live-reveal>g>.sv-garage-live-wave{animation:none!important}}
+ @media(prefers-reduced-motion:reduce){.sv-garage-live-overlay.sv-live-reveal>g,.sv-garage-live-overlay.sv-live-reveal>g>.sv-garage-live-wave,.sv-garage-live-overlay.sv-live-reveal>g>.sv-acoustic-callout{animation:none!important}}
  .sv-acoustic-quick[hidden]{display:none!important}
  .sv-acoustic-quick{display:grid;gap:6px;padding:8px 10px 4px;color:inherit;min-width:0}
  .sv-acoustic-quick-head,.sv-acoustic-quick-actions{display:flex;align-items:center;gap:8px}
@@ -16812,7 +16820,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    if(!(units>0&&h>0&&w>0))return;
    const width=Math.min(w*1.12,d.x*h/units*300/140),height=Math.min(h*1.20,d.z*h/units*405/330);
    liveGarageOverlay.style.width=Math.max(1,width)+'px';liveGarageOverlay.style.height=Math.max(1,height)+'px';
-   liveGarageOverlay.classList.remove('sv-live-reveal');syncLiveGaragePoints();
+   liveGarageOverlay.classList.remove('sv-live-reveal');liveGarageOverlay.removeAttribute('hidden');syncLiveGaragePoints();
    acousticItems().slice().sort((a,b)=>a.y-b.y||a.x-b.x).forEach((c,i)=>liveGarageNodes.get(c.id)?.style.setProperty('--sv-live-delay',Math.min(i*85,650)+'ms'));
    liveGarageOverlay.removeAttribute('hidden');if(animate&&!garageMotionReduced())liveGarageOverlay.classList.add('sv-live-reveal');
   }catch(e){console.warn('LIVE speaker layout',e)}
@@ -16842,8 +16850,17 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    const dims=v.getDimensions();
    if(!(dims.x>0&&dims.y>0&&dims.z>0))return;
    const stage=newGarageRoot.querySelector('.stage'),controls=newGarageRoot.querySelector('.controls');
-   const roomX=Math.max(.35,Math.min(.84,(stage.clientWidth-16)/w));
-   const roomY=Math.max(.20,Math.min(.80,1-2*Math.max(44,controls.clientHeight+18)/h));
+   let roomX=Math.max(.35,Math.min(.84,(stage.clientWidth-16)/w));
+   let roomY=Math.max(.20,Math.min(.80,1-2*Math.max(44,controls.clientHeight+18)/h));
+   if(mode==='live'){
+    // Keep side gutters for callouts and use the actual free vertical space above the controls.
+    const vr=v.getBoundingClientRect(),sr=stage.getBoundingClientRect(),cr=controls.getBoundingClientRect();
+    const cy=vr.top+vr.height/2,freeTop=sr.top+32,freeBottom=cr.top-10;
+    const available=2*Math.min(cy-freeTop,freeBottom-cy)/Math.max(1,vr.height);
+    const gutter=clamp(w*.24,64,160);
+    roomX=Math.min(.84,Math.max(.32,(w-2*gutter)/w));
+    roomY=Math.max(.20,Math.min(.86,available));
+   }
    v.cameraTarget='auto auto auto';v.setAttribute('min-field-of-view','35deg');v.setAttribute('max-field-of-view','35deg');v.fieldOfView='35deg';
    await v.updateComplete;if(!current())return;
    const fov=v.getFieldOfView()||35,tan=Math.tan(fov*Math.PI/360),aspect=w/h;
@@ -16941,9 +16958,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261201-garage-live-reveal-v26';
- document.documentElement.dataset.svSoundLabBuild='20261201-garage-live-reveal-v26';
- labBrand.title='Sound Lab · V26 · LIVE reveal';
+ labRoot.host.dataset.svLabBuild='20261201-garage-live-labels-v27';
+ document.documentElement.dataset.svSoundLabBuild='20261201-garage-live-labels-v27';
+ labBrand.title='Sound Lab · V27 · LIVE labels';
  // Audio events also work when the studio window is closed; no extra analyser or animation.
  for(const event of ['timeupdate','volumechange','play','pause'])audio.addEventListener(event,()=>{if(ac||isOpen())acousticAutoApply()});
  document.addEventListener('seyveo:audio-route',()=>{if(ac||isOpen())acousticAutoApply()});
