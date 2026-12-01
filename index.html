@@ -13163,6 +13163,8 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  // R29: the existing live Matter visualization leads the left workspace; conversation is on demand.
  const matterPanel=$('orb').closest('section');
  matterPanel.classList.add('sv-lab-matter-first');
+ const matterSignature=document.createElement('p');matterSignature.className='sv-lab-matter-signature';matterSignature.textContent='The Intelligence of Sound.';
+ $('orb').after(matterSignature);
  const liquidAmbient=document.createElement('div');liquidAmbient.className='sv-lab-liquid-ambient';liquidAmbient.setAttribute('aria-hidden','true');
  for(let i=0;i<3;i++)liquidAmbient.append(document.createElement('span'));
  labRoot.prepend(liquidAmbient);
@@ -13809,6 +13811,8 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  
  /* R79: one compact brand and help row inside the matter card. */
  .sv-lab-matter-first{position:relative!important;--sv-lab-help-inset:10px}
+ .sv-lab-matter-first .sv-lab-matter-signature{margin:8px 0 12px;padding:0;text-align:center;font:italic 400 12px/1.35 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:.045em;color:var(--muted);pointer-events:none}
+ @media(max-width:759px){.sv-lab-matter-first .sv-lab-matter-signature{font-size:11px;margin:6px 0 9px}}
  /* Car Sayvi: a local dark Liquid Sound stage; all other Lab cards stay light. */
  .sv-lab-responsive[data-environment=car] .sv-lab-matter-first{
   background:radial-gradient(ellipse at 50% 45%,#203f43 0%,#172b2e 38%,#142326 70%,#142023 100%)!important;
