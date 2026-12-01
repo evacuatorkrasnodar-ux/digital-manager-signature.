@@ -232,7 +232,7 @@
  let liquidGPU=null,liquidGPUAttempted=false;
  try{liquidContext=liquidCanvas?.getContext('2d',{alpha:true})||null}catch{}
  let liquidMode=true,liquidLast=0,liquidSize=0,liquidGradient=null,liquidPhase=0,liquidClock=-1;
- let liquidQuality=1,liquidSlowFrames=0,liquidAmbientLast=0,liquidRenderCost=0;
+ const liquidQuality=1;let liquidSlowFrames=0,liquidAmbientLast=0,liquidRenderCost=0;
  let liquidAutoReason="",liquidIdleMix=0,liquidIdleActive=false;
  const longAmbient=()=>Number.isFinite(audio?.duration)&&audio.duration>MAX_RHYTHM_SECONDS;
  // Adapt to actual display callbacks and render cost; never force extra GPU frames.
@@ -270,9 +270,9 @@
   liquidSlowFrames=overloaded?liquidSlowFrames+1:Math.max(0,liquidSlowFrames-1);
   if(liquidSlowFrames>=12){
    if(liquidFPS>20){
-    liquidFPS=liquidTiers[liquidTiers.indexOf(liquidFPS)-1];liquidFPSCeiling=liquidFPS;
-   }else if(liquidQuality>.64){liquidQuality=liquidQuality>.85?.8:.64}
-   else{fallBackLiquid("slow-render");return false}
+    liquidFPS=liquidTiers[liquidTiers.indexOf(liquidFPS)-1];
+   }
+   // Load may affect cadence only, never the material, backing resolution or renderer.
    liquidSlowFrames=0;liquidFastFrames=0;
   }else{
    const next=liquidTiers[liquidTiers.indexOf(liquidFPS)+1];
@@ -313,8 +313,8 @@
   markLiquidFrame(timestamp,idle?interval:liquidInterval());
   const cssSize=liquidCanvas.clientWidth;
   if(!cssSize)return;
-  const pixelRatio=liquidMobile?Math.min(window.devicePixelRatio||1,1.5):Math.max(1.75,Math.min(window.devicePixelRatio||1,2));
-  const pixels=Math.max(160,Math.min(Math.round((liquidMobile?540:850)*liquidQuality),Math.round(cssSize*pixelRatio*liquidQuality)));
+  // Use the same fixed full-quality backing as Sound Lab, independent of layout and reload timing.
+  const pixels=850;
   if(liquidSize!==pixels){liquidCanvas.width=liquidCanvas.height=pixels;liquidSize=pixels;liquidGradient=null}
   const playing=!audio.paused&&!audio.ended&&!reduce?.matches&&!longAmbient();
   if(playing&&timestamp-liveOutputLast>=33){
@@ -357,7 +357,7 @@
   // WebGL only. Unsupported/lost contexts use the original lightweight SVG.
   if(!liquidGPUAttempted){
    liquidGPUAttempted=true;
-   try{liquidGPU=window.SEYVEO_LIQUID_GL?.create(liquidMobile)||null}catch{liquidGPU=null}
+   try{liquidGPU=window.SEYVEO_LIQUID_GL?.create(false)||null}catch{liquidGPU=null}
   }
   if(liquidGPU){
    try{
