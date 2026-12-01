@@ -65,7 +65,7 @@
   if(ctx&&local&&gain)return true;
   try{
    ctx=new C();local=new w.Audio();local.preload='auto';local.playsInline=true;
-   gain=ctx.createGain();transportGain=ctx.createGain();node=ctx.createMediaElementSource(local);node.connect(gain);gain.connect(transportGain);studioBus=ctx.createGain();studioDry=ctx.createGain();studioWet=ctx.createGain();studioMix=ctx.createGain();studioDry.gain.value=1;studioWet.gain.value=0;transportGain.connect(studioBus);studioBus.connect(studioDry);studioDry.connect(studioMix);studioWet.connect(studioMix);studioMix.connect(ctx.destination);if(!needsGraph)local.volume=host.volume;
+   gain=ctx.createGain();transportGain=ctx.createGain();node=ctx.createMediaElementSource(local);node.connect(gain);gain.connect(transportGain);studioBus=ctx.createGain();studioDry=ctx.createGain();studioWet=ctx.createGain();studioMix=ctx.createGain();studioDry.gain.value=1;studioWet.gain.value=0;transportGain.connect(studioBus);studioBus.connect(studioDry);studioDry.connect(studioMix);studioWet.connect(studioMix);studioMix.connect(ctx.destination);if(!needsGraph)local.volume=1;
    // Give WebKit a document-owned media element for its media session.
    local.hidden=true;local.setAttribute('aria-hidden','true');local.setAttribute('playsinline','');host.parentNode.insertBefore(local,host.nextSibling);
    for(const name of events)local.addEventListener(name,()=>{if(routed)host.dispatchEvent(new w.Event(name))});
@@ -89,7 +89,7 @@
   wake();if(!routed)return false;
   raw.pause();raw.remove('src');raw.load();
   if(pos>0)local.addEventListener('loadedmetadata',()=>{if(routed&&local.getAttribute('src')===src)try{local.currentTime=Math.min(pos,Math.max(0,local.duration-.05))}catch{}},{once:true});
-  if(!needsGraph){local.volume=host.volume;gain.gain.value=1;transportGain.gain.value=1}local.src=src;emit();return routed;
+  if(!needsGraph){local.volume=1;gain.gain.value=host.volume;transportGain.gain.value=1}local.src=src;emit();return routed;
  }
  function assign(src){
   cancelReturn();nativeRestore=null;
@@ -115,7 +115,7 @@
   removeAttribute:{configurable:true,value:function(k){if(String(k).toLowerCase()==='src'){cancelReturn();nativeRestore=null}return routed&&String(k).toLowerCase()==='src'?local.removeAttribute(k):raw.remove(k)}}
  });
  try{Object.defineProperties(host,own)}catch{for(const k of Object.keys(own))try{delete host[k]}catch{}w.SEYVEO_MOBILE_AUDIO=Object.freeze({needsGraph,available:false,active:()=>false,diagnostics:()=>({reason:'bridge-install-failed'})});return}
- for(const name of events)host.addEventListener(name,e=>{if(routed&&e.isTrusted){if(name==='volumechange'&&!needsGraph&&local)local.volume=host.volume;e.stopImmediatePropagation()}},true);
+ for(const name of events)host.addEventListener(name,e=>{if(routed&&e.isTrusted){e.stopImmediatePropagation()}},true);
  // Preserve the graph when iOS keeps it running. Switch only on actual
  // context interruption, not just because the display was locked.
  function enterBackground(){cancelReturn();if(!ios||!d.hidden||!routed||ctx?.state==='running')return;backgroundTransfers++;directFallback('background-native')}
@@ -134,7 +134,7 @@
    const check=()=>{if(!valid())done(false);else if(condition())done(true)};
    local.addEventListener(event,check);timer=w.setTimeout(()=>done(false),1800);check();
   });
-  try{const p=gain.gain;p.cancelScheduledValues(ctx.currentTime);p.setValueAtTime(0,ctx.currentTime);transportGain.gain.cancelScheduledValues(ctx.currentTime);transportGain.gain.setValueAtTime(1,ctx.currentTime);if(!needsGraph)local.volume=host.volume;local.src=src;
+  try{const p=gain.gain;p.cancelScheduledValues(ctx.currentTime);p.setValueAtTime(0,ctx.currentTime);transportGain.gain.cancelScheduledValues(ctx.currentTime);transportGain.gain.setValueAtTime(1,ctx.currentTime);if(!needsGraph)local.volume=1;local.src=src;
    Promise.resolve(ctx.resume()).then(()=>wait('loadedmetadata',()=>local.readyState>=1)).then(()=>{
     if(!valid())throw Error('route changed');
     const pos=getRaw('currentTime');local.currentTime=Math.min(pos,Math.max(0,local.duration-.05));
@@ -143,7 +143,7 @@
     if(!valid()||ctx.state!=='running'||local.paused)throw Error('route changed');
     if(Math.abs(local.currentTime-getRaw('currentTime'))>.3)throw Error('route position mismatch');
     w.clearTimeout(watchdog);returnJob=null;routed=true;++routeEpoch;reason='web-audio';foregroundReturns++;
-    raw.pause();raw.remove('src');raw.load();if(!needsGraph){local.volume=host.volume;gain.gain.setValueAtTime(1,ctx.currentTime)}emit();
+    raw.pause();raw.remove('src');raw.load();if(!needsGraph){local.volume=1;gain.gain.setValueAtTime(host.volume,ctx.currentTime)}emit();
    }).catch(fail);
   }catch{fail()}
  }
@@ -235,9 +235,9 @@
   let deck,source,level;
   try{deck=new w.Audio();deck.preload='auto';level=ctx.createGain();level.gain.value=0;source=ctx.createMediaElementSource(deck);source.connect(level);level.connect(studioBus);secondary.set(deck,{source,level});return deck}catch{try{source?.disconnect();level?.disconnect()}catch{}return null}
  }
- function setTransport(value){if(!needsGraph)return false;if(!routed||!transportGain)return false;const p=transportGain.gain,t=ctx.currentTime;try{p.cancelScheduledValues(t);p.setValueAtTime(Math.max(0,Math.min(1,value)),t);return true}catch{return false}}
- function rampTransport(from,to,ms){if(!needsGraph)return false;if(!routed||!transportGain||ctx?.state!=='running')return false;const p=transportGain.gain,t=ctx.currentTime;try{p.cancelScheduledValues(t);p.setValueAtTime(Math.max(0,Math.min(1,from)),t);p.linearRampToValueAtTime(Math.max(0,Math.min(1,to)),t+ms/1000);return true}catch{return false}}
- function deckGain(deck,value){const entry=secondary.get(deck);if(!entry||ctx?.state!=='running')return false;entry.level.gain.value=Math.min(1,Math.max(0,value));return true}
+ function setTransport(value){if(!routed||!transportGain)return false;const p=transportGain.gain,t=ctx.currentTime;try{p.cancelScheduledValues(t);p.setValueAtTime(Math.max(0,Math.min(1,value)),t);return true}catch{return false}}
+ function rampTransport(from,to,ms){if(!routed||!transportGain||ctx?.state!=='running')return false;const p=transportGain.gain,t=ctx.currentTime;try{p.cancelScheduledValues(t);p.setValueAtTime(Math.max(0,Math.min(1,from)),t);p.linearRampToValueAtTime(Math.max(0,Math.min(1,to)),t+ms/1000);return true}catch{return false}}
+ function deckGain(deck,value){const entry=secondary.get(deck);if(!entry||ctx?.state!=='running')return false;const param=entry.level.gain,t=ctx.currentTime,target=Math.min(1,Math.max(0,value));try{param.cancelScheduledValues(t);param.setTargetAtTime(target,t,.006)}catch{param.value=target}return true}
  function releaseDeck(deck){const entry=secondary.get(deck);if(!entry)return;secondary.delete(deck);try{entry.source?.disconnect()}catch{}try{entry.level.disconnect()}catch{}}
  function requestStudio(){studioRequested=true;if(!setup())return false;if(!routed)recoverForeground();return true}
  function studioGraph(){return ctx&&studioBus?{context:ctx,input:studioBus}:null}
