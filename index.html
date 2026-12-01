@@ -15461,6 +15461,20 @@ function tick(t){
  #carLab.sv-lab-garage-is-3d .sv-lab-garage-stage-wrap #car3dFrame model-viewer{transform:none!important}
  #carLab .sv-live-model-ready[data-garage-mode=live] .sv-garage-live-overlay{top:50%!important;left:50%!important}
 
+ /* Signature matter composition: preserve canvas dimensions and rendering. */
+ :host .sv-lab-matter-first :is(.sv-lab-matter-brand,.sv-lab-liquid-brand) span:first-child{padding-left:0!important}
+ :host .sv-lab-matter-first :is(.sv-lab-matter-brand,.sv-lab-liquid-brand) span:last-child{padding-left:0!important}
+ :host .sv-lab-matter-first .sv-lab-matter-signature{position:relative;margin:-26px 0 10px!important;z-index:1}
+ :host .sv-lab-matter-first .meters{gap:12px;margin:0!important}
+ :host .sv-lab-responsive[data-environment] .sv-lab-matter-first .meter{padding:7px 9px!important;min-width:0;background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+ :host .sv-lab-matter-first .meter canvas{height:60px!important}
+ :host .sv-lab-matter-first .meter-label{font-size:10px;gap:4px}
+ @media(max-width:759px){
+  :host .sv-lab-matter-first .sv-lab-matter-signature{margin:-12px 0 7px!important}
+  :host .sv-lab-matter-first .meters{gap:8px}
+  :host .sv-lab-responsive[data-environment] .sv-lab-matter-first .meter{padding:5px 6px!important}
+  :host .sv-lab-matter-first .meter canvas{height:48px!important}
+ }
  /* Sayvi composer: dark glass, readable controls and natural multiline input. */
  :host .sv-lab-assistant-sheet .sv-lab-hero .sv-car-smart{
   display:flex;align-items:flex-end;gap:4px!important;min-height:52px;padding:3px!important;
