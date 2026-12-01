@@ -15427,18 +15427,26 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  function syncLabHeaderClearance(){
   const h=Math.ceil(labDockSlot.getBoundingClientRect().height),bottom=Math.ceil(bottomStack.getBoundingClientRect().height);
   if(h>0)labRoot.host.style.setProperty('--sv-lab-header-clearance',h+'px');if(bottom>0)labRoot.host.style.setProperty('--sv-lab-dock-clearance',(bottom+8)+'px');
-  const hostHeight=labRoot.host.clientHeight;
+  const hostHeight=labRoot.host.getBoundingClientRect().height;
   if(hostHeight>0&&h>0&&bottom>0){
    const work=Math.max(0,hostHeight-h-bottom-24);
    const host=labRoot.host;
    host.style.setProperty('--sv-lab-work-height',work+'px');
    host.toggleAttribute('data-sv-lab-compact-height',work<1050);
+   const width=host.getBoundingClientRect().width;
+   const clampSize=(v,min,max)=>Math.round(Math.min(max,Math.max(min,v)))+'px';
+   host.style.setProperty('--sv-fluid-orb',clampSize(Math.min(width*.23,work*.32),135,425));
+   host.style.setProperty('--sv-fluid-car',clampSize(Math.min(width*.24,work*.38),145,390));
+   host.style.setProperty('--sv-fluid-knob',clampSize(Math.min(width*.052,work*.073),42,96));
+   host.style.setProperty('--sv-fluid-plot',clampSize(work*.115,70,180));
+   host.style.setProperty('--sv-fluid-scope',clampSize(work*.17,85,220));
   }
   if(hostHeight>0&&h>0&&bottom>0){const usable=Math.max(0,hostHeight-h-bottom-16);const visual=Math.max(270,usable-168);const orb=Math.round(Math.min(300,Math.max(145,visual*.56)));const garage=Math.round(Math.min(280,Math.max(125,visual-orb)));labRoot.host.style.setProperty('--sv-lab-phone-available',usable+'px');labRoot.host.style.setProperty('--sv-lab-phone-orb',orb+'px');labRoot.host.style.setProperty('--sv-lab-phone-garage',garage+'px')}
   visibleLast=-Infinity;
  }
  if(typeof ResizeObserver==='function'){const headerObserver=new ResizeObserver(syncLabHeaderClearance);headerObserver.observe(labDockSlot);headerObserver.observe(bottomStack);headerObserver.observe(labRoot.host)}
- else window.addEventListener('resize',syncLabHeaderClearance,{passive:true});
+ window.addEventListener('resize',syncLabHeaderClearance,{passive:true});
+ window.visualViewport?.addEventListener('resize',syncLabHeaderClearance,{passive:true});
  requestAnimationFrame(syncLabHeaderClearance);
 
 
@@ -16437,7 +16445,26 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   background:rgba(207,239,250,.10)!important;box-shadow:none!important;
  }
  :host .sv-lab-liquid-ambient::after{content:none!important;display:none!important}
+ @media(min-width:760px){
+  :host .sv-lab-responsive .sv-lab-column-assistant>.sv-lab-matter-first #orb{height:var(--sv-fluid-orb,260px)!important;width:100%!important}
+  :host .sv-lab-responsive .sv-lab-column #carLab.sv-lab-garage-is-3d .sv-lab-garage-stage-wrap{--sv-garage-scene-height:var(--sv-fluid-car,260px)!important}
+  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq:not([hidden]){--sv-eq-knob-size:var(--sv-fluid-knob,60px)!important;--sv-eq-plot-height:var(--sv-fluid-plot,100px)!important}
+  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq:not([hidden])>#bands .knob{width:min(var(--sv-fluid-knob,60px),100%)!important}
+  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq:not([hidden])>#eqPlot{height:var(--sv-fluid-plot,100px)!important;min-height:var(--sv-fluid-plot,100px)!important;flex:0 0 var(--sv-fluid-plot,100px)!important}
+  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-monitor>.sv-signature-analysis:not([hidden]) #scope{height:var(--sv-fluid-scope,140px)!important;min-height:var(--sv-fluid-scope,140px)!important;flex:0 0 var(--sv-fluid-scope,140px)!important}
+ }
  `;labRoot.append(workspaceFitStyle);
+ // Bind the actual surfaces directly, rather than relying on competing legacy CSS rules.
+ const clearBacking=(element)=>{for(const [property,value] of Object.entries({'background':'transparent','background-image':'none','box-shadow':'none','backdrop-filter':'none','-webkit-backdrop-filter':'none'}))element.style.setProperty(property,value,'important')};
+ for(const element of [bottomStack,bottomDockRow,labTop,labTransport,transportRow,settingsDock])clearBacking(element);
+ for(const capsule of [labTransport,settingsDock]){capsule.style.setProperty('border','1px solid rgba(220,237,245,.18)','important');capsule.style.setProperty('box-shadow','inset 0 1px 0 rgba(255,255,255,.075)','important')}
+ const workspaceHost=labRoot.host;
+ workspaceHost.style.setProperty('min-height','0','important');
+ workspaceHost.style.setProperty('height','100%','important');
+ workspaceHost.style.setProperty('overflow','hidden','important');
+ workspaceHost.dataset.svLabBuild='20261201-fluid-clear';
+ labBrand.title='Sound Lab · 20261201-fluid-clear';
+ syncLabHeaderClearance();
  // Signature Glass: explicitly register real surfaces, never the canvas, 3D model or floating docks.
  for(const panel of [matterPanel,analyserPanel,memoryPanel,livePanel,roomPanel,environmentStage,labCar,labMaster,spatialPanel,resonancePanel,profileSection,eqSection])panel.classList.add('sv-signature-glass-panel');
  analyserPanel.classList.add('sv-signature-analysis');memoryPanel.classList.add('sv-signature-memory');
