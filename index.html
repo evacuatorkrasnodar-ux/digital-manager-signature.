@@ -16108,9 +16108,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  "@media(min-width:850px){:host .sv-lab-column section.eq .sv-lab-acoustic-auto small{min-height:1.35em}:host .sv-lab-column section.eq .sv-lab-improvement-row small{min-height:2.7em}}",
  "@media(max-width:420px){:host .sv-lab-column section.eq #bands .band{padding-bottom:6px!important}}"
 ,
- ":host([data-sv-lab-setting=eq]) .sv-lab-scroll{margin-bottom:var(--sv-lab-dock-clearance)!important;scroll-padding-bottom:12px!important}",
- ":host([data-sv-lab-setting=eq]) .sv-lab-responsive{padding-bottom:12px!important}",
- ":host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column{padding-bottom:12px!important;scroll-padding-bottom:12px!important}",
+ ":host([data-sv-lab-setting=eq]) .sv-lab-scroll{margin-bottom:0!important;scroll-padding-bottom:calc(var(--sv-lab-dock-clearance) + 12px)!important}",
+ ":host([data-sv-lab-setting=eq]) .sv-lab-responsive{padding-bottom:calc(var(--sv-lab-dock-clearance) + 12px)!important}",
+ ":host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column{padding-bottom:0!important;scroll-padding-bottom:calc(var(--sv-lab-dock-clearance) + 12px)!important}",
  ":host .sv-lab-column section.eq .sv-lab-acoustic-auto,:host .sv-lab-column section.eq .sv-lab-eq-live{padding-block:3px!important}",
  ":host .sv-lab-column section.eq .sv-lab-improvement-row small,:host .sv-lab-column section.eq .sv-lab-acoustic-auto small{min-height:1.35em!important}",
  ":host .sv-lab-column section.eq .sv-lab-eq-live small{height:2.7em;min-height:2.7em!important;overflow:hidden}",
@@ -16150,6 +16150,11 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  "@media(max-width:420px){:host .sv-lab-column section.eq #bands .knob .needle:before{width:2.5px!important;left:calc(50% - 1.25px)!important}:host .sv-lab-column section.eq #bands .band{border-color:rgba(195,222,247,.22)!important}}",
  ":host .sv-lab-column section.eq #bands .band output .sv-lab-db-unit{color:#f3f7ff!important;font-weight:inherit;white-space:pre}",
  ":host .sv-lab-column section.eq #bands .knob .sv-dial-ticks:before{content:'';position:absolute;top:0;left:calc(50% - 1px);width:2px;height:12%;border-radius:2px;background:#dffaff;box-shadow:0 0 3px #a5eaff;pointer-events:none}"
+,
+ // Floating capsules: no reserved opaque strip behind the transport or settings dock.
+ ":host .sv-lab-bottom-stack,:host .sv-lab-bottom-stack>.sv-lab-bottom-dock-row,:host .sv-lab-bottom-stack>.sv-lab-top.sv-lab-header-player.sv-lab-bottom-player{background:none!important;background-image:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}",
+ "@media(min-width:1180px) and (min-height:640px){:host([data-sv-lab-setting=eq]) .sv-lab-responsive{padding-bottom:0!important}:host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column{padding-bottom:calc(var(--sv-lab-dock-clearance) + 12px)!important}}",
+ "@media(horizontal-viewport-segments:2),(horizontal-viewport-segments:3){:host([data-sv-lab-setting=eq]) .sv-lab-responsive{padding-bottom:calc(var(--sv-lab-dock-clearance) + 12px)!important}:host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column{padding-bottom:0!important}}"
  ].join('\n');labRoot.append(autoStyle);acousticAutoApply(true);
  // Audio events also work when the studio window is closed; no extra analyser or animation.
  for(const event of ['timeupdate','volumechange','play','pause'])audio.addEventListener(event,()=>{if(ac||isOpen())acousticAutoApply()});
