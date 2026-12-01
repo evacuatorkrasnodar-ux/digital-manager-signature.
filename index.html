@@ -17055,9 +17055,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261201-parametric-eq-signature-v77';
- document.documentElement.dataset.svSoundLabBuild='20261201-parametric-eq-signature-v77';
- labBrand.title='Sound Lab · V77 · Parametric EQ Signature';
+ labRoot.host.dataset.svLabBuild='20261201-parametric-eq-signature-v78';
+ document.documentElement.dataset.svSoundLabBuild='20261201-parametric-eq-signature-v78';
+ labBrand.title='Sound Lab · V78 · Parametric EQ Signature';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
@@ -17896,6 +17896,40 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-peq-active .sv-peq-control-row>.sv-peq-types>button{border-radius:clamp(12px,1.15cqw,23px)!important}
  :host .sv-peq-active .sv-peq-control-row>.sv-peq-types>button>svg{width:clamp(25px,3.3cqw,65px)!important;height:clamp(20px,2.65cqw,52px)!important}
  }
+
+ /* V78 · integrate parametric console with existing Signature glass design tokens.
+    Paint only: do not override geometry, responsive layout, controls or audio. */
+ :host .sv-peq-active .sv-peq-editor>.sv-peq-control-row{
+ background:var(--sv-signature-glass)!important;
+ border-color:var(--sv-signature-glass-edge)!important;
+ box-shadow:var(--sv-signature-glass-inset)!important;
+ }
+ :host .sv-peq-active .sv-peq-control-row>.sv-peq-info,
+ :host .sv-peq-active .sv-peq-control-row>.sv-peq-types,
+ :host .sv-peq-active .sv-peq-parameters>.sv-peq-field{
+ border-color:var(--sv-signature-tile-edge)!important;
+ }
+ :host .sv-peq-active .sv-peq-info select,
+ :host .sv-peq-active .sv-peq-control-row>.sv-peq-types>button{
+ background:var(--sv-signature-tile)!important;
+ border-color:var(--sv-signature-tile-edge)!important;
+ box-shadow:inset 0 1px 0 rgba(230,246,255,.065)!important;
+ }
+ :host .sv-peq-active .sv-peq-control-row>.sv-peq-types>button[aria-pressed=true]{
+ background:linear-gradient(155deg,rgba(118,201,246,.19),rgba(47,113,179,.12))!important;
+ border-color:rgba(143,216,255,.68)!important;
+ box-shadow:inset 0 2px 4px rgba(0,9,20,.36),inset 0 -1px 1px rgba(232,249,255,.19),0 0 5px rgba(67,170,255,.19)!important;
+ }
+ :host .sv-peq-active .sv-peq-control-row>.sv-peq-types>button:active{
+ box-shadow:inset 0 3px 6px rgba(0,9,20,.43),inset 0 -1px 1px rgba(232,249,255,.20)!important;
+ }
+ :host .sv-peq-active .sv-peq-field>.sv-peq-dial,
+ :host .sv-peq-active .sv-peq-field:nth-child(2)>.sv-peq-dial{
+ box-shadow:0 0 0 2px #07111f,0 0 0 5px rgba(94,121,161,.19),0 5px 9px rgba(0,5,14,.45),0 -2px 7px rgba(71,158,240,.15);
+ }
+ :host .sv-peq-active .sv-peq-light-ring .sv-peq-ring-halo{opacity:calc(var(--peq-ring-visible,0) * .52)}
+ :host .sv-peq-active .sv-peq-light-ring .sv-peq-top-halo{opacity:.48}
+ :host .sv-peq-active .sv-peq-filter-preview svg{filter:drop-shadow(0 0 3px rgba(65,207,255,.5))}
   `;labRoot.append(style);paramUi={sync,paint};setMode('parametric',tab);eqSection.classList.add('sv-peq-companion');eqH.textContent='Частотные регуляторы';eqKicker.textContent='02 / УПРАВЛЕНИЕ';eqMeta.textContent='10 полос · общий EQ';eqHelpButton.setAttribute('aria-label','Как работают частотные регуляторы');studioReset.textContent='Весь звук';
  }
 
