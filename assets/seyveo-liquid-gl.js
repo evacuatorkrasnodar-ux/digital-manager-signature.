@@ -1,6 +1,6 @@
 /* SEYVEO Liquid Sound V94 · audio-driven living silk, quiet ground reflection · WebGL 1. */
 (()=>{'use strict';
-window.SEYVEO_LIQUID_GL={create(mobile){
+window.SEYVEO_LIQUID_GL={create(mobile,resolvedLab=false){
  const canvas=document.createElement('canvas');
  const gl=canvas.getContext('webgl',{alpha:true,antialias:true,depth:false,stencil:false,premultipliedAlpha:true,preserveDrawingBuffer:true,powerPreference:'low-power'});
  if(!gl)return null;
@@ -196,7 +196,7 @@ void main(){
  vUV=vec2(x,v);
 }
 `;
- const fs=(surfaceDots?'#extension GL_OES_standard_derivatives : enable\n#define SURFACE_DOTS 1\n':'')+`precision mediump float;
+ const fs=(surfaceDots?'#extension GL_OES_standard_derivatives : enable\n#define SURFACE_DOTS 1\n':'')+(resolvedLab?'#define RESOLVED_LAB_PARTICLES 1\n':'')+`precision mediump float;
 uniform mediump float uKind,uMode,uInside,uLightPlayer; uniform mediump vec4 uMusic,uSpectrumA,uSpectrumB; varying mediump vec2 vUV; varying mediump float vLight,vSheen;
 float peak(float a,float c,float w){return exp(-(1.0-cos(a-c))/(w*w));}
 float gauss(float x,float w){float q=x/w;return exp(-q*q);}
@@ -299,6 +299,11 @@ void main(){
    alpha=(uMode<.5?(.020+.46*foldLight+.56*hem+.57*join):(.46+.49*foldLight+.40*hem))*taper;
   }
   if(uMode>.5&&uMode<1.5){float d=length(gl_PointCoord-.5);alpha*=exp(-d*d*5.2)*(1.0-smoothstep(.24,.50,d));}
+#ifdef RESOLVED_LAB_PARTICLES
+  // Preserve the contour and central fold; make the outer volume particle-led.
+  if(uMode<.5&&(uKind<2.5||uKind>3.5))alpha*=.72;
+  if(uMode>.5&&uMode<1.5){float core=1.0-smoothstep(.08,.38,length(gl_PointCoord-.5));col=mix(col,vec3(.86,1.0,.98),core*.62);alpha*=1.22;}
+#endif
   // Subtle individual silk filaments, confined to the turning central fold.
   if(uMode>1.5&&uMode<2.5){float taper=pow(max(0.0,sin(3.14159265*(x+1.0)*.5)),.55);col=mix(vec3(.015,.74,.77),vec3(.55,1.0,.97),pow(v,2.0));alpha=(.025+.085*middleLight+.07*pow(v,5.0))*taper*(1.0-.65*smoothstep(.70,.90,x));}
 #ifdef SURFACE_DOTS
@@ -314,16 +319,29 @@ void main(){
    highp vec2 density=vec2(ribbon?114.0:uKind<2.5?116.0:106.0,ribbon?40.0:uKind<2.5?48.0:42.0);
    // At the compact car-player size use a resolved, airy dot lattice, not subpixel mesh.
    density=mix(density,vec2(ribbon?76.0:72.0,ribbon?30.0:34.0),uLightPlayer);
+#ifdef RESOLVED_LAB_PARTICLES
+   density=vec2(ribbon?70.0:uKind<2.5?72.0:66.0,ribbon?24.0:uKind<2.5?29.0:26.0);
+#endif
    highp vec2 cells=uv*density+.5;
    highp vec2 aa=max(fwidth(cells),vec2(.001));
    highp vec2 core=(ribbon?vec2(.12,.22):vec2(.13))*(1.0+.12*uLightPlayer);
+#ifdef RESOLVED_LAB_PARTICLES
+   core=ribbon?vec2(.15,.21):vec2(.16);
+#endif
    highp vec2 coverage=clamp((pulseIntegral(cells+aa*.5,core)-pulseIntegral(cells-aa*.5,core))/aa,0.0,1.0);
    highp float dotMask=coverage.x*coverage.y;
    highp float filament=ribbon?coverage.x*(.08+.17*sin(3.14159265*w))*(1.0-.65*smoothstep(.82,.99,u)):0.0;
    highp float mask=max(dotMask,filament);
    highp float mean=(ribbon?.1056:.0676)*pow(1.0+.12*uLightPlayer,2.0);
    highp float resolved=1.0-smoothstep(.85,1.65,max(aa.x,aa.y));
+#ifdef RESOLVED_LAB_PARTICLES
+   mean=ribbon?.08:.055;
+   resolved=1.0-smoothstep(1.0,1.9,max(aa.x,aa.y));
+   alpha*=mix(mean,clamp(mask*1.65,0.0,1.0),resolved);
+   col=mix(col,vec3(.86,1.0,.98),clamp(dotMask*1.9,0.0,1.0)*.62);
+#else
    alpha*=mix(mean,mask,resolved);
+#endif
   }
 #endif
  }
