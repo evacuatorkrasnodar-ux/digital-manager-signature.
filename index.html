@@ -16054,6 +16054,18 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  ":host #bands .knob .sv-dial-ticks:after{content:\"\";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from var(--sv-guide-start,0deg),#65e4ff 0deg var(--sv-guide-span,0deg),transparent var(--sv-guide-span,0deg) 360deg);opacity:var(--sv-guide-opacity,0)}",
  ":host #bands .knob .needle:before,:host #masterDials .knob .needle:before{top:13%!important;height:19%!important;width:2.5px!important;left:calc(50% - 1.25px)!important}",
  "@media(max-width:420px){:host .sv-lab-column section.eq #bands .band label{font-size:10px!important}:host .sv-lab-column section.eq .sv-lab-eq-head:before{height:65px;opacity:.72}}"
+,
+ ":host .sv-lab-column section.eq .sv-lab-source-intelligence[open]{border-radius:16px!important;padding:10px 12px!important;background:linear-gradient(155deg,rgba(235,247,255,.065),rgba(235,247,255,.025))!important}",
+ ":host .sv-lab-column section.eq .sv-lab-source-intelligence[open]>summary{padding:0 0 7px;border-bottom:1px solid rgba(220,237,245,.13);font-weight:550!important}",
+ ":host .sv-lab-column section.eq .sv-lab-source-intelligence[open]>div{line-height:1.55;overflow-wrap:anywhere}",
+ ":host .sv-lab-scroll{scroll-padding-bottom:calc(var(--sv-lab-dock-clearance) + 12px)!important}",
+ "@media(max-width:1179px),(max-height:639px){:host .sv-lab-responsive{padding-bottom:calc(var(--sv-lab-dock-clearance) + 24px)!important}}",
+ "@media(min-width:1180px) and (min-height:640px){:host .sv-lab-responsive .sv-lab-column{padding-bottom:calc(var(--sv-lab-dock-clearance) + 16px)!important;scroll-padding-bottom:calc(var(--sv-lab-dock-clearance) + 12px)!important}}",
+ "@media(horizontal-viewport-segments:2),(horizontal-viewport-segments:3){:host .sv-lab-responsive{padding-bottom:calc(var(--sv-lab-dock-clearance) + 24px)!important}:host .sv-lab-responsive .sv-lab-column{padding-bottom:0!important}}",
+ ":host #bands .knob .sv-dial-ticks:after{filter:none;opacity:0}",
+ ":host #bands .knob .sv-dial-arc{background:conic-gradient(from var(--arc-start,0deg),#7eeaff 0deg var(--arc-span,0deg),transparent var(--arc-span,0deg) 360deg);-webkit-mask-image:radial-gradient(circle closest-side,transparent 0 80%,#000 81% 87%,transparent 88%);mask-image:radial-gradient(circle closest-side,transparent 0 80%,#000 81% 87%,transparent 88%)}",
+ ":host #bands .knob{box-shadow:0 0 10px rgba(111,209,244,.12)!important}",
+ ":host #bands .knob .needle:before{box-shadow:0 0 3px #fff,0 0 9px #67e7ff!important}"
  ].join('\n');labRoot.append(autoStyle);acousticAutoApply(true);
  // Audio events also work when the studio window is closed; no extra analyser or animation.
  for(const event of ['timeupdate','volumechange','play','pause'])audio.addEventListener(event,()=>{if(ac||isOpen())acousticAutoApply()});
