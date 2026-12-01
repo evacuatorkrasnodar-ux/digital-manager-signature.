@@ -16508,7 +16508,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  }
  /* The 3D canvas continues under the existing transparent control row.
     Fade the very last pixels of the canvas only, not the card or controls. */
- :host #carLab.sv-lab-garage-is-3d :is(#car3dPanel,.sv-lab-garage-stage-wrap){overflow:visible!important}
+ :host #carLab.sv-lab-garage-is-3d :is(.car-layout,#car3dPanel,.sv-lab-garage-stage-wrap){overflow:visible!important;clip-path:none!important;contain:none!important}
+ :host #carLab.sv-lab-garage-is-3d .sv-lab-garage-stage-wrap{position:relative!important;z-index:1!important}
  :host #carLab.sv-lab-garage-is-3d .sv-lab-garage-stage-wrap[data-garage-mode=3d] #car3dFrame{
   position:absolute!important;inset:0 0 calc(-1 * var(--sv-showroom-underlay,76px)) 0!important;
   width:100%!important;height:calc(100% + var(--sv-showroom-underlay,76px))!important;max-height:none!important;
@@ -16532,25 +16533,39 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  @media(prefers-reduced-motion:reduce){:host .sv-lab-dock-slot.sv-lab-top-environment .sv-lab-env-modes>.sv-lab-env-mode,
  :host .sv-lab-rebuilt-docks .sv-lab-rebuilt-dock-row>.sv-lab-settings-dock>.sv-lab-setting-tab{transition:none!important}}
  `;labRoot.append(rebuiltDockStyle);
- // Measure only on layout changes; preserve the stage and control-row footprints.
+ // Keep the real WebGL viewport continuous to the control row, not the old stage edge.
+ let showroomLayoutFrame=0;
+ const showroomFrameProps=['position','top','right','bottom','left','width','height','min-height','max-height','overflow','background','background-image','border','border-radius','box-shadow','mask-image','-webkit-mask-image'];
  function syncShowroomUnderlay(){
+  const frame=$('car3dFrame');
+  if(carView!=='3d'){
+   for(const prop of showroomFrameProps)frame.style.removeProperty(prop);
+   garageStageWrap.style.removeProperty('--sv-showroom-underlay');
+   return;
+  }
   const stage=garageStageWrap.getBoundingClientRect(),row=garageHeader.getBoundingClientRect(),card=labCar.getBoundingClientRect();
   if(!stage.height||!row.height||!card.height)return;
-  const extra=Math.max(0,Math.min(120,Math.round(Math.min(row.bottom+8,card.bottom-2)-stage.bottom)));
-  const value=extra+'px';
-  if(garageStageWrap.style.getPropertyValue('--sv-showroom-underlay')!==value)garageStageWrap.style.setProperty('--sv-showroom-underlay',value);
+  // Use the actual bottom of the controls (not the old CSS percentage height).
+  const height=Math.ceil(Math.max(stage.height,Math.min(row.bottom+5,card.bottom-2)-stage.top));
+  const mask='linear-gradient(to bottom, #000 0%, #000 calc(100% - 24px), transparent 100%)';
+  const values={position:'absolute',top:'0px',right:'0px',bottom:'auto',left:'0px',width:'100%',height:height+'px','min-height':'0px','max-height':'none',overflow:'visible',background:'transparent','background-image':'none',border:'0px','border-radius':'0px','box-shadow':'none','mask-image':mask,'-webkit-mask-image':mask};
+  for(const [prop,value] of Object.entries(values)){if(frame.style.getPropertyValue(prop)!==value||frame.style.getPropertyPriority(prop)!=='important')frame.style.setProperty(prop,value,'important')}
+  const extra=Math.max(0,height-Math.round(stage.height))+'px';
+  garageStageWrap.style.setProperty('--sv-showroom-underlay',extra);
  }
- if(typeof ResizeObserver==='function'){const showroomObserver=new ResizeObserver(syncShowroomUnderlay);for(const node of [garageStageWrap,garageHeader,labCar])showroomObserver.observe(node)}
- window.addEventListener('resize',syncShowroomUnderlay,{passive:true});
- syncShowroomUnderlay();
+ function queueShowroomUnderlay(){cancelAnimationFrame(showroomLayoutFrame);showroomLayoutFrame=requestAnimationFrame(syncShowroomUnderlay)}
+ if(typeof ResizeObserver==='function'){const showroomObserver=new ResizeObserver(queueShowroomUnderlay);for(const node of [garageStageWrap,garageHeader,labCar])showroomObserver.observe(node)}
+ new MutationObserver(queueShowroomUnderlay).observe(garageStageWrap,{attributes:true,attributeFilter:['data-garage-mode']});
+ window.addEventListener('resize',queueShowroomUnderlay,{passive:true});
+ queueShowroomUnderlay();
 
  const workspaceHost=labRoot.host;
  workspaceHost.style.setProperty('min-height','0','important');
  workspaceHost.style.setProperty('height','100%','important');
  workspaceHost.style.setProperty('overflow','hidden','important');
  workspaceHost.style.setProperty('background','transparent','important');
- workspaceHost.dataset.svLabBuild='20261201-through-glass';
- labBrand.title='Sound Lab · 20261201-through-glass';
+ workspaceHost.dataset.svLabBuild='20261201-garage-continuous-v2';
+ labBrand.title='Sound Lab · 20261201-garage-continuous-v2';
  syncLabHeaderClearance();
  // Signature Glass: explicitly register real surfaces, never the canvas, 3D model or floating docks.
  for(const panel of [matterPanel,analyserPanel,memoryPanel,livePanel,roomPanel,environmentStage,labCar,labMaster,spatialPanel,resonancePanel,profileSection,eqSection])panel.classList.add('sv-signature-glass-panel');
