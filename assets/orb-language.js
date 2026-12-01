@@ -9,6 +9,7 @@
  const home=document.getElementById('homePage');
  const musicPage=document.getElementById('sayviMusicPage');
  const audio=document.getElementById('sayviMusicAudio');
+ const studioOpen=()=>document.getElementById('svSoundLabDialog')?.open===true;
  if(!orb||!signal||!home)return;
  const path={
    mail:'<rect x="23" y="30" width="54" height="40" rx="5"/><path d="m25 34 23.5 19q1.5 1.3 3 0L75 34"/>',
@@ -34,7 +35,7 @@
  function available(){
   // The ONE sphere travels to Music. Do not turn off its visual language
   // just because the Home DOM is hidden while the same sphere is reparented.
-  return !document.hidden&&(!home.hidden||musicPage?.hidden===false)
+  return !studioOpen()&&!document.hidden&&(!home.hidden||musicPage?.hidden===false)
    &&!document.documentElement.classList.contains('seyveo-conversation');
  }
  function protectedState(){
@@ -237,8 +238,8 @@
  const longAmbient=()=>Number.isFinite(audio?.duration)&&audio.duration>MAX_RHYTHM_SECONDS;
  // Adapt to actual display callbacks and render cost; never force extra GPU frames.
  const liquidCores=navigator.hardwareConcurrency||4;
- const liquidTiers=[20,30,60,90,120,144,165,180,200,240];
- let liquidFPS=liquidCores>=6?60:30,liquidFPSCeiling=240,liquidFastFrames=0;
+ const liquidTiers=[20,30,60];
+ let liquidFPS=liquidCores>=6?60:30,liquidFPSCeiling=60,liquidFastFrames=0;
  let liquidRafLast=0,liquidRefreshMs=0,liquidRefreshSamples=0;
  let liquidNext=0,liquidScheduledInterval=0;
  function observeLiquidRefresh(timestamp){
@@ -277,7 +278,7 @@
   }else{
    const next=liquidTiers[liquidTiers.indexOf(liquidFPS)+1];
    // Promote only when the browser actually supplies fast callbacks and the
-   // next tier has spare render time, up to 240 FPS on supported displays.
+   // next tier has spare render time, up to 60 FPS on supported displays.
    const canPromote=musicPage?.dataset.liquidRhythm==='audio'&&next&&next<=liquidFPSCeiling&&
     liquidRefreshSamples>=30&&liquidRefreshMs<=1000/next*1.09&&
     dt<=Math.max(interval*1.65,interval+liquidRefreshMs*.85)&&liquidRenderCost<1000/next*.55;
@@ -289,7 +290,7 @@
  }
  const liquidEnergy=new Float32Array(3);
  const liquidMobile=window.matchMedia?.('(max-width: 600px)').matches||((navigator.hardwareConcurrency||8)<=4);
- function liquidVisible(){return !musicPage?.classList.contains('sv-music-radio-player')&&!!liquidContext&&liquidMode&&!!audio&&!document.hidden&&location.hash==='#sayvi-music'&&musicPage?.dataset.musicView==='player'&&!musicPage.hidden&&visibleScenes.get(playerScene)!==false&&!musicPage.classList.contains('sv-karaoke-active')&&!playerStage?.classList.contains('has-artwork')}
+ function liquidVisible(){return !studioOpen()&&!musicPage?.classList.contains('sv-music-radio-player')&&!!liquidContext&&liquidMode&&!!audio&&!document.hidden&&location.hash==='#sayvi-music'&&musicPage?.dataset.musicView==='player'&&!musicPage.hidden&&visibleScenes.get(playerScene)!==false&&!musicPage.classList.contains('sv-karaoke-active')&&!playerStage?.classList.contains('has-artwork')}
  // Long compilations use the same low-rate internal cloth deformation as idle.
  // Do not decode a whole compilation or scale the glass canvas.
  function liquidResting(){return liquidVisible()&&!reduce?.matches&&(audio.paused||audio.ended||longAmbient())&&!audio.error}
@@ -388,12 +389,13 @@
  window.addEventListener('pagehide',releaseLiquid);
  syncLiquidMode();
  function sceneTarget(){
+  if(studioOpen())return null;
   if(musicPage?.dataset.musicView==='home')return homeScene;
   if(musicPage?.dataset.musicView==='player'&&!musicPage.classList.contains('sv-karaoke-active')&&!playerStage?.classList.contains('has-artwork'))return playerScene;
   return null;
  }
  function sceneAllowed(){
-  return !!scene&&!!audio&&!document.hidden&&!musicPage.hidden&&
+  return !studioOpen()&&!!scene&&!!audio&&!document.hidden&&!musicPage.hidden&&
    scene===sceneTarget()&&location.hash==='#sayvi-music'&&
    visibleScenes.get(scene)!==false&&!audio.paused&&!audio.ended&&!audio.error&&!sceneWaiting&&!audio.seeking&&audio.readyState>=2;
  }
@@ -499,6 +501,7 @@
  if((homeScene||playerScene)&&audio){
   for(const name of ['waiting','seeking','emptied','error'])audio.addEventListener(name,()=>{sceneWaiting=true;sceneAudioTime=-1;syncScene()});
   audio.addEventListener('timeupdate',()=>{
+   if(studioOpen())return;
    const t=audio.currentTime,advancing=sceneAudioTime>=0&&t>sceneAudioTime+.015;
    sceneAudioTime=t;
    if(advancing&&!audio.paused&&!audio.ended&&!audio.seeking&&audio.readyState>=2&&(sceneWaiting||(!sceneFrame&&!longAmbient()))){sceneWaiting=false;syncScene()}
@@ -665,5 +668,11 @@
  for(const name of ['playing','pause','ended','error','emptied'])audio?.addEventListener(name,syncHomeMatter);
  window.addEventListener('pagehide',()=>{clearTimeout(homeFogRelease);homeFogRelease=0;orb.classList.remove('sv-home-radio-fog');releaseHomeMatter()});
  if(reduce?.addEventListener)reduce.addEventListener('change',syncHomeMatter);else reduce?.addListener?.(syncHomeMatter);
+ function observeStudioVisibility(){
+  const dialog=document.getElementById('svSoundLabDialog');if(!dialog)return;
+  const refresh=()=>{document.documentElement.classList.toggle('sv-studio-foreground',dialog.open);syncScene();sync();syncHomeMatter()};
+  new MutationObserver(refresh).observe(dialog,{attributes:true,attributeFilter:['open']});refresh();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',observeStudioVisibility,{once:true});else observeStudioVisibility();
  sync();syncScene();syncHomeMatter();
 })();
