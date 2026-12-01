@@ -16687,8 +16687,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  workspaceHost.style.setProperty('height','100%','important');
  workspaceHost.style.setProperty('overflow','hidden','important');
  workspaceHost.style.setProperty('background','transparent','important');
- workspaceHost.dataset.svLabBuild='20261201-garage-inner-surface-v19';
- labBrand.title='Sound Lab · 20261201-garage-inner-surface-v19';
+ workspaceHost.dataset.svLabBuild='20261201-garage-full-card-v20';
+ labBrand.title='Sound Lab · 20261201-garage-full-card-v20';
  syncLabHeaderClearance();
  // Clean rebuild baseline: the legacy garage remains inert for shared acoustic/storage references.
  // Do not mount a WebGL viewer, run arrival animation or display any garage surface.
@@ -16713,12 +16713,12 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host{display:block;color:var(--ink,#e7f0f3);font:inherit;min-width:0}
  :host([hidden]){display:none!important}
  *,*::before,*::after{box-sizing:border-box}
- .card{border:1px solid rgba(220,234,250,.22);border-radius:20px;padding:10px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;background:transparent}
+ .card{position:relative;isolation:isolate;overflow:hidden;border:1px solid rgba(220,234,250,.22);border-radius:20px;padding:10px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;background:transparent}
  .stage,.viewport,model-viewer{background:none!important;border:0!important;border-radius:0!important;outline:0!important;box-shadow:none!important;filter:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
  model-viewer:focus,model-viewer:focus-within{outline:0!important;box-shadow:none!important}
  .card::before,.card::after,.stage::before,.stage::after,.viewport::before,.viewport::after{content:none!important;display:none!important}
- .stage{height:var(--sv-fluid-car,260px);min-height:160px;position:relative;min-width:0;overflow:hidden;background:transparent}
- .viewport{position:absolute;inset:44px 0 0;overflow:hidden;background:transparent}
+ .stage{height:var(--sv-fluid-car,260px);min-height:160px;position:relative;min-width:0;pointer-events:none;background:transparent}
+ .viewport{position:absolute;inset:0;z-index:0;overflow:hidden;background:transparent}
  model-viewer{display:block;width:100%;height:100%;background:none!important;--poster-color:transparent;--progress-mask:transparent;--progress-bar-color:transparent;--progress-bar-height:0px;--poster-image:none}
  .viewport[data-test-hidden]{visibility:hidden!important}
  .surface-test{font-size:10px;line-height:1.2;color:var(--muted,#a9bec6);pointer-events:auto;min-height:44px;padding:0 5px;flex-shrink:0}
@@ -16730,7 +16730,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  button:focus-visible{outline:2px solid #a4e7ef;outline-offset:2px}
  .pick{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;pointer-events:auto}
  svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
- .controls{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;padding:0 0 2px;background:transparent}
+ .controls{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;padding:0 0 2px;background:transparent;pointer-events:none}
+ .controls button{pointer-events:auto}
  .segment{display:flex;flex:1 1 98px;max-width:160px;border:1px solid rgba(220,234,250,.24);border-radius:999px;padding:2px;min-width:88px}
  .segment button{flex:1 1 0;min-width:0;border-radius:999px;font-size:12px;min-height:40px}
  .segment button[aria-pressed=true]{background:rgba(195,229,245,.14);box-shadow:inset 0 2px 4px rgba(0,9,20,.25);color:#c3f6fa;font-weight:600}
@@ -16743,9 +16744,10 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  @media(max-width:420px){.card{padding:7px;gap:4px}.controls{gap:2px}.action{flex-basis:48px;font-size:9px}.segment{max-width:125px}}
  </style>
  <div class="card">
+  <div class="viewport"></div>
   <div class="stage">
-   <div class="heading"><span class="name">Мой гараж</span><button class="surface-test" type="button" aria-pressed="false" title="Временно скрыть только WebGL-холст для проверки фона">V19 · фон</button><button class="pick" aria-label="Мои автомобили" title="Мои автомобили"><svg viewBox="0 0 24 24"><path d="M3 11l2-5h14l2 5v8h-3v-2H6v2H3zM3 12h18M6 14h2m8 0h2"/></svg></button></div>
-   <div class="viewport"></div><div class="status">Загрузка гаража…</div>
+   <div class="heading"><span class="name">Мой гараж</span><button class="surface-test" type="button" aria-pressed="false" title="Временно скрыть только WebGL-холст для проверки фона">V20 · фон</button><button class="pick" aria-label="Мои автомобили" title="Мои автомобили"><svg viewBox="0 0 24 24"><path d="M3 11l2-5h14l2 5v8h-3v-2H6v2H3zM3 12h18M6 14h2m8 0h2"/></svg></button></div>
+   <div class="status">Загрузка гаража…</div>
    <div class="note" hidden>Вид сверху · расположение динамиков будет добавлено отдельно</div>
   </div>
   <div class="controls">
@@ -16768,11 +16770,14 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   const key=w+'x'+h+'|'+ngMode;if(!force&&key===ngSize)return;ngSize=key;
   try{
    const dims=v.getDimensions(),fov=35,aspect=w/h,tan=Math.tan(fov*Math.PI/360);
+   const stage=newGarageRoot.querySelector('.stage');
+   const usableH=Math.max(80,stage.clientHeight-44),usableW=Math.max(80,stage.clientWidth);
+   const verticalRoom=Math.min(1,usableH/h),horizontalRoom=Math.min(1,usableW/w);
    if(!(dims.x>0&&dims.y>0&&dims.z>0))return;
    // Conservative bounding sphere in 3D and exact overhead box in LIVE.
    const sphere=Math.hypot(dims.x,dims.y,dims.z)/2;
-   const radius=ngMode==='live'?Math.max(dims.z/(2*tan*.75),dims.x/(2*tan*aspect*.72))+dims.y/2:
-    sphere/Math.sin(Math.atan(tan*Math.min(1,aspect)*.78));
+   const radius=ngMode==='live'?Math.max(dims.z/(2*tan*verticalRoom*.75),dims.x/(2*tan*aspect*horizontalRoom*.72))+dims.y/2:
+    sphere/Math.sin(Math.atan(tan*Math.min(verticalRoom,aspect*horizontalRoom)*.78));
    if(!Number.isFinite(radius)||radius<=0)return;
    v.cameraTarget='auto auto auto';v.fieldOfView=fov+'deg';
    v.setAttribute('max-camera-orbit','auto 85deg '+(radius*3)+'m');
@@ -16832,7 +16837,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  ngSurfaceTest.onclick=()=>{
   const hidden=ngViewport.toggleAttribute('data-test-hidden');
   ngSurfaceTest.setAttribute('aria-pressed',String(hidden));
-  ngSurfaceTest.textContent=hidden?'V19 · без 3D':'V19 · фон';
+  ngSurfaceTest.textContent=hidden?'V20 · без 3D':'V20 · фон';
  };
  newGarageRoot.querySelector('.pick').onclick=()=>openGarageCatalog(false);
  for(const button of newGarageRoot.querySelectorAll('[data-mode]'))button.onclick=()=>ngModeSet(button.dataset.mode);
@@ -16841,9 +16846,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261201-garage-inner-surface-v19';
- document.documentElement.dataset.svSoundLabBuild='20261201-garage-inner-surface-v19';
- labBrand.title='Sound Lab · V19 · inner surface';
+ labRoot.host.dataset.svLabBuild='20261201-garage-full-card-v20';
+ document.documentElement.dataset.svSoundLabBuild='20261201-garage-full-card-v20';
+ labBrand.title='Sound Lab · V20 · full card viewport';
  // Audio events also work when the studio window is closed; no extra analyser or animation.
  for(const event of ['timeupdate','volumechange','play','pause'])audio.addEventListener(event,()=>{if(ac||isOpen())acousticAutoApply()});
  document.addEventListener('seyveo:audio-route',()=>{if(ac||isOpen())acousticAutoApply()});
