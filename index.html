@@ -17055,9 +17055,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v105';
- document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v105';
- labBrand.title='Sound Lab · V105 · Parametric EQ Signature';
+ labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v106';
+ document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v106';
+ labBrand.title='Sound Lab · V106 · Parametric EQ Signature';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
@@ -17141,6 +17141,25 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const fade=c.createLinearGradient(0,0,0,hh);fade.addColorStop(0,'rgba(255,255,255,.62)');fade.addColorStop(.38,'rgba(255,255,255,.75)');fade.addColorStop(.78,'rgba(255,255,255,.88)');fade.addColorStop(1,'rgba(255,255,255,1)');
  c.globalCompositeOperation='destination-in';c.fillStyle=fade;c.fillRect(0,0,ww,hh);c.globalCompositeOperation='source-over';peqOpticalKey=key;return peqOpticalField;
  }
+ // V106 · continuous optical falloff. All textures are small and reused.
+ const peqGlowCanvas=document.createElement('canvas'),peqSpectrumMask=document.createElement('canvas'),peqBarSprite=document.createElement('canvas');
+ peqGlowCanvas.width=180;peqGlowCanvas.height=128;
+ const peqGlowCtx=peqGlowCanvas.getContext('2d'),peqGlowPixels=peqGlowCtx.createImageData(180,128),peqGlowLast=new Float32Array(180);peqGlowLast.fill(NaN);
+ peqBarSprite.width=24;peqBarSprite.height=96;
+ {const c=peqBarSprite.getContext('2d'),v=c.createLinearGradient(0,0,0,96);for(const [p,a] of [[0,0],[.09,.22],[.30,.53],[.66,.78],[.95,.96],[1,1]])v.addColorStop(p,'rgba(255,255,255,'+a+')');c.fillStyle=v;c.fillRect(0,0,24,96);const u=c.createLinearGradient(0,0,24,0);for(const [p,a] of [[0,0],[.15,.10],[.32,.33],[.43,.95],[.57,.95],[.68,.33],[.85,.10],[1,0]])u.addColorStop(p,'rgba(255,255,255,'+a+')');c.globalCompositeOperation='destination-in';c.fillStyle=u;c.fillRect(0,0,24,96);c.globalCompositeOperation='source-over'}
+ const peqGlowColors=[[0,23,176,255],[.38,12,143,255],[.72,49,106,255],[1,145,66,255]];
+ const peqGlowRGB=Array.from({length:180},(_,i)=>{const u=i/179,k=peqGlowColors.findIndex(c=>c[0]>=u),b=peqGlowColors[Math.max(1,k)],a=peqGlowColors[Math.max(1,k)-1],t=(u-a[0])/(b[0]-a[0]);return [1,2,3].map(j=>Math.round(a[j]+(b[j]-a[j])*t))});
+ const peqGlowFalloff=Float32Array.from({length:256},(_,i)=>{const d=i/255;return .54*Math.pow(1-d,3.8)});
+ function peqPaintResponseGlow(x,g){
+ if(response.some((v,i)=>v!==peqGlowLast[i])){const d=peqGlowPixels.data;for(let i=0;i<180;i++){const y=(12-response[i])/24*128,[r,b,c]=peqGlowRGB[i];for(let j=0;j<128;j++){const dist=(j+.5-y)/48,idx=(j*180+i)*4;d[idx]=r;d[idx+1]=b;d[idx+2]=c;d[idx+3]=dist<-.02||dist>=1?0:Math.round(255*peqGlowFalloff[Math.max(0,Math.min(255,Math.round(dist*255)))])}}peqGlowCtx.putImageData(peqGlowPixels,0,0);peqGlowLast.set(response)}
+ x.drawImage(peqGlowCanvas,g.l,g.t,g.r-g.l,g.b-g.t);
+ }
+ function peqPaintSpectrum(x,g,bars,bw){
+ const w=Math.max(1,Math.ceil(g.r-g.l)),h=Math.max(1,Math.ceil(g.b-g.t));if(peqSpectrumMask.width!==w||peqSpectrumMask.height!==h){peqSpectrumMask.width=w;peqSpectrumMask.height=h}
+ const c=peqSpectrumMask.getContext('2d');c.clearRect(0,0,w,h);const sx=w/(g.r-g.l),sy=h/(g.b-g.t);
+ for(const [xx,bh] of bars){const width=bw*3.1*sx;c.drawImage(peqBarSprite,(xx-g.l)*sx-width/2,h-bh*sy,width,bh*sy)}
+ c.globalCompositeOperation='source-in';c.drawImage(peqSpectrumField(w,h),0,0,w,h);c.globalCompositeOperation='source-over';x.drawImage(peqSpectrumMask,g.l,g.t,g.r-g.l,g.b-g.t);
+ }
  function paint(data){
  if(mode!=='parametric'&&mode!=='analysis')return;lastData=data;for(let i=0;i<2;i++){const peak=i?data?.rp:data?.lp,level=Number.isFinite(peak)&&peak>0?20*Math.log10(peak):-Infinity;const row=meterRows[i];row.querySelector('i').style.width=(Number.isFinite(level)?clamp((level+60)/60,0,1)*100:0)+'%';row.querySelector('output').textContent=Number.isFinite(level)?level.toFixed(1)+' dBFS':'—'}const {x,w,h}=canvas('scope');if(w<90||h<60)return;const g=bounds(w,h);x.clearRect(0,0,w,h);
  if(mode==='analysis'){
@@ -17165,23 +17184,19 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  for(let i=0;i<n;i++){const hz=20*Math.pow(1000,(i+.5)/n),k=clamp(hz/binHz,0,data.f.length-1),lo=Math.floor(k),hi=Math.min(lo+1,data.f.length-1),t=k-lo,v0=Number.isFinite(data.f[lo])?data.f[lo]:-100,v1=Number.isFinite(data.f[hi])?data.f[hi]:-100,v=v0+(v1-v0)*t,bh=clamp((v+100)/100,0,1)*(g.b-g.t);if(bh>1)bars.push([g.l+(i+.5)*bw,bh])}
  const envNow=performance.now();if(envNow-peqEnvLast>=100){const sum=[0,0,0];for(const [xx,bh] of bars){const k=Math.min(2,Math.max(0,Math.floor(3*(xx-g.l)/(g.r-g.l))));sum[k]+=bh/Math.max(1,g.b-g.t)}paintEnvLight(sum.map(v=>clamp(v*3/n,0,1)),envNow)}
 
- // V105 · luminous optical columns: broad bloom, narrow core, real FFT heights.
- if(bars.length){const field=peqSpectrumField(g.r-g.l,g.b-g.t);
- const opticalPass=(width,alpha)=>{x.save();x.beginPath();for(const [xx,bh] of bars)x.rect(xx-bw*width/2,g.b-bh,bw*width,bh);x.clip();x.globalAlpha=alpha;x.drawImage(field,g.l,g.t,g.r-g.l,g.b-g.t);x.restore()};
- opticalPass(2.4,.15);opticalPass(1.18,.38);opticalPass(.54,1);
- x.fillStyle=grad;x.globalAlpha=.42;x.beginPath();for(const [xx,bh] of bars){const hh=Math.min(bh,7);x.rect(xx-bw*.85,g.b-hh,bw*1.7,hh)}x.fill();
- x.globalAlpha=.93;x.beginPath();for(const [xx,bh] of bars){const hh=Math.min(bh,1.8);x.rect(xx-bw*.27,g.b-hh,bw*.54,hh)}x.fill();
- x.globalAlpha=.56;x.beginPath();for(const [xx,bh] of bars)x.rect(xx-bw*.23,g.b-bh,bw*.46,Math.min(1.5,bh));x.fill();x.globalAlpha=1;
+ // V106 · light columns fade individually at their real measured upper edge.
+ if(bars.length){peqPaintSpectrum(x,g,bars,bw);
+ const base=x.createLinearGradient(0,g.b-9,0,g.b);base.addColorStop(0,'rgba(255,255,255,0)');base.addColorStop(1,'rgba(255,255,255,.28)');
+ x.save();x.beginPath();for(const [xx,bh] of bars){const hh=Math.min(bh,9);x.rect(xx-bw*.58,g.b-hh,bw*1.16,hh)}x.clip();x.fillStyle=base;x.fillRect(g.l,g.b-9,g.r-g.l,9);x.restore();
  }
 
  }else{paintEnvLight([0,0,0],performance.now())}
  response.fill(0);if(ac&&!bypass){for(const f of [...filters,...acousticAutoNodes,...resonanceNodes]){f.getFrequencyResponse(hzs,mag,phase);for(let i=0;i<response.length;i++)if(Number.isFinite(mag[i])&&mag[i]>0)response[i]+=20*Math.log10(mag[i])}}
  const trace=()=>{x.beginPath();response.forEach((v,i)=>{const xx=g.l+i/(response.length-1)*(g.r-g.l),yy=g.t+(12-v)/24*(g.b-g.t);if(i)x.lineTo(xx,yy);else x.moveTo(xx,yy)})};
  trace();x.lineTo(g.r,g.b);x.lineTo(g.l,g.b);x.closePath();x.save();x.clip();
- const fill=x.createLinearGradient(g.l,0,g.r,0);fill.addColorStop(0,'rgba(24,178,255,.90)');fill.addColorStop(.38,'rgba(12,143,255,.85)');fill.addColorStop(.72,'rgba(49,106,255,.86)');fill.addColorStop(1,'rgba(145,66,255,.92)');
- // A broad colored stroke clipped below the exact response curve, not a second fake curve.
- trace();x.strokeStyle=fill;x.lineWidth=86;x.globalAlpha=.055;x.stroke();x.lineWidth=54;x.globalAlpha=.10;x.stroke();x.lineWidth=32;x.globalAlpha=.18;x.stroke();x.lineWidth=16;x.globalAlpha=.24;x.stroke();x.lineWidth=7;x.globalAlpha=.30;x.stroke();x.restore();
- trace();x.lineJoin='round';x.lineCap='round';x.strokeStyle='rgba(37,131,255,.13)';x.lineWidth=12;x.stroke();x.strokeStyle='rgba(49,165,255,.27)';x.lineWidth=6;x.stroke();x.strokeStyle='rgba(102,219,255,.74)';x.lineWidth=3.0;x.stroke();x.strokeStyle='#e7faff';x.lineWidth=1.65;x.shadowColor='#36a9f5';x.shadowBlur=5;x.stroke();x.restore();
+ // V106 · a continuous light field clipped to the measured response, without stepped contours.
+ peqPaintResponseGlow(x,g);x.restore();
+ trace();x.lineJoin='round';x.lineCap='round';x.strokeStyle='rgba(40,150,255,.18)';x.lineWidth=3.5;x.shadowColor='#36a9f5';x.shadowBlur=8;x.stroke();x.strokeStyle='#e7faff';x.lineWidth=1.65;x.shadowBlur=3;x.stroke();x.restore();
  // Draw the selected point last; hit testing and coordinates stay unchanged.
  for(const i of [...freqs.keys()].filter(i=>i!==selected).concat(selected)){const b=effectiveParamBand(i),xx=posX(b.hz,g),yy=posY(values[i],g),active=i===selected,rr=active?8:5.3;x.save();
  if(active){const halo=x.createRadialGradient(xx,yy,2,xx,yy,27);halo.addColorStop(0,'rgba(88,225,255,.64)');halo.addColorStop(.45,'rgba(32,158,255,.29)');halo.addColorStop(1,'rgba(25,142,255,0)');x.fillStyle=halo;x.fillRect(xx-27,yy-27,54,54);
