@@ -17055,9 +17055,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261201-parametric-eq-signature-v74';
- document.documentElement.dataset.svSoundLabBuild='20261201-parametric-eq-signature-v74';
- labBrand.title='Sound Lab · V74 · Parametric EQ Signature';
+ labRoot.host.dataset.svLabBuild='20261201-parametric-eq-signature-v75';
+ document.documentElement.dataset.svSoundLabBuild='20261201-parametric-eq-signature-v75';
+ labBrand.title='Sound Lab · V75 · Parametric EQ Signature';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
@@ -17827,6 +17827,28 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-peq-active .sv-peq-filter-preview svg{height:clamp(23px,3cqw,34px)!important}
  :host .sv-peq-active .sv-peq-info strong{font-weight:550}
  }
+
+ /* V75 · directed studio lighting, separated dark socket and machined bevel. */
+ :host .sv-peq-active .sv-peq-field>.sv-peq-dial,
+ :host .sv-peq-active .sv-peq-field:nth-child(2)>.sv-peq-dial{
+ background:radial-gradient(ellipse at 38% 5%,rgba(196,225,255,.62),rgba(107,159,223,.27) 14%,transparent 38%),radial-gradient(ellipse at 91% 47%,rgba(114,153,220,.19),transparent 30%),radial-gradient(ellipse at 29% 92%,rgba(75,125,194,.23),transparent 36%),radial-gradient(ellipse at 48% 47%,#080f1c 0%,#0b1524 36%,rgba(11,21,36,.2) 75%),linear-gradient(145deg,#283d59,#0b1423 53%,#1d2b45);
+ border-color:#243a55;
+ box-shadow:0 0 0 2px #070e19,0 0 0 4px rgba(27,48,74,.68),0 4px 9px rgba(0,5,14,.82),0 -3px 8px rgba(50,144,243,.23),inset 0 2px 4px rgba(202,225,255,.37),inset 3px 0 8px rgba(110,157,221,.12),inset -3px -6px 12px rgba(0,0,0,.62);
+ }
+ :host .sv-peq-active .sv-peq-field:nth-child(2)>.sv-peq-dial{
+ background:radial-gradient(ellipse at 38% 5%,rgba(196,225,255,.62),rgba(107,159,223,.27) 14%,transparent 38%),radial-gradient(ellipse at 56% 104%,rgba(234,188,135,.33),transparent 29%),radial-gradient(ellipse at 91% 47%,rgba(114,153,220,.19),transparent 30%),radial-gradient(ellipse at 48% 47%,#080f1c 0%,#0b1524 36%,rgba(11,21,36,.2) 75%),linear-gradient(145deg,#283d59,#0b1423 53%,#1d2b45);
+ }
+ :host .sv-peq-active .sv-peq-field>.sv-peq-dial:before{opacity:.82;background:repeating-conic-gradient(from -135deg,#d9e8fc 0deg 1deg,transparent 1deg 22.5deg)}
+ :host .sv-peq-active .sv-peq-light-ring>circle:nth-of-type(2){stroke-width:1.75}
+ :host .sv-peq-active .sv-peq-light-ring .sv-peq-ring-halo{filter:blur(1.7px);opacity:calc(var(--peq-ring-visible,0) * .75)}
+ :host .sv-peq-active .sv-peq-light-ring .sv-peq-ring-core{stroke-width:3.1;filter:drop-shadow(0 0 1px #58c8ff)}
+ :host .sv-peq-active .sv-peq-light-ring .sv-peq-top-halo{opacity:.62;filter:blur(2px)}
+ :host .sv-peq-active .sv-peq-field>.sv-peq-dial i:before{height:39%;width:2px;left:calc(50% - 1px);background:#f8fcff;box-shadow:0 0 2px #fff,0 0 5px #7cbfff}
+ :host .sv-peq-active .sv-peq-editor>.sv-peq-control-row{
+ background:radial-gradient(ellipse at 49% 0,rgba(64,118,180,.21),transparent 51%),radial-gradient(ellipse at 96% 105%,rgba(108,76,211,.31),transparent 33%),radial-gradient(ellipse at 1% 104%,rgba(100,74,189,.27),transparent 26%),linear-gradient(112deg,#122236,#091729 53%,#111b34);
+ border-color:rgba(158,190,237,.43);box-shadow:inset 0 1px 2px rgba(210,233,255,.25),inset 0 -3px 12px rgba(110,84,219,.21);
+ }
+ :host .sv-peq-active .sv-peq-control-row>.sv-peq-types>button[aria-pressed=true]{border-color:#b4edff!important;box-shadow:inset 0 0 0 1px rgba(123,211,255,.35),inset 0 0 13px rgba(46,156,255,.65),0 0 7px rgba(59,162,255,.52)!important}
   `;labRoot.append(style);paramUi={sync,paint};setMode('parametric',tab);eqSection.classList.add('sv-peq-companion');eqH.textContent='Частотные регуляторы';eqKicker.textContent='02 / УПРАВЛЕНИЕ';eqMeta.textContent='10 полос · общий EQ';eqHelpButton.setAttribute('aria-label','Как работают частотные регуляторы');studioReset.textContent='Весь звук';
  }
 
