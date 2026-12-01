@@ -15765,7 +15765,15 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  labAdaptiveToggle.type='button';labAdaptiveToggle.className='sv-lab-source-toggle';
  const returnPlayer=document.createElement('button');returnPlayer.type='button';returnPlayer.className='sv-lab-source-toggle';returnPlayer.textContent='В плеер';returnPlayer.onclick=()=>document.getElementById('svSoundLabBack').click();
  labFooter.className='sv-lab-source-disclosure';labFooter.style.cssText='margin:8px 0 0;padding:8px 0 0;border-top:1px solid var(--edge);font-size:10px;line-height:1.45;color:var(--muted);white-space:normal;';
- labAdaptiveBody.append(labAdaptiveText,labFooter);labAdaptiveUi.append(labAdaptiveTitle,labAdaptiveBody);
+ const labEqBreakdown=document.createElement('div');labEqBreakdown.className='sv-lab-eq-breakdown';labEqBreakdown.hidden=true;
+ labAdaptiveBody.append(labAdaptiveText,labEqBreakdown,labFooter);labAdaptiveUi.append(labAdaptiveTitle,labAdaptiveBody);
+ function paintLabEqBreakdown(){
+  if(!labAdaptiveUi.open)return;
+  const rows=freqs.map((hz,i)=>({hz,base:values[i],ai:bypass||roomTest?0:dialExtra[i]||0})).filter(row=>Math.abs(row.ai)>=.05);
+  const next=rows.length?'Коррекция AI по полосам\n'+rows.map(row=>(row.hz>=1000?row.hz/1000+' кГц':row.hz+' Гц')+' · EQ '+signed(Math.round(row.base*10)/10)+' · AI '+signed(Math.round(row.ai*10)/10)).join('\n'):'';
+  if(labEqBreakdown.textContent!==next)labEqBreakdown.textContent=next;labEqBreakdown.hidden=!next;
+ }
+ labAdaptiveUi.addEventListener('toggle',paintLabEqBreakdown);
  const labAdaptiveFlash=document.createElement('span');labAdaptiveFlash.className='sv-lab-adaptive-flash';labAdaptiveFlash.setAttribute('aria-hidden','true');labTrackCopy.append(labAdaptiveFlash);
  const labMixFlash=document.createElement('span');labMixFlash.className='sv-lab-mix-flash';labMixFlash.textContent='Mixing';labMixFlash.setAttribute('role','status');labMixFlash.hidden=true;matterPanel.querySelector('.meters').append(labMixFlash);
  function labPaintMix(active){if(typeof active!=='boolean')active=['overlap','handoff','settling'].includes(mainMusic()?.diagnostics?.().mixPhase);labMixFlash.hidden=!active}
@@ -15951,7 +15959,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   $('bypass').disabled=p.compareLocked;
   for(const c of controls)if(c.id!=='volume'){c.input.disabled=p.dialsLocked||(c.id==='balance'&&!!ac&&!pan?.pan);c.input.title=p.dialsLocked?'Настройки приостановлены':c.id.startsWith('eq')&&liveAuto?'EQ управляет Сэйви. Выключите живую настройку для ручной коррекции.':''}
   const playing=studioSignalActive();
-  const liveStatusText=roomTest?'На паузе · измерение':bypass?(liveAuto?'На паузе · A/B без DSP':'Выключено · A/B без DSP'):liveAuto?(playing?$('carLiveTuneStatus').textContent:'Включите музыку · настройка ожидает сигнал'):'Выключено · ручной EQ';if(eqLiveStatus.textContent!==liveStatusText)eqLiveStatus.textContent=liveStatusText;syncImprovements(p,playing);
+  const liveStatusText=roomTest?'На паузе · измерение':bypass?(liveAuto?'На паузе · A/B без DSP':'Выключено · A/B без DSP'):liveAuto?(playing?$('carLiveTuneStatus').textContent:'Включите музыку · настройка ожидает сигнал'):'Выключено · ручной EQ';if(eqLiveStatus.textContent!==liveStatusText)eqLiveStatus.textContent=liveStatusText;syncImprovements(p,playing);paintLabEqBreakdown();
  }
  syncEqLiveControl();
  const autoStyle=document.createElement('style');autoStyle.textContent=[
@@ -16083,6 +16091,18 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  ":host .sv-lab-scroll,:host .sv-lab-column-control{overflow-anchor:none;scroll-behavior:auto}",
  ":host .sv-lab-column section.eq #eqPlot{contain:paint}",
  "@media(min-width:850px){:host .sv-lab-column section.eq .sv-lab-eq-live small,:host .sv-lab-column section.eq .sv-lab-acoustic-auto small{min-height:2.7em}}"
+,
+ ":host .sv-lab-column section.eq #bands .sv-lab-dial-extra,:host .sv-lab-column section.eq #bands .sv-lab-dial-extra[hidden]{display:none!important;height:0!important;min-height:0!important}",
+ ":host .sv-lab-column section.eq .sv-lab-eq-breakdown{padding:7px 0 0;border-top:1px solid var(--edge);font-size:11px;line-height:1.55;white-space:pre-line;font-variant-numeric:tabular-nums}",
+ ":host .sv-lab-column section.eq .sv-lab-eq-breakdown[hidden]{display:none!important}",
+ ":host .sv-lab-column section.eq #bands .band{padding-bottom:10px!important}",
+ ":host .sv-lab-column section.eq #bands .knob{margin-top:8px!important;margin-bottom:4px!important}",
+ ":host .sv-lab-column section.eq .sv-lab-acoustic-auto small{min-height:1.35em}",
+ ":host .sv-lab-column section.eq .sv-lab-improvement-row small,:host .sv-lab-column section.eq .sv-lab-eq-live small{min-height:2.7em}",
+ ":host .sv-lab-column section.eq .sv-lab-acoustic-auto,:host .sv-lab-column section.eq .sv-lab-eq-live{padding-block:3px}",
+ ":host .sv-lab-column section.eq .sv-lab-eq-live>div:first-child{gap:2px}",
+ "@media(min-width:850px){:host .sv-lab-column section.eq .sv-lab-acoustic-auto small{min-height:1.35em}:host .sv-lab-column section.eq .sv-lab-improvement-row small{min-height:2.7em}}",
+ "@media(max-width:420px){:host .sv-lab-column section.eq #bands .band{padding-bottom:6px!important}}"
  ].join('\n');labRoot.append(autoStyle);acousticAutoApply(true);
  // Audio events also work when the studio window is closed; no extra analyser or animation.
  for(const event of ['timeupdate','volumechange','play','pause'])audio.addEventListener(event,()=>{if(ac||isOpen())acousticAutoApply()});
