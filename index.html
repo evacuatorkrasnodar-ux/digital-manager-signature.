@@ -16925,12 +16925,15 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    const reveal=()=>{v.style.transition=arrival&&!garageMotionReduced()?'opacity 180ms ease-out':'none';v.style.opacity='1';ngStatus.hidden=true};
    if(!animate)reveal();
    if(!motion){ngFitBusy=false;v.setAttribute('min-camera-orbit','auto '+(mode==='live'?'0deg':'25deg')+' '+(Math.min(front,goal)*.98)+'m');ngSyncRotation();if(mode==='live')ngShowSpeakers(v,transition||arrival);ngQueueFit();return}
-   let last=null,elapsed=0,shown=!animate;
+   let last=null,nextFrame=null,elapsed=0,shown=!animate;
+   const frameInterval=1000/60;
    const ease=p=>p*p*p*(10+p*(-15+6*p)),duration=move?1750:2400;
    function step(now){
     if(!current())return;
-    if(last===null){last=now;ngArrivalFrame=requestAnimationFrame(step);return}
-    if(now-last<14){ngArrivalFrame=requestAnimationFrame(step);return}
+    if(last===null){last=now;nextFrame=now+frameInterval;ngArrivalFrame=requestAnimationFrame(step);return}
+    // Phase-aligned 60 Hz camera cadence; tolerate sub-ms refresh jitter.
+    if(now+.5<nextFrame){ngArrivalFrame=requestAnimationFrame(step);return}
+    nextFrame+=frameInterval*Math.max(1,Math.floor((now+.5-nextFrame)/frameInterval)+1);
     // Use a bounded simulation step, including the first visible frame.
     elapsed+=Math.min(animate&&elapsed<320?16.67:25,Math.max(0,now-last));last=now;
     const p=Math.min(1,elapsed/duration);
