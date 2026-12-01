@@ -17055,9 +17055,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261201-parametric-eq-signature-v68';
- document.documentElement.dataset.svSoundLabBuild='20261201-parametric-eq-signature-v68';
- labBrand.title='Sound Lab · V68 · Parametric EQ Signature';
+ labRoot.host.dataset.svLabBuild='20261201-parametric-eq-signature-v69';
+ document.documentElement.dataset.svSoundLabBuild='20261201-parametric-eq-signature-v69';
+ labBrand.title='Sound Lab · V69 · Parametric EQ Signature';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
@@ -17072,7 +17072,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const bandRow=document.createElement('div');bandRow.className='sv-peq-bands';
  const bandButtons=freqs.map((_,i)=>{const b=document.createElement('button');b.type='button';b.textContent=String(i+1);b.setAttribute('aria-label','Полоса '+(i+1));b.onclick=()=>{selected=i;sync();paint(lastData)};bandRow.append(b);return b});
  const info=document.createElement('div');info.className='sv-peq-info';const selectedLabel=document.createElement('strong');
- const types=document.createElement('select');types.setAttribute('aria-label','Тип фильтра');for(const [v,t] of [['peaking','Bell'],['lowshelf','Low Shelf'],['highshelf','High Shelf']])types.append(new Option(t,v));const typeRow=document.createElement('div');typeRow.className='sv-peq-types';const typeButtons=[['peaking','Bell','M2 19Q7 19 10 12T18 12Q21 19 30 19'],['lowshelf','Low Shelf','M2 7H9Q14 7 17 13T30 19'],['highshelf','High Shelf','M2 19H9Q14 19 17 13T30 7']].map(([value,label,path])=>{const b=document.createElement('button');b.type='button';b.title=label;b.setAttribute('aria-label',label);b.innerHTML='<svg viewBox="0 0 32 26" width="30" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="'+path+'"/></svg>';b.onclick=()=>{edit('type',value);saveStudioProfile()};typeRow.append(b);return {b,value}});const preview=document.createElement('span');preview.className='sv-peq-filter-preview';preview.setAttribute('aria-hidden','true');preview.innerHTML='<svg viewBox="0 0 64 28" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 21H62" opacity=".18"/><path class="sv-peq-preview-path" d="M2 21Q19 21 24 11T40 11Q46 21 62 21"/></svg>';info.append(selectedLabel,types,preview);
+ const types=document.createElement('select');types.setAttribute('aria-label','Тип фильтра');for(const [v,t] of [['peaking','Bell (Пиковая)'],['lowshelf','Low Shelf'],['highshelf','High Shelf']])types.append(new Option(t,v));const typeRow=document.createElement('div');typeRow.className='sv-peq-types';const typeButtons=[['peaking','Bell','M2 19Q7 19 10 12T18 12Q21 19 30 19'],['lowshelf','Low Shelf','M2 7H9Q14 7 17 13T30 19'],['highshelf','High Shelf','M2 19H9Q14 19 17 13T30 7']].map(([value,label,path])=>{const b=document.createElement('button');b.type='button';b.title=label;b.setAttribute('aria-label',label);b.innerHTML='<svg viewBox="0 0 32 26" width="30" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="'+path+'"/></svg>';b.onclick=()=>{edit('type',value);saveStudioProfile()};typeRow.append(b);return {b,value}});const preview=document.createElement('span');preview.className='sv-peq-filter-preview';preview.setAttribute('aria-hidden','true');preview.innerHTML='<svg viewBox="0 0 64 28" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 21H62" opacity=".18"/><path class="sv-peq-preview-path" d="M2 21Q19 21 24 11T40 11Q46 21 62 21"/></svg>';info.append(selectedLabel,types,preview);
  const bandReset=document.createElement('button');bandReset.type='button';bandReset.title='Сброс выбранной полосы';bandReset.setAttribute('aria-label','Сброс выбранной полосы');bandReset.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 8 0 1 1 2 7M4 4v6h6"/></svg>';bandReset.onclick=()=>{if(locked())return;paramBands[selected]=defaultParamBands()[selected];values[selected]=0;refresh();saveStudioProfile();paint(lastData)};typeRow.append(bandReset);
  const parameters=document.createElement('div');parameters.className='sv-peq-parameters';
  const fields={};for(const [id,label,min,max,step] of [['hz','Частота',0,1000,1],['gain','Усиление',-12,12,.1],['q','Q · ширина',.1,10,.05]]){
@@ -17729,6 +17729,24 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-peq-active .sv-peq-limits>span{display:block;white-space:nowrap;flex:none}
  :host .sv-peq-active .sv-peq-filter-preview{max-width:clamp(62px,10cqw,125px)}
  :host .sv-peq-active .sv-peq-filter-preview svg{height:clamp(12px,1.65cqw,24px)!important}
+ }
+
+ /* V69 · final reference lighting and type; no change to band values or actions. */
+ :host .sv-peq-active .sv-peq-editor>.sv-peq-control-row{background:radial-gradient(ellipse at 2% 2%,rgba(107,149,205,.14),transparent 35%),radial-gradient(ellipse at 97% 107%,rgba(113,81,222,.38),transparent 39%),radial-gradient(ellipse at 0% 104%,rgba(92,68,181,.25),transparent 24%),linear-gradient(112deg,#102338,#0a192b 55%,#111b34);border-color:rgba(159,190,235,.41);box-shadow:inset 0 1px 3px rgba(211,236,255,.16),inset 0 -3px 14px rgba(113,81,216,.22)}
+ :host .sv-peq-active .sv-peq-field>.sv-peq-dial{background:radial-gradient(ellipse at 31% 15%,rgba(176,216,255,.63),transparent 37%),radial-gradient(ellipse at 53% 71%,#091321 0%,transparent 68%),conic-gradient(from 25deg,#142438,#080f1c,#293e59,#101d30,#142438);border-color:#d6e5fc;box-shadow:0 0 0 2px #20334c,0 0 0 3px rgba(129,175,236,.36),0 0 9px rgba(51,155,255,.25),inset 0 0 0 2px rgba(211,231,255,.17),inset 0 -4px 9px rgba(9,17,38,.68)}
+ :host .sv-peq-active .sv-peq-field>.sv-peq-dial:after{inset:-4px;background:conic-gradient(from -135deg,#d2bda5 0deg,#a4e7ff min(24deg,var(--peq-arc,0deg)),#55b6ff var(--peq-arc,0deg),transparent var(--peq-arc,0deg) 360deg);mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));filter:drop-shadow(0 0 3px rgba(56,162,255,.85))}
+ :host .sv-peq-active .sv-peq-field>.sv-peq-dial i:before{width:2px;left:calc(50% - 1px);height:34%;box-shadow:0 0 4px #d5f3ff,0 0 7px rgba(81,181,255,.8)}
+ :host .sv-peq-active .sv-peq-control-row>.sv-peq-types>button[aria-pressed=true]{border-color:#a1e4ff!important;background:radial-gradient(ellipse at 50% 12%,rgba(56,153,243,.46),transparent 78%),linear-gradient(180deg,#193a60,#102945)!important;box-shadow:inset 0 0 10px rgba(52,164,255,.55),0 0 8px rgba(62,157,255,.55)!important}
+ :host .sv-peq-active .sv-peq-filter-preview svg{overflow:visible;filter:drop-shadow(0 0 3px rgba(65,207,255,.8));color:#8cecff}
+ @container sv-peq-console (min-width:455px){
+ :host .sv-peq-active .sv-peq-control-row>.sv-peq-info{justify-content:space-between;gap:4px!important;padding-top:7px!important;padding-bottom:1px!important}
+ :host .sv-peq-active .sv-peq-info strong{font-weight:550;letter-spacing:-.02em}
+ :host .sv-peq-active .sv-peq-info select{border-radius:999px!important;background:linear-gradient(180deg,#26394f,#18293f)!important}
+ :host .sv-peq-active .sv-peq-filter-preview{max-width:clamp(70px,11cqw,136px)}
+ :host .sv-peq-active .sv-peq-filter-preview svg{height:clamp(18px,2.4cqw,30px)!important;width:100%;display:block}
+ :host .sv-peq-active .sv-peq-field>span:first-child{font-weight:450;letter-spacing:-.015em}
+ :host .sv-peq-active .sv-peq-field output{font-weight:600;letter-spacing:-.025em}
+ :host .sv-peq-active .sv-peq-control-row>.sv-peq-types>button>svg{width:clamp(19px,3.55cqw,33px)!important;height:clamp(17px,2.9cqw,26px)!important}
  }
   `;labRoot.append(style);paramUi={sync,paint};setMode('parametric',tab);eqSection.classList.add('sv-peq-companion');eqH.textContent='Частотные регуляторы';eqKicker.textContent='02 / УПРАВЛЕНИЕ';eqMeta.textContent='10 полос · общий EQ';eqHelpButton.setAttribute('aria-label','Как работают частотные регуляторы');studioReset.textContent='Весь звук';
  }
