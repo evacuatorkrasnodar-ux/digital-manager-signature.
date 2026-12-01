@@ -10933,9 +10933,11 @@ var studioMotorCount=0;
   displayed=v;
   const correction=extra(),base=get();
   // Slider remains the original editable EQ parameter, not a second application of AI.
-  input.value=String(Math.round((eq&&!visualOnly?base:v)/dialStep)*dialStep);
-  out.textContent=format(Math.round((visualOnly?motorValue():v)*10)/10);
-  if(eq){detail.hidden=bypass||Math.abs(correction)<.05;detail.textContent='EQ '+format(Math.round(base*10)/10)+' · AI '+format(Math.round(correction*10)/10)}
+  const sliderValue=String(Math.round((eq&&!visualOnly?base:v)/dialStep)*dialStep);
+  if(Number(input.value)!==Number(sliderValue)){input.value=sliderValue}
+  const outValue=format(Math.round((visualOnly?motorValue():v)*10)/10);
+  if(out.textContent!==outValue)out.textContent=outValue;
+  if(eq){const hide=bypass||Math.abs(correction)<.05,txt='EQ '+format(Math.round(base*10)/10)+' · AI '+format(Math.round(correction*10)/10);if(detail.hidden!==hide)detail.hidden=hide;if(detail.textContent!==txt)detail.textContent=txt}
   const angle=(-135+(clamp(v,min,max)-min)/(max-min)*270)+'deg';
   knob.style.setProperty('--angle',angle);
   const arcAngle=parseFloat(angle);knob.style.setProperty('--arc-start',Math.min(0,arcAngle)+'deg');knob.style.setProperty('--arc-span',Math.abs(arcAngle)+'deg');
@@ -10944,6 +10946,7 @@ var studioMotorCount=0;
   knob.style.setProperty('--sv-guide-start',guideStart+'deg');knob.style.setProperty('--sv-guide-span',Math.max(0,guideSpan)+'deg');knob.style.setProperty('--sv-guide-opacity',eq?String(Math.min(.82,Math.abs(arcAngle)*.17)): '0');
   input.style.setProperty('--sv-range-fill',((Number(input.value)-min)/(max-min)*100)+'%');
   needle.style.setProperty('transform','rotate('+angle+')','important');
+  // Motor display does not modify DSP; filter changes invalidate EQ independently.
   if(eq&&!visualOnly)eqDirty=true;
  }
  function stopMotor(){if(motorFrame){cancelAnimationFrame(motorFrame);motorFrame=0;studioMotorCount=Math.max(0,studioMotorCount-1)}}
@@ -15493,22 +15496,24 @@ function tick(t){
  const playing=studioSignalActive();
  labRoot.host.classList.toggle('sv-lab-liquid-playing',playing);
  const adviceDue=t-lastAdvice>250,drawDue=t-visualLast>(playing?visualBudget:250);
+ const eqInterval=svLabReduceMotion.matches?180:studioMotorCount||voiceMotion?Math.max(1000/120,visualBudget>=50?1000/30:visualBudget>=33?1000/60:1000/120):100;
+ const eqDue=visibleCanvases.get('eqPlot')&&(eqDirty||t-eqLast>1000)&&t-eqLast>=eqInterval-.5;
  updateVisibleCanvases(t);
  const orbInterval=svLabReduceMotion.matches?250:1000/240;
  const orbDue=visibleCanvases.get('orb')&&t-orbVisualLast>=orbInterval-.2;
- if(!adviceDue&&!drawDue&&!orbDue)return;
+ if(!adviceDue&&!drawDue&&!orbDue&&!eqDue)return;
  const anyVisual=['orb','scope','leftMeter','rightMeter'].some(id=>visibleCanvases.get(id))||(!environmentStage.hidden&&!!environmentStage.getClientRects().length)||(carView==='audio'&&!labCar.hidden&&!liveGarageOverlay.hasAttribute('hidden'));
  const orbSampleDue=playing&&orbDue&&t-orbSampleLast>=1000/60-.5;
  const data=playing&&(adviceDue||orbSampleDue||(drawDue&&anyVisual))?read():null;
  if(data){orbSample=data;orbSampleLast=t}else if(!playing){orbSample=null;orbSampleLast=-Infinity}
  if(orbDue){const elapsed=t-orbVisualLast;orbVisualLast=Number.isFinite(elapsed)&&elapsed<orbInterval*2?t-Math.max(0,elapsed-orbInterval):t;paintOrb(orbSample,t)}
+ if(eqDue){drawEQ();eqDirty=false;eqLast=t}
  if(drawDue){
   visualLast=t;const begin=performance.now();
   animateEnvironmentWaves(data,t);paintLiveSpeakers(data,t);
   if(visibleCanvases.get('scope'))paintScope(data);
   if(visibleCanvases.get('leftMeter'))paintMeter('leftMeter',data?.lp||0);
   if(visibleCanvases.get('rightMeter'))paintMeter('rightMeter',data?.rp||0);
-  if(visibleCanvases.get('eqPlot')&&(eqDirty||t-eqLast>1000)&&t-eqLast>(studioMotorCount||voiceMotion?65:180)){drawEQ();eqDirty=false;eqLast=t}
   if(playing&&anyVisual){visualCost+=performance.now()-begin;visualFrames++;if(visualFrames>=20){const avg=visualCost/visualFrames;visualBudget=avg>12?66:avg>6?50:33;visualCost=0;visualFrames=0}}
  }
  if(adviceDue){lastAdvice=t;syncLabSharedVolume();acousticAutoApply();acousticEngineTick(t,data);syncAllMotorDials();syncEqLiveControl();syncStudioHistoryButtons();syncEnvironmentDock();updateEnvironmentScene(data);if(!volumePane.hidden&&Number(volumeRange.value)!==settings.volume)syncPlayerVolume();paintCar(data);updateMobileModules();if(intelligenceActive)syncIntelligence();else if($('acousticEngineStatus'))$('acousticEngineStatus').textContent=engineStateText();const p=data?Math.max(data.lp,data.rp):0;if(p>=.999)clipHold=t+2500;$('leftDb').textContent=dbText(db(data?.lp||0));$('rightDb').textContent=dbText(db(data?.rp||0));$('peak').textContent=data?dbText(db(p)):'—';$('clip').textContent=data?(t<clipHold?'Пик ≥ 0 dBFS':'Нет пика'):'—';$('clip').classList.toggle('clip',t<clipHold);$('liveTag').textContent=playing?'АКТИВНО':'ОЖИДАНИЕ';$('sayvi').classList.toggle('sv-lab-important-advice',!!data&&t<clipHold);if(data)$('sayvi').textContent=t<clipHold?'Сэйви: сигнал близок к цифровой перегрузке. '+(protect&&!bypass?'Защита контролирует выход. ':'')+'При необходимости уменьшите Preamp или Output.':bypass?'Сэйви: сравнение с исходным сигналом, громкость регулируется отдельно.':'Сэйви: анализ цифрового сигнала активен. Настройки остаются под вашим контролем.';}}
@@ -15945,7 +15950,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   $('bypass').disabled=p.compareLocked;
   for(const c of controls)if(c.id!=='volume'){c.input.disabled=p.dialsLocked||(c.id==='balance'&&!!ac&&!pan?.pan);c.input.title=p.dialsLocked?'Настройки приостановлены':c.id.startsWith('eq')&&liveAuto?'EQ управляет Сэйви. Выключите живую настройку для ручной коррекции.':''}
   const playing=studioSignalActive();
-  eqLiveStatus.textContent=roomTest?'На паузе · измерение':bypass?(liveAuto?'На паузе · A/B без DSP':'Выключено · A/B без DSP'):liveAuto?(playing?$('carLiveTuneStatus').textContent:'Включите музыку · настройка ожидает сигнал'):'Выключено · ручной EQ';syncImprovements(p,playing);
+  const liveStatusText=roomTest?'На паузе · измерение':bypass?(liveAuto?'На паузе · A/B без DSP':'Выключено · A/B без DSP'):liveAuto?(playing?$('carLiveTuneStatus').textContent:'Включите музыку · настройка ожидает сигнал'):'Выключено · ручной EQ';if(eqLiveStatus.textContent!==liveStatusText)eqLiveStatus.textContent=liveStatusText;syncImprovements(p,playing);
  }
  syncEqLiveControl();
  const autoStyle=document.createElement('style');autoStyle.textContent=[
@@ -16066,6 +16071,17 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  ":host #bands .knob .sv-dial-arc{background:conic-gradient(from var(--arc-start,0deg),#7eeaff 0deg var(--arc-span,0deg),transparent var(--arc-span,0deg) 360deg);-webkit-mask-image:radial-gradient(circle closest-side,transparent 0 80%,#000 81% 87%,transparent 88%);mask-image:radial-gradient(circle closest-side,transparent 0 80%,#000 81% 87%,transparent 88%)}",
  ":host #bands .knob{box-shadow:0 0 10px rgba(111,209,244,.12)!important}",
  ":host #bands .knob .needle:before{box-shadow:0 0 3px #fff,0 0 9px #67e7ff!important}"
+,
+ ":host .sv-lab-column section.eq,:host .sv-lab-column section.eq #bands,:host .sv-lab-column section.eq #bands .band{animation:none!important;transition:none!important;overflow-anchor:none}",
+ ":host .sv-lab-column section.eq #bands{grid-auto-rows:1fr;align-items:stretch}",
+ ":host .sv-lab-column section.eq #bands .band output{white-space:nowrap;line-height:1.35;min-height:1.35em;font-variant-numeric:tabular-nums}",
+ ":host .sv-lab-column section.eq #bands .sv-lab-dial-extra,:host .sv-lab-column section.eq #bands .sv-lab-dial-extra[hidden]{display:block!important;box-sizing:border-box;height:2.5em;min-height:2.5em;line-height:1.25;overflow:hidden;font-variant-numeric:tabular-nums;visibility:visible}",
+ ":host .sv-lab-column section.eq #bands .sv-lab-dial-extra[hidden]{visibility:hidden!important}",
+ ":host .sv-lab-column section.eq .sv-lab-eq-live small,:host .sv-lab-column section.eq .sv-lab-acoustic-auto small{display:block;min-height:2.7em;line-height:1.35;font-variant-numeric:tabular-nums}",
+ ":host .sv-lab-column section.eq #bands .knob .needle{will-change:transform;transition:none!important}",
+ ":host .sv-lab-scroll,:host .sv-lab-column-control{overflow-anchor:none;scroll-behavior:auto}",
+ ":host .sv-lab-column section.eq #eqPlot{contain:paint}",
+ "@media(min-width:850px){:host .sv-lab-column section.eq .sv-lab-eq-live small,:host .sv-lab-column section.eq .sv-lab-acoustic-auto small{min-height:2.7em}}"
  ].join('\n');labRoot.append(autoStyle);acousticAutoApply(true);
  // Audio events also work when the studio window is closed; no extra analyser or animation.
  for(const event of ['timeupdate','volumechange','play','pause'])audio.addEventListener(event,()=>{if(ac||isOpen())acousticAutoApply()});
