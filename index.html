@@ -16483,19 +16483,21 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-lab-dock-slot.sv-lab-top-environment{background:none!important;background-image:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
  :host .sv-lab-dock-slot.sv-lab-top-environment::before,:host .sv-lab-dock-slot.sv-lab-top-environment::after{content:none!important;display:none!important}
  @media(max-width:759px){:host .sv-lab-rebuilt-docks{gap:4px!important}:host .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row{grid-template-columns:minmax(0,1fr) 48px!important;gap:4px}}
- /* The visible workspace ends in real rounded panels, never a full-width clipping edge. */
+ /* Keep natural card heights and scroll only the workspace/columns, with invisible scrollbars. */
+ :host .sv-lab-scroll,:host .sv-lab-responsive .sv-lab-column{
+  scrollbar-width:none!important;-ms-overflow-style:none!important;overflow-x:hidden!important;
+ }
+ :host .sv-lab-scroll::-webkit-scrollbar,:host .sv-lab-responsive .sv-lab-column::-webkit-scrollbar{
+  display:none!important;width:0!important;height:0!important;
+ }
  @media(min-width:1180px) and (min-height:640px){
-  :host([data-sv-lab-setting=eq]) .sv-lab-responsive{padding-bottom:2px!important}
-  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column{display:flex!important;flex-direction:column;min-height:0!important;height:100%!important;padding-bottom:0!important;overflow:hidden!important;gap:8px!important}
-  :host([data-sv-lab-setting=eq]) .sv-lab-responsive :is(.sv-lab-column-assistant,.sv-lab-column-monitor)>.sv-signature-glass-panel:not([hidden]){min-height:0!important;flex:1 1 0!important;overflow:auto!important;scrollbar-width:thin;overscroll-behavior:contain}
-  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-assistant>.sv-lab-matter-first:not([hidden]){flex:1.35 1 0!important}
-  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-monitor>.sv-signature-analysis:not([hidden]){flex:1.15 1 0!important}
-  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq:not([hidden]){height:100%!important;min-height:0!important;max-height:100%!important;flex:1 1 0!important;overflow:auto!important;scrollbar-width:thin;overscroll-behavior:contain}
-  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq:not([hidden])>*{flex-shrink:0}
+  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column{overflow-y:auto!important;overflow-x:hidden!important}
+  :host([data-sv-lab-setting=eq]) .sv-lab-responsive :is(.sv-lab-column-assistant,.sv-lab-column-monitor)>.sv-signature-glass-panel:not([hidden]){flex-shrink:0!important;min-height:auto!important;max-height:none!important}
+  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq:not([hidden]){flex:1 0 auto!important;min-height:100%!important;height:auto!important;max-height:none!important}
  }
  @media(horizontal-viewport-segments:2),(horizontal-viewport-segments:3){
-  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column{height:auto!important;overflow:visible!important}
-  :host([data-sv-lab-setting=eq]) .sv-lab-responsive :is(.sv-lab-column-assistant,.sv-lab-column-monitor)>.sv-signature-glass-panel:not([hidden]),:host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq:not([hidden]){height:auto!important;max-height:none!important;overflow:visible!important;flex:0 0 auto!important}
+  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column{overflow:visible!important}
+  :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq:not([hidden]){min-height:0!important}
  }
  `;labRoot.append(rebuiltDockStyle);
  // Fade only the edges that actually have more scrollable content. No gradient overlay or colored strip.
