@@ -17055,9 +17055,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261201-parametric-eq-signature-v41';
- document.documentElement.dataset.svSoundLabBuild='20261201-parametric-eq-signature-v41';
- labBrand.title='Sound Lab · V41 · Parametric EQ Signature';
+ labRoot.host.dataset.svLabBuild='20261201-parametric-eq-signature-v42';
+ document.documentElement.dataset.svSoundLabBuild='20261201-parametric-eq-signature-v42';
+ labBrand.title='Sound Lab · V42 · Parametric EQ Signature';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
@@ -17083,8 +17083,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  dial.onpointermove=e=>{if(drag?.id!==e.pointerId||input.disabled)return;input.value=String(clamp(drag.value+(drag.y-e.clientY)*(max-min)/150,min,max));input.oninput()};
  const end=e=>{if(drag?.id===e.pointerId){drag=null;saveStudioProfile()}};dial.onpointerup=end;dial.onpointercancel=end;dial.onlostpointercapture=end;
  }
- const facts=panel.querySelector('.facts');const stereoMeter=document.createElement('div');stereoMeter.className='sv-peq-stereo-meter';stereoMeter.innerHTML='<div><b>L</b><span><i></i></span><output>—</output></div><div><b>R</b><span><i></i></span><output>—</output></div>';facts.append(stereoMeter);const meterRows=[...stereoMeter.children];
- const note=document.createElement('small');note.className='sv-peq-note';const controlRow=document.createElement('div');controlRow.className='sv-peq-control-row';controlRow.append(info,parameters,typeRow);editor.append(bandRow,controlRow,note);const navStrip=document.createElement('div');navStrip.className='sv-peq-nav-strip';tabs.before(navStrip);navStrip.append(tabs,toolbar);plot.after(editor);
+ const facts=panel.querySelector('.facts');const factIcons=[['rate','M3 12v4m4-8v8m5-13v18m5-14v10m4-7v4'],['peak','M2 12h4l3-7 4 14 4-7h5'],['clip','M3 20v-4m6 4v-8m6 8V8m6 12V4'],['headroom','M6 6h12v12H6zM9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4M10 10h4v4h-4z']];for(const [id,path] of factIcons){const item=$(id)?.parentElement;if(item){item.classList.add('sv-peq-fact');item.insertAdjacentHTML('afterbegin','<svg class="sv-peq-fact-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>')}}const stereoMeter=document.createElement('div');stereoMeter.className='sv-peq-stereo-meter';stereoMeter.innerHTML='<div><b>L</b><span><i></i></span><output>—</output></div><div><b>R</b><span><i></i></span><output>—</output></div>';facts.append(stereoMeter);const meterRows=[...stereoMeter.children];
+ const note=document.createElement('small');note.className='sv-peq-note';const controlRow=document.createElement('div');controlRow.className='sv-peq-control-row';controlRow.append(info,parameters,typeRow);editor.append(controlRow,note);const graphShell=document.createElement('div');graphShell.className='sv-peq-graph-shell';plot.before(graphShell);graphShell.append(plot,bandRow);const navStrip=document.createElement('div');navStrip.className='sv-peq-nav-strip';tabs.before(navStrip);navStrip.append(tabs,toolbar);graphShell.after(editor);
  let selected=4,lastData=null,pointer=null;
  const locked=()=>bypass||liveAuto||intelligenceActive||!!roomTest||!!voiceMotion;
  const labelHz=hz=>hz>=1000?(hz/1000).toFixed(hz>=10000?1:2)+' кГц':Math.round(hz)+' Гц';
@@ -17126,7 +17126,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  plot.addEventListener('pointermove',e=>{if(pointer!==e.pointerId||locked())return;const p=point(e);paramBands[selected].hz=clamp(Math.round(20*Math.pow(1000,clamp((p.x-p.g.l)/(p.g.r-p.g.l),0,1))),20,Math.min(20000,ac?ac.sampleRate*.45:20000));edit('gain',12-24*clamp((p.y-p.g.t)/(p.g.b-p.g.t),0,1))});
  for(const event of ['pointerup','pointercancel','lostpointercapture'])plot.addEventListener(event,e=>{if(pointer===e.pointerId){pointer=null;saveStudioProfile()}});
  plot.addEventListener('wheel',e=>{if(mode!=='parametric'||locked()||paramBands[selected].type!=='peaking')return;const p=point(e),b=effectiveParamBand(selected);if(Math.hypot(p.x-posX(b.hz,p.g),p.y-posY(values[selected],p.g))>22)return;e.preventDefault();edit('q',b.q*Math.exp(-e.deltaY*.002));saveStudioProfile()},{passive:false});
- function setMode(m,b){mode=m;waterRows=[];tabs.querySelectorAll('[data-mode]').forEach(n=>n.setAttribute('aria-pressed',String(n===b)));$('modeNote').textContent=modeNotes[m];panel.classList.toggle('sv-peq-active',m==='parametric');title.hidden=m!=='parametric';if(headerLabel)headerLabel.textContent=m==='parametric'?'Эквалайзер':headerText;toolbar.hidden=editor.hidden=m!=='parametric';if(m==='parametric'){sync();paint(lastData)}else paintScope(null)}
+ function setMode(m,b){mode=m;waterRows=[];tabs.querySelectorAll('[data-mode]').forEach(n=>n.setAttribute('aria-pressed',String(n===b)));$('modeNote').textContent=modeNotes[m];panel.classList.toggle('sv-peq-active',m==='parametric');title.hidden=m!=='parametric';if(headerLabel)headerLabel.textContent=m==='parametric'?'Эквалайзер':headerText;toolbar.hidden=editor.hidden=bandRow.hidden=m!=='parametric';if(m==='parametric'){sync();paint(lastData)}else paintScope(null)}
  tabs.prepend(tab);const glyphs={parametric:'<path d="M5 3v18m7-18v18m7-18v18M2 8h6m1 8h6m1-10h6"/>',spectrum:'<path d="M3 19v-5m4 5V8m5 11V3m5 16v-8m4 8v-4"/>',wave:'<path d="M2 12h3c3 0 3-8 7-8s4 16 7 16 3-8 3-8"/>',waterfall:'<path d="m3 8 9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5"/>',stereo:'<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>'};tabs.querySelectorAll('[data-mode]').forEach(b=>{b.insertAdjacentHTML('afterbegin','<svg class="sv-peq-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+glyphs[b.dataset.mode]+'</svg>');b.onclick=()=>setMode(b.dataset.mode,b)});
  const style=document.createElement('style');style.textContent=`
  :host .sv-peq-toolbar[hidden],:host .sv-peq-editor[hidden]{display:none!important}
@@ -17331,6 +17331,32 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  @container(min-width:780px){
  :host .sv-peq-active .sv-peq-control-row{grid-template-columns:minmax(100px,.8fr) minmax(0,3.6fr) minmax(90px,.7fr)}
  :host .sv-peq-active .sv-peq-dial{width:clamp(62px,9cqw,96px)}
+ }
+
+ /* Unified instrument face, with scoped specificity above the shared glass theme. */
+ :host .sv-peq-graph-shell{min-width:0}
+ :host .sv-peq-bands[hidden]{display:none!important}
+ :host .sv-peq-active .sv-peq-graph-shell{border:1px solid rgba(147,196,242,.23);border-radius:15px;overflow:hidden;background:linear-gradient(180deg,rgba(8,19,39,.84),rgba(12,30,57,.83))}
+ :host([data-sv-lab-layout][data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-monitor .sv-peq-active #scope,:host .sv-peq-active #scope{border-radius:12px 12px 0 0!important;margin:0!important;display:block;width:100%!important}
+ :host .sv-peq-active .sv-peq-bands{border:0;border-top:1px solid rgba(147,196,242,.12);border-radius:0 0 12px 12px;background:linear-gradient(180deg,rgba(21,46,76,.28),rgba(11,28,52,.35));padding:1px 5px!important}
+ :host .sv-peq-active .sv-peq-bands button:before{inset:8px 3px}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .tabs button[aria-pressed=true]:not(:disabled){background:linear-gradient(180deg,#2366a1,#163e72)!important;border-color:#8adfff!important;box-shadow:inset 0 1px 8px rgba(120,215,255,.55),0 0 7px rgba(61,169,255,.24)!important;color:#effaff!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .tabs button[aria-pressed=false]:not(:disabled){background:linear-gradient(180deg,rgba(51,85,129,.24),rgba(12,25,48,.32))!important;border-color:rgba(143,192,241,.20)!important}
+ :host .sv-peq-active .sv-peq-toolbar .sv-peq-ai[aria-pressed=true]{background:linear-gradient(115deg,#175b9d,#6d3ba7)!important;border-color:#a9b8ff!important;box-shadow:inset 0 0 9px rgba(148,185,255,.35),0 0 7px rgba(123,115,255,.25)!important}
+ :host .sv-peq-active .sv-peq-control-row{margin-top:0}
+ :host .sv-peq-fact-icon{display:none;width:18px;height:18px;color:#76cfff}
+ :host .sv-peq-active .facts>.sv-peq-fact{display:grid!important;grid-template-columns:16px minmax(0,1fr);grid-template-rows:auto auto;gap:3px 5px;align-items:center}
+ :host .sv-peq-active .sv-peq-fact-icon{display:block;width:16px;height:16px;grid-row:1/3;grid-column:1}
+ :host .sv-peq-active .facts>.sv-peq-fact>span{grid-row:1;grid-column:2;min-width:0}
+ :host .sv-peq-active .facts>.sv-peq-fact>strong{grid-row:2;grid-column:2;min-width:0;margin:0!important}
+ @container(min-width:560px){
+ :host .sv-peq-active .sv-peq-nav-icon{display:inline-block;width:12px;height:12px}
+ :host .sv-peq-active .sv-peq-nav-strip .tabs button{padding:0 5px!important;font-size:10px!important;gap:3px}
+ :host .sv-peq-active .sv-peq-toolbar button{padding:0 6px!important}
+ :host .sv-peq-active .sv-peq-dial{width:clamp(48px,10cqw,82px);margin:4px}
+ }
+ @container(max-width:559px){
+ :host .sv-peq-active .facts>.sv-peq-fact{grid-template-columns:16px minmax(0,1fr)}
  }
  `;labRoot.append(style);paramUi={sync,paint};setMode('parametric',tab);
  }
