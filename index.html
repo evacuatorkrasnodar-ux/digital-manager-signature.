@@ -12982,7 +12982,9 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  const nextButton=labPlayerButton('Следующая композиция','<path d="M19 5v14M5 5l11 7-11 7z"/>');
  const repeatButton=labPlayerButton('Повтор очереди','<path d="M4 10V8a3 3 0 0 1 3-3h13m-4-4 4 4-4 4M20 14v2a3 3 0 0 1-3 3H4m4-4-4 4 4 4"/><path class="sv-lab-repeat-one" d="m10.5 10 1.5-1.5v7"/>');
  const queueButton=labPlayerButton('Очередь','<path d="M8 5h13M8 12h13M8 19h13M3 5h.01M3 12h.01M3 19h.01"/>');
- const volumeButton=labPlayerButton('Громкость','<path d="M3 9h4l5-4v14l-5-4H3zM16 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/>');
+ const labVolumeOn='<path d="M3 9h4l5-4v14l-5-4H3zM16 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/>';
+ const labVolumeOff='<path d="M3 9h4l5-4v14l-5-4H3zM16 9l5 6m0-6-5 6"/>';
+ const volumeButton=labPlayerButton('Громкость',labVolumeOn);
  fileButton.classList.add('sv-lab-player-icon');fileButton.innerHTML=labPlayerIcon('<path d="M12 5v14M5 12h14"/>');fileButton.title='Открыть музыку';fileButton.setAttribute('aria-label','Открыть музыку');playButton.classList.add('sv-lab-player-icon');
  const leftGroup=document.createElement('div'),centerGroup=document.createElement('div'),rightGroup=document.createElement('div'),progressGroup=document.createElement('div');
  leftGroup.className='sv-lab-player-left';centerGroup.className='sv-lab-player-center';rightGroup.className='sv-lab-player-right';progressGroup.className='sv-lab-player-progress';
@@ -12991,7 +12993,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  const playerExtra=document.createElement('div');playerExtra.className='sv-lab-player-extra';playerExtra.hidden=true;
  const queuePane=document.createElement('div');queuePane.className='sv-lab-player-queue';queuePane.hidden=true;queuePane.id='svLabQueue';
  const queueTitle=document.createElement('strong');queueTitle.textContent='Очередь воспроизведения';const queueList=document.createElement('div');queueList.className='sv-lab-player-list';queuePane.append(queueTitle,queueList);
- const volumePane=document.createElement('div');volumePane.className='sv-lab-player-volume';volumePane.hidden=true;volumePane.id='svLabVolume';const volumeLabel=document.createElement('label');volumeLabel.textContent='Громкость лаборатории';volumeLabel.htmlFor='svLabPlayerVolumeRange';const volumeRange=document.createElement('input');volumeRange.id=volumeLabel.htmlFor;volumeRange.type='range';volumeRange.min='0';volumeRange.max='100';volumeRange.step='1';const volumeValue=document.createElement('output');volumePane.append(volumeLabel,volumeRange,volumeValue);
+ const volumePane=document.createElement('div');volumePane.className='sv-lab-player-volume';volumePane.hidden=true;volumePane.id='svLabVolume';const volumeLabel=document.createElement('label');volumeLabel.textContent='Громкость лаборатории';volumeLabel.htmlFor='svLabPlayerVolumeRange';const volumeRange=document.createElement('input');volumeRange.id=volumeLabel.htmlFor;volumeRange.type='range';volumeRange.min='0';volumeRange.max='100';volumeRange.step='1';const volumeValue=document.createElement('output');const volumeMute=labPlayerButton('Выключить звук',labVolumeOn);volumeMute.classList.add('sv-lab-volume-mute');volumeMute.setAttribute('aria-pressed','false');volumePane.append(volumeLabel,volumeMute,volumeRange,volumeValue);
  playerExtra.append(queuePane,volumePane);labTransport.append(playerExtra);queueButton.setAttribute('aria-controls',queuePane.id);volumeButton.setAttribute('aria-controls',volumePane.id);
  function syncPlayerExtra(){
   playerExtra.hidden=queuePane.hidden&&volumePane.hidden;
@@ -13035,8 +13037,36 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  shuffleButton.classList.add('sv-lab-music-mode');repeatButton.classList.add('sv-lab-music-mode');repeatButton.dataset.repeat='off';
  // Shared visual fill for native range controls. No extra animation or DSP changes.
  function syncSignatureRange(input){const min=input.min===''?0:Number(input.min),max=input.max===''?100:Number(input.max),value=Number(input.value);if(!Number.isFinite(value)||!(max>min))return;const fill=(100*clamp((value-min)/(max-min),0,1))+'%';if(input.style.getPropertyValue('--sv-range-fill')!==fill)input.style.setProperty('--sv-range-fill',fill)}
- function syncPlayerVolume(){syncLabSharedVolume();volumeRange.value=settings.volume;syncSignatureRange(volumeRange);volumeValue.textContent=Math.round(settings.volume)+'%'}
- volumeRange.oninput=()=>{const dial=$('dial-volume');dial.value=volumeRange.value;dial.dispatchEvent(new Event('input',{bubbles:true}));syncPlayerVolume()};syncPlayerVolume();
+ let labLastAudibleVolume=settings.volume>0?settings.volume:5;
+ function syncPlayerVolume(){
+  syncLabSharedVolume();const level=clamp(Math.round(settings.volume),0,100),muted=!!audio.muted||level===0;
+  if(level>0&&!audio.muted)labLastAudibleVolume=level;
+  volumeRange.value=audio.muted?0:level;syncSignatureRange(volumeRange);volumeValue.textContent=volumeRange.value+'%';
+  if(volumeMute.getAttribute('aria-pressed')!==String(muted)){
+   volumeMute.setAttribute('aria-pressed',String(muted));
+   volumeMute.innerHTML=labPlayerIcon(muted?labVolumeOff:labVolumeOn);
+   volumeButton.innerHTML=labPlayerIcon(muted?labVolumeOff:labVolumeOn);
+  }
+  const action=muted?'Включить звук':'Выключить звук';volumeMute.title=action;volumeMute.setAttribute('aria-label',action);
+  volumeButton.title=muted?'Громкость · звук выключен':'Громкость';volumeButton.setAttribute('aria-label',volumeButton.title);
+ }
+ function setLabPlayerVolume(value){
+  const level=clamp(Math.round(value),0,100),engine=mainAdaptive();
+  const applied=engine?.setBaseVolume?.(level/100);
+  if(applied!==true&&!mainBridge()?.needsGraph){try{audio.volume=level/100}catch{}}
+  if(applied!==true&&mainBridge()?.needsGraph&&level===0)audio.muted=true;
+  else if(level>0&&audio.muted)audio.muted=false;
+  settings.volume=Math.round((engine?.baseVolume?.()??audio.volume??level/100)*100);studioVolumeLast=settings.volume;
+  controls.find(c=>c.id==='volume')?.sync();acousticAutoApply();syncPlayerVolume();
+ }
+ volumeMute.onclick=()=>{
+  syncPlayerVolume();
+  if(audio.muted||settings.volume===0){const restore=settings.volume>0?settings.volume:labLastAudibleVolume;setLabPlayerVolume(restore)}
+  else{labLastAudibleVolume=settings.volume;setLabPlayerVolume(0)}
+ };
+ volumeRange.oninput=()=>setLabPlayerVolume(Number(volumeRange.value));
+ audio.addEventListener('volumechange',syncPlayerVolume);document.addEventListener('seyveo:adaptive-sound',syncPlayerVolume);
+ document.addEventListener('seyveo:audio-route',syncPlayerVolume);syncPlayerVolume();
  function syncPlayerIcon(){const paused=audio.paused;playButton.innerHTML=labPlayerIcon(paused?'<path d="M8 5.5 18 12 8 18.5z"/>':'<path d="M9 5v14m6-14v14"/>')}
  for(const event of ['play','pause','ended'])audio.addEventListener(event,syncPlayerIcon);syncPlayerIcon();
  function labMusicArtKey(file){return [String(file.name||'').trim().toLocaleLowerCase('ru-RU'),String(file.size||0),String(file.lastModified||0)].join('|')}
@@ -14009,6 +14039,9 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  .sv-lab-floating-queue .sv-lab-player-list button[aria-current=true]{background:rgba(121,155,183,.13)!important;color:#2463a5;font-weight:600}
  .sv-lab-floating-queue .sv-lab-player-volume{flex-shrink:0;gap:8px;flex-wrap:wrap;padding:4px 2px}
  .sv-lab-floating-queue .sv-lab-player-volume label{flex:1 0 100%;font-size:12px}
+ .sv-lab-floating-queue .sv-lab-player-volume .sv-lab-volume-mute{flex:0 0 44px;color:inherit;background:transparent!important;box-shadow:none!important}
+ .sv-lab-floating-queue .sv-lab-player-volume .sv-lab-volume-mute[aria-pressed=true]{color:inherit;opacity:.76;background:transparent!important}
+ .sv-lab-floating-queue .sv-lab-player-volume .sv-lab-volume-mute:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
  .sv-lab-floating-queue .sv-lab-player-queue:not([hidden])+.sv-lab-player-volume{border-top:1px solid rgba(130,145,160,.18)}
  .sv-lab-floating-queue .sv-lab-player-queue:not([hidden])+.sv-lab-player-volume .sv-lab-volume-close{display:none!important}
  @media(max-width:767px){.sv-lab-floating-queue{right:max(6px,env(safe-area-inset-right));left:max(6px,env(safe-area-inset-left));width:auto;max-width:none}}
@@ -15995,7 +16028,7 @@ function tick(t){
   if(visibleCanvases.get('rightMeter'))paintMeter('rightMeter',data?.rp||0);
   if(playing&&anyVisual){visualCost+=performance.now()-begin;visualFrames++;if(visualFrames>=20){const avg=visualCost/visualFrames;visualBudget=avg>12?66:avg>6?50:33;visualCost=0;visualFrames=0}}
  }
- if(adviceDue){lastAdvice=t;syncLabSharedVolume();acousticAutoApply();acousticEngineTick(t,data);syncAllMotorDials();syncEqLiveControl();syncStudioHistoryButtons();syncEnvironmentDock();updateEnvironmentScene(data);if(!volumePane.hidden&&Number(volumeRange.value)!==settings.volume)syncPlayerVolume();paintCar(data);updateMobileModules();if(intelligenceActive)syncIntelligence();else if($('acousticEngineStatus'))$('acousticEngineStatus').textContent=engineStateText();const p=data?Math.max(data.lp,data.rp):0;if(p>=.999)clipHold=t+2500;$('leftDb').textContent=dbText(db(data?.lp||0));$('rightDb').textContent=dbText(db(data?.rp||0));$('peak').textContent=data?dbText(db(p)):'—';$('clip').textContent=data?(t<clipHold?'Пик ≥ 0 dBFS':'Нет пика'):'—';$('clip').classList.toggle('clip',t<clipHold);$('liveTag').textContent=playing?'АКТИВНО':'ОЖИДАНИЕ';$('sayvi').classList.toggle('sv-lab-important-advice',!!data&&t<clipHold);if(data)$('sayvi').textContent=t<clipHold?'Сэйви: сигнал близок к цифровой перегрузке. '+(protect&&!bypass?'Защита контролирует выход. ':'')+'При необходимости уменьшите Preamp или Output.':bypass?'Сэйви: сравнение с исходным сигналом, громкость регулируется отдельно.':'Сэйви: анализ цифрового сигнала активен. Настройки остаются под вашим контролем.';}}
+ if(adviceDue){lastAdvice=t;syncLabSharedVolume();acousticAutoApply();acousticEngineTick(t,data);syncAllMotorDials();syncEqLiveControl();syncStudioHistoryButtons();syncEnvironmentDock();updateEnvironmentScene(data);if(Number(volumeRange.value)!==(audio.muted?0:settings.volume))syncPlayerVolume();paintCar(data);updateMobileModules();if(intelligenceActive)syncIntelligence();else if($('acousticEngineStatus'))$('acousticEngineStatus').textContent=engineStateText();const p=data?Math.max(data.lp,data.rp):0;if(p>=.999)clipHold=t+2500;$('leftDb').textContent=dbText(db(data?.lp||0));$('rightDb').textContent=dbText(db(data?.rp||0));$('peak').textContent=data?dbText(db(p)):'—';$('clip').textContent=data?(t<clipHold?'Пик ≥ 0 dBFS':'Нет пика'):'—';$('clip').classList.toggle('clip',t<clipHold);$('liveTag').textContent=playing?'АКТИВНО':'ОЖИДАНИЕ';$('sayvi').classList.toggle('sv-lab-important-advice',!!data&&t<clipHold);if(data)$('sayvi').textContent=t<clipHold?'Сэйви: сигнал близок к цифровой перегрузке. '+(protect&&!bypass?'Защита контролирует выход. ':'')+'При необходимости уменьшите Preamp или Output.':bypass?'Сэйви: сравнение с исходным сигналом, громкость регулируется отдельно.':'Сэйви: анализ цифрового сигнала активен. Настройки остаются под вашим контролем.';}}
 
  // One continuous Music atmosphere for the complete Sound Lab shadow workspace.
  const liquidWorkspaceStyle=document.createElement('style');liquidWorkspaceStyle.textContent=`
