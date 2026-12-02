@@ -11313,7 +11313,8 @@ function drawCarSilk(x,cx,cy,r,data,t){
  }
 }
 // Silver Matter V211: oblique spherical arcs and depth-scaled particle diameters.
-let silverMatterTime=0,silverMatterEnergy=0,silverMatterPhase=0,silverMatterShell=null,silverMatterMesh=null;
+let silverMatterTime=0,silverMatterEnergy=0,silverMatterPhase=0,silverMatterShell=null,silverMatterMesh=null,silverFoldWidths=null;
+const silverFoldSamples=Array.from({length:4},()=>new Float64Array(97));
 // Ridge order is upper-mid, mid, bass, top treble, bottom sub-bass.
 const silverAudioRanges=[[2000,8000],[250,2000],[60,250],[8000,20000],[20,60]];
 const silverBandEnergy=new Float32Array(5),silverBandPhase=new Float32Array(5);
@@ -11581,7 +11582,10 @@ function paintOrb(data,t){
  const sharpRidges=[];
  // A tapered ribbon is a lit fold, not a uniformly thick outline. Fade across the fold using nested silhouettes.
  const foldWidth=(u,band)=>{const spot=(c,s)=>Math.exp(-Math.pow((u-c)/s,2));const env=Math.sqrt(Math.max(0,1-u*u));return env*(band===1?.022+.175*spot(-.80,.28)+.090*spot(-.42,.36)+.175*spot(.26,.34):band===0?.020+.135*spot(-.75,.30)+.175*spot(-.24,.40):band===2?.016+.155*spot(-.72,.29)+.225*spot(.70,.30):.006+.105*spot(-.86,.23));};
+ if(!silverFoldWidths)silverFoldWidths=Array.from({length:4},(_,band)=>Float64Array.from({length:97},(_,j)=>foldWidth(-1+2*j/96,band)));
  for(const band of [3,2,0,1]){
+  const foldWidths=silverFoldWidths[band],foldSamples=silverFoldSamples[band];
+  for(let j=0;j<=96;j++)foldSamples[j]=silverRidge(-1+2*j/96,band,phase,energy);
   const path=new Path2D();for(let j=0;j<=180;j++){const u=-1+2*j/180,y=silverRidge(u,band,phase,energy);if(j)path.lineTo(u*r,y*r);else path.moveTo(u*r,y*r)}
   const ink=x.createLinearGradient(-r,0,r,0);
   if(band===3){ink.addColorStop(0,'rgba(215,248,255,.92)');ink.addColorStop(.15,'rgba(160,218,245,.56)');ink.addColorStop(.42,'rgba(117,182,222,.10)');ink.addColorStop(1,'rgba(117,182,222,0)')}
@@ -11595,8 +11599,8 @@ function paintOrb(data,t){
   sharpRidges.push({path,ink,band});
   for(const [scale,opacity] of [[2.85,.018],[2.15,.048],[1.62,.12],[1.20,.22],[.87,.34],[.60,.50],[.38,.61],[.21,.73],[.105,.84]]){
    const ribbon=new Path2D();
-   for(let j=0;j<=96;j++){const u=-1+2*j/96,y=silverRidge(u,band,phase,energy),half=foldWidth(u,band)*scale;const py=(y-half*(band===1?.57:.48))*r;if(j)ribbon.lineTo(u*r,py);else ribbon.moveTo(u*r,py)}
-   for(let j=96;j>=0;j--){const u=-1+2*j/96,y=silverRidge(u,band,phase,energy),half=foldWidth(u,band)*scale;ribbon.lineTo(u*r,(y+half*(band===2?.92:.78))*r)}
+   for(let j=0;j<=96;j++){const u=-1+2*j/96,y=foldSamples[j],half=foldWidths[j]*scale;const py=(y-half*(band===1?.57:.48))*r;if(j)ribbon.lineTo(u*r,py);else ribbon.moveTo(u*r,py)}
+   for(let j=96;j>=0;j--){const u=-1+2*j/96,y=foldSamples[j],half=foldWidths[j]*scale;ribbon.lineTo(u*r,(y+half*(band===2?.92:.78))*r)}
    ribbon.closePath();x.fillStyle=scale<.24?ink:halo;x.globalAlpha=opacity*(band===3?.58:1);x.fill(ribbon);
   }
   for(const [width,opacity] of [[.19,.026],[.125,.083],[.075,.25],[.043,.53],[.021,.70]]){
@@ -18146,9 +18150,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v225';
- document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v225';
- labBrand.title='Sound Lab · V225 · Silver Matter Signature';
+ labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v226';
+ document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v226';
+ labBrand.title='Sound Lab · V226 · Silver Matter Signature';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
