@@ -1,11 +1,12 @@
-/* SEYVEO Signature V287 — screen-resolution vector bevels and original material clarity. */
+/* SEYVEO Signature V288 — native PNG, independent physical-pixel rendering, restrained HDR. */
 (()=>{
 'use strict';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 let signatureBassLight=0,signatureBreathLight=0,signatureFlowPhase=0,signatureFlowLevel=0,signatureVoiceLevel=0,signatureAmber=0,signatureRed=0;
 const signatureOriginal=new Image();
 signatureOriginal.decoding='async';
-signatureOriginal.src='assets/seyveo-soundlab-original-petals.svg?v=238';
+signatureOriginal.addEventListener('error',()=>{signatureOriginal.src='assets/seyveo-soundlab-original-petals.svg?v=238'},{once:true});
+signatureOriginal.src='assets/seyveo-soundlab-original-petals.png?v=288';
 // V244: shared optical boundary and gently rounded joins, in original artwork coordinates.
 const signatureSilhouette=new Path2D();
 signatureSilhouette.ellipse(611,630,394,402,0,0,Math.PI*2);
@@ -347,7 +348,17 @@ function signaturePetalSurface(){
   if(coverage){pixels[i]=r/coverage;pixels[i+1]=green/coverage;pixels[i+2]=blue/coverage}
  }
  // Restore fine local contrast only inside fully opaque material; never sharpen alpha or glass seams.
- for(let y=1;y<n-1;y++)for(let x=1;x<n-1;x++){const i=(y*n+x)*4;if(original[i+3]!==255||original[i-1]!==255||original[i+7]!==255||original[i-n*4+3]!==255||original[i+n*4+3]!==255)continue;for(let c=0;c<3;c++){const j=i+c,v=original[j],mean=(original[j-4]+original[j+4]+original[j-n*4]+original[j+n*4])*.25;pixels[j]=clamp(v+clamp((v-mean)*.82,-10,10)+clamp((.2126*original[i]+.7152*original[i+1]+.0722*original[i+2]-145)*.085,-9,9),0,255)}}
+ // Preserve the approved coverage; recover two spatial scales of material detail only in the opaque interior.
+ for(let y=3;y<n-3;y++)for(let x=3;x<n-3;x++){
+  const i=(y*n+x)*4;
+  if([0,-4,4,-n*4,n*4,-12,12,-n*12,n*12].some(d=>original[i+d+3]!==255))continue;
+  const lum=.2126*original[i]+.7152*original[i+1]+.0722*original[i+2];
+  for(let c=0;c<3;c++){
+   const j=i+c,v=original[j],fine=(original[j-4]+original[j+4]+original[j-n*4]+original[j+n*4])*.25;
+   const broad=(original[j-12]+original[j+12]+original[j-n*12]+original[j+n*12])*.25;
+   pixels[j]=clamp(v+clamp((v-fine)*.85+(v-broad)*.48,-17,17)+clamp((lum-145)*.12,-12,12),0,255);
+  }
+ }
  // Share the already processed bytes with the sidewall builder, no second readback.
  signaturePetalPixels=edgeImage.data;
  const layer=document.createElement('canvas');layer.width=830;layer.height=830;
@@ -461,8 +472,8 @@ struct VOut { @builtin(position) pos: vec4f, @location(0) uv: vec2f };
  let l=dot(c.rgb,vec3f(.22897,.69174,.07929));
  let neutral=1.-smoothstep(.10,.34,max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b)));
  let mint=smoothstep(.02,.12,c.g-c.r);
- let highlight=smoothstep(.72,.97,l)*max(neutral*.65,mint);
- let a=highlight*.22*smoothstep(.95,1.,c.a);
+ let highlight=smoothstep(.90,.995,l)*max(neutral*.65,mint);
+ let a=highlight*.07*smoothstep(.99,1.,c.a);
  let emitted=mix(vec3f(1.48,1.48,1.48),vec3f(1.12,1.55,1.40),mint);
  return vec4f(emitted*a,a);
 }`;
@@ -482,6 +493,7 @@ function initHDR(){
  })().catch(failHDR);
 }
 function hdrPaint(source){
+ // The extended-range layer is never a substitute for native SDR detail.
  if(!hdrMedia.matches||hdrFailed){hideHDR();return}
  if(!hdrDevice){initHDR();return}
  if(!source?.isConnected||!source.width||!source.height||!visible(source))return;
@@ -560,21 +572,23 @@ function tick(t){
  const targets=[...document.querySelectorAll('canvas[data-seyveo-signature]'),...(lab?.querySelectorAll('canvas[data-seyveo-signature]')||[])].filter(el=>visible(el)&&(!dialog?.open||el.getRootNode()===lab));
  if(!targets.length)return;
  const active=!reduce.matches&&(flow>.005||voice>.005||breathStart>=0);
- // Render the largest visible signature directly at screen pixel density.
- // No 512/830px intermediate resampling. Miniatures reuse that finished frame.
- const dpr=Math.min(3,Math.max(1,window.devicePixelRatio||1));
- const sizes=targets.map(c=>{const big=['home','player','music-home'].includes(c.dataset.seyveoSignature);return Math.max(48,Math.min(big?4096:256,Math.ceil(Math.max(c.clientWidth,c.clientHeight)*dpr)))});
+ // Render each visible canvas directly at its measured physical pixel footprint.
+ // clientWidth rounds to integer layout pixels and ignores ancestor scale.
+ const dpr=Math.max(1,window.devicePixelRatio||1);
+ const sizes=targets.map(c=>{const box=c.getBoundingClientRect(),big=['home','player','music-home'].includes(c.dataset.seyveoSignature);return Math.max(48,Math.min(big?4096:256,Math.ceil(Math.max(box.width,box.height)*dpr)))});
  const resized=targets.some((c,i)=>c.width!==sizes[i]||c.height!==sizes[i]);
  if(!active&&!dirty&&!resized&&targets.every(c=>c.dataset.signaturePainted))return;
  if(!signatureOriginal.complete||!signatureOriginal.naturalWidth)return;
- const begin=performance.now(),master=Math.max(...sizes),primary=targets[sizes.indexOf(master)];
- for(let i=0;i<targets.length;i++){const c=targets[i],size=sizes[i];if(c.width!==size||c.height!==size)c.width=c.height=size}
- const ctx=qualityContext(primary);if(!ctx)return;
- ctx.clearRect(0,0,master,master);
- if(!paint(ctx,master/2,master/2,master*252/512,{bass,breath,flow,flowPhase:phase,voice,phase:t/1000,reduced:reduce.matches}))return;
- primary.dataset.signaturePainted='1';
- if(['home','player'].includes(primary.dataset.seyveoSignature))hdrPaint(primary);
- for(let i=0;i<targets.length;i++){const c=targets[i],size=sizes[i];if(c===primary)continue;const g=qualityContext(c);if(!g)continue;g.clearRect(0,0,size,size);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(primary,0,0,size,size);c.dataset.signaturePainted='1'}
+ const begin=performance.now();
+ const scene={bass,breath,flow,flowPhase:phase,voice,phase:t/1000,reduced:reduce.matches};
+ for(let i=0;i<targets.length;i++){
+  const c=targets[i],size=sizes[i];if(c.width!==size||c.height!==size)c.width=c.height=size;
+  const ctx=qualityContext(c);if(!ctx)continue;
+  ctx.clearRect(0,0,size,size);
+  if(!paint(ctx,size/2,size/2,size*252/512,scene))continue;
+  c.dataset.signaturePainted='1';c.dataset.signaturePixelSize=String(size);c.dataset.signatureBuild='288';
+  if(['home','player'].includes(c.dataset.seyveoSignature))hdrPaint(c);
+ }
  const cost=performance.now()-begin;renderCost=renderCost?renderCost*.9+cost*.1:cost;
  frameInterval=renderCost>16?1000/30:renderCost<9?1000/60:frameInterval;
  dirty=false;lastPaint=t;
