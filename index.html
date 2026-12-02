@@ -19172,6 +19172,36 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode=analysis] .facts>div.sv-peq-fact{border-right:1px solid rgba(200,231,241,.13)!important}
   :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode=analysis] .facts>div.sv-peq-fact:nth-child(4){border-right:0!important}
  }
+ 
+ /* Signature toolbar · safe intrinsic sizing for narrow columns and iPhone.
+    Full engineer name gets its own row until there is room for all controls. */
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-toolbar{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  width:100%!important;min-width:0!important;max-width:100%!important;
+  gap:4px!important;padding:4px!important;margin:0 0 4px!important;
+  border-radius:24px!important;box-sizing:border-box!important;flex:none!important;
+ }
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-toolbar>button{
+  width:100%!important;min-width:0!important;max-width:100%!important;
+  margin:0!important;padding:0 5px!important;gap:4px!important;
+  height:44px!important;min-height:44px!important;max-height:44px!important;
+  font-size:clamp(10px,2.4cqi,13px)!important;
+  overflow:hidden!important;white-space:nowrap!important;box-sizing:border-box!important;
+ }
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-toolbar>button:nth-child(2)::before,
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-toolbar>button:nth-child(3)::before{content:none!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-toolbar>button>.sv-peq-tool-icon{width:15px!important;height:15px!important;flex:0 0 15px!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-toolbar>.sv-peq-ai{
+  grid-column:1/-1!important;justify-content:center!important;gap:6px!important;
+ }
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-toolbar>.sv-peq-ai>span:first-of-type{min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important}
+ @container sv-peq-panel (min-width:570px){
+  :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-toolbar{
+   grid-template-columns:minmax(64px,.8fr) minmax(75px,1fr) minmax(85px,1fr) minmax(190px,2.1fr)!important;
+   border-radius:999px!important;gap:5px!important;
+  }
+  :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-toolbar>.sv-peq-ai{grid-column:auto!important}
+ }
  `;labRoot.append(style);paramUi={sync,paint,paintMeters};setMode('parametric',tab);eqSection.classList.add('sv-peq-companion');eqH.textContent='Частотные регуляторы';eqKicker.textContent='02 / УПРАВЛЕНИЕ';eqMeta.textContent='10 полос · общий EQ';eqHelpButton.setAttribute('aria-label','Как работают частотные регуляторы');studioReset.textContent='Весь звук';
  }
 
