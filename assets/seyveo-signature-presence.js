@@ -1,4 +1,4 @@
-/* SEYVEO Signature V288 — native PNG, independent physical-pixel rendering, restrained HDR. */
+/* SEYVEO Signature V289 — true vector coverage, original material texture and independent wing masks. */
 (()=>{
 'use strict';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -55,7 +55,8 @@ let signatureGlassOptics=null,signaturePolishedPetals=null;
 const signatureInnerSphere=new Path2D();
 signatureInnerSphere.ellipse(611,630,394,402,0,0,Math.PI*2);
 let signatureRecessWall=null,signaturePressMesh=null,signaturePressRenderer=null;
-let signatureVectorEdges=[[],[],[]];
+let signatureVectorEdges=[[],[],[]],signatureMaterialMasks=null,signatureMaterialTexture=null;
+// The raster provides color only. Native paths own the visible material coverage.
 // Trace the exact source coverage once. The curve is rendered by the native canvas
 // at display resolution, rather than enlarging the bitmap's already soft seam.
 function signatureTraceEdges(input,size,mesh){
@@ -72,23 +73,57 @@ function signatureTraceEdges(input,size,mesh){
  while(edges.size){
   const first=edges.keys().next().value,loop=[first];let p=first,guard=0;
   do{const list=edges.get(p);if(!list?.length)break;const next=list.pop();if(!list.length)edges.delete(p);p=next;loop.push(p)}while(p!==first&&guard++<size*size*4);
-  if(p!==first||loop.length<70)continue;
+  if(p!==first||loop.length<24)continue;
   loop.pop();let area=0;const votes=[0,0,0];
   for(let i=0;i<loop.length;i++){
    const [x,y]=coord(loop[i]),[nx,ny]=coord(loop[(i+1)%loop.length]);area+=x*ny-y*nx;
    if(mesh){const ix=Math.floor((x+nx)/2-(ny-y)*.5),iy=Math.floor((y+ny)/2+(nx-x)*.5);if(ix>=0&&ix<size&&iy>=0&&iy<size){const label=mesh.labels[iy*size+ix],k=mesh.wings.findIndex(w=>w.id===label);votes[k+1]++}}
   }
-  if(Math.abs(area)<1800)continue;
+  if(Math.abs(area)<120)continue;
   const part=votes.indexOf(Math.max(...votes)),pts=[];
-  // Native antialiasing of the smoothed path, within about one source pixel.
-  for(let i=0;i<loop.length;i+=3){let x=0,y=0;for(let j=-2;j<=2;j++){const v=coord(loop[(i+j+loop.length)%loop.length]);x+=v[0];y+=v[1]}pts.push([200+x/5,215+y/5])}
+  // Periodic, symmetric averaging removes grid quantization, then a cubic
+  // Catmull-Rom spline supplies continuous tangent directions at every knot.
+  // Keep the displacement local to preserve the approved shape and tips.
+  const count=Math.max(8,Math.ceil(loop.length/5)),radius=4;
+  for(let i=0;i<count;i++){
+   const k=Math.floor(i*loop.length/count);let x=0,y=0,w=0;
+   for(let j=-radius;j<=radius;j++){const v=coord(loop[(k+j+loop.length)%loop.length]),weight=radius+1-Math.abs(j);x+=v[0]*weight;y+=v[1]*weight;w+=weight}
+   pts.push([200+x/w,215+y/w]);
+  }
   const path=new Path2D(),n=pts.length;
-  const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
-  path.moveTo(...mid(pts[n-1],pts[0]));
-  for(let i=0;i<n;i++)path.quadraticCurveTo(...pts[i],...mid(pts[i],pts[(i+1)%n]));
+  path.moveTo(...pts[0]);
+  for(let i=0;i<n;i++){
+   const a=pts[(i+n-1)%n],b=pts[i],c=pts[(i+1)%n],d=pts[(i+2)%n];
+   path.bezierCurveTo(b[0]+(c[0]-a[0])/6,b[1]+(c[1]-a[1])/6,c[0]-(d[0]-b[0])/6,c[1]-(d[1]-b[1])/6,c[0],c[1]);
+  }
   path.closePath();parts[part].push(path);
  }
  return parts;
+}
+// Extend the original material colors beyond the cutout before applying a
+// vector mask. Otherwise the PNG's alpha would still create a second, pixelated
+// outline underneath the mathematically antialiased path.
+function signatureVectorMaterial(input,size,nearest){
+ const all=new Path2D(),masks=signatureVectorEdges.map(paths=>{const mask=new Path2D();for(const path of paths){mask.addPath(path);all.addPath(path)}return mask});
+ if(!signatureVectorEdges.some(paths=>paths.length))return;
+ const c=document.createElement('canvas');c.width=c.height=size;
+ const g=c.getContext('2d'),image=g.createImageData(size,size),out=image.data;
+ for(let i=0;i<nearest.length;i++){
+  const p=i*4;
+  const j=input[p+3]===255?i:nearest[i];
+  if(j<0)continue;
+  const q=j*4;out[p]=input[q];out[p+1]=input[q+1];out[p+2]=input[q+2];out[p+3]=255;
+ }
+ g.putImageData(image,0,0);
+ signatureMaterialTexture=c;
+ signatureMaterialMasks={all,masks,split:signatureVectorEdges.every(paths=>paths.length>0)};
+}
+function signaturePaintVectorMaterial(x,part=-1){
+ if(!signatureMaterialMasks||!signatureMaterialTexture)return false;
+ x.save();
+ x.clip(part<0?signatureMaterialMasks.all:signatureMaterialMasks.masks[part],'evenodd');
+ x.drawImage(signatureMaterialTexture,200,215);
+ x.restore();return true;
 }
 function signatureFineBevel(x,level,moving){
  for(let k=0;k<3;k++){
@@ -147,23 +182,26 @@ function signaturePaintPressMesh(x,level,wall){
   const relax=(i,j,c)=>{if(dist[j]+c<dist[i]){dist[i]=dist[j]+c;owner[i]=owner[j]}};
   for(let y=0;y<size;y++)for(let a=0;a<size;a++){const i=y*size+a;if(a)relax(i,i-1,10);if(y){relax(i,i-size,10);if(a)relax(i,i-size-1,14);if(a<size-1)relax(i,i-size+1,14)}}
   for(let y=size-1;y>=0;y--)for(let a=size-1;a>=0;a--){const i=y*size+a;if(a<size-1)relax(i,i+1,10);if(y<size-1){relax(i,i+size,10);if(a)relax(i,i+size-1,14);if(a<size-1)relax(i,i+size+1,14)}}
+  const vector=!!signatureMaterialMasks?.split;
+  const layerBytes=vector?wall.getContext('2d').getImageData(0,0,size,size).data:bytes;
   const layers=Array.from({length:3},()=>{const c=document.createElement('canvas');c.width=c.height=size;return c});
   const images=layers.map(c=>c.getContext('2d').createImageData(size,size));
   for(let i=0;i<owner.length;i++){
    const k=owner[i]>0?owner[i]:0,p=i*4;
-   images[k].data.set(bytes.subarray(p,p+4),p);
+   images[k].data.set(layerBytes.subarray(p,p+4),p);
   }
   layers.forEach((c,i)=>c.getContext('2d').putImageData(images[i],0,0));
-  signaturePressRenderer={layers};
+  signaturePressRenderer={layers,vector};
  }
- const {layers}=signaturePressRenderer;
+ const {layers,vector}=signaturePressRenderer;
  // Rigid translation of each full wing including its bevel; no pixel warp.
  for(let i=0;i<2;i++){
   const w=wings[i],dx=411-w.x,dy=415-w.y,len=Math.hypot(dx,dy)||1;
   const travel=12*clamp(level,0,1);
-  x.drawImage(layers[i+1],200+dx/len*travel,215+dy/len*travel);
+  x.save();x.translate(dx/len*travel,dy/len*travel);
+  x.drawImage(layers[i+1],200,215);if(vector)signaturePaintVectorMaterial(x,i+1);x.restore();
  }
- x.drawImage(layers[0],200,215);
+ x.drawImage(layers[0],200,215);if(vector)signaturePaintVectorMaterial(x,0);
  return true;
 }
 function signatureGlassSurface(){
@@ -301,6 +339,7 @@ function signatureRecessSurface(){
  w.putImageData(img,0,0);
  signaturePressMesh=signatureBuildPressMesh(input,size);
  signatureVectorEdges=signatureTraceEdges(input,size,signaturePressMesh);
+ signatureVectorMaterial(input,size,nearest);
  signaturePetalPixels=null;
  signatureRecessWall=wall;return wall;
 }
@@ -441,7 +480,7 @@ function paintLogoOrb(x,cx,cy,r,phase,energy,reduced){
  // V281: animate complete wing layers, retaining the stationary jade core.
  const wall=signatureRecessSurface();
  const moving=!reduced&&signaturePaintPressMesh(x,breath,wall);
- if(!moving){x.drawImage(wall,200,215);x.drawImage(signaturePetalSurface(),200,215)}
+ if(!moving){x.drawImage(wall,200,215);if(!signaturePaintVectorMaterial(x))x.drawImage(signaturePetalSurface(),200,215)}
  signatureFineBevel(x,breath,moving);
  x.restore();
 }
@@ -586,7 +625,7 @@ function tick(t){
   const ctx=qualityContext(c);if(!ctx)continue;
   ctx.clearRect(0,0,size,size);
   if(!paint(ctx,size/2,size/2,size*252/512,scene))continue;
-  c.dataset.signaturePainted='1';c.dataset.signaturePixelSize=String(size);c.dataset.signatureBuild='288';
+  c.dataset.signaturePainted='1';c.dataset.signaturePixelSize=String(size);c.dataset.signatureBuild='289';
   if(['home','player'].includes(c.dataset.seyveoSignature))hdrPaint(c);
  }
  const cost=performance.now()-begin;renderCost=renderCost?renderCost*.9+cost*.1:cost;
