@@ -11296,6 +11296,7 @@ const garageSelectionHooks=[];
 const garageValidSlot=id=>typeof id==='string'&&(/^(cls|x5|car-[a-z0-9-]{8,80})$/i.test(id));
 function garageNewSlot(){return 'car-'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2))}
 function garageTitle(name){return String(name||'Автомобиль').replace(/\.glb$/i,'').replace(/[_-]+/g,' ').replace(/\s+/g,' ').trim().slice(0,90)||'Автомобиль'}
+function garageDisplayName(name){const full=String(name||'Мой гараж');return /\bbmw\s+m8\b/i.test(full)?'BMW M8 Coupé':/\baudi\s+rs7\b/i.test(full)?'Audi RS7 Sportback':full}
 function garageBase(id){return id==='x5'||carModels[id]?.base==='x5'?'x5':'cls'}
 function registerGarageCar(id,name){if(!carModels[id]){const base=/\b(suv|x5|x6|x7|gle|gls|cayenne|range rover|urus|q[578])\b/i.test(garageTitle(name))?'x5':'cls';carModels[id]={name:garageTitle(name),base,body:'Индивидуальный автомобиль',desc:'Условная схема акустики. Настройте звук отдельно для этой машины.',eq:Array(10).fill(0)}}}
 function ensureGarageSound(id){
@@ -14485,7 +14486,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
    const tile=document.createElement('div');tile.className='sv-garage-tile';const button=document.createElement('button');button.type='button';button.className='sv-garage-pick';button.dataset.carModel=id;button.setAttribute('aria-pressed',String(id===selectedCar));
    const preview=document.createElement('div');preview.className='sv-garage-preview';let image=garageThumbMemory.get(id);try{image=image||localStorage.getItem(garageThumbPrefix+id)}catch(e){}
    if(image&&/^data:image\/(webp|png|jpeg);base64,/.test(image)){const img=document.createElement('img');img.src=image;img.alt='';preview.append(img)}else preview.innerHTML=labPlayerIcon('<path d="M3 16v-4l3-1 3-4h7l4 4 1 1v4h-2m-12 0H5"/><circle cx="8" cy="16" r="2"/><circle cx="17" cy="16" r="2"/>');
-   const name=document.createElement('strong');const fullName=carModels[id].name;name.textContent=/\bbmw\s+m8\b/i.test(fullName)?'BMW M8 Coupé':/\baudi\s+rs7\b/i.test(fullName)?'Audi RS7 Sportback':fullName;name.title=fullName;button.setAttribute('aria-label',fullName);button.append(preview,name);button.onclick=()=>{if(garageBusy)return;const changed=id!==selectedCar;closeGarageCatalog();if(changed)selectGarageCar(id,'3d')};
+   const name=document.createElement('strong');const fullName=carModels[id].name;name.textContent=garageDisplayName(fullName);name.title=fullName;button.setAttribute('aria-label',fullName);button.append(preview,name);button.onclick=()=>{if(garageBusy)return;const changed=id!==selectedCar;closeGarageCatalog();if(changed)selectGarageCar(id,'3d')};
    const del=document.createElement('button');del.type='button';del.className='sv-garage-delete';del.setAttribute('aria-label','Удалить '+carModels[id].name);del.title='Удалить автомобиль';del.innerHTML=labPlayerIcon('<path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/>');del.onclick=()=>deleteGarageCar(id);tile.append(button,del);grid.append(tile);
   }
   if(!ids.length&&garageReady){const empty=document.createElement('p');empty.className='muted';empty.textContent='Добавьте первый автомобиль.';grid.append(empty)}
@@ -17257,7 +17258,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  let ngNameTimer=0;
  function ngHideName(){clearTimeout(ngNameTimer);ngNameTimer=0;ngName.classList.remove('ng-name-visible')}
  function ngShowName(){clearTimeout(ngNameTimer);ngNameTimer=0;ngName.classList.add('ng-name-visible')}
- function ngFadeName(){clearTimeout(ngNameTimer);const token=ngToken;ngNameTimer=setTimeout(()=>{if(token===ngToken)ngHideName()},2800)}
+ function ngFadeName(){clearTimeout(ngNameTimer);const token=ngToken;ngNameTimer=setTimeout(()=>{if(token===ngToken)ngHideName()},3600)}
  function ngPrioritizeInput(){ngInputPriorityUntil=performance.now()+400}
  ngViewport.addEventListener('pointerdown',ngPrioritizeInput,{passive:true});
  ngViewport.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='touch')ngPrioritizeInput()},{passive:true});
@@ -17407,7 +17408,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
      if((stable>=5&&now-first>=180)||now-first>=1200)break;
     }
    }
-   const reveal=()=>{v.style.transition=arrival&&!garageMotionReduced()?'opacity 180ms ease-out':'none';v.style.opacity='1';ngStatus.hidden=true;if(arrival&&ngName.classList.contains('ng-name-visible'))ngFadeName()};
+   const reveal=()=>{v.style.transition=arrival&&!garageMotionReduced()?'opacity 180ms ease-out':'none';v.style.opacity='1';ngStatus.hidden=true;if(arrival){ngShowName();if(!animate)ngFadeName()}};
    if(!animate)reveal();
    if(!motion){ngFitBusy=false;v.setAttribute('min-camera-orbit','auto '+(mode==='live'?'0deg':'25deg')+' '+(Math.min(front,goal)*.98)+'m');ngSyncRotation();if(mode==='live')ngShowSpeakers(v,transition||arrival);ngQueueFit();return}
    let last=null,nextFrame=null,elapsed=0,shown=!animate;
@@ -17440,12 +17441,12 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
     ngArrivalFrame=0;pose(theta,phi,goal);
     Promise.resolve(v.updateComplete).then(()=>{
      if(!current())return;
-     if(!move)v.jumpCameraToGoal?.();v.setAttribute('interpolation-decay','75');ngArriving=false;ngFitBusy=false;
+     if(!move)v.jumpCameraToGoal?.();v.setAttribute('interpolation-decay','75');ngArriving=false;ngFitBusy=false;if(arrival)ngFadeName();
      v.toggleAttribute('camera-controls',mode==='3d');v.setAttribute('min-camera-orbit','auto '+(mode==='live'?'0deg':'25deg')+' '+(Math.min(front,goal)*.98)+'m');ngSyncRotation();if(mode==='live'){v.resetTurntableRotation?.(0);ngShowSpeakers(v,true)}ngQueueFit();
     });
    }
    ngArrivalFrame=requestAnimationFrame(step);
-  }catch(e){if(current()){ngArriving=false;ngFitBusy=false;v.style.opacity='';v.toggleAttribute('camera-controls',mode==='3d');ngStatus.hidden=true;ngSyncRotation()}console.warn('Garage camera fit',e)}
+  }catch(e){if(current()){ngArriving=false;ngFitBusy=false;v.style.opacity='';v.toggleAttribute('camera-controls',mode==='3d');ngStatus.hidden=true;ngSyncRotation();if(arrival){ngShowName();ngFadeName()}}console.warn('Garage camera fit',e)}
  }
  function ngQueueFit(){clearTimeout(ngFitTimer);if(ngLoading||ngFitBusy)return;ngFitTimer=setTimeout(()=>{if(!ngLoading&&!ngFitBusy)ngFit()},160)}
  if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(ngQueueFit);observer.observe(ngViewport)}
@@ -17457,12 +17458,12 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  async function ngRefresh(){
   newGarage.hidden=!ngVisible();
   if(newGarage.hidden){if(!garageAcousticMenu.hidden){garageAcousticMenu.hidden=true;openGarageAcousticSection('');syncAcousticButton();ngSyncAcoustic()}if(ngKey||ngViewer)ngDispose();return}
-  ngName.textContent=carModels[selectedCar]?.name||'Мой гараж';
+  ngName.textContent=garageDisplayName(carModels[selectedCar]?.name);ngName.title=ngName.textContent;
   const src=localCarModels[selectedCar],key=selectedCar+'|'+(src||'');
   if(key===ngKey)return;
   ngDispose();ngModeSet('3d');ngKey=key;ngStatus.hidden=false;ngStatus.textContent=src?'Загрузка автомобиля…':garageReady?'Добавьте автомобиль через «Мои автомобили»':'Загрузка гаража…';
   if(!src)return;
-  ngShowName();ngFadeName();
+  ngShowName();
   const token=ngToken,slot=selectedCar;ngLoading=true;
   try{
    await viewerLibrary();if(token!==ngToken||!ngVisible())return;
@@ -19040,13 +19041,13 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const ngHelp=makeLabHelpButton('Мой гараж','3D — просмотр выбранного автомобиля; LIVE — схема размещения динамиков и визуализация стереосигнала. Авто открывает коллекцию, 360° включает вращение. Настройки и Studio открывают обработку звука, Слушать — тест акустики. Схема не является измеренной АЧХ салона. Настраивайте звук только на стоянке.');
  ngHelp.classList.add('ng-header-info');ngHelp.removeAttribute('aria-controls');newGarageRoot.querySelector('.heading').append(ngHelp);
  const ngHeaderStyle=document.createElement('style');ngHeaderStyle.textContent=`
- .heading>.name{font-family:inherit;font-size:clamp(12px,1vw,15px);font-weight:500;letter-spacing:.015em;line-height:1.3;color:#b1c1c8;opacity:0;visibility:hidden;transition:opacity .42s ease,visibility 0s linear .42s}
- .heading>.name.ng-name-visible{opacity:1;visibility:visible;transition:opacity .24s ease,visibility 0s}
+ .heading>.name{min-width:0;padding-left:4px;font-family:inherit;font-size:clamp(15px,2.8cqi,21px);font-weight:500;letter-spacing:-.025em;line-height:1.3;color:#c1d1d8;opacity:0;visibility:hidden;transform:translateY(3px);transition:opacity .65s ease,transform .65s ease,visibility 0s linear .65s}
+ .heading>.name.ng-name-visible{opacity:1;visibility:visible;transform:translateY(0);transition:opacity .5s ease,transform .5s ease,visibility 0s}
  @media(prefers-reduced-motion:reduce){.heading>.name,.heading>.name.ng-name-visible{transition:none}}
  .heading>.ng-header-info{pointer-events:auto;display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;margin:0 0 0 auto;background:transparent;border:0;border-radius:50%;box-shadow:none;color:#a9d8e6;cursor:pointer;touch-action:manipulation}
  .heading>.ng-header-info svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
  .heading>.ng-header-info:active{transform:scale(.94);opacity:.85}
- @media(max-width:600px){.heading>.name{font-size:13px}}
+ @container(max-width:420px){.heading>.name{font-size:15px}}
  `;newGarageRoot.append(ngHeaderStyle);
  // Memory is a subview of Sayvi, not a separate studio workspace tile.
  const memoryTitle=memoryPanel.querySelector('h3'),memoryDetails=memoryPanel.querySelector('details');
