@@ -11468,7 +11468,7 @@ let signatureRecessWall=null,signaturePressMesh=null,signaturePressRenderer=null
 // V276: restore the inward-growing seams with the original outer rim and jade S locked.
 function signatureBuildPressMesh(input,size){
  const n=208,step=size/n,field=new Uint8Array(n*n*4);
- const smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
+ const smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*t*(t*(t*6-15)+10)};
  const pixel=(x,y)=>{
   const ix=Math.round(x-200),iy=Math.round(y-215);
   return ix>=0&&iy>=0&&ix<size&&iy<size?(iy*size+ix)*4:-1;
@@ -11493,14 +11493,14 @@ function signatureBuildPressMesh(input,size){
    const width=outer+inner,radial=(1-Math.hypot((px-611)/394,(py-630)/402))*398;
    const strength=Math.min(26,width*.27)*smooth(lo,lo+.24,t)*smooth(hi,hi-.24,t)*smooth(30,100,radial);
    const glassReach=Math.min(72,width-16);
-   const reach=130;
+   const reach=150;
    const x0=Math.max(0,Math.floor((px-200-reach)/step)),x1=Math.min(n-1,Math.ceil((px-200+reach)/step));
    const y0=Math.max(0,Math.floor((py-215-reach)/step)),y1=Math.min(n-1,Math.ceil((py-215+reach)/step));
    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
     const ex=200+(x+.5)*step-px,ey=215+(y+.5)*step-py;
     const along=ex*tx+ey*ty,d=ex*nx+ey*ny;
-    if(Math.abs(along)>=60||d<=-glassReach||d>=112)continue;
-    const weight=Math.pow(1-Math.pow(along/60,2),3);
+    if(Math.abs(along)>=80||d<=-glassReach||d>=112)continue;
+    const weight=Math.pow(1-Math.pow(along/80,2),3);
     // Translate the bevel almost rigidly; gradually absorb the motion
     // far inside the silver and in the clear gap, never at the jade edge.
     const blend=smooth(-glassReach,-Math.min(22,glassReach*.55),d)*(1-smooth(24,112,d));
@@ -11513,10 +11513,10 @@ function signatureBuildPressMesh(input,size){
   }
  }
  // Regularize the displacement itself, never the source artwork.
- // V277: broader longitudinal averaging and twelve smoothing passes on both seams; the artwork stays sharp.
+ // V278: broad longitudinal averaging, C2-continuous falloff and final locked-field polish.
  const temp=new Float32Array(n*n),kernel=[1,4,6,4,1];
- const polish=v=>{
-  for(let pass=0;pass<12;pass++){
+ const polish=(v,passes=12)=>{
+  for(let pass=0;pass<passes;pass++){
    for(let y=0;y<n;y++)for(let x=0;x<n;x++){
     let sum=0;for(let i=-2;i<=2;i++)sum+=v[y*n+Math.max(0,Math.min(n-1,x+i))]*kernel[i+2];
     temp[y*n+x]=sum/16;
@@ -11550,8 +11550,18 @@ function signatureBuildPressMesh(input,size){
   const q=y*n+x,px=200+(x+.5)*step,py=215+(y+.5)*step;
   const inward=(1-Math.hypot((px-611)/394,(py-630)/402))*398;
   const lock=smooth(12,52,dist[q]*step)*smooth(48,125,inward);
-  field[q*4]=Math.round(128+vx[q]*lock*3.5);
-  field[q*4+1]=Math.round(128+vy[q]*lock*3.5);
+  vx[q]*=lock;vy[q]*=lock;
+ }
+ // Smooth after applying the material locks as well: the glass/metal transition
+ // must not introduce a second bend in an otherwise polished seam.
+ polish(vx,6);polish(vy,6);
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const q=y*n+x,px=200+(x+.5)*step,py=215+(y+.5)*step;
+  const inward=(1-Math.hypot((px-611)/394,(py-630)/402))*398;
+  // Reassert the exact stationary jade and outer silhouette after smoothing.
+  const guard=smooth(12,26,dist[q]*step)*smooth(48,72,inward);
+  field[q*4]=Math.round(clamp(128+vx[q]*guard*3.5,0,255));
+  field[q*4+1]=Math.round(clamp(128+vy[q]*guard*3.5,0,255));
   field[q*4+2]=128;field[q*4+3]=255;
  }
  return {field,n,size};
@@ -18349,7 +18359,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
  labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v271';
  document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v271';
- labBrand.title='Sound Lab · V277 · Original SEYVEO';
+ labBrand.title='Sound Lab · V278 · Original SEYVEO';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
