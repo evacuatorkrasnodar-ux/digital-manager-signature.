@@ -1,4 +1,4 @@
-/* SEYVEO Signature V302 — sculpted jade bevel and satin platinum, locked face geometry. */
+/* SEYVEO Signature V303 — material-matched jade sidewall, unchanged front faces. */
 (()=>{
 'use strict';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -314,16 +314,15 @@ function signatureMorphFaces(level){
  if(!moving&&signatureIdleFaces)return signatureIdleFaces;
  const face=new Path2D(),bevel=new Path2D(),parts=[];
  for(let k=0;k<3;k++){
-  const top=new Path2D(),side=new Path2D(),rounds=Array.from({length:8},()=>new Path2D()),shoulders=k===0?Array.from({length:5},()=>new Path2D()):[];
-  const bevelWidth=k===0?14.0:9.2;
+  const top=new Path2D(),side=new Path2D(),rounds=Array.from({length:8},()=>new Path2D());
+  const bevelWidth=k===0?13.5:9.2;
   for(const pts of signatureVectorKnots[k]){
    const knots=moving&&k>0?pts.map(p=>signatureMorphPoint(p,signaturePressMesh.wings[k-1],level)):pts;
    top.addPath(signatureCurve(knots));
    side.addPath(signatureCurve(signatureBevelKnots(knots,1,bevelWidth)));
    for(let j=0;j<rounds.length;j++)rounds[j].addPath(signatureCurve(signatureBevelKnots(knots,(rounds.length-j)/(rounds.length+1),bevelWidth)));
-   for(let j=0;j<shoulders.length;j++)shoulders[j].addPath(signatureCurve(signatureBevelKnots(knots,-(shoulders.length-j)/shoulders.length,6.4)));
   }
-  face.addPath(top);bevel.addPath(side);parts.push({top,side,rounds,shoulders,k});
+  face.addPath(top);bevel.addPath(side);parts.push({top,side,rounds,k});
  }
  const result={face,bevel,parts};
  if(!moving)signatureIdleFaces=result;
@@ -417,36 +416,22 @@ function signaturePaintMorph(x,level,wall){
   // material toward the shoulder. A repeated thin white stroke would read
   // as thread; these nested filled surfaces instead lift the whole bevel.
   const metal=k!==0;
-  shade.addColorStop(0,metal?'rgba(26,43,44,.26)':'rgba(172,225,209,.42)');
-  shade.addColorStop(.45,metal?'rgba(20,39,40,.38)':'rgba(101,157,144,.36)');
-  shade.addColorStop(1,metal?'rgba(12,30,31,.46)':'rgba(8,31,29,.46)');
+  shade.addColorStop(0,metal?'rgba(26,43,44,.26)':'rgba(10,36,32,.32)');
+  shade.addColorStop(.45,metal?'rgba(20,39,40,.38)':'rgba(8,29,26,.42)');
+  shade.addColorStop(1,metal?'rgba(12,30,31,.46)':'rgba(5,20,19,.52)');
   x.fillStyle=shade;x.fillRect(200,215,830,830);
   for(let j=0;j<rounds.length;j++){
    const t=(j+1)/rounds.length;
    // Reintroduce the unshaded metal gradually, not a contrasting white line.
-   const opacity=(metal?.12:.09)*Math.sin(t*Math.PI*.85)+.055;
+   const opacity=(metal?.12:.15)*Math.sin(t*Math.PI*.85)+.055;
    x.save();x.clip(rounds[j],'nonzero');x.globalAlpha=opacity;
    signatureDrawMaterial(x,texture,scale);x.restore();
   }
   x.restore();
  }
- for(const {top,k,shoulders} of parts){
-  x.save();x.clip(top,'nonzero');signatureDrawMaterial(x,signaturePartTextures?.[k]||signatureMaterialTexture,scale);
-  // V302: rounded jade shoulder, filled surfaces within the original face.
-  // The tapered bevel is part of the material, not a stroked border.
-  if(k===0&&shoulders.length){
-   const light=x.createLinearGradient(360,250,810,1000);
-   light.addColorStop(0,'rgba(215,250,236,.68)');
-   light.addColorStop(.42,'rgba(164,224,205,.49)');
-   light.addColorStop(.72,'rgba(92,151,138,.38)');
-   light.addColorStop(1,'rgba(13,49,44,.48)');
-   x.fillStyle=light;
-   for(let j=0;j<shoulders.length;j++){
-    const band=new Path2D();band.addPath(top);band.addPath(shoulders[j]);
-    x.globalAlpha=.13+j*.035;x.fill(band,'evenodd');
-   }
-  }
-  x.restore();
+ // The original front material covers its sidewall shoulder; no inset band.
+ for(const {top,k} of parts){
+  x.save();x.clip(top,'nonzero');signatureDrawMaterial(x,signaturePartTextures?.[k]||signatureMaterialTexture,scale);x.restore();
  }
  return true;
 }
@@ -901,7 +886,7 @@ function tick(t){
   const ctx=qualityContext(c);if(!ctx)continue;
   ctx.clearRect(0,0,size,size);
   if(!paint(ctx,size/2,size/2,size*252/512,scene))continue;
-  c.dataset.signaturePainted='1';c.dataset.signaturePixelSize=String(size);c.dataset.signatureBuild='302';
+  c.dataset.signaturePainted='1';c.dataset.signaturePixelSize=String(size);c.dataset.signatureBuild='303';
   if(['home','player'].includes(c.dataset.seyveoSignature))hdrPaint(c);
  }
  const cost=performance.now()-begin;renderCost=renderCost?renderCost*.9+cost*.1:cost;
