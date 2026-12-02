@@ -11446,13 +11446,21 @@ function signatureRecessSurface(){
  // original shell material, so the two ends of the cutout meet cleanly.
  const input=signaturePetalPixels;
  const distance=new Float32Array(count),nearest=new Int32Array(count);
+ // V260: independent platinum-only distance field. The central jade S is
+ // never a source of moving geometry and is always rendered unchanged on top.
+ const silverDistance=new Float32Array(count),silverNearest=new Int32Array(count);
  for(let i=0;i<count;i++){
-  const alpha=input[i*4+3];
-  distance[i]=alpha>=128?0:1e6;nearest[i]=alpha>=128?i:-1;
+  const k=i*4,alpha=input[k+3],r=input[k],g=input[k+1],b=input[k+2];
+  const opaque=alpha>=128;
+  const platinum=opaque&&r>=85&&g-r<Math.max(12,r*.09)&&b-r<Math.max(17,r*.12);
+  distance[i]=opaque?0:1e6;nearest[i]=opaque?i:-1;
+  silverDistance[i]=platinum?0:1e6;silverNearest[i]=platinum?i:-1;
  }
  const relax=(i,j,cost)=>{
   const d=distance[j]+cost;
   if(d<distance[i]){distance[i]=d;nearest[i]=nearest[j]}
+  const sd=silverDistance[j]+cost;
+  if(sd<silverDistance[i]){silverDistance[i]=sd;silverNearest[i]=silverNearest[j]}
  };
  const diag=Math.SQRT2;
  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
@@ -11466,7 +11474,7 @@ function signatureRecessSurface(){
   if(y<size-1){relax(i,i+size,1);if(x>0)relax(i,i+size-1,diag);if(x<size-1)relax(i,i+size+1,diag)}
  }
  const img=w.createImageData(size,size),out=img.data;
- const pressFrames=[7,14,21,28].map(amount=>{
+ const pressFrames=[12,24,36,48].map(amount=>{
   const canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;
   const ctx=canvas.getContext('2d'),image=ctx.createImageData(size,size);
   return {amount,canvas,ctx,image};
@@ -11481,7 +11489,7 @@ function signatureRecessSurface(){
   const inward=(1-radial)*398;
   if(inward<-.75)continue;
   const lip=1-smooth(2.2,8.0,inward);
-  if(d>42&&lip<=0)continue;
+  if(d>26&&silverDistance[i]>63&&lip<=0)continue;
   const edgeFade=smooth(3,27,inward);
   // Estimate the normal across a wider footprint to avoid stair-step lighting
   // on the curved material edges. Fade wall thickness at the tapered tips.
@@ -11527,11 +11535,12 @@ function signatureRecessSurface(){
    out[k+c]=Math.round((shell*lip+side*(1-lip))/Math.max(.0001,a));
   }
   out[k+3]=Math.round(a*255);
-  // Extend the real shell material into the opening along its distance field.
-  // Taper the displacement near the silhouette so the sphere never changes shape.
-  const taper=smooth(10,65,inward);
-  if(taper>.001)for(const frame of pressFrames){
-   const reach=frame.amount*taper,delta=d-reach;
+  // Only the two platinum shell sections close inward. No jade expansion.
+  // Limit animation to the original glass opening; the source S stays fixed.
+  const taper=smooth(10,65,inward),sp=silverNearest[i];
+  const sd=Math.max(0,silverDistance[i]-.5);
+  if(taper>.001&&sp>=0&&sd<=63)for(const frame of pressFrames){
+   const reach=frame.amount*taper,delta=sd-reach;
    const face=1-smooth(-.85,1.1,delta);
    const bevelAlpha=(1-smooth(1.1,6.5,delta))*smooth(-2,1.1,delta);
    const contact=(1-smooth(4,13,delta))*.25*smooth(0,3,delta);
@@ -11541,7 +11550,7 @@ function signatureRecessSurface(){
    const pbuf=frame.image.data;
    const edgeShade=1-.18*smooth(-2,5,delta);
    for(let c=0;c<3;c++){
-    const color=colors[c],edge=color*edgeShade*bevelAlpha+[40,74,67][c]*(1-bevelAlpha)*contact;
+    const color=input[sp*4+c],edge=color*edgeShade*bevelAlpha+[40,74,67][c]*(1-bevelAlpha)*contact;
     pbuf[k+c]=Math.round((color*face+edge*(1-face))/Math.max(.0001,face+(1-face)*edgeAlpha));
    }
    pbuf[k+3]=Math.round(alpha*255);
@@ -18281,9 +18290,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v259';
- document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v259';
- labBrand.title='Sound Lab · V259 · Original SEYVEO';
+ labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v260';
+ document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v260';
+ labBrand.title='Sound Lab · V260 · Original SEYVEO';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
