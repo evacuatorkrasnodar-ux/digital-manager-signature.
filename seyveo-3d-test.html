@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SEYVEO · Signature 3D R1</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f0f8f6;background:#142e33}
+body{min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#426b70 0%,#284b52 55%,#142e33 100%);overflow-x:hidden}
+main{width:min(100%,780px);padding:16px;display:grid;justify-items:center;gap:12px}
+header{display:flex;align-items:center;justify-content:space-between;width:100%;font-size:12px;letter-spacing:.16em;color:#e3efed}
+header span:last-child{opacity:.65;font-size:10px}
+#stage{width:min(100%,680px,74svh);aspect-ratio:1;position:relative;display:grid;place-items:center;isolation:isolate}
+#stage:before,#stage:after{content:"";position:absolute;inset:1.5%;border:1px solid #d5fff51a;border-radius:50%;pointer-events:none;z-index:-1}
+#stage:after{inset:4%}canvas{width:100%;height:100%;display:block;touch-action:pan-y}
+#status{font-size:12px;min-height:1.4em;color:#b8d5d2;text-align:center}
+nav{display:flex;gap:7px;flex-wrap:wrap;justify-content:center}
+button{border:1px solid #ffffff24;background:#e0fff00b;color:#effbf9;border-radius:40px;padding:10px 15px;min-height:44px;font:inherit;font-size:12px;cursor:pointer}
+button:active{transform:scale(.96)}button[aria-pressed=true]{background:#e5fff329;border-color:#e5fff350}
+footer{font-size:10px;letter-spacing:.14em;color:#b7d4d0;text-align:center}
+</style>
+</head>
+<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R1</span></header>
+<div id="stage" aria-label="Трёхмерная Сэйви"></div><div id="status" role="status">Загрузка 3D-движка…</div>
+<nav><button id="breath" disabled>Дыхание</button><button id="rotate" disabled aria-pressed="false">Показать объём</button><button id="reset" disabled>Сброс</button></nav>
+<footer>THE INTELLIGENCE OF SOUND</footer></main>
+<script type="module">
+const status=document.querySelector('#status'),stage=document.querySelector('#stage');
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+const breathButton=document.querySelector('#breath'),rotateButton=document.querySelector('#rotate'),resetButton=document.querySelector('#reset');
+try {
+ const T=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+ const image=new Image();image.src='assets/seyveo-soundlab-original-petals.png?v=288';
+ await new Promise((ok,no)=>{if(image.complete&&image.naturalWidth)ok();else{image.onload=ok;image.onerror=()=>no(Error('Не загружен исходный контур'))}});
+ status.textContent='Построение независимых объёмных деталей…';
+ const n=830,staging=document.createElement('canvas');staging.width=staging.height=n;
+ const g=staging.getContext('2d',{willReadFrequently:true});g.drawImage(image,-200,-215,1254,1254);
+ const src=g.getImageData(0,0,n,n).data;
+ // Use the approved artwork only to recover silhouettes. No RGB texture is
+ // projected onto the object; all visible shading comes from actual 3D meshes.
+ const labels=new Int32Array(n*n),queue=new Int32Array(n*n),components=[];
+ for(let i=0;i<labels.length;i++){const p=i*4;if(src[p+3]<128||src[p+1]-src[p]>20)labels[i]=-1}
+ for(let i=0;i<labels.length;i++){
+  if(labels[i]!==0)continue;
+  const id=components.length+1;let head=0,tail=1,sx=0,sy=0;
+  labels[i]=id;queue[0]=i;
+  while(head<tail){
+   const q=queue[head++],x=q%n,y=Math.floor(q/n);sx+=x;sy+=y;
+   for(const k of [x?q-1:-1,x<n-1?q+1:-1,y?q-n:-1,y<n-1?q+n:-1]){
+    if(k>=0&&labels[k]===0){labels[k]=id;queue[tail++]=k}
+   }
+  }
+  components.push({id,count:tail,x:sx/tail,y:sy/tail});
+ }
+ const wings=components.sort((a,b)=>b.count-a.count).slice(0,2);
+ if(wings.length!==2||wings[1].count<500)throw Error('Не удалось выделить два серебряных лепестка');
+ const mobile=matchMedia('(pointer:coarse)').matches;
+ const segments=mobile?42:64,rowStep=mobile?4:3;
+ // Recover the left/right boundaries of each horizontal cross-section.
+ // Each of the approved three silhouettes is a single strip on every row.
+ function sectionRows(part){
+  const raw=[];
+  for(let y=0;y<n;y++){
+   let l=n,r=-1;
+   for(let x=0;x<n;x++){
+    const i=y*n+x,p=i*4;
+    const belongs=part===0?src[p+3]>=128&&src[p+1]-src[p]>20:labels[i]===wings[part-1].id;
+    if(belongs){l=Math.min(l,x);r=Math.max(r,x)}
+   }
+   if(r>=l)raw.push({y,l,r});
+  }
+  if(raw.length<20)throw Error('Недостаточно данных контура '+part);
+  const lookup=new Map(raw.map(a=>[a.y,a])),first=raw[0].y,last=raw.at(-1).y;
+  const filtered=raw.map((a,i)=>{
+   let l=0,r=0,w=0;
+   const radius=Math.min(5,i,raw.length-1-i);
+   for(let j=-radius;j<=radius;j++){const v=raw[i+j],k=radius+1-Math.abs(j);l+=v.l*k;r+=v.r*k;w+=k}
+   return {y:a.y,l:l/w,r:r/w};
+  });
+  const result=[];let k=0;
+  const count=Math.ceil((last-first)/rowStep);
+  for(let j=0;j<=count;j++){
+   const y=first+(last-first)*j/count;
+   while(k<filtered.length-2&&filtered[k+1].y<y)k++;
+   const a=filtered[k],b=filtered[k+1],f=clamp((y-a.y)/Math.max(1,b.y-a.y),0,1);
+   const l=a.l+(b.l-a.l)*f,r=a.r+(b.r-a.r)*f;
+   result.push({y,l:l+200,r:Math.max(l+.4,r)+200});
+  }
+  return result;
+ }
+ const sphereX=611,sphereY=630,rx=394,ry=402;
+ function morph(p,part,amount){
+  if(!part||!amount)return p;
+  const w=wings[part-1],dx=411-w.x,dy=415-w.y,len=Math.hypot(dx,dy)||1;
+  const inset=(1-Math.hypot((p[0]-sphereX)/rx,(p[1]-sphereY)/ry))*398;
+  const weight=smooth((inset-12)/108)*18*amount;
+  return [p[0]+dx/len*weight,p[1]+dy/len*weight];
+ }
+ function projected(p,radius,offset=0,nx=0,ny=0){
+  let x=(p[0]-sphereX)/rx,y=-(p[1]-sphereY)/ry;
+  const radial=Math.hypot(x,y),taper=smooth((1-radial)/.15);
+  x+=nx*offset*taper;y-=ny*offset*taper;
+  const len=Math.hypot(x,y),limit=radius-.0006;
+  if(len>limit){x*=limit/len;y*=limit/len}
+  return [x,y,Math.sqrt(Math.max(.000001,radius*radius-x*x-y*y))];
+ }
+ // Each part is a closed mesh: front curved shell, back curved shell and
+ // seven cross-sections of a rounded sidewall. Shared vertices give continuous
+ // lighting. The stationary S has no morph targets.
+ function build(part){
+  const rows=sectionRows(part),cols=segments+1,H=rows.length,N=H*cols;
+  const base=[];
+  for(const a of rows)for(let j=0;j<cols;j++)base.push([a.l+(a.r-a.l)*j/segments,a.y+215]);
+  const ring=[];
+  for(let j=0;j<cols;j++)ring.push(j);
+  for(let i=1;i<H;i++)ring.push(i*cols+cols-1);
+  for(let j=cols-2;j>=0;j--)ring.push((H-1)*cols+j);
+  for(let i=H-2;i>0;i--)ring.push(i*cols);
+  const L=ring.length,steps=8,indices=[];
+  for(let i=0;i<H-1;i++)for(let j=0;j<cols-1;j++){
+   const a=i*cols+j,b=a+cols,c=b+1,d=a+1;
+   indices.push(a,b,c,a,c,d,N+a,N+c,N+b,N+a,N+d,N+c);
+  }
+  const at=(s,j)=>s===0?ring[j]:s===steps?N+ring[j]:2*N+(s-1)*L+j;
+  for(let s=0;s<steps;s++)for(let j=0;j<L;j++){
+   const k=(j+1)%L,a=at(s,j),b=at(s,k),c=at(s+1,k),d=at(s+1,j);
+   indices.push(a,b,c,a,c,d);
+  }
+  function positions(amount){
+   const points=base.map(p=>morph(p,part,amount)),out=[];
+   for(const p of points)out.push(...projected(p,1));
+   for(const p of points)out.push(...projected(p,.932));
+   for(let step=1;step<steps;step++){
+    const t=step/steps,radius=1-.068*smooth(t);
+    const offset=.025*Math.sin(Math.PI*t);
+    for(let j=0;j<L;j++){
+     const p=points[ring[j]],a=points[ring[(j+L-2)%L]],b=points[ring[(j+2)%L]];
+     const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1;
+     out.push(...projected(p,radius,offset,dy/len,-dx/len));
+    }
+   }
+   return new Float32Array(out);
+  }
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.BufferAttribute(positions(0),3));geometry.setIndex(indices);geometry.computeVertexNormals();
+  if(part){
+   const target=new T.BufferGeometry();target.setAttribute('position',new T.BufferAttribute(positions(1),3));target.setIndex(indices);target.computeVertexNormals();
+   geometry.morphAttributes.position=[target.attributes.position];
+   geometry.morphAttributes.normal=[target.attributes.normal];
+  }
+  geometry.computeBoundingSphere();return geometry;
+ }
+ const renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
+ renderer.setClearColor(0x000000,0);renderer.outputColorSpace=T.SRGBColorSpace;
+ renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.13;
+ stage.append(renderer.domElement);
+ const scene=new T.Scene(),camera=new T.OrthographicCamera(-1.105,1.105,1.105,-1.105,.1,20);camera.position.set(0,0,6);camera.lookAt(0,0,0);
+ // Linear high-dynamic-range studio lighting baked into the reflection map.
+ // The canvas itself is currently SDR; HDR display output is a later step.
+ const studio=new T.Scene();studio.background=new T.Color().setRGB(.12,.16,.17);
+ function softbox(pos,w,h,rgb){
+  const mat=new T.MeshBasicMaterial({color:new T.Color().setRGB(...rgb),side:T.DoubleSide});
+  const m=new T.Mesh(new T.PlaneGeometry(w,h),mat);m.position.set(...pos);m.lookAt(0,0,0);studio.add(m);
+ }
+ softbox([-3,4,5],4,5,[4.4,4.7,4.8]);softbox([4,1,3],2.5,4,[2.1,2.4,2.5]);
+ softbox([-2,-4,4],3,2,[2.3,2.1,1.9]);softbox([0,5,-2],4,2,[1.1,1.5,1.6]);
+ const pmrem=new T.PMREMGenerator(renderer);const env=pmrem.fromScene(studio,.04);
+ scene.environment=env.texture;pmrem.dispose();
+ studio.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}});
+ const group=new T.Group();scene.add(group);
+ const silver=new T.MeshPhysicalMaterial({color:0xcdd4da,metalness:.93,roughness:.31,clearcoat:.22,clearcoatRoughness:.24,envMapIntensity:1.05,side:T.DoubleSide});
+ const jade=new T.MeshPhysicalMaterial({color:0x23675f,metalness:.48,roughness:.31,clearcoat:.32,clearcoatRoughness:.22,envMapIntensity:1.12,side:T.DoubleSide});
+ const glass=new T.MeshPhysicalMaterial({color:0xa6d8cc,metalness:0,roughness:.29,transmission:.22,thickness:.25,ior:1.43,clearcoat:.35,clearcoatRoughness:.25,envMapIntensity:.8,emissive:0x124b41,emissiveIntensity:.065});
+ const inner=new T.Mesh(new T.SphereGeometry(.966, mobile?64:112,mobile?40:72),glass);inner.name='Recessed frosted glass sphere';group.add(inner);
+ const shells=[0,1,2].map(part=>{const mesh=new T.Mesh(build(part),part?silver:jade);mesh.name=part?'Platinum petal '+part:'Stationary jade S';group.add(mesh);return mesh});
+ const fill=new T.HemisphereLight(0xe4faf7,0x263e42,.55);scene.add(fill);
+ function light(color,intensity,x,y,z){const l=new T.DirectionalLight(color,intensity);l.position.set(x,y,z);scene.add(l)}
+ light(0xfffcf6,2.0,-3,4,5);light(0xc9f9ee,.7,3,1,4);
+ let breathStart=-1,rotating=false,angle=0,last=0,fps=0,lastStatus=0,scale=1,slow=0,fast=0;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ function resize(){
+  const size=Math.max(1,Math.round(stage.getBoundingClientRect().width));
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,mobile?2:2.5,2048/size)*scale);
+  renderer.setSize(size,size,false);
+ }
+ new ResizeObserver(resize).observe(stage);resize();
+ breathButton.disabled=rotateButton.disabled=resetButton.disabled=false;
+ breathButton.onclick=()=>{breathStart=performance.now()};
+ rotateButton.onclick=()=>{rotating=!rotating;rotateButton.setAttribute('aria-pressed',String(rotating))};
+ resetButton.onclick=()=>{rotating=false;rotateButton.setAttribute('aria-pressed','false');breathStart=-1;angle=0;group.rotation.set(0,0,0)};
+ renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();status.textContent='WebGL: контекст потерян. Обновите страницу.'});
+ function frame(t){
+  requestAnimationFrame(frame);if(document.hidden){last=0;return}
+  const dt=last?Math.min(100,t-last):16.7;last=t;fps=fps?fps*.92+1000/dt*.08:1000/dt;
+  let amount=0;
+  if(breathStart>=0){const u=(t-breathStart)/5600;if(u>=1)breathStart=-1;else amount=Math.sin(Math.PI*clamp(u,0,1))**2}
+  if(reduced)amount=0;
+  for(const m of shells.slice(1))m.morphTargetInfluences[0]=amount;
+  angle+=(rotating?.25*Math.sin(t*.0011)-angle:-angle)*Math.min(1,dt/180);
+  group.rotation.y=angle;group.rotation.x=rotating?.075*Math.sin(t*.0011):0;
+  renderer.render(scene,camera);
+  if(t-lastStatus>1000){
+   if(fps<42){slow++;fast=0}else if(fps>56){fast++;slow=0}else{slow=fast=0}
+   if(slow>=3&&scale>.66){scale=Math.max(.65,scale-.15);resize();slow=0}
+   if(fast>=8&&scale<1){scale=Math.min(1,scale+.1);resize();fast=0}
+   status.textContent='WebGL · '+Math.round(fps)+' FPS · '+renderer.domElement.width+' px · SDR';
+   lastStatus=t;
+  }
+ }
+ requestAnimationFrame(frame);
+ status.textContent='Готово · 3 независимые оболочки + внутренняя сфера';
+ window.SEYVEO_3D_TEST={renderer,scene,group,shells,inner};
+} catch(error){console.error(error);status.textContent='3D не запущена: '+error.message}
+</script></body></html>
