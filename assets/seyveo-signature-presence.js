@@ -1,4 +1,4 @@
-/* SEYVEO Signature V307 — rounded jade sidewall lighting, locked front faces. */
+/* SEYVEO Signature V308 — material-relative jade wall lighting, locked front faces. */
 (()=>{
 'use strict';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -441,11 +441,13 @@ function signatureJadeWall(top,texture){
   // Gentle reflected light keeps the sidewall distinct from the dark face.
   // A broad reflected-light shoulder occupies the wall, not a narrow rim.
   // Match the face at its upper join and gradually turn down into the cavity.
-  const shoulder=1-Math.pow(Math.abs(2*t-1),2.6);
-  const roll=shoulder*(.52+.10*normal);
-  const shade=1-.12*fall+.08*normal*fall;
-  const reflection=[103,155,142];
-  for(let k=0;k<3;k++)out[p+k]=clamp(out[p+k]*shade+(reflection[k]-out[p+k]*shade)*roll,0,255);
+  // Relative material lighting: avoid a fixed mint color across the seam.
+  // The wall starts at the face tone, rolls into reflected light and then
+  // darkens continuously toward the glass floor, with directional response.
+  const roll=Math.sin(Math.PI*t)*(.60+.40*normal);
+  const shade=1-(.24-.08*normal)*fall;
+  const bounce=[12,19,17];
+  for(let k=0;k<3;k++)out[p+k]=clamp(out[p+k]*shade+bounce[k]*roll,0,255);
  }
  g.putImageData(src,0,0);signatureJadeWallTexture=c;return c;
 }
@@ -467,8 +469,8 @@ function signaturePaintMorph(x,level,wall){
  // occlusion remains visible on the recessed glass, never a face outline.
  const jade=parts.find(part=>part.k===0);
  if(jade&&signatureVectorKnots[0].length){
-  x.save();x.shadowColor='rgba(12,39,34,.26)';
-  x.shadowBlur=clamp(8.5*scale,1,18);
+  x.save();x.shadowColor='rgba(12,39,34,.29)';
+  x.shadowBlur=clamp(6.5*scale,1,16);
   x.fillStyle='#153b35';x.fill(jade.side,'nonzero');x.restore();
  }
  // Paint each sidewall with its own continuous material. Keep the bevel
@@ -958,7 +960,7 @@ function tick(t){
   const ctx=qualityContext(c);if(!ctx)continue;
   ctx.clearRect(0,0,size,size);
   if(!paint(ctx,size/2,size/2,size*252/512,scene))continue;
-  c.dataset.signaturePainted='1';c.dataset.signaturePixelSize=String(size);c.dataset.signatureBuild='307';
+  c.dataset.signaturePainted='1';c.dataset.signaturePixelSize=String(size);c.dataset.signatureBuild='308';
   if(['home','player'].includes(c.dataset.seyveoSignature))hdrPaint(c);
  }
  const cost=performance.now()-begin;renderCost=renderCost?renderCost*.9+cost*.1:cost;
