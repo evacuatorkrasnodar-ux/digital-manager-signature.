@@ -1,4 +1,4 @@
-/* SEYVEO Signature V298 — clean tapered lower junction without a legacy rim tail. */
+/* SEYVEO Signature V299 — restrained platinum studio lighting, V298 geometry locked. */
 (()=>{
 'use strict';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -182,6 +182,24 @@ function signatureSmoothExtension(out,size,core){
   for(let c=0;c<3;c++){const p=i*4+c;out[p]+=(blur[i*3+c]-out[p])*mix;}
  }
 }
+// Optical finish only: operate on the already extended silver RGB texture,
+// after the original alpha and part geometry have been resolved. No alpha,
+// masks, paths, animation, glass, or jade colors are modified here.
+function signaturePlatinumFinish(out,size){
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const i=(y*size+x)*4;
+  if(!out[i+3])continue;
+  const px=x+200,py=y+215;
+  const lum=.2126*out[i]+.7152*out[i+1]+.0722*out[i+2];
+  const upper=Math.exp(-(((px-730)/155)**2+((py-380)/210)**2));
+  const lower=Math.exp(-(((px-390)/125)**2+((py-875)/130)**2));
+  const light=4.5*Math.max(upper,lower);
+  // A neutral, modest contrast adjustment with a soft highlight ceiling.
+  const contrast=clamp((lum-174)*.075,-5.5,4.5);
+  const delta=(contrast+light)*clamp((252-lum)/35,0,1);
+  for(let c=0;c<3;c++)out[i+c]=clamp(out[i+c]+delta,0,255);
+ }
+}
 function signatureExtendParts(input,size,mesh){
  const count=size*size,diag=Math.SQRT2;
  const textures=[];
@@ -220,6 +238,7 @@ function signatureExtendParts(input,size,mesh){
    out[p]=input[q];out[p+1]=input[q+1];out[p+2]=input[q+2];out[p+3]=255;
   }
   signatureSmoothExtension(out,size,core);
+  if(part>0)signaturePlatinumFinish(out,size);
   g.putImageData(img,0,0);textures.push(c);
  }
  return textures;
@@ -810,7 +829,7 @@ function tick(t){
   const ctx=qualityContext(c);if(!ctx)continue;
   ctx.clearRect(0,0,size,size);
   if(!paint(ctx,size/2,size/2,size*252/512,scene))continue;
-  c.dataset.signaturePainted='1';c.dataset.signaturePixelSize=String(size);c.dataset.signatureBuild='298';
+  c.dataset.signaturePainted='1';c.dataset.signaturePixelSize=String(size);c.dataset.signatureBuild='299';
   if(['home','player'].includes(c.dataset.seyveoSignature))hdrPaint(c);
  }
  const cost=performance.now()-begin;renderCost=renderCost?renderCost*.9+cost*.1:cost;
