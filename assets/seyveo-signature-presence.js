@@ -1,4 +1,4 @@
-/* SEYVEO Signature V308 — material-relative jade wall lighting, locked front faces. */
+/* SEYVEO Signature V309 — normalized depth profile on the jade sidewall, locked front faces. */
 (()=>{
 'use strict';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -324,7 +324,7 @@ function signatureMorphFaces(level){
  const face=new Path2D(),bevel=new Path2D(),parts=[];
  for(let k=0;k<3;k++){
   const top=new Path2D(),side=new Path2D(),rounds=Array.from({length:8},()=>new Path2D());
-  const bevelWidth=k===0?13.2:9.2;
+  const bevelWidth=k===0?15.0:9.2;
   for(const pts of signatureVectorKnots[k]){
    const knots=moving&&k>0?pts.map(p=>signatureMorphPoint(p,signaturePressMesh.wings[k-1],level)):pts;
    top.addPath(signatureCurve(knots));
@@ -406,48 +406,55 @@ function signatureDrawMaterial(x,texture,scale){
 // Unlike repeated translucent contour fills, this produces a single
 // continuous surface with a rounded shoulder and recessed, darker base.
 let signatureJadeWallTexture=null;
-function signatureJadeWall(top,texture){
+function signatureJadeWall(top,side,texture){
  if(signatureJadeWallTexture)return signatureJadeWallTexture;
  const n=830,count=n*n,mask=document.createElement('canvas');
  mask.width=mask.height=n;
  const mg=mask.getContext('2d',{willReadFrequently:true});
  if(!mg)return null;
  mg.translate(-200,-215);mg.fillStyle='#fff';mg.fill(top,'nonzero');
- const coverage=mg.getImageData(0,0,n,n).data;
- const d=new Float32Array(count);
- for(let i=0;i<count;i++)d[i]=coverage[i*4+3]>=128?0:1e6;
- const relax=(i,j,c)=>{d[i]=Math.min(d[i],d[j]+c)};
- for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-  const i=y*n+x;if(x)relax(i,i-1,1);
-  if(y){relax(i,i-n,1);if(x)relax(i,i-n-1,Math.SQRT2);if(x<n-1)relax(i,i-n+1,Math.SQRT2)}
+ const front=mg.getImageData(0,0,n,n).data;
+ mg.save();mg.setTransform(1,0,0,1,0,0);mg.clearRect(0,0,n,n);mg.restore();
+ mg.fill(side,'nonzero');
+ const outer=mg.getImageData(0,0,n,n).data;
+ function distance(seed){
+  const d=new Float32Array(count);
+  for(let i=0;i<count;i++)d[i]=seed(i)?0:1e6;
+  const relax=(i,j,c)=>{d[i]=Math.min(d[i],d[j]+c)};
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+   const i=y*n+x;if(x)relax(i,i-1,1);
+   if(y){relax(i,i-n,1);if(x)relax(i,i-n-1,Math.SQRT2);if(x<n-1)relax(i,i-n+1,Math.SQRT2)}
+  }
+  for(let y=n-1;y>=0;y--)for(let x=n-1;x>=0;x--){
+   const i=y*n+x;if(x<n-1)relax(i,i+1,1);
+   if(y<n-1){relax(i,i+n,1);if(x)relax(i,i+n-1,Math.SQRT2);if(x<n-1)relax(i,i+n+1,Math.SQRT2)}
+  }
+  return d;
  }
- for(let y=n-1;y>=0;y--)for(let x=n-1;x>=0;x--){
-  const i=y*n+x;if(x<n-1)relax(i,i+1,1);
-  if(y<n-1){relax(i,i+n,1);if(x)relax(i,i+n-1,Math.SQRT2);if(x<n-1)relax(i,i+n+1,Math.SQRT2)}
- }
+ const inner=distance(i=>front[i*4+3]>=128);
+ const base=distance(i=>outer[i*4+3]<128);
  const c=document.createElement('canvas');c.width=c.height=n;
  const g=c.getContext('2d');if(!g)return null;
- const src=texture.getContext('2d').getImageData(0,0,n,n);
- const out=src.data;
+ const src=texture.getContext('2d').getImageData(0,0,n,n),out=src.data;
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
   const i=y*n+x,p=i*4;
-  if(d[i]>19)continue;
-  const dx=d[y*n+Math.min(n-1,x+3)]-d[y*n+Math.max(0,x-3)];
-  const dy=d[Math.min(n-1,y+3)*n+x]-d[Math.max(0,y-3)*n+x];
-  const normal=(-.42*dx-.67*dy)/(Math.hypot(dx,dy)||1);
-  const t=clamp((d[i]-.4)/12,0,1);
-  const fall=t*t*(3-2*t);
-  // Same jade hue, lit by the studio key and shaded into the glass.
-  // Gentle reflected light keeps the sidewall distinct from the dark face.
-  // A broad reflected-light shoulder occupies the wall, not a narrow rim.
-  // Match the face at its upper join and gradually turn down into the cavity.
-  // Relative material lighting: avoid a fixed mint color across the seam.
-  // The wall starts at the face tone, rolls into reflected light and then
-  // darkens continuously toward the glass floor, with directional response.
-  const roll=Math.sin(Math.PI*t)*(.60+.40*normal);
-  const shade=1-(.24-.08*normal)*fall;
-  const bounce=[12,19,17];
-  for(let k=0;k<3;k++)out[p+k]=clamp(out[p+k]*shade+bounce[k]*roll,0,255);
+  if(inner[i]>20||front[p+3]>=128)continue;
+  const dx=inner[y*n+Math.min(n-1,x+3)]-inner[y*n+Math.max(0,x-3)];
+  const dy=inner[Math.min(n-1,y+3)*n+x]-inner[Math.max(0,y-3)*n+x];
+  const normal=(-.45*dx-.72*dy)/(Math.hypot(dx,dy)||1);
+  // Normalize between the actual face and base. Even when the sidewall
+  // tapers at its tips, the entire smooth shoulder-to-base profile fits.
+  const width=inner[i]+base[i];
+  const t=clamp(inner[i]/Math.max(1,width),0,1);
+  const a=clamp((width-1)/5,0,1),fade=a*a*(3-2*a);
+  const turn=Math.sin(t*Math.PI*.5);
+  const ambient=1-(.34-.09*normal)*turn*turn;
+  const reflected=Math.sin(Math.PI*t)*(.65+.35*normal);
+  const bounce=[27,37,32];
+  for(let k=0;k<3;k++){
+   const v=out[p+k],lit=v*ambient+bounce[k]*reflected;
+   out[p+k]=clamp(v+(lit-v)*fade,0,255);
+  }
  }
  g.putImageData(src,0,0);signatureJadeWallTexture=c;return c;
 }
@@ -469,8 +476,8 @@ function signaturePaintMorph(x,level,wall){
  // occlusion remains visible on the recessed glass, never a face outline.
  const jade=parts.find(part=>part.k===0);
  if(jade&&signatureVectorKnots[0].length){
-  x.save();x.shadowColor='rgba(12,39,34,.29)';
-  x.shadowBlur=clamp(6.5*scale,1,16);
+  x.save();x.shadowColor='rgba(12,39,34,.24)';
+  x.shadowBlur=clamp(6.0*scale,1,15);
   x.fillStyle='#153b35';x.fill(jade.side,'nonzero');x.restore();
  }
  // Paint each sidewall with its own continuous material. Keep the bevel
@@ -478,7 +485,7 @@ function signaturePaintMorph(x,level,wall){
  for(const {top,side,rounds,k} of parts){
   const texture=signaturePartTextures?.[k]||signatureMaterialTexture;
   if(k===0){
-   const jadeWall=signatureJadeWall(top,texture);
+   const jadeWall=signatureJadeWall(top,side,texture);
    if(jadeWall){
     x.save();x.clip(side,'nonzero');signatureDrawMaterial(x,jadeWall,scale);x.restore();continue;
    }
@@ -960,7 +967,7 @@ function tick(t){
   const ctx=qualityContext(c);if(!ctx)continue;
   ctx.clearRect(0,0,size,size);
   if(!paint(ctx,size/2,size/2,size*252/512,scene))continue;
-  c.dataset.signaturePainted='1';c.dataset.signaturePixelSize=String(size);c.dataset.signatureBuild='308';
+  c.dataset.signaturePainted='1';c.dataset.signaturePixelSize=String(size);c.dataset.signatureBuild='309';
   if(['home','player'].includes(c.dataset.seyveoSignature))hdrPaint(c);
  }
  const cost=performance.now()-begin;renderCost=renderCost?renderCost*.9+cost*.1:cost;
