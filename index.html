@@ -11314,6 +11314,32 @@ function drawCarSilk(x,cx,cy,r,data,t){
 }
 // Silver Matter V211: oblique spherical arcs and depth-scaled particle diameters.
 let silverMatterTime=0,silverMatterEnergy=0,silverMatterPhase=0,silverMatterShell=null,silverMatterMesh=null;
+// Ridge order is upper-mid, mid, bass, top treble, bottom sub-bass.
+const silverAudioRanges=[[2000,8000],[250,2000],[60,250],[8000,20000],[20,60]];
+const silverBandEnergy=new Float32Array(5),silverBandPhase=new Float32Array(5);
+const silverBandSpeed=[.0019,.00135,.00095,.0025,.00070];
+const silverBandAmplitude=[.048,.060,.075,.025,.038];
+function silverUpdateAudio(data,dt,reduced){
+ const bins=data?.f,step=ac&&analyser?ac.sampleRate/analyser.fftSize:0;
+ const audible=!!(bins&&step>0&&Math.max(data.lp||0,data.rp||0)>.0005);
+ for(let b=0;b<5;b++){
+  let target=0;
+  if(audible&&!reduced){
+   const [lo,hi]=silverAudioRanges[b],first=Math.max(1,Math.ceil(lo/step)),last=Math.min(bins.length-1,Math.ceil(hi/step)-1);
+   let peak=-100,power=0,count=0;
+   for(let i=first;i<=last;i++){const db=bins[i];if(Number.isFinite(db)){peak=Math.max(peak,db);power+=Math.pow(10,db/10);count++}}
+   if(count){const mean=10*Math.log10(Math.max(1e-12,power/count)),level=.72*peak+.28*mean;target=Math.pow(clamp((level+82)/58,0,1),1.2)}
+  }
+  silverBandEnergy[b]=reduced?0:silverBandEnergy[b]+(target-silverBandEnergy[b])*(1-Math.exp(-dt/(target>silverBandEnergy[b]?65+b*5:260+b*40)));
+  if(!reduced)silverBandPhase[b]=(silverBandPhase[b]+dt*silverBandSpeed[b]*(.22+.78*silverBandEnergy[b]))%(Math.PI*2);
+ }
+}
+function silverBottom(u,phase,energy){
+ const env=Math.sqrt(Math.max(0,1-u*u)),e=silverBandEnergy[4];
+ const shape=.965-.83*Math.exp(-Math.pow((u+1)/.66,2))-.048*Math.pow(Math.max(0,u),2);
+ const motion=.006*Math.sin(phase+u*3.1)*(1+energy)+silverBandAmplitude[4]*e*Math.sin(silverBandPhase[4]+u*2.7)*Math.sin((u+1)*Math.PI/2);
+ return env*clamp(shape+motion,0,.987);
+}
 function silverNoise(i){const n=Math.sin(i*127.1+311.7)*43758.5453;return n-Math.floor(n)}
 const silverRidges=[
  [.10,-.17,-.23,-.30,-.37,-.47,-.59,-.67,-.73,-.69,-.48],
@@ -11351,7 +11377,10 @@ function silverShell(radius,dpr){
 }
 function silverRidge(u,band,phase,energy){
  const env=Math.sqrt(Math.max(0,1-u*u));
- return clamp(silverCurve(u,band)+Math.sin(phase+u*3.1+band*.8)*(.017+energy*.048),-.92,.92)*env;
+ const e=silverBandEnergy[band],p=silverBandPhase[band],space=[4.2,3.3,2.4,6.1][band];
+ const idle=Math.sin(phase+u*3.1+band*.8)*.012;
+ const wave=Math.sin(p+u*space+band*.8)*silverBandAmplitude[band]*e;
+ return clamp(silverCurve(u,band)+idle+wave,-.92,.92)*env;
 }
 function paintOrb(data,t){
  const {x,w,h}=canvas('orb');x.clearRect(0,0,w,h);if(w<2||h<2)return;
@@ -11360,6 +11389,7 @@ function paintOrb(data,t){
  const raw=data?clamp(Math.max(data.lp||0,data.rp||0),0,1):0;
  silverMatterEnergy=reduced?0:silverMatterEnergy+(raw-silverMatterEnergy)*(1-Math.exp(-dt/(raw>silverMatterEnergy?85:360)));
  if(!reduced)silverMatterPhase=(silverMatterPhase+dt*(.00032+silverMatterEnergy*.00042))%(Math.PI*2);
+ silverUpdateAudio(data,dt,reduced);
  const phase=reduced?0:silverMatterPhase,energy=silverMatterEnergy;
  if(labMusicOrbitLayer){labMusicOrbitLayer.remove();labMusicOrbitLayer=null;labMusicOrbitGeometry=''}
  const key=Math.round(r*2*dpr);
@@ -11443,7 +11473,7 @@ function paintOrb(data,t){
   for(const p of points){
    const {projX,projEnv,noise,v}=p,u=projX;
    const upper=silverRidge(u,0,phase,energy),mid=silverRidge(u,1,phase,energy),lower=silverRidge(u,2,phase,energy),rear=silverRidge(u,3,phase,energy);
-   const bottom=projEnv*(.965-.83*Math.exp(-Math.pow((u+1)/.66,2))-.048*Math.pow(Math.max(0,u),2)+.006*Math.sin(phase+u*3.1)*(1+energy));
+   const bottom=silverBottom(u,phase,energy);
    const start=band===0?rear:band===1?upper:band===2?mid:band===3?lower:band===5?bottom:rear;
    const end=band===0?upper:band===1?mid:band===2?lower:band===3?bottom:band===5?.975*projEnv:-.995*projEnv;
    if(band===5&&end-start<.025)continue;
@@ -11493,7 +11523,8 @@ function paintOrb(data,t){
    const foldContrast=.74+.26*Math.pow(Math.abs(2*q-1),1.25);
    const rearStarlight=band===4?2.6+1.9*Math.pow(1-p.sphereZ,.7)+1.2*spot(.10,.72):band===0?1.4:band===5?1.5:band===3?1.3*spot(-.40,.63):0;
    const foldFocus=band===3?2.8*spot(.68,.35)*Math.pow(1-q,2)-1.4*spot(-.46,.60)*Math.sin(Math.PI*q):band===2?1.8*spot(.30,.48)*Math.pow(q,2):band===1?1.4*spot(.44,.44)*Math.pow(1-q,2):0;
-   const emit=clamp(Math.round((k*(.78+.22*light)*foldContrast+nearLayer*light*5.8+lowerScatter*.84+frontScatter*.90+upperScatter*.86)*depthLight+rearStarlight+foldFocus),0,17);
+   const audioLight=band===4?silverBandEnergy[3]*.6:band===5?silverBandEnergy[4]:band===0?(silverBandEnergy[3]*(1-q)+silverBandEnergy[0]*q):band===1?(silverBandEnergy[0]*(1-q)+silverBandEnergy[1]*q):band===2?(silverBandEnergy[1]*(1-q)+silverBandEnergy[2]*q):(silverBandEnergy[2]*(1-q)+silverBandEnergy[4]*q);
+   const emit=clamp(Math.round((k*(.78+.22*light)*foldContrast+nearLayer*light*5.8+lowerScatter*.84+frontScatter*.90+upperScatter*.86)*depthLight+rearStarlight+foldFocus+audioLight*(.6+1.6*light)),0,17);
    bins[emit].moveTo(px+d,py);bins[emit].arc(px,py,d,0,Math.PI*2);
    const core=d*.65;pointCore[emit].moveTo(px+core,py);pointCore[emit].arc(px,py,core,0,Math.PI*2);
    if(emit>=2){const g=d*1.48;pointGlow[emit].moveTo(px+g,py);pointGlow[emit].arc(px,py,g,0,Math.PI*2);}
@@ -11503,7 +11534,7 @@ function paintOrb(data,t){
  // Local light scatters into the adjacent membrane instead of tracing every edge equally.
  const blooms=[[-.96,1,.23,1],[-.78,1,.24,1],[-.52,1,.20,.84],[-.20,0,.24,1],[.29,1,.24,1],[-.73,2,.20,.57],[.69,2,.31,1.08],[.96,1,.22,.95]];
  for(const [bx,band,br,power] of blooms){
-  const px=bx*r,py=silverRidge(bx,band,phase,energy)*r,rr=br*r,glow=x.createRadialGradient(px,py,0,px,py,rr);
+  const px=bx*r,py=silverRidge(bx,band,phase,energy)*r,rr=br*r*(1+.10*silverBandEnergy[band]),glow=x.createRadialGradient(px,py,0,px,py,rr);
   glow.addColorStop(0,'rgba(226,253,255,'+(power*.84)+')');glow.addColorStop(.18,'rgba(20,190,255,'+(power*.64)+')');glow.addColorStop(.48,'rgba(8,110,255,'+(power*.12)+')');glow.addColorStop(1,'rgba(45,133,216,0)');
   x.fillStyle=glow;x.fillRect(px-rr,py-rr,rr*2,rr*2);
  }
@@ -11543,7 +11574,7 @@ function paintOrb(data,t){
  x.globalAlpha=1;x.globalCompositeOperation='source-over';x.restore();
  // Fifth internal wave: a textured deep return, fading into the spherical rim.
  const horizon=new Path2D();
- const floorY=u=>Math.sqrt(Math.max(0,1-u*u))*(.965-.83*Math.exp(-Math.pow((u+1)/.66,2))-.048*Math.pow(Math.max(0,u),2)+.006*Math.sin(phase+u*3.1)*(1+energy));
+ const floorY=u=>silverBottom(u,phase,energy);
  for(let j=0;j<=140;j++){
   const u=-.995+1.925*j/140,y=floorY(u);
   if(j)horizon.lineTo(u*r,y*r);else horizon.moveTo(u*r,y*r);
@@ -11558,7 +11589,7 @@ function paintOrb(data,t){
  floorInk.addColorStop(1,'rgba(125,194,228,0)');
  x.save();x.globalCompositeOperation='screen';x.strokeStyle=floorInk;x.lineCap='round';x.lineJoin='round';
  for(const [width,opacity] of [[.105,.08],[.070,.16],[.038,.37],[.017,.65],[.005,.96]]){
-  x.lineWidth=Math.max(.5,r*width);x.globalAlpha=opacity;x.stroke(horizon);
+  x.lineWidth=Math.max(.5,r*width*(1+.12*silverBandEnergy[4]));x.globalAlpha=opacity;x.stroke(horizon);
  }
  x.globalAlpha=1;
  // A narrow band of luminous particles follows the lower return, not a second solid ring.
@@ -18076,9 +18107,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v212';
- document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v212';
- labBrand.title='Sound Lab · V212 · Silver Matter Signature';
+ labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v213';
+ document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v213';
+ labBrand.title='Sound Lab · V213 · Silver Matter Signature';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
