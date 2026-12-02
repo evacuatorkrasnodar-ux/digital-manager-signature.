@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SEYVEO · Signature 3D R11</title>
+<title>SEYVEO · Signature 3D R12</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f0f8f6;background:#142e33}
 body{min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#244e57 0%,#102d37 55%,#061820 100%);overflow-x:hidden}
@@ -19,7 +19,7 @@ button:active{transform:scale(.96)}button[aria-pressed=true]{background:#e5fff32
 footer{font-size:10px;letter-spacing:.14em;color:#b7d4d0;text-align:center}
 </style>
 </head>
-<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R11</span></header>
+<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R12</span></header>
 <div id="stage" aria-label="Трёхмерная Сэйви"></div><div id="status" role="status">Загрузка 3D-движка…</div>
 <nav><button id="breath" disabled>Дыхание</button><button id="rotate" disabled aria-pressed="false">Показать объём</button><button id="reset" disabled>Сброс</button></nav>
 <footer>THE INTELLIGENCE OF SOUND</footer></main>
@@ -56,36 +56,67 @@ try {
   };
  }
  const seams=curves.map(spline);
+ // R12: the jade face is defined by two reference-traced continuous
+ // profiles in spherical latitude. No piecewise 24px tip deformation.
+ // Reference coordinate system: center (618,590), nominal radius 500.
+ const referenceRight=[
+ [575,112],[480,146],[409,200],[353,267],[330,320],
+ [329,360],[347,410],[393,455],[464,495],[550,535],
+ [650,575],[740,615],[805,656],[852,700],[879,747],
+ [893,798],[894,840],[883,885],[861,931],[827,976],
+ [775,1015],[720,1046],[663,1067]
+ ];
+ const referenceLeft=[
+ [142,470],[143,510],[151,545],[170,575],[195,605],
+ [231,635],[279,665],[346,695],[433,724],[526,750],
+ [606,775],[660,805],[695,840],[714,880],[720,920],
+ [714,957],[697,993],[671,1025],[639,1054],[611,1072]
+ ];
+ const toT=y=>Math.acos(clamp((590-y)/500,-1,1))/Math.PI;
+ function latitudeProfile(points,fromRim){
+  return points.map(([x,y])=>{
+   const t=toT(y),span=500*Math.sin(Math.PI*t);
+   const v=(x-618)/span;
+   return [t,fromRim?Math.max(0,(v+1)*.5):clamp(v,-1,1)];
+  });
+ }
+ // Existing monotone Hermite implementation expects [value,parameter].
+ const fit=points=>spline(points.map(([t,v])=>[v,t]));
+ const upperProfile=fit([[0,-.96],...latitudeProfile(referenceRight,false),[1,.12]]);
+ const lowerSamples=latitudeProfile(referenceLeft,true);
+ // A tangential departure from the outer arc, then a single smooth
+ // lower curve. The previous leftY switch caused the visible elbow.
+ const lowerProfile=fit([[0,0],[toT(430),0],[toT(450),0],...lowerSamples,[1,.56]]);
+ function rawJadeBounds(y,lo,hi){
+  const t=Math.acos(clamp((sphereY-y)/ry,-1,1))/Math.PI,span=(hi-lo)*.5;
+  return [lo+(hi-lo)*lowerProfile(t),sphereX+span*upperProfile(t)];
+ }
+ function jadeBounds(y,lo,hi){
+  const t=Math.acos(clamp((sphereY-y)/ry,-1,1))/Math.PI,span=(hi-lo)*.5;
+  let [l,r]=rawJadeBounds(y,lo,hi);
+  const a=clamp(seams[0](y),lo,hi);
+  const d=y<=leftY?lo:clamp(seams[3](y),lo,hi);
+  // Smooth bounds protect the neighboring silver parts. Their geometry
+  // is unchanged. At the poles all offsets taper to zero with the chord.
+  const k=Math.min(5,span*.045);
+  function softMax(a,b){return .5*(a+b+Math.sqrt((a-b)*(a-b)+k*k));}
+  function softMin(a,b){return .5*(a+b-Math.sqrt((a-b)*(a-b)+k*k));}
+  r=clamp(softMin(r,a),lo,hi);
+  if(y>leftY)l=softMax(l,d);
+  l=clamp(l,lo,r);
+  const join=smooth((t-.97)/.03);
+  l=l+(r-l)*join;
+  return [l,r];
+ }
  function sectionRows(part){
   const first=part===2?leftY:topY,last=bottomY,count=Math.ceil((last-first)/rowStep),result=[];
   for(let i=0;i<=count;i++){
-   // Cosine spacing concentrates vertices around the sharp tips.
    const y=first+(last-first)*(.5-.5*Math.cos(Math.PI*i/count));
    const span=rx*Math.sqrt(Math.max(0,1-((y-sphereY)/ry)**2)),lo=sphereX-span,hi=sphereX+span;
    const a=clamp(seams[0](y),lo,hi),b=clamp(seams[1](y),lo,a);
    const c=y<=leftY?lo:clamp(seams[2](y),lo,b),d=y<=leftY?lo:clamp(seams[3](y),lo,c);
    let l=part===0?c:part===1?a:lo,r=part===0?b:part===1?hi:d;
-   if(part===0){
-    // Leave the left rim tangentially instead of creating a corner at y=630.
-    if(y>leftY)l=lo+(c-lo)*smooth((y-leftY)/24);
-    // Both ends keep a continuously tapering band on the spherical face.
-    // Blend in normalized circle coordinates so the poles are never clipped.
-    const tipRange=24;
-    if(y-topY<tipRange){
-     const t=smooth((y-topY)/tipRange);
-     l=lo+(l-lo)*t;
-     r=lo+Math.max(0,r-lo)*(.35+.65*t);
-    }
-    if(bottomY-y<tipRange){
-     const t=smooth((bottomY-y)/tipRange);
-     const mid=(l+r)*.5,half=(r-l)*.5;
-     const target= sphereX+.55*span;
-     const center=target+(mid-target)*t;
-     const width=half*t;
-     l=clamp(center-width,lo,hi);r=clamp(center+width,l,hi);
-    }
-   }
-   // A pole is a single shared vertex, not a row of nearly identical points.
+   if(part===0)[l,r]=jadeBounds(y,lo,hi);
    if(i===0||i===count){const mid=(l+r)*.5;result.push({y:y-215,l:mid,r:mid});}
    else if(r-l>1e-5)result.push({y:y-215,l,r});
   }
@@ -222,7 +253,7 @@ try {
     }
    }
    geometry.userData.frontClearance=minRadius-.972;
-   console.info('SEYVEO R11 jade sampled front clearance:',geometry.userData.frontClearance);
+   console.info('SEYVEO R12 jade sampled front clearance:',geometry.userData.frontClearance);
   }
   geometry.computeBoundingSphere();return geometry;
  }
@@ -231,8 +262,8 @@ try {
  renderer.debug.checkShaderErrors=true;
  renderer.debug.onShaderError=(gl,program,vertex,fragment)=>{
   shaderFailed=true;
-  console.error('SEYVEO R11 shader:',gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment));
-  status.textContent='R11 · Ошибка шейдера WebGL';
+  console.error('SEYVEO R12 shader:',gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment));
+  status.textContent='R12 · Ошибка шейдера WebGL';
  };
  renderer.setClearColor(0x000000,0);renderer.outputColorSpace=T.SRGBColorSpace;
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
@@ -313,7 +344,7 @@ try {
     }
    `);
   };
-  material.customProgramCacheKey=()=> 'signature-r11-glow-'+strength;
+  material.customProgramCacheKey=()=> 'signature-r12-glow-'+strength;
  }
  internalGlow(glass,.72);internalGlow(jade,.49,true);
  // A separate thin spherical optical surface. Fresnel response and soft
@@ -393,7 +424,7 @@ try {
    if(fps<42){slow++;fast=0}else if(fps>56){fast++;slow=0}else{slow=fast=0}
    if(slow>=3&&scale>.66){scale=Math.max(.65,scale-.15);resize();slow=0}
    if(fast>=8&&scale<1){scale=Math.min(1,scale+.1);resize();fast=0}
-   status.textContent='R11 · WebGL · '+Math.round(fps)+' FPS · '+renderer.domElement.width+' px · SDR';
+   status.textContent='R12 · WebGL · '+Math.round(fps)+' FPS · '+renderer.domElement.width+' px · SDR';
    lastStatus=t;
   }
  }
