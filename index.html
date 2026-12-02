@@ -11379,53 +11379,57 @@ function signatureLightAt(track,t){
 }
 // V243: optical edge polish and subtle platinum reflection; fixed original silhouette.
 let signatureGlassOptics=null,signaturePolishedPetals=null;
+// V246: one smooth inner glass sphere, behind the original solid shell.
+const signatureInnerSphere=new Path2D();
+signatureInnerSphere.ellipse(611,630,388,396,0,0,Math.PI*2);
+let signatureRecessWall=null;
 function signatureGlassSurface(){
  if(signatureGlassOptics)return signatureGlassOptics;
  const layer=document.createElement('canvas');layer.width=830;layer.height=830;
- const base=layer.getContext('2d');base.translate(-200,-215);
- // The body and the insert share a continuous flush seam. The optical relief
- // is a separate cached layer that disappears progressively at the outer edge.
- const optics=document.createElement('canvas');optics.width=830;optics.height=830;
- const g=optics.getContext('2d');g.translate(-200,-215);
- for(let j=0;j<2;j++){
-  const shape=signatureGlass[j],line=signatureLightTracks[j].path;
-  base.save();base.clip(signatureSilhouette);base.lineJoin='round';
-  const frost=base.createLinearGradient(255,230,940,1025);
-  frost.addColorStop(0,'#a8c3ba');frost.addColorStop(.28,'#86aaa0');frost.addColorStop(.54,'#b3d1c6');frost.addColorStop(.76,'#83a99e');frost.addColorStop(1,'#abc8be');
-  // Matching fill and underlap prevent a dark outline or a hairline gap.
-  base.fillStyle=frost;base.strokeStyle=frost;base.lineWidth=4;base.stroke(shape);base.fill(shape);base.clip(shape);
-  // Blend the three exposed tips toward their neighboring solid materials.
-  for(const [px,py,rr,rgb,alpha] of [[612,229,105,'158,181,173',.52],[224,618,82,'123,155,145',.45],[633,1030,94,'115,151,140',.48]]){
-   const blend=base.createRadialGradient(px,py,0,px,py,rr);
-   blend.addColorStop(0,'rgba('+rgb+','+alpha+')');blend.addColorStop(1,'rgba('+rgb+',0)');
-   base.fillStyle=blend;base.fillRect(px-rr,py-rr,rr*2,rr*2);
-  }
-  base.restore();
-  g.save();g.clip(signatureSilhouette);g.clip(shape);g.lineJoin='round';g.lineCap='round';
-  const depth=g.createLinearGradient(380,310,815,920);
-  depth.addColorStop(0,'rgba(24,62,55,.10)');depth.addColorStop(.28,'rgba(24,62,55,0)');depth.addColorStop(.65,'rgba(24,62,55,0)');depth.addColorStop(1,'rgba(24,62,55,.10)');
-  g.fillStyle=depth;g.fillRect(200,215,830,830);
-  for(let n=0;n<36;n++){
-   const k=n/35,width=105-94*k,alpha=.009+.010*Math.sin(k*Math.PI);
-   g.strokeStyle='rgba(233,255,247,'+alpha+')';g.lineWidth=width;g.stroke(line);
-  }
-  const satin=g.createLinearGradient(350,270,920,930);
-  satin.addColorStop(0,'rgba(249,255,252,.14)');satin.addColorStop(.38,'rgba(249,255,252,.08)');satin.addColorStop(.65,'rgba(249,255,252,.12)');satin.addColorStop(1,'rgba(249,255,252,.05)');
-  g.strokeStyle=satin;g.lineWidth=25;g.stroke(line);
-  // Narrow internal bevel, never a separate raised rim.
-  for(let n=0;n<12;n++){
-   const k=n/11;g.strokeStyle='rgba(24,62,55,'+(.008+.010*k)+')';g.lineWidth=20-17*k;g.stroke(shape);
-  }
-  g.strokeStyle='rgba(241,255,249,.24)';g.lineWidth=1.6;g.stroke(shape);g.restore();
- }
- // Flush outer junctions: remove highlights and relief as the insert reaches
- // the sphere's edge while preserving the original jade/platinum artwork.
- g.save();g.globalCompositeOperation='destination-in';g.translate(611,630);g.scale(394,402);
- const envelope=g.createRadialGradient(0,0,0,0,0,1.02);
- envelope.addColorStop(0,'rgba(0,0,0,1)');envelope.addColorStop(.76,'rgba(0,0,0,1)');envelope.addColorStop(.88,'rgba(0,0,0,.78)');envelope.addColorStop(.96,'rgba(0,0,0,.18)');envelope.addColorStop(1,'rgba(0,0,0,0)');
- g.fillStyle=envelope;g.fillRect(-1.2,-1.2,2.4,2.4);g.restore();
- base.drawImage(optics,200,215);
+ const g=layer.getContext('2d');g.translate(-200,-215);
+ g.save();g.clip(signatureInnerSphere);
+ // Continuous spherical lighting across both openings, never a raised glass ribbon.
+ const glass=g.createRadialGradient(479,410,28,611,630,440);
+ glass.addColorStop(0,'#d0e9df');glass.addColorStop(.28,'#bddbd0');
+ glass.addColorStop(.58,'#a0c5ba');glass.addColorStop(.82,'#79a69c');
+ glass.addColorStop(1,'#476f68');
+ g.fillStyle=glass;g.fillRect(200,215,830,830);
+ const reflection=g.createRadialGradient(437,386,0,437,386,285);
+ reflection.addColorStop(0,'rgba(250,255,252,.20)');
+ reflection.addColorStop(.46,'rgba(250,255,252,.07)');
+ reflection.addColorStop(1,'rgba(250,255,252,0)');
+ g.fillStyle=reflection;g.fillRect(200,215,830,830);g.restore();
  signatureGlassOptics=layer;return layer;
+}
+function signatureRecessSurface(){
+ if(signatureRecessWall)return signatureRecessWall;
+ const make=()=>{const c=document.createElement('canvas');c.width=830;c.height=830;return c};
+ const wall=make(),w=wall.getContext('2d'),src=signaturePetalSurface();
+ // Actual artwork alpha defines the opening. Expand the shell a few pixels
+ // behind its front face to create genuine visible inner sidewalls.
+ const edge=make(),e=edge.getContext('2d');
+ for(let i=0;i<32;i++){
+  const t=i*Math.PI/16;e.drawImage(src,Math.cos(t)*8,Math.sin(t)*8);
+ }
+ e.drawImage(src,0,0);
+ e.globalCompositeOperation='source-atop';
+ e.fillStyle='rgba(12,33,32,.48)';e.fillRect(0,0,830,830);
+ const shadow=make(),sh=shadow.getContext('2d');
+ sh.shadowColor='rgba(11,31,30,.50)';sh.shadowBlur=13;sh.shadowOffsetY=3;
+ sh.drawImage(edge,0,0);
+ w.drawImage(shadow,0,0);w.drawImage(edge,0,0);
+ // A shallower, lighter lip follows the original jade/platinum surfaces.
+ const lip=make(),l=lip.getContext('2d');
+ for(let i=0;i<24;i++){
+  const t=i*Math.PI/12;l.drawImage(src,Math.cos(t)*3.2,Math.sin(t)*3.2);
+ }
+ l.drawImage(src,0,0);l.globalCompositeOperation='source-atop';
+ l.fillStyle='rgba(14,32,31,.18)';l.fillRect(0,0,830,830);
+ w.drawImage(lip,0,0);
+ // Retain sidewalls only over the inner sphere, never outside the shell silhouette.
+ w.globalCompositeOperation='destination-in';w.save();w.translate(-200,-215);
+ w.fillStyle='#fff';w.fill(signatureInnerSphere);w.restore();
+ signatureRecessWall=wall;return wall;
 }
 // Cache gentle, localized studio reflections on the original platinum petals.
 function signaturePetalSurface(){
@@ -11452,9 +11456,9 @@ function paintLogoOrb(x,cx,cy,r,phase,energy,reduced){
  // The glass, highlights and original petals share the same outer envelope.
  x.clip(signatureSilhouette);
  x.drawImage(signatureGlassSurface(),200,215);
+ x.save();x.clip(signatureInnerSphere);
  for(let j=0;j<2;j++){
-  const shape=signatureGlass[j],track=signatureLightTracks[j];
-  x.save();x.clip(shape);
+  const track=signatureLightTracks[j];
   if(!reduced)for(let k=0;k<5;k++){
    const amp=clamp(silverLiveLevel[k]||0,0,1);
    if(amp<.008)continue;
@@ -11469,9 +11473,10 @@ function paintLogoOrb(x,cx,cy,r,phase,energy,reduced){
    glow.addColorStop(1,'rgba(166,238,215,0)');
    x.fillStyle=glow;x.fillRect(px-rr,py-rr,rr*2,rr*2);
   }
-  // Static cached bevel is sufficient; avoid a second seam during playback.
-  x.restore();
  }
+ x.restore();
+ // Front shell occludes the inner glass and its illumination.
+ x.drawImage(signatureRecessSurface(),200,215);
  x.drawImage(signaturePetalSurface(),200,215);x.restore();
 }
 function paintLogoFallback(x,cx,cy,r,phase,energy,reduced){
@@ -18084,9 +18089,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v245';
- document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v245';
- labBrand.title='Sound Lab · V245 · Original SEYVEO';
+ labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v246';
+ document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v246';
+ labBrand.title='Sound Lab · V246 · Original SEYVEO';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
