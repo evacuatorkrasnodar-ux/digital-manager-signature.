@@ -11312,7 +11312,7 @@ function drawCarSilk(x,cx,cy,r,data,t){
   try{carSilkRenderer?.dispose()}catch{}carSilkRenderer=null;carSilkFailed=true;return false;
  }
 }
-// Silver Matter V175: continuous curved rows with smooth spacing and no random holes.
+// Silver Matter V176: diagonal surface flow and edge-lit optical depth.
 let silverMatterTime=0,silverMatterEnergy=0,silverMatterPhase=0,silverMatterShell=null,silverMatterMesh=null;
 function silverNoise(i){const n=Math.sin(i*127.1+311.7)*43758.5453;return n-Math.floor(n)}
 const silverRidges=[
@@ -11411,7 +11411,7 @@ function paintOrb(data,t){
    const {env,theta,noise}=p;
    // The UV lattice follows each animated fold. Evaluate its boundaries at the
    // projected x, so shear cannot detach particles from the visible ridge.
-   const shear=band===0?(-.17+.12*p.u):band===1?(.17+.16*p.u):band===2?(.36+.21*p.u):band===3?(-.28+.18*p.u):band===5?(.12+.14*p.u):(-.12+.09*p.u);
+   const shear=band===0?(-.48+.18*p.u):band===1?(-.53+.22*p.u):band===2?(-.61+.28*p.u):band===3?(-.49+.24*p.u):band===5?(-.34+.16*p.u):(-.40+.20*p.u);
    const angle=clamp(theta+sv*env*shear,-Math.PI/2,Math.PI/2);
    const projX=Math.sin(angle),projEnv=Math.cos(angle),u=projX;
    const upper=silverRidge(u,0,phase,energy),mid=silverRidge(u,1,phase,energy),lower=silverRidge(u,2,phase,energy),rear=silverRidge(u,3,phase,energy);
@@ -11419,7 +11419,7 @@ function paintOrb(data,t){
    const start=band===0?rear:band===1?upper:band===2?mid:band===3?lower:band===5?bottom:rear;
    const end=band===0?upper:band===1?mid:band===2?lower:band===3?bottom:band===5?.975*projEnv:-.995*projEnv;
    if(band===5&&end-start<.025)continue;
-   const arcV=.52*v+.48*(.5-.5*Math.cos(v*Math.PI));
+   const arcV=.34*v+.66*(.5-.5*Math.cos(v*Math.PI));
    const bend=band===4?-.48*Math.cos(u*2.5):band===3?-.70*Math.exp(-Math.pow((u+.42)/.72,2))+.32*u:band===2?.48*Math.exp(-Math.pow((u+.40)/.55,2))-.25*u:band===1?-.46*Math.exp(-Math.pow((u-.35)/.62,2)):0;
    const q=clamp(arcV+arcV*(1-arcV)*(.34*Math.sin(u*2.9+band*.83)-.18+bend),0,1);
    const yy=start+(end-start)*q,latitude=clamp(yy/Math.max(.0001,projEnv),-.998,.998);
@@ -11430,9 +11430,10 @@ function paintOrb(data,t){
    const lighting=band===0?(.46+.40*spot(-.57,.45)+.19*spot(.36,.60)):band===1?(.29+.48*spot(-.14,.55)+.16*v*spot(.52,.38)):band===2?(.27+.58*spot(.49,.50)+.20*spot(-.73,.26)):band===3?(.36+.62*spot(.66,.32)+.34*v*spot(-.10,.66)):band===5?(.26+.27*spot(-.45,.62)+.08*Math.sin(v*Math.PI)):(.43+.32*spot(.10,.80));
    const occlusion=band===2?1-.24*v*spot(-.22,.50):band===1?1-.20*v*spot(.37,.45):1;
    const perspective=clamp(.77+.40*depth,.52,1.17);
-   const foldLight=.46+.54*Math.pow(Math.abs(2*q-1),1.35);
+   const foldLight=.28+.72*Math.pow(Math.abs(2*q-1),1.55);
    const lobe=band===4?(.54+.46*spot(.30,.58)):band===5?(.52+.48*spot(-.64,.42)):band===3?(.57+.43*spot(.58,.47)):band===2?(.68+.32*spot(.45,.65)):band===1?(.70+.30*spot(-.23,.65)):(.65+.35*spot(-.50,.65));
-   const alpha=(.30+.52*crest+.37*fade+.18*Math.sin(v*Math.PI))*lighting*occlusion*perspective*foldLight*lobe*(.86+.14*noise);
+   const returnLight=band===3?(.34+.68*spot(.33,.79))*Math.pow(q,3):band===5?(.30+.50*spot(-.12,.90))*Math.pow(q,3):band===4?.42*Math.pow(q,4):band===0?.19*Math.pow(1-q,3):0;
+   const alpha=(.30+.52*crest+.37*fade+.18*Math.sin(v*Math.PI))*lighting*occlusion*perspective*foldLight*lobe*(.90+.10*noise)+returnLight*perspective;
    const k=clamp(Math.round(alpha*31)+1,0,17);
    const localSize=.48+.72*Math.pow(k/17,.75);
    const d=Math.min(maxDot,Math.max(.58/dpr,clamp(r/130,.78,2.65)*localSize*(.95+.05*noise)*(.83+.17*perspective)));
@@ -18017,9 +18018,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v175';
- document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v175';
- labBrand.title='Sound Lab · V175 · Silver Matter Signature';
+ labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v176';
+ document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v176';
+ labBrand.title='Sound Lab · V176 · Silver Matter Signature';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
