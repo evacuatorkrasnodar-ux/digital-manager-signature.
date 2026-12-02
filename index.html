@@ -11382,9 +11382,11 @@ function paintOrb(data,t){
   }
   silverMatterMesh={cols,sheets};
  }
+ // Liquid Sound material: shade the actual folded mesh, not the space around it.
+ const surfaceRows=Array.from({length:5},()=>[]);
  const bins=Array.from({length:18},()=>new Path2D());
  for(const sheet of silverMatterMesh.sheets){
-  const {band,v,points}=sheet,sv=Math.sin(v*Math.PI),q=v*(.72+.28*v);
+  const {band,v,points}=sheet,sv=Math.sin(v*Math.PI),q=v*(.72+.28*v),surfaceRow=[];surfaceRows[band].push(surfaceRow);
   for(const p of points){
    const {u,env,theta,noise,drift}=p,amp=.017+energy*.048;
    const wave=(i)=>Math.sin(phase+u*3.1+i*.8)*amp;
@@ -11399,15 +11401,45 @@ function paintOrb(data,t){
    const projX=Math.sin(angle),projEnv=Math.cos(angle),yy=latitude*projEnv;
    const depth=projEnv*Math.sqrt(Math.max(0,1-latitude*latitude))*(band===1?.92:band===2?1:band===3?.65:-.75)*Math.cos(v*Math.PI*.48);
    const px=projX*r,py=yy*r;
+   surfaceRow.push({px,py,u,v,depth});
    const crest=Math.exp(-v*4.1),fade=Math.pow(1-v,.33);
    const spot=(center,width)=>Math.exp(-Math.pow((u-center)/width,2));
    const lighting=band===0?(.32+.45*spot(-.57,.45)+.16*spot(.36,.60)):band===1?(.16+.48*spot(-.14,.55)+.13*v*spot(.52,.38)):band===2?(.16+.58*spot(.49,.50)+.20*spot(-.73,.26)):band===3?(.15+.73*spot(.66,.32)+.32*v*spot(-.10,.66)):(.19+.23*spot(.10,.80));
    const occlusion=band===2?1-.24*v*spot(-.22,.50):band===1?1-.20*v*spot(.37,.45):1;
    const perspective=clamp(.64+.55*depth,.31,1.17);
-   const alpha=(.13+.39*crest+.24*fade+.14*Math.sin(v*Math.PI))*lighting*occlusion*perspective*(.70+.30*noise);
+   const alpha=(.30+.39*crest+.24*fade+.14*Math.sin(v*Math.PI))*lighting*occlusion*perspective*(.80+.20*noise);
    const k=clamp(Math.round(alpha*26),0,17),dot=clamp(r/79,.90,2.55)*(.64+.55*noise)*(.72+.56*depth)*(1-.18*v);
    const d=Math.max(.60/dpr,dot*.5);bins[k].moveTo(px+d,py);bins[k].arc(px,py,d,0,Math.PI*2);
   }
+ }
+
+ // Port the Music shader's translucent silk body and directional pearl sheen to
+ // the existing V153 mesh. No new silhouette, blur, glass or screen overlay.
+ const silkGauss=(q,w)=>Math.exp(-Math.pow(q/w,2));
+ for(const band of [4,0,3,1,2]){
+  const mesh=surfaceRows[band],paths=Array.from({length:12},()=>new Path2D());
+  for(let j=0;j<mesh.length-1;j++){
+   const a=mesh[j],b=mesh[j+1];
+   for(let i=0;i<a.length-1;i+=2){
+    const ni=Math.min(i+2,a.length-1),p0=a[i],p1=a[ni],p2=b[ni],p3=b[i];
+    const u=(p0.u+p1.u)*.5,v=(p0.v+p3.v)*.5;
+    const dx=p1.px-p0.px,dy=p1.py-p0.py,ex=p3.px-p0.px,ey=p3.py-p0.py;
+    const facing=clamp(Math.abs(dx*ey-dy*ex)/(Math.hypot(dx,dy)*Math.hypot(ex,ey)+.0001),0,1);
+    const silkLight=Math.pow(v,2.4)*(.57+.43*silkGauss(u+.25,.70));
+    const shoulderLight=silkGauss(u+.43,.64)*silkGauss(v-.48,.45);
+    const middleLight=silkGauss(v-.60,.44)*(.68+.32*silkGauss(u-.36,.52));
+    const sheen=clamp(.24*shoulderLight+.63*silkLight+.18*middleLight+.22*(1-facing)+.16*Math.max(0,p0.depth),0,1);
+    const k=clamp(Math.round(sheen*11),0,11),path=paths[k];
+    path.moveTo(p0.px,p0.py);path.lineTo(p1.px,p1.py);path.lineTo(p2.px,p2.py);path.lineTo(p3.px,p3.py);path.closePath();
+   }
+  }
+  // Liquid Sound's real body palette: turquoise silk to pearlescent white.
+  // Rear folds stay translucent; the two front folds carry the material.
+  paths.forEach((path,k)=>{
+   const t=k/11,red=Math.round(255*(.035+(.95-.035)*t)),green=Math.round(255*(.87+.13*t)),blue=Math.round(255*(.85+.14*t));
+   const a=(band===4?.09:band===0?.18:band===3?.25:band===1?.36:.43)+t*(band===4?.10:.20);
+   x.fillStyle='rgba('+red+','+green+','+blue+','+a+')';x.fill(path);
+  });
  }
 
  // Local light scatters into the adjacent membrane instead of tracing every edge equally.
@@ -17981,9 +18013,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v161';
- document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v161';
- labBrand.title='Sound Lab · V161 · Silver Matter Signature';
+ labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v162';
+ document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v162';
+ labBrand.title='Sound Lab · V162 · Silver Matter Signature';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
