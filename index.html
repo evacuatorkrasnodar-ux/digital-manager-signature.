@@ -11339,14 +11339,14 @@ function signatureLightUpdate(data,t,dt,reduced){
  if(reduced){signatureBreathLight=0;signatureBreathStart=0;signatureBreathNext=0;signatureBreathPending=false}
  else{
   if(!signatureBreathNext)signatureBreathNext=t+60000;
-  if(signatureBreathStart&&t-signatureBreathStart>=4200){signatureBreathLight=0;signatureBreathStart=0}
+  if(signatureBreathStart&&t-signatureBreathStart>=5600){signatureBreathLight=0;signatureBreathStart=0}
   if(!signatureBreathStart&&(signatureBreathPending||t>=signatureBreathNext)){
    signatureBreathStart=t;signatureBreathNext=t+60000;signatureBreathPending=false;
   }
   // Coalesce the play/source notifications for the same transition; never interrupt a breath.
   if(signatureBreathStart){
    if(t-signatureBreathStart<750)signatureBreathPending=false;
-   const p=clamp((t-signatureBreathStart)/4200,0,1);
+   const p=clamp((t-signatureBreathStart)/5600,0,1);
    signatureBreathLight=Math.pow(Math.sin(Math.PI*p),2);
   }
  }
@@ -20167,5 +20167,5 @@ html[data-theme=light].sv-music-ambient body #homePage #orb > canvas[data-seyveo
 html:root body #sayviMusicPage .sv-music-scene > canvas[data-seyveo-signature]{width:clamp(54px,26%,140px)!important}
 html:root:not(.sv-sayvi-handoff-inflight) body #homePage #orb{will-change:auto!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 html:root body #homePage #orb > canvas[data-seyveo-signature]{will-change:auto!important;image-rendering:auto;mix-blend-mode:normal!important}
-</style><script src="assets/seyveo-signature-presence.js?v=291"></script>
+</style><script src="assets/seyveo-signature-presence.js?v=292"></script>
 </body></html>
