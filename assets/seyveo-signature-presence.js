@@ -1,4 +1,4 @@
-/* SEYVEO Signature V296 — clean edge material extrapolation without radial streaks. */
+/* SEYVEO Signature V297 — rounded metal shoulders and recessed glass depth. */
 (()=>{
 'use strict';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -279,7 +279,7 @@ function signatureBevelKnots(pts,fraction=1){
   const inward=(1-Math.hypot((p[0]-611)/394,(p[1]-630)/402))*398;
   const t=clamp((inward-7)/40,0,1),fade=t*t*(3-2*t);
   const local=Math.min(Math.hypot(p[0]-a[0],p[1]-a[1]),Math.hypot(p[0]-b[0],p[1]-b[1]));
-  const width=Math.min(7.5,local*.72)*fade*fraction;
+  const width=Math.min(9.2,local*.72)*fade*fraction;
   return [p[0]+nx*width,p[1]+ny*width];
  });
 }
@@ -291,7 +291,7 @@ function signatureMorphFaces(level){
  if(!moving&&signatureIdleFaces)return signatureIdleFaces;
  const face=new Path2D(),bevel=new Path2D(),parts=[];
  for(let k=0;k<3;k++){
-  const top=new Path2D(),side=new Path2D(),rounds=Array.from({length:5},()=>new Path2D());
+  const top=new Path2D(),side=new Path2D(),rounds=Array.from({length:8},()=>new Path2D());
   for(const pts of signatureVectorKnots[k]){
    const knots=moving&&k>0?pts.map(p=>signatureMorphPoint(p,signaturePressMesh.wings[k-1],level)):pts;
    top.addPath(signatureCurve(knots));
@@ -315,8 +315,8 @@ function signaturePaintMorph(x,level,wall){
  // Contact shadow under the raised metal, not a stroke on the glass.
  x.save();
  const m=x.getTransform(),scale=Math.max(Math.hypot(m.a,m.b),Math.hypot(m.c,m.d));
- x.shadowColor='rgba(15,49,43,.30)';
- x.shadowBlur=clamp(7*scale,1,16);
+ x.shadowColor='rgba(15,49,43,.38)';
+ x.shadowBlur=clamp(5.5*scale,1,14);
  x.fillStyle='rgba(24,56,51,.13)';
  x.fill(bevel,'nonzero');
  x.restore();
@@ -326,17 +326,20 @@ function signaturePaintMorph(x,level,wall){
   const texture=signaturePartTextures?.[k]||signatureMaterialTexture;
   x.save();x.clip(side,'nonzero');x.drawImage(texture,200,215);
   const shade=x.createLinearGradient(360,270,850,985);
-  shade.addColorStop(0,'rgba(24,52,48,.09)');
-  shade.addColorStop(.45,'rgba(18,44,40,.22)');
-  shade.addColorStop(1,'rgba(12,34,32,.32)');
+  // Shade the floor of the cut more strongly and recover the original
+  // material toward the shoulder. A repeated thin white stroke would read
+  // as thread; these nested filled surfaces instead lift the whole bevel.
+  const metal=k!==0;
+  shade.addColorStop(0,metal?'rgba(26,43,44,.26)':'rgba(24,52,48,.15)');
+  shade.addColorStop(.45,metal?'rgba(20,39,40,.38)':'rgba(18,44,40,.26)');
+  shade.addColorStop(1,metal?'rgba(12,30,31,.46)':'rgba(12,34,32,.33)');
   x.fillStyle=shade;x.fillRect(200,215,830,830);
   for(let j=0;j<rounds.length;j++){
-   const t=(j+1)/rounds.length,a=(k===0?.012:.020)+(k===0?.010:.026)*Math.sin(t*Math.PI*.85);
-   const light=x.createLinearGradient(330,260,850,980);
-   light.addColorStop(0,'rgba(255,255,255,'+(a*1.35)+')');
-   light.addColorStop(.48,'rgba(240,255,249,'+a+')');
-   light.addColorStop(1,'rgba(204,231,223,'+(a*.55)+')');
-   x.fillStyle=light;x.fill(rounds[j],'nonzero');
+   const t=(j+1)/rounds.length;
+   // Reintroduce the unshaded metal gradually, not a contrasting white line.
+   const opacity=(metal?.12:.09)*Math.sin(t*Math.PI*.85)+.055;
+   x.save();x.clip(rounds[j],'nonzero');x.globalAlpha=opacity;
+   x.drawImage(texture,200,215);x.restore();
   }
   x.restore();
  }
@@ -796,7 +799,7 @@ function tick(t){
   const ctx=qualityContext(c);if(!ctx)continue;
   ctx.clearRect(0,0,size,size);
   if(!paint(ctx,size/2,size/2,size*252/512,scene))continue;
-  c.dataset.signaturePainted='1';c.dataset.signaturePixelSize=String(size);c.dataset.signatureBuild='296';
+  c.dataset.signaturePainted='1';c.dataset.signaturePixelSize=String(size);c.dataset.signatureBuild='297';
   if(['home','player'].includes(c.dataset.seyveoSignature))hdrPaint(c);
  }
  const cost=performance.now()-begin;renderCost=renderCost?renderCost*.9+cost*.1:cost;
