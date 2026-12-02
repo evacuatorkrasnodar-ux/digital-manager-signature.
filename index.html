@@ -17013,7 +17013,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const ngRotateButton=newGarageRoot.querySelector('[data-action=rotate]');
  const ngCard=newGarageRoot.querySelector('.card');ngCard.append(acousticQuick);
  // Reuse the real acoustic editor in a light-DOM slot so existing IDs, DSP bindings and styles stay in labRoot.
- const ngAcousticHost=document.createElement('div');ngAcousticHost.id='svGarageAcousticHost';ngAcousticHost.slot='acoustic-settings';ngAcousticHost.style.cssText='min-width:0;padding:0 6px;color:var(--ink)';ngAcousticHost.append(garageAcousticMenu);newGarage.append(ngAcousticHost);
+ const ngAcousticHost=document.createElement('div');ngAcousticHost.id='svGarageAcousticHost';ngAcousticHost.slot='acoustic-settings';ngAcousticHost.style.cssText='box-sizing:border-box;min-width:0;width:100%;padding:0 12px 4px;color:var(--ink)';ngAcousticHost.append(garageAcousticMenu);newGarage.append(ngAcousticHost);
  const ngAcousticSlot=document.createElement('slot');ngAcousticSlot.name='acoustic-settings';ngAcousticSlot.style.display='none';ngCard.append(ngAcousticSlot);
  const ngAcousticStyle=document.createElement('style');ngAcousticStyle.textContent='#svGarageAcousticHost[hidden]{display:none!important} #svGarageAcousticHost .sv-acoustic-editor,#svGarageAcousticHost .sv-acoustic-editor button{color:var(--ink)} #svGarageAcousticHost .sv-acoustic-kind-grid button:not([aria-pressed=true]){background:rgba(255,255,255,.065)!important} #svGarageAcousticHost svg{flex-shrink:0}';labRoot.append(ngAcousticStyle);
  const ngSettingsButton=newGarageRoot.querySelector('[data-action=settings]');ngSettingsButton.type='button';ngSettingsButton.setAttribute('aria-expanded','false');
@@ -18878,7 +18878,13 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host :is(#carLab,#svGarageAcousticHost) .sv-acoustic-status:empty{display:none!important}
  :host :is(#carLab,#svGarageAcousticHost) .sv-acoustic-menu-panel{padding-bottom:5px!important}
  :host :is(#carLab,#svGarageAcousticHost) .sv-acoustic-add-smart{border-radius:999px;padding:0 6px}
- :host :is(#carLab,#svGarageAcousticHost) .sv-acoustic-add-smart[open]{border-radius:16px}
+ :host :is(#carLab,#svGarageAcousticHost) .sv-acoustic-add-smart[open]{border-radius:16px;background:transparent!important;border-color:var(--edge)!important}
+ :host :is(#carLab,#svGarageAcousticHost) .sv-acoustic-kind-grid{gap:4px;padding:2px 0 6px}
+ :host :is(#carLab,#svGarageAcousticHost) .sv-acoustic-editor .sv-acoustic-kind-grid button{min-height:50px!important;height:auto!important;gap:3px!important;padding:5px 3px!important;margin:0!important;border-radius:12px!important;font-size:11px!important;line-height:1.15!important;white-space:normal!important;text-align:center!important;overflow-wrap:anywhere;box-shadow:none!important}
+ :host :is(#carLab,#svGarageAcousticHost) .sv-acoustic-editor .sv-acoustic-kind-grid button:not([aria-pressed=true]){background:rgba(255,255,255,.035)!important;border-color:var(--edge)!important;color:var(--ink)!important}
+ :host :is(#carLab,#svGarageAcousticHost) .sv-acoustic-editor .sv-acoustic-kind-grid button>svg{width:19px!important;height:19px!important;stroke-width:1.55}
+ :host :is(#carLab,#svGarageAcousticHost) .sv-acoustic-editor .sv-acoustic-kind-grid button[aria-pressed=true]{background:rgba(157,221,231,.12)!important;border-color:rgba(157,221,231,.28)!important;color:var(--accent)!important}
+ @media(max-width:350px){:host #svGarageAcousticHost{padding-inline:8px!important}:host :is(#carLab,#svGarageAcousticHost) .sv-acoustic-kind-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
  :host :is(#carLab,#svGarageAcousticHost) .sv-acoustic-head button{color:var(--accent)!important}
  :host :is(#carLab,#svGarageAcousticHost) .sv-acoustic-seat-menu button{color:var(--ink)!important}
  :host .sv-acoustic-seat-menu button{color:var(--ink)!important}
