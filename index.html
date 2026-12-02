@@ -11710,7 +11710,7 @@ function updatePlacement(){
  $('carDistance').textContent=labels[selectedSpeaker]+' · около '+Math.round(distances[selectedSpeaker]*100)+' см · '+delays[selectedSpeaker].toFixed(2)+' мс';
  const timing=$('carTiming');timing.replaceChildren();
  labels.forEach((label,i)=>{const row=document.createElement('div');row.style.cssText='display:flex;justify-content:space-between;gap:8px';const a=document.createElement('span'),b=document.createElement('span');a.textContent=label;b.textContent=Math.round(distances[i]*100)+' см · '+delays[i].toFixed(2)+' мс';row.append(a,b);timing.append(row)});
- syncAlignmentState();
+ syncAlignmentState();$('carSeat').svSyncAcoustic?.();
 }
 function syncAlignmentState(){
  const active=carAlign&&!bypass;
@@ -12134,7 +12134,7 @@ const carProfileKey='seyveo.soundlab.car.complete.v1';
 let completeCarProfiles={};
 try{const p=JSON.parse(localStorage.getItem(carProfileKey)||'{}');if(p&&typeof p==='object'&&!Array.isArray(p))completeCarProfiles=p}catch(e){}
 const profilePanel=document.createElement('section');profilePanel.style.cssText='padding:14px 0;margin-top:12px;border-top:1px solid #d6dee8';
-profilePanel.innerHTML='<span class="eyebrow">SEYVEO / MY CAR SOUND</span><h3 style="margin:8px 0;font-size:16px">Мой звук в автомобиле</h3><div class="row"><button id="carCompleteSave" class="primary">Запомнить звук</button><button id="carCompleteLoad">Применить сохранённый</button></div><p id="carCompleteStatus" class="muted" role="status"></p><p class="muted">Сохраняются EQ, баланс, стереозадержка, схема динамиков и частотные срезы. Громкость при восстановлении не повышается. Микрофон не включается автоматически.</p>';
+profilePanel.innerHTML='<span class="eyebrow">SEYVEO / MY CAR SOUND</span><h3 style="margin:8px 0;font-size:16px">Мой звук в автомобиле</h3><div class="row"><button id="carCompleteSave" class="primary">Запомнить звук</button><button id="carCompleteLoad">Применить сохранённый</button></div><p id="carCompleteStatus" class="muted" role="status"></p><p class="muted">Снимок EQ, баланса, отдельной стереосхемы и частотных срезов. Список оборудования сохраняется отдельно. Громкость и микрофон не изменяются.</p>';
 $('carStatus').after(profilePanel);
 function validCarComplete(p){
  if(!p||p.version!==1||!p.sound||!p.placement||!p.cross)return null;
@@ -13695,6 +13695,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  bottomDockRow.append(settingsDock,envMic);
  bottomStack.append(labTop,bottomDockRow);labScroll.after(bottomStack);
  const profileSection=$('profiles').closest('section');controlColumn.insertBefore(profileSection,labFooter);
+ profilePanel.classList.add('sv-car-saved-profile');profileSection.append(profilePanel);profilePanel.querySelector('h3').textContent='Сохранённый звук автомобиля';$('carCompleteSave').textContent='Сохранить снимок';$('carCompleteLoad').textContent='Восстановить снимок';
  // Reference keeps its original environment handler and separate sound memory.
  const referenceEntry=environmentButtons.find(x=>x.id==='studio'),oldStudioProfile=profileSection.querySelector('[data-profile="studio"]');
  if(referenceEntry&&oldStudioProfile){const button=referenceEntry.button;button.className='sv-lab-reference-profile';button.textContent='Reference';button.title='Reference · отдельная звуковая среда и память';oldStudioProfile.replaceWith(button)}
@@ -14670,7 +14671,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  }
  let acousticDetail=false;const acousticExpandedFields=new Set();
  const acousticEditor=document.createElement('section');acousticEditor.className='sv-acoustic-editor';acousticEditor.id='svGarageAcousticEditor';acousticEditor.hidden=true;garageHeader.after(acousticEditor);
- const acousticStatus=document.createElement('p');acousticStatus.className='sv-acoustic-status';acousticStatus.setAttribute('role','status');
+ const acousticStatus=document.createElement('p');acousticStatus.className='sv-acoustic-status';acousticStatus.setAttribute('role','status');acousticStatus.setAttribute('aria-live','polite');
  const acousticHeader=document.createElement('div');acousticHeader.className='sv-acoustic-head';
  const acousticTitle=document.createElement('strong');acousticTitle.textContent='Моя акустика';
  const acousticDone=document.createElement('button');acousticDone.type='button';acousticDone.textContent='Готово';acousticDone.onclick=()=>{if(acousticDetail){acousticDetail=false;acousticSelected='';syncLiveGaragePoints();renderAcousticEditor();syncAcousticButton()}else openGarageAcousticSection('')};
@@ -14753,25 +14754,26 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  function renderAcousticEditor(){
   const items=acousticItems(),c=acousticSelectedItem();acousticBody.replaceChildren();acousticTitle.textContent=acousticDetail&&c?(c.name||c.type):'';acousticHeader.hidden=!acousticDetail;acousticDone.textContent='Назад к списку';acousticStatus.textContent=acousticNotice;refreshGarageAcousticCount();
   for(const [id,b] of acousticTabButtons)b.setAttribute('aria-pressed',String(id===acousticTab));
-  const note=document.createElement('p');note.className='sv-acoustic-note';note.textContent=acousticTab==='scene'?'Расположение условное.':acousticTab==='connections'?'Схема подключения · без отправки команд на оборудование.':acousticDetail?'Данные компонента сохраняются автоматически.':'Выберите компонент, чтобы открыть его параметры.';acousticBody.append(note);
+  const note=document.createElement('p');note.className='sv-acoustic-note';note.textContent=acousticTab==='scene'?'Расположение условное.':acousticTab==='connections'?'Схема подключения · без отправки команд на оборудование.':acousticDetail?'Данные компонента сохраняются автоматически.':'';if(note.textContent)acousticBody.append(note);
   if(acousticTab==='scene')return;
   if(!acousticDetail||!c){
   if(acousticTab==='components'){
    renderAcousticAdd(acousticBody,items);
   }
   const list=document.createElement('div');list.className='sv-acoustic-list';
-  for(const item of items){const b=acousticButton('',()=>{acousticSelected=item.id;acousticDetail=true;acousticExpandedFields.clear();syncLiveGaragePoints();renderAcousticEditor()});b.className='sv-acoustic-item';b.setAttribute('aria-pressed',String(item.id===acousticSelected));const a=document.createElement('span'),sub=document.createElement('small');a.textContent=item.name||item.type;sub.textContent=item.type+(acousticHardware(item)?'':' · '+item.channel);b.append(a,sub);b.insertAdjacentHTML('beforeend',labPlayerIcon('<path d="m9 6 6 6-6 6"/>'));list.append(b)}
+  for(const item of items){const b=acousticButton('',()=>{acousticSelected=item.id;acousticDetail=true;acousticExpandedFields.clear();syncLiveGaragePoints();renderAcousticEditor()});b.className='sv-acoustic-item';b.setAttribute('aria-pressed',String(item.id===acousticSelected));const a=document.createElement('span'),sub=document.createElement('small'),label=document.createElement('strong');a.className='sv-acoustic-item-label';label.textContent=item.name||item.type;sub.textContent=acousticTab==='connections'&&!acousticHardware(item)?[item.amp?'Усилитель ✓':'',item.dsp?'DSP ✓':''].filter(Boolean).join(' · ')||'Не указано':item.type+(acousticHardware(item)?'':' · '+item.channel);a.append(label,sub);b.innerHTML=labPlayerIcon(acousticAddIcons[item.type]);b.append(a);b.insertAdjacentHTML('beforeend',labPlayerIcon('<path d="m9 6 6 6-6 6"/>'));list.append(b)}
+  if(!items.length){const empty=document.createElement('p');empty.className='sv-acoustic-note';empty.textContent='Нет компонентов. Добавьте оборудование в «Моя акустика».';list.append(empty)}
   acousticBody.append(list);return;
   }
   if(!c)return;
   const form=document.createElement('div');form.className='sv-acoustic-fields';
-  const change=(key,fn=v=>v)=>v=>{c[key]=fn(v);saveAcoustics();syncLiveGaragePoints();renderAcousticEditor()};
+  const change=(key,fn=v=>v)=>v=>{c[key]=fn(v);saveAcoustics();syncLiveGaragePoints();if(key==='name')acousticTitle.textContent=c.name||c.type};
   if(acousticTab==='connections'){
    if(!acousticHardware(c)){for(const [key,type,label] of [['amp','Усилитель','Усилитель'],['dsp','DSP','DSP']])acousticField(form,label,c[key],change(key),{choices:[{value:'',label:'Не выбран'},...items.filter(x=>x.type===type&&x.id!==c.id).map(x=>({value:x.id,label:x.name||x.type}))]})}
    else{const connected=items.filter(x=>x.amp===c.id||x.dsp===c.id);const p=document.createElement('p');p.textContent='Подключённые компоненты: '+(connected.map(x=>x.name||x.type).join(', ')||'нет');form.append(p)}
   }else{
    acousticField(form,'Название',c.name,change('name',v=>acousticText(v)));
-   acousticField(form,'Канал',c.channel,change('channel'),{choices:acousticChannels.map(x=>({label:x,value:x}))});
+   if(!acousticHardware(c))acousticField(form,'Канал',c.channel,change('channel'),{choices:acousticChannels.map(x=>({label:x,value:x}))});
    function fieldGroup(id,label){const d=document.createElement('details');d.className='sv-acoustic-field-group';d.open=acousticExpandedFields.has(id);const h=document.createElement('summary');h.textContent=label;d.append(h);const body=document.createElement('div');body.className='sv-acoustic-group-body';d.append(body);d.addEventListener('toggle',()=>{if(d.open)acousticExpandedFields.add(id);else acousticExpandedFields.delete(id)});form.append(d);return body}
    const specs=fieldGroup('specs','Характеристики');
    for(const [key,label,max,min] of [['size','Размер, мм',1000,0],['power','Мощность RMS, Вт',100000,0],['ohms','Сопротивление, Ом',1000,.1],['low','От, Гц',100000,1],['high','До, Гц',100000,1]])acousticField(specs,label,c[key],v=>{const n=acousticNumber(v,min,max);if((key==='low'&&n!==''&&c.high!==''&&n>c.high)||(key==='high'&&n!==''&&c.low!==''&&n<c.low)){renderAcousticEditor();acousticStatus.textContent='Нижняя частота не должна превышать верхнюю. Сохранено предыдущее значение.';return}change(key)(n)}, {type:'number',min,max,step:key==='ohms'?.1:1});
@@ -14816,8 +14818,8 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  const acousticMenuDefs=[
   ['components','Моя акустика','', '<rect x="6" y="3" width="12" height="18" rx="3"/><circle cx="12" cy="8" r="1.5"/><circle cx="12" cy="15" r="3.3"/>'],
   ['connections','Подключение','Усилители и DSP','<rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/>'],
-  ['scene','Звуковая сцена','Расстояния и задержки','<path d="M3 12h2l2-5 3 10 3-13 3 16 3-8h2"/>'],
-  ['cross','Частотные срезы','Стереопредпрослушивание','<path d="M3 19V5m0 14h18M5 8h5l5 8h6M5 16h5l5-8h6"/>'],
+  ['scene','Расстановка акустики','Расстояния и задержки','<path d="M3 12h2l2-5 3 10 3-13 3 16 3-8h2"/>'],
+  ['cross','Частотные срезы','Стерео · HPF / LPF','<path d="M3 19V5m0 14h18M5 8h5l5 8h6M5 16h5l5-8h6"/>'],
   ['sayvi','Интеллект Сэйви','Проверка акустики и рекомендации','<path d="M12 3l2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4L12 3Z"/>']
  ];
  for(const [id,title,sub,icon] of acousticMenuDefs){
@@ -14906,15 +14908,14 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  function showAcousticProfileCommand(){if(workspaceEnvironment!=='car')setEnvironmentWorkspace('car',true);if(carView!=='audio')setCarView('audio');openGarageAcousticSection('sayvi');voiceStatus('Сэйви: '+acousticCheckText(inspectAcousticProfile()))}
  function refreshGarageAcousticCount(){acousticRows.get('components').button.querySelector('small').textContent=acousticItems().length+' компонентов'}
  function openGarageAcousticSection(id,detail=false){
-  if(id!=='sayvi')cancelTastePreview();acousticDetail=detail;acousticExpandedFields.clear();garageAcousticSection=id;for(const [key,row] of acousticRows){const active=key===id;row.panel.hidden=!active;row.button.setAttribute('aria-expanded',String(active))}
+  if(id!=='sayvi')cancelTastePreview();if(!detail)acousticSelected='';acousticDetail=detail;acousticExpandedFields.clear();garageAcousticSection=id;for(const [key,row] of acousticRows){const active=key===id;row.panel.hidden=!active;row.button.setAttribute('aria-expanded',String(active))}
   acousticEditor.hidden=id!=='components'&&id!=='connections';
   if(!acousticEditor.hidden){acousticTab=id;acousticRows.get(id).panel.append(acousticEditor);renderAcousticEditor()}
   if(id==='scene')refreshAcousticScene();if(id==='sayvi')renderAcousticCheck();if(id)garageAcousticMenu.hidden=false;syncAcousticButton();
  }
  function syncGarageAcousticMenu(){acousticQuick.hidden=true;acousticSelected='';garageAcousticMenu.hidden=true;openGarageAcousticSection('');legacySceneDetails.open=false;garageCopyDetails.open=false;refreshGarageAcousticCount();syncAcousticButton()}
  function syncAcousticSeatAndScene(){syncLiveGaragePoints();if(garageAcousticSection==='scene')refreshAcousticScene()}
- $('carSeat').addEventListener('change',syncAcousticSeatAndScene);
- $('carPosReset').addEventListener('click',syncAcousticSeatAndScene);
+ $('carSeat').svSyncAcoustic=syncAcousticSeatAndScene;
  garageSelectionHooks.push(()=>{acousticSelected='';acousticDrag=null;acousticQuick.hidden=true;refreshGarageAcousticCount();if(garageAcousticSection==='scene')refreshAcousticScene();if(!acousticEditor.hidden)renderAcousticEditor()});
 
  const liveGarageSeat=document.createElementNS(ns,'circle');liveGarageSeat.setAttribute('r','4.5');liveGarageSeat.setAttribute('fill','#fff');liveGarageSeat.setAttribute('stroke','#4b91bd');liveGarageSeat.setAttribute('stroke-width','1.5');liveGarageSeat.setAttribute('pointer-events','none');liveGarageOverlay.append(liveGarageSeat);
@@ -18858,7 +18859,30 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host :is(input#svLabPlayerVolumeRange,input#spatialWidth,input#carPosX,input#carPosY,input#carHPF,input#carLPF,input#carBassGain,#svGarageAcousticHost .sv-acoustic-field>input,#carLab .sv-acoustic-field>input)[type=range]::-moz-range-thumb{width:14px;height:14px;border:1px solid #fff9;border-radius:50%;background:linear-gradient(155deg,#fff,#b7c8dc)}
  :host :is(input#svLabPlayerVolumeRange,input#spatialWidth,input#carPosX,input#carPosY,input#carHPF,input#carLPF,input#carBassGain,#svGarageAcousticHost .sv-acoustic-field>input,#carLab .sv-acoustic-field>input)[type=range]:disabled{opacity:.42;cursor:default}
  :host :is(input#svLabPlayerVolumeRange,input#spatialWidth,input#carPosX,input#carPosY,input#carHPF,input#carLPF,input#carBassGain,#svGarageAcousticHost .sv-acoustic-field>input,#carLab .sv-acoustic-field>input)[type=range]:focus-visible{outline:2px solid #a4e7ef;outline-offset:2px;border-radius:999px}
-   `;labRoot.append(signatureHeaders);
+
+ /* Acoustic hierarchy and dock audit: shared existing controls, no new DSP graph. */
+ :host main:not([data-environment="car"]) .sv-car-saved-profile{display:none!important}
+ :host .sv-car-saved-profile{border-top:1px solid var(--edge)!important}
+ :host :is(#carLab,#svGarageAcousticHost) .sv-acoustic-editor{gap:4px!important}
+ :host :is(#carLab,#svGarageAcousticHost) .sv-acoustic-editor .sv-acoustic-body{gap:4px!important}
+ :host :is(#carLab,#svGarageAcousticHost) .sv-acoustic-editor .sv-acoustic-list{display:grid;gap:0!important;margin:0!important;padding:0!important}
+ :host :is(#carLab,#svGarageAcousticHost) .sv-acoustic-editor .sv-acoustic-item{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;min-height:44px!important;height:auto!important;padding:4px 5px!important;margin:0!important;border:0!important;border-bottom:1px solid var(--edge)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:var(--ink)!important;text-align:left!important}
+ :host :is(#carLab,#svGarageAcousticHost) .sv-acoustic-editor .sv-acoustic-item:last-child{border-bottom:0!important}
+ :host :is(#carLab,#svGarageAcousticHost) .sv-acoustic-editor .sv-acoustic-item>svg{width:20px!important;height:20px!important;color:var(--muted)!important;stroke-width:1.55}
+ :host :is(#carLab,#svGarageAcousticHost) .sv-acoustic-editor .sv-acoustic-item>svg:last-child{width:15px!important;height:15px!important}
+ :host :is(#carLab,#svGarageAcousticHost) .sv-acoustic-item>.sv-acoustic-item-label{display:grid;gap:2px;flex:1;min-width:0;white-space:normal!important;overflow:visible!important}
+ :host :is(#carLab,#svGarageAcousticHost) .sv-acoustic-item-label>strong{font-size:13px;font-weight:550;overflow-wrap:anywhere;line-height:1.2}
+ :host :is(#carLab,#svGarageAcousticHost) .sv-acoustic-item-label>small{font-size:11px;line-height:1.2;white-space:normal}
+ :host :is(#carLab,#svGarageAcousticHost) .sv-acoustic-editor .sv-acoustic-item[aria-pressed=true]{color:var(--accent)!important}
+ :host :is(#carLab,#svGarageAcousticHost) .sv-acoustic-status:empty{display:none!important}
+ :host :is(#carLab,#svGarageAcousticHost) .sv-acoustic-menu-panel{padding-bottom:5px!important}
+ :host :is(#carLab,#svGarageAcousticHost) .sv-acoustic-add-smart{border-radius:999px;padding:0 6px}
+ :host :is(#carLab,#svGarageAcousticHost) .sv-acoustic-add-smart[open]{border-radius:16px}
+ :host :is(#carLab,#svGarageAcousticHost) .sv-acoustic-head button{color:var(--accent)!important}
+ :host :is(#carLab,#svGarageAcousticHost) .sv-acoustic-seat-menu button{color:var(--ink)!important}
+ :host .sv-acoustic-seat-menu button{color:var(--ink)!important}
+ :host .sv-lab-rebuilt-docks .sv-lab-rebuilt-dock-row>.sv-lab-settings-dock>.sv-lab-setting-tab[aria-pressed=true]:not(:active){background:rgba(195,229,245,.075)!important;box-shadow:inset 0 1px 2px rgba(0,9,20,.25),inset 0 -1px 1px rgba(232,249,255,.12)!important}
+    `;labRoot.append(signatureHeaders);
  // V120: align the line to the actual artwork edge across player widths.
  function alignLabSeekToArtwork(){
   const art=trackArtwork.getBoundingClientRect(),parent=progressGroup.offsetParent;
