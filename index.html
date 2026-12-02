@@ -11741,6 +11741,26 @@ garageSelectionHooks.push(()=>{disableAlignment();updatePlacement()});
 updatePlacement();
 // Car DSP: opt-in 24 dB/oct crossover monitor; stereo output only.
 const crossoverKey='seyveo.soundlab.car.crossover.v1';
+let engineerCrossover=null;
+function engineerCrossoverManaged(){return intelligenceActive&&!!engineerCrossover&&currentSoundEnvironment()==='car'}
+function initEngineerCrossover(){
+ const base={...crossoverSettings},hz=clamp(Math.round((base.hpf+base.lpf)/10)*5,40,180);
+ engineerCrossover={base,hz,pressure:0,p:{hpf:hz,lpf:hz,bass:base.bass,phase:base.phase}};
+}
+// Conservative stereo crossover preview: react to sustained signal load, not guessed speaker limits.
+function engineerCrossoverStep(src,data){
+ if(!engineerCrossoverManaged()||bypass||roomTest||!src.every(Number.isFinite))return;
+ const state=engineerCrossover,p=state.p,volume=clamp(settings.volume/100,0,1);
+ const load=clamp((volume-.72)/.28,0,1),peak=clamp((Math.max(data.lp||0,data.rp||0)-.78)/.22,0,1);
+ const bass=clamp((src[0]-src[1]-8)/16,0,1);
+ const raw=Math.max(load*(.5+.5*bass),peak,clamp(protectionAttenuation()/6,0,1));
+ state.pressure=state.pressure*.78+raw*.22;
+ const targetHz=clamp(state.hz+Math.round(state.pressure*3)*5,40,180);
+ const targetBass=clamp(Math.round(state.base.bass-state.pressure*(3+3*bass)),-18,0);
+ const hz=p.hpf+clamp(targetHz-p.hpf,-5,5),gain=p.bass+clamp(targetBass-p.bass,-1,1);
+ if(hz===p.hpf&&gain===p.bass)return;
+ p.hpf=p.lpf=hz;p.bass=gain;apply();syncCrossover();
+}
 try{const stored=JSON.parse(localStorage.getItem(crossoverKey)||'{}');for(const slot of ['cls','x5']){const p=stored[slot];if(p&&[p.hpf,p.lpf,p.bass,p.phase].every(Number.isFinite)){crossoverProfiles[slot]={hpf:clamp(Math.round(p.hpf/5)*5,40,180),lpf:clamp(Math.round(p.lpf/5)*5,40,180),bass:clamp(Math.round(p.bass),-18,0),phase:p.phase===180?180:0}}}}catch(e){}
 crossoverSettings=crossoverProfiles[selectedCar];
 const crossPanel=document.createElement('section');crossPanel.id='carCrossoverPanel';crossPanel.style.cssText='margin-top:14px;padding:14px 0;border-top:1px solid #d6dee8';
@@ -11748,30 +11768,33 @@ crossPanel.innerHTML='<span class="eyebrow">CAR DSP / CROSSOVER</span><h3 style=
 positionPanel.after(crossPanel);crossPanel.hidden=carView==='3d';
 function applyCrossover(){
  if(!crossoverNodes)return;
- const on=crossoverActive&&!bypass,p=crossoverSettings,n=crossoverNodes;
+ const managed=engineerCrossoverManaged(),on=(managed||crossoverActive)&&!bypass,p=managed?engineerCrossover.p:crossoverSettings,n=crossoverNodes,listen=managed?'sum':crossoverMode;
  for(const f of n.hpf)safe(f.frequency,Math.min(p.hpf,ac.sampleRate*.45));
  for(const f of n.lpf)safe(f.frequency,Math.min(p.lpf,ac.sampleRate*.45));
- const trim=on&&crossoverMode==='sum'?.5:1;
- safe(n.direct.gain,on?0:1);safe(n.high.gain,on&&crossoverMode!=='low'?trim:0);safe(n.low.gain,on&&crossoverMode!=='high'?trim*Math.pow(10,p.bass/20)*(p.phase===180?-1:1):0);
+ const trim=on&&listen==='sum'?.5:1;
+ safe(n.direct.gain,on?0:1);safe(n.high.gain,on&&listen!=='low'?trim:0);safe(n.low.gain,on&&listen!=='high'?trim*Math.pow(10,p.bass/20)*(p.phase===180?-1:1):0);
 }
 function syncCrossoverState(){
- $('carCrossEnable').setAttribute('aria-pressed',String(crossoverActive&&!bypass));
- $('carCrossEnable').textContent=crossoverActive&&!bypass?'Отключить DSP':'Включить DSP';
- $('carCrossState').textContent=bypass?'A/B · исходный звук':!crossoverActive?'Предпросмотр выключен':!ac?'Настройки готовы · запустите трек':(crossoverMode==='sum'?'Стерео · обе полосы · запас 6 дБ':crossoverMode==='high'?'Стерео · только HPF':'Стерео · только LPF');
+ const managed=engineerCrossoverManaged(),on=(managed||crossoverActive)&&!bypass;
+ $('carCrossEnable').setAttribute('aria-pressed',String(on));
+ $('carCrossEnable').textContent=managed?'Сэйви · DSP':on?'Отключить DSP':'Включить DSP';
+ for(const id of ['carCrossEnable','carCrossReset','carBassPhase','carCrossMode','carHPF','carLPF','carBassGain','carCrossNeutral'])$(id).disabled=managed;
+ $('carCrossNeutral').hidden=managed;$('carCrossNeutral').style.display=managed?'none':'';
+ $('carCrossState').textContent=bypass?'A/B · исходный звук':managed?(!ac||audio.paused||ac.state!=='running'?'Звукорежиссёр · ожидает музыку':'Звукорежиссёр · DSP под управлением Сэйви'):!crossoverActive?'Предпросмотр выключен':!ac?'Настройки готовы · запустите трек':(crossoverMode==='sum'?'Стерео · обе полосы · запас 6 дБ':crossoverMode==='high'?'Стерео · только HPF':'Стерео · только LPF');
 }
 function syncCrossover(){
- const p=crossoverSettings;
- $('carHPF').value=p.hpf;$('carLPF').value=p.lpf;$('carBassGain').value=p.bass;for(const id of ['carHPF','carLPF','carBassGain'])syncSignatureRange($(id));$('carHPFValue').textContent=p.hpf+' Гц';$('carLPFValue').textContent=p.lpf+' Гц';$('carBassValue').textContent=p.bass+' дБ';$('carBassPhase').textContent=p.phase+'°';$('carBassPhase').setAttribute('aria-pressed',String(p.phase===180));$('carCrossMode').value=crossoverMode;$('carCrossMode').svSyncGlass?.();
- $('carCrossAdvice').textContent=p.hpf>p.lpf?'Сэйви: между срезами возможен провал.':p.hpf<p.lpf?'Сэйви: полосы перекрываются.':p.phase===180?'Сэйви: инверсия может вызвать взаимное подавление около частоты раздела.':'Сэйви: частоты согласованы. Это расчётная отправная точка, не измерение.';
+ const managed=engineerCrossoverManaged(),p=managed?engineerCrossover.p:crossoverSettings;
+ $('carHPF').value=p.hpf;$('carLPF').value=p.lpf;$('carBassGain').value=p.bass;for(const id of ['carHPF','carLPF','carBassGain'])syncSignatureRange($(id));$('carHPFValue').textContent=p.hpf+' Гц';$('carLPFValue').textContent=p.lpf+' Гц';$('carBassValue').textContent=p.bass+' дБ';$('carBassPhase').textContent=p.phase+'°';$('carBassPhase').setAttribute('aria-pressed',String(p.phase===180));$('carCrossMode').value=managed?'sum':crossoverMode;$('carCrossMode').svSyncGlass?.();
+ $('carCrossAdvice').textContent=managed?'Сэйви: согласую срезы и ограничиваю бас по сигналу. Полярность сохранена. Стереопредпросмотр, не измерение салона.':p.hpf>p.lpf?'Сэйви: между срезами возможен провал.':p.hpf<p.lpf?'Сэйви: полосы перекрываются.':p.phase===180?'Сэйви: инверсия может вызвать взаимное подавление около частоты раздела.':'Сэйви: частоты согласованы. Это расчётная отправная точка, не измерение.';
  syncCrossoverState();
 }
 function persistCrossover(){try{localStorage.setItem(crossoverKey,JSON.stringify(crossoverProfiles))}catch(e){$('carCrossState').textContent+=' · сохранение недоступно'}}
-for(const [id,k] of [['carHPF','hpf'],['carLPF','lpf'],['carBassGain','bass']]){$(id).oninput=e=>{crossoverSettings[k]=Number(e.target.value);apply();syncCrossover()};$(id).onchange=persistCrossover}
-$('carBassPhase').onclick=()=>{crossoverSettings.phase=crossoverSettings.phase===0?180:0;apply();syncCrossover();persistCrossover()};
-$('carCrossMode').onchange=e=>{crossoverMode=e.target.value;apply();syncCrossover()};
-$('carCrossEnable').onclick=()=>{crossoverActive=!(crossoverActive&&!bypass);if(crossoverActive)bypass=false;apply();syncCrossover()};
-$('carCrossReset').onclick=()=>{crossoverActive=false;crossoverMode='sum';crossoverSettings=crossoverProfiles[selectedCar]=crossoverDefaults();apply();syncCrossover();persistCrossover()};
-$('carCrossNeutral').onclick=()=>{const f=clamp(Math.round((crossoverSettings.hpf+crossoverSettings.lpf)/10)*5,40,180);crossoverSettings.hpf=crossoverSettings.lpf=f;crossoverSettings.phase=0;apply();syncCrossover();persistCrossover()};
+for(const [id,k] of [['carHPF','hpf'],['carLPF','lpf'],['carBassGain','bass']]){$(id).oninput=e=>{if(engineerCrossoverManaged()){syncCrossover();return}crossoverSettings[k]=Number(e.target.value);apply();syncCrossover()};$(id).onchange=()=>{if(!engineerCrossoverManaged())persistCrossover()}}
+$('carBassPhase').onclick=()=>{if(engineerCrossoverManaged()){syncCrossover();return}crossoverSettings.phase=crossoverSettings.phase===0?180:0;apply();syncCrossover();persistCrossover()};
+$('carCrossMode').onchange=e=>{if(engineerCrossoverManaged()){syncCrossover();return}crossoverMode=e.target.value;apply();syncCrossover()};
+$('carCrossEnable').onclick=()=>{if(engineerCrossoverManaged()){syncCrossover();return}crossoverActive=!(crossoverActive&&!bypass);if(crossoverActive)bypass=false;apply();syncCrossover()};
+$('carCrossReset').onclick=()=>{if(engineerCrossoverManaged()){syncCrossover();return}crossoverActive=false;crossoverMode='sum';crossoverSettings=crossoverProfiles[selectedCar]=crossoverDefaults();apply();syncCrossover();persistCrossover()};
+$('carCrossNeutral').onclick=()=>{if(engineerCrossoverManaged()){syncCrossover();return}const f=clamp(Math.round((crossoverSettings.hpf+crossoverSettings.lpf)/10)*5,40,180);crossoverSettings.hpf=crossoverSettings.lpf=f;crossoverSettings.phase=0;apply();syncCrossover();persistCrossover()};
 garageSelectionHooks.push(()=>{crossoverActive=false;crossoverMode='sum';crossoverSettings=crossoverProfiles[selectedCar];apply();syncCrossover()});
 syncCrossover();
 // On-device, opt-in adaptive EQ. Microphone is analysed only, never monitored through speakers.
@@ -11942,7 +11965,7 @@ function liveTick(t,data){
  const target=reference.map((v,i)=>clamp(v-trims[i],-12,12));
  const peaks=liveLocalPeaks(liveSpectrumTrend);for(let i=0;i<target.length;i++)target[i]=clamp(reference[i]-Math.max(trims[i],peaks[i]),-12,12);
  const settling=values.some((v,i)=>Math.abs(v-target[i])>1.2);
- if(intelligenceActive)soundEngineerDynamics(rms,data);
+ if(intelligenceActive){soundEngineerDynamics(rms,data);engineerCrossoverStep(src,data)}
  moveLiveEq(target,settling,liveParametricTargets(liveSourceBins,ac.sampleRate/liveSource.fftSize));
  $('carLiveAdjust').textContent='Низкие: '+signed(Math.round((values[1]-reference[1])*10)/10)+' · Высокие: '+signed(Math.round((values[9]-reference[9])*10)/10);
  const changed=values.filter((v,i)=>Math.abs(v-reference[i])>=.05).length;
@@ -12624,11 +12647,14 @@ function startIntelligence(){
  liveParamBands=defaultParamBands();settings.preamp=Math.min(settings.preamp,0);
  intelligenceActive=true;bypass=false;protect=true;liveBase=values.slice();liveAuto=true;liveStarted=performance.now();liveLast=0;liveRoomTrend=null;
  resetAcousticMotion();spatialMode='adaptive';spatialWidth=spatialEffective=1;resetResonance();resonanceEnabled=true;
- refresh();liveUI('Sound Engineer · автоматическая настройка активна');syncIntelligence();
+ if(currentSoundEnvironment()==='car')initEngineerCrossover();
+ refresh();syncCrossover();liveUI('Sound Engineer · автоматическая настройка активна');syncIntelligence();
 }
 function stopIntelligence(keep){
  if(!intelligenceActive)return;
  const old=intelligenceSnapshot;
+ if(keep&&engineerCrossoverManaged()){crossoverSettings=crossoverProfiles[selectedCar]={...engineerCrossover.p};crossoverActive=true;crossoverMode='sum'}
+ engineerCrossover=null;
  intelligenceActive=false;intelligenceSnapshot=null;
  stopLiveAuto(!!keep);
  if(keep){
@@ -12636,14 +12662,14 @@ function stopIntelligence(keep){
  }else if(old){
   values=old.eq.slice();settings.preamp=old.master.preamp;settings.compression=old.master.compression;bypass=old.bypass;protect=old.protect;spatialMode=old.spatialMode;spatialWidth=old.spatialWidth;spatialEffective=old.spatialEffective;resonanceEnabled=old.resonanceEnabled;
  }
- resetResonance();refresh();syncIntelligence(keep?'EQ и ширина сцены сохранены в текущей настройке.':'Прежние настройки восстановлены.');
+ resetResonance();refresh();syncCrossover();syncIntelligence(keep?'Текущая обработка принята. Можно сохранить профиль.':'Прежние настройки восстановлены.');
 }
 $('intelligenceToggle').onclick=()=>intelligenceActive?stopIntelligence(false):startIntelligence();
 $('intelligenceAccept').onclick=()=>stopIntelligence(true);
 // Explicit manual changes end the coordinated session before changing the requested parameter.
-labRoot.addEventListener('click',e=>{if(!intelligenceActive)return;const b=e.target.closest?.('[data-car-model],[data-spatial],#resonanceAuto,#resonanceReset,#protect,#carCrossEnable,#carCrossReset,#carCrossNeutral,#carBassPhase,#carAlignToggle,#carPosReset');if(b)stopIntelligence(false)},true);
-labRoot.addEventListener('input',e=>{if(intelligenceActive&&['spatialWidth','carHPF','carLPF','carBassGain','carPosX','carPosY'].includes(e.target.id)){const v=e.target.value;stopIntelligence(false);e.target.value=v}},true);
-labRoot.addEventListener('change',e=>{if(intelligenceActive&&['carSeat','carCrossMode'].includes(e.target.id)){const v=e.target.value;stopIntelligence(false);e.target.value=v}},true);
+labRoot.addEventListener('click',e=>{if(!intelligenceActive)return;const b=e.target.closest?.('[data-car-model],[data-spatial],#resonanceAuto,#resonanceReset,#protect,#carAlignToggle,#carPosReset');if(b)stopIntelligence(false)},true);
+labRoot.addEventListener('input',e=>{if(intelligenceActive&&['spatialWidth','carPosX','carPosY'].includes(e.target.id)){const v=e.target.value;stopIntelligence(false);e.target.value=v}},true);
+labRoot.addEventListener('change',e=>{if(intelligenceActive&&['carSeat'].includes(e.target.id)){const v=e.target.value;stopIntelligence(false);e.target.value=v}},true);
 garageSelectionHooks.push(()=>syncIntelligence());
 syncIntelligence();
 // Shared light-glass design layer. No audio routing or 3D model changes.
