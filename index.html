@@ -11165,29 +11165,33 @@ function releaseCarSilk(){
  if(carSilkRenderer){try{carSilkRenderer.dispose()}catch{}carSilkRenderer=null}
  carSilkFailed=false;carSilkLast=0;carSilkPhase=0;carSilkIdle=1;carSilkBands.fill(0);
 }
-// Music Liquid Sound: the approved three SVG orbits (7, 8, 10), adapted to the existing orb canvas.
+// Music Liquid Sound: a transparent SVG orbit layer, sized independently of the matter canvas.
+let labMusicOrbitLayer=null,labMusicOrbitGeometry='';
 function paintLabMusicRings(x,cx,cy,r,energy=0){
- const transform=x.getTransform(),canvasW=x.canvas.width/transform.a,canvasH=x.canvas.height/transform.d;
- const angle=-35*Math.PI/180,cos=Math.cos(angle),sin=Math.sin(angle);
- const rings=[[75,85,0.82],[83,93,0.55],[99,109,0.36]];
- // Exact rotated ellipse bounds; one uniform scale preserves the original tilt and aspect ratio.
- const ex=Math.hypot(99*cos,109*sin),ey=Math.hypot(99*sin,109*cos);
- const scale=Math.min(r/70,(Math.min(cx,canvasW-cx)-2)/(ex+.55),(Math.min(cy,canvasH-cy)-2)/(ey+.55));
- if(!Number.isFinite(scale)||scale<=0)return;
- x.save();x.translate(cx,cy);x.scale(scale,scale);
- const ink=x.createRadialGradient(0,0,0,0,0,109);
- ink.addColorStop(0,'rgba(212,245,237,.85)');
- ink.addColorStop(.50,'rgba(219,232,240,.70)');
- ink.addColorStop(.72,'rgba(223,225,242,.50)');
- ink.addColorStop(.91,'rgba(227,216,243,.14)');
- ink.addColorStop(1,'rgba(227,216,243,0)');
- x.strokeStyle=ink;x.lineWidth=.55;
- const activity=svLabReduceMotion.matches?0:clamp(energy,0,1);
- for(const [rx,ry,opacity] of rings){
-  x.globalAlpha=.72*.8*opacity*(1+activity*.20);
-  x.beginPath();x.ellipse(0,0,rx,ry,angle,0,Math.PI*2);x.stroke();
+ const canvas=x.canvas,panel=canvas.closest('.sv-lab-matter-first');
+ if(!panel||r<=0)return;
+ if(!labMusicOrbitLayer||labMusicOrbitLayer.parentNode!==panel){
+  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+  svg.setAttribute('viewBox','-112 -112 224 224');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');
+  svg.setAttribute('class','sv-lab-music-orbits');
+  Object.assign(svg.style,{position:'absolute',display:'block',pointerEvents:'none',overflow:'visible',zIndex:'0',transform:'translate(-50%,-50%)',margin:'0',padding:'0',background:'none'});
+  svg.innerHTML='<defs><radialGradient id="svLabMusicOrbitInk" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="115"><stop offset="0" stop-color="#D4F5ED" stop-opacity=".85"/><stop offset=".65" stop-color="#D4F5ED" stop-opacity=".75"/><stop offset="1" stop-color="#E3D8F3" stop-opacity=".40"/></radialGradient></defs><g fill="none" stroke="url(#svLabMusicOrbitInk)" stroke-width=".55"><ellipse rx="75" ry="85" transform="rotate(-35)" opacity=".82"/><ellipse rx="83" ry="93" transform="rotate(-35)" opacity=".55"/><ellipse rx="99" ry="109" transform="rotate(-35)" opacity=".36"/></g>';
+  canvas.before(svg);canvas.style.position='relative';canvas.style.zIndex='1';
+  labMusicOrbitLayer=svg;labMusicOrbitGeometry='';
  }
- x.restore();
+ const t=x.getTransform(),w=canvas.width/t.a,angle=-35*Math.PI/180;
+ const ex=Math.hypot(99*Math.cos(angle),109*Math.sin(angle));
+ // Fit the available width but not the canvas height: preserve the original ellipse geometry.
+ const scale=Math.min(r/66,(w/2+5)/(ex+.55));
+ if(!Number.isFinite(scale)||scale<=0)return;
+ const left=canvas.offsetLeft+cx,top=canvas.offsetTop+cy,size=224*scale;
+ const key=[left,top,size].map(v=>v.toFixed(2)).join('|');
+ if(key!==labMusicOrbitGeometry){
+  labMusicOrbitGeometry=key;
+  Object.assign(labMusicOrbitLayer.style,{left:left+'px',top:top+'px',width:size+'px',height:size+'px'});
+ }
+ const opacity=.72*.8*(1+(svLabReduceMotion.matches?0:clamp(energy,0,1))*.20);
+ const value=opacity.toFixed(2);if(labMusicOrbitLayer.style.opacity!==value)labMusicOrbitLayer.style.opacity=value;
 }
 function drawCarSilk(x,cx,cy,r,data,t){
  if(carSilkFailed)return false;
