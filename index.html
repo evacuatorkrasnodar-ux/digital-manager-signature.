@@ -11337,7 +11337,7 @@ signatureOriginal.decoding='async';
 signatureOriginal.src='assets/seyveo-soundlab-original-petals.svg?v=238';
 // V244: shared optical boundary and gently rounded joins, in original artwork coordinates.
 const signatureSilhouette=new Path2D();
-signatureSilhouette.ellipse(611,630,394,402,0,0,Math.PI*2);
+signatureSilhouette.arc(611,630,398,0,Math.PI*2);
 function signatureSmoothGlass(points){
  const path=new Path2D();
  const toward=(a,b)=>{const d=Math.hypot(b[0]-a[0],b[1]-a[1]);const t=d?Math.min(.22,2.4/d):0;return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]};
@@ -11381,7 +11381,7 @@ function signatureLightAt(track,t){
 let signatureGlassOptics=null,signaturePolishedPetals=null;
 // V247: sculptural inner sphere, with softly lit, material-matched recessed walls.
 const signatureInnerSphere=new Path2D();
-signatureInnerSphere.ellipse(611,630,388,396,0,0,Math.PI*2);
+signatureInnerSphere.arc(611,630,398,0,Math.PI*2);
 let signatureRecessWall=null;
 function signatureGlassSurface(){
  if(signatureGlassOptics)return signatureGlassOptics;
@@ -11402,7 +11402,7 @@ function signatureGlassSurface(){
  reflection.addColorStop(1,'rgba(250,255,252,0)');
  g.fillStyle=reflection;g.fillRect(-1,-1,2,2);g.restore();
  // Spherical falloff gives the glass curvature beneath both apertures.
- g.save();g.translate(611,630);g.scale(388,396);
+ g.save();g.translate(611,630);g.scale(398,398);
  const falloff=g.createRadialGradient(0,0,.62,0,0,1);
  falloff.addColorStop(0,'rgba(25,70,62,0)');falloff.addColorStop(.70,'rgba(25,70,62,.045)');falloff.addColorStop(1,'rgba(25,70,62,.19)');
  g.fillStyle=falloff;g.fillRect(-1,-1,2,2);g.restore();g.restore();
@@ -11415,7 +11415,7 @@ function signatureRecessSurface(){
  const size=830,count=size*size,wall=document.createElement('canvas');
  wall.width=size;wall.height=size;
  const w=wall.getContext('2d');signaturePetalSurface();
- // V252: smoothly lit recessed sidewall, with a tapered junction at the poles.
+ // V253: a circular shell lip closes both cutout tips over the recessed glass.
  // No stacked displaced copies: each sidewall pixel belongs to the nearest
  // original shell material, so the two ends of the cutout meet cleanly.
  const input=signaturePetalPixels;
@@ -11443,12 +11443,15 @@ function signatureRecessSurface(){
  const smooth=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)};
  for(let i=0;i<count;i++){
   const p=nearest[i],d=Math.max(0,distance[i]-.5);
-  if(p<0||d>15||input[i*4+3]===255)continue;
+  if(p<0||input[i*4+3]===255)continue;
   const x=i%size,y=Math.floor(i/size);
-  // Only the inward-facing cutout edges, not the outside circumference.
-  const radial=Math.hypot((x+200-611)/388,(y+215-630)/396);
-  if(radial>=1)continue;
-  const edgeFade=1-smooth(.94,1,radial);
+  // The glass is behind a continuous, material-matched circular shell edge.
+  const radial=Math.hypot(x+200-611,y+215-630);
+  const inward=398-radial;
+  if(inward<-.75)continue;
+  const lip=1-smooth(3.2,10.5,inward);
+  if(d>19&&lip<=0)continue;
+  const edgeFade=smooth(2,22,inward);
   // Estimate the normal across a wider footprint to avoid stair-step lighting
   // on the curved material edges. Fade wall thickness at the tapered tips.
   const x0=Math.max(0,x-3),x1=Math.min(size-1,x+3);
@@ -11456,15 +11459,20 @@ function signatureRecessSurface(){
   const dx=distance[y*size+x1]-distance[y*size+x0];
   const dy=distance[y1*size+x]-distance[y0*size+x];
   const facing=(-.45*dx-.72*dy)/(Math.hypot(dx,dy)||1);
-  const width=3.0+4.0*edgeFade;
-  const bevel=smooth(0,width,d),wallAlpha=1-smooth(width*.58,width+1.6,d);
-  const shade=1-bevel*(.24-.065*facing);
-  const shadow=(1-smooth(width*.65,15,d))*.18;
-  const a=(wallAlpha+(1-wallAlpha)*shadow)*edgeFade;
+  const width=5.0+5.0*edgeFade;
+  const bevel=smooth(0,width,d);
+  const wallAlpha=(1-smooth(width*.62,width+2.0,d))*edgeFade;
+  const shade=1-bevel*(.28-.06*facing);
+  const shadow=(1-smooth(width*.48,19,d))*.24*edgeFade;
+  const sideAlpha=wallAlpha+(1-wallAlpha)*shadow;
+  // At the circumference the shell itself, not the glass, owns the silhouette.
+  const a=lip+(1-lip)*sideAlpha;
   const k=i*4,q=p*4;
   for(let c=0;c<3;c++){
    const material=Math.min(255,Math.max(0,input[q+c]*shade));
-   out[k+c]=Math.round((material*wallAlpha+(1-wallAlpha)*shadow*[24,53,48][c])/Math.max(.0001,wallAlpha+(1-wallAlpha)*shadow));
+   const shell=input[q+c]*(.94+.06*smooth(0,6,inward));
+   const side=material*wallAlpha+(1-wallAlpha)*shadow*[24,53,48][c];
+   out[k+c]=Math.round((shell*lip+side*(1-lip))/Math.max(.0001,a));
   }
   out[k+3]=Math.round(a*255);
  }
@@ -11524,7 +11532,7 @@ function signaturePetalSurface(){
 function paintLogoOrb(x,cx,cy,r,phase,energy,reduced){
  if(!signatureOriginal.complete||!signatureOriginal.naturalWidth){paintLogoFallback(x,cx,cy,r,phase,energy,reduced);return}
  // Fixed original logo; light is confined to the actual glass cutouts.
- x.save();x.translate(cx,cy);x.scale(r/403,r/403);x.translate(-614,-630);
+ x.save();x.translate(cx,cy);x.scale(r/403,r/403);x.translate(-611,-630);
  x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
  // The glass, highlights and original petals share the same outer envelope.
  x.clip(signatureSilhouette);
@@ -18162,9 +18170,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v252';
- document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v252';
- labBrand.title='Sound Lab · V252 · Original SEYVEO';
+ labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v253';
+ document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v253';
+ labBrand.title='Sound Lab · V253 · Original SEYVEO';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
