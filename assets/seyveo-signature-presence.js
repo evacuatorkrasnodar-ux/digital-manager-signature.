@@ -1,4 +1,4 @@
-/* SEYVEO Signature V291 — subpixel vector contours and single optical bevel. */
+/* SEYVEO Signature V292 — fixed silhouette, continuous wing morph, clean optical joins. */
 (()=>{
 'use strict';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -54,12 +54,24 @@ let signatureGlassOptics=null,signaturePolishedPetals=null;
 // V247: sculptural inner sphere, with softly lit, material-matched recessed walls.
 const signatureInnerSphere=new Path2D();
 signatureInnerSphere.ellipse(611,630,394,402,0,0,Math.PI*2);
-let signatureRecessWall=null,signaturePressMesh=null,signaturePressRenderer=null;
-let signatureVectorEdges=[[],[],[]],signatureMaterialMasks=null,signatureMaterialTexture=null;
+let signatureRecessWall=null,signaturePressMesh=null;
+let signatureVectorEdges=[[],[],[]],signatureVectorKnots=[[],[],[]],signatureMaterialMasks=null,signatureMaterialTexture=null;
 // The raster provides color only. Native paths own the visible material coverage.
 // Trace the exact source coverage once. The curve is rendered by the native canvas
 // at display resolution, rather than enlarging the bitmap's already soft seam.
+// Every closed contour is a continuous cubic spline. The outer envelope
+// stays fixed while internal wing control points change shape together.
+function signatureCurve(pts){
+ const path=new Path2D(),n=pts.length;
+ path.moveTo(...pts[0]);
+ for(let i=0;i<n;i++){
+  const a=pts[(i+n-1)%n],b=pts[i],c=pts[(i+1)%n],d=pts[(i+2)%n];
+  path.bezierCurveTo(b[0]+(c[0]-a[0])/6,b[1]+(c[1]-a[1])/6,c[0]-(d[0]-b[0])/6,c[1]-(d[1]-b[1])/6,c[0],c[1]);
+ }
+ path.closePath();return path;
+}
 function signatureTraceEdges(input,size,mesh){
+ signatureVectorKnots=[[],[],[]];
  const stride=size+1,edges=new Map(),parts=[[],[],[]];
  const opaque=(x,y)=>x>=0&&y>=0&&x<size&&y<size&&input[(y*size+x)*4+3]>=128;
  const add=(a,b)=>{let list=edges.get(a);if(!list)edges.set(a,list=[]);list.push(b)};
@@ -106,13 +118,8 @@ function signatureTraceEdges(input,size,mesh){
    for(let j=-radius;j<=radius;j++){const v=sub[(k+j+loop.length)%loop.length],weight=radius+1-Math.abs(j);x+=v[0]*weight;y+=v[1]*weight;w+=weight}
    pts.push([200+x/w,215+y/w]);
   }
-  const path=new Path2D(),n=pts.length;
-  path.moveTo(...pts[0]);
-  for(let i=0;i<n;i++){
-   const a=pts[(i+n-1)%n],b=pts[i],c=pts[(i+1)%n],d=pts[(i+2)%n];
-   path.bezierCurveTo(b[0]+(c[0]-a[0])/6,b[1]+(c[1]-a[1])/6,c[0]-(d[0]-b[0])/6,c[1]-(d[1]-b[1])/6,c[0],c[1]);
-  }
-  path.closePath();parts[part].push(path);
+  signatureVectorKnots[part].push(pts);
+  parts[part].push(signatureCurve(pts));
  }
  return parts;
 }
@@ -141,25 +148,6 @@ function signaturePaintVectorMaterial(x,part=-1){
  x.drawImage(signatureMaterialTexture,200,215);
  x.restore();return true;
 }
-function signatureFineBevel(x,level,moving){
- for(let k=0;k<3;k++){
-  const paths=signatureVectorEdges[k];if(!paths.length)continue;
-  x.save();
-  if(moving&&k>0&&signaturePressMesh){const w=signaturePressMesh.wings[k-1],dx=411-w.x,dy=415-w.y,len=Math.hypot(dx,dy)||1;x.translate(dx/len*12*level,dy/len*12*level)}
-  // One optical edge, registered to the exact material path. No displaced
-  // second stroke that reads as a grey double outline on a Retina display.
-  const edge=x.createLinearGradient(330,260,850,980);
-  edge.addColorStop(0,'rgba(255,255,255,.48)');
-  edge.addColorStop(.38,'rgba(237,251,245,.19)');
-  edge.addColorStop(.62,'rgba(28,66,59,.20)');
-  edge.addColorStop(1,'rgba(12,35,34,.38)');
-  x.lineJoin='round';x.lineCap='round';
-  for(const path of paths){
-   x.save();x.clip(path);x.strokeStyle=edge;x.lineWidth=2.1;x.stroke(path);x.restore();
-  }
-  x.restore();
- }
-}
 // V276: restore the inward-growing seams with the original outer rim and jade S locked.
 // V281: separate complete platinum wings from the stationary jade core.
 function signatureBuildPressMesh(input,size){
@@ -184,43 +172,46 @@ function signatureBuildPressMesh(input,size){
  if(wings.length!==2||wings[1].count<500)return null;
  return {size,labels,wings};
 }
-function signaturePaintPressMesh(x,level,wall){
- if(!signaturePressMesh||level<=.001)return false;
- const {size,labels,wings}=signaturePressMesh;
- if(signaturePressRenderer===null){
-  const source=document.createElement('canvas');source.width=source.height=size;
-  const g=source.getContext('2d',{willReadFrequently:true});g.drawImage(wall,0,0);g.drawImage(signaturePetalSurface(),0,0);
-  const bytes=g.getImageData(0,0,size,size).data;
-  const owner=new Int8Array(size*size),dist=new Uint16Array(size*size);dist.fill(65535);
-  for(let i=0;i<owner.length;i++){
-   const k=wings.findIndex(w=>w.id===labels[i]);
-   if(k>=0){owner[i]=k+1;dist[i]=0}
-   else if(labels[i]>0|| (labels[i]===-1&&bytes[i*4+3]>220&&bytes[i*4+1]-bytes[i*4]>20)){owner[i]=-1;dist[i]=0}
-  }
-  const relax=(i,j,c)=>{if(dist[j]+c<dist[i]){dist[i]=dist[j]+c;owner[i]=owner[j]}};
-  for(let y=0;y<size;y++)for(let a=0;a<size;a++){const i=y*size+a;if(a)relax(i,i-1,10);if(y){relax(i,i-size,10);if(a)relax(i,i-size-1,14);if(a<size-1)relax(i,i-size+1,14)}}
-  for(let y=size-1;y>=0;y--)for(let a=size-1;a>=0;a--){const i=y*size+a;if(a<size-1)relax(i,i+1,10);if(y<size-1){relax(i,i+size,10);if(a)relax(i,i+size-1,14);if(a<size-1)relax(i,i+size+1,14)}}
-  const vector=!!signatureMaterialMasks?.split;
-  const layerBytes=vector?wall.getContext('2d').getImageData(0,0,size,size).data:bytes;
-  const layers=Array.from({length:3},()=>{const c=document.createElement('canvas');c.width=c.height=size;return c});
-  const images=layers.map(c=>c.getContext('2d').createImageData(size,size));
-  for(let i=0;i<owner.length;i++){
-   const k=owner[i]>0?owner[i]:0,p=i*4;
-   images[k].data.set(layerBytes.subarray(p,p+4),p);
-  }
-  layers.forEach((c,i)=>c.getContext('2d').putImageData(images[i],0,0));
-  signaturePressRenderer={layers,vector};
+// Pin both ends and the outer arc. The wing expands into its recessed
+// glass opening without translating the wing, its lighting, or the jade S.
+// No displaced copy, independent sprite, or previous-frame edge is drawn.
+function signatureMorphPoint(p,w,level){
+ const dx=411-w.x,dy=415-w.y,len=Math.hypot(dx,dy)||1;
+ const inward=(1-Math.hypot((p[0]-611)/394,(p[1]-630)/402))*398;
+ const t=clamp((inward-12)/108,0,1),anchor=t*t*(3-2*t);
+ const travel=18*clamp(level,0,1)*anchor;
+ return [p[0]+dx/len*travel,p[1]+dy/len*travel];
+}
+function signatureMorphMask(level){
+ if(!signatureMaterialMasks?.split||!signaturePressMesh||level<=.001)return signatureMaterialMasks?.all;
+ const all=new Path2D();
+ for(const path of signatureVectorEdges[0])all.addPath(path);
+ for(let k=1;k<3;k++){
+  const wing=signaturePressMesh.wings[k-1];
+  for(const pts of signatureVectorKnots[k])all.addPath(signatureCurve(pts.map(p=>signatureMorphPoint(p,wing,level))));
  }
- const {layers,vector}=signaturePressRenderer;
- // Rigid translation of each full wing including its bevel; no pixel warp.
- for(let i=0;i<2;i++){
-  const w=wings[i],dx=411-w.x,dy=415-w.y,len=Math.hypot(dx,dy)||1;
-  const travel=12*clamp(level,0,1);
-  x.save();x.translate(dx/len*travel,dy/len*travel);
-  x.drawImage(layers[i+1],200,215);if(vector)signaturePaintVectorMaterial(x,i+1);x.restore();
- }
- x.drawImage(layers[0],200,215);if(vector)signaturePaintVectorMaterial(x,0);
- return true;
+ return all;
+}
+// The old raster sidewall is retained only as a fail-safe and for the
+// outermost anchored lip. The internal joins use the SAME morphing path
+// for material coverage and a soft, wide contact shadow. No extra strokes.
+const signatureRimMask=new Path2D();
+signatureRimMask.ellipse(611,630,394,402,0,0,Math.PI*2);
+signatureRimMask.ellipse(611,630,385,393,0,0,Math.PI*2);
+function signaturePaintMorph(x,level,wall){
+ const mask=signatureMorphMask(level);
+ if(!mask||!signatureMaterialTexture)return false;
+ x.save();x.clip(signatureRimMask,'evenodd');x.drawImage(wall,200,215);x.restore();
+ x.save();
+ const m=x.getTransform(),scale=Math.max(Math.hypot(m.a,m.b),Math.hypot(m.c,m.d));
+ x.shadowColor='rgba(15,49,43,.32)';
+ x.shadowBlur=clamp(7*scale,1,16);
+ x.fillStyle='rgba(24,56,51,.13)';
+ x.fill(mask,'evenodd');
+ x.restore();
+ x.save();x.clip(mask,'evenodd');
+ x.drawImage(signatureMaterialTexture,200,215);
+ x.restore();return true;
 }
 function signatureGlassSurface(){
  if(signatureGlassOptics)return signatureGlassOptics;
@@ -439,7 +430,7 @@ function signatureGlowSurface(){
 function paintLogoOrb(x,cx,cy,r,phase,energy,reduced){
  // V269: never display the obsolete substitute while the real S loads.
  if(!signatureOriginal.complete||!signatureOriginal.naturalWidth)return;
- // The sphere, jade S and rings never scale; the inner silver edges grow into the glass.
+ // Fixed outer sphere, jade S and rings; the silver wing contours morph inward.
  const breath=reduced?0:signatureBreathLight;
  x.save();x.translate(cx,cy);x.scale(r/403*398/394,r/403*398/402);x.translate(-611,-630);
  x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
@@ -495,11 +486,9 @@ function paintLogoOrb(x,cx,cy,r,phase,energy,reduced){
   x.fillStyle='rgba(255,52,38,'+(.88*red)+')';x.fillRect(200,215,830,830);
  }
  x.restore();
- // V281: animate complete wing layers, retaining the stationary jade core.
+ // V292: morph the actual wing contours, retaining the stationary jade core.
  const wall=signatureRecessSurface();
- const moving=!reduced&&signaturePaintPressMesh(x,breath,wall);
- if(!moving){x.drawImage(wall,200,215);if(!signaturePaintVectorMaterial(x))x.drawImage(signaturePetalSurface(),200,215)}
- signatureFineBevel(x,breath,moving);
+ if(!signaturePaintMorph(x,breath,wall)){x.drawImage(wall,200,215);x.drawImage(signaturePetalSurface(),200,215)}
  x.restore();
 }
 
@@ -619,7 +608,7 @@ function qualityContext(canvas){
  return canvas.getContext('2d',{alpha:true});
 }
 let renderCost=0,frameInterval=1000/60,lastTick=-Infinity;
-const pulse=()=>{const t=performance.now();if(breathStart<0||t-breathStart>=4200){breathStart=t;nextBreath=t+60000}dirty=true};
+const pulse=()=>{const t=performance.now();if(breathStart<0||t-breathStart>=5600){breathStart=t;nextBreath=t+60000}dirty=true};
 function presence(p){if(p==='listening'||p==='speaking'||p==='thinking'){voicePhase=p;voiceUntil=performance.now()+72000;pulse()}else if(p==='end'||p==='stop'||p==='listening-end'){voicePhase='';voiceUntil=0;dirty=true}else if(p==='ack'||p==='text')pulse()}
 document.addEventListener('seyveo:assistant-presence',e=>presence(e.detail?.phase));
 function visible(el){if(!el.isConnected||!el.getClientRects().length)return false;const b=el.getBoundingClientRect();return b.width>0&&b.height>0&&b.bottom>0&&b.right>0&&b.top<innerHeight&&b.left<innerWidth&&getComputedStyle(el).visibility!=='hidden'}
@@ -655,8 +644,8 @@ function tick(t){
  let b=0;try{if(playing&&window.SEYVEO_MOBILE_AUDIO?.readOutputSpectrum?.(bands))b=clamp(bands[0]||0,0,1)}catch{}
  flow=mix(flow,playing?1:0,playing?400:650);bass=mix(bass,b,150);voice=mix(voice,v,v?160:440);
  if(flow>.005&&!reduce.matches)phase=(phase+dt/4800)%1;
- const breath=breathStart<0||t-breathStart>=4200?0:Math.pow(Math.sin(Math.PI*clamp((t-breathStart)/4200,0,1)),2);
- if(breathStart>=0&&t-breathStart>=4200){breathStart=-1;dirty=true}
+ const breath=breathStart<0||t-breathStart>=5600?0:Math.pow(Math.sin(Math.PI*clamp((t-breathStart)/5600,0,1)),2);
+ if(breathStart>=0&&t-breathStart>=5600){breathStart=-1;dirty=true}
  const dialog=document.getElementById('svSoundLabDialog'),lab=dialog?.querySelector('#svSoundLabFrame')?.shadowRoot;
  const targets=[...document.querySelectorAll('canvas[data-seyveo-signature]'),...(lab?.querySelectorAll('canvas[data-seyveo-signature]')||[])].filter(el=>visible(el)&&(!dialog?.open||el.getRootNode()===lab));
  if(!targets.length)return;
@@ -675,7 +664,7 @@ function tick(t){
   const ctx=qualityContext(c);if(!ctx)continue;
   ctx.clearRect(0,0,size,size);
   if(!paint(ctx,size/2,size/2,size*252/512,scene))continue;
-  c.dataset.signaturePainted='1';c.dataset.signaturePixelSize=String(size);c.dataset.signatureBuild='291';
+  c.dataset.signaturePainted='1';c.dataset.signaturePixelSize=String(size);c.dataset.signatureBuild='292';
   if(['home','player'].includes(c.dataset.seyveoSignature))hdrPaint(c);
  }
  const cost=performance.now()-begin;renderCost=renderCost?renderCost*.9+cost*.1:cost;
