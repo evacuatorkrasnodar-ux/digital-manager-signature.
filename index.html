@@ -10551,7 +10551,19 @@ html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:no
 #sayviMusicPage .sv-queue-playback-modes{display:flex;gap:8px;align-items:center;padding:0 4px 8px;flex:0 0 auto}
 #sayviMusicPage .sv-queue-mode{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;flex:1;min-width:0;border:0;border-radius:12px;background:transparent;color:inherit;font:inherit;font-size:12px;padding:4px}
 #sayviMusicPage .sv-queue-mode svg{width:20px;height:20px;flex:0 0 20px;stroke-width:1.55}
-#sayviMusicPage .sv-queue-mode[aria-pressed="true"]{background:rgba(147,169,180,.2);font-weight:600}
+/* Queue playback: same pearl mode indicator as the transport, no pressed fill. */
+html:root body #sayviMusicPage #sayviMusicCollection .sv-queue-mode:not([hidden]){
+ display:grid!important;grid-template-columns:20px auto;grid-template-rows:1fr;column-gap:7px;row-gap:0;justify-content:center;align-items:center;
+ background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;transform:none!important;filter:none!important;font-weight:600;position:relative;-webkit-tap-highlight-color:transparent;
+}
+html:root body #sayviMusicPage #sayviMusicCollection .sv-queue-mode>svg{grid-column:1;grid-row:1;justify-self:center;align-self:center}
+html:root body #sayviMusicPage #sayviMusicCollection .sv-queue-mode>span{grid-column:2;grid-row:1;min-width:0}
+html:root body #sayviMusicPage #sayviMusicCollection .sv-queue-mode::before{content:none!important}
+html:root body #sayviMusicPage #sayviMusicCollection .sv-queue-mode::after{
+ content:""!important;display:block!important;position:static!important;grid-column:1;grid-row:1;justify-self:center;align-self:center;width:6px!important;height:6px!important;min-width:0!important;min-height:0!important;border-radius:50%!important;border:0!important;padding:0!important;margin:0!important;background:currentColor!important;box-shadow:none!important;transform:translateY(15px)!important;pointer-events:none;opacity:0!important;transition:opacity .16s ease;
+}
+html:root body #sayviMusicPage #sayviMusicCollection .sv-queue-mode[aria-pressed="true"]:not(:disabled)::after{opacity:1!important}
+@media(prefers-reduced-motion:reduce){html:root body #sayviMusicPage #sayviMusicCollection .sv-queue-mode::after{transition:none!important}}
 #sayviMusicPage .sv-queue-mode:disabled{opacity:.35}
 #sayviMusicPage .sv-queue-mode[hidden],#sayviMusicPage .sv-queue-mode .sv-repeat-one{display:none!important}
 #sayviMusicPage .sv-queue-mode[data-repeat="one"] .sv-repeat-one{display:block!important}
