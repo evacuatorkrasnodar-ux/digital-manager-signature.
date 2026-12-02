@@ -17918,7 +17918,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
  labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v271';
  document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v271';
- labBrand.title='Sound Lab · V282 · Original SEYVEO';
+ labBrand.title='Sound Lab · V283 · Original SEYVEO';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
@@ -20154,11 +20154,15 @@ canvas[data-seyveo-signature]{display:block!important;pointer-events:none!import
 html:root body #orb{isolation:isolate}
 html:root body #orb > :is(#plasmaVisual,#orbMist,#orbLogoMist,#signal,#svHomeMatter,#svHomeRadioFog){display:none!important}
 html:root body #orb::before,html:root body #orb::after{content:none!important}
-html:root body #orb > canvas[data-seyveo-signature]{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;transform:none!important;z-index:2}
+html:root body #orb > canvas[data-seyveo-signature]{position:absolute!important;inset:auto!important;left:50%!important;top:50%!important;width:81.3%!important;height:81.3%!important;transform:translate(-50%,-50%)!important;z-index:2}
 html:root body #assistantButton > :is(svg.button-art,.sv-sayvi-mini-copy){display:none!important}
-html:root body #assistantButton > canvas[data-seyveo-signature]{position:absolute!important;left:50%!important;top:50%!important;width:78%!important;height:78%!important;transform:translate(-50%,-50%)!important;z-index:3}
+html:root body #assistantButton > canvas[data-seyveo-signature]{position:absolute!important;left:50%!important;top:50%!important;width:min(42.7px,100%)!important;height:min(42.7px,100%)!important;transform:translate(-50%,-50%)!important;z-index:3}
 html:root body #sayviMusicPage :is(.sv-now-fallback,.sv-music-scene) .sv-music-scene-wave,html:root body #svLiquidSoundCanvas,html:root body #svLiquidSoundToggle{display:none!important}
-html:root body #sayviMusicPage .sv-now-fallback > canvas[data-seyveo-signature]{position:absolute!important;left:50%!important;top:48%!important;width:66%!important;height:auto!important;transform:translate(-50%,-50%)!important;z-index:1}
+html:root body #sayviMusicPage .sv-now-fallback > canvas[data-seyveo-signature]{position:absolute!important;left:50%!important;top:48%!important;width:77.5%!important;height:auto!important;transform:translate(-50%,-50%)!important;z-index:1}
 html:root body #sayviMusicPage .sv-music-scene > canvas[data-seyveo-signature]{position:absolute!important;left:80%!important;top:37%!important;width:34%!important;max-width:180px;height:auto!important;transform:translate(-50%,-50%)!important;z-index:1}
+
+/* Match the old artwork diameter, not its transparent square margins. */
+html[data-theme=light].sv-music-ambient body #homePage #orb > canvas[data-seyveo-signature]{width:74.8%!important;height:74.8%!important}
+html:root body #sayviMusicPage .sv-music-scene > canvas[data-seyveo-signature]{width:clamp(54px,26%,140px)!important}
 </style><script src="assets/seyveo-signature-presence.js?v=282"></script>
 </body></html>
