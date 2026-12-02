@@ -431,17 +431,24 @@ function tick(t){
  const targets=[...document.querySelectorAll('canvas[data-seyveo-signature]'),...(lab?.querySelectorAll('canvas[data-seyveo-signature]')||[])].filter(el=>visible(el)&&(!dialog?.open||el.getRootNode()===lab));
  if(!targets.length)return;
  const active=!reduce.matches&&(flow>.005||voice>.005||breathStart>=0);
- if(!active&&!dirty&&targets.every(c=>c.dataset.signaturePainted)&&t-lastPaint<1000)return;
+ // Retina: measure real CSS size before transforms, then render at physical pixel density.
+ // The original cropped material is 830px; avoid interpolating an undersized 512px master.
+ const dpr=Math.min(3,Math.max(1,window.devicePixelRatio||1));
+ const sizes=targets.map(c=>Math.max(48,Math.min(830,Math.ceil(Math.max(c.clientWidth,c.clientHeight)*dpr))));
+ const master=Math.max(...sizes);
+ const resized=surface.width!==master||targets.some((c,i)=>c.width!==sizes[i]||c.height!==sizes[i]);
+ if(!active&&!dirty&&!resized&&targets.every(c=>c.dataset.signaturePainted)&&t-lastPaint<1000)return;
  if(!ctx||!signatureOriginal.complete||!signatureOriginal.naturalWidth)return;
- ctx.clearRect(0,0,512,512);
- if(!paint(ctx,256,256,252,{bass,breath,flow,flowPhase:phase,voice,phase:t/1000,reduced:reduce.matches}))return;
- for(const c of targets){const g=c.getContext('2d');if(!g)continue;g.clearRect(0,0,c.width,c.height);g.drawImage(surface,0,0,c.width,c.height);c.dataset.signaturePainted='1'}
+ if(surface.width!==master)surface.width=surface.height=master;
+ ctx.clearRect(0,0,master,master);
+ if(!paint(ctx,master/2,master/2,master*252/512,{bass,breath,flow,flowPhase:phase,voice,phase:t/1000,reduced:reduce.matches}))return;
+ for(let i=0;i<targets.length;i++){const c=targets[i],size=sizes[i];if(c.width!==size||c.height!==size)c.width=c.height=size;const g=c.getContext('2d');if(!g)continue;g.clearRect(0,0,size,size);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(surface,0,0,size,size);c.dataset.signaturePainted='1'}
  dirty=false;lastPaint=t;
 }
 function wake(){dirty=true;mountAll();if(!document.hidden&&!frame)frame=requestAnimationFrame(tick)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0}else wake()});
 for(const event of ['seyveo:music-state','seyveo:music-view','seyveo:route-changed','seyveo:assistant-presence'])document.addEventListener(event,wake);
-window.addEventListener('hashchange',wake);window.addEventListener('pageshow',wake);
+window.addEventListener('hashchange',wake);window.addEventListener('pageshow',wake);window.addEventListener('resize',wake,{passive:true});
 window.addEventListener('pagehide',()=>{cancelAnimationFrame(frame);frame=0});
 signatureOriginal.addEventListener('load',wake);
 let queued=false;new MutationObserver(records=>{if(queued||!records.some(r=>r.type==='childList'&&[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches?.('#assistantButton,#svSoundLabFrame,.sv-live-orb')||n.querySelector?.('#assistantButton,#svSoundLabFrame,.sv-live-orb')))))return;queued=true;requestAnimationFrame(()=>{queued=false;wake()})}).observe(document.documentElement,{childList:true,subtree:true});
