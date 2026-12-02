@@ -115,8 +115,8 @@ function signaturePaintPressMesh(x,level,wall){
 }
 function signatureGlassSurface(){
  if(signatureGlassOptics)return signatureGlassOptics;
- const layer=document.createElement('canvas');layer.width=830;layer.height=830;
- const g=layer.getContext('2d');g.translate(-200,-215);
+ const layer=document.createElement('canvas');layer.width=1660;layer.height=1660;
+ const g=layer.getContext('2d');g.setTransform(2,0,0,2,-400,-430);
  g.save();g.clip(signatureInnerSphere);
  // Continuous spherical lighting across both openings, never a raised glass ribbon.
  const glass=g.createRadialGradient(455,382,24,611,630,445);
@@ -322,7 +322,7 @@ function paintLogoOrb(x,cx,cy,r,phase,energy,reduced){
  x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
  // The glass, highlights and original petals share the same outer envelope.
  x.clip(signatureSilhouette);
- x.drawImage(signatureGlassSurface(),200,215);
+ x.drawImage(signatureGlassSurface(),200,215,830,830);
  x.save();x.clip(signatureInnerSphere);
  const voice=signatureVoiceLevel;
  // The cool light follows bass only, with an independent soft optical sigh.
@@ -388,8 +388,13 @@ function paint(x,cx,cy,r,state={}){
  paintLogoOrb(x,cx,cy,r,state.phase||0,0,!!state.reduced);return true;
 }
 let voicePhase='',voiceUntil=0,breathStart=-1,nextBreath=performance.now()+60000,flow=0,bass=0,voice=0,last=0,phase=0,frame=0,lastPaint=-Infinity,wasPlaying=false,track='',dirty=true;
-const reduce=matchMedia('(prefers-reduced-motion: reduce)'),bands=new Float32Array(8),surface=document.createElement('canvas');
-surface.width=surface.height=512;const ctx=surface.getContext('2d');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)'),bands=new Float32Array(8);
+const wideGamut=matchMedia('(color-gamut: p3)');
+function qualityContext(canvas){
+ try{if(wideGamut.matches){const p3=canvas.getContext('2d',{alpha:true,colorSpace:'display-p3'});if(p3)return p3}}catch{}
+ return canvas.getContext('2d',{alpha:true});
+}
+let renderCost=0,frameInterval=1000/60,lastTick=-Infinity;
 const pulse=()=>{const t=performance.now();if(breathStart<0||t-breathStart>=4200){breathStart=t;nextBreath=t+60000}dirty=true};
 function presence(p){if(p==='listening'||p==='speaking'||p==='thinking'){voicePhase=p;voiceUntil=performance.now()+72000;pulse()}else if(p==='end'||p==='stop'||p==='listening-end'){voicePhase='';voiceUntil=0;dirty=true}else if(p==='ack'||p==='text')pulse()}
 document.addEventListener('seyveo:assistant-presence',e=>presence(e.detail?.phase));
@@ -413,8 +418,8 @@ function mountAll(){
 function tick(t){
  frame=0;if(document.hidden)return;
  frame=requestAnimationFrame(tick);
- if(t-lastPaint<1000/30)return;
- const dt=last?Math.min(100,t-last):33;last=t;
+ if(t-lastTick<frameInterval-.5)return;
+ lastTick=t;const dt=last?Math.min(100,t-last):33;last=t;
  const audio=document.getElementById('sayviMusicAudio'),state=window.SEYVEO_MUSIC?.state?.();
  const playing=!!(state?.playing||(audio&&!audio.paused&&!audio.ended&&!audio.error)),source=audio?.currentSrc||audio?.getAttribute('src')||'';
  if(playing&&(!wasPlaying||source!==track))pulse();wasPlaying=playing;track=source;
@@ -431,18 +436,22 @@ function tick(t){
  const targets=[...document.querySelectorAll('canvas[data-seyveo-signature]'),...(lab?.querySelectorAll('canvas[data-seyveo-signature]')||[])].filter(el=>visible(el)&&(!dialog?.open||el.getRootNode()===lab));
  if(!targets.length)return;
  const active=!reduce.matches&&(flow>.005||voice>.005||breathStart>=0);
- // Retina: measure real CSS size before transforms, then render at physical pixel density.
- // The original cropped material is 830px; avoid interpolating an undersized 512px master.
+ // Render the largest visible signature directly at screen pixel density.
+ // No 512/830px intermediate resampling. Miniatures reuse that finished frame.
  const dpr=Math.min(3,Math.max(1,window.devicePixelRatio||1));
- const sizes=targets.map(c=>Math.max(48,Math.min(830,Math.ceil(Math.max(c.clientWidth,c.clientHeight)*dpr))));
- const master=Math.max(...sizes);
- const resized=surface.width!==master||targets.some((c,i)=>c.width!==sizes[i]||c.height!==sizes[i]);
- if(!active&&!dirty&&!resized&&targets.every(c=>c.dataset.signaturePainted)&&t-lastPaint<1000)return;
- if(!ctx||!signatureOriginal.complete||!signatureOriginal.naturalWidth)return;
- if(surface.width!==master)surface.width=surface.height=master;
+ const sizes=targets.map(c=>{const big=['home','player','music-home'].includes(c.dataset.seyveoSignature);return Math.max(48,Math.min(big?2048:256,Math.ceil(Math.max(c.clientWidth,c.clientHeight)*dpr)))});
+ const resized=targets.some((c,i)=>c.width!==sizes[i]||c.height!==sizes[i]);
+ if(!active&&!dirty&&!resized&&targets.every(c=>c.dataset.signaturePainted))return;
+ if(!signatureOriginal.complete||!signatureOriginal.naturalWidth)return;
+ const begin=performance.now(),master=Math.max(...sizes),primary=targets[sizes.indexOf(master)];
+ for(let i=0;i<targets.length;i++){const c=targets[i],size=sizes[i];if(c.width!==size||c.height!==size)c.width=c.height=size}
+ const ctx=qualityContext(primary);if(!ctx)return;
  ctx.clearRect(0,0,master,master);
  if(!paint(ctx,master/2,master/2,master*252/512,{bass,breath,flow,flowPhase:phase,voice,phase:t/1000,reduced:reduce.matches}))return;
- for(let i=0;i<targets.length;i++){const c=targets[i],size=sizes[i];if(c.width!==size||c.height!==size)c.width=c.height=size;const g=c.getContext('2d');if(!g)continue;g.clearRect(0,0,size,size);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(surface,0,0,size,size);c.dataset.signaturePainted='1'}
+ primary.dataset.signaturePainted='1';
+ for(let i=0;i<targets.length;i++){const c=targets[i],size=sizes[i];if(c===primary)continue;const g=qualityContext(c);if(!g)continue;g.clearRect(0,0,size,size);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(primary,0,0,size,size);c.dataset.signaturePainted='1'}
+ const cost=performance.now()-begin;renderCost=renderCost?renderCost*.9+cost*.1:cost;
+ frameInterval=renderCost>16?1000/30:renderCost<9?1000/60:frameInterval;
  dirty=false;lastPaint=t;
 }
 function wake(){dirty=true;mountAll();if(!document.hidden&&!frame)frame=requestAnimationFrame(tick)}
@@ -452,6 +461,6 @@ window.addEventListener('hashchange',wake);window.addEventListener('pageshow',wa
 window.addEventListener('pagehide',()=>{cancelAnimationFrame(frame);frame=0});
 signatureOriginal.addEventListener('load',wake);
 let queued=false;new MutationObserver(records=>{if(queued||!records.some(r=>r.type==='childList'&&[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches?.('#assistantButton,#svSoundLabFrame,.sv-live-orb')||n.querySelector?.('#assistantButton,#svSoundLabFrame,.sv-live-orb')))))return;queued=true;requestAnimationFrame(()=>{queued=false;wake()})}).observe(document.documentElement,{childList:true,subtree:true});
-window.SEYVEO_SIGNATURE=Object.freeze({paint,pulse,presence,mount,wake});
+window.SEYVEO_SIGNATURE=Object.freeze({paint,pulse,presence,mount,wake,qualityContext});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wake,{once:true});else wake();
 })();
