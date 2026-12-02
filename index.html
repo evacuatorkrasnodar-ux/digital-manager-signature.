@@ -11382,20 +11382,29 @@ let signatureGlassOptics=null,signaturePolishedPetals=null;
 function signatureGlassSurface(){
  if(signatureGlassOptics)return signatureGlassOptics;
  const layer=document.createElement('canvas');layer.width=830;layer.height=830;
- const g=layer.getContext('2d');g.translate(-200,-215);
+ const base=layer.getContext('2d');base.translate(-200,-215);
+ // The body and the insert share a continuous flush seam. The optical relief
+ // is a separate cached layer that disappears progressively at the outer edge.
+ const optics=document.createElement('canvas');optics.width=830;optics.height=830;
+ const g=optics.getContext('2d');g.translate(-200,-215);
  for(let j=0;j<2;j++){
   const shape=signatureGlass[j],line=signatureLightTracks[j].path;
-  g.save();g.lineJoin='round';g.lineCap='round';
-  // The seam underlap is strictly contained by the common silhouette.
-  g.clip(signatureSilhouette);g.strokeStyle='#809f96';g.lineWidth=2.5;g.stroke(shape);g.clip(shape);
-  const frost=g.createLinearGradient(255,230,940,1025);
+  base.save();base.clip(signatureSilhouette);base.lineJoin='round';
+  const frost=base.createLinearGradient(255,230,940,1025);
   frost.addColorStop(0,'#a8c3ba');frost.addColorStop(.28,'#86aaa0');frost.addColorStop(.54,'#b3d1c6');frost.addColorStop(.76,'#83a99e');frost.addColorStop(1,'#abc8be');
-  g.fillStyle=frost;g.fillRect(200,215,830,830);
-  // Subsurface tone varies gently through the glass; preserve the jade palette.
+  // Matching fill and underlap prevent a dark outline or a hairline gap.
+  base.fillStyle=frost;base.strokeStyle=frost;base.lineWidth=4;base.stroke(shape);base.fill(shape);base.clip(shape);
+  // Blend the three exposed tips toward their neighboring solid materials.
+  for(const [px,py,rr,rgb,alpha] of [[612,229,105,'158,181,173',.52],[224,618,82,'123,155,145',.45],[633,1030,94,'115,151,140',.48]]){
+   const blend=base.createRadialGradient(px,py,0,px,py,rr);
+   blend.addColorStop(0,'rgba('+rgb+','+alpha+')');blend.addColorStop(1,'rgba('+rgb+',0)');
+   base.fillStyle=blend;base.fillRect(px-rr,py-rr,rr*2,rr*2);
+  }
+  base.restore();
+  g.save();g.clip(signatureSilhouette);g.clip(shape);g.lineJoin='round';g.lineCap='round';
   const depth=g.createLinearGradient(380,310,815,920);
   depth.addColorStop(0,'rgba(24,62,55,.10)');depth.addColorStop(.28,'rgba(24,62,55,0)');depth.addColorStop(.65,'rgba(24,62,55,0)');depth.addColorStop(1,'rgba(24,62,55,.10)');
   g.fillStyle=depth;g.fillRect(200,215,830,830);
-  // Closely spaced, soft diffusion layers eliminate hard bands in the frosted glass.
   for(let n=0;n<36;n++){
    const k=n/35,width=105-94*k,alpha=.009+.010*Math.sin(k*Math.PI);
    g.strokeStyle='rgba(233,255,247,'+alpha+')';g.lineWidth=width;g.stroke(line);
@@ -11403,17 +11412,19 @@ function signatureGlassSurface(){
   const satin=g.createLinearGradient(350,270,920,930);
   satin.addColorStop(0,'rgba(249,255,252,.14)');satin.addColorStop(.38,'rgba(249,255,252,.08)');satin.addColorStop(.65,'rgba(249,255,252,.12)');satin.addColorStop(1,'rgba(249,255,252,.05)');
   g.strokeStyle=satin;g.lineWidth=25;g.stroke(line);
-  // The bevel stays inside the glass: subtle depth without an external halo.
+  // Narrow internal bevel, never a separate raised rim.
   for(let n=0;n<12;n++){
-   const k=n/11;g.strokeStyle='rgba(24,62,55,'+(.010+.014*k)+')';g.lineWidth=30-27*k;g.stroke(shape);
+   const k=n/11;g.strokeStyle='rgba(24,62,55,'+(.008+.010*k)+')';g.lineWidth=20-17*k;g.stroke(shape);
   }
-  // A thin optical bevel, with its reflection fading toward both pointed ends.
-  const p=signatureLightTracks[j].points,first=p[0],last=p[p.length-1];
-  const rim=g.createLinearGradient(first.x,first.y,last.x,last.y);
-  rim.addColorStop(0,'rgba(241,255,249,.04)');rim.addColorStop(.10,'rgba(241,255,249,.31)');rim.addColorStop(.42,'rgba(241,255,249,.57)');rim.addColorStop(.72,'rgba(241,255,249,.38)');rim.addColorStop(.93,'rgba(241,255,249,.21)');rim.addColorStop(1,'rgba(241,255,249,.03)');
-  g.strokeStyle='rgba(24,62,55,.12)';g.lineWidth=6;g.stroke(shape);
-  g.strokeStyle=rim;g.lineWidth=2.8;g.stroke(shape);g.restore();
+  g.strokeStyle='rgba(241,255,249,.24)';g.lineWidth=1.6;g.stroke(shape);g.restore();
  }
+ // Flush outer junctions: remove highlights and relief as the insert reaches
+ // the sphere's edge while preserving the original jade/platinum artwork.
+ g.save();g.globalCompositeOperation='destination-in';g.translate(611,630);g.scale(394,402);
+ const envelope=g.createRadialGradient(0,0,0,0,0,1.02);
+ envelope.addColorStop(0,'rgba(0,0,0,1)');envelope.addColorStop(.76,'rgba(0,0,0,1)');envelope.addColorStop(.88,'rgba(0,0,0,.78)');envelope.addColorStop(.96,'rgba(0,0,0,.18)');envelope.addColorStop(1,'rgba(0,0,0,0)');
+ g.fillStyle=envelope;g.fillRect(-1.2,-1.2,2.4,2.4);g.restore();
+ base.drawImage(optics,200,215);
  signatureGlassOptics=layer;return layer;
 }
 // Cache gentle, localized studio reflections on the original platinum petals.
@@ -11458,7 +11469,8 @@ function paintLogoOrb(x,cx,cy,r,phase,energy,reduced){
    glow.addColorStop(1,'rgba(166,238,215,0)');
    x.fillStyle=glow;x.fillRect(px-rr,py-rr,rr*2,rr*2);
   }
-  x.strokeStyle='rgba(23,61,55,.07)';x.lineWidth=13;x.stroke(shape);x.restore();
+  // Static cached bevel is sufficient; avoid a second seam during playback.
+  x.restore();
  }
  x.drawImage(signaturePetalSurface(),200,215);x.restore();
 }
@@ -18072,9 +18084,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v244';
- document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v244';
- labBrand.title='Sound Lab · V244 · Original SEYVEO';
+ labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v245';
+ document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v245';
+ labBrand.title='Sound Lab · V245 · Original SEYVEO';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
