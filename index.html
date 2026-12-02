@@ -11071,20 +11071,26 @@ function paintMeter(id,value){
   glass.addColorStop(0,'rgba(13,50,68,.84)');glass.addColorStop(.62,'rgba(5,28,44,.94)');glass.addColorStop(1,'rgba(5,17,29,.97)');g.fillStyle=glass;g.fill();
   const metal=g.createLinearGradient(cx-r,cy-r,cx+r,cy+r*.1);
   for(const [p,color] of [[0,'#234859'],[.23,'#a4cedd'],[.43,'#e4faff'],[.52,'#63daec'],[.70,'#25485a'],[.88,'#7899ab'],[1,'#365161']])metal.addColorStop(p,color);
-  g.strokeStyle=metal;g.lineWidth=Math.max(.8,r*.032);g.lineJoin='round';g.stroke();
+  g.strokeStyle='#122d3b';g.lineWidth=Math.max(2,r*.075);g.lineJoin='round';g.stroke();
+  dome(g,r*.997);g.strokeStyle=metal;g.lineWidth=Math.max(1.1,r*.041);g.stroke();
+  dome(g,r*.968);g.strokeStyle='rgba(236,251,255,.62)';g.lineWidth=Math.max(.45,r*.010);g.stroke();
+  g.beginPath();g.arc(cx,cy,r*.925,Math.PI*1.12,Math.PI*1.88);
+  const bevel=g.createLinearGradient(cx-r,cy-r,cx+r,cy);bevel.addColorStop(0,'rgba(189,238,255,.08)');bevel.addColorStop(.35,'rgba(214,247,255,.63)');bevel.addColorStop(.6,'rgba(90,166,200,.11)');bevel.addColorStop(1,'rgba(83,144,167,.04)');
+  g.strokeStyle=bevel;g.lineWidth=Math.max(1.2,r*.035);g.stroke();
   dome(g,r*.958);g.strokeStyle='rgba(113,225,249,.36)';g.lineWidth=Math.max(.55,r*.013);g.stroke();
-  g.beginPath();g.arc(cx,cy,r*.995,Math.PI*1.30,Math.PI*1.70);g.strokeStyle='rgba(125,238,255,.82)';g.lineWidth=Math.max(.65,r*.018);g.shadowColor='#45dfff';g.shadowBlur=r*.10;g.stroke();g.shadowBlur=0;
+  g.beginPath();g.arc(cx,cy,r*.995,Math.PI*1.30,Math.PI*1.70);g.strokeStyle='rgba(125,238,255,.82)';g.lineWidth=Math.max(.65,r*.018);g.shadowColor='#45dfff';g.shadowBlur=r*.13;g.stroke();g.shadowBlur=0;
+  g.beginPath();g.arc(cx,cy,r*.997,Math.PI*1.43,Math.PI*1.57);g.strokeStyle='#e2ffff';g.lineWidth=Math.max(.75,r*.023);g.shadowColor='#44dfff';g.shadowBlur=r*.11;g.stroke();g.shadowBlur=0;
   const baseline=g.createLinearGradient(cx-r,cy,cx+r,cy);baseline.addColorStop(0,'rgba(75,212,240,0)');baseline.addColorStop(.5,'rgba(95,235,255,.85)');baseline.addColorStop(1,'rgba(75,212,240,0)');
   g.beginPath();g.moveTo(cx-r*.94,cy);g.lineTo(cx+r*.94,cy);g.strokeStyle=baseline;g.lineWidth=Math.max(.6,r*.017);g.stroke();
   for(let i=0;i<=20;i++){
    const a=a0+(a1-a0)*i/20,outer=r*.84,inner=outer-r*(i%5===0?.12:.08);
    const color=i===20?'#ff785f':i>=18?'#ffbd69':i<5?'#80e5f7':'#e0f5ff';
    g.beginPath();g.moveTo(cx+Math.cos(a)*inner,cy+Math.sin(a)*inner);g.lineTo(cx+Math.cos(a)*outer,cy+Math.sin(a)*outer);
-   g.strokeStyle=color;g.lineWidth=Math.max(.65,r*(i%5===0?.019:.012));g.lineCap='round';g.stroke();
+   g.strokeStyle=color;g.lineWidth=Math.max(.75,r*(i%5===0?.021:.014));g.lineCap='round';if(i<5||i>=18){g.shadowColor=color;g.shadowBlur=r*.065}g.stroke();g.shadowBlur=0;
   }
-  const p=cap.getContext('2d');p.setTransform(d,0,0,d,0,0);const cr=Math.max(2.2,r*.105);
+  const p=cap.getContext('2d');p.setTransform(d,0,0,d,0,0);const cr=Math.max(2.5,r*.113);
   const hub=p.createLinearGradient(cx-cr,cy-cr,cx+cr,cy+cr);for(const [v,color] of [[0,'#e1faff'],[.25,'#4e8497'],[.48,'#d7f0f7'],[.70,'#365a70'],[1,'#b7dfe9']])hub.addColorStop(v,color);
-  p.beginPath();p.arc(cx,cy,cr,0,Math.PI*2);p.fillStyle=hub;p.fill();p.strokeStyle='#9dd9e7';p.lineWidth=.55;p.stroke();
+  p.save();p.shadowColor='#42d7ef';p.shadowBlur=cr*.65;p.beginPath();p.arc(cx,cy,cr,0,Math.PI*2);p.fillStyle=hub;p.fill();p.restore();p.save();p.clip();for(let i=0;i<80;i++){const a=i/80*Math.PI*2,b=(i+1)/80*Math.PI*2;p.beginPath();p.moveTo(cx,cy);p.arc(cx,cy,cr,a,b);p.closePath();const shine=.5+.5*Math.cos(a*2+.8);p.fillStyle=shine>.5?'rgba(234,250,255,'+(.30*shine).toFixed(3)+')':'rgba(2,25,40,'+(.22*(1-shine)).toFixed(3)+')';p.fill()}p.restore();p.beginPath();p.arc(cx,cy,cr,0,Math.PI*2);p.strokeStyle='#b8e4ed';p.lineWidth=Math.max(.55,r*.008);p.stroke();
   m=cache[id]={key,face,cap,level:-60,t:performance.now()};
  }
  const now=performance.now(),dt=Math.max(0,Math.min(150,now-m.t));m.t=now;
@@ -11092,8 +11098,8 @@ function paintMeter(id,value){
  m.level+=(target-m.level)*(1-Math.exp(-dt/(target>m.level?28:180)));
  x.clearRect(0,0,w,h);x.drawImage(m.face,0,0,w,h);
  const a=a0+(a1-a0)*clamp((m.level+60)/60,0,1),nx=cx+Math.cos(a)*r*.77,ny=cy+Math.sin(a)*r*.77;
- x.save();x.beginPath();x.moveTo(cx,cy);x.lineTo(nx,ny);x.strokeStyle='#eefbff';x.lineWidth=Math.max(1.05,r*.024);x.lineCap='round';x.stroke();
- x.beginPath();x.arc(nx,ny,Math.max(.7,r*.018),0,Math.PI*2);x.fillStyle=raw>=0?'#ff7868':'#a0f5ff';x.shadowColor=raw>=0?'#ff5746':'#21dfff';x.shadowBlur=Math.max(2,r*.12);x.fill();x.restore();
+ x.save();x.beginPath();x.moveTo(cx,cy);x.lineTo(nx,ny);x.strokeStyle='#eefbff';x.lineWidth=Math.max(1.2,r*.029);x.lineCap='round';x.stroke();
+ x.beginPath();x.arc(nx,ny,Math.max(.7,r*.018),0,Math.PI*2);x.fillStyle=raw>=0?'#ff7868':'#a0f5ff';x.shadowColor=raw>=0?'#ff5746':'#21dfff';x.shadowBlur=Math.max(2,r*.15);x.fill();x.restore();
  x.drawImage(m.cap,0,0,w,h);
 }
 const svLabReduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -16538,6 +16544,22 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq:not([hidden])>#eqPlot{height:var(--sv-fluid-plot,100px)!important;min-height:var(--sv-fluid-plot,100px)!important;flex:0 0 var(--sv-fluid-plot,100px)!important}
   :host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-monitor>.sv-signature-analysis:not([hidden]) #scope{height:var(--sv-fluid-scope,140px)!important;min-height:var(--sv-fluid-scope,140px)!important;flex:0 0 var(--sv-fluid-scope,140px)!important}
  }
+  /* V119 · larger optical instruments; borrow vertical space from the meter gap, not the sphere. */
+ @media(min-width:760px){
+ :host .sv-lab-responsive[data-environment] .sv-lab-matter-first .meters{margin-top:-24px!important}
+ :host .sv-lab-responsive[data-environment] .sv-lab-matter-first .meter canvas{height:84px!important}
+ :host([data-sv-lab-compact-height]) .sv-lab-responsive[data-environment] .sv-lab-matter-first .meters{margin-top:-12px!important}
+ :host([data-sv-lab-compact-height]) .sv-lab-responsive[data-environment] .sv-lab-matter-first .meter canvas{height:clamp(44px,calc(var(--sv-lab-work-height,680px)*.065 + 12px),64px)!important}
+ }
+ @media(max-width:759px) and (orientation:landscape){
+ :host .sv-lab-responsive[data-environment] .sv-lab-matter-first .meters{margin-top:-12px!important}
+ :host .sv-lab-responsive[data-environment] .sv-lab-matter-first .meter canvas{height:60px!important}
+ }
+ @media(max-width:759px) and (orientation:portrait){
+ :host .sv-lab-responsive[data-environment] .sv-lab-matter-first .meters{margin-top:-8px!important}
+ :host .sv-lab-responsive[data-environment] .sv-lab-matter-first .meter canvas{height:40px!important}
+ }
+ :host .sv-lab-responsive[data-environment] .sv-lab-matter-first .meter-label{max-width:210px;margin-inline:auto;line-height:1.2;gap:6px;white-space:nowrap}
  `;labRoot.append(workspaceFitStyle);
  // Rebuild the lower dock composition in one isolated stylesheet. Keep all existing control nodes and listeners.
  const rebuiltDockStyle=document.createElement('style');rebuiltDockStyle.textContent=`
