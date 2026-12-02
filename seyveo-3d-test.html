@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SEYVEO · Signature 3D R5</title>
+<title>SEYVEO · Signature 3D R6</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f0f8f6;background:#142e33}
 body{min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#426b70 0%,#284b52 55%,#142e33 100%);overflow-x:hidden}
@@ -19,7 +19,7 @@ button:active{transform:scale(.96)}button[aria-pressed=true]{background:#e5fff32
 footer{font-size:10px;letter-spacing:.14em;color:#b7d4d0;text-align:center}
 </style>
 </head>
-<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R5</span></header>
+<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R6</span></header>
 <div id="stage" aria-label="Трёхмерная Сэйви"></div><div id="status" role="status">Загрузка 3D-движка…</div>
 <nav><button id="breath" disabled>Дыхание</button><button id="rotate" disabled aria-pressed="false">Показать объём</button><button id="reset" disabled>Сброс</button></nav>
 <footer>THE INTELLIGENCE OF SOUND</footer></main>
@@ -136,7 +136,7 @@ try {
    for(const p of points)out.push(...projected(p,.932));
    for(let step=1;step<steps;step++){
     const t=step/steps,radius=1-.068*smooth(t);
-    const offset=.008*Math.sin(Math.PI*t);
+    const offset=.0065*Math.sin(Math.PI*t);
     for(let j=0;j<L;j++){
      const p=points[ring[j]],a=points[ring[(j+L-2)%L]],b=points[ring[(j+2)%L]];
      const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1;
@@ -171,7 +171,7 @@ try {
  }
  const renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
  renderer.setClearColor(0x000000,0);renderer.outputColorSpace=T.SRGBColorSpace;
- renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.94;
+ renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
  stage.append(renderer.domElement);
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1.105,1.105,1.105,-1.105,.1,20);camera.position.set(0,0,6);camera.lookAt(0,0,0);
  // Linear high-dynamic-range studio lighting baked into the reflection map.
@@ -181,9 +181,9 @@ try {
  // the broad diagonal satin highlight of the approved reference.
  const ew=512,eh=256,data=new Float32Array(ew*eh*4);
  const lobes=[
-  {d:[.60,.55,.58],a:4.7,sx:26,sy:3.2,tilt:.65,rgb:[1,.99,.98]},
+  {d:[.60,.55,.58],a:4.4,sx:22,sy:2.2,tilt:.93,rgb:[1,.99,.98]},
   {d:[-.68,.28,.67],a:1.65,sx:15,sy:3.2,tilt:-.45,rgb:[.83,.98,1]},
-  {d:[-.46,-.72,.52],a:3.8,sx:23,sy:3.1,tilt:-.55,rgb:[1,.97,.94]},
+  {d:[-.46,-.72,.52],a:4.2,sx:19,sy:2.1,tilt:-.55,rgb:[1,.97,.94]},
   {d:[.88,-.35,.31],a:.85,sx:5,sy:2.4,tilt:.8,rgb:[.80,.94,1]}
  ].map(l=>{
   const d=new T.Vector3(...l.d).normalize();
@@ -193,7 +193,7 @@ try {
  for(let y=0;y<eh;y++)for(let x=0;x<ew;x++){
   const phi=(x+.5)/ew*Math.PI*2-Math.PI,theta=(1-(y+.5)/eh)*Math.PI;
   const dir=new T.Vector3(Math.cos(phi)*Math.sin(theta),Math.cos(theta),Math.sin(phi)*Math.sin(theta));
-  const k=(y*ew+x)*4,base=.045+.055*(dir.y*.5+.5);
+  const k=(y*ew+x)*4,base=.13+.10*(dir.y*.5+.5);
   data[k]=base*.94;data[k+1]=base;data[k+2]=base*1.07;data[k+3]=1;
   for(const l of lobes){
    if(dir.dot(l.d)<=0)continue;
@@ -209,8 +209,8 @@ try {
  const pmrem=new T.PMREMGenerator(renderer),env=pmrem.fromEquirectangular(tex);
  scene.environment=env.texture;pmrem.dispose();tex.dispose();
  const group=new T.Group();scene.add(group);
- const silver=new T.MeshPhysicalMaterial({color:0xcbd6e3,metalness:.96,roughness:.24,clearcoat:.11,clearcoatRoughness:.25,envMapIntensity:1.02,side:T.FrontSide});
- const jade=new T.MeshPhysicalMaterial({color:0x06413d,metalness:.67,roughness:.27,clearcoat:.24,clearcoatRoughness:.25,envMapIntensity:1.04,side:T.FrontSide});
+ const silver=new T.MeshPhysicalMaterial({color:0xe2e8f0,metalness:.91,roughness:.26,clearcoat:.20,clearcoatRoughness:.22,envMapIntensity:1.15,side:T.FrontSide});
+ const jade=new T.MeshPhysicalMaterial({color:0x07504b,metalness:.65,roughness:.26,clearcoat:.30,clearcoatRoughness:.23,envMapIntensity:1.05,side:T.FrontSide});
  const glass=new T.MeshPhysicalMaterial({color:0x8acbbf,metalness:0,roughness:.24,transmission:.22,thickness:.25,ior:1.43,clearcoat:.45,clearcoatRoughness:.20,envMapIntensity:1.0,emissive:0x124b41,emissiveIntensity:.065});
  const glassGeometry=new T.SphereGeometry(1,mobile?96:160,mobile?64:96);
  const gp=glassGeometry.attributes.position;
@@ -218,12 +218,65 @@ try {
   const x=gp.getX(i),y=gp.getY(i),z=gp.getZ(i);
   // Keep the glass recessed at the front; approach the shell only near
   // its equator to maintain a continuous circular silhouette.
-  const radius=.965+.032*smooth((.28-Math.abs(z))/.28);
+  const radius=.965+.0335*smooth((.28-Math.abs(z))/.28);
   gp.setXYZ(i,x*radius,y*radius,z*radius);
  }
  glassGeometry.computeVertexNormals();
  const inner=new T.Mesh(glassGeometry,glass);inner.name='Recessed frosted glass sphere';group.add(inner);
  const shells=[0,1,2].map(part=>{const mesh=new T.Mesh(build(part),part?silver:jade);mesh.name=part?'Platinum petal '+part:'Stationary jade S';group.add(mesh);return mesh});
+ // Subtle spatial light within the recessed glass. The glow is evaluated
+ // in the actual mesh coordinates, not painted over the page.
+ function internalGlow(material,strength){
+  material.onBeforeCompile=shader=>{
+   shader.vertexShader='varying vec3 svLocal;\n'+shader.vertexShader;
+   shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nsvLocal=position;');
+   shader.fragmentShader='varying vec3 svLocal;\nuniform float svGlow;\n'+shader.fragmentShader;
+   shader.uniforms.svGlow={value:strength};
+   shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+    vec3 n=normalize(svLocal);
+    float center=exp(-19.0*dot(n-normalize(vec3(-.14,.02,1.)),n-normalize(vec3(-.14,.02,1.))));
+    float lower=exp(-22.0*dot(n-normalize(vec3(.29,-.72,.68)),n-normalize(vec3(.29,-.72,.68))));
+    float sweep=exp(-15.0*dot(n-normalize(vec3(-.61,-.39,.69)),n-normalize(vec3(-.61,-.39,.69))));
+    totalEmissiveRadiance+=vec3(.006,.43,.33)*svGlow*(center+.8*lower+.47*sweep);
+   `);
+  };
+  material.customProgramCacheKey=()=> 'signature-r6-glow-'+strength;
+ }
+ internalGlow(glass,.48);internalGlow(jade,.24);
+ // A separate thin spherical optical surface. Fresnel response and soft
+ // studio reflections leave the metal faces visible. This is a lightweight
+ // reflection approximation, not a full refractive ray tracer.
+ const outerMaterial=new T.ShaderMaterial({
+  transparent:true,depthWrite:false,side:T.FrontSide,
+  vertexShader:`
+   varying vec3 svNormal;varying vec3 svView;
+   void main(){
+    vec4 p=modelViewMatrix*vec4(position,1.0);
+    svNormal=normalize(normalMatrix*normal);
+    svView=vec3(0.,0.,1.);
+    gl_Position=projectionMatrix*p;
+   }`,
+  fragmentShader:`
+   varying vec3 svNormal;varying vec3 svView;
+   float lobe(vec3 r,vec3 d,float k){return pow(max(dot(r,normalize(d)),0.),k);}
+   void main(){
+    vec3 n=normalize(svNormal),v=normalize(svView);
+    float facing=max(dot(n,v),0.);
+    float fresnel=pow(1.-facing,3.8);
+    vec3 r=reflect(-v,n);
+    float key=lobe(r,vec3(.48,.82,.39),42.);
+    float strip=lobe(r,vec3(-.78,.42,.45),30.);
+    float low=lobe(r,vec3(.28,-.85,.30),25.);
+    float rim=pow(1.-facing,7.);
+    float alpha=clamp(.015+.28*fresnel+.26*key+.15*strip+.16*low+.13*rim,0.,.68);
+    vec3 color=vec3(.19,.62,.65)+vec3(.75,.85,.85)*(key+.54*strip)+vec3(.12,.6,.48)*low+vec3(.25,.33,.31)*rim;
+    gl_FragColor=vec4(color,alpha);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+   }`
+ });
+ const outer=new T.Mesh(new T.SphereGeometry(1.021,mobile?80:128,mobile?48:80),outerMaterial);
+ outer.name='Signature optical glass shell';outer.renderOrder=10;group.add(outer);
  const fill=new T.HemisphereLight(0xe4faf7,0x263e42,.55);scene.add(fill);
  function light(color,intensity,x,y,z){const l=new T.DirectionalLight(color,intensity);l.position.set(x,y,z);scene.add(l)}
  light(0xfffcf6,.7,-3,4,5);light(0xc9f9ee,.35,3,1,4);
@@ -254,12 +307,12 @@ try {
    if(fps<42){slow++;fast=0}else if(fps>56){fast++;slow=0}else{slow=fast=0}
    if(slow>=3&&scale>.66){scale=Math.max(.65,scale-.15);resize();slow=0}
    if(fast>=8&&scale<1){scale=Math.min(1,scale+.1);resize();fast=0}
-   status.textContent='R5 · WebGL · '+Math.round(fps)+' FPS · '+renderer.domElement.width+' px · SDR';
+   status.textContent='R6 · WebGL · '+Math.round(fps)+' FPS · '+renderer.domElement.width+' px · SDR';
    lastStatus=t;
   }
  }
  requestAnimationFrame(frame);
  status.textContent='Готово · 3 независимые оболочки + внутренняя сфера';
- window.SEYVEO_3D_TEST={renderer,scene,group,shells,inner};
+ window.SEYVEO_3D_TEST={renderer,scene,group,shells,inner,outer};
 } catch(error){console.error(error);status.textContent='3D не запущена: '+error.message}
 </script></body></html>
