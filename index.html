@@ -11031,11 +11031,13 @@ function snapshot(name){return{schema:'seyveo.soundlab',version:1,name:String(na
 function validate(o){if(!o||o.schema!=='seyveo.soundlab'||o.version!==1||!Array.isArray(o.eq)||o.eq.length!==10||!o.eq.every(Number.isFinite)||!o.settings||!['preamp','balance','volume','compression'].every(k=>Number.isFinite(o.settings[k])))throw Error('Несовместимый файл пресета');return{schema:o.schema,version:1,name:String(o.name||'Импорт').slice(0,64),eq:o.eq.map(x=>clamp(Math.round(x*10)/10,-12,12)),parametric:validateParamBands(o.parametric),settings:{preamp:clamp(Math.round(o.settings.preamp),-18,6),balance:clamp(Math.round(o.settings.balance),-100,100),volume:clamp(Math.round(o.settings.volume),0,100),compression:clamp(Math.round(o.settings.compression),0,100)},protect:o.protect!==false}}
 function restore(o){cancelTastePreview();cancelVoiceMotion();stopLiveAuto(false);paramBands=validateParamBands(o.parametric);values=o.eq.slice();settings={...o.settings,volume:Math.min(settings.volume,o.settings.volume)};protect=o.protect;bypass=false;refresh()}
 try{const x=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(x))saved=x.slice(0,100).map(validate)}catch(e){saved=[]}
-function list(){const select=$('profiles');select.replaceChildren(new Option('Мои профили',''));saved.forEach((p,i)=>select.append(new Option(p.name,String(i))));select.svSyncGlass?.()}
+function syncProfileSelection(){const select=$('profiles'),valid=select.value!==''&&!!saved[Number(select.value)];$('load').disabled=!valid;$('remove').disabled=!valid;const actions=$('load').parentElement;actions.hidden=!valid;select.svSyncGlass?.()}
+function list(preferredName){const select=$('profiles'),previous=preferredName??select.selectedOptions[0]?.text;const placeholder=new Option(saved.length?'Выберите профиль':'Пока нет сохранённых профилей','');placeholder.disabled=true;placeholder.hidden=!!saved.length;select.replaceChildren(placeholder);saved.forEach((p,i)=>select.append(new Option(p.name,String(i))));const index=saved.findIndex(p=>p.name===previous);select.value=index>=0?String(index):'';select.disabled=!saved.length;syncProfileSelection()}
+$('profiles').addEventListener('change',syncProfileSelection);
 function persist(){try{localStorage.setItem(key,JSON.stringify(saved));return true}catch(e){return false}}
-$('save').onclick=()=>{const p=snapshot($('profileName').value),i=saved.findIndex(x=>x.name===p.name);if(i>=0)saved[i]=p;else{if(saved.length>=100){$('profileStatus').textContent='Коллекция заполнена (100 профилей).';return}saved.push(p)}const ok=persist();list();$('profileStatus').textContent=ok?'Сохранено на этом устройстве: '+p.name:'Сохранено на текущую сессию; хранилище недоступно.'};
+$('save').onclick=()=>{const p=snapshot($('profileName').value),i=saved.findIndex(x=>x.name===p.name);if(i>=0)saved[i]=p;else{if(saved.length>=100){$('profileStatus').textContent='Коллекция заполнена (100 профилей).';return}saved.push(p)}const ok=persist();list(p.name);$('profileStatus').textContent=ok?'Сохранено на этом устройстве: '+p.name:'Сохранено на текущую сессию; хранилище недоступно.'};
 $('load').onclick=()=>{if($('profiles').value==='')return;const p=saved[Number($('profiles').value)];if(p){restore(p);$('profileName').value=p.name;$('profileStatus').textContent='Применён: '+p.name+' · громкость не повышается автоматически.'}};
-$('remove').onclick=()=>{if($('profiles').value==='')return;const i=Number($('profiles').value);if(saved[i]&&confirm('Удалить профиль «'+saved[i].name+'»?')){saved.splice(i,1);persist();list()}};
+$('remove').onclick=()=>{if($('profiles').value==='')return;const i=Number($('profiles').value);if(saved[i]&&confirm('Удалить профиль «'+saved[i].name+'»?')){const name=saved[i].name;saved.splice(i,1);const ok=persist();list();$('profileStatus').textContent=ok?'Удалён профиль: '+name:'Профиль удалён только из текущей сессии.'}};
 $('share').onclick=async()=>{const p=snapshot($('profileName').value),blob=new Blob([JSON.stringify(p,null,2)],{type:'application/json'}),name='seyveo-sound-profile.json';try{const f=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:p.name});$('profileStatus').textContent='Файл профиля передан.';return}}catch(e){if(e.name==='AbortError')return}const link=document.createElement('a'),u=URL.createObjectURL(blob);link.href=u;link.download=name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);$('profileStatus').textContent='Файл профиля подготовлен к скачиванию.'};
 $('import').onclick=()=>$('presetFile').click();$('presetFile').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>100000)throw Error('Файл слишком большой');const p=validate(JSON.parse(await f.text()));restore(p);$('profileName').value=p.name;$('profileStatus').textContent='Импортирован: '+p.name+'. Нажмите «Сохранить», чтобы добавить в коллекцию.'}catch(err){$('profileStatus').textContent='Импорт: '+err.message}finally{e.target.value=''}};list();
 const modeNotes={parametric:'Параметрический EQ: кривая цифровых фильтров и спектр выходного сигнала. Точки управляют частотой и усилением.',spectrum:'Спектр сигнала после обработки · цифровой уровень, не звуковое давление.',wave:'Осциллограмма: амплитуда цифрового сигнала во времени.',waterfall:'История спектра: свежие данные сверху, прошлые ниже.',stereo:'XY-индикатор: левый канал по X, правый по Y.'};
@@ -12216,7 +12218,7 @@ function validCarComplete(p){
 function syncCompleteProfile(message){
  const p=validCarComplete(completeCarProfiles[selectedCar]);
  $('carCompleteLoad').disabled=!p;
- $('carCompleteStatus').textContent=message||carModels[selectedCar].name+' · '+(p?'сохранённая настройка готова':'сохраните понравившийся звук');
+ $('carCompleteStatus').textContent=message||carModels[selectedCar].name+' · '+(p?'звук сохранён':'нет сохранённого звука');
 }
 $('carCompleteSave').onclick=()=>{
  if(liveAuto)stopLiveAuto(true);
@@ -12227,7 +12229,7 @@ $('carCompleteSave').onclick=()=>{
 };
 $('carCompleteLoad').onclick=()=>{
  const p=validCarComplete(completeCarProfiles[selectedCar]);if(!p){syncCompleteProfile('Нет сохранённой настройки');return}
- restore(p.sound);protect=true;placement[selectedCar]=p.placement;carAlign=p.align;
+ restore({...p.sound,settings:{...p.sound.settings,volume:settings.volume}});protect=true;placement[selectedCar]=p.placement;carAlign=p.align;
  crossoverSettings=crossoverProfiles[selectedCar]={...p.cross};crossoverActive=p.crossActive;crossoverMode='sum';spatialMode=p.spatial==='adaptive'?'original':p.spatial;spatialWidth=p.spatial==='adaptive'?1:p.width;spatialEffective=spatialWidth;resetResonance();resonanceEnabled=false;
  updatePlacement();syncCrossover();refresh();savePlacement();persistCrossover();
  syncCompleteProfile('Сэйви восстановила звук · '+carModels[selectedCar].name);
@@ -13878,7 +13880,10 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  bottomDockRow.append(settingsDock,envMic);
  bottomStack.append(labTop,bottomDockRow);labScroll.after(bottomStack);
  const profileSection=$('profiles').closest('section');controlColumn.insertBefore(profileSection,labFooter);
- profilePanel.classList.add('sv-car-saved-profile');profileSection.append(profilePanel);profilePanel.querySelector('h3').textContent='Сохранённый звук автомобиля';$('carCompleteSave').textContent='Сохранить снимок';$('carCompleteLoad').textContent='Восстановить снимок';
+ profilePanel.classList.add('sv-car-saved-profile');profileSection.append(profilePanel);profilePanel.querySelector('h3').textContent='Звук автомобиля';$('carCompleteSave').textContent='Сохранить звук';$('carCompleteLoad').textContent='Восстановить';
+ profileSection.querySelector('.section-title').textContent='Моя коллекция звука';profileSection.querySelector('.eyebrow').textContent='SEYVEO';profilePanel.querySelector('.eyebrow').remove();
+ const presetRow=profileSection.querySelector('[data-profile="flat"]').parentElement;presetRow.classList.add('sv-profile-presets');presetRow.setAttribute('role','group');presetRow.setAttribute('aria-label','Готовые профили');$('profileName').parentElement.classList.add('sv-profile-name-row');$('load').parentElement.classList.add('sv-profile-selection-actions');$('share').parentElement.classList.add('sv-profile-transfer');$('share').textContent='Экспорт';$('import').textContent='Импорт';$('profileStatus').textContent='';
+ profilePanel.querySelector('.row').classList.add('sv-car-profile-actions');
  // Reference keeps its original environment handler and separate sound memory.
  const referenceEntry=environmentButtons.find(x=>x.id==='studio'),oldStudioProfile=profileSection.querySelector('[data-profile="studio"]');
  if(referenceEntry&&oldStudioProfile){const button=referenceEntry.button;button.className='sv-lab-reference-profile';button.textContent='Reference';button.title='Reference · отдельная звуковая среда и память';oldStudioProfile.replaceWith(button)}
@@ -19150,6 +19155,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  memoryQuickLike.onclick=()=>{$('memoryLike').click();memoryQuickStatus.textContent=$('memoryStatus').textContent;memoryQuickStatus.hidden=false};
  const assistantInfo=makeLabHelpButton('Сэйви · Звукорежиссёр',()=>assistantHelpText+'\n\n'+(voicePrivacy?.textContent||'')+'\n\nЗащита выхода реагирует на наблюдаемые цифровые пики. Дополнительное ослабление сохраняется даже при A/B; его можно сбросить на паузе. Это не true-peak лимитер и не защита динамиков.');assistantInfo.classList.add('sv-sayvi-assistant-info');intelligencePanel.firstElementChild.append(assistantInfo);
  syncIntelligence();
+ const collectionHelp=makeLabHelpButton('Моя коллекция звука','Готовые профили задают исходные настройки EQ; Reference открывает отдельную звуковую среду. Введите название и сохраните текущий профиль. Выберите сохранённый профиль, чтобы применить или удалить его. Экспорт и импорт используют файл JSON без музыки. Применение общего профиля не повышает громкость автоматически.');const collectionTitle=profileSection.querySelector('.section-title');const collectionHeader=document.createElement('div');collectionHeader.className='sv-lab-help-heading sv-profile-header';collectionTitle.replaceWith(collectionHeader);collectionHeader.append(collectionTitle,collectionHelp);
+ const carProfileHelp=makeLabHelpButton('Звук автомобиля',profilePanel.querySelector('p:last-child').textContent);profilePanel.querySelector('p:last-child').remove();const carProfileTitle=profilePanel.querySelector('h3'),carProfileHeader=document.createElement('div');carProfileHeader.className='sv-lab-help-heading sv-profile-header';carProfileTitle.replaceWith(carProfileHeader);carProfileHeader.append(carProfileTitle,carProfileHelp);
  const signatureHeaders=document.createElement('style');signatureHeaders.textContent=`
  /* All regular section headers share viewport-based typography, not container-dependent type. */
  :host .sv-lab-responsive .sv-lab-column :is(.sv-signature-analysis.sv-peq-active,section.eq.sv-peq-companion,section,.sv-signature-glass-panel) :is(.sv-lab-help-heading:not(.sv-lab-garage-top-help),.sv-lab-eq-head){
@@ -19420,6 +19427,27 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-lab-assistant-sheet .sv-lab-intelligence-options[open]>summary::before{transform:rotate(90deg)}
  :host .sv-lab-assistant-sheet .sv-lab-intelligence-options>summary::-webkit-details-marker{display:none}
  :host .sv-lab-assistant-sheet .sv-lab-protection-info button{color:#c3e6ee!important;-webkit-text-fill-color:currentColor!important}
+ /* Compact profile collection: preserve storage and actual action handlers. */
+ :host #svLabSettings-profiles .sv-profile-header{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:6px;min-height:44px}
+ :host #svLabSettings-profiles .sv-profile-header :is(h2,h3){margin:0!important;font-size:clamp(16px,2vw,19px)!important;font-weight:600!important;letter-spacing:-.02em;color:#e3edf3!important}
+ :host #svLabSettings-profiles .sv-profile-header>.sv-lab-help-trigger{flex:0 0 44px!important;width:44px!important;height:44px!important;min-height:44px!important;padding:0!important}
+ :host #svLabSettings-profiles .sv-profile-presets{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px!important;padding:3px!important;margin:6px 0 12px!important;border:1px solid var(--edge)!important;border-radius:26px!important;background:rgba(15,27,36,.12)!important}
+ :host #svLabSettings-profiles .sv-profile-presets>button{min-width:0!important;width:100%!important;min-height:44px!important;margin:0!important;padding:4px 2px!important;border-radius:22px!important;border:0!important;background:transparent!important;box-shadow:none!important;font-size:clamp(10px,1vw,12px)!important;color:#e2edf3!important;white-space:nowrap}
+ :host #svLabSettings-profiles .sv-profile-presets>button:active{transform:scale(.96);background:rgba(157,221,231,.12)!important;box-shadow:inset 0 2px 6px #0004!important}
+ :host #svLabSettings-profiles .profile-list{display:grid!important;gap:8px!important;margin:0!important}
+ :host #svLabSettings-profiles .sv-profile-name-row{display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:6px!important}
+ :host #svLabSettings-profiles #profileName{width:100%!important;min-width:0!important;min-height:44px!important;padding:8px 13px!important;border-radius:24px!important;font-size:13px!important;box-sizing:border-box}
+ :host #svLabSettings-profiles #profileName::placeholder{color:#b4c6d0!important;opacity:1!important;-webkit-text-fill-color:currentColor!important}
+ :host #svLabSettings-profiles :is(#save,#load,#remove,#share,#import,#carCompleteSave,#carCompleteLoad){min-height:44px!important;border-radius:999px!important;padding:6px 11px!important;font-size:12px!important;min-width:0!important;box-shadow:none!important;color:#e1edf3!important;-webkit-text-fill-color:currentColor!important}
+ :host #svLabSettings-profiles :is(.sv-profile-selection-actions,.sv-profile-transfer,.sv-car-profile-actions){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px!important}
+ :host #svLabSettings-profiles .sv-profile-selection-actions[hidden]{display:none!important}
+ :host #svLabSettings-profiles #profilesGlassTrigger{min-height:44px!important;width:100%!important;border-radius:24px!important;font-size:13px!important}
+ :host #svLabSettings-profiles #profilesGlassTrigger:disabled{opacity:1!important;color:#b8cbd5!important;background:transparent!important;border:1px solid var(--edge)!important;cursor:default!important}
+ :host #svLabSettings-profiles #profilesGlassTrigger:disabled svg{visibility:hidden!important}
+ :host #svLabSettings-profiles :is(#profileStatus,#carCompleteStatus){font-size:11px!important;line-height:1.45;color:#c1d3dc!important;margin:3px 0!important;overflow-wrap:anywhere}
+ :host #svLabSettings-profiles #profileStatus:empty{display:none!important}
+ :host #svLabSettings-profiles .sv-car-saved-profile{margin:12px 0 0!important;padding:8px 0 0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+ :host #svLabSettings-profiles .sv-car-profile-actions>button:disabled{opacity:.42!important}
  /* Compact Sayvi sheet: one primary action, readable live telemetry, contextual help. */
  :host .sv-lab-assistant-sheet .sv-lab-assistant-content{padding:12px 14px 14px!important;box-shadow:none!important}
  :host .sv-lab-assistant-content>.row.between:first-child{min-height:44px!important;gap:8px!important;flex-wrap:nowrap!important;align-items:center!important}
