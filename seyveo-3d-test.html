@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SEYVEO · Signature 3D R9</title>
+<title>SEYVEO · Signature 3D R10</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f0f8f6;background:#142e33}
 body{min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#244e57 0%,#102d37 55%,#061820 100%);overflow-x:hidden}
@@ -19,7 +19,7 @@ button:active{transform:scale(.96)}button[aria-pressed=true]{background:#e5fff32
 footer{font-size:10px;letter-spacing:.14em;color:#b7d4d0;text-align:center}
 </style>
 </head>
-<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R9</span></header>
+<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R10</span></header>
 <div id="stage" aria-label="Трёхмерная Сэйви"></div><div id="status" role="status">Загрузка 3D-движка…</div>
 <nav><button id="breath" disabled>Дыхание</button><button id="rotate" disabled aria-pressed="false">Показать объём</button><button id="reset" disabled>Сброс</button></nav>
 <footer>THE INTELLIGENCE OF SOUND</footer></main>
@@ -106,6 +106,23 @@ try {
    }
    rowIndices.push(ids);
   }
+  // S only: physical shoulder distance in model units. Its cross-section
+  // is rounded at both cuts, without a separate outline or color strip.
+  const jadeShoulder=new Float32Array(base.length);
+  if(part===0)for(let i=1;i<H-1;i++){
+   const row=rows[i],prev=rows[i-1],next=rows[i+1],dy=Math.max(.0001,next.y-prev.y);
+   const sl=(next.l-prev.l)/dy,sr=(next.r-prev.r)/dy;
+   for(const k of rowIndices[i]){
+    const x=base[k][0];
+    const distance=Math.max(0,Math.min((x-row.l)/Math.hypot(1,sl),(row.r-x)/Math.hypot(1,sr)));
+    jadeShoulder[k]=smooth(distance/8);
+   }
+  }
+  function jadeFaceRadius(k){
+   if(part!==0)return 1;
+   const p=base[k],radial=Math.hypot((p[0]-sphereX)/rx,(p[1]-sphereY)/ry);
+   return 1-.012*(1-jadeShoulder[k])*smooth((1-radial)/.12);
+  }
   const N=base.length,ring=[rowIndices[0][0]];
   for(let i=1;i<H-1;i++)ring.push(rowIndices[i].at(-1));
   ring.push(rowIndices[H-1][0]);
@@ -132,14 +149,15 @@ try {
   if([...edges.values()].some(e=>e[0]!==2||e[1]!==0))throw Error('Незамкнутая геометрия детали '+part);
   function positions(amount){
    const points=base.map(p=>morph(p,part,amount)),out=[];
-   for(const p of points)out.push(...projected(p,1));
+   for(let k=0;k<points.length;k++)out.push(...projected(points[k],jadeFaceRadius(k)));
    for(const p of points)out.push(...projected(p,.932));
    for(let step=1;step<steps;step++){
-    const t=step/steps,radius=1-.068*smooth(t);
-    const offset=.0065*Math.sin(Math.PI*t);
+    const t=step/steps;
+    const offset=(part===0?.0035:.0065)*Math.sin(Math.PI*t);
     for(let j=0;j<L;j++){
      const p=points[ring[j]],a=points[ring[(j+L-2)%L]],b=points[ring[(j+2)%L]];
      const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1;
+     const face=jadeFaceRadius(ring[j]),radius=face+(.932-face)*smooth(t);
      out.push(...projected(p,radius,offset,dy/len,-dx/len));
     }
    }
@@ -156,7 +174,7 @@ try {
     const distance=Math.min(i,H-1-i,j,ids.length-1-j);
     // Keep spherical normals on the perimeter and smooth the shoulder
     // of interior cuts without allowing the poles to acquire a crease.
-    const w=Math.max(rim,.66+.34*smooth(distance/3));
+    const w=part===0?Math.max(rim,.28+.72*jadeShoulder[k]):Math.max(rim,.66+.34*smooth(distance/3));
     const x=normal.getX(k)*(1-w)+px/len*w,y=normal.getY(k)*(1-w)+py/len*w,z=normal.getZ(k)*(1-w)+pz/len*w;
     const q=Math.hypot(x,y,z)||1;normal.setXYZ(k,x/q,y/q,z/q);
    }
@@ -174,8 +192,8 @@ try {
  renderer.debug.checkShaderErrors=true;
  renderer.debug.onShaderError=(gl,program,vertex,fragment)=>{
   shaderFailed=true;
-  console.error('SEYVEO R9 shader:',gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment));
-  status.textContent='R9 · Ошибка шейдера WebGL';
+  console.error('SEYVEO R10 shader:',gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment));
+  status.textContent='R10 · Ошибка шейдера WebGL';
  };
  renderer.setClearColor(0x000000,0);renderer.outputColorSpace=T.SRGBColorSpace;
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
@@ -219,7 +237,7 @@ try {
  const group=new T.Group();scene.add(group);
  const silver=new T.MeshPhysicalMaterial({color:0xe2e8f0,metalness:.91,roughness:.26,clearcoat:.20,clearcoatRoughness:.22,envMapIntensity:1.15,side:T.FrontSide});
  const lowerSilver=silver.clone();lowerSilver.roughness=.235;lowerSilver.envMapIntensity=1.28;
- const jade=new T.MeshPhysicalMaterial({color:0x07504b,metalness:.65,roughness:.26,clearcoat:.30,clearcoatRoughness:.23,envMapIntensity:1.05,side:T.FrontSide});
+ const jade=new T.MeshPhysicalMaterial({color:0x095b54,metalness:.59,roughness:.28,clearcoat:.34,clearcoatRoughness:.25,envMapIntensity:1.08,side:T.FrontSide});
  const glass=new T.MeshPhysicalMaterial({color:0x70c6bd,metalness:0,roughness:.20,transmission:.22,thickness:.25,ior:1.43,clearcoat:.45,clearcoatRoughness:.20,envMapIntensity:1.0,emissive:0x124b41,emissiveIntensity:.065});
  const glassGeometry=new T.SphereGeometry(1,mobile?96:160,mobile?64:96);
  const gp=glassGeometry.attributes.position;
@@ -235,28 +253,29 @@ try {
  const shells=[0,1,2].map(part=>{const mesh=new T.Mesh(build(part),part===2?lowerSilver:part===1?silver:jade);mesh.name=part?'Platinum petal '+part:'Stationary jade S';group.add(mesh);return mesh});
  // Subtle spatial light within the recessed glass. The glow is evaluated
  // in the actual mesh coordinates, not painted over the page.
- function internalGlow(material,strength){
+ function internalGlow(material,strength,isJade=false){
   material.onBeforeCompile=shader=>{
    shader.vertexShader='varying vec3 svLocal;\n'+shader.vertexShader;
    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nsvLocal=position;');
-   shader.fragmentShader='varying vec3 svLocal;\nuniform float svGlow;\n'+shader.fragmentShader;
+   shader.fragmentShader='varying vec3 svLocal;\nuniform float svGlow;\nuniform float svJade;\n'+shader.fragmentShader;
    shader.uniforms.svGlow={value:strength};
+   shader.uniforms.svJade={value:isJade?1:0};
    shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
     {
      vec3 svGlowDir=normalize(svLocal);
      vec3 svCenterDelta=svGlowDir-normalize(vec3(-.14,.02,1.));
-     vec3 svLowerDelta=svGlowDir-normalize(vec3(.29,-.72,.68));
+     vec3 svLowerDelta=svGlowDir-normalize(mix(vec3(.29,-.72,.68),vec3(.27,-.63,.73),svJade));
      vec3 svSweepDelta=svGlowDir-normalize(vec3(-.61,-.39,.69));
      float svCenterGlow=exp(-55.0*dot(svCenterDelta,svCenterDelta));
      float svLowerGlow=exp(-37.0*dot(svLowerDelta,svLowerDelta));
      float svSweepGlow=exp(-26.0*dot(svSweepDelta,svSweepDelta));
-     totalEmissiveRadiance+=vec3(.006,.70,.53)*svGlow*(svCenterGlow+.8*svLowerGlow+.47*svSweepGlow);
+     totalEmissiveRadiance+=vec3(.006,.70,.53)*svGlow*(svCenterGlow+mix(.8,.52,svJade)*svLowerGlow+.47*svSweepGlow);
     }
    `);
   };
-  material.customProgramCacheKey=()=> 'signature-r9-glow-'+strength;
+  material.customProgramCacheKey=()=> 'signature-r10-glow-'+strength;
  }
- internalGlow(glass,.72);internalGlow(jade,.65);
+ internalGlow(glass,.72);internalGlow(jade,.49,true);
  // A separate thin spherical optical surface. Fresnel response and soft
  // studio reflections leave the metal faces visible. This is a lightweight
  // reflection approximation, not a full refractive ray tracer.
@@ -334,7 +353,7 @@ try {
    if(fps<42){slow++;fast=0}else if(fps>56){fast++;slow=0}else{slow=fast=0}
    if(slow>=3&&scale>.66){scale=Math.max(.65,scale-.15);resize();slow=0}
    if(fast>=8&&scale<1){scale=Math.min(1,scale+.1);resize();fast=0}
-   status.textContent='R9 · WebGL · '+Math.round(fps)+' FPS · '+renderer.domElement.width+' px · SDR';
+   status.textContent='R10 · WebGL · '+Math.round(fps)+' FPS · '+renderer.domElement.width+' px · SDR';
    lastStatus=t;
   }
  }
