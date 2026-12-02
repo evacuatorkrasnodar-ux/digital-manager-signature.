@@ -1,4 +1,4 @@
-/* SEYVEO Signature V309 — normalized depth profile on the jade sidewall, locked front faces. */
+/* SEYVEO Signature V310 — broad material-matched jade sidewall, locked front faces. */
 (()=>{
 'use strict';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -307,7 +307,7 @@ function signatureBevelKnots(pts,fraction=1,maxWidth=9.2){
   let width=Math.min(maxWidth,local*.72)*fade*fraction;
   if(maxWidth>10){
    const tip=clamp((inward-10)/60,0,1),tipFade=tip*tip*(3-2*tip);
-   const cap=local*.78;
+   const cap=local*.90;
    const even=maxWidth*cap/Math.pow(Math.pow(maxWidth,6)+Math.pow(cap,6),1/6);
    const bottom=clamp((p[1]-970)/63,0,1),lowerFade=1-.55*bottom*bottom*(3-2*bottom);
    width=even*tipFade*lowerFade*fraction;
@@ -324,7 +324,7 @@ function signatureMorphFaces(level){
  const face=new Path2D(),bevel=new Path2D(),parts=[];
  for(let k=0;k<3;k++){
   const top=new Path2D(),side=new Path2D(),rounds=Array.from({length:8},()=>new Path2D());
-  const bevelWidth=k===0?15.0:9.2;
+  const bevelWidth=k===0?17.0:9.2;
   for(const pts of signatureVectorKnots[k]){
    const knots=moving&&k>0?pts.map(p=>signatureMorphPoint(p,signaturePressMesh.wings[k-1],level)):pts;
    top.addPath(signatureCurve(knots));
@@ -438,19 +438,24 @@ function signatureJadeWall(top,side,texture){
  const src=texture.getContext('2d').getImageData(0,0,n,n),out=src.data;
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
   const i=y*n+x,p=i*4;
-  if(inner[i]>20||front[p+3]>=128)continue;
+  if(inner[i]>25||front[p+3]>=128)continue;
   const dx=inner[y*n+Math.min(n-1,x+3)]-inner[y*n+Math.max(0,x-3)];
   const dy=inner[Math.min(n-1,y+3)*n+x]-inner[Math.max(0,y-3)*n+x];
   const normal=(-.45*dx-.72*dy)/(Math.hypot(dx,dy)||1);
   // Normalize between the actual face and base. Even when the sidewall
   // tapers at its tips, the entire smooth shoulder-to-base profile fits.
   const width=inner[i]+base[i];
-  const t=clamp(inner[i]/Math.max(1,width),0,1);
+  const t=clamp((inner[i]-.5)/Math.max(1,width-1),0,1);
   const a=clamp((width-1)/5,0,1),fade=a*a*(3-2*a);
-  const turn=Math.sin(t*Math.PI*.5);
-  const ambient=1-(.34-.09*normal)*turn*turn;
-  const reflected=Math.sin(Math.PI*t)*(.65+.35*normal);
-  const bounce=[27,37,32];
+  // Shade the entire cut face, with a rounded transition at the shoulder.
+  // Reflected light follows the seam normal and the actual jade RGB,
+  // rather than painting a uniform contrasting band over the whole S.
+  const shoulder=clamp(t/.35,0,1),round=shoulder*shoulder*(3-2*shoulder);
+  const floor=clamp((t-.58)/.42,0,1),depth=floor*floor*(3-2*floor);
+  const light=clamp(.52+.65*normal,.12,.95);
+  const ambient=1-round*(.19-.11*normal)-.17*depth;
+  const reflected=round*(1-depth)*light;
+  const bounce=[18,25,22];
   for(let k=0;k<3;k++){
    const v=out[p+k],lit=v*ambient+bounce[k]*reflected;
    out[p+k]=clamp(v+(lit-v)*fade,0,255);
@@ -967,7 +972,7 @@ function tick(t){
   const ctx=qualityContext(c);if(!ctx)continue;
   ctx.clearRect(0,0,size,size);
   if(!paint(ctx,size/2,size/2,size*252/512,scene))continue;
-  c.dataset.signaturePainted='1';c.dataset.signaturePixelSize=String(size);c.dataset.signatureBuild='309';
+  c.dataset.signaturePainted='1';c.dataset.signaturePixelSize=String(size);c.dataset.signatureBuild='310';
   if(['home','player'].includes(c.dataset.seyveoSignature))hdrPaint(c);
  }
  const cost=performance.now()-begin;renderCost=renderCost?renderCost*.9+cost*.1:cost;
