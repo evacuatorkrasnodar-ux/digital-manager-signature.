@@ -11312,7 +11312,7 @@ function drawCarSilk(x,cx,cy,r,data,t){
   try{carSilkRenderer?.dispose()}catch{}carSilkRenderer=null;carSilkFailed=true;return false;
  }
 }
-// Silver Matter V205: depth-graded cyan particles with luminous fold edges; no interior fill.
+// Silver Matter V206: restore rear-shell starlight and lower membrane definition; no interior fill.
 let silverMatterTime=0,silverMatterEnergy=0,silverMatterPhase=0,silverMatterShell=null,silverMatterMesh=null;
 function silverNoise(i){const n=Math.sin(i*127.1+311.7)*43758.5453;return n-Math.floor(n)}
 const silverRidges=[
@@ -11447,7 +11447,7 @@ function paintOrb(data,t){
    const alpha=(.30+.52*crest+.37*fade+.18*Math.sin(v*Math.PI))*lighting*occlusion*perspective*foldLight*lobe*rimLight*(.90+.10*noise)+returnLight*perspective;
    const k=clamp(Math.round(Math.pow(clamp(alpha,0,1),.87)*34)+1,0,17);
    const localSize=.43+.67*Math.pow(k/17,.90);
-   const distanceScale=band===4?.65:band===5?.74:band===0?.84:1;
+   const distanceScale=band===4?.80:band===5?.82:band===0?.89:1;
    const rimFade=(band===4||band===5)?(.60+.40*Math.sin(Math.PI*(.10+.80*(1-q)))):1;
    const edgeScale=.82+.18*Math.pow(projEnv,.55);
    const d=Math.min(maxDot,Math.max(.52/dpr,clamp(r/178,.65,2.15)*localSize*(.95+.05*noise)*(.83+.17*perspective)*distanceScale*rimFade*edgeScale));
@@ -11460,9 +11460,10 @@ function paintOrb(data,t){
    const lowerScatter=band===3?(2.2+3.0*spot(.34,.48))*Math.pow(q,2.0):band===5?3.3*spot(.04,.78)*Math.pow(1-q,.65):0;
    const frontScatter=band===1?2.4*spot(.30,.54)*Math.pow(1-q,1.5):band===2?2.8*spot(.52,.47)*Math.pow(q,2):0;
    const upperScatter=band===4?2.4+1.6*spot(.08,.72)*Math.pow(1-q,.7):band===0?1.3+1.7*spot(-.22,.72):0;
-   const depthLight=band===4?.64:band===0?.81:band===5?.84:1;
-   const foldContrast=.68+.32*Math.pow(Math.abs(2*q-1),1.25);
-   const emit=clamp(Math.round((k*(.78+.22*light)*foldContrast+nearLayer*light*5.8+lowerScatter*.84+frontScatter*.90+upperScatter*.66)*depthLight),0,17);
+   const depthLight=band===4?.86:band===0?.93:band===5?.93:1;
+   const foldContrast=.74+.26*Math.pow(Math.abs(2*q-1),1.25);
+   const rearStarlight=band===4?2.4+1.6*spot(.10,.72):band===0?1.4:band===5?1.5:band===3?1.3*spot(-.40,.63):0;
+   const emit=clamp(Math.round((k*(.78+.22*light)*foldContrast+nearLayer*light*5.8+lowerScatter*.84+frontScatter*.90+upperScatter*.86)*depthLight+rearStarlight),0,17);
    bins[emit].moveTo(px+d,py);bins[emit].arc(px,py,d,0,Math.PI*2);
    const core=d*.69;pointCore[emit].moveTo(px+core,py);pointCore[emit].arc(px,py,core,0,Math.PI*2);
    if(emit>=2){const g=d*1.48;pointGlow[emit].moveTo(px+g,py);pointGlow[emit].arc(px,py,g,0,Math.PI*2);}
@@ -11506,7 +11507,7 @@ function paintOrb(data,t){
  // Draw the sharply resolved particles after the broad optical pass, then add narrow highlights.
  x.globalCompositeOperation='screen';
  pointGlow.forEach((path,k)=>{if(k>=2){const level=k/17;x.fillStyle='rgba(0,177,255,'+(.012+.120*Math.pow(level,1.65))+')';x.fill(path)}});
- bins.forEach((path,k)=>{const level=k/17,a=.075+.82*Math.pow(level,.94);const green=Math.round(132+110*level);x.fillStyle='rgba(0,'+green+',255,'+a+')';x.fill(path)});
+ bins.forEach((path,k)=>{const level=k/17,a=.085+.82*Math.pow(level,.88);const green=Math.round(145+102*level);x.fillStyle='rgba(0,'+green+',255,'+a+')';x.fill(path)});
  pointCore.forEach((path,k)=>{const level=k/17,a=.12+.86*Math.pow(level,.86);const red=Math.round(8+218*Math.pow(level,3.2)),green=Math.round(157+98*Math.pow(level,.75));x.fillStyle='rgba('+red+','+green+',255,'+a+')';x.fill(path)});
  for(const {path,ink,band} of sharpRidges){x.strokeStyle=ink;for(const [width,opacity] of [[.014,.34],[.0045,.73]]){x.lineWidth=Math.max(.65,r*width);x.globalAlpha=opacity*(band===3?.65:band===1?1:.9);x.stroke(path)}}
  x.globalAlpha=1;x.globalCompositeOperation='source-over';x.restore();
@@ -18045,9 +18046,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v205';
- document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v205';
- labBrand.title='Sound Lab · V205 · Silver Matter Signature';
+ labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v206';
+ document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v206';
+ labBrand.title='Sound Lab · V206 · Silver Matter Signature';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
