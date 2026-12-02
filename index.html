@@ -11407,7 +11407,7 @@ let signatureGlassOptics=null,signaturePolishedPetals=null;
 const signatureInnerSphere=new Path2D();
 signatureInnerSphere.ellipse(611,630,394,402,0,0,Math.PI*2);
 let signatureRecessWall=null;
-// V264: warp the ORIGINAL polished shell and recessed bevel together.
+// V265: curvature-polished displacement of the original shell and bevel.
 // No colored overlays, no reconstructed outlines, no independent moving tabs.
 let signaturePressMesh=null,signaturePressLevel=0,signaturePressRenderer=null;
 function signatureBuildPressMesh(input,size){
@@ -11435,7 +11435,7 @@ function signatureBuildPressMesh(input,size){
    const px=cx+nx*outer,py=cy+ny*outer,k=pixel(px+nx*9,py+ny*9);
    if(k<0||input[k+3]<170||input[k+1]-input[k]>22)continue;
    const width=outer+inner,radial=(1-Math.hypot((px-611)/394,(py-630)/402))*398;
-   const strength=15*smooth(lo,lo+.14,t)*smooth(hi,hi-.14,t)*smooth(22,70,radial);
+   const strength=10*smooth(lo,lo+.18,t)*smooth(hi,hi-.18,t)*smooth(24,78,radial);
    const glassReach=Math.min(68,width-16);
    const reach=92;
    const x0=Math.max(0,Math.floor((px-200-reach)/step)),x1=Math.min(n-1,Math.ceil((px-200+reach)/step));
@@ -11443,8 +11443,8 @@ function signatureBuildPressMesh(input,size){
    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
     const ex=200+(x+.5)*step-px,ey=215+(y+.5)*step-py;
     const along=ex*tx+ey*ty,d=ex*nx+ey*ny;
-    if(Math.abs(along)>=19||d<=-glassReach||d>=84)continue;
-    const weight=Math.pow(1-Math.pow(along/19,2),2);
+    if(Math.abs(along)>=27||d<=-glassReach||d>=84)continue;
+    const weight=Math.pow(1-Math.pow(along/27,2),3);
     // Translate the bevel almost rigidly; gradually absorb the motion
     // far inside the silver and in the clear gap, never at the jade edge.
     const blend=smooth(-glassReach,-Math.min(24,glassReach*.55),d)*(1-smooth(15,84,d));
@@ -11456,13 +11456,44 @@ function signatureBuildPressMesh(input,size){
    if(x*x+y*y>vx[q]*vx[q]+vy[q]*vy[q]){vx[q]=x;vy[q]=y}
   }
  }
+ // Regularize the displacement itself, never the source artwork.
+ // Three separable binomial passes remove local bends and sampling ripples.
+ const temp=new Float32Array(n*n),kernel=[1,4,6,4,1];
+ const polish=v=>{
+  for(let pass=0;pass<3;pass++){
+   for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+    let sum=0;for(let i=-2;i<=2;i++)sum+=v[y*n+Math.max(0,Math.min(n-1,x+i))]*kernel[i+2];
+    temp[y*n+x]=sum/16;
+   }
+   for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+    let sum=0;for(let i=-2;i<=2;i++)sum+=temp[Math.max(0,Math.min(n-1,y+i))*n+x]*kernel[i+2];
+    v[y*n+x]=sum/16;
+   }
+  }
+ };
+ polish(vx);polish(vy);
+ // Feather the lock outside the jade face, keeping its entire bevel still.
+ // Avoid a hard binary transition in the displacement at the material edge.
+ const dist=new Float32Array(n*n);
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const k=pixel(200+(x+.5)*step,215+(y+.5)*step);
+  dist[y*n+x]=k>=0&&input[k+3]>100&&input[k+1]-input[k]>20?0:1e6;
+ }
+ const relax=(a,b,c)=>{dist[a]=Math.min(dist[a],dist[b]+c)};
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const q=y*n+x;
+  if(x)relax(q,q-1,1);
+  if(y){relax(q,q-n,1);if(x)relax(q,q-n-1,Math.SQRT2);if(x<n-1)relax(q,q-n+1,Math.SQRT2)}
+ }
+ for(let y=n-1;y>=0;y--)for(let x=n-1;x>=0;x--){
+  const q=y*n+x;
+  if(x<n-1)relax(q,q+1,1);
+  if(y<n-1){relax(q,q+n,1);if(x)relax(q,q+n-1,Math.SQRT2);if(x<n-1)relax(q,q+n+1,Math.SQRT2)}
+ }
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
   const q=y*n+x,px=200+(x+.5)*step,py=215+(y+.5)*step;
   const inward=(1-Math.hypot((px-611)/394,(py-630)/402))*398;
-  const k=pixel(px,py);
-  // A second independent lock on the outer circumference and jade face.
-  const jade=k>=0&&input[k+3]>128&&input[k+1]-input[k]>23;
-  const lock=jade?0:smooth(12,48,inward);
+  const lock=smooth(12,38,dist[q]*step)*smooth(18,70,inward);
   field[q*4]=Math.round(128+vx[q]*lock*7);
   field[q*4+1]=Math.round(128+vy[q]*lock*7);
   field[q*4+2]=128;field[q*4+3]=255;
@@ -11476,7 +11507,8 @@ function signatureCreatePressRenderer(shell,mesh){
   if(!gl)return null;
   const compile=(type,source)=>{const sh=gl.createShader(type);gl.shaderSource(sh,source);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh};
   const vertex=compile(gl.VERTEX_SHADER,'attribute vec2 p; varying vec2 uv; void main(){uv=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}');
-  const fragment=compile(gl.FRAGMENT_SHADER,'precision mediump float; varying vec2 uv; uniform sampler2D shell; uniform sampler2D field; uniform float press; uniform float size; void main(){vec2 delta=(texture2D(field,uv).rg*255.-128.)/7.;gl_FragColor=texture2D(shell,uv+delta*press/size);}');
+  const precision=gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT)?.precision?'highp':'mediump';
+  const fragment=compile(gl.FRAGMENT_SHADER,'precision '+precision+' float; varying vec2 uv; uniform sampler2D shell; uniform sampler2D field; uniform float press; uniform float size; void main(){vec2 delta=(texture2D(field,uv).rg*255.-128.)/7.;gl_FragColor=texture2D(shell,uv+delta*press/size);}');
   const program=gl.createProgram();gl.attachShader(program,vertex);gl.attachShader(program,fragment);gl.linkProgram(program);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
@@ -18351,9 +18383,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v264';
- document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v264';
- labBrand.title='Sound Lab · V264 · Original SEYVEO';
+ labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v265';
+ document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v265';
+ labBrand.title='Sound Lab · V265 · Original SEYVEO';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
