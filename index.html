@@ -17055,9 +17055,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v114';
- document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v114';
- labBrand.title='Sound Lab · V114 · Parametric EQ Signature';
+ labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v115';
+ document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v115';
+ labBrand.title='Sound Lab · V115 · Parametric EQ Signature';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
@@ -18466,6 +18466,24 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   const title=panel.querySelector('h3'),help=panel.querySelector('.sv-lab-module-help-row>.sv-lab-help-trigger');
   if(title&&help){const head=document.createElement('div');head.className='sv-lab-help-heading sv-lab-module-header';title.replaceWith(head);title.classList.add('section-title');head.append(title,help);const row=panel.querySelector('.sv-lab-module-help-row');if(row&&!row.children.length)row.remove()}
  }
+
+ // V115 · restore the glass back control and fill the two remaining help entry points.
+ const ngHelp=makeLabHelpButton('Мой гараж','3D — просмотр выбранного автомобиля; LIVE — схема размещения динамиков и визуализация стереосигнала. Авто открывает коллекцию, 360° включает вращение. Настройки и Studio открывают обработку звука, Слушать — тест акустики. Схема не является измеренной АЧХ салона. Настраивайте звук только на стоянке.');
+ ngHelp.classList.add('ng-header-info');ngHelp.removeAttribute('aria-controls');newGarageRoot.querySelector('.heading').append(ngHelp);
+ const ngHeaderStyle=document.createElement('style');ngHeaderStyle.textContent=`
+ .heading>.name{font-family:inherit;font-size:clamp(16px,1.35vw,20px);font-weight:600;letter-spacing:-.025em;line-height:1.2;color:#edf6fb}
+ .heading>.ng-header-info{pointer-events:auto;display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;margin:0 0 0 auto;background:transparent;border:0;border-radius:50%;box-shadow:none;color:#a9d8e6;cursor:pointer;touch-action:manipulation}
+ .heading>.ng-header-info svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+ .heading>.ng-header-info:active{transform:scale(.94);opacity:.85}
+ @media(max-width:600px){.heading>.name{font-size:16px}}
+ `;newGarageRoot.append(ngHeaderStyle);
+ const memoryTitle=memoryPanel.querySelector('h3');
+ if(memoryTitle){
+  const memoryExplanation=memoryPanel.querySelector('details p')?.textContent||'Сэйви запоминает только те настройки EQ, которые вы явно отметили как понравившиеся. Мой звук применяет сохранённую рекомендацию; Вернуть отменяет последнее применение.';
+  memoryTitle.classList.add('section-title');
+  addLabHeadingHelp(memoryTitle,'Мой характер звука',memoryExplanation);
+  memoryTitle.parentElement.classList.add('sv-lab-memory-header');
+ }
  const signatureHeaders=document.createElement('style');signatureHeaders.textContent=`
  /* All regular section headers share viewport-based typography, not container-dependent type. */
  :host .sv-lab-responsive .sv-lab-column :is(.sv-signature-analysis.sv-peq-active,section.eq.sv-peq-companion,section,.sv-signature-glass-panel) :is(.sv-lab-help-heading:not(.sv-lab-garage-top-help),.sv-lab-eq-head){
@@ -18485,11 +18503,20 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-lab-responsive .sv-lab-column .sv-lab-matter-first .sv-lab-help-heading{padding-inline-end:44px!important}
  :host .sv-lab-dock-slot.sv-lab-top-environment>.sv-lab-header-back,
  :host .sv-lab-dock-slot.sv-lab-desktop-studio-header>.sv-lab-header-back{
- display:grid!important;place-items:center!important;box-sizing:border-box!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-width:44px!important;max-height:44px!important;padding:0!important;margin:0!important;background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;color:#f3f3f3!important;
+ display:grid!important;place-items:center!important;box-sizing:border-box!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-width:44px!important;max-height:44px!important;padding:0!important;margin:0!important;background:var(--sv-silver-dock-face,rgba(232,246,255,.065))!important;background-image:var(--sv-silver-dock-glint,none)!important;border:var(--sv-silver-dock-edge,1px solid rgba(220,237,245,.18))!important;border-radius:50%!important;box-shadow:var(--sv-silver-dock-shadow,none)!important;backdrop-filter:var(--sv-silver-dock-filter,blur(14px))!important;-webkit-backdrop-filter:var(--sv-silver-dock-filter,blur(14px))!important;color:#f3f3f3!important;transition:box-shadow .16s ease,transform .16s ease!important;
  }
  :host .sv-lab-dock-slot.sv-lab-top-environment>.sv-lab-header-back svg,
  :host .sv-lab-dock-slot.sv-lab-desktop-studio-header>.sv-lab-header-back svg{display:block!important;width:22px!important;height:22px!important;stroke-width:1.55!important;flex:none!important}
  @media(max-width:600px){:host .sv-lab-responsive .sv-lab-column :is(.sv-signature-analysis.sv-peq-active,section.eq.sv-peq-companion,section,.sv-signature-glass-panel) :is(.sv-lab-help-heading,.sv-lab-eq-title)>.section-title{font-size:16px!important}}
+
+ :host .sv-lab-dock-slot.sv-lab-top-environment>.sv-lab-header-back:active,
+ :host .sv-lab-dock-slot.sv-lab-desktop-studio-header>.sv-lab-header-back:active{
+ background:rgba(195,229,245,.13)!important;box-shadow:inset 0 2px 4px rgba(0,9,20,.36),inset 0 -1px 1px rgba(232,249,255,.19),inset 0 0 0 .6px rgba(7,20,34,.18)!important;transform:scale(.96)!important;
+ }
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-memory{position:relative!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-memory>.row:first-child{padding-inline-end:44px!important;box-sizing:border-box}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-memory>.sv-lab-memory-header{position:static!important;min-height:0!important;margin:7px 0!important;padding:0!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-memory>.sv-lab-memory-header>.sv-lab-help-trigger{position:absolute!important;top:8px;right:8px;z-index:3}
  `;labRoot.append(signatureHeaders);
 
  // Audio events also work when the studio window is closed; no extra analyser or animation.
