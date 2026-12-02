@@ -1,4 +1,4 @@
-/* SEYVEO Signature V304 — even jade sidewall, softer tip transitions, unchanged face geometry. */
+/* SEYVEO Signature V305 — continuous depth-lit jade sidewall, locked front faces. */
 (()=>{
 'use strict';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -402,6 +402,50 @@ function signatureDrawMaterial(x,texture,scale){
  const source=signatureMaterialAtScale(texture,scale);
  x.drawImage(source,200,215,830,830);
 }
+// The stationary jade sidewall is shaded once from its actual contour.
+// Unlike repeated translucent contour fills, this produces a single
+// continuous surface with a rounded shoulder and recessed, darker base.
+let signatureJadeWallTexture=null;
+function signatureJadeWall(top,texture){
+ if(signatureJadeWallTexture)return signatureJadeWallTexture;
+ const n=830,count=n*n,mask=document.createElement('canvas');
+ mask.width=mask.height=n;
+ const mg=mask.getContext('2d',{willReadFrequently:true});
+ if(!mg)return null;
+ mg.translate(-200,-215);mg.fillStyle='#fff';mg.fill(top,'nonzero');
+ const coverage=mg.getImageData(0,0,n,n).data;
+ const d=new Float32Array(count);
+ for(let i=0;i<count;i++)d[i]=coverage[i*4+3]>=128?0:1e6;
+ const relax=(i,j,c)=>{d[i]=Math.min(d[i],d[j]+c)};
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const i=y*n+x;if(x)relax(i,i-1,1);
+  if(y){relax(i,i-n,1);if(x)relax(i,i-n-1,Math.SQRT2);if(x<n-1)relax(i,i-n+1,Math.SQRT2)}
+ }
+ for(let y=n-1;y>=0;y--)for(let x=n-1;x>=0;x--){
+  const i=y*n+x;if(x<n-1)relax(i,i+1,1);
+  if(y<n-1){relax(i,i+n,1);if(x)relax(i,i+n-1,Math.SQRT2);if(x<n-1)relax(i,i+n+1,Math.SQRT2)}
+ }
+ const c=document.createElement('canvas');c.width=c.height=n;
+ const g=c.getContext('2d');if(!g)return null;
+ const src=texture.getContext('2d').getImageData(0,0,n,n);
+ const out=src.data;
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const i=y*n+x,p=i*4;
+  if(d[i]>19)continue;
+  const dx=d[y*n+Math.min(n-1,x+3)]-d[y*n+Math.max(0,x-3)];
+  const dy=d[Math.min(n-1,y+3)*n+x]-d[Math.max(0,y-3)*n+x];
+  const normal=(-.42*dx-.67*dy)/(Math.hypot(dx,dy)||1);
+  const t=clamp((d[i]-.4)/10,0,1);
+  const fall=t*t*(3-2*t);
+  // Same jade hue, lit by the studio key and shaded into the glass.
+  // Gentle reflected light keeps the sidewall distinct from the dark face.
+  const roll=Math.sin(Math.PI*t)*(.12+.045*normal);
+  const shade=1-.30*fall+.10*normal*fall;
+  const reflection=[87,140,126];
+  for(let k=0;k<3;k++)out[p+k]=clamp(out[p+k]*shade+(reflection[k]-out[p+k]*shade)*roll,0,255);
+ }
+ g.putImageData(src,0,0);signatureJadeWallTexture=c;return c;
+}
 function signaturePaintMorph(x,level,wall){
  const faces=signatureMorphFaces(level);
  if(!faces||!signatureMaterialTexture)return false;
@@ -417,8 +461,14 @@ function signaturePaintMorph(x,level,wall){
  x.restore();
  // Paint each sidewall with its own continuous material. Keep the bevel
  // a restrained, shaded surface rather than a bright stripe on the jade S.
- for(const {side,rounds,k} of parts){
+ for(const {top,side,rounds,k} of parts){
   const texture=signaturePartTextures?.[k]||signatureMaterialTexture;
+  if(k===0){
+   const jadeWall=signatureJadeWall(top,texture);
+   if(jadeWall){
+    x.save();x.clip(side,'nonzero');signatureDrawMaterial(x,jadeWall,scale);x.restore();continue;
+   }
+  }
   x.save();x.clip(side,'nonzero');signatureDrawMaterial(x,texture,scale);
   const shade=x.createLinearGradient(360,270,850,985);
   // Shade the floor of the cut more strongly and recover the original
@@ -896,7 +946,7 @@ function tick(t){
   const ctx=qualityContext(c);if(!ctx)continue;
   ctx.clearRect(0,0,size,size);
   if(!paint(ctx,size/2,size/2,size*252/512,scene))continue;
-  c.dataset.signaturePainted='1';c.dataset.signaturePixelSize=String(size);c.dataset.signatureBuild='304';
+  c.dataset.signaturePainted='1';c.dataset.signaturePixelSize=String(size);c.dataset.signatureBuild='305';
   if(['home','player'].includes(c.dataset.seyveoSignature))hdrPaint(c);
  }
  const cost=performance.now()-begin;renderCost=renderCost?renderCost*.9+cost*.1:cost;
