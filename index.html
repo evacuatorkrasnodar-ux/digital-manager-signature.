@@ -11702,7 +11702,7 @@ function disableAlignment(){if(carAlign){carAlign=false;apply()}}
 function updatePlacement(){
  const p=placement[selectedCar],seat=seatPoints[p.seat],base=garageBase(selectedCar),scale=base==='cls'?.0135:.014;
  $('carSeat').value=p.seat;$('carSeat').svSyncSeat?.();$('carSpeaker').value=String(selectedSpeaker);
- $('carPosX').value=p.points[selectedSpeaker][0];$('carPosY').value=p.points[selectedSpeaker][1];
+ $('carPosX').value=p.points[selectedSpeaker][0];$('carPosY').value=p.points[selectedSpeaker][1];syncSignatureRange($('carPosX'));syncSignatureRange($('carPosY'));
  for(const slot of ['cls','x5']){const q=slot===base?p:placement[slot];nodeGroups[slot].forEach((n,i)=>{n.setAttribute('transform','translate('+q.points[i].join(' ')+')');n.style.filter=slot===base&&i===selectedSpeaker?'drop-shadow(0 0 4px #2787dd)':'';n.setAttribute('aria-pressed',String(slot===base&&i===selectedSpeaker))});seatMarkers[slot].setAttribute('cx',seatPoints[q.seat][0]);seatMarkers[slot].setAttribute('cy',seatPoints[q.seat][1])}
  const distances=p.points.map(([x,y])=>Math.hypot((x-seat[0])*scale,(y-seat[1])*scale));
  const max=Math.max(...distances),delays=distances.map(d=>(max-d)/343*1000),frontMax=Math.max(distances[2],distances[3]);
@@ -11742,7 +11742,7 @@ function syncCrossoverState(){
 }
 function syncCrossover(){
  const p=crossoverSettings;
- $('carHPF').value=p.hpf;$('carLPF').value=p.lpf;$('carBassGain').value=p.bass;$('carHPFValue').textContent=p.hpf+' Гц';$('carLPFValue').textContent=p.lpf+' Гц';$('carBassValue').textContent=p.bass+' дБ';$('carBassPhase').textContent=p.phase+'°';$('carBassPhase').setAttribute('aria-pressed',String(p.phase===180));$('carCrossMode').value=crossoverMode;
+ $('carHPF').value=p.hpf;$('carLPF').value=p.lpf;$('carBassGain').value=p.bass;for(const id of ['carHPF','carLPF','carBassGain'])syncSignatureRange($(id));$('carHPFValue').textContent=p.hpf+' Гц';$('carLPFValue').textContent=p.lpf+' Гц';$('carBassValue').textContent=p.bass+' дБ';$('carBassPhase').textContent=p.phase+'°';$('carBassPhase').setAttribute('aria-pressed',String(p.phase===180));$('carCrossMode').value=crossoverMode;
  $('carCrossAdvice').textContent=p.hpf>p.lpf?'Сэйви: между срезами возможен провал.':p.hpf<p.lpf?'Сэйви: полосы перекрываются.':p.phase===180?'Сэйви: инверсия может вызвать взаимное подавление около частоты раздела.':'Сэйви: частоты согласованы. Это расчётная отправная точка, не измерение.';
  syncCrossoverState();
 }
@@ -12315,7 +12315,7 @@ function syncSpatial(){
  const w=bypass?1:spatialEffective,rx=Math.round(87*w);
  $('spatialField').setAttribute('rx',rx);$('spatialFieldInner').setAttribute('rx',Math.round(rx*.75));
  $('spatialDotL').setAttribute('cx',150-rx);$('spatialDotR').setAttribute('cx',150+rx);
- $('spatialValue').textContent=Math.round(w*100)+'%';$('spatialWidth').value=Math.round(spatialWidth*100);$('spatialWidth').disabled=spatialMode==='adaptive';
+ $('spatialValue').textContent=Math.round(w*100)+'%';$('spatialWidth').value=Math.round(spatialWidth*100);syncSignatureRange($('spatialWidth'));$('spatialWidth').disabled=spatialMode==='adaptive';
  $('spatialBadge').textContent=bypass||spatialMode==='original'?'STEREO':spatialMode==='adaptive'?'AUTO':'DSP';
  for(const b of spatialPanel.querySelectorAll('[data-spatial]'))b.setAttribute('aria-pressed',String(b.dataset.spatial===spatialMode&&!bypass));
  $('spatialState').textContent=bypass?'A/B · исходный звук':spatialMode==='adaptive'?'Acoustic Motion · '+acousticMotionLabel():spatialMode==='focus'?'Собранная сцена · меньше бокового сигнала':spatialMode==='wide'?'Расширенная сцена · без дополнительного пикового усиления':'Исходная ширина стерео';
@@ -12948,7 +12948,9 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  let labFiles=[],labFileIndex=-1,labShuffle=false,labRepeat=false;let labHistory=[];let labCustomFiles=[],labLibraryLabels=new Map();
  shuffleButton.setAttribute('aria-pressed','false');repeatButton.setAttribute('aria-pressed','false');$('file').multiple=true;
  shuffleButton.classList.add('sv-lab-music-mode');repeatButton.classList.add('sv-lab-music-mode');repeatButton.dataset.repeat='off';
- function syncPlayerVolume(){syncLabSharedVolume();volumeRange.value=settings.volume;volumeValue.textContent=Math.round(settings.volume)+'%'}
+ // Shared visual fill for native range controls. No extra animation or DSP changes.
+ function syncSignatureRange(input){const min=input.min===''?0:Number(input.min),max=input.max===''?100:Number(input.max),value=Number(input.value);if(!Number.isFinite(value)||!(max>min))return;const fill=(100*clamp((value-min)/(max-min),0,1))+'%';if(input.style.getPropertyValue('--sv-range-fill')!==fill)input.style.setProperty('--sv-range-fill',fill)}
+ function syncPlayerVolume(){syncLabSharedVolume();volumeRange.value=settings.volume;syncSignatureRange(volumeRange);volumeValue.textContent=Math.round(settings.volume)+'%'}
  volumeRange.oninput=()=>{const dial=$('dial-volume');dial.value=volumeRange.value;dial.dispatchEvent(new Event('input',{bubbles:true}));syncPlayerVolume()};syncPlayerVolume();
  function syncPlayerIcon(){const paused=audio.paused;playButton.innerHTML=labPlayerIcon(paused?'<path d="M8 5.5 18 12 8 18.5z"/>':'<path d="M9 5v14m6-14v14"/>')}
  for(const event of ['play','pause','ended'])audio.addEventListener(event,syncPlayerIcon);syncPlayerIcon();
@@ -14681,7 +14683,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   const row=document.createElement('label');row.className='sv-acoustic-field';const span=document.createElement('span');span.textContent=label;let field;
   if(options?.choices){field=document.createElement('select');for(const o of options.choices)field.append(new Option(o.label,o.value))}
   else{field=document.createElement('input');field.type=options?.type||'text';if(options?.min!=null)field.min=String(options.min);if(options?.max!=null)field.max=String(options.max);if(options?.step!=null)field.step=String(options.step);if(field.type==='text')field.maxLength=options?.length||80}
-  field.value=String(value??'');field.addEventListener('change',()=>change(field.value));row.append(span,field);parent.append(row);return field;
+  field.value=String(value??'');if(field.type==='range'){syncSignatureRange(field);field.addEventListener('input',()=>syncSignatureRange(field))}field.addEventListener('change',()=>change(field.value));row.append(span,field);parent.append(row);return field;
  }
  const acousticAddIcons={
   'Динамик':'<rect x="5" y="3" width="14" height="18" rx="3"/><circle cx="12" cy="8" r="1.5"/><circle cx="12" cy="15" r="4"/>',
@@ -18815,7 +18817,18 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-lab-repeat-one{display:none}
  :host .sv-lab-player-icon[data-repeat=one] .sv-lab-repeat-one{display:block}
  @media(prefers-reduced-motion:reduce){:host .sv-lab-bottom-player .sv-lab-player-icon{transition:none!important}}
-  `;labRoot.append(signatureHeaders);
+
+ /* Signature range standard for remaining professional controls; transport seek is intentionally independent. */
+ :host :is(input#svLabPlayerVolumeRange,input#spatialWidth,input#carPosX,input#carPosY,input#carHPF,input#carLPF,input#carBassGain,#svGarageAcousticHost .sv-acoustic-field>input,#carLab .sv-acoustic-field>input)[type=range]{border:0!important;box-shadow:none!important;min-width:0!important;cursor:pointer}
+ :host :is(input#svLabPlayerVolumeRange,input#spatialWidth,input#carPosX,input#carPosY,input#carHPF,input#carLPF,input#carBassGain,#svGarageAcousticHost .sv-acoustic-field>input,#carLab .sv-acoustic-field>input)[type=range]{appearance:none!important;-webkit-appearance:none!important;background:transparent!important;height:24px!important;padding:0!important;min-height:24px!important}
+ :host :is(input#svLabPlayerVolumeRange,input#spatialWidth,input#carPosX,input#carPosY,input#carHPF,input#carLPF,input#carBassGain,#svGarageAcousticHost .sv-acoustic-field>input,#carLab .sv-acoustic-field>input)[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:999px;border:1px solid rgba(205,225,249,.42);background:linear-gradient(to right,#68d9f4 0%,#68d9f4 var(--sv-range-fill,50%),#263140 var(--sv-range-fill,50%),#263140 100%);box-shadow:inset 0 1px 2px #0007}
+ :host :is(input#svLabPlayerVolumeRange,input#spatialWidth,input#carPosX,input#carPosY,input#carHPF,input#carLPF,input#carBassGain,#svGarageAcousticHost .sv-acoustic-field>input,#carLab .sv-acoustic-field>input)[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;margin-top:-4px;border:1px solid #fff9;border-radius:50%;background:linear-gradient(155deg,#fff,#b7c8dc);box-shadow:0 0 4px #a4e8ff55}
+ :host :is(input#svLabPlayerVolumeRange,input#spatialWidth,input#carPosX,input#carPosY,input#carHPF,input#carLPF,input#carBassGain,#svGarageAcousticHost .sv-acoustic-field>input,#carLab .sv-acoustic-field>input)[type=range]::-moz-range-track{height:7px;border:1px solid #a9bdd477;border-radius:999px;background:#263140}
+ :host :is(input#svLabPlayerVolumeRange,input#spatialWidth,input#carPosX,input#carPosY,input#carHPF,input#carLPF,input#carBassGain,#svGarageAcousticHost .sv-acoustic-field>input,#carLab .sv-acoustic-field>input)[type=range]::-moz-range-progress{height:7px;border-radius:999px;background:#68d9f4}
+ :host :is(input#svLabPlayerVolumeRange,input#spatialWidth,input#carPosX,input#carPosY,input#carHPF,input#carLPF,input#carBassGain,#svGarageAcousticHost .sv-acoustic-field>input,#carLab .sv-acoustic-field>input)[type=range]::-moz-range-thumb{width:14px;height:14px;border:1px solid #fff9;border-radius:50%;background:linear-gradient(155deg,#fff,#b7c8dc)}
+ :host :is(input#svLabPlayerVolumeRange,input#spatialWidth,input#carPosX,input#carPosY,input#carHPF,input#carLPF,input#carBassGain,#svGarageAcousticHost .sv-acoustic-field>input,#carLab .sv-acoustic-field>input)[type=range]:disabled{opacity:.42;cursor:default}
+ :host :is(input#svLabPlayerVolumeRange,input#spatialWidth,input#carPosX,input#carPosY,input#carHPF,input#carLPF,input#carBassGain,#svGarageAcousticHost .sv-acoustic-field>input,#carLab .sv-acoustic-field>input)[type=range]:focus-visible{outline:2px solid #a4e7ef;outline-offset:2px;border-radius:999px}
+   `;labRoot.append(signatureHeaders);
  // V120: align the line to the actual artwork edge across player widths.
  function alignLabSeekToArtwork(){
   const art=trackArtwork.getBoundingClientRect(),parent=progressGroup.offsetParent;
