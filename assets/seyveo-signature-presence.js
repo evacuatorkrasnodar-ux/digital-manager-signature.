@@ -1,4 +1,4 @@
-/* SEYVEO Signature V303 — material-matched jade sidewall, unchanged front faces. */
+/* SEYVEO Signature V304 — even jade sidewall, softer tip transitions, unchanged face geometry. */
 (()=>{
 'use strict';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -186,7 +186,7 @@ function signatureSmoothExtension(out,size,core){
 // after the original alpha and part geometry have been resolved. No alpha,
 // masks, paths, animation, glass, or jade colors are modified here.
 function signaturePlatinumFinish(out,size){
- // V301: neutral satin-platinum studio lighting. Only RGB on silver faces;
+ // V304: neutral satin-platinum studio lighting. Only RGB on silver faces;
  // no alpha, jade, glass, rim, vector contours or motion changes.
  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
   const i=(y*size+x)*4;
@@ -196,7 +196,7 @@ function signaturePlatinumFinish(out,size){
   const upper=Math.exp(-(((px-748)/139)**2+((py-365)/175)**2));
   const lower=Math.exp(-(((px-400)/110)**2+((py-875)/120)**2));
   const shoulder=Math.exp(-(((px-550)/115)**2+((py-505)/230)**2));
-  const highlight=15*Math.max(upper,lower);
+  const highlight=15*Math.max(upper,lower)+3.5*Math.exp(-(((px-815)/145)**2+((py-435)/170)**2));
   const contrast=clamp((lum-177)*.22,-16,13);
   const lowShade=Math.exp(-(((px-440)/140)**2+((py-1010)/85)**2));
   const delta=(contrast+highlight-5*shoulder-5*lowShade)*clamp((254-lum)/32,0,1);
@@ -302,7 +302,16 @@ function signatureBevelKnots(pts,fraction=1,maxWidth=9.2){
   const inward=(1-Math.hypot((p[0]-611)/394,(p[1]-630)/402))*398;
   const t=clamp((inward-7)/40,0,1),fade=t*t*(3-2*t);
   const local=Math.min(Math.hypot(p[0]-a[0],p[1]-a[1]),Math.hypot(p[0]-b[0],p[1]-b[1]));
-  const width=Math.min(maxWidth,local*.72)*fade*fraction;
+  // The stationary jade wall has a uniform physical width along the seam.
+  // Use a wider, smooth taper at the two tips rather than varying with knot spacing.
+  let width=Math.min(maxWidth,local*.72)*fade*fraction;
+  if(maxWidth>10){
+   const tip=clamp((inward-10)/60,0,1),tipFade=tip*tip*(3-2*tip);
+   const cap=local*.78;
+   const even=maxWidth*cap/Math.pow(Math.pow(maxWidth,6)+Math.pow(cap,6),1/6);
+   const bottom=clamp((p[1]-970)/63,0,1),lowerFade=1-.55*bottom*bottom*(3-2*bottom);
+   width=even*tipFade*lowerFade*fraction;
+  }
   return [p[0]+nx*width,p[1]+ny*width];
  });
 }
@@ -315,7 +324,7 @@ function signatureMorphFaces(level){
  const face=new Path2D(),bevel=new Path2D(),parts=[];
  for(let k=0;k<3;k++){
   const top=new Path2D(),side=new Path2D(),rounds=Array.from({length:8},()=>new Path2D());
-  const bevelWidth=k===0?13.5:9.2;
+  const bevelWidth=k===0?11.8:9.2;
   for(const pts of signatureVectorKnots[k]){
    const knots=moving&&k>0?pts.map(p=>signatureMorphPoint(p,signaturePressMesh.wings[k-1],level)):pts;
    top.addPath(signatureCurve(knots));
@@ -416,14 +425,15 @@ function signaturePaintMorph(x,level,wall){
   // material toward the shoulder. A repeated thin white stroke would read
   // as thread; these nested filled surfaces instead lift the whole bevel.
   const metal=k!==0;
-  shade.addColorStop(0,metal?'rgba(26,43,44,.26)':'rgba(10,36,32,.32)');
-  shade.addColorStop(.45,metal?'rgba(20,39,40,.38)':'rgba(8,29,26,.42)');
-  shade.addColorStop(1,metal?'rgba(12,30,31,.46)':'rgba(5,20,19,.52)');
+  shade.addColorStop(0,metal?'rgba(26,43,44,.26)':'rgba(23,51,46,.24)');
+  shade.addColorStop(.45,metal?'rgba(20,39,40,.38)':'rgba(14,39,35,.36)');
+  shade.addColorStop(.80,metal?'rgba(15,33,34,.43)':'rgba(10,31,28,.41)');
+  shade.addColorStop(1,metal?'rgba(12,30,31,.46)':'rgba(17,42,38,.27)');
   x.fillStyle=shade;x.fillRect(200,215,830,830);
   for(let j=0;j<rounds.length;j++){
    const t=(j+1)/rounds.length;
    // Reintroduce the unshaded metal gradually, not a contrasting white line.
-   const opacity=(metal?.12:.15)*Math.sin(t*Math.PI*.85)+.055;
+   const opacity=metal?.12*Math.sin(t*Math.PI*.85)+.055:.075+.11*t;
    x.save();x.clip(rounds[j],'nonzero');x.globalAlpha=opacity;
    signatureDrawMaterial(x,texture,scale);x.restore();
   }
@@ -886,7 +896,7 @@ function tick(t){
   const ctx=qualityContext(c);if(!ctx)continue;
   ctx.clearRect(0,0,size,size);
   if(!paint(ctx,size/2,size/2,size*252/512,scene))continue;
-  c.dataset.signaturePainted='1';c.dataset.signaturePixelSize=String(size);c.dataset.signatureBuild='303';
+  c.dataset.signaturePainted='1';c.dataset.signaturePixelSize=String(size);c.dataset.signatureBuild='304';
   if(['home','player'].includes(c.dataset.seyveoSignature))hdrPaint(c);
  }
  const cost=performance.now()-begin;renderCost=renderCost?renderCost*.9+cost*.1:cost;
