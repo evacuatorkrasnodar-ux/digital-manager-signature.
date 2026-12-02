@@ -16967,7 +16967,15 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  .sv-acoustic-quick-head strong{flex:1;min-width:0;font-size:13px}
  .sv-acoustic-quick-head button{width:44px}
  .sv-acoustic-quick-range{display:grid;grid-template-columns:1fr auto;gap:2px;font-size:12px}
- .sv-acoustic-quick-range input{grid-column:1/-1;width:100%;margin:0;accent-color:#7cdbe2;min-height:28px}
+ /* LIVE uses the same glass range material as the approved EQ and master dials. */
+ .sv-acoustic-quick-range input{grid-column:1/-1;width:100%;margin:0;border:0!important;box-shadow:none!important;cursor:pointer}
+ .sv-acoustic-quick-range input[type=range]{appearance:none!important;-webkit-appearance:none!important;background:transparent!important;height:24px!important;padding:0!important;min-height:24px!important}
+ .sv-acoustic-quick-range input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:999px;border:1px solid rgba(205,225,249,.42);background:linear-gradient(to right,#68d9f4 0%,#68d9f4 var(--acoustic-fill,0%),#263140 var(--acoustic-fill,0%),#263140 100%);box-shadow:inset 0 1px 2px #0007}
+ .sv-acoustic-quick-range input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;margin-top:-4px;border:1px solid #fff9;border-radius:50%;background:linear-gradient(155deg,#fff,#b7c8dc);box-shadow:0 0 4px #a4e8ff55}
+ .sv-acoustic-quick-range input[type=range]::-moz-range-track{height:7px;border:1px solid #a9bdd477;border-radius:999px;background:#263140}
+ .sv-acoustic-quick-range input[type=range]::-moz-range-progress{height:7px;border-radius:999px;background:#68d9f4}
+ .sv-acoustic-quick-range input[type=range]::-moz-range-thumb{width:14px;height:14px;border:1px solid #fff9;border-radius:50%;background:linear-gradient(155deg,#fff,#b7c8dc)}
+ .sv-acoustic-quick-range input[type=range]:focus-visible{outline:2px solid #a4e7ef;outline-offset:2px;border-radius:999px}
  .sv-acoustic-quick-note{font-size:10px;margin:0;color:var(--muted)}
  .sv-acoustic-quick-actions{justify-content:center}
  .sv-acoustic-quick-actions button{display:flex;align-items:center;gap:6px}
