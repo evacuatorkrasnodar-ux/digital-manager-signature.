@@ -11653,7 +11653,7 @@ function paintLogoOrb(x,cx,cy,r,phase,energy,reduced){
  // V269: never display the obsolete substitute while the real S loads.
  if(!signatureOriginal.complete||!signatureOriginal.naturalWidth)return;
  // Uniform transform of the entire original assembly: no mesh, no separate edge displacement.
- const breath=reduced?1:1-.025*signatureBreathLight;
+ const breath=reduced?1:1-.07*signatureBreathLight;
  x.save();x.translate(cx,cy);x.scale(breath*r/403*398/394,breath*r/403*398/402);x.translate(-611,-630);
  x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
  // The glass, highlights and original petals share the same outer envelope.
@@ -18216,7 +18216,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
  labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v271';
  document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v271';
- labBrand.title='Sound Lab · V273 · Original SEYVEO';
+ labBrand.title='Sound Lab · V274 · Original SEYVEO';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
