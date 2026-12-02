@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SEYVEO · Signature 3D R3</title>
+<title>SEYVEO · Signature 3D R4</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f0f8f6;background:#142e33}
 body{min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#426b70 0%,#284b52 55%,#142e33 100%);overflow-x:hidden}
@@ -19,7 +19,7 @@ button:active{transform:scale(.96)}button[aria-pressed=true]{background:#e5fff32
 footer{font-size:10px;letter-spacing:.14em;color:#b7d4d0;text-align:center}
 </style>
 </head>
-<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R3</span></header>
+<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R4</span></header>
 <div id="stage" aria-label="Трёхмерная Сэйви"></div><div id="status" role="status">Загрузка 3D-движка…</div>
 <nav><button id="breath" disabled>Дыхание</button><button id="rotate" disabled aria-pressed="false">Показать объём</button><button id="reset" disabled>Сброс</button></nav>
 <footer>THE INTELLIGENCE OF SOUND</footer></main>
@@ -30,83 +30,53 @@ const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 const breathButton=document.querySelector('#breath'),rotateButton=document.querySelector('#rotate'),resetButton=document.querySelector('#reset');
 try {
  const T=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
- const image=new Image();image.src='assets/seyveo-soundlab-original-petals.png?v=288';
- await new Promise((ok,no)=>{if(image.complete&&image.naturalWidth)ok();else{image.onload=ok;image.onerror=()=>no(Error('Не загружен исходный контур'))}});
- status.textContent='Построение независимых объёмных деталей…';
- const n=830,staging=document.createElement('canvas');staging.width=staging.height=n;
- const g=staging.getContext('2d',{willReadFrequently:true});g.drawImage(image,-200,-215,1254,1254);
- const src=g.getImageData(0,0,n,n).data;
- // Use the approved artwork only to recover silhouettes. No RGB texture is
- // projected onto the object; all visible shading comes from actual 3D meshes.
- const labels=new Int32Array(n*n),queue=new Int32Array(n*n),components=[];
- for(let i=0;i<labels.length;i++){const p=i*4;if(src[p+3]<128||src[p+1]-src[p]>20)labels[i]=-1}
- for(let i=0;i<labels.length;i++){
-  if(labels[i]!==0)continue;
-  const id=components.length+1;let head=0,tail=1,sx=0,sy=0;
-  labels[i]=id;queue[0]=i;
-  while(head<tail){
-   const q=queue[head++],x=q%n,y=Math.floor(q/n);sx+=x;sy+=y;
-   for(const k of [x?q-1:-1,x<n-1?q+1:-1,y?q-n:-1,y<n-1?q+n:-1]){
-    if(k>=0&&labels[k]===0){labels[k]=id;queue[tail++]=k}
-   }
-  }
-  components.push({id,count:tail,x:sx/tail,y:sy/tail});
- }
- const wings=components.sort((a,b)=>b.count-a.count).slice(0,2);
- if(wings.length!==2||wings[1].count<500)throw Error('Не удалось выделить два серебряных лепестка');
+ status.textContent='Построение точных сферических оболочек…';
  const mobile=matchMedia('(pointer:coarse)').matches;
- const segments=mobile?48:72,rowStep=mobile?4:3;
- // Recover the left/right boundaries of each horizontal cross-section.
- // Each of the approved three silhouettes is a single strip on every row.
+ const segments=mobile?42:64,rowStep=mobile?4:3;
+ const sphereX=611,sphereY=630,rx=394,ry=402;
+ const topY=sphereY-ry,bottomY=sphereY+ry,leftY=sphereY;
+ // Four independent smooth seam curves, sharing exact points on the
+ // spherical boundary. Coordinates retain the approved S proportions.
+ const curves=[
+ [[611,228],[576,248],[552,259],[514,285],[492,307],[470,341],[461,370],[460,402],[464,420],[476,445],[487,460],[508,480],[532,497],[567,515],[600,529],[702,565],[741,584],[764,598],[787,615],[819,646],[836,668],[855,701],[868,735],[876,788],[873,828],[861,871],[847,901],[818,943],[783,977],[753,998],[720,1015],[680,1027],[611,1032]],
+ [[611,228],[571,231],[536,243],[502,259],[480,272],[451,292],[414,327],[390,358],[376,385],[368,410],[365,444],[372,479],[388,510],[406,533],[437,563],[455,577],[500,605],[541,625],[641,665],[685,686],[707,699],[734,718],[753,736],[769,755],[786,784],[794,807],[799,830],[799,865],[793,894],[779,927],[766,947],[751,965],[720,993],[690,1012],[655,1027],[611,1032]],
+ [[217,630],[241,651],[259,674],[285,700],[323,728],[357,746],[405,763],[473,786],[557,810],[588,822],[620,838],[638,850],[665,874],[680,894],[691,916],[696,943],[695,958],[690,977],[679,996],[664,1012],[644,1025],[611,1032]],
+ [[217,630],[226,654],[240,696],[258,730],[289,770],[321,801],[344,819],[392,849],[446,873],[486,886],[543,909],[572,925],[591,939],[608,955],[625,982],[629,1008],[622,1027],[611,1032]]
+ ];
+ // Monotone cubic Hermite interpolation: no overshoot or raster stair steps.
+ function spline(points){
+  const n=points.length,d=[],m=[];
+  for(let i=0;i<n-1;i++)d.push((points[i+1][0]-points[i][0])/(points[i+1][1]-points[i][1]));
+  m[0]=d[0];m[n-1]=d[n-2];
+  for(let i=1;i<n-1;i++)m[i]=d[i-1]*d[i]<=0?0:2*d[i-1]*d[i]/(d[i-1]+d[i]);
+  return y=>{
+   let i=0;while(i<n-2&&points[i+1][1]<y)i++;
+   const a=points[i],b=points[i+1],h=b[1]-a[1],t=clamp((y-a[1])/h,0,1),t2=t*t,t3=t2*t;
+   return (2*t3-3*t2+1)*a[0]+(t3-2*t2+t)*h*m[i]+(-2*t3+3*t2)*b[0]+(t3-t2)*h*m[i+1];
+  };
+ }
+ const seams=curves.map(spline);
  function sectionRows(part){
-  const raw=[];
-  for(let y=0;y<n;y++){
-   let l=n,r=-1,start=-1,previous=-1,best=0;
-   // Reject isolated color fringes and keep the dominant continuous run.
-   for(let x=0;x<=n;x++){
-    const i=y*n+x,p=i*4;
-    const belongs=x<n&&(part===0?src[p+3]>=128&&src[p+1]-src[p]>20:labels[i]===wings[part-1].id);
-    if(belongs){
-     if(start<0)start=x;
-     previous=x;
-    }else if(start>=0&&x-previous>2){
-     const width=previous-start+1;
-     if(width>best){best=width;l=start;r=previous}
-     start=-1;
-    }
-   }
-   if(start>=0&&previous-start+1>best){l=start;r=previous}
-   if(r>=l)raw.push({y,l,r});
-  }
-  if(raw.length<20)throw Error('Недостаточно данных контура '+part);
-  while(raw.length>20&&raw[0].r-raw[0].l<2)raw.shift();
-  while(raw.length>20&&raw.at(-1).r-raw.at(-1).l<2)raw.pop();
-  const first=raw[0].y,last=raw.at(-1).y;
-  const filtered=raw.map((a,i)=>{
-   let l=0,r=0,w=0;
-   const radius=Math.min(5,i,raw.length-1-i);
-   for(let j=-radius;j<=radius;j++){const v=raw[i+j],k=radius+1-Math.abs(j);l+=v.l*k;r+=v.r*k;w+=k}
-   return {y:a.y,l:l/w,r:r/w};
-  });
-  const result=[];let k=0;
-  const count=Math.ceil((last-first)/rowStep);
-  for(let j=0;j<=count;j++){
-   const y=first+(last-first)*j/count;
-   while(k<filtered.length-2&&filtered[k+1].y<y)k++;
-   const a=filtered[k],b=filtered[k+1],f=clamp((y-a.y)/Math.max(1,b.y-a.y),0,1);
-   let l=a.l+(b.l-a.l)*f,r=a.r+(b.r-a.r)*f;
-   const tip=smooth(Math.min(y-first,last-y)/7),mid=(l+r)*.5,half=Math.max(.2,(r-l)*.5*tip);
-   result.push({y,l:mid-half+200,r:mid+half+200});
+  const first=part===2?leftY:topY,last=bottomY,count=Math.ceil((last-first)/rowStep),result=[];
+  for(let i=0;i<=count;i++){
+   // Cosine spacing concentrates vertices around the sharp tips.
+   const y=first+(last-first)*(.5-.5*Math.cos(Math.PI*i/count));
+   const span=rx*Math.sqrt(Math.max(0,1-((y-sphereY)/ry)**2)),lo=sphereX-span,hi=sphereX+span;
+   const a=clamp(seams[0](y),lo,hi),b=clamp(seams[1](y),lo,a);
+   const c=y<=leftY?lo:clamp(seams[2](y),lo,b),d=y<=leftY?lo:clamp(seams[3](y),lo,c);
+   const l=part===0?c:part===1?a:lo,r=part===0?b:part===1?hi:d;
+   // At the poles the two ends converge exactly; a subpixel strip avoids
+   // duplicate vertices without visible flat caps.
+   result.push({y:y-215,l:l-.0002,r:Math.max(l+.0004,r)});
   }
   return result;
  }
- const sphereX=611,sphereY=630,rx=394,ry=402;
  function morph(p,part,amount){
   if(!part||!amount)return p;
-  const w=wings[part-1],dx=411-w.x,dy=415-w.y,len=Math.hypot(dx,dy)||1;
+  const dx=part===1?-.82:.82,dy=part===1?-.22:.22;
   const inset=(1-Math.hypot((p[0]-sphereX)/rx,(p[1]-sphereY)/ry))*398;
   const weight=smooth((inset-12)/108)*18*amount;
-  return [p[0]+dx/len*weight,p[1]+dy/len*weight];
+  return [p[0]+dx*weight,p[1]+dy*weight];
  }
  function projected(p,radius,offset=0,nx=0,ny=0){
   let x=(p[0]-sphereX)/rx,y=-(p[1]-sphereY)/ry;
@@ -119,8 +89,8 @@ try {
   if(len>limit){x*=limit/len;y*=limit/len}
   // The radial wall depth tapers at the spherical perimeter, so the
   // three pointed ends join without protruding back faces.
-  const edge=smooth((Math.hypot(x,y)-.93)/.07);
-  const depth=1-(1-radius)*(1-.82*edge);
+  const edge=smooth((Math.hypot(x,y)-.91)/.09);
+  const depth=1-(1-radius)*(1-.90*edge);
   return [x*depth,y*depth,Math.sqrt(Math.max(.000001,1-x*x-y*y))*depth];
  }
  // Each part is a closed mesh: front curved shell, back curved shell and
@@ -151,7 +121,7 @@ try {
    for(const p of points)out.push(...projected(p,.932));
    for(let step=1;step<steps;step++){
     const t=step/steps,radius=1-.068*smooth(t);
-    const offset=.014*Math.sin(Math.PI*t);
+    const offset=.010*Math.sin(Math.PI*t);
     for(let j=0;j<L;j++){
      const p=points[ring[j]],a=points[ring[(j+L-2)%L]],b=points[ring[(j+2)%L]];
      const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1;
@@ -182,7 +152,7 @@ try {
  }
  const renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
  renderer.setClearColor(0x000000,0);renderer.outputColorSpace=T.SRGBColorSpace;
- renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.13;
+ renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;
  stage.append(renderer.domElement);
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1.105,1.105,1.105,-1.105,.1,20);camera.position.set(0,0,6);camera.lookAt(0,0,0);
  // Linear high-dynamic-range studio lighting baked into the reflection map.
@@ -190,11 +160,11 @@ try {
  // Smooth procedural linear HDR illumination, no rectangular reflection
  // boundaries or baked artwork. Continuous elliptical light lobes form
  // the broad diagonal satin highlight of the approved reference.
- const ew=256,eh=128,data=new Float32Array(ew*eh*4);
+ const ew=512,eh=256,data=new Float32Array(ew*eh*4);
  const lobes=[
-  {d:[.38,.67,.64],a:2.9,sx:15,sy:3.0,tilt:.65,rgb:[1,.99,.97]},
-  {d:[-.68,.28,.67],a:1.55,sx:7,sy:2.4,tilt:-.45,rgb:[.83,.98,1]},
-  {d:[-.46,-.72,.52],a:2.5,sx:13,sy:2.5,tilt:-.55,rgb:[1,.97,.94]},
+  {d:[.60,.55,.58],a:4.7,sx:26,sy:3.2,tilt:.65,rgb:[1,.99,.98]},
+  {d:[-.68,.28,.67],a:1.65,sx:15,sy:3.2,tilt:-.45,rgb:[.83,.98,1]},
+  {d:[-.46,-.72,.52],a:3.8,sx:23,sy:3.1,tilt:-.55,rgb:[1,.97,.94]},
   {d:[.88,-.35,.31],a:.85,sx:5,sy:2.4,tilt:.8,rgb:[.80,.94,1]}
  ].map(l=>{
   const d=new T.Vector3(...l.d).normalize();
@@ -202,9 +172,9 @@ try {
   return {...l,d,u,v};
  });
  for(let y=0;y<eh;y++)for(let x=0;x<ew;x++){
-  const phi=(x+.5)/ew*Math.PI*2-Math.PI,theta=(y+.5)/eh*Math.PI;
+  const phi=(x+.5)/ew*Math.PI*2-Math.PI,theta=(1-(y+.5)/eh)*Math.PI;
   const dir=new T.Vector3(Math.cos(phi)*Math.sin(theta),Math.cos(theta),Math.sin(phi)*Math.sin(theta));
-  const k=(y*ew+x)*4,base=.19+.13*(dir.y*.5+.5);
+  const k=(y*ew+x)*4,base=.075+.08*(dir.y*.5+.5);
   data[k]=base*.94;data[k+1]=base;data[k+2]=base*1.07;data[k+3]=1;
   for(const l of lobes){
    if(dir.dot(l.d)<=0)continue;
@@ -220,14 +190,14 @@ try {
  const pmrem=new T.PMREMGenerator(renderer),env=pmrem.fromEquirectangular(tex);
  scene.environment=env.texture;pmrem.dispose();tex.dispose();
  const group=new T.Group();scene.add(group);
- const silver=new T.MeshPhysicalMaterial({color:0xe1e5eb,metalness:.89,roughness:.29,clearcoat:.16,clearcoatRoughness:.27,envMapIntensity:1.2,side:T.DoubleSide});
- const jade=new T.MeshPhysicalMaterial({color:0x14554e,metalness:.52,roughness:.30,clearcoat:.30,clearcoatRoughness:.24,envMapIntensity:1.13,side:T.DoubleSide});
+ const silver=new T.MeshPhysicalMaterial({color:0xd9e1eb,metalness:.94,roughness:.23,clearcoat:.22,clearcoatRoughness:.21,envMapIntensity:1.15,side:T.DoubleSide});
+ const jade=new T.MeshPhysicalMaterial({color:0x06443f,metalness:.60,roughness:.25,clearcoat:.38,clearcoatRoughness:.21,envMapIntensity:1.06,side:T.DoubleSide});
  const glass=new T.MeshPhysicalMaterial({color:0x8acbbf,metalness:0,roughness:.24,transmission:.22,thickness:.25,ior:1.43,clearcoat:.45,clearcoatRoughness:.20,envMapIntensity:1.0,emissive:0x124b41,emissiveIntensity:.065});
- const inner=new T.Mesh(new T.SphereGeometry(.966, mobile?64:112,mobile?40:72),glass);inner.name='Recessed frosted glass sphere';group.add(inner);
+ const inner=new T.Mesh(new T.SphereGeometry(.974, mobile?64:112,mobile?40:72),glass);inner.name='Recessed frosted glass sphere';group.add(inner);
  const shells=[0,1,2].map(part=>{const mesh=new T.Mesh(build(part),part?silver:jade);mesh.name=part?'Platinum petal '+part:'Stationary jade S';group.add(mesh);return mesh});
  const fill=new T.HemisphereLight(0xe4faf7,0x263e42,.55);scene.add(fill);
  function light(color,intensity,x,y,z){const l=new T.DirectionalLight(color,intensity);l.position.set(x,y,z);scene.add(l)}
- light(0xfffcf6,1.25,-3,4,5);light(0xc9f9ee,.45,3,1,4);
+ light(0xfffcf6,.7,-3,4,5);light(0xc9f9ee,.35,3,1,4);
  let breathStart=-1,rotating=false,angle=0,last=0,fps=0,lastStatus=0,scale=1,slow=0,fast=0;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  function resize(){
@@ -255,7 +225,7 @@ try {
    if(fps<42){slow++;fast=0}else if(fps>56){fast++;slow=0}else{slow=fast=0}
    if(slow>=3&&scale>.66){scale=Math.max(.65,scale-.15);resize();slow=0}
    if(fast>=8&&scale<1){scale=Math.min(1,scale+.1);resize();fast=0}
-   status.textContent='R3 · WebGL · '+Math.round(fps)+' FPS · '+renderer.domElement.width+' px · SDR';
+   status.textContent='R4 · WebGL · '+Math.round(fps)+' FPS · '+renderer.domElement.width+' px · SDR';
    lastStatus=t;
   }
  }
