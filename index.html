@@ -11356,14 +11356,7 @@ function silverCurve(u,band){
 function silverShell(radius,dpr){
  const size=Math.max(128,Math.min(1024,Math.round(radius*2*dpr/.974))),face=document.createElement('canvas');
  face.width=face.height=size;const p=face.getContext('2d'),c=size/2,r=size*.487;
- const shade=p.createRadialGradient(c-r*.14,c-r*.12,0,c,c,r);
- // Translucent blue optical depth: the real background remains visible, without an opaque dark fill.
- shade.addColorStop(0,'rgba(0,20,53,.90)');shade.addColorStop(.40,'rgba(0,25,61,.87)');shade.addColorStop(.72,'rgba(0,30,70,.84)');shade.addColorStop(.91,'rgba(0,35,80,.79)');shade.addColorStop(1,'rgba(3,58,115,.45)');
- p.beginPath();p.arc(c,c,r,0,Math.PI*2);p.fillStyle=shade;p.fill();
- // Directional optical depth: dark upper hemisphere and blue lower return.
- const vertical=p.createLinearGradient(0,c-r,0,c+r);
- vertical.addColorStop(0,'rgba(0,8,28,.32)');vertical.addColorStop(.24,'rgba(0,12,35,.23)');vertical.addColorStop(.48,'rgba(0,20,45,0)');vertical.addColorStop(.65,'rgba(0,72,125,.09)');vertical.addColorStop(.84,'rgba(0,116,188,.25)');vertical.addColorStop(1,'rgba(0,125,205,.27)');
- p.fillStyle=vertical;p.fill();
+ // Clear glass: no solid or tinted interior fill. Only particles and optical highlights.
  const rows=clamp(Math.round(radius/6),24,38),bins=Array.from({length:12},()=>new Path2D());
  // Cached curved latitude rows make the rear and upper shell read as a continuous sphere.
  for(let j=1;j<rows;j++){
@@ -11618,8 +11611,8 @@ function paintOrb(data,t){
  // Draw the sharply resolved particles after the broad optical pass, then add narrow highlights.
  x.globalCompositeOperation='screen';
  pointGlow.forEach((path,k)=>{if(k>=2){const level=k/17;x.fillStyle='rgba(0,177,255,'+(.010+.095*Math.pow(level,1.65))+')';x.fill(path)}});
- bins.forEach((path,k)=>{const level=k/17,a=.085+.82*Math.pow(level,.88);const red=Math.round(62+125*level),green=Math.round(152+89*level);x.fillStyle='rgba('+red+','+green+',255,'+a+')';x.fill(path)});
- pointCore.forEach((path,k)=>{const level=k/17,a=.12+.86*Math.pow(level,.86);const red=Math.round(115+140*Math.pow(level,1.8)),green=Math.round(190+65*Math.pow(level,.75));x.fillStyle='rgba('+red+','+green+',255,'+a+')';x.fill(path)});
+ bins.forEach((path,k)=>{const level=k/17,a=.085+.82*Math.pow(level,.88);const green=Math.round(145+102*level);x.fillStyle='rgba(0,'+green+',255,'+a+')';x.fill(path)});
+ pointCore.forEach((path,k)=>{const level=k/17,a=.12+.86*Math.pow(level,.86);const red=Math.round(8+218*Math.pow(level,3.2)),green=Math.round(157+98*Math.pow(level,.75));x.fillStyle='rgba('+red+','+green+',255,'+a+')';x.fill(path)});
  for(const {path,ink,band} of sharpRidges){x.strokeStyle=ink;for(const [width,opacity] of [[.014,.34],[.0045,.73]]){x.lineWidth=Math.max(.65,r*width);x.globalAlpha=opacity*(band===3?.65:band===1?1:.9);x.stroke(path)}}
  x.globalAlpha=1;x.globalCompositeOperation='source-over';x.restore();
  // Fifth internal wave: a textured deep return, fading into the spherical rim.
@@ -18157,9 +18150,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v227';
- document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v227';
- labBrand.title='Sound Lab · V227 · Silver Matter Signature';
+ labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v226';
+ document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v226';
+ labBrand.title='Sound Lab · V226 · Silver Matter Signature';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
