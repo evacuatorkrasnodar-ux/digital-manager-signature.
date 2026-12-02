@@ -11314,6 +11314,34 @@ function drawCarSilk(x,cx,cy,r,data,t){
 }
 // Silver Matter V152: cyan optical caustics, raised lower curl and soft white wave cores.
 let silverMatterTime=0,silverMatterEnergy=0,silverMatterPhase=0,silverMatterShell=null,silverMatterMesh=null;
+// Five independent post-DSP frequency bands. The motion table is shared by particles and their luminous folds.
+const silverLiveRanges=[[2000,8000],[300,2000],[100,300],[8000,20000],[20,100]];
+const silverLiveLevel=new Float32Array(5),silverLivePulse=new Float32Array(5);
+const silverLiveWave=Array.from({length:5},()=>new Float32Array(257));
+const silverLiveTravel=[.115,.125,.145,.075,.105];
+let silverIdleTurn=0;
+function silverLiveUpdate(data,dt,reduced,phase){
+ const step=ac&&analyser?ac.sampleRate/analyser.fftSize:0;
+ const audible=!!(data?.f&&step>0&&Math.max(data.lp||0,data.rp||0)>.0005&&!reduced);
+ for(let band=0;band<5;band++){
+  let target=0;
+  if(audible){
+   const [lo,hi]=silverLiveRanges[band],first=Math.max(1,Math.ceil(lo/step)),last=Math.min(data.f.length-1,Math.ceil(hi/step)-1);
+   let peak=-100,power=0,count=0;
+   for(let k=first;k<=last;k++){const v=data.f[k];if(Number.isFinite(v)){peak=Math.max(peak,v);power+=Math.pow(10,v/10);count++}}
+   if(count){const mean=10*Math.log10(Math.max(1e-12,power/count));target=Math.pow(clamp((.72*peak+.28*mean+88)/70,0,1),.85)}
+  }
+  silverLivePulse[band]=reduced?0:silverLivePulse[band]+(Math.max(0,target-silverLiveLevel[band])-silverLivePulse[band])*(1-Math.exp(-dt/65));
+  silverLiveLevel[band]=reduced?0:silverLiveLevel[band]+(target-silverLiveLevel[band])*(1-Math.exp(-dt/(target>silverLiveLevel[band]?58:270)));
+  const idle=reduced?.017:(band===4?.021:.033);
+  const amplitude=idle+silverLiveTravel[band]*silverLiveLevel[band]+.055*silverLivePulse[band];
+  for(let n=0;n<=256;n++){const u=n/128-1;silverLiveWave[band][n]=Math.sin(phase+u*3.1+band*.8)*amplitude}
+ }
+}
+function silverLiveAt(u,band){
+ const q=clamp((u+1)*128,0,256),i=Math.min(255,Math.floor(q)),v=silverLiveWave[band];
+ return v[i]+(v[i+1]-v[i])*(q-i);
+}
 function silverNoise(i){const n=Math.sin(i*127.1+311.7)*43758.5453;return n-Math.floor(n)}
 const silverRidges=[
  [.10,-.19,-.29,-.36,-.43,-.51,-.61,-.69,-.74,-.70,-.48],
@@ -11352,7 +11380,7 @@ function silverShell(radius,dpr){
 }
 function silverRidge(u,band,phase,energy){
  const env=Math.sqrt(Math.max(0,1-u*u));
- return clamp(silverCurve(u,band)+Math.sin(phase+u*3.1+band*.8)*(.017+energy*.048),-.92,.92)*env;
+ return clamp(silverCurve(u,band)+silverLiveAt(u,band),-.92,.92)*env;
 }
 function paintOrb(data,t){
  const {x,w,h}=canvas('orb');x.clearRect(0,0,w,h);if(w<2||h<2)return;
@@ -11360,14 +11388,16 @@ function paintOrb(data,t){
  const reduced=svLabReduceMotion.matches,dt=silverMatterTime?clamp(t-silverMatterTime,0,100):16;silverMatterTime=t;
  const raw=data?clamp(Math.max(data.lp||0,data.rp||0),0,1):0;
  silverMatterEnergy=reduced?0:silverMatterEnergy+(raw-silverMatterEnergy)*(1-Math.exp(-dt/(raw>silverMatterEnergy?85:360)));
- if(!reduced)silverMatterPhase=(silverMatterPhase+dt*(.00032+silverMatterEnergy*.00042))%(Math.PI*2);
+ if(!reduced){silverMatterPhase=(silverMatterPhase+dt*(.00078+silverMatterEnergy*.00070))%(Math.PI*2);silverIdleTurn=(silverIdleTurn+dt*.00042)%(Math.PI*2)}
  const phase=reduced?0:silverMatterPhase,energy=silverMatterEnergy;
+ silverLiveUpdate(data,dt,reduced,phase);
+ const innerTurn=reduced?0:Math.sin(silverIdleTurn)*(.075+.018*energy);
  paintLabMusicRings(x,cx,cy,r,energy);
  const key=Math.round(r*2*dpr);
  if(!silverMatterShell||Math.abs(silverMatterShell.key-key)>4)silverMatterShell={key,face:silverShell(r,dpr)};
  x.save();x.translate(cx,cy);x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';const side=r*2/.974;x.drawImage(silverMatterShell.face,-side/2,-side/2,side,side);
  x.beginPath();x.arc(0,0,r,0,Math.PI*2);x.clip();
- x.save();
+ x.save();x.rotate(innerTurn);
  const compact=w<420||(navigator.hardwareConcurrency||8)<=4,cols=compact?68:91,rows=compact?15:21;
  if(!silverMatterMesh||silverMatterMesh.cols!==cols){
   const sheets=[];
@@ -11386,8 +11416,8 @@ function paintOrb(data,t){
  for(const sheet of silverMatterMesh.sheets){
   const {band,v,points}=sheet,sv=Math.sin(v*Math.PI),q=v*(.72+.28*v);
   for(const p of points){
-   const {u,env,theta,noise,drift}=p,amp=.017+energy*.048;
-   const wave=(i)=>Math.sin(phase+u*3.1+i*.8)*amp;
+   const {u,env,theta,noise,drift}=p;
+   const wave=(i)=>silverLiveAt(u,i);
    const upper=p.a+wave(0),mid=p.b+wave(1),lower=p.c+wave(2),rear=p.d+wave(3);
    const start=band===0?rear:band===1?upper:band===2?mid:band===3?lower:rear;
    const end=band===0?upper:band===1?mid:band===2?lower:band===3?(.985-.025*Math.sin(u*2.7+.3)):-.995;
@@ -11450,7 +11480,7 @@ function paintOrb(data,t){
  x.globalAlpha=1;x.globalCompositeOperation='source-over';x.restore();
  // Fifth internal wave: a textured deep return, fading into the spherical rim.
  const horizon=new Path2D();
- const floorY=u=>Math.sqrt(Math.max(0,1-u*u))*(.965-.79*Math.exp(-Math.pow((u+1)/.75,2))-.055*Math.pow(Math.max(0,u),2)+.006*Math.sin(phase+u*3.1)*(1+energy));
+ const floorY=u=>Math.sqrt(Math.max(0,1-u*u))*(.965-.79*Math.exp(-Math.pow((u+1)/.75,2))-.055*Math.pow(Math.max(0,u),2)+silverLiveAt(u,4));
  for(let j=0;j<=140;j++){
   const u=-.995+1.925*j/140,y=floorY(u);
   if(j)horizon.lineTo(u*r,y*r);else horizon.moveTo(u*r,y*r);
@@ -11463,7 +11493,7 @@ function paintOrb(data,t){
  floorInk.addColorStop(.64,'rgba(231,252,255,.98)');
  floorInk.addColorStop(.78,'rgba(158,224,253,.30)');
  floorInk.addColorStop(1,'rgba(125,194,228,0)');
- x.save();x.globalCompositeOperation='screen';x.strokeStyle=floorInk;x.lineCap='round';x.lineJoin='round';
+ x.save();x.rotate(innerTurn);x.globalCompositeOperation='screen';x.strokeStyle=floorInk;x.lineCap='round';x.lineJoin='round';
  for(const [width,opacity] of [[.060,.065],[.026,.22],[.009,.53],[.0035,.84]]){
   x.lineWidth=Math.max(.5,r*width);x.globalAlpha=opacity;x.stroke(horizon);
  }
@@ -17980,9 +18010,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v232';
- document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v232';
- labBrand.title='Sound Lab · V232 · Silver Matter V152 restore';
+ labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v233';
+ document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v233';
+ labBrand.title='Sound Lab · V233 · Silver Matter Live';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
