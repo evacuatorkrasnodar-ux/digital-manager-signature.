@@ -11379,7 +11379,7 @@ function signatureLightAt(track,t){
 }
 // V243: optical edge polish and subtle platinum reflection; fixed original silhouette.
 let signatureGlassOptics=null,signaturePolishedPetals=null;
-// V246: one smooth inner glass sphere, behind the original solid shell.
+// V247: sculptural inner sphere, with softly lit, material-matched recessed walls.
 const signatureInnerSphere=new Path2D();
 signatureInnerSphere.ellipse(611,630,388,396,0,0,Math.PI*2);
 let signatureRecessWall=null;
@@ -11389,16 +11389,23 @@ function signatureGlassSurface(){
  const g=layer.getContext('2d');g.translate(-200,-215);
  g.save();g.clip(signatureInnerSphere);
  // Continuous spherical lighting across both openings, never a raised glass ribbon.
- const glass=g.createRadialGradient(479,410,28,611,630,440);
- glass.addColorStop(0,'#d0e9df');glass.addColorStop(.28,'#bddbd0');
- glass.addColorStop(.58,'#a0c5ba');glass.addColorStop(.82,'#79a69c');
- glass.addColorStop(1,'#476f68');
+ const glass=g.createRadialGradient(455,382,24,611,630,445);
+ glass.addColorStop(0,'#d4eae1');glass.addColorStop(.26,'#c0ddd2');
+ glass.addColorStop(.56,'#a1c9bd');glass.addColorStop(.82,'#76a79b');
+ glass.addColorStop(1,'#527d73');
  g.fillStyle=glass;g.fillRect(200,215,830,830);
- const reflection=g.createRadialGradient(437,386,0,437,386,285);
- reflection.addColorStop(0,'rgba(250,255,252,.20)');
- reflection.addColorStop(.46,'rgba(250,255,252,.07)');
+ // One broad studio reflection projected across the inner sphere, not along its seams.
+ g.save();g.translate(476,405);g.rotate(-.43);g.scale(172,255);
+ const reflection=g.createRadialGradient(0,0,0,0,0,1);
+ reflection.addColorStop(0,'rgba(250,255,252,.27)');
+ reflection.addColorStop(.48,'rgba(250,255,252,.12)');
  reflection.addColorStop(1,'rgba(250,255,252,0)');
- g.fillStyle=reflection;g.fillRect(200,215,830,830);g.restore();
+ g.fillStyle=reflection;g.fillRect(-1,-1,2,2);g.restore();
+ // Spherical falloff gives the glass curvature beneath both apertures.
+ g.save();g.translate(611,630);g.scale(388,396);
+ const falloff=g.createRadialGradient(0,0,.62,0,0,1);
+ falloff.addColorStop(0,'rgba(25,70,62,0)');falloff.addColorStop(.70,'rgba(25,70,62,.045)');falloff.addColorStop(1,'rgba(25,70,62,.19)');
+ g.fillStyle=falloff;g.fillRect(-1,-1,2,2);g.restore();g.restore();
  signatureGlassOptics=layer;return layer;
 }
 function signatureRecessSurface(){
@@ -11409,22 +11416,22 @@ function signatureRecessSurface(){
  // behind its front face to create genuine visible inner sidewalls.
  const edge=make(),e=edge.getContext('2d');
  for(let i=0;i<32;i++){
-  const t=i*Math.PI/16;e.drawImage(src,Math.cos(t)*8,Math.sin(t)*8);
+  const t=i*Math.PI/16;e.drawImage(src,Math.cos(t)*6,Math.sin(t)*6+1);
  }
  e.drawImage(src,0,0);
  e.globalCompositeOperation='source-atop';
- e.fillStyle='rgba(12,33,32,.48)';e.fillRect(0,0,830,830);
+ e.fillStyle='rgba(22,51,46,.30)';e.fillRect(0,0,830,830);
  const shadow=make(),sh=shadow.getContext('2d');
- sh.shadowColor='rgba(11,31,30,.50)';sh.shadowBlur=13;sh.shadowOffsetY=3;
+ sh.shadowColor='rgba(11,31,30,.30)';sh.shadowBlur=8;sh.shadowOffsetY=2;
  sh.drawImage(edge,0,0);
  w.drawImage(shadow,0,0);w.drawImage(edge,0,0);
  // A shallower, lighter lip follows the original jade/platinum surfaces.
  const lip=make(),l=lip.getContext('2d');
  for(let i=0;i<24;i++){
-  const t=i*Math.PI/12;l.drawImage(src,Math.cos(t)*3.2,Math.sin(t)*3.2);
+  const t=i*Math.PI/12;l.drawImage(src,Math.cos(t)*2.5,Math.sin(t)*2.5);
  }
  l.drawImage(src,0,0);l.globalCompositeOperation='source-atop';
- l.fillStyle='rgba(14,32,31,.18)';l.fillRect(0,0,830,830);
+ l.fillStyle='rgba(14,32,31,.10)';l.fillRect(0,0,830,830);
  w.drawImage(lip,0,0);
  // Retain sidewalls only over the inner sphere, never outside the shell silhouette.
  w.globalCompositeOperation='destination-in';w.save();w.translate(-200,-215);
@@ -18089,9 +18096,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v246';
- document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v246';
- labBrand.title='Sound Lab · V246 · Original SEYVEO';
+ labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v247';
+ document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v247';
+ labBrand.title='Sound Lab · V247 · Original SEYVEO';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
