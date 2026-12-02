@@ -12884,7 +12884,7 @@ function syncIntelligence(message){
  $('intelligencePersonal').disabled=on||!rec;const pref=$('intelligencePersonal').closest('label');if(pref)pref.hidden=!rec;if(!rec&&!on)$('intelligencePersonal').checked=false;
  $('intelligenceBadge').textContent='';$('intelligenceBadge').hidden=true;
  $('intelligenceState').textContent=message||(!on?'Сэйви настроит музыку под вас.':bypass?'Сравнение с оригиналом · авто на паузе':playing?(protectionAttenuation()>0?'Сэйви · приоритет защиты':'Сэйви настраивает звук'):'Сэйви · ожидает музыку');
- const active=on&&!bypass,cut=liveBase?Math.max(0,...values.map((v,i)=>liveBase[i]-v)):0,peak=Math.max(0,...resonanceTracks.map((_,i)=>resonanceCut(i)));
+ const active=on&&!bypass,cut=liveBase?Math.max(0,...values.map((v,i)=>liveBase[i]-v),...(studio31Enabled&&studio31Live?studio31Live.map(b=>-b.gain):[])):0,peak=Math.max(0,...resonanceTracks.map((_,i)=>resonanceCut(i)));
  const db=v=>(v<.05?'':'−')+v.toFixed(1).replace('.',',')+' дБ';
  intelligenceModules[0].textContent=active?db(cut):'—';intelligenceModules[1].textContent=active?Math.round(spatialEffective*100)+'%':'—';intelligenceModules[2].textContent=active?db(peak):'—';
  $('intelligenceDetail').textContent=on?(bypass?'Автонастройка на паузе':intelligenceSnapshot?.personal?'Учитываю ваш характер звука':'Автоматическая настройка'+(engineerCrossoverManaged()?' · кроссовер':'')):'';$('intelligenceDetail').hidden=!on;$('intelligenceModules').hidden=!on;
@@ -19431,6 +19431,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  studio31Ui={sync(){
   const enabled=studio31Enabled,off=locked()||!!voiceComparison||!!tastePreview;
   studioPanel.hidden=!enabled;eqSection.dataset.studio31=String(enabled);
+  // Hide only the shared ten-band control surface, not the underlying ten filters.
+  const signatureBands=$('bands');if(signatureBands.hidden!==enabled)signatureBands.hidden=enabled;
   for(const [i,b] of modeButtons.entries()){b.setAttribute('aria-pressed',String(enabled===(i===1)));b.disabled=off}
   const meta=enabled?'31 полоса · 20 Гц – 20 кГц':'10 полос · общий EQ';if(eqMeta.textContent!==meta)eqMeta.textContent=meta;
   if(!enabled)return;
@@ -19445,7 +19447,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-studio31-selector{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;padding:3px;border:1px solid var(--sv-signature-tile-edge);border-radius:999px;background:var(--sv-signature-tile);margin:2px 0 5px}
  :host .sv-studio31-selector>button{min-width:0!important;min-height:44px!important;border-radius:999px!important;padding:3px 4px!important;border:0!important;box-shadow:none!important;background:transparent!important;color:var(--ink)!important;font-size:12px!important;white-space:nowrap}
  :host .sv-studio31-selector>button[aria-pressed=true]{background:rgba(195,229,245,.14)!important;box-shadow:inset 0 2px 5px rgba(0,9,20,.30),inset 0 -1px 1px rgba(232,249,255,.15)!important;color:#d9f6fc!important}
- :host .sv-studio31-panel[hidden],:host section.eq[data-studio31=true]>#bands{display:none!important}
+ :host .sv-studio31-panel[hidden],:host .sv-lab-responsive .sv-lab-column section.eq[data-studio31=true]>#bands[hidden]{display:none!important}
  :host .sv-studio31-panel{display:grid!important;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;padding:7px 0}
  :host .sv-studio31-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(47px,1fr));gap:4px;min-width:0}
  :host .sv-studio31-grid>button{display:grid!important;grid-template-rows:auto 8px auto;align-content:center;gap:4px;min-width:0!important;min-height:44px!important;padding:5px 3px!important;border:1px solid var(--sv-signature-tile-edge)!important;border-radius:13px!important;background:var(--sv-signature-tile)!important;color:var(--ink)!important;box-shadow:none!important;font-size:10px!important;font-variant-numeric:tabular-nums}
