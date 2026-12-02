@@ -11312,7 +11312,7 @@ function drawCarSilk(x,cx,cy,r,data,t){
   try{carSilkRenderer?.dispose()}catch{}carSilkRenderer=null;carSilkFailed=true;return false;
  }
 }
-// Silver Matter V165: resolved cyan particle lattice and localized electric-blue caustics.
+// Silver Matter V166: coherent surface-locked particle lattice; no loose interior dots.
 let silverMatterTime=0,silverMatterEnergy=0,silverMatterPhase=0,silverMatterShell=null,silverMatterMesh=null;
 function silverNoise(i){const n=Math.sin(i*127.1+311.7)*43758.5453;return n-Math.floor(n)}
 const silverRidges=[
@@ -11339,8 +11339,9 @@ function silverShell(radius,dpr){
   for(let i=0;i<cols;i++){
    const k=j*181+i,a=(i+(j%2)*.5)*2*Math.PI/cols,xx=q*Math.cos(a),zz=q*Math.sin(a),front=zz>0;
    const tilt=.18,sy=y*Math.cos(tilt)-zz*Math.sin(tilt),z=y*Math.sin(tilt)+zz*Math.cos(tilt),edge=Math.pow(1-Math.abs(z),1.85);
-   const upper=Math.exp(-Math.pow((sy+.65)/.43,2)),lower=Math.exp(-Math.pow((sy-.80)/.28,2));
-   const alpha=(front?.075:.012)+edge*(front?.36:.06)+upper*(front?.29:.035)+lower*.12;
+   // The glass carries only a faint rim texture; the moving silk owns the interior particles.
+   if(xx*xx+sy*sy<.94*.94)continue;
+   const alpha=(front?.035:.008)+edge*(front?.15:.035);
    const b=clamp(Math.round(alpha*24),0,11),d=clamp(radius/77,1.05,3.8)*dpr*(.82+.30*silverNoise(k))*(front?1:.66);
    bins[b].moveTo(c+xx*r+d/2,c+sy*r);bins[b].arc(c+xx*r,c+sy*r,d/2,0,Math.PI*2);
   }
@@ -11375,8 +11376,8 @@ function paintOrb(data,t){
    const v=(j+.5)/rows,points=[];
    for(let i=0;i<cols;i++){
     const k=band*cols*rows+j*cols+i;
-    const u=-1+2*(i+.28+.43*(j%2)+(silverNoise(k+17)-.5)*.36)/cols,env=Math.sqrt(Math.max(0,1-u*u));
-    points.push({u,env,theta:Math.asin(u),a:silverCurve(u,0),b:silverCurve(u,1),c:silverCurve(u,2),d:silverCurve(u,3),noise:silverNoise(k+331),drift:silverNoise(k+91)-.5});
+    const u=-1+2*(i+.5)/cols,env=Math.sqrt(Math.max(0,1-u*u));
+    points.push({u,env,theta:Math.asin(u),noise:silverNoise(k+331)});
    }
    sheets.push({band,v,points});
   }
@@ -11384,19 +11385,20 @@ function paintOrb(data,t){
  }
  const bins=Array.from({length:18},()=>new Path2D());
  for(const sheet of silverMatterMesh.sheets){
-  const {band,v,points}=sheet,sv=Math.sin(v*Math.PI),q=v*(.72+.28*v);
+  const {band,v,points}=sheet,sv=Math.sin(v*Math.PI);
   for(const p of points){
-   const {u,env,theta,noise,drift}=p,amp=.017+energy*.048;
-   const wave=(i)=>Math.sin(phase+u*3.1+i*.8)*amp;
-   const upper=p.a+wave(0),mid=p.b+wave(1),lower=p.c+wave(2),rear=p.d+wave(3);
-   const start=band===0?rear:band===1?upper:band===2?mid:band===3?lower:rear;
-   const end=band===0?upper:band===1?mid:band===2?lower:band===3?(.985-.025*Math.sin(u*2.7+.3)):-.995;
-   const fold=sv*Math.sin(u*2.9+band*.83)*(band===2?.34:band===3?.19:.14);
-   const latitude=clamp(start+(end-start)*q+fold+drift*.012,-.998,.998);
-   // Angular shear gives rows natural perspective without clipping or bunching at the sphere rim.
-   const shear=band===0?(-.17+.12*u):band===1?(.17+.16*u):band===2?(.36+.21*u):band===3?(-.28+.18*u):(-.12+.09*u);
+   const {env,theta,noise}=p;
+   // The UV lattice follows each animated fold. Evaluate its boundaries at the
+   // projected x, so shear cannot detach particles from the visible ridge.
+   const shear=band===0?(-.17+.12*p.u):band===1?(.17+.16*p.u):band===2?(.36+.21*p.u):band===3?(-.28+.18*p.u):(-.12+.09*p.u);
    const angle=clamp(theta+sv*env*shear,-Math.PI/2,Math.PI/2);
-   const projX=Math.sin(angle),projEnv=Math.cos(angle),yy=latitude*projEnv;
+   const projX=Math.sin(angle),projEnv=Math.cos(angle),u=projX;
+   const upper=silverRidge(u,0,phase,energy),mid=silverRidge(u,1,phase,energy),lower=silverRidge(u,2,phase,energy),rear=silverRidge(u,3,phase,energy);
+   const bottom=projEnv*(.965-.83*Math.exp(-Math.pow((u+1)/.66,2))-.048*Math.pow(Math.max(0,u),2)+.006*Math.sin(phase+u*3.1)*(1+energy));
+   const start=band===0?rear:band===1?upper:band===2?mid:band===3?lower:rear;
+   const end=band===0?upper:band===1?mid:band===2?lower:band===3?bottom:-.995*projEnv;
+   const q=clamp(v+v*(1-v)*(.34*Math.sin(u*2.9+band*.83)-.18),0,1);
+   const yy=start+(end-start)*q,latitude=clamp(yy/Math.max(.0001,projEnv),-.998,.998);
    const depth=projEnv*Math.sqrt(Math.max(0,1-latitude*latitude))*(band===1?.92:band===2?1:band===3?.65:-.75)*Math.cos(v*Math.PI*.48);
    const px=projX*r,py=yy*r;
    const crest=Math.exp(-v*4.1),fade=Math.pow(1-v,.33);
@@ -17981,9 +17983,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v165';
- document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v165';
- labBrand.title='Sound Lab · V165 · Silver Matter Signature';
+ labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v166';
+ document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v166';
+ labBrand.title='Sound Lab · V166 · Silver Matter Signature';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
