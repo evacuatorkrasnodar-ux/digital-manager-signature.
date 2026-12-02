@@ -11175,7 +11175,7 @@ function paintLabMusicRings(x,cx,cy,r,energy=0){
   svg.setAttribute('viewBox','-112 -112 224 224');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');
   svg.setAttribute('class','sv-lab-music-orbits');
   Object.assign(svg.style,{position:'absolute',display:'block',pointerEvents:'none',overflow:'visible',zIndex:'0',transform:'translate(-50%,-50%)',margin:'0',padding:'0',background:'none'});
-  svg.innerHTML='<defs><radialGradient id="svLabMusicOrbitInk" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="115"><stop offset="0" stop-color="#D4F5ED" stop-opacity=".85"/><stop offset=".65" stop-color="#D4F5ED" stop-opacity=".75"/><stop offset="1" stop-color="#E3D8F3" stop-opacity=".40"/></radialGradient></defs><g fill="none" stroke="url(#svLabMusicOrbitInk)" stroke-width=".55"><ellipse rx="75" ry="85" transform="rotate(-35)" opacity=".82"/><ellipse rx="83" ry="93" transform="rotate(-35)" opacity=".55"/><ellipse rx="99" ry="109" transform="rotate(-35)" opacity=".36"/></g>';
+  svg.innerHTML='<defs><radialGradient id="svLabMusicOrbitInk" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="115"><stop offset="0" stop-color="#D4F5ED" stop-opacity=".85"/><stop offset=".65" stop-color="#D4F5ED" stop-opacity=".75"/><stop offset="1" stop-color="#E3D8F3" stop-opacity=".40"/></radialGradient></defs><g fill="none" stroke="url(#svLabMusicOrbitInk)" stroke-width=".55"><ellipse rx="75" ry="85" transform="rotate(-35)" opacity=".82"/><ellipse rx="83" ry="93" transform="rotate(-35)" opacity=".55"/></g>';
   canvas.before(svg);canvas.style.position='relative';canvas.style.zIndex='1';
   labMusicOrbitLayer=svg;labMusicOrbitGeometry='';
  }
