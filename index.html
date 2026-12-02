@@ -14735,7 +14735,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
     if(c){current.push(c);created.push(c)}
    }
    if(!created.length)return;
-   saveAcoustics();syncLiveGaragePoints();chooseAcoustic(created[0].id);acousticStatus.textContent='Добавлено: '+created.length;garageStageWrap.scrollIntoView({block:'nearest',behavior:'smooth'});
+   saveAcoustics();root.open=false;acousticSelected=created[0].id;acousticDetail=false;syncLiveGaragePoints();renderAcousticEditor();acousticStatus.textContent='Добавлено: '+created.length+' · '+acousticNotice;
   }
   function showSuggestion(type){
    selected=type;for(const b of grid.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.kind===type));
@@ -14759,6 +14759,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   if(!acousticDetail||!c){
   if(acousticTab==='components'){
    renderAcousticAdd(acousticBody,items);
+   const heading=document.createElement('div');heading.className='sv-acoustic-inventory-heading';const label=document.createElement('strong'),count=document.createElement('span');label.textContent='Установленное оборудование';count.textContent=String(items.length);heading.append(label,count);acousticBody.append(heading);
   }
   const list=document.createElement('div');list.className='sv-acoustic-list';
   for(const item of items){const b=acousticButton('',()=>{acousticSelected=item.id;acousticDetail=true;acousticExpandedFields.clear();syncLiveGaragePoints();renderAcousticEditor()});b.className='sv-acoustic-item';b.setAttribute('aria-pressed',String(item.id===acousticSelected));const a=document.createElement('span'),sub=document.createElement('small'),label=document.createElement('strong');a.className='sv-acoustic-item-label';label.textContent=item.name||item.type;sub.textContent=acousticTab==='connections'&&!acousticHardware(item)?[item.amp?'Усилитель ✓':'',item.dsp?'DSP ✓':''].filter(Boolean).join(' · ')||'Не указано':item.type+(acousticHardware(item)?'':' · '+item.channel);a.append(label,sub);b.innerHTML=labPlayerIcon(acousticAddIcons[item.type]);b.append(a);b.insertAdjacentHTML('beforeend',labPlayerIcon('<path d="m9 6 6 6-6 6"/>'));list.append(b)}
@@ -18862,6 +18863,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host :is(input#svLabPlayerVolumeRange,input#spatialWidth,input#carPosX,input#carPosY,input#carHPF,input#carLPF,input#carBassGain,#svGarageAcousticHost .sv-acoustic-field>input,#carLab .sv-acoustic-field>input)[type=range]:focus-visible{outline:2px solid #a4e7ef;outline-offset:2px;border-radius:999px}
 
  /* Acoustic hierarchy and dock audit: shared existing controls, no new DSP graph. */
+ :host :is(#carLab,#svGarageAcousticHost) .sv-acoustic-inventory-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 0;padding:8px 5px 3px;color:var(--muted);font-size:11px;line-height:1.3}
+ :host :is(#carLab,#svGarageAcousticHost) .sv-acoustic-inventory-heading strong{font-weight:550;min-width:0}
+ :host :is(#carLab,#svGarageAcousticHost) .sv-acoustic-inventory-heading span{font-variant-numeric:tabular-nums;flex:none}
  :host main:not([data-environment="car"]) .sv-car-saved-profile{display:none!important}
  :host .sv-car-saved-profile{border-top:1px solid var(--edge)!important}
  :host :is(#carLab,#svGarageAcousticHost) .sv-acoustic-editor{gap:4px!important}
