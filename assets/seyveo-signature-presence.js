@@ -1,4 +1,4 @@
-/* SEYVEO Signature V301 — satin platinum optical finish, geometry locked. */
+/* SEYVEO Signature V302 — sculpted jade bevel and satin platinum, locked face geometry. */
 (()=>{
 'use strict';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -196,9 +196,10 @@ function signaturePlatinumFinish(out,size){
   const upper=Math.exp(-(((px-748)/139)**2+((py-365)/175)**2));
   const lower=Math.exp(-(((px-400)/110)**2+((py-875)/120)**2));
   const shoulder=Math.exp(-(((px-550)/115)**2+((py-505)/230)**2));
-  const highlight=10*Math.max(upper,lower);
-  const contrast=clamp((lum-177)*.17,-12,10);
-  const delta=(contrast+highlight-3.2*shoulder)*clamp((254-lum)/32,0,1);
+  const highlight=15*Math.max(upper,lower);
+  const contrast=clamp((lum-177)*.22,-16,13);
+  const lowShade=Math.exp(-(((px-440)/140)**2+((py-1010)/85)**2));
+  const delta=(contrast+highlight-5*shoulder-5*lowShade)*clamp((254-lum)/32,0,1);
   // Neutral luminance adjustment with soft rolloff, retaining the original hue.
   for(let c=0;c<3;c++)out[i+c]=clamp(out[i+c]+delta,0,255);
  }
@@ -290,7 +291,7 @@ function signatureMorphPoint(p,w,level){
 // Build a real filled sidewall from the same cubic contour as the top face.
 // A bounded outward normal makes the rim a surface, not a second line.
 // At the outer circumference it tapers to zero, retaining the pinned tips.
-function signatureBevelKnots(pts,fraction=1){
+function signatureBevelKnots(pts,fraction=1,maxWidth=9.2){
  let area=0;const n=pts.length;
  for(let i=0;i<n;i++){const p=pts[i],q=pts[(i+1)%n];area+=p[0]*q[1]-q[0]*p[1]}
  const sign=area>=0?1:-1;
@@ -301,7 +302,7 @@ function signatureBevelKnots(pts,fraction=1){
   const inward=(1-Math.hypot((p[0]-611)/394,(p[1]-630)/402))*398;
   const t=clamp((inward-7)/40,0,1),fade=t*t*(3-2*t);
   const local=Math.min(Math.hypot(p[0]-a[0],p[1]-a[1]),Math.hypot(p[0]-b[0],p[1]-b[1]));
-  const width=Math.min(9.2,local*.72)*fade*fraction;
+  const width=Math.min(maxWidth,local*.72)*fade*fraction;
   return [p[0]+nx*width,p[1]+ny*width];
  });
 }
@@ -313,14 +314,16 @@ function signatureMorphFaces(level){
  if(!moving&&signatureIdleFaces)return signatureIdleFaces;
  const face=new Path2D(),bevel=new Path2D(),parts=[];
  for(let k=0;k<3;k++){
-  const top=new Path2D(),side=new Path2D(),rounds=Array.from({length:8},()=>new Path2D());
+  const top=new Path2D(),side=new Path2D(),rounds=Array.from({length:8},()=>new Path2D()),shoulders=k===0?Array.from({length:5},()=>new Path2D()):[];
+  const bevelWidth=k===0?14.0:9.2;
   for(const pts of signatureVectorKnots[k]){
    const knots=moving&&k>0?pts.map(p=>signatureMorphPoint(p,signaturePressMesh.wings[k-1],level)):pts;
    top.addPath(signatureCurve(knots));
-   side.addPath(signatureCurve(signatureBevelKnots(knots)));
-   for(let j=0;j<rounds.length;j++)rounds[j].addPath(signatureCurve(signatureBevelKnots(knots,(rounds.length-j)/(rounds.length+1))));
+   side.addPath(signatureCurve(signatureBevelKnots(knots,1,bevelWidth)));
+   for(let j=0;j<rounds.length;j++)rounds[j].addPath(signatureCurve(signatureBevelKnots(knots,(rounds.length-j)/(rounds.length+1),bevelWidth)));
+   for(let j=0;j<shoulders.length;j++)shoulders[j].addPath(signatureCurve(signatureBevelKnots(knots,-(shoulders.length-j)/shoulders.length,6.4)));
   }
-  face.addPath(top);bevel.addPath(side);parts.push({top,side,rounds,k});
+  face.addPath(top);bevel.addPath(side);parts.push({top,side,rounds,shoulders,k});
  }
  const result={face,bevel,parts};
  if(!moving)signatureIdleFaces=result;
@@ -414,9 +417,9 @@ function signaturePaintMorph(x,level,wall){
   // material toward the shoulder. A repeated thin white stroke would read
   // as thread; these nested filled surfaces instead lift the whole bevel.
   const metal=k!==0;
-  shade.addColorStop(0,metal?'rgba(26,43,44,.26)':'rgba(24,52,48,.15)');
-  shade.addColorStop(.45,metal?'rgba(20,39,40,.38)':'rgba(18,44,40,.26)');
-  shade.addColorStop(1,metal?'rgba(12,30,31,.46)':'rgba(12,34,32,.33)');
+  shade.addColorStop(0,metal?'rgba(26,43,44,.26)':'rgba(172,225,209,.42)');
+  shade.addColorStop(.45,metal?'rgba(20,39,40,.38)':'rgba(101,157,144,.36)');
+  shade.addColorStop(1,metal?'rgba(12,30,31,.46)':'rgba(8,31,29,.46)');
   x.fillStyle=shade;x.fillRect(200,215,830,830);
   for(let j=0;j<rounds.length;j++){
    const t=(j+1)/rounds.length;
@@ -427,8 +430,23 @@ function signaturePaintMorph(x,level,wall){
   }
   x.restore();
  }
- for(const {top,k} of parts){
-  x.save();x.clip(top,'nonzero');signatureDrawMaterial(x,signaturePartTextures?.[k]||signatureMaterialTexture,scale);x.restore();
+ for(const {top,k,shoulders} of parts){
+  x.save();x.clip(top,'nonzero');signatureDrawMaterial(x,signaturePartTextures?.[k]||signatureMaterialTexture,scale);
+  // V302: rounded jade shoulder, filled surfaces within the original face.
+  // The tapered bevel is part of the material, not a stroked border.
+  if(k===0&&shoulders.length){
+   const light=x.createLinearGradient(360,250,810,1000);
+   light.addColorStop(0,'rgba(215,250,236,.68)');
+   light.addColorStop(.42,'rgba(164,224,205,.49)');
+   light.addColorStop(.72,'rgba(92,151,138,.38)');
+   light.addColorStop(1,'rgba(13,49,44,.48)');
+   x.fillStyle=light;
+   for(let j=0;j<shoulders.length;j++){
+    const band=new Path2D();band.addPath(top);band.addPath(shoulders[j]);
+    x.globalAlpha=.13+j*.035;x.fill(band,'evenodd');
+   }
+  }
+  x.restore();
  }
  return true;
 }
@@ -883,7 +901,7 @@ function tick(t){
   const ctx=qualityContext(c);if(!ctx)continue;
   ctx.clearRect(0,0,size,size);
   if(!paint(ctx,size/2,size/2,size*252/512,scene))continue;
-  c.dataset.signaturePainted='1';c.dataset.signaturePixelSize=String(size);c.dataset.signatureBuild='300';
+  c.dataset.signaturePainted='1';c.dataset.signaturePixelSize=String(size);c.dataset.signatureBuild='302';
   if(['home','player'].includes(c.dataset.seyveoSignature))hdrPaint(c);
  }
  const cost=performance.now()-begin;renderCost=renderCost?renderCost*.9+cost*.1:cost;
