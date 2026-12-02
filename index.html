@@ -11466,146 +11466,63 @@ const signatureInnerSphere=new Path2D();
 signatureInnerSphere.ellipse(611,630,394,402,0,0,Math.PI*2);
 let signatureRecessWall=null,signaturePressMesh=null,signaturePressRenderer=null;
 // V276: restore the inward-growing seams with the original outer rim and jade S locked.
+// V281: separate complete platinum wings from the stationary jade core.
 function signatureBuildPressMesh(input,size){
- const n=208,step=size/n,field=new Uint8Array(n*n*4);
- const smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*t*(t*(t*6-15)+10)};
- const pixel=(x,y)=>{
-  const ix=Math.round(x-200),iy=Math.round(y-215);
-  return ix>=0&&iy>=0&&ix<size&&iy<size?(iy*size+ix)*4:-1;
- };
- const alpha=(x,y)=>{const i=pixel(x,y);return i<0?0:input[i+3]};
- const vx=new Float32Array(n*n),vy=new Float32Array(n*n);
- for(let j=0;j<2;j++){
-  const track=signatureLightTracks[j],side=j===0?-1:1;
-  const lo=j===0?.12:.13,hi=j===0?.88:.86;
-  const count=Math.ceil(track.length*(hi-lo)/3.5);
-  const sx=new Float32Array(n*n),sy=new Float32Array(n*n),sw=new Float32Array(n*n);
-  for(let i=0;i<=count;i++){
-   const t=lo+(hi-lo)*i/count,[cx,cy]=signatureLightAt(track,t);
-   const a=signatureLightAt(track,t-.006),b=signatureLightAt(track,t+.006);
-   const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1;
-   const tx=dx/len,ty=dy/len,nx=-ty*side,ny=tx*side;
-   const find=sign=>{for(let d=0;d<=100;d+=.75)if(alpha(cx+nx*d*sign,cy+ny*d*sign)>=128)return d;return -1};
-   const outer=find(1),inner=find(-1);
-   if(alpha(cx,cy)>=128||outer<4||inner<4||outer+inner<42)continue;
-   const px=cx+nx*outer,py=cy+ny*outer,k=pixel(px+nx*9,py+ny*9);
-   if(k<0||input[k+3]<170||input[k+1]-input[k]>22)continue;
-   const width=outer+inner,radial=(1-Math.hypot((px-611)/394,(py-630)/402))*398;
-   // Ease the two tapering wing tips more gradually, without reducing the main inward motion.
-   const tipEase=smooth(lo,lo+.30,t)*smooth(hi,hi-.30,t);
-   const strength=Math.min(26,width*.27)*tipEase*smooth(30,100,radial);
-   const glassReach=Math.min(72,width-16);
-   const reach=150;
-   const x0=Math.max(0,Math.floor((px-200-reach)/step)),x1=Math.min(n-1,Math.ceil((px-200+reach)/step));
-   const y0=Math.max(0,Math.floor((py-215-reach)/step)),y1=Math.min(n-1,Math.ceil((py-215+reach)/step));
-   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
-    const ex=200+(x+.5)*step-px,ey=215+(y+.5)*step-py;
-    const along=ex*tx+ey*ty,d=ex*nx+ey*ny;
-    if(Math.abs(along)>=80||d<=-glassReach||d>=112)continue;
-    const weight=Math.pow(1-Math.pow(along/80,2),3);
-    // Translate the bevel almost rigidly; gradually absorb the motion
-    // far inside the silver and in the clear gap, never at the jade edge.
-    const blend=smooth(-glassReach,-Math.min(22,glassReach*.55),d)*(1-smooth(24,112,d));
-    const q=y*n+x;sw[q]+=weight;sx[q]+=nx*strength*blend*weight;sy[q]+=ny*strength*blend*weight;
+ const labels=new Int32Array(size*size),queue=new Int32Array(size*size),parts=[];
+ for(let i=0;i<labels.length;i++){
+  const p=i*4;
+  if(input[p+3]<100||input[p+1]-input[p]>20)labels[i]=-1;
+ }
+ for(let i=0;i<labels.length;i++){
+  if(labels[i]!==0)continue;
+  const id=parts.length+1;let head=0,tail=1,sx=0,sy=0;
+  queue[0]=i;labels[i]=id;
+  while(head<tail){
+   const q=queue[head++],x=q%size,y=Math.floor(q/size);sx+=x;sy+=y;
+   for(const k of [x>0?q-1:-1,x<size-1?q+1:-1,y>0?q-size:-1,y<size-1?q+size:-1]){
+    if(k>=0&&labels[k]===0){labels[k]=id;queue[tail++]=k}
    }
   }
-  for(let q=0;q<n*n;q++){
-   const x=sx[q]/Math.max(1,sw[q]),y=sy[q]/Math.max(1,sw[q]);
-   if(x*x+y*y>vx[q]*vx[q]+vy[q]*vy[q]){vx[q]=x;vy[q]=y}
-  }
+  parts.push({id,count:tail,x:sx/tail,y:sy/tail});
  }
- // Regularize the displacement itself, never the source artwork.
- // V278: broad longitudinal averaging, C2-continuous falloff and final locked-field polish.
- const temp=new Float32Array(n*n),kernel=[1,4,6,4,1];
- const polish=(v,passes=12)=>{
-  for(let pass=0;pass<passes;pass++){
-   for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-    let sum=0;for(let i=-2;i<=2;i++)sum+=v[y*n+Math.max(0,Math.min(n-1,x+i))]*kernel[i+2];
-    temp[y*n+x]=sum/16;
-   }
-   for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-    let sum=0;for(let i=-2;i<=2;i++)sum+=temp[Math.max(0,Math.min(n-1,y+i))*n+x]*kernel[i+2];
-    v[y*n+x]=sum/16;
-   }
-  }
- };
- polish(vx);polish(vy);
- // Feather the lock outside the jade face, keeping its entire bevel still.
- // Avoid a hard binary transition in the displacement at the material edge.
- const dist=new Float32Array(n*n);
- for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-  const k=pixel(200+(x+.5)*step,215+(y+.5)*step);
-  dist[y*n+x]=k>=0&&input[k+3]>100&&input[k+1]-input[k]>20?0:1e6;
- }
- const relax=(a,b,c)=>{dist[a]=Math.min(dist[a],dist[b]+c)};
- for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-  const q=y*n+x;
-  if(x)relax(q,q-1,1);
-  if(y){relax(q,q-n,1);if(x)relax(q,q-n-1,Math.SQRT2);if(x<n-1)relax(q,q-n+1,Math.SQRT2)}
- }
- for(let y=n-1;y>=0;y--)for(let x=n-1;x>=0;x--){
-  const q=y*n+x;
-  if(x<n-1)relax(q,q+1,1);
-  if(y<n-1){relax(q,q+n,1);if(x)relax(q,q+n-1,Math.SQRT2);if(x<n-1)relax(q,q+n+1,Math.SQRT2)}
- }
- for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-  const q=y*n+x,px=200+(x+.5)*step,py=215+(y+.5)*step;
-  const inward=(1-Math.hypot((px-611)/394,(py-630)/402))*398;
-  const lock=smooth(12,52,dist[q]*step)*smooth(48,125,inward);
-  vx[q]*=lock;vy[q]*=lock;
- }
- // Smooth after applying the material locks as well: the glass/metal transition
- // must not introduce a second bend in an otherwise polished seam.
- polish(vx,10);polish(vy,10);
- for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-  const q=y*n+x,px=200+(x+.5)*step,py=215+(y+.5)*step;
-  const inward=(1-Math.hypot((px-611)/394,(py-630)/402))*398;
-  // Reassert the exact stationary jade and outer silhouette after smoothing.
-  const guard=smooth(12,32,dist[q]*step)*smooth(48,85,inward);
-  field[q*4]=Math.round(clamp(128+vx[q]*guard*3.5,0,255));
-  field[q*4+1]=Math.round(clamp(128+vy[q]*guard*3.5,0,255));
-  field[q*4+2]=128;field[q*4+3]=255;
- }
- return {field,n,size};
-}
-function signatureCreatePressRenderer(shell,mesh){
- try{
-  // Native artwork resolution: no intermediate downscale or changing buffer size.
-  const c=document.createElement('canvas');c.width=c.height=mesh.size;
-  const gl=c.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:false});
-  if(!gl)return null;
-  const compile=(type,source)=>{const sh=gl.createShader(type);gl.shaderSource(sh,source);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh};
-  const vertex=compile(gl.VERTEX_SHADER,'attribute vec2 p; varying vec2 uv; void main(){uv=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}');
-  const precision=gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT)?.precision?'highp':'mediump';
-  const fragment=compile(gl.FRAGMENT_SHADER,'precision '+precision+' float; varying vec2 uv; uniform sampler2D shell; uniform sampler2D field; uniform float press; uniform float size; void main(){vec2 p=uv*size+vec2(200.,215.);float rim=(1.-length((p-vec2(611.,630.))/vec2(394.,402.)))*398.;vec2 delta=(texture2D(field,uv).rg*255.-128.)/3.5;vec2 shift=delta*press*smoothstep(48.,125.,rim);float maxTravel=max(0.,rim-48.);float travel=length(shift);if(travel>maxTravel&&travel>0.)shift*=maxTravel/travel;vec2 q=clamp(uv+shift/size,vec2(.5/size),vec2(1.-.5/size));gl_FragColor=texture2D(shell,q);}');
-  const program=gl.createProgram();gl.attachShader(program,vertex);gl.attachShader(program,fragment);gl.linkProgram(program);
-  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
-  gl.useProgram(program);
-  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
-  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
-  const pos=gl.getAttribLocation(program,'p');gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
-  const texture=(unit)=>{gl.activeTexture(gl.TEXTURE0+unit);const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)};
-  texture(0);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,shell);
-  texture(1);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,mesh.n,mesh.n,0,gl.RGBA,gl.UNSIGNED_BYTE,mesh.field);
-  gl.uniform1i(gl.getUniformLocation(program,'shell'),0);gl.uniform1i(gl.getUniformLocation(program,'field'),1);
-  gl.uniform1f(gl.getUniformLocation(program,'size'),mesh.size);
-  const amount=gl.getUniformLocation(program,'press');
-  gl.viewport(0,0,mesh.size,mesh.size);
-  return {canvas:c,draw(level){if(gl.isContextLost())return false;gl.uniform1f(amount,clamp(level,0,1));gl.drawArrays(gl.TRIANGLE_STRIP,0,4);return true}};
- }catch(e){return null}
+ const wings=parts.sort((a,b)=>b.count-a.count).slice(0,2);
+ if(wings.length!==2||wings[1].count<500)return null;
+ return {size,labels,wings};
 }
 function signaturePaintPressMesh(x,level,wall){
  if(!signaturePressMesh||level<=.001)return false;
+ const {size,labels,wings}=signaturePressMesh;
  if(signaturePressRenderer===null){
-  const shell=document.createElement('canvas');shell.width=shell.height=signaturePressMesh.size;
-  const g=shell.getContext('2d');g.drawImage(wall,0,0);g.drawImage(signaturePetalSurface(),0,0);
-  signaturePressRenderer=signatureCreatePressRenderer(shell,signaturePressMesh)||false;
+  const source=document.createElement('canvas');source.width=source.height=size;
+  const g=source.getContext('2d',{willReadFrequently:true});g.drawImage(wall,0,0);g.drawImage(signaturePetalSurface(),0,0);
+  const bytes=g.getImageData(0,0,size,size).data;
+  const owner=new Int8Array(size*size),dist=new Uint16Array(size*size);dist.fill(65535);
+  for(let i=0;i<owner.length;i++){
+   const k=wings.findIndex(w=>w.id===labels[i]);
+   if(k>=0){owner[i]=k+1;dist[i]=0}
+   else if(labels[i]>0|| (labels[i]===-1&&bytes[i*4+3]>220&&bytes[i*4+1]-bytes[i*4]>20)){owner[i]=-1;dist[i]=0}
+  }
+  const relax=(i,j,c)=>{if(dist[j]+c<dist[i]){dist[i]=dist[j]+c;owner[i]=owner[j]}};
+  for(let y=0;y<size;y++)for(let a=0;a<size;a++){const i=y*size+a;if(a)relax(i,i-1,10);if(y){relax(i,i-size,10);if(a)relax(i,i-size-1,14);if(a<size-1)relax(i,i-size+1,14)}}
+  for(let y=size-1;y>=0;y--)for(let a=size-1;a>=0;a--){const i=y*size+a;if(a<size-1)relax(i,i+1,10);if(y<size-1){relax(i,i+size,10);if(a)relax(i,i+size-1,14);if(a<size-1)relax(i,i+size+1,14)}}
+  const layers=Array.from({length:3},()=>{const c=document.createElement('canvas');c.width=c.height=size;return c});
+  const images=layers.map(c=>c.getContext('2d').createImageData(size,size));
+  for(let i=0;i<owner.length;i++){
+   const k=owner[i]>0?owner[i]:0,p=i*4;
+   images[k].data.set(bytes.subarray(p,p+4),p);
+  }
+  layers.forEach((c,i)=>c.getContext('2d').putImageData(images[i],0,0));
+  signaturePressRenderer={layers};
  }
- const r=signaturePressRenderer;
- if(!r||!r.draw(level))return false;
- x.drawImage(r.canvas,200,215,830,830);return true;
+ const {layers}=signaturePressRenderer;
+ // Rigid translation of each full wing including its bevel; no pixel warp.
+ for(let i=0;i<2;i++){
+  const w=wings[i],dx=411-w.x,dy=415-w.y,len=Math.hypot(dx,dy)||1;
+  const travel=12*clamp(level,0,1);
+  x.drawImage(layers[i+1],200+dx/len*travel,215+dy/len*travel);
+ }
+ x.drawImage(layers[0],200,215);
+ return true;
 }
 function signatureGlassSurface(){
  if(signatureGlassOptics)return signatureGlassOptics;
@@ -11866,8 +11783,7 @@ function paintLogoOrb(x,cx,cy,r,phase,energy,reduced){
   x.fillStyle='rgba(255,52,38,'+(.88*red)+')';x.fillRect(200,215,830,830);
  }
  x.restore();
- // Same inward-growing seam as V270, now driven only by the rare event envelope.
- // The outer 48 source pixels and the jade S remain locked; no glass appears behind a moved wing.
+ // V281: animate complete wing layers, retaining the stationary jade core.
  const wall=signatureRecessSurface();
  if(reduced||!signaturePaintPressMesh(x,breath,wall)){
   x.drawImage(wall,200,215);x.drawImage(signaturePetalSurface(),200,215);
@@ -18377,7 +18293,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
  labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v271';
  document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v271';
- labBrand.title='Sound Lab · V280 · Original SEYVEO';
+ labBrand.title='Sound Lab · V281 · Original SEYVEO';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
