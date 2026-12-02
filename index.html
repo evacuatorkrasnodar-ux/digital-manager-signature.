@@ -11226,10 +11226,10 @@ function drawCarSilk(x,cx,cy,r,data,t){
   const frame=carSilkRenderer.render(pixels,carSilkPhase,bass,mid,air,carSilkIdle,false,carSilkBands,false,false,{matter:.8,glass:.9});
   if(!frame)throw Error('Liquid Sound unavailable');
   // The Music player optical backing is independent of the ambient theme.
-  const backingSide=side*.9,left=cx-backingSide/2,top=cy-backingSide/2,scale=backingSide/400;
+  const displaySide=side*.90,backingSide=displaySide*.9,left=cx-backingSide/2,top=cy-backingSide/2,scale=backingSide/400;
   const g=x.createRadialGradient(left+200*scale,top+192*scale,18*scale,cx,cy,198*scale);
   g.addColorStop(0,'rgba(0,13,19,.83)');g.addColorStop(.52,'rgba(1,14,20,.78)');g.addColorStop(.76,'rgba(2,18,24,.42)');g.addColorStop(.89,'rgba(3,22,28,.12)');g.addColorStop(1,'rgba(3,22,29,0)');
-  x.save();x.fillStyle=g;x.fillRect(left,top,backingSide,backingSide);paintLabMusicRings(x,cx,cy,r,bass);x.drawImage(frame,cx-side/2,cy-side/2,side,side);x.restore();return true;
+  x.save();x.fillStyle=g;x.fillRect(left,top,backingSide,backingSide);paintLabMusicRings(x,cx,cy,r,bass);x.drawImage(frame,cx-displaySide/2,cy-displaySide/2,displaySide,displaySide);x.restore();return true;
  }catch{
   try{carSilkRenderer?.dispose()}catch{}carSilkRenderer=null;carSilkFailed=true;return false;
  }
@@ -11245,7 +11245,7 @@ function paintOrb(data,t){
    x.beginPath();
    for(let j=0;j<=64;j++){
     const u=j/64,env=Math.sin(Math.PI*u),signal=data?data.w[Math.floor(u*(data.w.length-1))]:0;
-    const rr=r*.8,px=cx+(2*u-1)*rr*.85,py=cy+env*((k-7)*rr*.086+Math.sin(u*6.28+phase+k*.13)*rr*(.06+energy*.14)+signal*rr*.12);
+    const rr=r*.8*.90,px=cx+(2*u-1)*rr*.85,py=cy+env*((k-7)*rr*.086+Math.sin(u*6.28+phase+k*.13)*rr*(.06+energy*.14)+signal*rr*.12);
     iMove(j,x,px,py);
    }
    x.strokeStyle='rgba(99,234,229,'+(k===7?.86:.22)+')';x.lineWidth=k===7?1.7:.8;x.stroke();
