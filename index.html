@@ -17219,6 +17219,10 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  liveGarageSeat.setAttribute('hidden','');liveGarageSeat.style.display='none';
  let ngViewer=null,ngKey='',ngToken=0,ngMode='3d',ngFitTimer=0,ngPrepared=null,ngSize='',ngRotating=false,ngFitEpoch=0,ngArrivalFrame=0,ngArriving=false,ngLoading=false,ngFitBusy=false;
  let ngInputPriorityUntil=0;
+ let ngNameTimer=0;
+ function ngHideName(){clearTimeout(ngNameTimer);ngNameTimer=0;ngName.classList.remove('ng-name-visible')}
+ function ngShowName(){clearTimeout(ngNameTimer);ngNameTimer=0;ngName.classList.add('ng-name-visible')}
+ function ngFadeName(){clearTimeout(ngNameTimer);const token=ngToken;ngNameTimer=setTimeout(()=>{if(token===ngToken)ngHideName()},2800)}
  function ngPrioritizeInput(){ngInputPriorityUntil=performance.now()+400}
  ngViewport.addEventListener('pointerdown',ngPrioritizeInput,{passive:true});
  ngViewport.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='touch')ngPrioritizeInput()},{passive:true});
@@ -17262,7 +17266,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  ngRotateButton.onclick=()=>{if(!ngViewer?.loaded||ngMode!=='3d'||ngArriving)return;ngRotating=!ngRotating;ngSyncRotation()};
  const ngVisible=()=>isOpen()&&workspaceEnvironment==='car';
  function ngDispose(){
-  ngToken++;ngInputPriorityUntil=0;ngCancelArrival();ngHideSpeakers();clearTimeout(ngFitTimer);ngFitTimer=0;ngViewport.replaceChildren();ngViewer=null;ngKey='';ngSize='';ngLoading=false;ngFitBusy=false;ngSyncRotation();
+  ngToken++;ngHideName();ngInputPriorityUntil=0;ngCancelArrival();ngHideSpeakers();clearTimeout(ngFitTimer);ngFitTimer=0;ngViewport.replaceChildren();ngViewer=null;ngKey='';ngSize='';ngLoading=false;ngFitBusy=false;ngSyncRotation();
   if(ngPrepared){URL.revokeObjectURL(ngPrepared);ngPrepared=null}
  }
  // The viewport stays full-card. Only the camera is fitted to the usable display area.
@@ -17368,7 +17372,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
      if((stable>=5&&now-first>=180)||now-first>=1200)break;
     }
    }
-   const reveal=()=>{v.style.transition=arrival&&!garageMotionReduced()?'opacity 180ms ease-out':'none';v.style.opacity='1';ngStatus.hidden=true};
+   const reveal=()=>{v.style.transition=arrival&&!garageMotionReduced()?'opacity 180ms ease-out':'none';v.style.opacity='1';ngStatus.hidden=true;if(arrival&&ngName.classList.contains('ng-name-visible'))ngFadeName()};
    if(!animate)reveal();
    if(!motion){ngFitBusy=false;v.setAttribute('min-camera-orbit','auto '+(mode==='live'?'0deg':'25deg')+' '+(Math.min(front,goal)*.98)+'m');ngSyncRotation();if(mode==='live')ngShowSpeakers(v,transition||arrival);ngQueueFit();return}
    let last=null,nextFrame=null,elapsed=0,shown=!animate;
@@ -17423,6 +17427,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   if(key===ngKey)return;
   ngDispose();ngKey=key;ngStatus.hidden=false;ngStatus.textContent=src?'Загрузка автомобиля…':garageReady?'Добавьте автомобиль через «Мои автомобили»':'Загрузка гаража…';
   if(!src)return;
+  ngShowName();ngFadeName();
   const token=ngToken,slot=selectedCar;ngLoading=true;
   try{
    await viewerLibrary();if(token!==ngToken||!ngVisible())return;
@@ -19000,11 +19005,13 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const ngHelp=makeLabHelpButton('Мой гараж','3D — просмотр выбранного автомобиля; LIVE — схема размещения динамиков и визуализация стереосигнала. Авто открывает коллекцию, 360° включает вращение. Настройки и Studio открывают обработку звука, Слушать — тест акустики. Схема не является измеренной АЧХ салона. Настраивайте звук только на стоянке.');
  ngHelp.classList.add('ng-header-info');ngHelp.removeAttribute('aria-controls');newGarageRoot.querySelector('.heading').append(ngHelp);
  const ngHeaderStyle=document.createElement('style');ngHeaderStyle.textContent=`
- .heading>.name{font-family:inherit;font-size:clamp(16px,1.35vw,20px);font-weight:600;letter-spacing:-.025em;line-height:1.2;color:#edf6fb}
+ .heading>.name{font-family:inherit;font-size:clamp(12px,1vw,15px);font-weight:500;letter-spacing:.015em;line-height:1.3;color:#b1c1c8;opacity:0;visibility:hidden;transition:opacity .42s ease,visibility 0s linear .42s}
+ .heading>.name.ng-name-visible{opacity:1;visibility:visible;transition:opacity .24s ease,visibility 0s}
+ @media(prefers-reduced-motion:reduce){.heading>.name,.heading>.name.ng-name-visible{transition:none}}
  .heading>.ng-header-info{pointer-events:auto;display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;margin:0 0 0 auto;background:transparent;border:0;border-radius:50%;box-shadow:none;color:#a9d8e6;cursor:pointer;touch-action:manipulation}
  .heading>.ng-header-info svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
  .heading>.ng-header-info:active{transform:scale(.94);opacity:.85}
- @media(max-width:600px){.heading>.name{font-size:16px}}
+ @media(max-width:600px){.heading>.name{font-size:13px}}
  `;newGarageRoot.append(ngHeaderStyle);
  const memoryTitle=memoryPanel.querySelector('h3');
  if(memoryTitle){
