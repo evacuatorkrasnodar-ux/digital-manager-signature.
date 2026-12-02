@@ -12125,7 +12125,7 @@ function previewCarVoice(){
  const input=$('carVoiceText'),host=$('carVoicePreview'),p=parseCarVoice(input.value);const m=input.value.toLowerCase();if(acousticEngineCommand(m))p.notes=[({on:'Включить Acoustic Engine',off:'Выключить Acoustic Engine',status:'Состояние Acoustic Engine'})[acousticEngineCommand(m)]];else if(acousticMotionCommand(m))p.notes=['Анализ стереосцены'];else if(acousticProtectionCommand(m))p.notes=[acousticProtectionCommand(m)==='reset'?'Сброс ослабления на паузе':'Защита цифрового выхода'];else if(acousticContextCommand(m))p.notes=['Характер композиции'];else if(memoryReviewCommand(m))p.notes=[memoryReviewCommand(m)==='remove'?'Удаление последней оценки':'Ваши предпочтения'];else if(comparisonCommand(m))p.notes=['Сравнение звучания'];else if(isSoundDiagnosticCommand(m))p.notes=['Диагностика цифрового сигнала'];else if(tasteCommand(m))p.notes=['Предпросмотр характера звука'];else if(isAcousticProfileCommand(m))p.notes=['Проверка схемы акустики'];else if(/умн.*звук|audio intelligence/.test(m))p.notes=[/(отключ|выключ|останов)/.test(m)?'Выключить умный звук':'Audio Intelligence'];else if(/мой звук|мой характер звука/.test(m))p.notes=['Персональный звук'];else if(/нравится звук|запомни.*звук/.test(m)&&!/не нравится/.test(m))p.notes=['Запомнить предпочтение'];
  input.style.height='auto';input.style.height=Math.min(120,Math.max(44,input.scrollHeight))+'px';
  host.replaceChildren();for(const note of p.notes){const chip=document.createElement('span');chip.textContent=note;host.append(chip)}
- host.hidden=!p.notes.length;$('carVoiceSend').disabled=!input.value.trim();
+ host.hidden=!p.notes.length;const hasText=!!input.value.trim();$('carVoiceSend').disabled=!hasText;$('carVoiceSend').hidden=!hasText;$('carVoiceMic').hidden=hasText;
 }
 function voiceCommand(raw){
  const engineCommand=acousticEngineCommand(raw);if(engineCommand){runAcousticEngineCommand(engineCommand);return}
@@ -13711,9 +13711,9 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  const intelligenceOptions=document.createElement('details');intelligenceOptions.className='sv-lab-intelligence-options';
  const optionsSummary=document.createElement('summary');optionsSummary.textContent='Настройки и защита';
  const intelligenceButtons=$('intelligenceToggle').parentElement,personalLabel=$('intelligencePersonal').closest('label');
- const legacyHelp=intelligencePanel.querySelector('details');
+ const legacyHelp=Array.from(intelligencePanel.children).find(el=>el.tagName==='DETAILS');
  const helpText=legacyHelp?.querySelector('p');if(helpText)helpText.textContent='Звукорежиссёр согласует EQ, динамику, стереосцену, резонансы и в режиме Auto — частотные срезы DSP. Громкость остаётся под вашим контролем. Микрофон не включается сам. A/B приостанавливает автообработку. Выключение восстанавливает прежние настройки; «Оставить результат» принимает текущую обработку.';
- intelligenceOptions.append(optionsSummary,personalLabel,$('intelligenceModules'),$('intelligenceDetail'));if(helpText)intelligenceOptions.append(helpText);legacyHelp?.remove();
+ intelligenceOptions.append(optionsSummary,personalLabel,$('intelligenceModules'),$('intelligenceDetail'));if(helpText)intelligenceOptions.append(helpText);legacyHelp?.remove();const voicePrivacy=$('carVoicePrivacy');if(voicePrivacy){const voicePrivacyDetails=voicePrivacy.closest('details');intelligenceOptions.append(voicePrivacy);voicePrivacyDetails?.remove()}
  intelligenceButtons.classList.add('sv-lab-engine-actions');
  intelligencePanel.append(intelligenceButtons,intelligenceOptions);
  const engineStatus=document.createElement('p');engineStatus.id='acousticEngineStatus';engineStatus.className='sv-lab-engine-status';engineStatus.textContent=engineStateText();intelligenceOptions.append(engineStatus);engineStatus.hidden=true;
@@ -14252,8 +14252,8 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  const roomClose=labPlayerButton('Закрыть акустику салона','<path d="m6 6 12 12M18 6 6 18"/>');roomClose.classList.add('sv-room-close');
  roomHead.append(roomHelp,roomClose);
  const roomVisual=document.createElement('div');roomVisual.className='sv-room-visual';roomVisual.innerHTML=roomIcon(true)+'<h2 id="svRoomTitle">Акустика салона</h2>';
- const roomHelpBody=document.createElement('p');roomHelpBody.id='svRoomHelpBody';roomHelpBody.className='sv-room-help-body';roomHelpBody.hidden=true;
- roomHelpBody.textContent='Измеряем относительный отклик микрофона и акустики на восьми частотах. Без калиброванного микрофона это не точная АЧХ и не измерение SPL. Тестовые тоны имеют низкий цифровой уровень, но громкость автомобиля приложение не контролирует. Аудио не записывается и не передаётся.';
+ const roomHelpBody=document.createElement('div');roomHelpBody.id='svRoomHelpBody';roomHelpBody.className='sv-room-help-body';roomHelpBody.hidden=true;
+ const roomHelpCopy=document.createElement('p');roomHelpCopy.textContent='Измеряем относительный отклик микрофона и акустики на восьми частотах. Без калиброванного микрофона это не точная АЧХ и не измерение SPL. Тестовые тоны имеют низкий цифровой уровень, но громкость автомобиля приложение не контролирует. Аудио не записывается и не передаётся.';const roomHelpHead=document.createElement('div');roomHelpHead.className='sv-lab-help-head';const roomHelpTitle=document.createElement('strong');roomHelpTitle.textContent='Акустика салона';const roomHelpClose=labPlayerButton('Закрыть подсказку','<path d="m6 6 12 12M18 6 6 18"/>');roomHelpClose.classList.add('sv-lab-help-close');roomHelpClose.onclick=()=>{setRoomHelp(false);roomHelp.focus({preventScroll:true})};roomHelpHead.append(roomHelpTitle,roomHelpClose);roomHelpBody.append(roomHelpHead,roomHelpCopy);
  roomHelp.setAttribute('aria-controls',roomHelpBody.id);
  function setRoomHelp(open){roomHelpBody.hidden=!open;roomHelp.setAttribute('aria-expanded',String(open))}
  roomHelp.onclick=()=>setRoomHelp(roomHelpBody.hidden);
@@ -15029,9 +15029,9 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  const acousticBack=labPlayerButton('Назад','<path d="M14.5 5.5 8 12l6.5 6.5"/>');acousticBack.classList.add('sv-acoustic-nav-back');
  const acousticNavTitle=document.createElement('strong');
  const acousticInfo=labPlayerButton('Информация','<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/>');acousticInfo.setAttribute('aria-expanded','false');
- const acousticHelp=document.createElement('p');acousticHelp.className='sv-acoustic-page-help';acousticHelp.hidden=true;acousticHelp.id='svAcousticPageHelp';acousticInfo.setAttribute('aria-controls',acousticHelp.id);
- acousticInfo.onclick=()=>{acousticHelp.hidden=!acousticHelp.hidden;acousticInfo.setAttribute('aria-expanded',String(!acousticHelp.hidden))};acousticBack.onclick=goAcousticBack;
- acousticNavigation.append(acousticBack,acousticNavTitle,acousticInfo);garageAcousticMenu.prepend(acousticNavigation,acousticHelp);
+ const acousticHelp=document.createElement('p');acousticHelp.className='sv-acoustic-page-help';acousticHelp.hidden=true;acousticHelp.id='svAcousticPageHelp';acousticInfo.setAttribute('aria-controls',labHelp.id);
+ acousticInfo.onclick=()=>openLabHelp(acousticInfo,acousticNavTitle.textContent,acousticHelp.textContent);acousticBack.onclick=goAcousticBack;
+ acousticNavigation.append(acousticBack,acousticNavTitle,acousticInfo);garageAcousticMenu.prepend(acousticNavigation);
  const acousticMain=document.createElement('div');acousticMain.className='sv-acoustic-main';garageAcousticMenu.append(acousticMain);
  for(const id of ['components','connections'])acousticMain.append(acousticRows.get(id).button);
  acousticNavRow(acousticMain,'Настройка звучания','Расстояния, задержки и частотные срезы','<path d="M3 12h2l2-5 3 10 3-13 3 16 3-8h2"/>',()=>openGarageAcousticSection('tuning'));
@@ -15123,7 +15123,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   const c=acousticSelectedItem(),titles={components:'Моя акустика',connections:'Подключение',tuning:'Настройка звучания',scene:'Расстановка акустики',cross:'Частотные срезы',stereo:'Стереокоррекция',extra:'Параметры стерео',sayvi:'Сэйви'},pages={add:'Добавить компонент',identity:'Название и канал',specs:'Характеристики',location:'Расположение',levels:'Уровень и задержка',connections:'Подключение',notes:'Заметки'};
   acousticNavTitle.textContent=pages[acousticPage]||(acousticDetail&&c?(c.name||c.type):titles[garageAcousticSection])||'Настройки акустики';
   acousticHelp.textContent=acousticDetail?'Параметры относятся к выбранному компоненту. Изменения сохраняются на устройстве.':'Настройте оборудование и место прослушивания. Обработка приложения работает в стерео; отдельные каналы требуют внешнего DSP.';
-  acousticHelp.hidden=true;acousticInfo.setAttribute('aria-expanded','false');
+  if(labHelpTrigger===acousticInfo)closeLabHelp();acousticInfo.setAttribute('aria-expanded','false');
  }
  function goAcousticBack(){
   closeGlassSelect();if(acousticPage){acousticPage='';renderAcousticEditor();return}
@@ -16431,9 +16431,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const eqHelpButton=document.createElement('button');eqHelpButton.type='button';eqHelpButton.className='sv-lab-eq-info';eqHelpButton.setAttribute('aria-label','Как работает эквалайзер');eqHelpButton.setAttribute('aria-expanded','false');
  eqHelpButton.innerHTML='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>';
  const eqHelp=document.createElement('p');eqHelp.className='sv-lab-eq-help';eqHelp.hidden=true;eqHelp.id='svLabEqHelp';eqHelp.textContent='Поворачивайте ручки движением вверх или вниз. Ползунки изменяют исходный EQ; ручки показывают его вместе с частотной коррекцией Сэйви. При включённой живой настройке EQ управляет Сэйви. График — расчётная АЧХ цифровых фильтров, не измерение акустики. Bypass временно отключает обработку студии; A/B сравнивает два набора параметров EQ. Нормализация источника и удерживаемая защита выхода остаются независимыми.';
- eqHelpButton.setAttribute('aria-controls',eqHelp.id);eqHelpButton.onclick=()=>{eqHelp.hidden=!eqHelp.hidden;eqHelpButton.setAttribute('aria-expanded',String(!eqHelp.hidden))};
+ eqHelpButton.setAttribute('aria-controls',labHelp.id);eqHelpButton.onclick=()=>openLabHelp(eqHelpButton,'Частотные регуляторы',eqHelp.textContent+'\n\n'+eqLabDisclaimer);
  labFooter.textContent='Независимая экспериментальная лаборатория. Показания относятся к цифровому сигналу в браузере: параметры внешнего ЦАП, SPL, АЧХ салона и реальный уровень на динамиках не измеряются. Форматы зависят от декодера устройства.';
- eqHelp.append(document.createElement('br'),document.createElement('br'),labFooter.textContent);labFooter.remove();
+ const eqLabDisclaimer=labFooter.textContent;labFooter.remove();
  eqHead.append(eqTitle,eqHelpButton);oldEqHead.before(eqHead);
  const eqSignature=document.createElement('footer');eqSignature.className='sv-lab-eq-signature';
  eqSignature.innerHTML='<span class="sv-lab-signature-edition">SEYVEO SOUND LAB · v1.0 / Web Audio Edition</span><svg class="sv-lab-signature-wave" viewBox="0 0 120 30" aria-hidden="true"><defs><linearGradient id="svLabSignWave" x1="0%" y1="0%" x2="100%" y2="0%"><stop stop-color="#888de8" stop-opacity="0"/><stop offset=".18" stop-color="#9998ef"/><stop offset=".5" stop-color="#8ceaff"/><stop offset=".82" stop-color="#948ef0"/><stop offset="1" stop-color="#888de8" stop-opacity="0"/></linearGradient></defs><path class="sv-lab-signature-wave-core" d="M0 16 C10 16 15 9 23 14 S35 26 44 20 S54 3 62 4 S74 23 83 21 S95 10 102 14 S113 16 120 16" fill="none" stroke="url(#svLabSignWave)" stroke-width="1.5" stroke-linecap="round"/></svg><i class="sv-lab-signature-tagline">The Intelligence of Sound.</i>';
@@ -16441,7 +16441,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  function paintEqSignature(data){if(eqSection.hidden)return;const level=data?Math.max(data.lp||0,data.rp||0):0;const energy=clamp(level,0,1);eqSignature.style.setProperty('--sv-signature-energy',String(Math.round(energy*100)/100))}
  const eqToolbar=document.createElement('div');eqToolbar.className='sv-lab-eq-toolbar';
  const eqPrimary=document.createElement('div');eqPrimary.className='sv-lab-eq-primary';eqPrimary.append($('bypass'),$('flat'));
- eqToolbar.append(studioHistoryBar,eqPrimary);eqHead.after(eqToolbar,eqHelp);
+ eqToolbar.append(studioHistoryBar,eqPrimary);eqHead.after(eqToolbar);
  studioReset.textContent='Весь звук';studioReset.setAttribute('aria-label','Сброс всех настроек звука');
  studioHistoryStatus.className='sv-lab-eq-history-status';eqToolbar.after(studioHistoryStatus);
  if(oldEqHint?.classList.contains('muted'))oldEqHint.remove();oldEqHead.remove();
@@ -19287,7 +19287,37 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-sayvi-memory-entry>button>svg{width:21px!important;height:21px!important;flex:none;color:#a9d8e6}
  :host .sv-sayvi-memory-chevron{margin-left:auto;font-size:21px;color:#a9d8e6}
  :host .sv-sayvi-memory-status{margin:5px 0!important;color:#d5e5ec!important;font-size:12px!important}
+ 
+ /* Unified help and Sayvi composer. Keep existing speech and DSP handlers. */
+ :host .sv-lab-responsive .sv-lab-column section.eq.sv-peq-companion .sv-lab-eq-head::before{content:none!important;display:none!important}
+ :host #svRoomHelpBody{padding:6px 12px 14px!important;border-radius:22px!important}
+ :host #svRoomHelpBody>.sv-lab-help-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+ :host #svRoomHelpBody>.sv-lab-help-head>strong{font-size:16px;font-weight:600;color:#edf6fb}
+ :host #svRoomHelpBody>p{margin:4px 0 0!important;line-height:1.55}
+ :host #svRoomHelpBody .sv-lab-help-close{display:grid!important;place-items:center;flex:0 0 44px;width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;color:#a9d8e6!important}
+ :host #svRoomHelpBody .sv-lab-help-close svg{width:21px;height:21px}
+ :host .sv-lab-assistant-sheet .sv-lab-assistant-content .sv-car-smart{min-height:50px!important;padding:3px 4px 3px 6px!important;gap:2px!important;border-radius:26px!important;align-items:flex-end!important}
+ :host .sv-lab-assistant-sheet #carVoiceText{min-height:44px!important;padding:11px 8px!important;font-size:16px!important;line-height:22px!important}
+ :host .sv-lab-assistant-sheet .sv-lab-assistant-content .sv-car-smart :is(#carVoiceMic,#carVoiceSend)[hidden]{display:none!important}
+ :host .sv-lab-assistant-sheet .sv-lab-assistant-content .sv-car-smart #carVoiceSend:not(:disabled){background:rgba(157,221,231,.12)!important;color:#c7f5fa!important}
+ :host .sv-lab-assistant-sheet .sv-lab-assistant-content .sv-car-smart :is(#carVoiceMic,#carVoiceSend):active{transform:scale(.94);box-shadow:inset 0 2px 6px #0004!important}
+ :host .sv-lab-assistant-sheet #carVoiceForm>label{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap!important}
+ :host .sv-lab-assistant-sheet #carVoiceStatus{font-size:12px!important;margin:6px 2px!important}
+ :host .sv-lab-assistant-sheet .sv-lab-assistant-content>.sv-lab-engine-actions{gap:8px!important;margin:10px 0!important}
+ :host .sv-lab-assistant-sheet .sv-lab-assistant-content :is(#intelligenceToggle,#intelligenceAccept){min-height:44px!important;min-width:0!important;background:rgba(232,246,255,.065)!important;background-image:none!important;border:1px solid rgba(208,231,236,.18)!important;box-shadow:none!important;color:#e7f0f3!important;-webkit-text-fill-color:currentColor!important;font-size:13px!important;font-weight:550!important;padding:8px 10px!important;border-radius:999px!important}
+ :host .sv-lab-assistant-sheet .sv-lab-assistant-content #intelligenceToggle[aria-pressed=true]{background:rgba(124,209,221,.15)!important;border-color:rgba(151,226,235,.35)!important;color:#c3f6fa!important}
+ :host .sv-lab-assistant-sheet .sv-lab-assistant-content :is(#intelligenceToggle,#intelligenceAccept):disabled{background:rgba(232,246,255,.035)!important;color:#a3b2bb!important;opacity:.48!important}
+ :host .sv-lab-assistant-sheet .sv-lab-assistant-content :is(#intelligenceToggle,#intelligenceAccept):active:not(:disabled){transform:scale(.98);box-shadow:inset 0 2px 6px #0004!important}
+ :host .sv-lab-assistant-sheet .sv-lab-assistant-content .sv-lab-quick{gap:6px!important;margin:8px 0!important}
+ :host .sv-lab-assistant-sheet .sv-lab-assistant-content .sv-lab-quick button{background:rgba(232,246,255,.055)!important;border:1px solid rgba(208,231,236,.14)!important;color:#dcebf0!important;-webkit-text-fill-color:currentColor!important;min-height:36px!important;border-radius:999px!important}
+ :host .sv-lab-assistant-sheet .sv-lab-assistant-content .sv-lab-compare-segments button[aria-pressed=true]{background:rgba(124,209,221,.15)!important;color:#c3f6fa!important;-webkit-text-fill-color:currentColor!important}
+ :host .sv-lab-assistant-sheet .sv-lab-assistant-content .sv-lab-intelligence-options>summary{min-height:44px;display:flex;align-items:center;gap:8px;color:#d5e5ec!important;cursor:pointer;list-style:none}
+ :host .sv-lab-assistant-sheet .sv-lab-intelligence-options>summary::before{content:'›';font-size:20px;line-height:1;transform:rotate(0);transition:transform .18s ease}
+ :host .sv-lab-assistant-sheet .sv-lab-intelligence-options[open]>summary::before{transform:rotate(90deg)}
+ :host .sv-lab-assistant-sheet .sv-lab-intelligence-options>summary::-webkit-details-marker{display:none}
+ :host .sv-lab-assistant-sheet .sv-lab-protection-info button{color:#c3e6ee!important;-webkit-text-fill-color:currentColor!important}
  `;labRoot.append(signatureHeaders);
+ $('carVoiceSend').hidden=!$('carVoiceText').value.trim();$('carVoiceMic').hidden=!!$('carVoiceText').value.trim();
  // V120: align the line to the actual artwork edge across player widths.
  function alignLabSeekToArtwork(){
   const art=trackArtwork.getBoundingClientRect(),parent=progressGroup.offsetParent;
