@@ -11431,7 +11431,7 @@ let signatureGlassOptics=null,signaturePolishedPetals=null;
 const signatureInnerSphere=new Path2D();
 signatureInnerSphere.ellipse(611,630,394,402,0,0,Math.PI*2);
 let signatureRecessWall=null;
-// V265: curvature-polished displacement of the original shell and bevel.
+// V270: lock the outer rim independently of the inner bass displacement.
 // No colored overlays, no reconstructed outlines, no independent moving tabs.
 let signaturePressMesh=null,signaturePressLevel=0,signaturePressRenderer=null;
 function signatureBuildPressMesh(input,size){
@@ -11517,7 +11517,7 @@ function signatureBuildPressMesh(input,size){
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
   const q=y*n+x,px=200+(x+.5)*step,py=215+(y+.5)*step;
   const inward=(1-Math.hypot((px-611)/394,(py-630)/402))*398;
-  const lock=smooth(12,38,dist[q]*step)*smooth(18,70,inward);
+  const lock=smooth(12,38,dist[q]*step)*smooth(48,100,inward);
   field[q*4]=Math.round(128+vx[q]*lock*3.5);
   field[q*4+1]=Math.round(128+vy[q]*lock*3.5);
   field[q*4+2]=128;field[q*4+3]=255;
@@ -11526,13 +11526,14 @@ function signatureBuildPressMesh(input,size){
 }
 function signatureCreatePressRenderer(shell,mesh){
  try{
-  const c=document.createElement('canvas');c.width=c.height=512;
+  // Native artwork resolution: no intermediate downscale or changing buffer size.
+  const c=document.createElement('canvas');c.width=c.height=mesh.size;
   const gl=c.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:false});
   if(!gl)return null;
   const compile=(type,source)=>{const sh=gl.createShader(type);gl.shaderSource(sh,source);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh};
   const vertex=compile(gl.VERTEX_SHADER,'attribute vec2 p; varying vec2 uv; void main(){uv=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}');
   const precision=gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT)?.precision?'highp':'mediump';
-  const fragment=compile(gl.FRAGMENT_SHADER,'precision '+precision+' float; varying vec2 uv; uniform sampler2D shell; uniform sampler2D field; uniform float press; uniform float size; void main(){vec2 delta=(texture2D(field,uv).rg*255.-128.)/3.5;gl_FragColor=texture2D(shell,uv+delta*press/size);}');
+  const fragment=compile(gl.FRAGMENT_SHADER,'precision '+precision+' float; varying vec2 uv; uniform sampler2D shell; uniform sampler2D field; uniform float press; uniform float size; void main(){vec2 p=uv*size+vec2(200.,215.);float rim=(1.-length((p-vec2(611.,630.))/vec2(394.,402.)))*398.;vec2 delta=(texture2D(field,uv).rg*255.-128.)/3.5;vec2 shift=delta*press*smoothstep(48.,100.,rim);float maxTravel=max(0.,rim-48.);float travel=length(shift);if(travel>maxTravel&&travel>0.)shift*=maxTravel/travel;vec2 q=clamp(uv+shift/size,vec2(.5/size),vec2(1.-.5/size));gl_FragColor=texture2D(shell,q);}');
   const program=gl.createProgram();gl.attachShader(program,vertex);gl.attachShader(program,fragment);gl.linkProgram(program);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
@@ -11547,7 +11548,8 @@ function signatureCreatePressRenderer(shell,mesh){
   gl.uniform1i(gl.getUniformLocation(program,'shell'),0);gl.uniform1i(gl.getUniformLocation(program,'field'),1);
   gl.uniform1f(gl.getUniformLocation(program,'size'),mesh.size);
   const amount=gl.getUniformLocation(program,'press');
-  return {canvas:c,draw(level,pixels){if(gl.isContextLost())return false;if(c.width!==pixels){c.width=c.height=pixels;}gl.viewport(0,0,pixels,pixels);gl.uniform1f(amount,clamp(level,0,1));gl.drawArrays(gl.TRIANGLE_STRIP,0,4);return true}};
+  gl.viewport(0,0,mesh.size,mesh.size);
+  return {canvas:c,draw(level){if(gl.isContextLost())return false;gl.uniform1f(amount,clamp(level,0,1));gl.drawArrays(gl.TRIANGLE_STRIP,0,4);return true}};
  }catch(e){return null}
 }
 function signaturePaintPressMesh(x,level,wall){
@@ -11558,8 +11560,7 @@ function signaturePaintPressMesh(x,level,wall){
   signaturePressRenderer=signatureCreatePressRenderer(shell,signaturePressMesh)||false;
  }
  const r=signaturePressRenderer;
- const tr=x.getTransform(),pixels=Math.max(320,Math.min(signaturePressMesh.size,Math.ceil(signaturePressMesh.size*Math.max(Math.abs(tr.a),Math.abs(tr.d))/64)*64));
- if(!r||!r.draw(level,pixels))return false;
+ if(!r||!r.draw(level))return false;
  x.drawImage(r.canvas,200,215,830,830);return true;
 }
 function signatureGlassSurface(){
@@ -18311,9 +18312,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v269';
- document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v269';
- labBrand.title='Sound Lab · V269 · Original SEYVEO';
+ labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v270';
+ document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v270';
+ labBrand.title='Sound Lab · V270 · Original SEYVEO';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
