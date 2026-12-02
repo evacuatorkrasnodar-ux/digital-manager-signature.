@@ -11041,7 +11041,49 @@ function drawEQ(){
 function maxAbs(a){let p=0;for(let i=0;i<a.length;i++)p=Math.max(p,Math.abs(a[i]));return p}
 let freqData,waveData,lData,rData;function read(){if(!analyser)return null;if(!freqData){freqData=new Float32Array(analyser.frequencyBinCount);waveData=new Float32Array(analyser.fftSize);lData=new Float32Array(left.fftSize);rData=new Float32Array(right.fftSize)}analyser.getFloatFrequencyData(freqData);analyser.getFloatTimeDomainData(waveData);left.getFloatTimeDomainData(lData);right.getFloatTimeDomainData(rData);return{f:freqData,w:waveData,l:lData,r:rData,lp:maxAbs(lData),rp:maxAbs(rData)}}
 function spectral(f,hz){if(!f||!ac)return -100;const k=clamp(Math.round(hz*analyser.fftSize/ac.sampleRate),0,f.length-1);return Number.isFinite(f[k])?f[k]:-100}
-function paintMeter(id,value){const {x,w,h}=canvas(id);x.clearRect(0,0,w,h);const cx=w/2,cy=h*.99,r=Math.min(w*.43,h*.88),a0=Math.PI*1.12,a1=Math.PI*1.88;for(let i=0;i<=12;i++){const a=a0+(a1-a0)*i/12;x.beginPath();x.moveTo(cx+Math.cos(a)*r*.83,cy+Math.sin(a)*r*.83);x.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);x.strokeStyle=i>10?'#df9875':'#7798bc';x.lineWidth=1.2;x.stroke()}const a=a0+(a1-a0)*clamp((db(value)+60)/60,0,1);x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+Math.cos(a)*r*.78,cy+Math.sin(a)*r*.78);x.strokeStyle='#9edce4';x.lineWidth=1.6;x.stroke();x.beginPath();x.arc(cx,cy,3,0,Math.PI*2);x.fillStyle='#9edce4';x.fill()}
+// V118 · Optical stereo peak meters: cached glass face, independent live needles.
+function paintMeter(id,value){
+ const {x,w,h}=canvas(id);if(w<8||h<8)return;
+ const d=x.getTransform().a,cx=w/2,cy=h*.85,r=Math.min(w*.46,h*.76),a0=Math.PI*1.075,a1=Math.PI*1.925;
+ const cache=paintMeter.optics||(paintMeter.optics=Object.create(null));
+ const key=w+'|'+h+'|'+d;let m=cache[id];
+ if(!m||m.key!==key){
+  const face=document.createElement('canvas'),cap=document.createElement('canvas');
+  face.width=cap.width=Math.max(1,Math.ceil(w*d));face.height=cap.height=Math.max(1,Math.ceil(h*d));
+  const g=face.getContext('2d');g.setTransform(d,0,0,d,0,0);
+  const dome=(ctx,R)=>{ctx.beginPath();ctx.moveTo(cx-R,cy);ctx.arc(cx,cy,R,Math.PI,2*Math.PI);ctx.closePath()};
+  const glow=g.createRadialGradient(cx,cy,0,cx,cy,r*1.13);
+  glow.addColorStop(0,'rgba(25,205,245,.25)');glow.addColorStop(.7,'rgba(0,158,207,.08)');glow.addColorStop(1,'rgba(0,158,207,0)');
+  g.save();g.translate(cx,cy);g.scale(1,.15);g.translate(-cx,-cy);g.fillStyle=glow;g.fillRect(cx-r*1.13,cy-r*1.13,r*2.26,r*2.26);g.restore();
+  dome(g,r);const glass=g.createRadialGradient(cx,cy-r*.58,r*.07,cx,cy,r*1.08);
+  glass.addColorStop(0,'rgba(13,50,68,.84)');glass.addColorStop(.62,'rgba(5,28,44,.94)');glass.addColorStop(1,'rgba(5,17,29,.97)');g.fillStyle=glass;g.fill();
+  const metal=g.createLinearGradient(cx-r,cy-r,cx+r,cy+r*.1);
+  for(const [p,color] of [[0,'#234859'],[.23,'#a4cedd'],[.43,'#e4faff'],[.52,'#63daec'],[.70,'#25485a'],[.88,'#7899ab'],[1,'#365161']])metal.addColorStop(p,color);
+  g.strokeStyle=metal;g.lineWidth=Math.max(.8,r*.032);g.lineJoin='round';g.stroke();
+  dome(g,r*.958);g.strokeStyle='rgba(113,225,249,.36)';g.lineWidth=Math.max(.55,r*.013);g.stroke();
+  g.beginPath();g.arc(cx,cy,r*.995,Math.PI*1.30,Math.PI*1.70);g.strokeStyle='rgba(125,238,255,.82)';g.lineWidth=Math.max(.65,r*.018);g.shadowColor='#45dfff';g.shadowBlur=r*.10;g.stroke();g.shadowBlur=0;
+  const baseline=g.createLinearGradient(cx-r,cy,cx+r,cy);baseline.addColorStop(0,'rgba(75,212,240,0)');baseline.addColorStop(.5,'rgba(95,235,255,.85)');baseline.addColorStop(1,'rgba(75,212,240,0)');
+  g.beginPath();g.moveTo(cx-r*.94,cy);g.lineTo(cx+r*.94,cy);g.strokeStyle=baseline;g.lineWidth=Math.max(.6,r*.017);g.stroke();
+  for(let i=0;i<=20;i++){
+   const a=a0+(a1-a0)*i/20,outer=r*.84,inner=outer-r*(i%5===0?.12:.08);
+   const color=i===20?'#ff785f':i>=18?'#ffbd69':i<5?'#80e5f7':'#e0f5ff';
+   g.beginPath();g.moveTo(cx+Math.cos(a)*inner,cy+Math.sin(a)*inner);g.lineTo(cx+Math.cos(a)*outer,cy+Math.sin(a)*outer);
+   g.strokeStyle=color;g.lineWidth=Math.max(.65,r*(i%5===0?.019:.012));g.lineCap='round';g.stroke();
+  }
+  const p=cap.getContext('2d');p.setTransform(d,0,0,d,0,0);const cr=Math.max(2.2,r*.105);
+  const hub=p.createLinearGradient(cx-cr,cy-cr,cx+cr,cy+cr);for(const [v,color] of [[0,'#e1faff'],[.25,'#4e8497'],[.48,'#d7f0f7'],[.70,'#365a70'],[1,'#b7dfe9']])hub.addColorStop(v,color);
+  p.beginPath();p.arc(cx,cy,cr,0,Math.PI*2);p.fillStyle=hub;p.fill();p.strokeStyle='#9dd9e7';p.lineWidth=.55;p.stroke();
+  m=cache[id]={key,face,cap,level:-60,t:performance.now()};
+ }
+ const now=performance.now(),dt=Math.max(0,Math.min(150,now-m.t));m.t=now;
+ const raw=value>0&&Number.isFinite(value)?20*Math.log10(value):-60,target=clamp(raw,-60,0);
+ m.level+=(target-m.level)*(1-Math.exp(-dt/(target>m.level?28:180)));
+ x.clearRect(0,0,w,h);x.drawImage(m.face,0,0,w,h);
+ const a=a0+(a1-a0)*clamp((m.level+60)/60,0,1),nx=cx+Math.cos(a)*r*.77,ny=cy+Math.sin(a)*r*.77;
+ x.save();x.beginPath();x.moveTo(cx,cy);x.lineTo(nx,ny);x.strokeStyle='#eefbff';x.lineWidth=Math.max(1.05,r*.024);x.lineCap='round';x.stroke();
+ x.beginPath();x.arc(nx,ny,Math.max(.7,r*.018),0,Math.PI*2);x.fillStyle=raw>=0?'#ff7868':'#a0f5ff';x.shadowColor=raw>=0?'#ff5746':'#21dfff';x.shadowBlur=Math.max(2,r*.12);x.fill();x.restore();
+ x.drawImage(m.cap,0,0,w,h);
+}
 const svLabReduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 // Liquid Sound in the car: reuse the approved mesh, and sample the post-EQ analyser.
 const carSilkBands=new Float32Array(8),carSilkEdges=[35,90,180,360,720,1440,2880,5760,16000];
