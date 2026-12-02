@@ -11312,7 +11312,7 @@ function drawCarSilk(x,cx,cy,r,data,t){
   try{carSilkRenderer?.dispose()}catch{}carSilkRenderer=null;carSilkFailed=true;return false;
  }
 }
-// Silver Matter V146: localized luminous wave cores and balanced particle contrast.
+// Silver Matter V147: perspective-graded membrane particles and directional fold illumination.
 let silverMatterTime=0,silverMatterEnergy=0,silverMatterPhase=0,silverMatterShell=null,silverMatterMesh=null;
 function silverNoise(i){const n=Math.sin(i*127.1+311.7)*43758.5453;return n-Math.floor(n)}
 const silverRidges=[
@@ -11378,26 +11378,27 @@ function paintOrb(data,t){
  }
  const bins=Array.from({length:18},()=>new Path2D());
  for(const sheet of silverMatterMesh.sheets){
-  const {band,v,points}=sheet,sv=Math.sin(v*Math.PI),q=v*(.55+.45*v);
+  const {band,v,points}=sheet,sv=Math.sin(v*Math.PI),q=v*(.72+.28*v);
   for(const p of points){
    const {u,env,theta,noise,drift}=p,amp=.017+energy*.048;
    const wave=(i)=>Math.sin(phase+u*3.1+i*.8)*amp;
    const upper=p.a+wave(0),mid=p.b+wave(1),lower=p.c+wave(2),rear=p.d+wave(3);
    const start=band===0?rear:band===1?upper:band===2?mid:band===3?lower:rear;
    const end=band===0?upper:band===1?mid:band===2?lower:band===3?(.985-.025*Math.sin(u*2.7+.3)):-.995;
-   const fold=sv*Math.sin(u*2.9+band*.83)*(band===2?.20:band===3?.08:.09);
+   const fold=sv*Math.sin(u*2.9+band*.83)*(band===2?.28:band===3?.13:.12);
    const latitude=clamp(start+(end-start)*q+fold+drift*.012,-.998,.998);
    // Angular shear gives rows natural perspective without clipping or bunching at the sphere rim.
-   const angle=clamp(theta+sv*env*(band===0?-.14:band===1?.085:band===2?.14:band===3?-.16:-.08),-Math.PI/2,Math.PI/2);
+   const angle=clamp(theta+sv*env*(band===0?-.14:band===1?.13:band===2?.21:band===3?-.20:-.08),-Math.PI/2,Math.PI/2);
    const projX=Math.sin(angle),projEnv=Math.cos(angle),yy=latitude*projEnv;
    const depth=projEnv*Math.sqrt(Math.max(0,1-latitude*latitude))*(band===1?.92:band===2?1:band===3?.65:-.75)*Math.cos(v*Math.PI*.48);
    const px=projX*r,py=yy*r;
    const crest=Math.exp(-v*4.1),fade=Math.pow(1-v,.33);
    const spot=(center,width)=>Math.exp(-Math.pow((u-center)/width,2));
-   const lighting=band===0?(.25+.35*spot(-.48,.45)):band===1?(.18+.70*spot(-.03,.49)):band===2?(.24+.76*spot(.37,.49)):band===3?(.10+.74*spot(.64,.34)+.50*v*spot(.04,.65)):(.10+.20*spot(.10,.70));
+   const lighting=band===0?(.15+.40*spot(-.48,.45)):band===1?(.15+.75*spot(-.12,.53)):band===2?(.12+.84*spot(.43,.48)):band===3?(.07+.80*spot(.65,.29)+.32*v*spot(.04,.65)):(.08+.16*spot(.10,.70));
    const occlusion=band===2?1-.40*v*spot(-.22,.50):band===1?1-.20*v*spot(.37,.45):1;
-   const alpha=(.10+.47*crest+.21*fade+.14*Math.sin(v*Math.PI))*lighting*occlusion*(.70+.30*noise);
-   const k=clamp(Math.round(alpha*25),0,17),dot=clamp(r/77,.95,2.55)*(.70+.43*noise)*(.76+.50*depth)*(1-.16*v);
+   const perspective=clamp(.65+.50*depth,.38,1.12);
+   const alpha=(.10+.47*crest+.21*fade+.14*Math.sin(v*Math.PI))*lighting*occlusion*perspective*(.68+.32*noise);
+   const k=clamp(Math.round(alpha*25),0,17),dot=clamp(r/77,.95,2.55)*(.66+.48*noise)*(.72+.68*depth)*(1-.18*v);
    const d=Math.max(.60/dpr,dot*.5);bins[k].moveTo(px+d,py);bins[k].arc(px,py,d,0,Math.PI*2);
   }
  }
@@ -17962,9 +17963,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v146';
- document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v146';
- labBrand.title='Sound Lab · V146 · Silver Matter Signature';
+ labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v147';
+ document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v147';
+ labBrand.title='Sound Lab · V147 · Silver Matter Signature';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
