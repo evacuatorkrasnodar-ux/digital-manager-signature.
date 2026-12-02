@@ -10910,7 +10910,7 @@ function protectionStatusText(){
 function syncProtectionStatus(){
  const status=$('acousticProtectionStatus'),reset=$('acousticProtectionReset');
  if(status)status.textContent=protectionStatusText();
- if(reset)reset.disabled=protectionAttenuation()<.01||!audio.paused||!!roomTest;
+ if(reset){reset.hidden=protectionAttenuation()<.01;reset.disabled=protectionAttenuation()<.01||!audio.paused||!!roomTest;reset.title=reset.disabled?'Сброс доступен на паузе после измерения':''}
 }
 function resetAcousticProtection(){
  if(roomTest||!audio.paused){voiceStatus('Сэйви: поставьте музыку на паузу, чтобы вернуть обычный уровень выхода.');return}
@@ -12676,13 +12676,14 @@ function runAcousticEngineCommand(cmd){
 }
 function syncIntelligence(message){
  const on=intelligenceActive,playing=!!ac&&!audio.paused&&!audio.ended&&ac.state==='running',rec=memoryRecommendation(soundMemory[memorySlot()]);
- $('intelligenceToggle').textContent=on?'Выключить Сэйви':'Включить Сэйви';if($('acousticEngineStatus'))$('acousticEngineStatus').textContent=engineStateText();$('intelligenceToggle').setAttribute('aria-pressed',String(on));$('intelligenceAccept').disabled=!on;
+ $('intelligenceToggle').textContent=on?'Выключить Сэйви':'Включить Сэйви';if($('acousticEngineStatus'))$('acousticEngineStatus').textContent=engineStateText();$('intelligenceToggle').setAttribute('aria-pressed',String(on));$('intelligenceAccept').disabled=!on;$('intelligenceAccept').hidden=!on;intelligencePanel.dataset.engine=on?'on':'off';
  $('intelligencePersonal').disabled=on||!rec;if(!rec&&!on)$('intelligencePersonal').checked=false;
  $('intelligenceBadge').textContent=!on?'ГОТОВО':bypass?'A/B':playing?'АКТИВНО':'ОЖИДАНИЕ';
- $('intelligenceState').textContent=message||(!on?'Сэйви настроит музыку под вас.':bypass?'Сравнение с оригиналом · авто на паузе':playing?'Acoustic Engine · '+engineStateText():'Готово · включите музыку');
+ $('intelligenceState').textContent=message||(!on?'Сэйви настроит музыку под вас.':bypass?'Сравнение с оригиналом · авто на паузе':playing?(protectionAttenuation()>0?'Сэйви · приоритет защиты':'Сэйви настраивает звук'):'Сэйви · ожидает музыку');
  const active=on&&!bypass,cut=liveBase?Math.max(0,...values.map((v,i)=>liveBase[i]-v)):0,peak=Math.max(0,...resonanceTracks.map((_,i)=>resonanceCut(i)));
- intelligenceModules[0].textContent=active?'−'+cut.toFixed(1)+' дБ':'—';intelligenceModules[1].textContent=active?Math.round(spatialEffective*100)+'%':'—';intelligenceModules[2].textContent=active?'−'+peak.toFixed(1)+' дБ':'—';
- $('intelligenceDetail').textContent=on?(intelligenceSnapshot?.personal?'Мой характер звука · ':'Текущая настройка · ')+'Dynamic EQ · Spatial Control · Resonance Control'+(engineerCrossoverManaged()?' · DSP Crossover':'')+' · Output под вашим контролем'+(playing&&!bypass?' · '+acousticContextLabel(acousticContext):''):rec?'Персональная рекомендация доступна':'Можно начать без сохранённых предпочтений';
+ const db=v=>(v<.05?'':'−')+v.toFixed(1).replace('.',',')+' дБ';
+ intelligenceModules[0].textContent=active?db(cut):'—';intelligenceModules[1].textContent=active?Math.round(spatialEffective*100)+'%':'—';intelligenceModules[2].textContent=active?db(peak):'—';
+ $('intelligenceDetail').textContent=on?(bypass?'Автонастройка на паузе':intelligenceSnapshot?.personal?'Учитываю ваш характер звука':'Автоматическая настройка'+(engineerCrossoverManaged()?' · кроссовер':'')):rec?'Ваш характер звука доступен':'Звукорежиссёр выключен';
 }
 // Volume request stays with the listener; the engineer only reduces DSP load.
 function soundEngineerDynamics(rms,data){
@@ -13773,12 +13774,13 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  const optionsSummary=document.createElement('summary');optionsSummary.textContent='Настройки и защита';
  const intelligenceButtons=$('intelligenceToggle').parentElement,personalLabel=$('intelligencePersonal').closest('label');
  const legacyHelp=Array.from(intelligencePanel.children).find(el=>el.tagName==='DETAILS');
- const helpText=legacyHelp?.querySelector('p');if(helpText)helpText.textContent='Звукорежиссёр согласует EQ, динамику, стереосцену, резонансы и в режиме Auto — частотные срезы DSP. Громкость остаётся под вашим контролем. Микрофон не включается сам. A/B приостанавливает автообработку. Выключение восстанавливает прежние настройки; «Оставить результат» принимает текущую обработку.';
- intelligenceOptions.append(optionsSummary,personalLabel,$('intelligenceModules'),$('intelligenceDetail'));if(helpText)intelligenceOptions.append(helpText);legacyHelp?.remove();const voicePrivacy=$('carVoicePrivacy');if(voicePrivacy){const voicePrivacyDetails=voicePrivacy.closest('details');intelligenceOptions.append(voicePrivacy);voicePrivacyDetails?.remove()}
+ const helpText=legacyHelp?.querySelector('p');if(helpText)helpText.textContent='Звукорежиссёр согласует EQ, динамику, стереосцену, резонансы и в режиме Auto — частотные срезы DSP. Громкость и баланс остаются под вашим контролем. Микрофон не включается сам. A/B приостанавливает автообработку. Выключение восстанавливает прежние настройки; «Оставить результат» фиксирует EQ, динамику и ширину сцены, останавливая динамические фильтры.';
+ const assistantHelpText=helpText?.textContent||'';
+ intelligenceOptions.append(optionsSummary,personalLabel,$('intelligenceModules'),$('intelligenceDetail'));legacyHelp?.remove();const voicePrivacy=$('carVoicePrivacy');if(voicePrivacy){const voicePrivacyDetails=voicePrivacy.closest('details');intelligenceOptions.append(voicePrivacy);voicePrivacy.hidden=true;voicePrivacyDetails?.remove()}
  intelligenceButtons.classList.add('sv-lab-engine-actions');
  intelligencePanel.append(intelligenceButtons,intelligenceOptions);
  const engineStatus=document.createElement('p');engineStatus.id='acousticEngineStatus';engineStatus.className='sv-lab-engine-status';engineStatus.textContent=engineStateText();intelligenceOptions.append(engineStatus);engineStatus.hidden=true;
- const protectionInfo=document.createElement('div');protectionInfo.className='sv-lab-protection-info';protectionInfo.innerHTML='<strong>Acoustic Protection</strong><p id="acousticProtectionStatus" class="muted"></p><p class="muted">Реакция на наблюдаемые цифровые пики. Дополнительное ослабление сохраняется даже при A/B, пока вы не сбросите его на паузе. Не является true-peak лимитером или защитой динамиков.</p><button id="acousticProtectionReset" type="button" disabled>Сбросить ослабление</button>';intelligenceOptions.append(protectionInfo);$('acousticProtectionReset').onclick=resetAcousticProtection;syncProtectionStatus();
+ const protectionInfo=document.createElement('div');protectionInfo.className='sv-lab-protection-info';protectionInfo.innerHTML='<strong>Защита выхода</strong><p id="acousticProtectionStatus" class="muted"></p><button id="acousticProtectionReset" type="button" disabled hidden>Сбросить ослабление</button>';intelligenceOptions.append(protectionInfo);$('acousticProtectionReset').onclick=resetAcousticProtection;syncProtectionStatus();
  const diagnosticButton=document.createElement('button');diagnosticButton.type='button';diagnosticButton.className='sv-lab-diagnostic-action';diagnosticButton.innerHTML=labPlayerIcon('<path d="M3 12h3l3-7 5 14 3-7h4"/>')+'<span>Проверить звук</span>';diagnosticButton.onclick=showSoundDiagnostic;$('carVoiceStatus').after(diagnosticButton);$('carVoiceStatus').setAttribute('role','status');
  const comparePanel=document.createElement('section');comparePanel.className='sv-lab-voice-compare';comparePanel.hidden=true;
  const compareTitle=document.createElement('strong');compareTitle.textContent='Сравнение звучания';
@@ -19146,6 +19148,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  memoryEntryButton.onclick=()=>showSayviMemory(true);
  memoryBack.onclick=()=>showSayviMemory(false);
  memoryQuickLike.onclick=()=>{$('memoryLike').click();memoryQuickStatus.textContent=$('memoryStatus').textContent;memoryQuickStatus.hidden=false};
+ const assistantInfo=makeLabHelpButton('Сэйви · Звукорежиссёр',()=>assistantHelpText+'\n\n'+(voicePrivacy?.textContent||'')+'\n\nЗащита выхода реагирует на наблюдаемые цифровые пики. Дополнительное ослабление сохраняется даже при A/B; его можно сбросить на паузе. Это не true-peak лимитер и не защита динамиков.');assistantInfo.classList.add('sv-sayvi-assistant-info');intelligencePanel.firstElementChild.append(assistantInfo);
+ syncIntelligence();
  const signatureHeaders=document.createElement('style');signatureHeaders.textContent=`
  /* All regular section headers share viewport-based typography, not container-dependent type. */
  :host .sv-lab-responsive .sv-lab-column :is(.sv-signature-analysis.sv-peq-active,section.eq.sv-peq-companion,section,.sv-signature-glass-panel) :is(.sv-lab-help-heading:not(.sv-lab-garage-top-help),.sv-lab-eq-head){
@@ -19416,6 +19420,38 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-lab-assistant-sheet .sv-lab-intelligence-options[open]>summary::before{transform:rotate(90deg)}
  :host .sv-lab-assistant-sheet .sv-lab-intelligence-options>summary::-webkit-details-marker{display:none}
  :host .sv-lab-assistant-sheet .sv-lab-protection-info button{color:#c3e6ee!important;-webkit-text-fill-color:currentColor!important}
+ /* Compact Sayvi sheet: one primary action, readable live telemetry, contextual help. */
+ :host .sv-lab-assistant-sheet .sv-lab-assistant-content{padding:12px 14px 14px!important;box-shadow:none!important}
+ :host .sv-lab-assistant-content>.row.between:first-child{min-height:44px!important;gap:8px!important;flex-wrap:nowrap!important;align-items:center!important}
+ :host .sv-lab-assistant-content>.row.between:first-child>.eyebrow:first-child{flex:1;font-size:10px!important;letter-spacing:.07em}
+ :host .sv-lab-assistant-content #intelligenceBadge{font-size:10px!important;white-space:nowrap;color:#a9d8e6!important}
+ :host .sv-lab-assistant-content .sv-sayvi-assistant-info{display:grid!important;place-items:center!important;flex:0 0 44px!important;width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;color:#a9d8e6!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:50%!important}
+ :host .sv-lab-assistant-sheet .sv-lab-assistant-close{top:52px!important;right:9px!important;color:#edf6fb!important}
+ :host .sv-lab-assistant-sheet .sv-lab-assistant-content>h3{margin:0 0 6px!important;padding-right:44px;font-size:clamp(16px,4vw,19px)!important;font-weight:600!important;letter-spacing:-.025em;line-height:1.28!important}
+ :host .sv-lab-assistant-content #intelligenceState{font-size:12px!important;line-height:1.4;margin:0 0 8px!important;color:#c5d6df!important}
+ :host .sv-lab-assistant-content :is(#intelligenceAccept,#acousticProtectionReset,#carVoicePrivacy)[hidden]{display:none!important}
+ :host .sv-lab-assistant-content>.sv-lab-engine-actions{flex-wrap:nowrap!important;margin:8px 0!important;gap:6px!important}
+ :host .sv-lab-assistant-sheet .sv-lab-assistant-content #intelligenceToggle{background:rgba(151,213,225,.12)!important;border-color:rgba(181,224,234,.26)!important;font-weight:600!important}
+ :host .sv-lab-assistant-content .sv-lab-engine-actions>button{flex:1 1 0!important;font-size:12px!important}
+ :host .sv-lab-assistant-content .sv-lab-quick{flex-wrap:nowrap!important;overflow-x:auto!important;scrollbar-width:none!important;margin:4px 0 8px!important;padding:0 0 2px!important}
+ :host .sv-lab-assistant-content .sv-lab-quick button{flex:0 0 auto!important;white-space:nowrap;min-height:36px!important;font-size:11px!important;padding:4px 10px!important}
+ :host .sv-lab-assistant-content .sv-lab-diagnostic-action{padding:0 2px!important;color:#dcebf0!important;font-size:12px!important;min-height:40px!important}
+ :host .sv-lab-assistant-content .sv-lab-diagnostic-action>svg{color:#a9d8e6!important}
+ :host .sv-lab-assistant-content .sv-sayvi-memory-entry{margin:4px 0 0!important}
+ :host .sv-lab-assistant-content .sv-lab-intelligence-options{margin:0!important;padding:0!important;border:0!important;background:transparent!important}
+ :host .sv-lab-assistant-content .sv-lab-intelligence-options>summary{font-size:13px!important;font-weight:550!important;min-height:44px!important}
+ :host .sv-lab-assistant-content #intelligenceModules{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:0!important;margin:2px 0 6px!important;padding:6px 0!important;border-bottom:1px solid var(--edge)}
+ :host .sv-lab-assistant-content #intelligenceModules>div{background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important;padding:5px 2px!important}
+ :host .sv-lab-assistant-content #intelligenceModules>div+div{border-left:1px solid var(--edge)!important}
+ :host .sv-lab-assistant-content #intelligenceModules span{color:#b9ced8!important;font-size:10px!important;line-height:1.3}
+ :host .sv-lab-assistant-content #intelligenceModules output{font-size:15px!important;color:#e3f3f8!important;font-weight:550!important;margin-top:5px!important;font-variant-numeric:tabular-nums}
+ :host .sv-lab-assistant-content[data-engine=off] #intelligenceModules output{color:#b4c7d2!important}
+ :host .sv-lab-assistant-content #intelligenceDetail{font-size:11px!important;line-height:1.35;color:#b9ced8!important;margin:5px 0!important}
+ :host .sv-lab-assistant-content .sv-lab-protection-info{margin:6px 0 0!important;padding:8px 0 0!important;border-color:var(--edge)!important}
+ :host .sv-lab-assistant-content .sv-lab-protection-info>strong{font-size:12px!important;color:#e3edf3!important;font-weight:550}
+ :host .sv-lab-assistant-content #acousticProtectionStatus{font-size:11px!important;line-height:1.4;margin:4px 0!important;color:#c0d5df!important}
+ :host .sv-lab-assistant-content #acousticProtectionReset{min-height:44px!important;padding:4px 8px!important;border-radius:22px!important;border:1px solid var(--edge)!important}
+ @media(max-width:350px){:host .sv-lab-assistant-sheet .sv-lab-assistant-content{padding-inline:10px!important}:host .sv-lab-assistant-content #intelligenceModules span{font-size:9px!important}}
  `;labRoot.append(signatureHeaders);
  $('carVoiceSend').hidden=!$('carVoiceText').value.trim();$('carVoiceMic').hidden=!!$('carVoiceText').value.trim();
  // V120: align the line to the actual artwork edge across player widths.
