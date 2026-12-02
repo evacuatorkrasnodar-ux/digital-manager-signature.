@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SEYVEO · Signature 3D R6</title>
+<title>SEYVEO · Signature 3D R7</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f0f8f6;background:#142e33}
 body{min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#426b70 0%,#284b52 55%,#142e33 100%);overflow-x:hidden}
@@ -19,7 +19,7 @@ button:active{transform:scale(.96)}button[aria-pressed=true]{background:#e5fff32
 footer{font-size:10px;letter-spacing:.14em;color:#b7d4d0;text-align:center}
 </style>
 </head>
-<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R6</span></header>
+<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R7</span></header>
 <div id="stage" aria-label="Трёхмерная Сэйви"></div><div id="status" role="status">Загрузка 3D-движка…</div>
 <nav><button id="breath" disabled>Дыхание</button><button id="rotate" disabled aria-pressed="false">Показать объём</button><button id="reset" disabled>Сброс</button></nav>
 <footer>THE INTELLIGENCE OF SOUND</footer></main>
@@ -170,6 +170,13 @@ try {
   geometry.computeBoundingSphere();return geometry;
  }
  const renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
+ let shaderFailed=false;
+ renderer.debug.checkShaderErrors=true;
+ renderer.debug.onShaderError=(gl,program,vertex,fragment)=>{
+  shaderFailed=true;
+  console.error('SEYVEO R7 shader:',gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment));
+  status.textContent='R7 · Ошибка шейдера WebGL';
+ };
  renderer.setClearColor(0x000000,0);renderer.outputColorSpace=T.SRGBColorSpace;
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
  stage.append(renderer.domElement);
@@ -233,14 +240,19 @@ try {
    shader.fragmentShader='varying vec3 svLocal;\nuniform float svGlow;\n'+shader.fragmentShader;
    shader.uniforms.svGlow={value:strength};
    shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-    vec3 n=normalize(svLocal);
-    float center=exp(-19.0*dot(n-normalize(vec3(-.14,.02,1.)),n-normalize(vec3(-.14,.02,1.))));
-    float lower=exp(-22.0*dot(n-normalize(vec3(.29,-.72,.68)),n-normalize(vec3(.29,-.72,.68))));
-    float sweep=exp(-15.0*dot(n-normalize(vec3(-.61,-.39,.69)),n-normalize(vec3(-.61,-.39,.69))));
-    totalEmissiveRadiance+=vec3(.006,.43,.33)*svGlow*(center+.8*lower+.47*sweep);
+    {
+     vec3 svGlowDir=normalize(svLocal);
+     vec3 svCenterDelta=svGlowDir-normalize(vec3(-.14,.02,1.));
+     vec3 svLowerDelta=svGlowDir-normalize(vec3(.29,-.72,.68));
+     vec3 svSweepDelta=svGlowDir-normalize(vec3(-.61,-.39,.69));
+     float svCenterGlow=exp(-19.0*dot(svCenterDelta,svCenterDelta));
+     float svLowerGlow=exp(-22.0*dot(svLowerDelta,svLowerDelta));
+     float svSweepGlow=exp(-15.0*dot(svSweepDelta,svSweepDelta));
+     totalEmissiveRadiance+=vec3(.006,.43,.33)*svGlow*(svCenterGlow+.8*svLowerGlow+.47*svSweepGlow);
+    }
    `);
   };
-  material.customProgramCacheKey=()=> 'signature-r6-glow-'+strength;
+  material.customProgramCacheKey=()=> 'signature-r7-glow-'+strength;
  }
  internalGlow(glass,.48);internalGlow(jade,.24);
  // A separate thin spherical optical surface. Fresnel response and soft
@@ -294,6 +306,7 @@ try {
  resetButton.onclick=()=>{rotating=false;rotateButton.setAttribute('aria-pressed','false');breathStart=-1;angle=0;group.rotation.set(0,0,0)};
  renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();status.textContent='WebGL: контекст потерян. Обновите страницу.'});
  function frame(t){
+  if(shaderFailed)return;
   requestAnimationFrame(frame);if(document.hidden){last=0;return}
   const dt=last?Math.min(100,t-last):16.7;last=t;fps=fps?fps*.92+1000/dt*.08:1000/dt;
   let amount=0;
@@ -303,11 +316,12 @@ try {
   angle+=(rotating?.25*Math.sin(t*.0011)-angle:-angle)*Math.min(1,dt/180);
   group.rotation.y=angle;group.rotation.x=rotating?.075*Math.sin(t*.0011):0;
   renderer.render(scene,camera);
+  if(shaderFailed)return;
   if(t-lastStatus>1000){
    if(fps<42){slow++;fast=0}else if(fps>56){fast++;slow=0}else{slow=fast=0}
    if(slow>=3&&scale>.66){scale=Math.max(.65,scale-.15);resize();slow=0}
    if(fast>=8&&scale<1){scale=Math.min(1,scale+.1);resize();fast=0}
-   status.textContent='R6 · WebGL · '+Math.round(fps)+' FPS · '+renderer.domElement.width+' px · SDR';
+   status.textContent='R7 · WebGL · '+Math.round(fps)+' FPS · '+renderer.domElement.width+' px · SDR';
    lastStatus=t;
   }
  }
