@@ -11366,36 +11366,61 @@ function signatureLightAt(track,t){
  const a=pts[lo],b=pts[hi],u=(goal-a.length)/Math.max(.0001,b.length-a.length);
  return [a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u];
 }
+// V240: cache the satin optical finish; only the internal light is animated.
+let signatureGlassOptics=null;
+function signatureGlassSurface(){
+ if(signatureGlassOptics)return signatureGlassOptics;
+ const layer=document.createElement('canvas');layer.width=830;layer.height=830;
+ const g=layer.getContext('2d');g.translate(-200,-215);
+ for(let j=0;j<2;j++){
+  const shape=signatureGlass[j],line=signatureLightTracks[j].path;
+  g.save();g.lineJoin='round';g.lineCap='round';
+  g.strokeStyle='#8ba29e';g.lineWidth=5;g.stroke(shape);g.clip(shape);
+  const frost=g.createLinearGradient(255,230,940,1025);
+  frost.addColorStop(0,'#a8c1bc');frost.addColorStop(.28,'#779e96');frost.addColorStop(.54,'#b3cec5');frost.addColorStop(.76,'#668b83');frost.addColorStop(1,'#b1cbc3');
+  g.fillStyle=frost;g.fillRect(200,215,830,830);
+  // Fine, low-contrast diffusion layers give a continuous satin cross-section.
+  for(let n=0;n<16;n++){
+   const k=n/15,width=104-88*k,alpha=.026+.023*Math.sin(k*Math.PI);
+   g.strokeStyle='rgba(233,255,247,'+alpha+')';g.lineWidth=width;g.stroke(line);
+  }
+  // A broad soft reflection, not a sharp white painted stripe.
+  const satin=g.createLinearGradient(350,270,920,930);
+  satin.addColorStop(0,'rgba(249,255,252,.18)');
+  satin.addColorStop(.24,'rgba(249,255,252,.08)');
+  satin.addColorStop(.48,'rgba(249,255,252,.15)');
+  satin.addColorStop(.76,'rgba(249,255,252,.035)');
+  satin.addColorStop(1,'rgba(249,255,252,.11)');
+  g.strokeStyle=satin;g.lineWidth=28;g.stroke(line);
+  for(const [width,alpha] of [[25,.08],[17,.09],[10,.10]]){g.strokeStyle='rgba(23,61,55,'+alpha+')';g.lineWidth=width;g.stroke(shape)}
+  g.strokeStyle='rgba(241,255,249,.42)';g.lineWidth=2.2;g.stroke(shape);g.restore();
+ }
+ signatureGlassOptics=layer;return layer;
+}
 function paintLogoOrb(x,cx,cy,r,phase,energy,reduced){
  if(!signatureOriginal.complete||!signatureOriginal.naturalWidth){paintLogoFallback(x,cx,cy,r,phase,energy,reduced);return}
  const tilt=reduced?0:Math.sin(phase)*.021;
  x.save();x.translate(cx,cy);x.rotate(tilt);x.scale(r/403,r/403);x.translate(-614,-630);
  x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
+ x.drawImage(signatureGlassSurface(),200,215);
  for(let j=0;j<2;j++){
-  const shape=signatureGlass[j],track=signatureLightTracks[j],line=track.path;
-  x.save();x.lineJoin='round';x.lineCap='round';
-  x.strokeStyle='#8ba29e';x.lineWidth=5;x.stroke(shape);x.clip(shape);
-  // A darker transparent-looking edge and luminous milk-glass center provide depth.
-  const frost=x.createLinearGradient(255,230,940,1025);
-  frost.addColorStop(0,'#a8c1bc');frost.addColorStop(.28,'#779e96');frost.addColorStop(.54,'#b3cec5');frost.addColorStop(.76,'#668b83');frost.addColorStop(1,'#b1cbc3');
-  x.fillStyle=frost;x.fillRect(200,215,830,830);
-  for(const [width,alpha] of [[100,.065],[80,.085],[64,.11],[48,.13],[32,.15],[16,.10]]){
-   x.strokeStyle='rgba(233,255,247,'+alpha+')';x.lineWidth=width;x.stroke(line);
-  }
-  // Diffused light follows the centerline rather than crossing the opaque petals.
+  const shape=signatureGlass[j],track=signatureLightTracks[j];
+  x.save();x.clip(shape);
   if(!reduced)for(let k=0;k<5;k++){
    const amp=clamp(silverLiveLevel[k]||0,0,1),t=(phase/(Math.PI*2)+k*.2+j*.13)%1;
    const [px,py]=signatureLightAt(track,t);
-   const rr=63+amp*58,fade=Math.sin(Math.PI*t),glow=x.createRadialGradient(px,py,0,px,py,rr);
-   glow.addColorStop(0,'rgba(250,255,252,'+((.16+.77*amp)*fade)+')');
-   glow.addColorStop(.28,'rgba(230,255,246,'+((.12+.55*amp)*fade)+')');
-   glow.addColorStop(.62,'rgba(158,239,213,'+((.045+.25*amp)*fade)+')');
-   glow.addColorStop(1,'rgba(158,239,213,0)');
+   // Softly tapered pulses with a bright, broad center and no point-like flare.
+   const rr=68+amp*58,fade=Math.sin(Math.PI*t),glow=x.createRadialGradient(px,py,0,px,py,rr);
+   glow.addColorStop(0,'rgba(250,255,252,'+((.12+.68*amp)*fade)+')');
+   glow.addColorStop(.22,'rgba(243,255,250,'+((.10+.59*amp)*fade)+')');
+   glow.addColorStop(.48,'rgba(219,253,239,'+((.065+.36*amp)*fade)+')');
+   glow.addColorStop(.76,'rgba(166,238,215,'+((.025+.11*amp)*fade)+')');
+   glow.addColorStop(1,'rgba(166,238,215,0)');
    x.fillStyle=glow;x.fillRect(px-rr,py-rr,rr*2,rr*2);
   }
-  x.strokeStyle='rgba(23,61,55,.17)';x.lineWidth=23;x.stroke(shape);
-  x.strokeStyle='rgba(23,61,55,.16)';x.lineWidth=10;x.stroke(shape);
-  x.strokeStyle='rgba(241,255,249,.42)';x.lineWidth=2.2;x.stroke(shape);x.restore();
+  // Preserve the edge depth even at high sound levels.
+  x.strokeStyle='rgba(23,61,55,.10)';x.lineWidth=17;x.stroke(shape);
+  x.strokeStyle='rgba(241,255,249,.20)';x.lineWidth=2.2;x.stroke(shape);x.restore();
  }
  x.drawImage(signatureOriginal,0,0,1254,1254);x.restore();
 }
@@ -18009,9 +18034,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v239';
- document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v239';
- labBrand.title='Sound Lab · V239 · Original SEYVEO';
+ labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v240';
+ document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v240';
+ labBrand.title='Sound Lab · V240 · Original SEYVEO';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
