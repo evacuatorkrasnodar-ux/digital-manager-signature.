@@ -11056,7 +11056,7 @@ function spectral(f,hz){if(!f||!ac)return -100;const k=clamp(Math.round(hz*analy
 // V120 · Signature optical depth: curved glass highlights and machined silver pivot.
 function paintMeter(id,value){
  const {x,w,h}=canvas(id);if(w<8||h<8)return;
- const d=x.getTransform().a,cx=w/2,cy=h*.86,r=Math.min(w*.46,h*.79),a0=Math.PI*1.075,a1=Math.PI*1.925;
+ const d=x.getTransform().a,cx=w/2,cy=h*.85,r=Math.min(w*.46,h*.78),a0=Math.PI*1.075,a1=Math.PI*1.925;
  const cache=paintMeter.optics||(paintMeter.optics=Object.create(null));
  const key=w+'|'+h+'|'+d;let m=cache[id];
  if(!m||m.key!==key){
@@ -11068,12 +11068,12 @@ function paintMeter(id,value){
   glow.addColorStop(0,'rgba(25,205,245,.53)');glow.addColorStop(.7,'rgba(0,158,207,.13)');glow.addColorStop(1,'rgba(0,158,207,0)');
   g.save();g.translate(cx,cy);g.scale(1,.15);g.translate(-cx,-cy);g.fillStyle=glow;g.fillRect(cx-r*1.13,cy-r*1.13,r*2.26,r*2.26);g.restore();
   dome(g,r);const glass=g.createRadialGradient(cx,cy-r*.58,r*.07,cx,cy,r*1.08);
-  glass.addColorStop(0,'#12384e');glass.addColorStop(.28,'#092335');glass.addColorStop(.57,'#041626');glass.addColorStop(.83,'#020c17');glass.addColorStop(1,'#030b16');g.fillStyle=glass;g.fill();
+  glass.addColorStop(0,'#15455f');glass.addColorStop(.28,'#0a293e');glass.addColorStop(.57,'#04192b');glass.addColorStop(.83,'#020c19');glass.addColorStop(1,'#030b16');g.fillStyle=glass;g.fill();
   g.save();dome(g,r*.97);g.clip();
   const innerLight=g.createRadialGradient(cx-r*.24,cy-r*.87,r*.05,cx-r*.24,cy-r*.87,r*.8);innerLight.addColorStop(0,'rgba(149,219,255,.30)');innerLight.addColorStop(.3,'rgba(60,151,202,.13)');innerLight.addColorStop(1,'rgba(4,22,39,0)');g.fillStyle=innerLight;g.fillRect(cx-r,cy-r,r*2,r);
   const lens=g.createLinearGradient(0,cy-r,0,cy-r*.40);lens.addColorStop(0,'rgba(217,243,255,.15)');lens.addColorStop(.25,'rgba(124,195,231,.07)');lens.addColorStop(1,'rgba(124,195,231,0)');g.beginPath();g.ellipse(cx,cy-r*.10,r*.89,r*.83,0,Math.PI*1.12,Math.PI*1.88);g.strokeStyle=lens;g.lineWidth=r*.065;g.stroke();g.restore();dome(g,r);
   const metal=g.createLinearGradient(cx-r,cy-r,cx+r,cy+r*.1);
-  for(const [p,color] of [[0,'#273b50'],[.14,'#5d768f'],[.28,'#9bbdce'],[.43,'#b4d7e5'],[.50,'#e1faff'],[.56,'#6794ac'],[.70,'#263b53'],[.88,'#95a8bd'],[1,'#26384c']])metal.addColorStop(p,color);
+  for(const [p,color] of [[0,'#273b50'],[.14,'#5d768f'],[.28,'#bcd5e0'],[.43,'#eefaff'],[.50,'#f8ffff'],[.56,'#80a8bd'],[.70,'#263b53'],[.88,'#95a8bd'],[1,'#26384c']])metal.addColorStop(p,color);
   g.strokeStyle='#07121f';g.lineWidth=Math.max(1.3,r*.052);g.lineJoin='round';g.stroke();
   dome(g,r*.997);g.strokeStyle='#556f86';g.lineWidth=Math.max(.7,r*.018);g.stroke();
   dome(g,r*.975);g.strokeStyle=metal;g.lineWidth=Math.max(.7,r*.027);g.stroke();
@@ -11099,7 +11099,7 @@ function paintMeter(id,value){
   // A curved reflection across the bevel, with a bright shoulder and a dark optical cavity.
   g.save();dome(g,r*.907);g.clip();
   const shoulder=g.createLinearGradient(cx-r*.82,cy-r*.80,cx+r*.82,cy-r*.24);
-  for(const [v,c] of [[0,'rgba(104,175,219,0)'],[.16,'rgba(151,213,250,.16)'],[.32,'rgba(225,248,255,.28)'],[.49,'rgba(126,199,244,.16)'],[.70,'rgba(76,144,191,.07)'],[1,'rgba(76,144,191,0)']])shoulder.addColorStop(v,c);
+  for(const [v,c] of [[0,'rgba(104,175,219,0)'],[.16,'rgba(151,213,250,.16)'],[.32,'rgba(225,248,255,.43)'],[.49,'rgba(126,199,244,.22)'],[.70,'rgba(76,144,191,.07)'],[1,'rgba(76,144,191,0)']])shoulder.addColorStop(v,c);
   g.beginPath();g.arc(cx,arcY,r*.855,Math.PI*1.06,Math.PI*1.93);g.strokeStyle=shoulder;g.lineWidth=r*.048;g.lineCap='round';g.stroke();
   const cavity=g.createRadialGradient(cx,cy,r*.15,cx,cy,r*.77);
   cavity.addColorStop(0,'rgba(0,7,17,.57)');cavity.addColorStop(.58,'rgba(0,8,18,.38)');cavity.addColorStop(1,'rgba(0,8,18,0)');g.fillStyle=cavity;g.fillRect(cx-r,cy-r,2*r,r);
@@ -11111,7 +11111,7 @@ function paintMeter(id,value){
   g.beginPath();g.arc(cx,cy-r*.034,r*.989,Math.PI*1.46,Math.PI*1.54);g.strokeStyle='#f8ffff';g.lineWidth=Math.max(.85,r*.027);g.shadowColor='#44dfff';g.shadowBlur=r*.11;g.stroke();g.shadowBlur=0;
   g.save();g.translate(cx,cy-r*1.015);g.scale(1,.32);const flare=g.createRadialGradient(0,0,0,0,0,r*.31);flare.addColorStop(0,'rgba(235,255,255,.92)');flare.addColorStop(.16,'rgba(78,232,255,.60)');flare.addColorStop(.48,'rgba(27,186,255,.12)');flare.addColorStop(1,'rgba(27,186,255,0)');g.fillStyle=flare;g.fillRect(-r*.31,-r*.31,r*.62,r*.62);g.restore();
   const baseline=g.createLinearGradient(cx-r,cy,cx+r,cy);baseline.addColorStop(0,'rgba(75,212,240,0)');baseline.addColorStop(.15,'rgba(70,208,245,.46)');baseline.addColorStop(.5,'rgba(175,250,255,.98)');baseline.addColorStop(.85,'rgba(70,208,245,.46)');baseline.addColorStop(1,'rgba(75,212,240,0)');
-  g.beginPath();g.moveTo(cx-r*.94,cy);g.lineTo(cx+r*.94,cy);g.strokeStyle=baseline;g.lineWidth=Math.max(.75,r*.021);g.shadowColor='#15dfff';g.shadowBlur=r*.14;g.stroke();g.shadowBlur=0;g.strokeStyle=baseline;g.lineWidth=Math.max(.6,r*.012);g.stroke();
+  g.beginPath();g.moveTo(cx-r*.94,cy);g.lineTo(cx+r*.94,cy);g.strokeStyle=baseline;g.lineWidth=Math.max(.85,r*.027);g.shadowColor='#15dfff';g.shadowBlur=r*.18;g.stroke();g.shadowBlur=0;g.strokeStyle=baseline;g.lineWidth=Math.max(.6,r*.012);g.stroke();
   // Reflections are restricted to the transparent space below the instrument.
   g.save();g.beginPath();g.rect(cx-r*1.08,cy+r*.02,r*2.16,h-cy);g.clip();
   const reflection=(px,py,rx,ry,stops)=>{g.save();g.translate(px,py);g.scale(rx,ry);const gr=g.createRadialGradient(0,0,0,0,0,1);for(const [v,c] of stops)gr.addColorStop(v,c);g.fillStyle=gr;g.fillRect(-1,-1,2,2);g.restore()};
@@ -11121,11 +11121,11 @@ function paintMeter(id,value){
   g.restore();
   for(let i=0;i<=20;i++){
    const a=a0+(a1-a0)*i/20,outer=r*.805,inner=outer-r*(i%5===0?.125:.095);
-   const color=i===20?'#ff383b':i===19?'#ff6c30':i>=17?'#ffca44':i<6?'#98efff':'#edfaff';
+   const color=i===20?'#ff383b':i===19?'#ff792b':i>=17?'#ffcf36':i<6?'#8ceeff':'#f3fcff';
    g.beginPath();g.moveTo(cx+Math.cos(a)*inner,cy+Math.sin(a)*inner);g.lineTo(cx+Math.cos(a)*outer,cy+Math.sin(a)*outer);
-   g.strokeStyle=color;g.lineWidth=Math.max(.8,r*(i%5===0?.024:.017));g.lineCap='round';if(i<6||i>=17){g.shadowColor=color;g.shadowBlur=r*.18}g.stroke();g.shadowBlur=0;
+   g.strokeStyle=color;g.lineWidth=Math.max(.8,r*(i%5===0?.024:.017));g.lineCap='round';if(i<6||i>=17){g.shadowColor=color;g.shadowBlur=r*.23}g.stroke();g.shadowBlur=0;
   }
-  const p=cap.getContext('2d');p.setTransform(d,0,0,d,0,0);const cr=Math.max(2.5,r*.112);
+  const p=cap.getContext('2d');p.setTransform(d,0,0,d,0,0);const cr=Math.max(2.5,r*.122);
   // Machined circular silver: angular reflections, a narrow rim and fine radial finish.
   p.save();p.shadowColor='rgba(60,224,255,.72)';p.shadowBlur=cr*.80;p.beginPath();p.arc(cx,cy,cr,0,Math.PI*2);p.fillStyle='#7798ad';p.fill();p.restore();
   const rim=p.createLinearGradient(cx-cr,cy-cr,cx+cr,cy+cr);
@@ -16631,9 +16631,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   /* V119 · larger optical instruments; borrow vertical space from the meter gap, not the sphere. */
  @media(min-width:760px){
  :host .sv-lab-responsive[data-environment] .sv-lab-matter-first .meters{margin-top:-24px!important}
- :host .sv-lab-responsive[data-environment] .sv-lab-matter-first .meter canvas{height:84px!important}
+ :host .sv-lab-responsive[data-environment] .sv-lab-matter-first .meter canvas{height:96px!important}
  :host([data-sv-lab-compact-height]) .sv-lab-responsive[data-environment] .sv-lab-matter-first .meters{margin-top:-12px!important}
- :host([data-sv-lab-compact-height]) .sv-lab-responsive[data-environment] .sv-lab-matter-first .meter canvas{height:clamp(44px,calc(var(--sv-lab-work-height,680px)*.065 + 12px),64px)!important}
+ :host([data-sv-lab-compact-height]) .sv-lab-responsive[data-environment] .sv-lab-matter-first .meter canvas{height:clamp(44px,calc(var(--sv-lab-work-height,680px)*.075 + 12px),72px)!important}
  }
  @media(max-width:759px) and (orientation:landscape){
  :host .sv-lab-responsive[data-environment] .sv-lab-matter-first .meters{margin-top:-12px!important}
@@ -16641,9 +16641,13 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  }
  @media(max-width:759px) and (orientation:portrait){
  :host .sv-lab-responsive[data-environment] .sv-lab-matter-first .meters{margin-top:-8px!important}
- :host .sv-lab-responsive[data-environment] .sv-lab-matter-first .meter canvas{height:40px!important}
+ :host .sv-lab-responsive[data-environment] .sv-lab-matter-first .meter canvas{height:44px!important}
  }
- :host .sv-lab-responsive[data-environment] .sv-lab-matter-first .meter-label{max-width:210px;margin-inline:auto;line-height:1.2;gap:6px;white-space:nowrap}
+ :host .sv-lab-responsive[data-environment] .sv-lab-matter-first .meter-label{max-width:300px;width:100%;margin-inline:auto;line-height:1.25;gap:6px;white-space:nowrap;font-size:clamp(9px,1vw,12px);font-weight:550}
+ :host .sv-lab-responsive[data-environment] .sv-lab-matter-first .meter-label,:host .sv-lab-responsive[data-environment] .sv-lab-matter-first .meter-label *{color:#dceef4!important}
+ :host .sv-lab-responsive[data-environment] .sv-lab-matter-first .meters{grid-template-columns:repeat(2,minmax(0,1fr));width:100%;max-width:960px;margin-inline:auto!important;isolation:isolate;gap:clamp(6px,1.3vw,20px)}
+ :host .sv-lab-responsive[data-environment] .sv-lab-matter-first .meters::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(ellipse 32% 5% at 50% 94%,rgba(44,211,255,.28),transparent 90%),radial-gradient(ellipse 45% 45% at 22% 95%,rgba(13,127,182,.15),transparent 100%),radial-gradient(ellipse 42% 34% at 92% 10%,rgba(119,56,186,.14),transparent 100%);}
+ @media(max-width:759px){:host .sv-lab-responsive[data-environment] .sv-lab-matter-first .meter-label{font-size:9px;gap:3px}}
  `;labRoot.append(workspaceFitStyle);
  // Rebuild the lower dock composition in one isolated stylesheet. Keep all existing control nodes and listeners.
  const rebuiltDockStyle=document.createElement('style');rebuiltDockStyle.textContent=`
