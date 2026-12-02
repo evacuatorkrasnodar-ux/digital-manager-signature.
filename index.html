@@ -16124,8 +16124,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  '.sv-lab-matter-first .meters{position:relative}',
  '.sv-lab-matter-first .sv-lab-mix-flash{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);z-index:2;white-space:nowrap;pointer-events:none;color:var(--ink);font:400 11px/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-weight:400!important;letter-spacing:.06em;text-shadow:0 0 12px rgba(146,218,226,.18);animation:svLabMixAppear .3s ease both}',
  '@keyframes svLabMixAppear{from{opacity:0}to{opacity:1}}',
- '.sv-lab-matter-first .sv-lab-matter-signature{transform:translateY(-16px)}',
- '@media(max-width:759px){.sv-lab-matter-first .sv-lab-mix-flash{font-size:9px}.sv-lab-matter-first .sv-lab-matter-signature{transform:translateY(-6px)}}',
+ '.sv-lab-matter-first .sv-lab-matter-signature{transform:translateY(-28px)}',
+ '@media(max-width:759px){.sv-lab-matter-first .sv-lab-mix-flash{font-size:9px}.sv-lab-matter-first .sv-lab-matter-signature{transform:translateY(-12px)}}',
  '@media(prefers-reduced-motion:reduce){.sv-lab-matter-first .sv-lab-mix-flash{animation:none}}',
  '.sv-lab-mix-flash[hidden]{display:none!important}',
  '@media(prefers-reduced-motion:reduce){.sv-lab-adaptive-flash,.sv-lab-track-copy .sv-lab-header-subtitle{transition:none!important}}'
@@ -16733,7 +16733,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-lab-responsive[data-environment] .sv-lab-matter-first .meter-label{max-width:300px;width:100%;margin-inline:auto;line-height:1.25;gap:6px;white-space:nowrap;font-size:clamp(9px,1vw,12px);font-weight:550}
  :host .sv-lab-responsive[data-environment] .sv-lab-matter-first .meter-label,:host .sv-lab-responsive[data-environment] .sv-lab-matter-first .meter-label *{color:#dceef4!important}
  :host .sv-lab-responsive[data-environment] .sv-lab-matter-first .meters{grid-template-columns:repeat(2,minmax(0,1fr));width:100%;max-width:960px;margin-inline:auto!important;isolation:isolate;gap:clamp(6px,1.3vw,20px)}
- :host .sv-lab-responsive[data-environment] .sv-lab-matter-first .meters::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(ellipse 12% 1.8% at 50% 94%,rgba(88,231,255,.53),transparent 100%),radial-gradient(ellipse 20% 5% at 50% 94%,rgba(44,211,255,.13),transparent 100%),radial-gradient(ellipse 45% 45% at 22% 95%,rgba(13,127,182,.15),transparent 100%),radial-gradient(ellipse 42% 34% at 92% 10%,rgba(119,56,186,.14),transparent 100%);}
+ :host .sv-lab-responsive[data-environment] .sv-lab-matter-first .meters::before{content:none!important;display:none!important;}
  @media(max-width:759px){:host .sv-lab-responsive[data-environment] .sv-lab-matter-first .meter-label{font-size:9px;gap:3px}}
  `;labRoot.append(workspaceFitStyle);
  // Rebuild the lower dock composition in one isolated stylesheet. Keep all existing control nodes and listeners.
