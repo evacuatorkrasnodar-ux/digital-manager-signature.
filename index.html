@@ -11016,7 +11016,7 @@ function snapshot(name){return{schema:'seyveo.soundlab',version:1,name:String(na
 function validate(o){if(!o||o.schema!=='seyveo.soundlab'||o.version!==1||!Array.isArray(o.eq)||o.eq.length!==10||!o.eq.every(Number.isFinite)||!o.settings||!['preamp','balance','volume','compression'].every(k=>Number.isFinite(o.settings[k])))throw Error('Несовместимый файл пресета');return{schema:o.schema,version:1,name:String(o.name||'Импорт').slice(0,64),eq:o.eq.map(x=>clamp(Math.round(x*10)/10,-12,12)),parametric:validateParamBands(o.parametric),settings:{preamp:clamp(Math.round(o.settings.preamp),-18,6),balance:clamp(Math.round(o.settings.balance),-100,100),volume:clamp(Math.round(o.settings.volume),0,100),compression:clamp(Math.round(o.settings.compression),0,100)},protect:o.protect!==false}}
 function restore(o){cancelTastePreview();cancelVoiceMotion();stopLiveAuto(false);paramBands=validateParamBands(o.parametric);values=o.eq.slice();settings={...o.settings,volume:Math.min(settings.volume,o.settings.volume)};protect=o.protect;bypass=false;refresh()}
 try{const x=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(x))saved=x.slice(0,100).map(validate)}catch(e){saved=[]}
-function list(){const select=$('profiles');select.replaceChildren(new Option('Мои профили',''));saved.forEach((p,i)=>select.append(new Option(p.name,String(i))))}
+function list(){const select=$('profiles');select.replaceChildren(new Option('Мои профили',''));saved.forEach((p,i)=>select.append(new Option(p.name,String(i))));select.svSyncGlass?.()}
 function persist(){try{localStorage.setItem(key,JSON.stringify(saved));return true}catch(e){return false}}
 $('save').onclick=()=>{const p=snapshot($('profileName').value),i=saved.findIndex(x=>x.name===p.name);if(i>=0)saved[i]=p;else{if(saved.length>=100){$('profileStatus').textContent='Коллекция заполнена (100 профилей).';return}saved.push(p)}const ok=persist();list();$('profileStatus').textContent=ok?'Сохранено на этом устройстве: '+p.name:'Сохранено на текущую сессию; хранилище недоступно.'};
 $('load').onclick=()=>{if($('profiles').value==='')return;const p=saved[Number($('profiles').value)];if(p){restore(p);$('profileName').value=p.name;$('profileStatus').textContent='Применён: '+p.name+' · громкость не повышается автоматически.'}};
@@ -11701,7 +11701,7 @@ function savePlacement(){try{localStorage.setItem(posKey,JSON.stringify(placemen
 function disableAlignment(){if(carAlign){carAlign=false;apply()}}
 function updatePlacement(){
  const p=placement[selectedCar],seat=seatPoints[p.seat],base=garageBase(selectedCar),scale=base==='cls'?.0135:.014;
- $('carSeat').value=p.seat;$('carSeat').svSyncSeat?.();$('carSpeaker').value=String(selectedSpeaker);
+ $('carSeat').value=p.seat;$('carSeat').svSyncSeat?.();$('carSpeaker').value=String(selectedSpeaker);$('carSpeaker').svSyncGlass?.();
  $('carPosX').value=p.points[selectedSpeaker][0];$('carPosY').value=p.points[selectedSpeaker][1];syncSignatureRange($('carPosX'));syncSignatureRange($('carPosY'));
  for(const slot of ['cls','x5']){const q=slot===base?p:placement[slot];nodeGroups[slot].forEach((n,i)=>{n.setAttribute('transform','translate('+q.points[i].join(' ')+')');n.style.filter=slot===base&&i===selectedSpeaker?'drop-shadow(0 0 4px #2787dd)':'';n.setAttribute('aria-pressed',String(slot===base&&i===selectedSpeaker))});seatMarkers[slot].setAttribute('cx',seatPoints[q.seat][0]);seatMarkers[slot].setAttribute('cy',seatPoints[q.seat][1])}
  const distances=p.points.map(([x,y])=>Math.hypot((x-seat[0])*scale,(y-seat[1])*scale));
@@ -11746,7 +11746,7 @@ function syncCrossoverState(){
 }
 function syncCrossover(){
  const p=crossoverSettings;
- $('carHPF').value=p.hpf;$('carLPF').value=p.lpf;$('carBassGain').value=p.bass;for(const id of ['carHPF','carLPF','carBassGain'])syncSignatureRange($(id));$('carHPFValue').textContent=p.hpf+' Гц';$('carLPFValue').textContent=p.lpf+' Гц';$('carBassValue').textContent=p.bass+' дБ';$('carBassPhase').textContent=p.phase+'°';$('carBassPhase').setAttribute('aria-pressed',String(p.phase===180));$('carCrossMode').value=crossoverMode;
+ $('carHPF').value=p.hpf;$('carLPF').value=p.lpf;$('carBassGain').value=p.bass;for(const id of ['carHPF','carLPF','carBassGain'])syncSignatureRange($(id));$('carHPFValue').textContent=p.hpf+' Гц';$('carLPFValue').textContent=p.lpf+' Гц';$('carBassValue').textContent=p.bass+' дБ';$('carBassPhase').textContent=p.phase+'°';$('carBassPhase').setAttribute('aria-pressed',String(p.phase===180));$('carCrossMode').value=crossoverMode;$('carCrossMode').svSyncGlass?.();
  $('carCrossAdvice').textContent=p.hpf>p.lpf?'Сэйви: между срезами возможен провал.':p.hpf<p.lpf?'Сэйви: полосы перекрываются.':p.phase===180?'Сэйви: инверсия может вызвать взаимное подавление около частоты раздела.':'Сэйви: частоты согласованы. Это расчётная отправная точка, не измерение.';
  syncCrossoverState();
 }
@@ -13714,6 +13714,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   settingsDock.append(button);button.onclick=()=>selectLabSetting(id,true);return {id,button,panel};
  });
  function selectLabSetting(id,user){
+  if(user)closeGlassSelect();
   const active=settingEntries.find(x=>x.id===id);if(!active)return;
   labRoot.host.dataset.svLabSetting=id;
   for(const entry of settingEntries){const on=entry===active;entry.panel.hidden=!on;entry.button.setAttribute('aria-pressed',String(on))}
@@ -14685,10 +14686,10 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  garageAcousticButton.onclick=()=>{if(carView!=='audio'){setCarView('audio');garageAcousticMenu.hidden=false;syncAcousticButton();return}if(!garageAcousticMenu.hidden){garageAcousticMenu.hidden=true;acousticSelected='';openGarageAcousticSection('');syncLiveGaragePoints();syncAcousticButton();return}const component=acousticSelectedItem();acousticQuick.hidden=true;if(component){openGarageAcousticSection('components',true)}else{garageAcousticMenu.hidden=false;openGarageAcousticSection('')}syncAcousticButton()};
  function acousticButton(label,action){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=action;return b}
  function acousticField(parent,label,value,change,options){
-  const row=document.createElement('label');row.className='sv-acoustic-field';const span=document.createElement('span');span.textContent=label;let field;
+  const row=document.createElement(options?.choices?'div':'label');row.className='sv-acoustic-field';const span=document.createElement('span');span.textContent=label;let field;
   if(options?.choices){field=document.createElement('select');for(const o of options.choices)field.append(new Option(o.label,o.value))}
   else{field=document.createElement('input');field.type=options?.type||'text';if(options?.min!=null)field.min=String(options.min);if(options?.max!=null)field.max=String(options.max);if(options?.step!=null)field.step=String(options.step);if(field.type==='text')field.maxLength=options?.length||80}
-  field.value=String(value??'');if(field.type==='range'){syncSignatureRange(field);field.addEventListener('input',()=>{syncSignatureRange(field);options?.preview?.(field.value)})}field.addEventListener('change',()=>change(field.value));row.append(span,field);parent.append(row);return field;
+  field.value=String(value??'');if(field.type==='range'){syncSignatureRange(field);field.addEventListener('input',()=>{syncSignatureRange(field);options?.preview?.(field.value)})}field.addEventListener('change',()=>change(field.value));row.append(span,field);parent.append(row);if(options?.choices)installGlassSelect(field,label);return field;
  }
  const acousticAddIcons={
   'Динамик':'<rect x="5" y="3" width="14" height="18" rx="3"/><circle cx="12" cy="8" r="1.5"/><circle cx="12" cy="15" r="4"/>',
@@ -14790,31 +14791,47 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  garageAcousticButton.setAttribute('aria-controls',garageAcousticMenu.id);
  acousticTabs.hidden=true;
  const acousticSeatRow=$('carSeat').closest('.row');acousticSeatRow.classList.add('sv-acoustic-seat-row');garageAcousticMenu.append(acousticSeatRow);
- const seatSelect=$('carSeat'),seatTrigger=document.createElement('button'),seatMenu=document.createElement('div');
- seatSelect.hidden=true;seatSelect.tabIndex=-1;seatSelect.setAttribute('aria-hidden','true');
- seatTrigger.type='button';seatTrigger.id='svAcousticSeatTrigger';seatTrigger.className='sv-acoustic-seat-trigger';seatTrigger.setAttribute('aria-haspopup','listbox');seatTrigger.setAttribute('aria-expanded','false');seatTrigger.setAttribute('aria-controls','svAcousticSeatMenu');
- seatTrigger.innerHTML='<span></span>'+labPlayerIcon('<path d="m7 10 5 5 5-5"/>');seatSelect.after(seatTrigger);
- acousticSeatRow.querySelector('label').htmlFor=seatTrigger.id;
- seatMenu.id='svAcousticSeatMenu';seatMenu.className='sv-acoustic-seat-menu';seatMenu.hidden=true;seatMenu.setAttribute('role','listbox');seatMenu.setAttribute('aria-label','Место прослушивания');labRoot.append(seatMenu);
- const seatItems=new Map();
- for(const opt of seatSelect.options){
-  const button=document.createElement('button');button.type='button';button.setAttribute('role','option');button.setAttribute('aria-selected','false');
-  button.innerHTML='<span></span>'+labPlayerIcon('<path d="m5 12 4 4 10-10"/>');button.querySelector('span').textContent=opt.textContent;
-  button.onclick=()=>{seatSelect.value=opt.value;seatSelect.dispatchEvent(new Event('change',{bubbles:true,composed:true}));syncSeatMenu();closeSeatMenu(true)};
-  seatMenu.append(button);seatItems.set(opt.value,button)
+ // Shared glass listbox for all remaining Sound Lab native selects.
+ const glassSelectMenu=document.createElement('div');glassSelectMenu.id='svLabGlassSelectMenu';glassSelectMenu.className='sv-peq-filter-menu sv-lab-glass-select-menu';glassSelectMenu.hidden=true;glassSelectMenu.setAttribute('role','listbox');bottomStack.before(glassSelectMenu);
+ let activeGlassSelect=null,glassSelectSerial=0;
+ const glassSelectObserver=new MutationObserver(()=>{if(activeGlassSelect&&!activeGlassSelect.trigger.getClientRects().length)closeGlassSelect()});
+ function closeGlassSelect(focus=false){
+  const active=activeGlassSelect;if(!active)return;activeGlassSelect=null;glassSelectObserver.disconnect();glassSelectMenu.hidden=true;glassSelectMenu.replaceChildren();active.trigger.setAttribute('aria-expanded','false');if(focus&&active.trigger.isConnected&&active.trigger.getClientRects().length)active.trigger.focus({preventScroll:true});
  }
- function syncSeatMenu(){const opt=seatSelect.selectedOptions[0];seatTrigger.querySelector('span').textContent=opt?.textContent||'Выбрать';seatTrigger.setAttribute('aria-label','Место прослушивания: '+(opt?.textContent||'Выбрать'));for(const [v,b] of seatItems)b.setAttribute('aria-selected',String(v===seatSelect.value))}
- seatSelect.svSyncSeat=syncSeatMenu;syncSeatMenu();seatSelect.addEventListener('change',syncSeatMenu);
- function closeSeatMenu(focus=false){if(seatMenu.hidden)return;seatMenu.hidden=true;seatTrigger.setAttribute('aria-expanded','false');if(focus)seatTrigger.focus({preventScroll:true})}
- function positionSeatMenu(){if(seatMenu.hidden)return;const r=seatTrigger.getBoundingClientRect(),host=labRoot.host.getBoundingClientRect(),top=Math.max(8,host.top+8),bottom=Math.min(window.innerHeight-8,host.bottom-8),left=Math.max(8,host.left+8),right=Math.min(window.innerWidth-8,host.right-8);const w=Math.min(244,right-left);seatMenu.style.width=w+'px';seatMenu.style.maxHeight=Math.max(0,bottom-top)+'px';const h=seatMenu.offsetHeight;seatMenu.style.left=Math.max(left,Math.min(right-w,r.right-w))+'px';seatMenu.style.top=Math.max(top,Math.min(bottom-h,r.bottom+h+6<=bottom?r.bottom+6:r.top-h-6))+'px'}
- function openSeatMenu(){syncSeatMenu();seatMenu.hidden=false;seatTrigger.setAttribute('aria-expanded','true');positionSeatMenu();seatItems.get(seatSelect.value)?.focus({preventScroll:true})}
- seatTrigger.onclick=()=>seatMenu.hidden?openSeatMenu():closeSeatMenu(true);
- seatTrigger.addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();openSeatMenu()}});
- seatMenu.addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='Tab'){if(e.key==='Escape')e.preventDefault();closeSeatMenu(true);e.stopPropagation();return}const items=[...seatItems.values()];let i=items.indexOf(labRoot.activeElement);if(e.key==='ArrowDown'||e.key==='ArrowUp'||e.key==='Home'||e.key==='End'){e.preventDefault();i=e.key==='Home'?0:e.key==='End'?items.length-1:(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;items[i].focus({preventScroll:true})}});
- labRoot.addEventListener('pointerdown',e=>{if(!e.composedPath().includes(seatMenu)&&!e.composedPath().includes(seatTrigger))closeSeatMenu()},true);
- window.addEventListener('resize',positionSeatMenu,{passive:true});for(const node of [labScroll,assistantColumn,monitorColumn,controlColumn])node.addEventListener('scroll',()=>closeSeatMenu(),{passive:true});
- new MutationObserver(()=>{if(garageAcousticMenu.hidden)closeSeatMenu()}).observe(garageAcousticMenu,{attributes:true,attributeFilter:['hidden']});
-
+ function positionGlassSelect(){
+  const active=activeGlassSelect;if(!active)return;const a=active.trigger.getBoundingClientRect(),h=labRoot.host.getBoundingClientRect();
+  const top=Math.max(8,labDockSlot.getBoundingClientRect().bottom-h.top+6),bottom=Math.min(h.height-8,bottomStack.getBoundingClientRect().top-h.top-6);
+  if(!a.width||!a.height||a.bottom<h.top+top||a.top>h.top+bottom||bottom-top<44||h.width<32){closeGlassSelect();return}
+  const below=Math.max(0,bottom-(a.bottom-h.top)-6),above=Math.max(0,a.top-h.top-top-6),width=Math.min(Math.max(a.width,228),h.width-16);
+  if(Math.max(below,above)<44){closeGlassSelect();return}
+  glassSelectMenu.style.width=width+'px';glassSelectMenu.style.maxHeight=Math.max(below,above)+'px';const mh=glassSelectMenu.offsetHeight,up=below<mh&&above>below;
+  glassSelectMenu.style.left=Math.max(8,Math.min(h.width-width-8,a.right-h.left-width))+'px';glassSelectMenu.style.top=Math.max(top,up?a.top-h.top-mh-6:a.bottom-h.top+6)+'px';
+ }
+ function openGlassSelect(entry){
+  if(entry.select.disabled||!entry.trigger.getClientRects().length)return;closeGlassSelect();entry.sync();activeGlassSelect=entry;
+  glassSelectMenu.setAttribute('aria-label',entry.label);glassSelectMenu.replaceChildren();
+  for(const [index,opt] of Array.from(entry.select.options).entries()){
+   if(opt.hidden)continue;const item=document.createElement('button');item.type='button';item.setAttribute('role','option');item.tabIndex=-1;item.disabled=opt.disabled||!!opt.closest('optgroup')?.disabled;item.setAttribute('aria-selected',String(index===entry.select.selectedIndex));item.innerHTML='<span></span>'+labPlayerIcon('<path d="m5 12 4 4 10-10"/>');item.querySelector('span').textContent=opt.text;
+   item.onclick=()=>{if(item.disabled||activeGlassSelect!==entry)return;entry.select.selectedIndex=index;entry.sync();closeGlassSelect(true);entry.select.dispatchEvent(new Event('input',{bubbles:true,composed:true}));entry.select.dispatchEvent(new Event('change',{bubbles:true,composed:true}));};glassSelectMenu.append(item);
+  }
+  if(!glassSelectMenu.children.length){closeGlassSelect();return}
+  glassSelectMenu.hidden=false;entry.trigger.setAttribute('aria-expanded','true');positionGlassSelect();if(!activeGlassSelect)return;
+  for(let n=entry.trigger;n&&n!==labRoot;n=n.parentNode){if(n.nodeType===1)glassSelectObserver.observe(n,{attributes:true,attributeFilter:['hidden','open','style'],childList:true})}
+  const selected=glassSelectMenu.querySelector('button[aria-selected=true]:not(:disabled)')||glassSelectMenu.querySelector('button:not(:disabled)');selected?.focus();
+ }
+ function installGlassSelect(select,label,extraClass=''){
+  if(select.svSyncGlass)return select.svGlassTrigger;
+  const trigger=document.createElement('button');trigger.type='button';trigger.id=select.id?select.id+'GlassTrigger':'svLabGlassSelect'+(++glassSelectSerial);trigger.className='sv-lab-glass-select-trigger'+(extraClass?' '+extraClass:'');trigger.setAttribute('aria-haspopup','listbox');trigger.setAttribute('aria-expanded','false');trigger.setAttribute('aria-controls',glassSelectMenu.id);trigger.innerHTML='<span></span>'+labPlayerIcon('<path d="m7 10 5 5 5-5"/>');
+  select.hidden=true;select.tabIndex=-1;select.setAttribute('aria-hidden','true');select.classList.add('sv-lab-glass-select-native');select.after(trigger);
+  for(const l of select.labels||[])if(l.htmlFor===select.id&&select.id)l.htmlFor=trigger.id;
+  const sync=()=>{const text=select.selectedOptions[0]?.text||'Выбрать';trigger.querySelector('span').textContent=text;trigger.setAttribute('aria-label',label+': '+text);trigger.disabled=select.disabled};
+  const entry={select,trigger,label,sync};select.svSyncGlass=sync;select.svGlassTrigger=trigger;select.addEventListener('change',sync);trigger.onclick=()=>activeGlassSelect===entry?closeGlassSelect(true):openGlassSelect(entry);trigger.addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();openGlassSelect(entry)}});sync();return trigger;
+ }
+ glassSelectMenu.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeGlassSelect(true);return}if(e.key==='Tab'){closeGlassSelect(true);return}const items=Array.from(glassSelectMenu.querySelectorAll('button:not(:disabled)'));if(!items.length)return;if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){e.preventDefault();const i=items.indexOf(labRoot.activeElement),n=e.key==='Home'?0:e.key==='End'?items.length-1:(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;items[n].focus()}});
+ labRoot.addEventListener('pointerdown',e=>{if(activeGlassSelect){const p=e.composedPath();if(!p.includes(glassSelectMenu)&&!p.includes(activeGlassSelect.trigger))closeGlassSelect()}},true);
+ window.addEventListener('resize',positionGlassSelect,{passive:true});for(const node of [labScroll,assistantColumn,monitorColumn,controlColumn])node.addEventListener('scroll',()=>closeGlassSelect(),{passive:true});
+ const seatSelect=$('carSeat');installGlassSelect(seatSelect,'Место прослушивания','sv-acoustic-seat-trigger');seatSelect.svSyncSeat=seatSelect.svSyncGlass;
+ installGlassSelect($('carSpeaker'),'Динамик','sv-lab-glass-select-wide');installGlassSelect($('carCrossMode'),'Прослушивание');installGlassSelect($('profiles'),'Сохранённые профили','sv-lab-glass-select-wide');
  const acousticRows=new Map();let garageAcousticSection='';
  const acousticMenuDefs=[
   ['components','Моя акустика','', '<rect x="6" y="3" width="12" height="18" rx="3"/><circle cx="12" cy="8" r="1.5"/><circle cx="12" cy="15" r="3.3"/>'],
@@ -14909,6 +14926,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  function showAcousticProfileCommand(){if(workspaceEnvironment!=='car')setEnvironmentWorkspace('car',true);if(carView!=='audio')setCarView('audio');openGarageAcousticSection('sayvi');voiceStatus('Сэйви: '+acousticCheckText(inspectAcousticProfile()))}
  function refreshGarageAcousticCount(){acousticRows.get('components').button.querySelector('small').textContent=acousticItems().length+' компонентов'}
  function openGarageAcousticSection(id,detail=false){
+  closeGlassSelect();
   if(id!=='sayvi')cancelTastePreview();if(id&&!detail)acousticSelected='';acousticDetail=detail;acousticExpandedFields.clear();garageAcousticSection=id;for(const [key,row] of acousticRows){const active=key===id;row.panel.hidden=!active;row.button.setAttribute('aria-expanded',String(active))}
   acousticEditor.hidden=id!=='components'&&id!=='connections';
   if(!acousticEditor.hidden){acousticTab=id;acousticRows.get(id).panel.append(acousticEditor);renderAcousticEditor()}
@@ -18893,7 +18911,20 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host :is(#carLab,#svGarageAcousticHost) .sv-acoustic-seat-menu button{color:var(--ink)!important}
  :host .sv-acoustic-seat-menu button{color:var(--ink)!important}
  :host .sv-lab-rebuilt-docks .sv-lab-rebuilt-dock-row>.sv-lab-settings-dock>.sv-lab-setting-tab[aria-pressed=true]:not(:active){background:rgba(195,229,245,.075)!important;box-shadow:inset 0 1px 2px rgba(0,9,20,.25),inset 0 -1px 1px rgba(232,249,255,.12)!important}
-    `;labRoot.append(signatureHeaders);
+
+ /* Shared glass selectors: preserve native state and existing event handlers. */
+ :host select.sv-lab-glass-select-native[hidden]{display:none!important}
+ :host .sv-lab-responsive button.sv-lab-glass-select-trigger{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px;min-width:0;min-height:44px!important;padding:0 12px!important;border-radius:999px!important;background:rgba(195,229,245,.055)!important;border:1px solid var(--edge)!important;box-shadow:none!important;color:var(--ink)!important;text-align:left!important;font-size:13px!important;font-weight:500;line-height:1.2}
+ :host .sv-lab-glass-select-trigger>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+ :host .sv-lab-glass-select-trigger>svg{width:15px!important;height:15px!important;flex-shrink:0;transition:transform .16s ease}
+ :host .sv-lab-glass-select-trigger[aria-expanded=true]>svg{transform:rotate(180deg)}
+ :host .sv-lab-responsive button.sv-lab-glass-select-trigger[aria-expanded=true],:host .sv-lab-responsive button.sv-lab-glass-select-trigger:active{background:rgba(195,229,245,.10)!important;box-shadow:inset 0 2px 5px rgba(0,9,20,.25)!important}
+ :host .sv-lab-glass-select-wide{width:100%;margin:4px 0}
+ :host :is(#carLab,#svGarageAcousticHost) .sv-acoustic-field>.sv-lab-glass-select-trigger{width:100%;min-width:0}
+ :host .sv-lab-glass-select-menu{z-index:10001!important}
+ :host .sv-lab-glass-select-menu>button:disabled{opacity:.42;cursor:default}
+ @media(prefers-reduced-motion:reduce){:host .sv-lab-glass-select-trigger>svg{transition:none!important}}
+     `;labRoot.append(signatureHeaders);
  // V120: align the line to the actual artwork edge across player widths.
  function alignLabSeekToArtwork(){
   const art=trackArtwork.getBoundingClientRect(),parent=progressGroup.offsetParent;
