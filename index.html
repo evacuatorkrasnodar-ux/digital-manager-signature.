@@ -11322,6 +11322,8 @@ const signatureOutputBands=new Float32Array(8);
 // V272: rare event-driven rigid signature breath, independent of bass and peak warnings.
 let signatureBassLight=0,signatureBreathLight=0,signatureBreathStart=0,signatureBreathNext=0;
 let signatureBreathPending=false,signatureMotionSource='',signatureMotionWasPlaying=false;
+// V273: continuous liquid-light phase and a sustained playback envelope.
+let signatureFlowPhase=0,signatureFlowLevel=0;
 const signatureRequestBreath=()=>{if(isOpen()&&!document.hidden)signatureBreathPending=true};
 audio.addEventListener('play',signatureRequestBreath);
 let signatureAmber=0,signatureRed=0,signatureAmberUntil=0,signatureRedUntil=0;
@@ -11332,6 +11334,9 @@ function signatureLightUpdate(data,t,dt,reduced){
  signatureBassLight+=(bass-signatureBassLight)*(1-Math.exp(-dt/(bass>signatureBassLight?45:180)));
  // Playback start, track changes (including uninterrupted handoffs), or one quiet breath per minute.
  const playing=!audio.paused&&!audio.ended,source=audio.getAttribute('src')||audio.currentSrc||'';
+ const flowTarget=playing?1:0;
+ signatureFlowLevel+=(flowTarget-signatureFlowLevel)*(1-Math.exp(-dt/(playing?400:650)));
+ if(!reduced&&signatureFlowLevel>.005)signatureFlowPhase=(signatureFlowPhase+dt/4800)%1;
  if(playing&&(!signatureMotionWasPlaying||(source&&signatureMotionSource&&source!==signatureMotionSource)))signatureBreathPending=true;
  signatureMotionWasPlaying=playing;signatureMotionSource=source;
  if(reduced){signatureBreathLight=0;signatureBreathStart=0;signatureBreathNext=0;signatureBreathPending=false}
@@ -11636,10 +11641,10 @@ function signatureGlowSurface(){
  if(signatureGlowSprite)return signatureGlowSprite;
  const c=document.createElement('canvas');c.width=c.height=256;
  const g=c.getContext('2d'),glow=g.createRadialGradient(128,128,0,128,128,128);
- glow.addColorStop(0,'rgba(250,255,252,.75)');
- glow.addColorStop(.25,'rgba(243,255,250,.58)');
- glow.addColorStop(.52,'rgba(219,253,239,.32)');
- glow.addColorStop(.78,'rgba(166,238,215,.065)');
+ glow.addColorStop(0,'rgba(255,255,253,1)');
+ glow.addColorStop(.25,'rgba(249,255,252,.94)');
+ glow.addColorStop(.52,'rgba(222,255,243,.63)');
+ glow.addColorStop(.78,'rgba(170,245,222,.18)');
  glow.addColorStop(1,'rgba(166,238,215,0)');
  g.fillStyle=glow;g.fillRect(0,0,256,256);
  signatureGlowSprite=c;return c;
@@ -11657,7 +11662,7 @@ function paintLogoOrb(x,cx,cy,r,phase,energy,reduced){
  x.save();x.clip(signatureInnerSphere);
  const voice=signatureVoiceLevel;
  // The cool light follows bass only, with an independent soft optical sigh.
- const musicGlow=clamp(.84*signatureBassLight+.16*signatureBreathLight,0,1)*(1-.68*voice);
+ const musicGlow=clamp(.09*signatureFlowLevel+.28*signatureBassLight+.16*signatureBreathLight,0,1)*(1-.68*voice);
  if(musicGlow>.003){
   x.fillStyle='rgba(233,255,247,'+(.78*musicGlow)+')';x.fillRect(200,215,830,830);
   const wash=x.createLinearGradient(360,270,850,985);
@@ -11677,16 +11682,22 @@ function paintLogoOrb(x,cx,cy,r,phase,energy,reduced){
   a.addColorStop(1,'rgba(181,241,222,'+(.06*v)+')');
   x.fillStyle=a;x.fillRect(200,215,830,830);
  }
- // Diffused bass light in both apertures. No moving geometry.
- const amp=signatureBassLight*(1-.68*voice);
+ // Liquid light: continuous downward travel, a wide luminous head and a soft trailing ribbon.
+ // The bass adds brightness, never gates the flowing light. All samples stay behind the shell.
+ const amp=signatureFlowLevel*(.76+.24*signatureBassLight)*(1-.60*voice);
  if(amp>.008){
+  const sprite=signatureGlowSurface();
   for(let j=0;j<2;j++){
    const track=signatureLightTracks[j];
-   const p=reduced?.5:(phase/(Math.PI*2)+j*.34)%1;
-   const [px,py]=signatureLightAt(track,p),rr=180+amp*55;
-   x.globalAlpha=clamp(Math.sin(Math.PI*p)*amp*.65,0,1);
-   x.drawImage(signatureGlowSurface(),px-rr,py-rr,rr*2,rr*2);x.globalAlpha=1;
+   for(const [offset,weight,rr] of [[.14,.28,150],[.07,.58,145],[0,1,125]]){
+    const p=reduced?.5:(signatureFlowPhase+j*.36-offset+1)%1;
+    const edge=clamp(Math.min(p,1-p)/.13,0,1),fade=edge*edge*(3-2*edge);
+    const [px,py]=signatureLightAt(track,p);
+    x.globalAlpha=clamp(amp*weight*fade,0,1);
+    x.drawImage(sprite,px-rr,py-rr,rr*2,rr*2);
+   }
   }
+  x.globalAlpha=1;
  }
  // Warm warnings stay behind the shell, so only recessed glass is colored.
  const amber=signatureAmber*(1-signatureRed),red=signatureRed;
@@ -18205,7 +18216,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
  labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v271';
  document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v271';
- labBrand.title='Sound Lab · V272 · Original SEYVEO';
+ labBrand.title='Sound Lab · V273 · Original SEYVEO';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
