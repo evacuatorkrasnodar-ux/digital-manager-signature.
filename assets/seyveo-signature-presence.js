@@ -1,4 +1,4 @@
-/* SEYVEO Signature V295 — independent material extension and smooth sculpted seams. */
+/* SEYVEO Signature V296 — clean edge material extrapolation without radial streaks. */
 (()=>{
 'use strict';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -144,6 +144,44 @@ function signatureVectorMaterial(input,size,nearest){
 }
 // Extend each material independently. A silver face must never pick up
 // jade pixels when its contour expands into glass (or the reverse).
+// Smooth only the extrapolated texture and a narrow transition band.
+// Separable sliding-window convolution is computed once, not every frame.
+// The actual silhouette and bevel paths remain crisp vector geometry.
+function signatureSmoothExtension(out,size,core){
+ const count=size*size,radius=6,span=radius*2+1;
+ const tmp=new Uint8ClampedArray(count*3),blur=new Uint8ClampedArray(count*3);
+ for(let y=0;y<size;y++)for(let c=0;c<3;c++){
+  const row=y*size;let sum=0;
+  for(let k=-radius;k<=radius;k++)sum+=out[(row+clamp(k,0,size-1))*4+c];
+  for(let x=0;x<size;x++){
+   tmp[(row+x)*3+c]=sum/span;
+   sum+=out[(row+Math.min(size-1,x+radius+1))*4+c]-out[(row+Math.max(0,x-radius))*4+c];
+  }
+ }
+ for(let x=0;x<size;x++)for(let c=0;c<3;c++){
+  let sum=0;
+  for(let k=-radius;k<=radius;k++)sum+=tmp[(clamp(k,0,size-1)*size+x)*3+c];
+  for(let y=0;y<size;y++){
+   blur[(y*size+x)*3+c]=sum/span;
+   sum+=tmp[(Math.min(size-1,y+radius+1)*size+x)*3+c]-tmp[(Math.max(0,y-radius)*size+x)*3+c];
+  }
+ }
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const i=y*size+x;
+  // Preserve the approved interior. Blend continuously over six pixels
+  // inside the clean seed boundary; fully smooth the extrapolated region.
+  let mix=1;
+  if(core[i]){
+   let depth=radius;
+   for(let d=1;d<=radius;d++){
+    if(x<d||y<d||x+d>=size||y+d>=size||!core[i-d]||!core[i+d]||!core[i-d*size]||!core[i+d*size]){depth=d-1;break}
+   }
+   const t=depth/radius;mix=1-t*t*(3-2*t);
+  }
+  if(mix<=0)continue;
+  for(let c=0;c<3;c++){const p=i*4+c;out[p]+=(blur[i*3+c]-out[p])*mix;}
+ }
+}
 function signatureExtendParts(input,size,mesh){
  const count=size*size,diag=Math.SQRT2;
  const textures=[];
@@ -151,10 +189,16 @@ function signatureExtendParts(input,size,mesh){
   const distance=new Float32Array(count),nearest=new Int32Array(count);
   const wing=part?mesh.wings[part-1].id:0;
   let seeds=0;
+  const own=new Uint8Array(count),core=new Uint8Array(count);
   for(let i=0;i<count;i++){
-   const p=i*4;
-   const own=input[p+3]===255&&(part?mesh.labels[i]===wing:input[p+1]-input[p]>20);
-   distance[i]=own?0:1e6;nearest[i]=own?i:-1;if(own)seeds++;
+   const p=i*4;own[i]=input[p+3]===255&&(part?mesh.labels[i]===wing:input[p+1]-input[p]>20)?1:0;
+  }
+  // Reject partially reconstructed edge colors and narrow fringe samples.
+  // The extrapolation begins from the solid metal, not its antialias fringe.
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+   const i=y*size+x,d=4;
+   const solid=own[i]&&x>=d&&y>=d&&x+d<size&&y+d<size&&own[i-d]&&own[i+d]&&own[i-d*size]&&own[i+d*size]&&own[i-d*size-d]&&own[i-d*size+d]&&own[i+d*size-d]&&own[i+d*size+d];
+   core[i]=solid?1:0;distance[i]=solid?0:1e6;nearest[i]=solid?i:-1;if(solid)seeds++;
   }
   if(!seeds)return null;
   const relax=(i,j,c)=>{const d=distance[j]+c;if(d<distance[i]){distance[i]=d;nearest[i]=nearest[j]}};
@@ -175,6 +219,7 @@ function signatureExtendParts(input,size,mesh){
    const p=i*4,q=nearest[i]*4;
    out[p]=input[q];out[p+1]=input[q+1];out[p+2]=input[q+2];out[p+3]=255;
   }
+  signatureSmoothExtension(out,size,core);
   g.putImageData(img,0,0);textures.push(c);
  }
  return textures;
@@ -751,7 +796,7 @@ function tick(t){
   const ctx=qualityContext(c);if(!ctx)continue;
   ctx.clearRect(0,0,size,size);
   if(!paint(ctx,size/2,size/2,size*252/512,scene))continue;
-  c.dataset.signaturePainted='1';c.dataset.signaturePixelSize=String(size);c.dataset.signatureBuild='295';
+  c.dataset.signaturePainted='1';c.dataset.signaturePixelSize=String(size);c.dataset.signatureBuild='296';
   if(['home','player'].includes(c.dataset.seyveoSignature))hdrPaint(c);
  }
  const cost=performance.now()-begin;renderCost=renderCost?renderCost*.9+cost*.1:cost;
