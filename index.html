@@ -11410,32 +11410,57 @@ function signatureGlassSurface(){
 }
 function signatureRecessSurface(){
  if(signatureRecessWall)return signatureRecessWall;
- const make=()=>{const c=document.createElement('canvas');c.width=830;c.height=830;return c};
- const wall=make(),w=wall.getContext('2d'),src=signaturePetalSurface();
- // Actual artwork alpha defines the opening. Expand the shell a few pixels
- // behind its front face to create genuine visible inner sidewalls.
- const edge=make(),e=edge.getContext('2d');
- for(let i=0;i<32;i++){
-  const t=i*Math.PI/16;e.drawImage(src,Math.cos(t)*6,Math.sin(t)*6+1);
+ const size=830,count=size*size,wall=document.createElement('canvas');
+ wall.width=size;wall.height=size;
+ const w=wall.getContext('2d'),src=signaturePetalSurface();
+ // V248: trace the actual shell edge using a cached subpixel distance field.
+ // No stacked displaced copies: each sidewall pixel belongs to the nearest
+ // original shell material, so the two ends of the cutout meet cleanly.
+ const input=src.getContext('2d').getImageData(0,0,size,size).data;
+ const distance=new Float32Array(count),nearest=new Int32Array(count);
+ for(let i=0;i<count;i++){
+  const alpha=input[i*4+3];
+  distance[i]=alpha>=128?0:1e6;nearest[i]=alpha>=128?i:-1;
  }
- e.drawImage(src,0,0);
- e.globalCompositeOperation='source-atop';
- e.fillStyle='rgba(22,51,46,.30)';e.fillRect(0,0,830,830);
- const shadow=make(),sh=shadow.getContext('2d');
- sh.shadowColor='rgba(11,31,30,.30)';sh.shadowBlur=8;sh.shadowOffsetY=2;
- sh.drawImage(edge,0,0);
- w.drawImage(shadow,0,0);w.drawImage(edge,0,0);
- // A shallower, lighter lip follows the original jade/platinum surfaces.
- const lip=make(),l=lip.getContext('2d');
- for(let i=0;i<24;i++){
-  const t=i*Math.PI/12;l.drawImage(src,Math.cos(t)*2.5,Math.sin(t)*2.5);
+ const relax=(i,j,cost)=>{
+  const d=distance[j]+cost;
+  if(d<distance[i]){distance[i]=d;nearest[i]=nearest[j]}
+ };
+ const diag=Math.SQRT2;
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const i=y*size+x;
+  if(x>0)relax(i,i-1,1);
+  if(y>0){relax(i,i-size,1);if(x>0)relax(i,i-size-1,diag);if(x<size-1)relax(i,i-size+1,diag)}
  }
- l.drawImage(src,0,0);l.globalCompositeOperation='source-atop';
- l.fillStyle='rgba(14,32,31,.10)';l.fillRect(0,0,830,830);
- w.drawImage(lip,0,0);
- // Retain sidewalls only over the inner sphere, never outside the shell silhouette.
- w.globalCompositeOperation='destination-in';w.save();w.translate(-200,-215);
- w.fillStyle='#fff';w.fill(signatureInnerSphere);w.restore();
+ for(let y=size-1;y>=0;y--)for(let x=size-1;x>=0;x--){
+  const i=y*size+x;
+  if(x<size-1)relax(i,i+1,1);
+  if(y<size-1){relax(i,i+size,1);if(x>0)relax(i,i+size-1,diag);if(x<size-1)relax(i,i+size+1,diag)}
+ }
+ const img=w.createImageData(size,size),out=img.data;
+ const smooth=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)};
+ for(let i=0;i<count;i++){
+  const p=nearest[i],d=distance[i]-.5;
+  if(p<0||d<0||d>13)continue;
+  const x=i%size,y=Math.floor(i/size);
+  // Only the inward-facing cutout edges, not the outside circumference.
+  const radial=Math.hypot((x+200-611)/388,(y+215-630)/396);
+  if(radial>=1)continue;
+  const edgeFade=1-smooth(.975,1,radial);
+  const dx=x-p%size,dy=y-Math.floor(p/size),len=Math.hypot(dx,dy)||1;
+  const facing=(-.45*dx-.72*dy)/len;
+  const lip=1-smooth(.65,2.4,d),wallAlpha=1-smooth(4.5,6.1,d);
+  const shade=.79+.11*facing+.17*lip;
+  const shadow=(1-smooth(5,13,d))*.17;
+  const a=(wallAlpha+(1-wallAlpha)*shadow)*edgeFade;
+  const k=i*4,q=p*4;
+  for(let c=0;c<3;c++){
+   const material=Math.min(255,Math.max(0,input[q+c]*shade+lip*5));
+   out[k+c]=Math.round((material*wallAlpha+(1-wallAlpha)*shadow*[24,53,48][c])/Math.max(.0001,wallAlpha+(1-wallAlpha)*shadow));
+  }
+  out[k+3]=Math.round(a*255);
+ }
+ w.putImageData(img,0,0);
  signatureRecessWall=wall;return wall;
 }
 // Cache gentle, localized studio reflections on the original platinum petals.
@@ -18096,9 +18121,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v247';
- document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v247';
- labBrand.title='Sound Lab · V247 · Original SEYVEO';
+ labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v248';
+ document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v248';
+ labBrand.title='Sound Lab · V248 · Original SEYVEO';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
