@@ -12528,7 +12528,7 @@ function syncSoundMemory(message){
 }
 $('memoryLike').onclick=()=>{
  if(roomTest||bypass||voiceMotion||!ac||audio.paused||audio.ended){syncSoundMemory('Включите музыку и DSP, дождитесь окончания настройки, затем оцените звук.');return}
- if(liveAuto)stopLiveAuto(true);
+ if(liveAuto&&!intelligenceActive)stopLiveAuto(true);
  const list=soundMemory[memorySlot()],sample=values.map(v=>Math.round(clamp(v,-12,12)*10)/10);
  const result=memoryAddSample(list,sample);if(!result.added){syncSoundMemory('Похожий вариант уже запомнен. Повторная оценка не увеличит его вес.');return}
  soundMemory[memorySlot()]=result.list;const ok=persistMemory();
@@ -13698,10 +13698,10 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  compareRow.append(compareBeforeButton,compareAfterButton);compareActions.append(compareButton('Оставить',()=>finishVoiceComparison(false)),compareSaveButton);comparePanel.append(compareTitle,compareCaption,compareRow,compareActions);diagnosticButton.after(comparePanel);
  voiceComparisonUI={host:comparePanel,before:compareBeforeButton,after:compareAfterButton,save:compareSaveButton};syncVoiceComparison();
  envMic.setAttribute('aria-label','Общение с Сэйви');envMic.title='Общение с Сэйви';envMic.setAttribute('aria-expanded','false');
- function closeAssistantSheet(restoreFocus=false){assistantSheet.hidden=true;stopVoiceSession();envMic.setAttribute('aria-expanded','false');if(restoreFocus)envMic.focus({preventScroll:true})}
+ function closeAssistantSheet(restoreFocus=false){if(!assistantSheet.hidden){closeLabHelp();showSayviMemory(false,false)}assistantSheet.hidden=true;stopVoiceSession();envMic.setAttribute('aria-expanded','false');if(restoreFocus)envMic.focus({preventScroll:true})}
  assistantClose.onclick=()=>closeAssistantSheet(true);
  envMic.onclick=()=>{if(!assistantSheet.hidden){closeAssistantSheet(true);return}closePlayerExtra();assistantSheet.hidden=false;envMic.setAttribute('aria-expanded','true');if($('carVoiceMic').disabled)voiceStatus('Голосовой ввод недоступен. Напишите команду.');};
- labRoot.addEventListener('keydown',e=>{if(e.key==='Escape'&&!assistantSheet.hidden){e.preventDefault();e.stopPropagation();closeAssistantSheet(true)}});
+ labRoot.addEventListener('keydown',e=>{if(e.key==='Escape'&&!assistantSheet.hidden&&labHelp.hidden){e.preventDefault();e.stopPropagation();if(!memoryPanel.hidden)showSayviMemory(false);else closeAssistantSheet(true)}});
  const r29Style=document.createElement('style');r29Style.textContent=`
  .sv-lab-nav{display:none!important}
  .sv-lab-matter-first{margin-top:0!important}
@@ -14159,7 +14159,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  }
  function openLabHelp(trigger,title,body){
   if(labHelpTrigger===trigger){closeLabHelp();return}
-  closeLabHelp();closePlayerExtra();closeAssistantSheet();
+  closeLabHelp();closePlayerExtra();if(!assistantSheet.contains(trigger))closeAssistantSheet();
   labHelpTrigger=trigger;trigger.setAttribute('aria-expanded','true');
   labHelpTitle.textContent=typeof title==='function'?title():title;
   labHelpText.textContent=typeof body==='function'?body():body;
@@ -19015,13 +19015,37 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  .heading>.ng-header-info:active{transform:scale(.94);opacity:.85}
  @media(max-width:600px){.heading>.name{font-size:13px}}
  `;newGarageRoot.append(ngHeaderStyle);
- const memoryTitle=memoryPanel.querySelector('h3');
- if(memoryTitle){
-  const memoryExplanation=memoryPanel.querySelector('details p')?.textContent||'Сэйви запоминает только те настройки EQ, которые вы явно отметили как понравившиеся. Мой звук применяет сохранённую рекомендацию; Вернуть отменяет последнее применение.';
-  memoryTitle.classList.add('section-title');
-  addLabHeadingHelp(memoryTitle,'Мой характер звука',memoryExplanation);
-  memoryTitle.parentElement.classList.add('sv-lab-memory-header');
+ // Memory is a subview of Sayvi, not a separate studio workspace tile.
+ const memoryTitle=memoryPanel.querySelector('h3'),memoryDetails=memoryPanel.querySelector('details');
+ const memoryExplanation=(memoryDetails.querySelector('p')?.textContent||'')+' «Мой звук» применяет сохранённый EQ вручную и завершает автоматический режим; «Вернуть» отменяет применение. При активном звукорежиссёре оценка запоминает текущий EQ, не выключая автонастройку. Выберите использование личного характера звука перед следующим запуском звукорежиссёра.';
+ memoryDetails.querySelector('p')?.remove();memoryDetails.querySelector('summary').textContent='Управление памятью';
+ memoryDetails.open=false;memoryBody.classList.add('sv-sayvi-memory-body');memoryPanel.classList.add('sv-lab-memory-open','sv-sayvi-memory-view');memoryButton.remove();memoryPanel.removeAttribute('data-lab-page');
+ const memoryHeadRow=memoryPanel.firstElementChild;
+ const memoryBack=labPlayerButton('Назад к Сэйви','<path d="m15 6-6 6 6 6"/>');memoryBack.classList.add('sv-sayvi-memory-back');
+ const memoryHelp=makeLabHelpButton('Мой характер звука',memoryExplanation);
+ memoryHeadRow.prepend(memoryBack);memoryHeadRow.append(memoryHelp);memoryHeadRow.classList.add('sv-sayvi-memory-header');
+ memoryTitle.classList.add('section-title');memoryTitle.textContent='Мой характер звука';
+ memoryDetails.before(personalLabel);personalLabel.classList.add('sv-sayvi-memory-personal');personalLabel.classList.remove('sv-lab-car-personal');
+ const memoryEntry=document.createElement('div');memoryEntry.className='sv-sayvi-memory-entry';
+ const memoryQuickLike=labPlayerButton('Мне нравится звук','<path d="M20.8 8.6c0 4.3-8.8 9.5-8.8 9.5S3.2 12.9 3.2 8.6a4.5 4.5 0 0 1 8.8-1.3 4.5 4.5 0 0 1 8.8 1.3Z"/>');
+ memoryQuickLike.append(Object.assign(document.createElement('span'),{textContent:'Мне нравится звук'}));
+ const memoryEntryButton=labPlayerButton('Мой характер звука','<path d="M3 12h3l3-7 5 14 3-7h4"/>');
+ memoryEntryButton.append(Object.assign(document.createElement('span'),{textContent:'Мой характер звука'}));
+ const memoryChevron=document.createElement('span');memoryChevron.className='sv-sayvi-memory-chevron';memoryChevron.textContent='›';memoryEntryButton.append(memoryChevron);
+ memoryPanel.id='svSayviMemoryView';memoryEntryButton.setAttribute('aria-controls',memoryPanel.id);memoryEntryButton.setAttribute('aria-expanded','false');
+ const memoryQuickStatus=document.createElement('p');memoryQuickStatus.className='muted sv-sayvi-memory-status';memoryQuickStatus.setAttribute('role','status');memoryQuickStatus.hidden=true;
+ memoryEntry.append(memoryQuickLike,memoryEntryButton,memoryQuickStatus);intelligenceOptions.before(memoryEntry);
+ assistantSheet.insertBefore(memoryPanel,assistantClose);memoryPanel.hidden=true;
+ function showSayviMemory(open,focus=true){
+  if(!labHelp.hidden)closeLabHelp();
+  if(open)stopVoiceSession();
+  memoryPanel.hidden=!open;intelligencePanel.hidden=open;assistantClose.hidden=open;
+  memoryEntryButton.setAttribute('aria-expanded',String(open));assistantSheet.scrollTop=0;
+  if(open){syncSoundMemory();if(focus)memoryBack.focus({preventScroll:true})}else if(focus)memoryEntryButton.focus({preventScroll:true});
  }
+ memoryEntryButton.onclick=()=>showSayviMemory(true);
+ memoryBack.onclick=()=>showSayviMemory(false);
+ memoryQuickLike.onclick=()=>{$('memoryLike').click();memoryQuickStatus.textContent=$('memoryStatus').textContent;memoryQuickStatus.hidden=false};
  const signatureHeaders=document.createElement('style');signatureHeaders.textContent=`
  /* All regular section headers share viewport-based typography, not container-dependent type. */
  :host .sv-lab-responsive .sv-lab-column :is(.sv-signature-analysis.sv-peq-active,section.eq.sv-peq-companion,section,.sv-signature-glass-panel) :is(.sv-lab-help-heading:not(.sv-lab-garage-top-help),.sv-lab-eq-head){
@@ -19189,6 +19213,36 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host #svLabHelpPopover .sv-lab-help-close:active,:host #svRoomSheet .sv-room-close:active{transform:scale(.94);background:rgba(208,231,236,.09)!important}
  :host .sv-room-toolbar-tip{color:#d5e5ec!important;-webkit-text-fill-color:currentColor!important}
  :host :is(.sv-lab-help-trigger,.sv-lab-eq-info):focus-visible,:host #svLabHelpPopover .sv-lab-help-close:focus-visible,:host #svRoomSheet .sv-room-close:focus-visible{outline:2px solid #a9d8e6!important;outline-offset:2px!important}
+ 
+ /* V122 · personal sound lives in the Sayvi sheet, using the same dark glass and help standard. */
+ :host .sv-lab-assistant-sheet :is(.sv-sayvi-memory-view,.sv-lab-assistant-content,.sv-lab-assistant-close)[hidden],:host .sv-sayvi-memory-status[hidden]{display:none!important}
+ :host .sv-lab-assistant-sheet>.sv-sayvi-memory-view{margin:0!important;padding:14px 16px 16px!important;background:transparent!important;border:0!important;box-shadow:none!important;min-width:0!important;color:var(--ink)!important}
+ :host .sv-sayvi-memory-header{display:flex!important;align-items:center!important;gap:5px!important;flex-wrap:nowrap!important;padding:0!important;min-height:44px}
+ :host .sv-sayvi-memory-header>.eyebrow:first-of-type{flex:1;min-width:0;font-size:10px!important;white-space:normal}
+ :host .sv-sayvi-memory-header #memoryBadge{font-size:10px!important;white-space:normal;text-align:right}
+ :host .sv-sayvi-memory-header>:is(.sv-sayvi-memory-back,.sv-lab-help-trigger){display:grid!important;place-items:center!important;flex:0 0 44px!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;border-radius:50%!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:#a9d8e6!important}
+ :host .sv-sayvi-memory-header>:is(.sv-sayvi-memory-back,.sv-lab-help-trigger) svg{width:21px!important;height:21px!important;stroke-width:1.5!important}
+ :host .sv-sayvi-memory-view>h3{font-size:clamp(17px,4vw,20px)!important;font-weight:600!important;margin:6px 0!important;line-height:1.25!important}
+ :host .sv-sayvi-memory-view #memoryCar{font-size:12px!important;margin:5px 0 12px!important}
+ :host .sv-sayvi-memory-view>.sv-sayvi-memory-body{display:block!important}
+ :host .sv-sayvi-memory-view #memoryGraph{gap:10px!important;margin:12px 0!important}
+ :host .sv-sayvi-memory-view #memoryGraph>div>div:nth-child(2){height:3px!important;background:rgba(170,202,229,.20)!important}
+ :host .sv-sayvi-memory-view #memoryGraph>div>div:nth-child(2)>i{background:rgba(201,226,246,.55)!important}
+ :host .sv-sayvi-memory-view #memoryGraph>div>div:nth-child(2)>div{background:linear-gradient(90deg,#4cafd4,#a1edff)!important;box-shadow:0 0 5px rgba(90,224,255,.32)}
+ :host .sv-sayvi-memory-view #memoryGraph output{font-variant-numeric:tabular-nums;color:#e7f0f3!important}
+ :host .sv-sayvi-memory-view .sv-sayvi-memory-body>.row{display:flex!important;flex-wrap:wrap!important;gap:6px!important}
+ :host .sv-sayvi-memory-view :is(#memoryLike,#memoryApply,#memoryUndo,#memoryClear,#memoryRemoveLast){min-height:44px!important;border-radius:999px!important;font-size:12px!important;padding:6px 10px!important;white-space:normal}
+ :host .sv-sayvi-memory-view #memoryLike{flex:1 1 142px}
+ :host .sv-sayvi-memory-view :is(#memoryApply,#memoryUndo){flex:1 1 70px}
+ :host .sv-sayvi-memory-view #memoryStatus{font-size:12px!important;line-height:1.45;color:#d5e5ec!important}
+ :host .sv-sayvi-memory-personal{display:flex!important;align-items:center;gap:8px;font-size:12px!important;color:#d5e5ec!important;margin:10px 0!important}
+ :host .sv-sayvi-memory-view details>summary{min-height:40px;padding:8px 0!important;color:#d5e5ec!important;cursor:pointer}
+ :host .sv-sayvi-memory-view details>button{margin:3px 4px 3px 0!important}
+ :host .sv-sayvi-memory-entry{display:grid;gap:0;margin:6px 0;border-top:1px solid var(--edge)}
+ :host .sv-sayvi-memory-entry>button{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:9px!important;min-height:44px!important;text-align:left!important;width:100%!important;padding:6px 2px!important;border:0!important;border-bottom:1px solid var(--edge)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:#e7f0f3!important;font-size:13px!important}
+ :host .sv-sayvi-memory-entry>button>svg{width:21px!important;height:21px!important;flex:none;color:#a9d8e6}
+ :host .sv-sayvi-memory-chevron{margin-left:auto;font-size:21px;color:#a9d8e6}
+ :host .sv-sayvi-memory-status{margin:5px 0!important;color:#d5e5ec!important;font-size:12px!important}
  `;labRoot.append(signatureHeaders);
  // V120: align the line to the actual artwork edge across player widths.
  function alignLabSeekToArtwork(){
