@@ -11331,7 +11331,52 @@ function silverLiveUpdate(data,dt,reduced){
   silverLiveLevel[band]=reduced?0:silverLiveLevel[band]+(target-silverLiveLevel[band])*(1-Math.exp(-dt/(target>silverLiveLevel[band]?58:270)));
  }
 }
+// V238: original approved artwork, with independently lit frosted glass below its true cutouts.
+const signatureOriginal=new Image();
+signatureOriginal.decoding='async';
+signatureOriginal.src='assets/seyveo-soundlab-original-petals.svg?v=238';
+const signatureGlass=[
+ new Path2D('M580 227 Q610 221 649 233 L613 237 576 248 552 259 514 285 492 307 470 341 461 370 460 402 464 420 476 445 487 460 508 480 532 497 567 515 600 529 702 565 741 584 764 598 787 615 819 646 836 668 855 701 868 735 873 757 876 788 873 828 868 851 861 871 847 901 818 943 783 977 753 998 738 1005 720 1015 699 1023 627 1033 L655 1027 673 1020 690 1012 720 993 751 965 766 947 779 927 793 894 799 865 799 830 794 807 786 784 769 755 753 736 734 718 707 699 685 686 641 665 541 625 500 605 455 577 437 563 406 533 388 510 372 479 365 444 368 410 376 385 390 358 414 327 451 292 480 272 502 259 536 243 571 231 Z'),
+ new Path2D('M221 624 L230 574 234 599 241 621 259 655 285 687 323 720 357 741 405 763 473 786 557 810 588 822 620 838 638 850 665 874 680 894 691 916 696 943 695 958 690 977 679 996 664 1012 644 1025 627 1033 618 1033 622 1027 626 1021 629 1008 625 982 608 955 591 939 572 925 543 909 486 886 446 873 392 849 344 819 321 801 289 770 258 730 240 696 226 654 Z')
+];
+const signatureGlowCurves=[
+ new Path2D('M596 230 C365 302 321 494 534 594 S873 741 838 877 Q805 969 646 1030'),
+ new Path2D('M222 610 Q253 743 463 817 T660 961 Q664 1004 623 1032')
+];
 function paintLogoOrb(x,cx,cy,r,phase,energy,reduced){
+ if(!signatureOriginal.complete||!signatureOriginal.naturalWidth){paintLogoFallback(x,cx,cy,r,phase,energy,reduced);return}
+ // No deforming or spinning of the emblem. Only a gentle, slow +/- 1.2 degree sway.
+ const tilt=reduced?0:Math.sin(phase)*.021;
+ x.save();x.translate(cx,cy);x.rotate(tilt);x.scale(r/403,r/403);x.translate(-614,-630);
+ x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
+ for(let j=0;j<2;j++){
+  const shape=signatureGlass[j],line=signatureGlowCurves[j];
+  x.save();x.lineJoin='round';x.lineCap='round';
+  // A tiny overlap is covered by the original opaque petals.
+  x.strokeStyle='#92ada9';x.lineWidth=5;x.stroke(shape);x.clip(shape);
+  const frost=x.createLinearGradient(255,230,940,1025);
+  frost.addColorStop(0,'#d7e5e1');frost.addColorStop(.28,'#a5c1bb');frost.addColorStop(.54,'#d7e5e0');frost.addColorStop(.76,'#789b94');frost.addColorStop(1,'#c7ddd5');
+  x.fillStyle=frost;x.fillRect(200,215,830,830);
+  for(const [width,alpha] of [[85,.075],[57,.12],[34,.15],[16,.10]]){
+   x.strokeStyle='rgba(236,255,248,'+alpha+')';x.lineWidth=width;x.stroke(line);
+  }
+  if(!reduced)for(let k=0;k<5;k++){
+   const amp=clamp(silverLiveLevel[k]||0,0,1),t=(phase/(Math.PI*2)+k*.2+j*.13)%1;
+   const py=j===0?230+800*t:610+420*t;
+   const px=j===0?590-196*Math.sin(t*Math.PI*2)+55*t:220+475*Math.sin(t*Math.PI*.65);
+   const rr=92+amp*55,fade=Math.sin(Math.PI*t),glow=x.createRadialGradient(px,py,0,px,py,rr);
+   glow.addColorStop(0,'rgba(249,255,251,'+((.16+.65*amp)*fade)+')');
+   glow.addColorStop(.42,'rgba(198,249,230,'+((.10+.33*amp)*fade)+')');
+   glow.addColorStop(1,'rgba(198,249,230,0)');
+   x.fillStyle=glow;x.fillRect(px-rr,py-rr,rr*2,rr*2);
+  }
+  x.strokeStyle='rgba(34,74,68,.22)';x.lineWidth=12;x.stroke(shape);
+  x.strokeStyle='rgba(240,255,248,.36)';x.lineWidth=3;x.stroke(shape);x.restore();
+ }
+ // The untouched raster material sits above all illumination.
+ x.drawImage(signatureOriginal,0,0,1254,1254);x.restore();
+}
+function paintLogoFallback(x,cx,cy,r,phase,energy,reduced){
  const a=reduced?0:Math.sin(phase*1.1)*.025, b=reduced?0:Math.sin(phase*1.6+.7)*.018;
  const mid=clamp(silverLiveLevel[1]||0,0,1), bass=clamp(silverLiveLevel[4]||0,0,1);
  x.save();x.translate(cx,cy);x.scale(r,r);
@@ -17941,9 +17986,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v237';
- document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v237';
- labBrand.title='Sound Lab · V237 · SEYVEO Signature';
+ labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v238';
+ document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v238';
+ labBrand.title='Sound Lab · V238 · Original SEYVEO';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
