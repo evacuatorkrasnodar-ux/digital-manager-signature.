@@ -1,4 +1,4 @@
-/* SEYVEO Signature V299 — restrained platinum studio lighting, V298 geometry locked. */
+/* SEYVEO Signature V300 — continuous high-resolution material reconstruction, geometry locked. */
 (()=>{
 'use strict';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -337,6 +337,57 @@ for(let i=0;i<256;i++){
  signatureRimInner.push([611+(394-width)*Math.cos(a),630+(402-width)*Math.sin(a)]);
 }
 signatureRimMask.addPath(signatureCurve(signatureRimInner));
+// Reconstruct the color field at 2x resolution with a monotonic cubic
+// interpolant. This adds continuous subpixel shading, not new alpha edges
+// or invented photographic detail. Clamp cubic overshoot to avoid halos.
+function signatureCubic(a,b,c,d,t){
+ const v=b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)));
+ return clamp(v,Math.min(b,c),Math.max(b,c));
+}
+function signatureReconstructRGB(src,n){
+ const m=n*2,out=new Uint8ClampedArray(m*m*4);
+ // The two fractional positions are constant for an exact 2x reconstruction.
+ const index=new Int32Array(m*4),frac=new Float32Array(m);
+ for(let j=0;j<m;j++){
+  const p=(j+.5)/2-.5,k=Math.floor(p);frac[j]=p-k;
+  for(let a=0;a<4;a++)index[j*4+a]=clamp(k+a-1,0,n-1);
+ }
+ const rows=new Float32Array(n*m*3);
+ for(let y=0;y<n;y++)for(let x=0;x<m;x++){
+  const j=x*4,p=y*n*4,q=(y*m+x)*3;
+  const a=p+index[j]*4,b=p+index[j+1]*4,c=p+index[j+2]*4,d=p+index[j+3]*4,t=frac[x];
+  for(let k=0;k<3;k++)rows[q+k]=signatureCubic(src[a+k],src[b+k],src[c+k],src[d+k],t);
+ }
+ for(let y=0;y<m;y++){
+  const j=y*4,a=index[j]*m*3,b=index[j+1]*m*3,c=index[j+2]*m*3,d=index[j+3]*m*3,t=frac[y];
+  for(let x=0;x<m;x++){
+   const k=x*3,p=(y*m+x)*4;
+   for(let h=0;h<3;h++)out[p+h]=signatureCubic(rows[a+k+h],rows[b+k+h],rows[c+k+h],rows[d+k+h],t);
+   out[p+3]=255;
+  }
+ }
+ return out;
+}
+// Shared, lazy material cache: allocate high-resolution color textures only
+// when the actual drawing scale benefits from them. The 830px originals
+// remain the low-memory fallback; vector clipping always uses original units.
+const signatureHiResMaterials=new WeakMap();
+function signatureMaterialAtScale(texture,scale){
+ if(!texture||scale<1.02||texture.width!==830||texture.height!==830)return texture;
+ if(signatureHiResMaterials.has(texture))return signatureHiResMaterials.get(texture);
+ try{
+  const n=texture.width,m=n*2;
+  const source=texture.getContext('2d').getImageData(0,0,n,n);
+  const c=document.createElement('canvas');c.width=c.height=m;
+  const g=c.getContext('2d');if(!g)throw Error('material context');
+  const img=g.createImageData(m,m);img.data.set(signatureReconstructRGB(source.data,n));g.putImageData(img,0,0);
+  signatureHiResMaterials.set(texture,c);return c;
+ }catch{signatureHiResMaterials.set(texture,texture);return texture}
+}
+function signatureDrawMaterial(x,texture,scale){
+ const source=signatureMaterialAtScale(texture,scale);
+ x.drawImage(source,200,215,830,830);
+}
 function signaturePaintMorph(x,level,wall){
  const faces=signatureMorphFaces(level);
  if(!faces||!signatureMaterialTexture)return false;
@@ -354,7 +405,7 @@ function signaturePaintMorph(x,level,wall){
  // a restrained, shaded surface rather than a bright stripe on the jade S.
  for(const {side,rounds,k} of parts){
   const texture=signaturePartTextures?.[k]||signatureMaterialTexture;
-  x.save();x.clip(side,'nonzero');x.drawImage(texture,200,215);
+  x.save();x.clip(side,'nonzero');signatureDrawMaterial(x,texture,scale);
   const shade=x.createLinearGradient(360,270,850,985);
   // Shade the floor of the cut more strongly and recover the original
   // material toward the shoulder. A repeated thin white stroke would read
@@ -369,12 +420,12 @@ function signaturePaintMorph(x,level,wall){
    // Reintroduce the unshaded metal gradually, not a contrasting white line.
    const opacity=(metal?.12:.09)*Math.sin(t*Math.PI*.85)+.055;
    x.save();x.clip(rounds[j],'nonzero');x.globalAlpha=opacity;
-   x.drawImage(texture,200,215);x.restore();
+   signatureDrawMaterial(x,texture,scale);x.restore();
   }
   x.restore();
  }
  for(const {top,k} of parts){
-  x.save();x.clip(top,'nonzero');x.drawImage(signaturePartTextures?.[k]||signatureMaterialTexture,200,215);x.restore();
+  x.save();x.clip(top,'nonzero');signatureDrawMaterial(x,signaturePartTextures?.[k]||signatureMaterialTexture,scale);x.restore();
  }
  return true;
 }
@@ -829,7 +880,7 @@ function tick(t){
   const ctx=qualityContext(c);if(!ctx)continue;
   ctx.clearRect(0,0,size,size);
   if(!paint(ctx,size/2,size/2,size*252/512,scene))continue;
-  c.dataset.signaturePainted='1';c.dataset.signaturePixelSize=String(size);c.dataset.signatureBuild='299';
+  c.dataset.signaturePainted='1';c.dataset.signaturePixelSize=String(size);c.dataset.signatureBuild='300';
   if(['home','player'].includes(c.dataset.seyveoSignature))hdrPaint(c);
  }
  const cost=performance.now()-begin;renderCost=renderCost?renderCost*.9+cost*.1:cost;
