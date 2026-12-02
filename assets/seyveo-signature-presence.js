@@ -1,4 +1,4 @@
-/* SEYVEO Signature V292 — fixed silhouette, continuous wing morph, clean optical joins. */
+/* SEYVEO Signature V293 — continuous sculpted sidewalls following the wing morph. */
 (()=>{
 'use strict';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -182,34 +182,69 @@ function signatureMorphPoint(p,w,level){
  const travel=18*clamp(level,0,1)*anchor;
  return [p[0]+dx/len*travel,p[1]+dy/len*travel];
 }
-function signatureMorphMask(level){
- if(!signatureMaterialMasks?.split||!signaturePressMesh||level<=.001)return signatureMaterialMasks?.all;
- const all=new Path2D();
- for(const path of signatureVectorEdges[0])all.addPath(path);
- for(let k=1;k<3;k++){
-  const wing=signaturePressMesh.wings[k-1];
-  for(const pts of signatureVectorKnots[k])all.addPath(signatureCurve(pts.map(p=>signatureMorphPoint(p,wing,level))));
- }
- return all;
+// Build a real filled sidewall from the same cubic contour as the top face.
+// A bounded outward normal makes the rim a surface, not a second line.
+// At the outer circumference it tapers to zero, retaining the pinned tips.
+function signatureBevelKnots(pts){
+ let area=0;const n=pts.length;
+ for(let i=0;i<n;i++){const p=pts[i],q=pts[(i+1)%n];area+=p[0]*q[1]-q[0]*p[1]}
+ const sign=area>=0?1:-1;
+ return pts.map((p,i)=>{
+  const a=pts[(i+n-2)%n],b=pts[(i+2)%n];
+  const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1;
+  const nx=sign*dy/len,ny=-sign*dx/len;
+  const inward=(1-Math.hypot((p[0]-611)/394,(p[1]-630)/402))*398;
+  const t=clamp((inward-7)/40,0,1),fade=t*t*(3-2*t);
+  const local=Math.min(Math.hypot(p[0]-a[0],p[1]-a[1]),Math.hypot(p[0]-b[0],p[1]-b[1]));
+  const width=Math.min(8.5,local*.72)*fade;
+  return [p[0]+nx*width,p[1]+ny*width];
+ });
 }
-// The old raster sidewall is retained only as a fail-safe and for the
-// outermost anchored lip. The internal joins use the SAME morphing path
-// for material coverage and a soft, wide contact shadow. No extra strokes.
+let signatureIdleFaces=null;
+function signatureMorphFaces(level){
+ if(!signatureMaterialMasks)return null;
+ const split=signatureMaterialMasks.split&&signaturePressMesh;
+ const moving=split&&level>.001;
+ if(!moving&&signatureIdleFaces)return signatureIdleFaces;
+ const face=new Path2D(),bevel=new Path2D();
+ for(let k=0;k<3;k++){
+  for(const pts of signatureVectorKnots[k]){
+   const knots=moving&&k>0?pts.map(p=>signatureMorphPoint(p,signaturePressMesh.wings[k-1],level)):pts;
+   face.addPath(signatureCurve(knots));
+   bevel.addPath(signatureCurve(signatureBevelKnots(knots)));
+  }
+ }
+ const result={face,bevel};
+ if(!moving)signatureIdleFaces=result;
+ return result;
+}
 const signatureRimMask=new Path2D();
 signatureRimMask.ellipse(611,630,394,402,0,0,Math.PI*2);
 signatureRimMask.ellipse(611,630,385,393,0,0,Math.PI*2);
 function signaturePaintMorph(x,level,wall){
- const mask=signatureMorphMask(level);
- if(!mask||!signatureMaterialTexture)return false;
+ const faces=signatureMorphFaces(level);
+ if(!faces||!signatureMaterialTexture)return false;
+ const {face,bevel}=faces;
  x.save();x.clip(signatureRimMask,'evenodd');x.drawImage(wall,200,215);x.restore();
+ // Contact shadow under the raised metal, not a stroke on the glass.
  x.save();
  const m=x.getTransform(),scale=Math.max(Math.hypot(m.a,m.b),Math.hypot(m.c,m.d));
- x.shadowColor='rgba(15,49,43,.32)';
+ x.shadowColor='rgba(15,49,43,.30)';
  x.shadowBlur=clamp(7*scale,1,16);
  x.fillStyle='rgba(24,56,51,.13)';
- x.fill(mask,'evenodd');
+ x.fill(bevel,'nonzero');
  x.restore();
- x.save();x.clip(mask,'evenodd');
+ // The bevel is a filled extension of the metal's own material. The top
+ // face covers its interior; only the narrow, shaded cut surface remains.
+ x.save();x.clip(bevel,'nonzero');
+ x.drawImage(signatureMaterialTexture,200,215);
+ const shade=x.createLinearGradient(360,270,850,985);
+ shade.addColorStop(0,'rgba(24,52,48,.13)');
+ shade.addColorStop(.45,'rgba(18,44,40,.28)');
+ shade.addColorStop(1,'rgba(12,34,32,.39)');
+ x.fillStyle=shade;x.fillRect(200,215,830,830);
+ x.restore();
+ x.save();x.clip(face,'nonzero');
  x.drawImage(signatureMaterialTexture,200,215);
  x.restore();return true;
 }
@@ -664,7 +699,7 @@ function tick(t){
   const ctx=qualityContext(c);if(!ctx)continue;
   ctx.clearRect(0,0,size,size);
   if(!paint(ctx,size/2,size/2,size*252/512,scene))continue;
-  c.dataset.signaturePainted='1';c.dataset.signaturePixelSize=String(size);c.dataset.signatureBuild='292';
+  c.dataset.signaturePainted='1';c.dataset.signaturePixelSize=String(size);c.dataset.signatureBuild='293';
   if(['home','player'].includes(c.dataset.seyveoSignature))hdrPaint(c);
  }
  const cost=performance.now()-begin;renderCost=renderCost?renderCost*.9+cost*.1:cost;
