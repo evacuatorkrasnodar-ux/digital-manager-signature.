@@ -1,4 +1,4 @@
-/* SEYVEO Signature V289 — true vector coverage, original material texture and independent wing masks. */
+/* SEYVEO Signature V290 — bounded supersampling and cached native-resolution presentation. */
 (()=>{
 'use strict';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -485,12 +485,44 @@ function paintLogoOrb(x,cx,cy,r,phase,energy,reduced){
  x.restore();
 }
 
+// Render vector coverage above the physical display resolution, then resolve
+// once into the actual destination. No CSS blur, no enlargement of the source
+// PNG, no full-screen 4K allocation. The same path serves Home, Music and Lab.
+const signatureResolveCache=new WeakMap();
+function signatureResolvedPaint(x,cx,cy,r,state){
+ const m=x.getTransform(),sx=Math.hypot(m.a,m.b),sy=Math.hypot(m.c,m.d);
+ const physical=2*r*Math.max(sx,sy);
+ if(!Number.isFinite(physical)||physical<90||physical>1200||Math.abs(sx-sy)>.02*Math.max(sx,sy)||Math.abs(m.b)+Math.abs(m.c)>.001){
+  paintLogoOrb(x,cx,cy,r,state.phase||0,0,!!state.reduced);return;
+ }
+ const moving=!!(signatureBassLight||signatureBreathLight||signatureFlowLevel||signatureVoiceLevel||signatureAmber||signatureRed);
+ // At typical phone/desktop dimensions 2x; cap work on large Retina displays.
+ const factor=physical<=760?2:1.5;
+ const size=Math.ceil(physical*factor);
+ let v=signatureResolveCache.get(x.canvas);
+ if(!v){
+  const c=document.createElement('canvas');
+  const colorSpace=x.getContextAttributes?.()?.colorSpace||'srgb';
+  const g=c.getContext('2d',{alpha:true,colorSpace})||c.getContext('2d');
+  if(!g){paintLogoOrb(x,cx,cy,r,state.phase||0,0,!!state.reduced);return}
+  v={c,g,idle:false};signatureResolveCache.set(x.canvas,v);
+ }
+ const {c,g}=v;
+ if(c.width!==size||c.height!==size){c.width=c.height=size;v.idle=false}
+ if(moving||!v.idle){
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,size,size);
+  paintLogoOrb(g,size/2,size/2,size/2,state.phase||0,0,!!state.reduced);
+  v.idle=!moving;
+ }
+ x.save();x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
+ x.drawImage(c,cx-r,cy-r,r*2,r*2);x.restore();
+}
 function paint(x,cx,cy,r,state={}){
  if(!signatureOriginal.complete||!signatureOriginal.naturalWidth)return false;
  signatureBassLight=clamp(state.bass||0,0,1);signatureBreathLight=clamp(state.breath||0,0,1);
  signatureFlowPhase=state.flowPhase||0;signatureFlowLevel=clamp(state.flow||0,0,1);
  signatureVoiceLevel=clamp(state.voice||0,0,1);signatureAmber=clamp(state.amber||0,0,1);signatureRed=clamp(state.red||0,0,1);
- paintLogoOrb(x,cx,cy,r,state.phase||0,0,!!state.reduced);return true;
+ signatureResolvedPaint(x,cx,cy,r,state);return true;
 }
 let voicePhase='',voiceUntil=0,breathStart=-1,nextBreath=performance.now()+60000,flow=0,bass=0,voice=0,last=0,phase=0,frame=0,lastPaint=-Infinity,wasPlaying=false,track='',dirty=true;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)'),bands=new Float32Array(8);
@@ -625,7 +657,7 @@ function tick(t){
   const ctx=qualityContext(c);if(!ctx)continue;
   ctx.clearRect(0,0,size,size);
   if(!paint(ctx,size/2,size/2,size*252/512,scene))continue;
-  c.dataset.signaturePainted='1';c.dataset.signaturePixelSize=String(size);c.dataset.signatureBuild='289';
+  c.dataset.signaturePainted='1';c.dataset.signaturePixelSize=String(size);c.dataset.signatureBuild='290';
   if(['home','player'].includes(c.dataset.seyveoSignature))hdrPaint(c);
  }
  const cost=performance.now()-begin;renderCost=renderCost?renderCost*.9+cost*.1:cost;
