@@ -14023,15 +14023,15 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  .sv-lab-matter-first .sv-lab-quiet-advice.sv-lab-important-advice{display:block;color:#a75532}
  .sv-lab-matter-first .meters{margin-bottom:0!important}
  #carLab>.row.between:nth-child(2){margin-top:0!important}
- #carLab #carPositionPanel,#carLab #carCrossoverPanel{margin:6px 0 0!important;padding:0!important;border-top:1px solid rgba(130,145,160,.18)!important}
- #carLab .sv-lab-garage-disclosure{margin:0!important;padding:0!important;border:0!important}
- #carLab .sv-lab-garage-disclosure>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 0!important;color:#293d50;font-size:14px;font-weight:600;cursor:pointer}
- #carLab .sv-lab-garage-disclosure>summary::-webkit-details-marker{display:none}
- #carLab .sv-lab-garage-disclosure>summary svg{width:17px;height:17px;flex-shrink:0;color:#6b8193;transition:transform .2s ease}
- #carLab .sv-lab-garage-disclosure[open]>summary svg{transform:rotate(90deg)}
- #carLab .sv-lab-garage-disclosure-body{padding:4px 0 10px;min-width:0}
- #carLab .car-legend{font-size:10px;letter-spacing:0}
- @media(prefers-reduced-motion:reduce){#carLab .sv-lab-garage-disclosure>summary svg{transition:none}}
+ :is(#carLab,#svGarageAcousticHost) #carPositionPanel,:is(#carLab,#svGarageAcousticHost) #carCrossoverPanel{margin:6px 0 0!important;padding:0!important;border-top:1px solid rgba(130,145,160,.18)!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-disclosure{margin:0!important;padding:0!important;border:0!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-disclosure>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 0!important;color:#293d50;font-size:14px;font-weight:600;cursor:pointer}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-disclosure>summary::-webkit-details-marker{display:none}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-disclosure>summary svg{width:17px;height:17px;flex-shrink:0;color:#6b8193;transition:transform .2s ease}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-disclosure[open]>summary svg{transform:rotate(90deg)}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-disclosure-body{padding:4px 0 10px;min-width:0}
+ :is(#carLab,#svGarageAcousticHost) .car-legend{font-size:10px;letter-spacing:0}
+ @media(prefers-reduced-motion:reduce){:is(#carLab,#svGarageAcousticHost) .sv-lab-garage-disclosure>summary svg{transition:none}}
  `;labRoot.append(r37Style);
  // R38: contextual glass help, shared by the listening workspace. No layout shifts.
  const labHelp=document.createElement('div');labHelp.className='sv-lab-help-popover';labHelp.id='svLabHelpPopover';labHelp.hidden=true;
@@ -14459,29 +14459,29 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  labRoot.addEventListener('click',e=>{if(garageMore.open&&!e.composedPath().includes(garageMore)&&!e.composedPath().includes(garageMenu))garageMore.open=false});
  labRoot.addEventListener('keydown',e=>{if(e.key==='Escape'&&garageMore.open){e.preventDefault();e.stopPropagation();garageMore.open=false;garageMoreSummary.focus()}});
  const r39Style=document.createElement('style');r39Style.textContent=`
- #carLab .sv-lab-garage-toolbar{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:nowrap;margin:6px auto!important;padding:2px 6px;border-radius:999px;width:max-content;max-width:100%;background:var(--sv-silver-dock-face);background-image:var(--sv-silver-dock-glint);border:var(--sv-silver-dock-edge);box-shadow:var(--sv-silver-dock-shadow);-webkit-backdrop-filter:var(--sv-silver-dock-filter);backdrop-filter:var(--sv-silver-dock-filter)}
- #carLab .sv-lab-garage-glyph,#carLab .sv-lab-garage-more>summary{display:grid;place-items:center;box-sizing:border-box;width:44px!important;height:44px!important;min-height:44px!important;flex:0 0 44px;border:0!important;border-radius:50%!important;padding:0!important;margin:0!important;box-shadow:none!important;background:transparent!important;color:#57636b;cursor:pointer}
- #carLab .sv-lab-garage-glyph[hidden],#carLab .sv-lab-garage-menu-item[hidden]{display:none!important}
- #carLab .sv-lab-garage-glyph svg,#carLab .sv-lab-garage-more>summary svg{width:21px;height:21px}
- #carLab .sv-lab-garage-pick-glyph svg{stroke-width:1.55}
- #carLab .sv-lab-garage-pick-glyph{order:-1}
- #carLab .sv-lab-garage-glyph[aria-pressed=true],#carLab .sv-lab-garage-more[open]>summary{color:#2463a5;background:rgba(121,155,183,.13)!important}
- #carLab .sv-lab-garage-more{position:static;border:0;padding:0;margin:0}
- #carLab .sv-lab-garage-more>summary{list-style:none}
- #carLab .sv-lab-garage-more>summary::-webkit-details-marker{display:none}
- #carLab .sv-lab-garage-menu{position:absolute;bottom:calc(100% + 6px);right:0;z-index:4;display:flex;flex-direction:column;width:min(250px,calc(100vw - 42px));max-height:240px;overflow:auto;scrollbar-width:none;padding:5px;border:var(--sv-silver-dock-edge);border-radius:20px;background:rgba(250,251,253,.97);box-shadow:0 6px 24px rgba(30,40,52,.12);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);animation:svLabHelpEnter .18s ease-out}
- #carLab .sv-lab-garage-menu::-webkit-scrollbar{display:none}
- #carLab .sv-lab-garage-menu-item{display:flex;align-items:center;gap:10px;width:100%;min-height:44px!important;padding:7px 10px!important;border:0!important;border-radius:10px!important;background:transparent!important;text-align:left;font-size:13px;color:#465968}
- #carLab .sv-lab-garage-menu-item svg{width:19px;height:19px;flex-shrink:0}
- #carLab .sv-lab-garage-menu-item.sv-lab-garage-danger{color:#b84b48}
- #carLab .sv-lab-garage-credits,#carLab .sv-lab-garage-acoustic-info{margin:5px 0!important;padding:0!important;border:0}
- #carLab .sv-lab-garage-credits>summary,#carLab .sv-lab-garage-acoustic-info>summary{font-size:12px;color:#607587;cursor:pointer;padding:9px 3px;min-height:32px}
- #carLab .sv-lab-garage-acoustic-info>summary[hidden]{display:none!important}
- #carLab .sv-lab-garage-credits .car-3d-credit{font-size:11px;overflow-wrap:anywhere;line-height:1.45}
- #carLab #garageStore:empty{display:none!important}
- #carLab #garageStore{font-size:11px;overflow-wrap:anywhere}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-toolbar{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:nowrap;margin:6px auto!important;padding:2px 6px;border-radius:999px;width:max-content;max-width:100%;background:var(--sv-silver-dock-face);background-image:var(--sv-silver-dock-glint);border:var(--sv-silver-dock-edge);box-shadow:var(--sv-silver-dock-shadow);-webkit-backdrop-filter:var(--sv-silver-dock-filter);backdrop-filter:var(--sv-silver-dock-filter)}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-glyph,:is(#carLab,#svGarageAcousticHost) .sv-lab-garage-more>summary{display:grid;place-items:center;box-sizing:border-box;width:44px!important;height:44px!important;min-height:44px!important;flex:0 0 44px;border:0!important;border-radius:50%!important;padding:0!important;margin:0!important;box-shadow:none!important;background:transparent!important;color:#57636b;cursor:pointer}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-glyph[hidden],:is(#carLab,#svGarageAcousticHost) .sv-lab-garage-menu-item[hidden]{display:none!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-glyph svg,:is(#carLab,#svGarageAcousticHost) .sv-lab-garage-more>summary svg{width:21px;height:21px}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-pick-glyph svg{stroke-width:1.55}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-pick-glyph{order:-1}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-glyph[aria-pressed=true],:is(#carLab,#svGarageAcousticHost) .sv-lab-garage-more[open]>summary{color:#2463a5;background:rgba(121,155,183,.13)!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-more{position:static;border:0;padding:0;margin:0}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-more>summary{list-style:none}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-more>summary::-webkit-details-marker{display:none}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-menu{position:absolute;bottom:calc(100% + 6px);right:0;z-index:4;display:flex;flex-direction:column;width:min(250px,calc(100vw - 42px));max-height:240px;overflow:auto;scrollbar-width:none;padding:5px;border:var(--sv-silver-dock-edge);border-radius:20px;background:rgba(250,251,253,.97);box-shadow:0 6px 24px rgba(30,40,52,.12);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);animation:svLabHelpEnter .18s ease-out}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-menu::-webkit-scrollbar{display:none}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-menu-item{display:flex;align-items:center;gap:10px;width:100%;min-height:44px!important;padding:7px 10px!important;border:0!important;border-radius:10px!important;background:transparent!important;text-align:left;font-size:13px;color:#465968}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-menu-item svg{width:19px;height:19px;flex-shrink:0}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-menu-item.sv-lab-garage-danger{color:#b84b48}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-credits,:is(#carLab,#svGarageAcousticHost) .sv-lab-garage-acoustic-info{margin:5px 0!important;padding:0!important;border:0}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-credits>summary,:is(#carLab,#svGarageAcousticHost) .sv-lab-garage-acoustic-info>summary{font-size:12px;color:#607587;cursor:pointer;padding:9px 3px;min-height:32px}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-acoustic-info>summary[hidden]{display:none!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-credits .car-3d-credit{font-size:11px;overflow-wrap:anywhere;line-height:1.45}
+ :is(#carLab,#svGarageAcousticHost) #garageStore:empty{display:none!important}
+ :is(#carLab,#svGarageAcousticHost) #garageStore{font-size:11px;overflow-wrap:anywhere}
  #carLab.sv-lab-garage-is-3d .sv-lab-garage-acoustic-info{border-top:1px solid rgba(130,145,160,.18)}
- @media(prefers-reduced-motion:reduce){#carLab .sv-lab-garage-menu{animation:none}}
+ @media(prefers-reduced-motion:reduce){:is(#carLab,#svGarageAcousticHost) .sv-lab-garage-menu{animation:none}}
  `;labRoot.append(r39Style);
  const r41Style=document.createElement('style');r41Style.textContent=`
  #carLab #car3dCredit,#carLab .sv-lab-garage-load-notice[hidden]{display:none!important}
@@ -14537,35 +14537,35 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  const garageFrame=$('car3dFrame');garageFrame.before(garageStageWrap);garageStageWrap.append(garageFrame,garageActions);
  garageCopyTitle.innerHTML='<span>Параметры акустики</span>'+labPlayerIcon('<path d="m9 6 6 6-6 6"/>');
  const r43Style=document.createElement('style');r43Style.textContent=`
- #carLab .sv-lab-help-heading{gap:0;min-width:0}
- #carLab .sv-lab-help-heading>.section-title{font-size:14px!important;letter-spacing:.015em}
- #carLab .sv-lab-help-heading>.sv-lab-help-trigger{margin:-7px 0!important}
- #carLab .sv-lab-garage-selectors{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:6px 0 8px;min-width:0}
- #carLab .sv-lab-garage-segment{display:flex;flex:1 1 0;align-items:center;gap:2px;flex-wrap:nowrap;min-width:0;margin:0!important;padding:2px!important;border-radius:999px;background:rgba(125,140,156,.075);border:1px solid rgba(125,140,156,.12)}
- #carLab .sv-lab-garage-segment button{flex:1 1 0;min-width:0;min-height:44px!important;padding:3px 4px!important;border:0!important;border-radius:999px!important;background:transparent;font-size:12px!important;font-weight:500;white-space:nowrap;box-shadow:none!important}
- #carLab .sv-lab-garage-segment button[aria-pressed=true]{background:#e5edf6!important;color:#32699d;font-weight:600}
- #carLab .sv-lab-garage-stage-wrap{position:relative;min-width:0;isolation:isolate}
- #carLab .sv-lab-garage-stage-wrap>.sv-lab-garage-toolbar{position:absolute;z-index:3;bottom:7px;left:50%;transform:translateX(-50%);margin:0!important;padding:0 3px!important;gap:0;max-width:calc(100% - 12px)}
- #carLab .sv-lab-garage-toolbar .sv-lab-garage-menu{right:0;max-height:none;overflow:visible;box-sizing:border-box}
- #carLab .sv-lab-garage-menu.sv-garage-menu-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}
- #carLab .sv-lab-garage-menu.sv-garage-menu-columns .sv-lab-garage-menu-item{font-size:12px;gap:6px;padding:5px!important;white-space:normal}
- #carLab .sv-lab-garage-stage-wrap.sv-garage-menu-open>.sv-lab-garage-model-title{opacity:0!important;visibility:hidden!important;transition:none!important}
- #carLab .sv-lab-garage-stage-wrap.sv-garage-menu-open>.sv-lab-garage-toolbar{z-index:8}
- #carLab .sv-lab-garage-more:not([open])>.sv-lab-garage-menu{display:none!important}
- #carLab .sv-lab-garage-acoustic-info>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:4px 2px!important;list-style:none}
- #carLab .sv-lab-garage-acoustic-info>summary::-webkit-details-marker{display:none}
- #carLab .sv-lab-garage-acoustic-info>summary svg{width:16px;height:16px;flex-shrink:0;transition:transform .18s ease}
- #carLab .sv-lab-garage-acoustic-info[open]>summary svg{transform:rotate(90deg)}
- #carLab .sv-lab-garage-acoustic-info>summary[hidden]{display:none!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-help-heading{gap:0;min-width:0}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-help-heading>.section-title{font-size:14px!important;letter-spacing:.015em}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-help-heading>.sv-lab-help-trigger{margin:-7px 0!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-selectors{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:6px 0 8px;min-width:0}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-segment{display:flex;flex:1 1 0;align-items:center;gap:2px;flex-wrap:nowrap;min-width:0;margin:0!important;padding:2px!important;border-radius:999px;background:rgba(125,140,156,.075);border:1px solid rgba(125,140,156,.12)}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-segment button{flex:1 1 0;min-width:0;min-height:44px!important;padding:3px 4px!important;border:0!important;border-radius:999px!important;background:transparent;font-size:12px!important;font-weight:500;white-space:nowrap;box-shadow:none!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-segment button[aria-pressed=true]{background:#e5edf6!important;color:#32699d;font-weight:600}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-stage-wrap{position:relative;min-width:0;isolation:isolate}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-stage-wrap>.sv-lab-garage-toolbar{position:absolute;z-index:3;bottom:7px;left:50%;transform:translateX(-50%);margin:0!important;padding:0 3px!important;gap:0;max-width:calc(100% - 12px)}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-toolbar .sv-lab-garage-menu{right:0;max-height:none;overflow:visible;box-sizing:border-box}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-menu.sv-garage-menu-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-menu.sv-garage-menu-columns .sv-lab-garage-menu-item{font-size:12px;gap:6px;padding:5px!important;white-space:normal}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-stage-wrap.sv-garage-menu-open>.sv-lab-garage-model-title{opacity:0!important;visibility:hidden!important;transition:none!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-stage-wrap.sv-garage-menu-open>.sv-lab-garage-toolbar{z-index:8}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-more:not([open])>.sv-lab-garage-menu{display:none!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-acoustic-info>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:4px 2px!important;list-style:none}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-acoustic-info>summary::-webkit-details-marker{display:none}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-acoustic-info>summary svg{width:16px;height:16px;flex-shrink:0;transition:transform .18s ease}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-acoustic-info[open]>summary svg{transform:rotate(90deg)}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-acoustic-info>summary[hidden]{display:none!important}
  @media(max-width:767px){
-  #carLab .car-3d-frame{height:clamp(200px,32vh,260px)!important;border-radius:18px}
-  #carLab .sv-lab-garage-selectors{margin:4px 0 6px}
-  #carLab .sv-lab-garage-segment button{font-size:11px!important}
-  #carLab .sv-lab-garage-acoustic-info{margin:3px 0 0!important}
-  #carLab .sv-lab-garage-stage-wrap #car3dFrame model-viewer{height:100%!important}
+  :is(#carLab,#svGarageAcousticHost) .car-3d-frame{height:clamp(200px,32vh,260px)!important;border-radius:18px}
+  :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-selectors{margin:4px 0 6px}
+  :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-segment button{font-size:11px!important}
+  :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-acoustic-info{margin:3px 0 0!important}
+  :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-stage-wrap #car3dFrame model-viewer{height:100%!important}
  }
- @media(max-width:355px){#carLab .sv-lab-garage-segment button{font-size:10px!important;padding:3px 2px!important}}
- @media(prefers-reduced-motion:reduce){#carLab .sv-lab-garage-acoustic-info>summary svg{transition:none}}
+ @media(max-width:355px){:is(#carLab,#svGarageAcousticHost) .sv-lab-garage-segment button{font-size:10px!important;padding:3px 2px!important}}
+ @media(prefers-reduced-motion:reduce){:is(#carLab,#svGarageAcousticHost) .sv-lab-garage-acoustic-info>summary svg{transition:none}}
  `;labRoot.append(r43Style);
  // R44: continuous viewer behind the floating glass, without a reserved bottom strip.
  const r44Style=document.createElement('style');r44Style.textContent=`
@@ -15094,67 +15094,67 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  @media(prefers-reduced-motion:reduce){#carLab .sv-garage-live-wave,#carLab .sv-lab-garage-stage-wrap model-viewer{transition:none!important}}
  `;labRoot.append(r69Style);
  const acousticStyle=document.createElement('style');acousticStyle.textContent=`
- #carLab .sv-garage-live-overlay>g{touch-action:none}
- #carLab .sv-garage-live-overlay>g[aria-pressed=true]>.sv-acoustic-dot,#carLab .sv-garage-live-overlay>g:focus-visible>.sv-acoustic-dot{stroke:#1265b8;stroke-width:2}
- #carLab .sv-garage-live-overlay>g[aria-pressed=true]>rect{stroke:#1265b8;stroke-width:2}
- #carLab .sv-acoustic-editor{display:grid;gap:8px;min-width:0;padding:10px 0 0;color:#34495a;border-top:1px solid rgba(120,140,155,.16)}
- #carLab .sv-acoustic-editor[hidden]{display:none!important}
- #carLab .sv-acoustic-head,#carLab .sv-acoustic-add{display:flex;align-items:center;justify-content:space-between;gap:8px}
- #carLab .sv-acoustic-head strong{font-size:15px;font-weight:600}
- #carLab .sv-acoustic-editor button{min-height:44px!important;border:0!important;background:transparent!important;box-shadow:none!important;color:#34495a;font-size:12px;padding:4px 8px!important;transform:none!important}
- #carLab .sv-acoustic-head button,#carLab .sv-acoustic-add button{color:#1265b8!important;white-space:nowrap}
- #carLab .sv-acoustic-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;border-radius:999px;background:rgba(125,140,156,.075);border:1px solid rgba(125,140,156,.12)}
- #carLab .sv-acoustic-tabs button[aria-pressed=true]{color:#1265b8!important;font-weight:600}
- #carLab .sv-acoustic-body,#carLab .sv-acoustic-fields{display:grid;gap:8px;min-width:0}
- #carLab .sv-acoustic-note,#carLab .sv-acoustic-status{font-size:11px;line-height:1.45;color:#64798b;margin:0}
- #carLab .sv-acoustic-add select{flex:1;min-width:0}
- #carLab .sv-acoustic-add-smart{border:1px solid rgba(125,140,156,.16);border-radius:16px;padding:4px 8px;margin:0;background:rgba(125,140,156,.035)}
- #carLab .sv-acoustic-add-smart>summary{display:flex;align-items:center;gap:8px;min-height:44px;color:#32699d;font-size:13px;font-weight:550;cursor:pointer;list-style:none;padding:0 6px}
- #carLab .sv-acoustic-add-smart>summary::-webkit-details-marker{display:none}
- #carLab .sv-acoustic-add-smart>summary span{flex:1}
- #carLab .sv-acoustic-add-smart>summary svg{width:18px;height:18px;flex-shrink:0}
- #carLab .sv-acoustic-add-smart[open]>summary svg:last-child{transform:rotate(90deg)}
- #carLab .sv-acoustic-kind-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:3px 0 7px}
- #carLab .sv-acoustic-kind-grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:66px!important;border:1px solid rgba(125,140,156,.12)!important;border-radius:12px!important;background:rgba(255,255,255,.62)!important;padding:6px 3px!important;font-size:11px;text-align:center;line-height:1.2;white-space:normal}
- #carLab .sv-acoustic-kind-grid button svg{width:22px;height:22px;flex-shrink:0}
- #carLab .sv-acoustic-kind-grid button[aria-pressed=true]{color:#32699d!important;background:#e8f0f8!important;border-color:#a9c5e0!important}
- #carLab .sv-acoustic-suggestion{display:grid;gap:6px;padding:8px 4px 5px;border-top:1px solid rgba(125,140,156,.13)}
- #carLab .sv-acoustic-suggestion[hidden]{display:none!important}
- #carLab .sv-acoustic-suggestion strong{font-size:12px;color:#34495a}
- #carLab .sv-acoustic-suggestion p{font-size:11px;color:#64798b;margin:0;line-height:1.4}
- #carLab .sv-acoustic-suggestion-actions{display:flex;gap:5px;flex-wrap:wrap}
- #carLab .sv-acoustic-suggestion-actions button{flex:1;color:#32699d!important;background:rgba(121,155,183,.13)!important;border-radius:999px!important;white-space:normal}
- @media(max-width:350px){#carLab .sv-acoustic-kind-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
- #carLab .sv-acoustic-list{display:grid;min-width:0;max-height:none;overflow:visible}
- #carLab .sv-acoustic-head[hidden]{display:none!important}
- #carLab .sv-acoustic-item>svg{width:15px;height:15px;flex-shrink:0;color:#738796}
- #carLab .sv-acoustic-item>span{flex:1;min-width:0}
- #carLab .sv-acoustic-field-group{border-top:1px solid rgba(120,140,155,.13);padding:0!important;margin:0!important}
- #carLab .sv-acoustic-field-group>summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:550;color:#34495a;cursor:pointer;list-style:none}
- #carLab .sv-acoustic-field-group>summary::-webkit-details-marker{display:none}
- #carLab .sv-acoustic-field-group>summary:after{content:'';width:7px;height:7px;border-right:1.5px solid #738796;border-bottom:1.5px solid #738796;transform:rotate(45deg);margin-right:8px}
- #carLab .sv-acoustic-field-group[open]>summary:after{transform:rotate(225deg)}
- #carLab .sv-acoustic-group-body{display:grid;gap:6px;padding:2px 0 8px}
- #carLab .sv-acoustic-editor .sv-acoustic-delete{display:flex;align-items:center;gap:8px}
- #carLab .sv-acoustic-delete svg{width:18px;height:18px}
- #carLab .sv-acoustic-item{display:flex;justify-content:space-between;align-items:center;gap:6px;border-bottom:1px solid rgba(120,140,155,.12)!important;text-align:left;border-radius:0!important}
- #carLab .sv-acoustic-item>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
- #carLab .sv-acoustic-item small{font-size:10px;color:#64798b;white-space:nowrap}
- #carLab .sv-acoustic-item[aria-pressed=true]{color:#1265b8!important;font-weight:600}
- #carLab .sv-acoustic-fields{padding:10px 0;border-top:1px solid rgba(120,140,155,.16)}
- #carLab .sv-acoustic-field{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px;align-items:center;font-size:12px}
- #carLab .sv-acoustic-field input,#carLab .sv-acoustic-field select,#carLab .sv-acoustic-add select{min-width:0;width:100%;min-height:44px;background:rgba(125,140,156,.07);border:1px solid rgba(125,140,156,.16);border-radius:12px;color:#34495a;font-size:13px}
- #carLab .sv-acoustic-editor .sv-acoustic-delete{color:#b84b48!important;text-align:left}
+ :is(#carLab,#svGarageAcousticHost) .sv-garage-live-overlay>g{touch-action:none}
+ :is(#carLab,#svGarageAcousticHost) .sv-garage-live-overlay>g[aria-pressed=true]>.sv-acoustic-dot,:is(#carLab,#svGarageAcousticHost) .sv-garage-live-overlay>g:focus-visible>.sv-acoustic-dot{stroke:#1265b8;stroke-width:2}
+ :is(#carLab,#svGarageAcousticHost) .sv-garage-live-overlay>g[aria-pressed=true]>rect{stroke:#1265b8;stroke-width:2}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-editor{display:grid;gap:8px;min-width:0;padding:10px 0 0;color:#34495a;border-top:1px solid rgba(120,140,155,.16)}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-editor[hidden]{display:none!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-head,:is(#carLab,#svGarageAcousticHost) .sv-acoustic-add{display:flex;align-items:center;justify-content:space-between;gap:8px}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-head strong{font-size:15px;font-weight:600}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-editor button{min-height:44px!important;border:0!important;background:transparent!important;box-shadow:none!important;color:#34495a;font-size:12px;padding:4px 8px!important;transform:none!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-head button,:is(#carLab,#svGarageAcousticHost) .sv-acoustic-add button{color:#1265b8!important;white-space:nowrap}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;border-radius:999px;background:rgba(125,140,156,.075);border:1px solid rgba(125,140,156,.12)}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-tabs button[aria-pressed=true]{color:#1265b8!important;font-weight:600}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-body,:is(#carLab,#svGarageAcousticHost) .sv-acoustic-fields{display:grid;gap:8px;min-width:0}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-note,:is(#carLab,#svGarageAcousticHost) .sv-acoustic-status{font-size:11px;line-height:1.45;color:#64798b;margin:0}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-add select{flex:1;min-width:0}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-add-smart{border:1px solid rgba(125,140,156,.16);border-radius:16px;padding:4px 8px;margin:0;background:rgba(125,140,156,.035)}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-add-smart>summary{display:flex;align-items:center;gap:8px;min-height:44px;color:#32699d;font-size:13px;font-weight:550;cursor:pointer;list-style:none;padding:0 6px}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-add-smart>summary::-webkit-details-marker{display:none}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-add-smart>summary span{flex:1}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-add-smart>summary svg{width:18px;height:18px;flex-shrink:0}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-add-smart[open]>summary svg:last-child{transform:rotate(90deg)}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-kind-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:3px 0 7px}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-kind-grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:66px!important;border:1px solid rgba(125,140,156,.12)!important;border-radius:12px!important;background:rgba(255,255,255,.62)!important;padding:6px 3px!important;font-size:11px;text-align:center;line-height:1.2;white-space:normal}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-kind-grid button svg{width:22px;height:22px;flex-shrink:0}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-kind-grid button[aria-pressed=true]{color:#32699d!important;background:#e8f0f8!important;border-color:#a9c5e0!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-suggestion{display:grid;gap:6px;padding:8px 4px 5px;border-top:1px solid rgba(125,140,156,.13)}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-suggestion[hidden]{display:none!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-suggestion strong{font-size:12px;color:#34495a}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-suggestion p{font-size:11px;color:#64798b;margin:0;line-height:1.4}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-suggestion-actions{display:flex;gap:5px;flex-wrap:wrap}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-suggestion-actions button{flex:1;color:#32699d!important;background:rgba(121,155,183,.13)!important;border-radius:999px!important;white-space:normal}
+ @media(max-width:350px){:is(#carLab,#svGarageAcousticHost) .sv-acoustic-kind-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-list{display:grid;min-width:0;max-height:none;overflow:visible}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-head[hidden]{display:none!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-item>svg{width:15px;height:15px;flex-shrink:0;color:#738796}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-item>span{flex:1;min-width:0}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-field-group{border-top:1px solid rgba(120,140,155,.13);padding:0!important;margin:0!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-field-group>summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:550;color:#34495a;cursor:pointer;list-style:none}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-field-group>summary::-webkit-details-marker{display:none}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-field-group>summary:after{content:'';width:7px;height:7px;border-right:1.5px solid #738796;border-bottom:1.5px solid #738796;transform:rotate(45deg);margin-right:8px}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-field-group[open]>summary:after{transform:rotate(225deg)}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-group-body{display:grid;gap:6px;padding:2px 0 8px}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-editor .sv-acoustic-delete{display:flex;align-items:center;gap:8px}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-delete svg{width:18px;height:18px}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-item{display:flex;justify-content:space-between;align-items:center;gap:6px;border-bottom:1px solid rgba(120,140,155,.12)!important;text-align:left;border-radius:0!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-item>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-item small{font-size:10px;color:#64798b;white-space:nowrap}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-item[aria-pressed=true]{color:#1265b8!important;font-weight:600}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-fields{padding:10px 0;border-top:1px solid rgba(120,140,155,.16)}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-field{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px;align-items:center;font-size:12px}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-field input,:is(#carLab,#svGarageAcousticHost) .sv-acoustic-field select,:is(#carLab,#svGarageAcousticHost) .sv-acoustic-add select{min-width:0;width:100%;min-height:44px;background:rgba(125,140,156,.07);border:1px solid rgba(125,140,156,.16);border-radius:12px;color:#34495a;font-size:13px}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-editor .sv-acoustic-delete{color:#b84b48!important;text-align:left}
  `;labRoot.append(acousticStyle);
  const r72Style=document.createElement('style');r72Style.textContent=`
- #carLab .sv-acoustic-menu{display:grid;gap:0;min-width:0}
- #carLab .sv-acoustic-menu[hidden],#carLab .sv-acoustic-menu-panel[hidden],#carLab .sv-acoustic-tabs[hidden],#carLab .sv-lab-garage-disclosure>summary[hidden]{display:none!important}
- #carLab .sv-acoustic-menu .sv-acoustic-seat-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;padding:6px 0 8px;min-width:0;font-size:13px}
- #carLab .sv-acoustic-seat-row label{font-size:13px;min-width:0}
- #carLab .sv-acoustic-seat-row select[hidden]{display:none!important}
- #carLab .sv-acoustic-seat-row .sv-acoustic-seat-trigger{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;width:min(48%,180px);min-height:44px!important;padding:0 12px!important;border-radius:999px!important;border:1px solid rgba(125,140,156,.16)!important;background:rgba(125,140,156,.075)!important;box-shadow:none!important;transform:none!important;font-size:13px;font-weight:500;color:#536879;text-align:left}
- #carLab .sv-acoustic-seat-trigger svg{width:15px;height:15px;flex-shrink:0;transition:transform .18s ease}
- #carLab .sv-acoustic-seat-trigger[aria-expanded=true] svg{transform:rotate(180deg)}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-menu{display:grid;gap:0;min-width:0}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-menu[hidden],:is(#carLab,#svGarageAcousticHost) .sv-acoustic-menu-panel[hidden],:is(#carLab,#svGarageAcousticHost) .sv-acoustic-tabs[hidden],:is(#carLab,#svGarageAcousticHost) .sv-lab-garage-disclosure>summary[hidden]{display:none!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-menu .sv-acoustic-seat-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;padding:6px 0 8px;min-width:0;font-size:13px}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-seat-row label{font-size:13px;min-width:0}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-seat-row select[hidden]{display:none!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-seat-row .sv-acoustic-seat-trigger{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;width:min(48%,180px);min-height:44px!important;padding:0 12px!important;border-radius:999px!important;border:1px solid rgba(125,140,156,.16)!important;background:rgba(125,140,156,.075)!important;box-shadow:none!important;transform:none!important;font-size:13px;font-weight:500;color:#536879;text-align:left}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-seat-trigger svg{width:15px;height:15px;flex-shrink:0;transition:transform .18s ease}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-seat-trigger[aria-expanded=true] svg{transform:rotate(180deg)}
  .sv-acoustic-seat-menu{position:fixed;z-index:10001;display:flex;flex-direction:column;gap:1px;box-sizing:border-box;padding:5px;border:1px solid rgba(125,140,156,.2);border-radius:20px;background:rgba(250,252,254,.96);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 8px 26px rgba(30,40,52,.12);overflow:auto;animation:svLabHelpEnter .18s ease-out}
  .sv-acoustic-seat-menu[hidden]{display:none!important}
  .sv-acoustic-seat-menu button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px!important;padding:0 10px!important;border:0!important;border-radius:12px!important;background:transparent!important;box-shadow:none!important;color:#465968;font-size:13px;text-align:left;transform:none!important}
@@ -15163,47 +15163,47 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  .sv-acoustic-seat-menu button[aria-selected=true] svg{visibility:visible}
  @media(hover:hover){.sv-acoustic-seat-menu button:hover{background:rgba(125,140,156,.09)!important}}
  @media(prefers-reduced-motion:reduce){.sv-acoustic-seat-menu{animation:none}}
- #carLab .sv-acoustic-menu-row{width:100%;display:flex;align-items:center;gap:11px;min-height:48px!important;padding:5px 4px!important;margin:0!important;border:0!important;border-top:1px solid rgba(125,140,156,.14)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;text-align:left;color:#536879;transform:none!important}
- #carLab .sv-acoustic-menu-row>svg{width:21px;height:21px;flex-shrink:0;stroke-width:1.55}
- #carLab .sv-acoustic-menu-row>svg:last-child{width:16px;height:16px;transition:transform .18s ease}
- #carLab .sv-acoustic-menu-row[aria-expanded=true]>svg:last-child{transform:rotate(90deg)}
- #carLab .sv-acoustic-menu-row[aria-expanded=true]{color:#32699d}
- @media(hover:hover){#carLab .sv-acoustic-menu-row:hover{background:rgba(125,140,156,.045)!important}}
- #carLab .sv-acoustic-menu-label{flex:1;min-width:0;display:grid;gap:2px}
- #carLab .sv-acoustic-menu-label strong{font-size:13px;font-weight:550;color:#34495a}
- #carLab .sv-acoustic-menu-label small{font-size:11px;color:#728393;font-weight:400}
- #carLab .sv-acoustic-menu-panel{min-width:0;padding:2px 0 10px}
- #carLab .sv-taste-panel{display:grid;gap:8px;padding:12px 0;border-bottom:1px solid rgba(125,140,156,.16)}
- #carLab .sv-taste-panel>strong{font-size:14px;color:#34495a}
- #carLab .sv-taste-panel>p{font-size:11px;color:#64798b;line-height:1.45;margin:0}
- #carLab .sv-taste-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
- #carLab .sv-taste-grid button{display:grid;align-content:center;text-align:left;gap:3px;min-width:0;min-height:54px!important;padding:5px 9px!important;border-radius:14px!important;border:1px solid rgba(125,140,156,.13)!important;background:rgba(125,140,156,.04)!important;box-shadow:none!important;color:#536879;white-space:normal}
- #carLab .sv-taste-grid button[aria-pressed=true]{color:#32699d;background:#e8f0f8!important;border-color:#a9c5e0!important}
- #carLab .sv-taste-grid button strong{font-size:11px;font-weight:600}
- #carLab .sv-taste-grid button small{font-size:10px;font-weight:400;color:#64798b}
- #carLab .sv-taste-actions{display:flex;gap:5px;flex-wrap:wrap}
- #carLab .sv-taste-actions button{flex:1 1 40%;min-height:44px!important;border-radius:999px!important;color:#32699d;background:rgba(125,140,156,.08)!important;box-shadow:none!important;font-size:12px}
- #carLab .sv-taste-actions button[aria-pressed=true]{background:#e2edf8!important;color:#1265b8;font-weight:600}
- #carLab .sv-acoustic-check-head{display:flex;align-items:center;gap:10px;padding:8px 4px}
- #carLab .sv-acoustic-check-head img{width:32px;height:32px;object-fit:contain;flex-shrink:0}
- #carLab .sv-acoustic-check-head div{display:grid;gap:3px;min-width:0}
- #carLab .sv-acoustic-check-head strong{font-size:14px;color:#34495a}
- #carLab .sv-acoustic-check-head small{font-size:11px;color:#728393}
- #carLab .sv-acoustic-check-row{width:100%;display:flex;align-items:center;gap:8px;text-align:left;min-height:44px!important;padding:9px 4px!important;border:0!important;border-bottom:1px solid rgba(125,140,156,.14)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:#34495a}
- #carLab .sv-acoustic-check-row>span{display:grid;gap:4px;flex:1;min-width:0}
- #carLab .sv-acoustic-check-row strong{font-size:12px;font-weight:600}
- #carLab .sv-acoustic-check-row small{font-size:11px;color:#64798b;line-height:1.4;white-space:normal}
- #carLab .sv-acoustic-check-row svg{width:15px;height:15px;flex-shrink:0}
- #carLab .sv-acoustic-check-actions{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
- #carLab .sv-acoustic-check-actions button{flex:1;min-height:44px!important;border-radius:999px!important;background:rgba(125,140,156,.08)!important;box-shadow:none!important;color:#32699d;font-size:12px}
- #carLab .sv-acoustic-menu-panel #carPositionPanel,#carLab .sv-acoustic-menu-panel #carCrossoverPanel{border:0!important;margin:0!important;padding:0!important}
- #carLab .sv-acoustic-legacy-details>summary,#carLab .sv-acoustic-menu .sv-acoustic-advanced-copy>summary{display:flex!important;align-items:center;min-height:44px;font-size:12px;color:#526b80;cursor:pointer}
- #carLab .sv-acoustic-menu .sv-acoustic-advanced-copy{display:block!important}
- #carLab .sv-acoustic-scene-inventory{display:grid;gap:8px;margin:4px 0 10px}
- #carLab .sv-acoustic-scene-row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:#526779}
- #carLab .sv-acoustic-scene-row>span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
- #carLab .sv-acoustic-menu .sv-acoustic-editor{padding:0;border:0}
- @media(prefers-reduced-motion:reduce){#carLab .sv-acoustic-menu-row>svg:last-child{transition:none}}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-menu-row{width:100%;display:flex;align-items:center;gap:11px;min-height:48px!important;padding:5px 4px!important;margin:0!important;border:0!important;border-top:1px solid rgba(125,140,156,.14)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;text-align:left;color:#536879;transform:none!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-menu-row>svg{width:21px;height:21px;flex-shrink:0;stroke-width:1.55}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-menu-row>svg:last-child{width:16px;height:16px;transition:transform .18s ease}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-menu-row[aria-expanded=true]>svg:last-child{transform:rotate(90deg)}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-menu-row[aria-expanded=true]{color:#32699d}
+ @media(hover:hover){:is(#carLab,#svGarageAcousticHost) .sv-acoustic-menu-row:hover{background:rgba(125,140,156,.045)!important}}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-menu-label{flex:1;min-width:0;display:grid;gap:2px}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-menu-label strong{font-size:13px;font-weight:550;color:#34495a}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-menu-label small{font-size:11px;color:#728393;font-weight:400}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-menu-panel{min-width:0;padding:2px 0 10px}
+ :is(#carLab,#svGarageAcousticHost) .sv-taste-panel{display:grid;gap:8px;padding:12px 0;border-bottom:1px solid rgba(125,140,156,.16)}
+ :is(#carLab,#svGarageAcousticHost) .sv-taste-panel>strong{font-size:14px;color:#34495a}
+ :is(#carLab,#svGarageAcousticHost) .sv-taste-panel>p{font-size:11px;color:#64798b;line-height:1.45;margin:0}
+ :is(#carLab,#svGarageAcousticHost) .sv-taste-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ :is(#carLab,#svGarageAcousticHost) .sv-taste-grid button{display:grid;align-content:center;text-align:left;gap:3px;min-width:0;min-height:54px!important;padding:5px 9px!important;border-radius:14px!important;border:1px solid rgba(125,140,156,.13)!important;background:rgba(125,140,156,.04)!important;box-shadow:none!important;color:#536879;white-space:normal}
+ :is(#carLab,#svGarageAcousticHost) .sv-taste-grid button[aria-pressed=true]{color:#32699d;background:#e8f0f8!important;border-color:#a9c5e0!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-taste-grid button strong{font-size:11px;font-weight:600}
+ :is(#carLab,#svGarageAcousticHost) .sv-taste-grid button small{font-size:10px;font-weight:400;color:#64798b}
+ :is(#carLab,#svGarageAcousticHost) .sv-taste-actions{display:flex;gap:5px;flex-wrap:wrap}
+ :is(#carLab,#svGarageAcousticHost) .sv-taste-actions button{flex:1 1 40%;min-height:44px!important;border-radius:999px!important;color:#32699d;background:rgba(125,140,156,.08)!important;box-shadow:none!important;font-size:12px}
+ :is(#carLab,#svGarageAcousticHost) .sv-taste-actions button[aria-pressed=true]{background:#e2edf8!important;color:#1265b8;font-weight:600}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-check-head{display:flex;align-items:center;gap:10px;padding:8px 4px}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-check-head img{width:32px;height:32px;object-fit:contain;flex-shrink:0}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-check-head div{display:grid;gap:3px;min-width:0}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-check-head strong{font-size:14px;color:#34495a}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-check-head small{font-size:11px;color:#728393}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-check-row{width:100%;display:flex;align-items:center;gap:8px;text-align:left;min-height:44px!important;padding:9px 4px!important;border:0!important;border-bottom:1px solid rgba(125,140,156,.14)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:#34495a}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-check-row>span{display:grid;gap:4px;flex:1;min-width:0}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-check-row strong{font-size:12px;font-weight:600}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-check-row small{font-size:11px;color:#64798b;line-height:1.4;white-space:normal}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-check-row svg{width:15px;height:15px;flex-shrink:0}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-check-actions{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-check-actions button{flex:1;min-height:44px!important;border-radius:999px!important;background:rgba(125,140,156,.08)!important;box-shadow:none!important;color:#32699d;font-size:12px}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-menu-panel #carPositionPanel,:is(#carLab,#svGarageAcousticHost) .sv-acoustic-menu-panel #carCrossoverPanel{border:0!important;margin:0!important;padding:0!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-legacy-details>summary,:is(#carLab,#svGarageAcousticHost) .sv-acoustic-menu .sv-acoustic-advanced-copy>summary{display:flex!important;align-items:center;min-height:44px;font-size:12px;color:#526b80;cursor:pointer}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-menu .sv-acoustic-advanced-copy{display:block!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-scene-inventory{display:grid;gap:8px;margin:4px 0 10px}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-scene-row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:#526779}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-scene-row>span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-menu .sv-acoustic-editor{padding:0;border:0}
+ @media(prefers-reduced-motion:reduce){:is(#carLab,#svGarageAcousticHost) .sv-acoustic-menu-row>svg:last-child{transition:none}}
  `;labRoot.append(r72Style);
 
  // R73: direct acoustic callouts and compact selected-component profile sheet.
@@ -15306,150 +15306,150 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  if(typeof ResizeObserver==='function'){const garageFitObserver=new ResizeObserver(scheduleGarageRefit);garageFitObserver.observe(garageStageWrap)}
  window.addEventListener('resize',scheduleGarageRefit);
  const r73Style=document.createElement('style');r73Style.textContent=`
- #carLab .sv-garage-live-overlay>g>.sv-acoustic-dot{fill:#e2f5f6;stroke:#80b8c2;stroke-width:1.6;filter:drop-shadow(0 1px 2px #44677966)}
- #carLab .sv-garage-live-overlay>g[aria-pressed=true]>.sv-acoustic-dot{fill:#bdf3ee;stroke:#18a7ac;stroke-width:2.2}
- #carLab .sv-garage-live-overlay>g[aria-pressed=true]>.sv-garage-live-wave{opacity:.75;stroke:#37b9bd;stroke-width:1.8}
- #carLab .sv-acoustic-callout>path{fill:none;stroke:#8497a4;stroke-width:1;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
- #carLab .sv-acoustic-callout>text{fill:#455765;font-weight:550;paint-order:stroke;stroke:#f8fafc;stroke-width:2.4;stroke-linejoin:round;pointer-events:none}
- #carLab .sv-acoustic-callout>rect{fill:transparent;pointer-events:all;cursor:pointer}
- #carLab .sv-garage-live-overlay>g[aria-pressed=true] .sv-acoustic-callout>path{stroke:#27a9af;stroke-width:1.5}
- #carLab .sv-garage-live-overlay>g[aria-pressed=true] .sv-acoustic-callout>text{fill:#087d86;font-weight:650}
- #carLab .sv-acoustic-quick[hidden]{display:none!important}
- #carLab .sv-acoustic-quick{display:grid;gap:12px;min-width:0;margin:6px 0;padding:9px 14px 12px;border:1px solid #fff9;border-radius:24px;background:linear-gradient(145deg,#ffffffed,#edf4f7e8);box-shadow:0 6px 22px #30475d12;backdrop-filter:blur(18px);color:#354655;animation:svAcousticOpen .25s ease both}
- #carLab .sv-acoustic-grip{width:32px;height:4px;border-radius:9px;background:#aebdc9;justify-self:center}
- #carLab .sv-acoustic-quick-head{display:flex;align-items:center;gap:10px}
- #carLab .sv-acoustic-quick-head strong{flex:1;min-width:0;font-size:16px;font-weight:600;overflow-wrap:anywhere}
- #carLab .sv-acoustic-quick-glyph{display:grid;place-items:center;width:34px;height:34px;border-radius:12px;background:#d9eeef;color:#228c98}
- #carLab .sv-acoustic-quick svg{width:20px;height:20px;stroke-width:1.5}
- #carLab .sv-acoustic-quick button{min-height:44px!important;margin:0!important;box-shadow:none!important;transform:none!important;display:flex;align-items:center;justify-content:center;gap:6px;color:#465b6b!important;background:#f7fafbb0!important;border:1px solid #c8d6df77!important;border-radius:22px!important;padding:4px 10px!important;font-size:13px!important}
- #carLab .sv-acoustic-quick-head button{width:44px;padding:0!important}
- #carLab .sv-acoustic-quick-range{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px;font-size:13px}
- #carLab .sv-acoustic-quick-range output{color:#16838a;font-variant-numeric:tabular-nums}
- #carLab .sv-acoustic-quick-range input{grid-column:1/-1;width:100%;margin:0;height:26px;accent-color:#42a8ad}
- #carLab .sv-acoustic-quick-note{margin:0;font-size:10px;color:#64798b;line-height:1.4}
- #carLab .sv-acoustic-quick-actions{display:flex;justify-content:center;gap:8px} #carLab .sv-acoustic-quick-actions button{width:auto;min-width:120px;padding:0 16px!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-garage-live-overlay>g>.sv-acoustic-dot{fill:#e2f5f6;stroke:#80b8c2;stroke-width:1.6;filter:drop-shadow(0 1px 2px #44677966)}
+ :is(#carLab,#svGarageAcousticHost) .sv-garage-live-overlay>g[aria-pressed=true]>.sv-acoustic-dot{fill:#bdf3ee;stroke:#18a7ac;stroke-width:2.2}
+ :is(#carLab,#svGarageAcousticHost) .sv-garage-live-overlay>g[aria-pressed=true]>.sv-garage-live-wave{opacity:.75;stroke:#37b9bd;stroke-width:1.8}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-callout>path{fill:none;stroke:#8497a4;stroke-width:1;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-callout>text{fill:#455765;font-weight:550;paint-order:stroke;stroke:#f8fafc;stroke-width:2.4;stroke-linejoin:round;pointer-events:none}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-callout>rect{fill:transparent;pointer-events:all;cursor:pointer}
+ :is(#carLab,#svGarageAcousticHost) .sv-garage-live-overlay>g[aria-pressed=true] .sv-acoustic-callout>path{stroke:#27a9af;stroke-width:1.5}
+ :is(#carLab,#svGarageAcousticHost) .sv-garage-live-overlay>g[aria-pressed=true] .sv-acoustic-callout>text{fill:#087d86;font-weight:650}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-quick[hidden]{display:none!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-quick{display:grid;gap:12px;min-width:0;margin:6px 0;padding:9px 14px 12px;border:1px solid #fff9;border-radius:24px;background:linear-gradient(145deg,#ffffffed,#edf4f7e8);box-shadow:0 6px 22px #30475d12;backdrop-filter:blur(18px);color:#354655;animation:svAcousticOpen .25s ease both}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-grip{width:32px;height:4px;border-radius:9px;background:#aebdc9;justify-self:center}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-quick-head{display:flex;align-items:center;gap:10px}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-quick-head strong{flex:1;min-width:0;font-size:16px;font-weight:600;overflow-wrap:anywhere}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-quick-glyph{display:grid;place-items:center;width:34px;height:34px;border-radius:12px;background:#d9eeef;color:#228c98}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-quick svg{width:20px;height:20px;stroke-width:1.5}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-quick button{min-height:44px!important;margin:0!important;box-shadow:none!important;transform:none!important;display:flex;align-items:center;justify-content:center;gap:6px;color:#465b6b!important;background:#f7fafbb0!important;border:1px solid #c8d6df77!important;border-radius:22px!important;padding:4px 10px!important;font-size:13px!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-quick-head button{width:44px;padding:0!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-quick-range{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px;font-size:13px}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-quick-range output{color:#16838a;font-variant-numeric:tabular-nums}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-quick-range input{grid-column:1/-1;width:100%;margin:0;height:26px;accent-color:#42a8ad}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-quick-note{margin:0;font-size:10px;color:#64798b;line-height:1.4}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-quick-actions{display:flex;justify-content:center;gap:8px} :is(#carLab,#svGarageAcousticHost) .sv-acoustic-quick-actions button{width:auto;min-width:120px;padding:0 16px!important}
  @keyframes svAcousticOpen{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
- @media(prefers-reduced-motion:reduce){#carLab .sv-acoustic-quick{animation:none}}
+ @media(prefers-reduced-motion:reduce){:is(#carLab,#svGarageAcousticHost) .sv-acoustic-quick{animation:none}}
  
  /* R74 — larger LIVE-only car, quiet glass controls and accessible selection. */
- #carLab .sv-garage-live-overlay>g>.sv-garage-live-wave{opacity:.34;stroke:#82c3ca;stroke-width:1.2}
- #carLab .sv-garage-live-overlay>g>.sv-acoustic-dot{fill:#c7e9ed;stroke:#e2f9fb;stroke-width:1.7;filter:drop-shadow(0 1px 3px #38667188)}
- #carLab .sv-garage-live-overlay>g>.sv-acoustic-dot+circle{fill:#70bac4}
- #carLab .sv-garage-live-overlay>g[aria-pressed=true]>.sv-acoustic-dot,#carLab .sv-garage-live-overlay>g:focus-visible>.sv-acoustic-dot{stroke:#62e1dd!important;fill:#d7fffa;stroke-width:2!important;filter:drop-shadow(0 0 5px #43bec7)}
- #carLab .sv-garage-live-overlay>g[aria-pressed=true]>.sv-acoustic-dot+circle{fill:#29b6b6}
- #carLab .sv-garage-live-overlay>g[aria-pressed=true]>.sv-garage-live-wave{opacity:.85;stroke:#75d8d6;animation:svAcousticSelected 1.8s ease-out infinite;transform-box:fill-box;transform-origin:center}
+ :is(#carLab,#svGarageAcousticHost) .sv-garage-live-overlay>g>.sv-garage-live-wave{opacity:.34;stroke:#82c3ca;stroke-width:1.2}
+ :is(#carLab,#svGarageAcousticHost) .sv-garage-live-overlay>g>.sv-acoustic-dot{fill:#c7e9ed;stroke:#e2f9fb;stroke-width:1.7;filter:drop-shadow(0 1px 3px #38667188)}
+ :is(#carLab,#svGarageAcousticHost) .sv-garage-live-overlay>g>.sv-acoustic-dot+circle{fill:#70bac4}
+ :is(#carLab,#svGarageAcousticHost) .sv-garage-live-overlay>g[aria-pressed=true]>.sv-acoustic-dot,:is(#carLab,#svGarageAcousticHost) .sv-garage-live-overlay>g:focus-visible>.sv-acoustic-dot{stroke:#62e1dd!important;fill:#d7fffa;stroke-width:2!important;filter:drop-shadow(0 0 5px #43bec7)}
+ :is(#carLab,#svGarageAcousticHost) .sv-garage-live-overlay>g[aria-pressed=true]>.sv-acoustic-dot+circle{fill:#29b6b6}
+ :is(#carLab,#svGarageAcousticHost) .sv-garage-live-overlay>g[aria-pressed=true]>.sv-garage-live-wave{opacity:.85;stroke:#75d8d6;animation:svAcousticSelected 1.8s ease-out infinite;transform-box:fill-box;transform-origin:center}
  @keyframes svAcousticSelected{0%{transform:scale(1);opacity:.85}100%{transform:scale(1.45);opacity:.06}}
- #carLab .sv-acoustic-callout>text{font-weight:500;stroke-width:1.7}
- #carLab .sv-acoustic-quick{gap:7px;padding:8px 12px 10px;border:1px solid #dfe7ed;background:linear-gradient(145deg,#fff,#edf3f6)}
- #carLab .sv-acoustic-quick-range{gap:1px}
- #carLab .sv-acoustic-quick-range input{-webkit-appearance:none!important;appearance:none!important;display:block;width:100%;height:28px!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;cursor:pointer}
- #carLab .sv-acoustic-quick-range input::-webkit-slider-runnable-track{height:5px;border:0;border-radius:20px;background:linear-gradient(to right,#64c1c5 0%,#64c1c5 var(--acoustic-fill,0%),#d3dfe6 var(--acoustic-fill,0%),#d3dfe6 100%)}
- #carLab .sv-acoustic-quick-range input::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:19px;height:19px;margin-top:-7px;border-radius:50%;border:1px solid #c8dce2;background:#f8ffff;box-shadow:0 1px 4px #54788333}
- #carLab .sv-acoustic-quick-range input::-moz-range-track{height:5px;border:0;border-radius:20px;background:#d3dfe6}
- #carLab .sv-acoustic-quick-range input::-moz-range-progress{height:5px;border-radius:20px;background:#64c1c5}
- #carLab .sv-acoustic-quick-range input::-moz-range-thumb{width:18px;height:18px;border-radius:50%;border:1px solid #c8dce2;background:#f8ffff}
- @media(prefers-reduced-motion:reduce){#carLab .sv-garage-live-overlay>g[aria-pressed=true]>.sv-garage-live-wave{animation:none}}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-callout>text{font-weight:500;stroke-width:1.7}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-quick{gap:7px;padding:8px 12px 10px;border:1px solid #dfe7ed;background:linear-gradient(145deg,#fff,#edf3f6)}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-quick-range{gap:1px}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-quick-range input{-webkit-appearance:none!important;appearance:none!important;display:block;width:100%;height:28px!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;cursor:pointer}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-quick-range input::-webkit-slider-runnable-track{height:5px;border:0;border-radius:20px;background:linear-gradient(to right,#64c1c5 0%,#64c1c5 var(--acoustic-fill,0%),#d3dfe6 var(--acoustic-fill,0%),#d3dfe6 100%)}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-quick-range input::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:19px;height:19px;margin-top:-7px;border-radius:50%;border:1px solid #c8dce2;background:#f8ffff;box-shadow:0 1px 4px #54788333}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-quick-range input::-moz-range-track{height:5px;border:0;border-radius:20px;background:#d3dfe6}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-quick-range input::-moz-range-progress{height:5px;border-radius:20px;background:#64c1c5}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-quick-range input::-moz-range-thumb{width:18px;height:18px;border-radius:50%;border:1px solid #c8dce2;background:#f8ffff}
+ @media(prefers-reduced-motion:reduce){:is(#carLab,#svGarageAcousticHost) .sv-garage-live-overlay>g[aria-pressed=true]>.sv-garage-live-wave{animation:none}}
 
  
  /* R75: use the shared outer panel frame in both modes; only the LIVE canvas is frameless. */
  /* R93: readable glass mode selector on the silver showroom and white LIVE surfaces. */
- #carLab .sv-lab-garage-compact-header .sv-lab-garage-segment{background:rgba(255,255,255,.82)!important;border:1px solid rgba(115,135,155,.32)!important;box-shadow:none!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
- #carLab .sv-lab-garage-compact-header .sv-lab-garage-segment button{background:transparent!important;color:#45596b!important;font-weight:550!important;transition:background-color .22s ease,color .22s ease}
- #carLab .sv-lab-garage-compact-header .sv-lab-garage-segment button[aria-pressed=true]{background:#d6e5f5!important;color:#145ea9!important;font-weight:650!important;box-shadow:none!important}
- #carLab .sv-lab-garage-compact-header .sv-lab-garage-segment button:focus-visible{outline:2px solid #2977b9;outline-offset:-3px}
- @media(prefers-reduced-motion:reduce){#carLab .sv-lab-garage-compact-header .sv-lab-garage-segment button{transition:none!important}}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header .sv-lab-garage-segment{background:rgba(255,255,255,.82)!important;border:1px solid rgba(115,135,155,.32)!important;box-shadow:none!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header .sv-lab-garage-segment button{background:transparent!important;color:#45596b!important;font-weight:550!important;transition:background-color .22s ease,color .22s ease}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header .sv-lab-garage-segment button[aria-pressed=true]{background:#d6e5f5!important;color:#145ea9!important;font-weight:650!important;box-shadow:none!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header .sv-lab-garage-segment button:focus-visible{outline:2px solid #2977b9;outline-offset:-3px}
+ @media(prefers-reduced-motion:reduce){:is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header .sv-lab-garage-segment button{transition:none!important}}
  /* R95: transparent selector on the silver showroom; retain a distinct active segment. */
  #carLab.sv-lab-garage-is-3d .sv-lab-garage-compact-header .sv-lab-garage-segment{background:transparent!important;border-color:rgba(115,135,155,.29)!important}
  #carLab.sv-lab-garage-is-3d .sv-lab-garage-compact-header .sv-lab-garage-segment button[aria-pressed=true]{background:#c9dff3!important;color:#105ca5!important;font-weight:650!important}
  /* R91: one continuous showroom surface, flush with the existing outer card. Preserve the camera viewport and controls. */
  #carLab.sv-lab-garage-is-3d .sv-lab-garage-stage-wrap,#carLab.sv-lab-garage-is-3d #car3dFrame{background:transparent!important;box-shadow:none!important;border-color:transparent!important}
- #carLab #car3dPanel{border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;margin:0!important;min-height:0!important}
- #carLab #carStage:not([hidden]){height:calc(var(--sv-garage-scene-height) - 20px)!important;box-sizing:border-box;margin:0 auto!important}
- #carLab #carStage:not([hidden]) svg{height:100%!important;max-height:100%!important;width:100%!important}
- #carLab #carDiagramLegend:not([hidden]){height:20px;line-height:20px;margin:0!important}
- #carLab .sv-lab-garage-stage-wrap[data-garage-mode=live]{padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
- #carLab .sv-lab-garage-stage-wrap[data-garage-mode=live] #car3dFrame model-viewer{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+ :is(#carLab,#svGarageAcousticHost) #car3dPanel{border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;margin:0!important;min-height:0!important}
+ :is(#carLab,#svGarageAcousticHost) #carStage:not([hidden]){height:calc(var(--sv-garage-scene-height) - 20px)!important;box-sizing:border-box;margin:0 auto!important}
+ :is(#carLab,#svGarageAcousticHost) #carStage:not([hidden]) svg{height:100%!important;max-height:100%!important;width:100%!important}
+ :is(#carLab,#svGarageAcousticHost) #carDiagramLegend:not([hidden]){height:20px;line-height:20px;margin:0!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-stage-wrap[data-garage-mode=live]{padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-stage-wrap[data-garage-mode=live] #car3dFrame model-viewer{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
 
 
  
  /* R76: compact vertical rhythm on the frameless LIVE map. */
  #carLab.panel{margin-top:0!important}
- #carLab .sv-lab-garage-compact-header{margin-top:2px!important;gap:6px!important}
- #carLab .sv-lab-garage-compact-header>.sv-lab-garage-selectors{min-width:76px!important;flex:1 1 120px!important;max-width:160px}
- #carLab .sv-lab-garage-compact-header>.sv-lab-garage-acoustic-toggle,
- #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button,
- #carLab .sv-lab-garage-compact-header>.sv-car-studio-button{display:flex!important;flex-direction:column;justify-content:center;align-items:center;gap:4px;position:relative;box-sizing:border-box;flex:0 1 72px!important;width:72px!important;min-width:56px!important;max-width:72px!important;height:66px!important;min-height:66px!important;max-height:66px!important;padding:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;border-radius:18px!important;transform:none!important;color:#657b8c;cursor:pointer;pointer-events:auto!important}
- #carLab .sv-lab-garage-compact-header>.sv-lab-garage-acoustic-toggle>svg,#carLab .sv-lab-garage-compact-header>.sv-car-studio-button>svg{width:30px!important;height:30px!important;stroke-width:1.55!important;flex:none;margin:0!important;transform:none!important;pointer-events:none}
- #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art{position:relative!important;left:auto!important;top:auto!important;transform:none!important;width:42px!important;height:42px!important;margin:-6px 0!important;flex:none}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header{margin-top:2px!important;gap:6px!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>.sv-lab-garage-selectors{min-width:76px!important;flex:1 1 120px!important;max-width:160px}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>.sv-lab-garage-acoustic-toggle,
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>.sv-room-toolbar-button,
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>.sv-car-studio-button{display:flex!important;flex-direction:column;justify-content:center;align-items:center;gap:4px;position:relative;box-sizing:border-box;flex:0 1 72px!important;width:72px!important;min-width:56px!important;max-width:72px!important;height:66px!important;min-height:66px!important;max-height:66px!important;padding:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;border-radius:18px!important;transform:none!important;color:#657b8c;cursor:pointer;pointer-events:auto!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>.sv-lab-garage-acoustic-toggle>svg,:is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>.sv-car-studio-button>svg{width:30px!important;height:30px!important;stroke-width:1.55!important;flex:none;margin:0!important;transform:none!important;pointer-events:none}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art{position:relative!important;left:auto!important;top:auto!important;transform:none!important;width:42px!important;height:42px!important;margin:-6px 0!important;flex:none}
  /* Signature Listen icon: local pearl-glass backing, original art and a gentle breathing halo. */
- #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art{width:60px!important;height:60px!important;margin:-22px 0 -8px!important;border-radius:50%;background:radial-gradient(circle,#fff 0%,#fbfefe 48%,rgba(247,252,253,.92) 65%,rgba(237,249,250,.45) 80%,transparent 100%);box-shadow:none!important;overflow:visible}
- #carLab .sv-room-toolbar-button .sv-room-original{position:relative;z-index:1;opacity:1!important;mix-blend-mode:normal!important;filter:none!important;mask-image:radial-gradient(circle,#000 64%,transparent 78%);-webkit-mask-image:radial-gradient(circle,#000 64%,transparent 78%)}
- #carLab .sv-room-toolbar-button .sv-room-art-overlay{z-index:2}
- @media(max-width:390px){#carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art{width:54px!important;height:54px!important;margin:-16px 0 -8px!important}}
- @media(max-width:355px){#carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art{width:50px!important;height:50px!important;margin:-12px 0 -8px!important}}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art{width:60px!important;height:60px!important;margin:-22px 0 -8px!important;border-radius:50%;background:radial-gradient(circle,#fff 0%,#fbfefe 48%,rgba(247,252,253,.92) 65%,rgba(237,249,250,.45) 80%,transparent 100%);box-shadow:none!important;overflow:visible}
+ :is(#carLab,#svGarageAcousticHost) .sv-room-toolbar-button .sv-room-original{position:relative;z-index:1;opacity:1!important;mix-blend-mode:normal!important;filter:none!important;mask-image:radial-gradient(circle,#000 64%,transparent 78%);-webkit-mask-image:radial-gradient(circle,#000 64%,transparent 78%)}
+ :is(#carLab,#svGarageAcousticHost) .sv-room-toolbar-button .sv-room-art-overlay{z-index:2}
+ @media(max-width:390px){:is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art{width:54px!important;height:54px!important;margin:-16px 0 -8px!important}}
+ @media(max-width:355px){:is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art{width:50px!important;height:50px!important;margin:-12px 0 -8px!important}}
  /* Keep the original illustration; emphasize only its small-scale body silhouette. */
  .sv-room-body-definition{display:none}
- #carLab .sv-room-toolbar-button .sv-room-body-definition{display:inline;opacity:.72}
- #carLab .sv-room-toolbar-button.is-measured .sv-room-body-definition{opacity:.55}
+ :is(#carLab,#svGarageAcousticHost) .sv-room-toolbar-button .sv-room-body-definition{display:inline;opacity:.72}
+ :is(#carLab,#svGarageAcousticHost) .sv-room-toolbar-button.is-measured .sv-room-body-definition{opacity:.55}
 
- #carLab .sv-room-toolbar-button .sv-room-entry-art::before{content:'';position:absolute;inset:2px;border-radius:50%;border:1px solid rgba(91,158,174,.42);pointer-events:none;z-index:0}
- #carLab .sv-room-toolbar-button .sv-room-entry-art::after{content:'';position:absolute;inset:3px;border-radius:50%;border:1px solid rgba(48,143,161,.75);pointer-events:none;z-index:2;animation:svListenBreathe 3.2s ease-out infinite}
+ :is(#carLab,#svGarageAcousticHost) .sv-room-toolbar-button .sv-room-entry-art::before{content:'';position:absolute;inset:2px;border-radius:50%;border:1px solid rgba(91,158,174,.42);pointer-events:none;z-index:0}
+ :is(#carLab,#svGarageAcousticHost) .sv-room-toolbar-button .sv-room-entry-art::after{content:'';position:absolute;inset:3px;border-radius:50%;border:1px solid rgba(48,143,161,.75);pointer-events:none;z-index:2;animation:svListenBreathe 3.2s ease-out infinite}
  @keyframes svListenBreathe{0%{transform:scale(.88);opacity:.12}30%{opacity:.82}100%{transform:scale(1.16);opacity:0}}
- @media(prefers-reduced-motion:reduce){#carLab .sv-room-toolbar-button .sv-room-entry-art::after{animation:none;opacity:.28;transform:none}}
+ @media(prefers-reduced-motion:reduce){:is(#carLab,#svGarageAcousticHost) .sv-room-toolbar-button .sv-room-entry-art::after{animation:none;opacity:.28;transform:none}}
 
- #carLab .sv-lab-garage-compact-header>.sv-lab-garage-acoustic-toggle>span,#carLab .sv-lab-garage-compact-header>.sv-car-studio-button>span,#carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-studio-room-label{position:static!important;transform:none!important;display:block!important;line-height:13px!important;font-size:10px!important;font-weight:550!important;letter-spacing:0!important;white-space:nowrap;color:inherit!important;pointer-events:none}
- #carLab .sv-lab-garage-compact-header>.sv-lab-garage-acoustic-toggle[aria-expanded=true],#carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button[aria-expanded=true],#carLab .sv-lab-garage-compact-header>.sv-car-studio-button:hover{color:#2463a5}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>.sv-lab-garage-acoustic-toggle>span,:is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>.sv-car-studio-button>span,:is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-studio-room-label{position:static!important;transform:none!important;display:block!important;line-height:13px!important;font-size:10px!important;font-weight:550!important;letter-spacing:0!important;white-space:nowrap;color:inherit!important;pointer-events:none}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>.sv-lab-garage-acoustic-toggle[aria-expanded=true],:is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>.sv-room-toolbar-button[aria-expanded=true],:is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>.sv-car-studio-button:hover{color:#2463a5}
  .sv-lab-reference-profile[aria-pressed=true]{color:#2463a5}
- @media(max-width:355px){#carLab .sv-lab-garage-compact-header{gap:3px!important}#carLab .sv-lab-garage-compact-header>.sv-lab-garage-selectors{min-width:68px!important}#carLab .sv-lab-garage-compact-header>.sv-lab-garage-acoustic-toggle,#carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button,#carLab .sv-lab-garage-compact-header>.sv-car-studio-button{min-width:52px!important}}
+ @media(max-width:355px){:is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header{gap:3px!important}:is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>.sv-lab-garage-selectors{min-width:68px!important}:is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>.sv-lab-garage-acoustic-toggle,:is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>.sv-room-toolbar-button,:is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>.sv-car-studio-button{min-width:52px!important}}
 
  #carLab:not(.sv-lab-garage-is-3d) #car3dPanel{min-height:0!important}
  
  /* R77: compact spacing without changing model scale; open acoustic settings on demand. */
- #carLab .sv-lab-garage-stage-wrap[data-garage-mode=live]{margin-top:0!important;margin-bottom:0!important}
- #carLab .sv-acoustic-callout>text{font-weight:450;stroke-width:1.2}
- #carLab .sv-garage-live-overlay>g[aria-pressed=true] .sv-acoustic-callout>text{font-weight:600}
- #carLab .sv-acoustic-callout>path{stroke-width:.8}
- @media(max-width:420px){#carLab .sv-lab-garage-stage-wrap[data-garage-mode=live]{margin-top:0!important;margin-bottom:0!important}}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-stage-wrap[data-garage-mode=live]{margin-top:0!important;margin-bottom:0!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-callout>text{font-weight:450;stroke-width:1.2}
+ :is(#carLab,#svGarageAcousticHost) .sv-garage-live-overlay>g[aria-pressed=true] .sv-acoustic-callout>text{font-weight:600}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-callout>path{stroke-width:.8}
+ @media(max-width:420px){:is(#carLab,#svGarageAcousticHost) .sv-lab-garage-stage-wrap[data-garage-mode=live]{margin-top:0!important;margin-bottom:0!important}}
  
  /* R82: reclaim the model viewer's unused top space and make calibration an on-demand card. */
- #carLab .sv-lab-garage-stage-wrap[data-garage-mode=live].sv-live-model-ready{--sv-live-lift:10px;margin-bottom:0!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-stage-wrap[data-garage-mode=live].sv-live-model-ready{--sv-live-lift:10px;margin-bottom:0!important}
 
- #carLab .sv-lab-garage-stage-wrap{z-index:1}
- #carLab .sv-lab-garage-compact-header{position:relative;z-index:2;background:transparent!important;pointer-events:none}
- #carLab .sv-lab-garage-compact-header button,#carLab .sv-lab-garage-compact-header .sv-lab-garage-segment{pointer-events:auto}
- #carLab .sv-lab-garage-compact-header .sv-lab-garage-segment,
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-stage-wrap{z-index:1}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header{position:relative;z-index:2;background:transparent!important;pointer-events:none}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header button,:is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header .sv-lab-garage-segment{pointer-events:auto}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header .sv-lab-garage-segment,
  #carLab.sv-lab-garage-is-3d .sv-lab-garage-compact-header .sv-lab-garage-segment{background:rgba(255,255,255,.06)!important;border-color:rgba(180,198,214,.55)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
- #carLab .sv-lab-garage-compact-header .sv-lab-garage-segment button[aria-pressed=true],
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header .sv-lab-garage-segment button[aria-pressed=true],
  #carLab.sv-lab-garage-is-3d .sv-lab-garage-compact-header .sv-lab-garage-segment button[aria-pressed=true]{background:rgba(184,216,243,.92)!important;color:#105ca5!important}
- #carLab .sv-lab-garage-compact-header>button,#carLab .sv-lab-garage-compact-header .sv-lab-garage-segment button[aria-pressed=false]{color:#fff!important;text-shadow:0 1px 2px #172e43,0 0 2px #172e43}
- #carLab .sv-lab-garage-compact-header>button>svg{filter:drop-shadow(0 1px 1px #172e43) drop-shadow(0 0 1px #172e43)}
- #carLab .sv-lab-garage-stage-wrap #car3dFrame model-viewer{-webkit-mask-image:none!important;mask-image:none!important}
- #carLab .sv-acoustic-quick,#carLab .sv-acoustic-menu{position:relative;z-index:3}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>button,:is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header .sv-lab-garage-segment button[aria-pressed=false]{color:#fff!important;text-shadow:0 1px 2px #172e43,0 0 2px #172e43}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>button>svg{filter:drop-shadow(0 1px 1px #172e43) drop-shadow(0 0 1px #172e43)}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-stage-wrap #car3dFrame model-viewer{-webkit-mask-image:none!important;mask-image:none!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-quick,:is(#carLab,#svGarageAcousticHost) .sv-acoustic-menu{position:relative;z-index:3}
  /* R98: flat legible controls on iOS; keep the car clear of the mobile toolbar. */
 
- #carLab .sv-lab-garage-compact-header .sv-lab-garage-segment button,
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header .sv-lab-garage-segment button,
  #carLab.sv-lab-garage-is-3d .sv-lab-garage-compact-header .sv-lab-garage-segment button{color:#40566a!important;-webkit-text-fill-color:#40566a!important;opacity:1!important;visibility:visible!important;text-shadow:none!important;font-weight:600!important}
- #carLab .sv-lab-garage-compact-header .sv-lab-garage-segment button[aria-pressed=true],
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header .sv-lab-garage-segment button[aria-pressed=true],
  #carLab.sv-lab-garage-is-3d .sv-lab-garage-compact-header .sv-lab-garage-segment button[aria-pressed=true]{color:#105ca5!important;-webkit-text-fill-color:#105ca5!important;font-weight:650!important}
- #carLab .sv-lab-garage-compact-header>button{color:#40566a!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important}
- #carLab .sv-lab-garage-compact-header>button>svg{filter:none!important;stroke:currentColor}
- #carLab .sv-lab-garage-compact-header>button>span:not(.sv-room-toolbar-tip):not(.sv-room-entry-art){color:inherit!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>button{color:#40566a!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>button>svg{filter:none!important;stroke:currentColor}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>button>span:not(.sv-room-toolbar-tip):not(.sv-room-entry-art){color:inherit!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important}
  @media(max-width:767px){
-  #carLab .sv-lab-garage-compact-header .sv-lab-garage-segment button{font-size:12px!important;line-height:1.2!important}
+  :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header .sv-lab-garage-segment button{font-size:12px!important;line-height:1.2!important}
  }
  @media(min-width:768px){
-  #carLab .sv-lab-garage-compact-header>button>svg{filter:drop-shadow(0 0 1px #fff)!important}
-  #carLab .sv-lab-garage-compact-header>button>span:not(.sv-room-toolbar-tip):not(.sv-room-entry-art){text-shadow:0 0 2px #fff!important}
+  :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>button>svg{filter:drop-shadow(0 0 1px #fff)!important}
+  :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>button>span:not(.sv-room-toolbar-tip):not(.sv-room-entry-art){text-shadow:0 0 2px #fff!important}
  }
 
 
- #carLab .sv-lab-garage-stage-wrap #car3dFrame model-viewer{transform:none!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-stage-wrap #car3dFrame model-viewer{transform:none!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
  /* R96: no native loading stripe over the seamless showroom during the entrance. */
- #carLab #car3dFrame model-viewer::part(default-progress-bar){display:none!important;opacity:0!important}
- #carLab #car3dFrame model-viewer::part(default-progress-mask){display:none!important;opacity:0!important}
- #carLab #car3dFrame model-viewer>[slot="progress-bar"]{display:none!important}
+ :is(#carLab,#svGarageAcousticHost) #car3dFrame model-viewer::part(default-progress-bar){display:none!important;opacity:0!important}
+ :is(#carLab,#svGarageAcousticHost) #car3dFrame model-viewer::part(default-progress-mask){display:none!important;opacity:0!important}
+ :is(#carLab,#svGarageAcousticHost) #car3dFrame model-viewer>[slot="progress-bar"]{display:none!important}
 
- #carLab .sv-live-model-ready[data-garage-mode=live] .sv-garage-live-overlay{top:calc(50% + (var(--sv-garage-underlay) - 10px)/2)}
+ :is(#carLab,#svGarageAcousticHost) .sv-live-model-ready[data-garage-mode=live] .sv-garage-live-overlay{top:calc(50% + (var(--sv-garage-underlay) - 10px)/2)}
  .sv-lab-car-room-only.sv-lab-disclosure{padding:0!important;overflow:hidden;border-radius:20px!important;margin:8px 0!important}
  .sv-lab-car-room-only.sv-lab-disclosure>.sv-lab-module-toggle{display:flex!important;align-items:center;width:100%;gap:12px;padding:12px!important;background:transparent!important;border:0!important;border-radius:20px!important;text-align:left;min-height:64px!important;color:#4b6176;box-shadow:none!important}
  .sv-lab-car-room-only .sv-lab-module-icon{width:44px;height:44px;flex:0 0 44px;border-radius:50%;display:grid;place-items:center;background:rgba(121,142,163,.09)}
@@ -15462,23 +15462,23 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  .sv-lab-car-room-only.sv-lab-disclosure:not(.sv-lab-module-open)>.sv-lab-module-body{display:none!important}
  .sv-lab-car-room-only.sv-lab-disclosure.sv-lab-module-open>.sv-lab-module-body{display:block!important;padding:0 14px 14px}
  .sv-lab-car-room-only .sv-lab-module-body>h3,.sv-lab-car-room-only .sv-lab-module-body>.row.between:first-of-type{display:none!important}
- @media(max-width:420px){#carLab .sv-lab-garage-stage-wrap[data-garage-mode=live].sv-live-model-ready{--sv-live-lift:8px}}
+ @media(max-width:420px){:is(#carLab,#svGarageAcousticHost) .sv-lab-garage-stage-wrap[data-garage-mode=live].sv-live-model-ready{--sv-live-lift:8px}}
  @media(prefers-reduced-motion:reduce){.sv-lab-car-room-only .sv-lab-module-chevron{transition:none}}
  
  /* R83: reuse the approved chat mark, compact speaker controls, retain 44px action targets. */
  .sv-lab-bottom-dock-row>.sv-lab-sayvi-entry{grid-template-rows:28px 11px!important;gap:3px!important;overflow:hidden!important}
  .sv-lab-bottom-dock-row>.sv-lab-sayvi-entry>.sv-lab-sayvi-logo{display:block!important;position:static!important;width:28px!important;min-width:28px!important;max-width:28px!important;height:28px!important;min-height:28px!important;max-height:28px!important;object-fit:contain!important;object-position:center!important;clip-path:none!important;mask:none!important;-webkit-mask:none!important;transform:none!important;opacity:1!important;margin:0!important;padding:0!important}
- #carLab .sv-acoustic-quick{gap:4px;padding:8px 10px 9px;margin:3px 0 7px;border-radius:22px;background:linear-gradient(145deg,#fff,#f2f6f8);box-shadow:none}
- #carLab .sv-acoustic-quick-head{gap:8px;min-height:44px}
- #carLab .sv-acoustic-quick-head strong{font-size:15px;font-weight:600}
- #carLab .sv-acoustic-quick-glyph{width:30px;height:30px;border-radius:10px;flex-shrink:0}
- #carLab .sv-acoustic-quick-head button{border:0!important;background:transparent!important;min-height:44px!important;height:44px!important}
- #carLab .sv-acoustic-quick-range{gap:0;font-size:12px}
- #carLab .sv-acoustic-quick-range input{height:28px!important}
- #carLab .sv-acoustic-quick-note{font-size:10px;line-height:1.35;margin:1px 0 3px}
- #carLab .sv-acoustic-quick-actions{gap:6px}
- #carLab .sv-acoustic-quick-actions button{min-height:44px!important;font-size:12px!important;background:rgba(248,250,252,.8)!important}
- #carLab .sv-acoustic-quick-actions .sv-acoustic-sayvi-logo{display:block!important;width:23px!important;height:23px!important;flex:0 0 23px;object-fit:contain!important;object-position:center!important;position:static!important;clip-path:none!important;mask:none!important;-webkit-mask:none!important;transform:none!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;margin:0!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-quick{gap:4px;padding:8px 10px 9px;margin:3px 0 7px;border-radius:22px;background:linear-gradient(145deg,#fff,#f2f6f8);box-shadow:none}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-quick-head{gap:8px;min-height:44px}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-quick-head strong{font-size:15px;font-weight:600}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-quick-glyph{width:30px;height:30px;border-radius:10px;flex-shrink:0}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-quick-head button{border:0!important;background:transparent!important;min-height:44px!important;height:44px!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-quick-range{gap:0;font-size:12px}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-quick-range input{height:28px!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-quick-note{font-size:10px;line-height:1.35;margin:1px 0 3px}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-quick-actions{gap:6px}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-quick-actions button{min-height:44px!important;font-size:12px!important;background:rgba(248,250,252,.8)!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-quick-actions .sv-acoustic-sayvi-logo{display:block!important;width:23px!important;height:23px!important;flex:0 0 23px;object-fit:contain!important;object-position:center!important;position:static!important;clip-path:none!important;mask:none!important;-webkit-mask:none!important;transform:none!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;margin:0!important}
  `;labRoot.append(r73Style);
 
 
@@ -15810,10 +15810,10 @@ function tick(t){
  .sv-lab-dock-slot .sv-lab-env-modes .sv-lab-env-mode,.sv-lab-bottom-dock-row .sv-lab-settings-dock>.sv-lab-setting-tab,.sv-lab-bottom-dock-row>.sv-lab-sayvi-entry>span{color:var(--ink)!important}
  .sv-lab-dock-slot .sv-lab-env-modes .sv-lab-env-mode[aria-pressed=true]::before,.sv-lab-settings-dock>.sv-lab-setting-tab[aria-pressed=true]::before{background:var(--sv-inset-fill)!important;box-shadow:none!important}
  :host :is(.sv-lab-assistant-sheet,.sv-lab-help-popover,.sv-room-sheet,.sv-room-help-body,.sv-garage-catalog-sheet,.sv-garage-floating-menu,.sv-acoustic-seat-menu,.sv-lab-garage-menu,.sv-room-toolbar-tip){background:rgba(25,36,43,.96)!important;border-color:var(--edge)!important;color:var(--ink)!important}
- #carLab :is(.sv-acoustic-quick,.sv-acoustic-quick button,.sv-acoustic-kind-grid button,.sv-lab-garage-compact-header .sv-lab-garage-segment,.sv-lab-garage-stage-wrap>.sv-lab-garage-toolbar){background:rgba(255,255,255,.075)!important;border-color:var(--edge)!important;color:var(--ink)!important;box-shadow:none!important}
- #carLab .sv-lab-garage-compact-header :is(button,button>span){color:var(--ink)!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important}
- #carLab .sv-lab-garage-compact-header .sv-lab-garage-segment button[aria-pressed=true]{background:rgba(255,255,255,.14)!important;color:#c3f6f7!important;-webkit-text-fill-color:currentColor!important}
- #carLab .sv-lab-garage-compact-header>button>svg{filter:none!important}
+ :is(#carLab,#svGarageAcousticHost) :is(.sv-acoustic-quick,.sv-acoustic-quick button,.sv-acoustic-kind-grid button,.sv-lab-garage-compact-header .sv-lab-garage-segment,.sv-lab-garage-stage-wrap>.sv-lab-garage-toolbar){background:rgba(255,255,255,.075)!important;border-color:var(--edge)!important;color:var(--ink)!important;box-shadow:none!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header :is(button,button>span){color:var(--ink)!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header .sv-lab-garage-segment button[aria-pressed=true]{background:rgba(255,255,255,.14)!important;color:#c3f6f7!important;-webkit-text-fill-color:currentColor!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>button>svg{filter:none!important}
  .car-stage,.car-3d-frame,.eq-plot,.scope{background:transparent!important}
  .car-stage .driver-ring{fill:#17272d;stroke:#9acbd7}
  .car-stage .speaker-core{fill:#9ee7e9}
@@ -15821,15 +15821,15 @@ function tick(t){
 
  /* Dark-stage contrast: override the legacy light Garage and selected-state rules. */
  #carLab.sv-lab-garage-is-3d .sv-lab-garage-compact-header .sv-lab-garage-segment,
- #carLab .sv-lab-garage-compact-header .sv-lab-garage-segment{background:rgba(255,255,255,.065)!important;border-color:var(--edge)!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header .sv-lab-garage-segment{background:rgba(255,255,255,.065)!important;border-color:var(--edge)!important}
  #carLab.sv-lab-garage-is-3d .sv-lab-garage-compact-header .sv-lab-garage-segment button,
- #carLab .sv-lab-garage-compact-header .sv-lab-garage-segment button{background:transparent!important;color:#d9e8ed!important;-webkit-text-fill-color:currentColor!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header .sv-lab-garage-segment button{background:transparent!important;color:#d9e8ed!important;-webkit-text-fill-color:currentColor!important}
  #carLab.sv-lab-garage-is-3d .sv-lab-garage-compact-header .sv-lab-garage-segment button[aria-pressed=true],
- #carLab .sv-lab-garage-compact-header .sv-lab-garage-segment button[aria-pressed=true]{background:rgba(157,221,231,.16)!important;color:#b9f1f5!important;-webkit-text-fill-color:currentColor!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header .sv-lab-garage-segment button[aria-pressed=true]{background:rgba(157,221,231,.16)!important;color:#b9f1f5!important;-webkit-text-fill-color:currentColor!important}
  #carLab.sv-lab-garage-is-3d .sv-lab-garage-compact-header>button,
- #carLab .sv-lab-garage-compact-header>button{color:#e0edf0!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important}
- #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art{background:radial-gradient(circle,rgba(165,222,230,.16),transparent 72%)!important}
- #carLab .sv-lab-garage-toolbar .sv-lab-garage-glyph:not(:disabled),#carLab .sv-lab-garage-toolbar .sv-lab-garage-more>summary{color:#dcebed!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>button{color:#e0edf0!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art{background:radial-gradient(circle,rgba(165,222,230,.16),transparent 72%)!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-toolbar .sv-lab-garage-glyph:not(:disabled),:is(#carLab,#svGarageAcousticHost) .sv-lab-garage-toolbar .sv-lab-garage-more>summary{color:#dcebed!important}
  .sv-lab-dock-slot.sv-lab-top-environment .sv-lab-env-modes>.sv-lab-env-mode[aria-pressed=true],
  .sv-lab-bottom-dock-row .sv-lab-settings-dock>.sv-lab-setting-tab[aria-pressed=true]{color:#b4eff3!important}
  .sv-lab-dock-slot.sv-lab-top-environment .sv-lab-env-modes>.sv-lab-env-mode[aria-pressed=true]>span,
@@ -15838,22 +15838,22 @@ function tick(t){
  .sv-lab-bottom-dock-row .sv-lab-settings-dock>.sv-lab-setting-tab[aria-pressed=true]::before{background:rgba(157,221,231,.13)!important;box-shadow:none!important}
  .sv-lab-responsive .tabs button[aria-pressed=true],.sv-lab-responsive button[data-mode][aria-pressed=true]{background:rgba(157,221,231,.15)!important;border-color:rgba(157,221,231,.32)!important;color:#c3f6f7!important}
  .sv-lab-responsive .tabs button:not([aria-pressed=true]){background:rgba(255,255,255,.04)!important;color:#e5eff2!important}
- #carLab .sv-taste-grid button[aria-pressed=true],#carLab .sv-taste-actions button[aria-pressed=true]{background:rgba(157,221,231,.15)!important;border-color:rgba(157,221,231,.32)!important;color:#c3f6f7!important}
- #carLab :is(.sv-taste-panel>strong,.sv-acoustic-check-head strong){color:var(--ink)!important}
- #carLab :is(.sv-taste-panel>p,.sv-taste-grid button small,.sv-acoustic-check-head small,.sv-acoustic-check-row small,.sv-acoustic-quick-note,.sv-acoustic-scene-row){color:var(--muted)!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-taste-grid button[aria-pressed=true],:is(#carLab,#svGarageAcousticHost) .sv-taste-actions button[aria-pressed=true]{background:rgba(157,221,231,.15)!important;border-color:rgba(157,221,231,.32)!important;color:#c3f6f7!important}
+ :is(#carLab,#svGarageAcousticHost) :is(.sv-taste-panel>strong,.sv-acoustic-check-head strong){color:var(--ink)!important}
+ :is(#carLab,#svGarageAcousticHost) :is(.sv-taste-panel>p,.sv-taste-grid button small,.sv-acoustic-check-head small,.sv-acoustic-check-row small,.sv-acoustic-quick-note,.sv-acoustic-scene-row){color:var(--muted)!important}
  /* Lower docks use the continuous ambient background, not an independent dark backing. */
 
  /* Match the Music player: bright controls on dark glass, with no white art disc. */
- #carLab #carName,#carLab .sv-lab-garage-stage-wrap>.sv-lab-garage-model-title,#carLab .sv-lab-garage-model-title{color:#dcebed!important;-webkit-text-fill-color:#dcebed!important}
- #carLab .sv-lab-garage-stage-wrap>.sv-lab-garage-toolbar{background:rgba(17,30,34,.74)!important;border-color:rgba(196,225,230,.22)!important}
- #carLab .sv-lab-garage-stage-wrap .sv-lab-garage-toolbar .sv-lab-garage-glyph:not(:disabled),
- #carLab .sv-lab-garage-stage-wrap .sv-lab-garage-toolbar .sv-lab-garage-more>summary{color:#dcebed!important;-webkit-text-fill-color:#dcebed!important}
- #carLab .sv-lab-garage-stage-wrap .sv-lab-garage-toolbar .sv-lab-garage-glyph:not(:disabled)>svg,
- #carLab .sv-lab-garage-stage-wrap .sv-lab-garage-toolbar .sv-lab-garage-more>summary>svg{color:#dcebed!important;stroke:#dcebed!important}
- #carLab .sv-lab-garage-stage-wrap .sv-lab-garage-toolbar .sv-lab-garage-glyph[aria-pressed=true]:not(:disabled)>svg{color:#a7eff2!important;stroke:#a7eff2!important}
- #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art{background:radial-gradient(circle,rgba(100,204,217,.12),transparent 72%)!important;box-shadow:none!important}
- #carLab .sv-room-toolbar-button .sv-room-entry-art .sv-room-original{mix-blend-mode:screen!important;filter:grayscale(1) invert(1) contrast(1.35) sepia(1) saturate(1.7) hue-rotate(135deg)!important;opacity:.94!important}
- #carLab .sv-room-toolbar-button .sv-room-entry-art .sv-room-body-definition{stroke:#a5e0e5!important}
+ :is(#carLab,#svGarageAcousticHost) #carName,:is(#carLab,#svGarageAcousticHost) .sv-lab-garage-stage-wrap>.sv-lab-garage-model-title,:is(#carLab,#svGarageAcousticHost) .sv-lab-garage-model-title{color:#dcebed!important;-webkit-text-fill-color:#dcebed!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-stage-wrap>.sv-lab-garage-toolbar{background:rgba(17,30,34,.74)!important;border-color:rgba(196,225,230,.22)!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-stage-wrap .sv-lab-garage-toolbar .sv-lab-garage-glyph:not(:disabled),
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-stage-wrap .sv-lab-garage-toolbar .sv-lab-garage-more>summary{color:#dcebed!important;-webkit-text-fill-color:#dcebed!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-stage-wrap .sv-lab-garage-toolbar .sv-lab-garage-glyph:not(:disabled)>svg,
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-stage-wrap .sv-lab-garage-toolbar .sv-lab-garage-more>summary>svg{color:#dcebed!important;stroke:#dcebed!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-stage-wrap .sv-lab-garage-toolbar .sv-lab-garage-glyph[aria-pressed=true]:not(:disabled)>svg{color:#a7eff2!important;stroke:#a7eff2!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art{background:radial-gradient(circle,rgba(100,204,217,.12),transparent 72%)!important;box-shadow:none!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-room-toolbar-button .sv-room-entry-art .sv-room-original{mix-blend-mode:screen!important;filter:grayscale(1) invert(1) contrast(1.35) sepia(1) saturate(1.7) hue-rotate(135deg)!important;opacity:.94!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-room-toolbar-button .sv-room-entry-art .sv-room-body-definition{stroke:#a5e0e5!important}
  :host .sv-lab-settings-dock>.sv-lab-setting-tab[aria-pressed=true],
  :host .sv-lab-bottom-dock-row .sv-lab-settings-dock>.sv-lab-setting-tab[aria-pressed=true],
  :host .sv-lab-dock-slot.sv-lab-top-environment .sv-lab-env-modes>.sv-lab-env-mode[aria-pressed=true]{color:#b4eff3!important;-webkit-text-fill-color:#b4eff3!important}
@@ -15875,17 +15875,17 @@ function tick(t){
  :host .sv-lab-responsive input[type=range]{accent-color:#98dce5}
 
  /* Dark Live acoustic labels: keep actual positions, callouts and control behavior. */
- #carLab .sv-garage-live-overlay .sv-acoustic-callout>text{fill:#dfedf0!important;stroke:#14242b!important;stroke-width:1.2;paint-order:stroke;stroke-linejoin:round;font-weight:550}
- #carLab .sv-garage-live-overlay .sv-acoustic-callout>path{stroke:rgba(173,208,218,.56)!important}
- #carLab .sv-garage-live-overlay>g[aria-pressed=true] .sv-acoustic-callout>text{fill:#b3f5f2!important;font-weight:650}
- #carLab .sv-garage-live-overlay>g[aria-pressed=true] .sv-acoustic-callout>path{stroke:#8de2e4!important}
- #carLab .sv-acoustic-menu-row,#carLab .sv-acoustic-menu-label strong,#carLab .sv-acoustic-seat-row label,#carLab .sv-acoustic-seat-row .sv-acoustic-seat-trigger{color:var(--ink)!important}
- #carLab .sv-acoustic-menu-label small,#carLab .sv-acoustic-note,#carLab .sv-acoustic-status,#carLab .sv-acoustic-item small,#carLab .sv-acoustic-suggestion p{color:var(--muted)!important}
- #carLab .sv-acoustic-menu-row[aria-expanded=true],#carLab .sv-acoustic-menu-row[aria-expanded=true] .sv-acoustic-menu-label strong,#carLab .sv-acoustic-add-smart>summary,#carLab .sv-acoustic-tabs button[aria-pressed=true],#carLab .sv-acoustic-item[aria-pressed=true]{color:var(--accent)!important}
- #carLab .sv-acoustic-menu .sv-acoustic-field-group>summary,#carLab .sv-acoustic-suggestion strong,#carLab .sv-acoustic-check-row strong{color:var(--ink)!important}
- #carLab .sv-acoustic-field input,#carLab .sv-acoustic-field select,#carLab .sv-acoustic-add select{background:rgba(255,255,255,.065)!important;border-color:var(--edge)!important;color:var(--ink)!important}
- #carLab .sv-acoustic-kind-grid button[aria-pressed=true],#carLab .sv-acoustic-suggestion-actions button,.sv-acoustic-seat-menu button[aria-selected=true]{background:rgba(157,221,231,.14)!important;border-color:rgba(157,221,231,.30)!important;color:#c3f6f7!important}
- #carLab .sv-acoustic-editor .sv-acoustic-delete{color:#f2a5a1!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-garage-live-overlay .sv-acoustic-callout>text{fill:#dfedf0!important;stroke:#14242b!important;stroke-width:1.2;paint-order:stroke;stroke-linejoin:round;font-weight:550}
+ :is(#carLab,#svGarageAcousticHost) .sv-garage-live-overlay .sv-acoustic-callout>path{stroke:rgba(173,208,218,.56)!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-garage-live-overlay>g[aria-pressed=true] .sv-acoustic-callout>text{fill:#b3f5f2!important;font-weight:650}
+ :is(#carLab,#svGarageAcousticHost) .sv-garage-live-overlay>g[aria-pressed=true] .sv-acoustic-callout>path{stroke:#8de2e4!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-menu-row,:is(#carLab,#svGarageAcousticHost) .sv-acoustic-menu-label strong,:is(#carLab,#svGarageAcousticHost) .sv-acoustic-seat-row label,:is(#carLab,#svGarageAcousticHost) .sv-acoustic-seat-row .sv-acoustic-seat-trigger{color:var(--ink)!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-menu-label small,:is(#carLab,#svGarageAcousticHost) .sv-acoustic-note,:is(#carLab,#svGarageAcousticHost) .sv-acoustic-status,:is(#carLab,#svGarageAcousticHost) .sv-acoustic-item small,:is(#carLab,#svGarageAcousticHost) .sv-acoustic-suggestion p{color:var(--muted)!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-menu-row[aria-expanded=true],:is(#carLab,#svGarageAcousticHost) .sv-acoustic-menu-row[aria-expanded=true] .sv-acoustic-menu-label strong,:is(#carLab,#svGarageAcousticHost) .sv-acoustic-add-smart>summary,:is(#carLab,#svGarageAcousticHost) .sv-acoustic-tabs button[aria-pressed=true],:is(#carLab,#svGarageAcousticHost) .sv-acoustic-item[aria-pressed=true]{color:var(--accent)!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-menu .sv-acoustic-field-group>summary,:is(#carLab,#svGarageAcousticHost) .sv-acoustic-suggestion strong,:is(#carLab,#svGarageAcousticHost) .sv-acoustic-check-row strong{color:var(--ink)!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-field input,:is(#carLab,#svGarageAcousticHost) .sv-acoustic-field select,:is(#carLab,#svGarageAcousticHost) .sv-acoustic-add select{background:rgba(255,255,255,.065)!important;border-color:var(--edge)!important;color:var(--ink)!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-kind-grid button[aria-pressed=true],:is(#carLab,#svGarageAcousticHost) .sv-acoustic-suggestion-actions button,.sv-acoustic-seat-menu button[aria-selected=true]{background:rgba(157,221,231,.14)!important;border-color:rgba(157,221,231,.30)!important;color:#c3f6f7!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-acoustic-editor .sv-acoustic-delete{color:#f2a5a1!important}
  
  /* Signature finish: one atmospheric surface, quieter card edges, brushed titanium. */
  :host{--edge:rgba(207,227,236,.115);--sv-silver-dock-face:rgba(232,246,255,.065);--sv-silver-dock-glint:linear-gradient(145deg,rgba(236,249,255,.095),rgba(255,255,255,.018) 58%,transparent);--sv-silver-dock-edge:1px solid rgba(220,237,245,.14)}
@@ -15900,13 +15900,13 @@ function tick(t){
  @media(max-width:759px){.sv-lab-liquid-ambient{filter:brightness(.47) saturate(.83)}}
  
  /* Original pearl Listen artwork: consistent proportions across all ambient palettes. */
- #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art{width:62px!important;height:62px!important;align-self:end!important;justify-self:center!important;margin:0!important;position:relative!important;left:auto!important;top:auto!important;transform:none!important;isolation:isolate!important;background:none!important;border:0!important;box-shadow:none!important}
- #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art>.sv-room-original{display:block!important;opacity:1!important;mix-blend-mode:normal!important;filter:none!important;object-fit:contain;mask-image:radial-gradient(circle closest-side,#000 76%,transparent 100%)!important;-webkit-mask-image:radial-gradient(circle closest-side,#000 76%,transparent 100%)!important}
- #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button .sv-room-body-definition{display:none!important}
- #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art::before{display:none!important}
- #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art::after{inset:2px;border-width:1px!important;border-color:rgba(132,221,231,.45)}
- #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-studio-room-label{align-self:center!important;justify-self:center!important;line-height:13px!important;font-size:10px!important;font-weight:550!important;text-shadow:none!important;filter:none!important}
- @media(max-width:390px){#carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art{width:54px!important;height:54px!important}}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art{width:62px!important;height:62px!important;align-self:end!important;justify-self:center!important;margin:0!important;position:relative!important;left:auto!important;top:auto!important;transform:none!important;isolation:isolate!important;background:none!important;border:0!important;box-shadow:none!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art>.sv-room-original{display:block!important;opacity:1!important;mix-blend-mode:normal!important;filter:none!important;object-fit:contain;mask-image:radial-gradient(circle closest-side,#000 76%,transparent 100%)!important;-webkit-mask-image:radial-gradient(circle closest-side,#000 76%,transparent 100%)!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>.sv-room-toolbar-button .sv-room-body-definition{display:none!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art::before{display:none!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art::after{inset:2px;border-width:1px!important;border-color:rgba(132,221,231,.45)}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-studio-room-label{align-self:center!important;justify-self:center!important;line-height:13px!important;font-size:10px!important;font-weight:550!important;text-shadow:none!important;filter:none!important}
+ @media(max-width:390px){:is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art{width:54px!important;height:54px!important}}
 
  /* Acoustic measurement sheet: preserve the original car artwork, with a circular optical fade. */
  :host #svRoomSheet .sv-room-art{aspect-ratio:1;width:min(250px,64vw,33vh);height:auto;border:0!important;background:none!important;box-shadow:none!important}
@@ -15936,13 +15936,13 @@ function tick(t){
  :host .sv-lab-column .knob:before,:host .knob:before{background:repeating-conic-gradient(rgba(255,255,255,.035) 0deg 1deg,rgba(0,0,0,.025) 1deg 2deg),conic-gradient(from 25deg,#bbcbd1,#657780 15%,#394b54 31%,#a8b8bf 47%,#526570 68%,#32434b 80%,#bbcbd1)!important;border-color:rgba(224,238,244,.46)!important;box-shadow:0 2px 5px rgba(0,0,0,.34)!important}
  :host .sv-lab-column .knob:after,:host .knob:after{background:repeating-linear-gradient(0deg,rgba(255,255,255,.022) 0px,transparent 1px,transparent 3px),radial-gradient(ellipse at 34% 20%,#a0b0b8 0%,#71858e 27%,#465963 65%,#26363f 100%)!important;border-color:rgba(204,223,231,.30)!important;box-shadow:inset 0 1px 1px rgba(255,255,255,.20),inset 0 -2px 3px rgba(0,0,0,.18)!important}
  #carLab.sv-lab-garage-is-3d .sv-lab-garage-stage-wrap #car3dFrame model-viewer{transform:none!important;transform-origin:50% 50%}
- #carLab .sv-lab-garage-compact-header>:is(.sv-lab-garage-acoustic-toggle,.sv-car-studio-button,.sv-room-toolbar-button){flex:0 1 72px!important;width:72px!important;min-width:44px!important;max-width:72px!important;height:72px!important;min-height:72px!important;max-height:72px!important;grid-template-rows:50px 13px!important;gap:3px!important;align-content:center!important;align-items:center!important;justify-items:center!important}
- #carLab .sv-lab-garage-compact-header>:is(.sv-lab-garage-acoustic-toggle,.sv-car-studio-button)>svg{align-self:center!important;justify-self:center!important}
- #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art{align-self:center!important;justify-self:center!important}
- @media(max-width:420px){#carLab .sv-lab-garage-compact-header>:is(.sv-lab-garage-acoustic-toggle,.sv-car-studio-button,.sv-room-toolbar-button){height:66px!important;min-height:66px!important;max-height:66px!important;grid-template-rows:44px 13px!important}}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>:is(.sv-lab-garage-acoustic-toggle,.sv-car-studio-button,.sv-room-toolbar-button){flex:0 1 72px!important;width:72px!important;min-width:44px!important;max-width:72px!important;height:72px!important;min-height:72px!important;max-height:72px!important;grid-template-rows:50px 13px!important;gap:3px!important;align-content:center!important;align-items:center!important;justify-items:center!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>:is(.sv-lab-garage-acoustic-toggle,.sv-car-studio-button)>svg{align-self:center!important;justify-self:center!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art{align-self:center!important;justify-self:center!important}
+ @media(max-width:420px){:is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>:is(.sv-lab-garage-acoustic-toggle,.sv-car-studio-button,.sv-room-toolbar-button){height:66px!important;min-height:66px!important;max-height:66px!important;grid-template-rows:44px 13px!important}}
  #carLab{container-type:inline-size}
  #carLab.sv-lab-garage-is-3d .sv-lab-garage-stage-wrap #car3dFrame model-viewer{transform:none!important}
- #carLab .sv-live-model-ready[data-garage-mode=live] .sv-garage-live-overlay{top:50%!important;left:50%!important}
+ :is(#carLab,#svGarageAcousticHost) .sv-live-model-ready[data-garage-mode=live] .sv-garage-live-overlay{top:50%!important;left:50%!important}
 
  /* Signature matter composition: preserve canvas dimensions and rendering. */
  :host .sv-lab-matter-first :is(.sv-lab-matter-brand,.sv-lab-liquid-brand) span:first-child{padding-left:0!important}
@@ -15973,13 +15973,13 @@ function tick(t){
   :host .sv-lab-responsive[data-environment] .sv-lab-matter-first .meter{padding:2px 4px!important}
   :host .sv-lab-matter-first .meter canvas{height:32px!important}
   :host .sv-lab-matter-first .meter-label{font-size:9px;gap:3px}
-  :host #carLab,:host #carLab .sv-lab-garage-stage-wrap{--sv-garage-scene-height:clamp(185px,calc(var(--sv-lab-phone-garage,150px) + 40px),310px)!important}
-  :host #carLab .car-layout{gap:0!important}
-  :host #carLab .sv-lab-garage-compact-header{gap:4px!important;padding:0!important;margin:0!important}
-  :host #carLab .sv-lab-garage-compact-header>:is(.sv-lab-garage-acoustic-toggle,.sv-car-studio-button,.sv-room-toolbar-button){flex:0 1 54px!important;width:54px!important;min-width:44px!important;max-width:54px!important;height:48px!important;min-height:48px!important;max-height:48px!important;grid-template-rows:30px 12px!important;gap:1px!important}
-  :host #carLab .sv-lab-garage-compact-header>:is(.sv-lab-garage-acoustic-toggle,.sv-car-studio-button)>svg{width:24px!important;height:24px!important}
-  :host #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art{width:36px!important;height:36px!important;margin:0!important}
-  :host #carLab .sv-lab-garage-compact-header>:is(.sv-lab-garage-acoustic-toggle,.sv-car-studio-button)>span,:host #carLab .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-studio-room-label{font-size:9px!important}
+  :host #carLab,:host :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-stage-wrap{--sv-garage-scene-height:clamp(185px,calc(var(--sv-lab-phone-garage,150px) + 40px),310px)!important}
+  :host :is(#carLab,#svGarageAcousticHost) .car-layout{gap:0!important}
+  :host :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header{gap:4px!important;padding:0!important;margin:0!important}
+  :host :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>:is(.sv-lab-garage-acoustic-toggle,.sv-car-studio-button,.sv-room-toolbar-button){flex:0 1 54px!important;width:54px!important;min-width:44px!important;max-width:54px!important;height:48px!important;min-height:48px!important;max-height:48px!important;grid-template-rows:30px 12px!important;gap:1px!important}
+  :host :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>:is(.sv-lab-garage-acoustic-toggle,.sv-car-studio-button)>svg{width:24px!important;height:24px!important}
+  :host :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art{width:36px!important;height:36px!important;margin:0!important}
+  :host :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>:is(.sv-lab-garage-acoustic-toggle,.sv-car-studio-button)>span,:host :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-studio-room-label{font-size:9px!important}
   :host .sv-lab-bottom-stack{gap:4px;padding-bottom:max(4px,env(safe-area-inset-bottom))}
   :host .sv-lab-bottom-dock-row{grid-template-columns:minmax(0,1fr) 48px;gap:4px}
   :host .sv-lab-bottom-dock-row>.sv-lab-settings-dock{height:48px!important;min-height:48px!important}
@@ -16993,7 +16993,14 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  </div>`;
  const ngViewport=newGarageRoot.querySelector('.viewport'),ngStatus=newGarageRoot.querySelector('.status'),ngName=newGarageRoot.querySelector('.name'),ngNote=newGarageRoot.querySelector('.note');
  const ngRotateButton=newGarageRoot.querySelector('[data-action=rotate]');
- const ngCard=newGarageRoot.querySelector('.card');ngCard.append(acousticQuick);ngViewport.after(liveGarageOverlay);const ngScene=document.createElement('div');ngScene.className='ng-scene';ngCard.prepend(ngScene);ngScene.append(ngViewport,newGarageRoot.querySelector('.stage'),newGarageRoot.querySelector('.controls'),liveGarageOverlay);
+ const ngCard=newGarageRoot.querySelector('.card');ngCard.append(acousticQuick);
+ // Reuse the real acoustic editor in a light-DOM slot so existing IDs, DSP bindings and styles stay in labRoot.
+ const ngAcousticHost=document.createElement('div');ngAcousticHost.id='svGarageAcousticHost';ngAcousticHost.slot='acoustic-settings';ngAcousticHost.style.cssText='min-width:0;padding:0 6px;color:var(--ink)';ngAcousticHost.append(garageAcousticMenu);newGarage.append(ngAcousticHost);
+ const ngAcousticSlot=document.createElement('slot');ngAcousticSlot.name='acoustic-settings';ngAcousticSlot.style.display='none';ngCard.append(ngAcousticSlot);
+ const ngAcousticStyle=document.createElement('style');ngAcousticStyle.textContent='#svGarageAcousticHost[hidden]{display:none!important} #svGarageAcousticHost .sv-acoustic-editor,#svGarageAcousticHost .sv-acoustic-editor button{color:var(--ink)} #svGarageAcousticHost .sv-acoustic-kind-grid button:not([aria-pressed=true]){background:rgba(255,255,255,.065)!important} #svGarageAcousticHost svg{flex-shrink:0}';labRoot.append(ngAcousticStyle);
+ const ngSettingsButton=newGarageRoot.querySelector('[data-action=settings]');ngSettingsButton.type='button';ngSettingsButton.setAttribute('aria-expanded','false');
+ function ngSyncAcoustic(){const opened=!garageAcousticMenu.hidden;ngAcousticHost.hidden=!opened;ngAcousticSlot.style.display=opened?'contents':'none';ngSettingsButton.setAttribute('aria-expanded',String(opened));ngSettingsButton.setAttribute('aria-pressed',String(opened));ngSettingsButton.title=opened?'Закрыть настройки акустики':'Настройки акустики'}
+ new MutationObserver(ngSyncAcoustic).observe(garageAcousticMenu,{attributes:true,attributeFilter:['hidden']});ngSyncAcoustic();ngViewport.after(liveGarageOverlay);const ngScene=document.createElement('div');ngScene.className='ng-scene';ngCard.prepend(ngScene);ngScene.append(ngViewport,newGarageRoot.querySelector('.stage'),newGarageRoot.querySelector('.controls'),liveGarageOverlay);
  // Use the existing per-car inventory and its original pointer/keyboard handlers.
  liveGarageSeat.setAttribute('hidden','');liveGarageSeat.style.display='none';
  let ngViewer=null,ngKey='',ngToken=0,ngMode='3d',ngFitTimer=0,ngPrepared=null,ngSize='',ngRotating=false,ngFitEpoch=0,ngArrivalFrame=0,ngArriving=false,ngLoading=false,ngFitBusy=false;
@@ -17190,13 +17197,13 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  function ngQueueFit(){clearTimeout(ngFitTimer);if(ngLoading||ngFitBusy)return;ngFitTimer=setTimeout(()=>{if(!ngLoading&&!ngFitBusy)ngFit()},160)}
  if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(ngQueueFit);observer.observe(ngViewport)}
  function ngModeSet(mode){
-  if(ngMode!==mode){ngMode=mode;ngSize='';ngSyncRotation();ngFit(true,false,true)}
+  if(ngMode!==mode){if(mode==='3d'){garageAcousticMenu.hidden=true;openGarageAcousticSection('');syncAcousticButton();ngSyncAcoustic()}ngMode=mode;ngSize='';ngSyncRotation();ngFit(true,false,true)}
   for(const button of newGarageRoot.querySelectorAll('[data-mode]'))button.setAttribute('aria-pressed',String(button.dataset.mode===mode));
   ngNote.hidden=true;
  }
  async function ngRefresh(){
   newGarage.hidden=!ngVisible();
-  if(newGarage.hidden){if(ngKey||ngViewer)ngDispose();return}
+  if(newGarage.hidden){if(!garageAcousticMenu.hidden){garageAcousticMenu.hidden=true;openGarageAcousticSection('');syncAcousticButton();ngSyncAcoustic()}if(ngKey||ngViewer)ngDispose();return}
   ngName.textContent=carModels[selectedCar]?.name||'Мой гараж';
   const src=localCarModels[selectedCar],key=selectedCar+'|'+(src||'');
   if(key===ngKey)return;
@@ -17236,7 +17243,14 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const ngPick=newGarageRoot.querySelector('.pick');
  ngPick.onclick=()=>openGarageCatalog(true,ngPick);
  for(const button of newGarageRoot.querySelectorAll('[data-mode]'))button.onclick=()=>ngModeSet(button.dataset.mode);
- newGarageRoot.querySelector('[data-action=settings]').onclick=()=>selectLabSetting('eq',true);
+ ngSettingsButton.onclick=()=>{
+  if(!garageAcousticMenu.hidden){garageAcousticMenu.hidden=true;openGarageAcousticSection('');syncAcousticButton();ngSyncAcoustic();return}
+  if(ngMode!=='live')ngModeSet('live');
+  acousticQuick.hidden=true;acousticSelected='';syncLiveGaragePoints();
+  positionPanel.hidden=false;crossPanel.hidden=false;refreshGarageAcousticCount();
+  openGarageAcousticSection('');garageAcousticMenu.hidden=false;syncAcousticButton();ngSyncAcoustic();
+  requestAnimationFrame(()=>{if(!garageAcousticMenu.hidden)garageAcousticMenu.querySelector('.sv-acoustic-menu-row')?.scrollIntoView({block:'nearest',behavior:'auto'})});
+ };
  newGarageRoot.querySelector('[data-action=studio]').onclick=()=>selectLabSetting('eq',true);
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
