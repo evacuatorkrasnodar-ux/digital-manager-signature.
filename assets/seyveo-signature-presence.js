@@ -1,4 +1,4 @@
-/* SEYVEO Signature V297 — rounded metal shoulders and recessed glass depth. */
+/* SEYVEO Signature V298 — clean tapered lower junction without a legacy rim tail. */
 (()=>{
 'use strict';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -304,9 +304,20 @@ function signatureMorphFaces(level){
  if(!moving)signatureIdleFaces=result;
  return result;
 }
+// Preserve the perimeter lip except where the lower vector tips already
+// close the shell. Taper the old rim locally so it cannot produce a
+// second dark wedge underneath the stationary jade tip.
 const signatureRimMask=new Path2D();
 signatureRimMask.ellipse(611,630,394,402,0,0,Math.PI*2);
-signatureRimMask.ellipse(611,630,385,393,0,0,Math.PI*2);
+const signatureRimInner=[];
+for(let i=0;i<256;i++){
+ const a=i/256*Math.PI*2;
+ const delta=Math.atan2(Math.sin(a-Math.PI/2),Math.cos(a-Math.PI/2));
+ const t=clamp(1-Math.abs(delta)/.29,0,1);
+ const width=9-7.5*t*t*(3-2*t);
+ signatureRimInner.push([611+(394-width)*Math.cos(a),630+(402-width)*Math.sin(a)]);
+}
+signatureRimMask.addPath(signatureCurve(signatureRimInner));
 function signaturePaintMorph(x,level,wall){
  const faces=signatureMorphFaces(level);
  if(!faces||!signatureMaterialTexture)return false;
@@ -799,7 +810,7 @@ function tick(t){
   const ctx=qualityContext(c);if(!ctx)continue;
   ctx.clearRect(0,0,size,size);
   if(!paint(ctx,size/2,size/2,size*252/512,scene))continue;
-  c.dataset.signaturePainted='1';c.dataset.signaturePixelSize=String(size);c.dataset.signatureBuild='297';
+  c.dataset.signaturePainted='1';c.dataset.signaturePixelSize=String(size);c.dataset.signatureBuild='298';
   if(['home','player'].includes(c.dataset.seyveoSignature))hdrPaint(c);
  }
  const cost=performance.now()-begin;renderCost=renderCost?renderCost*.9+cost*.1:cost;
