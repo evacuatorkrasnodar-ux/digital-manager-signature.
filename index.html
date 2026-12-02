@@ -11312,7 +11312,7 @@ function drawCarSilk(x,cx,cy,r,data,t){
   try{carSilkRenderer?.dispose()}catch{}carSilkRenderer=null;carSilkFailed=true;return false;
  }
 }
-// Silver Matter V202: spherical angular particle membranes; no interior fill.
+// Silver Matter V203: softly staggered spherical particle sampling; no interior fill.
 let silverMatterTime=0,silverMatterEnergy=0,silverMatterPhase=0,silverMatterShell=null,silverMatterMesh=null;
 function silverNoise(i){const n=Math.sin(i*127.1+311.7)*43758.5453;return n-Math.floor(n)}
 const silverRidges=[
@@ -11375,21 +11375,21 @@ function paintOrb(data,t){
    for(let j=0;j<bandRows;j++){
    const v=(j+.5)/bandRows,points=[];
    // Continuous stagger between rows breaks the repeated vertical columns.
-   const rowShift=(j%2?.25:-.25)+(silverNoise(band*101+j+713)-.5)*.09;
+   const rowShift=(j%2?.25:-.25)+(silverNoise(band*101+j+713)-.5)*.34;
    for(let i=0;i<cols;i++){
-    const k=band*cols*(rows+4)+j*cols+i;
-    const linearU=-1+2*(i+.5+rowShift+(silverNoise(k+913)-.5)*.12)/cols;
+    const k=band*cols*(rows+8)+j*cols+i;
+    const linearU=-1+2*(i+.5+rowShift+(silverNoise(k+913)-.5)*.44)/cols;
     // Sample a curved membrane rather than an evenly spaced screen grid.
     const baseU=.54*linearU+.46*Math.sin(linearU*Math.PI/2);
     // Expand the lattice continuously in the troughs instead of deleting random points.
     const center=band===3?-.38:band===2?-.36:band===1?-.22:band===5?.12:.04;
     const spread=(band===3?.16:band===4?.06:band===5?.12:band===2?.22:band===1?.16:.09)*Math.pow(Math.sin(v*Math.PI),2);
     const u=clamp(baseU+spread*(1-baseU*baseU)*Math.tanh((baseU-center)/.42),-.999,.999),env=Math.sqrt(Math.max(0,1-u*u));
-    const pv=clamp(v+(silverNoise(k+1763)-.5)*.12/bandRows,.001,.999);
+    const pv=clamp(v+(silverNoise(k+1763)-.5)*.43/bandRows,.001,.999);
     const theta=Math.asin(u),sv=Math.sin(pv*Math.PI*.5);
     const shear=band===0?(-.38+.10*u):band===1?(-.76+.14*u):band===2?(-.83+.18*u):band===3?(-.66+.16*u):band===5?(-.37+.10*u):(-.25+.09*u);
     const turn=(band===1?.48:band===2?.56:band===3?.48:band===0?.24:.12)*Math.pow(clamp((u+.25)/1.25,0,1),1.5);
-    const angle=clamp(theta+sv*env*(shear+turn),-Math.PI/2,Math.PI/2);
+    const angle=clamp(theta+sv*env*(shear+turn)*(band===3?.72:band===0?.85:.91),-Math.PI/2,Math.PI/2);
     points.push({projX:Math.sin(angle),projEnv:Math.cos(angle),noise:silverNoise(k+331),v:pv});
    }
    sheets.push({band,v,points});
@@ -11426,7 +11426,7 @@ function paintOrb(data,t){
    const outer=band===0||band===3||band===4||band===5;
    // Interpolate in spherical latitude, rather than a flat strip of screen-space pixels.
    const span=Math.max(.0001,projEnv),a0=Math.asin(clamp(start/span,-1,1)),a1=Math.asin(clamp(end/span,-1,1));
-   const linearMix=outer?.66:.43;
+   const linearMix=outer?.58:.40;
    const arcV=linearMix*v+(1-linearMix)*(.5-.5*Math.cos(v*Math.PI));
    const sweep=band===4?-.24*Math.cos(u*2.4):band===3?-.65*Math.exp(-Math.pow((u+.38)/.70,2))+.24*u:band===2?.68*Math.exp(-Math.pow((u+.35)/.60,2))-.30*u:band===1?-.56*Math.exp(-Math.pow((u-.30)/.67,2)): .14*Math.sin(u*2.5);
    const f=clamp(arcV+arcV*(1-arcV)*sweep,0,1),angleY=a0+(a1-a0)*f;
@@ -18043,9 +18043,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v202';
- document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v202';
- labBrand.title='Sound Lab · V202 · Silver Matter Signature';
+ labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v203';
+ document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v203';
+ labBrand.title='Sound Lab · V203 · Silver Matter Signature';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
