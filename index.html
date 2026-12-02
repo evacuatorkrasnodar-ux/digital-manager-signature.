@@ -11077,7 +11077,7 @@ $('share').onclick=async()=>{const p=snapshot($('profileName').value),blob=new B
 $('import').onclick=()=>$('presetFile').click();$('presetFile').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>100000)throw Error('Файл слишком большой');const p=validate(JSON.parse(await f.text()));restore(p);$('profileName').value=p.name;$('profileStatus').textContent='Импортирован: '+p.name+'. Нажмите «Сохранить», чтобы добавить в коллекцию.'}catch(err){$('profileStatus').textContent='Импорт: '+err.message}finally{e.target.value=''}};list();
 const modeNotes={parametric:'Параметрический EQ: кривая цифровых фильтров и спектр выходного сигнала. Точки управляют частотой и усилением.',spectrum:'Спектр сигнала после обработки · цифровой уровень, не звуковое давление.',wave:'Осциллограмма: отдельные каналы L/R, общая автоматическая шкала амплитуды FS и время в миллисекундах. Изменяется только масштаб отображения, не громкость.',waterfall:'Водопад: история измеренного FFT-спектра за последние 2,4 секунды. Свежий срез спереди, более ранние в глубине. Высота соответствует уровню от −100 до 0 дБ; на паузе история сохраняется.',stereo:'Векторскоп цифрового выхода: вертикаль — синфазная составляющая (L+R)/2, горизонталь — разностная (R−L)/2. Корреляция от −1 до +1 и баланс RMS рассчитаны по реальным отсчётам. Автомасштаб влияет только на рисунок, не на звук.'};
 labRoot.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;waterRows=[];labRoot.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('modeNote').textContent=modeNotes[mode]});
-function canvas(id){const c=$(id),r=c.getBoundingClientRect(),d=id==='orb'?Math.min(3,Math.max(1,devicePixelRatio||1),Math.max(1,Math.sqrt(2800000/Math.max(1,r.width*r.height)))):Math.min(devicePixelRatio||1,id==='eqPlot'?2:visualBudget>=66?1:2),w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(c.width!==w||c.height!==h){c.width=w;c.height=h}const x=id==='orb'?(window.SEYVEO_SIGNATURE?.qualityContext(c)||c.getContext('2d')):c.getContext('2d');x.setTransform(d,0,0,d,0,0);return{x,w:r.width,h:r.height}}
+function canvas(id){const c=$(id),r=c.getBoundingClientRect(),d=id==='orb'?Math.min(3,Math.max(1,devicePixelRatio||1),Math.max(1,Math.sqrt(8000000/Math.max(1,r.width*r.height)))):Math.min(devicePixelRatio||1,id==='eqPlot'?2:visualBudget>=66?1:2),w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(c.width!==w||c.height!==h){c.width=w;c.height=h}const x=id==='orb'?(window.SEYVEO_SIGNATURE?.qualityContext(c)||c.getContext('2d')):c.getContext('2d');x.setTransform(d,0,0,d,0,0);return{x,w:r.width,h:r.height}}
 function grid(x,w,h,labels=true){x.strokeStyle='rgba(190,216,225,.20)';x.lineWidth=.6;x.fillStyle='#b2c7d0';x.font='10px sans-serif';for(let i=0;i<5;i++){const y=12+i*(h-35)/4;x.beginPath();x.moveTo(32,y);x.lineTo(w-6,y);x.stroke()}for(const f of [20,100,1000,10000,20000]){const xx=32+Math.log(f/20)/Math.log(1000)*(w-40);x.beginPath();x.moveTo(xx,12);x.lineTo(xx,h-23);x.stroke();if(labels){x.textAlign=f===20000?'right':f===20?'left':'center';x.fillText(f>=1000?f/1000+'k':f,xx,h-7)}}x.textAlign='left'}
 // Autoscale uses the measured digital filter response; hold the range to avoid visual pumping.
 const eqScaleSteps=[2,4,8,12,24,36,48,72,120];let eqScale=2,eqScaleCandidate=2,eqScaleSince=0;
@@ -11428,6 +11428,7 @@ function paintOrb(data,t){
  signatureLightUpdate(data,t,dt,reduced);
  paintLabMusicRings(x,cx,cy,r,energy);
  paintLogoOrb(x,cx,cy,r,phase,energy,reduced);
+ window.SEYVEO_SIGNATURE?.hdrPaint($('orb'));
 }
 
 function iMove(i,x,a,b){if(i)x.lineTo(a,b);else x.moveTo(a,b)}
@@ -17918,7 +17919,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
  labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v271';
  document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v271';
- labBrand.title='Sound Lab · V285 · Original SEYVEO';
+ labBrand.title='Sound Lab · V286 · Original SEYVEO';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
@@ -20164,5 +20165,5 @@ html:root body #sayviMusicPage .sv-music-scene > canvas[data-seyveo-signature]{p
 /* Match the old artwork diameter, not its transparent square margins. */
 html[data-theme=light].sv-music-ambient body #homePage #orb > canvas[data-seyveo-signature]{width:74.8%!important;height:74.8%!important}
 html:root body #sayviMusicPage .sv-music-scene > canvas[data-seyveo-signature]{width:clamp(54px,26%,140px)!important}
-</style><script src="assets/seyveo-signature-presence.js?v=285"></script>
+</style><script src="assets/seyveo-signature-presence.js?v=286"></script>
 </body></html>
