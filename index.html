@@ -11167,11 +11167,14 @@ function releaseCarSilk(){
 }
 // Music Liquid Sound: the approved three SVG orbits (7, 8, 10), adapted to the existing orb canvas.
 function paintLabMusicRings(x,cx,cy,r,energy=0){
- const canvasW=x.canvas.width/x.getTransform().a,canvasH=x.canvas.height/x.getTransform().d;
- const sx=Math.min(r/70,(canvasW/2-2)/107),sy=Math.min(sx,(Math.min(cy,canvasH-cy)-2)/107);
- if(sx<=0||sy<=0)return;
+ const transform=x.getTransform(),canvasW=x.canvas.width/transform.a,canvasH=x.canvas.height/transform.d;
+ const angle=-35*Math.PI/180,cos=Math.cos(angle),sin=Math.sin(angle);
  const rings=[[75,85,0.82],[83,93,0.55],[99,109,0.36]];
- x.save();x.translate(cx,cy);x.scale(sx,sy);
+ // Exact rotated ellipse bounds; one uniform scale preserves the original tilt and aspect ratio.
+ const ex=Math.hypot(99*cos,109*sin),ey=Math.hypot(99*sin,109*cos);
+ const scale=Math.min(r/70,(Math.min(cx,canvasW-cx)-2)/(ex+.55),(Math.min(cy,canvasH-cy)-2)/(ey+.55));
+ if(!Number.isFinite(scale)||scale<=0)return;
+ x.save();x.translate(cx,cy);x.scale(scale,scale);
  const ink=x.createRadialGradient(0,0,0,0,0,109);
  ink.addColorStop(0,'rgba(212,245,237,.85)');
  ink.addColorStop(.50,'rgba(219,232,240,.70)');
@@ -11182,7 +11185,7 @@ function paintLabMusicRings(x,cx,cy,r,energy=0){
  const activity=svLabReduceMotion.matches?0:clamp(energy,0,1);
  for(const [rx,ry,opacity] of rings){
   x.globalAlpha=.72*.8*opacity*(1+activity*.20);
-  x.beginPath();x.ellipse(0,0,rx,ry,-35*Math.PI/180,0,Math.PI*2);x.stroke();
+  x.beginPath();x.ellipse(0,0,rx,ry,angle,0,Math.PI*2);x.stroke();
  }
  x.restore();
 }
