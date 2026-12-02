@@ -11317,8 +11317,12 @@ let silverMatterTime=0,silverMatterEnergy=0,silverMatterPhase=0,silverMatterShel
 // Ridge order is upper-mid, mid, bass, top treble, bottom sub-bass.
 const silverAudioRanges=[[2000,8000],[250,2000],[60,250],[8000,20000],[20,60]];
 const silverBandEnergy=new Float32Array(5),silverBandPhase=new Float32Array(5);
-const silverBandSpeed=[.0019,.00135,.00095,.0025,.00070];
-const silverBandAmplitude=[.048,.060,.075,.025,.038];
+const silverBandSpeed=[.0048,.0038,.0031,.0062,.0027];
+const silverBandAmplitude=[.17,.20,.25,.115,.16];
+const silverBandPulse=new Float32Array(5);
+const silverWaveOrder=[3,0,1,2,4];
+const silverWaveTable=Array.from({length:5},()=>new Float32Array(257));
+function silverBaseBottom(u){return .965-.83*Math.exp(-Math.pow((u+1)/.66,2))-.048*Math.pow(Math.max(0,u),2)}
 function silverUpdateAudio(data,dt,reduced){
  const bins=data?.f,step=ac&&analyser?ac.sampleRate/analyser.fftSize:0;
  const audible=!!(bins&&step>0&&Math.max(data.lp||0,data.rp||0)>.0005);
@@ -11328,18 +11332,14 @@ function silverUpdateAudio(data,dt,reduced){
    const [lo,hi]=silverAudioRanges[b],first=Math.max(1,Math.ceil(lo/step)),last=Math.min(bins.length-1,Math.ceil(hi/step)-1);
    let peak=-100,power=0,count=0;
    for(let i=first;i<=last;i++){const db=bins[i];if(Number.isFinite(db)){peak=Math.max(peak,db);power+=Math.pow(10,db/10);count++}}
-   if(count){const mean=10*Math.log10(Math.max(1e-12,power/count)),level=.72*peak+.28*mean;target=Math.pow(clamp((level+82)/58,0,1),1.2)}
+   if(count){const mean=10*Math.log10(Math.max(1e-12,power/count)),level=.72*peak+.28*mean;target=Math.pow(clamp((level+90)/72,0,1),.85)}
   }
-  silverBandEnergy[b]=reduced?0:silverBandEnergy[b]+(target-silverBandEnergy[b])*(1-Math.exp(-dt/(target>silverBandEnergy[b]?65+b*5:260+b*40)));
+  silverBandPulse[b]=reduced?0:silverBandPulse[b]+(Math.max(0,target-silverBandEnergy[b])*2.4-silverBandPulse[b])*(1-Math.exp(-dt/65));
+  silverBandEnergy[b]=reduced?0:silverBandEnergy[b]+(target-silverBandEnergy[b])*(1-Math.exp(-dt/(target>silverBandEnergy[b]?42+b*4:170+b*25)));
   if(!reduced)silverBandPhase[b]=(silverBandPhase[b]+dt*silverBandSpeed[b]*(.22+.78*silverBandEnergy[b]))%(Math.PI*2);
  }
 }
-function silverBottom(u,phase,energy){
- const env=Math.sqrt(Math.max(0,1-u*u)),e=silverBandEnergy[4];
- const shape=.965-.83*Math.exp(-Math.pow((u+1)/.66,2))-.048*Math.pow(Math.max(0,u),2);
- const motion=.006*Math.sin(phase+u*3.1)*(1+energy)+silverBandAmplitude[4]*e*Math.sin(silverBandPhase[4]+u*2.7)*Math.sin((u+1)*Math.PI/2);
- return env*clamp(shape+motion,0,.987);
-}
+function silverBottom(u,phase,energy){return silverSampleWave(u,4)}
 function silverNoise(i){const n=Math.sin(i*127.1+311.7)*43758.5453;return n-Math.floor(n)}
 const silverRidges=[
  [.10,-.17,-.23,-.30,-.37,-.47,-.59,-.67,-.73,-.69,-.48],
@@ -11375,13 +11375,32 @@ function silverShell(radius,dpr){
  rim.addColorStop(0,'rgba(100,203,255,.10)');rim.addColorStop(.34,'rgba(145,231,255,.35)');rim.addColorStop(.60,'rgba(40,171,234,.13)');rim.addColorStop(1,'rgba(220,252,255,.64)');
  p.beginPath();p.arc(c,c,r-.6,0,Math.PI*2);p.strokeStyle=rim;p.lineWidth=Math.max(.65,size*.0022);p.stroke();return face;
 }
-function silverRidge(u,band,phase,energy){
- const env=Math.sqrt(Math.max(0,1-u*u));
- const e=silverBandEnergy[band],p=silverBandPhase[band],space=[4.2,3.3,2.4,6.1][band];
- const idle=Math.sin(phase+u*3.1+band*.8)*.012;
- const wave=Math.sin(p+u*space+band*.8)*silverBandAmplitude[band]*e;
- return clamp(silverCurve(u,band)+idle+wave,-.92,.92)*env;
+function silverBuildWaveTable(phase){
+ const sharedEnergy=.40*silverBandEnergy[2]+.35*silverBandEnergy[4]+.25*silverBandEnergy[1];
+ const space=[4.2,3.3,2.4,6.1,2.7],base=new Float32Array(5);
+ for(let j=0;j<=256;j++){
+  const u=-1+2*j/256,env=Math.sqrt(Math.max(0,1-u*u)),taper=Math.sin((u+1)*Math.PI/2);
+  for(let b=0;b<5;b++)base[b]=b===4?silverBaseBottom(u):silverCurve(u,b);
+  // Shared motion makes the whole matter visibly breathe while individual waves retain their own rhythm.
+  const common=.105*sharedEnergy*Math.sin(silverBandPhase[2]+u*2.5)*taper;
+  for(let pos=0;pos<5;pos++){
+   const b=silverWaveOrder[pos],e=silverBandEnergy[b],pulse=clamp(silverBandPulse[b],0,1);
+   const idle=Math.sin(phase+u*3.1+b*.8)*(b===4?.006:.012);
+   const swing=silverBandAmplitude[b]*(e+.45*pulse)*Math.sin(silverBandPhase[b]+u*space[b]+b*.8);
+   let gap=Infinity;
+   if(pos>0)gap=Math.min(gap,Math.abs(base[b]-base[silverWaveOrder[pos-1]]));
+   if(pos<4)gap=Math.min(gap,Math.abs(base[b]-base[silverWaveOrder[pos+1]]));
+   // Adjacent waves keep their existing ordering; displacement vanishes at the shell's sides.
+   const individual=clamp(idle+(swing+(b===4?-.07*e:0))*taper,-.43*gap,.43*gap);
+   silverWaveTable[b][j]=env*clamp(base[b]+common+individual,b===4?0:-.92,b===4?.987:.92);
+  }
+ }
 }
+function silverSampleWave(u,b){
+ const t=clamp((u+1)*128,0,256),i=Math.min(255,Math.floor(t)),f=t-i,a=silverWaveTable[b];
+ return a[i]+(a[i+1]-a[i])*f;
+}
+function silverRidge(u,band,phase,energy){return silverSampleWave(u,band)}
 function paintOrb(data,t){
  const {x,w,h}=canvas('orb');x.clearRect(0,0,w,h);if(w<2||h<2)return;
  const cx=w/2,cy=h*.45,r=Math.min(w*.44,h*.43)*.95*.80,dpr=x.getTransform().a;
@@ -11391,6 +11410,7 @@ function paintOrb(data,t){
  if(!reduced)silverMatterPhase=(silverMatterPhase+dt*(.00032+silverMatterEnergy*.00042))%(Math.PI*2);
  silverUpdateAudio(data,dt,reduced);
  const phase=reduced?0:silverMatterPhase,energy=silverMatterEnergy;
+ silverBuildWaveTable(phase);
  if(labMusicOrbitLayer){labMusicOrbitLayer.remove();labMusicOrbitLayer=null;labMusicOrbitGeometry=''}
  const key=Math.round(r*2*dpr);
  if(!silverMatterShell||Math.abs(silverMatterShell.key-key)>4)silverMatterShell={key,face:silverShell(r,dpr)};
@@ -11524,7 +11544,7 @@ function paintOrb(data,t){
    const rearStarlight=band===4?2.6+1.9*Math.pow(1-p.sphereZ,.7)+1.2*spot(.10,.72):band===0?1.4:band===5?1.5:band===3?1.3*spot(-.40,.63):0;
    const foldFocus=band===3?2.8*spot(.68,.35)*Math.pow(1-q,2)-1.4*spot(-.46,.60)*Math.sin(Math.PI*q):band===2?1.8*spot(.30,.48)*Math.pow(q,2):band===1?1.4*spot(.44,.44)*Math.pow(1-q,2):0;
    const audioLight=band===4?silverBandEnergy[3]*.6:band===5?silverBandEnergy[4]:band===0?(silverBandEnergy[3]*(1-q)+silverBandEnergy[0]*q):band===1?(silverBandEnergy[0]*(1-q)+silverBandEnergy[1]*q):band===2?(silverBandEnergy[1]*(1-q)+silverBandEnergy[2]*q):(silverBandEnergy[2]*(1-q)+silverBandEnergy[4]*q);
-   const emit=clamp(Math.round((k*(.78+.22*light)*foldContrast+nearLayer*light*5.8+lowerScatter*.84+frontScatter*.90+upperScatter*.86)*depthLight+rearStarlight+foldFocus+audioLight*(.6+1.6*light)),0,17);
+   const emit=clamp(Math.round((k*(.78+.22*light)*foldContrast+nearLayer*light*5.8+lowerScatter*.84+frontScatter*.90+upperScatter*.86)*depthLight+rearStarlight+foldFocus+audioLight*(1.0+2.6*light)),0,17);
    bins[emit].moveTo(px+d,py);bins[emit].arc(px,py,d,0,Math.PI*2);
    const core=d*.65;pointCore[emit].moveTo(px+core,py);pointCore[emit].arc(px,py,core,0,Math.PI*2);
    if(emit>=2){const g=d*1.48;pointGlow[emit].moveTo(px+g,py);pointGlow[emit].arc(px,py,g,0,Math.PI*2);}
@@ -18107,9 +18127,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v213';
- document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v213';
- labBrand.title='Sound Lab · V213 · Silver Matter Signature';
+ labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v214';
+ document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v214';
+ labBrand.title='Sound Lab · V214 · Silver Matter Signature';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
