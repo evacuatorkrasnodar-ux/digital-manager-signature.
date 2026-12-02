@@ -17345,7 +17345,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const envNeighbors=[['hz',0,gr,0],['gain',hr,qr,Math.min(hr*6,1)],['q',gr,0,0]];
  for(const [id,left,right,warm] of envNeighbors){const st=fields[id].dial.style;st.setProperty('--peq-neighbor-left',left.toFixed(2));st.setProperty('--peq-neighbor-right',right.toFixed(2));st.setProperty('--peq-neighbor-warm',warm.toFixed(2))}
  for(let i=0;i<peqEnvBandKnobs.length;i++){const col=i%5;const left=col>0?Math.abs(values[i-1]||0)/12:0,right=col<4&&i+1<values.length?Math.abs(values[i+1]||0)/12:0;const knob=peqEnvBandKnobs[i];knob.style.setProperty('--peq-band-neighbor-left',clamp(left,0,1).toFixed(2));knob.style.setProperty('--peq-band-neighbor-right',clamp(right,0,1).toFixed(2))}
- note.textContent=bypass?'Bypass · обработка отключена':liveAuto||intelligenceActive?'Сэйви управляет EQ · ручная настройка закрыта':roomTest||voiceMotion?'Идёт настройка звука':peqIsCut(b.type)?peqTypeName(b.type)+' · '+labelHz(b.hz)+' · 12 дБ/окт · регулируется частота':'Точка: частота / dB · колесо: Q · выходной спектр';
+ note.textContent=bypass?'Bypass · обработка отключена':liveAuto||intelligenceActive?'Сэйви управляет EQ · ручная настройка закрыта':roomTest||voiceMotion?'Идёт настройка звука':peqIsCut(b.type)?peqTypeName(b.type)+' · '+labelHz(b.hz)+' · 12 дБ/окт · регулируется частота':'Точки: параметры полос · линия: суммарная АЧХ · колесо: Q';
  for(let i=0;i<freqs.length;i++){const c=$('dial-eq'+i),l=c?.parentElement?.querySelector('label');if(l){const band=effectiveParamBand(i),hz=band.hz,txt=(peqIsCut(band.type)?peqTypeName(band.type)+' · ':'')+(hz>=1000?Number((hz/1000).toFixed(2))+' kHz':Math.round(hz)+' Hz');if(l.textContent!==txt){l.textContent=txt;c.setAttribute('aria-label',txt)}}}
  }
  function edit(id,value){
@@ -17358,6 +17358,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  types.onchange=()=>{edit('type',types.value);saveStudioProfile()};
  const bounds=(w,h)=>({l:w>550?40:32,r:w-(w>550?37:32),t:15,b:h-26});
  const posX=(hz,g)=>g.l+Math.log(clamp(hz,20,20000)/20)/Math.log(1000)*(g.r-g.l),posY=(v,g)=>g.t+(12-clamp(v,-12,12))/24*(g.b-g.t);
+ // One coordinate model for drawing, hit-testing and dragging the ten independent filter handles.
+ const peqHandle=(i,g)=>{const b=effectiveParamBand(i);return{x:posX(b.hz,g),y:posY(peqIsCut(b.type)?-3:values[i],g),cut:peqIsCut(b.type)}};
+ function peqHit(p,radius){let hit=-1,best=Infinity;for(let i=0;i<freqs.length;i++){const h=peqHandle(i,p.g),d=Math.hypot(p.x-h.x,p.y-h.y);if(d<=radius&&(d<best-.75||(Math.abs(d-best)<=.75&&i===selected))){hit=i;best=d}}return hit}
  const response=new Float32Array(180),mag=new Float32Array(180),phase=new Float32Array(180),hzs=Float32Array.from({length:180},(_,i)=>20*Math.pow(1000,i/179));
  let peqEnvLast=-Infinity;const peqEnvLevels=[-1,-1,-1],peqStripLevels=[-1,-1,-1];
  const peqEnvBandKnobs=Array.from($('bands').querySelectorAll('.knob'));
@@ -17444,8 +17447,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  // V106 · a continuous light field clipped to the measured response, without stepped contours.
  peqPaintResponseGlow(x,g);x.restore();
  trace();x.lineJoin='round';x.lineCap='round';x.strokeStyle='rgba(40,150,255,.18)';x.lineWidth=3.5;x.shadowColor='#36a9f5';x.shadowBlur=8;x.stroke();x.strokeStyle='#e7faff';x.lineWidth=1.65;x.shadowBlur=3;x.stroke();x.restore();
- // Draw the selected point last; hit testing and coordinates stay unchanged.
- for(const i of [...freqs.keys()].filter(i=>i!==selected).concat(selected)){const b=effectiveParamBand(i),xx=posX(b.hz,g),yy=posY(peqIsCut(b.type)?-3:values[i],g),active=i===selected,rr=active?8:5.3;x.save();
+ // Draw the selected handle last; the summed response is not a handle position.
+ for(const i of [...freqs.keys()].filter(i=>i!==selected).concat(selected)){const h=peqHandle(i,g),xx=h.x,yy=h.y,active=i===selected,rr=active?8:5.3;x.save();
  if(active){const halo=x.createRadialGradient(xx,yy,2,xx,yy,27);halo.addColorStop(0,'rgba(88,225,255,.64)');halo.addColorStop(.45,'rgba(32,158,255,.29)');halo.addColorStop(1,'rgba(25,142,255,0)');x.fillStyle=halo;x.fillRect(xx-27,yy-27,54,54);
  if(yy<g.b){const beam=x.createLinearGradient(0,yy,0,g.b);beam.addColorStop(0,'rgba(150,240,255,.85)');beam.addColorStop(.24,'rgba(35,155,255,.46)');beam.addColorStop(1,'rgba(35,155,255,0)');x.save();x.beginPath();x.rect(g.l,g.t,g.r-g.l,g.b-g.t);x.clip();x.fillStyle=beam;x.globalAlpha=.49;x.fillRect(xx-4.5,yy,9,g.b-yy);x.globalAlpha=1;x.fillRect(xx-.8,yy,1.6,g.b-yy);x.restore()}
  for(const [rad,alpha] of [[12,.53],[18,.25],[25,.11]]){x.beginPath();x.arc(xx,yy,rad,0,Math.PI*2);x.strokeStyle='rgba(75,197,255,'+alpha+')';x.lineWidth=.8;x.stroke()}}
@@ -17454,11 +17457,32 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  if(response.some(v=>Math.abs(v)>12)){x.fillStyle='#e6c6a3';x.textAlign='left';x.fillText('АЧХ за пределами ±12 dB',g.l+3,g.t+10)}
  }
  function point(e){const r=plot.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top,g:bounds(r.width,r.height)}}
- plot.addEventListener('pointerdown',e=>{if(mode!=='parametric'||locked())return;const p=point(e);let hit=-1,dist=Infinity;for(let i=0;i<freqs.length;i++){const b=effectiveParamBand(i),d=Math.hypot(p.x-posX(b.hz,p.g),p.y-posY(peqIsCut(b.type)?-3:values[i],p.g));if(d<dist){dist=d;hit=i}}if(dist>20)return;selected=hit;pointer=e.pointerId;plot.setPointerCapture(pointer);e.preventDefault();sync();paint(lastData)});
- plot.addEventListener('pointermove',e=>{if(pointer!==e.pointerId||locked())return;const p=point(e);paramBands[selected].hz=clamp(Math.round(20*Math.pow(1000,clamp((p.x-p.g.l)/(p.g.r-p.g.l),0,1))),20,Math.min(20000,ac?ac.sampleRate*.45:20000));edit('gain',12-24*clamp((p.y-p.g.t)/(p.g.b-p.g.t),0,1))});
- for(const event of ['pointerup','pointercancel','lostpointercapture'])plot.addEventListener(event,e=>{if(pointer===e.pointerId){pointer=null;saveStudioProfile()}});
- plot.addEventListener('wheel',e=>{if(mode!=='parametric'||locked()||paramBands[selected].type!=='peaking')return;const p=point(e),b=effectiveParamBand(selected);if(Math.hypot(p.x-posX(b.hz,p.g),p.y-posY(values[selected],p.g))>22)return;e.preventDefault();edit('q',b.q*Math.exp(-e.deltaY*.002));saveStudioProfile()},{passive:false});
- function setMode(m,b){mode=m;waterRows=[];tabs.querySelectorAll('[data-mode]').forEach(n=>n.setAttribute('aria-pressed',String(n===b)));$('modeNote').textContent=modeNotes[m];panel.classList.add('sv-peq-active');title.hidden=false;if(headerLabel)headerLabel.textContent='Параметрический EQ';toolbar.hidden=false;editor.hidden=bandRow.hidden=m!=='parametric';sync();if(m==='parametric'||m==='analysis')paint(lastData);else paintScope(null)}
+ function finishPeqDrag(id){if(!pointer||pointer.id!==id)return;const changed=pointer.changed;pointer=null;if(plot.hasPointerCapture?.(id))plot.releasePointerCapture(id);if(changed)saveStudioProfile()}
+ plot.addEventListener('pointerdown',e=>{
+  if(mode!=='parametric'||locked()||pointer||e.isPrimary===false||e.button!==0)return;
+  const p=point(e),hit=peqHit(p,e.pointerType==='touch'?24:16);if(hit<0)return;
+  selected=hit;const h=peqHandle(hit,p.g);
+  pointer={id:e.pointerId,band:hit,startX:p.x,startY:p.y,offsetX:p.x-h.x,offsetY:p.y-h.y,changed:false};
+  plot.setPointerCapture(e.pointerId);e.preventDefault();sync();paint(lastData)
+ });
+ plot.addEventListener('pointermove',e=>{
+  if(!pointer||pointer.id!==e.pointerId)return;
+  if(mode!=='parametric'||locked()){finishPeqDrag(e.pointerId);return}
+  const p=point(e),d=pointer;if(!d.changed&&Math.hypot(p.x-d.startX,p.y-d.startY)<2)return;
+  if(!(p.g.r>p.g.l&&p.g.b>p.g.t))return;
+  const i=d.band,band=paramBands[i],nx=p.x-d.offsetX,ny=p.y-d.offsetY;
+  const hz=clamp(Math.round(20*Math.pow(1000,clamp((nx-p.g.l)/(p.g.r-p.g.l),0,1))),20,Math.min(20000,ac?ac.sampleRate*.45:20000));
+  const gain=clamp(Math.round((12-24*clamp((ny-p.g.t)/(p.g.b-p.g.t),0,1))*10)/10,-12,12);
+  const cut=peqIsCut(band.type);if(band.hz===hz&&(cut||values[i]===gain))return;
+  selected=i;band.hz=hz;if(!cut)values[i]=gain;d.changed=true;
+  apply();controls.find(c=>c.id==='eq'+i)?.sync(true);paint(lastData);
+ });
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])plot.addEventListener(event,e=>finishPeqDrag(e.pointerId));
+ plot.addEventListener('wheel',e=>{
+  if(mode!=='parametric'||locked()||pointer)return;const p=point(e),hit=peqHit(p,20);if(hit<0||paramBands[hit].type!=='peaking')return;
+  e.preventDefault();selected=hit;const scale=e.deltaMode===1?16:e.deltaMode===2?120:1;edit('q',paramBands[hit].q*Math.exp(-clamp(e.deltaY*scale,-200,200)*.002));saveStudioProfile()
+ },{passive:false});
+ function setMode(m,b){if(pointer)finishPeqDrag(pointer.id);mode=m;waterRows=[];tabs.querySelectorAll('[data-mode]').forEach(n=>n.setAttribute('aria-pressed',String(n===b)));$('modeNote').textContent=modeNotes[m];panel.classList.add('sv-peq-active');title.hidden=false;if(headerLabel)headerLabel.textContent='Параметрический EQ';toolbar.hidden=false;editor.hidden=bandRow.hidden=m!=='parametric';sync();if(m==='parametric'||m==='analysis')paint(lastData);else paintScope(null)}
  const analysisTab=document.createElement('button');analysisTab.type='button';analysisTab.dataset.mode='analysis';analysisTab.textContent='Анализ';modeNotes.analysis='Анализ цифрового выхода: пиковый уровень, RMS и корреляция стереоканалов.';tabs.prepend(tab,analysisTab);const glyphs={analysis:'<path d="M2 12h4l3-7 4 14 4-7h5"/>',parametric:'<path d="M5 3v18m7-18v18m7-18v18M2 8h6m1 8h6m1-10h6"/>',spectrum:'<path d="M3 19v-5m4 5V8m5 11V3m5 16v-8m4 8v-4"/>',wave:'<path d="M2 12h3c3 0 3-8 7-8s4 16 7 16 3-8 3-8"/>',waterfall:'<path d="m3 8 9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5"/>',stereo:'<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>'};tabs.querySelectorAll('[data-mode]').forEach(b=>{b.insertAdjacentHTML('afterbegin','<svg class="sv-peq-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+glyphs[b.dataset.mode]+'</svg>');b.onclick=()=>setMode(b.dataset.mode,b)});
  const style=document.createElement('style');style.textContent=`
  :host .sv-peq-toolbar[hidden],:host .sv-peq-editor[hidden]{display:none!important}
