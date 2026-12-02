@@ -2,14 +2,14 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SEYVEO · Signature 3D R1</title>
+<title>SEYVEO · Signature 3D R2</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f0f8f6;background:#142e33}
 body{min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#426b70 0%,#284b52 55%,#142e33 100%);overflow-x:hidden}
-main{width:min(100%,780px);padding:16px;display:grid;justify-items:center;gap:12px}
+main{width:min(100vw,780px);min-width:0;padding:16px;display:grid;justify-items:center;grid-template-columns:minmax(0,1fr);gap:12px}
 header{display:flex;align-items:center;justify-content:space-between;width:100%;font-size:12px;letter-spacing:.16em;color:#e3efed}
 header span:last-child{opacity:.65;font-size:10px}
-#stage{width:min(100%,680px,74svh);aspect-ratio:1;position:relative;display:grid;place-items:center;isolation:isolate}
+#stage{width:min(calc(100vw - 32px),680px,70svh);min-width:0;aspect-ratio:1;position:relative;display:grid;place-items:center;isolation:isolate}
 #stage:before,#stage:after{content:"";position:absolute;inset:1.5%;border:1px solid #d5fff51a;border-radius:50%;pointer-events:none;z-index:-1}
 #stage:after{inset:4%}canvas{width:100%;height:100%;display:block;touch-action:pan-y}
 #status{font-size:12px;min-height:1.4em;color:#b8d5d2;text-align:center}
@@ -19,7 +19,7 @@ button:active{transform:scale(.96)}button[aria-pressed=true]{background:#e5fff32
 footer{font-size:10px;letter-spacing:.14em;color:#b7d4d0;text-align:center}
 </style>
 </head>
-<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R1</span></header>
+<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R2</span></header>
 <div id="stage" aria-label="Трёхмерная Сэйви"></div><div id="status" role="status">Загрузка 3D-движка…</div>
 <nav><button id="breath" disabled>Дыхание</button><button id="rotate" disabled aria-pressed="false">Показать объём</button><button id="reset" disabled>Сброс</button></nav>
 <footer>THE INTELLIGENCE OF SOUND</footer></main>
@@ -55,7 +55,7 @@ try {
  const wings=components.sort((a,b)=>b.count-a.count).slice(0,2);
  if(wings.length!==2||wings[1].count<500)throw Error('Не удалось выделить два серебряных лепестка');
  const mobile=matchMedia('(pointer:coarse)').matches;
- const segments=mobile?42:64,rowStep=mobile?4:3;
+ const segments=mobile?48:72,rowStep=mobile?4:3;
  // Recover the left/right boundaries of each horizontal cross-section.
  // Each of the approved three silhouettes is a single strip on every row.
  function sectionRows(part){
@@ -100,9 +100,12 @@ try {
   let x=(p[0]-sphereX)/rx,y=-(p[1]-sphereY)/ry;
   const radial=Math.hypot(x,y),taper=smooth((1-radial)/.15);
   x+=nx*offset*taper;y-=ny*offset*taper;
-  const len=Math.hypot(x,y),limit=radius-.0006;
+  // Project to a single unit sphere first. Scale along its radial normal
+  // for every depth layer, so back and side vertices never collapse at
+  // the outer rim and the closing surfaces cannot fold over each other.
+  const len=Math.hypot(x,y),limit=.9995;
   if(len>limit){x*=limit/len;y*=limit/len}
-  return [x,y,Math.sqrt(Math.max(.000001,radius*radius-x*x-y*y))];
+  return [x*radius,y*radius,Math.sqrt(Math.max(.000001,1-x*x-y*y))*radius];
  }
  // Each part is a closed mesh: front curved shell, back curved shell and
  // seven cross-sections of a rounded sidewall. Shared vertices give continuous
@@ -132,7 +135,7 @@ try {
    for(const p of points)out.push(...projected(p,.932));
    for(let step=1;step<steps;step++){
     const t=step/steps,radius=1-.068*smooth(t);
-    const offset=.025*Math.sin(Math.PI*t);
+    const offset=.014*Math.sin(Math.PI*t);
     for(let j=0;j<L;j++){
      const p=points[ring[j]],a=points[ring[(j+L-2)%L]],b=points[ring[(j+2)%L]];
      const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1;
@@ -142,9 +145,20 @@ try {
    return new Float32Array(out);
   }
   const geometry=new T.BufferGeometry();
-  geometry.setAttribute('position',new T.BufferAttribute(positions(0),3));geometry.setIndex(indices);geometry.computeVertexNormals();
+  // Blend analytic sphere normals across the front surface; keep true
+  // computed mesh normals on the rounded wall and its transition.
+  function surfaceNormals(geo){
+   geo.computeVertexNormals();const pos=geo.attributes.position,normal=geo.attributes.normal;
+   for(let i=0;i<H;i++)for(let j=0;j<cols;j++){
+    const k=i*cols+j,w=smooth(Math.min(i,H-1-i,j,cols-1-j)/3);
+    const px=pos.getX(k),py=pos.getY(k),pz=pos.getZ(k),len=Math.hypot(px,py,pz)||1;
+    const x=normal.getX(k)*(1-w)+px/len*w,y=normal.getY(k)*(1-w)+py/len*w,z=normal.getZ(k)*(1-w)+pz/len*w;
+    const q=Math.hypot(x,y,z)||1;normal.setXYZ(k,x/q,y/q,z/q);
+   }
+  }
+  geometry.setAttribute('position',new T.BufferAttribute(positions(0),3));geometry.setIndex(indices);surfaceNormals(geometry);
   if(part){
-   const target=new T.BufferGeometry();target.setAttribute('position',new T.BufferAttribute(positions(1),3));target.setIndex(indices);target.computeVertexNormals();
+   const target=new T.BufferGeometry();target.setAttribute('position',new T.BufferAttribute(positions(1),3));target.setIndex(indices);surfaceNormals(target);
    geometry.morphAttributes.position=[target.attributes.position];
    geometry.morphAttributes.normal=[target.attributes.normal];
   }
@@ -157,25 +171,25 @@ try {
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1.105,1.105,1.105,-1.105,.1,20);camera.position.set(0,0,6);camera.lookAt(0,0,0);
  // Linear high-dynamic-range studio lighting baked into the reflection map.
  // The canvas itself is currently SDR; HDR display output is a later step.
- const studio=new T.Scene();studio.background=new T.Color().setRGB(.12,.16,.17);
+ const studio=new T.Scene();studio.background=new T.Color().setRGB(.34,.38,.40);
  function softbox(pos,w,h,rgb){
   const mat=new T.MeshBasicMaterial({color:new T.Color().setRGB(...rgb),side:T.DoubleSide});
   const m=new T.Mesh(new T.PlaneGeometry(w,h),mat);m.position.set(...pos);m.lookAt(0,0,0);studio.add(m);
  }
- softbox([-3,4,5],4,5,[4.4,4.7,4.8]);softbox([4,1,3],2.5,4,[2.1,2.4,2.5]);
- softbox([-2,-4,4],3,2,[2.3,2.1,1.9]);softbox([0,5,-2],4,2,[1.1,1.5,1.6]);
- const pmrem=new T.PMREMGenerator(renderer);const env=pmrem.fromScene(studio,.04);
+ softbox([-3,4,5],6,7,[3.2,3.3,3.4]);softbox([4,1,3],4,5,[1.45,1.55,1.60]);
+ softbox([-2,-4,4],5,4,[1.65,1.55,1.45]);softbox([0,5,-2],5,4,[1.1,1.25,1.3]);
+ const pmrem=new T.PMREMGenerator(renderer);const env=pmrem.fromScene(studio,.12);
  scene.environment=env.texture;pmrem.dispose();
  studio.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}});
  const group=new T.Group();scene.add(group);
- const silver=new T.MeshPhysicalMaterial({color:0xcdd4da,metalness:.93,roughness:.31,clearcoat:.22,clearcoatRoughness:.24,envMapIntensity:1.05,side:T.DoubleSide});
- const jade=new T.MeshPhysicalMaterial({color:0x23675f,metalness:.48,roughness:.31,clearcoat:.32,clearcoatRoughness:.22,envMapIntensity:1.12,side:T.DoubleSide});
+ const silver=new T.MeshPhysicalMaterial({color:0xd9dfe2,metalness:.82,roughness:.40,clearcoat:.14,clearcoatRoughness:.35,envMapIntensity:1.05,side:T.DoubleSide});
+ const jade=new T.MeshPhysicalMaterial({color:0x225d55,metalness:.40,roughness:.39,clearcoat:.20,clearcoatRoughness:.32,envMapIntensity:1.04,side:T.DoubleSide});
  const glass=new T.MeshPhysicalMaterial({color:0xa6d8cc,metalness:0,roughness:.29,transmission:.22,thickness:.25,ior:1.43,clearcoat:.35,clearcoatRoughness:.25,envMapIntensity:.8,emissive:0x124b41,emissiveIntensity:.065});
  const inner=new T.Mesh(new T.SphereGeometry(.966, mobile?64:112,mobile?40:72),glass);inner.name='Recessed frosted glass sphere';group.add(inner);
  const shells=[0,1,2].map(part=>{const mesh=new T.Mesh(build(part),part?silver:jade);mesh.name=part?'Platinum petal '+part:'Stationary jade S';group.add(mesh);return mesh});
  const fill=new T.HemisphereLight(0xe4faf7,0x263e42,.55);scene.add(fill);
  function light(color,intensity,x,y,z){const l=new T.DirectionalLight(color,intensity);l.position.set(x,y,z);scene.add(l)}
- light(0xfffcf6,2.0,-3,4,5);light(0xc9f9ee,.7,3,1,4);
+ light(0xfffcf6,1.25,-3,4,5);light(0xc9f9ee,.45,3,1,4);
  let breathStart=-1,rotating=false,angle=0,last=0,fps=0,lastStatus=0,scale=1,slow=0,fast=0;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  function resize(){
@@ -203,7 +217,7 @@ try {
    if(fps<42){slow++;fast=0}else if(fps>56){fast++;slow=0}else{slow=fast=0}
    if(slow>=3&&scale>.66){scale=Math.max(.65,scale-.15);resize();slow=0}
    if(fast>=8&&scale<1){scale=Math.min(1,scale+.1);resize();fast=0}
-   status.textContent='WebGL · '+Math.round(fps)+' FPS · '+renderer.domElement.width+' px · SDR';
+   status.textContent='R2 · WebGL · '+Math.round(fps)+' FPS · '+renderer.domElement.width+' px · SDR';
    lastStatus=t;
   }
  }
