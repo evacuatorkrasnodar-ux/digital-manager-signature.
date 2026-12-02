@@ -1,4 +1,4 @@
-/* SEYVEO Signature V294 — rounded optical bevel with graded material shading. */
+/* SEYVEO Signature V295 — independent material extension and smooth sculpted seams. */
 (()=>{
 'use strict';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -55,7 +55,7 @@ let signatureGlassOptics=null,signaturePolishedPetals=null;
 const signatureInnerSphere=new Path2D();
 signatureInnerSphere.ellipse(611,630,394,402,0,0,Math.PI*2);
 let signatureRecessWall=null,signaturePressMesh=null;
-let signatureVectorEdges=[[],[],[]],signatureVectorKnots=[[],[],[]],signatureMaterialMasks=null,signatureMaterialTexture=null;
+let signatureVectorEdges=[[],[],[]],signatureVectorKnots=[[],[],[]],signatureMaterialMasks=null,signatureMaterialTexture=null,signaturePartTextures=null;
 // The raster provides color only. Native paths own the visible material coverage.
 // Trace the exact source coverage once. The curve is rendered by the native canvas
 // at display resolution, rather than enlarging the bitmap's already soft seam.
@@ -112,7 +112,7 @@ function signatureTraceEdges(input,size,mesh){
   // Catmull-Rom spline supplies continuous tangent directions at every knot.
   // Keep the displacement local to preserve the approved shape and tips.
   const sub=loop.map(k=>fit(...coord(k)));
-  const count=Math.max(8,Math.ceil(loop.length/7)),radius=6;
+  const count=Math.max(8,Math.ceil(loop.length/10)),radius=10;
   for(let i=0;i<count;i++){
    const k=Math.floor(i*loop.length/count);let x=0,y=0,w=0;
    for(let j=-radius;j<=radius;j++){const v=sub[(k+j+loop.length)%loop.length],weight=radius+1-Math.abs(j);x+=v[0]*weight;y+=v[1]*weight;w+=weight}
@@ -140,6 +140,44 @@ function signatureVectorMaterial(input,size,nearest){
  g.putImageData(image,0,0);
  signatureMaterialTexture=c;
  signatureMaterialMasks={all,masks,split:signatureVectorEdges.every(paths=>paths.length>0)};
+ if(signatureMaterialMasks.split&&signaturePressMesh)signaturePartTextures=signatureExtendParts(input,size,signaturePressMesh);
+}
+// Extend each material independently. A silver face must never pick up
+// jade pixels when its contour expands into glass (or the reverse).
+function signatureExtendParts(input,size,mesh){
+ const count=size*size,diag=Math.SQRT2;
+ const textures=[];
+ for(let part=0;part<3;part++){
+  const distance=new Float32Array(count),nearest=new Int32Array(count);
+  const wing=part?mesh.wings[part-1].id:0;
+  let seeds=0;
+  for(let i=0;i<count;i++){
+   const p=i*4;
+   const own=input[p+3]===255&&(part?mesh.labels[i]===wing:input[p+1]-input[p]>20);
+   distance[i]=own?0:1e6;nearest[i]=own?i:-1;if(own)seeds++;
+  }
+  if(!seeds)return null;
+  const relax=(i,j,c)=>{const d=distance[j]+c;if(d<distance[i]){distance[i]=d;nearest[i]=nearest[j]}};
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+   const i=y*size+x;
+   if(x)relax(i,i-1,1);
+   if(y){relax(i,i-size,1);if(x)relax(i,i-size-1,diag);if(x<size-1)relax(i,i-size+1,diag)}
+  }
+  for(let y=size-1;y>=0;y--)for(let x=size-1;x>=0;x--){
+   const i=y*size+x;
+   if(x<size-1)relax(i,i+1,1);
+   if(y<size-1){relax(i,i+size,1);if(x)relax(i,i+size-1,diag);if(x<size-1)relax(i,i+size+1,diag)}
+  }
+  const c=document.createElement('canvas');c.width=c.height=size;
+  const g=c.getContext('2d'),img=g.createImageData(size,size),out=img.data;
+  for(let i=0;i<count;i++){
+   if(nearest[i]<0)continue;
+   const p=i*4,q=nearest[i]*4;
+   out[p]=input[q];out[p+1]=input[q+1];out[p+2]=input[q+2];out[p+3]=255;
+  }
+  g.putImageData(img,0,0);textures.push(c);
+ }
+ return textures;
 }
 function signaturePaintVectorMaterial(x,part=-1){
  if(!signatureMaterialMasks||!signatureMaterialTexture)return false;
@@ -206,16 +244,18 @@ function signatureMorphFaces(level){
  const split=signatureMaterialMasks.split&&signaturePressMesh;
  const moving=split&&level>.001;
  if(!moving&&signatureIdleFaces)return signatureIdleFaces;
- const face=new Path2D(),bevel=new Path2D(),rounds=Array.from({length:6},()=>new Path2D());
+ const face=new Path2D(),bevel=new Path2D(),parts=[];
  for(let k=0;k<3;k++){
+  const top=new Path2D(),side=new Path2D(),rounds=Array.from({length:5},()=>new Path2D());
   for(const pts of signatureVectorKnots[k]){
    const knots=moving&&k>0?pts.map(p=>signatureMorphPoint(p,signaturePressMesh.wings[k-1],level)):pts;
-   face.addPath(signatureCurve(knots));
-   bevel.addPath(signatureCurve(signatureBevelKnots(knots)));
+   top.addPath(signatureCurve(knots));
+   side.addPath(signatureCurve(signatureBevelKnots(knots)));
    for(let j=0;j<rounds.length;j++)rounds[j].addPath(signatureCurve(signatureBevelKnots(knots,(rounds.length-j)/(rounds.length+1))));
   }
+  face.addPath(top);bevel.addPath(side);parts.push({top,side,rounds,k});
  }
- const result={face,bevel,rounds};
+ const result={face,bevel,parts};
  if(!moving)signatureIdleFaces=result;
  return result;
 }
@@ -225,7 +265,7 @@ signatureRimMask.ellipse(611,630,385,393,0,0,Math.PI*2);
 function signaturePaintMorph(x,level,wall){
  const faces=signatureMorphFaces(level);
  if(!faces||!signatureMaterialTexture)return false;
- const {face,bevel,rounds}=faces;
+ const {bevel,parts}=faces;
  x.save();x.clip(signatureRimMask,'evenodd');x.drawImage(wall,200,215);x.restore();
  // Contact shadow under the raised metal, not a stroke on the glass.
  x.save();
@@ -235,30 +275,30 @@ function signaturePaintMorph(x,level,wall){
  x.fillStyle='rgba(24,56,51,.13)';
  x.fill(bevel,'nonzero');
  x.restore();
- // The bevel is a filled extension of the metal's own material. The top
- // face covers its interior; only the narrow, shaded cut surface remains.
- x.save();x.clip(bevel,'nonzero');
- x.drawImage(signatureMaterialTexture,200,215);
- // Gradual cross-section: darker recessed foot, progressively brighter
- // curved shoulder. Every band follows the same spline, no offset stroke.
- const shade=x.createLinearGradient(360,270,850,985);
- shade.addColorStop(0,'rgba(24,52,48,.10)');
- shade.addColorStop(.45,'rgba(18,44,40,.22)');
- shade.addColorStop(1,'rgba(12,34,32,.30)');
- x.fillStyle=shade;x.fillRect(200,215,830,830);
- for(let j=0;j<rounds.length;j++){
-  const t=(j+1)/rounds.length;
-  const light=x.createLinearGradient(330,260,850,980);
-  const a=.028+.035*Math.sin(t*Math.PI*.85);
-  light.addColorStop(0,'rgba(255,255,255,'+(a*1.35)+')');
-  light.addColorStop(.48,'rgba(240,255,249,'+a+')');
-  light.addColorStop(1,'rgba(204,231,223,'+(a*.55)+')');
-  x.fillStyle=light;x.fill(rounds[j],'nonzero');
+ // Paint each sidewall with its own continuous material. Keep the bevel
+ // a restrained, shaded surface rather than a bright stripe on the jade S.
+ for(const {side,rounds,k} of parts){
+  const texture=signaturePartTextures?.[k]||signatureMaterialTexture;
+  x.save();x.clip(side,'nonzero');x.drawImage(texture,200,215);
+  const shade=x.createLinearGradient(360,270,850,985);
+  shade.addColorStop(0,'rgba(24,52,48,.09)');
+  shade.addColorStop(.45,'rgba(18,44,40,.22)');
+  shade.addColorStop(1,'rgba(12,34,32,.32)');
+  x.fillStyle=shade;x.fillRect(200,215,830,830);
+  for(let j=0;j<rounds.length;j++){
+   const t=(j+1)/rounds.length,a=(k===0?.012:.020)+(k===0?.010:.026)*Math.sin(t*Math.PI*.85);
+   const light=x.createLinearGradient(330,260,850,980);
+   light.addColorStop(0,'rgba(255,255,255,'+(a*1.35)+')');
+   light.addColorStop(.48,'rgba(240,255,249,'+a+')');
+   light.addColorStop(1,'rgba(204,231,223,'+(a*.55)+')');
+   x.fillStyle=light;x.fill(rounds[j],'nonzero');
+  }
+  x.restore();
  }
- x.restore();
- x.save();x.clip(face,'nonzero');
- x.drawImage(signatureMaterialTexture,200,215);
- x.restore();return true;
+ for(const {top,k} of parts){
+  x.save();x.clip(top,'nonzero');x.drawImage(signaturePartTextures?.[k]||signatureMaterialTexture,200,215);x.restore();
+ }
+ return true;
 }
 function signatureGlassSurface(){
  if(signatureGlassOptics)return signatureGlassOptics;
@@ -711,7 +751,7 @@ function tick(t){
   const ctx=qualityContext(c);if(!ctx)continue;
   ctx.clearRect(0,0,size,size);
   if(!paint(ctx,size/2,size/2,size*252/512,scene))continue;
-  c.dataset.signaturePainted='1';c.dataset.signaturePixelSize=String(size);c.dataset.signatureBuild='294';
+  c.dataset.signaturePainted='1';c.dataset.signaturePixelSize=String(size);c.dataset.signatureBuild='295';
   if(['home','player'].includes(c.dataset.seyveoSignature))hdrPaint(c);
  }
  const cost=performance.now()-begin;renderCost=renderCost?renderCost*.9+cost*.1:cost;
