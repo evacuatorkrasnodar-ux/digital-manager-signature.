@@ -11317,9 +11317,17 @@ let silverMatterTime=0,silverMatterEnergy=0,silverMatterPhase=0;
 // Five independent post-DSP frequency bands. The motion table is shared by particles and their luminous folds.
 const silverLiveRanges=[[2000,8000],[300,2000],[100,300],[8000,20000],[20,100]];
 const silverLiveLevel=new Float32Array(5);
+// V256: actual assistant speech events drive a separate, gently eased light envelope.
+let signatureVoiceLevel=0;
+function signatureVoiceUpdate(dt){
+ const nativeSpeaking=!!(window.speechSynthesis?.speaking&&!window.speechSynthesis?.paused);
+ const target=voiceSpeaking||nativeSpeaking?1:0;
+ signatureVoiceLevel+=(target-signatureVoiceLevel)*(1-Math.exp(-dt/(target?160:440)));
+ if(signatureVoiceLevel<.002&&!target)signatureVoiceLevel=0;
+}
 function silverLiveUpdate(data,dt,reduced){
  const step=ac&&analyser?ac.sampleRate/analyser.fftSize:0;
- const audible=!!(data?.f&&step>0&&Math.max(data.lp||0,data.rp||0)>.0005&&!reduced);
+ const audible=!!(data?.f&&step>0&&Math.max(data.lp||0,data.rp||0)>.0005);
  for(let band=0;band<5;band++){
   let target=0;
   if(audible){
@@ -11328,7 +11336,7 @@ function silverLiveUpdate(data,dt,reduced){
    for(let k=first;k<=last;k++){const v=data.f[k];if(Number.isFinite(v)){peak=Math.max(peak,v);power+=Math.pow(10,v/10);count++}}
    if(count){const mean=10*Math.log10(Math.max(1e-12,power/count));target=Math.pow(clamp((.72*peak+.28*mean+88)/70,0,1),.85)}
   }
-  silverLiveLevel[band]=reduced?0:silverLiveLevel[band]+(target-silverLiveLevel[band])*(1-Math.exp(-dt/(target>silverLiveLevel[band]?58:270)));
+  silverLiveLevel[band]+= (target-silverLiveLevel[band])*(1-Math.exp(-dt/(target>silverLiveLevel[band]?75:320)));
  }
 }
 // V238: original approved artwork, with independently lit frosted glass below its true cutouts.
@@ -11559,19 +11567,31 @@ function paintLogoOrb(x,cx,cy,r,phase,energy,reduced){
  x.clip(signatureSilhouette);
  x.drawImage(signatureGlassSurface(),200,215);
  x.save();x.clip(signatureInnerSphere);
+ const voice=signatureVoiceLevel;
+ // Soft white-mint light under the entire shell, including both glass apertures.
+ if(voice>.003){
+  const v=voice*(reduced ? .72 : (.78+.22*Math.sin(phase*3)));
+  x.fillStyle='rgba(232,255,246,'+(.32*v)+')';
+  x.fillRect(200,215,830,830);
+  const a=x.createRadialGradient(510,410,40,611,630,435);
+  a.addColorStop(0,'rgba(255,255,253,'+(.40*v)+')');
+  a.addColorStop(.5,'rgba(231,255,246,'+(.22*v)+')');
+  a.addColorStop(1,'rgba(181,241,222,'+(.06*v)+')');
+  x.fillStyle=a;x.fillRect(200,215,830,830);
+ }
  for(let j=0;j<2;j++){
   const track=signatureLightTracks[j];
-  if(!reduced)for(let k=0;k<5;k++){
-   const amp=clamp(silverLiveLevel[k]||0,0,1);
+  for(let k=0;k<5;k++){
+   const amp=clamp(silverLiveLevel[k]||0,0,1)*(1-.68*voice);
    if(amp<.008)continue;
-   const t=(phase/(Math.PI*2)+k*.2+j*.13)%1;
+   const t=reduced?(k+.5)/5:(phase/(Math.PI*2)+k*.2+j*.13)%1;
    const [px,py]=signatureLightAt(track,t);
-   // Broad soft light, no hot spots or moving light when the music is silent.
-   const rr=82+amp*54,fade=Math.sin(Math.PI*t)*amp*Math.min(1,t*12,(1-t)*12),glow=x.createRadialGradient(px,py,0,px,py,rr);
-   glow.addColorStop(0,'rgba(250,255,252,'+(.43*fade)+')');
-   glow.addColorStop(.25,'rgba(243,255,250,'+(.34*fade)+')');
-   glow.addColorStop(.52,'rgba(219,253,239,'+(.19*fade)+')');
-   glow.addColorStop(.78,'rgba(166,238,215,'+(.055*fade)+')');
+   // Real post-DSP frequency bands drive broad, diffused internal light.
+   const rr=88+amp*52,fade=Math.sin(Math.PI*t)*amp*Math.min(1,t*12,(1-t)*12),glow=x.createRadialGradient(px,py,0,px,py,rr);
+   glow.addColorStop(0,'rgba(250,255,252,'+(.57*fade)+')');
+   glow.addColorStop(.25,'rgba(243,255,250,'+(.42*fade)+')');
+   glow.addColorStop(.52,'rgba(219,253,239,'+(.23*fade)+')');
+   glow.addColorStop(.78,'rgba(166,238,215,'+(.065*fade)+')');
    glow.addColorStop(1,'rgba(166,238,215,0)');
    x.fillStyle=glow;x.fillRect(px-rr,py-rr,rr*2,rr*2);
   }
@@ -11701,6 +11721,7 @@ function paintOrb(data,t){
  if(!reduced){silverMatterPhase=(silverMatterPhase+dt*(.00078+silverMatterEnergy*.00070))%(Math.PI*2)}
  const phase=reduced?0:silverMatterPhase,energy=silverMatterEnergy;
  silverLiveUpdate(data,dt,reduced);
+ signatureVoiceUpdate(dt);
  paintLabMusicRings(x,cx,cy,r,energy);
  paintLogoOrb(x,cx,cy,r,phase,energy,reduced);
 }
@@ -18191,9 +18212,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v255';
- document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v255';
- labBrand.title='Sound Lab · V255 · Original SEYVEO';
+ labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v256';
+ document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v256';
+ labBrand.title='Sound Lab · V256 · Original SEYVEO';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
