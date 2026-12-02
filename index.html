@@ -11335,7 +11335,7 @@ function silverUpdateAudio(data,dt,reduced){
    if(count){const mean=10*Math.log10(Math.max(1e-12,power/count)),level=.72*peak+.28*mean;target=Math.pow(clamp((level+90)/72,0,1),.85)}
   }
   silverBandPulse[b]=reduced?0:silverBandPulse[b]+(Math.max(0,target-silverBandEnergy[b])*2.4-silverBandPulse[b])*(1-Math.exp(-dt/65));
-  silverBandEnergy[b]=reduced?0:silverBandEnergy[b]+(target-silverBandEnergy[b])*(1-Math.exp(-dt/(target>silverBandEnergy[b]?42+b*4:170+b*25)));
+  silverBandEnergy[b]=reduced?0:silverBandEnergy[b]+(target-silverBandEnergy[b])*(1-Math.exp(-dt/(target>silverBandEnergy[b]?46+b*4:205+b*25)));
   if(!reduced)silverBandPhase[b]=(silverBandPhase[b]+dt*silverBandSpeed[b]*(.22+.78*silverBandEnergy[b]))%(Math.PI*2);
  }
 }
@@ -11382,7 +11382,7 @@ function silverBuildWaveTable(phase){
   const u=-1+2*j/256,env=Math.sqrt(Math.max(0,1-u*u)),taper=Math.sin((u+1)*Math.PI/2);
   for(let b=0;b<5;b++)base[b]=b===4?silverBaseBottom(u):silverCurve(u,b);
   // Shared motion makes the whole matter visibly breathe while individual waves retain their own rhythm.
-  const common=.105*sharedEnergy*Math.sin(silverBandPhase[2]+u*2.5)*taper;
+  const common=.105*sharedEnergy*(.82*Math.sin(silverBandPhase[2]+u*2.5)+.18*Math.sin(silverBandPhase[4]+u*1.6))*taper;
   for(let pos=0;pos<5;pos++){
    const b=silverWaveOrder[pos],e=silverBandEnergy[b],pulse=clamp(silverBandPulse[b],0,1);
    const idle=Math.sin(phase+u*3.1+b*.8)*(b===4?.006:.012);
@@ -11391,7 +11391,8 @@ function silverBuildWaveTable(phase){
    if(pos>0)gap=Math.min(gap,Math.abs(base[b]-base[silverWaveOrder[pos-1]]));
    if(pos<4)gap=Math.min(gap,Math.abs(base[b]-base[silverWaveOrder[pos+1]]));
    // Adjacent waves keep their existing ordering; displacement vanishes at the shell's sides.
-   const individual=clamp(idle+(swing+(b===4?-.07*e:0))*taper,-.43*gap,.43*gap);
+   const motion=idle+(swing+(b===4?-.07*e:0))*taper,limit=.43*gap,knee=.78*limit,over=Math.abs(motion)-knee;
+   const individual=limit<=1e-8?0:over<=0?motion:Math.sign(motion)*(knee+(limit-knee)*(1-Math.exp(-over/(limit-knee))));
    silverWaveTable[b][j]=env*clamp(base[b]+common+individual,b===4?0:-.92,b===4?.987:.92);
   }
  }
@@ -18145,9 +18146,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v222';
- document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v222';
- labBrand.title='Sound Lab · V222 · Silver Matter Signature';
+ labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v223';
+ document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v223';
+ labBrand.title='Sound Lab · V223 · Silver Matter Signature';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
