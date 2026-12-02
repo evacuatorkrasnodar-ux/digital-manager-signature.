@@ -17113,7 +17113,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    <button type="button" class="action pick" aria-label="Мои автомобили" title="Мои автомобили"><svg viewBox="0 0 24 24"><path d="M3 11l2-5h14l2 5v8h-3v-2H6v2H3zM3 12h18M6 14h2m8 0h2"/></svg><span>Авто</span></button>
    <button type="button" class="action" data-action="rotate" aria-pressed="false" aria-label="Вращение автомобиля на 360 градусов" title="Вращение 360°" disabled><svg viewBox="0 0 24 24"><path d="M20 7a9 9 0 1 0 1 8M20 3v5h-5"/></svg><span>360°</span></button>
    <button class="action" data-action="settings"><svg viewBox="0 0 24 24"><path d="M5 3v6m0 4v8M12 3v11m0 4v3M19 3v4m0 4v10"/><rect x="3" y="9" width="4" height="4" rx="1"/><rect x="10" y="14" width="4" height="4" rx="1"/><rect x="17" y="7" width="4" height="4" rx="1"/></svg><span>Настройки</span></button>
-   <button class="action" data-action="studio"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path d="M10 7L4 21l3-2m7-12 6 14-3-2M7 15q5 4 10 0"/></svg><span>Studio</span></button>
+   <button type="button" class="action" data-action="studio" aria-label="Открыть профессиональную студию" title="Открыть профессиональную студию"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path d="M10 7L4 21l3-2m7-12 6 14-3-2M7 15q5 4 10 0"/></svg><span>Studio</span></button>
    <button class="action" data-action="listen"><svg viewBox="0 0 24 24"><path d="M3 10v4m4-7v10m5-13v16m5-13v10m4-7v4"/></svg><span>Слушать</span></button>
   </div>
  </div>`;
@@ -17377,7 +17377,24 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   openGarageAcousticSection('');garageAcousticMenu.hidden=false;syncAcousticButton();ngSyncAcoustic();
   requestAnimationFrame(()=>{if(!garageAcousticMenu.hidden)garageAcousticMenu.querySelector('.sv-acoustic-menu-row')?.scrollIntoView({block:'nearest',behavior:'auto'})});
  };
- newGarageRoot.querySelector('[data-action=studio]').onclick=()=>selectLabSetting('eq',true);
+ const ngStudioButton=newGarageRoot.querySelector('[data-action=studio]');
+ ngStudioButton.setAttribute('aria-controls',labEQ.id);
+ ngStudioButton.onclick=()=>{
+  closeGlassSelect();
+  if(!garageAcousticMenu.hidden){garageAcousticMenu.hidden=true;openGarageAcousticSection('');syncAcousticButton();ngSyncAcoustic()}
+  selectLabPage('pro',false);
+  selectLabSetting('eq',false);
+  // Navigate to the real studio panel even if EQ was already selected.
+  requestAnimationFrame(()=>{
+   if(!isOpen())return;
+   labEQ.setAttribute('tabindex','-1');
+   labEQ.scrollIntoView({block:'start',inline:'nearest',behavior:'auto'});
+   labEQ.focus({preventScroll:true});
+   if(!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches&&typeof labEQ.animate==='function'){
+    labEQ.animate([{outline:'2px solid rgba(164,231,239,.75)',outlineOffset:'-2px'},{outline:'2px solid transparent',outlineOffset:'-2px'}],{duration:650,easing:'ease-out'});
+   }
+  });
+ };
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
