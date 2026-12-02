@@ -11317,6 +11317,7 @@ let silverMatterTime=0,silverMatterEnergy=0,silverMatterPhase=0;
 // Five independent post-DSP frequency bands. The motion table is shared by particles and their luminous folds.
 const silverLiveRanges=[[2000,8000],[300,2000],[100,300],[8000,20000],[20,100]];
 const silverLiveLevel=new Float32Array(5);
+const signatureOutputBands=new Float32Array(8);
 // V256: actual assistant speech events drive a separate, gently eased light envelope.
 let signatureVoiceLevel=0;
 function signatureVoiceUpdate(dt){
@@ -11328,6 +11329,8 @@ function signatureVoiceUpdate(dt){
 function silverLiveUpdate(data,dt,reduced){
  const step=ac&&analyser?ac.sampleRate/analyser.fftSize:0;
  const audible=!!(data?.f&&step>0&&Math.max(data.lp||0,data.rp||0)>.0005);
+ const shared=!audible&&!!mainBridge()?.readOutputSpectrum?.(signatureOutputBands);
+ const map=[Math.max(signatureOutputBands[5],signatureOutputBands[6]),Math.max(signatureOutputBands[3],signatureOutputBands[4]),Math.max(signatureOutputBands[1],signatureOutputBands[2]),signatureOutputBands[7],signatureOutputBands[0]];
  for(let band=0;band<5;band++){
   let target=0;
   if(audible){
@@ -11336,7 +11339,9 @@ function silverLiveUpdate(data,dt,reduced){
    for(let k=first;k<=last;k++){const v=data.f[k];if(Number.isFinite(v)){peak=Math.max(peak,v);power+=Math.pow(10,v/10);count++}}
    if(count){const mean=10*Math.log10(Math.max(1e-12,power/count));target=Math.pow(clamp((.72*peak+.28*mean+88)/70,0,1),.85)}
   }
-  silverLiveLevel[band]+= (target-silverLiveLevel[band])*(1-Math.exp(-dt/(target>silverLiveLevel[band]?75:320)));
+  if(shared)target=map[band];
+  target=Math.pow(clamp(target,0,1),.68);
+  silverLiveLevel[band]+= (target-silverLiveLevel[band])*(1-Math.exp(-dt/(target>silverLiveLevel[band]?65:330)));
  }
 }
 // V238: original approved artwork, with independently lit frosted glass below its true cutouts.
@@ -11568,6 +11573,18 @@ function paintLogoOrb(x,cx,cy,r,phase,energy,reduced){
  x.drawImage(signatureGlassSurface(),200,215);
  x.save();x.clip(signatureInnerSphere);
  const voice=signatureVoiceLevel;
+ const musicPeak=Math.max(...silverLiveLevel),musicMean=silverLiveLevel.reduce((a,b)=>a+b,0)/5;
+ const musicGlow=clamp(.65*musicPeak+.35*musicMean,0,1)*(1-.68*voice);
+ // Illuminate the complete glass floor before adding broad moving reflections.
+ // No discrete dots: the entire S is visibly lit whenever the measured signal is active.
+ if(musicGlow>.003){
+  x.fillStyle='rgba(233,255,247,'+(.78*musicGlow)+')';x.fillRect(200,215,830,830);
+  const wash=x.createLinearGradient(360,270,850,985);
+  wash.addColorStop(0,'rgba(255,255,255,'+(.42*musicGlow)+')');
+  wash.addColorStop(.52,'rgba(212,255,241,'+(.30*musicGlow)+')');
+  wash.addColorStop(1,'rgba(245,255,252,'+(.47*musicGlow)+')');
+  x.fillStyle=wash;x.fillRect(200,215,830,830);
+ }
  // Soft white-mint light under the entire shell, including both glass apertures.
  if(voice>.003){
   const v=voice*(reduced ? .72 : (.78+.22*Math.sin(phase*3)));
@@ -11587,10 +11604,10 @@ function paintLogoOrb(x,cx,cy,r,phase,energy,reduced){
    const t=reduced?(k+.5)/5:(phase/(Math.PI*2)+k*.2+j*.13)%1;
    const [px,py]=signatureLightAt(track,t);
    // Real post-DSP frequency bands drive broad, diffused internal light.
-   const rr=88+amp*52,fade=Math.sin(Math.PI*t)*amp*Math.min(1,t*12,(1-t)*12),glow=x.createRadialGradient(px,py,0,px,py,rr);
-   glow.addColorStop(0,'rgba(250,255,252,'+(.57*fade)+')');
-   glow.addColorStop(.25,'rgba(243,255,250,'+(.42*fade)+')');
-   glow.addColorStop(.52,'rgba(219,253,239,'+(.23*fade)+')');
+   const rr=145+amp*85,fade=Math.sin(Math.PI*t)*amp*Math.min(1,t*12,(1-t)*12),glow=x.createRadialGradient(px,py,0,px,py,rr);
+   glow.addColorStop(0,'rgba(250,255,252,'+(.75*fade)+')');
+   glow.addColorStop(.25,'rgba(243,255,250,'+(.58*fade)+')');
+   glow.addColorStop(.52,'rgba(219,253,239,'+(.32*fade)+')');
    glow.addColorStop(.78,'rgba(166,238,215,'+(.065*fade)+')');
    glow.addColorStop(1,'rgba(166,238,215,0)');
    x.fillStyle=glow;x.fillRect(px-rr,py-rr,rr*2,rr*2);
@@ -18212,9 +18229,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v256';
- document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v256';
- labBrand.title='Sound Lab · V256 · Original SEYVEO';
+ labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v257';
+ document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v257';
+ labBrand.title='Sound Lab · V257 · Original SEYVEO';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
