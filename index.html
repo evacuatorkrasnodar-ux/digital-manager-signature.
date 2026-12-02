@@ -11312,7 +11312,7 @@ function drawCarSilk(x,cx,cy,r,data,t){
   try{carSilkRenderer?.dispose()}catch{}carSilkRenderer=null;carSilkFailed=true;return false;
  }
 }
-// Silver Matter V177: fine distant points, balanced rim depth and denser coherent folds.
+// Silver Matter V178: luminous round point cores, cyan optical bloom and clear glass.
 let silverMatterTime=0,silverMatterEnergy=0,silverMatterPhase=0,silverMatterShell=null,silverMatterMesh=null;
 function silverNoise(i){const n=Math.sin(i*127.1+311.7)*43758.5453;return n-Math.floor(n)}
 const silverRidges=[
@@ -11349,7 +11349,7 @@ function silverShell(radius,dpr){
  }
  bins.forEach((path,k)=>{p.fillStyle='rgba(62,187,255,'+(.018+k*.068)+')';p.fill(path)});
  const rim=p.createLinearGradient(c-r,c-r,c+r,c+r);
- rim.addColorStop(0,'rgba(159,205,235,.10)');rim.addColorStop(.34,'rgba(190,230,250,.32)');rim.addColorStop(.60,'rgba(105,170,208,.16)');rim.addColorStop(1,'rgba(218,247,255,.62)');
+ rim.addColorStop(0,'rgba(100,203,255,.10)');rim.addColorStop(.34,'rgba(145,231,255,.35)');rim.addColorStop(.60,'rgba(40,171,234,.13)');rim.addColorStop(1,'rgba(220,252,255,.64)');
  p.beginPath();p.arc(c,c,r-.6,0,Math.PI*2);p.strokeStyle=rim;p.lineWidth=Math.max(.65,size*.0022);p.stroke();return face;
 }
 function silverRidge(u,band,phase,energy){
@@ -11392,7 +11392,7 @@ function paintOrb(data,t){
  }
  const bins=Array.from({length:18},()=>new Path2D()),pointGlow=Array.from({length:18},()=>new Path2D()),pointCore=Array.from({length:18},()=>new Path2D());
  // Screen-space separation prevents round points merging at compressed folds and overlapping layers.
- const pointGap=Math.max(.48,r*.003),maxDot=Math.max(.65/dpr,clamp(r/158,.70,2.35)*1.28),cell=2*maxDot+pointGap;
+ const pointGap=Math.max(.55,r*.0035),maxDot=Math.max(.65/dpr,clamp(r/158,.70,2.35)*1.28),cell=2*maxDot+pointGap;
  const gridSide=Math.ceil(2*r/cell)+3,heads=new Int32Array(gridSide*gridSide);heads.fill(-1);
  const pxs=[],pys=[],radii=[],links=[];
  const acceptDot=(px,py,d)=>{
@@ -11434,15 +11434,15 @@ function paintOrb(data,t){
    const lobe=band===4?(.54+.46*spot(.30,.58)):band===5?(.52+.48*spot(-.64,.42)):band===3?(.57+.43*spot(.58,.47)):band===2?(.68+.32*spot(.45,.65)):band===1?(.70+.30*spot(-.23,.65)):(.65+.35*spot(-.50,.65));
    const returnLight=band===3?(.20+.48*spot(.56,.52))*Math.pow(q,3):band===5?(.09+.26*spot(-.40,.63))*Math.pow(q,3):band===4?(.05+.18*spot(.12,.45))*Math.pow(q,4):band===0?.14*Math.pow(1-q,3):0;
    const alpha=(.30+.52*crest+.37*fade+.18*Math.sin(v*Math.PI))*lighting*occlusion*perspective*foldLight*lobe*(.90+.10*noise)+returnLight*perspective;
-   const k=clamp(Math.round(alpha*31)+1,0,17);
+   const k=clamp(Math.round(Math.pow(clamp(alpha,0,1),.83)*31)+1,0,17);
    const localSize=.48+.72*Math.pow(k/17,.75);
    const distanceScale=band===4?.65:band===5?.72:band===0?.84:1;
    const rimFade=(band===4||band===5)?(.60+.40*Math.sin(Math.PI*(.10+.80*(1-q)))):1;
    const d=Math.min(maxDot,Math.max(.48/dpr,clamp(r/158,.70,2.35)*localSize*(.95+.05*noise)*(.83+.17*perspective)*distanceScale*rimFade));
    if(!acceptDot(px,py,d))continue;
    bins[k].moveTo(px+d,py);bins[k].arc(px,py,d,0,Math.PI*2);
-   const core=d*.83;pointCore[k].moveTo(px+core,py);pointCore[k].arc(px,py,core,0,Math.PI*2);
-   if(k>=4){const g=d*1.40;pointGlow[k].moveTo(px+g,py);pointGlow[k].arc(px,py,g,0,Math.PI*2);}
+   const core=d*.58;pointCore[k].moveTo(px+core,py);pointCore[k].arc(px,py,core,0,Math.PI*2);
+   if(k>=3){const g=d*1.58;pointGlow[k].moveTo(px+g,py);pointGlow[k].arc(px,py,g,0,Math.PI*2);}
   }
  }
 
@@ -11450,7 +11450,7 @@ function paintOrb(data,t){
  const blooms=[[-.96,1,.20,1],[-.78,1,.19,1],[-.52,1,.17,.84],[-.20,0,.21,1],[.29,1,.21,1],[.69,2,.24,1],[.96,1,.19,.95]];
  for(const [bx,band,br,power] of blooms){
   const px=bx*r,py=silverRidge(bx,band,phase,energy)*r,rr=br*r,glow=x.createRadialGradient(px,py,0,px,py,rr);
-  glow.addColorStop(0,'rgba(219,248,255,'+(power*.92)+')');glow.addColorStop(.18,'rgba(47,195,255,'+(power*.50)+')');glow.addColorStop(.48,'rgba(22,137,255,'+(power*.17)+')');glow.addColorStop(1,'rgba(45,133,216,0)');
+  glow.addColorStop(0,'rgba(226,253,255,'+(power*.95)+')');glow.addColorStop(.18,'rgba(16,213,255,'+(power*.68)+')');glow.addColorStop(.48,'rgba(0,155,255,'+(power*.25)+')');glow.addColorStop(1,'rgba(45,133,216,0)');
   x.fillStyle=glow;x.fillRect(px-rr,py-rr,rr*2,rr*2);
  }
  x.lineCap='round';x.lineJoin='round';x.globalCompositeOperation='screen';
@@ -11467,25 +11467,25 @@ function paintOrb(data,t){
   // Cyan light spreads into the curved membrane; the white highlight is a separate narrow core.
   const halo=x.createLinearGradient(-r,0,r,0);
   const stops=band===3?[[0,1],[.12,.8],[.29,.17],[1,0]]:band===0?[[0,.95],[.2,.72],[.43,1],[.7,.35],[1,.42]]:band===2?[[0,.05],[.45,.12],[.65,.45],[.8,1],[1,.85]]:[[0,1],[.22,.93],[.44,.37],[.65,1],[.84,.80],[1,.95]];
-  for(const [at,a] of stops)halo.addColorStop(at,'rgba(40,190,255,'+a+')');
+  for(const [at,a] of stops)halo.addColorStop(at,'rgba(8,208,255,'+a+')');
   sharpRidges.push({path,ink,band});
-  for(const [scale,opacity] of [[2.15,.12],[1.35,.27],[.73,.46],[.32,.59]]){
+  for(const [scale,opacity] of [[2.15,.15],[1.35,.32],[.73,.53],[.32,.67]]){
    const ribbon=new Path2D();
    for(let j=0;j<=96;j++){const u=-1+2*j/96,y=silverRidge(u,band,phase,energy),half=foldWidth(u,band)*scale;const py=(y-half*.42)*r;if(j)ribbon.lineTo(u*r,py);else ribbon.moveTo(u*r,py)}
    for(let j=96;j>=0;j--){const u=-1+2*j/96,y=silverRidge(u,band,phase,energy),half=foldWidth(u,band)*scale;ribbon.lineTo(u*r,(y+half*.76)*r)}
    ribbon.closePath();x.fillStyle=halo;x.globalAlpha=opacity*(band===3?.72:1);x.fill(ribbon);
   }
-  for(const [width,opacity] of [[.15,.055],[.090,.15],[.050,.32],[.026,.51],[.013,.70]]){
+  for(const [width,opacity] of [[.15,.065],[.090,.19],[.050,.39],[.026,.60],[.013,.77]]){
    x.lineWidth=Math.max(.55,r*width);x.strokeStyle=halo;x.globalAlpha=opacity*(band===3?.54:band===1?1:.90);x.stroke(path);
   }
   x.globalAlpha=1;
  }
  // Draw the sharply resolved particles after the broad optical pass, then add narrow highlights.
  x.globalCompositeOperation='screen';
- pointGlow.forEach((path,k)=>{if(k>=4){x.fillStyle='rgba(14,167,255,'+(.012+k*.005)+')';x.fill(path)}});
- bins.forEach((path,k)=>{const level=k/17,a=.07+.61*Math.pow(level,.78);const green=Math.round(166+63*level);x.fillStyle='rgba(12,'+green+',255,'+a+')';x.fill(path)});
- pointCore.forEach((path,k)=>{const level=k/17,a=.20+.79*Math.pow(level,.58);const red=Math.round(12+145*Math.pow(level,4.2)),green=Math.round(190+65*Math.pow(level,.53));x.fillStyle='rgba('+red+','+green+',255,'+a+')';x.fill(path)});
- for(const {path,ink,band} of sharpRidges){x.strokeStyle=ink;for(const [width,opacity] of [[.019,.72],[.008,.98]]){x.lineWidth=Math.max(.65,r*width);x.globalAlpha=opacity*(band===3?.65:band===1?1:.9);x.stroke(path)}}
+ pointGlow.forEach((path,k)=>{if(k>=3){const level=k/17;x.fillStyle='rgba(0,185,255,'+(.018+.15*Math.pow(level,1.35))+')';x.fill(path)}});
+ bins.forEach((path,k)=>{const level=k/17,a=.10+.72*Math.pow(level,.73);const green=Math.round(150+85*level);x.fillStyle='rgba(0,'+green+',255,'+a+')';x.fill(path)});
+ pointCore.forEach((path,k)=>{const level=k/17,a=.25+.74*Math.pow(level,.52);const red=Math.round(18+194*Math.pow(level,2.65)),green=Math.round(202+53*Math.pow(level,.48));x.fillStyle='rgba('+red+','+green+',255,'+a+')';x.fill(path)});
+ for(const {path,ink,band} of sharpRidges){x.strokeStyle=ink;for(const [width,opacity] of [[.014,.75],[.006,.98]]){x.lineWidth=Math.max(.65,r*width);x.globalAlpha=opacity*(band===3?.65:band===1?1:.9);x.stroke(path)}}
  x.globalAlpha=1;x.globalCompositeOperation='source-over';x.restore();
  // Fifth internal wave: a textured deep return, fading into the spherical rim.
  const horizon=new Path2D();
@@ -11524,13 +11524,13 @@ function paintOrb(data,t){
  for(const [angle,spread,power] of [[1.36,.82,1],[.12,.57,1],[-.87,.53,.48],[2.50,.65,.82],[3.07,.38,.92]]){
   const px=Math.cos(angle)*r,py=Math.sin(angle)*r,rad=r*spread;
   const glow=x.createRadialGradient(px,py,0,px,py,rad);
-  glow.addColorStop(0,'rgba(226,250,255,'+power+')');glow.addColorStop(.24,'rgba(163,226,255,'+(power*.59)+')');glow.addColorStop(1,'rgba(108,192,244,0)');
+  glow.addColorStop(0,'rgba(230,253,255,'+power+')');glow.addColorStop(.24,'rgba(50,204,255,'+(power*.78)+')');glow.addColorStop(1,'rgba(20,162,255,0)');
   x.beginPath();x.arc(0,0,r*.984,angle-spread,angle+spread);x.strokeStyle=glow;
-  for(const [width,opacity] of [[.15,.14],[.085,.27],[.043,.49],[.019,.80],[.006,.98]]){x.lineWidth=Math.max(.6,r*width);x.globalAlpha=opacity;x.stroke()}
+  for(const [width,opacity] of [[.12,.10],[.070,.23],[.034,.48],[.013,.85],[.0045,.98]]){x.lineWidth=Math.max(.6,r*width);x.globalAlpha=opacity;x.stroke()}
   x.globalAlpha=1;
  }
  const edge=x.createLinearGradient(-r,-r,r,r);
- edge.addColorStop(0,'rgba(166,213,239,.21)');edge.addColorStop(.37,'rgba(168,222,247,.36)');edge.addColorStop(.65,'rgba(100,164,203,.08)');edge.addColorStop(1,'rgba(226,249,255,.65)');
+ edge.addColorStop(0,'rgba(110,215,255,.27)');edge.addColorStop(.37,'rgba(130,234,255,.43)');edge.addColorStop(.65,'rgba(65,177,236,.08)');edge.addColorStop(1,'rgba(235,253,255,.76)');
  x.beginPath();x.arc(0,0,r-.7,0,Math.PI*2);x.strokeStyle=edge;x.lineWidth=Math.max(.55,r*.0048);x.stroke();x.restore();
 }
 
@@ -18020,9 +18020,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v177';
- document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v177';
- labBrand.title='Sound Lab · V177 · Silver Matter Signature';
+ labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v178';
+ document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v178';
+ labBrand.title='Sound Lab · V178 · Silver Matter Signature';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
