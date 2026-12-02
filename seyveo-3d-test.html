@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SEYVEO · Signature 3D R2</title>
+<title>SEYVEO · Signature 3D R3</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f0f8f6;background:#142e33}
 body{min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#426b70 0%,#284b52 55%,#142e33 100%);overflow-x:hidden}
@@ -19,7 +19,7 @@ button:active{transform:scale(.96)}button[aria-pressed=true]{background:#e5fff32
 footer{font-size:10px;letter-spacing:.14em;color:#b7d4d0;text-align:center}
 </style>
 </head>
-<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R2</span></header>
+<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R3</span></header>
 <div id="stage" aria-label="Трёхмерная Сэйви"></div><div id="status" role="status">Загрузка 3D-движка…</div>
 <nav><button id="breath" disabled>Дыхание</button><button id="rotate" disabled aria-pressed="false">Показать объём</button><button id="reset" disabled>Сброс</button></nav>
 <footer>THE INTELLIGENCE OF SOUND</footer></main>
@@ -61,16 +61,27 @@ try {
  function sectionRows(part){
   const raw=[];
   for(let y=0;y<n;y++){
-   let l=n,r=-1;
-   for(let x=0;x<n;x++){
+   let l=n,r=-1,start=-1,previous=-1,best=0;
+   // Reject isolated color fringes and keep the dominant continuous run.
+   for(let x=0;x<=n;x++){
     const i=y*n+x,p=i*4;
-    const belongs=part===0?src[p+3]>=128&&src[p+1]-src[p]>20:labels[i]===wings[part-1].id;
-    if(belongs){l=Math.min(l,x);r=Math.max(r,x)}
+    const belongs=x<n&&(part===0?src[p+3]>=128&&src[p+1]-src[p]>20:labels[i]===wings[part-1].id);
+    if(belongs){
+     if(start<0)start=x;
+     previous=x;
+    }else if(start>=0&&x-previous>2){
+     const width=previous-start+1;
+     if(width>best){best=width;l=start;r=previous}
+     start=-1;
+    }
    }
+   if(start>=0&&previous-start+1>best){l=start;r=previous}
    if(r>=l)raw.push({y,l,r});
   }
   if(raw.length<20)throw Error('Недостаточно данных контура '+part);
-  const lookup=new Map(raw.map(a=>[a.y,a])),first=raw[0].y,last=raw.at(-1).y;
+  while(raw.length>20&&raw[0].r-raw[0].l<2)raw.shift();
+  while(raw.length>20&&raw.at(-1).r-raw.at(-1).l<2)raw.pop();
+  const first=raw[0].y,last=raw.at(-1).y;
   const filtered=raw.map((a,i)=>{
    let l=0,r=0,w=0;
    const radius=Math.min(5,i,raw.length-1-i);
@@ -83,8 +94,9 @@ try {
    const y=first+(last-first)*j/count;
    while(k<filtered.length-2&&filtered[k+1].y<y)k++;
    const a=filtered[k],b=filtered[k+1],f=clamp((y-a.y)/Math.max(1,b.y-a.y),0,1);
-   const l=a.l+(b.l-a.l)*f,r=a.r+(b.r-a.r)*f;
-   result.push({y,l:l+200,r:Math.max(l+.4,r)+200});
+   let l=a.l+(b.l-a.l)*f,r=a.r+(b.r-a.r)*f;
+   const tip=smooth(Math.min(y-first,last-y)/7),mid=(l+r)*.5,half=Math.max(.2,(r-l)*.5*tip);
+   result.push({y,l:mid-half+200,r:mid+half+200});
   }
   return result;
  }
@@ -105,7 +117,11 @@ try {
   // the outer rim and the closing surfaces cannot fold over each other.
   const len=Math.hypot(x,y),limit=.9995;
   if(len>limit){x*=limit/len;y*=limit/len}
-  return [x*radius,y*radius,Math.sqrt(Math.max(.000001,1-x*x-y*y))*radius];
+  // The radial wall depth tapers at the spherical perimeter, so the
+  // three pointed ends join without protruding back faces.
+  const edge=smooth((Math.hypot(x,y)-.93)/.07);
+  const depth=1-(1-radius)*(1-.82*edge);
+  return [x*depth,y*depth,Math.sqrt(Math.max(.000001,1-x*x-y*y))*depth];
  }
  // Each part is a closed mesh: front curved shell, back curved shell and
  // seven cross-sections of a rounded sidewall. Shared vertices give continuous
@@ -171,20 +187,42 @@ try {
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1.105,1.105,1.105,-1.105,.1,20);camera.position.set(0,0,6);camera.lookAt(0,0,0);
  // Linear high-dynamic-range studio lighting baked into the reflection map.
  // The canvas itself is currently SDR; HDR display output is a later step.
- const studio=new T.Scene();studio.background=new T.Color().setRGB(.34,.38,.40);
- function softbox(pos,w,h,rgb){
-  const mat=new T.MeshBasicMaterial({color:new T.Color().setRGB(...rgb),side:T.DoubleSide});
-  const m=new T.Mesh(new T.PlaneGeometry(w,h),mat);m.position.set(...pos);m.lookAt(0,0,0);studio.add(m);
+ // Smooth procedural linear HDR illumination, no rectangular reflection
+ // boundaries or baked artwork. Continuous elliptical light lobes form
+ // the broad diagonal satin highlight of the approved reference.
+ const ew=256,eh=128,data=new Float32Array(ew*eh*4);
+ const lobes=[
+  {d:[.38,.67,.64],a:2.9,sx:15,sy:3.0,tilt:.65,rgb:[1,.99,.97]},
+  {d:[-.68,.28,.67],a:1.55,sx:7,sy:2.4,tilt:-.45,rgb:[.83,.98,1]},
+  {d:[-.46,-.72,.52],a:2.5,sx:13,sy:2.5,tilt:-.55,rgb:[1,.97,.94]},
+  {d:[.88,-.35,.31],a:.85,sx:5,sy:2.4,tilt:.8,rgb:[.80,.94,1]}
+ ].map(l=>{
+  const d=new T.Vector3(...l.d).normalize();
+  const u=new T.Vector3(0,1,0).cross(d).normalize(),v=d.clone().cross(u);
+  return {...l,d,u,v};
+ });
+ for(let y=0;y<eh;y++)for(let x=0;x<ew;x++){
+  const phi=(x+.5)/ew*Math.PI*2-Math.PI,theta=(y+.5)/eh*Math.PI;
+  const dir=new T.Vector3(Math.cos(phi)*Math.sin(theta),Math.cos(theta),Math.sin(phi)*Math.sin(theta));
+  const k=(y*ew+x)*4,base=.19+.13*(dir.y*.5+.5);
+  data[k]=base*.94;data[k+1]=base;data[k+2]=base*1.07;data[k+3]=1;
+  for(const l of lobes){
+   if(dir.dot(l.d)<=0)continue;
+   const u=dir.dot(l.u),v=dir.dot(l.v),co=Math.cos(l.tilt),si=Math.sin(l.tilt);
+   const p=u*co-v*si,q=u*si+v*co;
+   const w=l.a*Math.exp(-l.sx*p*p-l.sy*q*q)*Math.pow(Math.max(0,dir.dot(l.d)),2);
+   for(let c=0;c<3;c++)data[k+c]+=w*l.rgb[c];
+  }
  }
- softbox([-3,4,5],6,7,[3.2,3.3,3.4]);softbox([4,1,3],4,5,[1.45,1.55,1.60]);
- softbox([-2,-4,4],5,4,[1.65,1.55,1.45]);softbox([0,5,-2],5,4,[1.1,1.25,1.3]);
- const pmrem=new T.PMREMGenerator(renderer);const env=pmrem.fromScene(studio,.12);
- scene.environment=env.texture;pmrem.dispose();
- studio.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}});
+ const tex=new T.DataTexture(data,ew,eh,T.RGBAFormat,T.FloatType);
+ tex.mapping=T.EquirectangularReflectionMapping;tex.colorSpace=T.LinearSRGBColorSpace;
+ tex.minFilter=T.NearestFilter;tex.magFilter=T.NearestFilter;tex.needsUpdate=true;
+ const pmrem=new T.PMREMGenerator(renderer),env=pmrem.fromEquirectangular(tex);
+ scene.environment=env.texture;pmrem.dispose();tex.dispose();
  const group=new T.Group();scene.add(group);
- const silver=new T.MeshPhysicalMaterial({color:0xd9dfe2,metalness:.82,roughness:.40,clearcoat:.14,clearcoatRoughness:.35,envMapIntensity:1.05,side:T.DoubleSide});
- const jade=new T.MeshPhysicalMaterial({color:0x225d55,metalness:.40,roughness:.39,clearcoat:.20,clearcoatRoughness:.32,envMapIntensity:1.04,side:T.DoubleSide});
- const glass=new T.MeshPhysicalMaterial({color:0xa6d8cc,metalness:0,roughness:.29,transmission:.22,thickness:.25,ior:1.43,clearcoat:.35,clearcoatRoughness:.25,envMapIntensity:.8,emissive:0x124b41,emissiveIntensity:.065});
+ const silver=new T.MeshPhysicalMaterial({color:0xe1e5eb,metalness:.89,roughness:.29,clearcoat:.16,clearcoatRoughness:.27,envMapIntensity:1.2,side:T.DoubleSide});
+ const jade=new T.MeshPhysicalMaterial({color:0x14554e,metalness:.52,roughness:.30,clearcoat:.30,clearcoatRoughness:.24,envMapIntensity:1.13,side:T.DoubleSide});
+ const glass=new T.MeshPhysicalMaterial({color:0x8acbbf,metalness:0,roughness:.24,transmission:.22,thickness:.25,ior:1.43,clearcoat:.45,clearcoatRoughness:.20,envMapIntensity:1.0,emissive:0x124b41,emissiveIntensity:.065});
  const inner=new T.Mesh(new T.SphereGeometry(.966, mobile?64:112,mobile?40:72),glass);inner.name='Recessed frosted glass sphere';group.add(inner);
  const shells=[0,1,2].map(part=>{const mesh=new T.Mesh(build(part),part?silver:jade);mesh.name=part?'Platinum petal '+part:'Stationary jade S';group.add(mesh);return mesh});
  const fill=new T.HemisphereLight(0xe4faf7,0x263e42,.55);scene.add(fill);
@@ -217,7 +255,7 @@ try {
    if(fps<42){slow++;fast=0}else if(fps>56){fast++;slow=0}else{slow=fast=0}
    if(slow>=3&&scale>.66){scale=Math.max(.65,scale-.15);resize();slow=0}
    if(fast>=8&&scale<1){scale=Math.min(1,scale+.1);resize();fast=0}
-   status.textContent='R2 · WebGL · '+Math.round(fps)+' FPS · '+renderer.domElement.width+' px · SDR';
+   status.textContent='R3 · WebGL · '+Math.round(fps)+' FPS · '+renderer.domElement.width+' px · SDR';
    lastStatus=t;
   }
  }
