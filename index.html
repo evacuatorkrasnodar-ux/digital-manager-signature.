@@ -5145,19 +5145,7 @@ function printNote(note){
   popup.opener=null;popup.document.open();
   popup.document.write('<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>SEYVEO · Запись</title>'
    +'<style>body{font:16px/1.55 system-ui,sans-serif;color:#182033;max-width:740px;margin:40px auto;padding:14px}pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}</style>'
-   +'</head><body><h1>Моя запись</h1><pre>'+escapeHtml(note.text)+'</pre><style id="svSignatureV282">
-canvas[data-seyveo-signature]{display:block!important;pointer-events:none!important;aspect-ratio:1;object-fit:contain;filter:none!important;animation:none!important;opacity:1!important;visibility:visible!important}
-html:root body #orb{isolation:isolate}
-html:root body #orb > :is(#plasmaVisual,#orbMist,#orbLogoMist,#signal,#svHomeMatter,#svHomeRadioFog){display:none!important}
-html:root body #orb::before,html:root body #orb::after{content:none!important}
-html:root body #orb > canvas[data-seyveo-signature]{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;transform:none!important;z-index:2}
-html:root body #assistantButton > :is(svg.button-art,.sv-sayvi-mini-copy){display:none!important}
-html:root body #assistantButton > canvas[data-seyveo-signature]{position:absolute!important;left:50%!important;top:50%!important;width:78%!important;height:78%!important;transform:translate(-50%,-50%)!important;z-index:3}
-html:root body #sayviMusicPage :is(.sv-now-fallback,.sv-music-scene) .sv-music-scene-wave,html:root body #svLiquidSoundCanvas,html:root body #svLiquidSoundToggle{display:none!important}
-html:root body #sayviMusicPage .sv-now-fallback > canvas[data-seyveo-signature]{position:absolute!important;left:50%!important;top:48%!important;width:66%!important;height:auto!important;transform:translate(-50%,-50%)!important;z-index:1}
-html:root body #sayviMusicPage .sv-music-scene > canvas[data-seyveo-signature]{position:absolute!important;left:80%!important;top:37%!important;width:34%!important;max-width:180px;height:auto!important;transform:translate(-50%,-50%)!important;z-index:1}
-</style><script src="assets/seyveo-signature-presence.js?v=282"></script>
-</body></html>');
+   +'</head><body><h1>Моя запись</h1><pre>'+escapeHtml(note.text)+'</pre></body></html>');
   popup.document.close();popup.focus();popup.print();
  }catch{
   try{popup.close()}catch{}
@@ -20161,4 +20149,16 @@ html.sv-studio-foreground #sayviMusicPage *::after{
 html.sv-studio-foreground #sayviMusicPage .sv-now-ambient,
 html.sv-studio-foreground #sayviMusicPage .sv-music-scene-palette{visibility:hidden!important}
 </style>
+<style id="svSignatureV282">
+canvas[data-seyveo-signature]{display:block!important;pointer-events:none!important;aspect-ratio:1;object-fit:contain;filter:none!important;animation:none!important;opacity:1!important;visibility:visible!important}
+html:root body #orb{isolation:isolate}
+html:root body #orb > :is(#plasmaVisual,#orbMist,#orbLogoMist,#signal,#svHomeMatter,#svHomeRadioFog){display:none!important}
+html:root body #orb::before,html:root body #orb::after{content:none!important}
+html:root body #orb > canvas[data-seyveo-signature]{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;transform:none!important;z-index:2}
+html:root body #assistantButton > :is(svg.button-art,.sv-sayvi-mini-copy){display:none!important}
+html:root body #assistantButton > canvas[data-seyveo-signature]{position:absolute!important;left:50%!important;top:50%!important;width:78%!important;height:78%!important;transform:translate(-50%,-50%)!important;z-index:3}
+html:root body #sayviMusicPage :is(.sv-now-fallback,.sv-music-scene) .sv-music-scene-wave,html:root body #svLiquidSoundCanvas,html:root body #svLiquidSoundToggle{display:none!important}
+html:root body #sayviMusicPage .sv-now-fallback > canvas[data-seyveo-signature]{position:absolute!important;left:50%!important;top:48%!important;width:66%!important;height:auto!important;transform:translate(-50%,-50%)!important;z-index:1}
+html:root body #sayviMusicPage .sv-music-scene > canvas[data-seyveo-signature]{position:absolute!important;left:80%!important;top:37%!important;width:34%!important;max-width:180px;height:auto!important;transform:translate(-50%,-50%)!important;z-index:1}
+</style><script src="assets/seyveo-signature-presence.js?v=282"></script>
 </body></html>
