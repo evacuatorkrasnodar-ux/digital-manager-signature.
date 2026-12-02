@@ -17188,7 +17188,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
     if(prepared){ngPrepared=prepared;url=prepared}
    }
    const v=document.createElement('model-viewer');ngViewer=v;
-   const Viewer=customElements.get('model-viewer');if(Viewer&&'minimumRenderScale' in Viewer)Viewer.minimumRenderScale=.85; // Allow bounded adaptive GPU resolution instead of locking desktop to 100%; full model and camera remain unchanged.
+   const Viewer=customElements.get('model-viewer');if(Viewer&&'minimumRenderScale' in Viewer)Viewer.minimumRenderScale=matchMedia('(pointer: coarse)').matches?.85:.55; // Give desktop GPUs adaptive resolution headroom; keep the existing touch-device floor and all camera/model geometry.
    v.setAttribute('alt',ngName.textContent);v.setAttribute('loading','eager');v.setAttribute('interaction-prompt','none');
    v.setAttribute('environment-image','neutral');v.setAttribute('shadow-intensity','0');v.setAttribute('exposure','1');v.setAttribute('disable-pan','');
    v.setAttribute('touch-action','pan-y');v.setAttribute('interpolation-decay','0');v.setAttribute('field-of-view','35deg');
