@@ -16998,7 +16998,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
     const sorted=ngDiagGaps.slice().sort((a,b)=>a-b),p95=Math.round(sorted[Math.ceil(sorted.length*.95)-1]);
     const stalls=ngDiagGaps.filter(x=>x>25).length;
     const motion=Number.isFinite(angle)?' · 3D '+Math.round(ngDiagChanges*1000/(t-ngDiagStart)):'/с';
-    ngMotionDiagnostic.textContent=fps+' FPS · '+p95+' мс · '+stalls+' рывк.'+(Number.isFinite(angle)?motion+'/с':'');
+    ngMotionDiagnostic.textContent=fps+' FPS · '+p95+' мс · '+stalls+' рывк.'+(Number.isFinite(angle)?motion+'/с':'')+(ngViewer.dataset.ngRenderScale?' · GPU '+ngViewer.dataset.ngRenderScale+'%':'');
     ngDiagStart=t;ngDiagGaps=[];ngDiagChanges=0;
    }
    ngDiagFrame=requestAnimationFrame(measure);
@@ -17188,7 +17188,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
     if(prepared){ngPrepared=prepared;url=prepared}
    }
    const v=document.createElement('model-viewer');ngViewer=v;
-   const Viewer=customElements.get('model-viewer');if(Viewer&&'minimumRenderScale' in Viewer)Viewer.minimumRenderScale=matchMedia('(pointer: coarse)').matches?.85:.55; // Give desktop GPUs adaptive resolution headroom; keep the existing touch-device floor and all camera/model geometry.
+   const Viewer=customElements.get('model-viewer');const touch=matchMedia('(pointer: coarse)').matches,dpr=window.devicePixelRatio||1,highResolution=Math.max(screen.width,screen.height)*dpr>=3000;if(Viewer&&'minimumRenderScale' in Viewer)Viewer.minimumRenderScale=touch?.85:highResolution?.25:.55; // Allow deeper adaptive scaling on high-resolution desktop displays only; preserve model geometry and camera.
+   v.addEventListener('render-scale',e=>{const d=e.detail;if(Number.isFinite(d?.renderedDpr)&&d.reportedDpr>0)v.dataset.ngRenderScale=String(Math.round(100*d.renderedDpr/d.reportedDpr))});
    v.setAttribute('alt',ngName.textContent);v.setAttribute('loading','eager');v.setAttribute('interaction-prompt','none');
    v.setAttribute('environment-image','neutral');v.setAttribute('shadow-intensity','0');v.setAttribute('exposure','1');v.setAttribute('disable-pan','');
    v.setAttribute('touch-action','pan-y');v.setAttribute('interpolation-decay','0');v.setAttribute('field-of-view','35deg');
