@@ -455,3 +455,22 @@ html.sv-music-screen[data-theme] body footer.dock.sv-shared-dock.seyveo-music-do
 html.sv-music-screen[data-theme] body footer.dock.sv-shared-dock.seyveo-music-dock.sv-music-navigation-only > .sv-music-nav-only button[aria-pressed="true"]::before{background:var(--sv-inset-fill,rgba(231,234,238,.66))!important}
 html.sv-music-screen[data-theme="dark"] body footer.dock.sv-shared-dock.seyveo-music-dock.sv-music-navigation-only > .sv-music-nav-only button[aria-pressed="true"]::before{background:rgba(174,194,225,.15)!important}
 @media(prefers-reduced-motion:reduce){html.sv-music-screen[data-theme] body footer.dock.sv-shared-dock.seyveo-music-dock.sv-music-navigation-only > .sv-music-nav-only button{transition:none!important}}
+
+/* Playback mode pearls: centered beneath the glyph, without layout shifts. */
+html:root body #sayviMusicMini :is(#svTabletShuffle,#svTabletRepeat),
+html:root body #homePage #svHomeInlineMusic .sv-home-music-mode{position:relative}
+html:root body #sayviMusicMini :is(#svTabletShuffle,#svTabletRepeat)::after,
+html:root body #homePage #svHomeInlineMusic .sv-home-music-mode::after,
+html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] .sv-music-mode::after{
+ content:""!important;display:block!important;position:absolute!important;left:50%!important;right:auto!important;bottom:2px!important;top:auto!important;width:6px!important;height:6px!important;border:0!important;border-radius:50%!important;background:#eef5fa!important;box-shadow:none!important;transform:translateX(-50%)!important;pointer-events:none;opacity:0;transition:opacity 160ms ease;
+}
+html:root body #sayviMusicMini :is(#svTabletShuffle,#svTabletRepeat)[aria-pressed="true"]:not(:disabled)::after,
+html:root body #homePage #svHomeInlineMusic .sv-home-music-mode[aria-pressed="true"]:not(:disabled)::after,
+html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] .sv-music-mode[aria-pressed="true"]:not(:disabled)::after{opacity:1!important}
+html:root[data-theme="light"] body #sayviMusicMini :is(#svTabletShuffle,#svTabletRepeat)::after,
+html:root[data-theme="light"] body #homePage #svHomeInlineMusic .sv-home-music-mode::after{background:#57636b!important}
+@media(prefers-reduced-motion:reduce){
+ html:root body #sayviMusicMini :is(#svTabletShuffle,#svTabletRepeat)::after,
+ html:root body #homePage #svHomeInlineMusic .sv-home-music-mode::after,
+ html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] .sv-music-mode::after{transition:none!important}
+}
