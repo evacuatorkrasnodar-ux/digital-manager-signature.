@@ -17378,22 +17378,17 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   requestAnimationFrame(()=>{if(!garageAcousticMenu.hidden)garageAcousticMenu.querySelector('.sv-acoustic-menu-row')?.scrollIntoView({block:'nearest',behavior:'auto'})});
  };
  const ngStudioButton=newGarageRoot.querySelector('[data-action=studio]');
- ngStudioButton.setAttribute('aria-controls',labEQ.id);
+ ngStudioButton.setAttribute('aria-haspopup','dialog');
  ngStudioButton.onclick=()=>{
-  closeGlassSelect();
-  if(!garageAcousticMenu.hidden){garageAcousticMenu.hidden=true;openGarageAcousticSection('');syncAcousticButton();ngSyncAcoustic()}
-  selectLabPage('pro',false);
-  selectLabSetting('eq',false);
-  // Navigate to the real studio panel even if EQ was already selected.
-  requestAnimationFrame(()=>{
-   if(!isOpen())return;
-   labEQ.setAttribute('tabindex','-1');
-   labEQ.scrollIntoView({block:'start',inline:'nearest',behavior:'auto'});
-   labEQ.focus({preventScroll:true});
-   if(!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches&&typeof labEQ.animate==='function'){
-    labEQ.animate([{outline:'2px solid rgba(164,231,239,.75)',outlineOffset:'-2px'},{outline:'2px solid transparent',outlineOffset:'-2px'}],{duration:650,easing:'ease-out'});
-   }
-  });
+  // Reuse the original Acoustic Studio hub mounted by seyveo-sound-lab.js.
+  // Its existing listener opens the car catalog and selects the current project.
+  const unhandled=studioButton.dispatchEvent(new CustomEvent('sv-open-studio',{cancelable:true}));
+  if(unhandled){
+   openGarageCatalog(true,ngStudioButton);
+   garageCatalogLayer.querySelector('.sv-studio-entry')?.click();
+  }else if(!garageCatalogLayer.hidden){
+   garageCatalogOpener=ngStudioButton;
+  }
  };
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
