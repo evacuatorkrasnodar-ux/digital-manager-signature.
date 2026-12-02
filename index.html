@@ -14691,6 +14691,55 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   else{field=document.createElement('input');field.type=options?.type||'text';if(options?.min!=null)field.min=String(options.min);if(options?.max!=null)field.max=String(options.max);if(options?.step!=null)field.step=String(options.step);if(field.type==='text')field.maxLength=options?.length||80}
   field.value=String(value??'');if(field.type==='range'){syncSignatureRange(field);field.addEventListener('input',()=>{syncSignatureRange(field);options?.preview?.(field.value)})}field.addEventListener('change',()=>change(field.value));row.append(span,field);parent.append(row);if(options?.choices)installGlassSelect(field,label);return field;
  }
+
+ // Compact numeric drum for equipment specifications; arbitrary exact values remain supported.
+ const acousticSpecPresets={
+  size:[13,19,20,25,28,30,38,40,50,65,75,80,87,100,130,165,170,200,250,300,380,460],
+  power:[5,10,15,20,25,30,40,50,60,75,80,100,120,125,150,180,200,250,300,350,400,500,600,750,800,1000,1200,1500,2000,2500,3000,5000],
+  ohms:[.5,.7,1,1.5,2,2.5,3,3.2,4,6,8,12,16,32],
+  low:[10,15,20,25,30,35,40,45,50,60,63,70,80,90,100,120,125,150,160,200,250,300,400,500,800,1000,1500,2000,2500,3000,4000,5000],
+  high:[50,60,80,100,120,150,200,250,300,400,500,800,1000,1200,1500,2000,2500,3000,4000,5000,6000,8000,10000,12000,15000,16000,18000,20000,22000,24000,30000,40000]
+ };
+ function acousticSpecField(parent,key,label,value,change,min,max){
+  const row=document.createElement('div');row.className='sv-acoustic-field sv-acoustic-spec-field';
+  const name=document.createElement('span');name.textContent=label;
+  const trigger=acousticButton('',()=>panel.hidden?open():close(true));trigger.className='sv-lab-glass-select-trigger sv-acoustic-spec-trigger';trigger.setAttribute('aria-expanded','false');
+  trigger.innerHTML='<span></span>'+labPlayerIcon('<path d="m7 10 5 5 5-5"/>');
+  let saved=value==null?'':String(value),draft=saved,selected=-1,values=[];
+  const panel=document.createElement('div');panel.className='sv-acoustic-spec-picker';panel.hidden=true;panel.setAttribute('role','group');panel.setAttribute('aria-label',label);
+  const drumBox=document.createElement('div');drumBox.className='sv-acoustic-spec-drum-box';
+  const drum=document.createElement('div');drum.className='sv-acoustic-spec-drum';drum.setAttribute('role','listbox');drum.setAttribute('aria-label','Типовые значения: '+label);drum.tabIndex=0;drumBox.append(drum);
+  const manual=document.createElement('input');manual.type='text';manual.inputMode=key==='ohms'?'decimal':'numeric';manual.autocomplete='off';manual.maxLength=18;manual.placeholder='Точное значение';manual.setAttribute('aria-label','Точное значение: '+label);
+  const note=document.createElement('small');note.className='sv-acoustic-spec-hint';note.setAttribute('aria-live','polite');
+  const actions=document.createElement('div');actions.className='sv-acoustic-spec-actions';
+  const clear=acousticButton('Сбросить',()=>{draft='';manual.value='';selected=-1;mark();note.textContent='Значение не задано'});
+  const done=acousticButton('Готово',apply);done.className='sv-acoustic-spec-done';actions.append(clear,done);panel.append(drumBox,manual,note,actions);row.append(name,trigger,panel);parent.append(row);
+  function sync(){const text=saved===''?'Не задано':saved.replace('.',',');trigger.querySelector('span').textContent=text;trigger.setAttribute('aria-label',label+': '+text)}
+  function mark(){Array.from(drum.children).forEach((b,i)=>b.setAttribute('aria-selected',String(i===selected)))}
+  function pick(i,move=false){if(i<0||i>=values.length)return;selected=i;draft=String(values[i]);manual.value=draft.replace('.',',');note.textContent='';mark();if(move)drum.scrollTop=i*44}
+  function close(focus=false){panel.hidden=true;trigger.setAttribute('aria-expanded','false');if(focus)trigger.focus({preventScroll:true})}
+  row.svCloseSpec=close;
+  function open(){
+   for(const other of parent.querySelectorAll('.sv-acoustic-spec-field'))if(other!==row)other.svCloseSpec?.();
+   draft=saved;manual.value=saved.replace('.',',');note.textContent='';
+   values=[...new Set([...acousticSpecPresets[key],...(saved!==''?[Number(saved)]:[])])].filter(v=>Number.isFinite(v)&&v>=min&&v<=max).sort((a,b)=>a-b);
+   drum.replaceChildren();values.forEach((v,i)=>{const b=acousticButton(String(v).replace('.',','),()=>pick(i,true));b.setAttribute('role','option');b.tabIndex=-1;drum.append(b)});
+   const fallback={size:165,power:100,ohms:4,low:80,high:20000}[key];
+   const center=values.indexOf(saved===''?fallback:Number(saved));selected=saved===''?-1:center;
+   panel.hidden=false;trigger.setAttribute('aria-expanded','true');drum.scrollTop=Math.max(0,center)*44;lastScroll=drum.scrollTop;mark();
+  }
+  let lastScroll=0;
+  drum.addEventListener('scroll',()=>{if(panel.hidden)return;const top=drum.scrollTop;if(Math.abs(top-lastScroll)<.5)return;lastScroll=top;pick(Math.max(0,Math.min(values.length-1,Math.round(top/44))))},{passive:true});
+  drum.addEventListener('keydown',e=>{if(!['ArrowUp','ArrowDown','Home','End'].includes(e.key))return;e.preventDefault();const i=Math.round(drum.scrollTop/44);pick(e.key==='Home'?0:e.key==='End'?values.length-1:Math.max(0,Math.min(values.length-1,i+(e.key==='ArrowDown'?1:-1))),true)});
+  manual.addEventListener('input',()=>{draft=manual.value.trim().replace(',','.');selected=-1;mark();note.textContent=''});
+  manual.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();apply()}});
+  panel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close(true)}});
+  function apply(){
+   if(draft!==''&&(!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(draft)||!Number.isFinite(Number(draft))||Number(draft)<min||Number(draft)>max)){note.textContent='Допустимо: '+min+' — '+max;manual.focus();return}
+   const next=draft===''?'':String(Number(draft));change(next);if(!row.isConnected)return;saved=next;sync();close(true);
+  }
+  sync();
+ }
  const acousticAddIcons={
   'Динамик':'<rect x="5" y="3" width="14" height="18" rx="3"/><circle cx="12" cy="8" r="1.5"/><circle cx="12" cy="15" r="4"/>',
   'Твитер':'<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2"/>',
@@ -14781,7 +14830,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
    if(acousticPage==='identity')acousticField(identity,'Название',c.name,change('name',v=>acousticText(v)));
    if(acousticPage==='identity'&&!acousticHardware(c))acousticField(identity,'Канал',c.channel,change('channel'),{choices:acousticChannels.map(x=>({label:x,value:x}))});
    const specs=pageGroup('specs','Характеристики','Размер, мощность и диапазон','<path d="M4 19V5m5 14V9m5 10V3m5 16v-7"/>');
-   if(acousticPage==='specs')for(const [key,label,max,min] of [['size','Размер, мм',1000,0],['power','Мощность RMS, Вт',100000,0],['ohms','Сопротивление, Ом',1000,.1],['low','От, Гц',100000,1],['high','До, Гц',100000,1]])acousticField(specs,label,c[key],v=>{const n=acousticNumber(v,min,max);if((key==='low'&&n!==''&&c.high!==''&&n>c.high)||(key==='high'&&n!==''&&c.low!==''&&n<c.low)){renderAcousticEditor();acousticStatus.textContent='Нижняя частота не должна превышать верхнюю. Сохранено предыдущее значение.';return}change(key)(n)}, {type:'number',min,max,step:key==='ohms'?.1:1});
+   if(acousticPage==='specs')for(const [key,label,max,min] of [['size','Размер, мм',1000,0],['power','Мощность RMS, Вт',100000,0],['ohms','Сопротивление, Ом',1000,.1],['low','От, Гц',100000,1],['high','До, Гц',100000,1]])acousticSpecField(specs,key,label,c[key],v=>{const n=acousticNumber(v,min,max);if((key==='low'&&n!==''&&c.high!==''&&n>c.high)||(key==='high'&&n!==''&&c.low!==''&&n<c.low)){renderAcousticEditor();acousticStatus.textContent='Нижняя частота не должна превышать верхнюю. Сохранено предыдущее значение.';return}change(key)(n)},min,max);
    const location=pageGroup('location','Расположение','Положение в салоне','<circle cx="12" cy="12" r="8"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/>');
    if(acousticPage==='location')for(const [key,label,min,max] of [['x','Поперёк салона',65,235],['y','Вдоль салона',65,365]])acousticField(location,label,c[key],change(key,v=>clamp(Number(v),min,max)),{type:'range',min,max,step:1,preview:v=>{c[key]=clamp(Number(v),min,max);syncLiveGaragePoints()}});
    if(!acousticHardware(c)){const levels=pageGroup('levels','Уровень и задержка','Целевые параметры DSP','<path d="M4 8h16M4 16h16"/><circle cx="8" cy="8" r="2"/><circle cx="16" cy="16" r="2"/>');if(acousticPage==='levels'){for(const [label,key,min,max,step,unit] of [['Уровень','targetLevel',-12,6,.5,'дБ'],['Задержка','targetDelay',0,20,.1,'мс']])appendAcousticTargetRange(levels,c,label,key,min,max,step,unit);const p=document.createElement('p');p.className='sv-acoustic-note';p.textContent='Целевые параметры профиля. Для применения нужен внешний DSP.';levels.append(p)}}
@@ -18963,6 +19012,25 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-lab-glass-select-menu>button:disabled{opacity:.42;cursor:default}
  @media(prefers-reduced-motion:reduce){:host .sv-lab-glass-select-trigger>svg{transition:none!important}}
  
+
+ /* Acoustic specification drum — scoped to the five numeric equipment fields. */
+ :host .sv-acoustic-spec-field>.sv-acoustic-spec-trigger{width:100%;min-width:0}
+ :host .sv-acoustic-spec-picker[hidden]{display:none!important}
+ :host .sv-acoustic-spec-picker{grid-column:1/-1;display:grid;gap:8px;min-width:0;padding:10px;border:1px solid var(--edge);border-radius:20px;background:rgba(195,229,245,.045);color:var(--ink)}
+ :host .sv-acoustic-spec-drum-box{position:relative;min-width:0;isolation:isolate;border-radius:16px;overflow:hidden}
+ :host .sv-acoustic-spec-drum-box::before{content:'';position:absolute;inset:44px 0 auto;height:44px;box-sizing:border-box;border:1px solid var(--edge);border-radius:999px;background:rgba(195,229,245,.09);pointer-events:none;z-index:-1}
+ :host .sv-acoustic-spec-drum{height:132px;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;padding:44px 0;scrollbar-width:none;display:flex;flex-direction:column;gap:0;touch-action:pan-y}
+ :host .sv-acoustic-spec-drum::-webkit-scrollbar{display:none}
+ :host .sv-acoustic-spec-drum>button{flex:0 0 44px!important;height:44px!important;min-height:44px!important;width:100%;box-sizing:border-box;margin:0!important;padding:0!important;scroll-snap-align:center;background:none!important;border:0!important;box-shadow:none!important;border-radius:999px!important;color:var(--muted)!important;font-size:15px!important;font-variant-numeric:tabular-nums}
+ :host .sv-acoustic-spec-drum>button[aria-selected=true]{color:var(--ink)!important;font-size:20px!important;font-weight:600}
+ :host :is(#carLab,#svGarageAcousticHost) .sv-acoustic-spec-picker>input{border-radius:999px!important;text-align:center;padding:0 12px!important;font-variant-numeric:tabular-nums;box-sizing:border-box}
+ :host .sv-acoustic-spec-hint{min-height:0;color:var(--muted);font-size:11px;text-align:center}
+ :host .sv-acoustic-spec-hint:empty{display:none}
+ :host .sv-acoustic-spec-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ :host .sv-acoustic-spec-actions>button{min-height:44px!important;border-radius:999px!important;background:rgba(195,229,245,.045)!important;border:1px solid var(--edge)!important;box-shadow:none!important;color:var(--ink)!important}
+ :host .sv-acoustic-spec-actions>button.sv-acoustic-spec-done{background:rgba(126,210,232,.16)!important}
+ :host .sv-acoustic-spec-actions>button:active{box-shadow:inset 0 2px 5px #0005!important}
+ :host .sv-acoustic-spec-picker :is(button,input,[tabindex]):focus-visible{outline:2px solid #a4e7ef;outline-offset:-2px}
  /* Acoustic navigation: one visible page at a time. */
  :host :is(#carLab,#svGarageAcousticHost) .sv-acoustic-navigation{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:6px;min-height:48px;margin:0 0 4px;padding:0 0 4px;border-bottom:1px solid var(--edge)}
  :host :is(#carLab,#svGarageAcousticHost) .sv-acoustic-navigation>strong{font-size:14px;font-weight:600;line-height:1.2;text-align:center;overflow-wrap:anywhere;color:var(--ink)}
