@@ -11857,7 +11857,7 @@ function liveLocalPeaks(levels){
   const near=[i-2,i-1,i+1,i+2].filter(j=>j>=0&&j<levels.length);
   if(!near.length)return 0;
   const reference=near.reduce((n,j)=>n+Math.max(levels[j],strongest-42)+3*(j-i),0)/near.length;
-  return clamp((v-reference-1.8)*.30,0,3.5);
+  return clamp((v-reference-1.0)*.46,0,5.5);
  });
 }
 function liveSourceRms(node){
@@ -11867,7 +11867,7 @@ function liveSourceRms(node){
  return Math.sqrt(power/liveSourceWave.length);
 }
 function moveLiveEq(target,fast){
- const next=values.map((v,i)=>{const delta=target[i]-v,limit=fast?.9:.4;return Math.abs(delta)<=limit?target[i]:v+clamp(delta,-limit,limit)});
+ const next=values.map((v,i)=>{const delta=target[i]-v,limit=intelligenceActive?(fast?.9:.4):(fast?1.1:.6);return Math.abs(delta)<=limit?target[i]:v+clamp(delta,-limit,limit)});
  if(next.some((v,i)=>Math.abs(v-values[i])>.0001)){values=next;apply();controls.filter(c=>c.id.startsWith('eq')).forEach(c=>c.sync())}
 }
 function liveTick(t,data){
@@ -11878,7 +11878,7 @@ function liveTick(t,data){
  const src=liveBands(liveSource,liveSourceBins),rms=liveSourceRms(liveSource);
  const levels=liveOctaveLevels(liveSourceBins,ac.sampleRate/liveSource.fftSize),strongest=Math.max(...levels);
  if(rms<.00003||strongest< -110){resetAcousticContext();liveRoomTrend=null;liveUI('Ожидаю входной сигнал · EQ удерживается');return}
- liveSpectrumTrend=liveSpectrumTrend?liveSpectrumTrend.map((v,i)=>v*.72+levels[i]*.28):levels.slice();
+ liveSpectrumTrend=liveSpectrumTrend?liveSpectrumTrend.map((v,i)=>v*.58+levels[i]*.42):levels.slice();
  if(intelligenceActive)acousticContext=contextStep(acousticContext,src,t);
  let room=[0,0],micReady=false;
  if(liveMicAnalyser){
@@ -11897,8 +11897,8 @@ function liveTick(t,data){
   if(!intelligenceActive)moveLiveEq(Array(10).fill(0),true);
   liveUI(intelligenceActive?'Слушаю… собираю данные.':'Слушаю · плавно выравниваю EQ');return
  }
- const [bass,high]=intelligenceActive?contextCuts(acousticContext,intelligenceSnapshot?.personalEq):[clamp((src[0]-src[1]-9)*.16,0,2.6),clamp((src[2]-src[1]-2)*.20,0,2.6)];
- const trims=[.8,1,.65,.15,0,0,0,.25,.8,1].map((w,i)=>w*clamp(i<4?bass+room[0]:high+room[1],0,intelligenceActive?1.5:3.5));
+ const [bass,high]=intelligenceActive?contextCuts(acousticContext,intelligenceSnapshot?.personalEq):[clamp((src[0]-src[1]-8)*.23,0,4),clamp((src[2]-src[1]-1.5)*.28,0,4)];
+ const trims=[.8,1,.65,.15,0,0,0,.25,.8,1].map((w,i)=>w*clamp(i<4?bass+room[0]:high+room[1],0,intelligenceActive?1.5:5.5));
  const reference=intelligenceActive?liveBase:Array(10).fill(0);
  const target=reference.map((v,i)=>clamp(v-trims[i],-12,12));
  if(!intelligenceActive){const peaks=liveLocalPeaks(liveSpectrumTrend);for(let i=0;i<target.length;i++)target[i]=-Math.max(trims[i],peaks[i]);}
