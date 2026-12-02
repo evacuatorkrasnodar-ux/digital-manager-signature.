@@ -11182,7 +11182,7 @@ function paintLabMusicRings(x,cx,cy,r,energy=0){
  const t=x.getTransform(),w=canvas.width/t.a,angle=-35*Math.PI/180;
  const ex=Math.hypot(99*Math.cos(angle),109*Math.sin(angle));
  // Fit the available width but not the canvas height: preserve the original ellipse geometry.
- const scale=Math.min(r/66,(w/2+5)/(ex+.55));
+ const scale=Math.min(r/82.5,(w/2+5)/(ex+.55)*.8);
  if(!Number.isFinite(scale)||scale<=0)return;
  const left=canvas.offsetLeft+cx,top=canvas.offsetTop+cy,size=224*scale;
  const key=[left,top,size].map(v=>v.toFixed(2)).join('|');
