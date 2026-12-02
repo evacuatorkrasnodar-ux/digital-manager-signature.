@@ -11312,7 +11312,7 @@ function drawCarSilk(x,cx,cy,r,data,t){
   try{carSilkRenderer?.dispose()}catch{}carSilkRenderer=null;carSilkFailed=true;return false;
  }
 }
-// Silver Matter V198: spatially balanced blue contrast and clear peripheral glass.
+// Silver Matter V199: measured vertical optical balance and refractive rim.
 let silverMatterTime=0,silverMatterEnergy=0,silverMatterPhase=0,silverMatterShell=null,silverMatterMesh=null;
 function silverNoise(i){const n=Math.sin(i*127.1+311.7)*43758.5453;return n-Math.floor(n)}
 const silverRidges=[
@@ -11333,6 +11333,10 @@ function silverShell(radius,dpr){
  // Translucent blue optical depth: the real background remains visible, without an opaque dark fill.
  shade.addColorStop(0,'rgba(0,20,53,.90)');shade.addColorStop(.40,'rgba(0,25,61,.87)');shade.addColorStop(.72,'rgba(0,30,70,.84)');shade.addColorStop(.91,'rgba(0,35,80,.79)');shade.addColorStop(1,'rgba(3,58,115,.45)');
  p.beginPath();p.arc(c,c,r,0,Math.PI*2);p.fillStyle=shade;p.fill();
+ // Directional optical depth: dark upper hemisphere and blue lower return.
+ const vertical=p.createLinearGradient(0,c-r,0,c+r);
+ vertical.addColorStop(0,'rgba(0,8,28,.32)');vertical.addColorStop(.24,'rgba(0,12,35,.23)');vertical.addColorStop(.48,'rgba(0,20,45,0)');vertical.addColorStop(.65,'rgba(0,72,125,.09)');vertical.addColorStop(.84,'rgba(0,116,188,.25)');vertical.addColorStop(1,'rgba(0,125,205,.27)');
+ p.fillStyle=vertical;p.fill();
  const rows=clamp(Math.round(radius/6),24,38),bins=Array.from({length:12},()=>new Path2D());
  // Cached curved latitude rows make the rear and upper shell read as a continuous sphere.
  for(let j=1;j<rows;j++){
@@ -11456,9 +11460,9 @@ function paintOrb(data,t){
    const ray=(a)=>1/Math.pow(1+a*a,2);
    const light=Math.max(ray(du)*(.42+.58*spot(-.30,.54)),ray(dm)*(.45+.55*spot(.35,.52)),ray(dl)*(.38+.62*Math.max(spot(-.80,.30),spot(.68,.40))),ray(df)*.62);
    const nearLayer=band===4?.28:band===5?.72:band===0?.85:1;
-   const lowerScatter=band===3?(1.5+2.6*spot(.34,.48))*Math.pow(q,2.4):band===5?2.2*spot(.04,.64)*Math.pow(1-q,.8):0;
+   const lowerScatter=band===3?(2.2+3.0*spot(.34,.48))*Math.pow(q,2.0):band===5?3.3*spot(.04,.78)*Math.pow(1-q,.65):0;
    const frontScatter=band===1?2.4*spot(.30,.54)*Math.pow(1-q,1.5):band===2?2.8*spot(.52,.47)*Math.pow(q,2):0;
-   const emit=clamp(Math.round(k*(.87+.13*light)+nearLayer*light*5.2+lowerScatter+frontScatter),0,17);
+   const emit=clamp(Math.round(k*(.87+.13*light)+nearLayer*light*5.2+lowerScatter+frontScatter+(band===4?1.4*spot(.05,.70)*Math.pow(1-q,.7):0)),0,17);
    bins[emit].moveTo(px+d,py);bins[emit].arc(px,py,d,0,Math.PI*2);
    const core=d*.63;pointCore[emit].moveTo(px+core,py);pointCore[emit].arc(px,py,core,0,Math.PI*2);
    if(emit>=2){const g=d*1.39;pointGlow[emit].moveTo(px+g,py);pointGlow[emit].arc(px,py,g,0,Math.PI*2);}
@@ -11504,7 +11508,7 @@ function paintOrb(data,t){
  pointGlow.forEach((path,k)=>{if(k>=2){const level=k/17;x.fillStyle='rgba(0,177,255,'+(.010+.095*Math.pow(level,1.65))+')';x.fill(path)}});
  bins.forEach((path,k)=>{const level=k/17,a=.07+.76*Math.pow(level,.92);const green=Math.round(123+111*level);x.fillStyle='rgba(0,'+green+',255,'+a+')';x.fill(path)});
  pointCore.forEach((path,k)=>{const level=k/17,a=.13+.82*Math.pow(level,.82);const red=Math.round(6+249*Math.pow(level,2.65)),green=Math.round(170+85*Math.pow(level,.62));x.fillStyle='rgba('+red+','+green+',255,'+a+')';x.fill(path)});
- for(const {path,ink,band} of sharpRidges){x.strokeStyle=ink;for(const [width,opacity] of [[.014,.40],[.0045,.80]]){x.lineWidth=Math.max(.65,r*width);x.globalAlpha=opacity*(band===3?.65:band===1?1:.9);x.stroke(path)}}
+ for(const {path,ink,band} of sharpRidges){x.strokeStyle=ink;for(const [width,opacity] of [[.014,.34],[.0045,.73]]){x.lineWidth=Math.max(.65,r*width);x.globalAlpha=opacity*(band===3?.65:band===1?1:.9);x.stroke(path)}}
  x.globalAlpha=1;x.globalCompositeOperation='source-over';x.restore();
  // Fifth internal wave: a textured deep return, fading into the spherical rim.
  const horizon=new Path2D();
@@ -11546,7 +11550,7 @@ function paintOrb(data,t){
   const glow=x.createRadialGradient(px,py,0,px,py,rad);
   glow.addColorStop(0,'rgba(230,253,255,'+power+')');glow.addColorStop(.24,'rgba(65,207,255,'+(power*.86)+')');glow.addColorStop(1,'rgba(20,162,255,0)');
   x.beginPath();x.arc(0,0,r*.984,angle-spread,angle+spread);x.strokeStyle=glow;
-  for(const [width,opacity] of [[.12,.045],[.070,.20],[.034,.55],[.013,.96],[.0055,1]]){x.lineWidth=Math.max(.6,r*width);x.globalAlpha=opacity;x.stroke()}
+  for(const [width,opacity] of [[.12,.060],[.070,.26],[.034,.64],[.013,.98],[.0055,1]]){x.lineWidth=Math.max(.6,r*width);x.globalAlpha=opacity;x.stroke()}
   x.globalAlpha=1;
  }
  x.restore();
@@ -18041,9 +18045,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v198';
- document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v198';
- labBrand.title='Sound Lab · V198 · Silver Matter Signature';
+ labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v199';
+ document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v199';
+ labBrand.title='Sound Lab · V199 · Silver Matter Signature';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
