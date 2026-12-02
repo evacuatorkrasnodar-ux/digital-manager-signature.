@@ -396,7 +396,9 @@ document.addEventListener('seyveo:assistant-presence',e=>presence(e.detail?.phas
 function visible(el){if(!el.isConnected||!el.getClientRects().length)return false;const b=el.getBoundingClientRect();return b.width>0&&b.height>0&&b.bottom>0&&b.right>0&&b.top<innerHeight&&b.left<innerWidth&&getComputedStyle(el).visibility!=='hidden'}
 function mount(parent,kind){
  if(!parent||parent.querySelector(':scope > canvas[data-seyveo-signature]'))return;
- const c=document.createElement('canvas');c.dataset.seyveoSignature=kind;c.setAttribute('aria-hidden','true');c.width=c.height=kind==='dock'||kind==='chat'?96:512;parent.append(c);dirty=true;
+ const c=document.createElement('canvas');c.dataset.seyveoSignature=kind;c.setAttribute('aria-hidden','true');c.width=c.height=kind==='dock'||kind==='chat'||kind==='lab-mini'?128:512;
+ if(kind==='lab-mini'){c.style.cssText='display:block;width:100%;height:100%;position:absolute;inset:0;pointer-events:none';parent.style.setProperty('background','transparent','important');parent.style.setProperty('border','0','important');parent.style.setProperty('box-shadow','none','important');parent.dataset.signatureMounted='1';const root=parent.getRootNode();if(!root.querySelector('style[data-signature-mini]')){const style=document.createElement('style');style.dataset.signatureMini='1';style.textContent='.sv-live-orb[data-signature-mounted]::before,.sv-live-orb[data-signature-mounted]::after{content:none!important;display:none!important}';root.append(style)}}
+ parent.append(c);dirty=true;
 }
 function mountAll(){
  mount(document.getElementById('orb'),'home');
@@ -420,7 +422,7 @@ function tick(t){
  if(voiceUntil&&t>=voiceUntil){voicePhase='';voiceUntil=0}
  const v=voicePhase==='speaking'?1:voicePhase==='listening'?.65:voicePhase==='thinking'?.42:0;
  const mix=(a,b,k)=>a+(b-a)*(1-Math.exp(-dt/k));
- let b=0;if(playing&&window.SEYVEO_MOBILE_AUDIO?.readOutputSpectrum?.(bands))b=clamp(bands[0]||0,0,1);
+ let b=0;try{if(playing&&window.SEYVEO_MOBILE_AUDIO?.readOutputSpectrum?.(bands))b=clamp(bands[0]||0,0,1)}catch{}
  flow=mix(flow,playing?1:0,playing?400:650);bass=mix(bass,b,150);voice=mix(voice,v,v?160:440);
  if(flow>.005&&!reduce.matches)phase=(phase+dt/4800)%1;
  const breath=breathStart<0||t-breathStart>=4200?0:Math.pow(Math.sin(Math.PI*clamp((t-breathStart)/4200,0,1)),2);
