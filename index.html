@@ -19149,28 +19149,28 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    :host .sv-peq-live-motor .sv-peq-ring-progress{transition:stroke-dasharray 190ms ease-out}
    @media(prefers-reduced-motion:reduce){:host .sv-peq-live-motor .sv-peq-optical-needle,:host .sv-peq-live-motor .sv-peq-ring-progress{transition:none!important}}
    
- /* Signature Analysis · a single instrument surface for the four technical facts.
+ /* Signature monitoring · identical telemetry geometry in all five analysis modes.
     The existing L/R stereo meter stays a separate, unchanged component. */
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode=analysis] .facts{
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active:not([data-sv-meter-mode=parametric]) .facts{
   grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:0!important;
   border:1px solid var(--sv-signature-tile-edge)!important;border-radius:20px!important;
   background:var(--sv-signature-tile)!important;box-shadow:var(--sv-signature-glass-inset)!important;
   overflow:hidden;padding:0!important;
  }
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode=analysis] .facts>div.sv-peq-fact{
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active:not([data-sv-meter-mode=parametric]) .facts>div.sv-peq-fact{
   background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;
   min-height:58px!important;padding:8px 10px!important;gap:3px 7px!important;
   grid-template-columns:18px minmax(0,1fr)!important;
   border-bottom:1px solid rgba(200,231,241,.13)!important;
  }
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode=analysis] .facts>div.sv-peq-fact:nth-child(odd){border-right:1px solid rgba(200,231,241,.13)!important}
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode=analysis] .facts>.sv-peq-fact>span{font-size:10px!important;letter-spacing:0!important}
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode=analysis] .facts>.sv-peq-fact>strong{font-variant-numeric:tabular-nums;font-size:15px!important;font-weight:600!important}
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode=analysis] .facts>.sv-peq-stereo-meter{grid-column:1/-1!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
- @container(min-width:650px){
-  :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode=analysis] .facts{grid-template-columns:repeat(4,minmax(0,1fr))!important}
-  :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode=analysis] .facts>div.sv-peq-fact{border-right:1px solid rgba(200,231,241,.13)!important}
-  :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode=analysis] .facts>div.sv-peq-fact:nth-child(4){border-right:0!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active:not([data-sv-meter-mode=parametric]) .facts>div.sv-peq-fact:nth-child(odd){border-right:1px solid rgba(200,231,241,.13)!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active:not([data-sv-meter-mode=parametric]) .facts>.sv-peq-fact>span{font-size:10px!important;letter-spacing:0!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active:not([data-sv-meter-mode=parametric]) .facts>.sv-peq-fact>strong{font-variant-numeric:tabular-nums;font-size:15px!important;font-weight:600!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active:not([data-sv-meter-mode=parametric]) .facts>.sv-peq-stereo-meter{grid-column:1/-1!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+ @container sv-peq-panel (min-width:650px){
+  :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active:not([data-sv-meter-mode=parametric]) .facts{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+  :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active:not([data-sv-meter-mode=parametric]) .facts>div.sv-peq-fact{border-right:1px solid rgba(200,231,241,.13)!important}
+  :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active:not([data-sv-meter-mode=parametric]) .facts>div.sv-peq-fact:nth-child(4){border-right:0!important}
  }
  
  /* Signature toolbar · safe intrinsic sizing for narrow columns and iPhone.
