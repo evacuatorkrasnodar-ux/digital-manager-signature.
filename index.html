@@ -11366,7 +11366,7 @@ function signatureLightAt(track,t){
  const a=pts[lo],b=pts[hi],u=(goal-a.length)/Math.max(.0001,b.length-a.length);
  return [a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u];
 }
-// V240: cache the satin optical finish; only the internal light is animated.
+// V242: polished, cached satin glass; preserve original petals and fixed silhouette.
 let signatureGlassOptics=null;
 function signatureGlassSurface(){
  if(signatureGlassOptics)return signatureGlassOptics;
@@ -11375,31 +11375,30 @@ function signatureGlassSurface(){
  for(let j=0;j<2;j++){
   const shape=signatureGlass[j],line=signatureLightTracks[j].path;
   g.save();g.lineJoin='round';g.lineCap='round';
-  g.strokeStyle='#8ba29e';g.lineWidth=5;g.stroke(shape);g.clip(shape);
+  // A tiny underlap seals the seams beneath the original artwork, not outside it.
+  g.strokeStyle='#809f96';g.lineWidth=2.5;g.stroke(shape);g.clip(shape);
   const frost=g.createLinearGradient(255,230,940,1025);
-  frost.addColorStop(0,'#a8c1bc');frost.addColorStop(.28,'#779e96');frost.addColorStop(.54,'#b3cec5');frost.addColorStop(.76,'#668b83');frost.addColorStop(1,'#b1cbc3');
+  frost.addColorStop(0,'#a8c3ba');frost.addColorStop(.28,'#86aaa0');frost.addColorStop(.54,'#b3d1c6');frost.addColorStop(.76,'#83a99e');frost.addColorStop(1,'#abc8be');
   g.fillStyle=frost;g.fillRect(200,215,830,830);
-  // Fine, low-contrast diffusion layers give a continuous satin cross-section.
-  for(let n=0;n<16;n++){
-   const k=n/15,width=104-88*k,alpha=.026+.023*Math.sin(k*Math.PI);
+  // Closely spaced, soft diffusion layers eliminate hard bands in the frosted glass.
+  for(let n=0;n<36;n++){
+   const k=n/35,width=105-94*k,alpha=.011+.013*Math.sin(k*Math.PI);
    g.strokeStyle='rgba(233,255,247,'+alpha+')';g.lineWidth=width;g.stroke(line);
   }
-  // A broad soft reflection, not a sharp white painted stripe.
   const satin=g.createLinearGradient(350,270,920,930);
-  satin.addColorStop(0,'rgba(249,255,252,.18)');
-  satin.addColorStop(.24,'rgba(249,255,252,.08)');
-  satin.addColorStop(.48,'rgba(249,255,252,.15)');
-  satin.addColorStop(.76,'rgba(249,255,252,.035)');
-  satin.addColorStop(1,'rgba(249,255,252,.11)');
-  g.strokeStyle=satin;g.lineWidth=28;g.stroke(line);
-  for(const [width,alpha] of [[25,.08],[17,.09],[10,.10]]){g.strokeStyle='rgba(23,61,55,'+alpha+')';g.lineWidth=width;g.stroke(shape)}
-  g.strokeStyle='rgba(241,255,249,.42)';g.lineWidth=2.2;g.stroke(shape);g.restore();
+  satin.addColorStop(0,'rgba(249,255,252,.14)');satin.addColorStop(.38,'rgba(249,255,252,.08)');satin.addColorStop(.65,'rgba(249,255,252,.12)');satin.addColorStop(1,'rgba(249,255,252,.05)');
+  g.strokeStyle=satin;g.lineWidth=34;g.stroke(line);
+  // The bevel stays inside the glass: subtle depth without an external halo.
+  for(let n=0;n<12;n++){
+   const k=n/11;g.strokeStyle='rgba(24,62,55,'+(.010+.014*k)+')';g.lineWidth=30-27*k;g.stroke(shape);
+  }
+  g.strokeStyle='rgba(241,255,249,.19)';g.lineWidth=1.5;g.stroke(shape);g.restore();
  }
  signatureGlassOptics=layer;return layer;
 }
 function paintLogoOrb(x,cx,cy,r,phase,energy,reduced){
  if(!signatureOriginal.complete||!signatureOriginal.naturalWidth){paintLogoFallback(x,cx,cy,r,phase,energy,reduced);return}
- // Fixed logo for precise optical inspection; only the internal light moves.
+ // Fixed original logo; light is confined to the actual glass cutouts.
  x.save();x.translate(cx,cy);x.scale(r/403,r/403);x.translate(-614,-630);
  x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
  x.drawImage(signatureGlassSurface(),200,215);
@@ -11407,20 +11406,20 @@ function paintLogoOrb(x,cx,cy,r,phase,energy,reduced){
   const shape=signatureGlass[j],track=signatureLightTracks[j];
   x.save();x.clip(shape);
   if(!reduced)for(let k=0;k<5;k++){
-   const amp=clamp(silverLiveLevel[k]||0,0,1),t=(phase/(Math.PI*2)+k*.2+j*.13)%1;
+   const amp=clamp(silverLiveLevel[k]||0,0,1);
+   if(amp<.008)continue;
+   const t=(phase/(Math.PI*2)+k*.2+j*.13)%1;
    const [px,py]=signatureLightAt(track,t);
-   // Softly tapered pulses with a bright, broad center and no point-like flare.
-   const rr=68+amp*58,fade=Math.sin(Math.PI*t),glow=x.createRadialGradient(px,py,0,px,py,rr);
-   glow.addColorStop(0,'rgba(250,255,252,'+((.12+.68*amp)*fade)+')');
-   glow.addColorStop(.22,'rgba(243,255,250,'+((.10+.59*amp)*fade)+')');
-   glow.addColorStop(.48,'rgba(219,253,239,'+((.065+.36*amp)*fade)+')');
-   glow.addColorStop(.76,'rgba(166,238,215,'+((.025+.11*amp)*fade)+')');
+   // Broad soft light, no hot spots or moving light when the music is silent.
+   const rr=82+amp*54,fade=Math.sin(Math.PI*t)*amp,glow=x.createRadialGradient(px,py,0,px,py,rr);
+   glow.addColorStop(0,'rgba(250,255,252,'+(.43*fade)+')');
+   glow.addColorStop(.25,'rgba(243,255,250,'+(.34*fade)+')');
+   glow.addColorStop(.52,'rgba(219,253,239,'+(.19*fade)+')');
+   glow.addColorStop(.78,'rgba(166,238,215,'+(.055*fade)+')');
    glow.addColorStop(1,'rgba(166,238,215,0)');
    x.fillStyle=glow;x.fillRect(px-rr,py-rr,rr*2,rr*2);
   }
-  // Preserve the edge depth even at high sound levels.
-  x.strokeStyle='rgba(23,61,55,.10)';x.lineWidth=17;x.stroke(shape);
-  x.strokeStyle='rgba(241,255,249,.20)';x.lineWidth=2.2;x.stroke(shape);x.restore();
+  x.strokeStyle='rgba(23,61,55,.07)';x.lineWidth=13;x.stroke(shape);x.restore();
  }
  x.drawImage(signatureOriginal,0,0,1254,1254);x.restore();
 }
@@ -18034,9 +18033,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v241';
- document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v241';
- labBrand.title='Sound Lab · V241 · Original SEYVEO';
+ labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v242';
+ document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v242';
+ labBrand.title='Sound Lab · V242 · Original SEYVEO';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
