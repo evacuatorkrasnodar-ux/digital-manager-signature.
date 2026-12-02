@@ -11065,7 +11065,7 @@ function paintMeter(id,value){
   const face=document.createElement('canvas'),cap=document.createElement('canvas');
   face.width=cap.width=pw;face.height=cap.height=ph;
   const g=face.getContext('2d');g.setTransform(pw/w,0,0,ph/h,0,0);
-  const dome=(ctx,R)=>{const k=R*.035;ctx.beginPath();ctx.moveTo(cx-R+k,cy);ctx.quadraticCurveTo(cx-R,cy,cx-R,cy-k);ctx.arc(cx,cy-k,R,Math.PI,2*Math.PI);ctx.quadraticCurveTo(cx+R,cy,cx+R-k,cy);ctx.closePath()};
+  const dome=(ctx,R)=>{const k=R*.052;ctx.beginPath();ctx.moveTo(cx-R+k,cy);ctx.quadraticCurveTo(cx-R,cy,cx-R,cy-k);ctx.arc(cx,cy-k,R,Math.PI,2*Math.PI);ctx.quadraticCurveTo(cx+R,cy,cx+R-k,cy);ctx.closePath()};
   const glow=g.createRadialGradient(cx,cy,0,cx,cy,r*1.13);
   glow.addColorStop(0,'rgba(25,205,245,.53)');glow.addColorStop(.7,'rgba(0,158,207,.13)');glow.addColorStop(1,'rgba(0,158,207,0)');
   g.save();g.translate(cx,cy);g.scale(1,.15);g.translate(-cx,-cy);g.fillStyle=glow;g.fillRect(cx-r*1.13,cy-r*1.13,r*2.26,r*2.26);g.restore();
@@ -11078,9 +11078,9 @@ function paintMeter(id,value){
   for(const [p,color] of [[0,'#0b2435'],[.10,'#486f88'],[.19,'#9cb6ca'],[.28,'#ffffff'],[.38,'#e3f2fb'],[.48,'#b7d2e3'],[.58,'#e5f1fc'],[.68,'#94a9c2'],[.82,'#526078'],[.92,'#37465e'],[.98,'#a3b6cd'],[1,'#34425a']])metal.addColorStop(p,color);
   g.strokeStyle='#07121f';g.lineWidth=Math.max(.85,r*.033);g.lineJoin='round';g.stroke();
   dome(g,r*.997);g.strokeStyle='#354b61';g.lineWidth=Math.max(.55,r*.013);g.stroke();
-  dome(g,r*.975);g.strokeStyle=metal;g.lineWidth=Math.max(.8,r*.038);g.stroke();
+  dome(g,r*.975);g.strokeStyle=metal;g.lineWidth=Math.max(.8,r*.030);g.stroke();
   dome(g,r*.938);g.strokeStyle='rgba(0,7,16,.96)';g.lineWidth=Math.max(.9,r*.048);g.stroke();
-  const arcY=cy-r*.034;
+  const arcY=cy-r*.052;
   // A thin polished lip with directional specular light, not a uniform white frame.
   for(let k=0;k<100;k++){
    const u=(k+.5)/100,a=Math.PI*(1+k/100),b=Math.PI*(1+(k+1.15)/100);
@@ -11094,7 +11094,7 @@ function paintMeter(id,value){
   g.strokeStyle=bevel;g.lineWidth=Math.max(1.2,r*.042);g.stroke();
   g.save();dome(g,r*.91);g.clip();
   const glassEdge=g.createRadialGradient(cx,cy-r*.034,r*.69,cx,cy-r*.034,r*.92);glassEdge.addColorStop(0,'rgba(95,170,215,0)');glassEdge.addColorStop(.52,'rgba(33,93,136,.04)');glassEdge.addColorStop(.85,'rgba(119,194,238,.18)');glassEdge.addColorStop(1,'rgba(220,244,255,.28)');
-  g.beginPath();g.arc(cx,cy-r*.034,r*.91,Math.PI,2*Math.PI);g.lineWidth=r*.10;g.strokeStyle=glassEdge;g.stroke();
+  g.beginPath();g.arc(cx,cy-r*.052,r*.91,Math.PI,2*Math.PI);g.lineWidth=r*.10;g.strokeStyle=glassEdge;g.stroke();
   const topGlass=g.createRadialGradient(cx-r*.24,cy-r*.84,0,cx-r*.24,cy-r*.84,r*.47);topGlass.addColorStop(0,'rgba(208,241,255,.22)');topGlass.addColorStop(.40,'rgba(103,173,217,.08)');topGlass.addColorStop(1,'rgba(70,140,188,0)');g.fillStyle=topGlass;g.fillRect(cx-r,cy-r,r*2,r);g.restore();
   dome(g,r*.932);g.strokeStyle='rgba(2,11,22,.30)';g.lineWidth=Math.max(.45,r*.010);g.stroke();
   dome(g,r*.90);const glassLip=g.createLinearGradient(cx-r,cy-r*.4,cx+r,cy);glassLip.addColorStop(0,'rgba(61,205,252,.62)');glassLip.addColorStop(.24,'rgba(133,209,240,.25)');glassLip.addColorStop(.50,'rgba(165,216,240,.12)');glassLip.addColorStop(.82,'rgba(55,85,134,.19)');glassLip.addColorStop(1,'rgba(209,112,192,.48)');g.strokeStyle=glassLip;g.lineWidth=Math.max(.5,r*.013);g.stroke();
@@ -11111,11 +11111,11 @@ function paintMeter(id,value){
   warm.addColorStop(0,'rgba(255,68,31,.27)');warm.addColorStop(.38,'rgba(192,45,91,.12)');warm.addColorStop(1,'rgba(192,45,91,0)');g.fillStyle=warm;g.fillRect(cx,cy-r,r,r);
   g.restore();
   g.beginPath();g.arc(cx,arcY,r*.902,Math.PI*1.13,Math.PI*1.58);g.strokeStyle='rgba(230,250,255,.38)';g.lineWidth=Math.max(.55,r*.012);g.stroke();
-  g.beginPath();g.arc(cx,cy-r*.034,r*.988,Math.PI*1.43,Math.PI*1.57);g.strokeStyle='rgba(99,221,255,.85)';g.lineWidth=Math.max(.7,r*.020);g.shadowColor='#45dfff';g.shadowBlur=r*.13;g.stroke();g.shadowBlur=0;
-  g.beginPath();g.arc(cx,cy-r*.034,r*.989,Math.PI*1.475,Math.PI*1.525);g.strokeStyle='#f8ffff';g.lineWidth=Math.max(.85,r*.027);g.shadowColor='#44dfff';g.shadowBlur=r*.11;g.stroke();g.shadowBlur=0;
-  g.save();g.translate(cx,cy-r*1.015);g.scale(1,.54);const flare=g.createRadialGradient(0,0,0,0,0,r*.23);flare.addColorStop(0,'rgba(235,255,255,.92)');flare.addColorStop(.16,'rgba(78,232,255,.60)');flare.addColorStop(.48,'rgba(27,186,255,.12)');flare.addColorStop(1,'rgba(27,186,255,0)');g.fillStyle=flare;g.fillRect(-r*.23,-r*.23,r*.46,r*.46);g.restore();
-  const baseline=g.createLinearGradient(cx-r,cy,cx+r,cy);for(const [v,col] of [[0,'rgba(75,212,240,0)'],[.10,'rgba(70,208,245,.32)'],[.32,'rgba(39,194,246,.55)'],[.46,'rgba(140,249,255,.98)'],[.54,'rgba(140,249,255,.98)'],[.68,'rgba(39,194,246,.55)'],[.90,'rgba(165,125,213,.27)'],[1,'rgba(75,212,240,0)']])baseline.addColorStop(v,col);
-  g.beginPath();g.moveTo(cx-r*.94,cy);g.lineTo(cx+r*.94,cy);g.strokeStyle=baseline;g.lineWidth=Math.max(.85,r*.027);g.shadowColor='#15dfff';g.shadowBlur=r*.18;g.stroke();g.shadowBlur=0;g.strokeStyle=baseline;g.lineWidth=Math.max(.6,r*.012);g.stroke();
+  g.beginPath();g.arc(cx,cy-r*.052,r*.988,Math.PI*1.43,Math.PI*1.57);g.strokeStyle='rgba(99,221,255,.85)';g.lineWidth=Math.max(.7,r*.020);g.shadowColor='#45dfff';g.shadowBlur=r*.13;g.stroke();g.shadowBlur=0;
+  g.beginPath();g.arc(cx,cy-r*.052,r*.989,Math.PI*1.475,Math.PI*1.525);g.strokeStyle='#f8ffff';g.lineWidth=Math.max(.85,r*.027);g.shadowColor='#44dfff';g.shadowBlur=r*.11;g.stroke();g.shadowBlur=0;
+  g.save();g.translate(cx,cy-r*1.035);g.scale(1,.54);const flare=g.createRadialGradient(0,0,0,0,0,r*.23);flare.addColorStop(0,'rgba(235,255,255,.92)');flare.addColorStop(.16,'rgba(78,232,255,.60)');flare.addColorStop(.48,'rgba(27,186,255,.12)');flare.addColorStop(1,'rgba(27,186,255,0)');g.fillStyle=flare;g.fillRect(-r*.23,-r*.23,r*.46,r*.46);g.restore();
+  const baseline=g.createLinearGradient(cx-r,cy,cx+r,cy);for(const [v,col] of [[0,'rgba(75,212,240,0)'],[.10,'rgba(70,208,245,.32)'],[.32,'rgba(39,216,255,.75)'],[.46,'rgba(140,249,255,.98)'],[.54,'rgba(140,249,255,.98)'],[.68,'rgba(39,216,255,.75)'],[.90,'rgba(165,125,213,.27)'],[1,'rgba(75,212,240,0)']])baseline.addColorStop(v,col);
+  g.beginPath();g.moveTo(cx-r*.94,cy);g.lineTo(cx+r*.94,cy);g.strokeStyle=baseline;g.lineWidth=Math.max(.85,r*.030);g.shadowColor='#15dfff';g.shadowBlur=r*.21;g.stroke();g.shadowBlur=0;g.strokeStyle=baseline;g.lineWidth=Math.max(.6,r*.012);g.stroke();
   // Inner glass refraction: a soft dark annular band separates the lens from the dial.
   g.save();dome(g,r*.90);g.clip();const refract=g.createRadialGradient(cx,cy,r*.48,cx,cy,r*.78);refract.addColorStop(0,'rgba(0,5,14,0)');refract.addColorStop(.58,'rgba(0,5,14,.04)');refract.addColorStop(.84,'rgba(28,94,133,.18)');refract.addColorStop(1,'rgba(0,8,18,0)');g.fillStyle=refract;g.fillRect(cx-r,cy-r,2*r,r);g.restore();
   // The lower polished bevel and localized optical spill are baked into the static face.
@@ -11134,9 +11134,9 @@ function paintMeter(id,value){
   g.restore();
   for(let i=0;i<=20;i++){
    const a=a0+(a1-a0)*i/20,outer=r*.775,inner=outer-r*(i===0||i===20?.072:i%2===0?.132:.088);
-   const color=i===20?'#ff383b':i===19?'#ff792b':i>=17?'#ffcf36':i<6?'#aaf4ff':'#f3fcff';
+   const color=i===20?'#ff383b':i===19?'#ff792b':i>=17?'#ffd636':i===0?'#64ddf2':i<6?'#c5faff':'#f3fcff';
    g.beginPath();g.moveTo(cx+Math.cos(a)*inner,pivotY+Math.sin(a)*inner);g.lineTo(cx+Math.cos(a)*outer,pivotY+Math.sin(a)*outer);
-   g.strokeStyle=color;g.lineWidth=Math.max(.55,r*(i%2===0?.023:.012));g.lineCap='butt';if(i<6||i>=17){g.shadowColor=color;g.shadowBlur=r*.19;g.stroke();g.shadowBlur=0;g.stroke()}else g.stroke();
+   g.strokeStyle=color;g.lineWidth=Math.max(.55,r*(i%2===0?.023:.012));g.lineCap='butt';if(i<6||i>=17){g.save();g.strokeStyle=i<6?'#1bd6ff':i===20?'#ff293f':i===19?'#ff4b18':'#ffb900';g.globalAlpha=.42;g.lineWidth*=2;g.shadowColor=g.strokeStyle;g.shadowBlur=r*.23;g.stroke();g.restore();g.stroke()}else g.stroke();
   }
   const p=cap.getContext('2d');p.setTransform(pw/w,0,0,ph/h,0,0);p.translate(0,pivotY-cy);const cr=Math.max(2.5,r*.122);
   // Machined circular silver: angular reflections, a narrow rim and fine radial finish.
