@@ -12477,14 +12477,14 @@ const soundMemoryKey='seyveo.soundlab.soundmemory.v1';
 let soundMemory={cls:[],x5:[],hifi:[],cinema:[],headphones:[],studio:[]},memoryUndo=null,memoryApplied=null;
 function currentSoundEnvironment(){return labRoot.querySelector('main')?.dataset.environment||'studio'}
 function memorySlot(){const env=currentSoundEnvironment();return env==='car'?selectedCar:env}
-function memoryName(){const slot=memorySlot();return ({hifi:'Домашняя акустика',cinema:'Кинотеатр',headphones:'Наушники',studio:'Reference'})[slot]||carModels[slot].name}
+function memoryName(){const slot=memorySlot(),environment=({hifi:'Домашняя акустика',cinema:'Кинотеатр',headphones:'Наушники',studio:'Reference'})[slot];if(environment)return environment;const full=carModels[slot]?.name||'Автомобиль',name=garageDisplayName(full),year=full.match(/\b(?:19|20)\d{2}\b/)?.[0];return year&&name!==full?name+' · '+year:name}
 function validMemorySample(v){return Array.isArray(v)&&v.length===10&&v.every(x=>Number.isFinite(x)&&x>=-12&&x<=12)}
 try{
  const data=JSON.parse(localStorage.getItem(soundMemoryKey)||'{}');
  for(const slot of Object.keys(soundMemory))if(Array.isArray(data[slot]))soundMemory[slot]=data[slot].filter(validMemorySample).slice(-12);
 }catch(e){}
 const memoryPanel=document.createElement('section');memoryPanel.style.cssText='margin:14px 0;padding:16px;border:1px solid #dce5ed;border-radius:20px;background:#fff';
-memoryPanel.innerHTML='<div class="row between"><span class="eyebrow">SEYVEO / ПАМЯТЬ ЗВУКА</span><span id="memoryBadge" class="eyebrow">ГОТОВО</span></div><h3 style="margin:10px 0;font-size:17px">Мой характер звука</h3><p id="memoryCar" class="muted"></p><div id="memoryGraph" style="display:grid;gap:12px;margin:12px 0"></div><div class="row"><button id="memoryLike" class="primary">Мне нравится звук</button><button id="memoryApply" disabled>Мой звук</button><button id="memoryUndo" disabled>Вернуть</button></div><p id="memoryStatus" role="status" class="muted"></p><details class="muted"><summary>Память Сэйви</summary><p>Сэйви запоминает только EQ, который вы явно отметили как понравившийся. Рекомендация объединяет до 12 разных явно одобренных вариантов отдельно для каждой звуковой среды и каждого автомобиля. Почти одинаковые оценки не увеличивают их вес. Можно удалить последнюю оценку. Громкость, микрофон и другие настройки не сохраняются здесь и не включаются автоматически. Данные остаются в браузере.</p><button id="memoryRemoveLast" type="button" disabled>Удалить последнюю оценку</button><button id="memoryClear">Очистить память этой среды</button></details>';
+memoryPanel.innerHTML='<div class="row between"><span class="eyebrow">SEYVEO / ПАМЯТЬ ЗВУКА</span><span id="memoryBadge" class="eyebrow">ГОТОВО</span></div><h3 style="margin:10px 0;font-size:17px">Мой характер звука</h3><p id="memoryCar" class="muted"></p><div id="memoryGraph" style="display:grid;gap:12px;margin:12px 0"></div><div class="row"><button id="memoryLike" class="primary">Мне нравится звук</button><button id="memoryApply" disabled>Применить</button><button id="memoryUndo" disabled>Вернуть</button></div><p id="memoryStatus" role="status" class="muted"></p><details class="muted"><summary>Память Сэйви</summary><p>Сэйви запоминает только EQ, который вы явно отметили как понравившийся. Рекомендация объединяет до 12 разных явно одобренных вариантов отдельно для каждой звуковой среды и каждого автомобиля. Почти одинаковые оценки не увеличивают их вес. Можно удалить последнюю оценку. Громкость, микрофон и другие настройки не сохраняются здесь и не включаются автоматически. Данные остаются в браузере.</p><button id="memoryRemoveLast" type="button" disabled>Удалить последнюю оценку</button><button id="memoryClear">Очистить память этой среды</button></details>';
 livePanel.after(memoryPanel);
 const memoryGroups=[['Бас',[0,1,2]],['Теплота',[3,4]],['Вокал',[5,6]],['Высокие',[7,8,9]]];
 const memoryRows=memoryGroups.map(([label])=>{const row=document.createElement('div');row.innerHTML='<div class="row between" style="font-size:13px"><span></span><output>—</output></div><div style="position:relative;height:5px;border-radius:5px;background:#e6edf4;margin-top:6px"><i style="position:absolute;left:50%;height:100%;width:1px;background:#98aabd"></i><div style="position:absolute;height:100%;border-radius:5px;background:#83a9c8;left:50%;width:0;transition:width .35s,left .35s"></div></div>';row.querySelector('span').textContent=label;$('memoryGraph').append(row);return {out:row.querySelector('output'),bar:row.lastElementChild.lastElementChild}});
@@ -12508,7 +12508,8 @@ function memoryPreferenceText(samples){
  const rec=memoryRecommendation(samples);if(!rec)return 'Пока нет оценок. Отметьте звук, который вам нравится.';
  const traits=memoryGroups.map(([name,indices])=>({name,value:indices.reduce((n,k)=>n+rec[k],0)/indices.length})).filter(x=>Math.abs(x.value)>=.7);
  const details=traits.map(x=>x.name+' '+(x.value>0?'+':'')+x.value.toFixed(1)+' дБ').join(' · ');
- return samples.length+' сохранённых вариантов. '+(details?'Средняя рекомендуемая коррекция: '+details+'. ':'Рекомендация близка к ровному EQ. ')+({learning:'Пока мало оценок.',consistent:'Оценки близки по характеру.',varied:'Предпочтения различаются — рекомендация усредняет их.'})[memoryConsistency(samples)]+' Применяется только по вашему выбору.';
+ const count=samples.length,plural=count%100>=11&&count%100<=14?'сохранённых вариантов':count%10===1?'сохранённый вариант':count%10>=2&&count%10<=4?'сохранённых варианта':'сохранённых вариантов';
+ return count+' '+plural+'. '+(details?'Средняя рекомендуемая коррекция: '+details+'. ':'Рекомендация близка к ровному EQ. ')+({learning:'Пока мало оценок.',consistent:'Оценки близки по характеру.',varied:'Предпочтения различаются — рекомендация усредняет их.'})[memoryConsistency(samples)]+' Применяется только по вашему выбору.';
 }
 function memoryReviewCommand(raw){
  const q=String(raw).toLowerCase().replace(/ё/g,'е').trim();
@@ -12554,7 +12555,7 @@ function removeLastMemoryRating(){
 }
 $('memoryRemoveLast').onclick=()=>removeLastMemoryRating();
 $('memoryClear').onclick=()=>{
- if(roomTest||!confirm('Очистить только предпочтения для '+memoryName()+'? Сохранённые профили и модели останутся.'))return;
+ if(roomTest||!confirm('Удалить все сохранённые оценки для «'+memoryName()+'»? Это действие нельзя отменить. Текущее звучание, сохранённые профили и модели останутся.'))return;
  soundMemory[memorySlot()]=[];memoryUndo=null;memoryApplied=null;const ok=persistMemory();syncSoundMemory(ok?'Память этой среды очищена.':'Не удалось обновить постоянное хранилище.');
 };
 garageSelectionHooks.push(()=>{memoryUndo=null;memoryApplied=null;syncSoundMemory()});
@@ -19069,7 +19070,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const memoryHelp=makeLabHelpButton('Мой характер звука',memoryExplanation);
  memoryHeadRow.prepend(memoryBack);memoryHeadRow.append(memoryHelp);memoryHeadRow.classList.add('sv-sayvi-memory-header');
  memoryTitle.classList.add('section-title');memoryTitle.textContent='Мой характер звука';
- memoryDetails.before(personalLabel);personalLabel.classList.add('sv-sayvi-memory-personal');personalLabel.classList.remove('sv-lab-car-personal');
+ memoryDetails.before(personalLabel);personalLabel.classList.add('sv-sayvi-memory-personal');personalLabel.classList.remove('sv-lab-car-personal');const memoryPersonalInput=$('intelligencePersonal');memoryPersonalInput.setAttribute('role','switch');const memoryPersonalTrack=document.createElement('span');memoryPersonalTrack.className='sv-memory-switch-track';memoryPersonalTrack.setAttribute('aria-hidden','true');memoryPersonalInput.after(memoryPersonalTrack);
  const memoryEntry=document.createElement('div');memoryEntry.className='sv-sayvi-memory-entry';
  const memoryQuickLike=labPlayerButton('Мне нравится звук','<path d="M20.8 8.6c0 4.3-8.8 9.5-8.8 9.5S3.2 12.9 3.2 8.6a4.5 4.5 0 0 1 8.8-1.3 4.5 4.5 0 0 1 8.8 1.3Z"/>');
  memoryQuickLike.append(Object.assign(document.createElement('span'),{textContent:'Мне нравится звук'}));
@@ -19282,6 +19283,21 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-sayvi-memory-personal{display:flex!important;align-items:center;gap:8px;font-size:12px!important;color:#d5e5ec!important;margin:10px 0!important}
  :host .sv-sayvi-memory-view details>summary{min-height:40px;padding:8px 0!important;color:#d5e5ec!important;cursor:pointer}
  :host .sv-sayvi-memory-view details>button{margin:3px 4px 3px 0!important}
+ :host .sv-sayvi-memory-header>.sv-sayvi-memory-back{background:rgba(232,246,255,.065)!important;background-image:var(--sv-silver-dock-glint,none)!important;border:var(--sv-silver-dock-edge,1px solid rgba(220,237,245,.18))!important;box-shadow:var(--sv-silver-dock-shadow,none)!important;color:#edf6fb!important}
+ :host .sv-sayvi-memory-header>.sv-sayvi-memory-back:active{transform:scale(.94);box-shadow:inset 0 2px 6px #0005!important}
+ :host .sv-sayvi-memory-personal{position:relative;gap:10px!important;min-height:44px;cursor:pointer}
+ :host .sv-sayvi-memory-personal #intelligencePersonal{position:absolute!important;width:44px!important;height:44px!important;left:0;top:50%;transform:translateY(-50%);margin:0!important;opacity:0;cursor:pointer;z-index:1}
+ :host .sv-sayvi-memory-personal>.sv-memory-switch-track{position:relative;flex:0 0 42px;width:42px;height:25px;border:1px solid rgba(180,198,212,.23);border-radius:999px;background:rgba(143,159,172,.28);box-sizing:border-box;transition:background .18s ease,border-color .18s ease;pointer-events:none}
+ :host .sv-sayvi-memory-personal>.sv-memory-switch-track::after{content:'';position:absolute;left:2px;top:2px;width:19px;height:19px;border-radius:50%;background:#fafcfe;transition:transform .18s ease}
+ :host .sv-sayvi-memory-personal #intelligencePersonal:checked+.sv-memory-switch-track{background:#4b91a8;border-color:#76b9ca}
+ :host .sv-sayvi-memory-personal #intelligencePersonal:checked+.sv-memory-switch-track::after{transform:translateX(17px)}
+ :host .sv-sayvi-memory-personal #intelligencePersonal:disabled+.sv-memory-switch-track{opacity:.42}
+ :host .sv-sayvi-memory-personal #intelligencePersonal:focus-visible+.sv-memory-switch-track{outline:2px solid #a9d8e6;outline-offset:3px}
+ :host .sv-sayvi-memory-view details>summary{display:flex;align-items:center;gap:8px;list-style:none}
+ :host .sv-sayvi-memory-view details>summary::-webkit-details-marker{display:none}
+ :host .sv-sayvi-memory-view details>summary::before{content:'';width:7px;height:7px;border-top:1.5px solid currentColor;border-right:1.5px solid currentColor;transform:rotate(45deg);transition:transform .18s ease;margin-right:3px}
+ :host .sv-sayvi-memory-view details[open]>summary::before{transform:rotate(135deg)}
+ @media(prefers-reduced-motion:reduce){:host .sv-sayvi-memory-personal>.sv-memory-switch-track,:host .sv-sayvi-memory-personal>.sv-memory-switch-track::after,:host .sv-sayvi-memory-view details>summary::before{transition:none!important}}
  :host .sv-sayvi-memory-entry{display:grid;gap:0;margin:6px 0;border-top:1px solid var(--edge)}
  :host .sv-sayvi-memory-entry>button{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:9px!important;min-height:44px!important;text-align:left!important;width:100%!important;padding:6px 2px!important;border:0!important;border-bottom:1px solid var(--edge)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:#e7f0f3!important;font-size:13px!important}
  :host .sv-sayvi-memory-entry>button>svg{width:21px!important;height:21px!important;flex:none;color:#a9d8e6}
@@ -19296,8 +19312,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host #svRoomHelpBody>p{margin:4px 0 0!important;line-height:1.55}
  :host #svRoomHelpBody .sv-lab-help-close{display:grid!important;place-items:center;flex:0 0 44px;width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;color:#a9d8e6!important}
  :host #svRoomHelpBody .sv-lab-help-close svg{width:21px;height:21px}
- :host .sv-lab-assistant-sheet .sv-lab-assistant-content .sv-car-smart{min-height:50px!important;padding:3px 4px 3px 6px!important;gap:2px!important;border-radius:26px!important;align-items:flex-end!important}
- :host .sv-lab-assistant-sheet #carVoiceText{min-height:44px!important;padding:11px 8px!important;font-size:16px!important;line-height:22px!important}
+ :host .sv-lab-assistant-sheet .sv-lab-assistant-content .sv-car-smart{min-height:46px!important;padding:0 1px 0 6px!important;gap:0!important;border-radius:24px!important;align-items:flex-end!important;margin-top:4px!important;box-sizing:border-box}
+ :host .sv-lab-assistant-sheet #carVoiceText{min-height:44px!important;padding:12px 6px!important;font-size:16px!important;line-height:20px!important}
  :host .sv-lab-assistant-sheet .sv-lab-assistant-content .sv-car-smart :is(#carVoiceMic,#carVoiceSend)[hidden]{display:none!important}
  :host .sv-lab-assistant-sheet .sv-lab-assistant-content .sv-car-smart #carVoiceSend:not(:disabled){background:rgba(157,221,231,.12)!important;color:#c7f5fa!important}
  :host .sv-lab-assistant-sheet .sv-lab-assistant-content .sv-car-smart :is(#carVoiceMic,#carVoiceSend):active{transform:scale(.94);box-shadow:inset 0 2px 6px #0004!important}
