@@ -1,4 +1,4 @@
-/* SEYVEO Signature V300 — continuous high-resolution material reconstruction, geometry locked. */
+/* SEYVEO Signature V301 — satin platinum optical finish, geometry locked. */
 (()=>{
 'use strict';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -186,17 +186,20 @@ function signatureSmoothExtension(out,size,core){
 // after the original alpha and part geometry have been resolved. No alpha,
 // masks, paths, animation, glass, or jade colors are modified here.
 function signaturePlatinumFinish(out,size){
+ // V301: neutral satin-platinum studio lighting. Only RGB on silver faces;
+ // no alpha, jade, glass, rim, vector contours or motion changes.
  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
   const i=(y*size+x)*4;
   if(!out[i+3])continue;
   const px=x+200,py=y+215;
   const lum=.2126*out[i]+.7152*out[i+1]+.0722*out[i+2];
-  const upper=Math.exp(-(((px-730)/155)**2+((py-380)/210)**2));
-  const lower=Math.exp(-(((px-390)/125)**2+((py-875)/130)**2));
-  const light=4.5*Math.max(upper,lower);
-  // A neutral, modest contrast adjustment with a soft highlight ceiling.
-  const contrast=clamp((lum-174)*.075,-5.5,4.5);
-  const delta=(contrast+light)*clamp((252-lum)/35,0,1);
+  const upper=Math.exp(-(((px-748)/139)**2+((py-365)/175)**2));
+  const lower=Math.exp(-(((px-400)/110)**2+((py-875)/120)**2));
+  const shoulder=Math.exp(-(((px-550)/115)**2+((py-505)/230)**2));
+  const highlight=10*Math.max(upper,lower);
+  const contrast=clamp((lum-177)*.17,-12,10);
+  const delta=(contrast+highlight-3.2*shoulder)*clamp((254-lum)/32,0,1);
+  // Neutral luminance adjustment with soft rolloff, retaining the original hue.
   for(let c=0;c<3;c++)out[i+c]=clamp(out[i+c]+delta,0,255);
  }
 }
