@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SEYVEO · Signature 3D R10</title>
+<title>SEYVEO · Signature 3D R11</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f0f8f6;background:#142e33}
 body{min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#244e57 0%,#102d37 55%,#061820 100%);overflow-x:hidden}
@@ -19,7 +19,7 @@ button:active{transform:scale(.96)}button[aria-pressed=true]{background:#e5fff32
 footer{font-size:10px;letter-spacing:.14em;color:#b7d4d0;text-align:center}
 </style>
 </head>
-<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R10</span></header>
+<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R11</span></header>
 <div id="stage" aria-label="Трёхмерная Сэйви"></div><div id="status" role="status">Загрузка 3D-движка…</div>
 <nav><button id="breath" disabled>Дыхание</button><button id="rotate" disabled aria-pressed="false">Показать объём</button><button id="reset" disabled>Сброс</button></nav>
 <footer>THE INTELLIGENCE OF SOUND</footer></main>
@@ -64,7 +64,27 @@ try {
    const span=rx*Math.sqrt(Math.max(0,1-((y-sphereY)/ry)**2)),lo=sphereX-span,hi=sphereX+span;
    const a=clamp(seams[0](y),lo,hi),b=clamp(seams[1](y),lo,a);
    const c=y<=leftY?lo:clamp(seams[2](y),lo,b),d=y<=leftY?lo:clamp(seams[3](y),lo,c);
-   const l=part===0?c:part===1?a:lo,r=part===0?b:part===1?hi:d;
+   let l=part===0?c:part===1?a:lo,r=part===0?b:part===1?hi:d;
+   if(part===0){
+    // Leave the left rim tangentially instead of creating a corner at y=630.
+    if(y>leftY)l=lo+(c-lo)*smooth((y-leftY)/24);
+    // Both ends keep a continuously tapering band on the spherical face.
+    // Blend in normalized circle coordinates so the poles are never clipped.
+    const tipRange=24;
+    if(y-topY<tipRange){
+     const t=smooth((y-topY)/tipRange);
+     l=lo+(l-lo)*t;
+     r=lo+Math.max(0,r-lo)*(.35+.65*t);
+    }
+    if(bottomY-y<tipRange){
+     const t=smooth((bottomY-y)/tipRange);
+     const mid=(l+r)*.5,half=(r-l)*.5;
+     const target= sphereX+.55*span;
+     const center=target+(mid-target)*t;
+     const width=half*t;
+     l=clamp(center-width,lo,hi);r=clamp(center+width,l,hi);
+    }
+   }
    // A pole is a single shared vertex, not a row of nearly identical points.
    if(i===0||i===count){const mid=(l+r)*.5;result.push({y:y-215,l:mid,r:mid});}
    else if(r-l>1e-5)result.push({y:y-215,l,r});
@@ -121,7 +141,8 @@ try {
   function jadeFaceRadius(k){
    if(part!==0)return 1;
    const p=base[k],radial=Math.hypot((p[0]-sphereX)/rx,(p[1]-sphereY)/ry);
-   return 1-.012*(1-jadeShoulder[k])*smooth((1-radial)/.12);
+   // The front must stay outside the glass even at its rounded seam.
+   return 1-.005*(1-jadeShoulder[k])*smooth((1-radial)/.12);
   }
   const N=base.length,ring=[rowIndices[0][0]];
   for(let i=1;i<H-1;i++)ring.push(rowIndices[i].at(-1));
@@ -174,7 +195,7 @@ try {
     const distance=Math.min(i,H-1-i,j,ids.length-1-j);
     // Keep spherical normals on the perimeter and smooth the shoulder
     // of interior cuts without allowing the poles to acquire a crease.
-    const w=part===0?Math.max(rim,.28+.72*jadeShoulder[k]):Math.max(rim,.66+.34*smooth(distance/3));
+    const w=part===0?Math.max(rim,.62+.38*jadeShoulder[k]):Math.max(rim,.66+.34*smooth(distance/3));
     const x=normal.getX(k)*(1-w)+px/len*w,y=normal.getY(k)*(1-w)+py/len*w,z=normal.getZ(k)*(1-w)+pz/len*w;
     const q=Math.hypot(x,y,z)||1;normal.setXYZ(k,x/q,y/q,z/q);
    }
@@ -185,6 +206,24 @@ try {
    geometry.morphAttributes.position=[target.attributes.position];
    geometry.morphAttributes.normal=[target.attributes.normal];
   }
+  // Validate a conservative clearance at front triangle vertices,
+  // edge midpoints and centroids (not only the manifold connectivity).
+  if(part===0){
+   const ps=geometry.attributes.position;
+   let minRadius=Infinity;
+   for(let i=0;i<indices.length;i+=3){
+    const a=indices[i],b=indices[i+1],c=indices[i+2];
+    if(a>=N||b>=N||c>=N)continue;
+    for(const weights of [[1,0,0],[0,1,0],[0,0,1],[.5,.5,0],[0,.5,.5],[.5,0,.5],[1/3,1/3,1/3]]){
+     const x=ps.getX(a)*weights[0]+ps.getX(b)*weights[1]+ps.getX(c)*weights[2];
+     const y=ps.getY(a)*weights[0]+ps.getY(b)*weights[1]+ps.getY(c)*weights[2];
+     const z=ps.getZ(a)*weights[0]+ps.getZ(b)*weights[1]+ps.getZ(c)*weights[2];
+     minRadius=Math.min(minRadius,Math.hypot(x,y,z));
+    }
+   }
+   geometry.userData.frontClearance=minRadius-.972;
+   console.info('SEYVEO R11 jade sampled front clearance:',geometry.userData.frontClearance);
+  }
   geometry.computeBoundingSphere();return geometry;
  }
  const renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
@@ -192,8 +231,8 @@ try {
  renderer.debug.checkShaderErrors=true;
  renderer.debug.onShaderError=(gl,program,vertex,fragment)=>{
   shaderFailed=true;
-  console.error('SEYVEO R10 shader:',gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment));
-  status.textContent='R10 · Ошибка шейдера WebGL';
+  console.error('SEYVEO R11 shader:',gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment));
+  status.textContent='R11 · Ошибка шейдера WebGL';
  };
  renderer.setClearColor(0x000000,0);renderer.outputColorSpace=T.SRGBColorSpace;
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
@@ -243,9 +282,10 @@ try {
  const gp=glassGeometry.attributes.position;
  for(let i=0;i<gp.count;i++){
   const x=gp.getX(i),y=gp.getY(i),z=gp.getZ(i);
-  // Keep the glass recessed at the front; approach the shell only near
-  // its equator to maintain a continuous circular silhouette.
-  const radius=.965+.0335*smooth((.28-Math.abs(z))/.28);
+  // R11: the old .9985 equatorial bulge intersected the tessellated
+  // jade face and swallowed the tips. Keep clearance everywhere.
+  // The separate outer optical shell still defines the round silhouette.
+  const radius=.966+.006*smooth((.28-Math.abs(z))/.28);
   gp.setXYZ(i,x*radius,y*radius,z*radius);
  }
  glassGeometry.computeVertexNormals();
@@ -273,7 +313,7 @@ try {
     }
    `);
   };
-  material.customProgramCacheKey=()=> 'signature-r10-glow-'+strength;
+  material.customProgramCacheKey=()=> 'signature-r11-glow-'+strength;
  }
  internalGlow(glass,.72);internalGlow(jade,.49,true);
  // A separate thin spherical optical surface. Fresnel response and soft
@@ -353,7 +393,7 @@ try {
    if(fps<42){slow++;fast=0}else if(fps>56){fast++;slow=0}else{slow=fast=0}
    if(slow>=3&&scale>.66){scale=Math.max(.65,scale-.15);resize();slow=0}
    if(fast>=8&&scale<1){scale=Math.min(1,scale+.1);resize();fast=0}
-   status.textContent='R10 · WebGL · '+Math.round(fps)+' FPS · '+renderer.domElement.width+' px · SDR';
+   status.textContent='R11 · WebGL · '+Math.round(fps)+' FPS · '+renderer.domElement.width+' px · SDR';
    lastStatus=t;
   }
  }
