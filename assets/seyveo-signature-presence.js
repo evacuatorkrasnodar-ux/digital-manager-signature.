@@ -1,4 +1,4 @@
-/* SEYVEO Signature V286 — native Retina rendering and optional extended-range highlights. */
+/* SEYVEO Signature V287 — screen-resolution vector bevels and original material clarity. */
 (()=>{
 'use strict';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -54,6 +54,58 @@ let signatureGlassOptics=null,signaturePolishedPetals=null;
 const signatureInnerSphere=new Path2D();
 signatureInnerSphere.ellipse(611,630,394,402,0,0,Math.PI*2);
 let signatureRecessWall=null,signaturePressMesh=null,signaturePressRenderer=null;
+let signatureVectorEdges=[[],[],[]];
+// Trace the exact source coverage once. The curve is rendered by the native canvas
+// at display resolution, rather than enlarging the bitmap's already soft seam.
+function signatureTraceEdges(input,size,mesh){
+ const stride=size+1,edges=new Map(),parts=[[],[],[]];
+ const opaque=(x,y)=>x>=0&&y>=0&&x<size&&y<size&&input[(y*size+x)*4+3]>=128;
+ const add=(a,b)=>{let list=edges.get(a);if(!list)edges.set(a,list=[]);list.push(b)};
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  if(!opaque(x,y))continue;
+  const a=y*stride+x,b=a+1,c=a+stride+1,d=a+stride;
+  if(!opaque(x,y-1))add(a,b);if(!opaque(x+1,y))add(b,c);
+  if(!opaque(x,y+1))add(c,d);if(!opaque(x-1,y))add(d,a);
+ }
+ const coord=k=>[k%stride,Math.floor(k/stride)];
+ while(edges.size){
+  const first=edges.keys().next().value,loop=[first];let p=first,guard=0;
+  do{const list=edges.get(p);if(!list?.length)break;const next=list.pop();if(!list.length)edges.delete(p);p=next;loop.push(p)}while(p!==first&&guard++<size*size*4);
+  if(p!==first||loop.length<70)continue;
+  loop.pop();let area=0;const votes=[0,0,0];
+  for(let i=0;i<loop.length;i++){
+   const [x,y]=coord(loop[i]),[nx,ny]=coord(loop[(i+1)%loop.length]);area+=x*ny-y*nx;
+   if(mesh){const ix=Math.floor((x+nx)/2-(ny-y)*.5),iy=Math.floor((y+ny)/2+(nx-x)*.5);if(ix>=0&&ix<size&&iy>=0&&iy<size){const label=mesh.labels[iy*size+ix],k=mesh.wings.findIndex(w=>w.id===label);votes[k+1]++}}
+  }
+  if(Math.abs(area)<1800)continue;
+  const part=votes.indexOf(Math.max(...votes)),pts=[];
+  // Native antialiasing of the smoothed path, within about one source pixel.
+  for(let i=0;i<loop.length;i+=3){let x=0,y=0;for(let j=-2;j<=2;j++){const v=coord(loop[(i+j+loop.length)%loop.length]);x+=v[0];y+=v[1]}pts.push([200+x/5,215+y/5])}
+  const path=new Path2D(),n=pts.length;
+  const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
+  path.moveTo(...mid(pts[n-1],pts[0]));
+  for(let i=0;i<n;i++)path.quadraticCurveTo(...pts[i],...mid(pts[i],pts[(i+1)%n]));
+  path.closePath();parts[part].push(path);
+ }
+ return parts;
+}
+function signatureFineBevel(x,level,moving){
+ for(let k=0;k<3;k++){
+  const paths=signatureVectorEdges[k];if(!paths.length)continue;
+  x.save();
+  if(moving&&k>0&&signaturePressMesh){const w=signaturePressMesh.wings[k-1],dx=411-w.x,dy=415-w.y,len=Math.hypot(dx,dy)||1;x.translate(dx/len*12*level,dy/len*12*level)}
+  const shadow=x.createLinearGradient(360,270,850,985);
+  shadow.addColorStop(0,'rgba(9,43,38,.22)');shadow.addColorStop(.5,'rgba(17,45,43,.32)');shadow.addColorStop(1,'rgba(12,35,34,.45)');
+  const light=x.createLinearGradient(330,260,850,980);
+  light.addColorStop(0,'rgba(255,255,255,.62)');light.addColorStop(.45,'rgba(244,255,250,.31)');light.addColorStop(1,'rgba(222,246,236,.12)');
+  x.lineJoin='round';x.lineCap='round';
+  for(const path of paths){
+   x.save();x.clip(path);x.strokeStyle=shadow;x.lineWidth=2.8;x.stroke(path);
+   x.translate(.85,1.15);x.strokeStyle=light;x.lineWidth=1.15;x.stroke(path);x.restore();
+  }
+  x.restore();
+ }
+}
 // V276: restore the inward-growing seams with the original outer rim and jade S locked.
 // V281: separate complete platinum wings from the stationary jade core.
 function signatureBuildPressMesh(input,size){
@@ -247,6 +299,7 @@ function signatureRecessSurface(){
  }
  w.putImageData(img,0,0);
  signaturePressMesh=signatureBuildPressMesh(input,size);
+ signatureVectorEdges=signatureTraceEdges(input,size,signaturePressMesh);
  signaturePetalPixels=null;
  signatureRecessWall=wall;return wall;
 }
@@ -294,7 +347,7 @@ function signaturePetalSurface(){
   if(coverage){pixels[i]=r/coverage;pixels[i+1]=green/coverage;pixels[i+2]=blue/coverage}
  }
  // Restore fine local contrast only inside fully opaque material; never sharpen alpha or glass seams.
- for(let y=1;y<n-1;y++)for(let x=1;x<n-1;x++){const i=(y*n+x)*4;if(original[i+3]!==255||original[i-1]!==255||original[i+7]!==255||original[i-n*4+3]!==255||original[i+n*4+3]!==255)continue;for(let c=0;c<3;c++){const j=i+c,v=original[j],mean=(original[j-4]+original[j+4]+original[j-n*4]+original[j+n*4])*.25;pixels[j]=clamp(v+clamp((v-mean)*.48,-7,7),0,255)}}
+ for(let y=1;y<n-1;y++)for(let x=1;x<n-1;x++){const i=(y*n+x)*4;if(original[i+3]!==255||original[i-1]!==255||original[i+7]!==255||original[i-n*4+3]!==255||original[i+n*4+3]!==255)continue;for(let c=0;c<3;c++){const j=i+c,v=original[j],mean=(original[j-4]+original[j+4]+original[j-n*4]+original[j+n*4])*.25;pixels[j]=clamp(v+clamp((v-mean)*.82,-10,10)+clamp((.2126*original[i]+.7152*original[i+1]+.0722*original[i+2]-145)*.085,-9,9),0,255)}}
  // Share the already processed bytes with the sidewall builder, no second readback.
  signaturePetalPixels=edgeImage.data;
  const layer=document.createElement('canvas');layer.width=830;layer.height=830;
@@ -376,9 +429,9 @@ function paintLogoOrb(x,cx,cy,r,phase,energy,reduced){
  x.restore();
  // V281: animate complete wing layers, retaining the stationary jade core.
  const wall=signatureRecessSurface();
- if(reduced||!signaturePaintPressMesh(x,breath,wall)){
-  x.drawImage(wall,200,215);x.drawImage(signaturePetalSurface(),200,215);
- }
+ const moving=!reduced&&signaturePaintPressMesh(x,breath,wall);
+ if(!moving){x.drawImage(wall,200,215);x.drawImage(signaturePetalSurface(),200,215)}
+ signatureFineBevel(x,breath,moving);
  x.restore();
 }
 
