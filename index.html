@@ -11040,7 +11040,7 @@ $('load').onclick=()=>{if($('profiles').value==='')return;const p=saved[Number($
 $('remove').onclick=()=>{if($('profiles').value==='')return;const i=Number($('profiles').value);if(saved[i]&&confirm('Удалить профиль «'+saved[i].name+'»?')){const name=saved[i].name;saved.splice(i,1);const ok=persist();list();$('profileStatus').textContent=ok?'Удалён профиль: '+name:'Профиль удалён только из текущей сессии.'}};
 $('share').onclick=async()=>{const p=snapshot($('profileName').value),blob=new Blob([JSON.stringify(p,null,2)],{type:'application/json'}),name='seyveo-sound-profile.json';try{const f=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:p.name});$('profileStatus').textContent='Файл профиля передан.';return}}catch(e){if(e.name==='AbortError')return}const link=document.createElement('a'),u=URL.createObjectURL(blob);link.href=u;link.download=name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);$('profileStatus').textContent='Файл профиля подготовлен к скачиванию.'};
 $('import').onclick=()=>$('presetFile').click();$('presetFile').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>100000)throw Error('Файл слишком большой');const p=validate(JSON.parse(await f.text()));restore(p);$('profileName').value=p.name;$('profileStatus').textContent='Импортирован: '+p.name+'. Нажмите «Сохранить», чтобы добавить в коллекцию.'}catch(err){$('profileStatus').textContent='Импорт: '+err.message}finally{e.target.value=''}};list();
-const modeNotes={parametric:'Параметрический EQ: кривая цифровых фильтров и спектр выходного сигнала. Точки управляют частотой и усилением.',spectrum:'Спектр сигнала после обработки · цифровой уровень, не звуковое давление.',wave:'Осциллограмма: отдельные каналы L/R, общая автоматическая шкала амплитуды FS и время в миллисекундах. Изменяется только масштаб отображения, не громкость.',waterfall:'Водопад: история измеренного FFT-спектра за последние 2,4 секунды. Свежий срез спереди, более ранние в глубине. Высота соответствует уровню от −100 до 0 дБ; на паузе история сохраняется.',stereo:'XY-индикатор: левый канал по X, правый по Y.'};
+const modeNotes={parametric:'Параметрический EQ: кривая цифровых фильтров и спектр выходного сигнала. Точки управляют частотой и усилением.',spectrum:'Спектр сигнала после обработки · цифровой уровень, не звуковое давление.',wave:'Осциллограмма: отдельные каналы L/R, общая автоматическая шкала амплитуды FS и время в миллисекундах. Изменяется только масштаб отображения, не громкость.',waterfall:'Водопад: история измеренного FFT-спектра за последние 2,4 секунды. Свежий срез спереди, более ранние в глубине. Высота соответствует уровню от −100 до 0 дБ; на паузе история сохраняется.',stereo:'Векторскоп цифрового выхода: вертикаль — синфазная составляющая (L+R)/2, горизонталь — разностная (R−L)/2. Корреляция от −1 до +1 и баланс RMS рассчитаны по реальным отсчётам. Автомасштаб влияет только на рисунок, не на звук.'};
 labRoot.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;waterRows=[];labRoot.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('modeNote').textContent=modeNotes[mode]});
 function canvas(id){const c=$(id),r=c.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,id==='eqPlot'?2:visualBudget>=66?1:2),w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(c.width!==w||c.height!==h){c.width=w;c.height=h}const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return{x,w:r.width,h:r.height}}
 function grid(x,w,h,labels=true){x.strokeStyle='rgba(190,216,225,.20)';x.lineWidth=.6;x.fillStyle='#b2c7d0';x.font='10px sans-serif';for(let i=0;i<5;i++){const y=12+i*(h-35)/4;x.beginPath();x.moveTo(32,y);x.lineTo(w-6,y);x.stroke()}for(const f of [20,100,1000,10000,20000]){const xx=32+Math.log(f/20)/Math.log(1000)*(w-40);x.beginPath();x.moveTo(xx,12);x.lineTo(xx,h-23);x.stroke();if(labels){x.textAlign=f===20000?'right':f===20?'left':'center';x.fillText(f>=1000?f/1000+'k':f,xx,h-7)}}x.textAlign='left'}
@@ -11404,7 +11404,49 @@ function paintSignatureWaterfall(x,w,h,data){
  }
  x.restore();x.textAlign='left';x.fillStyle='#b8ced9';x.fillText(!signal&&waterRows.length?'ИСТОРИЯ · ПАУЗА':'FFT · 2.4 с',l,10);x.restore();
 }
-function paintScope(data){if(mode!=='parametric'&&mode!=='analysis')paramUi?.paintMeters(data);if((mode==='parametric'||mode==='analysis')&&paramUi){paramUi.paint(data);return}const {x,w,h}=canvas('scope');x.clearRect(0,0,w,h);if(mode==='spectrum'){paintSignatureSpectrum(x,w,h,data)}else if(mode==='wave'){paintSignatureWave(x,w,h,data)}else if(mode==='waterfall'){paintSignatureWaterfall(x,w,h,data)}else{const cx=w/2,cy=h/2;x.strokeStyle='rgba(190,216,225,.20)';x.beginPath();x.moveTo(0,cy);x.lineTo(w,cy);x.moveTo(cx,0);x.lineTo(cx,h);x.stroke();if(data){x.beginPath();if(mode==='wave'){for(let i=0;i<data.w.length;i+=3)iMove(i,x,i/(data.w.length-1)*w,cy-data.w[i]*h*.44)}else{const scale=Math.min(w,h)*.44;for(let i=0;i<data.l.length;i+=2)iMove(i,x,cx+data.l[i]*scale,cy-data.r[i]*scale)}x.strokeStyle='#8fdce9';x.lineWidth=1.1;x.stroke()}}}
+// Signature stereo vectorscope · measured M/S, RMS balance and phase correlation.
+let signatureStereoRange=1,signatureStereoQuietSince=0;
+function paintSignatureStereo(x,w,h,data){
+ if(w<90||h<60)return;
+ const signal=studioSignalActive()&&data?.l&&data?.r?data:null;
+ const n=signal?Math.min(signal.l.length,signal.r.length):0;
+ let ll=0,rr=0,lr=0,peak=0,count=0;
+ for(let i=0;i<n;i++){const l=signal.l[i],r=signal.r[i];if(!Number.isFinite(l)||!Number.isFinite(r))continue;ll+=l*l;rr+=r*r;lr+=l*r;peak=Math.max(peak,Math.abs((l+r)*.5),Math.abs((r-l)*.5));count++}
+ const valid=count>0&&ll+rr>1e-12,corr=valid&&ll>1e-12&&rr>1e-12?clamp(lr/Math.sqrt(ll*rr),-1,1):null;
+ const balance=valid?(Math.sqrt(rr)-Math.sqrt(ll))/(Math.sqrt(rr)+Math.sqrt(ll)):null;
+ const now=performance.now(),steps=[.005,.01,.02,.05,.1,.2,.5,1,2,4,8],target=steps.find(v=>v>=peak*1.12)||Math.max(8,peak*1.12);
+ if(!valid){signatureStereoRange=1;signatureStereoQuietSince=0}
+ else if(target>signatureStereoRange){signatureStereoRange=target;signatureStereoQuietSince=0}
+ else if(target<signatureStereoRange){if(!signatureStereoQuietSince)signatureStereoQuietSince=now;if(now-signatureStereoQuietSince>=450){signatureStereoRange=target;signatureStereoQuietSince=0}}
+ else signatureStereoQuietSince=0;
+ const range=signatureStereoRange,cx=w/2,cy=(h-25)/2,radius=Math.max(8,Math.min(w*.30,(h-70)*.5));
+ const bg=x.createLinearGradient(0,0,0,h);bg.addColorStop(0,'rgba(9,24,33,.36)');bg.addColorStop(1,'rgba(7,17,27,.56)');x.fillStyle=bg;x.fillRect(0,0,w,h);
+ x.save();x.font='10px system-ui';x.textBaseline='middle';x.lineWidth=.65;x.fillStyle='#a9c2cf';
+ x.textAlign='left';x.fillText('AUTO · ±'+Number(range.toFixed(3))+' FS',10,10);
+ x.textAlign='right';x.fillText(balance===null?'Баланс —':Math.abs(balance)<.005?'Баланс · C':'Баланс · '+(balance<0?'L ':'R ')+Math.round(Math.abs(balance)*100)+'%',w-10,10);
+ // A symmetric scope: vertical is in-phase mono, horizontal is opposite phase.
+ for(const k of [.33,.66,1]){x.beginPath();x.arc(cx,cy,radius*k,0,Math.PI*2);x.strokeStyle=k===1?'rgba(181,224,235,.28)':'rgba(181,224,235,.12)';x.stroke()}
+ const line=(ax,ay,bx,by,color)=>{x.beginPath();x.moveTo(ax,ay);x.lineTo(bx,by);x.strokeStyle=color;x.stroke()};
+ line(cx,cy-radius,cx,cy+radius,'rgba(181,224,235,.38)');
+ line(cx-radius,cy,cx+radius,cy,'rgba(181,224,235,.28)');
+ const d=radius/Math.SQRT2;line(cx-d,cy-d,cx+d,cy+d,'rgba(181,224,235,.15)');line(cx+d,cy-d,cx-d,cy+d,'rgba(181,224,235,.15)');
+ x.textAlign='center';x.fillStyle='#b8ced9';x.fillText('MONO',cx,cy-radius-8);x.fillText('L',cx-d-8,cy-d-4);x.fillText('R',cx+d+8,cy-d-4);
+ x.fillStyle='#a9c2cf';x.fillText('− S',cx-radius-13,cy);x.fillText('+ S',cx+radius+13,cy);
+ if(valid){
+  x.save();x.beginPath();x.rect(cx-radius-1,cy-radius-1,radius*2+2,radius*2+2);x.clip();
+  const stride=Math.max(1,Math.floor(n/768));let started=false;x.beginPath();
+  for(let i=0;i<n;i+=stride){const l=signal.l[i],r=signal.r[i];if(!Number.isFinite(l)||!Number.isFinite(r)){started=false;continue}const xx=cx+clamp((r-l)*.5/range,-1,1)*radius,yy=cy-clamp((l+r)*.5/range,-1,1)*radius;if(started)x.lineTo(xx,yy);else{x.moveTo(xx,yy);started=true}}
+  x.strokeStyle='rgba(99,212,231,.25)';x.lineWidth=2.7;x.lineJoin='round';x.stroke();x.strokeStyle='#a7edf2';x.lineWidth=.85;x.stroke();x.restore();
+ }else{x.fillStyle='rgba(181,224,235,.55)';x.beginPath();x.arc(cx,cy,1.8,0,Math.PI*2);x.fill()}
+ const left=12,right=w-12,barY=h-13,mid=(left+right)/2;
+ x.textAlign='left';x.fillStyle='#b8ced9';x.fillText('Корреляция',left,h-32);
+ x.textAlign='right';x.fillStyle=corr!==null&&corr<0?'#ffb092':'#b8ced9';x.fillText(corr===null?'—':(corr>0?'+':'')+corr.toFixed(2),right,h-32);
+ x.fillStyle='rgba(174,209,221,.14)';x.fillRect(left,barY-2,right-left,3);
+ x.fillStyle='rgba(209,235,243,.50)';x.fillRect(mid-.5,barY-5,1,9);
+ if(corr!==null){const end=mid+corr*(right-left)*.5;x.strokeStyle=corr<0?'#ffb092':'#9fe4e9';x.lineWidth=2.5; x.beginPath();x.moveTo(mid,barY-.5);x.lineTo(end,barY-.5);x.stroke();x.fillStyle=x.strokeStyle;x.beginPath();x.arc(end,barY-.5,2.7,0,Math.PI*2);x.fill()}
+ x.font='9px system-ui';x.fillStyle='#a9c2cf';x.textAlign='left';x.fillText('−1',left,h-5);x.textAlign='center';x.fillText('0',mid,h-5);x.textAlign='right';x.fillText('+1',right,h-5);x.restore();
+}
+function paintScope(data){if(mode!=='parametric'&&mode!=='analysis')paramUi?.paintMeters(data);if((mode==='parametric'||mode==='analysis')&&paramUi){paramUi.paint(data);return}const {x,w,h}=canvas('scope');x.clearRect(0,0,w,h);if(mode==='spectrum'){paintSignatureSpectrum(x,w,h,data)}else if(mode==='wave'){paintSignatureWave(x,w,h,data)}else if(mode==='waterfall'){paintSignatureWaterfall(x,w,h,data)}else if(mode==='stereo'){paintSignatureStereo(x,w,h,data)}}
 
 const carModels={cls:{name:'Mercedes-Benz CLS 400',body:'SEDAN / SEPARATE TRUNK',desc:'Отдельный багажник: сабвуфер условно расположен за перегородкой салона. Положение и связь с салоном влияют на бас.',eq:[2,2,1,-1,-1,0,1,1,0,-1]},x5:{name:'BMW X5 M',body:'SUV / SHARED CARGO VOLUME',desc:'Багажный отсек связан с салоном. Сабвуфер находится в общем воздушном объёме. Реальный бас зависит от акустики, размещения и настройки.',eq:[0,1,-1,-2,0,0,1,1,0,-1]}};
 let selectedCar='cls',garageReady=false,garageBusy=false;
@@ -17948,7 +17990,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   if(mode!=='parametric'||locked()||pointer)return;const p=point(e),hit=peqHit(p,20);if(hit<0||paramBands[hit].type!=='peaking')return;
   e.preventDefault();selected=hit;const scale=e.deltaMode===1?16:e.deltaMode===2?120:1;edit('q',paramBands[hit].q*Math.exp(-clamp(e.deltaY*scale,-200,200)*.002));saveStudioProfile()
  },{passive:false});
- function setMode(m,b){if(pointer)finishPeqDrag(pointer.id);if(mode!==m){signatureSpectrumState=null;signatureWaveRange=1;signatureWaveQuietSince=0}mode=m;panel.dataset.svMeterMode=m;waterRows=[];tabs.querySelectorAll('[data-mode]').forEach(n=>n.setAttribute('aria-pressed',String(n===b)));$('modeNote').textContent=modeNotes[m];panel.classList.add('sv-peq-active');title.hidden=false;if(headerLabel)headerLabel.textContent='Параметрический EQ';toolbar.hidden=false;editor.hidden=bandRow.hidden=m!=='parametric';sync();if(m==='parametric'||m==='analysis')paint(lastData);else paintScope(null)}
+ function setMode(m,b){if(pointer)finishPeqDrag(pointer.id);if(mode!==m){signatureSpectrumState=null;signatureWaveRange=1;signatureWaveQuietSince=0;signatureStereoRange=1;signatureStereoQuietSince=0}mode=m;panel.dataset.svMeterMode=m;waterRows=[];tabs.querySelectorAll('[data-mode]').forEach(n=>n.setAttribute('aria-pressed',String(n===b)));$('modeNote').textContent=modeNotes[m];panel.classList.add('sv-peq-active');title.hidden=false;if(headerLabel)headerLabel.textContent='Параметрический EQ';toolbar.hidden=false;editor.hidden=bandRow.hidden=m!=='parametric';sync();if(m==='parametric'||m==='analysis')paint(lastData);else paintScope(null)}
  const analysisTab=document.createElement('button');analysisTab.type='button';analysisTab.dataset.mode='analysis';analysisTab.textContent='Анализ';modeNotes.analysis='Анализ цифрового выхода: пиковый уровень, RMS, корреляция стереоканалов и пик-фактор (максимальный пик относительно общего RMS).';tabs.prepend(tab,analysisTab);const glyphs={analysis:'<path d="M2 12h4l3-7 4 14 4-7h5"/>',parametric:'<path d="M5 3v18m7-18v18m7-18v18M2 8h6m1 8h6m1-10h6"/>',spectrum:'<path d="M3 19v-5m4 5V8m5 11V3m5 16v-8m4 8v-4"/>',wave:'<path d="M2 12h3c3 0 3-8 7-8s4 16 7 16 3-8 3-8"/>',waterfall:'<path d="m3 8 9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5"/>',stereo:'<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>'};tabs.querySelectorAll('[data-mode]').forEach(b=>{b.insertAdjacentHTML('afterbegin','<svg class="sv-peq-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+glyphs[b.dataset.mode]+'</svg>');b.onclick=()=>setMode(b.dataset.mode,b)});
  const style=document.createElement('style');style.textContent=`
  :host .sv-peq-toolbar[hidden],:host .sv-peq-editor[hidden]{display:none!important}
