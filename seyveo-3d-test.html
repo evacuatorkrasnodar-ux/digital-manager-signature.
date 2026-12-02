@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SEYVEO · Signature 3D R8</title>
+<title>SEYVEO · Signature 3D R9</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f0f8f6;background:#142e33}
 body{min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#244e57 0%,#102d37 55%,#061820 100%);overflow-x:hidden}
@@ -19,7 +19,7 @@ button:active{transform:scale(.96)}button[aria-pressed=true]{background:#e5fff32
 footer{font-size:10px;letter-spacing:.14em;color:#b7d4d0;text-align:center}
 </style>
 </head>
-<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R8</span></header>
+<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R9</span></header>
 <div id="stage" aria-label="Трёхмерная Сэйви"></div><div id="status" role="status">Загрузка 3D-движка…</div>
 <nav><button id="breath" disabled>Дыхание</button><button id="rotate" disabled aria-pressed="false">Показать объём</button><button id="reset" disabled>Сброс</button></nav>
 <footer>THE INTELLIGENCE OF SOUND</footer></main>
@@ -174,8 +174,8 @@ try {
  renderer.debug.checkShaderErrors=true;
  renderer.debug.onShaderError=(gl,program,vertex,fragment)=>{
   shaderFailed=true;
-  console.error('SEYVEO R8 shader:',gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment));
-  status.textContent='R8 · Ошибка шейдера WebGL';
+  console.error('SEYVEO R9 shader:',gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment));
+  status.textContent='R9 · Ошибка шейдера WebGL';
  };
  renderer.setClearColor(0x000000,0);renderer.outputColorSpace=T.SRGBColorSpace;
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
@@ -188,10 +188,11 @@ try {
  // the broad diagonal satin highlight of the approved reference.
  const ew=512,eh=256,data=new Float32Array(ew*eh*4);
  const lobes=[
-  {d:[.60,.55,.58],a:4.4,sx:22,sy:2.2,tilt:.93,rgb:[1,.99,.98]},
+  {d:[.72,.64,.28],a:5.0,sx:27,sy:1.9,tilt:.72,rgb:[1,.99,.98]},
   {d:[-.68,.28,.67],a:1.65,sx:15,sy:3.2,tilt:-.45,rgb:[.83,.98,1]},
-  {d:[-.46,-.72,.52],a:4.2,sx:19,sy:2.1,tilt:-.55,rgb:[1,.97,.94]},
-  {d:[.88,-.35,.31],a:.85,sx:5,sy:2.4,tilt:.8,rgb:[.80,.94,1]}
+  {d:[-.57,-.68,-.46],a:5.2,sx:25,sy:2.3,tilt:-.65,rgb:[1,.98,.95]},
+  {d:[.88,-.35,.31],a:1.10,sx:10,sy:2.4,tilt:.8,rgb:[.80,.94,1]},
+  {d:[.58,-.54,-.61],a:1.9,sx:18,sy:2.8,tilt:.55,rgb:[.86,.94,1]}
  ].map(l=>{
   const d=new T.Vector3(...l.d).normalize();
   const u=new T.Vector3(0,1,0).cross(d).normalize(),v=d.clone().cross(u);
@@ -217,6 +218,7 @@ try {
  scene.environment=env.texture;pmrem.dispose();tex.dispose();
  const group=new T.Group();scene.add(group);
  const silver=new T.MeshPhysicalMaterial({color:0xe2e8f0,metalness:.91,roughness:.26,clearcoat:.20,clearcoatRoughness:.22,envMapIntensity:1.15,side:T.FrontSide});
+ const lowerSilver=silver.clone();lowerSilver.roughness=.235;lowerSilver.envMapIntensity=1.28;
  const jade=new T.MeshPhysicalMaterial({color:0x07504b,metalness:.65,roughness:.26,clearcoat:.30,clearcoatRoughness:.23,envMapIntensity:1.05,side:T.FrontSide});
  const glass=new T.MeshPhysicalMaterial({color:0x70c6bd,metalness:0,roughness:.20,transmission:.22,thickness:.25,ior:1.43,clearcoat:.45,clearcoatRoughness:.20,envMapIntensity:1.0,emissive:0x124b41,emissiveIntensity:.065});
  const glassGeometry=new T.SphereGeometry(1,mobile?96:160,mobile?64:96);
@@ -230,7 +232,7 @@ try {
  }
  glassGeometry.computeVertexNormals();
  const inner=new T.Mesh(glassGeometry,glass);inner.name='Recessed frosted glass sphere';group.add(inner);
- const shells=[0,1,2].map(part=>{const mesh=new T.Mesh(build(part),part?silver:jade);mesh.name=part?'Platinum petal '+part:'Stationary jade S';group.add(mesh);return mesh});
+ const shells=[0,1,2].map(part=>{const mesh=new T.Mesh(build(part),part===2?lowerSilver:part===1?silver:jade);mesh.name=part?'Platinum petal '+part:'Stationary jade S';group.add(mesh);return mesh});
  // Subtle spatial light within the recessed glass. The glow is evaluated
  // in the actual mesh coordinates, not painted over the page.
  function internalGlow(material,strength){
@@ -252,7 +254,7 @@ try {
     }
    `);
   };
-  material.customProgramCacheKey=()=> 'signature-r8-glow-'+strength;
+  material.customProgramCacheKey=()=> 'signature-r9-glow-'+strength;
  }
  internalGlow(glass,.72);internalGlow(jade,.65);
  // A separate thin spherical optical surface. Fresnel response and soft
@@ -283,13 +285,16 @@ try {
     // the thin glass shell readable only near its physical perimeter.
     float fresnel=pow(1.-facing,5.);
     float edge=pow(1.-facing,14.);
-    float innerArc=exp(-pow((facing-.26)/.095,2.))*sectors;
-    float outerArc=exp(-pow((facing-.115)/.060,2.))*sectors;
+    // Explicit squares avoid GLSL pow() with a negative base, which is undefined.
+    float innerOffset=(facing-.32)/.115;
+    float outerOffset=(facing-.13)/.075;
+    float innerArc=exp(-innerOffset*innerOffset)*sectors;
+    float outerArc=exp(-outerOffset*outerOffset)*sectors;
     vec3 r=reflect(-v,n);
     float softReflection=lobe(r,vec3(.72,.64,-.25),38.)*(1.-smoothstep(.22,.72,facing));
-    float gleam=clamp(.52*innerArc+.72*outerArc+.18*softReflection,0.,1.);
-    float alpha=clamp(.002+.12*fresnel+.25*edge+.75*gleam,0.,.92);
-    vec3 color=mix(vec3(.08,.47,.52),vec3(1.65,2.05,2.18),clamp(gleam+.22*edge,0.,1.));
+    float gleam=clamp(.82*innerArc+1.05*outerArc+.24*softReflection,0.,1.);
+    float alpha=clamp(.001+.09*fresnel+.19*edge+.92*gleam,0.,.95);
+    vec3 color=mix(vec3(.045,.31,.36),vec3(2.4,3.2,3.5),clamp(gleam+.18*edge,0.,1.));
     gl_FragColor=vec4(color,alpha);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -329,7 +334,7 @@ try {
    if(fps<42){slow++;fast=0}else if(fps>56){fast++;slow=0}else{slow=fast=0}
    if(slow>=3&&scale>.66){scale=Math.max(.65,scale-.15);resize();slow=0}
    if(fast>=8&&scale<1){scale=Math.min(1,scale+.1);resize();fast=0}
-   status.textContent='R8 · WebGL · '+Math.round(fps)+' FPS · '+renderer.domElement.width+' px · SDR';
+   status.textContent='R9 · WebGL · '+Math.round(fps)+' FPS · '+renderer.domElement.width+' px · SDR';
    lastStatus=t;
   }
  }
