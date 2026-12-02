@@ -10953,8 +10953,8 @@ var studioMotorCount=0;
  const needle=knob.firstElementChild,out=document.createElement('output'),input=document.createElement('input'),detail=document.createElement('small');input.type='range';input.id=lab.htmlFor;input.min=min;input.max=max;const dialStep=eq?.1:step;input.step=dialStep;input.setAttribute('aria-label',label);
  detail.className='sv-lab-dial-extra';detail.hidden=true;el.append(lab,knob,out,input);if(eq)el.append(detail);parent.append(el);
  let displayed=NaN,destination=NaN,sliderDisplayed=NaN,sliderDestination=NaN,paintedRange='',motorFrame=0,preview=false,previewTimer=0,pointer=null,startY=0,startValue=0;
- const owned=()=>eq&&liveAuto&&!bypass&&!roomTest;
- const displayBounds=()=>{if(!owned())return [min,max];const half=liveDialHalfRange();return [-half,half]};
+ const owned=()=>!bypass&&!roomTest&&((eq&&liveAuto)||(intelligenceActive&&(id==='preamp'||id==='compression')));
+ const displayBounds=()=>{if(!eq||!owned())return [min,max];const half=liveDialHalfRange();return [-half,half]};
  const extra=()=>eq&&!bypass&&!roomTest?dialExtra[Number(id.slice(2))]||0:0;
  const cut=()=>eq&&!bypass&&peqIsCut(effectiveParamBand(Number(id.slice(2))).type);
  const motorValue=()=>eq?bypass||cut()?0:get()+extra():get();
@@ -10967,7 +10967,7 @@ var studioMotorCount=0;
   // Motor fader follows the animated readout while Sayvi owns EQ; manual mode retains its editable base parameter.
   const [lo,hi]=displayBounds();paintedRange=lo+':'+hi;
   if(Number(input.min)!==lo)input.min=String(lo);if(Number(input.max)!==hi)input.max=String(hi);
-  sliderDisplayed=clamp(eq&&!visualOnly?sliderPosition:v,lo,hi);
+  sliderDisplayed=clamp(!visualOnly?sliderPosition:v,lo,hi);
   const sliderValue=String(Math.round(sliderDisplayed/dialStep)*dialStep);
   if(Number(input.value)!==Number(sliderValue)){input.value=sliderValue}
   const outValue=format(Math.round((visualOnly?motorValue():v)*10)/10);
@@ -10987,7 +10987,7 @@ var studioMotorCount=0;
   const [lo,hi]=displayBounds(),rangeChanged=paintedRange!==lo+':'+hi;
   const v=motorValue(),sliderTarget=owned()?clamp(v,lo,hi):get();if(!Number.isFinite(v)||!Number.isFinite(sliderTarget))return;
   if(eq&&!preview){detail.hidden=bypass||Math.abs(extra())<.05;detail.textContent='EQ '+format(Math.round(get()*10)/10)+' · Сэйви '+format(Math.round(extra()*10)/10)}
-  el.classList.toggle('sv-lab-eq-owned',owned());input.title=owned()?'EQ управляет Сэйви. Выключите живую настройку для ручной коррекции.':'';
+  el.classList.toggle('sv-lab-eq-owned',owned());input.title=owned()?'Регулятором управляет Сэйви. Выключите живую настройку для ручной коррекции.':'';
   if(preview&&owned()&&!immediate){paintOutput(format(Math.round(v*10)/10));return}
   if(preview){preview=false;clearTimeout(previewTimer);destination=NaN}
   const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -11004,7 +11004,7 @@ var studioMotorCount=0;
   const [lo,hi]=displayBounds(),v=clamp(Math.round(raw/dialStep)*dialStep,lo,hi);
   if(owned()){stopMotor();preview=true;destination=NaN;paintDial(v,true);clearTimeout(previewTimer);if(pointer===null)previewTimer=setTimeout(returnPreview,320);return}
   if(preview)returnPreview();cancelTastePreview();cancelVoiceMotion();
-  if(intelligenceActive&&id!=='volume'){sync();return}
+  if(intelligenceActive&&id!=='volume'&&id!=='balance'){sync();return}
   if(eq||id==='preamp'||id==='balance'||id==='compression')bypass=false;
   set(v);sync(true);apply();
  }
@@ -11016,7 +11016,7 @@ var studioMotorCount=0;
  knob.addEventListener('dblclick',()=>change(id==='volume'?55:0));controls.push({id,input,sync});sync()
 }
 const signed=v=>(v>0?'+':'')+v+' dB';freqs.forEach((f,i)=>createDial($('bands'),'eq'+i,f>=1000?(f/1000)+' kHz':f+' Hz',-12,12,1,()=>values[i],v=>values[i]=v,signed));
-for(const [id,label,min,max,format] of [['preamp','Preamp',-18,6,signed],['balance','Balance',-100,100,v=>v===0?'C':Math.abs(v)+(v<0?' L':' R')],['volume','Output',0,100,v=>v+' %'],['compression','Compression',0,100,v=>v+' %']])createDial($('masterDials'),id,label,min,max,1,()=>settings[id],v=>settings[id]=v,format);
+for(const [id,label,min,max,format] of [['preamp','Preamp',-18,6,signed],['balance','Balance',-100,100,v=>v===0?'C':Math.abs(v)+(v<0?' L':' R')],['volume','Volume',0,100,v=>v+' %'],['compression','Compression',0,100,v=>v+' %']])createDial($('masterDials'),id,label,min,max,1,()=>settings[id],v=>settings[id]=v,format);
 function refresh(){apply();syncAllMotorDials()}
 const builtins={flat:Array(10).fill(0),studio:[0,0,-1,-1,0,1,2,1,0,0],car:[3,3,1,-1,-2,0,1,1,0,-1],night:[-4,-3,-1,0,1,2,1,0,-1,-2]};
 labRoot.querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>{cancelVoiceMotion();stopLiveAuto(false);paramBands=defaultParamBands();values=builtins[b.dataset.profile].slice();bypass=false;refresh();$('profileStatus').textContent='Применён профиль '+b.textContent});
@@ -19031,6 +19031,16 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  }
 
 
+ // Master controls: one shared heading, one contextual explanation, no extra warning block.
+ const masterControlPanel=$('masterDials').closest('section');
+ const masterControlHead=masterControlPanel.querySelector('.row.between');
+ const masterControlNote=masterControlPanel.querySelector('p.muted');
+ const masterControlTitle=document.createElement('h2');masterControlTitle.className='section-title';masterControlTitle.textContent='Управление звуком';
+ masterControlHead.querySelector('.eyebrow').replaceWith(masterControlTitle);
+ masterControlHead.classList.add('sv-lab-help-heading','sv-lab-master-heading');
+ const masterHelpText='Preamp — усиление перед обработкой. Balance — соотношение левого и правого каналов. Volume — общая громкость, синхронизированная с плеером. Compression — управление динамическим диапазоном. В режиме Sound Engineer Сэйви управляет Preamp и Compression, а громкость и баланс остаются под вашим контролем. Крутилки и ползунки регулируют один параметр, а не разные эффекты. '+(masterControlNote?.textContent||'');
+ masterControlHead.append(makeLabHelpButton('Управление звуком',masterHelpText));
+ masterControlNote?.remove();
  // V114 · a single header rhythm for Sound Lab; existing help handlers remain intact.
  for(const panel of [livePanel,spatialPanel,resonancePanel]){
   const title=panel.querySelector('h3'),help=panel.querySelector('.sv-lab-module-help-row>.sv-lab-help-trigger');
