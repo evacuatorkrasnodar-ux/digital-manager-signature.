@@ -1,4 +1,4 @@
-/* SEYVEO Signature V290 — bounded supersampling and cached native-resolution presentation. */
+/* SEYVEO Signature V291 — subpixel vector contours and single optical bevel. */
 (()=>{
 'use strict';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -70,6 +70,21 @@ function signatureTraceEdges(input,size,mesh){
   if(!opaque(x,y+1))add(c,d);if(!opaque(x-1,y))add(d,a);
  }
  const coord=k=>[k%stride,Math.floor(k/stride)];
+ // Fit the smoothed vector contour to the true 50% coverage, not the
+ // corners of the binary pixel grid. The bounded correction preserves tips.
+ const alpha=(x,y)=>x>=0&&y>=0&&x<size&&y<size?input[(y*size+x)*4+3]/255:0;
+ const coverage=(x,y)=>{
+  x-=.5;y-=.5;
+  const ix=Math.floor(x),iy=Math.floor(y),u=x-ix,v=y-iy;
+  return (alpha(ix,iy)*(1-u)+alpha(ix+1,iy)*u)*(1-v)+(alpha(ix,iy+1)*(1-u)+alpha(ix+1,iy+1)*u)*v;
+ };
+ const fit=(x,y)=>{
+  const gx=coverage(x+.5,y)-coverage(x-.5,y),gy=coverage(x,y+.5)-coverage(x,y-.5);
+  const norm=gx*gx+gy*gy;
+  if(norm<.04)return [x,y];
+  const d=clamp((.5-coverage(x,y))/Math.sqrt(norm),-.85,.85)/Math.sqrt(norm);
+  return [x+gx*d,y+gy*d];
+ };
  while(edges.size){
   const first=edges.keys().next().value,loop=[first];let p=first,guard=0;
   do{const list=edges.get(p);if(!list?.length)break;const next=list.pop();if(!list.length)edges.delete(p);p=next;loop.push(p)}while(p!==first&&guard++<size*size*4);
@@ -84,10 +99,11 @@ function signatureTraceEdges(input,size,mesh){
   // Periodic, symmetric averaging removes grid quantization, then a cubic
   // Catmull-Rom spline supplies continuous tangent directions at every knot.
   // Keep the displacement local to preserve the approved shape and tips.
-  const count=Math.max(8,Math.ceil(loop.length/5)),radius=4;
+  const sub=loop.map(k=>fit(...coord(k)));
+  const count=Math.max(8,Math.ceil(loop.length/7)),radius=6;
   for(let i=0;i<count;i++){
    const k=Math.floor(i*loop.length/count);let x=0,y=0,w=0;
-   for(let j=-radius;j<=radius;j++){const v=coord(loop[(k+j+loop.length)%loop.length]),weight=radius+1-Math.abs(j);x+=v[0]*weight;y+=v[1]*weight;w+=weight}
+   for(let j=-radius;j<=radius;j++){const v=sub[(k+j+loop.length)%loop.length],weight=radius+1-Math.abs(j);x+=v[0]*weight;y+=v[1]*weight;w+=weight}
    pts.push([200+x/w,215+y/w]);
   }
   const path=new Path2D(),n=pts.length;
@@ -130,14 +146,16 @@ function signatureFineBevel(x,level,moving){
   const paths=signatureVectorEdges[k];if(!paths.length)continue;
   x.save();
   if(moving&&k>0&&signaturePressMesh){const w=signaturePressMesh.wings[k-1],dx=411-w.x,dy=415-w.y,len=Math.hypot(dx,dy)||1;x.translate(dx/len*12*level,dy/len*12*level)}
-  const shadow=x.createLinearGradient(360,270,850,985);
-  shadow.addColorStop(0,'rgba(9,43,38,.22)');shadow.addColorStop(.5,'rgba(17,45,43,.32)');shadow.addColorStop(1,'rgba(12,35,34,.45)');
-  const light=x.createLinearGradient(330,260,850,980);
-  light.addColorStop(0,'rgba(255,255,255,.62)');light.addColorStop(.45,'rgba(244,255,250,.31)');light.addColorStop(1,'rgba(222,246,236,.12)');
+  // One optical edge, registered to the exact material path. No displaced
+  // second stroke that reads as a grey double outline on a Retina display.
+  const edge=x.createLinearGradient(330,260,850,980);
+  edge.addColorStop(0,'rgba(255,255,255,.48)');
+  edge.addColorStop(.38,'rgba(237,251,245,.19)');
+  edge.addColorStop(.62,'rgba(28,66,59,.20)');
+  edge.addColorStop(1,'rgba(12,35,34,.38)');
   x.lineJoin='round';x.lineCap='round';
   for(const path of paths){
-   x.save();x.clip(path);x.strokeStyle=shadow;x.lineWidth=2.8;x.stroke(path);
-   x.translate(.85,1.15);x.strokeStyle=light;x.lineWidth=1.15;x.stroke(path);x.restore();
+   x.save();x.clip(path);x.strokeStyle=edge;x.lineWidth=2.1;x.stroke(path);x.restore();
   }
   x.restore();
  }
@@ -291,7 +309,7 @@ function signatureRecessSurface(){
   d+=(Math.max(0,softDistance[i]-.5)-d)*polishMix;
   // Estimate the normal across a wider footprint to avoid stair-step lighting
   // on the curved material edges. Fade wall thickness at the tapered tips.
-  const span=silver?6:3,normalField=silver?softDistance:distance;
+  const span=silver?6:5,normalField=softDistance;
   const x0=Math.max(0,x-span),x1=Math.min(size-1,x+span);
   const y0=Math.max(0,y-span),y1=Math.min(size-1,y+span);
   const dx=normalField[y*size+x1]-normalField[y*size+x0];
@@ -304,8 +322,8 @@ function signatureRecessSurface(){
   const shade=1-bevel*(.25-(silver?.055:.09)*facing);
   // Soft ambient occlusion on the glass floor, not a painted outline.
   const depth=Math.max(0,d-width*.56);
-  const spread=6.5+2.2*(1-facing);
-  const shadow=(.36-(silver?.045:.085)*facing)*Math.exp(-depth/spread)*(1-smooth(18,26,d))*edgeFade;
+  const spread=5.0+1.8*(1-facing);
+  const shadow=(.34-(silver?.045:.085)*facing)*Math.exp(-depth/spread)*(1-smooth(16,23,d))*edgeFade;
   const sideAlpha=wallAlpha+(1-wallAlpha)*shadow;
   // At the circumference the shell itself, not the glass, owns the silhouette.
   const a=lip+(1-lip)*sideAlpha;
@@ -395,7 +413,7 @@ function signaturePetalSurface(){
   for(let c=0;c<3;c++){
    const j=i+c,v=original[j],fine=(original[j-4]+original[j+4]+original[j-n*4]+original[j+n*4])*.25;
    const broad=(original[j-12]+original[j+12]+original[j-n*12]+original[j+n*12])*.25;
-   pixels[j]=clamp(v+clamp((v-fine)*.85+(v-broad)*.48,-17,17)+clamp((lum-145)*.12,-12,12),0,255);
+   pixels[j]=clamp(v+clamp((v-fine)*1.05+(v-broad)*.62,-17,17)+clamp((lum-145)*.12,-12,12),0,255);
   }
  }
  // Share the already processed bytes with the sidewall builder, no second readback.
@@ -657,7 +675,7 @@ function tick(t){
   const ctx=qualityContext(c);if(!ctx)continue;
   ctx.clearRect(0,0,size,size);
   if(!paint(ctx,size/2,size/2,size*252/512,scene))continue;
-  c.dataset.signaturePainted='1';c.dataset.signaturePixelSize=String(size);c.dataset.signatureBuild='290';
+  c.dataset.signaturePainted='1';c.dataset.signaturePixelSize=String(size);c.dataset.signatureBuild='291';
   if(['home','player'].includes(c.dataset.seyveoSignature))hdrPaint(c);
  }
  const cost=performance.now()-begin;renderCost=renderCost?renderCost*.9+cost*.1:cost;
