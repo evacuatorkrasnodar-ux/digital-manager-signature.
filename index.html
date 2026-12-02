@@ -11407,100 +11407,104 @@ let signatureGlassOptics=null,signaturePolishedPetals=null;
 const signatureInnerSphere=new Path2D();
 signatureInnerSphere.ellipse(611,630,394,402,0,0,Math.PI*2);
 let signatureRecessWall=null;
-// V263: explicitly follow the two original glass seams, with verified platinum sides.
-let signaturePressMesh=null,signaturePressLevel=0;
+// V264: warp the ORIGINAL polished shell and recessed bevel together.
+// No colored overlays, no reconstructed outlines, no independent moving tabs.
+let signaturePressMesh=null,signaturePressLevel=0,signaturePressRenderer=null;
 function signatureBuildPressMesh(input,size){
- const texture=document.createElement('canvas');texture.width=size;texture.height=size;
- const ctx=texture.getContext('2d');ctx.translate(-200,-215);
+ const n=208,step=size/n,field=new Uint8Array(n*n*4);
  const smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
  const pixel=(x,y)=>{
   const ix=Math.round(x-200),iy=Math.round(y-215);
   return ix>=0&&iy>=0&&ix<size&&iy<size?(iy*size+ix)*4:-1;
  };
  const alpha=(x,y)=>{const i=pixel(x,y);return i<0?0:input[i+3]};
- const tracks=[];
+ const vx=new Float32Array(n*n),vy=new Float32Array(n*n);
  for(let j=0;j<2;j++){
   const track=signatureLightTracks[j],side=j===0?-1:1;
-  // The actual original image has platinum on the negative normal of the
-  // long seam and on the positive normal of the lower seam. No color-based
-  // selection of disconnected components or the upper cap is permitted.
-  const lo=j===0?.12:.13,hi=j===0?.88:.86,stations=[],runs=[];
-  const count=Math.ceil(track.length*(hi-lo)/2.8);
-  let run=[];
+  const lo=j===0?.12:.13,hi=j===0?.88:.86;
+  const count=Math.ceil(track.length*(hi-lo)/3.5);
+  const sx=new Float32Array(n*n),sy=new Float32Array(n*n),sw=new Float32Array(n*n);
   for(let i=0;i<=count;i++){
    const t=lo+(hi-lo)*i/count,[cx,cy]=signatureLightAt(track,t);
-   const a=signatureLightAt(track,t-.004),b=signatureLightAt(track,t+.004);
+   const a=signatureLightAt(track,t-.006),b=signatureLightAt(track,t+.006);
    const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1;
-   const nx=-dy/len*side,ny=dx/len*side; // outward, toward platinum
-   const find=sign=>{
-    for(let d=0;d<=100;d+=.75){
-     if(alpha(cx+nx*d*sign,cy+ny*d*sign)>=128)return d;
-    }
-    return -1;
-   };
+   const tx=dx/len,ty=dy/len,nx=-ty*side,ny=tx*side;
+   const find=sign=>{for(let d=0;d<=100;d+=.75)if(alpha(cx+nx*d*sign,cy+ny*d*sign)>=128)return d;return -1};
    const outer=find(1),inner=find(-1);
-   let p=null;
-   if(alpha(cx,cy)<128&&outer>=4&&inner>=4){
-    const x=cx+nx*outer,y=cy+ny*outer;
-    let r=0,g=0,b=0,w=0;
-    for(let d=5;d<=15;d+=2){
-     const k=pixel(x+nx*d,y+ny*d);
-     if(k<0||input[k+3]<170||input[k+1]-input[k]>22)continue;
-     r+=input[k];g+=input[k+1];b+=input[k+2];w++;
-    }
-    if(w){
-     const radial=(1-Math.hypot((x-611)/394,(y-630)/402))*398;
-     const fade=smooth(lo,lo+.09,t)*smooth(hi,hi-.09,t)*smooth(12,48,radial);
-     // Keep the outside silhouette, end caps and jade S fixed. A narrow
-     // local normal displacement reduces the gap without crossing it.
-     const move=Math.min(46,(outer+inner)*.52)*fade;
-     p={x,y,nx,ny,move,r:r/w,g:g/w,b:b/w};
-    }
+   if(alpha(cx,cy)>=128||outer<4||inner<4||outer+inner<42)continue;
+   const px=cx+nx*outer,py=cy+ny*outer,k=pixel(px+nx*9,py+ny*9);
+   if(k<0||input[k+3]<170||input[k+1]-input[k]>22)continue;
+   const width=outer+inner,radial=(1-Math.hypot((px-611)/394,(py-630)/402))*398;
+   const strength=15*smooth(lo,lo+.14,t)*smooth(hi,hi-.14,t)*smooth(22,70,radial);
+   const glassReach=Math.min(68,width-16);
+   const reach=92;
+   const x0=Math.max(0,Math.floor((px-200-reach)/step)),x1=Math.min(n-1,Math.ceil((px-200+reach)/step));
+   const y0=Math.max(0,Math.floor((py-215-reach)/step)),y1=Math.min(n-1,Math.ceil((py-215+reach)/step));
+   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+    const ex=200+(x+.5)*step-px,ey=215+(y+.5)*step-py;
+    const along=ex*tx+ey*ty,d=ex*nx+ey*ny;
+    if(Math.abs(along)>=19||d<=-glassReach||d>=84)continue;
+    const weight=Math.pow(1-Math.pow(along/19,2),2);
+    // Translate the bevel almost rigidly; gradually absorb the motion
+    // far inside the silver and in the clear gap, never at the jade edge.
+    const blend=smooth(-glassReach,-Math.min(24,glassReach*.55),d)*(1-smooth(15,84,d));
+    const q=y*n+x;sw[q]+=weight;sx[q]+=nx*strength*blend*weight;sy[q]+=ny*strength*blend*weight;
    }
-   if(p)run.push(p);else if(run.length){runs.push(run);run=[]}
   }
-  if(run.length)runs.push(run);
-  for(const raw of runs){
-   if(raw.length<12)continue;
-   const pts=raw.map((p,i)=>{
-    let x=0,y=0,r=0,g=0,b=0,w=0;
-    for(let k=Math.max(0,i-3);k<=Math.min(raw.length-1,i+3);k++){
-     const v=raw[k],a=4-Math.abs(k-i);
-     x+=v.x*a;y+=v.y*a;r+=v.r*a;g+=v.g*a;b+=v.b*a;w+=a;
-    }
-    const fade=smooth(0,12,Math.min(i,raw.length-1-i));
-    return {...p,x:x/w,y:y/w,r:r/w,g:g/w,b:b/w,move:p.move*fade};
-   });
-   // Cache material only once. Overlapping narrow normal strokes preserve
-   // the original platinum's changing color along the whole curved seam.
-   ctx.lineCap='round';ctx.lineWidth=7;
-   for(const p of pts){
-    ctx.strokeStyle='rgb('+Math.round(p.r)+','+Math.round(p.g)+','+Math.round(p.b)+')';
-    ctx.beginPath();ctx.moveTo(p.x+p.nx*12,p.y+p.ny*12);
-    ctx.lineTo(p.x-p.nx*(p.move+5),p.y-p.ny*(p.move+5));ctx.stroke();
-   }
-   tracks.push(pts);
+  for(let q=0;q<n*n;q++){
+   const x=sx[q]/Math.max(1,sw[q]),y=sy[q]/Math.max(1,sw[q]);
+   if(x*x+y*y>vx[q]*vx[q]+vy[q]*vy[q]){vx[q]=x;vy[q]=y}
   }
  }
- return {texture,tracks};
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const q=y*n+x,px=200+(x+.5)*step,py=215+(y+.5)*step;
+  const inward=(1-Math.hypot((px-611)/394,(py-630)/402))*398;
+  const k=pixel(px,py);
+  // A second independent lock on the outer circumference and jade face.
+  const jade=k>=0&&input[k+3]>128&&input[k+1]-input[k]>23;
+  const lock=jade?0:smooth(12,48,inward);
+  field[q*4]=Math.round(128+vx[q]*lock*7);
+  field[q*4+1]=Math.round(128+vy[q]*lock*7);
+  field[q*4+2]=128;field[q*4+3]=255;
+ }
+ return {field,n,size};
 }
-function signaturePaintPressMesh(x,level){
- const m=signaturePressMesh;if(!m||level<=.001)return;
- level=clamp(level,0,1);
- const curve=(path,points)=>{
-  for(let i=1;i<points.length-1;i++){
-   const a=points[i],b=points[i+1];
-   path.quadraticCurveTo(a[0],a[1],(a[0]+b[0])*.5,(a[1]+b[1])*.5);
-  }
-  const last=points[points.length-1];path.lineTo(last[0],last[1]);
- };
- for(const pts of m.tracks){
-  const outer=pts.map(p=>[p.x+p.nx*(1.5-p.move*level),p.y+p.ny*(1.5-p.move*level)]);
-  const inner=pts.slice().reverse().map(p=>[p.x+p.nx*8,p.y+p.ny*8]);
-  const body=new Path2D();body.moveTo(...outer[0]);curve(body,outer);
-  body.lineTo(...inner[0]);curve(body,inner);body.closePath();
-  x.save();x.clip(body);x.drawImage(m.texture,200,215);x.restore();
+function signatureCreatePressRenderer(shell,mesh){
+ try{
+  const c=document.createElement('canvas');c.width=c.height=mesh.size;
+  const gl=c.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:false});
+  if(!gl)return null;
+  const compile=(type,source)=>{const sh=gl.createShader(type);gl.shaderSource(sh,source);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh};
+  const vertex=compile(gl.VERTEX_SHADER,'attribute vec2 p; varying vec2 uv; void main(){uv=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}');
+  const fragment=compile(gl.FRAGMENT_SHADER,'precision mediump float; varying vec2 uv; uniform sampler2D shell; uniform sampler2D field; uniform float press; uniform float size; void main(){vec2 delta=(texture2D(field,uv).rg*255.-128.)/7.;gl_FragColor=texture2D(shell,uv+delta*press/size);}');
+  const program=gl.createProgram();gl.attachShader(program,vertex);gl.attachShader(program,fragment);gl.linkProgram(program);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+  const pos=gl.getAttribLocation(program,'p');gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
+  const texture=(unit)=>{gl.activeTexture(gl.TEXTURE0+unit);const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)};
+  texture(0);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,shell);
+  texture(1);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,mesh.n,mesh.n,0,gl.RGBA,gl.UNSIGNED_BYTE,mesh.field);
+  gl.uniform1i(gl.getUniformLocation(program,'shell'),0);gl.uniform1i(gl.getUniformLocation(program,'field'),1);
+  gl.uniform1f(gl.getUniformLocation(program,'size'),mesh.size);
+  const amount=gl.getUniformLocation(program,'press');
+  gl.viewport(0,0,mesh.size,mesh.size);
+  return {canvas:c,draw(level){if(gl.isContextLost())return false;gl.uniform1f(amount,clamp(level,0,1));gl.drawArrays(gl.TRIANGLE_STRIP,0,4);return true}};
+ }catch(e){return null}
+}
+function signaturePaintPressMesh(x,level,wall){
+ if(!signaturePressMesh||level<=.001)return false;
+ if(signaturePressRenderer===null){
+  const shell=document.createElement('canvas');shell.width=shell.height=signaturePressMesh.size;
+  const g=shell.getContext('2d');g.drawImage(wall,0,0);g.drawImage(signaturePetalSurface(),0,0);
+  signaturePressRenderer=signatureCreatePressRenderer(shell,signaturePressMesh)||false;
  }
+ const r=signaturePressRenderer;
+ if(!r||!r.draw(level))return false;
+ x.drawImage(r.canvas,200,215);return true;
 }
 function signatureGlassSurface(){
  if(signatureGlassOptics)return signatureGlassOptics;
@@ -11724,10 +11728,12 @@ function paintLogoOrb(x,cx,cy,r,phase,energy,reduced){
  }
  x.restore();
  // Front shell occludes the inner glass and its illumination.
- x.drawImage(signatureRecessSurface(),200,215);
- // Draw a single continuous moving edge underneath the unchanged original S.
- if(!reduced&&signaturePressLevel>.001)signaturePaintPressMesh(x,signaturePressLevel);
- x.drawImage(signaturePetalSurface(),200,215);x.restore();
+ const wall=signatureRecessSurface();
+ // The complete original shell, including its bevel and shadow, moves as one surface.
+ if(reduced||!signaturePaintPressMesh(x,signaturePressLevel,wall)){
+  x.drawImage(wall,200,215);x.drawImage(signaturePetalSurface(),200,215);
+ }
+ x.restore();
 }
 function paintLogoFallback(x,cx,cy,r,phase,energy,reduced){
  const a=0,b=0;
@@ -18345,9 +18351,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v263';
- document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v263';
- labBrand.title='Sound Lab · V263 · Original SEYVEO';
+ labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v264';
+ document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v264';
+ labBrand.title='Sound Lab · V264 · Original SEYVEO';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
