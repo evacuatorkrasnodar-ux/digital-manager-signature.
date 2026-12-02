@@ -16273,12 +16273,12 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  acousticAutoButton.onclick=()=>{if(bypass||roomTest||voiceComparison||tastePreview)return;setAcousticAuto(!acousticAutoEnabled);syncEqLiveControl()};
  acousticAutoUi.append(autoCopy,acousticAutoButton);
  $('eqPlot').before(acousticAutoUi);
- const eqLiveBar=document.createElement('div');eqLiveBar.className='sv-lab-eq-live';const eqLiveCopy=document.createElement('div'),eqLiveName=document.createElement('strong'),eqLiveStatus=document.createElement('small');eqLiveName.textContent='Сэйви · Живая настройка';eqLiveStatus.id='svLabEqLiveStatus';eqLiveStatus.setAttribute('role','status');eqLiveCopy.append(eqLiveName,eqLiveStatus);
+ const eqLiveBar=document.createElement('div');eqLiveBar.className='sv-lab-eq-live';const eqLiveCopy=document.createElement('div'),eqLiveName=document.createElement('strong'),eqLiveStatus=document.createElement('small');eqLiveName.textContent='Сэйви Live';eqLiveStatus.id='svLabEqLiveStatus';eqLiveStatus.setAttribute('role','status');eqLiveCopy.append(eqLiveName,eqLiveStatus);
  const eqLiveToggle=document.createElement('button');eqLiveToggle.id='svLabEqLiveToggle';eqLiveToggle.type='button';eqLiveToggle.className='sv-lab-acoustic-auto-switch';eqLiveToggle.setAttribute('role','switch');eqLiveToggle.setAttribute('aria-label','Сэйви · Живая настройка EQ');eqLiveToggle.innerHTML='<span aria-hidden="true"></span>';
- eqLiveToggle.onclick=()=>{if(roomTest||bypass)return;if(liveAuto){stopLiveAuto(false);saveStudioProfile()}else{clearVoiceComparison();cancelTastePreview();cancelVoiceMotion();saveStudioProfile();$('carLiveAuto').click()}syncEqLiveControl()};eqLiveBar.append(eqLiveCopy,eqLiveToggle);$('eqPlot').before(eqLiveBar);const motorHint=document.createElement('small');motorHint.className='sv-lab-motor-hint';motorHint.textContent='АЧХ · расчёт фильтров';$('eqPlot').before(motorHint);
+ eqLiveToggle.onclick=()=>{if(roomTest||bypass)return;if(liveAuto){stopLiveAuto(false);saveStudioProfile()}else{clearVoiceComparison();cancelTastePreview();cancelVoiceMotion();saveStudioProfile();$('carLiveAuto').click()}syncEqLiveControl()};const eqLiveLogo=document.createElement('img');eqLiveLogo.className='sv-lab-eq-live-logo';eqLiveLogo.src='assets/seyveo-sayvi-user-upload.svg?v=3';eqLiveLogo.alt='';eqLiveLogo.draggable=false;eqLiveName.prepend(eqLiveLogo);eqLiveName.style.display='flex';eqLiveName.style.alignItems='center';eqLiveName.style.gap='6px';eqLiveBar.append(eqLiveCopy,eqLiveToggle);$('eqPlot').before(eqLiveBar);const motorHint=document.createElement('small');motorHint.className='sv-lab-motor-hint';motorHint.textContent='АЧХ · расчёт фильтров';$('eqPlot').before(motorHint);
  // One compact control surface. These switches share the existing DSP state and do not create filters.
  const improvementHeading=label=>{const h=document.createElement('div');h.className='sv-lab-improvement-heading';h.textContent=label;return h};
- acousticAutoUi.before(improvementHeading('EQ И ТОНАЛЬНЫЙ БАЛАНС'));
+ acousticAutoUi.before(eqLiveBar,improvementHeading('EQ И ТОНАЛЬНЫЙ БАЛАНС'));
  autoHint.remove();
  function improvementRow(name,action){
   const row=document.createElement('div');row.className='sv-lab-acoustic-auto sv-lab-improvement-row';
@@ -16379,7 +16379,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   '.sv-lab-motor-hint{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--muted);font-size:10px;line-height:1.35;margin:5px 0 0}.sv-lab-motor-hint span{font-variant-numeric:tabular-nums;white-space:nowrap}',
   '.sv-lab-dial-extra{display:block;font-size:10px;line-height:1.25;color:var(--muted);text-align:center;min-height:12px;white-space:normal}.sv-lab-dial-extra[hidden]{display:none!important}',
   '.sv-lab-eq-live{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:0;margin:0;border-bottom:1px solid rgba(135,154,168,.16)}',
-  '.sv-lab-eq-live>div:first-child{min-width:0;flex:1 1 155px;display:grid;gap:4px}.sv-lab-eq-live strong{font-size:13px;font-weight:600}.sv-lab-eq-live small{font-size:11px;color:var(--muted);line-height:1.35}:host #bypass[aria-pressed=true]{background:rgba(157,221,231,.16)!important;color:var(--ink)!important;border-color:rgba(157,221,231,.36)!important;-webkit-text-fill-color:currentColor!important}',
+  '.sv-lab-eq-live>div:first-child{min-width:0;flex:1 1 155px;display:grid;gap:4px}.sv-lab-eq-live strong{font-size:13px;font-weight:600}.sv-lab-eq-live-logo{display:block;width:21px;height:21px;flex:0 0 21px;object-fit:contain;filter:none;background:transparent}.sv-lab-eq-live small{font-size:11px;color:var(--muted);line-height:1.35}:host #bypass[aria-pressed=true]{background:rgba(157,221,231,.16)!important;color:var(--ink)!important;border-color:rgba(157,221,231,.36)!important;-webkit-text-fill-color:currentColor!important}',
   ':host #bands .knob .needle,:host #masterDials .knob .needle{transition:none!important}',
   ':host .knob:before,:host .knob:after{transform:rotate(var(--angle,0deg))!important;transform-origin:50% 50%!important}',
   ':host #bands .knob .needle:before{top:15%!important;height:15%!important;width:3px!important;left:calc(50% - 1.5px)!important;background:#d0fbff!important;box-shadow:0 0 5px rgba(151,230,236,.55)!important}',
@@ -18051,7 +18051,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  @media(prefers-reduced-motion:reduce){:host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-toolbar>button{transition:none!important}}
  
  /* V61: one EQ engine, one processing toolbar; dedicated frequency-control companion. */
- :host .sv-lab-responsive .sv-lab-column section.eq.sv-peq-companion .sv-lab-eq-primary,:host .sv-lab-responsive .sv-lab-column section.eq.sv-peq-companion .sv-lab-eq-live{display:none!important}
+ :host .sv-lab-responsive .sv-lab-column section.eq.sv-peq-companion .sv-lab-eq-primary{display:none!important}
+ :host .sv-lab-responsive .sv-lab-column section.eq.sv-peq-companion .sv-lab-eq-live{display:flex!important}
  :host .sv-lab-responsive .sv-lab-column section.eq.sv-peq-companion .sv-lab-eq-title .section-title{font-size:clamp(16px,2vw,21px)!important;letter-spacing:0!important;font-weight:600!important}
  :host .sv-lab-responsive .sv-lab-column section.eq.sv-peq-companion .sv-lab-eq-toolbar{justify-content:flex-start!important}
  @container sv-peq-panel (max-width:719px){
