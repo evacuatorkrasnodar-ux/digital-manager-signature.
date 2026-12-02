@@ -3181,6 +3181,7 @@ html:root[data-theme="light"][data-theme] body main #sayviMessages .turn[data-ro
  let speakingTurn=null,speechButton=null;
  let voiceAudio=null,voiceBlobUrl=null,voiceController=null,voiceGeneration=0;
  function stopReplySpeech(){
+  window.SEYVEO_SIGNATURE?.presence('stop');
   ++voiceGeneration;
   try{voiceController?.abort()}catch{}
   voiceController=null;
@@ -3263,6 +3264,7 @@ html:root[data-theme="light"][data-theme] body main #sayviMessages .turn[data-ro
     if(controller.signal.aborted||generation!==voiceGeneration)return;
     const url=URL.createObjectURL(blob);voiceBlobUrl=url;
     const audio=new Audio(url);voiceAudio=audio;
+    audio.addEventListener('playing',()=>window.SEYVEO_SIGNATURE?.presence('speaking'),{once:true});
     // Trigger synthesis of the next phrase before playing this clip.
     // No user-facing loading or "part 1/3" text.
     if(n+1<parts.length)prepare(n+1).catch(()=>{});
@@ -5697,6 +5699,14 @@ html:root[data-theme="light"][data-theme] body main #sayviMessages .turn[data-ro
  if(!embedded)return;
  document.getElementById('sayviBack')?.addEventListener('click',e=>{e.preventDefault();send('close')});
  send('ready');
+})();
+</script>
+<style id="svSignatureChatV282">
+#sayviTopActions > canvas[data-seyveo-signature]{position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:38px!important;height:38px!important;display:block!important;pointer-events:none!important}
+</style><script src="assets/seyveo-signature-presence.js?v=282"></script><script>
+(()=>{const bar=document.getElementById('sayviSpeechBar'),stop=document.getElementById('sayviStopReply');let listening=false,thinking=false;
+function sync(){const l=!!bar&&!bar.hidden,t=!!stop&&!stop.hidden;if(l!==listening){listening=l;window.SEYVEO_SIGNATURE?.presence(l?'listening':'listening-end')}if(t!==thinking){thinking=t;window.SEYVEO_SIGNATURE?.presence(t?'thinking':'end')}}
+const o=new MutationObserver(sync);for(const n of [bar,stop])if(n)o.observe(n,{attributes:true,attributeFilter:['hidden']});sync();
 })();
 </script>
 </body>

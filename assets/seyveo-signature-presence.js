@@ -1,0 +1,448 @@
+/* SEYVEO Signature V282 — one original renderer for every surface. */
+(()=>{
+'use strict';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let signatureBassLight=0,signatureBreathLight=0,signatureFlowPhase=0,signatureFlowLevel=0,signatureVoiceLevel=0,signatureAmber=0,signatureRed=0;
+const signatureOriginal=new Image();
+signatureOriginal.decoding='async';
+signatureOriginal.src='assets/seyveo-soundlab-original-petals.svg?v=238';
+// V244: shared optical boundary and gently rounded joins, in original artwork coordinates.
+const signatureSilhouette=new Path2D();
+signatureSilhouette.ellipse(611,630,394,402,0,0,Math.PI*2);
+function signatureSmoothGlass(points){
+ const path=new Path2D();
+ const toward=(a,b)=>{const d=Math.hypot(b[0]-a[0],b[1]-a[1]);const t=d?Math.min(.22,2.4/d):0;return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]};
+ for(let i=0;i<points.length;i++){
+  const p=points[i],prev=points[(i+points.length-1)%points.length],next=points[(i+1)%points.length];
+  const before=toward(p,prev),after=toward(p,next);
+  if(i===0)path.moveTo(...before);else path.lineTo(...before);
+  path.quadraticCurveTo(p[0],p[1],after[0],after[1]);
+ }
+ path.closePath();return path;
+}
+const signatureGlass=[[[580,227],[610,221],[649,233],[613,237],[576,248],[552,259],[514,285],[492,307],[470,341],[461,370],[460,402],[464,420],[476,445],[487,460],[508,480],[532,497],[567,515],[600,529],[702,565],[741,584],[764,598],[787,615],[819,646],[836,668],[855,701],[868,735],[873,757],[876,788],[873,828],[868,851],[861,871],[847,901],[818,943],[783,977],[753,998],[738,1005],[720,1015],[699,1023],[627,1033],[655,1027],[673,1020],[690,1012],[720,993],[751,965],[766,947],[779,927],[793,894],[799,865],[799,830],[794,807],[786,784],[769,755],[753,736],[734,718],[707,699],[685,686],[641,665],[541,625],[500,605],[455,577],[437,563],[406,533],[388,510],[372,479],[365,444],[368,410],[376,385],[390,358],[414,327],[451,292],[480,272],[502,259],[536,243],[571,231]],[[221,624],[230,574],[234,599],[241,621],[259,655],[285,687],[323,720],[357,741],[405,763],[473,786],[557,810],[588,822],[620,838],[638,850],[665,874],[680,894],[691,916],[696,943],[695,958],[690,977],[679,996],[664,1012],[644,1025],[627,1033],[618,1033],[622,1027],[626,1021],[629,1008],[625,982],[608,955],[591,939],[572,925],[543,909],[486,886],[446,873],[392,849],[344,819],[321,801],[289,770],[258,730],[240,696],[226,654]]].map(signatureSmoothGlass);
+// Smooth centerlines follow the actual cutouts in the original artwork.
+const signatureLightNodes=[
+ [[611,230],[480,289],[424,355],[412,421],[435,483],[519,545],[624,590],[734,641],[799,704],[832,775],[834,845],[801,918],[736,982],[650,1030]],
+ [[223,610],[255,682],[321,743],[405,792],[493,830],[579,864],[633,902],[659,944],[656,976],[639,1008],[620,1032]]
+];
+const signatureLightTracks=signatureLightNodes.map(nodes=>{
+ const points=[],path=new Path2D();let length=0;
+ for(let i=0;i<nodes.length-1;i++){
+  const a=nodes[Math.max(0,i-1)],b=nodes[i],c=nodes[i+1],d=nodes[Math.min(nodes.length-1,i+2)];
+  for(let n=0;n<=12;n++){
+   if(i&&n===0)continue;
+   const t=n/12,t2=t*t,t3=t2*t;
+   const axis=k=>.5*((2*b[k])+(-a[k]+c[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t2+(-a[k]+3*b[k]-3*c[k]+d[k])*t3);
+   const px=axis(0),py=axis(1),prev=points[points.length-1];
+   if(prev){length+=Math.hypot(px-prev.x,py-prev.y);path.lineTo(px,py)}else path.moveTo(px,py);
+   points.push({x:px,y:py,length});
+  }
+ }
+ return {path,points,length};
+});
+function signatureLightAt(track,t){
+ const goal=clamp(t,0,1)*track.length,pts=track.points;
+ let lo=0,hi=pts.length-1;
+ while(hi-lo>1){const mid=(lo+hi)>>1;if(pts[mid].length<goal)lo=mid;else hi=mid}
+ const a=pts[lo],b=pts[hi],u=(goal-a.length)/Math.max(.0001,b.length-a.length);
+ return [a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u];
+}
+// V243: optical edge polish and subtle platinum reflection; fixed original silhouette.
+let signatureGlassOptics=null,signaturePolishedPetals=null;
+// V247: sculptural inner sphere, with softly lit, material-matched recessed walls.
+const signatureInnerSphere=new Path2D();
+signatureInnerSphere.ellipse(611,630,394,402,0,0,Math.PI*2);
+let signatureRecessWall=null,signaturePressMesh=null,signaturePressRenderer=null;
+// V276: restore the inward-growing seams with the original outer rim and jade S locked.
+// V281: separate complete platinum wings from the stationary jade core.
+function signatureBuildPressMesh(input,size){
+ const labels=new Int32Array(size*size),queue=new Int32Array(size*size),parts=[];
+ for(let i=0;i<labels.length;i++){
+  const p=i*4;
+  if(input[p+3]<100||input[p+1]-input[p]>20)labels[i]=-1;
+ }
+ for(let i=0;i<labels.length;i++){
+  if(labels[i]!==0)continue;
+  const id=parts.length+1;let head=0,tail=1,sx=0,sy=0;
+  queue[0]=i;labels[i]=id;
+  while(head<tail){
+   const q=queue[head++],x=q%size,y=Math.floor(q/size);sx+=x;sy+=y;
+   for(const k of [x>0?q-1:-1,x<size-1?q+1:-1,y>0?q-size:-1,y<size-1?q+size:-1]){
+    if(k>=0&&labels[k]===0){labels[k]=id;queue[tail++]=k}
+   }
+  }
+  parts.push({id,count:tail,x:sx/tail,y:sy/tail});
+ }
+ const wings=parts.sort((a,b)=>b.count-a.count).slice(0,2);
+ if(wings.length!==2||wings[1].count<500)return null;
+ return {size,labels,wings};
+}
+function signaturePaintPressMesh(x,level,wall){
+ if(!signaturePressMesh||level<=.001)return false;
+ const {size,labels,wings}=signaturePressMesh;
+ if(signaturePressRenderer===null){
+  const source=document.createElement('canvas');source.width=source.height=size;
+  const g=source.getContext('2d',{willReadFrequently:true});g.drawImage(wall,0,0);g.drawImage(signaturePetalSurface(),0,0);
+  const bytes=g.getImageData(0,0,size,size).data;
+  const owner=new Int8Array(size*size),dist=new Uint16Array(size*size);dist.fill(65535);
+  for(let i=0;i<owner.length;i++){
+   const k=wings.findIndex(w=>w.id===labels[i]);
+   if(k>=0){owner[i]=k+1;dist[i]=0}
+   else if(labels[i]>0|| (labels[i]===-1&&bytes[i*4+3]>220&&bytes[i*4+1]-bytes[i*4]>20)){owner[i]=-1;dist[i]=0}
+  }
+  const relax=(i,j,c)=>{if(dist[j]+c<dist[i]){dist[i]=dist[j]+c;owner[i]=owner[j]}};
+  for(let y=0;y<size;y++)for(let a=0;a<size;a++){const i=y*size+a;if(a)relax(i,i-1,10);if(y){relax(i,i-size,10);if(a)relax(i,i-size-1,14);if(a<size-1)relax(i,i-size+1,14)}}
+  for(let y=size-1;y>=0;y--)for(let a=size-1;a>=0;a--){const i=y*size+a;if(a<size-1)relax(i,i+1,10);if(y<size-1){relax(i,i+size,10);if(a)relax(i,i+size-1,14);if(a<size-1)relax(i,i+size+1,14)}}
+  const layers=Array.from({length:3},()=>{const c=document.createElement('canvas');c.width=c.height=size;return c});
+  const images=layers.map(c=>c.getContext('2d').createImageData(size,size));
+  for(let i=0;i<owner.length;i++){
+   const k=owner[i]>0?owner[i]:0,p=i*4;
+   images[k].data.set(bytes.subarray(p,p+4),p);
+  }
+  layers.forEach((c,i)=>c.getContext('2d').putImageData(images[i],0,0));
+  signaturePressRenderer={layers};
+ }
+ const {layers}=signaturePressRenderer;
+ // Rigid translation of each full wing including its bevel; no pixel warp.
+ for(let i=0;i<2;i++){
+  const w=wings[i],dx=411-w.x,dy=415-w.y,len=Math.hypot(dx,dy)||1;
+  const travel=12*clamp(level,0,1);
+  x.drawImage(layers[i+1],200+dx/len*travel,215+dy/len*travel);
+ }
+ x.drawImage(layers[0],200,215);
+ return true;
+}
+function signatureGlassSurface(){
+ if(signatureGlassOptics)return signatureGlassOptics;
+ const layer=document.createElement('canvas');layer.width=830;layer.height=830;
+ const g=layer.getContext('2d');g.translate(-200,-215);
+ g.save();g.clip(signatureInnerSphere);
+ // Continuous spherical lighting across both openings, never a raised glass ribbon.
+ const glass=g.createRadialGradient(455,382,24,611,630,445);
+ glass.addColorStop(0,'#d4eae1');glass.addColorStop(.26,'#c0ddd2');
+ glass.addColorStop(.56,'#a1c9bd');glass.addColorStop(.82,'#76a79b');
+ glass.addColorStop(1,'#527d73');
+ g.fillStyle=glass;g.fillRect(200,215,830,830);
+ // One broad studio reflection projected across the inner sphere, not along its seams.
+ g.save();g.translate(476,405);g.rotate(-.43);g.scale(172,255);
+ const reflection=g.createRadialGradient(0,0,0,0,0,1);
+ reflection.addColorStop(0,'rgba(250,255,252,.27)');
+ reflection.addColorStop(.48,'rgba(250,255,252,.12)');
+ reflection.addColorStop(1,'rgba(250,255,252,0)');
+ g.fillStyle=reflection;g.fillRect(-1,-1,2,2);g.restore();
+ // Spherical falloff gives the glass curvature beneath both apertures.
+ g.save();g.translate(611,630);g.scale(394,402);
+ const falloff=g.createRadialGradient(0,0,.62,0,0,1);
+ falloff.addColorStop(0,'rgba(25,70,62,0)');falloff.addColorStop(.70,'rgba(25,70,62,.045)');falloff.addColorStop(1,'rgba(25,70,62,.19)');
+ g.fillStyle=falloff;g.fillRect(-1,-1,2,2);g.restore();g.restore();
+ signatureGlassOptics=layer;return layer;
+}
+// V250: one pixel read on a dedicated CPU staging canvas; display layers remain draw-optimized.
+let signaturePetalPixels=null;
+function signatureRecessSurface(){
+ if(signatureRecessWall)return signatureRecessWall;
+ const size=830,count=size*size,wall=document.createElement('canvas');
+ wall.width=size;wall.height=size;
+ const w=wall.getContext('2d');signaturePetalSurface();
+ // V255: soft directional contact shadows separate the recessed glass from the shell.
+ // No stacked displaced copies: each sidewall pixel belongs to the nearest
+ // original shell material, so the two ends of the cutout meet cleanly.
+ const input=signaturePetalPixels;
+ const distance=new Float32Array(count),nearest=new Int32Array(count);
+ for(let i=0;i<count;i++){
+  const opaque=input[i*4+3]>=128;
+  distance[i]=opaque?0:1e6;nearest[i]=opaque?i:-1;
+ }
+ const relax=(i,j,cost)=>{
+  const d=distance[j]+cost;
+  if(d<distance[i]){distance[i]=d;nearest[i]=nearest[j]}
+ };
+ const diag=Math.SQRT2;
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const i=y*size+x;
+  if(x>0)relax(i,i-1,1);
+  if(y>0){relax(i,i-size,1);if(x>0)relax(i,i-size-1,diag);if(x<size-1)relax(i,i-size+1,diag)}
+ }
+ for(let y=size-1;y>=0;y--)for(let x=size-1;x>=0;x--){
+  const i=y*size+x;
+  if(x<size-1)relax(i,i+1,1);
+  if(y<size-1){relax(i,i+size,1);if(x>0)relax(i,i+size-1,diag);if(x<size-1)relax(i,i+size+1,diag)}
+ }
+ // V280: smooth the contact-normal field before shading the two silver seams.
+ // Work on cached distances, not the visible artwork or silhouette.
+ const softDistance=new Float32Array(count),tmpDistance=new Float32Array(count);
+ const weights=[1,4,6,4,1];
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  let sum=0;for(let k=-2;k<=2;k++)sum+=weights[k+2]*Math.min(40,distance[y*size+Math.max(0,Math.min(size-1,x+k))]);
+  tmpDistance[y*size+x]=sum/16;
+ }
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  let sum=0;for(let k=-2;k<=2;k++)sum+=weights[k+2]*tmpDistance[Math.max(0,Math.min(size-1,y+k))*size+x];
+  softDistance[y*size+x]=sum/16;
+ }
+ const img=w.createImageData(size,size),out=img.data;
+
+ const smooth=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)};
+ for(let i=0;i<count;i++){
+  const p=nearest[i];let d=Math.max(0,distance[i]-.5);
+  if(p<0||input[i*4+3]===255)continue;
+  const x=i%size,y=Math.floor(i/size);
+  // The glass is behind a continuous, material-matched circular shell edge.
+  const radial=Math.hypot((x+200-611)/394,(y+215-630)/402);
+  const inward=(1-radial)*398;
+  if(inward<-.75)continue;
+  const lip=1-smooth(2.2,8.0,inward);
+  if(d>26&&lip<=0)continue;
+  const edgeFade=smooth(3,27,inward);
+  const silver=input[p*4+1]-input[p*4]<=20;
+  const polishMix=silver?smooth(12,40,inward)*smooth(.6,3,d):0;
+  d+=(Math.max(0,softDistance[i]-.5)-d)*polishMix;
+  // Estimate the normal across a wider footprint to avoid stair-step lighting
+  // on the curved material edges. Fade wall thickness at the tapered tips.
+  const span=silver?6:3,normalField=silver?softDistance:distance;
+  const x0=Math.max(0,x-span),x1=Math.min(size-1,x+span);
+  const y0=Math.max(0,y-span),y1=Math.min(size-1,y+span);
+  const dx=normalField[y*size+x1]-normalField[y*size+x0];
+  const dy=normalField[y1*size+x]-normalField[y0*size+x];
+  const facing=(-.45*dx-.72*dy)/(Math.hypot(dx,dy)||1);
+  const width=4.0+5.5*edgeFade;
+  const bevel=smooth(0,width,d);
+  const wallAlpha=(1-smooth(width*.70,width+1.6,d))*edgeFade;
+  // The cut face retains the shell material; light rolls off into the cavity.
+  const shade=1-bevel*(.25-(silver?.055:.09)*facing);
+  // Soft ambient occlusion on the glass floor, not a painted outline.
+  const depth=Math.max(0,d-width*.56);
+  const spread=6.5+2.2*(1-facing);
+  const shadow=(.36-(silver?.045:.085)*facing)*Math.exp(-depth/spread)*(1-smooth(18,26,d))*edgeFade;
+  const sideAlpha=wallAlpha+(1-wallAlpha)*shadow;
+  // At the circumference the shell itself, not the glass, owns the silhouette.
+  const a=lip+(1-lip)*sideAlpha;
+  const k=i*4,q=p*4;
+  // Blend neighboring nearest-source samples at the tapered junctions only.
+  // This removes hard color switches where two material edges converge.
+  let rr=input[q],gg=input[q+1],bb=input[q+2];
+  if(inward<29&&d>0){
+   let sr=0,sg=0,sb=0,sw=0;
+   for(let oy=-4;oy<=4;oy+=2)for(let ox=-4;ox<=4;ox+=2){
+    const xx=x+ox,yy=y+oy;
+    if(xx<0||xx>=size||yy<0||yy>=size)continue;
+    const j=yy*size+xx,n=nearest[j];
+    if(n<0)continue;
+    const weight=Math.exp(-(ox*ox+oy*oy)/18)*Math.exp(-Math.abs(distance[j]-distance[i])/6);
+    sr+=input[n*4]*weight;sg+=input[n*4+1]*weight;sb+=input[n*4+2]*weight;sw+=weight;
+   }
+   const mix=(1-smooth(11,29,inward))*smooth(0,3,d);
+   if(sw){rr+=(sr/sw-rr)*mix;gg+=(sg/sw-gg)*mix;bb+=(sb/sw-bb)*mix}
+  }
+  const colors=[rr,gg,bb];
+  for(let c=0;c<3;c++){
+   const material=Math.min(255,Math.max(0,colors[c]*shade));
+   const shell=colors[c];
+   const side=material*wallAlpha+(1-wallAlpha)*shadow*[40,74,67][c];
+   out[k+c]=Math.round((shell*lip+side*(1-lip))/Math.max(.0001,a));
+  }
+  out[k+3]=Math.round(a*255);
+
+ }
+ w.putImageData(img,0,0);
+ signaturePressMesh=signatureBuildPressMesh(input,size);
+ signaturePetalPixels=null;
+ signatureRecessWall=wall;return wall;
+}
+// Cache gentle, localized studio reflections on the original platinum petals.
+function signaturePetalSurface(){
+ if(signaturePolishedPetals)return signaturePolishedPetals;
+ const staging=document.createElement('canvas');staging.width=830;staging.height=830;
+ const g=staging.getContext('2d',{willReadFrequently:true});g.translate(-200,-215);
+ g.drawImage(signatureOriginal,0,0,1254,1254);
+ g.globalCompositeOperation='source-atop';
+ for(const [px,py,rx,ry,alpha] of [[748,369,147,122,.105],[422,937,95,58,.075]]){
+  g.save();g.translate(px,py);g.scale(rx,ry);
+  const light=g.createRadialGradient(0,0,0,0,0,1);
+  light.addColorStop(0,'rgba(255,255,255,'+alpha+')');
+  light.addColorStop(.48,'rgba(255,255,255,'+(alpha*.45)+')');
+  light.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle=light;g.fillRect(-1,-1,2,2);g.restore();
+ }
+ // V251: remove source-mask stair steps without blurring the actual material.
+ // A separable Gaussian coverage reconstruction rounds small contour defects;
+ // the contrast remap restores a crisp, antialiased boundary.
+ g.globalCompositeOperation='source-over';g.setTransform(1,0,0,1,0,0);
+ const edgeImage=g.getImageData(0,0,830,830),pixels=edgeImage.data,original=new Uint8ClampedArray(pixels);
+ const n=830,kernel=[1,4,11,22,32,36,32,22,11,4,1],sum=176;
+ const horizontal=new Float32Array(n*n);
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const p=y*n+x;let v=0;
+  for(let k=-5;k<=5;k++)v+=original[(y*n+Math.max(0,Math.min(n-1,x+k)))*4+3]*kernel[k+5];
+  horizontal[p]=v/sum;
+ }
+ for(let y=5;y<n-5;y++)for(let x=5;x<n-5;x++){
+  const p=y*n+x,i=p*4;let v=0;
+  for(let k=-5;k<=5;k++)v+=horizontal[p+k*n]*kernel[k+5];
+  const t=Math.max(0,Math.min(1,(v/(sum*255)-.27)/.46));
+  const alpha=Math.round(255*t*t*(3-2*t));
+  if(alpha===original[i+3]&&(alpha===0||alpha===255))continue;
+  pixels[i+3]=alpha;
+  if(!alpha||original[i+3]===255)continue;
+  // Recover the neighboring original material color, not a dark fringe.
+  let coverage=0,r=0,green=0,blue=0;
+  for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){
+   const j=i+(dy*n+dx)*4,w=original[j+3]*kernel[dx+5]*kernel[dy+5];
+   coverage+=w;r+=original[j]*w;green+=original[j+1]*w;blue+=original[j+2]*w;
+  }
+  if(coverage){pixels[i]=r/coverage;pixels[i+1]=green/coverage;pixels[i+2]=blue/coverage}
+ }
+ // Share the already processed bytes with the sidewall builder, no second readback.
+ signaturePetalPixels=edgeImage.data;
+ const layer=document.createElement('canvas');layer.width=830;layer.height=830;
+ layer.getContext('2d').putImageData(edgeImage,0,0);
+ signaturePolishedPetals=layer;return layer;
+}
+// Cache the same optical gradient once; per-frame movement is a scaled sprite.
+let signatureGlowSprite=null;
+function signatureGlowSurface(){
+ if(signatureGlowSprite)return signatureGlowSprite;
+ const c=document.createElement('canvas');c.width=c.height=256;
+ const g=c.getContext('2d'),glow=g.createRadialGradient(128,128,0,128,128,128);
+ glow.addColorStop(0,'rgba(255,255,253,1)');
+ glow.addColorStop(.25,'rgba(249,255,252,.94)');
+ glow.addColorStop(.52,'rgba(222,255,243,.63)');
+ glow.addColorStop(.78,'rgba(170,245,222,.18)');
+ glow.addColorStop(1,'rgba(166,238,215,0)');
+ g.fillStyle=glow;g.fillRect(0,0,256,256);
+ signatureGlowSprite=c;return c;
+}
+function paintLogoOrb(x,cx,cy,r,phase,energy,reduced){
+ // V269: never display the obsolete substitute while the real S loads.
+ if(!signatureOriginal.complete||!signatureOriginal.naturalWidth)return;
+ // The sphere, jade S and rings never scale; the inner silver edges grow into the glass.
+ const breath=reduced?0:signatureBreathLight;
+ x.save();x.translate(cx,cy);x.scale(r/403*398/394,r/403*398/402);x.translate(-611,-630);
+ x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
+ // The glass, highlights and original petals share the same outer envelope.
+ x.clip(signatureSilhouette);
+ x.drawImage(signatureGlassSurface(),200,215);
+ x.save();x.clip(signatureInnerSphere);
+ const voice=signatureVoiceLevel;
+ // The cool light follows bass only, with an independent soft optical sigh.
+ const musicGlow=clamp(.09*signatureFlowLevel+.28*signatureBassLight+.16*signatureBreathLight,0,1)*(1-.68*voice);
+ if(musicGlow>.003){
+  x.fillStyle='rgba(233,255,247,'+(.78*musicGlow)+')';x.fillRect(200,215,830,830);
+  const wash=x.createLinearGradient(360,270,850,985);
+  wash.addColorStop(0,'rgba(255,255,255,'+(.42*musicGlow)+')');
+  wash.addColorStop(.52,'rgba(212,255,241,'+(.30*musicGlow)+')');
+  wash.addColorStop(1,'rgba(245,255,252,'+(.47*musicGlow)+')');
+  x.fillStyle=wash;x.fillRect(200,215,830,830);
+ }
+ // Soft white-mint light under the entire shell, including both glass apertures.
+ if(voice>.003){
+  const v=voice*(reduced ? .72 : (.78+.22*Math.sin(phase*3)));
+  x.fillStyle='rgba(232,255,246,'+(.32*v)+')';
+  x.fillRect(200,215,830,830);
+  const a=x.createRadialGradient(510,410,40,611,630,435);
+  a.addColorStop(0,'rgba(255,255,253,'+(.40*v)+')');
+  a.addColorStop(.5,'rgba(231,255,246,'+(.22*v)+')');
+  a.addColorStop(1,'rgba(181,241,222,'+(.06*v)+')');
+  x.fillStyle=a;x.fillRect(200,215,830,830);
+ }
+ // Liquid light: continuous downward travel, a wide luminous head and a soft trailing ribbon.
+ // The bass adds brightness, never gates the flowing light. All samples stay behind the shell.
+ const amp=signatureFlowLevel*(.76+.24*signatureBassLight)*(1-.60*voice);
+ if(amp>.008){
+  const sprite=signatureGlowSurface();
+  for(let j=0;j<2;j++){
+   const track=signatureLightTracks[j];
+   for(const [offset,weight,rr] of [[.14,.28,150],[.07,.58,145],[0,1,125]]){
+    const p=reduced?.5:(signatureFlowPhase+j*.36-offset+1)%1;
+    const edge=clamp(Math.min(p,1-p)/.13,0,1),fade=edge*edge*(3-2*edge);
+    const [px,py]=signatureLightAt(track,p);
+    x.globalAlpha=clamp(amp*weight*fade,0,1);
+    x.drawImage(sprite,px-rr,py-rr,rr*2,rr*2);
+   }
+  }
+  x.globalAlpha=1;
+ }
+ // Warm warnings stay behind the shell, so only recessed glass is colored.
+ const amber=signatureAmber*(1-signatureRed),red=signatureRed;
+ if(amber>.002){
+  x.fillStyle='rgba(255,162,55,'+(.80*amber)+')';x.fillRect(200,215,830,830);
+ }
+ if(red>.002){
+  x.fillStyle='rgba(255,52,38,'+(.88*red)+')';x.fillRect(200,215,830,830);
+ }
+ x.restore();
+ // V281: animate complete wing layers, retaining the stationary jade core.
+ const wall=signatureRecessSurface();
+ if(reduced||!signaturePaintPressMesh(x,breath,wall)){
+  x.drawImage(wall,200,215);x.drawImage(signaturePetalSurface(),200,215);
+ }
+ x.restore();
+}
+
+function paint(x,cx,cy,r,state={}){
+ if(!signatureOriginal.complete||!signatureOriginal.naturalWidth)return false;
+ signatureBassLight=clamp(state.bass||0,0,1);signatureBreathLight=clamp(state.breath||0,0,1);
+ signatureFlowPhase=state.flowPhase||0;signatureFlowLevel=clamp(state.flow||0,0,1);
+ signatureVoiceLevel=clamp(state.voice||0,0,1);signatureAmber=clamp(state.amber||0,0,1);signatureRed=clamp(state.red||0,0,1);
+ paintLogoOrb(x,cx,cy,r,state.phase||0,0,!!state.reduced);return true;
+}
+let voicePhase='',voiceUntil=0,breathStart=-1,nextBreath=performance.now()+60000,flow=0,bass=0,voice=0,last=0,phase=0,frame=0,lastPaint=-Infinity,wasPlaying=false,track='',dirty=true;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)'),bands=new Float32Array(8),surface=document.createElement('canvas');
+surface.width=surface.height=512;const ctx=surface.getContext('2d');
+const pulse=()=>{const t=performance.now();if(breathStart<0||t-breathStart>=4200){breathStart=t;nextBreath=t+60000}dirty=true};
+function presence(p){if(p==='listening'||p==='speaking'||p==='thinking'){voicePhase=p;voiceUntil=performance.now()+72000;pulse()}else if(p==='end'||p==='stop'||p==='listening-end'){voicePhase='';voiceUntil=0;dirty=true}else if(p==='ack'||p==='text')pulse()}
+document.addEventListener('seyveo:assistant-presence',e=>presence(e.detail?.phase));
+function visible(el){if(!el.isConnected||!el.getClientRects().length)return false;const b=el.getBoundingClientRect();return b.width>0&&b.height>0&&b.bottom>0&&b.right>0&&b.top<innerHeight&&b.left<innerWidth&&getComputedStyle(el).visibility!=='hidden'}
+function mount(parent,kind){
+ if(!parent||parent.querySelector(':scope > canvas[data-seyveo-signature]'))return;
+ const c=document.createElement('canvas');c.dataset.seyveoSignature=kind;c.setAttribute('aria-hidden','true');c.width=c.height=kind==='dock'||kind==='chat'?96:512;parent.append(c);dirty=true;
+}
+function mountAll(){
+ mount(document.getElementById('orb'),'home');
+ mount(document.querySelector('#sayviMusicStage .sv-now-fallback'),'player');
+ mount(document.querySelector('#svMusicHome .sv-music-scene'),'music-home');
+ mount(document.getElementById('assistantButton'),'dock');
+ mount(document.getElementById('sayviTopActions'),'chat');
+ const dialog=document.getElementById('svSoundLabDialog');
+ const lab=dialog?.querySelector('#svSoundLabFrame')?.shadowRoot;
+ if(lab)for(const el of lab.querySelectorAll('.sv-live-orb'))mount(el,'lab-mini');
+}
+function tick(t){
+ frame=0;if(document.hidden)return;
+ frame=requestAnimationFrame(tick);
+ if(t-lastPaint<1000/30)return;
+ const dt=last?Math.min(100,t-last):33;last=t;
+ const audio=document.getElementById('sayviMusicAudio'),state=window.SEYVEO_MUSIC?.state?.();
+ const playing=!!(state?.playing||(audio&&!audio.paused&&!audio.ended&&!audio.error)),source=audio?.currentSrc||audio?.getAttribute('src')||'';
+ if(playing&&(!wasPlaying||source!==track))pulse();wasPlaying=playing;track=source;
+ if(t>=nextBreath)pulse();
+ if(voiceUntil&&t>=voiceUntil){voicePhase='';voiceUntil=0}
+ const v=voicePhase==='speaking'?1:voicePhase==='listening'?.65:voicePhase==='thinking'?.42:0;
+ const mix=(a,b,k)=>a+(b-a)*(1-Math.exp(-dt/k));
+ let b=0;if(playing&&window.SEYVEO_MOBILE_AUDIO?.readOutputSpectrum?.(bands))b=clamp(bands[0]||0,0,1);
+ flow=mix(flow,playing?1:0,playing?400:650);bass=mix(bass,b,150);voice=mix(voice,v,v?160:440);
+ if(flow>.005&&!reduce.matches)phase=(phase+dt/4800)%1;
+ const breath=breathStart<0||t-breathStart>=4200?0:Math.pow(Math.sin(Math.PI*clamp((t-breathStart)/4200,0,1)),2);
+ if(breathStart>=0&&t-breathStart>=4200){breathStart=-1;dirty=true}
+ const dialog=document.getElementById('svSoundLabDialog'),lab=dialog?.querySelector('#svSoundLabFrame')?.shadowRoot;
+ const targets=[...document.querySelectorAll('canvas[data-seyveo-signature]'),...(lab?.querySelectorAll('canvas[data-seyveo-signature]')||[])].filter(el=>visible(el)&&(!dialog?.open||el.getRootNode()===lab));
+ if(!targets.length)return;
+ const active=!reduce.matches&&(flow>.005||voice>.005||breathStart>=0);
+ if(!active&&!dirty&&targets.every(c=>c.dataset.signaturePainted)&&t-lastPaint<1000)return;
+ if(!ctx||!signatureOriginal.complete||!signatureOriginal.naturalWidth)return;
+ ctx.clearRect(0,0,512,512);
+ if(!paint(ctx,256,256,252,{bass,breath,flow,flowPhase:phase,voice,phase:t/1000,reduced:reduce.matches}))return;
+ for(const c of targets){const g=c.getContext('2d');if(!g)continue;g.clearRect(0,0,c.width,c.height);g.drawImage(surface,0,0,c.width,c.height);c.dataset.signaturePainted='1'}
+ dirty=false;lastPaint=t;
+}
+function wake(){dirty=true;mountAll();if(!document.hidden&&!frame)frame=requestAnimationFrame(tick)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0}else wake()});
+for(const event of ['seyveo:music-state','seyveo:music-view','seyveo:route-changed','seyveo:assistant-presence'])document.addEventListener(event,wake);
+window.addEventListener('hashchange',wake);window.addEventListener('pageshow',wake);
+window.addEventListener('pagehide',()=>{cancelAnimationFrame(frame);frame=0});
+signatureOriginal.addEventListener('load',wake);
+let queued=false;new MutationObserver(records=>{if(queued||!records.some(r=>r.type==='childList'&&[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches?.('#assistantButton,#svSoundLabFrame,.sv-live-orb')||n.querySelector?.('#assistantButton,#svSoundLabFrame,.sv-live-orb')))))return;queued=true;requestAnimationFrame(()=>{queued=false;wake()})}).observe(document.documentElement,{childList:true,subtree:true});
+window.SEYVEO_SIGNATURE=Object.freeze({paint,pulse,presence,mount,wake});
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wake,{once:true});else wake();
+})();
