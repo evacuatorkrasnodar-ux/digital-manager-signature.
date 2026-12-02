@@ -11204,6 +11204,11 @@ function releaseCarSilk(){
 }
 // Music Liquid Sound: a transparent SVG orbit layer, sized independently of the matter canvas.
 let labMusicOrbitLayer=null,labMusicOrbitGeometry='';
+// Shared orbit geometry: caption follows the visible outer ellipse, not viewport breakpoints.
+const labMusicOrbitAngle=-35*Math.PI/180;
+const labMusicOrbitFitX=Math.hypot(99*Math.cos(labMusicOrbitAngle),109*Math.sin(labMusicOrbitAngle));
+const labMusicOrbitBottom=Math.hypot(83*Math.sin(labMusicOrbitAngle),93*Math.cos(labMusicOrbitAngle))+.275;
+function labMusicOrbitScale(w,r){return Math.min(r/82.5,(w/2+5)/(labMusicOrbitFitX+.55)*.8)}
 function paintLabMusicRings(x,cx,cy,r,energy=0){
  const canvas=x.canvas,panel=canvas.closest('.sv-lab-matter-first');
  if(!panel||r<=0)return;
@@ -11216,10 +11221,9 @@ function paintLabMusicRings(x,cx,cy,r,energy=0){
   canvas.before(svg);canvas.style.position='relative';canvas.style.zIndex='1';
   labMusicOrbitLayer=svg;labMusicOrbitGeometry='';
  }
- const t=x.getTransform(),w=canvas.width/t.a,angle=-35*Math.PI/180;
- const ex=Math.hypot(99*Math.cos(angle),109*Math.sin(angle));
- // Fit the available width but not the canvas height: preserve the original ellipse geometry.
- const scale=Math.min(r/82.5,(w/2+5)/(ex+.55)*.8);
+ const t=x.getTransform(),w=canvas.width/t.a;
+ // Preserve the approved ellipse geometry and use the same scale for the caption.
+ const scale=labMusicOrbitScale(w,r);
  if(!Number.isFinite(scale)||scale<=0)return;
  const left=canvas.offsetLeft+cx,top=canvas.offsetTop+cy,size=224*scale;
  const key=[left,top,size].map(v=>v.toFixed(2)).join('|');
@@ -13920,6 +13924,32 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  matterPanel.classList.add('sv-lab-matter-first');
  const matterSignature=document.createElement('p');matterSignature.className='sv-lab-matter-signature';matterSignature.textContent='The Intelligence of Sound.';
  $('orb').after(matterSignature);
+ // Keep the caption in normal flow (preserves the card height), but anchor its visual
+ // position to the actual ring bottom. Recompute only on layout changes, not audio frames.
+ const matterOrbCanvas=$('orb'),matterMeters=matterPanel.querySelector('.meters');
+ let matterCaptionFrame=0,matterCaptionShift=null,matterCaptionSpace=null;
+ function syncMatterCaption(){
+  const rect=matterOrbCanvas.getBoundingClientRect(),w=rect.width,h=rect.height;
+  if(w<2||h<2||!matterSignature.offsetHeight)return;
+  const r=Math.min(w*.44,h*.43),scale=labMusicOrbitScale(w,r);
+  const target=matterOrbCanvas.offsetTop+h*.45+scale*labMusicOrbitBottom+6;
+  const shift=Math.round((target-matterSignature.offsetTop)*10)/10;
+  if(shift!==matterCaptionShift){matterCaptionShift=shift;matterSignature.style.setProperty('--sv-matter-caption-offset',shift+'px')}
+  if(matterMeters){
+   // Reserve only missing clearance; preserve the instruments' existing size and location
+   // whenever there is already enough space.
+   const space=Math.max(0,Math.ceil(target+matterSignature.offsetHeight+6-matterMeters.offsetTop));
+   if(space!==matterCaptionSpace){matterCaptionSpace=space;matterMeters.style.setProperty('--sv-matter-caption-meter-space',space+'px')}
+  }
+ }
+ function queueMatterCaption(){if(matterCaptionFrame)return;matterCaptionFrame=requestAnimationFrame(()=>{matterCaptionFrame=0;syncMatterCaption()})}
+ if(typeof ResizeObserver==='function'){
+  const matterCaptionObserver=new ResizeObserver(queueMatterCaption);
+  for(const node of [matterPanel,matterOrbCanvas,matterSignature,matterMeters])if(node)matterCaptionObserver.observe(node);
+ }
+ window.addEventListener('resize',queueMatterCaption,{passive:true});
+ window.visualViewport?.addEventListener('resize',queueMatterCaption,{passive:true});
+ queueMatterCaption();
  const liquidAmbient=document.createElement('div');liquidAmbient.className='sv-lab-liquid-ambient';liquidAmbient.setAttribute('aria-hidden','true');
  for(let i=0;i<7;i++)liquidAmbient.append(document.createElement('span'));
  labRoot.prepend(liquidAmbient);
@@ -16527,8 +16557,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  '.sv-lab-matter-first .meters{position:relative}',
  '.sv-lab-matter-first .sv-lab-mix-flash{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);z-index:2;white-space:nowrap;pointer-events:none;color:var(--ink);font:400 11px/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-weight:400!important;letter-spacing:.06em;text-shadow:0 0 12px rgba(146,218,226,.18);animation:svLabMixAppear .3s ease both}',
  '@keyframes svLabMixAppear{from{opacity:0}to{opacity:1}}',
- '.sv-lab-matter-first .sv-lab-matter-signature{transform:translateY(-28px)}',
- '@media(max-width:759px){.sv-lab-matter-first .sv-lab-mix-flash{font-size:9px}.sv-lab-matter-first .sv-lab-matter-signature{transform:translateY(-12px)}}',
+ ':host .sv-lab-matter-first .sv-lab-matter-signature{transform:translateY(var(--sv-matter-caption-offset,0px))!important;transition:none!important}',
+ ':host .sv-lab-matter-first .meters{padding-top:var(--sv-matter-caption-meter-space,0px)!important}',
+ '@media(max-width:759px){.sv-lab-matter-first .sv-lab-mix-flash{font-size:9px}}',
  '@media(prefers-reduced-motion:reduce){.sv-lab-matter-first .sv-lab-mix-flash{animation:none}}',
  '.sv-lab-mix-flash[hidden]{display:none!important}',
  '@media(prefers-reduced-motion:reduce){.sv-lab-adaptive-flash,.sv-lab-track-copy .sv-lab-header-subtitle{transition:none!important}}'
