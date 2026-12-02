@@ -14908,18 +14908,19 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  function showAcousticProfileCommand(){if(workspaceEnvironment!=='car')setEnvironmentWorkspace('car',true);if(carView!=='audio')setCarView('audio');openGarageAcousticSection('sayvi');voiceStatus('Сэйви: '+acousticCheckText(inspectAcousticProfile()))}
  function refreshGarageAcousticCount(){acousticRows.get('components').button.querySelector('small').textContent=acousticItems().length+' компонентов'}
  function openGarageAcousticSection(id,detail=false){
-  if(id!=='sayvi')cancelTastePreview();if(!detail)acousticSelected='';acousticDetail=detail;acousticExpandedFields.clear();garageAcousticSection=id;for(const [key,row] of acousticRows){const active=key===id;row.panel.hidden=!active;row.button.setAttribute('aria-expanded',String(active))}
+  if(id!=='sayvi')cancelTastePreview();if(id&&!detail)acousticSelected='';acousticDetail=detail;acousticExpandedFields.clear();garageAcousticSection=id;for(const [key,row] of acousticRows){const active=key===id;row.panel.hidden=!active;row.button.setAttribute('aria-expanded',String(active))}
   acousticEditor.hidden=id!=='components'&&id!=='connections';
   if(!acousticEditor.hidden){acousticTab=id;acousticRows.get(id).panel.append(acousticEditor);renderAcousticEditor()}
   if(id==='scene')refreshAcousticScene();if(id==='sayvi')renderAcousticCheck();if(id)garageAcousticMenu.hidden=false;syncAcousticButton();
  }
  function syncGarageAcousticMenu(){acousticQuick.hidden=true;acousticSelected='';garageAcousticMenu.hidden=true;openGarageAcousticSection('');legacySceneDetails.open=false;garageCopyDetails.open=false;refreshGarageAcousticCount();syncAcousticButton()}
  function syncAcousticSeatAndScene(){syncLiveGaragePoints();if(garageAcousticSection==='scene')refreshAcousticScene()}
- $('carSeat').svSyncAcoustic=syncAcousticSeatAndScene;
+
  garageSelectionHooks.push(()=>{acousticSelected='';acousticDrag=null;acousticQuick.hidden=true;refreshGarageAcousticCount();if(garageAcousticSection==='scene')refreshAcousticScene();if(!acousticEditor.hidden)renderAcousticEditor()});
 
  const liveGarageSeat=document.createElementNS(ns,'circle');liveGarageSeat.setAttribute('r','4.5');liveGarageSeat.setAttribute('fill','#fff');liveGarageSeat.setAttribute('stroke','#4b91bd');liveGarageSeat.setAttribute('stroke-width','1.5');liveGarageSeat.setAttribute('pointer-events','none');liveGarageOverlay.append(liveGarageSeat);
  const liveGaragePose=new WeakMap(),liveGarageObserved=new WeakSet();
+ $('carSeat').svSyncAcoustic=syncAcousticSeatAndScene;
  function syncGarageLiveVisibility(failed=false){
   const live=carView==='audio',has=!!localCarModels[selectedCar]&&!failed;
   $('car3dPanel').hidden=live&&!has;$('carStage').hidden=!live||has;
