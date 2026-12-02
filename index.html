@@ -11320,6 +11320,26 @@ const silverLiveLevel=new Float32Array(5);
 const signatureOutputBands=new Float32Array(8);
 // V266: independent bass envelope for the seam motion only.
 let signatureBassInput=0,signatureBassFast=0,signatureBassFloor=0;
+let signatureBassAnalyser=null,signatureBassBins=null,signatureBassContext=null;
+// Read bass independently from the heavily smoothed spectrum, without changing audio routing.
+function signatureReadBass(){
+ if(!studioSignalActive())return signatureBassInput;
+ if(!ac||!master)return signatureBassInput;
+ try{
+  if(signatureBassContext!==ac||!signatureBassAnalyser){
+   signatureBassAnalyser=ac.createAnalyser();signatureBassAnalyser.fftSize=2048;signatureBassAnalyser.smoothingTimeConstant=.08;
+   master.connect(signatureBassAnalyser);signatureBassContext=ac;signatureBassBins=new Float32Array(signatureBassAnalyser.frequencyBinCount);
+  }
+  signatureBassAnalyser.getFloatFrequencyData(signatureBassBins);
+  const step=ac.sampleRate/signatureBassAnalyser.fftSize;
+  const lo=Math.max(1,Math.ceil(20/step)),hi=Math.min(signatureBassBins.length-1,Math.floor(100/step));
+  let peak=-100,sum=0,n=0;
+  for(let i=lo;i<=hi;i++){const v=signatureBassBins[i];if(Number.isFinite(v)){peak=Math.max(peak,v);sum+=Math.pow(10,v/10);n++}}
+  if(!n)return 0;
+  const mean=10*Math.log10(Math.max(1e-12,sum/n));
+  return Math.pow(clamp((.72*peak+.28*mean+88)/70,0,1),.68*.85);
+ }catch{return signatureBassInput}
+}
 // V258: Sound Lab owns its speech state; the Home composer is a separate scope.
 let signatureVoiceLevel=0,signatureSpeechActive=false,signatureSpeechTimer=0;
 document.addEventListener('seyveo:assistant-presence',event=>{
@@ -11505,7 +11525,7 @@ function signatureBuildPressMesh(input,size){
 }
 function signatureCreatePressRenderer(shell,mesh){
  try{
-  const c=document.createElement('canvas');c.width=c.height=mesh.size;
+  const c=document.createElement('canvas');c.width=c.height=512;
   const gl=c.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:false});
   if(!gl)return null;
   const compile=(type,source)=>{const sh=gl.createShader(type);gl.shaderSource(sh,source);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh};
@@ -11526,8 +11546,7 @@ function signatureCreatePressRenderer(shell,mesh){
   gl.uniform1i(gl.getUniformLocation(program,'shell'),0);gl.uniform1i(gl.getUniformLocation(program,'field'),1);
   gl.uniform1f(gl.getUniformLocation(program,'size'),mesh.size);
   const amount=gl.getUniformLocation(program,'press');
-  gl.viewport(0,0,mesh.size,mesh.size);
-  return {canvas:c,draw(level){if(gl.isContextLost())return false;gl.uniform1f(amount,clamp(level,0,1));gl.drawArrays(gl.TRIANGLE_STRIP,0,4);return true}};
+  return {canvas:c,draw(level,pixels){if(gl.isContextLost())return false;if(c.width!==pixels){c.width=c.height=pixels;}gl.viewport(0,0,pixels,pixels);gl.uniform1f(amount,clamp(level,0,1));gl.drawArrays(gl.TRIANGLE_STRIP,0,4);return true}};
  }catch(e){return null}
 }
 function signaturePaintPressMesh(x,level,wall){
@@ -11538,8 +11557,9 @@ function signaturePaintPressMesh(x,level,wall){
   signaturePressRenderer=signatureCreatePressRenderer(shell,signaturePressMesh)||false;
  }
  const r=signaturePressRenderer;
- if(!r||!r.draw(level))return false;
- x.drawImage(r.canvas,200,215);return true;
+ const tr=x.getTransform(),pixels=Math.max(320,Math.min(signaturePressMesh.size,Math.ceil(signaturePressMesh.size*Math.max(Math.abs(tr.a),Math.abs(tr.d))/64)*64));
+ if(!r||!r.draw(level,pixels))return false;
+ x.drawImage(r.canvas,200,215,830,830);return true;
 }
 function signatureGlassSurface(){
  if(signatureGlassOptics)return signatureGlassOptics;
@@ -11711,6 +11731,20 @@ function signaturePetalSurface(){
  layer.getContext('2d').putImageData(edgeImage,0,0);
  signaturePolishedPetals=layer;return layer;
 }
+// Cache the same optical gradient once; per-frame movement is a scaled sprite.
+let signatureGlowSprite=null;
+function signatureGlowSurface(){
+ if(signatureGlowSprite)return signatureGlowSprite;
+ const c=document.createElement('canvas');c.width=c.height=256;
+ const g=c.getContext('2d'),glow=g.createRadialGradient(128,128,0,128,128,128);
+ glow.addColorStop(0,'rgba(250,255,252,.75)');
+ glow.addColorStop(.25,'rgba(243,255,250,.58)');
+ glow.addColorStop(.52,'rgba(219,253,239,.32)');
+ glow.addColorStop(.78,'rgba(166,238,215,.065)');
+ glow.addColorStop(1,'rgba(166,238,215,0)');
+ g.fillStyle=glow;g.fillRect(0,0,256,256);
+ signatureGlowSprite=c;return c;
+}
 function paintLogoOrb(x,cx,cy,r,phase,energy,reduced){
  if(!signatureOriginal.complete||!signatureOriginal.naturalWidth){paintLogoFallback(x,cx,cy,r,phase,energy,reduced);return}
  // Fixed original logo; light is confined to the actual glass cutouts.
@@ -11752,13 +11786,8 @@ function paintLogoOrb(x,cx,cy,r,phase,energy,reduced){
    const t=reduced?(k+.5)/5:(phase/(Math.PI*2)+k*.2+j*.13)%1;
    const [px,py]=signatureLightAt(track,t);
    // Real post-DSP frequency bands drive broad, diffused internal light.
-   const rr=145+amp*85,fade=Math.sin(Math.PI*t)*amp*Math.min(1,t*12,(1-t)*12),glow=x.createRadialGradient(px,py,0,px,py,rr);
-   glow.addColorStop(0,'rgba(250,255,252,'+(.75*fade)+')');
-   glow.addColorStop(.25,'rgba(243,255,250,'+(.58*fade)+')');
-   glow.addColorStop(.52,'rgba(219,253,239,'+(.32*fade)+')');
-   glow.addColorStop(.78,'rgba(166,238,215,'+(.065*fade)+')');
-   glow.addColorStop(1,'rgba(166,238,215,0)');
-   x.fillStyle=glow;x.fillRect(px-rr,py-rr,rr*2,rr*2);
+   const rr=145+amp*85,fade=Math.sin(Math.PI*t)*amp*Math.min(1,t*12,(1-t)*12);
+   x.globalAlpha=clamp(fade,0,1);x.drawImage(signatureGlowSurface(),px-rr,py-rr,rr*2,rr*2);x.globalAlpha=1;
   }
  }
  x.restore();
@@ -11893,7 +11922,7 @@ function paintOrb(data,t){
  signatureVoiceUpdate(dt);
  // V267: bass directly opens the full motion range; transients add
  // punch instead of multiplying the already attenuated amplitude.
- const bass=reduced?0:signatureBassInput;
+ const bass=reduced?0:signatureReadBass();
  signatureBassFast+=(bass-signatureBassFast)*(1-Math.exp(-dt/(bass>signatureBassFast?18:72)));
  signatureBassFloor+=(signatureBassFast-signatureBassFloor)*(1-Math.exp(-dt/(signatureBassFast>signatureBassFloor?850:240)));
  const weight=Math.pow(clamp((signatureBassFast-.045)/.66,0,1),.85);
@@ -16880,15 +16909,15 @@ function tick(t){
  if(gap>0&&gap<100)orbFrameGap=orbFrameGap?orbFrameGap*.9+gap*.1:gap;
  if(t-orbBudgetCheck>800){
   orbBudgetCheck=t;
-  const cost=Math.max(orbPaintCost*2.5,orbFrameGap>0?orbFrameGap*.65:0);
-  const wanted=cost>16.7?1000/30:studioFrameMs;
-  if(wanted>orbFrameInterval||cost<orbFrameInterval*.72)orbFrameInterval=wanted;
+  // Prioritize 60 Hz for the bass motion; only fall back under real sustained overload.
+  const wanted=orbPaintCost>14&&orbFrameGap>26?1000/30:studioFrameMs;
+  orbFrameInterval=wanted;
  }
  const orbInterval=svLabReduceMotion.matches?250:Math.max(orbFrameInterval,garagePriority?1000/30:studioFrameMs);
  const orbDue=visibleCanvases.get('orb')&&t-orbVisualLast>=orbInterval-.2;
  if(!adviceDue&&!drawDue&&!orbDue&&!eqDue)return;
  const anyVisual=['orb','scope','leftMeter','rightMeter'].some(id=>visibleCanvases.get(id))||(!environmentStage.hidden&&!!environmentStage.getClientRects().length)||(carView==='audio'&&!labCar.hidden&&!liveGarageOverlay.hasAttribute('hidden'));
- const orbSampleDue=playing&&orbDue&&t-orbSampleLast>=1000/60-.5;
+ const orbSampleDue=playing&&orbDue&&t-orbSampleLast>=1000/30-.5;
  const data=playing&&(adviceDue||orbSampleDue||(drawDue&&anyVisual))?read():null;
  if(data){orbSample=data;orbSampleLast=t}else if(!playing){orbSample=null;orbSampleLast=-Infinity}
  if(orbDue){const elapsed=t-orbVisualLast;orbVisualLast=Number.isFinite(elapsed)&&elapsed<orbInterval*2?t-Math.max(0,elapsed-orbInterval):t;const begin=performance.now();paintOrb(orbSample,t);const cost=performance.now()-begin;orbPaintCost=orbPaintCost?orbPaintCost*.88+cost*.12:cost;}
@@ -18391,9 +18420,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v267';
- document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v267';
- labBrand.title='Sound Lab · V267 · Original SEYVEO';
+ labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v268';
+ document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v268';
+ labBrand.title='Sound Lab · V268 · Original SEYVEO';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
