@@ -18652,9 +18652,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-lab-responsive .sv-lab-column .sv-signature-memory>.sv-lab-memory-header>.sv-lab-help-trigger{position:absolute!important;top:8px;right:8px;z-index:3}
 
  /* V117 · mini player: artwork-safe white seek line and Music's flat transport state. */
- :host .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player .sv-lab-player-progress{left:46px!important;right:12px!important;padding:0!important}
- :host .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player.sv-lab-player-narrow .sv-lab-player-progress{left:38px!important}
- :host .sv-lab-rebuilt-docks .sv-lab-bottom-player .sv-lab-player-progress #seek{opacity:1!important;background:transparent!important}
+ :host .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player .sv-lab-player-progress{left:var(--sv-lab-seek-start,44px)!important;right:12px!important;padding:0!important;gap:2px!important}
+ :host .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player.sv-lab-player-narrow .sv-lab-player-progress{left:var(--sv-lab-seek-start,36px)!important}
+ :host .sv-lab-rebuilt-docks .sv-lab-bottom-player .sv-lab-player-progress #seek{opacity:1!important;background:transparent!important;margin:0!important;padding:0!important}
  :host .sv-lab-rebuilt-docks .sv-lab-bottom-player .sv-lab-player-progress #seek::-webkit-slider-runnable-track{height:1.5px!important;border-radius:4px;background:linear-gradient(to right,#f5fafc var(--lab-progress,0%),rgba(245,250,252,.23) var(--lab-progress,0%))!important}
  :host .sv-lab-rebuilt-docks .sv-lab-bottom-player .sv-lab-player-progress #seek::-moz-range-track{height:1.5px!important;border-radius:4px;background:linear-gradient(to right,#f5fafc var(--lab-progress,0%),rgba(245,250,252,.23) var(--lab-progress,0%))!important}
  :host .sv-lab-rebuilt-docks .sv-lab-bottom-player .sv-lab-player-progress #seek::-webkit-slider-thumb{background:#f5fafc!important;margin-top:-2.75px}
@@ -18670,7 +18670,23 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-lab-repeat-one{display:none}
  :host .sv-lab-player-icon[data-repeat=one] .sv-lab-repeat-one{display:block}
  @media(prefers-reduced-motion:reduce){:host .sv-lab-bottom-player .sv-lab-player-icon{transition:none!important}}
- `;labRoot.append(signatureHeaders);
+  `;labRoot.append(signatureHeaders);
+ // V120: align the line to the actual artwork edge across player widths.
+ function alignLabSeekToArtwork(){
+  const art=trackArtwork.getBoundingClientRect(),parent=progressGroup.offsetParent;
+  if(!parent||!art.width||!progressGroup.getClientRects().length)return;
+  const rect=parent.getBoundingClientRect(),scale=parent.offsetWidth?rect.width/parent.offsetWidth:1;
+  if(!scale)return;
+  const start=Math.max(0,(art.right-rect.left)/scale-parent.clientLeft+2);
+  const next=start.toFixed(2)+'px';
+  if(progressGroup.style.getPropertyValue('--sv-lab-seek-start')!==next)progressGroup.style.setProperty('--sv-lab-seek-start',next);
+ }
+ if(typeof ResizeObserver==='function'){
+  const seekAlignmentObserver=new ResizeObserver(alignLabSeekToArtwork);
+  seekAlignmentObserver.observe(trackArtwork);seekAlignmentObserver.observe(labTransport);
+ }
+ window.addEventListener('resize',alignLabSeekToArtwork,{passive:true});
+ requestAnimationFrame(alignLabSeekToArtwork);
 
  // Audio events also work when the studio window is closed; no extra analyser or animation.
  for(const event of ['timeupdate','volumechange','play','pause'])audio.addEventListener(event,()=>{if(ac||isOpen())acousticAutoApply()});
