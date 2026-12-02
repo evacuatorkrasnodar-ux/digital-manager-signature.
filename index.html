@@ -11076,14 +11076,14 @@ function paintMeter(id,value){
   const metal=g.createLinearGradient(cx-r,cy-r*.9,cx+r,cy+r*.15);
   for(const [p,color] of [[0,'#0b2435'],[.12,'#56859e'],[.21,'#e1f3ff'],[.33,'#faffff'],[.48,'#ecf9ff'],[.60,'#a1b6cd'],[.76,'#52657c'],[.88,'#26374e'],[.95,'#b3c1d5'],[1,'#364159']])metal.addColorStop(p,color);
   g.strokeStyle='#07121f';g.lineWidth=Math.max(.85,r*.033);g.lineJoin='round';g.stroke();
-  dome(g,r*.997);g.strokeStyle='#556f86';g.lineWidth=Math.max(.7,r*.018);g.stroke();
+  dome(g,r*.997);g.strokeStyle='#354b61';g.lineWidth=Math.max(.55,r*.013);g.stroke();
   dome(g,r*.975);g.strokeStyle=metal;g.lineWidth=Math.max(.8,r*.038);g.stroke();
   dome(g,r*.945);g.strokeStyle='rgba(0,8,19,.93)';g.lineWidth=Math.max(.75,r*.028);g.stroke();
   const arcY=cy-r*.034;
   // A thin polished lip with directional specular light, not a uniform white frame.
   for(let k=0;k<100;k++){
    const u=(k+.5)/100,a=Math.PI*(1+k/100),b=Math.PI*(1+(k+1.15)/100);
-   const shine=.10+.88*Math.exp(-Math.pow((u-.30)/.17,2))+.48*Math.exp(-Math.pow((u-.52)/.065,2))+.30*Math.exp(-Math.pow((u-.91)/.07,2));
+   const shine=.06+.86*Math.exp(-Math.pow((u-.27)/.10,2))+.60*Math.exp(-Math.pow((u-.50)/.045,2))+.38*Math.exp(-Math.pow((u-.93)/.045,2));
    g.beginPath();g.arc(cx,arcY,r*.984,a,b);g.strokeStyle='rgba(211,238,255,'+Math.min(.94,shine).toFixed(3)+')';g.lineWidth=Math.max(.55,r*.016);g.lineCap='butt';g.stroke();
    g.beginPath();g.arc(cx,arcY,r*.957,a,b);g.strokeStyle='rgba(83,155,194,'+(.07+.14*shine).toFixed(3)+')';g.lineWidth=Math.max(.5,r*.012);g.stroke();
   }
@@ -11108,10 +11108,10 @@ function paintMeter(id,value){
   warm.addColorStop(0,'rgba(255,68,31,.27)');warm.addColorStop(.38,'rgba(192,45,91,.12)');warm.addColorStop(1,'rgba(192,45,91,0)');g.fillStyle=warm;g.fillRect(cx,cy-r,r,r);
   g.restore();
   g.beginPath();g.arc(cx,arcY,r*.902,Math.PI*1.13,Math.PI*1.58);g.strokeStyle='rgba(230,250,255,.38)';g.lineWidth=Math.max(.55,r*.012);g.stroke();
-  g.beginPath();g.arc(cx,cy-r*.034,r*.988,Math.PI*1.36,Math.PI*1.64);g.strokeStyle='rgba(99,221,255,.78)';g.lineWidth=Math.max(.7,r*.020);g.shadowColor='#45dfff';g.shadowBlur=r*.13;g.stroke();g.shadowBlur=0;
-  g.beginPath();g.arc(cx,cy-r*.034,r*.989,Math.PI*1.46,Math.PI*1.54);g.strokeStyle='#f8ffff';g.lineWidth=Math.max(.85,r*.027);g.shadowColor='#44dfff';g.shadowBlur=r*.11;g.stroke();g.shadowBlur=0;
-  g.save();g.translate(cx,cy-r*1.015);g.scale(1,.32);const flare=g.createRadialGradient(0,0,0,0,0,r*.31);flare.addColorStop(0,'rgba(235,255,255,.92)');flare.addColorStop(.16,'rgba(78,232,255,.60)');flare.addColorStop(.48,'rgba(27,186,255,.12)');flare.addColorStop(1,'rgba(27,186,255,0)');g.fillStyle=flare;g.fillRect(-r*.31,-r*.31,r*.62,r*.62);g.restore();
-  const baseline=g.createLinearGradient(cx-r,cy,cx+r,cy);baseline.addColorStop(0,'rgba(75,212,240,0)');baseline.addColorStop(.15,'rgba(70,208,245,.46)');baseline.addColorStop(.5,'rgba(175,250,255,.98)');baseline.addColorStop(.85,'rgba(70,208,245,.46)');baseline.addColorStop(1,'rgba(75,212,240,0)');
+  g.beginPath();g.arc(cx,cy-r*.034,r*.988,Math.PI*1.43,Math.PI*1.57);g.strokeStyle='rgba(99,221,255,.85)';g.lineWidth=Math.max(.7,r*.020);g.shadowColor='#45dfff';g.shadowBlur=r*.13;g.stroke();g.shadowBlur=0;
+  g.beginPath();g.arc(cx,cy-r*.034,r*.989,Math.PI*1.475,Math.PI*1.525);g.strokeStyle='#f8ffff';g.lineWidth=Math.max(.85,r*.027);g.shadowColor='#44dfff';g.shadowBlur=r*.11;g.stroke();g.shadowBlur=0;
+  g.save();g.translate(cx,cy-r*1.015);g.scale(1,.54);const flare=g.createRadialGradient(0,0,0,0,0,r*.23);flare.addColorStop(0,'rgba(235,255,255,.92)');flare.addColorStop(.16,'rgba(78,232,255,.60)');flare.addColorStop(.48,'rgba(27,186,255,.12)');flare.addColorStop(1,'rgba(27,186,255,0)');g.fillStyle=flare;g.fillRect(-r*.23,-r*.23,r*.46,r*.46);g.restore();
+  const baseline=g.createLinearGradient(cx-r,cy,cx+r,cy);for(const [v,col] of [[0,'rgba(75,212,240,0)'],[.10,'rgba(70,208,245,.32)'],[.32,'rgba(39,194,246,.55)'],[.46,'rgba(140,249,255,.98)'],[.54,'rgba(140,249,255,.98)'],[.68,'rgba(39,194,246,.55)'],[.90,'rgba(165,125,213,.27)'],[1,'rgba(75,212,240,0)']])baseline.addColorStop(v,col);
   g.beginPath();g.moveTo(cx-r*.94,cy);g.lineTo(cx+r*.94,cy);g.strokeStyle=baseline;g.lineWidth=Math.max(.85,r*.027);g.shadowColor='#15dfff';g.shadowBlur=r*.18;g.stroke();g.shadowBlur=0;g.strokeStyle=baseline;g.lineWidth=Math.max(.6,r*.012);g.stroke();
   // Inner glass refraction: a soft dark annular band separates the lens from the dial.
   g.save();dome(g,r*.90);g.clip();const refract=g.createRadialGradient(cx,cy,r*.48,cx,cy,r*.78);refract.addColorStop(0,'rgba(0,5,14,0)');refract.addColorStop(.58,'rgba(0,5,14,.04)');refract.addColorStop(.84,'rgba(28,94,133,.18)');refract.addColorStop(1,'rgba(0,8,18,0)');g.fillStyle=refract;g.fillRect(cx-r,cy-r,2*r,r);g.restore();
@@ -11124,7 +11124,7 @@ function paintMeter(id,value){
   // Reflections are restricted to the transparent space below the instrument.
   g.save();g.beginPath();g.rect(cx-r*1.08,cy+r*.02,r*2.16,h-cy);g.clip();
   const reflection=(px,py,rx,ry,stops)=>{g.save();g.translate(px,py);g.scale(rx,ry);const gr=g.createRadialGradient(0,0,0,0,0,1);for(const [v,c] of stops)gr.addColorStop(v,c);g.fillStyle=gr;g.fillRect(-1,-1,2,2);g.restore()};
-  reflection(cx,cy+r*.09,r*.79,r*.065,[[0,'rgba(85,226,255,.42)'],[.30,'rgba(16,163,221,.19)'],[1,'rgba(16,163,221,0)']]);
+  reflection(cx,cy+r*.12,r*.52,r*.045,[[0,'rgba(85,226,255,.30)'],[.30,'rgba(16,163,221,.10)'],[1,'rgba(16,163,221,0)']]);
   reflection(cx,cy+r*.15,r*.18,r*.16,[[0,'rgba(205,253,255,.92)'],[.20,'rgba(19,215,255,.55)'],[.63,'rgba(0,142,219,.13)'],[1,'rgba(0,142,219,0)']]);
   for(const sign of [-1,1])reflection(cx+sign*r*.93,cy+r*.055,r*.041,r*.13,[[0,'rgba(190,231,255,.39)'],[.35,'rgba(75,168,216,.16)'],[1,'rgba(75,168,216,0)']]);
   g.restore();
@@ -16659,7 +16659,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-lab-responsive[data-environment] .sv-lab-matter-first .meter-label{max-width:300px;width:100%;margin-inline:auto;line-height:1.25;gap:6px;white-space:nowrap;font-size:clamp(9px,1vw,12px);font-weight:550}
  :host .sv-lab-responsive[data-environment] .sv-lab-matter-first .meter-label,:host .sv-lab-responsive[data-environment] .sv-lab-matter-first .meter-label *{color:#dceef4!important}
  :host .sv-lab-responsive[data-environment] .sv-lab-matter-first .meters{grid-template-columns:repeat(2,minmax(0,1fr));width:100%;max-width:960px;margin-inline:auto!important;isolation:isolate;gap:clamp(6px,1.3vw,20px)}
- :host .sv-lab-responsive[data-environment] .sv-lab-matter-first .meters::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(ellipse 32% 5% at 50% 94%,rgba(44,211,255,.28),transparent 90%),radial-gradient(ellipse 45% 45% at 22% 95%,rgba(13,127,182,.15),transparent 100%),radial-gradient(ellipse 42% 34% at 92% 10%,rgba(119,56,186,.14),transparent 100%);}
+ :host .sv-lab-responsive[data-environment] .sv-lab-matter-first .meters::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(ellipse 12% 1.8% at 50% 94%,rgba(88,231,255,.53),transparent 100%),radial-gradient(ellipse 20% 5% at 50% 94%,rgba(44,211,255,.13),transparent 100%),radial-gradient(ellipse 45% 45% at 22% 95%,rgba(13,127,182,.15),transparent 100%),radial-gradient(ellipse 42% 34% at 92% 10%,rgba(119,56,186,.14),transparent 100%);}
  @media(max-width:759px){:host .sv-lab-responsive[data-environment] .sv-lab-matter-first .meter-label{font-size:9px;gap:3px}}
  `;labRoot.append(workspaceFitStyle);
  // Rebuild the lower dock composition in one isolated stylesheet. Keep all existing control nodes and listeners.
