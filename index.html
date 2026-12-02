@@ -11312,7 +11312,7 @@ function drawCarSilk(x,cx,cy,r,data,t){
   try{carSilkRenderer?.dispose()}catch{}carSilkRenderer=null;carSilkFailed=true;return false;
  }
 }
-// Silver Matter V180: diagonal fine-point flow and concentrated luminous folds.
+// Silver Matter V181: coherent fine-point illumination and depth across silk folds.
 let silverMatterTime=0,silverMatterEnergy=0,silverMatterPhase=0,silverMatterShell=null,silverMatterMesh=null;
 function silverNoise(i){const n=Math.sin(i*127.1+311.7)*43758.5453;return n-Math.floor(n)}
 const silverRidges=[
@@ -11392,7 +11392,7 @@ function paintOrb(data,t){
  }
  const bins=Array.from({length:18},()=>new Path2D()),pointGlow=Array.from({length:18},()=>new Path2D()),pointCore=Array.from({length:18},()=>new Path2D());
  // Screen-space separation prevents round points merging at compressed folds and overlapping layers.
- const pointGap=Math.max(.55,r*.0035),maxDot=Math.max(.65/dpr,clamp(r/158,.70,2.35)*1.28),cell=2*maxDot+pointGap;
+ const pointGap=Math.max(.46,r*.0029),maxDot=Math.max(.65/dpr,clamp(r/158,.70,2.35)*1.28),cell=2*maxDot+pointGap;
  const gridSide=Math.ceil(2*r/cell)+3,heads=new Int32Array(gridSide*gridSide);heads.fill(-1);
  const pxs=[],pys=[],radii=[],links=[];
  const acceptDot=(px,py,d)=>{
@@ -11429,19 +11429,19 @@ function paintOrb(data,t){
    const spot=(center,width)=>Math.exp(-Math.pow((u-center)/width,2));
    const lighting=band===0?(.46+.40*spot(-.57,.45)+.19*spot(.36,.60)):band===1?(.29+.48*spot(-.14,.55)+.16*v*spot(.52,.38)):band===2?(.27+.58*spot(.49,.50)+.20*spot(-.73,.26)):band===3?(.36+.62*spot(.66,.32)+.34*v*spot(-.10,.66)):band===5?(.26+.27*spot(-.45,.62)+.08*Math.sin(v*Math.PI)):(.43+.32*spot(.10,.80));
    const occlusion=band===2?1-.24*v*spot(-.22,.50):band===1?1-.20*v*spot(.37,.45):1;
-   const perspective=clamp(.77+.40*depth,.52,1.17);
-   const foldLight=.15+.85*Math.pow(Math.abs(2*q-1),1.90);
+   const perspective=clamp(.82+.34*depth,.57,1.16);
+   const foldLight=.39+.61*Math.pow(Math.abs(2*q-1),1.55);
    const lobe=band===4?(.54+.46*spot(.30,.58)):band===5?(.52+.48*spot(-.64,.42)):band===3?(.57+.43*spot(.58,.47)):band===2?(.68+.32*spot(.45,.65)):band===1?(.70+.30*spot(-.23,.65)):(.65+.35*spot(-.50,.65));
    const returnLight=band===3?(.22+.55*spot(.32,.68))*Math.pow(q,3):band===5?(.11+.33*spot(-.30,.72))*Math.pow(q,3):band===4?(.05+.18*spot(.12,.45))*Math.pow(q,4):band===0?.16*Math.pow(1-q,3):0;
    const alpha=(.30+.52*crest+.37*fade+.18*Math.sin(v*Math.PI))*lighting*occlusion*perspective*foldLight*lobe*(.90+.10*noise)+returnLight*perspective;
    const k=clamp(Math.round(Math.pow(clamp(alpha,0,1),.80)*34)+1,0,17);
-   const localSize=.40+.80*Math.pow(k/17,.98);
-   const distanceScale=band===4?.65:band===5?.72:band===0?.84:1;
+   const localSize=.44+.66*Math.pow(k/17,.90);
+   const distanceScale=band===4?.71:band===5?.78:band===0?.88:1;
    const rimFade=(band===4||band===5)?(.60+.40*Math.sin(Math.PI*(.10+.80*(1-q)))):1;
    const d=Math.min(maxDot,Math.max(.48/dpr,clamp(r/158,.70,2.35)*localSize*(.95+.05*noise)*(.83+.17*perspective)*distanceScale*rimFade));
    if(!acceptDot(px,py,d))continue;
    bins[k].moveTo(px+d,py);bins[k].arc(px,py,d,0,Math.PI*2);
-   const core=d*.58;pointCore[k].moveTo(px+core,py);pointCore[k].arc(px,py,core,0,Math.PI*2);
+   const core=d*.64;pointCore[k].moveTo(px+core,py);pointCore[k].arc(px,py,core,0,Math.PI*2);
    if(k>=3){const g=d*1.58;pointGlow[k].moveTo(px+g,py);pointGlow[k].arc(px,py,g,0,Math.PI*2);}
   }
  }
@@ -11482,9 +11482,9 @@ function paintOrb(data,t){
  }
  // Draw the sharply resolved particles after the broad optical pass, then add narrow highlights.
  x.globalCompositeOperation='screen';
- pointGlow.forEach((path,k)=>{if(k>=3){const level=k/17;x.fillStyle='rgba(0,185,255,'+(.018+.15*Math.pow(level,1.35))+')';x.fill(path)}});
- bins.forEach((path,k)=>{const level=k/17,a=.10+.72*Math.pow(level,.73);const green=Math.round(150+85*level);x.fillStyle='rgba(0,'+green+',255,'+a+')';x.fill(path)});
- pointCore.forEach((path,k)=>{const level=k/17,a=.13+.86*Math.pow(level,.80);const red=Math.round(10+215*Math.pow(level,2.4)),green=Math.round(187+68*Math.pow(level,.52));x.fillStyle='rgba('+red+','+green+',255,'+a+')';x.fill(path)});
+ pointGlow.forEach((path,k)=>{if(k>=3){const level=k/17;x.fillStyle='rgba(0,185,255,'+(.012+.115*Math.pow(level,1.40))+')';x.fill(path)}});
+ bins.forEach((path,k)=>{const level=k/17,a=.10+.76*Math.pow(level,.70);const green=Math.round(150+85*level);x.fillStyle='rgba(0,'+green+',255,'+a+')';x.fill(path)});
+ pointCore.forEach((path,k)=>{const level=k/17,a=.18+.81*Math.pow(level,.70);const red=Math.round(10+215*Math.pow(level,2.4)),green=Math.round(187+68*Math.pow(level,.52));x.fillStyle='rgba('+red+','+green+',255,'+a+')';x.fill(path)});
  for(const {path,ink,band} of sharpRidges){x.strokeStyle=ink;for(const [width,opacity] of [[.022,.70],[.008,.98]]){x.lineWidth=Math.max(.65,r*width);x.globalAlpha=opacity*(band===3?.65:band===1?1:.9);x.stroke(path)}}
  x.globalAlpha=1;x.globalCompositeOperation='source-over';x.restore();
  // Fifth internal wave: a textured deep return, fading into the spherical rim.
@@ -18020,9 +18020,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v180';
- document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v180';
- labBrand.title='Sound Lab · V180 · Silver Matter Signature';
+ labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v181';
+ document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v181';
+ labBrand.title='Sound Lab · V181 · Silver Matter Signature';
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
