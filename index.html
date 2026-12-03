@@ -19783,11 +19783,12 @@ html:root body :is(#homePage #orb,#assistantButton)::before,html:root body :is(#
 html:root body #homePage #orb > :not(canvas[data-seyveo-signature]),html:root body #assistantButton > :is(svg,.sv-sayvi-mini-copy),html:root body :is(#svHomeOrbRings,#svLiquidSoundLabel,.sv-lab-music-orbits){display:none!important}
 html:root body #sayviMusicPage :is(.sv-now-fallback,.sv-music-scene)::before,html:root body #sayviMusicPage :is(.sv-now-fallback,.sv-music-scene)::after{content:none!important;display:none!important;animation:none!important}
 </style>
-<style id="svR337StableHomeOptics">
-/* The settled Home anchor must not be scaled or animated by the retired
-   living-moment/companion system. Keep focus mode, dimensions and shadow. */
+<style id="svR338StableHomeOptics">
+/* Preserve the original responsive positioning transform of orbCluster:
+   translateY(-50%) is its layout anchor, not an animation. Only the
+   renderer canvas is untransformed by the existing Signature rules. */
 html:root.sv-r162-home-active.sv-home-empty-sphere body #homePage:not(.lm-focus) :is(#orbCluster,#orb){
- transform:none!important;animation:none!important;transition:none!important;will-change:auto!important;
+ animation:none!important;transition:none!important;will-change:auto!important;
 }
 html:root.sv-r162-home-flight body #homePage :is(#stage,#orbCluster,#orb){
  animation:none!important;transition:none!important;
