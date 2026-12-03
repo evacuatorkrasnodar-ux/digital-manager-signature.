@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SEYVEO · Signature 3D R90</title>
+<title>SEYVEO · Signature 3D R91</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f0f8f6;background:#142e33}
 body{min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#244e57 0%,#102d37 55%,#061820 100%);overflow-x:hidden}
@@ -25,7 +25,7 @@ body.light #hdrPanel{border-color:#d6e2df}
 footer{font-size:10px;letter-spacing:.14em;color:#b7d4d0;text-align:center}
 </style>
 </head>
-<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R90</span></header>
+<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R91</span></header>
 <div id="stage" aria-label="Трёхмерная Сэйви"></div><div id="status" role="status">Загрузка 3D-движка…</div>
 <nav><button id="breath" disabled>Дыхание</button><button id="rotate" disabled aria-pressed="false">Показать объём</button><button id="reset" disabled>Сброс</button><button id="quality" disabled aria-pressed="false" title="Высокое разрешение, сглаживание цветовых градиентов и диагностика SDR-вывода">4K Deep Color</button><button id="hdrCheck" aria-pressed="false">HDR · проверка</button><button id="background" aria-pressed="false">Белый фон</button></nav>
 <section id="hdrPanel" hidden aria-label="Диагностика HDR">
@@ -41,7 +41,7 @@ backgroundButton.onclick=()=>{const light=document.body.classList.toggle('light'
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 const breathButton=document.querySelector('#breath'),rotateButton=document.querySelector('#rotate'),resetButton=document.querySelector('#reset'),qualityButton=document.querySelector('#quality');
-// R90: a separate small WebGPU HDR presentation probe. It does not
+// R91: a separate small WebGPU HDR presentation probe. It does not
 // change the existing SDR WebGL model or start a second animation loop.
 const hdrButton=document.querySelector('#hdrCheck'),hdrPanel=document.querySelector('#hdrPanel');
 const hdrReport=document.querySelector('#hdrReport'),hdrLegend=document.querySelector('#hdrLegend');
@@ -103,153 +103,50 @@ try {
  const segments=mobile?42:64,rowStep=mobile?4:3;
  const sphereX=611,sphereY=630,rx=394,ry=402;
  const topY=sphereY-ry,bottomY=sphereY+ry;
- // R90: reference-traced cubic Bezier seams, using the same normalized
+ // R91: reference-traced cubic Bezier seams, using the same normalized
  // disk for all three pieces. Circle departures have matching tangents.
  const refX=618,refY=595,refR=490,refTop=105,refBottom=1085;
  const leftArc=y=>refX-Math.sqrt(Math.max(0,refR*refR-(y-refY)*(y-refY)));
- const startJ=420,startP=535,jx=leftArc(startJ),px=leftArc(startP);
- const curves=[
- [[[618,105],[515,114],[424,213],[430,300]],[[430,300],[436,387],[510,422],[650,478]],[[650,478],[790,534],[962,650],[962,790]],[[962,790],[962,930],[817,1067],[618,1085]]],
- [[[618,105],[470,116],[325,238],[327,343]],[[327,343],[329,448],[418,487],[588,554]],[[588,554],[758,621],[897,676],[897,820]],[[897,820],[897,964],[770,1061],[618,1085]]],
- [[[jx,startJ],[jx+(startJ-refY)/(refX-jx)*60,480],[145,552],[175,600]],[[175,600],[205,648],[270,706],[402,750]],[[402,750],[534,794],[718,812],[725,950]],[[725,950],[729,1029],[669,1067],[618,1085]]],
- [[[px,startP],[px+(startP-refY)/(refX-px)*55,590],[145,670],[210,730]],[[210,730],[275,790],[370,825],[455,850]],[[455,850],[540,875],[640,920],[655,986]],[[655,986],[670,1052],[634,1070],[618,1085]]]
- ];
- function cubic(a,b,c,d,t){const u=1-t;return u*u*u*a+3*u*u*t*b+3*u*t*t*c+t*t*t*d}
- function seamAt(list,y){
-  if(y<=list[0][0][1])return list[0][0][0];
-  if(y>=refBottom)return refX;
-  const p=list.find(seg=>y<=seg[3][1])||list[list.length-1];
-  let lo=0,hi=1;
-  for(let i=0;i<32;i++){const m=(lo+hi)*.5;if(cubic(p[0][1],p[1][1],p[2][1],p[3][1],m)<y)lo=m;else hi=m}
-  return cubic(p[0][0],p[1][0],p[2][0],p[3][0],(lo+hi)*.5);
- }
- // The terminal seal must never turn outward a second time.
- // Connect the existing platinum edge to the jade edge with a single
- // position-, tangent- and curvature-matched descending curve.
- const lowerSealStart=1050,lowerSealEnd=1082;
+ // Original brand mark: measured 50% alpha boundaries, normalized
+ // to the current spherical disk. Continuous cubic spline contours.
+ const startJ=445,startP=580,lowerSealStart=1065,lowerSealEnd=1082;
  function petalBounds(y,lo,d,c){
   if(y<=lowerSealStart)return [lo,d];
   if(y>=lowerSealEnd)return [lo,c];
-  return [lo,lowerSealCurve(y)];
+  const t=(y-lowerSealStart)/(lowerSealEnd-lowerSealStart);
+  const w=t*t*t*(10+t*(-15+6*t));
+  return [lo,d+(c-d)*w];
  }
- function rawReferenceBounds(y){
-  const lo=leftArc(y),hi=2*refX-lo;
-  // Pixel-measured reference correction, limited to the central bend.
-  // C2 fade keeps the original polar curves and lower cap unchanged.
-  const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*t*(10+t*(-15+6*t));};
-  const bell=(center,width)=>Math.exp(-(((y-center)/width)**2));
-  const window=ease((y-350)/100)*ease((850-y)/100);
-  const a=seamAt(curves[0],y)+window*(32*bell(560,86)+10*bell(655,77));
-  // R90: normalized screenshot edge comparison: at y=605 and 655
-  // the upper jade boundary is ~22 and ~25 reference pixels left.
-  // Correct with one broad, C2-tapered displacement, not a local kink.
-  const upperFit=ease((y-525)/70)*ease((740-y)/70)*18*bell(632,65);
-  const b=seamAt(curves[1],y)-window*(23*bell(550,57)+7*bell(620,72))+upperFit;
-  const lowerWindow=ease((y-680)/70)*ease((1085-y)/50);
-  // At y=755 the lower jade edge is ~23 reference pixels right.
-  // Preserve the rim departure and bottom termination.
-  const lowerFit=ease((y-650)/65)*ease((865-y)/65)*17*bell(755,58);
-  // R90: lower jade seam sits slightly too far right in the normalized
-  // R90 screenshot near the middle of the lower turn. A broad correction
-  // with C2 taper leaves the departure and pointed end intact.
-  const lowerRefine=10*bell(805,48)*ease((y-725)/40)*ease((900-y)/45);
-  const c=y<=startJ?lo:lo+(seamAt(curves[2],y)-lo)*ease((y-startJ)/24)+lowerWindow*(-7*bell(825,68)+7*bell(958,45))-lowerFit-lowerRefine;
-  // Lower platinum seam fitted to the reference image edge samples.
-  // Preserve the existing departure and rounded cap tangents.
-  const petalWindow=ease((y-710)/65)*ease((990-y)/65);
-  const d=y<=startP?lo:lo+(seamAt(curves[3],y)-lo)*ease((y-startP)/24)+petalWindow*(7*bell(790,65)+2*bell(925,48));
-  return [lo,d,c,b,a,hi];
+ function profile(knots,startSlope=null){
+  const n=knots.length,h=[],a=new Float64Array(n),b=new Float64Array(n),c=new Float64Array(n),d=new Float64Array(n);
+  for(let i=0;i<n-1;i++)h.push(knots[i+1][0]-knots[i][0]);
+  const slope=i=>(knots[i+1][1]-knots[i][1])/h[i];
+  if(startSlope===null)b[0]=1;else{b[0]=2*h[0];c[0]=h[0];d[0]=6*(slope(0)-startSlope);}
+  for(let i=1;i<n-1;i++){a[i]=h[i-1];b[i]=2*(h[i-1]+h[i]);c[i]=h[i];d[i]=6*(slope(i)-slope(i-1));}
+  b[n-1]=1;
+  for(let i=1;i<n;i++){const f=a[i]/b[i-1];b[i]-=f*c[i-1];d[i]-=f*d[i-1];}
+  const m=new Float64Array(n);m[n-1]=d[n-1]/b[n-1];
+  for(let i=n-2;i>=0;i--)m[i]=(d[i]-c[i]*m[i+1])/b[i];
+  return y=>{
+   if(y<=knots[0][0])return knots[0][1];if(y>=knots[n-1][0])return knots[n-1][1];
+   let i=0;while(i<n-2&&y>knots[i+1][0])i++;
+   const t=(y-knots[i][0])/h[i],u=1-t;
+   return u*knots[i][1]+t*knots[i+1][1]+h[i]*h[i]/6*((u*u*u-u)*m[i]+(t*t*t-t)*m[i+1]);
+  };
  }
- // Replace the two uneven right-hand turns of the jade S with C2
- // quintic spans. Match position, tangent and curvature at both ends.
- // The neighboring platinum edges and all polar endpoints stay fixed.
- function makeSmoothSpan(index,lo,hi){
-  const length=hi-lo,h=.25,at=y=>rawReferenceBounds(y)[index];
-  const a=at(lo),b=at(hi);
-  const m=(at(lo+h)-at(lo-h))/(2*h)*length;
-  const n=(at(hi+h)-at(hi-h))/(2*h)*length;
-  const p=(at(lo+h)+at(lo-h)-2*a)/(h*h)*length*length;
-  const q=(at(hi+h)+at(hi-h)-2*b)/(h*h)*length*length;
-  const A=b-a-m-p/2,B=n-m-p,C=q-p;
-  const c3=10*A-4*B+C/2,c4=-15*A+7*B-C,c5=6*A-3*B+C/2;
-  return y=>{const t=(y-lo)/length;return a+t*(m+t*(p/2+t*(c3+t*(c4+t*c5))));};
- }
- const smoothLowerJade=makeSmoothSpan(2,710,880);
+ const originalA=profile([[105,-.18],[133,-.331],[181.70,-.498],[230.39,-.526],[279.09,-.506],[327.78,-.462],[376.48,-.379],[425.17,-.248],[473.87,-.022],[522.57,.250],[571.26,.421],[619.96,.527],[668.65,.602],[717.35,.659],[766.04,.706],[814.74,.740],[863.43,.769],[912.13,.791],[960.83,.811],[1009.52,.835],[1033.87,.847],[1058.22,.883],[1085,.94]]);
+ const originalB=profile([[105,-.62],[133,-.697],[181.70,-.749],[230.39,-.762],[279.09,-.762],[327.78,-.740],[376.48,-.699],[425.17,-.635],[473.87,-.546],[522.57,-.425],[571.26,-.255],[619.96,-.019],[668.65,.204],[717.35,.350],[766.04,.448],[814.74,.515],[863.43,.566],[912.13,.601],[960.83,.624],[1009.52,.626],[1058.22,.611],[1085,.64]]);
+ const originalC=profile([[445,-1],[473.87,-.997],[522.57,-.984],[571.26,-.957],[619.96,-.909],[668.65,-.836],[717.35,-.719],[766.04,-.511],[814.74,-.169],[863.43,.071],[912.13,.208],[960.83,.303],[1009.52,.369],[1058.22,.393],[1085,.38]],0);
+ const originalD=profile([[580,-1],[595.61,-.991],[644.30,-.973],[693,-.947],[741.70,-.903],[790.39,-.837],[839.09,-.733],[887.78,-.540],[936.48,-.239],[985.17,-.040],[1033.87,.083],[1058.22,.121],[1085,.15]],0);
  function referenceBounds(y){
-  const v=rawReferenceBounds(y);
-  // Width compensation for the two C2 smoothing spans. The polynomial
-  // envelopes vanish through second derivative at each endpoint.
-  if(y>710&&y<880){
-   const t=(y-710)/170,m=5/9;
-   v[2]=smoothLowerJade(y)+13*(t/m)**5*((1-t)/(1-m))**4;
-  }
-  // Single fitted transition from the diagonal into the right-hand bend.
-  // Reference samples are the midpoints of the paired luminance edges.
-  // The polynomial matches the existing endpoint position/tangent/curvature.
-  if(y>500&&y<850){
-   const t=(y-500)/350,z=2*t-1;
-   const core=448.58800533651305+t*(606.4364109018754+t*(706.7552311923464+t*(-1387.9857851356428+t*(507.33913409470733+t*13.976743697474376))));
-   v[3]=core+(4*t*(1-t))**3*(37.85+z*(-67.15+z*(61.15+z*(-6.1+z*(-55.7+39.45*z)))));
-  }
-  // Match the revised reference's lower channel: smoothly widen the
-  // silver petal at its rounded nose, and refine the jade boundary
-  // using the observed red-channel edge positions.
-  const taper=t=>{t=Math.max(0,Math.min(1,t));return t*t*t*(10+t*(-15+6*t));};
-  const bell=(center,width)=>Math.exp(-(((y-center)/width)**2));
-  v[2]+=taper((y-555)/65)*taper((1050-y)/50)*(9*bell(745,90)-5*bell(925,88));
-  v[1]+=taper((y-600)/65)*taper((1082-y)/30)*(6*bell(770,95)+18*bell(1013,95));
-  // R90: smooth residual fit to the measured lower channel boundaries.
-  // C2 endpoint taper keeps the left departure and sealed nose unchanged.
-  if(y>575&&y<1050){
-   const t=(y-575)/475,z=2*t-1,w=(4*t*(1-t))**3;
-   v[1]+=w*(7.50922546+z*(2.40940184+z*(4.02141963+z*(1.34971227+z*(-.24002064+.35674487*z)))));
-   v[2]+=w*(-.70294008+z*(-4.90052679+z*(3.42005041+z*(1.34155318+z*(.18405590+.19691033*z)))));
-  }
-  // Match upper metal and jade seams to the latest reference's sampled
-  // color transitions. Leave both lower seams and the sealed pole fixed.
-  if(y>120&&y<840){
-   const t=(y-120)/720,z=2*t-1,w=(4*t*(1-t))**3;
-   v[3]+=w*(14.95536026+z*(83.36872720+z*(2.99583565+z*(1.98582408+z*(.09357703+.20295442*z)))));
-   v[4]+=w*(-22.34966031+z*(38.17920192+z*(-28.61004622+z*(.71005070+z*(-3.20406820+.00264719*z)))));
-  }
-  // Continuous lower-right curves fitted to the supplied reference.
-  // Position, tangent and curvature match at their starting sections;
-  // both terminate at the original pole, with no extra inflection.
-  if(y>650&&y<refBottom){
-   const t=(y-650)/435,z=2*t-1;
-   v[3]=818.0233971193954+t*(595.7385091528624+t*(-1875.1990817096157+t*1079.4371754373578))+t**3*(1-t)*(1752.8506014042139+z*(-903.4163531896958+z*(783.6268561282751+z*(-168.00242989136393+251.33792864714155*z))));
-  }
-  if(y>600&&y<refBottom){
-   const t=(y-600)/485,z=2*t-1;
-   v[4]=878.4294687408865+t*(520.7270404044971+t*(-1336.007103406837+t*554.8505942614534))+t**3*(1-t)*(984.6737505239281+z*(-89.09641485536753+z*(-400.2878870655676+1148.7527389697002*z)));
-  }
-  // R90: small left jade edge residual from the normalized R90 image.
-  // Limit compensation to the measured departure and diagonal; keep
-  // the lower nose, silver faces and right arc unchanged.
-  v[2]-=4*taper((y-475)/100)*taper((900-y)/75)*Math.exp(-(((y-690)/180)**2));
-  // One continuous reference-fitted left departure. Replace local
-  // adjustments in this span, matching the endpoint tangents and curvature.
-  if(y>420&&y<800){
-   const t=(y-420)/380,z=2*t-1;
-   const core=160.31561092822926+t*(-145.29671419868293+t*(180.82631911292992+t*(-2338.007763223281+t*(5518.915662916085-2827.646905162319*t))));
-   v[2]=core+(4*t*(1-t))**3*(87.34366065452686+z*(64.31895545450071+z*(21.755883653672143+6.663321234349486*z)));
-  }
-  return v;
+  const lo=leftArc(y),span=refX-lo,hi=refX+span;
+  const toX=v=>refX+span*v;
+  return [lo,toX(clamp(originalD(y),-1,1)),toX(clamp(originalC(y),-1,1)),toX(originalB(y)),toX(originalA(y)),hi];
  }
- const lowerSealCurve=(()=>{
-  const lo=lowerSealStart,hi=lowerSealEnd,L=hi-lo,h=.1;
-  const left=y=>referenceBounds(y)[1],right=y=>referenceBounds(y)[2];
-  const a=left(lo),b=right(hi);
-  const m=(left(lo+h)-left(lo-h))/(2*h)*L,n=(right(hi+h)-right(hi-h))/(2*h)*L;
-  const p=(left(lo+h)+left(lo-h)-2*a)/(h*h)*L*L,q=(right(hi+h)+right(hi-h)-2*b)/(h*h)*L*L;
-  const A=b-a-m-p/2,B=n-m-p,C=q-p;
-  const c3=10*A-4*B+C/2,c4=-15*A+7*B-C,c5=6*A-3*B+C/2;
-  return y=>{const t=(y-lo)/L;return a+t*(m+t*(p/2+t*(c3+t*(c4+t*c5))));};
- })();
  // Validate actual cubic profiles before generating the meshes.
  for(let i=0;i<=2048;i++){
   const y=refTop+(refBottom-refTop)*i/2048,v=referenceBounds(y);
-  if(v.some((x,j)=>!Number.isFinite(x)||(j&&x<v[j-1]-.0001)))throw Error('Пересечение контуров R90');
+  if(v.some((x,j)=>!Number.isFinite(x)||(j&&x<v[j-1]-.0001)))throw Error('Пересечение контуров R91');
  }
  // All five visible regions use the same latitude stations, including
  // the exact two tangential circle departures. No mismatched edge samples.
@@ -563,8 +460,8 @@ try {
  renderer.debug.checkShaderErrors=true;
  renderer.debug.onShaderError=(gl,program,vertex,fragment)=>{
   shaderFailed=true;
-  console.error('SEYVEO R90 shader:',gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment));
-  status.textContent='R90 · Ошибка шейдера WebGL';
+  console.error('SEYVEO R91 shader:',gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment));
+  status.textContent='R91 · Ошибка шейдера WebGL';
  };
  renderer.setClearColor(0x000000,0);renderer.outputColorSpace=T.SRGBColorSpace;
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
@@ -623,7 +520,7 @@ try {
  const silver=new T.MeshPhysicalMaterial({color:0xcfd4d6,metalness:0,roughness:.81,ior:1.38,specularIntensity:.24,clearcoat:0,sheen:.32,sheenColor:new T.Color(0xe4ecec),sheenRoughness:.91,envMapIntensity:.83,side:T.FrontSide});
  const lowerSilver=silver.clone();
  const jade=new T.MeshPhysicalMaterial({color:0x42635f,metalness:0,roughness:.84,ior:1.38,specularIntensity:.20,clearcoat:0,sheen:.30,sheenColor:new T.Color(0x8db6b0),sheenRoughness:.93,envMapIntensity:.79,side:T.FrontSide});
- // R90: velvet-satin frosted interior glass; retain mint tint and transmitted light.
+ // R91: velvet-satin frosted interior glass; retain mint tint and transmitted light.
  const glass=new T.MeshPhysicalMaterial({color:0xc2d7d2,metalness:0,roughness:.78,transmission:.38,thickness:.30,ior:1.38,attenuationColor:new T.Color(0xd0eee9),attenuationDistance:1.15,specularIntensity:.30,clearcoat:0,envMapIntensity:.76,emissive:0x345e58,emissiveIntensity:.055});
  const glassGeometry=new T.SphereGeometry(1,mobile?96:160,mobile?64:96);
  const gp=glassGeometry.attributes.position;
@@ -686,7 +583,7 @@ try {
      'totalEmissiveRadiance+=vec3(.045,.065,.060)*svEdgeV*svRightLip;');
    };
   }
-  material.customProgramCacheKey=()=> 'signature-r90-glow-'+strength+'-'+isJade;
+  material.customProgramCacheKey=()=> 'signature-r91-glow-'+strength+'-'+isJade;
  }
  internalGlow(glass,.34);internalGlow(jade,.20,true);
  // Broad, low-contrast satin scattering in the recessed mint glass.
@@ -716,7 +613,7 @@ try {
    totalEmissiveRadiance+=vec3(.035,.085,.075)*svFrostCore*svFrostLight;
   `);
  };
- glass.customProgramCacheKey=()=> 'signature-r90-velvet-satin';
+ glass.customProgramCacheKey=()=> 'signature-r91-velvet-satin';
  // Cosmic Velvet: independent broad pearl lobes, soft jade pigment.
  // Object-space diffuse shading follows the curved moving material.
  // No metallic reflection, noise texture, external halo or new geometry.
@@ -752,13 +649,13 @@ try {
      'totalEmissiveRadiance+=vec3(.12,.17,.155)*0.55*svVKey;\n');
    }
   };
-  material.customProgramCacheKey=()=> 'signature-r90-cosmic-velvet-'+kind+'-'+priorKey;
+  material.customProgramCacheKey=()=> 'signature-r91-cosmic-velvet-'+kind+'-'+priorKey;
  }
  cosmicVelvet(silver,'upper');cosmicVelvet(lowerSilver,'lower');cosmicVelvet(jade,'jade');
 
  // Cosmic Velvet stands on its own: no external optical shell.
  const outer=null;
- // R90: the recessed inner ball alone leaves an uncovered crescent
+ // R91: the recessed inner ball alone leaves an uncovered crescent
  // where jade and platinum separate at the equator. Fill ONLY the two
  // actual glass channels with curved optical surfaces. They meet the
  // same contour boundaries as the solid pieces, with no front overlap.
@@ -904,7 +801,7 @@ try {
    }
    const actual=renderer.domElement.width,modeLabel=qualityMode==='4k'?(actual>=3840?'4K Deep Color':'Deep Color · адаптация'):'Auto HD';
    const motionLabel=moving?(fps>0?Math.round(fps)+' FPS':'замер FPS…'):('покой · рендер по изменению'+(lastMotionFPS?' · движение '+lastMotionFPS+' FPS':''));
-   status.textContent='R90 · '+modeLabel+' · '+motionLabel+' · '+actual+' × '+renderer.domElement.height+' · SDR · буфер '+colorOutputLabel(colorBits)+' · '+fragmentPrecision+(velvetMaterials[0].dithering?' · антибандинг':'');
+   status.textContent='R91 · '+modeLabel+' · '+motionLabel+' · '+actual+' × '+renderer.domElement.height+' · SDR · буфер '+colorOutputLabel(colorBits)+' · '+fragmentPrecision+(velvetMaterials[0].dithering?' · антибандинг':'');
    lastStatus=t;
   }
  }
