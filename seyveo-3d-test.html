@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SEYVEO · Signature 3D R141</title>
+<title>SEYVEO · Signature 3D R142</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f0f8f6;background:#142e33}
 body{min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#244e57 0%,#102d37 55%,#061820 100%);overflow-x:hidden}
@@ -31,9 +31,9 @@ body.light #hdrPanel{border-color:#d6e2df}
 footer{font-size:10px;letter-spacing:.14em;color:#b7d4d0;text-align:center}
 </style>
 </head>
-<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R141</span></header>
+<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R142</span></header>
 <div id="stage" aria-label="Трёхмерная Сэйви"></div><div id="status" role="status">Загрузка 3D-движка…</div>
-<nav><button id="breath" disabled>Дыхание</button><button id="listenDemo" disabled aria-pressed="false">Слушает · тест</button><button id="thinkDemo" disabled aria-pressed="false">Думает · тест</button><button id="voiceDemo" disabled aria-pressed="false" title="Демонстрация речи Сэйви без микрофона">Говорит · тест</button><button id="musicDemo" disabled aria-pressed="false" title="Демонстрация музыкального света без аудио">Музыка · авто · тест</button><button id="rotate" disabled aria-pressed="false">Показать объём</button><button id="reset" disabled>Сброс</button><button id="quality" disabled aria-pressed="false" title="Высокое разрешение, сглаживание цветовых градиентов и диагностика SDR-вывода">4K Deep Color</button><button id="hdrCheck" aria-pressed="false">HDR · проверка</button><button id="hdrModel" disabled aria-pressed="false">HDR Сэйви · тест</button><button id="background" aria-pressed="false">Белый фон</button><button id="studioLight" disabled aria-pressed="true" title="Сравнить освещение на одной модели без изменения материала">Свет · студийный</button><button id="ultraAA" disabled aria-pressed="false" title="Аналитическое сглаживание внешней окружности в покое; материал без изменений">AA · Ultra</button><button id="capturePNG" disabled title="Сохранить исходный SDR-рендер без сжатия WebP и без изменения размера">PNG · оригинал</button></nav>
+<nav><button id="breath" disabled>Дыхание</button><button id="listenDemo" disabled aria-pressed="false">Слушает · тест</button><button id="thinkDemo" disabled aria-pressed="false">Думает · тест</button><button id="voiceDemo" disabled aria-pressed="false" title="Демонстрация речи Сэйви без микрофона">Говорит · тест</button><button id="musicDemo" disabled aria-pressed="false" title="Демонстрация музыкального света без аудио">Музыка · авто · тест</button><button id="rotate" disabled aria-pressed="false">Показать объём</button><button id="reset" disabled>Сброс</button><button id="quality" disabled aria-pressed="false" title="Высокое разрешение, сглаживание цветовых градиентов и диагностика SDR-вывода">4K Deep Color</button><button id="hdrCheck" aria-pressed="false">HDR · проверка</button><button id="hdrModel" disabled aria-pressed="false">HDR Сэйви · тест</button><button id="background" aria-pressed="false">Белый фон</button><button id="studioLight" disabled aria-pressed="true" title="Сравнить освещение на одной модели без изменения материала">Свет · студийный</button><button id="studioUltra" disabled aria-pressed="false" title="Сравнить более мягкое объёмное освещение и контактные тени без изменения модели">Studio Ultra</button><button id="ultraAA" disabled aria-pressed="false" title="Аналитическое сглаживание внешней окружности в покое; материал без изменений">AA · Ultra</button><button id="capturePNG" disabled title="Сохранить исходный SDR-рендер без сжатия WebP и без изменения размера">PNG · оригинал</button></nav>
 <section id="lightLab" aria-label="Лаборатория фирменного света">
  <div class="lab-title">SEYVEO · LIGHT LAB</div>
  <nav><button id="lifeDemo" disabled aria-pressed="false">Живая Сэйви · все состояния</button></nav>
@@ -59,7 +59,7 @@ backgroundButton.onclick=()=>{const light=document.body.classList.toggle('light'
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 const breathButton=document.querySelector('#breath'),rotateButton=document.querySelector('#rotate'),resetButton=document.querySelector('#reset'),qualityButton=document.querySelector('#quality');
-// R141: a separate small WebGPU HDR presentation probe. It does not
+// R142: a separate small WebGPU HDR presentation probe. It does not
 // change the existing SDR WebGL model or start a second animation loop.
 const hdrButton=document.querySelector('#hdrCheck'),hdrPanel=document.querySelector('#hdrPanel');
 const hdrReport=document.querySelector('#hdrReport'),hdrLegend=document.querySelector('#hdrLegend');
@@ -121,7 +121,7 @@ try {
  const segments=mobile?56:80,rowStep=mobile?4:3;
  const sphereX=611,sphereY=630,rx=394,ry=402;
  const topY=sphereY-ry,bottomY=sphereY+ry;
- // R141: reference-traced cubic Bezier seams, using the same normalized
+ // R142: reference-traced cubic Bezier seams, using the same normalized
  // disk for all three pieces. Circle departures have matching tangents.
  const refX=618,refY=595,refR=490,refTop=105,refBottom=1085;
  const leftArc=y=>refX-Math.sqrt(Math.max(0,refR*refR-(y-refY)*(y-refY)));
@@ -176,7 +176,7 @@ try {
  // Validate actual cubic profiles before generating the meshes.
  for(let i=0;i<=2048;i++){
   const y=refTop+(refBottom-refTop)*i/2048,v=referenceBounds(y);
-  if(v.some((x,j)=>!Number.isFinite(x)||(j&&x<v[j-1]-.0001)))throw Error('Пересечение контуров R141');
+  if(v.some((x,j)=>!Number.isFinite(x)||(j&&x<v[j-1]-.0001)))throw Error('Пересечение контуров R142');
  }
  // All five visible regions use the same latitude stations, including
  // the exact two tangential circle departures. No mismatched edge samples.
@@ -490,8 +490,8 @@ try {
  renderer.debug.checkShaderErrors=true;
  renderer.debug.onShaderError=(gl,program,vertex,fragment)=>{
   shaderFailed=true;
-  console.error('SEYVEO R141 shader:',gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment));
-  status.textContent='R141 · Ошибка шейдера WebGL';
+  console.error('SEYVEO R142 shader:',gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment));
+  status.textContent='R142 · Ошибка шейдера WebGL';
  };
  renderer.setClearColor(0x000000,0);renderer.outputColorSpace=T.SRGBColorSpace;
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
@@ -550,7 +550,7 @@ try {
  const silver=new T.MeshPhysicalMaterial({color:0xbfc7cb,metalness:0,roughness:.46,ior:1.38,specularIntensity:.43,clearcoat:0,sheen:.12,sheenColor:new T.Color(0xe4ecec),sheenRoughness:.72,envMapIntensity:.78,side:T.FrontSide});
  const lowerSilver=silver.clone();lowerSilver.color.setHex(0xc5cdd1);
  const jade=new T.MeshPhysicalMaterial({color:0x285652,metalness:0,roughness:.49,ior:1.38,specularIntensity:.38,clearcoat:0,sheen:.11,sheenColor:new T.Color(0x72a59b),sheenRoughness:.74,envMapIntensity:.73,side:T.FrontSide});
- // R141: velvet-satin frosted interior glass; retain mint tint and transmitted light.
+ // R142: velvet-satin frosted interior glass; retain mint tint and transmitted light.
  const glass=new T.MeshPhysicalMaterial({color:0xb0d5ce,metalness:0,roughness:.50,transmission:.43,thickness:.30,ior:1.42,attenuationColor:new T.Color(0xd0eee9),attenuationDistance:1.15,specularIntensity:.36,clearcoat:0,envMapIntensity:.76,emissive:0x345e58,emissiveIntensity:.045});
  const glassGeometry=new T.SphereGeometry(1,mobile?96:160,mobile?64:96);
  const gp=glassGeometry.attributes.position;
@@ -616,18 +616,20 @@ try {
      'totalEmissiveRadiance+=vec3(.045,.065,.060)*svEdgeV*svRightLip;');
    };
   }
-  material.customProgramCacheKey=()=> 'signature-r141-glow-'+strength+'-'+isJade;
+  material.customProgramCacheKey=()=> 'signature-r142-glow-'+strength+'-'+isJade;
  }
  internalGlow(glass,.28);internalGlow(jade,.20,true);
  // Broad, low-contrast satin scattering in the recessed mint glass.
  // This is a material-space approximation of diffuse subsurface light,
  // not a texture overlay, and introduces no noise or additional meshes.
  const liveLight={voice:{value:0},music:{value:0},peak:{value:0},flow:{value:0},style:{value:3},tint:{value:new T.Vector3(.11,1.05,.79)},pearl:{value:new T.Vector3(.62,.72,.69)}};
+ const studioUltraAmount={value:0};
  const originalGlassCompile=glass.onBeforeCompile;
  glass.onBeforeCompile=shader=>{
   originalGlassCompile(shader);
   shader.vertexShader='attribute float svFrostDepth;\nattribute float svContact;\nattribute float svFlowPath;\nattribute float svFlowAcross;\nvarying float svFlowAcrossV;\nvarying float svContactV;\nvarying float svFrostV;\nvarying float svFlowPathV;\n'+shader.vertexShader;
   shader.vertexShader=shader.vertexShader.replace('svLocal=position;','svLocal=position;\nsvFrostV=svFrostDepth;\nsvContactV=svContact;\nsvFlowPathV=svFlowPath;\nsvFlowAcrossV=svFlowAcross;');
+  shader.uniforms.svStudioUltra=studioUltraAmount;
   shader.uniforms.svLiveVoice=liveLight.voice;
   shader.uniforms.svLiveMusic=liveLight.music;
   shader.uniforms.svLivePeak=liveLight.peak;
@@ -635,7 +637,7 @@ try {
   shader.uniforms.svLiveStyle=liveLight.style;
   shader.uniforms.svLiveTint=liveLight.tint;
   shader.uniforms.svLivePearl=liveLight.pearl;
-  shader.fragmentShader='varying float svFrostV;\nvarying float svContactV;\nvarying float svFlowPathV;\nuniform float svLiveVoice;\nuniform float svLiveMusic;\nuniform float svLivePeak;\nuniform float svLiveFlow;\nuniform float svLiveStyle;\nuniform vec3 svLiveTint;\nuniform vec3 svLivePearl;\nvarying float svFlowAcrossV;\n'+shader.fragmentShader;
+  shader.fragmentShader='varying float svFrostV;\nvarying float svContactV;\nvarying float svFlowPathV;\nuniform float svStudioUltra;\nuniform float svLiveVoice;\nuniform float svLiveMusic;\nuniform float svLivePeak;\nuniform float svLiveFlow;\nuniform float svLiveStyle;\nuniform vec3 svLiveTint;\nuniform vec3 svLivePearl;\nvarying float svFlowAcrossV;\n'+shader.fragmentShader;
   shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    vec3 svSatinDir=normalize(svLocal);
    float svSatinFacing=clamp(svSatinDir.z,0.0,1.0);
@@ -656,7 +658,7 @@ try {
    float svFrostCore=clamp(svFrostV,0.0,1.0);
    float svFrostLight=0.30+0.45*svScatterBroad+0.25*svScatterLow;
    totalEmissiveRadiance+=vec3(.050,.110,.098)*svFrostCore*svFrostLight*0.95;
-   // R141: activity is added after optical transmission/contact shading,
+   // R142: activity is added after optical transmission/contact shading,
    // so the visible light is not swallowed by the frosted material.
   `);
   // A satin optical face with slightly softer reflection at the recessed wall.
@@ -665,7 +667,7 @@ try {
   // Subtle contact occlusion of the final light, including transmission.
   // Neutral multiplier retains the original mint pigment.
   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
-   `outgoingLight*=1.0-0.46*pow(clamp(svContactV,0.0,1.0),1.35);
+   `outgoingLight*=1.0-mix(0.46,0.55,svStudioUltra)*pow(clamp(svContactV,0.0,1.0),mix(1.35,1.12,svStudioUltra));
    // Only the two recessed channels carry nonzero frost depth. The mask
    // is broad inside the glass, fades to zero at the lips and stays off
    // the solid S, outer silhouette and backing sphere.
@@ -762,7 +764,7 @@ try {
    // Internal optical transmission must not expose the CSS page behind the sphere.
    gl_FragColor.a=1.0;`);
  };
- glass.customProgramCacheKey=()=> 'signature-r141-velvet-satin';
+ glass.customProgramCacheKey=()=> 'signature-r142-velvet-satin';
  // Cosmic Velvet: independent broad pearl lobes, soft jade pigment.
  // Object-space diffuse shading follows the curved moving material.
  // No metallic reflection, noise texture, external halo or new geometry.
@@ -806,7 +808,7 @@ try {
      '#include <emissivemap_fragment>\n'+
      'totalEmissiveRadiance+=vec3(.035,.13,.115)*0.25*svVKey;\n');
    }
-   // R141: broad object-space pigment calibration from the opaque portions
+   // R142: broad object-space pigment calibration from the opaque portions
    // of the original brand mark. This changes neither the bevel nor the
    // glass contact shadow. No texture, noise, metallic or gloss effects.
    const paletteField=kind==='upper'?
@@ -826,13 +828,13 @@ try {
     'float svLipSoft=pow(clamp(svEdgeV,0.0,1.0),2.05)*(0.20+0.80*pow(max(dot(normalize(svVelvetPos),normalize(vec3(-.25,.25,.94))),0.0),2.0));\n'+
     'outgoingLight+='+lipTint+'*svLipSoft;\n#include <opaque_fragment>');
   };
-  material.customProgramCacheKey=()=> 'signature-r141-cosmic-velvet-'+kind+'-'+priorKey;
+  material.customProgramCacheKey=()=> 'signature-r142-cosmic-velvet-'+kind+'-'+priorKey;
  }
  cosmicVelvet(silver,'upper');cosmicVelvet(lowerSilver,'lower');cosmicVelvet(jade,'jade');
 
  // Cosmic Velvet stands on its own: no external optical shell.
  const outer=null;
- // R141: the recessed inner ball alone leaves an uncovered crescent
+ // R142: the recessed inner ball alone leaves an uncovered crescent
  // where jade and platinum separate at the equator. Fill ONLY the two
  // actual glass channels with curved optical surfaces. They meet the
  // same contour boundaries as the solid pieces, with no front overlap.
@@ -859,7 +861,7 @@ try {
     // For z>0 the highest shoulder recess is .008*smooth(z/.32).
     // Since smooth(z/.32)/z <= 3.515625, a .038*z recess
     // remains below the stationary jade lip even at the polar taper.
-    // R141: deepen only the optical channel. Keep the approved planar
+    // R142: deepen only the optical channel. Keep the approved planar
     // contours, solid shoulders and backing sphere exactly as they are.
     const depthScale=.942;
     ids.push(points.length/3);points.push(px,py,z*depthScale);
@@ -872,7 +874,7 @@ try {
     frostDepth.push(single?0:spread*spread*smooth(width/18));
     flowPath.push(lengths[i]/pathLength+(part?0.10:0));
     flowAcross.push(single?0:2*u-1);
-    // R141: approximate the local perpendicular distance to the two
+    // R142: approximate the local perpendicular distance to the two
     // solid lips. Only the recessed glass receives contact shadow.
     const prev=stations[Math.max(0,i-1)],next=stations[Math.min(stations.length-1,i+1)];
     const dy=Math.max(1e-6,next.y-prev.y);
@@ -921,7 +923,7 @@ try {
  const lowerLight=light(0xf1f6ff,0,-4,-3,2);
  // A/B: same geometry, pigment, reflection environment and shaders.
  // Only the studio lighting changes; no new rendering pass.
- function setStudioLight(enabled){
+ function setStudioLight(enabled,ultra=false){
   fill.intensity=enabled?.34:.55;
   fill.color.setHex(enabled?0xf0f6f7:0xe4faf7);
   fill.groundColor.setHex(0x263e42);
@@ -932,6 +934,15 @@ try {
   sideLight.color.setHex(enabled?0xd9fff4:0xc9f9ee);
   sideLight.position.set(enabled?-3:3,1,4);
   lowerLight.intensity=enabled?.24:0;
+  studioUltraAmount.value=ultra?1:0;
+  if(ultra){
+   // Balanced key/fill ratio: gentler highlight, softer dark-side falloff.
+   // Existing recessed-glass contact field supplies the finer occlusion.
+   fill.intensity=.40;
+   keyLight.intensity=.83;
+   sideLight.intensity=.27;
+   lowerLight.intensity=.20;
+  }
  }
  setStudioLight(true);
  let breathStart=-1,rotating=false,angle=0,last=0,fps=0,lastStatus=0,scale=1,slow=0,fast=0;
@@ -1147,14 +1158,23 @@ try {
   if(!frameRequest&&!shaderFailed&&!document.hidden)frameRequest=requestAnimationFrame(frame);
  }
  function invalidate(){dirty=true;wake();}
- const studioButton=document.querySelector('#studioLight');
- let studioEnabled=true;
- studioButton.disabled=false;
- studioButton.onclick=()=>{
-  studioEnabled=!studioEnabled;setStudioLight(studioEnabled);
-  studioButton.setAttribute('aria-pressed',String(studioEnabled));
+ const studioButton=document.querySelector('#studioLight'),ultraStudioButton=document.querySelector('#studioUltra');
+ let studioEnabled=true,studioUltraEnabled=false;
+ studioButton.disabled=ultraStudioButton.disabled=false;
+ function syncStudio(){
+  setStudioLight(studioEnabled,studioUltraEnabled);
+  studioButton.setAttribute('aria-pressed',String(studioEnabled&&!studioUltraEnabled));
+  ultraStudioButton.setAttribute('aria-pressed',String(studioUltraEnabled));
   studioButton.textContent=studioEnabled?'Свет · студийный':'Свет · исходный';
   invalidate();
+ }
+ studioButton.onclick=()=>{
+  if(studioUltraEnabled){studioUltraEnabled=false;studioEnabled=true;}
+  else studioEnabled=!studioEnabled;
+  syncStudio();
+ };
+ ultraStudioButton.onclick=()=>{
+  studioUltraEnabled=!studioUltraEnabled;studioEnabled=true;syncStudio();
  };
  // The default framebuffer is the browser's real output surface.
  // This is not the monitor's negotiated bit depth.
@@ -1340,7 +1360,7 @@ try {
  // Keep the approved model, lighting and adaptive quality untouched.
 
 
- // R141: analytic circular coverage only in a narrow silhouette band.
+ // R142: analytic circular coverage only in a narrow silhouette band.
  // Preserve opaque interior material and avoid additive compositing.
  const aaButton=document.querySelector('#ultraAA');
  let aaEnabled=false,aaVisible=false,aaCanvas=null,aaDisplayCanvas=null,aaNote='';
@@ -1649,7 +1669,7 @@ try {
   const size=Math.max(1,Math.round(stage.getBoundingClientRect().width)),dpr=devicePixelRatio||1;
   const full=qualityPixels(size,dpr,mobile,gpuLimit,qualityMode,1,false);
   const screen=Math.min(full,aaScreenPixels());
-  const key=[full,screen,aaEnabled,studioEnabled,renderer.toneMappingExposure].join(':');
+  const key=[full,screen,aaEnabled,studioEnabled,studioUltraEnabled,renderer.toneMappingExposure].join(':');
   if(fastCache?.key===key)return;
   releaseFastCache();
   const saved=renderer.domElement.width,oldTarget=renderer.getRenderTarget();
@@ -1723,7 +1743,7 @@ try {
     try{
      if(!blob)throw Error('PNG не получен');
      const url=URL.createObjectURL(blob),a=document.createElement('a');
-     a.href=url;a.download='SEYVEO-R141-SDR-'+(aaExport?'AA-Ultra-':'')+w+'x'+h+'.png';
+     a.href=url;a.download='SEYVEO-R142-SDR-'+(aaExport?'AA-Ultra-':'')+w+'x'+h+'.png';
      document.body.append(a);a.click();a.remove();
      setTimeout(()=>URL.revokeObjectURL(url),10000);
      finish();
@@ -1763,7 +1783,7 @@ try {
  function updateStatus(t){
   const actual=renderer.domElement.width,basePixels=fastShown&&fastCache?fastCache.full:actual,modeLabel=qualityMode==='4k'?(basePixels>=3840?'4K Deep Color':'Deep Color · адаптация'):(moving?'Signature · движение':'Signature · Ultra');
   const motionLabel=moving?((geometryMoving?'движение':'свет')+' · '+(fps>0?Math.round(fps)+' FPS':'замер FPS…')):('покой · цикл остановлен'+(lastMotionFPS?' · движение '+lastMotionFPS+' FPS':''));
-  status.textContent='R141 · '+modeLabel+' · '+motionLabel+' · '+actual+' × '+renderer.domElement.height+' · '+(hdrVisible?hdrNote:'SDR · буфер '+colorOutputLabel(colorBits)+' · '+fragmentPrecision+(velvetMaterials[0].dithering?' · антибандинг':'')+(hdrWanted&&moving?' · HDR после движения':hdrNote?' · '+hdrNote:'')+(aaVisible?' · AA Ultra · экран '+aaDisplayCanvas.width+'²':aaEnabled&&moving&&!fastShown?' · AA Ultra в покое':aaEnabled&&hdrWanted?' · AA Ultra только SDR':aaNote));
+  status.textContent='R142 · '+modeLabel+' · '+motionLabel+' · '+actual+' × '+renderer.domElement.height+' · '+(hdrVisible?hdrNote:'SDR · буфер '+colorOutputLabel(colorBits)+' · '+fragmentPrecision+(velvetMaterials[0].dithering?' · антибандинг':'')+(hdrWanted&&moving?' · HDR после движения':hdrNote?' · '+hdrNote:'')+(aaVisible?' · AA Ultra · экран '+aaDisplayCanvas.width+'²':aaEnabled&&moving&&!fastShown?' · AA Ultra в покое':aaEnabled&&hdrWanted?' · AA Ultra только SDR':aaNote));
   if(fastShown&&fastCache)status.textContent+=' · кэш '+fastCache.full+'² · свет '+fastCache.screen+'²'+(aaEnabled?' · AA Ultra · кэш':'');
   else if(fastNote)status.textContent+=fastNote;
   lastStatus=t;
@@ -1852,6 +1872,6 @@ try {
  }
  wake();
  status.textContent='Готово · 3 независимые оболочки + внутренняя сфера';
- window.SEYVEO_3D_TEST={renderer,scene,group,shells,inner,outer,channels,setActivity,setState,stopActivity:()=>{stopActivity();invalidate();},getColorInfo:()=>({bufferRGB:colorBits.slice(),fragmentPrecision,output:hdrVisible?(hdrDisplay.matches?'HDR float16 (experimental)':'SDR float16 preview'):'SDR',hdrVisible,hdrWanted,hdrDisplay:hdrDisplay.matches,dithering:velvetMaterials[0].dithering,mode:qualityMode,pixels:renderer.domElement.width,framesRendered,framePending:!!frameRequest,moving,geometryMoving,lightMoving,lightScale,fastEnabled,fastShown,fastFrames,baseRenders,cachePixels:fastCache?.full||0,lightStyle:selectedFlow,lightPalette:selectedColor,activity:{state:shownState,activeStyle:liveLight.style.value,musicAutoStyle,musicEnergy,sequence:sequenceStarted>=0,voice:liveLight.voice.value,music:liveLight.music.value,peak:liveLight.peak.value,demo:activityDemo},aaEnabled,aaVisible,aaScreenPixels:aaVisible?aaDisplayCanvas.width:null})};
+ window.SEYVEO_3D_TEST={renderer,scene,group,shells,inner,outer,channels,setActivity,setState,stopActivity:()=>{stopActivity();invalidate();},getColorInfo:()=>({bufferRGB:colorBits.slice(),fragmentPrecision,output:hdrVisible?(hdrDisplay.matches?'HDR float16 (experimental)':'SDR float16 preview'):'SDR',hdrVisible,hdrWanted,hdrDisplay:hdrDisplay.matches,dithering:velvetMaterials[0].dithering,mode:qualityMode,pixels:renderer.domElement.width,framesRendered,framePending:!!frameRequest,moving,geometryMoving,lightMoving,lightScale,fastEnabled,fastShown,fastFrames,baseRenders,cachePixels:fastCache?.full||0,studioMode:studioUltraEnabled?'ultra':studioEnabled?'studio':'original',lightStyle:selectedFlow,lightPalette:selectedColor,activity:{state:shownState,activeStyle:liveLight.style.value,musicAutoStyle,musicEnergy,sequence:sequenceStarted>=0,voice:liveLight.voice.value,music:liveLight.music.value,peak:liveLight.peak.value,demo:activityDemo},aaEnabled,aaVisible,aaScreenPixels:aaVisible?aaDisplayCanvas.width:null})};
 } catch(error){console.error(error);status.textContent='3D не запущена: '+error.message}
 </script></body></html>
