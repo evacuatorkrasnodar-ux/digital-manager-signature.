@@ -6699,7 +6699,7 @@ syncManager();render();
 <script src="assets/seyveo-sayvi-holidays.js?v=20261126-holiday-auto-v150"></script>
 
 <script src="assets/seyveo-business-command.js?v=20261129-delete-standard-v1"></script><script src="assets/seyveo-avatar-photo-engine.js?v=1"></script><script src="assets/seyveo-work-inbox-actions.js?v=20261126-notifications-glass-v156"></script><script src="assets/seyveo-unified-tasks.js?v=20261126-dock-response-v202"></script><script src="assets/seyveo-employee-schedule.js?v=4"></script><script src="assets/seyveo-dock-continuity.js?v=10"></script><script src="assets/seyveo-global-search.js?v=20261129-search-delete-v15"></script><script src="assets/seyveo-card-preferences.js?v=2"></script><script src="assets/seyveo-discovery.js?v=20261128-smart-feed-v30-taste"></script><script src="assets/seyveo-card-studio.js?v=20261126-card-master-v50"></script><script src="assets/seyveo-fan-workshop.js?v=11"></script><script src="assets/seyveo-card-voice.js?v=3"></script><script src="assets/seyveo-connect.js?v=4"></script><script type="module" src="assets/seyveo-card-bridge.mjs?v=20261126-bulk-v119"></script>
-<script src="assets/seyveo-learning-lab.js?v=1" defer></script>
+
 <dialog id="seyveoOfflineDialog" class="seyveo-offline-dialog" aria-labelledby="seyveoOfflineHeading"><div class="seyveo-offline-shell"><header class="seyveo-offline-head"><div><span class="seyveo-offline-kicker">SEYVEO ONE · УПРАВЛЕНИЕ</span><h2 id="seyveoOfflineHeading">Сэйви офлайн</h2><p>Сэйви рядом, даже когда нет интернета</p></div><button type="button" id="seyveoOfflineClose" aria-label="Закрыть">×</button></header><div id="seyveoOfflineChoices" class="seyveo-offline-choices"></div><div class="seyveo-offline-summary"><span>Полный офлайн-комплект</span><strong id="seyveoOfflineSize">0 МБ</strong><small id="seyveoOfflineNotice">Предварительная оценка. Готовые пакеты ещё не опубликованы.</small></div><button type="button" id="seyveoOfflineConfirm" class="seyveo-offline-save">Понятно</button><p class="seyveo-offline-foot">Офлайн-комплект будет доступен для отдельной установки после публикации проверенных файлов. Личная память хранится отдельно.</p></div></dialog><script src="assets/seyveo-offline-manager.js?v=20261125-shared-sheets-v3" defer></script>
 
 
@@ -6891,7 +6891,7 @@ window.addEventListener('load',()=>{
  if(action==='voice'){const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;if(!Rec){status('Диктовка недоступна в этом браузере.');return}const rec=new Rec();rec.lang='ru-RU';rec.interimResults=false;btn.setAttribute('aria-pressed','true');rec.onresult=(ev)=>insert(ev.results[0][0].transcript+' ');rec.onerror=()=>status('Не удалось распознать речь.');rec.onend=()=>btn.setAttribute('aria-pressed','false');try{rec.start()}catch{status('Микрофон недоступен.')}}
  });
 })();
-</script><script src="assets/seyveo-note-richtext.js?v=20261125-shared-keyboard-tools"></script><script src="assets/seyveo-note-attachments.js?v=20261125-sheet-v1"></script><script src="assets/seyveo-note-menu-dismiss.js?v=5"></script><script src="assets/seyveo-chat-jump.js?v=4"></script><script src="assets/sayvi-session-files.js?v=1"></script><script src="assets/seyveo-sayvi-paper-bridge.js?v=3"></script><script src="assets/seyveo-frame-inspector.js?v=7"></script>
+</script><script src="assets/seyveo-note-richtext.js?v=20261125-shared-keyboard-tools"></script><script src="assets/seyveo-note-attachments.js?v=20261125-sheet-v1"></script><script src="assets/seyveo-note-menu-dismiss.js?v=5"></script><script src="assets/seyveo-chat-jump.js?v=4"></script><script src="assets/sayvi-session-files.js?v=1"></script><script src="assets/seyveo-sayvi-paper-bridge.js?v=3"></script>
 
 <script src="assets/seyveo-dock-active-glass.js?v=334-static-inset"></script>
 
@@ -6910,7 +6910,7 @@ window.addEventListener('load',()=>{
 
 <script src="assets/seyveo-weather-peek.js?v=20261126-home-material-v188"></script>
 <script src="assets/seyveo-writing-focus.js?v=1"></script>
-<script src="assets/seyveo-home-calm.js?v=12"></script><script src="assets/seyveo-home-favorites.js?v=20261127-personal-business-docs" defer></script><script src="assets/seyveo-share-inbox.js?v=3-continuous" defer></script><script src="assets/seyveo-orientation-lab.js?v=2"></script>
+<script src="assets/seyveo-home-calm.js?v=12"></script><script src="assets/seyveo-home-favorites.js?v=20261127-personal-business-docs" defer></script><script src="assets/seyveo-share-inbox.js?v=3-continuous" defer></script>
 <script src="assets/seyveo-paper-recognition.js?v=20261126-ocr-v121"></script>
 
 
@@ -6971,7 +6971,7 @@ window.addEventListener('load',()=>{
 <link rel="stylesheet" href="assets/seyveo-landscape.css?v=20261125-1">
 <script src="assets/seyveo-action-glass.js?v=20261126-bulk-v89"></script>
 <link rel="stylesheet" href="assets/seyveo-date-sheet-standard.css?v=20261126-v63">
-<script src="assets/seyveo-dock-perf.js?v=20261126-v203"></script>
+
 <style id="svMusicFinalCleanCanvas">
 /* Last paint layer: Music only. No frames, no white contour or bevel. */
 html:root[data-theme="light"].sv-music-screen,
@@ -10812,4 +10812,14 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active body #homePage #orb
  html:root[data-theme][data-theme].sv-r162-home-active body #homePage #orb#orb::after{transition:none!important}
 }
 </style>
+<script id="svOptionalDiagnostics">
+(()=>{'use strict';
+ const params=new URLSearchParams(location.search);
+ const load=src=>{const script=document.createElement('script');script.src=src;script.async=true;document.head.append(script)};
+ if(params.get('seyveo_dev')==='1'&&['127.0.0.1','localhost'].includes(location.hostname))load('assets/seyveo-learning-lab.js?v=1');
+ if(params.get('frame-debug')==='1')load('assets/seyveo-frame-inspector.js?v=7');
+ if(params.get('sayvi-motion')==='1')load('assets/seyveo-orientation-lab.js?v=2');
+ if(params.has('seyveo-perf'))load('assets/seyveo-dock-perf.js?v=20261126-v203');
+})();
+</script>
 </body></html>
