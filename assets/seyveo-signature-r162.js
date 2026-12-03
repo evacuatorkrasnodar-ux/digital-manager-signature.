@@ -116,15 +116,134 @@ function mountAll(){
   for(const el of root.querySelectorAll('.sv-live-orb')){el.dataset.signatureMounted='1';mount(el,'lab-mini');}
  }
 }
+
+/* Home continuity: the old navigation choreography, not the old artwork.
+   One transient Canvas 2D presentation of the same R162 frame; no WebGL scene. */
+let homeMode=null,homeRect=null,dockRect=null,homeFlight=null,homeStyle=null;
+const homeRoot=document.documentElement;
+function installHomeContinuity(){
+ if(homeStyle)return;
+ homeStyle=document.createElement('style');homeStyle.id='sv-r162-home-continuity';
+ homeStyle.textContent=`
+html:root body footer.dock.sv-shared-dock[data-r162-home-dock]:not(.seyveo-browser-dock):not(.seyveo-music-dock):not(.sv-music-navigation-only)::before{
+ max-width:var(--sv-feng-capsule,var(--sv-r162-dock-full,248px))!important;
+ transition:max-width 1100ms cubic-bezier(.22,.8,.2,1)!important;
+}
+html:root.sv-r162-home-active body footer.dock.sv-shared-dock[data-r162-home-dock]:not(.seyveo-browser-dock):not(.seyveo-music-dock):not(.sv-music-navigation-only)::before{
+ max-width:calc(var(--sv-feng-capsule,var(--sv-r162-dock-full,248px)) * .75)!important;
+ transition-delay:160ms!important;
+}
+html:root.sv-r162-home-active body footer.dock.sv-shared-dock[data-r162-home-dock]:not(.seyveo-browser-dock):not(.seyveo-music-dock):not(.sv-music-navigation-only)>#assistantButton{
+ opacity:0!important;pointer-events:none!important;
+}
+html:root.sv-r162-home-flight body #homePage #orb>canvas[data-seyveo-signature],
+html:root.sv-r162-home-flight body #assistantButton>canvas[data-seyveo-signature],
+html:root.sv-r162-home-docked body #homePage #orb>canvas[data-seyveo-signature]{
+ visibility:hidden!important;
+}
+@media(prefers-reduced-motion:reduce){
+ html:root body footer.dock.sv-shared-dock[data-r162-home-dock]::before{transition:none!important}
+}
+`;
+ document.head.append(homeStyle);
+}
+function rectFor(c){
+ if(!c?.isConnected||!c.getClientRects().length)return null;
+ const b=c.getBoundingClientRect();
+ return b.width>=2&&b.height>=2&&b.bottom>0&&b.right>0&&b.top<innerHeight&&b.left<innerWidth?{left:b.left,top:b.top,width:b.width,height:b.height}:null;
+}
+function homeTarget(c,cssSide){
+ const dpr=Math.max(1,window.devicePixelRatio||1),side=Math.max(1,Math.min(4096,Math.round(cssSide*dpr)));
+ return {c,w:side,h:side,side,cssSide,x:0,y:0};
+}
+function finishHomeFlight(f,repaint=true){
+ if(!f||homeFlight!==f)return;
+ homeFlight=null;clearTimeout(f.timer);
+ f.animation?.cancel();f.wrapper.remove();
+ homeRoot.classList.remove('sv-r162-home-flight');
+ if(homeMode){homeRoot.classList.add('sv-home-empty-arrived');window.dispatchEvent(new CustomEvent('seyveo:home-sayvi-arrived',{detail:{firstLaunch:false,afterCards:false}}));}
+ if(repaint&&!document.hidden){
+  // Paint the real landing surface before yielding to the browser.
+  targets=collect();largestPixels=Math.max(0,...targets.map(t=>t.side));redraw();wake();
+ }
+}
+function beginHomeFlight(from,to,arriving){
+ if(!from||!to||!snapshot||!first||document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches||document.querySelector('dialog[open]:not(#svHomeFavoritesEditor)'))return false;
+ const a=Math.min(from.width,from.height),b=Math.min(to.width,to.height),size=Math.max(a,b);
+ if(a<2||b<2)return false;
+ const fx=from.left+from.width/2,fy=from.top+from.height/2,tx=to.left+to.width/2,ty=to.top+to.height/2;
+ const wrapper=document.createElement('div'),c=document.createElement('canvas');
+ wrapper.setAttribute('aria-hidden','true');
+ wrapper.style.cssText='position:fixed;pointer-events:none;z-index:2147483000;left:'+(tx-size/2)+'px;top:'+(ty-size/2)+'px;width:'+size+'px;height:'+size+'px;transform-origin:center;will-change:transform;';
+ c.style.cssText='display:block;width:100%;height:100%;pointer-events:none;';
+ c.dataset.seyveoSignature='home-flight';wrapper.append(c);document.body.append(wrapper);
+ const target=homeTarget(c,size);
+ drawTarget(target,snapshot,paintSerial);
+ const duration=arriving?1540:1160;
+ const f={wrapper,c,target,animation:null,timer:0};
+ homeFlight=f;homeRoot.classList.add('sv-r162-home-flight');
+ try{
+  f.animation=wrapper.animate([
+   {transform:'translate3d('+(fx-tx)+'px,'+(fy-ty)+'px,0) scale('+(a/size)+')'},
+   {transform:'translate3d(0,0,0) scale('+(b/size)+')'}
+  ],{duration,easing:arriving?'cubic-bezier(.36,.02,.16,1)':'cubic-bezier(.44,0,.16,1)',fill:'both'});
+  f.timer=setTimeout(()=>finishHomeFlight(f),duration+180);
+  f.animation.finished.then(()=>finishHomeFlight(f)).catch(()=>{if(homeFlight===f)finishHomeFlight(f);});
+  return true;
+ }catch{finishHomeFlight(f,false);return false;}
+}
+function syncHomeContinuity(){
+ const home=document.getElementById('homePage'),orb=home?.querySelector('#orb>canvas[data-seyveo-signature]'),button=document.getElementById('assistantButton'),mini=button?.querySelector('canvas[data-seyveo-signature]');
+ if(!home||!orb||!mini)return;
+ installHomeContinuity();
+ const dock=button.closest('footer.dock.sv-shared-dock');
+ const normalDock=dock&&!dock.matches('.seyveo-browser-dock,.seyveo-music-dock,.sv-music-navigation-only')&&dock.getClientRects().length;
+ if(normalDock&&!dock.hasAttribute('data-r162-home-dock')){
+  const full=parseFloat(getComputedStyle(dock,'::before').width);
+  if(Number.isFinite(full)&&full>100)dock.style.setProperty('--sv-r162-dock-full',full+'px');
+  dock.setAttribute('data-r162-home-dock','');
+ }
+ const active=!home.hidden&&getComputedStyle(home).display!=='none'&&(!location.hash||location.hash==='#home')&&
+  !homeRoot.matches('.seyveo-conversation,.sv-broadcast-onboarding,.sv-broadcast-sheet-open')&&
+  !document.querySelector('dialog[open]:not(#svHomeFavoritesEditor)');
+ const previous=homeMode;
+ if(previous===active){
+  if(active){homeRect=rectFor(orb)||homeRect;}
+  if(normalDock)dockRect=rectFor(mini)||dockRect;
+  if(homeFlight&&document.querySelector('dialog[open]:not(#svHomeFavoritesEditor)'))finishHomeFlight(homeFlight,false);
+  return;
+ }
+ // On rapid Back, start at the current animated centre rather than teleporting.
+ const from=homeFlight?rectFor(homeFlight.wrapper):(active?(normalDock?rectFor(mini)||dockRect:null):homeRect||rectFor(orb));
+ if(homeFlight)finishHomeFlight(homeFlight,false);
+ homeMode=active;
+ homeRoot.classList.add('sv-sayvi-handoff-demo','sv-sayvi-handoff-docked');
+ homeRoot.classList.toggle('sv-r162-home-active',active);
+ homeRoot.classList.toggle('sv-r162-home-docked',!active);
+ homeRoot.classList.toggle('sv-home-empty-sphere',active);
+ homeRoot.classList.toggle('sv-home-empty-arrived',active&&previous===null);
+ if(!active)homeRoot.classList.remove('sv-home-empty-at-launch','sv-home-launch-pending');
+ const cluster=home.querySelector('#orbCluster');
+ if(cluster){cluster.inert=!active;cluster.setAttribute('aria-hidden',String(!active));}
+ const to=active?rectFor(orb):normalDock?rectFor(mini):null;
+ if(active)homeRect=to||homeRect;
+ else if(to)dockRect=to;
+ if(previous!==null&&!beginHomeFlight(from,to,active)&&active){
+  homeRoot.classList.add('sv-home-empty-arrived');
+  window.dispatchEvent(new CustomEvent('seyveo:home-sayvi-arrived',{detail:{firstLaunch:false,afterCards:false}}));
+ }
+}
+
 function collect(){
  mountAll();
+ syncHomeContinuity();
  const labDialog=document.getElementById('svSoundLabDialog'),lab=getLab(),chatOpen=document.getElementById('seyveoPersistentChat')?.open;
  if(chatCanvas&&!chatCanvas.isConnected){chatCanvas=null;chatPhase='';chatUntil=0;}
  let canvases=[];
  if(chatOpen){if(chatCanvas)canvases.push(chatCanvas);}
  else if(labDialog?.open&&lab){canvases.push(...lab.querySelectorAll('canvas[data-seyveo-signature]'));const hero=lab.querySelector('canvas#orb');if(hero)canvases.push(hero);}
  else canvases.push(...document.querySelectorAll('canvas[data-seyveo-signature]'));
- return [...new Set(canvases)].filter(visible).map(c=>{
+ const result=[...new Set(canvases)].filter(c=>c!==homeFlight?.c&&visible(c)).map(c=>{
   const b=c.getBoundingClientRect(),dpr=Math.max(1,c.ownerDocument.defaultView.devicePixelRatio||1);
   const labHero=c.id==='orb'&&c.getRootNode()!==document;
   const w=Math.max(1,Math.min(4096,Math.round(b.width*dpr))),h=Math.max(1,Math.min(4096,Math.round(b.height*dpr)));
@@ -136,6 +255,8 @@ function collect(){
   const x=Math.floor((w-side)/2),y=Math.round(h*(labHero ? .45 : .5)-side/2);
   return {c,w,h,side,cssSide,x,y};
  });
+ if(homeFlight)result.push(homeFlight.target);
+ return result;
 }
 function drawTarget(t,source,serial){
  const {c,w,h,side,x,y}=t;
@@ -170,7 +291,7 @@ window.SEYVEO_SIGNATURE_FRAME=Object.freeze({
    // The largest surface can reuse the exact-sized snapshot; smaller surfaces
    // must not be downsampled again from an already reduced snapshot.
    for(const t of targets)drawTarget(t,(t.side===n||(source.width===n&&source.height===n))?snapshot:source,paintSerial);
-   if(!first){first=true;retries=0;clearTimeout(loadTimer);loadTimer=0;setMode('r162-shared');}
+   if(!first){first=true;retries=0;clearTimeout(loadTimer);loadTimer=0;setMode('r162-shared');homeRoot.classList.remove('sv-home-launch-pending');}
   }catch(error){fail(error.message);}
  },
  lost(w){if(w!==frame?.contentWindow)return;setMode('r162-recovering');clearTimeout(loadTimer);loadTimer=setTimeout(()=>fail('WebGL restore timeout'),15000);},
@@ -225,12 +346,15 @@ function tick(){
  schedule(packet.state==='idle'&&ready?450:100);
 }
 function wake(){clearTimeout(timer);timer=0;if(!queued&&!document.hidden)queued=requestAnimationFrame(()=>{queued=0;tick()});}
-function sleep(){clearTimeout(timer);timer=0;if(queued)cancelAnimationFrame(queued);queued=0;api()?.suspend(true);suspended=true;}
+function sleep(){if(homeFlight)finishHomeFlight(homeFlight,false);clearTimeout(timer);timer=0;if(queued)cancelAnimationFrame(queued);queued=0;api()?.suspend(true);suspended=true;}
 function pulse(){const now=performance.now();if(now-lastPulse>15000||!lastPulse)pulseUntil=now+1800;wake();}
 window.SEYVEO_SIGNATURE=Object.freeze({presence,pulse,wake,mount,paint:()=>false,paintLab:()=>true,hdrPaint:noop,qualityContext,attachChat,detachChat,chatPresence,getGraphicsInfo:()=>({mode:'r162-shared',ready,first,failed,scenes:frame?1:0,surfaces:targets.map(t=>t.c.dataset.seyveoSignature||'lab-hero'),fps:Number(lastInfo?.fps)||0,info:lastInfo})});
 for(const event of ['seyveo:music-state','seyveo:music-view','seyveo:route-changed','seyveo:assistant-presence'])document.addEventListener(event,wake);
 for(const event of ['play','playing','pause','ended','emptied','error'])document.addEventListener(event,e=>{if(e.target?.id==='sayviMusicAudio')wake()},true);
-for(const event of ['hashchange','popstate','pageshow','resize'])window.addEventListener(event,wake);
+for(const event of ['hashchange','popstate','pageshow','seyveo:route-changed','seyveo:broadcast-setup-complete'])window.addEventListener(event,wake);
+window.addEventListener('resize',()=>{if(homeFlight)finishHomeFlight(homeFlight,false);wake();});
+let homeFlags='';
+new MutationObserver(()=>{const next=['seyveo-conversation','sv-broadcast-onboarding','sv-broadcast-sheet-open'].map(k=>homeRoot.classList.contains(k)).join(',');if(next!==homeFlags){homeFlags=next;wake();}}).observe(homeRoot,{attributes:true,attributeFilter:['class']});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)sleep();else wake()});
 window.addEventListener('pagehide',sleep);
 new MutationObserver(records=>{if(records.some(r=>r.type==='attributes'&&r.target.tagName==='DIALOG'||r.type==='childList'&&[...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1&&n.matches?.('dialog,#svSoundLabFrame'))))wake()}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['open']});
