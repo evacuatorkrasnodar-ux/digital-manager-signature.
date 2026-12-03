@@ -1295,10 +1295,12 @@ try {
  function resetMotionProfile(){
   if(gpuQuery&&!gl.isContextLost())gl.deleteQuery(gpuQuery);
   gpuQuery=null;gpuMs=cpuMs=profileFrames=queryAge=0;
-  gpuTimer=renderer.capabilities.isWebGL2?gl.getExtension('EXT_disjoint_timer_query_webgl2'):null;
+  gpuTimer=!sharedEmbed&&renderer.capabilities.isWebGL2?gl.getExtension('EXT_disjoint_timer_query_webgl2'):null;
  }
  resetMotionProfile();
  function profileMotionRender(){
+  // The embedded app needs the same scene, not the standalone profiling overhead.
+  if(sharedEmbed){renderMotionScene();return;}
   // Poll sparsely and read only a completed query. No gl.finish/readPixels.
   if(gpuQuery&&++queryAge>=8){
    queryAge=0;
@@ -1988,6 +1990,8 @@ try {
   else{scheduleAutoBreath();wake();}
  });
  function updateStatus(t){
+  // The embedded diagnostic panel is hidden; leave the visible test page unchanged.
+  if(sharedEmbed){lastStatus=t;return;}
   const actual=renderer.domElement.width,basePixels=fastShown&&fastCache?fastCache.basePixels:actual,modeLabel=qualityMode==='4k'?(basePixels>=3840?'4K Deep Color':'Deep Color · адаптация'):(moving?'Signature · движение':'Signature · Ultra');
   const motionLabel=heldFrame?'пауза формы · кадр сохранён':moving?((geometryMoving?'движение':'свет')+' · '+(fps>0?Math.round(fps)+' FPS':'замер FPS…')):('покой · цикл остановлен'+(lastMotionFPS?' · движение '+lastMotionFPS+' FPS':''));
   status.textContent='R162 · '+modeLabel+' · '+motionLabel+' · '+actual+' × '+renderer.domElement.height+(geometryMoving&&T.REVISION==='160'?' · оптика ½':'')+' · '+(hdrVisible?hdrNote:'SDR · буфер '+colorOutputLabel(colorBits)+' · '+fragmentPrecision+(velvetMaterials[0].dithering?' · антибандинг':'')+(hdrWanted&&moving?' · HDR после движения':hdrNote?' · '+hdrNote:'')+(aaVisible?' · AA Ultra · экран '+aaDisplayCanvas.width+'²':aaEnabled&&moving&&!fastShown?' · AA Ultra в покое':aaEnabled&&hdrWanted?' · AA Ultra только SDR':aaNote));
