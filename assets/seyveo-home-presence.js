@@ -102,6 +102,32 @@
  const HELLO_MS=3600;
  let ready=false,voicePhase='',voiceTimer=null;
  const root=document.documentElement;
+ // Home greeting is semantic UI state, not part of the old sphere renderer.
+ // Once per page session: greet, reveal the original weather row, then
+ // enable the existing quiet suggestions. No changes to the R162 scene.
+ let greetingTimer=0,greetingFadeTimer=0,greetingStarted=false;
+ function finishGreeting(){
+  if(root.classList.contains('sv-home-greeting-expired'))return;
+  clearTimeout(greetingTimer);greetingTimer=0;
+  if(greetingFadeTimer)return;
+  root.classList.add('sv-home-greeting-fading');
+  greetingFadeTimer=setTimeout(()=>{
+   greetingFadeTimer=0;
+   root.classList.add('sv-home-greeting-expired','sv-home-weather-available');
+   window.dispatchEvent(new Event('seyveo:home-greeting-finished'));
+   idleSince=Date.now();
+   update();
+  },matchMedia('(prefers-reduced-motion: reduce)').matches?0:390);
+ }
+ function startGreeting(){
+  if(greetingStarted||home.hidden||document.hidden||
+   (location.hash&&location.hash!=='#home')||
+   !root.classList.contains('sv-home-empty-sphere')||
+   !root.classList.contains('sv-home-empty-arrived')||
+   root.classList.contains('sv-home-launch-pending'))return;
+  greetingStarted=true;
+  greetingTimer=setTimeout(finishGreeting,3500);
+ }
  const FIRST_IDLE_MS=4200;
  const REPEAT_IDLE_MS=60*1000;
  const HINT_HOLD_MS=18000;
@@ -536,7 +562,16 @@
  // Existing app events, navigation, visibility and timed refresh are sufficient.
  window.setInterval(()=>{if(homeVisible())update()},5*60*1000);
  window.setInterval(checkIdle,3500);
- window.setTimeout(()=>{ready=true;update()},HELLO_MS);
+ // Watch only the prerequisite flags, not the live text DOM. This also
+ // recovers a cold start when the first R162 frame has no arrival event.
+ const greetingObserver=new MutationObserver(startGreeting);
+ greetingObserver.observe(root,{attributes:true,attributeFilter:['class']});
+ window.addEventListener('seyveo:home-sayvi-arrived',startGreeting);
+ window.addEventListener('seyveo:route-changed',startGreeting);
+ document.addEventListener('visibilitychange',startGreeting);
+ window.addEventListener('seyveo:home-idle-prompt',()=>{if(greetingStarted)finishGreeting()});
+ window.setTimeout(()=>{ready=true;startGreeting();update()},HELLO_MS);
+ startGreeting();
  // The existing voice recognizer can ask to display a short answer without
  // forcing a full conversation screen. No independent microphone or TTS.
  window.SEYVEO_HOME_PRESENCE=Object.freeze({canDisplayReply});
