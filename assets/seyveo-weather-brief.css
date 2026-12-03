@@ -343,3 +343,11 @@ html:root.sv-r162-home-flight body #homePage #svSayviHomeWeather{
 @media(prefers-reduced-motion:reduce){
  html:root.sv-home-greeting-fading body #homePage #stage > .message{transition:none!important}
 }
+
+/* R163: retain the real greeting in the available quiet gap; live copy and short
+   viewports take priority. No layout shifts or new weather request. */
+html:root[data-theme][data-theme].sv-home-empty-sphere.sv-home-empty-arrived.sv-home-greeting-expired.sv-r162-greeting-rest:not(.sv-home-empty-arriving):not(.sv-r162-home-flight):not(.sv-music-ambient) body #homePage:not([hidden]) #stage > .message{
+ opacity:1!important;visibility:visible!important;pointer-events:none!important;
+ transition:opacity .42s ease!important;
+}
+@media(prefers-reduced-motion:reduce){html:root.sv-r162-greeting-rest body #homePage #stage > .message{transition:none!important}}
