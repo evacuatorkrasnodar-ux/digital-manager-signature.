@@ -11283,6 +11283,7 @@ function paintLogoOrb(x,cx,cy,r,phase,energy,reduced){
 function paintOrb(data,t){
  const {x,w,h}=canvas('orb');x.clearRect(0,0,w,h);if(w<2||h<2)return;
  const cx=w/2,cy=h*.45,r=Math.min(w*.44,h*.43)*.95*.80;
+ if(window.SEYVEO_SIGNATURE?.paintLab?.(x,cx,cy,r))return;
  const reduced=svLabReduceMotion.matches,dt=silverMatterTime?clamp(t-silverMatterTime,0,100):16;silverMatterTime=t;
  const raw=data?clamp(Math.max(data.lp||0,data.rp||0),0,1):0;
  silverMatterEnergy=reduced?0:silverMatterEnergy+(raw-silverMatterEnergy)*(1-Math.exp(-dt/(raw>silverMatterEnergy?85:360)));
@@ -20032,5 +20033,5 @@ html[data-theme=light].sv-music-ambient body #homePage #orb > canvas[data-seyveo
 html:root body #sayviMusicPage .sv-music-scene > canvas[data-seyveo-signature]{width:clamp(54px,26%,140px)!important}
 html:root:not(.sv-sayvi-handoff-inflight) body #homePage #orb{will-change:auto!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 html:root body #homePage #orb > canvas[data-seyveo-signature]{will-change:auto!important;image-rendering:auto;mix-blend-mode:normal!important}
-</style><script src="assets/seyveo-signature-presence.js?v=312-shared-r150"></script>
+</style><script src="assets/seyveo-signature-presence.js?v=313-default-r150"></script>
 </body></html>
