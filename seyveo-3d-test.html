@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SEYVEO · Signature 3D R128</title>
+<title>SEYVEO · Signature 3D R129</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f0f8f6;background:#142e33}
 body{min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#244e57 0%,#102d37 55%,#061820 100%);overflow-x:hidden}
@@ -26,9 +26,9 @@ body.light #hdrPanel{border-color:#d6e2df}
 footer{font-size:10px;letter-spacing:.14em;color:#b7d4d0;text-align:center}
 </style>
 </head>
-<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R128</span></header>
+<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R129</span></header>
 <div id="stage" aria-label="Трёхмерная Сэйви"></div><div id="status" role="status">Загрузка 3D-движка…</div>
-<nav><button id="breath" disabled>Дыхание</button><button id="rotate" disabled aria-pressed="false">Показать объём</button><button id="reset" disabled>Сброс</button><button id="quality" disabled aria-pressed="false" title="Высокое разрешение, сглаживание цветовых градиентов и диагностика SDR-вывода">4K Deep Color</button><button id="hdrCheck" aria-pressed="false">HDR · проверка</button><button id="hdrModel" disabled aria-pressed="false">HDR Сэйви · тест</button><button id="background" aria-pressed="false">Белый фон</button><button id="studioLight" disabled aria-pressed="true" title="Сравнить освещение на одной модели без изменения материала">Свет · студийный</button><button id="ultraAA" disabled aria-pressed="false" title="Субпиксельное сглаживание только внешнего контура; материал без изменений">AA · Ultra</button><button id="capturePNG" disabled title="Сохранить исходный SDR-рендер без сжатия WebP и без изменения размера">PNG · оригинал</button></nav>
+<nav><button id="breath" disabled>Дыхание</button><button id="rotate" disabled aria-pressed="false">Показать объём</button><button id="reset" disabled>Сброс</button><button id="quality" disabled aria-pressed="false" title="Высокое разрешение, сглаживание цветовых градиентов и диагностика SDR-вывода">4K Deep Color</button><button id="hdrCheck" aria-pressed="false">HDR · проверка</button><button id="hdrModel" disabled aria-pressed="false">HDR Сэйви · тест</button><button id="background" aria-pressed="false">Белый фон</button><button id="studioLight" disabled aria-pressed="true" title="Сравнить освещение на одной модели без изменения материала">Свет · студийный</button><button id="ultraAA" disabled aria-pressed="false" title="Аналитическое сглаживание внешней окружности в покое; материал без изменений">AA · Ultra</button><button id="capturePNG" disabled title="Сохранить исходный SDR-рендер без сжатия WebP и без изменения размера">PNG · оригинал</button></nav>
 <section id="hdrPanel" hidden aria-label="Диагностика HDR">
  <div id="hdrReport" role="status"></div>
  <canvas id="hdrProbe" width="300" height="44" hidden aria-label="Три тестовых уровня яркости"></canvas>
@@ -42,7 +42,7 @@ backgroundButton.onclick=()=>{const light=document.body.classList.toggle('light'
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 const breathButton=document.querySelector('#breath'),rotateButton=document.querySelector('#rotate'),resetButton=document.querySelector('#reset'),qualityButton=document.querySelector('#quality');
-// R128: a separate small WebGPU HDR presentation probe. It does not
+// R129: a separate small WebGPU HDR presentation probe. It does not
 // change the existing SDR WebGL model or start a second animation loop.
 const hdrButton=document.querySelector('#hdrCheck'),hdrPanel=document.querySelector('#hdrPanel');
 const hdrReport=document.querySelector('#hdrReport'),hdrLegend=document.querySelector('#hdrLegend');
@@ -104,7 +104,7 @@ try {
  const segments=mobile?56:80,rowStep=mobile?4:3;
  const sphereX=611,sphereY=630,rx=394,ry=402;
  const topY=sphereY-ry,bottomY=sphereY+ry;
- // R128: reference-traced cubic Bezier seams, using the same normalized
+ // R129: reference-traced cubic Bezier seams, using the same normalized
  // disk for all three pieces. Circle departures have matching tangents.
  const refX=618,refY=595,refR=490,refTop=105,refBottom=1085;
  const leftArc=y=>refX-Math.sqrt(Math.max(0,refR*refR-(y-refY)*(y-refY)));
@@ -159,7 +159,7 @@ try {
  // Validate actual cubic profiles before generating the meshes.
  for(let i=0;i<=2048;i++){
   const y=refTop+(refBottom-refTop)*i/2048,v=referenceBounds(y);
-  if(v.some((x,j)=>!Number.isFinite(x)||(j&&x<v[j-1]-.0001)))throw Error('Пересечение контуров R128');
+  if(v.some((x,j)=>!Number.isFinite(x)||(j&&x<v[j-1]-.0001)))throw Error('Пересечение контуров R129');
  }
  // All five visible regions use the same latitude stations, including
  // the exact two tangential circle departures. No mismatched edge samples.
@@ -473,8 +473,8 @@ try {
  renderer.debug.checkShaderErrors=true;
  renderer.debug.onShaderError=(gl,program,vertex,fragment)=>{
   shaderFailed=true;
-  console.error('SEYVEO R128 shader:',gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment));
-  status.textContent='R128 · Ошибка шейдера WebGL';
+  console.error('SEYVEO R129 shader:',gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment));
+  status.textContent='R129 · Ошибка шейдера WebGL';
  };
  renderer.setClearColor(0x000000,0);renderer.outputColorSpace=T.SRGBColorSpace;
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
@@ -533,7 +533,7 @@ try {
  const silver=new T.MeshPhysicalMaterial({color:0xbfc7cb,metalness:0,roughness:.46,ior:1.38,specularIntensity:.43,clearcoat:0,sheen:.12,sheenColor:new T.Color(0xe4ecec),sheenRoughness:.72,envMapIntensity:.78,side:T.FrontSide});
  const lowerSilver=silver.clone();lowerSilver.color.setHex(0xc5cdd1);
  const jade=new T.MeshPhysicalMaterial({color:0x285652,metalness:0,roughness:.49,ior:1.38,specularIntensity:.38,clearcoat:0,sheen:.11,sheenColor:new T.Color(0x72a59b),sheenRoughness:.74,envMapIntensity:.73,side:T.FrontSide});
- // R128: velvet-satin frosted interior glass; retain mint tint and transmitted light.
+ // R129: velvet-satin frosted interior glass; retain mint tint and transmitted light.
  const glass=new T.MeshPhysicalMaterial({color:0xb0d5ce,metalness:0,roughness:.50,transmission:.43,thickness:.30,ior:1.42,attenuationColor:new T.Color(0xd0eee9),attenuationDistance:1.15,specularIntensity:.36,clearcoat:0,envMapIntensity:.76,emissive:0x345e58,emissiveIntensity:.045});
  const glassGeometry=new T.SphereGeometry(1,mobile?96:160,mobile?64:96);
  const gp=glassGeometry.attributes.position;
@@ -597,7 +597,7 @@ try {
      'totalEmissiveRadiance+=vec3(.045,.065,.060)*svEdgeV*svRightLip;');
    };
   }
-  material.customProgramCacheKey=()=> 'signature-r128-glow-'+strength+'-'+isJade;
+  material.customProgramCacheKey=()=> 'signature-r129-glow-'+strength+'-'+isJade;
  }
  internalGlow(glass,.28);internalGlow(jade,.20,true);
  // Broad, low-contrast satin scattering in the recessed mint glass.
@@ -638,7 +638,7 @@ try {
   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
    'outgoingLight*=1.0-0.46*pow(clamp(svContactV,0.0,1.0),1.35);\n#include <opaque_fragment>\n// Internal optical transmission must not expose the CSS page behind the sphere.\ngl_FragColor.a=1.0;');
  };
- glass.customProgramCacheKey=()=> 'signature-r128-velvet-satin';
+ glass.customProgramCacheKey=()=> 'signature-r129-velvet-satin';
  // Cosmic Velvet: independent broad pearl lobes, soft jade pigment.
  // Object-space diffuse shading follows the curved moving material.
  // No metallic reflection, noise texture, external halo or new geometry.
@@ -682,7 +682,7 @@ try {
      '#include <emissivemap_fragment>\n'+
      'totalEmissiveRadiance+=vec3(.035,.13,.115)*0.25*svVKey;\n');
    }
-   // R128: broad object-space pigment calibration from the opaque portions
+   // R129: broad object-space pigment calibration from the opaque portions
    // of the original brand mark. This changes neither the bevel nor the
    // glass contact shadow. No texture, noise, metallic or gloss effects.
    const paletteField=kind==='upper'?
@@ -702,13 +702,13 @@ try {
     'float svLipSoft=pow(clamp(svEdgeV,0.0,1.0),2.05)*(0.20+0.80*pow(max(dot(normalize(svVelvetPos),normalize(vec3(-.25,.25,.94))),0.0),2.0));\n'+
     'outgoingLight+='+lipTint+'*svLipSoft;\n#include <opaque_fragment>');
   };
-  material.customProgramCacheKey=()=> 'signature-r128-cosmic-velvet-'+kind+'-'+priorKey;
+  material.customProgramCacheKey=()=> 'signature-r129-cosmic-velvet-'+kind+'-'+priorKey;
  }
  cosmicVelvet(silver,'upper');cosmicVelvet(lowerSilver,'lower');cosmicVelvet(jade,'jade');
 
  // Cosmic Velvet stands on its own: no external optical shell.
  const outer=null;
- // R128: the recessed inner ball alone leaves an uncovered crescent
+ // R129: the recessed inner ball alone leaves an uncovered crescent
  // where jade and platinum separate at the equator. Fill ONLY the two
  // actual glass channels with curved optical surfaces. They meet the
  // same contour boundaries as the solid pieces, with no front overlap.
@@ -728,7 +728,7 @@ try {
     // For z>0 the highest shoulder recess is .008*smooth(z/.32).
     // Since smooth(z/.32)/z <= 3.515625, a .038*z recess
     // remains below the stationary jade lip even at the polar taper.
-    // R128: deepen only the optical channel. Keep the approved planar
+    // R129: deepen only the optical channel. Keep the approved planar
     // contours, solid shoulders and backing sphere exactly as they are.
     const depthScale=.942;
     ids.push(points.length/3);points.push(px,py,z*depthScale);
@@ -739,7 +739,7 @@ try {
     const width=row.r-row.l,u=width>1e-8?clamp((x-row.l)/width,0,1):0;
     const spread=4*u*(1-u);
     frostDepth.push(single?0:spread*spread*smooth(width/18));
-    // R128: approximate the local perpendicular distance to the two
+    // R129: approximate the local perpendicular distance to the two
     // solid lips. Only the recessed glass receives contact shadow.
     const prev=stations[Math.max(0,i-1)],next=stations[Math.min(stations.length-1,i+1)];
     const dy=Math.max(1e-6,next.y-prev.y);
@@ -1000,9 +1000,8 @@ try {
  // Keep the approved model, lighting and adaptive quality untouched.
 
 
- // R128: spatial AA only within two pixels of the alpha silhouette.
- // Preserve the original opaque face pixels exactly; no 8-bit additive
- // compositing, global tone shift, or repeated quantization of gradients.
+ // R129: analytic circular coverage only in a narrow silhouette band.
+ // Preserve opaque interior material and avoid additive compositing.
  const aaButton=document.querySelector('#ultraAA');
  let aaEnabled=false,aaVisible=false,aaCanvas=null,aaNote='';
  function hideUltraAA(){
@@ -1010,30 +1009,46 @@ try {
   if(aaVisible&&!hdrVisible)renderer.domElement.style.visibility='';
   aaVisible=false;
  }
- function alphaEdgeIndices(data,w,h){
-  const indices=new Set();
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-   const k=y*w+x,a=data[k*4+3];
-   if((a!==0&&a!==255)||(x>0&&a!==data[(k-1)*4+3])||(y>0&&a!==data[(k-w)*4+3])){
-    for(let yy=Math.max(0,y-2);yy<=Math.min(h-1,y+2);yy++)
-     for(let xx=Math.max(0,x-2);xx<=Math.min(w-1,x+2);xx++)indices.add(yy*w+xx);
+
+ // Integrate the projected unit sphere over each boundary pixel.
+ // 64 midpoint slices; horizontal overlap is continuous, not quantized
+ // to the hardware sample positions. Only a narrow silhouette band.
+ function circleCoverage(x,y,cx,cy,r){
+  const rr=r*r,dx=x+.5-cx,dy=y+.5-cy;
+  const nearX=Math.max(0,Math.abs(dx)-.5),nearY=Math.max(0,Math.abs(dy)-.5);
+  if(nearX*nearX+nearY*nearY>=rr)return 0;
+  if((Math.abs(dx)+.5)**2+(Math.abs(dy)+.5)**2<=rr)return 1;
+  let area=0;
+  // Integrate along the locally flatter axis, including at the four poles.
+  let a=x-cx,b=y-cy;if(Math.abs(dx)>Math.abs(dy)){a=y-cy;b=x-cx;}
+  for(let n=0;n<64;n++){
+   const u=a+(n+.5)/64,v=Math.sqrt(Math.max(0,rr-u*u));
+   if(Math.abs(u)<r)area+=Math.max(0,Math.min(b+1,v)-Math.max(b,-v));
+  }
+  return area/64;
+ }
+ function resolveCircle(data,w,h,r){
+  const cx=w/2,cy=h/2,inner=Math.max(0,r-2),outer=r+2;
+  for(let y=Math.max(0,Math.floor(cy-outer));y<Math.min(h,Math.ceil(cy+outer));y++){
+   const dy=y+.5-cy,abs=Math.abs(dy);
+   const maxX=Math.sqrt(Math.max(0,outer*outer-dy*dy));
+   const minX=abs<inner?Math.sqrt(inner*inner-dy*dy):0;
+   const spans=minX>0?[[cx-maxX,cx-minX],[cx+minX,cx+maxX]]:[[cx-maxX,cx+maxX]];
+   for(const [lo,hi] of spans)for(let x=Math.max(0,Math.floor(lo));x<Math.min(w,Math.ceil(hi));x++){
+    const k=(y*w+x)*4,dx=x+.5-cx,len=Math.hypot(dx,dy);
+    if(Math.abs(len-r)>2)continue;
+    const alpha=Math.round(255*circleCoverage(x,y,cx,cy,r));
+    if(alpha===data[k+3])continue;
+    if(alpha===0){data[k]=data[k+1]=data[k+2]=data[k+3]=0;continue;}
+    if(data[k+3]===0){
+     const f=(r-1.6)/Math.max(len,1e-8);
+     const sx=Math.max(0,Math.min(w-1,Math.floor(cx+dx*f))),sy=Math.max(0,Math.min(h-1,Math.floor(cy+dy*f)));
+     const q=(sy*w+sx)*4;
+     if(!data[q+3])continue;
+     data[k]=data[q];data[k+1]=data[q+1];data[k+2]=data[q+2];
+    }
+    data[k+3]=alpha;
    }
-  }
-  return Uint32Array.from(indices);
- }
- function accumulateCoverage(data,indices,sums){
-  for(let i=0;i<indices.length;i++){
-   const k=indices[i]*4,j=i*4,a=data[k+3];
-   sums[j]+=data[k]*a;sums[j+1]+=data[k+1]*a;sums[j+2]+=data[k+2]*a;sums[j+3]+=a;
-  }
- }
- function resolveCoverage(data,indices,sums,count){
-  for(let i=0;i<indices.length;i++){
-   const k=indices[i]*4,j=i*4,a=sums[j+3];
-   data[k]=a?Math.round(sums[j]/a):0;
-   data[k+1]=a?Math.round(sums[j+1]/a):0;
-   data[k+2]=a?Math.round(sums[j+2]/a):0;
-   data[k+3]=Math.round(a/count);
   }
  }
  function presentUltraAA(){
@@ -1056,18 +1071,10 @@ try {
     // The undisturbed render has just completed in the current frame.
     ctx.drawImage(renderer.domElement,0,0);
     const base=ctx.getImageData(0,0,w,h);
-    const edge=alphaEdgeIndices(base.data,w,h);
-    const sums=new Uint32Array(edge.length*4);
-    if(edge.length){
-     for(const [x,y] of [[-.375,-.125],[.125,-.375],[.375,.125],[-.125,.375]]){
-      camera.setViewOffset(w,h,x,y,w,h);
-      renderer.render(scene,camera);framesRendered++;
-      if(shaderFailed)throw Error('Ошибка рендера');
-      ctx.drawImage(renderer.domElement,0,0);
-      accumulateCoverage(ctx.getImageData(0,0,w,h).data,edge,sums);
-     }
-     resolveCoverage(base.data,edge,sums,4);
-    }
+    // The front-facing resting model projects to a unit circle.
+    // The moving/rotated mesh always uses the unmodified WebGL renderer.
+    const radius=w/(camera.right-camera.left);
+    resolveCircle(base.data,w,h,radius);
     ctx.putImageData(base,0,0);
    }finally{
     camera.clearViewOffset();
@@ -1113,7 +1120,7 @@ try {
     try{
      if(!blob)throw Error('PNG не получен');
      const url=URL.createObjectURL(blob),a=document.createElement('a');
-     a.href=url;a.download='SEYVEO-R128-SDR-'+(aaExport?'AA-Ultra-':'')+w+'x'+h+'.png';
+     a.href=url;a.download='SEYVEO-R129-SDR-'+(aaExport?'AA-Ultra-':'')+w+'x'+h+'.png';
      document.body.append(a);a.click();a.remove();
      setTimeout(()=>URL.revokeObjectURL(url),10000);
      finish();
@@ -1146,7 +1153,7 @@ try {
  function updateStatus(t){
   const actual=renderer.domElement.width,modeLabel=qualityMode==='4k'?(actual>=3840?'4K Deep Color':'Deep Color · адаптация'):(moving?'Signature · движение':'Signature · Ultra');
   const motionLabel=moving?(fps>0?Math.round(fps)+' FPS':'замер FPS…'):('покой · цикл остановлен'+(lastMotionFPS?' · движение '+lastMotionFPS+' FPS':''));
-  status.textContent='R128 · '+modeLabel+' · '+motionLabel+' · '+actual+' × '+renderer.domElement.height+' · '+(hdrVisible?hdrNote:'SDR · буфер '+colorOutputLabel(colorBits)+' · '+fragmentPrecision+(velvetMaterials[0].dithering?' · антибандинг':'')+(hdrWanted&&moving?' · HDR после движения':hdrNote?' · '+hdrNote:'')+(aaVisible?' · AA Ultra · контур 4×':aaEnabled&&moving?' · AA Ultra в покое':aaEnabled&&hdrWanted?' · AA Ultra только SDR':aaNote));
+  status.textContent='R129 · '+modeLabel+' · '+motionLabel+' · '+actual+' × '+renderer.domElement.height+' · '+(hdrVisible?hdrNote:'SDR · буфер '+colorOutputLabel(colorBits)+' · '+fragmentPrecision+(velvetMaterials[0].dithering?' · антибандинг':'')+(hdrWanted&&moving?' · HDR после движения':hdrNote?' · '+hdrNote:'')+(aaVisible?' · AA Ultra · точный контур':aaEnabled&&moving?' · AA Ultra в покое':aaEnabled&&hdrWanted?' · AA Ultra только SDR':aaNote));
   lastStatus=t;
  }
  function frame(t){
