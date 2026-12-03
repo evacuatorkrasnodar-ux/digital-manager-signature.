@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SEYVEO · Signature 3D R14</title>
+<title>SEYVEO · Signature 3D R15</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f0f8f6;background:#142e33}
 body{min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#244e57 0%,#102d37 55%,#061820 100%);overflow-x:hidden}
@@ -19,7 +19,7 @@ button:active{transform:scale(.96)}button[aria-pressed=true]{background:#e5fff32
 footer{font-size:10px;letter-spacing:.14em;color:#b7d4d0;text-align:center}
 </style>
 </head>
-<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R14</span></header>
+<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R15</span></header>
 <div id="stage" aria-label="Трёхмерная Сэйви"></div><div id="status" role="status">Загрузка 3D-движка…</div>
 <nav><button id="breath" disabled>Дыхание</button><button id="rotate" disabled aria-pressed="false">Показать объём</button><button id="reset" disabled>Сброс</button></nav>
 <footer>THE INTELLIGENCE OF SOUND</footer></main>
@@ -35,7 +35,7 @@ try {
  const segments=mobile?42:64,rowStep=mobile?4:3;
  const sphereX=611,sphereY=630,rx=394,ry=402;
  const topY=sphereY-ry,bottomY=sphereY+ry;
- // R14: reference-traced cubic Bezier seams, using the same normalized
+ // R15: reference-traced cubic Bezier seams, using the same normalized
  // disk for all three pieces. Circle departures have matching tangents.
  const refX=618,refY=595,refR=490,refTop=105,refBottom=1085;
  const leftArc=y=>refX-Math.sqrt(Math.max(0,refR*refR-(y-refY)*(y-refY)));
@@ -64,7 +64,7 @@ try {
  // Validate actual cubic profiles before generating the meshes.
  for(let i=0;i<=2048;i++){
   const y=refTop+(refBottom-refTop)*i/2048,v=referenceBounds(y);
-  if(v.some((x,j)=>!Number.isFinite(x)||(j&&x<v[j-1]-.0001)))throw Error('Пересечение контуров R14');
+  if(v.some((x,j)=>!Number.isFinite(x)||(j&&x<v[j-1]-.0001)))throw Error('Пересечение контуров R15');
  }
  function sectionRows(part){
   const first=part===2?startP:refTop,last=refBottom,count=Math.ceil((last-first)*ry/refR/rowStep),result=[];
@@ -182,8 +182,8 @@ try {
  renderer.debug.checkShaderErrors=true;
  renderer.debug.onShaderError=(gl,program,vertex,fragment)=>{
   shaderFailed=true;
-  console.error('SEYVEO R14 shader:',gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment));
-  status.textContent='R14 · Ошибка шейдера WebGL';
+  console.error('SEYVEO R15 shader:',gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment));
+  status.textContent='R15 · Ошибка шейдера WebGL';
  };
  renderer.setClearColor(0x000000,0);renderer.outputColorSpace=T.SRGBColorSpace;
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
@@ -264,7 +264,7 @@ try {
     }
    `);
   };
-  material.customProgramCacheKey=()=> 'signature-r14-glow-'+strength;
+  material.customProgramCacheKey=()=> 'signature-r15-glow-'+strength;
  }
  internalGlow(glass,.72);internalGlow(jade,.49,true);
  // A separate thin spherical optical surface. Fresnel response and soft
@@ -312,6 +312,49 @@ try {
  });
  const outer=new T.Mesh(new T.SphereGeometry(1.021,mobile?80:128,mobile?48:80),outerMaterial);
  outer.name='Signature optical glass shell';outer.renderOrder=10;group.add(outer);
+ // R15: the recessed inner ball alone leaves an uncovered crescent
+ // where jade and platinum separate at the equator. Fill ONLY the two
+ // actual glass channels with curved optical surfaces. They meet the
+ // same contour boundaries as the solid pieces, with no front overlap.
+ function channelGeometry(part){
+  const first=part===0?refTop:startJ, count=mobile?220:320,cols=mobile?28:40;
+  const points=[],normals=[],indices=[],rows=[];
+  for(let i=0;i<=count;i++){
+   const y=first+(refBottom-first)*(.5-.5*Math.cos(Math.PI*i/count));
+   const [lo,d,c,b,a,hi]=referenceBounds(y);
+   const l=part===0?b:d,r=part===0?a:c;
+   const single=i===0||i===count||r-l<1e-6,ids=[];
+   if(single&&i!==0&&i!==count)continue;
+   for(let j=0;j<(single?1:cols+1);j++){
+    const q=single?.5:j/cols;
+    const px=(l+(r-l)*q-refX)/refR,py=(refY-y)/refR;
+    const z=Math.sqrt(Math.max(0,1-px*px-py*py));
+    // Keep x/y fixed at the circular rim. Recess only along view depth,
+    // smoothly reducing the recess to zero at the spherical silhouette.
+    const inset=.041*smooth(z/.24);
+    ids.push(points.length/3);points.push(px,py,z-inset);
+    normals.push(px,py,z);
+   }
+   rows.push(ids);
+  }
+  for(let i=0;i<rows.length-1;i++){
+   const a=rows[i],b=rows[i+1];
+   if(a.length===1&&b.length===1)continue;
+   if(a.length===1){for(let j=0;j<b.length-1;j++)indices.push(a[0],b[j],b[j+1]);}
+   else if(b.length===1){for(let j=0;j<a.length-1;j++)indices.push(a[j],b[0],a[j+1]);}
+   else for(let j=0;j<a.length-1;j++)indices.push(a[j],b[j],b[j+1],a[j],b[j+1],a[j+1]);
+  }
+  if(!points.every(Number.isFinite)||indices.some(i=>i<0||i>=points.length/3))throw Error('Некорректная геометрия стекла');
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(points,3));
+  g.setAttribute('normal',new T.Float32BufferAttribute(normals,3));g.setIndex(indices);g.computeBoundingSphere();return g;
+ }
+ // Keep the material the same as the existing interior, including glow.
+ // The inner ball remains behind the channels during petal deformation.
+ const channels=[0,1].map(part=>{
+  const mesh=new T.Mesh(channelGeometry(part),glass);
+  mesh.name='Recessed glass channel '+part;group.add(mesh);return mesh;
+ });
  const fill=new T.HemisphereLight(0xe4faf7,0x263e42,.55);scene.add(fill);
  function light(color,intensity,x,y,z){const l=new T.DirectionalLight(color,intensity);l.position.set(x,y,z);scene.add(l)}
  light(0xfffcf6,.7,-3,4,5);light(0xc9f9ee,.35,3,1,4);
@@ -344,12 +387,12 @@ try {
    if(fps<42){slow++;fast=0}else if(fps>56){fast++;slow=0}else{slow=fast=0}
    if(slow>=3&&scale>.66){scale=Math.max(.65,scale-.15);resize();slow=0}
    if(fast>=8&&scale<1){scale=Math.min(1,scale+.1);resize();fast=0}
-   status.textContent='R14 · WebGL · '+Math.round(fps)+' FPS · '+renderer.domElement.width+' px · SDR';
+   status.textContent='R15 · WebGL · '+Math.round(fps)+' FPS · '+renderer.domElement.width+' px · SDR';
    lastStatus=t;
   }
  }
  requestAnimationFrame(frame);
  status.textContent='Готово · 3 независимые оболочки + внутренняя сфера';
- window.SEYVEO_3D_TEST={renderer,scene,group,shells,inner,outer};
+ window.SEYVEO_3D_TEST={renderer,scene,group,shells,inner,outer,channels};
 } catch(error){console.error(error);status.textContent='3D не запущена: '+error.message}
 </script></body></html>
