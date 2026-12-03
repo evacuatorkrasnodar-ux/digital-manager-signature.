@@ -2150,6 +2150,7 @@ try {
  if(sharedEmbed){
   window.SEYVEO_SIGNATURE_ENGINE=Object.freeze({
    setActivity,
+   pulse(){if(canAutoMove()){breathStart=performance.now();invalidate();return true;}return false;},
    idle(){if(externalState!=='idle'||activityDemo||sequenceStarted>=0){stopActivity();invalidate();}},
    refresh(){invalidate();},
    suspend(value){value=!!value;if(sharedSuspended===value)return;sharedSuspended=value;
