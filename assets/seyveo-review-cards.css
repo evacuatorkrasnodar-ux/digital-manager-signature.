@@ -112,8 +112,8 @@
 #tasksPage #svReviewTasksButton{position:relative;display:grid;place-items:center;width:42px;height:42px;padding:8px;border:0;border-radius:50%;background:rgba(120,120,128,.12);color:#1b1b1d;cursor:pointer}
 #tasksPage #svReviewTasksButton svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 
-/* The quiet peach disc stays beneath the dock's true pearl glass. A single
-   translucent WHITE digit floats above it, never a dark high-contrast mark. */
+/* One crisp peach counter above the pearl glass. The old underlay stays
+   hidden so the real badge is never blurred or painted twice. */
 #navTasks[data-sv-review-count]::before{content:none!important;display:none!important}
 #navTasks[data-sv-review-count]::after{
  content:attr(data-sv-review-count)!important;
@@ -121,8 +121,8 @@
  display:flex!important;align-items:center!important;justify-content:center!important;
  box-sizing:border-box!important;min-width:17px!important;height:17px!important;
  padding:0 3px!important;border:0!important;border-radius:12px!important;
- background:transparent!important;box-shadow:none!important;text-shadow:none!important;
- color:#FFF!important;opacity:.40!important;
+ background:#F4C39F!important;box-shadow:none!important;text-shadow:none!important;
+ color:#733719!important;opacity:1!important;
  font:650 10px/1 -apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,sans-serif!important;
  letter-spacing:0!important;white-space:nowrap!important;
  z-index:3!important;pointer-events:none!important;
@@ -696,3 +696,11 @@ html:root body footer.dock.sv-shared-dock.sv-music-navigation-only > #navTasks[d
 html:root.sv-music-screen body footer.dock.sv-shared-dock > #navTasks[data-sv-review-count]::after{
  content:none!important;display:none!important;visibility:hidden!important;
 }
+
+/* R163: retire the blurred background disc without changing review count data. */
+html:root body footer.dock.sv-shared-dock > .sv-dock-review-underlay{display:none!important}
+html:root[data-theme][data-theme] body footer.dock.sv-shared-dock:not(.seyveo-music-dock):not(.sv-music-navigation-only):not(.seyveo-browser-dock) > #navTasks#navTasks[data-sv-review-count]::after{
+ background:#F4C39F!important;color:#733719!important;opacity:1!important;
+ font-weight:700!important;filter:none!important;box-shadow:none!important;
+}
+html:root[data-theme][data-theme] body footer.dock.sv-shared-dock:not(.seyveo-music-dock):not(.sv-music-navigation-only):not(.seyveo-browser-dock) > #navTasks#navTasks[data-sv-review-count]:is(.active,.sv-dock-nav-press)::after{background:#B83D35!important;color:#FFF!important}
