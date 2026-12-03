@@ -10,17 +10,7 @@ function init(){
  const buttonIds=['navHome','navTasks','navPicture','navManage'];
  const buttons=buttonIds.map(id=>document.getElementById(id));
  if(!dock||!center||buttons.some(b=>!b)||window.SEYVEO_MAGNETIC_INK)return;
- // Provide 1.6s tactile acknowledgement without a permanent active frame.
- let feedbackTimer=0;
- function showSelectionFeedback(button){
-  window.clearTimeout(feedbackTimer);
-  buttons.forEach(b=>b.classList.remove('sv-nav-feedback'));
-  button.classList.add('sv-nav-feedback');
-  feedbackTimer=window.setTimeout(()=>{
-   button.classList.remove('sv-nav-feedback');
-   feedbackTimer=0;
-  },1600);
- }
+ // Tactile feedback belongs solely to the shared recessed dock controller.
  // The old upper favorites rail is not another navigation system.
  const rail=document.getElementById('assistantQuickrail');
  const track=document.getElementById('assistantQuickTrack');
@@ -50,6 +40,7 @@ function init(){
   if(musicMode()||window.SEYVEO_BROWSER_DOCK?.isActive?.()||
      document.documentElement.classList.contains('seyveo-conversation'))return;
   const active=activeDestination();
+  buttons.forEach(button=>button.classList.remove('sv-nav-feedback'));
   items.forEach((item,index)=>{
    const button=buttons[index];
    if(button.hidden)button.hidden=false;
@@ -73,16 +64,6 @@ function init(){
   });
   dock.setAttribute('aria-label','Разделы SEYVEO. Центр — Сэйви: общение и голос.');
  }
- // Visual acknowledgement only. The ORIGINAL button's click listener owns routing.
- // Never stop propagation or call button.click() during its own click dispatch:
- // that can cancel the user's tap and the synthetic repeat may be suppressed.
- buttons.forEach(button=>{
-  button.addEventListener('click',event=>{
-   if(!event.isTrusted||musicMode()||window.SEYVEO_BROWSER_DOCK?.isActive?.()||
-      document.documentElement.classList.contains('seyveo-conversation'))return;
-   showSelectionFeedback(button);
-  },{capture:true});
- });
  let paintQueued=false;
  function queuePaint(){
   if(paintQueued)return;
@@ -94,8 +75,6 @@ function init(){
  document.addEventListener('seyveo:browser-dock-exit',()=>{buttons.forEach(b=>delete b.dataset.svFixedAction);paint()});
  document.addEventListener('seyveo:music-dock-exit',()=>{
   // The music controls restore the same buttons, never create a second dock.
-  window.clearTimeout(feedbackTimer);
-  feedbackTimer=0;
   buttons.forEach(button=>{
    button.classList.remove('sv-nav-feedback');
    delete button.dataset.svFixedAction;
