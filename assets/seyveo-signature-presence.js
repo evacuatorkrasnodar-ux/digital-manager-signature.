@@ -919,6 +919,47 @@ let renderCost=0,frameInterval=1000/60,lastTick=-Infinity;
 const pulse=()=>{const t=performance.now();if(breathStart<0||t-breathStart>=5600){breathStart=t;nextBreath=t+60000}dirty=true};
 function presence(p){if(p==='listening'||p==='speaking'||p==='thinking'){voicePhase=p;voiceUntil=performance.now()+72000;pulse()}else if(p==='end'||p==='stop'||p==='listening-end'){voicePhase='';voiceUntil=0;dirty=true}else if(p==='ack'||p==='text')pulse()}
 document.addEventListener('seyveo:assistant-presence',e=>presence(e.detail?.phase));
+ // R145: opt-in, same-origin live test link. Only normalized levels and
+ // existing presence states leave this tab; never audio, transcripts or text.
+ // No extra analyser or AudioContext, and no timer until a lab subscribes.
+ (()=>{if(typeof BroadcastChannel!=='function')return;
+  let channel;try{channel=new BroadcastChannel('seyveo-signature-live-v1')}catch{return}
+  const subscribers=new Map(),sampleBands=new Float32Array(8);
+  let timer=0,serial=0;
+  const sourceId=globalThis.crypto?.randomUUID?.()||String(Math.random());
+  function send(){
+   const now=performance.now();
+   for(const [id,until] of subscribers)if(now>until)subscribers.delete(id);
+   if(!subscribers.size){clearInterval(timer);timer=0;return;}
+   const audio=document.getElementById('sayviMusicAudio');
+   let musicState;try{musicState=window.SEYVEO_MUSIC?.state?.()}catch{}
+   const playing=!!(musicState?.playing||(audio&&!audio.paused&&!audio.ended&&!audio.error));
+   const phase=voiceUntil>now&&['listening','thinking','speaking'].includes(voicePhase)?voicePhase:'';
+   let spectrum=false,energy=0,peak=0;
+   if(playing){try{
+    sampleBands.fill(0);
+    spectrum=!!window.SEYVEO_MOBILE_AUDIO?.readOutputSpectrum?.(sampleBands);
+    if(spectrum){
+     const values=Array.from(sampleBands,v=>Number.isFinite(v)?clamp(v,0,1):0);
+     energy=clamp(Math.sqrt(values.reduce((sum,v)=>sum+v*v,0)/values.length),0,1);
+     peak=values[0];
+    }
+   }catch{}}
+   const state=phase||(playing?'music':'idle');
+   const voice=phase==='speaking'?.82:phase==='listening'?.72:phase==='thinking'?.56:0;
+   const packet={type:'sample',sourceId,serial:++serial,state,voice,music:state==='music'?energy:0,peak:state==='music'?peak:0,playing,spectrum};
+   for(const id of subscribers.keys())channel.postMessage({...packet,to:id});
+  }
+  channel.onmessage=e=>{
+   const m=e.data;if(!m||typeof m.id!=='string'||m.id.length>120)return;
+   if(m.type==='hello'){subscribers.set(m.id,performance.now()+12000);if(!timer)timer=setInterval(send,100);send();}
+   else if(m.type==='bye'){subscribers.delete(m.id);if(!subscribers.size&&timer){clearInterval(timer);timer=0;}}
+  };
+  document.addEventListener('seyveo:assistant-presence',()=>{if(subscribers.size)send()});
+  document.addEventListener('seyveo:music-state',()=>{if(subscribers.size)send()});
+  window.addEventListener('pagehide',()=>{if(timer)clearInterval(timer);timer=0;subscribers.clear()});
+ })();
+
 function visible(el){if(!el.isConnected||!el.getClientRects().length)return false;const b=el.getBoundingClientRect();return b.width>0&&b.height>0&&b.bottom>0&&b.right>0&&b.top<innerHeight&&b.left<innerWidth&&getComputedStyle(el).visibility!=='hidden'}
 function mount(parent,kind){
  if(!parent||parent.querySelector(':scope > canvas[data-seyveo-signature]'))return;
