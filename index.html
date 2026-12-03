@@ -19756,13 +19756,15 @@ html.sv-studio-foreground #sayviMusicPage .sv-music-scene-palette{visibility:hid
 /* Preserve ordinary greeting typography from the retired cinema stylesheet. */
 html:root body #homePage #stage > .message > #headline{font-weight:550!important}
 
-canvas[data-seyveo-signature]{display:block!important;pointer-events:none!important;aspect-ratio:1;object-fit:contain;filter:none!important;animation:none!important;opacity:1!important;visibility:visible!important}
+canvas[data-seyveo-signature]{display:block!important;pointer-events:none!important;aspect-ratio:1;object-fit:contain;filter:none!important;animation:none!important;opacity:1!important;visibility:inherit!important}
 html:root body #orb{isolation:isolate}
 html:root body #orb > :is(#plasmaVisual,#orbMist,#orbLogoMist,#signal,#svHomeMatter,#svHomeRadioFog){display:none!important}
 html:root body #orb::before,html:root body #orb::after{content:none!important}
 html:root body #orb > canvas[data-seyveo-signature]{position:absolute!important;inset:0!important;margin:auto!important;width:81.3%!important;height:81.3%!important;transform:none!important;z-index:2}
 html:root body #assistantButton > :is(svg.button-art,.sv-sayvi-mini-copy){display:none!important}
 html:root body #assistantButton > canvas[data-seyveo-signature]{position:absolute!important;left:50%!important;top:50%!important;width:min(42.7px,100%)!important;height:min(42.7px,100%)!important;transform:translate(-50%,-50%)!important;z-index:3}
+/* Music navigation has its own four tabs; a hidden assistant cannot expose a visible child. */
+html:root body footer.dock.sv-music-navigation-only #assistantButton > canvas[data-seyveo-signature]{display:none!important;visibility:hidden!important}
 html:root body #sayviMusicPage :is(.sv-now-fallback,.sv-music-scene) .sv-music-scene-wave,html:root body #svLiquidSoundCanvas,html:root body #svLiquidSoundToggle{display:none!important}
 html:root body #sayviMusicPage .sv-now-fallback > canvas[data-seyveo-signature]{position:absolute!important;left:50%!important;top:48%!important;width:77.5%!important;height:auto!important;transform:translate(-50%,-50%)!important;z-index:1}
 html:root body #sayviMusicPage .sv-music-scene > canvas[data-seyveo-signature]{position:absolute!important;left:80%!important;top:37%!important;width:34%!important;max-width:180px;height:auto!important;transform:translate(-50%,-50%)!important;z-index:1}
