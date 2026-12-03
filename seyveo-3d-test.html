@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SEYVEO · Signature 3D R28</title>
+<title>SEYVEO · Signature 3D R29</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f0f8f6;background:#142e33}
 body{min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#244e57 0%,#102d37 55%,#061820 100%);overflow-x:hidden}
@@ -19,7 +19,7 @@ button:active{transform:scale(.96)}button[aria-pressed=true]{background:#e5fff32
 footer{font-size:10px;letter-spacing:.14em;color:#b7d4d0;text-align:center}
 </style>
 </head>
-<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R28</span></header>
+<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R29</span></header>
 <div id="stage" aria-label="Трёхмерная Сэйви"></div><div id="status" role="status">Загрузка 3D-движка…</div>
 <nav><button id="breath" disabled>Дыхание</button><button id="rotate" disabled aria-pressed="false">Показать объём</button><button id="reset" disabled>Сброс</button></nav>
 <footer>THE INTELLIGENCE OF SOUND</footer></main>
@@ -35,7 +35,7 @@ try {
  const segments=mobile?42:64,rowStep=mobile?4:3;
  const sphereX=611,sphereY=630,rx=394,ry=402;
  const topY=sphereY-ry,bottomY=sphereY+ry;
- // R28: reference-traced cubic Bezier seams, using the same normalized
+ // R29: reference-traced cubic Bezier seams, using the same normalized
  // disk for all three pieces. Circle departures have matching tangents.
  const refX=618,refY=595,refR=490,refTop=105,refBottom=1085;
  const leftArc=y=>refX-Math.sqrt(Math.max(0,refR*refR-(y-refY)*(y-refY)));
@@ -88,17 +88,16 @@ try {
   const b=seamAt(curves[1],y)-window*(23*bell(550,57)+7*bell(620,72));
   const lowerWindow=ease((y-680)/70)*ease((1085-y)/50);
   const c=y<=startJ?lo:seamAt(curves[2],y)+lowerWindow*(-7*bell(825,68)+7*bell(958,45));
-  // Lower platinum: a gentle local correction from the normalized
-  // reference comparison. Fade to zero before the rounded cap begins,
-  // preserving its existing tangent and curvature.
+  // Restore fullness of the lower platinum petal after R29 narrowed
+  // its middle too much. A C2 fade preserves the original cap join.
   const petalWindow=ease((y-710)/65)*ease((990-y)/65);
-  const d=y<=startP?lo:seamAt(curves[3],y)-petalWindow*(21*bell(895,65)+5*bell(790,65));
+  const d=y<=startP?lo:seamAt(curves[3],y)+petalWindow*(16*bell(850,85)+8*bell(900,70));
   return [lo,d,c,b,a,hi];
  }
  // Validate actual cubic profiles before generating the meshes.
  for(let i=0;i<=2048;i++){
   const y=refTop+(refBottom-refTop)*i/2048,v=referenceBounds(y);
-  if(v.some((x,j)=>!Number.isFinite(x)||(j&&x<v[j-1]-.0001)))throw Error('Пересечение контуров R28');
+  if(v.some((x,j)=>!Number.isFinite(x)||(j&&x<v[j-1]-.0001)))throw Error('Пересечение контуров R29');
  }
  // All five visible regions use the same latitude stations, including
  // the exact two tangential circle departures. No mismatched edge samples.
@@ -284,8 +283,8 @@ try {
  renderer.debug.checkShaderErrors=true;
  renderer.debug.onShaderError=(gl,program,vertex,fragment)=>{
   shaderFailed=true;
-  console.error('SEYVEO R28 shader:',gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment));
-  status.textContent='R28 · Ошибка шейдера WebGL';
+  console.error('SEYVEO R29 shader:',gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment));
+  status.textContent='R29 · Ошибка шейдера WebGL';
  };
  renderer.setClearColor(0x000000,0);renderer.outputColorSpace=T.SRGBColorSpace;
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
@@ -396,7 +395,7 @@ try {
      'totalEmissiveRadiance+=vec3(.025,.43,.36)*svEdgeV*svRimLight;');
    };
   }
-  material.customProgramCacheKey=()=> 'signature-r28-glow-'+strength+'-'+isJade;
+  material.customProgramCacheKey=()=> 'signature-r29-glow-'+strength+'-'+isJade;
  }
  internalGlow(glass,.72);internalGlow(jade,.62,true);
  // A separate thin spherical optical surface. Fresnel response and soft
@@ -447,7 +446,7 @@ try {
  });
  const outer=new T.Mesh(new T.SphereGeometry(1.038,mobile?96:160,mobile?64:96),outerMaterial);
  outer.name='Signature optical glass shell';outer.renderOrder=10;group.add(outer);
- // R28: the recessed inner ball alone leaves an uncovered crescent
+ // R29: the recessed inner ball alone leaves an uncovered crescent
  // where jade and platinum separate at the equator. Fill ONLY the two
  // actual glass channels with curved optical surfaces. They meet the
  // same contour boundaries as the solid pieces, with no front overlap.
@@ -520,7 +519,7 @@ try {
    if(fps<42){slow++;fast=0}else if(fps>56){fast++;slow=0}else{slow=fast=0}
    if(slow>=3&&scale>.66){scale=Math.max(.65,scale-.15);resize();slow=0}
    if(fast>=8&&scale<1){scale=Math.min(1,scale+.1);resize();fast=0}
-   status.textContent='R28 · WebGL · '+Math.round(fps)+' FPS · '+renderer.domElement.width+' px · SDR';
+   status.textContent='R29 · WebGL · '+Math.round(fps)+' FPS · '+renderer.domElement.width+' px · SDR';
    lastStatus=t;
   }
  }
