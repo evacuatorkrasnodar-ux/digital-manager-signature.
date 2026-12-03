@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SEYVEO · Signature 3D R161</title>
+<title>SEYVEO · Signature 3D R162</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f0f8f6;background:#142e33}
 body{min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#244e57 0%,#102d37 55%,#061820 100%);overflow-x:hidden}
@@ -38,7 +38,7 @@ html.signature-embed main>*:not(#stage){display:none!important}
 html.signature-embed #stage{width:100vw;height:100vh;aspect-ratio:1;min-height:0;min-width:0}
 </style>
 </head>
-<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R161</span></header>
+<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R162</span></header>
 <div id="stage" aria-label="Трёхмерная Сэйви"></div><div id="status" role="status">Загрузка 3D-движка…</div>
 <nav><button id="breath" disabled>Дыхание</button><button id="listenDemo" disabled aria-pressed="false">Слушает · тест</button><button id="thinkDemo" disabled aria-pressed="false">Думает · тест</button><button id="voiceDemo" disabled aria-pressed="false" title="Демонстрация речи Сэйви без микрофона">Говорит · тест</button><button id="musicDemo" disabled aria-pressed="false" title="Демонстрация музыкального света без аудио">Музыка · авто · тест</button><button id="rotate" disabled aria-pressed="false">Показать объём</button><button id="reset" disabled>Сброс</button><button id="quality" disabled aria-pressed="false" title="Высокое разрешение, сглаживание цветовых градиентов и диагностика SDR-вывода">4K Deep Color</button><button id="hdrCheck" aria-pressed="false">HDR · проверка</button><button id="hdrModel" disabled aria-pressed="false">HDR Сэйви · тест</button><button id="background" aria-pressed="false">Белый фон</button><button id="studioLight" disabled aria-pressed="true" title="Сравнить освещение на одной модели без изменения материала">Свет · студийный</button><button id="studioUltra" disabled aria-pressed="false" title="Сравнить более мягкое объёмное освещение и контактные тени без изменения модели">Studio Ultra</button><button id="ultraAA" disabled aria-pressed="false" title="Аналитическое сглаживание внешней окружности в покое; материал без изменений">AA · Ultra</button><button id="capturePNG" disabled title="Сохранить исходный SDR-рендер без сжатия WebP и без изменения размера">PNG · оригинал</button></nav>
 <section id="lightLab" aria-label="Лаборатория фирменного света">
@@ -525,14 +525,20 @@ try {
  // image, mesh, normal maps, main MSAA and stationary HDR/PNG unchanged.
  const originalBufferSize=renderer.getDrawingBufferSize;
  let opticalPassScale=1;
+ const opticalReferencePixels={value:0};
  function renderMotionScene(){
   if(T.REVISION!=='160'){renderer.render(scene,camera);return;}
   opticalPassScale=.5;
+  // Match the resting optical footprint in normalized image coordinates.
+  // The secondary transmission texture may be smaller, but its frosted
+  // contact shadow must not become broader merely because motion began.
+  const restingPixels=qualityPixels(Math.max(1,Math.round(stageWidth)),stageDpr,mobile,gpuLimit,qualityMode,1,false);
+  opticalReferencePixels.value=renderer.capabilities.isWebGL2?restingPixels:2**Math.floor(Math.log2(restingPixels));
   renderer.getDrawingBufferSize=function(target){
    originalBufferSize.call(renderer,target);
    return target.set(Math.max(1,Math.floor(target.x*opticalPassScale)),Math.max(1,Math.floor(target.y*opticalPassScale)));
   };
-  try{renderer.render(scene,camera);}finally{renderer.getDrawingBufferSize=originalBufferSize;opticalPassScale=1;}
+  try{renderer.render(scene,camera);}finally{renderer.getDrawingBufferSize=originalBufferSize;opticalPassScale=1;opticalReferencePixels.value=0;}
  }
  let shaderFailed=false;
  renderer.debug.checkShaderErrors=true;
@@ -684,6 +690,23 @@ try {
  const originalGlassCompile=glass.onBeforeCompile;
  glass.onBeforeCompile=shader=>{
   originalGlassCompile(shader);
+  // Three r160 chooses its transmission mip level as log2(textureWidth)
+  // times roughness. In normalized coordinates that changes the apparent
+  // blur radius whenever the optical target changes size. Compensate only
+  // in the motion path; the approved resting shader remains identical.
+  shader.uniforms.svOpticalReferencePixels=opticalReferencePixels;
+  const transmissionChunk=T.ShaderChunk.transmission_pars_fragment;
+  const originalLod='float lod = log2( transmissionSamplerSize.x ) * applyIorToRoughness( roughness, ior );';
+  if(T.REVISION==='160'&&transmissionChunk.includes(originalLod)){
+   const correctedLod=`float lod = log2( transmissionSamplerSize.x ) * applyIorToRoughness( roughness, ior );
+    if(svOpticalReferencePixels>0.0){
+     float logActual=log2(max(1.0,transmissionSamplerSize.x));
+     float logRef=log2(max(1.0,svOpticalReferencePixels));
+     float opticalRoughness=applyIorToRoughness(roughness,ior);
+     lod=clamp(logActual-logRef*(1.0-opticalRoughness),0.0,max(0.0,floor(logActual)-1.0));
+    }`;
+   shader.fragmentShader='uniform float svOpticalReferencePixels;\n'+shader.fragmentShader.replace('#include <transmission_pars_fragment>',transmissionChunk.replace(originalLod,correctedLod));
+  }
   shader.vertexShader='attribute float svFrostDepth;\nattribute float svContact;\nattribute float svFlowPath;\nattribute float svFlowAcross;\nvarying float svFlowAcrossV;\nvarying float svContactV;\nvarying float svFrostV;\nvarying float svFlowPathV;\n'+shader.vertexShader;
   shader.vertexShader=shader.vertexShader.replace('svLocal=position;','svLocal=position;\nsvFrostV=svFrostDepth;\nsvContactV=svContact;\nsvFlowPathV=svFlowPath;\nsvFlowAcrossV=svFlowAcross;');
   shader.uniforms.svStudioUltra=studioUltraAmount;
@@ -824,7 +847,7 @@ try {
    // Internal optical transmission must not expose the CSS page behind the sphere.
    gl_FragColor.a=1.0;`);
  };
- glass.customProgramCacheKey=()=> 'signature-r155-velvet-satin';
+ glass.customProgramCacheKey=()=> 'signature-r162-stable-optical-footprint';
  // Cosmic Velvet: independent broad pearl lobes, soft jade pigment.
  // Object-space diffuse shading follows the curved moving material.
  // No metallic reflection, noise texture, external halo or new geometry.
@@ -1961,7 +1984,7 @@ try {
  function updateStatus(t){
   const actual=renderer.domElement.width,basePixels=fastShown&&fastCache?fastCache.basePixels:actual,modeLabel=qualityMode==='4k'?(basePixels>=3840?'4K Deep Color':'Deep Color · адаптация'):(moving?'Signature · движение':'Signature · Ultra');
   const motionLabel=heldFrame?'пауза формы · кадр сохранён':moving?((geometryMoving?'движение':'свет')+' · '+(fps>0?Math.round(fps)+' FPS':'замер FPS…')):('покой · цикл остановлен'+(lastMotionFPS?' · движение '+lastMotionFPS+' FPS':''));
-  status.textContent='R161 · '+modeLabel+' · '+motionLabel+' · '+actual+' × '+renderer.domElement.height+(geometryMoving&&T.REVISION==='160'?' · оптика ½':'')+' · '+(hdrVisible?hdrNote:'SDR · буфер '+colorOutputLabel(colorBits)+' · '+fragmentPrecision+(velvetMaterials[0].dithering?' · антибандинг':'')+(hdrWanted&&moving?' · HDR после движения':hdrNote?' · '+hdrNote:'')+(aaVisible?' · AA Ultra · экран '+aaDisplayCanvas.width+'²':aaEnabled&&moving&&!fastShown?' · AA Ultra в покое':aaEnabled&&hdrWanted?' · AA Ultra только SDR':aaNote));
+  status.textContent='R162 · '+modeLabel+' · '+motionLabel+' · '+actual+' × '+renderer.domElement.height+(geometryMoving&&T.REVISION==='160'?' · оптика ½':'')+' · '+(hdrVisible?hdrNote:'SDR · буфер '+colorOutputLabel(colorBits)+' · '+fragmentPrecision+(velvetMaterials[0].dithering?' · антибандинг':'')+(hdrWanted&&moving?' · HDR после движения':hdrNote?' · '+hdrNote:'')+(aaVisible?' · AA Ultra · экран '+aaDisplayCanvas.width+'²':aaEnabled&&moving&&!fastShown?' · AA Ultra в покое':aaEnabled&&hdrWanted?' · AA Ultra только SDR':aaNote));
   if(fastShown&&fastCache)status.textContent+=' · кэш '+fastCache.basePixels+'² · свет '+fastCache.screen+'²'+(aaEnabled?' · AA Ultra · кэш':'');
   else if(fastNote)status.textContent+=fastNote;
   status.textContent+=' · '+(studioUltraEnabled?'Studio Ultra':studioEnabled?'Studio':'Исходный свет');
