@@ -188,7 +188,8 @@ function setDockProgress(dock,ratio){
  // One clock and one easing curve for both the pearl shell and the miniature.
  // Give the shell a tiny lead, then reveal the existing canvas in its slot.
  const open=clamp((ratio-.75)/.25,0,1);
- const alpha=clamp((open-.035)/.965,0,1);
+ const reveal=clamp((open-.20)/.80,0,1);
+ const alpha=reveal*reveal*(3-2*reveal);
  dock.style.setProperty('--sv-r162-dock-ratio',String(ratio));
  dock.style.setProperty('--sv-r162-dock-reveal',String(alpha));
 }
