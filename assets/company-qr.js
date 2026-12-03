@@ -2361,18 +2361,22 @@ function update(){
 }
 const mini=$('seyveoCompanyMiniQr'),miniCode=$('seyveoCompanyMiniQrCode'),miniLabel=$('seyveoCompanyMiniQrLabel');
 function canShare(r){return !!(String(r.name||'').trim()&&(String(r.phone||'').trim()||String(r.email||'').trim()||safeWebsite(r.website)))}
+let lastMiniPayload=null;
 function renderMini(){
  if(!mini||!miniCode)return;
- const r=record(),ready=canShare(r);
+ const r=record(),ready=canShare(r),payload=ready?cardText(r):'';
+ // A repeated company event must not recompute the identical QR matrix.
+ if(lastMiniPayload===payload&&miniCode.firstElementChild)return;
  mini.dataset.ready=String(ready);
  mini.setAttribute('aria-label',ready?'Открыть большую QR-визитку':'Создать визитку: добавьте название и контакты компании');
  if(miniLabel)miniLabel.textContent=ready?'QR-визитка':'Создать визитку';
  miniCode.replaceChildren();
  if(!ready){
+  lastMiniPayload=payload;
   miniCode.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM5.5 5.5h2M16.5 5.5h2M5.5 16.5h2M14 14h3v3h-3zM19 14h2v7h-5v-2"/></svg>';
   return;
  }
- try{drawQr(miniCode,cardText(r),66)}catch{miniCode.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM19 14h2v7h-5v-2"/></svg>'}
+ try{drawQr(miniCode,payload,66);lastMiniPayload=payload}catch{miniCode.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM19 14h2v7h-5v-2"/></svg>'}
 }
 window.addEventListener('seyveo:company-changed',renderMini);
 window.addEventListener('storage',e=>{if(e.key===KEY||e.key==='seyveo-company-passport-demo-v1')renderMini()});
