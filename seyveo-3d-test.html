@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SEYVEO · Signature 3D R155</title>
+<title>SEYVEO · Signature 3D R156</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f0f8f6;background:#142e33}
 body{min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#244e57 0%,#102d37 55%,#061820 100%);overflow-x:hidden}
@@ -38,7 +38,7 @@ html.signature-embed main>*:not(#stage){display:none!important}
 html.signature-embed #stage{width:100vw;height:100vh;aspect-ratio:1;min-height:0;min-width:0}
 </style>
 </head>
-<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R155</span></header>
+<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R156</span></header>
 <div id="stage" aria-label="Трёхмерная Сэйви"></div><div id="status" role="status">Загрузка 3D-движка…</div>
 <nav><button id="breath" disabled>Дыхание</button><button id="listenDemo" disabled aria-pressed="false">Слушает · тест</button><button id="thinkDemo" disabled aria-pressed="false">Думает · тест</button><button id="voiceDemo" disabled aria-pressed="false" title="Демонстрация речи Сэйви без микрофона">Говорит · тест</button><button id="musicDemo" disabled aria-pressed="false" title="Демонстрация музыкального света без аудио">Музыка · авто · тест</button><button id="rotate" disabled aria-pressed="false">Показать объём</button><button id="reset" disabled>Сброс</button><button id="quality" disabled aria-pressed="false" title="Высокое разрешение, сглаживание цветовых градиентов и диагностика SDR-вывода">4K Deep Color</button><button id="hdrCheck" aria-pressed="false">HDR · проверка</button><button id="hdrModel" disabled aria-pressed="false">HDR Сэйви · тест</button><button id="background" aria-pressed="false">Белый фон</button><button id="studioLight" disabled aria-pressed="true" title="Сравнить освещение на одной модели без изменения материала">Свет · студийный</button><button id="studioUltra" disabled aria-pressed="false" title="Сравнить более мягкое объёмное освещение и контактные тени без изменения модели">Studio Ultra</button><button id="ultraAA" disabled aria-pressed="false" title="Аналитическое сглаживание внешней окружности в покое; материал без изменений">AA · Ultra</button><button id="capturePNG" disabled title="Сохранить исходный SDR-рендер без сжатия WebP и без изменения размера">PNG · оригинал</button></nav>
 <section id="lightLab" aria-label="Лаборатория фирменного света">
@@ -501,6 +501,21 @@ try {
   geometry.computeBoundingSphere();return geometry;
  }
  const renderer=new T.WebGLRenderer({antialias:true,alpha:true,precision:'highp',powerPreference:'high-performance'});
+ // Three r160 renders a full-size, 4x MSAA transmission buffer before the
+ // main image. The frosted glass samples that buffer through a broad blur.
+ // Reduce ONLY that secondary buffer during geometry motion. Keep the final
+ // image, mesh, normal maps, main MSAA and stationary HDR/PNG unchanged.
+ const originalBufferSize=renderer.getDrawingBufferSize;
+ let opticalPassScale=1;
+ function renderMotionScene(){
+  if(T.REVISION!=='160'){renderer.render(scene,camera);return;}
+  opticalPassScale=.5;
+  renderer.getDrawingBufferSize=function(target){
+   originalBufferSize.call(renderer,target);
+   return target.multiplyScalar(opticalPassScale).floor().max(new T.Vector2(1,1));
+  };
+  try{renderer.render(scene,camera);}finally{renderer.getDrawingBufferSize=originalBufferSize;opticalPassScale=1;}
+ }
  let shaderFailed=false;
  renderer.debug.checkShaderErrors=true;
  renderer.debug.onShaderError=(gl,program,vertex,fragment)=>{
@@ -1885,7 +1900,7 @@ try {
  function updateStatus(t){
   const actual=renderer.domElement.width,basePixels=fastShown&&fastCache?fastCache.full:actual,modeLabel=qualityMode==='4k'?(basePixels>=3840?'4K Deep Color':'Deep Color · адаптация'):(moving?'Signature · движение':'Signature · Ultra');
   const motionLabel=moving?((geometryMoving?'движение':'свет')+' · '+(fps>0?Math.round(fps)+' FPS':'замер FPS…')):('покой · цикл остановлен'+(lastMotionFPS?' · движение '+lastMotionFPS+' FPS':''));
-  status.textContent='R155 · '+modeLabel+' · '+motionLabel+' · '+actual+' × '+renderer.domElement.height+' · '+(hdrVisible?hdrNote:'SDR · буфер '+colorOutputLabel(colorBits)+' · '+fragmentPrecision+(velvetMaterials[0].dithering?' · антибандинг':'')+(hdrWanted&&moving?' · HDR после движения':hdrNote?' · '+hdrNote:'')+(aaVisible?' · AA Ultra · экран '+aaDisplayCanvas.width+'²':aaEnabled&&moving&&!fastShown?' · AA Ultra в покое':aaEnabled&&hdrWanted?' · AA Ultra только SDR':aaNote));
+  status.textContent='R156 · '+modeLabel+' · '+motionLabel+' · '+actual+' × '+renderer.domElement.height+(geometryMoving&&T.REVISION==='160'?' · оптика ½':'')+' · '+(hdrVisible?hdrNote:'SDR · буфер '+colorOutputLabel(colorBits)+' · '+fragmentPrecision+(velvetMaterials[0].dithering?' · антибандинг':'')+(hdrWanted&&moving?' · HDR после движения':hdrNote?' · '+hdrNote:'')+(aaVisible?' · AA Ultra · экран '+aaDisplayCanvas.width+'²':aaEnabled&&moving&&!fastShown?' · AA Ultra в покое':aaEnabled&&hdrWanted?' · AA Ultra только SDR':aaNote));
   if(fastShown&&fastCache)status.textContent+=' · кэш '+fastCache.full+'² · свет '+fastCache.screen+'²'+(aaEnabled?' · AA Ultra · кэш':'');
   else if(fastNote)status.textContent+=fastNote;
   status.textContent+=' · '+(studioUltraEnabled?'Studio Ultra':studioEnabled?'Studio':'Исходный свет');
@@ -1895,8 +1910,10 @@ try {
   frameRequest=0;
   if(shaderFailed||sharedSuspended||document.hidden){last=0;lastMotionFrame=0;nextFrameAt=0;return;}
   // Cap the real render cadence, including on 120/144 Hz displays.
-  if(last&&t+1<nextFrameAt){wake();return;}
-  nextFrameAt=last&&nextFrameAt?Math.max(t,nextFrameAt+framePeriod):t+framePeriod;
+  // Maintain the refresh phase even if a frame was late; never shift the
+  // entire cadence forward on jitter (which can turn 60 Hz into 30 Hz).
+  if(last&&t+2<nextFrameAt){wake();return;}
+  nextFrameAt=last&&nextFrameAt?nextFrameAt+framePeriod*Math.max(1,Math.floor((t+2-nextFrameAt)/framePeriod)+1):t+framePeriod;
   const dt=last?Math.min(100,t-last):16.7;last=t;
   let amount=0;
   if(breathStart>=0){const u=(t-breathStart)/8500;if(u>=1)breathStart=-1;else{const p=clamp(Math.min(u,1-u)/.44,0,1);amount=p*p*(3-2*p);}}
@@ -1948,7 +1965,8 @@ try {
    fastShown=false;
    const didFast=useFast&&renderFastLight();
    if(!didFast){
-    renderer.render(scene,camera);framesRendered++;
+    if(geometryMoving)renderMotionScene();else renderer.render(scene,camera);
+    framesRendered++;
     if(shaderFailed)return;
     if(!moving&&hdrWanted&&hdrState)presentHDRModel();
     else if(!moving&&!hdrWanted&&aaEnabled)presentUltraAA();
