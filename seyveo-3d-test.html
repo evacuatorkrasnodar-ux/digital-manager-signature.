@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SEYVEO · Signature 3D R18</title>
+<title>SEYVEO · Signature 3D R19</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f0f8f6;background:#142e33}
 body{min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#244e57 0%,#102d37 55%,#061820 100%);overflow-x:hidden}
@@ -19,7 +19,7 @@ button:active{transform:scale(.96)}button[aria-pressed=true]{background:#e5fff32
 footer{font-size:10px;letter-spacing:.14em;color:#b7d4d0;text-align:center}
 </style>
 </head>
-<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R18</span></header>
+<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R19</span></header>
 <div id="stage" aria-label="Трёхмерная Сэйви"></div><div id="status" role="status">Загрузка 3D-движка…</div>
 <nav><button id="breath" disabled>Дыхание</button><button id="rotate" disabled aria-pressed="false">Показать объём</button><button id="reset" disabled>Сброс</button></nav>
 <footer>THE INTELLIGENCE OF SOUND</footer></main>
@@ -35,7 +35,7 @@ try {
  const segments=mobile?42:64,rowStep=mobile?4:3;
  const sphereX=611,sphereY=630,rx=394,ry=402;
  const topY=sphereY-ry,bottomY=sphereY+ry;
- // R18: reference-traced cubic Bezier seams, using the same normalized
+ // R19: reference-traced cubic Bezier seams, using the same normalized
  // disk for all three pieces. Circle departures have matching tangents.
  const refX=618,refY=595,refR=490,refTop=105,refBottom=1085;
  const leftArc=y=>refX-Math.sqrt(Math.max(0,refR*refR-(y-refY)*(y-refY)));
@@ -64,20 +64,35 @@ try {
  // Validate actual cubic profiles before generating the meshes.
  for(let i=0;i<=2048;i++){
   const y=refTop+(refBottom-refTop)*i/2048,v=referenceBounds(y);
-  if(v.some((x,j)=>!Number.isFinite(x)||(j&&x<v[j-1]-.0001)))throw Error('Пересечение контуров R18');
+  if(v.some((x,j)=>!Number.isFinite(x)||(j&&x<v[j-1]-.0001)))throw Error('Пересечение контуров R19');
  }
+ // All five visible regions use the same latitude stations, including
+ // the exact two tangential circle departures. No mismatched edge samples.
+ const latitudeCount=mobile?220:300;
+ const commonY=[...Array.from({length:latitudeCount+1},(_,i)=>refTop+(refBottom-refTop)*(.5-.5*Math.cos(Math.PI*i/latitudeCount))),startJ,startP]
+  .sort((a,b)=>a-b).filter((y,i,arr)=>!i||y-arr[i-1]>1e-7);
  function sectionRows(part){
-  const first=part===2?startP:refTop,last=refBottom,count=Math.ceil((last-first)*ry/refR/rowStep),result=[];
-  for(let i=0;i<=count;i++){
-   const y=first+(last-first)*(.5-.5*Math.cos(Math.PI*i/count));
+  const first=part===2?startP:part===4?startJ:refTop,result=[];
+  for(const y of commonY){
+   if(y<first-1e-7)continue;
    const [lo,d,c,b,a,hi]=referenceBounds(y);
-   const l=part===0?c:part===1?a:lo,r=part===0?b:part===1?hi:d;
-   const map=x=>sphereX+(x-refX)*rx/refR;
-   const yy=sphereY+(y-refY)*ry/refR;
-   if(i===0||i===count){const mid=map((l+r)*.5);result.push({y:yy-215,l:mid,r:mid});}
-   else if(r-l>1e-5)result.push({y:yy-215,l:map(l),r:map(r)});
+   const l=part===0?c:part===1?a:part===2?lo:part===3?b:d;
+   const r=part===0?b:part===1?hi:part===2?d:part===3?a:c;
+   const map=x=>sphereX+(x-refX)*rx/refR,yy=sphereY+(y-refY)*ry/refR;
+   if(y===first||y===refBottom){const mid=map((l+r)*.5);result.push({y:yy-215,l:mid,r:mid});}
+   else if(r-l>1e-7)result.push({y:yy-215,l:map(l),r:map(r)});
   }
   return result;
+ }
+ // Equal angular spacing on each spherical latitude, rather than
+ // equal projected x increments. This removes long skinny rim facets.
+ function angularX(row,t){
+  if(t===0)return row.l;if(t===1)return row.r;
+  const yn=(row.y+215-sphereY)/ry,span=rx*Math.sqrt(Math.max(0,1-yn*yn));
+  if(span<1e-9)return sphereX;
+  const a=Math.asin(clamp((row.l-sphereX)/span,-1,1)),b=Math.asin(clamp((row.r-sphereX)/span,-1,1));
+  const u=.72*t+.28*(.5-.5*Math.cos(Math.PI*t));
+  return sphereX+span*Math.sin(a+(b-a)*u);
  }
  function morph(p,part,amount){
   if(!part||!amount)return p;
@@ -110,7 +125,7 @@ try {
    const a=rows[i],count=i===0||i===H-1?1:segments+1,ids=[];
    for(let j=0;j<count;j++){
     ids.push(base.length);
-    base.push([a.l+(a.r-a.l)*j/Math.max(1,count-1),a.y+215]);
+    base.push([angularX(a,count===1?.5:j/(count-1)),a.y+215]);
    }
    rowIndices.push(ids);
   }
@@ -138,17 +153,32 @@ try {
    const v=edges.get(key)||[0,0];v[0]++;v[1]+=a<b?1:-1;edges.set(key,v);
   }
   if([...edges.values()].some(e=>e[0]!==2||e[1]!==0))throw Error('Незамкнутая геометрия детали '+part);
+  // Rounded shoulders are part of the actual face. Their projected
+  // contours are fixed; only the depth changes. The side walls remain
+  // inside the footprint, with no outward bulge into neighboring parts.
+  const shoulderDepth=new Float32Array(N);
+  for(let i=1;i<H-1;i++){
+   const row=rows[i],prev=rows[i-1],next=rows[i+1],dy=Math.max(.000001,next.y-prev.y);
+   const ls=Math.hypot(1,(next.l-prev.l)/dy),rs=Math.hypot(1,(next.r-prev.r)/dy);
+   for(const k of rowIndices[i]){
+    const p=base[k],dist=Math.max(0,Math.min((p[0]-row.l)/ls,(row.r-p[0])/rs));
+    shoulderDepth[k]=.011*(1-smooth(dist/9));
+   }
+  }
   function positions(amount){
-   const points=base.map(p=>morph(p,part,amount)),out=[];
-   for(const p of points)out.push(...projected(p,1));
-   for(const p of points)out.push(...projected(p,.932));
+   const points=base.map(p=>morph(p,part,amount)),out=[],front=[],back=[];
+   for(let k=0;k<N;k++){
+    const p=points[k],f=projected(p,1),b=projected(p,.932);
+    // Fade the shoulder into the spherical rim and the pointed ends.
+    f[2]-=shoulderDepth[k]*smooth(f[2]/.25);
+    front.push(f);back.push(b);out.push(...f);
+   }
+   for(const p of back)out.push(...p);
    for(let step=1;step<steps;step++){
-    const t=step/steps,radius=1-.068*smooth(t);
-    const offset=.0065*Math.sin(Math.PI*t);
+    const t=step/steps;
     for(let j=0;j<L;j++){
-     const p=points[ring[j]],a=points[ring[(j+L-2)%L]],b=points[ring[(j+2)%L]];
-     const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1;
-     out.push(...projected(p,radius,offset,dy/len,-dx/len));
+     const k=ring[j],f=front[k],b=back[k];
+     out.push(f[0]+(b[0]-f[0])*t,f[1]+(b[1]-f[1])*t,f[2]+(b[2]-f[2])*t);
     }
    }
    return new Float32Array(out);
@@ -164,7 +194,7 @@ try {
     const distance=Math.min(i,H-1-i,j,ids.length-1-j);
     // Keep spherical normals on the perimeter and smooth the shoulder
     // of interior cuts without allowing the poles to acquire a crease.
-    const w=Math.max(rim,.66+.34*smooth(distance/3));
+    const w=Math.max(rim,.32+.68*smooth(distance/4));
     const x=normal.getX(k)*(1-w)+px/len*w,y=normal.getY(k)*(1-w)+py/len*w,z=normal.getZ(k)*(1-w)+pz/len*w;
     const q=Math.hypot(x,y,z)||1;normal.setXYZ(k,x/q,y/q,z/q);
    }
@@ -202,8 +232,8 @@ try {
  renderer.debug.checkShaderErrors=true;
  renderer.debug.onShaderError=(gl,program,vertex,fragment)=>{
   shaderFailed=true;
-  console.error('SEYVEO R18 shader:',gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment));
-  status.textContent='R18 · Ошибка шейдера WebGL';
+  console.error('SEYVEO R19 shader:',gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment));
+  status.textContent='R19 · Ошибка шейдера WebGL';
  };
  renderer.setClearColor(0x000000,0);renderer.outputColorSpace=T.SRGBColorSpace;
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
@@ -314,7 +344,7 @@ try {
      'totalEmissiveRadiance+=vec3(.025,.43,.36)*svEdgeV*svRimLight;');
    };
   }
-  material.customProgramCacheKey=()=> 'signature-r18-glow-'+strength+'-'+isJade;
+  material.customProgramCacheKey=()=> 'signature-r19-glow-'+strength+'-'+isJade;
  }
  internalGlow(glass,.72);internalGlow(jade,.62,true);
  // A separate thin spherical optical surface. Fresnel response and soft
@@ -365,25 +395,19 @@ try {
  });
  const outer=new T.Mesh(new T.SphereGeometry(1.021,mobile?80:128,mobile?48:80),outerMaterial);
  outer.name='Signature optical glass shell';outer.renderOrder=10;group.add(outer);
- // R18: the recessed inner ball alone leaves an uncovered crescent
+ // R19: the recessed inner ball alone leaves an uncovered crescent
  // where jade and platinum separate at the equator. Fill ONLY the two
  // actual glass channels with curved optical surfaces. They meet the
  // same contour boundaries as the solid pieces, with no front overlap.
  function channelGeometry(part){
-  const first=part===0?refTop:startJ, count=mobile?220:320,cols=mobile?28:40;
+  const cols=mobile?28:40,stations=sectionRows(part+3);
   const points=[],normals=[],indices=[],rows=[];
-  for(let i=0;i<=count;i++){
-   const y=first+(refBottom-first)*(.5-.5*Math.cos(Math.PI*i/count));
-   const [lo,d,c,b,a,hi]=referenceBounds(y);
-   const l=part===0?b:d,r=part===0?a:c;
-   const single=i===0||i===count||r-l<1e-6,ids=[];
-   if(single&&i!==0&&i!==count)continue;
+  for(let i=0;i<stations.length;i++){
+   const row=stations[i],single=i===0||i===stations.length-1,ids=[];
    for(let j=0;j<(single?1:cols+1);j++){
-    const q=single?.5:j/cols;
-    const px=(l+(r-l)*q-refX)/refR,py=(refY-y)/refR;
+    const x=angularX(row,single?.5:j/cols);
+    const px=(x-sphereX)/rx,py=(sphereY-row.y-215)/ry;
     const z=Math.sqrt(Math.max(0,1-px*px-py*py));
-    // Keep x/y fixed at the circular rim. Recess only along view depth,
-    // smoothly reducing the recess to zero at the spherical silhouette.
     const inset=.041*smooth(z/.24);
     ids.push(points.length/3);points.push(px,py,z-inset);
     normals.push(px,py,z);
@@ -440,7 +464,7 @@ try {
    if(fps<42){slow++;fast=0}else if(fps>56){fast++;slow=0}else{slow=fast=0}
    if(slow>=3&&scale>.66){scale=Math.max(.65,scale-.15);resize();slow=0}
    if(fast>=8&&scale<1){scale=Math.min(1,scale+.1);resize();fast=0}
-   status.textContent='R18 · WebGL · '+Math.round(fps)+' FPS · '+renderer.domElement.width+' px · SDR';
+   status.textContent='R19 · WebGL · '+Math.round(fps)+' FPS · '+renderer.domElement.width+' px · SDR';
    lastStatus=t;
   }
  }
