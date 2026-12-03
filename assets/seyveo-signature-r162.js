@@ -7,7 +7,7 @@ function presence(p){if(['listening','thinking','speaking'].includes(p)){voicePh
 
 const noop=()=>{};
 const ownScript=document.currentScript;
-const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=341-no-test-profiling',ownScript.src).href;
+const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=342-first-frame',ownScript.src).href;
 const isEmbeddedChat=window.parent!==window&&new URLSearchParams(location.search).get('embed')==='player';
 function qualityContext(c){return c.getContext('2d',{alpha:true});}
 function mount(parent,kind){
@@ -97,7 +97,7 @@ function visible(el){
  if(!el?.isConnected||!el.getClientRects().length)return false;
  const w=el.ownerDocument.defaultView,b=el.getBoundingClientRect();
  if(b.width<2||b.height<2||b.bottom<=0||b.right<=0||b.top>=w.innerHeight||b.left>=w.innerWidth)return false;
- for(let n=el;n;){if(n.hidden)return false;const c=w.getComputedStyle(n);if(c.display==='none'||c.visibility==='hidden'||Number(c.opacity)===0)return false;const root=n.getRootNode();n=n.parentElement||(root.host||null);}
+ for(let n=el;n;){if(n.hidden)return false;const c=w.getComputedStyle(n);if(c.display==='none'||c.visibility==='hidden'||(Number(c.opacity)===0&&!(n===el&&el.tagName==='CANVAS'&&!el.hasAttribute('data-signature-painted'))))return false;const root=n.getRootNode();n=n.parentElement||(root.host||null);}
  return true;
 }
 function getLab(){const d=document.getElementById('svSoundLabDialog');return d?.querySelector('#svSoundLabFrame')?.shadowRoot||null;}
@@ -112,7 +112,7 @@ function mountAll(){
  const root=getLab();if(root){
   if(!root.querySelector('style[data-signature-r162]')){
    const style=document.createElement('style');style.dataset.signatureR162='';
-   style.textContent='.sv-live-orb[data-signature-mounted]{position:relative!important;background:transparent!important;box-shadow:none!important;border:0!important;filter:none!important}.sv-live-orb[data-signature-mounted]::before,.sv-live-orb[data-signature-mounted]::after{content:none!important;display:none!important}.sv-live-orb>canvas[data-seyveo-signature]{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;display:block!important;pointer-events:none!important;object-fit:contain!important}';
+   style.textContent='.sv-live-orb[data-signature-mounted]{position:relative!important;background:transparent!important;box-shadow:none!important;border:0!important;filter:none!important}.sv-live-orb[data-signature-mounted]::before,.sv-live-orb[data-signature-mounted]::after{content:none!important;display:none!important}.sv-live-orb>canvas[data-seyveo-signature]{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;display:block!important;pointer-events:none!important;object-fit:contain!important} :host canvas#orb,:host .sv-live-orb>canvas[data-seyveo-signature]{transition:opacity .55s ease!important}:host canvas#orb:not([data-signature-painted]),:host .sv-live-orb>canvas[data-seyveo-signature]:not([data-signature-painted]){opacity:0!important}@media(prefers-reduced-motion:reduce){:host canvas#orb,:host .sv-live-orb>canvas[data-seyveo-signature]{transition:none!important}}';
    root.append(style);
   }
   for(const el of root.querySelectorAll('.sv-live-orb')){el.dataset.signatureMounted='1';mount(el,'lab-mini');}
@@ -401,7 +401,13 @@ function drawTarget(t,source,serial){
  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);g.imageSmoothingEnabled=source.width!==side||source.height!==side;g.imageSmoothingQuality='high';
  // Integer backing-pixel placement avoids a fractional second filter on rectangular targets.
  g.drawImage(source,x,y,side,side);
- c.dataset.signatureBuild='162-shared';c.dataset.signaturePainted='1';
+ if(!c.hasAttribute('data-signature-painted')){
+  // The actual native frame is already on the canvas. Resolve its initial
+  // opacity before revealing it, so there is no shadow-only or blank flash.
+  c.ownerDocument.defaultView.getComputedStyle(c).opacity;
+  c.dataset.signatureBuild='162-shared';c.dataset.signaturePainted='1';
+  if(c.dataset.seyveoSignature==='home'&&c.parentElement?.id==='orb')c.parentElement.dataset.signatureFrameReady='1';
+ }
  painted.set(c,{serial,w,h,side,x,y});
 }
 function redraw(){if(snapshot)for(const t of targets){const useLarge=t.side>=160&&snapshot.width<t.side&&largeSnapshot?.width>=t.side;drawTarget(t,useLarge?largeSnapshot:snapshot,useLarge?largeSerial:paintSerial);}}
