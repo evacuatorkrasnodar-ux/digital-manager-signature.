@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SEYVEO · Signature 3D R13</title>
+<title>SEYVEO · Signature 3D R14</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f0f8f6;background:#142e33}
 body{min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#244e57 0%,#102d37 55%,#061820 100%);overflow-x:hidden}
@@ -19,7 +19,7 @@ button:active{transform:scale(.96)}button[aria-pressed=true]{background:#e5fff32
 footer{font-size:10px;letter-spacing:.14em;color:#b7d4d0;text-align:center}
 </style>
 </head>
-<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R13</span></header>
+<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R14</span></header>
 <div id="stage" aria-label="Трёхмерная Сэйви"></div><div id="status" role="status">Загрузка 3D-движка…</div>
 <nav><button id="breath" disabled>Дыхание</button><button id="rotate" disabled aria-pressed="false">Показать объём</button><button id="reset" disabled>Сброс</button></nav>
 <footer>THE INTELLIGENCE OF SOUND</footer></main>
@@ -34,40 +34,48 @@ try {
  const mobile=matchMedia('(pointer:coarse)').matches;
  const segments=mobile?42:64,rowStep=mobile?4:3;
  const sphereX=611,sphereY=630,rx=394,ry=402;
- const topY=sphereY-ry,bottomY=sphereY+ry,leftY=sphereY;
- // Four independent smooth seam curves, sharing exact points on the
- // spherical boundary. Coordinates retain the approved S proportions.
+ const topY=sphereY-ry,bottomY=sphereY+ry;
+ // R14: reference-traced cubic Bezier seams, using the same normalized
+ // disk for all three pieces. Circle departures have matching tangents.
+ const refX=618,refY=595,refR=490,refTop=105,refBottom=1085;
+ const leftArc=y=>refX-Math.sqrt(Math.max(0,refR*refR-(y-refY)*(y-refY)));
+ const startJ=465,startP=570,jx=leftArc(startJ),px=leftArc(startP);
  const curves=[
- [[611,228],[576,248],[552,259],[514,285],[492,307],[470,341],[461,370],[460,402],[464,420],[476,445],[487,460],[508,480],[532,497],[567,515],[600,529],[702,565],[741,584],[764,598],[787,615],[819,646],[836,668],[855,701],[868,735],[876,788],[873,828],[861,871],[847,901],[818,943],[783,977],[753,998],[720,1015],[680,1027],[611,1032]],
- [[611,228],[571,231],[536,243],[502,259],[480,272],[451,292],[414,327],[390,358],[376,385],[368,410],[365,444],[372,479],[388,510],[406,533],[437,563],[455,577],[500,605],[541,625],[641,665],[685,686],[707,699],[734,718],[753,736],[769,755],[786,784],[794,807],[799,830],[799,865],[793,894],[779,927],[766,947],[751,965],[720,993],[690,1012],[655,1027],[611,1032]],
- [[217,630],[241,651],[259,674],[285,700],[323,728],[357,746],[405,763],[473,786],[557,810],[588,822],[620,838],[638,850],[665,874],[680,894],[691,916],[696,943],[695,958],[690,977],[679,996],[664,1012],[644,1025],[611,1032]],
- [[217,630],[226,654],[240,696],[258,730],[289,770],[321,801],[344,819],[392,849],[446,873],[486,886],[543,909],[572,925],[591,939],[608,955],[625,982],[629,1008],[622,1027],[611,1032]]
+ [[[618,105],[515,114],[424,213],[430,300]],[[430,300],[436,387],[533,422],[690,478]],[[690,478],[847,534],[962,650],[962,790]],[[962,790],[962,930],[817,1067],[618,1085]]],
+ [[[618,105],[470,116],[325,238],[327,343]],[[327,343],[329,448],[430,487],[600,554]],[[600,554],[770,621],[897,676],[897,820]],[[897,820],[897,964],[770,1061],[618,1085]]],
+ [[[jx,startJ],[jx+(startJ-refY)/(refX-jx)*40,505],[156,551],[200,600]],[[200,600],[244,649],[330,706],[480,750]],[[480,750],[630,794],[729,830],[726,930]],[[726,930],[723,1000],[665,1067],[618,1085]]],
+ [[[px,startP],[px+(startP-refY)/(refX-px)*40,610],[195,680],[270,726]],[[270,726],[345,772],[450,804],[546,850]],[[546,850],[642,896],[670,941],[648,1000]],[[648,1000],[635,1035],[618,1069],[618,1085]]]
  ];
- // Monotone cubic Hermite interpolation: no overshoot or raster stair steps.
- function spline(points){
-  const n=points.length,d=[],m=[];
-  for(let i=0;i<n-1;i++)d.push((points[i+1][0]-points[i][0])/(points[i+1][1]-points[i][1]));
-  m[0]=d[0];m[n-1]=d[n-2];
-  for(let i=1;i<n-1;i++)m[i]=d[i-1]*d[i]<=0?0:2*d[i-1]*d[i]/(d[i-1]+d[i]);
-  return y=>{
-   let i=0;while(i<n-2&&points[i+1][1]<y)i++;
-   const a=points[i],b=points[i+1],h=b[1]-a[1],t=clamp((y-a[1])/h,0,1),t2=t*t,t3=t2*t;
-   return (2*t3-3*t2+1)*a[0]+(t3-2*t2+t)*h*m[i]+(-2*t3+3*t2)*b[0]+(t3-t2)*h*m[i+1];
-  };
+ function cubic(a,b,c,d,t){const u=1-t;return u*u*u*a+3*u*u*t*b+3*u*t*t*c+t*t*t*d}
+ function seamAt(list,y){
+  if(y<=list[0][0][1])return list[0][0][0];
+  if(y>=refBottom)return refX;
+  const p=list.find(seg=>y<=seg[3][1])||list[list.length-1];
+  let lo=0,hi=1;
+  for(let i=0;i<32;i++){const m=(lo+hi)*.5;if(cubic(p[0][1],p[1][1],p[2][1],p[3][1],m)<y)lo=m;else hi=m}
+  return cubic(p[0][0],p[1][0],p[2][0],p[3][0],(lo+hi)*.5);
  }
- const seams=curves.map(spline);
+ function referenceBounds(y){
+  const lo=leftArc(y),hi=2*refX-lo;
+  const a=seamAt(curves[0],y),b=seamAt(curves[1],y);
+  const c=y<=startJ?lo:seamAt(curves[2],y),d=y<=startP?lo:seamAt(curves[3],y);
+  return [lo,d,c,b,a,hi];
+ }
+ // Validate actual cubic profiles before generating the meshes.
+ for(let i=0;i<=2048;i++){
+  const y=refTop+(refBottom-refTop)*i/2048,v=referenceBounds(y);
+  if(v.some((x,j)=>!Number.isFinite(x)||(j&&x<v[j-1]-.0001)))throw Error('Пересечение контуров R14');
+ }
  function sectionRows(part){
-  const first=part===2?leftY:topY,last=bottomY,count=Math.ceil((last-first)/rowStep),result=[];
+  const first=part===2?startP:refTop,last=refBottom,count=Math.ceil((last-first)*ry/refR/rowStep),result=[];
   for(let i=0;i<=count;i++){
-   // Cosine spacing concentrates vertices around the sharp tips.
    const y=first+(last-first)*(.5-.5*Math.cos(Math.PI*i/count));
-   const span=rx*Math.sqrt(Math.max(0,1-((y-sphereY)/ry)**2)),lo=sphereX-span,hi=sphereX+span;
-   const a=clamp(seams[0](y),lo,hi),b=clamp(seams[1](y),lo,a);
-   const c=y<=leftY?lo:clamp(seams[2](y),lo,b),d=y<=leftY?lo:clamp(seams[3](y),lo,c);
+   const [lo,d,c,b,a,hi]=referenceBounds(y);
    const l=part===0?c:part===1?a:lo,r=part===0?b:part===1?hi:d;
-   // A pole is a single shared vertex, not a row of nearly identical points.
-   if(i===0||i===count){const mid=(l+r)*.5;result.push({y:y-215,l:mid,r:mid});}
-   else if(r-l>1e-5)result.push({y:y-215,l,r});
+   const map=x=>sphereX+(x-refX)*rx/refR;
+   const yy=sphereY+(y-refY)*ry/refR;
+   if(i===0||i===count){const mid=map((l+r)*.5);result.push({y:yy-215,l:mid,r:mid});}
+   else if(r-l>1e-5)result.push({y:yy-215,l:map(l),r:map(r)});
   }
   return result;
  }
@@ -174,8 +182,8 @@ try {
  renderer.debug.checkShaderErrors=true;
  renderer.debug.onShaderError=(gl,program,vertex,fragment)=>{
   shaderFailed=true;
-  console.error('SEYVEO R13 shader:',gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment));
-  status.textContent='R13 · Ошибка шейдера WebGL';
+  console.error('SEYVEO R14 shader:',gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment));
+  status.textContent='R14 · Ошибка шейдера WebGL';
  };
  renderer.setClearColor(0x000000,0);renderer.outputColorSpace=T.SRGBColorSpace;
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
@@ -256,7 +264,7 @@ try {
     }
    `);
   };
-  material.customProgramCacheKey=()=> 'signature-r13-glow-'+strength;
+  material.customProgramCacheKey=()=> 'signature-r14-glow-'+strength;
  }
  internalGlow(glass,.72);internalGlow(jade,.49,true);
  // A separate thin spherical optical surface. Fresnel response and soft
@@ -336,7 +344,7 @@ try {
    if(fps<42){slow++;fast=0}else if(fps>56){fast++;slow=0}else{slow=fast=0}
    if(slow>=3&&scale>.66){scale=Math.max(.65,scale-.15);resize();slow=0}
    if(fast>=8&&scale<1){scale=Math.min(1,scale+.1);resize();fast=0}
-   status.textContent='R13 · WebGL · '+Math.round(fps)+' FPS · '+renderer.domElement.width+' px · SDR';
+   status.textContent='R14 · WebGL · '+Math.round(fps)+' FPS · '+renderer.domElement.width+' px · SDR';
    lastStatus=t;
   }
  }
