@@ -1,9 +1,8 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" crossorigin="anonymous">
-<link rel="preload" as="script" href="assets/seyveo-signature-r162.js?v=342-first-frame">
+<script>(()=>{if(window.parent!==window&&new URLSearchParams(location.search).get('embed')==='player')return;const link=document.createElement('link');link.rel='preload';link.as='script';link.crossOrigin='anonymous';link.href='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';document.head.append(link)})();</script>
+<link rel="preload" as="script" href="assets/seyveo-signature-r162.js?v=343-native-first-frame">
 
 <link rel="stylesheet" href="assets/seyveo-search-standard.css?v=20261126-search-v157">
 <meta charset="utf-8">
@@ -5707,7 +5706,7 @@ html:root[data-theme="light"][data-theme] body main #sayviMessages .turn[data-ro
 </script>
 <style id="svSignatureChatR162">
 #sayviTopActions > canvas[data-seyveo-signature]{position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:38px!important;height:38px!important;display:block!important;pointer-events:none!important}
-</style><script src="assets/seyveo-signature-r162.js?v=342-first-frame"></script><script>
+</style><script src="assets/seyveo-signature-r162.js?v=343-native-first-frame"></script><script>
 (()=>{const bar=document.getElementById('sayviSpeechBar'),stop=document.getElementById('sayviStopReply');let listening=false,thinking=false;
 function sync(){const l=!!bar&&!bar.hidden,t=!!stop&&!stop.hidden;if(l!==listening){listening=l;window.SEYVEO_SIGNATURE?.presence(l?'listening':'listening-end')}if(t!==thinking){thinking=t;window.SEYVEO_SIGNATURE?.presence(t?'thinking':'end')}}
 const o=new MutationObserver(sync);for(const n of [bar,stop])if(n)o.observe(n,{attributes:true,attributeFilter:['hidden']});sync();
@@ -5715,6 +5714,7 @@ const o=new MutationObserver(sync);for(const n of [bar,stop])if(n)o.observe(n,{a
 </script>
 <style id="svSignatureFirstFrameV342">
 html:root body canvas[data-seyveo-signature]:not([data-seyveo-signature="dock"]){transition:opacity .55s ease!important}
+html:root body canvas[data-seyveo-signature="dock"][data-signature-initial-reveal]{transition:opacity .55s ease!important}
 html:root body canvas[data-seyveo-signature]:not([data-signature-painted]){opacity:0!important}
 html:root body [data-seyveo-home-flight]>canvas[data-seyveo-signature]{transition:none!important}
 @media(prefers-reduced-motion:reduce){html:root body canvas[data-seyveo-signature]{transition:none!important}}
