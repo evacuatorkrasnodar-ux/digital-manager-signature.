@@ -138,7 +138,8 @@ function drawTarget(t,source,serial){
  if(c.width!==w||c.height!==h){c.width=w;c.height=h;}
  const g=qualityContext(c);if(!g)return;
  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
- g.drawImage(source,(w-side)/2,(h-side)/2,side,side);
+ // Integer backing-pixel placement avoids a fractional second filter on rectangular targets.
+ g.drawImage(source,Math.floor((w-side)/2),Math.floor((h-side)/2),side,side);
  c.dataset.signatureBuild='162-shared';c.dataset.signaturePainted='1';
  painted.set(c,{serial,w,h});
 }
@@ -158,7 +159,11 @@ window.SEYVEO_SIGNATURE_FRAME=Object.freeze({
    const n=Math.max(1,Math.min(source.width,largestPixels||source.width));
    if(snapshot.width!==n||snapshot.height!==n){snapshot.width=snapshot.height=n;}
    const g=qualityContext(snapshot);g.globalCompositeOperation='copy';g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(source,0,0,n,n);
-   paintSerial++;lastInfo=info;redraw();
+   paintSerial++;lastInfo={...info,sourcePixels:source.width,snapshotPixels:n};
+   // Each live surface gets at most one resampling from the engine frame.
+   // The largest surface can reuse the exact-sized snapshot; smaller surfaces
+   // must not be downsampled again from an already reduced snapshot.
+   for(const t of targets)drawTarget(t,(t.side===n||(source.width===n&&source.height===n))?snapshot:source,paintSerial);
    if(!first){first=true;retries=0;clearTimeout(loadTimer);loadTimer=0;setMode('r162-shared');}
   }catch(error){fail(error.message);}
  },
@@ -190,12 +195,20 @@ function sample(){
 function schedule(delay){clearTimeout(timer);if(!document.hidden)timer=setTimeout(()=>{timer=0;tick()},delay);}
 function tick(){
  if(document.hidden)return;
+ const previousTargets=targets;
  targets=collect();largestPixels=Math.max(0,...targets.map(t=>t.side));
+ const layoutChanged=targets.length!==previousTargets.length||targets.some(t=>!previousTargets.some(p=>p.c===t.c&&p.w===t.w&&p.h===t.h));
  if(!targets.length){if(!suspended){api()?.suspend(true);suspended=true;}schedule(600);return;}
- const size=Math.max(64,Math.min(1280,Math.ceil(Math.max(...targets.map(t=>t.cssSide))/16)*16));
+ // Match the largest visible surface at native CSS size, bounded by 4K
+ // physical pixels; do not inflate to a 16px bucket and rescale AA output.
+ const dpr=Math.max(1,window.devicePixelRatio||1);
+ const size=Math.max(64,Math.min(Math.floor(4096/dpr),Math.ceil(Math.max(...targets.map(t=>t.cssSide)))));
  ensureEngine(size);
  const e=api();if(e&&suspended){suspended=false;e.suspend(false);lastState='';if(!first&&!loadTimer)loadTimer=setTimeout(()=>fail('Initial frame timeout'),35000);}
  redraw();
+ // The cached frame is only a temporary resize/handoff preview. Ask for
+ // a fresh native frame even if the largest surface did not change size.
+ if(layoutChanged&&e&&ready&&!suspended)e.refresh?.();
  const packet=sample(),now=performance.now();
  if(e&&(packet.state!==lastState||now-lastSample>=100)){
   if(packet.state==='idle'){if(lastState!=='idle')e.idle();}
