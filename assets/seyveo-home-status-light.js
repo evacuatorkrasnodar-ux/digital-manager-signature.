@@ -4,8 +4,15 @@
  'use strict';
  const root=document.documentElement;
  const home=document.getElementById('homePage');
- const line=home?.querySelector('.sv-sayvi-home-online');
- if(!line||window.SEYVEO_HOME_STATUS_LIGHT)return;
+ if(!home||window.SEYVEO_HOME_STATUS_LIGHT)return;
+ // Persistent status owns its own element, independent of the retired
+ // sphere animation and the transient Home greeting.
+ let line=home.querySelector('.sv-sayvi-home-online');
+ if(!line){
+  line=document.createElement('div');
+  line.className='sv-sayvi-home-online';
+  home.prepend(line);
+ }
  const words=Object.freeze({
   online:'Сэйви · на связи',
   thinking:'Сэйви · думает',
