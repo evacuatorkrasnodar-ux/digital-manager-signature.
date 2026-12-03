@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SEYVEO · Signature 3D R15</title>
+<title>SEYVEO · Signature 3D R16</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f0f8f6;background:#142e33}
 body{min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#244e57 0%,#102d37 55%,#061820 100%);overflow-x:hidden}
@@ -19,7 +19,7 @@ button:active{transform:scale(.96)}button[aria-pressed=true]{background:#e5fff32
 footer{font-size:10px;letter-spacing:.14em;color:#b7d4d0;text-align:center}
 </style>
 </head>
-<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R15</span></header>
+<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R16</span></header>
 <div id="stage" aria-label="Трёхмерная Сэйви"></div><div id="status" role="status">Загрузка 3D-движка…</div>
 <nav><button id="breath" disabled>Дыхание</button><button id="rotate" disabled aria-pressed="false">Показать объём</button><button id="reset" disabled>Сброс</button></nav>
 <footer>THE INTELLIGENCE OF SOUND</footer></main>
@@ -35,7 +35,7 @@ try {
  const segments=mobile?42:64,rowStep=mobile?4:3;
  const sphereX=611,sphereY=630,rx=394,ry=402;
  const topY=sphereY-ry,bottomY=sphereY+ry;
- // R15: reference-traced cubic Bezier seams, using the same normalized
+ // R16: reference-traced cubic Bezier seams, using the same normalized
  // disk for all three pieces. Circle departures have matching tangents.
  const refX=618,refY=595,refR=490,refTop=105,refBottom=1085;
  const leftArc=y=>refX-Math.sqrt(Math.max(0,refR*refR-(y-refY)*(y-refY)));
@@ -64,7 +64,7 @@ try {
  // Validate actual cubic profiles before generating the meshes.
  for(let i=0;i<=2048;i++){
   const y=refTop+(refBottom-refTop)*i/2048,v=referenceBounds(y);
-  if(v.some((x,j)=>!Number.isFinite(x)||(j&&x<v[j-1]-.0001)))throw Error('Пересечение контуров R15');
+  if(v.some((x,j)=>!Number.isFinite(x)||(j&&x<v[j-1]-.0001)))throw Error('Пересечение контуров R16');
  }
  function sectionRows(part){
   const first=part===2?startP:refTop,last=refBottom,count=Math.ceil((last-first)*ry/refR/rowStep),result=[];
@@ -182,8 +182,8 @@ try {
  renderer.debug.checkShaderErrors=true;
  renderer.debug.onShaderError=(gl,program,vertex,fragment)=>{
   shaderFailed=true;
-  console.error('SEYVEO R15 shader:',gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment));
-  status.textContent='R15 · Ошибка шейдера WebGL';
+  console.error('SEYVEO R16 shader:',gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment));
+  status.textContent='R16 · Ошибка шейдера WebGL';
  };
  renderer.setClearColor(0x000000,0);renderer.outputColorSpace=T.SRGBColorSpace;
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
@@ -196,11 +196,11 @@ try {
  // the broad diagonal satin highlight of the approved reference.
  const ew=512,eh=256,data=new Float32Array(ew*eh*4);
  const lobes=[
-  {d:[.72,.64,.28],a:5.0,sx:27,sy:1.9,tilt:.72,rgb:[1,.99,.98]},
+  {d:[.72,.64,.28],a:1.65,sx:27,sy:1.9,tilt:.72,rgb:[1,.99,.98]},
   {d:[-.68,.28,.67],a:1.65,sx:15,sy:3.2,tilt:-.45,rgb:[.83,.98,1]},
-  {d:[-.57,-.68,-.46],a:5.2,sx:25,sy:2.3,tilt:-.65,rgb:[1,.98,.95]},
+  {d:[-.57,-.68,-.46],a:1.5,sx:25,sy:2.3,tilt:-.65,rgb:[1,.98,.95]},
   {d:[.88,-.35,.31],a:1.10,sx:10,sy:2.4,tilt:.8,rgb:[.80,.94,1]},
-  {d:[.58,-.54,-.61],a:1.9,sx:18,sy:2.8,tilt:.55,rgb:[.86,.94,1]}
+  {d:[.58,-.54,-.61],a:1.25,sx:18,sy:2.8,tilt:.55,rgb:[.86,.94,1]}
  ].map(l=>{
   const d=new T.Vector3(...l.d).normalize();
   const u=new T.Vector3(0,1,0).cross(d).normalize(),v=d.clone().cross(u);
@@ -209,8 +209,21 @@ try {
  for(let y=0;y<eh;y++)for(let x=0;x<ew;x++){
   const phi=(x+.5)/ew*Math.PI*2-Math.PI,theta=(1-(y+.5)/eh)*Math.PI;
   const dir=new T.Vector3(Math.cos(phi)*Math.sin(theta),Math.cos(theta),Math.sin(phi)*Math.sin(theta));
-  const k=(y*ew+x)*4,base=.10+.085*(dir.y*.5+.5);
-  data[k]=base*.94;data[k+1]=base;data[k+2]=base*1.07;data[k+3]=1;
+  const k=(y*ew+x)*4,base=.13+.065*(dir.y*.5+.5);
+  data[k]=base*.85;data[k+1]=base*.96;data[k+2]=base*1.12;data[k+3]=1;
+  // Extended studio strips are specified in half-vector space and baked
+  // into the world reflection map, not drawn on the silver surfaces.
+  const half=dir.clone().add(new T.Vector3(0,0,1)).normalize();
+  function strip(cx,cy,angle,length,width){
+   const dx=half.x-cx,dy=half.y-cy,c=Math.cos(angle),sn=Math.sin(angle);
+   const u=dx*c+dy*sn,v=-dx*sn+dy*c;
+   return Math.exp(-((u/length)**2+(v/width)**2));
+  }
+  const key=strip(.43,.39,.66,.42,.125)*3.9;
+  const low=strip(-.52,-.65,-.53,.34,.11)*3.45;
+  const side=strip(.79,-.28,-.85,.32,.115)*1.8;
+  const studio=key+low+side;
+  data[k]+=studio*.91;data[k+1]+=studio*.98;data[k+2]+=studio*1.10;
   for(const l of lobes){
    if(dir.dot(l.d)<=0)continue;
    const u=dir.dot(l.u),v=dir.dot(l.v),co=Math.cos(l.tilt),si=Math.sin(l.tilt);
@@ -225,10 +238,10 @@ try {
  const pmrem=new T.PMREMGenerator(renderer),env=pmrem.fromEquirectangular(tex);
  scene.environment=env.texture;pmrem.dispose();tex.dispose();
  const group=new T.Group();scene.add(group);
- const silver=new T.MeshPhysicalMaterial({color:0xe2e8f0,metalness:.91,roughness:.26,clearcoat:.20,clearcoatRoughness:.22,envMapIntensity:1.15,side:T.FrontSide});
- const lowerSilver=silver.clone();lowerSilver.roughness=.235;lowerSilver.envMapIntensity=1.28;
+ const silver=new T.MeshPhysicalMaterial({color:0xd9e2f0,metalness:.93,roughness:.235,clearcoat:.22,clearcoatRoughness:.22,envMapIntensity:1.12,side:T.FrontSide});
+ const lowerSilver=silver.clone();lowerSilver.roughness=.255;lowerSilver.envMapIntensity=1.08;
  const jade=new T.MeshPhysicalMaterial({color:0x095b54,metalness:.59,roughness:.28,clearcoat:.34,clearcoatRoughness:.25,envMapIntensity:1.08,side:T.FrontSide});
- const glass=new T.MeshPhysicalMaterial({color:0x70c6bd,metalness:0,roughness:.20,transmission:.22,thickness:.25,ior:1.43,clearcoat:.45,clearcoatRoughness:.20,envMapIntensity:1.0,emissive:0x124b41,emissiveIntensity:.065});
+ const glass=new T.MeshPhysicalMaterial({color:0x72cdc5,metalness:0,roughness:.29,transmission:.22,thickness:.25,ior:1.43,clearcoat:.25,clearcoatRoughness:.29,envMapIntensity:1.0,emissive:0x124b41,emissiveIntensity:.065});
  const glassGeometry=new T.SphereGeometry(1,mobile?96:160,mobile?64:96);
  const gp=glassGeometry.attributes.position;
  for(let i=0;i<gp.count;i++){
@@ -264,7 +277,7 @@ try {
     }
    `);
   };
-  material.customProgramCacheKey=()=> 'signature-r15-glow-'+strength;
+  material.customProgramCacheKey=()=> 'signature-r16-glow-'+strength;
  }
  internalGlow(glass,.72);internalGlow(jade,.49,true);
  // A separate thin spherical optical surface. Fresnel response and soft
@@ -296,15 +309,16 @@ try {
     float fresnel=pow(1.-facing,5.);
     float edge=pow(1.-facing,14.);
     // Explicit squares avoid GLSL pow() with a negative base, which is undefined.
-    float innerOffset=(facing-.32)/.115;
-    float outerOffset=(facing-.13)/.075;
+    float innerOffset=(facing-.39)/.14;
+    float outerOffset=(facing-.16)/.10;
     float innerArc=exp(-innerOffset*innerOffset)*sectors;
     float outerArc=exp(-outerOffset*outerOffset)*sectors;
     vec3 r=reflect(-v,n);
     float softReflection=lobe(r,vec3(.72,.64,-.25),38.)*(1.-smoothstep(.22,.72,facing));
-    float gleam=clamp(.82*innerArc+1.05*outerArc+.24*softReflection,0.,1.);
-    float alpha=clamp(.001+.09*fresnel+.19*edge+.92*gleam,0.,.95);
-    vec3 color=mix(vec3(.045,.31,.36),vec3(2.4,3.2,3.5),clamp(gleam+.18*edge,0.,1.));
+    float gleam=clamp(.78*innerArc+1.10*outerArc+.24*softReflection,0.,1.);
+    float edgeLight=exp(-((facing-.065)*(facing-.065))/.013)*(.24+.76*sectors);
+    float alpha=clamp(.001+.055*fresnel+.10*edge+.84*gleam+.45*edgeLight,0.,.95);
+    vec3 color=mix(vec3(.025,.20,.25),vec3(1.50,3.8,4.2),clamp(gleam+.45*edgeLight,0.,1.));
     gl_FragColor=vec4(color,alpha);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -312,7 +326,7 @@ try {
  });
  const outer=new T.Mesh(new T.SphereGeometry(1.021,mobile?80:128,mobile?48:80),outerMaterial);
  outer.name='Signature optical glass shell';outer.renderOrder=10;group.add(outer);
- // R15: the recessed inner ball alone leaves an uncovered crescent
+ // R16: the recessed inner ball alone leaves an uncovered crescent
  // where jade and platinum separate at the equator. Fill ONLY the two
  // actual glass channels with curved optical surfaces. They meet the
  // same contour boundaries as the solid pieces, with no front overlap.
@@ -387,7 +401,7 @@ try {
    if(fps<42){slow++;fast=0}else if(fps>56){fast++;slow=0}else{slow=fast=0}
    if(slow>=3&&scale>.66){scale=Math.max(.65,scale-.15);resize();slow=0}
    if(fast>=8&&scale<1){scale=Math.min(1,scale+.1);resize();fast=0}
-   status.textContent='R15 · WebGL · '+Math.round(fps)+' FPS · '+renderer.domElement.width+' px · SDR';
+   status.textContent='R16 · WebGL · '+Math.round(fps)+' FPS · '+renderer.domElement.width+' px · SDR';
    lastStatus=t;
   }
  }
