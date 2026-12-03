@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SEYVEO · Signature 3D R156</title>
+<title>SEYVEO · Signature 3D R157</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f0f8f6;background:#142e33}
 body{min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#244e57 0%,#102d37 55%,#061820 100%);overflow-x:hidden}
@@ -38,7 +38,7 @@ html.signature-embed main>*:not(#stage){display:none!important}
 html.signature-embed #stage{width:100vw;height:100vh;aspect-ratio:1;min-height:0;min-width:0}
 </style>
 </head>
-<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R156</span></header>
+<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R157</span></header>
 <div id="stage" aria-label="Трёхмерная Сэйви"></div><div id="status" role="status">Загрузка 3D-движка…</div>
 <nav><button id="breath" disabled>Дыхание</button><button id="listenDemo" disabled aria-pressed="false">Слушает · тест</button><button id="thinkDemo" disabled aria-pressed="false">Думает · тест</button><button id="voiceDemo" disabled aria-pressed="false" title="Демонстрация речи Сэйви без микрофона">Говорит · тест</button><button id="musicDemo" disabled aria-pressed="false" title="Демонстрация музыкального света без аудио">Музыка · авто · тест</button><button id="rotate" disabled aria-pressed="false">Показать объём</button><button id="reset" disabled>Сброс</button><button id="quality" disabled aria-pressed="false" title="Высокое разрешение, сглаживание цветовых градиентов и диагностика SDR-вывода">4K Deep Color</button><button id="hdrCheck" aria-pressed="false">HDR · проверка</button><button id="hdrModel" disabled aria-pressed="false">HDR Сэйви · тест</button><button id="background" aria-pressed="false">Белый фон</button><button id="studioLight" disabled aria-pressed="true" title="Сравнить освещение на одной модели без изменения материала">Свет · студийный</button><button id="studioUltra" disabled aria-pressed="false" title="Сравнить более мягкое объёмное освещение и контактные тени без изменения модели">Studio Ultra</button><button id="ultraAA" disabled aria-pressed="false" title="Аналитическое сглаживание внешней окружности в покое; материал без изменений">AA · Ultra</button><button id="capturePNG" disabled title="Сохранить исходный SDR-рендер без сжатия WebP и без изменения размера">PNG · оригинал</button></nav>
 <section id="lightLab" aria-label="Лаборатория фирменного света">
@@ -272,6 +272,7 @@ try {
    else if(b.length===1){for(let j=0;j<a.length-1;j++)triangle(a[j],b[0],a[j+1]);}
    else for(let j=0;j<a.length-1;j++){triangle(a[j],b[j],b[j+1]);triangle(a[j],b[j+1],a[j+1]);}
   }
+  const faceIndexCount=indices.length;
   const at=(s,j)=>s===0?ring[j]:s===steps?N+ring[j]:2*N+(s-1)*L+j;
   for(let s=0;s<steps;s++)for(let j=0;j<L;j++){
    const k=(j+1)%L,a=at(s,j),b=at(s,k),c=at(s+1,k),d=at(s+1,j);
@@ -498,6 +499,23 @@ try {
    }
    geometry.setAttribute('svEdge',new T.BufferAttribute(edgeMask,1));
   }
+  // R157: motion-only interior index LOD. All original vertices, morphs,
+  // normals, perimeter samples and closed rounded sidewalls are retained.
+  // Only the densely tessellated smooth face interior is decimated.
+  const motionIndices=[];
+  const keep=mobile?8:12;
+  const reducedRows=rowIndices.map(row=>row.filter((_,j)=>j<=keep||j>=row.length-1-keep||(j-keep)%3===0));
+  const motionTriangle=(a,b,c)=>motionIndices.push(a,b,c,N+a,N+c,N+b);
+  for(let i=0;i<H-1;i++){
+   const a=reducedRows[i],b=reducedRows[i+1];
+   if(a.length===1){for(let j=0;j<b.length-1;j++)motionTriangle(a[0],b[j],b[j+1]);}
+   else if(b.length===1){for(let j=0;j<a.length-1;j++)motionTriangle(a[j],b[0],a[j+1]);}
+   else for(let j=0;j<a.length-1;j++){motionTriangle(a[j],b[j],b[j+1]);motionTriangle(a[j],b[j+1],a[j+1]);}
+  }
+  for(let i=faceIndexCount;i<indices.length;i++)motionIndices.push(indices[i]);
+  geometry.userData.fullIndex=geometry.index;
+  const IndexArray=geometry.attributes.position.count>65535?Uint32Array:Uint16Array;
+  geometry.userData.motionIndex=new T.BufferAttribute(new IndexArray(motionIndices),1);
   geometry.computeBoundingSphere();return geometry;
  }
  const renderer=new T.WebGLRenderer({antialias:true,alpha:true,precision:'highp',powerPreference:'high-performance'});
@@ -599,6 +617,11 @@ try {
  glassGeometry.setAttribute('svFlowAcross',new T.BufferAttribute(new Float32Array(gp.count),1));
  const inner=new T.Mesh(glassGeometry,glass);inner.name='Recessed frosted glass sphere';group.add(inner);
  const shells=[0,1,2].map(part=>{const mesh=new T.Mesh(build(part),part===2?lowerSilver:part===1?silver:jade);mesh.name=part?'Platinum petal '+part:'Stationary jade S';group.add(mesh);return mesh});
+ function useMotionIndices(active){
+  for(const mesh of shells){const g=mesh.geometry;const index=active?g.userData.motionIndex:g.userData.fullIndex;if(g.index!==index)g.setIndex(index);}
+ }
+ const fullFaceTriangles=shells.reduce((sum,m)=>sum+m.geometry.userData.fullIndex.count/3,0);
+ const motionFaceTriangles=shells.reduce((sum,m)=>sum+m.geometry.userData.motionIndex.count/3,0);
  // Subtle spatial light within the recessed glass. The glow is evaluated
  // in the actual mesh coordinates, not painted over the page.
  function internalGlow(material,strength,isJade=false){
@@ -1873,7 +1896,7 @@ try {
  });
  renderer.domElement.addEventListener('webglcontextrestored',()=>{
   try{
-   contextLost=false;shaderFailed=false;releaseFastCache();hideHDRModel();hideUltraAA();
+   contextLost=false;shaderFailed=false;useMotionIndices(false);releaseFastCache();hideHDRModel();hideUltraAA();
    fastFailed=false;fastShown=false;lastPixels=0;last=0;lastMotionFrame=0;fps=0;
    breathStart=turnStart=-1;rotating=false;angle=pitch=manualPhase=manualBlend=0;group.rotation.set(0,0,0);
    rotateButton.setAttribute('aria-pressed','false');
@@ -1900,10 +1923,11 @@ try {
  function updateStatus(t){
   const actual=renderer.domElement.width,basePixels=fastShown&&fastCache?fastCache.full:actual,modeLabel=qualityMode==='4k'?(basePixels>=3840?'4K Deep Color':'Deep Color · адаптация'):(moving?'Signature · движение':'Signature · Ultra');
   const motionLabel=moving?((geometryMoving?'движение':'свет')+' · '+(fps>0?Math.round(fps)+' FPS':'замер FPS…')):('покой · цикл остановлен'+(lastMotionFPS?' · движение '+lastMotionFPS+' FPS':''));
-  status.textContent='R156 · '+modeLabel+' · '+motionLabel+' · '+actual+' × '+renderer.domElement.height+(geometryMoving&&T.REVISION==='160'?' · оптика ½':'')+' · '+(hdrVisible?hdrNote:'SDR · буфер '+colorOutputLabel(colorBits)+' · '+fragmentPrecision+(velvetMaterials[0].dithering?' · антибандинг':'')+(hdrWanted&&moving?' · HDR после движения':hdrNote?' · '+hdrNote:'')+(aaVisible?' · AA Ultra · экран '+aaDisplayCanvas.width+'²':aaEnabled&&moving&&!fastShown?' · AA Ultra в покое':aaEnabled&&hdrWanted?' · AA Ultra только SDR':aaNote));
+  status.textContent='R157 · '+modeLabel+' · '+motionLabel+' · '+actual+' × '+renderer.domElement.height+(geometryMoving&&T.REVISION==='160'?' · оптика ½':'')+' · '+(hdrVisible?hdrNote:'SDR · буфер '+colorOutputLabel(colorBits)+' · '+fragmentPrecision+(velvetMaterials[0].dithering?' · антибандинг':'')+(hdrWanted&&moving?' · HDR после движения':hdrNote?' · '+hdrNote:'')+(aaVisible?' · AA Ultra · экран '+aaDisplayCanvas.width+'²':aaEnabled&&moving&&!fastShown?' · AA Ultra в покое':aaEnabled&&hdrWanted?' · AA Ultra только SDR':aaNote));
   if(fastShown&&fastCache)status.textContent+=' · кэш '+fastCache.full+'² · свет '+fastCache.screen+'²'+(aaEnabled?' · AA Ultra · кэш':'');
   else if(fastNote)status.textContent+=fastNote;
   status.textContent+=' · '+(studioUltraEnabled?'Studio Ultra':studioEnabled?'Studio':'Исходный свет');
+  if(geometryMoving)status.textContent+=' · сетка '+Math.round(motionFaceTriangles/fullFaceTriangles*100)+'%';
   lastStatus=t;
  }
  function frame(t){
@@ -1946,6 +1970,7 @@ try {
    else {if(fps>0)lastMotionFPS=Math.round(fps);lastMotionFrame=0;slow=fast=0;}
    resize();dirty=true;
   }else if(geometryChanged||lightChanged){resize();dirty=true;}
+  if(geometryChanged)useMotionIndices(geometryMoving);
   if(geometryChanged&&geometryMoving){motionStarted=t;lastQualityCheck=t;slow=fast=0;
    // The neutral fast-light cache is reusable after the morph/turn returns to zero.
    // Retain it on desktop; release on mobile to protect memory.
