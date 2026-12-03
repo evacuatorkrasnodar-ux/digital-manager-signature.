@@ -604,8 +604,9 @@ try {
  scene.environment=env.texture;pmrem.dispose();tex.dispose();
  const group=new T.Group();scene.add(group);
  // Cosmic Velvet: nonmetallic pearlescent matter, with broad soft sheen instead of mirror reflections.
- const silver=new T.MeshPhysicalMaterial({color:0xbfc7cb,metalness:0,roughness:.39,ior:1.38,specularIntensity:.52,clearcoat:0,sheen:.12,sheenColor:new T.Color(0xe4ecec),sheenRoughness:.72,envMapIntensity:.78,side:T.FrontSide});
- const lowerSilver=silver.clone();lowerSilver.color.setHex(0xc5cdd1);
+ // Pearl-white trial in the standalone laboratory only. The shared app keeps its approved pigment until review.
+ const silver=new T.MeshPhysicalMaterial({color:sharedEmbed?0xbfc7cb:0xf2f3ef,metalness:0,roughness:.39,ior:1.38,specularIntensity:.52,clearcoat:0,sheen:.12,sheenColor:new T.Color(0xe4ecec),sheenRoughness:.72,envMapIntensity:.78,side:T.FrontSide});
+ const lowerSilver=silver.clone();lowerSilver.color.setHex(sharedEmbed?0xc5cdd1:0xeff1ee);
  const jade=new T.MeshPhysicalMaterial({color:0x285652,metalness:0,roughness:.43,ior:1.38,specularIntensity:.47,clearcoat:0,sheen:.11,sheenColor:new T.Color(0x72a59b),sheenRoughness:.74,envMapIntensity:.73,side:T.FrontSide});
  // R150: velvet-satin frosted interior glass; retain mint tint and transmitted light.
  const glass=new T.MeshPhysicalMaterial({color:0xb0d5ce,metalness:0,roughness:.46,transmission:.48,thickness:.30,ior:1.42,attenuationColor:new T.Color(0xd0eee9),attenuationDistance:1.15,specularIntensity:.44,clearcoat:0,envMapIntensity:.76,emissive:0x345e58,emissiveIntensity:.052});
