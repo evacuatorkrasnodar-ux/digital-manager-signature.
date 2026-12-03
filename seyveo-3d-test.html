@@ -65,7 +65,7 @@ html.signature-embed #stage{width:100vw;height:100vh;aspect-ratio:1;min-height:0
 <script type="module">
 const status=document.querySelector('#status'),stage=document.querySelector('#stage');
 const sharedEmbed=window.parent!==window&&new URLSearchParams(location.search).get('embed')==='signature';
-let sharedSuspended=false;
+let sharedSuspended=false,sharedPresentationPixels=0;
 // Embedded surfaces keep the standalone reference density for still 3D.
 // This is a presentation setting only; standalone R162 remains unchanged.
 let sharedReferenceCSS=sharedEmbed?Math.max(0,Math.min(4096,Number(new URLSearchParams(location.search).get('reference'))||0)):0;
@@ -1381,7 +1381,7 @@ try {
   // never exceed the idle buffer, and restore the exact idle size at rest.
   // Explicit 4K mode remains the full-quality comparison/reference.
   const floor=Math.min(full,Math.ceil(size*dpr*1.25));
-  const pixels=lightMoving&&!geometryMoving&&fastEligible()?Math.min(full,Math.max(1,Math.round(size*dpr))):lightMoving&&!geometryMoving&&qualityMode==='auto'?Math.min(full,Math.max(floor,Math.round(full*lightScale))):full;
+  const pixels=lightMoving&&!geometryMoving&&fastEligible()?Math.min(full,Math.max(1,aaScreenPixels())):lightMoving&&!geometryMoving&&qualityMode==='auto'?Math.min(full,Math.max(floor,Math.round(full*lightScale))):full;
   if(pixels===lastPixels)return;
   // The renderer has pixel ratio 1 from creation. setPixelRatio would resize
   // the previous framebuffer as well, causing a second allocation.
@@ -1585,7 +1585,7 @@ try {
  // the full-resolution export. Avoid a second uncontrolled 4K-to-screen
  // resampling of the analytic alpha edge by the browser compositor.
  function aaScreenPixels(){
-  return Math.max(1,Math.min(gpuLimit,Math.round(stageWidth*stageDpr)));
+  return Math.max(1,Math.min(gpuLimit,sharedEmbed&&sharedPresentationPixels?sharedPresentationPixels:Math.round(stageWidth*stageDpr)));
  }
  function presentScreenAA(source){
   const n=aaScreenPixels();
@@ -2159,6 +2159,10 @@ try {
    setPresentationReference(value){
     const next=Math.max(0,Math.min(4096,Number(value)||0));
     if(next!==sharedReferenceCSS){sharedReferenceCSS=next;resize();invalidate();}
+   },
+   setPresentationPixels(value){
+    const next=Math.max(1,Math.min(gpuLimit,Math.round(Number(value)||1)));
+    if(next!==sharedPresentationPixels){sharedPresentationPixels=next;resize();invalidate();}
    },
    pulse(){if(canAutoMove()){breathStart=performance.now();invalidate();return true;}return false;},
    idle(){if(externalState!=='idle'||activityDemo||sequenceStarted>=0){stopActivity();invalidate();}},
