@@ -60,11 +60,12 @@ function init(){
    press=null;
    dock.classList.remove('sv-dock-indicator-pressing');
    schedule();
-  },Math.max(35,150-(performance.now()-pressStarted)));
+  },Math.max(55,220-(performance.now()-pressStarted)));
  }
- dock.addEventListener('pointerdown',event=>{
+ document.addEventListener('pointerdown',event=>{
   if(!normal()||dock.matches('.seyveo-music-dock,.seyveo-browser-dock,.sv-music-navigation-only')||event.button!==0)return;
   const button=event.target.closest?.('button');
+  if(!button||button.parentElement!==dock)return;
   const tab=tabs.find(item=>item.element===button)||(button&&button===search?{id:'navManage',element:search}:null);
   if(!tab?.element||tab.element.disabled||tab.element.getAttribute('aria-disabled')==='true')return;
   clearTimeout(releaseTimer);
@@ -73,11 +74,13 @@ function init(){
   tab.element.classList.add('sv-dock-nav-press');
   dock.classList.toggle('sv-dock-indicator-pressing',tab.id!=='navManage');
   schedule();
- },{passive:true});
+ },{capture:true,passive:true});
  window.addEventListener('pointerup',release,{capture:true,passive:true});
  window.addEventListener('pointercancel',release,{capture:true,passive:true});
  window.addEventListener('blur',release);
- dock.addEventListener('pointerleave',()=>{if(press)release()},{passive:true});
+ // Reparenting the same dock on route changes can emit pointerleave.
+ // Do not end the tactile state before the actual pointerup/cancel.
+ window.addEventListener('pagehide',release);
  const changes=new MutationObserver(schedule);
  for(const tab of tabs)if(tab.element)changes.observe(tab.element,{
   attributes:true,attributeFilter:['class','hidden']
