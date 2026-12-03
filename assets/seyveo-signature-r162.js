@@ -146,11 +146,12 @@ html:root.sv-r162-home-docked body #homePage #orb>canvas[data-seyveo-signature]{
    A workspace may reparent the original dock into a top-layer dialog. */
 function syncDockPresentation(button,mini,normal,active){
  const permitted=normal&&!button.hidden&&!homeRoot.matches('.sv-global-search-open,.seyveo-conversation');
- const mode=permitted?(active?'home':'dock'):'native';
+ const mode=permitted?(active?'home':homeFlight&&!homeFlight.arriving?'flight':'dock'):'native';
  if(dockPresentation&&(dockPresentation.button!==button||dockPresentation.mini!==mini||dockPresentation.mode!==mode)){
   for(const [el,key,val,priority] of dockPresentation.saved){if(val)el.style.setProperty(key,val,priority);else el.style.removeProperty(key);}
   dockPresentation=null;
  }
+ button.dataset.r162DockState=mode;
  if(mode==='native')return;
  if(!dockPresentation){
   const saved=[];
@@ -163,7 +164,6 @@ function syncDockPresentation(button,mini,normal,active){
   }
   dockPresentation={button,mini,mode,saved};
  }
- button.dataset.r162DockState=mode;
  if(mode==='dock'&&snapshot){
   const rect=rectFor(mini);
   if(rect){
@@ -205,7 +205,7 @@ function finishHomeFlight(f,repaint=true){
 function beginHomeFlight(from,to,arriving){
  if(!from||!to||!snapshot||document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches)return false;
  // A modal workspace is above the body compositor; never mask its real dock.
- if(!arriving&&dockPresentation?.button.closest('dialog[open]'))return false;
+ if(!arriving&&document.getElementById('assistantButton')?.closest('dialog[open]'))return false;
  const a=Math.min(from.width,from.height),b=Math.min(to.width,to.height),size=Math.max(a,b);
  if(a<2||b<2)return false;
  const fx=from.left+from.width/2,fy=from.top+from.height/2,tx=to.left+to.width/2,ty=to.top+to.height/2;
@@ -217,7 +217,7 @@ function beginHomeFlight(from,to,arriving){
  const target=homeTarget(c,size);
  drawTarget(target,snapshot,paintSerial);
  const duration=arriving?1540:1160;
- const f={wrapper,c,target,animation:null,timer:0};
+ const f={wrapper,c,target,arriving,animation:null,timer:0};
  homeFlight=f;homeRoot.classList.add('sv-r162-home-flight');
  try{
   f.animation=wrapper.animate([
@@ -225,7 +225,7 @@ function beginHomeFlight(from,to,arriving){
    {transform:'translate3d(0,0,0) scale('+(b/size)+')'}
   ],{duration,easing:arriving?'cubic-bezier(.36,.02,.16,1)':'cubic-bezier(.44,0,.16,1)',fill:'both'});
   f.timer=setTimeout(()=>finishHomeFlight(f),duration+180);
-  f.animation.finished.then(()=>finishHomeFlight(f)).catch(()=>{if(homeFlight===f)finishHomeFlight(f);});
+  if(f.animation.finished?.then)f.animation.finished.then(()=>finishHomeFlight(f)).catch(()=>{if(homeFlight===f)finishHomeFlight(f);});
   return true;
  }catch{finishHomeFlight(f,false);return false;}
 }
@@ -240,12 +240,15 @@ function syncHomeContinuity(){
   if(Number.isFinite(full)&&full>100)dock.style.setProperty('--sv-r162-dock-full',full+'px');
   dock.setAttribute('data-r162-home-dock','');
  }
+ const modal=document.querySelector('dialog[open]:not(#svHomeFavoritesEditor)');
  const active=!home.hidden&&getComputedStyle(home).display!=='none'&&(!location.hash||location.hash==='#home')&&
-  !homeRoot.matches('.seyveo-conversation,.sv-broadcast-onboarding,.sv-broadcast-sheet-open')&&
-  !document.querySelector('dialog[open]:not(#svHomeFavoritesEditor)');
+  !homeRoot.matches('.seyveo-conversation,.sv-broadcast-onboarding,.sv-broadcast-sheet-open')&&!modal;
  const previous=homeMode;
- syncDockPresentation(button,mini,normalDock,active);
+ // A dialog lives above a body-level flight. Settle immediately rather than
+ // leaving a hidden dock in a workspace or continuing toward an obsolete slot.
+ if(homeFlight&&(modal||!normalDock))finishHomeFlight(homeFlight,false);
  if(previous===active){
+  syncDockPresentation(button,mini,normalDock,active);
   if(active){homeRect=rectFor(orb)||homeRect;}
   if(normalDock){dockRect=rectFor(mini)||dockRect;if(dockOwner!==dock||!dock.style.getPropertyValue('--sv-r162-dock-ratio'))moveDock(dock,active,false);}
   return;
@@ -266,7 +269,11 @@ function syncHomeContinuity(){
  const to=active?(rectFor(orb)||homeRect):normalDock?(rectFor(mini)||dockRect):null;
  if(active)homeRect=to||homeRect;
  else if(to)dockRect=to;
- if(previous!==null&&!beginHomeFlight(from,to,active)&&active){
+ const flew=previous!==null&&normalDock&&!modal&&beginHomeFlight(from,to,active);
+ // Apply one final visibility state after the flight has actually started.
+ // If animation is unavailable, the real dock is shown immediately.
+ syncDockPresentation(button,mini,normalDock,active);
+ if(!flew&&active&&previous!==null){
   homeRoot.classList.add('sv-home-empty-arrived');
   window.dispatchEvent(new CustomEvent('seyveo:home-sayvi-arrived',{detail:{firstLaunch:false,afterCards:false}}));
  }
@@ -395,7 +402,13 @@ for(const event of ['play','playing','pause','ended','emptied','error'])document
 for(const event of ['hashchange','popstate','pageshow','seyveo:route-changed','seyveo:broadcast-setup-complete'])window.addEventListener(event,wake);
 window.addEventListener('resize',wake);
 let homeFlags='';
-new MutationObserver(()=>{const next=['seyveo-conversation','sv-broadcast-onboarding','sv-broadcast-sheet-open'].map(k=>homeRoot.classList.contains(k)).join(',');if(next!==homeFlags){homeFlags=next;wake();}}).observe(homeRoot,{attributes:true,attributeFilter:['class']});
+new MutationObserver(()=>{const next=['seyveo-conversation','sv-broadcast-onboarding','sv-broadcast-sheet-open','sv-global-search-open','sv-music-screen'].map(k=>homeRoot.classList.contains(k)).join(',');if(next!==homeFlags){homeFlags=next;wake();}}).observe(homeRoot,{attributes:true,attributeFilter:['class']});
+// Route visibility can change without hashchange, and the original dock is
+// physically moved into workspaces. Reconcile these real elements promptly.
+const homeNode=document.getElementById('homePage'),dockNode=document.getElementById('assistantButton')?.closest('footer.dock');
+const routeObserver=new MutationObserver(wake);
+if(homeNode)routeObserver.observe(homeNode,{attributes:true,attributeFilter:['hidden']});
+if(dockNode)routeObserver.observe(dockNode,{attributes:true,attributeFilter:['class','hidden']});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)sleep();else wake()});
 window.addEventListener('pagehide',sleep);
 new MutationObserver(records=>{if(records.some(r=>r.type==='attributes'&&r.target.tagName==='DIALOG'||r.type==='childList'&&[...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1&&n.matches?.('dialog,#svSoundLabFrame'))))wake()}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['open']});
