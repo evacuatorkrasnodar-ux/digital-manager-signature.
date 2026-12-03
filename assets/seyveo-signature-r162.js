@@ -7,7 +7,7 @@ function presence(p){if(['listening','thinking','speaking'].includes(p)){voicePh
 
 const noop=()=>{};
 const ownScript=document.currentScript;
-const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=162',ownScript.src).href;
+const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=162-reference',ownScript.src).href;
 const isEmbeddedChat=window.parent!==window&&new URLSearchParams(location.search).get('embed')==='player';
 function qualityContext(c){return c.getContext('2d',{alpha:true});}
 function mount(parent,kind){
@@ -331,7 +331,9 @@ window.SEYVEO_SIGNATURE_FRAME=Object.freeze({
   if(w!==frame?.contentWindow||!source?.width||document.hidden||suspended)return;
   try{
    if(!snapshot)snapshot=document.createElement('canvas');
-   const n=Math.max(1,Math.min(source.width,largestPixels||source.width));
+   // Cache the actual incoming frame at its native resolution. Never shrink it
+   // to the current dock thumbnail before painting a larger destination.
+   const n=Math.max(1,Math.min(source.width,4096));
    if(snapshot.width!==n||snapshot.height!==n){snapshot.width=snapshot.height=n;}
    const g=qualityContext(snapshot);g.globalCompositeOperation='copy';g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(source,0,0,n,n);
    paintSerial++;lastInfo={...info,sourcePixels:source.width,snapshotPixels:n};
@@ -346,12 +348,18 @@ window.SEYVEO_SIGNATURE_FRAME=Object.freeze({
  restored(w){if(w!==frame?.contentWindow)return;clearTimeout(loadTimer);loadTimer=0;first=false;wake();},
  error(w,reason){if(w===frame?.contentWindow)fail(reason);}
 });
-function ensureEngine(size){
+function referenceSize(size){
+ // The old standalone stage was min(viewport minus 32px, 680px, 70svh).
+ // Preserve that optical sampling density on large surfaces, not on the dock.
+ return size>=160?Math.max(size,Math.min(680,Math.max(1,innerWidth-32),Math.max(1,innerHeight*.70))):0;
+}
+function ensureEngine(size,reference){
  if(!frame&&!failed){
   const f=document.createElement('iframe');f.title='SEYVEO Signature R162 shared engine';f.tabIndex=-1;f.setAttribute('aria-hidden','true');
   f.style.cssText='position:fixed;left:0;top:0;opacity:0;pointer-events:none;border:0;margin:0;padding:0;z-index:-1;';
   f.style.width=f.style.height=size+'px';engineSize=size;frame=f;suspended=false;lastState='';lastSample=0;
-  f.src=engineURL;document.body.append(f);setMode('r162-loading');
+  const url=new URL(engineURL);url.searchParams.set('reference',String(reference));
+  f.src=url.href;document.body.append(f);setMode('r162-loading');
   loadTimer=setTimeout(()=>fail('Initial frame timeout'),35000);
  }else if(frame&&engineSize!==size){frame.style.width=frame.style.height=size+'px';engineSize=size;}
 }
@@ -378,8 +386,9 @@ function tick(){
  // physical pixels; do not inflate to a 16px bucket and rescale AA output.
  const dpr=Math.max(1,window.devicePixelRatio||1);
  const size=Math.max(64,Math.min(Math.floor(4096/dpr),Math.ceil(Math.max(...targets.map(t=>t.cssSide)))));
- ensureEngine(size);
- const e=api();if(e&&suspended){suspended=false;e.suspend(false);lastState='';if(!first&&!loadTimer)loadTimer=setTimeout(()=>fail('Initial frame timeout'),35000);}
+ const reference=referenceSize(size);
+ ensureEngine(size,reference);
+ const e=api();e?.setPresentationReference?.(reference);if(e&&suspended){suspended=false;e.suspend(false);lastState='';if(!first&&!loadTimer)loadTimer=setTimeout(()=>fail('Initial frame timeout'),35000);}
  redraw();
  // The cached frame is only a temporary resize/handoff preview. Ask for
  // a fresh native frame even if the largest surface did not change size.
