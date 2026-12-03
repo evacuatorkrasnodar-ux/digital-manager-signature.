@@ -110,7 +110,7 @@ function mountAll(){
  const root=getLab();if(root){
   if(!root.querySelector('style[data-signature-r162]')){
    const style=document.createElement('style');style.dataset.signatureR162='';
-   style.textContent='.sv-live-orb[data-signature-mounted]{position:relative!important;background:transparent!important;box-shadow:none!important;border-color:transparent!important;filter:none!important}.sv-live-orb[data-signature-mounted]::before,.sv-live-orb[data-signature-mounted]::after{content:none!important;display:none!important}.sv-live-orb>canvas[data-seyveo-signature]{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;display:block!important;pointer-events:none!important;object-fit:contain!important}';
+   style.textContent='.sv-live-orb[data-signature-mounted]{position:relative!important;background:transparent!important;box-shadow:none!important;border:0!important;filter:none!important}.sv-live-orb[data-signature-mounted]::before,.sv-live-orb[data-signature-mounted]::after{content:none!important;display:none!important}.sv-live-orb>canvas[data-seyveo-signature]{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;display:block!important;pointer-events:none!important;object-fit:contain!important}';
    root.append(style);
   }
   for(const el of root.querySelectorAll('.sv-live-orb')){el.dataset.signatureMounted='1';mount(el,'lab-mini');}
@@ -128,20 +128,26 @@ function collect(){
   const b=c.getBoundingClientRect(),dpr=Math.max(1,c.ownerDocument.defaultView.devicePixelRatio||1);
   const labHero=c.id==='orb'&&c.getRootNode()!==document;
   const w=Math.max(1,Math.min(4096,Math.round(b.width*dpr))),h=Math.max(1,Math.min(4096,Math.round(b.height*dpr)));
-  return {c,w,h,side:labHero?Math.min(w,h):Math.min(w,h),cssSide:Math.min(b.width,b.height)};
+  // Restore the pre-transfer Sound Lab paintOrb/paintLab composition.
+  // Its visible radius was min(width*.44,height*.43)*.95*.80,
+  // centred at 50% width / 45% height. R162 retains the same 1.105 camera margin.
+  const cssSide=labHero?2*Math.min(b.width*.44,b.height*.43)*.95*.80*1.105:Math.min(b.width,b.height);
+  const side=Math.max(1,Math.min(w,h,Math.round(cssSide*dpr)));
+  const x=Math.floor((w-side)/2),y=Math.round(h*(labHero ? .45 : .5)-side/2);
+  return {c,w,h,side,cssSide,x,y};
  });
 }
 function drawTarget(t,source,serial){
- const {c,w,h,side}=t;
+ const {c,w,h,side,x,y}=t;
  if(!c.isConnected||!source?.width)return;
- const old=painted.get(c);if(old?.serial===serial&&old.w===w&&old.h===h&&c.width===w&&c.height===h)return;
+ const old=painted.get(c);if(old?.serial===serial&&old.w===w&&old.h===h&&old.side===side&&old.x===x&&old.y===y&&c.width===w&&c.height===h)return;
  if(c.width!==w||c.height!==h){c.width=w;c.height=h;}
  const g=qualityContext(c);if(!g)return;
  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
  // Integer backing-pixel placement avoids a fractional second filter on rectangular targets.
- g.drawImage(source,Math.floor((w-side)/2),Math.floor((h-side)/2),side,side);
+ g.drawImage(source,x,y,side,side);
  c.dataset.signatureBuild='162-shared';c.dataset.signaturePainted='1';
- painted.set(c,{serial,w,h});
+ painted.set(c,{serial,w,h,side,x,y});
 }
 function redraw(){if(snapshot)for(const t of targets)drawTarget(t,snapshot,paintSerial);}
 function fail(reason){
@@ -197,7 +203,7 @@ function tick(){
  if(document.hidden)return;
  const previousTargets=targets;
  targets=collect();largestPixels=Math.max(0,...targets.map(t=>t.side));
- const layoutChanged=targets.length!==previousTargets.length||targets.some(t=>!previousTargets.some(p=>p.c===t.c&&p.w===t.w&&p.h===t.h));
+ const layoutChanged=targets.length!==previousTargets.length||targets.some(t=>!previousTargets.some(p=>p.c===t.c&&p.w===t.w&&p.h===t.h&&p.side===t.side&&p.x===t.x&&p.y===t.y));
  if(!targets.length){if(!suspended){api()?.suspend(true);suspended=true;}schedule(600);return;}
  // Match the largest visible surface at native CSS size, bounded by 4K
  // physical pixels; do not inflate to a 16px bucket and rescale AA output.
