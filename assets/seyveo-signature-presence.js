@@ -1,7 +1,25 @@
-/* SEYVEO Signature V312 — opt-in shared R150 engine; V311 fallback until device validation. */
+/* SEYVEO Signature V313 — shared R150 by default, embedded chat and Studio consume the same scene. */
 (()=>{
 'use strict';
 if(window.SEYVEO_SIGNATURE)return;
+// An embedded chat is a surface of the main application's renderer, not a
+// second graphics engine. The parent owns both music and chat presence.
+try{
+ if(parent!==window&&parent.location.origin===location.origin&&new URLSearchParams(location.search).get('embed')==='player'&&parent.SEYVEO_SIGNATURE?.attachChat){
+  const nav=document.getElementById('sayviTopActions');
+  if(nav){
+   const c=document.createElement('canvas');c.dataset.seyveoSignature='chat';c.setAttribute('aria-hidden','true');c.width=c.height=128;nav.append(c);
+   const bridge=parent.SEYVEO_SIGNATURE;
+   const update=p=>bridge.chatPresence(c,p);
+   bridge.attachChat(c);
+   window.SEYVEO_SIGNATURE=Object.freeze({presence:update,pulse:()=>update('ack'),wake:()=>bridge.wake()});
+   document.addEventListener('seyveo:assistant-presence',e=>update(e.detail?.phase));
+   window.addEventListener('pagehide',()=>bridge.detachChat(c));
+   return;
+  }
+ }
+}catch(error){console.warn('SEYVEO chat surface:',error);}
+
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 let signatureBassLight=0,signatureBreathLight=0,signatureFlowPhase=0,signatureFlowLevel=0,signatureVoiceLevel=0,signatureAmber=0,signatureRed=0;
 const signatureOriginal=new Image();
@@ -954,7 +972,7 @@ document.addEventListener('seyveo:assistant-presence',e=>presence(e.detail?.phas
   window.addEventListener('pagehide',()=>{if(timer)clearInterval(timer);timer=0;subscribers.clear()});
  })();
 
-function visible(el){if(!el.isConnected||!el.getClientRects().length)return false;const b=el.getBoundingClientRect();return b.width>0&&b.height>0&&b.bottom>0&&b.right>0&&b.top<innerHeight&&b.left<innerWidth&&getComputedStyle(el).visibility!=='hidden'}
+function visible(el){if(!el.isConnected||!el.getClientRects().length)return false;const b=el.getBoundingClientRect(),w=el.ownerDocument.defaultView||window;return b.width>0&&b.height>0&&b.bottom>0&&b.right>0&&b.top<w.innerHeight&&b.left<w.innerWidth&&w.getComputedStyle(el).visibility!=='hidden'}
 function mount(parent,kind){
  if(!parent)return;
  const existing=[...parent.children].filter(n=>n.matches?.('canvas[data-seyveo-signature]'));
@@ -975,8 +993,12 @@ function mountAll(){
 }
 // Pilot mode is explicit. One renderer in this document, one cached frame,
 // zero new WebGL contexts on the individual visual surfaces.
-const sharedEnabled=new URLSearchParams(location.search).get('signature')==='150';
+const sharedEnabled=new URLSearchParams(location.search).get('signature')!=='legacy';
 let sharedFrame=null,sharedFailed=false,sharedReady=false,sharedFirst=false,sharedTimer=0,sharedSize=0,sharedTargets=[],sharedSizes=[],sharedFPS=0,sharedInfo=null,sharedSnapshot=null,sharedLastSample=-Infinity;
+let chatCanvas=null,chatPhase='',chatUntil=0;
+function attachChat(c){if(!c||c.ownerDocument.defaultView?.parent!==window)return;chatCanvas=c;chatPhase='';chatUntil=0;wake();}
+function detachChat(c){if(c!==chatCanvas)return;chatCanvas=null;chatPhase='';chatUntil=0;wake();}
+function chatPresence(c,p){if(c!==chatCanvas)return;if(['listening','thinking','speaking'].includes(p)){chatPhase=p;chatUntil=performance.now()+72000;}else if(['end','stop','listening-end'].includes(p)){chatPhase='';chatUntil=0;}else if(p==='ack'||p==='text')pulse();scheduleFrame();}
 function sharedState(value){document.documentElement.dataset.signatureEngine=value;}
 function sharedAPI(){try{return sharedFrame?.contentWindow?.SEYVEO_SIGNATURE_ENGINE||null}catch{return null}}
 function sharedFail(reason){clearTimeout(sharedTimer);sharedTimer=0;sharedFailed=true;sharedReady=false;sharedFirst=false;sharedFrame?.remove();sharedFrame=null;sharedSnapshot=null;sharedState('fallback');console.warn('SEYVEO shared renderer:',reason);wake();}
@@ -1012,10 +1034,12 @@ if(sharedEnabled){
   restored(w){if(w!==sharedFrame?.contentWindow)return;clearTimeout(sharedTimer);sharedTimer=0;sharedState('r150');scheduleFrame();}
  });
 }
-function sharedTick(targets,sizes,playing,spectrum){
+function sharedTick(targets,sizes,playing,spectrum,labCanvas){
  if(!sharedEnabled||sharedFailed)return false;
  sharedTargets=targets;sharedSizes=sizes;
- const size=Math.max(128,Math.min(1024,Math.ceil(Math.max(...targets.map(c=>{const b=c.getBoundingClientRect();return Math.max(b.width,b.height)}))/16)*16));
+ const labBox=labCanvas?.getBoundingClientRect();
+ const labSide=labBox?2*Math.min(labBox.width*.44,labBox.height*.43)*.95*.80:0;
+ const size=Math.max(128,Math.min(1024,Math.ceil(Math.max(labSide,...targets.map(c=>{const b=c.getBoundingClientRect();return Math.max(b.width,b.height)}))/16)*16));
  if(!sharedFrame){
   const f=document.createElement('iframe');f.title='SEYVEO shared graphics engine';f.tabIndex=-1;f.setAttribute('aria-hidden','true');
   f.style.cssText='position:fixed;left:0;top:0;opacity:0;pointer-events:none;border:0;margin:0;padding:0;z-index:-1;';
@@ -1030,16 +1054,16 @@ function sharedTick(targets,sizes,playing,spectrum){
   const now=performance.now();
   if(now-sharedLastSample>=85||dirty){
    sharedLastSample=now;
-   const state=voicePhase||((playing&&spectrum)?'music':'idle');
+   const state=(chatCanvas&&chatPhase)||voicePhase||((playing&&spectrum)?'music':'idle');
    const energy=playing&&spectrum?Math.sqrt(Array.from(bands,x=>Number.isFinite(x)?clamp(x,0,1)**2:0).reduce((a,b)=>a+b,0)/bands.length):0;
    const voiceLevel=state==='listening'?.72:state==='thinking'?.56:state==='speaking'?.82:0;
    if(state==='idle')api.idle();else api.setActivity({state,voice:voiceLevel,music:state==='music'?energy:0,peak:state==='music'?clamp(bands[0]||0,0,1):0});
   }
  }
- if(!sharedFirst)return false; // Retain original single surface while loading.
+ if(!sharedFirst){clearTimeout(idleTimer);idleTimer=setTimeout(()=>{idleTimer=0;scheduleFrame()},150);return true;} // Never display the old model during normal loading.
  if(targets.some((c,i)=>c.width!==sizes[i]||c.height!==sizes[i]||c.dataset.signatureBuild!=='150-shared'))sharedDraw();
  dirty=false;
- clearTimeout(idleTimer);idleTimer=setTimeout(()=>{idleTimer=0;scheduleFrame()},playing||voicePhase?100:500);
+ clearTimeout(idleTimer);idleTimer=setTimeout(()=>{idleTimer=0;scheduleFrame()},playing||voicePhase||chatPhase?100:500);
  return true;
 }
 function tick(t){
@@ -1060,14 +1084,20 @@ function tick(t){
  const breath=breathStart<0||t-breathStart>=5600?0:Math.pow(Math.sin(Math.PI*clamp((t-breathStart)/5600,0,1)),2);
  if(breathStart>=0&&t-breathStart>=5600){breathStart=-1;dirty=true}
  const dialog=document.getElementById('svSoundLabDialog'),lab=dialog?.querySelector('#svSoundLabFrame')?.shadowRoot;
- const targets=[...document.querySelectorAll('canvas[data-seyveo-signature]'),...(lab?.querySelectorAll('canvas[data-seyveo-signature]')||[])].filter(el=>visible(el)&&(!dialog?.open||el.getRootNode()===lab));
- if(!targets.length){sharedTargets=[];sharedSizes=[];sharedAPI()?.suspend(true);scheduleIdle();return;}
+ if(chatCanvas&&!chatCanvas.isConnected){chatCanvas=null;chatPhase='';chatUntil=0;}
+ if(chatUntil&&t>=chatUntil){chatPhase='';chatUntil=0;}
+ const chatOpen=!!chatCanvas&&!!document.getElementById('seyveoPersistentChat')?.open;
+ const labCanvas=!chatOpen&&dialog?.open?lab?.querySelector('canvas#orb'):null;
+ const labVisible=labCanvas&&visible(labCanvas)?labCanvas:null;
+ const targets=(chatOpen?[chatCanvas]:[...document.querySelectorAll('canvas[data-seyveo-signature]'),...(lab?.querySelectorAll('canvas[data-seyveo-signature]')||[])]).filter(el=>visible(el)&&(chatOpen||!dialog?.open||el.getRootNode()===lab));
+ if(!targets.length&&!labVisible){sharedTargets=[];sharedSizes=[];sharedAPI()?.suspend(true);scheduleIdle();return;}
  const active=!reduce.matches&&(flow>.005||voice>.005||breathStart>=0);
  // Render each visible canvas directly at its measured physical pixel footprint.
  // clientWidth rounds to integer layout pixels and ignores ancestor scale.
  const dpr=Math.max(1,window.devicePixelRatio||1);
  const sizes=targets.map(c=>{const box=c.getBoundingClientRect(),big=['home','player','music-home'].includes(c.dataset.seyveoSignature);return Math.max(48,Math.min(big?4096:256,Math.ceil(Math.max(box.width,box.height)*dpr)))});
- if(sharedTick(targets,sizes,playing,spectrum))return;
+ if(sharedTick(targets,sizes,playing,spectrum,labVisible))return;
+ if(!targets.length){scheduleIdle();return;}
  const resized=targets.some((c,i)=>c.width!==sizes[i]||c.height!==sizes[i]);
  if(!active&&!dirty&&!resized&&targets.every(c=>c.dataset.signaturePainted)){scheduleIdle();return;}
  if(!signatureOriginal.complete||!signatureOriginal.naturalWidth){scheduleIdle();return;}
@@ -1100,6 +1130,7 @@ window.addEventListener('hashchange',wake);window.addEventListener('pageshow',wa
 window.addEventListener('pagehide',()=>{sleep();hideHDR()});
 signatureOriginal.addEventListener('load',wake);
 let queued=false;new MutationObserver(records=>{if(queued||!records.some(r=>r.type==='childList'&&[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches?.('#assistantButton,#svSoundLabFrame,.sv-live-orb')||n.querySelector?.('#assistantButton,#svSoundLabFrame,.sv-live-orb')))))return;queued=true;requestAnimationFrame(()=>{queued=false;wake()})}).observe(document.documentElement,{childList:true,subtree:true});
-window.SEYVEO_SIGNATURE=Object.freeze({paint,pulse,presence,mount,wake,qualityContext,hdrPaint,getGraphicsInfo:()=>({pilot:sharedEnabled,shared:sharedFirst&&!sharedFailed,ready:sharedReady,failed:sharedFailed,scenes:sharedFrame?1:0,surfaces:sharedTargets.length,fps:sharedFPS,info:sharedInfo})});
+function paintLab(x,cx,cy,r){if(!sharedEnabled||sharedFailed)return false;if(sharedSnapshot){const side=2*r*1.105;x.save();x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(sharedSnapshot,cx-side/2,cy-side/2,side,side);x.restore();}return true;}
+window.SEYVEO_SIGNATURE=Object.freeze({paint,paintLab,pulse,presence,mount,wake,qualityContext,hdrPaint,attachChat,detachChat,chatPresence,getGraphicsInfo:()=>({pilot:sharedEnabled,shared:sharedFirst&&!sharedFailed,ready:sharedReady,failed:sharedFailed,scenes:sharedFrame?1:0,surfaces:sharedTargets.length,fps:sharedFPS,info:sharedInfo})});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wake,{once:true});else wake();
 })();
