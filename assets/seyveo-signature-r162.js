@@ -7,7 +7,7 @@ function presence(p){if(['listening','thinking','speaking'].includes(p)){voicePh
 
 const noop=()=>{};
 const ownScript=document.currentScript;
-const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=342-first-frame',ownScript.src).href;
+const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=343-native-first-frame',ownScript.src).href;
 const isEmbeddedChat=window.parent!==window&&new URLSearchParams(location.search).get('embed')==='player';
 function qualityContext(c){return c.getContext('2d',{alpha:true});}
 function mount(parent,kind){
@@ -405,6 +405,16 @@ function drawTarget(t,source,serial){
   // The actual native frame is already on the canvas. Resolve its initial
   // opacity before revealing it, so there is no shadow-only or blank flash.
   c.ownerDocument.defaultView.getComputedStyle(c).opacity;
+  if(c.dataset.seyveoSignature==='dock'){
+   c.dataset.signatureInitialReveal='1';
+   // Set a real starting opacity before the dock's normal reveal takes over.
+   c.style.setProperty('opacity','0','important');
+   c.ownerDocument.defaultView.getComputedStyle(c).opacity;
+   requestAnimationFrame(()=>{
+    if(c.isConnected&&dockPresentation?.mode==='dock')c.style.setProperty('opacity','var(--sv-r162-dock-reveal,1)','important');
+    setTimeout(()=>delete c.dataset.signatureInitialReveal,600);
+   });
+  }
   c.dataset.signatureBuild='162-shared';c.dataset.signaturePainted='1';
   if(c.dataset.seyveoSignature==='home'&&c.parentElement?.id==='orb')c.parentElement.dataset.signatureFrameReady='1';
  }
@@ -456,6 +466,7 @@ function ensureEngine(size,reference){
   f.style.cssText='position:fixed;left:0;top:0;opacity:0;pointer-events:none;border:0;margin:0;padding:0;z-index:-1;';
   f.style.width=f.style.height=size+'px';engineSize=size;frame=f;suspended=false;lastState='';lastSample=0;
   const url=new URL(engineURL);url.searchParams.set('reference',String(reference));
+  url.searchParams.set('pixels',String(Math.max(1,largestPixels)));
   f.src=url.href;document.body.append(f);setMode('r162-loading');
   loadTimer=setTimeout(()=>fail('Initial frame timeout'),35000);
  }else if(frame&&engineSize!==size){frame.style.width=frame.style.height=size+'px';engineSize=size;}
