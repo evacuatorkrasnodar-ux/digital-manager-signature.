@@ -311,3 +311,12 @@ html:root.sv-home-empty-sphere.sv-home-greeting-expired body #homePage #svHomeLi
 }
 html:root.sv-home-empty-sphere body #homePage #svHomeLivingLine[data-sv-music-weather="true"] .sv-home-living-copy{text-align:center!important}
 html:root.sv-home-empty-sphere body #homePage #svHomeLivingLine[data-sv-music-weather="true"][data-sv-space="no-room"]{visibility:hidden!important}
+
+/* R162 greeting remains centered under Sayvi; reserve the original flow
+   slot so the sphere, weather and shortcut rail do not change positions. */
+html:root.sv-home-empty-sphere body #homePage #stage > .message{
+ transform:translateY(var(--sv-r162-greeting-shift,0px))!important;
+}
+html:root.sv-home-empty-sphere:not(.sv-home-greeting-expired) body #homePage #stage > .message:not([style*="--sv-r162-greeting-shift"]){
+ visibility:hidden!important;
+}
