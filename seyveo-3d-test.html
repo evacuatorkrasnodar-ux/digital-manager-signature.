@@ -1417,7 +1417,7 @@ try {
  fastButton.setAttribute('aria-pressed',String(fastEnabled));
  fastButton.textContent=fastEnabled?'Свет · быстрый':'Свет · полный 3D';
  if(!fastCapable)fastNote=' · быстрый свет недоступен';
- function fastEligible(){return fastEnabled&&!fastFailed&&!hdrWanted&&qualityMode==='auto';}
+ function fastEligible(){return fastEnabled&&!fastFailed&&!hdrWanted;}
  function releaseFastCache(){
   if(!fastCache)return;
   fastCache.base.dispose();fastCache.linear.dispose();fastCache.map.dispose();
@@ -1676,9 +1676,9 @@ try {
   else wake();
  });
  function updateStatus(t){
-  const actual=renderer.domElement.width,modeLabel=qualityMode==='4k'?(actual>=3840?'4K Deep Color':'Deep Color · адаптация'):(moving?'Signature · движение':'Signature · Ultra');
+  const actual=renderer.domElement.width,basePixels=fastShown&&fastCache?fastCache.full:actual,modeLabel=qualityMode==='4k'?(basePixels>=3840?'4K Deep Color':'Deep Color · адаптация'):(moving?'Signature · движение':'Signature · Ultra');
   const motionLabel=moving?((geometryMoving?'движение':'свет')+' · '+(fps>0?Math.round(fps)+' FPS':'замер FPS…')):('покой · цикл остановлен'+(lastMotionFPS?' · движение '+lastMotionFPS+' FPS':''));
-  status.textContent='R139 · '+modeLabel+' · '+motionLabel+' · '+actual+' × '+renderer.domElement.height+' · '+(hdrVisible?hdrNote:'SDR · буфер '+colorOutputLabel(colorBits)+' · '+fragmentPrecision+(velvetMaterials[0].dithering?' · антибандинг':'')+(hdrWanted&&moving?' · HDR после движения':hdrNote?' · '+hdrNote:'')+(aaVisible?' · AA Ultra · экран '+aaDisplayCanvas.width+'²':aaEnabled&&moving?' · AA Ultra в покое':aaEnabled&&hdrWanted?' · AA Ultra только SDR':aaNote));
+  status.textContent='R139 · '+modeLabel+' · '+motionLabel+' · '+actual+' × '+renderer.domElement.height+' · '+(hdrVisible?hdrNote:'SDR · буфер '+colorOutputLabel(colorBits)+' · '+fragmentPrecision+(velvetMaterials[0].dithering?' · антибандинг':'')+(hdrWanted&&moving?' · HDR после движения':hdrNote?' · '+hdrNote:'')+(aaVisible?' · AA Ultra · экран '+aaDisplayCanvas.width+'²':aaEnabled&&moving&&!fastShown?' · AA Ultra в покое':aaEnabled&&hdrWanted?' · AA Ultra только SDR':aaNote));
   if(fastShown&&fastCache)status.textContent+=' · кэш '+fastCache.full+'² · свет '+fastCache.screen+'²'+(aaEnabled?' · AA Ultra · кэш':'');
   else if(fastNote)status.textContent+=fastNote;
   lastStatus=t;
