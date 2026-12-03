@@ -6932,7 +6932,7 @@ window.addEventListener('load',()=>{
 })();
 </script><script src="assets/seyveo-note-richtext.js?v=20261125-shared-keyboard-tools"></script><script src="assets/seyveo-note-attachments.js?v=20261125-sheet-v1"></script><script src="assets/seyveo-note-menu-dismiss.js?v=5"></script><script src="assets/seyveo-chat-jump.js?v=4"></script><script src="assets/sayvi-session-files.js?v=1"></script><script src="assets/seyveo-sayvi-paper-bridge.js?v=3"></script><script src="assets/seyveo-frame-inspector.js?v=7"></script>
 
-<script src="assets/seyveo-dock-active-glass.js?v=324-tactile"></script>
+<script src="assets/seyveo-dock-active-glass.js?v=328-tactile"></script>
 
 
 
@@ -19803,4 +19803,59 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active body #homePage #orb
  html:root[data-theme][data-theme].sv-r162-home-active body #homePage #orb#orb::after{transition:none!important}
 }
 </style><script src="assets/seyveo-signature-r162.js?v=327-pearl-polish"></script>
+<style id="svDockTactileV328">
+/* One recessed face owned by each real navigation button, above the glass.
+   Retire the shared moving face only in the standard dock, not Music/Browser.
+   No changes to the shell, geometry, route, badge or Signature canvas. */
+html:root[data-theme][data-theme]:not(.seyveo-conversation) body footer.dock.sv-shared-dock:not(.seyveo-browser-dock):not(.seyveo-music-dock):not(.sv-music-navigation-only):not(dialog[data-space="health"] footer){
+ --sv-v328-rest:rgba(132,148,160,.12);
+ --sv-v328-press:rgba(132,148,160,.21);
+ --sv-v328-rest-depth:inset 0 2px 4px rgba(38,51,63,.22),inset 0 -1px 1.4px rgba(255,255,255,.92);
+ --sv-v328-press-depth:inset 0 4px 7px rgba(38,51,63,.34),inset 0 1px 1px rgba(38,51,63,.12),inset 0 -1px 1.5px rgba(255,255,255,.93);
+}
+html:root[data-theme="dark"][data-theme]:not(.seyveo-conversation) body footer.dock.sv-shared-dock:not(.seyveo-browser-dock):not(.seyveo-music-dock):not(.sv-music-navigation-only):not(dialog[data-space="health"] footer){
+ --sv-v328-rest:rgba(190,207,218,.10);
+ --sv-v328-press:rgba(190,207,218,.14);
+ --sv-v328-rest-depth:inset 0 2px 4px rgba(0,0,0,.42),inset 0 -1px 1.4px rgba(255,255,255,.15);
+ --sv-v328-press-depth:inset 0 4px 7px rgba(0,0,0,.60),inset 0 -1px 1.5px rgba(255,255,255,.19);
+}
+html:root[data-theme][data-theme]:not(.seyveo-conversation) body footer.dock.sv-shared-dock:not(.seyveo-browser-dock):not(.seyveo-music-dock):not(.sv-music-navigation-only):not(dialog[data-space="health"] footer) > .sv-dock-active-indicator{display:none!important;visibility:hidden!important}
+html:root[data-theme][data-theme]:not(.seyveo-conversation) body footer.dock.sv-shared-dock:not(.seyveo-browser-dock):not(.seyveo-music-dock):not(.sv-music-navigation-only):not(dialog[data-space="health"] footer) > :is(#navHome#navHome,#navTasks#navTasks,#navPicture#navPicture,#assistantButton#assistantButton,#navManage#navManage){isolation:isolate!important}
+html:root[data-theme][data-theme]:not(.seyveo-conversation) body footer.dock.sv-shared-dock:not(.seyveo-browser-dock):not(.seyveo-music-dock):not(.sv-music-navigation-only):not(dialog[data-space="health"] footer) > :is(#navHome#navHome,#navTasks#navTasks,#navPicture#navPicture,#assistantButton#assistantButton,#navManage#navManage)::before{
+ content:""!important;display:block!important;position:absolute!important;
+ left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;
+ width:min(50px,calc(100% - 4px))!important;height:auto!important;aspect-ratio:1/1!important;
+ min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;
+ margin:0!important;padding:0!important;box-sizing:border-box!important;border:0!important;border-radius:50%!important;
+ z-index:0!important;pointer-events:none!important;
+ background:var(--sv-v328-rest)!important;box-shadow:var(--sv-v328-rest-depth)!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;filter:none!important;
+ opacity:0!important;visibility:visible!important;
+ transform:translate(-50%,-50%) scale(.97)!important;
+ transition:opacity .15s ease,transform .15s cubic-bezier(.22,1,.36,1),box-shadow .12s ease,background .12s ease!important;
+ animation:none!important;
+}
+html:root[data-theme][data-theme]:not(.seyveo-conversation) body footer.dock.sv-shared-dock:not(.seyveo-browser-dock):not(.seyveo-music-dock):not(.sv-music-navigation-only):not(dialog[data-space="health"] footer):not(.sv-dock-indicator-pressing) > :is(#navHome#navHome,#navTasks#navTasks,#navPicture#navPicture):is(.active,[aria-current="page"])::before{
+ opacity:1!important;transform:translate(-50%,-50%) scale(1)!important;
+}
+html:root[data-theme][data-theme]:not(.seyveo-conversation) body footer.dock.sv-shared-dock:not(.seyveo-browser-dock):not(.seyveo-music-dock):not(.sv-music-navigation-only):not(dialog[data-space="health"] footer) > :is(#navHome#navHome,#navTasks#navTasks,#navPicture#navPicture,#assistantButton#assistantButton,#navManage#navManage):not([hidden]):is(:active,.sv-dock-nav-press)::before{
+ opacity:1!important;background:var(--sv-v328-press)!important;
+ box-shadow:var(--sv-v328-press-depth)!important;
+ transform:translate(-50%,-50%) scale(.94)!important;
+ transition-duration:.085s!important;
+}
+html:root[data-theme][data-theme]:not(.seyveo-conversation) body footer.dock.sv-shared-dock:not(.seyveo-browser-dock):not(.seyveo-music-dock):not(.sv-music-navigation-only):not(dialog[data-space="health"] footer) > :is(#navHome#navHome,#navTasks#navTasks,#navPicture#navPicture,#navManage#navManage) > svg{position:relative!important;z-index:1!important;transition:transform .15s ease,color .12s ease,stroke .12s ease!important}
+html:root[data-theme][data-theme]:not(.seyveo-conversation) body footer.dock.sv-shared-dock:not(.seyveo-browser-dock):not(.seyveo-music-dock):not(.sv-music-navigation-only):not(dialog[data-space="health"] footer) > :is(#navHome#navHome,#navTasks#navTasks,#navPicture#navPicture,#navManage#navManage):is(:active,.sv-dock-nav-press){opacity:1!important}
+html:root[data-theme][data-theme]:not(.seyveo-conversation) body footer.dock.sv-shared-dock:not(.seyveo-browser-dock):not(.seyveo-music-dock):not(.sv-music-navigation-only):not(dialog[data-space="health"] footer) > :is(#navHome#navHome,#navTasks#navTasks,#navPicture#navPicture,#navManage#navManage):is(:active,.sv-dock-nav-press) > svg{
+ transform:translateY(1px) scale(.92)!important;
+ transition-duration:.085s!important;
+}
+html:root[data-theme][data-theme]:not(.seyveo-conversation) body footer.dock.sv-shared-dock:not(.seyveo-browser-dock):not(.seyveo-music-dock):not(.sv-music-navigation-only):not(dialog[data-space="health"] footer) > #navManage#navManage:not([aria-expanded="true"]):is(:active,.sv-dock-nav-press){
+ background:transparent!important;background-image:none!important;box-shadow:none!important;transform:none!important;
+}
+@media(prefers-reduced-motion:reduce){
+ html:root[data-theme][data-theme]:not(.seyveo-conversation) body footer.dock.sv-shared-dock:not(.seyveo-browser-dock):not(.seyveo-music-dock):not(.sv-music-navigation-only):not(dialog[data-space="health"] footer) > :is(#navHome#navHome,#navTasks#navTasks,#navPicture#navPicture,#assistantButton#assistantButton,#navManage#navManage)::before{transition:none!important}
+ html:root[data-theme][data-theme]:not(.seyveo-conversation) body footer.dock.sv-shared-dock:not(.seyveo-browser-dock):not(.seyveo-music-dock):not(.sv-music-navigation-only):not(dialog[data-space="health"] footer) > :is(#navHome#navHome,#navTasks#navTasks,#navPicture#navPicture,#navManage#navManage) > svg{transition:none!important;transform:none!important}
+}
+</style>
 </body></html>
