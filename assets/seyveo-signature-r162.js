@@ -146,23 +146,26 @@ html:root.sv-r162-home-docked body #homePage #orb>canvas[data-seyveo-signature]{
    A workspace may reparent the original dock into a top-layer dialog. */
 function syncDockPresentation(button,mini,normal,active){
  const permitted=normal&&!button.hidden&&!homeRoot.matches('.sv-global-search-open,.seyveo-conversation');
- const mode=permitted?(active?'home':homeFlight&&!homeFlight.arriving?'flight':'dock'):'native';
+ // Only a live, connected flight can temporarily own the dock image.
+ const mode=permitted?(active?'home':homeFlight&&!homeFlight.arriving&&homeFlight.wrapper.isConnected?'flight':'dock'):'native';
  if(dockPresentation&&(dockPresentation.button!==button||dockPresentation.mini!==mini||dockPresentation.mode!==mode)){
   for(const [el,key,val,priority] of dockPresentation.saved){if(val)el.style.setProperty(key,val,priority);else el.style.removeProperty(key);}
   dockPresentation=null;
  }
  button.dataset.r162DockState=mode;
  if(mode==='native')return;
+ // Route controllers can change the same inline properties after the first
+ // handoff. Reconcile them on every pass without repeatedly saving overrides.
+ const required=mode==='dock'?[
+  [button,'display','flex'],[button,'opacity','1'],[button,'visibility','visible'],[button,'pointer-events','auto'],
+  [mini,'display','block'],[mini,'visibility','visible'],[mini,'opacity','1']
+ ]:[[button,'opacity','0'],[button,'pointer-events','none']];
  if(!dockPresentation){
-  const saved=[];
-  function force(el,key,value){saved.push([el,key,el.style.getPropertyValue(key),el.style.getPropertyPriority(key)]);el.style.setProperty(key,value,'important');}
-  if(mode==='dock'){
-   force(button,'opacity','1');force(button,'visibility','visible');force(button,'pointer-events','auto');
-   force(mini,'display','block');force(mini,'visibility','visible');force(mini,'opacity','1');
-  }else{
-   force(button,'opacity','0');force(button,'pointer-events','none');
-  }
+  const saved=required.map(([el,key])=>[el,key,el.style.getPropertyValue(key),el.style.getPropertyPriority(key)]);
   dockPresentation={button,mini,mode,saved};
+ }
+ for(const [el,key,value] of required){
+  if(el.style.getPropertyValue(key)!==value||el.style.getPropertyPriority(key)!=='important')el.style.setProperty(key,value,'important');
  }
  if(mode==='dock'&&snapshot){
   const rect=rectFor(mini);
@@ -231,7 +234,8 @@ function beginHomeFlight(from,to,arriving){
 }
 function syncHomeContinuity(){
  const home=document.getElementById('homePage'),orb=home?.querySelector('#orb>canvas[data-seyveo-signature]'),button=document.getElementById('assistantButton'),mini=button?.querySelector('canvas[data-seyveo-signature]');
- if(!home||!orb||!mini)return;
+ // The real dock must remain independent of the hidden Home artwork.
+ if(!home||!button||!mini)return;
  installHomeContinuity();
  const dock=button.closest('footer.dock.sv-shared-dock');
  const normalDock=!!(dock&&!dock.matches('.seyveo-browser-dock,.seyveo-music-dock,.sv-music-navigation-only')&&!dock.closest('dialog[data-space="health"]')&&dock.getClientRects().length);
@@ -266,10 +270,13 @@ function syncHomeContinuity(){
  const cluster=home.querySelector('#orbCluster');
  if(cluster){cluster.inert=!active;cluster.setAttribute('aria-hidden',String(!active));}
  if(normalDock)moveDock(dock,active,previous!==null);
- const to=active?(rectFor(orb)||homeRect):normalDock?(rectFor(mini)||dockRect):null;
+ // Measure the real dock slot after releasing any previous Home-only style.
+ // Do not fly to a stale slot if a route has hidden or moved it.
+ if(!active)syncDockPresentation(button,mini,normalDock,false);
+ const to=active?(rectFor(orb)||homeRect):normalDock?rectFor(mini):null;
  if(active)homeRect=to||homeRect;
  else if(to)dockRect=to;
- const flew=previous!==null&&normalDock&&!modal&&beginHomeFlight(from,to,active);
+ const flew=previous!==null&&normalDock&&!modal&&!!to&&beginHomeFlight(from,to,active);
  // Apply one final visibility state after the flight has actually started.
  // If animation is unavailable, the real dock is shown immediately.
  syncDockPresentation(button,mini,normalDock,active);
@@ -416,8 +423,10 @@ new MutationObserver(()=>{const next=['seyveo-conversation','sv-broadcast-onboar
 // physically moved into workspaces. Reconcile these real elements promptly.
 const homeNode=document.getElementById('homePage'),dockNode=document.getElementById('assistantButton')?.closest('footer.dock');
 const routeObserver=new MutationObserver(wake);
-if(homeNode)routeObserver.observe(homeNode,{attributes:true,attributeFilter:['hidden']});
+if(homeNode)routeObserver.observe(homeNode,{attributes:true,attributeFilter:['hidden','class']});
 if(dockNode)routeObserver.observe(dockNode,{attributes:true,attributeFilter:['class','hidden']});
+const assistantNode=document.getElementById('assistantButton');
+if(assistantNode)routeObserver.observe(assistantNode,{attributes:true,attributeFilter:['hidden','style']});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)sleep();else wake()});
 window.addEventListener('pagehide',sleep);
 new MutationObserver(records=>{if(records.some(r=>r.type==='attributes'&&r.target.tagName==='DIALOG'||r.type==='childList'&&[...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1&&n.matches?.('dialog,#svSoundLabFrame'))))wake()}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['open']});
