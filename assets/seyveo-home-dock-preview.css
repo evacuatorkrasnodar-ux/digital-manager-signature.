@@ -223,35 +223,8 @@
  :root[data-theme="light"] #assistantButton .sv-sayvi-ray{animation:none!important}
 }
 
-/* Search only: stable black laser glyph and the original inset selected cue.
-   A separate, gentler :active rule controls the momentary touch depth. */
-:root[data-theme="light"] footer.dock.sv-shared-dock:not(.seyveo-browser-dock):not(.seyveo-music-dock) > #navManage{
- color:#0B0B0D!important;
- opacity:1!important;
- transition:background .24s ease,box-shadow .24s ease,transform .24s cubic-bezier(.22,1,.36,1)!important;
-}
-:root[data-theme="light"] footer.dock.sv-shared-dock:not(.seyveo-browser-dock):not(.seyveo-music-dock) > #navManage > svg{
- color:#0B0B0D!important;
- stroke:#0B0B0D!important;
- opacity:1!important;
- transition:color .24s ease,stroke .24s ease!important;
-}
-:root[data-theme="light"].sv-global-search-open footer.dock.sv-shared-dock:not(.seyveo-browser-dock):not(.seyveo-music-dock) > #navManage#navManage,
-:root[data-theme="light"] footer.dock.sv-shared-dock:not(.seyveo-browser-dock):not(.seyveo-music-dock) > #navManage#navManage:active{
- background:radial-gradient(ellipse 110% 95% at 50% 5%,rgba(10,132,255,.19),rgba(10,132,255,.065) 72%)!important;
- box-shadow:inset 0 1.5px 3px rgba(31,42,58,.13),inset 0 -1px 1px rgba(255,255,255,.32)!important;
- transform:scale(.965)!important;
-}
-:root[data-theme="light"].sv-global-search-open footer.dock.sv-shared-dock:not(.seyveo-browser-dock):not(.seyveo-music-dock) > #navManage#navManage#navManage > svg,
-:root[data-theme="light"] footer.dock.sv-shared-dock:not(.seyveo-browser-dock):not(.seyveo-music-dock) > #navManage#navManage#navManage:active > svg{
- color:#087DF1!important;
- stroke:#087DF1!important;
-}
-@media(prefers-reduced-motion:reduce){
- :root[data-theme="light"] footer.dock.sv-shared-dock > #navManage,
- :root[data-theme="light"] footer.dock.sv-shared-dock > #navManage > svg{transition:none!important}
-}
-
+/* Search uses the same stationary selected face as the other main dock buttons.
+   No touch color, scale or transition is owned by this geometry sheet. */
 /* Sayvi's established four-point emblem, reused inside the locked 50px dock
    touch target. Only its artwork moves: no extra disk, border or dock motion. */
 :root[data-theme="light"] footer.dock.sv-shared-dock:not(.seyveo-music-dock):not(.seyveo-browser-dock)
