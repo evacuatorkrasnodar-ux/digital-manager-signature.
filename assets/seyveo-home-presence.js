@@ -48,6 +48,32 @@
  announcement.setAttribute('aria-atomic','true');
  line.append(mark,heading,content,actionRow,announcement);
  message.insertAdjacentElement('afterend',line);
+ // Restore the original greeting anchor: 19px below the real orb.
+ // Keep the existing layout slot so moving the greeting cannot move Sayvi.
+ let greetingPositionFrame=0;
+ function positionGreeting(){
+  greetingPositionFrame=0;
+  if(home.hidden||!document.documentElement.classList.contains('sv-home-empty-sphere')||
+    document.documentElement.classList.contains('sv-home-greeting-expired'))return;
+  const orb=document.getElementById('orb')?.getBoundingClientRect();
+  const box=message.getBoundingClientRect();
+  if(!orb?.height||!box.height)return;
+  const current=parseFloat(message.style.getPropertyValue('--sv-r162-greeting-shift'))||0;
+  const next=Math.round(current+orb.bottom+19-box.top);
+  if(next!==current)message.style.setProperty('--sv-r162-greeting-shift',next+'px');
+ }
+ function queueGreetingPosition(){
+  if(!greetingPositionFrame)greetingPositionFrame=requestAnimationFrame(positionGreeting);
+ }
+ if(typeof ResizeObserver==='function'){
+  const greetingLayoutObserver=new ResizeObserver(queueGreetingPosition);
+  for(const node of [stage,message,document.getElementById('orb')])if(node)greetingLayoutObserver.observe(node);
+ }
+ window.addEventListener('resize',queueGreetingPosition);
+ window.visualViewport?.addEventListener('resize',queueGreetingPosition);
+ window.addEventListener('seyveo:home-sayvi-arrived',queueGreetingPosition);
+ window.addEventListener('seyveo:route-changed',queueGreetingPosition);
+ queueGreetingPosition();
  // Position short thoughts relative to Sayvi's painted globe, not other text.
  function positionThought(){
   if(line.hidden||home.hidden)return;
@@ -126,6 +152,7 @@
    !root.classList.contains('sv-home-empty-arrived')||
    root.classList.contains('sv-home-launch-pending'))return;
   greetingStarted=true;
+  queueGreetingPosition();
   greetingTimer=setTimeout(finishGreeting,3500);
  }
  const FIRST_IDLE_MS=4200;
