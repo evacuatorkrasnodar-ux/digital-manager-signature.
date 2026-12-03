@@ -34,7 +34,7 @@ function studio31AutoStep(bins,step){
   if(v!==null&&v>Math.max(-105,strongest-32)&&near.length>=2){
    const ref=near.reduce((n,x)=>n+x,0)/near.length;
    const broad=freqs.reduce((n,f,j)=>Math.max(n,Math.max(0,-values[j])*Math.max(0,1-Math.abs(Math.log2(hz/f)))),0);
-   cut=clamp((v-ref-5)*.24-broad*.30,0,1.8);
+   cut=hz<250?0:clamp((v-ref-8)*.10-broad*.30,0,.4);
   }
   const b=studio31Live[i],target=-cut,next=Math.round((b.gain+clamp(target-b.gain,-.25,.18))*10)/10;
   if(next!==b.gain){b.gain=next;changed=true}
@@ -68,7 +68,8 @@ const key='seyveo.soundlab.profiles.v1', available=!!(window.AudioContext||windo
   const active=enabled&&!bypass&&!roomTest&&!voiceComparison&&!tastePreview;
   const routed=!!ac&&!!mainBridge()?.studioActive?.(),playing=routed&&ac.state==='running'&&!audio.paused&&!audio.ended;
   const p=acousticAutoPlan(volume,active);
-  if(managed&&active){const load=clamp((volume-.75)/.25,0,1);p.low-=Math.round(3*load*20)/20;p.high-=Math.round(1.5*load*20)/20;p.trim=-Math.max(0,p.low)-Math.max(0,p.high)}
+  // Director: a subtle low-volume contour, never cut bass merely because Output is high.
+  if(managed&&active){p.low=Math.round(p.low*.24*20)/20;p.high=Math.round(p.high*.25*20)/20;p.trim=-(Math.max(0,p.low)+Math.max(0,p.high))}
   const key=[p.low,p.high,p.trim,active,acousticAutoEnabled,bypass,!!roomTest,!!voiceComparison,!!tastePreview,!!ac,routed,playing].join('|');
   if(!force&&key===acousticAutoLast)return;
   acousticAutoLast=key;acousticAutoCurve=p;
@@ -1253,9 +1254,14 @@ function liveTick(t,data){
  const trims=[.8,1,.65,.15,0,0,0,.25,.8,1].map((w,i)=>w*clamp(i<4?bass+room[0]:high+room[1],0,5.5));
  const reference=intelligenceActive?liveBase:Array(10).fill(0);
  const target=reference.map((v,i)=>clamp(v-trims[i],-12,12));
- const peaks=liveLocalPeaks(liveSpectrumTrend);for(let i=0;i<target.length;i++)target[i]=clamp(reference[i]-Math.max(trims[i],peaks[i]),-12,12);
+ const peaks=liveLocalPeaks(liveSpectrumTrend);
+ for(let i=0;i<target.length;i++){
+  // The mix is intentional: protect the musical low end. Only a stable, modest correction elsewhere.
+  const cut=intelligenceActive?(i<4?(micReady?Math.min(.5,room[0]*.4):0):Math.min(.8,Math.max(0,peaks[i]-2)*.24+(micReady&&i>=7?Math.min(.25,room[1]*.2):0))):Math.max(trims[i],peaks[i]);
+  target[i]=clamp(reference[i]-cut,-12,12);
+ }
  const settling=values.some((v,i)=>Math.abs(v-target[i])>1.2);
- if(intelligenceActive){soundEngineerDynamics(rms,data);engineerCrossoverStep(src,data);if(studio31AutoStep(liveSourceBins,ac.sampleRate/liveSource.fftSize))apply()}
+ if(intelligenceActive){soundEngineerDynamics(rms,data);if(studio31AutoStep(liveSourceBins,ac.sampleRate/liveSource.fftSize))apply()}
  moveLiveEq(target,settling,liveParametricTargets(liveSourceBins,ac.sampleRate/liveSource.fftSize));
  $('carLiveAdjust').textContent='Низкие: '+signed(Math.round((values[1]-reference[1])*10)/10)+' · Высокие: '+signed(Math.round((values[9]-reference[9])*10)/10);
  const fine=studio31Enabled&&studio31Live?studio31Live:[];
@@ -1642,7 +1648,7 @@ function motionDecision(m){
  if(c<.15)return {target:.94,label:'phase'};
  if(c>.95||m.side<.025)return {target:1,label:'center'};
  if(c<.4||m.side>.32)return {target:1,label:'stable'};
- return {target:1.12,label:'wide'};
+ return {target:1.04,label:'wide'};
 }
 function motionAdvance(prev,metrics,t,width){
  if(!metrics)return {state:null,width:width+Math.max(-.035,Math.min(.035,1-width))};
@@ -1921,7 +1927,7 @@ const intelligenceModules=['Адаптивный EQ','Стереосцена','�
 function intelligenceNarrowLimit(i){
  if(!intelligenceActive||!liveBase)return 3;
  const groups=[[1,2,3,4],[4,5,6],[6,7,8,9]],broad=Math.max(0,...groups[i].map(k=>liveBase[k]-values[k]));
- return clamp(3-broad,0,1.5);
+ return i===0?0:clamp(.65-broad,0,.65);
 }
 function intelligenceInputCeiling(eq,preamp,protectedMode,original){
  if(original)return 0;
@@ -1982,12 +1988,11 @@ function syncIntelligence(message){
 // Volume request stays with the listener; the engineer only reduces DSP load.
 function soundEngineerDynamics(rms,data){
  if(!intelligenceActive||!intelligenceSnapshot)return;
- const volume=clamp(settings.volume/100,0,1),load=clamp((volume-.72)/.28,0,1);
+ // Output is a listener preference, not evidence of overload. The sampled-peak guard remains active.
  const peak=clamp(Math.max(data.lp||0,data.rp||0),0,4);
- const pressure=clamp((peak-.78)/.22,0,1);
- const base=intelligenceSnapshot.master;
- const preampTarget=clamp(Math.min(base.preamp,0)-Math.max(3*load,4*pressure,Math.min(4,protectionAttenuation()*.5)),-18,0);
- const compTarget=clamp(Math.max(base.compression,10+32*load+22*pressure),0,65);
+ const pressure=clamp((peak-.94)/.06,0,1);
+ const preampTarget=0;
+ const compTarget=5*pressure;
  const approach=(v,t,step)=>Math.round((v+clamp(t-v,-step,step))*10)/10;
  const preamp=approach(settings.preamp,preampTarget,.45),compression=approach(settings.compression,compTarget,2.5);
  if(preamp!==settings.preamp||compression!==settings.compression){settings.preamp=preamp;settings.compression=compression;apply();controls.filter(c=>c.id==='preamp'||c.id==='compression').forEach(c=>c.sync())}
@@ -1999,13 +2004,17 @@ function startIntelligence(){
  cancelVoiceMotion();stopLiveAuto(false);
  const personal=$('intelligencePersonal').checked?memoryRecommendation(soundMemory[memorySlot()]):null;
  resetAcousticContext();intelligenceSnapshot={eq:values.slice(),bypass,protect,spatialMode,spatialWidth,spatialEffective,resonanceEnabled,master:{preamp:settings.preamp,compression:settings.compression},personal:!!personal,personalEq:personal?personal.slice():null};
- intelligenceGainCeiling=intelligenceInputCeiling(values,settings.preamp,protect,bypass)-(protect&&!bypass?studio31PositiveGain():0);
+ // Independent director session: do not inherit attenuation from a different manual EQ.
+ intelligenceGainCeiling=0;
  studio31Live=studio31Default();studio31Trend=null;
- values=personal?personal.map(v=>Math.min(0,v)):Array(10).fill(0);
- liveParamBands=defaultParamBands();settings.preamp=Math.min(settings.preamp,0);
+ values=personal?personal.map(v=>clamp(v,-1,1)):Array(10).fill(0);
+ const personalBoost=values.reduce((sum,v)=>sum+Math.max(0,v),0);
+ if(personalBoost>1)values=values.map(v=>v>0?v/personalBoost:v);
+ liveParamBands=defaultParamBands();settings.preamp=0;settings.compression=0;
  intelligenceActive=true;bypass=false;protect=true;liveBase=values.slice();liveAuto=true;liveStarted=performance.now();liveLast=0;liveRoomTrend=null;
  resetAcousticMotion();spatialMode='adaptive';spatialWidth=spatialEffective=1;resetResonance();resonanceEnabled=true;
- if(currentSoundEnvironment()==='car')initEngineerCrossover();
+ // A crossover is a separate, explicitly chosen speaker-routing tool, not a mastering effect.
+ engineerCrossover=null;
  refresh();syncCrossover();liveUI('Sound Engineer · автоматическая настройка активна');syncIntelligence();
 }
 function stopIntelligence(keep){
