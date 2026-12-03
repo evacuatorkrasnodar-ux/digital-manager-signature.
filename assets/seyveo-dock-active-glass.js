@@ -44,7 +44,7 @@ function init(){
   // The standard dock owns its static inset in CSS. No moving highlight,
   // measurement, pointer bookkeeping or release timer is needed there.
   if(!normal()||standard()){
-   dock.classList.remove('sv-dock-selection-ready','sv-dock-indicator-pressing');
+   for(const name of ['sv-dock-selection-ready','sv-dock-indicator-pressing'])if(dock.classList.contains(name))dock.classList.remove(name);
    return;
   }
   dock.classList.toggle('sv-dock-selection-ready',draw(selected()));
