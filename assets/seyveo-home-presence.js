@@ -59,44 +59,47 @@
  announcement.setAttribute('aria-atomic','true');
  line.append(mark,heading,content,actionRow,announcement);
  message.insertAdjacentElement('afterend',line);
- // Restore the original greeting anchor: 19px below the real orb.
- // Keep the existing layout slot so moving the greeting cannot move Sayvi.
+ // The greeting uses one stable anchor below the actual Signature canvas.
+ // Reserve the original flow slot. Never center it in a moving weather gap.
  let greetingPositionFrame=0;
  function positionGreeting(){
   greetingPositionFrame=0;
   const flags=document.documentElement.classList;
-  if(home.hidden||!flags.contains('sv-home-empty-sphere')){
+  if(home.hidden||!flags.contains('sv-home-empty-sphere')||flags.contains('sv-music-ambient')){
    flags.remove('sv-r162-greeting-rest');return;
   }
-  const orb=document.getElementById('orb')?.getBoundingClientRect();
+  const sphere=document.getElementById('orb');
+  const orb=sphere?.getBoundingClientRect();
   const box=message.getBoundingClientRect();
-  if(!orb?.height||!box.height){flags.remove('sv-r162-greeting-rest');return;}
-  const weather=document.getElementById('svSayviHomeWeather');
-  const weatherBox=weather&&!weather.hidden?weather.getBoundingClientRect():null;
-  const lowerEdge=orb.bottom-Math.min(45,orb.height*.135);
-  const minTop=lowerEdge+16;
-  const maxTop=weatherBox?.height?weatherBox.top-10-box.height:Infinity;
-  const fits=maxTop>=minTop;
-  const quiet=line.hidden||line.dataset.svSpace==='no-room';
-  flags.toggle('sv-r162-greeting-rest',fits&&quiet&&!voicePhase);
-  const top=fits&&Number.isFinite(maxTop)?(minTop+maxTop)/2:minTop;
-  const current=parseFloat(message.style.getPropertyValue('--sv-r162-greeting-shift'))||0;
-  const next=Math.round(current+top-box.top);
-  if(next!==current)message.style.setProperty('--sv-r162-greeting-shift',next+'px');
+  if(!orb?.height||!box.height)return;
+  // Measure the stable model footprint, not the changing weather or copy.
+  const visualBottom=orb.bottom-Math.min(45,orb.height*.135);
+  const targetTop=visualBottom+20;
+  const computed=message.ownerDocument.defaultView.getComputedStyle(message).transform;
+  let applied=0;
+  try{if(computed&&computed!=='none')applied=new DOMMatrixReadOnly(computed).m42}catch{}
+  const next=Math.round(targetTop-(box.top-applied));
+  const value=next+'px';
+  if(message.style.getPropertyValue('--sv-r162-greeting-shift')!==value)message.style.setProperty('--sv-r162-greeting-shift',value);
+  message.dataset.svGreetingPositioned='1';
+  flags.toggle('sv-r162-greeting-rest',(line.hidden||line.dataset.svSpace==='no-room')&&!voicePhase);
  }
  function queueGreetingPosition(){
   if(!greetingPositionFrame)greetingPositionFrame=requestAnimationFrame(positionGreeting);
  }
  if(typeof ResizeObserver==='function'){
   const greetingLayoutObserver=new ResizeObserver(queueGreetingPosition);
-  for(const node of [stage,message,document.getElementById('orb')])if(node)greetingLayoutObserver.observe(node);
+  for(const node of [stage,message,document.getElementById('orb'),document.getElementById('orbCluster')])if(node)greetingLayoutObserver.observe(node);
  }
+ const greetingFlags=()=>['sv-home-empty-sphere','sv-music-ambient','sv-home-empty-arrived','sv-home-empty-arriving'].map(c=>document.documentElement.classList.contains(c)).join(',');
+ let previousGreetingFlags=greetingFlags();
+ new MutationObserver(()=>{const next=greetingFlags();if(next!==previousGreetingFlags){previousGreetingFlags=next;queueGreetingPosition()}}).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
  window.addEventListener('resize',queueGreetingPosition);
  window.visualViewport?.addEventListener('resize',queueGreetingPosition);
  window.addEventListener('seyveo:home-sayvi-arrived',queueGreetingPosition);
  window.addEventListener('seyveo:route-changed',queueGreetingPosition);
- window.addEventListener('seyveo:home-weather-position',queueGreetingPosition);
  window.addEventListener('seyveo:home-greeting-finished',queueGreetingPosition);
+ document.addEventListener('seyveo:music-state',queueGreetingPosition);
  queueGreetingPosition();
  // Position short thoughts relative to Sayvi's painted globe, not other text.
  function positionThought(){
