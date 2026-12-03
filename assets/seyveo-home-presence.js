@@ -35,11 +35,22 @@
  actionIcon.setAttribute('aria-hidden','true');
  const actionLabel=document.createElement('span');
  actionLabel.className='sv-home-living-action-label';
- const actionArrow=document.createElement('span');
- actionArrow.className='sv-home-living-action-arrow';
- actionArrow.setAttribute('aria-hidden','true');
- actionArrow.textContent='↗';
- actionButton.append(actionIcon,actionLabel,actionArrow);
+ actionButton.append(actionIcon,actionLabel);
+ const actionGlyphs={
+  music:'<path d="M9 18V5l11-2v13"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/>',
+  drawing:'<path d="m4 20 4-1L20 7l-4-4L4 15zM13 6l4 4"/>',
+  tasks:'<path d="m3 6 2 2 3-4m3 3h10M3 16l2 2 3-4m3 3h10"/>',
+  documents:'<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6"/>',
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/>',
+  chat:'<path d="M21 11a8 8 0 0 1-8 8H5l1-4a8 8 0 1 1 15-4z"/>',
+  notes:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/>',
+  broadcast:'<path d="M3 10v4m4-7v10m5-14v18m5-14v10m4-7v4"/>',
+  'broadcast-preferences':'<path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/>',
+  profile:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3-8 8-8s8 3 8 8"/>'
+ };
+ function setActionGlyph(kind){
+  actionIcon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true">'+(actionGlyphs[kind]||actionGlyphs.chat)+'</svg>';
+ }
  actionRow.append(actionButton);
  const announcement=document.createElement('span');
  announcement.className='sv-home-reply-announcement';
@@ -162,72 +173,66 @@
  const HINT_KEY='seyveo.sayvi.quiet-home-hint.v2';
  const CELEBRATION_KEY='seyveo.sayvi.completed-cards-greeting.v1';
  const intro=[
-  'Хочешь поговорить? Нажми на сферу — откроем чат.',
-  'Удерживай сферу — поговорим голосом. Зови меня Сэйви или Сэй.'
+  'Хочешь поговорить? Коснись Сэйви.',
+  'Удерживай Сэйви, чтобы говорить голосом.'
  ];
- // Native Unicode Emoji: iOS paints these with Apple Color Emoji. No
- // copyrighted Apple glyph images need to be copied into the PWA.
  const invitation=(text,kind,label,icon)=>({text,action:{kind,label,icon}});
- // A quiet, slowly rotating conversation, not a carousel of product ads.
- // Current actions are phrased as invitations; future actions say "soon".
- // No personal history, emergencies or abilities are ever fabricated here.
+ // Short, calm invitations; keep future capabilities explicitly future.
  const ideas=[
-  'Не нужно подбирать особые команды. Просто расскажи своими словами.',
-  'Твоё время ценно. Давай оставим больше минут для того, что любишь.',
-  invitation('🎵 Хочешь музыку? Заглянем в SEYVEO SOUND — выберем под настроение.','music','Открыть музыку','🎵'),
-  invitation('🎨 Может, порисуем? У нас есть настоящий планшет с кистями.','drawing','Открыть планшет','🎨'),
-  invitation('Если дел накопилось много, начнём с одного. Шаг за шагом.','tasks','Мои дела','✅'),
-  invitation('📄 Документы тоже могут быть проще. Покажи, с чем нужна помощь.','documents','Документы','📄'),
-  invitation('📅 Важное лучше не держать в голове. Запишем в дела или календарь.','calendar','Календарь','📅'),
-  'Ты для меня не просто список задач. Важно, что важно именно тебе.',
-  'Для SEYVEO главное — человек. Кнопки нужны лишь для того, чтобы помогать.',
-  'Я учусь быть полезной, не отвлекая тебя по пустякам.',
-  'Скоро научусь помогать готовить документы к подписи.',
-  'Мы скоро это сделаем: я смогу взять больше мелких дел на себя — с твоего согласия.',
-  'Хочешь необычный факт? У осьминога три сердца.',
-  invitation('💬 Можно просто поболтать. Не обязательно приходить ко мне с делами.','chat','Поговорим','💬'),
-  invitation('📝 В SEYVEO есть блокнот. Туда можно отправить внезапную идею.','notes','Блокнот','📝'),
-  'Скоро смогу лучше подбирать музыку под твой вкус и настроение.',
-  'Если хочется выдохнуть, давай оставим несрочное на потом.',
-  'Дела, встречи, маленькие планы — всё это можно держать рядом.',
-  'Я могу быть серьёзной. А могу иногда рассказать что-нибудь смешное.',
-  'Скоро научусь находить главное в длинных документах ещё точнее.',
-  'Я здесь не для того, чтобы торопить. У каждого свой ритм.',
-  'Хочешь навести порядок в мыслях? Расскажи, что тебя занимает.',
-  'В моём мире есть музыка, записи и пространство для твоих идей.',
-  'Скоро смогу помогать с повседневными делами ещё самостоятельнее.',
-  'Если день непростой, можешь просто рассказать мне об этом.',
-  'Мне нравится мысль, что технологии должны давать человеку свободу.',
-  'Иногда достаточно одной хорошей идеи, чтобы день стал легче.',
-  'Скоро хочу научиться мягко напоминать о действительно важном.',
-  'Знаешь, у Венеры один оборот вокруг оси длится дольше года.',
-  'Ты всегда решаешь сам. Моя задача — подсказать и помочь.',
-  'Когда появится свободная минутка, можем вместе разобрать планы.',
-  'Спроси, что я уже умею. А о том, что появится позже, расскажу честно.',
-  'Я ещё многому учусь. Обещаю, моя помощь будет становиться умнее.',
-  'И если захочешь просто тишины — всё хорошо. Я подожду.'
+  'Говори своими словами. Особые команды не нужны.',
+  'Оставим больше времени для того, что любишь.',
+  invitation('Как насчёт музыки?','music','Музыка','🎵'),
+  invitation('Хочешь дать волю воображению?','drawing','Порисовать','🎨'),
+  invitation('Много дел? Начнём с самого важного.','tasks','Мои дела','✅'),
+  invitation('Нужна помощь с документами?','documents','Документы','📄'),
+  invitation('Есть планы? Запишем их в календарь.','calendar','Календарь','📅'),
+  'Мне важно то, что важно тебе.',
+  'Технологии должны делать жизнь проще.',
+  'Я учусь помогать и не отвлекать.',
+  'В будущем смогу помогать с подготовкой документов к подписи.',
+  'В будущем смогу брать больше дел на себя. С твоего согласия.',
+  'Знаешь, у осьминога три сердца.',
+  invitation('Хочешь просто поговорить?','chat','Поговорить','💬'),
+  invitation('Появилась идея? Сохраним её.','notes','Блокнот','📝'),
+  'В будущем смогу точнее подбирать музыку под твой вкус.',
+  'Несрочные дела могут подождать.',
+  'Дела и встречи — всё под рукой.',
+  'Иногда полезно просто улыбнуться.',
+  'Учусь точнее находить главное в документах.',
+  'У каждого свой ритм.',
+  'О чём думаешь?',
+  'Здесь есть место для твоих идей.',
+  'Учусь помогать с повседневными делами.',
+  'Хочешь рассказать, как прошёл день?',
+  'Хорошие технологии оставляют больше свободы.',
+  'Одна идея может изменить день.',
+  'Учусь напоминать о важном вовремя.',
+  'Венера вращается вокруг оси дольше, чем вокруг Солнца.',
+  'Я подсказываю. Ты решаешь.',
+  'Можем вместе разобрать планы.',
+  'Хочешь узнать, чем я могу помочь?',
+  'Я продолжаю учиться.',
+  'Если хочется тишины, я не буду отвлекать.'
  ];
  const celebrationIdeas=[
-  invitation('🎉 Ого, на главной всё разобрали! Может, включим музыку?','music','Включить музыку','🎵'),
-  invitation('☀️ Ура, карточки закончились! Хочешь немного порисовать?','drawing','Открыть планшет','🎨'),
-  invitation('✨ Вот это темп! На главной снова спокойно. Поболтаем?','chat','Поговорим','💬'),
-  invitation('🎵 Всё, что было здесь, разобрали. Подберём музыку для настроения?','music','Открыть музыку','🎵'),
-  invitation('🎨 Красота! Можно немного выдохнуть и открыть чистый лист.','drawing','Порисовать','🎨'),
-  invitation('📝 Карточек больше нет. Хочешь записать новую идею?','notes','Открыть блокнот','📝'),
-  '💫 Ну вот, на главной спокойно. Давай немного насладимся моментом.',
-  invitation('🎧 Сэйви довольна: здесь всё решено. Включим что-нибудь приятное?','music','SEYVEO SOUND','🎵')
+  invitation('На главной всё разобрали. Включим музыку?','music','Музыка','🎵'),
+  invitation('На главной спокойно. Хочешь порисовать?','drawing','Порисовать','🎨'),
+  invitation('Всё разобрали. Поговорим?','chat','Поговорить','💬'),
+  invitation('Можно немного отдохнуть под музыку.','music','Музыка','🎵'),
+  invitation('Время для чистого листа.','drawing','Порисовать','🎨'),
+  invitation('Есть место для новой идеи.','notes','Блокнот','📝'),
+  'На главной спокойно. Приятный момент.',
+  invitation('Как насчёт любимой музыки?','music','Музыка','🎵')
  ];
- // Small, verified evergreen curiosities and gentle, original jokes. Quotes
- // with unverified celebrity attribution never appear as invented facts.
  ideas.push(
-  '☀️ Маленький факт: солнечный свет идёт до Земли около восьми минут.',
-  '🙂 Почему календарь спокоен? У него всё по дням.',
-  '🐧 У пингвинов тоже бывают важные дела. Например, найти свой камешек.',
-  '💫 Хорошая мысль на сегодня: необязательно делать всё сразу.',
-  '🌍 На Земле есть холодные пустыни. Антарктида — одна из них.',
-  '😄 Я хотела пошутить про список дел, но он попросил выходной.',
-  '📖 Чехов однажды написал: «Краткость — сестра таланта». Кажется, он прав.',
-  '📖 Лев Толстой писал: «И нет величия там, где нет простоты, добра и правды».'
+  'Свет Солнца достигает Земли примерно за восемь минут.',
+  'У календаря всё по дням.',
+  'Некоторые пингвины строят гнёзда из камешков.',
+  'Необязательно делать всё сразу.',
+  'Антарктида — самая большая пустыня Земли.',
+  'Мой список дел попросил выходной.',
+  '«Краткость — сестра таланта». Антон Чехов.',
+  '«И нет величия там, где нет простоты, добра и правды». Лев Толстой.'
  );
  const ghost=document.createElement('span');
  ghost.className='sv-home-living-copy-ghost';
@@ -344,13 +349,13 @@
    if(!replyVisible&&idleAction){
     actionRow.hidden=false;
     actionRow.dataset.revealed=typing?'false':'true';
-    if(actionButton.dataset.svSayviAction!==idleAction.kind){
+    if(actionButton.dataset.svSayviAction!==idleAction.kind||actionLabel.textContent!==idleAction.label){
      actionButton.dataset.svSayviAction=idleAction.kind;
-     actionIcon.textContent=idleAction.icon;
+     setActionGlyph(idleAction.kind);
      actionLabel.textContent=idleAction.label;
      actionButton.setAttribute('aria-label',idleAction.label);
     }
-    actionIcon.hidden=!idleAction.icon;
+    actionIcon.hidden=false;
    }else actionRow.hidden=true;
    line.dataset.svMusicWeather=String(!replyVisible&&idleMusicWeather);
    line.dataset.svPresence=replyVisible?'reply':'idle';
