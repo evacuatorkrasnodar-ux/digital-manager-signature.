@@ -60,6 +60,19 @@ html:root.sv-music-boot.sv-music-boot-route body > footer.dock{
  }
 })();
 </script>
+<style id="svGreetingStableV345">
+html:root[data-theme][data-theme].sv-home-empty-sphere body #homePage #stage > .message{
+ transform:translateY(var(--sv-r162-greeting-shift,0px))!important;
+ transition:opacity .39s ease!important;
+ animation:none!important;
+}
+html:root[data-theme][data-theme].sv-home-empty-sphere body #homePage #stage > .message:not([data-sv-greeting-positioned]),
+html:root[data-theme][data-theme].sv-music-ambient body #homePage #stage > .message,
+html:root[data-theme][data-theme] body #homePage:has(#svHomeInlineMusic:not([hidden])) #stage > .message{
+ opacity:0!important;visibility:hidden!important;pointer-events:none!important;
+}
+@media(prefers-reduced-motion:reduce){html:root[data-theme][data-theme].sv-home-empty-sphere body #homePage #stage > .message{transition:none!important}}
+</style>
 <style id="sv-home-first-paint-guard">
 /* The original sphere is already at rest. No legacy intro movement. */
 html:root.sv-home-launch-pending body #homePage #stage,
@@ -6735,7 +6748,7 @@ window.addEventListener('load',()=>{
   }
  }catch(error){console.warn('SEYVEO Browser search handoff failed.',error)}
 },{once:true});
-</script><script src="assets/seyveo-home-presence.js?v=327-pearl-polish"></script><script src="assets/seyveo-intelligence-core.js?v=2"></script><script src="assets/seyveo-work-header.js?v=20261128-steel-v41"></script><script src="assets/seyveo-work-shell.js?v=20261129-delete-standard-v1"></script><script src="assets/seyveo-task-smart-nl.js?v=20261126-smart-highlight-v54"></script><script src="assets/seyveo-task-places.js?v=20261126-meeting-context-v52"></script><script src="assets/seyveo-search-hub.js?v=1"></script><script src="assets/seyveo-task-ai-policy.js?v=2"></script><script src="assets/seyveo-task-ai.js?v=2"></script><script src="assets/seyveo-task-travel-core.js?v=2"></script><script src="assets/seyveo-task-editor-v3.js?v=20261126-wheel-v69"></script><script src="assets/seyveo-yandex-map.js?v=20261126-jade-map-v75"></script><script src="assets/seyveo-task-places-ui.js?v=20261126-jade-map-v76"></script><script src="assets/seyveo-meeting-place-picker.js?v=20261126-smart-meeting-v53"></script><script src="assets/seyveo-task-travel-ui.js?v=3"></script><script src="assets/seyveo-task-travel-reminders.js?v=1"></script><script src="assets/seyveo-smart-connections.js?v=1"></script><script id="sv-note-editor-tools">
+</script><script src="assets/seyveo-home-presence.js?v=345-stable-greeting"></script><script src="assets/seyveo-intelligence-core.js?v=2"></script><script src="assets/seyveo-work-header.js?v=20261128-steel-v41"></script><script src="assets/seyveo-work-shell.js?v=20261129-delete-standard-v1"></script><script src="assets/seyveo-task-smart-nl.js?v=20261126-smart-highlight-v54"></script><script src="assets/seyveo-task-places.js?v=20261126-meeting-context-v52"></script><script src="assets/seyveo-search-hub.js?v=1"></script><script src="assets/seyveo-task-ai-policy.js?v=2"></script><script src="assets/seyveo-task-ai.js?v=2"></script><script src="assets/seyveo-task-travel-core.js?v=2"></script><script src="assets/seyveo-task-editor-v3.js?v=20261126-wheel-v69"></script><script src="assets/seyveo-yandex-map.js?v=20261126-jade-map-v75"></script><script src="assets/seyveo-task-places-ui.js?v=20261126-jade-map-v76"></script><script src="assets/seyveo-meeting-place-picker.js?v=20261126-smart-meeting-v53"></script><script src="assets/seyveo-task-travel-ui.js?v=3"></script><script src="assets/seyveo-task-travel-reminders.js?v=1"></script><script src="assets/seyveo-smart-connections.js?v=1"></script><script id="sv-note-editor-tools">
 (function(){
  const dlg=document.getElementById('noteReviewDialog'),field=document.getElementById('noteReviewText');if(!dlg||!field)return;
  // Keyboard visibility is measured from the resting visual viewport, not a
@@ -10832,5 +10845,18 @@ html:root body canvas[data-seyveo-signature="dock"][data-signature-initial-revea
 html:root body canvas[data-seyveo-signature]:not([data-signature-painted]){opacity:0!important}
 html:root body [data-seyveo-home-flight]>canvas[data-seyveo-signature]{transition:none!important}
 @media(prefers-reduced-motion:reduce){html:root body canvas[data-seyveo-signature]{transition:none!important}}
+</style>
+<style id="svGreetingStableFinalV345">
+html:root[data-theme][data-theme].sv-home-empty-sphere body #homePage #stage > .message{
+ transform:translateY(var(--sv-r162-greeting-shift,0px))!important;
+ transition:opacity .39s ease!important;
+ animation:none!important;
+}
+html:root[data-theme][data-theme].sv-home-empty-sphere body #homePage #stage > .message:not([data-sv-greeting-positioned]),
+html:root[data-theme][data-theme].sv-music-ambient body #homePage #stage > .message,
+html:root[data-theme][data-theme] body #homePage:has(#svHomeInlineMusic:not([hidden])) #stage > .message{
+ opacity:0!important;visibility:hidden!important;pointer-events:none!important;
+}
+@media(prefers-reduced-motion:reduce){html:root[data-theme][data-theme].sv-home-empty-sphere body #homePage #stage > .message{transition:none!important}}
 </style>
 </body></html>
