@@ -6494,7 +6494,7 @@ html:root.sv-music-player-open #sayviMusicPage[data-music-view="player"] .sv-mus
 #sayviMusicPage .sv-track-current .sv-music-track-tile-copy strong{color:var(--text);font-weight:650}
 html:root body #sayviMusicPage .sv-track-playing :is(.sv-library-track-play,.sv-music-recent-play) svg path{fill:none!important;stroke:currentColor!important;stroke-width:1.7;stroke-linecap:round}
 #sayviMusicPage .sv-track-playing :is(.sv-library-track-play,.sv-music-recent-play){color:var(--secondary)}
-</style><script src="assets/seyveo-audio-analysis.js?v=13-mobile-profile"></script><script src="assets/seyveo-adaptive-sound.js?v=22-sound-scope"></script><script src="assets/seyveo-music-fingerprint.js?v=1-local"></script><script src="assets/seyveo-music-smart.js?v=20261201-sound-scope"></script><script src="assets/seyveo-sound-lab.js?v=27-studio-signature-glass"></script><script src="assets/seyveo-music-dock.js?v=20261129-library-polish-v3"></script><script src="assets/seyveo-podcasts-v14.js?v=20261129-player-handle-v3"></script><script src="assets/seyveo-video-core.js?v=1"></script><script src="assets/seyveo-video.js?v=20261129-clean-standalone"></script><script src="assets/magnetic-ink-dock.js?v=20261126-dock-response-v202"></script><script src="assets/seyveo-browser-dock.js?v=7"></script><script src="assets/seyveo-liquid-gl.js?v=20261201-lab-display-scale-v1"></script><script src="assets/orb-language.js?v=282-signature"></script><script src="assets/quiet-signal-life.js?v=1"></script><script src="assets/dock-voice-life.js?v=1"></script><script src="assets/seyveo-smart-home.js?v=4"></script><script src="assets/seyveo-nav-glyphs.js?v=20261126-back-v144"></script><script src="assets/navigation-system.js?v=8"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script><script src="assets/company-qr.js?v=7" defer></script><script>
+</style><script src="assets/seyveo-audio-analysis.js?v=13-mobile-profile"></script><script src="assets/seyveo-adaptive-sound.js?v=22-sound-scope"></script><script src="assets/seyveo-music-fingerprint.js?v=1-local"></script><script src="assets/seyveo-music-smart.js?v=20261201-sound-scope"></script><script src="assets/seyveo-sound-lab.js?v=27-studio-signature-glass"></script><script src="assets/seyveo-music-dock.js?v=20261129-library-polish-v3"></script><script src="assets/seyveo-podcasts-v14.js?v=20261129-player-handle-v3"></script><script src="assets/seyveo-video-core.js?v=1"></script><script src="assets/seyveo-video.js?v=20261129-clean-standalone"></script><script src="assets/magnetic-ink-dock.js?v=20261126-dock-response-v202"></script><script src="assets/seyveo-browser-dock.js?v=7"></script><script src="assets/orb-language.js?v=282-signature"></script><script src="assets/quiet-signal-life.js?v=1"></script><script src="assets/dock-voice-life.js?v=1"></script><script src="assets/seyveo-smart-home.js?v=4"></script><script src="assets/seyveo-nav-glyphs.js?v=20261126-back-v144"></script><script src="assets/navigation-system.js?v=8"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script><script src="assets/company-qr.js?v=7" defer></script><script>
 /* SEYVEO Management · one tap, one destination. Preserve original handlers. */
 (function(){
  const menu=document.getElementById('seyveoCleanManageMenu'),detail=document.getElementById('seyveoCleanDetail'),legacy=document.getElementById('seyveoCleanLegacy'),network=document.getElementById('seyveoNetworkPage'),back=document.getElementById('seyveoCleanBack'),title=document.getElementById('seyveoCleanTitle');
@@ -10721,7 +10721,7 @@ const peqFilterTypes=['peaking','lowshelf','highshelf','highpass','lowpass'],peq
 function validateParamBands(raw){return defaultParamBands().map((d,i)=>{const b=raw?.[i];return b&&Number.isFinite(b.hz)&&Number.isFinite(b.q)?{hz:clamp(b.hz,20,20000),q:clamp(b.q,.1,10),type:peqFilterTypes.includes(b.type)?b.type:'peaking'}:d})}
 let paramBands=defaultParamBands(),liveParamBands=null,paramUi=null;
 const effectiveParamBand=i=>liveAuto||intelligenceActive?(liveParamBands?.[i]||{hz:freqs[i],q:1.35,type:'peaking'}):paramBands[i];
-let ac,source,filters=[],inputGain,pan,compressor,compMix,dryMix,master,analyser,split,left,right,carDelayL,carDelayR;let carAlign=false,carDelayValues=[0,0];let intelligenceActive=false,intelligenceSnapshot=null,intelligenceGainCeiling=0;let eqDirty=true,eqLast=0,visualLast=0,orbVisualLast=-Infinity,orbSampleLast=-Infinity,orbSample=null,visualBudget=33,visualCost=0,visualFrames=0,visibleLast=-Infinity;const studioFrameMs=1000/60;function nextStudioFrame(t,deadline){return deadline>0&&t-deadline<studioFrameMs?deadline+studioFrameMs:t+studioFrameMs}let studioTickDeadline=0,orbPaintCost=0,orbFrameGap=0,orbLastTick=0,orbFrameInterval=studioFrameMs,orbBudgetCheck=0;const visibleCanvases=new Map();const eqCache={fs:new Float32Array(180),mag:new Float32Array(180),phase:new Float32Array(180),sum:new Float32Array(180)};for(let i=0;i<180;i++)eqCache.fs[i]=20*Math.pow(1000,i/179);let resonanceNodes=[],resonanceEnabled=false,resonanceLast=0,resonanceBins=null;const resonanceBands=[[90,350],[350,1800],[1800,8000]],resonanceTracks=resonanceBands.map(([lo,hi])=>({hz:Math.sqrt(lo*hi),gain:0,count:0,peak:0,prominence:0}));let spatialNodes=null,spatialMode='original',spatialWidth=1,spatialEffective=1,spatialCorrelation=null,spatialLast=0;let voiceSession=null,voiceMotion=0;let roomTest=null,roomResult=null;let liveSource=null,liveAuto=false,liveBase=null,liveMic=null,liveMicInput=null,liveMicSink=null,liveMicAnalyser=null,liveMicPending=false,liveMicToken=0,liveLast=0,liveStarted=0,liveSourceBins=null,liveMicBins=null,liveMicWave=null,liveRoomTrend=null;let crossoverNodes=null,crossoverActive=false;let crossoverMode='sum';const crossoverDefaults=()=>({hpf:80,lpf:80,bass:0,phase:0});const crossoverProfiles={cls:crossoverDefaults(),x5:crossoverDefaults()};let crossoverSettings=crossoverProfiles.cls;let url='',mode='spectrum',bypass=false,protect=true,values=Array(10).fill(0),settings={preamp:0,balance:0,volume:55,compression:0},controls=[],saved=[],frame=0,lastPaint=0,lastAdvice=0,waterRows=[],seekBusy=false,clipHold=0;
+let ac,source,filters=[],inputGain,pan,compressor,compMix,dryMix,master,analyser,split,left,right,carDelayL,carDelayR;let carAlign=false,carDelayValues=[0,0];let intelligenceActive=false,intelligenceSnapshot=null,intelligenceGainCeiling=0;let eqDirty=true,eqLast=0,visualLast=0,visualBudget=33,visualCost=0,visualFrames=0,visibleLast=-Infinity;const studioFrameMs=1000/60;function nextStudioFrame(t,deadline){return deadline>0&&t-deadline<studioFrameMs?deadline+studioFrameMs:t+studioFrameMs}let studioTickDeadline=0;const visibleCanvases=new Map();const eqCache={fs:new Float32Array(180),mag:new Float32Array(180),phase:new Float32Array(180),sum:new Float32Array(180)};for(let i=0;i<180;i++)eqCache.fs[i]=20*Math.pow(1000,i/179);let resonanceNodes=[],resonanceEnabled=false,resonanceLast=0,resonanceBins=null;const resonanceBands=[[90,350],[350,1800],[1800,8000]],resonanceTracks=resonanceBands.map(([lo,hi])=>({hz:Math.sqrt(lo*hi),gain:0,count:0,peak:0,prominence:0}));let spatialNodes=null,spatialMode='original',spatialWidth=1,spatialEffective=1,spatialCorrelation=null,spatialLast=0;let voiceSession=null,voiceMotion=0;let roomTest=null,roomResult=null;let liveSource=null,liveAuto=false,liveBase=null,liveMic=null,liveMicInput=null,liveMicSink=null,liveMicAnalyser=null,liveMicPending=false,liveMicToken=0,liveLast=0,liveStarted=0,liveSourceBins=null,liveMicBins=null,liveMicWave=null,liveRoomTrend=null;let crossoverNodes=null,crossoverActive=false;let crossoverMode='sum';const crossoverDefaults=()=>({hpf:80,lpf:80,bass:0,phase:0});const crossoverProfiles={cls:crossoverDefaults(),x5:crossoverDefaults()};let crossoverSettings=crossoverProfiles.cls;let url='',mode='spectrum',bypass=false,protect=true,values=Array(10).fill(0),settings={preamp:0,balance:0,volume:55,compression:0},controls=[],saved=[],frame=0,lastPaint=0,lastAdvice=0,waterRows=[],seekBusy=false,clipHold=0;
 const key='seyveo.soundlab.profiles.v1', available=!!(window.AudioContext||window.webkitAudioContext);
  // One transport and Adaptive Sound engine. The lab contributes only its professional DSP.
  const mainMusic=()=>window.SEYVEO_MUSIC,mainAdaptive=()=>window.SEYVEO_ADAPTIVE_SOUND,mainBridge=()=>window.SEYVEO_MOBILE_AUDIO;
@@ -11095,208 +11095,7 @@ function paintMeter(id,value){
  x.drawImage(m.cap,0,0,w,h);
 }
 const svLabReduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
-// Liquid Sound in the car: reuse the approved mesh, and sample the post-EQ analyser.
-const carSilkBands=new Float32Array(8),carSilkEdges=[35,90,180,360,720,1440,2880,5760,16000];
-let carSilkRenderer=null,carSilkFailed=false,carSilkLast=0,carSilkPhase=0,carSilkIdle=1;
-function releaseCarSilk(){
- if(carSilkRenderer){try{carSilkRenderer.dispose()}catch{}carSilkRenderer=null}
- carSilkFailed=false;carSilkLast=0;carSilkPhase=0;carSilkIdle=1;carSilkBands.fill(0);
-}
-// Music Liquid Sound: a transparent SVG orbit layer, sized independently of the matter canvas.
-let labMusicOrbitLayer=null,labMusicOrbitGeometry='';
-// Shared orbit geometry: caption follows the visible outer ellipse, not viewport breakpoints.
-const labMusicOrbitAngle=-35*Math.PI/180;
-const labMusicOrbitFitX=Math.hypot(99*Math.cos(labMusicOrbitAngle),109*Math.sin(labMusicOrbitAngle));
-const labMusicOrbitBottom=Math.hypot(83*Math.sin(labMusicOrbitAngle),93*Math.cos(labMusicOrbitAngle))+.275;
-function labMusicOrbitScale(w,r){return Math.min(r/82.5,(w/2+5)/(labMusicOrbitFitX+.55)*.8)*1.32825}
-function paintLabMusicRings(x,cx,cy,r,energy=0){
- const canvas=x.canvas,panel=canvas.closest('.sv-lab-matter-first');
- if(!panel||r<=0)return;
- if(!labMusicOrbitLayer||labMusicOrbitLayer.parentNode!==panel){
-  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
-  svg.setAttribute('viewBox','-112 -112 224 224');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');
-  svg.setAttribute('class','sv-lab-music-orbits');
-  Object.assign(svg.style,{position:'absolute',display:'block',pointerEvents:'none',overflow:'visible',zIndex:'0',transform:'translate(-50%,-50%)',margin:'0',padding:'0',background:'none'});
-  svg.innerHTML='<defs><linearGradient id="svLabMusicOrbitInk" gradientUnits="userSpaceOnUse" x1="-100" y1="-90" x2="100" y2="90"><stop offset="0" stop-color="#E3DFF5" stop-opacity=".42"/><stop offset=".20" stop-color="#EDF9FC" stop-opacity=".82"/><stop offset=".44" stop-color="#D4F5ED" stop-opacity=".63"/><stop offset=".65" stop-color="#F4F7FF" stop-opacity=".86"/><stop offset=".84" stop-color="#D2E8F7" stop-opacity=".60"/><stop offset="1" stop-color="#E3D8F3" stop-opacity=".40"/></linearGradient></defs><g fill="none" stroke="url(#svLabMusicOrbitInk)" stroke-width=".55"><ellipse rx="75" ry="85" transform="rotate(-35)" opacity=".82"/><ellipse rx="83" ry="93" transform="rotate(-35)" opacity=".55"/></g>';
-  canvas.before(svg);canvas.style.position='relative';canvas.style.zIndex='1';
-  labMusicOrbitLayer=svg;labMusicOrbitGeometry='';
- }
- const t=x.getTransform(),w=canvas.width/t.a;
- // Preserve the approved ellipse geometry and use the same scale for the caption.
- const scale=labMusicOrbitScale(w,r);
- if(!Number.isFinite(scale)||scale<=0)return;
- const left=canvas.offsetLeft+cx,top=canvas.offsetTop+cy,size=224*scale;
- const key=[left,top,size].map(v=>v.toFixed(2)).join('|');
- if(key!==labMusicOrbitGeometry){
-  labMusicOrbitGeometry=key;
-  Object.assign(labMusicOrbitLayer.style,{left:left+'px',top:top+'px',width:size+'px',height:size+'px'});
- }
- const opacity=.72*.8*(1+(svLabReduceMotion.matches?0:clamp(energy,0,1))*.20);
- const value=opacity.toFixed(2);if(labMusicOrbitLayer.style.opacity!==value)labMusicOrbitLayer.style.opacity=value;
-}
-function drawCarSilk(x,cx,cy,r,data,t){
- if(carSilkFailed)return false;
- const reduced=svLabReduceMotion.matches;
- const dt=carSilkLast?clamp(t-carSilkLast,1,250):33;carSilkLast=t;
- const active=!!data&&!!ac&&!!analyser&&!reduced;
- const step=active?ac.sampleRate/analyser.fftSize:0;
- for(let i=0;i<8;i++){
-  let peak=-Infinity;
-  if(active){
-   const lo=Math.max(1,Math.ceil(carSilkEdges[i]/step)),hi=Math.min(data.f.length-1,Math.ceil(carSilkEdges[i+1]/step)-1);
-   for(let j=lo;j<=hi;j++)if(Number.isFinite(data.f[j]))peak=Math.max(peak,data.f[j]);
-  }
-  const value=Number.isFinite(peak)?Math.pow(clamp((peak+82)/64,0,1),1.15):0;
-  carSilkBands[i]+=(value-carSilkBands[i])*(1-Math.exp(-dt/(value>carSilkBands[i]?65:210)));
- }
- if(reduced){carSilkBands.fill(0);carSilkPhase=0;carSilkIdle=0}
- else {
-  carSilkIdle+=((active?0:1)-carSilkIdle)*(1-Math.exp(-dt/450));
-  carSilkPhase+=dt*(active?.0011+Math.max(carSilkBands[0],carSilkBands[1])*.00065:.0035);
- }
- try{
-  if(!carSilkRenderer){
-   const mobile=matchMedia('(max-width: 600px)').matches||(navigator.hardwareConcurrency||8)<=4;
-   carSilkRenderer=window.SEYVEO_LIQUID_GL?.create(mobile)||null;
-  }
-  if(!carSilkRenderer){carSilkFailed=true;return false}
-  const mobile=matchMedia('(max-width: 600px)').matches||(navigator.hardwareConcurrency||8)<=4;
-  const side=r*2/.82,ratio=mobile?Math.min(devicePixelRatio||1,1.5):Math.max(1.75,Math.min(devicePixelRatio||1,2));
-  const pixels=Math.max(160,Math.min(mobile?540:850,Math.round(side*ratio)));
-  const bass=Math.max(carSilkBands[0],carSilkBands[1]),mid=(carSilkBands[2]+carSilkBands[3]+carSilkBands[4]+carSilkBands[5])*.25,air=(carSilkBands[6]+carSilkBands[7])*.5;
-  const frame=carSilkRenderer.render(pixels,carSilkPhase,bass,mid,air,carSilkIdle,false,carSilkBands,false,false,{matter:.8,glass:.9});
-  if(!frame)throw Error('Liquid Sound unavailable');
-  // The Music player optical backing is independent of the ambient theme.
-  const displaySide=side*.90,backingSide=displaySide*.9,left=cx-backingSide/2,top=cy-backingSide/2,scale=backingSide/400;
-  const g=x.createRadialGradient(left+200*scale,top+192*scale,18*scale,cx,cy,198*scale);
-  g.addColorStop(0,'rgba(0,13,19,.83)');g.addColorStop(.52,'rgba(1,14,20,.78)');g.addColorStop(.76,'rgba(2,18,24,.42)');g.addColorStop(.89,'rgba(3,22,28,.12)');g.addColorStop(1,'rgba(3,22,29,0)');
-  x.save();x.fillStyle=g;x.fillRect(left,top,backingSide,backingSide);paintLabMusicRings(x,cx,cy,r,bass);x.drawImage(frame,cx-displaySide/2,cy-displaySide/2,displaySide,displaySide);x.restore();return true;
- }catch{
-  try{carSilkRenderer?.dispose()}catch{}carSilkRenderer=null;carSilkFailed=true;return false;
- }
-}
-// V236: single SEYVEO signature renderer and post-DSP audio bands.
-let silverMatterTime=0,silverMatterEnergy=0,silverMatterPhase=0;
-// Five independent post-DSP frequency bands. The motion table is shared by particles and their luminous folds.
-const silverLiveRanges=[[2000,8000],[300,2000],[100,300],[8000,20000],[20,100]];
-const silverLiveLevel=new Float32Array(5);
-const signatureOutputBands=new Float32Array(8);
-// V272: rare event-driven rigid signature breath, independent of bass and peak warnings.
-let signatureBassLight=0,signatureBreathLight=0,signatureBreathStart=0,signatureBreathNext=0;
-let signatureBreathPending=false,signatureMotionSource='',signatureMotionWasPlaying=false;
-// V273: continuous liquid-light phase and a sustained playback envelope.
-let signatureFlowPhase=0,signatureFlowLevel=0;
-const signatureRequestBreath=()=>{if(isOpen()&&!document.hidden)signatureBreathPending=true};
-audio.addEventListener('play',signatureRequestBreath);
-let signatureAmber=0,signatureRed=0,signatureAmberUntil=0,signatureRedUntil=0;
-let signatureAmberPeak=0,signatureRedPeak=0;
-function signatureLightUpdate(data,t,dt,reduced){
- const active=!!data&&studioSignalActive();
- const bass=active?clamp(silverLiveLevel[4],0,1):0;
- signatureBassLight+=(bass-signatureBassLight)*(1-Math.exp(-dt/(bass>signatureBassLight?45:180)));
- // Playback start, track changes (including uninterrupted handoffs), or one quiet breath per minute.
- const playing=!audio.paused&&!audio.ended,source=audio.getAttribute('src')||audio.currentSrc||'';
- const flowTarget=playing?1:0;
- signatureFlowLevel+=(flowTarget-signatureFlowLevel)*(1-Math.exp(-dt/(playing?400:650)));
- if(!reduced&&signatureFlowLevel>.005)signatureFlowPhase=(signatureFlowPhase+dt/4800)%1;
- if(playing&&(!signatureMotionWasPlaying||(source&&signatureMotionSource&&source!==signatureMotionSource)))signatureBreathPending=true;
- signatureMotionWasPlaying=playing;signatureMotionSource=source;
- if(reduced){signatureBreathLight=0;signatureBreathStart=0;signatureBreathNext=0;signatureBreathPending=false}
- else{
-  if(!signatureBreathNext)signatureBreathNext=t+60000;
-  if(signatureBreathStart&&t-signatureBreathStart>=5600){signatureBreathLight=0;signatureBreathStart=0}
-  if(!signatureBreathStart&&(signatureBreathPending||t>=signatureBreathNext)){
-   signatureBreathStart=t;signatureBreathNext=t+60000;signatureBreathPending=false;
-  }
-  // Coalesce the play/source notifications for the same transition; never interrupt a breath.
-  if(signatureBreathStart){
-   if(t-signatureBreathStart<750)signatureBreathPending=false;
-   const p=clamp((t-signatureBreathStart)/5600,0,1);
-   signatureBreathLight=Math.pow(Math.sin(Math.PI*p),2);
-  }
- }
- // Peak warnings use the actual full-band post-DSP sample peak, not FFT dB.
- const peak=active?Math.max(data.lp||0,data.rp||0):0;
- const dbfs=20*Math.log10(Math.max(1e-8,peak));
- if(!active){signatureAmberUntil=signatureRedUntil=0;signatureAmberPeak=signatureRedPeak=0}
- else{
-  if(dbfs>=-6){
-   const level=.14+.74*clamp((dbfs+6)/5,0,1);
-   signatureAmberPeak=Math.max(t<signatureAmberUntil?signatureAmberPeak:0,level);
-   signatureAmberUntil=t+260;
-  }
-  if(dbfs>=-1){
-   const level=.40+.60*clamp(dbfs+1,0,1);
-   signatureRedPeak=Math.max(t<signatureRedUntil?signatureRedPeak:0,level);
-   signatureRedUntil=t+170;
-  }
- }
- const red=t<signatureRedUntil?signatureRedPeak:0;
- const amber=t<signatureAmberUntil?signatureAmberPeak:0;
- signatureRed+=(red-signatureRed)*(1-Math.exp(-dt/(red>signatureRed?24:230)));
- signatureAmber+=(amber-signatureAmber)*(1-Math.exp(-dt/(amber>signatureAmber?55:280)));
- if(!red&&signatureRed<.002)signatureRed=0;
- if(!amber&&signatureAmber<.002)signatureAmber=0;
-}
-// V258: Sound Lab owns its speech state; the Home composer is a separate scope.
-let signatureVoiceLevel=0,signatureSpeechActive=false,signatureSpeechTimer=0;
-document.addEventListener('seyveo:assistant-presence',event=>{
- const phase=event.detail?.phase;
- if(phase==='speaking'){
-  signatureSpeechActive=true;
-  clearTimeout(signatureSpeechTimer);
-  signatureSpeechTimer=setTimeout(()=>{signatureSpeechActive=false},72000);
- }else if(phase==='end'||phase==='stop'){
-  signatureSpeechActive=false;
-  clearTimeout(signatureSpeechTimer);
- }
-});
-function signatureVoiceUpdate(dt){
- const nativeSpeaking=!!(window.speechSynthesis?.speaking&&!window.speechSynthesis?.paused);
- const target=signatureSpeechActive||nativeSpeaking?1:0;
- signatureVoiceLevel+=(target-signatureVoiceLevel)*(1-Math.exp(-dt/(target?160:440)));
- if(signatureVoiceLevel<.002&&!target)signatureVoiceLevel=0;
-}
-function silverLiveUpdate(data,dt,reduced){
- const step=ac&&analyser?ac.sampleRate/analyser.fftSize:0;
- const audible=!!(data?.f&&step>0&&Math.max(data.lp||0,data.rp||0)>.0005);
- const shared=!audible&&!!mainBridge()?.readOutputSpectrum?.(signatureOutputBands);
- const map=[Math.max(signatureOutputBands[5],signatureOutputBands[6]),Math.max(signatureOutputBands[3],signatureOutputBands[4]),Math.max(signatureOutputBands[1],signatureOutputBands[2]),signatureOutputBands[7],signatureOutputBands[0]];
- for(let band=0;band<5;band++){
-  let target=0;
-  if(audible){
-   const [lo,hi]=silverLiveRanges[band],first=Math.max(1,Math.ceil(lo/step)),last=Math.min(data.f.length-1,Math.ceil(hi/step)-1);
-   let peak=-100,power=0,count=0;
-   for(let k=first;k<=last;k++){const v=data.f[k];if(Number.isFinite(v)){peak=Math.max(peak,v);power+=Math.pow(10,v/10);count++}}
-   if(count){const mean=10*Math.log10(Math.max(1e-12,power/count));target=Math.pow(clamp((.72*peak+.28*mean+88)/70,0,1),.85)}
-  }
-  if(shared)target=map[band];
-  target=Math.pow(clamp(target,0,1),.68);
-  silverLiveLevel[band]+= (target-silverLiveLevel[band])*(1-Math.exp(-dt/(target>silverLiveLevel[band]?65:330)));
- }
-}
-// V238: original approved artwork, with independently lit frosted glass below its true cutouts.
-// V282: all surfaces share the approved signature renderer and cached geometry.
-function paintLogoOrb(x,cx,cy,r,phase,energy,reduced){
- window.SEYVEO_SIGNATURE?.paint(x,cx,cy,r,{phase,reduced,bass:signatureBassLight,breath:signatureBreathLight,flow:signatureFlowLevel,flowPhase:signatureFlowPhase,voice:signatureVoiceLevel,amber:signatureAmber,red:signatureRed});
-}
-function paintOrb(data,t){
- const {x,w,h}=canvas('orb');x.clearRect(0,0,w,h);if(w<2||h<2)return;
- const cx=w/2,cy=h*.45,r=Math.min(w*.44,h*.43)*.95*.80;
- if(window.SEYVEO_SIGNATURE?.paintLab?.(x,cx,cy,r))return;
- const reduced=svLabReduceMotion.matches,dt=silverMatterTime?clamp(t-silverMatterTime,0,100):16;silverMatterTime=t;
- const raw=data?clamp(Math.max(data.lp||0,data.rp||0),0,1):0;
- silverMatterEnergy=reduced?0:silverMatterEnergy+(raw-silverMatterEnergy)*(1-Math.exp(-dt/(raw>silverMatterEnergy?85:360)));
- if(!reduced){silverMatterPhase=(silverMatterPhase+dt*(.00078+silverMatterEnergy*.00070))%(Math.PI*2)}
- const phase=reduced?0:silverMatterPhase,energy=silverMatterEnergy;
- silverLiveUpdate(data,dt,reduced);
- signatureVoiceUpdate(dt);
- signatureLightUpdate(data,t,dt,reduced);
- paintLabMusicRings(x,cx,cy,r,energy);
- paintLogoOrb(x,cx,cy,r,phase,energy,reduced);
- window.SEYVEO_SIGNATURE?.hdrPaint($('orb'));
-}
-
+// Signature visual slot reserved for later integration; no renderer in clean build.
 function iMove(i,x,a,b){if(i)x.lineTo(a,b);else x.moveTo(a,b)}
 // Signature spectrum · measured FFT, logarithmic frequency and timed peak hold.
 let signatureSpectrumState=null;
@@ -16251,7 +16050,7 @@ function paintCar(data){if(garageVisualRebuild)return;const active=!!data;$('car
 function updateVisibleCanvases(t){
  if(t-visibleLast<180)return;visibleLast=t;
  const host=labScrollSurface(),viewport=host.getBoundingClientRect();
- for(const id of ['orb','scope','leftMeter','rightMeter','eqPlot']){
+ for(const id of ['scope','leftMeter','rightMeter','eqPlot']){
   const c=$(id),r=c.getBoundingClientRect(),old=visibleCanvases.get(id),col=c.closest('.sv-lab-column'),clip=col&&col.clientHeight>0&&getComputedStyle(col).overflowY==='auto'?col.getBoundingClientRect():viewport,visible=r.width>2&&r.height>2&&r.bottom>Math.max(0,viewport.top,clip.top)&&r.top<Math.min(innerHeight,viewport.bottom,clip.bottom);
   visibleCanvases.set(id,visible);if(id==='eqPlot'&&visible&&!old)eqDirty=true;
  }
@@ -16267,23 +16066,9 @@ function tick(t){
  const eqInterval=svLabReduceMotion.matches?180:studioMotorCount||voiceMotion?Math.max(studioFrameMs,visualBudget>=50?1000/30:studioFrameMs):100;
  const eqDue=visibleCanvases.get('eqPlot')&&(eqDirty||t-eqLast>1000)&&t-eqLast>=(garagePriority?Math.max(250,eqInterval):eqInterval)-.5;
  updateVisibleCanvases(t);
- // Share the animation budget with the GPU, audio analysis and input; retain the full mesh.
- const gap=orbLastTick?t-orbLastTick:0;orbLastTick=t;
- if(gap>0&&gap<100)orbFrameGap=orbFrameGap?orbFrameGap*.9+gap*.1:gap;
- if(t-orbBudgetCheck>800){
-  orbBudgetCheck=t;
-  // Prioritize 60 Hz for the bass motion; only fall back under real sustained overload.
-  const wanted=orbPaintCost>14&&orbFrameGap>26?1000/30:studioFrameMs;
-  orbFrameInterval=wanted;
- }
- const orbInterval=svLabReduceMotion.matches?250:Math.max(orbFrameInterval,garagePriority?1000/30:studioFrameMs);
- const orbDue=visibleCanvases.get('orb')&&t-orbVisualLast>=orbInterval-.2;
- if(!adviceDue&&!drawDue&&!orbDue&&!eqDue)return;
- const anyVisual=['orb','scope','leftMeter','rightMeter'].some(id=>visibleCanvases.get(id))||(!environmentStage.hidden&&!!environmentStage.getClientRects().length)||(carView==='audio'&&!labCar.hidden&&!liveGarageOverlay.hasAttribute('hidden'));
- const orbSampleDue=playing&&orbDue&&t-orbSampleLast>=1000/30-.5;
- const data=playing&&(adviceDue||orbSampleDue||(drawDue&&anyVisual))?read():null;
- if(data){orbSample=data;orbSampleLast=t}else if(!playing){orbSample=null;orbSampleLast=-Infinity}
- if(orbDue){const elapsed=t-orbVisualLast;orbVisualLast=Number.isFinite(elapsed)&&elapsed<orbInterval*2?t-Math.max(0,elapsed-orbInterval):t;const begin=performance.now();paintOrb(orbSample,t);const cost=performance.now()-begin;orbPaintCost=orbPaintCost?orbPaintCost*.88+cost*.12:cost;}
+ if(!adviceDue&&!drawDue&&!eqDue)return;
+ const anyVisual=['scope','leftMeter','rightMeter'].some(id=>visibleCanvases.get(id))||(!environmentStage.hidden&&!!environmentStage.getClientRects().length)||(carView==='audio'&&!labCar.hidden&&!liveGarageOverlay.hasAttribute('hidden'));
+ const data=playing&&(adviceDue||(drawDue&&anyVisual))?read():null;
  if(eqDue){drawEQ();eqDirty=false;eqLast=t}
  if(adviceDue)paintEqSignature(data);
  if(drawDue){
@@ -16588,7 +16373,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   labAdaptiveToggle.textContent=data.studioPure?'Включить Adaptive Sound':'Выключить Adaptive Sound';labAdaptiveToggle.setAttribute('aria-pressed',String(!data.studioPure));
  }
  labAdaptiveToggle.onclick=()=>{const engine=mainAdaptive();if(engine)engine.setPure(!engine.state().studioPure,'studio');labPaintAdaptive();labFlash()};
- function labSetSource(file){if(file===labSourceFile)return;labSourceFile=file;if(file&&!audio.paused)signatureRequestBreath();labPaintAdaptive();if(file)labFlash();else{clearTimeout(labFlashTimer);labTrackCopy.classList.remove('sv-lab-adaptive-show')}}
+ function labSetSource(file){if(file===labSourceFile)return;labSourceFile=file;labPaintAdaptive();if(file)labFlash();else{clearTimeout(labFlashTimer);labTrackCopy.classList.remove('sv-lab-adaptive-show')}}
  function syncStudioRoute(){if(!isOpen())return;try{if(mainBridge()?.studioGraph?.())createEngine()}catch{}engineState.textContent=mainBridge()?.studioActive?.()?'Единый аудиодвижок · DSP': 'Системный звук · DSP не активен';labPaintAdaptive()}
  document.addEventListener('seyveo:audio-route',syncStudioRoute);
  document.addEventListener('seyveo:adaptive-sound',()=>{if(isOpen())labPaintAdaptive()});
@@ -19965,8 +19750,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  for(const event of ['change','pointerup','keyup','click'])labRoot.addEventListener(event,queueStudioSave);
 
  function activate(){syncLabSharedVolume();if(!studioOpenedOnce){studioProfileReady=true;studioProfileRestoring=true;try{setEnvironmentWorkspace(studioProfileMemory.last,false)}finally{studioProfileRestoring=false}restoreStudioProfile(workspaceEnvironment);studioOpenedOnce=true}try{if(!mainBridge()?.requestStudio?.())return false;createEngine();return true}catch{return false}}
- function open(){labAdaptiveUi.open=false;syncLabSharedVolume();labPaintMix();garageArrivalPending=!garageVisualRebuild;garageArrivalReturnLive=false;roomPanel.classList.remove('sv-lab-module-open');roomPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','false');refreshLabLibrary();eqDirty=true;visibleLast=-Infinity;visualLast=0;orbVisualLast=-Infinity;orbSampleLast=-Infinity;orbSample=null;studioTickDeadline=0;orbPaintCost=0;orbFrameGap=0;orbLastTick=0;orbFrameInterval=studioFrameMs;orbBudgetCheck=0;queueLabClearance();if(!frame)frame=requestAnimationFrame(tick);activate();if(workspaceEnvironment==='car'){ngModeSet('3d');ngRefresh()}syncStudioRoute();selectLabPage('pro',false);monitorColumn.scrollTop=0;labScrollSurface().scrollTop=0;showGarageToolbar()}
-function close(event){ngDispose();newGarage.hidden=true;labAdaptiveUi.open=false;clearTimeout(studioProfileSaveTimer);clearTimeout(labFlashTimer);labTrackCopy.classList.remove('sv-lab-adaptive-show');labRoot.host.classList.remove('sv-lab-liquid-playing');releaseCarSilk();garageArrivalPending=false;garageArrivalReturnLive=false;stopGarageArrival(activeCarViewer,false);clearVoiceComparison();cancelTastePreview();closeRoomSheet(false);openGarageAcousticSection('');garageAcousticMenu.hidden=true;syncAcousticButton();acousticDrag=null;if(!garageCatalogLayer.hidden)closeGarageCatalog();flushGaragePose(activeCarViewer);hideGarageHand();resetGarageToolbar();closeLabHelp();closePlayerExtra();closeAssistantSheet();visibleCanvases.clear();eqDirty=true;cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();if(intelligenceActive)stopLiveAuto(true);else if(liveAuto&&event?.type==='pagehide')stopLiveAuto(false);stopLiveMic();if(bypass){bypass=false;apply()}controls.forEach(c=>c.sync(true));saveStudioProfile();applyProtectedOutput();syncProtectionStatus();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null}
+ function open(){labAdaptiveUi.open=false;syncLabSharedVolume();labPaintMix();garageArrivalPending=!garageVisualRebuild;garageArrivalReturnLive=false;roomPanel.classList.remove('sv-lab-module-open');roomPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','false');refreshLabLibrary();eqDirty=true;visibleLast=-Infinity;visualLast=0;studioTickDeadline=0;queueLabClearance();if(!frame)frame=requestAnimationFrame(tick);activate();if(workspaceEnvironment==='car'){ngModeSet('3d');ngRefresh()}syncStudioRoute();selectLabPage('pro',false);monitorColumn.scrollTop=0;labScrollSurface().scrollTop=0;showGarageToolbar()}
+function close(event){ngDispose();newGarage.hidden=true;labAdaptiveUi.open=false;clearTimeout(studioProfileSaveTimer);clearTimeout(labFlashTimer);labTrackCopy.classList.remove('sv-lab-adaptive-show');labRoot.host.classList.remove('sv-lab-liquid-playing');garageArrivalPending=false;garageArrivalReturnLive=false;stopGarageArrival(activeCarViewer,false);clearVoiceComparison();cancelTastePreview();closeRoomSheet(false);openGarageAcousticSection('');garageAcousticMenu.hidden=true;syncAcousticButton();acousticDrag=null;if(!garageCatalogLayer.hidden)closeGarageCatalog();flushGaragePose(activeCarViewer);hideGarageHand();resetGarageToolbar();closeLabHelp();closePlayerExtra();closeAssistantSheet();visibleCanvases.clear();eqDirty=true;cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();if(intelligenceActive)stopLiveAuto(true);else if(liveAuto&&event?.type==='pagehide')stopLiveAuto(false);stopLiveMic();if(bypass){bypass=false;apply()}controls.forEach(c=>c.sync(true));saveStudioProfile();applyProtectedOutput();syncProtectionStatus();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null}
 window.addEventListener('pagehide',close);window.addEventListener('pageshow',e=>{if(e.persisted&&isOpen())open()});return {open,close,activate};
 }
 
@@ -20033,5 +19818,13 @@ html[data-theme=light].sv-music-ambient body #homePage #orb > canvas[data-seyveo
 html:root body #sayviMusicPage .sv-music-scene > canvas[data-seyveo-signature]{width:clamp(54px,26%,140px)!important}
 html:root:not(.sv-sayvi-handoff-inflight) body #homePage #orb{will-change:auto!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 html:root body #homePage #orb > canvas[data-seyveo-signature]{will-change:auto!important;image-rendering:auto;mix-blend-mode:normal!important}
-</style><script src="assets/seyveo-signature-presence.js?v=313-default-r150"></script>
+
+/* Clean checkpoint: retain hit targets and layout, not the old artwork. */
+html:root body #homePage #orb,html:root body #assistantButton{
+ background:transparent!important;box-shadow:none!important;border-color:transparent!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+html:root body :is(#homePage #orb,#assistantButton)::before,html:root body :is(#homePage #orb,#assistantButton)::after{content:none!important;display:none!important;animation:none!important}
+html:root body #homePage #orb > *,html:root body #assistantButton > :is(svg,.sv-sayvi-mini-copy,canvas[data-seyveo-signature]),html:root body :is(#svHomeOrbRings,#svLiquidSoundLabel,.sv-lab-music-orbits){display:none!important}
+html:root body #sayviMusicPage :is(.sv-now-fallback,.sv-music-scene)::before,html:root body #sayviMusicPage :is(.sv-now-fallback,.sv-music-scene)::after{content:none!important;display:none!important;animation:none!important}
+</style><script src="assets/seyveo-signature-presence.js?v=314-clean-foundation"></script>
 </body></html>
