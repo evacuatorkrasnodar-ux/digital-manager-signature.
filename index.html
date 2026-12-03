@@ -161,26 +161,12 @@ h1{font-size:var(--type-display);margin:0;font-weight:680;line-height:1.12;lette
 .stage{display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;padding:8px 0 14px;min-height:385px}
 .plasma{position:relative;isolation:isolate;display:grid;place-items:center;flex:none;width:min(81vw,342px);height:min(81vw,342px);min-width:240px;min-height:240px;border:0;background:transparent;padding:0;cursor:pointer}
 .plasma-art{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-select:none;filter:none}
-/* Home only: living silk stays well inside the unchanged White Velvet glass. */
-#svHomeMatter{display:none;pointer-events:none}
-/* Compact glass in the Home music layout; the silk canvas keeps its original dimensions. */
-html[data-theme=light].sv-music-ambient #homePage #orb > #plasmaVisual{transform:scale(.92);transform-origin:50% 50%}
-html[data-theme=light] #homePage #orb > #svHomeMatter:not([hidden]){display:block;position:absolute;left:50%;top:50%;width:76%;height:76%;transform:translate(-50%,-50%);z-index:1;opacity:.56;border:0;background:transparent;clip-path:circle(48%);pointer-events:none}
-#homePage #orb > #svHomeRadioFog{position:absolute;inset:15%;border-radius:50%;pointer-events:none;z-index:1;opacity:0;transform:scale(.88);transition:opacity .68s ease,transform .68s ease;background:radial-gradient(ellipse at 38% 42%,rgba(228,247,250,.64),transparent 59%),radial-gradient(ellipse at 64% 57%,rgba(189,220,232,.48),transparent 62%),radial-gradient(ellipse at 50% 50%,rgba(244,251,255,.32),transparent 70%)}
-html[data-theme=light] #homePage #orb > #svHomeMatter:not([hidden]){transition:opacity .65s ease}
-html[data-theme=light] #homePage #orb.sv-home-radio-fog > #svHomeMatter:not([hidden]){opacity:0}
-html[data-theme=light] #homePage #orb.sv-home-radio-fog > #svHomeRadioFog{opacity:.82;transform:scale(1)}
-@media(prefers-reduced-motion:reduce){#homePage #orb > #svHomeRadioFog,html[data-theme=light] #homePage #orb > #svHomeMatter:not([hidden]){transition:none!important}}
-
 /* One SVG owns the Home sphere. Hide residual legacy fog/signature overlays. */
 #homePage #orb > .orb-mist,
 #homePage #orb > .orb-logo-mist {display:none!important}
 #homePage #orb::before,
 #homePage #orb::after {content:none!important;display:none!important}
-/* The HTML image fallback is dark. Never paint the wrong sphere for a single
-   frame while applyTheme() swaps it to the saved White Velvet artwork. */
-:root[data-theme=light] #plasmaVisual[src*="plasma-signature.svg"],
-:root[data-theme=dark] #plasmaVisual[src*="plasma-signature-light.svg"]{opacity:0}
+
 
 
 
@@ -1735,12 +1721,7 @@ html[data-theme="light"]:not(.sv-music-player-open) #svSmartMusicSheet[data-musi
  </section>
  <div class="sv-music-cover" id="sayviMusicStage" aria-label="Обложка текущей песни">
   <div class="sv-radio-player-scene"><svg viewBox="0 0 240 240" aria-hidden="true" focusable="false"><defs><linearGradient id="svRadioOrbitInk" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#e4f9f5" stop-opacity=".76"/><stop offset=".58" stop-color="#d5efec" stop-opacity=".40"/><stop offset="1" stop-color="#c5d3ec" stop-opacity=".18"/></linearGradient></defs><g class="sv-radio-player-orbits" fill="none" stroke="url(#svRadioOrbitInk)" stroke-width=".48"><ellipse cx="120" cy="120" rx="88" ry="97" transform="rotate(-32 120 120)"/><ellipse cx="120" cy="120" rx="96" ry="105" transform="rotate(-32 120 120)"/><ellipse cx="120" cy="120" rx="104" ry="112" transform="rotate(-32 120 120)" opacity=".72"/><ellipse cx="120" cy="120" rx="97" ry="107" transform="rotate(42 120 120)" opacity=".48"/></g></svg><div class="sv-radio-player-identity"><span id="svRadioPlayerName"></span><span id="svRadioPlayerFrequency" hidden></span></div></div>
-  <div class="sv-now-fallback">
-   
-   
-   
-   <span id="svLiquidSoundLabel" aria-hidden="true">SEYVEO SOUND</span>
-  </div>
+  <div class="sv-now-fallback"></div>
   <svg class="sv-music-placeholder" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 18V5l12-2v13"/><ellipse cx="6" cy="18" rx="3" ry="2.4"/><ellipse cx="18" cy="16" rx="3" ry="2.4"/></svg>
   <span id="sayviMusicArtwork" class="sv-music-artwork" role="img" aria-label="Обложка песни" hidden></span>
   <section id="svInlineKaraoke" class="sv-inline-karaoke" aria-label="Караоке" hidden>
@@ -8396,9 +8377,6 @@ html:root body #sayviMusicPage[data-music-view="radio"] #svRadioSearchOpen{displ
    Keep the existing artwork, classic visualizer and karaoke palettes intact. */
 #sayviMusicPage[data-music-view="player"].sv-liquid-visualizer:not(.sv-music-player-has-art):not(.sv-karaoke-active) > .sv-now-ambient{filter:brightness(.34) saturate(.92)}
 
-#sayviMusicPage #svLiquidSoundCanvas{display:none;position:absolute;left:50%;top:48%;width:77.5%;height:auto;aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none;z-index:1}
-#sayviMusicPage .sv-now-fallback.sv-liquid-mode #svLiquidSoundCanvas{display:block}
-#sayviMusicPage .sv-now-fallback.sv-liquid-mode #svLiquidSoundLabel{letter-spacing:.20em;font-weight:450;bottom:7.5%;color:rgba(229,244,242,.84)}
 /* Reuse the original SVG orbits as a quiet static layer behind Liquid Sound.
    No extra canvas, filter, animation, or background rendering loop. */
 #sayviMusicPage .sv-now-fallback.sv-liquid-mode>svg{opacity:.72;transform:translateY(-2%);z-index:0}
@@ -8408,10 +8386,6 @@ html:root body #sayviMusicPage[data-music-view="radio"] #svRadioSearchOpen{displ
 #sayviMusicPage[data-music-view="player"] .sv-now-fallback.sv-liquid-mode .sv-music-scene-rings > ellipse:nth-child(8){display:inline;opacity:.55}
 #sayviMusicPage[data-music-view="player"] .sv-now-fallback.sv-liquid-mode .sv-music-scene-rings > ellipse:nth-child(10){display:inline;opacity:.36}
 #sayviMusicPage[data-music-view="player"] .sv-now-fallback.sv-liquid-mode .sv-music-scene-wave{display:none}
-#sayviMusicPage .sv-now-fallback.sv-liquid-mode #svLiquidSoundLabel{z-index:2;pointer-events:none}
-#sayviMusicPage #svLiquidSoundToggle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)!important;width:68%;height:68%;border:0!important;background:transparent!important;box-shadow:none!important;border-radius:50%;z-index:2;cursor:pointer;-webkit-tap-highlight-color:transparent}
-#sayviMusicPage #svLiquidSoundToggle[hidden],#sayviMusicPage #sayviMusicStage.has-artwork #svLiquidSoundToggle,#sayviMusicPage.sv-karaoke-active #svLiquidSoundToggle{display:none!important}
-#sayviMusicPage #svLiquidSoundToggle:focus-visible{outline:1px solid rgba(235,255,255,.8);outline-offset:3px}
 #sayviMusicPage .sv-now-fallback>svg{transition:opacity .2s ease}
 /* Quick recognition: only on the player; preserve both 44px header targets. */
 #sayviMusicPage #svMusicRecognizeQuick{display:none!important}
