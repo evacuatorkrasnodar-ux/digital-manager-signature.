@@ -19752,7 +19752,7 @@ html.sv-studio-foreground #sayviMusicPage *::after{
 html.sv-studio-foreground #sayviMusicPage .sv-now-ambient,
 html.sv-studio-foreground #sayviMusicPage .sv-music-scene-palette{visibility:hidden!important}
 </style>
-<style id="svSignatureV282">
+<style id="svSignatureR162">
 /* Preserve ordinary greeting typography from the retired cinema stylesheet. */
 html:root body #homePage #stage > .message > #headline{font-weight:550!important}
 
@@ -19773,12 +19773,12 @@ html:root body #sayviMusicPage .sv-music-scene > canvas[data-seyveo-signature]{w
 html:root:not(.sv-sayvi-handoff-inflight) body #homePage #orb{will-change:auto!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 html:root body #homePage #orb > canvas[data-seyveo-signature]{will-change:auto!important;image-rendering:auto;mix-blend-mode:normal!important}
 
-/* Clean checkpoint: retain hit targets and layout, not the old artwork. */
+/* R162: retain hit targets and layout; only the shared presentation canvas may render. */
 html:root body #homePage #orb,html:root body #assistantButton{
  background:transparent!important;box-shadow:none!important;border-color:transparent!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
 }
 html:root body :is(#homePage #orb,#assistantButton)::before,html:root body :is(#homePage #orb,#assistantButton)::after{content:none!important;display:none!important;animation:none!important}
-html:root body #homePage #orb > *,html:root body #assistantButton > :is(svg,.sv-sayvi-mini-copy,canvas[data-seyveo-signature]),html:root body :is(#svHomeOrbRings,#svLiquidSoundLabel,.sv-lab-music-orbits){display:none!important}
+html:root body #homePage #orb > :not(canvas[data-seyveo-signature]),html:root body #assistantButton > :is(svg,.sv-sayvi-mini-copy),html:root body :is(#svHomeOrbRings,#svLiquidSoundLabel,.sv-lab-music-orbits){display:none!important}
 html:root body #sayviMusicPage :is(.sv-now-fallback,.sv-music-scene)::before,html:root body #sayviMusicPage :is(.sv-now-fallback,.sv-music-scene)::after{content:none!important;display:none!important;animation:none!important}
-</style><script src="assets/seyveo-signature-presence.js?v=314-clean-foundation"></script>
+</style><script src="assets/seyveo-signature-r162.js?v=315"></script>
 </body></html>
