@@ -115,3 +115,27 @@ footer.dock.sv-shared-dock > .sv-dock-active-indicator{
 
 /* V203: native tap without double-tap zoom delay; retain assistant hold. */
 footer.dock.sv-shared-dock:not(.seyveo-music-dock):not(.seyveo-browser-dock) > :is(#navHome,#navTasks,#navPicture,#navManage){touch-action:manipulation!important;}
+
+/* Restore the tactile inset, independent of the current route or icon tint.
+   Only the pressed button changes; the shell and its geometry stay fixed. */
+html:root[data-theme][data-theme]:not(.seyveo-conversation) body footer.dock.sv-shared-dock.sv-dock-indicator-pressing:not(.seyveo-music-dock):not(.seyveo-browser-dock):not(.sv-music-navigation-only):not(dialog[data-space="health"] footer) > .sv-dock-active-indicator{
+ --sv-indicator-depth:1px!important;
+ --sv-indicator-scale:.94!important;
+ box-shadow:inset 0 3px 6px rgba(31,42,58,.24),inset 0 -1px 1px rgba(255,255,255,.72)!important;
+}
+html:root[data-theme="dark"][data-theme] body footer.dock.sv-shared-dock.sv-dock-indicator-pressing:not(.seyveo-music-dock):not(.seyveo-browser-dock):not(dialog[data-space="health"] footer) > .sv-dock-active-indicator{
+ box-shadow:inset 0 3px 6px rgba(0,0,0,.42),inset 0 -1px 1px rgba(255,255,255,.10)!important;
+}
+html:root[data-theme][data-theme]:not(.seyveo-conversation) body footer.dock.sv-shared-dock:not(.seyveo-music-dock):not(.seyveo-browser-dock):not(.sv-music-navigation-only):not(dialog[data-space="health"] footer) > :is(#navHome#navHome,#navTasks#navTasks,#navPicture#navPicture,#navManage#navManage):is(:active,.sv-dock-nav-press) > svg{
+ transform:translateY(.8px) scale(.92)!important;
+ transition:transform 150ms cubic-bezier(.22,1,.36,1)!important;
+}
+html:root[data-theme][data-theme]:not(.sv-global-search-open):not(.seyveo-conversation) body footer.dock.sv-shared-dock:not(.seyveo-music-dock):not(.seyveo-browser-dock):not(dialog[data-space="health"] footer) > #navManage#navManage:is(:active,.sv-dock-nav-press){
+ box-shadow:inset 0 3px 6px rgba(31,42,58,.23),inset 0 -1px 1px rgba(255,255,255,.76)!important;
+}
+html:root[data-theme="dark"][data-theme]:not(.sv-global-search-open) body footer.dock.sv-shared-dock:not(.seyveo-music-dock):not(.seyveo-browser-dock):not(dialog[data-space="health"] footer) > #navManage#navManage:is(:active,.sv-dock-nav-press){
+ box-shadow:inset 0 3px 6px rgba(0,0,0,.42),inset 0 -1px 1px rgba(255,255,255,.10)!important;
+}
+@media(prefers-reduced-motion:reduce){
+ html:root[data-theme][data-theme] body footer.dock.sv-shared-dock > :is(#navHome#navHome,#navTasks#navTasks,#navPicture#navPicture,#navManage#navManage):is(:active,.sv-dock-nav-press) > svg{transform:none!important;transition:none!important}
+}
