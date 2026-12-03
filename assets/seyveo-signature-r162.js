@@ -78,7 +78,7 @@ document.addEventListener('seyveo:assistant-presence',e=>presence(e.detail?.phas
   window.addEventListener('pagehide',()=>{if(timer)clearInterval(timer);timer=0;subscribers.clear()});
  })();
 let frame=null,ready=false,first=false,failed=false,retries=0,loadTimer=0,timer=0,queued=0,engineSize=0;
-let snapshot=null,largeSnapshot=null,largeSerial=0,targets=[],lastInfo=null,lastSample=0,chatCanvas=null,chatPhase='',chatUntil=0;
+let snapshot=null,spareSnapshot=null,largeSnapshot=null,largeSerial=0,targets=[],lastInfo=null,lastSample=0,chatCanvas=null,chatPhase='',chatUntil=0;
 let lastState='',suspended=false,largestPixels=0,paintSerial=0,pulseUntil=0,lastPulse=0;
 const painted=new WeakMap(),bands=new Float32Array(8);
 const setMode=m=>{document.documentElement.dataset.signatureEngine=m;};
@@ -416,7 +416,7 @@ window.SEYVEO_SIGNATURE_FRAME=Object.freeze({
  present(w,source,info){
   if(w!==frame?.contentWindow||!source?.width||document.hidden||suspended)return;
   try{
-   if(!snapshot)snapshot=document.createElement('canvas');
+   if(!snapshot||snapshot===largeSnapshot){snapshot=spareSnapshot||document.createElement('canvas');spareSnapshot=null;}
    // Cache the actual incoming frame at its native resolution. Never shrink it
    // to the current dock thumbnail before painting a larger destination.
    const n=Math.max(1,Math.min(source.width,4096));
@@ -424,9 +424,9 @@ window.SEYVEO_SIGNATURE_FRAME=Object.freeze({
    const g=qualityContext(snapshot);g.globalCompositeOperation='copy';g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(source,0,0,n,n);
    paintSerial++;lastInfo={...info,sourcePixels:source.width,snapshotPixels:n};
    if(n>=160&&!info?.moving&&(!largeSnapshot||n>=largeSnapshot.width||targets.some(t=>t.side===n&&t.side>=160))){
-    if(!largeSnapshot)largeSnapshot=document.createElement('canvas');
-    if(largeSnapshot.width!==n||largeSnapshot.height!==n)largeSnapshot.width=largeSnapshot.height=n;
-    const high=qualityContext(largeSnapshot);high.globalCompositeOperation='copy';high.imageSmoothingEnabled=false;high.drawImage(source,0,0,n,n);largeSerial=paintSerial;
+    /* Keep the native still frame by reference; detach before the next write. */
+    if(largeSnapshot&&largeSnapshot!==snapshot)spareSnapshot=largeSnapshot;
+    largeSnapshot=snapshot;largeSerial=paintSerial;
    }
    // Each live surface gets at most one resampling from the engine frame.
    // The largest surface can reuse the exact-sized snapshot; smaller surfaces
