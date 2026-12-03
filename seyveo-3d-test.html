@@ -1030,16 +1030,16 @@ try {
  // A/B: same geometry, pigment, reflection environment and shaders.
  // Only the studio lighting changes; no new rendering pass.
  function setStudioLight(enabled,ultra=false){
-  fill.intensity=enabled?.30:.55;
+  fill.intensity=enabled?.27:.55;
   fill.color.setHex(enabled?0xf0f6f7:0xe4faf7);
   fill.groundColor.setHex(0x263e42);
-  keyLight.intensity=enabled?1.06:.48;
+  keyLight.intensity=enabled?1.10:.48;
   keyLight.color.setHex(enabled?0xfffdfb:0xfffcf6);
   keyLight.position.set(enabled?3:-3,4,5);
-  sideLight.intensity=enabled?.26:.25;
+  sideLight.intensity=enabled?.29:.25;
   sideLight.color.setHex(enabled?0xd9fff4:0xc9f9ee);
   sideLight.position.set(enabled?-3:3,1,4);
-  lowerLight.intensity=enabled?.19:0;
+  lowerLight.intensity=enabled?.21:0;
   studioUltraAmount.value=ultra?1:0;
   if(ultra){
    // Pronounced directional studio key and restrained neutral fill.
