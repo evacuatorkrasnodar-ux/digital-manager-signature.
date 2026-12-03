@@ -135,9 +135,13 @@ html:root[data-theme][data-theme].sv-r162-home-active body footer.dock.sv-shared
 html:root[data-theme][data-theme].sv-r162-home-docked:not(.sv-global-search-open):not(.seyveo-conversation) body footer.dock.sv-shared-dock[data-r162-home-dock]:not(.seyveo-browser-dock):not(.seyveo-music-dock):not(.sv-music-navigation-only)>#assistantButton#assistantButton:not([hidden]){
  opacity:1!important;visibility:visible!important;
 }
-html:root.sv-r162-home-flight body #homePage #orb>canvas[data-seyveo-signature],
-html:root.sv-r162-home-docked body #homePage #orb>canvas[data-seyveo-signature]{
- visibility:hidden!important;
+html:root.sv-r162-home-flight body #homePage #orb#orb>canvas[data-seyveo-signature],
+html:root.sv-r162-home-docked body #homePage #orb#orb>canvas[data-seyveo-signature]{
+ visibility:hidden!important;opacity:0!important;
+}
+html:root.sv-r162-home-flight body #homePage #orb#orb::before,
+html:root.sv-r162-home-flight body #homePage #orb#orb::after{
+ visibility:hidden!important;opacity:0!important;transition:none!important;
 }
 /* Keep Home copy and shortcuts at their normal coordinates, but reveal only
    after the returning Signature has landed. Never hide the navigation dock. */
@@ -168,7 +172,7 @@ function syncDockPresentation(button,mini,normal,active){
  const required=mode==='dock'?[
   [button,'display','flex'],[button,'opacity','1'],[button,'visibility','visible'],[button,'pointer-events','auto'],
   [mini,'display','block'],[mini,'visibility','visible'],[mini,'opacity','var(--sv-r162-dock-reveal,1)']
- ]:[[button,'opacity','0'],[button,'pointer-events','none']];
+ ]:[[button,'opacity','0'],[button,'pointer-events','none'],[mini,'visibility','hidden'],[mini,'opacity','0']];
  if(!dockPresentation){
   const saved=required.map(([el,key])=>[el,key,el.style.getPropertyValue(key),el.style.getPropertyPriority(key)]);
   dockPresentation={button,mini,mode,saved};
@@ -241,7 +245,18 @@ function markHomeArrived(){
 function finishHomeFlight(f,repaint=true,arrived=true){
  if(!f||homeFlight!==f)return;
  homeFlight=null;clearTimeout(f.timer);
+ // Prepare the exact landing image while it is still hidden. The temporary
+ // moving surface and the real home surface must never paint together.
+ if(arrived&&homeMode&&snapshot&&f.landing?.isConnected){
+  const r=rectFor(f.landing);
+  if(r){
+   const dpr=Math.max(1,window.devicePixelRatio||1);
+   const w=Math.max(1,Math.min(4096,Math.round(r.width*dpr))),h=Math.max(1,Math.min(4096,Math.round(r.height*dpr))),side=Math.min(w,h);
+   drawTarget({c:f.landing,w,h,side,x:Math.floor((w-side)/2),y:Math.round((h-side)/2)},snapshot,paintSerial);
+  }
+ }
  f.animation?.cancel();f.wrapper.remove();
+ for(const [key,value,priority] of f.landingStyle){if(value)f.landing.style.setProperty(key,value,priority);else f.landing.style.removeProperty(key);}
  homeRoot.classList.remove('sv-r162-home-flight');
  if(arrived&&homeMode)markHomeArrived();else homeRoot.classList.remove('sv-home-empty-arriving');
  if(repaint&&!document.hidden){
@@ -249,8 +264,8 @@ function finishHomeFlight(f,repaint=true,arrived=true){
   targets=collect();largestPixels=Math.max(0,...targets.map(t=>t.side));redraw();wake();
  }
 }
-function beginHomeFlight(from,to){
- if(!from||!to||!snapshot||document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches)return false;
+function beginHomeFlight(from,to,landing){
+ if(!from||!to||!landing||!snapshot||document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches)return false;
  // Only the return to Home is animated; a top-layer workspace is not a flight target.
  if(document.getElementById('assistantButton')?.closest('dialog[open]'))return false;
  const a=Math.min(from.width,from.height),b=Math.min(to.width,to.height),size=Math.max(a,b);
@@ -258,13 +273,19 @@ function beginHomeFlight(from,to){
  const fx=from.left+from.width/2,fy=from.top+from.height/2,tx=to.left+to.width/2,ty=to.top+to.height/2;
  const wrapper=document.createElement('div'),c=document.createElement('canvas');
  wrapper.setAttribute('aria-hidden','true');
- wrapper.style.cssText='position:fixed;pointer-events:none;z-index:2147483000;left:'+(tx-size/2)+'px;top:'+(ty-size/2)+'px;width:'+size+'px;height:'+size+'px;transform-origin:center;will-change:transform;';
+ wrapper.dataset.seyveoHomeFlight='';
+ wrapper.style.cssText='position:fixed;pointer-events:none;z-index:2147483000;left:'+(tx-size/2)+'px;top:'+(ty-size/2)+'px;width:'+size+'px;height:'+size+'px;transform-origin:center;will-change:transform;isolation:isolate;contain:paint;';
  c.style.cssText='display:block;width:100%;height:100%;pointer-events:none;';
  c.dataset.seyveoSignature='home-flight';wrapper.append(c);document.body.append(wrapper);
  const target=homeTarget(c,size);
  drawTarget(target,snapshot,paintSerial);
  const duration=1540;
- const f={wrapper,c,target,animation:null,timer:0};
+ const landingStyle=['visibility','opacity'].map(key=>[key,landing.style.getPropertyValue(key),landing.style.getPropertyPriority(key)]);
+ const f={wrapper,c,target,landing,landingStyle,animation:null,timer:0};
+ // Inline ownership also wins over late theme/route rules. Geometry is
+ // unchanged, so the real destination can still be measured during flight.
+ landing.style.setProperty('visibility','hidden','important');
+ landing.style.setProperty('opacity','0','important');
  homeFlight=f;homeRoot.classList.add('sv-r162-home-flight');
  try{
   f.animation=wrapper.animate([
@@ -322,7 +343,7 @@ function syncHomeContinuity(){
  const to=active?(rectFor(orb)||homeRect):normalDock?rectFor(mini):null;
  if(active)homeRect=to||homeRect;
  else if(to)dockRect=to;
- const flew=active&&previous===false&&normalDock&&!modal&&!!to&&beginHomeFlight(from,to);
+ const flew=active&&previous===false&&normalDock&&!modal&&!!to&&beginHomeFlight(from,to,orb);
  // Apply one final visibility state after the flight has actually started.
  // If animation is unavailable, the real dock is shown immediately.
  syncDockPresentation(button,mini,normalDock,active);
@@ -341,7 +362,7 @@ function collect(){
  // The dock is its own presentation target even when the route owns a separate dialog.
  const dockMini=dockPresentation?.mode==='dock'?dockPresentation.mini:null;
  if(dockMini&&visible(dockMini))canvases.push(dockMini);
- const result=[...new Set(canvases)].filter(c=>c!==homeFlight?.c&&visible(c)).map(c=>{
+ const result=[...new Set(canvases)].filter(c=>c!==homeFlight?.c&&c!==homeFlight?.landing&&!(homeMode&&c.dataset.seyveoSignature==='dock')&&visible(c)).map(c=>{
   const b=c.getBoundingClientRect(),dpr=Math.max(1,c.ownerDocument.defaultView.devicePixelRatio||1);
   const labHero=c.id==='orb'&&c.getRootNode()!==document;
   const w=Math.max(1,Math.min(4096,Math.round(b.width*dpr))),h=Math.max(1,Math.min(4096,Math.round(b.height*dpr)));
