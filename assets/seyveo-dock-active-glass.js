@@ -13,7 +13,8 @@ function init(){
  indicator.className='sv-dock-active-indicator';
  indicator.setAttribute('aria-hidden','true');
  dock.appendChild(indicator);
- let press=null,queued=false,releaseTimer=0;
+ let press=null,queued=false,releaseTimer=0,pressStarted=0;
+ const search=document.getElementById('navManage');
  function normal(){
   // One circular inset across standard, Music and Browser dock modes.
   // Health owns an independent two-tab dock; conversation owns its composer.
@@ -44,7 +45,7 @@ function init(){
    dock.classList.remove('sv-dock-selection-ready','sv-dock-indicator-pressing');
    return;
   }
-  dock.classList.toggle('sv-dock-selection-ready',draw(press||selected()));
+  dock.classList.toggle('sv-dock-selection-ready',draw(press?.id==='navManage'?selected():press||selected()));
  }
  function schedule(){
   if(queued)return;
@@ -59,22 +60,23 @@ function init(){
    press=null;
    dock.classList.remove('sv-dock-indicator-pressing');
    schedule();
-  },35);
+  },Math.max(35,150-(performance.now()-pressStarted)));
  }
  dock.addEventListener('pointerdown',event=>{
-  if(!normal()||event.button!==0)return;
+  if(!normal()||dock.matches('.seyveo-music-dock,.seyveo-browser-dock,.sv-music-navigation-only')||event.button!==0)return;
   const button=event.target.closest?.('button');
-  const tab=tabs.find(item=>item.element===button);
+  const tab=tabs.find(item=>item.element===button)||(button&&button===search?{id:'navManage',element:search}:null);
   if(!tab?.element||tab.element.disabled||tab.element.getAttribute('aria-disabled')==='true')return;
   clearTimeout(releaseTimer);
   press?.element?.classList.remove('sv-dock-nav-press');
-  press=tab;
-  if(tab.id!=='assistantButton')tab.element.classList.add('sv-dock-nav-press');
-  dock.classList.add('sv-dock-indicator-pressing');
+  press=tab;pressStarted=performance.now();
+  tab.element.classList.add('sv-dock-nav-press');
+  dock.classList.toggle('sv-dock-indicator-pressing',tab.id!=='navManage');
   schedule();
  },{passive:true});
- dock.addEventListener('pointerup',release,{passive:true});
- dock.addEventListener('pointercancel',release,{passive:true});
+ window.addEventListener('pointerup',release,{capture:true,passive:true});
+ window.addEventListener('pointercancel',release,{capture:true,passive:true});
+ window.addEventListener('blur',release);
  dock.addEventListener('pointerleave',()=>{if(press)release()},{passive:true});
  const changes=new MutationObserver(schedule);
  for(const tab of tabs)if(tab.element)changes.observe(tab.element,{
