@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SEYVEO · Signature 3D R154</title>
+<title>SEYVEO · Signature 3D R155</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f0f8f6;background:#142e33}
 body{min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#244e57 0%,#102d37 55%,#061820 100%);overflow-x:hidden}
@@ -38,7 +38,7 @@ html.signature-embed main>*:not(#stage){display:none!important}
 html.signature-embed #stage{width:100vw;height:100vh;aspect-ratio:1;min-height:0;min-width:0}
 </style>
 </head>
-<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R154</span></header>
+<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R155</span></header>
 <div id="stage" aria-label="Трёхмерная Сэйви"></div><div id="status" role="status">Загрузка 3D-движка…</div>
 <nav><button id="breath" disabled>Дыхание</button><button id="listenDemo" disabled aria-pressed="false">Слушает · тест</button><button id="thinkDemo" disabled aria-pressed="false">Думает · тест</button><button id="voiceDemo" disabled aria-pressed="false" title="Демонстрация речи Сэйви без микрофона">Говорит · тест</button><button id="musicDemo" disabled aria-pressed="false" title="Демонстрация музыкального света без аудио">Музыка · авто · тест</button><button id="rotate" disabled aria-pressed="false">Показать объём</button><button id="reset" disabled>Сброс</button><button id="quality" disabled aria-pressed="false" title="Высокое разрешение, сглаживание цветовых градиентов и диагностика SDR-вывода">4K Deep Color</button><button id="hdrCheck" aria-pressed="false">HDR · проверка</button><button id="hdrModel" disabled aria-pressed="false">HDR Сэйви · тест</button><button id="background" aria-pressed="false">Белый фон</button><button id="studioLight" disabled aria-pressed="true" title="Сравнить освещение на одной модели без изменения материала">Свет · студийный</button><button id="studioUltra" disabled aria-pressed="false" title="Сравнить более мягкое объёмное освещение и контактные тени без изменения модели">Studio Ultra</button><button id="ultraAA" disabled aria-pressed="false" title="Аналитическое сглаживание внешней окружности в покое; материал без изменений">AA · Ultra</button><button id="capturePNG" disabled title="Сохранить исходный SDR-рендер без сжатия WebP и без изменения размера">PNG · оригинал</button></nav>
 <section id="lightLab" aria-label="Лаборатория фирменного света">
@@ -686,6 +686,8 @@ try {
    // Only the two recessed channels carry nonzero frost depth. The mask
    // is broad inside the glass, fades to zero at the lips and stays off
    // the solid S, outer silhouette and backing sphere.
+   // Identical idle shading: every live term is exactly zero in these pixels.
+   if(svFrostV>0.0 && max(max(svLiveVoice,svLiveMusic),svLivePeak)>0.0){
    float svLiveMask=pow(clamp(svFrostV,0.0,1.0),0.55);
    // A finite traveling head and a longer fading tail. Actual centerline
    // arc-length coordinates follow each curved glass channel independently.
@@ -775,11 +777,12 @@ try {
     outgoingLight+=mask*(svCool*field+svLivePearl*energy*(shine+dust))*(1.0-svWarm);
     outgoingLight=mix(outgoingLight,svPeakColor,clamp(mask*svWarm*(field+shine*0.25+dust*0.35)*0.92,0.0,1.0));
    }
+   }
    #include <opaque_fragment>
    // Internal optical transmission must not expose the CSS page behind the sphere.
    gl_FragColor.a=1.0;`);
  };
- glass.customProgramCacheKey=()=> 'signature-r150-velvet-satin';
+ glass.customProgramCacheKey=()=> 'signature-r155-velvet-satin';
  // Cosmic Velvet: independent broad pearl lobes, soft jade pigment.
  // Object-space diffuse shading follows the curved moving material.
  // No metallic reflection, noise texture, external halo or new geometry.
@@ -1211,7 +1214,8 @@ try {
  let moving=false,geometryMoving=false,lightMoving=false,dirty=true,lastMotionFPS=0,motionStarted=0,lastMotionFrame=0;
  let fastEnabled=true,fastFailed=false,fastCache=null,fastShown=false,fastNote='',fastFrames=0,baseRenders=0;
  let lightScale=0.68,lightSlow=0,lightFast=0,lightQualityCheck=0,lightRecoveryAfter=0;
- let frameRequest=0,framesRendered=0,lastQualityCheck=0;
+ let frameRequest=0,framesRendered=0,lastQualityCheck=0,nextFrameAt=0;
+ const framePeriod=1000/60;
  // No animation callbacks or rendering while the icon is stationary.
  function wake(){
   if(!frameRequest&&!shaderFailed&&!contextLost&&!sharedSuspended&&!document.hidden)frameRequest=requestAnimationFrame(frame);
@@ -1263,7 +1267,8 @@ try {
   const density=Math.max(3,1.5*dpr);
   const motionCap=Math.min(max,isMobile?1536:1920);
   const preferred=isMoving?Math.min(motionCap,Math.ceil(size*dpr*1.35)):mode==='4k'?max:Math.min(max,size*density);
-  const minimum=Math.min(preferred,Math.max(1,size*.85,isMoving?size*dpr*.65:0));
+  // Protect actual display pixels during motion rather than render a blurry undersample.
+  const minimum=Math.min(preferred,Math.max(1,size*.85,isMoving?size*dpr:0));
   return Math.max(1,Math.floor(Math.min(max,Math.max(minimum,preferred*qualityScale))));
  }
  function resize(){resizePending=true;dirty=true;}
@@ -1278,10 +1283,10 @@ try {
   const floor=Math.min(full,Math.ceil(size*dpr*1.25));
   const pixels=lightMoving&&!geometryMoving&&fastEligible()?Math.min(full,Math.max(1,Math.round(size*dpr))):lightMoving&&!geometryMoving&&qualityMode==='auto'?Math.min(full,Math.max(floor,Math.round(full*lightScale))):full;
   if(pixels===lastPixels)return;
-  renderer.setPixelRatio(1);
+  // The renderer has pixel ratio 1 from creation. setPixelRatio would resize
+  // the previous framebuffer as well, causing a second allocation.
   renderer.setSize(pixels,pixels,false);
   lastPixels=pixels;dirty=true;
-  readColorBits();applyDeepColor();
  }
 
  // Experimental HDR presentation of the actual existing WebGL scene.
@@ -1829,7 +1834,7 @@ try {
   if(dirty)wake();
  }
  new ResizeObserver(onStageResize).observe(stage);
- window.addEventListener('resize',onStageResize);resize();
+ window.addEventListener('resize',onStageResize);readColorBits();applyDeepColor();resize();
  breathButton.disabled=rotateButton.disabled=resetButton.disabled=qualityButton.disabled=false;
  qualityButton.onclick=()=>{
   qualityMode=qualityMode==='auto'?'4k':'auto';
@@ -1880,7 +1885,7 @@ try {
  function updateStatus(t){
   const actual=renderer.domElement.width,basePixels=fastShown&&fastCache?fastCache.full:actual,modeLabel=qualityMode==='4k'?(basePixels>=3840?'4K Deep Color':'Deep Color · адаптация'):(moving?'Signature · движение':'Signature · Ultra');
   const motionLabel=moving?((geometryMoving?'движение':'свет')+' · '+(fps>0?Math.round(fps)+' FPS':'замер FPS…')):('покой · цикл остановлен'+(lastMotionFPS?' · движение '+lastMotionFPS+' FPS':''));
-  status.textContent='R154 · '+modeLabel+' · '+motionLabel+' · '+actual+' × '+renderer.domElement.height+' · '+(hdrVisible?hdrNote:'SDR · буфер '+colorOutputLabel(colorBits)+' · '+fragmentPrecision+(velvetMaterials[0].dithering?' · антибандинг':'')+(hdrWanted&&moving?' · HDR после движения':hdrNote?' · '+hdrNote:'')+(aaVisible?' · AA Ultra · экран '+aaDisplayCanvas.width+'²':aaEnabled&&moving&&!fastShown?' · AA Ultra в покое':aaEnabled&&hdrWanted?' · AA Ultra только SDR':aaNote));
+  status.textContent='R155 · '+modeLabel+' · '+motionLabel+' · '+actual+' × '+renderer.domElement.height+' · '+(hdrVisible?hdrNote:'SDR · буфер '+colorOutputLabel(colorBits)+' · '+fragmentPrecision+(velvetMaterials[0].dithering?' · антибандинг':'')+(hdrWanted&&moving?' · HDR после движения':hdrNote?' · '+hdrNote:'')+(aaVisible?' · AA Ultra · экран '+aaDisplayCanvas.width+'²':aaEnabled&&moving&&!fastShown?' · AA Ultra в покое':aaEnabled&&hdrWanted?' · AA Ultra только SDR':aaNote));
   if(fastShown&&fastCache)status.textContent+=' · кэш '+fastCache.full+'² · свет '+fastCache.screen+'²'+(aaEnabled?' · AA Ultra · кэш':'');
   else if(fastNote)status.textContent+=fastNote;
   status.textContent+=' · '+(studioUltraEnabled?'Studio Ultra':studioEnabled?'Studio':'Исходный свет');
@@ -1888,7 +1893,10 @@ try {
  }
  function frame(t){
   frameRequest=0;
-  if(shaderFailed||sharedSuspended||document.hidden){last=0;lastMotionFrame=0;return;}
+  if(shaderFailed||sharedSuspended||document.hidden){last=0;lastMotionFrame=0;nextFrameAt=0;return;}
+  // Cap the real render cadence, including on 120/144 Hz displays.
+  if(last&&t+1<nextFrameAt){wake();return;}
+  nextFrameAt=last&&nextFrameAt?Math.max(t,nextFrameAt+framePeriod):t+framePeriod;
   const dt=last?Math.min(100,t-last):16.7;last=t;
   let amount=0;
   if(breathStart>=0){const u=(t-breathStart)/8500;if(u>=1)breathStart=-1;else{const p=clamp(Math.min(u,1-u)/.44,0,1);amount=p*p*(3-2*p);}}
@@ -1921,7 +1929,11 @@ try {
    else {if(fps>0)lastMotionFPS=Math.round(fps);lastMotionFrame=0;slow=fast=0;}
    resize();dirty=true;
   }else if(geometryChanged||lightChanged){resize();dirty=true;}
-  if(geometryChanged&&geometryMoving){motionStarted=t;lastQualityCheck=t;slow=fast=0;}
+  if(geometryChanged&&geometryMoving){motionStarted=t;lastQualityCheck=t;slow=fast=0;
+   // The neutral fast-light cache is reusable after the morph/turn returns to zero.
+   // Retain it on desktop; release on mobile to protect memory.
+   if(mobile)releaseFastCache();
+  }
   // Allocate the framebuffer before drawing, not after presentation.
   if(resizePending)applyResize();
   const rendered=moving||dirty;
@@ -1934,7 +1946,6 @@ try {
    for(const m of shells.slice(1))m.morphTargetInfluences[0]=amount;
    group.rotation.y=angle;group.rotation.x=pitch;
    fastShown=false;
-   if(geometryMoving)releaseFastCache();
    const didFast=useFast&&renderFastLight();
    if(!didFast){
     renderer.render(scene,camera);framesRendered++;
@@ -1955,11 +1966,14 @@ try {
    if(fps<53){slow++;fast=0}else if(fps>=58){fast++;slow=0}else{slow=fast=0}
    const previousScale=scale;
    if((slow>=2||fps<45)&&scale>.35){
-    scale=Math.max(.35,scale*clamp(Math.sqrt(fps/60)*.96,.68,.90));
+    const rect=stage.getBoundingClientRect();
+    const nominal=qualityPixels(rect.width,devicePixelRatio||1,mobile,gpuLimit,qualityMode,1,true);
+    const nativeFloor=Math.min(1,rect.width*(devicePixelRatio||1)/nominal);
+    scale=Math.max(nativeFloor,scale*clamp(Math.sqrt(fps/60)*.96,.68,.90));
     slow=fast=0;recoveryAfter=t+4000;
    }
    // Avoid alternating resolutions during one movement.
-   if(scale!==previousScale)resize();
+   if(Math.abs(scale-previousScale)>.001)resize();
   }
   // Separate light budget, with hysteresis and a physical-pixel floor.
   // Never adapt static frames or the explicitly selected 4K light test.
@@ -1977,7 +1991,7 @@ try {
   }
   if(motionChanged||(!moving&&rendered)||t-lastStatus>1000)updateStatus(t);
   if(moving||dirty)wake();
-  else last=0;
+  else {last=0;nextFrameAt=0;}
  }
  // Live connection is explicit and independent of the demonstration buttons.
  const liveLinkButton=document.querySelector('#liveLink'),liveLinkStatus=document.querySelector('#liveLinkStatus');
