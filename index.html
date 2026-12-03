@@ -1,4 +1,8 @@
-<!doctype html><html lang="ru" class="sv-work-first-paint" data-theme="light" data-palette="white"><head><style>@layer svDockSelection;</style>
+<!doctype html><html lang="ru" class="sv-work-first-paint" data-theme="light" data-palette="white"><head>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" crossorigin="anonymous">
+<link rel="preload" as="script" href="assets/seyveo-signature-r162.js?v=342-first-frame">
+<style>@layer svDockSelection;</style>
 <link rel="stylesheet" href="assets/seyveo-search-standard.css?v=20261129-dock-material-v158"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#ffffff">
 
 <script>
@@ -65,7 +69,7 @@ html:root.sv-home-launch-pending body #homePage #orb{
 }
 html:root.sv-home-launch-pending body #homePage > :not(#stage),
 html:root.sv-home-launch-pending body #homePage #stage > :not(#orbCluster){
- opacity:0!important;visibility:hidden!important;pointer-events:none!important;animation:none!important;transition:none!important;
+ animation:none!important;
 }
 </style>
 <style id="sv-work-first-paint-guard">
@@ -10710,7 +10714,7 @@ html:root body [data-seyveo-home-flight]>canvas[data-seyveo-signature]{
  animation:none!important;transition:none!important;image-rendering:auto;mix-blend-mode:normal!important;
 }
 </style>
-<script src="assets/seyveo-signature-r162.js?v=341-no-test-profiling"></script>
+<script src="assets/seyveo-signature-r162.js?v=342-first-frame"></script>
 <style id="svDockSelectionV335">
 @layer svDockSelection {
 /* One selected recessed face. No separate pointer-down or release state. */
@@ -10804,7 +10808,7 @@ html:root[data-theme][data-theme].sv-r162-home-active body #homePage #orb#orb::a
  filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
  opacity:0!important;transition:opacity .55s ease!important;
 }
-html:root[data-theme][data-theme].sv-r162-home-active.sv-home-empty-arrived:not(.sv-r162-home-flight):not(.sv-home-empty-arriving):not(.seyveo-conversation) body #homePage #orb#orb::after{opacity:1!important}
+html:root[data-theme][data-theme].sv-r162-home-active.sv-home-empty-arrived:not(.sv-r162-home-flight):not(.sv-home-empty-arriving):not(.seyveo-conversation) body #homePage #orb#orb[data-signature-frame-ready]::after{opacity:1!important}
 html:root[data-theme="dark"][data-theme].sv-r162-home-active body #homePage #orb#orb::after{
  background:radial-gradient(ellipse at center,rgba(0,0,0,.32) 0%,rgba(0,0,0,.15) 30%,rgba(0,0,0,.05) 55%,transparent 75%)!important;
 }
@@ -10822,4 +10826,10 @@ html:root[data-theme="dark"][data-theme].sv-r162-home-active body #homePage #orb
  if(params.has('seyveo-perf'))load('assets/seyveo-dock-perf.js?v=20261126-v203');
 })();
 </script>
+<style id="svSignatureFirstFrameV342">
+html:root body canvas[data-seyveo-signature]:not([data-seyveo-signature="dock"]){transition:opacity .55s ease!important}
+html:root body canvas[data-seyveo-signature]:not([data-signature-painted]){opacity:0!important}
+html:root body [data-seyveo-home-flight]>canvas[data-seyveo-signature]{transition:none!important}
+@media(prefers-reduced-motion:reduce){html:root body canvas[data-seyveo-signature]{transition:none!important}}
+</style>
 </body></html>
