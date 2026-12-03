@@ -107,7 +107,7 @@ function mountAll(){
  if(!homeFlight)mount(document.getElementById('orb'),'home');
  mount(document.querySelector('#sayviMusicStage .sv-now-fallback'),'player');
  mount(document.querySelector('#svMusicHome .sv-music-scene'),'music-home');
- mount(document.getElementById('assistantButton'),'dock');
+ if(!parkedDockMini)mount(document.getElementById('assistantButton'),'dock');
  mount(document.getElementById('sayviTopActions'),'chat');
  const root=getLab();if(root){
   if(!root.querySelector('style[data-signature-r162]')){
@@ -121,7 +121,11 @@ function mountAll(){
 
 /* Home continuity: the old navigation choreography, not the old artwork.
    Move the existing Home canvas as a single frozen, full-resolution layer. */
-let homeMode=null,homeRect=null,dockRect=null,homeFlight=null,homeStyle=null,dockMotion=null,dockOwner=null,dockPresentation=null;
+let homeMode=null,homeRect=null,dockRect=null,homeFlight=null,homeStyle=null,dockMotion=null,dockOwner=null,dockPresentation=null,parkedDockMini=null;
+// Physically remove the miniature from the document while Home owns the model.
+// This cannot be undone by an opacity transition or a legacy dock style.
+function parkDockMini(mini){if(!mini)return;parkedDockMini=mini;mini.remove();}
+function restoreDockMini(button){if(!parkedDockMini)return;const mini=parkedDockMini;parkedDockMini=null;button.append(mini);}
 const homeRoot=document.documentElement;
 function installHomeContinuity(){
  if(homeStyle)return;
@@ -210,7 +214,7 @@ function moveDock(dock,active,animate){
  // A single RAF clock, but two distinct phases: create space first,
  // then fade in the existing miniature, overlapping the shell's final motion.
  setDockProgress(dock,begin,active?0:beginAlpha);
- const start=performance.now()+(active?160:0);
+ const start=performance.now();
  const shellMs=active?1100:420;
  const revealDelay=160,revealMs=340;
  const duration=active?shellMs:Math.max(shellMs,revealDelay+revealMs);
@@ -291,7 +295,7 @@ function beginHomeFlight(from,to,landing){
  }catch{finishHomeFlight(f,false);return false;}
 }
 function syncHomeContinuity(){
- const home=document.getElementById('homePage'),orb=home?.querySelector('#orb>canvas[data-seyveo-signature]'),button=document.getElementById('assistantButton'),mini=button?.querySelector('canvas[data-seyveo-signature]');
+ const home=document.getElementById('homePage'),orb=home?.querySelector('#orb>canvas[data-seyveo-signature]'),button=document.getElementById('assistantButton'),mini=button?.querySelector('canvas[data-seyveo-signature]')||parkedDockMini;
  // The real dock must remain independent of the hidden Home artwork.
  if(!home||!button||!mini)return;
  installHomeContinuity();
@@ -310,9 +314,11 @@ function syncHomeContinuity(){
  // leaving a hidden dock in a workspace or continuing toward an obsolete slot.
  if(homeFlight&&(modal||!normalDock||!active))finishHomeFlight(homeFlight,false,active);
  if(previous===active){
+  if(!active||!normalDock)restoreDockMini(button);
   syncDockPresentation(button,mini,normalDock,active);
+  if(active&&normalDock)parkDockMini(mini);
   if(active){homeRect=rectFor(orb)||homeRect;}
-  if(normalDock){dockRect=rectFor(mini)||dockRect;if(dockOwner!==dock||!dock.style.getPropertyValue('--sv-r162-dock-ratio'))moveDock(dock,active,false);}
+  if(normalDock){if(!active)dockRect=rectFor(mini)||dockRect;if(dockOwner!==dock||!dock.style.getPropertyValue('--sv-r162-dock-ratio'))moveDock(dock,active,false);}
   return;
  }
  // Return always starts from the physical dock slot. Leaving Home cancels
@@ -332,7 +338,13 @@ function syncHomeContinuity(){
  if(normalDock)moveDock(dock,active,previous!==null);
  // Measure the real dock slot after releasing any previous Home-only style.
  // Do not fly to a stale slot if a route has hidden or moved it.
- if(!active)syncDockPresentation(button,mini,normalDock,false);
+ if(!active){restoreDockMini(button);syncDockPresentation(button,mini,normalDock,false);}
+ else if(normalDock){
+  // Capture the departure bounds above, then remove the dock image BEFORE
+  // inserting the flying Home canvas. No frame can contain both.
+  syncDockPresentation(button,mini,normalDock,true);
+  parkDockMini(mini);
+ }
  const to=active?(rectFor(orb)||homeRect):normalDock?rectFor(mini):null;
  if(active)homeRect=to||homeRect;
  else if(to)dockRect=to;
