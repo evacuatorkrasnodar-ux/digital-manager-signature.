@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SEYVEO · Signature 3D R160</title>
+<title>SEYVEO · Signature 3D R161</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f0f8f6;background:#142e33}
 body{min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#244e57 0%,#102d37 55%,#061820 100%);overflow-x:hidden}
@@ -38,7 +38,7 @@ html.signature-embed main>*:not(#stage){display:none!important}
 html.signature-embed #stage{width:100vw;height:100vh;aspect-ratio:1;min-height:0;min-width:0}
 </style>
 </head>
-<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R160</span></header>
+<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R161</span></header>
 <div id="stage" aria-label="Трёхмерная Сэйви"></div><div id="status" role="status">Загрузка 3D-движка…</div>
 <nav><button id="breath" disabled>Дыхание</button><button id="listenDemo" disabled aria-pressed="false">Слушает · тест</button><button id="thinkDemo" disabled aria-pressed="false">Думает · тест</button><button id="voiceDemo" disabled aria-pressed="false" title="Демонстрация речи Сэйви без микрофона">Говорит · тест</button><button id="musicDemo" disabled aria-pressed="false" title="Демонстрация музыкального света без аудио">Музыка · авто · тест</button><button id="rotate" disabled aria-pressed="false">Показать объём</button><button id="reset" disabled>Сброс</button><button id="quality" disabled aria-pressed="false" title="Высокое разрешение, сглаживание цветовых градиентов и диагностика SDR-вывода">4K Deep Color</button><button id="hdrCheck" aria-pressed="false">HDR · проверка</button><button id="hdrModel" disabled aria-pressed="false">HDR Сэйви · тест</button><button id="background" aria-pressed="false">Белый фон</button><button id="studioLight" disabled aria-pressed="true" title="Сравнить освещение на одной модели без изменения материала">Свет · студийный</button><button id="studioUltra" disabled aria-pressed="false" title="Сравнить более мягкое объёмное освещение и контактные тени без изменения модели">Studio Ultra</button><button id="ultraAA" disabled aria-pressed="false" title="Аналитическое сглаживание внешней окружности в покое; материал без изменений">AA · Ultra</button><button id="capturePNG" disabled title="Сохранить исходный SDR-рендер без сжатия WebP и без изменения размера">PNG · оригинал</button></nav>
 <section id="lightLab" aria-label="Лаборатория фирменного света">
@@ -1253,11 +1253,17 @@ try {
  const gl=renderer.getContext(),viewportLimit=gl.getParameter(gl.MAX_VIEWPORT_DIMS);
  const gpuLimit=Math.min(renderer.capabilities.maxTextureSize,gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),viewportLimit[0],viewportLimit[1]);
  let qualityMode='auto',lastPixels=0,recoveryAfter=0,resizePending=true;
+ // Measure only on actual layout / device density changes, not each light frame.
+ let stageWidth=1,stageDpr=1;
+ function measureStage(){stageWidth=Math.max(1,stage.getBoundingClientRect().width);stageDpr=window.devicePixelRatio||1;}
+ measureStage();
  let moving=false,geometryMoving=false,lightMoving=false,dirty=true,lastMotionFPS=0,motionStarted=0,lastMotionFrame=0;
  let fastEnabled=true,fastFailed=false,fastCache=null,fastShown=false,fastNote='',fastFrames=0,baseRenders=0;
  let lightScale=0.68,lightSlow=0,lightFast=0,lightQualityCheck=0,lightRecoveryAfter=0;
  let frameRequest=0,framesRendered=0,lastQualityCheck=0,nextFrameAt=0;
  const framePeriod=1000/60;
+ let presentedAmount=NaN,presentedYaw=NaN,presentedPitch=NaN,heldFrame=false,identicalFramesSkipped=0;
+ function clearPresentationStamp(){presentedAmount=presentedYaw=presentedPitch=NaN;heldFrame=false;}
  let gpuTimer=null,gpuQuery=null,gpuMs=0,cpuMs=0,profileFrames=0,queryAge=0;
  function resetMotionProfile(){
   if(gpuQuery&&!gl.isContextLost())gl.deleteQuery(gpuQuery);
@@ -1340,8 +1346,8 @@ try {
  function resize(){resizePending=true;dirty=true;}
  function applyResize(){
   resizePending=false;
-  const size=Math.max(1,Math.round(stage.getBoundingClientRect().width));
-  const dpr=devicePixelRatio||1;
+  const size=Math.max(1,Math.round(stageWidth));
+  const dpr=stageDpr;
   const full=qualityPixels(size,dpr,mobile,gpuLimit,qualityMode,geometryMoving?scale:1,geometryMoving);
   // Light-only auto mode: keep at least 1.25x physical screen density,
   // never exceed the idle buffer, and restore the exact idle size at rest.
@@ -1551,9 +1557,7 @@ try {
  // the full-resolution export. Avoid a second uncontrolled 4K-to-screen
  // resampling of the analytic alpha edge by the browser compositor.
  function aaScreenPixels(){
-  const rect=stage.getBoundingClientRect();
-  const dpr=window.devicePixelRatio||1;
-  return Math.max(1,Math.min(gpuLimit,Math.round(rect.width*dpr)));
+  return Math.max(1,Math.min(gpuLimit,Math.round(stageWidth*stageDpr)));
  }
  function presentScreenAA(source){
   const n=aaScreenPixels();
@@ -1805,7 +1809,7 @@ try {
  for(const object of [...shells,inner]){const m=new T.Mesh(object.geometry,occluder);m.renderOrder=0;mapScene.add(m);}
  for(const object of channels){const m=new T.Mesh(object.geometry,mapMat);m.renderOrder=1;mapScene.add(m);}
  function buildFastCache(){
-  const size=Math.max(1,Math.round(stage.getBoundingClientRect().width)),dpr=devicePixelRatio||1;
+  const size=Math.max(1,Math.round(stageWidth)),dpr=stageDpr;
   const full=qualityPixels(size,dpr,mobile,gpuLimit,qualityMode,1,false);
   const screen=Math.min(full,aaScreenPixels());
   // The light cache is displayed at native screen density in either mode.
@@ -1882,6 +1886,7 @@ try {
    if(resizePending&&!exportRestore)applyResize();
    renderer.render(scene,camera);framesRendered++;
    if(aaEnabled&&!moving&&!hdrWanted){presentUltraAA(true);if(aaVisible&&aaCanvas)source=aaCanvas;}
+   clearPresentationStamp();invalidate();
    const w=source.width,h=source.height,aaExport=source===aaCanvas;
    source.toBlob(blob=>{
     try{
@@ -1899,7 +1904,7 @@ try {
  hdrDisplay.addEventListener?.('change',()=>{if(hdrWanted)invalidate();});
 
  function onStageResize(){
-  resize();
+  measureStage();resize();
   if(aaEnabled&&!moving&&aaDisplayCanvas&&aaDisplayCanvas.width!==aaScreenPixels())dirty=true;
   if(dirty)wake();
  }
@@ -1929,7 +1934,7 @@ try {
  });
  renderer.domElement.addEventListener('webglcontextrestored',()=>{
   try{
-   contextLost=false;shaderFailed=false;gpuQuery=null;resetMotionProfile();useMotionIndices(false);releaseFastCache();hideHDRModel();hideUltraAA();
+   contextLost=false;shaderFailed=false;clearPresentationStamp();gpuQuery=null;resetMotionProfile();useMotionIndices(false);releaseFastCache();hideHDRModel();hideUltraAA();
    fastFailed=false;fastShown=false;lastPixels=0;last=0;lastMotionFrame=0;fps=0;
    breathStart=turnStart=-1;rotating=false;angle=pitch=manualPhase=manualBlend=0;group.rotation.set(0,0,0);
    rotateButton.setAttribute('aria-pressed','false');
@@ -1955,8 +1960,8 @@ try {
  });
  function updateStatus(t){
   const actual=renderer.domElement.width,basePixels=fastShown&&fastCache?fastCache.basePixels:actual,modeLabel=qualityMode==='4k'?(basePixels>=3840?'4K Deep Color':'Deep Color · адаптация'):(moving?'Signature · движение':'Signature · Ultra');
-  const motionLabel=moving?((geometryMoving?'движение':'свет')+' · '+(fps>0?Math.round(fps)+' FPS':'замер FPS…')):('покой · цикл остановлен'+(lastMotionFPS?' · движение '+lastMotionFPS+' FPS':''));
-  status.textContent='R160 · '+modeLabel+' · '+motionLabel+' · '+actual+' × '+renderer.domElement.height+(geometryMoving&&T.REVISION==='160'?' · оптика ½':'')+' · '+(hdrVisible?hdrNote:'SDR · буфер '+colorOutputLabel(colorBits)+' · '+fragmentPrecision+(velvetMaterials[0].dithering?' · антибандинг':'')+(hdrWanted&&moving?' · HDR после движения':hdrNote?' · '+hdrNote:'')+(aaVisible?' · AA Ultra · экран '+aaDisplayCanvas.width+'²':aaEnabled&&moving&&!fastShown?' · AA Ultra в покое':aaEnabled&&hdrWanted?' · AA Ultra только SDR':aaNote));
+  const motionLabel=heldFrame?'пауза формы · кадр сохранён':moving?((geometryMoving?'движение':'свет')+' · '+(fps>0?Math.round(fps)+' FPS':'замер FPS…')):('покой · цикл остановлен'+(lastMotionFPS?' · движение '+lastMotionFPS+' FPS':''));
+  status.textContent='R161 · '+modeLabel+' · '+motionLabel+' · '+actual+' × '+renderer.domElement.height+(geometryMoving&&T.REVISION==='160'?' · оптика ½':'')+' · '+(hdrVisible?hdrNote:'SDR · буфер '+colorOutputLabel(colorBits)+' · '+fragmentPrecision+(velvetMaterials[0].dithering?' · антибандинг':'')+(hdrWanted&&moving?' · HDR после движения':hdrNote?' · '+hdrNote:'')+(aaVisible?' · AA Ultra · экран '+aaDisplayCanvas.width+'²':aaEnabled&&moving&&!fastShown?' · AA Ultra в покое':aaEnabled&&hdrWanted?' · AA Ultra только SDR':aaNote));
   if(fastShown&&fastCache)status.textContent+=' · кэш '+fastCache.basePixels+'² · свет '+fastCache.screen+'²'+(aaEnabled?' · AA Ultra · кэш':'');
   else if(fastNote)status.textContent+=fastNote;
   status.textContent+=' · '+(studioUltraEnabled?'Studio Ultra':studioEnabled?'Studio':'Исходный свет');
@@ -1972,6 +1977,7 @@ try {
   if(last&&t+2<nextFrameAt){wake();return;}
   nextFrameAt=last&&nextFrameAt?nextFrameAt+framePeriod*Math.max(1,Math.floor((t+2-nextFrameAt)/framePeriod)+1):t+framePeriod;
   const dt=last?Math.min(100,t-last):16.7;last=t;
+  if((window.devicePixelRatio||1)!==stageDpr){measureStage();resize();}
   let amount=0;
   if(breathStart>=0){const u=(t-breathStart)/8500;if(u>=1)breathStart=-1;else{const p=clamp(Math.min(u,1-u)/.44,0,1);amount=p*p*(3-2*p);}}
   if(reduced){amount=0;breathStart=turnStart=-1;}
@@ -2011,7 +2017,14 @@ try {
   }
   // Allocate the framebuffer before drawing, not after presentation.
   if(resizePending)applyResize();
-  const rendered=moving||dirty;
+  // At the exact peak of a breath the existing presented frame is identical.
+  // Retain it; do not shade/transmit an identical scene again. Never skip
+  // changes in lighting, material, geometry, size, state or external input.
+  const samePose=amount===presentedAmount&&angle===presentedYaw&&pitch===presentedPitch;
+  const hold=geometryMoving&&!lightMoving&&!dirty&&!geometryChanged&&!motionChanged&&samePose;
+  const holdChanged=hold!==heldFrame;heldFrame=hold;
+  if(hold){identicalFramesSkipped++;lastMotionFrame=0;}
+  const rendered=(moving||dirty)&&!hold;
   if(rendered){
    const useFast=lightMoving&&!geometryMoving&&fastEligible();
    const keepAA=aaEnabled&&!geometryMoving&&!hdrWanted&&!useFast;
@@ -2033,18 +2046,18 @@ try {
    if(!keepAA&&!hdrVisible)hideUltraAA();
    // Copy during the same render task, before WebGL may discard its buffer.
    if(sharedEmbed)sharedNotify('present',aaVisible&&aaDisplayCanvas&&!aaDisplayCanvas.hidden?aaDisplayCanvas:renderer.domElement,{fps:Math.round(fps||0),moving,fast:fastShown,aa:aaEnabled,pixels:renderer.domElement.width});
+   presentedAmount=amount;presentedYaw=angle;presentedPitch=pitch;
    dirty=false;
   }
   // Start at premium density and adapt only after measured frame pressure.
   // Keep the learned scale across short breaths; idle is always full quality.
-  if(geometryMoving&&fps>0&&t-motionStarted>=1100&&t-lastQualityCheck>=1100){
+  if(geometryMoving&&!hold&&fps>0&&t-motionStarted>=1100&&t-lastQualityCheck>=1100){
    lastQualityCheck=t;
    if(fps<53){slow++;fast=0}else if(fps>=58){fast++;slow=0}else{slow=fast=0}
    const previousScale=scale;
    if((slow>=2||fps<45)&&scale>.35){
-    const rect=stage.getBoundingClientRect();
-    const nominal=qualityPixels(rect.width,devicePixelRatio||1,mobile,gpuLimit,qualityMode,1,true);
-    const nativeFloor=Math.min(1,rect.width*(devicePixelRatio||1)/nominal);
+    const nominal=qualityPixels(stageWidth,stageDpr,mobile,gpuLimit,qualityMode,1,true);
+    const nativeFloor=Math.min(1,stageWidth*stageDpr/nominal);
     scale=Math.max(nativeFloor,scale*clamp(Math.sqrt(fps/60)*.96,.68,.90));
     slow=fast=0;recoveryAfter=t+4000;
    }
@@ -2065,7 +2078,7 @@ try {
    }
    if(oldScale!==lightScale)resize();
   }
-  if(motionChanged||(!moving&&rendered)||t-lastStatus>1000)updateStatus(t);
+  if(motionChanged||holdChanged||(!moving&&rendered)||t-lastStatus>1000)updateStatus(t);
   if(moving||dirty)wake();
   else {last=0;nextFrameAt=0;}
  }
@@ -2125,6 +2138,6 @@ try {
  }
  scheduleAutoBreath();wake();
  status.textContent='Готово · 3 независимые оболочки + внутренняя сфера';
- window.SEYVEO_3D_TEST={renderer,scene,group,shells,inner,outer,channels,setActivity,setState,stopActivity:()=>{stopActivity();invalidate();},getColorInfo:()=>({bufferRGB:colorBits.slice(),fragmentPrecision,output:hdrVisible?(hdrDisplay.matches?'HDR float16 (experimental)':'SDR float16 preview'):'SDR',hdrVisible,hdrWanted,hdrDisplay:hdrDisplay.matches,dithering:velvetMaterials[0].dithering,mode:qualityMode,pixels:renderer.domElement.width,framesRendered,framePending:!!frameRequest,moving,geometryMoving,lightMoving,lightScale,fastEnabled,fastShown,fastFrames,baseRenders,cachePixels:fastCache?.full||0,studioMode:studioUltraEnabled?'ultra':studioEnabled?'studio':'original',lightStyle:selectedFlow,lightPalette:selectedColor,activity:{state:shownState,activeStyle:liveLight.style.value,musicAutoStyle,musicEnergy,musicBody,musicWarmLevel,sequence:sequenceStarted>=0,voice:liveLight.voice.value,music:liveLight.music.value,peak:liveLight.peak.value,demo:activityDemo},aaEnabled,aaVisible,aaScreenPixels:aaVisible?aaDisplayCanvas.width:null})};
+ window.SEYVEO_3D_TEST={renderer,scene,group,shells,inner,outer,channels,getRenderStats:()=>({identicalFramesSkipped,heldFrame,framesRendered,gpuMs,cpuMs,stageWidth,stageDpr}),setActivity,setState,stopActivity:()=>{stopActivity();invalidate();},getColorInfo:()=>({bufferRGB:colorBits.slice(),fragmentPrecision,output:hdrVisible?(hdrDisplay.matches?'HDR float16 (experimental)':'SDR float16 preview'):'SDR',hdrVisible,hdrWanted,hdrDisplay:hdrDisplay.matches,dithering:velvetMaterials[0].dithering,mode:qualityMode,pixels:renderer.domElement.width,framesRendered,framePending:!!frameRequest,moving,geometryMoving,lightMoving,lightScale,fastEnabled,fastShown,fastFrames,baseRenders,cachePixels:fastCache?.full||0,studioMode:studioUltraEnabled?'ultra':studioEnabled?'studio':'original',lightStyle:selectedFlow,lightPalette:selectedColor,activity:{state:shownState,activeStyle:liveLight.style.value,musicAutoStyle,musicEnergy,musicBody,musicWarmLevel,sequence:sequenceStarted>=0,voice:liveLight.voice.value,music:liveLight.music.value,peak:liveLight.peak.value,demo:activityDemo},aaEnabled,aaVisible,aaScreenPixels:aaVisible?aaDisplayCanvas.width:null})};
 } catch(error){console.error(error);status.textContent='3D не запущена: '+error.message;sharedNotify('error',error.message)}
 </script></body></html>
