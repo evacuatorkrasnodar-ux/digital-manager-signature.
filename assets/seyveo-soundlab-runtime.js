@@ -280,6 +280,7 @@ function updateEqScale(peak,t){
  return eqScale;
 }
 function drawEQ(){
+ if($('eqPlot').hidden)return;
  const {x,w,h}=canvas('eqPlot');if(w<5||h<40)return;
  const count=180,{fs,mag,phase,sum}=eqCache;sum.fill(0);
  if(ac&&!bypass){for(const filter of [...filters,...(studio31Enabled?studio31Nodes:[]),...acousticAutoNodes,...resonanceNodes]){filter.getFrequencyResponse(fs,mag,phase);for(let i=0;i<count;i++)if(Number.isFinite(mag[i])&&mag[i]>0)sum[i]+=db(mag[i])}}
@@ -6907,7 +6908,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
 
  {
  const plot=$('scope'),panel=plot.closest('section'),tabs=panel.querySelector('.tabs');
- const tab=document.createElement('button');tab.type='button';tab.dataset.mode='parametric';tab.textContent='Эквалайзер';tab.title='Parametric EQ';
+ const tab=document.createElement('button');tab.type='button';tab.dataset.mode='parametric';tab.textContent='АЧХ';tab.title='Суммарная амплитудно-частотная характеристика';
  const toolbar=document.createElement('div');toolbar.className='sv-peq-toolbar';
  const title=document.createElement('span');title.textContent='10 полос';title.title='10 параметрических полос';title.className='sv-peq-signature-label';const header=panel.querySelector('.sv-lab-help-heading');const headerLabel=header?.querySelector('.section-title');const headerText=headerLabel?.textContent;header?.append(title);
  const compare=document.createElement('button');compare.type='button';compare.className='sv-peq-ab';compare.innerHTML='<span class="sv-peq-ab-a">A</span><span class="sv-peq-ab-divider">|</span><span class="sv-peq-ab-b">B</span>';compare.title='A/B — две независимые настройки EQ в текущем сеансе';compare.onclick=()=>{if(locked())return;abSlots[abIndex]=captureEQ();const next=1-abIndex;const target=abSlots[next]||captureEQ();abIndex=next;values=target.gains.slice();paramBands=target.bands.map(v=>({...v}));studio31Restore(target.studio31);refresh();saveStudioProfile();paint(lastData)};
@@ -6925,7 +6926,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   b.innerHTML='<svg viewBox="0 0 32 26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="'+path+'"/></svg><span>'+label+'</span>';
   b.onclick=()=>{if(locked())return;edit('type',value);saveStudioProfile()};typeRow.append(b);return {b,value};
  });
- const bandReset=document.createElement('button');bandReset.type='button';bandReset.title='Сброс выбранной полосы';bandReset.setAttribute('aria-label','Сброс выбранной полосы');bandReset.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 8 0 1 1 2 7M4 4v6h6"/></svg>';bandReset.onclick=()=>{if(locked())return;paramBands[selected]=defaultParamBands()[selected];values[selected]=0;refresh();saveStudioProfile();paint(lastData)};bandReset.insertAdjacentHTML('beforeend','<span>Сброс</span>');typeRow.append(bandReset);
+ const bandReset=document.createElement('button');bandReset.type='button';bandReset.title='Сброс выбранной полосы';bandReset.setAttribute('aria-label','Сброс выбранной полосы');bandReset.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 8 0 1 1 2 7M4 4v6h6"/></svg>';bandReset.onclick=()=>{if(locked()||voiceComparison||tastePreview)return;const {base,extra}=selection();if(base>=0){paramBands[base]=defaultParamBands()[base];values[base]=0}else studio31Manual[extra]=studio31Default()[extra];refresh();saveStudioProfile();paint(lastData)};bandReset.insertAdjacentHTML('beforeend','<span>Сброс</span>');typeRow.append(bandReset);
  const parameters=document.createElement('div');parameters.className='sv-peq-parameters';
  const svPeqRimTexture='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAMAAAD04JH5AAAAkFBMVEUAAABdco/z+PtziqiZr8tzdXeKnrZnbqja6/imqa5ppq6psOyzyuNUYXSx5O6essvS4vCzyt/R4u4zS2ees8x/f/+On7QfaG5dc5B0iqdec5G0y94jN051iaaNnrUAAP8oL2h///8A//9QYHQ0SmYiNUwzSmZYYnRgoeZ7m8eFeGqgX6AiNk2binMZKz59msI0k58KAAAAMHRSTlMA9wj49gX3C/UKCwz3+RBUlp9U954CpAlcoqBS7VRfAQ8CAZRlmqRfB/z/DFfyXmD8hiAwAAAHV0lEQVR42u1baXejOBBsdBEuY2zAZ3zlmkxmZv//v9tqgZ2J42TBBvFlNe9N8hKHKnVXH0ISUatRBELYb0ZiMpmM64Fv6x9TEGjqbYjIoghGvjuNOI4VjzxfTezvdSB6QbePFZO/oP+GV9IYgy9ZRaJzDmJ0jg7DjyerVcojT8uFlNLzPClNzSHqkgLP5y/0MTz+6fFhGM6XHo8jh0PQEXwEWYnxO3htE4zRKOIRALyofupXJMBhLFgNHcDv8aBJFvO4G1eesOP8c1vh69Cawq85ZBN8dt+B7wGvVBxnq9C6tvju89qf4f+ZtUNF4TYtsO8zK/M0skF+aPBHemd9wRRUJuxDro57+D5Wr4D/galEzf9S+ycK0MK1McnWt1Gehpz52v3xARQ0UzDxxD7qGnyePjIcz/6aB7AVlrUR2jOAzCd3wM8j+6TrBgTpI0OpuwkJ0dr8Y6RZlSKsbpDxFhTukaTjcUsrCs48iLyIiuK2ONaawlKBgWgTDfgwl5kM0789kyGPMoO7FkKw+Hd3K9rvO0ilpAvaoFLGoqkXWH4Yo+uC52Ixo4CL9aSZQWt80R0+ezI0RqpVEwYVfjvNNLFByPG4+m8v1PhEHbc0kOJSemZFQRP9jW8vo5fKA9KiGX3P4ITfQ1u5bcBAFDb+Rt3P3yZmrbk4CS2+ScDIf4i/XvC5NOgkkeXXtcXix6Mu4++8PlYMgq/wUf/i1XW1t9nY0QsYpJcZoNGMVZyToB7HjB4SCPGiDASh+8v7s//RC2Bw0QlwAPqPqC8BvicklsHmMwOxhwNe/+lTAEcTsAyiT04YUaZeqX/82gmL87KEFKikDPt2wMkJ3jnUnrJXubi+/WwdCUv68CIjopXypK8PLghsNZtg/mG2CEEp5/SDnAzo0PtoAmsAzy/c4FsTeB9MUIhMes4MwCaYfzAB2j82gHCFz+8SUJh9Kk4eyF5dGoBbRGuCOh2KLXIA+BzcEdhSZYLDuwSX9EYOxxvaM3lfy7DY5/IsLJ3IUC50cZQgPLAlt8P3OPUXtQfk0q0B2ARYqGwsakG5lH4X6+CWizWJ7rA41kHnHkA6lNIEgA/ZAwvXHqh8YFJkQ2QhhYAIXRMI6N6YHF80WjHIUbgmIPidgdrze2huhZzjA9cHAe7BrQQi9wQiKg2/hWMCA0iAA3FTEYAGAwrcE+AXR1gIQQKDaLBSoVJcCIwMt0MQ2DKBgINgQQUNMAoqFcJgNSQBVqENAn8IAhwGSMYrM0QlqAiUTCAb1gL5QKWoSgSDE7iXgxIImUBJmfmfwHAE5icCg4ShrggMl4g0PXhmQ+lgFpjRS01goGKk6dlDKo4GJaAitCW8LhJDMNitmYAwZpiWjAnIGMCoieEQTemMaG0yfLNRkOIgmejPVK3wJVWq7HuX4LIGnxJLIFDKDLI0qzRIWivepxhChWujNC/Pc4XeNHKvwT9TtCMRsnAax/kQq1NIIAU8VkgqVqMBXLBOjHW9oJx3KyPXHoAG7Usq5KCUj4s498HT1FSbZ9YHceDYBwf2QFAFn9iVPe/YXspCj1Ov1Pq4QFCu44D37k6NEC/UjdtctCXetDntEARcETcuTVBvWLydXpa8SWMC4cwE51s2pAWxR5w1BaE1gNB/r1N/JomvXRlAswE+LIcAnSQvrrpzu2u3+LB3C+P/ThKtt84McH6EQFP5M3kgJ06Y8XmixRmWqEzggkHBW3byU9qBPdgEoYsQWHoXjvIgJn470aENwS/O0fxMkBy0AweYiyeJ8CM+2NCzEwJ2wBeVz+7q97yBGPJ2oRoV4nKNfvH4XMGuzxR0Lz2VfpX0NT1IrhF+f/YPMf/866KjYSCvPyFqxsda4GuZCR3wTRWtZ73gF4yvRt8caOR9HGmF2ENREJUAo++rPnvJMujcC7oRfvX2kBl0rQM8jvEbLEJtsfaWHcdCSEGFHzSJVWbQbSzMyJcWP2xmrZqB3539GV/+0zTP+/aQDXKi7sQIM56RNK9h8zpTM1hQF0ZAZn/wpFJhm5NSIflL6clFQLq4efqzZ+DnfruFj8+H4SWfc6FbzphtMf3HacL5v22dPxQoXMic5S3XfAA/e556Jk6vOS7vU7gwWLKVwZV3XbSFn3oqi65bdwJ1YxT+bXT7xLhl+McpT3919WHdA/JXrpQxcs4UZq2kRxrw8H42uuUCKqxvKcjkcVc7tUnao2r2mD7gb3sNzPdG05wZTJ9+vT/+a9lZV+0eny18vurg8iu3D2nJDNbrp50NCL3TYntp5hZds/KO8KKLvRi+Sx3UFNZPv2o37IPqwmsQhHq2OwpkZuc+TQA/6ujSq6UAKwSbUnqWw/rpUfufcsNut/v1xL/F5GWZjviqdJf9BD8sAgd0K0mC9YMs8zTje8+b+/n84fHZYgMdv1psWHZB1xthwudXWhEUWQ2+Blxd/DaW1NTyArqN+X7OCOuqU4zSNM8sfn37nDlIuVjc26u5+FiPu4An50en6/9ZlsMRxzu5um0P8S/Sn2Ox7TNHoAAAAABJRU5ErkJggg==';
  const svPeqFaceTexture='data:image/jpeg;base64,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';
@@ -6940,32 +6941,37 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  }
  const facts=panel.querySelector('.facts');const factIcons=[['rate','M3 12v4m4-8v8m5-13v18m5-14v10m4-7v4'],['peak','M2 12h4l3-7 4 14 4-7h5'],['clip','M3 20v-4m6 4v-8m6 8V8m6 12V4'],['headroom','M6 6h12v12H6zM9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4M10 10h4v4h-4z']];for(const [id,path] of factIcons){const item=$(id)?.parentElement;if(item){item.classList.add('sv-peq-fact');item.insertAdjacentHTML('afterbegin','<svg class="sv-peq-fact-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>')}}const stereoMeter=document.createElement('div');stereoMeter.className='sv-peq-stereo-meter';stereoMeter.innerHTML='<div><b>L</b><span><i></i></span><output>—</output></div><div><b>R</b><span><i></i></span><output>—</output></div>';facts.append(stereoMeter);const meterRows=[...stereoMeter.children];
  const note=document.createElement('small');note.className='sv-peq-note';const controlRow=document.createElement('div');controlRow.className='sv-peq-control-row';controlRow.classList.add('sv-peq-direct-layout');controlRow.append(info,typeRow,parameters);editor.append(controlRow,note);const graphShell=document.createElement('div');graphShell.className='sv-peq-graph-shell';plot.before(graphShell);graphShell.append(plot,bandRow);const navStrip=document.createElement('div');navStrip.className='sv-peq-nav-strip';tabs.before(navStrip);navStrip.append(tabs);if(header){header.classList.add('sv-peq-header')}navStrip.before(toolbar);graphShell.after(editor);
- let selected=4,lastData=null,pointer=null,abIndex=0;const abSlots=[null,null];const captureEQ=()=>({gains:values.slice(),bands:paramBands.map(v=>({...v})),studio31:studio31Profile()});
+ let selected=4,chosen31=studio31Freqs.indexOf(1000),lastData=null,pointer=null,abIndex=0;
+ const index31=i=>{const hz=studio31Freqs[i],base=freqs.indexOf(hz);return {base,extra:studio31ExtraFreqs.indexOf(hz)}};
+ const data31=i=>{const {base,extra}=index31(i);return base>=0?{...effectiveParamBand(base),gain:values[base]}:{...studio31Effective()[extra],type:'peaking'}};
+ const selection=()=>studio31Enabled?index31(chosen31):{base:selected,extra:-1};
+ const selectedBand=()=>studio31Enabled?data31(chosen31):{...effectiveParamBand(selected),gain:values[selected]};const abSlots=[null,null];const captureEQ=()=>({gains:values.slice(),bands:paramBands.map(v=>({...v})),studio31:studio31Profile()});
  const locked=()=>bypass||liveAuto||intelligenceActive||!!roomTest||!!voiceMotion;
  const labelHz=hz=>hz>=1000?(hz/1000).toFixed(hz>=10000?1:2)+' кГц':Math.round(hz)+' Гц';
  function sync(){
- editor.hidden=bandRow.hidden=mode!=='parametric';title.textContent=studio31Enabled?'10 базовых · 31 всего':'10 полос';title.title=studio31Enabled?'10 базовых параметрических фильтров; все 31 полосы доступны справа':'10 параметрических полос';const b=effectiveParamBand(selected),off=locked();selectedLabel.textContent=(studio31Enabled?'Базовая полоса ':'Полоса ')+(selected+1);bandReset.disabled=off;typeButtons.forEach(({b:btn,value})=>{btn.disabled=off;btn.setAttribute('aria-pressed',String(value===b.type))});ai.setAttribute('aria-pressed',String((liveAuto||intelligenceActive)&&!bypass));aiDot.style.visibility=(liveAuto||intelligenceActive)&&!bypass&&!roomTest?'visible':'hidden';ai.disabled=!!roomTest||(bypass&&!liveAuto&&!intelligenceActive);ai.title=roomTest?'Дождитесь окончания измерения':liveAuto||intelligenceActive?'Выключить автоматическую настройку':bypass?'Сначала выключите Bypass':'Включить живую настройку EQ';
+ editor.hidden=false;bandRow.hidden=studio31Enabled;title.textContent=studio31Enabled?'31 полоса':'10 полос';title.title='Суммарная АЧХ всех активных фильтров';const b=selectedBand(),{base}=selection(),off=locked()||!!voiceComparison||!!tastePreview;selectedLabel.textContent=studio31Enabled?'Полоса '+(chosen31+1)+' / 31 · '+labelHz(b.hz):'Полоса '+(selected+1);bandReset.disabled=off;typeButtons.forEach(({b:btn,value})=>{btn.disabled=off||(base<0&&value!=='peaking');btn.setAttribute('aria-pressed',String(value===b.type));});ai.setAttribute('aria-pressed',String((liveAuto||intelligenceActive)&&!bypass));aiDot.style.visibility=(liveAuto||intelligenceActive)&&!bypass&&!roomTest?'visible':'hidden';ai.disabled=!!roomTest||(bypass&&!liveAuto&&!intelligenceActive);ai.title=roomTest?'Дождитесь окончания измерения':liveAuto||intelligenceActive?'Выключить автоматическую настройку':bypass?'Сначала выключите Bypass':'Включить живую настройку EQ';
  bandButtons.forEach((n,i)=>{n.setAttribute('aria-pressed',String(i===selected));const t=effectiveParamBand(i).type;n.dataset.filterType=t;n.title='Полоса '+(i+1)+' · '+peqTypeName(t)});compare.setAttribute('aria-pressed',String(abIndex===0));compare.setAttribute('aria-label','Активная настройка '+(abIndex?'B':'A')+'. Переключить на '+(abIndex?'A':'B'));compare.disabled=off;bypassButton.setAttribute('aria-pressed',String(bypass));bypassButton.disabled=!!roomTest;reset.disabled=off;const lockReason=roomTest?'Дождитесь окончания измерения':bypass?'Выключите Bypass для ручной настройки':liveAuto||intelligenceActive?'Выключите Сэйви режиссёр для ручной настройки':voiceMotion?'Дождитесь завершения голосовой настройки':'';compare.title=lockReason||'A/B — сравнить две настройки EQ';reset.title=lockReason||(studio31Enabled?'Сбросить все 31 полосу EQ':'Сбросить десять полос параметрического EQ');bypassButton.title=roomTest?'Дождитесь окончания измерения':bypass?'Вернуть обработку DSP':'Сравнить с исходным сигналом';
- const fine=liveAuto&&!bypass&&!roomTest;
+ const fine=liveAuto&&!bypass&&!roomTest&&!studio31Enabled;
  const hzLo=fine?Math.max(20,freqs[selected]/Math.SQRT2):20,hzHi=fine?Math.min(20000,freqs[selected]*Math.SQRT2,ac?ac.sampleRate*.45:20000):20000;
  const gainHalf=fine?liveDialHalfRange():12;
  const scale=(id,lo,hi,labels)=>{const f=fields[id];if(Number(f.input.min)!==lo)f.input.min=String(lo);if(Number(f.input.max)!==hi)f.input.max=String(hi);for(let i=0;i<2;i++)if(f.limits.children[i].textContent!==labels[i])f.limits.children[i].textContent=labels[i];f.dial.classList.toggle('sv-peq-live-motor',fine)};
  scale('hz',0,1000,fine?[labelHz(hzLo),labelHz(hzHi)]:['20 Гц','20 кГц']);scale('gain',-gainHalf,gainHalf,['−'+gainHalf+' dB','+'+gainHalf+' dB']);scale('q',fine?.7:.1,fine?4:10,fine?['0.70','4.0']:['0.10','10.0']);
  const set=(id,v,txt,disabled)=>{const f=fields[id];f.input.value=String(v);f.out.textContent=txt;f.input.disabled=disabled;const ratio=clamp((v-Number(f.input.min))/(Number(f.input.max)-Number(f.input.min)),0,1);f.input.style.setProperty('--sv-range-fill',(ratio*100)+'%');f.input.setAttribute('aria-valuetext',txt);f.dial.style.setProperty('--peq-angle',(-135+270*ratio)+'deg');f.dial.style.setProperty('--peq-arc',(270*ratio)+'deg');f.dial.style.setProperty('--peq-progress',String(100*ratio));f.dial.style.setProperty('--peq-ring-visible',ratio>0?'1':'0');f.dial.classList.toggle('is-disabled',disabled)};
- set('hz',1000*Math.log(b.hz/hzLo)/Math.log(hzHi/hzLo),labelHz(b.hz),off);set('gain',peqIsCut(b.type)?0:values[selected],peqIsCut(b.type)?'12 dB/окт':(values[selected]>0?'+':'')+values[selected].toFixed(1)+' dB',off||peqIsCut(b.type));set('q',peqIsCut(b.type)?Math.SQRT1_2:b.q,b.type==='peaking'?b.q.toFixed(2):'—',off||b.type!=='peaking');
+ set('hz',1000*Math.log(b.hz/hzLo)/Math.log(hzHi/hzLo),labelHz(b.hz),off);set('gain',peqIsCut(b.type)?0:b.gain,peqIsCut(b.type)?'12 dB/окт':(b.gain>0?'+':'')+b.gain.toFixed(1)+' dB',off||peqIsCut(b.type));set('q',peqIsCut(b.type)?Math.SQRT1_2:b.q,b.type==='peaking'?b.q.toFixed(2):'—',off||b.type!=='peaking');
  const lightRatio=id=>{const f=fields[id].input;return clamp((Number(f.value)-Number(f.min))/(Number(f.max)-Number(f.min)),0,1)};const hr=lightRatio('hz'),gr=lightRatio('gain'),qr=lightRatio('q');
  const envNeighbors=[['hz',0,gr,0],['gain',hr,qr,Math.min(hr*6,1)],['q',gr,0,0]];
  for(const [id,left,right,warm] of envNeighbors){const st=fields[id].dial.style;st.setProperty('--peq-neighbor-left',left.toFixed(2));st.setProperty('--peq-neighbor-right',right.toFixed(2));st.setProperty('--peq-neighbor-warm',warm.toFixed(2))}
  for(let i=0;i<peqEnvBandKnobs.length;i++){const col=i%5;const left=col>0?Math.abs(values[i-1]||0)/12:0,right=col<4&&i+1<values.length?Math.abs(values[i+1]||0)/12:0;const knob=peqEnvBandKnobs[i];knob.style.setProperty('--peq-band-neighbor-left',clamp(left,0,1).toFixed(2));knob.style.setProperty('--peq-band-neighbor-right',clamp(right,0,1).toFixed(2))}
- note.textContent=bypass?'Bypass · обработка отключена':liveAuto||intelligenceActive?'Sound Engineer · частота, усиление и Q · ручная настройка закрыта':roomTest||voiceMotion?'Идёт настройка звука':peqIsCut(b.type)?peqTypeName(b.type)+' · '+labelHz(b.hz)+' · 12 дБ/окт · регулируется частота':'Точки: параметры полос · линия: суммарная АЧХ · колесо: Q';
+ note.textContent=bypass?'Bypass · обработка отключена':liveAuto||intelligenceActive?'Sound Engineer · частота, усиление и Q · ручная настройка закрыта':roomTest||voiceMotion?'Идёт настройка звука':peqIsCut(b.type)?peqTypeName(b.type)+' · '+labelHz(b.hz)+' · 12 дБ/окт · регулируется частота':studio31Enabled?(base<0?'Дополнительная полоса Bell · частота, усиление и Q':'Базовая полоса · общая настройка фильтра'):'Точки: параметры полос · линия: суммарная АЧХ · колесо: Q';
  for(let i=0;i<freqs.length;i++){const c=$('dial-eq'+i),l=c?.parentElement?.querySelector('label');if(l){const band=effectiveParamBand(i),hz=band.hz,txt=(peqIsCut(band.type)?peqTypeName(band.type)+' · ':'')+(hz>=1000?Number((hz/1000).toFixed(2))+' kHz':Math.round(hz)+' Hz');if(l.textContent!==txt){l.textContent=txt;c.setAttribute('aria-label',txt)}}}
  }
  function edit(id,value){
- if(locked())return;if(id==='gain'){if(!peqIsCut(paramBands[selected].type))values[selected]=clamp(Math.round(value*10)/10,-12,12)}
- else if(id==='hz')paramBands[selected].hz=clamp(value,20,Math.min(20000,ac?ac.sampleRate*.45:20000));
- else if(id==='q'&&paramBands[selected].type==='peaking')paramBands[selected].q=clamp(value,.1,10);
- else if(id==='type'&&peqFilterTypes.includes(value)){paramBands[selected].type=value;if(peqIsCut(value))values[selected]=0}else return;
- apply();controls.find(c=>c.id==='eq'+selected)?.sync(true);paint(lastData);
+ if(locked()||voiceComparison||tastePreview)return;const {base,extra}=selection(),b=base>=0?paramBands[base]:studio31Manual[extra],type=base>=0?b.type:'peaking';
+ if(id==='gain'){if(!peqIsCut(type)){const v=clamp(Math.round(value*10)/10,-12,12);if(base>=0)values[base]=v;else b.gain=v}}
+ else if(id==='hz')b.hz=clamp(value,20,Math.min(20000,ac?ac.sampleRate*.45:20000));
+ else if(id==='q'&&type==='peaking')b.q=clamp(value,.1,10);
+ else if(id==='type'&&base>=0&&peqFilterTypes.includes(value)){b.type=value;if(peqIsCut(value))values[base]=0}else return;
+ apply();if(base>=0)controls.find(c=>c.id==='eq'+base)?.sync(true);paint(lastData);
  }
  const bounds=(w,h)=>({l:w>550?40:32,r:w-(w>550?37:32),t:15,b:h-26});
  const posX=(hz,g)=>g.l+Math.log(clamp(hz,20,20000)/20)/Math.log(1000)*(g.r-g.l),posY=(v,g)=>g.t+(12-clamp(v,-12,12))/24*(g.b-g.t);
@@ -7082,7 +7088,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  peqPaintResponseGlow(x,g);x.restore();
  trace();x.lineJoin='round';x.lineCap='round';x.strokeStyle='rgba(40,150,255,.18)';x.lineWidth=3.5;x.shadowColor='#36a9f5';x.shadowBlur=8;x.stroke();x.strokeStyle='#e7faff';x.lineWidth=1.65;x.shadowBlur=3;x.stroke();x.restore();
  // Draw the selected handle last; the summed response is not a handle position.
- for(const i of [...freqs.keys()].filter(i=>i!==selected).concat(selected)){const h=peqHandle(i,g),xx=h.x,yy=h.y,active=i===selected,rr=active?8:5.3;x.save();
+ for(const i of (studio31Enabled?[]:[...freqs.keys()].filter(i=>i!==selected).concat(selected))){const h=peqHandle(i,g),xx=h.x,yy=h.y,active=i===selected,rr=active?8:5.3;x.save();
  if(active){const halo=x.createRadialGradient(xx,yy,2,xx,yy,27);halo.addColorStop(0,'rgba(88,225,255,.64)');halo.addColorStop(.45,'rgba(32,158,255,.29)');halo.addColorStop(1,'rgba(25,142,255,0)');x.fillStyle=halo;x.fillRect(xx-27,yy-27,54,54);
  if(yy<g.b){const beam=x.createLinearGradient(0,yy,0,g.b);beam.addColorStop(0,'rgba(150,240,255,.85)');beam.addColorStop(.24,'rgba(35,155,255,.46)');beam.addColorStop(1,'rgba(35,155,255,0)');x.save();x.beginPath();x.rect(g.l,g.t,g.r-g.l,g.b-g.t);x.clip();x.fillStyle=beam;x.globalAlpha=.49;x.fillRect(xx-4.5,yy,9,g.b-yy);x.globalAlpha=1;x.fillRect(xx-.8,yy,1.6,g.b-yy);x.restore()}
  for(const [rad,alpha] of [[12,.53],[18,.25],[25,.11]]){x.beginPath();x.arc(xx,yy,rad,0,Math.PI*2);x.strokeStyle='rgba(75,197,255,'+alpha+')';x.lineWidth=.8;x.stroke()}}
@@ -7093,7 +7099,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  function point(e){const r=plot.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top,g:bounds(r.width,r.height)}}
  function finishPeqDrag(id){if(!pointer||pointer.id!==id)return;const changed=pointer.changed;pointer=null;if(plot.hasPointerCapture?.(id))plot.releasePointerCapture(id);if(changed)saveStudioProfile()}
  plot.addEventListener('pointerdown',e=>{
-  if(mode!=='parametric'||locked()||pointer||e.isPrimary===false||e.button!==0)return;
+  if(studio31Enabled||mode!=='parametric'||locked()||pointer||e.isPrimary===false||e.button!==0)return;
   const p=point(e),hit=peqHit(p,e.pointerType==='touch'?24:16);if(hit<0)return;
   selected=hit;const h=peqHandle(hit,p.g);
   pointer={id:e.pointerId,band:hit,startX:p.x,startY:p.y,offsetX:p.x-h.x,offsetY:p.y-h.y,changed:false};
@@ -7101,7 +7107,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  });
  plot.addEventListener('pointermove',e=>{
   if(!pointer||pointer.id!==e.pointerId)return;
-  if(mode!=='parametric'||locked()){finishPeqDrag(e.pointerId);return}
+  if(studio31Enabled||mode!=='parametric'||locked()){finishPeqDrag(e.pointerId);return}
   const p=point(e),d=pointer;if(!d.changed&&Math.hypot(p.x-d.startX,p.y-d.startY)<2)return;
   if(!(p.g.r>p.g.l&&p.g.b>p.g.t))return;
   const i=d.band,band=paramBands[i],nx=p.x-d.offsetX,ny=p.y-d.offsetY;
@@ -7113,10 +7119,10 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  });
  for(const event of ['pointerup','pointercancel','lostpointercapture'])plot.addEventListener(event,e=>finishPeqDrag(e.pointerId));
  plot.addEventListener('wheel',e=>{
-  if(mode!=='parametric'||locked()||pointer)return;const p=point(e),hit=peqHit(p,20);if(hit<0||paramBands[hit].type!=='peaking')return;
+  if(studio31Enabled||mode!=='parametric'||locked()||pointer)return;const p=point(e),hit=peqHit(p,20);if(hit<0||paramBands[hit].type!=='peaking')return;
   e.preventDefault();selected=hit;const scale=e.deltaMode===1?16:e.deltaMode===2?120:1;edit('q',paramBands[hit].q*Math.exp(-clamp(e.deltaY*scale,-200,200)*.002));saveStudioProfile()
  },{passive:false});
- function setMode(m,b){if(pointer)finishPeqDrag(pointer.id);if(mode!==m){signatureSpectrumState=null;signatureWaveRange=1;signatureWaveQuietSince=0;signatureStereoRange=1;signatureStereoQuietSince=0}mode=m;panel.dataset.svMeterMode=m;waterRows=[];tabs.querySelectorAll('[data-mode]').forEach(n=>n.setAttribute('aria-pressed',String(n===b)));$('modeNote').textContent=modeNotes[m];panel.classList.add('sv-peq-active');title.hidden=false;if(headerLabel)headerLabel.textContent='Параметрический EQ';toolbar.hidden=false;editor.hidden=bandRow.hidden=m!=='parametric'||studio31Enabled;sync();if(m==='parametric'||m==='analysis')paint(lastData);else paintScope(null)}
+ function setMode(m,b){if(pointer)finishPeqDrag(pointer.id);if(mode!==m){signatureSpectrumState=null;signatureWaveRange=1;signatureWaveQuietSince=0;signatureStereoRange=1;signatureStereoQuietSince=0}mode=m;panel.dataset.svMeterMode=m;waterRows=[];tabs.querySelectorAll('[data-mode]').forEach(n=>n.setAttribute('aria-pressed',String(n===b)));$('modeNote').textContent=modeNotes[m];panel.classList.add('sv-peq-active');title.hidden=false;if(headerLabel)headerLabel.textContent='Анализ звука';toolbar.hidden=false;sync();if(m==='parametric'||m==='analysis')paint(lastData);else paintScope(null)}
  const analysisTab=document.createElement('button');analysisTab.type='button';analysisTab.dataset.mode='analysis';analysisTab.textContent='Анализ';modeNotes.analysis='Анализ цифрового выхода: пиковый уровень, RMS, корреляция стереоканалов и пик-фактор (максимальный пик относительно общего RMS).';tabs.prepend(tab,analysisTab);const glyphs={analysis:'<path d="M2 12h4l3-7 4 14 4-7h5"/>',parametric:'<path d="M5 3v18m7-18v18m7-18v18M2 8h6m1 8h6m1-10h6"/>',spectrum:'<path d="M3 19v-5m4 5V8m5 11V3m5 16v-8m4 8v-4"/>',wave:'<path d="M2 12h3c3 0 3-8 7-8s4 16 7 16 3-8 3-8"/>',waterfall:'<path d="m3 8 9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5"/>',stereo:'<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>'};tabs.querySelectorAll('[data-mode]').forEach(b=>{b.insertAdjacentHTML('afterbegin','<svg class="sv-peq-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+glyphs[b.dataset.mode]+'</svg>');b.onclick=()=>setMode(b.dataset.mode,b)});
  const style=document.createElement('style');style.textContent=`
  :host .sv-peq-toolbar[hidden],:host .sv-peq-editor[hidden]{display:none!important}
@@ -8462,7 +8468,16 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const studioPanel=document.createElement('div');studioPanel.className='sv-studio31-panel';studioPanel.hidden=true;
  const modeButtons=[10,31].map(n=>{const b=document.createElement('button');b.type='button';b.textContent=n===10?'Signature · 10':'Studio · 31';b.onclick=()=>{if(locked()||voiceComparison||tastePreview)return;if(studio31Enabled===(n===31))return;studio31Enabled=n===31;studio31Trend=null;refresh();saveStudioProfile();paint(lastData)};studioSelector.append(b);return b});
  eqHead.after(studioSelector);$('bands').after(studioPanel);
+ // Move the existing precision editor, not a clone. Both modes use this one control surface.
+ const precisionHost=document.createElement('div');precisionHost.className='sv-peq-active sv-signature-analysis sv-peq-precision-host';
+ studioPanel.after(precisionHost);precisionHost.append(editor);editor.prepend(bandRow);
+ $('eqPlot').hidden=true;motorHint.hidden=true;eqH.textContent='Эквалайзер';
  const grid=document.createElement('div');grid.className='sv-studio31-grid';
+ const ranges31=[[0,5],[5,10],[10,15],[15,20],[20,25],[25,31]];
+ const groupFor=i=>ranges31.findIndex(([lo,hi])=>i>=lo&&i<hi);
+ let grouped31=false,group31=groupFor(chosen31);
+ const groupStrip31=document.createElement('div');groupStrip31.className='sv-studio31-groups';groupStrip31.hidden=true;groupStrip31.setAttribute('role','group');groupStrip31.setAttribute('aria-label','Диапазон частот');
+ const groupButtons31=ranges31.map(([lo,hi],i)=>{const b=document.createElement('button');b.type='button';b.textContent=(studio31Freqs[lo]>=1000?studio31Freqs[lo]/1000+'k':studio31Freqs[lo])+'–'+(studio31Freqs[hi-1]>=1000?studio31Freqs[hi-1]/1000+'k':studio31Freqs[hi-1]);b.onclick=()=>{group31=i;if(chosen31<lo||chosen31>=hi)chosen31=lo;paramUi.sync();studio31Ui.sync()};groupStrip31.append(b);return b});
  const console31=document.createElement('div');console31.className='sv-studio31-console';
  const head31=document.createElement('button');head31.type='button';head31.className='sv-studio31-head';head31.innerHTML='<span class="sv-studio31-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span><strong>Эквалайзер · 31 полоса</strong><small>±12 dB</small>';head31.setAttribute('aria-expanded','true');head31.setAttribute('aria-controls','svStudio31Surface');
  const surface31=document.createElement('div');surface31.id='svStudio31Surface';surface31.className='sv-studio31-surface';
@@ -8470,32 +8485,37 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const scale31=document.createElement('div');scale31.className='sv-studio31-scale';scale31.setAttribute('aria-hidden','true');for(const v of ['+12','+6','0','−6','−12']){const el=document.createElement('span');el.textContent=v;scale31.append(el)}
  const bank31=document.createElement('div');bank31.className='sv-studio31-bank';
  const line31=document.createElementNS('http://www.w3.org/2000/svg','svg');line31.setAttribute('viewBox','0 0 310 100');line31.setAttribute('preserveAspectRatio','none');line31.setAttribute('aria-hidden','true');line31.classList.add('sv-studio31-line');const path31=document.createElementNS('http://www.w3.org/2000/svg','polyline');path31.setAttribute('fill','none');path31.setAttribute('stroke','#79e5fa');path31.setAttribute('stroke-width','1.4');path31.setAttribute('vector-effect','non-scaling-stroke');path31.setAttribute('stroke-linejoin','round');line31.append(path31);
- bank31.append(line31);plot31.append(scale31,bank31);surface31.append(plot31,grid);console31.append(head31,surface31);
+ bank31.append(line31);plot31.append(scale31,bank31);surface31.append(groupStrip31,plot31,grid);console31.append(head31,surface31);
  head31.onclick=()=>{surface31.hidden=!surface31.hidden;head31.setAttribute('aria-expanded',String(!surface31.hidden))};
- const info31=document.createElement('div');info31.className='sv-studio31-info';
- const title31=document.createElement('strong');const status31=document.createElement('small');info31.append(title31,status31);
- let chosen31=studio31Freqs.indexOf(1000);
- const index31=i=>{const hz=studio31Freqs[i],base=freqs.indexOf(hz);return {base,extra:studio31ExtraFreqs.indexOf(hz)}};
- const data31=i=>{const {base,extra}=index31(i);return base>=0?{...effectiveParamBand(base),gain:values[base]}:studio31Effective()[extra]};
  const label31=hz=>hz>=1000?Number((hz/1000).toFixed(2))+'k':String(Math.round(hz));
  // Direct gain faders share the same 31 filters as the precision editor.
  const cells31=studio31Freqs.map((hz,i)=>{
   const cell=document.createElement('div'),select=document.createElement('button'),input=document.createElement('input'),out=document.createElement('output');
   cell.className='sv-studio31-fader';select.type='button';const freq=document.createElement('span');freq.textContent=label31(hz);select.title=labelHz(hz);input.type='range';input.min='-12';input.max='12';input.step='.1';input.setAttribute('aria-label','Усиление · '+labelHz(hz));const track=document.createElement('span');track.className='sv-studio31-track';track.setAttribute('aria-hidden','true');const thumb=document.createElement('i');track.append(thumb);
-  const choose=()=>{chosen31=i;studio31Ui.sync()};select.onclick=choose;input.onfocus=choose;input.onpointerdown=choose;
+  const choose=()=>{chosen31=i;group31=groupFor(i);paramUi.sync();studio31Ui.sync()};select.onclick=choose;input.onfocus=choose;
+  let drag31=null;
+  const setPointerGain=e=>{const r=track.getBoundingClientRect();if(r.height<=0)return;const next=clamp(Math.round((12-24*clamp((e.clientY-r.top)/r.height,0,1))*10)/10,-12,12);if(Math.abs(Number(input.value)-next)>.049){input.value=String(next);input.oninput()}};
+  input.onpointerdown=e=>{if(input.disabled||e.isPrimary===false||e.button!==0)return;choose();drag31=e.pointerId;input.setPointerCapture?.(e.pointerId);e.preventDefault();setPointerGain(e)};
+  input.onpointermove=e=>{if(drag31===e.pointerId&&!input.disabled)setPointerGain(e)};
+  const finish31=e=>{if(drag31!==e.pointerId)return;drag31=null;if(input.hasPointerCapture?.(e.pointerId))input.releasePointerCapture(e.pointerId);saveStudioProfile()};input.onpointerup=finish31;input.onpointercancel=finish31;input.onlostpointercapture=finish31;
   input.oninput=()=>{if(locked()||voiceComparison||tastePreview||!studio31Enabled)return;chosen31=i;const {base,extra}=index31(i),v=clamp(Number(input.value),-12,12);if(base>=0){if(peqIsCut(paramBands[base].type))return;values[base]=v}else studio31Manual[extra].gain=v;refresh();paint(lastData)};
   input.onchange=()=>saveStudioProfile();cell.append(track,input);bank31.append(cell);select.append(freq,out);grid.append(select);return {cell,select,input,out}
  });
- const edit31=document.createElement('div');edit31.className='sv-studio31-edit';
- const fields31={};
- for(const [id,label,lo,hi,step] of [['hz','Частота',0,1000,1],['gain','Усиление',-12,12,.1],['q','Q',.1,10,.01]]){
-  const row=document.createElement('label'),head=document.createElement('span'),name=document.createElement('span'),out=document.createElement('output'),input=document.createElement('input');
-  name.textContent=label;head.append(name,out);input.type='range';input.id='svStudio31-'+id;input.min=String(lo);input.max=String(hi);input.step=String(step);input.setAttribute('aria-label',label);
-  row.append(head,input);edit31.append(row);fields31[id]={input,out};
-  input.oninput=()=>{if(locked()||voiceComparison||tastePreview||!studio31Enabled)return;const {base,extra}=index31(chosen31),b=base>=0?paramBands[base]:studio31Manual[extra],v=Number(input.value);if(id==='gain'){if(base>=0){if(peqIsCut(b.type))return;values[base]=v}else b.gain=v}else if(id==='hz'){b.hz=Math.round(Math.min(ac?ac.sampleRate*.45:20000,20*Math.pow(1000,v/1000)))}else{if(base>=0&&b.type!=='peaking')return;b.q=v}refresh();paint(lastData)};
-  input.onchange=()=>saveStudioProfile();
+ studioPanel.append(console31);
+ function layout31(){
+  const width=surface31.clientWidth;if(!width)return;
+  const next=width<450||(matchMedia('(pointer:coarse)').matches&&width<1050);
+  if(grouped31!==next){grouped31=next;group31=groupFor(chosen31);studio31Ui?.sync()}
  }
- studioPanel.append(console31,info31,edit31);
+ function syncGroup31(){
+  groupStrip31.hidden=!grouped31;studioPanel.dataset.grouped=String(grouped31);
+  groupButtons31.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===group31)));
+  const [lo,hi]=grouped31?ranges31[group31]:[0,31];const count=hi-lo;
+  bank31.style.gridTemplateColumns='repeat('+count+',minmax(0,1fr))';grid.style.setProperty('--studio31-visible',String(count));
+  cells31.forEach((c,i)=>{const hidden=i<lo||i>=hi;c.cell.hidden=hidden;c.select.hidden=hidden});
+  line31.setAttribute('viewBox','0 0 '+(count*10)+' 100');
+  return [lo,hi];
+ }
  studio31Ui={sync(){
   const enabled=studio31Enabled,off=locked()||!!voiceComparison||!!tastePreview;
   studioPanel.hidden=!enabled;eqSection.dataset.studio31=String(enabled);
@@ -8504,14 +8524,11 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   for(const [i,b] of modeButtons.entries()){b.setAttribute('aria-pressed',String(enabled===(i===1)));b.disabled=off}
   const meta=enabled?'31 полоса · 20 Гц – 20 кГц':'10 полос · общий EQ';if(eqMeta.textContent!==meta)eqMeta.textContent=meta;
   if(!enabled)return;
+  const [lo,hi]=syncGroup31();studioPanel.dataset.live=String(intelligenceActive&&!bypass);
   for(let i=0;i<cells31.length;i++){const c=cells31[i],b=data31(i),cut=peqIsCut(b.type),gain=cut?0:b.gain,txt=(gain>0?'+':'')+gain.toFixed(1),selected=i===chosen31;c.cell.dataset.selected=String(selected);c.select.setAttribute('aria-pressed',String(selected));if(c.out.textContent!==txt)c.out.textContent=txt;if(Math.abs(Number(c.input.value)-gain)>.049)c.input.value=String(gain);c.input.disabled=off||cut;c.input.setAttribute('aria-valuetext',cut?'Фильтр среза':txt+' дБ');const level=((gain+12)/24*100)+'%';if(c.cell.style.getPropertyValue('--studio31-level')!==level)c.cell.style.setProperty('--studio31-level',level);c.select.setAttribute('aria-label',labelHz(studio31Freqs[i])+' · '+txt+' дБ')}
-  const points=cells31.map((c,i)=>((i+.5)*10)+','+(100-(Number(c.input.value)+12)/24*100).toFixed(2)).join(' ');if(path31.getAttribute('points')!==points)path31.setAttribute('points',points);
-  const b=data31(chosen31),{base}=index31(chosen31);
-  title31.textContent='Полоса '+(chosen31+1)+' / 31 · '+labelHz(b.hz);
-  status31.textContent=off?(intelligenceActive?'Управляет Сэйви · Sound Engineer':'Настройка приостановлена'):'Ручная настройка · '+(base>=0?peqTypeName(b.type):'Bell');
-  const vals={hz:[Math.log(b.hz/20)/Math.log(1000)*1000,labelHz(b.hz),false],gain:[peqIsCut(b.type)?0:b.gain,(b.gain>0?'+':'')+b.gain.toFixed(1)+' dB',peqIsCut(b.type)],q:[b.q,b.q.toFixed(2),base>=0&&b.type!=='peaking']};
-  for(const [id,[v,t,disabled]] of Object.entries(vals)){const field=fields31[id],el=field.input;if(Math.abs(Number(el.value)-v)>Number(el.step)/2)el.value=String(v);field.out.textContent=t;el.disabled=off||disabled;el.style.setProperty('--sv-range-fill',((Number(el.value)-Number(el.min))/(Number(el.max)-Number(el.min))*100)+'%')}
+  const points=cells31.slice(lo,hi).map((c,i)=>((i+.5)*10)+','+(100-(Number(c.input.value)+12)/24*100).toFixed(2)).join(' ');if(path31.getAttribute('points')!==points)path31.setAttribute('points',points);
  }};
+ if(typeof ResizeObserver==='function'){const groupObserver=new ResizeObserver(layout31);groupObserver.observe(surface31)}else window.addEventListener('resize',layout31,{passive:true});
  const style31=document.createElement('style');style31.textContent=`
  :host .sv-studio31-selector{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;padding:3px;border:1px solid var(--sv-signature-tile-edge);border-radius:999px;background:var(--sv-signature-tile);margin:2px 0 5px}
  :host .sv-studio31-selector>button{min-width:0!important;min-height:44px!important;border-radius:999px!important;padding:3px 4px!important;border:0!important;box-shadow:none!important;background:transparent!important;color:var(--ink)!important;font-size:12px!important;white-space:nowrap}
@@ -8527,15 +8544,16 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-studio31-head[aria-expanded=false] .sv-studio31-chevron{transform:rotate(-90deg)}
  :host .sv-studio31-surface{padding:2px 6px 7px;min-width:0;display:grid;gap:8px}
  :host .sv-studio31-surface[hidden]{display:none!important}
- :host .sv-studio31-plot{display:grid;grid-template-columns:24px minmax(0,1fr);gap:3px;min-width:0;height:clamp(92px,12vh,138px)}
+ :host .sv-studio31-plot{display:grid;grid-template-columns:24px minmax(0,1fr);gap:3px;min-width:0;height:clamp(136px,20vh,210px)}
  :host .sv-studio31-scale{display:flex;flex-direction:column;justify-content:space-between;text-align:right;font-size:9px;color:var(--muted);padding:0 2px;line-height:12px;font-variant-numeric:tabular-nums}
  :host .sv-studio31-bank{position:relative;display:grid;grid-template-columns:repeat(31,minmax(0,1fr));min-width:0;height:100%;isolation:isolate}
  :host .sv-studio31-bank:before{content:'';position:absolute;inset:6px 0;background:linear-gradient(to bottom,transparent 49.5%,rgba(159,216,240,.15) 49.5%,rgba(159,216,240,.15) 50.5%,transparent 50.5%);pointer-events:none}
  :host .sv-studio31-line{position:absolute;inset:6px 0;width:100%;height:calc(100% - 12px);z-index:2;overflow:visible;pointer-events:none}
  :host .sv-studio31-fader{position:relative;min-width:0;height:100%;--studio31-level:50%}
  :host .sv-studio31-track{position:absolute;inset:6px 0;pointer-events:none}
- :host .sv-studio31-track:before{content:'';position:absolute;top:0;bottom:0;left:50%;width:2px;transform:translateX(-50%);border-radius:9px;background:linear-gradient(to top,#64dbf6 0%,#64dbf6 var(--studio31-level),rgba(160,207,230,.18) var(--studio31-level),rgba(160,207,230,.18) 100%)}
- :host .sv-studio31-track i{position:absolute;left:50%;bottom:var(--studio31-level);transform:translate(-50%,50%);width:clamp(5px,1.35cqw,12px);height:clamp(5px,1.35cqw,12px);border:1px solid #e6f8ff;border-radius:50%;background:linear-gradient(135deg,#fff 0%,#cde9f5 34%,#639bbd 68%,#d1efff 100%);box-shadow:0 0 4px #72def888;box-sizing:border-box;z-index:3}
+ :host .sv-studio31-track:before{content:'';position:absolute;top:0;bottom:0;left:50%;width:clamp(6px,1.3cqw,14px);transform:translateX(-50%);border-radius:999px;background:linear-gradient(90deg,rgba(190,227,246,.13),rgba(5,18,31,.38) 46%,rgba(152,206,235,.16));box-shadow:inset 1px 0 1px rgba(211,237,251,.24),inset -1px 0 1px rgba(155,215,242,.12),0 0 3px rgba(13,26,38,.22)}
+ :host .sv-studio31-track:after{content:'';position:absolute;bottom:0;left:50%;width:clamp(2px,.58cqw,5px);height:var(--studio31-level);transform:translateX(-50%);border-radius:999px;background:linear-gradient(to top,rgba(83,191,230,.4),#72e7ff 72%,#d1f6ff);box-shadow:0 0 5px rgba(71,211,255,.36);pointer-events:none}
+ :host .sv-studio31-track i{position:absolute;left:50%;bottom:var(--studio31-level);transform:translate(-50%,50%);width:clamp(7px,1.8cqw,16px);height:clamp(7px,1.8cqw,16px);border:1px solid #e6f8ff;border-radius:50%;background:linear-gradient(135deg,#fff 0%,#cde9f5 34%,#639bbd 68%,#d1efff 100%);box-shadow:0 0 4px #72def888;box-sizing:border-box;z-index:3}
  :host .sv-studio31-fader[data-selected=true] .sv-studio31-track i{box-shadow:0 0 0 2px #8ce8fb66,0 0 7px #75e1ff}
  :host .sv-studio31-fader input[type=range]{position:absolute!important;inset:0!important;appearance:none!important;-webkit-appearance:none!important;writing-mode:vertical-lr;direction:rtl;display:block!important;box-sizing:border-box;width:100%!important;height:100%!important;min-width:0!important;margin:0!important;padding:0!important;opacity:0!important;z-index:4;cursor:ns-resize;touch-action:none}
  :host .sv-studio31-fader input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:8px;height:12px}
@@ -8547,18 +8565,27 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-studio31-grid>button{display:grid!important;grid-template-rows:1fr 1fr;gap:2px;flex:0 0 calc((100% - (var(--studio31-columns) - 1)*3px)/var(--studio31-columns));width:calc((100% - (var(--studio31-columns) - 1)*3px)/var(--studio31-columns));box-sizing:border-box;min-width:0!important;min-height:40px!important;padding:3px 1px!important;border:1px solid var(--sv-signature-tile-edge)!important;border-radius:9px!important;background:var(--sv-signature-tile)!important;box-shadow:none!important;color:var(--ink)!important;font-size:10px!important;white-space:nowrap;font-variant-numeric:tabular-nums}
  :host .sv-studio31-grid>button[aria-pressed=true]{border-color:#9be3f5!important;box-shadow:inset 0 0 7px #65d8fa26!important}
  :host .sv-studio31-grid output{font-size:10px;color:#c4e7ef}
- :host .sv-studio31-info{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;color:var(--ink);font-size:12px}
- :host .sv-studio31-info small{color:var(--muted);font-size:10px}
- :host .sv-studio31-edit{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;padding:9px;border:1px solid var(--sv-signature-tile-edge);border-radius:18px;background:var(--sv-signature-tile)}
- :host .sv-studio31-edit label{display:grid;min-width:0;gap:1px}
- :host .sv-studio31-edit label>span{display:flex;justify-content:space-between;font-size:11px;color:var(--ink)}
- :host .sv-studio31-edit input[type=range]{appearance:none!important;-webkit-appearance:none!important;display:block!important;width:100%!important;min-width:0!important;height:27px!important;margin:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
- :host .sv-studio31-edit input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:999px;border:1px solid rgba(205,225,249,.42);background:linear-gradient(to right,#68d9f4 0%,#68d9f4 var(--sv-range-fill,50%),#263140 var(--sv-range-fill,50%),#263140 100%)}
- :host .sv-studio31-edit input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;margin-top:-4px;border:1px solid #fff9;border-radius:50%;background:linear-gradient(155deg,#fff,#b7c8dc)}
- :host .sv-studio31-edit input[type=range]:disabled{opacity:.5}
- @media(prefers-reduced-motion:reduce){:host .sv-studio31-bar em{transition:none!important}}
+ :host .sv-peq-precision-host{display:block!important;flex:0 0 auto!important;min-width:0!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+ :host .sv-peq-precision-host .sv-peq-editor{gap:5px!important;padding-top:4px!important}
+ :host .sv-peq-precision-host .sv-peq-bands[hidden],:host .sv-lab-responsive section.eq>#eqPlot[hidden],:host .sv-lab-responsive section.eq>.sv-lab-motor-hint[hidden]{display:none!important}
+ :host .sv-peq-precision-host .sv-peq-bands:not([hidden]){display:grid!important;grid-template-columns:repeat(10,minmax(0,1fr));border-radius:14px!important}
+ :host .sv-peq-precision-host .sv-peq-bands>button{width:100%!important;max-width:none!important;min-width:0!important}
+ @container sv-peq-console (max-width:480px){:host .sv-peq-precision-host .sv-peq-bands:not([hidden]){grid-template-columns:repeat(5,minmax(0,1fr))}}
+ :host .sv-studio31-groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ :host .sv-studio31-groups[hidden],:host .sv-studio31-fader[hidden],:host .sv-studio31-grid>button[hidden]{display:none!important}
+ :host .sv-studio31-groups>button{min-width:0!important;min-height:44px!important;padding:2px!important;border-radius:999px!important;background:var(--sv-signature-tile)!important;color:var(--ink)!important;font-size:12px!important;border:1px solid var(--sv-signature-tile-edge)!important}
+ :host .sv-studio31-groups>button[aria-pressed=true]{background:rgba(95,183,220,.19)!important;border-color:#94dcf1!important;color:#d4f7ff!important}
+ :host .sv-studio31-panel[data-grouped=true] .sv-studio31-plot{height:clamp(155px,26vh,250px)!important;max-height:none!important}
+ :host .sv-studio31-panel[data-grouped=true] .sv-studio31-grid{display:grid!important;grid-template-columns:repeat(var(--studio31-visible,5),minmax(0,1fr));gap:0;padding-left:27px}
+ :host .sv-studio31-panel[data-grouped=true] .sv-studio31-grid>button{width:100%!important;min-height:44px!important;font-size:11px!important}
+ :host .sv-studio31-panel[data-grouped=true] .sv-studio31-track:before{width:clamp(12px,4cqw,20px)}
+ :host .sv-studio31-panel[data-grouped=true] .sv-studio31-track:after{width:4px}
+ :host .sv-studio31-panel[data-grouped=true] .sv-studio31-track i{width:17px;height:17px}
+ :host .sv-studio31-panel[data-live=true] .sv-studio31-track i{transition:bottom .22s linear}
+ :host .sv-studio31-panel[data-live=true] .sv-studio31-track:after{transition:height .22s linear}
+ @media(prefers-reduced-motion:reduce){:host .sv-studio31-track i,:host .sv-studio31-track:after{transition:none!important}}
  `;labRoot.append(style31);
- eqHelp.textContent+=' Studio 31 добавляет 21 полосу Bell к десяти существующим. Все 31 работают в одном стереотракте; выбор полосы открывает частоту, усиление и Q. Сэйви автоматически ослабляет устойчивые узкие пики, а не измеряет реальные динамики. Переключение сохраняет параметры обоих режимов.';
+ eqHelp.textContent+=' Studio 31 добавляет 21 полосу Bell к десяти существующим. Все 31 работают в одном стереотракте. Единый редактор выбранной полосы доступен в обоих режимах. На узком экране частоты разделены на шесть групп для удобного касания. Суммарная АЧХ отображается в разделе анализа. Переключение сохраняет параметры обоих режимов.';
  studio31Ui.sync();
  // V122 · redistribute the existing processing controls on wide screens; never duplicate DSP state.
  const processingPanel=document.createElement('section');processingPanel.className='panel sv-signature-glass-panel sv-studio-processing';processingPanel.hidden=true;
@@ -8588,10 +8615,10 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  /* V123: allocate existing free desktop height instead of adding empty space or new controls. */
  :host([data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-monitor>.sv-studio-processing:not([hidden]){flex:1 0 auto!important;justify-content:space-between;gap:4px!important}
  :host([data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq[data-studio31=true]:not([hidden]){display:flex!important;flex-direction:column!important}
- :host([data-sv-lab-layout=wide][data-sv-lab-setting=eq]) section.eq[data-studio31=true]>.sv-studio31-panel:not([hidden]){display:flex!important;flex-direction:column;flex:1 0 auto;min-height:0}
+ :host([data-sv-lab-layout=wide][data-sv-lab-setting=eq]) section.eq[data-studio31=true]>.sv-studio31-panel:not([hidden]){display:flex!important;flex-direction:column;flex:0 0 auto;min-height:0}
  :host([data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-studio31-console{display:flex;flex-direction:column;flex:0 0 auto}
  :host([data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-studio31-surface:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);flex:0 0 auto}
- :host([data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-studio31-plot{height:clamp(115px,32cqw,240px);min-height:0;max-height:240px;flex:0 0 auto}
+ :host([data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-studio31-plot{height:clamp(150px,38cqw,270px);min-height:0;max-height:270px;flex:0 0 auto}
  :host([data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-studio31-grid{flex:0 0 auto}
  :host([data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq[data-studio31=true]>.sv-lab-eq-signature{margin-top:auto!important}
  :host([data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-studio31-info{padding:3px 1px}
@@ -8605,8 +8632,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-studio31-grid>button{border-radius:8px!important;min-height:36px!important;gap:1px;background:linear-gradient(155deg,rgba(144,205,225,.09),rgba(8,24,39,.2))!important}
  :host .sv-studio31-grid>button[aria-pressed=true]{border-color:#8cdef3!important;box-shadow:inset 0 0 6px #65d8fa26!important}
  :host .sv-studio31-edit input[type=range]::-webkit-slider-thumb{background:conic-gradient(from 25deg,#f3fbff,#8cb4ce,#dceff9,#678eac,#f3fbff);border-color:#e6f8ff;box-shadow:0 0 4px #78e7fa44}
- :host([data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-studio31-panel:not([hidden]){justify-content:space-between;gap:10px}
- :host([data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq[data-studio31=true]:not([hidden])>#eqPlot{height:clamp(90px,18cqw,140px)!important;min-height:clamp(90px,18cqw,140px)!important;flex:0 0 auto!important}
+ :host([data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-studio31-panel:not([hidden]){justify-content:flex-start;gap:6px}
+ :host([data-sv-lab-layout][data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq:not([hidden])>#eqPlot[hidden]{display:none!important}
 
  `;labRoot.append(processingStyle);
  }
