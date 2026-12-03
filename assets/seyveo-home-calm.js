@@ -6,7 +6,7 @@
  const stage=document.getElementById('stage');
  if(!home||!stage)return;
  const FIRST_HIDE_MS=60000,NOTICE_MS=15000,REMINDER_MS=180000;
- let hideTimer=0,lastCount=0;
+ let hideTimer=0,reminderTimer=0,lastCount=0,lastPaintFlags='';
  const notice=document.createElement('button');
  notice.id='svHomeCalmDetails';notice.type='button';notice.hidden=true;
  notice.setAttribute('aria-label','Открыть карточки для разбора');
@@ -27,7 +27,7 @@
  function paint(){
   const visible=lastCount>0&&isHome()&&sayviSettled()&&!reviewOpen()&&
    !root.classList.contains('sv-home-reminder-hidden');
-  notice.hidden=!visible;
+  if(notice.hidden===visible)notice.hidden=!visible;
   if(lastCount&&notice.textContent!==label())notice.textContent=label();
  }
  function hide(){
@@ -37,6 +37,11 @@
  function scheduleHide(delay=NOTICE_MS){
   clearTimeout(hideTimer);
   hideTimer=setTimeout(()=>{if(reviewOpen())scheduleHide(NOTICE_MS);else hide()},delay);
+ }
+ function syncReminder(){
+  const needed=isHome()&&lastCount>0;
+  if(needed&&!reminderTimer)reminderTimer=setInterval(()=>show(NOTICE_MS),REMINDER_MS);
+  else if(!needed&&reminderTimer){clearInterval(reminderTimer);reminderTimer=0;}
  }
  function show(delay=NOTICE_MS){
   if(!isHome()||!sayviSettled()||reviewOpen()||!lastCount)return;
@@ -60,28 +65,35 @@
  },true);
  notice.addEventListener('click',()=>window.dispatchEvent(new Event('seyveo:open-card-review')));
  window.addEventListener('seyveo:review-count',event=>{
-  lastCount=Math.max(0,Number(event.detail?.count)||0);paint();
+  lastCount=Math.max(0,Number(event.detail?.count)||0);paint();syncReminder();
  });
  window.addEventListener('seyveo:home-sayvi-arrived',()=>{
   root.classList.remove('sv-home-reminder-hidden');paint();scheduleHide(FIRST_HIDE_MS);
  });
  window.addEventListener('hashchange',()=>{
   root.classList.remove('sv-home-reminder-hidden');paint();
-  if(isHome())scheduleHide(FIRST_HIDE_MS);else clearTimeout(hideTimer);
+  if(isHome())scheduleHide(FIRST_HIDE_MS);else clearTimeout(hideTimer);syncReminder();
  });
  window.addEventListener('seyveo:route-changed',()=>{
   if(isHome()){root.classList.remove('sv-home-reminder-hidden');paint();scheduleHide(FIRST_HIDE_MS)}
   else clearTimeout(hideTimer);
+  syncReminder();
  });
  document.addEventListener('visibilitychange',()=>{
   if(document.hidden)clearTimeout(hideTimer);
   else if(isHome()){paint();scheduleHide(FIRST_HIDE_MS)}
+  syncReminder();
  });
- // Independently of taps, unresolved cards reappear every three minutes.
- setInterval(()=>show(NOTICE_MS),REMINDER_MS);
- new MutationObserver(paint).observe(root,{attributes:true,attributeFilter:['class']});
+ // Only relevant class changes affect card visibility. Unrelated UI changes
+ // must not repeatedly scan the document for open dialogs.
+ const relevant=['seyveo-conversation','sv-home-empty-arrived','sv-home-empty-arriving','sv-home-empty-sphere-leaving','sv-review-open','sv-home-reminder-hidden'];
+ const flags=()=>relevant.map(name=>root.classList.contains(name)).join(',');
+ lastPaintFlags=flags();
+ new MutationObserver(()=>{const next=flags();if(next===lastPaintFlags)return;lastPaintFlags=next;paint();syncReminder()}).observe(root,{attributes:true,attributeFilter:['class']});
+ window.addEventListener('pagehide',()=>{clearTimeout(hideTimer);clearInterval(reminderTimer);reminderTimer=0});
+ window.addEventListener('pageshow',()=>{paint();syncReminder();if(isHome())scheduleHide(FIRST_HIDE_MS)});
  // Review cards announce their count before this late-loaded script exists.
  lastCount=Math.max(0,Number(window.SEYVEO_REVIEW_CARDS?.count?.())||0);
  if(isHome())scheduleHide(FIRST_HIDE_MS);
- paint();
+ paint();syncReminder();
 })();
