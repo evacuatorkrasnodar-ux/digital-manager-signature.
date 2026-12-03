@@ -167,7 +167,7 @@ function syncDockPresentation(button,mini,normal,active){
  // handoff. Reconcile them on every pass without repeatedly saving overrides.
  const required=mode==='dock'?[
   [button,'display','flex'],[button,'opacity','1'],[button,'visibility','visible'],[button,'pointer-events','auto'],
-  [mini,'display','block'],[mini,'visibility','visible'],[mini,'opacity','1']
+  [mini,'display','block'],[mini,'visibility','visible'],[mini,'opacity','var(--sv-r162-dock-reveal,1)']
  ]:[[button,'opacity','0'],[button,'pointer-events','none']];
  if(!dockPresentation){
   const saved=required.map(([el,key])=>[el,key,el.style.getPropertyValue(key),el.style.getPropertyPriority(key)]);
@@ -184,14 +184,29 @@ function syncDockPresentation(button,mini,normal,active){
   }
  }
 }
+function setDockProgress(dock,ratio){
+ // One clock and one easing curve for both the pearl shell and the miniature.
+ // Give the shell a tiny lead, then reveal the existing canvas in its slot.
+ const open=clamp((ratio-.75)/.25,0,1);
+ const alpha=clamp((open-.06)/.94,0,1);
+ dock.style.setProperty('--sv-r162-dock-ratio',String(ratio));
+ dock.style.setProperty('--sv-r162-dock-reveal',String(alpha));
+}
 function moveDock(dock,active,animate){
  if(!dock)return;
  const end=active ? .75 : 1,begin=Number(dock.style.getPropertyValue('--sv-r162-dock-ratio'))||1;
  if(dockMotion)cancelAnimationFrame(dockMotion);dockMotion=null;
  dockOwner=dock;
- if(!animate||matchMedia('(prefers-reduced-motion: reduce)').matches||Math.abs(begin-end)<.001){dock.style.setProperty('--sv-r162-dock-ratio',String(end));return;}
- const start=performance.now()+(active?160:0),duration=active?1100:location.hash==='#tasks'?140:460;
- function step(now){if(dockOwner!==dock)return;const t=clamp((now-start)/duration,0,1),ease=1-Math.pow(1-t,3);dock.style.setProperty('--sv-r162-dock-ratio',String(begin+(end-begin)*ease));if(t<1)dockMotion=requestAnimationFrame(step);else dockMotion=null;}
+ if(!animate||matchMedia('(prefers-reduced-motion: reduce)').matches||Math.abs(begin-end)<.001){setDockProgress(dock,end);return;}
+ // Initialize both values before the destination is painted.
+ setDockProgress(dock,begin);
+ const start=performance.now()+(active?160:0),duration=active?1100:location.hash==='#tasks'?260:460;
+ function step(now){
+  if(dockOwner!==dock)return;
+  const t=clamp((now-start)/duration,0,1),ease=1-Math.pow(1-t,3);
+  setDockProgress(dock,begin+(end-begin)*ease);
+  if(t<1)dockMotion=requestAnimationFrame(step);else{dockMotion=null;if(!active)wake();}
+ }
  dockMotion=requestAnimationFrame(step);
 }
 function rectFor(c){
@@ -424,7 +439,7 @@ function tick(){
  schedule(packet.state==='idle'&&ready?450:100);
 }
 function wake(){clearTimeout(timer);timer=0;if(!queued&&!document.hidden)queued=requestAnimationFrame(()=>{queued=0;tick()});}
-function sleep(){if(dockMotion)cancelAnimationFrame(dockMotion);dockMotion=null;if(dockOwner)dockOwner.style.setProperty('--sv-r162-dock-ratio',String(homeMode ? .75 : 1));if(homeFlight)finishHomeFlight(homeFlight,false);clearTimeout(timer);timer=0;if(queued)cancelAnimationFrame(queued);queued=0;api()?.suspend(true);suspended=true;}
+function sleep(){if(dockMotion)cancelAnimationFrame(dockMotion);dockMotion=null;if(dockOwner)setDockProgress(dockOwner,homeMode ? .75 : 1);if(homeFlight)finishHomeFlight(homeFlight,false);clearTimeout(timer);timer=0;if(queued)cancelAnimationFrame(queued);queued=0;api()?.suspend(true);suspended=true;}
 function pulse(){const now=performance.now();if(now-lastPulse>15000||!lastPulse)pulseUntil=now+1800;wake();}
 window.SEYVEO_SIGNATURE=Object.freeze({presence,pulse,wake,mount,paint:()=>false,paintLab:()=>true,hdrPaint:noop,qualityContext,attachChat,detachChat,chatPresence,getGraphicsInfo:()=>({mode:'r162-shared',ready,first,failed,scenes:frame?1:0,surfaces:targets.map(t=>t.c.dataset.seyveoSignature||'lab-hero'),fps:Number(lastInfo?.fps)||0,info:lastInfo})});
 for(const event of ['seyveo:music-state','seyveo:music-view','seyveo:route-changed','seyveo:assistant-presence'])document.addEventListener(event,wake);
