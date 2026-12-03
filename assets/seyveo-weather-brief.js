@@ -363,6 +363,7 @@
         schedulePlace();
       };
       window.addEventListener('seyveo:home-sayvi-arrived',revealWeatherSafely);
+      window.addEventListener('seyveo:home-greeting-finished',()=>{revealWeatherSafely();sync();if(!current)window.SAYVI_WEATHER?.refresh?.();});
       window.addEventListener('seyveo:route-changed',()=>{
         if(!home.hidden)requestAnimationFrame(revealWeatherSafely);
       });
