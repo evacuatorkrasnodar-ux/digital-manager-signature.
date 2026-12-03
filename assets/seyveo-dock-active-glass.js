@@ -13,8 +13,8 @@ function init(){
  indicator.className='sv-dock-active-indicator';
  indicator.setAttribute('aria-hidden','true');
  dock.appendChild(indicator);
- let press=null,queued=false,releaseTimer=0,pressStarted=0;
- const search=document.getElementById('navManage');
+ let queued=false;
+ const standard=()=>!dock.matches('.seyveo-music-dock,.seyveo-browser-dock,.sv-music-navigation-only');
  function normal(){
   // One circular inset across standard, Music and Browser dock modes.
   // Health owns an independent two-tab dock; conversation owns its composer.
@@ -41,53 +41,26 @@ function init(){
  }
  function refresh(){
   queued=false;
-  if(!normal()){
+  // The standard dock owns its static inset in CSS. No moving highlight,
+  // measurement, pointer bookkeeping or release timer is needed there.
+  if(!normal()||standard()){
    dock.classList.remove('sv-dock-selection-ready','sv-dock-indicator-pressing');
    return;
   }
-  dock.classList.toggle('sv-dock-selection-ready',draw(press?.id==='navManage'?selected():press||selected()));
+  dock.classList.toggle('sv-dock-selection-ready',draw(selected()));
  }
  function schedule(){
   if(queued)return;
   queued=true;
   requestAnimationFrame(refresh);
  }
- function release(){
-  if(!press)return;
-  clearTimeout(releaseTimer);
-  releaseTimer=setTimeout(()=>{
-   press?.element?.classList.remove('sv-dock-nav-press');
-   press=null;
-   dock.classList.remove('sv-dock-indicator-pressing');
-   schedule();
-  },Math.max(55,220-(performance.now()-pressStarted)));
- }
- document.addEventListener('pointerdown',event=>{
-  if(!normal()||dock.matches('.seyveo-music-dock,.seyveo-browser-dock,.sv-music-navigation-only')||event.button!==0)return;
-  const button=event.target.closest?.('button');
-  if(!button||button.parentElement!==dock)return;
-  const tab=tabs.find(item=>item.element===button)||(button&&button===search?{id:'navManage',element:search}:null);
-  if(!tab?.element||tab.element.disabled||tab.element.getAttribute('aria-disabled')==='true')return;
-  clearTimeout(releaseTimer);
-  press?.element?.classList.remove('sv-dock-nav-press');
-  press=tab;pressStarted=performance.now();
-  tab.element.classList.add('sv-dock-nav-press');
-  dock.classList.toggle('sv-dock-indicator-pressing',tab.id!=='navManage');
-  schedule();
- },{capture:true,passive:true});
- window.addEventListener('pointerup',release,{capture:true,passive:true});
- window.addEventListener('pointercancel',release,{capture:true,passive:true});
- window.addEventListener('blur',release);
- // Reparenting the same dock on route changes can emit pointerleave.
- // Do not end the tactile state before the actual pointerup/cancel.
- window.addEventListener('pagehide',release);
  const changes=new MutationObserver(schedule);
  for(const tab of tabs)if(tab.element)changes.observe(tab.element,{
   attributes:true,attributeFilter:['class','hidden']
  });
  changes.observe(dock,{attributes:true,attributeFilter:['class']});
  if('ResizeObserver'in window){
-  const resize=new ResizeObserver(schedule);
+  const resize=new ResizeObserver(()=>{if(!standard())schedule()});
   resize.observe(dock);
   tabs.forEach(tab=>{if(tab.element)resize.observe(tab.element)});
  }
