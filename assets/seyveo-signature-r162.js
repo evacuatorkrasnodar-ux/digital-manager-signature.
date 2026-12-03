@@ -184,31 +184,42 @@ function syncDockPresentation(button,mini,normal,active){
   }
  }
 }
-function setDockProgress(dock,ratio){
- // One clock and one easing curve for both the pearl shell and the miniature.
- // Give the shell a tiny lead, then reveal the existing canvas in its slot.
- const open=clamp((ratio-.75)/.25,0,1);
- const reveal=clamp((open-.20)/.80,0,1);
- const alpha=reveal*reveal*(3-2*reveal);
+function setDockProgress(dock,ratio,alpha=clamp((ratio-.75)/.25,0,1)){
  dock.style.setProperty('--sv-r162-dock-ratio',String(ratio));
  dock.style.setProperty('--sv-r162-dock-reveal',String(alpha));
 }
 function moveDock(dock,active,animate){
  if(!dock)return;
- const end=active ? .75 : 1,begin=Number(dock.style.getPropertyValue('--sv-r162-dock-ratio'))||1;
+ const end=active?.75:1,begin=Number(dock.style.getPropertyValue('--sv-r162-dock-ratio'))||1;
+ const storedAlpha=dock.style.getPropertyValue('--sv-r162-dock-reveal');
+ const beginAlpha=storedAlpha===''?clamp((begin-.75)/.25,0,1):clamp(Number(storedAlpha),0,1);
  if(dockMotion)cancelAnimationFrame(dockMotion);dockMotion=null;
  dockOwner=dock;
- if(!animate||matchMedia('(prefers-reduced-motion: reduce)').matches||Math.abs(begin-end)<.001){setDockProgress(dock,end);return;}
- // Initialize both values before the destination is painted.
- setDockProgress(dock,begin);
- const start=performance.now()+(active?160:0),duration=active?1100:420;
+ if(!animate||matchMedia('(prefers-reduced-motion: reduce)').matches){
+  setDockProgress(dock,end,active?0:1);return;
+ }
+ if(Math.abs(begin-end)<.001&&(active||beginAlpha>=.999)){
+  setDockProgress(dock,end,active?0:1);return;
+ }
+ // A single RAF clock, but two distinct phases: create space first,
+ // then fade in the existing miniature, overlapping the shell's final motion.
+ setDockProgress(dock,begin,active?0:beginAlpha);
+ const start=performance.now()+(active?160:0);
+ const shellMs=active?1100:420;
+ const revealDelay=160,revealMs=340;
+ const duration=active?shellMs:Math.max(shellMs,revealDelay+revealMs);
+ const smooth=t=>t*t*(3-2*t);
  function step(now){
   if(dockOwner!==dock)return;
-  const t=clamp((now-start)/duration,0,1);
-  // Ease in and out on departure, retaining the approved return curve.
-  const ease=active?1-Math.pow(1-t,3):t*t*(3-2*t);
-  setDockProgress(dock,begin+(end-begin)*ease);
-  if(t<1)dockMotion=requestAnimationFrame(step);else{dockMotion=null;if(!active)wake();}
+  const elapsed=Math.max(0,now-start);
+  const t=clamp(elapsed/shellMs,0,1);
+  const ease=active?1-Math.pow(1-t,3):smooth(t);
+  const ratio=begin+(end-begin)*ease;
+  const reveal=smooth(clamp((elapsed-revealDelay)/revealMs,0,1));
+  const alpha=active?0:beginAlpha+(1-beginAlpha)*reveal;
+  setDockProgress(dock,ratio,alpha);
+  if(elapsed<duration)dockMotion=requestAnimationFrame(step);
+  else{setDockProgress(dock,end,active?0:1);dockMotion=null;if(!active)wake();}
  }
  dockMotion=requestAnimationFrame(step);
 }
