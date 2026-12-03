@@ -65,7 +65,7 @@ html.signature-embed #stage{width:100vw;height:100vh;aspect-ratio:1;min-height:0
 <script type="module">
 const status=document.querySelector('#status'),stage=document.querySelector('#stage');
 const sharedEmbed=window.parent!==window&&new URLSearchParams(location.search).get('embed')==='signature';
-let sharedSuspended=false,sharedPresentationPixels=0;
+let sharedSuspended=false,sharedPresentationPixels=sharedEmbed?Math.max(0,Math.min(4096,Math.round(Number(new URLSearchParams(location.search).get('pixels'))||0))):0;
 // Embedded surfaces keep the standalone reference density for still 3D.
 // This is a presentation setting only; standalone R162 remains unchanged.
 let sharedReferenceCSS=sharedEmbed?Math.max(0,Math.min(4096,Number(new URLSearchParams(location.search).get('reference'))||0)):0;
