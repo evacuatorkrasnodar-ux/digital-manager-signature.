@@ -86,7 +86,7 @@
  font-size:clamp(10.4px,2.9vw,11.4px)!important;line-height:1.12!important;font-weight:480!important;
  letter-spacing:-.025em!important;color:var(--seyveo-engrave-ink)!important;
  -webkit-tap-highlight-color:transparent;
- transition:border-color .36s ease,color .22s ease!important;
+ transition:none!important;
 }
 .dock>.nav-item svg{
  display:block!important;
@@ -111,18 +111,7 @@
  background:transparent!important;
  box-shadow:none!important;
 }
-.dock>.nav-item.sv-nav-feedback{
- border-color:transparent!important;
- background:transparent!important;
- box-shadow:none!important;
-}
-:root[data-theme="light"] .dock>.nav-item.sv-nav-feedback{
- border-color:transparent!important;
-}
 .dock>.nav-item.active svg{stroke:currentColor!important;stroke-width:1.3!important}
-/* Press feedback is in the glyph, not in a background patch. */
-.dock>.nav-item:active{background:transparent!important;box-shadow:none!important;opacity:.79!important}
-@media(prefers-reduced-motion:reduce){.dock>.nav-item:active{transition:none!important}}
 .dock>.nav-home{grid-column:2!important;grid-row:1!important;order:1!important}
 .dock>.nav-tasks{grid-column:3!important;grid-row:1!important;order:2!important}
 .dock>#navPicture{display:flex!important;grid-column:5!important;grid-row:1!important;order:4!important}
@@ -148,7 +137,7 @@
  background:transparent!important;
  filter:none!important;box-shadow:none!important;
  cursor:pointer;touch-action:none!important;
- transition:background-color .18s ease,transform .18s ease!important;
+ transition:none!important;
 }
 .dock>.assistant-button::before,.dock>.assistant-button::after{
  display:none!important;content:none!important;animation:none!important;
@@ -166,9 +155,6 @@
 :root[data-theme="light"] .dock>.assistant-button .button-art .center-face{fill:transparent!important}
 :root[data-theme="light"] .dock>.assistant-button .button-art .voice-bars{stroke:var(--seyveo-engrave-ink)!important}
 :root[data-theme="light"] .dock>.assistant-button .button-art .voice-dot{fill:var(--seyveo-engrave-ink)!important}
-.dock>.assistant-button:is(:active,.pressing,.arming) .button-art{
- transform:scale(.945)!important;
-}
 .dock>.assistant-button.listening{
  background:transparent!important;
 }
