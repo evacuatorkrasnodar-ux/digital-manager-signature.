@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SEYVEO · Signature 3D R157</title>
+<title>SEYVEO · Signature 3D R158</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f0f8f6;background:#142e33}
 body{min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#244e57 0%,#102d37 55%,#061820 100%);overflow-x:hidden}
@@ -38,7 +38,7 @@ html.signature-embed main>*:not(#stage){display:none!important}
 html.signature-embed #stage{width:100vw;height:100vh;aspect-ratio:1;min-height:0;min-width:0}
 </style>
 </head>
-<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R157</span></header>
+<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R158</span></header>
 <div id="stage" aria-label="Трёхмерная Сэйви"></div><div id="status" role="status">Загрузка 3D-движка…</div>
 <nav><button id="breath" disabled>Дыхание</button><button id="listenDemo" disabled aria-pressed="false">Слушает · тест</button><button id="thinkDemo" disabled aria-pressed="false">Думает · тест</button><button id="voiceDemo" disabled aria-pressed="false" title="Демонстрация речи Сэйви без микрофона">Говорит · тест</button><button id="musicDemo" disabled aria-pressed="false" title="Демонстрация музыкального света без аудио">Музыка · авто · тест</button><button id="rotate" disabled aria-pressed="false">Показать объём</button><button id="reset" disabled>Сброс</button><button id="quality" disabled aria-pressed="false" title="Высокое разрешение, сглаживание цветовых градиентов и диагностика SDR-вывода">4K Deep Color</button><button id="hdrCheck" aria-pressed="false">HDR · проверка</button><button id="hdrModel" disabled aria-pressed="false">HDR Сэйви · тест</button><button id="background" aria-pressed="false">Белый фон</button><button id="studioLight" disabled aria-pressed="true" title="Сравнить освещение на одной модели без изменения материала">Свет · студийный</button><button id="studioUltra" disabled aria-pressed="false" title="Сравнить более мягкое объёмное освещение и контактные тени без изменения модели">Studio Ultra</button><button id="ultraAA" disabled aria-pressed="false" title="Аналитическое сглаживание внешней окружности в покое; материал без изменений">AA · Ultra</button><button id="capturePNG" disabled title="Сохранить исходный SDR-рендер без сжатия WebP и без изменения размера">PNG · оригинал</button></nav>
 <section id="lightLab" aria-label="Лаборатория фирменного света">
@@ -1024,7 +1024,7 @@ try {
  }
  // Signature default: the approved comparison remains available via the Studio button.
  setStudioLight(true,false);
- let breathStart=-1,rotating=false,angle=0,last=0,fps=0,lastStatus=0,scale=1,slow=0,fast=0;
+ let breathStart=-1,rotating=false,angle=0,last=0,fps=0,lastStatus=0,scale=1/1.35,slow=0,fast=0;
  const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
  let reduced=motionPreference.matches;
  let autoBreathTimer=0,autoTurnTimer=0,turnStart=-1,turnDirection=1,contextLost=false;
@@ -1780,8 +1780,12 @@ try {
   const size=Math.max(1,Math.round(stage.getBoundingClientRect().width)),dpr=devicePixelRatio||1;
   const full=qualityPixels(size,dpr,mobile,gpuLimit,qualityMode,1,false);
   const screen=Math.min(full,aaScreenPixels());
-  const key=[full,screen,aaEnabled,studioEnabled,studioUltraEnabled,renderer.toneMappingExposure].join(':');
-  if(fastCache?.key===key)return;
+  // The light cache is displayed at native screen density in either mode.
+  // Keep the same supersampled source when Deep Color is toggled; full
+  // 4K rendering is still available at rest and for PNG export.
+  const basePixels=Math.min(gpuLimit,qualityPixels(size,dpr,mobile,gpuLimit,'auto',1,false),screen*2);
+  const key=[basePixels,screen,aaEnabled,studioEnabled,studioUltraEnabled,renderer.toneMappingExposure].join(':');
+  if(fastCache?.key===key){fastCache.full=full;return;}
   releaseFastCache();
   const saved=renderer.domElement.width,oldTarget=renderer.getRenderTarget();
   const levels=[liveLight.voice,liveLight.music,liveLight.peak],values=levels.map(u=>u.value);
@@ -1791,7 +1795,7 @@ try {
   let base=null,linear=null,map=null;
   try{
    levels.forEach(u=>u.value=0);
-   renderer.setSize(full,full,false);renderer.setRenderTarget(null);
+   renderer.setSize(basePixels,basePixels,false);renderer.setRenderTarget(null);
    renderer.render(scene,camera);framesRendered++;baseRenders++;
    if(shaderFailed)throw Error('Шейдер модели');
    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
@@ -1805,7 +1809,7 @@ try {
    renderer.setRenderTarget(map);renderer.render(mapScene,camera);baseRenders++;
    if(shaderFailed||gl.getError()!==gl.NO_ERROR)throw Error('Кэш WebGL');
    fastUniforms.baseImage.value=base;fastUniforms.linearImage.value=linear.texture;fastUniforms.flowMap.value=map.texture;
-   fastCache={key,full,screen,base,linear,map};
+   fastCache={key,full,basePixels,screen,base,linear,map};
   }catch(e){base?.dispose();linear?.dispose();map?.dispose();throw e;}
   finally{
    levels.forEach((u,i)=>u.value=values[i]);
@@ -1878,7 +1882,8 @@ try {
   qualityMode=qualityMode==='auto'?'4k':'auto';
   qualityButton.setAttribute('aria-pressed',String(qualityMode==='4k'));
   qualityButton.textContent=qualityMode==='4k'?'Deep Color · вкл.':'4K Deep Color';
-  scale=1;lightScale=0.68;lightSlow=lightFast=0;slow=fast=0;fps=0;last=0;lastMotionFrame=0;lastQualityCheck=performance.now();lightQualityCheck=lastQualityCheck;lightRecoveryAfter=lastQualityCheck+4000;recoveryAfter=lastQualityCheck+4000;
+  // Deep Color changes static/export quality, not the learned motion budget.
+  lightSlow=lightFast=0;slow=fast=0;fps=0;last=0;nextFrameAt=0;lastMotionFrame=0;lastQualityCheck=performance.now();lightQualityCheck=lastQualityCheck;lightRecoveryAfter=lastQualityCheck+4000;recoveryAfter=lastQualityCheck+4000;
   resize();applyDeepColor();invalidate();
  };
  function cancelAutoBreath(){clearTimeout(autoBreathTimer);clearTimeout(autoTurnTimer);autoBreathTimer=autoTurnTimer=0;}
@@ -1921,10 +1926,10 @@ try {
   else{scheduleAutoBreath();wake();}
  });
  function updateStatus(t){
-  const actual=renderer.domElement.width,basePixels=fastShown&&fastCache?fastCache.full:actual,modeLabel=qualityMode==='4k'?(basePixels>=3840?'4K Deep Color':'Deep Color · адаптация'):(moving?'Signature · движение':'Signature · Ultra');
+  const actual=renderer.domElement.width,basePixels=fastShown&&fastCache?fastCache.basePixels:actual,modeLabel=qualityMode==='4k'?(basePixels>=3840?'4K Deep Color':'Deep Color · адаптация'):(moving?'Signature · движение':'Signature · Ultra');
   const motionLabel=moving?((geometryMoving?'движение':'свет')+' · '+(fps>0?Math.round(fps)+' FPS':'замер FPS…')):('покой · цикл остановлен'+(lastMotionFPS?' · движение '+lastMotionFPS+' FPS':''));
-  status.textContent='R157 · '+modeLabel+' · '+motionLabel+' · '+actual+' × '+renderer.domElement.height+(geometryMoving&&T.REVISION==='160'?' · оптика ½':'')+' · '+(hdrVisible?hdrNote:'SDR · буфер '+colorOutputLabel(colorBits)+' · '+fragmentPrecision+(velvetMaterials[0].dithering?' · антибандинг':'')+(hdrWanted&&moving?' · HDR после движения':hdrNote?' · '+hdrNote:'')+(aaVisible?' · AA Ultra · экран '+aaDisplayCanvas.width+'²':aaEnabled&&moving&&!fastShown?' · AA Ultra в покое':aaEnabled&&hdrWanted?' · AA Ultra только SDR':aaNote));
-  if(fastShown&&fastCache)status.textContent+=' · кэш '+fastCache.full+'² · свет '+fastCache.screen+'²'+(aaEnabled?' · AA Ultra · кэш':'');
+  status.textContent='R158 · '+modeLabel+' · '+motionLabel+' · '+actual+' × '+renderer.domElement.height+(geometryMoving&&T.REVISION==='160'?' · оптика ½':'')+' · '+(hdrVisible?hdrNote:'SDR · буфер '+colorOutputLabel(colorBits)+' · '+fragmentPrecision+(velvetMaterials[0].dithering?' · антибандинг':'')+(hdrWanted&&moving?' · HDR после движения':hdrNote?' · '+hdrNote:'')+(aaVisible?' · AA Ultra · экран '+aaDisplayCanvas.width+'²':aaEnabled&&moving&&!fastShown?' · AA Ultra в покое':aaEnabled&&hdrWanted?' · AA Ultra только SDR':aaNote));
+  if(fastShown&&fastCache)status.textContent+=' · кэш '+fastCache.basePixels+'² · свет '+fastCache.screen+'²'+(aaEnabled?' · AA Ultra · кэш':'');
   else if(fastNote)status.textContent+=fastNote;
   status.textContent+=' · '+(studioUltraEnabled?'Studio Ultra':studioEnabled?'Studio':'Исходный свет');
   if(geometryMoving)status.textContent+=' · сетка '+Math.round(motionFaceTriangles/fullFaceTriangles*100)+'%';
