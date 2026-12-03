@@ -119,7 +119,7 @@ function mountAll(){
 
 /* Home continuity: the old navigation choreography, not the old artwork.
    One transient Canvas 2D presentation of the same R162 frame; no WebGL scene. */
-let homeMode=null,homeRect=null,dockRect=null,homeFlight=null,homeStyle=null,dockMotion=null,dockOwner=null;
+let homeMode=null,homeRect=null,dockRect=null,homeFlight=null,homeStyle=null,dockMotion=null,dockOwner=null,dockPresentation=null;
 const homeRoot=document.documentElement;
 function installHomeContinuity(){
  if(homeStyle)return;
@@ -136,12 +136,41 @@ html:root[data-theme][data-theme].sv-r162-home-docked:not(.sv-global-search-open
  opacity:1!important;visibility:visible!important;
 }
 html:root.sv-r162-home-flight body #homePage #orb>canvas[data-seyveo-signature],
-html:root.sv-r162-home-flight body #assistantButton>canvas[data-seyveo-signature],
 html:root.sv-r162-home-docked body #homePage #orb>canvas[data-seyveo-signature]{
  visibility:hidden!important;
 }
 `;
  document.head.append(homeStyle);
+}
+/* Keep the actual dock button independent of a flight or a hidden Home.
+   A workspace may reparent the original dock into a top-layer dialog. */
+function syncDockPresentation(button,mini,normal,active){
+ const permitted=normal&&!button.hidden&&!homeRoot.matches('.sv-global-search-open,.seyveo-conversation');
+ const mode=permitted?(active?'home':'dock'):'native';
+ if(dockPresentation&&(dockPresentation.button!==button||dockPresentation.mini!==mini||dockPresentation.mode!==mode)){
+  for(const [el,key,val,priority] of dockPresentation.saved){if(val)el.style.setProperty(key,val,priority);else el.style.removeProperty(key);}
+  dockPresentation=null;
+ }
+ if(mode==='native')return;
+ if(!dockPresentation){
+  const saved=[];
+  function force(el,key,value){saved.push([el,key,el.style.getPropertyValue(key),el.style.getPropertyPriority(key)]);el.style.setProperty(key,value,'important');}
+  if(mode==='dock'){
+   force(button,'opacity','1');force(button,'visibility','visible');force(button,'pointer-events','auto');
+   force(mini,'display','block');force(mini,'visibility','visible');force(mini,'opacity','1');
+  }else{
+   force(button,'opacity','0');force(button,'pointer-events','none');
+  }
+  dockPresentation={button,mini,mode,saved};
+ }
+ button.dataset.r162DockState=mode;
+ if(mode==='dock'&&snapshot){
+  const rect=rectFor(mini);
+  if(rect){
+   const t=homeTarget(mini,Math.min(rect.width,rect.height));
+   drawTarget(t,snapshot,paintSerial);
+  }
+ }
 }
 function moveDock(dock,active,animate){
  if(!dock)return;
@@ -175,6 +204,8 @@ function finishHomeFlight(f,repaint=true){
 }
 function beginHomeFlight(from,to,arriving){
  if(!from||!to||!snapshot||document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches)return false;
+ // A modal workspace is above the body compositor; never mask its real dock.
+ if(!arriving&&dockPresentation?.button.closest('dialog[open]'))return false;
  const a=Math.min(from.width,from.height),b=Math.min(to.width,to.height),size=Math.max(a,b);
  if(a<2||b<2)return false;
  const fx=from.left+from.width/2,fy=from.top+from.height/2,tx=to.left+to.width/2,ty=to.top+to.height/2;
@@ -203,7 +234,7 @@ function syncHomeContinuity(){
  if(!home||!orb||!mini)return;
  installHomeContinuity();
  const dock=button.closest('footer.dock.sv-shared-dock');
- const normalDock=!!(dock&&!dock.matches('.seyveo-browser-dock,.seyveo-music-dock,.sv-music-navigation-only')&&dock.getClientRects().length);
+ const normalDock=!!(dock&&!dock.matches('.seyveo-browser-dock,.seyveo-music-dock,.sv-music-navigation-only')&&!dock.closest('dialog[data-space="health"]')&&dock.getClientRects().length);
  if(normalDock&&!dock.hasAttribute('data-r162-home-dock')){
   const full=parseFloat(getComputedStyle(dock,'::before').width);
   if(Number.isFinite(full)&&full>100)dock.style.setProperty('--sv-r162-dock-full',full+'px');
@@ -213,6 +244,7 @@ function syncHomeContinuity(){
   !homeRoot.matches('.seyveo-conversation,.sv-broadcast-onboarding,.sv-broadcast-sheet-open')&&
   !document.querySelector('dialog[open]:not(#svHomeFavoritesEditor)');
  const previous=homeMode;
+ syncDockPresentation(button,mini,normalDock,active);
  if(previous===active){
   if(active){homeRect=rectFor(orb)||homeRect;}
   if(normalDock){dockRect=rectFor(mini)||dockRect;if(dockOwner!==dock||!dock.style.getPropertyValue('--sv-r162-dock-ratio'))moveDock(dock,active,false);}
@@ -249,6 +281,9 @@ function collect(){
  if(chatOpen){if(chatCanvas)canvases.push(chatCanvas);}
  else if(labDialog?.open&&lab){canvases.push(...lab.querySelectorAll('canvas[data-seyveo-signature]'));const hero=lab.querySelector('canvas#orb');if(hero)canvases.push(hero);}
  else canvases.push(...document.querySelectorAll('canvas[data-seyveo-signature]'));
+ // The dock is its own presentation target even when the route owns a separate dialog.
+ const dockMini=dockPresentation?.mode==='dock'?dockPresentation.mini:null;
+ if(dockMini&&visible(dockMini))canvases.push(dockMini);
  const result=[...new Set(canvases)].filter(c=>c!==homeFlight?.c&&visible(c)).map(c=>{
   const b=c.getBoundingClientRect(),dpr=Math.max(1,c.ownerDocument.defaultView.devicePixelRatio||1);
   const labHero=c.id==='orb'&&c.getRootNode()!==document;
