@@ -19783,26 +19783,7 @@ html:root body :is(#homePage #orb,#assistantButton)::before,html:root body :is(#
 html:root body #homePage #orb > :not(canvas[data-seyveo-signature]),html:root body #assistantButton > :is(svg,.sv-sayvi-mini-copy),html:root body :is(#svHomeOrbRings,#svLiquidSoundLabel,.sv-lab-music-orbits){display:none!important}
 html:root body #sayviMusicPage :is(.sv-now-fallback,.sv-music-scene)::before,html:root body #sayviMusicPage :is(.sv-now-fallback,.sv-music-scene)::after{content:none!important;display:none!important;animation:none!important}
 </style>
-<style id="svSignatureHomeStudioShadow">
-/* A static, soft studio ground shadow. Independent of WebGL and breathing.
-   No filter on the Signature canvas, no ring, no changes to its geometry. */
-html:root[data-theme][data-theme].sv-r162-home-active body #homePage #orb#orb::after{
- content:""!important;display:block!important;position:absolute!important;
- left:50%!important;top:88%!important;right:auto!important;bottom:auto!important;
- width:58%!important;height:9%!important;margin:0!important;
- transform:translateX(-50%)!important;z-index:1!important;pointer-events:none!important;
- border:0!important;border-radius:50%!important;box-shadow:none!important;
- background:radial-gradient(ellipse at center,rgba(37,61,66,.17) 0%,rgba(54,75,80,.085) 28%,rgba(76,93,99,.028) 52%,transparent 76%)!important;
- opacity:0!important;transition:opacity .55s ease!important;
-}
-html:root[data-theme][data-theme].sv-r162-home-active.sv-home-empty-arrived:not(.sv-r162-home-flight) body #homePage #orb#orb::after{opacity:1!important}
-html:root[data-theme="dark"][data-theme].sv-r162-home-active body #homePage #orb#orb::after{
- background:radial-gradient(ellipse at center,rgba(0,0,0,.32) 0%,rgba(0,0,0,.15) 30%,rgba(0,0,0,.05) 55%,transparent 75%)!important;
-}
-@media(prefers-reduced-motion:reduce){
- html:root[data-theme][data-theme].sv-r162-home-active body #homePage #orb#orb::after{transition:none!important}
-}
-</style><script src="assets/seyveo-signature-r162.js?v=330-pearl-white"></script>
+<script src="assets/seyveo-signature-r162.js?v=330-pearl-white"></script>
 <style id="svDockTactileV328">
 /* One recessed face owned by each real navigation button, above the glass.
    Retire the shared moving face only in the standard dock, not Music/Browser.
