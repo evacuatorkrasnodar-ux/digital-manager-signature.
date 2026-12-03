@@ -139,6 +139,15 @@ html:root.sv-r162-home-flight body #homePage #orb>canvas[data-seyveo-signature],
 html:root.sv-r162-home-docked body #homePage #orb>canvas[data-seyveo-signature]{
  visibility:hidden!important;
 }
+/* Keep Home copy and shortcuts at their normal coordinates, but reveal only
+   after the returning Signature has landed. Never hide the navigation dock. */
+html:root[data-theme][data-theme].sv-home-empty-arriving body #homePage :is(#stage>.message,#svHomeLivingLine,#svSayviHomeWeather,#svHomeFavorites,#assistantQuickrail,.sv-sayvi-home-online){
+ opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:none!important;
+}
+html:root[data-theme][data-theme].sv-home-empty-arrived body #homePage :is(#svHomeLivingLine,#svSayviHomeWeather,#svHomeFavorites,#assistantQuickrail,.sv-sayvi-home-online),
+html:root[data-theme][data-theme].sv-home-empty-arrived:not(.sv-home-greeting-expired) body #homePage #stage>.message{
+ transition:opacity .48s ease!important;
+}
 `;
  document.head.append(homeStyle);
 }
@@ -146,8 +155,8 @@ html:root.sv-r162-home-docked body #homePage #orb>canvas[data-seyveo-signature]{
    A workspace may reparent the original dock into a top-layer dialog. */
 function syncDockPresentation(button,mini,normal,active){
  const permitted=normal&&!button.hidden&&!homeRoot.matches('.sv-global-search-open,.seyveo-conversation');
- // Only a live, connected flight can temporarily own the dock image.
- const mode=permitted?(active?'home':homeFlight&&!homeFlight.arriving&&homeFlight.wrapper.isConnected?'flight':'dock'):'native';
+ // Departure to work never owns a flight; the real miniature is available immediately.
+ const mode=permitted?(active?'home':'dock'):'native';
  if(dockPresentation&&(dockPresentation.button!==button||dockPresentation.mini!==mini||dockPresentation.mode!==mode)){
   for(const [el,key,val,priority] of dockPresentation.saved){if(val)el.style.setProperty(key,val,priority);else el.style.removeProperty(key);}
   dockPresentation=null;
@@ -181,7 +190,7 @@ function moveDock(dock,active,animate){
  if(dockMotion)cancelAnimationFrame(dockMotion);dockMotion=null;
  dockOwner=dock;
  if(!animate||matchMedia('(prefers-reduced-motion: reduce)').matches||Math.abs(begin-end)<.001){dock.style.setProperty('--sv-r162-dock-ratio',String(end));return;}
- const start=performance.now()+(active?160:0),duration=1100;
+ const start=performance.now()+(active?160:0),duration=active?1100:location.hash==='#tasks'?140:460;
  function step(now){if(dockOwner!==dock)return;const t=clamp((now-start)/duration,0,1),ease=1-Math.pow(1-t,3);dock.style.setProperty('--sv-r162-dock-ratio',String(begin+(end-begin)*ease));if(t<1)dockMotion=requestAnimationFrame(step);else dockMotion=null;}
  dockMotion=requestAnimationFrame(step);
 }
@@ -194,21 +203,27 @@ function homeTarget(c,cssSide){
  const dpr=Math.max(1,window.devicePixelRatio||1),side=Math.max(1,Math.min(4096,Math.round(cssSide*dpr)));
  return {c,w:side,h:side,side,cssSide,x:0,y:0};
 }
-function finishHomeFlight(f,repaint=true){
+function markHomeArrived(){
+ homeRoot.classList.remove('sv-home-empty-arriving');
+ if(!homeMode||homeRoot.classList.contains('sv-home-empty-arrived'))return;
+ homeRoot.classList.add('sv-home-empty-arrived');
+ window.dispatchEvent(new CustomEvent('seyveo:home-sayvi-arrived',{detail:{firstLaunch:false,afterCards:false}}));
+}
+function finishHomeFlight(f,repaint=true,arrived=true){
  if(!f||homeFlight!==f)return;
  homeFlight=null;clearTimeout(f.timer);
  f.animation?.cancel();f.wrapper.remove();
  homeRoot.classList.remove('sv-r162-home-flight');
- if(homeMode){homeRoot.classList.add('sv-home-empty-arrived');window.dispatchEvent(new CustomEvent('seyveo:home-sayvi-arrived',{detail:{firstLaunch:false,afterCards:false}}));}
+ if(arrived&&homeMode)markHomeArrived();else homeRoot.classList.remove('sv-home-empty-arriving');
  if(repaint&&!document.hidden){
   // Paint the real landing surface before yielding to the browser.
   targets=collect();largestPixels=Math.max(0,...targets.map(t=>t.side));redraw();wake();
  }
 }
-function beginHomeFlight(from,to,arriving){
+function beginHomeFlight(from,to){
  if(!from||!to||!snapshot||document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches)return false;
- // A modal workspace is above the body compositor; never mask its real dock.
- if(!arriving&&document.getElementById('assistantButton')?.closest('dialog[open]'))return false;
+ // Only the return to Home is animated; a top-layer workspace is not a flight target.
+ if(document.getElementById('assistantButton')?.closest('dialog[open]'))return false;
  const a=Math.min(from.width,from.height),b=Math.min(to.width,to.height),size=Math.max(a,b);
  if(a<2||b<2)return false;
  const fx=from.left+from.width/2,fy=from.top+from.height/2,tx=to.left+to.width/2,ty=to.top+to.height/2;
@@ -219,14 +234,14 @@ function beginHomeFlight(from,to,arriving){
  c.dataset.seyveoSignature='home-flight';wrapper.append(c);document.body.append(wrapper);
  const target=homeTarget(c,size);
  drawTarget(target,snapshot,paintSerial);
- const duration=arriving?1540:1160;
- const f={wrapper,c,target,arriving,animation:null,timer:0};
+ const duration=1540;
+ const f={wrapper,c,target,animation:null,timer:0};
  homeFlight=f;homeRoot.classList.add('sv-r162-home-flight');
  try{
   f.animation=wrapper.animate([
    {transform:'translate3d('+(fx-tx)+'px,'+(fy-ty)+'px,0) scale('+(a/size)+')'},
    {transform:'translate3d(0,0,0) scale('+(b/size)+')'}
-  ],{duration,easing:arriving?'cubic-bezier(.36,.02,.16,1)':'cubic-bezier(.44,0,.16,1)',fill:'both'});
+  ],{duration,easing:'cubic-bezier(.36,.02,.16,1)',fill:'both'});
   f.timer=setTimeout(()=>finishHomeFlight(f),duration+180);
   if(f.animation.finished?.then)f.animation.finished.then(()=>finishHomeFlight(f)).catch(()=>{if(homeFlight===f)finishHomeFlight(f);});
   return true;
@@ -250,22 +265,24 @@ function syncHomeContinuity(){
  const previous=homeMode;
  // A dialog lives above a body-level flight. Settle immediately rather than
  // leaving a hidden dock in a workspace or continuing toward an obsolete slot.
- if(homeFlight&&(modal||!normalDock))finishHomeFlight(homeFlight,false);
+ if(homeFlight&&(modal||!normalDock||!active))finishHomeFlight(homeFlight,false,active);
  if(previous===active){
   syncDockPresentation(button,mini,normalDock,active);
   if(active){homeRect=rectFor(orb)||homeRect;}
   if(normalDock){dockRect=rectFor(mini)||dockRect;if(dockOwner!==dock||!dock.style.getPropertyValue('--sv-r162-dock-ratio'))moveDock(dock,active,false);}
   return;
  }
- // On rapid Back, start at the current animated centre rather than teleporting.
- const from=homeFlight?rectFor(homeFlight.wrapper):(active?(rectFor(mini)||dockRect):homeRect||rectFor(orb));
- if(homeFlight)finishHomeFlight(homeFlight,false);
+ // Return always starts from the physical dock slot. Leaving Home cancels
+ // any in-progress return and never starts a backwards flight.
+ const from=active?(rectFor(mini)||dockRect):null;
+ if(homeFlight)finishHomeFlight(homeFlight,false,false);
  homeMode=active;
  homeRoot.classList.add('sv-sayvi-handoff-demo','sv-sayvi-handoff-docked');
  homeRoot.classList.toggle('sv-r162-home-active',active);
  homeRoot.classList.toggle('sv-r162-home-docked',!active);
  homeRoot.classList.toggle('sv-home-empty-sphere',active);
  homeRoot.classList.toggle('sv-home-empty-arrived',active&&previous===null);
+ homeRoot.classList.toggle('sv-home-empty-arriving',active&&previous===false);
  if(!active)homeRoot.classList.remove('sv-home-empty-at-launch','sv-home-launch-pending');
  const cluster=home.querySelector('#orbCluster');
  if(cluster){cluster.inert=!active;cluster.setAttribute('aria-hidden',String(!active));}
@@ -276,14 +293,11 @@ function syncHomeContinuity(){
  const to=active?(rectFor(orb)||homeRect):normalDock?rectFor(mini):null;
  if(active)homeRect=to||homeRect;
  else if(to)dockRect=to;
- const flew=previous!==null&&normalDock&&!modal&&!!to&&beginHomeFlight(from,to,active);
+ const flew=active&&previous===false&&normalDock&&!modal&&!!to&&beginHomeFlight(from,to);
  // Apply one final visibility state after the flight has actually started.
  // If animation is unavailable, the real dock is shown immediately.
  syncDockPresentation(button,mini,normalDock,active);
- if(!flew&&active&&previous!==null){
-  homeRoot.classList.add('sv-home-empty-arrived');
-  window.dispatchEvent(new CustomEvent('seyveo:home-sayvi-arrived',{detail:{firstLaunch:false,afterCards:false}}));
- }
+ if(!flew&&active&&previous!==null)markHomeArrived();
 }
 
 function collect(){
