@@ -102,7 +102,9 @@ function visible(el){
 }
 function getLab(){const d=document.getElementById('svSoundLabDialog');return d?.querySelector('#svSoundLabFrame')?.shadowRoot||null;}
 function mountAll(){
- mount(document.getElementById('orb'),'home');
+ // During return the real Home canvas is temporarily in the flight wrapper.
+ // Do not mount a replacement behind it.
+ if(!homeFlight)mount(document.getElementById('orb'),'home');
  mount(document.querySelector('#sayviMusicStage .sv-now-fallback'),'player');
  mount(document.querySelector('#svMusicHome .sv-music-scene'),'music-home');
  mount(document.getElementById('assistantButton'),'dock');
@@ -118,7 +120,7 @@ function mountAll(){
 }
 
 /* Home continuity: the old navigation choreography, not the old artwork.
-   One transient Canvas 2D presentation of the same R162 frame; no WebGL scene. */
+   Move the existing Home canvas as a single frozen, full-resolution layer. */
 let homeMode=null,homeRect=null,dockRect=null,homeFlight=null,homeStyle=null,dockMotion=null,dockOwner=null,dockPresentation=null;
 const homeRoot=document.documentElement;
 function installHomeContinuity(){
@@ -245,48 +247,39 @@ function markHomeArrived(){
 function finishHomeFlight(f,repaint=true,arrived=true){
  if(!f||homeFlight!==f)return;
  homeFlight=null;clearTimeout(f.timer);
- // Prepare the exact landing image while it is still hidden. The temporary
- // moving surface and the real home surface must never paint together.
- if(arrived&&homeMode&&snapshot&&f.landing?.isConnected){
-  const r=rectFor(f.landing);
-  if(r){
-   const dpr=Math.max(1,window.devicePixelRatio||1);
-   const w=Math.max(1,Math.min(4096,Math.round(r.width*dpr))),h=Math.max(1,Math.min(4096,Math.round(r.height*dpr))),side=Math.min(w,h);
-   drawTarget({c:f.landing,w,h,side,x:Math.floor((w-side)/2),y:Math.round((h-side)/2)},snapshot,paintSerial);
-  }
- }
- f.animation?.cancel();f.wrapper.remove();
- for(const [key,value,priority] of f.landingStyle){if(value)f.landing.style.setProperty(key,value,priority);else f.landing.style.removeProperty(key);}
+ // The exact same canvas lands: no duplicate, crossfade, resize or frame swap.
+ targets=targets.filter(t=>t!==f.target);
+ f.animation?.cancel();
+ if(f.next?.parentNode===f.parent)f.parent.insertBefore(f.c,f.next);
+ else f.parent.append(f.c);
+ if(f.originalStyle===null)f.c.removeAttribute('style');else f.c.setAttribute('style',f.originalStyle);
+ f.wrapper.remove();
  homeRoot.classList.remove('sv-r162-home-flight');
  if(arrived&&homeMode)markHomeArrived();else homeRoot.classList.remove('sv-home-empty-arriving');
- if(repaint&&!document.hidden){
-  // Paint the real landing surface before yielding to the browser.
-  targets=collect();largestPixels=Math.max(0,...targets.map(t=>t.side));redraw();wake();
- }
+ // Resume the shared renderer on the following tick, after restoring layout.
+ if(repaint&&!document.hidden)wake();
 }
 function beginHomeFlight(from,to,landing){
- if(!from||!to||!landing||!snapshot||document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches)return false;
- // Only the return to Home is animated; a top-layer workspace is not a flight target.
+ if(!from||!to||!landing?.parentNode||!snapshot||document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches)return false;
  if(document.getElementById('assistantButton')?.closest('dialog[open]'))return false;
  const a=Math.min(from.width,from.height),b=Math.min(to.width,to.height),size=Math.max(a,b);
  if(a<2||b<2)return false;
  const fx=from.left+from.width/2,fy=from.top+from.height/2,tx=to.left+to.width/2,ty=to.top+to.height/2;
- const wrapper=document.createElement('div'),c=document.createElement('canvas');
+ const wrapper=document.createElement('div'),c=landing;
+ const parent=c.parentNode,next=c.nextSibling,originalStyle=c.getAttribute('style');
+ const target=homeTarget(c,size);
+ // Prefer the last native Home frame over an enlarged dock-sized snapshot.
+ // Do not change the backing pixels once the compositor begins the flight.
+ if(!painted.has(c))drawTarget(target,snapshot,paintSerial);
+ if(!painted.has(c))return false;
  wrapper.setAttribute('aria-hidden','true');
  wrapper.dataset.seyveoHomeFlight='';
- wrapper.style.cssText='position:fixed;pointer-events:none;z-index:2147483000;left:'+(tx-size/2)+'px;top:'+(ty-size/2)+'px;width:'+size+'px;height:'+size+'px;transform-origin:center;will-change:transform;isolation:isolate;contain:paint;';
- c.style.cssText='display:block;width:100%;height:100%;pointer-events:none;';
- c.dataset.seyveoSignature='home-flight';wrapper.append(c);document.body.append(wrapper);
- const target=homeTarget(c,size);
- drawTarget(target,snapshot,paintSerial);
+ wrapper.style.cssText='position:fixed;pointer-events:none;z-index:2147483000;left:'+(tx-size/2)+'px;top:'+(ty-size/2)+'px;width:'+size+'px;height:'+size+'px;transform-origin:center;will-change:transform;isolation:isolate;contain:paint;overflow:hidden;';
+ c.style.cssText='position:absolute!important;inset:0!important;margin:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;transform:none!important;display:block!important;visibility:visible!important;opacity:1!important;filter:none!important;pointer-events:none!important;object-fit:contain!important;';
  const duration=1540;
- const landingStyle=['visibility','opacity'].map(key=>[key,landing.style.getPropertyValue(key),landing.style.getPropertyPriority(key)]);
- const f={wrapper,c,target,landing,landingStyle,animation:null,timer:0};
- // Inline ownership also wins over late theme/route rules. Geometry is
- // unchanged, so the real destination can still be measured during flight.
- landing.style.setProperty('visibility','hidden','important');
- landing.style.setProperty('opacity','0','important');
+ const f={wrapper,c,target,parent,next,originalStyle,animation:null,timer:0};
  homeFlight=f;homeRoot.classList.add('sv-r162-home-flight');
+ wrapper.append(c);document.body.append(wrapper);
  try{
   f.animation=wrapper.animate([
    {transform:'translate3d('+(fx-tx)+'px,'+(fy-ty)+'px,0) scale('+(a/size)+')'},
@@ -362,7 +355,7 @@ function collect(){
  // The dock is its own presentation target even when the route owns a separate dialog.
  const dockMini=dockPresentation?.mode==='dock'?dockPresentation.mini:null;
  if(dockMini&&visible(dockMini))canvases.push(dockMini);
- const result=[...new Set(canvases)].filter(c=>c!==homeFlight?.c&&c!==homeFlight?.landing&&!(homeMode&&c.dataset.seyveoSignature==='dock')&&visible(c)).map(c=>{
+ const result=[...new Set(canvases)].filter(c=>c!==homeFlight?.c&&!(homeMode&&c.dataset.seyveoSignature==='dock')&&visible(c)).map(c=>{
   const b=c.getBoundingClientRect(),dpr=Math.max(1,c.ownerDocument.defaultView.devicePixelRatio||1);
   const labHero=c.id==='orb'&&c.getRootNode()!==document;
   const w=Math.max(1,Math.min(4096,Math.round(b.width*dpr))),h=Math.max(1,Math.min(4096,Math.round(b.height*dpr)));
@@ -379,7 +372,8 @@ function collect(){
 }
 function drawTarget(t,source,serial){
  const {c,w,h,side,x,y}=t;
- if(!c.isConnected||!source?.width)return;
+ // A flight is compositor-only: never update the pixels of the moving canvas.
+ if(c===homeFlight?.c||!c.isConnected||!source?.width)return;
  const old=painted.get(c);if(old?.serial===serial&&old.w===w&&old.h===h&&old.side===side&&old.x===x&&old.y===y&&c.width===w&&c.height===h)return;
  if(c.width!==w||c.height!==h){c.width=w;c.height=h;}
  const g=qualityContext(c);if(!g)return;
