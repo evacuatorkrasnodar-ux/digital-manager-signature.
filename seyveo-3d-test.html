@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SEYVEO · Signature 3D R83</title>
+<title>SEYVEO · Signature 3D R84</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f0f8f6;background:#142e33}
 body{min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#244e57 0%,#102d37 55%,#061820 100%);overflow-x:hidden}
@@ -19,15 +19,15 @@ button:active{transform:scale(.96)}button[aria-pressed=true]{background:#e5fff32
 footer{font-size:10px;letter-spacing:.14em;color:#b7d4d0;text-align:center}
 </style>
 </head>
-<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R83</span></header>
+<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R84</span></header>
 <div id="stage" aria-label="Трёхмерная Сэйви"></div><div id="status" role="status">Загрузка 3D-движка…</div>
-<nav><button id="breath" disabled>Дыхание</button><button id="rotate" disabled aria-pressed="false">Показать объём</button><button id="reset" disabled>Сброс</button></nav>
+<nav><button id="breath" disabled>Дыхание</button><button id="rotate" disabled aria-pressed="false">Показать объём</button><button id="reset" disabled>Сброс</button><button id="quality" disabled aria-pressed="false" title="Проверка высокого разрешения с защитой производительности">4K · тест</button></nav>
 <footer>THE INTELLIGENCE OF SOUND</footer></main>
 <script type="module">
 const status=document.querySelector('#status'),stage=document.querySelector('#stage');
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
-const breathButton=document.querySelector('#breath'),rotateButton=document.querySelector('#rotate'),resetButton=document.querySelector('#reset');
+const breathButton=document.querySelector('#breath'),rotateButton=document.querySelector('#rotate'),resetButton=document.querySelector('#reset'),qualityButton=document.querySelector('#quality');
 try {
  const T=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
  status.textContent='Построение точных сферических оболочек…';
@@ -35,7 +35,7 @@ try {
  const segments=mobile?42:64,rowStep=mobile?4:3;
  const sphereX=611,sphereY=630,rx=394,ry=402;
  const topY=sphereY-ry,bottomY=sphereY+ry;
- // R83: reference-traced cubic Bezier seams, using the same normalized
+ // R84: reference-traced cubic Bezier seams, using the same normalized
  // disk for all three pieces. Circle departures have matching tangents.
  const refX=618,refY=595,refR=490,refTop=105,refBottom=1085;
  const leftArc=y=>refX-Math.sqrt(Math.max(0,refR*refR-(y-refY)*(y-refY)));
@@ -72,7 +72,7 @@ try {
   const bell=(center,width)=>Math.exp(-(((y-center)/width)**2));
   const window=ease((y-350)/100)*ease((850-y)/100);
   const a=seamAt(curves[0],y)+window*(32*bell(560,86)+10*bell(655,77));
-  // R83: normalized screenshot edge comparison: at y=605 and 655
+  // R84: normalized screenshot edge comparison: at y=605 and 655
   // the upper jade boundary is ~22 and ~25 reference pixels left.
   // Correct with one broad, C2-tapered displacement, not a local kink.
   const upperFit=ease((y-525)/70)*ease((740-y)/70)*18*bell(632,65);
@@ -81,8 +81,8 @@ try {
   // At y=755 the lower jade edge is ~23 reference pixels right.
   // Preserve the rim departure and bottom termination.
   const lowerFit=ease((y-650)/65)*ease((865-y)/65)*17*bell(755,58);
-  // R83: lower jade seam sits slightly too far right in the normalized
-  // R83 screenshot near the middle of the lower turn. A broad correction
+  // R84: lower jade seam sits slightly too far right in the normalized
+  // R84 screenshot near the middle of the lower turn. A broad correction
   // with C2 taper leaves the departure and pointed end intact.
   const lowerRefine=10*bell(805,48)*ease((y-725)/40)*ease((900-y)/45);
   const c=y<=startJ?lo:lo+(seamAt(curves[2],y)-lo)*ease((y-startJ)/24)+lowerWindow*(-7*bell(825,68)+7*bell(958,45))-lowerFit-lowerRefine;
@@ -130,7 +130,7 @@ try {
   const bell=(center,width)=>Math.exp(-(((y-center)/width)**2));
   v[2]+=taper((y-555)/65)*taper((1050-y)/50)*(9*bell(745,90)-5*bell(925,88));
   v[1]+=taper((y-600)/65)*taper((1082-y)/30)*(6*bell(770,95)+18*bell(1013,95));
-  // R83: smooth residual fit to the measured lower channel boundaries.
+  // R84: smooth residual fit to the measured lower channel boundaries.
   // C2 endpoint taper keeps the left departure and sealed nose unchanged.
   if(y>575&&y<1050){
    const t=(y-575)/475,z=2*t-1,w=(4*t*(1-t))**3;
@@ -155,7 +155,7 @@ try {
    const t=(y-600)/485,z=2*t-1;
    v[4]=878.4294687408865+t*(520.7270404044971+t*(-1336.007103406837+t*554.8505942614534))+t**3*(1-t)*(984.6737505239281+z*(-89.09641485536753+z*(-400.2878870655676+1148.7527389697002*z)));
   }
-  // R83: small left jade edge residual from the normalized R83 image.
+  // R84: small left jade edge residual from the normalized R84 image.
   // Limit compensation to the measured departure and diagonal; keep
   // the lower nose, silver faces and right arc unchanged.
   v[2]-=4*taper((y-475)/100)*taper((900-y)/75)*Math.exp(-(((y-690)/180)**2));
@@ -181,7 +181,7 @@ try {
  // Validate actual cubic profiles before generating the meshes.
  for(let i=0;i<=2048;i++){
   const y=refTop+(refBottom-refTop)*i/2048,v=referenceBounds(y);
-  if(v.some((x,j)=>!Number.isFinite(x)||(j&&x<v[j-1]-.0001)))throw Error('Пересечение контуров R83');
+  if(v.some((x,j)=>!Number.isFinite(x)||(j&&x<v[j-1]-.0001)))throw Error('Пересечение контуров R84');
  }
  // All five visible regions use the same latitude stations, including
  // the exact two tangential circle departures. No mismatched edge samples.
@@ -495,8 +495,8 @@ try {
  renderer.debug.checkShaderErrors=true;
  renderer.debug.onShaderError=(gl,program,vertex,fragment)=>{
   shaderFailed=true;
-  console.error('SEYVEO R83 shader:',gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment));
-  status.textContent='R83 · Ошибка шейдера WebGL';
+  console.error('SEYVEO R84 shader:',gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment));
+  status.textContent='R84 · Ошибка шейдера WebGL';
  };
  renderer.setClearColor(0x000000,0);renderer.outputColorSpace=T.SRGBColorSpace;
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
@@ -555,7 +555,7 @@ try {
  const silver=new T.MeshPhysicalMaterial({color:0xd3dce0,metalness:0,roughness:.72,ior:1.38,specularIntensity:.36,clearcoat:0,sheen:.22,sheenColor:new T.Color(0xe4f0ef),sheenRoughness:.86,envMapIntensity:.91,side:T.FrontSide});
  const lowerSilver=silver.clone();
  const jade=new T.MeshPhysicalMaterial({color:0x164945,metalness:0,roughness:.74,ior:1.38,specularIntensity:.28,clearcoat:0,sheen:.23,sheenColor:new T.Color(0x75b7ae),sheenRoughness:.88,envMapIntensity:.88,side:T.FrontSide});
- // R83: velvet-satin frosted interior glass; retain mint tint and transmitted light.
+ // R84: velvet-satin frosted interior glass; retain mint tint and transmitted light.
  const glass=new T.MeshPhysicalMaterial({color:0x9bd5ce,metalness:0,roughness:.72,transmission:.38,thickness:.30,ior:1.38,attenuationColor:new T.Color(0xd0eee9),attenuationDistance:1.15,specularIntensity:.30,clearcoat:0,envMapIntensity:.76,emissive:0x345e58,emissiveIntensity:.055});
  const glassGeometry=new T.SphereGeometry(1,mobile?96:160,mobile?64:96);
  const gp=glassGeometry.attributes.position;
@@ -618,7 +618,7 @@ try {
      'totalEmissiveRadiance+=vec3(.045,.065,.060)*svEdgeV*svRightLip;');
    };
   }
-  material.customProgramCacheKey=()=> 'signature-r83-glow-'+strength+'-'+isJade;
+  material.customProgramCacheKey=()=> 'signature-r84-glow-'+strength+'-'+isJade;
  }
  internalGlow(glass,.54);internalGlow(jade,.45,true);
  // Broad, low-contrast satin scattering in the recessed mint glass.
@@ -648,7 +648,7 @@ try {
    totalEmissiveRadiance+=vec3(.035,.085,.075)*svFrostCore*svFrostLight;
   `);
  };
- glass.customProgramCacheKey=()=> 'signature-r83-velvet-satin';
+ glass.customProgramCacheKey=()=> 'signature-r84-velvet-satin';
  // A separate thin spherical optical surface. Fresnel response and soft
  // studio reflections leave the metal faces visible. This is a lightweight
  // reflection approximation, not a full refractive ray tracer.
@@ -697,7 +697,7 @@ try {
  });
  const outer=new T.Mesh(new T.SphereGeometry(1.038,mobile?96:160,mobile?64:96),outerMaterial);
  outer.name='Signature optical glass shell';outer.renderOrder=10;group.add(outer);
- // R83: the recessed inner ball alone leaves an uncovered crescent
+ // R84: the recessed inner ball alone leaves an uncovered crescent
  // where jade and platinum separate at the equator. Fill ONLY the two
  // actual glass channels with curved optical surfaces. They meet the
  // same contour boundaries as the solid pieces, with no front overlap.
@@ -753,13 +753,34 @@ try {
  light(0xfffcf6,.48,-3,4,5);light(0xc9f9ee,.25,3,1,4);
  let breathStart=-1,rotating=false,angle=0,last=0,fps=0,lastStatus=0,scale=1,slow=0,fast=0;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ // Render to a real square high-resolution drawing buffer, not a CSS upscale.
+ // Keep the 4K stress test opt-in; protect phones and GPU texture limits.
+ const gl=renderer.getContext(),viewportLimit=gl.getParameter(gl.MAX_VIEWPORT_DIMS);
+ const gpuLimit=Math.min(renderer.capabilities.maxTextureSize,gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),viewportLimit[0],viewportLimit[1]);
+ let qualityMode='auto',lastPixels=0,recoveryAfter=0;
+ function qualityPixels(size,dpr,isMobile,limit,mode,qualityScale){
+  const max=Math.min(limit,mode==='4k'?(isMobile?2560:4096):(isMobile?2048:3072));
+  const preferred=mode==='4k'?max:Math.min(max,size*Math.max(dpr,1.5));
+  const minimum=Math.min(preferred,Math.max(1,size*.85));
+  return Math.max(1,Math.floor(Math.min(max,Math.max(minimum,preferred*qualityScale))));
+ }
  function resize(){
   const size=Math.max(1,Math.round(stage.getBoundingClientRect().width));
-  renderer.setPixelRatio(Math.min(devicePixelRatio||1,mobile?2:2.5,2048/size)*scale);
-  renderer.setSize(size,size,false);
+  const pixels=qualityPixels(size,devicePixelRatio||1,mobile,gpuLimit,qualityMode,scale);
+  if(pixels===lastPixels)return;
+  renderer.setPixelRatio(1);
+  renderer.setSize(pixels,pixels,false);
+  lastPixels=pixels;
  }
  new ResizeObserver(resize).observe(stage);resize();
- breathButton.disabled=rotateButton.disabled=resetButton.disabled=false;
+ breathButton.disabled=rotateButton.disabled=resetButton.disabled=qualityButton.disabled=false;
+ qualityButton.onclick=()=>{
+  qualityMode=qualityMode==='auto'?'4k':'auto';
+  qualityButton.setAttribute('aria-pressed',String(qualityMode==='4k'));
+  qualityButton.textContent=qualityMode==='4k'?'4K · вкл.':'4K · тест';
+  scale=1;slow=fast=0;fps=0;last=0;recoveryAfter=performance.now()+12000;
+  resize();
+ };
  breathButton.onclick=()=>{breathStart=performance.now()};
  rotateButton.onclick=()=>{rotating=!rotating;rotateButton.setAttribute('aria-pressed',String(rotating))};
  resetButton.onclick=()=>{rotating=false;rotateButton.setAttribute('aria-pressed','false');breathStart=-1;angle=0;group.rotation.set(0,0,0)};
@@ -777,10 +798,16 @@ try {
   renderer.render(scene,camera);
   if(shaderFailed)return;
   if(t-lastStatus>1000){
-   if(fps<42){slow++;fast=0}else if(fps>56){fast++;slow=0}else{slow=fast=0}
-   if(slow>=3&&scale>.66){scale=Math.max(.65,scale-.15);resize();slow=0}
-   if(fast>=8&&scale<1){scale=Math.min(1,scale+.1);resize();fast=0}
-   status.textContent='R83 · WebGL · '+Math.round(fps)+' FPS · '+renderer.domElement.width+' px · SDR';
+   if(fps<53){slow++;fast=0}else if(fps>=58){fast++;slow=0}else{slow=fast=0}
+   if((slow>=3||(slow>=1&&fps<30))&&scale>.35){
+    scale=Math.max(.35,scale*(fps<30?.68:.85));resize();slow=fast=0;recoveryAfter=t+15000;
+   }
+   // Do not repeatedly force a struggling GPU back into a failed 4K test.
+   if(qualityMode==='auto'&&t>=recoveryAfter&&fast>=8&&scale<1){
+    scale=Math.min(1,scale+.10);resize();fast=0;recoveryAfter=t+10000;
+   }
+   const actual=renderer.domElement.width,modeLabel=qualityMode==='4k'?(actual>=3840?'4K':'4K тест · адаптация'):'Auto HD';
+   status.textContent='R84 · '+modeLabel+' · '+Math.round(fps)+' FPS · '+actual+' × '+renderer.domElement.height+' · SDR';
    lastStatus=t;
   }
  }
