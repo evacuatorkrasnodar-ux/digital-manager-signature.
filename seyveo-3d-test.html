@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SEYVEO · Signature 3D R21</title>
+<title>SEYVEO · Signature 3D R22</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f0f8f6;background:#142e33}
 body{min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#244e57 0%,#102d37 55%,#061820 100%);overflow-x:hidden}
@@ -19,7 +19,7 @@ button:active{transform:scale(.96)}button[aria-pressed=true]{background:#e5fff32
 footer{font-size:10px;letter-spacing:.14em;color:#b7d4d0;text-align:center}
 </style>
 </head>
-<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R21</span></header>
+<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R22</span></header>
 <div id="stage" aria-label="Трёхмерная Сэйви"></div><div id="status" role="status">Загрузка 3D-движка…</div>
 <nav><button id="breath" disabled>Дыхание</button><button id="rotate" disabled aria-pressed="false">Показать объём</button><button id="reset" disabled>Сброс</button></nav>
 <footer>THE INTELLIGENCE OF SOUND</footer></main>
@@ -35,7 +35,7 @@ try {
  const segments=mobile?42:64,rowStep=mobile?4:3;
  const sphereX=611,sphereY=630,rx=394,ry=402;
  const topY=sphereY-ry,bottomY=sphereY+ry;
- // R21: reference-traced cubic Bezier seams, using the same normalized
+ // R22: reference-traced cubic Bezier seams, using the same normalized
  // disk for all three pieces. Circle departures have matching tangents.
  const refX=618,refY=595,refR=490,refTop=105,refBottom=1085;
  const leftArc=y=>refX-Math.sqrt(Math.max(0,refR*refR-(y-refY)*(y-refY)));
@@ -43,8 +43,8 @@ try {
  const curves=[
  [[[618,105],[515,114],[424,213],[430,300]],[[430,300],[436,387],[533,422],[690,478]],[[690,478],[847,534],[962,650],[962,790]],[[962,790],[962,930],[817,1067],[618,1085]]],
  [[[618,105],[470,116],[325,238],[327,343]],[[327,343],[329,448],[430,487],[600,554]],[[600,554],[770,621],[897,676],[897,820]],[[897,820],[897,964],[770,1061],[618,1085]]],
- [[[jx,startJ],[jx+(startJ-refY)/(refX-jx)*40,505],[156,551],[200,600]],[[200,600],[244,649],[330,706],[480,750]],[[480,750],[630,794],[729,830],[726,930]],[[726,930],[723,1000],[665,1067],[618,1085]]],
- [[[px,startP],[px+(startP-refY)/(refX-px)*40,610],[195,680],[270,726]],[[270,726],[345,772],[450,804],[546,850]],[[546,850],[642,896],[670,941],[648,1000]],[[648,1000],[635,1035],[618,1069],[618,1085]]]
+ [[[jx,startJ],[jx+(startJ-refY)/(refX-jx)*40,505],[150,560],[175,600]],[[175,600],[205,648],[270,706],[402,750]],[[402,750],[534,794],[718,812],[725,950]],[[725,950],[729,1029],[669,1067],[618,1085]]],
+ [[[px,startP],[px+(startP-refY)/(refX-px)*40,610],[145,670],[210,730]],[[210,730],[275,790],[370,825],[455,850]],[[455,850],[540,875],[640,920],[655,986]],[[655,986],[670,1052],[634,1070],[618,1085]]]
  ];
  function cubic(a,b,c,d,t){const u=1-t;return u*u*u*a+3*u*u*t*b+3*u*t*t*c+t*t*t*d}
  function seamAt(list,y){
@@ -57,12 +57,12 @@ try {
  }
  // Rounded lower petal: two monotone-y Beziers meet at a common
  // horizontal tangent. No clipped ellipse or secondary width blend.
- const capStart=1010,capRightStart=990,capEnd=1072,capX=587;
+ const capStart=1010,capRightStart=1000,capEnd=1072,capX=600;
  const capL0=leftArc(capStart),capR0=seamAt(curves[3],capRightStart);
  const capLSlope=(capStart-refY)/(refX-capL0);
  const capRSlope=(seamAt(curves[3],capRightStart+.01)-seamAt(curves[3],capRightStart-.01))/.02;
- const capLeft=[[capL0,capStart],[capL0+capLSlope*20,capStart+20],[515,capEnd],[capX,capEnd]];
- const capRight=[[capR0,capRightStart],[capR0+capRSlope*25,capRightStart+25],[642,capEnd],[capX,capEnd]];
+ const capLeft=[[capL0,capStart],[capL0+capLSlope*20,capStart+20],[525,capEnd],[capX,capEnd]];
+ const capRight=[[capR0,capRightStart],[capR0+capRSlope*25,capRightStart+25],[643,capEnd],[capX,capEnd]];
  function capAt(p,y){
   let a=0,b=1;
   for(let i=0;i<42;i++){const t=(a+b)*.5;if(cubic(p[0][1],p[1][1],p[2][1],p[3][1],t)<y)a=t;else b=t;}
@@ -84,7 +84,7 @@ try {
  // Validate actual cubic profiles before generating the meshes.
  for(let i=0;i<=2048;i++){
   const y=refTop+(refBottom-refTop)*i/2048,v=referenceBounds(y);
-  if(v.some((x,j)=>!Number.isFinite(x)||(j&&x<v[j-1]-.0001)))throw Error('Пересечение контуров R21');
+  if(v.some((x,j)=>!Number.isFinite(x)||(j&&x<v[j-1]-.0001)))throw Error('Пересечение контуров R22');
  }
  // All five visible regions use the same latitude stations, including
  // the exact two tangential circle departures. No mismatched edge samples.
@@ -257,8 +257,8 @@ try {
  renderer.debug.checkShaderErrors=true;
  renderer.debug.onShaderError=(gl,program,vertex,fragment)=>{
   shaderFailed=true;
-  console.error('SEYVEO R21 shader:',gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment));
-  status.textContent='R21 · Ошибка шейдера WebGL';
+  console.error('SEYVEO R22 shader:',gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment));
+  status.textContent='R22 · Ошибка шейдера WebGL';
  };
  renderer.setClearColor(0x000000,0);renderer.outputColorSpace=T.SRGBColorSpace;
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
@@ -369,7 +369,7 @@ try {
      'totalEmissiveRadiance+=vec3(.025,.43,.36)*svEdgeV*svRimLight;');
    };
   }
-  material.customProgramCacheKey=()=> 'signature-r21-glow-'+strength+'-'+isJade;
+  material.customProgramCacheKey=()=> 'signature-r22-glow-'+strength+'-'+isJade;
  }
  internalGlow(glass,.72);internalGlow(jade,.62,true);
  // A separate thin spherical optical surface. Fresnel response and soft
@@ -420,7 +420,7 @@ try {
  });
  const outer=new T.Mesh(new T.SphereGeometry(1.021,mobile?80:128,mobile?48:80),outerMaterial);
  outer.name='Signature optical glass shell';outer.renderOrder=10;group.add(outer);
- // R21: the recessed inner ball alone leaves an uncovered crescent
+ // R22: the recessed inner ball alone leaves an uncovered crescent
  // where jade and platinum separate at the equator. Fill ONLY the two
  // actual glass channels with curved optical surfaces. They meet the
  // same contour boundaries as the solid pieces, with no front overlap.
@@ -489,7 +489,7 @@ try {
    if(fps<42){slow++;fast=0}else if(fps>56){fast++;slow=0}else{slow=fast=0}
    if(slow>=3&&scale>.66){scale=Math.max(.65,scale-.15);resize();slow=0}
    if(fast>=8&&scale<1){scale=Math.min(1,scale+.1);resize();fast=0}
-   status.textContent='R21 · WebGL · '+Math.round(fps)+' FPS · '+renderer.domElement.width+' px · SDR';
+   status.textContent='R22 · WebGL · '+Math.round(fps)+' FPS · '+renderer.domElement.width+' px · SDR';
    lastStatus=t;
   }
  }
