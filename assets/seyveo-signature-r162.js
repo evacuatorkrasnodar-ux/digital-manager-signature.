@@ -7,7 +7,7 @@ function presence(p){if(['listening','thinking','speaking'].includes(p)){voicePh
 
 const noop=()=>{};
 const ownScript=document.currentScript;
-const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=164-pearl-white',ownScript.src).href;
+const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=337-native-aa',ownScript.src).href;
 const isEmbeddedChat=window.parent!==window&&new URLSearchParams(location.search).get('embed')==='player';
 function qualityContext(c){return c.getContext('2d',{alpha:true});}
 function mount(parent,kind){
@@ -78,7 +78,7 @@ document.addEventListener('seyveo:assistant-presence',e=>presence(e.detail?.phas
   window.addEventListener('pagehide',()=>{if(timer)clearInterval(timer);timer=0;subscribers.clear()});
  })();
 let frame=null,ready=false,first=false,failed=false,retries=0,loadTimer=0,timer=0,queued=0,engineSize=0;
-let snapshot=null,targets=[],lastInfo=null,lastSample=0,chatCanvas=null,chatPhase='',chatUntil=0;
+let snapshot=null,largeSnapshot=null,largeSerial=0,targets=[],lastInfo=null,lastSample=0,chatCanvas=null,chatPhase='',chatUntil=0;
 let lastState='',suspended=false,largestPixels=0,paintSerial=0,pulseUntil=0,lastPulse=0;
 const painted=new WeakMap(),bands=new Float32Array(8);
 const setMode=m=>{document.documentElement.dataset.signatureEngine=m;};
@@ -274,8 +274,14 @@ function beginHomeFlight(from,to,landing){
  const target=homeTarget(c,size);
  // Prefer the last native Home frame over an enlarged dock-sized snapshot.
  // Do not change the backing pixels once the compositor begins the flight.
- if(!painted.has(c))drawTarget(target,snapshot,paintSerial);
- if(!painted.has(c))return false;
+ const previous=painted.get(c);
+ // No low-resolution first frame. Use a retained native Home image, or
+ // wait for the full-size renderer if this session opened directly in Work.
+ if(!previous||previous.side<target.side){
+  if(largeSnapshot?.width>=target.side)drawTarget(target,largeSnapshot,largeSerial);
+  else if(snapshot.width>=target.side)drawTarget(target,snapshot,paintSerial);
+ }
+ if(!painted.has(c)||painted.get(c).side<target.side)return false;
  wrapper.setAttribute('aria-hidden','true');
  wrapper.dataset.seyveoHomeFlight='';
  wrapper.style.cssText='position:fixed;pointer-events:none;z-index:2147483000;left:'+(tx-size/2)+'px;top:'+(ty-size/2)+'px;width:'+size+'px;height:'+size+'px;transform-origin:center;will-change:transform;isolation:isolate;contain:paint;overflow:hidden;';
@@ -316,7 +322,7 @@ function syncHomeContinuity(){
  if(previous===active){
   if(!active||!normalDock)restoreDockMini(button);
   syncDockPresentation(button,mini,normalDock,active);
-  if(active&&normalDock)parkDockMini(mini);
+  if(active&&normalDock&&mini.isConnected)parkDockMini(mini);
   if(active){homeRect=rectFor(orb)||homeRect;}
   if(normalDock){if(!active)dockRect=rectFor(mini)||dockRect;if(dockOwner!==dock||!dock.style.getPropertyValue('--sv-r162-dock-ratio'))moveDock(dock,active,false);}
   return;
@@ -386,16 +392,19 @@ function drawTarget(t,source,serial){
  const {c,w,h,side,x,y}=t;
  // A flight is compositor-only: never update the pixels of the moving canvas.
  if(c===homeFlight?.c||!c.isConnected||!source?.width)return;
+ // Never enlarge a dock-sized or motion-reduced source onto a hero canvas.
+ // Retain the last sharp frame until the engine delivers native pixels.
+ if(side>=160&&Math.min(source.width,source.height)<side)return;
  const old=painted.get(c);if(old?.serial===serial&&old.w===w&&old.h===h&&old.side===side&&old.x===x&&old.y===y&&c.width===w&&c.height===h)return;
  if(c.width!==w||c.height!==h){c.width=w;c.height=h;}
  const g=qualityContext(c);if(!g)return;
- g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+ g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);g.imageSmoothingEnabled=source.width!==side||source.height!==side;g.imageSmoothingQuality='high';
  // Integer backing-pixel placement avoids a fractional second filter on rectangular targets.
  g.drawImage(source,x,y,side,side);
  c.dataset.signatureBuild='162-shared';c.dataset.signaturePainted='1';
  painted.set(c,{serial,w,h,side,x,y});
 }
-function redraw(){if(snapshot)for(const t of targets)drawTarget(t,snapshot,paintSerial);}
+function redraw(){if(snapshot)for(const t of targets){const useLarge=t.side>=160&&snapshot.width<t.side&&largeSnapshot?.width>=t.side;drawTarget(t,useLarge?largeSnapshot:snapshot,useLarge?largeSerial:paintSerial);}}
 function fail(reason){
  clearTimeout(loadTimer);loadTimer=0;ready=false;first=false;failed=true;
  frame?.remove();frame=null;engineSize=0;setMode(snapshot?'r162-recovering':'r162-error');
@@ -414,10 +423,15 @@ window.SEYVEO_SIGNATURE_FRAME=Object.freeze({
    if(snapshot.width!==n||snapshot.height!==n){snapshot.width=snapshot.height=n;}
    const g=qualityContext(snapshot);g.globalCompositeOperation='copy';g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(source,0,0,n,n);
    paintSerial++;lastInfo={...info,sourcePixels:source.width,snapshotPixels:n};
+   if(n>=160&&!info?.moving&&(!largeSnapshot||n>=largeSnapshot.width||targets.some(t=>t.side===n&&t.side>=160))){
+    if(!largeSnapshot)largeSnapshot=document.createElement('canvas');
+    if(largeSnapshot.width!==n||largeSnapshot.height!==n)largeSnapshot.width=largeSnapshot.height=n;
+    const high=qualityContext(largeSnapshot);high.globalCompositeOperation='copy';high.imageSmoothingEnabled=false;high.drawImage(source,0,0,n,n);largeSerial=paintSerial;
+   }
    // Each live surface gets at most one resampling from the engine frame.
    // The largest surface can reuse the exact-sized snapshot; smaller surfaces
    // must not be downsampled again from an already reduced snapshot.
-   for(const t of targets)drawTarget(t,(t.side===n||(source.width===n&&source.height===n))?snapshot:source,paintSerial);
+   for(const t of targets)drawTarget(t,source,paintSerial);
    if(!first){first=true;retries=0;clearTimeout(loadTimer);loadTimer=0;setMode('r162-shared');homeRoot.classList.remove('sv-home-launch-pending');}
   }catch(error){fail(error.message);}
  },
@@ -462,10 +476,10 @@ function tick(){
  // Match the largest visible surface at native CSS size, bounded by 4K
  // physical pixels; do not inflate to a 16px bucket and rescale AA output.
  const dpr=Math.max(1,window.devicePixelRatio||1);
- const size=Math.max(64,Math.min(Math.floor(4096/dpr),Math.ceil(Math.max(...targets.map(t=>t.cssSide)))));
+ const size=Math.max(64,Math.min(4096/dpr,largestPixels/dpr));
  const reference=referenceSize(size);
  ensureEngine(size,reference);
- const e=api();e?.setPresentationReference?.(reference);if(e&&suspended){suspended=false;e.suspend(false);lastState='';if(!first&&!loadTimer)loadTimer=setTimeout(()=>fail('Initial frame timeout'),35000);}
+ const e=api();e?.setPresentationReference?.(reference);e?.setPresentationPixels?.(Math.max(1,largestPixels));if(e&&suspended){suspended=false;e.suspend(false);lastState='';if(!first&&!loadTimer)loadTimer=setTimeout(()=>fail('Initial frame timeout'),35000);}
  redraw();
  // The cached frame is only a temporary resize/handoff preview. Ask for
  // a fresh native frame even if the largest surface did not change size.
