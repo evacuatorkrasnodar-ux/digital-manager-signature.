@@ -1,3 +1,24 @@
+/* Persistent status stays above Home when the transient greeting fades. */
+:root.sv-sayvi-handoff-demo #homePage .sv-sayvi-home-online{
+  position:fixed;
+  z-index:32;
+  left:50%;
+  top:calc(13px + env(safe-area-inset-top,0px));
+  transform:translateX(-50%);
+  max-width:calc(100vw - 40px);
+  white-space:nowrap;
+  pointer-events:none;
+  text-align:center;
+  font:540 12px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;
+  letter-spacing:.13em;
+  text-transform:uppercase;
+  color:var(--secondary,#41484e);
+  -webkit-font-smoothing:antialiased;
+}
+:root.sv-sayvi-handoff-demo[data-theme="light"] #homePage .sv-sayvi-home-online{color:#3d444a}
+:root.sv-sayvi-handoff-demo[data-theme="dark"] #homePage .sv-sayvi-home-online{color:#dfe6ec}
+:root.sv-sayvi-handoff-demo #homePage #stage > .message #kicker{display:none!important}
+
 /* The original 12px top caption never moves. Only a distinctly visible
    pearl-blue light travels across the actual letterforms, then ink returns. */
 :root.sv-sayvi-handoff-demo{
@@ -86,4 +107,8 @@
   animation:none!important;
   opacity:0!important;
  }
+}
+
+@media (max-width:649px) and (pointer:coarse){
+ :root.sv-sayvi-handoff-demo #homePage .sv-sayvi-home-online{font-size:13px!important}
 }
