@@ -405,7 +405,7 @@ function drawTarget(t,source,serial){
   // The actual native frame is already on the canvas. Resolve its initial
   // opacity before revealing it, so there is no shadow-only or blank flash.
   c.ownerDocument.defaultView.getComputedStyle(c).opacity;
-  if(c.dataset.seyveoSignature==='dock'){
+  if(c.dataset.seyveoSignature==='dock'&&dockPresentation?.mode==='dock'&&dockPresentation.mini===c){
    c.dataset.signatureInitialReveal='1';
    // Set a real starting opacity before the dock's normal reveal takes over.
    c.style.setProperty('opacity','0','important');
