@@ -314,3 +314,32 @@
  pointer-events:none!important;
  animation:none!important;
 }
+
+/* R162 Home: the original weather row uses its measured stage coordinate,
+   independently of the retired sphere handoff stylesheet. */
+html:root.sv-home-empty-sphere body #homePage #stage{
+ position:relative;
+}
+html:root.sv-home-empty-sphere body #homePage #stage > #svSayviHomeWeather{
+ position:absolute!important;
+ top:var(--sv-home-weather-top,auto)!important;
+ left:50%!important;
+ transform:translateX(-50%)!important;
+ margin:0!important;
+}
+html:root.sv-home-empty-sphere.sv-home-greeting-fading body #homePage #stage > .message{
+ opacity:0!important;pointer-events:none!important;
+ transition:opacity .36s ease!important;
+}
+html:root.sv-home-empty-sphere.sv-home-greeting-expired body #homePage #stage > .message{
+ opacity:0!important;visibility:hidden!important;pointer-events:none!important;
+}
+html:root.sv-home-empty-sphere.sv-home-greeting-expired:not(.sv-r162-home-flight):not(.sv-music-ambient) body #homePage #svSayviHomeWeather:not([hidden]){
+ display:inline-flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;
+}
+html:root.sv-r162-home-flight body #homePage #svSayviHomeWeather{
+ visibility:hidden!important;opacity:0!important;pointer-events:none!important;
+}
+@media(prefers-reduced-motion:reduce){
+ html:root.sv-home-greeting-fading body #homePage #stage > .message{transition:none!important}
+}
