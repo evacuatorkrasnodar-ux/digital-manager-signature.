@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SEYVEO · Signature 3D R158</title>
+<title>SEYVEO · Signature 3D R159</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f0f8f6;background:#142e33}
 body{min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#244e57 0%,#102d37 55%,#061820 100%);overflow-x:hidden}
@@ -38,7 +38,7 @@ html.signature-embed main>*:not(#stage){display:none!important}
 html.signature-embed #stage{width:100vw;height:100vh;aspect-ratio:1;min-height:0;min-width:0}
 </style>
 </head>
-<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R158</span></header>
+<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R159</span></header>
 <div id="stage" aria-label="Трёхмерная Сэйви"></div><div id="status" role="status">Загрузка 3D-движка…</div>
 <nav><button id="breath" disabled>Дыхание</button><button id="listenDemo" disabled aria-pressed="false">Слушает · тест</button><button id="thinkDemo" disabled aria-pressed="false">Думает · тест</button><button id="voiceDemo" disabled aria-pressed="false" title="Демонстрация речи Сэйви без микрофона">Говорит · тест</button><button id="musicDemo" disabled aria-pressed="false" title="Демонстрация музыкального света без аудио">Музыка · авто · тест</button><button id="rotate" disabled aria-pressed="false">Показать объём</button><button id="reset" disabled>Сброс</button><button id="quality" disabled aria-pressed="false" title="Высокое разрешение, сглаживание цветовых градиентов и диагностика SDR-вывода">4K Deep Color</button><button id="hdrCheck" aria-pressed="false">HDR · проверка</button><button id="hdrModel" disabled aria-pressed="false">HDR Сэйви · тест</button><button id="background" aria-pressed="false">Белый фон</button><button id="studioLight" disabled aria-pressed="true" title="Сравнить освещение на одной модели без изменения материала">Свет · студийный</button><button id="studioUltra" disabled aria-pressed="false" title="Сравнить более мягкое объёмное освещение и контактные тени без изменения модели">Studio Ultra</button><button id="ultraAA" disabled aria-pressed="false" title="Аналитическое сглаживание внешней окружности в покое; материал без изменений">AA · Ultra</button><button id="capturePNG" disabled title="Сохранить исходный SDR-рендер без сжатия WebP и без изменения размера">PNG · оригинал</button></nav>
 <section id="lightLab" aria-label="Лаборатория фирменного света">
@@ -530,7 +530,7 @@ try {
   opticalPassScale=.5;
   renderer.getDrawingBufferSize=function(target){
    originalBufferSize.call(renderer,target);
-   return target.multiplyScalar(opticalPassScale).floor().max(new T.Vector2(1,1));
+   return target.set(Math.max(1,Math.floor(target.x*opticalPassScale)),Math.max(1,Math.floor(target.y*opticalPassScale)));
   };
   try{renderer.render(scene,camera);}finally{renderer.getDrawingBufferSize=originalBufferSize;opticalPassScale=1;}
  }
@@ -619,6 +619,10 @@ try {
  const shells=[0,1,2].map(part=>{const mesh=new T.Mesh(build(part),part===2?lowerSilver:part===1?silver:jade);mesh.name=part?'Platinum petal '+part:'Stationary jade S';group.add(mesh);return mesh});
  function useMotionIndices(active){
   for(const mesh of shells){const g=mesh.geometry;const index=active?g.userData.motionIndex:g.userData.fullIndex;if(g.index!==index)g.setIndex(index);}
+  // The glass shader writes opaque alpha and depth. Draw the front channels
+  // before the recessed backing glass so hidden fragments can be rejected.
+  // Keep the original ordering in the reference still / HDR / export path.
+  inner.renderOrder=active?1:0;
  }
  const fullFaceTriangles=shells.reduce((sum,m)=>sum+m.geometry.userData.fullIndex.count/3,0);
  const motionFaceTriangles=shells.reduce((sum,m)=>sum+m.geometry.userData.motionIndex.count/3,0);
@@ -1254,6 +1258,30 @@ try {
  let lightScale=0.68,lightSlow=0,lightFast=0,lightQualityCheck=0,lightRecoveryAfter=0;
  let frameRequest=0,framesRendered=0,lastQualityCheck=0,nextFrameAt=0;
  const framePeriod=1000/60;
+ let gpuTimer=null,gpuQuery=null,gpuMs=0,cpuMs=0,profileFrames=0,queryAge=0;
+ function resetMotionProfile(){
+  if(gpuQuery&&!gl.isContextLost())gl.deleteQuery(gpuQuery);
+  gpuQuery=null;gpuMs=cpuMs=profileFrames=queryAge=0;
+  gpuTimer=renderer.capabilities.isWebGL2?gl.getExtension('EXT_disjoint_timer_query_webgl2'):null;
+ }
+ resetMotionProfile();
+ function profileMotionRender(){
+  // Poll sparsely and read only a completed query. No gl.finish/readPixels.
+  if(gpuQuery&&++queryAge>=8){
+   queryAge=0;
+   if(gl.getParameter(gpuTimer.GPU_DISJOINT_EXT)){gl.deleteQuery(gpuQuery);gpuQuery=null;gpuMs=0;}
+   else if(gl.getQueryParameter(gpuQuery,gl.QUERY_RESULT_AVAILABLE)){
+    const sample=gl.getQueryParameter(gpuQuery,gl.QUERY_RESULT)/1e6;
+    if(Number.isFinite(sample)&&sample>0)gpuMs=gpuMs?gpuMs*.75+sample*.25:sample;
+    gl.deleteQuery(gpuQuery);gpuQuery=null;
+   }
+  }
+  const start=performance.now();
+  let started=false;
+  if(gpuTimer&&!gpuQuery&&++profileFrames%16===0){gpuQuery=gl.createQuery();if(gpuQuery){gl.beginQuery(gpuTimer.TIME_ELAPSED_EXT,gpuQuery);queryAge=0;started=true;}}
+  try{renderMotionScene();}finally{if(started)gl.endQuery(gpuTimer.TIME_ELAPSED_EXT);}
+  const elapsed=performance.now()-start;cpuMs=cpuMs?cpuMs*.85+elapsed*.15:elapsed;
+ }
  // No animation callbacks or rendering while the icon is stationary.
  function wake(){
   if(!frameRequest&&!shaderFailed&&!contextLost&&!sharedSuspended&&!document.hidden)frameRequest=requestAnimationFrame(frame);
@@ -1901,7 +1929,7 @@ try {
  });
  renderer.domElement.addEventListener('webglcontextrestored',()=>{
   try{
-   contextLost=false;shaderFailed=false;useMotionIndices(false);releaseFastCache();hideHDRModel();hideUltraAA();
+   contextLost=false;shaderFailed=false;gpuQuery=null;resetMotionProfile();useMotionIndices(false);releaseFastCache();hideHDRModel();hideUltraAA();
    fastFailed=false;fastShown=false;lastPixels=0;last=0;lastMotionFrame=0;fps=0;
    breathStart=turnStart=-1;rotating=false;angle=pitch=manualPhase=manualBlend=0;group.rotation.set(0,0,0);
    rotateButton.setAttribute('aria-pressed','false');
@@ -1928,11 +1956,11 @@ try {
  function updateStatus(t){
   const actual=renderer.domElement.width,basePixels=fastShown&&fastCache?fastCache.basePixels:actual,modeLabel=qualityMode==='4k'?(basePixels>=3840?'4K Deep Color':'Deep Color · адаптация'):(moving?'Signature · движение':'Signature · Ultra');
   const motionLabel=moving?((geometryMoving?'движение':'свет')+' · '+(fps>0?Math.round(fps)+' FPS':'замер FPS…')):('покой · цикл остановлен'+(lastMotionFPS?' · движение '+lastMotionFPS+' FPS':''));
-  status.textContent='R158 · '+modeLabel+' · '+motionLabel+' · '+actual+' × '+renderer.domElement.height+(geometryMoving&&T.REVISION==='160'?' · оптика ½':'')+' · '+(hdrVisible?hdrNote:'SDR · буфер '+colorOutputLabel(colorBits)+' · '+fragmentPrecision+(velvetMaterials[0].dithering?' · антибандинг':'')+(hdrWanted&&moving?' · HDR после движения':hdrNote?' · '+hdrNote:'')+(aaVisible?' · AA Ultra · экран '+aaDisplayCanvas.width+'²':aaEnabled&&moving&&!fastShown?' · AA Ultra в покое':aaEnabled&&hdrWanted?' · AA Ultra только SDR':aaNote));
+  status.textContent='R159 · '+modeLabel+' · '+motionLabel+' · '+actual+' × '+renderer.domElement.height+(geometryMoving&&T.REVISION==='160'?' · оптика ½':'')+' · '+(hdrVisible?hdrNote:'SDR · буфер '+colorOutputLabel(colorBits)+' · '+fragmentPrecision+(velvetMaterials[0].dithering?' · антибандинг':'')+(hdrWanted&&moving?' · HDR после движения':hdrNote?' · '+hdrNote:'')+(aaVisible?' · AA Ultra · экран '+aaDisplayCanvas.width+'²':aaEnabled&&moving&&!fastShown?' · AA Ultra в покое':aaEnabled&&hdrWanted?' · AA Ultra только SDR':aaNote));
   if(fastShown&&fastCache)status.textContent+=' · кэш '+fastCache.basePixels+'² · свет '+fastCache.screen+'²'+(aaEnabled?' · AA Ultra · кэш':'');
   else if(fastNote)status.textContent+=fastNote;
   status.textContent+=' · '+(studioUltraEnabled?'Studio Ultra':studioEnabled?'Studio':'Исходный свет');
-  if(geometryMoving)status.textContent+=' · сетка '+Math.round(motionFaceTriangles/fullFaceTriangles*100)+'%';
+  if(geometryMoving)status.textContent+=' · сетка '+Math.round(motionFaceTriangles/fullFaceTriangles*100)+'%'+(gpuMs?' · GPU '+gpuMs.toFixed(1)+' мс':'')+(cpuMs?' · CPU '+cpuMs.toFixed(1)+' мс':'');
   lastStatus=t;
  }
  function frame(t){
@@ -1995,7 +2023,7 @@ try {
    fastShown=false;
    const didFast=useFast&&renderFastLight();
    if(!didFast){
-    if(geometryMoving)renderMotionScene();else renderer.render(scene,camera);
+    if(geometryMoving)profileMotionRender();else renderer.render(scene,camera);
     framesRendered++;
     if(shaderFailed)return;
     if(!moving&&hdrWanted&&hdrState)presentHDRModel();
