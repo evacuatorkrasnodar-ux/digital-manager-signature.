@@ -171,7 +171,7 @@ function syncDockPresentation(button,mini,normal,active){
   for(const [el,key,val,priority] of dockPresentation.saved){if(val)el.style.setProperty(key,val,priority);else el.style.removeProperty(key);}
   dockPresentation=null;
  }
- button.dataset.r162DockState=mode;
+ if(button.dataset.r162DockState!==mode)button.dataset.r162DockState=mode;
  if(mode==='native')return;
  // Route controllers can change the same inline properties after the first
  // handoff. Reconcile them on every pass without repeatedly saving overrides.
@@ -472,7 +472,7 @@ function tick(){
  const previousTargets=targets;
  targets=collect();largestPixels=Math.max(0,...targets.map(t=>t.side));
  const layoutChanged=targets.length!==previousTargets.length||targets.some(t=>!previousTargets.some(p=>p.c===t.c&&p.w===t.w&&p.h===t.h&&p.side===t.side&&p.x===t.x&&p.y===t.y));
- if(!targets.length){if(!suspended){api()?.suspend(true);suspended=true;}schedule(600);return;}
+ if(!targets.length){if(!suspended){api()?.suspend(true);suspended=true;}clearTimeout(loadTimer);loadTimer=0;schedule(600);return;}
  // Match the largest visible surface at native CSS size, bounded by 4K
  // physical pixels; do not inflate to a 16px bucket and rescale AA output.
  const dpr=Math.max(1,window.devicePixelRatio||1);
@@ -494,7 +494,7 @@ function tick(){
  schedule(packet.state==='idle'&&ready?450:100);
 }
 function wake(){clearTimeout(timer);timer=0;if(!queued&&!document.hidden)queued=requestAnimationFrame(()=>{queued=0;tick()});}
-function sleep(){if(dockMotion)cancelAnimationFrame(dockMotion);dockMotion=null;if(dockOwner)setDockProgress(dockOwner,homeMode ? .75 : 1);if(homeFlight)finishHomeFlight(homeFlight,false);clearTimeout(timer);timer=0;if(queued)cancelAnimationFrame(queued);queued=0;api()?.suspend(true);suspended=true;}
+function sleep(){clearTimeout(loadTimer);loadTimer=0;if(dockMotion)cancelAnimationFrame(dockMotion);dockMotion=null;if(dockOwner)setDockProgress(dockOwner,homeMode ? .75 : 1);if(homeFlight)finishHomeFlight(homeFlight,false);clearTimeout(timer);timer=0;if(queued)cancelAnimationFrame(queued);queued=0;api()?.suspend(true);suspended=true;}
 function pulse(){const now=performance.now();if(now-lastPulse>15000||!lastPulse)pulseUntil=now+1800;wake();}
 window.SEYVEO_SIGNATURE=Object.freeze({presence,pulse,wake,mount,paint:()=>false,paintLab:()=>true,hdrPaint:noop,qualityContext,attachChat,detachChat,chatPresence,getGraphicsInfo:()=>({mode:'r162-shared',ready,first,failed,scenes:frame?1:0,surfaces:targets.map(t=>t.c.dataset.seyveoSignature||'lab-hero'),fps:Number(lastInfo?.fps)||0,info:lastInfo})});
 for(const event of ['seyveo:music-state','seyveo:music-view','seyveo:route-changed','seyveo:assistant-presence'])document.addEventListener(event,wake);
