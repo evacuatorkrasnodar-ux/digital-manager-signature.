@@ -138,6 +138,16 @@ function sayviPageHeaders(req){
     req.headers['sec-fetch-site']!=='same-origin'||req.headers['sec-fetch-dest']!=='iframe'||req.headers['sec-fetch-mode']!=='navigate')return HEADERS;
  return {...HEADERS,'x-frame-options':'SAMEORIGIN','content-security-policy':HEADERS['content-security-policy'].replace("frame-ancestors 'none'","frame-ancestors 'self'")};
 }
+// The approved R162 engine is a dedicated document. Allow its pinned Three.js
+// module only here; never weaken the application, chat or private API CSP.
+function signaturePageHeaders(req){
+ const url=new URL(req.url||'/',ORIGIN);
+ const embedded=req.method==='GET'&&url.pathname==='/seyveo-3d-test.html'&&url.searchParams.get('embed')==='signature'&&
+  req.headers['sec-fetch-site']==='same-origin'&&req.headers['sec-fetch-dest']==='iframe'&&req.headers['sec-fetch-mode']==='navigate';
+ let policy=HEADERS['content-security-policy'].replace("script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com;","script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js;");
+ if(embedded)policy=policy.replace("frame-ancestors 'none'","frame-ancestors 'self'");
+ return {...HEADERS,'x-frame-options':embedded?'SAMEORIGIN':'DENY','content-security-policy':policy};
+}
 const ANCHOR="const answer=getDemoAnswer(q);\n// Keep one focused composer. Blur/close/reopen/refocus made Safari bounce\n// the keyboard and shifted both the conversation and floating input.\nquestion.value='';syncComposer();\nshowWrittenReply(q,answer);";
 const LOCAL_VOICE_UI="// Use the existing voice control only. Never inject duplicate microphones into Feather Chat.\nwindow.SEYVEO_LOCAL_VOICE_BRIDGE=phrase=>{\n if(window.SEYVEO_LOCAL_PENDING){setHint('SEYVEO ещё отвечает.');return true}\n if(composerMode==='notes')setComposerMode('ask');\n if(composer.hidden)openComposer();\n question.value=phrase;syncComposer();\n window.SEYVEO_LOCAL_VOICE_NEXT=true;\n composer.requestSubmit();\n return true;\n};";
 const INTELLIGENCE_UI="// Local Home only: reveal all planned skills, with honest connection status.\nconst catalogRequest=/^(?:сэй[\\s,]*|сэйви[\\s,]*)?(?:покажи|расскажи|какие у тебя)\\s+(?:возможности|навыки|способности)\\??$/iu.test(q.trim());\nif(composerMode==='ask'&&catalogRequest){\n if(window.SEYVEO_LOCAL_PENDING){composerMessage('SEYVEO ещё отвечает.');return}\n window.SEYVEO_LOCAL_PENDING=true;\n window.SEYVEO_LOCAL_CHAT_ACTIVE=true;clearTimeout(composerIdle);\n question.value='';syncComposer();\n const panel=$('orbInlineReplyText');\n $('orbInlineReply').hidden=false;$('stage').classList.add('has-inline-reply');\n panel.textContent='Показываю устройство интеллекта SEYVEO…';\n fetch('/api/seyveo-intelligence-catalog',{credentials:'same-origin'})\n  .then(async response=>{\n   if(!response.ok)throw Error('Не удалось загрузить возможности.');\n   const catalog=await response.json();\n   const state={'blueprint':'запланировано','prototype':'прототип','server-adapter':'серверная основа'};\n   const lines=catalog.capabilities.map(item=>'• '+item.title+' — '+(state[item.readiness]||'план')+'. '+item.description);\n   const answer='SEYVEO · возможности SEYVEO\\n\\n'+lines.join('\\n')+\n     '\\n\\nВажно: этот список — устройство будущего управляющего, а не уже доступные функции. Ничего не подключается и не выполняется автоматически.';\n   panel.textContent=answer;panel.scrollTop=0;\n   window.SEYVEO_CHAT_HISTORY?.add({question:q,answer});\n  }).catch(error=>{panel.textContent=String(error?.message||'Ошибка просмотра.')})\n  .finally(()=>{window.SEYVEO_LOCAL_PENDING=false});\n return;\n}";
@@ -777,6 +787,18 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
     res.writeHead(200,{...mapHomeHeaders(),'content-type':'text/html; charset=utf-8'});
     res.end(html);
    }catch{send(res,404,{error:'Диагностика карты не найдена.'})}
+   return;
+  }
+  // Serve only the explicit approved graphics engine document; no general HTML file access.
+  if(req.method==='GET'&&path==='/seyveo-3d-test.html'){
+   try{
+    const html=await readFile(resolve(ROOT,'seyveo-3d-test.html'),'utf8');
+    res.writeHead(200,{...signaturePageHeaders(req),'content-type':'text/html; charset=utf-8'});
+    res.end(html);
+   }catch(error){
+    console.error('[SEYVEO Signature] Could not serve R162:',error?.message||error);
+    send(res,404,{error:'Графический движок Сэйви не найден.'});
+   }
    return;
   }
   // Explicitly serve the new blank Sayvi page, without exposing other root files.
