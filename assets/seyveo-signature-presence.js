@@ -1,6 +1,7 @@
-/* SEYVEO Signature V310 — broad material-matched jade sidewall, locked front faces. */
+/* SEYVEO Signature V311 — one visual owner; legacy renderer retained temporarily as fallback. */
 (()=>{
 'use strict';
+if(window.SEYVEO_SIGNATURE)return;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 let signatureBassLight=0,signatureBreathLight=0,signatureFlowPhase=0,signatureFlowLevel=0,signatureVoiceLevel=0,signatureAmber=0,signatureRed=0;
 const signatureOriginal=new Image();
@@ -246,13 +247,6 @@ function signatureExtendParts(input,size,mesh){
   g.putImageData(img,0,0);textures.push(c);
  }
  return textures;
-}
-function signaturePaintVectorMaterial(x,part=-1){
- if(!signatureMaterialMasks||!signatureMaterialTexture)return false;
- x.save();
- x.clip(part<0?signatureMaterialMasks.all:signatureMaterialMasks.masks[part],'evenodd');
- x.drawImage(signatureMaterialTexture,200,215);
- x.restore();return true;
 }
 // V276: restore the inward-growing seams with the original outer rim and jade S locked.
 // V281: separate complete platinum wings from the stationary jade core.
@@ -916,8 +910,8 @@ function qualityContext(canvas){
  return canvas.getContext('2d',{alpha:true});
 }
 let renderCost=0,frameInterval=1000/60,lastTick=-Infinity;
-const pulse=()=>{const t=performance.now();if(breathStart<0||t-breathStart>=5600){breathStart=t;nextBreath=t+60000}dirty=true};
-function presence(p){if(p==='listening'||p==='speaking'||p==='thinking'){voicePhase=p;voiceUntil=performance.now()+72000;pulse()}else if(p==='end'||p==='stop'||p==='listening-end'){voicePhase='';voiceUntil=0;dirty=true}else if(p==='ack'||p==='text')pulse()}
+const pulse=()=>{const t=performance.now();if(breathStart<0||t-breathStart>=5600){breathStart=t;nextBreath=t+60000}dirty=true;scheduleFrame()};
+function presence(p){if(p==='listening'||p==='speaking'||p==='thinking'){voicePhase=p;voiceUntil=performance.now()+72000;pulse()}else if(p==='end'||p==='stop'||p==='listening-end'){voicePhase='';voiceUntil=0;dirty=true}else if(p==='ack'||p==='text')pulse();scheduleFrame();}
 document.addEventListener('seyveo:assistant-presence',e=>presence(e.detail?.phase));
  // R145: opt-in, same-origin live test link. Only normalized levels and
  // existing presence states leave this tab; never audio, transcripts or text.
@@ -962,7 +956,9 @@ document.addEventListener('seyveo:assistant-presence',e=>presence(e.detail?.phas
 
 function visible(el){if(!el.isConnected||!el.getClientRects().length)return false;const b=el.getBoundingClientRect();return b.width>0&&b.height>0&&b.bottom>0&&b.right>0&&b.top<innerHeight&&b.left<innerWidth&&getComputedStyle(el).visibility!=='hidden'}
 function mount(parent,kind){
- if(!parent||parent.querySelector(':scope > canvas[data-seyveo-signature]'))return;
+ if(!parent)return;
+ const existing=[...parent.children].filter(n=>n.matches?.('canvas[data-seyveo-signature]'));
+ if(existing.length){for(const duplicate of existing.slice(1))duplicate.remove();return;}
  const c=document.createElement('canvas');c.dataset.seyveoSignature=kind;c.setAttribute('aria-hidden','true');c.width=c.height=kind==='dock'||kind==='chat'||kind==='lab-mini'?128:512;
  if(kind==='lab-mini'){c.style.cssText='display:block;width:100%;height:100%;position:absolute;inset:0;pointer-events:none';parent.style.setProperty('background','transparent','important');parent.style.setProperty('border','0','important');parent.style.setProperty('box-shadow','none','important');parent.dataset.signatureMounted='1';const root=parent.getRootNode();if(!root.querySelector('style[data-signature-mini]')){const style=document.createElement('style');style.dataset.signatureMini='1';style.textContent='.sv-live-orb[data-signature-mounted]::before,.sv-live-orb[data-signature-mounted]::after{content:none!important;display:none!important}';root.append(style)}}
  parent.append(c);dirty=true;
@@ -979,9 +975,8 @@ function mountAll(){
 }
 function tick(t){
  frame=0;if(document.hidden)return;
- frame=requestAnimationFrame(tick);
  if(hdrViews.size)syncHDRVisibility();
- if(t-lastTick<frameInterval-.5)return;
+ if(t-lastTick<frameInterval-.5){scheduleFrame();return;}
  lastTick=t;const dt=last?Math.min(100,t-last):33;last=t;
  const audio=document.getElementById('sayviMusicAudio'),state=window.SEYVEO_MUSIC?.state?.();
  const playing=!!(state?.playing||(audio&&!audio.paused&&!audio.ended&&!audio.error)),source=audio?.currentSrc||audio?.getAttribute('src')||'';
@@ -997,15 +992,15 @@ function tick(t){
  if(breathStart>=0&&t-breathStart>=5600){breathStart=-1;dirty=true}
  const dialog=document.getElementById('svSoundLabDialog'),lab=dialog?.querySelector('#svSoundLabFrame')?.shadowRoot;
  const targets=[...document.querySelectorAll('canvas[data-seyveo-signature]'),...(lab?.querySelectorAll('canvas[data-seyveo-signature]')||[])].filter(el=>visible(el)&&(!dialog?.open||el.getRootNode()===lab));
- if(!targets.length)return;
+ if(!targets.length){scheduleIdle();return;}
  const active=!reduce.matches&&(flow>.005||voice>.005||breathStart>=0);
  // Render each visible canvas directly at its measured physical pixel footprint.
  // clientWidth rounds to integer layout pixels and ignores ancestor scale.
  const dpr=Math.max(1,window.devicePixelRatio||1);
  const sizes=targets.map(c=>{const box=c.getBoundingClientRect(),big=['home','player','music-home'].includes(c.dataset.seyveoSignature);return Math.max(48,Math.min(big?4096:256,Math.ceil(Math.max(box.width,box.height)*dpr)))});
  const resized=targets.some((c,i)=>c.width!==sizes[i]||c.height!==sizes[i]);
- if(!active&&!dirty&&!resized&&targets.every(c=>c.dataset.signaturePainted))return;
- if(!signatureOriginal.complete||!signatureOriginal.naturalWidth)return;
+ if(!active&&!dirty&&!resized&&targets.every(c=>c.dataset.signaturePainted)){scheduleIdle();return;}
+ if(!signatureOriginal.complete||!signatureOriginal.naturalWidth){scheduleIdle();return;}
  const begin=performance.now();
  const scene={bass,breath,flow,flowPhase:phase,voice,phase:t/1000,reduced:reduce.matches};
  for(let i=0;i<targets.length;i++){
@@ -1013,18 +1008,26 @@ function tick(t){
   const ctx=qualityContext(c);if(!ctx)continue;
   ctx.clearRect(0,0,size,size);
   if(!paint(ctx,size/2,size/2,size*252/512,scene))continue;
-  c.dataset.signaturePainted='1';c.dataset.signaturePixelSize=String(size);c.dataset.signatureBuild='310';
+  c.dataset.signaturePainted='1';c.dataset.signaturePixelSize=String(size);c.dataset.signatureBuild='311';
   if(['home','player'].includes(c.dataset.seyveoSignature))hdrPaint(c);
  }
  const cost=performance.now()-begin;renderCost=renderCost?renderCost*.9+cost*.1:cost;
  frameInterval=renderCost>16?1000/30:renderCost<9?1000/60:frameInterval;
  dirty=false;lastPaint=t;
+ if(active)scheduleFrame();else scheduleIdle();
 }
-function wake(){dirty=true;mountAll();if(!document.hidden&&!frame)frame=requestAnimationFrame(tick)}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0}else wake()});
+// Stop the animation loop at rest. A low-frequency safety check covers
+// layout changes and external audio state that do not emit an event.
+let idleTimer=0;
+function scheduleFrame(){clearTimeout(idleTimer);idleTimer=0;if(!document.hidden&&!frame)frame=requestAnimationFrame(tick);}
+function scheduleIdle(){if(!document.hidden&&!idleTimer){last=0;idleTimer=setTimeout(()=>{idleTimer=0;scheduleFrame()},1000);}}
+function sleep(){clearTimeout(idleTimer);idleTimer=0;cancelAnimationFrame(frame);frame=0;last=0;}
+function wake(){dirty=true;mountAll();scheduleFrame();}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)sleep();else wake()});
+for(const event of ['play','playing','pause','ended','emptied','error'])document.addEventListener(event,e=>{if(e.target?.id==='sayviMusicAudio')wake()},true);
 for(const event of ['seyveo:music-state','seyveo:music-view','seyveo:route-changed','seyveo:assistant-presence'])document.addEventListener(event,wake);
 window.addEventListener('hashchange',wake);window.addEventListener('pageshow',wake);window.addEventListener('resize',wake,{passive:true});
-window.addEventListener('pagehide',()=>{cancelAnimationFrame(frame);frame=0;hideHDR()});
+window.addEventListener('pagehide',()=>{sleep();hideHDR()});
 signatureOriginal.addEventListener('load',wake);
 let queued=false;new MutationObserver(records=>{if(queued||!records.some(r=>r.type==='childList'&&[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches?.('#assistantButton,#svSoundLabFrame,.sv-live-orb')||n.querySelector?.('#assistantButton,#svSoundLabFrame,.sv-live-orb')))))return;queued=true;requestAnimationFrame(()=>{queued=false;wake()})}).observe(document.documentElement,{childList:true,subtree:true});
 window.SEYVEO_SIGNATURE=Object.freeze({paint,pulse,presence,mount,wake,qualityContext,hdrPaint});
