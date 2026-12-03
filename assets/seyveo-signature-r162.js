@@ -479,6 +479,7 @@ function tick(){
  const size=Math.max(64,Math.min(4096/dpr,largestPixels/dpr));
  const reference=referenceSize(size);
  ensureEngine(size,reference);
+ if(frame&&!first&&!loadTimer)loadTimer=setTimeout(()=>fail('Initial frame timeout'),35000);
  const e=api();e?.setPresentationReference?.(reference);e?.setPresentationPixels?.(Math.max(1,largestPixels));if(e&&suspended){suspended=false;e.suspend(false);lastState='';if(!first&&!loadTimer)loadTimer=setTimeout(()=>fail('Initial frame timeout'),35000);}
  redraw();
  // The cached frame is only a temporary resize/handoff preview. Ask for
