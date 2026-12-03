@@ -64,13 +64,24 @@
  let greetingPositionFrame=0;
  function positionGreeting(){
   greetingPositionFrame=0;
-  if(home.hidden||!document.documentElement.classList.contains('sv-home-empty-sphere')||
-    document.documentElement.classList.contains('sv-home-greeting-expired'))return;
+  const flags=document.documentElement.classList;
+  if(home.hidden||!flags.contains('sv-home-empty-sphere')){
+   flags.remove('sv-r162-greeting-rest');return;
+  }
   const orb=document.getElementById('orb')?.getBoundingClientRect();
   const box=message.getBoundingClientRect();
-  if(!orb?.height||!box.height)return;
+  if(!orb?.height||!box.height){flags.remove('sv-r162-greeting-rest');return;}
+  const weather=document.getElementById('svSayviHomeWeather');
+  const weatherBox=weather&&!weather.hidden?weather.getBoundingClientRect():null;
+  const lowerEdge=orb.bottom-Math.min(45,orb.height*.135);
+  const minTop=lowerEdge+16;
+  const maxTop=weatherBox?.height?weatherBox.top-10-box.height:Infinity;
+  const fits=maxTop>=minTop;
+  const quiet=line.hidden||line.dataset.svSpace==='no-room';
+  flags.toggle('sv-r162-greeting-rest',fits&&quiet&&!voicePhase);
+  const top=fits&&Number.isFinite(maxTop)?(minTop+maxTop)/2:minTop;
   const current=parseFloat(message.style.getPropertyValue('--sv-r162-greeting-shift'))||0;
-  const next=Math.round(current+orb.bottom+19-box.top);
+  const next=Math.round(current+top-box.top);
   if(next!==current)message.style.setProperty('--sv-r162-greeting-shift',next+'px');
  }
  function queueGreetingPosition(){
@@ -84,6 +95,8 @@
  window.visualViewport?.addEventListener('resize',queueGreetingPosition);
  window.addEventListener('seyveo:home-sayvi-arrived',queueGreetingPosition);
  window.addEventListener('seyveo:route-changed',queueGreetingPosition);
+ window.addEventListener('seyveo:home-weather-position',queueGreetingPosition);
+ window.addEventListener('seyveo:home-greeting-finished',queueGreetingPosition);
  queueGreetingPosition();
  // Position short thoughts relative to Sayvi's painted globe, not other text.
  function positionThought(){
@@ -330,6 +343,7 @@
 
  function update(){
   requestAnimationFrame(positionThought);
+  queueGreetingPosition();
   const visible=ready&&homeVisible();
   const replyVisible=visible&&!!miniReply&&canDisplayReply();
   const idleVisible=!replyVisible&&visible&&!!idleHint&&quietHome();
