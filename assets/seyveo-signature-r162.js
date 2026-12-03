@@ -3,7 +3,7 @@
 if(window.SEYVEO_SIGNATURE)return;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 let voicePhase='',voiceUntil=0;
-function presence(p){if(['listening','thinking','speaking'].includes(p)){voicePhase=p;voiceUntil=performance.now()+72000;}else if(['end','stop','listening-end'].includes(p)){voicePhase='';voiceUntil=0;}wake();}
+function presence(p){if(['listening','thinking','speaking'].includes(p)){voicePhase=p;voiceUntil=performance.now()+72000;}else if(['end','stop','listening-end'].includes(p)){voicePhase='';voiceUntil=0;}else if(p==='ack'||p==='text')pulse();wake();}
 
 const noop=()=>{};
 const ownScript=document.currentScript;
@@ -79,7 +79,7 @@ document.addEventListener('seyveo:assistant-presence',e=>presence(e.detail?.phas
  })();
 let frame=null,ready=false,first=false,failed=false,retries=0,loadTimer=0,timer=0,queued=0,engineSize=0;
 let snapshot=null,targets=[],lastInfo=null,lastSample=0,chatCanvas=null,chatPhase='',chatUntil=0;
-let lastState='',suspended=false,largestPixels=0,paintSerial=0;
+let lastState='',suspended=false,largestPixels=0,paintSerial=0,pulseUntil=0,lastPulse=0;
 const painted=new WeakMap(),bands=new Float32Array(8);
 const setMode=m=>{document.documentElement.dataset.signatureEngine=m;};
 const api=()=>{try{return frame?.contentWindow?.SEYVEO_SIGNATURE_ENGINE||null}catch{return null}};
@@ -90,7 +90,7 @@ function attachChat(c){
 }
 function detachChat(c){if(c!==chatCanvas)return;chatCanvas=null;chatPhase='';chatUntil=0;wake();}
 function chatPresence(c,p){if(c!==chatCanvas)return;
- if(['listening','thinking','speaking'].includes(p)){chatPhase=p;chatUntil=performance.now()+72000;}else if(['end','stop','listening-end'].includes(p)){chatPhase='';chatUntil=0;}
+ if(['listening','thinking','speaking'].includes(p)){chatPhase=p;chatUntil=performance.now()+72000;}else if(['end','stop','listening-end'].includes(p)){chatPhase='';chatUntil=0;}else if(p==='ack'||p==='text')pulse();
  wake();
 }
 function visible(el){
@@ -150,7 +150,7 @@ function fail(reason){
  if(retries<2){retries++;setTimeout(()=>{failed=false;wake()},1800);}
 }
 window.SEYVEO_SIGNATURE_FRAME=Object.freeze({
- ready(w){if(w!==frame?.contentWindow)return;ready=true;setMode('r162-ready');wake();},
+ ready(w){if(w!==frame?.contentWindow)return;ready=true;setMode('r162-ready');if(suspended){api()?.suspend(true);clearTimeout(loadTimer);loadTimer=0;}wake();},
  present(w,source,info){
   if(w!==frame?.contentWindow||!source?.width||document.hidden||suspended)return;
   try{
@@ -194,7 +194,7 @@ function tick(){
  if(!targets.length){if(!suspended){api()?.suspend(true);suspended=true;}schedule(600);return;}
  const size=Math.max(64,Math.min(1280,Math.ceil(Math.max(...targets.map(t=>t.cssSide))/16)*16));
  ensureEngine(size);
- const e=api();if(e&&suspended){suspended=false;e.suspend(false);lastState='';}
+ const e=api();if(e&&suspended){suspended=false;e.suspend(false);lastState='';if(!first&&!loadTimer)loadTimer=setTimeout(()=>fail('Initial frame timeout'),35000);}
  redraw();
  const packet=sample(),now=performance.now();
  if(e&&(packet.state!==lastState||now-lastSample>=100)){
@@ -202,11 +202,12 @@ function tick(){
   else e.setActivity(packet);
   lastState=packet.state;lastSample=now;
  }
+ if(e&&pulseUntil>now&&packet.state==='idle'&&e.pulse?.()){pulseUntil=0;lastPulse=now;}
  schedule(packet.state==='idle'&&ready?450:100);
 }
 function wake(){clearTimeout(timer);timer=0;if(!queued&&!document.hidden)queued=requestAnimationFrame(()=>{queued=0;tick()});}
 function sleep(){clearTimeout(timer);timer=0;if(queued)cancelAnimationFrame(queued);queued=0;api()?.suspend(true);suspended=true;}
-function pulse(){wake();}
+function pulse(){const now=performance.now();if(now-lastPulse>15000||!lastPulse)pulseUntil=now+1800;wake();}
 window.SEYVEO_SIGNATURE=Object.freeze({presence,pulse,wake,mount,paint:()=>false,paintLab:()=>true,hdrPaint:noop,qualityContext,attachChat,detachChat,chatPresence,getGraphicsInfo:()=>({mode:'r162-shared',ready,first,failed,scenes:frame?1:0,surfaces:targets.map(t=>t.c.dataset.seyveoSignature||'lab-hero'),fps:Number(lastInfo?.fps)||0,info:lastInfo})});
 for(const event of ['seyveo:music-state','seyveo:music-view','seyveo:route-changed','seyveo:assistant-presence'])document.addEventListener(event,wake);
 for(const event of ['play','playing','pause','ended','emptied','error'])document.addEventListener(event,e=>{if(e.target?.id==='sayviMusicAudio')wake()},true);
