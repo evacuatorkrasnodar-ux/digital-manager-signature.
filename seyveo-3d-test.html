@@ -741,7 +741,7 @@ try {
    // not on the surface or the polished solid lips. Taper at both tips.
    float svFrostCore=clamp(svFrostV,0.0,1.0);
    float svFrostLight=0.30+0.45*svScatterBroad+0.25*svScatterLow;
-   totalEmissiveRadiance+=vec3(.050,.110,.098)*svFrostCore*svFrostLight*1.10;
+   totalEmissiveRadiance+=vec3(.050,.145,.132)*svFrostCore*svFrostLight*1.65;
    // R150: activity is added after optical transmission/contact shading,
    // so the visible light is not swallowed by the frosted material.
   `);
@@ -756,6 +756,8 @@ try {
    // is broad inside the glass, fades to zero at the lips and stays off
    // the solid S, outer silhouette and backing sphere.
    // Identical idle shading: every live term is exactly zero in these pixels.
+   // Quiet internal light remains visible in the actual glass at rest.
+   outgoingLight+=vec3(.018,.068,.060)*pow(clamp(svFrostV,0.0,1.0),1.25);
    if(svFrostV>0.0 && max(max(svLiveVoice,svLiveMusic),svLivePeak)>0.0){
    float svLiveMask=pow(clamp(svFrostV,0.0,1.0),0.55);
    // A finite traveling head and a longer fading tail. Actual centerline
@@ -772,8 +774,8 @@ try {
    float svRed=smoothstep(0.76,0.96,svLivePeak);
    vec3 svPeakColor=mix(vec3(1.25,0.20,0.010),vec3(1.35,0.018,0.012),svRed);
    vec3 svVoiceColor=svLiveTint;
-   vec3 svMusicColor=svLiveTint*vec3(.62,.64,.59);
-   vec3 svCool=svVoiceColor*svLiveVoice+svMusicColor*svLiveMusic*(1.0-svWarm);
+   vec3 svMusicColor=svLiveTint*vec3(.90,1.05,.95);
+   vec3 svCool=1.55*(svVoiceColor*svLiveVoice+svMusicColor*svLiveMusic*(1.0-svWarm));
    // Keep most glass at its approved idle appearance. Only the traveling
    // ribbon receives strong light; warmer peaks blend into a saturated
    // color rather than bleaching to pastel under the tone mapper.
@@ -843,7 +845,7 @@ try {
     float boundary=optical*optical*(3.0-2.0*optical);
     float mask=sqrt(boundary);
     float energy=max(svLiveVoice,svLiveMusic*0.72);
-    outgoingLight+=mask*(svCool*field+svLivePearl*energy*(shine+dust))*(1.0-svWarm);
+    outgoingLight+=mask*(svCool*(0.075+field*1.20)+svLivePearl*energy*(shine+dust)*1.12)*(1.0-svWarm);
     outgoingLight=mix(outgoingLight,svPeakColor,clamp(mask*svWarm*(field+shine*0.25+dust*0.35)*0.92,0.0,1.0));
    }
    }
@@ -851,7 +853,7 @@ try {
    // Internal optical transmission must not expose the CSS page behind the sphere.
    gl_FragColor.a=1.0;`);
  };
- glass.customProgramCacheKey=()=> 'signature-r162-stable-optical-footprint';
+ glass.customProgramCacheKey=()=> 'signature-r162-visible-inner-light-v344';
  // Cosmic Velvet: independent broad pearl lobes, soft jade pigment.
  // Object-space diffuse shading follows the curved moving material.
  // No metallic reflection, noise texture, external halo or new geometry.
@@ -1159,7 +1161,7 @@ try {
    updateMusicAuto(t,dt,target,entering);
    // Calm optical presence: musical energy controls the character of
    // the stream, not beat-by-beat brightness or flashing colors.
-   const body=Math.pow(clamp(target[1],0,1),.68);
+   const body=Math.pow(Math.max(.23,clamp(target[1],0,1)),.68);
    const bass=clamp(target[2],0,1);
    musicBody+=(body-musicBody)*(1-Math.exp(-dt/(body>musicBody?1100:1800)));
    // Only sustained high bass gently warms the glass. Brief peaks do not
@@ -1745,8 +1747,8 @@ try {
    float svRed=smoothstep(0.76,0.96,svLivePeak);
    vec3 svPeakColor=mix(vec3(1.25,0.20,0.010),vec3(1.35,0.018,0.012),svRed);
    vec3 svVoiceColor=svLiveTint;
-   vec3 svMusicColor=svLiveTint*vec3(.62,.64,.59);
-   vec3 svCool=svVoiceColor*svLiveVoice+svMusicColor*svLiveMusic*(1.0-svWarm);
+   vec3 svMusicColor=svLiveTint*vec3(.90,1.05,.95);
+   vec3 svCool=1.55*(svVoiceColor*svLiveVoice+svMusicColor*svLiveMusic*(1.0-svWarm));
    // Keep most glass at its approved idle appearance. Only the traveling
    // ribbon receives strong light; warmer peaks blend into a saturated
    // color rather than bleaching to pastel under the tone mapper.
@@ -1816,7 +1818,7 @@ try {
     float boundary=optical*optical*(3.0-2.0*optical);
     float mask=sqrt(boundary);
     float energy=max(svLiveVoice,svLiveMusic*0.72);
-    outgoingLight+=mask*(svCool*field+svLivePearl*energy*(shine+dust))*(1.0-svWarm);
+    outgoingLight+=mask*(svCool*(0.075+field*1.20)+svLivePearl*energy*(shine+dust)*1.12)*(1.0-svWarm);
     outgoingLight=mix(outgoingLight,svPeakColor,clamp(mask*svWarm*(field+shine*0.25+dust*0.35)*0.92,0.0,1.0));
    }
 
