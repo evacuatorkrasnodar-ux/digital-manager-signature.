@@ -544,26 +544,27 @@
   const profileInviteKey='seyveo.my-broadcast.profile-invite-shown.v1';
   if(missing&&read(profileInviteKey)!=='1'){
    write(profileInviteKey,'1');
-   return {text:'Расскажи немного о себе — так я смогу помогать точнее.',
-    action:{kind:'profile',label:'Мои анкеты',icon:''}};
+   return {text:'Что тебе интересно? Буду учитывать это в общении.',
+    action:{kind:'profile',label:'О себе',icon:''}};
   }
   const life=Array.isArray(person.lifeInterests)?person.lifeInterests:[];
   const needs=Array.isArray(person.assistanceNeeds)?person.assistanceNeeds:[];
   const personalAction=life.includes('music')?
-   {text:'🎵 Ты рассказывал, что тебе нравится музыка. Заглянем в SEYVEO SOUND?',
-    action:{kind:'music',label:'Открыть музыку',icon:'🎵'}}:
+   {text:'Хочешь послушать музыку?',
+    action:{kind:'music',label:'Музыка',icon:'🎵'}}:
    life.includes('art')?
-    {text:'✏️ Помню, тебе интересно творчество. Хочешь немного порисовать?',
+    {text:'Хочешь немного порисовать?',
      action:{kind:'drawing',label:'Порисовать',icon:'✏️'}}:
    needs.includes('plans')?
-    {text:'✨ Ты просил помогать с планами. Посмотрим, что на сегодня?',
+    {text:'Посмотрим, какие планы на сегодня?',
      action:{kind:'tasks',label:'Мои дела',icon:'✓'}}:null;
   const topics=prefs.topics;
   const favorite=topics.find(topic=>topic!=='news'&&topic!=='music');
+  const topicInvites={animals:'Хочешь узнать что-нибудь интересное о мире животных?',humor:'Хочешь услышать что-нибудь смешное?',science:'Хочешь узнать что-нибудь новое о науке?',facts:'Рассказать тебе интересный факт?',history:'Хочешь услышать историю из прошлого?',quotes:'Поделиться интересной мыслью?',business:'Хочешь обсудить полезную идею для бизнеса?',sport:'Хочешь узнать что-нибудь интересное о спорте?'};
   const choices=[
    personalAction,
-   {text:'Хочешь небольшое утреннее шоу с рассказами и музыкой?',action:{kind:'broadcast-preferences',label:'Настроить моё утро',icon:'☀️'}},
-   favorite?{text:`✨ Я могу рассказывать о том, что тебе интересно, например: ${labelFor(favorite).toLowerCase()}.`,action:{kind:'broadcast',label:'Послушать',icon:'✨'}}:null
+   {text:'Начнём утро с любимых тем?',action:{kind:'broadcast-preferences',label:'Моё утро',icon:'☀️'}},
+   favorite?{text:topicInvites[favorite]||'Хочешь узнать что-нибудь интересное?',action:{kind:'broadcast',label:'Послушать',icon:'✨'}}:null
   ].filter(Boolean);
   const next=Number(read('seyveo.my-broadcast.hint-index.v1')||0);
   write('seyveo.my-broadcast.hint-index.v1',String((next+1)%choices.length));
