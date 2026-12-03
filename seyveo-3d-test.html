@@ -66,6 +66,9 @@ html.signature-embed #stage{width:100vw;height:100vh;aspect-ratio:1;min-height:0
 const status=document.querySelector('#status'),stage=document.querySelector('#stage');
 const sharedEmbed=window.parent!==window&&new URLSearchParams(location.search).get('embed')==='signature';
 let sharedSuspended=false;
+// Embedded surfaces keep the standalone reference density for still 3D.
+// This is a presentation setting only; standalone R162 remains unchanged.
+let sharedReferenceCSS=sharedEmbed?Math.max(0,Math.min(4096,Number(new URLSearchParams(location.search).get('reference'))||0)):0;
 if(sharedEmbed)document.documentElement.classList.add('signature-embed');
 function sharedNotify(type,...args){if(!sharedEmbed)return;try{if(parent.location.origin===location.origin)parent.SEYVEO_SIGNATURE_FRAME?.[type]?.(window,...args);}catch{}}
 
@@ -1360,8 +1363,9 @@ try {
   // Limit framebuffer allocation on mobile; retain explicit 4K on desktop.
   const max=Math.min(limit,mode==='4k'?(isMoving?(isMobile?2048:3072):(isMobile?3072:4096)):(isMoving?(isMobile?2048:3072):(isMobile?3072:4096)));
   const density=Math.max(3,1.5*dpr);
+  const referenceSize=sharedEmbed&&!isMoving?Math.max(size,sharedReferenceCSS):size;
   const motionCap=Math.min(max,isMobile?1536:1920);
-  const preferred=isMoving?Math.min(motionCap,Math.ceil(size*dpr*1.35)):mode==='4k'?max:Math.min(max,size*density);
+  const preferred=isMoving?Math.min(motionCap,Math.ceil(size*dpr*1.35)):mode==='4k'?max:Math.min(max,referenceSize*density);
   // Protect actual display pixels during motion rather than render a blurry undersample.
   const minimum=Math.min(preferred,Math.max(1,size*.85,isMoving?size*dpr:0));
   return Math.max(1,Math.floor(Math.min(max,Math.max(minimum,preferred*qualityScale))));
@@ -1838,7 +1842,8 @@ try {
   // The light cache is displayed at native screen density in either mode.
   // Keep the same supersampled source when Deep Color is toggled; full
   // 4K rendering is still available at rest and for PNG export.
-  const basePixels=Math.min(gpuLimit,qualityPixels(size,dpr,mobile,gpuLimit,'auto',1,false),screen*2);
+  const referenceScreen=sharedEmbed?Math.max(screen,Math.round(sharedReferenceCSS*dpr)):screen;
+   const basePixels=Math.min(gpuLimit,qualityPixels(size,dpr,mobile,gpuLimit,'auto',1,false),referenceScreen*2);
   const key=[basePixels,screen,aaEnabled,studioEnabled,studioUltraEnabled,renderer.toneMappingExposure].join(':');
   if(fastCache?.key===key){fastCache.full=full;return;}
   releaseFastCache();
@@ -2068,7 +2073,7 @@ try {
    }
    if(!keepAA&&!hdrVisible)hideUltraAA();
    // Copy during the same render task, before WebGL may discard its buffer.
-   if(sharedEmbed)sharedNotify('present',aaVisible&&aaDisplayCanvas&&!aaDisplayCanvas.hidden?aaDisplayCanvas:renderer.domElement,{fps:Math.round(fps||0),moving,fast:fastShown,aa:aaEnabled,pixels:renderer.domElement.width});
+   if(sharedEmbed)sharedNotify('present',aaVisible&&aaDisplayCanvas&&!aaDisplayCanvas.hidden?aaDisplayCanvas:renderer.domElement,{fps:Math.round(fps||0),moving,fast:fastShown,aa:aaEnabled,pixels:renderer.domElement.width,referenceCSS:sharedReferenceCSS,studio:studioUltraEnabled?'ultra':studioEnabled?'studio':'original'});
    presentedAmount=amount;presentedYaw=angle;presentedPitch=pitch;
    dirty=false;
   }
@@ -2150,6 +2155,10 @@ try {
  if(sharedEmbed){
   window.SEYVEO_SIGNATURE_ENGINE=Object.freeze({
    setActivity,
+   setPresentationReference(value){
+    const next=Math.max(0,Math.min(4096,Number(value)||0));
+    if(next!==sharedReferenceCSS){sharedReferenceCSS=next;resize();invalidate();}
+   },
    pulse(){if(canAutoMove()){breathStart=performance.now();invalidate();return true;}return false;},
    idle(){if(externalState!=='idle'||activityDemo||sequenceStarted>=0){stopActivity();invalidate();}},
    refresh(){invalidate();},
