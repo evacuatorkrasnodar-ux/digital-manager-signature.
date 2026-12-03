@@ -1,7 +1,4 @@
-/* SEYVEO Infinite Living Space v1
- * Move the ONE approved sphere between its Home anchor and the persistent
- * companion. The existing route/content engine remains the source of truth.
- * One physical sphere, 320ms FLIP, no cloned sphere or interval polling. */
+/* SEYVEO Living Space: route context and copy only. Signature owns artwork. */
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
@@ -17,7 +14,7 @@ const screens={
   life:$('lifePage'),
   sayvi:$('sayviSurfacePage')
 };
-let current='home',beforeRect=null,animation=null,frame=0;
+let current='home',frame=0;
 const route=()=>{
  const hash=location.hash;
  if(hash==='#manage'||hash==='#manage-theme')return 'manage';
@@ -112,43 +109,18 @@ function scheduleDirector(){
  });
 }
 
-function animateOrb(from){
- if(!from||reduce.matches||typeof orbCluster.animate!=='function')return;
- const to=orbCluster.getBoundingClientRect();
- if(!to.width||!to.height||!from.width||!from.height)return;
- const dx=from.left+from.width/2-(to.left+to.width/2);
- const dy=from.top+from.height/2-(to.top+to.height/2);
- const ratio=from.width/to.width;
- // Do not fling the sphere across an unexpectedly huge scrolled page.
- if(Math.abs(dy)>650||ratio>4)return;
- animation?.cancel();
- animation=orbCluster.animate([
-  {transform:'translate3d('+dx+'px,'+dy+'px,0) scale('+ratio+')',opacity:.88},
-  {transform:'translate3d(0,0,0) scale(1)',opacity:1}
- ],{duration:320,easing:'cubic-bezier(.22,1,.36,1)'});
- animation.addEventListener('finish',()=>{animation=null},{once:true});
-}
+// Signature R162 owns the entire Home/dock handoff. The Home cluster
+// is a fixed layout anchor; do not reparent it or run a second FLIP.
 function before(next){
  if(!next)next=route();
- if(next===current&&orbCluster.parentNode===(next==='home'?stage:companion))return;
- // Moving between two non-Home screens does not move the physical sphere.
- if(next!=='home'&&orbCluster.parentNode===companion){
-  current=next;root.dataset.svSpace=next;beforeRect=null;
-  return;
- }
- animation?.cancel();
- animation=null;
- beforeRect=orbCluster.getBoundingClientRect();
+ if(orbCluster.parentNode!==stage)stage.insertBefore(orbCluster,stage.firstChild);
+ companion.hidden=true;
  if(next==='home'){
   root.classList.remove('sv-space-active');
   root.removeAttribute('data-sv-space');
-  stage.insertBefore(orbCluster,stage.firstChild);
-  companion.hidden=true;
  }else{
   root.classList.add('sv-space-active');
   root.dataset.svSpace=next;
-  companion.hidden=false;
-  companion.insertBefore(orbCluster,companion.firstChild);
  }
  current=next;
 }
@@ -166,16 +138,6 @@ function cascade(page){
 function after(next){
  if(!next)next=route();
  if(current!==next)before(next);
- // The music stage is short and scrollable. Avoid FLIP interpolation across
- // its moving scrollport on iOS, which can make the single sphere flicker.
- if(location.hash==='#sayvi-music'||location.hash==='#sayvi-video'){
-  animation?.cancel();
-  animation=null;
-  beforeRect=null;
- }else if(beforeRect){
-  animateOrb(beforeRect);
-  beforeRect=null;
- }
  // Work Shell already has its own short, composited agenda fade.
  // Never stack the legacy 680ms cascade on My Tasks, or fade it from zero.
  if(next==='tasks'){
