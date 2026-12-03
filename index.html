@@ -4045,136 +4045,21 @@ document.addEventListener('seyveo:silk-touch',()=>playFeedback('select'));
 
 /* Orb glyphs are now defined only once in assets/orb-language.js. */
 // The opening sphere itself is the emblem: use a quiet wordmark inside it.
-const BRAND_LOCKUP_HTML='<span class="brand-lockup"><span class="brand-word">SEYVEO</span><span class="brand-specialty">IT · AUTOMATION</span></span>';
-const BRAND_STORE_KEY='dm-seyveo-signature-v2';
-const BRAND_MAX_DAILY=1,BRAND_GAP_MS=2*60*60*1000,BRAND_DURATION_MS=5400;
-let brandClearTimer=null,brandNextTimer=null,brandHiddenAt=null;
-let brandFallback={day:'',count:0,lastAt:0};
-let noticeKey=null,noticeClearTimer=null;
-let revealFrameId=null;
-const SIGNAL_CLASSES=['is-appearing','is-brand','is-pearl','signal--notice'];
-function resetSignal(el){
-  cancelAnimationFrame(revealFrameId);
-  el.classList.remove(...SIGNAL_CLASSES,'svl-live','svl-equalizer','svl-listening','svl-speaking','svl-symbol');
-  delete el.dataset.svlKind;
-  el.replaceChildren();
-  // A launch signature temporarily owns this same channel. Resume music/voice only after it ends.
-  queueMicrotask(()=>window.SEYVEO_ORB_LANGUAGE?.sync?.());
-}
-function afterTwoFrames(fn){
-  revealFrameId=requestAnimationFrame(()=>{
-    revealFrameId=requestAnimationFrame(fn);
-  });
-}
-function pearlContent(el){
-  el.classList.add('is-brand','is-pearl');
-  const layer=document.createElement('span');
-  layer.className='pearl-stage';
-  layer.innerHTML=BRAND_LOCKUP_HTML;
-  el.append(layer);
-  // Every appearance (ambient or tap) gets its own soft pearl smoke.
-  startPearlMist();
-}
-
-function brandToday(){
-  const d=new Date();
-  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
-}
-function brandProgress(){
-  const day=brandToday();
-  let data=brandFallback;
-  try{const saved=JSON.parse(localStorage.getItem(BRAND_STORE_KEY)||'null');if(saved&&typeof saved==='object')data=saved}catch{}
-  const count=data.day===day&&Number.isInteger(data.count)?Math.min(BRAND_MAX_DAILY,Math.max(0,data.count)):0;
-  const lastAt=data.day===day&&Number.isFinite(data.lastAt)?data.lastAt:0;
-  return {day,count,lastAt};
-}
-function scheduleNextBrand(ms){
-  clearTimeout(brandNextTimer);
-  if(brandProgress().count>=BRAND_MAX_DAILY)return;
-  brandNextTimer=setTimeout(()=>{showBrandSignature('ambient')},Math.max(500,ms));
-}
+// Signature owns the launch presence. No old wordmark, smoke or signal layer.
+let noticeKey=null;
 function transientNotice(key,type){
-  if(noticeKey===key)return;
-  noticeKey=key;
-  // Real integrations may request a transient fine-line glyph.
-  // Nothing is displayed for absent or unconnected resources.
-  if(type)window.SEYVEO_ORB_LANGUAGE?.show(type,4200);
+ if(noticeKey===key)return;
+ noticeKey=key;
+ if(type)window.SEYVEO_ORB_LANGUAGE?.show(type,4200);
 }
 function showBrandSignature(reason='ambient'){
-  if(document.hidden||$('homePage').hidden)return false;
-  const progress=brandProgress(),now=Date.now();
-  // Opening the app ALWAYS presents its approved logo, even after the ambient daily quota.
-  const firstLaunch=reason==='launch';
-  if(!firstLaunch&&progress.count>=BRAND_MAX_DAILY)return false;
-  const elapsed=now-progress.lastAt;
-  if(!firstLaunch&&progress.count>0&&elapsed<BRAND_GAP_MS){
-    scheduleNextBrand(BRAND_GAP_MS-elapsed+1000);
-    return false;
-  }
-  // Never cover typing, an open dialog, voice listening or a fresh event notice.
-  const busy=!$('ask').hidden||document.documentElement.classList.contains('seyveo-conversation')||!!document.querySelector('dialog[open]')||$('assistantButton').classList.contains('listening');
-  const busyNotice=$('signal').classList.contains('signal--notice');
-  if(busy||(busyNotice&&reason!=='launch')){
-    scheduleNextBrand(60000);
-    return false;
-  }
-  const el=$('signal');
-  clearTimeout(noticeClearTimer);
-  clearTimeout(brandClearTimer);
-  resetSignal(el);
-  pearlContent(el);
-  afterTwoFrames(()=>{
-    if(el.classList.contains('is-pearl')&&!document.hidden)
-      el.classList.add('is-appearing');
-  });
-  brandFallback={day:progress.day,count:progress.count+1,lastAt:now};
-  try{localStorage.setItem(BRAND_STORE_KEY,JSON.stringify(brandFallback))}catch{}
-  brandClearTimer=setTimeout(()=>{
-    if(el.classList.contains('is-pearl'))resetSignal(el);
-  },BRAND_DURATION_MS);
-  if(brandFallback.count<BRAND_MAX_DAILY)scheduleNextBrand(BRAND_GAP_MS+1000);
-  else clearTimeout(brandNextTimer);
-  return true;
-}
-// The brand is ambient-only (once per day); touching the sphere is reserved for conversation.
-let orbMistTimer=null;
-function stopPearlMist(){
-  clearTimeout(orbMistTimer);
-  orbMistTimer=null;
-  $('orbLogoMist')?.classList.remove('is-breathing');
-  $('orb')?.classList.remove('seyveo-logo-reveal');
-}
-function startPearlMist(){
-  const layer=$('orbLogoMist'),orb=$('orb');
-  if(!layer||!orb||document.hidden||$('homePage').hidden)return;
-  stopPearlMist();
-  // Separate short-lived signature reveal. The responsive voice layer is not repainted.
-  void layer.offsetWidth;
-  orb.classList.add('seyveo-logo-reveal');
-  layer.classList.add('is-breathing');
-  orbMistTimer=setTimeout(stopPearlMist,5300);
+ if(document.hidden||$('homePage').hidden)return false;
+ if(reason==='launch')window.SEYVEO_SIGNATURE?.pulse?.();
+ return false; // no separate launch overlay or layout class
 }
 function dismissOrbBrand(){
- const el=$('signal');
- if(el.classList.contains('is-pearl')){
-  clearTimeout(brandClearTimer);
-  resetSignal(el);
- }
- stopPearlMist();
+ $('orb')?.classList.remove('seyveo-logo-reveal');
 }
-document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){
-    brandHiddenAt=Date.now();
-    clearTimeout(brandNextTimer);
-    stopPearlMist();
-    return;
-  }
-  const progress=brandProgress();
-  if(progress.count>0&&progress.count<BRAND_MAX_DAILY){
-    scheduleNextBrand(Math.max(1000,progress.lastAt+BRAND_GAP_MS-Date.now()+1000));
-  }
-  brandHiddenAt=null;
-});
 function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function popup(title,description){
   $('info').classList.remove('is-reply');
@@ -4566,9 +4451,7 @@ function syncAppPage(){
   if(!home&&routeChanged){
     // A closed inline reply needs no repeated reset/repaint on navigation.
     if(!$('orbInlineReply').hidden||$('stage').classList.contains('has-inline-reply'))hideInlineReply();
-    $('signal').classList.remove('is-appearing');
-    if($('signal').classList.contains('is-pearl'))dismissOrbBrand();
-    else stopPearlMist();
+    dismissOrbBrand();
   }
   if(tasks){progressDemoTasks();renderTasksPage();scheduleTaskProgress();}
   if(picture)window.dispatchEvent(new Event('seyveo:picture-open'));
