@@ -19839,4 +19839,47 @@ html:root[data-theme][data-theme]:not(.seyveo-conversation) body footer.dock.sv-
  html:root[data-theme][data-theme]:not(.seyveo-conversation) body footer.dock.sv-shared-dock:not(.seyveo-browser-dock):not(.seyveo-music-dock):not(.sv-music-navigation-only):not(dialog[data-space="health"] footer) > :is(#navHome#navHome,#navTasks#navTasks,#navPicture#navPicture,#navManage#navManage) > svg{transition:none!important;transform:none!important}
 }
 </style>
+<style id="svSignatureHomeWhiteV332">
+/* Only the normal light Home: explicit white backing, no atmospheric
+   gradient behind the transparent shared Signature canvas. Keep all geometry,
+   motion states, music ambient backgrounds and floating controls unchanged. */
+html:root[data-theme="light"][data-theme].sv-r162-home-active:not(.sv-music-ambient):not(.seyveo-conversation),html:root[data-theme="light"][data-theme].sv-r162-home-active:not(.sv-music-ambient):not(.seyveo-conversation) body{
+ background-color:#fff!important;background-image:none!important;
+}
+html:root[data-theme="light"][data-theme].sv-r162-home-active:not(.sv-music-ambient):not(.seyveo-conversation) body > .app,
+html:root[data-theme="light"][data-theme].sv-r162-home-active:not(.sv-music-ambient):not(.seyveo-conversation) body #homePage:not([hidden]),
+html:root[data-theme="light"][data-theme].sv-r162-home-active:not(.sv-music-ambient):not(.seyveo-conversation) body #homePage #stage,
+html:root[data-theme="light"][data-theme].sv-r162-home-active:not(.sv-music-ambient):not(.seyveo-conversation) body #homePage #orbCluster,
+html:root[data-theme="light"][data-theme].sv-r162-home-active:not(.sv-music-ambient):not(.seyveo-conversation) body #homePage #orb#orb{
+ background:transparent!important;background-image:none!important;
+ box-shadow:none!important;
+}
+html:root[data-theme="light"][data-theme].sv-r162-home-active:not(.sv-music-ambient):not(.seyveo-conversation).sv-home-empty-arrived:not(.sv-r162-home-flight) body #homePage :is(#stage,#orbCluster,#orb#orb){
+ filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ mix-blend-mode:normal!important;
+}
+html:root[data-theme="light"][data-theme].sv-r162-home-active:not(.sv-music-ambient):not(.seyveo-conversation) body #homePage :is(#stage,#orbCluster)::before,
+html:root[data-theme="light"][data-theme].sv-r162-home-active:not(.sv-music-ambient):not(.seyveo-conversation) body #homePage :is(#stage,#orbCluster)::after{
+ content:none!important;display:none!important;
+}
+/* Local neutral contact shadow, behind the actual canvas. No blur/filter
+   on the renderer, no full-scene halo, and no new paint during flight. */
+html:root[data-theme][data-theme].sv-r162-home-active body #homePage #orb#orb::after{
+ content:""!important;display:block!important;position:absolute!important;
+ left:50%!important;top:88%!important;right:auto!important;bottom:auto!important;
+ width:58%!important;height:9%!important;margin:0!important;
+ transform:translateX(-50%)!important;z-index:1!important;pointer-events:none!important;
+ border:0!important;border-radius:50%!important;box-shadow:none!important;
+ background:radial-gradient(ellipse at center,rgba(42,46,49,.16) 0%,rgba(42,46,49,.075) 29%,rgba(42,46,49,.025) 51%,transparent 73%)!important;
+ filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ opacity:0!important;transition:opacity .55s ease!important;
+}
+html:root[data-theme][data-theme].sv-r162-home-active.sv-home-empty-arrived:not(.sv-r162-home-flight):not(.sv-home-empty-arriving):not(.seyveo-conversation) body #homePage #orb#orb::after{opacity:1!important}
+html:root[data-theme="dark"][data-theme].sv-r162-home-active body #homePage #orb#orb::after{
+ background:radial-gradient(ellipse at center,rgba(0,0,0,.32) 0%,rgba(0,0,0,.15) 30%,rgba(0,0,0,.05) 55%,transparent 75%)!important;
+}
+@media(prefers-reduced-motion:reduce){
+ html:root[data-theme][data-theme].sv-r162-home-active body #homePage #orb#orb::after{transition:none!important}
+}
+</style>
 </body></html>
