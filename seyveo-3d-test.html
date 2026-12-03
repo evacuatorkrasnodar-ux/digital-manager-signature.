@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SEYVEO · Signature 3D R153</title>
+<title>SEYVEO · Signature 3D R154</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f0f8f6;background:#142e33}
 body{min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#244e57 0%,#102d37 55%,#061820 100%);overflow-x:hidden}
@@ -38,7 +38,7 @@ html.signature-embed main>*:not(#stage){display:none!important}
 html.signature-embed #stage{width:100vw;height:100vh;aspect-ratio:1;min-height:0;min-width:0}
 </style>
 </head>
-<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R153</span></header>
+<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R154</span></header>
 <div id="stage" aria-label="Трёхмерная Сэйви"></div><div id="status" role="status">Загрузка 3D-движка…</div>
 <nav><button id="breath" disabled>Дыхание</button><button id="listenDemo" disabled aria-pressed="false">Слушает · тест</button><button id="thinkDemo" disabled aria-pressed="false">Думает · тест</button><button id="voiceDemo" disabled aria-pressed="false" title="Демонстрация речи Сэйви без микрофона">Говорит · тест</button><button id="musicDemo" disabled aria-pressed="false" title="Демонстрация музыкального света без аудио">Музыка · авто · тест</button><button id="rotate" disabled aria-pressed="false">Показать объём</button><button id="reset" disabled>Сброс</button><button id="quality" disabled aria-pressed="false" title="Высокое разрешение, сглаживание цветовых градиентов и диагностика SDR-вывода">4K Deep Color</button><button id="hdrCheck" aria-pressed="false">HDR · проверка</button><button id="hdrModel" disabled aria-pressed="false">HDR Сэйви · тест</button><button id="background" aria-pressed="false">Белый фон</button><button id="studioLight" disabled aria-pressed="true" title="Сравнить освещение на одной модели без изменения материала">Свет · студийный</button><button id="studioUltra" disabled aria-pressed="false" title="Сравнить более мягкое объёмное освещение и контактные тени без изменения модели">Studio Ultra</button><button id="ultraAA" disabled aria-pressed="false" title="Аналитическое сглаживание внешней окружности в покое; материал без изменений">AA · Ultra</button><button id="capturePNG" disabled title="Сохранить исходный SDR-рендер без сжатия WebP и без изменения размера">PNG · оригинал</button></nav>
 <section id="lightLab" aria-label="Лаборатория фирменного света">
@@ -877,7 +877,17 @@ try {
    const row=stations[i],single=i===0||i===stations.length-1,ids=[];
    for(let j=0;j<(single?1:cols+1);j++){
     const x=angularX(row,single?.5:j/cols);
-    const px=(x-sphereX)/rx,py=(sphereY-row.y-215)/ry;
+    // R154: concealed glass underlap at the upper polar seam.
+    // The visible face contour remains unchanged. Carry only the recessed
+    // glass beneath the adjacent solid lips so an oblique view cannot
+    // expose the cut edge. Taper to zero at the pole and further down.
+    const py=(sphereY-row.y-215)/ry;
+    const polar=1-py,span=rx*Math.sqrt(Math.max(0,1-py*py));
+    const overlap=part===0&&!single?Math.min(5.5,span*.12)*smooth(polar/.015)*(1-smooth((polar-.12)/.20)):0;
+    const uEdge=single?.5:j/cols;
+    const extend=-overlap*(1-smooth(uEdge/.22))+overlap*smooth((uEdge-.78)/.22);
+    const sealedX=clamp(x+extend,sphereX-span,sphereX+span);
+    const px=(sealedX-sphereX)/rx;
     const z=Math.sqrt(Math.max(0,1-px*px-py*py));
     // A continuous convex glass surface with real depth. Its normal is
     // the gradient of the ellipsoid, not the normal of the old sphere.
@@ -1870,7 +1880,7 @@ try {
  function updateStatus(t){
   const actual=renderer.domElement.width,basePixels=fastShown&&fastCache?fastCache.full:actual,modeLabel=qualityMode==='4k'?(basePixels>=3840?'4K Deep Color':'Deep Color · адаптация'):(moving?'Signature · движение':'Signature · Ultra');
   const motionLabel=moving?((geometryMoving?'движение':'свет')+' · '+(fps>0?Math.round(fps)+' FPS':'замер FPS…')):('покой · цикл остановлен'+(lastMotionFPS?' · движение '+lastMotionFPS+' FPS':''));
-  status.textContent='R153 · '+modeLabel+' · '+motionLabel+' · '+actual+' × '+renderer.domElement.height+' · '+(hdrVisible?hdrNote:'SDR · буфер '+colorOutputLabel(colorBits)+' · '+fragmentPrecision+(velvetMaterials[0].dithering?' · антибандинг':'')+(hdrWanted&&moving?' · HDR после движения':hdrNote?' · '+hdrNote:'')+(aaVisible?' · AA Ultra · экран '+aaDisplayCanvas.width+'²':aaEnabled&&moving&&!fastShown?' · AA Ultra в покое':aaEnabled&&hdrWanted?' · AA Ultra только SDR':aaNote));
+  status.textContent='R154 · '+modeLabel+' · '+motionLabel+' · '+actual+' × '+renderer.domElement.height+' · '+(hdrVisible?hdrNote:'SDR · буфер '+colorOutputLabel(colorBits)+' · '+fragmentPrecision+(velvetMaterials[0].dithering?' · антибандинг':'')+(hdrWanted&&moving?' · HDR после движения':hdrNote?' · '+hdrNote:'')+(aaVisible?' · AA Ultra · экран '+aaDisplayCanvas.width+'²':aaEnabled&&moving&&!fastShown?' · AA Ultra в покое':aaEnabled&&hdrWanted?' · AA Ultra только SDR':aaNote));
   if(fastShown&&fastCache)status.textContent+=' · кэш '+fastCache.full+'² · свет '+fastCache.screen+'²'+(aaEnabled?' · AA Ultra · кэш':'');
   else if(fastNote)status.textContent+=fastNote;
   status.textContent+=' · '+(studioUltraEnabled?'Studio Ultra':studioEnabled?'Studio':'Исходный свет');
