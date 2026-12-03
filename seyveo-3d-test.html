@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SEYVEO · Signature 3D R138</title>
+<title>SEYVEO · Signature 3D R139</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f0f8f6;background:#142e33}
 body{min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#244e57 0%,#102d37 55%,#061820 100%);overflow-x:hidden}
@@ -31,11 +31,12 @@ body.light #hdrPanel{border-color:#d6e2df}
 footer{font-size:10px;letter-spacing:.14em;color:#b7d4d0;text-align:center}
 </style>
 </head>
-<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R138</span></header>
+<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R139</span></header>
 <div id="stage" aria-label="Трёхмерная Сэйви"></div><div id="status" role="status">Загрузка 3D-движка…</div>
 <nav><button id="breath" disabled>Дыхание</button><button id="voiceDemo" disabled aria-pressed="false" title="Демонстрация реакции света без микрофона">Голос · тест</button><button id="musicDemo" disabled aria-pressed="false" title="Демонстрация музыкального света без аудио">Музыка · тест</button><button id="rotate" disabled aria-pressed="false">Показать объём</button><button id="reset" disabled>Сброс</button><button id="quality" disabled aria-pressed="false" title="Высокое разрешение, сглаживание цветовых градиентов и диагностика SDR-вывода">4K Deep Color</button><button id="hdrCheck" aria-pressed="false">HDR · проверка</button><button id="hdrModel" disabled aria-pressed="false">HDR Сэйви · тест</button><button id="background" aria-pressed="false">Белый фон</button><button id="studioLight" disabled aria-pressed="true" title="Сравнить освещение на одной модели без изменения материала">Свет · студийный</button><button id="ultraAA" disabled aria-pressed="false" title="Аналитическое сглаживание внешней окружности в покое; материал без изменений">AA · Ultra</button><button id="capturePNG" disabled title="Сохранить исходный SDR-рендер без сжатия WebP и без изменения размера">PNG · оригинал</button></nav>
 <section id="lightLab" aria-label="Лаборатория фирменного света">
  <div class="lab-title">SEYVEO · LIGHT LAB</div>
+ <nav><button id="fastLight" disabled aria-pressed="false" title="Кэширует неподвижную модель; сравнение с полным 3D-рендером">Свет · быстрый</button></nav>
  <div class="lab-label">Фирменное течение · избранное</div>
  <nav id="flowOptions" aria-label="Варианты течения"></nav>
  <div class="lab-label">Цвет света</div>
@@ -55,7 +56,7 @@ backgroundButton.onclick=()=>{const light=document.body.classList.toggle('light'
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 const breathButton=document.querySelector('#breath'),rotateButton=document.querySelector('#rotate'),resetButton=document.querySelector('#reset'),qualityButton=document.querySelector('#quality');
-// R138: a separate small WebGPU HDR presentation probe. It does not
+// R139: a separate small WebGPU HDR presentation probe. It does not
 // change the existing SDR WebGL model or start a second animation loop.
 const hdrButton=document.querySelector('#hdrCheck'),hdrPanel=document.querySelector('#hdrPanel');
 const hdrReport=document.querySelector('#hdrReport'),hdrLegend=document.querySelector('#hdrLegend');
@@ -117,7 +118,7 @@ try {
  const segments=mobile?56:80,rowStep=mobile?4:3;
  const sphereX=611,sphereY=630,rx=394,ry=402;
  const topY=sphereY-ry,bottomY=sphereY+ry;
- // R138: reference-traced cubic Bezier seams, using the same normalized
+ // R139: reference-traced cubic Bezier seams, using the same normalized
  // disk for all three pieces. Circle departures have matching tangents.
  const refX=618,refY=595,refR=490,refTop=105,refBottom=1085;
  const leftArc=y=>refX-Math.sqrt(Math.max(0,refR*refR-(y-refY)*(y-refY)));
@@ -172,7 +173,7 @@ try {
  // Validate actual cubic profiles before generating the meshes.
  for(let i=0;i<=2048;i++){
   const y=refTop+(refBottom-refTop)*i/2048,v=referenceBounds(y);
-  if(v.some((x,j)=>!Number.isFinite(x)||(j&&x<v[j-1]-.0001)))throw Error('Пересечение контуров R138');
+  if(v.some((x,j)=>!Number.isFinite(x)||(j&&x<v[j-1]-.0001)))throw Error('Пересечение контуров R139');
  }
  // All five visible regions use the same latitude stations, including
  // the exact two tangential circle departures. No mismatched edge samples.
@@ -486,8 +487,8 @@ try {
  renderer.debug.checkShaderErrors=true;
  renderer.debug.onShaderError=(gl,program,vertex,fragment)=>{
   shaderFailed=true;
-  console.error('SEYVEO R138 shader:',gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment));
-  status.textContent='R138 · Ошибка шейдера WebGL';
+  console.error('SEYVEO R139 shader:',gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment));
+  status.textContent='R139 · Ошибка шейдера WebGL';
  };
  renderer.setClearColor(0x000000,0);renderer.outputColorSpace=T.SRGBColorSpace;
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
@@ -546,7 +547,7 @@ try {
  const silver=new T.MeshPhysicalMaterial({color:0xbfc7cb,metalness:0,roughness:.46,ior:1.38,specularIntensity:.43,clearcoat:0,sheen:.12,sheenColor:new T.Color(0xe4ecec),sheenRoughness:.72,envMapIntensity:.78,side:T.FrontSide});
  const lowerSilver=silver.clone();lowerSilver.color.setHex(0xc5cdd1);
  const jade=new T.MeshPhysicalMaterial({color:0x285652,metalness:0,roughness:.49,ior:1.38,specularIntensity:.38,clearcoat:0,sheen:.11,sheenColor:new T.Color(0x72a59b),sheenRoughness:.74,envMapIntensity:.73,side:T.FrontSide});
- // R138: velvet-satin frosted interior glass; retain mint tint and transmitted light.
+ // R139: velvet-satin frosted interior glass; retain mint tint and transmitted light.
  const glass=new T.MeshPhysicalMaterial({color:0xb0d5ce,metalness:0,roughness:.50,transmission:.43,thickness:.30,ior:1.42,attenuationColor:new T.Color(0xd0eee9),attenuationDistance:1.15,specularIntensity:.36,clearcoat:0,envMapIntensity:.76,emissive:0x345e58,emissiveIntensity:.045});
  const glassGeometry=new T.SphereGeometry(1,mobile?96:160,mobile?64:96);
  const gp=glassGeometry.attributes.position;
@@ -612,7 +613,7 @@ try {
      'totalEmissiveRadiance+=vec3(.045,.065,.060)*svEdgeV*svRightLip;');
    };
   }
-  material.customProgramCacheKey=()=> 'signature-r138-glow-'+strength+'-'+isJade;
+  material.customProgramCacheKey=()=> 'signature-r139-glow-'+strength+'-'+isJade;
  }
  internalGlow(glass,.28);internalGlow(jade,.20,true);
  // Broad, low-contrast satin scattering in the recessed mint glass.
@@ -652,7 +653,7 @@ try {
    float svFrostCore=clamp(svFrostV,0.0,1.0);
    float svFrostLight=0.30+0.45*svScatterBroad+0.25*svScatterLow;
    totalEmissiveRadiance+=vec3(.050,.110,.098)*svFrostCore*svFrostLight*0.95;
-   // R138: activity is added after optical transmission/contact shading,
+   // R139: activity is added after optical transmission/contact shading,
    // so the visible light is not swallowed by the frosted material.
   `);
   // A satin optical face with slightly softer reflection at the recessed wall.
@@ -758,7 +759,7 @@ try {
    // Internal optical transmission must not expose the CSS page behind the sphere.
    gl_FragColor.a=1.0;`);
  };
- glass.customProgramCacheKey=()=> 'signature-r138-velvet-satin';
+ glass.customProgramCacheKey=()=> 'signature-r139-velvet-satin';
  // Cosmic Velvet: independent broad pearl lobes, soft jade pigment.
  // Object-space diffuse shading follows the curved moving material.
  // No metallic reflection, noise texture, external halo or new geometry.
@@ -802,7 +803,7 @@ try {
      '#include <emissivemap_fragment>\n'+
      'totalEmissiveRadiance+=vec3(.035,.13,.115)*0.25*svVKey;\n');
    }
-   // R138: broad object-space pigment calibration from the opaque portions
+   // R139: broad object-space pigment calibration from the opaque portions
    // of the original brand mark. This changes neither the bevel nor the
    // glass contact shadow. No texture, noise, metallic or gloss effects.
    const paletteField=kind==='upper'?
@@ -822,13 +823,13 @@ try {
     'float svLipSoft=pow(clamp(svEdgeV,0.0,1.0),2.05)*(0.20+0.80*pow(max(dot(normalize(svVelvetPos),normalize(vec3(-.25,.25,.94))),0.0),2.0));\n'+
     'outgoingLight+='+lipTint+'*svLipSoft;\n#include <opaque_fragment>');
   };
-  material.customProgramCacheKey=()=> 'signature-r138-cosmic-velvet-'+kind+'-'+priorKey;
+  material.customProgramCacheKey=()=> 'signature-r139-cosmic-velvet-'+kind+'-'+priorKey;
  }
  cosmicVelvet(silver,'upper');cosmicVelvet(lowerSilver,'lower');cosmicVelvet(jade,'jade');
 
  // Cosmic Velvet stands on its own: no external optical shell.
  const outer=null;
- // R138: the recessed inner ball alone leaves an uncovered crescent
+ // R139: the recessed inner ball alone leaves an uncovered crescent
  // where jade and platinum separate at the equator. Fill ONLY the two
  // actual glass channels with curved optical surfaces. They meet the
  // same contour boundaries as the solid pieces, with no front overlap.
@@ -855,7 +856,7 @@ try {
     // For z>0 the highest shoulder recess is .008*smooth(z/.32).
     // Since smooth(z/.32)/z <= 3.515625, a .038*z recess
     // remains below the stationary jade lip even at the polar taper.
-    // R138: deepen only the optical channel. Keep the approved planar
+    // R139: deepen only the optical channel. Keep the approved planar
     // contours, solid shoulders and backing sphere exactly as they are.
     const depthScale=.942;
     ids.push(points.length/3);points.push(px,py,z*depthScale);
@@ -868,7 +869,7 @@ try {
     frostDepth.push(single?0:spread*spread*smooth(width/18));
     flowPath.push(lengths[i]/pathLength+(part?0.10:0));
     flowAcross.push(single?0:2*u-1);
-    // R138: approximate the local perpendicular distance to the two
+    // R139: approximate the local perpendicular distance to the two
     // solid lips. Only the recessed glass receives contact shadow.
     const prev=stations[Math.max(0,i-1)],next=stations[Math.min(stations.length-1,i+1)];
     const dy=Math.max(1e-6,next.y-prev.y);
@@ -1053,6 +1054,7 @@ try {
  const gpuLimit=Math.min(renderer.capabilities.maxTextureSize,gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),viewportLimit[0],viewportLimit[1]);
  let qualityMode='auto',lastPixels=0,recoveryAfter=0;
  let moving=false,geometryMoving=false,lightMoving=false,dirty=true,lastMotionFPS=0,motionStarted=0,lastMotionFrame=0;
+ let fastEnabled=true,fastFailed=false,fastCache=null,fastShown=false,fastNote='',fastFrames=0,baseRenders=0;
  let lightScale=0.68,lightSlow=0,lightFast=0,lightQualityCheck=0,lightRecoveryAfter=0;
  let frameRequest=0,framesRendered=0,lastQualityCheck=0;
  // No animation callbacks or rendering while the icon is stationary.
@@ -1105,7 +1107,7 @@ try {
   // never exceed the idle buffer, and restore the exact idle size at rest.
   // Explicit 4K mode remains the full-quality comparison/reference.
   const floor=Math.min(full,Math.ceil(size*dpr*1.25));
-  const pixels=lightMoving&&!geometryMoving&&qualityMode==='auto'?Math.min(full,Math.max(floor,Math.round(full*lightScale))):full;
+  const pixels=lightMoving&&!geometryMoving&&fastEligible()?Math.min(full,Math.max(1,Math.round(size*dpr))):lightMoving&&!geometryMoving&&qualityMode==='auto'?Math.min(full,Math.max(floor,Math.round(full*lightScale))):full;
   if(pixels===lastPixels)return;
   renderer.setPixelRatio(1);
   renderer.setSize(pixels,pixels,false);
@@ -1253,7 +1255,7 @@ try {
  // Keep the approved model, lighting and adaptive quality untouched.
 
 
- // R138: analytic circular coverage only in a narrow silhouette band.
+ // R139: analytic circular coverage only in a narrow silhouette band.
  // Preserve opaque interior material and avoid additive compositing.
  const aaButton=document.querySelector('#ultraAA');
  let aaEnabled=false,aaVisible=false,aaCanvas=null,aaDisplayCanvas=null,aaNote='';
@@ -1406,6 +1408,217 @@ try {
   invalidate();
  };
 
+ // Fast light pipeline: a single static SDR snapshot, a linear optical
+ // reference, and a depth-tested coordinate map. Animate only a screen quad.
+ // No CPU readback or full geometry pass on ordinary light frames.
+ const fastButton=document.querySelector('#fastLight');
+ const fastCapable=renderer.capabilities.isWebGL2&&!!gl.getExtension('EXT_color_buffer_float');
+ fastEnabled=fastCapable;fastButton.disabled=!fastCapable;
+ fastButton.setAttribute('aria-pressed',String(fastEnabled));
+ fastButton.textContent=fastEnabled?'Свет · быстрый':'Свет · полный 3D';
+ if(!fastCapable)fastNote=' · быстрый свет недоступен';
+ function fastEligible(){return fastEnabled&&!fastFailed&&!hdrWanted&&qualityMode==='auto';}
+ function releaseFastCache(){
+  if(!fastCache)return;
+  fastCache.base.dispose();fastCache.linear.dispose();fastCache.map.dispose();
+  fastCache=null;
+ }
+ const fastScene=new T.Scene(),fastCamera=new T.OrthographicCamera(-1,1,1,-1,0,2);
+ fastCamera.position.z=1;
+ const fastUniforms={baseImage:{value:null},linearImage:{value:null},flowMap:{value:null},
+  svLiveVoice:liveLight.voice,svLiveMusic:liveLight.music,svLivePeak:liveLight.peak,
+  svLiveFlow:liveLight.flow,svLiveStyle:liveLight.style,svLiveTint:liveLight.tint,svLivePearl:liveLight.pearl};
+ const fastMat=new T.ShaderMaterial({uniforms:fastUniforms,depthTest:false,depthWrite:false,blending:T.NoBlending,
+  vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}`,
+  fragmentShader:`varying vec2 vUv;
+   uniform sampler2D baseImage,linearImage,flowMap;
+   uniform float svLiveVoice,svLiveMusic,svLivePeak,svLiveFlow,svLiveStyle;
+   uniform vec3 svLiveTint,svLivePearl;
+   vec3 displayRGB(vec3 c){
+    vec4 mapped=vec4(max(c,vec3(0.0)),1.0);
+    #ifdef TONE_MAPPING
+     mapped.rgb=toneMapping(mapped.rgb);
+    #endif
+    return linearToOutputTexel(mapped).rgb;
+   }
+   void main(){
+    vec4 base=texture2D(baseImage,vUv);
+    vec4 coords=texture2D(flowMap,vUv);
+    float svFrostV=clamp(coords.b,0.0,1.0);
+    if(svFrostV<=0.0001||coords.a<=0.001||base.a<0.98){
+     gl_FragColor=vec4(base.rgb*base.a,base.a);return;
+    }
+    float svFlowPathV=coords.r;
+    float svFlowAcrossV=coords.g;
+    vec3 original=texture2D(linearImage,vUv).rgb;
+    vec3 outgoingLight=original;
+   float svLiveMask=pow(clamp(svFrostV,0.0,1.0),0.55);
+   // A finite traveling head and a longer fading tail. Actual centerline
+   // arc-length coordinates follow each curved glass channel independently.
+   // The empty interval between waves makes the direction easy to see.
+   float svHead=svLiveFlow/6.2831853*1.94-0.18;
+   float svDistance=svHead-svFlowPathV;
+   float svFront=smoothstep(-0.115,0.0,svDistance);
+   float svTail=1.0-smoothstep(0.025,0.53,svDistance);
+   float svCurrent=svFront*svTail;
+   float svCore=svFront*(1.0-smoothstep(0.025,0.14,svDistance));
+   float svPearl=smoothstep(-0.09,0.015,svDistance)*(1.0-smoothstep(0.02,0.105,svDistance));
+   float svWarm=smoothstep(0.35,0.72,svLivePeak);
+   float svRed=smoothstep(0.76,0.96,svLivePeak);
+   vec3 svPeakColor=mix(vec3(1.25,0.20,0.010),vec3(1.35,0.018,0.012),svRed);
+   vec3 svVoiceColor=svLiveTint;
+   vec3 svMusicColor=svLiveTint*vec3(.62,.64,.59);
+   vec3 svCool=svVoiceColor*svLiveVoice+svMusicColor*svLiveMusic*(1.0-svWarm);
+   // Keep most glass at its approved idle appearance. Only the traveling
+   // ribbon receives strong light; warmer peaks blend into a saturated
+   // color rather than bleaching to pastel under the tone mapper.
+   if(svLiveStyle<0.5){
+    // Reference R136: exact original longitudinal profile.
+    outgoingLight+=svLiveMask*(svCool*(0.025+svCurrent*0.62+svCore*0.38)+svLivePearl*svPearl*svLiveVoice*0.58)*(1.0-svWarm);
+    outgoingLight=mix(outgoingLight,svPeakColor,clamp(svLiveMask*svWarm*svCurrent*0.82,0.0,1.0));
+   }else{
+    // One continuously varying optical field. No flat cutoffs or strips.
+    // The full period is longer than the channel; both ends cross-fade.
+    float p=svFlowPathV;
+    float x=svFlowAcrossV;
+    float clock=svLiveFlow/6.2831853;
+    float d=fract(p*0.65-clock+0.5)-0.5;
+    float w=mix(0.23,0.095,smoothstep(-0.02,0.02,d));
+    float stream=exp(-pow(d/w,2.0));
+    float core=exp(-pow(d/0.078,2.0))*exp(-pow(x/0.38,2.0));
+    float side=exp(-pow(x/0.72,2.0));
+    float field=stream*side;
+    float shine=core*0.5;
+    float dust=0.0;
+    if(svLiveStyle<1.5){
+     // Signature: pearl core, fluid tail and fine suspended light.
+     vec2 q=vec2(p*39.0-clock*60.0,x*5.2);
+     vec2 cell=floor(q),f=fract(q)-0.5;
+     float seed=fract(sin(dot(cell,vec2(12.9898,78.233)))*43758.5453);
+     vec2 jitter=vec2(seed-0.5,fract(seed*17.73)-0.5)*0.46;
+     float dotLight=1.0-smoothstep(0.045,0.19,length(f-jitter));
+     dust=dotLight*stream*side*(0.16+seed*0.20);
+    }else if(svLiveStyle<2.5){
+     // Silk: long, broad satin ribbon with no particles.
+     field=exp(-pow(d/mix(0.30,0.15,smoothstep(-0.04,0.04,d)),2.0))*side;
+     shine=0.14*stream*exp(-pow(x/0.55,2.0));
+    }else if(svLiveStyle<3.5){
+     // Liquid: a curved filament traveling inside the optical channel.
+     float bend=0.29*sin(18.0*p-6.2831853*clock);
+     float ribbon=exp(-pow((x-bend)/0.31,2.0));
+     field=stream*(0.27*side+0.86*ribbon);
+     shine=stream*ribbon*0.36;
+    }else if(svLiveStyle<4.5){
+     // Stardust: small soft particles with a faint continuous current.
+     vec2 q=vec2(p*47.0-clock*72.3076923,x*7.0);
+     vec2 cell=floor(q),f=fract(q)-0.5;
+     float seed=fract(sin(dot(cell,vec2(19.19,43.73)))*43758.5453);
+     vec2 jitter=vec2(seed-0.5,fract(seed*21.31)-0.5)*0.42;
+     dust=(1.0-smoothstep(0.045,0.22,length(f-jitter)))*stream*(0.35+0.9*seed);
+     field=stream*side*0.25;shine=core*0.10;
+    }else if(svLiveStyle<5.5){
+     // Double current: overlapping soft filaments, never hard stripes.
+     float a=exp(-pow((x-0.26)/0.31,2.0))*stream;
+     float d2=fract(d+0.14+0.5)-0.5;
+     float b=exp(-pow((x+0.26)/0.31,2.0))*exp(-pow(d2/0.17,2.0));
+     field=0.19*stream*side+0.7*a+0.55*b;
+     shine=0.22*(a+b);
+    }else if(svLiveStyle<6.5){
+     // Comet: a rounded bright head, long fading luminous wake.
+     field=exp(-pow(d/mix(0.33,0.075,smoothstep(-0.018,0.018,d)),2.0))*side;
+     shine=0.84*exp(-pow(d/0.05,2.0))*exp(-pow(x/0.32,2.0));
+    }else{
+     // Aurora: a diffuse, continuously moving internal glow.
+     float wave=0.5+0.5*cos(6.2831853*(p*0.65-clock));
+     field=(0.10+0.9*wave*wave)*exp(-pow((x-0.17*sin(12.0*p-6.2831853*clock))/0.78,2.0));
+     shine=0.20*wave*side;
+    }
+    // Fade exactly to zero at the existing physical glass seams.
+    float optical=clamp(svFrostV,0.0,1.0);
+    float boundary=optical*optical*(3.0-2.0*optical);
+    float mask=sqrt(boundary);
+    float energy=max(svLiveVoice,svLiveMusic*0.72);
+    outgoingLight+=mask*(svCool*field+svLivePearl*energy*(shine+dust))*(1.0-svWarm);
+    outgoingLight=mix(outgoingLight,svPeakColor,clamp(mask*svWarm*(field+shine*0.25+dust*0.35)*0.92,0.0,1.0));
+   }
+
+    vec3 rgb=clamp(base.rgb+displayRGB(outgoingLight)-displayRGB(original),0.0,1.0);
+    gl_FragColor=vec4(rgb*base.a,base.a);
+   }`
+ });
+ const fastQuad=new T.Mesh(new T.PlaneGeometry(2,2),fastMat);
+ fastQuad.frustumCulled=false;fastScene.add(fastQuad);
+ // Reuse the exact approved mesh positions. The depth-only objects hide
+ // the optical coordinates wherever solid material covers the glass.
+ const mapScene=new T.Scene();
+ const occluder=new T.MeshBasicMaterial({colorWrite:false,depthWrite:true,depthTest:true});
+ const mapMat=new T.ShaderMaterial({depthWrite:true,depthTest:true,blending:T.NoBlending,toneMapped:false,
+  vertexShader:`attribute float svFrostDepth,svFlowPath,svFlowAcross;
+   varying vec3 coordinates;
+   void main(){coordinates=vec3(svFlowPath,svFlowAcross,svFrostDepth);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+  fragmentShader:`varying vec3 coordinates;void main(){gl_FragColor=vec4(coordinates,1.0);}`
+ });
+ for(const object of [...shells,inner]){const m=new T.Mesh(object.geometry,occluder);m.renderOrder=0;mapScene.add(m);}
+ for(const object of channels){const m=new T.Mesh(object.geometry,mapMat);m.renderOrder=1;mapScene.add(m);}
+ function buildFastCache(){
+  const size=Math.max(1,Math.round(stage.getBoundingClientRect().width)),dpr=devicePixelRatio||1;
+  const full=qualityPixels(size,dpr,mobile,gpuLimit,qualityMode,1,false);
+  const screen=Math.min(full,aaScreenPixels());
+  const key=[full,screen,aaEnabled,studioEnabled,renderer.toneMappingExposure].join(':');
+  if(fastCache?.key===key)return;
+  releaseFastCache();
+  const saved=renderer.domElement.width,oldTarget=renderer.getRenderTarget();
+  const levels=[liveLight.voice,liveLight.music,liveLight.peak],values=levels.map(u=>u.value);
+  const snapshot=document.createElement('canvas');snapshot.width=snapshot.height=screen;
+  const ctx=snapshot.getContext('2d',{alpha:true,willReadFrequently:aaEnabled});
+  if(!ctx)throw Error('Canvas 2D');
+  let base=null,linear=null,map=null;
+  try{
+   levels.forEach(u=>u.value=0);
+   renderer.setSize(full,full,false);renderer.setRenderTarget(null);
+   renderer.render(scene,camera);framesRendered++;baseRenders++;
+   if(shaderFailed)throw Error('Шейдер модели');
+   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+   ctx.drawImage(renderer.domElement,0,0,screen,screen);
+   if(aaEnabled){const img=ctx.getImageData(0,0,screen,screen);resolveCircle(img.data,screen,screen,screen/(camera.right-camera.left));ctx.putImageData(img,0,0);}
+   base=new T.CanvasTexture(snapshot);base.colorSpace=T.NoColorSpace;base.generateMipmaps=false;base.minFilter=T.LinearFilter;base.magFilter=T.LinearFilter;
+   const opts={type:T.HalfFloatType,format:T.RGBAFormat,colorSpace:T.LinearSRGBColorSpace,depthBuffer:true,minFilter:T.LinearFilter,magFilter:T.LinearFilter};
+   linear=new T.WebGLRenderTarget(screen,screen,opts);
+   map=new T.WebGLRenderTarget(screen,screen,{...opts,colorSpace:T.NoColorSpace,minFilter:T.NearestFilter,magFilter:T.NearestFilter});
+   renderer.setRenderTarget(linear);renderer.render(scene,camera);framesRendered++;baseRenders++;
+   renderer.setRenderTarget(map);renderer.render(mapScene,camera);baseRenders++;
+   if(shaderFailed||gl.getError()!==gl.NO_ERROR)throw Error('Кэш WebGL');
+   fastUniforms.baseImage.value=base;fastUniforms.linearImage.value=linear.texture;fastUniforms.flowMap.value=map.texture;
+   fastCache={key,full,screen,base,linear,map};
+  }catch(e){base?.dispose();linear?.dispose();map?.dispose();throw e;}
+  finally{
+   levels.forEach((u,i)=>u.value=values[i]);
+   renderer.setRenderTarget(oldTarget);renderer.setSize(saved,saved,false);
+  }
+ }
+ function renderFastLight(){
+  try{
+   buildFastCache();
+   renderer.setRenderTarget(null);
+   renderer.render(fastScene,fastCamera);
+   if(shaderFailed)throw Error('Шейдер быстрого света');
+   fastShown=true;fastFrames++;return true;
+  }catch(e){
+   // The reference renderer remains available when the cache is unsupported.
+   fastFailed=true;fastEnabled=false;fastShown=false;releaseFastCache();
+   fastNote=' · быстрый свет: '+e.message;
+   fastButton.setAttribute('aria-pressed','false');fastButton.textContent='Свет · полный 3D';
+   if(!gl.isContextLost())shaderFailed=false;
+   resize();return false;
+  }
+ }
+ fastButton.onclick=()=>{
+  fastEnabled=!fastEnabled;fastFailed=false;fastNote='';fastShown=false;
+  fastButton.setAttribute('aria-pressed',String(fastEnabled));fastButton.textContent=fastEnabled?'Свет · быстрый':'Свет · полный 3D';
+  if(!fastEnabled)releaseFastCache();
+  resize();invalidate();
+ };
+
  const pngButton=document.querySelector('#capturePNG');
  pngButton.disabled=false;
  pngButton.onclick=()=>{
@@ -1414,7 +1627,9 @@ try {
   const label=pngButton.textContent;
   pngButton.textContent='PNG · сохранение';
   const finish=()=>{pngButton.disabled=false;pngButton.textContent=label;};
+  const exportRestore=fastShown?renderer.domElement.width:0;
   try{
+   if(exportRestore&&fastCache)renderer.setSize(fastCache.full,fastCache.full,false);
    let source=renderer.domElement;
    if(aaVisible&&aaCanvas&&!moving){source=aaCanvas;}
    else{renderer.render(scene,camera);framesRendered++;}
@@ -1423,13 +1638,14 @@ try {
     try{
      if(!blob)throw Error('PNG не получен');
      const url=URL.createObjectURL(blob),a=document.createElement('a');
-     a.href=url;a.download='SEYVEO-R138-SDR-'+(aaExport?'AA-Ultra-':'')+w+'x'+h+'.png';
+     a.href=url;a.download='SEYVEO-R139-SDR-'+(aaExport?'AA-Ultra-':'')+w+'x'+h+'.png';
      document.body.append(a);a.click();a.remove();
      setTimeout(()=>URL.revokeObjectURL(url),10000);
      finish();
     }catch(error){finish();status.textContent='PNG: '+error.message;}
    },'image/png');
   }catch(error){finish();status.textContent='PNG: '+error.message;}
+  finally{if(exportRestore){renderer.setSize(exportRestore,exportRestore,false);invalidate();}}
  };
  hdrDisplay.addEventListener?.('change',()=>{if(hdrWanted)invalidate();});
 
@@ -1462,7 +1678,9 @@ try {
  function updateStatus(t){
   const actual=renderer.domElement.width,modeLabel=qualityMode==='4k'?(actual>=3840?'4K Deep Color':'Deep Color · адаптация'):(moving?'Signature · движение':'Signature · Ultra');
   const motionLabel=moving?((geometryMoving?'движение':'свет')+' · '+(fps>0?Math.round(fps)+' FPS':'замер FPS…')):('покой · цикл остановлен'+(lastMotionFPS?' · движение '+lastMotionFPS+' FPS':''));
-  status.textContent='R138 · '+modeLabel+' · '+motionLabel+' · '+actual+' × '+renderer.domElement.height+' · '+(hdrVisible?hdrNote:'SDR · буфер '+colorOutputLabel(colorBits)+' · '+fragmentPrecision+(velvetMaterials[0].dithering?' · антибандинг':'')+(hdrWanted&&moving?' · HDR после движения':hdrNote?' · '+hdrNote:'')+(aaVisible?' · AA Ultra · экран '+aaDisplayCanvas.width+'²':aaEnabled&&moving?' · AA Ultra в покое':aaEnabled&&hdrWanted?' · AA Ultra только SDR':aaNote));
+  status.textContent='R139 · '+modeLabel+' · '+motionLabel+' · '+actual+' × '+renderer.domElement.height+' · '+(hdrVisible?hdrNote:'SDR · буфер '+colorOutputLabel(colorBits)+' · '+fragmentPrecision+(velvetMaterials[0].dithering?' · антибандинг':'')+(hdrWanted&&moving?' · HDR после движения':hdrNote?' · '+hdrNote:'')+(aaVisible?' · AA Ultra · экран '+aaDisplayCanvas.width+'²':aaEnabled&&moving?' · AA Ultra в покое':aaEnabled&&hdrWanted?' · AA Ultra только SDR':aaNote));
+  if(fastShown&&fastCache)status.textContent+=' · кэш '+fastCache.full+'² · свет '+fastCache.screen+'²'+(aaEnabled?' · AA Ultra · кэш':'');
+  else if(fastNote)status.textContent+=fastNote;
   lastStatus=t;
  }
  function frame(t){
@@ -1492,18 +1710,25 @@ try {
   }else if(geometryChanged||lightChanged){resize();dirty=true;}
   const rendered=moving||dirty;
   if(rendered){
-   const keepAA=aaEnabled&&!geometryMoving&&!hdrWanted;
+   const useFast=lightMoving&&!geometryMoving&&fastEligible();
+   const keepAA=aaEnabled&&!geometryMoving&&!hdrWanted&&!useFast;
    if(!keepAA)hideUltraAA();
    hideHDRModel();
    if(moving&&lastMotionFrame){const sample=1000/Math.max(1,t-lastMotionFrame);fps=fps?fps*.92+sample*.08:sample;}
    if(moving)lastMotionFrame=t;
    for(const m of shells.slice(1))m.morphTargetInfluences[0]=amount;
    group.rotation.y=angle;group.rotation.x=rotating?.075*Math.sin(t*.0011):0;
-   renderer.render(scene,camera);framesRendered++;dirty=false;
-   if(shaderFailed)return;
-   if(!moving&&hdrWanted&&hdrState)presentHDRModel();
-   else if(!moving&&!hdrWanted&&aaEnabled)presentUltraAA();
-   else if(live.active&&!geometryMoving&&!hdrWanted&&aaEnabled)presentLiveAA();
+   fastShown=false;
+   if(geometryMoving)releaseFastCache();
+   const didFast=useFast&&renderFastLight();
+   if(!didFast){
+    renderer.render(scene,camera);framesRendered++;
+    if(shaderFailed)return;
+    if(!moving&&hdrWanted&&hdrState)presentHDRModel();
+    else if(!moving&&!hdrWanted&&aaEnabled)presentUltraAA();
+    else if(live.active&&!geometryMoving&&!hdrWanted&&aaEnabled)presentLiveAA();
+   }
+   dirty=false;
   }
   // Start at premium density and adapt only after measured frame pressure.
   // Keep the learned scale across short breaths; idle is always full quality.
@@ -1524,7 +1749,7 @@ try {
   }
   // Separate light budget, with hysteresis and a physical-pixel floor.
   // Never adapt static frames or the explicitly selected 4K light test.
-  if(lightMoving&&!geometryMoving&&qualityMode==='auto'&&fps>0&&t-lightQualityCheck>=500){
+  if(lightMoving&&!geometryMoving&&!fastEligible()&&qualityMode==='auto'&&fps>0&&t-lightQualityCheck>=500){
    lightQualityCheck=t;
    if(fps<50){lightSlow++;lightFast=0;}else if(fps>=58){lightFast++;lightSlow=0;}else{lightSlow=lightFast=0;}
    const oldScale=lightScale;
@@ -1542,6 +1767,6 @@ try {
  }
  wake();
  status.textContent='Готово · 3 независимые оболочки + внутренняя сфера';
- window.SEYVEO_3D_TEST={renderer,scene,group,shells,inner,outer,channels,setActivity,stopActivity:()=>{stopActivity();invalidate();},getColorInfo:()=>({bufferRGB:colorBits.slice(),fragmentPrecision,output:hdrVisible?(hdrDisplay.matches?'HDR float16 (experimental)':'SDR float16 preview'):'SDR',hdrVisible,hdrWanted,hdrDisplay:hdrDisplay.matches,dithering:velvetMaterials[0].dithering,mode:qualityMode,pixels:renderer.domElement.width,framesRendered,framePending:!!frameRequest,moving,geometryMoving,lightMoving,lightScale,lightStyle:selectedFlow,lightPalette:selectedColor,activity:{voice:liveLight.voice.value,music:liveLight.music.value,peak:liveLight.peak.value,demo:activityDemo},aaEnabled,aaVisible,aaScreenPixels:aaVisible?aaDisplayCanvas.width:null})};
+ window.SEYVEO_3D_TEST={renderer,scene,group,shells,inner,outer,channels,setActivity,stopActivity:()=>{stopActivity();invalidate();},getColorInfo:()=>({bufferRGB:colorBits.slice(),fragmentPrecision,output:hdrVisible?(hdrDisplay.matches?'HDR float16 (experimental)':'SDR float16 preview'):'SDR',hdrVisible,hdrWanted,hdrDisplay:hdrDisplay.matches,dithering:velvetMaterials[0].dithering,mode:qualityMode,pixels:renderer.domElement.width,framesRendered,framePending:!!frameRequest,moving,geometryMoving,lightMoving,lightScale,fastEnabled,fastShown,fastFrames,baseRenders,cachePixels:fastCache?.full||0,lightStyle:selectedFlow,lightPalette:selectedColor,activity:{voice:liveLight.voice.value,music:liveLight.music.value,peak:liveLight.peak.value,demo:activityDemo},aaEnabled,aaVisible,aaScreenPixels:aaVisible?aaDisplayCanvas.width:null})};
 } catch(error){console.error(error);status.textContent='3D не запущена: '+error.message}
 </script></body></html>
