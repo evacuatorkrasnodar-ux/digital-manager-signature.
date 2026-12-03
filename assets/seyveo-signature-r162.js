@@ -188,7 +188,7 @@ function setDockProgress(dock,ratio){
  // One clock and one easing curve for both the pearl shell and the miniature.
  // Give the shell a tiny lead, then reveal the existing canvas in its slot.
  const open=clamp((ratio-.75)/.25,0,1);
- const alpha=clamp((open-.06)/.94,0,1);
+ const alpha=clamp((open-.035)/.965,0,1);
  dock.style.setProperty('--sv-r162-dock-ratio',String(ratio));
  dock.style.setProperty('--sv-r162-dock-reveal',String(alpha));
 }
@@ -200,10 +200,12 @@ function moveDock(dock,active,animate){
  if(!animate||matchMedia('(prefers-reduced-motion: reduce)').matches||Math.abs(begin-end)<.001){setDockProgress(dock,end);return;}
  // Initialize both values before the destination is painted.
  setDockProgress(dock,begin);
- const start=performance.now()+(active?160:0),duration=active?1100:location.hash==='#tasks'?260:460;
+ const start=performance.now()+(active?160:0),duration=active?1100:420;
  function step(now){
   if(dockOwner!==dock)return;
-  const t=clamp((now-start)/duration,0,1),ease=1-Math.pow(1-t,3);
+  const t=clamp((now-start)/duration,0,1);
+  // Ease in and out on departure, retaining the approved return curve.
+  const ease=active?1-Math.pow(1-t,3):t*t*(3-2*t);
   setDockProgress(dock,begin+(end-begin)*ease);
   if(t<1)dockMotion=requestAnimationFrame(step);else{dockMotion=null;if(!active)wake();}
  }
