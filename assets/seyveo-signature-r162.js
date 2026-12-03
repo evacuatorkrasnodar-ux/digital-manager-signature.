@@ -119,33 +119,39 @@ function mountAll(){
 
 /* Home continuity: the old navigation choreography, not the old artwork.
    One transient Canvas 2D presentation of the same R162 frame; no WebGL scene. */
-let homeMode=null,homeRect=null,dockRect=null,homeFlight=null,homeStyle=null;
+let homeMode=null,homeRect=null,dockRect=null,homeFlight=null,homeStyle=null,dockMotion=null,dockOwner=null;
 const homeRoot=document.documentElement;
 function installHomeContinuity(){
  if(homeStyle)return;
  homeStyle=document.createElement('style');homeStyle.id='sv-r162-home-continuity';
  homeStyle.textContent=`
-html:root body footer.dock.sv-shared-dock[data-r162-home-dock]:not(.seyveo-browser-dock):not(.seyveo-music-dock):not(.sv-music-navigation-only)::before{
- max-width:var(--sv-feng-capsule,var(--sv-r162-dock-full,248px))!important;
- transition:max-width 1100ms cubic-bezier(.22,.8,.2,1)!important;
+html:root[data-theme][data-theme] body footer.dock.sv-shared-dock[data-r162-home-dock]:not(.seyveo-browser-dock):not(.seyveo-music-dock):not(.sv-music-navigation-only)::before{
+ max-width:calc(var(--sv-feng-capsule,var(--sv-r162-dock-full,248px)) * var(--sv-r162-dock-ratio,1))!important;
+ animation:none!important;transition:none!important;
 }
-html:root.sv-r162-home-active body footer.dock.sv-shared-dock[data-r162-home-dock]:not(.seyveo-browser-dock):not(.seyveo-music-dock):not(.sv-music-navigation-only)::before{
- max-width:calc(var(--sv-feng-capsule,var(--sv-r162-dock-full,248px)) * .75)!important;
- transition-delay:160ms!important;
-}
-html:root.sv-r162-home-active body footer.dock.sv-shared-dock[data-r162-home-dock]:not(.seyveo-browser-dock):not(.seyveo-music-dock):not(.sv-music-navigation-only)>#assistantButton{
+html:root[data-theme][data-theme].sv-r162-home-active body footer.dock.sv-shared-dock[data-r162-home-dock]:not(.seyveo-browser-dock):not(.seyveo-music-dock):not(.sv-music-navigation-only)>#assistantButton#assistantButton{
  opacity:0!important;pointer-events:none!important;
+}
+html:root[data-theme][data-theme].sv-r162-home-docked:not(.sv-global-search-open):not(.seyveo-conversation) body footer.dock.sv-shared-dock[data-r162-home-dock]:not(.seyveo-browser-dock):not(.seyveo-music-dock):not(.sv-music-navigation-only)>#assistantButton#assistantButton:not([hidden]){
+ opacity:1!important;visibility:visible!important;
 }
 html:root.sv-r162-home-flight body #homePage #orb>canvas[data-seyveo-signature],
 html:root.sv-r162-home-flight body #assistantButton>canvas[data-seyveo-signature],
 html:root.sv-r162-home-docked body #homePage #orb>canvas[data-seyveo-signature]{
  visibility:hidden!important;
 }
-@media(prefers-reduced-motion:reduce){
- html:root body footer.dock.sv-shared-dock[data-r162-home-dock]::before{transition:none!important}
-}
 `;
  document.head.append(homeStyle);
+}
+function moveDock(dock,active,animate){
+ if(!dock)return;
+ const end=active ? .75 : 1,begin=Number(dock.style.getPropertyValue('--sv-r162-dock-ratio'))||1;
+ if(dockMotion)cancelAnimationFrame(dockMotion);dockMotion=null;
+ dockOwner=dock;
+ if(!animate||matchMedia('(prefers-reduced-motion: reduce)').matches||Math.abs(begin-end)<.001){dock.style.setProperty('--sv-r162-dock-ratio',String(end));return;}
+ const start=performance.now()+(active?160:0),duration=1100;
+ function step(now){if(dockOwner!==dock)return;const t=clamp((now-start)/duration,0,1),ease=1-Math.pow(1-t,3);dock.style.setProperty('--sv-r162-dock-ratio',String(begin+(end-begin)*ease));if(t<1)dockMotion=requestAnimationFrame(step);else dockMotion=null;}
+ dockMotion=requestAnimationFrame(step);
 }
 function rectFor(c){
  if(!c?.isConnected||!c.getClientRects().length)return null;
@@ -168,7 +174,7 @@ function finishHomeFlight(f,repaint=true){
  }
 }
 function beginHomeFlight(from,to,arriving){
- if(!from||!to||!snapshot||!first||document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches||document.querySelector('dialog[open]:not(#svHomeFavoritesEditor)'))return false;
+ if(!from||!to||!snapshot||document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches)return false;
  const a=Math.min(from.width,from.height),b=Math.min(to.width,to.height),size=Math.max(a,b);
  if(a<2||b<2)return false;
  const fx=from.left+from.width/2,fy=from.top+from.height/2,tx=to.left+to.width/2,ty=to.top+to.height/2;
@@ -197,7 +203,7 @@ function syncHomeContinuity(){
  if(!home||!orb||!mini)return;
  installHomeContinuity();
  const dock=button.closest('footer.dock.sv-shared-dock');
- const normalDock=dock&&!dock.matches('.seyveo-browser-dock,.seyveo-music-dock,.sv-music-navigation-only')&&dock.getClientRects().length;
+ const normalDock=!!(dock&&!dock.matches('.seyveo-browser-dock,.seyveo-music-dock,.sv-music-navigation-only')&&dock.getClientRects().length);
  if(normalDock&&!dock.hasAttribute('data-r162-home-dock')){
   const full=parseFloat(getComputedStyle(dock,'::before').width);
   if(Number.isFinite(full)&&full>100)dock.style.setProperty('--sv-r162-dock-full',full+'px');
@@ -209,12 +215,11 @@ function syncHomeContinuity(){
  const previous=homeMode;
  if(previous===active){
   if(active){homeRect=rectFor(orb)||homeRect;}
-  if(normalDock)dockRect=rectFor(mini)||dockRect;
-  if(homeFlight&&document.querySelector('dialog[open]:not(#svHomeFavoritesEditor)'))finishHomeFlight(homeFlight,false);
+  if(normalDock){dockRect=rectFor(mini)||dockRect;if(dockOwner!==dock||!dock.style.getPropertyValue('--sv-r162-dock-ratio'))moveDock(dock,active,false);}
   return;
  }
  // On rapid Back, start at the current animated centre rather than teleporting.
- const from=homeFlight?rectFor(homeFlight.wrapper):(active?(normalDock?rectFor(mini)||dockRect:null):homeRect||rectFor(orb));
+ const from=homeFlight?rectFor(homeFlight.wrapper):(active?(rectFor(mini)||dockRect):homeRect||rectFor(orb));
  if(homeFlight)finishHomeFlight(homeFlight,false);
  homeMode=active;
  homeRoot.classList.add('sv-sayvi-handoff-demo','sv-sayvi-handoff-docked');
@@ -225,7 +230,8 @@ function syncHomeContinuity(){
  if(!active)homeRoot.classList.remove('sv-home-empty-at-launch','sv-home-launch-pending');
  const cluster=home.querySelector('#orbCluster');
  if(cluster){cluster.inert=!active;cluster.setAttribute('aria-hidden',String(!active));}
- const to=active?rectFor(orb):normalDock?rectFor(mini):null;
+ if(normalDock)moveDock(dock,active,previous!==null);
+ const to=active?(rectFor(orb)||homeRect):normalDock?(rectFor(mini)||dockRect):null;
  if(active)homeRect=to||homeRect;
  else if(to)dockRect=to;
  if(previous!==null&&!beginHomeFlight(from,to,active)&&active){
@@ -346,13 +352,13 @@ function tick(){
  schedule(packet.state==='idle'&&ready?450:100);
 }
 function wake(){clearTimeout(timer);timer=0;if(!queued&&!document.hidden)queued=requestAnimationFrame(()=>{queued=0;tick()});}
-function sleep(){if(homeFlight)finishHomeFlight(homeFlight,false);clearTimeout(timer);timer=0;if(queued)cancelAnimationFrame(queued);queued=0;api()?.suspend(true);suspended=true;}
+function sleep(){if(dockMotion)cancelAnimationFrame(dockMotion);dockMotion=null;if(dockOwner)dockOwner.style.setProperty('--sv-r162-dock-ratio',String(homeMode ? .75 : 1));if(homeFlight)finishHomeFlight(homeFlight,false);clearTimeout(timer);timer=0;if(queued)cancelAnimationFrame(queued);queued=0;api()?.suspend(true);suspended=true;}
 function pulse(){const now=performance.now();if(now-lastPulse>15000||!lastPulse)pulseUntil=now+1800;wake();}
 window.SEYVEO_SIGNATURE=Object.freeze({presence,pulse,wake,mount,paint:()=>false,paintLab:()=>true,hdrPaint:noop,qualityContext,attachChat,detachChat,chatPresence,getGraphicsInfo:()=>({mode:'r162-shared',ready,first,failed,scenes:frame?1:0,surfaces:targets.map(t=>t.c.dataset.seyveoSignature||'lab-hero'),fps:Number(lastInfo?.fps)||0,info:lastInfo})});
 for(const event of ['seyveo:music-state','seyveo:music-view','seyveo:route-changed','seyveo:assistant-presence'])document.addEventListener(event,wake);
 for(const event of ['play','playing','pause','ended','emptied','error'])document.addEventListener(event,e=>{if(e.target?.id==='sayviMusicAudio')wake()},true);
 for(const event of ['hashchange','popstate','pageshow','seyveo:route-changed','seyveo:broadcast-setup-complete'])window.addEventListener(event,wake);
-window.addEventListener('resize',()=>{if(homeFlight)finishHomeFlight(homeFlight,false);wake();});
+window.addEventListener('resize',wake);
 let homeFlags='';
 new MutationObserver(()=>{const next=['seyveo-conversation','sv-broadcast-onboarding','sv-broadcast-sheet-open'].map(k=>homeRoot.classList.contains(k)).join(',');if(next!==homeFlags){homeFlags=next;wake();}}).observe(homeRoot,{attributes:true,attributeFilter:['class']});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)sleep();else wake()});
