@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SEYVEO · Signature 3D R89</title>
+<title>SEYVEO · Signature 3D R90</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f0f8f6;background:#142e33}
 body{min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#244e57 0%,#102d37 55%,#061820 100%);overflow-x:hidden}
@@ -25,7 +25,7 @@ body.light #hdrPanel{border-color:#d6e2df}
 footer{font-size:10px;letter-spacing:.14em;color:#b7d4d0;text-align:center}
 </style>
 </head>
-<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R89</span></header>
+<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R90</span></header>
 <div id="stage" aria-label="Трёхмерная Сэйви"></div><div id="status" role="status">Загрузка 3D-движка…</div>
 <nav><button id="breath" disabled>Дыхание</button><button id="rotate" disabled aria-pressed="false">Показать объём</button><button id="reset" disabled>Сброс</button><button id="quality" disabled aria-pressed="false" title="Высокое разрешение, сглаживание цветовых градиентов и диагностика SDR-вывода">4K Deep Color</button><button id="hdrCheck" aria-pressed="false">HDR · проверка</button><button id="background" aria-pressed="false">Белый фон</button></nav>
 <section id="hdrPanel" hidden aria-label="Диагностика HDR">
@@ -41,7 +41,7 @@ backgroundButton.onclick=()=>{const light=document.body.classList.toggle('light'
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 const breathButton=document.querySelector('#breath'),rotateButton=document.querySelector('#rotate'),resetButton=document.querySelector('#reset'),qualityButton=document.querySelector('#quality');
-// R89: a separate small WebGPU HDR presentation probe. It does not
+// R90: a separate small WebGPU HDR presentation probe. It does not
 // change the existing SDR WebGL model or start a second animation loop.
 const hdrButton=document.querySelector('#hdrCheck'),hdrPanel=document.querySelector('#hdrPanel');
 const hdrReport=document.querySelector('#hdrReport'),hdrLegend=document.querySelector('#hdrLegend');
@@ -103,7 +103,7 @@ try {
  const segments=mobile?42:64,rowStep=mobile?4:3;
  const sphereX=611,sphereY=630,rx=394,ry=402;
  const topY=sphereY-ry,bottomY=sphereY+ry;
- // R89: reference-traced cubic Bezier seams, using the same normalized
+ // R90: reference-traced cubic Bezier seams, using the same normalized
  // disk for all three pieces. Circle departures have matching tangents.
  const refX=618,refY=595,refR=490,refTop=105,refBottom=1085;
  const leftArc=y=>refX-Math.sqrt(Math.max(0,refR*refR-(y-refY)*(y-refY)));
@@ -140,7 +140,7 @@ try {
   const bell=(center,width)=>Math.exp(-(((y-center)/width)**2));
   const window=ease((y-350)/100)*ease((850-y)/100);
   const a=seamAt(curves[0],y)+window*(32*bell(560,86)+10*bell(655,77));
-  // R89: normalized screenshot edge comparison: at y=605 and 655
+  // R90: normalized screenshot edge comparison: at y=605 and 655
   // the upper jade boundary is ~22 and ~25 reference pixels left.
   // Correct with one broad, C2-tapered displacement, not a local kink.
   const upperFit=ease((y-525)/70)*ease((740-y)/70)*18*bell(632,65);
@@ -149,8 +149,8 @@ try {
   // At y=755 the lower jade edge is ~23 reference pixels right.
   // Preserve the rim departure and bottom termination.
   const lowerFit=ease((y-650)/65)*ease((865-y)/65)*17*bell(755,58);
-  // R89: lower jade seam sits slightly too far right in the normalized
-  // R89 screenshot near the middle of the lower turn. A broad correction
+  // R90: lower jade seam sits slightly too far right in the normalized
+  // R90 screenshot near the middle of the lower turn. A broad correction
   // with C2 taper leaves the departure and pointed end intact.
   const lowerRefine=10*bell(805,48)*ease((y-725)/40)*ease((900-y)/45);
   const c=y<=startJ?lo:lo+(seamAt(curves[2],y)-lo)*ease((y-startJ)/24)+lowerWindow*(-7*bell(825,68)+7*bell(958,45))-lowerFit-lowerRefine;
@@ -198,7 +198,7 @@ try {
   const bell=(center,width)=>Math.exp(-(((y-center)/width)**2));
   v[2]+=taper((y-555)/65)*taper((1050-y)/50)*(9*bell(745,90)-5*bell(925,88));
   v[1]+=taper((y-600)/65)*taper((1082-y)/30)*(6*bell(770,95)+18*bell(1013,95));
-  // R89: smooth residual fit to the measured lower channel boundaries.
+  // R90: smooth residual fit to the measured lower channel boundaries.
   // C2 endpoint taper keeps the left departure and sealed nose unchanged.
   if(y>575&&y<1050){
    const t=(y-575)/475,z=2*t-1,w=(4*t*(1-t))**3;
@@ -223,7 +223,7 @@ try {
    const t=(y-600)/485,z=2*t-1;
    v[4]=878.4294687408865+t*(520.7270404044971+t*(-1336.007103406837+t*554.8505942614534))+t**3*(1-t)*(984.6737505239281+z*(-89.09641485536753+z*(-400.2878870655676+1148.7527389697002*z)));
   }
-  // R89: small left jade edge residual from the normalized R89 image.
+  // R90: small left jade edge residual from the normalized R90 image.
   // Limit compensation to the measured departure and diagonal; keep
   // the lower nose, silver faces and right arc unchanged.
   v[2]-=4*taper((y-475)/100)*taper((900-y)/75)*Math.exp(-(((y-690)/180)**2));
@@ -249,7 +249,7 @@ try {
  // Validate actual cubic profiles before generating the meshes.
  for(let i=0;i<=2048;i++){
   const y=refTop+(refBottom-refTop)*i/2048,v=referenceBounds(y);
-  if(v.some((x,j)=>!Number.isFinite(x)||(j&&x<v[j-1]-.0001)))throw Error('Пересечение контуров R89');
+  if(v.some((x,j)=>!Number.isFinite(x)||(j&&x<v[j-1]-.0001)))throw Error('Пересечение контуров R90');
  }
  // All five visible regions use the same latitude stations, including
  // the exact two tangential circle departures. No mismatched edge samples.
@@ -563,8 +563,8 @@ try {
  renderer.debug.checkShaderErrors=true;
  renderer.debug.onShaderError=(gl,program,vertex,fragment)=>{
   shaderFailed=true;
-  console.error('SEYVEO R89 shader:',gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment));
-  status.textContent='R89 · Ошибка шейдера WebGL';
+  console.error('SEYVEO R90 shader:',gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment));
+  status.textContent='R90 · Ошибка шейдера WebGL';
  };
  renderer.setClearColor(0x000000,0);renderer.outputColorSpace=T.SRGBColorSpace;
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
@@ -622,9 +622,9 @@ try {
  // Cosmic Velvet: nonmetallic pearlescent matter, with broad soft sheen instead of mirror reflections.
  const silver=new T.MeshPhysicalMaterial({color:0xcfd4d6,metalness:0,roughness:.81,ior:1.38,specularIntensity:.24,clearcoat:0,sheen:.32,sheenColor:new T.Color(0xe4ecec),sheenRoughness:.91,envMapIntensity:.83,side:T.FrontSide});
  const lowerSilver=silver.clone();
- const jade=new T.MeshPhysicalMaterial({color:0x315b58,metalness:0,roughness:.84,ior:1.38,specularIntensity:.20,clearcoat:0,sheen:.30,sheenColor:new T.Color(0x8db6b0),sheenRoughness:.93,envMapIntensity:.79,side:T.FrontSide});
- // R89: velvet-satin frosted interior glass; retain mint tint and transmitted light.
- const glass=new T.MeshPhysicalMaterial({color:0xb0d5ce,metalness:0,roughness:.78,transmission:.38,thickness:.30,ior:1.38,attenuationColor:new T.Color(0xd0eee9),attenuationDistance:1.15,specularIntensity:.30,clearcoat:0,envMapIntensity:.76,emissive:0x345e58,emissiveIntensity:.055});
+ const jade=new T.MeshPhysicalMaterial({color:0x42635f,metalness:0,roughness:.84,ior:1.38,specularIntensity:.20,clearcoat:0,sheen:.30,sheenColor:new T.Color(0x8db6b0),sheenRoughness:.93,envMapIntensity:.79,side:T.FrontSide});
+ // R90: velvet-satin frosted interior glass; retain mint tint and transmitted light.
+ const glass=new T.MeshPhysicalMaterial({color:0xc2d7d2,metalness:0,roughness:.78,transmission:.38,thickness:.30,ior:1.38,attenuationColor:new T.Color(0xd0eee9),attenuationDistance:1.15,specularIntensity:.30,clearcoat:0,envMapIntensity:.76,emissive:0x345e58,emissiveIntensity:.055});
  const glassGeometry=new T.SphereGeometry(1,mobile?96:160,mobile?64:96);
  const gp=glassGeometry.attributes.position;
  for(let i=0;i<gp.count;i++){
@@ -686,9 +686,9 @@ try {
      'totalEmissiveRadiance+=vec3(.045,.065,.060)*svEdgeV*svRightLip;');
    };
   }
-  material.customProgramCacheKey=()=> 'signature-r89-glow-'+strength+'-'+isJade;
+  material.customProgramCacheKey=()=> 'signature-r90-glow-'+strength+'-'+isJade;
  }
- internalGlow(glass,.48);internalGlow(jade,.33,true);
+ internalGlow(glass,.34);internalGlow(jade,.20,true);
  // Broad, low-contrast satin scattering in the recessed mint glass.
  // This is a material-space approximation of diffuse subsurface light,
  // not a texture overlay, and introduces no noise or additional meshes.
@@ -716,10 +716,11 @@ try {
    totalEmissiveRadiance+=vec3(.035,.085,.075)*svFrostCore*svFrostLight;
   `);
  };
- glass.customProgramCacheKey=()=> 'signature-r89-velvet-satin';
- // Cosmic Velvet: a continuous soft pigment response, not a noise texture.
- // Shade the actual curved matter with broad pearl and jade tonal variation.
- function cosmicVelvet(material,isJade){
+ glass.customProgramCacheKey=()=> 'signature-r90-velvet-satin';
+ // Cosmic Velvet: independent broad pearl lobes, soft jade pigment.
+ // Object-space diffuse shading follows the curved moving material.
+ // No metallic reflection, noise texture, external halo or new geometry.
+ function cosmicVelvet(material,kind){
   const previous=material.onBeforeCompile.bind(material);
   const priorKey=material.customProgramCacheKey();
   material.onBeforeCompile=shader=>{
@@ -727,23 +728,37 @@ try {
    shader.vertexShader='varying vec3 svVelvetPos;\n'+shader.vertexShader;
    shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>','svVelvetPos=transformed;\n#include <project_vertex>');
    shader.fragmentShader='varying vec3 svVelvetPos;\n'+shader.fragmentShader;
-   const lower=isJade?'0.48':'0.60';
-   const range=isJade?'0.57':'0.47';
+   const jadeMatter=kind==='jade';
+   const lightDir=kind==='upper'?'vec3(.27,.48,.83)':kind==='lower'?'vec3(-.48,-.63,.61)':'vec3(-.55,.39,.73)';
+   const spread=jadeMatter?'2.4':'3.2';
    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n'+
     'vec3 svVDir=normalize(svVelvetPos);\n'+
-    'float svVKey=pow(clamp(dot(svVDir,normalize(vec3(-0.43,0.36,0.83))),0.0,1.0),2.0);\n'+
-    'float svVFill=pow(clamp(dot(svVDir,normalize(vec3(0.35,-0.65,0.68))),0.0,1.0),2.5);\n'+
-    'float svVField=clamp(0.82*svVKey+0.38*svVFill,0.0,1.0);\n'+
-    'float svVGrazing=0.83+0.17*smoothstep(0.0,0.65,abs(svVDir.z));\n'+
-    'diffuseColor.rgb*=('+lower+'+'+range+'*svVField)*svVGrazing;\n');
+    'float svVKey=pow(clamp(dot(svVDir,normalize('+lightDir+')),0.0,1.0),'+spread+');\n'+
+    'float svVSoft=pow(clamp(dot(svVDir,normalize(vec3(-.16,.14,.97))),0.0,1.0),2.0);\n'+
+    'float svVRound=0.78+0.22*smoothstep(0.0,0.65,abs(svVDir.z));\n'+
+    (jadeMatter?
+    'diffuseColor.rgb*=(0.60+0.56*svVKey+0.12*svVSoft)*svVRound;\n':
+    'diffuseColor.rgb*=(0.68+0.45*svVKey+0.10*svVSoft)*svVRound;\n'));
+   if(!jadeMatter){
+    // A broad, low-energy pearlescent lift, strongest on the lower petal
+    // which otherwise receives less of the studio key light.
+    const lift=kind==='lower'?'0.24':'0.095';
+    shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',
+     '#include <emissivemap_fragment>\n'+
+     'totalEmissiveRadiance+=vec3(.88,.94,1.0)*'+lift+'*svVKey;\n');
+   }else{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',
+     '#include <emissivemap_fragment>\n'+
+     'totalEmissiveRadiance+=vec3(.12,.17,.155)*0.55*svVKey;\n');
+   }
   };
-  material.customProgramCacheKey=()=> 'signature-r89-cosmic-velvet-'+isJade+'-'+priorKey;
+  material.customProgramCacheKey=()=> 'signature-r90-cosmic-velvet-'+kind+'-'+priorKey;
  }
- cosmicVelvet(silver,false);cosmicVelvet(lowerSilver,false);cosmicVelvet(jade,true);
+ cosmicVelvet(silver,'upper');cosmicVelvet(lowerSilver,'lower');cosmicVelvet(jade,'jade');
 
  // Cosmic Velvet stands on its own: no external optical shell.
  const outer=null;
- // R89: the recessed inner ball alone leaves an uncovered crescent
+ // R90: the recessed inner ball alone leaves an uncovered crescent
  // where jade and platinum separate at the equator. Fill ONLY the two
  // actual glass channels with curved optical surfaces. They meet the
  // same contour boundaries as the solid pieces, with no front overlap.
@@ -889,7 +904,7 @@ try {
    }
    const actual=renderer.domElement.width,modeLabel=qualityMode==='4k'?(actual>=3840?'4K Deep Color':'Deep Color · адаптация'):'Auto HD';
    const motionLabel=moving?(fps>0?Math.round(fps)+' FPS':'замер FPS…'):('покой · рендер по изменению'+(lastMotionFPS?' · движение '+lastMotionFPS+' FPS':''));
-   status.textContent='R89 · '+modeLabel+' · '+motionLabel+' · '+actual+' × '+renderer.domElement.height+' · SDR · буфер '+colorOutputLabel(colorBits)+' · '+fragmentPrecision+(velvetMaterials[0].dithering?' · антибандинг':'');
+   status.textContent='R90 · '+modeLabel+' · '+motionLabel+' · '+actual+' × '+renderer.domElement.height+' · SDR · буфер '+colorOutputLabel(colorBits)+' · '+fragmentPrecision+(velvetMaterials[0].dithering?' · антибандинг':'');
    lastStatus=t;
   }
  }
