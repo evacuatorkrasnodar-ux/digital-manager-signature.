@@ -2367,6 +2367,7 @@ function renderMini(){
  const r=record(),ready=canShare(r),payload=ready?cardText(r):'';
  // A repeated company event must not recompute the identical QR matrix.
  if(lastMiniPayload===payload&&miniCode.firstElementChild)return;
+ lastMiniPayload=null;
  mini.dataset.ready=String(ready);
  mini.setAttribute('aria-label',ready?'Открыть большую QR-визитку':'Создать визитку: добавьте название и контакты компании');
  if(miniLabel)miniLabel.textContent=ready?'QR-визитка':'Создать визитку';
