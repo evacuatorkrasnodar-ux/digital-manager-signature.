@@ -228,7 +228,7 @@ try {
   if(!part||!amount)return p;
   const dx=part===1?-.82:.82,dy=part===1?-.22:.22;
   const inset=(1-Math.hypot((p[0]-sphereX)/rx,(p[1]-sphereY)/ry))*398;
-  const weight=smooth((inset-12)/108)*18*amount;
+  const weight=smooth((inset-12)/108)*22*amount; // R151: more visible breath, same fixed perimeter and full morph normals
   return [p[0]+dx*weight,p[1]+dy*weight];
  }
  function projected(p,radius,offset=0,nx=0,ny=0){
@@ -975,7 +975,7 @@ try {
  let breathStart=-1,rotating=false,angle=0,last=0,fps=0,lastStatus=0,scale=1,slow=0,fast=0;
  const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
  let reduced=motionPreference.matches;
- let autoBreathTimer=0,contextLost=false;
+ let autoBreathTimer=0,autoTurnTimer=0,turnStart=-1,turnDirection=1,contextLost=false;
 
  // Semantic presence; music follows a smoothed audio-energy signal automatically.
  // The existing shaders and cached renderer are intentionally unchanged.
@@ -1823,11 +1823,14 @@ try {
   scale=1;lightScale=0.68;lightSlow=lightFast=0;slow=fast=0;fps=0;last=0;lastMotionFrame=0;lastQualityCheck=performance.now();lightQualityCheck=lastQualityCheck;lightRecoveryAfter=lastQualityCheck+4000;recoveryAfter=lastQualityCheck+4000;
   resize();applyDeepColor();invalidate();
  };
- function cancelAutoBreath(){clearTimeout(autoBreathTimer);autoBreathTimer=0;}
- function scheduleAutoBreath(){cancelAutoBreath();if(reduced||contextLost||sharedSuspended||document.hidden)return;autoBreathTimer=setTimeout(()=>{autoBreathTimer=0;if(!document.hidden&&!reduced&&!shaderFailed&&!moving&&!activityDemo&&sequenceStarted<0&&externalState==='idle'){breathStart=performance.now();invalidate();}scheduleAutoBreath();},90000);}
- breathButton.onclick=()=>{if(!reduced){breathStart=performance.now();invalidate();scheduleAutoBreath();}};
- rotateButton.onclick=()=>{rotating=!rotating;rotateButton.setAttribute('aria-pressed',String(rotating));invalidate();};
- resetButton.onclick=()=>{rotating=false;rotateButton.setAttribute('aria-pressed','false');breathStart=-1;angle=0;stopActivity();group.rotation.set(0,0,0);invalidate();};
+ function cancelAutoBreath(){clearTimeout(autoBreathTimer);clearTimeout(autoTurnTimer);autoBreathTimer=autoTurnTimer=0;}
+ function canAutoMove(){return !document.hidden&&!reduced&&!contextLost&&!shaderFailed&&!sharedSuspended&&!rotating&&!geometryMoving&&breathStart<0&&turnStart<0&&!activityDemo&&sequenceStarted<0&&['idle','music'].includes(externalState);}
+ function queueAutoBreath(delay=75000){clearTimeout(autoBreathTimer);autoBreathTimer=0;if(reduced||contextLost||sharedSuspended||document.hidden)return;autoBreathTimer=setTimeout(()=>{autoBreathTimer=0;if(canAutoMove()){breathStart=performance.now();invalidate();queueAutoBreath();}else queueAutoBreath(10000);},delay);}
+ function queueAutoTurn(delay=60000){clearTimeout(autoTurnTimer);autoTurnTimer=0;if(reduced||contextLost||sharedSuspended||document.hidden)return;autoTurnTimer=setTimeout(()=>{autoTurnTimer=0;if(canAutoMove()){turnDirection=-turnDirection;turnStart=performance.now();invalidate();queueAutoTurn();}else queueAutoTurn(10000);},delay);}
+ function scheduleAutoBreath(){cancelAutoBreath();queueAutoBreath(75000);queueAutoTurn(60000);}
+ breathButton.onclick=()=>{if(!reduced){turnStart=-1;breathStart=performance.now();invalidate();scheduleAutoBreath();}};
+ rotateButton.onclick=()=>{turnStart=-1;rotating=!rotating;rotateButton.setAttribute('aria-pressed',String(rotating));invalidate();};
+ resetButton.onclick=()=>{rotating=false;rotateButton.setAttribute('aria-pressed','false');breathStart=turnStart=-1;angle=0;stopActivity();group.rotation.set(0,0,0);invalidate();};
  renderer.domElement.addEventListener('webglcontextlost',e=>{
   e.preventDefault();contextLost=true;shaderFailed=true;cancelAutoBreath();
   if(frameRequest){cancelAnimationFrame(frameRequest);frameRequest=0;}
@@ -1837,7 +1840,7 @@ try {
   try{
    contextLost=false;shaderFailed=false;releaseFastCache();hideHDRModel();hideUltraAA();
    fastFailed=false;fastShown=false;lastPixels=0;last=0;lastMotionFrame=0;fps=0;
-   breathStart=-1;rotating=false;angle=0;group.rotation.set(0,0,0);
+   breathStart=turnStart=-1;rotating=false;angle=0;group.rotation.set(0,0,0);
    rotateButton.setAttribute('aria-pressed','false');
    for(const m of shells.slice(1))m.morphTargetInfluences[0]=0;
    resize();readColorBits();applyDeepColor();invalidate();scheduleAutoBreath();
@@ -1846,7 +1849,7 @@ try {
  });
  motionPreference.addEventListener?.('change',e=>{
   reduced=e.matches;
-  if(reduced){stopActivity();breathStart=-1;rotating=false;angle=0;rotateButton.setAttribute('aria-pressed','false');}
+  if(reduced){stopActivity();breathStart=turnStart=-1;rotating=false;angle=0;rotateButton.setAttribute('aria-pressed','false');}
   [...activityButtons,lifeButton,...flowOptions,...colorOptions].forEach(b=>b.disabled=reduced);
   liveLinkButton.disabled=typeof BroadcastChannel!=='function'||reduced;
   if(reduced&&liveChannel)disconnectLive();
@@ -1856,7 +1859,7 @@ try {
  // A stationary 4K frame is retained by the canvas compositor.
  document.addEventListener('visibilitychange',()=>{
   last=0;lastMotionFrame=0;dirty=true;
-  if(document.hidden){cancelAutoBreath();hideHDRModel();if(frameRequest){cancelAnimationFrame(frameRequest);frameRequest=0;}}
+  if(document.hidden){cancelAutoBreath();breathStart=turnStart=-1;angle=0;group.rotation.set(0,0,0);hideHDRModel();if(frameRequest){cancelAnimationFrame(frameRequest);frameRequest=0;}}
   else{scheduleAutoBreath();wake();}
  });
  function updateStatus(t){
@@ -1873,13 +1876,17 @@ try {
   if(shaderFailed||sharedSuspended||document.hidden){last=0;lastMotionFrame=0;return;}
   const dt=last?Math.min(100,t-last):16.7;last=t;
   let amount=0;
-  if(breathStart>=0){const u=(t-breathStart)/5600;if(u>=1)breathStart=-1;else amount=Math.sin(Math.PI*clamp(u,0,1))**2;}
-  if(reduced){amount=0;breathStart=-1;}
-  angle+=(rotating?.25*Math.sin(t*.0011)-angle:-angle)*Math.min(1,dt/180);
-  if(!rotating&&Math.abs(angle)<.00015)angle=0;
+  if(breathStart>=0){const u=(t-breathStart)/6500;if(u>=1)breathStart=-1;else amount=Math.sin(Math.PI*clamp(u,0,1))**2;}
+  if(reduced){amount=0;breathStart=turnStart=-1;}
+  // Small genuine 3D turn, not an image wobble. A smooth return to the front.
+  let turn=0;
+  if(turnStart>=0){const u=(t-turnStart)/6800;if(u>=1)turnStart=-1;else turn=turnDirection*.19*Math.sin(Math.PI*clamp(u,0,1))**2;}
+  const wantedAngle=rotating?.25*Math.sin(t*.0011):turn;
+  angle+=(wantedAngle-angle)*Math.min(1,dt/180);
+  if(!rotating&&turnStart<0&&Math.abs(angle)<.00015)angle=0;
   const live=activityFrame(t,dt);
   if(live.changed)dirty=true;
-  const nextGeometryMoving=rotating||breathStart>=0||angle!==0;
+  const nextGeometryMoving=rotating||breathStart>=0||turnStart>=0||angle!==0;
   const geometryChanged=nextGeometryMoving!==geometryMoving;
   geometryMoving=nextGeometryMoving;
   const lightChanged=lightMoving!==live.active;
@@ -2000,7 +2007,7 @@ try {
    idle(){if(externalState!=='idle'||activityDemo||sequenceStarted>=0){stopActivity();invalidate();}},
    refresh(){invalidate();},
    suspend(value){value=!!value;if(sharedSuspended===value)return;sharedSuspended=value;
-    if(value){cancelAutoBreath();stopActivity();breathStart=-1;if(frameRequest){cancelAnimationFrame(frameRequest);frameRequest=0;}last=0;lastMotionFrame=0;}
+    if(value){cancelAutoBreath();stopActivity();breathStart=turnStart=-1;angle=0;group.rotation.set(0,0,0);if(frameRequest){cancelAnimationFrame(frameRequest);frameRequest=0;}last=0;lastMotionFrame=0;}
     else{scheduleAutoBreath();invalidate();}
    }
   });
