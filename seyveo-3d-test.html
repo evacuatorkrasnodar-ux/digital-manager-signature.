@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SEYVEO · Signature 3D R76</title>
+<title>SEYVEO · Signature 3D R77</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f0f8f6;background:#142e33}
 body{min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#244e57 0%,#102d37 55%,#061820 100%);overflow-x:hidden}
@@ -19,7 +19,7 @@ button:active{transform:scale(.96)}button[aria-pressed=true]{background:#e5fff32
 footer{font-size:10px;letter-spacing:.14em;color:#b7d4d0;text-align:center}
 </style>
 </head>
-<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R76</span></header>
+<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R77</span></header>
 <div id="stage" aria-label="Трёхмерная Сэйви"></div><div id="status" role="status">Загрузка 3D-движка…</div>
 <nav><button id="breath" disabled>Дыхание</button><button id="rotate" disabled aria-pressed="false">Показать объём</button><button id="reset" disabled>Сброс</button></nav>
 <footer>THE INTELLIGENCE OF SOUND</footer></main>
@@ -35,7 +35,7 @@ try {
  const segments=mobile?42:64,rowStep=mobile?4:3;
  const sphereX=611,sphereY=630,rx=394,ry=402;
  const topY=sphereY-ry,bottomY=sphereY+ry;
- // R76: reference-traced cubic Bezier seams, using the same normalized
+ // R77: reference-traced cubic Bezier seams, using the same normalized
  // disk for all three pieces. Circle departures have matching tangents.
  const refX=618,refY=595,refR=490,refTop=105,refBottom=1085;
  const leftArc=y=>refX-Math.sqrt(Math.max(0,refR*refR-(y-refY)*(y-refY)));
@@ -72,7 +72,7 @@ try {
   const bell=(center,width)=>Math.exp(-(((y-center)/width)**2));
   const window=ease((y-350)/100)*ease((850-y)/100);
   const a=seamAt(curves[0],y)+window*(32*bell(560,86)+10*bell(655,77));
-  // R76: normalized screenshot edge comparison: at y=605 and 655
+  // R77: normalized screenshot edge comparison: at y=605 and 655
   // the upper jade boundary is ~22 and ~25 reference pixels left.
   // Correct with one broad, C2-tapered displacement, not a local kink.
   const upperFit=ease((y-525)/70)*ease((740-y)/70)*18*bell(632,65);
@@ -81,8 +81,8 @@ try {
   // At y=755 the lower jade edge is ~23 reference pixels right.
   // Preserve the rim departure and bottom termination.
   const lowerFit=ease((y-650)/65)*ease((865-y)/65)*17*bell(755,58);
-  // R76: lower jade seam sits slightly too far right in the normalized
-  // R76 screenshot near the middle of the lower turn. A broad correction
+  // R77: lower jade seam sits slightly too far right in the normalized
+  // R77 screenshot near the middle of the lower turn. A broad correction
   // with C2 taper leaves the departure and pointed end intact.
   const lowerRefine=10*bell(805,48)*ease((y-725)/40)*ease((900-y)/45);
   const c=y<=startJ?lo:lo+(seamAt(curves[2],y)-lo)*ease((y-startJ)/24)+lowerWindow*(-7*bell(825,68)+7*bell(958,45))-lowerFit-lowerRefine;
@@ -130,7 +130,7 @@ try {
   const bell=(center,width)=>Math.exp(-(((y-center)/width)**2));
   v[2]+=taper((y-555)/65)*taper((1050-y)/50)*(9*bell(745,90)-5*bell(925,88));
   v[1]+=taper((y-600)/65)*taper((1082-y)/30)*(6*bell(770,95)+18*bell(1013,95));
-  // R76: smooth residual fit to the measured lower channel boundaries.
+  // R77: smooth residual fit to the measured lower channel boundaries.
   // C2 endpoint taper keeps the left departure and sealed nose unchanged.
   if(y>575&&y<1050){
    const t=(y-575)/475,z=2*t-1,w=(4*t*(1-t))**3;
@@ -155,7 +155,7 @@ try {
    const t=(y-600)/485,z=2*t-1;
    v[4]=878.4294687408865+t*(520.7270404044971+t*(-1336.007103406837+t*554.8505942614534))+t**3*(1-t)*(984.6737505239281+z*(-89.09641485536753+z*(-400.2878870655676+1148.7527389697002*z)));
   }
-  // R76: small left jade edge residual from the normalized R76 image.
+  // R77: small left jade edge residual from the normalized R77 image.
   // Limit compensation to the measured departure and diagonal; keep
   // the lower nose, silver faces and right arc unchanged.
   v[2]-=4*taper((y-475)/100)*taper((900-y)/75)*Math.exp(-(((y-690)/180)**2));
@@ -181,7 +181,7 @@ try {
  // Validate actual cubic profiles before generating the meshes.
  for(let i=0;i<=2048;i++){
   const y=refTop+(refBottom-refTop)*i/2048,v=referenceBounds(y);
-  if(v.some((x,j)=>!Number.isFinite(x)||(j&&x<v[j-1]-.0001)))throw Error('Пересечение контуров R76');
+  if(v.some((x,j)=>!Number.isFinite(x)||(j&&x<v[j-1]-.0001)))throw Error('Пересечение контуров R77');
  }
  // All five visible regions use the same latitude stations, including
  // the exact two tangential circle departures. No mismatched edge samples.
@@ -415,8 +415,13 @@ try {
      }
     }
     const factor=1-shoulderDepth[k]*fp;
-    const nx=px*factor+dp*fade*gx*rx*z;
-    const ny=py*factor-dp*fade*gy*ry*z;
+    // Upper petal only: soften the dark reflected band on its inner
+    // right-hand turn. Keep the rounded geometry and perimeter fixed;
+    // taper the normal correction continuously into the original face.
+    const softRight=part===1?.55*smooth((px-.30)/.22)*smooth((.25-py)/.25)*smooth((py+.92)/.20)*smooth(gx/.40):0;
+    const lipSlope=dp*(1-softRight);
+    const nx=px*factor+lipSlope*fade*gx*rx*z;
+    const ny=py*factor-lipSlope*fade*gy*ry*z;
     const q=Math.hypot(nx,ny,z)||1;
     normal.setXYZ(k,nx/q,ny/q,z/q);
    }
@@ -475,8 +480,8 @@ try {
  renderer.debug.checkShaderErrors=true;
  renderer.debug.onShaderError=(gl,program,vertex,fragment)=>{
   shaderFailed=true;
-  console.error('SEYVEO R76 shader:',gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment));
-  status.textContent='R76 · Ошибка шейдера WebGL';
+  console.error('SEYVEO R77 shader:',gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment));
+  status.textContent='R77 · Ошибка шейдера WebGL';
  };
  renderer.setClearColor(0x000000,0);renderer.outputColorSpace=T.SRGBColorSpace;
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
@@ -595,7 +600,7 @@ try {
      'totalEmissiveRadiance+=vec3(.085,.15,.135)*svEdgeV*svRightLip;');
    };
   }
-  material.customProgramCacheKey=()=> 'signature-r76-glow-'+strength+'-'+isJade;
+  material.customProgramCacheKey=()=> 'signature-r77-glow-'+strength+'-'+isJade;
  }
  internalGlow(glass,.72);internalGlow(jade,.62,true);
  // A separate thin spherical optical surface. Fresnel response and soft
@@ -646,7 +651,7 @@ try {
  });
  const outer=new T.Mesh(new T.SphereGeometry(1.038,mobile?96:160,mobile?64:96),outerMaterial);
  outer.name='Signature optical glass shell';outer.renderOrder=10;group.add(outer);
- // R76: the recessed inner ball alone leaves an uncovered crescent
+ // R77: the recessed inner ball alone leaves an uncovered crescent
  // where jade and platinum separate at the equator. Fill ONLY the two
  // actual glass channels with curved optical surfaces. They meet the
  // same contour boundaries as the solid pieces, with no front overlap.
@@ -723,7 +728,7 @@ try {
    if(fps<42){slow++;fast=0}else if(fps>56){fast++;slow=0}else{slow=fast=0}
    if(slow>=3&&scale>.66){scale=Math.max(.65,scale-.15);resize();slow=0}
    if(fast>=8&&scale<1){scale=Math.min(1,scale+.1);resize();fast=0}
-   status.textContent='R76 · WebGL · '+Math.round(fps)+' FPS · '+renderer.domElement.width+' px · SDR';
+   status.textContent='R77 · WebGL · '+Math.round(fps)+' FPS · '+renderer.domElement.width+' px · SDR';
    lastStatus=t;
   }
  }
