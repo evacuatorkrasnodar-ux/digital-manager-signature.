@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SEYVEO · Signature 3D R19</title>
+<title>SEYVEO · Signature 3D R20</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f0f8f6;background:#142e33}
 body{min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#244e57 0%,#102d37 55%,#061820 100%);overflow-x:hidden}
@@ -19,7 +19,7 @@ button:active{transform:scale(.96)}button[aria-pressed=true]{background:#e5fff32
 footer{font-size:10px;letter-spacing:.14em;color:#b7d4d0;text-align:center}
 </style>
 </head>
-<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R19</span></header>
+<body><main><header><span>SEYVEO SIGNATURE</span><span>3D · R20</span></header>
 <div id="stage" aria-label="Трёхмерная Сэйви"></div><div id="status" role="status">Загрузка 3D-движка…</div>
 <nav><button id="breath" disabled>Дыхание</button><button id="rotate" disabled aria-pressed="false">Показать объём</button><button id="reset" disabled>Сброс</button></nav>
 <footer>THE INTELLIGENCE OF SOUND</footer></main>
@@ -35,7 +35,7 @@ try {
  const segments=mobile?42:64,rowStep=mobile?4:3;
  const sphereX=611,sphereY=630,rx=394,ry=402;
  const topY=sphereY-ry,bottomY=sphereY+ry;
- // R19: reference-traced cubic Bezier seams, using the same normalized
+ // R20: reference-traced cubic Bezier seams, using the same normalized
  // disk for all three pieces. Circle departures have matching tangents.
  const refX=618,refY=595,refR=490,refTop=105,refBottom=1085;
  const leftArc=y=>refX-Math.sqrt(Math.max(0,refR*refR-(y-refY)*(y-refY)));
@@ -55,6 +55,25 @@ try {
   for(let i=0;i<32;i++){const m=(lo+hi)*.5;if(cubic(p[0][1],p[1][1],p[2][1],p[3][1],m)<y)lo=m;else hi=m}
   return cubic(p[0][0],p[1][0],p[2][0],p[3][0],(lo+hi)*.5);
  }
+ // A rounded lower platinum cap has its own end, above the sphere pole.
+ // The adjacent glass continues around it instead of forcing all pieces
+ // into one sharp tip. Keep the existing jade S curves unchanged.
+ const capStart=1006,capEnd=1075,capX=590;
+ function petalBounds(y,lo,d,c){
+  if(y<=capStart)return [lo,d];
+  if(y>=capEnd){
+   const t=(y-capEnd)/(refBottom-capEnd);
+   const x=clamp(capX+(refX-capX)*t,lo,c);
+   return [x,x];
+  }
+  const t=(y-capStart)/(capEnd-capStart);
+  const oldLo=leftArc(capStart),oldHi=seamAt(curves[3],capStart);
+  const center=(oldLo+oldHi)*.5+(capX-(oldLo+oldHi)*.5)*t;
+  const half=(oldHi-oldLo)*.5*Math.sqrt(Math.max(0,1-t*t));
+  const blend=smooth(t/.48);
+  const a=lo+(center-half-lo)*blend,b=d+(center+half-d)*blend;
+  return [clamp(a,lo,c),clamp(b,Math.max(lo,a),c)];
+ }
  function referenceBounds(y){
   const lo=leftArc(y),hi=2*refX-lo;
   const a=seamAt(curves[0],y),b=seamAt(curves[1],y);
@@ -64,22 +83,23 @@ try {
  // Validate actual cubic profiles before generating the meshes.
  for(let i=0;i<=2048;i++){
   const y=refTop+(refBottom-refTop)*i/2048,v=referenceBounds(y);
-  if(v.some((x,j)=>!Number.isFinite(x)||(j&&x<v[j-1]-.0001)))throw Error('Пересечение контуров R19');
+  if(v.some((x,j)=>!Number.isFinite(x)||(j&&x<v[j-1]-.0001)))throw Error('Пересечение контуров R20');
  }
  // All five visible regions use the same latitude stations, including
  // the exact two tangential circle departures. No mismatched edge samples.
  const latitudeCount=mobile?220:300;
- const commonY=[...Array.from({length:latitudeCount+1},(_,i)=>refTop+(refBottom-refTop)*(.5-.5*Math.cos(Math.PI*i/latitudeCount))),startJ,startP]
+ const commonY=[...Array.from({length:latitudeCount+1},(_,i)=>refTop+(refBottom-refTop)*(.5-.5*Math.cos(Math.PI*i/latitudeCount))),startJ,startP,capStart,capEnd]
   .sort((a,b)=>a-b).filter((y,i,arr)=>!i||y-arr[i-1]>1e-7);
  function sectionRows(part){
-  const first=part===2?startP:part===4?startJ:refTop,result=[];
+  const first=part===2?startP:part===4?startJ:part===5?capStart:refTop,last=part===2?capEnd:refBottom,result=[];
   for(const y of commonY){
-   if(y<first-1e-7)continue;
+   if(y<first-1e-7||y>last+1e-7)continue;
    const [lo,d,c,b,a,hi]=referenceBounds(y);
-   const l=part===0?c:part===1?a:part===2?lo:part===3?b:d;
-   const r=part===0?b:part===1?hi:part===2?d:part===3?a:c;
+   const [pl,pr]=petalBounds(y,lo,d,c);
+   const l=part===0?c:part===1?a:part===2?pl:part===3?b:part===4?pr:lo;
+   const r=part===0?b:part===1?hi:part===2?pr:part===3?a:part===4?c:pl;
    const map=x=>sphereX+(x-refX)*rx/refR,yy=sphereY+(y-refY)*ry/refR;
-   if(y===first||y===refBottom){const mid=map((l+r)*.5);result.push({y:yy-215,l:mid,r:mid});}
+   if(y===first||y===last){const mid=map((l+r)*.5);result.push({y:yy-215,l:mid,r:mid});}
    else if(r-l>1e-7)result.push({y:yy-215,l:map(l),r:map(r)});
   }
   return result;
@@ -232,8 +252,8 @@ try {
  renderer.debug.checkShaderErrors=true;
  renderer.debug.onShaderError=(gl,program,vertex,fragment)=>{
   shaderFailed=true;
-  console.error('SEYVEO R19 shader:',gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment));
-  status.textContent='R19 · Ошибка шейдера WebGL';
+  console.error('SEYVEO R20 shader:',gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment));
+  status.textContent='R20 · Ошибка шейдера WebGL';
  };
  renderer.setClearColor(0x000000,0);renderer.outputColorSpace=T.SRGBColorSpace;
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
@@ -344,7 +364,7 @@ try {
      'totalEmissiveRadiance+=vec3(.025,.43,.36)*svEdgeV*svRimLight;');
    };
   }
-  material.customProgramCacheKey=()=> 'signature-r19-glow-'+strength+'-'+isJade;
+  material.customProgramCacheKey=()=> 'signature-r20-glow-'+strength+'-'+isJade;
  }
  internalGlow(glass,.72);internalGlow(jade,.62,true);
  // A separate thin spherical optical surface. Fresnel response and soft
@@ -395,7 +415,7 @@ try {
  });
  const outer=new T.Mesh(new T.SphereGeometry(1.021,mobile?80:128,mobile?48:80),outerMaterial);
  outer.name='Signature optical glass shell';outer.renderOrder=10;group.add(outer);
- // R19: the recessed inner ball alone leaves an uncovered crescent
+ // R20: the recessed inner ball alone leaves an uncovered crescent
  // where jade and platinum separate at the equator. Fill ONLY the two
  // actual glass channels with curved optical surfaces. They meet the
  // same contour boundaries as the solid pieces, with no front overlap.
@@ -428,7 +448,7 @@ try {
  }
  // Keep the material the same as the existing interior, including glow.
  // The inner ball remains behind the channels during petal deformation.
- const channels=[0,1].map(part=>{
+ const channels=[0,1,2].map(part=>{
   const mesh=new T.Mesh(channelGeometry(part),glass);
   mesh.name='Recessed glass channel '+part;group.add(mesh);return mesh;
  });
@@ -464,7 +484,7 @@ try {
    if(fps<42){slow++;fast=0}else if(fps>56){fast++;slow=0}else{slow=fast=0}
    if(slow>=3&&scale>.66){scale=Math.max(.65,scale-.15);resize();slow=0}
    if(fast>=8&&scale<1){scale=Math.min(1,scale+.1);resize();fast=0}
-   status.textContent='R19 · WebGL · '+Math.round(fps)+' FPS · '+renderer.domElement.width+' px · SDR';
+   status.textContent='R20 · WebGL · '+Math.round(fps)+' FPS · '+renderer.domElement.width+' px · SDR';
    lastStatus=t;
   }
  }
