@@ -961,10 +961,19 @@ function startSearchVoice(){
  field.blur();
  try{rec.start()}catch{stopSearchVoice();if(voiceStatus){voiceStatus.hidden=false;voiceStatus.textContent='Голосовой поиск недоступен.';}}
 }
-function open(){
+let studioSearchDialog=null,studioSearchOrigin=null;
+function open(options={}){
  if(active)return true;
- if(trigger.dataset.svMusicAction||trigger.dataset.svBrowserAction)return false;
- previousFocus=document.activeElement;
+ const studio=options.studioDialog;
+ if(!studio?.open&&(trigger.dataset.svMusicAction||trigger.dataset.svBrowserAction))return false;
+ previousFocus=options.source||document.activeElement;
+ if(studio?.open){
+  studioSearchDialog=studio;
+  studioSearchOrigin=document.createComment('SEYVEO search origin');
+  screen.before(studioSearchOrigin);studio.append(screen);
+  studio.addEventListener('close',closeStudioSearch,{once:true});
+ }
+
  active=true;
  searchEpoch++;
  screen.hidden=false;
@@ -1003,6 +1012,7 @@ function open(){
  scheduleSearchViewport();
  return true;
 }
+function closeStudioSearch(){if(studioSearchDialog)close()}
 function close({restoreFocus=false}={}){
  if(!active)return;
  active=false;artistView='';
@@ -1016,6 +1026,7 @@ function close({restoreFocus=false}={}){
  screen.hidden=true;screen.classList.remove('sv-search-radio-mode','sv-search-music-mode');closeButton.textContent='Отмена';closeButton.removeAttribute('aria-label');
  document.documentElement.classList.remove('sv-global-search-open');
  document.body.style.overflow=previousOverflow;
+ if(studioSearchDialog){studioSearchDialog.removeEventListener('close',closeStudioSearch);studioSearchOrigin?.replaceWith(screen);studioSearchDialog=null;studioSearchOrigin=null;}
  trigger.setAttribute('aria-expanded','false');
  trigger.setAttribute('aria-label','Умный поиск SEYVEO');
  if(restoreFocus&&(previousFocus?.isConnected))previousFocus.focus({preventScroll:true});
@@ -1063,8 +1074,10 @@ function visit(action,{reveal=false}={}){
  // must use the extracted URL/search term, not the whole command.
  if((action==='web'||action==='site')&&intent?.action===action&&intent.query)
   query=intent.query;
- // Close first: one chat, one browser, one underlying MediaSession.
+ // Keep Studio for music playback; close it only for navigation elsewhere.
+ const studio=studioSearchDialog;
  close();
+ if(studio?.open&&action!=='music:track'&&!action.startsWith('music-index:'))studio.close();
  if(action==='music:track'||action.startsWith('music-index:')){
   const music=window.SEYVEO_MUSIC;
   if(action.startsWith('music-index:')){

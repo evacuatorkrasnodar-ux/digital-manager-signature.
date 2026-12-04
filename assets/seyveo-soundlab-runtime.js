@@ -3064,7 +3064,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  matterPanel.classList.add('sv-lab-matter-first');
  const matterSignature=document.createElement('p');matterSignature.className='sv-lab-matter-signature';matterSignature.textContent='The Intelligence of Sound.';
  $('orb').after(matterSignature);
- const showroomPresence=document.createElement('div');showroomPresence.className='sv-showroom-presence';showroomPresence.textContent='Сэйви на связи';$('orb').before(showroomPresence);
+ const showroomPresence=document.createElement('button');showroomPresence.type='button';showroomPresence.setAttribute('aria-label','Открыть общение с Сэйви');showroomPresence.setAttribute('aria-expanded','false');showroomPresence.className='sv-showroom-presence';showroomPresence.textContent='Сэйви на связи';$('orb').before(showroomPresence);
  // Keep the caption in normal flow (preserves the card height), but anchor its visual
  // position to the actual sphere bottom. Recompute only on layout changes, not audio frames.
  const matterOrbCanvas=$('orb'),matterMeters=matterPanel.querySelector('.meters');
@@ -3126,9 +3126,9 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  compareRow.append(compareBeforeButton,compareAfterButton);compareActions.append(compareButton('Оставить',()=>finishVoiceComparison(false)),compareSaveButton);comparePanel.append(compareTitle,compareCaption,compareRow,compareActions);diagnosticButton.after(comparePanel);
  voiceComparisonUI={host:comparePanel,before:compareBeforeButton,after:compareAfterButton,save:compareSaveButton};syncVoiceComparison();
  envMic.setAttribute('aria-label','Общение с Сэйви');envMic.title='Общение с Сэйви';envMic.setAttribute('aria-expanded','false');
- function closeAssistantSheet(restoreFocus=false){if(!assistantSheet.hidden){closeLabHelp();showSayviMemory(false,false)}assistantSheet.hidden=true;stopVoiceSession();envMic.setAttribute('aria-expanded','false');if(restoreFocus)envMic.focus({preventScroll:true})}
+ function closeAssistantSheet(restoreFocus=false){if(!assistantSheet.hidden){closeLabHelp();showSayviMemory(false,false)}assistantSheet.hidden=true;stopVoiceSession();envMic.setAttribute('aria-expanded','false');showroomPresence.setAttribute('aria-expanded','false');if(restoreFocus)showroomPresence.focus({preventScroll:true})}
  assistantClose.onclick=()=>closeAssistantSheet(true);
- envMic.onclick=()=>{if(!assistantSheet.hidden){closeAssistantSheet(true);return}closePlayerExtra();assistantSheet.hidden=false;intelligenceOptions.open=false;assistantSheet.scrollTop=0;syncIntelligence();syncVoiceComparison();envMic.setAttribute('aria-expanded','true');if($('carVoiceMic').disabled)voiceStatus('Голосовой ввод недоступен. Напишите команду.');};
+ envMic.onclick=()=>{if(!assistantSheet.hidden){closeAssistantSheet(true);return}closePlayerExtra();assistantSheet.hidden=false;intelligenceOptions.open=false;assistantSheet.scrollTop=0;syncIntelligence();syncVoiceComparison();envMic.setAttribute('aria-expanded','true');showroomPresence.setAttribute('aria-expanded','true');if($('carVoiceMic').disabled)voiceStatus('Голосовой ввод недоступен. Напишите команду.');};
  labRoot.addEventListener('keydown',e=>{if(e.key==='Escape'&&!assistantSheet.hidden&&labHelp.hidden){e.preventDefault();e.stopPropagation();if(!memoryPanel.hidden)showSayviMemory(false);else closeAssistantSheet(true)}});
  const r29Style=document.createElement('style');r29Style.textContent=`
  .sv-lab-nav{display:none!important}
@@ -3209,7 +3209,12 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  labTop.classList.add('sv-lab-bottom-player');
  const settingsDock=document.createElement('nav');settingsDock.className='sv-lab-settings-dock';settingsDock.setAttribute('aria-label','Настройки Sound Lab');
  const bottomDockRow=document.createElement('div');bottomDockRow.className='sv-lab-bottom-dock-row sv-lab-rebuilt-dock-row';
- bottomDockRow.append(settingsDock,envMic);
+ const labSearchButton=labPlayerButton('Поиск','<circle cx="10.8" cy="10.8" r="6.4"/><path d="m15.4 15.4 4.7 4.7"/>');
+ labSearchButton.classList.add('sv-lab-search-entry');labSearchButton.setAttribute('aria-controls','svGlobalSearch');
+ showroomPresence.onclick=()=>envMic.click();
+ showroomPresence.setAttribute('aria-controls',assistantSheet.id);
+ labSearchButton.onclick=()=>{closeAssistantSheet();closePlayerExtra();window.SEYVEO_GLOBAL_SEARCH?.open?.({studioDialog:labRoot.host.closest('dialog'),source:labSearchButton})};
+ bottomDockRow.append(settingsDock,labSearchButton);envMic.remove();
  bottomStack.append(labTop,bottomDockRow);labScroll.after(bottomStack);
  const profileSection=$('profiles').closest('section');controlColumn.insertBefore(profileSection,labFooter);
  profilePanel.classList.add('sv-car-saved-profile');profileSection.append(profilePanel);profilePanel.querySelector('h3').textContent='Звук автомобиля';$('carCompleteSave').textContent='Сохранить звук';$('carCompleteLoad').textContent='Восстановить';
@@ -9403,7 +9408,22 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
 :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom>#svGarageRebuild{
  margin-top:0!important;
 }
-`;labRoot.append(showroomPolishStyle);
+ 
+ :host .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row>.sv-lab-search-entry{
+  display:grid!important;place-items:center!important;align-self:stretch!important;box-sizing:border-box!important;
+  width:100%!important;height:100%!important;min-width:44px!important;min-height:44px!important;max-width:none!important;
+  padding:0!important;margin:0!important;border-radius:999px!important;pointer-events:auto!important;
+  background:rgba(232,246,255,.055)!important;background-image:linear-gradient(180deg,rgba(239,249,255,.045),transparent 65%)!important;
+  border:1px solid rgba(220,237,245,.18)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)!important;
+  -webkit-backdrop-filter:blur(14px) saturate(115%)!important;backdrop-filter:blur(14px) saturate(115%)!important;
+  color:var(--ink)!important;transform:none!important;transition:box-shadow .15s ease,background-color .15s ease!important;
+ }
+ :host .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row>.sv-lab-search-entry>svg{width:24px!important;height:24px!important;stroke:currentColor!important;stroke-width:1.55!important;fill:none!important}
+ :host .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row>.sv-lab-search-entry:active{box-shadow:inset 0 2px 6px rgba(0,0,0,.32)!important;background-color:rgba(0,0,0,.12)!important}
+ :host .sv-lab-matter-first>.sv-showroom-presence{display:flex!important;align-items:center;justify-content:center;gap:6px;min-height:20px!important;height:20px!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;color:var(--ink)!important;pointer-events:auto!important;cursor:pointer;font:500 12px/1.2 system-ui,sans-serif}
+ :host .sv-lab-matter-first>.sv-showroom-presence:focus-visible{outline:2px solid currentColor!important;outline-offset:2px}
+ @media(max-width:1399px){:host .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row>.sv-lab-search-entry>svg{width:22px!important;height:22px!important}}
+ `;labRoot.append(showroomPolishStyle);
  // Audio events also work when the studio window is closed; no extra analyser or animation.
  for(const event of ['timeupdate','volumechange','play','pause'])audio.addEventListener(event,()=>{if(ac||isOpen())acousticAutoApply()});
  document.addEventListener('seyveo:audio-route',()=>{if(ac||isOpen())acousticAutoApply()});
