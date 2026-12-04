@@ -3690,17 +3690,20 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  const roomHelp=makeLabHelpButton('Акустика салона','На стоянке подключите акустику, уменьшите громкость, положите телефон на место прослушивания и сохраняйте тишину. Тест оценивает относительный отклик микрофона и всего тракта на восьми частотах. Без калиброванного микрофона это не точная АЧХ салона и не измерение SPL. Тоны имеют низкий фиксированный цифровой уровень; громкость автомобиля приложение не контролирует. Аудио не записывается и не передаётся.');
  const roomActionRow=roomPanel.querySelector('.sv-room-actions');roomActionRow.append(roomHelp);
  // Reuse the same glass contextual help for the other acoustic modules.
- function replaceModuleHelp(panel,source,title,safety=''){
+ function replaceModuleHelp(panel,source,title,safety='',formatBody=null){
   if(!source)return;
   const body=source.matches('details')?source.querySelector('p')?.textContent:source.textContent;
   if(!body)return;
   const row=document.createElement('div');row.className='sv-lab-module-help-row';
   if(safety){const note=document.createElement('span');note.className='muted';note.textContent=safety;row.append(note)}
-  row.append(makeLabHelpButton(title,body));source.replaceWith(row);
+  row.append(makeLabHelpButton(title,formatBody?()=>formatBody(body):body));source.replaceWith(row);
  }
  replaceModuleHelp(livePanel,Array.from(livePanel.querySelectorAll('p.muted')).find(p=>p.textContent.startsWith('Автонастройка только')),'Живая настройка','Настраивайте звук только на стоянке.');
  replaceModuleHelp(spatialPanel,spatialPanel.querySelector('details.muted'),'Звуковая сцена');
- replaceModuleHelp(resonancePanel,resonancePanel.querySelector('details.muted'),'Чистота звука');
+ replaceModuleHelp(resonancePanel,resonancePanel.querySelector('details.muted'),'Чистота звука','',body=>{
+  const readings=resonanceRows.map((row,i)=>resonanceLabels[i][0]+' · '+resonanceLabels[i][1]+': '+row.out.textContent+' · '+row.detail.textContent);
+  return $('resonanceState').textContent+'\n\n'+readings.join('\n')+'\n\n'+body;
+ });
  // Cabin calibration: independent glass listening window, original measurement engine.
  const roomToggle=roomPanel.querySelector('.sv-lab-module-toggle');
  // Approved variant 4: original reference artwork, with independently animated signal overlay.
@@ -9312,7 +9315,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  // V114 · a single header rhythm for Sound Lab; existing help handlers remain intact.
  for(const panel of [livePanel,spatialPanel,resonancePanel]){
   const title=panel.querySelector('h3'),help=panel.querySelector('.sv-lab-module-help-row>.sv-lab-help-trigger');
-  if(title&&help){const head=document.createElement('div');head.className='sv-lab-help-heading sv-lab-module-header';title.replaceWith(head);title.classList.add('section-title');head.append(title,help);const row=panel.querySelector('.sv-lab-module-help-row');if(row&&!row.children.length)row.remove()}
+  if(title&&help){const head=document.createElement('div');head.className='sv-lab-help-heading sv-lab-module-header';title.replaceWith(head);title.classList.add('section-title');head.append(title,help);if(panel===resonancePanel)head.insertBefore($('resonanceState'),help);const row=panel.querySelector('.sv-lab-module-help-row');if(row&&!row.children.length)row.remove()}
  }
 
  // V115 · restore the glass back control and fill the two remaining help entry points.
@@ -10097,7 +10100,17 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host #bands#bands .knob .sv-dial-ticks{background:repeating-conic-gradient(from 0deg,rgba(200,232,248,.92) 0deg 1.3deg,transparent 1.3deg 10deg)!important;-webkit-mask-image:radial-gradient(circle closest-side,transparent 0 88%,#000 89% 97%,transparent 98%)!important;mask-image:radial-gradient(circle closest-side,transparent 0 88%,#000 89% 97%,transparent 98%)!important;opacity:1!important;z-index:1!important}
  :host #bands#bands .knob .sv-dial-arc{-webkit-mask-image:radial-gradient(circle closest-side,transparent 0 79%,#000 80% 86%,transparent 87%)!important;mask-image:radial-gradient(circle closest-side,transparent 0 79%,#000 80% 86%,transparent 87%)!important;background:conic-gradient(from var(--arc-start,0deg),#b7f6ff 0deg var(--arc-span,0deg),transparent var(--arc-span,0deg) 360deg)!important;filter:drop-shadow(0 0 3px #55dcff)!important;z-index:4!important}
  :host #bands#bands .knob .needle::before{top:13%!important;height:19%!important;width:2.5px!important;left:calc(50% - 1.25px)!important;background:#f0fdff!important;box-shadow:0 0 3px #fff,0 0 7px #63dfff!important}
- `;labRoot.append(originalDialStyle);touchSync();queueLabClearance();
+  `;labRoot.append(originalDialStyle);
+ // Compact resonance readout: the original filters, meter state and help remain intact.
+ const resonanceCompactStyle=document.createElement('style');resonanceCompactStyle.textContent=`
+ :host .sv-studio-processing>.sv-director-detail #svLabSettings-clean #resonanceRows.sv-resonance-meters,
+ :host .sv-studio-processing>.sv-director-detail #svLabSettings-clean .sv-resonance-scale{display:none!important}
+ :host .sv-studio-processing>.sv-director-detail #svLabSettings-clean .sv-lab-help-heading{display:flex!important;align-items:center!important;gap:6px!important;min-height:36px!important;margin:0!important;padding:0!important}
+ :host .sv-studio-processing>.sv-director-detail #svLabSettings-clean .section-title{font-size:12px!important;font-weight:600!important;white-space:nowrap;margin:0!important;flex:0 0 auto}
+ :host .sv-studio-processing>.sv-director-detail #svLabSettings-clean #resonanceState{flex:1;min-width:0;margin:0!important;font-size:10px!important;line-height:1.25!important;text-align:right;overflow-wrap:anywhere}
+ :host .sv-studio-processing>.sv-director-detail #svLabSettings-clean .sv-lab-help-trigger{flex:0 0 auto;margin:0!important}
+ @media(pointer:coarse){:host .sv-studio-processing>.sv-director-detail #svLabSettings-clean .sv-lab-help-heading{min-height:44px!important}}
+ `;labRoot.append(resonanceCompactStyle);touchSync();queueLabClearance();
 
  // Audio events also work when the studio window is closed; no extra analyser or animation.
  for(const event of ['timeupdate','volumechange','play','pause'])audio.addEventListener(event,()=>{if(ac||isOpen())acousticAutoApply()});
