@@ -6632,9 +6632,13 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const showroomFloor=document.createElement('div');showroomFloor.className='ng-showroom-floor';showroomFloor.setAttribute('aria-hidden','true');
  const showroomStyle=document.createElement('style');showroomStyle.textContent=`
  :host .card{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding-top:0}
- .ng-showroom-floor{position:absolute;grid-area:1/1/2/2;left:2%;right:2%;bottom:3%;height:34%;z-index:-1;pointer-events:none;
- background:radial-gradient(ellipse at 50% 27%,rgba(0,10,17,.62) 0%,rgba(0,12,20,.36) 24%,transparent 55%),radial-gradient(ellipse at 50% 42%,rgba(81,205,225,.22),rgba(40,119,145,.08) 49%,transparent 73%);
- border-radius:50%;opacity:.94}
+ .ng-showroom-floor{position:absolute;grid-area:1/1/2/2;left:1%;right:1%;bottom:12%;height:39%;z-index:0;pointer-events:none;
+ background:radial-gradient(ellipse at 49% 35%,rgba(0,8,15,.78) 0%,rgba(0,12,20,.45) 26%,transparent 56%),radial-gradient(ellipse at 50% 53%,rgba(77,226,250,.52),rgba(19,135,166,.26) 38%,transparent 74%);
+ border-radius:50%;opacity:1}
+ :host .ng-scene .viewport{z-index:1}
+ :host .ng-scene .stage{z-index:2}
+ :host .ng-scene .controls{z-index:3}
+ :host .ng-scene .sv-garage-live-overlay{z-index:3}
  :host([data-showroom-mode=live]) .ng-showroom-floor{display:none}
  `;newGarageRoot.append(showroomStyle);
  const showroomFrameStyle=document.createElement('style');showroomFrameStyle.textContent=`
@@ -6858,6 +6862,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(ngQueueFit);observer.observe(ngViewport)}
  function ngModeSet(mode){
   newGarage.dataset.showroomMode=mode;
+  if(ngViewer)ngViewer.setAttribute('shadow-intensity',mode==='3d'?'.55':'0');
   if(ngMode!==mode){if(mode==='3d'){garageAcousticMenu.hidden=true;openGarageAcousticSection('');syncAcousticButton();ngSyncAcoustic()}ngMode=mode;ngSize='';ngSyncRotation();ngFit(true,false,true)}
   for(const button of newGarageRoot.querySelectorAll('[data-mode]'))button.setAttribute('aria-pressed',String(button.dataset.mode===mode));
   ngNote.hidden=true;
@@ -6884,7 +6889,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    const Viewer=customElements.get('model-viewer');if(Viewer&&'minimumRenderScale' in Viewer)Viewer.minimumRenderScale=matchMedia('(pointer: coarse)').matches?.85:.55; // Restore previous image quality; do not lower resolution further.
    v.addEventListener('render-scale',e=>{const d=e.detail;if(Number.isFinite(d?.renderedDpr)&&d.reportedDpr>0)v.dataset.ngRenderScale=String(Math.round(100*d.renderedDpr/d.reportedDpr))});
    v.setAttribute('alt',ngName.textContent);v.setAttribute('loading','eager');v.setAttribute('interaction-prompt','none');
-   v.setAttribute('environment-image','neutral');v.setAttribute('shadow-intensity','0');v.setAttribute('exposure','1');v.setAttribute('disable-pan','');
+   v.setAttribute('environment-image','neutral');v.setAttribute('shadow-intensity',ngMode==='3d'?'.55':'0');v.setAttribute('shadow-softness','.8');v.setAttribute('exposure','1');v.setAttribute('disable-pan','');
    v.setAttribute('touch-action','pan-y');v.setAttribute('interpolation-decay','0');v.setAttribute('field-of-view','35deg');
    v.setAttribute('camera-orbit',ngMode==='live'?'180deg 0.1deg 120%':'0deg 77deg 180%');
    v.setAttribute('auto-rotate-delay','0');v.setAttribute('rotation-per-second','20deg');
@@ -6929,7 +6934,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261204-unified-showroom-v11';
+ labRoot.host.dataset.svLabBuild='20261204-showroom-polish-v12';
  document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v271';
  labBrand.title='Sound Lab · V289 · Original SEYVEO';
 
@@ -9314,6 +9319,39 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  }
 }
 `;labRoot.append(singleRowDockStyle);
+ const showroomPolishStyle=document.createElement('style');showroomPolishStyle.id='svShowroomPolishV12';showroomPolishStyle.textContent=`
+/* Refine only the combined car card. Preserve the global atmosphere, all controls and rendering assets. */
+:host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-lab-column-assistant.sv-unified-showroom>.sv-signature-glass-panel.sv-lab-matter-first{
+ display:flex!important;flex-direction:column!important;justify-content:flex-start!important;gap:0!important;
+ height:auto!important;min-height:0!important;max-height:none!important;padding-bottom:0!important
+}
+:host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-first .sv-lab-matter-signature{
+ font-style:normal!important;margin:0 0 6px!important;letter-spacing:0!important;color:var(--ink)!important;
+}
+:host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-signature::before{
+ content:'Сэйви';display:block;font-size:clamp(16px,1.65vw,26px);font-weight:550;line-height:1.2;color:var(--ink);margin-bottom:3px
+}
+:host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-first .meters{
+ margin:0 auto!important;gap:clamp(6px,1vw,16px)!important;width:100%!important
+}
+:host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-first .meter{
+ padding:3px 4px 0!important;min-width:0!important
+}
+:host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-first .meter canvas{
+ width:100%!important;height:auto!important;aspect-ratio:2.05;max-height:144px!important;min-height:48px!important
+}
+:host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-first .meter-label{
+ font-size:clamp(10px,1vw,14px)!important;max-width:none!important;margin:0!important
+}
+@media(min-width:1180px){
+ :host([data-sv-lab-layout=wide][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-first #orb{
+  height:clamp(145px,calc(var(--sv-lab-work-height,680px)*.34),320px)!important;margin:0!important
+ }
+}
+@media(max-width:759px){
+ :host([data-sv-lab-layout=phone][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-first .meter canvas{max-height:84px!important}
+}
+`;labRoot.append(showroomPolishStyle);
  // Audio events also work when the studio window is closed; no extra analyser or animation.
  for(const event of ['timeupdate','volumechange','play','pause'])audio.addEventListener(event,()=>{if(ac||isOpen())acousticAutoApply()});
  document.addEventListener('seyveo:audio-route',()=>{if(ac||isOpen())acousticAutoApply()});
