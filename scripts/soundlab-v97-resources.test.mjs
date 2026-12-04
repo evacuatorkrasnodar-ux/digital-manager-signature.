@@ -1,0 +1,4 @@
+import fs from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');const sig=read('assets/seyveo-signature-r162.js'),lab=read('assets/seyveo-soundlab-runtime.js'),engine=read('seyveo-3d-test.html');new vm.Script(sig);new vm.Script(lab);const ctx=vm.createContext({});vm.runInContext(sig.split('\n').find(l=>l.startsWith('function garageHoldDeadline(')),ctx);assert.equal(ctx.garageHoldDeadline(1000,true,0),2200);assert.equal(ctx.garageHoldDeadline(1400,true,2200),2600);assert.equal(ctx.garageHoldDeadline(1800,false,2600),2600);assert.ok(engine.includes('clearTimeout(sharedTrimTimer)'));assert.ok(engine.includes('fastUniforms.baseImage.value=null'));assert.ok(engine.includes('renderer.setSize(1,1,false)'));assert.ok(sig.includes('nowClock<garageHoldUntil'));assert.ok(lab.includes('acousticEngineTick(t,data)'));console.log('V97 resource lifecycle checks passed');

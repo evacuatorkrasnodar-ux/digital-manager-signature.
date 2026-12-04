@@ -7,7 +7,7 @@ function presence(p){if(['listening','thinking','speaking'].includes(p)){voicePh
 
 const noop=()=>{};
 const ownScript=document.currentScript;
-const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=347-pc-budget',ownScript.src).href;
+const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=349-stable-resources',ownScript.src).href;
 const isEmbeddedChat=window.parent!==window&&new URLSearchParams(location.search).get('embed')==='player';
 function qualityContext(c){return c.getContext('2d',{alpha:true});}
 function mount(parent,kind){
@@ -79,6 +79,8 @@ document.addEventListener('seyveo:assistant-presence',e=>presence(e.detail?.phas
  })();
 let frame=null,ready=false,first=false,failed=false,retries=0,loadTimer=0,timer=0,queued=0,engineSize=0;
 let snapshot=null,spareSnapshot=null,largeSnapshot=null,largeSerial=0,targets=[],lastInfo=null,lastSample=0,chatCanvas=null,chatPhase='',chatUntil=0;
+let garageHoldUntil=0,desktopLabLast=false;
+function garageHoldDeadline(now,active,previous){return active?now+1200:previous;}
 let lastState='',suspended=false,largestPixels=0,paintSerial=0,pulseUntil=0,lastPulse=0;
 const painted=new WeakMap(),bands=new Float32Array(8);
 const setMode=m=>{document.documentElement.dataset.signatureEngine=m;};
@@ -447,7 +449,7 @@ window.SEYVEO_SIGNATURE_FRAME=Object.freeze({
    // Each live surface gets at most one resampling from the engine frame.
    // The largest surface can reuse the exact-sized snapshot; smaller surfaces
    // must not be downsampled again from an already reduced snapshot.
-   for(const t of targets)drawTarget(t,source,paintSerial);
+   for(const t of targets)drawTarget(t,snapshot,paintSerial);
    if(!first){first=true;retries=0;clearTimeout(loadTimer);loadTimer=0;setMode('r162-shared');homeRoot.classList.remove('sv-home-launch-pending');}
   }catch(error){fail(error.message);}
  },
@@ -497,9 +499,14 @@ function tick(){
  const reference=referenceSize(size);
  ensureEngine(size,reference);
  if(frame&&!first&&!loadTimer)loadTimer=setTimeout(()=>fail('Initial frame timeout'),35000);
- const e=api();const studio=getLab(),labOpen=document.getElementById('svSoundLabDialog')?.open,desktop=matchMedia('(pointer: fine)').matches,budget=Number(studio?.host?.dataset.svVisualBudget)||33;if(e&&first&&snapshot&&labOpen&&desktop&&studio?.host?.dataset.svGaragePriority==='true'&&budget>=50){
-  // V95: hold the native-quality cached signature while the overloaded garage moves.
-  // Resume the shared engine automatically when the interaction ends.
+ const e=api();const studio=getLab(),labOpen=document.getElementById('svSoundLabDialog')?.open,desktop=matchMedia('(pointer: fine)').matches,budget=Number(studio?.host?.dataset.svVisualBudget)||33;
+ const desktopLab=!!(labOpen&&desktop),nowClock=performance.now();
+ if(desktopLab!==desktopLabLast){desktopLabLast=desktopLab;garageHoldUntil=0;}
+ e?.setAutoMotion?.(!desktopLab);
+ garageHoldUntil=desktopLab?garageHoldDeadline(nowClock,studio?.host?.dataset.svGaragePriority==='true',garageHoldUntil):0;
+ if(e&&first&&snapshot&&desktopLab&&nowClock<garageHoldUntil&&!document.getElementById('seyveoPersistentChat')?.open){
+  // V97: keep the full-quality cached image for the complete garage motion,
+  // including a short recovery window; never oscillate based on transient FPS.
   if(!suspended){e.suspend(true);suspended=true;}clearTimeout(loadTimer);loadTimer=0;redraw();schedule(150);return;
  }
  e?.setPresentationFrameRate?.(labOpen&&desktop&&budget>=66?30:60);e?.setPresentationReference?.(reference);e?.setPresentationPixels?.(Math.max(1,largestPixels));if(e&&suspended){suspended=false;e.suspend(false);lastState='';if(!first&&!loadTimer)loadTimer=setTimeout(()=>fail('Initial frame timeout'),35000);}

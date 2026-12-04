@@ -182,8 +182,8 @@ function protectionStatusText(){
 }
 function syncProtectionStatus(){
  const status=$('acousticProtectionStatus'),reset=$('acousticProtectionReset');
- if(status)status.textContent=protectionStatusText();
- if(reset){reset.hidden=protectionAttenuation()<.01;reset.disabled=protectionAttenuation()<.01||!audio.paused||!!roomTest;reset.title=reset.disabled?'Сброс доступен на паузе после измерения':''}
+ studioSetText(status,protectionStatusText());
+ if(reset){studioSetProp(reset,'hidden',protectionAttenuation()<.01);studioSetProp(reset,'disabled',protectionAttenuation()<.01||!audio.paused||!!roomTest);studioSetProp(reset,'title',reset.disabled?'Сброс доступен на паузе после измерения':'')}
 }
 function resetAcousticProtection(){
  if(roomTest||!audio.paused){voiceStatus('Сэйви: поставьте музыку на паузу, чтобы вернуть обычный уровень выхода.');return}
@@ -2855,7 +2855,7 @@ function syncResonance(){
   if(row.out.textContent!==value)row.out.textContent=value;
   if(row.detail.textContent!==detail)row.detail.textContent=detail;
   const width=(cut/3*100).toFixed(2)+'%';if(row.bar.style.width!==width)row.bar.style.width=width;
-  row.track.setAttribute('aria-valuenow',shown);row.track.setAttribute('aria-valuetext',value);
+  studioSetAttr(row.track,'aria-valuenow',shown);studioSetAttr(row.track,'aria-valuetext',value);
  });
 }
 function setResonanceEnabled(on){if(on)startIntelligence();else stopIntelligence(false)}
@@ -6647,7 +6647,7 @@ function tick(t){
  const visibility=['scope','leftMeter','rightMeter','eqPlot'].map(id=>Number(!!visibleCanvases.get(id))).join(''),changed=studioPerfPlaying!==playing||studioPerfMode!==mode||studioPerfVisibility!==visibility;
  if(changed){if(studioPerfPlaying===true&&!playing)studioIdleUntil=t+1100;studioPerfPlaying=playing;studioPerfMode=mode;studioPerfVisibility=visibility}
  const drawDue=studioIdlePaintDue(playing,eqDirty,changed,t-visualLast,visualBudget,garagePriority)||(!playing&&t<studioIdleUntil&&t-visualLast>=66);
- if(t-studioPerfPublish>=1000){studioPerfPublish=t;studioSetAttr(labRoot.host,'data-sv-visual-budget',String(Math.round(visualBudget)));}
+ if(t-studioPerfPublish>=1000){studioPerfPublish=t;studioSetAttr(labRoot.host,'data-sv-visual-budget',String(Math.round(visualBudget)));studioSetAttr(labRoot.host,'data-sv-frame-fps',String(Math.round(1000/Math.max(1,studioPerfGap))));}
  const eqDue=visibleCanvases.get('eqPlot')&&(eqDirty||t-eqLast>1000)&&t-eqLast>=(garagePriority?Math.max(250,eqInterval):eqInterval)-.5;
  if(!adviceDue&&!drawDue&&!eqDue){visualBudget=studioVisualBudget(visualBudget,studioPerfGap,studioPerfCost);return}
  const anyVisual=drawDue&&(['scope','leftMeter','rightMeter'].some(id=>visibleCanvases.get(id))||(!environmentStage.hidden&&!!environmentStage.getClientRects().length)||(garageVisualRebuild?ngMode==='live'&&ngVisible()&&!liveGarageOverlay.hasAttribute('hidden'):carView==='audio'&&!labCar.hidden&&!liveGarageOverlay.hasAttribute('hidden')));
@@ -10024,7 +10024,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   const analysed=signal&&t-liveStarted>=2500&&acousticContext?.count>=8&&t-acousticContext.t<1500;
   const stateKey=bypass?'bypass':roomTest?'paused':!intelligenceActive?'manual':!signal?'waiting':!analysed?'listening':'active';
   const state={manual:'Ручной режим',bypass:'Bypass',paused:'Пауза · измерение',waiting:'Ожидает музыку',listening:'Анализирует',active:'Управляет звуком'}[stateKey];
-  reportText(directorState,state);if(directorReport.dataset.state!==stateKey)directorReport.dataset.state=stateKey;directorReport.dataset.active=String(!!analysed);
+  reportText(directorState,state);if(directorReport.dataset.state!==stateKey)directorReport.dataset.state=stateKey;studioSetAttr(directorReport,'data-active',String(!!analysed));
   
   const corrections=[];
   if(analysed){

@@ -1060,7 +1060,7 @@ try {
  let breathStart=-1,rotating=false,angle=0,last=0,fps=0,lastStatus=0,scale=1/1.35,slow=0,fast=0;
  const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
  let reduced=motionPreference.matches;
- let autoBreathTimer=0,autoTurnTimer=0,turnStart=-1,turnDirection=1,contextLost=false;
+ let autoBreathTimer=0,autoTurnTimer=0,turnStart=-1,turnDirection=1,contextLost=false,autoMotionAllowed=true,sharedTrimTimer=0;
  let manualPhase=0,manualBlend=0,pitch=0;
 
  // Semantic presence; music follows a smoothed audio-energy signal automatically.
@@ -1112,6 +1112,7 @@ try {
   activityUntil=performance.now()+350;syncActivityButtons();invalidate();
  }
  function syncActivityButtons(){
+  if(sharedEmbed)return;
   activityButtons.forEach((b,i)=>b.setAttribute('aria-pressed',String(sequenceStarted<0&&activityDemo===demoModes[i])));
   lifeButton.setAttribute('aria-pressed',String(sequenceStarted>=0));
  }
@@ -1701,6 +1702,7 @@ try {
  function releaseFastCache(){
   if(!fastCache)return;
   fastCache.base.dispose();fastCache.linear.dispose();fastCache.map.dispose();
+  fastUniforms.baseImage.value=null;fastUniforms.linearImage.value=null;fastUniforms.flowMap.value=null;
   fastCache=null;
  }
  const fastScene=new T.Scene(),fastCamera=new T.OrthographicCamera(-1,1,1,-1,0,2);
@@ -1956,7 +1958,7 @@ try {
  function canAutoMove(){return !document.hidden&&!reduced&&!contextLost&&!shaderFailed&&!sharedSuspended&&!rotating&&!geometryMoving&&breathStart<0&&turnStart<0&&!activityDemo&&sequenceStarted<0&&['idle','music'].includes(externalState);}
  function queueAutoBreath(delay=75000){clearTimeout(autoBreathTimer);autoBreathTimer=0;if(reduced||contextLost||sharedSuspended||document.hidden)return;autoBreathTimer=setTimeout(()=>{autoBreathTimer=0;if(canAutoMove()){breathStart=performance.now();invalidate();queueAutoBreath();}else queueAutoBreath(10000);},delay);}
  function queueAutoTurn(delay=60000){clearTimeout(autoTurnTimer);autoTurnTimer=0;if(reduced||contextLost||sharedSuspended||document.hidden)return;autoTurnTimer=setTimeout(()=>{autoTurnTimer=0;if(canAutoMove()){turnDirection=-turnDirection;turnStart=performance.now();invalidate();queueAutoTurn();}else queueAutoTurn(10000);},delay);}
- function scheduleAutoBreath(){cancelAutoBreath();queueAutoBreath(75000);queueAutoTurn(60000);}
+ function scheduleAutoBreath(){cancelAutoBreath();if(!autoMotionAllowed)return;queueAutoBreath(75000);queueAutoTurn(60000);}
  breathButton.onclick=()=>{if(!reduced){turnStart=-1;breathStart=performance.now();invalidate();scheduleAutoBreath();}};
  rotateButton.onclick=()=>{if(reduced)return;turnStart=-1;if(!rotating){manualPhase=0;manualBlend=0;}rotating=!rotating;rotateButton.setAttribute('aria-pressed',String(rotating));invalidate();};
  resetButton.onclick=()=>{rotating=false;rotateButton.setAttribute('aria-pressed','false');breathStart=turnStart=-1;angle=pitch=manualPhase=manualBlend=0;stopActivity();group.rotation.set(0,0,0);invalidate();};
@@ -2174,9 +2176,13 @@ try {
    pulse(){if(canAutoMove()){breathStart=performance.now();invalidate();return true;}return false;},
    idle(){if(externalState!=='idle'||activityDemo||sequenceStarted>=0){stopActivity();invalidate();}},
    refresh(){invalidate();},
-   suspend(value){value=!!value;if(sharedSuspended===value)return;sharedSuspended=value;
-    if(value){cancelAutoBreath();stopActivity();breathStart=turnStart=-1;angle=pitch=manualPhase=manualBlend=0;group.rotation.set(0,0,0);if(frameRequest){cancelAnimationFrame(frameRequest);frameRequest=0;}last=0;lastMotionFrame=0;}
-    else{scheduleAutoBreath();invalidate();}
+   setAutoMotion(value){value=!!value;if(autoMotionAllowed===value)return;autoMotionAllowed=value;if(value)scheduleAutoBreath();else cancelAutoBreath();},
+   suspend(value){value=!!value;if(sharedSuspended===value)return;sharedSuspended=value;clearTimeout(sharedTrimTimer);sharedTrimTimer=0;
+    if(value){cancelAutoBreath();stopActivity();breathStart=turnStart=-1;angle=pitch=manualPhase=manualBlend=0;group.rotation.set(0,0,0);if(frameRequest){cancelAnimationFrame(frameRequest);frameRequest=0;}last=0;lastMotionFrame=0;
+     // The parent holds the sharp frame; inactive GPU buffers need not stay allocated.
+     sharedTrimTimer=setTimeout(()=>{sharedTrimTimer=0;if(!sharedSuspended||contextLost)return;releaseFastCache();fastShown=false;hideUltraAA();if(aaDisplayCanvas)aaDisplayCanvas.width=aaDisplayCanvas.height=1;if(aaCanvas)aaCanvas.width=aaCanvas.height=1;renderer.setSize(1,1,false);lastPixels=0;resizePending=true;clearPresentationStamp();},5000);
+    }
+    else{scheduleAutoBreath();resize();invalidate();}
    }
   });
   sharedNotify('ready');
