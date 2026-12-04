@@ -2609,7 +2609,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  function syncEnvironmentDock(){
   const m=environmentButtons.find(x=>x.id===activeEnvironment);
   if(m&&(bypass||!protect||spatialMode!==m.scene||Math.abs(spatialWidth-m.width)>.001||values.some((v,i)=>Math.abs(v-m.eq[i])>.01))){activeEnvironment=null;environmentSnapshot=null}
-  for(const x of environmentButtons){const pressed=String(x.id===workspaceEnvironment);if(x.button.getAttribute('aria-pressed')!==pressed)x.button.setAttribute('aria-pressed',pressed)}
+  for(const x of environmentButtons){if(x.button.classList.contains('sv-collection-card'))continue;const pressed=String(x.id===workspaceEnvironment);if(x.button.getAttribute('aria-pressed')!==pressed)x.button.setAttribute('aria-pressed',pressed)}
   const pressed=$('carVoiceMic').getAttribute('aria-pressed')||'false';if(envMic.getAttribute('aria-pressed')!==pressed)envMic.setAttribute('aria-pressed',pressed);collectionSync?.();
  }
  syncEnvironmentDock();
@@ -9413,7 +9413,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   ['car','Car Audio','Салон','<path d="M5 10 6.7 5.9A1.5 1.5 0 0 1 8.1 5h7.8a1.5 1.5 0 0 1 1.4.9L19 10M4 17v2m16-2v2"/><rect x="3.5" y="10" width="17" height="7" rx="2"/><path d="M6.5 13.5h2.5m6 0h2.5"/>','car'],
   ['night','Night','Ночной','<path d="M20.5 15.6A9 9 0 0 1 8.4 3.5 9 9 0 1 0 20.5 15.6Z"/>',null]
  ];
- let collectionChoice=null;
+ let collectionChoice=null;const collectionDefaultBands=JSON.stringify(defaultParamBands());
  const collectionButtons=collectionCards.map(([id,label,subtitle,shape,environment])=>{
   const button=id==='studio'?referenceEntry.button:presetRow.querySelector('[data-profile="'+id+'"]')||document.createElement('button');
   button.type='button';button.classList.add('sv-collection-card');button.innerHTML=labPlayerIcon(shape)+'<strong>'+label+'</strong><small>'+subtitle+'</small>';button.setAttribute('aria-label',label+' · '+subtitle);button.setAttribute('aria-pressed','false');
@@ -9437,13 +9437,17 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  });
  presetRow.replaceChildren(...collectionButtons.map(x=>x.button));
  collectionSync=()=>{
-  const selected=collectionChoice&&collectionChoice.environment===workspaceEnvironment&&collectionChoice.eq.every((v,i)=>Math.abs(v-values[i])<.01)&&collectionChoice.parametric===JSON.stringify(paramBands)&&collectionChoice.scene===spatialMode&&Math.abs(collectionChoice.width-spatialWidth)<.001&&!intelligenceActive&&!bypass?collectionChoice.id:null;
-  if(!selected)collectionChoice=null;
-  for(const item of collectionButtons){const active=String(selected===item.id||(!selected&&item.id==='studio'&&workspaceEnvironment==='studio'));if(item.button.getAttribute('aria-pressed')!==active)item.button.setAttribute('aria-pressed',active);
+  const manual=!intelligenceActive&&!liveAuto&&!bypass&&!roomTest,bandKey=JSON.stringify(paramBands),extraFlat=!studio31Enabled||studio31Manual.every(b=>Math.abs(b.gain)<.01);
+  const eqMatches=eq=>eq&&eq.every((v,i)=>Math.abs(v-values[i])<.01);
+  let selected=manual&&extraFlat&&collectionChoice&&collectionChoice.environment===workspaceEnvironment&&eqMatches(collectionChoice.eq)&&collectionChoice.parametric===bandKey&&collectionChoice.scene===spatialMode&&Math.abs(collectionChoice.width-spatialWidth)<.001?collectionChoice.id:null;
+  if(!selected){collectionChoice=null;if(manual&&extraFlat&&bandKey===collectionDefaultBands){const env=environmentButtons.find(e=>e.id===workspaceEnvironment);if(env&&['car','studio','cinema','headphones'].includes(env.id)&&eqMatches(env.eq)&&spatialMode===env.scene&&Math.abs(spatialWidth-env.width)<.001)selected=env.id;else if(eqMatches(builtins.flat)&&spatialMode==='original'&&Math.abs(spatialWidth-1)<.001)selected='flat';else if(eqMatches(builtins.night))selected='night'}}
+  for(const item of collectionButtons){const active=String(selected===item.id);if(item.button.getAttribute('aria-pressed')!==active)item.button.setAttribute('aria-pressed',active);
    if(item.button.dataset.collectionPaint!==active){item.button.dataset.collectionPaint=active;const on=active==='true';item.button.style.setProperty('background',on?'linear-gradient(155deg,rgba(65,169,184,.24),rgba(36,96,109,.12))':'linear-gradient(155deg,rgba(169,201,220,.065),rgba(17,30,40,.12))','important');item.button.style.setProperty('border',on?'1px solid #77dce5':'1px solid rgba(183,218,232,.16)','important');item.button.style.setProperty('box-shadow',on?'inset 0 0 12px rgba(89,200,215,.15)':'none','important')}item.button.disabled=!!roomTest}
  };
  const myProfilesTitle=document.createElement('strong');myProfilesTitle.className='sv-collection-subtitle';myProfilesTitle.textContent='Мои профили';presetRow.after(myProfilesTitle);
- const carCollectionIcon=document.createElement('span');carCollectionIcon.className='sv-collection-car-icon';carCollectionIcon.innerHTML=labPlayerIcon(collectionCards[4][3]);carProfileHeader.prepend(carCollectionIcon);
+ const carCollectionIcon=document.createElement('span');carCollectionIcon.className='sv-collection-car-icon';carCollectionIcon.innerHTML=labPlayerIcon(collectionCards[4][3]);carCollectionIcon.setAttribute('aria-hidden','true');
+ const carCollectionCopy=document.createElement('div');carCollectionCopy.className='sv-collection-car-copy';carProfileHeader.before(carCollectionCopy);carCollectionCopy.append(carProfileHeader,$('carCompleteStatus'));carCollectionCopy.before(carCollectionIcon);
+ carProfileHeader.style.setProperty('justify-content','flex-start','important');carProfileHeader.style.setProperty('min-height','28px','important');carProfileTitle.style.setProperty('flex','0 1 auto','important');
  $('share').prepend(Object.assign(document.createElement('span'),{className:'sv-collection-action-icon',innerHTML:labPlayerIcon('<path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/>')}));
  $('import').prepend(Object.assign(document.createElement('span'),{className:'sv-collection-action-icon',innerHTML:labPlayerIcon('<path d="M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5"/>')}));
  collectionSync();
@@ -10218,6 +10222,16 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host #svLabSettings-profiles .sv-car-saved-profile:not([hidden]){border:1px solid rgba(183,218,232,.14)!important;border-radius:15px!important;padding:5px 8px!important;background:linear-gradient(110deg,rgba(81,168,184,.075),transparent 65%)!important}
  :host #svLabSettings-profiles :is(#save,#carCompleteSave):not(:disabled){border:1px solid rgba(125,215,230,.48)!important;background:rgba(69,166,180,.14)!important}
  @container sv-collection (min-width:510px){:host #svLabSettings-profiles .sv-profile-presets{grid-template-columns:repeat(6,minmax(0,1fr))!important}}
+ :host #svLabSettings-profiles .sv-profile-presets{column-gap:7px!important;row-gap:7px!important}
+ :host #svLabSettings-profiles .sv-collection-car-copy{display:grid;min-width:0;gap:0;align-content:center}
+ :host #svLabSettings-profiles .sv-collection-car-copy #carCompleteStatus{min-width:0;margin:0!important;line-height:1.35!important;overflow-wrap:anywhere}
+ :host #svLabSettings-profiles .sv-car-saved-profile:not([hidden]){display:grid!important;grid-template-columns:30px minmax(0,1fr)!important;gap:4px 9px!important;align-items:center!important;padding:7px 10px!important}
+ :host #svLabSettings-profiles .sv-car-saved-profile>.sv-car-profile-actions{grid-column:1/-1}
+ :host #svLabSettings-profiles .sv-car-saved-profile>.sv-collection-car-icon{justify-self:center;align-self:center}
+ @container sv-collection (min-width:600px){
+ :host([data-sv-full-console]) #svLabSettings-profiles .sv-car-saved-profile:not([hidden]),:host #svLabSettings-profiles .sv-car-saved-profile:not([hidden]){grid-template-columns:30px minmax(0,1.15fr) minmax(0,1fr)!important;gap:10px!important;padding:7px 10px!important}
+ :host #svLabSettings-profiles .sv-car-saved-profile>.sv-car-profile-actions{grid-column:auto}
+ }
  @media(prefers-reduced-motion:reduce){:host #svLabSettings-profiles .sv-collection-card{transition:none!important}}
  /* Shared help stays above the rebuilt console and does not inherit dock geometry. */
  :host #svLabHelpPopover{z-index:2147483000!important;pointer-events:auto!important}
