@@ -12902,6 +12902,16 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) .sv-lab-assistant-sheet .sv-sayvi-memory-view #memoryGraph :is(span,output,strong){color:#34434d!important;-webkit-text-fill-color:currentColor!important;}
  :host([data-sv-lab-layout]) .sv-lab-assistant-sheet button:focus-visible{outline:2px solid #287d84!important;outline-offset:-2px!important;}
  }
+ 
+ /* V192: director readouts only. Unmeasured arcs remain neutral; actual DSP fill stays data-driven. */
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-director-gauge .sv-gauge-track{stroke:#899da4!important;stroke-width:3.6!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-director-gauge .sv-gauge-fill{stroke:#087f89!important;stroke-width:4.2!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-director-gauge .sv-gauge-symbol{stroke:#47666e!important;stroke-width:1.55!important;opacity:.9!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-director-metrics>div[data-measured=true] .sv-gauge-symbol{stroke:#087f89!important;opacity:1!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-director-metrics>div>small{color:#344650!important;-webkit-text-fill-color:currentColor!important;font-weight:500!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-director-metrics output{color:#25323d!important;-webkit-text-fill-color:currentColor!important;font-weight:600!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-director-report[data-state=active] .sv-director-summary>.sv-director-lamp{background:#087f89!important;box-shadow:0 0 0 2px rgba(8,127,137,.14)!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-director-report[data-state=active] .sv-director-summary>small{color:#08717a!important;-webkit-text-fill-color:currentColor!important}
  `;labRoot.append(signatureFinishStyle);
  const signatureGarageFinish=document.createElement('style');signatureGarageFinish.textContent=`
  .heading{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif!important;letter-spacing:0!important}
