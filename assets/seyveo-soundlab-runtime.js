@@ -6641,7 +6641,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .card{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding-top:0}
  .ng-showroom-floor{position:absolute;grid-area:1/1/2/2;left:0;top:0;width:var(--ng-floor-w,0px);height:var(--ng-floor-h,0px);z-index:0;pointer-events:none;
  transform:translate(var(--ng-floor-x,0px),var(--ng-floor-y,0px)) translate(-50%,-50%) rotate(var(--ng-floor-angle,0rad));transform-origin:center;
- background:radial-gradient(ellipse closest-side at 50% 50%,rgba(0,7,10,.54) 0%,rgba(0,10,14,.32) 42%,transparent 80%),radial-gradient(ellipse closest-side at 50% 50%,rgba(44,175,195,.30) 0%,rgba(31,149,171,.23) 50%,rgba(22,112,137,.10) 77%,transparent 100%);
+ background:radial-gradient(ellipse 42% 34% at 50% 42%,rgba(0,7,10,.42) 0%,rgba(0,10,14,.18) 45%,transparent 100%),radial-gradient(ellipse 49% 49% at 50% 56%,rgba(38,190,211,.46) 0%,rgba(35,169,193,.34) 38%,rgba(20,125,155,.16) 70%,transparent 100%);
  border-radius:50%;opacity:0}
  .ng-showroom-floor[data-ready]{opacity:1}
  /* Fixed showroom geometry in both modes. Keep the approved 3D stage dimensions. */
@@ -6743,12 +6743,12 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    const phi=o.phi,theta=o.theta-(Number(v.turntableRotation)||0),sp=Math.sin(phi),cp=Math.cos(phi),st=Math.sin(theta),ct=Math.cos(theta);
    const focal=h/(2*Math.tan(fov*Math.PI/360)),depth=o.radius+d.y*.5*cp,scale=focal/depth;
    if(!(scale>0&&Number.isFinite(scale)))return;
-   const x=view.left-scene.left+w*.5,y=view.top-scene.top+h*.5+d.y*.5*sp*scale;
+   const x=view.left-scene.left+w*.5,groundY=view.top-scene.top+h*.5+d.y*.5*sp*scale;
    // Orthogonal projected axes of the vehicle footprint; widen softly beyond the tyres.
    const ax=d.x*.66*ct*scale,ay=d.x*.66*st*cp*scale,bx=-d.z*.62*st*scale,by=d.z*.62*ct*cp*scale;
    const xx=ax*ax+bx*bx,yy=ay*ay+by*by,xy=ax*ay+bx*by;
    const delta=Math.hypot(xx-yy,2*xy),major=Math.sqrt(Math.max(1,(xx+yy+delta)/2)),minor=Math.sqrt(Math.max(1,(xx+yy-delta)/2));
-   const width=Math.min(w*1.08,major*2.15),height=Math.max(16,minor*2.15,width*.10),angle=.5*Math.atan2(2*xy,xx-yy);
+   const width=Math.min(w*1.04,major*2.46),height=Math.max(22,minor*2.85,width*.22),angle=.5*Math.atan2(2*xy,xx-yy),y=groundY+Math.min(width*.035,height*.16);
    const round=n=>Math.round(n*10)/10,key=[round(x),round(y),round(width),round(height),Math.round(angle*1000)/1000].join('|');
    if(key!==ngFloorKey){ngFloorKey=key;showroomFloor.style.setProperty('--ng-floor-x',round(x)+'px');showroomFloor.style.setProperty('--ng-floor-y',round(y)+'px');showroomFloor.style.setProperty('--ng-floor-w',round(width)+'px');showroomFloor.style.setProperty('--ng-floor-h',round(height)+'px');showroomFloor.style.setProperty('--ng-floor-angle',angle+'rad')}
    showroomFloor.setAttribute('data-ready','');
@@ -6919,7 +6919,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(ngQueueFit);observer.observe(ngViewport)}
  function ngModeSet(mode){
   newGarage.dataset.showroomMode=mode;
-  if(ngViewer)ngViewer.setAttribute('shadow-intensity',mode==='3d'?'.95':'0');
+  if(ngViewer)ngViewer.setAttribute('shadow-intensity',mode==='3d'?'.88':'0');
   if(ngMode!==mode){if(mode==='3d'){garageAcousticMenu.hidden=true;openGarageAcousticSection('');syncAcousticButton();ngSyncAcoustic()}ngMode=mode;ngSize='';ngSyncRotation();ngFit(true,false,true)}
   for(const button of newGarageRoot.querySelectorAll('[data-mode]'))button.setAttribute('aria-pressed',String(button.dataset.mode===mode));
   ngNote.hidden=true;
@@ -6946,7 +6946,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    const Viewer=customElements.get('model-viewer');if(Viewer&&'minimumRenderScale' in Viewer)Viewer.minimumRenderScale=matchMedia('(pointer: coarse)').matches?.85:.55; // Restore previous image quality; do not lower resolution further.
    v.addEventListener('render-scale',e=>{const d=e.detail;if(Number.isFinite(d?.renderedDpr)&&d.reportedDpr>0)v.dataset.ngRenderScale=String(Math.round(100*d.renderedDpr/d.reportedDpr))});
    v.setAttribute('alt',ngName.textContent);v.setAttribute('loading','eager');v.setAttribute('interaction-prompt','none');
-   v.setAttribute('environment-image','neutral');v.setAttribute('shadow-intensity',ngMode==='3d'?'.95':'0');v.setAttribute('shadow-softness','.48');v.setAttribute('exposure','1');v.setAttribute('disable-pan','');
+   v.setAttribute('environment-image','neutral');v.setAttribute('shadow-intensity',ngMode==='3d'?'.88':'0');v.setAttribute('shadow-softness','.48');v.setAttribute('exposure','1');v.setAttribute('disable-pan','');
    v.setAttribute('disable-zoom','');v.setAttribute('touch-action','pan-y');v.setAttribute('interpolation-decay','0');v.setAttribute('field-of-view','35deg');
    v.setAttribute('camera-orbit',ngMode==='live'?'180deg 0.1deg 120%':'0deg 77deg 180%');
    v.setAttribute('auto-rotate-delay','0');v.setAttribute('rotation-per-second','20deg');
