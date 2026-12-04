@@ -1518,16 +1518,37 @@ function runComparisonCommand(cmd){
  chooseVoiceComparison(cmd);
 }
 function previewCarVoice(){
- const input=$('carVoiceText'),host=$('carVoicePreview'),p=parseCarVoice(input.value);const m=input.value.toLowerCase();if(acousticEngineCommand(m))p.notes=[({on:'Включить Acoustic Engine',off:'Выключить Acoustic Engine',status:'Состояние Acoustic Engine'})[acousticEngineCommand(m)]];else if(acousticMotionCommand(m))p.notes=['Анализ стереосцены'];else if(acousticProtectionCommand(m))p.notes=[acousticProtectionCommand(m)==='reset'?'Сброс ослабления на паузе':'Защита цифрового выхода'];else if(acousticContextCommand(m))p.notes=['Характер композиции'];else if(memoryReviewCommand(m))p.notes=[memoryReviewCommand(m)==='remove'?'Удаление последней оценки':'Ваши предпочтения'];else if(comparisonCommand(m))p.notes=['Сравнение звучания'];else if(isSoundDiagnosticCommand(m))p.notes=['Диагностика цифрового сигнала'];else if(tasteCommand(m))p.notes=['Предпросмотр характера звука'];else if(isAcousticProfileCommand(m))p.notes=['Проверка схемы акустики'];else if(/умн.*звук|audio intelligence/.test(m))p.notes=[/(отключ|выключ|останов)/.test(m)?'Выключить умный звук':'Audio Intelligence'];else if(/мой звук|мой характер звука/.test(m))p.notes=['Персональный звук'];else if(/нравится звук|запомни.*звук/.test(m)&&!/не нравится/.test(m))p.notes=['Запомнить предпочтение'];
+ const input=$('carVoiceText'),host=$('carVoicePreview'),p=parseCarVoice(input.value);const m=input.value.toLowerCase();if(directorSetupCommand(m)==='guidance')p.notes=['Оценка протокола · без изменения звука'];else if(acousticEngineCommand(m))p.notes=[({on:'Включить Acoustic Engine',off:'Выключить Acoustic Engine',status:'Состояние Acoustic Engine'})[acousticEngineCommand(m)]];else if(acousticMotionCommand(m))p.notes=['Анализ стереосцены'];else if(acousticProtectionCommand(m))p.notes=[acousticProtectionCommand(m)==='reset'?'Сброс ослабления на паузе':'Защита цифрового выхода'];else if(acousticContextCommand(m))p.notes=['Характер композиции'];else if(memoryReviewCommand(m))p.notes=[memoryReviewCommand(m)==='remove'?'Удаление последней оценки':'Ваши предпочтения'];else if(comparisonCommand(m))p.notes=['Сравнение звучания'];else if(isSoundDiagnosticCommand(m))p.notes=['Диагностика цифрового сигнала'];else if(tasteCommand(m))p.notes=['Предпросмотр характера звука'];else if(isAcousticProfileCommand(m))p.notes=['Проверка схемы акустики'];else if(/умн.*звук|audio intelligence/.test(m))p.notes=[/(отключ|выключ|останов)/.test(m)?'Выключить умный звук':'Audio Intelligence'];else if(/мой звук|мой характер звука/.test(m))p.notes=['Персональный звук'];else if(/нравится звук|запомни.*звук/.test(m)&&!/не нравится/.test(m))p.notes=['Запомнить предпочтение'];
  input.style.height='auto';input.style.height=Math.min(120,Math.max(44,input.scrollHeight))+'px';
  host.replaceChildren();for(const note of p.notes){const chip=document.createElement('span');chip.textContent=note;host.append(chip)}
  host.hidden=!p.notes.length;const hasText=!!input.value.trim();$('carVoiceSend').disabled=!hasText;$('carVoiceSend').hidden=!hasText;$('carVoiceMic').hidden=hasText;
 }
+// V86: read-only director reasoning over the existing measurement protocol.
+function directorProtocolGuidance(x,busy,manualReady,now){
+ if(busy)return 'Идёт измерение. Дождитесь окончания или скажите «останови замер».';
+ if(!x)return 'Нет действующего протокола. На стоянке скажите «настрой машину». Проверьте автомобиль, место и калибровку.';
+ const next=x.rows.find(r=>!r.ok&&!r.skip);
+ if(next){
+  const steps={base:'Нужен исходный RTA обоих каналов. Подготовьте микрофон и подтвердите замер.',lr:'Нужны совместимые раздельные замеры L и R. Не меняйте положение микрофона и внешнюю громкость.',timing:'Нужен замер задержки и фазы. Полярность по акустике — оценка, не проверка проводки.',sub:'Нужны три замера: основная акустика, сабвуфер и оба вместе. Переключите внешний DSP вручную по инструкции.',eq:'Нужен контрольный RTA с текущим ручным EQ. Не меняйте внешнюю громкость и положение микрофона.'};
+  return (steps[next.id]||'Нужен следующий совместимый замер.')+' Скажите «следующий замер».';
+ }
+ const limitations=' Это сравнение относительной АЧХ, не SPL и не оценка соревнований.';
+ if(!x.errors||!Number.isFinite(x.errors.before)||!Number.isFinite(x.errors.after))return 'Замеры собраны, но оценить приближение к цели нельзя. Выберите целевую кривую и проверьте покрытие частот.'+limitations;
+ const delta=x.errors.before-x.errors.after;
+ const verdict=delta>=0.5?'Отклонение от цели уменьшилось.':delta<=-0.5?'Отклонение от цели увеличилось. Проверьте настройки; при необходимости отмените последнюю коррекцию.':'Изменение среднего отклонения менее 0,5 дБ; улучшение не подтверждено.';
+ const result=verdict+' Среднее |Δ|: '+x.errors.before.toFixed(1)+' → '+x.errors.after.toFixed(1)+' дБ, '+x.errors.bands+' полос.';
+ if(!x.p.calId)return result+' Без калибровки автоматическая коррекция запрещена.'+limitations;
+ if(!manualReady)return result+' Для расчёта отключите автоматику и сравнение, поставьте музыку на паузу в режиме Авто.'+limitations;
+ if(!x.after?.settled||!Number.isFinite(x.after.time)||x.after.time>now||now-x.after.time>30*60*1000)return result+' Для новой коррекции нужен свежий полный замер после EQ.'+limitations;
+ return result+' При необходимости скажите «рассчитай коррекцию». Применение только после подтверждения.'+limitations;
+}
+
 // V82: the director exposes the existing acoustic workflow, without bypassing test consent.
 function directorSetupCommand(raw){
  const q=String(raw).toLowerCase().replace(/ё/g,'е').trim().replace(/^(?:сэйви|сейви|сэйва|сейва)[,\s]+/,'').replace(/[.!?]+$/,'').trim();
  if(/^(?:настрой (?:машину|автомобиль|акустику салона)|начни (?:настройку автомобиля|протокол настройки)|автонастройка автомобиля)$/.test(q))return 'setup';
  if(/^(?:следующий замер|продолжи настройку|продолжи протокол)$/.test(q))return 'next';
+ if(/^(?:что дальше|что делать дальше|какой замер нужен|проверь результат|оцени результат|статус настройки|что осталось настроить)$/.test(q))return 'guidance';
  if(/^(?:рассчитай коррекцию|настрой эквалайзер по замеру|подбери эквалайзер по замеру)$/.test(q))return 'eq';
  if(/^(?:отчет настройки|результаты настройки|покажи протокол)$/.test(q))return 'report';
  if(/^(?:останови замер|прекрати измерение)$/.test(q))return 'stop';
@@ -1535,6 +1556,7 @@ function directorSetupCommand(raw){
  return '';
 }
 function runDirectorSetupCommand(cmd){
+ if(cmd==='guidance'){voiceStatus('Сэйви: '+directorProtocolGuidance(acousticProtocolState(),!!roomTest,rtaManualReady(),Date.now()));return}
  if(cmd==='stop'){if(roomTest)cancelRoomTest('Замер остановлен специалистом.');voiceStatus('Сэйви: измерение остановлено.');return}
  if(cmd==='live'){startIntelligence();voiceStatus($('intelligenceState').textContent);return}
  if(roomTest){voiceStatus('Сэйви: дождитесь окончания замера или остановите его.');return}
@@ -1549,7 +1571,7 @@ function runDirectorSetupCommand(cmd){
  if(currentSoundEnvironment()!=='car'||!acousticProtocolState()){voiceStatus('Сэйви: сначала скажите «настрой машину» и начните протокол.');return}
  openRoomSheet();protocolBox.open=true;
  if(cmd==='next'){nextAcousticProtocol();return}
- if(cmd==='eq'){directorProtocolEq();return}
+ if(cmd==='eq'){directorProtocolEq();voiceStatus('Сэйви: '+rtaAdviceStatus.textContent);return}
  if(cmd==='report')syncAcousticProtocol();
 }
 function voiceCommand(raw){
@@ -2183,7 +2205,7 @@ function acousticProtocolState(){
  return {p,base,l,r,lr,timing,subOk,after,pair,target,errors,rows};
 }
 function directorProtocolEq(){
- const x=acousticProtocolState();if(roomTest||!x?.pair||!x.p.calId||!rtaManualReady())return;
+ const x=acousticProtocolState();if(roomTest||!x?.pair||!x.p.calId||!rtaManualReady()){rtaAdviceStatus.textContent=directorProtocolGuidance(x,!!roomTest,rtaManualReady(),Date.now());return}
  rtaBox.open=true;rtaAdviceBox.open=true;
  if(rtaTargetSelect.value==='off'){rtaAdviceStatus.textContent='Сэйви: выберите целевую кривую, затем повторите расчёт.';return}
  // Reuse the same bounded, measured cut-only algorithm and its explicit Apply/Undo.
