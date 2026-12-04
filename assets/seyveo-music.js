@@ -1085,12 +1085,13 @@ function mixHandoffTick(){
 function updateTime(){
  const total=!isRadio()&&Number.isFinite(audio.duration)?audio.duration:0;
  const now=seekPreview!==null?seekPreview:Number.isFinite(audio.currentTime)?audio.currentTime:0;
- elapsed.textContent=isRadio()?'LIVE':fmt(now);duration.textContent=isRadio()?'Эфир':total?'−'+fmt(Math.ceil(Math.max(0,total-now))):'0:00';
- seek.max='1000';seek.value=total>0?String(Math.round(now/total*1000)):'0';
- seek.disabled=!total;
- seek.setAttribute('aria-valuetext',fmt(now)+' из '+fmt(total));
- seek.style.setProperty('--music-progress',(total>0?Math.min(100,now/total*100):0).toFixed(2)+'%');
- mini?.style.setProperty('--sv-mini-progress',(total>0?Math.min(100,now/total*100):0).toFixed(2)+'%');
+ const left=isRadio()?'LIVE':fmt(now),right=isRadio()?'Эфир':total?'−'+fmt(Math.ceil(Math.max(0,total-now))):'0:00';
+ const value=total>0?String(Math.round(now/total*1000)):'0',label=fmt(now)+' из '+fmt(total),progress=(total>0?Math.min(100,now/total*100):0).toFixed(2)+'%';
+ if(elapsed.textContent!==left)elapsed.textContent=left;if(duration.textContent!==right)duration.textContent=right;
+ if(seek.max!=='1000')seek.max='1000';if(seek.value!==value)seek.value=value;if(seek.disabled!==!total)seek.disabled=!total;
+ if(seek.getAttribute('aria-valuetext')!==label)seek.setAttribute('aria-valuetext',label);
+ if(seek.style.getPropertyValue('--music-progress')!==progress)seek.style.setProperty('--music-progress',progress);
+ if(mini&&mini.style.getPropertyValue('--sv-mini-progress')!==progress)mini.style.setProperty('--sv-mini-progress',progress);
 }
 /* Data images are already permitted by the app's CSP; blob: images are not.
    Keep MP3 cover art local, capped, and do not expand the security policy. */
