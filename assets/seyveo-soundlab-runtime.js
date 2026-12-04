@@ -12948,6 +12948,12 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column section.eq #bands#bands .knob:active .sv-dial-arc{filter:drop-shadow(0 0 1.5px rgba(48,236,230,.8))!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column section.eq #bands#bands .knob:active .needle::before{background:#d6fff9!important;box-shadow:0 0 3px rgba(48,236,230,.8)!important}
  }
+ 
+ /* V196: clean EQ heading. Remove only the decorative ribbon, not the response graph. */
+ @layer svApprovedGlass {
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column section.eq .sv-lab-eq-head::before,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column section.eq.sv-peq-companion .sv-lab-eq-head::before{content:none!important;display:none!important;background:none!important;filter:none!important;box-shadow:none!important}
+ }
  `;labRoot.append(signatureFinishStyle);
  const signatureGarageFinish=document.createElement('style');signatureGarageFinish.textContent=`
  .heading{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif!important;letter-spacing:0!important}
