@@ -10751,6 +10751,45 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-compact-pages]) .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row>.sv-lab-settings-dock{width:100%!important;max-width:none!important;grid-template-columns:repeat(4,minmax(0,1fr))!important}
  :host([data-sv-compact-pages]) .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row>.sv-lab-settings-dock>.sv-lab-setting-tab{min-width:0!important;min-height:44px!important;padding:2px!important}
  :host([data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=analysis]) .sv-lab-responsive[data-environment=car]>.sv-unified-showroom{--sv-fluid-orb:clamp(110px,22vh,170px);--sv-fluid-car:clamp(145px,26vh,220px)}
+ 
+ /* One polished metal material for all Sound Lab switches and Studio fader handles.
+    Preserve original geometry, checked/disabled semantics and translation distances. */
+ :host{
+  --sv-metal-runner-face:radial-gradient(circle at 50% 50%,rgba(245,253,255,.50) 0%,transparent 42%),repeating-conic-gradient(from 25deg,rgba(255,255,255,.055) 0deg 1deg,rgba(15,35,48,.045) 1deg 3deg),conic-gradient(from 25deg,#eaf5fa 0deg,#7693a2 82deg,#dce9ef 150deg,#f1f8fb 185deg,#718997 265deg,#cfdee5 330deg,#eaf5fa 360deg);
+  --sv-metal-runner-edge:#b5cbd6;
+  --sv-metal-runner-shadow:inset 0 0 0 1px rgba(245,253,255,.28),0 1px 3px rgba(0,0,0,.36);
+  --sv-switch-off:linear-gradient(180deg,#17232d,#283640);
+  --sv-switch-on:linear-gradient(180deg,#829fa9,#a4c6cf);
+  --sv-switch-off-edge:rgba(181,203,214,.27);
+  --sv-switch-on-edge:#b0cbd3;
+ }
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-lab-acoustic-auto-switch>span,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column section.eq .sv-lab-acoustic-auto-switch>span,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-pro-comp-header>.sv-pro-comp-switch,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-peq-ai>.sv-director-switch,
+ :host .sv-sayvi-memory-personal>.sv-memory-switch-track{
+  background:var(--sv-switch-off)!important;border-color:var(--sv-switch-off-edge)!important;box-shadow:inset 0 1px 3px #0005!important;
+ }
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-lab-acoustic-auto-switch[aria-checked=true]:not([data-suspended=true])>span,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column section.eq .sv-lab-acoustic-auto-switch[aria-checked=true]:not([data-suspended=true])>span,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-pro-comp-header>.sv-pro-comp-switch[aria-checked=true],
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-peq-ai>.sv-director-switch[data-active=true],
+ :host .sv-sayvi-memory-personal #intelligencePersonal:checked+.sv-memory-switch-track{
+  background:var(--sv-switch-on)!important;border-color:var(--sv-switch-on-edge)!important;box-shadow:inset 0 1px 3px #0003!important;
+ }
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column section.eq .sv-lab-acoustic-auto-switch[data-suspended=true]>span,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-lab-acoustic-auto-switch[data-suspended=true]>span{
+  background:var(--sv-switch-off)!important;border-color:var(--sv-switch-off-edge)!important;box-shadow:inset 0 1px 3px #0005!important;
+ }
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-lab-acoustic-auto-switch>span::after,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column section.eq .sv-lab-acoustic-auto-switch>span::after,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-pro-comp-switch>span,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-peq-ai>.sv-director-switch::after,
+ :host .sv-sayvi-memory-personal>.sv-memory-switch-track::after,
+ :host .sv-studio31-track i{
+  box-sizing:border-box!important;background:var(--sv-metal-runner-face)!important;border:1px solid var(--sv-metal-runner-edge)!important;box-shadow:var(--sv-metal-runner-shadow)!important;
+ }
+ :host .sv-studio31-fader[data-selected=true] .sv-studio31-track i{box-shadow:var(--sv-metal-runner-shadow),0 0 0 2px #a4c6cf66!important}
  `;labRoot.append(signatureFinishStyle);
  const signatureGarageFinish=document.createElement('style');signatureGarageFinish.textContent=`
  .heading{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif!important;letter-spacing:0!important}
