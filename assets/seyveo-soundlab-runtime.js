@@ -10610,7 +10610,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host{
   --sv-finish-edge:rgba(207,232,238,.095);--sv-finish-tile-edge:rgba(207,232,238,.045);
   --sv-finish-tile:linear-gradient(155deg,rgba(210,225,230,.035),rgba(9,24,29,.075));
-  --sv-finish-text:#edf5f7;--sv-finish-secondary:#c0cdd2;--sv-finish-accent:#a4bfc2;
+  --sv-finish-text:#edf5f7;--sv-finish-secondary:#d0dadd;--sv-finish-accent:#a4bfc2;
   --sv-finish-panel:linear-gradient(155deg,rgba(201,226,234,.035),rgba(7,20,25,.10));
   --sv-finish-font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
   --sv-signature-glass-edge:var(--sv-finish-edge);--sv-signature-tile-edge:var(--sv-finish-tile-edge);
@@ -10692,9 +10692,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-director-spatial]) .sv-lab-responsive .sv-lab-column #spatialWidth:disabled,
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-pro-compressor[data-owner=director] .sv-pro-comp-fields>label>input:disabled{opacity:.78!important;filter:none!important;cursor:default!important}
  /* The locked desktop viewport gets slightly larger readouts, without affecting mobile. */
- :host([data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive .sv-lab-column :is(.sv-studio-processing .sv-lab-acoustic-auto small,.sv-director-metrics>div>small,.sv-source-passport-cell>small,.sv-pro-comp-fields>label>span,.sv-collection-card>small){font-size:clamp(11px,1.15cqi,13px)!important;color:#c2d1d6!important;line-height:1.2!important}
- :host([data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode] .facts>.sv-peq-fact>.sv-meter-short-label{font-size:clamp(11px,1.15cqi,13px)!important;color:#c2d1d6!important}
- :host([data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive .sv-lab-column :is(#masterDials,#bands) :is(.dial,.band)>label{font-size:clamp(12px,1.2cqi,14px)!important;color:#c2d1d6!important}
+ :host([data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive .sv-lab-column :is(.sv-studio-processing .sv-lab-acoustic-auto small,.sv-director-metrics>div>small,.sv-source-passport-cell>small,.sv-pro-comp-fields>label>span,.sv-collection-card>small){font-size:clamp(11px,1.15cqi,13px)!important;color:var(--sv-finish-secondary)!important;line-height:1.2!important}
+ :host([data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode] .facts>.sv-peq-fact>.sv-meter-short-label{font-size:clamp(11px,1.15cqi,13px)!important;color:var(--sv-finish-secondary)!important}
+ :host([data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive .sv-lab-column :is(#masterDials,#bands) :is(.dial,.band)>label{font-size:clamp(12px,1.2cqi,14px)!important;color:var(--sv-finish-secondary)!important}
  :host([data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive .sv-lab-column :is(#masterDials,#bands) :is(.dial,.band)>output{font-size:clamp(13px,1.35cqi,16px)!important;font-weight:600!important}
  
  /* Compressor shares the original master-dial materials and thin recessed tracks. */
@@ -10758,10 +10758,10 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   --sv-metal-runner-face:radial-gradient(circle closest-side,transparent 71%,rgba(31,47,55,.24) 77%,rgba(225,237,241,.62) 88%,rgba(66,84,93,.35) 100%),repeating-conic-gradient(from 25deg,rgba(255,255,255,.07) 0deg 1deg,rgba(15,35,48,.055) 1deg 3deg),conic-gradient(from 25deg,#dce5e9 0deg,#617984 82deg,#b8c8cf 150deg,#e0e8ec 185deg,#60747e 265deg,#b4c5cd 330deg,#dce5e9 360deg);
   --sv-metal-runner-edge:#9aafb9;
   --sv-metal-runner-shadow:inset 0 1px 1px rgba(245,253,255,.32),0 1px 3px rgba(0,0,0,.46);
-  --sv-switch-off:linear-gradient(180deg,#10191f,#26343c);
-  --sv-switch-on:linear-gradient(180deg,#718f98,#a4bfc2);
+  --sv-switch-off:linear-gradient(180deg,#141b20,#263037);
+  --sv-switch-on:linear-gradient(180deg,#40585c,#718e91);
   --sv-switch-off-edge:rgba(181,203,214,.27);
-  --sv-switch-on-edge:#b0cbd3;
+  --sv-switch-on-edge:#93b3b6;
  }
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-lab-acoustic-auto-switch>span,
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column section.eq .sv-lab-acoustic-auto-switch>span,
@@ -10852,6 +10852,19 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-peq-field>output{color:#e1e9e9!important}
  :host #svLabSettings-spatial :is(#spatialDotL,#spatialDotR){fill:#b4cbd0!important}
  :host #svLabSettings-spatial :is(#spatialEnergyL,#spatialEnergyR){stroke:#b4cbd0!important}
+ 
+ /* Readable compact studio typography and matching action surfaces; no geometry changes. */
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #svLabSettings-profiles :is(.sv-profile-name-row,.sv-profile-selection-actions,.sv-profile-transfer,.sv-car-profile-actions)>button:not(:disabled){color:#e1e9e9!important;border-color:rgba(184,207,211,.25)!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #svLabSettings-profiles :is(#save,#carCompleteSave):not(:disabled){background:var(--sv-studio-selected-face)!important;border-color:var(--sv-studio-selected-edge)!important;box-shadow:var(--sv-studio-selected-shadow)!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-collection-card>strong{color:#e4eeee!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-peq-field label{color:var(--sv-finish-secondary)!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #svLabSettings-spatial :is(#spatialState,#spatialCompat){color:var(--sv-finish-secondary)!important}
+ :host([data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive .sv-lab-column #svLabSettings-profiles .sv-source-passport-cell>output{color:#e4eeee!important}
+ :host([data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive .sv-lab-column #svLabSettings-profiles .sv-source-passport-cell[data-field=integrity]>output{color:var(--sv-finish-secondary)!important;font-weight:450!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-pro-comp-fields>.sv-pro-comp-meter>span{color:var(--sv-finish-secondary)!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-lab-acoustic-auto-switch>span::after,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column section.eq .sv-lab-acoustic-auto-switch>span::after,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-peq-ai>.sv-director-switch::after{background:var(--sv-metal-runner-face)!important;box-shadow:var(--sv-metal-runner-shadow)!important}
  `;labRoot.append(signatureFinishStyle);
  const signatureGarageFinish=document.createElement('style');signatureGarageFinish.textContent=`
  .heading{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif!important;letter-spacing:0!important}
