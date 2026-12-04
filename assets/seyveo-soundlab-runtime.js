@@ -8440,19 +8440,25 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  if(data?.f&&ac){
  const n=peakN,bw=peakBW,binHz=ac.sampleRate/analyser.fftSize;
  // Only measured FFT values determine height; the two-pass light treatment does not change the dBFS scale.
- const grad=x.createLinearGradient(g.l,0,g.r,0);grad.addColorStop(0,'#ffffff');grad.addColorStop(1,'#ffffff');
  const bars=[];
  for(let i=0;i<n;i++){const hz=20*Math.pow(1000,(i+.5)/n),k=clamp(hz/binHz,0,data.f.length-1),lo=Math.floor(k),hi=Math.min(lo+1,data.f.length-1),t=k-lo,v0=Number.isFinite(data.f[lo])?data.f[lo]:-100,v1=Number.isFinite(data.f[hi])?data.f[hi]:-100,v=v0+(v1-v0)*t,bh=clamp((v+100)/100,0,1)*(g.b-g.t);if(bh>1)bars.push([g.l+(i+.5)*bw,bh])}
  const envNow=performance.now();if(envNow-peqEnvLast>=100){const sum=[0,0,0];for(const [xx,bh] of bars){const k=Math.min(2,Math.max(0,Math.floor(3*(xx-g.l)/(g.r-g.l))));sum[k]+=bh/Math.max(1,g.b-g.t)}paintEnvLight(sum.map(v=>clamp(v*3/n,0,1)),envNow)}
 
  // V107 · a distinct luminous core and a soft halo, both limited to actual FFT height.
  if(bars.length){
- // V173: bright white FFT bars with a fine neutral edge for the light glass surface.
- x.save();x.fillStyle='rgba(92,99,104,.24)';x.beginPath();for(const [xx,bh] of bars){const width=Math.min(3.2,bw*.76);x.rect(xx-width/2,g.b-bh,width,bh)}x.fill();x.restore();
- peqPaintSpectrum(x,g,bars,bw);
- const core=x.createLinearGradient(0,g.t,0,g.b);core.addColorStop(0,'#ffffff');core.addColorStop(.55,'#ffffff');core.addColorStop(1,'#ffffff');
- x.save();x.beginPath();for(const [xx,bh] of bars){const width=Math.min(2.2,bw*.46);x.rect(xx-width/2,g.b-bh,width,bh)}x.clip();x.globalAlpha=.90;x.drawImage(peqSpectrumField(g.r-g.l,g.b-g.t),g.l,g.t,g.r-g.l,g.b-g.t);x.globalAlpha=1;x.fillStyle=core;x.fillRect(g.l,g.t,g.r-g.l,g.b-g.t);x.restore();
- x.save();x.beginPath();for(const [xx,bh] of bars){const hh=Math.min(bh,5);x.rect(xx-bw*.6,g.b-hh,bw*1.2,hh)}x.clip();x.globalAlpha=.12;x.fillStyle=grad;x.fillRect(g.l,g.b-5,g.r-g.l,5);x.restore();
+ // V174: white LED light guides. The neutral bezel provides contrast on white glass.
+ // Batch all bars into three paths; no per-bar shadows or extra FFT work.
+ x.save();
+ x.fillStyle='rgba(64,72,78,.68)';x.beginPath();
+ for(const [xx,bh] of bars){const width=bw*.88;x.rect(xx-width/2,g.b-bh,width,bh)}x.fill();
+ x.fillStyle='#e2e6e8';x.beginPath();
+ for(const [xx,bh] of bars){const width=bw*.66;x.rect(xx-width/2,g.b-bh+.3,width,Math.max(0,bh-.6))}x.fill();
+ x.fillStyle='#ffffff';x.beginPath();
+ for(const [xx,bh] of bars){const width=bw*.48;x.rect(xx-width/2,g.b-bh+.5,width,Math.max(0,bh-1))}x.fill();
+ // Bright LED heads, constrained to the measured bar height.
+ x.fillStyle='#ffffff';x.beginPath();
+ for(const [xx,bh] of bars){const width=bw*.66;x.rect(xx-width/2,g.b-bh+.3,width,Math.max(0,Math.min(3,bh-.6)))}x.fill();
+ x.restore();
  }
 
  }else{paintEnvLight([0,0,0],performance.now())}
