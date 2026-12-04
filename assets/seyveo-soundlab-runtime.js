@@ -8860,7 +8860,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const compDetails=document.createElement('section');compDetails.className='sv-pro-compressor';const compHeader=document.createElement('div');compHeader.className='sv-pro-comp-header';const compSummary=document.createElement('strong');compSummary.textContent='Компрессор · точная настройка';
  const compBody=document.createElement('div');compBody.className='sv-pro-comp-body';const compEnable=document.createElement('button');compEnable.type='button';compEnable.className='sv-pro-comp-switch';compEnable.setAttribute('role','switch');compEnable.setAttribute('aria-label','Ручная настройка компрессора');compEnable.setAttribute('aria-checked','false');compEnable.setAttribute('aria-pressed','false');compEnable.innerHTML='<span aria-hidden="true"></span>';
  const compHelp=makeLabHelpButton('Компрессор',()=> 'Threshold — порог срабатывания. Ratio — степень сжатия. Attack и Release — скорость реакции и восстановления. Gain Reduction — ослабление компрессором, не пиковый лимитер. '+compStatus.textContent);
- compHeader.append(compSummary,compEnable,compHelp);compDetails.append(compHeader);
+ const compGlyph=document.createElement('span');compGlyph.className='sv-pro-comp-glyph';compGlyph.setAttribute('aria-hidden','true');compGlyph.innerHTML=labPlayerIcon('<path d="m12 3 9 5-9 5-9-5 9-5Z M3 12l9 5 9-5 M3 16l9 5 9-5"/>');compHeader.append(compGlyph,compSummary,compEnable,compHelp);compDetails.append(compHeader);
  compEnable.onclick=()=>{if(compEnable.disabled)return;advancedComp.enabled=!advancedComp.enabled;apply();studioProSync?.(Infinity,null)};
  const compFields=document.createElement('div');compFields.className='sv-pro-comp-fields';
  const compInputs=[['threshold','Threshold',-60,0,1,' дБ'],['ratio','Ratio',1,20,.1,':1'],['attack','Attack',0,100,1,' мс'],['release','Release',10,1000,10,' мс']].map(([key,label,min,max,step,unit])=>{
@@ -9007,7 +9007,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode] .facts>.sv-peq-fact>span,:host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode] .facts>.sv-peq-fact>strong{grid-column:1!important;font-size:10px!important;line-height:1.2!important;white-space:normal!important}
  :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode] .facts>.sv-peq-fact>strong{font-size:13px!important}
  :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode] .facts>.sv-peq-stereo-meter{padding:5px 8px!important;gap:3px!important}
- :host .sv-pro-compressor{border-top:1px solid var(--sv-signature-tile-edge);margin:7px 0 0;padding:4px 0}
+ :host .sv-pro-compressor{box-sizing:border-box;min-width:0;border:1px solid rgba(183,218,232,.16);border-radius:16px;margin:7px 0 0;padding:6px 8px 8px;background:linear-gradient(145deg,rgba(169,201,220,.065),rgba(17,30,40,.12));box-shadow:none}
+ :host .sv-pro-comp-glyph{display:grid;place-items:center;flex:0 0 21px;color:#a6e3ec}
+ :host .sv-pro-comp-glyph svg{width:21px;height:21px}
  :host .sv-pro-comp-header{display:flex;align-items:center;gap:8px;min-height:36px}
  :host .sv-pro-comp-header>strong{flex:1;min-width:0;font-size:13px;font-weight:600}
  :host .sv-pro-comp-header>.sv-pro-comp-switch{position:relative;display:block!important;box-sizing:border-box;width:40px!important;min-width:40px!important;height:24px!important;min-height:24px!important;padding:0!important;border-radius:20px!important;background:rgba(150,185,198,.16)!important;border:1px solid rgba(180,220,232,.23)!important;box-shadow:none!important;touch-action:manipulation}
@@ -9018,8 +9020,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-pro-comp-header>.sv-lab-help-trigger{width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important}
  :host .sv-pro-comp-meter{display:grid;grid-template-columns:1fr auto;align-content:center;align-items:center;gap:6px;min-width:0;grid-column:1/-1;font-size:11px;font-variant-numeric:tabular-nums}
  :host .sv-pro-comp-meter>output{color:#a7e5ef;white-space:nowrap;min-width:5em;text-align:right}
- :host .sv-pro-comp-meter-track{grid-column:1/-1;position:relative;height:7px;overflow:hidden;border-radius:4px;background:rgba(150,185,198,.16)}
- :host .sv-pro-comp-meter-track>span{display:block;width:0;height:100%;border-radius:4px;background:#78d6e5;transition:width .24s linear}
+ :host .sv-pro-comp-meter-track{grid-column:1/-1;position:relative;height:12px;overflow:hidden;border-radius:4px;background:repeating-linear-gradient(90deg,rgba(150,185,198,.16) 0,rgba(150,185,198,.16) 6%,transparent 6%,transparent 8.3333%)}
+ :host .sv-pro-comp-meter-track>span{display:block;position:absolute;inset:0 auto 0 0;width:0;height:100%;border-radius:3px;background:linear-gradient(90deg,#9ceaf0,#3ca9c1);transition:width .24s linear}
+ :host .sv-pro-comp-meter-track::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0,transparent 6%,rgba(12,27,34,.88) 6%,rgba(12,27,34,.88) 8.3333%)}
  :host .sv-pro-comp-fields>label>output{white-space:nowrap;font-variant-numeric:tabular-nums}
  :host .sv-pro-comp-fields>label>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  @media(pointer:coarse){:host .sv-pro-comp-header>.sv-lab-help-trigger{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important}:host .sv-pro-comp-header>.sv-pro-comp-switch{outline-offset:6px; margin:10px 0!important}}
@@ -9028,10 +9031,18 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-pro-comp-body>button{min-height:44px!important;border-radius:999px!important}
  :host .sv-pro-comp-body>small{display:none!important;color:var(--muted);font-size:11px;line-height:1.35}
  :host .sv-pro-comp-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
- :host .sv-pro-comp-fields>label{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px;font-size:11px;min-width:0}
- :host .sv-pro-comp-fields input{grid-column:1/-1;width:100%;min-width:0;min-height:30px;accent-color:#74d7ec}
+ :host .sv-pro-comp-fields>label{display:grid;grid-template-columns:minmax(0,1fr);align-content:center;justify-items:center;gap:2px;font-size:11px;min-width:0;padding:5px 5px 2px;box-sizing:border-box;border:1px solid rgba(183,218,232,.15);border-radius:12px;background:linear-gradient(155deg,rgba(169,201,220,.085),rgba(17,30,40,.14))}
+ :host .sv-pro-comp-fields>label>span{max-width:100%;color:var(--muted);font-weight:500}
+ :host .sv-pro-comp-fields>label>output{color:var(--ink);font-size:clamp(13px,1.2vw,16px);font-weight:600;line-height:1.15}
+ :host .sv-pro-comp-fields>label>input{grid-column:1/-1;width:100%;min-width:0;min-height:24px!important;height:24px!important;margin:0!important;accent-color:#74d7ec;cursor:pointer}
+ :host .sv-pro-comp-fields>label>input:disabled{opacity:.55;cursor:default}
+ :host .sv-pro-comp-fields>.sv-pro-comp-meter{box-sizing:border-box;border:1px solid rgba(183,218,232,.15);border-radius:12px;background:rgba(169,201,220,.045);padding:7px;gap:5px;align-content:center}
+ :host .sv-pro-comp-meter>span{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+ :host .sv-pro-comp-meter>output{font-size:13px;font-weight:600;min-width:0}
+ @media(pointer:coarse){:host .sv-pro-comp-fields>label>input{min-height:36px!important;height:36px!important}}
  :host .sv-pro-compressor{container:sv-pro-compressor / inline-size}
- @container sv-pro-compressor (min-width:560px){:host .sv-pro-comp-fields{grid-template-columns:repeat(4,minmax(0,1fr)) minmax(100px,1.3fr);gap:10px}:host .sv-pro-comp-meter{grid-column:auto}}
+ @container sv-pro-compressor (min-width:470px){:host .sv-pro-comp-fields{grid-template-columns:repeat(4,minmax(0,1fr)) minmax(130px,1.55fr);gap:5px}:host .sv-pro-comp-meter{grid-column:auto;grid-template-columns:minmax(0,1fr) auto}}
+ @supports not (container-type:inline-size){:host .sv-pro-comp-fields{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}}
  :host([data-sv-lab-layout=wide][data-sv-lab-setting=output]) .sv-lab-column-control>#svLabSettings-spatial:not([hidden]){flex:0 0 auto!important}
  :host([data-sv-lab-layout=wide][data-sv-lab-setting=output]) #svLabSettings-spatial .sv-spatial-visual{height:clamp(110px,calc(var(--sv-lab-work-height,680px)*.22),200px)!important}
  :host([data-sv-lab-layout=wide][data-sv-lab-setting=profiles]) .sv-lab-column-control>[data-sv-settings-panel=profiles]:not([hidden]){flex:0 0 auto!important}
@@ -10209,11 +10220,16 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  }
  /* Desktop output tools occupy the existing space beneath the master dials, with no duplicate controls. */
  :host .sv-desktop-master{container:sv-desktop-output / inline-size}
- :host .sv-desktop-master>.sv-pro-compressor{display:block!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;margin:8px 0 0!important;padding:5px 0 3px!important;border:0!important;border-top:1px solid rgba(195,229,238,.15)!important;border-radius:0!important;background:none!important;box-shadow:none!important;flex:0 0 auto!important}
+ :host .sv-desktop-master>.sv-pro-compressor{display:block!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;margin:5px 0 0!important;padding:5px 7px 7px!important;border:1px solid rgba(183,218,232,.16)!important;border-radius:16px!important;background:linear-gradient(145deg,rgba(169,201,220,.065),rgba(17,30,40,.12))!important;box-shadow:none!important;flex:0 0 auto!important}
  :host .sv-desktop-master>.sv-pro-compressor>.sv-pro-comp-header{min-height:36px!important;gap:6px}
  :host .sv-desktop-master>.sv-pro-compressor>.sv-pro-comp-body{min-width:0}
- :host .sv-desktop-master .sv-pro-comp-fields>label{padding:4px 3px;box-sizing:border-box}
- :host .sv-desktop-master>.sv-studio-monitor-strip{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px!important;margin:5px 0 0!important;padding:7px 0 0!important}
+ :host .sv-desktop-master .sv-pro-comp-fields>label{padding:5px 5px 2px;box-sizing:border-box}
+ :host .sv-desktop-master>.sv-studio-monitor-strip{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px!important;margin:3px 0 0!important;padding:5px!important}
+ :host .sv-studio-monitor-strip{box-sizing:border-box;border:1px solid rgba(183,218,232,.15)!important;border-radius:15px!important;padding:5px!important;background:rgba(169,201,220,.035)!important}
+ :host .sv-studio-monitor-strip>button{background:linear-gradient(160deg,rgba(169,201,220,.10),rgba(17,30,40,.16))!important;border-color:rgba(183,218,232,.20)!important;box-shadow:inset 0 1px 0 rgba(230,250,255,.07)!important}
+ :host .sv-studio-monitor-strip>button[aria-pressed=true]{border-color:#82cbd6!important;background:rgba(92,185,203,.18)!important;box-shadow:inset 0 2px 6px #0004!important}
+ :host .sv-studio-monitor-strip>button:active:not(:disabled){transform:scale(.97);box-shadow:inset 0 2px 5px #0005!important}
+ :host .sv-desktop-master>.sv-studio-monitor-strip>button:last-child:nth-child(7){grid-column:auto}
  :host .sv-desktop-master>.sv-monitor-info{display:block;min-height:2.5em;margin:2px 0 0!important;line-height:1.25!important;font-size:10px!important;text-align:center;overflow-wrap:anywhere}
  @container sv-desktop-output (min-width:510px){:host .sv-desktop-master>.sv-studio-monitor-strip{grid-template-columns:repeat(7,minmax(0,1fr))}}
  /* Signature collection — fixed cards, theme-reactive glass, original control handlers. */
