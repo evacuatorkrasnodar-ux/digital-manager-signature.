@@ -7193,10 +7193,10 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const ww=Math.max(1,Math.ceil(width)),hh=Math.max(1,Math.ceil(height)),key=ww+'x'+hh;
  if(key===peqOpticalKey)return peqOpticalField;
  peqOpticalField.width=ww;peqOpticalField.height=hh;
- const c=peqOpticalField.getContext('2d');const hue=c.createLinearGradient(0,0,ww,0);
- hue.addColorStop(0,'#4eafbd');hue.addColorStop(.24,'#6bc6d1');hue.addColorStop(.50,'#9ddce4');hue.addColorStop(.72,'#79c9d5');hue.addColorStop(1,'#539eaf');
+ const c=peqOpticalField.getContext('2d');const hue=c.createLinearGradient(0,0,0,hh);
+ hue.addColorStop(0,'#8be8c7');hue.addColorStop(.35,'#61d6b2');hue.addColorStop(.65,'#37ba9b');hue.addColorStop(1,'#258f84');
  c.fillStyle=hue;c.fillRect(0,0,ww,hh);
- const fade=c.createLinearGradient(0,0,0,hh);fade.addColorStop(0,'rgba(255,255,255,.62)');fade.addColorStop(.38,'rgba(255,255,255,.75)');fade.addColorStop(.78,'rgba(255,255,255,.88)');fade.addColorStop(1,'rgba(255,255,255,1)');
+ const fade=c.createLinearGradient(0,0,0,hh);fade.addColorStop(0,'rgba(255,255,255,1)');fade.addColorStop(.38,'rgba(255,255,255,.97)');fade.addColorStop(.78,'rgba(255,255,255,.89)');fade.addColorStop(1,'rgba(255,255,255,.78)');
  c.globalCompositeOperation='destination-in';c.fillStyle=fade;c.fillRect(0,0,ww,hh);c.globalCompositeOperation='source-over';peqOpticalKey=key;return peqOpticalField;
  }
  // V106 · continuous optical falloff. All textures are small and reused.
@@ -7260,7 +7260,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  if(data?.f&&ac){
  const n=Math.min(240,Math.max(32,Math.floor((g.r-g.l)/2.7))),bw=(g.r-g.l)/n,binHz=ac.sampleRate/analyser.fftSize;
  // Only measured FFT values determine height; the two-pass light treatment does not change the dBFS scale.
- const grad=x.createLinearGradient(g.l,0,g.r,0);grad.addColorStop(0,'#4eafbd');grad.addColorStop(.24,'#6bc6d1');grad.addColorStop(.50,'#9ddce4');grad.addColorStop(.72,'#79c9d5');grad.addColorStop(1,'#539eaf');
+ const grad=x.createLinearGradient(g.l,0,g.r,0);grad.addColorStop(0,'#258f84');grad.addColorStop(1,'#258f84');
  const bars=[];
  for(let i=0;i<n;i++){const hz=20*Math.pow(1000,(i+.5)/n),k=clamp(hz/binHz,0,data.f.length-1),lo=Math.floor(k),hi=Math.min(lo+1,data.f.length-1),t=k-lo,v0=Number.isFinite(data.f[lo])?data.f[lo]:-100,v1=Number.isFinite(data.f[hi])?data.f[hi]:-100,v=v0+(v1-v0)*t,bh=clamp((v+100)/100,0,1)*(g.b-g.t);if(bh>1)bars.push([g.l+(i+.5)*bw,bh])}
  const envNow=performance.now();if(envNow-peqEnvLast>=100){const sum=[0,0,0];for(const [xx,bh] of bars){const k=Math.min(2,Math.max(0,Math.floor(3*(xx-g.l)/(g.r-g.l))));sum[k]+=bh/Math.max(1,g.b-g.t)}paintEnvLight(sum.map(v=>clamp(v*3/n,0,1)),envNow)}
@@ -7268,7 +7268,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  // V107 · a distinct luminous core and a soft halo, both limited to actual FFT height.
  if(bars.length){peqPaintSpectrum(x,g,bars,bw);
  const core=x.createLinearGradient(0,g.t,0,g.b);core.addColorStop(0,'rgba(255,255,255,.55)');core.addColorStop(.55,'rgba(255,255,255,.85)');core.addColorStop(1,'#fff');
- x.save();x.beginPath();for(const [xx,bh] of bars){const width=Math.min(2.2,bw*.46);x.rect(xx-width/2,g.b-bh,width,bh)}x.clip();x.globalAlpha=.90;x.drawImage(peqSpectrumField(g.r-g.l,g.b-g.t),g.l,g.t,g.r-g.l,g.b-g.t);x.globalAlpha=.035;x.fillStyle=core;x.fillRect(g.l,g.t,g.r-g.l,g.b-g.t);x.restore();
+ x.save();x.beginPath();for(const [xx,bh] of bars){const width=Math.min(2.2,bw*.46);x.rect(xx-width/2,g.b-bh,width,bh)}x.clip();x.globalAlpha=.90;x.drawImage(peqSpectrumField(g.r-g.l,g.b-g.t),g.l,g.t,g.r-g.l,g.b-g.t);x.globalAlpha=.015;x.fillStyle=core;x.fillRect(g.l,g.t,g.r-g.l,g.b-g.t);x.restore();
  x.save();x.beginPath();for(const [xx,bh] of bars){const hh=Math.min(bh,5);x.rect(xx-bw*.6,g.b-hh,bw*1.2,hh)}x.clip();x.globalAlpha=.12;x.fillStyle=grad;x.fillRect(g.l,g.b-5,g.r-g.l,5);x.restore();
  }
 
@@ -10799,7 +10799,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  
  /* Studio analyzer: neutral silver, champagne response, signal-level warning colors. */
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .facts>.sv-peq-stereo-meter i{
-  background:linear-gradient(90deg,#529ead 0%,#9ddce4 89.99%,#d5a058 90%,#d5a058 99.15%,#bc5751 99.16%,#bc5751 100%)!important;
+  background:linear-gradient(90deg,#258f84 0%,#63d6b2 89.99%,#d5a058 90%,#d5a058 99.15%,#bc5751 99.16%,#bc5751 100%)!important;
   background-repeat:no-repeat!important;background-position:left center!important;box-shadow:none!important;
  }
  
