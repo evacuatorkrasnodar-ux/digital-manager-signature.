@@ -12834,6 +12834,20 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) .sv-eq-reset-menu>.sv-lab-eq-history-status{margin:6px 0 0!important;color:#46545e!important;font-size:12px!important;white-space:normal!important;}
  :host([data-sv-lab-layout]) .sv-eq-reset-menu>.sv-lab-eq-history-status:empty{display:none!important;}
  }
+
+ /* V182: compact showroom spacing and balanced monitoring grid, without touching 3D framing. */
+ @layer svApprovedGlass {
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment=car] .sv-lab-column-assistant.sv-unified-showroom{gap:4px!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom>.sv-signature-glass-panel.sv-lab-matter-first{padding-top:0!important;padding-bottom:0!important;margin-bottom:0!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-first .sv-lab-matter-signature{margin:-12px 0 0!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment=car] .sv-lab-column-assistant.sv-unified-showroom>#svGarageRebuild{margin-top:-16px!important;margin-bottom:0!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing{margin-top:0!important;padding-top:8px!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-processing-controls{grid-auto-rows:minmax(48px,auto)!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-monitor-strip:not([hidden]){display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:4px!important;border-radius:20px!important;padding:4px!important;align-items:stretch!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-monitor-strip>button:not([hidden]){min-width:0!important;min-height:44px!important;width:100%!important;margin:0!important;padding:0 4px!important;display:flex!important;justify-content:center!important;align-items:center!important;gap:4px!important;font-size:12px!important;white-space:nowrap!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-monitor-strip>button:nth-child(7):not([hidden]){grid-column:1/-1!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-monitor-strip>button[hidden]{display:none!important;}
+ }
  `;labRoot.append(signatureFinishStyle);
  const signatureGarageFinish=document.createElement('style');signatureGarageFinish.textContent=`
  .heading{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif!important;letter-spacing:0!important}
@@ -12904,6 +12918,19 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  .controls>.action:not(:disabled)>svg{color:#287d84!important;stroke:currentColor!important;filter:drop-shadow(0 0 1.4px rgba(55,174,179,.26))!important;}
  .controls>.action:is([aria-pressed=true],[aria-expanded=true],:active):not(:disabled)>svg{color:#087f86!important;stroke:currentColor!important;filter:drop-shadow(0 0 2px rgba(44,186,188,.48))!important;}
  .controls>.action:disabled>svg{filter:none!important;}
+
+ /* V182: no orphan action on narrow or intermediate screens. */
+ @container (max-width:499px){
+ .ng-scene .controls{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:4px 2px!important;justify-items:center!important;align-items:center!important;}
+ .ng-scene .controls>.segment{grid-column:1/-1!important;width:144px!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;margin:0 auto 2px!important;}
+ .ng-scene .controls>.action{width:100%!important;min-width:0!important;min-height:44px!important;max-width:none!important;gap:3px!important;font-size:clamp(9px,2.4cqw,12px)!important;text-align:center!important;white-space:nowrap!important;}
+ .ng-scene .controls>.action>svg{width:23px!important;height:23px!important;}
+ }
+ @container (min-width:500px){
+ .ng-scene .controls{display:grid!important;grid-template-columns:minmax(108px,1.55fr) repeat(5,minmax(0,1fr))!important;gap:4px!important;align-items:center!important;}
+ .ng-scene .controls>.segment{width:100%!important;max-width:160px!important;min-width:0!important;box-sizing:border-box!important;}
+ .ng-scene .controls>.action{width:100%!important;min-width:0!important;max-width:none!important;min-height:44px!important;font-size:11px!important;gap:3px!important;white-space:nowrap!important;}
+ }
  `;newGarageRoot.append(signatureGarageFinish);
  // Fit the complete desktop workspace once per viewport or explicit layout change.
  // No live audio readings, ResizeObserver on content, or per-frame layout feedback.
