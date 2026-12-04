@@ -5568,20 +5568,26 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  acousticTabs.hidden=true;
  const acousticSeatRow=$('carSeat').closest('.row');acousticSeatRow.classList.add('sv-acoustic-seat-row');garageAcousticMenu.append(acousticSeatRow);
  // Shared glass listbox for all remaining Sound Lab native selects.
- const glassSelectMenu=document.createElement('div');glassSelectMenu.id='svLabGlassSelectMenu';glassSelectMenu.className='sv-peq-filter-menu sv-lab-glass-select-menu';glassSelectMenu.hidden=true;glassSelectMenu.setAttribute('role','listbox');bottomStack.before(glassSelectMenu);
+ const glassSelectMenu=document.createElement('div');glassSelectMenu.id='svLabGlassSelectMenu';glassSelectMenu.className='sv-lab-glass-select-menu';glassSelectMenu.hidden=true;glassSelectMenu.setAttribute('role','listbox');labRoot.append(glassSelectMenu);
  let activeGlassSelect=null,glassSelectSerial=0;
  const glassSelectObserver=new MutationObserver(()=>{if(activeGlassSelect&&!activeGlassSelect.trigger.getClientRects().length)closeGlassSelect()});
  function closeGlassSelect(focus=false){
   const active=activeGlassSelect;if(!active)return;activeGlassSelect=null;glassSelectObserver.disconnect();glassSelectMenu.hidden=true;glassSelectMenu.replaceChildren();active.trigger.setAttribute('aria-expanded','false');if(focus&&active.trigger.isConnected&&active.trigger.getClientRects().length)active.trigger.focus({preventScroll:true});
  }
+ function glassSelectPlacement(a,h,top,bottom,desired){
+  if(!a.width||!a.height||a.bottom<=h.top+top||a.top>=h.top+bottom||bottom-top<44||h.width<32)return null;
+  const below=Math.max(0,bottom-(a.bottom-h.top)-6),above=Math.max(0,a.top-h.top-top-6),width=Math.min(Math.max(a.width,228),h.width-16,340);
+  const available=Math.max(below,above);if(available<44)return null;
+  const height=Math.min(desired,available),up=below<height&&above>below;
+  return {width,height,left:Math.max(8,Math.min(h.width-width-8,a.right-h.left-width)),top:Math.max(top,up?a.top-h.top-height-6:a.bottom-h.top+6)};
+ }
  function positionGlassSelect(){
-  const active=activeGlassSelect;if(!active)return;const a=active.trigger.getBoundingClientRect(),h=labRoot.host.getBoundingClientRect();
+  const active=activeGlassSelect;if(!active)return;const host=labRoot.host,a=active.trigger.getBoundingClientRect(),h=host.getBoundingClientRect();
   const {top,bottom}=studioOverlayBounds(h,labDockSlot.getBoundingClientRect(),bottomStack.getBoundingClientRect());
-  if(!a.width||!a.height||a.bottom<h.top+top||a.top>h.top+bottom||bottom-top<44||h.width<32){closeGlassSelect();return}
-  const below=Math.max(0,bottom-(a.bottom-h.top)-6),above=Math.max(0,a.top-h.top-top-6),width=Math.min(Math.max(a.width,228),h.width-16);
-  if(Math.max(below,above)<44){closeGlassSelect();return}
-  glassSelectMenu.style.width=width+'px';glassSelectMenu.style.maxHeight=Math.max(below,above)+'px';const mh=glassSelectMenu.offsetHeight,up=below<mh&&above>below;
-  glassSelectMenu.style.left=Math.max(8,Math.min(h.width-width-8,a.right-h.left-width))+'px';glassSelectMenu.style.top=Math.max(top,up?a.top-h.top-mh-6:a.bottom-h.top+6)+'px';
+  const place=glassSelectPlacement(a,h,top,bottom,Math.min(286,10+glassSelectMenu.children.length*44));
+  if(!place){closeGlassSelect();return}
+  glassSelectMenu.style.width=place.width+'px';glassSelectMenu.style.maxHeight=place.height+'px';
+  glassSelectMenu.style.left=(place.left+host.scrollLeft)+'px';glassSelectMenu.style.top=(place.top+host.scrollTop)+'px';
  }
  function openGlassSelect(entry){
   if(entry.select.disabled||!entry.trigger.getClientRects().length)return;closeGlassSelect();entry.sync();activeGlassSelect=entry;
@@ -5593,7 +5599,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   if(!glassSelectMenu.children.length){closeGlassSelect();return}
   glassSelectMenu.hidden=false;entry.trigger.setAttribute('aria-expanded','true');positionGlassSelect();if(!activeGlassSelect)return;
   for(let n=entry.trigger;n&&n!==labRoot;n=n.parentNode){if(n.nodeType===1)glassSelectObserver.observe(n,{attributes:true,attributeFilter:['hidden','open','style'],childList:true})}
-  const selected=glassSelectMenu.querySelector('button[aria-selected=true]:not(:disabled)')||glassSelectMenu.querySelector('button:not(:disabled)');selected?.focus();
+  const selected=glassSelectMenu.querySelector('button[aria-selected=true]:not(:disabled)')||glassSelectMenu.querySelector('button:not(:disabled)');selected?.focus({preventScroll:true});
  }
  function installGlassSelect(select,label,extraClass=''){
   if(select.svSyncGlass)return select.svGlassTrigger;
@@ -5603,7 +5609,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   const sync=()=>{const text=select.selectedOptions[0]?.text||'Выбрать',span=trigger.querySelector('span');if(span.textContent!==text)span.textContent=text;studioSetAttr(trigger,'aria-label',label+': '+text);if(trigger.disabled!==select.disabled)trigger.disabled=select.disabled;if(select.disabled&&activeGlassSelect?.select===select)closeGlassSelect()};
   const entry={select,trigger,label,sync};select.svSyncGlass=sync;select.svGlassTrigger=trigger;select.addEventListener('change',sync);const selectObserver=new MutationObserver(sync);selectObserver.observe(select,{attributes:true,attributeFilter:['disabled','selected','hidden','label'],childList:true,subtree:true,characterData:true});trigger.onclick=()=>activeGlassSelect===entry?closeGlassSelect(true):openGlassSelect(entry);trigger.addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();openGlassSelect(entry)}});sync();return trigger;
  }
- glassSelectMenu.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeGlassSelect(true);return}if(e.key==='Tab'){closeGlassSelect(true);return}const items=Array.from(glassSelectMenu.querySelectorAll('button:not(:disabled)'));if(!items.length)return;if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){e.preventDefault();const i=items.indexOf(labRoot.activeElement),n=e.key==='Home'?0:e.key==='End'?items.length-1:(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;items[n].focus()}});
+ glassSelectMenu.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeGlassSelect(true);return}if(e.key==='Tab'){closeGlassSelect(true);return}const items=Array.from(glassSelectMenu.querySelectorAll('button:not(:disabled)'));if(!items.length)return;if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){e.preventDefault();const i=items.indexOf(labRoot.activeElement),n=e.key==='Home'?0:e.key==='End'?items.length-1:(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;items[n].focus({preventScroll:true});items[n].scrollIntoView({block:'nearest',inline:'nearest',behavior:'auto'})}});
  labRoot.addEventListener('pointerdown',e=>{if(activeGlassSelect){const p=e.composedPath();if(!p.includes(glassSelectMenu)&&!p.includes(activeGlassSelect.trigger))closeGlassSelect()}},true);
  window.addEventListener('resize',positionGlassSelect,{passive:true});for(const node of [labScroll,assistantColumn,monitorColumn,controlColumn])node.addEventListener('scroll',()=>closeGlassSelect(),{passive:true});
  const seatSelect=$('carSeat');installGlassSelect(seatSelect,'Место прослушивания','sv-acoustic-seat-trigger');seatSelect.svSyncSeat=seatSelect.svSyncGlass;
@@ -10789,8 +10795,16 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-lab-responsive button.sv-lab-glass-select-trigger[aria-expanded=true],:host .sv-lab-responsive button.sv-lab-glass-select-trigger:active{background:rgba(195,229,245,.10)!important;box-shadow:inset 0 2px 5px rgba(0,9,20,.25)!important}
  :host .sv-lab-glass-select-wide{width:100%;margin:4px 0}
  :host :is(#carLab,#svGarageAcousticHost) .sv-acoustic-field>.sv-lab-glass-select-trigger{width:100%;min-width:0}
- :host .sv-lab-glass-select-menu{z-index:10001!important}
- :host .sv-lab-glass-select-menu>button:disabled{opacity:.42;cursor:default}
+ :host #svLabGlassSelectMenu[hidden]{display:none!important}
+ :host #svLabGlassSelectMenu:not([hidden]){position:absolute!important;inset:auto;z-index:10001!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:0!important;box-sizing:border-box!important;min-width:0!important;min-height:0!important;max-width:calc(100% - 16px)!important;margin:0!important;padding:4px!important;border:1px solid rgba(208,228,237,.25)!important;border-radius:20px!important;background:rgba(31,35,41,.97)!important;color:var(--ink,#edf5f4)!important;box-shadow:0 12px 30px rgba(0,0,0,.32)!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain;scrollbar-width:none;transform:none!important;touch-action:pan-y}
+ :host #svLabGlassSelectMenu::-webkit-scrollbar{display:none}
+ :host #svLabGlassSelectMenu>button[role=option]{display:flex!important;flex:0 0 44px!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;box-sizing:border-box!important;width:100%!important;height:44px!important;min-height:44px!important;max-height:44px!important;min-width:0!important;max-width:none!important;margin:0!important;padding:0 11px!important;border:0!important;border-radius:14px!important;background:transparent!important;box-shadow:none!important;color:inherit!important;font:500 13px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;text-align:left!important;transform:none!important;filter:none!important;transition:none!important;overflow:hidden!important}
+ :host #svLabGlassSelectMenu>button[role=option]>span{flex:1 1 auto!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+ :host #svLabGlassSelectMenu>button[role=option]>svg{display:block!important;flex:0 0 16px!important;width:16px!important;height:16px!important;min-width:16px!important;max-width:16px!important;min-height:16px!important;max-height:16px!important;opacity:0!important}
+ :host #svLabGlassSelectMenu>button[aria-selected=true]{background:rgba(195,229,245,.12)!important}
+ :host #svLabGlassSelectMenu>button[aria-selected=true]>svg{opacity:1!important}
+ :host #svLabGlassSelectMenu>button:focus-visible{outline:1px solid rgba(195,229,245,.55)!important;outline-offset:-2px!important}
+ :host #svLabGlassSelectMenu>button:disabled{opacity:.42!important;cursor:default}
  @media(prefers-reduced-motion:reduce){:host .sv-lab-glass-select-trigger>svg{transition:none!important}}
  
 

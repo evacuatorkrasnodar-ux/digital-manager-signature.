@@ -1,0 +1,4 @@
+import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';
+const s=fs.readFileSync(new URL('../assets/seyveo-soundlab-runtime.js',import.meta.url),'utf8');new vm.Script(s);const i=s.indexOf('function glassSelectPlacement('),j=s.indexOf('\n function positionGlassSelect',i),ctx=vm.createContext({});vm.runInContext(s.slice(i,j),ctx);
+for(const w of [320,498,768,1920,3840])for(const y of [65,350,690]){const z=ctx.glassSelectPlacement({width:140,height:44,left:w-150,right:w-10,top:y,bottom:y+44},{width:w,top:0},8,760,142);assert.ok(z.left>=8&&z.left+z.width<=w-8&&z.top>=8&&z.top+z.height<=760&&z.width<=340)}
+assert.ok(s.includes('#svLabGlassSelectMenu[hidden]{display:none!important}'));assert.ok(s.includes('max-height:16px!important;opacity:0!important'));assert.ok(s.includes('button[aria-selected=true]>svg{opacity:1!important}'));console.log('V98 menu placement checks passed');
