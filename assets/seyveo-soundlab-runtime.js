@@ -12406,9 +12406,14 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column :is(.sv-collection-card>svg,.sv-console-title-icon){color:#397f83!important;opacity:1!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column :is(.sv-lab-header-back,.sv-lab-garage-segment button,.sv-studio-monitor-strip button):not(:disabled){color:#34434d!important;-webkit-text-fill-color:currentColor!important;opacity:1!important}
  :host([data-sv-lab-layout]) .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player>.sv-lab-transport{
-  background:linear-gradient(155deg,rgba(255,255,255,.98),rgba(240,242,244,.94) 47%,rgba(226,230,233,.88))!important;
-  border-color:transparent!important;outline:1px solid rgba(145,150,156,.33)!important;outline-offset:-1px!important;
-  box-shadow:inset 0 1px 2px rgba(255,255,255,.98),inset 0 -1px 2px rgba(125,131,140,.09),0 3px 8px rgba(35,42,52,.11),0 6px 12px rgba(35,42,52,.06)!important;
+  /* V181: use the actual Music mini-player material, not the opaque studio bevel. */
+  background:var(--sv-player-dock-face,rgba(182,187,193,.16))!important;
+  background-image:var(--sv-player-dock-glint,linear-gradient(150deg,rgba(255,255,255,.10),transparent 58%,rgba(255,255,255,.025)))!important;
+  border:var(--sv-player-dock-edge,1px solid rgba(157,165,175,.38))!important;
+  outline:none!important;outline-offset:0!important;
+  box-shadow:var(--sv-player-dock-shadow,inset 0 0 0 .75px rgba(255,255,255,.76),0 2px 5px rgba(30,40,52,.055),0 7px 20px rgba(30,40,52,.105))!important;
+  -webkit-backdrop-filter:var(--sv-player-dock-filter,blur(3px) saturate(108%))!important;
+  backdrop-filter:var(--sv-player-dock-filter,blur(3px) saturate(108%))!important;
  }
  }
 
