@@ -1502,7 +1502,37 @@ function previewCarVoice(){
  host.replaceChildren();for(const note of p.notes){const chip=document.createElement('span');chip.textContent=note;host.append(chip)}
  host.hidden=!p.notes.length;const hasText=!!input.value.trim();$('carVoiceSend').disabled=!hasText;$('carVoiceSend').hidden=!hasText;$('carVoiceMic').hidden=hasText;
 }
+// V82: the director exposes the existing acoustic workflow, without bypassing test consent.
+function directorSetupCommand(raw){
+ const q=String(raw).toLowerCase().replace(/ё/g,'е').trim().replace(/^(?:сэйви|сейви|сэйва|сейва)[,\s]+/,'').replace(/[.!?]+$/,'').trim();
+ if(/^(?:настрой (?:машину|автомобиль|акустику салона)|начни (?:настройку автомобиля|протокол настройки)|автонастройка автомобиля)$/.test(q))return 'setup';
+ if(/^(?:следующий замер|продолжи настройку|продолжи протокол)$/.test(q))return 'next';
+ if(/^(?:рассчитай коррекцию|настрой эквалайзер по замеру|подбери эквалайзер по замеру)$/.test(q))return 'eq';
+ if(/^(?:отчет настройки|результаты настройки|покажи протокол)$/.test(q))return 'report';
+ if(/^(?:останови замер|прекрати измерение)$/.test(q))return 'stop';
+ if(/^(?:включи (?:режиссера|режим режиссера)|настрой музыку сама)$/.test(q))return 'live';
+ return '';
+}
+function runDirectorSetupCommand(cmd){
+ if(cmd==='stop'){if(roomTest)cancelRoomTest('Замер остановлен специалистом.');voiceStatus('Сэйви: измерение остановлено.');return}
+ if(cmd==='live'){startIntelligence();voiceStatus($('intelligenceState').textContent);return}
+ if(roomTest){voiceStatus('Сэйви: дождитесь окончания замера или остановите его.');return}
+ if(cmd==='setup'){
+  if(!confirm('Перейти к настройке автомобиля на стоянке? Автоматическая обработка будет остановлена, ручной профиль восстановлен. Тестовые сигналы запускаются только после отдельного подтверждения.'))return;
+  stopLiveAuto(false);if(currentSoundEnvironment()!=='car')setEnvironmentWorkspace('car',true);
+  if(currentSoundEnvironment()!=='car'){voiceStatus('Сэйви: откройте режим Авто.');return}
+  cancelVoiceMotion();clearVoiceComparison();cancelTastePreview();audio.pause();
+  openRoomSheet();protocolBox.open=true;if(!acousticProtocolState())beginAcousticProtocol();else syncAcousticProtocol();
+  voiceStatus('Сэйви: протокол открыт. Подготовьте микрофон, затем выберите следующий замер.');return;
+ }
+ if(currentSoundEnvironment()!=='car'||!acousticProtocolState()){voiceStatus('Сэйви: сначала скажите «настрой машину» и начните протокол.');return}
+ openRoomSheet();protocolBox.open=true;
+ if(cmd==='next'){nextAcousticProtocol();return}
+ if(cmd==='eq'){directorProtocolEq();return}
+ if(cmd==='report')syncAcousticProtocol();
+}
 function voiceCommand(raw){
+ const setup=directorSetupCommand(raw);if(setup){runDirectorSetupCommand(setup);return}
  const engineCommand=acousticEngineCommand(raw);if(engineCommand){runAcousticEngineCommand(engineCommand);return}
  if(acousticMotionCommand(raw)){reportAcousticMotion();return}
  const protectionCommand=acousticProtectionCommand(raw);if(protectionCommand){if(protectionCommand==='reset')resetAcousticProtection();else voiceStatus('Сэйви: '+protectionStatusText()+'. Это реакция на выборочные цифровые пики, не защита динамиков. Output не меняется.');return}
@@ -1514,7 +1544,7 @@ function voiceCommand(raw){
  if(isAcousticProfileCommand(raw)){showAcousticProfileCommand();return}
  if(isRoomVoice(raw)){if(workspaceEnvironment!=='car')setEnvironmentWorkspace('car',true);voiceStatus('Сэйви: открою акустику салона. Подтвердите измерение на стоянке.');openRoomSheet();return}
  if(roomTest){voiceStatus('Сначала завершите акустическое измерение.');return}const memoryCommand=String(raw).toLowerCase().replace(/ё/g,'е');if(/(отключ|выключ|останов).*умн.*звук/.test(memoryCommand)){stopIntelligence(false);voiceStatus('Сэйви: единый режим выключен.');return}if(/умн.*звук|audio intelligence/.test(memoryCommand)){startIntelligence();voiceStatus($('intelligenceState').textContent);return}if(/мой звук|мой характер звука/.test(memoryCommand)){if(!$('memoryApply').disabled){$('memoryApply').click();voiceStatus('Сэйви: персональная рекомендация применена.')}else voiceStatus('Сэйви: сначала отметьте понравившийся звук.');return}if(/нравится звук|запомни.*звук/.test(memoryCommand)&&!/не нравится/.test(memoryCommand)){$('memoryLike').click();voiceStatus($('memoryStatus').textContent);return}const {delta,notes,seat,volume,reset,auto,original,spatial,resonance}=parseCarVoice(raw);
- if(!notes.length){voiceStatus('Сэйви: не распознала настройку. Попробуйте «мягче бас, а голос выразительнее» или «потише».');return}
+ if(!notes.length){voiceStatus('Сэйви: попробуйте «настрой машину», «включи режиссёра», «мягче бас» или «потише».');return}
  if(spatial==='adaptive'&&!original){startIntelligence();voiceStatus($('intelligenceState').textContent+(notes.length>1?' · Остальные ручные изменения не применены.':''));return}
  if(resonance!==null&&resonance!==undefined&&!original){setResonanceEnabled(resonance);voiceStatus($('intelligenceState').textContent+(notes.length>1?' · Остальные ручные изменения не применены.':''));return}
  if(original){cancelVoiceMotion();stopLiveAuto(false);bypass=true;apply();voiceStatus('Сэйви: исходный звук. DSP отключён.');return}
@@ -2006,11 +2036,11 @@ function applyRtaAdvice(){
  if(!confirm('Применить '+p.cuts.length+' ослабления к ручному EQ? Громкость, частоты и Q не изменятся. Повторите замер после EQ.'))return;
  const undo={car:selectedCar,eq:values.slice(),extra:studio31Manual.map(b=>({...b})),enabled:studio31Enabled};
  for(const cut of p.cuts){if(cut.index<values.length)values[cut.index]=cut.to;else studio31Manual[cut.index-values.length].gain=cut.to}
- undo.after=rtaEqKey();rtaAdviceUndo=undo;refresh();saveStudioProfile();clearRtaAdvice('Правки применены. Повторите «после EQ». Результат ещё не подтверждён измерением.');syncRtaAdvice();
+ undo.after=rtaEqKey();rtaAdviceUndo=undo;refresh();saveStudioProfile();clearRtaAdvice('Правки применены. Повторите «после EQ». Результат ещё не подтверждён измерением.');syncRtaAdvice();syncAcousticProtocol();
 }
 function undoRtaAdvice(){
  const u=rtaAdviceUndo;if(!u||!rtaManualReady()||u.car!==selectedCar||u.after!==rtaEqKey()||u.enabled!==studio31Enabled){rtaAdviceUndo=null;syncRtaAdvice();rtaAdviceStatus.textContent='EQ изменён вручную или режим изменился. Отмена недоступна.';return}
- values=u.eq.slice();studio31Manual=u.extra.map(b=>({...b}));rtaAdviceUndo=null;refresh();saveStudioProfile();clearRtaAdvice('Предыдущие значения EQ восстановлены.');syncRtaAdvice();
+ values=u.eq.slice();studio31Manual=u.extra.map(b=>({...b}));rtaAdviceUndo=null;refresh();saveStudioProfile();clearRtaAdvice('Предыдущие значения EQ восстановлены.');syncRtaAdvice();syncAcousticProtocol();
 }
 
 const rtaPair=document.createElement('details');rtaPair.className='sv-room-measurement-log';const rtaPairTitle=document.createElement('summary');rtaPairTitle.textContent='До / после EQ';const rtaPairNote=document.createElement('p');rtaPairNote.textContent='Выполните два полных встроенных теста с одинаковыми микрофоном, местом, каналом и внешней громкостью. Не перемещайте микрофон. Сравнивается форма спектра, не SPL.';
@@ -2098,8 +2128,8 @@ const protocolStatus=document.createElement('p');protocolStatus.setAttribute('ro
 const protocolRows=document.createElement('div');protocolRows.className='sv-rta-advice-rows';
 const protocolSubLabel=document.createElement('label');protocolSubLabel.className='sv-rta-pink';const protocolSub=document.createElement('input');protocolSub.type='checkbox';protocolSub.checked=true;protocolSubLabel.append(protocolSub,document.createTextNode('Сабвуфер установлен (для нового протокола)'));
 const protocolActions=document.createElement('div');protocolActions.className='sv-room-log-actions';
-const protocolNew=roomRecordButton('Новый протокол',()=>beginAcousticProtocol()),protocolNext=roomRecordButton('Следующий замер',()=>nextAcousticProtocol()),protocolExport=roomRecordButton('Отчёт JSON',()=>exportAcousticProtocol()),protocolStop=roomRecordButton('Остановить',()=>{if(roomTest)cancelRoomTest('Замер остановлен специалистом.')});
-protocolActions.append(protocolNew,protocolNext,protocolExport,protocolStop);protocolBox.append(protocolTitle,protocolNote,protocolSubLabel,protocolActions,protocolStatus,protocolRows);
+const protocolNew=roomRecordButton('Новый протокол',()=>beginAcousticProtocol()),protocolNext=roomRecordButton('Следующий замер',()=>nextAcousticProtocol()),protocolEq=roomRecordButton('Сэйви · коррекция EQ',()=>directorProtocolEq()),protocolExport=roomRecordButton('Отчёт JSON',()=>exportAcousticProtocol()),protocolStop=roomRecordButton('Остановить',()=>{if(roomTest)cancelRoomTest('Замер остановлен специалистом.')});
+protocolActions.append(protocolNew,protocolNext,protocolEq,protocolExport,protocolStop);protocolBox.append(protocolTitle,protocolNote,protocolSubLabel,protocolActions,protocolStatus,protocolRows);
 function beginAcousticProtocol(){
  if(roomTest||currentSoundEnvironment()!=='car')return;
  if(acousticProtocol&&!confirm('Начать новый протокол? Предыдущая сессия будет закрыта; сначала экспортируйте нужный отчёт.'))return;
@@ -2131,8 +2161,15 @@ function acousticProtocolState(){
  ];
  return {p,base,l,r,lr,timing,subOk,after,pair,target,errors,rows};
 }
+function directorProtocolEq(){
+ const x=acousticProtocolState();if(roomTest||!x?.pair||!x.p.calId||!rtaManualReady())return;
+ rtaBox.open=true;rtaAdviceBox.open=true;
+ if(rtaTargetSelect.value==='off'){rtaAdviceStatus.textContent='Сэйви: выберите целевую кривую, затем повторите расчёт.';return}
+ // Reuse the same bounded, measured cut-only algorithm and its explicit Apply/Undo.
+ previewRtaAdvice();
+}
 function syncAcousticProtocol(){
- const x=acousticProtocolState();protocolNew.disabled=!!roomTest;protocolSub.disabled=!!roomTest;protocolStop.hidden=!roomTest;protocolNext.disabled=!!roomTest||!x||x.rows.every(r=>r.ok||r.skip);protocolExport.disabled=!!roomTest||!x||!x.rows.some(r=>r.ok);
+ const x=acousticProtocolState();protocolNew.disabled=!!roomTest;protocolSub.disabled=!!roomTest;protocolStop.hidden=!roomTest;protocolNext.disabled=!!roomTest||!x||x.rows.every(r=>r.ok||r.skip);protocolExport.disabled=!!roomTest||!x||!x.rows.some(r=>r.ok);protocolEq.disabled=!!roomTest||!x?.pair||!x.p.calId||!rtaManualReady();
  protocolRows.replaceChildren();
  if(!x){protocolStatus.textContent=acousticProtocol?'Условия изменились или истёк час. Начните новый протокол.':'Начните новый протокол после подготовки автомобиля и микрофона.';return}
  const done=x.rows.filter(r=>r.ok).length,total=x.rows.filter(r=>!r.skip).length;
@@ -2152,7 +2189,7 @@ function exportAcousticProtocol(){
  const x=acousticProtocolState();if(!x||roomTest||!x.rows.some(r=>r.ok))return;
  const utc=d=>d?new Date(d.time).toISOString():null;
  const spectrum=d=>d?{utc:utc(d),channel:d.channel,rate_hz:d.rate,fft:d.fft,relative_db:d.levels,available:d.plan.map(b=>b.valid)}:null;
- const data={schema:'seyveo.acoustic.protocol',version:80,created_utc:new Date().toISOString(),started_utc:new Date(x.p.started).toISOString(),vehicle:String(carModels[x.p.car]?.name||x.p.car),seat:x.p.seat,calibration_id:x.p.calId||null,subwoofer_present:x.p.sub,target:x.target,nominal_hz:studio31Freqs,stages:x.rows,baseline:spectrum(x.base),after_eq:spectrum(x.after),target_error_db:x.errors,stereo:x.lr?{left_utc:utc(x.l),right_utc:utc(x.r),left_minus_right_mid_db:x.lr.level,left_relative_db:x.lr.left,right_relative_db:x.lr.right,delta_db:x.lr.delta}:null,timing:x.timing?{utc:utc(x.timing),right_minus_left_ms:x.timing.ms,spread_ms:x.timing.spread,phase:x.timing.phase}:null,subwoofer:x.subOk?{crossover_hz:Number(subFreq.value),bands:x.subOk.bands,overlap:x.subOk.overlap,loss:x.subOk.loss,utc:['main','sub','both'].map(k=>utc(subRecords[k]))}:null,limitations:['Relative levels only, not SPL','RTA before/after includes bands at least 10 dB above measured background; single background window','Manual EQ only in after-EQ test','External gain and microphone position are user-controlled','Timing/phase are acoustic estimates, not wiring verification','Not a competition score or certification']};
+ const data={schema:'seyveo.acoustic.protocol',version:82,created_utc:new Date().toISOString(),started_utc:new Date(x.p.started).toISOString(),vehicle:String(carModels[x.p.car]?.name||x.p.car),seat:x.p.seat,calibration_id:x.p.calId||null,subwoofer_present:x.p.sub,target:x.target,nominal_hz:studio31Freqs,stages:x.rows,baseline:spectrum(x.base),after_eq:spectrum(x.after),target_error_db:x.errors,stereo:x.lr?{left_utc:utc(x.l),right_utc:utc(x.r),left_minus_right_mid_db:x.lr.level,left_relative_db:x.lr.left,right_relative_db:x.lr.right,delta_db:x.lr.delta}:null,timing:x.timing?{utc:utc(x.timing),right_minus_left_ms:x.timing.ms,spread_ms:x.timing.spread,phase:x.timing.phase}:null,subwoofer:x.subOk?{crossover_hz:Number(subFreq.value),bands:x.subOk.bands,overlap:x.subOk.overlap,loss:x.subOk.loss,utc:['main','sub','both'].map(k=>utc(subRecords[k]))}:null,limitations:['Relative levels only, not SPL','RTA before/after includes bands at least 10 dB above measured background; single background window','Manual EQ only in after-EQ test','External gain and microphone position are user-controlled','Timing/phase are acoustic estimates, not wiring verification','Not a competition score or certification']};
  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)+'\n'],{type:'application/json;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='SEYVEO-acoustic-protocol-'+new Date(x.p.started).toISOString().replace(/[:.]/g,'-')+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
 roomSeatSelect.addEventListener('change',syncAcousticProtocol);
@@ -2796,10 +2833,10 @@ function startIntelligence(){
  if(!available){syncIntelligence('Web Audio недоступен.');return}
  cancelVoiceMotion();stopLiveAuto(false);
  const personal=$('intelligencePersonal').checked?memoryRecommendation(soundMemory[memorySlot()]):null;
- resetAcousticContext();intelligenceSnapshot={eq:values.slice(),bypass,protect,spatialMode,spatialWidth,spatialEffective,resonanceEnabled,master:{preamp:settings.preamp,compression:settings.compression},personal:!!personal,personalEq:personal?personal.slice():null};
+ resetAcousticContext();intelligenceSnapshot={eq:values.slice(),studio31Enabled,bypass,protect,spatialMode,spatialWidth,spatialEffective,resonanceEnabled,master:{preamp:settings.preamp,compression:settings.compression},personal:!!personal,personalEq:personal?personal.slice():null};
  // Independent director session: do not inherit attenuation from a different manual EQ.
  intelligenceGainCeiling=0;
- studio31Live=studio31Default();studio31Trend=null;
+ studio31Enabled=true;studio31Live=studio31Default();studio31Trend=null;
  values=personal?personal.map(v=>clamp(v,-1,1)):Array(10).fill(0);
  const personalBoost=values.reduce((sum,v)=>sum+Math.max(0,v),0);
  if(personalBoost>1)values=values.map(v=>v>0?v/personalBoost:v);
@@ -2815,7 +2852,7 @@ function stopIntelligence(keep){
  const old=intelligenceSnapshot;
  if(keep&&engineerCrossoverManaged()){crossoverSettings=crossoverProfiles[selectedCar]={...engineerCrossover.p};crossoverActive=true;crossoverMode='sum'}
  engineerCrossover=null;
- if(keep&&studio31Enabled&&studio31Live)studio31Manual=studio31Live.map(b=>({...b}));studio31Live=null;studio31Trend=null;
+ if(keep&&studio31Enabled&&studio31Live)studio31Manual=studio31Live.map(b=>({...b}));else if(old)studio31Enabled=old.studio31Enabled===true;studio31Live=null;studio31Trend=null;
  intelligenceActive=false;intelligenceSnapshot=null;
  stopLiveAuto(!!keep);
  if(keep){
