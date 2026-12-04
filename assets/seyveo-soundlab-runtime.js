@@ -377,9 +377,9 @@ function paintMeter(id,value){
   g.restore();
   for(let i=0;i<=20;i++){
    const a=a0+(a1-a0)*i/20,outer=r*.775,inner=outer-r*(i===0||i===20?.072:i%2===0?.132:.088);
-   const color=i===20?'#ff383b':i===19?'#ff792b':i>=17?'#ffd636':i===0?'#64ddf2':i<6?'#c5faff':'#f3fcff';
+   const color=i===20?'#ff383b':i===19?'#ff792b':i>=17?'#ffd636':i<6?'#78edff':i<13?'#b8f5ff':'#f3fcff';
    g.beginPath();g.moveTo(cx+Math.cos(a)*inner,pivotY+Math.sin(a)*inner);g.lineTo(cx+Math.cos(a)*outer,pivotY+Math.sin(a)*outer);
-   g.strokeStyle=color;g.lineWidth=Math.max(.55,r*(i%2===0?.023:.012));g.lineCap='butt';if(i<6||i>=17){g.save();g.strokeStyle=i<6?'#1bd6ff':i===20?'#ff293f':i===19?'#ff4b18':'#ffb900';g.globalAlpha=.52;g.lineWidth*=1.8;g.shadowColor=g.strokeStyle;g.shadowBlur=r*.23;g.stroke();g.restore();g.stroke()}else g.stroke();
+   g.strokeStyle=color;g.lineWidth=Math.max(.55,r*(i%2===0?.023:.012));g.lineCap='butt';if(i<6||i>=17){g.save();g.strokeStyle=i<6?'#1bd6ff':i===20?'#ff293f':i===19?'#ff4b18':'#ffb900';g.globalAlpha=.67;g.lineWidth*=1.8;g.shadowColor=g.strokeStyle;g.shadowBlur=r*.23;g.stroke();g.restore();g.stroke()}else g.stroke();
   }
   const p=cap.getContext('2d');p.setTransform(pw/w,0,0,ph/h,0,0);p.translate(0,pivotY-cy);const cr=Math.max(2.5,r*.122);
   // Machined circular silver: angular reflections, a narrow rim and fine radial finish.
@@ -416,7 +416,7 @@ function paintMeter(id,value){
  m.level+=(target-m.level)*(1-Math.exp(-dt/(target>m.level?28:180)));
  x.clearRect(0,0,w,h);x.drawImage(m.face,0,0,w,h);
  const a=a0+(a1-a0)*clamp((m.level+60)/60,0,1),nx=cx+Math.cos(a)*r*.71,ny=pivotY+Math.sin(a)*r*.71;
- x.save();x.beginPath();x.moveTo(cx,pivotY);x.lineTo(nx,ny);x.strokeStyle='rgba(76,212,255,.36)';x.lineWidth=Math.max(1.8,r*.040);x.lineCap='round';x.stroke();x.strokeStyle='#f6fdff';x.lineWidth=Math.max(1.05,r*.024);x.stroke();
+ x.save();x.beginPath();x.moveTo(cx,pivotY);x.lineTo(nx,ny);x.strokeStyle='rgba(76,212,255,.55)';x.lineWidth=Math.max(1.8,r*.040);x.lineCap='round';x.stroke();x.strokeStyle='#f6fdff';x.lineWidth=Math.max(1.05,r*.024);x.stroke();
  x.drawImage(raw>=0?m.hotTip:m.tip,nx-m.tipRadius,ny-m.tipRadius,m.tipRadius*2,m.tipRadius*2);x.restore();
  x.drawImage(m.cap,0,0,w,h);
 }
@@ -6633,7 +6633,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const showroomStyle=document.createElement('style');showroomStyle.textContent=`
  :host .card{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding-top:0}
  .ng-showroom-floor{position:absolute;grid-area:1/1/2/2;left:-4%;right:-4%;bottom:3%;height:48%;z-index:0;pointer-events:none;
- background:radial-gradient(ellipse 42% 23% at 50% 32%,rgba(0,6,12,.55),transparent 100%),radial-gradient(ellipse 37% 22% at 66% 45%,rgba(40,205,235,.34),transparent 100%),radial-gradient(ellipse 33% 19% at 29% 42%,rgba(36,179,210,.24),transparent 100%),radial-gradient(ellipse 46% 41% at 50% 49%,rgba(12,104,132,.18),transparent 100%);
+ background:radial-gradient(ellipse 42% 23% at 50% 32%,rgba(0,6,12,.55),transparent 100%),radial-gradient(ellipse 37% 22% at 66% 45%,rgba(40,205,235,.43),transparent 100%),radial-gradient(ellipse 33% 19% at 29% 42%,rgba(36,179,210,.29),transparent 100%),radial-gradient(ellipse 46% 41% at 50% 49%,rgba(12,104,132,.18),transparent 100%);
  border-radius:0;opacity:1}
  :host(:not([data-showroom-mode=live])) .ng-scene{--ng-top-pad:10px;gap:3px}
  :host(:not([data-showroom-mode=live])) .ng-scene .stage{height:min(var(--sv-fluid-car,260px),clamp(150px,72cqi,320px));min-height:145px}
@@ -9321,21 +9321,21 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  }
 }
 `;labRoot.append(singleRowDockStyle);
- const showroomPolishStyle=document.createElement('style');showroomPolishStyle.id='svShowroomPolishV14';showroomPolishStyle.textContent=`
+ const showroomPolishStyle=document.createElement('style');showroomPolishStyle.id='svShowroomPolishV15';showroomPolishStyle.textContent=`
 /* Refine only the combined car card. Preserve the global atmosphere, all controls and rendering assets. */
 :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-lab-column-assistant.sv-unified-showroom>.sv-signature-glass-panel.sv-lab-matter-first{
  display:flex!important;flex-direction:column!important;justify-content:flex-start!important;gap:0!important;
  height:auto!important;min-height:0!important;max-height:none!important;padding-bottom:0!important
 }
 :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-first .sv-lab-matter-signature{
- font-style:normal!important;margin:var(--sv-showroom-caption-flow,-12px) 0 0!important;transform:none!important;letter-spacing:0!important;color:var(--ink)!important;
+ font-style:normal!important;margin:calc(var(--sv-showroom-caption-flow,-12px) + 10px) 0 0!important;transform:none!important;letter-spacing:0!important;color:var(--ink)!important;
 }
 :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-signature::before{
- content:'Сэйви';display:block;font-size:clamp(16px,1.65vw,26px);font-weight:550;line-height:1.2;color:var(--ink);margin-bottom:3px;
- background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 24' preserveAspectRatio='none'%3E%3Cpath d='M4 12H28l5-2 4 4 5-7 4 11 5-16 5 20 5-13 4 5 6-2h31 M218 12h31l6-2 4 5 5-13 5 20 5-16 4 11 5-7 4 4 5-2h28' fill='none' stroke='%235bd3e5' stroke-width='1.1' opacity='.64'/%3E%3C/svg%3E") center / 100% 20px no-repeat
+ content:'Сэйви';display:block;font-size:clamp(16px,1.65vw,26px);font-weight:550;line-height:1.35;color:var(--ink);margin-bottom:3px;
+ background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%2040%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22a%22%3E%3Cstop%20stop-color%3D%22%2320c9e8%22%20stop-opacity%3D%220%22%2F%3E%3Cstop%20offset%3D%22.46%22%20stop-color%3D%22%2336dcff%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2320c9e8%22%20stop-opacity%3D%220%22%2F%3E%3C%2FlinearGradient%3E%3Cg%20id%3D%22w%22%20fill%3D%22none%22%20stroke%3D%22url(%23a)%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2020H32l4-1%203%202%203-4%203%206%203-3%203-2%203%204%203-11%203%2019%203-25%203%2030%203-19%203%206%203-3%203%201%203-7%203%2013%203-22%203%2029%203-19%203%206%203-2%203%202%203-5%203%206%203-3h10%22%2F%3E%3C%2Fg%3E%3C%2Fdefs%3E%3Cuse%20href%3D%22%23w%22%20stroke-width%3D%228%22%20opacity%3D%22.10%22%2F%3E%3Cuse%20href%3D%22%23w%22%20stroke-width%3D%224%22%20opacity%3D%22.22%22%2F%3E%3Cuse%20href%3D%22%23w%22%20stroke-width%3D%221.15%22%20opacity%3D%22.95%22%2F%3E%3Cg%20transform%3D%22translate(320%200)%20scale(-1%201)%22%3E%3Cuse%20href%3D%22%23w%22%20stroke-width%3D%228%22%20opacity%3D%22.10%22%2F%3E%3Cuse%20href%3D%22%23w%22%20stroke-width%3D%224%22%20opacity%3D%22.22%22%2F%3E%3Cuse%20href%3D%22%23w%22%20stroke-width%3D%221.15%22%20opacity%3D%22.95%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") center / 100% 32px no-repeat
 }
 :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-first .meters{
- margin:0 auto!important;padding-top:clamp(8px,1.1vw,14px)!important;gap:clamp(6px,1vw,16px)!important;width:100%!important
+ margin:0 auto!important;padding-top:clamp(5px,.8vw,10px)!important;gap:clamp(6px,1vw,16px)!important;width:100%!important
 }
 :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-first .meter{
  padding:3px 4px 0!important;min-width:0!important
@@ -9353,6 +9353,14 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
 }
 @media(max-width:759px){
  :host([data-sv-lab-layout=phone][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-first .meter canvas{max-height:84px!important}
+}
+
+/* A restrained inner edge; no new card or global background. */
+:host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom{
+ border-color:color-mix(in srgb,var(--sv-signature-glass-edge) 80%,#60d7e8 20%)!important;
+}
+:host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom>#svGarageRebuild{
+ margin-top:-8px!important;
 }
 `;labRoot.append(showroomPolishStyle);
  // Audio events also work when the studio window is closed; no extra analyser or animation.
