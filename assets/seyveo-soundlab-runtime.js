@@ -8737,6 +8737,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  // V122 · redistribute the existing processing controls on wide screens; never duplicate DSP state.
  const processingPanel=document.createElement('section');processingPanel.className='panel sv-signature-glass-panel sv-studio-processing';processingPanel.hidden=true;
  const processingHead=document.createElement('div');processingHead.className='sv-lab-help-heading';const processingTitle=document.createElement('h2');processingTitle.className='section-title';processingTitle.textContent='Сэйви режиссёр';const processingLogo=document.createElement('img');processingLogo.className='sv-processing-brand';processingLogo.src='assets/seyveo-sayvi-user-upload.svg?v=3';processingLogo.alt='';processingLogo.draggable=false;processingTitle.prepend(processingLogo);processingHead.append(processingTitle,makeLabHelpButton('Обработка звука','Adaptive Acoustic корректирует тональный баланс, защита выхода контролирует цифровой запас, Adaptive Sound нормализует источник. Настройки общие для Signature 10 и Studio 31.'));
+ const processingSwitch=analyserPanel.querySelector('.sv-peq-toolbar>.sv-peq-ai');if(processingSwitch){processingSwitch.querySelector('img')?.remove();processingSwitch.classList.add('sv-processing-switch');processingHead.insertBefore(processingSwitch,processingHead.lastElementChild)}
  processingPanel.append(processingHead);analyserPanel.after(processingPanel);
  const processingNodes=[acousticAutoUi,compactProtect.row,compactAdaptive.row,labAdaptiveUi];
  const processingIconPaths=['M3 9v6m4-10v14m5-17v20m5-15v10m4-7v4','M12 3 4 6v6c0 5 4 8 8 10 4-2 8-5 8-10V6zM9 12l2 2 4-5','M3 8l9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5'];
@@ -8800,7 +8801,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    if(studio31Enabled&&studio31Live)studio31Live.forEach(b=>{if(Math.abs(b.gain)>=.095)corrections.push({hz:b.hz,db:b.gain,reason:'Узкий пик спектра'})});
    corrections.sort((a,b)=>Math.abs(b.db)-Math.abs(a.db));
   }
-  reportText(directorNote,!intelligenceActive?'Включите режиссёра в панели анализа, чтобы увидеть его решения.':!signal?'Ожидаю воспроизведение.':!analysed?'Анализирую композицию.':corrections.length?'Текущая коррекция относительно начальных настроек режима.':'Эквалайзер: дополнительная коррекция пока не требуется.');
+  reportText(directorNote,!intelligenceActive?'Включите режиссёра переключателем в заголовке, чтобы увидеть его решения.':!signal?'Ожидаю воспроизведение.':!analysed?'Анализирую композицию.':corrections.length?'Текущая коррекция относительно начальных настроек режима.':'Эквалайзер: дополнительная коррекция пока не требуется.');
   directorRows.forEach((r,i)=>{const c=corrections[i];r.row.hidden=!c;if(c){reportText(r.frequency,labelHz(c.hz));reportText(r.reason,c.reason);reportText(r.amount,(c.db>0?'+':'')+c.db.toFixed(1)+' дБ')}});
   const meterSignal=!!data&&studioSignalActive()&&ac?.state==='running'&&!roomTest,sceneWidth=bypass?1:spatialEffective;
   const ratio=protect&&!bypass&&Number.isFinite(compressor?.ratio?.value)?compressor.ratio.value:1;
@@ -9096,15 +9097,18 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-console-head.sv-peq-header{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:space-between!important;box-sizing:border-box!important;min-width:0!important;width:100%!important;max-width:100%!important;min-height:44px!important;height:auto!important;padding:0!important;margin:0 0 4px!important;flex:0 0 auto!important;order:-2!important;grid-column:1/-1!important;grid-row:auto!important}
  :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-console-head.sv-peq-header>.section-title{position:static!important;flex:1 1 auto!important;min-width:0!important;order:0!important;margin:0!important;white-space:normal!important}
  :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-lab-help-trigger{position:static!important;flex:0 0 44px!important;order:1!important;margin:0 0 0 auto!important}
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-toolbar{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;flex:0 0 auto!important;order:-1!important;grid-column:1/-1!important;grid-row:auto!important;margin:0 0 4px!important;padding:3px!important;gap:3px!important;align-items:center!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-toolbar{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;flex:0 0 auto!important;order:-1!important;grid-column:1/-1!important;grid-row:auto!important;margin:0 0 4px!important;padding:3px!important;gap:3px!important;align-items:center!important}
  :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-toolbar>button{min-width:0!important;max-width:100%!important;margin:0!important;padding-inline:3px!important;box-sizing:border-box!important}
  :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-toolbar>button>span:not(.sv-director-switch){min-width:0;overflow:hidden;text-overflow:ellipsis}
- @container sv-peq-panel (max-width:340px){
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-toolbar{grid-template-columns:repeat(3,minmax(0,1fr))!important}
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-toolbar>.sv-peq-ai{grid-column:1/-1!important}
- }
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-toolbar>.sv-peq-ai{justify-content:center!important;gap:8px!important}
- :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-toolbar>.sv-peq-ai>.sv-director-switch{flex:0 0 28px!important;overflow:visible!important}
+ :host .sv-studio-processing>.sv-lab-help-heading{gap:4px!important;min-width:0!important}
+ :host .sv-studio-processing>.sv-lab-help-heading>.section-title{flex:1 1 auto!important;min-width:0!important;margin:0!important}
+ :host .sv-studio-processing>.sv-lab-help-heading>.sv-lab-help-trigger{flex:0 0 44px!important;margin:0!important}
+ :host .sv-studio-processing>.sv-lab-help-heading>.sv-processing-switch{position:static!important;display:grid!important;place-items:center!important;flex:0 0 52px!important;width:52px!important;min-width:52px!important;height:44px!important;min-height:44px!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;border-radius:999px!important;box-shadow:none!important;touch-action:manipulation;cursor:pointer}
+ :host .sv-studio-processing>.sv-lab-help-heading>.sv-processing-switch>.sv-director-switch{box-sizing:border-box!important;width:38px!important;height:23px!important;flex:none!important;overflow:visible!important}
+ :host .sv-studio-processing>.sv-lab-help-heading>.sv-processing-switch>.sv-director-switch::after{width:17px!important;height:17px!important;top:2px!important;left:2px!important}
+ :host .sv-studio-processing>.sv-lab-help-heading>.sv-processing-switch>.sv-director-switch[data-active=true]::after{transform:translateX(15px)!important}
+ :host .sv-studio-processing>.sv-lab-help-heading>.sv-processing-switch:disabled{opacity:.45!important;cursor:not-allowed}
+ :host .sv-studio-processing>.sv-lab-help-heading>.sv-processing-switch:focus-visible{outline:2px solid #a9d8e6!important;outline-offset:1px}
  :host .sv-studio-processing>.sv-lab-source-intelligence{border:0!important;border-top:1px solid rgba(195,229,238,.13)!important;border-radius:0!important;background:transparent!important;margin:1px 0 0!important;padding:0 2px!important}
  :host .sv-studio-processing>.sv-lab-source-intelligence>summary{font-weight:450!important;color:var(--muted)!important}
  :host .sv-studio-processing .sv-director-summary>strong{font-size:clamp(12px,2.5cqi,15px)!important}
