@@ -6749,6 +6749,13 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   }
   return r;
  }
+ // User interaction is horizontal only. Scripted arrival and LIVE use the full polar range.
+ function ngLockUserOrbit(v,mode,minimum,maximum){
+  const polar=mode==='3d'?'77deg':'0deg';
+  v.setAttribute('min-camera-orbit','auto '+polar+' '+minimum+'m');
+  v.setAttribute('max-camera-orbit','auto '+(mode==='3d'?'77deg':'85deg')+' '+maximum+'m');
+  v.toggleAttribute('camera-controls',mode==='3d');
+ }
  async function ngFit(force=false,arrival=false,transition=false){
   const v=ngViewer;if(!v||!v.loaded||!ngVisible())return;
   const w=v.clientWidth,h=v.clientHeight;if(!w||!h)return;
@@ -6796,10 +6803,12 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    ngSize=key;
    const animate=arrival&&mode==='3d'&&!garageMotionReduced(),move=transition&&!garageMotionReduced(),motion=animate||move;
    const far=Math.max(goal,front)*2.65,near=Math.max(goal*1.10,front);
-   v.setAttribute('max-camera-orbit','auto 85deg '+(Math.max(far,goal,prior.radius||0)*1.45)+'m');
+   const maxRadius=Math.max(far,goal,prior.radius||0)*1.45;
+   v.removeAttribute('camera-controls');
+   v.setAttribute('max-camera-orbit','auto 85deg '+maxRadius+'m');
    v.setAttribute('min-camera-orbit','auto 0deg '+(Math.min(front,goal,prior.radius||goal)*.98)+'m');
    const pose=(t,p,r)=>{v.cameraOrbit=t+'deg '+p+'deg '+r+'m'};
-   ngArriving=motion;ngSyncRotation();v.toggleAttribute('camera-controls',mode==='3d'&&!motion);
+   ngArriving=motion;ngSyncRotation();
    // Scripted movement uses its own easing; avoid a second camera spring.
    v.setAttribute('interpolation-decay','0');
    const fromTheta=prior.theta*180/Math.PI,fromPhi=prior.phi*180/Math.PI;
@@ -6824,7 +6833,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    }
    const reveal=()=>{v.style.transition=arrival&&!garageMotionReduced()?'opacity 180ms ease-out':'none';v.style.opacity='1';ngStatus.hidden=true;if(arrival){ngShowName();if(!animate)ngFadeName()}};
    if(!animate)reveal();
-   if(!motion){ngFitBusy=false;v.setAttribute('min-camera-orbit','auto '+(mode==='live'?'0deg':'25deg')+' '+(Math.min(front,goal)*.98)+'m');ngSyncRotation();if(mode==='live')ngShowSpeakers(v,transition||arrival);ngQueueFit();return}
+   if(!motion){ngFitBusy=false;ngLockUserOrbit(v,mode,Math.min(front,goal)*.98,maxRadius);ngSyncRotation();if(mode==='live')ngShowSpeakers(v,transition||arrival);ngQueueFit();return}
    let last=null,nextFrame=null,elapsed=0,shown=!animate;
    const frameInterval=1000/60;
    const ease=p=>p*p*p*(10+p*(-15+6*p)),duration=move?1750:2400;
@@ -6856,11 +6865,11 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
     Promise.resolve(v.updateComplete).then(()=>{
      if(!current())return;
      if(!move)v.jumpCameraToGoal?.();v.setAttribute('interpolation-decay','75');ngArriving=false;ngFitBusy=false;if(arrival)ngFadeName();
-     v.toggleAttribute('camera-controls',mode==='3d');v.setAttribute('min-camera-orbit','auto '+(mode==='live'?'0deg':'25deg')+' '+(Math.min(front,goal)*.98)+'m');ngSyncRotation();if(mode==='live'){v.resetTurntableRotation?.(0);ngShowSpeakers(v,true)}ngQueueFit();
+     ngLockUserOrbit(v,mode,Math.min(front,goal)*.98,maxRadius);ngSyncRotation();if(mode==='live'){v.resetTurntableRotation?.(0);ngShowSpeakers(v,true)}ngQueueFit();
     });
    }
    ngArrivalFrame=requestAnimationFrame(step);
-  }catch(e){if(current()){ngArriving=false;ngFitBusy=false;v.style.opacity='';v.toggleAttribute('camera-controls',mode==='3d');ngStatus.hidden=true;ngSyncRotation();if(arrival){ngShowName();ngFadeName()}}console.warn('Garage camera fit',e)}
+  }catch(e){if(current()){ngArriving=false;ngFitBusy=false;v.style.opacity='';if(mode==='3d'){const o=v.getCameraOrbit();v.setAttribute('min-camera-orbit','auto 77deg auto');v.setAttribute('max-camera-orbit','auto 77deg auto');if(Number.isFinite(o.radius)&&o.radius>0)v.cameraOrbit=(o.theta*180/Math.PI)+'deg 77deg '+o.radius+'m';v.setAttribute('camera-controls','')}else v.removeAttribute('camera-controls');ngStatus.hidden=true;ngSyncRotation();if(arrival){ngShowName();ngFadeName()}}console.warn('Garage camera fit',e)}
  }
  function ngQueueFit(){clearTimeout(ngFitTimer);if(ngLoading||ngFitBusy)return;ngFitTimer=setTimeout(()=>{if(!ngLoading&&!ngFitBusy)ngFit()},160)}
  if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(ngQueueFit);observer.observe(ngViewport)}
@@ -6894,7 +6903,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    v.addEventListener('render-scale',e=>{const d=e.detail;if(Number.isFinite(d?.renderedDpr)&&d.reportedDpr>0)v.dataset.ngRenderScale=String(Math.round(100*d.renderedDpr/d.reportedDpr))});
    v.setAttribute('alt',ngName.textContent);v.setAttribute('loading','eager');v.setAttribute('interaction-prompt','none');
    v.setAttribute('environment-image','neutral');v.setAttribute('shadow-intensity',ngMode==='3d'?'.80':'0');v.setAttribute('shadow-softness','.64');v.setAttribute('exposure','1');v.setAttribute('disable-pan','');
-   v.setAttribute('touch-action','pan-y');v.setAttribute('interpolation-decay','0');v.setAttribute('field-of-view','35deg');
+   v.setAttribute('disable-zoom','');v.setAttribute('touch-action','pan-y');v.setAttribute('interpolation-decay','0');v.setAttribute('field-of-view','35deg');
    v.setAttribute('camera-orbit',ngMode==='live'?'180deg 0.1deg 120%':'0deg 77deg 180%');
    v.setAttribute('auto-rotate-delay','0');v.setAttribute('rotation-per-second','20deg');
    v.style.transition='none';v.style.opacity='0.001';
