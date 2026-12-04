@@ -9352,7 +9352,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-desktop-master>#masterDials{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px!important;min-width:0;margin:0!important;padding:0!important}
  :host .sv-desktop-master>#masterDials>.dial{min-width:0!important;display:flex!important;flex-direction:column;align-items:center;gap:1px!important;padding:4px!important;margin:0!important;box-sizing:border-box}
  :host .sv-desktop-master>#masterDials>.dial>label{font-size:11px!important;line-height:1.2!important;white-space:nowrap}
- :host .sv-desktop-master>#masterDials>.dial>.knob{width:min(100%,clamp(36px,calc(var(--sv-lab-work-height,680px)*.075),64px))!important;margin:2px auto!important}
+ :host .sv-desktop-master>#masterDials>.dial>.knob{width:min(100%,clamp(44px,calc(var(--sv-lab-work-height,680px)*.095),82px))!important;max-width:100%!important;aspect-ratio:1/1!important;margin:2px auto!important}
  :host .sv-desktop-master>#masterDials>.dial>output{margin:1px 0!important;font-size:12px!important;font-variant-numeric:tabular-nums}
  :host .sv-desktop-master>#masterDials>.dial>input{width:100%!important;min-width:0!important;margin:0!important}
  :host([data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq:has(>.sv-desktop-master:not([hidden]))>.sv-lab-eq-signature{margin-top:auto!important}
@@ -10651,6 +10651,22 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) #svLabSettings-spatial.sv-desktop-spatial .sv-spatial-visual{height:clamp(44px,calc(var(--sv-lab-work-height,680px)*.075),78px)!important;margin:0 auto 2px!important}
  :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) #svLabSettings-spatial.sv-desktop-spatial :is(#spatialState,#spatialCompat){font-size:11px!important;line-height:1.2!important;margin:2px 0!important}
  }
+ 
+ /* Director read-only controls remain legible; disabled semantics and DSP ownership are unchanged. */
+ :host([data-sv-director-ownership=active]) .sv-lab-responsive .sv-lab-column :is(.sv-studio31-selector,.sv-studio31-groups,.sv-peq-direct-filters,.sv-peq-types,.sv-lab-sound-history) button:disabled,
+ :host([data-sv-director-ownership=active]) .sv-lab-responsive .sv-lab-column .sv-peq-toolbar>button:disabled,
+ :host([data-sv-director-spatial]) .sv-lab-responsive .sv-lab-column #svLabSettings-spatial .sv-spatial-segments>button[data-spatial]:disabled{opacity:.76!important;color:#c5d5da!important;-webkit-text-fill-color:currentColor!important;cursor:default!important;filter:none!important}
+ :host([data-sv-director-ownership=active]) .sv-lab-responsive .sv-lab-column :is(.sv-studio31-selector,.sv-peq-direct-filters,.sv-peq-types) button[aria-pressed=true]:disabled,
+ :host([data-sv-director-spatial]) .sv-lab-responsive .sv-lab-column #svLabSettings-spatial .sv-spatial-segments>button[data-spatial][aria-pressed=true]:disabled{opacity:.90!important;background:rgba(166,227,236,.10)!important;border-color:rgba(166,227,236,.16)!important;color:#e3eff2!important;box-shadow:none!important}
+ :host([data-sv-director-ownership=active]) .sv-lab-responsive .sv-lab-column .sv-peq-parameters>.sv-peq-field>input[type=range]:disabled,
+ :host([data-sv-director-ownership=active]) .sv-lab-responsive .sv-lab-column :is(#bands,#masterDials) input[type=range]:disabled,
+ :host([data-sv-director-spatial]) .sv-lab-responsive .sv-lab-column #spatialWidth:disabled,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-pro-compressor[data-owner=director] .sv-pro-comp-fields>label>input:disabled{opacity:.78!important;filter:none!important;cursor:default!important}
+ /* The locked desktop viewport gets slightly larger readouts, without affecting mobile. */
+ :host([data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive .sv-lab-column :is(.sv-studio-processing .sv-lab-acoustic-auto small,.sv-director-metrics>div>small,.sv-source-passport-cell>small,.sv-pro-comp-fields>label>span,.sv-collection-card>small){font-size:clamp(11px,1.15cqi,13px)!important;color:#c2d1d6!important;line-height:1.2!important}
+ :host([data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode] .facts>.sv-peq-fact>.sv-meter-short-label{font-size:clamp(11px,1.15cqi,13px)!important;color:#c2d1d6!important}
+ :host([data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive .sv-lab-column :is(#masterDials,#bands) :is(.dial,.band)>label{font-size:clamp(12px,1.2cqi,14px)!important;color:#c2d1d6!important}
+ :host([data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive .sv-lab-column :is(#masterDials,#bands) :is(.dial,.band)>output{font-size:clamp(13px,1.35cqi,16px)!important;font-weight:600!important}
  `;labRoot.append(signatureFinishStyle);
  const signatureGarageFinish=document.createElement('style');signatureGarageFinish.textContent=`
  .heading{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif!important;letter-spacing:0!important}
