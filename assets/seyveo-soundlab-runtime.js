@@ -4847,12 +4847,13 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  }
  function openRoomSheet(){
   if(workspaceEnvironment!=='car'||!roomLayer.hidden)return;
-  closeLabHelp();closePlayerExtra();closeAssistantSheet();roomLayer.hidden=false;roomToggle.setAttribute('aria-expanded','true');if(!roomTest&&!roomResult&&!acousticProtocol&&placement[selectedCar]?.seat)roomSeatSelect.value=placement[selectedCar].seat;renderRoomLog();syncAcousticProtocol();syncRoomSheet();
+  closeLabHelp();closePlayerExtra();closeAssistantSheet();roomLayer.hidden=false;roomToggle.setAttribute('aria-expanded','true');if(!roomTest&&!roomResult&&!acousticProtocol&&placement[selectedCar]?.seat)roomSeatSelect.value=placement[selectedCar].seat;renderRoomLog();syncAcousticProtocol();syncRoomSheet();for(const select of roomSheet.querySelectorAll('select'))select.svSyncGlass?.();
   if(!roomHelpSeen){roomHelpSeen=true;roomHelp.classList.add('sv-room-help-pulse')}
   roomClose.focus({preventScroll:true});
  }
  function closeRoomSheet(restoreFocus=true){
   if(roomLayer.hidden)return;
+  if(activeGlassSelect&&roomSheet.contains(activeGlassSelect.trigger))closeGlassSelect();
   cancelRoomTest('Измерение остановлено.');roomLayer.hidden=true;roomToggle.setAttribute('aria-expanded','false');roomHelpBody.hidden=true;roomHelp.setAttribute('aria-expanded','false');
   if(roomWaveFrame){cancelAnimationFrame(roomWaveFrame);roomWaveFrame=0}
   if(restoreFocus&&roomToggle.isConnected)roomToggle.focus({preventScroll:true});
@@ -5585,7 +5586,8 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  }
  function positionGlassSelect(){
   const active=activeGlassSelect;if(!active)return;const host=labRoot.host,a=active.trigger.getBoundingClientRect(),h=host.getBoundingClientRect();
-  const {top,bottom}=studioOverlayBounds(h,labDockSlot.getBoundingClientRect(),bottomStack.getBoundingClientRect());
+  const roomPicker=roomSheet.contains(active.trigger),roomRect=roomPicker?roomSheet.getBoundingClientRect():null;
+  const {top,bottom}=roomPicker?{top:Math.max(8,roomRect.top-h.top+8),bottom:Math.min(h.height-8,roomRect.bottom-h.top-8)}:studioOverlayBounds(h,labDockSlot.getBoundingClientRect(),bottomStack.getBoundingClientRect());
   const place=glassSelectPlacement(a,h,top,bottom,Math.min(286,10+glassSelectMenu.children.length*44));
   if(!place){closeGlassSelect();return}
   glassSelectMenu.style.width=place.width+'px';glassSelectMenu.style.maxHeight=place.height+'px';
@@ -5614,6 +5616,8 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  glassSelectMenu.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeGlassSelect(true);return}if(e.key==='Tab'){closeGlassSelect(true);return}const items=Array.from(glassSelectMenu.querySelectorAll('button:not(:disabled)'));if(!items.length)return;if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){e.preventDefault();const i=items.indexOf(labRoot.activeElement),n=e.key==='Home'?0:e.key==='End'?items.length-1:(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;items[n].focus({preventScroll:true});items[n].scrollIntoView({block:'nearest',inline:'nearest',behavior:'auto'})}});
  labRoot.addEventListener('pointerdown',e=>{if(activeGlassSelect){const p=e.composedPath();if(!p.includes(glassSelectMenu)&&!p.includes(activeGlassSelect.trigger))closeGlassSelect()}},true);
  window.addEventListener('resize',positionGlassSelect,{passive:true});for(const node of [labScroll,assistantColumn,monitorColumn,controlColumn])node.addEventListener('scroll',()=>closeGlassSelect(),{passive:true});
+ for(const select of roomSheet.querySelectorAll('select'))installGlassSelect(select,select.getAttribute('aria-label')||select.closest('label')?.querySelector('span')?.textContent||'Выбор','sv-room-select-trigger');
+ roomSheet.addEventListener('scroll',()=>closeGlassSelect(),{passive:true});
  const seatSelect=$('carSeat');installGlassSelect(seatSelect,'Место прослушивания','sv-acoustic-seat-trigger');seatSelect.svSyncSeat=seatSelect.svSyncGlass;
  installGlassSelect($('carSpeaker'),'Динамик','sv-lab-glass-select-wide');installGlassSelect($('carCrossMode'),'Прослушивание');installGlassSelect($('profiles'),'Сохранённые профили','sv-lab-glass-select-wide');
  const acousticRows=new Map();let garageAcousticSection='';
@@ -12960,6 +12964,20 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column section.eq.sv-peq-companion .sv-lab-eq-head::before{content:none!important;display:none!important;background:none!important;filter:none!important;box-shadow:none!important}
  }
  
+ /* V202: reuse the shared select list in the room sheet and restore light contrast. */
+ @layer svApprovedGlass {
+ :host([data-sv-lab-layout]) #svRoomSheet .sv-room-seat-row>.sv-room-select-trigger{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px;max-width:60%;min-width:0;min-height:44px!important;padding:0 12px!important;border-radius:999px!important;background:linear-gradient(180deg,#fff,#f1f4f5)!important;color:#263943!important;border:1px solid #d5dfe3!important;box-shadow:none!important;text-align:left!important;font-size:13px!important}
+ :host([data-sv-lab-layout]) #svRoomSheet details>summary{display:flex!important;align-items:center;justify-content:space-between;gap:10px;list-style:none!important;min-height:44px!important;padding:8px 12px!important;border:1px solid #dce4e7!important;border-radius:999px!important;background:linear-gradient(180deg,#fff,#f5f7f8)!important;color:#293d47!important;box-sizing:border-box;font-weight:550!important}
+ :host([data-sv-lab-layout]) #svRoomSheet details>summary::-webkit-details-marker{display:none!important}
+ :host([data-sv-lab-layout]) #svRoomSheet details>summary::marker{content:''}
+ :host([data-sv-lab-layout]) #svRoomSheet details>summary::after{content:'';flex:0 0 7px;width:7px;height:7px;border-right:1.5px solid #287d84;border-bottom:1.5px solid #287d84;transform:rotate(45deg);margin-right:4px}
+ :host([data-sv-lab-layout]) #svRoomSheet details[open]>summary::after{transform:rotate(225deg)}
+ :host([data-sv-lab-layout]) #svRoomSheet :is(#roomStart,#roomApply):not(:disabled){background:#e2f2f3!important;color:#145b64!important;-webkit-text-fill-color:currentColor!important;border-color:#b9dadd!important;font-weight:600!important}
+ :host([data-sv-lab-layout]) #svLabGlassSelectMenu:not([hidden]){z-index:10020!important;background:#fff!important;color:#263943!important;border-color:#d6e0e4!important;box-shadow:0 8px 24px rgba(32,55,64,.16)!important}
+ :host([data-sv-lab-layout]) #svLabGlassSelectMenu>button[aria-selected=true]{background:#e6f2f2!important;color:#165e65!important}
+ :host([data-sv-lab-layout]) #svLabGlassSelectMenu>button:focus-visible{outline-color:#287d84!important}
+ }
+
  /* V200: resonance correction is a subordinate instrument of the director.
     A short live state is visible; full explanation remains in the existing info dialog. */
  @layer svApprovedGlass {
