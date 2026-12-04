@@ -12912,6 +12912,16 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-director-metrics output{color:#25323d!important;-webkit-text-fill-color:currentColor!important;font-weight:600!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-director-report[data-state=active] .sv-director-summary>.sv-director-lamp{background:#087f89!important;box-shadow:0 0 0 2px rgba(8,127,137,.14)!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-director-report[data-state=active] .sv-director-summary>small{color:#08717a!important;-webkit-text-fill-color:currentColor!important}
+ 
+ /* V193: flat frequency tabs; no enclosing capsule, no raised or inset selection. */
+ @layer svApprovedGlass {
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-groups:not([hidden]){background:transparent!important;background-image:none!important;border:0!important;outline:0!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;padding:0!important;gap:0 6px!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-groups>button{position:relative!important;background:transparent!important;background-image:none!important;border:0!important;outline:0;border-radius:0!important;box-shadow:none!important;text-shadow:none!important;min-height:44px!important;padding:2px 3px!important;color:#4b5963!important;font-weight:500!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-groups>button[aria-pressed=true]:not(:disabled){background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;color:#126e75!important;font-weight:650!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-groups>button[aria-pressed=true]:not(:disabled)::after{content:''!important;display:block!important;position:absolute!important;inset:auto 25% 3px!important;width:auto!important;height:2px!important;transform:none!important;border-radius:2px!important;background:#168b94!important;box-shadow:none!important;pointer-events:none!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-groups>button:focus-visible{outline:2px solid #168b94!important;outline-offset:-3px!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-groups>button:disabled{opacity:.55!important}
+ }
  `;labRoot.append(signatureFinishStyle);
  const signatureGarageFinish=document.createElement('style');signatureGarageFinish.textContent=`
  .heading{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif!important;letter-spacing:0!important}
