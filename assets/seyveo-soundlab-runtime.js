@@ -10329,7 +10329,62 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-director-resonance]) #svLabSettings-clean .sv-lab-module-toggle,
  :host .sv-pro-compressor[data-owner=director] .sv-pro-comp-header>strong{color:var(--sv-director-ink)!important;-webkit-text-fill-color:currentColor!important}
  :host(:is([data-sv-director-ownership=active],[data-sv-director-ownership=paused])) :is(.sv-director-acoustic-control,.sv-director-protect-control)>.sv-lab-acoustic-auto-switch{display:none!important}
- `;labRoot.append(directorOwnershipStyle);touchSync();queueLabClearance();
+ `;labRoot.append(directorOwnershipStyle);
+ // Final desktop geometry: the viewport, not a changing meter or text node, owns the layout.
+ const consoleGeometryStyle=document.createElement('style');consoleGeometryStyle.id='svConsoleGeometry';consoleGeometryStyle.textContent=`
+ :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-scroll{
+  inset:0 0 var(--sv-lab-dock-clearance,58px) 0!important;overflow:hidden!important;scroll-padding:0!important;overflow-anchor:none!important;
+ }
+ :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]{
+  box-sizing:border-box!important;width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;
+  grid-template-columns:minmax(0,24fr) minmax(0,40fr) minmax(0,36fr)!important;grid-template-rows:minmax(0,1fr)!important;align-items:stretch!important;
+  padding:var(--sv-layout-gap,10px) var(--sv-layout-gap,10px) 0!important;gap:var(--sv-layout-gap,10px)!important;margin:0!important;overflow:hidden!important;
+ }
+ :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column:not([hidden]){
+  display:flex!important;flex-direction:column!important;grid-row:1!important;align-self:stretch!important;box-sizing:border-box!important;
+  width:100%!important;min-width:0!important;height:100%!important;min-height:0!important;max-height:100%!important;
+  padding-bottom:0!important;gap:var(--sv-layout-gap,10px)!important;overflow-x:hidden!important;overflow-y:auto!important;scroll-padding:0!important;overflow-anchor:none!important;overscroll-behavior:contain;scrollbar-width:none!important;
+  transition:none!important;animation:none!important;
+ }
+ :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column:not([hidden])>section:not([hidden]){
+  box-sizing:border-box!important;min-width:0!important;max-width:100%!important;flex-shrink:0!important;transition:none!important;
+ }
+ :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment] .sv-lab-column-control>section.eq:not([hidden]){
+  flex:1 0 auto!important;min-height:100%!important;box-sizing:border-box!important;justify-content:flex-start!important;
+ }
+ :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment] .sv-lab-column-monitor>.sv-signature-analysis:not([hidden]){
+  flex:1 0 auto!important;display:flex!important;flex-direction:column!important;justify-content:flex-start!important;min-height:0!important;
+ }
+ :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-column-monitor>.sv-signature-analysis>.facts{margin-top:auto!important;flex-shrink:0!important}
+ :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment] .sv-lab-column-monitor>.sv-studio-processing:not([hidden]),
+ :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-column-monitor>#svLabSettings-profiles:not([hidden]){flex:0 0 auto!important}
+ :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-column-assistant>#svLabSettings-spatial.sv-desktop-spatial:not([hidden]){margin-top:auto!important;flex:0 0 auto!important}
+ /* Stable readout boxes: no height changes as text, protection or source metadata changes. */
+ :host([data-sv-full-console]) .sv-studio-processing .sv-lab-acoustic-auto>div{min-width:0!important;flex:1 1 0!important}
+ :host([data-sv-full-console]) .sv-studio-processing .sv-lab-acoustic-auto small,
+ :host([data-sv-full-console]) .sv-studio-processing .sv-director-summary>small,
+ :host([data-sv-full-console]) .sv-peq-note,
+ :host([data-sv-full-console]) .sv-monitor-info{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;min-width:0!important}
+ :host([data-sv-full-console]) .sv-desktop-master>.sv-monitor-info{height:1.35em!important;min-height:1.35em!important;max-height:1.35em!important}
+ :host([data-sv-full-console]) .sv-source-passport-grid{grid-auto-rows:minmax(52px,1fr)}
+ :host([data-sv-full-console]) .sv-source-passport-cell{height:52px!important;min-height:52px!important;max-height:52px!important;overflow:hidden!important}
+ :host([data-sv-full-console]) .sv-source-passport-cell>output{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden!important}
+ :host([data-sv-full-console]) .sv-lab-column-control section.eq .sv-lab-eq-history-status{min-height:1.2em;max-height:1.2em;line-height:1.2;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+ :host([data-sv-full-console]) .sv-lab-column-control section.eq .sv-lab-eq-history-status:empty{display:block!important;visibility:hidden}
+ :host([data-sv-full-console]) .sv-pro-comp-header{height:36px!important;min-height:36px!important;max-height:36px!important;flex-wrap:nowrap!important}
+ :host([data-sv-full-console]) .sv-pro-comp-header>strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ :host([data-sv-full-console]) .sv-source-passport-cell>small,:host([data-sv-full-console]) .sv-pro-comp-fields>label>output,:host([data-sv-full-console]) .sv-director-metrics output{font-variant-numeric:tabular-nums;white-space:nowrap}
+ @media(pointer:fine) and (max-height:900px){
+  :host([data-sv-full-console]) #svLabSettings-profiles .sv-profile-presets>button.sv-collection-card{height:62px!important;min-height:62px!important}
+  :host([data-sv-full-console]) .sv-source-passport-cell{height:48px!important;min-height:48px!important;max-height:48px!important;padding:4px 6px}
+  :host([data-sv-full-console]) .sv-source-passport-grid{grid-auto-rows:minmax(48px,1fr)}
+ }
+ @media(horizontal-viewport-segments:2),(horizontal-viewport-segments:3){
+  :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-scroll{inset:0!important;overflow-y:auto!important}
+  :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]{height:auto!important;max-height:none!important;grid-template-rows:auto!important;padding-bottom:var(--sv-lab-dock-clearance)!important}
+  :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column:not([hidden]){height:auto!important;max-height:none!important;overflow:visible!important}
+ }
+ `;labRoot.append(consoleGeometryStyle);touchSync();queueLabClearance();
 
  // Audio events also work when the studio window is closed; no extra analyser or animation.
  for(const event of ['timeupdate','volumechange','play','pause'])audio.addEventListener(event,()=>{if(ac||isOpen())acousticAutoApply()});
