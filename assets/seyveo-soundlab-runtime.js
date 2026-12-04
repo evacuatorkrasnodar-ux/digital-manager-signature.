@@ -385,7 +385,7 @@ $('share').onclick=async()=>{const p=snapshot($('profileName').value),blob=new B
 $('import').onclick=()=>$('presetFile').click();$('presetFile').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>100000)throw Error('Файл слишком большой');const p=validate(JSON.parse(await f.text()));restore(p);$('profileName').value=p.name;$('profileStatus').textContent='Импортирован: '+p.name+'. Нажмите «Сохранить», чтобы добавить в коллекцию.'}catch(err){$('profileStatus').textContent='Импорт: '+err.message}finally{e.target.value=''}};list();
 const modeNotes={parametric:'АЧХ цифровых фильтров (левая шкала, дБ) и FFT выходного сигнала (правая шкала, dBFS). Белые пиковые маркеры показывают максимум FFT. Это не измерение АЧХ салона; для него требуется микрофон. В Signature · 10 большие точки управляют частотой и усилением.',spectrum:'Спектр сигнала после обработки · цифровой уровень, не звуковое давление.',wave:'Осциллограмма: отдельные каналы L/R, общая автоматическая шкала амплитуды FS и время в миллисекундах. Изменяется только масштаб отображения, не громкость.',waterfall:'Водопад: история измеренного FFT-спектра за последние 2,4 секунды. Свежий срез спереди, более ранние в глубине. Высота соответствует уровню от −100 до 0 дБ; на паузе история сохраняется.',stereo:'Векторскоп цифрового выхода: вертикаль — синфазная составляющая (L+R)/2, горизонталь — разностная (R−L)/2. Корреляция от −1 до +1 и баланс RMS рассчитаны по реальным отсчётам. Автомасштаб влияет только на рисунок, не на звук.'};
 labRoot.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;waterRows=[];labRoot.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('modeNote').textContent=modeNotes[mode]});
-function canvas(id){const c=$(id),r=c.getBoundingClientRect(),d=id==='orb'?Math.min(3,Math.max(1,devicePixelRatio||1),Math.max(1,Math.sqrt(8000000/Math.max(1,r.width*r.height)))):Math.min(devicePixelRatio||1,id==='eqPlot'?2:visualBudget>=66?1:2),w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(c.width!==w||c.height!==h){c.width=w;c.height=h}const x=id==='orb'?(window.SEYVEO_SIGNATURE?.qualityContext(c)||c.getContext('2d')):c.getContext('2d');x.setTransform(d,0,0,d,0,0);return{x,w:r.width,h:r.height}}
+function canvas(id){const c=$(id),r=c.getBoundingClientRect(),d=id==='orb'?Math.min(3,Math.max(1,devicePixelRatio||1),Math.max(1,Math.sqrt(8000000/Math.max(1,r.width*r.height)))):id==='scope'?Math.min(Math.max(1,Math.sqrt(1800000/Math.max(1,r.width*r.height))),Math.max(devicePixelRatio||1,visualBudget>=66?1.25:1.75),2):Math.min(devicePixelRatio||1,id==='eqPlot'?2:visualBudget>=66?1:2),w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(c.width!==w||c.height!==h){c.width=w;c.height=h}const x=id==='orb'?(window.SEYVEO_SIGNATURE?.qualityContext(c)||c.getContext('2d')):c.getContext('2d');x.setTransform(d,0,0,d,0,0);return{x,w:r.width,h:r.height}}
 function grid(x,w,h,labels=true){x.strokeStyle='rgba(190,216,225,.20)';x.lineWidth=.6;x.fillStyle='#b2c7d0';x.font='10px sans-serif';for(let i=0;i<5;i++){const y=12+i*(h-35)/4;x.beginPath();x.moveTo(32,y);x.lineTo(w-6,y);x.stroke()}for(const f of [20,100,1000,10000,20000]){const xx=32+Math.log(f/20)/Math.log(1000)*(w-40);x.beginPath();x.moveTo(xx,12);x.lineTo(xx,h-23);x.stroke();if(labels){x.textAlign=f===20000?'right':f===20?'left':'center';x.fillText(f>=1000?f/1000+'k':f,xx,h-7)}}x.textAlign='left'}
 // Autoscale uses the measured digital filter response; hold the range to avoid visual pumping.
 const eqScaleSteps=[2,4,8,12,24,36,48,72,120];let eqScale=2,eqScaleCandidate=2,eqScaleSince=0;
@@ -11635,7 +11635,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-full-console]) .sv-source-passport-cell{height:52px!important;min-height:52px!important;max-height:52px!important;padding:5px 8px;gap:2px;overflow:hidden!important}
  :host([data-sv-full-console]) .sv-source-passport-cell>output{font-size:clamp(11px,1.15cqi,14px);line-height:1.15}
  :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment] .sv-lab-column-monitor>#svLabSettings-profiles:not([hidden]){flex:1 0 auto!important;max-height:none!important}
- :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment] .sv-lab-column-monitor>#svLabSettings-profiles>.sv-source-passport{margin-top:auto!important;padding-top:6px}
+ :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment] .sv-lab-column-monitor>#svLabSettings-profiles>.sv-source-passport{margin-top:8px!important;padding-top:6px}
  :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment] .sv-lab-column-monitor>.sv-signature-analysis:not([hidden]){flex:0 0 auto!important;max-height:none!important}
  :host([data-sv-full-console]) .sv-source-passport-cell>output{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden!important}
  :host([data-sv-full-console]) .sv-lab-column-control section.eq .sv-lab-eq-history-status{min-height:1.2em;max-height:1.2em;line-height:1.2;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -12352,6 +12352,21 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  }
  }
 
+
+ /* V129: restrained contrast and satin metal on the existing monitor controls. */
+ @layer svFlatSurfaces {
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column :is(.sv-console-title-icon,.sv-processing-icon,.sv-collection-card>svg,.sv-collection-car-icon){color:#397f83!important;opacity:1!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-lab-acoustic-auto-switch>span{
+  background:linear-gradient(180deg,#c7cbd0,#e1e3e5)!important;border-color:rgba(95,102,109,.25)!important;box-shadow:inset 0 1px 3px rgba(32,40,47,.15),0 1px 0 #fff!important;
+ }
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-lab-acoustic-auto-switch[aria-checked=true]:not([data-suspended=true])>span{
+  background:linear-gradient(180deg,#39888b,#75b4b5)!important;border-color:rgba(40,110,113,.42)!important;box-shadow:inset 0 1px 3px rgba(24,62,64,.18),0 1px 0 #fff!important;
+ }
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-lab-acoustic-auto-switch>span::after{
+  background:linear-gradient(145deg,#fff 0%,#dce0e3 25%,#a7adb3 52%,#eff1f2 76%,#c3c8cc 100%)!important;
+  border-color:#a1a7ad!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.62),0 1px 2px rgba(30,40,47,.25)!important;
+ }
+ }
  `;labRoot.append(signatureFinishStyle);
  const signatureGarageFinish=document.createElement('style');signatureGarageFinish.textContent=`
  .heading{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif!important;letter-spacing:0!important}
