@@ -12964,6 +12964,44 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column section.eq.sv-peq-companion .sv-lab-eq-head::before{content:none!important;display:none!important;background:none!important;filter:none!important;box-shadow:none!important}
  }
  
+ /* V203: Music queue motion, shared by Sound Lab menus.
+    Preserve centering transforms, immediate logical dismissal, and reduced-motion preference. */
+ @layer svApprovedGlass {
+ @keyframes svLabMenuMusicEnter{from{opacity:0}to{opacity:1}}
+ @supports(translate:0 1px){@keyframes svLabMenuMusicEnter{from{opacity:0;translate:0 34px}to{opacity:1;translate:0 0}}}
+ @keyframes svLabMenuMusicShade{from{opacity:0}to{opacity:1}}
+ :host([data-sv-lab-layout]) :is(.sv-lab-assistant-sheet,.sv-lab-help-popover,.sv-room-help-body,.sv-garage-floating-menu,.sv-acoustic-seat-menu,.sv-lab-glass-select-menu,.sv-eq-reset-menu,.sv-lab-source-flyout,.sv-studio-car-menu,.sv-acoustic-menu,.sv-acoustic-menu-panel):not([hidden]),
+ :host([data-sv-lab-layout]) .sv-room-layer:not([hidden])>.sv-room-sheet,
+ :host([data-sv-lab-layout]) .sv-garage-catalog-layer:not([hidden])>.sv-garage-catalog-sheet,
+ :host([data-sv-lab-layout]) .sv-lab-garage-more[open]>.sv-lab-garage-menu,
+ :host([data-sv-lab-layout]) .sv-garage-catalog-sheet :is(.sv-studio,.sv-atlas):not([hidden]){
+  animation:svLabMenuMusicEnter .36s var(--sv-sheet-enter-ease,cubic-bezier(.22,.7,.25,1)) both!important
+ }
+ :host([data-sv-lab-layout]) :is(.sv-room-layer,.sv-garage-catalog-layer):not([hidden]){animation:svLabMenuMusicShade .2s ease-out both!important}
+ :host([data-sv-lab-layout]) :is(#svRoomSheet,.sv-studio,.sv-atlas) details[open]>:not(summary){animation:svLabMenuMusicShade .23s cubic-bezier(.22,.7,.25,1) both}
+ @supports(transition-behavior:allow-discrete){
+  :host([data-sv-lab-layout]) :is(.sv-lab-assistant-sheet,.sv-lab-help-popover,.sv-room-help-body,.sv-garage-floating-menu,.sv-acoustic-seat-menu,.sv-eq-reset-menu,.sv-lab-source-flyout,.sv-studio-car-menu){
+   animation:none!important;opacity:1;translate:0 0;transition:opacity .36s cubic-bezier(.22,.7,.25,1),translate .36s cubic-bezier(.22,.7,.25,1),display .36s allow-discrete!important
+  }
+  :host([data-sv-lab-layout]) :is(.sv-lab-assistant-sheet,.sv-lab-help-popover,.sv-room-help-body,.sv-garage-floating-menu,.sv-acoustic-seat-menu,.sv-eq-reset-menu,.sv-lab-source-flyout,.sv-studio-car-menu)[hidden]{
+   opacity:0!important;translate:0 24px;pointer-events:none!important;transition:opacity .23s cubic-bezier(.4,0,.8,.4),translate .23s cubic-bezier(.4,0,.8,.4),display .23s allow-discrete!important
+  }
+  @starting-style{
+   :host([data-sv-lab-layout]) :is(.sv-lab-assistant-sheet,.sv-lab-help-popover,.sv-room-help-body,.sv-garage-floating-menu,.sv-acoustic-seat-menu,.sv-eq-reset-menu,.sv-lab-source-flyout,.sv-studio-car-menu):not([hidden]){opacity:0;translate:0 34px}
+  }
+  :host([data-sv-lab-layout]) :is(.sv-room-layer,.sv-garage-catalog-layer){animation:none!important;opacity:1;transition:opacity .2s ease-out,display .23s allow-discrete!important}
+  :host([data-sv-lab-layout]) :is(.sv-room-layer,.sv-garage-catalog-layer)[hidden]{opacity:0!important;pointer-events:none!important;transition:opacity .23s cubic-bezier(.4,0,.8,.4),display .23s allow-discrete!important}
+  @starting-style{:host([data-sv-lab-layout]) :is(.sv-room-layer,.sv-garage-catalog-layer):not([hidden]){opacity:0}}
+  :host([data-sv-lab-layout]) :is(.sv-room-layer,.sv-garage-catalog-layer)>:is(.sv-room-sheet,.sv-garage-catalog-sheet){animation:none!important;translate:0 0;transition:translate .36s cubic-bezier(.22,.7,.25,1)!important}
+  :host([data-sv-lab-layout]) :is(.sv-room-layer,.sv-garage-catalog-layer)[hidden]>:is(.sv-room-sheet,.sv-garage-catalog-sheet){translate:0 24px;transition:translate .23s cubic-bezier(.4,0,.8,.4)!important}
+  @starting-style{:host([data-sv-lab-layout]) :is(.sv-room-layer,.sv-garage-catalog-layer):not([hidden])>:is(.sv-room-sheet,.sv-garage-catalog-sheet){translate:0 34px}}
+ }
+ @media(prefers-reduced-motion:reduce){
+  :host([data-sv-lab-layout]) :is(.sv-lab-assistant-sheet,.sv-lab-help-popover,.sv-room-help-body,.sv-garage-floating-menu,.sv-acoustic-seat-menu,.sv-lab-glass-select-menu,.sv-eq-reset-menu,.sv-lab-source-flyout,.sv-studio-car-menu,.sv-acoustic-menu,.sv-acoustic-menu-panel,.sv-room-layer,.sv-room-sheet,.sv-garage-catalog-layer,.sv-garage-catalog-sheet,.sv-lab-garage-menu,.sv-studio,.sv-atlas),
+  :host([data-sv-lab-layout]) :is(#svRoomSheet,.sv-studio,.sv-atlas) details[open]>:not(summary){animation:none!important;transition:none!important;translate:none!important}
+ }
+ }
+
  /* V202: reuse the shared select list in the room sheet and restore light contrast. */
  @layer svApprovedGlass {
  :host([data-sv-lab-layout]) #svRoomSheet .sv-room-seat-row>.sv-room-select-trigger{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px;max-width:60%;min-width:0;min-height:44px!important;padding:0 12px!important;border-radius:999px!important;background:linear-gradient(180deg,#fff,#f1f4f5)!important;color:#263943!important;border:1px solid #d5dfe3!important;box-shadow:none!important;text-align:left!important;font-size:13px!important}
