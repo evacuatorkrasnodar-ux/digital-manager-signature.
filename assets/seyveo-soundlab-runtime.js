@@ -12141,6 +12141,19 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-full-console][data-sv-lab-layout]) .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player>.sv-lab-transport>.sv-lab-player-progress #seek{background:linear-gradient(to right,#258e98 var(--lab-progress,0%),#dce2e7 var(--lab-progress,0%)) left bottom/100% 2px no-repeat!important}
  :host([data-sv-lab-layout]) .sv-lab-rebuilt-docks .sv-lab-bottom-player .sv-lab-player-progress #seek::-webkit-slider-runnable-track{background:linear-gradient(to right,#258e98 var(--lab-progress,0%),#dce2e7 var(--lab-progress,0%))!important}
  :host([data-sv-lab-layout]) .sv-lab-rebuilt-docks .sv-lab-bottom-player .sv-lab-player-progress #seek::-moz-range-track{background:linear-gradient(to right,#258e98 var(--lab-progress,0%),#dce2e7 var(--lab-progress,0%))!important}
+ 
+ /* V107: remove only the ornamental top and bottom chrome borders. */
+ :host([data-sv-lab-layout]) .sv-lab-dock-slot.sv-lab-top-environment,
+ :host([data-sv-lab-layout]) .sv-lab-dock-slot.sv-lab-top-environment:has(>.sv-phone-top-brand),
+ :host([data-sv-lab-layout]) .sv-lab-dock-slot.sv-lab-top-environment>.sv-lab-header-back,
+ :host([data-sv-lab-layout]) .sv-lab-top.sv-lab-header-player,
+ :host([data-sv-lab-layout]) .sv-lab-top.sv-lab-header-player>.sv-lab-header-back,
+ :host([data-sv-lab-layout]) .sv-lab-rebuilt-docks,
+ :host([data-sv-lab-layout]) .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player,
+ :host([data-sv-full-console][data-sv-lab-layout]) .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player>.sv-lab-transport,
+ :host([data-sv-lab-layout]) .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player>.sv-lab-transport{border:0!important;outline:none;box-shadow:none!important}
+ :host([data-sv-lab-layout]) .sv-lab-dock-slot.sv-lab-top-environment>.sv-lab-header-back:focus-visible,
+ :host([data-sv-lab-layout]) .sv-lab-top.sv-lab-header-player>.sv-lab-header-back:focus-visible{outline:2px solid #258e98!important;outline-offset:2px}
  `;labRoot.append(signatureFinishStyle);
  const signatureGarageFinish=document.createElement('style');signatureGarageFinish.textContent=`
  .heading{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif!important;letter-spacing:0!important}
