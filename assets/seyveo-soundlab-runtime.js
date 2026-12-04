@@ -8757,35 +8757,36 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const processingObserver=new MutationObserver(placeStudioProcessing);processingObserver.observe(labRoot.host,{attributes:true,attributeFilter:['data-sv-lab-layout','data-sv-lab-setting']});placeStudioProcessing();
  // Live director report: read the actual current DSP targets and existing signal analysis.
  // No extra analyser, processing node, animation frame, or timer.
- const directorReport=document.createElement('details');directorReport.className='panel sv-signature-glass-panel sv-director-report';directorReport.hidden=true;
- const directorSummary=document.createElement('summary');directorSummary.className='sv-director-summary';
+ const directorReport=document.createElement('div');directorReport.className='panel sv-signature-glass-panel sv-director-report';directorReport.hidden=true;
+ const directorSummary=document.createElement('button');directorSummary.type='button';directorSummary.className='sv-director-summary';directorSummary.setAttribute('aria-expanded','false');directorSummary.setAttribute('aria-controls','svDirectorDetail');
  const directorLogo=document.createElement('img');directorLogo.src='assets/seyveo-sayvi-user-upload.svg?v=3';directorLogo.alt='';directorLogo.draggable=false;
  const directorHeading=document.createElement('strong');directorHeading.textContent='Сэйви режиссёр';
  const directorState=document.createElement('small');directorState.textContent='Ожидание';
  const directorArrow=document.createElement('span');directorArrow.className='sv-director-chevron';directorArrow.setAttribute('aria-hidden','true');directorArrow.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
  directorSummary.append(directorLogo,directorHeading,directorState,directorArrow);
- const directorBody=document.createElement('div');directorBody.className='sv-director-body';
+ const directorBody=document.createElement('div');directorBody.className='sv-director-body sv-director-detail';directorBody.id='svDirectorDetail';directorBody.hidden=true;
  const directorNote=document.createElement('p');directorNote.className='sv-director-note';
  const directorList=document.createElement('div');directorList.className='sv-director-corrections';
  const directorRows=Array.from({length:3},()=>{const row=document.createElement('div'),frequency=document.createElement('strong'),reason=document.createElement('small'),amount=document.createElement('output');row.className='sv-director-correction';row.append(frequency,reason,amount);row.hidden=true;directorList.append(row);return {row,frequency,reason,amount}});
  const directorMetrics=document.createElement('div');directorMetrics.className='sv-director-metrics';
  const directorValues=['Сцена','Компрессия','Gain Reduction','Защита'].map((label,i)=>{const cell=document.createElement('div'),name=document.createElement('small'),out=document.createElement('output'),gauge=document.createElement('span');name.textContent=label;out.textContent='—';gauge.className='sv-director-gauge';gauge.setAttribute('aria-hidden','true');gauge.innerHTML='<svg viewBox="0 0 64 36" fill="none"><path class="sv-gauge-track" d="M5 31 A27 27 0 0 1 59 31"/><path class="sv-gauge-fill" pathLength="100" stroke-dasharray="0 100" d="M5 31 A27 27 0 0 1 59 31"/><path class="sv-gauge-symbol" d="M24 28l4-4 4 3 4-6 4 7"/></svg>';cell.title=['Ширина стереосцены: шкала 0–150%','Текущий коэффициент компрессора: шкала 1:1–20:1','Фактическое ослабление компрессора: шкала 0–24 дБ','Фактическое ослабление защиты: шкала 0–12 дБ'][i];cell.append(name,gauge,out);directorMetrics.append(cell);return {out,arc:gauge.querySelector('.sv-gauge-fill'),cell}});
  resonancePanel.classList.add('sv-director-clean','sv-lab-module-open');resonancePanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','true');resonancePanel.hidden=false;
- directorBody.append(directorNote,directorList,resonancePanel);directorReport.append(directorSummary,directorBody);const directorCaption=document.createElement('small');directorCaption.className='sv-director-caption';directorCaption.textContent='Адаптация спектра, стереосцены и динамики.';processingRight.append(directorReport,directorCaption,directorMetrics);
+ directorBody.append(directorNote,directorList,resonancePanel);directorReport.append(directorSummary);const directorCaption=document.createElement('small');directorCaption.className='sv-director-caption';directorCaption.textContent='Текущая обработка · спектр, сцена и динамика.';processingRight.append(directorReport,directorCaption,directorMetrics);
  const monitorStrip=document.createElement('div');monitorStrip.className='sv-studio-monitor-strip';monitorStrip.setAttribute('role','group');monitorStrip.setAttribute('aria-label','Студийный контроль прослушивания');
  const monitorSpecs=[['mono','Mono','M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0','Сумма L и R в обоих каналах без усиления'],['phase','Phase','M2 12h4l3-7 4 14 4-7h5','Инверсия полярности правого канала'],['soloL','Solo L','M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M10 8v8h5','Только левый выход'],['soloR','Solo R','M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M9 16V8h4a2 2 0 0 1 0 4H9m4 0 3 4','Только правый выход'],['muteL','Mute L','M3 9h4l5-4v14l-5-4H3zM16 9l5 6m0-6-5 6','Отключить левый выход'],['muteR','Mute R','M3 9h4l5-4v14l-5-4H3zM16 9l5 6m0-6-5 6','Отключить правый выход']];
  monitorSpecs.forEach(([key,label,shape,hint])=>{const b=document.createElement('button');b.type='button';b.title=hint;b.setAttribute('aria-label',label+': '+hint);b.innerHTML=labPlayerIcon('<path d="'+shape+'"/>')+'<span>'+label+'</span>';b.onclick=()=>toggleMonitor(key);monitorButtons.push([key,b]);monitorStrip.append(b)});
  abMatchButton=document.createElement('button');abMatchButton.type='button';abMatchButton.title='Сравнение двух EQ-профилей на одном треке: измерение 3 с в каждом режиме, ослабление более громкого';abMatchButton.innerHTML=labPlayerIcon('<circle cx="12" cy="12" r="9"/><path d="m6 15 3-6 3 6m-5-2h4m3-4h2a1.5 1.5 0 0 1 0 3h-2m0 0h2a1.5 1.5 0 0 1 0 3h-2V9"/>')+'<span>A/B Match</span>';abMatchButton.setAttribute('aria-pressed','false');abMatchButton.onclick=()=>{if(abMatchButton.disabled)return;abMatch=!abMatch;meterKey='';clearMatch();meterState(false);abMatchButton.setAttribute('aria-pressed',String(abMatch));};monitorStrip.append(abMatchButton);processingPanel.append(monitorStrip);syncMonitor();
- const monitorInfo=document.createElement('small');monitorInfo.className='sv-monitor-info';monitorInfo.textContent='Измерители до контроля прослушивания';processingPanel.append(monitorInfo);abMatchStatus=monitorInfo;
+ const monitorInfo=document.createElement('small');monitorInfo.className='sv-monitor-info';monitorInfo.textContent='Измерители до контроля прослушивания';processingPanel.append(monitorInfo,directorBody);abMatchStatus=monitorInfo;
  let reportLayout='',reportLast=-Infinity;
  function reportText(node,value){if(node.textContent!==value)node.textContent=value}
  function placeDirectorReport(){
   const layout=labRoot.host.dataset.svLabLayout||'phone',setting=labRoot.host.dataset.svLabSetting||'eq',wide=layout==='wide';
-  directorReport.hidden=false;if(reportLayout!==layout){reportLayout=layout;directorReport.open=false}
+  directorReport.hidden=false;if(reportLayout!==layout){reportLayout=layout;setDirectorDetail(false)}
   reportLast=-Infinity;
  }
  const directorObserver=new MutationObserver(placeDirectorReport);directorObserver.observe(labRoot.host,{attributes:true,attributeFilter:['data-sv-lab-layout','data-sv-lab-setting']});placeDirectorReport();
- directorReport.addEventListener('toggle',()=>{reportLast=-Infinity});
+ function setDirectorDetail(open){directorBody.hidden=!open;directorReport.toggleAttribute('open',open);directorSummary.setAttribute('aria-expanded',String(open));reportLast=-Infinity}
+ directorSummary.onclick=()=>setDirectorDetail(directorBody.hidden);
  directorReportSync=(t,data)=>{
   if(directorReport.hidden||t-reportLast<500)return;reportLast=t;syncMonitor();
   const running=!!intelligenceActive&&!bypass&&!roomTest,signal=running&&!!data&&studioSignalActive()&&ac?.state==='running';
@@ -8801,10 +8802,11 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   }
   reportText(directorNote,!intelligenceActive?'Включите режиссёра в панели анализа, чтобы увидеть его решения.':!signal?'Ожидаю воспроизведение.':!analysed?'Анализирую композицию.':corrections.length?'Текущая коррекция относительно начальных настроек режима.':'Эквалайзер: дополнительная коррекция пока не требуется.');
   directorRows.forEach((r,i)=>{const c=corrections[i];r.row.hidden=!c;if(c){reportText(r.frequency,labelHz(c.hz));reportText(r.reason,c.reason);reportText(r.amount,(c.db>0?'+':'')+c.db.toFixed(1)+' дБ')}});
+  const meterSignal=!!data&&studioSignalActive()&&ac?.state==='running'&&!roomTest,sceneWidth=bypass?1:spatialEffective;
   const ratio=protect&&!bypass&&Number.isFinite(compressor?.ratio?.value)?compressor.ratio.value:1;
-  const metricValues=signal?[Math.round(spatialEffective*100)+'%',ratio.toFixed(1)+':1',(protect&&!bypass&&Number.isFinite(compressor?.reduction)?compressor.reduction.toFixed(1)+' дБ':'0.0 дБ'),protectionAttenuation()>.05?'−'+protectionAttenuation().toFixed(1)+' дБ':'0.0 дБ']:['—','—','—','—'];
-  const metricLevels=signal?[spatialEffective/1.5,(ratio-1)/19,protect&&!bypass&&Number.isFinite(compressor?.reduction)?Math.abs(compressor.reduction)/24:0,protectionAttenuation()/12]:[0,0,0,0];
-  directorValues.forEach(({out,arc,cell},i)=>{reportText(out,metricValues[i]);const valid=signal&&Number.isFinite(metricLevels[i]);const amount=valid?clamp(metricLevels[i],0,1)*100:0;const dash=amount.toFixed(2)+' 100';if(arc.getAttribute('stroke-dasharray')!==dash)arc.setAttribute('stroke-dasharray',dash);arc.style.visibility=amount>.01?'visible':'hidden';const measured=String(!!valid);if(cell.dataset.measured!==measured)cell.dataset.measured=measured});
+  const metricValues=meterSignal?[Math.round(sceneWidth*100)+'%',ratio.toFixed(1)+':1',(protect&&!bypass&&Number.isFinite(compressor?.reduction)?compressor.reduction.toFixed(1)+' дБ':'0.0 дБ'),protectionAttenuation()>.05?'−'+protectionAttenuation().toFixed(1)+' дБ':'0.0 дБ']:['—','—','—','—'];
+  const metricLevels=meterSignal?[sceneWidth/1.5,(ratio-1)/19,protect&&!bypass&&Number.isFinite(compressor?.reduction)?Math.abs(compressor.reduction)/24:0,protectionAttenuation()/12]:[0,0,0,0];
+  directorValues.forEach(({out,arc,cell},i)=>{reportText(out,metricValues[i]);const valid=meterSignal&&Number.isFinite(metricLevels[i]);const amount=valid?clamp(metricLevels[i],0,1)*100:0;const dash=amount.toFixed(2)+' 100';if(arc.getAttribute('stroke-dasharray')!==dash)arc.setAttribute('stroke-dasharray',dash);arc.style.visibility=amount>.01?'visible':'hidden';const measured=String(!!valid);if(cell.dataset.measured!==measured)cell.dataset.measured=measured});
  };
 
  // Sampled indicators, not standardized loudness or true peak.
@@ -9060,7 +9062,44 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-studio-monitor-strip>button:last-child:nth-child(7){grid-column:auto}
  @container sv-pro-processing (max-width:569px){:host .sv-studio-monitor-strip>button:last-child:nth-child(7){grid-column:1/-1}}
  @media(prefers-reduced-motion:reduce){:host .sv-peq-ai>.sv-director-switch::after{transition:none}}
+
+ /* Keep the primary console compact even when the detailed correction report is open. */
+ :host .sv-studio-processing>.sv-director-detail[hidden]{display:none!important}
+ :host .sv-studio-processing>.sv-director-detail:not([hidden]){display:grid!important;grid-template-columns:minmax(0,1fr);gap:7px;padding:8px 0 0!important;margin:5px 0 0!important;border-top:1px solid rgba(195,229,238,.13)}
+ :host .sv-studio-processing .sv-director-report>.sv-director-summary{display:flex!important;align-items:center!important;justify-content:flex-start!important;width:100%!important;min-width:0!important;min-height:44px!important;margin:0!important;gap:6px!important;padding:0 2px!important;text-align:left!important;cursor:pointer}
+ :host .sv-studio-processing .sv-director-summary>strong{flex:1;min-width:0}
+ :host .sv-studio-processing .sv-director-summary>small{font-size:10px!important;white-space:nowrap}
+ :host .sv-studio-processing .sv-director-summary:focus-visible{outline:2px solid #a9d8e6!important;outline-offset:2px}
+ :host .sv-lab-responsive .sv-lab-column .sv-studio-processing>.sv-director-detail .sv-director-clean{border:0!important;border-radius:0!important;background:transparent!important;background-image:none!important;box-shadow:none!important;padding:0!important;margin:0!important;min-height:0!important}
+ :host .sv-director-detail #resonanceRows.sv-resonance-meters{gap:7px!important}
+ :host .sv-director-detail .sv-director-clean .section-title{font-size:15px!important}
+ :host .sv-director-detail .sv-resonance-detail{font-size:11px!important}
+ :host .sv-studio-processing .sv-processing-right{gap:5px!important}
+ :host .sv-studio-processing .sv-director-caption{padding-bottom:7px}
+ :host .sv-studio-processing .sv-director-metrics>div{grid-template-rows:minmax(25px,auto) auto auto;gap:4px!important}
+ :host .sv-studio-processing .sv-director-gauge{max-width:76px}
+ :host .sv-studio-processing .sv-director-metrics output{font-size:clamp(11px,3cqi,15px)!important}
+ :host .sv-studio-processing .sv-director-report[data-active=true] .sv-director-summary>small{border:1px solid rgba(126,222,184,.25);border-radius:999px;padding:3px 6px;background:rgba(67,176,132,.12)}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-nav-strip .tabs>button[aria-pressed=true]:not(:disabled){background:linear-gradient(180deg,rgba(49,151,179,.32),rgba(27,73,93,.25))!important;border-color:rgba(125,215,232,.55)!important;box-shadow:inset 0 1px 5px rgba(114,216,239,.13)!important;color:#e3faff!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-toolbar>.sv-peq-ab[aria-pressed=true] .sv-peq-ab-a,
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-toolbar>.sv-peq-ab[aria-pressed=false] .sv-peq-ab-b{background:linear-gradient(180deg,rgba(49,151,179,.38),rgba(27,73,93,.25))!important;border-color:rgba(125,215,232,.55)!important;box-shadow:inset 0 1px 5px rgba(114,216,239,.13)!important}
+ @container sv-pro-processing (min-width:510px){
+ :host .sv-director-detail #resonanceRows.sv-resonance-meters{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px!important}
+ }
+ @container sv-peq-panel (min-width:680px){
+ /* The panel itself is the named container; lay out a child header row with display contents only via its own grid. */
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-header{min-height:36px!important;margin-bottom:3px!important}
+ }
+ /* One row on a sufficiently wide monitor panel; preserve narrow layouts. */
+ :host([data-sv-lab-layout=wide]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-console-wide=true]{display:grid!important;grid-template-columns:minmax(125px,auto) minmax(0,1fr) 44px;grid-auto-rows:auto;align-content:start;align-items:center;column-gap:5px;row-gap:4px}
+ :host([data-sv-lab-layout=wide]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-console-wide=true]>*{grid-column:1/-1;min-width:0}
+ :host([data-sv-lab-layout=wide]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-console-wide=true]>.sv-peq-header{display:contents!important}
+ :host([data-sv-lab-layout=wide]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-console-wide=true]>.sv-peq-header>.section-title{grid-column:1;grid-row:1;white-space:nowrap!important;font-size:clamp(14px,2.4cqi,18px)!important}
+ :host([data-sv-lab-layout=wide]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-console-wide=true]>.sv-peq-header>.sv-lab-help-trigger{grid-column:3;grid-row:1;margin:0!important}
+ :host([data-sv-lab-layout=wide]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-console-wide=true]>.sv-peq-toolbar{grid-column:2;grid-row:1;margin:0!important;grid-template-columns:minmax(56px,.8fr) minmax(55px,.9fr) minmax(62px,1fr) minmax(146px,2fr)!important;border:0!important;background:transparent!important;box-shadow:none!important}
+ :host([data-sv-lab-layout=wide]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-console-wide=true]>.sv-peq-toolbar>.sv-peq-ai{grid-column:auto!important}
  `;labRoot.append(processingStyle);
+ if(typeof ResizeObserver==='function'){const consoleObserver=new ResizeObserver(entries=>{for(const entry of entries){const wide=entry.contentRect.width>=650;const value=String(wide);if(analyserPanel.dataset.svConsoleWide!==value)analyserPanel.dataset.svConsoleWide=value}});consoleObserver.observe(analyserPanel)}
  }
 
 
