@@ -1524,6 +1524,32 @@ function previewCarVoice(){
  host.hidden=!p.notes.length;const hasText=!!input.value.trim();$('carVoiceSend').disabled=!hasText;$('carVoiceSend').hidden=!hasText;$('carVoiceMic').hidden=hasText;
 }
 // V86: read-only director reasoning over the existing measurement protocol.
+// V89: verify the last correction against its own measured starting point, not the original bypass.
+function directorReviewCorrection(u,d,state,compare){
+ if(!u)return {kind:'none',message:'Нет последней коррекции для проверки.'};
+ if(u.car!==state.car||u.seat!==state.seat||u.calId!==state.calId||u.after!==state.eqKey||u.key!==state.target||!state.manual)return {kind:'changed',message:'Условия коррекции изменились. Восстановите исходные условия или начните новый расчёт после замера.'};
+ if(!d||!Number.isFinite(d.time)||d.time<=u.appliedAt)return {kind:'pending',message:'Нужен новый замер после последней коррекции. Скажите «следующий замер».'};
+ const a=u.before;
+ if(!a||!a.calId||!a.micKey||!a.outputKey||!a.internal||!d.internal||!a.eqTest||!d.eqTest||!a.settled||!d.settled||a.clipped||d.clipped||a.weak||d.weak||a.processingOn||d.processingOn||a.processingUnknown||d.processingUnknown||!Number.isFinite(a.time)||a.time>u.appliedAt||d.time>state.now||state.now-d.time>1800000||d.time-a.time>3600000||d.eqKey!==u.after||['car','seat','calId','micKey','outputKey','channel','rate','fft','environment'].some(k=>a[k]!==d[k]))return {kind:'invalid',message:'Контрольный замер несовместим. Повторите тест с тем же микрофоном, выходом и местом.'};
+ if(!Array.isArray(a.plan)||!Array.isArray(d.plan)||!Array.isArray(a.levels)||!Array.isArray(d.levels)||a.plan.length!==d.plan.length||a.plan.length!==a.levels.length||d.plan.length!==d.levels.length)return {kind:'invalid',message:'Недостаточно данных контрольного замера.'};
+ const common=a.plan.map((b,i)=>b.valid&&d.plan[i]?.valid&&b.center===d.plan[i].center&&Number.isFinite(a.levels[i])&&Number.isFinite(d.levels[i]));
+ const before=compare(a.levels.map((v,i)=>common[i]?v:null),a.plan,u.key),after=compare(d.levels.map((v,i)=>common[i]?v:null),d.plan,u.key);
+ if(!before||!after)return {kind:'invalid',message:'Недостаточное покрытие частот для проверки.'};
+ const indices=common.map((ok,i)=>ok&&Number.isFinite(before.delta[i])&&Number.isFinite(after.delta[i])?i:-1).filter(i=>i>=0);
+ if(indices.length<12)return {kind:'invalid',message:'Недостаточно общих полос (нужно не менее 12). Повторите замер.'};
+ const mean=c=>indices.reduce((n,i)=>n+Math.abs(c.delta[i]),0)/indices.length;
+ const b=mean(before),e=mean(after),change=b-e;
+ const kind=change>=.5?'improved':change<=-.5?'worse':'uncertain';
+ const verdict=kind==='improved'?'Последняя коррекция приблизила АЧХ к цели.':kind==='worse'?'Последняя коррекция увеличила отклонение. Рекомендую отменить коррекцию.':'Улучшение последней коррекции не подтверждено. Рекомендую отменить коррекцию или повторить контроль.';
+ return {kind,before:b,after:e,bands:indices.length,message:verdict+' Среднее |Δ|: '+b.toFixed(1)+' → '+e.toFixed(1)+' дБ · '+indices.length+' полос. Порог 0,5 дБ — рабочий критерий, не доказательство слышимости.'};
+}
+function directorCurrentReview(){
+ return directorReviewCorrection(rtaAdviceUndo,rtaAfter,{car:selectedCar,seat:roomSeatSelect.value,calId:roomCal?.id||'',eqKey:rtaEqKey(),target:rtaTargetSelect.value,manual:!roomTest&&!liveAuto&&!intelligenceActive&&!bypass&&!voiceMotion&&!voiceComparison&&!tastePreview&&currentSoundEnvironment()==='car',now:Date.now()},rtaTargetCompare);
+}
+function directorReviewBlocksNext(review){
+ return ['pending','invalid','worse','uncertain'].includes(review.kind);
+}
+
 function directorProtocolGuidance(x,busy,manualReady,now){
  if(busy)return 'Идёт измерение. Дождитесь окончания или скажите «останови замер».';
  if(!x)return 'Нет действующего протокола. На стоянке скажите «настрой машину». Проверьте автомобиль, место и калибровку.';
@@ -1618,7 +1644,7 @@ function directorSetupCommand(raw){
  const q=String(raw).toLowerCase().replace(/ё/g,'е').trim().replace(/^(?:сэйви|сейви|сэйва|сейва)[,\s]+/,'').replace(/[.!?]+$/,'').trim();
  if(/^(?:настрой (?:машину|автомобиль|акустику салона)|начни (?:настройку автомобиля|протокол настройки)|автонастройка автомобиля)$/.test(q))return 'setup';
  if(/^(?:следующий замер|продолжи настройку|продолжи протокол)$/.test(q))return 'next';
- if(/^(?:что дальше|что делать дальше|какой замер нужен|проверь результат|оцени результат|статус настройки|что осталось настроить)$/.test(q))return 'guidance';
+ if(/^(?:что дальше|что делать дальше|какой замер нужен|проверь результат|оцени результат|статус настройки|что осталось настроить|проверь последнюю коррекцию)$/.test(q))return 'guidance';
  if(/^(?:рассчитай коррекцию|настрой эквалайзер по замеру|подбери эквалайзер по замеру)$/.test(q))return 'eq';
  if(/^(?:подбери настройки|подбери звук по замерам|рассчитай оптимальные настройки)$/.test(q))return 'plan';
  if(/^(?:выбери|подбери|рассчитай) (?:ровную кривую|flat)$/.test(q))return 'target-flat';
@@ -1630,7 +1656,7 @@ function directorSetupCommand(raw){
  return '';
 }
 function runDirectorSetupCommand(cmd){
- if(cmd==='guidance'){voiceStatus('Сэйви: '+directorProtocolGuidance(acousticProtocolState(),!!roomTest,rtaManualReady(),Date.now()));return}
+ if(cmd==='guidance'){const review=directorCurrentReview();voiceStatus('Сэйви: '+(!roomTest&&review.kind!=='none'&&review.kind!=='changed'?review.message:directorProtocolGuidance(acousticProtocolState(),!!roomTest,rtaManualReady(),Date.now())));return}
  if(cmd==='stop'){if(roomTest)cancelRoomTest('Замер остановлен специалистом.');voiceStatus('Сэйви: измерение остановлено.');return}
  if(cmd==='live'){startIntelligence();voiceStatus($('intelligenceState').textContent);return}
  if(roomTest){voiceStatus('Сэйви: дождитесь окончания замера или остановите его.');return}
@@ -2139,6 +2165,7 @@ function syncRtaAdvice(){
 function previewRtaAdvice(){
  clearRtaAdvice();
  const d=rtaAfter,key=rtaTargetSelect.value;
+ const review=directorCurrentReview();if(directorReviewBlocksNext(review)){rtaAdviceStatus.textContent=review.message;return}
  if(!rtaManualReady()){rtaAdviceStatus.textContent='Отключите автоматику и A/B, завершите сравнение и поставьте музыку на паузу в режиме Авто.';return}
  if(!d||!d.calId||d.processingOn||d.processingUnknown||d.clipped||d.weak||!d.settled||!d.eqTest||d.environment!=='car'||!Number.isFinite(d.time)||d.time>Date.now()||Date.now()-d.time>30*60*1000||!rtaAdviceKey(d)){rtaAdviceStatus.textContent='Нужен новый полный замер после EQ (до 30 мин), с теми же местом, каналом, калибровкой и настройками; обработка микрофона должна быть подтверждённо выключена.';return}
  const c=rtaTargetCompare(d.levels,d.plan,key);if(!c){rtaAdviceStatus.textContent='Выберите целевую кривую и проверьте покрытие частот.';return}
@@ -2151,14 +2178,15 @@ function previewRtaAdvice(){
 }
 function applyRtaAdvice(){
  const p=rtaAdvice;
- if(!p||!rtaManualReady()||p.d!==rtaAfter||Date.now()-p.d.time>30*60*1000||p.key!==rtaTargetSelect.value||p.eqKey!==rtaEqKey()||!rtaAdviceKey(p.d)){clearRtaAdvice('Условия изменились. Выполните новый расчёт или замер.');return}
+ if(!p||!rtaManualReady()||directorReviewBlocksNext(directorCurrentReview())||p.d!==rtaAfter||!Number.isFinite(p.d.time)||p.d.time>Date.now()||Date.now()-p.d.time>30*60*1000||p.key!==rtaTargetSelect.value||p.eqKey!==rtaEqKey()||!rtaAdviceKey(p.d)){clearRtaAdvice('Условия изменились. Выполните новый расчёт или замер.');return}
  if(!confirm('Применить '+p.cuts.length+' ослабления к ручному EQ? Громкость, частоты и Q не изменятся. Повторите замер после EQ.'))return;
- const undo={car:selectedCar,eq:values.slice(),extra:studio31Manual.map(b=>({...b})),enabled:studio31Enabled};
+ const undo={car:selectedCar,seat:p.d.seat,calId:p.d.calId,key:p.key,before:p.d,appliedAt:Date.now(),eq:values.slice(),extra:studio31Manual.map(b=>({...b})),enabled:studio31Enabled};
  for(const cut of p.cuts){if(cut.index<values.length)values[cut.index]=cut.to;else studio31Manual[cut.index-values.length].gain=cut.to}
  undo.after=rtaEqKey();rtaAdviceUndo=undo;refresh();saveStudioProfile();clearRtaAdvice('Правки применены. Повторите «после EQ». Результат ещё не подтверждён измерением.');syncRtaAdvice();syncAcousticProtocol();
 }
 function undoRtaAdvice(){
- const u=rtaAdviceUndo;if(!u||!rtaManualReady()||u.car!==selectedCar||u.after!==rtaEqKey()||u.enabled!==studio31Enabled){rtaAdviceUndo=null;syncRtaAdvice();rtaAdviceStatus.textContent='EQ изменён вручную или режим изменился. Отмена недоступна.';return}
+ const u=rtaAdviceUndo;if(!u||!rtaManualReady()||u.car!==selectedCar||u.seat!==roomSeatSelect.value||u.calId!==(roomCal?.id||'')||u.after!==rtaEqKey()||u.enabled!==studio31Enabled){rtaAdviceStatus.textContent='Условия изменились. Отмена недоступна до восстановления условий коррекции.';return}
+ if(!confirm('Восстановить EQ до последней коррекции? Общая громкость не изменится.'))return;
  values=u.eq.slice();studio31Manual=u.extra.map(b=>({...b}));rtaAdviceUndo=null;refresh();saveStudioProfile();clearRtaAdvice('Предыдущие значения EQ восстановлены.');syncRtaAdvice();syncAcousticProtocol();
 }
 
@@ -2253,6 +2281,7 @@ function beginAcousticProtocol(){
  if(roomTest||currentSoundEnvironment()!=='car')return;
  if(acousticProtocol&&!confirm('Начать новый протокол? Предыдущая сессия будет закрыта; сначала экспортируйте нужный отчёт.'))return;
  acousticProtocol={started:Date.now(),car:selectedCar,seat:roomSeatSelect.value,calId:roomCal?.id||'',sub:protocolSub.checked};
+ rtaAdviceUndo=null;
  rtaBefore=rtaAfter=null;rtaStereoL=rtaStereoR=null;subRecords={};timingResult=null;timingStatus.textContent='Ожидает замера.';clearRtaAdvice('Нужен новый замер после EQ.');resetCabinRta();protocolBox.open=true;syncAcousticProtocol();
 }
 function acousticProtocolState(){
@@ -2281,7 +2310,7 @@ function acousticProtocolState(){
  return {p,base,l,r,lr,timing,subOk,after,pair,target,errors,rows};
 }
 function directorPreparePlan(cmd){
- const now=Date.now(),x=acousticProtocolState(),block=directorPlanBlock(x,!!roomTest,rtaManualReady(),now);
+ const now=Date.now(),x=acousticProtocolState(),review=directorCurrentReview(),block=directorReviewBlocksNext(review)?review.message:directorPlanBlock(x,!!roomTest,rtaManualReady(),now);
  if(block){voiceStatus('Сэйви: '+block);return}
  // The existing preview validates the current EQ, calibration, channel and measurement.
  const choice=directorTargetChoice(cmd,rtaTargetSelect.value);
@@ -2303,11 +2332,15 @@ function syncAcousticProtocol(){
  protocolRows.replaceChildren();
  if(!x){protocolStatus.textContent=acousticProtocol?'Условия изменились или истёк час. Начните новый протокол.':'Начните новый протокол после подготовки автомобиля и микрофона.';return}
  const done=x.rows.filter(r=>r.ok).length,total=x.rows.filter(r=>!r.skip).length;
- protocolStatus.textContent='Измерено '+done+' / '+total+' этапов · '+(x.p.calId?'калибровка загружена':'без калибровки')+' · '+(done===total?'данные собраны, нужна оценка специалиста':'сессия активна')+'.';
+ const review=directorCurrentReview();
+ protocolStatus.textContent='Измерено '+done+' / '+total+' этапов · '+(x.p.calId?'калибровка загружена':'без калибровки')+' · '+(done===total?'данные собраны, нужна оценка специалиста':'сессия активна')+'.'+(!roomTest&&review.kind!=='none'&&review.kind!=='changed'?' '+review.message:'');
+ if(!roomTest&&['pending','invalid','uncertain'].includes(review.kind))protocolNext.disabled=false;
  for(const item of x.rows){const row=document.createElement('div');row.className='sv-rta-advice-row sv-rta-protocol-row';const label=document.createElement('strong');label.textContent=(item.skip?'— ':item.ok?'✓ ':'○ ')+item.label;const value=document.createElement('span');value.textContent=item.detail;row.append(label,value);protocolRows.append(row)}
 }
 function nextAcousticProtocol(){
  const x=acousticProtocolState();if(roomTest||!x){syncAcousticProtocol();return}
+ const review=directorCurrentReview();
+ if(['pending','invalid','uncertain'].includes(review.kind)){rtaBox.open=true;rtaSourceSelect.value='eq';rtaChannelSelect.value=rtaAdviceUndo.before.channel;syncCabinRta();startCabinRta();return}
  const next=x.rows.find(r=>!r.ok&&!r.skip);if(!next)return;
  rtaBox.open=true;
  if(next.id==='base'||next.id==='eq'){rtaSourceSelect.value=next.id==='base'?'internal':'eq';rtaChannelSelect.value='both';syncCabinRta();startCabinRta();return}
