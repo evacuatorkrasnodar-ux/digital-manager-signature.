@@ -8780,9 +8780,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const directorLamp=document.createElement('span');directorLamp.className='sv-director-lamp';directorLamp.setAttribute('aria-hidden','true');directorReport.dataset.state='manual';
  const directorState=document.createElement('small');directorState.textContent='Ручной режим';directorState.setAttribute('role','status');directorState.setAttribute('aria-live','polite');
  const directorArrow=document.createElement('span');directorArrow.className='sv-director-chevron';directorArrow.setAttribute('aria-hidden','true');directorArrow.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
- const directorTrace=document.createElement('span');directorTrace.className='sv-director-trace';directorTrace.setAttribute('aria-hidden','true');directorTrace.title='Изменения усиления полос EQ относительно начала сеанса; не измеренная АЧХ';
- directorTrace.innerHTML='<svg viewBox="0 0 160 24" preserveAspectRatio="none" fill="none" aria-hidden="true"><defs><linearGradient id="svDirectorTraceInk"><stop stop-color="#81dce5" stop-opacity="0"/><stop offset=".18" stop-color="#81dce5" stop-opacity=".85"/><stop offset=".5" stop-color="#c1f5ee"/><stop offset=".82" stop-color="#81dce5" stop-opacity=".85"/><stop offset="1" stop-color="#81dce5" stop-opacity="0"/></linearGradient></defs><path class="sv-director-trace-base" d="M0 12H160"/><path class="sv-director-trace-glow" d="M0 12H160"/><path class="sv-director-trace-line" d="M0 12H160"/></svg>';
- const directorTracePaths=directorTrace.querySelectorAll('.sv-director-trace-glow,.sv-director-trace-line');
+ const directorTrace=document.createElement('span');directorTrace.className='sv-director-trace';directorTrace.setAttribute('aria-hidden','true');directorTrace.title='Зелёная линия: изменения усиления полос EQ относительно начала сеанса. Движение света — индикатор работы; голубая волна — процесс анализа, не измеренная АЧХ.';
+ directorTrace.innerHTML='<svg viewBox="0 0 160 24" preserveAspectRatio="none" fill="none" aria-hidden="true"><defs><linearGradient id="svDirectorTraceInk"><stop stop-color="#81dce5" stop-opacity="0"/><stop offset=".18" stop-color="#81dce5" stop-opacity=".85"/><stop offset=".5" stop-color="#c1f5ee"/><stop offset=".82" stop-color="#81dce5" stop-opacity=".85"/><stop offset="1" stop-color="#81dce5" stop-opacity="0"/></linearGradient></defs><path class="sv-director-trace-base" d="M0 12H160"/><path class="sv-director-trace-glow" d="M0 12H160"/><path class="sv-director-trace-line" d="M0 12H160"/><path class="sv-director-trace-scan" pathLength="100" d="M0 12H160"/><path class="sv-director-trace-listening" pathLength="100" d="M0 12H18 Q26 12 32 9 T46 9 T60 15 T74 15 T88 8 T102 8 T116 14 T130 14 Q138 12 142 12H160"/></svg>';
+ const directorTracePaths=directorTrace.querySelectorAll('.sv-director-trace-glow,.sv-director-trace-line,.sv-director-trace-scan');
  let directorTraceKey='';
  function paintDirectorTrace(analysed){
   const bands=analysed?(studio31Enabled?(studio31Live||[]).map(b=>({hz:b.hz,db:b.gain})):values.map((v,i)=>({hz:effectiveParamBand(i).hz,db:v-(liveBase?.[i]||0)}))):[];
@@ -10068,14 +10068,24 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-studio-processing .sv-director-summary>strong{flex:0 1 auto!important;min-width:0!important}
  :host .sv-studio-processing .sv-director-trace{display:block!important;flex:1 1 54px!important;min-width:18px!important;height:22px!important;max-width:180px;margin:0 2px!important;pointer-events:none;overflow:hidden}
  :host .sv-director-trace>svg{display:block;width:100%;height:100%;overflow:visible}
- :host .sv-director-trace-base{stroke:#8ad0dc;stroke-opacity:.18;stroke-width:.7;vector-effect:non-scaling-stroke}
- :host .sv-director-trace-line,:host .sv-director-trace-glow{stroke:url(#svDirectorTraceInk);stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;opacity:0}
- :host .sv-director-trace-line{stroke-width:1.15}
- :host .sv-director-trace-glow{stroke-width:4;filter:blur(2px);opacity:0}
- :host .sv-director-report[data-state=active] .sv-director-trace-line{opacity:1}
- :host .sv-director-report[data-state=active] .sv-director-trace-glow{opacity:.33}
- :host .sv-director-report[data-state=listening] .sv-director-trace-base{stroke:#e5b968;stroke-opacity:.5}
- :host .sv-director-report[data-state=active] .sv-director-trace-base{stroke-opacity:.3}
+ :host .sv-director-trace-base{stroke:#a5afb8;stroke-opacity:.25;stroke-width:.8;vector-effect:non-scaling-stroke}
+ :host .sv-director-trace-line,:host .sv-director-trace-glow,:host .sv-director-trace-scan,:host .sv-director-trace-listening{stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;opacity:0;fill:none}
+ :host .sv-director-trace-line{stroke:#81dfb5;stroke-width:1.2}
+ :host .sv-director-trace-glow{stroke:#64d5a5;stroke-width:3.2}
+ :host .sv-director-trace-scan,:host .sv-director-trace-listening{stroke-dasharray:20 100;stroke-dashoffset:20;stroke-width:1.8}
+ :host .sv-director-trace-scan{stroke:#c7ffe6}
+ :host .sv-director-trace-listening{stroke:#9aeaff}
+ :host .sv-director-report[data-state=active] .sv-director-trace-line{opacity:.85}
+ :host .sv-director-report[data-state=active] .sv-director-trace-glow{opacity:.13}
+ :host .sv-director-report[data-state=active] .sv-director-trace-scan{opacity:1;animation:svDirectorLightTravel 3.2s linear infinite}
+ :host .sv-director-report[data-state=listening] .sv-director-trace-listening{opacity:.9;animation:svDirectorLightTravel 2.8s linear infinite}
+ :host .sv-director-report[data-state=listening] .sv-director-trace-base{stroke:#8ad0dc;stroke-opacity:.35}
+ :host .sv-director-report[data-state=active] .sv-director-trace-base{stroke-opacity:.15}
+ @keyframes svDirectorLightTravel{from{stroke-dashoffset:20}to{stroke-dashoffset:-100}}
+ @media(prefers-reduced-motion:reduce){
+ :host .sv-director-report[data-state=active] .sv-director-trace-scan{animation:none;opacity:0}
+ :host .sv-director-report[data-state=listening] .sv-director-trace-listening{animation:none;stroke-dasharray:none;opacity:.65}
+ }
  @media(pointer:coarse){:host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-studio-processing .sv-director-report>.sv-director-summary[role=button]{min-height:44px!important}}
  @media(prefers-reduced-motion:reduce){:host .sv-director-lamp{transition:none!important}}
  `;labRoot.append(directorStatusStyle);
