@@ -12290,6 +12290,24 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-column .sv-studio-monitor-strip{grid-template-columns:repeat(3,minmax(0,1fr))!important}
  :host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-column #bands{grid-template-columns:repeat(2,minmax(0,1fr))!important}
  }
+
+ /* V121: shared dock material on the three existing work zones only.
+    No extra nodes, no grid changes, no nested surfaces, no backdrop blur. */
+ @layer svFlatSurfaces {
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment]>.sv-lab-column:not([hidden]){
+  background:var(--sv-shared-player-face,#eef0f2)!important;
+  background-image:var(--sv-shared-player-glint,none)!important;
+  outline:var(--sv-shared-player-edge,1px solid rgba(157,165,175,.38))!important;
+  outline-offset:-1px!important;
+  border-radius:28px!important;
+  box-shadow:var(--sv-shared-player-shadow,inset 0 0 0 .75px rgba(255,255,255,.76),0 2px 5px rgba(30,40,52,.055),0 7px 20px rgba(30,40,52,.105))!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+ :host([data-sv-lab-layout=wide]) .sv-lab-responsive[data-environment]>.sv-lab-column-assistant.sv-unified-showroom:not([hidden]){
+  border-radius:28px!important;
+ }
+ }
+
  `;labRoot.append(signatureFinishStyle);
  const signatureGarageFinish=document.createElement('style');signatureGarageFinish.textContent=`
  .heading{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif!important;letter-spacing:0!important}
