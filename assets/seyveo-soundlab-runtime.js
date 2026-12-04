@@ -326,7 +326,7 @@ $('load').onclick=()=>{if($('profiles').value==='')return;const p=saved[Number($
 $('remove').onclick=()=>{if($('profiles').value==='')return;const i=Number($('profiles').value);if(saved[i]&&confirm('Удалить профиль «'+saved[i].name+'»?')){const name=saved[i].name;saved.splice(i,1);const ok=persist();list();$('profileStatus').textContent=ok?'Удалён профиль: '+name:'Профиль удалён только из текущей сессии.'}};
 $('share').onclick=async()=>{const p=snapshot($('profileName').value),blob=new Blob([JSON.stringify(p,null,2)],{type:'application/json'}),name='seyveo-sound-profile.json';try{const f=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:p.name});$('profileStatus').textContent='Файл профиля передан.';return}}catch(e){if(e.name==='AbortError')return}const link=document.createElement('a'),u=URL.createObjectURL(blob);link.href=u;link.download=name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);$('profileStatus').textContent='Файл профиля подготовлен к скачиванию.'};
 $('import').onclick=()=>$('presetFile').click();$('presetFile').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>100000)throw Error('Файл слишком большой');const p=validate(JSON.parse(await f.text()));restore(p);$('profileName').value=p.name;$('profileStatus').textContent='Импортирован: '+p.name+'. Нажмите «Сохранить», чтобы добавить в коллекцию.'}catch(err){$('profileStatus').textContent='Импорт: '+err.message}finally{e.target.value=''}};list();
-const modeNotes={parametric:'Параметрический EQ: кривая цифровых фильтров и спектр выходного сигнала. Точки управляют частотой и усилением.',spectrum:'Спектр сигнала после обработки · цифровой уровень, не звуковое давление.',wave:'Осциллограмма: отдельные каналы L/R, общая автоматическая шкала амплитуды FS и время в миллисекундах. Изменяется только масштаб отображения, не громкость.',waterfall:'Водопад: история измеренного FFT-спектра за последние 2,4 секунды. Свежий срез спереди, более ранние в глубине. Высота соответствует уровню от −100 до 0 дБ; на паузе история сохраняется.',stereo:'Векторскоп цифрового выхода: вертикаль — синфазная составляющая (L+R)/2, горизонталь — разностная (R−L)/2. Корреляция от −1 до +1 и баланс RMS рассчитаны по реальным отсчётам. Автомасштаб влияет только на рисунок, не на звук.'};
+const modeNotes={parametric:'АЧХ цифровых фильтров (левая шкала, дБ) и FFT выходного сигнала (правая шкала, dBFS). Белые пиковые маркеры показывают максимум FFT. Это не измерение АЧХ салона; для него требуется микрофон. В Signature · 10 большие точки управляют частотой и усилением.',spectrum:'Спектр сигнала после обработки · цифровой уровень, не звуковое давление.',wave:'Осциллограмма: отдельные каналы L/R, общая автоматическая шкала амплитуды FS и время в миллисекундах. Изменяется только масштаб отображения, не громкость.',waterfall:'Водопад: история измеренного FFT-спектра за последние 2,4 секунды. Свежий срез спереди, более ранние в глубине. Высота соответствует уровню от −100 до 0 дБ; на паузе история сохраняется.',stereo:'Векторскоп цифрового выхода: вертикаль — синфазная составляющая (L+R)/2, горизонталь — разностная (R−L)/2. Корреляция от −1 до +1 и баланс RMS рассчитаны по реальным отсчётам. Автомасштаб влияет только на рисунок, не на звук.'};
 labRoot.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;waterRows=[];labRoot.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('modeNote').textContent=modeNotes[mode]});
 function canvas(id){const c=$(id),r=c.getBoundingClientRect(),d=id==='orb'?Math.min(3,Math.max(1,devicePixelRatio||1),Math.max(1,Math.sqrt(8000000/Math.max(1,r.width*r.height)))):Math.min(devicePixelRatio||1,id==='eqPlot'?2:visualBudget>=66?1:2),w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(c.width!==w||c.height!==h){c.width=w;c.height=h}const x=id==='orb'?(window.SEYVEO_SIGNATURE?.qualityContext(c)||c.getContext('2d')):c.getContext('2d');x.setTransform(d,0,0,d,0,0);return{x,w:r.width,h:r.height}}
 function grid(x,w,h,labels=true){x.strokeStyle='rgba(190,216,225,.20)';x.lineWidth=.6;x.fillStyle='#b2c7d0';x.font='10px sans-serif';for(let i=0;i<5;i++){const y=12+i*(h-35)/4;x.beginPath();x.moveTo(32,y);x.lineTo(w-6,y);x.stroke()}for(const f of [20,100,1000,10000,20000]){const xx=32+Math.log(f/20)/Math.log(1000)*(w-40);x.beginPath();x.moveTo(xx,12);x.lineTo(xx,h-23);x.stroke();if(labels){x.textAlign=f===20000?'right':f===20?'left':'center';x.fillText(f>=1000?f/1000+'k':f,xx,h-7)}}x.textAlign='left'}
@@ -3132,7 +3132,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  const matterOrbCanvas=$('orb'),matterMeters=matterPanel.querySelector('.meters');
  let matterCaptionFrame=0,matterCaptionShift=null,matterCaptionSpace=null;
  function syncMatterCaption(){
-  const rect=matterOrbCanvas.getBoundingClientRect(),w=rect.width,h=rect.height;
+  const w=matterOrbCanvas.offsetWidth,h=matterOrbCanvas.offsetHeight;
   if(w<2||h<2||!matterSignature.offsetHeight)return;
   const r=Math.min(w*.44,h*.43)*.95*.80;
   const target=matterOrbCanvas.offsetTop+h*.45+r+6;
@@ -4256,7 +4256,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  function chooseAcoustic(id,open=true){acousticSelected=id;if(open){openGarageAcousticSection('');garageAcousticMenu.hidden=true;syncAcousticButton();renderAcousticQuick()}else if(!acousticQuick.hidden)renderAcousticQuick();syncLiveGaragePoints()}
  function createAcousticGlyph(c){
   const g=document.createElementNS(ns,'g');g.setAttribute('role','button');g.setAttribute('tabindex','0');g.dataset.component=c.id;
-  const radius=c.type==='Сабвуфер'?17:c.type==='Твитер'?11.5:c.type==='Мидбас'?14:13.5;
+  const radius=c.type==='Сабвуфер'?17:c.type==='Твитер'?9.5:c.type==='Мидбас'?14:12.5;
   g.innerHTML=acousticHardware(c)?'<circle class="sv-acoustic-hit" r="24" fill="transparent"/><rect x="-7" y="-5" width="14" height="10" rx="2" fill="#e7eef4" stroke="#69869c"/><path d="M-4 -1H4M-4 2H4" stroke="#69869c" stroke-width="1"/>':'<circle class="sv-acoustic-hit" r="24" fill="transparent"/><circle class="sv-garage-live-wave" r="'+(radius+4)+'" fill="none" stroke="#58b8bd" stroke-width="1.05" opacity=".1"/><circle class="sv-acoustic-dot" r="'+radius+'" fill="#e7f6f7" stroke="#68aeb8" stroke-width="1.15"/><circle r="'+(radius*.42)+'" fill="#4298a5"/>';
   if(!acousticHardware(c)){const ring=document.createElementNS(ns,'circle');ring.setAttribute('class','sv-acoustic-selected-ring');ring.setAttribute('r',String(radius+2.5));ring.setAttribute('fill','none');ring.setAttribute('pointer-events','none');g.append(ring)}
   const callout=document.createElementNS(ns,'g');callout.setAttribute('class','sv-acoustic-callout');callout.innerHTML='<path/><text/><rect/>';g.append(callout);callout.addEventListener('pointerdown',e=>e.stopPropagation());callout.addEventListener('click',e=>{e.stopPropagation();chooseAcoustic(c.id)});
@@ -4972,7 +4972,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
     const call=liveGarageNodes.get(c.id)?.querySelector('.sv-acoustic-callout');if(!call)return;
     const edge=column,room=Math.abs(edge-c.x)-13;if(room<20/m.a)return;
     const yy=Math.max(last+spacing,Math.min(c.y-12/m.d,bottom-(visible.length-1-i)*spacing));last=yy;
-    const y=yy-(visual.get(c.id)?.y??c.y),far=edge-c.x,start=side*(c.type==='Сабвуфер'?19:c.type==='Твитер'?13.5:15.5),bend=side*Math.min(Math.abs(far)*.60,Math.abs(start)+16/m.a);
+    const y=yy-(visual.get(c.id)?.y??c.y),far=edge-c.x,start=side*(c.type==='Сабвуфер'?19:c.type==='Твитер'?11.5:c.type==='Мидбас'?16:14.5),bend=side*Math.min(Math.abs(far)*.60,Math.abs(start)+16/m.a);
     const t=call.querySelector('text'),path=call.querySelector('path'),hit=call.querySelector('rect');call.style.display='';
     path.setAttribute('d','M'+start+' 0 L'+(start+side*5)+' 0 L'+bend+' '+y+' H'+far);
     t.setAttribute('x',far);t.setAttribute('y',y-4/m.d);t.setAttribute('text-anchor',side<0?'start':'end');t.setAttribute('font-size',font);
@@ -7260,7 +7260,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const peakN=Math.min(240,Math.max(32,Math.floor((g.r-g.l)/2.7))),peakBW=(g.r-g.l)/peakN,peakNow=performance.now();
  if(!peqPeakState||peqPeakState.n!==peakN){peqPeakState={n:peakN,t:peakNow,levels:new Float32Array(peakN).fill(-100),until:new Float64Array(peakN)}}
  const peakDt=clamp((peakNow-peqPeakState.t)/1000,0,.25);peqPeakState.t=peakNow;
- const peakInput=studioSignalActive()&&data?.f&&ac&&analyser?data.f:null,peakBinHz=peakInput?ac.sampleRate/analyser.fftSize:1;
+ const peakInput=data?.f&&ac&&analyser?data.f:null,peakBinHz=peakInput?ac.sampleRate/analyser.fftSize:1;
  for(let i=0;i<peakN;i++){let v=-100;if(peakInput?.length){const k=clamp(20*Math.pow(1000,(i+.5)/peakN)/peakBinHz,0,peakInput.length-1),lo=Math.floor(k),hi=Math.min(lo+1,peakInput.length-1),a=Number.isFinite(peakInput[lo])?peakInput[lo]:-100,b=Number.isFinite(peakInput[hi])?peakInput[hi]:-100;v=clamp(a+(b-a)*(k-lo),-100,0)}if(v>=peqPeakState.levels[i]){peqPeakState.levels[i]=v;peqPeakState.until[i]=peakNow+450}else if(peakNow>=peqPeakState.until[i])peqPeakState.levels[i]=Math.max(v,peqPeakState.levels[i]-26*peakDt)}
  if(data?.f&&ac){
  const n=peakN,bw=peakBW,binHz=ac.sampleRate/analyser.fftSize;
@@ -7285,7 +7285,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  peqPaintResponseGlow(x,g);x.restore();
  trace();x.lineJoin='round';x.lineCap='round';x.strokeStyle='rgba(255,255,255,.12)';x.lineWidth=3.5;x.shadowColor='#ffffff';x.shadowBlur=3;x.stroke();x.strokeStyle='#f8fcff';x.lineWidth=1.35;x.shadowBlur=.5;x.stroke();x.restore();
  // Peak hold: measured FFT maxima remain visible even when the peak meets the bar or reaches silence.
- x.save();x.beginPath();x.rect(g.l,g.t,g.r-g.l,g.b-g.t);x.clip();x.fillStyle='#edf5f7';x.globalAlpha=.94;x.beginPath();const peakRadius=Math.min(1.25,peakBW*.38);for(let i=0;i<peakN;i++){const xx=g.l+(i+.5)*peakBW,yy=clamp(g.b-(peqPeakState.levels[i]+100)/100*(g.b-g.t),g.t+peakRadius,g.b-peakRadius);x.moveTo(xx+peakRadius,yy);x.arc(xx,yy,peakRadius,0,Math.PI*2)}x.fill();x.restore();
+ x.save();x.beginPath();x.rect(g.l,g.t,g.r-g.l,g.b-g.t);x.clip();x.fillStyle='#edf5f7';x.globalAlpha=.94;x.beginPath();const peakRadius=Math.min(1.5,peakBW*.44);for(let i=0;i<peakN;i++){const xx=g.l+(i+.5)*peakBW,yy=clamp(g.b-(peqPeakState.levels[i]+100)/100*(g.b-g.t),g.t+peakRadius,g.b-peakRadius);x.moveTo(xx+peakRadius,yy);x.arc(xx,yy,peakRadius,0,Math.PI*2)}x.fill();x.restore();
  // Draw the selected handle last; the summed response is not a handle position.
  for(const i of (studio31Enabled?[]:[...freqs.keys()].filter(i=>i!==selected).concat(selected))){const h=peqHandle(i,g),xx=h.x,yy=h.y,active=i===selected,rr=active?8:5.3;x.save();
  if(active){const halo=x.createRadialGradient(xx,yy,2,xx,yy,19);halo.addColorStop(0,'rgba(255,255,255,.20)');halo.addColorStop(.45,'rgba(255,255,255,.08)');halo.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=halo;x.fillRect(xx-19,yy-19,38,38);
@@ -8724,7 +8724,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   const meta=enabled?'31 полоса · 20 Гц – 20 кГц':'10 полос · общий EQ';if(eqMeta.textContent!==meta)eqMeta.textContent=meta;
   if(!enabled)return;
   const [lo,hi]=syncGroup31();studioPanel.dataset.live=String(intelligenceActive&&!bypass);
-  for(let i=0;i<cells31.length;i++){const c=cells31[i],b=data31(i),cut=peqIsCut(b.type),gain=cut?0:b.gain,txt=(gain>0?'+':'')+gain.toFixed(1),selected=i===chosen31;c.cell.dataset.selected=String(selected);c.select.setAttribute('aria-pressed',String(selected));if(c.out.textContent!==txt)c.out.textContent=txt;if(Math.abs(Number(c.input.value)-gain)>.049)c.input.value=String(gain);c.input.disabled=off||cut;c.input.setAttribute('aria-valuetext',cut?'Фильтр среза':txt+' дБ');const level=((gain+12)/24*100)+'%';if(c.cell.style.getPropertyValue('--studio31-level')!==level)c.cell.style.setProperty('--studio31-level',level);c.select.setAttribute('aria-label',labelHz(studio31Freqs[i])+' · '+txt+' дБ')}
+  for(let i=0;i<cells31.length;i++){const c=cells31[i],b=data31(i),cut=peqIsCut(b.type),gain=cut?0:b.gain,txt=(gain>0?'+':'')+gain.toFixed(1),selected=i===chosen31;c.cell.dataset.selected=String(selected);c.select.setAttribute('aria-pressed',String(selected));if(c.out.textContent!==txt)c.out.textContent=txt;c.select.toggleAttribute('data-neutral',Math.abs(gain)<.05);if(Math.abs(Number(c.input.value)-gain)>.049)c.input.value=String(gain);c.input.disabled=off||cut;c.input.setAttribute('aria-valuetext',cut?'Фильтр среза':txt+' дБ');const level=((gain+12)/24*100)+'%';if(c.cell.style.getPropertyValue('--studio31-level')!==level)c.cell.style.setProperty('--studio31-level',level);c.select.setAttribute('aria-label',labelHz(studio31Freqs[i])+' · '+txt+' дБ')}
   const points=cells31.slice(lo,hi).map((c,i)=>((i+.5)*10)+','+(100-(Number(c.input.value)+12)/24*100).toFixed(2)).join(' ');if(path31.getAttribute('points')!==points)path31.setAttribute('points',points);
  }};
  if(typeof ResizeObserver==='function'){const groupObserver=new ResizeObserver(layout31);groupObserver.observe(surface31)}else window.addEventListener('resize',layout31,{passive:true});
@@ -10099,11 +10099,21 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const touchLeft=document.createElement('div'),touchRight=document.createElement('div');touchLeft.className='sv-touch-side sv-touch-left';touchRight.className='sv-touch-side sv-touch-right';touchActions.append(touchLeft,touchRight);touchLayer.append(touchCenter,touchActions);matterPanel.append(touchLayer);
  let touchOpen=false,touchPage='modes';
  function touchPosition(){
-  if(touchLayer.hidden)return;const a=matterOrbCanvas.getBoundingClientRect(),p=matterPanel.getBoundingClientRect();if(a.width<2||a.height<2)return;
-  const localX=a.left-p.left-matterPanel.clientLeft,localY=a.top-p.top-matterPanel.clientTop;
-  const visibleDiameter=2*Math.min(a.width*.44,a.height*.43)*.95*.80;
-  sayviLight.style.left=(localX+a.width*.5)+'px';sayviLight.style.top=(localY+a.height*.45)+'px';sayviLight.style.setProperty('--sayvi-light-d',visibleDiameter+'px');sayviLight.hidden=labMain.dataset.environment!=='car'||!matterOrbCanvas.hasAttribute('data-signature-painted');
-  touchLayer.style.left=localX+'px';touchLayer.style.top=localY+'px';touchLayer.style.width=a.width+'px';touchLayer.style.height=a.height+'px';const diameter=Math.max(44,Math.min(a.width*.56,a.height*.66)),compact=a.height<225||a.width<340,sideWidth=Math.min(compact?68:82,Math.max(62,a.width*.19));const sideOffset=Math.min(a.width/2-sideWidth/2-3,diameter/2+(compact?25:38));touchLayer.style.setProperty('--touch-diameter',diameter+'px');touchLayer.style.setProperty('--touch-side-width',sideWidth+'px');touchLayer.style.setProperty('--touch-side-offset',sideOffset+'px');touchLayer.style.setProperty('--touch-arc',Math.max(0,Math.min(compact?7:13,sideOffset-diameter/2-20))+'px');touchLayer.classList.toggle('sv-touch-compact',compact);
+  if(touchLayer.hidden)return;
+  const a=matterOrbCanvas.getBoundingClientRect(),p=matterPanel.getBoundingClientRect(),w=matterOrbCanvas.offsetWidth,h=matterOrbCanvas.offsetHeight;
+  if(w<2||h<2||p.width<2||p.height<2)return;
+  const sx=p.width/Math.max(1,matterPanel.offsetWidth),sy=p.height/Math.max(1,matterPanel.offsetHeight);
+  const localX=(a.left-p.left)/sx-matterPanel.clientLeft,localY=(a.top-p.top)/sy-matterPanel.clientTop;
+  const visibleDiameter=2*Math.min(w*.44,h*.43)*.95*.80;
+  sayviLight.style.left=(localX+w*.5)+'px';sayviLight.style.top=(localY+h*.45)+'px';sayviLight.style.setProperty('--sayvi-light-d',visibleDiameter+'px');sayviLight.hidden=labMain.dataset.environment!=='car'||!matterOrbCanvas.hasAttribute('data-signature-painted');
+  touchLayer.style.left=localX+'px';touchLayer.style.top=localY+'px';touchLayer.style.width=w+'px';touchLayer.style.height=h+'px';
+  const compact=h<225||w<340,sideRoom=Math.max(0,(w-visibleDiameter)/2),sideWidth=Math.max(44,Math.min(compact?74:88,sideRoom-8)),outer=w/2-sideWidth/2-3;
+  const sideOffset=Math.min(outer,Math.max(visibleDiameter/2+sideWidth/2+7,visibleDiameter/2+24));
+  touchLayer.style.setProperty('--touch-diameter',Math.max(44,visibleDiameter)+'px');
+  touchLayer.style.setProperty('--touch-side-width',sideWidth+'px');
+  touchLayer.style.setProperty('--touch-side-offset',sideOffset+'px');
+  touchLayer.style.setProperty('--touch-arc',Math.max(0,Math.min(8,sideOffset-visibleDiameter/2-sideWidth/2-4))+'px');
+  touchLayer.classList.toggle('sv-touch-compact',compact);
  }
  function touchSet(open,focus=false){
   const next=!!open&&!touchLayer.hidden;if(next&&!touchOpen){touchPage='modes';renderTouchActions()};touchOpen=next;touchLayer.classList.toggle('sv-touch-open',touchOpen);touchCenter.setAttribute('aria-expanded',String(touchOpen));touchActions.setAttribute('aria-hidden',String(!touchOpen));for(const b of touchActions.querySelectorAll('button'))b.tabIndex=touchOpen?0:-1;touchPresence();if(focus)touchCenter.focus({preventScroll:true});
@@ -10167,11 +10177,11 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-touch-action:active .sv-touch-icon{transform:scale(.94);box-shadow:inset 0 2px 6px #0006}
  :host .sv-touch-action:focus-visible{outline:2px solid #a6e8ed!important;outline-offset:2px;border-radius:8px}
  :host .sv-touch-icon svg{width:18px!important;height:18px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.45!important}
- :host .sv-sayvi-touch .sv-touch-action>.sv-touch-label{font:400 10px/1.15 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;color:rgba(220,239,241,.88)!important;white-space:nowrap;letter-spacing:0!important}
- :host .sv-touch-compact .sv-touch-side{gap:2px;top:47%}
+ :host .sv-sayvi-touch .sv-touch-action>.sv-touch-label{font:500 11px/1.15 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;color:#e3eff0!important;white-space:normal;text-align:center;letter-spacing:0!important}
+ :host .sv-touch-compact .sv-touch-side{gap:2px;top:45%}
  :host .sv-touch-compact .sv-touch-action{gap:1px}
  :host .sv-touch-compact .sv-touch-icon{width:34px;height:34px}
- :host .sv-sayvi-touch.sv-touch-compact .sv-touch-action>.sv-touch-label{font-size:9px!important}
+ :host .sv-sayvi-touch.sv-touch-compact .sv-touch-action>.sv-touch-label{font-size:10px!important}
  :host .sv-lab-matter-first>.sv-showroom-presence.sv-touch-hint{animation:svSayviHint 24s ease-in-out infinite!important}
  :host .sv-lab-matter-first>.sv-showroom-presence:is(.sv-touch-hint,.sv-touch-question)::before{display:none!important}
  :host .sv-lab-matter-first>.sv-showroom-presence.sv-touch-question{animation:none!important;opacity:1!important;font-weight:400!important}
@@ -10898,6 +10908,18 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   -webkit-mask-image:radial-gradient(circle closest-side,transparent 0 79%,rgba(0,0,0,.4) 80%,#000 81%,#000 85%,rgba(0,0,0,.4) 86%,transparent 87%)!important;mask-image:radial-gradient(circle closest-side,transparent 0 79%,rgba(0,0,0,.4) 80%,#000 81%,#000 85%,rgba(0,0,0,.4) 86%,transparent 87%)!important;
  }
  :host .sv-peq-active .sv-peq-light-ring{shape-rendering:geometricPrecision}
+
+ /* Console legibility: retain geometry, signal colours and machined metal controls. */
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-studio31-grid>button[data-neutral]:not([aria-pressed=true])>output{color:#9eafb4!important;font-weight:400!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-studio31-grid>button[aria-pressed=true]{border-color:#b9d1d1!important;color:#f1f8f8!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-studio31-grid>button[aria-pressed=true]>output{color:#edf6f6!important;font-weight:650!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-peq-direct-layout .sv-peq-field>output{font-variant-numeric:tabular-nums!important;font-weight:650!important}
+ :host([data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive .sv-lab-column #svLabSettings-profiles .sv-source-passport-cell>output{font-weight:650!important;font-variant-numeric:tabular-nums!important}
+ :host([data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive .sv-lab-column #svLabSettings-profiles .sv-source-passport-cell[data-field=integrity]>output{font-weight:500!important}
+ :host([data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive .sv-lab-column .sv-collection-card>strong{font-weight:650!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-director-metrics output{color:#eef5f5!important;font-variant-numeric:tabular-nums!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-pro-comp-fields>.sv-pro-comp-meter>span{color:#d2e0e1!important}
+ :host .sv-touch-side{z-index:2}
  `;labRoot.append(signatureFinishStyle);
  const signatureGarageFinish=document.createElement('style');signatureGarageFinish.textContent=`
  .heading{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif!important;letter-spacing:0!important}
@@ -10913,7 +10935,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  .sv-garage-live-overlay .sv-acoustic-dot{fill:#e2ebec!important;stroke:#9eb4bb!important;stroke-width:1.45!important;filter:none!important}
  .sv-garage-live-overlay .sv-acoustic-dot+circle{fill:#6f9097!important}
  .sv-garage-live-overlay .sv-garage-live-wave{stroke:#a4bfc2!important}
- .sv-garage-live-overlay .sv-acoustic-callout>path{stroke:rgba(184,202,206,.65)!important}
+ .sv-garage-live-overlay .sv-acoustic-callout>path{stroke:rgba(184,202,206,.48)!important;stroke-width:.8!important}
  .sv-garage-live-overlay .sv-acoustic-callout>text{fill:#e2ebec!important;stroke:#182027!important}
  .sv-garage-live-overlay>g:is([aria-pressed=true],:focus-visible) .sv-acoustic-selected-ring{stroke:#d9eceb!important;stroke-width:2!important}
  .sv-garage-live-overlay>g[aria-pressed=true] .sv-acoustic-dot{fill:#f1f7f6!important;stroke:#c0e0df!important}
@@ -10943,7 +10965,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
     const next=Math.max(.5,Math.floor(consoleFit*ratio*.99*1000)/1000);if(next>=consoleFit)break;consoleFit=next;size();
    }
    for(const col of [assistantColumn,monitorColumn,controlColumn])col.scrollTop=0;labScroll.scrollTop=0;
-   visibleLast=-Infinity;
+   touchPosition();visibleLast=-Infinity;
   });
  }
  window.addEventListener('resize',queueConsoleFit,{passive:true});window.visualViewport?.addEventListener('resize',queueConsoleFit,{passive:true});
