@@ -12848,6 +12848,23 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-monitor-strip>button:nth-child(7):not([hidden]){grid-column:1/-1!important;}
  :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-monitor-strip>button[hidden]{display:none!important;}
  }
+
+ /* V183: flat compact monitor controls, approved glass for director actions only. */
+ @layer svApprovedGlass {
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-monitor-strip:not([hidden]){background:transparent!important;background-image:none!important;box-shadow:none!important;border:0!important;outline:none!important;grid-template-columns:repeat(12,minmax(0,1fr))!important;padding:4px 0!important;gap:3px!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-monitor-strip>button:not([hidden]){grid-column:span 3!important;flex-direction:column!important;gap:3px!important;min-height:44px!important;height:auto!important;border-radius:12px!important;font-size:12px!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-monitor-strip>button:nth-child(n+5):not([hidden]){grid-column:span 4!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-monitor-strip>button:nth-child(7):not([hidden]){grid-column:span 4!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-monitor-strip>button>svg{width:18px!important;height:18px!important;flex:0 0 18px!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-monitor-strip>button[aria-pressed=false]:not(:disabled){background:transparent!important;box-shadow:none!important;border-color:transparent!important;outline:none!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-monitor-strip>button[aria-pressed=false]:not(:disabled):active{background:rgba(95,124,134,.10)!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-monitor-strip>button:focus-visible{outline:2px solid #22858b!important;outline-offset:-2px!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-compact-director-actions{gap:8px!important;margin:6px 0 8px!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-compact-director-actions>button:not(:disabled){background:var(--sv-player-dock-face,rgba(182,187,193,.16))!important;background-image:var(--sv-player-dock-glint,none)!important;border:var(--sv-player-dock-edge,1px solid rgba(157,165,175,.38))!important;box-shadow:var(--sv-player-dock-shadow,0 2px 5px rgba(30,40,52,.055))!important;color:#25323d!important;font-weight:550!important;min-height:44px!important;font-size:clamp(12px,3.4vw,14px)!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-compact-director-actions>button:is([aria-pressed=true],:active):not(:disabled){background:linear-gradient(180deg,#dce3e7,#f0f3f5 76%,#fff)!important;box-shadow:inset 0 2px 4px rgba(58,75,89,.23),inset 0 -2px 3px #fff!important;color:#10676e!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-compact-director-actions>button:disabled{background:rgba(110,125,140,.035)!important;border:0!important;box-shadow:none!important;color:#68747c!important;opacity:.65!important;font-size:clamp(12px,3.4vw,14px)!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-compact-director-actions>button:focus-visible{outline:2px solid #22858b!important;outline-offset:2px!important;}
+ }
  `;labRoot.append(signatureFinishStyle);
  const signatureGarageFinish=document.createElement('style');signatureGarageFinish.textContent=`
  .heading{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif!important;letter-spacing:0!important}
