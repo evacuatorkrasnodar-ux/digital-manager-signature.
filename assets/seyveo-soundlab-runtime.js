@@ -9322,7 +9322,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  }
 }
 `;labRoot.append(singleRowDockStyle);
- const showroomPolishStyle=document.createElement('style');showroomPolishStyle.id='svShowroomPolishV16';showroomPolishStyle.textContent=`
+ const showroomPolishStyle=document.createElement('style');showroomPolishStyle.id='svShowroomPolishV17';showroomPolishStyle.textContent=`
 /* Refine only the combined car card. Preserve the global atmosphere, all controls and rendering assets. */
 :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-lab-column-assistant.sv-unified-showroom>.sv-signature-glass-panel.sv-lab-matter-first{
  display:flex!important;flex-direction:column!important;justify-content:flex-start!important;gap:0!important;
@@ -9352,25 +9352,11 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-first .sv-lab-matter-signature{line-height:26px!important;background-size:100% 26px}
 }
 
-:host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-first .meters{
- margin:0 auto!important;padding-top:clamp(5px,.8vw,10px)!important;gap:clamp(6px,1vw,16px)!important;width:100%!important
-}
-:host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-first .meter{
- padding:3px 4px 0!important;min-width:0!important
-}
-:host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-first .meter canvas{
- width:100%!important;height:auto!important;aspect-ratio:2.05;max-height:144px!important;min-height:48px!important
-}
-:host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-first .meter-label{
- font-size:clamp(10px,1vw,14px)!important;max-width:none!important;margin:0!important
-}
+:host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-first .meters{display:none!important}
 @media(min-width:1180px){
  :host([data-sv-lab-layout=wide][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-first #orb{
   height:clamp(145px,calc(var(--sv-lab-work-height,680px)*.34),320px)!important;margin:0!important
  }
-}
-@media(max-width:759px){
- :host([data-sv-lab-layout=phone][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-first .meter canvas{max-height:84px!important}
 }
 
 /* A restrained inner edge; no new card or global background. */
@@ -9378,7 +9364,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  border-color:color-mix(in srgb,var(--sv-signature-glass-edge) 80%,#60d7e8 20%)!important;
 }
 :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom>#svGarageRebuild{
- margin-top:-8px!important;
+ margin-top:0!important;
 }
 `;labRoot.append(showroomPolishStyle);
  // Audio events also work when the studio window is closed; no extra analyser or animation.
