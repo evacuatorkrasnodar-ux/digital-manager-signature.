@@ -6636,13 +6636,16 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  .ng-showroom-floor{position:absolute;grid-area:1/1/2/2;left:-4%;right:-4%;bottom:3%;height:48%;z-index:0;pointer-events:none;
  background:radial-gradient(ellipse 34% 12% at 48% 39%,rgba(0,5,9,.64),transparent 100%),radial-gradient(ellipse 42% 23% at 50% 32%,rgba(0,6,12,.55),transparent 100%),radial-gradient(ellipse 37% 22% at 66% 45%,rgba(40,205,235,.43),transparent 100%),radial-gradient(ellipse 33% 19% at 29% 42%,rgba(36,179,210,.29),transparent 100%),radial-gradient(ellipse 46% 41% at 50% 49%,rgba(12,104,132,.18),transparent 100%);
  border-radius:0;opacity:1}
- :host(:not([data-showroom-mode=live])) .ng-scene{--ng-top-pad:10px;gap:3px}
- :host(:not([data-showroom-mode=live])) .ng-scene .stage{height:min(var(--sv-fluid-car,260px),clamp(150px,72cqi,320px));min-height:145px}
+ /* Fixed showroom geometry in both modes. Keep the approved 3D stage dimensions. */
+ :host .ng-scene{--ng-top-pad:10px;gap:3px}
+ :host .ng-scene .stage{height:min(var(--sv-fluid-car,260px),clamp(150px,72cqi,320px));min-height:145px}
  :host .ng-scene .viewport{z-index:1}
  :host .ng-scene .stage{z-index:2}
  :host .ng-scene .controls{z-index:3}
  :host .ng-scene .sv-garage-live-overlay{z-index:3}
- :host([data-showroom-mode=live]) .ng-showroom-floor{display:none}
+ .ng-showroom-floor{transition:opacity .45s ease}
+ :host([data-showroom-mode=live]) .ng-showroom-floor{opacity:0}
+ @media(prefers-reduced-motion:reduce){.ng-showroom-floor{transition:none}}
  `;newGarageRoot.append(showroomStyle);
  const showroomFrameStyle=document.createElement('style');showroomFrameStyle.textContent=`
  :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-lab-column-assistant.sv-unified-showroom{
@@ -6654,7 +6657,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   border:0!important;border-radius:0!important;background:transparent!important;background-image:none!important;box-shadow:none!important;flex:0 0 auto!important
  }
  :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-lab-column-assistant.sv-unified-showroom>#svGarageRebuild{margin:0!important;padding:0!important}
- :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-lab-column-assistant.sv-unified-showroom>#svGarageRebuild:not([data-showroom-mode=live]){margin-top:calc(-1 * clamp(12px,2.4vw,36px))!important}
+ :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-lab-column-assistant.sv-unified-showroom>#svGarageRebuild{margin-top:calc(-1 * clamp(12px,2.4vw,36px))!important}
  `;labRoot.append(showroomFrameStyle);
  function syncShowroomFrame(){const active=!newGarage.hidden;assistantColumn.classList.toggle('sv-unified-showroom',active);newGarage.classList.toggle('sv-showroom-single-help',active);queueMatterCaption()}
  new MutationObserver(syncShowroomFrame).observe(newGarage,{attributes:true,attributeFilter:['hidden']});syncShowroomFrame();
@@ -8892,7 +8895,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  /* Keep the transient model title inside the car area, clear of the Sayvi waveform. */
  :host(.sv-showroom-single-help) .heading{top:clamp(48px,10cqi,80px);justify-content:center}
  :host(.sv-showroom-single-help) .heading>.name{flex:0 1 auto;padding:0 8px;text-align:center;max-width:100%;font-size:clamp(12px,2.1cqi,16px);font-weight:500;letter-spacing:0}
- :host(.sv-showroom-single-help[data-showroom-mode=live]) .heading{top:clamp(30px,6cqi,48px)}
+
  
  @container(max-width:420px){.heading>.name{font-size:15px}}
  `;newGarageRoot.append(ngHeaderStyle);
@@ -9338,7 +9341,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  }
 }
 `;labRoot.append(singleRowDockStyle);
- const showroomPolishStyle=document.createElement('style');showroomPolishStyle.id='svShowroomPolishV20';showroomPolishStyle.textContent=`
+ const showroomPolishStyle=document.createElement('style');showroomPolishStyle.id='svShowroomPolishV22';showroomPolishStyle.textContent=`
 /* Refine only the combined car card. Preserve the global atmosphere, all controls and rendering assets. */
 :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-lab-column-assistant.sv-unified-showroom>.sv-signature-glass-panel.sv-lab-matter-first{
  display:flex!important;flex-direction:column!important;justify-content:flex-start!important;gap:0!important;
