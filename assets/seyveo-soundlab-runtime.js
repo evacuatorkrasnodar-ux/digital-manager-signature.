@@ -12307,7 +12307,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-column :is(.sv-console-title,.section-title,.sv-pro-comp-header>strong){font-size:17px!important;color:#1c2730!important;font-weight:650!important}
  :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-column :is(.sv-peq-field>span:first-child,.sv-peq-limits,.sv-peq-note,.sv-source-passport-cell>small,.sv-collection-card>small,.sv-lab-acoustic-auto small){font-size:12px!important;color:#4b5a65!important}
  :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-column :is(.sv-peq-bands,.sv-peq-types,.sv-peq-direct-filters,.sv-spatial-segments,.sv-studio31-selector,.sv-studio31-groups,.sv-studio-monitor-strip,.sv-profile-presets) button{min-height:44px!important;height:auto!important;max-height:none!important}
- :host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-column :is(.sv-peq-bands,.sv-studio-monitor-strip){display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:4px!important}
+ :host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-column :is(.sv-peq-bands,.sv-studio-monitor-strip):not([hidden]){display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:4px!important}
  :host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-column .sv-studio-monitor-strip{grid-template-columns:repeat(3,minmax(0,1fr))!important}
  :host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-column #bands{grid-template-columns:repeat(2,minmax(0,1fr))!important}
  }
