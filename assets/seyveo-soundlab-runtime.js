@@ -3064,6 +3064,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  matterPanel.classList.add('sv-lab-matter-first');
  const matterSignature=document.createElement('p');matterSignature.className='sv-lab-matter-signature';matterSignature.textContent='The Intelligence of Sound.';
  $('orb').after(matterSignature);
+ const showroomPresence=document.createElement('div');showroomPresence.className='sv-showroom-presence';showroomPresence.textContent='Сэйви на связи';$('orb').before(showroomPresence);
  // Keep the caption in normal flow (preserves the card height), but anchor its visual
  // position to the actual sphere bottom. Recompute only on layout changes, not audio frames.
  const matterOrbCanvas=$('orb'),matterMeters=matterPanel.querySelector('.meters');
@@ -9321,19 +9322,36 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  }
 }
 `;labRoot.append(singleRowDockStyle);
- const showroomPolishStyle=document.createElement('style');showroomPolishStyle.id='svShowroomPolishV15';showroomPolishStyle.textContent=`
+ const showroomPolishStyle=document.createElement('style');showroomPolishStyle.id='svShowroomPolishV16';showroomPolishStyle.textContent=`
 /* Refine only the combined car card. Preserve the global atmosphere, all controls and rendering assets. */
 :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-lab-column-assistant.sv-unified-showroom>.sv-signature-glass-panel.sv-lab-matter-first{
  display:flex!important;flex-direction:column!important;justify-content:flex-start!important;gap:0!important;
  height:auto!important;min-height:0!important;max-height:none!important;padding-bottom:0!important
 }
 :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-first .sv-lab-matter-signature{
- font-style:normal!important;margin:calc(var(--sv-showroom-caption-flow,-12px) + 10px) 0 0!important;transform:none!important;letter-spacing:0!important;color:var(--ink)!important;
+ font-style:normal!important;margin:calc(var(--sv-showroom-caption-flow,-12px) + 3px) 0 0!important;transform:none!important;letter-spacing:0!important;color:var(--ink)!important;
 }
-:host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-signature::before{
- content:'Сэйви';display:block;font-size:clamp(16px,1.65vw,26px);font-weight:550;line-height:1.35;color:var(--ink);margin-bottom:3px;
- background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%2040%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22a%22%3E%3Cstop%20stop-color%3D%22%2320c9e8%22%20stop-opacity%3D%220%22%2F%3E%3Cstop%20offset%3D%22.46%22%20stop-color%3D%22%2336dcff%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2320c9e8%22%20stop-opacity%3D%220%22%2F%3E%3C%2FlinearGradient%3E%3Cg%20id%3D%22w%22%20fill%3D%22none%22%20stroke%3D%22url(%23a)%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2020H32l4-1%203%202%203-4%203%206%203-3%203-2%203%204%203-11%203%2019%203-25%203%2030%203-19%203%206%203-3%203%201%203-7%203%2013%203-22%203%2029%203-19%203%206%203-2%203%202%203-5%203%206%203-3h10%22%2F%3E%3C%2Fg%3E%3C%2Fdefs%3E%3Cuse%20href%3D%22%23w%22%20stroke-width%3D%228%22%20opacity%3D%22.10%22%2F%3E%3Cuse%20href%3D%22%23w%22%20stroke-width%3D%224%22%20opacity%3D%22.22%22%2F%3E%3Cuse%20href%3D%22%23w%22%20stroke-width%3D%221.15%22%20opacity%3D%22.95%22%2F%3E%3Cg%20transform%3D%22translate(320%200)%20scale(-1%201)%22%3E%3Cuse%20href%3D%22%23w%22%20stroke-width%3D%228%22%20opacity%3D%22.10%22%2F%3E%3Cuse%20href%3D%22%23w%22%20stroke-width%3D%224%22%20opacity%3D%22.22%22%2F%3E%3Cuse%20href%3D%22%23w%22%20stroke-width%3D%221.15%22%20opacity%3D%22.95%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") center / 100% 32px no-repeat
+
+:host .sv-showroom-presence{display:none}
+:host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-first .sv-showroom-presence{
+ display:flex;align-items:center;justify-content:center;gap:6px;position:relative;z-index:2;
+ height:20px;min-height:20px;margin:0 0 -18px;pointer-events:none;
+ font:500 clamp(10px,1vw,13px)/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+ letter-spacing:.015em;color:var(--ink);white-space:nowrap
 }
+:host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-first .sv-showroom-presence::before{
+ content:'';width:6px;height:6px;flex:none;border-radius:50%;background:#75dba3;
+ box-shadow:0 0 7px rgba(100,220,157,.35)
+}
+:host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-first .sv-lab-matter-signature{
+ font-size:clamp(10px,1.05vw,13px)!important;line-height:30px!important;
+ background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%2040%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22a%22%3E%3Cstop%20stop-color%3D%22%2320c9e8%22%20stop-opacity%3D%220%22%2F%3E%3Cstop%20offset%3D%22.46%22%20stop-color%3D%22%2336dcff%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2320c9e8%22%20stop-opacity%3D%220%22%2F%3E%3C%2FlinearGradient%3E%3Cg%20id%3D%22w%22%20fill%3D%22none%22%20stroke%3D%22url(%23a)%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2020H32l4-1%203%202%203-4%203%206%203-3%203-2%203%204%203-11%203%2019%203-25%203%2030%203-19%203%206%203-3%203%201%203-7%203%2013%203-22%203%2029%203-19%203%206%203-2%203%202%203-5%203%206%203-3h10%22%2F%3E%3C%2Fg%3E%3C%2Fdefs%3E%3Cg%20transform%3D%22scale(.72%201)%22%3E%3Cuse%20href%3D%22%23w%22%20stroke-width%3D%228%22%20opacity%3D%22.10%22%2F%3E%3Cuse%20href%3D%22%23w%22%20stroke-width%3D%224%22%20opacity%3D%22.22%22%2F%3E%3Cuse%20href%3D%22%23w%22%20stroke-width%3D%221.15%22%20opacity%3D%22.95%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(320%200)%20scale(-.72%201)%22%3E%3Cuse%20href%3D%22%23w%22%20stroke-width%3D%228%22%20opacity%3D%22.10%22%2F%3E%3Cuse%20href%3D%22%23w%22%20stroke-width%3D%224%22%20opacity%3D%22.22%22%2F%3E%3Cuse%20href%3D%22%23w%22%20stroke-width%3D%221.15%22%20opacity%3D%22.95%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") center / 100% 30px no-repeat;
+}
+@media(max-width:759px){
+ :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-first .sv-showroom-presence{height:17px;min-height:17px;margin-bottom:-10px}
+ :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-first .sv-lab-matter-signature{line-height:26px!important;background-size:100% 26px}
+}
+
 :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-first .meters{
  margin:0 auto!important;padding-top:clamp(5px,.8vw,10px)!important;gap:clamp(6px,1vw,16px)!important;width:100%!important
 }
