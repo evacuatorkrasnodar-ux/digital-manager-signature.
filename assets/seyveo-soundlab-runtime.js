@@ -11301,7 +11301,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   const localX=(a.left-p.left)/sx-matterPanel.clientLeft,localY=(a.top-p.top)/sy-matterPanel.clientTop;
   const visibleDiameter=2*Math.min(w*.44,h*.43)*.95*.80;
   sayviLight.style.left=(localX+w*.5)+'px';sayviLight.style.top=(localY+h*.45)+'px';sayviLight.style.setProperty('--sayvi-light-d',visibleDiameter+'px');sayviLight.hidden=labMain.dataset.environment!=='car'||!matterOrbCanvas.hasAttribute('data-signature-painted');
-  touchLayer.style.setProperty('--touch-center-y',labMain.dataset.environment==='car'?'41%':'45%');
+  touchLayer.style.setProperty('--touch-center-y',labMain.dataset.environment==='car'?'38%':'45%');
   touchLayer.style.left=localX+'px';touchLayer.style.top=localY+'px';touchLayer.style.width=w+'px';touchLayer.style.height=h+'px';
   const compact=h<225||w<340,sideRoom=Math.max(0,(w-visibleDiameter)/2),sideWidth=Math.max(44,Math.min(compact?74:88,sideRoom-8)),outer=w/2-sideWidth/2-3;
   const sideOffset=Math.min(outer,Math.max(visibleDiameter/2+sideWidth/2+7,visibleDiameter/2+24));
