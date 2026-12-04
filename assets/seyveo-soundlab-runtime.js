@@ -7193,7 +7193,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  if(key===peqOpticalKey)return peqOpticalField;
  peqOpticalField.width=ww;peqOpticalField.height=hh;
  const c=peqOpticalField.getContext('2d');const hue=c.createLinearGradient(0,0,ww,0);
- hue.addColorStop(0,'#8798a1');hue.addColorStop(.24,'#a5b6bf');hue.addColorStop(.50,'#c3cdd2');hue.addColorStop(.72,'#b9c5cc');hue.addColorStop(1,'#a5b6bf');
+ hue.addColorStop(0,'#82939c');hue.addColorStop(.24,'#a0afb6');hue.addColorStop(.50,'#b9c5cb');hue.addColorStop(.72,'#adbcc3');hue.addColorStop(1,'#9babb3');
  c.fillStyle=hue;c.fillRect(0,0,ww,hh);
  const fade=c.createLinearGradient(0,0,0,hh);fade.addColorStop(0,'rgba(255,255,255,.62)');fade.addColorStop(.38,'rgba(255,255,255,.75)');fade.addColorStop(.78,'rgba(255,255,255,.88)');fade.addColorStop(1,'rgba(255,255,255,1)');
  c.globalCompositeOperation='destination-in';c.fillStyle=fade;c.fillRect(0,0,ww,hh);c.globalCompositeOperation='source-over';peqOpticalKey=key;return peqOpticalField;
@@ -7259,7 +7259,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  if(data?.f&&ac){
  const n=Math.min(240,Math.max(32,Math.floor((g.r-g.l)/2.7))),bw=(g.r-g.l)/n,binHz=ac.sampleRate/analyser.fftSize;
  // Only measured FFT values determine height; the two-pass light treatment does not change the dBFS scale.
- const grad=x.createLinearGradient(g.l,0,g.r,0);grad.addColorStop(0,'#8798a1');grad.addColorStop(.24,'#a5b6bf');grad.addColorStop(.50,'#c3cdd2');grad.addColorStop(.72,'#b9c5cc');grad.addColorStop(1,'#a5b6bf');
+ const grad=x.createLinearGradient(g.l,0,g.r,0);grad.addColorStop(0,'#82939c');grad.addColorStop(.24,'#a0afb6');grad.addColorStop(.50,'#b9c5cb');grad.addColorStop(.72,'#adbcc3');grad.addColorStop(1,'#9babb3');
  const bars=[];
  for(let i=0;i<n;i++){const hz=20*Math.pow(1000,(i+.5)/n),k=clamp(hz/binHz,0,data.f.length-1),lo=Math.floor(k),hi=Math.min(lo+1,data.f.length-1),t=k-lo,v0=Number.isFinite(data.f[lo])?data.f[lo]:-100,v1=Number.isFinite(data.f[hi])?data.f[hi]:-100,v=v0+(v1-v0)*t,bh=clamp((v+100)/100,0,1)*(g.b-g.t);if(bh>1)bars.push([g.l+(i+.5)*bw,bh])}
  const envNow=performance.now();if(envNow-peqEnvLast>=100){const sum=[0,0,0];for(const [xx,bh] of bars){const k=Math.min(2,Math.max(0,Math.floor(3*(xx-g.l)/(g.r-g.l))));sum[k]+=bh/Math.max(1,g.b-g.t)}paintEnvLight(sum.map(v=>clamp(v*3/n,0,1)),envNow)}
@@ -7277,14 +7277,14 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  trace();x.lineTo(g.r,g.b);x.lineTo(g.l,g.b);x.closePath();x.save();x.clip();
  // V106 · a continuous light field clipped to the measured response, without stepped contours.
  peqPaintResponseGlow(x,g);x.restore();
- trace();x.lineJoin='round';x.lineCap='round';x.strokeStyle='rgba(195,178,143,.13)';x.lineWidth=3.5;x.shadowColor='#c3b28f';x.shadowBlur=3;x.stroke();x.strokeStyle='#e2d6ba';x.lineWidth=1.65;x.shadowBlur=1;x.stroke();x.restore();
+ trace();x.lineJoin='round';x.lineCap='round';x.strokeStyle='rgba(195,178,143,.13)';x.lineWidth=3.5;x.shadowColor='#c3b28f';x.shadowBlur=3;x.stroke();x.strokeStyle='#d5c7aa';x.lineWidth=1.35;x.shadowBlur=.5;x.stroke();x.restore();
  // Draw the selected handle last; the summed response is not a handle position.
  for(const i of (studio31Enabled?[]:[...freqs.keys()].filter(i=>i!==selected).concat(selected))){const h=peqHandle(i,g),xx=h.x,yy=h.y,active=i===selected,rr=active?8:5.3;x.save();
  if(active){const halo=x.createRadialGradient(xx,yy,2,xx,yy,19);halo.addColorStop(0,'rgba(226,214,186,.20)');halo.addColorStop(.45,'rgba(195,178,143,.08)');halo.addColorStop(1,'rgba(195,178,143,0)');x.fillStyle=halo;x.fillRect(xx-19,yy-19,38,38);
  if(yy<g.b){const beam=x.createLinearGradient(0,yy,0,g.b);beam.addColorStop(0,'rgba(226,214,186,.45)');beam.addColorStop(.24,'rgba(195,178,143,.20)');beam.addColorStop(1,'rgba(195,178,143,0)');x.save();x.beginPath();x.rect(g.l,g.t,g.r-g.l,g.b-g.t);x.clip();x.fillStyle=beam;x.globalAlpha=.24;x.fillRect(xx-3,yy,6,g.b-yy);x.globalAlpha=.65;x.fillRect(xx-.6,yy,1.2,g.b-yy);x.restore()}
  for(const [rad,alpha] of [[11,.40],[16,.14]]){x.beginPath();x.arc(xx,yy,rad,0,Math.PI*2);x.strokeStyle='rgba(195,178,143,'+alpha+')';x.lineWidth=.8;x.stroke()}}
  if(!active){const soft=x.createRadialGradient(xx,yy,2,xx,yy,9);soft.addColorStop(0,'rgba(195,210,217,.12)');soft.addColorStop(1,'rgba(195,210,217,0)');x.fillStyle=soft;x.fillRect(xx-9,yy-9,18,18)}
- const bead=x.createRadialGradient(xx-rr*.22,yy-rr*.48,.15,xx,yy,rr);bead.addColorStop(0,'#eef2f3');bead.addColorStop(.21,'#d7e1e5');bead.addColorStop(.47,active?'#d2c19e':'#a5b6bf');bead.addColorStop(.78,'#71818b');bead.addColorStop(.94,'#8e9da5');bead.addColorStop(1,'#d7e1e5');x.beginPath();x.arc(xx,yy,rr,0,Math.PI*2);x.fillStyle=bead;x.fill();x.strokeStyle=active?'#f2e9d8':'#c8d4da';x.lineWidth=1;x.stroke();x.beginPath();x.ellipse(xx,yy-rr*.48,rr*.53,rr*.22,0,0,Math.PI*2);x.fillStyle='rgba(240,253,255,.30)';x.fill();x.restore()}
+ const bead=x.createConicGradient?x.createConicGradient(-Math.PI*.65,xx,yy):x.createLinearGradient(xx-rr,yy-rr,xx+rr,yy+rr);bead.addColorStop(0,'#dce5e9');bead.addColorStop(.23,'#617984');bead.addColorStop(.42,'#b8c8cf');bead.addColorStop(.52,'#e0e8ec');bead.addColorStop(.74,'#60747e');bead.addColorStop(1,'#dce5e9');x.beginPath();x.arc(xx,yy,rr,0,Math.PI*2);x.fillStyle=bead;x.fill();x.strokeStyle=active?'#d5c7aa':'#a8bac2';x.lineWidth=.85;x.stroke();x.beginPath();x.ellipse(xx,yy-rr*.48,rr*.53,rr*.22,0,0,Math.PI*2);x.fillStyle='rgba(240,253,255,.30)';x.fill();x.restore()}
  if(response.some(v=>Math.abs(v)>12)){x.fillStyle='#e6c6a3';x.textAlign='left';x.fillText('АЧХ за пределами ±12 dB',g.l+3,g.t+10)}
  }
  function point(e){const r=plot.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top,g:bounds(r.width,r.height)}}
@@ -9065,9 +9065,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-pro-compressor[data-owner=director] .sv-pro-comp-fields>label{border-color:rgba(125,215,230,.26)}
  :host .sv-pro-comp-header>.sv-lab-help-trigger{width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important}
  :host .sv-pro-comp-meter{display:grid;grid-template-columns:1fr auto;align-content:center;align-items:center;gap:6px;min-width:0;grid-column:1/-1;font-size:11px;font-variant-numeric:tabular-nums}
- :host .sv-pro-comp-meter>output{color:#a7e5ef;white-space:nowrap;min-width:5em;text-align:right}
+ :host .sv-pro-comp-meter>output{color:#d5e0e4;white-space:nowrap;min-width:5em;text-align:right}
  :host .sv-pro-comp-meter-track{grid-column:1/-1;position:relative;height:12px;overflow:hidden;border-radius:4px;background:repeating-linear-gradient(90deg,rgba(150,185,198,.16) 0,rgba(150,185,198,.16) 6%,transparent 6%,transparent 8.3333%)}
- :host .sv-pro-comp-meter-track>span{display:block;position:absolute;inset:0 auto 0 0;width:0;height:100%;border-radius:3px;background:linear-gradient(90deg,#9ceaf0,#3ca9c1);transition:width .24s linear}
+ :host .sv-pro-comp-meter-track>span{display:block;position:absolute;inset:0 auto 0 0;width:0;height:100%;border-radius:3px;background:linear-gradient(90deg,#8798a1,#c4d0d5);transition:width .24s linear}
  :host .sv-pro-comp-meter-track::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0,transparent 6%,rgba(12,27,34,.88) 6%,rgba(12,27,34,.88) 8.3333%)}
  :host .sv-pro-comp-fields>label>output{white-space:nowrap;font-variant-numeric:tabular-nums}
  :host .sv-pro-comp-fields>label>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -10610,7 +10610,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host{
   --sv-finish-edge:rgba(207,232,238,.125);--sv-finish-tile-edge:rgba(207,232,238,.055);
   --sv-finish-tile:linear-gradient(155deg,rgba(210,225,230,.035),rgba(9,24,29,.075));
-  --sv-finish-text:#edf5f7;--sv-finish-secondary:#b5c8ce;--sv-finish-accent:#a6e3ec;
+  --sv-finish-text:#edf5f7;--sv-finish-secondary:#c0cdd2;--sv-finish-accent:#a4c6cf;
   --sv-finish-panel:linear-gradient(155deg,rgba(201,226,234,.035),rgba(7,20,25,.10));
   --sv-finish-font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
   --sv-signature-glass-edge:var(--sv-finish-edge);--sv-signature-tile-edge:var(--sv-finish-tile-edge);
@@ -10755,11 +10755,11 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  /* One polished metal material for all Sound Lab switches and Studio fader handles.
     Preserve original geometry, checked/disabled semantics and translation distances. */
  :host{
-  --sv-metal-runner-face:radial-gradient(circle at 50% 50%,rgba(245,253,255,.50) 0%,transparent 42%),repeating-conic-gradient(from 25deg,rgba(255,255,255,.055) 0deg 1deg,rgba(15,35,48,.045) 1deg 3deg),conic-gradient(from 25deg,#eaf5fa 0deg,#7693a2 82deg,#dce9ef 150deg,#f1f8fb 185deg,#718997 265deg,#cfdee5 330deg,#eaf5fa 360deg);
-  --sv-metal-runner-edge:#b5cbd6;
-  --sv-metal-runner-shadow:inset 0 0 0 1px rgba(245,253,255,.28),0 1px 3px rgba(0,0,0,.36);
-  --sv-switch-off:linear-gradient(180deg,#17232d,#283640);
-  --sv-switch-on:linear-gradient(180deg,#829fa9,#a4c6cf);
+  --sv-metal-runner-face:radial-gradient(circle closest-side,transparent 71%,rgba(31,47,55,.24) 77%,rgba(225,237,241,.62) 88%,rgba(66,84,93,.35) 100%),repeating-conic-gradient(from 25deg,rgba(255,255,255,.07) 0deg 1deg,rgba(15,35,48,.055) 1deg 3deg),conic-gradient(from 25deg,#dce5e9 0deg,#617984 82deg,#b8c8cf 150deg,#e0e8ec 185deg,#60747e 265deg,#b4c5cd 330deg,#dce5e9 360deg);
+  --sv-metal-runner-edge:#9aafb9;
+  --sv-metal-runner-shadow:inset 0 1px 1px rgba(245,253,255,.32),0 1px 3px rgba(0,0,0,.46);
+  --sv-switch-off:linear-gradient(180deg,#10191f,#26343c);
+  --sv-switch-on:linear-gradient(180deg,#718f98,#a4c6cf);
   --sv-switch-off-edge:rgba(181,203,214,.27);
   --sv-switch-on-edge:#b0cbd3;
  }
@@ -10800,6 +10800,15 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  /* Native sliders and the Studio handles share exactly the switch runner material. */
  :host input[type=range]::-webkit-slider-thumb{background:var(--sv-metal-runner-face)!important;border-color:var(--sv-metal-runner-edge)!important;box-shadow:var(--sv-metal-runner-shadow)!important}
  :host input[type=range]::-moz-range-thumb{background:var(--sv-metal-runner-face)!important;border-color:var(--sv-metal-runner-edge)!important;box-shadow:var(--sv-metal-runner-shadow)!important}
+ 
+ /* Final studio finish: clearer value hierarchy without altering layout geometry. */
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-pro-comp-fields>.sv-pro-comp-meter>output{color:#e0e9ec!important;font-weight:650!important;font-variant-numeric:tabular-nums!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-pro-comp-fields>.sv-pro-comp-meter>span{color:#c0cdd2!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #masterDials .dial>.knob{border-color:#64767c!important;box-shadow:inset 0 2px 6px #0008,0 1px 3px #0004!important}
+ :host .sv-comp-mini-dial{border-color:#64767c!important}
+ :host .sv-comp-mini-dial::before{border-color:#a1b0b3!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode] .facts>.sv-peq-fact>.sv-meter-short-label{color:#cbd6da!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column section.eq.sv-peq-companion .sv-lab-eq-head::before{filter:grayscale(.85)!important}
  `;labRoot.append(signatureFinishStyle);
  const signatureGarageFinish=document.createElement('style');signatureGarageFinish.textContent=`
  .heading{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif!important;letter-spacing:0!important}
