@@ -1682,13 +1682,13 @@ function voiceCommand(raw){
  if(acousticMotionCommand(raw)){reportAcousticMotion();return}
  const protectionCommand=acousticProtectionCommand(raw);if(protectionCommand){if(protectionCommand==='reset')resetAcousticProtection();else voiceStatus('Сэйви: '+protectionStatusText()+'. Это реакция на выборочные цифровые пики, не защита динамиков. Output не меняется.');return}
  if(acousticContextCommand(raw)){reportAcousticContext();return}
- const review=memoryReviewCommand(raw);if(review){voiceStatus('Сэйви: '+(review==='remove'?removeLastMemoryRating():memoryName()+'. '+memoryPreferenceText(soundMemory[memorySlot()])));return}
+ const review=memoryReviewCommand(raw);if(review){if(review==='like'||review==='dislike'){recordMemoryFeedback(review==='like');voiceStatus('Сэйви: '+$('memoryStatus').textContent);return}voiceStatus('Сэйви: '+(review==='remove'?removeLastMemoryRating():review==='remove-dislike'?removeLastNegativeRating():memoryName()+'. '+memoryFeedbackText()));return}
  const comparison=comparisonCommand(raw);if(comparison){runComparisonCommand(comparison);return}
  if(isSoundDiagnosticCommand(raw)){showSoundDiagnostic();return}
  clearVoiceComparison();const taste=tasteCommand(raw);if(taste){showTasteCommand(taste);return}cancelTastePreview();
  if(isAcousticProfileCommand(raw)){showAcousticProfileCommand();return}
  if(isRoomVoice(raw)){if(workspaceEnvironment!=='car')setEnvironmentWorkspace('car',true);voiceStatus('Сэйви: открою акустику салона. Подтвердите измерение на стоянке.');openRoomSheet();return}
- if(roomTest){voiceStatus('Сначала завершите акустическое измерение.');return}const memoryCommand=String(raw).toLowerCase().replace(/ё/g,'е');if(/(отключ|выключ|останов).*умн.*звук/.test(memoryCommand)){stopIntelligence(false);voiceStatus('Сэйви: единый режим выключен.');return}if(/умн.*звук|audio intelligence/.test(memoryCommand)){startIntelligence();voiceStatus($('intelligenceState').textContent);return}if(/мой звук|мой характер звука/.test(memoryCommand)){if(!$('memoryApply').disabled){$('memoryApply').click();voiceStatus('Сэйви: персональная рекомендация применена.')}else voiceStatus('Сэйви: сначала отметьте понравившийся звук.');return}if(/нравится звук|запомни.*звук/.test(memoryCommand)&&!/не нравится/.test(memoryCommand)){$('memoryLike').click();voiceStatus($('memoryStatus').textContent);return}const {delta,notes,seat,volume,reset,auto,original,spatial,resonance}=parseCarVoice(raw);
+ if(roomTest){voiceStatus('Сначала завершите акустическое измерение.');return}const memoryCommand=String(raw).toLowerCase().replace(/ё/g,'е');if(/(отключ|выключ|останов).*умн.*звук/.test(memoryCommand)){stopIntelligence(false);voiceStatus('Сэйви: единый режим выключен.');return}if(/умн.*звук|audio intelligence/.test(memoryCommand)){startIntelligence();voiceStatus($('intelligenceState').textContent);return}if(/мой звук|мой характер звука/.test(memoryCommand)){if(!$('memoryApply').disabled){$('memoryApply').click();voiceStatus('Сэйви: персональная рекомендация применена.')}else voiceStatus('Сэйви: сначала отметьте понравившийся звук.');return}if(/нравится звук|запомни.*звук/.test(memoryCommand)){voiceStatus('Сэйви: для оценки скажите «мне нравится звук» или «мне не нравится звук».');return}const {delta,notes,seat,volume,reset,auto,original,spatial,resonance}=parseCarVoice(raw);
  if(!notes.length){voiceStatus('Сэйви: попробуйте «настрой машину», «включи режиссёра», «мягче бас» или «потише».');return}
  if(spatial==='adaptive'&&!original){startIntelligence();voiceStatus($('intelligenceState').textContent+(notes.length>1?' · Остальные ручные изменения не применены.':''));return}
  if(resonance!==null&&resonance!==undefined&&!original){setResonanceEnabled(resonance);voiceStatus($('intelligenceState').textContent+(notes.length>1?' · Остальные ручные изменения не применены.':''));return}
@@ -2822,6 +2822,7 @@ syncResonance();
 // Sound Memory learns only from explicit positive feedback, independently for each car.
 const soundMemoryKey='seyveo.soundlab.soundmemory.v1';
 let soundMemory={cls:[],x5:[],hifi:[],cinema:[],headphones:[],studio:[]},memoryUndo=null,memoryApplied=null;
+const negativeSoundMemory=Object.create(null);
 function currentSoundEnvironment(){return labRoot.querySelector('main')?.dataset.environment||'studio'}
 function memorySlot(){const env=currentSoundEnvironment();return env==='car'?selectedCar:env}
 function memoryName(){const slot=memorySlot(),environment=({hifi:'Домашняя акустика',cinema:'Кинотеатр',headphones:'Наушники',studio:'Reference'})[slot];if(environment)return environment;const full=carModels[slot]?.name||'Автомобиль',name=garageDisplayName(full),year=full.match(/\b(?:19|20)\d{2}\b/)?.[0];return year&&name!==full?name+' · '+year:name}
@@ -2829,9 +2830,10 @@ function validMemorySample(v){return Array.isArray(v)&&v.length===10&&v.every(x=
 try{
  const data=JSON.parse(localStorage.getItem(soundMemoryKey)||'{}');
  for(const slot of Object.keys(soundMemory))if(Array.isArray(data[slot]))soundMemory[slot]=data[slot].filter(validMemorySample).slice(-12);
+ for(const [slot,list] of Object.entries(data.rejected||{}))if(Array.isArray(list))negativeSoundMemory[slot]=list.filter(validMemorySample).slice(-12);
 }catch(e){}
 const memoryPanel=document.createElement('section');memoryPanel.style.cssText='margin:14px 0;padding:16px;border:1px solid #dce5ed;border-radius:20px;background:#fff';
-memoryPanel.innerHTML='<div class="row between"><span class="eyebrow">SEYVEO / ПАМЯТЬ ЗВУКА</span><span id="memoryBadge" class="eyebrow" hidden></span></div><h3 style="margin:10px 0;font-size:17px">Мой характер звука</h3><p id="memoryCar" class="muted"></p><div id="memoryGraph" style="display:grid;gap:12px;margin:12px 0"></div><div class="row"><button id="memoryLike" class="primary">Мне нравится звук</button><button id="memoryApply" disabled>Применить</button><button id="memoryUndo" disabled>Вернуть</button></div><p id="memoryStatus" role="status" class="muted"></p><details class="muted"><summary>Память Сэйви</summary><p>Сэйви запоминает только EQ, который вы явно отметили как понравившийся. Рекомендация объединяет до 12 разных явно одобренных вариантов отдельно для каждой звуковой среды и каждого автомобиля. Почти одинаковые оценки не увеличивают их вес. Можно удалить последнюю оценку. Громкость, микрофон и другие настройки не сохраняются здесь и не включаются автоматически. Данные остаются в браузере.</p><button id="memoryRemoveLast" type="button" disabled>Удалить последнюю оценку</button><button id="memoryClear">Очистить память этой среды</button></details>';
+memoryPanel.innerHTML='<div class="row between"><span class="eyebrow">SEYVEO / ПАМЯТЬ ЗВУКА</span><span id="memoryBadge" class="eyebrow" hidden></span></div><h3 style="margin:10px 0;font-size:17px">Мой характер звука</h3><p id="memoryCar" class="muted"></p><div id="memoryGraph" style="display:grid;gap:12px;margin:12px 0"></div><div class="row"><button id="memoryLike" class="primary">Мне нравится звук</button><button id="memoryApply" disabled>Применить</button><button id="memoryUndo" disabled>Вернуть</button></div><p id="memoryStatus" role="status" class="muted"></p><details class="muted"><summary>Память Сэйви</summary><p>Сэйви запоминает до 12 одобренных и 12 отвергнутых вариантов ручного EQ отдельно для каждой среды и автомобиля. Скажите «мне не нравится звук», чтобы исключить похожий вариант. Почти одинаковые оценки не увеличивают вес. Можно удалить последнюю положительную или голосом последнюю отрицательную оценку. Громкость, микрофон и другие настройки не сохраняются здесь и не включаются автоматически. Данные остаются в браузере.</p><button id="memoryRemoveLast" type="button" disabled>Удалить последнюю оценку</button><button id="memoryClear">Очистить память этой среды</button></details>';
 livePanel.after(memoryPanel);
 const memoryGroups=[['Бас',[0,1,2]],['Теплота',[3,4]],['Вокал',[5,6]],['Высокие',[7,8,9]]];
 const memoryRows=memoryGroups.map(([label])=>{const row=document.createElement('div');row.innerHTML='<div class="row between" style="font-size:13px"><span></span><output>—</output></div><div style="position:relative;height:5px;border-radius:5px;background:#e6edf4;margin-top:6px"><i style="position:absolute;left:50%;height:100%;width:1px;background:#98aabd"></i><div style="position:absolute;height:100%;border-radius:5px;background:#83a9c8;left:50%;width:0;transition:width .35s,left .35s"></div></div>';row.querySelector('span').textContent=label;$('memoryGraph').append(row);return {out:row.querySelector('output'),bar:row.lastElementChild.lastElementChild}});
@@ -2845,14 +2847,53 @@ function memoryAddSample(list,sample){
  if(near>=0)return {list:list.slice(),added:false};
  return {list:[...list,sample.slice()].slice(-12),added:true};
 }
+// V90: explicit likes and dislikes, scoped to the current acoustic environment.
+function memoryRejects(negative,sample){
+ return negative.some(v=>memoryDistance(v,sample)<.75);
+}
+function memoryWithFeedback(positive,negative){
+ const accepted=positive.filter(v=>!memoryRejects(negative,v));
+ const rec=memoryRecommendation(accepted);
+ if(!rec)return null;
+ if(!memoryRejects(negative,rec))return rec;
+ for(let i=accepted.length-1;i>=0;i--){
+  const candidate=accepted[i].map(v=>Math.round(clamp(v,-12,6)*10)/10);
+  if(!memoryRejects(negative,candidate))return candidate;
+ }
+ return null;
+}
+function memoryFeedbackLists(positive,negative,sample,like){
+ if(!validMemorySample(sample))return {positive,negative,changed:false};
+ const own=like?positive:negative,opposite=like?negative:positive;
+ const added=memoryAddSample(own,sample),kept=opposite.filter(v=>memoryDistance(v,sample)>=.75);
+ return {positive:like?added.list:kept,negative:like?kept:added.list,changed:added.added||kept.length!==opposite.length};
+}
+function memoryFeedbackReady(state){
+ return state.signal&&!state.busy&&!state.bypass&&!state.motion&&!state.live&&!state.director&&!state.compare&&!state.preview;
+}
+function memoryRejected(slot=memorySlot()){return negativeSoundMemory[slot]||[]}
+function memoryPersonalRecommendation(slot=memorySlot()){return memoryWithFeedback(soundMemory[slot]||[],memoryRejected(slot))}
+function memoryFeedbackText(slot=memorySlot()){
+ const yes=soundMemory[slot]||[],no=memoryRejected(slot),rec=memoryPersonalRecommendation(slot);
+ const report=memoryPreferenceText(yes.filter(v=>!memoryRejects(no,v)),rec);
+ return report+(no.length?' Не понравилось: '+no.length+' вариант(а). Отвергнутые варианты не рекомендуются.':'')+' Оценки описывают вкус, а не измеренную АЧХ.';
+}
+function recordMemoryFeedback(like){
+ if(!memoryFeedbackReady({signal:studioSignalActive(),busy:!!roomTest,bypass,motion:!!voiceMotion,live:liveAuto,director:intelligenceActive,compare:!!voiceComparison,preview:!!tastePreview})){syncSoundMemory('Включите музыку в ручном DSP и завершите автоматику или сравнение перед оценкой.');return}
+ const slot=memorySlot(),sample=values.map(v=>Math.round(clamp(v,-12,12)*10)/10);
+ const result=memoryFeedbackLists(soundMemory[slot]||[],memoryRejected(slot),sample,like);
+ if(!result.changed){syncSoundMemory('Похожая оценка уже запомнена.');return}
+ soundMemory[slot]=result.positive;negativeSoundMemory[slot]=result.negative;
+ const ok=persistMemory();syncSoundMemory(ok?(like?'Сэйви запомнила понравившийся ручной EQ.':'Сэйви запомнила, что этот EQ вам не нравится. Звучание не изменено.'):'Оценка доступна только в текущей сессии.');
+}
+
 function memoryConsistency(samples){
  if(samples.length<3)return 'learning';
  const center=Array.from({length:10},(_,i)=>samples.reduce((sum,v)=>sum+v[i],0)/samples.length);
  const spread=Math.sqrt(samples.reduce((sum,v)=>sum+v.reduce((n,x,i)=>n+(x-center[i])**2,0),0)/(10*samples.length));
  return spread<=1.5?'consistent':'varied';
 }
-function memoryPreferenceText(samples){
- const rec=memoryRecommendation(samples);if(!rec)return 'Пока нет оценок. Отметьте звук, который вам нравится.';
+function memoryPreferenceText(samples,rec=memoryRecommendation(samples)){if(!rec)return 'Пока нет оценок. Отметьте звук, который вам нравится.';
  const traits=memoryGroups.map(([name,indices])=>({name,value:indices.reduce((n,k)=>n+rec[k],0)/indices.length})).filter(x=>Math.abs(x.value)>=.7);
  const details=traits.map(x=>x.name+' '+(x.value>0?'+':'')+x.value.toFixed(1)+' дБ').join(' · ');
  const count=samples.length,plural=count%100>=11&&count%100<=14?'сохранённых вариантов':count%10===1?'сохранённый вариант':count%10>=2&&count%10<=4?'сохранённых варианта':'сохранённых вариантов';
@@ -2862,40 +2903,41 @@ function memoryReviewCommand(raw){
  const q=String(raw).toLowerCase().replace(/ё/g,'е').trim();
  if(/^(?:сэйви[,\s]+)?(?:что ты запомнила|какой звук мне нравится|мои предпочтения|покажи(?: мою)? память звука)[.!?\s]*$/.test(q))return 'review';
  if(/^(?:сэйви[,\s]+)?(?:забудь|удали|отмени)\s+последнюю\s+оценку[.!?\s]*$/.test(q))return 'remove';
+ if(/^(?:сэйви[,\s]+)?(?:мне не нравится звук|не нравится звук|запомни что мне не нравится звук)[.!?\s]*$/.test(q))return 'dislike';
+ if(/^(?:сэйви[,\s]+)?(?:мне нравится звук|нравится звук|запомни звук|запомни этот звук)[.!?\s]*$/.test(q))return 'like';
+ if(/^(?:сэйви[,\s]+)?(?:удали|забудь) последнюю отрицательную оценку[.!?\s]*$/.test(q))return 'remove-dislike';
  return '';
 }
-function persistMemory(){try{localStorage.setItem(soundMemoryKey,JSON.stringify(soundMemory));return true}catch(e){return false}}
+function persistMemory(){try{localStorage.setItem(soundMemoryKey,JSON.stringify({...soundMemory,rejected:negativeSoundMemory}));return true}catch(e){return false}}
 function memorySame(a,b){return !!a&&!!b&&a.length===b.length&&a.every((v,i)=>Math.abs(v-b[i])<.025)}
 function syncSoundMemory(message){
- if($('intelligenceState'))syncIntelligence();const list=soundMemory[memorySlot()],rec=memoryRecommendation(list);
- $('memoryCar').textContent=memoryName()+' · '+list.length+' из 12 оценок';
+ if($('intelligenceState'))syncIntelligence();const list=soundMemory[memorySlot()]||[],no=memoryRejected(),rec=memoryPersonalRecommendation();
+ $('memoryCar').textContent=memoryName()+' · '+list.length+' из 12 одобрений'+(no.length?' · '+no.length+' отказов':'');
  $('memoryBadge').textContent='';$('memoryBadge').hidden=true;
  $('memoryApply').disabled=!rec;$('memoryUndo').disabled=!memoryUndo||!memorySame(values,memoryApplied);
- $('memoryClear').disabled=!list.length;$('memoryRemoveLast').disabled=!list.length;
- const has=!!list.length,details=memoryPanel.querySelector('details');memoryPanel.dataset.hasMemory=String(has);$('memoryGraph').hidden=!rec;if(details){details.hidden=!has;if(!has)details.open=false}$('memoryApply').hidden=!rec;$('memoryUndo').hidden=$('memoryUndo').disabled;
+ $('memoryClear').disabled=!list.length&&!no.length;$('memoryRemoveLast').disabled=!list.length;
+ const has=!!list.length||!!no.length,details=memoryPanel.querySelector('details');memoryPanel.dataset.hasMemory=String(has);$('memoryGraph').hidden=!rec;if(details){details.hidden=!has;if(!has)details.open=false}$('memoryApply').hidden=!rec;$('memoryUndo').hidden=$('memoryUndo').disabled;
  memoryRows.forEach((row,i)=>{const indices=memoryGroups[i][1],v=rec?indices.reduce((n,k)=>n+rec[k],0)/indices.length:0;row.out.textContent=rec?(v>0?'+':'')+v.toFixed(1)+' дБ':'—';const pct=clamp(v/12*50,-50,50);row.bar.style.left=(pct<0?50+pct:50)+'%';row.bar.style.width=Math.abs(pct)+'%'});
- $('memoryStatus').textContent=message||(list.length?memoryPreferenceText(list):'Отметьте звучание, которое вам нравится. Сэйви запомнит его.');
+ $('memoryStatus').textContent=message||(has?memoryFeedbackText():'Отметьте звучание, которое вам нравится. Сэйви запомнит его.');
 }
-$('memoryLike').onclick=()=>{
- if(roomTest||bypass||voiceMotion||!ac||audio.paused||audio.ended){syncSoundMemory('Включите музыку и DSP, дождитесь окончания настройки, затем оцените звук.');return}
- if(liveAuto&&!intelligenceActive)stopLiveAuto(true);
- const list=soundMemory[memorySlot()],sample=values.map(v=>Math.round(clamp(v,-12,12)*10)/10);
- const result=memoryAddSample(list,sample);if(!result.added){syncSoundMemory('Похожий вариант уже запомнен. Повторная оценка не увеличит его вес.');return}
- soundMemory[memorySlot()]=result.list;const ok=persistMemory();
- syncSoundMemory(ok?'Сэйви запомнила понравившийся характер звука.':'Память доступна только в текущей сессии.');
-};
+$('memoryLike').onclick=()=>recordMemoryFeedback(true);
 $('memoryApply').onclick=()=>{
  if(roomTest)return;
- const rec=memoryRecommendation(soundMemory[memorySlot()]);if(!rec)return;
+ const rec=memoryPersonalRecommendation();if(!rec)return;
  cancelVoiceMotion();stopLiveAuto(false);
- memoryUndo={eq:values.slice(),bypass,protect};memoryApplied=rec.slice();
+ memoryUndo={slot:memorySlot(),eq:values.slice(),bypass,protect};memoryApplied=rec.slice();
  values=rec.slice();bypass=false;protect=true;refresh();syncSoundMemory('Ваш характер звука применён. Громкость не изменена.');
 };
 $('memoryUndo').onclick=()=>{
- if(roomTest||!memoryUndo||!memorySame(values,memoryApplied)){syncSoundMemory('Настройки уже изменились. Возврат недоступен.');return}
+ if(roomTest||!memoryUndo||memoryUndo.slot!==memorySlot()||!memorySame(values,memoryApplied)){syncSoundMemory('Настройки уже изменились. Возврат недоступен.');return}
  cancelVoiceMotion();stopLiveAuto(false);
  values=memoryUndo.eq.slice();bypass=memoryUndo.bypass;protect=memoryUndo.protect;memoryUndo=null;memoryApplied=null;refresh();syncSoundMemory('Предыдущий EQ восстановлен.');
 };
+function removeLastNegativeRating(){
+ if(roomTest)return 'Сначала завершите измерение.';
+ const slot=memorySlot(),list=memoryRejected(slot);if(!list.length)return 'Нет отрицательных оценок.';
+ negativeSoundMemory[slot]=list.slice(0,-1);const ok=persistMemory();const message=ok?'Последняя отрицательная оценка удалена. Текущее звучание не изменено.':'Оценка удалена только в текущей сессии.';syncSoundMemory(message);return message;
+}
 function removeLastMemoryRating(){
  if(roomTest)return 'Сначала завершите измерение.';
  const slot=memorySlot(),list=soundMemory[slot];if(!list.length)return 'Нет сохранённых оценок.';
@@ -2904,7 +2946,7 @@ function removeLastMemoryRating(){
 $('memoryRemoveLast').onclick=()=>removeLastMemoryRating();
 $('memoryClear').onclick=()=>{
  if(roomTest||!confirm('Удалить все сохранённые оценки для «'+memoryName()+'»? Это действие нельзя отменить. Текущее звучание, сохранённые профили и модели останутся.'))return;
- soundMemory[memorySlot()]=[];memoryUndo=null;memoryApplied=null;const ok=persistMemory();syncSoundMemory(ok?'Память этой среды очищена.':'Не удалось обновить постоянное хранилище.');
+ soundMemory[memorySlot()]=[];delete negativeSoundMemory[memorySlot()];memoryUndo=null;memoryApplied=null;const ok=persistMemory();syncSoundMemory(ok?'Память этой среды очищена.':'Не удалось обновить постоянное хранилище.');
 };
 garageSelectionHooks.push(()=>{memoryUndo=null;memoryApplied=null;syncSoundMemory()});
 syncSoundMemory();
@@ -2964,7 +3006,7 @@ function runAcousticEngineCommand(cmd){
  voiceStatus('Сэйви: Acoustic Engine · '+engineStateText()+'. '+(intelligenceActive&&!bypass?acousticContextLabel(acousticContext)+' · '+acousticMotionLabel()+'. ':'')+protectionStatusText()+'. '+(intelligenceSnapshot?.personal?'Используется выбранный личный EQ. ':'')+'Output под вашим контролем.');
 }
 function syncIntelligence(message){
- const on=intelligenceActive,playing=!!ac&&!audio.paused&&!audio.ended&&ac.state==='running',rec=memoryRecommendation(soundMemory[memorySlot()]);
+ const on=intelligenceActive,playing=!!ac&&!audio.paused&&!audio.ended&&ac.state==='running',rec=memoryPersonalRecommendation();
  const ownership=on?(bypass||roomTest?'paused':'active'):'manual';if(labRoot.host.dataset.svDirectorOwnership!==ownership)labRoot.host.dataset.svDirectorOwnership=ownership;
  labRoot.host.toggleAttribute('data-sv-director-acoustic',on&&!bypass&&!roomTest&&!voiceComparison&&!tastePreview);
  labRoot.host.toggleAttribute('data-sv-director-spatial',on&&!bypass&&!roomTest&&spatialMode==='adaptive');
@@ -2995,7 +3037,7 @@ function startIntelligence(){
  if(roomTest){syncIntelligence('Сначала завершите акустическое измерение.');return}
  if(!available){syncIntelligence('Web Audio недоступен.');return}
  cancelVoiceMotion();stopLiveAuto(false);
- const personal=$('intelligencePersonal').checked?memoryRecommendation(soundMemory[memorySlot()]):null;
+ const personal=$('intelligencePersonal').checked?memoryPersonalRecommendation():null;
  resetAcousticContext();intelligenceSnapshot={eq:values.slice(),studio31Enabled,bypass,protect,spatialMode,spatialWidth,spatialEffective,resonanceEnabled,master:{preamp:settings.preamp,compression:settings.compression},personal:!!personal,personalEq:personal?personal.slice():null};
  // Independent director session: do not inherit attenuation from a different manual EQ.
  intelligenceGainCeiling=0;
@@ -5557,7 +5599,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  function beginTastePreview(){clearVoiceComparison();cancelTastePreview();const p=tasteProfiles.find(x=>x[0]===tasteChoice);if(!p)return;
  if(roomTest||liveAuto||intelligenceActive||voiceMotion){tasteMessage='Завершите активную автоматическую настройку или измерение.';renderAcousticCheck();return}
  if(!ac||ac.state!=='running'||audio.paused||audio.ended){tasteMessage='Включите музыку в Sound Lab и нажмите «Сравнить».';renderAcousticCheck();return}
- const rec=p[0]==='personal'?memoryRecommendation(soundMemory[memorySlot()]):null;if(p[0]==='personal'&&!rec){tasteMessage='Сначала отметьте понравившееся звучание.';renderAcousticCheck();return}
+ const rec=p[0]==='personal'?memoryPersonalRecommendation():null;if(p[0]==='personal'&&!rec){tasteMessage='Сначала отметьте понравившееся звучание.';renderAcousticCheck();return}
  const old={eq:values.slice(),bypass,protect,mode:spatialMode,width:spatialWidth,effective:spatialEffective};const target=rec|| (old.bypass?Array(10).fill(0):old.eq).map((v,i)=>clamp(v+p[3][i],-12,6));tastePreview={id:p[0],old,target,original:false};tasteMessage='Предпросмотр: сравните звук и подтвердите. Через 45 секунд без подтверждения вернётся исходный вариант.';applyTasteVariant(false);tasteTimer=setTimeout(()=>{cancelTastePreview();if(garageAcousticSection==='sayvi')renderAcousticCheck()},45000);renderAcousticCheck()}
  function renderTastePanel(parent){const block=document.createElement('section');block.className='sv-taste-panel';const heading=document.createElement('strong');heading.textContent='Характер звука';block.append(heading);const note=document.createElement('p');note.textContent='Сравнение с текущим звучанием. Установленная громкость не меняется.';block.append(note);const grid=document.createElement('div');grid.className='sv-taste-grid';block.append(grid);
  for(const p of tasteProfiles){const b=acousticButton('',()=>{cancelTastePreview();tasteChoice=p[0];tasteMessage='';renderAcousticCheck()});b.setAttribute('aria-pressed',String(tasteChoice===p[0]));const t=document.createElement('strong'),sub=document.createElement('small');t.textContent=p[1];sub.textContent=p[2];b.append(t,sub);grid.append(b)}
