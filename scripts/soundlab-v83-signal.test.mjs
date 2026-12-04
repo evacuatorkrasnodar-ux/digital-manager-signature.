@@ -1,0 +1,9 @@
+// node scripts/soundlab-v83-signal.test.mjs
+import fs from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+const source=fs.readFileSync(new URL('../assets/seyveo-soundlab-runtime.js',import.meta.url),'utf8');new vm.Script(source);
+const extract=(source,name)=>{const pos=source.indexOf("function "+name+"(");if(pos<0)throw Error(name);let start=source.indexOf("{",pos),depth=1;for(let i=start+1;i<source.length;i++){if(source[i]==="{")depth++;if(source[i]==="}"&&!--depth)return source.slice(pos,i+1)}throw Error("end "+name)};
+const names=["studioBandAvailable","studioHeadroom","scheduleStudioParam","intelligenceInputCeiling"],cases="let n=0;const check=(x,msg)=>{if(!x)throw Error(msg);n++};\ncheck(studioBandAvailable(20000,48000),'48 kHz');\ncheck(studioBandAvailable(16000,44100),'44.1 kHz');\ncheck(!studioBandAvailable(20000,44100),'conservative near Nyquist');\ncheck(!studioBandAvailable(16000,32000),'32 kHz');\ncheck(!studioBandAvailable(NaN,48000),'invalid band');\ncheck(studioHeadroom(0,0,true,false).actual===-1,'neutral margin');\ncheck(studioHeadroom(12,3,true,false).actual===-13,'stacked boosts');\ncheck(studioHeadroom(4,-10,true,false).auto===0,'already enough cut');\ncheck(studioHeadroom(12,3,false,false).actual===3,'protection off');\ncheck(studioHeadroom(12,3,true,true).actual===0,'original');\ncheck(studioHeadroom(372,0,true,false).actual===-373,'31 extreme positive bands');\ncheck(intelligenceInputCeiling([3,-2,4],0,true,false)===-8,'director margin');\nconst p={cancelScheduledValues(){},setTargetAtTime(v,t,tau){this.tau=tau}},cache=new WeakMap();\ncheck(scheduleStudioParam(p,-.5,0,cache,.18)&&p.tau===.18,'resonance time constant');\ncheck(!scheduleStudioParam(p,-.5,1,cache,.18),'no repeated resonance events');\nreturn n;";
+assert.equal(new Function(names.map(n=>extract(source,n)).join('\n')+'\n'+cases)(),14);
+console.log('V83: 14 signal checks passed');
