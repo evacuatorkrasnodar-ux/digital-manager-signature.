@@ -10640,7 +10640,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column input#spatialWidth[type=range]::-webkit-slider-runnable-track,
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-studio31-edit input[type=range]::-webkit-slider-runnable-track,
  :host([data-sv-lab-layout]) #svGarageAcousticHost .sv-acoustic-field>input[type=range]::-webkit-slider-runnable-track,
- :host([data-sv-lab-layout]) .sv-acoustic-quick-range input[type=range]::-webkit-slider-runnable-track{height:5px!important;border:1px solid rgba(205,225,230,.22)!important;border-radius:999px!important;background:linear-gradient(to right,#a4bfc2 0%,#a4bfc2 var(--sv-range-fill,var(--acoustic-fill,50%)),#222c34 var(--sv-range-fill,var(--acoustic-fill,50%)),#222c34 100%)!important;box-shadow:inset 0 1px 2px #0007!important}
+ :host([data-sv-lab-layout]) .sv-acoustic-quick-range input[type=range]::-webkit-slider-runnable-track{height:5px!important;border:1px solid rgba(205,225,230,.22)!important;border-radius:999px!important;background:linear-gradient(to right,#79c9d2 0%,#9be2e2 var(--sv-range-fill,var(--acoustic-fill,50%)),#222c34 var(--sv-range-fill,var(--acoustic-fill,50%)),#222c34 100%)!important;box-shadow:inset 0 1px 2px #0007!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #bands input[type=range]::-webkit-slider-thumb,
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #masterDials input[type=range]::-webkit-slider-thumb,
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-parameters>.sv-peq-field>input[type=range]::-webkit-slider-thumb,
@@ -10661,7 +10661,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column input#spatialWidth[type=range]::-moz-range-progress,
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-studio31-edit input[type=range]::-moz-range-progress,
  :host([data-sv-lab-layout]) #svGarageAcousticHost .sv-acoustic-field>input[type=range]::-moz-range-progress,
- :host([data-sv-lab-layout]) .sv-acoustic-quick-range input[type=range]::-moz-range-progress{height:4px!important;border-radius:999px!important;background:#a4bfc2!important;box-shadow:inset 0 1px 2px #0003!important}
+ :host([data-sv-lab-layout]) .sv-acoustic-quick-range input[type=range]::-moz-range-progress{height:4px!important;border-radius:999px!important;background:linear-gradient(90deg,#79c9d2,#9be2e2)!important;box-shadow:inset 0 1px 2px #0003!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #bands input[type=range]::-moz-range-thumb,
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #masterDials input[type=range]::-moz-range-thumb,
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-parameters>.sv-peq-field>input[type=range]::-moz-range-thumb,
@@ -10706,10 +10706,10 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-comp-mini-dial>i::before{content:'';position:absolute;top:17%;left:calc(50% - 1px);width:2px;height:20%;border-radius:2px;background:#f5fbff;box-shadow:0 0 2px #c5f8ee88}
  :host .sv-pro-comp-fields>label:has(>input:disabled) .sv-comp-mini-dial{cursor:default}
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-pro-comp-fields>label>input[type=range]{appearance:none!important;-webkit-appearance:none!important;background:transparent!important;padding:0!important;height:20px!important;min-height:20px!important;outline-offset:2px}
- :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-pro-comp-fields>label>input[type=range]::-webkit-slider-runnable-track{height:5px!important;border:1px solid rgba(205,225,230,.22)!important;border-radius:999px!important;background:linear-gradient(to right,#a4bfc2 0%,#a4bfc2 var(--sv-range-fill,50%),#222c34 var(--sv-range-fill,50%),#222c34 100%)!important;box-shadow:inset 0 1px 2px #0007!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-pro-comp-fields>label>input[type=range]::-webkit-slider-runnable-track{height:5px!important;border:1px solid rgba(205,225,230,.22)!important;border-radius:999px!important;background:linear-gradient(to right,#79c9d2 0%,#9be2e2 var(--sv-range-fill,50%),#222c34 var(--sv-range-fill,50%),#222c34 100%)!important;box-shadow:inset 0 1px 2px #0007!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-pro-comp-fields>label>input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px!important;height:14px!important;margin-top:-4.5px!important;border:1px solid var(--sv-metal-runner-edge)!important;border-radius:50%!important;background:var(--sv-metal-runner-face)!important;box-shadow:var(--sv-metal-runner-shadow)!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-pro-comp-fields>label>input[type=range]::-moz-range-track{height:4px!important;border:1px solid #a9bdd44d!important;border-radius:999px!important;background:#222c34!important;box-shadow:inset 0 1px 2px #0007!important}
- :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-pro-comp-fields>label>input[type=range]::-moz-range-progress{height:4px!important;border-radius:999px!important;background:#a4bfc2!important;box-shadow:inset 0 1px 2px #0003!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-pro-comp-fields>label>input[type=range]::-moz-range-progress{height:4px!important;border-radius:999px!important;background:linear-gradient(90deg,#79c9d2,#9be2e2)!important;box-shadow:inset 0 1px 2px #0003!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-pro-comp-fields>label>input[type=range]::-moz-range-thumb{width:14px!important;height:14px!important;border:1px solid var(--sv-metal-runner-edge)!important;border-radius:50%!important;background:var(--sv-metal-runner-face)!important;box-shadow:var(--sv-metal-runner-shadow)!important}
  @media(pointer:coarse){:host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-pro-comp-fields>label>input[type=range]{height:36px!important;min-height:36px!important}}
  :host([data-sv-full-console]) .sv-lab-responsive .sv-lab-column .sv-desktop-master>.sv-monitor-info[data-idle]{display:none!important}
@@ -10816,11 +10816,11 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #masterDials .knob::before{border-color:rgba(222,239,245,.72)!important;box-shadow:0 2px 4px #0008!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #masterDials .knob::after{border-color:rgba(25,36,51,.55)!important;box-shadow:inset 0 1px 1px #e6f4ff44,inset 0 -2px 3px #0004!important}
  :host .sv-original-dial-metal::after,:host .sv-comp-mini-dial::after{border-color:rgba(25,36,51,.55)!important;box-shadow:inset 0 1px 1px #e6f4ff44,inset 0 -2px 3px #0004!important}
- :host .sv-peq-active .sv-peq-light-ring .sv-peq-ring-core{stroke:#ffffff!important;stroke-width:1.55!important;stroke-linecap:round!important;filter:drop-shadow(0 0 .65px rgba(255,255,255,.40))!important}
- :host .sv-peq-active .sv-peq-light-ring .sv-peq-ring-filament{stroke:#ffffff!important;stroke-width:.45!important;stroke-linecap:round!important;filter:none!important}
+ :host .sv-peq-active .sv-peq-light-ring .sv-peq-ring-core{stroke:#a8e9ff!important;stroke-width:1.85!important;stroke-linecap:round!important;filter:drop-shadow(0 0 .7px rgba(115,220,255,.45))!important}
+ :host .sv-peq-active .sv-peq-light-ring .sv-peq-ring-filament{stroke:#f3fcff!important;stroke-width:.55!important;stroke-linecap:round!important;filter:none!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column :is(#bands,#masterDials) :is(.dial,.band)>output,
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-pro-comp-fields>label>output{color:#e1e9e9!important}
- :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-studio-processing .sv-director-metrics .sv-director-gauge{color:#a4bfc2!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-studio-processing .sv-director-metrics .sv-director-gauge{color:#55dfdf!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-direct-filters>button[aria-pressed=true]:not(:disabled){background:rgba(164,191,194,.13)!important;border-color:rgba(164,191,194,.42)!important;color:#e3eeee!important;box-shadow:inset 0 1px 3px #0004!important}
  
  /* Give the remaining showroom height to the spatial module, not an empty auto margin.
@@ -10874,7 +10874,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #masterDials .knob:active .sv-dial-arc{filter:drop-shadow(0 0 1.5px rgba(48,236,230,.8))!important}
  :host #bands#bands .knob:active .needle::before,
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #masterDials .knob:active .needle::before{background:#d6fff9!important;box-shadow:0 0 3px rgba(48,236,230,.8)!important}
- :host .sv-peq-active .sv-peq-dial:active .sv-peq-light-ring .sv-peq-ring-core{stroke:#ffffff!important;filter:drop-shadow(0 0 1.5px rgba(255,255,255,.65))!important}
+ :host .sv-peq-active .sv-peq-dial:active .sv-peq-light-ring .sv-peq-ring-core{stroke:#e5faff!important;filter:drop-shadow(0 0 1.5px rgba(107,220,255,.75))!important}
  :host .sv-comp-mini-dial>i::after{content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;transform:rotate(calc(-1 * var(--sv-comp-angle,-135deg)));background:conic-gradient(from -135deg,#29d5e0 0deg,#7cfff0 calc(var(--sv-comp-angle,-135deg) + 135deg),transparent calc(var(--sv-comp-angle,-135deg) + 135deg) 360deg);-webkit-mask-image:radial-gradient(circle closest-side,transparent 0 79%,rgba(0,0,0,.4) 80%,#000 81%,#000 85%,rgba(0,0,0,.4) 86%,transparent 87%);mask-image:radial-gradient(circle closest-side,transparent 0 79%,rgba(0,0,0,.4) 80%,#000 81%,#000 85%,rgba(0,0,0,.4) 86%,transparent 87%)}
  :host .sv-comp-mini-dial:active>i::before{background:#d6fff9;box-shadow:0 0 3px rgba(48,236,230,.8)}
  
