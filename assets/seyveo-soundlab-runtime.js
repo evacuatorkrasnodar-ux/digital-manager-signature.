@@ -12446,48 +12446,6 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   background:linear-gradient(180deg,#f4fbfb,#e0eeee 48%,#e5f7f6 88%,#f8ffff)!important;color:#07555d!important;-webkit-text-fill-color:currentColor!important;box-shadow:inset 0 0 0 1px rgba(77,148,151,.22),inset 0 2px 3px rgba(72,113,119,.12),inset 0 -2px 2px rgba(255,255,255,.9)!important;
  }
  }
- 
- /* V142: two SEYVEO control materials; only existing controls, no layout or DSP changes. */
- @layer svFlatSurfaces {
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-nav-strip .tabs:not(:disabled),
- :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-nav-strip .tabs:not(:disabled),
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ab:not(:disabled){background:linear-gradient(180deg,#fff 0%,#e9ebed 9%,#eff0f2 51%,#e9ecee 78%,#fdfefe 100%)!important;border-color:transparent!important;outline:1px solid rgba(138,153,163,.30)!important;outline-offset:-1px!important;border-radius:999px!important;box-shadow:inset 0 1px 2px #fff,inset 0 -2px 3px #fff,0 2px 5px rgba(48,66,79,.09)!important;}
-
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-nav-strip .tabs>button:not(:disabled),
- :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-nav-strip .tabs>button:not(:disabled),
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-bands>button:not(:disabled),
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active :is(.sv-peq-direct-filters,.sv-peq-types)>button:not(:disabled),
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-monitor-strip>button:not(:disabled){background:linear-gradient(180deg,#fff 0%,#f8fafb 24%,#e9edf0 70%,#e4e9ec 100%)!important;border-color:transparent!important;border-radius:999px!important;box-shadow:inset 0 0 0 1px rgba(151,164,173,.23),inset 0 1px 2px #fff,0 2px 4px rgba(48,66,79,.11)!important;color:#34434d!important;-webkit-text-fill-color:currentColor!important;}
-
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-nav-strip .tabs>button[aria-pressed=false]:not(:disabled),
- :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-nav-strip .tabs>button[aria-pressed=false]:not(:disabled){background:transparent!important;background-image:none!important;box-shadow:none!important;border-color:transparent!important;color:#56626d!important;}
-
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-nav-strip .tabs>button[aria-pressed=true]:not(:disabled),
- :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-nav-strip .tabs>button[aria-pressed=true]:not(:disabled),
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-bands>button[aria-pressed=true]:not(:disabled),
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active :is(.sv-peq-direct-filters,.sv-peq-types)>button[aria-pressed=true]:not(:disabled),
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-monitor-strip>button[aria-pressed=true]:not(:disabled){background:linear-gradient(180deg,#dce3e7 0%,#e5e9ec 19%,#e9edf0 55%,#f0f3f5 76%,#fbfcfd 93%,#fff 100%)!important;border-color:transparent!important;border-radius:999px!important;box-shadow:inset 0 1px 1px rgba(58,75,89,.25),inset 0 3px 4px rgba(58,75,89,.13),inset 0 -3px 3px #fff,0 2px 5px rgba(35,158,165,.10)!important;color:#0b1c25!important;-webkit-text-fill-color:currentColor!important;}
-
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-nav-strip .tabs>button[aria-pressed=true]:not(:disabled)::after,
- :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-nav-strip .tabs>button[aria-pressed=true]:not(:disabled)::after,
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-bands>button[aria-pressed=true]:not(:disabled)::after,
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active :is(.sv-peq-direct-filters,.sv-peq-types)>button[aria-pressed=true]:not(:disabled)::after,
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-monitor-strip>button[aria-pressed=true]:not(:disabled)::after{background:linear-gradient(90deg,#6affee,#08cfc8 35%,#00a9ad 76%,#44e8df)!important;box-shadow:0 0 3px rgba(0,218,206,.65)!important;}
-
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ab :is(.sv-peq-ab-a,.sv-peq-ab-b){position:relative!important;color:#56626d!important;background:transparent!important;box-shadow:none!important;opacity:1!important;}
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ab[aria-pressed=true]:not(:disabled) .sv-peq-ab-a,
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ab[aria-pressed=false]:not(:disabled) .sv-peq-ab-b{background:linear-gradient(180deg,#dce3e7 0%,#e5e9ec 19%,#e9edf0 55%,#f0f3f5 76%,#fbfcfd 93%,#fff 100%)!important;border-color:transparent!important;border-radius:999px!important;box-shadow:inset 0 1px 1px rgba(58,75,89,.25),inset 0 3px 4px rgba(58,75,89,.13),inset 0 -3px 3px #fff,0 2px 5px rgba(35,158,165,.10)!important;color:#0b1c25!important;-webkit-text-fill-color:currentColor!important;}
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ab[aria-pressed=true]:not(:disabled) .sv-peq-ab-a::after,
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ab[aria-pressed=false]:not(:disabled) .sv-peq-ab-b::after{background:linear-gradient(90deg,#6affee,#08cfc8 35%,#00a9ad 76%,#44e8df)!important;box-shadow:0 0 3px rgba(0,218,206,.65)!important;}
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-profiles :is(.sv-profile-name-row,.sv-profile-selection-actions,.sv-profile-transfer,.sv-car-profile-actions)>button:not(:disabled),
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-profiles :is(#save,#load,#share,#import,#carCompleteSave,#carCompleteLoad):not(:disabled),
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-eq-reset-action:not(:disabled){background:linear-gradient(180deg,#fff 0%,#f8fafb 24%,#e9edf0 70%,#e4e9ec 100%)!important;border-color:transparent!important;border-radius:999px!important;box-shadow:inset 0 0 0 1px rgba(151,164,173,.23),inset 0 1px 2px #fff,0 2px 4px rgba(48,66,79,.11)!important;color:#34434d!important;-webkit-text-fill-color:currentColor!important;}
-
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-profiles :is(.sv-profile-name-row,.sv-profile-selection-actions,.sv-profile-transfer,.sv-car-profile-actions)>button:active:not(:disabled),
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-profiles :is(#save,#load,#share,#import,#carCompleteSave,#carCompleteLoad):active:not(:disabled),
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-eq-reset-action:active:not(:disabled){background:linear-gradient(180deg,#dce3e7 0%,#e5e9ec 19%,#e9edf0 55%,#f0f3f5 76%,#fbfcfd 93%,#fff 100%)!important;border-color:transparent!important;border-radius:999px!important;box-shadow:inset 0 1px 1px rgba(58,75,89,.25),inset 0 3px 4px rgba(58,75,89,.13),inset 0 -3px 3px #fff,0 2px 5px rgba(35,158,165,.10)!important;color:#0b1c25!important;-webkit-text-fill-color:currentColor!important;}
-
- }
  `;labRoot.append(signatureFinishStyle);
  const signatureGarageFinish=document.createElement('style');signatureGarageFinish.textContent=`
  .heading{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif!important;letter-spacing:0!important}
@@ -12545,13 +12503,6 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .controls .segment>button[aria-pressed=true]:not(:disabled)::after{content:''!important;display:block!important;position:absolute!important;right:7px!important;top:50%!important;transform:translateY(-50%)!important;width:4px!important;height:17px!important;border-radius:4px!important;background:linear-gradient(90deg,#6affee 0%,#08cfc8 35%,#00a9ad 76%,#44e8df 100%)!important;box-shadow:0 0 0 .5px rgba(225,255,252,.92),0 0 4px rgba(0,218,206,.85),0 0 8px rgba(0,222,210,.43)!important;pointer-events:none!important;}
  :host .controls .segment>button[aria-pressed=false]:not(:disabled)::after{content:none!important;display:none!important}
  :host .controls .segment>button:disabled{color:#697780!important;-webkit-text-fill-color:currentColor!important;opacity:.65!important}
- }
- 
- /* V142: standalone garage actions use convex glass, without altering button size. */
- @layer svFlatSurfaces {
- :host .controls .action:not(:disabled){background:linear-gradient(180deg,#fff 0%,#f8fafb 24%,#e9edf0 70%,#e4e9ec 100%)!important;border-color:transparent!important;border-radius:999px!important;box-shadow:inset 0 0 0 1px rgba(151,164,173,.23),inset 0 1px 2px #fff,0 2px 4px rgba(48,66,79,.11)!important;color:#34434d!important;-webkit-text-fill-color:currentColor!important;}
- :host .controls .action[aria-pressed=true]:not(:disabled),
- :host .controls .action:active:not(:disabled){background:linear-gradient(180deg,#dce3e7 0%,#e5e9ec 19%,#e9edf0 55%,#f0f3f5 76%,#fbfcfd 93%,#fff 100%)!important;border-color:transparent!important;border-radius:999px!important;box-shadow:inset 0 1px 1px rgba(58,75,89,.25),inset 0 3px 4px rgba(58,75,89,.13),inset 0 -3px 3px #fff,0 2px 5px rgba(35,158,165,.10)!important;color:#0b1c25!important;-webkit-text-fill-color:currentColor!important;}
  }
  `;newGarageRoot.append(signatureGarageFinish);
  // Fit the complete desktop workspace once per viewport or explicit layout change.
