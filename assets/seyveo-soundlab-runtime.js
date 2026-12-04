@@ -4407,6 +4407,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   if(id!=='analysis')panel.dataset.svSettingsPanel=id;panel.id=panel.id||'svLabSettings-'+id;
   const button=document.createElement('button');button.type='button';button.className='sv-lab-setting-tab';
   button.innerHTML=labPlayerIcon(shape)+'<span>'+label+'</span>';button.setAttribute('aria-controls',panel.id);button.setAttribute('aria-pressed','false');
+  if(id==='eq')button.setAttribute('aria-controls',panel.id+' '+labDeck.id);
   settingsDock.append(button);button.onclick=()=>selectLabSetting(id,true);return {id,button,panel};
  });
  function selectLabSetting(id,user){
@@ -4414,7 +4415,11 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   if(id==='spatial'||id==='clean')id='output';
   const active=settingEntries.find(x=>x.id===id);if(!active)return;
   if(labRoot.host.dataset.svLabSetting!==id)labRoot.host.dataset.svLabSetting=id;
-  if(user&&!labRoot.host.hasAttribute('data-sv-full-console'))compactSetting=id;
+  if(user&&!labRoot.host.hasAttribute('data-sv-full-console')){
+   compactSetting=id;
+   // Compact EQ and analysis share the original analyser/PEQ surface.
+   if(id==='eq'||id==='analysis')labRoot.querySelector('.sv-signature-analysis [data-mode="'+(id==='eq'?'parametric':'analysis')+'"]')?.click();
+  }
   for(const entry of settingEntries){const on=entry===active;if(entry.id!=='analysis')entry.panel.hidden=!on&&!(entry.id==='profiles'&&labRoot.host.hasAttribute('data-sv-full-console'));entry.button.setAttribute('aria-pressed',String(on))}
   spatialPanel.hidden=id!=='output';
   if(id==='output'){spatialPanel.classList.add('sv-lab-module-open');spatialPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','true')}
@@ -11952,10 +11957,10 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   width:100%!important;max-width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;max-height:none!important;align-self:start!important;overflow:visible!important;padding-bottom:0!important;
  }
  :host([data-sv-compact-pages][data-sv-lab-layout][data-sv-lab-setting=analysis]) .sv-lab-responsive[data-environment]>.sv-lab-column-control:not([hidden]),
- :host([data-sv-compact-pages][data-sv-lab-layout][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>:is(.sv-lab-column-assistant,.sv-lab-column-monitor):not([hidden]),
+ :host([data-sv-compact-pages][data-sv-lab-layout][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-assistant:not([hidden]),
  :host([data-sv-compact-pages][data-sv-lab-layout][data-sv-lab-setting=profiles]) .sv-lab-responsive[data-environment]>:is(.sv-lab-column-assistant,.sv-lab-column-monitor):not([hidden]),
  :host([data-sv-compact-pages][data-sv-lab-layout][data-sv-lab-setting=output]) .sv-lab-responsive[data-environment]>.sv-lab-column-assistant:not([hidden]){display:none!important}
- :host([data-sv-compact-pages][data-sv-lab-layout][data-sv-lab-setting=analysis]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor>:not(.sv-signature-analysis),
+ :host([data-sv-compact-pages][data-sv-lab-layout]:is([data-sv-lab-setting=analysis],[data-sv-lab-setting=eq])) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor>:not(.sv-signature-analysis),
  :host([data-sv-compact-pages][data-sv-lab-layout][data-sv-lab-setting=output]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor>:not(.sv-studio-processing){display:none!important}
  :host([data-sv-compact-pages][data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment]>.sv-lab-column>[hidden]{display:none!important}
  :host([data-sv-compact-pages][data-sv-lab-layout=tablet][data-sv-lab-orientation=landscape]:is([data-sv-lab-setting=analysis],[data-sv-lab-setting=output])) .sv-lab-responsive[data-environment]{grid-template-columns:minmax(0,46fr) minmax(0,54fr)!important}
