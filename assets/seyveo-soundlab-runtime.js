@@ -9319,7 +9319,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  // V114 · a single header rhythm for Sound Lab; existing help handlers remain intact.
  for(const panel of [livePanel,spatialPanel,resonancePanel]){
   const title=panel.querySelector('h3'),help=panel.querySelector('.sv-lab-module-help-row>.sv-lab-help-trigger');
-  if(title&&help){const head=document.createElement('div');head.className='sv-lab-help-heading sv-lab-module-header';title.replaceWith(head);title.classList.add('section-title');head.append(title,help);if(panel===resonancePanel)head.insertBefore($('resonanceState'),help);const row=panel.querySelector('.sv-lab-module-help-row');if(row&&!row.children.length)row.remove()}
+  if(title&&help){const head=document.createElement('div');head.className='sv-lab-help-heading sv-lab-module-header';title.replaceWith(head);title.classList.add('section-title');head.append(title,help);if(panel===resonancePanel){head.insertBefore($('resonanceRows'),help);head.insertBefore($('resonanceState'),help)}const row=panel.querySelector('.sv-lab-module-help-row');if(row&&!row.children.length)row.remove()}
  }
 
  // V115 · restore the glass back control and fill the two remaining help entry points.
@@ -10113,6 +10113,21 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-studio-processing>.sv-director-detail #svLabSettings-clean .section-title{font-size:12px!important;font-weight:600!important;white-space:nowrap;margin:0!important;flex:0 0 auto}
  :host .sv-studio-processing>.sv-director-detail #svLabSettings-clean #resonanceState{flex:1;min-width:0;margin:0!important;font-size:10px!important;line-height:1.25!important;text-align:right;overflow-wrap:anywhere}
  :host .sv-studio-processing>.sv-director-detail #svLabSettings-clean .sv-lab-help-trigger{flex:0 0 auto;margin:0!important}
+ /* Wide console: reuse the three live attenuation meters inside the existing fixed-height row. */
+ @container sv-pro-processing (min-width:680px){
+ :host .sv-studio-processing>.sv-director-detail #svLabSettings-clean .sv-lab-help-heading{display:grid!important;grid-template-columns:max-content minmax(0,1fr) minmax(110px,21%) 36px;column-gap:clamp(8px,2cqi,26px)!important}
+ :host .sv-studio-processing>.sv-director-detail #svLabSettings-clean #resonanceRows.sv-resonance-meters{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;align-items:center;gap:clamp(7px,1.3cqi,18px)!important;margin:0!important;min-width:0}
+ :host .sv-studio-processing>.sv-director-detail #svLabSettings-clean #resonanceRows .sv-resonance-channel{display:grid!important;grid-template-rows:14px 4px;gap:3px!important;align-content:center;min-width:0}
+ :host .sv-studio-processing>.sv-director-detail #svLabSettings-clean #resonanceRows .sv-resonance-head{display:grid!important;grid-template-columns:minmax(0,1fr) 4.5em;align-items:center;gap:3px!important}
+ :host .sv-studio-processing>.sv-director-detail #svLabSettings-clean #resonanceRows .sv-resonance-label{font-size:11px!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500!important}
+ :host .sv-studio-processing>.sv-director-detail #svLabSettings-clean #resonanceRows output{font-size:10px!important;line-height:14px!important;text-align:right;font-variant-numeric:tabular-nums;margin:0!important;white-space:nowrap}
+ :host .sv-studio-processing>.sv-director-detail #svLabSettings-clean #resonanceRows .sv-resonance-band,
+ :host .sv-studio-processing>.sv-director-detail #svLabSettings-clean #resonanceRows .sv-resonance-detail{display:none!important}
+ :host .sv-studio-processing>.sv-director-detail #svLabSettings-clean #resonanceRows .sv-resonance-track{height:4px!important;min-height:4px!important;border-radius:3px!important;box-shadow:none!important}
+ :host .sv-studio-processing>.sv-director-detail #svLabSettings-clean #resonanceRows .sv-resonance-ticks{display:none!important}
+ :host .sv-studio-processing>.sv-director-detail #svLabSettings-clean #resonanceState{width:100%;text-align:right}
+ @media(pointer:coarse){:host .sv-studio-processing>.sv-director-detail #svLabSettings-clean .sv-lab-help-heading{grid-template-columns:max-content minmax(0,1fr) minmax(110px,21%) 44px}}
+ }
  /* Stable live readouts: changes in the number of active EQ bands must not reflow the console. */
  :host .sv-studio-processing>.sv-director-detail #svLabSettings-clean .sv-lab-help-heading{height:36px!important;max-height:36px!important;box-sizing:border-box;flex-wrap:nowrap!important}
  :host .sv-studio-processing>.sv-director-detail #svLabSettings-clean #resonanceState{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
