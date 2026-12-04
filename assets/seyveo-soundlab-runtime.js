@@ -9868,14 +9868,12 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const groupStrip31=document.createElement('div');groupStrip31.className='sv-studio31-groups';groupStrip31.hidden=true;groupStrip31.setAttribute('role','group');groupStrip31.setAttribute('aria-label','Диапазон частот');
  const groupButtons31=ranges31.map(([lo,hi],i)=>{const b=document.createElement('button');b.type='button';b.textContent=(studio31Freqs[lo]>=1000?studio31Freqs[lo]/1000+'k':studio31Freqs[lo])+'–'+(studio31Freqs[hi-1]>=1000?studio31Freqs[hi-1]/1000+'k':studio31Freqs[hi-1]);b.onclick=()=>{group31=i;if(chosen31<lo||chosen31>=hi)chosen31=lo;paramUi.sync();studio31Ui.sync()};groupStrip31.append(b);return b});
  const console31=document.createElement('div');console31.className='sv-studio31-console';
- const head31=document.createElement('button');head31.type='button';head31.className='sv-studio31-head';head31.innerHTML='<span class="sv-studio31-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span><strong>Эквалайзер · 31 полоса</strong><small>±12 dB</small>';head31.setAttribute('aria-expanded','true');head31.setAttribute('aria-controls','svStudio31Surface');
  const surface31=document.createElement('div');surface31.id='svStudio31Surface';surface31.className='sv-studio31-surface';
  const plot31=document.createElement('div');plot31.className='sv-studio31-plot';
  const scale31=document.createElement('div');scale31.className='sv-studio31-scale';scale31.setAttribute('aria-hidden','true');for(const v of ['+12','+6','0','−6','−12']){const el=document.createElement('span');el.textContent=v;scale31.append(el)}
  const bank31=document.createElement('div');bank31.className='sv-studio31-bank';
  const line31=document.createElementNS('http://www.w3.org/2000/svg','svg');line31.setAttribute('viewBox','0 0 310 100');line31.setAttribute('preserveAspectRatio','none');line31.setAttribute('aria-hidden','true');line31.classList.add('sv-studio31-line');const path31=document.createElementNS('http://www.w3.org/2000/svg','polyline');path31.setAttribute('fill','none');path31.setAttribute('stroke','#b7e7ef');path31.setAttribute('stroke-width','1.15');path31.setAttribute('vector-effect','non-scaling-stroke');path31.setAttribute('stroke-linejoin','round');line31.append(path31);
- bank31.append(line31);plot31.append(scale31,bank31);surface31.append(groupStrip31,plot31,grid);console31.append(head31,surface31);
- head31.onclick=()=>{surface31.hidden=!surface31.hidden;head31.setAttribute('aria-expanded',String(!surface31.hidden))};
+ bank31.append(line31);plot31.append(scale31,bank31);surface31.append(groupStrip31,plot31,grid);console31.append(surface31);
  const label31=hz=>hz>=1000?Number((hz/1000).toFixed(2))+'k':String(Math.round(hz));
  // Direct gain faders share the same 31 filters as the precision editor.
  const cells31=studio31Freqs.map((hz,i)=>{
