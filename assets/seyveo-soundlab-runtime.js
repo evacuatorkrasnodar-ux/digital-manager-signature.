@@ -3266,12 +3266,10 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  labTop.classList.add('sv-lab-bottom-player');
  const settingsDock=document.createElement('nav');settingsDock.className='sv-lab-settings-dock';settingsDock.setAttribute('aria-label','Настройки Sound Lab');
  const bottomDockRow=document.createElement('div');bottomDockRow.className='sv-lab-bottom-dock-row sv-lab-rebuilt-dock-row';
- const labSearchButton=labPlayerButton('Поиск','<circle cx="10.8" cy="10.8" r="6.4"/><path d="m15.4 15.4 4.7 4.7"/>');
- labSearchButton.classList.add('sv-lab-search-entry');labSearchButton.setAttribute('aria-controls','svGlobalSearch');
+ function openLabSearch(source){closeAssistantSheet();closePlayerExtra();window.SEYVEO_GLOBAL_SEARCH?.open?.({studioDialog:labRoot.host.closest('dialog'),source})}
  showroomPresence.onclick=()=>envMic.click();
  showroomPresence.setAttribute('aria-controls',assistantSheet.id);
- labSearchButton.onclick=()=>{closeAssistantSheet();closePlayerExtra();window.SEYVEO_GLOBAL_SEARCH?.open?.({studioDialog:labRoot.host.closest('dialog'),source:labSearchButton})};
- bottomDockRow.append(settingsDock,labSearchButton);envMic.remove();
+ bottomDockRow.append(settingsDock);envMic.remove();
  bottomStack.append(labTop,bottomDockRow);labScroll.after(bottomStack);
  const profileSection=$('profiles').closest('section');controlColumn.insertBefore(profileSection,labFooter);
  profilePanel.classList.add('sv-car-saved-profile');profileSection.append(profilePanel);profilePanel.querySelector('h3').textContent='Звук автомобиля';$('carCompleteSave').textContent='Сохранить звук';$('carCompleteLoad').textContent='Восстановить';
@@ -5362,7 +5360,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
    host.toggleAttribute('data-sv-full-console',fullConsole);
    if(fullConsole){
     selectLabSetting('eq',false);profileSection.hidden=false;monitorColumn.append(profileSection);
-    bottomDockRow.insertBefore(labDockSlot,labSearchButton);settingsDock.hidden=true;
+    bottomDockRow.append(labDockSlot);settingsDock.hidden=true;
    }else{
     labScroll.before(labDockSlot);settingsDock.hidden=false;
     controlColumn.insertBefore(profileSection,labFooter);profileSection.hidden=host.dataset.svLabSetting!=='profiles';
@@ -9957,9 +9955,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  ['Мой звук','<path d="M4 11a8 8 0 0 1 16 0M3 16c1-1 1-3 1-4m3 8c2-3 2-6 2-9a3 3 0 0 1 6 0c0 3 0 6 2 9M6 15v-4a6 6 0 0 1 12 0v3c0 2 1 4 2 5m-9 3c1-3 1-7 1-11m2 7 1 4"/>',()=>touchTalk('memory')]
  ];
  const modeSpec=id=>{const [key,label,shape]=environments.find(x=>x[0]===id);return [label,shape,()=>environmentButtons.find(x=>x.id===key)?.button.click(),key]};
- const touchMore=['Действия','<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',()=>changeTouchPage('actions'),'page'];
+ const touchSearch=['Поиск','<circle cx="10.8" cy="10.8" r="6.4"/><path d="m15.4 15.4 4.7 4.7"/>',()=>openLabSearch(touchCenter)];
  const touchBack=['Режимы','<path d="m14 5-7 7 7 7"/>',()=>changeTouchPage('modes'),'page'];
- const touchModeSpecs=[modeSpec('car'),modeSpec('hifi'),touchActionSpecs[0],modeSpec('cinema'),modeSpec('headphones'),touchMore];
+ const touchModeSpecs=[modeSpec('car'),modeSpec('hifi'),touchSearch,modeSpec('cinema'),modeSpec('headphones'),touchActionSpecs[0]];
  const touchOtherSpecs=[touchActionSpecs[1],touchActionSpecs[2],touchBack,touchActionSpecs[3],touchActionSpecs[4],touchActionSpecs[5]];
  function changeTouchPage(page){touchPage=page;renderTouchActions();touchPresence()}
  function renderTouchActions(){
@@ -10014,7 +10012,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-lab-dock-slot.sv-lab-top-environment>.sv-lab-env-dock[hidden]{display:none!important}
  :host .sv-lab-dock-slot.sv-lab-top-environment{grid-template-columns:44px!important;width:44px!important;max-width:none!important;box-sizing:content-box!important}
  :host([data-sv-full-console]) .sv-lab-rebuilt-docks{grid-template-columns:minmax(0,1fr) auto!important}
- :host([data-sv-full-console]) .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row{grid-template-columns:48px 48px!important;width:auto!important;min-width:0!important;justify-self:end!important}
+ :host .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row{grid-template-columns:minmax(0,1fr)!important}
+ :host([data-sv-full-console]) .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row{grid-template-columns:48px!important;width:auto!important;min-width:0!important;justify-self:end!important}
  :host([data-sv-full-console]) .sv-lab-rebuilt-dock-row>.sv-lab-dock-slot.sv-lab-top-environment{width:48px!important;grid-template-columns:48px!important;box-sizing:border-box!important;justify-items:center!important}
  :host([data-sv-full-console]) .sv-lab-rebuilt-dock-row>.sv-lab-dock-slot>.sv-lab-header-back{width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important}
  :host .sv-sayvi-touch .sv-touch-action[aria-pressed=true]>.sv-touch-icon{border-color:rgba(162,244,238,.95);background:radial-gradient(circle at 34% 23%,rgba(217,244,241,.32),rgba(99,177,185,.22) 58%,rgba(35,81,89,.35));box-shadow:inset 0 0 0 2px rgba(205,240,240,.12),0 0 8px rgba(112,220,210,.23)}
