@@ -9512,13 +9512,18 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
 
  // SEYVEO Touch: six side actions; canvas and garage layout remain unchanged.
  const touchLayer=document.createElement('div');touchLayer.className='sv-sayvi-touch';touchLayer.hidden=true;
+ // A separate stationary light layer: never filter or resample the sharp signature canvas.
+ const sayviLight=document.createElement('div');sayviLight.className='sv-sayvi-showroom-light';sayviLight.setAttribute('aria-hidden','true');sayviLight.hidden=true;matterPanel.insertBefore(sayviLight,matterOrbCanvas);
  const touchCenter=document.createElement('button');touchCenter.type='button';touchCenter.className='sv-touch-center';touchCenter.setAttribute('aria-label','Меню Сэйви');touchCenter.setAttribute('aria-expanded','false');touchCenter.setAttribute('aria-controls','svSayviTouchActions');
  const touchActions=document.createElement('div');touchActions.id='svSayviTouchActions';touchActions.className='sv-touch-actions';touchActions.setAttribute('role','group');touchActions.setAttribute('aria-label','Быстрые действия Сэйви');touchActions.setAttribute('aria-hidden','true');
  const touchLeft=document.createElement('div'),touchRight=document.createElement('div');touchLeft.className='sv-touch-side sv-touch-left';touchRight.className='sv-touch-side sv-touch-right';touchActions.append(touchLeft,touchRight);touchLayer.append(touchCenter,touchActions);matterPanel.append(touchLayer);
  let touchOpen=false;
  function touchPosition(){
   if(touchLayer.hidden)return;const a=matterOrbCanvas.getBoundingClientRect(),p=matterPanel.getBoundingClientRect();if(a.width<2||a.height<2)return;
-  touchLayer.style.left=(a.left-p.left-matterPanel.clientLeft)+'px';touchLayer.style.top=(a.top-p.top-matterPanel.clientTop)+'px';touchLayer.style.width=a.width+'px';touchLayer.style.height=a.height+'px';const diameter=Math.max(44,Math.min(a.width*.56,a.height*.66)),compact=a.height<225||a.width<340,sideWidth=Math.min(compact?68:82,Math.max(62,a.width*.19));const sideOffset=Math.min(a.width/2-sideWidth/2-3,diameter/2+(compact?25:38));touchLayer.style.setProperty('--touch-diameter',diameter+'px');touchLayer.style.setProperty('--touch-side-width',sideWidth+'px');touchLayer.style.setProperty('--touch-side-offset',sideOffset+'px');touchLayer.style.setProperty('--touch-arc',Math.max(0,Math.min(compact?7:13,sideOffset-diameter/2-20))+'px');touchLayer.classList.toggle('sv-touch-compact',compact);
+  const localX=a.left-p.left-matterPanel.clientLeft,localY=a.top-p.top-matterPanel.clientTop;
+  const visibleDiameter=2*Math.min(a.width*.44,a.height*.43)*.95*.80;
+  sayviLight.style.left=(localX+a.width*.5)+'px';sayviLight.style.top=(localY+a.height*.45)+'px';sayviLight.style.setProperty('--sayvi-light-d',visibleDiameter+'px');sayviLight.hidden=!matterOrbCanvas.hasAttribute('data-signature-painted');
+  touchLayer.style.left=localX+'px';touchLayer.style.top=localY+'px';touchLayer.style.width=a.width+'px';touchLayer.style.height=a.height+'px';const diameter=Math.max(44,Math.min(a.width*.56,a.height*.66)),compact=a.height<225||a.width<340,sideWidth=Math.min(compact?68:82,Math.max(62,a.width*.19));const sideOffset=Math.min(a.width/2-sideWidth/2-3,diameter/2+(compact?25:38));touchLayer.style.setProperty('--touch-diameter',diameter+'px');touchLayer.style.setProperty('--touch-side-width',sideWidth+'px');touchLayer.style.setProperty('--touch-side-offset',sideOffset+'px');touchLayer.style.setProperty('--touch-arc',Math.max(0,Math.min(compact?7:13,sideOffset-diameter/2-20))+'px');touchLayer.classList.toggle('sv-touch-compact',compact);
  }
  function touchSet(open,focus=false){
   touchOpen=!!open&&!touchLayer.hidden;touchLayer.classList.toggle('sv-touch-open',touchOpen);touchCenter.setAttribute('aria-expanded',String(touchOpen));touchActions.setAttribute('aria-hidden',String(!touchOpen));for(const b of touchActions.querySelectorAll('button'))b.tabIndex=touchOpen?0:-1;touchPresence();if(focus)touchCenter.focus({preventScroll:true});
@@ -9530,7 +9535,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   showroomPresence.setAttribute('aria-label',listening?'Сэйви слушает. Открыть общение':touchLayer.hidden?'Открыть общение с Сэйви':'Открыть меню Сэйви');
   showroomPresence.setAttribute('aria-controls',touchLayer.hidden||listening?assistantSheet.id:'svSayviTouchActions');
  }
- function touchSync(){const active=!newGarage.hidden&&assistantColumn.classList.contains('sv-unified-showroom')&&labMain.dataset.environment==='car';if(!active)touchSet(false);touchLayer.hidden=!active;touchPresence();if(active)touchPosition()}
+ function touchSync(){const active=!newGarage.hidden&&assistantColumn.classList.contains('sv-unified-showroom')&&labMain.dataset.environment==='car';if(!active)touchSet(false);touchLayer.hidden=!active;if(!active)sayviLight.hidden=true;touchPresence();if(active)touchPosition()}
  function touchTalk(mode){if(assistantSheet.hidden)envMic.click();if(mode==='memory'){showSayviMemory(true);return}if(!memoryPanel.hidden)showSayviMemory(false,false);if(mode==='voice'){if($('carVoiceMic').disabled||$('carVoiceMic').hidden){$('carVoiceText').focus();return}if($('carVoiceMic').getAttribute('aria-pressed')!=='true')$('carVoiceMic').click()}else if(mode==='text')$('carVoiceText').focus();else if(mode==='diagnostic'){stopVoiceSession();showSoundDiagnostic();$('carVoiceStatus').scrollIntoView({block:'nearest',behavior:'auto'});}else intelligencePanel.querySelector('.sv-lab-engine-actions')?.scrollIntoView({block:'nearest',behavior:'auto'})}
  const touchSpecs=[
  ['Голос','<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3m-4 0h8"/>',()=>touchTalk('voice')],
@@ -9547,9 +9552,14 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  labRoot.addEventListener('keydown',e=>{if(e.key==='Escape'&&touchOpen){e.preventDefault();e.stopImmediatePropagation();touchSet(false,true)}},{capture:true});
  const touchObserver=new MutationObserver(touchSync);touchObserver.observe(assistantColumn,{attributes:true,attributeFilter:['class']});touchObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});touchObserver.observe(newGarage,{attributes:true,attributeFilter:['hidden']});
  new MutationObserver(touchPresence).observe($('carVoiceMic'),{attributes:true,attributeFilter:['aria-pressed']});
+ new MutationObserver(touchPosition).observe(matterOrbCanvas,{attributes:true,attributeFilter:['data-signature-painted']});
  if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(touchPosition);observer.observe(matterPanel);observer.observe(matterOrbCanvas)}
  window.addEventListener('resize',touchPosition,{passive:true});
  const touchStyle=document.createElement('style');touchStyle.id='svSayviTouchStyle';touchStyle.textContent=`
+ :host .sv-sayvi-showroom-light{position:absolute!important;z-index:0!important;width:0;height:0;pointer-events:none!important;margin:0!important;padding:0!important;overflow:visible!important}
+ :host .sv-sayvi-showroom-light[hidden]{display:none!important}
+ :host .sv-sayvi-showroom-light::before{content:'';position:absolute;width:calc(var(--sayvi-light-d)*1.17);height:calc(var(--sayvi-light-d)*1.17);left:0;top:0;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse at 42% 72%,rgba(107,222,210,.17) 0%,rgba(59,154,151,.12) 48%,rgba(83,190,183,.075) 63%,transparent 73%)}
+ :host .sv-sayvi-showroom-light::after{content:'';position:absolute;left:0;top:calc(var(--sayvi-light-d)*.53);width:calc(var(--sayvi-light-d)*.92);height:calc(var(--sayvi-light-d)*.22);transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse at 50% 42%,rgba(2,13,16,.47),rgba(4,18,21,.24) 37%,transparent 70%),radial-gradient(ellipse at 50% 64%,rgba(78,191,185,.19),rgba(46,153,154,.09) 49%,transparent 75%)}
  :host .sv-sayvi-touch{position:absolute!important;z-index:6;pointer-events:none!important;margin:0!important;padding:0!important;overflow:visible!important}
  :host .sv-sayvi-touch[hidden]{display:none!important}
  :host .sv-sayvi-touch .sv-touch-center{position:absolute!important;left:50%!important;top:45%!important;transform:translate(-50%,-50%)!important;width:var(--touch-diameter,130px)!important;height:var(--touch-diameter,130px)!important;min-width:44px!important;min-height:44px!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;box-shadow:none!important;pointer-events:auto!important;cursor:pointer;touch-action:manipulation}
