@@ -12897,6 +12897,23 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-clean .sv-lab-help-heading{height:auto!important;max-height:none!important;min-height:44px!important;align-items:center!important;}
  :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-clean .sv-lab-help-heading #resonanceState{color:#46545e!important;white-space:normal!important;overflow-wrap:normal!important;line-height:1.3!important;}
  }
+
+ /* V187: precision EQ typography and a quiet selected-band readout.
+    Preserve approved glass selectors, metal dials, tracks and audio behavior. */
+ @layer svApprovedGlass {
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=true] .sv-studio31-grid>button:not(:disabled){background:transparent!important;background-image:none!important;border-color:transparent!important;box-shadow:none!important;border-radius:8px!important;min-height:44px!important;font-size:12px!important;font-variant-numeric:tabular-nums;gap:2px!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=true] .sv-studio31-grid>button[aria-pressed=true]:not(:disabled){color:#126e75!important;font-weight:700!important;background:transparent!important;background-image:none!important;border-color:transparent!important;box-shadow:none!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=true] .sv-studio31-grid>button[aria-pressed=true]:not(:disabled)>output{color:#126e75!important;font-weight:700!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=true] .sv-studio31-grid>button:not(:disabled):focus-visible{outline:2px solid #287d84!important;outline-offset:-2px!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=true] .sv-studio31-scale{color:#46545e!important;font-size:12px!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-peq-precision-host .sv-peq-info{padding-inline:0!important;gap:5px!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-peq-precision-host .sv-peq-info strong{color:#25323d!important;font-variant-numeric:tabular-nums;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-peq-precision-host .sv-peq-direct-layout .sv-peq-parameters{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-peq-precision-host .sv-peq-direct-layout .sv-peq-field>span:first-child{color:#46545e!important;font-size:12px!important;line-height:1.25!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-peq-precision-host .sv-peq-direct-layout .sv-peq-field>output{color:#25323d!important;font-size:14px!important;font-weight:650!important;font-variant-numeric:tabular-nums;line-height:1.25!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-peq-precision-host .sv-peq-direct-layout .sv-peq-field>.sv-peq-limits{width:100%!important;max-width:100%!important;font-size:clamp(9px,2.4vw,11px)!important;gap:2px!important;letter-spacing:-.02em!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-peq-precision-host .sv-peq-note{color:#46545e!important;line-height:1.4!important;}
+ }
  `;labRoot.append(signatureFinishStyle);
  const signatureGarageFinish=document.createElement('style');signatureGarageFinish.textContent=`
  .heading{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif!important;letter-spacing:0!important}
