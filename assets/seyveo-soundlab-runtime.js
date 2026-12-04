@@ -9360,7 +9360,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  height:auto!important;min-height:0!important;max-height:none!important;padding-bottom:0!important
 }
 :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-first .sv-lab-matter-signature{
- font-style:normal!important;margin:-12px 0 8px!important;position:relative!important;top:auto!important;transform:none!important;letter-spacing:0!important;color:var(--ink)!important;
+ font-family:Georgia,'Times New Roman',serif!important;font-style:italic!important;font-weight:400!important;margin:-12px 0 8px!important;position:relative!important;top:auto!important;transform:none!important;letter-spacing:0!important;color:var(--ink)!important;
 }
 
 :host .sv-showroom-presence{display:none}
