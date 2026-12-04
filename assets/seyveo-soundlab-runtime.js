@@ -10611,7 +10611,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column input#spatialWidth[type=range]::-webkit-slider-runnable-track,
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-studio31-edit input[type=range]::-webkit-slider-runnable-track,
  :host([data-sv-lab-layout]) #svGarageAcousticHost .sv-acoustic-field>input[type=range]::-webkit-slider-runnable-track,
- :host([data-sv-lab-layout]) .sv-acoustic-quick-range input[type=range]::-webkit-slider-runnable-track{height:5px!important;border:1px solid rgba(198,223,230,.22)!important;border-radius:999px!important;background:linear-gradient(to right,#a4dce4 0%,#a4dce4 var(--sv-range-fill,var(--acoustic-fill,50%)),rgba(143,169,180,.20) var(--sv-range-fill,var(--acoustic-fill,50%)),rgba(143,169,180,.20) 100%)!important;box-shadow:none!important}
+ :host([data-sv-lab-layout]) .sv-acoustic-quick-range input[type=range]::-webkit-slider-runnable-track{height:5px!important;border:1px solid rgba(205,225,249,.42)!important;border-radius:999px!important;background:linear-gradient(to right,#68d9f4 0%,#68d9f4 var(--sv-range-fill,var(--acoustic-fill,50%)),#263140 var(--sv-range-fill,var(--acoustic-fill,50%)),#263140 100%)!important;box-shadow:inset 0 1px 2px #0007!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #bands input[type=range]::-webkit-slider-thumb,
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #masterDials input[type=range]::-webkit-slider-thumb,
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-parameters>.sv-peq-field>input[type=range]::-webkit-slider-thumb,
@@ -10625,14 +10625,14 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column input#spatialWidth[type=range]::-moz-range-track,
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-studio31-edit input[type=range]::-moz-range-track,
  :host([data-sv-lab-layout]) #svGarageAcousticHost .sv-acoustic-field>input[type=range]::-moz-range-track,
- :host([data-sv-lab-layout]) .sv-acoustic-quick-range input[type=range]::-moz-range-track{height:4px!important;border:1px solid rgba(198,223,230,.22)!important;border-radius:999px!important;background:rgba(143,169,180,.20)!important;box-shadow:none!important}
+ :host([data-sv-lab-layout]) .sv-acoustic-quick-range input[type=range]::-moz-range-track{height:4px!important;border:1px solid #a9bdd477!important;border-radius:999px!important;background:#263140!important;box-shadow:inset 0 1px 2px #0007!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #bands input[type=range]::-moz-range-progress,
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #masterDials input[type=range]::-moz-range-progress,
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-parameters>.sv-peq-field>input[type=range]::-moz-range-progress,
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column input#spatialWidth[type=range]::-moz-range-progress,
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-studio31-edit input[type=range]::-moz-range-progress,
  :host([data-sv-lab-layout]) #svGarageAcousticHost .sv-acoustic-field>input[type=range]::-moz-range-progress,
- :host([data-sv-lab-layout]) .sv-acoustic-quick-range input[type=range]::-moz-range-progress{height:4px!important;border-radius:999px!important;background:#a4dce4!important}
+ :host([data-sv-lab-layout]) .sv-acoustic-quick-range input[type=range]::-moz-range-progress{height:4px!important;border-radius:999px!important;background:#68d9f4!important;box-shadow:inset 0 1px 2px #0003!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #bands input[type=range]::-moz-range-thumb,
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #masterDials input[type=range]::-moz-range-thumb,
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-parameters>.sv-peq-field>input[type=range]::-moz-range-thumb,
@@ -10640,7 +10640,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-studio31-edit input[type=range]::-moz-range-thumb,
  :host([data-sv-lab-layout]) #svGarageAcousticHost .sv-acoustic-field>input[type=range]::-moz-range-thumb,
  :host([data-sv-lab-layout]) .sv-acoustic-quick-range input[type=range]::-moz-range-thumb{width:14px!important;height:14px!important;border:1px solid rgba(255,255,255,.55)!important;border-radius:50%!important;background:#e6f0f3!important;box-shadow:0 1px 3px rgba(0,0,0,.24)!important}
- :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-pro-comp-fields>label>input{accent-color:#a4dce4!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-pro-comp-fields>label>input{accent-color:#74d7ec!important}
  :host([data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive[data-environment=car] .sv-lab-column-assistant.sv-unified-showroom{border-radius:18px!important;border-color:var(--sv-finish-edge)!important}
  :host([data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive[data-environment=car] .sv-lab-column-assistant.sv-unified-showroom>#svGarageRebuild{margin-top:-8px!important}
  @media(max-width:759px){:host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-console-title:not([data-sv-title-owner=resonance]),:host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-pro-comp-header>strong{font-size:16px!important}:host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #bands .band label{font-size:11px!important}}
