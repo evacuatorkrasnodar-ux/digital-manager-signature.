@@ -12865,6 +12865,18 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-compact-director-actions>button:disabled{background:rgba(110,125,140,.035)!important;border:0!important;box-shadow:none!important;color:#68747c!important;opacity:.65!important;font-size:clamp(12px,3.4vw,14px)!important;}
  :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-compact-director-actions>button:focus-visible{outline:2px solid #22858b!important;outline-offset:2px!important;}
  }
+
+ /* V185: compact monitor pills keep the recessed finish, with no external cyan halo. */
+ @layer svApprovedGlass {
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-monitor-strip>button:not([hidden]){border-radius:999px!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-monitor-strip>button[aria-pressed=true]:not(:disabled){background:linear-gradient(180deg,#dce3e7 0%,#e9edf0 35%,#f0f3f5 76%,#fff 100%)!important;box-shadow:inset 0 1px 2px rgba(58,75,89,.25),inset 0 3px 4px rgba(58,75,89,.12),inset 0 -3px 4px rgba(255,255,255,.98),0 1px 0 rgba(255,255,255,.94)!important;border-radius:999px!important;outline:none!important;color:#16303a!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-monitor-strip>button[aria-pressed=true]:not(:disabled)::after{right:10px!important;width:2px!important;height:11px!important;box-shadow:0 0 3px rgba(0,218,206,.48)!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-monitor-strip>button[aria-pressed=true]:not(:disabled):focus-visible{outline:2px solid #22858b!important;outline-offset:-2px!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-monitor-info{min-height:1.4em!important;height:auto!important;padding:3px 0!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing>.sv-director-detail:not([hidden]){gap:4px!important;padding-top:4px!important;margin-top:3px!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing>.sv-director-detail .sv-director-clean{padding-bottom:0!important;margin-bottom:0!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active{margin-top:0!important;padding-top:6px!important;}
+ }
  `;labRoot.append(signatureFinishStyle);
  const signatureGarageFinish=document.createElement('style');signatureGarageFinish.textContent=`
  .heading{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif!important;letter-spacing:0!important}
