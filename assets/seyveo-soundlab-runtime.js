@@ -9417,12 +9417,12 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   -webkit-backdrop-filter:blur(14px) saturate(115%)!important;backdrop-filter:blur(14px) saturate(115%)!important;
   color:var(--ink)!important;transform:none!important;transition:box-shadow .15s ease,background-color .15s ease!important;
  }
- :host .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row>.sv-lab-search-entry>svg{width:24px!important;height:24px!important;stroke:currentColor!important;stroke-width:1.55!important;fill:none!important}
+ :host .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row>.sv-lab-search-entry>svg{width:22px!important;height:22px!important;stroke:currentColor!important;stroke-width:1.55!important;fill:none!important}
  :host .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row>.sv-lab-search-entry:active{box-shadow:inset 0 2px 6px rgba(0,0,0,.32)!important;background-color:rgba(0,0,0,.12)!important}
  :host .sv-lab-matter-first>.sv-showroom-presence{display:flex!important;align-items:center;justify-content:center;gap:6px;min-height:20px!important;height:20px!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;color:var(--ink)!important;pointer-events:auto!important;cursor:pointer;font:500 12px/1.2 system-ui,sans-serif}
  :host .sv-lab-matter-first>.sv-showroom-presence:focus-visible{outline:2px solid currentColor!important;outline-offset:2px}
  /* All three bottom controls share the player-sized geometry. Never stretch the search circle. */
- :host .sv-lab-rebuilt-docks{--sv-lab-dock-size:60px;--sv-lab-dock-gap:8px;gap:var(--sv-lab-dock-gap)!important;align-items:center!important}
+ :host .sv-lab-rebuilt-docks{--sv-lab-dock-size:48px;--sv-lab-dock-gap:4px;gap:var(--sv-lab-dock-gap)!important;align-items:center!important}
  :host .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row{
   grid-template-columns:minmax(0,1fr) var(--sv-lab-dock-size)!important;
   gap:var(--sv-lab-dock-gap)!important;align-items:center!important;
@@ -9437,10 +9437,12 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player .transport{grid-template-rows:calc(var(--sv-lab-dock-size) - 2px)!important}
  :host .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row>.sv-lab-settings-dock{padding:1px!important}
  :host .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row>.sv-lab-settings-dock>.sv-lab-setting-tab{height:calc(var(--sv-lab-dock-size) - 4px)!important;min-height:calc(var(--sv-lab-dock-size) - 4px)!important;max-height:calc(var(--sv-lab-dock-size) - 4px)!important}
- @media(max-width:759px){
-  :host .sv-lab-rebuilt-docks{--sv-lab-dock-size:48px;--sv-lab-dock-gap:4px}
-  :host .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row>.sv-lab-search-entry>svg{width:22px!important;height:22px!important}
- }
+ /* Mobile visual scale on every screen; desktop keeps the original single row. */
+ :host .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row>.sv-lab-settings-dock>.sv-lab-setting-tab>svg{width:21px!important;height:21px!important;min-width:21px!important;max-width:21px!important;min-height:21px!important;max-height:21px!important;flex-basis:21px!important}
+ :host .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row>.sv-lab-settings-dock>.sv-lab-setting-tab>span{font-size:9px!important;line-height:1.1!important}
+ :host .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player .sv-lab-track-artwork{width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;max-width:36px!important;max-height:36px!important;flex:0 0 36px!important}
+ :host .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player .sv-lab-player-icon{height:44px!important;min-height:44px!important;max-height:44px!important}
+
  /* Independent showroom: no subgrid height feedback from the neighbouring EQ. */
  :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-lab-column-assistant.sv-unified-showroom{
   display:flex!important;flex-direction:column!important;justify-content:flex-start!important;justify-self:stretch!important;align-items:stretch!important;
