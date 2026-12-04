@@ -8769,7 +8769,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const processingHead=document.createElement('div');processingHead.className='sv-lab-help-heading';const processingTitle=document.createElement('h2');processingTitle.className='section-title';processingTitle.textContent='Обработка звука';processingHead.append(processingTitle,makeLabHelpButton('Обработка звука','Adaptive Acoustic корректирует тональный баланс, защита выхода контролирует цифровой запас, Adaptive Sound нормализует источник. Настройки общие для Signature 10 и Studio 31.'));
  processingPanel.append(processingHead);analyserPanel.after(processingPanel);
  const processingNodes=[acousticAutoUi,compactProtect.row,compactAdaptive.row];
- const processingIconPaths=['M3 9v6m4-10v14m5-17v20m5-15v10m4-7v4','M12 3 4 6v6c0 5 4 8 8 10 4-2 8-5 8-10V6zM9 12l2 2 4-5','M3 8l9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5'];
+ const processingIconPaths=['M3 9h4l5-4v14l-5-4H3zM15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12','M12 3 4 6v6c0 5 4 8 8 10 4-2 8-5 8-10V6zM9 12l2 2 4-5','M3 8l9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5'];
  processingNodes.slice(0,3).forEach((node,i)=>{const icon=document.createElement('span');icon.className='sv-processing-icon';icon.setAttribute('aria-hidden','true');icon.innerHTML=labPlayerIcon('<path d="'+processingIconPaths[i]+'"/>');node.prepend(icon)});
  const processingItems=[];for(const node of processingNodes){const heading=node.previousElementSibling;if(heading?.classList.contains('sv-lab-improvement-heading'))processingItems.push(heading);processingItems.push(node)}
  const processingSlots=processingItems.map(node=>({node}));
