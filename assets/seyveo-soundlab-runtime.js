@@ -4938,7 +4938,8 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   const b=surface.getBoundingClientRect();if(!(b.width>0&&b.height>0))return;
   const inset=garageVisualRebuild?Math.min(30,Math.max(7,b.width*.035)):Math.min(56,Math.max(12,(b.width-300)*.12));
   const left=(b.left+inset-m.e)/m.a,right=(b.right-inset-m.e)/m.a,top=(b.top+(garageVisualRebuild?42:24)-m.f)/m.d,bottom=(b.bottom-8-m.f)/m.d;
-  const font=(garageVisualRebuild?clamp(b.width*.033,9,12):10.5)/m.a,spacing=(garageVisualRebuild?clamp(b.height*.095,22,34):34)/m.d;
+  const desktopLive=garageVisualRebuild&&labRoot.host.hasAttribute('data-sv-full-console')&&labRoot.host.dataset.svLabLayout==='wide';
+  const font=(garageVisualRebuild?(desktopLive?clamp(b.width*.037,10,14):clamp(b.width*.033,9,12)):10.5)/m.a,spacing=(garageVisualRebuild?clamp(b.height*.095,22,34):34)/m.d;
   const visual=new Map(),placed=[];
   for(const c of acousticItems().slice().sort((a,b)=>a.y-b.y)){
    let y=c.y;const gap=26/m.d;for(const p of placed){if(Math.abs(c.x-p.x)*m.a<28&&Math.abs(y-p.y)<gap)y=p.y+gap}
@@ -6912,13 +6913,18 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
     // The motto is visually offset from normal flow. Use its actual bottom edge,
     // not the stage's layout origin. Keep the vehicle and its speaker overlay clear.
     const captionRect=matterSignature.getBoundingClientRect();
+    const desktopLive=labRoot.host.hasAttribute('data-sv-full-console')&&labRoot.host.dataset.svLabLayout==='wide';
+    // DOM rectangles use screen pixels; the camera and translated overlay use local CSS pixels.
+    const screenScale=desktopLive&&stage.offsetHeight>0?clamp(stageRect.height/stage.offsetHeight,.5,1.5):1;
     const gap=clamp(baseH*.045,12,22);
-    const freeTop=Math.max(stageRect.top+topPad,captionRect.bottom+gap);
+    const freeTop=Math.max(stageRect.top+topPad*screenScale,captionRect.bottom+gap);
     const freeBottom=Math.min(stageRect.bottom,controlsRect.top)-gap;
     const available=Math.max(1,freeBottom-freeTop);
-    // Center in the actual free band instead of shrinking around the old 3D center.
-    targetShift=(freeTop+freeBottom)/2-centerY;
-    roomY=Math.max(.08,Math.min(1.02,available/baseH*.90));
+    // Preserve the fixed stage and toolbar. Increase only the LIVE camera framing,
+    // by up to 23%, bounded by the actual available screen area.
+    targetShift=((freeTop+freeBottom)/2-centerY)/screenScale;
+    const liveFill=desktopLive?Math.min(available/baseH*.90*1.23,available/(baseH*screenScale)*.96):available/baseH*.90;
+    roomY=Math.max(.08,Math.min(1.02,liveFill));
    }
    const widthCap=mode==='live'?Math.max(.32,(w-2*clamp(w*.18,48,120))/w):Math.max(.35,(stage.clientWidth-12)/w);
    roomX=Math.max(roomX,Math.min(mode==='live'?.90:.94,roomX*1.12,widthCap));
