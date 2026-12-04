@@ -1599,21 +1599,48 @@ const roomPanel=document.createElement('section');roomPanel.style.cssText='margi
 roomPanel.innerHTML='<div class="row between"><span class="eyebrow">SEYVEO / ACOUSTIC CALIBRATION</span><span id="roomBadge" class="eyebrow" hidden></span></div><h3 style="margin:10px 0;font-size:17px">Акустика салона</h3><p class="muted sv-room-intro">На стоянке подключите акустику, уменьшите громкость и положите телефон на место прослушивания. Сохраняйте тишину.</p><div class="row sv-room-actions"><button id="roomStart" class="primary">Начать измерение</button><button id="roomStop" disabled hidden>Остановить</button></div><progress id="roomProgress" max="8" value="0" hidden></progress><p id="roomStatus" role="status" class="muted" hidden></p><div id="roomChart" hidden></div><div class="row sv-room-results" hidden><button id="roomApply" disabled hidden>Применить коррекцию</button><button id="roomClear" disabled hidden>Сбросить</button></div>';
 livePanel.after(roomPanel);
 const roomFreqs=[63,125,250,500,1000,2000,4000,8000];
+let roomCal=null,roomCalRead=0;
+function parseRoomCal(raw){
+ const points=[];let last=0;
+ for(const line of raw.replace(/^\uFEFF/,'').split(/\r?\n/)){
+  const t=line.trim();if(!/^[+\-]?(?:\d|\.\d)/.test(t))continue;
+  const cols=t.split(/[\s,]+/),number=/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
+  if(cols.length<2||cols.length>3||!cols.every(v=>number.test(v)))throw Error('Неверная строка калибровки.');
+  const [hz,db]=cols.map(Number);if(!Number.isFinite(hz)||!Number.isFinite(db)||hz<=last||hz>1000000||Math.abs(db)>100)throw Error('Проверьте порядок частот и значения дБ.');
+  points.push([hz,db]);last=hz;if(points.length>25000)throw Error('Слишком много точек.');
+ }
+ if(points.length<2||points[0][0]>63||points[points.length-1][0]<8000)throw Error('Нужны минимум две точки с покрытием 63–8000 Гц.');
+ return points;
+}
+function roomCalGain(points,hz){
+ if(hz<points[0][0]||hz>points[points.length-1][0])throw Error('Частота вне калибровки.');
+ let lo=0,hi=points.length-1;while(hi-lo>1){const mid=(lo+hi)>>1;if(points[mid][0]<=hz)lo=mid;else hi=mid}
+ const a=points[lo],b=points[hi],t=Math.log(hz/a[0])/Math.log(b[0]/a[0]);return a[1]+(b[1]-a[1])*t;
+}
+function roomCalId(points){let hash=2166136261;const raw=JSON.stringify(points);for(let i=0;i<raw.length;i++){hash=Math.imul(hash^raw.charCodeAt(i),16777619)}return (hash>>>0).toString(16).padStart(8,'0')}
+
 const roomLogKey='seyveo.soundlab.room.measurements.v1',roomSeatLabels={driver:'Водитель',passenger:'Пассажир',center:'Центр',rear:'Задний ряд'};
 let roomLog=[],roomLogNotice='',roomCompare=false;
 function validRoomRecord(r){return r&&typeof r.car==='string'&&typeof r.id==='string'&&Number.isFinite(r.time)&&Object.prototype.hasOwnProperty.call(roomSeatLabels,r.seat)&&typeof r.mic==='string'&&Number.isFinite(r.rate)&&typeof r.processing==='string'&&['relative','snr','ok'].every(k=>Array.isArray(r[k])&&r[k].length===8)&&r.relative.every(Number.isFinite)&&r.snr.every(Number.isFinite)&&r.ok.every(v=>typeof v==='boolean')}
 try{const data=JSON.parse(localStorage.getItem(roomLogKey)||'[]');if(Array.isArray(data))roomLog=data.filter(validRoomRecord).slice(0,120)}catch(e){}
 const roomLogBox=document.createElement('details');roomLogBox.className='sv-room-measurement-log';const roomLogTitle=document.createElement('summary');roomLogTitle.textContent='Журнал измерений';const roomLogBody=document.createElement('div');roomLogBox.append(roomLogTitle,roomLogBody);roomPanel.append(roomLogBox);
 const roomSeatRow=document.createElement('label');roomSeatRow.className='sv-room-seat-row';const roomSeatName=document.createElement('span');roomSeatName.textContent='Точка прослушивания';const roomSeatSelect=document.createElement('select');roomSeatSelect.setAttribute('aria-label','Точка прослушивания');for(const [key,label] of Object.entries(roomSeatLabels)){const o=document.createElement('option');o.value=key;o.textContent=label;roomSeatSelect.append(o)}roomSeatRow.append(roomSeatName,roomSeatSelect);roomPanel.querySelector('.sv-room-actions').before(roomSeatRow);
+const roomCalBox=document.createElement('details');roomCalBox.className='sv-room-measurement-log';const roomCalTitle=document.createElement('summary');roomCalTitle.textContent='Калибровка микрофона';const roomCalNote=document.createElement('p');roomCalNote.textContent='Файл отклика микрофона: частота (Гц), усиление (дБ), необязательно фаза. Используйте файл именно вашего микрофона и его ориентации 0°/90°. Корректируется только относительная амплитуда; фаза и SPL не калибруются.';
+const roomCalInput=document.createElement('input');roomCalInput.type='file';roomCalInput.accept='.txt,.cal,.csv,text/plain,text/csv';roomCalInput.setAttribute('aria-label','Файл калибровки микрофона');roomCalInput.hidden=true;
+const roomCalStatus=document.createElement('p');roomCalStatus.setAttribute('role','status');roomCalStatus.textContent='Файл не выбран. Некалиброванный тест.';
+const roomCalActions=document.createElement('div');roomCalActions.className='sv-room-log-actions';const roomCalLoad=roomRecordButton('Загрузить файл',()=>roomCalInput.click()),roomCalClear=roomRecordButton('Отключить',()=>{roomCalRead++;roomCal=null;roomCalStatus.textContent='Калибровка отключена.';roomCalTitle.textContent='Калибровка микрофона';syncRoomCal()});
+roomCalActions.append(roomCalLoad,roomCalClear);roomCalBox.append(roomCalTitle,roomCalNote,roomCalInput,roomCalStatus,roomCalActions);roomPanel.querySelector('.sv-room-actions').before(roomCalBox);
+function syncRoomCal(){roomCalLoad.disabled=!!roomTest;roomCalClear.disabled=!!roomTest||!roomCal;roomCalInput.disabled=!!roomTest}
+roomCalInput.onchange=async()=>{const file=roomCalInput.files?.[0];roomCalInput.value='';if(!file||roomTest)return;const token=++roomCalRead;try{if(file.size>2000000)throw Error('Файл слишком большой.');const points=parseRoomCal(await (typeof file.text==='function'?file.text():new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsText(file)})));if(token!==roomCalRead||roomTest)return;roomCal={name:file.name.slice(0,150),points,id:roomCalId(points)};roomCalStatus.textContent=roomCal.name+' · '+points.length+' точек · '+points[0][0]+'–'+points[points.length-1][0]+' Гц. Действует только на следующие измерения до перезагрузки.';roomCalTitle.textContent='Калибровка · файл загружен'}catch(e){if(token===roomCalRead)roomCalStatus.textContent='Файл не принят: '+e.message+' '+(roomCal?'Предыдущий файл остаётся активным.':'Калибровка выключена.')}syncRoomCal()};
 function roomRecordButton(label,action){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=action;return b}
 function roomPersistLog(){try{localStorage.setItem(roomLogKey,JSON.stringify(roomLog));roomLogNotice='Сохранено на устройстве.'}catch(e){roomLogNotice='Хранилище недоступно: данные только в этой сессии.'}}
-function roomExportRecord(record){const rows=['frequency_hz,relative_db,signal_minus_noise_db,valid'];for(let i=0;i<8;i++)rows.push([roomFreqs[i],record.ok[i]?record.relative[i].toFixed(2):'',record.snr[i].toFixed(2),record.ok[i]?1:0].join(','));const blob=new Blob([rows.join('\n')+'\n'],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='SEYVEO-cabin-8band-'+new Date(record.time).toISOString().replace(/[:.]/g,'-')+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
-function roomBaseline(r){return roomLog.find(x=>x.car===r.car&&x.id!==r.id&&x.seat===r.seat&&!!r.mic&&x.mic===r.mic&&x.rate===r.rate&&x.processing===r.processing)}
+function roomExportRecord(record){const rows=['frequency_hz,relative_db,signal_minus_noise_db,valid,mic_response_db,calibration_id'];for(let i=0;i<8;i++)rows.push([roomFreqs[i],record.ok[i]?record.relative[i].toFixed(2):'',record.snr[i].toFixed(2),record.ok[i]?1:0,Number.isFinite(record.calibrationGain?.[i])?record.calibrationGain[i].toFixed(3):'',/^[a-f0-9]{8}$/.test(record.calibrationId||'')?record.calibrationId:''].join(','));const blob=new Blob([rows.join('\n')+'\n'],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='SEYVEO-cabin-8band-'+new Date(record.time).toISOString().replace(/[:.]/g,'-')+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+function roomBaseline(r){return roomLog.find(x=>x.car===r.car&&x.id!==r.id&&x.seat===r.seat&&!!r.mic&&x.mic===r.mic&&x.rate===r.rate&&x.processing===r.processing&&(x.calibrationId||'')===(r.calibrationId||''))}
 function renderRoomLog(){
- roomLogBody.replaceChildren();roomSeatSelect.disabled=!!roomTest;const list=roomLog.filter(x=>x.car===selectedCar),result=roomResult?.record;
+ roomLogBody.replaceChildren();syncRoomCal();roomSeatSelect.disabled=!!roomTest;const list=roomLog.filter(x=>x.car===selectedCar),result=roomResult?.record;
  roomLogTitle.textContent='Журнал измерений · '+list.length;
- const note=document.createElement('p');note.textContent='8 частот · относительный отклик всего внешнего тракта. Тоны идут мимо EQ SEYVEO. Не SPL, не калиброванная АЧХ. Сравнивайте при одинаковом микрофоне, его положении, громкости и настройках внешней системы.';roomLogBody.append(note);
- if(result){const info=document.createElement('p');info.textContent=roomSeatLabels[result.seat]+' · '+(result.mic||'Микрофон не идентифицирован')+' · '+(result.rate/1000).toFixed(1)+' кГц · '+result.processing;roomLogBody.append(info);
+ const note=document.createElement('p');note.textContent='8 частот · относительный отклик всего внешнего тракта. Тоны идут мимо EQ SEYVEO. Не SPL и не полная измеренная АЧХ. При наличии файла учтён отклик микрофона. Сравнивайте при одинаковом микрофоне, его положении, громкости и настройках внешней системы.';roomLogBody.append(note);
+ if(result){const info=document.createElement('p');info.textContent=roomSeatLabels[result.seat]+' · '+(result.mic||'Микрофон не идентифицирован')+' · '+(result.rate/1000).toFixed(1)+' кГц · '+result.processing+' · '+(result.calibrationId?'Поправка микрофона '+result.calibrationId:'Без калибровки');roomLogBody.append(info);
  const actions=document.createElement('div');actions.className='sv-room-log-actions';const save=roomRecordButton('Сохранить',()=>{if(roomLog.some(x=>x.id===result.id))return;roomLog=[result,...roomLog].slice(0,120);roomPersistLog();renderRoomLog()});save.disabled=!!roomTest||roomLog.some(x=>x.id===result.id);actions.append(save,roomRecordButton('CSV',()=>roomExportRecord(result)));
  const base=roomBaseline(result),common=base?result.relative.map((v,i)=>result.ok[i]&&base.ok[i]?v-base.relative[i]:null).filter(v=>v!==null).sort((a,b)=>a-b):[];if(base&&common.length>=6){const compare=roomRecordButton(roomCompare?'Скрыть сравнение':'Сравнить с прошлым',()=>{roomCompare=!roomCompare;renderRoomLog()});actions.append(compare)}
  roomLogBody.append(actions);if(base&&common.length<6){const warning=document.createElement('p');warning.textContent='Для сравнения недостаточно общих надёжных полос (нужно минимум 6).';roomLogBody.append(warning)}
@@ -1669,12 +1696,13 @@ $('roomStart').onclick=async()=>{
  if(!confirm('Запустить тихие тестовые тоны? Автомобиль должен стоять, громкость акустики — низкая.'))return;
  cancelVoiceMotion();stopVoiceSession();stopLiveAuto(false);stopLiveMic();audio.pause();
  roomResult=null;renderRoomResult();$('roomProgress').value=0;
- const t={car:selectedCar,seat:roomSeatSelect.value,cancelled:false};roomCompare=false;roomTest=t;roomButtons();roomStatus('Разрешите микрофон…');
+ roomCalRead++;const t={car:selectedCar,seat:roomSeatSelect.value,cancelled:false,cal:roomCal};roomCompare=false;roomTest=t;roomButtons();roomStatus('Разрешите микрофон…');
  try{
   createEngine();await ac.resume();
   const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},video:false});
   if(roomTest!==t||!isOpen()||document.hidden){stream.getTracks().forEach(tr=>tr.stop());if(roomTest===t)cancelRoomTest();return}
   t.stream=stream;const track=stream.getAudioTracks()[0],micSettings=track?.getSettings?.()||{};t.mic=String(track?.label||'').slice(0,160);t.processing=['echoCancellation','noiseSuppression','autoGainControl'].some(k=>micSettings[k]===true)?'Обработка микрофона активна':['echoCancellation','noiseSuppression','autoGainControl'].every(k=>micSettings[k]===false)?'Обработка отключена по данным браузера':'Состояние обработки неизвестно';await ac.resume();if(roomTest!==t||!isOpen()||document.hidden){releaseRoom(t);if(roomTest===t)cancelRoomTest();return}
+  if(t.cal&&!confirm('Микрофон: '+(t.mic||'не идентифицирован')+'\nФайл: '+t.cal.name+'\nПодтвердите совпадение микрофона и ориентации. '+t.processing+'.')){cancelRoomTest('Измерение отменено: калибровка не подтверждена.');return}
   for(const tr of stream.getAudioTracks())tr.addEventListener('ended',()=>{if(roomTest===t)cancelRoomTest('Микрофон отключён.')});
   t.input=ac.createMediaStreamSource(stream);t.analyser=ac.createAnalyser();t.analyser.fftSize=8192;t.analyser.smoothingTimeConstant=0;t.bins=new Float32Array(t.analyser.frequencyBinCount);t.sink=ac.createGain();t.sink.gain.value=0;t.input.connect(t.analyser);t.analyser.connect(t.sink);t.sink.connect(ac.destination);
   t.osc=ac.createOscillator();t.osc.type='sine';t.gain=ac.createGain();t.gain.gain.value=0;t.osc.connect(t.gain);t.gain.connect(ac.destination);t.osc.start();
@@ -1690,11 +1718,12 @@ $('roomStart').onclick=async()=>{
   }
   if(roomTest!==t)return;
   roomTest=null;releaseRoom(t);
-  const reliable=response.filter((_,i)=>ok[i]).sort((a,b)=>a-b);
+  const calibrationGain=t.cal?roomFreqs.map(hz=>roomCalGain(t.cal.points,hz)):null,corrected=response.map((v,i)=>v-(calibrationGain?.[i]||0));
+  const reliable=corrected.filter((_,i)=>ok[i]).sort((a,b)=>a-b);
   if(reliable.length<6){roomStatus('Недостаточно чистого сигнала. Проверьте подключение акустики и тишину. Настройки не изменены.');roomButtons();return}
-  const median=reliable[Math.floor(reliable.length/2)],relative=response.map((v,i)=>ok[i]?v-median:0),trim=Array(10).fill(0);
+  const median=reliable[Math.floor(reliable.length/2)],relative=corrected.map((v,i)=>ok[i]?v-median:0),trim=Array(10).fill(0);
   for(let i=0;i<8;i++)if(ok[i])trim[i+1]=-clamp((relative[i]-5)*.25,0,3);
-  roomResult={car:t.car,relative,ok,trim,record:{id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),time:Date.now(),car:t.car,seat:t.seat,mic:t.mic,rate:ac.sampleRate,processing:t.processing,relative:relative.slice(),ok:ok.slice(),snr:snr.slice()}};
+  roomResult={car:t.car,relative,ok,trim,record:{id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),time:Date.now(),car:t.car,seat:t.seat,mic:t.mic,rate:ac.sampleRate,processing:t.processing,calibrationId:t.cal?.id||'',calibrationGain,relative:relative.slice(),ok:ok.slice(),snr:snr.slice()}};
   renderRoomResult();roomStatus(trim.some(v=>v<0)?'Измерение завершено. Найдены выраженные полосы. Можно применить осторожную коррекцию.':'Измерение завершено. Выраженных пиков по этому тесту не найдено.');
  }catch(e){if(roomTest===t){cancelRoomTest();roomStatus(roomFailure(e)+' Настройки звука не изменены.',true)}else releaseRoom(t)}
 };
