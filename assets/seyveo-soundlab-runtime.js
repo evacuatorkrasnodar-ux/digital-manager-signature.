@@ -5372,9 +5372,9 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
    host.toggleAttribute('data-sv-full-console',fullConsole);
    if(fullConsole){
     selectLabSetting('eq',false);profileSection.hidden=false;monitorColumn.append(profileSection);
-    bottomDockRow.append(labDockSlot);settingsDock.hidden=true;
+    matterPanel.querySelector('.sv-lab-help-heading').prepend(headerBack);labDockSlot.hidden=true;settingsDock.hidden=true;bottomDockRow.hidden=true;
    }else{
-    labScroll.before(labDockSlot);settingsDock.hidden=false;
+    labDockSlot.prepend(headerBack);labDockSlot.hidden=false;bottomDockRow.hidden=false;labScroll.before(labDockSlot);settingsDock.hidden=false;
     if(profileSection.parentNode!==controlColumn)controlColumn.insertBefore(profileSection,labFooter.parentNode===controlColumn?labFooter:null);profileSection.hidden=host.dataset.svLabSetting!=='profiles';
    }
   }
@@ -10415,6 +10415,18 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-full-console]) .sv-lab-responsive .sv-lab-column .sv-console-title-icon{width:20px;height:20px;flex-basis:20px}
  :host([data-sv-full-console]) .sv-lab-responsive .sv-lab-column .sv-console-title[data-sv-title-owner=resonance]{font-size:clamp(10px,.8vw,13px)!important}
  `;labRoot.append(consoleTitleStyle);
+ // Desktop back belongs to the workspace title, not the player. Keep one actual button and handler.
+ const consoleBackStyle=document.createElement('style');consoleBackStyle.textContent=`
+ :host([data-sv-full-console]) .sv-lab-dock-slot[hidden],:host([data-sv-full-console]) .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row[hidden]{display:none!important}
+ :host([data-sv-full-console]) .sv-lab-rebuilt-docks{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto!important}
+ :host([data-sv-full-console]) .sv-lab-rebuilt-docks>.sv-lab-bottom-player{grid-column:1/-1!important;width:100%!important}
+ :host([data-sv-full-console]) .sv-lab-responsive .sv-lab-column .sv-lab-matter-first>.sv-lab-help-heading{justify-content:flex-start!important;gap:8px!important}
+ :host([data-sv-full-console]) .sv-lab-matter-first>.sv-lab-help-heading>.sv-lab-header-back{position:static!important;display:grid!important;place-items:center;box-sizing:border-box!important;flex:0 0 44px!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-height:44px!important;padding:0!important;margin:0!important;border-radius:50%!important;order:-2!important;color:#e3edf3!important;background:transparent!important;border:1px solid rgba(195,229,238,.18)!important;box-shadow:none!important;pointer-events:auto!important}
+ :host([data-sv-full-console]) .sv-lab-matter-first>.sv-lab-help-heading>.sv-lab-header-back svg{width:22px!important;height:22px!important;stroke-width:1.55!important}
+ :host .sv-lab-header-back.sv-lab-player-icon,:host .sv-lab-header-back.sv-lab-player-icon:is(:active,:hover,:focus-visible){transform:none!important;scale:1!important;box-shadow:none!important;filter:none!important;transition:none!important;animation:none!important;opacity:1!important}
+ :host .sv-lab-header-back::before,:host .sv-lab-header-back::after{content:none!important;display:none!important}
+ :host .sv-lab-header-back:focus-visible{outline:2px solid #a6e3ec!important;outline-offset:2px}
+ `;labRoot.append(consoleBackStyle);
  // Fit the complete desktop workspace once per viewport or explicit layout change.
  // No live audio readings, ResizeObserver on content, or per-frame layout feedback.
  let consoleFitFrame=0,consoleFitKey='',consoleFit=1;
