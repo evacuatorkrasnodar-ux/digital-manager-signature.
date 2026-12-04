@@ -9492,15 +9492,15 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  let touchOpen=false;
  function touchPosition(){
   if(touchLayer.hidden)return;const a=matterOrbCanvas.getBoundingClientRect(),p=matterPanel.getBoundingClientRect();if(a.width<2||a.height<2)return;
-  touchLayer.style.left=(a.left-p.left-matterPanel.clientLeft)+'px';touchLayer.style.top=(a.top-p.top-matterPanel.clientTop)+'px';touchLayer.style.width=a.width+'px';touchLayer.style.height=a.height+'px';touchLayer.style.setProperty('--touch-diameter',Math.max(44,Math.min(a.width*.56,a.height*.66))+'px');touchLayer.classList.toggle('sv-touch-compact',a.height<225||a.width<340);
+  touchLayer.style.left=(a.left-p.left-matterPanel.clientLeft)+'px';touchLayer.style.top=(a.top-p.top-matterPanel.clientTop)+'px';touchLayer.style.width=a.width+'px';touchLayer.style.height=a.height+'px';const diameter=Math.max(44,Math.min(a.width*.56,a.height*.66)),compact=a.height<225||a.width<340,sideWidth=Math.min(compact?68:82,Math.max(62,a.width*.19));const sideOffset=Math.min(a.width/2-sideWidth/2-3,diameter/2+(compact?25:38));touchLayer.style.setProperty('--touch-diameter',diameter+'px');touchLayer.style.setProperty('--touch-side-width',sideWidth+'px');touchLayer.style.setProperty('--touch-side-offset',sideOffset+'px');touchLayer.style.setProperty('--touch-arc',Math.max(0,Math.min(compact?7:13,sideOffset-diameter/2-20))+'px');touchLayer.classList.toggle('sv-touch-compact',compact);
  }
  function touchSet(open,focus=false){
-  touchOpen=!!open&&!touchLayer.hidden;touchLayer.classList.toggle('sv-touch-open',touchOpen);touchCenter.setAttribute('aria-expanded',String(touchOpen));touchActions.setAttribute('aria-hidden',String(!touchOpen));for(const b of touchActions.querySelectorAll('button'))b.tabIndex=touchOpen?0:-1;if(focus)touchCenter.focus({preventScroll:true});
+  touchOpen=!!open&&!touchLayer.hidden;touchLayer.classList.toggle('sv-touch-open',touchOpen);touchCenter.setAttribute('aria-expanded',String(touchOpen));touchActions.setAttribute('aria-hidden',String(!touchOpen));for(const b of touchActions.querySelectorAll('button'))b.tabIndex=touchOpen?0:-1;touchPresence();if(focus)touchCenter.focus({preventScroll:true});
  }
  function touchPresence(){
   const listening=$('carVoiceMic').getAttribute('aria-pressed')==='true';
-  showroomPresence.textContent=listening?'Сэйви слушает…':touchLayer.hidden?'Сэйви на связи':'Коснитесь Сэйви';
-  showroomPresence.classList.toggle('sv-touch-hint',!touchLayer.hidden&&!listening);showroomPresence.classList.toggle('sv-touch-listening',listening);
+  showroomPresence.textContent=listening?'Сэйви слушает…':touchLayer.hidden?'Сэйви на связи':touchOpen?'Чем помочь?':'Коснитесь Сэйви';
+  showroomPresence.classList.toggle('sv-touch-hint',!touchLayer.hidden&&!listening&&!touchOpen);showroomPresence.classList.toggle('sv-touch-listening',listening);showroomPresence.classList.toggle('sv-touch-question',touchOpen&&!listening);if(!touchLayer.hidden&&!listening)showroomPresence.setAttribute('aria-expanded',String(touchOpen||!assistantSheet.hidden));
   showroomPresence.setAttribute('aria-label',listening?'Сэйви слушает. Открыть общение':touchLayer.hidden?'Открыть общение с Сэйви':'Открыть меню Сэйви');
   showroomPresence.setAttribute('aria-controls',touchLayer.hidden||listening?assistantSheet.id:'svSayviTouchActions');
  }
@@ -9529,22 +9529,24 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-sayvi-touch .sv-touch-center{position:absolute!important;left:50%!important;top:45%!important;transform:translate(-50%,-50%)!important;width:var(--touch-diameter,130px)!important;height:var(--touch-diameter,130px)!important;min-width:44px!important;min-height:44px!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;box-shadow:none!important;pointer-events:auto!important;cursor:pointer;touch-action:manipulation}
  :host .sv-touch-center:focus-visible{outline:2px solid #a6e8ed!important;outline-offset:3px}
  :host .sv-touch-actions{position:absolute!important;inset:0!important;pointer-events:none!important}
- :host .sv-touch-side{position:absolute!important;top:45%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(5px,1.3vw,13px);width:clamp(64px,18%,100px);pointer-events:none}
- :host .sv-touch-left{left:1%;--touch-from:28px}
- :host .sv-touch-right{right:1%;--touch-from:-28px}
+ :host .sv-touch-side{position:absolute!important;top:45%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(3px,.8vw,8px);width:var(--touch-side-width,72px);pointer-events:none}
+ :host .sv-touch-left{left:calc(50% - var(--touch-side-offset,110px) - var(--touch-side-width,72px)/2);--touch-from:28px;--touch-inward:var(--touch-arc,10px)}
+ :host .sv-touch-right{right:calc(50% - var(--touch-side-offset,110px) - var(--touch-side-width,72px)/2);--touch-from:-28px;--touch-inward:calc(-1 * var(--touch-arc,10px))}
+ :host .sv-touch-side .sv-touch-action:first-child,:host .sv-touch-side .sv-touch-action:last-child{--touch-item-arc:var(--touch-inward)}
  :host .sv-sayvi-touch .sv-touch-action{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;box-sizing:border-box!important;width:100%!important;min-width:0!important;min-height:44px!important;padding:0!important;margin:0!important;background:transparent!important;box-shadow:none!important;border:0!important;color:#e3f3f5!important;opacity:0;visibility:hidden;pointer-events:none!important;transform:translateX(var(--touch-from,0px)) scale(.72)!important;transition:opacity .25s ease,transform .33s cubic-bezier(.2,.8,.2,1),visibility .33s!important;cursor:pointer;touch-action:manipulation}
- :host .sv-sayvi-touch.sv-touch-open .sv-touch-action{opacity:1;visibility:visible;pointer-events:auto!important;transform:translateX(0) scale(1)!important;transition-delay:var(--touch-delay)!important}
- :host .sv-sayvi-touch .sv-touch-icon{display:grid;place-items:center;box-sizing:border-box;width:44px;height:44px;flex:none;border-radius:50%;border:1px solid rgba(198,234,240,.3);background:rgba(37,60,65,.72);box-shadow:inset 0 1px 0 rgba(255,255,255,.09);transition:box-shadow .16s ease,transform .16s ease}
+ :host .sv-sayvi-touch.sv-touch-open .sv-touch-action{opacity:1;visibility:visible;pointer-events:auto!important;transform:translateX(var(--touch-item-arc,0px)) scale(1)!important;transition-delay:var(--touch-delay)!important}
+ :host .sv-sayvi-touch .sv-touch-icon{display:grid;place-items:center;box-sizing:border-box;width:38px;height:38px;flex:none;border-radius:50%;border:1px solid rgba(184,229,235,.68);background:radial-gradient(circle at 34% 23%,rgba(217,244,241,.24),rgba(99,177,185,.13) 58%,rgba(35,81,89,.35));box-shadow:inset 0 0 0 2px rgba(205,240,240,.08),inset 0 1px 2px rgba(237,255,252,.24),0 0 7px rgba(112,186,196,.12);transition:box-shadow .16s ease,transform .16s ease}
  :host .sv-touch-action:active .sv-touch-icon{transform:scale(.94);box-shadow:inset 0 2px 6px #0006}
  :host .sv-touch-action:focus-visible{outline:2px solid #a6e8ed!important;outline-offset:2px;border-radius:8px}
- :host .sv-touch-icon svg{width:21px!important;height:21px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.5!important}
- :host .sv-touch-label{font:500 10px/1.1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;white-space:nowrap;letter-spacing:-.02em}
+ :host .sv-touch-icon svg{width:18px!important;height:18px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.45!important}
+ :host .sv-sayvi-touch .sv-touch-action>.sv-touch-label{font:400 10px/1.15 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;color:rgba(220,239,241,.88)!important;white-space:nowrap;letter-spacing:0!important}
  :host .sv-touch-compact .sv-touch-side{gap:2px;top:47%}
  :host .sv-touch-compact .sv-touch-action{gap:1px}
- :host .sv-touch-compact .sv-touch-icon{width:38px;height:38px}
- :host .sv-touch-compact .sv-touch-label{font-size:9px}
+ :host .sv-touch-compact .sv-touch-icon{width:34px;height:34px}
+ :host .sv-sayvi-touch.sv-touch-compact .sv-touch-action>.sv-touch-label{font-size:9px!important}
  :host .sv-lab-matter-first>.sv-showroom-presence.sv-touch-hint{animation:svSayviHint 24s ease-in-out infinite!important}
- :host .sv-lab-matter-first>.sv-showroom-presence.sv-touch-hint::before{display:none!important}
+ :host .sv-lab-matter-first>.sv-showroom-presence:is(.sv-touch-hint,.sv-touch-question)::before{display:none!important}
+ :host .sv-lab-matter-first>.sv-showroom-presence.sv-touch-question{animation:none!important;opacity:1!important;font-weight:400!important}
  :host .sv-lab-matter-first>.sv-showroom-presence.sv-touch-hint:focus-visible,:host .sv-lab-matter-first>.sv-showroom-presence.sv-touch-listening{animation:none!important;opacity:1!important}
  @keyframes svSayviHint{0%,12%{opacity:1}19%,84%{opacity:0}92%,100%{opacity:1}}
  @media(prefers-reduced-motion:reduce){:host .sv-lab-matter-first>.sv-showroom-presence.sv-touch-hint{animation:none!important;opacity:1!important}:host .sv-touch-action{transition:none!important}}
