@@ -3645,9 +3645,13 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  function positionLabHelp(){
   if(!labHelpTrigger||labHelp.hidden)return;
   const host=labRoot.host.getBoundingClientRect(),a=labHelpTrigger.getBoundingClientRect();
-  const top=Math.max(8,labDockSlot.getBoundingClientRect().bottom-host.top+6);
-  const bottom=Math.min(host.height-8,bottomStack.getBoundingClientRect().top-host.top-6);
-  if(bottom-top<70||a.bottom<host.top+top||a.top>host.top+bottom){closeLabHelp();return}
+  if(!labHelpTrigger.isConnected||host.width<16||host.height<16){closeLabHelp();return}
+  const dockRect=labDockSlot.getBoundingClientRect(),stackRect=bottomStack.getBoundingClientRect();
+  const dockAtTop=dockRect.height>0&&dockRect.top-host.top<host.height*.35;
+  let top=dockAtTop?Math.max(8,dockRect.bottom-host.top+6):8;
+  let bottom=stackRect.height>0&&stackRect.top-host.top>host.height*.5?Math.min(host.height-8,stackRect.top-host.top-6):host.height-8;
+  if(bottom-top<100){top=8;bottom=host.height-8}
+  if(a.bottom<host.top||a.top>host.bottom){closeLabHelp();return}
   labHelp.style.maxHeight=(bottom-top)+'px';
   const w=labHelp.offsetWidth,h=labHelp.offsetHeight;
   const left=Math.max(8,Math.min(host.width-w-8,a.right-host.left-w));
@@ -3815,7 +3819,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   if(!path.includes(labHelp)&&!path.includes(labHelpTrigger))closeLabHelp();
  });
  labRoot.addEventListener('keydown',e=>{if(e.key==='Escape'&&!labHelp.hidden){e.preventDefault();e.stopPropagation();closeLabHelp(true)}});
- for(const scrollNode of [labScroll,assistantColumn,monitorColumn,controlColumn])scrollNode.addEventListener('scroll',()=>{if(!labHelp.hidden)closeLabHelp()},{passive:true});
+ for(const scrollNode of [labScroll,assistantColumn,monitorColumn,controlColumn])scrollNode.addEventListener('scroll',()=>{if(!labHelp.hidden)positionLabHelp()},{passive:true});
  window.addEventListener('resize',()=>{if(!labHelp.hidden)positionLabHelp()},{passive:true});
  const r38Style=document.createElement('style');r38Style.textContent=`
  .sv-lab-help-replaced{display:none!important}
@@ -5740,6 +5744,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  labAdaptiveBody.className='sv-lab-source-flyout';labAdaptiveBody.id='svLabSourceFlyout';labAdaptiveTitle.setAttribute('aria-controls',labAdaptiveBody.id);
  labAdaptiveBody.append(labAdaptiveText,labEqBreakdown);labAdaptiveUi.append(labAdaptiveTitle,labAdaptiveBody);
  const sourceInline=document.createElement('span');sourceInline.className='sv-desktop-source-readout';sourceInline.textContent='Параметры записи —';
+ const sourcePathInline=document.createElement('span');sourcePathInline.className='sv-desktop-source-path';sourcePathInline.textContent='DSP —';
+ const sourceIntegrityInline=document.createElement('span');sourceIntegrityInline.className='sv-desktop-source-integrity';sourceIntegrityInline.textContent='Bit-perfect не подтверждён';
  labRoot.addEventListener('pointerdown',e=>{if(labAdaptiveUi.open&&!labAdaptiveUi.contains(e.target))labAdaptiveUi.open=false});
  labRoot.addEventListener('keydown',e=>{if(e.key==='Escape'&&labAdaptiveUi.open){e.preventDefault();e.stopPropagation();labAdaptiveUi.open=false;labAdaptiveTitle.focus({preventScroll:true})}});
  function paintLabEqBreakdown(){
@@ -5787,7 +5793,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   if(Number.isFinite(p?.bpm)&&p.tempoConfidence>=.22)lines.push('Темп: ≈ '+Math.round(p.bpm)+' BPM');
   const mixDiagnostic=mainMusic()?.diagnostics?.();if(mixDiagnostic?.mixSkipReason)lines.push('Mix · '+mixDiagnostic.mixSkipReason);
   labAdaptiveText.textContent=lines.join('\n');labAdaptiveTitle.textContent='Информация о звуке'+(q?.format?' · '+q.format:'');
-  const sourceBits=[q?.format,q?.detail,Number.isFinite(data.lufs)?data.lufs.toFixed(1)+' LUFS':null,Number.isFinite(p?.bpm)&&p.tempoConfidence>=.22?'≈ '+Math.round(p.bpm)+' BPM':null].filter(Boolean);const sourceLine=sourceBits.join(' · ')||'Параметры записи —';if(sourceInline.textContent!==sourceLine)sourceInline.textContent=sourceLine;
+  const sourceBits=[q?.format,q?.detail,Number.isFinite(data.lufs)?data.lufs.toFixed(1)+' LUFS':null,Number.isFinite(p?.bpm)&&p.tempoConfidence>=.22?'≈ '+Math.round(p.bpm)+' BPM':null].filter(Boolean);const sourceLine=sourceBits.join(' · ')||'Параметры записи —';if(sourceInline.textContent!==sourceLine)sourceInline.textContent=sourceLine;sourceInline.title=sourceLine;
+  const pathLine=mainBridge()?.studioActive?.()&&ac?'DSP · '+(ac.sampleRate/1000).toFixed(1)+' кГц':'Системный звук · DSP не активен';if(sourcePathInline.textContent!==pathLine)sourcePathInline.textContent=pathLine;sourcePathInline.title=pathLine;
   labAdaptiveToggle.textContent=data.studioPure?'Включить Adaptive Sound':'Выключить Adaptive Sound';labAdaptiveToggle.setAttribute('aria-pressed',String(!data.studioPure));
  }
  labAdaptiveToggle.onclick=()=>{const engine=mainAdaptive();if(engine)engine.setPure(!engine.state().studioPure,'studio');labPaintAdaptive();labFlash()};
@@ -8800,7 +8807,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const monitorSpecs=[['mono','Mono','M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0','Сумма L и R в обоих каналах без усиления'],['phase','Phase','M2 12h4l3-7 4 14 4-7h5','Инверсия полярности правого канала'],['soloL','Solo L','M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M10 8v8h5','Только левый выход'],['soloR','Solo R','M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M9 16V8h4a2 2 0 0 1 0 4H9m4 0 3 4','Только правый выход'],['muteL','Mute L','M3 9h4l5-4v14l-5-4H3zM16 9l5 6m0-6-5 6','Отключить левый выход'],['muteR','Mute R','M3 9h4l5-4v14l-5-4H3zM16 9l5 6m0-6-5 6','Отключить правый выход']];
  monitorSpecs.forEach(([key,label,shape,hint])=>{const b=document.createElement('button');b.type='button';b.title=hint;b.setAttribute('aria-label',label+': '+hint);b.innerHTML=labPlayerIcon('<path d="'+shape+'"/>')+'<span>'+label+'</span>';b.onclick=()=>toggleMonitor(key);monitorButtons.push([key,b]);monitorStrip.append(b)});
  abMatchButton=document.createElement('button');abMatchButton.type='button';abMatchButton.title='Сравнение двух EQ-профилей на одном треке: измерение 3 с в каждом режиме, ослабление более громкого';abMatchButton.innerHTML=labPlayerIcon('<circle cx="12" cy="12" r="9"/><path d="m6 15 3-6 3 6m-5-2h4m3-4h2a1.5 1.5 0 0 1 0 3h-2m0 0h2a1.5 1.5 0 0 1 0 3h-2V9"/>')+'<span>A/B Match</span>';abMatchButton.setAttribute('aria-pressed','false');abMatchButton.onclick=()=>{if(abMatchButton.disabled)return;abMatch=!abMatch;meterKey='';clearMatch();meterState(false);abMatchButton.setAttribute('aria-pressed',String(abMatch));};monitorStrip.append(abMatchButton);processingPanel.append(monitorStrip);syncMonitor();
- const monitorInfo=document.createElement('small');monitorInfo.className='sv-monitor-info';monitorInfo.textContent='Измерители до контроля прослушивания';const sourceDesktop=document.createElement('div');sourceDesktop.className='sv-desktop-source';const sourceHeading=document.createElement('strong');sourceHeading.textContent='Запись';sourceDesktop.append(sourceHeading,sourceInline,makeLabHelpButton('Информация о записи',()=>labAdaptiveText.textContent));
+ const monitorInfo=document.createElement('small');monitorInfo.className='sv-monitor-info';monitorInfo.textContent='Измерители до контроля прослушивания';const sourceDesktop=document.createElement('div');sourceDesktop.className='sv-desktop-source';const sourceHeading=document.createElement('strong');sourceHeading.textContent='Запись';sourceDesktop.append(sourceHeading,sourceInline,sourcePathInline,sourceIntegrityInline,makeLabHelpButton('Информация о записи',()=>labAdaptiveText.textContent));
  processingPanel.append(monitorInfo,labAdaptiveUi,sourceDesktop,directorBody);abMatchStatus=monitorInfo;
  let reportLast=-Infinity;
  function reportText(node,value){if(node.textContent!==value)node.textContent=value}
@@ -10113,6 +10120,13 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-studio-processing>.sv-director-detail #svLabSettings-clean .section-title{font-size:12px!important;font-weight:600!important;white-space:nowrap;margin:0!important;flex:0 0 auto}
  :host .sv-studio-processing>.sv-director-detail #svLabSettings-clean #resonanceState{flex:1;min-width:0;margin:0!important;font-size:10px!important;line-height:1.25!important;text-align:right;overflow-wrap:anywhere}
  :host .sv-studio-processing>.sv-director-detail #svLabSettings-clean .sv-lab-help-trigger{flex:0 0 auto;margin:0!important}
+ /* Shared help stays above the rebuilt console and does not inherit dock geometry. */
+ :host #svLabHelpPopover{z-index:2147483000!important;pointer-events:auto!important}
+ :host .sv-desktop-source-path,:host .sv-desktop-source-integrity{display:none;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+ @container sv-pro-processing (min-width:680px){
+ :host([data-sv-lab-layout=wide]) .sv-studio-processing>.sv-desktop-source{grid-template-columns:max-content minmax(0,1.35fr) minmax(0,.85fr) minmax(0,.85fr) 36px!important;gap:12px!important;height:36px;box-sizing:border-box}
+ :host .sv-desktop-source-path,:host .sv-desktop-source-integrity{display:block;text-align:center}
+ }
  /* Wide console: reuse the three live attenuation meters inside the existing fixed-height row. */
  @container sv-pro-processing (min-width:680px){
  :host .sv-studio-processing>.sv-director-detail #svLabSettings-clean .sv-lab-help-heading{display:grid!important;grid-template-columns:max-content minmax(0,1fr) minmax(110px,21%) 36px;column-gap:clamp(8px,2cqi,26px)!important}
