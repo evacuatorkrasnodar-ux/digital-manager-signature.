@@ -7218,7 +7218,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  for(const [xx,bh] of bars){const width=bw*2.35*sx;c.drawImage(peqBarSprite,(xx-g.l)*sx-width/2,h-bh*sy,width,bh*sy)}
  c.globalAlpha=1;c.globalCompositeOperation='source-in';c.drawImage(peqSpectrumField(w,h),0,0,w,h);c.globalCompositeOperation='source-over';x.drawImage(peqSpectrumMask,g.l,g.t,g.r-g.l,g.b-g.t);
  }
- function paintMeters(data){const signal=studioSignalActive()?data:null;for(let i=0;i<2;i++){const peak=i?signal?.rp:signal?.lp,level=Number.isFinite(peak)&&peak>0?db(peak):-Infinity;const row=meterRows[i];const fraction=Number.isFinite(level)?clamp((level+60)/60,0,1):0,fill=row.querySelector('i');fill.style.width=(fraction*100)+'%';fill.style.backgroundSize=(fraction>0?100/fraction:100)+'% 100%';row.querySelector('output').textContent=Number.isFinite(level)?level.toFixed(1)+' dBFS':'—'}$('peak').textContent=signal?dbText(db(Math.max(signal.lp,signal.rp))):'—'}
+ function paintMeters(data){const signal=studioSignalActive()?data:null;for(let i=0;i<2;i++){const peak=i?signal?.rp:signal?.lp,level=Number.isFinite(peak)&&peak>0?db(peak):-Infinity;const row=meterRows[i];const fraction=Number.isFinite(level)?clamp((level+60)/60,0,1):0,fill=row.querySelector('i');fill.style.width=(fraction*100)+'%';fill.style.setProperty('background-size',(fraction>0?100/fraction:100)+'% 100%','important');row.querySelector('output').textContent=Number.isFinite(level)?level.toFixed(1)+' dBFS':'—'}$('peak').textContent=signal?dbText(db(Math.max(signal.lp,signal.rp))):'—'}
  function paint(data){
  if(mode!=='parametric'&&mode!=='analysis')return;lastData=data;paintMeters(data);const {x,w,h}=canvas('scope');if(w<90||h<60)return;const g=bounds(w,h);x.clearRect(0,0,w,h);
  if(mode==='analysis'){
