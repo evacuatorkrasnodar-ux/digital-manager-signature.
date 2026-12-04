@@ -27,6 +27,20 @@ function studioOverlayBounds(host,dock,stack){
 }
 function studioSetAttr(node,key,value){if(node.getAttribute(key)===value)return false;node.setAttribute(key,value);return true}
 function studioSetStyle(node,key,value){if(node.style.getPropertyValue(key)===value)return false;node.style.setProperty(key,value);return true}
+// V93: isolate presentation cost from the fixed-rate audio analysis.
+function studioSetText(node,value){if(node&&node.textContent!==value){node.textContent=value;return true}return false}
+function studioVisualBudget(previous,frameGap,cost){
+ if(frameGap>45||cost>15)return 100;
+ if(frameGap>27||cost>8)return Math.max(previous,66);
+ if(frameGap>21||cost>5)return Math.max(previous,50);
+ return Math.max(33,previous-1);
+}
+function studioIdlePaintDue(playing,dirty,changed,elapsed,budget,garagePriority){
+ if(playing)return elapsed>=(garagePriority?Math.max(125,budget):budget);
+ return (dirty||changed)&&elapsed>=33||elapsed>=1000;
+}
+let studioPerfLast=0,studioPerfGap=16.7,studioPerfCost=0,studioPerfPlaying=null,studioPerfMode='',studioPerfVisibility='',studioPerfPublish=0;
+
 function studioFitIdentity(w,h,environment,mode){return [w,h,environment,mode].join('|')}
 function studioBandAvailable(hz,rate){return Number.isFinite(hz)&&hz>0&&Number.isFinite(rate)&&rate>0&&hz<=rate*.45}
 function studio31PositiveGain(){return studio31Enabled?studio31Effective().reduce((n,b)=>n+((!ac||studioBandAvailable(b.hz,ac.sampleRate))?Math.max(0,b.gain):0),0):0}
@@ -308,7 +322,7 @@ function effectiveCompressorSettings(){if(directorCompressorActive())return dire
  function sync(immediate=false){
   const [lo,hi]=displayBounds(),rangeChanged=paintedRange!==lo+':'+hi;
   const v=motorValue(),sliderTarget=owned()?clamp(v,lo,hi):get();if(!Number.isFinite(v)||!Number.isFinite(sliderTarget))return;
-  if(eq&&!preview){detail.hidden=bypass||Math.abs(extra())<.05;detail.textContent='EQ '+format(Math.round(get()*10)/10)+' · Сэйви '+format(Math.round(extra()*10)/10)}
+  if(eq&&!preview){const hidden=bypass||Math.abs(extra())<.05;if(detail.hidden!==hidden)detail.hidden=hidden;studioSetText(detail,'EQ '+format(Math.round(get()*10)/10)+' · Сэйви '+format(Math.round(extra()*10)/10))}
   el.classList.toggle('sv-lab-eq-owned',owned());input.title=owned()?'Регулятором управляет Сэйви. Выключите живую настройку для ручной коррекции.':'';
   if(preview&&owned()&&!immediate){paintOutput(format(Math.round(v*10)/10));return}
   if(preview){preview=false;clearTimeout(previewTimer);destination=NaN}
@@ -3729,8 +3743,8 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  }
  function updateEnvironmentScene(data){
   if(environmentStage.hidden)return;
-  sceneBadge.textContent=data?'СИГНАЛ':'ОЖИДАНИЕ';
-  sceneMeters[0].textContent=data?dbText(db(data.lp)):'—';sceneMeters[1].textContent=data?dbText(db(data.rp)):'—';sceneMeters[2].textContent=Math.round((bypass?1:spatialEffective)*100)+'%';
+  studioSetText(sceneBadge,data?'СИГНАЛ':'ОЖИДАНИЕ');
+  studioSetText(sceneMeters[0],data?dbText(db(data.lp)):'—');studioSetText(sceneMeters[1],data?dbText(db(data.rp)):'—');studioSetText(sceneMeters[2],Math.round((bypass?1:spatialEffective)*100)+'%');
  }
  setEnvironmentWorkspace('studio',false);
  const workspaceStyle=document.createElement('style');workspaceStyle.textContent=`
@@ -6606,14 +6620,19 @@ function tick(t){
  if(!isOpen()){frame=0;return}
  if(document.hidden){frame=0;studioTickDeadline=0;pauseStudioMeter();return}frame=requestAnimationFrame(tick);
  if(t+.5<studioTickDeadline)return;studioTickDeadline=nextStudioFrame(t,studioTickDeadline);
+ const tickStart=performance.now(),gap=studioPerfLast?Math.min(150,t-studioPerfLast):16.7;studioPerfLast=t;studioPerfGap=studioPerfGap*.85+gap*.15;
  const playing=studioSignalActive();
  labRoot.host.classList.toggle('sv-lab-liquid-playing',playing);
  const garagePriority=ngVisible()&&!!ngViewer&&(ngRotating||ngArriving||ngLoading||ngFitBusy||t<ngInputPriorityUntil);
-  const adviceDue=t-lastAdvice>250,drawDue=t-visualLast>(garagePriority?Math.max(125,playing?visualBudget:250):(playing?visualBudget:250));
- const eqInterval=svLabReduceMotion.matches?180:studioMotorCount||voiceMotion?Math.max(studioFrameMs,visualBudget>=50?1000/30:studioFrameMs):100;
+  const adviceDue=t-lastAdvice>250;
+ const eqInterval=svLabReduceMotion.matches?180:studioMotorCount||voiceMotion?Math.max(studioFrameMs,visualBudget>=66?visualBudget:visualBudget>=50?1000/30:studioFrameMs):100;
  updateVisibleCanvases(t);
+ const visibility=['scope','leftMeter','rightMeter','eqPlot'].map(id=>Number(!!visibleCanvases.get(id))).join(''),changed=studioPerfPlaying!==playing||studioPerfMode!==mode||studioPerfVisibility!==visibility;
+ if(changed){studioPerfPlaying=playing;studioPerfMode=mode;studioPerfVisibility=visibility}
+ const drawDue=studioIdlePaintDue(playing,eqDirty,changed,t-visualLast,visualBudget,garagePriority);
+ if(t-studioPerfPublish>=1000){studioPerfPublish=t;studioSetAttr(labRoot.host,'data-sv-visual-budget',String(Math.round(visualBudget)));}
  const eqDue=visibleCanvases.get('eqPlot')&&(eqDirty||t-eqLast>1000)&&t-eqLast>=(garagePriority?Math.max(250,eqInterval):eqInterval)-.5;
- if(!adviceDue&&!drawDue&&!eqDue)return;
+ if(!adviceDue&&!drawDue&&!eqDue){visualBudget=studioVisualBudget(visualBudget,studioPerfGap,studioPerfCost);return}
  const anyVisual=drawDue&&(['scope','leftMeter','rightMeter'].some(id=>visibleCanvases.get(id))||(!environmentStage.hidden&&!!environmentStage.getClientRects().length)||(garageVisualRebuild?ngMode==='live'&&ngVisible()&&!liveGarageOverlay.hasAttribute('hidden'):carView==='audio'&&!labCar.hidden&&!liveGarageOverlay.hasAttribute('hidden')));
  const data=playing&&(adviceDue||(drawDue&&anyVisual))?read():null;
  if(eqDue){drawEQ();eqDirty=false;eqLast=t}
@@ -6624,9 +6643,11 @@ function tick(t){
   if(visibleCanvases.get('scope'))paintScope(data);
   if(visibleCanvases.get('leftMeter'))paintMeter('leftMeter',data?.lp||0);
   if(visibleCanvases.get('rightMeter'))paintMeter('rightMeter',data?.rp||0);
-  if(playing&&anyVisual){visualCost+=performance.now()-begin;visualFrames++;if(visualFrames>=20){const avg=visualCost/visualFrames;visualBudget=avg>12?66:avg>6?50:33;visualCost=0;visualFrames=0}}
+  if(anyVisual){visualCost+=performance.now()-begin;visualFrames++;if(visualFrames>=20){studioPerfCost=Math.max(studioPerfCost,visualCost/visualFrames);visualCost=0;visualFrames=0}}
  }
- if(adviceDue){lastAdvice=t;syncLabSharedVolume();acousticAutoApply();acousticEngineTick(t,data);directorReportSync?.(t,data);studioProSync?.(t,data);meterSync(t);syncAllMotorDials();syncEqLiveControl();syncStudioHistoryButtons();syncEnvironmentDock();updateEnvironmentScene(data);if(Number(volumeRange.value)!==(audio.muted?0:settings.volume))syncPlayerVolume();paintCar(data);updateMobileModules();if(intelligenceActive)syncIntelligence();else if($('acousticEngineStatus'))$('acousticEngineStatus').textContent=engineStateText();const p=data?Math.max(data.lp,data.rp):0;if(p>=.999)clipHold=t+2500;$('leftDb').textContent=dbText(db(data?.lp||0));$('rightDb').textContent=dbText(db(data?.rp||0));if(!visibleCanvases.get('scope'))$('peak').textContent=data?dbText(db(p)):'—';$('clip').textContent=data?(t<clipHold?'Пик ≥ 0 dBFS':'Нет пика'):'—';$('clip').classList.toggle('clip',t<clipHold);$('liveTag').textContent=playing?'АКТИВНО':'ОЖИДАНИЕ';$('sayvi').classList.toggle('sv-lab-important-advice',!!data&&t<clipHold);if(data)$('sayvi').textContent=t<clipHold?'Сэйви: сигнал близок к цифровой перегрузке. '+(protect&&!bypass?'Защита контролирует выход. ':'')+'При необходимости уменьшите Preamp или Output.':bypass?'Сэйви: сравнение с исходным сигналом, громкость регулируется отдельно.':'Сэйви: анализ цифрового сигнала активен. Настройки остаются под вашим контролем.';}}
+ if(adviceDue){lastAdvice=t;syncLabSharedVolume();acousticAutoApply();acousticEngineTick(t,data);directorReportSync?.(t,data);studioProSync?.(t,data);meterSync(t);syncAllMotorDials();syncEqLiveControl();syncStudioHistoryButtons();syncEnvironmentDock();updateEnvironmentScene(data);if(Number(volumeRange.value)!==(audio.muted?0:settings.volume))syncPlayerVolume();paintCar(data);updateMobileModules();if(intelligenceActive)syncIntelligence();else if($('acousticEngineStatus'))$('acousticEngineStatus').textContent=engineStateText();const p=data?Math.max(data.lp,data.rp):0;if(p>=.999)clipHold=t+2500;studioSetText($('leftDb'),dbText(db(data?.lp||0)));studioSetText($('rightDb'),dbText(db(data?.rp||0)));if(!visibleCanvases.get('scope'))$('peak').textContent=data?dbText(db(p)):'—';studioSetText($('clip'),data?(t<clipHold?'Пик ≥ 0 dBFS':'Нет пика'):'—');$('clip').classList.toggle('clip',t<clipHold);studioSetText($('liveTag'),playing?'АКТИВНО':'ОЖИДАНИЕ');$('sayvi').classList.toggle('sv-lab-important-advice',!!data&&t<clipHold);if(data)studioSetText($('sayvi'),t<clipHold?'Сэйви: сигнал близок к цифровой перегрузке. '+(protect&&!bypass?'Защита контролирует выход. ':'')+'При необходимости уменьшите Preamp или Output.':bypass?'Сэйви: сравнение с исходным сигналом, громкость регулируется отдельно.':'Сэйви: анализ цифрового сигнала активен. Настройки остаются под вашим контролем.');}
+ studioPerfCost=studioPerfCost*.85+(performance.now()-tickStart)*.15;visualBudget=studioVisualBudget(visualBudget,studioPerfGap,studioPerfCost);
+}
 
  // One continuous Music atmosphere for the complete Sound Lab shadow workspace.
  const liquidWorkspaceStyle=document.createElement('style');liquidWorkspaceStyle.textContent=`
@@ -7957,7 +7978,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    const width=Math.min(w*1.04,major*2.46),height=Math.max(22,minor*2.85,width*.22),angle=.5*Math.atan2(2*xy,xx-yy),y=groundY+Math.min(width*.035,height*.16);
    const round=n=>Math.round(n*10)/10,key=[round(x),round(y),round(width),round(height),Math.round(angle*1000)/1000].join('|');
    if(key!==ngFloorKey){ngFloorKey=key;showroomFloor.style.setProperty('--ng-floor-x',round(x)+'px');showroomFloor.style.setProperty('--ng-floor-y',round(y)+'px');showroomFloor.style.setProperty('--ng-floor-w',round(width)+'px');showroomFloor.style.setProperty('--ng-floor-h',round(height)+'px');showroomFloor.style.setProperty('--ng-floor-angle',angle+'rad')}
-   showroomFloor.setAttribute('data-ready','');
+   studioSetAttr(showroomFloor,'data-ready','');
   }catch{showroomFloor.removeAttribute('data-ready')}
  }
  // The viewport stays full-card. Only the camera is fitted to the usable display area.
@@ -12104,7 +12125,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  for(const event of ['change','pointerup','keyup','click'])labRoot.addEventListener(event,queueStudioSave);
 
  function activate(){syncLabSharedVolume();if(!studioOpenedOnce){studioProfileReady=true;studioProfileRestoring=true;try{setEnvironmentWorkspace(studioProfileMemory.last,false)}finally{studioProfileRestoring=false}restoreStudioProfile(workspaceEnvironment);studioOpenedOnce=true}try{if(!mainBridge()?.requestStudio?.())return false;createEngine();return true}catch{return false}}
- function open(){labClearanceKey='';consoleFitKey='';labAdaptiveUi.open=false;syncLabSharedVolume();labPaintMix();garageArrivalPending=!garageVisualRebuild;garageArrivalReturnLive=false;roomPanel.classList.remove('sv-lab-module-open');roomPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','false');refreshLabLibrary();eqDirty=true;visibleLast=-Infinity;visualLast=0;studioTickDeadline=0;syncLabHeaderClearance();queueLabClearance();if(!frame&&!document.hidden)frame=requestAnimationFrame(tick);activate();if(workspaceEnvironment==='car'){ngModeSet('3d');ngRefresh()}syncStudioRoute();selectLabPage('pro',false);monitorColumn.scrollTop=0;labScrollSurface().scrollTop=0;showGarageToolbar();queueConsoleFit()}
+ function open(){labClearanceKey='';consoleFitKey='';labAdaptiveUi.open=false;syncLabSharedVolume();labPaintMix();garageArrivalPending=!garageVisualRebuild;garageArrivalReturnLive=false;roomPanel.classList.remove('sv-lab-module-open');roomPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','false');refreshLabLibrary();eqDirty=true;visibleLast=-Infinity;visualLast=0;studioTickDeadline=0;studioPerfLast=0;studioPerfGap=16.7;studioPerfCost=0;studioPerfPlaying=null;studioPerfMode='';studioPerfVisibility='';visualBudget=33;studioSetAttr(labRoot.host,'data-sv-visual-budget','33');syncLabHeaderClearance();queueLabClearance();if(!frame&&!document.hidden)frame=requestAnimationFrame(tick);activate();if(workspaceEnvironment==='car'){ngModeSet('3d');ngRefresh()}syncStudioRoute();selectLabPage('pro',false);monitorColumn.scrollTop=0;labScrollSurface().scrollTop=0;showGarageToolbar();queueConsoleFit()}
 function close(event){closeGlassSelect();cancelAnimationFrame(consoleFitFrame);consoleFitFrame=0;consoleFitKey='';cancelAnimationFrame(clearanceFrame);clearanceFrame=0;labRoot.querySelector('.sv-director-summary[aria-expanded=true]:not([disabled])')?.click();resetMonitor();touchSet(false);advancedComp.enabled=false;if(ac)apply();ngDispose();newGarage.hidden=true;labAdaptiveUi.open=false;clearTimeout(studioProfileSaveTimer);clearTimeout(labFlashTimer);labTrackCopy.classList.remove('sv-lab-adaptive-show');labRoot.host.classList.remove('sv-lab-liquid-playing');garageArrivalPending=false;garageArrivalReturnLive=false;stopGarageArrival(activeCarViewer,false);clearVoiceComparison();cancelTastePreview();closeRoomSheet(false);openGarageAcousticSection('');garageAcousticMenu.hidden=true;syncAcousticButton();acousticDrag=null;if(!garageCatalogLayer.hidden)closeGarageCatalog();flushGaragePose(activeCarViewer);hideGarageHand();resetGarageToolbar();closeLabHelp();closePlayerExtra();closeAssistantSheet();visibleCanvases.clear();eqDirty=true;cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();if(intelligenceActive)stopLiveAuto(true);else if(liveAuto&&event?.type==='pagehide')stopLiveAuto(false);stopLiveMic();if(bypass){bypass=false;apply()}controls.forEach(c=>c.sync(true));saveStudioProfile();applyProtectedOutput();syncProtectionStatus();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0;studioTickDeadline=0;pauseStudioMeter()}else if(isOpen()&&!frame){studioTickDeadline=0;visibleLast=-Infinity;frame=requestAnimationFrame(tick)}});
  window.addEventListener('pagehide',close);window.addEventListener('pageshow',e=>{if(e.persisted&&isOpen())open()});return {open,close,activate};

@@ -7,7 +7,7 @@ function presence(p){if(['listening','thinking','speaking'].includes(p)){voicePh
 
 const noop=()=>{};
 const ownScript=document.currentScript;
-const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=346-optical-polish',ownScript.src).href;
+const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=347-pc-budget',ownScript.src).href;
 const isEmbeddedChat=window.parent!==window&&new URLSearchParams(location.search).get('embed')==='player';
 function qualityContext(c){return c.getContext('2d',{alpha:true});}
 function mount(parent,kind){
@@ -497,7 +497,7 @@ function tick(){
  const reference=referenceSize(size);
  ensureEngine(size,reference);
  if(frame&&!first&&!loadTimer)loadTimer=setTimeout(()=>fail('Initial frame timeout'),35000);
- const e=api();e?.setPresentationReference?.(reference);e?.setPresentationPixels?.(Math.max(1,largestPixels));if(e&&suspended){suspended=false;e.suspend(false);lastState='';if(!first&&!loadTimer)loadTimer=setTimeout(()=>fail('Initial frame timeout'),35000);}
+ const e=api();const studio=getLab(),labOpen=document.getElementById('svSoundLabDialog')?.open,desktop=matchMedia('(pointer: fine)').matches,budget=Number(studio?.host?.dataset.svVisualBudget)||33;e?.setPresentationFrameRate?.(labOpen&&desktop&&budget>=66?30:60);e?.setPresentationReference?.(reference);e?.setPresentationPixels?.(Math.max(1,largestPixels));if(e&&suspended){suspended=false;e.suspend(false);lastState='';if(!first&&!loadTimer)loadTimer=setTimeout(()=>fail('Initial frame timeout'),35000);}
  redraw();
  // The cached frame is only a temporary resize/handoff preview. Ask for
  // a fresh native frame even if the largest surface did not change size.

@@ -1,0 +1,26 @@
+// node scripts/soundlab-v93-performance.test.mjs
+import fs from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+const source=fs.readFileSync(new URL('../assets/seyveo-soundlab-runtime.js',import.meta.url),'utf8');
+new vm.Script(source);
+const extract=name=>{const start=source.indexOf('function '+name+'(');const end=source.indexOf('\n}',start);assert.ok(start>=0&&end>start);return source.slice(start,end+2)};
+const context=vm.createContext({});
+vm.runInContext(['studioVisualBudget','studioIdlePaintDue'].map(extract).join('\n'),context);
+const {studioVisualBudget:b,studioIdlePaintDue:d}=context;
+assert.equal(b(33,16.7,2),33);
+assert.equal(b(33,30,2),66);
+assert.equal(b(33,48,2),100);
+assert.equal(b(33,16.7,16),100);
+assert.equal(b(66,16.7,2),65);
+assert.equal(d(false,false,false,250,33,false),false);
+assert.equal(d(false,true,false,33,33,false),true);
+assert.equal(d(false,false,true,33,33,false),true);
+assert.equal(d(false,false,false,1000,33,false),true);
+assert.equal(d(true,false,false,30,33,false),false);
+assert.equal(d(true,false,false,70,66,false),true);
+assert.equal(d(true,false,false,100,66,true),false);
+assert.equal(d(true,false,false,125,66,true),true);
+assert.ok(source.includes('t-lastAdvice>250'));
+assert.ok(source.includes('acousticEngineTick(t,data)'));
+console.log('V93: 15 presentation checks passed');

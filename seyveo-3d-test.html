@@ -1290,7 +1290,7 @@ try {
  let fastEnabled=true,fastFailed=false,fastCache=null,fastShown=false,fastNote='',fastFrames=0,baseRenders=0;
  let lightScale=0.68,lightSlow=0,lightFast=0,lightQualityCheck=0,lightRecoveryAfter=0;
  let frameRequest=0,framesRendered=0,lastQualityCheck=0,nextFrameAt=0;
- const framePeriod=1000/60;
+ let framePeriod=1000/60;
  let presentedAmount=NaN,presentedYaw=NaN,presentedPitch=NaN,heldFrame=false,identicalFramesSkipped=0;
  function clearPresentationStamp(){presentedAmount=presentedYaw=presentedPitch=NaN;heldFrame=false;}
  let gpuTimer=null,gpuQuery=null,gpuMs=0,cpuMs=0,profileFrames=0,queryAge=0;
@@ -2162,6 +2162,7 @@ try {
  if(sharedEmbed){
   window.SEYVEO_SIGNATURE_ENGINE=Object.freeze({
    setActivity,
+   setPresentationFrameRate(value){const next=1000/(Number(value)===30?30:60);if(next!==framePeriod){framePeriod=next;nextFrameAt=0;invalidate();}},
    setPresentationReference(value){
     const next=Math.max(0,Math.min(4096,Number(value)||0));
     if(next!==sharedReferenceCSS){sharedReferenceCSS=next;resize();invalidate();}
