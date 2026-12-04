@@ -1025,7 +1025,7 @@ function close({restoreFocus=false}={}){
  field.blur();
  screen.hidden=true;screen.classList.remove('sv-search-radio-mode','sv-search-music-mode');closeButton.textContent='Отмена';closeButton.removeAttribute('aria-label');
  document.documentElement.classList.remove('sv-global-search-open');
- document.body.style.overflow=previousOverflow;
+ if(!studioSearchDialog||studioSearchDialog.open)document.body.style.overflow=previousOverflow;
  if(studioSearchDialog){studioSearchDialog.removeEventListener('close',closeStudioSearch);studioSearchOrigin?.replaceWith(screen);studioSearchDialog=null;studioSearchOrigin=null;}
  trigger.setAttribute('aria-expanded','false');
  trigger.setAttribute('aria-label','Умный поиск SEYVEO');
