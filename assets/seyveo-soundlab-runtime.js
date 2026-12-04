@@ -6632,6 +6632,7 @@ function tick(t){
  const playing=studioSignalActive();
  labRoot.host.classList.toggle('sv-lab-liquid-playing',playing);
  const garagePriority=ngVisible()&&!!ngViewer&&(ngRotating||ngArriving||ngLoading||ngFitBusy||t<ngInputPriorityUntil);
+ ngPublishPriority(garagePriority&&ngDesktop.matches);
   const adviceDue=t-lastAdvice>250;
  const eqInterval=svLabReduceMotion.matches?180:studioMotorCount||voiceMotion?Math.max(studioFrameMs,visualBudget>=66?visualBudget:visualBudget>=50?1000/30:studioFrameMs):100;
  updateVisibleCanvases(t);
@@ -7916,6 +7917,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  liveGarageSeat.setAttribute('hidden','');liveGarageSeat.style.display='none';
  let ngViewer=null,ngKey='',ngToken=0,ngMode='3d',ngFitTimer=0,ngPrepared=null,ngSize='',ngRotating=false,ngFitEpoch=0,ngArrivalFrame=0,ngArriving=false,ngLoading=false,ngFitBusy=false;
  let ngInputPriorityUntil=0;
+ const ngDesktop=matchMedia('(pointer: fine)');
+ function ngMotionProgress(now,start,duration){return Math.max(0,Math.min(1,(now-start)/duration))}
+ function ngPublishPriority(active){const next=active?'true':'false';studioSetAttr(labRoot.host,'data-sv-garage-priority',next)}
  let ngNameTimer=0;
  function ngHideName(){clearTimeout(ngNameTimer);ngNameTimer=0;ngName.classList.remove('ng-name-visible')}
  function ngShowName(){clearTimeout(ngNameTimer);ngNameTimer=0;ngName.classList.add('ng-name-visible')}
@@ -7938,7 +7942,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    if(ngDiagLast)ngDiagGaps.push(t-ngDiagLast);
    ngDiagLast=t;
    const angle=ngViewer.turntableRotation;
-   if(Number.isFinite(angle)&&(!ngDiagLastFloor||t-ngDiagLastFloor>=40)){ngDiagLastFloor=t;ngSyncFloor()}
+   if(Number.isFinite(angle)&&(!ngDiagLastFloor||t-ngDiagLastFloor>=40)){ngDiagLastFloor=t;ngRequestFloor()}
    if(Number.isFinite(angle)){if(ngDiagAngle!==null&&Math.abs(angle-ngDiagAngle)>1e-6)ngDiagChanges++;ngDiagAngle=angle}
    if(t-ngDiagStart>=1500&&ngDiagGaps.length){
     const sum=ngDiagGaps.reduce((a,b)=>a+b,0),fps=Math.round(1000*ngDiagGaps.length/sum);
@@ -7964,11 +7968,18 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  ngRotateButton.onclick=()=>{if(!ngViewer?.loaded||ngMode!=='3d'||ngArriving)return;ngRotating=!ngRotating;ngSyncRotation()};
  const ngVisible=()=>isOpen()&&workspaceEnvironment==='car';
  function ngDispose(){
-  showroomFloor.removeAttribute('data-ready');ngToken++;ngHideName();ngInputPriorityUntil=0;ngScene.style.removeProperty('--ng-live-shift');ngCancelArrival();ngHideSpeakers();clearTimeout(ngFitTimer);ngFitTimer=0;ngViewport.replaceChildren();ngViewer=null;ngKey='';ngSize='';ngLoading=false;ngFitBusy=false;ngSyncRotation();
+  showroomFloor.removeAttribute('data-ready');clearTimeout(ngFloorTimer);ngFloorTimer=0;ngFloorLast=-Infinity;ngFloorKey='';ngPublishPriority(false);ngToken++;ngHideName();ngInputPriorityUntil=0;ngScene.style.removeProperty('--ng-live-shift');ngCancelArrival();ngHideSpeakers();clearTimeout(ngFitTimer);ngFitTimer=0;ngViewport.replaceChildren();ngViewer=null;ngKey='';ngSize='';ngLoading=false;ngFitBusy=false;ngSyncRotation();
   if(ngPrepared){URL.revokeObjectURL(ngPrepared);ngPrepared=null}
  }
  // Project the ground plane from the same camera as model-viewer, not from the card height.
- let ngFloorKey='';
+ let ngFloorKey='',ngFloorLast=-Infinity,ngFloorTimer=0;
+ function ngRequestFloor(v=ngViewer){
+  if(v!==ngViewer||ngMode!=='3d'||!ngVisible())return;
+  if(ngFloorTimer)return;
+  const interval=ngDesktop.matches&&visualBudget>=66?100:40;
+  const paint=()=>{ngFloorTimer=0;if(v!==ngViewer||!ngVisible())return;ngFloorLast=performance.now();ngSyncFloor(v)};
+  const wait=interval-(performance.now()-ngFloorLast);if(wait<=0)paint();else ngFloorTimer=setTimeout(paint,wait);
+ }
  function ngSyncFloor(v=ngViewer,orbit=null){
   if(v!==ngViewer||!v?.loaded||ngMode!=='3d'||!ngVisible()||v.style.opacity==='0.001'){showroomFloor.removeAttribute('data-ready');return}
   try{
@@ -8119,20 +8130,19 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    const reveal=()=>{v.style.transition=arrival&&!garageMotionReduced()?'opacity 180ms ease-out':'none';v.style.opacity='1';ngStatus.hidden=true;ngSyncFloor(v);if(arrival){ngShowName();if(!animate)ngFadeName()}};
    if(!animate)reveal();
    if(!motion){ngFitBusy=false;ngLockUserOrbit(v,mode,Math.min(front,goal)*.98,maxRadius);ngSyncRotation();ngSyncFloor(v);if(mode==='live')ngShowSpeakers(v,transition||arrival);ngQueueFit();return}
-   let last=null,nextFrame=null,elapsed=0,shown=!animate;
+   let started=null,nextFrame=null,shown=!animate;
    const frameInterval=1000/60;
    const ease=p=>p*p*p*(10+p*(-15+6*p)),duration=move?1750:2400;
    function step(now){
     if(!current())return;
-    if(last===null){last=now;nextFrame=now+frameInterval;ngArrivalFrame=requestAnimationFrame(step);return}
+    if(started===null){started=now;nextFrame=now+frameInterval;ngArrivalFrame=requestAnimationFrame(step);return}
     // Follow display vsync at 60 Hz, allowing minor timestamp jitter.
     // On faster displays retain the phase-aligned maximum cadence of 60 Hz.
     if(now+1<nextFrame){ngArrivalFrame=requestAnimationFrame(step);return}
     nextFrame+=frameInterval*Math.max(1,Math.floor((now+1-nextFrame)/frameInterval)+1);
-    // Advance a single uniform simulation step even after a missed display frame.
-    // Avoid alternating short/long camera movements and catch-up jumps.
-    elapsed+=frameInterval;last=now;
-    const p=Math.min(1,elapsed/duration);
+    // V95: elapsed real time, not the number of delivered frames. A slow GPU
+    // must not stretch a 2.4-second move into a minute-long animation.
+    const p=ngMotionProgress(now,started,duration);
     if(move){
      const q=ease(p),t=fromTheta+angleDelta*q,f=fromPhi+(phi-fromPhi)*q;
      // Blend any extra framing distance in and out continuously. A hard max against
@@ -8149,7 +8159,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
     ngArrivalFrame=0;pose(theta,phi,goal);
     Promise.resolve(v.updateComplete).then(()=>{
      if(!current())return;
-     if(!move)v.jumpCameraToGoal?.();v.setAttribute('interpolation-decay','75');ngArriving=false;ngFitBusy=false;if(arrival)ngFadeName();
+     v.jumpCameraToGoal?.();v.setAttribute('interpolation-decay','75');ngArriving=false;ngFitBusy=false;if(arrival)ngFadeName();
      ngLockUserOrbit(v,mode,Math.min(front,goal)*.98,maxRadius);ngSyncRotation();ngSyncFloor(v);if(mode==='live'){v.resetTurntableRotation?.(0);ngShowSpeakers(v,true)}ngQueueFit();
     });
    }
@@ -8184,7 +8194,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
     if(prepared){ngPrepared=prepared;url=prepared}
    }
    const v=document.createElement('model-viewer');ngViewer=v;
-   const Viewer=customElements.get('model-viewer');if(Viewer&&'minimumRenderScale' in Viewer)Viewer.minimumRenderScale=matchMedia('(pointer: coarse)').matches?.85:.55; // Restore previous image quality; do not lower resolution further.
+   const Viewer=customElements.get('model-viewer');if(Viewer&&'minimumRenderScale' in Viewer)Viewer.minimumRenderScale=ngDesktop.matches?.25:.85; // V95: permit the viewer to reduce internal resolution only when the GPU misses its frame budget.
    v.addEventListener('render-scale',e=>{const d=e.detail;if(Number.isFinite(d?.renderedDpr)&&d.reportedDpr>0)v.dataset.ngRenderScale=String(Math.round(100*d.renderedDpr/d.reportedDpr))});
    v.setAttribute('alt',ngName.textContent);v.setAttribute('loading','eager');v.setAttribute('interaction-prompt','none');
    v.setAttribute('environment-image','neutral');v.setAttribute('shadow-intensity',ngMode==='3d'?'.88':'0');v.setAttribute('shadow-softness','.48');v.setAttribute('exposure','1');v.setAttribute('disable-pan','');
@@ -8200,7 +8210,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
     root.append(style);
    };
    const emptyProgress=document.createElement('span');emptyProgress.slot='progress-bar';emptyProgress.hidden=true;v.append(emptyProgress);
-   v.addEventListener('camera-change',()=>{if(v===ngViewer)ngSyncFloor(v)});
+   v.addEventListener('camera-change',()=>{if(v===ngViewer)ngRequestFloor(v)});
    v.addEventListener('load',async()=>{if(token!==ngToken||v!==ngViewer)return;await v.updateComplete;if(token!==ngToken)return;clearViewerSurface();ngLoading=false;await ngFit(true,true);if(token!==ngToken||v!==ngViewer)return;ngQueueFit()});
    v.addEventListener('error',()=>{if(token!==ngToken)return;ngLoading=false;ngStatus.hidden=false;ngStatus.textContent='Не удалось открыть модель. Выберите автомобиль в гараже.'});
    ngViewport.append(v);clearViewerSurface();v.src=url;

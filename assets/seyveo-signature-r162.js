@@ -497,7 +497,12 @@ function tick(){
  const reference=referenceSize(size);
  ensureEngine(size,reference);
  if(frame&&!first&&!loadTimer)loadTimer=setTimeout(()=>fail('Initial frame timeout'),35000);
- const e=api();const studio=getLab(),labOpen=document.getElementById('svSoundLabDialog')?.open,desktop=matchMedia('(pointer: fine)').matches,budget=Number(studio?.host?.dataset.svVisualBudget)||33;e?.setPresentationFrameRate?.(labOpen&&desktop&&budget>=66?30:60);e?.setPresentationReference?.(reference);e?.setPresentationPixels?.(Math.max(1,largestPixels));if(e&&suspended){suspended=false;e.suspend(false);lastState='';if(!first&&!loadTimer)loadTimer=setTimeout(()=>fail('Initial frame timeout'),35000);}
+ const e=api();const studio=getLab(),labOpen=document.getElementById('svSoundLabDialog')?.open,desktop=matchMedia('(pointer: fine)').matches,budget=Number(studio?.host?.dataset.svVisualBudget)||33;if(e&&first&&snapshot&&labOpen&&desktop&&studio?.host?.dataset.svGaragePriority==='true'&&budget>=50){
+  // V95: hold the native-quality cached signature while the overloaded garage moves.
+  // Resume the shared engine automatically when the interaction ends.
+  if(!suspended){e.suspend(true);suspended=true;}clearTimeout(loadTimer);loadTimer=0;redraw();schedule(150);return;
+ }
+ e?.setPresentationFrameRate?.(labOpen&&desktop&&budget>=66?30:60);e?.setPresentationReference?.(reference);e?.setPresentationPixels?.(Math.max(1,largestPixels));if(e&&suspended){suspended=false;e.suspend(false);lastState='';if(!first&&!loadTimer)loadTimer=setTimeout(()=>fail('Initial frame timeout'),35000);}
  redraw();
  // The cached frame is only a temporary resize/handoff preview. Ask for
  // a fresh native frame even if the largest surface did not change size.
