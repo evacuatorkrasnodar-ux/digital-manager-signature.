@@ -8727,7 +8727,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-studio31-panel[hidden],:host .sv-lab-responsive .sv-lab-column section.eq[data-studio31=true]>#bands[hidden]{display:none!important}
  :host .sv-studio31-panel{display:grid!important;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;padding:7px 0;container:sv-studio31 / inline-size}
  /* Studio console: one continuous 31-band bank and a separate precision selection matrix. */
- :host .sv-studio31-console{min-width:0;border:1px solid var(--sv-signature-tile-edge);border-radius:18px;background:rgba(5,20,34,.16);overflow:hidden}
+ :host .sv-studio31-console{min-width:0;border:1px solid var(--sv-signature-tile-edge);border-radius:18px;background:transparent;overflow:hidden}
  :host .sv-studio31-head{display:flex!important;align-items:center;gap:7px;min-height:36px!important;width:100%!important;padding:4px 8px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;text-align:left;color:var(--ink)!important;font-size:12px!important}
  :host .sv-studio31-head strong{font-weight:600;flex:1;min-width:0}
  :host .sv-studio31-head small{font-size:10px;white-space:nowrap;color:var(--muted)}
@@ -8758,6 +8758,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-studio31-grid output{font-size:10px;color:#c4e7ef}
  :host .sv-peq-precision-host{display:block!important;flex:0 0 auto!important;min-width:0!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
  :host .sv-peq-precision-host .sv-peq-editor{gap:5px!important;padding-top:4px!important}
+ :host .sv-peq-precision-host.sv-peq-active .sv-peq-editor>.sv-peq-control-row{background:transparent!important;box-shadow:none!important;border-color:var(--sv-signature-tile-edge)!important}
  :host .sv-peq-precision-host .sv-peq-bands[hidden],:host .sv-lab-responsive section.eq>#eqPlot[hidden],:host .sv-lab-responsive section.eq>.sv-lab-motor-hint[hidden]{display:none!important}
  :host .sv-peq-precision-host .sv-peq-bands:not([hidden]){display:grid!important;grid-template-columns:repeat(10,minmax(0,1fr));border-radius:14px!important}
  :host .sv-peq-precision-host .sv-peq-bands>button{width:100%!important;max-width:none!important;min-width:0!important}
@@ -8965,7 +8966,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-studio31-edit{gap:7px}
  :host .sv-studio31-head{border-bottom:1px solid rgba(185,224,242,.12)!important;min-height:38px!important}
  :host .sv-studio31-chevron{flex:0 0 25px;color:#d4f4fd}
- :host .sv-studio31-console{background:linear-gradient(155deg,rgba(8,29,43,.38),rgba(4,17,30,.24));border-color:rgba(157,215,235,.23)}
+ :host .sv-studio31-console{background:transparent;border-color:rgba(157,215,235,.23)}
  :host .sv-studio31-surface{padding-top:7px;gap:9px}
  :host .sv-studio31-scale{color:#d0e5ef;font-size:10px}
  :host .sv-studio31-track i{background:conic-gradient(from 25deg,#f3fbff,#8cb4ce,#dceff9,#678eac,#f3fbff);box-shadow:0 0 5px #78e7fa55}
