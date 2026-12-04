@@ -9928,27 +9928,27 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const touchCenter=document.createElement('button');touchCenter.type='button';touchCenter.className='sv-touch-center';touchCenter.setAttribute('aria-label','Меню Сэйви');touchCenter.setAttribute('aria-expanded','false');touchCenter.setAttribute('aria-controls','svSayviTouchActions');
  const touchActions=document.createElement('div');touchActions.id='svSayviTouchActions';touchActions.className='sv-touch-actions';touchActions.setAttribute('role','group');touchActions.setAttribute('aria-label','Быстрые действия Сэйви');touchActions.setAttribute('aria-hidden','true');
  const touchLeft=document.createElement('div'),touchRight=document.createElement('div');touchLeft.className='sv-touch-side sv-touch-left';touchRight.className='sv-touch-side sv-touch-right';touchActions.append(touchLeft,touchRight);touchLayer.append(touchCenter,touchActions);matterPanel.append(touchLayer);
- let touchOpen=false;
+ let touchOpen=false,touchPage='modes';
  function touchPosition(){
   if(touchLayer.hidden)return;const a=matterOrbCanvas.getBoundingClientRect(),p=matterPanel.getBoundingClientRect();if(a.width<2||a.height<2)return;
   const localX=a.left-p.left-matterPanel.clientLeft,localY=a.top-p.top-matterPanel.clientTop;
   const visibleDiameter=2*Math.min(a.width*.44,a.height*.43)*.95*.80;
-  sayviLight.style.left=(localX+a.width*.5)+'px';sayviLight.style.top=(localY+a.height*.45)+'px';sayviLight.style.setProperty('--sayvi-light-d',visibleDiameter+'px');sayviLight.hidden=!matterOrbCanvas.hasAttribute('data-signature-painted');
+  sayviLight.style.left=(localX+a.width*.5)+'px';sayviLight.style.top=(localY+a.height*.45)+'px';sayviLight.style.setProperty('--sayvi-light-d',visibleDiameter+'px');sayviLight.hidden=labMain.dataset.environment!=='car'||!matterOrbCanvas.hasAttribute('data-signature-painted');
   touchLayer.style.left=localX+'px';touchLayer.style.top=localY+'px';touchLayer.style.width=a.width+'px';touchLayer.style.height=a.height+'px';const diameter=Math.max(44,Math.min(a.width*.56,a.height*.66)),compact=a.height<225||a.width<340,sideWidth=Math.min(compact?68:82,Math.max(62,a.width*.19));const sideOffset=Math.min(a.width/2-sideWidth/2-3,diameter/2+(compact?25:38));touchLayer.style.setProperty('--touch-diameter',diameter+'px');touchLayer.style.setProperty('--touch-side-width',sideWidth+'px');touchLayer.style.setProperty('--touch-side-offset',sideOffset+'px');touchLayer.style.setProperty('--touch-arc',Math.max(0,Math.min(compact?7:13,sideOffset-diameter/2-20))+'px');touchLayer.classList.toggle('sv-touch-compact',compact);
  }
  function touchSet(open,focus=false){
-  touchOpen=!!open&&!touchLayer.hidden;touchLayer.classList.toggle('sv-touch-open',touchOpen);touchCenter.setAttribute('aria-expanded',String(touchOpen));touchActions.setAttribute('aria-hidden',String(!touchOpen));for(const b of touchActions.querySelectorAll('button'))b.tabIndex=touchOpen?0:-1;touchPresence();if(focus)touchCenter.focus({preventScroll:true});
+  const next=!!open&&!touchLayer.hidden;if(next&&!touchOpen){touchPage='modes';renderTouchActions()};touchOpen=next;touchLayer.classList.toggle('sv-touch-open',touchOpen);touchCenter.setAttribute('aria-expanded',String(touchOpen));touchActions.setAttribute('aria-hidden',String(!touchOpen));for(const b of touchActions.querySelectorAll('button'))b.tabIndex=touchOpen?0:-1;touchPresence();if(focus)touchCenter.focus({preventScroll:true});
  }
  function touchPresence(){
   const listening=$('carVoiceMic').getAttribute('aria-pressed')==='true';
-  showroomPresence.textContent=listening?'Сэйви слушает…':touchLayer.hidden?'Сэйви на связи':touchOpen?'Чем помочь?':'Коснитесь Сэйви';
+  const modeName=environments.find(x=>x[0]===workspaceEnvironment)?.[1]||'';showroomPresence.textContent=listening?'Сэйви слушает…':touchLayer.hidden?'Сэйви на связи':touchOpen?(touchPage==='modes'?'Выберите режим':'Чем помочь?'):(modeName?modeName+' · Коснитесь Сэйви':'Коснитесь Сэйви');
   showroomPresence.classList.toggle('sv-touch-hint',!touchLayer.hidden&&!listening&&!touchOpen);showroomPresence.classList.toggle('sv-touch-listening',listening);showroomPresence.classList.toggle('sv-touch-question',touchOpen&&!listening);if(!touchLayer.hidden&&!listening)showroomPresence.setAttribute('aria-expanded',String(touchOpen||!assistantSheet.hidden));
   showroomPresence.setAttribute('aria-label',listening?'Сэйви слушает. Открыть общение':touchLayer.hidden?'Открыть общение с Сэйви':'Открыть меню Сэйви');
   showroomPresence.setAttribute('aria-controls',touchLayer.hidden||listening?assistantSheet.id:'svSayviTouchActions');
  }
- function touchSync(){const active=!newGarage.hidden&&assistantColumn.classList.contains('sv-unified-showroom')&&labMain.dataset.environment==='car';if(!active)touchSet(false);touchLayer.hidden=!active;if(!active)sayviLight.hidden=true;touchPresence();if(active)touchPosition()}
+ function touchSync(){const active=true;if(!active)touchSet(false);touchLayer.hidden=!active;if(!active)sayviLight.hidden=true;touchPresence();if(active)touchPosition()}
  function touchTalk(mode){if(assistantSheet.hidden)envMic.click();if(mode==='memory'){showSayviMemory(true);return}if(!memoryPanel.hidden)showSayviMemory(false,false);if(mode==='voice'){if($('carVoiceMic').disabled||$('carVoiceMic').hidden){$('carVoiceText').focus();return}if($('carVoiceMic').getAttribute('aria-pressed')!=='true')$('carVoiceMic').click()}else if(mode==='text')$('carVoiceText').focus();else if(mode==='diagnostic'){stopVoiceSession();showSoundDiagnostic();$('carVoiceStatus').scrollIntoView({block:'nearest',behavior:'auto'});}else intelligencePanel.querySelector('.sv-lab-engine-actions')?.scrollIntoView({block:'nearest',behavior:'auto'})}
- const touchSpecs=[
+ const touchActionSpecs=[
  ['Голос','<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3m-4 0h8"/>',()=>touchTalk('voice')],
  ['Написать','<path d="M4 5h16v12H9l-5 4zM8 9h8m-8 4h6"/>',()=>touchTalk('text')],
  ['Режиссёр','<path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4z"/>',()=>touchTalk('director')],
@@ -9956,7 +9956,19 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  ['Диагностика','<path d="M2 12h4l3-7 5 14 3-7h5"/>',()=>touchTalk('diagnostic')],
  ['Мой звук','<path d="M4 11a8 8 0 0 1 16 0M3 16c1-1 1-3 1-4m3 8c2-3 2-6 2-9a3 3 0 0 1 6 0c0 3 0 6 2 9M6 15v-4a6 6 0 0 1 12 0v3c0 2 1 4 2 5m-9 3c1-3 1-7 1-11m2 7 1 4"/>',()=>touchTalk('memory')]
  ];
- touchSpecs.forEach(([label,shape,action],i)=>{const b=document.createElement('button');b.type='button';b.className='sv-touch-action';b.tabIndex=-1;b.setAttribute('aria-label',label);b.style.setProperty('--touch-delay',((i%3)*35)+'ms');const icon=document.createElement('span');icon.className='sv-touch-icon';icon.innerHTML=labPlayerIcon(shape);const name=document.createElement('span');name.className='sv-touch-label';name.textContent=label;b.append(icon,name);b.onclick=()=>{touchSet(false);action()};(i<3?touchLeft:touchRight).append(b)});
+ const modeSpec=id=>{const [key,label,shape]=environments.find(x=>x[0]===id);return [label,shape,()=>environmentButtons.find(x=>x.id===key)?.button.click(),key]};
+ const touchMore=['Действия','<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',()=>changeTouchPage('actions'),'page'];
+ const touchBack=['Режимы','<path d="m14 5-7 7 7 7"/>',()=>changeTouchPage('modes'),'page'];
+ const touchModeSpecs=[modeSpec('car'),modeSpec('hifi'),touchActionSpecs[0],modeSpec('cinema'),modeSpec('headphones'),touchMore];
+ const touchOtherSpecs=[touchActionSpecs[1],touchActionSpecs[2],touchBack,touchActionSpecs[3],touchActionSpecs[4],touchActionSpecs[5]];
+ function changeTouchPage(page){touchPage=page;renderTouchActions();touchPresence()}
+ function renderTouchActions(){
+  touchLeft.replaceChildren();touchRight.replaceChildren();
+  const specs=touchPage==='modes'?touchModeSpecs:touchOtherSpecs;
+  specs.forEach(([label,shape,action,kind],i)=>{const b=document.createElement('button');b.type='button';b.className='sv-touch-action';b.tabIndex=touchOpen?0:-1;b.setAttribute('aria-label',label);if(kind&&kind!=='page')b.setAttribute('aria-pressed',String(workspaceEnvironment===kind));b.style.setProperty('--touch-delay',((i%3)*35)+'ms');const icon=document.createElement('span');icon.className='sv-touch-icon';icon.innerHTML=labPlayerIcon(shape);const name=document.createElement('span');name.className='sv-touch-label';name.textContent=label;b.append(icon,name);b.onclick=()=>{if(kind==='page'){action();return}touchSet(false);action()};(i<3?touchLeft:touchRight).append(b)});
+ }
+ renderTouchActions();envDock.hidden=true;
+
  touchCenter.onclick=()=>{if(!assistantSheet.hidden){closeAssistantSheet();return}touchPosition();touchSet(!touchOpen)};
  showroomPresence.onclick=()=>{if(touchLayer.hidden||$('carVoiceMic').getAttribute('aria-pressed')==='true'){envMic.click();return}touchPosition();touchSet(!touchOpen)};
  labRoot.addEventListener('pointerdown',e=>{if(touchOpen&&!e.composedPath().includes(touchLayer)&&!e.composedPath().includes(showroomPresence))touchSet(false)},{capture:true});
@@ -9997,7 +10009,16 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-lab-matter-first>.sv-showroom-presence.sv-touch-hint:focus-visible,:host .sv-lab-matter-first>.sv-showroom-presence.sv-touch-listening{animation:none!important;opacity:1!important}
  @keyframes svSayviHint{0%,12%{opacity:1}19%,84%{opacity:0}92%,100%{opacity:1}}
  @media(prefers-reduced-motion:reduce){:host .sv-lab-matter-first>.sv-showroom-presence.sv-touch-hint{animation:none!important;opacity:1!important}:host .sv-touch-action{transition:none!important}}
- `;labRoot.append(touchStyle);touchSync();
+ `;labRoot.append(touchStyle);
+ const touchModeStyle=document.createElement('style');touchModeStyle.textContent=`
+ :host .sv-lab-dock-slot.sv-lab-top-environment>.sv-lab-env-dock[hidden]{display:none!important}
+ :host .sv-lab-dock-slot.sv-lab-top-environment{grid-template-columns:44px!important;width:44px!important;max-width:none!important;box-sizing:content-box!important}
+ :host([data-sv-full-console]) .sv-lab-rebuilt-docks{grid-template-columns:minmax(0,1fr) auto!important}
+ :host([data-sv-full-console]) .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row{grid-template-columns:48px 48px!important;width:auto!important;min-width:0!important;justify-self:end!important}
+ :host([data-sv-full-console]) .sv-lab-rebuilt-dock-row>.sv-lab-dock-slot.sv-lab-top-environment{width:48px!important;grid-template-columns:48px!important;box-sizing:border-box!important;justify-items:center!important}
+ :host([data-sv-full-console]) .sv-lab-rebuilt-dock-row>.sv-lab-dock-slot>.sv-lab-header-back{width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important}
+ :host .sv-sayvi-touch .sv-touch-action[aria-pressed=true]>.sv-touch-icon{border-color:rgba(162,244,238,.95);background:radial-gradient(circle at 34% 23%,rgba(217,244,241,.32),rgba(99,177,185,.22) 58%,rgba(35,81,89,.35));box-shadow:inset 0 0 0 2px rgba(205,240,240,.12),0 0 8px rgba(112,220,210,.23)}
+ `;labRoot.append(touchModeStyle);touchSync();queueLabClearance();
 
  // Audio events also work when the studio window is closed; no extra analyser or animation.
  for(const event of ['timeupdate','volumechange','play','pause'])audio.addEventListener(event,()=>{if(ac||isOpen())acousticAutoApply()});
