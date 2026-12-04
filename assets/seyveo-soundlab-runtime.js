@@ -3135,6 +3135,7 @@ function syncIntelligence(message){
  labRoot.host.toggleAttribute('data-sv-director-resonance',on&&!bypass&&!roomTest&&resonanceEnabled);
  studioSetText($('intelligenceToggle'),on?'Выключить Сэйви':'Включить Сэйви');studioSetText($('acousticEngineStatus'),engineStateText());studioSetAttr($('intelligenceToggle'),'aria-pressed',String(on));studioSetProp($('intelligenceAccept'),'disabled',!on);studioSetProp($('intelligenceAccept'),'hidden',!on);studioSetAttr(intelligencePanel,'data-engine',on?'on':'off');
  $('intelligencePersonal').disabled=on||!rec;const pref=$('intelligencePersonal').closest('label');if(pref)pref.hidden=!rec;if(!rec&&!on)$('intelligencePersonal').checked=false;
+ const compactToggle=$('svCompactDirectorToggle'),compactAccept=$('svCompactDirectorAccept');if(compactToggle){studioSetText(compactToggle,on?'Выключить Сэйви':'Включить Сэйви');studioSetAttr(compactToggle,'aria-pressed',String(on))}if(compactAccept)studioSetProp(compactAccept,'disabled',!on);
  studioSetText($('intelligenceBadge'),'');studioSetProp($('intelligenceBadge'),'hidden',true);
  $('intelligenceState').textContent=message||(!on?'Сэйви настроит музыку под вас.':bypass?'Сравнение с оригиналом · авто на паузе':playing?(protectionAttenuation()>0?'Сэйви · приоритет защиты':'Сэйви настраивает звук'):'Сэйви · ожидает музыку');
  const active=on&&!bypass,cut=liveBase?Math.max(0,...values.map((v,i)=>liveBase[i]-v),...(studio31Enabled&&studio31Live?studio31Live.map(b=>-b.gain):[])):0,peak=Math.max(0,...resonanceTracks.map((_,i)=>resonanceCut(i)));
@@ -9992,6 +9993,11 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const processingPanel=document.createElement('section');processingPanel.id='svLabSettings-director';processingPanel.className='panel sv-signature-glass-panel sv-studio-processing';processingPanel.hidden=true;
  const processingHead=document.createElement('div');processingHead.className='sv-lab-help-heading';const processingTitle=document.createElement('h2');processingTitle.className='section-title';processingTitle.textContent='Обработка звука';processingHead.append(processingTitle,makeLabHelpButton('Обработка звука','Adaptive Acoustic корректирует тональный баланс, защита выхода контролирует цифровой запас, Adaptive Sound нормализует источник. Настройки общие для Signature 10 и Studio 31.'));
  processingPanel.append(processingHead);analyserPanel.after(processingPanel);
+ // Compact director page: use the same intelligence actions as the assistant, not a second DSP.
+ const compactDirectorActions=document.createElement('div');compactDirectorActions.className='sv-compact-director-actions';
+ const compactDirectorToggle=document.createElement('button');compactDirectorToggle.type='button';compactDirectorToggle.id='svCompactDirectorToggle';compactDirectorToggle.setAttribute('aria-pressed',String(intelligenceActive));compactDirectorToggle.textContent=intelligenceActive?'Выключить Сэйви':'Включить Сэйви';compactDirectorToggle.onclick=()=>$('intelligenceToggle').click();
+ const compactDirectorAccept=document.createElement('button');compactDirectorAccept.type='button';compactDirectorAccept.id='svCompactDirectorAccept';compactDirectorAccept.textContent='Оставить результат';compactDirectorAccept.disabled=!intelligenceActive;compactDirectorAccept.onclick=()=>$('intelligenceAccept').click();
+ compactDirectorActions.append(compactDirectorToggle,compactDirectorAccept);processingPanel.append(compactDirectorActions);
  const processingNodes=[acousticAutoUi,compactProtect.row,compactAdaptive.row];
  const processingIconPaths=['M3 9h4l5-4v14l-5-4H3zM15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12','M12 3 4 6v6c0 5 4 8 8 10 4-2 8-5 8-10V6zM9 12l2 2 4-5','M3 8l9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5'];
  processingNodes.slice(0,3).forEach((node,i)=>{const icon=document.createElement('span');icon.className='sv-processing-icon';icon.setAttribute('aria-hidden','true');icon.innerHTML=labPlayerIcon('<path d="'+processingIconPaths[i]+'"/>');node.prepend(icon)});
@@ -10145,6 +10151,10 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  };
  studioProSync(Infinity,null);
  const processingStyle=document.createElement('style');processingStyle.textContent=`
+ :host .sv-compact-director-actions{display:none!important}
+ :host([data-sv-compact-pages][data-sv-lab-setting=director]) .sv-compact-director-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0}
+ :host .sv-compact-director-actions>button{min-height:44px!important;white-space:normal!important;color:var(--ink);border:1px solid rgba(184,207,211,.37)!important;border-radius:999px!important;background:rgba(184,207,211,.12)!important;padding:6px!important}
+ :host .sv-compact-director-actions>button:disabled{opacity:.45}
  :host .sv-studio-processing[hidden]{display:none!important}
  :host .sv-studio-processing:not([hidden]){display:flex!important;flex-direction:column;gap:3px!important;flex:0 0 auto!important;min-width:0!important;padding:12px!important;--ink:#edf5fc;--muted:#c0d3de}
  :host .sv-studio-processing .sv-lab-help-heading{display:flex;align-items:center;justify-content:space-between;margin:0 0 3px!important}
@@ -11963,8 +11973,11 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-compact-pages][data-sv-lab-layout][data-sv-lab-setting=profiles]) .sv-lab-responsive[data-environment]>:is(.sv-lab-column-assistant,.sv-lab-column-monitor):not([hidden]),
  :host([data-sv-compact-pages][data-sv-lab-layout][data-sv-lab-setting=output]) .sv-lab-responsive[data-environment]>.sv-lab-column-assistant:not([hidden]),
  :host([data-sv-compact-pages][data-sv-lab-layout][data-sv-lab-setting=director]) .sv-lab-responsive[data-environment]>:is(.sv-lab-column-assistant,.sv-lab-column-control):not([hidden]){display:none!important}
- :host([data-sv-compact-pages][data-sv-lab-layout]:is([data-sv-lab-setting=analysis],[data-sv-lab-setting=eq])) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor>:not(.sv-signature-analysis),
- :host([data-sv-compact-pages][data-sv-lab-layout]:is([data-sv-lab-setting=output],[data-sv-lab-setting=director])) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor>:not(.sv-studio-processing){display:none!important}
+ :host([data-sv-compact-pages][data-sv-lab-layout]:is([data-sv-lab-setting=analysis],[data-sv-lab-setting=eq])) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor>:not(.sv-signature-analysis,.deck),
+ :host([data-sv-compact-pages][data-sv-lab-layout]:is([data-sv-lab-setting=output],[data-sv-lab-setting=director])) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor>:not(.sv-studio-processing,.deck),
+ :host([data-sv-compact-pages][data-sv-lab-layout]:is([data-sv-lab-setting=analysis],[data-sv-lab-setting=eq])) .sv-lab-column-monitor>.deck>:not(.sv-signature-analysis),
+ :host([data-sv-compact-pages][data-sv-lab-layout]:is([data-sv-lab-setting=output],[data-sv-lab-setting=director])) .sv-lab-column-monitor>.deck>:not(.sv-studio-processing){display:none!important}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-column-monitor>.deck{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto!important;min-height:0!important;height:auto!important;max-height:none!important;overflow:visible!important}
  :host([data-sv-compact-pages][data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment]>.sv-lab-column>[hidden]{display:none!important}
  :host([data-sv-compact-pages][data-sv-lab-layout=tablet][data-sv-lab-orientation=landscape]:is([data-sv-lab-setting=analysis],[data-sv-lab-setting=output])) .sv-lab-responsive[data-environment]{grid-template-columns:minmax(0,46fr) minmax(0,54fr)!important}
  :host([data-sv-compact-pages][data-sv-lab-layout=tablet][data-sv-lab-orientation=landscape][data-sv-lab-setting=analysis]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor,
