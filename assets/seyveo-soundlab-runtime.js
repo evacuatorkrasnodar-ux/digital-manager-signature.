@@ -12895,6 +12895,10 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  .sv-acoustic-quick-range input[type=range]::-webkit-slider-thumb{width:18px!important;height:18px!important;margin-top:-6px!important;border:1px solid #969da5!important;border-radius:50%!important;background:var(--sv-metal-runner-face)!important;box-shadow:inset 0 0 0 .7px rgba(255,255,255,.9),0 2px 3px rgba(20,37,49,.46),0 3px 5px rgba(32,43,53,.20)!important;box-sizing:border-box!important}
  .sv-acoustic-quick-range input[type=range]::-moz-range-thumb{width:18px!important;height:18px!important;border:1px solid #969da5!important;border-radius:50%!important;background:var(--sv-metal-runner-face)!important;box-shadow:inset 0 0 0 .7px rgba(255,255,255,.9),0 2px 3px rgba(20,37,49,.46),0 3px 5px rgba(32,43,53,.20)!important;box-sizing:border-box!important}
  }
+ /* V178: quiet turquoise light on the five garage action glyphs only. */
+ .controls>.action:not(:disabled)>svg{color:#287d84!important;stroke:currentColor!important;filter:drop-shadow(0 0 1.4px rgba(55,174,179,.26))!important;}
+ .controls>.action:is([aria-pressed=true],[aria-expanded=true],:active):not(:disabled)>svg{color:#087f86!important;stroke:currentColor!important;filter:drop-shadow(0 0 2px rgba(44,186,188,.48))!important;}
+ .controls>.action:disabled>svg{filter:none!important;}
  `;newGarageRoot.append(signatureGarageFinish);
  // Fit the complete desktop workspace once per viewport or explicit layout change.
  // No live audio readings, ResizeObserver on content, or per-frame layout feedback.
