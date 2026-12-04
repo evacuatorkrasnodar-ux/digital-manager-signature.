@@ -44,6 +44,9 @@ function studioIdlePaintDue(playing,dirty,changed,elapsed,budget,garagePriority)
  return (dirty||changed)&&elapsed>=33||elapsed>=1000;
 }
 let studioPerfLast=0,studioPerfGap=16.7,studioPerfCost=0,studioPerfPlaying=null,studioPerfMode='',studioPerfVisibility='',studioPerfPublish=0;
+const studioResourceSamples=[];let studioResourceLast=-Infinity;
+function studioResourceSample(t){if(t-studioResourceLast<15000)return;studioResourceLast=t;const memory=performance.memory,heap=Number(memory?.usedJSHeapSize);const canvasPixels=Array.from(labRoot.querySelectorAll('canvas')).reduce((n,c)=>n+c.width*c.height,0);studioResourceSamples.push({seconds:Math.round(t/1000),heapMB:Number.isFinite(heap)?Math.round(heap/1048576):null,canvasMP:Math.round(canvasPixels/10000)/100,fps:Math.round(1000/Math.max(1,studioPerfGap)),playing:studioSignalActive(),scene:workspaceEnvironment,viewers:labRoot.querySelectorAll('model-viewer').length+Number(!!ngViewer)});if(studioResourceSamples.length>120)studioResourceSamples.shift();}
+window.SEYVEO_STUDIO_RESOURCES=()=>studioResourceSamples.map(x=>({...x}));
 
 function studioFitIdentity(w,h,environment,mode){return [w,h,environment,mode].join('|')}
 function studioBandAvailable(hz,rate){return Number.isFinite(hz)&&hz>0&&Number.isFinite(rate)&&rate>0&&hz<=rate*.45}
@@ -416,14 +419,17 @@ function maxAbs(a){let p=0;for(let i=0;i<a.length;i++)p=Math.max(p,Math.abs(a[i]
 let freqData,waveData,lData,rData;function read(){if(!analyser)return null;if(!freqData){freqData=new Float32Array(analyser.frequencyBinCount);waveData=new Float32Array(analyser.fftSize);lData=new Float32Array(left.fftSize);rData=new Float32Array(right.fftSize)}analyser.getFloatFrequencyData(freqData);analyser.getFloatTimeDomainData(waveData);left.getFloatTimeDomainData(lData);right.getFloatTimeDomainData(rData);return{f:freqData,w:waveData,l:lData,r:rData,lp:maxAbs(lData),rp:maxAbs(rData)}}
 function spectral(f,hz){if(!f||!ac)return -100;const k=clamp(Math.round(hz*analyser.fftSize/ac.sampleRate),0,f.length-1);return Number.isFinite(f[k])?f[k]:-100}
 // Signature stereo meter · final optical finish; static face, cap and needle-tip lights cached by size.
+function studioReleaseMeter(m){if(!m)return;for(const c of [m.face,m.cap,m.tip,m.hotTip])if(c){c.width=1;c.height=1}}
+function studioReleaseMeterCache(){for(const m of Object.values(paintMeter.optics||{}))studioReleaseMeter(m);paintMeter.optics=null}
 function paintMeter(id,value){
  const c=$(id),bounds=c.getBoundingClientRect(),w=bounds.width,h=bounds.height;if(w<8||h<8)return;
  const pixelRatio=Math.min(2,Math.max(1.5,window.devicePixelRatio||1)),pw=Math.round(w*pixelRatio),ph=Math.round(h*pixelRatio);if(c.width!==pw||c.height!==ph){c.width=pw;c.height=ph}const x=c.getContext('2d');x.setTransform(pw/w,0,0,ph/h,0,0);
  const d=x.getTransform().a,cx=w/2,cy=h*.85,r=Math.min(w*.46,h*.78),a0=Math.PI*1.075,a1=Math.PI*1.925;
  const pivotY=cy-r*.032;
  const cache=paintMeter.optics||(paintMeter.optics=Object.create(null));
- const key=w+'|'+h+'|'+pw+'|'+ph;let m=cache[id];
+ const key=pw+'|'+ph;let m=cache[id];
  if(!m||m.key!==key){
+  if(m)studioReleaseMeter(m);
   const face=document.createElement('canvas'),cap=document.createElement('canvas');
   face.width=cap.width=pw;face.height=cap.height=ph;
   const g=face.getContext('2d');g.setTransform(pw/w,0,0,ph/h,0,0);
@@ -4245,6 +4251,20 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  const liquidAmbient=document.createElement('div');liquidAmbient.className='sv-lab-liquid-ambient';liquidAmbient.setAttribute('aria-hidden','true');
  for(let i=0;i<7;i++)liquidAmbient.append(document.createElement('span'));
  labRoot.prepend(liquidAmbient);
+ // V99: on desktop do not keep seven full-viewport CSS animations composited.
+ // Preserve the approved 96 s color cycle and pause/resume phase.
+ const ambientDesktop=matchMedia('(pointer: fine)'),ambientReduced=matchMedia('(prefers-reduced-motion: reduce)');
+ let ambientPhase=0,ambientLast=0,ambientPaint=-Infinity,ambientMode=null;
+ function studioAmbientOpacity(phase,i){const start=8.5+12.5*i,peak=12.5+12.5*i,end=i===6?96:25+12.5*i,stop=i===6?100:27+12.5*i;const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};return phase<start||phase>=stop?0:phase<peak?ease((phase-start)/(peak-start)):phase<=end?1:1-ease((phase-end)/(stop-end));}
+ function studioAmbientTick(t,playing){
+  const desktop=ambientDesktop.matches;
+  if(ambientMode!==desktop){ambientMode=desktop;liquidAmbient.toggleAttribute('data-sv-bounded',desktop);for(const node of liquidAmbient.children){node.style.removeProperty('opacity');node.style.removeProperty('display')}ambientLast=0;ambientPaint=-Infinity}
+  if(!desktop)return;
+  if(ambientLast&&playing&&!ambientReduced.matches)ambientPhase=(ambientPhase+Math.min(1000,Math.max(0,t-ambientLast)))%96000;ambientLast=t;
+  if(t-ambientPaint<100)return;ambientPaint=t;
+  Array.from(liquidAmbient.children).forEach((node,i)=>{const a=ambientReduced.matches?0:studioAmbientOpacity(ambientPhase/960,i);const opacity=String(Math.round(a*1000)/1000);studioSetStyle(node,'display',a>0?'block':'none');studioSetStyle(node,'opacity',opacity)});
+ }
+ const ambientResourceStyle=document.createElement('style');ambientResourceStyle.textContent=':host .sv-lab-liquid-ambient[data-sv-bounded]>span{animation:none!important;will-change:auto!important;transition:opacity 120ms linear}';labRoot.append(ambientResourceStyle);
  matterPanel.dataset.labPage='sayvi';
  assistantColumn.prepend(matterPanel,environmentStage,labCar);
  monitorColumn.prepend(labDeck);
@@ -6645,6 +6665,7 @@ function tick(t){
  const tickStart=performance.now(),gap=studioPerfLast?Math.min(150,t-studioPerfLast):16.7;studioPerfLast=t;studioPerfGap=studioPerfGap*.85+gap*.15;
  const playing=studioSignalActive();
  labRoot.host.classList.toggle('sv-lab-liquid-playing',playing);
+ studioAmbientTick(t,playing);
  const garagePriority=ngVisible()&&!!ngViewer&&(ngRotating||ngArriving||ngLoading||ngFitBusy||t<ngInputPriorityUntil);
  ngPublishPriority(garagePriority&&ngDesktop.matches);
   const adviceDue=t-lastAdvice>250;
@@ -6652,6 +6673,7 @@ function tick(t){
  updateVisibleCanvases(t);
  const visibility=['scope','leftMeter','rightMeter','eqPlot'].map(id=>Number(!!visibleCanvases.get(id))).join(''),changed=studioPerfPlaying!==playing||studioPerfMode!==mode||studioPerfVisibility!==visibility;
  if(changed){if(studioPerfPlaying===true&&!playing)studioIdleUntil=t+1100;studioPerfPlaying=playing;studioPerfMode=mode;studioPerfVisibility=visibility}
+ studioResourceSample(t);
  const drawDue=studioIdlePaintDue(playing,eqDirty,changed,t-visualLast,visualBudget,garagePriority)||(!playing&&t<studioIdleUntil&&t-visualLast>=66);
  if(t-studioPerfPublish>=1000){studioPerfPublish=t;studioSetAttr(labRoot.host,'data-sv-visual-budget',String(Math.round(visualBudget)));studioSetAttr(labRoot.host,'data-sv-frame-fps',String(Math.round(1000/Math.max(1,studioPerfGap))));}
  const eqDue=visibleCanvases.get('eqPlot')&&(eqDirty||t-eqLast>1000)&&t-eqLast>=(garagePriority?Math.max(250,eqInterval):eqInterval)-.5;
@@ -12165,8 +12187,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  for(const event of ['change','pointerup','keyup','click'])labRoot.addEventListener(event,queueStudioSave);
 
  function activate(){syncLabSharedVolume();if(!studioOpenedOnce){studioProfileReady=true;studioProfileRestoring=true;try{setEnvironmentWorkspace(studioProfileMemory.last,false)}finally{studioProfileRestoring=false}restoreStudioProfile(workspaceEnvironment);studioOpenedOnce=true}try{if(!mainBridge()?.requestStudio?.())return false;createEngine();return true}catch{return false}}
- function open(){labClearanceKey='';consoleFitKey='';labAdaptiveUi.open=false;syncLabSharedVolume();labPaintMix();garageArrivalPending=!garageVisualRebuild;garageArrivalReturnLive=false;roomPanel.classList.remove('sv-lab-module-open');roomPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','false');refreshLabLibrary();eqDirty=true;visibleLast=-Infinity;visualLast=0;studioTickDeadline=0;studioPerfLast=0;studioPerfGap=16.7;studioPerfCost=0;studioPerfPlaying=null;studioPerfMode='';studioPerfVisibility='';studioEqPaint=null;studioIdleUntil=0;visualBudget=33;studioSetAttr(labRoot.host,'data-sv-visual-budget','33');syncLabHeaderClearance();queueLabClearance();if(!frame&&!document.hidden)frame=requestAnimationFrame(tick);activate();if(workspaceEnvironment==='car'){ngModeSet('3d');ngRefresh()}syncStudioRoute();selectLabPage('pro',false);monitorColumn.scrollTop=0;labScrollSurface().scrollTop=0;showGarageToolbar();queueConsoleFit()}
-function close(event){closeGlassSelect();cancelAnimationFrame(consoleFitFrame);consoleFitFrame=0;consoleFitKey='';cancelAnimationFrame(clearanceFrame);clearanceFrame=0;labRoot.querySelector('.sv-director-summary[aria-expanded=true]:not([disabled])')?.click();resetMonitor();touchSet(false);advancedComp.enabled=false;if(ac)apply();ngDispose();newGarage.hidden=true;labAdaptiveUi.open=false;clearTimeout(studioProfileSaveTimer);clearTimeout(labFlashTimer);labTrackCopy.classList.remove('sv-lab-adaptive-show');labRoot.host.classList.remove('sv-lab-liquid-playing');garageArrivalPending=false;garageArrivalReturnLive=false;stopGarageArrival(activeCarViewer,false);clearVoiceComparison();cancelTastePreview();closeRoomSheet(false);openGarageAcousticSection('');garageAcousticMenu.hidden=true;syncAcousticButton();acousticDrag=null;if(!garageCatalogLayer.hidden)closeGarageCatalog();flushGaragePose(activeCarViewer);hideGarageHand();resetGarageToolbar();closeLabHelp();closePlayerExtra();closeAssistantSheet();visibleCanvases.clear();eqDirty=true;studioEqPaint=null;waterRows=[];paintMeter.optics=null;for(const id of ['scope','leftMeter','rightMeter','eqPlot']){const c=$(id);if(c){c.width=1;c.height=1}}cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();if(intelligenceActive)stopLiveAuto(true);else if(liveAuto&&event?.type==='pagehide')stopLiveAuto(false);stopLiveMic();if(bypass){bypass=false;apply()}controls.forEach(c=>c.sync(true));saveStudioProfile();applyProtectedOutput();syncProtectionStatus();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0;studioTickDeadline=0;pauseStudioMeter()}else if(isOpen()&&!frame){studioTickDeadline=0;visibleLast=-Infinity;frame=requestAnimationFrame(tick)}});
+ function open(){ambientLast=0;ambientPaint=-Infinity;labClearanceKey='';consoleFitKey='';labAdaptiveUi.open=false;syncLabSharedVolume();labPaintMix();garageArrivalPending=!garageVisualRebuild;garageArrivalReturnLive=false;roomPanel.classList.remove('sv-lab-module-open');roomPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','false');refreshLabLibrary();eqDirty=true;visibleLast=-Infinity;visualLast=0;studioTickDeadline=0;studioPerfLast=0;studioPerfGap=16.7;studioPerfCost=0;studioPerfPlaying=null;studioPerfMode='';studioPerfVisibility='';studioEqPaint=null;studioIdleUntil=0;visualBudget=33;studioSetAttr(labRoot.host,'data-sv-visual-budget','33');syncLabHeaderClearance();queueLabClearance();if(!frame&&!document.hidden)frame=requestAnimationFrame(tick);activate();if(workspaceEnvironment==='car'){ngModeSet('3d');ngRefresh()}syncStudioRoute();selectLabPage('pro',false);monitorColumn.scrollTop=0;labScrollSurface().scrollTop=0;showGarageToolbar();queueConsoleFit()}
+function close(event){ambientLast=0;closeGlassSelect();cancelAnimationFrame(consoleFitFrame);consoleFitFrame=0;consoleFitKey='';cancelAnimationFrame(clearanceFrame);clearanceFrame=0;labRoot.querySelector('.sv-director-summary[aria-expanded=true]:not([disabled])')?.click();resetMonitor();touchSet(false);advancedComp.enabled=false;if(ac)apply();ngDispose();newGarage.hidden=true;labAdaptiveUi.open=false;clearTimeout(studioProfileSaveTimer);clearTimeout(labFlashTimer);labTrackCopy.classList.remove('sv-lab-adaptive-show');labRoot.host.classList.remove('sv-lab-liquid-playing');garageArrivalPending=false;garageArrivalReturnLive=false;stopGarageArrival(activeCarViewer,false);clearVoiceComparison();cancelTastePreview();closeRoomSheet(false);openGarageAcousticSection('');garageAcousticMenu.hidden=true;syncAcousticButton();acousticDrag=null;if(!garageCatalogLayer.hidden)closeGarageCatalog();flushGaragePose(activeCarViewer);hideGarageHand();resetGarageToolbar();closeLabHelp();closePlayerExtra();closeAssistantSheet();visibleCanvases.clear();eqDirty=true;studioEqPaint=null;waterRows=[];studioReleaseMeterCache();for(const id of ['scope','leftMeter','rightMeter','eqPlot']){const c=$(id);if(c){c.width=1;c.height=1}}cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();if(intelligenceActive)stopLiveAuto(true);else if(liveAuto&&event?.type==='pagehide')stopLiveAuto(false);stopLiveMic();if(bypass){bypass=false;apply()}controls.forEach(c=>c.sync(true));saveStudioProfile();applyProtectedOutput();syncProtectionStatus();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){ambientLast=0;cancelAnimationFrame(frame);frame=0;studioTickDeadline=0;pauseStudioMeter()}else if(isOpen()&&!frame){ambientLast=0;studioTickDeadline=0;visibleLast=-Infinity;frame=requestAnimationFrame(tick)}});
  window.addEventListener('pagehide',close);window.addEventListener('pageshow',e=>{if(e.persisted&&isOpen())open()});return {open,close,activate};
 }

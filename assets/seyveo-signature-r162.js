@@ -437,7 +437,8 @@ window.SEYVEO_SIGNATURE_FRAME=Object.freeze({
    if(!snapshot||snapshot===largeSnapshot){snapshot=spareSnapshot||document.createElement('canvas');spareSnapshot=null;}
    // Cache the actual incoming frame at its native resolution. Never shrink it
    // to the current dock thumbnail before painting a larger destination.
-   const n=Math.max(1,Math.min(source.width,4096));
+   // The presentation cache needs native display pixels, not a second supersampled framebuffer.
+   const n=Math.max(1,Math.min(source.width,Math.max(1,largestPixels),4096));
    if(snapshot.width!==n||snapshot.height!==n){snapshot.width=snapshot.height=n;}
    const g=qualityContext(snapshot);g.globalCompositeOperation='copy';g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(source,0,0,n,n);
    paintSerial++;lastInfo={...info,sourcePixels:source.width,snapshotPixels:n};
