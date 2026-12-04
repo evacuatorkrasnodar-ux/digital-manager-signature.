@@ -6641,7 +6641,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .card{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding-top:0}
  .ng-showroom-floor{position:absolute;grid-area:1/1/2/2;left:0;top:0;width:var(--ng-floor-w,0px);height:var(--ng-floor-h,0px);z-index:0;pointer-events:none;
  transform:translate(var(--ng-floor-x,0px),var(--ng-floor-y,0px)) translate(-50%,-50%) rotate(var(--ng-floor-angle,0rad));transform-origin:center;
- background:radial-gradient(ellipse 42% 34% at 50% 42%,rgba(0,7,10,.42) 0%,rgba(0,10,14,.18) 45%,transparent 100%),radial-gradient(ellipse 49% 49% at 50% 56%,rgba(38,190,211,.46) 0%,rgba(35,169,193,.34) 38%,rgba(20,125,155,.16) 70%,transparent 100%);
+ background:radial-gradient(ellipse 42% 34% at 50% 42%,rgba(0,7,10,.42) 0%,rgba(0,10,14,.18) 45%,transparent 100%),radial-gradient(ellipse 49% 49% at 50% 56%,rgba(88,151,156,.25) 0%,rgba(68,125,132,.18) 38%,rgba(42,91,105,.08) 70%,transparent 100%);
  border-radius:50%;opacity:0}
  .ng-showroom-floor[data-ready]{opacity:1}
  /* Fixed showroom geometry in both modes. Keep the approved 3D stage dimensions. */
