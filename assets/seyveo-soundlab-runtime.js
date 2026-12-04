@@ -4533,7 +4533,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  acousticNavRow(acousticScenePanel,'Стереокоррекция','Отдельная схема L / R','<path d="M4 8h16M4 16h16m-11-8v8m6-8v8"/>',()=>openGarageAcousticSection('stereo'));
  acousticNavRow(acousticScenePanel,'Дополнительные параметры','Показатели и стартовый EQ','<path d="M4 5h16M4 12h12M4 19h8"/>',()=>openGarageAcousticSection('extra'));
  function refreshAcousticScene(){
-  const p=placement[selectedCar];if(!p)return;const seatKey=Object.hasOwn(seatPoints,p.seat)?p.seat:'driver',seat=seatPoints[seatKey],scale=garageBase(selectedCar)==='cls'?.0135:.014;
+  const p=placement[selectedCar];if(!p)return;const seatKey=Object.prototype.hasOwnProperty.call(seatPoints,p.seat)?p.seat:'driver',seat=seatPoints[seatKey],scale=garageBase(selectedCar)==='cls'?.0135:.014;
   const seatNames={driver:'Водитель',passenger:'Пассажир',center:'Центр',rear:'Задний ряд'};
   const entries=acousticItems().filter(c=>!acousticHardware(c)).map(c=>({c,name:c.name||c.type,d:Math.hypot((c.x-seat[0])*scale,(c.y-seat[1])*scale)}));
   sceneInventory.replaceChildren();
@@ -5012,7 +5012,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
    const row=document.createElement('label');row.className='sv-acoustic-quick-range';const name=document.createElement('span'),value=document.createElement('output'),input=document.createElement('input');
    name.textContent=label;input.type='range';input.min=min;input.max=max;input.step=step;input.value=c[key]===''?0:c[key];input.setAttribute('aria-label',label);
    function update(){const n=Number(input.value);value.textContent=(key==='targetLevel'&&n>0?'+':'')+(key==='targetDelay'?n.toFixed(2):n)+' '+unit;syncSignatureRange(input);input.style.setProperty('--acoustic-fill',input.style.getPropertyValue('--sv-range-fill'))}
-   input.oninput=update;input.onchange=()=>{c[key]=Number(input.value);saveAcoustics()};update();row.append(name,value,input);parent.append(row);
+   input.oninput=update;input.onchange=()=>{c[key]=Number(input.value);if(key==='targetDelay')c.targetDelaySeat='';saveAcoustics()};update();row.append(name,value,input);parent.append(row);
   }
 
  function renderAcousticQuick(){
@@ -5023,7 +5023,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   const title=document.createElement('strong');title.textContent=c.name||c.type;
   const close=acousticButton('',closeAcousticQuick);close.setAttribute('aria-label','Закрыть настройки');close.innerHTML=labPlayerIcon('<path d="m6 9 6 6 6-6"/>');head.append(glyph,title,close);acousticQuick.append(head);
   if(!acousticHardware(c)){appendAcousticTargetRange(acousticQuick,c,'Уровень','targetLevel',-12,6,.5,'дБ');appendAcousticTargetRange(acousticQuick,c,'Задержка','targetDelay',0,20,.01,'мс')}
-  const note=document.createElement('p');note.className='sv-acoustic-quick-note';note.textContent='Целевые параметры сохраняются в профиле. Для применения нужен DSP.';acousticQuick.append(note);
+  const note=document.createElement('p');note.className='sv-acoustic-quick-note';note.textContent='Целевые параметры сохраняются в профиле. Для применения нужен DSP.'+(c.targetDelaySeat?' Расчёт задержки: '+({driver:'водитель',passenger:'пассажир',center:'центр',rear:'задний ряд'}[c.targetDelaySeat]||'')+'.':'');acousticQuick.append(note);
   const actions=document.createElement('div');actions.className='sv-acoustic-quick-actions';
   const ai=acousticButton('',()=>{if(assistantSheet.hidden)envMic.click()});ai.innerHTML='<img class="sv-acoustic-sayvi-logo" src="assets/seyveo-sayvi-user-upload.svg?v=3" alt="" draggable="false"><span>Сэйви</span>';actions.append(ai);acousticQuick.append(actions);syncAcousticButton();
  }
