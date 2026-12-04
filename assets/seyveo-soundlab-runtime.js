@@ -6628,13 +6628,35 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const ngViewport=newGarageRoot.querySelector('.viewport'),ngStatus=newGarageRoot.querySelector('.status'),ngName=newGarageRoot.querySelector('.name'),ngNote=newGarageRoot.querySelector('.note');
  const ngRotateButton=newGarageRoot.querySelector('[data-action=rotate]');
  const ngCard=newGarageRoot.querySelector('.card');ngCard.append(acousticQuick);
+ // Single showroom frame; preserve the original car controls and camera.
+ const showroomFloor=document.createElement('div');showroomFloor.className='ng-showroom-floor';showroomFloor.setAttribute('aria-hidden','true');
+ const showroomStyle=document.createElement('style');showroomStyle.textContent=`
+ :host .card{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding-top:0}
+ .ng-showroom-floor{position:absolute;grid-area:1/1/2/2;left:2%;right:2%;bottom:3%;height:34%;z-index:-1;pointer-events:none;
+ background:radial-gradient(ellipse at 50% 27%,rgba(0,10,17,.62) 0%,rgba(0,12,20,.36) 24%,transparent 55%),radial-gradient(ellipse at 50% 42%,rgba(81,205,225,.22),rgba(40,119,145,.08) 49%,transparent 73%);
+ border-radius:50%;opacity:.94}
+ :host([data-showroom-mode=live]) .ng-showroom-floor{display:none}
+ `;newGarageRoot.append(showroomStyle);
+ const showroomFrameStyle=document.createElement('style');showroomFrameStyle.textContent=`
+ :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-lab-column-assistant.sv-unified-showroom{
+  background:var(--sv-signature-glass)!important;background-image:var(--sv-signature-glass)!important;
+  border:1px solid var(--sv-signature-glass-edge)!important;border-radius:20px!important;
+  box-shadow:var(--sv-signature-glass-inset)!important;gap:0!important;align-self:start!important;box-sizing:border-box!important
+ }
+ :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-lab-column-assistant.sv-unified-showroom>.sv-signature-glass-panel.sv-lab-matter-first{
+  border:0!important;border-radius:0!important;background:transparent!important;background-image:none!important;box-shadow:none!important;flex:0 0 auto!important
+ }
+ :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-lab-column-assistant.sv-unified-showroom>#svGarageRebuild{margin:0!important;padding:0!important}
+ `;labRoot.append(showroomFrameStyle);
+ function syncShowroomFrame(){assistantColumn.classList.toggle('sv-unified-showroom',!newGarage.hidden)}
+ new MutationObserver(syncShowroomFrame).observe(newGarage,{attributes:true,attributeFilter:['hidden']});syncShowroomFrame();
  // Reuse the real acoustic editor in a light-DOM slot so existing IDs, DSP bindings and styles stay in labRoot.
  const ngAcousticHost=document.createElement('div');ngAcousticHost.id='svGarageAcousticHost';ngAcousticHost.slot='acoustic-settings';ngAcousticHost.style.cssText='box-sizing:border-box;min-width:0;width:100%;padding:0 12px 4px;color:var(--ink)';ngAcousticHost.append(garageAcousticMenu);newGarage.append(ngAcousticHost);
  const ngAcousticSlot=document.createElement('slot');ngAcousticSlot.name='acoustic-settings';ngAcousticSlot.style.display='none';ngCard.append(ngAcousticSlot);
  const ngAcousticStyle=document.createElement('style');ngAcousticStyle.textContent='#svGarageAcousticHost[hidden]{display:none!important} #svGarageAcousticHost .sv-acoustic-editor,#svGarageAcousticHost .sv-acoustic-editor button{color:var(--ink)} #svGarageAcousticHost .sv-acoustic-kind-grid button:not([aria-pressed=true]){background:rgba(255,255,255,.065)!important} #svGarageAcousticHost svg{flex-shrink:0}';labRoot.append(ngAcousticStyle);
  const ngSettingsButton=newGarageRoot.querySelector('[data-action=settings]');ngSettingsButton.type='button';ngSettingsButton.setAttribute('aria-expanded','false');
  function ngSyncAcoustic(){const opened=!garageAcousticMenu.hidden;ngAcousticHost.hidden=!opened;ngAcousticSlot.style.display=opened?'contents':'none';ngSettingsButton.setAttribute('aria-expanded',String(opened));ngSettingsButton.setAttribute('aria-pressed',String(opened));ngSettingsButton.title=opened?'Закрыть настройки акустики':'Настройки акустики'}
- new MutationObserver(ngSyncAcoustic).observe(garageAcousticMenu,{attributes:true,attributeFilter:['hidden']});ngSyncAcoustic();ngViewport.after(liveGarageOverlay);const ngScene=document.createElement('div');ngScene.className='ng-scene';ngCard.prepend(ngScene);ngScene.append(ngViewport,newGarageRoot.querySelector('.stage'),newGarageRoot.querySelector('.controls'),liveGarageOverlay);
+ new MutationObserver(ngSyncAcoustic).observe(garageAcousticMenu,{attributes:true,attributeFilter:['hidden']});ngSyncAcoustic();ngViewport.after(liveGarageOverlay);const ngScene=document.createElement('div');ngScene.className='ng-scene';ngCard.prepend(ngScene);ngScene.append(showroomFloor,ngViewport,newGarageRoot.querySelector('.stage'),newGarageRoot.querySelector('.controls'),liveGarageOverlay);
  // Use the existing per-car inventory and its original pointer/keyboard handlers.
  liveGarageSeat.setAttribute('hidden','');liveGarageSeat.style.display='none';
  let ngViewer=null,ngKey='',ngToken=0,ngMode='3d',ngFitTimer=0,ngPrepared=null,ngSize='',ngRotating=false,ngFitEpoch=0,ngArrivalFrame=0,ngArriving=false,ngLoading=false,ngFitBusy=false;
@@ -6835,6 +6857,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  function ngQueueFit(){clearTimeout(ngFitTimer);if(ngLoading||ngFitBusy)return;ngFitTimer=setTimeout(()=>{if(!ngLoading&&!ngFitBusy)ngFit()},160)}
  if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(ngQueueFit);observer.observe(ngViewport)}
  function ngModeSet(mode){
+  newGarage.dataset.showroomMode=mode;
   if(ngMode!==mode){if(mode==='3d'){garageAcousticMenu.hidden=true;openGarageAcousticSection('');syncAcousticButton();ngSyncAcoustic()}ngMode=mode;ngSize='';ngSyncRotation();ngFit(true,false,true)}
   for(const button of newGarageRoot.querySelectorAll('[data-mode]'))button.setAttribute('aria-pressed',String(button.dataset.mode===mode));
   ngNote.hidden=true;
@@ -6906,7 +6929,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261204-original-glass-single-row-v10';
+ labRoot.host.dataset.svLabBuild='20261204-unified-showroom-v11';
  document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v271';
  labBrand.title='Sound Lab · V289 · Original SEYVEO';
 
