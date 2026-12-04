@@ -2074,7 +2074,7 @@ const protocolTitle=document.createElement('summary');protocolTitle.textContent=
 const protocolNote=document.createElement('p');protocolNote.textContent='Один автомобиль, одна точка, один микрофон. Сохраняйте внешнюю громкость и настройки тракта в пределах сравниваемых замеров. Мастер запускает существующие инструменты только по нажатию. Отчёт не является сертификатом соревнований.';
 const protocolStatus=document.createElement('p');protocolStatus.setAttribute('role','status');
 const protocolRows=document.createElement('div');protocolRows.className='sv-rta-advice-rows';
-const protocolSubLabel=document.createElement('label');protocolSubLabel.className='sv-rta-pink';const protocolSub=document.createElement('input');protocolSub.type='checkbox';protocolSub.checked=true;protocolSubLabel.append(protocolSub,document.createTextNode('Сабвуфер установлен'));
+const protocolSubLabel=document.createElement('label');protocolSubLabel.className='sv-rta-pink';const protocolSub=document.createElement('input');protocolSub.type='checkbox';protocolSub.checked=true;protocolSubLabel.append(protocolSub,document.createTextNode('Сабвуфер установлен (для нового протокола)'));
 const protocolActions=document.createElement('div');protocolActions.className='sv-room-log-actions';
 const protocolNew=roomRecordButton('Новый протокол',()=>beginAcousticProtocol()),protocolNext=roomRecordButton('Следующий замер',()=>nextAcousticProtocol()),protocolExport=roomRecordButton('Отчёт JSON',()=>exportAcousticProtocol()),protocolStop=roomRecordButton('Остановить',()=>{if(roomTest)cancelRoomTest('Замер остановлен специалистом.')});
 protocolActions.append(protocolNew,protocolNext,protocolExport,protocolStop);protocolBox.append(protocolTitle,protocolNote,protocolSubLabel,protocolActions,protocolStatus,protocolRows);
@@ -2110,7 +2110,7 @@ function acousticProtocolState(){
  return {p,base,l,r,lr,timing,subOk,after,pair,target,errors,rows};
 }
 function syncAcousticProtocol(){
- const x=acousticProtocolState();protocolNew.disabled=!!roomTest;protocolSub.disabled=!!roomTest||!!acousticProtocol;protocolStop.hidden=!roomTest;protocolNext.disabled=!!roomTest||!x||x.rows.every(r=>r.ok||r.skip);protocolExport.disabled=!!roomTest||!x||!x.rows.some(r=>r.ok);
+ const x=acousticProtocolState();protocolNew.disabled=!!roomTest;protocolSub.disabled=!!roomTest;protocolStop.hidden=!roomTest;protocolNext.disabled=!!roomTest||!x||x.rows.every(r=>r.ok||r.skip);protocolExport.disabled=!!roomTest||!x||!x.rows.some(r=>r.ok);
  protocolRows.replaceChildren();
  if(!x){protocolStatus.textContent=acousticProtocol?'Условия изменились или истёк час. Начните новый протокол.':'Начните новый протокол после подготовки автомобиля и микрофона.';return}
  const done=x.rows.filter(r=>r.ok).length,total=x.rows.filter(r=>!r.skip).length;
