@@ -8880,6 +8880,11 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  .heading>.ng-header-info svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
  .heading>.ng-header-info:active{transform:scale(.94);opacity:.85}
  :host(.sv-showroom-single-help) .heading>.ng-header-info{display:none!important}
+ /* Keep the transient model title inside the car area, clear of the Sayvi waveform. */
+ :host(.sv-showroom-single-help) .heading{top:clamp(28px,5cqi,46px);justify-content:center}
+ :host(.sv-showroom-single-help) .heading>.name{flex:0 1 auto;padding:0 8px;text-align:center;max-width:100%;font-size:clamp(12px,2.1cqi,16px);font-weight:500;letter-spacing:0}
+ :host(.sv-showroom-single-help[data-showroom-mode=live]) .heading{top:12px}
+ 
  @container(max-width:420px){.heading>.name{font-size:15px}}
  `;newGarageRoot.append(ngHeaderStyle);
  // Memory is a subview of Sayvi, not a separate studio workspace tile.
@@ -9324,7 +9329,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  }
 }
 `;labRoot.append(singleRowDockStyle);
- const showroomPolishStyle=document.createElement('style');showroomPolishStyle.id='svShowroomPolishV18';showroomPolishStyle.textContent=`
+ const showroomPolishStyle=document.createElement('style');showroomPolishStyle.id='svShowroomPolishV19';showroomPolishStyle.textContent=`
 /* Refine only the combined car card. Preserve the global atmosphere, all controls and rendering assets. */
 :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-lab-column-assistant.sv-unified-showroom>.sv-signature-glass-panel.sv-lab-matter-first{
  display:flex!important;flex-direction:column!important;justify-content:flex-start!important;gap:0!important;
