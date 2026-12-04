@@ -1732,6 +1732,37 @@ const rtaTargetSvg=document.createElementNS('http://www.w3.org/2000/svg','svg');
   return a;
  }
  function timingDecimate(a,k){const b=new Float32Array(Math.floor(a.length/k));for(let i=0;i<b.length;i++){let sum=0;for(let j=0;j<k;j++)sum+=a[i*k+j];b[i]=sum/k}return b}
+
+ // V77: compare repeated complex spectra, after aligning the matched arrivals.
+ function timingPhaseAnalyse(a,fs,hits){
+  const freqs=[800,1000,1250,1600,2000,2500,3150].filter(f=>f<fs*.35);
+  const n=Math.round(fs*.05),pre=Math.round(fs*.005);
+  function complex(start,f){
+   let re=0,im=0;
+   for(let j=0;j<n;j++){const v=a[start+j]*(.5-.5*Math.cos(2*Math.PI*j/(n-1))),p=2*Math.PI*f*j/fs;re+=v*Math.cos(p);im-=v*Math.sin(p)}
+   return {re,im,mag:Math.hypot(re,im)};
+  }
+  const windows=hits.map(h=>h.index-pre);
+  if(windows.some(i=>i<0||i+n>a.length))return {bands:[],polarity:'unknown'};
+  const bands=freqs.map(hz=>{
+   const noise=complex(0,hz).mag,parts=windows.map(i=>complex(i,hz));
+   let re=0,im=0,valid=0;
+   for(let i=0;i<parts.length;i+=2){
+    const l=parts[timingOrder[i]==='L'?i:i+1],r=parts[timingOrder[i]==='R'?i:i+1];
+    if(Math.min(l.mag,r.mag)<Math.max(noise*4,.0005))continue;
+    const den=l.mag*r.mag;
+    re+=(r.re*l.re+r.im*l.im)/den;im+=(r.im*l.re-r.re*l.im)/den;valid++;
+   }
+   const repeat=valid?Math.hypot(re,im)/valid:0;
+   return {hz,deg:valid===4&&repeat>=.85?Math.atan2(im,re)*180/Math.PI:null,repeat,valid};
+  });
+  const good=bands.filter(b=>b.deg!==null);
+  const dots=[];for(let i=0;i<windows.length;i+=2){let dot=0,ll=0,rr=0;for(let j=0;j<n;j++){const l=a[windows[i]+j],r=a[windows[i+1]+j];dot+=l*r;ll+=l*l;rr+=r*r}dots.push(dot/Math.sqrt(Math.max(1e-30,ll*rr)))}
+  const same=good.filter(b=>Math.abs(b.deg)<=45).length,opposite=good.filter(b=>Math.abs(b.deg)>=135).length;
+  const polarity=good.length>=5&&same===good.length&&dots.every(v=>v>=.65)?'same':good.length>=5&&opposite===good.length&&dots.every(v=>v<=-.65)?'opposite':'unknown';
+  return {bands,polarity};
+ }
+
  function timingAnalyse(raw,rate,template){
   if(rate<16000||raw.length<rate*5.4)return {error:'Недостаточно данных записи.'};
   for(const x of raw)if(!Number.isFinite(x)||Math.abs(x)>=.995)return {error:'Перегрузка или повреждение записи.'};
@@ -1753,26 +1784,32 @@ const rtaTargetSvg=document.createElementNS('http://www.w3.org/2000/svg','svg');
   for(let i=0;i<hits.length;i+=2){const a=hits[i],b=hits[i+1],residual=(b.index-a.index)/fs-timingGap;differences.push((timingOrder[i]==='L'?residual:-residual)*1000)}
   const sorted=differences.slice().sort((a,b)=>a-b),ms=(sorted[1]+sorted[2])/2,spread=sorted[3]-sorted[0];
   if(Math.abs(ms)>20||spread>.40)return {error:'Сигналы нестабильны или разница вне ±20 мс. Переместите микрофон только перед новым тестом и проверьте тракт.'};
-  return {ms,spread,quality:Math.min(...hits.map(h=>h.quality)),pairs:differences,rate,step:1000/fs};
+  return {ms,spread,quality:Math.min(...hits.map(h=>h.quality)),pairs:differences,rate,step:1000/fs,phase:timingPhaseAnalyse(a,fs,hits)};
  }
 
 let rtaSnapshot=null,rtaBefore=null,rtaAfter=null,rtaAdvice=null,rtaAdviceUndo=null,rtaStereoL=null,rtaStereoR=null,timingResult=null;
 const timingBox=document.createElement('details');timingBox.className='sv-room-measurement-log sv-rta-timing';
-const timingTitle=document.createElement('summary');timingTitle.textContent='Time Alignment · L / R';
-const timingNote=document.createElement('p');timingNote.textContent='Один неподвижный микрофон, 8 коротких сигналов L/R в исходном тракте, пик ≤ −42 dBFS. Оценка разницы прихода наиболее выраженного коррелированного сигнала, не абсолютное расстояние и не гарантированный прямой путь. Отражения могут влиять на результат. DSP обойдён.';
+const timingTitle=document.createElement('summary');timingTitle.textContent='Time Alignment · Phase · L / R';
+const timingNote=document.createElement('p');timingNote.textContent='Один неподвижный микрофон, 8 коротких сигналов L/R в исходном тракте, пик ≤ −42 dBFS. Оценка разницы прихода наиболее выраженного коррелированного сигнала, не абсолютное расстояние и не гарантированный прямой путь. Отражения могут влиять на результат. DSP обойдён. Фаза сравнивается по 7 частотам после компенсации измеренной задержки; это относительная акустическая фаза, не проверка проводов.';
 const timingStatus=document.createElement('p');timingStatus.setAttribute('role','status');timingStatus.textContent='Ожидает замера.';
 const timingDisplay=document.createElement('div');timingDisplay.className='sv-rta-advice-rows';
+const timingPhaseDisplay=document.createElement('div');timingPhaseDisplay.className='sv-rta-advice-rows';
 const timingActions=document.createElement('div');timingActions.className='sv-room-log-actions';
-const timingStart=roomRecordButton('Измерить задержки',()=>startTimingRta()),timingStop=roomRecordButton('Остановить',()=>{if(roomTest?.kind==='timing')cancelRoomTest('Замер задержек остановлен.')}),timingClear=roomRecordButton('Сбросить',()=>{timingResult=null;timingStatus.textContent='Ожидает замера.';syncTimingRta()});
-timingActions.append(timingStart,timingStop,timingClear);timingBox.append(timingTitle,timingNote,timingActions,timingStatus,timingDisplay);
+const timingStart=roomRecordButton('Измерить L/R',()=>startTimingRta()),timingStop=roomRecordButton('Остановить',()=>{if(roomTest?.kind==='timing')cancelRoomTest('Замер задержек остановлен.')}),timingClear=roomRecordButton('Сбросить',()=>{timingResult=null;timingStatus.textContent='Ожидает замера.';syncTimingRta()});
+timingActions.append(timingStart,timingStop,timingClear);timingBox.append(timingTitle,timingNote,timingActions,timingStatus,timingDisplay,timingPhaseDisplay);
 function syncTimingRta(){
  timingStart.disabled=!!roomTest;timingStop.hidden=roomTest?.kind!=='timing';timingClear.disabled=!!roomTest||!timingResult;
- timingDisplay.replaceChildren();const d=timingResult;if(!d||d.car!==selectedCar||d.seat!==roomSeatSelect.value||currentSoundEnvironment()!=='car')return;
+ timingDisplay.replaceChildren();timingPhaseDisplay.replaceChildren();const d=timingResult;if(!d||d.car!==selectedCar||d.seat!==roomSeatSelect.value||currentSoundEnvironment()!=='car')return;
  const early=d.ms>0?'L':'R',amount=Math.abs(d.ms);
  for(const [name,value] of [['Разница R − L',d.ms.toFixed(2)+' мс'],['Разброс 4 пар',d.spread.toFixed(2)+' мс'],['Предложение',amount<.2?'Не менять':early+' +'+amount.toFixed(2)+' мс']]){
   const row=document.createElement('div');row.className='sv-rta-advice-row';const label=document.createElement('strong');label.textContent=name;const val=document.createElement('span');val.textContent=value;row.append(label,val);timingDisplay.append(row)
  }
  const note=document.createElement('p');note.textContent='Это ориентир для исходного тракта. Не прибавляйте его автоматически к существующим задержкам. Проверьте установку и сцену на слух. Настройки не изменены.';timingDisplay.append(note);
+ const phase=d.phase;if(!phase)return;
+ const phaseHead=document.createElement('strong');phaseHead.textContent='Относительная полярность и фаза';timingPhaseDisplay.append(phaseHead);
+ const phaseSummary=document.createElement('p');phaseSummary.textContent=phase.polarity==='same'?'Согласованная относительная полярность в измеренном диапазоне.':phase.polarity==='opposite'?'Признаки противоположной относительной полярности. Проверьте подключения и фильтры, повторите замер.':'Полярность не определена однозначно. Не переключайте её только по этому замеру.';timingPhaseDisplay.append(phaseSummary);
+ for(const b of phase.bands){const row=document.createElement('div');row.className='sv-rta-advice-row';const label=document.createElement('strong');label.textContent=b.hz+' Гц';const val=document.createElement('span');val.textContent=b.deg===null?'Недостаточно данных':(b.deg>=0?'+':'')+Math.round(b.deg)+'° · '+Math.round(b.repeat*100)+'% повторяемость';row.append(label,val);timingPhaseDisplay.append(row)}
+ const caveat=document.createElement('p');caveat.textContent='Фаза R относительно L после выравнивания прихода; проценты — согласованность четырёх повторов, не лабораторная когерентность. Проверяется 800–3150 Гц, не сабвуфер. Настройки не изменены.';timingPhaseDisplay.append(caveat);
 }
 roomSeatSelect.addEventListener('change',()=>{timingResult=null;timingStatus.textContent='Точка изменилась. Нужен новый замер.';syncTimingRta()});
 function finishTimingRta(t){
@@ -1780,7 +1817,7 @@ function finishTimingRta(t){
  const d=timingAnalyse(t.capture.subarray(0,t.written),t.rate,t.template);
  if(d.error){cancelRoomTest(d.error);return}
  timingResult={...d,car:t.car,seat:t.seat,time:Date.now()};
- cancelRoomTest('Замер завершён · 4 согласованные пары L/R. Настройки не изменены.');
+ cancelRoomTest('Замер завершён · 4 согласованные пары L/R · фаза и полярность проанализированы. Настройки не изменены.');
 }
 async function startTimingRta(){
  if(roomTest)return;
