@@ -8770,7 +8770,18 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const directorLamp=document.createElement('span');directorLamp.className='sv-director-lamp';directorLamp.setAttribute('aria-hidden','true');directorReport.dataset.state='manual';
  const directorState=document.createElement('small');directorState.textContent='Ручной режим';directorState.setAttribute('role','status');directorState.setAttribute('aria-live','polite');
  const directorArrow=document.createElement('span');directorArrow.className='sv-director-chevron';directorArrow.setAttribute('aria-hidden','true');directorArrow.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
- directorSummary.append(directorLamp,directorHeading,directorState,directorArrow);
+ const directorTrace=document.createElement('span');directorTrace.className='sv-director-trace';directorTrace.setAttribute('aria-hidden','true');directorTrace.title='Изменения усиления полос EQ относительно начала сеанса; не измеренная АЧХ';
+ directorTrace.innerHTML='<svg viewBox="0 0 160 24" preserveAspectRatio="none" fill="none" aria-hidden="true"><defs><linearGradient id="svDirectorTraceInk"><stop stop-color="#81dce5" stop-opacity="0"/><stop offset=".18" stop-color="#81dce5" stop-opacity=".85"/><stop offset=".5" stop-color="#c1f5ee"/><stop offset=".82" stop-color="#81dce5" stop-opacity=".85"/><stop offset="1" stop-color="#81dce5" stop-opacity="0"/></linearGradient></defs><path class="sv-director-trace-base" d="M0 12H160"/><path class="sv-director-trace-glow" d="M0 12H160"/><path class="sv-director-trace-line" d="M0 12H160"/></svg>';
+ const directorTracePaths=directorTrace.querySelectorAll('.sv-director-trace-glow,.sv-director-trace-line');
+ let directorTraceKey='';
+ function paintDirectorTrace(analysed){
+  const bands=analysed?(studio31Enabled?(studio31Live||[]).map(b=>({hz:b.hz,db:b.gain})):values.map((v,i)=>({hz:effectiveParamBand(i).hz,db:v-(liveBase?.[i]||0)}))):[];
+  const valid=bands.filter(b=>Number.isFinite(b.hz)&&b.hz>20&&b.hz<20000&&Number.isFinite(b.db)).sort((a,b)=>a.hz-b.hz);
+  const pts=[[0,12],...valid.map(b=>[160*Math.log(b.hz/20)/Math.log(1000),12-clamp(b.db/3,-1,1)*9]),[160,12]];
+  let d='M0 12';for(let i=1;i<pts.length;i++){const [x0,y0]=pts[i-1],[x1,y1]=pts[i],mid=(x0+x1)/2;d+=' C'+mid.toFixed(2)+' '+y0.toFixed(2)+' '+mid.toFixed(2)+' '+y1.toFixed(2)+' '+x1.toFixed(2)+' '+y1.toFixed(2)}
+  if(d!==directorTraceKey){directorTraceKey=d;directorTracePaths.forEach(p=>p.setAttribute('d',d))}
+ }
+ directorSummary.append(directorLamp,directorHeading,directorTrace,directorState,directorArrow);
  const directorBody=document.createElement('div');directorBody.className='sv-director-body sv-director-detail';directorBody.id='svDirectorDetail';directorBody.hidden=true;
  const directorNote=document.createElement('p');directorNote.className='sv-director-note';
  const directorList=document.createElement('div');directorList.className='sv-director-corrections';
@@ -8811,6 +8822,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    if(studio31Enabled&&studio31Live)studio31Live.forEach(b=>{if(Math.abs(b.gain)>=.095)corrections.push({hz:b.hz,db:b.gain,reason:'Узкий пик спектра'})});
    corrections.sort((a,b)=>Math.abs(b.db)-Math.abs(a.db));
   }
+  paintDirectorTrace(analysed);
   directorNote.hidden=!intelligenceActive;reportText(directorNote,bypass?'Обработка DSP отключена.':roomTest?'Настройка приостановлена на время измерения.':!signal?'Ожидаю воспроизведение.':!analysed?'Анализирую композицию.':corrections.length?'Коррекция относительно начальных настроек режима.':'Дополнительная коррекция эквалайзера пока не требуется.');
   directorRows.forEach((r,i)=>{const c=corrections[i];r.row.hidden=!c;if(c){reportText(r.frequency,labelHz(c.hz));reportText(r.reason,c.reason);reportText(r.amount,(c.db>0?'+':'')+c.db.toFixed(1)+' дБ')}});
   const meterSignal=!!data&&studioSignalActive()&&ac?.state==='running'&&!roomTest,sceneWidth=bypass?1:spatialEffective;
@@ -10037,6 +10049,20 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-studio-processing .sv-director-summary[role=button]:focus-visible{box-shadow:0 0 0 1px #a9d8e6!important}
  :host .sv-studio-processing .sv-director-note[hidden]{display:none!important}
  :host .sv-studio-processing .sv-director-caption{padding:0 0 4px!important;margin:0!important;font-size:10px!important;line-height:1.2!important}
+ /* Compact Signature trace, no additional canvas or frame loop. */
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-studio-processing .sv-director-report>.sv-director-summary{gap:5px!important;flex-wrap:nowrap!important;min-height:28px!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-studio-processing .sv-director-summary>strong{flex:0 1 auto!important;min-width:0!important}
+ :host .sv-studio-processing .sv-director-trace{display:block!important;flex:1 1 54px!important;min-width:18px!important;height:22px!important;max-width:180px;margin:0 2px!important;pointer-events:none;overflow:hidden}
+ :host .sv-director-trace>svg{display:block;width:100%;height:100%;overflow:visible}
+ :host .sv-director-trace-base{stroke:#8ad0dc;stroke-opacity:.18;stroke-width:.7;vector-effect:non-scaling-stroke}
+ :host .sv-director-trace-line,:host .sv-director-trace-glow{stroke:url(#svDirectorTraceInk);stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;opacity:0}
+ :host .sv-director-trace-line{stroke-width:1.15}
+ :host .sv-director-trace-glow{stroke-width:4;filter:blur(2px);opacity:0}
+ :host .sv-director-report[data-state=active] .sv-director-trace-line{opacity:1}
+ :host .sv-director-report[data-state=active] .sv-director-trace-glow{opacity:.33}
+ :host .sv-director-report[data-state=listening] .sv-director-trace-base{stroke:#e5b968;stroke-opacity:.5}
+ :host .sv-director-report[data-state=active] .sv-director-trace-base{stroke-opacity:.3}
+ @media(pointer:coarse){:host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-studio-processing .sv-director-report>.sv-director-summary[role=button]{min-height:44px!important}}
  @media(prefers-reduced-motion:reduce){:host .sv-director-lamp{transition:none!important}}
  `;labRoot.append(directorStatusStyle);touchSync();queueLabClearance();
 
