@@ -10671,7 +10671,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) .sv-acoustic-quick-range input[type=range]::-moz-range-thumb{width:14px!important;height:14px!important;border:1px solid var(--sv-metal-runner-edge)!important;border-radius:50%!important;background:var(--sv-metal-runner-face)!important;box-shadow:var(--sv-metal-runner-shadow)!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-pro-comp-fields>label>input{accent-color:#a4bfc2!important}
  :host([data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive[data-environment=car] .sv-lab-column-assistant.sv-unified-showroom{border-radius:18px!important;border-color:var(--sv-finish-edge)!important}
- :host([data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive[data-environment=car] .sv-lab-column-assistant.sv-unified-showroom>#svGarageRebuild{margin-top:calc(-1 * clamp(24px,4vh,44px))!important}
+ :host([data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive[data-environment=car] .sv-lab-column-assistant.sv-unified-showroom>#svGarageRebuild{margin-top:calc(-1 * clamp(32px,5vh,54px))!important}
  @media(max-width:759px){:host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-console-title:not([data-sv-title-owner=resonance]),:host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-pro-comp-header>strong{font-size:16px!important}:host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #bands .band label{font-size:11px!important}}
  
  /* Desktop finish: retain the complete spatial readout, without touching touch targets or DSP. */
@@ -10821,6 +10821,19 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-pro-comp-fields>label>output{color:#e1e9e9!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-studio-processing .sv-director-metrics .sv-director-gauge{color:#a4bfc2!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-direct-filters>button[aria-pressed=true]:not(:disabled){background:rgba(164,191,194,.13)!important;border-color:rgba(164,191,194,.42)!important;color:#e3eeee!important;box-shadow:inset 0 1px 3px #0004!important}
+ 
+ /* Give the remaining showroom height to the spatial module, not an empty auto margin.
+    Keep the 3D stage, camera, orb and other columns unchanged. */
+ @media(pointer:fine){
+ :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment=car]>.sv-lab-column-assistant.sv-unified-showroom>#svGarageRebuild{flex:0 0 auto!important}
+ :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment=car]>.sv-lab-column-assistant.sv-unified-showroom>#svLabSettings-spatial.sv-desktop-spatial:not([hidden]){margin:6px 0 0!important;flex:1 0 auto!important;padding:8px 8px 6px!important}
+ :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment=car]>.sv-lab-column-assistant.sv-unified-showroom>#svLabSettings-spatial.sv-desktop-spatial:not([hidden])>.sv-lab-module-body{display:flex!important;flex-direction:column!important;flex:1 0 auto!important;min-height:0!important;padding:0!important}
+ :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment=car]>.sv-lab-column-assistant.sv-unified-showroom>#svLabSettings-spatial.sv-desktop-spatial:not([hidden]) .sv-spatial-visual{flex:1 1 0px!important;height:auto!important;min-height:58px!important;max-height:none!important;margin:2px auto 4px!important}
+ :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment=car]>.sv-lab-column-assistant.sv-unified-showroom>#svLabSettings-spatial.sv-desktop-spatial:not([hidden]) .sv-spatial-segments{flex:0 0 auto!important}
+ :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment=car]>.sv-lab-column-assistant.sv-unified-showroom>#svLabSettings-spatial.sv-desktop-spatial:not([hidden]) .sv-spatial-segments>button[data-spatial]{min-height:34px!important}
+ :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment=car]>.sv-lab-column-assistant.sv-unified-showroom>#svLabSettings-spatial.sv-desktop-spatial:not([hidden]) #spatialWidth{flex-shrink:0!important}
+ :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment=car]>.sv-lab-column-assistant.sv-unified-showroom>#svLabSettings-spatial.sv-desktop-spatial:not([hidden]) :is(#spatialState,#spatialCompat){flex-shrink:0!important}
+ }
  `;labRoot.append(signatureFinishStyle);
  const signatureGarageFinish=document.createElement('style');signatureGarageFinish.textContent=`
  .heading{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif!important;letter-spacing:0!important}
