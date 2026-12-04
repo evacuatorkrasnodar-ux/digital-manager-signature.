@@ -11449,10 +11449,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  @media(pointer:coarse){:host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-studio-processing .sv-director-report>.sv-director-summary[role=button]{min-height:44px!important}}
  @media(prefers-reduced-motion:reduce){:host .sv-director-lamp{transition:none!important}}
  `;labRoot.append(directorStatusStyle);
- // Restore the original dark titanium dial material (2026-11-30), retain all live geometry.
- for(const dial of labRoot.querySelectorAll('.sv-peq-field>.sv-peq-dial')){
-  const metal=document.createElement('span');metal.className='sv-original-dial-metal';metal.setAttribute('aria-hidden','true');dial.prepend(metal);
- }
+ // Keep the original SVG parametric EQ metal texture; titanium finish applies to other controls.
  const originalDialStyle=document.createElement('style');originalDialStyle.id='svOriginalTitaniumDialStyle';originalDialStyle.textContent=`
  :host{--sv-original-dial-rim:conic-gradient(from 28deg,#e1e9f4,#758292 16%,#303b4a 32%,#b4c1cf 47%,#576576 64%,#26323f 79%,#e1e9f4);--sv-original-dial-face:conic-gradient(from 13deg,#b8c5d5 0deg,#647286 45deg,#242d3a 84deg,#aebdd0 147deg,#7a899a 186deg,#273340 262deg,#8999ab 320deg,#b8c5d5 360deg)}
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column :is(#bands,#masterDials) .knob{background:#11191c!important;border:1px solid #435357!important;box-shadow:inset 0 2px 6px #0008!important;box-sizing:border-box!important;filter:none!important}
@@ -11462,17 +11459,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column :is(#bands,#masterDials) .knob .needle::before{top:17%!important;height:19%!important;width:2px!important;left:calc(50% - 1px)!important;background:#f5fbff!important;border:0!important;border-radius:2px!important;box-shadow:0 0 2px #c5f8ee88!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column :is(#bands,#masterDials) .knob .sv-dial-ticks{opacity:.9!important;filter:none!important;z-index:1!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column :is(#bands,#masterDials) .knob .sv-dial-arc{z-index:4!important;filter:none!important;-webkit-mask-image:radial-gradient(circle closest-side,transparent 0 80%,#000 81% 86%,transparent 87%)!important;mask-image:radial-gradient(circle closest-side,transparent 0 80%,#000 81% 86%,transparent 87%)!important}
- :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-peq-active .sv-peq-field>.sv-peq-dial{background:linear-gradient(155deg,#53616b 0%,#202c35 28%,#11191c 68%,#42515c 100%)!important;border-color:#65747f!important;box-shadow:0 4px 8px rgba(30,46,57,.22),0 1px 2px rgba(30,46,57,.18),inset 0 1px 2px rgba(235,247,255,.55),inset 0 -2px 4px #0009!important;filter:none!important}
- :host .sv-peq-field>.sv-peq-dial>.sv-original-dial-metal{position:absolute!important;display:block!important;inset:6%!important;z-index:1!important;pointer-events:none;border-radius:50%!important;border:1px solid #9daab3!important;background:var(--sv-original-dial-rim)!important;box-shadow:0 2px 4px #0009,inset 0 1px 1px #fff9,inset 0 -1px 2px #17232c99!important;box-sizing:border-box!important}
- :host .sv-original-dial-metal::after{content:'';position:absolute;inset:9%;border:1px solid #5b6d70;border-radius:50%;background:var(--sv-original-dial-face);box-sizing:border-box}
- /* V143: restore depth on white, without altering original dial geometry or controls. */
- :host .sv-peq-field>.sv-peq-dial>.sv-original-dial-metal::after{background:radial-gradient(ellipse at 29% 15%,rgba(255,255,255,.23),transparent 57%),radial-gradient(ellipse at 50% 105%,rgba(14,24,35,.30),transparent 60%),var(--sv-original-dial-face)!important;border-color:#52616e!important;box-shadow:inset 0 1px 2px #f1f8ff80,inset 0 -2px 3px #0006!important}
- :host .sv-peq-active .sv-peq-light-ring>circle,:host .sv-peq-active .sv-peq-light-ring>image,:host .sv-peq-active .sv-peq-light-ring>g:not(.sv-peq-optical-ticks):not(.sv-peq-optical-needle),:host .sv-peq-active .sv-peq-light-ring>.sv-peq-top-halo,:host .sv-peq-active .sv-peq-light-ring>.sv-peq-metal-bounce,:host .sv-peq-active .sv-peq-light-ring>.sv-peq-ring-halo{display:none!important}
- :host .sv-peq-active .sv-peq-light-ring .sv-peq-optical-needle>ellipse,:host .sv-peq-active .sv-peq-light-ring .sv-peq-optical-needle>line:first-child{display:none!important}
- :host .sv-peq-active .sv-peq-light-ring .sv-peq-optical-needle>line:last-child{stroke:#fff!important;stroke-width:1.9!important;filter:drop-shadow(0 0 .65px rgba(180,234,255,.8))!important}
- :host .sv-peq-active .sv-peq-light-ring .sv-peq-ring-core{stroke-width:2.6!important;filter:none!important}
- :host .sv-peq-active .sv-peq-light-ring .sv-peq-ring-filament{stroke-width:.7!important;filter:none!important}
- :host .sv-peq-active .sv-peq-light-ring .sv-peq-optical-ticks{stroke:#e5efee!important;stroke-width:.85!important}
+ /* V144: expose the retained V95–V102 SVG face and rim; no substitute metal overlay. */
  
  /* Upper ten: the silver master-dial finish from before the titanium change.
     Explicit EQ selectors supersede the later blue face/rim layers only here. */
@@ -12059,9 +12046,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host #bands#bands .knob .needle::before{background:#f3f5f4!important;box-shadow:0 0 2px #e7eeee88!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #masterDials .knob::before{border-color:rgba(222,239,245,.72)!important;box-shadow:0 2px 4px #0008!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #masterDials .knob::after{border-color:rgba(25,36,51,.55)!important;box-shadow:inset 0 1px 1px #e6f4ff44,inset 0 -2px 3px #0004!important}
- :host .sv-original-dial-metal::after,:host .sv-comp-mini-dial::after{border-color:rgba(25,36,51,.55)!important;box-shadow:inset 0 1px 1px #e6f4ff44,inset 0 -2px 3px #0004!important}
- :host .sv-peq-active .sv-peq-light-ring .sv-peq-ring-core{stroke:#b7f4ff!important;stroke-width:1.85!important;stroke-linecap:round!important;filter:drop-shadow(0 0 1px rgba(67,205,238,.65))!important}
- :host .sv-peq-active .sv-peq-light-ring .sv-peq-ring-filament{stroke:#f3fcff!important;stroke-width:.55!important;stroke-linecap:round!important;filter:none!important}
+ :host .sv-comp-mini-dial::after{border-color:rgba(25,36,51,.55)!important;box-shadow:inset 0 1px 1px #e6f4ff44,inset 0 -2px 3px #0004!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column :is(#bands,#masterDials) :is(.dial,.band)>output,
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-pro-comp-fields>label>output{color:#e1e9e9!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-studio-processing .sv-director-metrics .sv-director-gauge{color:#55dfdf!important}
@@ -12118,7 +12103,6 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #masterDials .knob:active .sv-dial-arc{filter:drop-shadow(0 0 1.5px rgba(48,236,230,.8))!important}
  :host #bands#bands .knob:active .needle::before,
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #masterDials .knob:active .needle::before{background:#d6fff9!important;box-shadow:0 0 3px rgba(48,236,230,.8)!important}
- :host .sv-peq-active .sv-peq-dial:active .sv-peq-light-ring .sv-peq-ring-core{stroke:#e5faff!important;filter:drop-shadow(0 0 1.5px rgba(107,220,255,.75))!important}
  :host .sv-comp-mini-dial>i::after{content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;transform:rotate(calc(-1 * var(--sv-comp-angle,-135deg)));background:conic-gradient(from -135deg,#29d5e0 0deg,#7cfff0 calc(var(--sv-comp-angle,-135deg) + 135deg),transparent calc(var(--sv-comp-angle,-135deg) + 135deg) 360deg);-webkit-mask-image:radial-gradient(circle closest-side,transparent 0 79%,rgba(0,0,0,.4) 80%,#000 81%,#000 85%,rgba(0,0,0,.4) 86%,transparent 87%);mask-image:radial-gradient(circle closest-side,transparent 0 79%,rgba(0,0,0,.4) 80%,#000 81%,#000 85%,rgba(0,0,0,.4) 86%,transparent 87%)}
  :host .sv-comp-mini-dial:active>i::before{background:#d6fff9;box-shadow:0 0 3px rgba(48,236,230,.8)}
  
