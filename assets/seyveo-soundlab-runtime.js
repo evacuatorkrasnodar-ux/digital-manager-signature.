@@ -10087,6 +10087,16 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-peq-active .sv-peq-light-ring .sv-peq-ring-core{stroke-width:2.6!important;filter:none!important}
  :host .sv-peq-active .sv-peq-light-ring .sv-peq-ring-filament{stroke-width:.7!important;filter:none!important}
  :host .sv-peq-active .sv-peq-light-ring .sv-peq-optical-ticks{stroke:#e5efee!important;stroke-width:.85!important}
+ 
+ /* Upper ten: the silver master-dial finish from before the titanium change.
+    Explicit EQ selectors supersede the later blue face/rim layers only here. */
+ :host #bands#bands .knob{background:radial-gradient(circle closest-side,#0c131d 0 78%,rgba(11,20,30,.78) 79%,rgba(18,30,44,.3) 93%,transparent 100%)!important;border:0!important;box-shadow:none!important}
+ :host #bands#bands .knob::before{inset:10.5%!important;border:1px solid rgba(222,239,255,.82)!important;background:conic-gradient(from 28deg,#e1e9f4,#758292 16%,#303b4a 32%,#b4c1cf 47%,#576576 64%,#26323f 79%,#e1e9f4)!important;box-shadow:0 3px 7px #000b,0 0 5px #a0dfff20!important;transform:rotate(var(--angle,0deg))!important}
+ :host #bands#bands .knob::after{inset:13%!important;background:conic-gradient(from 13deg,#b8c5d5 0deg,#647286 45deg,#242d3a 84deg,#aebdd0 147deg,#7a899a 186deg,#273340 262deg,#8999ab 320deg,#b8c5d5 360deg)!important;border:1px solid rgba(25,36,51,.55)!important;box-shadow:inset 0 1px 1px #e6f4ff44,inset 0 -2px 3px #0004!important;transform:rotate(var(--angle,0deg))!important}
+ :host #bands#bands .knob .sv-peq-band-rim-polish{display:none!important}
+ :host #bands#bands .knob .sv-dial-ticks{background:repeating-conic-gradient(from 0deg,rgba(200,232,248,.92) 0deg 1.3deg,transparent 1.3deg 10deg)!important;-webkit-mask-image:radial-gradient(circle closest-side,transparent 0 88%,#000 89% 97%,transparent 98%)!important;mask-image:radial-gradient(circle closest-side,transparent 0 88%,#000 89% 97%,transparent 98%)!important;opacity:1!important;z-index:1!important}
+ :host #bands#bands .knob .sv-dial-arc{-webkit-mask-image:radial-gradient(circle closest-side,transparent 0 79%,#000 80% 86%,transparent 87%)!important;mask-image:radial-gradient(circle closest-side,transparent 0 79%,#000 80% 86%,transparent 87%)!important;background:conic-gradient(from var(--arc-start,0deg),#b7f6ff 0deg var(--arc-span,0deg),transparent var(--arc-span,0deg) 360deg)!important;filter:drop-shadow(0 0 3px #55dcff)!important;z-index:4!important}
+ :host #bands#bands .knob .needle::before{top:13%!important;height:19%!important;width:2.5px!important;left:calc(50% - 1.25px)!important;background:#f0fdff!important;box-shadow:0 0 3px #fff,0 0 7px #63dfff!important}
  `;labRoot.append(originalDialStyle);touchSync();queueLabClearance();
 
  // Audio events also work when the studio window is closed; no extra analyser or animation.
