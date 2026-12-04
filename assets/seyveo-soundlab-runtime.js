@@ -8764,8 +8764,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  processingPanel.hidden=false;
  // Live director report: read the actual current DSP targets and existing signal analysis.
  // No extra analyser, processing node, animation frame, or timer.
- const directorReport=document.createElement('div');directorReport.className='panel sv-signature-glass-panel sv-director-report';directorReport.hidden=true;
- const directorSummary=document.createElement('button');directorSummary.type='button';directorSummary.className='sv-director-summary';directorSummary.setAttribute('aria-expanded','false');directorSummary.setAttribute('aria-controls','svDirectorDetail');
+ const directorReport=document.createElement('div');directorReport.className='sv-director-report';directorReport.hidden=true;
+ const directorSummary=document.createElement('div');directorSummary.className='sv-director-summary';directorSummary.setAttribute('aria-expanded','false');directorSummary.setAttribute('aria-controls','svDirectorDetail');
  const directorHeading=document.createElement('strong');directorHeading.textContent='Сэйви режиссёр';
  const directorLamp=document.createElement('span');directorLamp.className='sv-director-lamp';directorLamp.setAttribute('aria-hidden','true');directorReport.dataset.state='manual';
  const directorState=document.createElement('small');directorState.textContent='Ручной режим';directorState.setAttribute('role','status');directorState.setAttribute('aria-live','polite');
@@ -8791,7 +8791,10 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const desktopConsole=()=>labRoot.host.dataset.svLabLayout==='wide';
  function setDirectorDetail(open){open=desktopConsole()||open;if(open)labAdaptiveUi.open=false;directorBody.hidden=!open;directorReport.toggleAttribute('open',open);directorSummary.setAttribute('aria-expanded',String(open));reportLast=-Infinity}
  directorSummary.onclick=()=>{if(!desktopConsole())setDirectorDetail(directorBody.hidden)};
- function syncDirectorDesktop(){const fixed=desktopConsole();directorSummary.disabled=fixed;directorSummary.toggleAttribute('data-static',fixed);if(fixed){setDirectorDetail(true);directorSummary.removeAttribute('aria-expanded')}else {setDirectorDetail(false);directorSummary.setAttribute('aria-expanded','false')}}
+ directorSummary.onkeydown=e=>{if(!desktopConsole()&&(e.key==='Enter'||e.key===' ')){e.preventDefault();directorSummary.click()}};
+ // A readout is not a glass control: remove the card and button skins at the source.
+ for(const el of [directorReport,directorSummary])for(const [prop,value] of Object.entries({border:'0',outline:'none','border-radius':'0','box-shadow':'none',background:'transparent','background-image':'none','backdrop-filter':'none','-webkit-backdrop-filter':'none',padding:'0',margin:'0'}))el.style.setProperty(prop,value,'important');
+ function syncDirectorDesktop(){const fixed=desktopConsole();directorSummary.toggleAttribute('data-static',fixed);if(fixed){directorSummary.removeAttribute('role');directorSummary.removeAttribute('tabindex');setDirectorDetail(true);directorSummary.removeAttribute('aria-expanded')}else {directorSummary.setAttribute('role','button');directorSummary.tabIndex=0;setDirectorDetail(false);directorSummary.setAttribute('aria-expanded','false')}}
  new MutationObserver(syncDirectorDesktop).observe(labRoot.host,{attributes:true,attributeFilter:['data-sv-lab-layout']});syncDirectorDesktop();
  labAdaptiveUi.addEventListener('toggle',()=>{if(labAdaptiveUi.open&&!desktopConsole())setDirectorDetail(false)});
  directorReportSync=(t,data)=>{
@@ -10030,6 +10033,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-studio-processing .sv-director-summary>strong{flex:1 1 auto!important;min-width:0!important;font-size:clamp(11px,2.4cqi,14px)!important;font-weight:600!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-studio-processing .sv-director-summary>small{flex:0 1 auto!important;max-width:52%!important;min-width:0!important;text-align:right!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:var(--muted)!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-studio-processing .sv-director-report[data-state=active] .sv-director-summary>small{color:#9ce7bc!important}
+ :host .sv-studio-processing .sv-director-report::before,:host .sv-studio-processing .sv-director-report::after{content:none!important;display:none!important}
+ :host .sv-studio-processing .sv-director-summary[role=button]:focus-visible{box-shadow:0 0 0 1px #a9d8e6!important}
  :host .sv-studio-processing .sv-director-note[hidden]{display:none!important}
  :host .sv-studio-processing .sv-director-caption{padding:0 0 4px!important;margin:0!important;font-size:10px!important;line-height:1.2!important}
  @media(prefers-reduced-motion:reduce){:host .sv-director-lamp{transition:none!important}}
