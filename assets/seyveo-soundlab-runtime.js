@@ -12185,6 +12185,23 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  
  /* V109: floating chrome, only the player capsule carries a surface. */
  :host([data-sv-lab-layout]) .sv-lab-rebuilt-docks .sv-lab-bottom-player>.sv-lab-transport{background:rgba(255,255,255,.92)!important;background-image:none!important;border:0!important;box-shadow:none!important}
+ 
+ /* V110: flat white studio, no glass backing or backdrop blur.
+    Preserve instrument screens, signal colors, metallic controls and focus states. */
+ :host([data-sv-lab-layout]){--panel:transparent;--sv-signature-glass:none;--sv-signature-glass-inset:none;--sv-signature-glass-edge:transparent;--sv-signature-tile:transparent;--sv-signature-tile-edge:transparent;--sv-finish-panel:transparent;--sv-finish-tile:transparent;--sv-silver-dock-face:transparent;--sv-silver-dock-glint:none;--sv-silver-dock-edge:0 solid transparent;--sv-silver-dock-shadow:none;--sv-control-base:transparent}
+ :host([data-sv-lab-layout]) *,:host([data-sv-lab-layout]) *::before,:host([data-sv-lab-layout]) *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column :is(.sv-signature-glass-panel,.sv-lab-glass,[data-sv-settings-panel],section.eq,.sv-lab-matter-first,.panel,.sv-lab-hero,.car-lab){background:transparent!important;background-image:none!important;border-color:transparent!important;box-shadow:none!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column :is(.sv-desktop-master>.sv-pro-compressor,.sv-source-passport-cell,.sv-pro-comp-fields>label,.sv-pro-comp-fields>.sv-pro-comp-meter,#bands .band,#masterDials .dial,.sv-director-metrics>div,.facts>div,.car-readout>div,.sv-lab-scene-facts>div){background:transparent!important;background-image:none!important;border-color:transparent!important;box-shadow:none!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #svLabSettings-profiles .sv-profile-presets>button.sv-collection-card:not([aria-pressed=true]){background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+ :host([data-sv-lab-layout]) .sv-lab-rebuilt-docks,
+ :host([data-sv-lab-layout]) .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row,
+ :host([data-sv-lab-layout]) .sv-lab-rebuilt-docks .sv-lab-bottom-player>.sv-lab-transport,
+ :host([data-sv-full-console][data-sv-lab-layout]) .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player>.sv-lab-transport,
+ :host([data-sv-lab-layout]) .sv-lab-dock-slot.sv-lab-top-environment,
+ :host([data-sv-lab-layout]) .sv-lab-dock-slot.sv-lab-top-environment:has(>.sv-phone-top-brand),
+ :host([data-sv-lab-layout]) .sv-lab-top.sv-lab-header-player>.sv-lab-transport,
+ :host([data-sv-lab-layout]) .sv-lab-rebuilt-docks .sv-lab-settings-dock{background:transparent!important;background-image:none!important;border-color:transparent!important;box-shadow:none!important}
+ :host([data-sv-lab-layout]) :is(.sv-lab-assistant-sheet,.sv-lab-help-popover,.sv-room-sheet,.sv-room-help-body,.sv-garage-catalog-sheet,.sv-garage-floating-menu,.sv-acoustic-seat-menu,.sv-lab-garage-menu,.sv-room-toolbar-tip){background:#fff!important;background-image:none!important;box-shadow:none!important}
  `;labRoot.append(signatureFinishStyle);
  const signatureGarageFinish=document.createElement('style');signatureGarageFinish.textContent=`
  .heading{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif!important;letter-spacing:0!important}
@@ -12221,6 +12238,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  .sv-garage-live-overlay>g[aria-pressed=true] .sv-acoustic-callout>path{stroke:#217c84!important}
  .heading,.controls .action{color:#34434d!important}
  .controls .action[aria-pressed=true]{color:#126e75!important}
+ 
+ /* V110: no glass compositor inside the nested garage shadow root. */
+ *,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
  `;newGarageRoot.append(signatureGarageFinish);
  // Fit the complete desktop workspace once per viewport or explicit layout change.
  // No live audio readings, ResizeObserver on content, or per-frame layout feedback.
