@@ -9234,12 +9234,20 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const desktopMasterAnchor=labEQ.querySelector('.sv-lab-eq-signature');
  if(desktopMasterAnchor)desktopMasterAnchor.before(desktopMaster);else labEQ.append(desktopMaster);
  const masterViewport=labRoot.host.closest('dialog')||labRoot.host;
- let masterDocked=false;
+ const spatialHome=document.createComment('spatial panel home');spatialPanel.before(spatialHome);
+ let masterDocked=false,spatialDocked=false;
  function syncDesktopMaster(){
-  const show=labRoot.host.dataset.svLabLayout==='wide'&&labRoot.host.dataset.svLabSetting==='eq'&&masterViewport.clientHeight>=760;
-  if(show===masterDocked)return;masterDocked=show;
-  if(show){desktopMaster.append(masterControlHead,masterDialsNode);desktopMaster.hidden=false}
-  else {masterHeadHome.after(masterControlHead);masterDialsHome.after(masterDialsNode);desktopMaster.hidden=true}
+  const setting=labRoot.host.dataset.svLabSetting||'eq';
+  const show=labRoot.host.dataset.svLabLayout==='wide'&&setting==='eq'&&masterViewport.clientHeight>=760;
+  if(show!==masterDocked){masterDocked=show;
+   if(show){desktopMaster.append(masterControlHead,masterDialsNode);desktopMaster.hidden=false}
+   else {masterHeadHome.after(masterControlHead);masterDialsHome.after(masterDialsNode);desktopMaster.hidden=true}
+  }
+  if(show!==spatialDocked){spatialDocked=show;
+   if(show){assistantColumn.append(spatialPanel);spatialPanel.classList.add('sv-desktop-spatial','sv-lab-module-open');spatialPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','true')}
+   else {spatialHome.after(spatialPanel);spatialPanel.classList.remove('sv-desktop-spatial')}
+  }
+  spatialPanel.hidden=!show&&setting!=='output';
  }
  new MutationObserver(syncDesktopMaster).observe(labRoot.host,{attributes:true,attributeFilter:['data-sv-lab-layout','data-sv-lab-setting']});
  window.addEventListener('resize',syncDesktopMaster,{passive:true});
@@ -9257,6 +9265,22 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-desktop-master>#masterDials>.dial>output{margin:1px 0!important;font-size:12px!important;font-variant-numeric:tabular-nums}
  :host .sv-desktop-master>#masterDials>.dial>input{width:100%!important;min-width:0!important;margin:0!important}
  :host([data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq:has(>.sv-desktop-master:not([hidden]))>.sv-lab-eq-signature{margin-top:auto!important}
+ /* Permanent spatial controls below the showroom, using the original DSP and illustration. */
+ :host([data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-assistant>#svLabSettings-spatial.sv-desktop-spatial:not([hidden]){display:flex!important;flex-direction:column!important;flex:0 0 auto!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;min-height:0!important;margin:6px 0 0!important;padding:7px 4px 4px!important;border:0!important;border-top:1px solid rgba(195,229,238,.15)!important;border-radius:0!important;background:transparent!important;background-image:none!important;box-shadow:none!important;transition:none!important}
+ :host #svLabSettings-spatial.sv-desktop-spatial>.sv-lab-module-toggle{display:none!important}
+ :host #svLabSettings-spatial.sv-desktop-spatial>.sv-lab-module-body{display:block!important;padding:0!important}
+ :host #svLabSettings-spatial.sv-desktop-spatial .sv-lab-module-body>.row.between:first-child{display:none!important}
+ :host #svLabSettings-spatial.sv-desktop-spatial .sv-lab-help-heading{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:4px;min-height:30px!important;margin:0!important}
+ :host #svLabSettings-spatial.sv-desktop-spatial .sv-lab-help-heading>.section-title{font-size:clamp(12px,1vw,16px)!important;letter-spacing:-.02em;margin:0!important}
+ :host #svLabSettings-spatial.sv-desktop-spatial .sv-lab-help-heading>.sv-lab-help-trigger{width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important;margin:0!important}
+ :host #svLabSettings-spatial.sv-desktop-spatial .sv-spatial-visual{height:clamp(48px,calc(var(--sv-lab-work-height,680px)*.09),94px)!important;width:100%!important;margin:0 auto 2px!important}
+ :host #svLabSettings-spatial.sv-desktop-spatial .sv-spatial-segments{margin:2px 0 5px!important;padding:2px!important;gap:2px!important}
+ :host #svLabSettings-spatial.sv-desktop-spatial .sv-spatial-segments>button[data-spatial]{min-height:30px!important;font-size:10px!important;padding:2px!important}
+ :host #svLabSettings-spatial.sv-desktop-spatial .row.between:has(>label[for=spatialWidth]){margin:3px 0 0!important;font-size:11px!important;line-height:1.2}
+ :host #svLabSettings-spatial.sv-desktop-spatial #spatialWidth{width:100%!important;min-width:0!important;height:20px!important;margin:0!important}
+ :host #svLabSettings-spatial.sv-desktop-spatial :is(#spatialState,#spatialCompat){font-size:10px!important;line-height:1.25!important;margin:2px 0!important;overflow-wrap:anywhere}
+ :host #svLabSettings-spatial.sv-desktop-spatial #spatialState{min-height:2.5em}
+ @media(pointer:coarse){:host #svLabSettings-spatial.sv-desktop-spatial .sv-spatial-segments>button[data-spatial]{min-height:44px!important}:host #svLabSettings-spatial.sv-desktop-spatial #spatialWidth{min-height:32px!important}}
  `;labRoot.append(desktopMasterStyle);
  // V114 · a single header rhythm for Sound Lab; existing help handlers remain intact.
  for(const panel of [livePanel,spatialPanel,resonancePanel]){
