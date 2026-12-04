@@ -10811,7 +10811,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column section.eq.sv-peq-companion .sv-lab-eq-head::before{filter:grayscale(.85)!important}
  
  /* Signature brushed silver: visual materials only; retain all geometry and signal warnings. */
- :host #bands#bands .knob .sv-dial-arc{background:conic-gradient(from var(--arc-start,0deg),#ffffff 0deg,#ffffff var(--arc-span,0deg),transparent var(--arc-span,0deg) 360deg)!important;filter:none!important}
+ :host #bands#bands .knob .sv-dial-arc{background:conic-gradient(from var(--arc-start,0deg),#29d5e0 0deg,#7cfff0 var(--arc-span,0deg),transparent var(--arc-span,0deg) 360deg)!important;filter:none!important}
  :host #bands#bands .knob .needle::before{background:#f3f5f4!important;box-shadow:0 0 2px #e7eeee88!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #masterDials .knob::before{border-color:rgba(222,239,245,.72)!important;box-shadow:0 2px 4px #0008!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #masterDials .knob::after{border-color:rgba(25,36,51,.55)!important;box-shadow:inset 0 1px 1px #e6f4ff44,inset 0 -2px 3px #0004!important}
@@ -10869,20 +10869,20 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  
  /* Signature optical accent: only the value arc and interaction marker light up.
     No extra animation loops, DSP changes or layout changes. */
- :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #masterDials .knob .sv-dial-arc{background:conic-gradient(from var(--arc-start,0deg),#ffffff 0deg,#ffffff var(--arc-span,0deg),transparent var(--arc-span,0deg) 360deg)!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #masterDials .knob .sv-dial-arc{background:conic-gradient(from var(--arc-start,0deg),#29d5e0 0deg,#7cfff0 var(--arc-span,0deg),transparent var(--arc-span,0deg) 360deg)!important}
  :host #bands#bands .knob:active .sv-dial-arc,
- :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #masterDials .knob:active .sv-dial-arc{filter:drop-shadow(0 0 2px rgba(255,255,255,.7))!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #masterDials .knob:active .sv-dial-arc{filter:drop-shadow(0 0 1.5px rgba(48,236,230,.8))!important}
  :host #bands#bands .knob:active .needle::before,
- :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #masterDials .knob:active .needle::before{background:#ffffff!important;box-shadow:0 0 4px rgba(255,255,255,.65)!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #masterDials .knob:active .needle::before{background:#d6fff9!important;box-shadow:0 0 3px rgba(48,236,230,.8)!important}
  :host .sv-peq-active .sv-peq-dial:active .sv-peq-light-ring .sv-peq-ring-core{stroke:#ffffff!important;filter:drop-shadow(0 0 1.5px rgba(255,255,255,.65))!important}
- :host .sv-comp-mini-dial>i::after{content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;transform:rotate(calc(-1 * var(--sv-comp-angle,-135deg)));background:conic-gradient(from -135deg,#ffffff 0deg,#ffffff calc(var(--sv-comp-angle,-135deg) + 135deg),transparent calc(var(--sv-comp-angle,-135deg) + 135deg) 360deg);-webkit-mask-image:radial-gradient(circle closest-side,transparent 0 81%,rgba(0,0,0,.2) 82%,#000 83%,#000 84%,rgba(0,0,0,.2) 85%,transparent 86%);mask-image:radial-gradient(circle closest-side,transparent 0 81%,rgba(0,0,0,.2) 82%,#000 83%,#000 84%,rgba(0,0,0,.2) 85%,transparent 86%)}
- :host .sv-comp-mini-dial:active>i::before{background:#ffffff;box-shadow:0 0 4px rgba(255,255,255,.65)}
+ :host .sv-comp-mini-dial>i::after{content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;transform:rotate(calc(-1 * var(--sv-comp-angle,-135deg)));background:conic-gradient(from -135deg,#29d5e0 0deg,#7cfff0 calc(var(--sv-comp-angle,-135deg) + 135deg),transparent calc(var(--sv-comp-angle,-135deg) + 135deg) 360deg);-webkit-mask-image:radial-gradient(circle closest-side,transparent 0 79%,rgba(0,0,0,.4) 80%,#000 81%,#000 85%,rgba(0,0,0,.4) 86%,transparent 87%);mask-image:radial-gradient(circle closest-side,transparent 0 79%,rgba(0,0,0,.4) 80%,#000 81%,#000 85%,rgba(0,0,0,.4) 86%,transparent 87%)}
+ :host .sv-comp-mini-dial:active>i::before{background:#d6fff9;box-shadow:0 0 3px rgba(48,236,230,.8)}
  
- /* Fine white optical arcs: gradual alpha edges, no stepped borders or scaling.
+ /* Fine saturated small-dial arcs with gradual alpha edges; large PEQ rings remain white.
     Keep dial faces, tick marks, motion and value mapping unchanged. */
  :host #bands#bands .knob .sv-dial-arc,
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #masterDials .knob .sv-dial-arc{
-  -webkit-mask-image:radial-gradient(circle closest-side,transparent 0 81%,rgba(0,0,0,.2) 82%,#000 83%,#000 84%,rgba(0,0,0,.2) 85%,transparent 86%)!important;mask-image:radial-gradient(circle closest-side,transparent 0 81%,rgba(0,0,0,.2) 82%,#000 83%,#000 84%,rgba(0,0,0,.2) 85%,transparent 86%)!important;
+  -webkit-mask-image:radial-gradient(circle closest-side,transparent 0 79%,rgba(0,0,0,.4) 80%,#000 81%,#000 85%,rgba(0,0,0,.4) 86%,transparent 87%)!important;mask-image:radial-gradient(circle closest-side,transparent 0 79%,rgba(0,0,0,.4) 80%,#000 81%,#000 85%,rgba(0,0,0,.4) 86%,transparent 87%)!important;
  }
  :host .sv-peq-active .sv-peq-light-ring{shape-rendering:geometricPrecision}
  `;labRoot.append(signatureFinishStyle);
