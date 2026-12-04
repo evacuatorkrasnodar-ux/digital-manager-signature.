@@ -5797,7 +5797,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   if(Number.isFinite(p?.bpm)&&p.tempoConfidence>=.22)lines.push('Темп: ≈ '+Math.round(p.bpm)+' BPM');
   const mixDiagnostic=mainMusic()?.diagnostics?.();if(mixDiagnostic?.mixSkipReason)lines.push('Mix · '+mixDiagnostic.mixSkipReason);
   labAdaptiveText.textContent=lines.join('\n');labAdaptiveTitle.textContent='Информация о звуке'+(q?.format?' · '+q.format:'');
-  paintSourcePassport({format:q?.format?[q.format,q.hiRes?'Hi-Res':q.lossless?'Lossless':null].filter(Boolean).join(' · '):'—',detail:q?.detail||'—',path:mainBridge()?.studioActive?.()&&ac?'DSP · '+(ac.sampleRate/1000).toFixed(1)+' кГц':'Системный выход',loudness:Number.isFinite(data.lufs)?data.lufs.toFixed(1)+' LUFS':Number.isFinite(data.rmsDb)?data.rmsDb.toFixed(1)+' dBFS · RMS':'—',tempo:Number.isFinite(p?.bpm)&&p.tempoConfidence>=.22?'≈ '+Math.round(p.bpm)+' BPM':'—',integrity:'Не подтверждён'});
+  paintSourcePassport({format:q?.format?[q.format,q.hiRes?'Hi-Res':q.lossless?'Lossless':null].filter(Boolean).join(' · '):'—',detail:q?.detail?.replace(/\s*\(first frame\)/i,'').replace(/^(\d+(?:\.\d+)?)\s*kbps/i,(m,n)=>((/first frame/i.test(q.detail)?'≈ ':'')+n+' кбит/с')).replace(/kHz/gi,'кГц')||'—',path:mainBridge()?.studioActive?.()&&ac?'DSP · '+(ac.sampleRate/1000).toFixed(1)+' кГц':'Системный выход',loudness:Number.isFinite(data.lufs)?data.lufs.toFixed(1)+' LUFS':Number.isFinite(data.rmsDb)?data.rmsDb.toFixed(1)+' dBFS · RMS':'—',tempo:Number.isFinite(p?.bpm)&&p.tempoConfidence>=.22?'≈ '+Math.round(p.bpm)+' BPM':'—',integrity:'Не подтверждён'});
   labAdaptiveToggle.textContent=data.studioPure?'Включить Adaptive Sound':'Выключить Adaptive Sound';labAdaptiveToggle.setAttribute('aria-pressed',String(!data.studioPure));
  }
  labAdaptiveToggle.onclick=()=>{const engine=mainAdaptive();if(engine)engine.setPure(!engine.state().studioPure,'studio');labPaintAdaptive();labFlash()};
@@ -10365,8 +10365,12 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-full-console]) .sv-peq-note,
  :host([data-sv-full-console]) .sv-monitor-info{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;min-width:0!important}
  :host([data-sv-full-console]) .sv-desktop-master>.sv-monitor-info{height:1.35em!important;min-height:1.35em!important;max-height:1.35em!important}
- :host([data-sv-full-console]) .sv-source-passport-grid{grid-auto-rows:minmax(52px,1fr)}
- :host([data-sv-full-console]) .sv-source-passport-cell{height:52px!important;min-height:52px!important;max-height:52px!important;overflow:hidden!important}
+ :host([data-sv-full-console]) #svLabSettings-profiles .sv-source-passport-grid{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:52px;gap:5px}
+ :host([data-sv-full-console]) .sv-source-passport-cell{height:52px!important;min-height:52px!important;max-height:52px!important;padding:5px 8px;gap:2px;overflow:hidden!important}
+ :host([data-sv-full-console]) .sv-source-passport-cell>output{font-size:clamp(11px,1.15cqi,14px);line-height:1.15}
+ :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment] .sv-lab-column-monitor>#svLabSettings-profiles:not([hidden]){flex:1 0 auto!important;max-height:none!important}
+ :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment] .sv-lab-column-monitor>#svLabSettings-profiles>.sv-source-passport{margin-top:auto!important;padding-top:6px}
+ :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment] .sv-lab-column-monitor>.sv-signature-analysis:not([hidden]){flex:0 0 auto!important;max-height:none!important}
  :host([data-sv-full-console]) .sv-source-passport-cell>output{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden!important}
  :host([data-sv-full-console]) .sv-lab-column-control section.eq .sv-lab-eq-history-status{min-height:1.2em;max-height:1.2em;line-height:1.2;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
  :host([data-sv-full-console]) .sv-lab-column-control section.eq .sv-lab-eq-history-status:empty{display:block!important;visibility:hidden}
@@ -10376,7 +10380,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  @media(pointer:fine) and (max-height:900px){
   :host([data-sv-full-console]) #svLabSettings-profiles .sv-profile-presets>button.sv-collection-card{height:62px!important;min-height:62px!important}
   :host([data-sv-full-console]) .sv-source-passport-cell{height:48px!important;min-height:48px!important;max-height:48px!important;padding:4px 6px}
-  :host([data-sv-full-console]) .sv-source-passport-grid{grid-auto-rows:minmax(48px,1fr)}
+  :host([data-sv-full-console]) #svLabSettings-profiles .sv-source-passport-grid{grid-auto-rows:48px}
  }
  @media(horizontal-viewport-segments:2),(horizontal-viewport-segments:3){
   :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-scroll{inset:0!important;overflow-y:auto!important}
@@ -10438,7 +10442,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  }
  window.addEventListener('resize',queueConsoleFit,{passive:true});window.visualViewport?.addEventListener('resize',queueConsoleFit,{passive:true});
  new MutationObserver(queueConsoleFit).observe(labRoot.host,{attributes:true,attributeFilter:['data-sv-full-console','data-sv-lab-layout','data-sv-lab-setting']});
- labRoot.addEventListener('click',e=>{if(e.target.closest?.('button'))queueConsoleFit()});
+ // Refit only when the workspace structure changes, not when a control is pressed.
+ const consoleModeObserver=new MutationObserver(queueConsoleFit);consoleModeObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});consoleModeObserver.observe(eqSection,{attributes:true,attributeFilter:['data-studio31']});
  touchSync();queueLabClearance();queueConsoleFit();
 
  // Audio events also work when the studio window is closed; no extra analyser or animation.
