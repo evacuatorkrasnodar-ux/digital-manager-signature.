@@ -3073,6 +3073,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   if(w<2||h<2||!matterSignature.offsetHeight)return;
   const r=Math.min(w*.44,h*.43)*.95*.80;
   const target=matterOrbCanvas.offsetTop+h*.45+r+6;
+  if(matterPanel.parentElement?.classList.contains('sv-unified-showroom')){const flow=Math.round((h*.45+r+8-h)*10)/10;matterSignature.style.setProperty('--sv-showroom-caption-flow',flow+'px');return}
   const shift=Math.round((target-matterSignature.offsetTop)*10)/10;
   if(shift!==matterCaptionShift){matterCaptionShift=shift;matterSignature.style.setProperty('--sv-matter-caption-offset',shift+'px')}
   if(matterMeters){
@@ -6631,9 +6632,11 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const showroomFloor=document.createElement('div');showroomFloor.className='ng-showroom-floor';showroomFloor.setAttribute('aria-hidden','true');
  const showroomStyle=document.createElement('style');showroomStyle.textContent=`
  :host .card{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding-top:0}
- .ng-showroom-floor{position:absolute;grid-area:1/1/2/2;left:1%;right:1%;bottom:12%;height:39%;z-index:0;pointer-events:none;
- background:radial-gradient(ellipse at 49% 35%,rgba(0,8,15,.78) 0%,rgba(0,12,20,.45) 26%,transparent 56%),radial-gradient(ellipse at 50% 53%,rgba(77,226,250,.52),rgba(19,135,166,.26) 38%,transparent 74%);
- border-radius:50%;opacity:1}
+ .ng-showroom-floor{position:absolute;grid-area:1/1/2/2;left:-4%;right:-4%;bottom:3%;height:48%;z-index:0;pointer-events:none;
+ background:radial-gradient(ellipse 42% 23% at 50% 32%,rgba(0,6,12,.55),transparent 100%),radial-gradient(ellipse 37% 22% at 66% 45%,rgba(40,205,235,.34),transparent 100%),radial-gradient(ellipse 33% 19% at 29% 42%,rgba(36,179,210,.24),transparent 100%),radial-gradient(ellipse 46% 41% at 50% 49%,rgba(12,104,132,.18),transparent 100%);
+ border-radius:0;opacity:1}
+ :host(:not([data-showroom-mode=live])) .ng-scene{--ng-top-pad:10px;gap:3px}
+ :host(:not([data-showroom-mode=live])) .ng-scene .stage{height:min(var(--sv-fluid-car,260px),clamp(150px,72cqi,320px));min-height:145px}
  :host .ng-scene .viewport{z-index:1}
  :host .ng-scene .stage{z-index:2}
  :host .ng-scene .controls{z-index:3}
@@ -6651,7 +6654,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  }
  :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-lab-column-assistant.sv-unified-showroom>#svGarageRebuild{margin:0!important;padding:0!important}
  `;labRoot.append(showroomFrameStyle);
- function syncShowroomFrame(){assistantColumn.classList.toggle('sv-unified-showroom',!newGarage.hidden)}
+ function syncShowroomFrame(){assistantColumn.classList.toggle('sv-unified-showroom',!newGarage.hidden);queueMatterCaption()}
  new MutationObserver(syncShowroomFrame).observe(newGarage,{attributes:true,attributeFilter:['hidden']});syncShowroomFrame();
  // Reuse the real acoustic editor in a light-DOM slot so existing IDs, DSP bindings and styles stay in labRoot.
  const ngAcousticHost=document.createElement('div');ngAcousticHost.id='svGarageAcousticHost';ngAcousticHost.slot='acoustic-settings';ngAcousticHost.style.cssText='box-sizing:border-box;min-width:0;width:100%;padding:0 12px 4px;color:var(--ink)';ngAcousticHost.append(garageAcousticMenu);newGarage.append(ngAcousticHost);
@@ -6933,8 +6936,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261204-liquid-spectrum-v13';
- document.documentElement.dataset.svSoundLabBuild='20261204-liquid-spectrum-v13';
+ labRoot.host.dataset.svLabBuild='20261204-showroom-spacing-v14';
+ document.documentElement.dataset.svSoundLabBuild='20261204-showroom-spacing-v14';
  labBrand.title='Sound Lab · V289 · Original SEYVEO';
 
  {
@@ -9318,20 +9321,21 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  }
 }
 `;labRoot.append(singleRowDockStyle);
- const showroomPolishStyle=document.createElement('style');showroomPolishStyle.id='svShowroomPolishV12';showroomPolishStyle.textContent=`
+ const showroomPolishStyle=document.createElement('style');showroomPolishStyle.id='svShowroomPolishV14';showroomPolishStyle.textContent=`
 /* Refine only the combined car card. Preserve the global atmosphere, all controls and rendering assets. */
 :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-lab-column-assistant.sv-unified-showroom>.sv-signature-glass-panel.sv-lab-matter-first{
  display:flex!important;flex-direction:column!important;justify-content:flex-start!important;gap:0!important;
  height:auto!important;min-height:0!important;max-height:none!important;padding-bottom:0!important
 }
 :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-first .sv-lab-matter-signature{
- font-style:normal!important;margin:0 0 6px!important;letter-spacing:0!important;color:var(--ink)!important;
+ font-style:normal!important;margin:var(--sv-showroom-caption-flow,-12px) 0 0!important;transform:none!important;letter-spacing:0!important;color:var(--ink)!important;
 }
 :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-signature::before{
- content:'Сэйви';display:block;font-size:clamp(16px,1.65vw,26px);font-weight:550;line-height:1.2;color:var(--ink);margin-bottom:3px
+ content:'Сэйви';display:block;font-size:clamp(16px,1.65vw,26px);font-weight:550;line-height:1.2;color:var(--ink);margin-bottom:3px;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 24' preserveAspectRatio='none'%3E%3Cpath d='M4 12H28l5-2 4 4 5-7 4 11 5-16 5 20 5-13 4 5 6-2h31 M218 12h31l6-2 4 5 5-13 5 20 5-16 4 11 5-7 4 4 5-2h28' fill='none' stroke='%235bd3e5' stroke-width='1.1' opacity='.64'/%3E%3C/svg%3E") center / 100% 20px no-repeat
 }
 :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-first .meters{
- margin:0 auto!important;gap:clamp(6px,1vw,16px)!important;width:100%!important
+ margin:0 auto!important;padding-top:clamp(8px,1.1vw,14px)!important;gap:clamp(6px,1vw,16px)!important;width:100%!important
 }
 :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-first .meter{
  padding:3px 4px 0!important;min-width:0!important
