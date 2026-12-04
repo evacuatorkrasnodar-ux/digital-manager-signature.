@@ -9505,14 +9505,14 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   showroomPresence.setAttribute('aria-controls',touchLayer.hidden||listening?assistantSheet.id:'svSayviTouchActions');
  }
  function touchSync(){const active=!newGarage.hidden&&assistantColumn.classList.contains('sv-unified-showroom')&&labMain.dataset.environment==='car';if(!active)touchSet(false);touchLayer.hidden=!active;touchPresence();if(active)touchPosition()}
- function touchTalk(mode){if(assistantSheet.hidden)envMic.click();if(mode==='voice'){if($('carVoiceMic').disabled){$('carVoiceText').focus();return}if($('carVoiceMic').getAttribute('aria-pressed')!=='true')$('carVoiceMic').click()}else if(mode==='text')$('carVoiceText').focus();else intelligencePanel.querySelector('.sv-lab-engine-actions')?.scrollIntoView({block:'nearest',behavior:'auto'})}
+ function touchTalk(mode){if(assistantSheet.hidden)envMic.click();if(mode==='memory'){showSayviMemory(true);return}if(!memoryPanel.hidden)showSayviMemory(false,false);if(mode==='voice'){if($('carVoiceMic').disabled||$('carVoiceMic').hidden){$('carVoiceText').focus();return}if($('carVoiceMic').getAttribute('aria-pressed')!=='true')$('carVoiceMic').click()}else if(mode==='text')$('carVoiceText').focus();else if(mode==='diagnostic'){stopVoiceSession();showSoundDiagnostic();$('carVoiceStatus').scrollIntoView({block:'nearest',behavior:'auto'});}else intelligencePanel.querySelector('.sv-lab-engine-actions')?.scrollIntoView({block:'nearest',behavior:'auto'})}
  const touchSpecs=[
  ['Голос','<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3m-4 0h8"/>',()=>touchTalk('voice')],
  ['Написать','<path d="M4 5h16v12H9l-5 4zM8 9h8m-8 4h6"/>',()=>touchTalk('text')],
  ['Режиссёр','<path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4z"/>',()=>touchTalk('director')],
  ['Распознать','<path d="M3 10v4m4-7v10m5-14v18m5-14v10m4-7v4"/>',()=>window.SEYVEO_MUSIC_SMART?.recognitionSheet?.(true)],
- ['Эквалайзер','<path d="M5 3v6m0 4v8M12 3v11m0 4v3M19 3v4m0 4v10"/><rect x="3" y="9" width="4" height="4" rx="1"/><rect x="10" y="14" width="4" height="4" rx="1"/><rect x="17" y="7" width="4" height="4" rx="1"/>',()=>selectLabSetting('eq',true)],
- ['Акустика','<path d="M4 9h4l5-4v14l-5-4H4zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>',()=>ngSettingsButton.click()]
+ ['Диагностика','<path d="M2 12h4l3-7 5 14 3-7h5"/>',()=>touchTalk('diagnostic')],
+ ['Мой звук','<path d="M4 11a8 8 0 0 1 16 0M3 16c1-1 1-3 1-4m3 8c2-3 2-6 2-9a3 3 0 0 1 6 0c0 3 0 6 2 9M6 15v-4a6 6 0 0 1 12 0v3c0 2 1 4 2 5m-9 3c1-3 1-7 1-11m2 7 1 4"/>',()=>touchTalk('memory')]
  ];
  touchSpecs.forEach(([label,shape,action],i)=>{const b=document.createElement('button');b.type='button';b.className='sv-touch-action';b.tabIndex=-1;b.setAttribute('aria-label',label);b.style.setProperty('--touch-delay',((i%3)*35)+'ms');const icon=document.createElement('span');icon.className='sv-touch-icon';icon.innerHTML=labPlayerIcon(shape);const name=document.createElement('span');name.className='sv-touch-label';name.textContent=label;b.append(icon,name);b.onclick=()=>{touchSet(false);action()};(i<3?touchLeft:touchRight).append(b)});
  touchCenter.onclick=()=>{if(!assistantSheet.hidden){closeAssistantSheet();return}touchPosition();touchSet(!touchOpen)};
