@@ -12964,6 +12964,17 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column section.eq.sv-peq-companion .sv-lab-eq-head::before{content:none!important;display:none!important;background:none!important;filter:none!important;box-shadow:none!important}
  }
  
+ /* V204: one disclosure arrow, never a native marker plus a custom chevron. */
+ @layer svApprovedGlass {
+ :host([data-sv-lab-layout]) :is(#svRoomSheet,.sv-studio,.sv-atlas,.sv-lab-assistant-sheet,#carLab,#svGarageAcousticHost) details>summary{list-style:none!important}
+ :host([data-sv-lab-layout]) :is(#svRoomSheet,.sv-studio,.sv-atlas,.sv-lab-assistant-sheet,#carLab,#svGarageAcousticHost) details>summary::-webkit-details-marker{display:none!important}
+ :host([data-sv-lab-layout]) :is(#svRoomSheet,.sv-studio,.sv-atlas,.sv-lab-assistant-sheet,#carLab,#svGarageAcousticHost) details>summary::marker{content:''!important}
+ :host([data-sv-lab-layout]) :is(#svRoomSheet,.sv-studio,.sv-atlas) details>summary:has(>svg:last-child)::after{content:none!important;display:none!important}
+ :host([data-sv-lab-layout]) #svRoomSheet :is(.sv-acoustic-listen,.sv-acoustic-details)>summary>svg:last-child{margin-left:auto!important;color:#287d84!important;flex:0 0 18px!important;transform:rotate(90deg)!important}
+ :host([data-sv-lab-layout]) #svRoomSheet :is(.sv-acoustic-listen,.sv-acoustic-details)[open]>summary>svg:last-child{transform:rotate(-90deg)!important}
+ :host([data-sv-lab-layout]) .sv-lab-assistant-sheet :is(.sv-lab-intelligence-options,.sv-sayvi-memory-view details)>summary:has(>svg:last-child)::before{content:none!important;display:none!important}
+ }
+
  /* V203: Music queue motion, shared by Sound Lab menus.
     Preserve centering transforms, immediate logical dismissal, and reduced-motion preference. */
  @layer svApprovedGlass {
@@ -13008,8 +13019,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) #svRoomSheet details>summary{display:flex!important;align-items:center;justify-content:space-between;gap:10px;list-style:none!important;min-height:44px!important;padding:8px 12px!important;border:1px solid #dce4e7!important;border-radius:999px!important;background:linear-gradient(180deg,#fff,#f5f7f8)!important;color:#293d47!important;box-sizing:border-box;font-weight:550!important}
  :host([data-sv-lab-layout]) #svRoomSheet details>summary::-webkit-details-marker{display:none!important}
  :host([data-sv-lab-layout]) #svRoomSheet details>summary::marker{content:''}
- :host([data-sv-lab-layout]) #svRoomSheet details>summary::after{content:'';flex:0 0 7px;width:7px;height:7px;border-right:1.5px solid #287d84;border-bottom:1.5px solid #287d84;transform:rotate(45deg);margin-right:4px}
- :host([data-sv-lab-layout]) #svRoomSheet details[open]>summary::after{transform:rotate(225deg)}
+ :host([data-sv-lab-layout]) #svRoomSheet details>summary:not(:has(>svg:last-child))::after{content:'';flex:0 0 7px;width:7px;height:7px;border-right:1.5px solid #287d84;border-bottom:1.5px solid #287d84;transform:rotate(45deg);margin-right:4px}
+ :host([data-sv-lab-layout]) #svRoomSheet details[open]>summary:not(:has(>svg:last-child))::after{transform:rotate(225deg)}
  :host([data-sv-lab-layout]) #svRoomSheet :is(#roomStart,#roomApply):not(:disabled){background:#e2f2f3!important;color:#145b64!important;-webkit-text-fill-color:currentColor!important;border-color:#b9dadd!important;font-weight:600!important}
  :host([data-sv-lab-layout]) #svLabGlassSelectMenu:not([hidden]){z-index:10020!important;background:#fff!important;color:#263943!important;border-color:#d6e0e4!important;box-shadow:0 8px 24px rgba(32,55,64,.16)!important}
  :host([data-sv-lab-layout]) #svLabGlassSelectMenu>button[aria-selected=true]{background:#e6f2f2!important;color:#165e65!important}
