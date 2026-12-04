@@ -1707,7 +1707,59 @@ const rtaTargetSvg=document.createElementNS('http://www.w3.org/2000/svg','svg');
   return result;
  }
 
-let rtaSnapshot=null,rtaBefore=null,rtaAfter=null,rtaAdvice=null,rtaAdviceUndo=null;
+
+ // V75: compare actual mic band powers on a common scale, not independently normalized spectra.
+ function rtaStereoCompare(l,r){
+  if(!l||!r||l.channel!=='left'||r.channel!=='right'||l.environment!=='car'||r.environment!=='car'||l.car!==r.car||l.seat!==r.seat||l.rate!==r.rate||l.fft!==r.fft||l.calId!==r.calId||!l.micKey||l.micKey!==r.micKey||l.outputKey!==r.outputKey||l.processingOn||r.processingOn||l.processingUnknown||r.processingUnknown||Math.abs(l.time-r.time)>15*60*1000)return null;
+  const valid=(d,i)=>d.plan[i]?.valid&&Number.isFinite(d.powers[i])&&d.powers[i]>0&&Number.isFinite(d.noise[i])&&d.noise[i]>=0&&d.powers[i]>=10*d.noise[i];
+  const common=l.plan.map((_,i)=>valid(l,i)&&valid(r,i)?i:null).filter(i=>i!==null);
+  const mid=common.filter(i=>l.plan[i].center>=499&&l.plan[i].center<=2001);if(mid.length<5)return null;
+  const clean=(d,i)=>d.powers[i]-d.noise[i],sum=d=>mid.reduce((n,i)=>n+clean(d,i),0);
+  const level=10*Math.log10(sum(l)/sum(r));
+  const top=Math.max(...common.flatMap(i=>[clean(l,i),clean(r,i)]));
+  const left=l.plan.map((_,i)=>common.includes(i)?10*Math.log10(clean(l,i)/top):null);
+  const right=r.plan.map((_,i)=>common.includes(i)?10*Math.log10(clean(r,i)/top):null);
+  const delta=left.map((v,i)=>v===null?null:v-right[i]),shape=delta.map(v=>v===null?null:v-level);
+  return {left,right,delta,shape,level,common};
+ }
+
+let rtaSnapshot=null,rtaBefore=null,rtaAfter=null,rtaAdvice=null,rtaAdviceUndo=null,rtaStereoL=null,rtaStereoR=null;
+const stereoBox=document.createElement('details');stereoBox.className='sv-room-measurement-log sv-rta-stereo';const stereoTitle=document.createElement('summary');stereoTitle.textContent='Стерео · L / R';
+const stereoNote=document.createElement('p');stereoNote.textContent='Два отдельных теста исходного тракта. Автомобиль стоит. Одна точка, один микрофон, одна внешняя громкость. Не двигайте микрофон и не меняйте усилитель между тестами. Обработка микрофона должна быть отключена. Перед каждым сигналом измеряется фоновый шум. Не SPL.';
+const stereoState=document.createElement('p');stereoState.setAttribute('role','status');
+const stereoPlot=document.createElementNS('http://www.w3.org/2000/svg','svg');stereoPlot.setAttribute('viewBox','0 0 310 110');stereoPlot.setAttribute('role','img');stereoPlot.setAttribute('aria-label','Левый и правый каналы на общей относительной шкале от 0 до минус 60 дБ');stereoPlot.classList.add('sv-rta-pair-plot');
+function stereoSvgEl(tag,attrs){const el=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));stereoPlot.append(el);return el}
+for(const db of [0,-20,-40,-60]){const y=9-db*1.35;stereoSvgEl('line',{x1:25,y1:y,x2:307,y2:y,stroke:'currentColor','stroke-opacity':.2});const label=stereoSvgEl('text',{x:22,y:y+3,'text-anchor':'end',fill:'currentColor','font-size':9});label.textContent=db}
+for(const [i,label] of [[0,'20'],[7,'100'],[17,'1k'],[27,'10k'],[30,'20k']]){const el=stereoSvgEl('text',{x:29+9.1*i,y:105,'text-anchor':i===30?'end':i===0?'start':'middle',fill:'currentColor','font-size':9});el.textContent=label}
+const stereoLineL=stereoSvgEl('path',{class:'sv-rta-before',fill:'none','vector-effect':'non-scaling-stroke'}),stereoLineR=stereoSvgEl('path',{class:'sv-rta-after',fill:'none','vector-effect':'non-scaling-stroke'});
+const stereoActions=document.createElement('div');stereoActions.className='sv-room-log-actions';
+const stereoMeasureL=roomRecordButton('Измерить L',()=>beginStereoRta('left')),stereoMeasureR=roomRecordButton('Измерить R',()=>beginStereoRta('right')),stereoClear=roomRecordButton('Сбросить L/R',()=>{rtaStereoL=rtaStereoR=null;syncStereoRta()}),stereoCsv=roomRecordButton('CSV L/R',()=>exportStereoRta());
+stereoActions.append(stereoMeasureL,stereoMeasureR,stereoClear,stereoCsv);stereoBox.append(stereoTitle,stereoNote,stereoActions,stereoState,stereoPlot);
+function beginStereoRta(channel){
+ if(roomTest)return;
+ if(currentSoundEnvironment()!=='car'){stereoState.textContent='Откройте режим Авто.';return}
+ rtaSourceSelect.value='internal';rtaChannelSelect.value=channel;syncCabinRta();startCabinRta(true);
+}
+function stereoResult(){
+ const a=rtaStereoL,b=rtaStereoR;if(!a||!b||a.car!==selectedCar||a.seat!==roomSeatSelect.value||a.calId!==(roomCal?.id||'')||currentSoundEnvironment()!=='car')return null;
+ return rtaStereoCompare(a,b);
+}
+function syncStereoRta(){
+ const c=stereoResult();
+ stereoMeasureL.disabled=stereoMeasureR.disabled=!!roomTest;stereoClear.disabled=!!roomTest||(!rtaStereoL&&!rtaStereoR);stereoCsv.disabled=!!roomTest||!c;stereoPlot.hidden=!c;
+ if(!c){stereoLineL.removeAttribute('d');stereoLineR.removeAttribute('d');stereoState.textContent=(rtaStereoL?'L ✓':'L —')+' · '+(rtaStereoR?'R ✓':'R —')+(rtaStereoL&&rtaStereoR?' · условия различаются или сигнал слишком близок к шуму. Повторите оба замера.':' · выполните два полных теста.');return}
+ for(const [path,vals] of [[stereoLineL,c.left],[stereoLineR,c.right]]){let d='',pen=false;vals.forEach((v,i)=>{if(v===null){pen=false;return}d+=(pen?' L':' M')+(29+9.1*i).toFixed(2)+' '+(9+Math.min(60,Math.max(0,-v))*1.35).toFixed(2);pen=true});path.setAttribute('d',d)}
+ const side=c.level>0?'L':'R',abs=Math.abs(c.level),shape=c.shape.filter(Number.isFinite),mae=shape.reduce((a,b)=>a+Math.abs(b),0)/shape.length;
+ stereoState.textContent='Серая — L · бирюзовая — R. 500–2000 Гц: '+(abs<.5?'разница менее 0.5 дБ':side+' выше на '+abs.toFixed(1)+' дБ')+' · среднее различие формы '+mae.toFixed(1)+' дБ · '+c.common.length+'/31 полос с превышением фона ≥10 дБ'+(rtaStereoL.calId?'':' · без калибровки')+'. '+(abs>=1?'Проверьте положение динамиков, тракт и уровень '+side+'; при необходимости осторожно ослабьте более громкий канал вручную и повторите тест.':'Не меняйте баланс только по этому замеру; проверьте сцену на слух.')+' Фаза и задержка не измеряются.';
+}
+function exportStereoRta(){
+ const c=stereoResult();if(!c||roomTest)return;
+ const rows=['nominal_hz,left_common_relative_db,right_common_relative_db,left_minus_right_db,shape_difference_db,midband_left_minus_right_db,seat,calibration_id,left_utc,right_utc'];const fmt=v=>v===null?'':v.toFixed(2);
+ studio31Freqs.forEach((hz,i)=>rows.push([hz,fmt(c.left[i]),fmt(c.right[i]),fmt(c.delta[i]),fmt(c.shape[i]),c.level.toFixed(2),rtaStereoL.seat,rtaStereoL.calId,new Date(rtaStereoL.time).toISOString(),new Date(rtaStereoR.time).toISOString()].join(',')));
+ const url=URL.createObjectURL(new Blob([rows.join('\n')+'\n'],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='SEYVEO-RTA-stereo-LR.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+roomSeatSelect.addEventListener('change',syncStereoRta);
+
 const rtaAdviceBox=document.createElement('details');rtaAdviceBox.className='sv-room-measurement-log sv-rta-advice';
 const rtaAdviceTitle=document.createElement('summary');rtaAdviceTitle.textContent='Сэйви · рекомендации EQ';
 const rtaAdviceNote=document.createElement('p');rtaAdviceNote.textContent='Завершите тест «после EQ» с калиброванным микрофоном и отключённой обработкой микрофона. Выберите цель. Сэйви предлагает только ослабление широких избытков, не компенсирует провалы и не меняет Q, частоты или громкость.';
@@ -1781,6 +1833,10 @@ function exportRtaPair(){
 }
 function finishRtaPair(t){
  const d=rtaSnapshot;if(d&&t.internal&&d.settled&&!d.clipped&&!d.weak&&!d.processingOn&&d.micKey&&t.lastElapsed>=8){
+  if(t.stereo){
+   if(!d.processingUnknown&&t.noise&&t.average){const record={...d,powers:t.average.slice(),noise:t.noise.slice(),outputKey:t.outputKey};if(t.channel==='left')rtaStereoL=record;else if(t.channel==='right')rtaStereoR=record;stereoBox.open=true}
+   return;
+  }
   if(t.eqTest)rtaAfter=d;else{rtaBefore=d;rtaAfter=null}clearRtaAdvice('Новый замер сохранён. Рассчитайте рекомендации после EQ.');rtaPair.open=true;
  }
 }
@@ -1809,10 +1865,10 @@ rtaTargetSelect.onchange=()=>{paintRtaTarget();clearRtaAdvice('Цель изме
 rtaSourceSelect.onchange=()=>syncCabinRta();
 const rtaActions=document.createElement('div');rtaActions.className='sv-room-log-actions';
 const rtaStart=roomRecordButton('Включить RTA',()=>startCabinRta()),rtaStop=roomRecordButton('Остановить',()=>{if(roomTest?.kind==='rta')cancelRoomTest('RTA остановлен.')}),rtaExport=roomRecordButton('CSV',()=>exportCabinRta());
-rtaActions.append(rtaStart,rtaStop,rtaExport);rtaBox.append(rtaTitle,rtaNote,rtaSourceRow,rtaChannelRow,rtaTargetRow,rtaPinkLabel,rtaActions,rtaDuration,rtaStatus,rtaInfo,rtaPlot,rtaTargetStatus,rtaPair,rtaAdviceBox);roomPanel.append(rtaBox);
+rtaActions.append(rtaStart,rtaStop,rtaExport);rtaBox.append(rtaTitle,rtaNote,rtaSourceRow,rtaChannelRow,rtaTargetRow,rtaPinkLabel,rtaActions,rtaDuration,rtaStatus,rtaInfo,rtaPlot,rtaTargetStatus,rtaPair,stereoBox,rtaAdviceBox);roomPanel.append(rtaBox);
 function syncCabinRta(){
  const active=roomTest?.kind==='rta',internal=rtaSourceSelect.value!=='external';rtaStart.disabled=!!roomTest;rtaPinkCheck.disabled=!!roomTest;rtaSourceSelect.disabled=!!roomTest;rtaChannelSelect.disabled=!!roomTest;rtaPinkLabel.hidden=internal;rtaChannelRow.hidden=!internal;rtaDuration.hidden=!(active&&roomTest.internal);if(!active)rtaDuration.value=0;rtaStart.textContent=internal?'Измерить · 10 с':'Включить RTA';rtaStop.hidden=!active;rtaExport.disabled=!!roomTest||!rtaSnapshot||!rtaSnapshot.levels.some(v=>v!==null);
- rtaTitle.textContent=active?'RTA · измерение':rtaSnapshot?'RTA · последний спектр':'RTA · 31 полоса';paintRtaTarget();syncRtaPair();syncRtaAdvice();
+ rtaTitle.textContent=active?'RTA · измерение':rtaSnapshot?'RTA · последний спектр':'RTA · 31 полоса';paintRtaTarget();syncRtaPair();syncRtaAdvice();syncStereoRta();
  if(!active&&rtaSnapshot)rtaStatus.textContent='Микрофон выключен · последний спектр сохранён на экране.';
 }
 function resetCabinRta(){rtaSnapshot=null;rtaInfo.textContent='';rtaCells.forEach(c=>{c.bar.style.height='0%';c.cell.removeAttribute('data-unavailable');c.cell.removeAttribute('title')});rtaStatus.textContent='Микрофон выключен.';syncCabinRta();paintRtaTarget()}
@@ -1837,14 +1893,15 @@ function tickCabinRta(t){
  rtaStatus.textContent=t.clipped?'Обнаружена перегрузка микрофона — уменьшите уровень и начните заново.':rms<.00018?'Очень слабый сигнал · спектр может отражать шум микрофона.':'Микрофон активен · усреднение мощности 1 с.';
  rtaStatus.classList.toggle('sv-rta-warning',t.clipped||rms<.00018);paintRtaTarget();if(t.internal&&t.clipped)cancelRoomTest('Тест остановлен: перегрузка микрофона. Уменьшите громкость.');
 }
-async function startCabinRta(){
+async function startCabinRta(stereo=false){
  if(roomTest)return;
  if(liveAuto||intelligenceActive){rtaStatus.textContent='Сначала отключите автоматическую настройку.';return}
  if(!navigator.mediaDevices?.getUserMedia||!available){rtaStatus.textContent='Нужны Web Audio и разрешение микрофона на защищённом сайте.';return}
  const internal=rtaSourceSelect.value!=='external',eqTest=rtaSourceSelect.value==='eq',channel=rtaChannelSelect.value;
+ if(stereo&&(!internal||eqTest||!['left','right'].includes(channel)||currentSoundEnvironment()!=='car'))return;
  if(!confirm(internal?'Запустить микрофон и розовый шум на 10 секунд? Автомобиль должен стоять. Установите минимальную внешнюю громкость. Проверьте аппаратные кроссоверы и защиту динамиков. Используется выбранный режим: исходный тракт либо ручной EQ без остальных DSP-модулей. Пик не выше −42 dBFS; это не гарантирует безопасный SPL. Аудио не сохраняется и не передаётся.':'Включить микрофон для RTA? Автомобиль должен стоять. Музыка SEYVEO будет остановлена; используйте внешний источник. Аудио не сохраняется и не передаётся.'))return;
- stopVoiceSession();stopLiveMic();audio.pause();resetCabinRta();roomCalRead++;
- const t={kind:'rta',car:selectedCar,environment:currentSoundEnvironment(),seat:roomSeatSelect.value,cal:roomCal,pink:internal||rtaPinkCheck.checked,internal,eqTest,eqBands:eqTest?captureRtaEq():[],channel,cancelled:false,clipped:false,last:0};roomTest=t;roomButtons();rtaStatus.textContent='Разрешите доступ к микрофону…';
+ stopVoiceSession();stopLiveMic();audio.pause();if(stereo){if(channel==='left')rtaStereoL=null;else rtaStereoR=null}resetCabinRta();roomCalRead++;
+ const t={kind:'rta',stereo,car:selectedCar,environment:currentSoundEnvironment(),seat:roomSeatSelect.value,cal:roomCal,pink:internal||rtaPinkCheck.checked,internal,eqTest,eqBands:eqTest?captureRtaEq():[],channel,cancelled:false,clipped:false,last:0};roomTest=t;roomButtons();rtaStatus.textContent='Разрешите доступ к микрофону…';
  try{
   createEngine();await ac.resume();if(roomTest!==t||!isOpen()||document.hidden){if(roomTest===t)cancelRoomTest();return}
   const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1},video:false});
@@ -1858,6 +1915,7 @@ async function startCabinRta(){
   t.input=ac.createMediaStreamSource(stream);t.analyser=ac.createAnalyser();t.analyser.fftSize=32768;t.analyser.smoothingTimeConstant=0;t.sink=ac.createGain();t.sink.gain.value=0;t.input.connect(t.analyser);t.analyser.connect(t.sink);t.sink.connect(ac.destination);
   t.bins=new Float32Array(t.analyser.frequencyBinCount);t.wave=new Float32Array(t.analyser.fftSize);t.plan=rtaBandPlan(ac.sampleRate,t.analyser.fftSize,t.cal);
   rtaInfo.textContent=mic+' · '+(ac.sampleRate/1000).toFixed(1)+' кГц · FFT '+t.analyser.fftSize+' · '+t.plan.filter(b=>b.valid).length+'/31 полос · '+(t.cal?'Калибровка '+t.cal.id:'Без калибровки')+' · '+processing+'.';
+  if(t.stereo){if(t.processingOn||t.processingUnknown||!t.micKey){cancelRoomTest('L/R: браузер не подтвердил отключение обработки микрофона.');return}t.outputKey=String(ac.sinkId??'default');rtaStatus.textContent='Измерение фона · сохраняйте тишину…';await roomWait(t,Math.ceil(t.analyser.fftSize/ac.sampleRate*1000)+350);t.analyser.getFloatFrequencyData(t.bins);t.noise=rtaBandPowers(t.plan,t.bins);}
   if(t.internal){const buf=await prepareRtaPink(t);if(roomTest!==t||!isOpen()||document.hidden||ac.state!=='running'){if(roomTest===t)cancelRoomTest();return}startRtaPinkOutput(t,buf);rtaInfo.textContent+=' · SEYVEO ≤ −42 dBFS пик · '+(t.channel==='both'?'L + R':t.channel==='left'?'L':'R')+(t.eqTest?' · ручной EQ · '+t.eqBands.length+' фильтров.':' · DSP bypass.');}
   t.started=performance.now();rtaStatus.textContent='Заполнение FFT-окна…';t.timer=setInterval(()=>tickCabinRta(t),125);
  }catch(e){if(roomTest===t){cancelRoomTest();rtaStatus.textContent=roomFailure(e)}else releaseRoom(t)}
@@ -2056,7 +2114,7 @@ $('roomApply').onclick=()=>{
 };
 audio.addEventListener('play',()=>{if(roomTest)cancelRoomTest('Измерение остановлено при запуске музыки.')});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelRoomTest('Измерение остановлено в фоне.')});
-garageSelectionHooks.push(()=>{cancelRoomTest('Автомобиль изменён.');rtaBefore=rtaAfter=null;rtaAdviceUndo=null;clearRtaAdvice('Автомобиль изменён. Нужен новый замер.');resetCabinRta();roomResult=null;$('roomProgress').value=0;renderRoomResult();roomStatus('Готово к новому измерению.')});
+garageSelectionHooks.push(()=>{cancelRoomTest('Автомобиль изменён.');rtaBefore=rtaAfter=null;rtaStereoL=rtaStereoR=null;rtaAdviceUndo=null;clearRtaAdvice('Автомобиль изменён. Нужен новый замер.');resetCabinRta();roomResult=null;$('roomProgress').value=0;renderRoomResult();roomStatus('Готово к новому измерению.')});
 roomButtons();
 // Spatial Intelligence: normalized mid/side stereo matrix, with bounded adaptive width.
 const spatialPanel=document.createElement('section');spatialPanel.style.cssText='margin:14px 0;padding:16px;border:1px solid #dce5ed;border-radius:20px;background:#fff';
@@ -3030,7 +3088,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  };
  const sceneMeta={hifi:['Домашняя акустика','Стереосистема · условная схема, без измерения комнаты'],cinema:['Кинозал','Расширенное стерео · не Dolby Atmos и не независимые каналы'],headphones:['Сцена в наушниках','Стерео · условная визуализация, без измерения слуха и HRTF']};
  function setEnvironmentWorkspace(id,user){clearVoiceComparison();cancelTastePreview();clearSoundDiagnostic();
-  const before=workspaceEnvironment;if(before!==id){if(roomTest?.kind==='rta'||roomTest?.kind==='generator')cancelRoomTest('Режим изменён.');cancelVoiceMotion();resetAcousticContext();resetAcousticMotion();if(intelligenceActive)stopIntelligence(false);else if(liveAuto)stopLiveAuto(false);if(studioProfileReady&&!studioProfileRestoring)saveStudioProfile()}workspaceEnvironment=id;labMain.dataset.environment=id;
+  const before=workspaceEnvironment;if(before!==id){if(roomTest?.kind==='rta'||roomTest?.kind==='generator')cancelRoomTest('Режим изменён.');rtaStereoL=rtaStereoR=null;syncStereoRta();cancelVoiceMotion();resetAcousticContext();resetAcousticMotion();if(intelligenceActive)stopIntelligence(false);else if(liveAuto)stopLiveAuto(false);if(studioProfileReady&&!studioProfileRestoring)saveStudioProfile()}workspaceEnvironment=id;labMain.dataset.environment=id;
   environmentStage.hidden=!sceneMeta[id];labCar.hidden=garageVisualRebuild||id!=='car';
   if(sceneMeta[id]){sceneName.textContent=sceneMeta[id][0];sceneCaption.textContent=sceneMeta[id][1];scenePicture.innerHTML='<svg viewBox="0 0 360 194" role="img" aria-label="'+sceneMeta[id][0]+': условная схема"><defs><linearGradient id="svSceneGlass" x2="100%" y2="100%"><stop stop-color="#fff"/><stop offset="1" stop-color="#c5dce5"/></linearGradient><linearGradient id="svCabinet" x2="100%" y2="100%"><stop stop-color="#f8fafb"/><stop offset=".48" stop-color="#bac8d1"/><stop offset="1" stop-color="#8f9fac"/></linearGradient><linearGradient id="svSpeakerFace" x2="0%" y2="100%"><stop stop-color="#8395a2"/><stop offset="1" stop-color="#b0bec7"/></linearGradient><radialGradient id="svCone"><stop stop-color="#dce7ed"/><stop offset=".5" stop-color="#a7bac7"/><stop offset="1" stop-color="#637785"/></radialGradient><linearGradient id="svFloor" x2="0%" y2="100%"><stop stop-color="#fcfefe"/><stop offset="1" stop-color="#e7eef2"/></linearGradient><linearGradient id="svScreen" x2="100%" y2="100%"><stop stop-color="#e4f2f7"/><stop offset="1" stop-color="#9cb8c9"/></linearGradient><linearGradient id="svSeat" x2="0%" y2="100%"><stop stop-color="#f1f5f7"/><stop offset="1" stop-color="#b5c6d0"/></linearGradient><filter id="svSceneShadow" x="-30%" y="-30%" width="170%" height="180%"><feDropShadow dx="1" dy="4" stdDeviation="3" flood-color="#7b96a5" flood-opacity=".20"/></filter></defs>'+sceneArt[id]()+'<g class="sv-scene-waves" fill="none" stroke="#70b5c7" stroke-width="1.5" opacity=".18"><path data-wave="l" d="M90 90Q129 85 168 126"/><path data-wave="r" d="M270 90Q231 85 192 126"/></g></svg>'}
   // Car memory is car-specific; do not silently apply it in other environments.
