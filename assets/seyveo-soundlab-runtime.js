@@ -10345,7 +10345,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  `;labRoot.append(resonanceCompactStyle);
  // Director ownership uses text color only. Independent manual controls remain visible.
  const directorOwnershipStyle=document.createElement('style');directorOwnershipStyle.textContent=`
- :host{--sv-director-ink:#a6e3ec}
+ :host{--sv-director-ink:#b6cdcf}
  :host([data-sv-director-ownership=active]) .sv-lab-responsive .sv-lab-column section.eq.sv-peq-companion .sv-lab-eq-title .section-title,
  :host([data-sv-director-ownership=active]) .sv-lab-responsive .sv-lab-column section.eq .sv-lab-eq-title .section-title,
  :host([data-sv-director-ownership=active]) .sv-director-summary>strong,
@@ -10834,6 +10834,24 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment=car]>.sv-lab-column-assistant.sv-unified-showroom>#svLabSettings-spatial.sv-desktop-spatial:not([hidden]) #spatialWidth{flex-shrink:0!important}
  :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment=car]>.sv-lab-column-assistant.sv-unified-showroom>#svLabSettings-spatial.sv-desktop-spatial:not([hidden]) :is(#spatialState,#spatialCompat){flex-shrink:0!important}
  }
+ 
+ /* Quiet studio selection: pearl text, satin graphite and a single desaturated accent.
+    Do not restyle clip/protection, bypass or signal-level warning states. */
+ :host{
+  --sv-studio-selected-face:linear-gradient(180deg,rgba(184,207,211,.19),rgba(120,147,153,.11));
+  --sv-studio-selected-edge:rgba(184,207,211,.37);
+  --sv-studio-selected-ink:#e4eeee;
+  --sv-studio-selected-shadow:inset 0 1px 0 rgba(230,242,242,.12),inset 0 -1px 2px #0003;
+ }
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-nav-strip .tabs>button[aria-pressed=true]:not(:disabled),
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column :is(.sv-studio31-selector,.sv-studio31-groups,.sv-studio31-grid,.sv-peq-bands,.sv-peq-types,.sv-peq-direct-filters) button[aria-pressed=true]:not(:disabled),
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #svLabSettings-spatial .sv-spatial-segments>button[data-spatial][aria-pressed=true]:not(:disabled){
+  background:var(--sv-studio-selected-face)!important;border-color:var(--sv-studio-selected-edge)!important;color:var(--sv-studio-selected-ink)!important;box-shadow:var(--sv-studio-selected-shadow)!important;
+ }
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-peq-bands button[aria-pressed=true]::before{background:var(--sv-studio-selected-face)!important;border-color:var(--sv-studio-selected-edge)!important;box-shadow:var(--sv-studio-selected-shadow)!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-peq-field>output{color:#e1e9e9!important}
+ :host #svLabSettings-spatial :is(#spatialDotL,#spatialDotR){fill:#b4cbd0!important}
+ :host #svLabSettings-spatial :is(#spatialEnergyL,#spatialEnergyR){stroke:#b4cbd0!important}
  `;labRoot.append(signatureFinishStyle);
  const signatureGarageFinish=document.createElement('style');signatureGarageFinish.textContent=`
  .heading{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif!important;letter-spacing:0!important}
@@ -10843,6 +10861,19 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  
  .sv-acoustic-quick-range input[type=range]::-webkit-slider-thumb{background:var(--sv-metal-runner-face)!important;border-color:var(--sv-metal-runner-edge)!important;box-shadow:var(--sv-metal-runner-shadow)!important}
  .sv-acoustic-quick-range input[type=range]::-moz-range-thumb{background:var(--sv-metal-runner-face)!important;border-color:var(--sv-metal-runner-edge)!important;box-shadow:var(--sv-metal-runner-shadow)!important}
+ 
+ /* Live acoustic map: restrained metal speaker markers, clear selected channel.
+    Keep hit regions, real signal opacity, transitions and overlay geometry intact. */
+ .sv-garage-live-overlay .sv-acoustic-dot{fill:#e2ebec!important;stroke:#9eb4bb!important;stroke-width:1.45!important;filter:none!important}
+ .sv-garage-live-overlay .sv-acoustic-dot+circle{fill:#6f9097!important}
+ .sv-garage-live-overlay .sv-garage-live-wave{stroke:#a4bfc2!important}
+ .sv-garage-live-overlay .sv-acoustic-callout>path{stroke:rgba(184,202,206,.65)!important}
+ .sv-garage-live-overlay .sv-acoustic-callout>text{fill:#e2ebec!important;stroke:#182027!important}
+ .sv-garage-live-overlay>g:is([aria-pressed=true],:focus-visible) .sv-acoustic-selected-ring{stroke:#d9eceb!important;stroke-width:2!important}
+ .sv-garage-live-overlay>g[aria-pressed=true] .sv-acoustic-dot{fill:#f1f7f6!important;stroke:#c0e0df!important}
+ .sv-garage-live-overlay>g[aria-pressed=true] .sv-acoustic-dot+circle{fill:#8ebdbb!important}
+ .sv-garage-live-overlay>g[aria-pressed=true] .sv-acoustic-callout>path{stroke:#c0e0df!important}
+ .sv-garage-live-overlay>g[aria-pressed=true] .sv-acoustic-callout>text{fill:#e2f4f2!important;font-weight:650}
  `;newGarageRoot.append(signatureGarageFinish);
  // Fit the complete desktop workspace once per viewport or explicit layout change.
  // No live audio readings, ResizeObserver on content, or per-frame layout feedback.
