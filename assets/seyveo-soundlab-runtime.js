@@ -5313,8 +5313,9 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   set('--sv-lab-dock-clearance',(dock+gap)+'px');
   set('--sv-lab-work-height',work+'px');
   set('--sv-lab-phone-available',work+'px');
-  const orb=px(Math.min(colWidth*.78,work*(layout==='phone'?.34:.32)),120,410);
-  const car=px(Math.min(colWidth*.92,work*(layout==='phone'?.38:.44)),160,480);
+  const showroomWidth=layout==='wide'?(width-4*gap)*.30:layout==='tablet'?(width-3*gap)*.46:colWidth;
+  const orb=px(Math.min(showroomWidth*.67,work*(layout==='phone'?.29:.30)),105,330);
+  const car=px(Math.min(showroomWidth*.92,work*(layout==='phone'?.41:.52)),160,460);
   const knob=px(Math.min(colWidth*.145,work*.085),40,92);
   set('--sv-fluid-orb',orb);set('--sv-wide-orb',orb);set('--sv-lab-phone-orb',orb);
   set('--sv-fluid-car',car);set('--sv-wide-live',car);set('--sv-lab-phone-garage',car);
@@ -6638,7 +6639,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  border-radius:0;opacity:1}
  /* Fixed showroom geometry in both modes. Keep the approved 3D stage dimensions. */
  :host .ng-scene{--ng-top-pad:10px;gap:3px}
- :host .ng-scene .stage{height:min(var(--sv-fluid-car,260px),clamp(150px,72cqi,320px));min-height:145px}
+ :host .ng-scene .stage{height:var(--sv-fluid-car,260px);height:min(var(--sv-fluid-car,260px),clamp(155px,92cqi,460px));min-height:145px}
+  @container(max-width:350px){.ng-scene{--ng-overscan:24px}}
  :host .ng-scene .viewport{z-index:1}
  :host .ng-scene .stage{z-index:2}
  :host .ng-scene .controls{z-index:3}
@@ -6778,7 +6780,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    let roomY=.88;
    if(mode==='live'){
     // Reserve lateral room for the speaker callouts.
-    const gutter=clamp(w*.24,64,160);
+    const gutter=clamp(w*.19,50,128);
     roomX=Math.min(.84,Math.max(.32,(w-2*gutter)/w));
    }
    // Enlarge the projected car in both modes, without resizing the scene or changing motion.
@@ -6794,14 +6796,14 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
     // not the stage's layout origin. Keep the vehicle and its speaker overlay clear.
     const captionRect=matterSignature.getBoundingClientRect();
     const gap=clamp(baseH*.045,12,22);
-    const freeTop=Math.max(stageRect.top,captionRect.bottom+gap);
-    const freeBottom=controlsRect.top-gap;
+    const freeTop=Math.max(stageRect.top+topPad,captionRect.bottom+gap);
+    const freeBottom=Math.min(stageRect.bottom,controlsRect.top)-gap;
     const available=Math.max(1,freeBottom-freeTop);
     // Center in the actual free band instead of shrinking around the old 3D center.
     targetShift=(freeTop+freeBottom)/2-centerY;
     roomY=Math.max(.08,Math.min(1.02,available/baseH*.90));
    }
-   const widthCap=mode==='live'?Math.max(.32,(w-2*clamp(w*.22,58,150))/w):Math.max(.35,(stage.clientWidth-12)/w);
+   const widthCap=mode==='live'?Math.max(.32,(w-2*clamp(w*.18,48,120))/w):Math.max(.35,(stage.clientWidth-12)/w);
    roomX=Math.max(roomX,Math.min(mode==='live'?.90:.94,roomX*1.12,widthCap));
    // The existing camera target and FOV are already correct during a mode switch.
    // Reapplying them can trigger a model-viewer framing update before motion starts.
@@ -9346,7 +9348,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
 /* Retain the reference's three-column composition without changing any visual materials or dials. */
 @media(min-width:1180px){
  :host([data-sv-lab-layout=wide][data-sv-lab-setting]) .sv-lab-responsive{
-  grid-template-columns:minmax(0,23fr) minmax(0,43fr) minmax(0,34fr)!important;gap:10px!important;
+  grid-template-columns:minmax(0,30fr) minmax(0,37fr) minmax(0,33fr)!important;gap:var(--sv-layout-gap,10px)!important;
  }
 }
 `;labRoot.append(singleRowDockStyle);
@@ -9357,13 +9359,13 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  height:auto!important;min-height:0!important;max-height:none!important;padding-bottom:0!important
 }
 :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-first .sv-lab-matter-signature{
- font-style:normal!important;margin:calc(var(--sv-showroom-caption-flow,-12px) + 3px) 0 0!important;position:relative!important;top:clamp(14px,3.8vw,36px)!important;transform:none!important;letter-spacing:0!important;color:var(--ink)!important;
+ font-style:normal!important;margin:clamp(-18px,var(--sv-showroom-caption-flow,-12px),0px) 0 8px!important;position:relative!important;top:auto!important;transform:none!important;letter-spacing:0!important;color:var(--ink)!important;
 }
 
 :host .sv-showroom-presence{display:none}
 :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-first .sv-showroom-presence{
  display:flex;align-items:center;justify-content:center;gap:6px;position:relative;z-index:2;
- height:20px;min-height:20px;margin:0 0 -18px;pointer-events:none;
+ height:20px;min-height:20px;margin:0;pointer-events:none;
  font:500 clamp(10px,1vw,13px)/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;
  letter-spacing:.015em;color:var(--ink);white-space:nowrap
 }
@@ -9376,15 +9378,22 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%2040%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22a%22%3E%3Cstop%20stop-color%3D%22%2320c9e8%22%20stop-opacity%3D%220%22%2F%3E%3Cstop%20offset%3D%22.46%22%20stop-color%3D%22%2336dcff%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2320c9e8%22%20stop-opacity%3D%220%22%2F%3E%3C%2FlinearGradient%3E%3Cg%20id%3D%22w%22%20fill%3D%22none%22%20stroke%3D%22url(%23a)%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2020H32l4-1%203%202%203-4%203%206%203-3%203-2%203%204%203-11%203%2019%203-25%203%2030%203-19%203%206%203-3%203%201%203-7%203%2013%203-22%203%2029%203-19%203%206%203-2%203%202%203-5%203%206%203-3h10%22%2F%3E%3C%2Fg%3E%3C%2Fdefs%3E%3Cg%20transform%3D%22scale(.72%201)%22%3E%3Cuse%20href%3D%22%23w%22%20stroke-width%3D%228%22%20opacity%3D%22.10%22%2F%3E%3Cuse%20href%3D%22%23w%22%20stroke-width%3D%224%22%20opacity%3D%22.22%22%2F%3E%3Cuse%20href%3D%22%23w%22%20stroke-width%3D%221.15%22%20opacity%3D%22.95%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(320%200)%20scale(-.72%201)%22%3E%3Cuse%20href%3D%22%23w%22%20stroke-width%3D%228%22%20opacity%3D%22.10%22%2F%3E%3Cuse%20href%3D%22%23w%22%20stroke-width%3D%224%22%20opacity%3D%22.22%22%2F%3E%3Cuse%20href%3D%22%23w%22%20stroke-width%3D%221.15%22%20opacity%3D%22.95%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") center / 100% 30px no-repeat;
 }
 @media(max-width:759px){
- :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-first .sv-showroom-presence{height:17px;min-height:17px;margin-bottom:-10px}
+ :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-first .sv-showroom-presence{height:17px;min-height:17px;margin-bottom:0}
  :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-first .sv-lab-matter-signature{line-height:26px!important;background-size:100% 26px}
 }
 
 :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-first .meters{display:none!important}
-@media(min-width:1180px){
- :host([data-sv-lab-layout=wide][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-first #orb{
-  height:clamp(145px,calc(var(--sv-lab-work-height,680px)*.34),320px)!important;margin:0!important
- }
+:host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom .sv-lab-matter-first #orb{
+ height:var(--sv-fluid-orb,180px)!important;margin:0!important
+}
+:host([data-sv-lab-layout=tablet][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car]{
+ grid-template-columns:minmax(0,46fr) minmax(0,54fr)!important
+}
+:host([data-sv-lab-layout=tablet][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-unified-showroom{
+ align-self:start!important
+}
+:host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-lab-matter-first .sv-showroom-presence{
+ flex:0 0 auto
 }
 
 /* A restrained inner edge; no new card or global background. */
