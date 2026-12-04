@@ -9483,6 +9483,73 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-lab-matter-first .sv-lab-help-heading>.sv-lab-liquid-brand{display:flex!important}
  }
  `;labRoot.append(showroomPolishStyle);
+
+ // SEYVEO Touch: six side actions; canvas and garage layout remain unchanged.
+ const touchLayer=document.createElement('div');touchLayer.className='sv-sayvi-touch';touchLayer.hidden=true;
+ const touchCenter=document.createElement('button');touchCenter.type='button';touchCenter.className='sv-touch-center';touchCenter.setAttribute('aria-label','Меню Сэйви');touchCenter.setAttribute('aria-expanded','false');touchCenter.setAttribute('aria-controls','svSayviTouchActions');
+ const touchActions=document.createElement('div');touchActions.id='svSayviTouchActions';touchActions.className='sv-touch-actions';touchActions.setAttribute('role','group');touchActions.setAttribute('aria-label','Быстрые действия Сэйви');touchActions.setAttribute('aria-hidden','true');
+ const touchLeft=document.createElement('div'),touchRight=document.createElement('div');touchLeft.className='sv-touch-side sv-touch-left';touchRight.className='sv-touch-side sv-touch-right';touchActions.append(touchLeft,touchRight);touchLayer.append(touchCenter,touchActions);matterPanel.append(touchLayer);
+ let touchOpen=false;
+ function touchPosition(){
+  if(touchLayer.hidden)return;const a=matterOrbCanvas.getBoundingClientRect(),p=matterPanel.getBoundingClientRect();if(a.width<2||a.height<2)return;
+  touchLayer.style.left=(a.left-p.left-matterPanel.clientLeft)+'px';touchLayer.style.top=(a.top-p.top-matterPanel.clientTop)+'px';touchLayer.style.width=a.width+'px';touchLayer.style.height=a.height+'px';touchLayer.style.setProperty('--touch-diameter',Math.max(44,Math.min(a.width*.56,a.height*.66))+'px');touchLayer.classList.toggle('sv-touch-compact',a.height<225||a.width<340);
+ }
+ function touchSet(open,focus=false){
+  touchOpen=!!open&&!touchLayer.hidden;touchLayer.classList.toggle('sv-touch-open',touchOpen);touchCenter.setAttribute('aria-expanded',String(touchOpen));touchActions.setAttribute('aria-hidden',String(!touchOpen));for(const b of touchActions.querySelectorAll('button'))b.tabIndex=touchOpen?0:-1;if(focus)touchCenter.focus({preventScroll:true});
+ }
+ function touchPresence(){
+  const listening=$('carVoiceMic').getAttribute('aria-pressed')==='true';
+  showroomPresence.textContent=listening?'Сэйви слушает…':touchLayer.hidden?'Сэйви на связи':'Коснитесь Сэйви';
+  showroomPresence.classList.toggle('sv-touch-hint',!touchLayer.hidden&&!listening);showroomPresence.classList.toggle('sv-touch-listening',listening);
+  showroomPresence.setAttribute('aria-label',listening?'Сэйви слушает. Открыть общение':touchLayer.hidden?'Открыть общение с Сэйви':'Открыть меню Сэйви');
+  showroomPresence.setAttribute('aria-controls',touchLayer.hidden||listening?assistantSheet.id:'svSayviTouchActions');
+ }
+ function touchSync(){const active=!newGarage.hidden&&assistantColumn.classList.contains('sv-unified-showroom')&&labMain.dataset.environment==='car';if(!active)touchSet(false);touchLayer.hidden=!active;touchPresence();if(active)touchPosition()}
+ function touchTalk(mode){if(assistantSheet.hidden)envMic.click();if(mode==='voice'){if($('carVoiceMic').disabled){$('carVoiceText').focus();return}if($('carVoiceMic').getAttribute('aria-pressed')!=='true')$('carVoiceMic').click()}else if(mode==='text')$('carVoiceText').focus();else intelligencePanel.querySelector('.sv-lab-engine-actions')?.scrollIntoView({block:'nearest',behavior:'auto'})}
+ const touchSpecs=[
+ ['Голос','<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3m-4 0h8"/>',()=>touchTalk('voice')],
+ ['Написать','<path d="M4 5h16v12H9l-5 4zM8 9h8m-8 4h6"/>',()=>touchTalk('text')],
+ ['Режиссёр','<path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4z"/>',()=>touchTalk('director')],
+ ['Распознать','<path d="M3 10v4m4-7v10m5-14v18m5-14v10m4-7v4"/>',()=>window.SEYVEO_MUSIC_SMART?.recognitionSheet?.(true)],
+ ['Эквалайзер','<path d="M5 3v6m0 4v8M12 3v11m0 4v3M19 3v4m0 4v10"/><rect x="3" y="9" width="4" height="4" rx="1"/><rect x="10" y="14" width="4" height="4" rx="1"/><rect x="17" y="7" width="4" height="4" rx="1"/>',()=>selectLabSetting('eq',true)],
+ ['Акустика','<path d="M4 9h4l5-4v14l-5-4H4zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>',()=>ngSettingsButton.click()]
+ ];
+ touchSpecs.forEach(([label,shape,action],i)=>{const b=document.createElement('button');b.type='button';b.className='sv-touch-action';b.tabIndex=-1;b.setAttribute('aria-label',label);b.style.setProperty('--touch-delay',((i%3)*35)+'ms');const icon=document.createElement('span');icon.className='sv-touch-icon';icon.innerHTML=labPlayerIcon(shape);const name=document.createElement('span');name.className='sv-touch-label';name.textContent=label;b.append(icon,name);b.onclick=()=>{touchSet(false);action()};(i<3?touchLeft:touchRight).append(b)});
+ touchCenter.onclick=()=>{if(!assistantSheet.hidden){closeAssistantSheet();return}touchPosition();touchSet(!touchOpen)};
+ showroomPresence.onclick=()=>{if(touchLayer.hidden||$('carVoiceMic').getAttribute('aria-pressed')==='true'){envMic.click();return}touchPosition();touchSet(!touchOpen)};
+ labRoot.addEventListener('pointerdown',e=>{if(touchOpen&&!e.composedPath().includes(touchLayer)&&!e.composedPath().includes(showroomPresence))touchSet(false)},{capture:true});
+ labRoot.addEventListener('keydown',e=>{if(e.key==='Escape'&&touchOpen){e.preventDefault();e.stopImmediatePropagation();touchSet(false,true)}},{capture:true});
+ const touchObserver=new MutationObserver(touchSync);touchObserver.observe(assistantColumn,{attributes:true,attributeFilter:['class']});touchObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});touchObserver.observe(newGarage,{attributes:true,attributeFilter:['hidden']});
+ new MutationObserver(touchPresence).observe($('carVoiceMic'),{attributes:true,attributeFilter:['aria-pressed']});
+ if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(touchPosition);observer.observe(matterPanel);observer.observe(matterOrbCanvas)}
+ window.addEventListener('resize',touchPosition,{passive:true});
+ const touchStyle=document.createElement('style');touchStyle.id='svSayviTouchStyle';touchStyle.textContent=`
+ :host .sv-sayvi-touch{position:absolute!important;z-index:6;pointer-events:none!important;margin:0!important;padding:0!important;overflow:visible!important}
+ :host .sv-sayvi-touch[hidden]{display:none!important}
+ :host .sv-sayvi-touch .sv-touch-center{position:absolute!important;left:50%!important;top:45%!important;transform:translate(-50%,-50%)!important;width:var(--touch-diameter,130px)!important;height:var(--touch-diameter,130px)!important;min-width:44px!important;min-height:44px!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;box-shadow:none!important;pointer-events:auto!important;cursor:pointer;touch-action:manipulation}
+ :host .sv-touch-center:focus-visible{outline:2px solid #a6e8ed!important;outline-offset:3px}
+ :host .sv-touch-actions{position:absolute!important;inset:0!important;pointer-events:none!important}
+ :host .sv-touch-side{position:absolute!important;top:45%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(5px,1.3vw,13px);width:clamp(64px,18%,100px);pointer-events:none}
+ :host .sv-touch-left{left:1%;--touch-from:28px}
+ :host .sv-touch-right{right:1%;--touch-from:-28px}
+ :host .sv-sayvi-touch .sv-touch-action{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;box-sizing:border-box!important;width:100%!important;min-width:0!important;min-height:44px!important;padding:0!important;margin:0!important;background:transparent!important;box-shadow:none!important;border:0!important;color:#e3f3f5!important;opacity:0;visibility:hidden;pointer-events:none!important;transform:translateX(var(--touch-from,0px)) scale(.72)!important;transition:opacity .25s ease,transform .33s cubic-bezier(.2,.8,.2,1),visibility .33s!important;cursor:pointer;touch-action:manipulation}
+ :host .sv-sayvi-touch.sv-touch-open .sv-touch-action{opacity:1;visibility:visible;pointer-events:auto!important;transform:translateX(0) scale(1)!important;transition-delay:var(--touch-delay)!important}
+ :host .sv-sayvi-touch .sv-touch-icon{display:grid;place-items:center;box-sizing:border-box;width:44px;height:44px;flex:none;border-radius:50%;border:1px solid rgba(198,234,240,.3);background:rgba(37,60,65,.72);box-shadow:inset 0 1px 0 rgba(255,255,255,.09);transition:box-shadow .16s ease,transform .16s ease}
+ :host .sv-touch-action:active .sv-touch-icon{transform:scale(.94);box-shadow:inset 0 2px 6px #0006}
+ :host .sv-touch-action:focus-visible{outline:2px solid #a6e8ed!important;outline-offset:2px;border-radius:8px}
+ :host .sv-touch-icon svg{width:21px!important;height:21px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.5!important}
+ :host .sv-touch-label{font:500 10px/1.1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;white-space:nowrap;letter-spacing:-.02em}
+ :host .sv-touch-compact .sv-touch-side{gap:2px;top:47%}
+ :host .sv-touch-compact .sv-touch-action{gap:1px}
+ :host .sv-touch-compact .sv-touch-icon{width:38px;height:38px}
+ :host .sv-touch-compact .sv-touch-label{font-size:9px}
+ :host .sv-lab-matter-first>.sv-showroom-presence.sv-touch-hint{animation:svSayviHint 24s ease-in-out infinite!important}
+ :host .sv-lab-matter-first>.sv-showroom-presence.sv-touch-hint::before{display:none!important}
+ :host .sv-lab-matter-first>.sv-showroom-presence.sv-touch-hint:focus-visible,:host .sv-lab-matter-first>.sv-showroom-presence.sv-touch-listening{animation:none!important;opacity:1!important}
+ @keyframes svSayviHint{0%,12%{opacity:1}19%,84%{opacity:0}92%,100%{opacity:1}}
+ @media(prefers-reduced-motion:reduce){:host .sv-lab-matter-first>.sv-showroom-presence.sv-touch-hint{animation:none!important;opacity:1!important}:host .sv-touch-action{transition:none!important}}
+ `;labRoot.append(touchStyle);touchSync();
+
  // Audio events also work when the studio window is closed; no extra analyser or animation.
  for(const event of ['timeupdate','volumechange','play','pause'])audio.addEventListener(event,()=>{if(ac||isOpen())acousticAutoApply()});
  document.addEventListener('seyveo:audio-route',()=>{if(ac||isOpen())acousticAutoApply()});
@@ -9493,6 +9560,6 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
 
  function activate(){syncLabSharedVolume();if(!studioOpenedOnce){studioProfileReady=true;studioProfileRestoring=true;try{setEnvironmentWorkspace(studioProfileMemory.last,false)}finally{studioProfileRestoring=false}restoreStudioProfile(workspaceEnvironment);studioOpenedOnce=true}try{if(!mainBridge()?.requestStudio?.())return false;createEngine();return true}catch{return false}}
  function open(){labClearanceKey='';labAdaptiveUi.open=false;syncLabSharedVolume();labPaintMix();garageArrivalPending=!garageVisualRebuild;garageArrivalReturnLive=false;roomPanel.classList.remove('sv-lab-module-open');roomPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','false');refreshLabLibrary();eqDirty=true;visibleLast=-Infinity;visualLast=0;studioTickDeadline=0;queueLabClearance();if(!frame)frame=requestAnimationFrame(tick);activate();if(workspaceEnvironment==='car'){ngModeSet('3d');ngRefresh()}syncStudioRoute();selectLabPage('pro',false);monitorColumn.scrollTop=0;labScrollSurface().scrollTop=0;showGarageToolbar()}
-function close(event){advancedComp.enabled=false;if(ac)apply();ngDispose();newGarage.hidden=true;labAdaptiveUi.open=false;clearTimeout(studioProfileSaveTimer);clearTimeout(labFlashTimer);labTrackCopy.classList.remove('sv-lab-adaptive-show');labRoot.host.classList.remove('sv-lab-liquid-playing');garageArrivalPending=false;garageArrivalReturnLive=false;stopGarageArrival(activeCarViewer,false);clearVoiceComparison();cancelTastePreview();closeRoomSheet(false);openGarageAcousticSection('');garageAcousticMenu.hidden=true;syncAcousticButton();acousticDrag=null;if(!garageCatalogLayer.hidden)closeGarageCatalog();flushGaragePose(activeCarViewer);hideGarageHand();resetGarageToolbar();closeLabHelp();closePlayerExtra();closeAssistantSheet();visibleCanvases.clear();eqDirty=true;cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();if(intelligenceActive)stopLiveAuto(true);else if(liveAuto&&event?.type==='pagehide')stopLiveAuto(false);stopLiveMic();if(bypass){bypass=false;apply()}controls.forEach(c=>c.sync(true));saveStudioProfile();applyProtectedOutput();syncProtectionStatus();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null}
+function close(event){touchSet(false);advancedComp.enabled=false;if(ac)apply();ngDispose();newGarage.hidden=true;labAdaptiveUi.open=false;clearTimeout(studioProfileSaveTimer);clearTimeout(labFlashTimer);labTrackCopy.classList.remove('sv-lab-adaptive-show');labRoot.host.classList.remove('sv-lab-liquid-playing');garageArrivalPending=false;garageArrivalReturnLive=false;stopGarageArrival(activeCarViewer,false);clearVoiceComparison();cancelTastePreview();closeRoomSheet(false);openGarageAcousticSection('');garageAcousticMenu.hidden=true;syncAcousticButton();acousticDrag=null;if(!garageCatalogLayer.hidden)closeGarageCatalog();flushGaragePose(activeCarViewer);hideGarageHand();resetGarageToolbar();closeLabHelp();closePlayerExtra();closeAssistantSheet();visibleCanvases.clear();eqDirty=true;cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();if(intelligenceActive)stopLiveAuto(true);else if(liveAuto&&event?.type==='pagehide')stopLiveAuto(false);stopLiveMic();if(bypass){bypass=false;apply()}controls.forEach(c=>c.sync(true));saveStudioProfile();applyProtectedOutput();syncProtectionStatus();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null}
 window.addEventListener('pagehide',close);window.addEventListener('pageshow',e=>{if(e.persisted&&isOpen())open()});return {open,close,activate};
 }
