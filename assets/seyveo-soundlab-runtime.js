@@ -8485,7 +8485,22 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   if(studio31Enabled||mode!=='parametric'||locked()||pointer)return;const p=point(e),hit=peqHit(p,20);if(hit<0||paramBands[hit].type!=='peaking')return;
   e.preventDefault();selected=hit;const scale=e.deltaMode===1?16:e.deltaMode===2?120:1;edit('q',paramBands[hit].q*Math.exp(-clamp(e.deltaY*scale,-200,200)*.002));saveStudioProfile()
  },{passive:false});
- function setMode(m,b){if(pointer)finishPeqDrag(pointer.id);if(mode!==m){peqPeakState=null;signatureSpectrumState=null;signatureWaveRange=1;signatureWaveQuietSince=0;signatureStereoRange=1;signatureStereoQuietSince=0}mode=m;panel.dataset.svMeterMode=m;waterRows=[];tabs.querySelectorAll('[data-mode]').forEach(n=>n.setAttribute('aria-pressed',String(n===b)));$('modeNote').textContent=modeNotes[m];panel.classList.add('sv-peq-active');title.hidden=false;if(headerLabel){const copy=headerLabel.querySelector('.sv-console-title-copy');(copy||headerLabel).textContent='Анализ звука';}toolbar.hidden=false;sync();if(m==='parametric'||m==='analysis')paint(lastData);else paintScope(null)}
+ // V127: apply the surface to the actual existing nodes, above legacy important resets.
+ const spectrumSurfaceSaved=new Map();
+ function syncSpectrumSurface(m){
+  if(m!=='parametric'){
+   for(const [node,props] of spectrumSurfaceSaved)for(const [key,value,priority] of props){if(value)node.style.setProperty(key,value,priority);else node.style.removeProperty(key)}
+   spectrumSurfaceSaved.clear();return;
+  }
+  const applySurface=(node,props)=>{
+   if(!node)return;
+   if(!spectrumSurfaceSaved.has(node))spectrumSurfaceSaved.set(node,Object.keys(props).map(key=>[key,node.style.getPropertyValue(key),node.style.getPropertyPriority(key)]));
+   for(const [key,value] of Object.entries(props))node.style.setProperty(key,value,'important');
+  };
+  applySurface(panel,{'background':'linear-gradient(155deg,rgba(255,255,255,.98) 0%,rgba(239,240,242,.88) 45%,rgba(220,223,227,.76) 100%)','border-radius':'24px','outline':'1px solid rgba(140,145,153,.48)','outline-offset':'-1px','box-shadow':'inset 0 1px 2px 1px rgba(255,255,255,.98),inset 0 -2px 3px rgba(125,131,140,.13),0 4px 10px rgba(35,42,52,.12),0 12px 24px rgba(35,42,52,.12)'});
+  for(const node of [graphShell,plot,facts])applySurface(node,{'background':'transparent','box-shadow':'none','border-color':'transparent'});
+ }
+ function setMode(m,b){syncSpectrumSurface(m);if(pointer)finishPeqDrag(pointer.id);if(mode!==m){peqPeakState=null;signatureSpectrumState=null;signatureWaveRange=1;signatureWaveQuietSince=0;signatureStereoRange=1;signatureStereoQuietSince=0}mode=m;panel.dataset.svMeterMode=m;waterRows=[];tabs.querySelectorAll('[data-mode]').forEach(n=>n.setAttribute('aria-pressed',String(n===b)));$('modeNote').textContent=modeNotes[m];panel.classList.add('sv-peq-active');title.hidden=false;if(headerLabel){const copy=headerLabel.querySelector('.sv-console-title-copy');(copy||headerLabel).textContent='Анализ звука';}toolbar.hidden=false;sync();if(m==='parametric'||m==='analysis')paint(lastData);else paintScope(null)}
  const analysisTab=document.createElement('button');analysisTab.type='button';analysisTab.dataset.mode='analysis';analysisTab.textContent='Анализ';modeNotes.analysis='Анализ цифрового выхода: пиковый уровень, RMS, корреляция стереоканалов и пик-фактор (максимальный пик относительно общего RMS).';tabs.prepend(tab,analysisTab);const glyphs={analysis:'<path d="M2 12h4l3-7 4 14 4-7h5"/>',parametric:'<path d="M5 3v18m7-18v18m7-18v18M2 8h6m1 8h6m1-10h6"/>',spectrum:'<path d="M3 19v-5m4 5V8m5 11V3m5 16v-8m4 8v-4"/>',wave:'<path d="M2 12h3c3 0 3-8 7-8s4 16 7 16 3-8 3-8"/>',waterfall:'<path d="m3 8 9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5"/>',stereo:'<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>'};tabs.querySelectorAll('[data-mode]').forEach(b=>{b.insertAdjacentHTML('afterbegin','<svg class="sv-peq-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+glyphs[b.dataset.mode]+'</svg>');b.onclick=()=>setMode(b.dataset.mode,b)});
  const style=document.createElement('style');style.textContent=`
  :host .sv-peq-toolbar[hidden],:host .sv-peq-editor[hidden]{display:none!important}
