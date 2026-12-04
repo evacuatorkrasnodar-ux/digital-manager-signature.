@@ -12663,6 +12663,28 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  @container sv-desktop-output (max-width:509px){:host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-monitor-strip{border-radius:18px!important;}}
  :host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-monitor-strip{border-radius:18px!important;}
  }
+
+ /* V165: one band selector, legible instrument labels and quiet navigation.
+    Reuse V164 approved optical surfaces; no changes to DSP or control geometry. */
+ @layer svApprovedGlass {
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-peq-bands:not([hidden]){background:linear-gradient(180deg,#fff 0%,#e9ebed 9%,#eff0f2 51%,#e9ecee 78%,#fdfefe 100%)!important;box-shadow:inset 0 0 0 1px #fff,inset 0 2px 1px rgba(255,255,255,.98),inset 0 -3px 3px #fff,0 1px 1px rgba(119,139,150,.20),0 5px 9px rgba(48,66,79,.10),0 10px 18px rgba(65,99,112,.10)!important;outline:1px solid rgba(138,153,163,.38)!important;outline-offset:-1px!important;border-color:transparent!important;border-radius:999px!important;padding:3px!important;gap:2px!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-peq-bands>button:not(:disabled){background:transparent!important;box-shadow:none!important;border-color:transparent!important;outline-color:transparent!important;color:#34434d!important;font-weight:550!important;position:relative!important;border-radius:999px!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-peq-bands>button:not(:disabled)::before{background:none!important;box-shadow:none!important;border-color:transparent!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-peq-bands>button:not([aria-pressed=true]):not(:disabled)::after{content:none!important;display:none!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-peq-bands>button[aria-pressed=true]:not(:disabled){background:radial-gradient(ellipse 20px 25px at calc(100% - 12px) 50%,rgba(38,235,222,.23),transparent 100%),linear-gradient(180deg,#dce3e7 0%,#e5e9ec 19%,#e9edf0 55%,#f0f3f5 76%,#fbfcfd 93%,#fff 100%)!important;box-shadow:inset 0 1px 1px rgba(58,75,89,.25),inset 0 3px 5px rgba(58,75,89,.13),inset 2px 0 3px rgba(58,75,89,.12),inset 0 -4px 5px rgba(255,255,255,.98),0 1px 0 rgba(255,255,255,.94),0 7px 13px rgba(35,158,165,.10),0 14px 23px rgba(35,158,165,.09)!important;color:#0b1c25!important;border-color:transparent!important;position:relative!important;outline-color:transparent!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-peq-bands>button[aria-pressed=true]:not(:disabled)::after{content:''!important;display:block!important;position:absolute!important;right:5px!important;top:50%!important;transform:translateY(-50%)!important;width:2px!important;height:11px!important;border-radius:4px!important;background:#08cfc8!important;box-shadow:0 0 5px rgba(8,207,200,.48)!important;pointer-events:none!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-peq-bands>button:not(:disabled):active:not([aria-pressed=true]){background:rgba(95,124,134,.10)!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-peq-bands>button:not(:disabled):focus-visible{outline:2px solid #22858b!important;outline-offset:-2px!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column  :is(.sv-collection-card>small,.sv-source-passport-cell>small,.sv-peq-note,.sv-peq-limits,.sv-director-caption,.sv-director-summary>small,.sv-director-metrics>div>small,.sv-lab-acoustic-auto small,.sv-pro-comp-fields>label>span,#profileStatus,#carCompleteStatus){color:#46545e!important;-webkit-text-fill-color:currentColor!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column  :is(.sv-collection-card>svg,.sv-console-title-icon,.sv-processing-icon){color:#28767c!important;opacity:1!important;}
+ :host([data-sv-full-console][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-lab-matter-first .sv-lab-help-heading>button.sv-console-back.sv-lab-header-back svg{stroke:#34434d!important;opacity:1!important;}
+ @media(pointer:fine){
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-peq-bands>button:not(:disabled){font-size:clamp(11px,1.35cqi,13px)!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column  :is(.sv-peq-field>span:first-child,.sv-peq-limits,.sv-peq-note,.sv-pro-comp-fields>label>span,.facts>.sv-peq-fact>span,#bands .band label,#masterDials .dial label){color:#46545e!important;font-size:clamp(11px,1.18cqi,13px)!important;}
+ }
+ @container sv-peq-console (max-width:480px){:host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-peq-bands:not([hidden]){border-radius:18px!important;}}
+ :host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-peq-bands:not([hidden]){border-radius:18px!important;}
+ }
  `;labRoot.append(signatureFinishStyle);
  const signatureGarageFinish=document.createElement('style');signatureGarageFinish.textContent=`
  .heading{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif!important;letter-spacing:0!important}
