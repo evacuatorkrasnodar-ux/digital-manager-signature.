@@ -12128,6 +12128,19 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column :is(.sv-studio31-selector,.sv-studio31-groups,.sv-peq-types,.sv-peq-direct-filters,.sv-spatial-segments){border-color:transparent!important;box-shadow:none!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column :is(.sv-studio31-selector,.sv-studio31-groups,.sv-peq-types,.sv-peq-direct-filters,.sv-spatial-segments) button:not(:disabled){border-color:transparent!important;box-shadow:none!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #svLabSettings-profiles :is(.sv-profile-name-row,.sv-profile-selection-actions,.sv-profile-transfer,.sv-car-profile-actions)>button:not(:disabled){border-color:transparent!important;box-shadow:none!important}
+ 
+ /* V106: white Home-style workspace; keep instrument displays contrast-safe. */
+ :host([data-sv-lab-layout]){background:#fff!important;--bg:#fff}
+ :host .sv-lab-liquid-ambient,:host .sv-lab-liquid-ambient>span{display:none!important;animation:none!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column :is(.sv-signature-glass-panel,.sv-lab-glass,[data-sv-settings-panel],section.eq):not(.sv-lab-matter-first){background:#17262c!important;background-image:none!important;border-color:transparent!important;box-shadow:none!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-lab-matter-first{--ink:#263343;--muted:#697786;--accent:#237f88;--edge:rgba(116,131,150,.13);background:transparent!important;background-image:none!important;border-color:transparent!important;box-shadow:none!important;color:var(--ink)!important}
+ :host([data-sv-full-console][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-lab-matter-first .sv-lab-help-heading>button.sv-console-back.sv-lab-header-back{color:#596570!important}
+ :host([data-sv-lab-layout]) .sv-lab-rebuilt-docks{--ink:#263343;--muted:#697786;--accent:#237f88;--sv-silver-dock-face:rgba(110,125,140,.065);--sv-silver-dock-glint:none;--sv-silver-dock-edge:1px solid rgba(110,125,140,.12);--sv-inset-fill:rgba(110,125,140,.10);color:#263343!important}
+ :host([data-sv-lab-layout]) .sv-lab-rebuilt-docks :is(.sv-lab-setting-tab,.sv-lab-search-entry,.sv-lab-player-icon,.sv-lab-env-mode,.sv-lab-fixed-brand span,#trackName,#time,.sv-lab-header-subtitle){color:#344354!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important}
+ :host([data-sv-full-console][data-sv-lab-layout]) .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player .sv-lab-player-right>.sv-lab-player-icon:not(.sv-lab-header-back){color:#344354!important}
+ :host([data-sv-full-console][data-sv-lab-layout]) .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player>.sv-lab-transport>.sv-lab-player-progress #seek{background:linear-gradient(to right,#258e98 var(--lab-progress,0%),#dce2e7 var(--lab-progress,0%)) left bottom/100% 2px no-repeat!important}
+ :host([data-sv-lab-layout]) .sv-lab-rebuilt-docks .sv-lab-bottom-player .sv-lab-player-progress #seek::-webkit-slider-runnable-track{background:linear-gradient(to right,#258e98 var(--lab-progress,0%),#dce2e7 var(--lab-progress,0%))!important}
+ :host([data-sv-lab-layout]) .sv-lab-rebuilt-docks .sv-lab-bottom-player .sv-lab-player-progress #seek::-moz-range-track{background:linear-gradient(to right,#258e98 var(--lab-progress,0%),#dce2e7 var(--lab-progress,0%))!important}
  `;labRoot.append(signatureFinishStyle);
  const signatureGarageFinish=document.createElement('style');signatureGarageFinish.textContent=`
  .heading{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif!important;letter-spacing:0!important}
