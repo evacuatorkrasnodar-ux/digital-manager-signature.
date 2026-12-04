@@ -7152,7 +7152,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  // V105 · deep optical glass confined to the EQ plot; no page or panel tint.
  const bg=x.createLinearGradient(0,0,0,h);bg.addColorStop(0,'rgba(5,13,28,.48)');bg.addColorStop(.48,'rgba(5,17,35,.39)');bg.addColorStop(1,'rgba(5,10,26,.57)');x.fillStyle=bg;x.fillRect(0,0,w,h);const ambient=x.createRadialGradient(w*.49,h*.17,0,w*.49,h*.17,w*.60);ambient.addColorStop(0,'rgba(85,148,204,.12)');ambient.addColorStop(.52,'rgba(55,103,158,.065)');ambient.addColorStop(1,'rgba(18,63,120,0)');x.fillStyle=ambient;x.fillRect(0,0,w,h);x.font=(w>550?'11':'10')+'px system-ui';x.lineWidth=.6;x.fillStyle='#c2d7e8';
  for(const n of [12,6,0,-6,-12]){const y=posY(n,g);x.strokeStyle=n===0?'rgba(150,203,255,.32)':'rgba(139,186,238,.15)';x.beginPath();x.moveTo(g.l,y);x.lineTo(g.r,y);x.stroke();x.textAlign='right';x.fillText(n>0?'+'+n:String(n),g.l-5,y+3)}
- for(const hz of (w>500?[20,50,100,200,500,1000,2000,5000,10000,20000]:[20,100,1000,10000,20000])){const xx=posX(hz,g);x.strokeStyle='rgba(139,186,238,.13)';x.beginPath();x.moveTo(xx,g.t);x.lineTo(xx,g.b);x.stroke();x.textAlign='center';x.fillText(hz>=1000?hz/1000+'k':String(hz),xx,h-7)}
+ for(const hz of (w>=400?[20,50,100,200,500,1000,2000,5000,10000,20000]:w>=290?[20,50,100,200,500,1000,2000,5000,20000]:[20,100,500,2000,20000])){const xx=posX(hz,g);x.strokeStyle='rgba(139,186,238,.13)';x.beginPath();x.moveTo(xx,g.t);x.lineTo(xx,g.b);x.stroke();x.textAlign='center';x.fillText(hz>=1000?hz/1000+'k':String(hz),xx,h-7)}
  x.textAlign='right';for(const n of [0,-50,-100])x.fillText(String(n),w-3,g.t+(-n/100)*(g.b-g.t)+3);
  x.save();x.beginPath();x.rect(g.l,g.t,g.r-g.l,g.b-g.t);x.clip();
  if(data?.f&&ac){
@@ -7179,9 +7179,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  trace();x.lineJoin='round';x.lineCap='round';x.strokeStyle='rgba(40,150,255,.18)';x.lineWidth=3.5;x.shadowColor='#36a9f5';x.shadowBlur=8;x.stroke();x.strokeStyle='#e7faff';x.lineWidth=1.65;x.shadowBlur=3;x.stroke();x.restore();
  // Draw the selected handle last; the summed response is not a handle position.
  for(const i of (studio31Enabled?[]:[...freqs.keys()].filter(i=>i!==selected).concat(selected))){const h=peqHandle(i,g),xx=h.x,yy=h.y,active=i===selected,rr=active?8:5.3;x.save();
- if(active){const halo=x.createRadialGradient(xx,yy,2,xx,yy,27);halo.addColorStop(0,'rgba(88,225,255,.64)');halo.addColorStop(.45,'rgba(32,158,255,.29)');halo.addColorStop(1,'rgba(25,142,255,0)');x.fillStyle=halo;x.fillRect(xx-27,yy-27,54,54);
- if(yy<g.b){const beam=x.createLinearGradient(0,yy,0,g.b);beam.addColorStop(0,'rgba(150,240,255,.85)');beam.addColorStop(.24,'rgba(35,155,255,.46)');beam.addColorStop(1,'rgba(35,155,255,0)');x.save();x.beginPath();x.rect(g.l,g.t,g.r-g.l,g.b-g.t);x.clip();x.fillStyle=beam;x.globalAlpha=.49;x.fillRect(xx-4.5,yy,9,g.b-yy);x.globalAlpha=1;x.fillRect(xx-.8,yy,1.6,g.b-yy);x.restore()}
- for(const [rad,alpha] of [[12,.53],[18,.25],[25,.11]]){x.beginPath();x.arc(xx,yy,rad,0,Math.PI*2);x.strokeStyle='rgba(75,197,255,'+alpha+')';x.lineWidth=.8;x.stroke()}}
+ if(active){const halo=x.createRadialGradient(xx,yy,2,xx,yy,19);halo.addColorStop(0,'rgba(88,225,255,.40)');halo.addColorStop(.45,'rgba(32,158,255,.15)');halo.addColorStop(1,'rgba(25,142,255,0)');x.fillStyle=halo;x.fillRect(xx-19,yy-19,38,38);
+ if(yy<g.b){const beam=x.createLinearGradient(0,yy,0,g.b);beam.addColorStop(0,'rgba(150,240,255,.85)');beam.addColorStop(.24,'rgba(35,155,255,.46)');beam.addColorStop(1,'rgba(35,155,255,0)');x.save();x.beginPath();x.rect(g.l,g.t,g.r-g.l,g.b-g.t);x.clip();x.fillStyle=beam;x.globalAlpha=.24;x.fillRect(xx-3,yy,6,g.b-yy);x.globalAlpha=.65;x.fillRect(xx-.6,yy,1.2,g.b-yy);x.restore()}
+ for(const [rad,alpha] of [[11,.40],[16,.14]]){x.beginPath();x.arc(xx,yy,rad,0,Math.PI*2);x.strokeStyle='rgba(75,197,255,'+alpha+')';x.lineWidth=.8;x.stroke()}}
  if(!active){const soft=x.createRadialGradient(xx,yy,2,xx,yy,9);soft.addColorStop(0,'rgba(138,232,255,.24)');soft.addColorStop(1,'rgba(138,232,255,0)');x.fillStyle=soft;x.fillRect(xx-9,yy-9,18,18)}
  const bead=x.createRadialGradient(xx-rr*.22,yy-rr*.48,.15,xx,yy,rr);bead.addColorStop(0,'#f3ffff');bead.addColorStop(.21,'#c9f8ff');bead.addColorStop(.47,active?'#51e2ff':'#72d5fa');bead.addColorStop(.78,'#297bba');bead.addColorStop(.94,'#408fcf');bead.addColorStop(1,'#b5efff');x.beginPath();x.arc(xx,yy,rr,0,Math.PI*2);x.fillStyle=bead;x.fill();x.strokeStyle=active?'#f1ffff':'#c6ebff';x.lineWidth=1;x.stroke();x.beginPath();x.ellipse(xx,yy-rr*.48,rr*.53,rr*.22,0,0,Math.PI*2);x.fillStyle='rgba(240,253,255,.30)';x.fill();x.restore()}
  if(response.some(v=>Math.abs(v)>12)){x.fillStyle='#e6c6a3';x.textAlign='left';x.fillText('АЧХ за пределами ±12 dB',g.l+3,g.t+10)}
@@ -8679,9 +8679,11 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  studio31Ui.sync();
  // V122 · redistribute the existing processing controls on wide screens; never duplicate DSP state.
  const processingPanel=document.createElement('section');processingPanel.className='panel sv-signature-glass-panel sv-studio-processing';processingPanel.hidden=true;
- const processingHead=document.createElement('div');processingHead.className='sv-lab-help-heading';const processingTitle=document.createElement('h2');processingTitle.className='section-title';processingTitle.textContent='Интеллект обработки';processingHead.append(processingTitle,makeLabHelpButton('Обработка звука','Adaptive Acoustic корректирует тональный баланс, защита выхода контролирует цифровой запас, Adaptive Sound нормализует источник. Настройки общие для Signature 10 и Studio 31.'));
+ const processingHead=document.createElement('div');processingHead.className='sv-lab-help-heading';const processingTitle=document.createElement('h2');processingTitle.className='section-title';processingTitle.textContent='Интеллект обработки';const processingLogo=document.createElement('img');processingLogo.className='sv-processing-brand';processingLogo.src='assets/seyveo-sayvi-user-upload.svg?v=3';processingLogo.alt='';processingLogo.draggable=false;processingTitle.prepend(processingLogo);processingHead.append(processingTitle,makeLabHelpButton('Обработка звука','Adaptive Acoustic корректирует тональный баланс, защита выхода контролирует цифровой запас, Adaptive Sound нормализует источник. Настройки общие для Signature 10 и Studio 31.'));
  processingPanel.append(processingHead);analyserPanel.after(processingPanel);
  const processingNodes=[acousticAutoUi,compactProtect.row,compactAdaptive.row,labAdaptiveUi];
+ const processingIconPaths=['M3 9v6m4-10v14m5-17v20m5-15v10m4-7v4','M12 3 4 6v6c0 5 4 8 8 10 4-2 8-5 8-10V6zM9 12l2 2 4-5','M3 8l9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5'];
+ processingNodes.slice(0,3).forEach((node,i)=>{const icon=document.createElement('span');icon.className='sv-processing-icon';icon.setAttribute('aria-hidden','true');icon.innerHTML=labPlayerIcon('<path d="'+processingIconPaths[i]+'"/>');node.prepend(icon)});
  const processingItems=[];for(const node of processingNodes){const heading=node.previousElementSibling;if(heading?.classList.contains('sv-lab-improvement-heading'))processingItems.push(heading);processingItems.push(node)}
  const processingSlots=processingItems.map(node=>({node}));
  const processingGrid=document.createElement('div');processingGrid.className='sv-processing-grid';
@@ -8710,7 +8712,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const directorList=document.createElement('div');directorList.className='sv-director-corrections';
  const directorRows=Array.from({length:3},()=>{const row=document.createElement('div'),frequency=document.createElement('strong'),reason=document.createElement('small'),amount=document.createElement('output');row.className='sv-director-correction';row.append(frequency,reason,amount);row.hidden=true;directorList.append(row);return {row,frequency,reason,amount}});
  const directorMetrics=document.createElement('div');directorMetrics.className='sv-director-metrics';
- const directorValues=['Сцена','Gain Reduction','Защита'].map(label=>{const cell=document.createElement('div'),name=document.createElement('small'),out=document.createElement('output');name.textContent=label;out.textContent='—';cell.append(name,out);directorMetrics.append(cell);return out});
+ const directorValues=['Сцена','Gain Reduction','Защита'].map((label,i)=>{const cell=document.createElement('div'),name=document.createElement('small'),out=document.createElement('output'),gauge=document.createElement('span');name.textContent=label;out.textContent='—';gauge.className='sv-director-gauge';gauge.setAttribute('aria-hidden','true');gauge.innerHTML='<svg viewBox="0 0 64 36" fill="none"><path class="sv-gauge-track" d="M5 31 A27 27 0 0 1 59 31"/><path class="sv-gauge-fill" pathLength="100" stroke-dasharray="0 100" d="M5 31 A27 27 0 0 1 59 31"/><path class="sv-gauge-symbol" d="M24 28l4-4 4 3 4-6 4 7"/></svg>';cell.title=['Ширина стереосцены: шкала 0–150%','Фактическое ослабление компрессора: шкала 0–24 дБ','Фактическое ослабление защиты: шкала 0–12 дБ'][i];cell.append(name,gauge,out);directorMetrics.append(cell);return {out,arc:gauge.querySelector('.sv-gauge-fill'),cell}});
  resonancePanel.classList.add('sv-director-clean','sv-lab-module-open');resonancePanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','true');resonancePanel.hidden=false;
  directorBody.append(directorNote,directorList,resonancePanel);directorReport.append(directorSummary,directorBody);processingRight.append(directorReport,directorMetrics);
  let reportLayout='',reportLast=-Infinity;
@@ -8738,13 +8740,14 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   reportText(directorNote,!intelligenceActive?'Включите режиссёра в панели анализа, чтобы увидеть его решения.':!signal?'Ожидаю воспроизведение.':!analysed?'Анализирую композицию.':corrections.length?'Текущая коррекция относительно начальных настроек режима.':'Эквалайзер: дополнительная коррекция пока не требуется.');
   directorRows.forEach((r,i)=>{const c=corrections[i];r.row.hidden=!c;if(c){reportText(r.frequency,labelHz(c.hz));reportText(r.reason,c.reason);reportText(r.amount,(c.db>0?'+':'')+c.db.toFixed(1)+' дБ')}});
   const metricValues=signal?[Math.round(spatialEffective*100)+'%',(protect&&!bypass&&Number.isFinite(compressor?.reduction)?compressor.reduction.toFixed(1)+' дБ':'0.0 дБ'),protectionAttenuation()>.05?'−'+protectionAttenuation().toFixed(1)+' дБ':'0.0 дБ']:['—','—','—'];
-  directorValues.forEach((el,i)=>reportText(el,metricValues[i]));
+  const metricLevels=signal?[spatialEffective/1.5,protect&&!bypass&&Number.isFinite(compressor?.reduction)?Math.abs(compressor.reduction)/24:0,protectionAttenuation()/12]:[0,0,0];
+  directorValues.forEach(({out,arc,cell},i)=>{reportText(out,metricValues[i]);const valid=signal&&Number.isFinite(metricLevels[i]);const amount=valid?clamp(metricLevels[i],0,1)*100:0;const dash=amount.toFixed(2)+' 100';if(arc.getAttribute('stroke-dasharray')!==dash)arc.setAttribute('stroke-dasharray',dash);const measured=String(!!valid);if(cell.dataset.measured!==measured)cell.dataset.measured=measured});
  };
 
  // Sampled indicators, not standardized loudness or true peak.
  const proFacts=analyserPanel.querySelector('.facts');
  const proFields=['RMS · выход','Вход · пик¹','Gain Reduction','Корреляция'].map((name,i)=>{
-  const el=document.createElement('div');el.className='sv-peq-fact sv-pro-fact';const label=document.createElement('span'),out=document.createElement('strong');label.textContent=name;out.textContent='—';el.append(label,out);proFacts.insertBefore(el,proFacts.querySelector('.sv-peq-stereo-meter'));if(i===1)el.title='¹ Выборочный пик моно-суммы на входе Sound Lab, не true peak';return out
+  const el=document.createElement('div');el.className='sv-peq-fact sv-pro-fact';const label=document.createElement('span'),out=document.createElement('strong');label.textContent=name;out.textContent='—';const paths=['M3 12v4m4-8v8m5-13v18m5-14v10m4-7v4','M2 12h4l3-7 4 14 4-7h5','M3 6h18M3 18h18M7 6v12m10-12v12','M9 4a8 8 0 1 0 0 16m6-16a8 8 0 1 1 0 16'];el.innerHTML='<svg class="sv-peq-fact-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[i]+'"/></svg>';el.append(label,out);proFacts.insertBefore(el,proFacts.querySelector('.sv-peq-stereo-meter'));if(i===1)el.title='¹ Выборочный пик моно-суммы на входе Sound Lab, не true peak';return out
  });
  const compDetails=document.createElement('details');compDetails.className='sv-pro-compressor';const compSummary=document.createElement('summary');compSummary.textContent='Компрессор · точная настройка';compDetails.append(compSummary);
  const compBody=document.createElement('div');compBody.className='sv-pro-comp-body';const compEnable=document.createElement('button');compEnable.type='button';compEnable.textContent='Ручная настройка';compEnable.setAttribute('aria-pressed','false');
@@ -8903,6 +8906,63 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout=wide]) .sv-lab-column-control section.eq .sv-studio31-plot{height:clamp(140px,calc(var(--sv-lab-work-height,680px)*.32),260px)!important}
  :host .sv-studio31-track i{box-shadow:0 0 5px rgba(114,222,248,.44)!important}
  @media(max-width:600px){:host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode] .facts{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+
+ /* Signature instruments: fluid panel widths, one surface per group, real readings. */
+ :host .sv-studio-processing .section-title{display:flex;align-items:center;gap:7px;font-size:clamp(15px,3.8cqi,19px)!important;font-weight:600!important;letter-spacing:-.02em}
+ :host .sv-processing-brand{width:24px;height:24px;object-fit:contain;flex:0 0 24px}
+ :host .sv-studio-processing .sv-lab-acoustic-auto>.sv-processing-icon{display:grid;place-items:center;flex:0 0 23px;width:23px;height:26px;color:#91d9e3}
+ :host .sv-processing-icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.55}
+ :host .sv-studio-processing .sv-lab-acoustic-auto{gap:6px!important}
+ :host .sv-studio-processing .sv-lab-acoustic-auto-switch{flex:none}
+ :host .sv-studio-processing .sv-lab-acoustic-auto-switch[aria-checked=true]:not([data-suspended=true])>span{background:linear-gradient(155deg,#27788c,#55b2c2)!important;border-color:rgba(181,239,243,.58)!important}
+ :host .sv-studio-processing .sv-director-summary{border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;padding:0 1px!important}
+ :host .sv-director-metrics>div{display:grid!important;grid-template-rows:minmax(24px,auto) auto auto;gap:2px!important;justify-items:center;align-items:center;text-align:center;padding:3px 1px!important}
+ :host .sv-director-metrics small{font-size:10px!important;line-height:1.2!important}
+ :host .sv-director-gauge{display:block;width:100%;max-width:70px;aspect-ratio:64/36;color:#82d7e4}
+ :host .sv-director-gauge svg{width:100%;height:auto;overflow:visible}
+ :host .sv-director-gauge path{stroke-linecap:round;stroke-width:3.5}
+ :host .sv-gauge-track{stroke:rgba(165,208,218,.15)}
+ :host .sv-gauge-fill{stroke:currentColor}
+ :host .sv-gauge-symbol{stroke:currentColor;stroke-width:1.3!important;opacity:.65}
+ :host .sv-director-metrics>div:nth-child(2) .sv-director-gauge{color:#a6a6e5}
+ :host .sv-director-metrics>div:nth-child(3) .sv-director-gauge{color:#8edfc6}
+ :host .sv-director-metrics>div[data-measured=false] .sv-gauge-symbol,:host .sv-director-metrics>div:not([data-measured]) .sv-gauge-symbol{opacity:.2}
+ :host .sv-director-metrics output{font-weight:550!important;font-size:clamp(11px,3cqi,14px)!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-toolbar,
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-nav-strip{padding:2px!important;gap:3px!important;margin:0 0 3px!important;border:1px solid rgba(195,229,238,.13)!important;background:rgba(197,229,236,.025)!important;box-shadow:none!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-toolbar>button,
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-nav-strip .tabs>button{font-weight:500!important;letter-spacing:0!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-nav-strip .tabs>button::before{content:none!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode] .facts{grid-template-columns:repeat(2,minmax(0,1fr))!important;background:rgba(189,224,233,.035)!important;border-color:rgba(195,229,238,.14)!important;box-shadow:none!important;border-radius:17px!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode] .facts>div.sv-peq-fact{display:grid!important;grid-template-columns:17px minmax(0,1fr)!important;grid-template-rows:auto auto;align-content:center;min-height:43px!important;padding:5px 6px!important;gap:2px 5px!important;border-right:1px solid rgba(200,231,241,.09)!important;border-bottom:1px solid rgba(200,231,241,.09)!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode] .facts>.sv-peq-fact>svg{display:block!important;width:16px;height:16px;grid-column:1!important;grid-row:1/3!important;align-self:center;color:#8bd5e1}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode] .facts>.sv-peq-fact>span,:host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode] .facts>.sv-peq-fact>strong{grid-column:2!important;font-size:10px!important;line-height:1.2!important;letter-spacing:0!important;text-transform:none!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode] .facts>.sv-peq-fact>strong{font-size:13px!important;font-weight:550!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode] .facts>.sv-peq-fact:nth-child(2n){border-right:0!important}
+ @container sv-peq-panel (min-width:430px){
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode] .facts{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode] .facts>.sv-peq-fact:nth-child(2n){border-right:1px solid rgba(200,231,241,.09)!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode] .facts>.sv-peq-fact:nth-child(4n){border-right:0!important}
+ }
+ @container sv-peq-panel (min-width:720px){
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode] .facts{grid-template-columns:repeat(8,minmax(0,1fr))!important}
+ }
+ @container sv-peq-panel (min-width:560px){
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-nav-strip .tabs{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important}
+ }
+ @container sv-peq-panel (max-width:559px){
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-nav-strip .tabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ }
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-graph-shell{border-color:rgba(195,229,238,.14)!important;box-shadow:none!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active #scope{height:clamp(170px,42cqi,270px)!important}
+ @media(pointer:fine){
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-toolbar>button,
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-nav-strip .tabs>button{height:34px!important;min-height:34px!important;max-height:34px!important}
+ }
+ @media(pointer:coarse){
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-toolbar>button,
+ :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-nav-strip .tabs>button{height:44px!important;min-height:44px!important;max-height:44px!important}
+ }
  `;labRoot.append(processingStyle);
  }
 
