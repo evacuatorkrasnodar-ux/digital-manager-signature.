@@ -1114,6 +1114,7 @@ html:root[data-theme="light"][data-theme] body #sayviMusicMini:not([hidden]){
 }
 html:root[data-theme="light"][data-theme].sv-music-screen body #svMusicHomeMiniSlot > #sayviMusicMini.sv-music-mini-inline .sv-music-mini-progress,
 html:root[data-theme="light"][data-theme] body #sayviMusicMini .sv-music-mini-progress{height:.75px!important;opacity:.62!important}
+:root[data-theme="light"]{--sv-player-dock-face:var(--sv-silver-dock-face);--sv-player-dock-glint:var(--sv-silver-dock-glint);--sv-player-dock-filter:var(--sv-silver-dock-filter);--sv-player-dock-edge:var(--sv-silver-dock-edge);--sv-player-dock-shadow:var(--sv-silver-dock-shadow)}
 @media(prefers-reduced-transparency:reduce){
  :root[data-theme="light"]{--sv-silver-dock-face:#eef0f2;--sv-silver-dock-glint:none;--sv-silver-dock-filter:none}
 /* Preserve the shared light dock material across Sound Lab shadow-root overrides. */
@@ -10597,7 +10598,7 @@ function loadRuntime(){
  if(runtimePromise)return runtimePromise;
  runtimePromise=new Promise((resolve,reject)=>{
   const script=document.createElement('script');
-  script.src='assets/seyveo-soundlab-runtime.js?v=178-garage-glyph-light';
+  script.src='assets/seyveo-soundlab-runtime.js?v=179-dock-player-brand';
   script.async=true;
   const fail=()=>{script.remove();reject(new Error('Sound Lab runtime unavailable'))};
   script.onload=()=>{if(typeof window.mountSoundLab==='function')resolve();else fail()};
