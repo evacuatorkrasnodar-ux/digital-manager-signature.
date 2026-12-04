@@ -1518,7 +1518,7 @@ function runComparisonCommand(cmd){
  chooseVoiceComparison(cmd);
 }
 function previewCarVoice(){
- const input=$('carVoiceText'),host=$('carVoicePreview'),p=parseCarVoice(input.value);const m=input.value.toLowerCase();if(directorSetupCommand(m)==='guidance')p.notes=['Оценка протокола · без изменения звука'];else if(acousticEngineCommand(m))p.notes=[({on:'Включить Acoustic Engine',off:'Выключить Acoustic Engine',status:'Состояние Acoustic Engine'})[acousticEngineCommand(m)]];else if(acousticMotionCommand(m))p.notes=['Анализ стереосцены'];else if(acousticProtectionCommand(m))p.notes=[acousticProtectionCommand(m)==='reset'?'Сброс ослабления на паузе':'Защита цифрового выхода'];else if(acousticContextCommand(m))p.notes=['Характер композиции'];else if(memoryReviewCommand(m))p.notes=[memoryReviewCommand(m)==='remove'?'Удаление последней оценки':'Ваши предпочтения'];else if(comparisonCommand(m))p.notes=['Сравнение звучания'];else if(isSoundDiagnosticCommand(m))p.notes=['Диагностика цифрового сигнала'];else if(tasteCommand(m))p.notes=['Предпросмотр характера звука'];else if(isAcousticProfileCommand(m))p.notes=['Проверка схемы акустики'];else if(/умн.*звук|audio intelligence/.test(m))p.notes=[/(отключ|выключ|останов)/.test(m)?'Выключить умный звук':'Audio Intelligence'];else if(/мой звук|мой характер звука/.test(m))p.notes=['Персональный звук'];else if(/нравится звук|запомни.*звук/.test(m)&&!/не нравится/.test(m))p.notes=['Запомнить предпочтение'];
+ const input=$('carVoiceText'),host=$('carVoicePreview'),p=parseCarVoice(input.value);const m=input.value.toLowerCase();if(directorSetupCommand(m)==='guidance')p.notes=['Оценка протокола · без изменения звука'];else if(['plan','target-flat','target-sq','target-warm'].includes(directorSetupCommand(m)))p.notes=['Расчёт EQ · без применения'];else if(acousticEngineCommand(m))p.notes=[({on:'Включить Acoustic Engine',off:'Выключить Acoustic Engine',status:'Состояние Acoustic Engine'})[acousticEngineCommand(m)]];else if(acousticMotionCommand(m))p.notes=['Анализ стереосцены'];else if(acousticProtectionCommand(m))p.notes=[acousticProtectionCommand(m)==='reset'?'Сброс ослабления на паузе':'Защита цифрового выхода'];else if(acousticContextCommand(m))p.notes=['Характер композиции'];else if(memoryReviewCommand(m))p.notes=[memoryReviewCommand(m)==='remove'?'Удаление последней оценки':'Ваши предпочтения'];else if(comparisonCommand(m))p.notes=['Сравнение звучания'];else if(isSoundDiagnosticCommand(m))p.notes=['Диагностика цифрового сигнала'];else if(tasteCommand(m))p.notes=['Предпросмотр характера звука'];else if(isAcousticProfileCommand(m))p.notes=['Проверка схемы акустики'];else if(/умн.*звук|audio intelligence/.test(m))p.notes=[/(отключ|выключ|останов)/.test(m)?'Выключить умный звук':'Audio Intelligence'];else if(/мой звук|мой характер звука/.test(m))p.notes=['Персональный звук'];else if(/нравится звук|запомни.*звук/.test(m)&&!/не нравится/.test(m))p.notes=['Запомнить предпочтение'];
  input.style.height='auto';input.style.height=Math.min(120,Math.max(44,input.scrollHeight))+'px';
  host.replaceChildren();for(const note of p.notes){const chip=document.createElement('span');chip.textContent=note;host.append(chip)}
  host.hidden=!p.notes.length;const hasText=!!input.value.trim();$('carVoiceSend').disabled=!hasText;$('carVoiceSend').hidden=!hasText;$('carVoiceMic').hidden=hasText;
@@ -1543,6 +1543,22 @@ function directorProtocolGuidance(x,busy,manualReady,now){
  return result+' При необходимости скажите «рассчитай коррекцию». Применение только после подтверждения.'+limitations;
 }
 
+// V87: choose an explicit reference curve; never infer taste from an RTA error.
+function directorTargetChoice(request,current){
+ if(request==='target-flat')return 'flat';
+ if(request==='target-warm')return 'warm';
+ if(request==='target-sq')return 'sq';
+ return ['flat','warm','sq'].includes(current)?current:'sq';
+}
+function directorPlanBlock(x,busy,manualReady,now){
+ if(busy||!x||!x.p.calId||!manualReady||!x.pair||x.rows.some(r=>!r.ok&&!r.skip))return directorProtocolGuidance(x,busy,manualReady,now);
+ if(!x.after?.settled||!Number.isFinite(x.after.time)||x.after.time>now||now-x.after.time>30*60*1000)return 'Нужен свежий полный замер после EQ.';
+ return '';
+}
+function directorCutSummary(cuts){
+ return cuts.length?'Предложение: '+cuts.map(c=>c.hz+' Гц: '+c.from.toFixed(1)+' → '+c.to.toFixed(1)+' дБ').join('; ')+'. Только ослабления. После подтверждения повторите замер.':'Нет обоснованных ослаблений. Провалы не усиливаются.';
+}
+
 // V82: the director exposes the existing acoustic workflow, without bypassing test consent.
 function directorSetupCommand(raw){
  const q=String(raw).toLowerCase().replace(/ё/g,'е').trim().replace(/^(?:сэйви|сейви|сэйва|сейва)[,\s]+/,'').replace(/[.!?]+$/,'').trim();
@@ -1550,6 +1566,10 @@ function directorSetupCommand(raw){
  if(/^(?:следующий замер|продолжи настройку|продолжи протокол)$/.test(q))return 'next';
  if(/^(?:что дальше|что делать дальше|какой замер нужен|проверь результат|оцени результат|статус настройки|что осталось настроить)$/.test(q))return 'guidance';
  if(/^(?:рассчитай коррекцию|настрой эквалайзер по замеру|подбери эквалайзер по замеру)$/.test(q))return 'eq';
+ if(/^(?:подбери настройки|подбери звук по замерам|рассчитай оптимальные настройки)$/.test(q))return 'plan';
+ if(/^(?:выбери|подбери|рассчитай) (?:ровную кривую|flat)$/.test(q))return 'target-flat';
+ if(/^(?:выбери|подбери|рассчитай) (?:нейтральную кривую|sq)$/.test(q))return 'target-sq';
+ if(/^(?:выбери|подбери|рассчитай) (?:мягкую кривую|warm)$/.test(q))return 'target-warm';
  if(/^(?:отчет настройки|результаты настройки|покажи протокол)$/.test(q))return 'report';
  if(/^(?:останови замер|прекрати измерение)$/.test(q))return 'stop';
  if(/^(?:включи (?:режиссера|режим режиссера)|настрой музыку сама)$/.test(q))return 'live';
@@ -1572,6 +1592,7 @@ function runDirectorSetupCommand(cmd){
  openRoomSheet();protocolBox.open=true;
  if(cmd==='next'){nextAcousticProtocol();return}
  if(cmd==='eq'){directorProtocolEq();voiceStatus('Сэйви: '+rtaAdviceStatus.textContent);return}
+ if(cmd==='plan'||cmd.startsWith('target-')){directorPreparePlan(cmd);return}
  if(cmd==='report')syncAcousticProtocol();
 }
 function voiceCommand(raw){
@@ -1785,7 +1806,7 @@ const rtaTargetSvg=document.createElementNS('http://www.w3.org/2000/svg','svg');
  function rtaSuggestCuts(delta,plan,bands,rate){
   const candidates=[];
   bands.forEach((b,index)=>{
-   if(b.type!=='peaking'||!Number.isFinite(b.gain)||b.hz<100||b.hz>8000||b.hz>=rate*.45||b.q<.5||b.q>3)return;
+   if(b.type!=='peaking'||![b.gain,b.hz,b.q,rate].every(Number.isFinite)||b.gain< -12||b.gain>12||rate<=0||b.hz<100||b.hz>8000||b.hz>=rate*.45||b.q<.5||b.q>3)return;
    let nearest=0;for(let i=1;i<plan.length;i++)if(Math.abs(Math.log(plan[i].center/b.hz))<Math.abs(Math.log(plan[nearest].center/b.hz)))nearest=i;
    if(Math.abs(Math.log2(plan[nearest].center/b.hz))>1/6||nearest<1||nearest>=plan.length-1)return;
    const triplet=[nearest-1,nearest,nearest+1].map(i=>plan[i].valid?delta[i]:null);
@@ -2064,7 +2085,7 @@ function previewRtaAdvice(){
  clearRtaAdvice();
  const d=rtaAfter,key=rtaTargetSelect.value;
  if(!rtaManualReady()){rtaAdviceStatus.textContent='Отключите автоматику и A/B, завершите сравнение и поставьте музыку на паузу в режиме Авто.';return}
- if(!d||!d.calId||d.processingOn||d.processingUnknown||d.clipped||d.weak||!d.settled||!d.eqTest||d.environment!=='car'||Date.now()-d.time>30*60*1000||!rtaAdviceKey(d)){rtaAdviceStatus.textContent='Нужен новый полный замер после EQ (до 30 мин), с теми же местом, каналом, калибровкой и настройками; обработка микрофона должна быть подтверждённо выключена.';return}
+ if(!d||!d.calId||d.processingOn||d.processingUnknown||d.clipped||d.weak||!d.settled||!d.eqTest||d.environment!=='car'||!Number.isFinite(d.time)||d.time>Date.now()||Date.now()-d.time>30*60*1000||!rtaAdviceKey(d)){rtaAdviceStatus.textContent='Нужен новый полный замер после EQ (до 30 мин), с теми же местом, каналом, калибровкой и настройками; обработка микрофона должна быть подтверждённо выключена.';return}
  const c=rtaTargetCompare(d.levels,d.plan,key);if(!c){rtaAdviceStatus.textContent='Выберите целевую кривую и проверьте покрытие частот.';return}
  const cuts=rtaSuggestCuts(c.delta,d.plan,captureRtaEq(),d.rate);
  if(!cuts.length){rtaAdviceStatus.textContent='Нет достаточно широких избытков для осторожной правки существующих Bell-фильтров. Провалы не усиливаются.';return}
@@ -2203,6 +2224,17 @@ function acousticProtocolState(){
   {id:'eq',label:'Контроль после EQ',ok:!!pair,detail:pair?errors?'|Δ| '+errors.before.toFixed(1)+' → '+errors.after.toFixed(1)+' дБ':'Сравнение сохранено · цель не выбрана':'Нужен замер текущего EQ'}
  ];
  return {p,base,l,r,lr,timing,subOk,after,pair,target,errors,rows};
+}
+function directorPreparePlan(cmd){
+ const now=Date.now(),x=acousticProtocolState(),block=directorPlanBlock(x,!!roomTest,rtaManualReady(),now);
+ if(block){voiceStatus('Сэйви: '+block);return}
+ // The existing preview validates the current EQ, calibration, channel and measurement.
+ const choice=directorTargetChoice(cmd,rtaTargetSelect.value);
+ rtaBox.open=true;rtaAdviceBox.open=true;
+ if(rtaTargetSelect.value!==choice){rtaTargetSelect.value=choice;rtaTargetSelect.dispatchEvent(new Event('change'))}
+ previewRtaAdvice();
+ const label={flat:'Flat · ровная',sq:'SQ · нейтральная',warm:'Warm · мягкая'}[choice];
+ voiceStatus('Сэйви: цель '+label+(cmd==='plan'&&x.target==='off'?' (нейтральная отправная точка, не оценка вкуса)':'')+'. '+(rtaAdvice?directorCutSummary(rtaAdvice.cuts):rtaAdviceStatus.textContent));
 }
 function directorProtocolEq(){
  const x=acousticProtocolState();if(roomTest||!x?.pair||!x.p.calId||!rtaManualReady()){rtaAdviceStatus.textContent=directorProtocolGuidance(x,!!roomTest,rtaManualReady(),Date.now());return}
