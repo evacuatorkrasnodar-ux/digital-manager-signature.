@@ -311,7 +311,7 @@ $('flat').onclick=()=>{if(liveAuto||bypass||roomTest)return;cancelVoiceMotion();
 $('openFile').onclick=()=>$('file').click();
 $('play').onclick=labSmoothToggle;
 audio.addEventListener('play',()=>{$('play').textContent='Ⅱ';$('play').setAttribute('aria-label','Пауза')});for(const event of ['pause','ended'])audio.addEventListener(event,()=>{$('play').textContent='▶';$('play').setAttribute('aria-label','Воспроизвести')});audio.addEventListener('error',()=>{$('sayvi').textContent='Файл не удалось декодировать. Попробуйте MP3 или WAV.'});
-function updateTime(){const valid=Number.isFinite(audio.duration)&&audio.duration>0;$('seek').disabled=!valid;if(!seekBusy)$('seek').value=valid?audio.currentTime/audio.duration*1000:0;$('time').textContent=fmt(audio.currentTime)+' / '+fmt(audio.duration)}
+function updateTime(){const valid=Number.isFinite(audio.duration)&&audio.duration>0;$('seek').disabled=!valid;if(!seekBusy)$('seek').value=valid?audio.currentTime/audio.duration*1000:0;$('seek').style.setProperty('--lab-progress',($('seek').value/10)+'%');$('time').textContent=fmt(audio.currentTime)+' / '+fmt(audio.duration)}
 for(const event of ['timeupdate','durationchange','loadedmetadata','emptied'])audio.addEventListener(event,updateTime);$('seek').oninput=e=>{if(Number.isFinite(audio.duration)&&audio.duration>0){seekBusy=true;mainMusic()?.studioSeek?.(Number(e.target.value)/1000);seekBusy=false;updateTime()}};
 function snapshot(name){return{schema:'seyveo.soundlab',version:1,name:String(name||'Мой звук').trim().slice(0,64)||'Мой звук',eq:values.slice(),parametric:paramBands.map(b=>({...b})),studio31:studio31Profile(),settings:{...settings},protect}}
 function validate(o){if(!o||o.schema!=='seyveo.soundlab'||o.version!==1||!Array.isArray(o.eq)||o.eq.length!==10||!o.eq.every(Number.isFinite)||!o.settings||!['preamp','balance','volume','compression'].every(k=>Number.isFinite(o.settings[k])))throw Error('Несовместимый файл пресета');return{schema:o.schema,version:1,name:String(o.name||'Импорт').slice(0,64),eq:o.eq.map(x=>clamp(Math.round(x*10)/10,-12,12)),parametric:validateParamBands(o.parametric),studio31:{enabled:o.studio31?.enabled===true,bands:studio31Validate(o.studio31?.bands)},settings:{preamp:clamp(Math.round(o.settings.preamp),-18,6),balance:clamp(Math.round(o.settings.balance),-100,100),volume:clamp(Math.round(o.settings.volume),0,100),compression:clamp(Math.round(o.settings.compression),0,100)},protect:o.protect!==false}}
@@ -3397,18 +3397,19 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  const brandWideScreen=window.matchMedia('(min-width:760px)');
  function placeLabBrand(){
   const heading=matterPanel.querySelector('.sv-lab-help-heading');
-  const wide=brandWideScreen.matches;
+  const viewport=labRoot.host.closest('dialog')||labRoot.host;
+  const wide=(viewport.clientWidth||window.innerWidth)>=760;
   labTop.classList.toggle('sv-lab-player-with-brand',wide);
   labBrand.classList.remove('sv-lab-workspace-brand');
-  labBrand.classList.toggle('sv-lab-matter-brand',!wide);
+  labBrand.classList.remove('sv-lab-matter-brand');
+  labBrand.classList.toggle('sv-phone-top-brand',!wide);
   const full=labRoot.host.hasAttribute('data-sv-full-console');
   labBrandSub.textContent=full?'Sound Lab Signature':wide?'':'Sound Lab Signature';
   labBrandSub.style.display=wide&&!full?'none':'';
   labBrand.classList.remove('sv-lab-desktop-studio-brand');
   labDockSlot.classList.remove('sv-lab-desktop-studio-header');
   if(wide){if(labBrand.parentNode!==transportRow)transportRow.append(labBrand)}
-  else if(heading){if(labBrand.parentNode!==heading)heading.append(labBrand)}
-  else if(labBrand.parentNode!==assistantColumn)assistantColumn.prepend(labBrand);
+  else if(labBrand.parentNode!==labDockSlot)labDockSlot.append(labBrand);
   syncLabTrackArtwork();layoutLabHeader();visibleLast=-Infinity;
  }
  if(brandWideScreen.addEventListener)brandWideScreen.addEventListener('change',placeLabBrand);
@@ -5373,12 +5374,13 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
    host.toggleAttribute('data-sv-full-console',fullConsole);
    if(fullConsole){
     selectLabSetting('eq',false);profileSection.hidden=false;monitorColumn.append(profileSection);
-    const head=matterPanel.querySelector('.sv-lab-help-heading');liquidBrand.remove();headerBack.classList.add('sv-console-back');head.prepend(headerBack);labDockSlot.hidden=true;settingsDock.hidden=true;bottomDockRow.hidden=true;placeLabBrand();
+    const head=matterPanel.querySelector('.sv-lab-help-heading');liquidBrand.remove();headerBack.classList.add('sv-console-back');head.prepend(headerBack);labDockSlot.hidden=true;settingsDock.hidden=true;bottomDockRow.hidden=true;bottomStack.append(progressGroup);placeLabBrand();
    }else{
-    headerBack.classList.remove('sv-console-back');labDockSlot.prepend(headerBack);matterPanel.querySelector('.sv-lab-help-heading').append(liquidBrand);labDockSlot.hidden=false;bottomDockRow.hidden=false;labScroll.before(labDockSlot);settingsDock.hidden=false;placeLabBrand();
+    headerBack.classList.remove('sv-console-back');labDockSlot.prepend(headerBack);matterPanel.querySelector('.sv-lab-help-heading').append(liquidBrand);labDockSlot.hidden=false;bottomDockRow.hidden=false;labScroll.before(labDockSlot);settingsDock.hidden=false;transportRow.append(progressGroup);placeLabBrand();
     if(profileSection.parentNode!==controlColumn)controlColumn.insertBefore(profileSection,labFooter.parentNode===controlColumn?labFooter:null);profileSection.hidden=host.dataset.svLabSetting!=='profiles';
    }
   }
+  if(labBrand.classList.contains('sv-phone-top-brand')!==(width<760))placeLabBrand();
   const header=fullConsole?0:labDockSlot.offsetHeight+Math.max(0,labDockSlot.offsetTop);
   const dock=bottomStack.offsetHeight;
   if((!fullConsole&&!header)||!dock){labClearanceKey='';return}
@@ -10436,18 +10438,29 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-full-console]) .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player.sv-lab-player-with-brand .sv-lab-fixed-brand>span:last-child{display:block!important;font-size:clamp(9px,.54vw,11px)!important;font-weight:400!important;letter-spacing:.085em!important;line-height:1.15!important;color:#c0d3de!important;margin:0!important;padding:0!important;text-align:center!important}
  :host([data-sv-full-console]) .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player.sv-lab-player-with-brand .sv-lab-player-right{grid-column:3!important}
  `;labRoot.append(consoleBackStyle);
- // Desktop seek is flush with the bottom edge of the dock, independent of the player capsule.
+
+ // The phone wordmark uses the existing top navigation, with a symmetric empty right slot.
+ const phoneWordmarkStyle=document.createElement('style');phoneWordmarkStyle.textContent=`
+ :host .sv-lab-dock-slot.sv-lab-top-environment:has(>.sv-phone-top-brand){display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px!important;grid-template-rows:44px!important;align-items:center!important;inset:0 0 auto!important;width:auto!important;max-width:none!important;box-sizing:border-box!important;padding-inline:max(6px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))!important;gap:4px!important}
+ :host .sv-lab-dock-slot.sv-lab-top-environment:has(>.sv-phone-top-brand)>.sv-lab-header-back{grid-column:1!important;grid-row:1!important;justify-self:start!important}
+ :host .sv-lab-dock-slot.sv-lab-top-environment>.sv-phone-top-brand{display:flex!important;grid-column:2!important;grid-row:1!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;justify-self:center!important;align-self:center!important;gap:3px!important;margin:0!important;padding:0!important;white-space:nowrap!important;pointer-events:none!important;text-align:center!important;min-width:0!important}
+ :host .sv-lab-dock-slot.sv-lab-top-environment>.sv-phone-top-brand>span:first-child{display:block!important;font:400 clamp(16px,5vw,21px)/1.05 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;letter-spacing:.24em!important;padding:0 0 0 .24em!important;margin:0!important;color:var(--ink,#f2fafc)!important}
+ :host .sv-lab-dock-slot.sv-lab-top-environment>.sv-phone-top-brand>span:last-child{display:block!important;font:400 10px/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;letter-spacing:.075em!important;margin:0!important;padding:0!important;color:var(--muted,#c0d3de)!important}
+ `;labRoot.append(phoneWordmarkStyle);
+ // Desktop seek: its own full-width rail below the capsule, with the visible track at the bottom edge.
  const consoleSeekStyle=document.createElement('style');consoleSeekStyle.textContent=`
- :host([data-sv-full-console]) .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player>.sv-lab-transport{position:static!important;overflow:visible!important}
- :host([data-sv-full-console]) .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player .transport{position:static!important;overflow:visible!important;grid-template-rows:calc(var(--sv-lab-dock-size,48px) - 7px)!important}
+ :host([data-sv-full-console]) .sv-lab-rebuilt-docks{padding-bottom:12px!important}
+ :host([data-sv-full-console]) .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player .transport{grid-template-rows:calc(var(--sv-lab-dock-size,48px) - 2px)!important}
  :host([data-sv-full-console]) .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player .sv-lab-player-right{box-sizing:border-box!important;padding-inline-end:80px!important;max-width:100%!important}
- :host([data-sv-full-console]) .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player .sv-lab-player-progress{position:absolute!important;left:0!important;right:0!important;bottom:-5px!important;top:auto!important;height:12px!important;min-height:12px!important;padding:0!important;margin:0!important;gap:0!important;display:flex!important;align-items:center!important;pointer-events:none!important;overflow:visible!important}
- :host([data-sv-full-console]) .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player .sv-lab-player-progress #seek{display:block!important;box-sizing:border-box!important;flex:1 1 100%!important;width:100%!important;height:12px!important;min-height:12px!important;max-height:12px!important;margin:0!important;padding:0!important;pointer-events:auto!important;cursor:pointer}
- :host([data-sv-full-console]) .sv-lab-rebuilt-docks .sv-lab-bottom-player .sv-lab-player-progress #seek::-webkit-slider-runnable-track{height:2px!important;border:0!important;border-radius:0!important;background:linear-gradient(to right,#a7e4ea var(--lab-progress,0%),rgba(245,250,252,.18) var(--lab-progress,0%))!important}
- :host([data-sv-full-console]) .sv-lab-rebuilt-docks .sv-lab-bottom-player .sv-lab-player-progress #seek::-moz-range-track{height:2px!important;border:0!important;border-radius:0!important;background:linear-gradient(to right,#a7e4ea var(--lab-progress,0%),rgba(245,250,252,.18) var(--lab-progress,0%))!important}
- :host([data-sv-full-console]) .sv-lab-rebuilt-docks .sv-lab-bottom-player .sv-lab-player-progress #seek::-webkit-slider-thumb{margin-top:-2.5px!important;background:#d7f4f6!important}
- :host([data-sv-full-console]) .sv-lab-rebuilt-docks .sv-lab-bottom-player .sv-lab-player-progress #seek::-moz-range-thumb{background:#d7f4f6!important}
- :host([data-sv-full-console]) .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player .sv-lab-player-progress #time{position:absolute!important;right:17px!important;bottom:24px!important;line-height:1!important;font-size:10px!important;white-space:nowrap!important;font-variant-numeric:tabular-nums;pointer-events:none!important}
+ :host([data-sv-full-console]) .sv-lab-rebuilt-docks>.sv-lab-player-progress{position:absolute!important;inset:auto 0 0!important;height:12px!important;min-height:12px!important;width:100%!important;max-width:none!important;box-sizing:border-box!important;padding:0!important;margin:0!important;gap:0!important;display:flex!important;align-items:stretch!important;pointer-events:none!important;overflow:visible!important;z-index:25!important}
+ :host([data-sv-full-console]) .sv-lab-rebuilt-docks>.sv-lab-player-progress #seek{display:block!important;box-sizing:border-box!important;flex:1 1 100%!important;width:100%!important;min-width:0!important;height:12px!important;min-height:12px!important;max-height:12px!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;appearance:none!important;-webkit-appearance:none!important;opacity:1!important;box-shadow:none!important;pointer-events:auto!important;cursor:pointer;background:linear-gradient(to right,#b5e9ef 0%,#b5e9ef var(--lab-progress,0%),rgba(230,245,249,.30) var(--lab-progress,0%),rgba(230,245,249,.30) 100%) left bottom/100% 3px no-repeat!important}
+ :host([data-sv-full-console]) .sv-lab-rebuilt-docks>.sv-lab-player-progress #seek::-webkit-slider-runnable-track{height:3px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+ :host([data-sv-full-console]) .sv-lab-rebuilt-docks>.sv-lab-player-progress #seek::-moz-range-track{height:3px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+ :host([data-sv-full-console]) .sv-lab-rebuilt-docks>.sv-lab-player-progress #seek::-webkit-slider-thumb{-webkit-appearance:none;width:8px!important;height:8px!important;margin-top:-.5px!important;border:0!important;border-radius:50%!important;background:#e4faff!important;opacity:0}
+ :host([data-sv-full-console]) .sv-lab-rebuilt-docks>.sv-lab-player-progress #seek::-moz-range-thumb{width:8px!important;height:8px!important;border:0!important;border-radius:50%!important;background:#e4faff!important;transform:translateY(2px);opacity:0}
+ :host([data-sv-full-console]) .sv-lab-rebuilt-docks>.sv-lab-player-progress #seek:is(:hover,:active,:focus-visible)::-webkit-slider-thumb{opacity:1}
+ :host([data-sv-full-console]) .sv-lab-rebuilt-docks>.sv-lab-player-progress #seek:is(:hover,:active,:focus-visible)::-moz-range-thumb{opacity:1}
+ :host([data-sv-full-console]) .sv-lab-rebuilt-docks>.sv-lab-player-progress #time{position:absolute!important;right:17px!important;bottom:31px!important;line-height:1!important;font-size:10px!important;white-space:nowrap!important;font-variant-numeric:tabular-nums;pointer-events:none!important}
  `;labRoot.append(consoleSeekStyle);
  // Fit the complete desktop workspace once per viewport or explicit layout change.
  // No live audio readings, ResizeObserver on content, or per-frame layout feedback.
