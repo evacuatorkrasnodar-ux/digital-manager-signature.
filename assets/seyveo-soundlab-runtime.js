@@ -498,20 +498,19 @@ function paintSignatureSpectrum(x,w,h,data){
  const ticks=(w>=520?[20,50,100,200,500,1000,2000,5000,10000]:[20,100,1000,10000]).filter(f=>f<fMax*.82);ticks.push(fMax);
  for(const f of ticks){const xx=px(f);x.strokeStyle='rgba(181,224,235,.11)';x.beginPath();x.moveTo(xx,top);x.lineTo(xx,bottom);x.stroke();x.fillStyle='#a9c2cf';x.textAlign=f===20?'left':f===fMax?'right':'center';x.fillText(f>=1000?Number((f/1000).toFixed(1))+'k':String(f),xx,h-10)}
  const n=Math.max(24,Math.min(128,Math.floor(span/4.5))),bw=span/n,barW=Math.max(1,bw-1.45);
- if(!signal){signatureSpectrumState=null;x.restore();return}
  let s=signatureSpectrumState;if(!s||s.n!==n||s.fMax!==fMax||now-s.t>1000){s=signatureSpectrumState={n,fMax,t:now,peaks:new Float32Array(n).fill(-100),until:new Float64Array(n)}}
  const dt=Math.max(0,Math.min(.25,(now-s.t)/1000));s.t=now;
  const grad=x.createLinearGradient(left,0,right,0);grad.addColorStop(0,'#8798a1');grad.addColorStop(.42,'#bac8cf');grad.addColorStop(.72,'#d7e1e5');grad.addColorStop(1,'#a5b6bf');
- const binHz=ac.sampleRate/analyser.fftSize;
+ const binHz=signal&&ac&&analyser?ac.sampleRate/analyser.fftSize:1;
  x.save();x.beginPath();x.rect(left,top,span,height);x.clip();
  for(let i=0;i<n;i++){
-  const lo=20*Math.pow(ratio,i/n),hi=20*Math.pow(ratio,(i+1)/n),k0=Math.max(0,Math.ceil(lo/binHz)),k1=Math.min(signal.length-1,Math.floor(hi/binHz));
+  const lo=20*Math.pow(ratio,i/n),hi=20*Math.pow(ratio,(i+1)/n),k0=Math.max(0,Math.ceil(lo/binHz)),k1=Math.min((signal?.length||0)-1,Math.floor(hi/binHz));
   let v=-Infinity;for(let k=k0;k<=k1;k++)if(Number.isFinite(signal[k]))v=Math.max(v,signal[k]);
   if(k1<k0)v=spectral(signal,Math.sqrt(lo*hi));v=clamp(Number.isFinite(v)?v:-100,-100,0);
   if(v>=s.peaks[i]){s.peaks[i]=v;s.until[i]=now+650}else if(now>s.until[i])s.peaks[i]=Math.max(v,s.peaks[i]-24*dt);
   const xx=left+i*bw+(bw-barW)/2,yy=y(v),bh=bottom-yy;
   if(bh>.5){x.globalAlpha=.83;x.fillStyle=grad;x.fillRect(xx,yy,barW,bh);x.globalAlpha=.95;x.fillStyle='#d5f7fc';x.fillRect(xx,yy,barW,Math.min(1,bh))}
-  if(s.peaks[i]>-99&&s.peaks[i]-v>1){x.globalAlpha=.76;x.fillStyle='#c0d8ee';x.fillRect(xx,y(s.peaks[i]),barW,1)}
+  x.globalAlpha=.93;x.fillStyle='#edf5f7';x.fillRect(xx,clamp(y(s.peaks[i])-.7,top,bottom-1.4),barW,1.4);
  }
  x.restore();x.restore();
 }
@@ -7171,6 +7170,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const peqHandle=(i,g)=>{const b=effectiveParamBand(i);return{x:posX(b.hz,g),y:posY(peqIsCut(b.type)?-3:values[i],g),cut:peqIsCut(b.type)}};
  function peqHit(p,radius){let hit=-1,best=Infinity;for(let i=0;i<freqs.length;i++){const h=peqHandle(i,p.g),d=Math.hypot(p.x-h.x,p.y-h.y);if(d<=radius&&(d<best-.75||(Math.abs(d-best)<=.75&&i===selected))){hit=i;best=d}}return hit}
  const response=new Float32Array(180),mag=new Float32Array(180),phase=new Float32Array(180),hzs=Float32Array.from({length:180},(_,i)=>20*Math.pow(1000,i/179));
+ let peqPeakState=null;
  let peqEnvLast=-Infinity;const peqEnvLevels=[-1,-1,-1],peqStripLevels=[-1,-1,-1];
  const peqEnvBandKnobs=Array.from($('bands').querySelectorAll('.knob'));
  const peqEnvBandColors=['59,213,255','77,185,255','103,153,255','135,135,255','177,128,255'];
@@ -7257,8 +7257,13 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  for(const hz of (w>=400?[20,50,100,200,500,1000,2000,5000,10000,20000]:w>=290?[20,50,100,200,500,1000,2000,5000,20000]:[20,100,500,2000,20000])){const xx=posX(hz,g);x.strokeStyle='rgba(185,196,200,.11)';x.beginPath();x.moveTo(xx,g.t);x.lineTo(xx,g.b);x.stroke();x.textAlign='center';x.fillText(hz>=1000?hz/1000+'k':String(hz),xx,h-7)}
  x.textAlign='right';for(const n of [0,-50,-100])x.fillText(String(n),w-3,g.t+(-n/100)*(g.b-g.t)+3);
  x.save();x.beginPath();x.rect(g.l,g.t,g.r-g.l,g.b-g.t);x.clip();
+ const peakN=Math.min(240,Math.max(32,Math.floor((g.r-g.l)/2.7))),peakBW=(g.r-g.l)/peakN,peakNow=performance.now();
+ if(!peqPeakState||peqPeakState.n!==peakN){peqPeakState={n:peakN,t:peakNow,levels:new Float32Array(peakN).fill(-100),until:new Float64Array(peakN)}}
+ const peakDt=clamp((peakNow-peqPeakState.t)/1000,0,.25);peqPeakState.t=peakNow;
+ const peakInput=studioSignalActive()&&data?.f&&ac&&analyser?data.f:null,peakBinHz=peakInput?ac.sampleRate/analyser.fftSize:1;
+ for(let i=0;i<peakN;i++){let v=-100;if(peakInput?.length){const k=clamp(20*Math.pow(1000,(i+.5)/peakN)/peakBinHz,0,peakInput.length-1),lo=Math.floor(k),hi=Math.min(lo+1,peakInput.length-1),a=Number.isFinite(peakInput[lo])?peakInput[lo]:-100,b=Number.isFinite(peakInput[hi])?peakInput[hi]:-100;v=clamp(a+(b-a)*(k-lo),-100,0)}if(v>=peqPeakState.levels[i]){peqPeakState.levels[i]=v;peqPeakState.until[i]=peakNow+450}else if(peakNow>=peqPeakState.until[i])peqPeakState.levels[i]=Math.max(v,peqPeakState.levels[i]-26*peakDt)}
  if(data?.f&&ac){
- const n=Math.min(240,Math.max(32,Math.floor((g.r-g.l)/2.7))),bw=(g.r-g.l)/n,binHz=ac.sampleRate/analyser.fftSize;
+ const n=peakN,bw=peakBW,binHz=ac.sampleRate/analyser.fftSize;
  // Only measured FFT values determine height; the two-pass light treatment does not change the dBFS scale.
  const grad=x.createLinearGradient(g.l,0,g.r,0);grad.addColorStop(0,'#258f84');grad.addColorStop(1,'#258f84');
  const bars=[];
@@ -7279,6 +7284,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  // V106 · a continuous light field clipped to the measured response, without stepped contours.
  peqPaintResponseGlow(x,g);x.restore();
  trace();x.lineJoin='round';x.lineCap='round';x.strokeStyle='rgba(255,255,255,.12)';x.lineWidth=3.5;x.shadowColor='#ffffff';x.shadowBlur=3;x.stroke();x.strokeStyle='#f8fcff';x.lineWidth=1.35;x.shadowBlur=.5;x.stroke();x.restore();
+ // Peak hold: measured FFT maxima remain visible even when the peak meets the bar or reaches silence.
+ x.save();x.beginPath();x.rect(g.l,g.t,g.r-g.l,g.b-g.t);x.clip();x.fillStyle='#edf5f7';x.globalAlpha=.94;x.beginPath();const peakRadius=Math.min(1.25,peakBW*.38);for(let i=0;i<peakN;i++){const xx=g.l+(i+.5)*peakBW,yy=clamp(g.b-(peqPeakState.levels[i]+100)/100*(g.b-g.t),g.t+peakRadius,g.b-peakRadius);x.moveTo(xx+peakRadius,yy);x.arc(xx,yy,peakRadius,0,Math.PI*2)}x.fill();x.restore();
  // Draw the selected handle last; the summed response is not a handle position.
  for(const i of (studio31Enabled?[]:[...freqs.keys()].filter(i=>i!==selected).concat(selected))){const h=peqHandle(i,g),xx=h.x,yy=h.y,active=i===selected,rr=active?8:5.3;x.save();
  if(active){const halo=x.createRadialGradient(xx,yy,2,xx,yy,19);halo.addColorStop(0,'rgba(255,255,255,.20)');halo.addColorStop(.45,'rgba(255,255,255,.08)');halo.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=halo;x.fillRect(xx-19,yy-19,38,38);
@@ -7314,7 +7321,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   if(studio31Enabled||mode!=='parametric'||locked()||pointer)return;const p=point(e),hit=peqHit(p,20);if(hit<0||paramBands[hit].type!=='peaking')return;
   e.preventDefault();selected=hit;const scale=e.deltaMode===1?16:e.deltaMode===2?120:1;edit('q',paramBands[hit].q*Math.exp(-clamp(e.deltaY*scale,-200,200)*.002));saveStudioProfile()
  },{passive:false});
- function setMode(m,b){if(pointer)finishPeqDrag(pointer.id);if(mode!==m){signatureSpectrumState=null;signatureWaveRange=1;signatureWaveQuietSince=0;signatureStereoRange=1;signatureStereoQuietSince=0}mode=m;panel.dataset.svMeterMode=m;waterRows=[];tabs.querySelectorAll('[data-mode]').forEach(n=>n.setAttribute('aria-pressed',String(n===b)));$('modeNote').textContent=modeNotes[m];panel.classList.add('sv-peq-active');title.hidden=false;if(headerLabel){const copy=headerLabel.querySelector('.sv-console-title-copy');(copy||headerLabel).textContent='Анализ звука';}toolbar.hidden=false;sync();if(m==='parametric'||m==='analysis')paint(lastData);else paintScope(null)}
+ function setMode(m,b){if(pointer)finishPeqDrag(pointer.id);if(mode!==m){peqPeakState=null;signatureSpectrumState=null;signatureWaveRange=1;signatureWaveQuietSince=0;signatureStereoRange=1;signatureStereoQuietSince=0}mode=m;panel.dataset.svMeterMode=m;waterRows=[];tabs.querySelectorAll('[data-mode]').forEach(n=>n.setAttribute('aria-pressed',String(n===b)));$('modeNote').textContent=modeNotes[m];panel.classList.add('sv-peq-active');title.hidden=false;if(headerLabel){const copy=headerLabel.querySelector('.sv-console-title-copy');(copy||headerLabel).textContent='Анализ звука';}toolbar.hidden=false;sync();if(m==='parametric'||m==='analysis')paint(lastData);else paintScope(null)}
  const analysisTab=document.createElement('button');analysisTab.type='button';analysisTab.dataset.mode='analysis';analysisTab.textContent='Анализ';modeNotes.analysis='Анализ цифрового выхода: пиковый уровень, RMS, корреляция стереоканалов и пик-фактор (максимальный пик относительно общего RMS).';tabs.prepend(tab,analysisTab);const glyphs={analysis:'<path d="M2 12h4l3-7 4 14 4-7h5"/>',parametric:'<path d="M5 3v18m7-18v18m7-18v18M2 8h6m1 8h6m1-10h6"/>',spectrum:'<path d="M3 19v-5m4 5V8m5 11V3m5 16v-8m4 8v-4"/>',wave:'<path d="M2 12h3c3 0 3-8 7-8s4 16 7 16 3-8 3-8"/>',waterfall:'<path d="m3 8 9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5"/>',stereo:'<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>'};tabs.querySelectorAll('[data-mode]').forEach(b=>{b.insertAdjacentHTML('afterbegin','<svg class="sv-peq-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+glyphs[b.dataset.mode]+'</svg>');b.onclick=()=>setMode(b.dataset.mode,b)});
  const style=document.createElement('style');style.textContent=`
  :host .sv-peq-toolbar[hidden],:host .sv-peq-editor[hidden]{display:none!important}
