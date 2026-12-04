@@ -9828,6 +9828,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  $('carVoiceSend').hidden=!$('carVoiceText').value.trim();$('carVoiceMic').hidden=!!$('carVoiceText').value.trim();
  // V120: align the line to the actual artwork edge across player widths.
  function alignLabSeekToArtwork(){
+  if(labRoot.host.hasAttribute('data-sv-full-console'))return;
   const art=trackArtwork.getBoundingClientRect(),parent=progressGroup.offsetParent;
   if(!parent||!art.width||!progressGroup.getClientRects().length)return;
   const rect=parent.getBoundingClientRect(),scale=parent.offsetWidth?rect.width/parent.offsetWidth:1;
@@ -10435,6 +10436,18 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-full-console]) .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player.sv-lab-player-with-brand .sv-lab-fixed-brand>span:last-child{display:block!important;font-size:clamp(9px,.54vw,11px)!important;font-weight:400!important;letter-spacing:.085em!important;line-height:1.15!important;color:#c0d3de!important;margin:0!important;padding:0!important;text-align:center!important}
  :host([data-sv-full-console]) .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player.sv-lab-player-with-brand .sv-lab-player-right{grid-column:3!important}
  `;labRoot.append(consoleBackStyle);
+ // Desktop seek is an edge rail, independent of the title and artwork.
+ const consoleSeekStyle=document.createElement('style');consoleSeekStyle.textContent=`
+ :host([data-sv-full-console]) .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player .transport{position:relative!important;grid-template-rows:calc(var(--sv-lab-dock-size,48px) - 7px)!important}
+ :host([data-sv-full-console]) .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player .sv-lab-player-right{box-sizing:border-box!important;padding-inline-end:80px!important;max-width:100%!important}
+ :host([data-sv-full-console]) .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player .sv-lab-player-progress{position:absolute!important;left:8px!important;right:8px!important;bottom:-4px!important;top:auto!important;height:12px!important;min-height:12px!important;padding:0!important;margin:0!important;gap:0!important;display:flex!important;align-items:center!important;pointer-events:none!important;overflow:visible!important}
+ :host([data-sv-full-console]) .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player .sv-lab-player-progress #seek{display:block!important;box-sizing:border-box!important;flex:1 1 100%!important;width:100%!important;height:12px!important;min-height:12px!important;max-height:12px!important;margin:0!important;padding:0!important;pointer-events:auto!important;cursor:pointer}
+ :host([data-sv-full-console]) .sv-lab-rebuilt-docks .sv-lab-bottom-player .sv-lab-player-progress #seek::-webkit-slider-runnable-track{height:2px!important;border:0!important;border-radius:4px!important;background:linear-gradient(to right,#a7e4ea var(--lab-progress,0%),rgba(245,250,252,.18) var(--lab-progress,0%))!important}
+ :host([data-sv-full-console]) .sv-lab-rebuilt-docks .sv-lab-bottom-player .sv-lab-player-progress #seek::-moz-range-track{height:2px!important;border:0!important;border-radius:4px!important;background:linear-gradient(to right,#a7e4ea var(--lab-progress,0%),rgba(245,250,252,.18) var(--lab-progress,0%))!important}
+ :host([data-sv-full-console]) .sv-lab-rebuilt-docks .sv-lab-bottom-player .sv-lab-player-progress #seek::-webkit-slider-thumb{margin-top:-2.5px!important;background:#d7f4f6!important}
+ :host([data-sv-full-console]) .sv-lab-rebuilt-docks .sv-lab-bottom-player .sv-lab-player-progress #seek::-moz-range-thumb{background:#d7f4f6!important}
+ :host([data-sv-full-console]) .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player .sv-lab-player-progress #time{position:absolute!important;right:3px!important;bottom:18px!important;line-height:1!important;font-size:10px!important;white-space:nowrap!important;font-variant-numeric:tabular-nums;pointer-events:none!important}
+ `;labRoot.append(consoleSeekStyle);
  // Fit the complete desktop workspace once per viewport or explicit layout change.
  // No live audio readings, ResizeObserver on content, or per-frame layout feedback.
  let consoleFitFrame=0,consoleFitKey='',consoleFit=1;
