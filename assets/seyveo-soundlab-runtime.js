@@ -9722,7 +9722,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host #svLabSettings-spatial #spatialCompat:empty{display:none!important}
  @media(max-width:350px){:host #svLabSettings-spatial .sv-spatial-segments>button[data-spatial]{font-size:11px!important;padding-inline:2px!important}}
  /* Unified help and Sayvi composer. Keep existing speech and DSP handlers. */
- :host .sv-lab-responsive .sv-lab-column section.eq.sv-peq-companion .sv-lab-eq-head::before{content:none!important;display:none!important}
+ /* Original EQ header wave is retained; no hidden override. */
  :host #svRoomHelpBody{padding:6px 12px 14px!important;border-radius:22px!important}
  :host #svRoomHelpBody>.sv-lab-help-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
  :host #svRoomHelpBody>.sv-lab-help-head>strong{font-size:16px;font-weight:600;color:#edf6fb}
@@ -10462,6 +10462,114 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-full-console]) .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player>.sv-lab-transport>.sv-lab-player-progress #seek:is(:hover,:active,:focus-visible)::-moz-range-thumb{opacity:1}
  :host([data-sv-full-console]) .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player>.sv-lab-transport>.sv-lab-player-progress #time{position:absolute!important;right:-7px!important;bottom:18px!important;line-height:1!important;font-size:10px!important;white-space:nowrap!important;font-variant-numeric:tabular-nums;pointer-events:none!important}
  `;labRoot.append(consoleSeekStyle);
+
+ // Signature control material: reuse the quiet 3D/LIVE capsule across studio controls.
+ const unifiedSignatureControls=document.createElement('style');unifiedSignatureControls.textContent=`
+ :host{--sv-control-edge:rgba(195,225,236,.23);--sv-control-base:rgba(195,229,245,.025);--sv-control-selected:rgba(195,229,245,.14);--sv-control-text:#e0edf1;--sv-control-on:#c3f6fa;--sv-control-inset:inset 0 2px 4px rgba(0,9,20,.25);--sv-control-font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  .sv-studio31-selector,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  .sv-studio31-groups,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active >.sv-peq-nav-strip,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active >.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  #svLabSettings-spatial .sv-spatial-segments,
+ :host([data-sv-lab-layout]) .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row>.sv-lab-settings-dock,
+ :host([data-sv-lab-layout]) .sv-lab-assistant-sheet .sv-lab-assistant-content .sv-lab-compare-segments{border-radius:999px!important;border:1px solid var(--sv-control-edge)!important;background:var(--sv-control-base)!important;box-shadow:none!important;gap:3px!important;padding:2px!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  .sv-studio31-selector>button,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  .sv-studio31-groups>button,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active >.sv-peq-nav-strip .tabs>button,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active >.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>button:not(.sv-peq-ab):not(.sv-peq-ai),
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  #svLabSettings-spatial .sv-spatial-segments>button[data-spatial],
+ :host([data-sv-lab-layout]) .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row>.sv-lab-settings-dock>.sv-lab-setting-tab,
+ :host([data-sv-lab-layout]) .sv-lab-assistant-sheet .sv-lab-assistant-content .sv-lab-compare-segments button{border-radius:999px!important;background:transparent!important;background-image:none!important;border-color:transparent!important;box-shadow:none!important;color:var(--sv-control-text)!important;-webkit-text-fill-color:currentColor!important;font-family:var(--sv-control-font)!important;font-size:clamp(11px,1.05cqi,13px)!important;font-weight:500!important;letter-spacing:0!important;line-height:1.2!important;text-transform:none!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-direct-filters>button,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-control-row>.sv-peq-types>button,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  .sv-studio-processing .sv-studio-monitor-strip>button,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  .sv-desktop-master>.sv-studio-monitor-strip>button,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  .sv-studio31-grid>button,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  #svLabSettings-profiles :is(.sv-profile-name-row,.sv-profile-selection-actions,.sv-profile-transfer,.sv-car-profile-actions)>button{border-radius:999px!important;background:var(--sv-control-base)!important;background-image:none!important;border:1px solid var(--sv-control-edge)!important;box-shadow:none!important;color:var(--sv-control-text)!important;-webkit-text-fill-color:currentColor!important;font-family:var(--sv-control-font)!important;font-size:clamp(11px,1.05cqi,13px)!important;font-weight:500!important;letter-spacing:0!important;line-height:1.2!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active >.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ab,:host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active >.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ai{border-radius:999px!important;background:transparent!important;background-image:none!important;border-color:transparent!important;box-shadow:none!important;color:var(--sv-control-text)!important;font-family:var(--sv-control-font)!important;font-size:clamp(11px,1.05cqi,13px)!important;letter-spacing:0!important;line-height:1.2!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active >.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ab :is(.sv-peq-ab-a,.sv-peq-ab-b){border-color:transparent!important;border-radius:999px!important;box-shadow:none!important;background:transparent!important;color:var(--sv-control-text)!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  .sv-studio31-selector>button[aria-pressed=true]:not(:disabled),
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  .sv-studio31-groups>button[aria-pressed=true]:not(:disabled),
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active >.sv-peq-nav-strip .tabs>button[aria-pressed=true]:not(:disabled),
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active >.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>button:not(.sv-peq-ab):not(.sv-peq-ai)[aria-pressed=true]:not(:disabled),
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  #svLabSettings-spatial .sv-spatial-segments>button[data-spatial][aria-pressed=true]:not(:disabled),
+ :host([data-sv-lab-layout]) .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row>.sv-lab-settings-dock>.sv-lab-setting-tab[aria-pressed=true]:not(:disabled),
+ :host([data-sv-lab-layout]) .sv-lab-assistant-sheet .sv-lab-assistant-content .sv-lab-compare-segments button[aria-pressed=true]:not(:disabled),
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-direct-filters>button[aria-pressed=true]:not(:disabled),
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-control-row>.sv-peq-types>button[aria-pressed=true]:not(:disabled),
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  .sv-studio-processing .sv-studio-monitor-strip>button[aria-pressed=true]:not(:disabled),
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  .sv-desktop-master>.sv-studio-monitor-strip>button[aria-pressed=true]:not(:disabled),
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  .sv-studio31-grid>button[aria-pressed=true]:not(:disabled),
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  #svLabSettings-profiles :is(.sv-profile-name-row,.sv-profile-selection-actions,.sv-profile-transfer,.sv-car-profile-actions)>button[aria-pressed=true]:not(:disabled),
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active >.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ai[aria-pressed=true]:not(:disabled),
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active >.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ab[aria-pressed=true]:not(:disabled) .sv-peq-ab-a,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active >.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ab[aria-pressed=false]:not(:disabled) .sv-peq-ab-b{border-color:transparent!important;background:var(--sv-control-selected)!important;background-image:none!important;box-shadow:var(--sv-control-inset)!important;color:var(--sv-control-on)!important;-webkit-text-fill-color:currentColor!important;font-weight:600!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  .sv-studio31-selector>button::before,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  .sv-studio31-groups>button::before,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active >.sv-peq-nav-strip .tabs>button::before,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active >.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>button:not(.sv-peq-ab):not(.sv-peq-ai)::before,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  #svLabSettings-spatial .sv-spatial-segments>button[data-spatial]::before,
+ :host([data-sv-lab-layout]) .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row>.sv-lab-settings-dock>.sv-lab-setting-tab::before,
+ :host([data-sv-lab-layout]) .sv-lab-assistant-sheet .sv-lab-assistant-content .sv-lab-compare-segments button::before{content:none!important;display:none!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  .sv-studio31-selector>button:active:not(:disabled),
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  .sv-studio31-groups>button:active:not(:disabled),
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active >.sv-peq-nav-strip .tabs>button:active:not(:disabled),
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active >.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>button:not(.sv-peq-ab):not(.sv-peq-ai):active:not(:disabled),
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  #svLabSettings-spatial .sv-spatial-segments>button[data-spatial]:active:not(:disabled),
+ :host([data-sv-lab-layout]) .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row>.sv-lab-settings-dock>.sv-lab-setting-tab:active:not(:disabled),
+ :host([data-sv-lab-layout]) .sv-lab-assistant-sheet .sv-lab-assistant-content .sv-lab-compare-segments button:active:not(:disabled),
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-direct-filters>button:active:not(:disabled),
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-control-row>.sv-peq-types>button:active:not(:disabled),
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  .sv-studio-processing .sv-studio-monitor-strip>button:active:not(:disabled),
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  .sv-desktop-master>.sv-studio-monitor-strip>button:active:not(:disabled),
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  .sv-studio31-grid>button:active:not(:disabled),
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  #svLabSettings-profiles :is(.sv-profile-name-row,.sv-profile-selection-actions,.sv-profile-transfer,.sv-car-profile-actions)>button:active:not(:disabled),
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active >.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ab:active:not(:disabled),
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active >.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ai:active:not(:disabled){transform:none!important;filter:none!important;box-shadow:var(--sv-control-inset)!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  .sv-studio31-selector>button:focus-visible,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  .sv-studio31-groups>button:focus-visible,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active >.sv-peq-nav-strip .tabs>button:focus-visible,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active >.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>button:not(.sv-peq-ab):not(.sv-peq-ai):focus-visible,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  #svLabSettings-spatial .sv-spatial-segments>button[data-spatial]:focus-visible,
+ :host([data-sv-lab-layout]) .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row>.sv-lab-settings-dock>.sv-lab-setting-tab:focus-visible,
+ :host([data-sv-lab-layout]) .sv-lab-assistant-sheet .sv-lab-assistant-content .sv-lab-compare-segments button:focus-visible,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-direct-filters>button:focus-visible,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-control-row>.sv-peq-types>button:focus-visible,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  .sv-studio-processing .sv-studio-monitor-strip>button:focus-visible,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  .sv-desktop-master>.sv-studio-monitor-strip>button:focus-visible,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  .sv-studio31-grid>button:focus-visible,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  #svLabSettings-profiles :is(.sv-profile-name-row,.sv-profile-selection-actions,.sv-profile-transfer,.sv-car-profile-actions)>button:focus-visible,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active >.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ab:focus-visible,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active >.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ai:focus-visible{outline:2px solid #a9e3eb!important;outline-offset:1px!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  .sv-studio31-selector>button:disabled,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  .sv-studio31-groups>button:disabled,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active >.sv-peq-nav-strip .tabs>button:disabled,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active >.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>button:not(.sv-peq-ab):not(.sv-peq-ai):disabled,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  #svLabSettings-spatial .sv-spatial-segments>button[data-spatial]:disabled,
+ :host([data-sv-lab-layout]) .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row>.sv-lab-settings-dock>.sv-lab-setting-tab:disabled,
+ :host([data-sv-lab-layout]) .sv-lab-assistant-sheet .sv-lab-assistant-content .sv-lab-compare-segments button:disabled,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-direct-filters>button:disabled,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-control-row>.sv-peq-types>button:disabled,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  .sv-studio-processing .sv-studio-monitor-strip>button:disabled,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  .sv-desktop-master>.sv-studio-monitor-strip>button:disabled,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  .sv-studio31-grid>button:disabled,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column  #svLabSettings-profiles :is(.sv-profile-name-row,.sv-profile-selection-actions,.sv-profile-transfer,.sv-car-profile-actions)>button:disabled,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active >.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ab:disabled,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active >.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ai:disabled{opacity:.42!important;cursor:default!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column :is(.sv-lab-help-heading,.sv-lab-eq-title,.sv-lab-master-heading)>.section-title,:host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-console-head.sv-peq-header>.section-title,:host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-studio-processing .section-title{font-family:var(--sv-control-font)!important;font-size:clamp(15px,1.4cqi,18px)!important;font-weight:600!important;letter-spacing:-.02em!important;line-height:1.2!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column :is(.sv-lab-eq-toolbar,.sv-studio-monitor-strip,.sv-pro-comp-header,.sv-pro-comp-fields,.sv-source-passport-grid,.sv-director-metrics) :is(button,label,small,output){font-family:var(--sv-control-font)!important;letter-spacing:0!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column :is(.sv-pro-comp-fields,.sv-source-passport-grid,.sv-director-metrics) output{font-variant-numeric:tabular-nums!important;font-weight:550!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode] .facts>.sv-peq-fact>.sv-meter-short-label{font-size:clamp(10px,1.15cqi,12px)!important;letter-spacing:0!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode] .facts>.sv-peq-fact>strong{font-variant-numeric:tabular-nums!important;font-weight:600!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column section.eq.sv-peq-companion .sv-lab-eq-head::before{content:""!important;display:block!important;opacity:.92!important;pointer-events:none!important}
+ `;labRoot.append(unifiedSignatureControls);
+ // Garage uses a separate shadow root: share the same control material without changing geometry.
+ const unifiedGarageControls=document.createElement('style');unifiedGarageControls.textContent=`
+ .segment{border-color:rgba(195,225,236,.23)!important;background:rgba(195,229,245,.025)!important;box-shadow:none!important}
+ .segment button{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif!important;font-size:12px!important;font-weight:500!important;letter-spacing:0!important;color:#e0edf1!important;background:transparent!important;box-shadow:none!important}
+ .segment button[aria-pressed=true]{background:rgba(195,229,245,.14)!important;box-shadow:inset 0 2px 4px rgba(0,9,20,.25)!important;color:#c3f6fa!important;font-weight:600!important}
+ .controls .action{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif!important;font-size:11px!important;line-height:1.15!important;letter-spacing:0!important}
+ `;newGarageRoot.append(unifiedGarageControls);
  // Fit the complete desktop workspace once per viewport or explicit layout change.
  // No live audio readings, ResizeObserver on content, or per-frame layout feedback.
  let consoleFitFrame=0,consoleFitKey='',consoleFit=1;
