@@ -9293,6 +9293,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const masterDialsNode=$('masterDials');
  const masterHeadHome=document.createComment('master heading home'),masterDialsHome=document.createComment('master dials home');
  masterControlHead.before(masterHeadHome);masterDialsNode.before(masterDialsHome);
+ const compHome=document.createComment('compressor home'),monitorStripHome=document.createComment('monitor controls home'),monitorInfoHome=document.createComment('monitor status home');
+ compDetails.before(compHome);monitorStrip.before(monitorStripHome);monitorInfo.before(monitorInfoHome);
  const desktopMaster=document.createElement('div');desktopMaster.className='sv-desktop-master';desktopMaster.hidden=true;
  const desktopMasterAnchor=labEQ.querySelector('.sv-lab-eq-signature');
  if(desktopMasterAnchor)desktopMasterAnchor.before(desktopMaster);else labEQ.append(desktopMaster);
@@ -9303,8 +9305,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   const setting=labRoot.host.dataset.svLabSetting||'eq';
   const show=labRoot.host.dataset.svLabLayout==='wide'&&setting==='eq'&&masterViewport.clientHeight>=760;
   if(show!==masterDocked){masterDocked=show;
-   if(show){desktopMaster.append(masterControlHead,masterDialsNode);desktopMaster.hidden=false}
-   else {masterHeadHome.after(masterControlHead);masterDialsHome.after(masterDialsNode);desktopMaster.hidden=true}
+   if(show){desktopMaster.append(masterControlHead,masterDialsNode,compDetails,monitorStrip,monitorInfo);desktopMaster.hidden=false}
+   else {masterHeadHome.after(masterControlHead);masterDialsHome.after(masterDialsNode);compHome.after(compDetails);monitorStripHome.after(monitorStrip);monitorInfoHome.after(monitorInfo);desktopMaster.hidden=true}
   }
   if(show!==spatialDocked){spatialDocked=show;
    if(show){assistantColumn.append(spatialPanel);spatialPanel.classList.add('sv-desktop-spatial','sv-lab-module-open');spatialPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','true')}
@@ -10202,6 +10204,15 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  @container sv-pro-processing (min-width:620px){
  :host .sv-studio-processing .sv-studio-monitor-strip{grid-template-columns:repeat(7,minmax(0,1fr))!important}
  }
+ /* Desktop output tools occupy the existing space beneath the master dials, with no duplicate controls. */
+ :host .sv-desktop-master{container:sv-desktop-output / inline-size}
+ :host .sv-desktop-master>.sv-pro-compressor{display:block!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;margin:8px 0 0!important;padding:5px 0 3px!important;border:0!important;border-top:1px solid rgba(195,229,238,.15)!important;border-radius:0!important;background:none!important;box-shadow:none!important;flex:0 0 auto!important}
+ :host .sv-desktop-master>.sv-pro-compressor>.sv-pro-comp-header{min-height:36px!important;gap:6px}
+ :host .sv-desktop-master>.sv-pro-compressor>.sv-pro-comp-body{min-width:0}
+ :host .sv-desktop-master .sv-pro-comp-fields>label{padding:4px 3px;box-sizing:border-box}
+ :host .sv-desktop-master>.sv-studio-monitor-strip{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px!important;margin:5px 0 0!important;padding:7px 0 0!important}
+ :host .sv-desktop-master>.sv-monitor-info{display:block;min-height:2.5em;margin:2px 0 0!important;line-height:1.25!important;font-size:10px!important;text-align:center;overflow-wrap:anywhere}
+ @container sv-desktop-output (min-width:510px){:host .sv-desktop-master>.sv-studio-monitor-strip{grid-template-columns:repeat(7,minmax(0,1fr))}}
  /* Signature collection — fixed cards, theme-reactive glass, original control handlers. */
  :host #svLabSettings-profiles{container:sv-collection / inline-size}
  :host #svLabSettings-profiles .sv-profile-presets{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important;padding:0!important;margin:3px 0 4px!important;border:0!important;background:none!important;border-radius:0!important}
