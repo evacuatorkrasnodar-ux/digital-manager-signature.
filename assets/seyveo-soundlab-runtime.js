@@ -6570,7 +6570,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  .status[hidden],.viewport[hidden]{display:none}
  .note{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-size:9px;color:var(--muted,#a9bec6);pointer-events:none}
  .note[hidden]{display:none}
- .card .sv-garage-live-overlay{position:absolute;grid-area:1/1/2/2;left:50%;top:calc(50% + var(--ng-top-pad)/2);transform:translate(-50%,-50%);z-index:1;overflow:visible;pointer-events:none;fill:none;stroke:none;max-width:none;max-height:none}
+ .card .sv-garage-live-overlay{position:absolute;grid-area:1/1/2/2;left:50%;top:calc(50% + var(--ng-top-pad)/2 + var(--ng-live-shift,0px));transform:translate(-50%,-50%);z-index:1;overflow:visible;pointer-events:none;fill:none;stroke:none;max-width:none;max-height:none}
  .card .sv-garage-live-overlay[hidden]{display:none!important}
  .sv-garage-live-overlay>g{pointer-events:all;touch-action:none;cursor:pointer;outline:none}
  .sv-garage-live-overlay .sv-acoustic-dot{fill:#e2f6f7;stroke:#77dce6;opacity:var(--sv-live-dot-alpha,1)}
@@ -6719,7 +6719,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  ngRotateButton.onclick=()=>{if(!ngViewer?.loaded||ngMode!=='3d'||ngArriving)return;ngRotating=!ngRotating;ngSyncRotation()};
  const ngVisible=()=>isOpen()&&workspaceEnvironment==='car';
  function ngDispose(){
-  ngToken++;ngHideName();ngInputPriorityUntil=0;ngCancelArrival();ngHideSpeakers();clearTimeout(ngFitTimer);ngFitTimer=0;ngViewport.replaceChildren();ngViewer=null;ngKey='';ngSize='';ngLoading=false;ngFitBusy=false;ngSyncRotation();
+  ngToken++;ngHideName();ngInputPriorityUntil=0;ngScene.style.removeProperty('--ng-live-shift');ngCancelArrival();ngHideSpeakers();clearTimeout(ngFitTimer);ngFitTimer=0;ngViewport.replaceChildren();ngViewer=null;ngKey='';ngSize='';ngLoading=false;ngFitBusy=false;ngSyncRotation();
   if(ngPrepared){URL.revokeObjectURL(ngPrepared);ngPrepared=null}
  }
  // The viewport stays full-card. Only the camera is fitted to the usable display area.
@@ -6783,7 +6783,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    }
    // Enlarge the projected car in both modes, without resizing the scene or changing motion.
    // Preserve the label gutters on narrow LIVE screens and keep clear of the controls.
-   const sceneRect=v.getBoundingClientRect(),stageRect=stage.getBoundingClientRect(),controlsRect=controls.getBoundingClientRect();
+   const sceneRect=ngViewport.getBoundingClientRect(),stageRect=stage.getBoundingClientRect(),controlsRect=controls.getBoundingClientRect();
+   const priorShift=Number(v.dataset.ngVerticalShift)||0;let targetShift=0;
    const centerY=sceneRect.top+sceneRect.height/2;
    const virtualTop=centerY-baseH/2,virtualBottom=centerY+baseH/2;
    const safeY=2*Math.min(centerY-virtualTop-5,Math.min(virtualBottom-5,controlsRect.top-8)-centerY)/baseH;
@@ -6793,11 +6794,12 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
     // not the stage's layout origin. Keep the vehicle and its speaker overlay clear.
     const captionRect=matterSignature.getBoundingClientRect();
     const gap=clamp(baseH*.045,12,22);
-    const freeTop=Math.max(virtualTop+5,captionRect.bottom+gap);
-    const freeBottom=Math.min(virtualBottom-5,controlsRect.top-gap);
-    const freeHalf=Math.min(centerY-freeTop,freeBottom-centerY);
-    const liveSafeY=2*Math.max(1,freeHalf)/baseH*.84;
-    roomY=Math.max(.08,Math.min(roomY,.86,liveSafeY));
+    const freeTop=Math.max(stageRect.top,captionRect.bottom+gap);
+    const freeBottom=controlsRect.top-gap;
+    const available=Math.max(1,freeBottom-freeTop);
+    // Center in the actual free band instead of shrinking around the old 3D center.
+    targetShift=(freeTop+freeBottom)/2-centerY;
+    roomY=Math.max(.08,Math.min(1.02,available/baseH*.90));
    }
    const widthCap=mode==='live'?Math.max(.32,(w-2*clamp(w*.22,58,150))/w):Math.max(.35,(stage.clientWidth-12)/w);
    roomX=Math.max(roomX,Math.min(mode==='live'?.90:.94,roomX*1.12,widthCap));
@@ -6817,14 +6819,14 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    v.removeAttribute('camera-controls');
    v.setAttribute('max-camera-orbit','auto 85deg '+maxRadius+'m');
    v.setAttribute('min-camera-orbit','auto 0deg '+(Math.min(front,goal,prior.radius||goal)*.98)+'m');
-   const pose=(t,p,r)=>{v.cameraOrbit=t+'deg '+p+'deg '+r+'m'};
+   const pose=(t,p,r,shift=targetShift)=>{v.cameraOrbit=t+'deg '+p+'deg '+r+'m';const y=Math.round(shift*100)/100;if(Number(v.dataset.ngVerticalShift||0)!==y){v.dataset.ngVerticalShift=String(y);v.style.transform=y?'translateY('+y+'px)':'';ngScene.style.setProperty('--ng-live-shift',y+'px')}};
    ngArriving=motion;ngSyncRotation();
    // Scripted movement uses its own easing; avoid a second camera spring.
    v.setAttribute('interpolation-decay','0');
    const fromTheta=prior.theta*180/Math.PI,fromPhi=prior.phi*180/Math.PI;
    const angleDelta=((theta-fromTheta+180)%360+360)%360-180;
    if(!move&&mode==='live')v.resetTurntableRotation?.(0);
-   pose(move?fromTheta:animate?0:theta,move?fromPhi:phi,move?prior.radius:animate?far:goal);
+   pose(move?fromTheta:animate?0:theta,move?fromPhi:phi,move?prior.radius:animate?far:goal,move?priorShift:targetShift);
    await v.updateComplete;if(!current())return;
    if(!move)v.jumpCameraToGoal?.();
    if(arrival){
@@ -6864,7 +6866,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
      // the destination mode's fit radius caused an immediate jump on the first frame.
      const r=prior.radius+(goal-prior.radius)*q;
      const extra=Math.max(0,radiusAt(t,f)-r),envelope=Math.sin(Math.PI*q)**2;
-     pose(t,f,r+extra*envelope);
+     pose(t,f,r+extra*envelope,priorShift+(targetShift-priorShift)*q);
      if(mode==='live'&&Math.abs(turnFrom)>.0001)v.resetTurntableRotation?.(turnFrom*(1-q));
     }
     else if(p<.63){const q=ease(p/.63);pose(0,77,far+(near-far)*q)}
@@ -9348,7 +9350,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  }
 }
 `;labRoot.append(singleRowDockStyle);
- const showroomPolishStyle=document.createElement('style');showroomPolishStyle.id='svShowroomPolishV23';showroomPolishStyle.textContent=`
+ const showroomPolishStyle=document.createElement('style');showroomPolishStyle.id='svShowroomPolishV24';showroomPolishStyle.textContent=`
 /* Refine only the combined car card. Preserve the global atmosphere, all controls and rendering assets. */
 :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-lab-column-assistant.sv-unified-showroom>.sv-signature-glass-panel.sv-lab-matter-first{
  display:flex!important;flex-direction:column!important;justify-content:flex-start!important;gap:0!important;
