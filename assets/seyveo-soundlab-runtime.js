@@ -8358,7 +8358,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  if(key===peqOpticalKey)return peqOpticalField;
  peqOpticalField.width=ww;peqOpticalField.height=hh;
  const c=peqOpticalField.getContext('2d');const hue=c.createLinearGradient(0,0,0,hh);
- hue.addColorStop(0,'#62666b');hue.addColorStop(.35,'#84888d');hue.addColorStop(.65,'#9b9fa4');hue.addColorStop(1,'#b3b6ba');
+ hue.addColorStop(0,'#8be8c7');hue.addColorStop(.35,'#61d6b2');hue.addColorStop(.65,'#37ba9b');hue.addColorStop(1,'#258f84');
  c.fillStyle=hue;c.fillRect(0,0,ww,hh);
  const fade=c.createLinearGradient(0,0,0,hh);fade.addColorStop(0,'rgba(255,255,255,1)');fade.addColorStop(.38,'rgba(255,255,255,.97)');fade.addColorStop(.78,'rgba(255,255,255,.89)');fade.addColorStop(1,'rgba(255,255,255,.78)');
  c.globalCompositeOperation='destination-in';c.fillStyle=fade;c.fillRect(0,0,ww,hh);c.globalCompositeOperation='source-over';peqOpticalKey=key;return peqOpticalField;
@@ -8416,7 +8416,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  x.restore();return;
  }
  // V126 · transparent analyzer canvas; shared glass surface below.
- x.font=(w>550?'11':'10')+'px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';x.lineWidth=.6;x.fillStyle='#656565';
+ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';x.lineWidth=.7;x.fillStyle='#51555a';
  for(const n of [12,6,0,-6,-12]){const y=posY(n,g);x.strokeStyle=n===0?'rgba(95,95,95,.28)':'rgba(95,95,95,.16)';x.beginPath();x.moveTo(g.l,y);x.lineTo(g.r,y);x.stroke();x.textAlign='right';x.fillText(n>0?'+'+n:String(n),g.l-5,y+3)}
  for(const hz of (w>=400?[20,50,100,200,500,1000,2000,5000,10000,20000]:w>=290?[20,50,100,200,500,1000,2000,5000,20000]:[20,100,500,2000,20000])){const xx=posX(hz,g);x.strokeStyle='rgba(95,95,95,.14)';x.beginPath();x.moveTo(xx,g.t);x.lineTo(xx,g.b);x.stroke();x.textAlign='center';x.fillText(hz>=1000?hz/1000+'k':String(hz),xx,h-7)}
  x.textAlign='right';for(const n of [0,-50,-100])x.fillText(String(n),w-3,g.t+(-n/100)*(g.b-g.t)+3);
@@ -8429,7 +8429,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  if(data?.f&&ac){
  const n=peakN,bw=peakBW,binHz=ac.sampleRate/analyser.fftSize;
  // Only measured FFT values determine height; the two-pass light treatment does not change the dBFS scale.
- const grad=x.createLinearGradient(g.l,0,g.r,0);grad.addColorStop(0,'#85898e');grad.addColorStop(1,'#85898e');
+ const grad=x.createLinearGradient(g.l,0,g.r,0);grad.addColorStop(0,'#258f84');grad.addColorStop(1,'#258f84');
  const bars=[];
  for(let i=0;i<n;i++){const hz=20*Math.pow(1000,(i+.5)/n),k=clamp(hz/binHz,0,data.f.length-1),lo=Math.floor(k),hi=Math.min(lo+1,data.f.length-1),t=k-lo,v0=Number.isFinite(data.f[lo])?data.f[lo]:-100,v1=Number.isFinite(data.f[hi])?data.f[hi]:-100,v=v0+(v1-v0)*t,bh=clamp((v+100)/100,0,1)*(g.b-g.t);if(bh>1)bars.push([g.l+(i+.5)*bw,bh])}
  const envNow=performance.now();if(envNow-peqEnvLast>=100){const sum=[0,0,0];for(const [xx,bh] of bars){const k=Math.min(2,Math.max(0,Math.floor(3*(xx-g.l)/(g.r-g.l))));sum[k]+=bh/Math.max(1,g.b-g.t)}paintEnvLight(sum.map(v=>clamp(v*3/n,0,1)),envNow)}
@@ -8485,10 +8485,12 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   if(studio31Enabled||mode!=='parametric'||locked()||pointer)return;const p=point(e),hit=peqHit(p,20);if(hit<0||paramBands[hit].type!=='peaking')return;
   e.preventDefault();selected=hit;const scale=e.deltaMode===1?16:e.deltaMode===2?120:1;edit('q',paramBands[hit].q*Math.exp(-clamp(e.deltaY*scale,-200,200)*.002));saveStudioProfile()
  },{passive:false});
- // V127: apply the surface to the actual existing nodes, above legacy important resets.
- const spectrumSurfaceSaved=new Map();
+ // V128: a single light glass instrument, not the entire analysis section.
+ const spectrumSurfaceSaved=new Map(),spectrumFactsAnchor=document.createComment('spectrum facts position');
+ facts.before(spectrumFactsAnchor);
  function syncSpectrumSurface(m){
   if(m!=='parametric'){
+   if(facts.parentElement===graphShell)spectrumFactsAnchor.after(facts);
    for(const [node,props] of spectrumSurfaceSaved)for(const [key,value,priority] of props){if(value)node.style.setProperty(key,value,priority);else node.style.removeProperty(key)}
    spectrumSurfaceSaved.clear();return;
   }
@@ -8497,8 +8499,16 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    if(!spectrumSurfaceSaved.has(node))spectrumSurfaceSaved.set(node,Object.keys(props).map(key=>[key,node.style.getPropertyValue(key),node.style.getPropertyPriority(key)]));
    for(const [key,value] of Object.entries(props))node.style.setProperty(key,value,'important');
   };
-  applySurface(panel,{'background':'linear-gradient(155deg,rgba(255,255,255,.98) 0%,rgba(239,240,242,.88) 45%,rgba(220,223,227,.76) 100%)','border-radius':'24px','outline':'1px solid rgba(140,145,153,.48)','outline-offset':'-1px','box-shadow':'inset 0 1px 2px 1px rgba(255,255,255,.98),inset 0 -2px 3px rgba(125,131,140,.13),0 4px 10px rgba(35,42,52,.12),0 12px 24px rgba(35,42,52,.12)'});
-  for(const node of [graphShell,plot,facts])applySurface(node,{'background':'transparent','box-shadow':'none','border-color':'transparent'});
+  if(facts.parentElement!==graphShell)graphShell.append(facts);
+  applySurface(panel,{'background':'transparent','outline':'none','box-shadow':'none','border-color':'transparent'});
+  applySurface(graphShell,{'background':'linear-gradient(155deg,#fff 0%,rgba(245,246,247,.94) 45%,rgba(231,233,235,.85) 100%)','border-radius':'20px','outline':'1px solid rgba(145,150,156,.34)','outline-offset':'-1px','box-shadow':'inset 0 1px 2px rgba(255,255,255,.95),inset 0 -1px 2px rgba(125,131,140,.08),0 3px 8px rgba(35,42,52,.10),0 6px 12px rgba(35,42,52,.06)'});
+  applySurface(plot,{'background':'transparent','box-shadow':'none','border-color':'transparent'});
+  applySurface(facts,{'background':'transparent','box-shadow':'none','border-color':'transparent','flex-shrink':'0','margin-top':'auto'});
+  applySurface(stereoMeter,{'background':'transparent','box-shadow':'none','border-color':'transparent'});
+  for(const row of meterRows){
+   applySurface(row.querySelector('span'),{'background':'repeating-linear-gradient(90deg,rgba(100,105,110,.14) 0 3px,transparent 3px 4px)'});
+   applySurface(row.querySelector('i'),{'background-image':'linear-gradient(90deg,#565d64 0%,#8d9399 90%,#a7a9ac 97%,#d94c43 100%)'});
+  }
  }
  function setMode(m,b){syncSpectrumSurface(m);if(pointer)finishPeqDrag(pointer.id);if(mode!==m){peqPeakState=null;signatureSpectrumState=null;signatureWaveRange=1;signatureWaveQuietSince=0;signatureStereoRange=1;signatureStereoQuietSince=0}mode=m;panel.dataset.svMeterMode=m;waterRows=[];tabs.querySelectorAll('[data-mode]').forEach(n=>n.setAttribute('aria-pressed',String(n===b)));$('modeNote').textContent=modeNotes[m];panel.classList.add('sv-peq-active');title.hidden=false;if(headerLabel){const copy=headerLabel.querySelector('.sv-console-title-copy');(copy||headerLabel).textContent='Анализ звука';}toolbar.hidden=false;sync();if(m==='parametric'||m==='analysis')paint(lastData);else paintScope(null)}
  const analysisTab=document.createElement('button');analysisTab.type='button';analysisTab.dataset.mode='analysis';analysisTab.textContent='Анализ';modeNotes.analysis='Анализ цифрового выхода: пиковый уровень, RMS, корреляция стереоканалов и пик-фактор (максимальный пик относительно общего RMS).';tabs.prepend(tab,analysisTab);const glyphs={analysis:'<path d="M2 12h4l3-7 4 14 4-7h5"/>',parametric:'<path d="M5 3v18m7-18v18m7-18v18M2 8h6m1 8h6m1-10h6"/>',spectrum:'<path d="M3 19v-5m4 5V8m5 11V3m5 16v-8m4 8v-4"/>',wave:'<path d="M2 12h3c3 0 3-8 7-8s4 16 7 16 3-8 3-8"/>',waterfall:'<path d="m3 8 9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5"/>',stereo:'<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>'};tabs.querySelectorAll('[data-mode]').forEach(b=>{b.insertAdjacentHTML('afterbegin','<svg class="sv-peq-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+glyphs[b.dataset.mode]+'</svg>');b.onclick=()=>setMode(b.dataset.mode,b)});
@@ -12323,16 +12333,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  }
  }
 
- /* V126: one shared dock-material surface behind the parametric analyzer and its readouts. */
+ /* V128: transparent analysis header; glass applied only to the actual instrument. */
  @layer svFlatSurfaces {
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column>.sv-signature-analysis.sv-peq-active[data-sv-meter-mode=parametric]{
-  background:var(--sv-shared-player-face,rgba(248,248,249,.88))!important;
-  background-image:var(--sv-shared-player-glint,linear-gradient(160deg,rgba(255,255,255,.92),rgba(255,255,255,.24) 45%,rgba(225,227,230,.22)))!important;
-  outline:var(--sv-shared-player-edge,1px solid rgba(157,165,175,.38))!important;outline-offset:-1px!important;
-  border-radius:24px!important;
-  box-shadow:var(--sv-shared-player-shadow,inset 0 0 0 .75px rgba(255,255,255,.76),0 2px 5px rgba(30,40,52,.055),0 7px 20px rgba(30,40,52,.105))!important;
-  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
- }
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode=parametric] :is(.sv-peq-graph-shell,canvas#scope,.facts,.facts>div.sv-peq-fact){
   background:transparent!important;background-image:none!important;box-shadow:none!important;border-color:transparent!important;
  }
