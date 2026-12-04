@@ -1712,6 +1712,63 @@ async function startCabinRta(){
  }catch(e){if(roomTest===t){cancelRoomTest();rtaStatus.textContent=roomFailure(e)}else releaseRoom(t)}
 }
 
+
+function generatorPink(length,random=Math.random){
+ const data=new Float32Array(length);let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0,peak=0;
+ for(let i=0;i<length;i++){const w=2*random()-1;b0=.99886*b0+w*.0555179;b1=.99332*b1+w*.0750759;b2=.969*b2+w*.153852;b3=.8665*b3+w*.3104856;b4=.55*b4+w*.5329522;b5=-.7616*b5-w*.016898;const v=b0+b1+b2+b3+b4+b5+b6+w*.5362;b6=w*.115926;data[i]=v;peak=Math.max(peak,Math.abs(v))}
+ if(peak>0)for(let i=0;i<length;i++)data[i]/=peak;return data;
+}
+function generatorSpec(type,channel,level,duration,hz,rate){
+ if(!['pink','sine','sweep'].includes(type)||!['both','left','right','inverse'].includes(channel)||![-42,-36,-30,-24].includes(level)||![5,10,20].includes(duration)||!Number.isFinite(rate)||rate<8000)throw Error('Неверные параметры генератора.');
+ const max=Math.min(20000,rate*.45);if(type==='sine'&&(!Number.isFinite(hz)||hz<20||hz>max))throw Error('Частота должна быть от 20 до '+Math.floor(max)+' Гц.');
+ return {type,channel,level,duration,hz,max,gain:10**(level/20),left:channel==='right'?0:1,right:channel==='left'?0:channel==='inverse'?-1:1};
+}
+
+const generatorBox=document.createElement('details');generatorBox.className='sv-room-measurement-log sv-cabin-generator';
+const generatorTitle=document.createElement('summary');generatorTitle.textContent='Генератор тестовых сигналов';
+const generatorNote=document.createElement('p');generatorNote.textContent='Тест цифрового стереовыхода L/R. Сигнал идёт напрямую на выход, минуя EQ SEYVEO. Не подключайте к незащищённым динамикам. Автомобиль должен стоять; установите минимальную внешнюю громкость. Цифровой уровень не гарантирует безопасный SPL.';
+generatorBox.append(generatorTitle,generatorNote);
+function generatorSelect(label,choices){const row=document.createElement('label'),name=document.createElement('span'),select=document.createElement('select');row.className='sv-room-seat-row';name.textContent=label;select.setAttribute('aria-label',label);for(const [v,t] of choices){const o=document.createElement('option');o.value=v;o.textContent=t;select.append(o)}row.append(name,select);generatorBox.append(row);return select}
+const genType=generatorSelect('Сигнал',[['pink','Розовый шум'],['sine','Синус'],['sweep','Логарифмический sweep']]);
+const genChannel=generatorSelect('Выход',[['both','L + R · синфазно'],['left','Только L'],['right','Только R'],['inverse','L / R · противофаза']]);
+const genLevel=generatorSelect('Пиковый уровень',[['-42','−42 dBFS'],['-36','−36 dBFS'],['-30','−30 dBFS'],['-24','−24 dBFS']]);
+const genDuration=generatorSelect('Длительность',[['5','5 секунд'],['10','10 секунд'],['20','20 секунд']]);
+const genHzRow=document.createElement('label');genHzRow.className='sv-room-seat-row';const genHzLabel=document.createElement('span');genHzLabel.textContent='Частота, Гц';const genHz=document.createElement('input');genHz.type='number';genHz.inputMode='decimal';genHz.min='20';genHz.max='20000';genHz.step='any';genHz.value='1000';genHz.setAttribute('aria-label','Частота синуса, Гц');genHzRow.append(genHzLabel,genHz);generatorBox.append(genHzRow);genHzRow.hidden=true;
+genType.onchange=()=>{genHzRow.hidden=genType.value!=='sine'};
+const genStatus=document.createElement('p');genStatus.setAttribute('role','status');genStatus.textContent='Генератор выключен.';
+const genProgress=document.createElement('progress');genProgress.max=1;genProgress.value=0;genProgress.hidden=true;
+const genActions=document.createElement('div');genActions.className='sv-room-log-actions';const genStart=roomRecordButton('Запустить тест',()=>startCabinGenerator()),genStop=roomRecordButton('Остановить',()=>stopCabinGenerator());genActions.append(genStart,genStop);generatorBox.append(genActions,genProgress,genStatus);roomPanel.append(generatorBox);
+function syncCabinGenerator(){const active=roomTest?.kind==='generator';genStart.disabled=!!roomTest;genStop.hidden=!active;genProgress.hidden=!active;for(const c of [genType,genChannel,genLevel,genDuration,genHz])c.disabled=!!roomTest;generatorTitle.textContent=active?'Генератор · активен':'Генератор тестовых сигналов'}
+function stopCabinGenerator(){
+ const t=roomTest;if(t?.kind!=='generator'||t.stopping)return;t.stopping=true;
+ if(!t.gain||!t.genSource||ac.state!=='running'){cancelRoomTest('Тест остановлен.');return}
+ try{const now=ac.currentTime,param=t.gain.gain;if(param.cancelAndHoldAtTime)param.cancelAndHoldAtTime(now);else{param.cancelScheduledValues(now);param.setValueAtTime(Math.min(t.spec.gain,Math.max(0,param.value)),now)}param.linearRampToValueAtTime(0,now+.06);t.genSource.stop(now+.065);genStatus.textContent='Плавная остановка…';t.stopTimer=setTimeout(()=>{if(roomTest===t)cancelRoomTest('Тест остановлен.')},150)}catch(e){cancelRoomTest('Тест остановлен.')}
+}
+async function startCabinGenerator(){
+ if(roomTest)return;
+ if(liveAuto||intelligenceActive){genStatus.textContent='Сначала отключите автоматическую настройку.';return}
+ if(!available){genStatus.textContent='Web Audio недоступен.';return}
+ if(!confirm('Запустить тестовый сигнал? Автомобиль должен стоять. Уменьшите громкость усилителя до минимума. Проверьте кроссоверы и защиту динамиков. Сигнал обходит EQ SEYVEO.'))return;
+ const params=[genType.value,genChannel.value,Number(genLevel.value),Number(genDuration.value),genHz.valueAsNumber];
+ try{generatorSpec(...params,ac?.sampleRate||48000)}catch(e){genStatus.textContent=e.message;return}
+ stopVoiceSession();stopLiveMic();audio.pause();
+ const t={kind:'generator',car:selectedCar,cancelled:false};roomTest=t;roomButtons();genStatus.textContent='Подготовка сигнала…';
+ try{
+  createEngine();await ac.resume();if(roomTest!==t||!isOpen()||document.hidden){if(roomTest===t)cancelRoomTest('Тест остановлен.');return}
+  const spec=t.spec=generatorSpec(...params,ac.sampleRate),now=ac.currentTime,start=now+.06,end=start+spec.duration;
+  t.gain=ac.createGain();t.gain.gain.value=0;t.genLeft=ac.createGain();t.genRight=ac.createGain();t.genMerge=ac.createChannelMerger(2);t.genLeft.gain.value=spec.left;t.genRight.gain.value=spec.right;t.gain.connect(t.genLeft);t.gain.connect(t.genRight);t.genLeft.connect(t.genMerge,0,0);t.genRight.connect(t.genMerge,0,1);t.genMerge.connect(ac.destination);
+  if(spec.type==='pink'){const n=Math.ceil(ac.sampleRate*spec.duration),buf=ac.createBuffer(1,n,ac.sampleRate);buf.getChannelData(0).set(generatorPink(n));t.genSource=ac.createBufferSource();t.genSource.buffer=buf}
+  else {t.genSource=ac.createOscillator();t.genSource.type='sine'}
+  const begin=ac.currentTime+.06,finish=begin+spec.duration;t.begin=begin;t.end=finish;
+  if(spec.type!=='pink'){t.genSource.frequency.setValueAtTime(spec.type==='sine'?spec.hz:20,begin);if(spec.type==='sweep')t.genSource.frequency.exponentialRampToValueAtTime(spec.max,finish)}
+  t.genSource.connect(t.gain);const p=t.gain.gain;p.setValueAtTime(0,begin);p.linearRampToValueAtTime(spec.gain,begin+.12);p.setValueAtTime(spec.gain,finish-.12);p.linearRampToValueAtTime(0,finish);
+  t.genSource.onended=()=>{if(roomTest===t)cancelRoomTest(t.stopping?'Тест остановлен.':'Тест завершён.')};
+  t.genSource.start(begin);t.genSource.stop(finish);genProgress.max=spec.duration;genProgress.value=0;
+  genStatus.textContent='Тест активен · '+spec.level+' dBFS пик на активный канал'+(spec.type==='sweep'?' · 20–'+Math.floor(spec.max)+' Гц':spec.type==='sine'?' · '+spec.hz+' Гц':' · приближённый розовый шум')+'.';
+  t.timer=setInterval(()=>{if(roomTest!==t)return;if(!isOpen()||document.hidden||ac.state!=='running'){cancelRoomTest('Тест остановлен.');return}genProgress.value=Math.max(0,Math.min(spec.duration,ac.currentTime-t.begin));if(ac.currentTime>t.end+.1)cancelRoomTest('Тест завершён.')},100);
+ }catch(e){if(roomTest===t){cancelRoomTest('Тест не запущен.');genStatus.textContent='Генератор недоступен: '+String(e.message||e)}else releaseRoom(t)}
+}
+
 function roomPersistLog(){try{localStorage.setItem(roomLogKey,JSON.stringify(roomLog));roomLogNotice='Сохранено на устройстве.'}catch(e){roomLogNotice='Хранилище недоступно: данные только в этой сессии.'}}
 function roomExportRecord(record){const rows=['frequency_hz,relative_db,signal_minus_noise_db,valid,mic_response_db,calibration_id'];for(let i=0;i<8;i++)rows.push([roomFreqs[i],record.ok[i]?record.relative[i].toFixed(2):'',record.snr[i].toFixed(2),record.ok[i]?1:0,Number.isFinite(record.calibrationGain?.[i])?record.calibrationGain[i].toFixed(3):'',/^[a-f0-9]{8}$/.test(record.calibrationId||'')?record.calibrationId:''].join(','));const blob=new Blob([rows.join('\n')+'\n'],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='SEYVEO-cabin-8band-'+new Date(record.time).toISOString().replace(/[:.]/g,'-')+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
 function roomBaseline(r){return roomLog.find(x=>x.car===r.car&&x.id!==r.id&&x.seat===r.seat&&!!r.mic&&x.mic===r.mic&&x.rate===r.rate&&x.processing===r.processing&&(x.calibrationId||'')===(r.calibrationId||''))}
@@ -1735,17 +1792,20 @@ function roomFailure(e){const name=e?.name||'',msg=e?.message||'';if(name==='Not
 function roomButtons(){
  $('roomStart').disabled=!!roomTest;$('roomStop').disabled=!roomTest;$('roomApply').disabled=!!roomTest||!roomResult||roomResult.car!==selectedCar||!roomResult.trim.some(v=>v<0);$('roomClear').disabled=!!roomTest||!roomResult;
  $('roomBadge').textContent=roomTest?'АНАЛИЗ':roomResult?'РЕЗУЛЬТАТ':'';$('roomBadge').hidden=!roomTest&&!roomResult;
- $('roomStart').hidden=!!roomTest;$('roomStart').textContent=roomResult?'Повторить измерение':'Начать измерение';$('roomStop').hidden=!roomTest;$('roomProgress').hidden=!roomTest;$('roomChart').hidden=!roomResult;$('roomApply').hidden=$('roomApply').disabled;$('roomClear').hidden=!roomResult;roomPanel.querySelector('.sv-room-results').hidden=!roomResult;roomPanel.classList.toggle('sv-room-measured',!!roomResult);renderRoomLog();syncCabinRta();if(roomTest?.kind==='rta')$('roomProgress').hidden=true;roomPanel.dispatchEvent(new Event('sv-room-state'));
+ $('roomStart').hidden=!!roomTest;$('roomStart').textContent=roomResult?'Повторить измерение':'Начать измерение';$('roomStop').hidden=!roomTest;$('roomProgress').hidden=!roomTest;$('roomChart').hidden=!roomResult;$('roomApply').hidden=$('roomApply').disabled;$('roomClear').hidden=!roomResult;roomPanel.querySelector('.sv-room-results').hidden=!roomResult;roomPanel.classList.toggle('sv-room-measured',!!roomResult);renderRoomLog();syncCabinRta();syncCabinGenerator();if(roomTest?.kind==='rta'||roomTest?.kind==='generator')$('roomProgress').hidden=true;roomPanel.dispatchEvent(new Event('sv-room-state'));
 }
 function releaseRoom(t){
  if(t.timer){clearInterval(t.timer);t.timer=0}
+ if(t.stopTimer){clearTimeout(t.stopTimer);t.stopTimer=0}
+ if(t.genSource){t.genSource.onended=null;try{t.genSource.stop()}catch(e){}try{t.genSource.disconnect()}catch(e){}}
+ for(const n of [t.genLeft,t.genRight,t.genMerge])try{n?.disconnect()}catch(e){}
  if(t.osc){try{t.osc.stop()}catch(e){}try{t.osc.disconnect()}catch(e){}}
  for(const node of [t.gain,t.input,t.analyser,t.sink])try{node?.disconnect()}catch(e){}
  if(t.stream)for(const track of t.stream.getTracks())track.stop();
 }
 function cancelRoomTest(msg){
  const t=roomTest;if(!t)return;
- roomTest=null;t.cancelled=true;releaseRoom(t);roomStatus(msg||'Измерение остановлено.');roomButtons();if(t.kind==='rta'){rtaStatus.textContent=(msg||'RTA остановлен.')+(rtaSnapshot?' Последний спектр на экране.':'');rtaStatus.classList.toggle('sv-rta-warning',!!rtaSnapshot?.clipped)}
+ roomTest=null;t.cancelled=true;releaseRoom(t);roomStatus(msg||'Измерение остановлено.');roomButtons();if(t.kind==='rta'){rtaStatus.textContent=(msg||'RTA остановлен.')+(rtaSnapshot?' Последний спектр на экране.':'');rtaStatus.classList.toggle('sv-rta-warning',!!rtaSnapshot?.clipped)}if(t.kind==='generator'){genStatus.textContent=msg||'Тест остановлен.';genProgress.value=0}
 }
 async function roomWait(t,ms){
  await new Promise(resolve=>setTimeout(resolve,ms));
@@ -1807,7 +1867,7 @@ $('roomStart').onclick=async()=>{
   renderRoomResult();roomStatus(trim.some(v=>v<0)?'Измерение завершено. Найдены выраженные полосы. Можно применить осторожную коррекцию.':'Измерение завершено. Выраженных пиков по этому тесту не найдено.');
  }catch(e){if(roomTest===t){cancelRoomTest();roomStatus(roomFailure(e)+' Настройки звука не изменены.',true)}else releaseRoom(t)}
 };
-$('roomStop').onclick=()=>cancelRoomTest();
+$('roomStop').onclick=()=>{if(roomTest?.kind==='generator')stopCabinGenerator();else cancelRoomTest()};
 $('roomClear').onclick=()=>{roomResult=null;$('roomProgress').value=0;renderRoomResult();roomStatus('Результат сброшен. EQ не изменён.')};
 $('roomApply').onclick=()=>{
  if(!roomResult||roomResult.car!==selectedCar||roomTest)return;
@@ -2792,7 +2852,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  };
  const sceneMeta={hifi:['Домашняя акустика','Стереосистема · условная схема, без измерения комнаты'],cinema:['Кинозал','Расширенное стерео · не Dolby Atmos и не независимые каналы'],headphones:['Сцена в наушниках','Стерео · условная визуализация, без измерения слуха и HRTF']};
  function setEnvironmentWorkspace(id,user){clearVoiceComparison();cancelTastePreview();clearSoundDiagnostic();
-  const before=workspaceEnvironment;if(before!==id){if(roomTest?.kind==='rta')cancelRoomTest('Режим изменён.');cancelVoiceMotion();resetAcousticContext();resetAcousticMotion();if(intelligenceActive)stopIntelligence(false);else if(liveAuto)stopLiveAuto(false);if(studioProfileReady&&!studioProfileRestoring)saveStudioProfile()}workspaceEnvironment=id;labMain.dataset.environment=id;
+  const before=workspaceEnvironment;if(before!==id){if(roomTest?.kind==='rta'||roomTest?.kind==='generator')cancelRoomTest('Режим изменён.');cancelVoiceMotion();resetAcousticContext();resetAcousticMotion();if(intelligenceActive)stopIntelligence(false);else if(liveAuto)stopLiveAuto(false);if(studioProfileReady&&!studioProfileRestoring)saveStudioProfile()}workspaceEnvironment=id;labMain.dataset.environment=id;
   environmentStage.hidden=!sceneMeta[id];labCar.hidden=garageVisualRebuild||id!=='car';
   if(sceneMeta[id]){sceneName.textContent=sceneMeta[id][0];sceneCaption.textContent=sceneMeta[id][1];scenePicture.innerHTML='<svg viewBox="0 0 360 194" role="img" aria-label="'+sceneMeta[id][0]+': условная схема"><defs><linearGradient id="svSceneGlass" x2="100%" y2="100%"><stop stop-color="#fff"/><stop offset="1" stop-color="#c5dce5"/></linearGradient><linearGradient id="svCabinet" x2="100%" y2="100%"><stop stop-color="#f8fafb"/><stop offset=".48" stop-color="#bac8d1"/><stop offset="1" stop-color="#8f9fac"/></linearGradient><linearGradient id="svSpeakerFace" x2="0%" y2="100%"><stop stop-color="#8395a2"/><stop offset="1" stop-color="#b0bec7"/></linearGradient><radialGradient id="svCone"><stop stop-color="#dce7ed"/><stop offset=".5" stop-color="#a7bac7"/><stop offset="1" stop-color="#637785"/></radialGradient><linearGradient id="svFloor" x2="0%" y2="100%"><stop stop-color="#fcfefe"/><stop offset="1" stop-color="#e7eef2"/></linearGradient><linearGradient id="svScreen" x2="100%" y2="100%"><stop stop-color="#e4f2f7"/><stop offset="1" stop-color="#9cb8c9"/></linearGradient><linearGradient id="svSeat" x2="0%" y2="100%"><stop stop-color="#f1f5f7"/><stop offset="1" stop-color="#b5c6d0"/></linearGradient><filter id="svSceneShadow" x="-30%" y="-30%" width="170%" height="180%"><feDropShadow dx="1" dy="4" stdDeviation="3" flood-color="#7b96a5" flood-opacity=".20"/></filter></defs>'+sceneArt[id]()+'<g class="sv-scene-waves" fill="none" stroke="#70b5c7" stroke-width="1.5" opacity=".18"><path data-wave="l" d="M90 90Q129 85 168 126"/><path data-wave="r" d="M270 90Q231 85 192 126"/></g></svg>'}
   // Car memory is car-specific; do not silently apply it in other environments.
@@ -3907,7 +3967,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  }
  roomPanel.addEventListener('sv-room-state',syncRoomSheet);syncRoomSheet();
  roomToggle.onclick=openRoomSheet;roomClose.onclick=()=>closeRoomSheet();roomLayer.addEventListener('click',e=>{if(e.target===roomLayer)closeRoomSheet()});
- roomLayer.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(!roomHelpBody.hidden){setRoomHelp(false);roomHelp.focus({preventScroll:true})}else closeRoomSheet();return}if(e.key==='Tab'){const buttons=Array.from(roomSheet.querySelectorAll('button:not([disabled]),select:not([disabled]),summary')).filter(b=>b.getClientRects().length);if(!buttons.length)return;const first=buttons[0],last=buttons[buttons.length-1],active=labRoot.activeElement;if(e.shiftKey&&active===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&active===last){e.preventDefault();first.focus()}}});
+ roomLayer.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(!roomHelpBody.hidden){setRoomHelp(false);roomHelp.focus({preventScroll:true})}else closeRoomSheet();return}if(e.key==='Tab'){const buttons=Array.from(roomSheet.querySelectorAll('button:not([disabled]),select:not([disabled]),input:not([disabled]):not([type=file]),summary')).filter(b=>b.getClientRects().length);if(!buttons.length)return;const first=buttons[0],last=buttons[buttons.length-1],active=labRoot.activeElement;if(e.shiftKey&&active===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&active===last){e.preventDefault();first.focus()}}});
  const roomStyle=document.createElement('style');roomStyle.textContent=`
  .sv-room-entry{display:flex;justify-content:center;margin:4px 0 10px}
  .sv-room-tile{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:110px;min-height:76px!important;padding:5px 4px!important;border-radius:20px!important;background:rgba(245,248,250,.84)!important;border:1px solid rgba(126,151,166,.18)!important;box-shadow:none!important;color:#4f778d!important;transform:none!important}
@@ -4005,6 +4065,9 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  .sv-rta-band:last-child>span{left:auto;right:0;transform:none}
  .sv-rta-info{font-size:11px;opacity:.85}
  .sv-rta-warning{color:#b16b2d!important;font-weight:600}
+ .sv-cabin-generator .sv-room-seat-row input{width:45%;min-height:36px;border:1px solid currentColor;border-radius:12px;padding:4px 8px;box-sizing:border-box;font:inherit;color:inherit;background:transparent;text-align:right;font-variant-numeric:tabular-nums}
+ .sv-cabin-generator progress{width:100%;height:5px;margin:9px 0;accent-color:#449b88}
+ .sv-cabin-generator [hidden]{display:none!important}
 
  .sv-lab-room-compact .sv-room-results{margin-top:10px;gap:6px}
  .sv-lab-room-compact .sv-room-results>button{font-size:13px;min-height:44px;border-radius:999px!important;padding:8px 12px!important}
