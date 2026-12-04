@@ -1844,7 +1844,7 @@ html[data-theme="light"]:not(.sv-music-player-open) #svSmartMusicSheet[data-musi
  </div>
  <input id="sayviMusicFiles" type="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac,.alac,.aiff,.lrc,.txt" multiple hidden aria-label="Выбрать музыку и тексты песен"/>
  <audio id="sayviMusicAudio" preload="metadata"></audio>
-<script src="assets/seyveo-mobile-audio.js?v=14-sound-scope"></script>
+<script src="assets/seyveo-mobile-audio.js?v=15-studio-rollback"></script>
  <div id="sayviMusicCollection" class="sv-music-collection" hidden role="region" aria-label="Музыкальная коллекция"></div>
  <section id="sayviMusicSourcesPanel" class="sv-music-providers" hidden role="region" aria-labelledby="svMusicSourcesTitle">
   <header class="sv-sources-head"><h2 id="svMusicSourcesTitle" class="sv-music-providers-title">Источники музыки</h2><button id="sayviMusicSourcesClose" type="button" class="sv-music-panel-close" aria-label="Закрыть источники музыки" title="Закрыть"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button></header>
@@ -10605,7 +10605,7 @@ function loadRuntime(){
  if(runtimePromise)return runtimePromise;
  runtimePromise=new Promise((resolve,reject)=>{
   const script=document.createElement('script');
-  script.src='assets/seyveo-soundlab-runtime.js?v=80-engineering-review';
+  script.src='assets/seyveo-soundlab-runtime.js?v=81-dsp-lifecycle';
   script.async=true;
   const fail=()=>{script.remove();reject(new Error('Sound Lab runtime unavailable'))};
   script.onload=()=>{if(typeof window.mountSoundLab==='function')resolve();else fail()};
