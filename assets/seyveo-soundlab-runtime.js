@@ -12516,6 +12516,31 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column :is(#bands input,#masterDials input,.sv-studio31-edit input,.sv-pro-comp-fields>label>input,input#spatialWidth,input#carPosX,input#carPosY,input#carHPF,input#carLPF,input#carBassGain,#svGarageAcousticHost .sv-acoustic-field>input,#carLab .sv-acoustic-field>input)[type=range]:not(.sv-studio31-fader input):not(.sv-peq-field>input)::-moz-range-thumb,
  :host([data-sv-lab-layout]) :is(input#svLabPlayerVolumeRange,#svGarageAcousticHost .sv-acoustic-field>input,#carLab .sv-acoustic-field>input,.sv-acoustic-quick-range input)[type=range]::-moz-range-thumb{width:18px!important;height:18px!important;border:1px solid #969da5!important;border-radius:50%!important;background:var(--sv-metal-runner-face)!important;box-shadow:inset 0 0 0 .7px rgba(255,255,255,.9),0 2px 3px rgba(20,37,49,.46),0 3px 5px rgba(32,43,53,.20)!important;box-sizing:border-box!important}
  }
+ /* V157: same V153/V156 machined slider material on all four switch families.
+    Preserve track/thumb sizes, checked translations, focus and disabled semantics. */
+ @layer svFlatSurfaces {
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-lab-acoustic-auto-switch>span,
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column section.eq .sv-lab-acoustic-auto-switch>span,
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-lab-acoustic-auto-switch>span,
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-pro-comp-header>.sv-pro-comp-switch,
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-peq-ai>.sv-director-switch,
+ :host([data-sv-lab-layout]) .sv-sayvi-memory-personal>.sv-memory-switch-track{background:linear-gradient(180deg,#979ca3 0%,#aeb4bb 20%,#c0c5cc 50%,#d2d7dd 78%,#f1f3f5 100%)!important;border-color:rgba(119,130,140,.38)!important;box-shadow:inset 0 1px 2px rgba(13,40,52,.29),inset 0 -1px 1px rgba(255,255,255,.76),0 1px 1px rgba(40,52,62,.09)!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-lab-acoustic-auto-switch[aria-checked=true]:not([data-suspended=true])>span,
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column section.eq .sv-lab-acoustic-auto-switch[aria-checked=true]:not([data-suspended=true])>span,
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-lab-acoustic-auto-switch[aria-checked=true]:not([data-suspended=true])>span,
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-pro-comp-header>.sv-pro-comp-switch[aria-checked=true],
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-peq-ai>.sv-director-switch[data-active=true],
+ :host([data-sv-lab-layout]) .sv-sayvi-memory-personal #intelligencePersonal:checked+.sv-memory-switch-track{background:linear-gradient(180deg,rgba(0,29,39,.63) 0%,rgba(0,44,55,.27) 22%,transparent 49%,rgba(38,255,255,.35) 78%,rgba(183,255,255,.87) 100%),linear-gradient(90deg,#00636d 0%,#008b99 18%,#00c7d2 55%,#00f4f6 100%)!important;border-color:rgba(0,109,122,.45)!important;box-shadow:inset 0 1px 2px rgba(0,45,57,.35),inset 0 -1px 1px rgba(188,255,255,.65),0 1px 1px rgba(40,52,62,.10)!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-lab-acoustic-auto-switch[data-suspended=true]>span,
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column section.eq .sv-lab-acoustic-auto-switch[data-suspended=true]>span,
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-lab-acoustic-auto-switch[data-suspended=true]>span{background:linear-gradient(180deg,#979ca3 0%,#aeb4bb 20%,#c0c5cc 50%,#d2d7dd 78%,#f1f3f5 100%)!important;border-color:rgba(119,130,140,.38)!important;box-shadow:inset 0 1px 2px rgba(13,40,52,.29),inset 0 -1px 1px rgba(255,255,255,.76),0 1px 1px rgba(40,52,62,.09)!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-lab-acoustic-auto-switch>span::after,
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column section.eq .sv-lab-acoustic-auto-switch>span::after,
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-lab-acoustic-auto-switch>span::after,
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-pro-comp-header>.sv-pro-comp-switch>span,
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-peq-ai>.sv-director-switch::after,
+ :host([data-sv-lab-layout]) .sv-sayvi-memory-personal>.sv-memory-switch-track::after{box-sizing:border-box!important;background:var(--sv-metal-runner-face)!important;border:1px solid #969da5!important;box-shadow:inset 0 0 0 .7px rgba(255,255,255,.9),0 1px 2px rgba(20,37,49,.35),0 2px 3px rgba(32,43,53,.16)!important;filter:none!important;}
+ }
  `;labRoot.append(signatureFinishStyle);
  const signatureGarageFinish=document.createElement('style');signatureGarageFinish.textContent=`
  .heading{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif!important;letter-spacing:0!important}
