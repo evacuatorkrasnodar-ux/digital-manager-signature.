@@ -9463,15 +9463,15 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  }
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-lab-matter-first .sv-lab-help-heading>:is(.sv-lab-matter-brand,.sv-lab-liquid-brand){
   flex:0 1 auto!important;min-width:0!important;align-items:flex-start!important;justify-content:center!important;
-  gap:4px!important;padding:0!important;margin:0 auto 0 0!important;white-space:nowrap!important;color:var(--ink)!important;
+  gap:0!important;padding:0!important;margin:0 auto 0 0!important;white-space:nowrap!important;color:var(--ink)!important;
  }
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-lab-matter-first .sv-lab-help-heading>:is(.sv-lab-matter-brand,.sv-lab-liquid-brand)>span:first-child{
-  display:block!important;font:500 18px/1.05 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
-  letter-spacing:.20em!important;padding:0!important;margin:0!important;color:var(--ink)!important;
+  display:block!important;font:400 21px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+  letter-spacing:.22em!important;padding:0!important;margin:0!important;color:#F2FAFC!important;
  }
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-lab-matter-first .sv-lab-help-heading>:is(.sv-lab-matter-brand,.sv-lab-liquid-brand)>span:last-child{
-  display:block!important;font:500 9px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
-  letter-spacing:.10em!important;padding:0!important;margin:0!important;color:#a9d8e6!important;
+  display:block!important;font:500 11px/1.15 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+  letter-spacing:.015em!important;padding:0!important;margin:4px 0 0 0!important;color:rgba(220,240,245,.92)!important;
  }
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-lab-matter-first .sv-lab-help-heading>.sv-lab-help-trigger{
   position:static!important;inset:auto!important;margin:0!important;align-self:center!important;flex:0 0 44px!important;
