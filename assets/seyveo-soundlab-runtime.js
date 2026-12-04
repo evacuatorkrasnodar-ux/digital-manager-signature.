@@ -12956,6 +12956,22 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column section.eq.sv-peq-companion .sv-lab-eq-head::before{content:none!important;display:none!important;background:none!important;filter:none!important;box-shadow:none!important}
  }
  
+ /* V199: compact spatial instrument; retain the approved glass segments and metal runner. */
+ @layer svApprovedGlass {
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-spatial .sv-spatial-visual text{fill:#435963!important;font-weight:550}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-spatial :is(#spatialField,#spatialFieldInner){stroke:#397f87!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-spatial :is(#spatialFieldOuter,#spatialFieldCore){stroke:#648d93!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-spatial #spatialCenter{stroke:#397f87!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-spatial :is(#spatialState,#spatialCompat){color:#52636d!important}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-spatial .sv-spatial-visual{height:clamp(92px,27vw,122px)!important;margin:0 auto 4px!important}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-spatial .sv-spatial-segments{margin:4px 0 8px!important}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-spatial .sv-lab-help-heading{min-height:44px!important;margin-block:0!important;align-items:center!important}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-spatial>.sv-lab-module-toggle{min-height:52px!important;padding-block:4px!important}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-spatial>.sv-lab-module-toggle .sv-lab-module-icon{background:transparent!important;color:#397f87!important}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-spatial .row.between:has(>label[for=spatialWidth]){margin-top:6px!important;align-items:baseline!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-spatial #spatialValue{font-variant-numeric:tabular-nums;font-weight:600!important;color:#253943!important}
+ }
+
  /* V198: one quiet brand signature at the end of the compact workspace. */
  @layer svApprovedGlass {
  :host([data-sv-lab-layout]) .sv-peq-note[hidden]{display:none!important}
