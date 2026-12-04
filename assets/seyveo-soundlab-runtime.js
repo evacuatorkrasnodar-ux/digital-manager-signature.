@@ -8446,23 +8446,23 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
 
  // V107 · a distinct luminous core and a soft halo, both limited to actual FFT height.
  if(bars.length){
- // V175: exact turquoise palette of the approved SEYVEO slider track,
+ // V175: restrained studio turquoise derived from the approved slider track,
  // with its cross-section rotated for vertical FFT light guides.
  x.save();
  const light=x.createLinearGradient(g.l,0,g.r,0);
- light.addColorStop(0,'#00636d');light.addColorStop(.18,'#008b99');light.addColorStop(.55,'#00c7d2');light.addColorStop(1,'#00f4f6');
+ light.addColorStop(0,'#286970');light.addColorStop(.18,'#34868c');light.addColorStop(.55,'#4fa6ab');light.addColorStop(1,'#72bfc0');
  // Restrained optical edge, batched without per-bar shadow filters.
- x.fillStyle='rgba(0,99,109,.13)';x.beginPath();
+ x.fillStyle='rgba(40,105,112,.10)';x.beginPath();
  for(const [xx,bh] of bars){const width=bw*.98;x.rect(xx-width/2,g.b-bh,width,bh)}x.fill();
  x.fillStyle=light;x.beginPath();
  for(const [xx,bh] of bars){const width=bw*.74;x.rect(xx-width/2,g.b-bh,width,bh)}x.fill();
- x.fillStyle='rgba(0,29,39,.63)';x.beginPath();
+ x.fillStyle='rgba(24,52,59,.43)';x.beginPath();
  for(const [xx,bh] of bars){x.rect(xx-bw*.37,g.b-bh,bw*.17,bh)}x.fill();
- x.fillStyle='rgba(0,44,55,.27)';x.beginPath();
+ x.fillStyle='rgba(33,69,75,.22)';x.beginPath();
  for(const [xx,bh] of bars){x.rect(xx-bw*.20,g.b-bh,bw*.13,bh)}x.fill();
- x.fillStyle='rgba(38,255,255,.35)';x.beginPath();
+ x.fillStyle='rgba(126,205,204,.24)';x.beginPath();
  for(const [xx,bh] of bars){x.rect(xx+bw*.12,g.b-bh,bw*.15,bh)}x.fill();
- x.fillStyle='rgba(183,255,255,.87)';x.beginPath();
+ x.fillStyle='rgba(197,235,233,.65)';x.beginPath();
  for(const [xx,bh] of bars){x.rect(xx+bw*.27,g.b-bh,bw*.10,bh)}x.fill();
  x.restore();
  }
@@ -8533,7 +8533,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   applySurface(stereoMeter,{'background':'transparent','box-shadow':'none','border-color':'transparent'});
   for(const row of meterRows){
    applySurface(row.querySelector('span'),{'background':'repeating-linear-gradient(90deg,rgba(100,105,110,.14) 0 3px,transparent 3px 4px)'});
-   applySurface(row.querySelector('i'),{'background-image':'linear-gradient(90deg,#00636d 0%,#008b99 18%,#00c7d2 55%,#00dce0 89.99%,#eac34c 90%,#eac34c 94.99%,#f4a13b 95%,#f4a13b 98.32%,#e34940 98.33%,#e34940 100%)'});
+   applySurface(row.querySelector('i'),{'background-image':'linear-gradient(90deg,#286970 0%,#34868c 18%,#4fa6ab 55%,#72bfc0 89.99%,#d6b14b 90%,#d6b14b 94.99%,#df963f 95%,#df963f 98.32%,#ce4c45 98.33%,#ce4c45 100%)'});
   }
  }
  function setMode(m,b){syncSpectrumSurface(m);if(pointer)finishPeqDrag(pointer.id);if(mode!==m){peqPeakState=null;signatureSpectrumState=null;signatureWaveRange=1;signatureWaveQuietSince=0;signatureStereoRange=1;signatureStereoQuietSince=0}mode=m;panel.dataset.svMeterMode=m;waterRows=[];tabs.querySelectorAll('[data-mode]').forEach(n=>n.setAttribute('aria-pressed',String(n===b)));$('modeNote').textContent=modeNotes[m];panel.classList.add('sv-peq-active');title.hidden=false;if(headerLabel){const copy=headerLabel.querySelector('.sv-console-title-copy');(copy||headerLabel).textContent='Анализ звука';}toolbar.hidden=false;sync();if(m==='parametric'||m==='analysis')paint(lastData);else paintScope(null)}
@@ -12048,7 +12048,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  
  /* Studio analyzer: neutral silver, champagne response, signal-level warning colors. */
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .facts>.sv-peq-stereo-meter i{
-  background:linear-gradient(90deg,#00636d 0%,#008b99 18%,#00c7d2 55%,#00dce0 89.99%,#eac34c 90%,#eac34c 94.99%,#f4a13b 95%,#f4a13b 98.32%,#e34940 98.33%,#e34940 100%)!important;
+  background:linear-gradient(90deg,#286970 0%,#34868c 18%,#4fa6ab 55%,#72bfc0 89.99%,#d6b14b 90%,#d6b14b 94.99%,#df963f 95%,#df963f 98.32%,#ce4c45 98.33%,#ce4c45 100%)!important;
   background-repeat:no-repeat!important;background-position:left center!important;box-shadow:none!important;
  }
  
