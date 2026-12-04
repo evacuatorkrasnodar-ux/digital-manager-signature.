@@ -8284,7 +8284,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const bandReset=document.createElement('button');bandReset.type='button';bandReset.title='Сброс выбранной полосы';bandReset.setAttribute('aria-label','Сброс выбранной полосы');bandReset.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 8 0 1 1 2 7M4 4v6h6"/></svg>';bandReset.onclick=()=>{if(locked()||voiceComparison||tastePreview)return;const {base,extra}=selection();if(base>=0){paramBands[base]=defaultParamBands()[base];values[base]=0}else studio31Manual[extra]=studio31Default()[extra];refresh();saveStudioProfile();paint(lastData)};bandReset.insertAdjacentHTML('beforeend','<span>Сброс</span>');typeRow.append(bandReset);
  // V171: consolidate reset/history actions in the existing contextual popover.
  const resetTrigger=bandReset.cloneNode(true);resetTrigger.title='Сброс и история настроек';resetTrigger.setAttribute('aria-label','Сброс и история настроек');resetTrigger.setAttribute('aria-controls',labHelp.id);resetTrigger.setAttribute('aria-expanded','false');
- bandReset.replaceWith(resetTrigger);bandReset.querySelector('span').textContent='Выбранная полоса';
+ bandReset.remove();resetTrigger.className='sv-peq-reset-trigger';resetTrigger.querySelector('svg').classList.add('sv-peq-tool-icon');resetTrigger.querySelector('svg').setAttribute('aria-hidden','true');toolbar.insertBefore(resetTrigger,ai);bandReset.querySelector('span').textContent='Выбранная полоса';
  reset.querySelector('span').textContent='Весь эквалайзер';studioReset.textContent='Весь звук';
  for(const [button,label] of [[studioUndo,'Отменить настройку'],[studioRedo,'Повторить настройку']]){const copy=document.createElement('span');copy.textContent=label;button.append(copy);}
  const resetMenu=document.createElement('div');resetMenu.className='sv-eq-reset-menu';resetMenu.hidden=true;resetMenu.setAttribute('role','group');resetMenu.setAttribute('aria-label','Действия с настройками');
@@ -12787,6 +12787,21 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  @media(prefers-reduced-motion:reduce){:host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-field>.sv-peq-dial.sv-peq-live-motor>.sv-peq-master-face>.needle{transition:none!important;}}
  }
 
+ /* V172: move the single reset entry into the director toolbar. */
+ @layer svApprovedGlass {
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 36px minmax(0,2fr)!important;gap:4px!important;align-items:center!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-reset-trigger{display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;width:32px!important;min-width:32px!important;max-width:32px!important;height:32px!important;min-height:32px!important;max-height:32px!important;padding:0!important;margin:0!important;justify-self:center!important;grid-column:auto!important;border-radius:50%!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-reset-trigger>span{display:none!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-reset-trigger>svg{width:18px!important;height:18px!important;flex:0 0 18px!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-reset-trigger::before,:host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-reset-trigger::after{content:none!important;display:none!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active .sv-peq-direct-filters{grid-template-columns:repeat(5,minmax(0,1fr))!important;}
+ @container sv-peq-panel (max-width:399px){
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ai{grid-column:1/-1!important;}
+ }
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar{grid-template-columns:minmax(0,2fr) minmax(0,1fr) 44px!important;gap:6px!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-reset-trigger{width:44px!important;min-width:44px!important;max-width:44px!important;height:44px!important;min-height:44px!important;max-height:44px!important;}
+ }
  /* V171: one existing reset entry point; no second toolbar. */
  @layer svApprovedGlass {
  :host([data-sv-lab-layout]) .sv-eq-reset-menu[hidden]{display:none!important;}
