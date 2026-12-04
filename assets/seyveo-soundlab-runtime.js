@@ -9417,6 +9417,12 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const collectionButtons=collectionCards.map(([id,label,subtitle,shape,environment])=>{
   const button=id==='studio'?referenceEntry.button:presetRow.querySelector('[data-profile="'+id+'"]')||document.createElement('button');
   button.type='button';button.classList.add('sv-collection-card');button.innerHTML=labPlayerIcon(shape)+'<strong>'+label+'</strong><small>'+subtitle+'</small>';button.setAttribute('aria-label',label+' · '+subtitle);button.setAttribute('aria-pressed','false');
+  // These are dedicated profile tiles, not the shared 44px capsule controls.
+  const tileStyle=(node,props)=>{for(const [key,value] of Object.entries(props))node.style.setProperty(key,value,'important')};
+  tileStyle(button,{'display':'grid','grid-template-rows':'28px 16px 13px','grid-template-columns':'minmax(0,1fr)','place-items':'center','align-content':'center','gap':'3px','height':'82px','min-height':'82px','max-height':'82px','padding':'5px 3px','border-radius':'15px','overflow':'hidden','box-sizing':'border-box','margin':'0','flex-direction':'column','font-size':'12px','line-height':'1.15','width':'100%','min-width':'0','background-image':'none'});
+  tileStyle(button.querySelector('svg'),{'display':'block','position':'static','width':'26px','height':'26px','max-height':'26px','margin':'0','color':'#a6e3ec','transform':'none'});
+  tileStyle(button.querySelector('strong'),{'display':'block','position':'static','visibility':'visible','opacity':'1','font-size':'12px','line-height':'16px','color':'var(--ink,#edf5fc)','-webkit-text-fill-color':'currentColor','font-weight':'550','margin':'0','max-width':'100%','overflow':'hidden','white-space':'nowrap','text-overflow':'ellipsis'});
+  tileStyle(button.querySelector('small'),{'display':'block','position':'static','visibility':'visible','opacity':'1','font-size':'10px','line-height':'13px','color':'var(--muted,#b4c6d0)','-webkit-text-fill-color':'currentColor','margin':'0','max-width':'100%','overflow':'hidden','white-space':'nowrap','text-overflow':'ellipsis'});
   if(id!=='studio')button.onclick=()=>{
    if(roomTest){$('profileStatus').textContent='Сначала завершите акустическое измерение.';return}
    cancelTastePreview();cancelVoiceMotion();if(intelligenceActive)stopIntelligence(false);else if(liveAuto)stopLiveAuto(false);
@@ -9433,7 +9439,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  collectionSync=()=>{
   const selected=collectionChoice&&collectionChoice.environment===workspaceEnvironment&&collectionChoice.eq.every((v,i)=>Math.abs(v-values[i])<.01)&&collectionChoice.parametric===JSON.stringify(paramBands)&&collectionChoice.scene===spatialMode&&Math.abs(collectionChoice.width-spatialWidth)<.001&&!intelligenceActive&&!bypass?collectionChoice.id:null;
   if(!selected)collectionChoice=null;
-  for(const item of collectionButtons){const active=String(selected===item.id||(!selected&&item.id==='studio'&&workspaceEnvironment==='studio'));if(item.button.getAttribute('aria-pressed')!==active)item.button.setAttribute('aria-pressed',active);item.button.disabled=!!roomTest}
+  for(const item of collectionButtons){const active=String(selected===item.id||(!selected&&item.id==='studio'&&workspaceEnvironment==='studio'));if(item.button.getAttribute('aria-pressed')!==active)item.button.setAttribute('aria-pressed',active);
+   if(item.button.dataset.collectionPaint!==active){item.button.dataset.collectionPaint=active;const on=active==='true';item.button.style.setProperty('background',on?'linear-gradient(155deg,rgba(65,169,184,.24),rgba(36,96,109,.12))':'linear-gradient(155deg,rgba(169,201,220,.065),rgba(17,30,40,.12))','important');item.button.style.setProperty('border',on?'1px solid #77dce5':'1px solid rgba(183,218,232,.16)','important');item.button.style.setProperty('box-shadow',on?'inset 0 0 12px rgba(89,200,215,.15)':'none','important')}item.button.disabled=!!roomTest}
  };
  const myProfilesTitle=document.createElement('strong');myProfilesTitle.className='sv-collection-subtitle';myProfilesTitle.textContent='Мои профили';presetRow.after(myProfilesTitle);
  const carCollectionIcon=document.createElement('span');carCollectionIcon.className='sv-collection-car-icon';carCollectionIcon.innerHTML=labPlayerIcon(collectionCards[4][3]);carProfileHeader.prepend(carCollectionIcon);
@@ -10201,6 +10208,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host #svLabSettings-profiles .sv-collection-card>small{font-size:10px!important;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  :host #svLabSettings-profiles .sv-profile-presets>button.sv-collection-card[aria-pressed=true]{border-color:#77dce5!important;background:linear-gradient(160deg,rgba(69,169,184,.19),rgba(36,96,109,.15))!important;box-shadow:inset 0 0 12px rgba(89,200,215,.12)!important}
  :host #svLabSettings-profiles .sv-profile-presets>button.sv-collection-card:active:not(:disabled){transform:scale(.97)}
+ :host #svLabSettings-profiles .sv-collection-card::before,:host #svLabSettings-profiles .sv-collection-card::after{content:none!important;display:none!important}
  :host #svLabSettings-profiles .sv-collection-subtitle{display:block;color:var(--ink);font-size:12px;font-weight:550;padding:6px 0 2px;border-top:1px solid var(--edge)}
  :host #svLabSettings-profiles .sv-collection-action-icon{display:inline-flex;vertical-align:middle;margin-right:5px}
  :host #svLabSettings-profiles .sv-collection-action-icon>svg{width:15px;height:15px}
