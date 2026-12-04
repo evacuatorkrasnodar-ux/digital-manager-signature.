@@ -609,7 +609,7 @@ try {
  const lowerSilver=silver.clone();lowerSilver.color.setHex(0xeff1ee);
  const jade=new T.MeshPhysicalMaterial({color:0x285652,metalness:0,roughness:.43,ior:1.38,specularIntensity:.47,clearcoat:0,sheen:.11,sheenColor:new T.Color(0x72a59b),sheenRoughness:.74,envMapIntensity:.73,side:T.FrontSide});
  // R150: velvet-satin frosted interior glass; retain mint tint and transmitted light.
- const glass=new T.MeshPhysicalMaterial({color:0xb0d5ce,metalness:0,roughness:.46,transmission:.48,thickness:.30,ior:1.42,attenuationColor:new T.Color(0xd0eee9),attenuationDistance:1.15,specularIntensity:.44,clearcoat:0,envMapIntensity:.76,emissive:0x345e58,emissiveIntensity:.052});
+ const glass=new T.MeshPhysicalMaterial({color:0xb0d5ce,metalness:0,roughness:.46,transmission:.53,thickness:.30,ior:1.42,attenuationColor:new T.Color(0xd0eee9),attenuationDistance:1.15,specularIntensity:.44,clearcoat:0,envMapIntensity:.76,emissive:0x345e58,emissiveIntensity:.052});
  const glassGeometry=new T.SphereGeometry(1,mobile?96:160,mobile?64:96);
  const gp=glassGeometry.attributes.position;
  for(let i=0;i<gp.count;i++){
@@ -747,7 +747,7 @@ try {
   `);
   // A satin optical face with slightly softer reflection at the recessed wall.
   shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',
-   '#include <roughnessmap_fragment>\nroughnessFactor=mix(0.39,0.52,clamp(svContactV,0.0,1.0));');
+   '#include <roughnessmap_fragment>\nroughnessFactor=mix(0.36,0.52,clamp(svContactV,0.0,1.0));');
   // Subtle contact occlusion of the final light, including transmission.
   // Neutral multiplier retains the original mint pigment.
   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
@@ -853,7 +853,7 @@ try {
    // Internal optical transmission must not expose the CSS page behind the sphere.
    gl_FragColor.a=1.0;`);
  };
- glass.customProgramCacheKey=()=> 'signature-r162-visible-inner-light-v344';
+ glass.customProgramCacheKey=()=> 'signature-r162-optical-polish-v346';
  // Cosmic Velvet: independent broad pearl lobes, soft jade pigment.
  // Object-space diffuse shading follows the curved moving material.
  // No metallic reflection, noise texture, external halo or new geometry.
@@ -913,7 +913,7 @@ try {
    // A subdued diffuse pearl lift on the existing bevel. The light is
    // directional and fades continuously into the velvet face and tips.
    // Preserve roughness, metalness and the separate glass contact shadow.
-   const lipTint=jadeMatter?'vec3(.070,.101,.095)':'vec3(.115,.126,.132)';
+   const lipTint=jadeMatter?'vec3(.070,.101,.095)':'vec3(.133,.145,.151)';
    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
     'float svLipSoft=pow(clamp(svEdgeV,0.0,1.0),2.05)*(0.20+0.80*pow(max(dot(normalize(svVelvetPos),normalize(vec3(-.25,.25,.94))),0.0),2.0));\n'+
     'outgoingLight+='+lipTint+'*svLipSoft;\n'+
