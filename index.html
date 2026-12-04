@@ -10852,4 +10852,29 @@ html:root[data-theme][data-theme] body #homePage:has(#svHomeInlineMusic:not([hid
 }
 @media(prefers-reduced-motion:reduce){html:root[data-theme][data-theme].sv-home-empty-sphere body #homePage #stage > .message{transition:none!important}}
 </style>
+
+<style id="svMiniPlayerProHeightV197">
+/* Match Sound Lab's 48px capsule and 36px artwork, without moving the dock or changing playback. */
+html:root[data-theme="light"][data-theme] body #sayviMusicMini:not([hidden]),
+html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #svMusicHomeMiniSlot > #sayviMusicMini.sv-music-mini-inline:not([hidden]){
+ height:48px!important;min-height:48px!important;max-height:48px!important;
+ box-sizing:border-box!important;
+}
+html:root[data-theme="light"][data-theme] body #sayviMusicMini .sv-music-mini-open,
+html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicMini .sv-music-mini-open{
+ height:44px!important;min-height:44px!important;max-height:44px!important;
+}
+html:root[data-theme="light"][data-theme] body #sayviMusicMini .sv-music-mini-symbol,
+html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicMini .sv-music-mini-symbol{
+ flex:0 0 36px!important;width:36px!important;min-width:36px!important;height:36px!important;max-height:36px!important;
+}
+html:root[data-theme="light"][data-theme] body #sayviMusicMini .sv-music-mini-meta,
+html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicMini .sv-music-mini-meta{gap:1px!important}
+html:root[data-theme="light"][data-theme] body #sayviMusicMini .sv-music-mini-title,
+html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicMini .sv-music-mini-title{font-size:13px!important;line-height:1.15!important}
+html:root[data-theme="light"][data-theme] body #sayviMusicMini .sv-music-mini-artist,
+html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicMini .sv-music-mini-artist{font-size:11px!important;line-height:1.15!important}
+html:root[data-theme="light"][data-theme] body #sayviMusicMini .sv-music-mini-progress,
+html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #svMusicHomeMiniSlot > #sayviMusicMini.sv-music-mini-inline .sv-music-mini-progress{height:1px!important;bottom:2px!important}
+</style>
 </body></html>
