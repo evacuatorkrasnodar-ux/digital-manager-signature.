@@ -50,8 +50,10 @@ function init(){
  function updateTime(){
   if(panel.hidden)return;
   const total=Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:0,now=Math.max(0,audio.currentTime||0),ratio=total?Math.min(1,now/total):0;
-  seek.disabled=!total;seek.value=String(Math.round(ratio*1000));seek.style.setProperty('--sv-home-music-progress',(ratio*100).toFixed(2)+'%');
-  times.firstElementChild.textContent=fmt(now);times.lastElementChild.textContent=total?'−'+fmt(total-now):'—';
+  const value=String(Math.round(ratio*1000)),progress=(ratio*100).toFixed(2)+'%',left=fmt(now),right=total?'−'+fmt(total-now):'—';
+  if(seek.disabled!==!total)seek.disabled=!total;if(seek.value!==value)seek.value=value;
+  if(seek.style.getPropertyValue('--sv-home-music-progress')!==progress)seek.style.setProperty('--sv-home-music-progress',progress);
+  if(times.firstElementChild.textContent!==left)times.firstElementChild.textContent=left;if(times.lastElementChild.textContent!==right)times.lastElementChild.textContent=right;
  }
  const modes=[['shuffle','sayviMusicShuffle'],['repeat','sayviMusicRepeat']];
  function syncModes(){
@@ -66,7 +68,7 @@ function init(){
  function layout(){
   frame=0;const route=onHome();root.classList.toggle('sv-home-inline-music-route',route);
   const target=$('svSayviHomeWeather');
-  if(weather!==target){replaceWeather(false);weather=target;if(weather&&observer)observer.observe(weather)}
+  if(weather!==target){replaceWeather(false);if(weather&&observer)observer.unobserve(weather);weather=target;if(weather&&observer)observer.observe(weather)}
   const session=!!window.SEYVEO_MUSIC?.state?.().homeSession;
   const playing=session&&!audio.paused&&!audio.ended;
   // Ambient music deliberately hides the weather and replaces the empty-sphere
@@ -117,7 +119,7 @@ function init(){
   back.style.top=Math.round(row.top+row.height/2-parent.top-22)+'px';
   back.style.left=Math.round(Math.min(stageRect.right-44,Math.max(stageRect.left,row.right+2))-parent.left)+'px';
  }
- function schedule(){if(!frame)frame=requestAnimationFrame(layout)}
+ function schedule(){if(!document.hidden&&!frame)frame=requestAnimationFrame(layout)}
  panel.querySelector('.sv-home-music-meta').addEventListener('click',()=>{if(window.SEYVEO_MUSIC_DOCK?.openPlayer)window.SEYVEO_MUSIC_DOCK.openPlayer();else window.SEYVEO_MUSIC?.open?.()});
  back.addEventListener('click',()=>{if(window.SEYVEO_MUSIC_DOCK?.openPlayer)window.SEYVEO_MUSIC_DOCK.openPlayer();else window.SEYVEO_MUSIC?.open?.()});
  panel.querySelector('[data-home-music="previous"]').addEventListener('click',()=>$('sayviMusicPrevious')?.click());
@@ -134,7 +136,10 @@ function init(){
  document.addEventListener('seyveo:music-state',schedule);
  for(const name of ['hashchange','seyveo:route-changed','seyveo:home-weather-position','seyveo:home-shortcuts-layout','seyveo:home-sayvi-arrived','resize'])window.addEventListener(name,schedule,{passive:true});
  window.visualViewport?.addEventListener('resize',schedule,{passive:true});
- new MutationObserver(schedule).observe(root,{attributes:true,attributeFilter:['class']});
+ const routeClasses=['sv-home-empty-sphere','sv-music-ambient','sv-home-empty-arriving','sv-home-empty-route-exit','sv-home-weather-preview'];
+ const routeState=()=>routeClasses.map(name=>root.classList.contains(name)?'1':'0').join('');let routeClassState=routeState();
+ new MutationObserver(()=>{const state=routeState();if(state!==routeClassState){routeClassState=state;schedule()}}).observe(root,{attributes:true,attributeFilter:['class']});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0}else schedule()});
  new MutationObserver(schedule).observe(home,{attributes:true,attributeFilter:['hidden']});
  if(typeof ResizeObserver==='function'){observer=new ResizeObserver(schedule);for(const node of [stage,$('orb'),$('svHomeFavorites')])if(node)observer.observe(node)}
  schedule();
