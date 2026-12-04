@@ -10811,12 +10811,13 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column section.eq.sv-peq-companion .sv-lab-eq-head::before{filter:grayscale(.85)!important}
  
  /* Signature brushed silver: visual materials only; retain all geometry and signal warnings. */
- :host #bands#bands .knob .sv-dial-arc{background:conic-gradient(from var(--arc-start,0deg),#a4bfc2 0deg var(--arc-span,0deg),transparent var(--arc-span,0deg) 360deg)!important;filter:none!important}
+ :host #bands#bands .knob .sv-dial-arc{background:conic-gradient(from var(--arc-start,0deg),#42c9ca 0deg,#86f5eb var(--arc-span,0deg),transparent var(--arc-span,0deg) 360deg)!important;filter:none!important}
  :host #bands#bands .knob .needle::before{background:#f3f5f4!important;box-shadow:0 0 2px #e7eeee88!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #masterDials .knob::before{border-color:rgba(222,239,245,.72)!important;box-shadow:0 2px 4px #0008!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #masterDials .knob::after{border-color:rgba(25,36,51,.55)!important;box-shadow:inset 0 1px 1px #e6f4ff44,inset 0 -2px 3px #0004!important}
  :host .sv-original-dial-metal::after,:host .sv-comp-mini-dial::after{border-color:rgba(25,36,51,.55)!important;box-shadow:inset 0 1px 1px #e6f4ff44,inset 0 -2px 3px #0004!important}
- :host .sv-peq-active .sv-peq-light-ring .sv-peq-ring-core,:host .sv-peq-active .sv-peq-light-ring .sv-peq-ring-filament{stroke:#a4bfc2!important;filter:none!important}
+ :host .sv-peq-active .sv-peq-light-ring .sv-peq-ring-core{stroke:#49d4d1!important;filter:none!important}
+ :host .sv-peq-active .sv-peq-light-ring .sv-peq-ring-filament{stroke:#b4fff3!important;filter:none!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column :is(#bands,#masterDials) :is(.dial,.band)>output,
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-pro-comp-fields>label>output{color:#e1e9e9!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-studio-processing .sv-director-metrics .sv-director-gauge{color:#a4bfc2!important}
@@ -10865,6 +10866,17 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-lab-acoustic-auto-switch>span::after,
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column section.eq .sv-lab-acoustic-auto-switch>span::after,
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-peq-ai>.sv-director-switch::after{background:var(--sv-metal-runner-face)!important;box-shadow:var(--sv-metal-runner-shadow)!important}
+ 
+ /* Signature optical accent: only the value arc and interaction marker light up.
+    No extra animation loops, DSP changes or layout changes. */
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #masterDials .knob .sv-dial-arc{background:conic-gradient(from var(--arc-start,0deg),#42c9ca 0deg,#86f5eb var(--arc-span,0deg),transparent var(--arc-span,0deg) 360deg)!important}
+ :host #bands#bands .knob:active .sv-dial-arc,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #masterDials .knob:active .sv-dial-arc{filter:drop-shadow(0 0 2px #56e1d8)!important}
+ :host #bands#bands .knob:active .needle::before,
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #masterDials .knob:active .needle::before{background:#d6fff8!important;box-shadow:0 0 4px #52e4d8!important}
+ :host .sv-peq-active .sv-peq-dial:active .sv-peq-light-ring .sv-peq-ring-core{stroke:#87fff0!important;filter:drop-shadow(0 0 1.5px #4bd7d1)!important}
+ :host .sv-comp-mini-dial>i::after{content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;transform:rotate(calc(-1 * var(--sv-comp-angle,-135deg)));background:conic-gradient(from -135deg,#42c9ca 0deg,#86f5eb calc(var(--sv-comp-angle,-135deg) + 135deg),transparent calc(var(--sv-comp-angle,-135deg) + 135deg) 360deg);-webkit-mask-image:radial-gradient(circle closest-side,transparent 0 80%,#000 81% 86%,transparent 87%);mask-image:radial-gradient(circle closest-side,transparent 0 80%,#000 81% 86%,transparent 87%)}
+ :host .sv-comp-mini-dial:active>i::before{background:#d6fff8;box-shadow:0 0 4px #52e4d8}
  `;labRoot.append(signatureFinishStyle);
  const signatureGarageFinish=document.createElement('style');signatureGarageFinish.textContent=`
  .heading{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif!important;letter-spacing:0!important}
