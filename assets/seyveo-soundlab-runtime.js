@@ -6777,13 +6777,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    let roomX=Math.max(.35,Math.min(.84,(stage.clientWidth-16)/w));
    let roomY=.88;
    if(mode==='live'){
-    // Keep side gutters for callouts and use the actual free vertical space above the controls.
-    const vr=v.getBoundingClientRect(),sr=stage.getBoundingClientRect(),cr=controls.getBoundingClientRect();
-    const cy=vr.top+vr.height/2,freeTop=sr.top+32,freeBottom=cr.top-10;
-    const available=2*Math.min(cy-freeTop,freeBottom-cy)/Math.max(1,vr.height);
+    // Reserve lateral room for the speaker callouts.
     const gutter=clamp(w*.24,64,160);
     roomX=Math.min(.84,Math.max(.32,(w-2*gutter)/w));
-    roomY=Math.max(.20,Math.min(.86,available));
    }
    // Enlarge the projected car in both modes, without resizing the scene or changing motion.
    // Preserve the label gutters on narrow LIVE screens and keep clear of the controls.
@@ -6792,6 +6788,17 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    const virtualTop=centerY-baseH/2,virtualBottom=centerY+baseH/2;
    const safeY=2*Math.min(centerY-virtualTop-5,Math.min(virtualBottom-5,controlsRect.top-8)-centerY)/baseH;
    roomY=Math.max(.20,Math.min(.96,safeY));
+   if(mode==='live'){
+    // The motto is visually offset from normal flow. Use its actual bottom edge,
+    // not the stage's layout origin. Keep the vehicle and its speaker overlay clear.
+    const captionRect=matterSignature.getBoundingClientRect();
+    const gap=clamp(baseH*.045,12,22);
+    const freeTop=Math.max(virtualTop+5,captionRect.bottom+gap);
+    const freeBottom=Math.min(virtualBottom-5,controlsRect.top-gap);
+    const freeHalf=Math.min(centerY-freeTop,freeBottom-centerY);
+    const liveSafeY=2*Math.max(1,freeHalf)/baseH*.84;
+    roomY=Math.max(.08,Math.min(roomY,.86,liveSafeY));
+   }
    const widthCap=mode==='live'?Math.max(.32,(w-2*clamp(w*.22,58,150))/w):Math.max(.35,(stage.clientWidth-12)/w);
    roomX=Math.max(roomX,Math.min(mode==='live'?.90:.94,roomX*1.12,widthCap));
    // The existing camera target and FOV are already correct during a mode switch.
@@ -9341,7 +9348,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  }
 }
 `;labRoot.append(singleRowDockStyle);
- const showroomPolishStyle=document.createElement('style');showroomPolishStyle.id='svShowroomPolishV22';showroomPolishStyle.textContent=`
+ const showroomPolishStyle=document.createElement('style');showroomPolishStyle.id='svShowroomPolishV23';showroomPolishStyle.textContent=`
 /* Refine only the combined car card. Preserve the global atmosphere, all controls and rendering assets. */
 :host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car] .sv-lab-column-assistant.sv-unified-showroom>.sv-signature-glass-panel.sv-lab-matter-first{
  display:flex!important;flex-direction:column!important;justify-content:flex-start!important;gap:0!important;
