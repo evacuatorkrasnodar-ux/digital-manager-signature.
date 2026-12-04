@@ -2830,7 +2830,7 @@ syncSpatial();
 // Resonance Control: opt-in persistent tonal peak attenuation on the digital source.
 // This is not a measurement of the physical cabin; acoustic screening remains separate.
 const resonancePanel=document.createElement('section');resonancePanel.style.cssText='margin:14px 0;padding:16px;border:1px solid #dce5ed;border-radius:20px;background:#fff';
-resonancePanel.innerHTML='<div class="row between"><span class="eyebrow">SEYVEO</span><span id="resonanceBadge" class="eyebrow" hidden></span></div><h3 style="margin:10px 0;font-size:17px">Чистота звучания</h3><p id="resonanceState" class="muted" role="status"></p><div id="resonanceRows" class="sv-resonance-meters"></div><div class="sv-resonance-scale" aria-hidden="true"><span>0</span><span>−1</span><span>−2</span><span>−3 дБ</span></div><details class="muted"><summary>Как это работает</summary><p>Сэйви · Звукорежиссёр ищет устойчивые выраженные пики в цифровом сигнале. Индикаторы показывают заданное ослабление каждого из трёх узкополосных фильтров с учётом общей коррекции EQ. В режиме звукорежиссёра предел составляет 1,5 дБ на фильтр; шкала до 3 дБ показывает общий диапазон резонансной обработки. При выключении звукорежиссёра коррекция отключается. Музыкальные ноты тоже могут создавать такие пики; это не подтверждение резонанса салона. Для оценки акустики используйте отдельное измерение микрофоном. A/B отключает обработку.</p></details>';
+resonancePanel.innerHTML='<div class="row between"><span class="eyebrow">SEYVEO</span><span id="resonanceBadge" class="eyebrow" hidden></span></div><h3 style="margin:10px 0;font-size:17px">Подавление резонансов</h3><p id="resonanceState" class="muted" role="status"></p><div id="resonanceRows" class="sv-resonance-meters"></div><div class="sv-resonance-scale" aria-hidden="true"><span>0</span><span>−1</span><span>−2</span><span>−3 дБ</span></div><details class="muted"><summary>Как это работает</summary><p>Сэйви · Звукорежиссёр ищет устойчивые выраженные пики в цифровом сигнале. Индикаторы показывают заданное ослабление каждого из трёх узкополосных фильтров с учётом общей коррекции EQ. В режиме звукорежиссёра предел составляет 1,5 дБ на фильтр; шкала до 3 дБ показывает общий диапазон резонансной обработки. При выключении звукорежиссёра коррекция отключается. Музыкальные ноты тоже могут создавать такие пики; это не подтверждение резонанса салона. Для оценки акустики используйте отдельное измерение микрофоном. A/B отключает обработку.</p></details>';
 spatialPanel.after(resonancePanel);
 const resonanceLabels=[['Гул','90–350 Гц'],['Окраска','350–1800 Гц'],['Резкость','1,8–8 кГц']];
 const resonanceRows=resonanceLabels.map(([label,band],i)=>{
@@ -2854,7 +2854,11 @@ function syncResonance(){
  const badge=!on?'':!playing?'ПАУЗА':active?'СЭЙВИ':'АНАЛИЗ';
  const status=bypass?'A/B · исходный звук':!on?'Автокоррекция выключена':roomTest?'Сэйви · анализ приостановлен на время измерения':!playing?'Сэйви · ожидает музыку':active?'Сэйви · мягко ослабляет устойчивые пики':'Сэйви · анализирует частоты';
  if($('resonanceBadge').textContent!==badge)$('resonanceBadge').textContent=badge;$('resonanceBadge').hidden=!badge;
- if($('resonanceState').textContent!==status){$('resonanceState').textContent=status;$('resonanceState').title=status;}
+ const stateNode=$('resonanceState'),stateKey=bypass?'bypass':!on?'off':roomTest?'paused':!playing?'waiting':active?'active':'analysis';
+ const shortStatus={bypass:'A/B',off:'Выкл.',paused:'Пауза',waiting:'Ожидание',active:'Активно',analysis:'Анализ'}[stateKey];
+ if(stateNode.textContent!==shortStatus)stateNode.textContent=shortStatus;
+ if(stateNode.title!==status){stateNode.title=status;stateNode.setAttribute('aria-label',status);}
+ studioSetAttr(stateNode,'data-state',stateKey);
  resonanceTracks.forEach((t,i)=>{
   const row=resonanceRows[i],cut=applied[i],shown=cut.toFixed(1),value=(shown==='0.0'?'':'−')+shown.replace('.',',')+' дБ';
   const detail=cut>.08?'Фильтр · '+Math.round(Math.min(t.hz,ac?ac.sampleRate*.45:t.hz))+' Гц':playing?(t.count>0?'Проверка устойчивости':'Нет устойчивых пиков'):'Нет данных';
@@ -3076,7 +3080,7 @@ syncSoundMemory();
 const intelligencePanel=document.createElement('section');intelligencePanel.style.cssText='margin:12px 0;padding:16px;border:1px solid #d6e3ed;border-radius:22px;background:linear-gradient(145deg,#fff,#f3f8fc);min-width:0';
 intelligencePanel.innerHTML='<div class="row between"><span class="eyebrow">SEYVEO / SOUND LAB</span><span id="intelligenceBadge" class="eyebrow" hidden></span></div><h3 style="margin:10px 0;font-size:19px">Умный звук</h3><p class="muted" id="intelligenceState" role="status">Сэйви настроит музыку под вас.</p><div class="row"><button id="intelligenceToggle" class="primary" aria-pressed="false">Включить Сэйви</button><button id="intelligenceAccept" disabled>Зафиксировать звук</button></div><label style="display:flex;align-items:center;gap:8px;margin:12px 0;font-size:13px"><input id="intelligencePersonal" type="checkbox" style="width:18px;height:18px;accent-color:#5786b2"> Использовать мой характер звука</label><div id="intelligenceModules" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0"></div><p id="intelligenceDetail" class="muted"></p><details class="muted"><summary>Управление и защита</summary><p>Автонастройка работает с локальным треком в Sound Lab Signature. Она объединяет адаптивный EQ, узкие фильтры и стереосцену, сохраняя ручной уровень громкости. Микрофон не включается сам. A/B временно отключает обработку. При выключении восстанавливаются прежние настройки. «Зафиксировать звук» фиксирует EQ и текущую ширину сцены, останавливая динамические фильтры.</p></details>';
 livePanel.before(intelligencePanel);
-const intelligenceModules=['Адаптивный EQ','Стереосцена','Чистота звука'].map(label=>{const el=document.createElement('div');el.style.cssText='padding:9px 5px;border:1px solid #dce5ed;border-radius:13px;background:#ffffffb8;text-align:center;min-width:0';const name=document.createElement('span');name.style.cssText='display:block;font-size:11px;line-height:1.3;color:#52677b';name.textContent=label;const out=document.createElement('output');out.style.cssText='display:block;font-size:12px;margin-top:5px;font-variant-numeric:tabular-nums;color:#416e94';out.textContent='—';el.append(name,out);$('intelligenceModules').append(el);return out});
+const intelligenceModules=['Адаптивный EQ','Стереосцена','Подавление резонансов'].map(label=>{const el=document.createElement('div');el.style.cssText='padding:9px 5px;border:1px solid #dce5ed;border-radius:13px;background:#ffffffb8;text-align:center;min-width:0';const name=document.createElement('span');name.style.cssText='display:block;font-size:11px;line-height:1.3;color:#52677b';name.textContent=label;const out=document.createElement('output');out.style.cssText='display:block;font-size:12px;margin-top:5px;font-variant-numeric:tabular-nums;color:#416e94';out.textContent='—';el.append(name,out);$('intelligenceModules').append(el);return out});
 function intelligenceNarrowLimit(i){
  if(!intelligenceActive||!liveBase)return 3;
  const groups=[[1,2,3,4],[4,5,6],[6,7,8,9]],broad=Math.max(0,...groups[i].map(k=>liveBase[k]-values[k]));
@@ -3336,7 +3340,7 @@ const responsiveStyle=document.createElement('style');responsiveStyle.textConten
 const moduleSpecs=[
  [livePanel,'Живая настройка','<path d="M3 12h3l3-7 5 14 3-7h4"/>',()=>liveAuto?(bypass?'Пауза A/B':'Активна'):'Готова'],
  [spatialPanel,'Звуковая сцена','<ellipse cx="12" cy="12" rx="10" ry="5"/><circle cx="12" cy="12" r="2"/>',()=>bypass?'Исходный звук':Math.round(spatialEffective*100)+'%'],
- [resonancePanel,'Чистота звука','<path d="M4 17V8m4 9v-4m4 4V4m4 13V9m4 8v-6"/>',()=>resonanceEnabled&&!bypass?'Активна':'Выключена'],
+ [resonancePanel,'Подавление резонансов','<path d="M4 17V8m4 9v-4m4 4V4m4 13V9m4 8v-6"/>',()=>resonanceEnabled&&!bypass?'Активна':'Выключена'],
  [roomPanel,'Акустика салона','<path d="M4 13l2-5h12l2 5v5h-3v-2H7v2H4zM7 13h2m6 0h2"/>',()=>roomTest?'Измерение…':roomResult?'Результат готов':'Не измерена']
 ];
 const mobileModuleRows=moduleSpecs.map(([panel,name,shape,status],i)=>{
@@ -4797,9 +4801,9 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  }
  replaceModuleHelp(livePanel,Array.from(livePanel.querySelectorAll('p.muted')).find(p=>p.textContent.startsWith('Автонастройка только')),'Живая настройка','Настраивайте звук только на стоянке.');
  replaceModuleHelp(spatialPanel,spatialPanel.querySelector('details.muted'),'Звуковая сцена');
- replaceModuleHelp(resonancePanel,resonancePanel.querySelector('details.muted'),'Чистота звука','',body=>{
+ replaceModuleHelp(resonancePanel,resonancePanel.querySelector('details.muted'),'Подавление резонансов','',body=>{
   const readings=resonanceRows.map((row,i)=>resonanceLabels[i][0]+' · '+resonanceLabels[i][1]+': '+row.out.textContent+' · '+row.detail.textContent);
-  return [$('resonanceState').textContent,readings.join('\n'),...directorDiagnostics(),body].join('\n\n');
+  return [$('resonanceState').title||$('resonanceState').textContent,readings.join('\n'),...directorDiagnostics(),body].join('\n\n');
  });
  // Cabin calibration: independent glass listening window, original measurement engine.
  const roomToggle=roomPanel.querySelector('.sv-lab-module-toggle');
@@ -11641,7 +11645,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  decorateConsoleTitle(labRoot.querySelector('.sv-studio-processing>.sv-lab-help-heading>.section-title'),'Обработка звука','<path d="M3 10v4m4-8v12m5-15v18m5-15v12m4-8v4"/>','processing');
  decorateConsoleTitle(labRoot.querySelector('.sv-lab-master-heading>.section-title'),'Управление звуком','<circle cx="12" cy="12" r="8"/><path d="m12 12 4-4M7 4l-2 2m14-2 2 2"/>','master');
  decorateConsoleTitle(spatialPanel.querySelector('.sv-lab-help-heading>.section-title'),'Пространственное звучание','<ellipse cx="12" cy="12" rx="10" ry="5"/><ellipse cx="12" cy="12" rx="5" ry="9"/><circle cx="12" cy="12" r="1.5"/>','spatial');
- decorateConsoleTitle(resonancePanel.querySelector('.sv-lab-help-heading>.section-title'),'Чистота звучания','<path d="M3 12h3l3-7 4 14 3-7h5"/>','resonance');
+ decorateConsoleTitle(resonancePanel.querySelector('.sv-lab-help-heading>.section-title'),'Подавление резонансов','<path d="M3 12h3l3-7 4 14 3-7h5"/>','resonance');
  decorateConsoleTitle(profileSection.querySelector('.sv-profile-header>.section-title'),'Моя коллекция звука','<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 3h8m-8 9v4m4-6v8m4-6v4"/>','manual');
  decorateConsoleTitle(profileSection.querySelector('.sv-source-passport-head>strong'),'Паспорт аудиозаписи','<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 13h6m-6 4h6"/>','manual');
  const consoleTitleStyle=document.createElement('style');consoleTitleStyle.textContent=`
@@ -12956,6 +12960,18 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column section.eq.sv-peq-companion .sv-lab-eq-head::before{content:none!important;display:none!important;background:none!important;filter:none!important;box-shadow:none!important}
  }
  
+ /* V200: resonance correction is a subordinate instrument of the director.
+    A short live state is visible; full explanation remains in the existing info dialog. */
+ @layer svApprovedGlass {
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-director-detail #svLabSettings-clean .section-title{font-size:clamp(12px,1.35cqi,15px)!important;font-weight:550!important;color:#374952!important;white-space:normal!important;line-height:1.15!important;min-width:0!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-director-detail #svLabSettings-clean #resonanceState{flex:0 0 auto!important;width:auto!important;display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:6px!important;white-space:nowrap!important;color:#59676e!important;font-size:12px!important;font-weight:500!important;overflow:visible!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-director-detail #svLabSettings-clean #resonanceState::before{content:'';display:block;width:6px;height:6px;flex:0 0 6px;border-radius:50%;background:#89949b}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-director-detail #svLabSettings-clean #resonanceState:is([data-state=active],[data-state=analysis])::before{background:#218a89}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-director-detail #svLabSettings-clean #resonanceState[data-state=active]{color:#226d70!important}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-director-detail #svLabSettings-clean .sv-lab-help-heading{display:grid!important;grid-template-columns:minmax(0,1fr) max-content 44px!important;gap:8px!important;align-items:center!important;min-height:44px!important;height:auto!important;max-height:none!important}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-director-detail #svLabSettings-clean #resonanceRows{display:none!important}
+ }
+
  /* V199: compact spatial instrument; retain the approved glass segments and metal runner. */
  @layer svApprovedGlass {
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-spatial .sv-spatial-visual text{fill:#435963!important;font-weight:550}
