@@ -1840,7 +1840,7 @@ function syncResonance(){
  const badge=!on?'':!playing?'ПАУЗА':active?'СЭЙВИ':'АНАЛИЗ';
  const status=bypass?'A/B · исходный звук':!on?'Автокоррекция выключена':roomTest?'Сэйви · анализ приостановлен на время измерения':!playing?'Сэйви · ожидает музыку':active?'Сэйви · мягко ослабляет устойчивые пики':'Сэйви · анализирует частоты';
  if($('resonanceBadge').textContent!==badge)$('resonanceBadge').textContent=badge;$('resonanceBadge').hidden=!badge;
- if($('resonanceState').textContent!==status)$('resonanceState').textContent=status;
+ if($('resonanceState').textContent!==status){$('resonanceState').textContent=status;$('resonanceState').title=status;}
  resonanceTracks.forEach((t,i)=>{
   const row=resonanceRows[i],cut=applied[i],shown=cut.toFixed(1),value=(shown==='0.0'?'':'−')+shown.replace('.',',')+' дБ';
   const detail=cut>.08?'Фильтр · '+Math.round(Math.min(t.hz,ac?ac.sampleRate*.45:t.hz))+' Гц':playing?(t.count>0?'Проверка устойчивости':'Нет устойчивых пиков'):'Нет данных';
@@ -8792,7 +8792,13 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const directorMetrics=document.createElement('div');directorMetrics.className='sv-director-metrics';
  const directorValues=['Сцена','Компрессия','Ослабление','Защита'].map((label,i)=>{const cell=document.createElement('div'),name=document.createElement('small'),out=document.createElement('output'),gauge=document.createElement('span');name.textContent=label;out.textContent='—';gauge.className='sv-director-gauge';gauge.setAttribute('aria-hidden','true');gauge.innerHTML='<svg viewBox="0 0 64 36" fill="none"><path class="sv-gauge-track" d="M5 31 A27 27 0 0 1 59 31"/><path class="sv-gauge-fill" pathLength="100" stroke-dasharray="0 100" d="M5 31 A27 27 0 0 1 59 31"/><path class="sv-gauge-symbol" d="M24 28l4-4 4 3 4-6 4 7"/></svg>';cell.title=['Ширина стереосцены: шкала 0–150%','Текущий коэффициент компрессора: шкала 1:1–20:1','Фактическое ослабление компрессора: шкала 0–24 дБ','Фактическое ослабление защиты: шкала 0–12 дБ'][i];cell.append(name,gauge,out);directorMetrics.append(cell);return {out,arc:gauge.querySelector('.sv-gauge-fill'),cell}});
  resonancePanel.classList.add('sv-director-clean','sv-lab-module-open');resonancePanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','true');resonancePanel.hidden=false;
- directorBody.append(directorNote,directorList,resonancePanel);directorReport.append(directorSummary);const directorCaption=document.createElement('small');directorCaption.className='sv-director-caption';directorCaption.textContent='Сцена и динамика · мониторинг DSP';processingRight.append(directorReport,directorCaption,directorMetrics);
+ const directorNoteLine=document.createElement('div');directorNoteLine.className='sv-director-note-line';
+ const directorNoteHelp=makeLabHelpButton('Коррекция эквалайзера',()=>{
+  const changes=directorRows.filter(r=>!r.row.hidden).map(r=>r.frequency.textContent+' · '+r.reason.textContent+' · '+r.amount.textContent);
+  return [directorNote.textContent,...changes].join('\n');
+ });
+ directorNoteLine.append(directorNote,directorNoteHelp);
+ directorBody.append(directorNoteLine,directorList,resonancePanel);directorReport.append(directorSummary);const directorCaption=document.createElement('small');directorCaption.className='sv-director-caption';directorCaption.textContent='Сцена и динамика · мониторинг DSP';processingRight.append(directorReport,directorCaption,directorMetrics);
  const monitorStrip=document.createElement('div');monitorStrip.className='sv-studio-monitor-strip';monitorStrip.setAttribute('role','group');monitorStrip.setAttribute('aria-label','Студийный контроль прослушивания');
  const monitorSpecs=[['mono','Mono','M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0','Сумма L и R в обоих каналах без усиления'],['phase','Phase','M2 12h4l3-7 4 14 4-7h5','Инверсия полярности правого канала'],['soloL','Solo L','M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M10 8v8h5','Только левый выход'],['soloR','Solo R','M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M9 16V8h4a2 2 0 0 1 0 4H9m4 0 3 4','Только правый выход'],['muteL','Mute L','M3 9h4l5-4v14l-5-4H3zM16 9l5 6m0-6-5 6','Отключить левый выход'],['muteR','Mute R','M3 9h4l5-4v14l-5-4H3zM16 9l5 6m0-6-5 6','Отключить правый выход']];
  monitorSpecs.forEach(([key,label,shape,hint])=>{const b=document.createElement('button');b.type='button';b.title=hint;b.setAttribute('aria-label',label+': '+hint);b.innerHTML=labPlayerIcon('<path d="'+shape+'"/>')+'<span>'+label+'</span>';b.onclick=()=>toggleMonitor(key);monitorButtons.push([key,b]);monitorStrip.append(b)});
@@ -8826,8 +8832,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    corrections.sort((a,b)=>Math.abs(b.db)-Math.abs(a.db));
   }
   paintDirectorTrace(analysed);
-  directorNote.hidden=!intelligenceActive;reportText(directorNote,bypass?'Обработка DSP отключена.':roomTest?'Настройка приостановлена на время измерения.':!signal?'Ожидаю воспроизведение.':!analysed?'Анализирую композицию.':corrections.length?'Коррекция относительно начальных настроек режима.':'Дополнительная коррекция эквалайзера пока не требуется.');
-  directorRows.forEach((r,i)=>{const c=corrections[i];r.row.hidden=!c;if(c){reportText(r.frequency,labelHz(c.hz));reportText(r.reason,c.reason);reportText(r.amount,(c.db>0?'+':'')+c.db.toFixed(1)+' дБ')}});
+  reportText(directorNote,!intelligenceActive?'Ручная настройка эквалайзера.':bypass?'Обработка DSP отключена.':roomTest?'Настройка приостановлена на время измерения.':!signal?'Ожидаю воспроизведение.':!analysed?'Анализирую композицию.':corrections.length?'Коррекция относительно начальных настроек режима.':'Дополнительная коррекция эквалайзера пока не требуется.');
+  if(directorNote.title!==directorNote.textContent)directorNote.title=directorNote.textContent;
+  directorRows.forEach((r,i)=>{const c=corrections[i];if(r.row.hidden!==!c)r.row.hidden=!c;if(c){reportText(r.frequency,labelHz(c.hz));reportText(r.reason,c.reason);reportText(r.amount,(c.db>0?'+':'')+c.db.toFixed(1)+' дБ')}});
   const meterSignal=!!data&&studioSignalActive()&&ac?.state==='running'&&!roomTest,sceneWidth=bypass?1:spatialEffective;
   const ratio=protect&&!bypass&&Number.isFinite(compressor?.ratio?.value)?compressor.ratio.value:1;
   const metricValues=meterSignal?[Math.round(sceneWidth*100)+'%',ratio.toFixed(1)+':1',(protect&&!bypass&&Number.isFinite(compressor?.reduction)?compressor.reduction.toFixed(1)+' дБ':'0.0 дБ'),protectionAttenuation()>.05?'−'+protectionAttenuation().toFixed(1)+' дБ':'0.0 дБ']:['—','—','—','—'];
@@ -10109,7 +10116,20 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-studio-processing>.sv-director-detail #svLabSettings-clean .section-title{font-size:12px!important;font-weight:600!important;white-space:nowrap;margin:0!important;flex:0 0 auto}
  :host .sv-studio-processing>.sv-director-detail #svLabSettings-clean #resonanceState{flex:1;min-width:0;margin:0!important;font-size:10px!important;line-height:1.25!important;text-align:right;overflow-wrap:anywhere}
  :host .sv-studio-processing>.sv-director-detail #svLabSettings-clean .sv-lab-help-trigger{flex:0 0 auto;margin:0!important}
- @media(pointer:coarse){:host .sv-studio-processing>.sv-director-detail #svLabSettings-clean .sv-lab-help-heading{min-height:44px!important}}
+ /* Stable live readouts: changes in the number of active EQ bands must not reflow the console. */
+ :host .sv-studio-processing>.sv-director-detail>.sv-director-corrections{display:none!important}
+ :host .sv-studio-processing>.sv-director-detail>.sv-director-note-line{display:grid!important;grid-template-columns:minmax(0,1fr) 36px;align-items:center;gap:6px;min-width:0;height:36px;margin:0!important;padding:0!important;box-sizing:border-box}
+ :host .sv-studio-processing>.sv-director-detail .sv-director-note-line>.sv-director-note{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0!important}
+ :host .sv-studio-processing>.sv-director-detail .sv-director-note-line>.sv-lab-help-trigger{width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important;margin:0!important}
+ :host .sv-studio-processing>.sv-director-detail #svLabSettings-clean .sv-lab-help-heading{height:36px!important;max-height:36px!important;box-sizing:border-box;flex-wrap:nowrap!important}
+ :host .sv-studio-processing>.sv-director-detail #svLabSettings-clean #resonanceState{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+ :host .sv-studio-processing>.sv-director-detail #svLabSettings-clean .sv-lab-help-heading>.sv-lab-help-trigger{width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important}
+ @media(pointer:coarse){
+ :host .sv-studio-processing>.sv-director-detail>.sv-director-note-line{height:44px;grid-template-columns:minmax(0,1fr) 44px}
+ :host .sv-studio-processing>.sv-director-detail #svLabSettings-clean .sv-lab-help-heading{height:44px!important;min-height:44px!important;max-height:44px!important}
+ :host .sv-studio-processing>.sv-director-detail .sv-director-note-line>.sv-lab-help-trigger,
+ :host .sv-studio-processing>.sv-director-detail #svLabSettings-clean .sv-lab-help-heading>.sv-lab-help-trigger{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important}
+ }
  `;labRoot.append(resonanceCompactStyle);touchSync();queueLabClearance();
 
  // Audio events also work when the studio window is closed; no extra analyser or animation.
