@@ -8369,7 +8369,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  if(key===peqOpticalKey)return peqOpticalField;
  peqOpticalField.width=ww;peqOpticalField.height=hh;
  const c=peqOpticalField.getContext('2d');const hue=c.createLinearGradient(0,0,0,hh);
- hue.addColorStop(0,'#ffffff');hue.addColorStop(.35,'#ffffff');hue.addColorStop(.65,'#ffffff');hue.addColorStop(1,'#ffffff');
+ hue.addColorStop(0,'#00636d');hue.addColorStop(.18,'#008b99');hue.addColorStop(.55,'#00c7d2');hue.addColorStop(1,'#00f4f6');
  c.fillStyle=hue;c.fillRect(0,0,ww,hh);
  const fade=c.createLinearGradient(0,0,0,hh);fade.addColorStop(0,'rgba(255,255,255,1)');fade.addColorStop(.38,'rgba(255,255,255,.97)');fade.addColorStop(.78,'rgba(255,255,255,.89)');fade.addColorStop(1,'rgba(255,255,255,.78)');
  c.globalCompositeOperation='destination-in';c.fillStyle=fade;c.fillRect(0,0,ww,hh);c.globalCompositeOperation='source-over';peqOpticalKey=key;return peqOpticalField;
@@ -8446,18 +8446,24 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
 
  // V107 · a distinct luminous core and a soft halo, both limited to actual FFT height.
  if(bars.length){
- // V174: white LED light guides. The neutral bezel provides contrast on white glass.
- // Batch all bars into three paths; no per-bar shadows or extra FFT work.
+ // V175: exact turquoise palette of the approved SEYVEO slider track,
+ // with its cross-section rotated for vertical FFT light guides.
  x.save();
- x.fillStyle='rgba(64,72,78,.68)';x.beginPath();
- for(const [xx,bh] of bars){const width=bw*.88;x.rect(xx-width/2,g.b-bh,width,bh)}x.fill();
- x.fillStyle='#e2e6e8';x.beginPath();
- for(const [xx,bh] of bars){const width=bw*.66;x.rect(xx-width/2,g.b-bh+.3,width,Math.max(0,bh-.6))}x.fill();
- x.fillStyle='#ffffff';x.beginPath();
- for(const [xx,bh] of bars){const width=bw*.48;x.rect(xx-width/2,g.b-bh+.5,width,Math.max(0,bh-1))}x.fill();
- // Bright LED heads, constrained to the measured bar height.
- x.fillStyle='#ffffff';x.beginPath();
- for(const [xx,bh] of bars){const width=bw*.66;x.rect(xx-width/2,g.b-bh+.3,width,Math.max(0,Math.min(3,bh-.6)))}x.fill();
+ const light=x.createLinearGradient(g.l,0,g.r,0);
+ light.addColorStop(0,'#00636d');light.addColorStop(.18,'#008b99');light.addColorStop(.55,'#00c7d2');light.addColorStop(1,'#00f4f6');
+ // Restrained optical edge, batched without per-bar shadow filters.
+ x.fillStyle='rgba(0,99,109,.13)';x.beginPath();
+ for(const [xx,bh] of bars){const width=bw*.98;x.rect(xx-width/2,g.b-bh,width,bh)}x.fill();
+ x.fillStyle=light;x.beginPath();
+ for(const [xx,bh] of bars){const width=bw*.74;x.rect(xx-width/2,g.b-bh,width,bh)}x.fill();
+ x.fillStyle='rgba(0,29,39,.63)';x.beginPath();
+ for(const [xx,bh] of bars){x.rect(xx-bw*.37,g.b-bh,bw*.17,bh)}x.fill();
+ x.fillStyle='rgba(0,44,55,.27)';x.beginPath();
+ for(const [xx,bh] of bars){x.rect(xx-bw*.20,g.b-bh,bw*.13,bh)}x.fill();
+ x.fillStyle='rgba(38,255,255,.35)';x.beginPath();
+ for(const [xx,bh] of bars){x.rect(xx+bw*.12,g.b-bh,bw*.15,bh)}x.fill();
+ x.fillStyle='rgba(183,255,255,.87)';x.beginPath();
+ for(const [xx,bh] of bars){x.rect(xx+bw*.27,g.b-bh,bw*.10,bh)}x.fill();
  x.restore();
  }
 
