@@ -47,10 +47,10 @@ html:root body #homePage #svSayviHomeWeather.sv-home-music-weather-replaced > :i
 /* Preserve the same embedded controls when the sphere has a short lower gap. */
 #homePage #svHomeInlineMusic.sv-home-music-tight .sv-home-music-heading{min-height:26px}
 #homePage #svHomeInlineMusic.sv-home-music-tight .sv-home-music-meta{gap:0}
-#homePage #svHomeInlineMusic.sv-home-music-tight .sv-home-music-meta strong{font-size:13px}
-#homePage #svHomeInlineMusic.sv-home-music-tight .sv-home-music-meta small{font-size:10px}
+
+
 #homePage #svHomeInlineMusic.sv-home-music-tight input[type=range]{height:12px}
-#homePage #svHomeInlineMusic.sv-home-music-tight .sv-home-music-times{font-size:9px}
+
 
 /* Five quiet controls, shared modes with the full player, no added surfaces. */
 #homePage #svHomeInlineMusic [data-home-music=shuffle]{grid-column:1;grid-row:1}
