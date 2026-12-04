@@ -8358,7 +8358,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  if(key===peqOpticalKey)return peqOpticalField;
  peqOpticalField.width=ww;peqOpticalField.height=hh;
  const c=peqOpticalField.getContext('2d');const hue=c.createLinearGradient(0,0,0,hh);
- hue.addColorStop(0,'#b1b1b1');hue.addColorStop(.35,'#999999');hue.addColorStop(.65,'#777777');hue.addColorStop(1,'#626262');
+ hue.addColorStop(0,'#8be8c7');hue.addColorStop(.35,'#61d6b2');hue.addColorStop(.65,'#37ba9b');hue.addColorStop(1,'#258f84');
  c.fillStyle=hue;c.fillRect(0,0,ww,hh);
  const fade=c.createLinearGradient(0,0,0,hh);fade.addColorStop(0,'rgba(255,255,255,1)');fade.addColorStop(.38,'rgba(255,255,255,.97)');fade.addColorStop(.78,'rgba(255,255,255,.89)');fade.addColorStop(1,'rgba(255,255,255,.78)');
  c.globalCompositeOperation='destination-in';c.fillStyle=fade;c.fillRect(0,0,ww,hh);c.globalCompositeOperation='source-over';peqOpticalKey=key;return peqOpticalField;
@@ -8429,7 +8429,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  if(data?.f&&ac){
  const n=peakN,bw=peakBW,binHz=ac.sampleRate/analyser.fftSize;
  // Only measured FFT values determine height; the two-pass light treatment does not change the dBFS scale.
- const grad=x.createLinearGradient(g.l,0,g.r,0);grad.addColorStop(0,'#707070');grad.addColorStop(1,'#707070');
+ const grad=x.createLinearGradient(g.l,0,g.r,0);grad.addColorStop(0,'#258f84');grad.addColorStop(1,'#258f84');
  const bars=[];
  for(let i=0;i<n;i++){const hz=20*Math.pow(1000,(i+.5)/n),k=clamp(hz/binHz,0,data.f.length-1),lo=Math.floor(k),hi=Math.min(lo+1,data.f.length-1),t=k-lo,v0=Number.isFinite(data.f[lo])?data.f[lo]:-100,v1=Number.isFinite(data.f[hi])?data.f[hi]:-100,v=v0+(v1-v0)*t,bh=clamp((v+100)/100,0,1)*(g.b-g.t);if(bh>1)bars.push([g.l+(i+.5)*bw,bh])}
  const envNow=performance.now();if(envNow-peqEnvLast>=100){const sum=[0,0,0];for(const [xx,bh] of bars){const k=Math.min(2,Math.max(0,Math.floor(3*(xx-g.l)/(g.r-g.l))));sum[k]+=bh/Math.max(1,g.b-g.t)}paintEnvLight(sum.map(v=>clamp(v*3/n,0,1)),envNow)}
