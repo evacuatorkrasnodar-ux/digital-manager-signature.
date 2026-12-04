@@ -3798,7 +3798,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   background:radial-gradient(ellipse at 50% 45%,#203f43 0%,#172b2e 38%,#142326 70%,#142023 100%)!important;
   border-color:rgba(95,150,155,.32)!important;color:#e5f1f2!important;
  }
- /* Same ambient palette and 80-second crossfade as the Music player. */
+ /* Original Liquid Sound background, shared with Music. Seven color layers use the existing 96-second spectrum cycle. */
  .sv-lab-liquid-ambient{
   display:block;position:absolute;inset:0;z-index:-1;border-radius:inherit;overflow:hidden;pointer-events:none;
   background:radial-gradient(ellipse at 72% 21%,#4F7C80,transparent 64%),linear-gradient(155deg,#183F3E,#28565C 43%,#14232D 100%);
@@ -5519,7 +5519,7 @@ function tick(t){
  
  /* Signature finish: one atmospheric surface, quieter card edges, brushed titanium. */
  :host{--edge:rgba(207,227,236,.115);--sv-silver-dock-face:rgba(232,246,255,.065);--sv-silver-dock-glint:linear-gradient(145deg,rgba(236,249,255,.095),rgba(255,255,255,.018) 58%,transparent);--sv-silver-dock-edge:1px solid rgba(220,237,245,.14)}
- .sv-lab-liquid-ambient{filter:brightness(.52) saturate(.83);background:radial-gradient(ellipse at 70% 12%,#507982,transparent 65%),linear-gradient(155deg,#193a40,#264b55 43%,#101924 100%)}
+
  .sv-lab-liquid-ambient::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,transparent 18%,rgba(5,12,23,.035) 55%,rgba(4,9,16,.16) 100%)}
  :host .panel,:host .sv-lab-glass,:host .sv-lab-hero,:host .car-lab,:host .sv-lab-responsive[data-environment=car] .sv-lab-matter-first{background:linear-gradient(155deg,rgba(235,247,255,.038),rgba(235,247,255,.014))!important;border-color:rgba(217,235,243,.105)!important;box-shadow:none!important}
  :host :is(.meter,.band,.dial,.facts div,.car-readout>div){background:rgba(232,245,255,.038)!important;border-color:rgba(217,235,243,.09)!important;box-shadow:none!important}
@@ -5527,7 +5527,7 @@ function tick(t){
  :host .sv-lab-column .knob,:host .knob{background:repeating-conic-gradient(from 225deg,rgba(205,225,233,.53) 0deg 1deg,transparent 1deg 15deg),#223038!important;border-color:rgba(199,220,230,.28)!important;box-shadow:inset 0 1px 3px rgba(0,0,0,.36)!important}
  :host .sv-lab-column .knob:before,:host .knob:before{background:repeating-conic-gradient(rgba(255,255,255,.036) 0deg 1deg,rgba(0,0,0,.025) 1deg 2deg),conic-gradient(from 25deg,#afc0c6,#485b64,#9aabb3,#344650,#afc0c6)!important;border-color:rgba(212,228,235,.42)!important;box-shadow:0 1px 3px rgba(0,0,0,.28)!important}
  :host .sv-lab-column .knob:after,:host .knob:after{background:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0px,transparent 1px,transparent 3px),radial-gradient(ellipse at 35% 22%,#82939c,#4a5b65 55%,#283942)!important;border-color:rgba(204,223,231,.25)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.10)!important}
- @media(max-width:759px){.sv-lab-liquid-ambient{filter:brightness(.47) saturate(.83)}}
+
  
  /* Original pearl Listen artwork: consistent proportions across all ambient palettes. */
  :is(#carLab,#svGarageAcousticHost) .sv-lab-garage-compact-header>.sv-room-toolbar-button>.sv-room-entry-art{width:62px!important;height:62px!important;align-self:end!important;justify-self:center!important;margin:0!important;position:relative!important;left:auto!important;top:auto!important;transform:none!important;isolation:isolate!important;background:none!important;border:0!important;box-shadow:none!important}
@@ -5960,8 +5960,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  "@keyframes svLabSpectrumIndigo{0%,71%{opacity:0}75%,87.5%{opacity:1}89.5%,100%{opacity:0}}",
  ".sv-lab-liquid-ambient>span:nth-child(7){animation-name:svLabSpectrumChampagne;background:radial-gradient(ellipse at 72% 21%,#B7A394,transparent 64%),linear-gradient(155deg,#4B4143,#857169 43%,#29232C 100%);}",
  "@keyframes svLabSpectrumChampagne{0%,83.5%{opacity:0}87.5%,96%{opacity:1}100%{opacity:0}}",
- ".sv-lab-liquid-ambient{filter:brightness(.88) saturate(1.13)}",
- "@media(max-width:759px){.sv-lab-liquid-ambient{filter:brightness(.80) saturate(1.08)}}",
+
  ":host .sv-lab-column section.eq{background:linear-gradient(155deg,rgba(235,247,255,.038),rgba(235,247,255,.014))!important;border-color:rgba(217,235,243,.105)!important}",
  ":host #bands .band{background:linear-gradient(155deg,rgba(235,247,255,.065),rgba(235,247,255,.025) 65%,rgba(195,227,247,.045))!important}",
  ":host section.eq #eqPlot{background:rgba(5,12,23,.06)!important}",
@@ -6934,8 +6933,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  newGarageRoot.querySelector('[data-action=listen]').onclick=()=>openRoomSheet();
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- labRoot.host.dataset.svLabBuild='20261204-showroom-polish-v12';
- document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v271';
+ labRoot.host.dataset.svLabBuild='20261204-liquid-spectrum-v13';
+ document.documentElement.dataset.svSoundLabBuild='20261204-liquid-spectrum-v13';
  labBrand.title='Sound Lab · V289 · Original SEYVEO';
 
  {
