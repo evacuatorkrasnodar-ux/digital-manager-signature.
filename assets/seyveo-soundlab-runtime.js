@@ -11925,15 +11925,15 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  
  /* Compact workspace: one scrolling surface, no page filters or repeated settings dock. */
  :host([data-sv-compact-pages][data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-scroll{
-  position:absolute!important;inset:var(--sv-lab-header-clearance,58px) 0 var(--sv-lab-dock-clearance,64px) 0!important;
+  position:absolute!important;inset:0!important;
   height:auto!important;max-height:none!important;margin:0!important;padding:0!important;
-  overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain;scroll-padding:8px;
+  overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain;scroll-padding:var(--sv-lab-header-clearance,58px) 8px var(--sv-lab-dock-clearance,64px);
   -webkit-overflow-scrolling:touch;scrollbar-width:none;
  }
  :host([data-sv-compact-pages][data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment]{
   box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;max-height:none!important;
   zoom:1!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;
-  padding:0 var(--sv-layout-gap,8px) 12px!important;margin:0!important;gap:var(--sv-layout-gap,8px)!important;overflow:visible!important;
+  padding:var(--sv-lab-header-clearance,58px) var(--sv-layout-gap,8px) calc(var(--sv-lab-dock-clearance,64px) + 12px)!important;margin:0!important;gap:var(--sv-layout-gap,8px)!important;overflow:visible!important;
  }
  :host([data-sv-compact-pages][data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment]>.sv-lab-column:not([hidden]){
   display:flex!important;flex-direction:column!important;flex:0 0 auto!important;grid-column:auto!important;grid-row:auto!important;grid-template-rows:none!important;
@@ -12202,6 +12202,13 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) .sv-lab-top.sv-lab-header-player>.sv-lab-transport,
  :host([data-sv-lab-layout]) .sv-lab-rebuilt-docks .sv-lab-settings-dock{background:transparent!important;background-image:none!important;border-color:transparent!important;box-shadow:none!important}
  :host([data-sv-lab-layout]) :is(.sv-lab-assistant-sheet,.sv-lab-help-popover,.sv-room-sheet,.sv-room-help-body,.sv-garage-catalog-sheet,.sv-garage-floating-menu,.sv-acoustic-seat-menu,.sv-lab-garage-menu,.sv-room-toolbar-tip){background:#fff!important;background-image:none!important;box-shadow:none!important}
+ 
+ /* V111: compact content scrolls behind fixed transparent chrome, not in a clipped middle viewport. */
+ :host([data-sv-compact-pages][data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-scroll{inset:0!important;margin:0!important;background:transparent!important;mask-image:none!important;-webkit-mask-image:none!important}
+ :host([data-sv-lab-layout]) .sv-lab-dock-slot.sv-lab-top-environment>.sv-lab-header-back,
+ :host([data-sv-lab-layout]) .sv-lab-top.sv-lab-header-player>.sv-lab-header-back{background:transparent!important;background-image:none!important;border-color:transparent!important;box-shadow:none!important}
+ :host([data-sv-lab-layout]) :is(.sv-lab-dock-slot.sv-lab-top-environment,.sv-lab-rebuilt-docks,.sv-lab-bottom-player,.sv-lab-bottom-player>.sv-lab-transport)::before,
+ :host([data-sv-lab-layout]) :is(.sv-lab-dock-slot.sv-lab-top-environment,.sv-lab-rebuilt-docks,.sv-lab-bottom-player,.sv-lab-bottom-player>.sv-lab-transport)::after{content:none!important;display:none!important}
  `;labRoot.append(signatureFinishStyle);
  const signatureGarageFinish=document.createElement('style');signatureGarageFinish.textContent=`
  .heading{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif!important;letter-spacing:0!important}
