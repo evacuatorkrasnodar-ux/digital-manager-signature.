@@ -10691,7 +10691,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  
  /* Compressor shares the original master-dial materials and thin recessed tracks. */
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-pro-comp-fields>label{padding:5px 5px 3px!important;gap:3px!important;align-content:center!important}
- :host .sv-comp-mini-dial{position:relative;display:block;width:min(100%,clamp(42px,5.5cqi,64px));aspect-ratio:1/1;box-sizing:border-box;border-radius:50%;border:1px solid #435357;background:repeating-conic-gradient(from -135deg,#aebfc0aa 0deg 1.4deg,transparent 1.4deg 15deg),#11191c;box-shadow:inset 0 2px 6px #0008;touch-action:none;cursor:ns-resize}
+ :host .sv-comp-mini-dial{position:relative;display:block;width:min(100%,clamp(50px,6.5cqi,76px));aspect-ratio:1/1;box-sizing:border-box;border-radius:50%;border:1px solid #435357;background:repeating-conic-gradient(from -135deg,#aebfc0aa 0deg 1.4deg,transparent 1.4deg 15deg),#11191c;box-shadow:inset 0 2px 6px #0008;touch-action:none;cursor:ns-resize}
  :host .sv-comp-mini-dial::before{content:'';position:absolute;inset:10%;border-radius:50%;border:1px solid #8a9b9e;background:var(--sv-original-dial-rim);box-shadow:0 2px 4px #0009;box-sizing:border-box}
  :host .sv-comp-mini-dial::after{content:'';position:absolute;inset:17%;border-radius:50%;border:1px solid #5b6d70;background:var(--sv-original-dial-face);box-sizing:border-box}
  :host .sv-comp-mini-dial>i{position:absolute;inset:0;transform:rotate(var(--sv-comp-angle,-135deg));z-index:2;pointer-events:none}
