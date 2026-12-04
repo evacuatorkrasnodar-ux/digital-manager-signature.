@@ -9293,8 +9293,11 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const masterDialsNode=$('masterDials');
  const masterHeadHome=document.createComment('master heading home'),masterDialsHome=document.createComment('master dials home');
  masterControlHead.before(masterHeadHome);masterDialsNode.before(masterDialsHome);
- const compHome=document.createComment('compressor home'),monitorStripHome=document.createComment('monitor controls home'),monitorInfoHome=document.createComment('monitor status home');
- compDetails.before(compHome);monitorStrip.before(monitorStripHome);monitorInfo.before(monitorInfoHome);
+ // The professional controls are created in a separate lexical block.
+ // Resolve their mounted nodes and preserve their original positions for narrow layouts.
+ const desktopOutputTools=[labMaster.querySelector('.sv-pro-compressor'),labRoot.querySelector('.sv-studio-processing>.sv-studio-monitor-strip'),labRoot.querySelector('.sv-studio-processing>.sv-monitor-info')].filter(node=>node&&node.parentNode).map(node=>{
+  const home=document.createComment('desktop output tool home');node.before(home);return {node,home};
+ });
  const desktopMaster=document.createElement('div');desktopMaster.className='sv-desktop-master';desktopMaster.hidden=true;
  const desktopMasterAnchor=labEQ.querySelector('.sv-lab-eq-signature');
  if(desktopMasterAnchor)desktopMasterAnchor.before(desktopMaster);else labEQ.append(desktopMaster);
@@ -9305,8 +9308,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   const setting=labRoot.host.dataset.svLabSetting||'eq';
   const show=labRoot.host.dataset.svLabLayout==='wide'&&setting==='eq'&&masterViewport.clientHeight>=760;
   if(show!==masterDocked){masterDocked=show;
-   if(show){desktopMaster.append(masterControlHead,masterDialsNode,compDetails,monitorStrip,monitorInfo);desktopMaster.hidden=false}
-   else {masterHeadHome.after(masterControlHead);masterDialsHome.after(masterDialsNode);compHome.after(compDetails);monitorStripHome.after(monitorStrip);monitorInfoHome.after(monitorInfo);desktopMaster.hidden=true}
+   if(show){desktopMaster.append(masterControlHead,masterDialsNode,...desktopOutputTools.map(tool=>tool.node));desktopMaster.hidden=false}
+   else {masterHeadHome.after(masterControlHead);masterDialsHome.after(masterDialsNode);for(const {node,home} of desktopOutputTools){if(home.parentNode)home.after(node)}desktopMaster.hidden=true}
   }
   if(show!==spatialDocked){spatialDocked=show;
    if(show){assistantColumn.append(spatialPanel);spatialPanel.classList.add('sv-desktop-spatial','sv-lab-module-open');spatialPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','true')}
