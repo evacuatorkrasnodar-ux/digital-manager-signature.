@@ -9204,6 +9204,38 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const masterHelpText='Preamp — усиление перед обработкой. Balance — соотношение левого и правого каналов. Volume — общая громкость, синхронизированная с плеером. Compression — управление динамическим диапазоном. В режиме Sound Engineer Сэйви управляет Preamp и Compression, а громкость и баланс остаются под вашим контролем. Крутилки и ползунки регулируют один параметр, а не разные эффекты. '+(masterControlNote?.textContent||'');
  masterControlHead.append(makeLabHelpButton('Управление звуком',masterHelpText));
  masterControlNote?.remove();
+ // Full desktop console: reuse the existing master controls, not mirrored inputs.
+ const masterDialsNode=$('masterDials');
+ const masterHeadHome=document.createComment('master heading home'),masterDialsHome=document.createComment('master dials home');
+ masterControlHead.before(masterHeadHome);masterDialsNode.before(masterDialsHome);
+ const desktopMaster=document.createElement('div');desktopMaster.className='sv-desktop-master';desktopMaster.hidden=true;
+ const desktopMasterAnchor=labEQ.querySelector('.sv-lab-eq-signature');
+ if(desktopMasterAnchor)desktopMasterAnchor.before(desktopMaster);else labEQ.append(desktopMaster);
+ const masterViewport=labRoot.host.closest('dialog')||labRoot.host;
+ let masterDocked=false;
+ function syncDesktopMaster(){
+  const show=labRoot.host.dataset.svLabLayout==='wide'&&labRoot.host.dataset.svLabSetting==='eq'&&masterViewport.clientHeight>=760;
+  if(show===masterDocked)return;masterDocked=show;
+  if(show){desktopMaster.append(masterControlHead,masterDialsNode);desktopMaster.hidden=false}
+  else {masterHeadHome.after(masterControlHead);masterDialsHome.after(masterDialsNode);desktopMaster.hidden=true}
+ }
+ new MutationObserver(syncDesktopMaster).observe(labRoot.host,{attributes:true,attributeFilter:['data-sv-lab-layout','data-sv-lab-setting']});
+ window.addEventListener('resize',syncDesktopMaster,{passive:true});
+ syncDesktopMaster();
+ const desktopMasterStyle=document.createElement('style');desktopMasterStyle.textContent=`
+ :host .sv-desktop-master[hidden]{display:none!important}
+ :host .sv-desktop-master:not([hidden]){display:flex!important;flex-direction:column;gap:3px;box-sizing:border-box;min-width:0;width:100%;margin:7px 0 0!important;padding:5px 0 0!important;border-top:1px solid rgba(195,229,238,.15);flex:0 0 auto}
+ :host .sv-desktop-master>.sv-lab-master-heading{display:flex!important;align-items:center;justify-content:space-between;min-height:30px!important;margin:0!important;padding:0!important}
+ :host .sv-desktop-master>.sv-lab-master-heading>.section-title{font-size:clamp(13px,1vw,17px)!important;font-weight:600!important;margin:0!important}
+ :host .sv-desktop-master>.sv-lab-master-heading>.sv-lab-help-trigger{width:32px!important;height:32px!important;min-height:32px!important;margin:0!important}
+ :host .sv-desktop-master>#masterDials{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px!important;min-width:0;margin:0!important;padding:0!important}
+ :host .sv-desktop-master>#masterDials>.dial{min-width:0!important;display:flex!important;flex-direction:column;align-items:center;gap:1px!important;padding:4px!important;margin:0!important;box-sizing:border-box}
+ :host .sv-desktop-master>#masterDials>.dial>label{font-size:11px!important;line-height:1.2!important;white-space:nowrap}
+ :host .sv-desktop-master>#masterDials>.dial>.knob{width:min(100%,clamp(36px,calc(var(--sv-lab-work-height,680px)*.075),64px))!important;margin:2px auto!important}
+ :host .sv-desktop-master>#masterDials>.dial>output{margin:1px 0!important;font-size:12px!important;font-variant-numeric:tabular-nums}
+ :host .sv-desktop-master>#masterDials>.dial>input{width:100%!important;min-width:0!important;margin:0!important}
+ :host([data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq:has(>.sv-desktop-master:not([hidden]))>.sv-lab-eq-signature{margin-top:auto!important}
+ `;labRoot.append(desktopMasterStyle);
  // V114 · a single header rhythm for Sound Lab; existing help handlers remain intact.
  for(const panel of [livePanel,spatialPanel,resonancePanel]){
   const title=panel.querySelector('h3'),help=panel.querySelector('.sv-lab-module-help-row>.sv-lab-help-trigger');
