@@ -8533,7 +8533,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   applySurface(stereoMeter,{'background':'transparent','box-shadow':'none','border-color':'transparent'});
   for(const row of meterRows){
    applySurface(row.querySelector('span'),{'background':'repeating-linear-gradient(90deg,rgba(100,105,110,.14) 0 3px,transparent 3px 4px)'});
-   applySurface(row.querySelector('i'),{'background-image':'linear-gradient(90deg,#565d64 0%,#8d9399 90%,#a7a9ac 97%,#d94c43 100%)'});
+   applySurface(row.querySelector('i'),{'background-image':'linear-gradient(90deg,#00636d 0%,#008b99 18%,#00c7d2 55%,#00dce0 89.99%,#eac34c 90%,#eac34c 94.99%,#f4a13b 95%,#f4a13b 98.32%,#e34940 98.33%,#e34940 100%)'});
   }
  }
  function setMode(m,b){syncSpectrumSurface(m);if(pointer)finishPeqDrag(pointer.id);if(mode!==m){peqPeakState=null;signatureSpectrumState=null;signatureWaveRange=1;signatureWaveQuietSince=0;signatureStereoRange=1;signatureStereoQuietSince=0}mode=m;panel.dataset.svMeterMode=m;waterRows=[];tabs.querySelectorAll('[data-mode]').forEach(n=>n.setAttribute('aria-pressed',String(n===b)));$('modeNote').textContent=modeNotes[m];panel.classList.add('sv-peq-active');title.hidden=false;if(headerLabel){const copy=headerLabel.querySelector('.sv-console-title-copy');(copy||headerLabel).textContent='Анализ звука';}toolbar.hidden=false;sync();if(m==='parametric'||m==='analysis')paint(lastData);else paintScope(null)}
@@ -12048,7 +12048,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  
  /* Studio analyzer: neutral silver, champagne response, signal-level warning colors. */
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .facts>.sv-peq-stereo-meter i{
-  background:linear-gradient(90deg,#258f84 0%,#63d6b2 89.99%,#d5a058 90%,#d5a058 99.15%,#bc5751 99.16%,#bc5751 100%)!important;
+  background:linear-gradient(90deg,#00636d 0%,#008b99 18%,#00c7d2 55%,#00dce0 89.99%,#eac34c 90%,#eac34c 94.99%,#f4a13b 95%,#f4a13b 98.32%,#e34940 98.33%,#e34940 100%)!important;
   background-repeat:no-repeat!important;background-position:left center!important;box-shadow:none!important;
  }
  
