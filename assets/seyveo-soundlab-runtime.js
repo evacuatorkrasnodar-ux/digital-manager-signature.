@@ -1518,7 +1518,7 @@ function runComparisonCommand(cmd){
  chooseVoiceComparison(cmd);
 }
 function previewCarVoice(){
- const input=$('carVoiceText'),host=$('carVoicePreview'),p=parseCarVoice(input.value);const m=input.value.toLowerCase();if(directorSetupCommand(m)==='guidance')p.notes=['Оценка протокола · без изменения звука'];else if(['plan','target-flat','target-sq','target-warm'].includes(directorSetupCommand(m)))p.notes=['Расчёт EQ · без применения'];else if(acousticEngineCommand(m))p.notes=[({on:'Включить Acoustic Engine',off:'Выключить Acoustic Engine',status:'Состояние Acoustic Engine'})[acousticEngineCommand(m)]];else if(acousticMotionCommand(m))p.notes=['Анализ стереосцены'];else if(acousticProtectionCommand(m))p.notes=[acousticProtectionCommand(m)==='reset'?'Сброс ослабления на паузе':'Защита цифрового выхода'];else if(acousticContextCommand(m))p.notes=['Характер композиции'];else if(memoryReviewCommand(m))p.notes=[memoryReviewCommand(m)==='remove'?'Удаление последней оценки':'Ваши предпочтения'];else if(comparisonCommand(m))p.notes=['Сравнение звучания'];else if(isSoundDiagnosticCommand(m))p.notes=['Диагностика цифрового сигнала'];else if(tasteCommand(m))p.notes=['Предпросмотр характера звука'];else if(isAcousticProfileCommand(m))p.notes=['Проверка схемы акустики'];else if(/умн.*звук|audio intelligence/.test(m))p.notes=[/(отключ|выключ|останов)/.test(m)?'Выключить умный звук':'Audio Intelligence'];else if(/мой звук|мой характер звука/.test(m))p.notes=['Персональный звук'];else if(/нравится звук|запомни.*звук/.test(m)&&!/не нравится/.test(m))p.notes=['Запомнить предпочтение'];
+ const input=$('carVoiceText'),host=$('carVoicePreview'),p=parseCarVoice(input.value);const m=input.value.toLowerCase();if(directorDspCommand(m))p.notes=['DSP · проверка команды'];else if(directorSetupCommand(m)==='guidance')p.notes=['Оценка протокола · без изменения звука'];else if(['plan','target-flat','target-sq','target-warm'].includes(directorSetupCommand(m)))p.notes=['Расчёт EQ · без применения'];else if(acousticEngineCommand(m))p.notes=[({on:'Включить Acoustic Engine',off:'Выключить Acoustic Engine',status:'Состояние Acoustic Engine'})[acousticEngineCommand(m)]];else if(acousticMotionCommand(m))p.notes=['Анализ стереосцены'];else if(acousticProtectionCommand(m))p.notes=[acousticProtectionCommand(m)==='reset'?'Сброс ослабления на паузе':'Защита цифрового выхода'];else if(acousticContextCommand(m))p.notes=['Характер композиции'];else if(memoryReviewCommand(m))p.notes=[memoryReviewCommand(m)==='remove'?'Удаление последней оценки':'Ваши предпочтения'];else if(comparisonCommand(m))p.notes=['Сравнение звучания'];else if(isSoundDiagnosticCommand(m))p.notes=['Диагностика цифрового сигнала'];else if(tasteCommand(m))p.notes=['Предпросмотр характера звука'];else if(isAcousticProfileCommand(m))p.notes=['Проверка схемы акустики'];else if(/умн.*звук|audio intelligence/.test(m))p.notes=[/(отключ|выключ|останов)/.test(m)?'Выключить умный звук':'Audio Intelligence'];else if(/мой звук|мой характер звука/.test(m))p.notes=['Персональный звук'];else if(/нравится звук|запомни.*звук/.test(m)&&!/не нравится/.test(m))p.notes=['Запомнить предпочтение'];
  input.style.height='auto';input.style.height=Math.min(120,Math.max(44,input.scrollHeight))+'px';
  host.replaceChildren();for(const note of p.notes){const chip=document.createElement('span');chip.textContent=note;host.append(chip)}
  host.hidden=!p.notes.length;const hasText=!!input.value.trim();$('carVoiceSend').disabled=!hasText;$('carVoiceSend').hidden=!hasText;$('carVoiceMic').hidden=hasText;
@@ -1559,6 +1559,60 @@ function directorCutSummary(cuts){
  return cuts.length?'Предложение: '+cuts.map(c=>c.hz+' Гц: '+c.from.toFixed(1)+' → '+c.to.toFixed(1)+' дБ').join('; ')+'. Только ослабления. После подтверждения повторите замер.':'Нет обоснованных ослаблений. Провалы не усиливаются.';
 }
 
+// V88: exact, bounded commands delegate to the existing DSP and history.
+function directorDspCommand(raw){
+ const q=String(raw).toLowerCase().replace(/ё/g,'е').trim().replace(/^(?:сэйви|сейви|сэйва|сейва)[,\s]+/,'').replace(/[.!?]+$/,'').trim();
+ if(/^(?:состояние dsp|состояние обработки|покажи настройки dsp)$/.test(q))return {id:'status'};
+ if(/^примени коррекцию(?: eq)?$/.test(q))return {id:'eq-apply'};
+ if(/^отмени коррекцию(?: eq)?$/.test(q))return {id:'eq-undo'};
+ if(/^отмени последнюю настройку студии$/.test(q))return {id:'undo'};
+ const scenes={'сцена исходная':'original','сцена собранная':'focus','сцена широкая':'wide','сцена адаптивная':'adaptive'};
+ if(Object.prototype.hasOwnProperty.call(scenes,q))return {id:'scene',value:scenes[q]};
+ if(/^баланс по центру$/.test(q))return {id:'balance',value:0};
+ let m=q.match(/^баланс (влево|вправо) (\d{1,2})(?:\s*%|\s+процентов)?$/);
+ if(m)return Number(m[2])<=20?{id:'balance',value:Number(m[2])*(m[1]==='влево'?-1:1)}:{id:'invalid'};
+ m=q.match(/^компрессия (\d{1,2})(?:\s*%|\s+процентов)?$/);
+ if(m)return Number(m[1])<=30?{id:'compression',value:Number(m[1])}:{id:'invalid'};
+ m=q.match(/^(?:предусиление|preamp) (-?\d{1,2})(?:\s*(?:дб|db))?$/);
+ if(m)return Number(m[1])>=-18&&Number(m[1])<=0?{id:'preamp',value:Number(m[1])}:{id:'invalid'};
+ if(/^(?:баланс|компрессия|предусиление|preamp|сцена|примени коррекцию|отмени коррекцию|отмени последнюю настройку студии)(?:\s|$)/.test(q))return {id:'invalid'};
+ return null;
+}
+function directorDspBlock(cmd,state){
+ if(cmd.id==='status')return '';
+ if(cmd.id==='invalid')return 'Команда не распознана или вне диапазона. Баланс до 20%, компрессия до 30%, предусиление от −18 до 0 дБ.';
+ if(state.busy)return 'Сначала завершите измерение.';
+ if(!state.manual)return 'Ручная настройка недоступна: завершите автоматику, A/B или предпросмотр.';
+ if(!state.protect)return 'Сначала включите цифровую защиту.';
+ if(cmd.id==='compression'&&state.advanced)return 'Активен расширенный компрессор. Измените его параметры вручную или отключите этот режим.';
+ if(cmd.id==='preamp'&&cmd.value>state.preamp)return 'Сэйви не повышает предусиление этой командой. Используйте ручной регулятор после проверки запаса.';
+ return '';
+}
+function runDirectorDsp(cmd){
+ if(cmd.id==='status'){
+  const c=effectiveCompressorSettings();
+  voiceStatus('Сэйви: '+(bypass?'Исходный звук':intelligenceActive?'Режиссёр':liveAuto?'Live EQ':'Ручной DSP')+' · защита '+(protect?'включена':'выключена')+' · предусиление '+settings.preamp.toFixed(1)+' дБ · баланс '+settings.balance.toFixed(0)+'% · компрессор '+c.threshold.toFixed(1)+' дБ / '+c.ratio.toFixed(1)+':1 · ширина '+Math.round((bypass?1:spatialEffective)*100)+'%. Целевые значения, не акустический замер.');return
+ }
+ const block=directorDspBlock(cmd,{busy:!!roomTest,manual:studioHistoryAllowed(),protect,advanced:advancedComp.enabled,preamp:settings.preamp});
+ if(block){voiceStatus('Сэйви: '+block);return}
+ if(cmd.id==='eq-apply'||cmd.id==='eq-undo'){
+  if(!rtaManualReady()){voiceStatus('Сэйви: поставьте музыку на паузу в режиме Авто.');return}
+  if(cmd.id==='eq-apply')applyRtaAdvice();else undoRtaAdvice();
+  voiceStatus('Сэйви: '+rtaAdviceStatus.textContent);return
+ }
+ if(cmd.id==='undo'){
+  saveStudioProfile();if(!studioHistory.get(studioSlot())?.undo.length){voiceStatus('Сэйви: нет предыдущей настройки студии.');return}
+  if(!confirm('Восстановить предыдущие настройки текущего профиля? Громкость не изменится.'))return;
+  moveStudioHistory(true);voiceStatus('Сэйви: '+studioHistoryStatus.textContent);return
+ }
+ const label=cmd.id==='scene'?({original:'Исходная сцена',focus:'Собранная сцена',wide:'Широкая сцена',adaptive:'Адаптивная сцена · Режиссёр'})[cmd.value]:({balance:'Баланс',compression:'Компрессия',preamp:'Предусиление'})[cmd.id]+' '+cmd.value+(cmd.id==='preamp'?' дБ':'%');
+ if(!confirm('Применить: '+label+'? Общая громкость не изменяется.')){voiceStatus('Сэйви: настройка отменена.');return}
+ saveStudioProfile();
+ if(cmd.id==='scene')setSpatialMode(cmd.value);else settings[cmd.id]=cmd.value;
+ refresh();studioProSync?.(Infinity,null);if(!intelligenceActive)saveStudioProfile();
+ voiceStatus('Сэйви: '+label+'. '+(intelligenceActive?'Режиссёр управляет сценой.':'Настройка применена. Проверьте звучание на слух.'))
+}
+
 // V82: the director exposes the existing acoustic workflow, without bypassing test consent.
 function directorSetupCommand(raw){
  const q=String(raw).toLowerCase().replace(/ё/g,'е').trim().replace(/^(?:сэйви|сейви|сэйва|сейва)[,\s]+/,'').replace(/[.!?]+$/,'').trim();
@@ -1596,6 +1650,7 @@ function runDirectorSetupCommand(cmd){
  if(cmd==='report')syncAcousticProtocol();
 }
 function voiceCommand(raw){
+ const dsp=directorDspCommand(raw);if(dsp){runDirectorDsp(dsp);return}
  const setup=directorSetupCommand(raw);if(setup){runDirectorSetupCommand(setup);return}
  const engineCommand=acousticEngineCommand(raw);if(engineCommand){runAcousticEngineCommand(engineCommand);return}
  if(acousticMotionCommand(raw)){reportAcousticMotion();return}
