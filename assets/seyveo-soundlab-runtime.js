@@ -8857,15 +8857,18 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const factNames=['Частота','LUFS · M','RMS · выход','True Peak ≈','Вход · пик¹','Выход · пик','Перегрузка','DSP запас','Gain Reduction','Корреляция'];
  const factShortNames=['Частота','LUFS · M','RMS out','True Peak ≈','Пик вх.¹','Пик вых.','Перегрузка','DSP запас','Gain Red.','Корреляция'];
  factOrder.forEach((out,i)=>{const cell=out?.parentElement;if(!cell?.classList.contains('sv-peq-fact'))return;const label=cell.querySelector('span');if(label){if(!cell.title)cell.title=label.textContent;label.textContent=factNames[i];const short=document.createElement('span');short.className='sv-meter-short-label';short.setAttribute('aria-hidden','true');short.textContent=factShortNames[i];label.after(short);label.classList.add('sv-meter-full-label')}proFacts.insertBefore(cell,proFacts.querySelector('.sv-peq-stereo-meter'))});
- const compDetails=document.createElement('details');compDetails.className='sv-pro-compressor';const compSummary=document.createElement('summary');compSummary.textContent='Компрессор · точная настройка';compDetails.append(compSummary);
- const compBody=document.createElement('div');compBody.className='sv-pro-comp-body';const compEnable=document.createElement('button');compEnable.type='button';compEnable.textContent='Ручная настройка';compEnable.setAttribute('aria-pressed','false');
+ const compDetails=document.createElement('section');compDetails.className='sv-pro-compressor';const compHeader=document.createElement('div');compHeader.className='sv-pro-comp-header';const compSummary=document.createElement('strong');compSummary.textContent='Компрессор · точная настройка';
+ const compBody=document.createElement('div');compBody.className='sv-pro-comp-body';const compEnable=document.createElement('button');compEnable.type='button';compEnable.className='sv-pro-comp-switch';compEnable.setAttribute('role','switch');compEnable.setAttribute('aria-label','Ручная настройка компрессора');compEnable.setAttribute('aria-checked','false');compEnable.setAttribute('aria-pressed','false');compEnable.innerHTML='<span aria-hidden="true"></span>';
+ const compHelp=makeLabHelpButton('Компрессор',()=> 'Threshold — порог срабатывания. Ratio — степень сжатия. Attack и Release — скорость реакции и восстановления. Gain Reduction — ослабление компрессором, не пиковый лимитер. '+compStatus.textContent);
+ compHeader.append(compSummary,compEnable,compHelp);compDetails.append(compHeader);
  compEnable.onclick=()=>{if(compEnable.disabled)return;advancedComp.enabled=!advancedComp.enabled;apply();studioProSync?.(Infinity,null)};
  const compFields=document.createElement('div');compFields.className='sv-pro-comp-fields';
  const compInputs=[['threshold','Threshold',-60,0,1,' дБ'],['ratio','Ratio',1,20,.1,':1'],['attack','Attack',0,100,1,' мс'],['release','Release',10,1000,10,' мс']].map(([key,label,min,max,step,unit])=>{
   const field=document.createElement('label'),name=document.createElement('span'),out=document.createElement('output'),input=document.createElement('input');name.textContent=label;input.type='range';input.min=String(min);input.max=String(max);input.step=String(step);input.value=String(advancedComp[key]);out.textContent=input.value+unit;input.oninput=()=>{if(input.disabled)return;advancedComp[key]=Number(input.value);out.textContent=input.value+unit;apply()};field.append(name,out,input);compFields.append(field);return input
  });
  const compStatus=document.createElement('small');compStatus.textContent='Ручной режим не включён.';
- compBody.append(compEnable,compFields,compStatus);compDetails.append(compBody);labMaster.append(compDetails);
+ const compMeter=document.createElement('div');compMeter.className='sv-pro-comp-meter';const compMeterName=document.createElement('span');compMeterName.textContent='Gain Reduction';const compMeterValue=document.createElement('output');compMeterValue.textContent='—';const compMeterTrack=document.createElement('div');compMeterTrack.className='sv-pro-comp-meter-track';compMeterTrack.setAttribute('role','meter');compMeterTrack.setAttribute('aria-label','Ослабление компрессором');compMeterTrack.setAttribute('aria-valuemin','0');compMeterTrack.setAttribute('aria-valuemax','24');compMeterTrack.setAttribute('aria-valuenow','0');const compMeterFill=document.createElement('span');compMeterTrack.append(compMeterFill);compMeter.append(compMeterName,compMeterValue,compMeterTrack);
+ compFields.append(compMeter);compBody.append(compFields,compStatus);compDetails.append(compBody);labMaster.append(compDetails);
  let proWave=null,proLast=-Infinity;
  studioProSync=(t,data)=>{
   if(t!==Infinity&&t-proLast<250)return;if(t!==Infinity)proLast=t;
@@ -8880,7 +8883,11 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   }
   if(t!==Infinity)proFields.forEach((out,i)=>reportText(out,reading[i]));
   const locked=intelligenceActive||liveAuto||roomTest||bypass||!protect;
-  compEnable.disabled=!!locked;compEnable.setAttribute('aria-pressed',String(advancedComp.enabled&&!locked));
+  if(t!==Infinity){const amount=signal&&protect&&!bypass&&Number.isFinite(compressor?.reduction)?Math.max(0,-compressor.reduction):0;
+   reportText(compMeterValue,signal?(amount>.05?'−'+amount.toFixed(1):'0.0')+' дБ':'—');
+   const shown=Math.min(24,amount).toFixed(2),width=(Number(shown)/24*100).toFixed(2)+'%';if(compMeterFill.style.width!==width)compMeterFill.style.width=width;
+   if(compMeterTrack.getAttribute('aria-valuenow')!==shown)compMeterTrack.setAttribute('aria-valuenow',shown);compMeterTrack.setAttribute('aria-valuetext',signal?compMeterValue.textContent:'Нет сигнала');}
+  compEnable.disabled=!!locked;const compOn=String(advancedComp.enabled&&!locked);if(compEnable.getAttribute('aria-pressed')!==compOn)compEnable.setAttribute('aria-pressed',compOn);if(compEnable.getAttribute('aria-checked')!==compOn)compEnable.setAttribute('aria-checked',compOn);
   compInputs.forEach(input=>input.disabled=!!locked||!advancedComp.enabled);
   reportText(compStatus,locked?'Недоступно при автоматической настройке, Bypass, измерении или отключённой защите.':advancedComp.enabled?'Ручные параметры действуют в текущей сессии.':'Используется основной регулятор Compression.');
  };
@@ -9001,15 +9008,30 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode] .facts>.sv-peq-fact>strong{font-size:13px!important}
  :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode] .facts>.sv-peq-stereo-meter{padding:5px 8px!important;gap:3px!important}
  :host .sv-pro-compressor{border-top:1px solid var(--sv-signature-tile-edge);margin:7px 0 0;padding:4px 0}
- :host .sv-pro-compressor>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:13px;font-weight:600}
- :host .sv-pro-compressor>summary:after{content:'＋';margin-left:auto;color:var(--accent)}
- :host .sv-pro-compressor[open]>summary:after{content:'−'}
+ :host .sv-pro-comp-header{display:flex;align-items:center;gap:8px;min-height:36px}
+ :host .sv-pro-comp-header>strong{flex:1;min-width:0;font-size:13px;font-weight:600}
+ :host .sv-pro-comp-header>.sv-pro-comp-switch{position:relative;display:block!important;box-sizing:border-box;width:40px!important;min-width:40px!important;height:24px!important;min-height:24px!important;padding:0!important;border-radius:20px!important;background:rgba(150,185,198,.16)!important;border:1px solid rgba(180,220,232,.23)!important;box-shadow:none!important;touch-action:manipulation}
+ :host .sv-pro-comp-switch>span{position:absolute;top:3px;left:3px;width:16px;height:16px;background:#e6f4f8;border-radius:50%;transition:transform .22s ease}
+ :host .sv-pro-comp-switch[aria-checked=true]{background:#258fa2!important}
+ :host .sv-pro-comp-switch[aria-checked=true]>span{transform:translateX(16px)}
+ :host .sv-pro-comp-header>.sv-pro-comp-switch:disabled{opacity:.42}
+ :host .sv-pro-comp-header>.sv-lab-help-trigger{width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important}
+ :host .sv-pro-comp-meter{display:grid;grid-template-columns:1fr auto;align-content:center;align-items:center;gap:6px;min-width:0;grid-column:1/-1;font-size:11px;font-variant-numeric:tabular-nums}
+ :host .sv-pro-comp-meter>output{color:#a7e5ef;white-space:nowrap;min-width:5em;text-align:right}
+ :host .sv-pro-comp-meter-track{grid-column:1/-1;position:relative;height:7px;overflow:hidden;border-radius:4px;background:rgba(150,185,198,.16)}
+ :host .sv-pro-comp-meter-track>span{display:block;width:0;height:100%;border-radius:4px;background:#78d6e5;transition:width .24s linear}
+ :host .sv-pro-comp-fields>label>output{white-space:nowrap;font-variant-numeric:tabular-nums}
+ :host .sv-pro-comp-fields>label>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ @media(pointer:coarse){:host .sv-pro-comp-header>.sv-lab-help-trigger{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important}:host .sv-pro-comp-header>.sv-pro-comp-switch{outline-offset:6px; margin:10px 0!important}}
+ @media(prefers-reduced-motion:reduce){:host .sv-pro-comp-switch>span,:host .sv-pro-comp-meter-track>span{transition:none!important}}
  :host .sv-pro-comp-body{display:grid;gap:5px}
  :host .sv-pro-comp-body>button{min-height:44px!important;border-radius:999px!important}
- :host .sv-pro-comp-body>small{color:var(--muted);font-size:11px;line-height:1.35}
+ :host .sv-pro-comp-body>small{display:none!important;color:var(--muted);font-size:11px;line-height:1.35}
  :host .sv-pro-comp-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
  :host .sv-pro-comp-fields>label{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px;font-size:11px;min-width:0}
  :host .sv-pro-comp-fields input{grid-column:1/-1;width:100%;min-width:0;min-height:30px;accent-color:#74d7ec}
+ :host .sv-pro-compressor{container:sv-pro-compressor / inline-size}
+ @container sv-pro-compressor (min-width:560px){:host .sv-pro-comp-fields{grid-template-columns:repeat(4,minmax(0,1fr)) minmax(100px,1.3fr);gap:10px}:host .sv-pro-comp-meter{grid-column:auto}}
  :host([data-sv-lab-layout=wide][data-sv-lab-setting=output]) .sv-lab-column-control>#svLabSettings-spatial:not([hidden]){flex:0 0 auto!important}
  :host([data-sv-lab-layout=wide][data-sv-lab-setting=output]) #svLabSettings-spatial .sv-spatial-visual{height:clamp(110px,calc(var(--sv-lab-work-height,680px)*.22),200px)!important}
  :host([data-sv-lab-layout=wide][data-sv-lab-setting=profiles]) .sv-lab-column-control>[data-sv-settings-panel=profiles]:not([hidden]){flex:0 0 auto!important}
@@ -10130,6 +10152,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-studio-processing>.sv-director-detail #svLabSettings-clean .section-title{font-size:12px!important;font-weight:600!important;white-space:nowrap;margin:0!important;flex:0 0 auto}
  :host .sv-studio-processing>.sv-director-detail #svLabSettings-clean #resonanceState{flex:1;min-width:0;margin:0!important;font-size:10px!important;line-height:1.25!important;text-align:right;overflow-wrap:anywhere}
  :host .sv-studio-processing>.sv-director-detail #svLabSettings-clean .sv-lab-help-trigger{flex:0 0 auto;margin:0!important}
+ @container sv-pro-processing (min-width:620px){
+ :host .sv-studio-processing .sv-studio-monitor-strip{grid-template-columns:repeat(7,minmax(0,1fr))!important}
+ }
  /* Shared help stays above the rebuilt console and does not inherit dock geometry. */
  :host #svLabHelpPopover{z-index:2147483000!important;pointer-events:auto!important}
  :host .sv-desktop-source-path,:host .sv-desktop-source-integrity{display:none;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
