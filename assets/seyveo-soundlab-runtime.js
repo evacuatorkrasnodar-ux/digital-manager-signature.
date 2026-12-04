@@ -9485,7 +9485,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   /* Signature wordmark: one compact, left-aligned typographic lockup on every screen. */
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-lab-matter-first>.sv-lab-help-heading{
   display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;
-  min-height:44px!important;height:44px!important;padding:0!important;margin:0!important;
+  position:static!important;box-sizing:border-box!important;width:100%!important;max-width:none!important;min-height:44px!important;height:44px!important;padding:0 44px 0 0!important;margin:0!important;
  }
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-lab-matter-first .sv-lab-help-heading>:is(.sv-lab-matter-brand,.sv-lab-liquid-brand){
   flex:0 1 auto!important;min-width:0!important;align-items:flex-start!important;justify-content:center!important;
@@ -9496,11 +9496,11 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   letter-spacing:.22em!important;padding:0!important;margin:0!important;color:#F2FAFC!important;
  }
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-lab-matter-first .sv-lab-help-heading>:is(.sv-lab-matter-brand,.sv-lab-liquid-brand)>span:last-child{
-  display:block!important;font:500 11px/1.15 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
-  letter-spacing:.015em!important;padding:0!important;margin:4px 0 0 0!important;color:rgba(220,240,245,.92)!important;
+  display:block!important;font:400 10px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+  letter-spacing:.075em!important;padding:0!important;margin:4px 0 0 0!important;color:rgba(210,233,238,.82)!important;
  }
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-lab-matter-first .sv-lab-help-heading>.sv-lab-help-trigger{
-  position:static!important;inset:auto!important;margin:0!important;align-self:center!important;flex:0 0 44px!important;
+  position:absolute!important;inset:auto!important;top:var(--sv-lab-help-inset,8px)!important;right:4px!important;left:auto!important;bottom:auto!important;margin:0!important;align-self:center!important;flex:0 0 44px!important;z-index:7!important;
  }
  @media(max-width:759px){
   :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-lab-matter-first .sv-lab-help-heading>.sv-lab-liquid-brand{display:none!important}
