@@ -11976,9 +11976,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   --sv-metal-runner-edge:#9aafb9;
   --sv-metal-runner-shadow:inset 0 1px 1px rgba(245,253,255,.32),0 1px 3px rgba(0,0,0,.46);
   --sv-switch-off:linear-gradient(180deg,#141b20,#263037);
-  --sv-switch-on:linear-gradient(180deg,#40585c,#718e91);
+  --sv-switch-on:linear-gradient(90deg,#79c9d2 0%,#9be2e2 100%);
   --sv-switch-off-edge:rgba(181,203,214,.27);
-  --sv-switch-on-edge:#93b3b6;
+  --sv-switch-on-edge:#b2e9ec;
  }
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-lab-acoustic-auto-switch>span,
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column section.eq .sv-lab-acoustic-auto-switch>span,
