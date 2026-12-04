@@ -12967,9 +12967,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  }
  `;labRoot.append(signatureFinishStyle);
  // Move the original node only after the desktop EQ anchor has been resolved.
- eqSignature.querySelector('.sv-lab-signature-edition')?.remove();
- eqSignature.classList.add('sv-lab-page-signature');
- labMain.append(eqSignature);
+ const pageSignature=labRoot.querySelector('.sv-lab-eq-signature');
+ if(pageSignature){pageSignature.querySelector('.sv-lab-signature-edition')?.remove();pageSignature.classList.add('sv-lab-page-signature');labMain.append(pageSignature);}
  
  const signatureGarageFinish=document.createElement('style');signatureGarageFinish.textContent=`
  .heading{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif!important;letter-spacing:0!important}
