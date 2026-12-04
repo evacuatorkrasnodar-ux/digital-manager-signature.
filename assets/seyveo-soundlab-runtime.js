@@ -10064,7 +10064,30 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-director-report[data-state=active] .sv-director-trace-base{stroke-opacity:.3}
  @media(pointer:coarse){:host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-studio-processing .sv-director-report>.sv-director-summary[role=button]{min-height:44px!important}}
  @media(prefers-reduced-motion:reduce){:host .sv-director-lamp{transition:none!important}}
- `;labRoot.append(directorStatusStyle);touchSync();queueLabClearance();
+ `;labRoot.append(directorStatusStyle);
+ // Restore the original dark titanium dial material (2026-11-30), retain all live geometry.
+ for(const dial of labRoot.querySelectorAll('.sv-peq-field>.sv-peq-dial')){
+  const metal=document.createElement('span');metal.className='sv-original-dial-metal';metal.setAttribute('aria-hidden','true');dial.prepend(metal);
+ }
+ const originalDialStyle=document.createElement('style');originalDialStyle.id='svOriginalTitaniumDialStyle';originalDialStyle.textContent=`
+ :host{--sv-original-dial-rim:repeating-conic-gradient(#ffffff08 0deg 1deg,#00000008 1deg 3deg),conic-gradient(from 35deg,#77878a,#253238,#718184,#344448,#77878a);--sv-original-dial-face:linear-gradient(135deg,#45555a,#1e292d 65%,#38474b)}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column :is(#bands,#masterDials) .knob{background:#11191c!important;border:1px solid #435357!important;box-shadow:inset 0 2px 6px #0008!important;box-sizing:border-box!important;filter:none!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column :is(#bands,#masterDials) .knob::before{content:''!important;display:block!important;position:absolute!important;inset:10%!important;border:1px solid #8a9b9e!important;border-radius:50%!important;background:var(--sv-original-dial-rim)!important;box-shadow:0 3px 5px #0009!important;transform:none!important;z-index:2!important;opacity:1!important;filter:none!important;box-sizing:border-box!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column :is(#bands,#masterDials) .knob::after{content:''!important;display:block!important;position:absolute!important;inset:17%!important;border-radius:50%!important;border:1px solid #5b6d70!important;background:var(--sv-original-dial-face)!important;box-shadow:none!important;transform:none!important;z-index:3!important;opacity:1!important;filter:none!important;box-sizing:border-box!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column :is(#bands,#masterDials) .knob .needle{z-index:5!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column :is(#bands,#masterDials) .knob .needle::before{top:17%!important;height:19%!important;width:2px!important;left:calc(50% - 1px)!important;background:#f5fbff!important;border:0!important;border-radius:2px!important;box-shadow:0 0 2px #c5f8ee88!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column :is(#bands,#masterDials) .knob .sv-dial-ticks{opacity:.9!important;filter:none!important;z-index:1!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column :is(#bands,#masterDials) .knob .sv-dial-arc{z-index:4!important;filter:none!important;-webkit-mask-image:radial-gradient(circle closest-side,transparent 0 80%,#000 81% 86%,transparent 87%)!important;mask-image:radial-gradient(circle closest-side,transparent 0 80%,#000 81% 86%,transparent 87%)!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-peq-active .sv-peq-field>.sv-peq-dial{background:#11191c!important;border-color:#435357!important;box-shadow:inset 0 2px 6px #0008!important;filter:none!important}
+ :host .sv-peq-field>.sv-peq-dial>.sv-original-dial-metal{position:absolute!important;display:block!important;inset:6%!important;z-index:1!important;pointer-events:none;border-radius:50%!important;border:1px solid #8a9b9e!important;background:var(--sv-original-dial-rim)!important;box-shadow:0 3px 5px #0009!important;box-sizing:border-box!important}
+ :host .sv-original-dial-metal::after{content:'';position:absolute;inset:9%;border:1px solid #5b6d70;border-radius:50%;background:var(--sv-original-dial-face);box-sizing:border-box}
+ :host .sv-peq-active .sv-peq-light-ring>circle,:host .sv-peq-active .sv-peq-light-ring>image,:host .sv-peq-active .sv-peq-light-ring>g:not(.sv-peq-optical-ticks):not(.sv-peq-optical-needle),:host .sv-peq-active .sv-peq-light-ring>.sv-peq-top-halo,:host .sv-peq-active .sv-peq-light-ring>.sv-peq-metal-bounce,:host .sv-peq-active .sv-peq-light-ring>.sv-peq-ring-halo{display:none!important}
+ :host .sv-peq-active .sv-peq-light-ring .sv-peq-optical-needle>ellipse,:host .sv-peq-active .sv-peq-light-ring .sv-peq-optical-needle>line:first-child{display:none!important}
+ :host .sv-peq-active .sv-peq-light-ring .sv-peq-optical-needle>line:last-child{stroke:#f5fbff!important;stroke-width:1.9!important;filter:none!important}
+ :host .sv-peq-active .sv-peq-light-ring .sv-peq-ring-core{stroke-width:2.6!important;filter:none!important}
+ :host .sv-peq-active .sv-peq-light-ring .sv-peq-ring-filament{stroke-width:.7!important;filter:none!important}
+ :host .sv-peq-active .sv-peq-light-ring .sv-peq-optical-ticks{stroke:#e5efee!important;stroke-width:.85!important}
+ `;labRoot.append(originalDialStyle);touchSync();queueLabClearance();
 
  // Audio events also work when the studio window is closed; no extra analyser or animation.
  for(const event of ['timeupdate','volumechange','play','pause'])audio.addEventListener(event,()=>{if(ac||isOpen())acousticAutoApply()});
