@@ -2038,6 +2038,10 @@ function runAcousticEngineCommand(cmd){
 }
 function syncIntelligence(message){
  const on=intelligenceActive,playing=!!ac&&!audio.paused&&!audio.ended&&ac.state==='running',rec=memoryRecommendation(soundMemory[memorySlot()]);
+ const ownership=on?(bypass||roomTest?'paused':'active'):'manual';if(labRoot.host.dataset.svDirectorOwnership!==ownership)labRoot.host.dataset.svDirectorOwnership=ownership;
+ labRoot.host.toggleAttribute('data-sv-director-acoustic',on&&!bypass&&!roomTest&&!voiceComparison&&!tastePreview);
+ labRoot.host.toggleAttribute('data-sv-director-spatial',on&&!bypass&&!roomTest&&spatialMode==='adaptive');
+ labRoot.host.toggleAttribute('data-sv-director-resonance',on&&!bypass&&!roomTest&&resonanceEnabled);
  $('intelligenceToggle').textContent=on?'Выключить Сэйви':'Включить Сэйви';if($('acousticEngineStatus'))$('acousticEngineStatus').textContent=engineStateText();$('intelligenceToggle').setAttribute('aria-pressed',String(on));$('intelligenceAccept').disabled=!on;$('intelligenceAccept').hidden=!on;intelligencePanel.dataset.engine=on?'on':'off';
  $('intelligencePersonal').disabled=on||!rec;const pref=$('intelligencePersonal').closest('label');if(pref)pref.hidden=!rec;if(!rec&&!on)$('intelligencePersonal').checked=false;
  $('intelligenceBadge').textContent='';$('intelligenceBadge').hidden=true;
@@ -5895,6 +5899,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  }
  $('eqPlot').before(improvementHeading('ПРОСТРАНСТВО И ЗАЩИТА'));
  const compactProtect=improvementRow('Защита выхода',()=>{if(bypass||roomTest||intelligenceActive)return;protect=!protect;apply();saveStudioProfile()});
+ acousticAutoUi.classList.add('sv-director-acoustic-control');compactProtect.row.classList.add('sv-director-protect-control');
  $('eqPlot').before(improvementHeading('НОРМАЛИЗАЦИЯ ИСТОЧНИКА'));
  const compactAdaptive=improvementRow('Adaptive Sound',()=>{if(roomTest)return;labAdaptiveToggle.click()});
  $('eqPlot').before(labAdaptiveUi,motorHint);
@@ -9026,7 +9031,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-pro-comp-switch[aria-checked=true]{background:#258fa2!important}
  :host .sv-pro-comp-switch[aria-checked=true]>span{transform:translateX(16px)}
  :host .sv-pro-comp-header>.sv-pro-comp-switch:disabled{opacity:.42}
- :host .sv-pro-compressor[data-owner=director] .sv-pro-comp-header>.sv-pro-comp-switch:disabled{opacity:1}
+ :host .sv-pro-compressor:is([data-owner=director],[data-owner=paused]) .sv-pro-comp-header>.sv-pro-comp-switch{display:none!important}
  :host .sv-pro-compressor[data-owner=director] .sv-pro-comp-header>strong{color:#a6e3ec}
  :host .sv-pro-compressor[data-owner=director] .sv-pro-comp-fields>label>input:disabled{opacity:.8}
  :host .sv-pro-compressor[data-owner=director] .sv-pro-comp-fields>label{border-color:rgba(125,215,230,.26)}
@@ -10306,7 +10311,24 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-studio-processing>.sv-director-detail #svLabSettings-clean .sv-lab-help-heading{height:44px!important;min-height:44px!important;max-height:44px!important}
  :host .sv-studio-processing>.sv-director-detail #svLabSettings-clean .sv-lab-help-heading>.sv-lab-help-trigger{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important}
  }
- `;labRoot.append(resonanceCompactStyle);touchSync();queueLabClearance();
+ `;labRoot.append(resonanceCompactStyle);
+ // Director ownership uses text color only. Independent manual controls remain visible.
+ const directorOwnershipStyle=document.createElement('style');directorOwnershipStyle.textContent=`
+ :host{--sv-director-ink:#a6e3ec}
+ :host([data-sv-director-ownership=active]) .sv-lab-responsive .sv-lab-column section.eq.sv-peq-companion .sv-lab-eq-title .section-title,
+ :host([data-sv-director-ownership=active]) .sv-lab-responsive .sv-lab-column section.eq .sv-lab-eq-title .section-title,
+ :host([data-sv-director-ownership=active]) .sv-director-summary>strong,
+ :host([data-sv-director-ownership=active]) .sv-lab-eq-live strong,
+ :host([data-sv-director-ownership=active]) #masterDials label:is([for='dial-preamp'],[for='dial-compression']),
+ :host([data-sv-director-ownership=active]) .sv-director-protect-control .sv-lab-acoustic-auto-name,
+ :host([data-sv-director-acoustic]) .sv-director-acoustic-control .sv-lab-acoustic-auto-name,
+ :host([data-sv-director-spatial]) #svLabSettings-spatial .sv-lab-help-heading>.section-title,
+ :host([data-sv-director-spatial]) #svLabSettings-spatial .sv-lab-module-toggle,
+ :host([data-sv-director-resonance]) #svLabSettings-clean .sv-lab-help-heading>.section-title,
+ :host([data-sv-director-resonance]) #svLabSettings-clean .sv-lab-module-toggle,
+ :host .sv-pro-compressor[data-owner=director] .sv-pro-comp-header>strong{color:var(--sv-director-ink)!important;-webkit-text-fill-color:currentColor!important}
+ :host(:is([data-sv-director-ownership=active],[data-sv-director-ownership=paused])) :is(.sv-director-acoustic-control,.sv-director-protect-control)>.sv-lab-acoustic-auto-switch{display:none!important}
+ `;labRoot.append(directorOwnershipStyle);touchSync();queueLabClearance();
 
  // Audio events also work when the studio window is closed; no extra analyser or animation.
  for(const event of ['timeupdate','volumechange','play','pause'])audio.addEventListener(event,()=>{if(ac||isOpen())acousticAutoApply()});
