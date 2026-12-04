@@ -1116,6 +1116,8 @@ html:root[data-theme="light"][data-theme].sv-music-screen body #svMusicHomeMiniS
 html:root[data-theme="light"][data-theme] body #sayviMusicMini .sv-music-mini-progress{height:.75px!important;opacity:.62!important}
 @media(prefers-reduced-transparency:reduce){
  :root[data-theme="light"]{--sv-silver-dock-face:#eef0f2;--sv-silver-dock-glint:none;--sv-silver-dock-filter:none}
+/* Preserve the shared light dock material across Sound Lab shadow-root overrides. */
+:root[data-theme="light"]{--sv-shared-player-face:var(--sv-silver-dock-face);--sv-shared-player-glint:var(--sv-silver-dock-glint);--sv-shared-player-edge:var(--sv-silver-dock-edge);--sv-shared-player-shadow:var(--sv-silver-dock-shadow)}
 }
 
 </style>
@@ -10595,7 +10597,7 @@ function loadRuntime(){
  if(runtimePromise)return runtimePromise;
  runtimePromise=new Promise((resolve,reject)=>{
   const script=document.createElement('script');
-  script.src='assets/seyveo-soundlab-runtime.js?v=113-flat-all-surfaces';
+  script.src='assets/seyveo-soundlab-runtime.js?v=115-shared-player-material';
   script.async=true;
   const fail=()=>{script.remove();reject(new Error('Sound Lab runtime unavailable'))};
   script.onload=()=>{if(typeof window.mountSoundLab==='function')resolve();else fail()};
