@@ -15,6 +15,10 @@ function studio31Profile(){return {enabled:studio31Enabled,bands:studio31Manual.
 function studio31Restore(p){studio31Enabled=p?.enabled===true;studio31Manual=studio31Validate(p?.bands);studio31Live=null;studio31Trend=null}
 function studio31Reset(){studio31Manual=studio31Default();studio31Trend=null}
 // V83: skip filters above the conservative sample-rate limit instead of stacking them.
+// V84: suppress identical DOM writes that trigger resize/mutation observers.
+function studioSetAttr(node,key,value){if(node.getAttribute(key)===value)return false;node.setAttribute(key,value);return true}
+function studioSetStyle(node,key,value){if(node.style.getPropertyValue(key)===value)return false;node.style.setProperty(key,value);return true}
+function studioFitIdentity(w,h,environment,mode){return [w,h,environment,mode].join('|')}
 function studioBandAvailable(hz,rate){return Number.isFinite(hz)&&hz>0&&Number.isFinite(rate)&&rate>0&&hz<=rate*.45}
 function studio31PositiveGain(){return studio31Enabled?studio31Effective().reduce((n,b)=>n+((!ac||studioBandAvailable(b.hz,ac.sampleRate))?Math.max(0,b.gain):0),0):0}
 function studioHeadroom(boost,preamp,enabled,original){
@@ -3471,7 +3475,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
    const amp=data?clamp(level,0,1)*18:0,phase=svLabReduceMotion.matches?0:t*.004;
    const x0=hp?(dir===1?136:224):(dir===1?96:264),y0=hp?120:88,dx=hp?35:76,dy=hp?0:38;
    let d='';for(let i=0;i<=24;i++){const u=i/24,x=x0+dir*dx*u,y=y0+dy*u+Math.sin(u*10-phase)*amp*Math.sin(Math.PI*u);d+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)}
-   path.setAttribute('d',d);path.setAttribute('opacity',String(data?(.3+clamp(level,0,1)*.7):.28));path.setAttribute('stroke-width',String(1.1+clamp(level,0,1)*1.5));
+   studioSetAttr(path,'d',d);studioSetAttr(path,'opacity',String(data?(.3+clamp(level,0,1)*.7):.28));studioSetAttr(path,'stroke-width',String(1.1+clamp(level,0,1)*1.5));
   }
  }
  const r10Style=document.createElement('style');r10Style.textContent=`
@@ -4081,7 +4085,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   if(user)closeGlassSelect();
   if(id==='spatial'||id==='clean')id='output';
   const active=settingEntries.find(x=>x.id===id);if(!active)return;
-  labRoot.host.dataset.svLabSetting=id;
+  if(labRoot.host.dataset.svLabSetting!==id)labRoot.host.dataset.svLabSetting=id;
   if(user&&!labRoot.host.hasAttribute('data-sv-full-console'))compactSetting=id;
   for(const entry of settingEntries){const on=entry===active;if(entry.id!=='analysis')entry.panel.hidden=!on&&!(entry.id==='profiles'&&labRoot.host.hasAttribute('data-sv-full-console'));entry.button.setAttribute('aria-pressed',String(on))}
   spatialPanel.hidden=id!=='output';
@@ -6305,10 +6309,10 @@ function paintCar(data){if(garageVisualRebuild)return;const active=!!data;$('car
    }
    const old=Number(g.dataset.liveEnergy)||0;
    const smoothed=active&&!liveSpeakerMotion.matches?old+(v-old)*(1-Math.exp(-dt/(v>old?55:145))):0;
-   g.dataset.liveEnergy=smoothed.toFixed(3);
-   wave.setAttribute('r',(radius+3+smoothed*8).toFixed(2));
-   wave.style.setProperty('--sv-live-wave-alpha',(.24+smoothed*.58).toFixed(3));
-   dot.style.setProperty('--sv-live-dot-alpha',(.82+smoothed*.18).toFixed(3));
+   const energy=smoothed.toFixed(3);if(g.dataset.liveEnergy!==energy)g.dataset.liveEnergy=energy;
+   studioSetAttr(wave,'r',(radius+3+smoothed*8).toFixed(2));
+   studioSetStyle(wave,'--sv-live-wave-alpha',(.24+smoothed*.58).toFixed(3));
+   studioSetStyle(dot,'--sv-live-dot-alpha',(.82+smoothed*.18).toFixed(3));
   }
  }
 
@@ -6330,10 +6334,10 @@ function tick(t){
  const garagePriority=ngVisible()&&!!ngViewer&&(ngRotating||ngArriving||ngLoading||ngFitBusy||t<ngInputPriorityUntil);
   const adviceDue=t-lastAdvice>250,drawDue=t-visualLast>(garagePriority?Math.max(125,playing?visualBudget:250):(playing?visualBudget:250));
  const eqInterval=svLabReduceMotion.matches?180:studioMotorCount||voiceMotion?Math.max(studioFrameMs,visualBudget>=50?1000/30:studioFrameMs):100;
- const eqDue=visibleCanvases.get('eqPlot')&&(eqDirty||t-eqLast>1000)&&t-eqLast>=(garagePriority?Math.max(250,eqInterval):eqInterval)-.5;
  updateVisibleCanvases(t);
+ const eqDue=visibleCanvases.get('eqPlot')&&(eqDirty||t-eqLast>1000)&&t-eqLast>=(garagePriority?Math.max(250,eqInterval):eqInterval)-.5;
  if(!adviceDue&&!drawDue&&!eqDue)return;
- const anyVisual=['scope','leftMeter','rightMeter'].some(id=>visibleCanvases.get(id))||(!environmentStage.hidden&&!!environmentStage.getClientRects().length)||(carView==='audio'&&!labCar.hidden&&!liveGarageOverlay.hasAttribute('hidden'));
+ const anyVisual=drawDue&&(['scope','leftMeter','rightMeter'].some(id=>visibleCanvases.get(id))||(!environmentStage.hidden&&!!environmentStage.getClientRects().length)||(garageVisualRebuild?ngMode==='live'&&ngVisible()&&!liveGarageOverlay.hasAttribute('hidden'):carView==='audio'&&!labCar.hidden&&!liveGarageOverlay.hasAttribute('hidden')));
  const data=playing&&(adviceDue||(drawDue&&anyVisual))?read():null;
  if(eqDue){drawEQ();eqDirty=false;eqLast=t}
  if(adviceDue)paintEqSignature(data);
@@ -9536,10 +9540,13 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   const next=width<450||(matchMedia('(pointer:coarse)').matches&&width<1050);
   if(grouped31!==next){grouped31=next;group31=groupFor(chosen31);studio31Ui?.sync()}
  }
+ let group31PaintKey='';
  function syncGroup31(){
-  groupStrip31.hidden=!grouped31;studioPanel.dataset.grouped=String(grouped31);
+  const [lo,hi]=grouped31?ranges31[group31]:[0,31];const count=hi-lo,key=grouped31+':'+lo+':'+hi;
+   if(group31PaintKey===key)return [lo,hi];group31PaintKey=key;
+   groupStrip31.hidden=!grouped31;studioPanel.dataset.grouped=String(grouped31);
   groupButtons31.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===group31)));
-  const [lo,hi]=grouped31?ranges31[group31]:[0,31];const count=hi-lo;
+  
   bank31.style.gridTemplateColumns='repeat('+count+',minmax(0,1fr))';grid.style.setProperty('--studio31-visible',String(count));
   cells31.forEach((c,i)=>{const hidden=i<lo||i>=hi;c.cell.hidden=hidden;c.select.hidden=hidden});
   line31.setAttribute('viewBox','0 0 '+(count*10)+' 100');
@@ -9547,14 +9554,15 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  }
  studio31Ui={sync(){
   const enabled=studio31Enabled,off=locked()||!!voiceComparison||!!tastePreview;
-  studioPanel.hidden=!enabled;eqSection.dataset.studio31=String(enabled);
+  if(studioPanel.hidden===enabled)studioPanel.hidden=!enabled;
+   if(eqSection.dataset.studio31!==String(enabled))eqSection.dataset.studio31=String(enabled);
   // Hide only the shared ten-band control surface, not the underlying ten filters.
   const signatureBands=$('bands');if(signatureBands.hidden!==enabled)signatureBands.hidden=enabled;
   for(const [i,b] of modeButtons.entries()){b.setAttribute('aria-pressed',String(enabled===(i===1)));b.disabled=off}
   const meta=enabled?'31 полоса · 20 Гц – 20 кГц':'10 полос · общий EQ';if(eqMeta.textContent!==meta)eqMeta.textContent=meta;
   if(!enabled)return;
-  const [lo,hi]=syncGroup31();studioPanel.dataset.live=String(intelligenceActive&&!bypass);
-  for(let i=0;i<cells31.length;i++){const c=cells31[i],b=data31(i),cut=peqIsCut(b.type),gain=cut?0:b.gain,txt=(gain>0?'+':'')+gain.toFixed(1),selected=i===chosen31;c.cell.dataset.selected=String(selected);c.select.setAttribute('aria-pressed',String(selected));if(c.out.textContent!==txt)c.out.textContent=txt;c.select.toggleAttribute('data-neutral',Math.abs(gain)<.05);if(Math.abs(Number(c.input.value)-gain)>.049)c.input.value=String(gain);c.input.disabled=off||cut;c.input.setAttribute('aria-valuetext',cut?'Фильтр среза':txt+' дБ');const level=((gain+12)/24*100)+'%';if(c.cell.style.getPropertyValue('--studio31-level')!==level)c.cell.style.setProperty('--studio31-level',level);c.select.setAttribute('aria-label',labelHz(studio31Freqs[i])+' · '+txt+' дБ')}
+  const [lo,hi]=syncGroup31();const live=String(intelligenceActive&&!bypass);if(studioPanel.dataset.live!==live)studioPanel.dataset.live=live;
+  for(let i=0;i<cells31.length;i++){const c=cells31[i],b=data31(i),cut=peqIsCut(b.type),gain=cut?0:b.gain,txt=(gain>0?'+':'')+gain.toFixed(1),selected=i===chosen31;if(c.cell.dataset.selected!==String(selected))c.cell.dataset.selected=String(selected);studioSetAttr(c.select,'aria-pressed',String(selected));if(c.out.textContent!==txt)c.out.textContent=txt;c.select.toggleAttribute('data-neutral',Math.abs(gain)<.05);if(Math.abs(Number(c.input.value)-gain)>.049)c.input.value=String(gain);if(c.input.disabled!==(off||cut))c.input.disabled=off||cut;studioSetAttr(c.input,'aria-valuetext',cut?'Фильтр среза':txt+' дБ');const level=((gain+12)/24*100)+'%';if(c.cell.style.getPropertyValue('--studio31-level')!==level)c.cell.style.setProperty('--studio31-level',level);studioSetAttr(c.select,'aria-label',labelHz(studio31Freqs[i])+' · '+txt+' дБ')}
   const points=cells31.slice(lo,hi).map((c,i)=>((i+.5)*10)+','+(100-(Number(c.input.value)+12)/24*100).toFixed(2)).join(' ');if(path31.getAttribute('points')!==points)path31.setAttribute('points',points);
  }};
  if(typeof ResizeObserver==='function'){const groupObserver=new ResizeObserver(layout31);groupObserver.observe(surface31)}else window.addEventListener('resize',layout31,{passive:true});
@@ -11787,10 +11795,10 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   consoleFitFrame=requestAnimationFrame(()=>{
    consoleFitFrame=0;
    const host=labRoot.host,locked=host.hasAttribute('data-sv-full-console')&&host.dataset.svLabLayout==='wide'&&host.dataset.svLabSetting==='eq';
-   if(!locked||window.matchMedia('(horizontal-viewport-segments:2),(horizontal-viewport-segments:3)').matches){consoleFitKey='';consoleFit=1;return}
+   if(!isOpen()||!locked||window.matchMedia('(horizontal-viewport-segments:2),(horizontal-viewport-segments:3)').matches){consoleFitKey='';consoleFit=1;return}
    const w=labScroll.clientWidth,h=labScroll.clientHeight;if(!w||!h)return;
-   const key=w+'x'+h;if(key!==consoleFitKey){consoleFitKey=key;consoleFit=1}
-   function size(){host.style.setProperty('--sv-console-fit',String(consoleFit));host.style.setProperty('--sv-console-width',Math.floor(w/consoleFit)+'px');host.style.setProperty('--sv-console-height',Math.floor(h/consoleFit)+'px')}
+   const key=studioFitIdentity(w,h,labMain.dataset.environment,eqSection.dataset.studio31);if(key===consoleFitKey)return;consoleFitKey=key;consoleFit=1;
+   function size(){studioSetStyle(host,'--sv-console-fit',String(consoleFit));studioSetStyle(host,'--sv-console-width',Math.floor(w/consoleFit)+'px');studioSetStyle(host,'--sv-console-height',Math.floor(h/consoleFit)+'px')}
    size();
    for(let pass=0;pass<6;pass++){
     let ratio=1;
@@ -11819,8 +11827,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  for(const event of ['change','pointerup','keyup','click'])labRoot.addEventListener(event,queueStudioSave);
 
  function activate(){syncLabSharedVolume();if(!studioOpenedOnce){studioProfileReady=true;studioProfileRestoring=true;try{setEnvironmentWorkspace(studioProfileMemory.last,false)}finally{studioProfileRestoring=false}restoreStudioProfile(workspaceEnvironment);studioOpenedOnce=true}try{if(!mainBridge()?.requestStudio?.())return false;createEngine();return true}catch{return false}}
- function open(){labClearanceKey='';labAdaptiveUi.open=false;syncLabSharedVolume();labPaintMix();garageArrivalPending=!garageVisualRebuild;garageArrivalReturnLive=false;roomPanel.classList.remove('sv-lab-module-open');roomPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','false');refreshLabLibrary();eqDirty=true;visibleLast=-Infinity;visualLast=0;studioTickDeadline=0;syncLabHeaderClearance();queueLabClearance();if(!frame&&!document.hidden)frame=requestAnimationFrame(tick);activate();if(workspaceEnvironment==='car'){ngModeSet('3d');ngRefresh()}syncStudioRoute();selectLabPage('pro',false);monitorColumn.scrollTop=0;labScrollSurface().scrollTop=0;showGarageToolbar();queueConsoleFit()}
-function close(event){labRoot.querySelector('.sv-director-summary[aria-expanded=true]:not([disabled])')?.click();resetMonitor();touchSet(false);advancedComp.enabled=false;if(ac)apply();ngDispose();newGarage.hidden=true;labAdaptiveUi.open=false;clearTimeout(studioProfileSaveTimer);clearTimeout(labFlashTimer);labTrackCopy.classList.remove('sv-lab-adaptive-show');labRoot.host.classList.remove('sv-lab-liquid-playing');garageArrivalPending=false;garageArrivalReturnLive=false;stopGarageArrival(activeCarViewer,false);clearVoiceComparison();cancelTastePreview();closeRoomSheet(false);openGarageAcousticSection('');garageAcousticMenu.hidden=true;syncAcousticButton();acousticDrag=null;if(!garageCatalogLayer.hidden)closeGarageCatalog();flushGaragePose(activeCarViewer);hideGarageHand();resetGarageToolbar();closeLabHelp();closePlayerExtra();closeAssistantSheet();visibleCanvases.clear();eqDirty=true;cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();if(intelligenceActive)stopLiveAuto(true);else if(liveAuto&&event?.type==='pagehide')stopLiveAuto(false);stopLiveMic();if(bypass){bypass=false;apply()}controls.forEach(c=>c.sync(true));saveStudioProfile();applyProtectedOutput();syncProtectionStatus();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null}
+ function open(){labClearanceKey='';consoleFitKey='';labAdaptiveUi.open=false;syncLabSharedVolume();labPaintMix();garageArrivalPending=!garageVisualRebuild;garageArrivalReturnLive=false;roomPanel.classList.remove('sv-lab-module-open');roomPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','false');refreshLabLibrary();eqDirty=true;visibleLast=-Infinity;visualLast=0;studioTickDeadline=0;syncLabHeaderClearance();queueLabClearance();if(!frame&&!document.hidden)frame=requestAnimationFrame(tick);activate();if(workspaceEnvironment==='car'){ngModeSet('3d');ngRefresh()}syncStudioRoute();selectLabPage('pro',false);monitorColumn.scrollTop=0;labScrollSurface().scrollTop=0;showGarageToolbar();queueConsoleFit()}
+function close(event){cancelAnimationFrame(consoleFitFrame);consoleFitFrame=0;consoleFitKey='';cancelAnimationFrame(clearanceFrame);clearanceFrame=0;labRoot.querySelector('.sv-director-summary[aria-expanded=true]:not([disabled])')?.click();resetMonitor();touchSet(false);advancedComp.enabled=false;if(ac)apply();ngDispose();newGarage.hidden=true;labAdaptiveUi.open=false;clearTimeout(studioProfileSaveTimer);clearTimeout(labFlashTimer);labTrackCopy.classList.remove('sv-lab-adaptive-show');labRoot.host.classList.remove('sv-lab-liquid-playing');garageArrivalPending=false;garageArrivalReturnLive=false;stopGarageArrival(activeCarViewer,false);clearVoiceComparison();cancelTastePreview();closeRoomSheet(false);openGarageAcousticSection('');garageAcousticMenu.hidden=true;syncAcousticButton();acousticDrag=null;if(!garageCatalogLayer.hidden)closeGarageCatalog();flushGaragePose(activeCarViewer);hideGarageHand();resetGarageToolbar();closeLabHelp();closePlayerExtra();closeAssistantSheet();visibleCanvases.clear();eqDirty=true;cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();if(intelligenceActive)stopLiveAuto(true);else if(liveAuto&&event?.type==='pagehide')stopLiveAuto(false);stopLiveMic();if(bypass){bypass=false;apply()}controls.forEach(c=>c.sync(true));saveStudioProfile();applyProtectedOutput();syncProtectionStatus();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0;studioTickDeadline=0;pauseStudioMeter()}else if(isOpen()&&!frame){studioTickDeadline=0;visibleLast=-Infinity;frame=requestAnimationFrame(tick)}});
  window.addEventListener('pagehide',close);window.addEventListener('pageshow',e=>{if(e.persisted&&isOpen())open()});return {open,close,activate};
 }
