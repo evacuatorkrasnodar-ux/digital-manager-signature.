@@ -8358,7 +8358,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  if(key===peqOpticalKey)return peqOpticalField;
  peqOpticalField.width=ww;peqOpticalField.height=hh;
  const c=peqOpticalField.getContext('2d');const hue=c.createLinearGradient(0,0,0,hh);
- hue.addColorStop(0,'#8be8c7');hue.addColorStop(.35,'#61d6b2');hue.addColorStop(.65,'#37ba9b');hue.addColorStop(1,'#258f84');
+ hue.addColorStop(0,'#62666b');hue.addColorStop(.35,'#84888d');hue.addColorStop(.65,'#9b9fa4');hue.addColorStop(1,'#b3b6ba');
  c.fillStyle=hue;c.fillRect(0,0,ww,hh);
  const fade=c.createLinearGradient(0,0,0,hh);fade.addColorStop(0,'rgba(255,255,255,1)');fade.addColorStop(.38,'rgba(255,255,255,.97)');fade.addColorStop(.78,'rgba(255,255,255,.89)');fade.addColorStop(1,'rgba(255,255,255,.78)');
  c.globalCompositeOperation='destination-in';c.fillStyle=fade;c.fillRect(0,0,ww,hh);c.globalCompositeOperation='source-over';peqOpticalKey=key;return peqOpticalField;
@@ -8415,8 +8415,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  });
  x.restore();return;
  }
- // V124 · pure white analyzer with neutral gray traces.
- x.fillStyle='#ffffff';x.fillRect(0,0,w,h);x.font=(w>550?'11':'10')+'px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';x.lineWidth=.6;x.fillStyle='#656565';
+ // V126 · transparent analyzer canvas; shared glass surface below.
+ x.font=(w>550?'11':'10')+'px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';x.lineWidth=.6;x.fillStyle='#656565';
  for(const n of [12,6,0,-6,-12]){const y=posY(n,g);x.strokeStyle=n===0?'rgba(95,95,95,.28)':'rgba(95,95,95,.16)';x.beginPath();x.moveTo(g.l,y);x.lineTo(g.r,y);x.stroke();x.textAlign='right';x.fillText(n>0?'+'+n:String(n),g.l-5,y+3)}
  for(const hz of (w>=400?[20,50,100,200,500,1000,2000,5000,10000,20000]:w>=290?[20,50,100,200,500,1000,2000,5000,20000]:[20,100,500,2000,20000])){const xx=posX(hz,g);x.strokeStyle='rgba(95,95,95,.14)';x.beginPath();x.moveTo(xx,g.t);x.lineTo(xx,g.b);x.stroke();x.textAlign='center';x.fillText(hz>=1000?hz/1000+'k':String(hz),xx,h-7)}
  x.textAlign='right';for(const n of [0,-50,-100])x.fillText(String(n),w-3,g.t+(-n/100)*(g.b-g.t)+3);
@@ -8429,7 +8429,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  if(data?.f&&ac){
  const n=peakN,bw=peakBW,binHz=ac.sampleRate/analyser.fftSize;
  // Only measured FFT values determine height; the two-pass light treatment does not change the dBFS scale.
- const grad=x.createLinearGradient(g.l,0,g.r,0);grad.addColorStop(0,'#258f84');grad.addColorStop(1,'#258f84');
+ const grad=x.createLinearGradient(g.l,0,g.r,0);grad.addColorStop(0,'#85898e');grad.addColorStop(1,'#85898e');
  const bars=[];
  for(let i=0;i<n;i++){const hz=20*Math.pow(1000,(i+.5)/n),k=clamp(hz/binHz,0,data.f.length-1),lo=Math.floor(k),hi=Math.min(lo+1,data.f.length-1),t=k-lo,v0=Number.isFinite(data.f[lo])?data.f[lo]:-100,v1=Number.isFinite(data.f[hi])?data.f[hi]:-100,v=v0+(v1-v0)*t,bh=clamp((v+100)/100,0,1)*(g.b-g.t);if(bh>1)bars.push([g.l+(i+.5)*bw,bh])}
  const envNow=performance.now();if(envNow-peqEnvLast>=100){const sum=[0,0,0];for(const [xx,bh] of bars){const k=Math.min(2,Math.max(0,Math.floor(3*(xx-g.l)/(g.r-g.l))));sum[k]+=bh/Math.max(1,g.b-g.t)}paintEnvLight(sum.map(v=>clamp(v*3/n,0,1)),envNow)}
@@ -8447,7 +8447,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  trace();x.lineTo(g.r,g.b);x.lineTo(g.l,g.b);x.closePath();x.save();x.clip();
  // V106 · a continuous light field clipped to the measured response, without stepped contours.
  peqPaintResponseGlow(x,g);x.restore();
- trace();x.lineJoin='round';x.lineCap='round';x.strokeStyle='#777777';x.lineWidth=1.65;x.shadowBlur=0;x.stroke();x.restore();
+ trace();x.lineJoin='round';x.lineCap='round';x.strokeStyle='#414449';x.lineWidth=1.65;x.shadowBlur=0;x.stroke();x.restore();
  // Peak hold: measured FFT maxima remain visible even when the peak meets the bar or reaches silence.
  x.save();x.beginPath();x.rect(g.l,g.t,g.r-g.l,g.b-g.t);x.clip();x.fillStyle='#999999';x.globalAlpha=.94;x.beginPath();const peakRadius=Math.min(1.5,peakBW*.44);for(let i=0;i<peakN;i++){const xx=g.l+(i+.5)*peakBW,yy=clamp(g.b-(peqPeakState.levels[i]+100)/100*(g.b-g.t),g.t+peakRadius,g.b-peakRadius);x.moveTo(xx+peakRadius,yy);x.arc(xx,yy,peakRadius,0,Math.PI*2)}x.fill();x.restore();
  // Draw the selected handle last; the summed response is not a handle position.
@@ -12308,10 +12308,21 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  }
  }
 
- /* V124: flat white parametric analyzer, neutral gray controls. */
+ /* V126: one shared dock-material surface behind the parametric analyzer and its readouts. */
  @layer svFlatSurfaces {
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode=parametric] :is(.sv-peq-graph-shell,canvas#scope){
-  background:#fff!important;background-image:none!important;box-shadow:none!important;border-color:transparent!important;
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column>.sv-signature-analysis.sv-peq-active[data-sv-meter-mode=parametric]{
+  background:var(--sv-shared-player-face,rgba(248,248,249,.88))!important;
+  background-image:var(--sv-shared-player-glint,linear-gradient(160deg,rgba(255,255,255,.92),rgba(255,255,255,.24) 45%,rgba(225,227,230,.22)))!important;
+  outline:var(--sv-shared-player-edge,1px solid rgba(157,165,175,.38))!important;outline-offset:-1px!important;
+  border-radius:24px!important;
+  box-shadow:var(--sv-shared-player-shadow,inset 0 0 0 .75px rgba(255,255,255,.76),0 2px 5px rgba(30,40,52,.055),0 7px 20px rgba(30,40,52,.105))!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode=parametric] :is(.sv-peq-graph-shell,canvas#scope,.facts,.facts>div.sv-peq-fact){
+  background:transparent!important;background-image:none!important;box-shadow:none!important;border-color:transparent!important;
+ }
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode=parametric] .facts>.sv-peq-fact>.sv-meter-short-label{
+  color:#51555a!important;text-shadow:none!important;
  }
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode=parametric]>.sv-peq-nav-strip .tabs>button[aria-pressed=true]:not(:disabled){
   background:#f0f0f0!important;color:#595959!important;-webkit-text-fill-color:currentColor!important;box-shadow:none!important;
