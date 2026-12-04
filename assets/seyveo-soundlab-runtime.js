@@ -8415,10 +8415,10 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  });
  x.restore();return;
  }
- // V105 · deep optical glass confined to the EQ plot; no page or panel tint.
- const bg=x.createLinearGradient(0,0,0,h);bg.addColorStop(0,'rgba(12,18,22,.55)');bg.addColorStop(.48,'rgba(15,21,25,.45)');bg.addColorStop(1,'rgba(8,14,18,.62)');x.fillStyle=bg;x.fillRect(0,0,w,h);const ambient=x.createRadialGradient(w*.49,h*.17,0,w*.49,h*.17,w*.60);ambient.addColorStop(0,'rgba(147,157,164,.065)');ambient.addColorStop(.52,'rgba(127,140,147,.035)');ambient.addColorStop(1,'rgba(90,105,114,0)');x.fillStyle=ambient;x.fillRect(0,0,w,h);x.font=(w>550?'11':'10')+'px system-ui';x.lineWidth=.6;x.fillStyle='#c8d1d5';
- for(const n of [12,6,0,-6,-12]){const y=posY(n,g);x.strokeStyle=n===0?'rgba(205,209,204,.28)':'rgba(185,196,200,.13)';x.beginPath();x.moveTo(g.l,y);x.lineTo(g.r,y);x.stroke();x.textAlign='right';x.fillText(n>0?'+'+n:String(n),g.l-5,y+3)}
- for(const hz of (w>=400?[20,50,100,200,500,1000,2000,5000,10000,20000]:w>=290?[20,50,100,200,500,1000,2000,5000,20000]:[20,100,500,2000,20000])){const xx=posX(hz,g);x.strokeStyle='rgba(185,196,200,.11)';x.beginPath();x.moveTo(xx,g.t);x.lineTo(xx,g.b);x.stroke();x.textAlign='center';x.fillText(hz>=1000?hz/1000+'k':String(hz),xx,h-7)}
+ // V122 · satin silver EQ plot, teal trace and dark readable scales.
+ const bg=x.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#f1f3f5');bg.addColorStop(.48,'#e8ecef');bg.addColorStop(1,'#dfe5e9');x.fillStyle=bg;x.fillRect(0,0,w,h);const ambient=x.createRadialGradient(w*.49,h*.17,0,w*.49,h*.17,w*.60);ambient.addColorStop(0,'rgba(255,255,255,.32)');ambient.addColorStop(.52,'rgba(255,255,255,.14)');ambient.addColorStop(1,'rgba(90,105,114,0)');x.fillStyle=ambient;x.fillRect(0,0,w,h);x.font=(w>550?'11':'10')+'px system-ui';x.lineWidth=.6;x.fillStyle='#45545d';
+ for(const n of [12,6,0,-6,-12]){const y=posY(n,g);x.strokeStyle=n===0?'rgba(80,104,116,.38)':'rgba(95,116,128,.22)';x.beginPath();x.moveTo(g.l,y);x.lineTo(g.r,y);x.stroke();x.textAlign='right';x.fillText(n>0?'+'+n:String(n),g.l-5,y+3)}
+ for(const hz of (w>=400?[20,50,100,200,500,1000,2000,5000,10000,20000]:w>=290?[20,50,100,200,500,1000,2000,5000,20000]:[20,100,500,2000,20000])){const xx=posX(hz,g);x.strokeStyle='rgba(95,116,128,.18)';x.beginPath();x.moveTo(xx,g.t);x.lineTo(xx,g.b);x.stroke();x.textAlign='center';x.fillText(hz>=1000?hz/1000+'k':String(hz),xx,h-7)}
  x.textAlign='right';for(const n of [0,-50,-100])x.fillText(String(n),w-3,g.t+(-n/100)*(g.b-g.t)+3);
  x.save();x.beginPath();x.rect(g.l,g.t,g.r-g.l,g.b-g.t);x.clip();
  const peakN=Math.min(240,Math.max(32,Math.floor((g.r-g.l)/2.7))),peakBW=(g.r-g.l)/peakN,peakNow=performance.now();
@@ -8447,17 +8447,17 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  trace();x.lineTo(g.r,g.b);x.lineTo(g.l,g.b);x.closePath();x.save();x.clip();
  // V106 · a continuous light field clipped to the measured response, without stepped contours.
  peqPaintResponseGlow(x,g);x.restore();
- trace();x.lineJoin='round';x.lineCap='round';x.strokeStyle='rgba(255,255,255,.12)';x.lineWidth=3.5;x.shadowColor='#ffffff';x.shadowBlur=3;x.stroke();x.strokeStyle='#f8fcff';x.lineWidth=1.35;x.shadowBlur=.5;x.stroke();x.restore();
+ trace();x.lineJoin='round';x.lineCap='round';x.strokeStyle='rgba(40,126,133,.13)';x.lineWidth=3.5;x.shadowColor='#287e85';x.shadowBlur=3;x.stroke();x.strokeStyle='#287e85';x.lineWidth=1.35;x.shadowBlur=.5;x.stroke();x.restore();
  // Peak hold: measured FFT maxima remain visible even when the peak meets the bar or reaches silence.
- x.save();x.beginPath();x.rect(g.l,g.t,g.r-g.l,g.b-g.t);x.clip();x.fillStyle='#edf5f7';x.globalAlpha=.94;x.beginPath();const peakRadius=Math.min(1.5,peakBW*.44);for(let i=0;i<peakN;i++){const xx=g.l+(i+.5)*peakBW,yy=clamp(g.b-(peqPeakState.levels[i]+100)/100*(g.b-g.t),g.t+peakRadius,g.b-peakRadius);x.moveTo(xx+peakRadius,yy);x.arc(xx,yy,peakRadius,0,Math.PI*2)}x.fill();x.restore();
+ x.save();x.beginPath();x.rect(g.l,g.t,g.r-g.l,g.b-g.t);x.clip();x.fillStyle='#65818b';x.globalAlpha=.94;x.beginPath();const peakRadius=Math.min(1.5,peakBW*.44);for(let i=0;i<peakN;i++){const xx=g.l+(i+.5)*peakBW,yy=clamp(g.b-(peqPeakState.levels[i]+100)/100*(g.b-g.t),g.t+peakRadius,g.b-peakRadius);x.moveTo(xx+peakRadius,yy);x.arc(xx,yy,peakRadius,0,Math.PI*2)}x.fill();x.restore();
  // Draw the selected handle last; the summed response is not a handle position.
  for(const i of (studio31Enabled?[]:[...freqs.keys()].filter(i=>i!==selected).concat(selected))){const h=peqHandle(i,g),xx=h.x,yy=h.y,active=i===selected,rr=active?8:5.3;x.save();
- if(active){const halo=x.createRadialGradient(xx,yy,2,xx,yy,19);halo.addColorStop(0,'rgba(255,255,255,.20)');halo.addColorStop(.45,'rgba(255,255,255,.08)');halo.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=halo;x.fillRect(xx-19,yy-19,38,38);
- if(yy<g.b){const beam=x.createLinearGradient(0,yy,0,g.b);beam.addColorStop(0,'rgba(255,255,255,.45)');beam.addColorStop(.24,'rgba(255,255,255,.20)');beam.addColorStop(1,'rgba(255,255,255,0)');x.save();x.beginPath();x.rect(g.l,g.t,g.r-g.l,g.b-g.t);x.clip();x.fillStyle=beam;x.globalAlpha=.24;x.fillRect(xx-3,yy,6,g.b-yy);x.globalAlpha=.65;x.fillRect(xx-.6,yy,1.2,g.b-yy);x.restore()}
- for(const [rad,alpha] of [[11,.40],[16,.14]]){x.beginPath();x.arc(xx,yy,rad,0,Math.PI*2);x.strokeStyle='rgba(255,255,255,'+alpha+')';x.lineWidth=.8;x.stroke()}}
+ if(active){const halo=x.createRadialGradient(xx,yy,2,xx,yy,19);halo.addColorStop(0,'rgba(40,126,133,.20)');halo.addColorStop(.45,'rgba(40,126,133,.08)');halo.addColorStop(1,'rgba(40,126,133,0)');x.fillStyle=halo;x.fillRect(xx-19,yy-19,38,38);
+ if(yy<g.b){const beam=x.createLinearGradient(0,yy,0,g.b);beam.addColorStop(0,'rgba(40,126,133,.45)');beam.addColorStop(.24,'rgba(40,126,133,.20)');beam.addColorStop(1,'rgba(40,126,133,0)');x.save();x.beginPath();x.rect(g.l,g.t,g.r-g.l,g.b-g.t);x.clip();x.fillStyle=beam;x.globalAlpha=.24;x.fillRect(xx-3,yy,6,g.b-yy);x.globalAlpha=.65;x.fillRect(xx-.6,yy,1.2,g.b-yy);x.restore()}
+ for(const [rad,alpha] of [[11,.40],[16,.14]]){x.beginPath();x.arc(xx,yy,rad,0,Math.PI*2);x.strokeStyle='rgba(40,126,133,'+alpha+')';x.lineWidth=.8;x.stroke()}}
  if(!active){const soft=x.createRadialGradient(xx,yy,2,xx,yy,9);soft.addColorStop(0,'rgba(195,210,217,.12)');soft.addColorStop(1,'rgba(195,210,217,0)');x.fillStyle=soft;x.fillRect(xx-9,yy-9,18,18)}
- const bead=x.createConicGradient?x.createConicGradient(-Math.PI*.65,xx,yy):x.createLinearGradient(xx-rr,yy-rr,xx+rr,yy+rr);bead.addColorStop(0,'#dce5e9');bead.addColorStop(.23,'#617984');bead.addColorStop(.42,'#b8c8cf');bead.addColorStop(.52,'#e0e8ec');bead.addColorStop(.74,'#60747e');bead.addColorStop(1,'#dce5e9');x.beginPath();x.arc(xx,yy,rr,0,Math.PI*2);x.fillStyle=bead;x.fill();x.strokeStyle=active?'#f8fcff':'#a8bac2';x.lineWidth=.85;x.stroke();x.beginPath();x.ellipse(xx,yy-rr*.48,rr*.53,rr*.22,0,0,Math.PI*2);x.fillStyle='rgba(240,253,255,.30)';x.fill();x.restore()}
- if(response.some(v=>Math.abs(v)>12)){x.fillStyle='#e6c6a3';x.textAlign='left';x.fillText('АЧХ за пределами ±12 dB',g.l+3,g.t+10)}
+ const bead=x.createConicGradient?x.createConicGradient(-Math.PI*.65,xx,yy):x.createLinearGradient(xx-rr,yy-rr,xx+rr,yy+rr);bead.addColorStop(0,'#dce5e9');bead.addColorStop(.23,'#617984');bead.addColorStop(.42,'#b8c8cf');bead.addColorStop(.52,'#e0e8ec');bead.addColorStop(.74,'#60747e');bead.addColorStop(1,'#dce5e9');x.beginPath();x.arc(xx,yy,rr,0,Math.PI*2);x.fillStyle=bead;x.fill();x.strokeStyle=active?'#287e85':'#718791';x.lineWidth=.85;x.stroke();x.beginPath();x.ellipse(xx,yy-rr*.48,rr*.53,rr*.22,0,0,Math.PI*2);x.fillStyle='rgba(240,253,255,.30)';x.fill();x.restore()}
+ if(response.some(v=>Math.abs(v)>12)){x.fillStyle='#9a4c26';x.textAlign='left';x.fillText('АЧХ за пределами ±12 dB',g.l+3,g.t+10)}
  }
  function point(e){const r=plot.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top,g:bounds(r.width,r.height)}}
  function finishPeqDrag(id){if(!pointer||pointer.id!==id)return;const changed=pointer.changed;pointer=null;if(plot.hasPointerCapture?.(id))plot.releasePointerCapture(id);if(changed)saveStudioProfile()}
@@ -12305,6 +12305,13 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  }
  :host([data-sv-lab-layout=wide]) .sv-lab-responsive[data-environment]>.sv-lab-column-assistant.sv-unified-showroom:not([hidden]){
   border-radius:28px!important;
+ }
+ }
+
+ /* V122: the parametric plot only; preserve the palette of the other meter modes. */
+ @layer svFlatSurfaces {
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode=parametric] :is(.sv-peq-graph-shell,canvas#scope){
+  background:#e8ecef!important;background-image:none!important;
  }
  }
 
