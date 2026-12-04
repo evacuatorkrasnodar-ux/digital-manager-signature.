@@ -2870,7 +2870,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  syncLabTrackArtwork();
  function layoutLabHeader(){
   const w=labTransport.clientWidth;if(!w)return;
-  const hasBrand=labTop.classList.contains('sv-lab-player-with-brand');const compact=window.matchMedia('(max-width:767px)').matches||w<(hasBrand?980:620),narrow=w<360;
+  const hasBrand=labTop.classList.contains('sv-lab-player-with-brand');const compact=window.matchMedia('(max-width:767px)').matches||w<(hasBrand?1450:620),narrow=w<360;
   const inline=compact?(narrow?[playButton,nextButton,queueButton]:[previousButton,playButton,nextButton,queueButton]):[shuffleButton,previousButton,playButton,nextButton,repeatButton,fileButton,volumeButton,queueButton];
   const extra=compact?[shuffleButton,...(narrow?[previousButton]:[]),repeatButton,fileButton,volumeButton]:[];
   if(inline.some((node,i)=>rightGroup.children[i]!==node)||rightGroup.children.length!==inline.length||extra.some((node,i)=>labMoreActions.children[i]!==node)||labMoreActions.children.length!==extra.length){rightGroup.replaceChildren(...inline);labMoreActions.replaceChildren(...extra)}
@@ -3334,11 +3334,11 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   labTop.classList.toggle('sv-lab-player-with-brand',wide);
   labBrand.classList.remove('sv-lab-workspace-brand');
   labBrand.classList.toggle('sv-lab-matter-brand',!wide);
-  labBrandSub.textContent=wide?'':'Sound Lab Signature';
-  labBrandSub.style.display=wide?'none':'';
+  labBrandSub.textContent='Sound Lab Signature';
+  labBrandSub.style.display='';
   labBrand.classList.remove('sv-lab-desktop-studio-brand');
   labDockSlot.classList.remove('sv-lab-desktop-studio-header');
-  if(wide){if(labBrand.parentNode!==transportRow)transportRow.append(labBrand)}
+  if(wide){labBrand.classList.add('sv-lab-desktop-studio-brand');labDockSlot.classList.add('sv-lab-desktop-studio-header');if(labBrand.parentNode!==labDockSlot)labDockSlot.append(labBrand)}
   else if(heading){if(labBrand.parentNode!==heading)heading.append(labBrand)}
   else if(labBrand.parentNode!==assistantColumn)assistantColumn.prepend(labBrand);
   syncLabTrackArtwork();layoutLabHeader();visibleLast=-Infinity;
@@ -6907,7 +6907,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  garageSelectionHooks.push(()=>ngRefresh());
  const ngObserver=new MutationObserver(()=>ngRefresh());ngObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
  labRoot.host.dataset.svLabBuild='20261202-parametric-eq-signature-v271';
- document.documentElement.dataset.svSoundLabBuild='20261202-parametric-eq-signature-v271';
+ document.documentElement.dataset.svSoundLabBuild='20261204-signature-reference-v9';
  labBrand.title='Sound Lab · V289 · Original SEYVEO';
 
  {
@@ -9250,6 +9250,102 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  window.addEventListener('resize',alignLabSeekToArtwork,{passive:true});
  requestAnimationFrame(alignLabSeekToArtwork);
 
+ const referenceVisualStyle=document.createElement('style');referenceVisualStyle.id='svSignatureReferenceV9';referenceVisualStyle.textContent=`
+/* Signature reference visual system: existing instruments and real DSP, no clones. */
+:host{
+ --sv-signature-glass:linear-gradient(155deg,rgba(8,39,50,.92),rgba(3,19,30,.94))!important;
+ --sv-signature-glass-edge:rgba(89,200,221,.34)!important;
+ --sv-signature-glass-inset:inset 0 1px 0 rgba(155,242,255,.09),inset 0 -1px 0 rgba(34,205,232,.12)!important;
+ --sv-signature-tile:linear-gradient(155deg,rgba(18,55,69,.80),rgba(4,22,34,.86))!important;
+ --sv-signature-tile-edge:rgba(107,201,220,.21)!important;
+ --sv-signature-plot:linear-gradient(180deg,#071d2b,#04101c)!important;
+ --ink:#f1f8fb!important;--muted:#aac4d1!important;--accent:#72e8ff!important;
+ background:#04131e!important;
+}
+:host .sv-lab-liquid-ambient{filter:brightness(.38) saturate(1.05)!important;background:radial-gradient(ellipse at 50% 0,#21465c 0,transparent 58%),linear-gradient(160deg,#092735,#03111c 68%,#071e29)!important}
+:host([data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive .sv-lab-column>.sv-signature-glass-panel:not([hidden]){border-radius:20px!important;border:1px solid var(--sv-signature-glass-edge)!important;background:var(--sv-signature-glass)!important;box-shadow:var(--sv-signature-glass-inset)!important}
+:host .sv-lab-responsive .sv-lab-column :is(.sv-lab-help-heading,.sv-lab-eq-title)>.section-title{font-size:clamp(16px,1.35vw,22px)!important;letter-spacing:-.025em!important;color:#f1f8fb!important}
+:host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active #scope{background:var(--sv-signature-plot)!important}
+:host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .facts>div.sv-peq-fact{background:transparent!important;border:0!important;border-right:1px solid rgba(110,202,223,.15)!important;box-shadow:none!important}
+:host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .facts>div.sv-peq-fact>strong{color:#eafaff!important}
+:host .sv-lab-responsive .sv-lab-column .sv-studio-processing .sv-lab-acoustic-auto{min-height:44px!important;border-bottom:1px solid var(--sv-signature-tile-edge)!important}
+:host .sv-lab-responsive .sv-lab-column .sv-studio-processing .sv-lab-acoustic-auto-name{font-size:14px!important}
+:host .sv-lab-responsive .sv-lab-column .sv-studio-processing .sv-lab-acoustic-auto small{font-size:11px!important}
+:host .sv-lab-responsive .sv-lab-column .sv-studio-processing .sv-director-summary{font-size:14px!important}
+:host .sv-lab-responsive .sv-lab-column .sv-studio-processing .sv-director-metrics>div{border:1px solid var(--sv-signature-tile-edge)!important;border-radius:12px!important;background:var(--sv-signature-tile)!important;padding:9px 5px!important}
+:host .sv-lab-responsive .sv-lab-column .sv-studio-processing .sv-director-metrics output{font-size:16px!important;color:#82eaff!important}
+:host .sv-lab-responsive .sv-lab-column .sv-studio-processing .sv-director-note{font-size:12px!important;line-height:1.45!important}
+:host .sv-lab-responsive .sv-lab-column .sv-peq-precision-host .sv-peq-parameters>.sv-peq-field{background:transparent!important;border:0!important;border-right:1px solid var(--sv-signature-tile-edge)!important;box-shadow:none!important;padding:8px 5px!important}
+:host .sv-lab-responsive .sv-lab-column .sv-peq-precision-host .sv-peq-parameters>.sv-peq-field:last-child{border-right:0!important}
+:host .sv-lab-responsive .sv-lab-column .sv-peq-precision-host .sv-peq-field>output{color:#7fe9ff!important;font-size:14px!important}
+:host .sv-lab-responsive .sv-lab-column .sv-studio31-console{border:0!important;background:transparent!important;box-shadow:none!important}
+:host .sv-lab-responsive .sv-lab-column .sv-studio31-track:before{background:linear-gradient(90deg,#0b3346,#061722 50%,#123d50)!important;box-shadow:inset 0 0 0 1px #60b5d337!important}
+:host .sv-lab-responsive .sv-lab-column .sv-studio31-track:after{background:linear-gradient(to top,#07516c,#08b6da 65%,#b5faff)!important;box-shadow:0 0 5px #1cdaff77!important}
+:host .sv-lab-responsive .sv-lab-column .sv-studio31-track i{background:#e8fcff!important;border:1px solid #fff!important;box-shadow:0 0 4px #75ebff!important}
+:host .sv-lab-responsive .sv-lab-column .sv-studio31-fader[data-selected=true] .sv-studio31-track i{background:#52e9ff!important;box-shadow:0 0 0 3px #1fc8ef60,0 0 12px #22cfff!important}
+:host .sv-lab-responsive .sv-lab-column .sv-studio31-line polyline{stroke:#e6fcff!important;stroke-width:1.8!important}
+:host .sv-lab-responsive .sv-lab-column :is(.sv-studio31-selector,.sv-peq-type-row,.sv-lab-scene-modes,.sv-profile-presets) button[aria-pressed=true]:not(:disabled),
+:host .sv-lab-responsive .sv-lab-column .sv-signature-analysis .tabs button[aria-pressed=true]:not(:disabled){
+ background:linear-gradient(180deg,#12617a,#082e43)!important;color:#effdff!important;border-color:#50cfe9!important;
+ box-shadow:inset 0 0 8px #28c6ee40,0 0 6px #16c9f02d!important;
+}
+:host .sv-lab-dock-slot.sv-lab-top-environment .sv-lab-env-modes>.sv-lab-env-mode[aria-pressed=true]::before,
+:host .sv-lab-rebuilt-docks .sv-lab-rebuilt-dock-row>.sv-lab-settings-dock>.sv-lab-setting-tab[aria-pressed=true]::before{
+ background:linear-gradient(180deg,#17677c,#083449)!important;box-shadow:inset 0 0 0 1px #5fe0f5a0,inset 0 0 10px #22d3f544!important;
+}
+:host .sv-lab-dock-slot.sv-lab-top-environment .sv-lab-env-modes,
+:host .sv-lab-rebuilt-docks .sv-lab-rebuilt-dock-row>.sv-lab-settings-dock{
+ background:linear-gradient(155deg,#0c3040,#061b29)!important;background-image:linear-gradient(155deg,#0c3040,#061b29)!important;
+ border:1px solid #419eb86b!important;box-shadow:inset 0 1px 0 #92e4f21a!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+:host .sv-lab-responsive .sv-lab-column .sv-pro-compressor{border:1px solid var(--sv-signature-tile-edge)!important;border-radius:14px!important;padding:3px 8px!important;background:var(--sv-signature-tile)!important}
+:host .sv-lab-responsive .sv-lab-column .sv-pro-comp-body>button[aria-pressed=true]{color:#eaffff!important;border-color:#62dff5!important;background:#124b61!important}
+:host #svGarageRebuild{border-radius:20px!important;border:1px solid var(--sv-signature-glass-edge)!important;background:var(--sv-signature-glass)!important;box-shadow:var(--sv-signature-glass-inset)!important}
+@media(min-width:1180px){
+ :host([data-sv-lab-layout=wide][data-sv-lab-setting]) .sv-lab-responsive{grid-template-columns:minmax(0,23fr) minmax(0,43fr) minmax(0,34fr)!important;gap:10px!important;align-items:start!important}
+ :host([data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-monitor>.sv-signature-analysis.sv-peq-active #scope{height:clamp(145px,calc(var(--sv-lab-work-height,680px)*.29),275px)!important;min-height:145px!important}
+ :host([data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq[data-studio31=true]:not([hidden]) .sv-studio31-plot{height:clamp(170px,calc(var(--sv-lab-work-height,680px)*.31),290px)!important;max-height:none!important}
+ :host([data-sv-lab-layout=wide]) .sv-studio31-panel[data-grouped=false] .sv-studio31-grid{display:grid!important;grid-template-columns:repeat(31,minmax(0,1fr))!important;gap:0!important;padding-left:27px!important}
+ :host([data-sv-lab-layout=wide]) .sv-studio31-panel[data-grouped=false] .sv-studio31-grid>button{width:100%!important;min-width:0!important;min-height:24px!important;padding:0!important;border:0!important;border-radius:5px!important;background:transparent!important;font-size:clamp(6px,.55vw,10px)!important;box-shadow:none!important;grid-template-rows:1fr!important}
+ :host([data-sv-lab-layout=wide]) .sv-studio31-panel[data-grouped=false] .sv-studio31-grid output{display:none!important}
+ :host([data-sv-lab-layout=wide]) .sv-studio31-panel[data-grouped=false] .sv-studio31-grid>button[aria-pressed=true]{background:#12627b!important;color:#fff!important}
+ :host([data-sv-lab-layout=wide]) .sv-studio31-panel[data-grouped=false] .sv-studio31-track i{width:9px!important;height:9px!important}
+ :host([data-sv-lab-layout=wide]) .sv-peq-precision-host.sv-peq-active .sv-peq-direct-layout .sv-peq-field>.sv-peq-dial{width:clamp(64px,6.1vw,118px)!important}
+ :host([data-sv-lab-layout=wide]) .sv-lab-responsive .sv-lab-column .sv-studio-processing .sv-processing-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+}
+@media(min-width:760px){
+ :host .sv-lab-dock-slot.sv-lab-top-environment.sv-lab-desktop-studio-header{grid-template-columns:44px minmax(0,1fr) 190px!important;gap:10px!important}
+ :host .sv-lab-dock-slot.sv-lab-top-environment>.sv-lab-desktop-studio-brand{display:flex!important;align-items:center!important;justify-content:center!important;flex-direction:column!important;color:#effaff!important}
+ :host .sv-lab-dock-slot.sv-lab-top-environment>.sv-lab-desktop-studio-brand span:first-child{font-size:20px!important;letter-spacing:.3em!important}
+ :host .sv-lab-dock-slot.sv-lab-top-environment>.sv-lab-desktop-studio-brand span:last-child{font-size:10px!important;color:#b1d3df!important}
+ :host .sv-lab-rebuilt-docks{grid-template-rows:auto!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important;padding:0 max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))!important}
+ :host .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row{grid-row:1!important;grid-column:1!important;grid-template-columns:minmax(0,30fr) minmax(0,35fr) minmax(0,35fr)!important;gap:8px!important;z-index:2;align-self:stretch!important;pointer-events:none!important;padding:0!important}
+ :host .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row>.sv-lab-settings-dock{grid-column:2!important;grid-row:1!important;align-self:stretch!important;min-height:60px!important;height:100%!important;pointer-events:auto!important;border-radius:20px!important}
+ :host .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row>.sv-lab-sayvi-entry{grid-column:3!important;grid-row:1!important;justify-self:end!important;align-self:center!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;pointer-events:auto!important}
+ :host .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row>.sv-lab-sayvi-entry>.sv-lab-sayvi-logo{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-width:44px!important;max-height:44px!important}
+ :host .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player>.sv-lab-transport{grid-row:1!important;grid-column:1!important;border:0!important;border-radius:0!important;background:none!important;background-image:none!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;padding:0!important;pointer-events:none!important}
+ :host .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player.sv-lab-player-with-brand .transport{grid-template-columns:minmax(0,30fr) minmax(0,35fr) minmax(0,35fr)!important;grid-template-areas:'title brand right'!important;grid-template-rows:60px!important;column-gap:8px!important;padding:0!important;position:relative!important}
+ :host .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player .sv-lab-player-center,
+ :host .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player.sv-lab-player-with-brand .sv-lab-player-right{
+  width:100%!important;min-width:0!important;align-self:stretch!important;box-sizing:border-box!important;border:1px solid #419eb86b!important;border-radius:20px!important;background:linear-gradient(155deg,#0c3040,#061b29)!important;background-image:linear-gradient(155deg,#0c3040,#061b29)!important;box-shadow:inset 0 1px 0 #92e4f21a!important;pointer-events:auto!important;
+ }
+ :host .sv-lab-rebuilt-docks .sv-lab-bottom-player .sv-lab-player-center{justify-content:flex-start!important;padding:3px 8px 12px!important;grid-column:1!important}
+ :host .sv-lab-rebuilt-docks .sv-lab-bottom-player.sv-lab-player-with-brand .sv-lab-player-right{justify-content:center!important;padding:0 44px 0 3px!important;gap:0!important;grid-column:3!important}
+ :host .sv-lab-rebuilt-docks .sv-lab-bottom-player .sv-lab-player-right>.sv-lab-player-icon{flex:0 1 36px!important;min-width:32px!important;width:36px!important}
+ :host .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player .sv-lab-player-progress{left:var(--sv-lab-seek-start,44px)!important;right:calc(70% + 10px)!important;bottom:2px!important;pointer-events:auto!important;z-index:3!important}
+ :host .sv-lab-rebuilt-docks .sv-lab-player-extra{pointer-events:auto!important}
+ :host .sv-lab-rebuilt-docks .sv-lab-rebuilt-dock-row>.sv-lab-settings-dock>.sv-lab-setting-tab{display:flex!important;flex-direction:row!important;gap:5px!important;min-height:44px!important;height:100%!important}
+ :host .sv-lab-rebuilt-docks .sv-lab-rebuilt-dock-row>.sv-lab-settings-dock>.sv-lab-setting-tab>span{font-size:clamp(10px,1vw,15px)!important}
+}
+@media(min-width:1180px){
+ :host .sv-lab-dock-slot.sv-lab-top-environment.sv-lab-desktop-studio-header{grid-template-columns:44px minmax(0,1fr) 220px minmax(0,1fr)!important}
+}
+@media(max-width:759px){
+ :host .sv-lab-rebuilt-docks .sv-lab-setting-tab{min-height:44px!important}
+ :host .sv-lab-responsive .sv-lab-column .sv-studio-processing .sv-lab-acoustic-auto-name{font-size:13px!important}
+}
+`;labRoot.append(referenceVisualStyle);
  // Audio events also work when the studio window is closed; no extra analyser or animation.
  for(const event of ['timeupdate','volumechange','play','pause'])audio.addEventListener(event,()=>{if(ac||isOpen())acousticAutoApply()});
  document.addEventListener('seyveo:audio-route',()=>{if(ac||isOpen())acousticAutoApply()});
