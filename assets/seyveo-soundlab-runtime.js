@@ -12400,6 +12400,16 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   box-shadow:inset 0 1px 2px rgba(255,255,255,.98),inset 0 -1px 2px rgba(125,131,140,.09),0 3px 8px rgba(35,42,52,.11),0 6px 12px rgba(35,42,52,.06)!important;
  }
  }
+
+ /* V131: signature recessed segmented capsule; unchanged button geometry. */
+ @layer svFlatSurfaces {
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-selector{background:linear-gradient(155deg,#fff 0%,#f1f3f5 42%,#e7ebee 100%)!important;border-color:transparent!important;outline:1px solid rgba(147,157,166,.38)!important;outline-offset:-1px!important;border-radius:999px!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.92),inset 0 -1px 2px rgba(120,132,142,.12),0 2px 5px rgba(38,51,63,.12)!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-selector>button:not(:disabled){position:relative!important;background:transparent!important;background-image:none!important;border-color:transparent!important;box-shadow:none!important;border-radius:999px!important;color:#56626d!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important;opacity:1!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-selector>button[aria-pressed=true]:not(:disabled){background:linear-gradient(180deg,#dce2e6 0%,#edf1f3 50%,#f9fcfc 100%)!important;border-color:transparent!important;box-shadow:inset 0 2px 4px rgba(46,60,72,.25),inset 1px 0 2px rgba(46,60,72,.10),inset 0 -1px 1px rgba(255,255,255,.95)!important;color:#152d34!important;-webkit-text-fill-color:currentColor!important;font-weight:600!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-selector>button[aria-pressed=true]:not(:disabled)::after{content:''!important;display:block!important;position:absolute!important;right:6px!important;top:50%!important;transform:translateY(-50%)!important;width:2px!important;height:10px!important;border-radius:2px!important;background:linear-gradient(180deg,#77f8ed,#13a7ac)!important;box-shadow:0 0 3px rgba(35,209,204,.65)!important;pointer-events:none!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-selector>button[aria-pressed=false]:not(:disabled)::after{content:none!important;display:none!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-selector>button:disabled{color:#697780!important;-webkit-text-fill-color:currentColor!important;opacity:.65!important}
+ }
  `;labRoot.append(signatureFinishStyle);
  const signatureGarageFinish=document.createElement('style');signatureGarageFinish.textContent=`
  .heading{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif!important;letter-spacing:0!important}
@@ -12447,6 +12457,16 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  @layer svFlatSurfaces {
  .segment button[aria-pressed=true]{position:relative;background:var(--sv-shared-player-face,#eef0f2)!important;background-image:none!important;color:#34434d!important;box-shadow:inset 0 0 0 1px rgba(100,115,128,.10)!important}
  .segment button[aria-pressed=true]::after{content:'';position:absolute;right:5px;top:calc(50% - 5px);width:2px;height:10px;border-radius:2px;background:#258f98;pointer-events:none}
+ }
+
+ /* V131: same capsule material inside the isolated 3D garage. */
+ @layer svFlatSurfaces {
+ :host .controls .segment{background:linear-gradient(155deg,#fff 0%,#f1f3f5 42%,#e7ebee 100%)!important;border-color:transparent!important;outline:1px solid rgba(147,157,166,.38)!important;outline-offset:-1px!important;border-radius:999px!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.92),inset 0 -1px 2px rgba(120,132,142,.12),0 2px 5px rgba(38,51,63,.12)!important;}
+ :host .controls .segment>button:not(:disabled){position:relative!important;background:transparent!important;background-image:none!important;border-color:transparent!important;box-shadow:none!important;border-radius:999px!important;color:#56626d!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important;opacity:1!important;}
+ :host .controls .segment>button[aria-pressed=true]:not(:disabled){background:linear-gradient(180deg,#dce2e6 0%,#edf1f3 50%,#f9fcfc 100%)!important;border-color:transparent!important;box-shadow:inset 0 2px 4px rgba(46,60,72,.25),inset 1px 0 2px rgba(46,60,72,.10),inset 0 -1px 1px rgba(255,255,255,.95)!important;color:#152d34!important;-webkit-text-fill-color:currentColor!important;font-weight:600!important;}
+ :host .controls .segment>button[aria-pressed=true]:not(:disabled)::after{content:''!important;display:block!important;position:absolute!important;right:6px!important;top:50%!important;transform:translateY(-50%)!important;width:2px!important;height:10px!important;border-radius:2px!important;background:linear-gradient(180deg,#77f8ed,#13a7ac)!important;box-shadow:0 0 3px rgba(35,209,204,.65)!important;pointer-events:none!important;}
+ :host .controls .segment>button[aria-pressed=false]:not(:disabled)::after{content:none!important;display:none!important}
+ :host .controls .segment>button:disabled{color:#697780!important;-webkit-text-fill-color:currentColor!important;opacity:.65!important}
  }
  `;newGarageRoot.append(signatureGarageFinish);
  // Fit the complete desktop workspace once per viewport or explicit layout change.
