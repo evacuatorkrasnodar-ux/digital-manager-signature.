@@ -4773,7 +4773,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   const group=document.createElement('div');group.className='sv-lab-help-heading';
   heading.replaceWith(group);group.append(heading,makeLabHelpButton(title,body));
  }
- addLabHeadingHelp(matterPanel.querySelector('.section-title'),()=>matterPanel.parentElement?.classList.contains('sv-unified-showroom')?'Sound Lab Signature':'Материя звука',()=>matterPanel.parentElement?.classList.contains('sv-unified-showroom')?'3D — просмотр автомобиля, LIVE — схема размещения динамиков и визуализация стереосигнала. Авто открывает коллекцию, 360° — вращение, Настройки и Studio — обработку звука, Слушать — тест акустики. Измерения цифрового сигнала находятся в Studio; схема не является измеренной АЧХ салона. Настраивайте звук только на стоянке.':'Сфера реагирует на цифровой аудиосигнал. Стрелки показывают пиковые уровни левого и правого каналов в dBFS, а не громкость в помещении. '+(audio.paused?'Включите музыку, чтобы увидеть анализ.':'При приближении к 0 dBFS возможна перегрузка.'));
+ addLabHeadingHelp(matterPanel.querySelector('.section-title'),()=>matterPanel.parentElement?.classList.contains('sv-unified-showroom')?'Sound Lab Signature':'Материя звука',()=> 'SEYVEO SOUND LAB · v1.0 / Web Audio Edition.\n\n'+(matterPanel.parentElement?.classList.contains('sv-unified-showroom')?'3D — просмотр автомобиля, LIVE — схема размещения динамиков и визуализация стереосигнала. Авто открывает коллекцию, 360° — вращение, Настройки и Studio — обработку звука, Слушать — тест акустики. Измерения цифрового сигнала находятся в Studio; схема не является измеренной АЧХ салона. Настраивайте звук только на стоянке.':'Сфера реагирует на цифровой аудиосигнал. Стрелки показывают пиковые уровни левого и правого каналов в dBFS, а не громкость в помещении. '+(audio.paused?'Включите музыку, чтобы увидеть анализ.':'При приближении к 0 dBFS возможна перегрузка.')));
  const liquidBrand=document.createElement('div');liquidBrand.className='sv-lab-liquid-brand';
  const liquidName=document.createElement('span');liquidName.textContent='SEYVEO';
  const liquidSub=document.createElement('span');liquidSub.textContent='Sound Lab Signature';
@@ -7076,7 +7076,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const eqHelpButton=document.createElement('button');eqHelpButton.type='button';eqHelpButton.className='sv-lab-eq-info';eqHelpButton.setAttribute('aria-label','Как работает эквалайзер');eqHelpButton.setAttribute('aria-expanded','false');
  eqHelpButton.innerHTML='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>';
  const eqHelp=document.createElement('p');eqHelp.className='sv-lab-eq-help';eqHelp.hidden=true;eqHelp.id='svLabEqHelp';eqHelp.textContent='Поворачивайте ручки движением вверх или вниз. Ползунки изменяют исходный EQ; ручки показывают его вместе с частотной коррекцией Сэйви. При включённой живой настройке EQ управляет Сэйви. График — расчётная АЧХ цифровых фильтров, не измерение акустики. Bypass временно отключает обработку студии; A/B сравнивает два набора параметров EQ. Нормализация источника и удерживаемая защита выхода остаются независимыми.';
- eqHelpButton.setAttribute('aria-controls',labHelp.id);eqHelpButton.onclick=()=>openLabHelp(eqHelpButton,'Частотные регуляторы',eqHelp.textContent+'\n\n'+eqLabDisclaimer);
+ eqHelpButton.setAttribute('aria-controls',labHelp.id);eqHelpButton.onclick=()=>openLabHelp(eqHelpButton,'Частотные регуляторы',eqHelp.textContent+'\n\nТочки: параметры полос · линия: суммарная АЧХ · колесо: Q.\n\n'+eqLabDisclaimer);
  labFooter.textContent='Независимая экспериментальная лаборатория. Показания относятся к цифровому сигналу в браузере: параметры внешнего ЦАП, SPL, АЧХ салона и реальный уровень на динамиках не измеряются. Форматы зависят от декодера устройства.';
  const eqLabDisclaimer=labFooter.textContent;labFooter.remove();
  eqHead.append(eqTitle,eqHelpButton);oldEqHead.before(eqHead);
@@ -8289,7 +8289,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const envNeighbors=[['hz',0,gr,0],['gain',hr,qr,Math.min(hr*6,1)],['q',gr,0,0]];
  for(const [id,left,right,warm] of envNeighbors){const st=fields[id].dial.style;st.setProperty('--peq-neighbor-left',left.toFixed(2));st.setProperty('--peq-neighbor-right',right.toFixed(2));st.setProperty('--peq-neighbor-warm',warm.toFixed(2))}
  for(let i=0;i<peqEnvBandKnobs.length;i++){const col=i%5;const left=col>0?Math.abs(values[i-1]||0)/12:0,right=col<4&&i+1<values.length?Math.abs(values[i+1]||0)/12:0;const knob=peqEnvBandKnobs[i];knob.style.setProperty('--peq-band-neighbor-left',clamp(left,0,1).toFixed(2));knob.style.setProperty('--peq-band-neighbor-right',clamp(right,0,1).toFixed(2))}
- note.textContent=!availableBand?'Частота вне диапазона аудиотракта · уменьшите частоту фильтра':bypass?'Bypass · обработка отключена':liveAuto||intelligenceActive?'Sound Engineer · частота, усиление и Q · ручная настройка закрыта':roomTest||voiceMotion?'Идёт настройка звука':peqIsCut(b.type)?peqTypeName(b.type)+' · '+labelHz(b.hz)+' · 12 дБ/окт · регулируется частота':studio31Enabled?(base<0?'Дополнительная полоса Bell · частота, усиление и Q':'Базовая полоса · общая настройка фильтра'):'Точки: параметры полос · линия: суммарная АЧХ · колесо: Q';
+ note.textContent=!availableBand?'Частота вне диапазона аудиотракта · уменьшите частоту фильтра':bypass?'Bypass · обработка отключена':liveAuto||intelligenceActive?'Sound Engineer · частота, усиление и Q · ручная настройка закрыта':roomTest||voiceMotion?'Идёт настройка звука':peqIsCut(b.type)?peqTypeName(b.type)+' · '+labelHz(b.hz)+' · 12 дБ/окт · регулируется частота':studio31Enabled?(base<0?'Дополнительная полоса Bell · частота, усиление и Q':'Базовая полоса · общая настройка фильтра'):'';
+ note.hidden=!note.textContent;
  for(let i=0;i<freqs.length;i++){const c=$('dial-eq'+i),l=c?.parentElement?.querySelector('label');if(l){const band=effectiveParamBand(i),hz=band.hz,txt=(peqIsCut(band.type)?peqTypeName(band.type)+' · ':'')+(hz>=1000?Number((hz/1000).toFixed(2))+' kHz':Math.round(hz)+' Hz');if(l.textContent!==txt){l.textContent=txt;c.setAttribute('aria-label',txt)}}}
  }
  function edit(id,value){
@@ -10609,7 +10610,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  }
 
  // V115 · restore the glass back control and fill the two remaining help entry points.
- const ngHelp=makeLabHelpButton('Мой гараж','3D — просмотр выбранного автомобиля; LIVE — схема размещения динамиков и визуализация стереосигнала. Авто открывает коллекцию, 360° включает вращение. Настройки и Studio открывают обработку звука, Слушать — тест акустики. Схема не является измеренной АЧХ салона. Настраивайте звук только на стоянке.');
+ const ngHelp=makeLabHelpButton('Sound Lab Signature','SEYVEO SOUND LAB · v1.0 / Web Audio Edition.\n\n3D — просмотр выбранного автомобиля; LIVE — схема размещения динамиков и визуализация стереосигнала. Авто открывает коллекцию, 360° включает вращение. Настройки и Studio открывают обработку звука, Слушать — тест акустики. Схема не является измеренной АЧХ салона. Настраивайте звук только на стоянке.');
  ngHelp.classList.add('ng-header-info');ngHelp.removeAttribute('aria-controls');newGarageRoot.querySelector('.heading').append(ngHelp);
  const ngHeaderStyle=document.createElement('style');ngHeaderStyle.textContent=`
  .heading>.name{min-width:0;padding-left:4px;font-family:inherit;font-size:clamp(15px,2.8cqi,21px);font-weight:500;letter-spacing:-.025em;line-height:1.3;color:#c1d1d8;opacity:0;visibility:hidden;transform:translateY(3px);transition:opacity .65s ease,transform .65s ease,visibility 0s linear .65s}
@@ -12954,7 +12955,22 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column section.eq .sv-lab-eq-head::before,
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column section.eq.sv-peq-companion .sv-lab-eq-head::before{content:none!important;display:none!important;background:none!important;filter:none!important;box-shadow:none!important}
  }
+ 
+ /* V198: one quiet brand signature at the end of the compact workspace. */
+ @layer svApprovedGlass {
+ :host([data-sv-lab-layout]) .sv-peq-note[hidden]{display:none!important}
+ :host .sv-lab-page-signature{display:none!important}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment]>.sv-lab-page-signature{display:flex!important;order:100;flex:0 0 auto;align-items:center;justify-content:center;gap:12px;width:100%;margin:12px 0 0!important;padding:4px 0 8px!important;background:none!important;border:0!important;box-shadow:none!important;color:#52666e!important;--sv-signature-energy:0}
+ :host .sv-lab-page-signature .sv-lab-signature-wave{display:block;width:76px;height:24px;flex:none;overflow:visible;pointer-events:none}
+ :host .sv-lab-page-signature .sv-lab-signature-wave-core{stroke:#218c98;stroke-width:1.6;opacity:.85}
+ :host .sv-lab-page-signature .sv-lab-signature-tagline{font:italic 400 12px/1.3 Georgia,serif;color:#52666e!important;white-space:nowrap}
+ }
  `;labRoot.append(signatureFinishStyle);
+ // Move the original node only after the desktop EQ anchor has been resolved.
+ eqSignature.querySelector('.sv-lab-signature-edition')?.remove();
+ eqSignature.classList.add('sv-lab-page-signature');
+ labMain.append(eqSignature);
+ 
  const signatureGarageFinish=document.createElement('style');signatureGarageFinish.textContent=`
  .heading{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif!important;letter-spacing:0!important}
  .controls .action{color:#d5e5e9;font-weight:500;line-height:1.2}
