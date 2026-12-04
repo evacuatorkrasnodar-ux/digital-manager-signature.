@@ -4398,15 +4398,16 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   ['analysis','Анализ','<path d="M3 19V5m0 14h18M6 15l4-5 4 3 6-7"/>',labDeck],
   ['eq','Эквалайзер','<path d="M5 3.5v4m0 4v9m7-17v9m0 4v4m7-17v6m0 4v7"/><rect x="3" y="7.5" width="4" height="4" rx="1.3"/><rect x="10" y="12.5" width="4" height="4" rx="1.3"/><rect x="17" y="9.5" width="4" height="4" rx="1.3"/>',labEQ],
   ['output','Звучание','<path d="M3.5 9.5h4L12 5.5v13l-4.5-4h-4zM15.5 8.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13"/>',labMaster],
+  ['director','Режиссёр','<circle cx="12" cy="12" r="8"/><path d="M8 12h2l2-4 2 8 2-4h2"/>',null],
   ['profiles','Профили','<rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/>',profileSection]
  ];
  spatialPanel.id=spatialPanel.id||'svLabSettings-spatial';spatialPanel.dataset.svSettingsPanel='spatial';
  resonancePanel.id=resonancePanel.id||'svLabSettings-clean';resonancePanel.dataset.svSettingsPanel='clean';
  labMaster.after(spatialPanel);spatialPanel.hidden=true;resonancePanel.hidden=true;
  const settingEntries=settingSpecs.map(([id,label,shape,panel])=>{
-  if(id!=='analysis')panel.dataset.svSettingsPanel=id;panel.id=panel.id||'svLabSettings-'+id;
+  if(panel){if(id!=='analysis')panel.dataset.svSettingsPanel=id;panel.id=panel.id||'svLabSettings-'+id;}
   const button=document.createElement('button');button.type='button';button.className='sv-lab-setting-tab';
-  button.innerHTML=labPlayerIcon(shape)+'<span>'+label+'</span>';button.setAttribute('aria-controls',panel.id);button.setAttribute('aria-pressed','false');
+  button.innerHTML=labPlayerIcon(shape)+'<span>'+label+'</span>';button.setAttribute('aria-controls',panel?.id||'svLabSettings-director');button.setAttribute('aria-pressed','false');
   if(id==='eq')button.setAttribute('aria-controls',panel.id+' '+labDeck.id);
   settingsDock.append(button);button.onclick=()=>selectLabSetting(id,true);return {id,button,panel};
  });
@@ -4420,14 +4421,15 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
    // Compact EQ and analysis share the original analyser/PEQ surface.
    if(id==='eq'||id==='analysis')labRoot.querySelector('.sv-signature-analysis [data-mode="'+(id==='eq'?'parametric':'analysis')+'"]')?.click();
   }
-  for(const entry of settingEntries){const on=entry===active;if(entry.id!=='analysis')entry.panel.hidden=!on&&!(entry.id==='profiles'&&labRoot.host.hasAttribute('data-sv-full-console'));entry.button.setAttribute('aria-pressed',String(on))}
+  for(const entry of settingEntries){const on=entry===active;if(entry.panel&&entry.id!=='analysis')entry.panel.hidden=!on&&!(entry.id==='profiles'&&labRoot.host.hasAttribute('data-sv-full-console'));entry.button.setAttribute('aria-pressed',String(on))}
   spatialPanel.hidden=id!=='output';
   if(id==='output'){spatialPanel.classList.add('sv-lab-module-open');spatialPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','true')}
   eqDirty=true;visibleLast=-Infinity;
   if(user){
-   if(active.panel.classList.contains('sv-lab-disclosure')&&!active.panel.classList.contains('sv-lab-module-open')){active.panel.classList.add('sv-lab-module-open');active.panel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','true')}
+   if(active.panel?.classList.contains('sv-lab-disclosure')&&!active.panel.classList.contains('sv-lab-module-open')){active.panel.classList.add('sv-lab-module-open');active.panel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','true')}
    // A compact dock selects an independent page; never jump down a combined document.
    labScrollSurface().scrollTop=0;assistantColumn.scrollTop=0;monitorColumn.scrollTop=0;controlColumn.scrollTop=0;
+   if(id==='director'){const summary=labRoot.querySelector('.sv-director-summary[aria-expanded=false]');summary?.click()}
    queueLabClearance();
   }
  }
@@ -9987,7 +9989,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  eqHelp.textContent+=' Studio 31 добавляет 21 полосу Bell к десяти существующим. Все 31 работают в одном стереотракте. Единый редактор выбранной полосы доступен в обоих режимах. На узком экране частоты разделены на шесть групп для удобного касания. Суммарная АЧХ отображается в разделе анализа. Переключение сохраняет параметры обоих режимов.';
  studio31Ui.sync();
  // V122 · redistribute the existing processing controls on wide screens; never duplicate DSP state.
- const processingPanel=document.createElement('section');processingPanel.className='panel sv-signature-glass-panel sv-studio-processing';processingPanel.hidden=true;
+ const processingPanel=document.createElement('section');processingPanel.id='svLabSettings-director';processingPanel.className='panel sv-signature-glass-panel sv-studio-processing';processingPanel.hidden=true;
  const processingHead=document.createElement('div');processingHead.className='sv-lab-help-heading';const processingTitle=document.createElement('h2');processingTitle.className='section-title';processingTitle.textContent='Обработка звука';processingHead.append(processingTitle,makeLabHelpButton('Обработка звука','Adaptive Acoustic корректирует тональный баланс, защита выхода контролирует цифровой запас, Adaptive Sound нормализует источник. Настройки общие для Signature 10 и Studio 31.'));
  processingPanel.append(processingHead);analyserPanel.after(processingPanel);
  const processingNodes=[acousticAutoUi,compactProtect.row,compactAdaptive.row];
@@ -11959,9 +11961,10 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-compact-pages][data-sv-lab-layout][data-sv-lab-setting=analysis]) .sv-lab-responsive[data-environment]>.sv-lab-column-control:not([hidden]),
  :host([data-sv-compact-pages][data-sv-lab-layout][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-assistant:not([hidden]),
  :host([data-sv-compact-pages][data-sv-lab-layout][data-sv-lab-setting=profiles]) .sv-lab-responsive[data-environment]>:is(.sv-lab-column-assistant,.sv-lab-column-monitor):not([hidden]),
- :host([data-sv-compact-pages][data-sv-lab-layout][data-sv-lab-setting=output]) .sv-lab-responsive[data-environment]>.sv-lab-column-assistant:not([hidden]){display:none!important}
+ :host([data-sv-compact-pages][data-sv-lab-layout][data-sv-lab-setting=output]) .sv-lab-responsive[data-environment]>.sv-lab-column-assistant:not([hidden]),
+ :host([data-sv-compact-pages][data-sv-lab-layout][data-sv-lab-setting=director]) .sv-lab-responsive[data-environment]>:is(.sv-lab-column-assistant,.sv-lab-column-control):not([hidden]){display:none!important}
  :host([data-sv-compact-pages][data-sv-lab-layout]:is([data-sv-lab-setting=analysis],[data-sv-lab-setting=eq])) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor>:not(.sv-signature-analysis),
- :host([data-sv-compact-pages][data-sv-lab-layout][data-sv-lab-setting=output]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor>:not(.sv-studio-processing){display:none!important}
+ :host([data-sv-compact-pages][data-sv-lab-layout]:is([data-sv-lab-setting=output],[data-sv-lab-setting=director])) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor>:not(.sv-studio-processing){display:none!important}
  :host([data-sv-compact-pages][data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment]>.sv-lab-column>[hidden]{display:none!important}
  :host([data-sv-compact-pages][data-sv-lab-layout=tablet][data-sv-lab-orientation=landscape]:is([data-sv-lab-setting=analysis],[data-sv-lab-setting=output])) .sv-lab-responsive[data-environment]{grid-template-columns:minmax(0,46fr) minmax(0,54fr)!important}
  :host([data-sv-compact-pages][data-sv-lab-layout=tablet][data-sv-lab-orientation=landscape][data-sv-lab-setting=analysis]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor,
@@ -11974,8 +11977,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-compact-pages]) .sv-lab-rebuilt-docks{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto!important;gap:5px!important}
  :host([data-sv-compact-pages]) .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row{width:100%!important;min-width:0!important;grid-column:1!important;grid-row:2!important}
  :host([data-sv-compact-pages]) .sv-lab-rebuilt-docks>.sv-lab-top.sv-lab-bottom-player{grid-column:1!important;grid-row:1!important}
- :host([data-sv-compact-pages]) .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row>.sv-lab-settings-dock{width:100%!important;max-width:none!important;grid-template-columns:repeat(4,minmax(0,1fr))!important}
- :host([data-sv-compact-pages]) .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row>.sv-lab-settings-dock>.sv-lab-setting-tab{min-width:0!important;min-height:44px!important;padding:2px!important}
+ :host([data-sv-compact-pages]) .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row>.sv-lab-settings-dock{width:100%!important;max-width:none!important;grid-template-columns:repeat(5,minmax(0,1fr))!important}
+ :host([data-sv-compact-pages]) .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row>.sv-lab-settings-dock>.sv-lab-setting-tab{min-width:0!important;min-height:44px!important;padding:2px!important;display:flex!important;visibility:visible!important;pointer-events:auto!important}
+ :host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-settings-dock>.sv-lab-setting-tab>span{font-size:clamp(8px,2.4vw,10px)!important;letter-spacing:-.03em!important;white-space:nowrap!important}
  :host([data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=analysis]) .sv-lab-responsive[data-environment=car]>.sv-unified-showroom{--sv-fluid-orb:clamp(110px,22vh,170px);--sv-fluid-car:clamp(145px,26vh,220px)}
  
  /* One polished metal material for all Sound Lab switches and Studio fader handles.
