@@ -4378,13 +4378,11 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  assistantColumn.append(roomPanel);
  const bottomStack=document.createElement('div');bottomStack.className='sv-lab-bottom-stack sv-lab-rebuilt-docks';
  labTop.classList.add('sv-lab-bottom-player');
- const settingsDock=document.createElement('nav');settingsDock.className='sv-lab-settings-dock';settingsDock.setAttribute('aria-label','Настройки Sound Lab');
- const bottomDockRow=document.createElement('div');bottomDockRow.className='sv-lab-bottom-dock-row sv-lab-rebuilt-dock-row';
  function openLabSearch(source){closeAssistantSheet();closePlayerExtra();window.SEYVEO_GLOBAL_SEARCH?.open?.({studioDialog:labRoot.host.closest('dialog'),source})}
  showroomPresence.onclick=()=>envMic.click();
  showroomPresence.setAttribute('aria-controls',assistantSheet.id);
- bottomDockRow.append(settingsDock);envMic.remove();
- bottomStack.append(labTop,bottomDockRow);labScroll.after(bottomStack);
+ envMic.remove();
+ bottomStack.append(labTop);labScroll.after(bottomStack);
  const profileSection=$('profiles').closest('section');controlColumn.insertBefore(profileSection,labFooter);
  profilePanel.classList.add('sv-car-saved-profile');profileSection.append(profilePanel);profilePanel.querySelector('h3').textContent='Звук автомобиля';$('carCompleteSave').textContent='Сохранить звук';$('carCompleteLoad').textContent='Восстановить';
  profileSection.querySelector('.section-title').textContent='Моя коллекция звука';profileSection.querySelector('.eyebrow').textContent='SEYVEO';profilePanel.querySelector('.eyebrow').remove();
@@ -4394,47 +4392,19 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  const referenceEntry=environmentButtons.find(x=>x.id==='studio'),oldStudioProfile=profileSection.querySelector('[data-profile="studio"]');
  if(referenceEntry&&oldStudioProfile){const button=referenceEntry.button;button.className='sv-lab-reference-profile';button.textContent='Reference';button.title='Reference · отдельная звуковая среда и память';oldStudioProfile.replaceWith(button)}
 
- let compactSetting='analysis';
- const settingSpecs=[
-  ['analysis','Анализ','<path d="M3 19V5m0 14h18M6 15l4-5 4 3 6-7"/>',labDeck],
-  ['eq','Эквалайзер','<path d="M5 3.5v4m0 4v9m7-17v9m0 4v4m7-17v6m0 4v7"/><rect x="3" y="7.5" width="4" height="4" rx="1.3"/><rect x="10" y="12.5" width="4" height="4" rx="1.3"/><rect x="17" y="9.5" width="4" height="4" rx="1.3"/>',labEQ],
-  ['output','Звучание','<path d="M3.5 9.5h4L12 5.5v13l-4.5-4h-4zM15.5 8.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13"/>',labMaster],
-  ['director','Режиссёр','<circle cx="12" cy="12" r="8"/><path d="M8 12h2l2-4 2 8 2-4h2"/>',null],
-  ['profiles','Профили','<rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/>',profileSection]
- ];
- spatialPanel.id=spatialPanel.id||'svLabSettings-spatial';spatialPanel.dataset.svSettingsPanel='spatial';
- resonancePanel.id=resonancePanel.id||'svLabSettings-clean';resonancePanel.dataset.svSettingsPanel='clean';
- labMaster.after(spatialPanel);spatialPanel.hidden=true;resonancePanel.hidden=true;
- const settingEntries=settingSpecs.map(([id,label,shape,panel])=>{
-  if(panel){if(id!=='analysis')panel.dataset.svSettingsPanel=id;panel.id=panel.id||'svLabSettings-'+id;}
-  const button=document.createElement('button');button.type='button';button.className='sv-lab-setting-tab';
-  button.innerHTML=labPlayerIcon(shape)+'<span>'+label+'</span>';button.setAttribute('aria-controls',panel?.id||'svLabSettings-director');button.setAttribute('aria-pressed','false');
-  if(id==='eq')button.setAttribute('aria-controls',panel.id+' '+labDeck.id);
-  settingsDock.append(button);button.onclick=()=>selectLabSetting(id,true);return {id,button,panel};
- });
- function selectLabSetting(id,user){
-  if(user){closeGlassSelect();closeLabHelp()}
-  if(id==='spatial'||id==='clean')id='output';
-  const active=settingEntries.find(x=>x.id===id);if(!active)return;
-  if(labRoot.host.dataset.svLabSetting!==id)labRoot.host.dataset.svLabSetting=id;
-  if(user&&!labRoot.host.hasAttribute('data-sv-full-console')){
-   compactSetting=id;
-   // Compact EQ and analysis share the original analyser/PEQ surface.
-   if(id==='eq'||id==='analysis')labRoot.querySelector('.sv-signature-analysis [data-mode="'+(id==='eq'?'parametric':'analysis')+'"]')?.click();
-  }
-  for(const entry of settingEntries){const on=entry===active;if(entry.panel&&entry.id!=='analysis')entry.panel.hidden=!on&&!(entry.id==='profiles'&&labRoot.host.hasAttribute('data-sv-full-console'));entry.button.setAttribute('aria-pressed',String(on))}
-  spatialPanel.hidden=id!=='output';
-  if(id==='output'){spatialPanel.classList.add('sv-lab-module-open');spatialPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','true')}
-  eqDirty=true;visibleLast=-Infinity;
-  if(user){
-   if(active.panel?.classList.contains('sv-lab-disclosure')&&!active.panel.classList.contains('sv-lab-module-open')){active.panel.classList.add('sv-lab-module-open');active.panel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','true')}
-   // A compact dock selects an independent page; never jump down a combined document.
-   labScrollSurface().scrollTop=0;assistantColumn.scrollTop=0;monitorColumn.scrollTop=0;controlColumn.scrollTop=0;
-   if(id==='director'){const summary=labRoot.querySelector('.sv-director-summary[aria-expanded=false]');summary?.click()}
-   queueLabClearance();
-  }
+ // Single workspace on compact displays; keep the same mounted controls and desktop EQ console.
+ labDeck.id=labDeck.id||'svLabSettings-analysis';
+ for(const [id,panel] of [['eq',labEQ],['output',labMaster],['profiles',profileSection],['spatial',spatialPanel],['clean',resonancePanel]]){
+  panel.id=panel.id||'svLabSettings-'+id;panel.dataset.svSettingsPanel=id;
  }
- selectLabSetting('eq',false);
+ labMaster.after(spatialPanel);resonancePanel.hidden=true;
+ function configureLabWorkspace(full){
+  labRoot.host.dataset.svLabSetting='eq';
+  labEQ.hidden=false;labMaster.hidden=full;profileSection.hidden=false;spatialPanel.hidden=full;
+  if(!full){spatialPanel.classList.add('sv-lab-module-open');spatialPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','true')}
+  eqDirty=true;visibleLast=-Infinity;
+ }
+ configureLabWorkspace(false);
  const r32Style=document.createElement('style');r32Style.textContent=`
  :host{--sv-lab-header-clearance:calc(52px + env(safe-area-inset-top,0px));--sv-lab-dock-clearance:calc(134px + env(safe-area-inset-bottom,0px))}
  .sv-lab-dock-slot.sv-lab-top-environment{
@@ -6556,14 +6526,14 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   if(fullConsole!==host.hasAttribute('data-sv-full-console')){
    host.toggleAttribute('data-sv-full-console',fullConsole);
    if(fullConsole){
-    selectLabSetting('eq',false);profileSection.hidden=false;monitorColumn.append(profileSection);
-    const head=matterPanel.querySelector('.sv-lab-help-heading');liquidBrand.remove();headerBack.classList.add('sv-console-back');head.prepend(headerBack);labDockSlot.hidden=true;settingsDock.hidden=true;bottomDockRow.hidden=true;labTransport.append(progressGroup);placeLabBrand();
+    configureLabWorkspace(true);monitorColumn.append(profileSection);
+    const head=matterPanel.querySelector('.sv-lab-help-heading');liquidBrand.remove();headerBack.classList.add('sv-console-back');head.prepend(headerBack);labDockSlot.hidden=true;labTransport.append(progressGroup);placeLabBrand();
    }else{
-    headerBack.classList.remove('sv-console-back');labDockSlot.prepend(headerBack);matterPanel.querySelector('.sv-lab-help-heading').append(liquidBrand);labDockSlot.hidden=false;bottomDockRow.hidden=false;labScroll.before(labDockSlot);settingsDock.hidden=false;transportRow.append(progressGroup);placeLabBrand();
-    if(profileSection.parentNode!==controlColumn)controlColumn.insertBefore(profileSection,labFooter.parentNode===controlColumn?labFooter:null);profileSection.hidden=host.dataset.svLabSetting!=='profiles';
+    headerBack.classList.remove('sv-console-back');labDockSlot.prepend(headerBack);matterPanel.querySelector('.sv-lab-help-heading').append(liquidBrand);labDockSlot.hidden=false;labScroll.before(labDockSlot);transportRow.append(progressGroup);placeLabBrand();
+    if(profileSection.parentNode!==controlColumn)controlColumn.insertBefore(profileSection,labFooter.parentNode===controlColumn?labFooter:null);configureLabWorkspace(false);
    }
   }
-  if(compactChanged)selectLabSetting(compactSetting,false);
+  if(compactChanged)configureLabWorkspace(false);
   if(labBrand.classList.contains('sv-phone-top-brand')!==(width<760))placeLabBrand();
   const header=fullConsole?0:labDockSlot.offsetHeight+Math.max(0,labDockSlot.offsetTop);
   const dock=bottomStack.offsetHeight;
@@ -10152,7 +10122,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  studioProSync(Infinity,null);
  const processingStyle=document.createElement('style');processingStyle.textContent=`
  :host .sv-compact-director-actions{display:none!important}
- :host([data-sv-compact-pages][data-sv-lab-setting=director]) .sv-compact-director-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0}
+ :host([data-sv-compact-pages]) .sv-compact-director-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0}
  :host .sv-compact-director-actions>button{min-height:44px!important;white-space:normal!important;color:var(--ink);border:1px solid rgba(184,207,211,.37)!important;border-radius:999px!important;background:rgba(184,207,211,.12)!important;padding:6px!important}
  :host .sv-compact-director-actions>button:disabled{opacity:.45}
  :host .sv-studio-processing[hidden]{display:none!important}
@@ -10587,7 +10557,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    if(show){assistantColumn.append(spatialPanel);spatialPanel.classList.add('sv-desktop-spatial','sv-lab-module-open');spatialPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','true')}
    else {spatialHome.after(spatialPanel);spatialPanel.classList.remove('sv-desktop-spatial')}
   }
-  spatialPanel.hidden=!show&&setting!=='output';
+  spatialPanel.hidden=labRoot.host.hasAttribute('data-sv-full-console')&&!show;
  }
  new MutationObserver(syncDesktopMaster).observe(labRoot.host,{attributes:true,attributeFilter:['data-sv-lab-layout','data-sv-lab-setting']});
  window.addEventListener('resize',syncDesktopMaster,{passive:true});
@@ -11953,47 +11923,38 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-full-console]) .sv-lab-responsive .sv-lab-column .sv-desktop-master>.sv-monitor-info[data-idle]{display:none!important}
  :host([data-sv-full-console]) .sv-lab-responsive .sv-lab-column section.eq>.sv-lab-eq-signature{display:none!important}
  
- /* Compact pages use original mounted controls. The desktop console is unchanged. */
+ /* Compact workspace: one scrolling surface, no page filters or repeated settings dock. */
  :host([data-sv-compact-pages][data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-scroll{
-  position:absolute!important;inset:var(--sv-lab-header-clearance,58px) 0 var(--sv-lab-dock-clearance,128px) 0!important;
+  position:absolute!important;inset:var(--sv-lab-header-clearance,58px) 0 var(--sv-lab-dock-clearance,64px) 0!important;
   height:auto!important;max-height:none!important;margin:0!important;padding:0!important;
-  overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain;scroll-padding:0!important;
+  overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain;scroll-padding:8px;
+  -webkit-overflow-scrolling:touch;scrollbar-width:none;
  }
  :host([data-sv-compact-pages][data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment]{
   box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;max-height:none!important;
-  zoom:1!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto!important;align-items:start!important;
-  padding:0 var(--sv-layout-gap,8px) 8px!important;margin:0!important;gap:var(--sv-layout-gap,8px)!important;overflow:visible!important;
+  zoom:1!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  padding:0 var(--sv-layout-gap,8px) 12px!important;margin:0!important;gap:var(--sv-layout-gap,8px)!important;overflow:visible!important;
  }
  :host([data-sv-compact-pages][data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment]>.sv-lab-column:not([hidden]){
-  display:flex!important;flex-direction:column!important;grid-column:1!important;grid-row:auto!important;grid-template-rows:none!important;
-  width:100%!important;max-width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;max-height:none!important;align-self:start!important;overflow:visible!important;padding-bottom:0!important;
+  display:flex!important;flex-direction:column!important;flex:0 0 auto!important;grid-column:auto!important;grid-row:auto!important;grid-template-rows:none!important;
+  width:100%!important;max-width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;max-height:none!important;align-self:stretch!important;overflow:visible!important;padding-bottom:0!important;
  }
- :host([data-sv-compact-pages][data-sv-lab-layout][data-sv-lab-setting=analysis]) .sv-lab-responsive[data-environment]>.sv-lab-column-control:not([hidden]),
- :host([data-sv-compact-pages][data-sv-lab-layout][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-assistant:not([hidden]),
- :host([data-sv-compact-pages][data-sv-lab-layout][data-sv-lab-setting=profiles]) .sv-lab-responsive[data-environment]>:is(.sv-lab-column-assistant,.sv-lab-column-monitor):not([hidden]),
- :host([data-sv-compact-pages][data-sv-lab-layout][data-sv-lab-setting=output]) .sv-lab-responsive[data-environment]>.sv-lab-column-assistant:not([hidden]),
- :host([data-sv-compact-pages][data-sv-lab-layout][data-sv-lab-setting=director]) .sv-lab-responsive[data-environment]>:is(.sv-lab-column-assistant,.sv-lab-column-control):not([hidden]){display:none!important}
- :host([data-sv-compact-pages][data-sv-lab-layout]:is([data-sv-lab-setting=analysis],[data-sv-lab-setting=eq])) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor>:not(.sv-signature-analysis,.deck),
- :host([data-sv-compact-pages][data-sv-lab-layout]:is([data-sv-lab-setting=output],[data-sv-lab-setting=director])) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor>:not(.sv-studio-processing,.deck),
- :host([data-sv-compact-pages][data-sv-lab-layout]:is([data-sv-lab-setting=analysis],[data-sv-lab-setting=eq])) .sv-lab-column-monitor>.deck>:not(.sv-signature-analysis),
- :host([data-sv-compact-pages][data-sv-lab-layout]:is([data-sv-lab-setting=output],[data-sv-lab-setting=director])) .sv-lab-column-monitor>.deck>:not(.sv-studio-processing){display:none!important}
- :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-column-monitor>.deck{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto!important;min-height:0!important;height:auto!important;max-height:none!important;overflow:visible!important}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-column-monitor>.deck{
+  display:flex!important;flex-direction:column!important;gap:var(--sv-layout-gap,8px)!important;min-height:0!important;height:auto!important;max-height:none!important;overflow:visible!important
+ }
+ :host([data-sv-compact-pages]) .sv-lab-column-monitor .sv-studio-processing{order:-1}
+ :host([data-sv-compact-pages]) .sv-lab-column-control>section.eq{order:0}
+ :host([data-sv-compact-pages]) .sv-lab-column-control>#svLabSettings-output{order:1}
+ :host([data-sv-compact-pages]) .sv-lab-column-control>#svLabSettings-spatial{order:2}
+ :host([data-sv-compact-pages]) .sv-lab-column-control>#svLabSettings-profiles{order:3}
+ :host([data-sv-compact-pages]) .sv-lab-column-control>.footer{order:4}
  :host([data-sv-compact-pages][data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment]>.sv-lab-column>[hidden]{display:none!important}
- :host([data-sv-compact-pages][data-sv-lab-layout=tablet][data-sv-lab-orientation=landscape]:is([data-sv-lab-setting=analysis],[data-sv-lab-setting=output])) .sv-lab-responsive[data-environment]{grid-template-columns:minmax(0,46fr) minmax(0,54fr)!important}
- :host([data-sv-compact-pages][data-sv-lab-layout=tablet][data-sv-lab-orientation=landscape][data-sv-lab-setting=analysis]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor,
- :host([data-sv-compact-pages][data-sv-lab-layout=tablet][data-sv-lab-orientation=landscape][data-sv-lab-setting=output]) .sv-lab-responsive[data-environment]>.sv-lab-column-control{grid-column:2!important;grid-row:1!important}
- :host([data-sv-compact-pages][data-sv-lab-layout=tablet][data-sv-lab-orientation=portrait][data-sv-lab-setting=analysis]) .sv-lab-responsive[data-environment=car]>.sv-lab-column-assistant.sv-unified-showroom:not([hidden]){
-  display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-template-rows:auto!important;align-items:center!important;gap:8px!important;
- }
- :host([data-sv-compact-pages][data-sv-lab-layout=tablet][data-sv-lab-orientation=portrait][data-sv-lab-setting=analysis]) .sv-unified-showroom>.sv-lab-matter-first{grid-column:1!important;grid-row:1!important}
- :host([data-sv-compact-pages][data-sv-lab-layout=tablet][data-sv-lab-orientation=portrait][data-sv-lab-setting=analysis]) .sv-unified-showroom>#svGarageRebuild{grid-column:2!important;grid-row:1!important;margin:0!important;min-width:0!important}
- :host([data-sv-compact-pages]) .sv-lab-rebuilt-docks{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto!important;gap:5px!important}
- :host([data-sv-compact-pages]) .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row{width:100%!important;min-width:0!important;grid-column:1!important;grid-row:2!important}
+ :host([data-sv-compact-pages]) .sv-lab-rebuilt-docks{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto!important;gap:0!important}
  :host([data-sv-compact-pages]) .sv-lab-rebuilt-docks>.sv-lab-top.sv-lab-bottom-player{grid-column:1!important;grid-row:1!important}
- :host([data-sv-compact-pages]) .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row>.sv-lab-settings-dock{width:100%!important;max-width:none!important;grid-template-columns:repeat(5,minmax(0,1fr))!important}
- :host([data-sv-compact-pages]) .sv-lab-rebuilt-docks>.sv-lab-rebuilt-dock-row>.sv-lab-settings-dock>.sv-lab-setting-tab{min-width:0!important;min-height:44px!important;padding:2px!important;display:flex!important;visibility:visible!important;pointer-events:auto!important}
- :host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-settings-dock>.sv-lab-setting-tab>span{font-size:clamp(8px,2.4vw,10px)!important;letter-spacing:-.03em!important;white-space:nowrap!important}
- :host([data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=analysis]) .sv-lab-responsive[data-environment=car]>.sv-unified-showroom{--sv-fluid-orb:clamp(110px,22vh,170px);--sv-fluid-car:clamp(145px,26vh,220px)}
+ :host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment=car]>.sv-unified-showroom{--sv-fluid-orb:clamp(110px,22vh,170px);--sv-fluid-car:clamp(145px,26vh,220px)}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .sv-peq-toolbar>.sv-peq-ai{display:none!important}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ :host([data-sv-compact-pages][data-sv-lab-layout=phone]) #masterDials{grid-template-columns:repeat(2,minmax(0,1fr))!important}
  
  /* One polished metal material for all Sound Lab switches and Studio fader handles.
     Preserve original geometry, checked/disabled semantics and translation distances. */
