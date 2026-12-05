@@ -13715,7 +13715,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  @layer svApprovedGlass {
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track{
   --sv-optical-rail:min(24%,5px);
-  --sv-optical-glass:min(68%,20px);
+  --sv-optical-glass:min(74%,22px);
   background:linear-gradient(90deg,rgba(119,143,156,.22) 0%,rgba(194,208,215,.36) 18%,rgba(255,255,255,.98) 48%,rgba(216,227,232,.64) 68%,rgba(119,143,156,.21) 100%) center/var(--sv-optical-rail) 100% no-repeat!important;
  }
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=true] .sv-studio31-track{--sv-optical-rail:min(14%,7px);--sv-optical-glass:min(54%,22px);}
@@ -13723,7 +13723,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   /* Fixed transparent optical body, independent of the selected gain. */
   top:auto!important;bottom:0!important;height:52%!important;width:var(--sv-optical-glass)!important;
   border-radius:50% 50% 45% 45% / 12px 12px 7px 7px!important;
-  z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,rgba(250,255,255,.88) 0%,rgba(229,249,253,.62) 18%,rgba(97,161,182,.18) 45%,transparent 72%) center bottom 24px/94% 13px no-repeat,radial-gradient(ellipse at 50% 83%,#fff 0%,rgba(244,255,255,.98) 13%,rgba(105,193,215,.64) 28%,rgba(54,143,171,.22) 46%,transparent 76%) center bottom/100% 19px no-repeat,linear-gradient(180deg,transparent 0%,rgba(149,194,209,.10) 40%,rgba(73,132,155,.17) 75%,rgba(203,238,246,.28) 100%) center bottom/86% 30px no-repeat,radial-gradient(ellipse at 50% 68%,rgba(216,246,253,.28) 0%,rgba(115,188,209,.15) 50%,transparent 79%) center bottom/100% 52px no-repeat,linear-gradient(90deg,rgba(72,113,132,.34) 0%,rgba(255,255,255,.92) 12%,rgba(170,208,223,.14) 25%,rgba(255,255,255,0) 43%,rgba(255,255,255,0) 57%,rgba(137,181,201,.15) 75%,rgba(255,255,255,.88) 88%,rgba(72,113,132,.32) 100%)!important;
+  z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 62%,rgba(245,255,255,.96) 0%,rgba(226,249,253,.76) 27%,rgba(100,164,185,.38) 46%,rgba(128,184,202,.13) 59%,transparent 74%) center bottom 26px/100% 11px no-repeat,radial-gradient(ellipse at 50% 83%,#fff 0%,rgba(244,255,255,.98) 12%,rgba(105,193,215,.58) 27%,rgba(54,143,171,.16) 45%,transparent 71%) center bottom/100% 14px no-repeat,radial-gradient(ellipse at 50% 48%,rgba(230,250,255,.63) 0%,rgba(149,208,226,.25) 39%,rgba(74,132,157,.28) 66%,rgba(241,253,255,.83) 77%,transparent 86%) center bottom 1px/100% 31px no-repeat,linear-gradient(180deg,transparent 0%,rgba(149,194,209,.06) 35%,rgba(73,132,155,.08) 75%,rgba(203,238,246,.20) 100%) center bottom/86% 30px no-repeat,radial-gradient(ellipse at 50% 68%,rgba(216,246,253,.28) 0%,rgba(115,188,209,.15) 50%,transparent 79%) center bottom/100% 52px no-repeat,linear-gradient(90deg,rgba(72,113,132,.34) 0%,rgba(255,255,255,.92) 12%,rgba(170,208,223,.14) 25%,rgba(255,255,255,0) 43%,rgba(255,255,255,0) 57%,rgba(137,181,201,.15) 75%,rgba(255,255,255,.88) 88%,rgba(72,113,132,.32) 100%)!important;
   border:1px solid rgba(133,160,171,.18)!important;box-sizing:border-box!important;
   box-shadow:inset 0 -1px 2px rgba(67,119,145,.36),inset 1px 0 1px rgba(255,255,255,.65)!important;
  }
