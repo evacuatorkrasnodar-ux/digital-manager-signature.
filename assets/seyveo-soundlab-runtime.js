@@ -549,17 +549,12 @@ const svLabReduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 // Signature visual slot reserved for later integration; no renderer in clean build.
 function iMove(i,x,a,b){if(i)x.lineTo(a,b);else x.moveTo(a,b)}
 // Signature spectrum · measured FFT, logarithmic frequency and timed peak hold.
-// One classic crystal renderer for every measured FFT surface.
+// Crystal segments for the measured FFT overlay in the parametric EQ.
 const crystalPalette=Object.freeze(['#216d68','#2b8a7b','#4dbb9c','#d9a441','#d75b45']);
-function svPaintCrystalSpectrum(g,bars,bottom,bw,height,idleGrid=false){
+function svPaintCrystalSpectrum(g,bars,bottom,bw,height){
  if(!bars.length||!(height>0&&bw>0))return;
  const step=Math.max(4,Math.min(7,height/24)),gap=Math.min(1.5,step*.24),width=Math.max(.75,bw-Math.min(1.6,bw*.30));
  g.save();
- if(idleGrid){
-  g.beginPath();
-  for(let p=0;p<height;p+=step){const sh=Math.min(step-gap,height-p);if(sh<.5)continue;for(const [x] of bars)g.rect(x-width/2,bottom-p-sh,width,sh)}
-  g.fillStyle='#e9efed';g.fill();
- }
  let current=-1,hasPath=false;
  for(let p=0;p<height;p+=step){
   const maxH=Math.min(step-gap,height-p);if(maxH<.5)continue;
@@ -568,6 +563,28 @@ function svPaintCrystalSpectrum(g,bars,bottom,bw,height,idleGrid=false){
   for(const [x,bh] of bars){const sh=Math.min(maxH,bh-p);if(sh<.5)continue;g.rect(x-width/2,bottom-p-sh,width,sh);hasPath=true}
  }
  if(hasPath){g.fillStyle=crystalPalette[current];g.fill()}g.restore();
+}
+// Liquid Emerald: a single filled contour through the same measured logarithmic FFT bands.
+ // No decorative oscillators, glow buffers, duplicate rendering or overshoot between samples.
+function svPaintLiquidSpectrum(g,bars,bottom,bw,height){
+ if(bars.length<2||!(height>0&&bw>0)||!bars.some(b=>b[1]>.5))return;
+ const y=b=>bottom-Math.max(0,Math.min(height,b[1]));
+ const first=bars[0],last=bars[bars.length-1],left=first[0]-bw/2,right=last[0]+bw/2;
+ function contour(){
+  g.moveTo(left,y(first));g.lineTo(first[0],y(first));
+  for(let i=1;i<bars.length;i++){
+   const a=bars[i-1],b=bars[i],mid=(a[0]+b[0])/2;
+   g.bezierCurveTo(mid,y(a),mid,y(b),b[0],y(b));
+  }
+  g.lineTo(right,y(last));
+ }
+ g.save();g.globalAlpha=1;g.shadowBlur=0;g.lineJoin='round';
+ const material=g.createLinearGradient(0,bottom-height,0,bottom);
+ material.addColorStop(0,'#216d68');material.addColorStop(.28,'#2b8a7b');
+ material.addColorStop(.68,'#52b39e');material.addColorStop(1,'#c7e9df');
+ g.beginPath();contour();g.lineTo(right,bottom);g.lineTo(left,bottom);g.closePath();
+ g.fillStyle=material;g.fill();
+ g.beginPath();contour();g.strokeStyle='#216d68';g.lineWidth=1.35;g.stroke();g.restore();
 }
 let signatureSpectrumState=null;
 function paintSignatureSpectrum(x,w,h,data){
@@ -597,10 +614,10 @@ function paintSignatureSpectrum(x,w,h,data){
   bars.push([xx+barW/2,bh]);
   peakMarks.push([xx,clamp(y(s.peaks[i])-.7,top,bottom-1.4),s.peaks[i]]);
  }
- svPaintCrystalSpectrum(x,bars,bottom,bw,height,!bars.some(b=>b[1]>.5));
+ svPaintLiquidSpectrum(x,bars,bottom,bw,height);
 
  x.globalAlpha=1;for(const [xx,yy,v] of peakMarks){if(v<=-99.9)continue;x.fillStyle=nearPeakColor(v);x.fillRect(xx,yy,barW,1.4)}
- x.restore();x.globalAlpha=1;x.textAlign='left';x.font='10px system-ui';x.fillStyle='#50635f';x.fillText(signal?'Кристаллический спектр':'Нет сигнала',left,6,Math.max(1,span-(atCeiling?60:0)));if(atCeiling){x.globalAlpha=1;x.fillStyle='#c94b3c';x.textAlign='right';x.font='600 10px system-ui';x.fillText('0 dBFS',right,7)}x.restore();
+ x.restore();x.globalAlpha=1;x.textAlign='left';x.font='10px system-ui';x.fillStyle='#50635f';x.fillText(signal?'Жидкий изумруд':'Нет сигнала',left,6,Math.max(1,span-(atCeiling?60:0)));if(atCeiling){x.globalAlpha=1;x.fillStyle='#c94b3c';x.textAlign='right';x.font='600 10px system-ui';x.fillText('0 dBFS',right,7)}x.restore();
 }
 // Signature oscilloscope · separate real channel traces on one shared scale.
 let signatureWaveRange=1,signatureWaveQuietSince=0;
@@ -8448,7 +8465,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  for(let i=0;i<n;i++){const hz=20*Math.pow(1000,(i+.5)/n),k=clamp(hz/binHz,0,data.f.length-1),lo=Math.floor(k),hi=Math.min(lo+1,data.f.length-1),t=k-lo,v0=Number.isFinite(data.f[lo])?data.f[lo]:-100,v1=Number.isFinite(data.f[hi])?data.f[hi]:-100,v=v0+(v1-v0)*t,bh=clamp((v+100)/100,0,1)*(g.b-g.t);if(bh>1)bars.push([g.l+(i+.5)*bw,bh])}
  const envNow=performance.now();if(envNow-peqEnvLast>=100){const sum=[0,0,0];for(const [xx,bh] of bars){const k=Math.min(2,Math.max(0,Math.floor(3*(xx-g.l)/(g.r-g.l))));sum[k]+=bh/Math.max(1,g.b-g.t)}paintEnvLight(sum.map(v=>clamp(v*3/n,0,1)),envNow)}
 
- // The same classic crystal renderer; keep the measured EQ response curve above it.
+ // Crystal segments belong to the parametric EQ; retain the measured response curve.
  svPaintCrystalSpectrum(x,bars,g.b,bw,g.b-g.t);
 
  }else{paintEnvLight([0,0,0],performance.now())}
