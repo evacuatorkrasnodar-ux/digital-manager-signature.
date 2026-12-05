@@ -5593,13 +5593,14 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   const roomPicker=roomSheet.contains(active.trigger),roomRect=roomPicker?roomSheet.getBoundingClientRect():null;
   const {top,bottom}=roomPicker?{top:Math.max(8,roomRect.top-h.top+8),bottom:Math.min(h.height-8,roomRect.bottom-h.top-8)}:studioOverlayBounds(h,labDockSlot.getBoundingClientRect(),bottomStack.getBoundingClientRect());
   const place=glassSelectPlacement(a,h,top,bottom,Math.min(286,10+glassSelectMenu.children.length*44));
+  if(place&&active.select.id==='profiles'){place.width=Math.min(a.width,h.width-16);place.left=Math.max(8,Math.min(h.width-place.width-8,a.left-h.left));}
   if(!place){closeGlassSelect();return}
   glassSelectMenu.style.width=place.width+'px';glassSelectMenu.style.maxHeight=place.height+'px';
   glassSelectMenu.style.left=(place.left+host.scrollLeft)+'px';glassSelectMenu.style.top=(place.top+host.scrollTop)+'px';
  }
  function openGlassSelect(entry){
   if(entry.select.disabled||!entry.trigger.getClientRects().length)return;closeGlassSelect();entry.sync();activeGlassSelect=entry;
-  glassSelectMenu.setAttribute('aria-label',entry.label);glassSelectMenu.replaceChildren();
+  glassSelectMenu.dataset.svProfileMenu=String(entry.select.id==='profiles');glassSelectMenu.setAttribute('aria-label',entry.label);glassSelectMenu.replaceChildren();
   for(const [index,opt] of Array.from(entry.select.options).entries()){
    if(opt.hidden)continue;const item=document.createElement('button');item.type='button';item.setAttribute('role','option');item.tabIndex=-1;item.disabled=opt.disabled||!!opt.closest('optgroup')?.disabled;item.setAttribute('aria-selected',String(index===entry.select.selectedIndex));item.innerHTML='<span></span>'+labPlayerIcon('<path d="m5 12 4 4 10-10"/>');item.querySelector('span').textContent=opt.text;
    item.onclick=()=>{if(item.disabled||entry.select.disabled||activeGlassSelect!==entry||entry.select.options[index]!==opt||opt.disabled||opt.hidden||opt.closest('optgroup')?.disabled){closeGlassSelect();return}entry.select.selectedIndex=index;entry.sync();closeGlassSelect(true);entry.select.dispatchEvent(new Event('input',{bubbles:true,composed:true}));entry.select.dispatchEvent(new Event('change',{bubbles:true,composed:true}));};glassSelectMenu.append(item);
@@ -13344,6 +13345,32 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-profiles .sv-car-saved-profile:not([hidden]){margin:8px 0 0!important;padding:6px 0 0!important;gap:4px 8px!important;grid-template-columns:24px minmax(0,1fr)!important;}
  :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-profiles .sv-car-saved-profile>.sv-car-profile-actions{grid-column:1/-1!important;}
  :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-profiles .sv-collection-car-copy>.sv-profile-header>.sv-lab-help-trigger{margin-left:auto!important;}
+ }
+
+ /* Profile editor uses the light chat composer material and the neutral 3D/LIVE typography. */
+ @layer svApprovedGlass {
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-profiles :is(#profileName,#profilesGlassTrigger){box-sizing:border-box!important;width:100%!important;min-width:0!important;border-radius:22px!important;background:#eef0f2!important;background-image:none!important;border:1px solid rgba(157,165,175,.22)!important;box-shadow:none!important;color:#26343e!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif!important;letter-spacing:0!important;line-height:1.2!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-profiles #profileName{font-weight:400!important;padding-inline:15px!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-profiles #profileName::placeholder{color:#697780!important;opacity:1!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-profiles #profileName:focus-visible,:host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-profiles #profilesGlassTrigger:focus-visible{outline:2px solid rgba(65,84,96,.55)!important;outline-offset:1px!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-profiles #profilesGlassTrigger[aria-expanded=true]:not(:disabled){background:#e8ebee!important;box-shadow:inset 0 1px 3px rgba(58,75,89,.13)!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-profiles #profilesGlassTrigger>svg{color:#56626d!important;filter:none!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-profiles :is(.sv-profile-name-row,.sv-profile-selection-actions,.sv-profile-transfer,.sv-car-profile-actions)>button:not(:disabled){background:#eef0f2!important;background-image:none!important;border:1px solid rgba(157,165,175,.22)!important;box-shadow:none!important;color:#26343e!important;text-shadow:none!important;border-radius:22px!important;font-weight:550!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-profiles :is(.sv-profile-name-row,.sv-profile-selection-actions,.sv-profile-transfer,.sv-car-profile-actions)>button:active:not(:disabled){background:#e7eaed!important;box-shadow:inset 0 1px 3px rgba(58,75,89,.13)!important;color:#0b1c25!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-profiles .sv-car-profile-actions>#carCompleteSave#carCompleteSave:not(:disabled){background:#eef0f2!important;background-image:none!important;box-shadow:none!important;color:#26343e!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-profiles .sv-car-profile-actions>#carCompleteSave#carCompleteSave:active:not(:disabled){background:#e7eaed!important;box-shadow:inset 0 1px 3px rgba(58,75,89,.13)!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-profiles #profileStatus:empty{display:none!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-profiles .sv-profile-name-row{grid-template-columns:minmax(0,1fr) max-content!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-profiles :is(#profileName,#profilesGlassTrigger,#save){height:44px!important;min-height:44px!important;max-height:44px!important;font-size:14px!important;margin:0!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-profiles .sv-profile-name-row>#save:not(:disabled){padding-inline:14px!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-profiles .profile-list{gap:4px!important;align-content:start!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-profiles :is(.sv-profile-selection-actions,.sv-profile-transfer,.sv-car-profile-actions)>button:not(:disabled){font-size:13px!important;height:44px!important;min-height:44px!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-profiles #profileStatus:not(:empty){margin:2px 0!important;padding:0!important;min-height:0!important;font-size:11px!important;line-height:1.35!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-profiles .sv-car-saved-profile:not([hidden]){margin-top:4px!important;padding-top:4px!important;}
+ :host([data-sv-lab-layout]) #svLabGlassSelectMenu[data-sv-profile-menu=true]:not([hidden]){padding:4px!important;border-radius:18px!important;background:rgba(249,250,251,.96)!important;background-image:none!important;border:1px solid rgba(157,165,175,.25)!important;box-shadow:0 6px 16px rgba(30,40,52,.09)!important;}
+ :host([data-sv-lab-layout]) #svLabGlassSelectMenu[data-sv-profile-menu=true]>button[role=option]{color:#56626d!important;text-shadow:none!important;filter:none!important;}
+ :host([data-sv-lab-layout]) #svLabGlassSelectMenu[data-sv-profile-menu=true]>button[role=option][aria-selected=true]{background:#e8ebee!important;color:#0b1c25!important;font-weight:600!important;box-shadow:inset 0 1px 2px rgba(58,75,89,.09)!important;}
+ :host([data-sv-lab-layout]) #svLabGlassSelectMenu[data-sv-profile-menu=true]>button[role=option]>svg{color:inherit!important;filter:none!important;}
  }
 `;labRoot.append(quietSegmentFinish);
  // Fit the complete desktop workspace once per viewport or explicit layout change.
