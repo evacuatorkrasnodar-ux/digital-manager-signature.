@@ -14186,6 +14186,54 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  }
  `;labRoot.append(studioFaderFinish);
 
+ // Shared cold-white material, applied after the existing geometry and control-state rules.
+ const coldWhiteFinish=document.createElement('style');coldWhiteFinish.textContent=`
+ /* Cold-white optical material: exact volume-card pigments, scaled shadow for smaller controls.
+    Surfaces only. Do not paint scroll planes, flat icons, optical knobs or signal indicators. */
+ @layer svApprovedGlass {
+ :host(#svSoundLabFrame[data-sv-lab-layout]){
+  --sv-cold-white-face:#f7f8fa;
+  --sv-cold-white-edge:rgba(134,146,156,.22);
+  --sv-cold-white-menu-shadow:0 10px 28px rgba(28,38,48,.10),0 2px 6px rgba(28,38,48,.045),inset 0 1px 0 rgba(255,255,255,.82);
+  --sv-cold-white-capsule-shadow:0 3px 8px rgba(28,38,48,.075),0 1px 3px rgba(28,38,48,.045),inset 0 1px 0 rgba(255,255,255,.82);
+  --sv-player-dock-face:var(--sv-cold-white-face)!important;
+  --sv-player-dock-glint:none!important;
+  --sv-player-dock-edge:1px solid var(--sv-cold-white-edge)!important;
+  --sv-player-dock-shadow:var(--sv-cold-white-capsule-shadow)!important;
+  --sv-player-dock-filter:none!important;
+ }
+ :host(#svSoundLabFrame[data-sv-lab-layout]) :is(.sv-lab-floating-queue,.sv-lab-assistant-sheet,.sv-lab-help-popover,.sv-room-sheet,.sv-room-help-body,.sv-garage-catalog-sheet,.sv-garage-floating-menu,.sv-acoustic-seat-menu,.sv-lab-garage-menu,.sv-room-toolbar-tip,.sv-lab-source-flyout,.sv-lab-glass-select-menu,.sv-eq-reset-menu,.sv-studio-car-menu,.sv-acoustic-menu,.sv-acoustic-menu-panel):not([hidden]){
+  background:var(--sv-cold-white-face)!important;background-image:none!important;
+  border-color:var(--sv-cold-white-edge)!important;
+  box-shadow:var(--sv-cold-white-menu-shadow)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column :is(.sv-studio31-selector,.sv-spatial-segments,.sv-studio-monitor-strip,.sv-peq-ab),
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-dock-slot.sv-lab-top-environment .sv-lab-env-modes,
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control .sv-studio31-selector,
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control .sv-studio-monitor-strip:not([hidden]),
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-assistant #svLabSettings-spatial .sv-spatial-segments,
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ab{
+  background:var(--sv-cold-white-face)!important;background-image:none!important;
+  border-color:var(--sv-cold-white-edge)!important;
+  box-shadow:var(--sv-cold-white-capsule-shadow)!important;
+ }
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column button.sv-lab-glass-select-trigger:not(:disabled):not(:active):not([aria-expanded=true]),
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-profiles .sv-profile-utility:not(:disabled):not(:active),
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-profiles .sv-car-profile-actions>#carCompleteSave#carCompleteSave:not(:disabled):not(:active){
+  background:var(--sv-cold-white-face)!important;background-image:none!important;
+  border-color:var(--sv-cold-white-edge)!important;box-shadow:var(--sv-cold-white-capsule-shadow)!important;
+ }
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player>.sv-lab-transport,
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-rebuilt-docks .sv-lab-rebuilt-dock-row>.sv-lab-settings-dock{
+  background:var(--sv-cold-white-face)!important;background-image:none!important;
+  border-color:var(--sv-cold-white-edge)!important;
+  /* Keep the established dock clipping: no exterior shadow under the bottom player. */
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.82),inset 0 0 0 .75px var(--sv-cold-white-edge)!important;
+ }
+ }
+`;labRoot.append(coldWhiteFinish);
+
  // Single first-paint transaction: outer host owns visibility, no individual arrow fade.
  let startupPaintEpoch=0;
  function beginStartupPaint(){
