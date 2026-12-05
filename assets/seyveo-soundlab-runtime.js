@@ -13962,6 +13962,14 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  // Measure the real title positions after layout. Apply only to the actual section,
  // without depending on its parent selector or introducing a continuous animation.
  let analysisHeaderFrame=0;
+ // Measure unscrolled layout coordinates, not the current viewport position of a column.
+ // Each desktop column scrolls independently; never transfer its scroll offset to another.
+ function alignmentLayoutMidpoint(node){
+  const rect=node.getBoundingClientRect();
+  let y=rect.top+rect.height/2;
+  for(let parent=node.parentElement;parent;parent=parent.parentElement)y+=parent.scrollTop||0;
+  return y;
+ }
  // Align only section information buttons, using actual rendered icon centers.
  // Keep the accepted top-header position as the reference for each column.
  function alignColumnInformers(){
@@ -14001,7 +14009,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   const button=candidates.find(visible);
   if(!ref)return;
   const glyph=b=>b.querySelector('.sv-lab-return-glyph,svg')||b;
-  const midpoint=b=>{const r=glyph(b).getBoundingClientRect();return r.top+r.height/2};
+  const midpoint=b=>alignmentLayoutMidpoint(glyph(b));
   if(headerBack.classList.contains('sv-lab-return-console')&&visible(headerBack)){
    const delta=Math.round((midpoint(ref)-midpoint(headerBack))*10)/10;
    if(Number.isFinite(delta))headerBack.style.setProperty('translate','0px '+delta+'px','important');
@@ -14028,12 +14036,10 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   if(!a?.getClientRects().length||!b?.getClientRects().length){alignColumnInformers();return;}
   // Reset to the natural layout before measuring; no accumulating offsets.
   analyserPanel.style.setProperty('margin-top','0px','important');
-  const ar=a.getBoundingClientRect(),br=b.getBoundingClientRect();
-  const delta=(br.top+br.height/2)-(ar.top+ar.height/2);
+  const delta=alignmentLayoutMidpoint(b)-alignmentLayoutMidpoint(a);
   if(Number.isFinite(delta)&&Math.abs(delta)>.5)
    analyserPanel.style.setProperty('margin-top',Math.round(delta*2)/2+'px','important');
-  const aligned=a.getBoundingClientRect(),target=b.getBoundingClientRect();
-  host.dataset.svAnalysisAlignmentError=String(Math.round((aligned.top+aligned.height/2-target.top-target.height/2)*10)/10);
+  host.dataset.svAnalysisAlignmentError=String(Math.round((alignmentLayoutMidpoint(a)-alignmentLayoutMidpoint(b))*10)/10);
   alignColumnInformers();
  }
  function scheduleAnalysisHeaderAlignment(){
