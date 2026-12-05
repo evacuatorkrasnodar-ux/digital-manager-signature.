@@ -14228,7 +14228,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   /* Fixed transparent optical body, independent of the selected gain. */
   top:0!important;bottom:0!important;height:100%!important;width:var(--sv-optical-glass)!important;
   border-radius:50% 50% 50% 50% / 10px 10px 9px 9px!important;
-  z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 72%,rgba(244,251,249,.72) 0%,rgba(155,205,190,.58) 19%,rgba(33,109,104,.28) 43%,transparent 76%) center bottom/100% 13px no-repeat,radial-gradient(ellipse at 50% 36%,rgba(33,109,104,.08),rgba(26,79,75,.25) 60%,rgba(235,245,241,.46) 79%,transparent 96%) center bottom/100% 25px no-repeat,linear-gradient(90deg,rgba(27,76,72,.25) 0%,rgba(242,250,247,.76) 8%,rgba(255,255,255,.48) 15%,rgba(72,135,125,.15) 23%,rgba(33,109,104,.04) 34%,transparent 46%,transparent 57%,rgba(33,109,104,.10) 69%,rgba(235,247,242,.50) 83%,rgba(255,255,255,.69) 90%,rgba(27,76,72,.25) 100%)!important;
+  z-index:1;pointer-events:none;background:radial-gradient(ellipse 52% 12px at 50% calc(100% - 5px),rgba(245,252,249,.86) 0%,rgba(174,217,202,.42) 25%,rgba(33,109,104,.16) 52%,transparent 100%),radial-gradient(ellipse 54% 37px at 50% calc(100% - 8px),rgba(33,109,104,.17) 0%,rgba(33,109,104,.11) 38%,rgba(33,109,104,.035) 68%,transparent 100%),linear-gradient(90deg,rgba(27,76,72,.18) 0%,rgba(242,250,247,.56) 8%,rgba(255,255,255,.32) 15%,rgba(72,135,125,.09) 23%,rgba(33,109,104,.02) 34%,transparent 46%,transparent 57%,rgba(33,109,104,.065) 69%,rgba(235,247,242,.35) 83%,rgba(255,255,255,.57) 90%,rgba(27,76,72,.18) 100%)!important;
   border:1px solid rgba(62,115,107,.19)!important;border-top-color:rgba(222,239,233,.34)!important;box-sizing:border-box!important;
   box-shadow:inset 0 -1px 2px rgba(25,90,86,.32),inset 1px 0 1px rgba(255,255,255,.48),inset -1px 0 1px rgba(25,90,86,.13),0 1px 2px rgba(20,65,61,.07)!important;
  }
@@ -14236,7 +14236,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   /* The optical light moves with the chrome handle; the glass stays fixed. */
   bottom:0!important;height:var(--studio31-level,50%)!important;width:var(--sv-optical-glass)!important;
   border-radius:50% 50% 45% 45% / 14px 14px 8px 8px!important;
-  z-index:0;background:linear-gradient(90deg,#164c48 0%,#216d68 24%,#65a99b 43%,#c4e3d8 50%,#65a99b 57%,#216d68 76%,#164c48 100%) center/4px 100% no-repeat,radial-gradient(ellipse at 50% 94%,rgba(33,109,104,.26) 0%,rgba(33,109,104,.09) 40%,transparent 78%) center bottom/100% 38px no-repeat,linear-gradient(90deg,transparent 0%,rgba(16,58,55,.035) 13%,rgba(33,109,104,.18) 30%,rgba(33,109,104,.29) 43%,rgba(137,174,169,.30) 50%,rgba(33,109,104,.26) 57%,rgba(33,109,104,.13) 72%,transparent 100%)!important;
+  z-index:0;background:linear-gradient(90deg,rgba(22,76,72,.76) 0%,#216d68 24%,#77b6a8 42%,#e0f3eb 50%,#77b6a8 58%,#216d68 76%,rgba(22,76,72,.76) 100%) center/4px 100% no-repeat,radial-gradient(ellipse 57% 48px at 50% 100%,rgba(33,109,104,.20) 0%,rgba(33,109,104,.09) 42%,rgba(33,109,104,.025) 72%,transparent 100%),linear-gradient(90deg,transparent 0%,rgba(16,58,55,.035) 13%,rgba(33,109,104,.18) 30%,rgba(33,109,104,.29) 43%,rgba(137,174,169,.30) 50%,rgba(33,109,104,.26) 57%,rgba(33,109,104,.13) 72%,transparent 100%)!important;
   opacity:1!important;mix-blend-mode:normal!important;box-shadow:none!important;
  }
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track i{
