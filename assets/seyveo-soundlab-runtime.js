@@ -13733,6 +13733,12 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   box-shadow:var(--sv-metal-runner-shadow)!important;
  }
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-fader[data-selected=true] .sv-studio31-track i{box-shadow:var(--sv-metal-runner-shadow),0 0 0 1.5px rgba(49,120,125,.42)!important;}
+ /* Align scale, gain line and grouped frequency labels; pointer selection uses only the existing ring. */
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-plot{grid-template-columns:30px minmax(0,1fr)!important;gap:3px!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-scale{padding:0 3px 0 0!important;white-space:nowrap;font-variant-numeric:tabular-nums;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=true] .sv-studio31-grid{padding-left:33px!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=true] .sv-studio31-grid>button>span{font-variant-numeric:tabular-nums;white-space:nowrap;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-fader:focus-within .sv-studio31-track i{outline:none!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-fader:has(input:focus-visible) .sv-studio31-track i{outline:2px solid #287d84!important;outline-offset:2px!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-scale,:host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=true] .sv-studio31-scale{color:#46545e!important;font-size:12px!important;font-weight:500!important;line-height:12px!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-scale>span:nth-child(3){color:#25323d!important;font-weight:650!important;}
