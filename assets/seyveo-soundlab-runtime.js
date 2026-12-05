@@ -580,7 +580,7 @@ function svHorizontalMeterFace(width,height,scale){
  return svHorizontalMeterCache;
 }
 function svMeterStripGeometry(g,bw,height){
- const scale=Math.max(1,g.getTransform().a),pitch=Math.max(3,Math.round(3.8*scale)),segment=Math.max(1,pitch-Math.max(1,Math.round(.45*scale)));
+ const scale=Math.max(1,g.getTransform().a),pitch=Math.max(3,Math.round(3.8*scale)),segment=Math.max(1,pitch-Math.max(1,Math.round(1.5*scale)));
  const w=Math.max(1,Math.round(bw*scale)),h=Math.max(1,Math.round(height*scale));
  return {scale,pitch,segment,w,h};
 }
@@ -603,7 +603,7 @@ function svPaintMeterSpectrum(g,bars,bottom,bw,height){
   const lit=Math.min(h,Math.floor(measured/pitch)*pitch+(measured%pitch>=segment?segment:0));
   if(lit<=0)continue;
   const left=Math.round((x-bw/2)*scale),right=Math.round((x+bw/2)*scale),width=Math.max(1,right-left);
-  const air=1.4;
+  const air=.8;
   g.drawImage(strip,0,h-lit,w,lit,left/scale+air/2,(base-lit)/scale,Math.max(.5,width/scale-air),lit/scale);
  }
  g.restore();
@@ -8563,7 +8563,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  // Keep the response curve itself, without a translucent grey field over the FFT.
  trace();x.lineJoin='round';x.lineCap='round';x.strokeStyle='#414449';x.lineWidth=1.65;x.shadowBlur=0;x.stroke();x.restore();
  // Peak hold: show real maxima only; do not draw a dotted baseline at silence.
- x.save();x.beginPath();x.rect(g.l,g.t,g.r-g.l,g.b-g.t);x.clip();x.globalAlpha=1;x.shadowBlur=0;x.imageSmoothingEnabled=false;const meterGeo=svMeterStripGeometry(x,peakBW,g.b-g.t),{scale:ms,w:mw,h:mh,pitch:mp,segment:mt}=meterGeo,mb=Math.round(g.b*ms),peakStrip=svMeterStrip(meterGeo);for(let i=0;i<peakN;i++){const v=peqPeakState.levels[i],bh=(v+100)/100*mh;if(bh<mt)continue;const xx=Math.round((g.l+i*peakBW)*ms),peakRight=Math.round((g.l+(i+1)*peakBW)*ms),peakWidth=Math.max(1,peakRight-xx),p=Math.max(0,Math.min(Math.floor((mh-mt)/mp)*mp,Math.floor((bh-mt)/mp)*mp)),sy=mh-p-mt;x.drawImage(peakStrip,0,sy,mw,mt,xx/ms+.7,(mb-p-mt)/ms,Math.max(.5,peakWidth/ms-1.4),mt/ms)}x.restore();
+ x.save();x.beginPath();x.rect(g.l,g.t,g.r-g.l,g.b-g.t);x.clip();x.globalAlpha=1;x.shadowBlur=0;x.imageSmoothingEnabled=false;const meterGeo=svMeterStripGeometry(x,peakBW,g.b-g.t),{scale:ms,w:mw,h:mh,pitch:mp,segment:mt}=meterGeo,mb=Math.round(g.b*ms),peakStrip=svMeterStrip(meterGeo);for(let i=0;i<peakN;i++){const v=peqPeakState.levels[i],bh=(v+100)/100*mh;if(bh<mt)continue;const xx=Math.round((g.l+i*peakBW)*ms),peakRight=Math.round((g.l+(i+1)*peakBW)*ms),peakWidth=Math.max(1,peakRight-xx),p=Math.max(0,Math.min(Math.floor((mh-mt)/mp)*mp,Math.floor((bh-mt)/mp)*mp)),sy=mh-p-mt;x.drawImage(peakStrip,0,sy,mw,mt,xx/ms+.4,(mb-p-mt)/ms,Math.max(.5,peakWidth/ms-.8),mt/ms)}x.restore();
  // Draw the selected handle last; the summed response is not a handle position.
  for(const i of (studio31Enabled?[]:[...freqs.keys()].filter(i=>i!==selected).concat(selected))){const h=peqHandle(i,g),xx=h.x,yy=h.y,active=i===selected,rr=active?8:5.3;x.save();
  if(active){const halo=x.createRadialGradient(xx,yy,2,xx,yy,19);halo.addColorStop(0,'rgba(115,115,115,.20)');halo.addColorStop(.45,'rgba(115,115,115,.08)');halo.addColorStop(1,'rgba(115,115,115,0)');x.fillStyle=halo;x.fillRect(xx-19,yy-19,38,38);
