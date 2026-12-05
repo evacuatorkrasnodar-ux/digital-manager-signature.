@@ -8510,7 +8510,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   applySurface(stereoMeter,{'background':'transparent','box-shadow':'none','border-color':'transparent'});
   for(const row of meterRows){
    applySurface(row.querySelector('span'),{'background':'repeating-linear-gradient(90deg,rgba(100,105,110,.14) 0 3px,transparent 3px 4px)'});
-   applySurface(row.querySelector('i'),{'background-image':'linear-gradient(90deg,#286970 0%,#34868c 18%,#4fa6ab 55%,#72bfc0 89.99%,#d6b14b 90%,#d6b14b 94.99%,#df963f 95%,#df963f 98.32%,#ce4c45 98.33%,#ce4c45 100%)'});
+   applySurface(row.querySelector('i'),{'background-image':'linear-gradient(90deg,#103a37 0%,#195a56 38%,#216d68 72%,#216d68 89.99%,#d9a441 90%,#d9a441 94.99%,#df963f 95%,#df963f 98.32%,#ce4c45 98.33%,#ce4c45 100%)'});
   }
  }
  function setMode(m,b){syncSpectrumSurface(m);if(pointer)finishPeqDrag(pointer.id);if(mode!==m){peqPeakState=null;signatureSpectrumState=null;signatureWaveRange=1;signatureWaveQuietSince=0;signatureStereoRange=1;signatureStereoQuietSince=0}mode=m;panel.dataset.svMeterMode=m;waterRows=[];tabs.querySelectorAll('[data-mode]').forEach(n=>n.setAttribute('aria-pressed',String(n===b)));$('modeNote').textContent=modeNotes[m];panel.classList.add('sv-peq-active');title.hidden=false;if(headerLabel){const copy=headerLabel.querySelector('.sv-console-title-copy');(copy||headerLabel).textContent='Анализ звука';}toolbar.hidden=false;sync();if(m==='parametric'||m==='analysis')paint(lastData);else paintScope(null)}
@@ -8597,7 +8597,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-peq-active .facts>.sv-peq-stereo-meter{display:grid!important;grid-column:1/-1;gap:5px}
  :host .sv-peq-stereo-meter>div{display:grid;grid-template-columns:13px minmax(0,1fr) 63px;gap:5px;align-items:center;font-size:10px;font-variant-numeric:tabular-nums}
  :host .sv-peq-stereo-meter>div>span{height:8px;overflow:hidden;border-radius:2px;background:rgba(112,155,205,.14)}
- :host .sv-peq-stereo-meter i{display:block;width:0;height:100%;background:linear-gradient(90deg,#27d4f3,#4fa4ff 60%,#c178fc);mask:repeating-linear-gradient(90deg,#000 0 3px,transparent 3px 4px);transition:width 80ms linear}
+ :host .sv-peq-stereo-meter i{display:block;width:0;height:100%;background:linear-gradient(90deg,#103a37 0%,#195a56 38%,#216d68 72%,#216d68 89.99%,#d9a441 90%,#d9a441 94.99%,#df963f 95%,#df963f 98.32%,#ce4c45 98.33%,#ce4c45 100%);mask:repeating-linear-gradient(90deg,#000 0 3px,transparent 3px 4px);transition:width 80ms linear}
  :host .sv-peq-stereo-meter output{text-align:right;font-size:10px;color:#d4e8fa;white-space:nowrap}
  @container(min-width:480px){
  :host .sv-peq-control-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'info types' 'params params';align-items:center}
@@ -8760,7 +8760,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-peq-active .facts>.sv-peq-fact>span{color:#bbd1e5!important;text-transform:none!important}
  :host .sv-peq-active .facts>.sv-peq-fact>strong{color:#f0f7ff!important}
  :host .sv-peq-active .facts>.sv-peq-stereo-meter>div>span{height:10px!important}
- :host .sv-peq-active .facts>.sv-peq-stereo-meter i{background:linear-gradient(90deg,#2de0ff,#55aaff 56%,#c77dff)!important}
+ :host .sv-peq-active .facts>.sv-peq-stereo-meter i{background:linear-gradient(90deg,#103a37 0%,#195a56 38%,#216d68 72%,#216d68 89.99%,#d9a441 90%,#d9a441 94.99%,#df963f 95%,#df963f 98.32%,#ce4c45 98.33%,#ce4c45 100%)!important}
  @container(min-width:780px){
  :host([data-sv-lab-layout][data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-monitor .sv-peq-active #scope,:host .sv-peq-active #scope{height:clamp(170px,26cqw,285px)!important}
  :host .sv-peq-active .sv-peq-dial{width:clamp(64px,8cqw,102px)}
@@ -8787,7 +8787,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-peq-active .sv-peq-control-row{box-shadow:inset 0 1px 1px rgba(210,233,255,.21),inset 0 -7px 17px rgba(117,91,225,.21)}
  :host .sv-peq-active .sv-peq-dial:after{background:conic-gradient(from -135deg,#d9f9ff 0deg,#63c8ff var(--peq-arc,0deg),transparent var(--peq-arc,0deg) 360deg)}
  :host .sv-peq-active .sv-peq-dial i:before{box-shadow:0 0 5px #9bddff}
- :host .sv-peq-active .facts>.sv-peq-stereo-meter i{mask:repeating-linear-gradient(90deg,#000 0 3px,transparent 3px 4px);background:linear-gradient(90deg,#25deff,#76b9ff 55%,#c77dff)!important}
+ :host .sv-peq-active .facts>.sv-peq-stereo-meter i{mask:repeating-linear-gradient(90deg,#000 0 3px,transparent 3px 4px);background:linear-gradient(90deg,#103a37 0%,#195a56 38%,#216d68 72%,#216d68 89.99%,#d9a441 90%,#d9a441 94.99%,#df963f 95%,#df963f 98.32%,#ce4c45 98.33%,#ce4c45 100%)!important}
  @container(max-width:559px){
  }
  
@@ -12057,7 +12057,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  
  /* Studio analyzer: neutral silver, champagne response, signal-level warning colors. */
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active .facts>.sv-peq-stereo-meter i{
-  background:linear-gradient(90deg,#286970 0%,#34868c 18%,#4fa6ab 55%,#72bfc0 89.99%,#d6b14b 90%,#d6b14b 94.99%,#df963f 95%,#df963f 98.32%,#ce4c45 98.33%,#ce4c45 100%)!important;
+  background:linear-gradient(90deg,#103a37 0%,#195a56 38%,#216d68 72%,#216d68 89.99%,#d9a441 90%,#d9a441 94.99%,#df963f 95%,#df963f 98.32%,#ce4c45 98.33%,#ce4c45 100%)!important;
   background-repeat:no-repeat!important;background-position:left center!important;box-shadow:none!important;
  }
  
