@@ -7956,7 +7956,25 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  function ngPublishPriority(active){const next=active?'true':'false';studioSetAttr(labRoot.host,'data-sv-garage-priority',next)}
  let ngNameTimer=0;
  function ngHideName(){clearTimeout(ngNameTimer);ngNameTimer=0;ngName.classList.remove('ng-name-visible')}
- function ngShowName(){clearTimeout(ngNameTimer);ngNameTimer=0;ngName.classList.add('ng-name-visible')}
+ function ngAlignName(){
+  if(newGarage.hidden||!ngName.classList.contains('ng-name-visible'))return;
+  const heading=ngName.parentElement,stage=heading.offsetParent;
+  if(!stage||!matterSignature.getClientRects().length)return;
+  const anchor=matterSignature.getBoundingClientRect(),box=stage.getBoundingClientRect();
+  const scale=stage.offsetHeight?box.height/stage.offsetHeight:1;
+  if(!scale||!anchor.height)return;
+  // Anchor the caption below the real waveform, independent of the garage's negative overlap.
+  const top=Math.max(16,Math.ceil((anchor.bottom-box.top)/scale-stage.clientTop)+18);
+  const next=top+'px';
+  if(heading.style.getPropertyValue('--ng-name-top')!==next)heading.style.setProperty('--ng-name-top',next);
+ }
+ function ngShowName(){clearTimeout(ngNameTimer);ngNameTimer=0;ngName.classList.add('ng-name-visible');ngAlignName();requestAnimationFrame(ngAlignName)}
+ if(typeof ResizeObserver==='function'){
+  const ngNameLayoutObserver=new ResizeObserver(ngAlignName);
+  ngNameLayoutObserver.observe(matterSignature);
+  ngNameLayoutObserver.observe(newGarageRoot.querySelector('.stage'));
+ }
+ window.addEventListener('resize',ngAlignName,{passive:true});
  function ngFadeName(){clearTimeout(ngNameTimer);const token=ngToken;ngNameTimer=setTimeout(()=>{if(token===ngToken)ngHideName()},3600)}
  function ngPrioritizeInput(){ngInputPriorityUntil=performance.now()+400}
  ngViewport.addEventListener('pointerdown',ngPrioritizeInput,{passive:true});
@@ -10700,8 +10718,10 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  .heading>.ng-header-info:active{transform:scale(.94);opacity:.85}
  :host(.sv-showroom-single-help) .heading>.ng-header-info{display:none!important}
  /* Keep the transient model title inside the car area, clear of the Sayvi waveform. */
- :host(.sv-showroom-single-help) .heading{top:clamp(48px,10cqi,80px);justify-content:center}
- :host(.sv-showroom-single-help) .heading>.name{flex:0 1 auto;padding:0 8px;text-align:center;max-width:100%;font-size:clamp(12px,2.1cqi,16px);font-weight:500;letter-spacing:0}
+ :host(.sv-showroom-single-help) .heading{top:var(--ng-name-top,98px);justify-content:center;left:8px;right:8px}
+ :host(.sv-showroom-single-help) .heading>.name{flex:0 1 auto;padding:0 8px;text-align:center;max-width:100%;font-size:clamp(12px,2.1cqi,16px);font-weight:500;letter-spacing:0;color:#34434d;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;transform:translateX(-12px);transition:opacity .55s ease,transform .55s cubic-bezier(.2,.8,.2,1),visibility 0s linear .55s}
+ :host(.sv-showroom-single-help) .heading>.name.ng-name-visible{transform:translateX(0);transition:opacity .5s ease,transform .5s cubic-bezier(.2,.8,.2,1),visibility 0s}
+ @media(prefers-reduced-motion:reduce){:host(.sv-showroom-single-help) .heading>.name,:host(.sv-showroom-single-help) .heading>.name.ng-name-visible{transform:none;transition:none}}
 
  
  @container(max-width:420px){.heading>.name{font-size:15px}}
