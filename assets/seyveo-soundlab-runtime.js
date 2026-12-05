@@ -14216,7 +14216,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  window.visualViewport?.addEventListener('resize',scheduleAnalysisHeaderAlignment,{passive:true});
  document.fonts?.ready.then(scheduleAnalysisHeaderAlignment);
 
- // Studio 31: reference polished cylindrical faders, scaled to the available band pitch.
+ // Studio 31: same V153/V156 horizontal range material rotated vertically; original chrome runner asset.
  const studioFaderFinish=document.createElement('style');studioFaderFinish.textContent=`
  @layer svApprovedGlass {
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track{
@@ -14228,26 +14228,26 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track::before{
   top:0!important;bottom:0!important;height:100%!important;width:var(--sv-studio-rail)!important;
   border-radius:999px!important;z-index:0;pointer-events:none;
-  background:linear-gradient(90deg,#829497 0%,#a7b6b8 18%,#dce7e7 44%,#e9f1f0 59%,#b1bfc0 81%,#889b9d 100%)!important;
+  background:linear-gradient(90deg,#979ca3 0%,#aeb4bb 20%,#c0c5cc 50%,#d2d7dd 78%,#f1f3f5 100%)!important;
   border:0!important;box-sizing:border-box!important;
-  box-shadow:inset 0 1px 1px rgba(255,255,255,.55),0 0 .5px rgba(49,77,78,.25)!important;
+  box-shadow:inset 1px 0 2px rgba(19,71,67,.29),inset -1px 0 1px rgba(255,255,255,.76),0 0 1px rgba(25,90,86,.42),0 2px 4px rgba(40,52,62,.10)!important;
  }
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track::after{
   /* Reference finish: the lower portion runs from the bottom to the handle. */
   bottom:0!important;height:var(--studio31-level,50%)!important;
   width:var(--sv-studio-rail)!important;border-radius:999px!important;z-index:1;pointer-events:none;
-  background:linear-gradient(90deg,#123f3d 0%,#1c5a56 20%,#2c7974 49%,#347e78 62%,#22655f 80%,#164946 100%)!important;
+  background:linear-gradient(90deg,rgba(231,239,237,.32) 0%,rgba(137,174,169,.18) 16%,transparent 40%,transparent 66%,rgba(8,28,26,.24) 100%),linear-gradient(0deg,#103a37 0%,#195a56 20%,#216d68 52%,#387e77 77%,#195a56 100%)!important;
   opacity:1!important;mix-blend-mode:normal!important;
-  box-shadow:inset 0 -1px 1px rgba(18,63,61,.2)!important;
+  box-shadow:inset 1px 0 2px rgba(19,71,67,.29),inset -1px 0 1px rgba(255,255,255,.76),0 0 1px rgba(25,90,86,.42)!important;
  }
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track i{
   width:var(--sv-studio-thumb)!important;height:auto!important;aspect-ratio:1/1!important;
   border-radius:50%!important;
-  background:linear-gradient(135deg,#f7fcfc 0%,#d5e0e1 17%,#a3b2b5 35%,#dce5e6 50%,#f0f6f6 59%,#acbabc 80%,#e4eeee 100%)!important;
-  border:1px solid #fff!important;
-  box-shadow:0 2px 4px rgba(38,57,59,.23),inset 0 0 0 .45px rgba(255,255,255,.85)!important;
+  background:var(--sv-metal-runner-face)!important;
+  border:1px solid #969da5!important;
+  box-shadow:inset 0 0 0 .7px rgba(255,255,255,.9),0 2px 3px rgba(20,37,49,.46),0 3px 5px rgba(32,43,53,.20)!important;
  }
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-fader[data-selected=true] .sv-studio31-track i{box-shadow:0 2px 4px rgba(38,57,59,.23),0 0 0 1px rgba(33,109,104,.48)!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-fader[data-selected=true] .sv-studio31-track i{box-shadow:inset 0 0 0 .7px rgba(255,255,255,.9),0 2px 3px rgba(20,37,49,.46),0 3px 5px rgba(32,43,53,.20),0 0 0 1px rgba(33,109,104,.48)!important;}
  /* Align scale, gain line and grouped frequency labels; pointer selection uses only the existing ring. */
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-plot{grid-template-columns:30px minmax(0,1fr)!important;gap:3px!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-scale{padding:0 3px 0 0!important;white-space:nowrap;font-variant-numeric:tabular-nums;}
