@@ -13251,6 +13251,17 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-profiles .sv-car-profile-actions>#carCompleteSave#carCompleteSave:not(:disabled){color:#087fa8!important;-webkit-text-fill-color:currentColor!important;text-shadow:0 0 3px rgba(0,177,240,.22)!important;}
  }
  `;labRoot.append(activeGlyphFinish);
+
+ // Spatial presets: a compact, quiet three-way dock with a shallow physical recess.
+ const spatialPresetFinish=document.createElement('style');spatialPresetFinish.textContent=`
+ @layer svApprovedGlass {
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-spatial .sv-spatial-segments{box-sizing:border-box!important;width:100%!important;max-width:340px!important;margin-inline:auto!important;padding:2px!important;gap:2px!important;align-items:center!important;border-radius:999px!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-spatial .sv-spatial-segments>button[data-spatial]:not(:disabled){box-sizing:border-box!important;min-height:44px!important;height:44px!important;max-height:44px!important;padding:2px 3px!important;font-size:13px!important;font-weight:500!important;letter-spacing:0!important;line-height:1.15!important;border-radius:999px!important;text-shadow:none!important;transform:none!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-spatial .sv-spatial-segments>button[data-spatial][aria-pressed=true]:not(:disabled){background:rgba(154,165,176,.075)!important;background-image:none!important;box-shadow:inset 0 1px 3px rgba(58,75,89,.13),inset 0 -1px 1px rgba(255,255,255,.55)!important;border-color:transparent!important;color:#087fa8!important;-webkit-text-fill-color:currentColor!important;font-weight:600!important;text-shadow:none!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-spatial .sv-spatial-segments>button[data-spatial]:active:not(:disabled){transform:none!important;}
+ :host([data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-spatial .sv-spatial-segments>button[data-spatial]:not(:disabled){height:34px!important;min-height:34px!important;max-height:34px!important;font-size:12px!important;}
+ }
+ `;labRoot.append(spatialPresetFinish);
  // Fit the complete desktop workspace once per viewport or explicit layout change.
  // No live audio readings, ResizeObserver on content, or per-frame layout feedback.
  let consoleFitFrame=0,consoleFitKey='',consoleFit=1;
