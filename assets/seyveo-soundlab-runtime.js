@@ -14228,22 +14228,23 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   /* Fixed transparent optical body, independent of the selected gain. */
   top:0!important;bottom:0!important;height:100%!important;width:var(--sv-optical-glass)!important;
   border-radius:50% 50% 50% 50% / 10px 10px 9px 9px!important;
-  z-index:1;pointer-events:none;background:radial-gradient(ellipse 52% 12px at 50% calc(100% - 5px),rgba(245,252,249,.86) 0%,rgba(174,217,202,.42) 25%,rgba(33,109,104,.16) 52%,transparent 100%),radial-gradient(ellipse 54% 37px at 50% calc(100% - 8px),rgba(33,109,104,.17) 0%,rgba(33,109,104,.11) 38%,rgba(33,109,104,.035) 68%,transparent 100%),linear-gradient(90deg,rgba(27,76,72,.18) 0%,rgba(242,250,247,.56) 8%,rgba(255,255,255,.32) 15%,rgba(72,135,125,.09) 23%,rgba(33,109,104,.02) 34%,transparent 46%,transparent 57%,rgba(33,109,104,.065) 69%,rgba(235,247,242,.35) 83%,rgba(255,255,255,.57) 90%,rgba(27,76,72,.18) 100%)!important;
-  border:1px solid rgba(62,115,107,.12)!important;border-top-color:rgba(222,239,233,.25)!important;box-sizing:border-box!important;
-  box-shadow:inset 0 -1px 1.5px rgba(25,90,86,.23),inset 1px 0 1px rgba(255,255,255,.38),inset -1px 0 1px rgba(25,90,86,.08),0 1px 1px rgba(20,65,61,.045)!important;
+  z-index:1;pointer-events:none;background:
+   radial-gradient(ellipse 42% 5px at 50% 2px,rgba(33,109,104,.14),rgba(255,255,255,.62) 38%,transparent 100%),
+   linear-gradient(90deg,rgba(33,109,104,.045) 0%,rgba(255,255,255,.28) 10%,transparent 22%,transparent 78%,rgba(255,255,255,.28) 90%,rgba(33,109,104,.045) 100%)!important;
+  border:1px solid rgba(62,115,107,.045)!important;border-top-color:rgba(62,115,107,.10)!important;box-sizing:border-box!important;
+  box-shadow:none!important;
  }
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track::after{
   /* The optical light moves with the chrome handle; the glass stays fixed. */
   bottom:0!important;height:var(--studio31-level,50%)!important;width:var(--sv-optical-glass)!important;
   border-radius:50% 50% 45% 45% / 14px 14px 8px 8px!important;
   z-index:0;background:
-   radial-gradient(ellipse 42% 10px at 50% calc(100% - 3px),rgba(255,255,255,.98) 0%,rgba(215,244,231,.92) 15%,rgba(92,173,151,.55) 37%,rgba(33,109,104,.14) 68%,transparent 100%),
-   linear-gradient(180deg,rgba(244,255,251,.98) 0%,#d1eee2 10%,#a9d8c8 48%,#e0f6eb 88%,#ffffff 100%) 48% center/1px 100% no-repeat,
-   linear-gradient(90deg,transparent 0%,rgba(33,109,104,.40) 18%,#216d68 36%,#397f75 52%,#216d68 65%,rgba(33,109,104,.40) 82%,transparent 100%) center/min(30%,5px) 100% no-repeat,
-   radial-gradient(ellipse 47% 65% at 50% 54%,rgba(25,90,86,.48) 0%,rgba(33,109,104,.31) 26%,rgba(33,109,104,.13) 55%,rgba(33,109,104,.035) 80%,transparent 100%),
-   radial-gradient(ellipse 54% 26px at 50% calc(100% - 5px),rgba(33,109,104,.38) 0%,rgba(33,109,104,.13) 46%,transparent 100%),
-   linear-gradient(90deg,rgba(33,109,104,.045),rgba(33,109,104,.12) 14%,rgba(255,255,255,.12) 28%,transparent 42%,transparent 58%,rgba(255,255,255,.10) 72%,rgba(33,109,104,.13) 86%,rgba(33,109,104,.04))!important;
-  opacity:1!important;mix-blend-mode:normal!important;box-shadow:none!important;
+   radial-gradient(ellipse 54% 13px at 50% calc(100% - 5px),rgba(255,255,255,.98) 0%,rgba(235,251,242,.85) 13%,rgba(109,186,165,.58) 30%,rgba(33,109,104,.17) 58%,transparent 100%),
+   linear-gradient(180deg,rgba(252,255,253,.94),#d6f1e5 16%,#c7e9dd 53%,#edfff6 94%,#fff) center/1px 100% no-repeat,
+   linear-gradient(90deg,transparent 0%,rgba(33,109,104,.08) 14%,rgba(33,109,104,.33) 31%,rgba(33,109,104,.82) 45%,rgba(33,109,104,.82) 55%,rgba(33,109,104,.33) 69%,rgba(33,109,104,.08) 86%,transparent 100%),
+   radial-gradient(ellipse 51% 58% at 50% 59%,rgba(33,109,104,.35) 0%,rgba(33,109,104,.18) 48%,transparent 100%),
+   linear-gradient(90deg,rgba(30,80,74,.11) 0%,rgba(255,255,255,.66) 9%,rgba(33,109,104,.04) 18%,transparent 82%,rgba(255,255,255,.58) 91%,rgba(30,80,74,.13) 100%)!important;
+  opacity:1!important;mix-blend-mode:normal!important;box-shadow:inset 0 -1px 1px rgba(25,90,86,.18),0 1px 2px rgba(25,90,86,.07)!important;
  }
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track i{
   background:var(--sv-metal-runner-face)!important;
