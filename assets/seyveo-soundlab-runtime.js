@@ -590,7 +590,19 @@ function svMeterStrip(geo){
  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
  const x=canvas.getContext('2d');x.imageSmoothingEnabled=false;
  x.translate(0,h);x.rotate(-Math.PI/2);x.drawImage(master,0,0);
- svMeterStripCache={key,canvas};return canvas;
+ svMeterStripCache={key,canvas,seams:new Map()};return canvas;
+}
+// Tint only the inter-column gutters; retain the exact opaque segment and horizontal joints.
+function svMeterSeamStrip(strip,left,right){
+ if(left===0&&right===0)return strip;
+ const cache=svMeterStripCache.seams,key=left+':'+right;
+ if(cache.has(key))return cache.get(key);
+ const c=document.createElement('canvas');c.width=left+strip.width+right;c.height=strip.height;
+ const x=c.getContext('2d');x.imageSmoothingEnabled=false;
+ x.globalAlpha=.40;
+ if(left)x.drawImage(strip,Math.floor(strip.width/2),0,1,strip.height,0,0,left,strip.height);
+ if(right)x.drawImage(strip,Math.floor(strip.width/2),0,1,strip.height,left+strip.width,0,right,strip.height);
+ x.globalAlpha=1;x.drawImage(strip,left,0);cache.set(key,c);return c;
 }
 function svPaintMeterSpectrum(g,bars,bottom,bw,height){
  if(!bars.length||!(height>0&&bw>0))return;
@@ -602,7 +614,9 @@ function svPaintMeterSpectrum(g,bars,bottom,bw,height){
   const lit=Math.min(h,Math.floor(measured/pitch)*pitch+(measured%pitch>=segment?segment:0));
   if(lit<=0)continue;
   const left=Math.round(x*scale-w/2);
-  g.drawImage(strip,0,h-lit,w,lit,left/scale,(base-lit)/scale,w/scale,lit/scale);
+  const gutterL=Math.max(0,left-Math.round((x-bw/2)*scale)),gutterR=Math.max(0,Math.round((x+bw/2)*scale)-left-w);
+  const face=svMeterSeamStrip(strip,gutterL,gutterR);
+  g.drawImage(face,0,h-lit,face.width,lit,(left-gutterL)/scale,(base-lit)/scale,face.width/scale,lit/scale);
  }
  g.restore();
 }
