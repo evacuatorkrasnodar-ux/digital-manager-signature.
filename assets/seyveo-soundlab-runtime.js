@@ -4393,7 +4393,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  showroomPresence.setAttribute('aria-controls',assistantSheet.id);
  envMic.remove();
  bottomStack.append(labTop);labScroll.after(bottomStack);
- for(const el of [bottomStack,labTop,labScroll])for(const [prop,val] of [['background','transparent'],['background-image','none'],['box-shadow','none'],['backdrop-filter','none'],['-webkit-backdrop-filter','none']])el.style.setProperty(prop,val,'important');
+ for(const el of [bottomStack,labTop,labScroll,labMain,assistantColumn,monitorColumn,controlColumn,labDockSlot])for(const [prop,val] of [['background','transparent'],['background-image','none'],['box-shadow','none'],['backdrop-filter','none'],['-webkit-backdrop-filter','none'],['mask','none'],['-webkit-mask','none'],['border-color','transparent']])el.style.setProperty(prop,val,'important');
  const profileSection=$('profiles').closest('section');controlColumn.insertBefore(profileSection,labFooter);
  profilePanel.classList.add('sv-car-saved-profile');profileSection.append(profilePanel);profilePanel.querySelector('h3').textContent='Звук автомобиля';$('carCompleteSave').textContent='Сохранить звук';$('carCompleteLoad').textContent='Восстановить';
  profileSection.querySelector('.section-title').textContent='Моя коллекция звука';profileSection.querySelector('.eyebrow').textContent='SEYVEO';profilePanel.querySelector('.eyebrow').remove();
@@ -13768,6 +13768,16 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq .sv-peq-precision-host .sv-peq-bands{height:var(--sv-eq-band-row)!important;min-height:var(--sv-eq-band-row)!important;max-height:var(--sv-eq-band-row)!important;box-sizing:border-box!important;margin:0!important;}
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq .sv-peq-precision-host .sv-peq-bands[hidden]{display:grid!important;visibility:hidden!important;pointer-events:none!important;}
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq>.sv-lab-eq-signature{margin-top:0!important;}
+ }
+ @layer svApprovedGlass {
+ /* Scroll-plane paint only. Leave transport capsule, all layout metrics and overflow behavior unchanged. */
+ :host(#svSoundLabFrame[data-sv-lab-layout]) :is(.sv-lab-scroll,main.sv-lab-responsive,.sv-lab-column,.sv-lab-bottom-stack,.sv-lab-dock-slot)::before,
+ :host(#svSoundLabFrame[data-sv-lab-layout]) :is(.sv-lab-scroll,main.sv-lab-responsive,.sv-lab-column,.sv-lab-bottom-stack,.sv-lab-dock-slot)::after{content:none!important;display:none!important;background:transparent!important;box-shadow:none!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
+ :host(#svSoundLabFrame[data-sv-lab-layout]) :is(.sv-lab-scroll,.sv-lab-column){scrollbar-color:transparent transparent!important;scrollbar-width:none!important;}
+ :host(#svSoundLabFrame[data-sv-lab-layout]) :is(.sv-lab-scroll,.sv-lab-column)::-webkit-scrollbar,
+ :host(#svSoundLabFrame[data-sv-lab-layout]) :is(.sv-lab-scroll,.sv-lab-column)::-webkit-scrollbar-track,
+ :host(#svSoundLabFrame[data-sv-lab-layout]) :is(.sv-lab-scroll,.sv-lab-column)::-webkit-scrollbar-thumb,
+ :host(#svSoundLabFrame[data-sv-lab-layout]) :is(.sv-lab-scroll,.sv-lab-column)::-webkit-scrollbar-corner{background:transparent!important;box-shadow:none!important;border:0!important;}
  }
  `;labRoot.append(floatingPlayerBackdropFinish);
  
