@@ -9891,10 +9891,13 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  // Measure both EQ layouts in the same frame without changing the DSP mode.
  // Reserve the larger bank + precision editor footprint; no per-audio-frame layout work.
  const signatureBank=$('bands');
+ function clearEqModeSpacing(){
+  for(const panel of [signatureBank,studioPanel])panel.style.removeProperty('margin-bottom');
+ }
  function stabilizeEqModes(){
+  clearEqModeSpacing();
   if(!eqSection.offsetWidth||!studioSelector.offsetHeight)return;
   const oldBandHidden=signatureBank.hidden,oldStudioHidden=studioPanel.hidden,oldRowHidden=bandRow.hidden,oldMode=eqSection.dataset.studio31;
-  for(const panel of [signatureBank,studioPanel])panel.style.removeProperty('margin-bottom');
   const scale=eqSection.getBoundingClientRect().width/eqSection.offsetWidth||1;
   const measure=mode=>{
    eqSection.dataset.studio31=String(mode);signatureBank.hidden=mode;studioPanel.hidden=!mode;bandRow.hidden=mode;
@@ -9926,7 +9929,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   line31.setAttribute('viewBox','0 0 '+(count*10)+' 100');
   return [lo,hi];
  }
- studio31Ui={stabilizeEqModes,sync(){
+ studio31Ui={stabilizeEqModes,clearEqModeSpacing,sync(){
   const enabled=studio31Enabled,off=locked()||!!voiceComparison||!!tastePreview;
   if(studioPanel.hidden===enabled)studioPanel.hidden=!enabled;
    if(eqSection.dataset.studio31!==String(enabled))eqSection.dataset.studio31=String(enabled);
@@ -13195,7 +13198,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    consoleFitFrame=0;
    const host=labRoot.host,locked=host.hasAttribute('data-sv-full-console')&&host.dataset.svLabLayout==='wide'&&host.dataset.svLabSetting==='eq';
    if(!isOpen())return;
-   if(!locked||window.matchMedia('(horizontal-viewport-segments:2),(horizontal-viewport-segments:3)').matches){consoleFitKey='';consoleFit=1;studio31Ui?.stabilizeEqModes?.();return}
+   if(!locked||window.matchMedia('(horizontal-viewport-segments:2),(horizontal-viewport-segments:3)').matches){consoleFitKey='';consoleFit=1;studio31Ui?.clearEqModeSpacing?.();return}
    const w=labScroll.clientWidth,h=labScroll.clientHeight;if(!w||!h)return;
    const key=studioFitIdentity(w,h,labMain.dataset.environment,'stable-eq');if(key===consoleFitKey)return;consoleFitKey=key;consoleFit=1;
    function size(){studioSetStyle(host,'--sv-console-fit',String(consoleFit));studioSetStyle(host,'--sv-console-width',Math.floor(w/consoleFit)+'px');studioSetStyle(host,'--sv-console-height',Math.floor(h/consoleFit)+'px')}
