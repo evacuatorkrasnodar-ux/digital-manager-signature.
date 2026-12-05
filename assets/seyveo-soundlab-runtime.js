@@ -3858,21 +3858,22 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  }
  `;labRoot.append(r12Style);
  // R13: one fixed header/player. Keep the same transport nodes and existing event handlers.
- const headerBack=labPlayerButton('Назад','<path d="M14.5 5.5 8 12l6.5 6.5"/>');headerBack.classList.add('sv-lab-header-back');headerBack.onclick=()=>document.getElementById('svSoundLabBack').click();
- // Plain navigation chevron: retain the original handler, remove every glass treatment.
- for(const [prop,value] of Object.entries({'background':'transparent','background-image':'none','border':'0','border-radius':'0','box-shadow':'none','backdrop-filter':'none','-webkit-backdrop-filter':'none','filter':'none','transform':'none','animation':'none','transition':'none','color':'#111111','width':'44px','height':'44px','min-width':'44px','min-height':'44px','max-width':'44px','max-height':'44px','padding':'0'}))headerBack.style.setProperty(prop,value,'important');
- // Match the approved Music navigation glyph (22px, neutral ink, identical path).
- for(const node of headerBack.querySelectorAll('svg,svg path')){node.style.setProperty('stroke','#111111','important');node.style.setProperty('stroke-width','1.55','important');node.style.setProperty('fill','none','important');node.style.setProperty('stroke-linecap','round','important');node.style.setProperty('stroke-linejoin','round','important');}
- for(const prop of ['width','height','min-width','min-height','max-width','max-height'])headerBack.querySelector('svg').style.setProperty(prop,'22px','important');
- // Use the same monochrome paint mask as Music; isolate it from SVG recoloring.
- if(typeof CSS!=='undefined'&&(CSS.supports('mask-image','url("")')||CSS.supports('-webkit-mask-image','url("")'))){
-  const backMask=document.createElement('span');backMask.className='sv-lab-back-mask';backMask.setAttribute('aria-hidden','true');
-  const mask='url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\'%3E%3Cpath d=\'M14.5 5.5 8 12l6.5 6.5\' fill=\'none\' stroke=\'black\' stroke-width=\'1.55\' stroke-linecap=\'round\' stroke-linejoin=\'round\'/%3E%3C/svg%3E") center/22px 22px no-repeat';
-  for(const [prop,value] of Object.entries({'display':'block','width':'22px','height':'22px','min-width':'22px','min-height':'22px','max-width':'22px','max-height':'22px','flex':'none','background':'#111111','border':'0','box-shadow':'none','filter':'none','opacity':'1','mix-blend-mode':'normal','transform':'none','pointer-events':'none','mask':mask,'-webkit-mask':mask}))backMask.style.setProperty(prop,value,'important');
-  headerBack.replaceChildren(backMask);
- }
- headerBack.style.setProperty('mix-blend-mode','normal','important');
- headerBack.style.setProperty('opacity','1','important');
+ // Independent navigation control: no player class, mask, or legacy back selectors.
+ const headerBack=document.createElement('button');
+ headerBack.type='button';headerBack.className='sv-lab-return-clean';headerBack.setAttribute('aria-label','Назад в плеер');
+ headerBack.onclick=()=>document.getElementById('svSoundLabBack').click();
+ const returnGlyph=document.createElement('img');returnGlyph.className='sv-lab-return-glyph';returnGlyph.alt='';returnGlyph.draggable=false;returnGlyph.setAttribute('aria-hidden','true');
+ returnGlyph.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="#000000" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+ const cleanReturnStyle=(node,props)=>{for(const [prop,value] of Object.entries(props))node.style.setProperty(prop,value,'important')};
+ cleanReturnStyle(headerBack,{'appearance':'none','-webkit-appearance':'none','display':'grid','place-items':'center','box-sizing':'border-box','position':'relative','inset':'auto','flex':'0 0 44px','width':'44px','height':'44px','min-width':'44px','max-width':'44px','min-height':'44px','max-height':'44px','margin':'0','padding':'0','background':'transparent','background-image':'none','border':'0','border-radius':'0','box-shadow':'none','backdrop-filter':'none','-webkit-backdrop-filter':'none','filter':'none','mix-blend-mode':'normal','isolation':'isolate','opacity':'1','color':'#000000','transform':'none','animation':'none','transition':'none','cursor':'pointer','pointer-events':'auto','touch-action':'manipulation','-webkit-tap-highlight-color':'transparent','z-index':'9'});
+ cleanReturnStyle(returnGlyph,{'display':'block','position':'static','width':'22px','height':'22px','min-width':'22px','max-width':'22px','min-height':'22px','max-height':'22px','margin':'0','padding':'0','border':'0','background':'transparent','box-shadow':'none','filter':'none','mix-blend-mode':'normal','opacity':'1','transform':'none','object-fit':'contain','pointer-events':'none'});
+ headerBack.append(returnGlyph);
+ const returnStyle=document.createElement('style');returnStyle.textContent=`
+ .sv-lab-return-clean::before,.sv-lab-return-clean::after{content:none!important;display:none!important}
+ .sv-lab-return-clean:focus-visible{outline:2px solid #216d68!important;outline-offset:2px!important}
+ .sv-lab-dock-slot>.sv-lab-return-clean{grid-column:1!important;grid-row:1!important;justify-self:start!important;align-self:center!important}
+ .sv-lab-help-heading>.sv-lab-return-clean.sv-lab-return-console{order:-2!important;align-self:center!important}
+ `;labRoot.append(returnStyle);
 
  const headerSubtitle=document.createElement('span');headerSubtitle.className='sv-lab-header-subtitle';headerSubtitle.textContent='Sound Lab Signature';
  centerGroup.append(headerSubtitle);labTop.prepend(headerBack);
@@ -6554,9 +6555,9 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
    host.toggleAttribute('data-sv-full-console',fullConsole);
    if(fullConsole){
     configureLabWorkspace(true);monitorColumn.append(profileSection);
-    const head=matterPanel.querySelector('.sv-lab-help-heading');liquidBrand.remove();headerBack.classList.add('sv-console-back');head.prepend(headerBack);labDockSlot.hidden=true;labTransport.append(progressGroup);placeLabBrand();
+    const head=matterPanel.querySelector('.sv-lab-help-heading');liquidBrand.remove();headerBack.classList.add('sv-lab-return-console');head.prepend(headerBack);labDockSlot.hidden=true;labTransport.append(progressGroup);placeLabBrand();
    }else{
-    headerBack.classList.remove('sv-console-back');labDockSlot.prepend(headerBack);matterPanel.querySelector('.sv-lab-help-heading').append(liquidBrand);labDockSlot.hidden=false;labScroll.before(labDockSlot);transportRow.append(progressGroup);placeLabBrand();
+    headerBack.classList.remove('sv-lab-return-console');labDockSlot.prepend(headerBack);matterPanel.querySelector('.sv-lab-help-heading').append(liquidBrand);labDockSlot.hidden=false;labScroll.before(labDockSlot);transportRow.append(progressGroup);placeLabBrand();
     if(profileSection.parentNode!==controlColumn)controlColumn.insertBefore(profileSection,labFooter.parentNode===controlColumn?labFooter:null);configureLabWorkspace(false);
    }
   }
@@ -13977,9 +13978,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   const ref=[eqHelpButton,analyserPanel.querySelector('.sv-peq-console-head>.sv-lab-help-trigger')].find(visible);
   const button=candidates.find(visible);
   if(!ref)return;
-  const glyph=b=>b.querySelector('.sv-lab-back-mask,svg')||b;
+  const glyph=b=>b.querySelector('.sv-lab-return-glyph,svg')||b;
   const midpoint=b=>{const r=glyph(b).getBoundingClientRect();return r.top+r.height/2};
-  if(headerBack.classList.contains('sv-console-back')&&visible(headerBack)){
+  if(headerBack.classList.contains('sv-lab-return-console')&&visible(headerBack)){
    const delta=Math.round((midpoint(ref)-midpoint(headerBack))*10)/10;
    if(Number.isFinite(delta))headerBack.style.setProperty('translate','0px '+delta+'px','important');
    host.dataset.svBackAlignmentError=String(Math.round((midpoint(headerBack)-midpoint(ref))*10)/10);
