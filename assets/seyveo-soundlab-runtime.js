@@ -13715,17 +13715,17 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  @layer svApprovedGlass {
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track::before{
   width:clamp(4px,.95cqw,9px)!important;
-  background:linear-gradient(90deg,rgba(164,183,193,.18),rgba(255,255,255,.92) 25%,rgba(100,136,149,.23) 53%,rgba(214,232,237,.68) 77%,rgba(141,167,179,.20))!important;
+  background:linear-gradient(90deg,rgba(132,157,167,.18) 0%,rgba(255,255,255,.98) 24%,rgba(211,225,230,.65) 43%,rgba(155,182,193,.27) 57%,rgba(248,253,254,.91) 79%,rgba(132,157,167,.16) 100%)!important;
   border:1px solid rgba(133,160,171,.23)!important;box-sizing:border-box!important;
-  box-shadow:inset 0 1px 1px rgba(255,255,255,.92),0 1px 2px rgba(47,76,88,.10)!important;
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.95),inset 0 -1px 1px rgba(110,144,157,.22),0 1px 2px rgba(47,76,88,.08)!important;
  }
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=true] .sv-studio31-track::before{width:clamp(7px,2.4cqw,11px)!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track::after{
   bottom:min(50%,var(--studio31-level,50%))!important;
   height:max(calc(var(--studio31-level,50%) - 50%),calc(50% - var(--studio31-level,50%)))!important;
   width:clamp(2px,.5cqw,3px)!important;
-  background:linear-gradient(to top,#398c95,#8bd5db 76%,#e1fcff)!important;
-  box-shadow:0 0 3px rgba(72,174,186,.20)!important;
+  background:linear-gradient(90deg,#3898a1 0%,#8ad6dd 28%,#ecffff 50%,#8ad6dd 73%,#3898a1 100%)!important;
+  box-shadow:0 0 2px rgba(47,151,164,.23)!important;
  }
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track i{
   background:var(--sv-metal-runner-face)!important;
