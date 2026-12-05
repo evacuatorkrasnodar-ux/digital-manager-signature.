@@ -13716,22 +13716,22 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track{
   --sv-optical-rail:min(22%,4px);
   --sv-optical-glass:min(74%,22px);
-  background:radial-gradient(ellipse at 50% 50%,rgba(130,159,147,.24),rgba(229,241,236,.52) 45%,transparent 72%) center top/4px 4px no-repeat,linear-gradient(90deg,rgba(119,149,136,.27) 0%,rgba(208,222,216,.46) 24%,rgba(255,255,255,.97) 50%,rgba(195,214,206,.54) 76%,rgba(119,149,136,.23) 100%) center/var(--sv-optical-rail) 100% no-repeat!important;
+  background:radial-gradient(ellipse at 50% 50%,rgba(87,129,121,.24),rgba(207,224,220,.52) 45%,transparent 72%) center top/4px 4px no-repeat,linear-gradient(90deg,rgba(78,119,112,.27) 0%,rgba(166,198,191,.46) 24%,rgba(255,255,255,.97) 50%,rgba(151,188,181,.54) 76%,rgba(78,119,112,.23) 100%) center/var(--sv-optical-rail) 100% no-repeat!important;
  }
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=true] .sv-studio31-track{--sv-optical-rail:min(14%,7px);--sv-optical-glass:min(54%,22px);}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track::before{
   /* Fixed transparent optical body, independent of the selected gain. */
   top:auto!important;bottom:0!important;height:52%!important;width:var(--sv-optical-glass)!important;
   border-radius:50% 50% 50% 50% / 10px 10px 9px 9px!important;
-  z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 120%,transparent 48%,rgba(103,154,132,.19) 54%,rgba(251,254,253,.84) 62%,rgba(214,240,229,.16) 76%,transparent 92%) center bottom 19px/100% 6px no-repeat,radial-gradient(ellipse at 50% 78%,#fff 0%,#fbfefd 12%,rgba(169,224,200,.77) 25%,rgba(94,169,136,.23) 44%,transparent 78%) center bottom/100% 12px no-repeat,radial-gradient(ellipse at 50% 50%,rgba(247,254,251,.26) 0%,rgba(189,222,208,.12) 48%,rgba(100,145,126,.20) 69%,rgba(255,255,255,.65) 80%,transparent 95%) center bottom 1px/100% 21px no-repeat,linear-gradient(180deg,transparent 0%,rgba(221,236,229,.12) 27%,rgba(106,156,135,.20) 48%,rgba(203,227,217,.09) 69%,rgba(235,250,243,.35) 100%) center bottom/84% 23px no-repeat,radial-gradient(ellipse at 50% 95%,rgba(141,195,172,.13) 0%,rgba(199,228,215,.07) 38%,transparent 78%) center bottom/100% 48px no-repeat,linear-gradient(90deg,rgba(94,133,116,.31) 0%,rgba(255,255,255,.88) 10%,rgba(174,203,191,.17) 22%,rgba(226,241,235,.13) 37%,transparent 48%,transparent 57%,rgba(161,195,181,.13) 75%,rgba(255,255,255,.85) 89%,rgba(94,133,116,.29) 100%)!important;
-  border:1px solid rgba(139,165,154,.15)!important;border-top-color:transparent!important;box-sizing:border-box!important;
-  box-shadow:inset 0 -1px 2px rgba(80,132,110,.26),inset 1px 0 1px rgba(255,255,255,.62)!important;
+  z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 120%,transparent 48%,rgba(73,114,107,.19) 54%,rgba(249,251,251,.84) 62%,rgba(188,212,207,.16) 76%,transparent 92%) center bottom 19px/100% 6px no-repeat,radial-gradient(ellipse at 50% 78%,#fff 0%,#f9fbfb 12%,rgba(139,181,173,.77) 25%,rgba(76,117,110,.23) 44%,transparent 78%) center bottom/100% 12px no-repeat,radial-gradient(ellipse at 50% 50%,rgba(244,248,247,.26) 0%,rgba(152,189,182,.12) 48%,rgba(68,109,102,.20) 69%,rgba(255,255,255,.65) 80%,transparent 95%) center bottom 1px/100% 21px no-repeat,linear-gradient(180deg,transparent 0%,rgba(192,214,209,.12) 27%,rgba(76,116,109,.20) 48%,rgba(166,198,191,.09) 69%,rgba(225,236,233,.35) 100%) center bottom/84% 23px no-repeat,radial-gradient(ellipse at 50% 95%,rgba(105,153,144,.13) 0%,rgba(164,196,190,.07) 38%,transparent 78%) center bottom/100% 48px no-repeat,linear-gradient(90deg,rgba(60,101,95,.31) 0%,rgba(255,255,255,.88) 10%,rgba(128,174,165,.17) 22%,rgba(204,222,218,.13) 37%,transparent 48%,transparent 57%,rgba(113,164,154,.13) 75%,rgba(255,255,255,.85) 89%,rgba(60,101,95,.29) 100%)!important;
+  border:1px solid rgba(93,137,129,.15)!important;border-top-color:transparent!important;box-sizing:border-box!important;
+  box-shadow:inset 0 -1px 2px rgba(53,95,89,.26),inset 1px 0 1px rgba(255,255,255,.62)!important;
  }
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track::after{
   /* The optical light moves with the chrome handle; the glass stays fixed. */
   bottom:0!important;height:var(--studio31-level,50%)!important;width:var(--sv-optical-glass)!important;
   border-radius:50% 50% 45% 45% / 14px 14px 8px 8px!important;
-  z-index:0;background:linear-gradient(90deg,rgba(62,129,100,.74) 0%,#8ec5ad 22%,#f8fefb 45%,#fff 55%,#8ec5ad 78%,rgba(62,129,100,.74) 100%) center/3px 100% no-repeat,radial-gradient(ellipse at 50% 92%,rgba(93,172,137,.22) 0%,rgba(145,208,180,.12) 34%,rgba(130,201,170,.025) 65%,transparent 85%) center bottom/100% 72px no-repeat,linear-gradient(90deg,transparent 0%,rgba(147,197,175,.035) 13%,rgba(125,188,161,.20) 39%,rgba(166,219,196,.30) 50%,rgba(125,188,161,.20) 61%,rgba(147,197,175,.035) 87%,transparent 100%)!important;
+  z-index:0;background:linear-gradient(90deg,rgba(40,86,82,.87) 0%,#345e58 21%,#72a59b 40%,#edf5f2 50%,#72a59b 60%,#345e58 79%,rgba(40,86,82,.87) 100%) center/3px 100% no-repeat,radial-gradient(ellipse at 50% 92%,rgba(77,117,111,.22) 0%,rgba(112,162,153,.12) 34%,rgba(104,151,142,.025) 65%,transparent 85%) center bottom/100% 72px no-repeat,linear-gradient(90deg,transparent 0%,rgba(109,158,148,.035) 13%,rgba(97,141,133,.20) 39%,rgba(133,177,169,.30) 50%,rgba(97,141,133,.20) 61%,rgba(109,158,148,.035) 87%,transparent 100%)!important;
   box-shadow:none!important;
  }
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track i{
@@ -13751,7 +13751,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-scale>span:nth-child(3){color:#25323d!important;font-weight:650!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-bank::before{background:linear-gradient(to bottom,transparent 49.8%,rgba(87,120,129,.19) 49.8%,rgba(87,120,129,.19) 50.2%,transparent 50.2%)!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-line{opacity:.96!important;}
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-line polyline{stroke:#719787!important;stroke-width:1.25!important;stroke-linecap:round!important;stroke-linejoin:round!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-line polyline{stroke:#345e58!important;stroke-width:1.25!important;stroke-linecap:round!important;stroke-linejoin:round!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-live=true] .sv-studio31-track::after{transition:height .22s linear;}
  @media(prefers-reduced-motion:reduce){:host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track::after{transition:none!important;}}
  }
