@@ -550,42 +550,43 @@ const svLabReduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 function iMove(i,x,a,b){if(i)x.lineTo(a,b);else x.moveTo(a,b)}
 // Signature spectrum · measured FFT, logarithmic frequency and timed peak hold.
 // Crystal segments for the measured FFT overlay in the parametric EQ.
+// One cached glass material per level, stretched only through its center.
 const crystalPalette=Object.freeze([
- ['#70b9ae','#388f84','#216d68','#1c625d'],
- ['#7bc6b5','#459d89','#237a70','#206e64'],
- ['#88d0bb','#53ac97','#2b927d','#247f70'],
- ['#f2d18a','#e8b95d','#d9a441','#bc8b38'],
- ['#f4ae9a','#e88870','#d75b45','#b74e3d']
+ ['#154e49','#216d68','#318d80','#69b8a7'],
+ ['#15584f','#237a70','#3c9986','#77c1ae'],
+ ['#196352','#2b927d','#4daf97','#87cfb9'],
+ ['#885e25','#d9a441','#e7b961','#f1d18b'],
+ ['#913c30','#d75b45','#e58167','#f3ac95']
 ]);
+const crystalGlassSprites=[];
+function svCrystalGlassSprite(idx){
+ if(crystalGlassSprites[idx])return crystalGlassSprites[idx];
+ const c=document.createElement('canvas');c.width=48;c.height=96;
+ const x=c.getContext('2d'),[deep,body,edge,light]=crystalPalette[idx];
+ const l=1,t=1,r=47,b=95,k=6;
+ x.beginPath();x.moveTo(l+k,t);x.lineTo(r-k,t);x.quadraticCurveTo(r,t,r,t+k);x.lineTo(r,b-k);x.quadraticCurveTo(r,b,r-k,b);x.lineTo(l+k,b);x.quadraticCurveTo(l,b,l,b-k);x.lineTo(l,t+k);x.quadraticCurveTo(l,t,l+k,t);x.closePath();x.save();x.clip();
+ const glass=x.createLinearGradient(0,0,48,0);
+ glass.addColorStop(0,deep);glass.addColorStop(.045,edge);glass.addColorStop(.105,light);glass.addColorStop(.19,body);glass.addColorStop(.42,deep);glass.addColorStop(.72,body);glass.addColorStop(.90,edge);glass.addColorStop(.96,deep);glass.addColorStop(1,body);
+ x.fillStyle=glass;x.fillRect(0,0,48,96);
+ const cap=x.createLinearGradient(0,1,0,15);cap.addColorStop(0,deep);cap.addColorStop(.18,light);cap.addColorStop(.43,edge);cap.addColorStop(1,edge+'00');x.fillStyle=cap;x.fillRect(0,0,48,15);
+ const foot=x.createLinearGradient(0,81,0,95);foot.addColorStop(0,edge+'00');foot.addColorStop(.65,edge);foot.addColorStop(.87,light);foot.addColorStop(1,deep);x.fillStyle=foot;x.fillRect(0,81,48,15);
+ x.restore();x.strokeStyle=deep;x.lineWidth=1.5;x.stroke();
+ crystalGlassSprites[idx]=c;return c;
+}
 function svPaintCrystalSpectrum(g,bars,bottom,bw,height){
  if(!bars.length||!(height>0&&bw>0))return;
- const scale=Math.max(1,g.getTransform().a),pixel=1/scale;
- const step=Math.max(5,Math.min(9,height/24)),gap=pixel;
- const snap=v=>Math.round(v*scale)/scale;
+ const scale=Math.max(1,g.getTransform().a),pixel=1/scale,snap=v=>Math.round(v*scale)/scale;
  const base=snap(bottom);
- g.save();g.globalAlpha=1;g.globalCompositeOperation='source-over';g.shadowBlur=0;g.shadowColor='transparent';g.filter='none';
- // Opaque emerald joints; never let the white surface show between facets.
- g.beginPath();
- for(const [x,bh] of bars){const l=snap(x-bw/2),r=snap(x+bw/2),t=snap(bottom-bh);if(r>l&&base>t)g.rect(l,t,r-l,base-t)}
- g.fillStyle='#205f59';g.fill();
- // One batched path and one opaque optical gradient per row.
- // Colored refraction and soft bevel are intrinsic to the glass; no white overlay, glow or second FFT.
- for(let p=0;p<height;p+=step){
-  const maxH=Math.min(step-gap,height-p);if(maxH<pixel*.5)continue;
-  const level=(p+maxH)/height,idx=level>.97?4:level>.88?3:level>.62?2:level>.3?1:0;
-  const [light,refract,body,shade]=crystalPalette[idx],rowB=snap(bottom-p),rowT=snap(bottom-p-maxH);
-  if(rowB<=rowT)continue;
-  const material=g.createLinearGradient(0,rowT,0,rowB);
-  material.addColorStop(0,light);material.addColorStop(.12,refract);material.addColorStop(.30,body);material.addColorStop(.55,body);material.addColorStop(.84,refract);material.addColorStop(1,shade);
-  g.beginPath();let hasPath=false;
-  for(const [x,bh] of bars){
-   const sh=Math.min(maxH,bh-p);if(sh<pixel*.5)continue;
-   const l=snap(x-bw/2)+pixel*.65,r=snap(x+bw/2),t=snap(bottom-p-sh);
-   if(r<=l||rowB<=t)continue;
-   const bevel=Math.min(pixel*1.35,(r-l)*.18,(rowB-t)*.24);
-   g.moveTo(l+bevel,t);g.lineTo(r-bevel,t);g.lineTo(r,t+bevel);g.lineTo(r,rowB-bevel);g.lineTo(r-bevel,rowB);g.lineTo(l+bevel,rowB);g.lineTo(l,rowB-bevel);g.lineTo(l,t+bevel);g.closePath();hasPath=true;
-  }
-  if(hasPath){g.fillStyle=material;g.fill()}
+ g.save();g.globalAlpha=1;g.globalCompositeOperation='source-over';g.shadowBlur=0;g.shadowColor='transparent';g.filter='none';g.imageSmoothingEnabled=true;
+ for(const [x,bh] of bars){
+  const level=Math.max(0,Math.min(1,bh/height)),idx=level>.97?4:level>.88?3:level>.62?2:level>.3?1:0;
+  const l=snap(x-bw/2)+pixel*.5,r=snap(x+bw/2)-pixel*.5,t=snap(bottom-bh),w=r-l,h=base-t;
+  if(w<=0||h<=0)continue;
+  const sprite=svCrystalGlassSprite(idx),cap=Math.min(w*.32,h/2);
+  if(h<=w*.64){g.drawImage(sprite,0,0,48,96,l,t,w,h);continue}
+  g.drawImage(sprite,0,0,48,15,l,t,w,cap);
+  g.drawImage(sprite,0,15,48,66,l,t+cap,w,h-cap*2);
+  g.drawImage(sprite,0,81,48,15,l,base-cap,w,cap);
  }
  g.restore();
 }
