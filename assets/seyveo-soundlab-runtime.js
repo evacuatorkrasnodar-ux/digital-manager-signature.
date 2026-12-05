@@ -13089,6 +13089,15 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-lab-page-signature .sv-lab-signature-wave-core{stroke:#218c98;stroke-width:1.6;opacity:.85}
  :host .sv-lab-page-signature .sv-lab-signature-tagline{font:italic 400 12px/1.3 Georgia,serif;color:#52666e!important;white-space:nowrap}
  }
+
+ /* Director: same pearl-silver face as the monitor dock, light belongs to the lettering. */
+ @layer svApprovedGlass {
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ai:not(:disabled),:host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ai[aria-pressed=true]:not(:disabled){background:linear-gradient(180deg,#fff 0%,#e9ebed 9%,#eff0f2 51%,#e9ecee 78%,#fdfefe 100%)!important;box-shadow:inset 0 0 0 1px #fff,inset 0 2px 1px rgba(255,255,255,.98),inset 0 -3px 3px #fff,0 1px 1px rgba(119,139,150,.20),0 5px 9px rgba(48,66,79,.10),0 10px 18px rgba(65,99,112,.10)!important;outline:1px solid rgba(138,153,163,.38)!important;outline-offset:-1px!important;border-color:transparent!important;border-radius:999px!important;color:#26343e!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ai>.sv-director-label{color:#26343e!important;text-shadow:none!important;-webkit-text-fill-color:currentColor!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ai[aria-pressed=true]:not(:disabled)>.sv-director-label{color:#08634e!important;-webkit-text-fill-color:currentColor!important;text-shadow:0 0 1px #98ffde,0 0 4px rgba(39,225,164,.65),0 0 9px rgba(39,225,164,.32)!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ai:not(:disabled):active{transform:none!important;box-shadow:inset 0 1px 2px rgba(58,75,89,.25),inset 0 3px 4px rgba(58,75,89,.12),inset 0 -3px 4px rgba(255,255,255,.98),0 1px 0 rgba(255,255,255,.94)!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ai:not(:disabled):focus-visible{outline:2px solid #22858b!important;outline-offset:1px!important;}
+ }
  `;labRoot.append(signatureFinishStyle);
  // Move the original node only after the desktop EQ anchor has been resolved.
  const pageSignature=labRoot.querySelector('.sv-lab-eq-signature');
