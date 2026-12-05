@@ -2782,6 +2782,7 @@ function syncSpatialDirector(){
   else label=({waiting:'Сэйви · анализирует сцену',phase:'Сэйви · удерживает безопасную ширину',channels:'Сэйви · проверяет баланс каналов',center:'Сэйви · сохраняет центральный образ',stable:'Сэйви · сохраняет естественную сцену',wide:'Сэйви · удерживает широкую сцену'})[motionState.label]||'Сэйви · анализирует сцену';
  }else label=spatialMode==='focus'?'Собранная сцена · меньше бокового сигнала':spatialMode==='wide'?'Расширенная сцена · без дополнительного пикового усиления':'Исходная ширина стерео';
  if(state.textContent!==label)state.textContent=label;
+ state.hidden=true;state.style.setProperty('display','none','important');
 }
 function setSpatialMode(m){
  if(m==='adaptive'){startIntelligence();return}
@@ -4804,7 +4805,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   row.append(makeLabHelpButton(title,formatBody?()=>formatBody(body):body));source.replaceWith(row);
  }
  replaceModuleHelp(livePanel,Array.from(livePanel.querySelectorAll('p.muted')).find(p=>p.textContent.startsWith('Автонастройка только')),'Живая настройка','Настраивайте звук только на стоянке.');
- replaceModuleHelp(spatialPanel,spatialPanel.querySelector('details.muted'),'Пространственное звучание');
+ replaceModuleHelp(spatialPanel,spatialPanel.querySelector('details.muted'),'Пространственное звучание','',body=>[body,'Ширина звуковой сцены: 100% — исходная ширина стерео; меньше 100% — более собранная сцена, больше 100% — расширенная.',$('spatialState')?.textContent].filter(Boolean).join('\n\n'));
  replaceModuleHelp(resonancePanel,resonancePanel.querySelector('details.muted'),'Подавление резонансов','',body=>{
   const readings=resonanceRows.map((row,i)=>resonanceLabels[i][0]+' · '+resonanceLabels[i][1]+': '+row.out.textContent+' · '+row.detail.textContent);
   return [$('resonanceState').title||$('resonanceState').textContent,readings.join('\n'),...directorDiagnostics(),body].join('\n\n');
