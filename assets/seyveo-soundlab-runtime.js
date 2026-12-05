@@ -549,37 +549,27 @@ const svLabReduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 // Signature visual slot reserved for later integration; no renderer in clean build.
 function iMove(i,x,a,b){if(i)x.lineTo(a,b);else x.moveTo(a,b)}
 // Signature spectrum · measured FFT, logarithmic frequency and timed peak hold.
-// Shared opaque emerald spectrum material; only the rendering changes.
-const svSpectrumMaterial=Object.freeze({edge:'#103a37',body:'#195a56',light:'#216d68',highlight:'#387e77',peak:'#4e8d85'});
-function svPaintEmeraldBars(x,bars,bottom,width){
- if(!bars.length||!(width>0))return;
- x.save();x.globalAlpha=1;x.shadowBlur=0;
- // One connected stepped silhouette. Adjacent measured bins share an edge,
- // so antialiasing cannot reveal white seams between individual bars.
- const half=width/2,epsilon=Math.max(.001,width*.001);
- x.beginPath();
- let previousRight=-Infinity,previousTop=bottom,open=false;
- for(const [xx,bh] of bars){
-  const left=xx-half,right=xx+half,top=bottom-bh;
-  if(!open||left>previousRight+epsilon){
-   if(open){x.lineTo(previousRight,bottom);x.closePath()}
-   x.moveTo(left,bottom);x.lineTo(left,top);open=true;
-  }else{x.lineTo(left,previousTop);x.lineTo(left,top)}
-  x.lineTo(right,top);previousRight=right;previousTop=top;
+// One classic crystal renderer for every measured FFT surface.
+const crystalPalette=Object.freeze(['#216d68','#2b8a7b','#4dbb9c','#d9a441','#d75b45']);
+function svPaintCrystalSpectrum(g,bars,bottom,bw,height,idleGrid=false){
+ if(!bars.length||!(height>0&&bw>0))return;
+ const step=Math.max(4,Math.min(7,height/24)),gap=Math.min(1.5,step*.24),width=Math.max(.75,bw-Math.min(1.6,bw*.30));
+ g.save();
+ if(idleGrid){
+  g.beginPath();
+  for(let p=0;p<height;p+=step){const sh=Math.min(step-gap,height-p);if(sh<.5)continue;for(const [x] of bars)g.rect(x-width/2,bottom-p-sh,width,sh)}
+  g.fillStyle='#e9efed';g.fill();
  }
- if(open){x.lineTo(previousRight,bottom);x.closePath()}
- const top=Math.max(0,bottom-Math.max(...bars.map(b=>b[1])));
- const material=x.createLinearGradient(0,bottom,0,top);
- material.addColorStop(0,svSpectrumMaterial.edge);
- material.addColorStop(.24,svSpectrumMaterial.body);
- material.addColorStop(.8,svSpectrumMaterial.light);
- material.addColorStop(1,svSpectrumMaterial.highlight);
- x.fillStyle=material;x.fill();x.restore();
+ let current=-1,hasPath=false;
+ for(let p=0;p<height;p+=step){
+  const maxH=Math.min(step-gap,height-p);if(maxH<.5)continue;
+  const level=(p+maxH)/height,idx=level>.97?4:level>.88?3:level>.62?2:level>.3?1:0;
+  if(idx!==current){if(hasPath){g.fillStyle=crystalPalette[current];g.fill()}g.beginPath();current=idx;hasPath=false}
+  for(const [x,bh] of bars){const sh=Math.min(maxH,bh-p);if(sh<.5)continue;g.rect(x-width/2,bottom-p-sh,width,sh);hasPath=true}
+ }
+ if(hasPath){g.fillStyle=crystalPalette[current];g.fill()}g.restore();
 }
 let signatureSpectrumState=null;
-const signatureSpectrumStyle=2;
-function signatureSpectrumLabel(){return 'Кристаллический спектр'}
-
 function paintSignatureSpectrum(x,w,h,data){
  if(w<90||h<60)return;
  const left=35,right=w-12,top=13,bottom=h-23,span=right-left,height=bottom-top;
@@ -607,10 +597,10 @@ function paintSignatureSpectrum(x,w,h,data){
   bars.push([xx+barW/2,bh]);
   peakMarks.push([xx,clamp(y(s.peaks[i])-.7,top,bottom-1.4),s.peaks[i]]);
  }
- if(window.SEYVEO_VISUAL_ENGINE)window.SEYVEO_VISUAL_ENGINE.paint(x,bars,bottom,bw,height,signatureSpectrumStyle);else svPaintEmeraldBars(x,bars.filter(b=>b[1]>.5),bottom,bw);
+ svPaintCrystalSpectrum(x,bars,bottom,bw,height,!bars.some(b=>b[1]>.5));
 
  x.globalAlpha=1;for(const [xx,yy,v] of peakMarks){if(v<=-99.9)continue;x.fillStyle=nearPeakColor(v);x.fillRect(xx,yy,barW,1.4)}
- x.restore();x.globalAlpha=1;x.textAlign='left';x.font='10px system-ui';x.fillStyle='#50635f';x.fillText(signatureSpectrumLabel(),left,6,Math.max(1,span-(atCeiling?60:0)));if(atCeiling){x.globalAlpha=1;x.fillStyle='#c94b3c';x.textAlign='right';x.font='600 10px system-ui';x.fillText('0 dBFS',right,7)}x.restore();
+ x.restore();x.globalAlpha=1;x.textAlign='left';x.font='10px system-ui';x.fillStyle='#50635f';x.fillText(signal?'Кристаллический спектр':'Нет сигнала',left,6,Math.max(1,span-(atCeiling?60:0)));if(atCeiling){x.globalAlpha=1;x.fillStyle='#c94b3c';x.textAlign='right';x.font='600 10px system-ui';x.fillText('0 dBFS',right,7)}x.restore();
 }
 // Signature oscilloscope · separate real channel traces on one shared scale.
 let signatureWaveRange=1,signatureWaveQuietSince=0;
@@ -8407,38 +8397,6 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  if(level!==peqEnvBandLevels[i]){peqEnvBandLevels[i]=level;knob.style.setProperty('--peq-band-light',String(level))}
  });
  }
- // V104 · cached optical color field, sampled only inside measured FFT bars.
- const peqOpticalField=document.createElement('canvas');
- let peqOpticalKey='';
- function peqSpectrumField(width,height){
- const ww=Math.max(1,Math.ceil(width)),hh=Math.max(1,Math.ceil(height)),key=ww+'x'+hh;
- if(key===peqOpticalKey)return peqOpticalField;
- peqOpticalField.width=ww;peqOpticalField.height=hh;
- const c=peqOpticalField.getContext('2d');const hue=c.createLinearGradient(0,0,0,hh);
- hue.addColorStop(0,'#216d68');hue.addColorStop(.18,'#216d68');hue.addColorStop(.55,'#195a56');hue.addColorStop(1,'#103a37');
- c.fillStyle=hue;c.fillRect(0,0,ww,hh);
- const fade=c.createLinearGradient(0,0,0,hh);fade.addColorStop(0,'rgba(255,255,255,1)');fade.addColorStop(.38,'rgba(255,255,255,.97)');fade.addColorStop(.78,'rgba(255,255,255,.89)');fade.addColorStop(1,'rgba(255,255,255,.78)');
- c.globalCompositeOperation='destination-in';c.fillStyle=fade;c.fillRect(0,0,ww,hh);c.globalCompositeOperation='source-over';peqOpticalKey=key;return peqOpticalField;
- }
- // V106 · continuous optical falloff. All textures are small and reused.
- const peqGlowCanvas=document.createElement('canvas'),peqSpectrumMask=document.createElement('canvas'),peqBarSprite=document.createElement('canvas');
- peqGlowCanvas.width=180;peqGlowCanvas.height=128;
- const peqGlowCtx=peqGlowCanvas.getContext('2d'),peqGlowPixels=peqGlowCtx.createImageData(180,128),peqGlowLast=new Float32Array(180);peqGlowLast.fill(NaN);
- peqBarSprite.width=24;peqBarSprite.height=96;
- {const c=peqBarSprite.getContext('2d'),v=c.createLinearGradient(0,0,0,96);for(const [p,a] of [[0,0],[.09,.22],[.30,.53],[.66,.78],[.95,.96],[1,1]])v.addColorStop(p,'rgba(255,255,255,'+a+')');c.fillStyle=v;c.fillRect(0,0,24,96);const u=c.createLinearGradient(0,0,24,0);for(const [p,a] of [[0,0],[.15,.10],[.32,.33],[.43,.95],[.57,.95],[.68,.33],[.85,.10],[1,0]])u.addColorStop(p,'rgba(255,255,255,'+a+')');c.globalCompositeOperation='destination-in';c.fillStyle=u;c.fillRect(0,0,24,96);c.globalCompositeOperation='source-over'}
- const peqGlowColors=[[0,135,135,135],[.38,135,135,135],[.72,135,135,135],[1,135,135,135]];
- const peqGlowRGB=Array.from({length:180},(_,i)=>{const u=i/179,k=peqGlowColors.findIndex(c=>c[0]>=u),b=peqGlowColors[Math.max(1,k)],a=peqGlowColors[Math.max(1,k)-1],t=(u-a[0])/(b[0]-a[0]);return [1,2,3].map(j=>Math.round(a[j]+(b[j]-a[j])*t))});
- const peqGlowFalloff=Float32Array.from({length:256},(_,i)=>{const d=i/255;return .075*Math.pow(1-d,2.4)});
- function peqPaintResponseGlow(x,g){
- if(response.some((v,i)=>v!==peqGlowLast[i])){const d=peqGlowPixels.data;for(let i=0;i<180;i++){const y=(12-response[i])/24*128,[r,b,c]=peqGlowRGB[i];for(let j=0;j<128;j++){const dist=(j+.5-y)/48,idx=(j*180+i)*4;d[idx]=r;d[idx+1]=b;d[idx+2]=c;d[idx+3]=dist<-.02||dist>=1?0:Math.round(255*peqGlowFalloff[Math.max(0,Math.min(255,Math.round(dist*255)))])}}peqGlowCtx.putImageData(peqGlowPixels,0,0);peqGlowLast.set(response)}
- x.drawImage(peqGlowCanvas,g.l,g.t,g.r-g.l,g.b-g.t);
- }
- function peqPaintSpectrum(x,g,bars,bw){
- const w=Math.max(1,Math.ceil(g.r-g.l)),h=Math.max(1,Math.ceil(g.b-g.t));if(peqSpectrumMask.width!==w||peqSpectrumMask.height!==h){peqSpectrumMask.width=w;peqSpectrumMask.height=h}
- const c=peqSpectrumMask.getContext('2d');c.clearRect(0,0,w,h);const sx=w/(g.r-g.l),sy=h/(g.b-g.t);c.globalAlpha=.65;
- for(const [xx,bh] of bars){const width=bw*2.35*sx;c.drawImage(peqBarSprite,(xx-g.l)*sx-width/2,h-bh*sy,width,bh*sy)}
- c.globalAlpha=1;c.globalCompositeOperation='source-in';c.drawImage(peqSpectrumField(w,h),0,0,w,h);c.globalCompositeOperation='source-over';x.drawImage(peqSpectrumMask,g.l,g.t,g.r-g.l,g.b-g.t);
- }
  function paintMeters(data){const signal=studioSignalActive()?data:null;for(let i=0;i<2;i++){const peak=i?signal?.rp:signal?.lp,level=Number.isFinite(peak)&&peak>0?db(peak):-Infinity;const row=meterRows[i];const fraction=Number.isFinite(level)?clamp((level+60)/60,0,1):0,fill=row.querySelector('i');fill.style.width=(fraction*100)+'%';fill.style.setProperty('background-size',(fraction>0?100/fraction:100)+'% 100%','important');row.querySelector('output').textContent=Number.isFinite(level)?level.toFixed(1)+' dBFS':'—'}$('peak').textContent=signal?dbText(db(Math.max(signal.lp,signal.rp))):'—'}
  function paint(data){
  if(mode!=='parametric'&&mode!=='analysis')return;lastData=data;paintMeters(data);const {x,w,h}=canvas('scope');if(w<90||h<60)return;const g=bounds(w,h);x.clearRect(0,0,w,h);
@@ -8490,8 +8448,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  for(let i=0;i<n;i++){const hz=20*Math.pow(1000,(i+.5)/n),k=clamp(hz/binHz,0,data.f.length-1),lo=Math.floor(k),hi=Math.min(lo+1,data.f.length-1),t=k-lo,v0=Number.isFinite(data.f[lo])?data.f[lo]:-100,v1=Number.isFinite(data.f[hi])?data.f[hi]:-100,v=v0+(v1-v0)*t,bh=clamp((v+100)/100,0,1)*(g.b-g.t);if(bh>1)bars.push([g.l+(i+.5)*bw,bh])}
  const envNow=performance.now();if(envNow-peqEnvLast>=100){const sum=[0,0,0];for(const [xx,bh] of bars){const k=Math.min(2,Math.max(0,Math.floor(3*(xx-g.l)/(g.r-g.l))));sum[k]+=bh/Math.max(1,g.b-g.t)}paintEnvLight(sum.map(v=>clamp(v*3/n,0,1)),envNow)}
 
- // Same solid emerald cross-section as the standalone spectrum, with clear spacing.
- svPaintEmeraldBars(x,bars,g.b,bw);
+ // The same classic crystal renderer; keep the measured EQ response curve above it.
+ svPaintCrystalSpectrum(x,bars,g.b,bw,g.b-g.t);
 
  }else{paintEnvLight([0,0,0],performance.now())}
  // Display-only response cache: direct edits remain responsive, idle filters need no per-frame FFT response query.
