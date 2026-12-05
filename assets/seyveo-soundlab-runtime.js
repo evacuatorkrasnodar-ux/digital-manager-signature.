@@ -12681,7 +12681,15 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
     Preserve approved glass materials; only apply them to meaningful groups and primary actions.
     Multi-select monitor buttons stay independently operable. */
  @layer svApprovedGlass {
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-monitor-strip{background:transparent!important;background-image:none!important;box-shadow:none!important;outline:none!important;outline-offset:0!important;border-color:transparent!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-radius:999px!important;padding:3px!important;gap:2px!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-monitor-strip{background:var(--sv-player-dock-face,rgba(182,187,193,.16))!important;background-image:var(--sv-player-dock-glint,linear-gradient(150deg,rgba(255,255,255,.10),transparent 58%,rgba(255,255,255,.025)))!important;box-shadow:inset 0 0 0 .75px rgba(255,255,255,.76)!important;background-clip:padding-box!important;outline:none!important;outline-offset:0!important;border-color:rgba(157,165,175,.28)!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-radius:999px!important;padding:3px!important;gap:2px!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-column-control>section.eq>.sv-desktop-master,
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-column-control>section.eq>.sv-lab-eq-signature,
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) .sv-desktop-master>.sv-monitor-info{background:transparent!important;background-image:none!important;box-shadow:none!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) .sv-desktop-master::before,
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) .sv-desktop-master::after,
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) .sv-desktop-master>.sv-studio-monitor-strip::before,
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) .sv-desktop-master>.sv-studio-monitor-strip::after{content:none!important;display:none!important;}
+
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-monitor-strip>button:not(:disabled),
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-profiles :is(.sv-profile-selection-actions,.sv-profile-transfer,.sv-car-profile-actions)>button:not(:disabled),
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column section.eq .sv-lab-eq-toolbar .sv-lab-sound-history>button:nth-child(n+3):not(:disabled),
