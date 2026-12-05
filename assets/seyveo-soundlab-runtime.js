@@ -14239,10 +14239,10 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   bottom:0!important;height:var(--studio31-level,50%)!important;width:var(--sv-optical-glass)!important;
   border-radius:50% 50% 45% 45% / 14px 14px 8px 8px!important;
   z-index:0;background:
-   radial-gradient(ellipse 54% 13px at 50% calc(100% - 5px),rgba(255,255,255,.98) 0%,rgba(235,251,242,.85) 13%,rgba(109,186,165,.58) 30%,rgba(33,109,104,.17) 58%,transparent 100%),
-   linear-gradient(180deg,rgba(252,255,253,.94),#d6f1e5 16%,#c7e9dd 53%,#edfff6 94%,#fff) center/1px 100% no-repeat,
-   linear-gradient(90deg,transparent 0%,rgba(33,109,104,.08) 14%,rgba(33,109,104,.33) 31%,rgba(33,109,104,.82) 45%,rgba(33,109,104,.82) 55%,rgba(33,109,104,.33) 69%,rgba(33,109,104,.08) 86%,transparent 100%),
-   radial-gradient(ellipse 51% 58% at 50% 59%,rgba(33,109,104,.35) 0%,rgba(33,109,104,.18) 48%,transparent 100%),
+   radial-gradient(ellipse 52% 12px at 50% calc(100% - 4px),rgba(255,255,255,1) 0%,rgba(240,253,246,.94) 12%,rgba(145,208,187,.68) 27%,rgba(33,109,104,.26) 51%,transparent 100%),
+   linear-gradient(180deg,rgba(252,255,253,.96),#e2f5ee 12%,#b1d9cb 46%,#d1eee2 80%,#fff 100%) center/1px 100% no-repeat,
+   linear-gradient(90deg,transparent 0%,rgba(33,109,104,.06) 10%,rgba(33,109,104,.23) 27%,rgba(33,109,104,.58) 40%,rgba(33,109,104,.74) 50%,rgba(33,109,104,.58) 60%,rgba(33,109,104,.23) 73%,rgba(33,109,104,.06) 90%,transparent 100%),
+   radial-gradient(ellipse 48% 54% at 50% 70%,rgba(33,109,104,.45) 0%,rgba(33,109,104,.21) 43%,rgba(33,109,104,.04) 76%,transparent 100%),
    linear-gradient(90deg,rgba(30,80,74,.11) 0%,rgba(255,255,255,.66) 9%,rgba(33,109,104,.04) 18%,transparent 82%,rgba(255,255,255,.58) 91%,rgba(30,80,74,.13) 100%)!important;
   opacity:1!important;mix-blend-mode:normal!important;box-shadow:inset 0 -1px 1px rgba(25,90,86,.18),0 1px 2px rgba(25,90,86,.07)!important;
  }
@@ -14263,7 +14263,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-scale>span:nth-child(3){color:#25323d!important;font-weight:650!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-bank::before{background:linear-gradient(to bottom,transparent 49.8%,rgba(33,109,104,.19) 49.8%,rgba(33,109,104,.19) 50.2%,transparent 50.2%)!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-line{opacity:.96!important;}
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-line polyline{stroke:#387e77!important;stroke-width:1.5!important;stroke-linecap:round!important;stroke-linejoin:round!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-line polyline{stroke:#5a9a91!important;stroke-width:1.15!important;stroke-linecap:round!important;stroke-linejoin:round!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-live=true] .sv-studio31-track::after{transition:height .22s linear;}
  @media(prefers-reduced-motion:reduce){:host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track::after{transition:none!important;}}
  }
