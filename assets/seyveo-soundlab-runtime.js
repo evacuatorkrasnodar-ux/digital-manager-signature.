@@ -550,29 +550,44 @@ const svLabReduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 // Signature visual slot reserved for later integration; no renderer in clean build.
 function iMove(i,x,a,b){if(i)x.lineTo(a,b);else x.moveTo(a,b)}
 // Signature spectrum · measured FFT, logarithmic frequency and timed peak hold.
-// Vertical copy of the L/R meter material: refined 2.7 / 4.5 px segment rhythm.
-let svMeterStripCache=null;
+// One horizontal L/R glass master. FFT columns are rotated copies of this very raster.
+let svMeterStripCache=null,svHorizontalMeterCache=null;
+const svMeterColors=Object.freeze([[0,'#103a37'],[.38,'#195a56'],[.72,'#216d68'],[.8999,'#387e77'],[.90,'#d9a441'],[.9499,'#d9a441'],[.95,'#df963f'],[.9832,'#df963f'],[.9833,'#ce4c45'],[1,'#ce4c45']]);
+function svMeterRhythm(scale){
+ return {pitch:Math.max(4,Math.round(4.5*scale)),segment:Math.max(1,Math.round(2.7*scale))};
+}
+function svHorizontalGlassMaster(length,thickness,pitch,segment){
+ const c=document.createElement('canvas');c.width=length;c.height=thickness;
+ const x=c.getContext('2d');x.beginPath();
+ for(let p=0;p<length;p+=pitch)x.rect(p,0,Math.min(segment,length-p),thickness);
+ x.clip();
+ const material=x.createLinearGradient(0,0,length,0);
+ for(const [p,color] of svMeterColors)material.addColorStop(p,color);
+ x.fillStyle=material;x.fillRect(0,0,length,thickness);
+ const finish=x.createLinearGradient(0,0,0,thickness);
+ finish.addColorStop(0,'rgba(231,239,237,.10)');finish.addColorStop(.4,'rgba(231,239,237,0)');finish.addColorStop(1,'rgba(8,28,26,.09)');
+ x.fillStyle=finish;x.fillRect(0,0,length,thickness);
+ return c;
+}
+function svHorizontalMeterFace(width,height,scale){
+ const length=Math.max(1,Math.round(width*scale)),thickness=Math.max(1,Math.round(height*scale)),{pitch,segment}=svMeterRhythm(scale),key=[length,thickness,pitch,segment,scale].join(':');
+ if(svHorizontalMeterCache?.key===key)return svHorizontalMeterCache;
+ const c=svHorizontalGlassMaster(length,thickness,pitch,segment);
+ svHorizontalMeterCache={key,url:'url("'+c.toDataURL('image/png')+'")',pitch:pitch/scale,segment:segment/scale};
+ return svHorizontalMeterCache;
+}
 function svMeterStripGeometry(g,bw,height){
- const scale=Math.max(1,g.getTransform().a);
- const pitch=Math.max(4,Math.round(4.5*scale)),segment=Math.max(1,Math.round(2.7*scale));
+ const scale=Math.max(1,g.getTransform().a),{pitch,segment}=svMeterRhythm(scale);
  const w=Math.max(1,Math.round(Math.min(9.9,bw*.70)*scale)),h=Math.max(1,Math.round(height*scale));
  return {scale,pitch,segment,w,h};
 }
 function svMeterStrip(geo){
  const {w,h,pitch,segment}=geo,key=[w,h,pitch,segment].join(':');
  if(svMeterStripCache?.key===key)return svMeterStripCache.canvas;
+ const master=svHorizontalGlassMaster(h,w,pitch,segment);
  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
- const x=canvas.getContext('2d');
- x.beginPath();
- for(let p=0;p<h;p+=pitch){const sh=Math.min(segment,h-p);x.rect(0,h-p-sh,w,sh)}
- x.clip();
- const material=x.createLinearGradient(0,h,0,0);
- for(const [p,c] of [[0,'#103a37'],[.38,'#195a56'],[.72,'#216d68'],[.8999,'#387e77'],[.90,'#d9a441'],[.9499,'#d9a441'],[.95,'#df963f'],[.9832,'#df963f'],[.9833,'#ce4c45'],[1,'#ce4c45']])material.addColorStop(p,c);
- x.fillStyle=material;x.fillRect(0,0,w,h);
- // Rotate the existing L/R transverse material into the vertical orientation.
- const finish=x.createLinearGradient(0,0,w,0);
- finish.addColorStop(0,'rgba(231,239,237,.10)');finish.addColorStop(.4,'rgba(231,239,237,0)');finish.addColorStop(1,'rgba(8,28,26,.09)');
- x.fillStyle=finish;x.fillRect(0,0,w,h);
+ const x=canvas.getContext('2d');x.imageSmoothingEnabled=false;
+ x.translate(0,h);x.rotate(-Math.PI/2);x.drawImage(master,0,0);
  svMeterStripCache={key,canvas};return canvas;
 }
 function svPaintMeterSpectrum(g,bars,bottom,bw,height){
@@ -8442,7 +8457,29 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  if(level!==peqEnvBandLevels[i]){peqEnvBandLevels[i]=level;knob.style.setProperty('--peq-band-light',String(level))}
  });
  }
- function paintMeters(data){const signal=studioSignalActive()?data:null;for(let i=0;i<2;i++){const peak=i?signal?.rp:signal?.lp,level=Number.isFinite(peak)&&peak>0?db(peak):-Infinity;const row=meterRows[i];const fraction=Number.isFinite(level)?clamp((level+60)/60,0,1):0,fill=row.querySelector('i');fill.style.width=(fraction*100)+'%';fill.style.setProperty('background-size',(fraction>0?100/fraction:100)+'% 100%','important');row.querySelector('output').textContent=Number.isFinite(level)?level.toFixed(1)+' dBFS':'—'}$('peak').textContent=signal?dbText(db(Math.max(signal.lp,signal.rp))):'—'}
+ function paintMeters(data){
+ const signal=studioSignalActive()?data:null,scale=Math.min(2,Math.max(1,window.devicePixelRatio||1));
+ const sizes=meterRows.map(row=>{const track=row.querySelector('span');return {track,width:track.clientWidth,height:track.clientHeight}});
+ for(let i=0;i<2;i++){
+  const peak=i?signal?.rp:signal?.lp,level=Number.isFinite(peak)&&peak>0?db(peak):-Infinity;
+  const row=meterRows[i],{track,width,height}=sizes[i],fill=track.querySelector('i'),fraction=Number.isFinite(level)?clamp((level+60)/60,0,1):0;
+  if(width>0&&height>0){
+   const face=svHorizontalMeterFace(width,height,scale),key=face.key+':'+width+':'+height;
+   if(fill.dataset.svGlassMaster!==key){
+    fill.dataset.svGlassMaster=key;
+    fill.style.setProperty('background-image',face.url,'important');
+    fill.style.setProperty('background-repeat','no-repeat','important');
+    fill.style.setProperty('background-position','left top','important');
+    fill.style.setProperty('background-size',width+'px '+height+'px','important');
+    fill.style.setProperty('mask','none','important');fill.style.setProperty('-webkit-mask','none','important');
+    track.style.setProperty('background','repeating-linear-gradient(90deg,rgba(33,109,104,.12) 0 '+face.segment+'px,transparent '+face.segment+'px '+face.pitch+'px)','important');
+   }
+  }
+  fill.style.width=(fraction*100)+'%';
+  row.querySelector('output').textContent=Number.isFinite(level)?level.toFixed(1)+' dBFS':'—';
+ }
+ $('peak').textContent=signal?dbText(db(Math.max(signal.lp,signal.rp))):'—';
+ }
  function paint(data){
  if(mode!=='parametric'&&mode!=='analysis')return;lastData=data;const paintNow=performance.now();if(mode!=='parametric'||!data||paintNow-peqMeterPaintAt>=32){peqMeterPaintAt=paintNow;paintMeters(data)}const {x,w,h}=canvas('scope');if(w<90||h<60)return;const g=bounds(w,h);x.clearRect(0,0,w,h);
  if(mode==='analysis'){
@@ -8522,7 +8559,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  // Keep the response curve itself, without a translucent grey field over the FFT.
  trace();x.lineJoin='round';x.lineCap='round';x.strokeStyle='#414449';x.lineWidth=1.65;x.shadowBlur=0;x.stroke();x.restore();
  // Peak hold: show real maxima only; do not draw a dotted baseline at silence.
- x.save();x.beginPath();x.rect(g.l,g.t,g.r-g.l,g.b-g.t);x.clip();x.fillStyle='#388e80';x.globalAlpha=1;x.shadowBlur=0;const meterGeo=svMeterStripGeometry(x,peakBW,g.b-g.t),{scale:ms,w:mw,h:mh,pitch:mp,segment:mt}=meterGeo,mb=Math.round(g.b*ms);x.beginPath();for(let i=0;i<peakN;i++){const v=peqPeakState.levels[i],bh=(v+100)/100*mh;if(bh<mt)continue;const xx=Math.round((g.l+(i+.5)*peakBW)*ms-mw/2),p=Math.max(0,Math.min(mh-mt,Math.floor((bh-mt)/mp)*mp));x.rect(xx/ms,(mb-p-mt)/ms,mw/ms,mt/ms)}x.fill();x.restore();
+ x.save();x.beginPath();x.rect(g.l,g.t,g.r-g.l,g.b-g.t);x.clip();x.globalAlpha=1;x.shadowBlur=0;x.imageSmoothingEnabled=false;const meterGeo=svMeterStripGeometry(x,peakBW,g.b-g.t),{scale:ms,w:mw,h:mh,pitch:mp,segment:mt}=meterGeo,mb=Math.round(g.b*ms),peakStrip=svMeterStrip(meterGeo);for(let i=0;i<peakN;i++){const v=peqPeakState.levels[i],bh=(v+100)/100*mh;if(bh<mt)continue;const xx=Math.round((g.l+(i+.5)*peakBW)*ms-mw/2),p=Math.max(0,Math.min(Math.floor((mh-mt)/mp)*mp,Math.floor((bh-mt)/mp)*mp)),sy=mh-p-mt;x.drawImage(peakStrip,0,sy,mw,mt,xx/ms,(mb-p-mt)/ms,mw/ms,mt/ms)}x.restore();
  // Draw the selected handle last; the summed response is not a handle position.
  for(const i of (studio31Enabled?[]:[...freqs.keys()].filter(i=>i!==selected).concat(selected))){const h=peqHandle(i,g),xx=h.x,yy=h.y,active=i===selected,rr=active?8:5.3;x.save();
  if(active){const halo=x.createRadialGradient(xx,yy,2,xx,yy,19);halo.addColorStop(0,'rgba(115,115,115,.20)');halo.addColorStop(.45,'rgba(115,115,115,.08)');halo.addColorStop(1,'rgba(115,115,115,0)');x.fillStyle=halo;x.fillRect(xx-19,yy-19,38,38);
