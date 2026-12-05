@@ -556,14 +556,16 @@ const svMeterColors=Object.freeze([[0,'#103a37'],[.38,'#195a56'],[.72,'#216d68']
 function svMeterRhythm(scale){
  return {pitch:Math.max(4,Math.round(4.5*scale)),segment:Math.max(1,Math.round(2.7*scale))};
 }
-function svHorizontalGlassMaster(length,thickness,pitch,segment,highlight=.10){
+function svHorizontalGlassMaster(length,thickness,pitch,segment,highlight=.10,seamAlpha=0){
  const c=document.createElement('canvas');c.width=length;c.height=thickness;
- const x=c.getContext('2d');x.beginPath();
- for(let p=0;p<length;p+=pitch)x.rect(p,0,Math.min(segment,length-p),thickness);
- x.clip();
+ const x=c.getContext('2d');
  const material=x.createLinearGradient(0,0,length,0);
  for(const [p,color] of svMeterColors)material.addColorStop(p,color);
- x.fillStyle=material;x.fillRect(0,0,length,thickness);
+ x.fillStyle=material;
+ if(seamAlpha>0){x.globalAlpha=seamAlpha;x.fillRect(0,0,length,thickness);x.globalAlpha=1;}
+ x.beginPath();
+ for(let p=0;p<length;p+=pitch)x.rect(p,0,Math.min(segment,length-p),thickness);
+ x.clip();x.fillRect(0,0,length,thickness);
  const finish=x.createLinearGradient(0,0,0,thickness);
  finish.addColorStop(0,'rgba(231,239,237,'+highlight+')');finish.addColorStop(.4,'rgba(231,239,237,0)');finish.addColorStop(1,'rgba(8,28,26,.09)');
  x.fillStyle=finish;x.fillRect(0,0,length,thickness);
@@ -578,13 +580,13 @@ function svHorizontalMeterFace(width,height,scale){
 }
 function svMeterStripGeometry(g,bw,height){
  const scale=Math.max(1,g.getTransform().a),pitch=Math.max(4,Math.round(4*scale)),segment=Math.max(1,pitch-Math.max(1,Math.round(scale*.55)));
- const w=Math.max(1,Math.round(Math.min(12,bw*.88)*scale)),h=Math.max(1,Math.round(height*scale));
+ const w=Math.max(1,Math.round(Math.min(12,bw*.94)*scale)),h=Math.max(1,Math.round(height*scale));
  return {scale,pitch,segment,w,h};
 }
 function svMeterStrip(geo){
  const {w,h,pitch,segment}=geo,key=[w,h,pitch,segment].join(':');
  if(svMeterStripCache?.key===key)return svMeterStripCache.canvas;
- const master=svHorizontalGlassMaster(h,w,pitch,segment,.12);
+ const master=svHorizontalGlassMaster(h,w,pitch,segment,.12,.32);
  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
  const x=canvas.getContext('2d');x.imageSmoothingEnabled=false;
  x.translate(0,h);x.rotate(-Math.PI/2);x.drawImage(master,0,0);
