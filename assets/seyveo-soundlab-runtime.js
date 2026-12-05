@@ -8539,7 +8539,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   };
   if(facts.parentElement!==graphShell)graphShell.append(facts);
   applySurface(panel,{'background':'transparent','outline':'none','box-shadow':'none','border-color':'transparent'});
-  applySurface(graphShell,{'background':'linear-gradient(155deg,#fff 0%,rgba(245,246,247,.94) 45%,rgba(231,233,235,.85) 100%)','border-radius':'20px','outline':'1px solid rgba(145,150,156,.34)','outline-offset':'-1px','box-shadow':'inset 0 1px 2px rgba(255,255,255,.95),inset 0 -1px 2px rgba(125,131,140,.08),0 3px 8px rgba(35,42,52,.10),0 6px 12px rgba(35,42,52,.06)'});
+  applySurface(graphShell,{'background':'var(--sv-cold-white-face,#f7f8fa)','border-radius':'20px','outline':'1px solid var(--sv-cold-white-edge,rgba(134,146,156,.22))','outline-offset':'-1px','box-shadow':'var(--sv-cold-white-menu-shadow,0 10px 28px rgba(28,38,48,.10),0 2px 6px rgba(28,38,48,.045),inset 0 1px 0 rgba(255,255,255,.82))'});
   applySurface(plot,{'background':'transparent','box-shadow':'none','border-color':'transparent'});
   applySurface(facts,{'background':'transparent','box-shadow':'none','border-color':'transparent','flex-shrink':'0','margin-top':'auto'});
   applySurface(stereoMeter,{'background':'transparent','box-shadow':'none','border-color':'transparent'});
