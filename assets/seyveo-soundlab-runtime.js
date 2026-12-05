@@ -3508,7 +3508,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  const labPlayerIcon=path=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>';
  const labPlayerButton=(label,path)=>{const el=document.createElement('button');el.type='button';el.className='sv-lab-player-icon';el.setAttribute('aria-label',label);el.title=label;el.innerHTML=labPlayerIcon(path);return el};
  const shuffleButton=labPlayerButton('Перемешать','<path d="M3 6h2.5c5.5 0 7.5 12 13 12H21m-4-4 4 4-4 4M3 18h2.5c5.5 0 7.5-12 13-12H21m-4-4 4 4-4 4"/>');
- const previousButton=labPlayerButton('Предыдущая композиция','<path d="M5 5v14M19 5 8 12l11 7z"/>');
+ const previousButton=labPlayerButton('Предыдущая композиция','<path d="M5 5v14M19 5l-11 7 11 7z"/>');
  const nextButton=labPlayerButton('Следующая композиция','<path d="M19 5v14M5 5l11 7-11 7z"/>');
  const repeatButton=labPlayerButton('Повтор очереди','<path d="M4 10V8a3 3 0 0 1 3-3h13m-4-4 4 4-4 4M20 14v2a3 3 0 0 1-3 3H4m4-4-4 4 4 4"/><path class="sv-lab-repeat-one" d="m10.5 10 1.5-1.5v7"/>');
  const queueButton=labPlayerButton('Очередь','<path d="M8 5h13M8 12h13M8 19h13M3 5h.01M3 12h.01M3 19h.01"/>');
@@ -13695,6 +13695,18 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-full-console][data-sv-lab-layout]) .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player>.sv-lab-transport>.sv-lab-player-progress #time{position:absolute!important;right:0!important;bottom:18px!important;left:auto!important;top:auto!important;margin:0!important;z-index:26!important;}
  }
  `;labRoot.append(playerTimeFinish);
+
+ // Separate the floating queue from the white workspace without changing transport geometry.
+ const queueSurfaceFinish=document.createElement('style');queueSurfaceFinish.textContent=`
+ @layer svApprovedGlass {
+ :host([data-sv-lab-layout]) .sv-lab-floating-queue{
+  background:#f7f8fa!important;background-image:none!important;
+  border:1px solid rgba(134,146,156,.22)!important;
+  box-shadow:0 10px 28px rgba(28,38,48,.10),0 2px 6px rgba(28,38,48,.045),inset 0 1px 0 rgba(255,255,255,.82)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+ }
+ `;labRoot.append(queueSurfaceFinish);
 
  function activate(){syncLabSharedVolume();if(!studioOpenedOnce){studioProfileReady=true;studioProfileRestoring=true;try{setEnvironmentWorkspace(studioProfileMemory.last,false)}finally{studioProfileRestoring=false}restoreStudioProfile(workspaceEnvironment);studioOpenedOnce=true}try{if(!mainBridge()?.requestStudio?.())return false;createEngine();return true}catch{return false}}
  function open(){ambientLast=0;ambientPaint=-Infinity;labClearanceKey='';consoleFitKey='';labAdaptiveUi.open=false;syncLabSharedVolume();labPaintMix();garageArrivalPending=!garageVisualRebuild;garageArrivalReturnLive=false;roomPanel.classList.remove('sv-lab-module-open');roomPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','false');refreshLabLibrary();eqDirty=true;visibleLast=-Infinity;visualLast=0;studioTickDeadline=0;studioPerfLast=0;studioPerfGap=16.7;studioPerfCost=0;studioPerfPlaying=null;studioPerfMode='';studioPerfVisibility='';studioEqPaint=null;studioIdleUntil=0;visualBudget=33;studioSetAttr(labRoot.host,'data-sv-visual-budget','33');syncLabHeaderClearance();queueLabClearance();if(!frame&&!document.hidden)frame=requestAnimationFrame(tick);activate();if(workspaceEnvironment==='car'){ngModeSet('3d');ngRefresh()}syncStudioRoute();selectLabPage('pro',false);monitorColumn.scrollTop=0;labScrollSurface().scrollTop=0;showGarageToolbar();queueConsoleFit()}
