@@ -556,7 +556,7 @@ const svMeterColors=Object.freeze([[0,'#103a37'],[.38,'#195a56'],[.72,'#216d68']
 function svMeterRhythm(scale){
  return {pitch:Math.max(4,Math.round(4.5*scale)),segment:Math.max(1,Math.round(2.7*scale))};
 }
-function svHorizontalGlassMaster(length,thickness,pitch,segment){
+function svHorizontalGlassMaster(length,thickness,pitch,segment,highlight=.10){
  const c=document.createElement('canvas');c.width=length;c.height=thickness;
  const x=c.getContext('2d');x.beginPath();
  for(let p=0;p<length;p+=pitch)x.rect(p,0,Math.min(segment,length-p),thickness);
@@ -565,7 +565,7 @@ function svHorizontalGlassMaster(length,thickness,pitch,segment){
  for(const [p,color] of svMeterColors)material.addColorStop(p,color);
  x.fillStyle=material;x.fillRect(0,0,length,thickness);
  const finish=x.createLinearGradient(0,0,0,thickness);
- finish.addColorStop(0,'rgba(231,239,237,.10)');finish.addColorStop(.4,'rgba(231,239,237,0)');finish.addColorStop(1,'rgba(8,28,26,.09)');
+ finish.addColorStop(0,'rgba(231,239,237,'+highlight+')');finish.addColorStop(.4,'rgba(231,239,237,0)');finish.addColorStop(1,'rgba(8,28,26,.09)');
  x.fillStyle=finish;x.fillRect(0,0,length,thickness);
  return c;
 }
@@ -577,14 +577,14 @@ function svHorizontalMeterFace(width,height,scale){
  return svHorizontalMeterCache;
 }
 function svMeterStripGeometry(g,bw,height){
- const scale=Math.max(1,g.getTransform().a),{pitch,segment}=svMeterRhythm(scale);
- const w=Math.max(1,Math.round(Math.min(9.9,bw*.70)*scale)),h=Math.max(1,Math.round(height*scale));
+ const scale=Math.max(1,g.getTransform().a),pitch=Math.max(4,Math.round(4*scale)),segment=Math.max(1,Math.round(pitch*.75));
+ const w=Math.max(1,Math.round(Math.min(11,bw*.77)*scale)),h=Math.max(1,Math.round(height*scale));
  return {scale,pitch,segment,w,h};
 }
 function svMeterStrip(geo){
  const {w,h,pitch,segment}=geo,key=[w,h,pitch,segment].join(':');
  if(svMeterStripCache?.key===key)return svMeterStripCache.canvas;
- const master=svHorizontalGlassMaster(h,w,pitch,segment);
+ const master=svHorizontalGlassMaster(h,w,pitch,segment,.24);
  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
  const x=canvas.getContext('2d');x.imageSmoothingEnabled=false;
  x.translate(0,h);x.rotate(-Math.PI/2);x.drawImage(master,0,0);
@@ -597,7 +597,7 @@ function svPaintMeterSpectrum(g,bars,bottom,bw,height){
  g.save();g.globalAlpha=1;g.globalCompositeOperation='source-over';g.shadowBlur=0;g.shadowColor='transparent';g.filter='none';g.imageSmoothingEnabled=false;
  for(const [x,bh] of bars){
   const measured=Math.max(0,Math.min(h,Math.floor(bh*scale)));
-  const lit=Math.min(h,Math.floor(measured/pitch)*pitch+Math.min(segment,measured%pitch));
+  const lit=Math.min(h,Math.floor(measured/pitch)*pitch+(measured%pitch>=segment?segment:0));
   if(lit<=0)continue;
   const left=Math.round(x*scale-w/2);
   g.drawImage(strip,0,h-lit,w,lit,left/scale,(base-lit)/scale,w/scale,lit/scale);
