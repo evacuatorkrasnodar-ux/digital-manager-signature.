@@ -564,7 +564,8 @@ function paintSignatureSpectrum(x,w,h,data){
  const n=Math.max(24,Math.min(128,Math.floor(span/4.5))),bw=span/n,barW=Math.max(1,bw-1.45);
  let s=signatureSpectrumState;if(!s||s.n!==n||s.fMax!==fMax||now-s.t>1000){s=signatureSpectrumState={n,fMax,t:now,peaks:new Float32Array(n).fill(-100),until:new Float64Array(n)}}
  const dt=Math.max(0,Math.min(.25,(now-s.t)/1000));s.t=now;
- const grad=x.createLinearGradient(left,0,right,0);grad.addColorStop(0,'#8798a1');grad.addColorStop(.42,'#bac8cf');grad.addColorStop(.72,'#d7e1e5');grad.addColorStop(1,'#a5b6bf');
+ const grad=x.createLinearGradient(0,bottom,0,top);grad.addColorStop(0,'#103a37');grad.addColorStop(.38,'#195a56');grad.addColorStop(.72,'#216d68');grad.addColorStop(.90,'#216d68');grad.addColorStop(1,'#739b96');
+ const nearPeakColor=v=>v>=-6?'#d9a441':'#e7efed',atCeiling=!!signal&&Math.max(data.lp||0,data.rp||0)>=1;
  const binHz=signal&&ac&&analyser?ac.sampleRate/analyser.fftSize:1;
  x.save();x.beginPath();x.rect(left,top,span,height);x.clip();
  for(let i=0;i<n;i++){
@@ -573,10 +574,10 @@ function paintSignatureSpectrum(x,w,h,data){
   if(k1<k0)v=spectral(signal,Math.sqrt(lo*hi));v=clamp(Number.isFinite(v)?v:-100,-100,0);
   if(v>=s.peaks[i]){s.peaks[i]=v;s.until[i]=now+650}else if(now>s.until[i])s.peaks[i]=Math.max(v,s.peaks[i]-24*dt);
   const xx=left+i*bw+(bw-barW)/2,yy=y(v),bh=bottom-yy;
-  if(bh>.5){x.globalAlpha=.83;x.fillStyle=grad;x.fillRect(xx,yy,barW,bh);x.globalAlpha=.95;x.fillStyle='#d5f7fc';x.fillRect(xx,yy,barW,Math.min(1,bh))}
-  x.globalAlpha=.93;x.fillStyle='#edf5f7';x.fillRect(xx,clamp(y(s.peaks[i])-.7,top,bottom-1.4),barW,1.4);
+  if(bh>.5){x.globalAlpha=1;x.fillStyle=grad;x.fillRect(xx,yy,barW,bh);x.globalAlpha=.95;x.fillStyle=nearPeakColor(v);x.fillRect(xx,yy,barW,Math.min(1,bh))}
+  x.globalAlpha=.93;x.fillStyle=nearPeakColor(s.peaks[i]);x.fillRect(xx,clamp(y(s.peaks[i])-.7,top,bottom-1.4),barW,1.4);
  }
- x.restore();x.restore();
+ x.restore();if(atCeiling){x.globalAlpha=1;x.fillStyle='#c94b3c';x.textAlign='right';x.font='600 10px system-ui';x.fillText('0 dBFS',right,7)}x.restore();
 }
 // Signature oscilloscope · separate real channel traces on one shared scale.
 let signatureWaveRange=1,signatureWaveQuietSince=0;
@@ -8345,7 +8346,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  if(key===peqOpticalKey)return peqOpticalField;
  peqOpticalField.width=ww;peqOpticalField.height=hh;
  const c=peqOpticalField.getContext('2d');const hue=c.createLinearGradient(0,0,0,hh);
- hue.addColorStop(0,'#00636d');hue.addColorStop(.18,'#008b99');hue.addColorStop(.55,'#00c7d2');hue.addColorStop(1,'#00f4f6');
+ hue.addColorStop(0,'#216d68');hue.addColorStop(.18,'#216d68');hue.addColorStop(.55,'#195a56');hue.addColorStop(1,'#103a37');
  c.fillStyle=hue;c.fillRect(0,0,ww,hh);
  const fade=c.createLinearGradient(0,0,0,hh);fade.addColorStop(0,'rgba(255,255,255,1)');fade.addColorStop(.38,'rgba(255,255,255,.97)');fade.addColorStop(.78,'rgba(255,255,255,.89)');fade.addColorStop(1,'rgba(255,255,255,.78)');
  c.globalCompositeOperation='destination-in';c.fillStyle=fade;c.fillRect(0,0,ww,hh);c.globalCompositeOperation='source-over';peqOpticalKey=key;return peqOpticalField;
@@ -8425,20 +8426,20 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  // V175: restrained studio turquoise derived from the approved slider track,
  // with its cross-section rotated for vertical FFT light guides.
  x.save();
- const light=x.createLinearGradient(g.l,0,g.r,0);
- light.addColorStop(0,'#286970');light.addColorStop(.18,'#34868c');light.addColorStop(.55,'#4fa6ab');light.addColorStop(1,'#72bfc0');
+ const light=x.createLinearGradient(0,g.b,0,g.t);
+ light.addColorStop(0,'#103a37');light.addColorStop(.38,'#195a56');light.addColorStop(.72,'#216d68');light.addColorStop(1,'#216d68');
  // Restrained optical edge, batched without per-bar shadow filters.
- x.fillStyle='rgba(40,105,112,.10)';x.beginPath();
+ x.fillStyle='rgba(33,109,104,.10)';x.beginPath();
  for(const [xx,bh] of bars){const width=bw*.98;x.rect(xx-width/2,g.b-bh,width,bh)}x.fill();
  x.fillStyle=light;x.beginPath();
  for(const [xx,bh] of bars){const width=bw*.74;x.rect(xx-width/2,g.b-bh,width,bh)}x.fill();
- x.fillStyle='rgba(24,52,59,.43)';x.beginPath();
+ x.fillStyle='rgba(16,58,55,.43)';x.beginPath();
  for(const [xx,bh] of bars){x.rect(xx-bw*.37,g.b-bh,bw*.17,bh)}x.fill();
- x.fillStyle='rgba(33,69,75,.22)';x.beginPath();
+ x.fillStyle='rgba(19,71,67,.22)';x.beginPath();
  for(const [xx,bh] of bars){x.rect(xx-bw*.20,g.b-bh,bw*.13,bh)}x.fill();
- x.fillStyle='rgba(126,205,204,.24)';x.beginPath();
+ x.fillStyle='rgba(33,109,104,.24)';x.beginPath();
  for(const [xx,bh] of bars){x.rect(xx+bw*.12,g.b-bh,bw*.15,bh)}x.fill();
- x.fillStyle='rgba(197,235,233,.65)';x.beginPath();
+ x.fillStyle='rgba(205,222,219,.48)';x.beginPath();
  for(const [xx,bh] of bars){x.rect(xx+bw*.27,g.b-bh,bw*.10,bh)}x.fill();
  x.restore();
  }
