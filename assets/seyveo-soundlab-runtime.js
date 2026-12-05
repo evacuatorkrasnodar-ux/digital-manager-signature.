@@ -13081,6 +13081,24 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-spatial #spatialValue{font-variant-numeric:tabular-nums;font-weight:600!important;color:#253943!important}
  }
 
+
+ /* Align the compact spatial row and collection heading on a shared axis. */
+ @layer svApprovedGlass {
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column-control>#svLabSettings-spatial:not([hidden]),:host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column-control>#svLabSettings-profiles:not([hidden]){flex:0 0 auto!important;min-height:0!important;margin:0!important;padding:0 8px!important;box-sizing:border-box!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column-control>#svLabSettings-profiles>.eyebrow{display:none!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column-control>#svLabSettings-spatial>.sv-lab-module-toggle{display:grid!important;grid-template-columns:24px minmax(0,1fr) 44px!important;gap:8px!important;align-items:center!important;padding:4px 0!important;min-height:54px!important;height:auto!important;margin:0!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column-control>#svLabSettings-spatial>.sv-lab-module-toggle[aria-expanded=false]+.sv-lab-module-body{display:none!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column-control>#svLabSettings-spatial>.sv-lab-module-toggle>.sv-lab-module-icon{width:24px!important;height:24px!important;min-width:0!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column-control>#svLabSettings-spatial>.sv-lab-module-toggle>.sv-lab-module-icon>svg{width:18px!important;height:18px!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column-control>#svLabSettings-spatial>.sv-lab-module-toggle>.sv-lab-module-copy{gap:3px!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column-control>#svLabSettings-spatial>.sv-lab-module-toggle>.sv-lab-module-copy>strong,:host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column-control>#svLabSettings-profiles>.sv-profile-header>.section-title{font-size:17px!important;font-weight:600!important;letter-spacing:-.02em!important;line-height:1.2!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column-control>#svLabSettings-spatial>.sv-lab-module-toggle>.sv-lab-module-chevron{width:18px!important;height:18px!important;justify-self:center!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column-control>#svLabSettings-profiles>.sv-profile-header{margin:0!important;padding:0!important;min-height:44px!important;gap:8px!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column-control>#svLabSettings-profiles>.sv-profile-header>.section-title{gap:8px!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column-control>#svLabSettings-profiles>.sv-profile-header>.section-title>.sv-console-title-icon{width:24px!important;height:24px!important;flex-basis:24px!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column-control>#svLabSettings-profiles>.sv-profile-header>.section-title>.sv-console-title-icon>svg{width:18px!important;height:18px!important;}
+ }
+
  /* V198: one quiet brand signature at the end of the compact workspace. */
  @layer svApprovedGlass {
  :host([data-sv-lab-layout]) .sv-peq-note[hidden]{display:none!important}
