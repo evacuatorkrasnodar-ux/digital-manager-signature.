@@ -550,12 +550,12 @@ const svLabReduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 // Signature visual slot reserved for later integration; no renderer in clean build.
 function iMove(i,x,a,b){if(i)x.lineTo(a,b);else x.moveTo(a,b)}
 // Signature spectrum · measured FFT, logarithmic frequency and timed peak hold.
-// Vertical copy of the L/R meter material: same color stops and 3:1 LED mask.
+// Vertical copy of the L/R meter material: refined 2.7 / 4.5 px segment rhythm.
 let svMeterStripCache=null;
 function svMeterStripGeometry(g,bw,height){
  const scale=Math.max(1,g.getTransform().a);
- const pitch=Math.max(4,Math.round(4*scale)),segment=Math.max(1,Math.round(pitch*.75));
- const w=Math.max(1,Math.round(Math.min(11,bw*.77)*scale)),h=Math.max(1,Math.round(height*scale));
+ const pitch=Math.max(4,Math.round(4.5*scale)),segment=Math.max(1,Math.round(2.7*scale));
+ const w=Math.max(1,Math.round(Math.min(9.9,bw*.70)*scale)),h=Math.max(1,Math.round(height*scale));
  return {scale,pitch,segment,w,h};
 }
 function svMeterStrip(geo){
@@ -571,7 +571,7 @@ function svMeterStrip(geo){
  x.fillStyle=material;x.fillRect(0,0,w,h);
  // Rotate the existing L/R transverse material into the vertical orientation.
  const finish=x.createLinearGradient(0,0,w,0);
- finish.addColorStop(0,'rgba(231,239,237,.24)');finish.addColorStop(.4,'rgba(231,239,237,0)');finish.addColorStop(1,'rgba(8,28,26,.12)');
+ finish.addColorStop(0,'rgba(231,239,237,.10)');finish.addColorStop(.4,'rgba(231,239,237,0)');finish.addColorStop(1,'rgba(8,28,26,.09)');
  x.fillStyle=finish;x.fillRect(0,0,w,h);
  svMeterStripCache={key,canvas};return canvas;
 }
@@ -8667,7 +8667,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host .sv-peq-active .facts>.sv-peq-stereo-meter{display:grid!important;grid-column:1/-1;gap:5px}
  :host .sv-peq-stereo-meter>div{display:grid;grid-template-columns:13px minmax(0,1fr) 63px;gap:5px;align-items:center;font-size:10px;font-variant-numeric:tabular-nums}
  :host .sv-peq-stereo-meter>div>span{height:8px;overflow:hidden;border-radius:2px;background:rgba(33,109,104,.14)}
- :host .sv-peq-stereo-meter i{display:block;width:0;height:100%;background:linear-gradient(180deg,rgba(231,239,237,.24),transparent 40%,rgba(8,28,26,.12)),linear-gradient(90deg,#103a37 0%,#195a56 38%,#216d68 72%,#387e77 89.99%,#d9a441 90%,#d9a441 94.99%,#df963f 95%,#df963f 98.32%,#ce4c45 98.33%,#ce4c45 100%);mask:repeating-linear-gradient(90deg,#000 0 3px,transparent 3px 4px);transition:width 80ms linear}
+ :host .sv-peq-stereo-meter i{display:block;width:0;height:100%;background:linear-gradient(180deg,rgba(231,239,237,.10),transparent 40%,rgba(8,28,26,.09)),linear-gradient(90deg,#103a37 0%,#195a56 38%,#216d68 72%,#387e77 89.99%,#d9a441 90%,#d9a441 94.99%,#df963f 95%,#df963f 98.32%,#ce4c45 98.33%,#ce4c45 100%);mask:repeating-linear-gradient(90deg,#000 0 2.7px,transparent 2.7px 4.5px);transition:width 80ms linear}
  :host .sv-peq-stereo-meter output{text-align:right;font-size:10px;color:#e7efed;white-space:nowrap}
  @container(min-width:480px){
  :host .sv-peq-control-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'info types' 'params params';align-items:center}
@@ -8705,7 +8705,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host .sv-peq-active .sv-peq-types button[aria-pressed=true]{border-color:#89aea9!important;box-shadow:inset 0 0 10px rgba(137,174,169,.34),0 0 6px rgba(33,109,104,.15)!important}
  :host .sv-peq-active .facts>.sv-peq-stereo-meter{padding:7px 9px!important;gap:4px!important;align-content:center}
  :host .sv-peq-active .facts>.sv-peq-stereo-meter>div{padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;min-height:0!important;grid-template-columns:12px minmax(0,1fr) 61px;gap:5px}
- :host .sv-peq-active .facts>.sv-peq-stereo-meter>div>span{display:block!important;height:7px!important;min-height:0!important;padding:0!important;border-radius:2px!important;background:repeating-linear-gradient(90deg,rgba(33,109,104,.18) 0 3px,transparent 3px 4px)!important}
+ :host .sv-peq-active .facts>.sv-peq-stereo-meter>div>span{display:block!important;height:7px!important;min-height:0!important;padding:0!important;border-radius:2px!important;background:repeating-linear-gradient(90deg,rgba(33,109,104,.12) 0 2.7px,transparent 2.7px 4.5px)!important}
  :host .sv-peq-active .facts>.sv-peq-stereo-meter>div>b{font-size:10px;font-weight:650}
  :host .sv-peq-active .facts>div:not(.sv-peq-stereo-meter){border-color:rgba(137,174,169,.18)!important;background:linear-gradient(145deg,rgba(19,71,67,.62),rgba(16,58,55,.48))!important}
  @container(min-width:560px){
@@ -8830,7 +8830,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host .sv-peq-active .facts>.sv-peq-fact>span{color:#89aea9!important;text-transform:none!important}
  :host .sv-peq-active .facts>.sv-peq-fact>strong{color:#f0f7ff!important}
  :host .sv-peq-active .facts>.sv-peq-stereo-meter>div>span{height:10px!important}
- :host .sv-peq-active .facts>.sv-peq-stereo-meter i{background:linear-gradient(180deg,rgba(231,239,237,.24),transparent 40%,rgba(8,28,26,.12)),linear-gradient(90deg,#103a37 0%,#195a56 38%,#216d68 72%,#387e77 89.99%,#d9a441 90%,#d9a441 94.99%,#df963f 95%,#df963f 98.32%,#ce4c45 98.33%,#ce4c45 100%)!important}
+ :host .sv-peq-active .facts>.sv-peq-stereo-meter i{background:linear-gradient(180deg,rgba(231,239,237,.10),transparent 40%,rgba(8,28,26,.09)),linear-gradient(90deg,#103a37 0%,#195a56 38%,#216d68 72%,#387e77 89.99%,#d9a441 90%,#d9a441 94.99%,#df963f 95%,#df963f 98.32%,#ce4c45 98.33%,#ce4c45 100%)!important}
  @container(min-width:780px){
  :host([data-sv-lab-layout][data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-monitor .sv-peq-active #scope,:host .sv-peq-active #scope{height:clamp(170px,26cqw,285px)!important}
  :host .sv-peq-active .sv-peq-dial{width:clamp(64px,8cqw,102px)}
@@ -8857,7 +8857,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host .sv-peq-active .sv-peq-control-row{box-shadow:inset 0 1px 1px rgba(231,239,237,.21),inset 0 -7px 17px rgba(117,91,225,.21)}
  :host .sv-peq-active .sv-peq-dial:after{background:conic-gradient(from -135deg,#e7efed 0deg,#89aea9 var(--peq-arc,0deg),transparent var(--peq-arc,0deg) 360deg)}
  :host .sv-peq-active .sv-peq-dial i:before{box-shadow:0 0 5px #89aea9}
- :host .sv-peq-active .facts>.sv-peq-stereo-meter i{mask:repeating-linear-gradient(90deg,#000 0 3px,transparent 3px 4px);background:linear-gradient(180deg,rgba(231,239,237,.24),transparent 40%,rgba(8,28,26,.12)),linear-gradient(90deg,#103a37 0%,#195a56 38%,#216d68 72%,#387e77 89.99%,#d9a441 90%,#d9a441 94.99%,#df963f 95%,#df963f 98.32%,#ce4c45 98.33%,#ce4c45 100%)!important}
+ :host .sv-peq-active .facts>.sv-peq-stereo-meter i{mask:repeating-linear-gradient(90deg,#000 0 2.7px,transparent 2.7px 4.5px);background:linear-gradient(180deg,rgba(231,239,237,.10),transparent 40%,rgba(8,28,26,.09)),linear-gradient(90deg,#103a37 0%,#195a56 38%,#216d68 72%,#387e77 89.99%,#d9a441 90%,#d9a441 94.99%,#df963f 95%,#df963f 98.32%,#ce4c45 98.33%,#ce4c45 100%)!important}
  @container(max-width:559px){
  }
  
