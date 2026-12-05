@@ -556,33 +556,20 @@ const svMeterColors=Object.freeze([[0,'#103a37'],[.38,'#195a56'],[.72,'#216d68']
 function svMeterRhythm(scale){
  return {pitch:Math.max(4,Math.round(4.5*scale)),segment:Math.max(1,Math.round(2.7*scale))};
 }
-function svHorizontalGlassMaster(length,thickness,pitch,segment,highlight=.10,seamAlpha=0){
+function svHorizontalGlassMaster(length,thickness,pitch,segment,highlight=.10){
  const c=document.createElement('canvas');c.width=length;c.height=thickness;
  const x=c.getContext('2d');
  const material=x.createLinearGradient(0,0,length,0);
- for(const [p,color] of svMeterColors)material.addColorStop(p,seamAlpha>0&&p===0?'#184d48':seamAlpha>0&&p===.38?'#20635d':color);
- x.fillStyle=material;
- if(seamAlpha>0){
-  // FFT: continuous optical finish, with only a fine tinted joint between segments.
-  x.fillRect(0,0,length,thickness);
-  const finish=x.createLinearGradient(0,0,0,thickness);
-  finish.addColorStop(0,'rgba(94,159,144,.06)');
-  finish.addColorStop(.24,'rgba(110,178,160,'+highlight+')');
-  finish.addColorStop(.55,'rgba(94,159,144,.045)');
-  finish.addColorStop(1,'rgba(8,28,26,.07)');
-  x.fillStyle=finish;x.fillRect(0,0,length,thickness);
-  x.fillStyle='rgba(8,40,37,'+seamAlpha+')';
-  for(let p=segment;p<length;p+=pitch)x.fillRect(p,0,Math.min(pitch-segment,length-p),thickness);
- }else{
-  x.beginPath();
-  for(let p=0;p<length;p+=pitch)x.rect(p,0,Math.min(segment,length-p),thickness);
-  x.clip();x.fillRect(0,0,length,thickness);
-  const finish=x.createLinearGradient(0,0,0,thickness);
-  finish.addColorStop(0,'rgba(231,239,237,'+highlight+')');
-  finish.addColorStop(.4,'rgba(231,239,237,0)');
-  finish.addColorStop(1,'rgba(8,28,26,.09)');
-  x.fillStyle=finish;x.fillRect(0,0,length,thickness);
- }
+ for(const [p,color] of svMeterColors)material.addColorStop(p,color);
+ // Draw individual tiles only. The space between tiles remains fully transparent.
+ x.beginPath();
+ for(let p=0;p<length;p+=pitch)x.rect(p,0,Math.min(segment,length-p),thickness);
+ x.clip();x.fillStyle=material;x.fillRect(0,0,length,thickness);
+ const finish=x.createLinearGradient(0,0,0,thickness);
+ finish.addColorStop(0,'rgba(231,239,237,'+highlight+')');
+ finish.addColorStop(.4,'rgba(231,239,237,0)');
+ finish.addColorStop(1,'rgba(8,28,26,.09)');
+ x.fillStyle=finish;x.fillRect(0,0,length,thickness);
  return c;
 }
 function svHorizontalMeterFace(width,height,scale){
@@ -593,14 +580,14 @@ function svHorizontalMeterFace(width,height,scale){
  return svHorizontalMeterCache;
 }
 function svMeterStripGeometry(g,bw,height){
- const scale=Math.max(1,g.getTransform().a),pitch=Math.max(4,Math.round(4*scale)),segment=Math.max(1,pitch-Math.max(1,Math.round(scale*.55)));
+ const scale=Math.max(1,g.getTransform().a),{pitch,segment}=svMeterRhythm(scale);
  const w=Math.max(1,Math.round(Math.min(10,bw*.76)*scale)),h=Math.max(1,Math.round(height*scale));
  return {scale,pitch,segment,w,h};
 }
 function svMeterStrip(geo){
  const {w,h,pitch,segment}=geo,key=[w,h,pitch,segment].join(':');
  if(svMeterStripCache?.key===key)return svMeterStripCache.canvas;
- const master=svHorizontalGlassMaster(h,w,pitch,segment,.34,.065);
+ const master=svHorizontalGlassMaster(h,w,pitch,segment);
  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
  const x=canvas.getContext('2d');x.imageSmoothingEnabled=false;
  x.translate(0,h);x.rotate(-Math.PI/2);x.drawImage(master,0,0);
