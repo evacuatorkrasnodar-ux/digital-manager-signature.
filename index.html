@@ -10599,7 +10599,7 @@ function loadRuntime(){
  if(runtimePromise)return runtimePromise;
  runtimePromise=new Promise((resolve,reject)=>{
   const script=document.createElement('script');
-  script.src='assets/seyveo-soundlab-runtime.js?v=289-classic-spectrum';
+  script.src='assets/seyveo-soundlab-runtime.js?v=290-clean-crystal';
   script.async=true;
   const fail=()=>{script.remove();reject(new Error('Sound Lab runtime unavailable'))};
   script.onload=()=>{if(typeof window.mountSoundLab==='function')resolve();else fail()};
@@ -10721,7 +10721,7 @@ html:root body [data-seyveo-home-flight]>canvas[data-seyveo-signature]{
  animation:none!important;transition:none!important;image-rendering:auto;mix-blend-mode:normal!important;
 }
 </style>
-<script src="assets/seyveo-visual-engine.js?v=2-spectrum-only"></script><script src="assets/seyveo-signature-r162.js?v=353-stable-lab-frame"></script>
+<script src="assets/seyveo-signature-r162.js?v=353-stable-lab-frame"></script>
 <style id="svDockSelectionV335">
 @layer svDockSelection {
 /* One selected recessed face. No separate pointer-down or release state. */
