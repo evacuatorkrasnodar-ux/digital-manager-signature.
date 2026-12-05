@@ -10054,7 +10054,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const directorList=document.createElement('div');directorList.className='sv-director-corrections';
  const directorRows=Array.from({length:3},()=>{const row=document.createElement('div'),frequency=document.createElement('strong'),reason=document.createElement('small'),amount=document.createElement('output');row.className='sv-director-correction';row.append(frequency,reason,amount);row.hidden=true;directorList.append(row);return {row,frequency,reason,amount}});
  const directorMetrics=document.createElement('div');directorMetrics.className='sv-director-metrics';
- const directorValues=['Сцена','Компрессия','Ослабление','Защита'].map((label,i)=>{const cell=document.createElement('div'),name=document.createElement('small'),out=document.createElement('output'),gauge=document.createElement('span');name.textContent=label;out.textContent='—';gauge.className='sv-director-gauge';gauge.setAttribute('aria-hidden','true');gauge.innerHTML='<svg viewBox="0 0 64 36" fill="none"><path class="sv-gauge-track" d="M6 28 H58"/><path class="sv-gauge-fill" pathLength="100" stroke-dasharray="0 100" d="M6 28 H58"/><path class="sv-gauge-symbol" stroke-linejoin="round" d="'+['M16 13Q32 -5 48 13 M21 16Q32 3 43 16 M26 19Q32 12 38 19 M32 22h.01','M16 12C20 12 20 6 24 6S28 18 32 18S36 6 40 6S44 12 48 12 M20 3H44 M20 21H44','M20 3V21 M26 5V19 M32 7V17 M38 9V15 M44 11V13','M32 2L44 6V12Q44 19 32 23Q20 19 20 12V6Z M24 12H27L30 7L34 17L37 12H40'][i]+'"/></svg>';cell.title=['Ширина стереосцены: шкала 0–150%','Текущий коэффициент компрессора: шкала 1:1–20:1','Фактическое ослабление компрессора: шкала 0–24 дБ','Фактическое ослабление защиты: шкала 0–12 дБ'][i];cell.append(name,gauge,out);directorMetrics.append(cell);return {out,arc:gauge.querySelector('.sv-gauge-fill'),cell}});
+ const directorValues=['Сцена','Компрессия','Ослабление','Защита'].map((label,i)=>{const cell=document.createElement('div'),name=document.createElement('small'),out=document.createElement('output'),gauge=document.createElement('span');name.textContent=label;out.textContent='—';gauge.className='sv-director-gauge';gauge.setAttribute('aria-hidden','true');gauge.innerHTML='<svg viewBox="0 0 64 48" fill="none"><path class="sv-gauge-track" d="M6 43 H58"/><path class="sv-gauge-fill" pathLength="100" stroke-dasharray="0 100" d="M6 43 H58"/>'+['<path class="sv-gauge-symbol" d="M13 18 Q32 -4 51 18 M19 21 Q32 5 45 21 M25 24 Q32 14 39 24"/><path class="sv-gauge-symbol" style="stroke-width:3.5!important" d="M13 18h.01 M51 18h.01 M32 28h.01"/>','<path class="sv-gauge-symbol" style="stroke-width:.7!important;opacity:.5!important" d="M13 5H51 M13 30H51"/><path class="sv-gauge-symbol" style="stroke-width:1!important;opacity:.45!important" stroke-dasharray="1.5 2" d="M13 17C17 17 17 1 21 1S27 34 31 34S38 5 42 5S48 20 51 17"/><path class="sv-gauge-symbol" d="M13 17C17 17 17 9 21 9S27 26 31 26S38 9 42 9S48 20 51 17"/>','<path class="sv-gauge-symbol" style="stroke-width:.8!important;opacity:.65!important" d="M17 3Q36 3 48 14"/><path class="sv-gauge-symbol" style="stroke-width:3!important" d="M18 8V29 M25 11V26 M32 13V24 M39 15V22 M46 17V20"/>','<path class="sv-gauge-symbol" d="M32 2L45 8V17Q45 27 32 34Q19 27 19 17V8Z M23 17H28L30 11L35 23L38 17H41"/>'][i]+'</svg>';cell.title=['Ширина стереосцены: шкала 0–150%','Текущий коэффициент компрессора: шкала 1:1–20:1','Фактическое ослабление компрессора: шкала 0–24 дБ','Фактическое ослабление защиты: шкала 0–12 дБ'][i];cell.append(name,gauge,out);directorMetrics.append(cell);return {out,arc:gauge.querySelector('.sv-gauge-fill'),cell}});
  resonancePanel.classList.add('sv-director-clean','sv-lab-module-open');resonancePanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','true');resonancePanel.hidden=false;
  // Expose diagnostics through the shared runtime callback; private report nodes stay in this scope.
  directorDiagnostics=()=>['Эквалайзер: '+(directorNote.textContent||'Ожидает анализа.'),...directorRows.filter(r=>!r.row.hidden).map(r=>r.frequency.textContent+' · '+r.reason.textContent+' · '+r.amount.textContent)];
@@ -10346,7 +10346,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-studio-processing .sv-director-summary{border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;padding:0 1px!important}
  :host .sv-director-metrics>div{display:grid!important;grid-template-rows:minmax(24px,auto) auto auto;gap:2px!important;justify-items:center;align-items:center;text-align:center;padding:3px 1px!important}
  :host .sv-director-metrics small{font-size:10px!important;line-height:1.2!important}
- :host .sv-director-gauge{display:block;width:100%;max-width:70px;aspect-ratio:64/36;color:#82d7e4}
+ :host .sv-director-gauge{display:block;width:100%;max-width:96px;aspect-ratio:64/48;color:#82d7e4}
  :host .sv-director-gauge svg{width:100%;height:auto;overflow:visible}
  :host .sv-director-gauge path{stroke-linecap:round;stroke-width:4.5}
  :host .sv-director-metrics{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
@@ -10435,7 +10435,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-studio-processing .sv-processing-right{gap:5px!important;align-content:start}
  :host .sv-studio-processing .sv-director-caption{padding:0 0 5px;line-height:1.3;color:var(--muted)}
  :host .sv-studio-processing .sv-director-metrics>div{grid-template-rows:28px auto auto;gap:3px!important;min-width:0}
- :host .sv-studio-processing .sv-director-gauge{max-width:76px}
+ :host .sv-studio-processing .sv-director-gauge{max-width:96px}
  :host .sv-studio-processing .sv-director-metrics output{font-size:clamp(11px,3cqi,15px)!important}
  :host .sv-studio-processing .sv-director-report[data-active=true] .sv-director-summary>small{border:1px solid rgba(126,222,184,.25);border-radius:999px;padding:3px 6px;background:rgba(67,176,132,.12)}
  :host .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-nav-strip .tabs>button[aria-pressed=true]:not(:disabled){background:linear-gradient(180deg,rgba(49,151,179,.32),rgba(27,73,93,.25))!important;border-color:rgba(125,215,232,.55)!important;box-shadow:inset 0 1px 5px rgba(114,216,239,.13)!important;color:#e3faff!important}
@@ -10473,7 +10473,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-studio-processing>.sv-lab-source-intelligence{border:0!important;border-top:1px solid rgba(195,229,238,.13)!important;border-radius:0!important;background:transparent!important;margin:1px 0 0!important;padding:0 2px!important}
  :host .sv-studio-processing>.sv-lab-source-intelligence>summary{font-weight:450!important;color:var(--muted)!important}
  :host .sv-studio-processing .sv-director-summary>strong{font-size:clamp(12px,2.5cqi,15px)!important}
- :host .sv-studio-processing .sv-director-gauge{max-width:76px;color:#75dbe8}
+ :host .sv-studio-processing .sv-director-gauge{max-width:96px;color:#75dbe8}
  :host .sv-studio-processing .sv-director-metrics>div:nth-child(2) .sv-director-gauge{color:#a397e9}
  :host .sv-studio-processing .sv-director-metrics>div:nth-child(3) .sv-director-gauge{color:#77dbc0}
  :host .sv-studio-processing .sv-director-metrics>div:nth-child(4) .sv-director-gauge{color:#8fddbb}
@@ -10489,8 +10489,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-studio-processing .sv-lab-acoustic-auto small{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.2!important;min-height:2.4em}
  :host .sv-studio-processing .sv-director-summary>small{max-width:48%;overflow:hidden;text-overflow:ellipsis}
  :host .sv-studio-processing .sv-director-caption{min-height:16px;box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- :host .sv-studio-processing .sv-director-metrics>div{grid-template-rows:28px 42px 21px!important;gap:2px!important;align-content:center}
- :host .sv-studio-processing .sv-director-gauge{height:42px;width:100%;max-width:76px}
+ :host .sv-studio-processing .sv-director-metrics>div{grid-template-rows:28px 46px 21px!important;gap:2px!important;align-content:center}
+ :host .sv-studio-processing .sv-director-gauge{height:46px;width:100%;max-width:96px}
  :host .sv-studio-processing .sv-director-gauge svg{height:100%;width:100%}
  :host .sv-studio-processing .sv-director-metrics output{white-space:nowrap;line-height:21px!important;font-variant-numeric:tabular-nums}
  :host .sv-studio-processing .sv-monitor-info{min-height:2.5em;display:grid;place-items:center;line-height:1.25!important;margin:0!important}
@@ -10505,8 +10505,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  @media(pointer:fine) and (max-height:950px){
  :host .sv-studio-processing .sv-processing-controls{grid-auto-rows:49px}
  :host .sv-studio-processing .sv-lab-acoustic-auto{height:49px!important;min-height:49px!important;max-height:49px!important}
- :host .sv-studio-processing .sv-director-metrics>div{grid-template-rows:25px 34px 18px!important}
- :host .sv-studio-processing .sv-director-gauge{height:34px}
+ :host .sv-studio-processing .sv-director-metrics>div{grid-template-rows:25px 44px 18px!important}
+ :host .sv-studio-processing .sv-director-gauge{height:44px}
  :host .sv-studio-processing .sv-monitor-info{min-height:1.25em}
  }
  /* Desktop console: persistent sections and height-aware density. */
@@ -10537,8 +10537,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout=wide]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active :is(.sv-peq-toolbar,.sv-peq-nav-strip .tabs)>button{min-height:28px!important;height:28px!important;max-height:28px!important}
  :host([data-sv-lab-layout=wide]) .sv-studio-processing .sv-lab-acoustic-auto{height:44px!important;min-height:44px!important;max-height:44px!important}
  :host([data-sv-lab-layout=wide]) .sv-studio-processing .sv-processing-controls{grid-auto-rows:44px}
- :host([data-sv-lab-layout=wide]) .sv-studio-processing .sv-director-metrics>div{grid-template-rows:23px 30px 18px!important;gap:1px!important}
- :host([data-sv-lab-layout=wide]) .sv-studio-processing .sv-director-gauge{height:30px}
+ :host([data-sv-lab-layout=wide]) .sv-studio-processing .sv-director-metrics>div{grid-template-rows:23px 40px 18px!important;gap:1px!important}
+ :host([data-sv-lab-layout=wide]) .sv-studio-processing .sv-director-gauge{height:40px}
  :host([data-sv-lab-layout=wide]) .sv-studio-processing .sv-director-caption{padding-bottom:1px!important}
  :host([data-sv-lab-layout=wide]) .sv-studio-processing .sv-studio-monitor-strip{margin-top:2px;padding-top:4px;gap:3px}
  :host([data-sv-lab-layout=wide]) .sv-studio-processing .sv-studio-monitor-strip>button{min-height:28px!important;font-size:10px!important}
@@ -12943,7 +12943,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  /* V192: director readouts only. Unmeasured arcs remain neutral; actual DSP fill stays data-driven. */
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-director-gauge .sv-gauge-track{stroke:#899da4!important;stroke-width:3.6!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-director-gauge .sv-gauge-fill{stroke:#087f89!important;stroke-width:4.2!important}
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-director-gauge .sv-gauge-symbol{stroke:#47666e!important;stroke-width:1.55!important;opacity:.9!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-director-gauge .sv-gauge-symbol{stroke:#53656d!important;stroke-width:1.55!important;stroke-linejoin:round;opacity:1!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-director-metrics>div[data-measured=true] .sv-gauge-symbol{stroke:#087f89!important;opacity:1!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-director-metrics>div>small{color:#344650!important;-webkit-text-fill-color:currentColor!important;font-weight:500!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-director-metrics output{color:#25323d!important;-webkit-text-fill-color:currentColor!important;font-weight:600!important}
