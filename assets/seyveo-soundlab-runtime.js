@@ -554,14 +554,20 @@ const crystalPalette=Object.freeze(['#216d68','#237a70','#2b927d','#d9a441','#d7
 function svPaintCrystalSpectrum(g,bars,bottom,bw,height){
  if(!bars.length||!(height>0&&bw>0))return;
  const scale=Math.max(1,g.getTransform().a),pixel=1/scale;
- const step=Math.max(4,Math.min(7,height/24)),gap=pixel,width=Math.max(pixel,bw-pixel);
+ const step=Math.max(5,Math.min(9,height/24)),gap=pixel;
+ const snap=v=>Math.round(v*scale)/scale;
+ const base=snap(bottom);
  g.save();g.globalAlpha=1;g.globalCompositeOperation='source-over';g.shadowBlur=0;g.shadowColor='transparent';g.filter='none';
+ // A solid dark emerald silhouette provides the crystal joints, never the white page.
+ g.beginPath();
+ for(const [x,bh] of bars){const l=snap(x-bw/2),r=snap(x+bw/2),t=snap(bottom-bh);if(r>l&&base>t)g.rect(l,t,r-l,base-t)}
+ g.fillStyle='#174b47';g.fill();
  let current=-1,hasPath=false;
  for(let p=0;p<height;p+=step){
-  const maxH=Math.min(step-gap,height-p);if(maxH<.5)continue;
+  const maxH=Math.min(step-gap,height-p);if(maxH<pixel*.5)continue;
   const level=(p+maxH)/height,idx=level>.97?4:level>.88?3:level>.62?2:level>.3?1:0;
   if(idx!==current){if(hasPath){g.fillStyle=crystalPalette[current];g.fill()}g.beginPath();current=idx;hasPath=false}
-  for(const [x,bh] of bars){const sh=Math.min(maxH,bh-p);if(sh<pixel*.5)continue;const l=Math.round((x-width/2)*scale)/scale,r=Math.round((x+width/2)*scale)/scale,b=Math.round((bottom-p)*scale)/scale,t=Math.round((bottom-p-sh)*scale)/scale;if(r>l&&b>t){g.rect(l,t,r-l,b-t);hasPath=true}}
+  for(const [x,bh] of bars){const sh=Math.min(maxH,bh-p);if(sh<pixel*.5)continue;const l=snap(x-bw/2)+pixel,r=snap(x+bw/2),b=snap(bottom-p),t=snap(bottom-p-sh);if(r>l&&b>t){g.rect(l,t,r-l,b-t);hasPath=true}}
  }
  if(hasPath){g.fillStyle=crystalPalette[current];g.fill()}g.restore();
 }
@@ -8454,7 +8460,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  for(const hz of (w>=400?[20,50,100,200,500,1000,2000,5000,10000,20000]:w>=290?[20,50,100,200,500,1000,2000,5000,20000]:[20,100,500,2000,20000])){const xx=posX(hz,g);x.strokeStyle='rgba(95,95,95,.14)';x.beginPath();x.moveTo(xx,g.t);x.lineTo(xx,g.b);x.stroke();x.textAlign='center';x.fillText(hz>=1000?hz/1000+'k':String(hz),xx,h-7)}
  x.textAlign='right';for(const n of [0,-50,-100])x.fillText(String(n),w-10,clamp(g.t+(-n/100)*(g.b-g.t)+3,14,h-14));
  x.save();x.beginPath();x.rect(g.l,g.t,g.r-g.l,g.b-g.t);x.clip();
- const peakN=Math.min(240,Math.max(32,Math.floor((g.r-g.l)/2.7))),peakBW=(g.r-g.l)/peakN,peakNow=performance.now();
+ const peakN=Math.min(128,Math.max(24,Math.floor((g.r-g.l)/6.5))),peakBW=(g.r-g.l)/peakN,peakNow=performance.now();
  if(!peqPeakState||peqPeakState.n!==peakN){peqPeakState={n:peakN,t:peakNow,levels:new Float32Array(peakN).fill(-100),until:new Float64Array(peakN)}}
  const peakDt=clamp((peakNow-peqPeakState.t)/1000,0,.25);peqPeakState.t=peakNow;
  const peakInput=data?.f&&ac&&analyser?data.f:null,peakBinHz=peakInput?ac.sampleRate/analyser.fftSize:1;
