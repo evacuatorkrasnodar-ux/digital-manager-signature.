@@ -9926,7 +9926,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   line31.setAttribute('viewBox','0 0 '+(count*10)+' 100');
   return [lo,hi];
  }
- studio31Ui={sync(){
+ studio31Ui={stabilizeEqModes,sync(){
   const enabled=studio31Enabled,off=locked()||!!voiceComparison||!!tastePreview;
   if(studioPanel.hidden===enabled)studioPanel.hidden=!enabled;
    if(eqSection.dataset.studio31!==String(enabled))eqSection.dataset.studio31=String(enabled);
@@ -13195,18 +13195,18 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    consoleFitFrame=0;
    const host=labRoot.host,locked=host.hasAttribute('data-sv-full-console')&&host.dataset.svLabLayout==='wide'&&host.dataset.svLabSetting==='eq';
    if(!isOpen())return;
-   if(!locked||window.matchMedia('(horizontal-viewport-segments:2),(horizontal-viewport-segments:3)').matches){consoleFitKey='';consoleFit=1;stabilizeEqModes();return}
+   if(!locked||window.matchMedia('(horizontal-viewport-segments:2),(horizontal-viewport-segments:3)').matches){consoleFitKey='';consoleFit=1;studio31Ui?.stabilizeEqModes?.();return}
    const w=labScroll.clientWidth,h=labScroll.clientHeight;if(!w||!h)return;
    const key=studioFitIdentity(w,h,labMain.dataset.environment,'stable-eq');if(key===consoleFitKey)return;consoleFitKey=key;consoleFit=1;
    function size(){studioSetStyle(host,'--sv-console-fit',String(consoleFit));studioSetStyle(host,'--sv-console-width',Math.floor(w/consoleFit)+'px');studioSetStyle(host,'--sv-console-height',Math.floor(h/consoleFit)+'px')}
-   size();stabilizeEqModes();
+   size();studio31Ui?.stabilizeEqModes?.();
    for(let pass=0;pass<6;pass++){
     let ratio=1;
     for(const col of [assistantColumn,monitorColumn,controlColumn]){
      if(!col.hidden&&col.clientHeight>0)ratio=Math.min(ratio,col.clientHeight/Math.max(col.clientHeight,col.scrollHeight));
     }
     if(ratio>=.998)break;
-    const next=Math.max(.5,Math.floor(consoleFit*ratio*.99*1000)/1000);if(next>=consoleFit)break;consoleFit=next;size();stabilizeEqModes();
+    const next=Math.max(.5,Math.floor(consoleFit*ratio*.99*1000)/1000);if(next>=consoleFit)break;consoleFit=next;size();studio31Ui?.stabilizeEqModes?.();
    }
    for(const col of [assistantColumn,monitorColumn,controlColumn])col.scrollTop=0;labScroll.scrollTop=0;
    touchPosition();visibleLast=-Infinity;
