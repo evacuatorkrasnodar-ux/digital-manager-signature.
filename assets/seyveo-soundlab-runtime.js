@@ -13957,6 +13957,27 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   box-shadow:inset 0 0 0 .75px rgba(255,255,255,.76),0 2px 4px rgba(30,40,52,.055),0 4px 8px rgba(30,40,52,.075)!important;
  }
  }
+
+ @layer svApprovedGlass {
+ /* Static desktop console: one viewport, no independent column scroll planes.
+    Reserve transport clearance once, in the grid, not inside each column. */
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-scroll{overflow:clip!important;overscroll-behavior:none!important;scroll-padding:0!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) main.sv-lab-responsive[data-environment]{height:100%!important;max-height:100%!important;min-height:0!important;grid-template-rows:minmax(0,1fr)!important;padding-bottom:calc(var(--sv-lab-dock-clearance,54px) + 4px)!important;overflow:clip!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column:not([hidden]){height:100%!important;min-height:0!important;max-height:100%!important;padding-bottom:0!important;overflow:clip!important;overscroll-behavior:none!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq:not([hidden]){min-height:0!important;flex:1 1 0%!important;}
+ @media(max-height:900px){
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column:not([hidden]){gap:clamp(4px,.65vh,8px)!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq{--sv-eq-bank-height:clamp(138px,calc(var(--sv-lab-work-height,680px)*.28),260px);--sv-eq-band-row:clamp(24px,3.4vh,34px);gap:3px!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-signature-analysis.sv-peq-active.sv-peq-active[data-sv-meter-mode=parametric] .sv-peq-graph-shell>#scope{height:clamp(105px,calc(var(--sv-lab-work-height,680px)*.24),205px)!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-source-passport-grid{grid-auto-rows:minmax(38px,auto)!important;gap:3px!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-source-passport-cell{min-height:38px!important;padding-block:2px!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-studio-processing .sv-processing-grid{gap:5px!important;}
+ }
+ /* Phone: one natural-height vertical document; only the outer page scrolls. */
+ :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=eq]) .sv-lab-scroll{overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain!important;}
+ :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=eq]) main.sv-lab-responsive[data-environment]{display:flex!important;flex-direction:column!important;height:auto!important;min-height:100%!important;max-height:none!important;overflow:visible!important;}
+ :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column:not([hidden]){flex:0 0 auto!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;padding-bottom:0!important;}
+ }
 `;labRoot.append(queueSurfaceFinish);
 
  // Measure the real title positions after layout. Apply only to the actual section,
