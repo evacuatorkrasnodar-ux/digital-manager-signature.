@@ -13715,7 +13715,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  @layer svApprovedGlass {
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track::before{
   width:clamp(4px,.95cqw,9px)!important;
-  background:linear-gradient(90deg,rgba(132,157,167,.18) 0%,rgba(255,255,255,.98) 24%,rgba(211,225,230,.65) 43%,rgba(155,182,193,.27) 57%,rgba(248,253,254,.91) 79%,rgba(132,157,167,.16) 100%)!important;
+  background:radial-gradient(ellipse at 50% 98%,rgba(255,255,255,.98) 0%,rgba(159,205,216,.27) 34%,transparent 72%) bottom/100% 15px no-repeat,linear-gradient(90deg,rgba(132,157,167,.21) 0%,rgba(255,255,255,.98) 23%,rgba(211,225,230,.60) 42%,rgba(155,182,193,.31) 60%,rgba(248,253,254,.95) 80%,rgba(132,157,167,.20) 100%)!important;
   border:1px solid rgba(133,160,171,.23)!important;box-sizing:border-box!important;
   box-shadow:inset 0 1px 1px rgba(255,255,255,.95),inset 0 -1px 1px rgba(110,144,157,.22),0 1px 2px rgba(47,76,88,.08)!important;
  }
@@ -13725,8 +13725,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   bottom:0!important;
   height:var(--studio31-level,50%)!important;
   width:clamp(3px,.64cqw,5px)!important;
-  background:linear-gradient(90deg,rgba(49,151,165,.32),rgba(83,190,204,.68) 27%,#eaffff 48%,rgba(83,190,204,.68) 70%,rgba(49,151,165,.32))!important;
-  box-shadow:0 0 2px rgba(43,153,171,.23),inset 0 -2px 2px rgba(115,219,229,.48)!important;
+  background:radial-gradient(ellipse at 50% 78%,#fff 0%,rgba(232,255,255,.94) 18%,rgba(105,208,221,.70) 38%,transparent 74%) bottom/100% 12px no-repeat,linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.35) 45%,transparent 80%),linear-gradient(90deg,rgba(38,134,157,.36),rgba(66,178,199,.70) 23%,#f0ffff 49%,rgba(66,178,199,.70) 76%,rgba(38,134,157,.36))!important;
+  box-shadow:0 0 2px rgba(43,153,171,.20),inset 0 -1px 1px rgba(91,179,198,.38)!important;
  }
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track i{
   background:var(--sv-metal-runner-face)!important;
@@ -13745,7 +13745,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-scale>span:nth-child(3){color:#25323d!important;font-weight:650!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-bank::before{background:linear-gradient(to bottom,transparent 49.8%,rgba(87,120,129,.19) 49.8%,rgba(87,120,129,.19) 50.2%,transparent 50.2%)!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-line{opacity:.9!important;}
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-line polyline{stroke:#70b9c3!important;stroke-width:1.2!important;stroke-linecap:round!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-line polyline{stroke:#67acb7!important;stroke-width:1.35!important;stroke-linecap:round!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-live=true] .sv-studio31-track::after{transition:height .22s linear;}
  @media(prefers-reduced-motion:reduce){:host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track::after{transition:none!important;}}
  }
