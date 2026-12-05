@@ -669,12 +669,16 @@ function mount(root){
  root.append(style);
  // V201: Studio uses the same light material as Sound Lab, including every project module.
  const studioGlass=document.createElement('style');studioGlass.textContent=`
+ /* Shared Sound Lab accent palette: ordinary graphics, active accents and pearl detail.
+    Only decorative accents; signal levels, warning colors and glass geometry stay intact. */
+ :host{--sv-lab-brand:#216d68;--sv-lab-brand-active:#173f3c;--sv-lab-pearl:#a3c5be;--sv-lab-brand-soft:#e4efed}
+
  :host .sv-garage-catalog-sheet:is(.sv-studio-open,.sv-atlas-open){--studio-ink:#25343e;--studio-muted:#52646f;--studio-line:#dce4e8;color:var(--studio-ink)!important;color-scheme:light;scrollbar-width:none;overscroll-behavior:contain}
  :host .sv-garage-catalog-sheet:is(.sv-studio-open,.sv-atlas-open)::-webkit-scrollbar{display:none}
  :host .sv-garage-catalog-sheet :is(.sv-studio,.sv-atlas){color:var(--studio-ink,#25343e)!important;font-family:inherit;font-size:13px;font-weight:400}
  :host .sv-garage-catalog-sheet :is(.sv-studio,.sv-atlas) :is(h2,h3,strong,output){color:var(--studio-ink,#25343e)!important;-webkit-text-fill-color:currentColor!important}
  :host .sv-garage-catalog-sheet :is(.sv-studio,.sv-atlas) :is(p,small,label,li,summary){color:var(--studio-muted,#52646f)!important;-webkit-text-fill-color:currentColor!important}
- :host .sv-garage-catalog-sheet :is(.sv-studio,.sv-atlas) :is(a){color:#247781!important}
+ :host .sv-garage-catalog-sheet :is(.sv-studio,.sv-atlas) :is(a){color:var(--sv-lab-brand)!important}
  :host .sv-garage-catalog-sheet :is(.sv-studio,.sv-atlas) :is(input:not([type=checkbox]):not([type=radio]),select,textarea,.sv-studio-car-trigger){color:#25343e!important;-webkit-text-fill-color:currentColor!important;background:#f5f7f8!important;border:1px solid var(--studio-line)!important;border-radius:20px!important;box-shadow:inset 0 1px 1px rgba(255,255,255,.9)!important;min-height:44px!important;padding:9px 13px!important;font:inherit;box-sizing:border-box}
  :host .sv-garage-catalog-sheet :is(.sv-studio,.sv-atlas) option{background:#ffffff!important;color:#25343e!important}
  :host .sv-garage-catalog-sheet .sv-atlas :is(input,textarea)::placeholder{color:#627681!important;opacity:1}
@@ -682,13 +686,13 @@ function mount(root){
  :host .sv-garage-catalog-sheet .sv-studio-item{border-bottom:1px solid var(--studio-line)!important;min-height:58px!important;padding:9px 5px!important;color:var(--studio-ink)!important}
  :host .sv-garage-catalog-sheet .sv-studio-item strong{font-size:14px!important;font-weight:600!important}
  :host .sv-garage-catalog-sheet .sv-studio-item small{font-size:12px!important;color:var(--studio-muted)!important}
- :host .sv-garage-catalog-sheet :is(.sv-studio-item,.sv-atlas-head,.sv-studio-head) svg{color:#287d84!important}
+ :host .sv-garage-catalog-sheet :is(.sv-studio-item,.sv-atlas-head,.sv-studio-head) svg{color:var(--sv-lab-brand)!important}
  :host .sv-garage-catalog-sheet :is(.sv-studio-head,.sv-atlas-head) button{width:44px!important;height:44px!important;min-width:44px!important;color:#25343e!important;border:0!important;background:transparent!important;box-shadow:none!important}
  :host .sv-garage-catalog-sheet .sv-atlas button:not([data-back]){color:#25343e!important;background:#f2f5f6!important;border:1px solid var(--studio-line)!important;border-radius:22px!important;box-shadow:none!important}
- :host .sv-garage-catalog-sheet .sv-atlas button.primary{background:#e0f0f0!important;border-color:#a9cacc!important}
+ :host .sv-garage-catalog-sheet .sv-atlas button.primary{background:var(--sv-lab-brand-soft)!important;border-color:var(--sv-lab-pearl)!important}
  :host .sv-garage-catalog-sheet :is(.sv-studio,.sv-atlas) button:disabled{opacity:.42}
  :host .sv-garage-catalog-sheet :is(.sv-studio,.sv-atlas) button:not(:disabled):active{transform:scale(.97)!important}
- :host .sv-garage-catalog-sheet :is(.sv-studio,.sv-atlas) :focus-visible{outline:2px solid #287d84!important;outline-offset:2px}
+ :host .sv-garage-catalog-sheet :is(.sv-studio,.sv-atlas) :focus-visible{outline:2px solid var(--sv-lab-brand)!important;outline-offset:2px}
  :host .sv-garage-catalog-sheet .sv-atlas .sv-studio-save{background:#ffffff!important;border-color:var(--studio-line)!important}
  :host .sv-garage-catalog-sheet .sv-atlas :is(pre,.sv-pro-ad){background:#f2f5f6!important;color:var(--studio-muted)!important}
  :host .sv-garage-catalog-sheet .sv-studio-car-trigger{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;text-align:left;min-width:0}
@@ -697,7 +701,7 @@ function mount(root){
  :host .sv-garage-catalog-sheet .sv-studio-car-menu{display:grid;gap:3px;padding:5px;margin:6px 0 0;background:#f5f7f8;border:1px solid var(--studio-line);border-radius:20px;max-height:210px;overflow:auto;scrollbar-width:none}
  :host .sv-studio-car-menu[hidden],:host .sv-studio select[data-studio-car][hidden]{display:none!important}
  :host .sv-garage-catalog-sheet .sv-studio-car-menu button{display:flex;align-items:center;text-align:left;padding:8px 12px!important;border:0!important;border-radius:15px!important;color:#25343e!important;background:transparent!important;min-height:44px!important;box-shadow:none!important}
- :host .sv-garage-catalog-sheet .sv-studio-car-menu button[aria-selected=true]{background:#e0eeee!important;color:#155e65!important}
+ :host .sv-garage-catalog-sheet .sv-studio-car-menu button[aria-selected=true]{background:var(--sv-lab-brand-soft)!important;color:var(--sv-lab-brand-active)!important}
  
  :host .sv-garage-catalog-sheet:is(.sv-studio-open,.sv-atlas-open){background:#fff!important}
  :host .sv-garage-catalog-sheet :is(.sv-studio,.sv-atlas) .sv-atlas-brand span{color:var(--studio-muted)!important}
@@ -707,6 +711,15 @@ function mount(root){
  :host .sv-garage-catalog-sheet .sv-studio .sv-atlas-brand{padding:10px 0 12px}
  :host .sv-garage-catalog-sheet .sv-studio-item:not(:disabled):hover{background:#f5f8f8!important}
  :host .sv-garage-catalog-sheet .sv-studio-car-trigger{margin-top:5px}
+ 
+ :host .sv-garage-catalog-sheet .sv-studio-car-trigger svg{color:var(--sv-lab-brand)!important}
+ :host .sv-garage-catalog-sheet .sv-atlas :is(input[type=checkbox],input[type=radio],progress){accent-color:var(--sv-lab-brand)!important}
+ :host .sv-garage-catalog-sheet .sv-atlas-passport{color:var(--sv-lab-brand)!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column :is(.sv-collection-card>svg,.sv-console-title-icon,.sv-processing-icon,.sv-collection-car-icon){color:var(--sv-lab-brand)!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing :is(.sv-processing-icon,.sv-director-gauge),:host .sv-studio-monitor-strip>button>svg{color:var(--sv-lab-brand)!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-director-gauge .sv-gauge-symbol{stroke:var(--sv-lab-brand)!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-director-metrics>div[data-measured=true] .sv-gauge-symbol{stroke:var(--sv-lab-brand-active)!important}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-director-gauge .sv-gauge-fill{stroke:var(--sv-lab-brand)!important}
  `;root.append(studioGlass);
  const panel=document.createElement('section');panel.className='sv-atlas';panel.hidden=true;sheet.append(panel);
  let active=null,dirty=false,previousFocus=null,lookupController=null,hubFrom=null,projectId='';
