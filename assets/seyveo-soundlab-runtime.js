@@ -13867,7 +13867,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor>.sv-signature-analysis.sv-peq-active.sv-peq-active{padding-top:0!important;}
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor>.sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header{padding:0!important;margin-top:0!important;grid-template-rows:28px auto!important;row-gap:4px!important;align-items:center!important;}
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor>.sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-lab-help-trigger{height:28px!important;min-height:28px!important;}
- :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor>.sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>:is(.section-title,.sv-lab-help-trigger){translate:0 -10px!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor>.sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>:is(.section-title,.sv-lab-help-trigger){translate:none!important;}
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor>.sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ab{box-sizing:border-box!important;min-height:44px!important;height:44px!important;max-height:44px!important;align-self:center!important;padding:2px!important;}
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor>.sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ab :is(.sv-peq-ab-a,.sv-peq-ab-b){height:38px!important;min-height:38px!important;max-height:38px!important;align-self:center!important;}
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor>.sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-bypass{height:42px!important;min-height:42px!important;max-height:42px!important;}
@@ -13879,7 +13879,44 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-assistant>#svLabSettings-spatial.sv-desktop-spatial:not([hidden]) :is(.sv-spatial-segments,.row.between:has(>label[for=spatialWidth]),#spatialWidth,#spatialState,#spatialCompat){flex-shrink:0!important;}
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control .sv-studio-monitor-strip:not([hidden]){box-shadow:inset 0 0 0 .75px rgba(255,255,255,.76),0 2px 4px rgba(30,40,52,.055),0 4px 8px rgba(30,40,52,.075)!important;margin:3px 3px 4px!important;background-clip:padding-box!important;}
  }
+
+ @layer svApprovedGlass {
+ /* Align the actual monitor header, not just its painted title. */
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor>.sv-signature-analysis.sv-peq-active.sv-peq-active:not([hidden]){order:-100!important;justify-content:flex-start!important;align-content:start!important;padding-top:0!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor>.sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header{margin-top:var(--sv-analysis-header-align,0px)!important;align-content:start!important;flex:0 0 auto!important;grid-template-rows:28px auto!important;}
+ }
 `;labRoot.append(queueSurfaceFinish);
+ // Align the actual title positions after layout, including browser/PWA resize.
+ let analysisHeaderFrame=0,analysisHeaderOffset=0;
+ const scheduleAnalysisHeaderAlignment=()=>{
+  if(analysisHeaderFrame)return;
+  analysisHeaderFrame=requestAnimationFrame(()=>{
+   analysisHeaderFrame=0;
+   const host=labRoot.host,head=analyserPanel.querySelector('.sv-peq-console-head');
+   if(!head)return;
+   if(!host.hasAttribute('data-sv-full-console')||host.dataset.svLabLayout!=='wide'||host.dataset.svLabSetting!=='eq'){
+    analysisHeaderOffset=0;head.style.removeProperty('--sv-analysis-header-align');return;
+   }
+   if(!host.getClientRects().length||analyserPanel.hidden||eqSection.hidden||monitorColumn.scrollTop>1)return;
+   const a=head.querySelector('[data-sv-title-owner="monitor"]'),b=eqSection.querySelector('[data-sv-title-owner="eq"]');
+   if(!a?.getClientRects().length||!b?.getClientRects().length)return;
+   const ar=a.getBoundingClientRect(),br=b.getBoundingClientRect();
+   const delta=(br.top+br.height/2)-(ar.top+ar.height/2);
+   if(Math.abs(delta)<.75)return;
+   const next=Math.max(-96,Math.min(96,Math.round((analysisHeaderOffset+delta)*2)/2));
+   if(next===analysisHeaderOffset)return;
+   analysisHeaderOffset=next;head.style.setProperty('--sv-analysis-header-align',next+'px');
+  });
+ };
+ if(typeof ResizeObserver==='function'){
+  const analysisHeaderObserver=new ResizeObserver(scheduleAnalysisHeaderAlignment);
+  [labRoot.host,analyserPanel,eqHead].forEach(node=>analysisHeaderObserver.observe(node));
+ }
+ const analysisLayoutObserver=new MutationObserver(scheduleAnalysisHeaderAlignment);
+ analysisLayoutObserver.observe(labRoot.host,{attributes:true,attributeFilter:['data-sv-full-console','data-sv-lab-layout','data-sv-lab-setting']});
+ analysisLayoutObserver.observe(analyserPanel,{attributes:true,attributeFilter:['hidden']});
+ window.addEventListener('resize',scheduleAnalysisHeaderAlignment,{passive:true});
+
 
  // Studio 31: reference glass light guides adapted to the white workspace.
  const studioFaderFinish=document.createElement('style');studioFaderFinish.textContent=`
@@ -13929,7 +13966,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  `;labRoot.append(studioFaderFinish);
 
  function activate(){syncLabSharedVolume();if(!studioOpenedOnce){studioProfileReady=true;studioProfileRestoring=true;try{setEnvironmentWorkspace(studioProfileMemory.last,false)}finally{studioProfileRestoring=false}restoreStudioProfile(workspaceEnvironment);studioOpenedOnce=true}try{if(!mainBridge()?.requestStudio?.())return false;createEngine();return true}catch{return false}}
- function open(){ambientLast=0;ambientPaint=-Infinity;labClearanceKey='';consoleFitKey='';labAdaptiveUi.open=false;syncLabSharedVolume();labPaintMix();garageArrivalPending=!garageVisualRebuild;garageArrivalReturnLive=false;roomPanel.classList.remove('sv-lab-module-open');roomPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','false');refreshLabLibrary();eqDirty=true;visibleLast=-Infinity;visualLast=0;studioTickDeadline=0;studioPerfLast=0;studioPerfGap=16.7;studioPerfCost=0;studioPerfPlaying=null;studioPerfMode='';studioPerfVisibility='';studioEqPaint=null;studioIdleUntil=0;visualBudget=33;studioSetAttr(labRoot.host,'data-sv-visual-budget','33');syncLabHeaderClearance();queueLabClearance();if(!frame&&!document.hidden)frame=requestAnimationFrame(tick);activate();if(workspaceEnvironment==='car'){ngModeSet('3d');ngRefresh()}syncStudioRoute();selectLabPage('pro',false);monitorColumn.scrollTop=0;labScrollSurface().scrollTop=0;showGarageToolbar();queueConsoleFit()}
+ function open(){ambientLast=0;ambientPaint=-Infinity;labClearanceKey='';consoleFitKey='';labAdaptiveUi.open=false;syncLabSharedVolume();labPaintMix();garageArrivalPending=!garageVisualRebuild;garageArrivalReturnLive=false;roomPanel.classList.remove('sv-lab-module-open');roomPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','false');refreshLabLibrary();eqDirty=true;visibleLast=-Infinity;visualLast=0;studioTickDeadline=0;studioPerfLast=0;studioPerfGap=16.7;studioPerfCost=0;studioPerfPlaying=null;studioPerfMode='';studioPerfVisibility='';studioEqPaint=null;studioIdleUntil=0;visualBudget=33;studioSetAttr(labRoot.host,'data-sv-visual-budget','33');syncLabHeaderClearance();queueLabClearance();if(!frame&&!document.hidden)frame=requestAnimationFrame(tick);activate();if(workspaceEnvironment==='car'){ngModeSet('3d');ngRefresh()}syncStudioRoute();selectLabPage('pro',false);monitorColumn.scrollTop=0;labScrollSurface().scrollTop=0;showGarageToolbar();queueConsoleFit();scheduleAnalysisHeaderAlignment()}
 function close(event){closeCategoryProfiles();ambientLast=0;closeGlassSelect();cancelAnimationFrame(consoleFitFrame);consoleFitFrame=0;consoleFitKey='';cancelAnimationFrame(clearanceFrame);clearanceFrame=0;labRoot.querySelector('.sv-director-summary[aria-expanded=true]:not([disabled])')?.click();resetMonitor();touchSet(false);advancedComp.enabled=false;if(ac)apply();ngDispose();newGarage.hidden=true;labAdaptiveUi.open=false;clearTimeout(studioProfileSaveTimer);clearTimeout(labFlashTimer);labTrackCopy.classList.remove('sv-lab-adaptive-show');labRoot.host.classList.remove('sv-lab-liquid-playing');garageArrivalPending=false;garageArrivalReturnLive=false;stopGarageArrival(activeCarViewer,false);clearVoiceComparison();cancelTastePreview();closeRoomSheet(false);openGarageAcousticSection('');garageAcousticMenu.hidden=true;syncAcousticButton();acousticDrag=null;if(!garageCatalogLayer.hidden)closeGarageCatalog();flushGaragePose(activeCarViewer);hideGarageHand();resetGarageToolbar();closeLabHelp();closePlayerExtra();closeAssistantSheet();visibleCanvases.clear();eqDirty=true;studioEqPaint=null;waterRows=[];studioReleaseMeterCache();for(const id of ['scope','leftMeter','rightMeter','eqPlot']){const c=$(id);if(c){c.width=1;c.height=1}}cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();if(intelligenceActive)stopLiveAuto(true);else if(liveAuto&&event?.type==='pagehide')stopLiveAuto(false);stopLiveMic();if(bypass){bypass=false;apply()}controls.forEach(c=>c.sync(true));saveStudioProfile();applyProtectedOutput();syncProtectionStatus();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){ambientLast=0;cancelAnimationFrame(frame);frame=0;studioTickDeadline=0;pauseStudioMeter()}else if(isOpen()&&!frame){ambientLast=0;studioTickDeadline=0;visibleLast=-Infinity;frame=requestAnimationFrame(tick)}});
  window.addEventListener('pagehide',close);window.addEventListener('pageshow',e=>{if(e.persisted&&isOpen())open()});return {open,close,activate};
