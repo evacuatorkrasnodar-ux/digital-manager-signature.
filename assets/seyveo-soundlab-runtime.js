@@ -6551,7 +6551,8 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   if(compactChanged)configureLabWorkspace(false);
   if(labBrand.classList.contains('sv-phone-top-brand')!==(width<760))placeLabBrand();
   const header=fullConsole?0:labDockSlot.offsetHeight+Math.max(0,labDockSlot.offsetTop);
-  const dock=bottomStack.offsetHeight;
+  // Desktop transport has a fixed layout budget; transient player contents never resize the console.
+  const dock=fullConsole?76:bottomStack.offsetHeight;
   if((!fullConsole&&!header)||!dock){labClearanceKey='';return}
   const gap=layout==='phone'?8:Math.round(Math.max(8,Math.min(16,width*.01)));
   const work=Math.max(0,height-header-dock-gap*4);
@@ -13584,8 +13585,11 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    const host=labRoot.host,locked=host.hasAttribute('data-sv-full-console')&&host.dataset.svLabLayout==='wide'&&host.dataset.svLabSetting==='eq';
    if(!isOpen())return;
    if(!locked||window.matchMedia('(horizontal-viewport-segments:2),(horizontal-viewport-segments:3)').matches){consoleFitKey='';consoleFit=1;studio31Ui?.clearEqModeSpacing?.();return}
+   // Update clearance before measuring the fixed viewport; do not key on growing content.
+   syncLabHeaderClearance();
    const w=labScroll.clientWidth,h=labScroll.clientHeight;if(!w||!h)return;
-   const key=studioFitIdentity(w,h,labMain.dataset.environment,'stable-eq');if(key===consoleFitKey)return;consoleFitKey=key;consoleFit=1;
+   const viewport=host.closest('dialog')||host;
+   const key=studioFitIdentity(viewport.clientWidth,viewport.clientHeight,labMain.dataset.environment,'stable-eq-v240');if(key===consoleFitKey)return;consoleFitKey=key;consoleFit=1;
    function size(){studioSetStyle(host,'--sv-console-fit',String(consoleFit));studioSetStyle(host,'--sv-console-width',Math.floor(w/consoleFit)+'px');studioSetStyle(host,'--sv-console-height',Math.floor(h/consoleFit)+'px')}
    size();studio31Ui?.stabilizeEqModes?.();
    for(let pass=0;pass<6;pass++){
@@ -13596,6 +13600,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
     if(ratio>=.998)break;
     const next=Math.max(.5,Math.floor(consoleFit*ratio*.99*1000)/1000);if(next>=consoleFit)break;consoleFit=next;size();studio31Ui?.stabilizeEqModes?.();
    }
+   // Leave a small internal breathing space; overflow is a fallback only for unusually short content boxes.
    for(const col of [assistantColumn,monitorColumn,controlColumn])col.scrollTop=0;labScroll.scrollTop=0;
    touchPosition();visibleLast=-Infinity;
   });
@@ -13673,7 +13678,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  content:none!important;display:none!important;background:none!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
  }
  :host([data-sv-lab-layout]) .sv-lab-scroll{background:transparent!important;background-image:none!important;mask:none!important;-webkit-mask:none!important;box-shadow:none!important;}
- :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-scroll{inset:0!important;overflow-y:auto!important;scroll-padding-bottom:var(--sv-lab-dock-clearance)!important;}
+ :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-scroll{position:absolute!important;inset:0 0 var(--sv-lab-dock-clearance,92px) 0!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;padding:0!important;overflow:hidden!important;scroll-padding:0!important;overflow-anchor:none!important;}
+ @media(horizontal-viewport-segments:2),(horizontal-viewport-segments:3){:host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-scroll{overflow-y:auto!important;}}
  }
  `;labRoot.append(floatingPlayerBackdropFinish);
  
