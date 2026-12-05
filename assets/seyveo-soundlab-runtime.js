@@ -13973,6 +13973,14 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-source-passport-cell{min-height:38px!important;padding-block:2px!important;}
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-studio-processing .sv-processing-grid{gap:5px!important;}
  }
+ /* Rebalance only the three precision knobs and four compressor knobs.
+    Shrink the actual precision instrument layout box, not just its artwork.
+    Reuse the released vertical space for the compressor. */
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control .sv-peq-precision-host.sv-peq-active .sv-peq-direct-layout .sv-peq-field>.sv-peq-dial{width:clamp(48.6px,min(10.35cqw,calc(var(--sv-lab-work-height,680px)*.108)),175.5px)!important;max-width:calc((100% - 18px)*.9)!important;margin:3px!important;}
+ @container(min-width:650px){
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control .sv-peq-precision-host.sv-peq-active .sv-peq-direct-layout .sv-peq-field>.sv-peq-dial{width:clamp(77.4px,min(14.04cqw,calc(var(--sv-lab-work-height,680px)*.153)),172.8px)!important;max-width:calc((100% - 24px)*.9)!important;margin:4px!important;}
+ }
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control .sv-pro-comp-fields>label>.sv-comp-mini-dial{width:min(100%,clamp(55px,7.15cqi,83.6px))!important;}
  /* Phone: one natural-height vertical document; only the outer page scrolls. */
  :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=eq]) .sv-lab-scroll{overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain!important;}
  :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=eq]) main.sv-lab-responsive[data-environment]{display:flex!important;flex-direction:column!important;height:auto!important;min-height:100%!important;max-height:none!important;overflow:visible!important;}
