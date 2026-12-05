@@ -9991,7 +9991,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  // Direct gain faders share the same 31 filters as the precision editor.
  const cells31=studio31Freqs.map((hz,i)=>{
   const cell=document.createElement('div'),select=document.createElement('button'),input=document.createElement('input'),out=document.createElement('output');
-  cell.className='sv-studio31-fader';select.type='button';const freq=document.createElement('span');freq.textContent=label31(hz);select.title=labelHz(hz);input.type='range';input.min='-12';input.max='12';input.step='.1';input.setAttribute('aria-label','Усиление · '+labelHz(hz));const track=document.createElement('span');track.className='sv-studio31-track';track.setAttribute('aria-hidden','true');const thumb=document.createElement('i');track.append(thumb);
+  cell.className='sv-studio31-fader';select.type='button';select.style.setProperty('--sv-band-index',String(i+1));const freq=document.createElement('span');freq.textContent=label31(hz);select.title=labelHz(hz);input.type='range';input.min='-12';input.max='12';input.step='.1';input.setAttribute('aria-label','Усиление · '+labelHz(hz));const track=document.createElement('span');track.className='sv-studio31-track';track.setAttribute('aria-hidden','true');const thumb=document.createElement('i');track.append(thumb);
   const choose=()=>{chosen31=i;group31=groupFor(i);paramUi.sync();studio31Ui.sync()};select.onclick=choose;input.onfocus=choose;
   let drag31=null;
   const setPointerGain=e=>{const r=track.getBoundingClientRect();if(r.height<=0)return;const next=clamp(Math.round((12-24*clamp((e.clientY-r.top)/r.height,0,1))*10)/10,-12,12);if(Math.abs(Number(input.value)-next)>.049){input.value=String(next);input.oninput()}};
@@ -14221,10 +14221,10 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  @layer svApprovedGlass {
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track{
   --sv-studio-rail:min(35%,12px);
-  --sv-studio-thumb:min(94%,32px);
+  --sv-studio-thumb:min(84.6%,28.8px);
   background:none!important;
  }
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=true] .sv-studio31-track{--sv-studio-rail:min(32%,15px);--sv-studio-thumb:min(92%,42px);}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=true] .sv-studio31-track{--sv-studio-rail:min(32%,15px);--sv-studio-thumb:min(82.8%,37.8px);}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track::before{
   top:0!important;bottom:0!important;height:100%!important;width:var(--sv-studio-rail)!important;
   border-radius:999px!important;z-index:0;pointer-events:none;
@@ -14252,6 +14252,15 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-plot{grid-template-columns:30px minmax(0,1fr)!important;gap:3px!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-scale{padding:0 3px 0 0!important;white-space:nowrap;font-variant-numeric:tabular-nums;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=true] .sv-studio31-grid{padding-left:33px!important;}
+ /* One column per fader; adjacent frequency labels alternate rows and share the same x axis. */
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=false] .sv-studio31-plot{box-sizing:border-box!important;padding-right:6px!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=false] .sv-studio31-grid{display:grid!important;grid-template-columns:repeat(31,minmax(0,1fr))!important;grid-template-rows:repeat(2,27px)!important;gap:0!important;padding:0 6px 0 33px!important;box-sizing:border-box!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=false] .sv-studio31-grid>button{grid-column:var(--sv-band-index)!important;grid-row:1!important;justify-self:center!important;align-self:stretch!important;grid-template-rows:13px 12px!important;place-items:center!important;gap:0!important;width:194%!important;max-width:none!important;min-height:0!important;height:27px!important;padding:0!important;font-size:clamp(8px,1.35cqi,11px)!important;line-height:1!important;white-space:nowrap!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=false] .sv-studio31-grid>button:nth-child(even){grid-row:2!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=false] .sv-studio31-grid>button>output{font-size:clamp(8px,1.2cqi,10px)!important;line-height:1!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=false] .sv-studio31-surface{gap:4px!important;padding-bottom:3px!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq .sv-studio31-panel[data-grouped=false] .sv-studio31-plot{height:clamp(68px,calc(var(--sv-eq-bank-height) - 74px),240px)!important;}
+
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=true] .sv-studio31-grid>button>span{font-variant-numeric:tabular-nums;white-space:nowrap;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-fader:focus-within .sv-studio31-track i{outline:none!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-fader:has(input:focus-visible) .sv-studio31-track i{outline:2px solid #216d68!important;outline-offset:2px!important;}
