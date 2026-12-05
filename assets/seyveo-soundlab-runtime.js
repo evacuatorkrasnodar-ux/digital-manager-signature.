@@ -3864,6 +3864,15 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  // Match the approved Music navigation glyph (22px, neutral ink, identical path).
  for(const node of headerBack.querySelectorAll('svg,svg path')){node.style.setProperty('stroke','#111111','important');node.style.setProperty('stroke-width','1.55','important');node.style.setProperty('fill','none','important');node.style.setProperty('stroke-linecap','round','important');node.style.setProperty('stroke-linejoin','round','important');}
  for(const prop of ['width','height','min-width','min-height','max-width','max-height'])headerBack.querySelector('svg').style.setProperty(prop,'22px','important');
+ // Use the same monochrome paint mask as Music; isolate it from SVG recoloring.
+ if(typeof CSS!=='undefined'&&(CSS.supports('mask-image','url("")')||CSS.supports('-webkit-mask-image','url("")'))){
+  const backMask=document.createElement('span');backMask.className='sv-lab-back-mask';backMask.setAttribute('aria-hidden','true');
+  const mask='url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\'%3E%3Cpath d=\'M14.5 5.5 8 12l6.5 6.5\' fill=\'none\' stroke=\'black\' stroke-width=\'1.55\' stroke-linecap=\'round\' stroke-linejoin=\'round\'/%3E%3C/svg%3E") center/22px 22px no-repeat';
+  for(const [prop,value] of Object.entries({'display':'block','width':'22px','height':'22px','min-width':'22px','min-height':'22px','max-width':'22px','max-height':'22px','flex':'none','background':'#111111','border':'0','box-shadow':'none','filter':'none','opacity':'1','mix-blend-mode':'normal','transform':'none','pointer-events':'none','mask':mask,'-webkit-mask':mask}))backMask.style.setProperty(prop,value,'important');
+  headerBack.replaceChildren(backMask);
+ }
+ headerBack.style.setProperty('mix-blend-mode','normal','important');
+ headerBack.style.setProperty('opacity','1','important');
 
  const headerSubtitle=document.createElement('span');headerSubtitle.className='sv-lab-header-subtitle';headerSubtitle.textContent='Sound Lab Signature';
  centerGroup.append(headerSubtitle);labTop.prepend(headerBack);
@@ -13968,7 +13977,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   const ref=[eqHelpButton,analyserPanel.querySelector('.sv-peq-console-head>.sv-lab-help-trigger')].find(visible);
   const button=candidates.find(visible);
   if(!ref)return;
-  const glyph=b=>b.querySelector('svg')||b;
+  const glyph=b=>b.querySelector('.sv-lab-back-mask,svg')||b;
   const midpoint=b=>{const r=glyph(b).getBoundingClientRect();return r.top+r.height/2};
   if(headerBack.classList.contains('sv-console-back')&&visible(headerBack)){
    const delta=Math.round((midpoint(ref)-midpoint(headerBack))*10)/10;
