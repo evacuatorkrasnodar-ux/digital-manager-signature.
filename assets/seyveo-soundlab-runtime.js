@@ -562,13 +562,27 @@ function svHorizontalGlassMaster(length,thickness,pitch,segment,highlight=.10,se
  const material=x.createLinearGradient(0,0,length,0);
  for(const [p,color] of svMeterColors)material.addColorStop(p,seamAlpha>0&&p===0?'#184d48':seamAlpha>0&&p===.38?'#20635d':color);
  x.fillStyle=material;
- if(seamAlpha>0){x.fillRect(0,0,length,thickness);x.fillStyle='rgba(8,40,37,'+seamAlpha+')';x.fillRect(0,0,length,thickness);x.fillStyle=material;}
- x.beginPath();
- for(let p=0;p<length;p+=pitch)x.rect(p,0,Math.min(segment,length-p),thickness);
- x.clip();x.fillRect(0,0,length,thickness);
- const finish=x.createLinearGradient(0,0,0,thickness);
- if(seamAlpha>0){finish.addColorStop(0,'rgba(94,159,144,.10)');finish.addColorStop(.24,'rgba(110,178,160,'+highlight+')');finish.addColorStop(.58,'rgba(94,159,144,.045)');finish.addColorStop(1,'rgba(8,28,26,.08)');}else{finish.addColorStop(0,'rgba(231,239,237,'+highlight+')');finish.addColorStop(.4,'rgba(231,239,237,0)');finish.addColorStop(1,'rgba(8,28,26,.09)');}
- x.fillStyle=finish;x.fillRect(0,0,length,thickness);
+ if(seamAlpha>0){
+  // FFT: continuous optical finish, with only a fine tinted joint between segments.
+  x.fillRect(0,0,length,thickness);
+  const finish=x.createLinearGradient(0,0,0,thickness);
+  finish.addColorStop(0,'rgba(94,159,144,.06)');
+  finish.addColorStop(.24,'rgba(110,178,160,'+highlight+')');
+  finish.addColorStop(.55,'rgba(94,159,144,.045)');
+  finish.addColorStop(1,'rgba(8,28,26,.07)');
+  x.fillStyle=finish;x.fillRect(0,0,length,thickness);
+  x.fillStyle='rgba(8,40,37,'+seamAlpha+')';
+  for(let p=segment;p<length;p+=pitch)x.fillRect(p,0,Math.min(pitch-segment,length-p),thickness);
+ }else{
+  x.beginPath();
+  for(let p=0;p<length;p+=pitch)x.rect(p,0,Math.min(segment,length-p),thickness);
+  x.clip();x.fillRect(0,0,length,thickness);
+  const finish=x.createLinearGradient(0,0,0,thickness);
+  finish.addColorStop(0,'rgba(231,239,237,'+highlight+')');
+  finish.addColorStop(.4,'rgba(231,239,237,0)');
+  finish.addColorStop(1,'rgba(8,28,26,.09)');
+  x.fillStyle=finish;x.fillRect(0,0,length,thickness);
+ }
  return c;
 }
 function svHorizontalMeterFace(width,height,scale){
@@ -586,7 +600,7 @@ function svMeterStripGeometry(g,bw,height){
 function svMeterStrip(geo){
  const {w,h,pitch,segment}=geo,key=[w,h,pitch,segment].join(':');
  if(svMeterStripCache?.key===key)return svMeterStripCache.canvas;
- const master=svHorizontalGlassMaster(h,w,pitch,segment,.34,.10);
+ const master=svHorizontalGlassMaster(h,w,pitch,segment,.34,.065);
  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
  const x=canvas.getContext('2d');x.imageSmoothingEnabled=false;
  x.translate(0,h);x.rotate(-Math.PI/2);x.drawImage(master,0,0);
