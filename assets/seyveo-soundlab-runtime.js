@@ -8409,7 +8409,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';x.lineWidth=.7;x.fillStyle='#51555a';
  for(const n of [12,6,0,-6,-12]){const y=posY(n,g);x.strokeStyle=n===0?'rgba(95,95,95,.28)':'rgba(95,95,95,.16)';x.beginPath();x.moveTo(g.l,y);x.lineTo(g.r,y);x.stroke();x.textAlign='right';x.fillText(n>0?'+'+n:String(n),g.l-5,y+3)}
  for(const hz of (w>=400?[20,50,100,200,500,1000,2000,5000,10000,20000]:w>=290?[20,50,100,200,500,1000,2000,5000,20000]:[20,100,500,2000,20000])){const xx=posX(hz,g);x.strokeStyle='rgba(95,95,95,.14)';x.beginPath();x.moveTo(xx,g.t);x.lineTo(xx,g.b);x.stroke();x.textAlign='center';x.fillText(hz>=1000?hz/1000+'k':String(hz),xx,h-7)}
- x.textAlign='right';for(const n of [0,-50,-100])x.fillText(String(n),w-3,g.t+(-n/100)*(g.b-g.t)+3);
+ x.textAlign='right';for(const n of [0,-50,-100])x.fillText(String(n),w-10,clamp(g.t+(-n/100)*(g.b-g.t)+3,14,h-14));
  x.save();x.beginPath();x.rect(g.l,g.t,g.r-g.l,g.b-g.t);x.clip();
  const peakN=Math.min(240,Math.max(32,Math.floor((g.r-g.l)/2.7))),peakBW=(g.r-g.l)/peakN,peakNow=performance.now();
  if(!peqPeakState||peqPeakState.n!==peakN){peqPeakState={n:peakN,t:peakNow,levels:new Float32Array(peakN).fill(-100),until:new Float64Array(peakN)}}
@@ -13717,7 +13717,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  /* Responsive workstation: use available space, never zoom text, knobs or car geometry. */
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]{display:grid!important;zoom:1!important;transform:none!important;width:100%!important;height:100%!important;min-height:0!important;grid-template-columns:minmax(0,24fr) minmax(0,40fr) minmax(0,36fr)!important;grid-template-rows:minmax(0,1fr)!important;align-items:stretch!important;gap:clamp(10px,1vw,22px)!important;padding:clamp(10px,1vw,22px)!important;padding-bottom:4px!important;box-sizing:border-box!important;}
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column:not([hidden]){gap:clamp(6px,.8vh,14px)!important;height:100%!important;min-height:0!important;max-height:100%!important;padding-bottom:var(--sv-lab-dock-clearance,54px)!important;overflow-y:auto!important;scrollbar-width:none!important;align-self:stretch!important;box-sizing:border-box!important;}
- :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive[data-environment] .sv-lab-column-monitor>.sv-signature-analysis.sv-peq-active #scope{height:clamp(100px,calc(var(--sv-lab-work-height,680px)*.25),380px)!important;min-height:0!important;flex:0 0 auto!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive[data-environment] .sv-lab-column-monitor>.sv-signature-analysis.sv-peq-active #scope{height:clamp(100px,calc(var(--sv-lab-work-height,680px)*.30),460px)!important;min-height:0!important;flex:0 0 auto!important;}
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive[data-environment] .sv-lab-column-control section.eq .sv-studio31-plot{height:clamp(115px,calc(var(--sv-lab-work-height,680px)*.25),340px)!important;max-height:none!important;}
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive[data-environment] .sv-lab-column-monitor>#svLabSettings-profiles:not([hidden]){flex:0 0 auto!important;}
  @media(min-width:1280px) and (max-width:1535px){
@@ -13841,7 +13841,23 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
  }
  }
- `;labRoot.append(queueSurfaceFinish);
+ 
+ @layer svApprovedGlass {
+ /* Wide console polish. Keep transport clearance and approved instrument geometry. */
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor>.sv-signature-analysis.sv-peq-active.sv-peq-active{padding-top:0!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor>.sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header{padding:0!important;margin-top:0!important;grid-template-rows:28px auto!important;row-gap:4px!important;align-items:center!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor>.sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-lab-help-trigger{height:28px!important;min-height:28px!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor>.sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ab{box-sizing:border-box!important;min-height:42px!important;height:42px!important;max-height:42px!important;align-self:center!important;padding:2px!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor>.sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ab :is(.sv-peq-ab-a,.sv-peq-ab-b){height:36px!important;min-height:36px!important;max-height:36px!important;align-self:center!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor>.sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>:is(.sv-peq-ai,.sv-peq-bypass){height:42px!important;min-height:42px!important;max-height:42px!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor>.sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-nav-strip .tabs>button{height:32px!important;min-height:32px!important;max-height:32px!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-assistant>#svLabSettings-spatial.sv-desktop-spatial:not([hidden]){min-height:0!important;padding-bottom:4px!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-assistant>#svLabSettings-spatial.sv-desktop-spatial:not([hidden])>.sv-lab-module-body{flex:1 1 auto!important;min-height:0!important;gap:4px!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-assistant>#svLabSettings-spatial.sv-desktop-spatial:not([hidden]) .sv-spatial-visual{flex:1 1 auto!important;height:clamp(76px,calc(var(--sv-lab-work-height,680px)*.20),240px)!important;min-height:70px!important;max-height:240px!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-assistant>#svLabSettings-spatial.sv-desktop-spatial:not([hidden]) :is(.sv-spatial-segments,.row.between:has(>label[for=spatialWidth]),#spatialWidth,#spatialState,#spatialCompat){flex-shrink:0!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control .sv-studio-monitor-strip:not([hidden]){box-shadow:inset 0 0 0 .75px rgba(255,255,255,.76),0 2px 4px rgba(30,40,52,.055),0 4px 8px rgba(30,40,52,.075)!important;margin:3px 3px 4px!important;background-clip:padding-box!important;}
+ }
+`;labRoot.append(queueSurfaceFinish);
 
  // Studio 31: reference glass light guides adapted to the white workspace.
  const studioFaderFinish=document.createElement('style');studioFaderFinish.textContent=`
