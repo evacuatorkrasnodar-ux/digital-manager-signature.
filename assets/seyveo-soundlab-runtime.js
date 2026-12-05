@@ -13731,7 +13731,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   /* The optical light moves with the chrome handle; the glass stays fixed. */
   bottom:0!important;height:var(--studio31-level,50%)!important;width:var(--sv-optical-glass)!important;
   border-radius:50% 50% 45% 45% / 14px 14px 8px 8px!important;
-  background:linear-gradient(90deg,rgba(28,137,168,.64),#f7ffff 50%,rgba(28,137,168,.64)) center/3px 100% no-repeat,radial-gradient(ellipse 52% 13% at 50% 96%,rgba(240,255,255,.78),rgba(93,187,209,.22) 48%,transparent 100%),radial-gradient(ellipse 56% 84% at 50% 100%,rgba(46,156,188,.40),rgba(82,179,204,.21) 46%,transparent 100%)!important;
+  background:linear-gradient(90deg,rgba(26,128,160,.83) 0%,#a7e4f0 24%,#f9ffff 48%,#a7e4f0 72%,rgba(26,128,160,.83) 100%) center/4px 100% no-repeat,radial-gradient(ellipse 48% 8% at 50% 97%,rgba(244,255,255,.82),rgba(86,181,207,.16) 53%,transparent 100%),radial-gradient(ellipse 52% 84% at 50% 100%,rgba(46,156,188,.22),rgba(82,179,204,.10) 46%,transparent 100%)!important;
   box-shadow:none!important;
  }
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track i{
