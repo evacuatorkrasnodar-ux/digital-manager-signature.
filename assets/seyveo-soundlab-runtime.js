@@ -37,10 +37,10 @@ function studioVisualBudget(previous,frameGap,cost){
  if(frameGap>45||cost>15)return 100;
  if(frameGap>27||cost>8)return Math.max(previous,66);
  if(frameGap>21||cost>5)return Math.max(previous,50);
- return Math.max(33,previous-1);
+ return Math.max(1000/60,previous-1);
 }
 function studioIdlePaintDue(playing,dirty,changed,elapsed,budget,garagePriority){
- if(playing)return elapsed>=(garagePriority?Math.max(125,budget):budget);
+ if(playing)return elapsed+.5>=(garagePriority?Math.max(125,budget):budget);
  return (dirty||changed)&&elapsed>=33||elapsed>=1000;
 }
 let studioPerfLast=0,studioPerfGap=16.7,studioPerfCost=0,studioPerfPlaying=null,studioPerfMode='',studioPerfVisibility='',studioPerfPublish=0;
@@ -385,7 +385,7 @@ $('share').onclick=async()=>{const p=snapshot($('profileName').value),blob=new B
 $('import').onclick=()=>$('presetFile').click();$('presetFile').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>100000)throw Error('Файл слишком большой');const p=validate(JSON.parse(await f.text()));restore(p);$('profileName').value=p.name;$('profiles').svOpenCollectionEditor?.(p.name);$('profileStatus').textContent='Импортирован: '+p.name+'. Нажмите «Сохранить», чтобы добавить в коллекцию.'}catch(err){$('profileStatus').textContent='Импорт: '+err.message}finally{e.target.value=''}};list();
 const modeNotes={parametric:'АЧХ цифровых фильтров (левая шкала, дБ) и FFT выходного сигнала (правая шкала, dBFS). Белые пиковые маркеры показывают максимум FFT. Это не измерение АЧХ салона; для него требуется микрофон. В Signature · 10 большие точки управляют частотой и усилением.',spectrum:'Спектр сигнала после обработки · цифровой уровень, не звуковое давление.',wave:'Осциллограмма: отдельные каналы L/R, общая автоматическая шкала амплитуды FS и время в миллисекундах. Изменяется только масштаб отображения, не громкость.',waterfall:'Водопад: история измеренного FFT-спектра за последние 2,4 секунды. Свежий срез спереди, более ранние в глубине. Высота соответствует уровню от −100 до 0 дБ; на паузе история сохраняется.',stereo:'Векторскоп цифрового выхода: вертикаль — синфазная составляющая (L+R)/2, горизонталь — разностная (R−L)/2. Корреляция от −1 до +1 и баланс RMS рассчитаны по реальным отсчётам. Автомасштаб влияет только на рисунок, не на звук.'};
 labRoot.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;waterRows=[];labRoot.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('modeNote').textContent=modeNotes[mode]});
-function canvas(id){const c=$(id),r=c.getBoundingClientRect(),d=id==='orb'?Math.min(3,Math.max(1,devicePixelRatio||1),Math.max(1,Math.sqrt(8000000/Math.max(1,r.width*r.height)))):id==='scope'?Math.min(Math.max(1,Math.sqrt(1800000/Math.max(1,r.width*r.height))),Math.max(devicePixelRatio||1,visualBudget>=66?1.25:1.75),2):Math.min(devicePixelRatio||1,id==='eqPlot'?2:visualBudget>=66?1:2),w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(c.width!==w||c.height!==h){c.width=w;c.height=h}const x=id==='orb'?(window.SEYVEO_SIGNATURE?.qualityContext(c)||c.getContext('2d')):c.getContext('2d');x.setTransform(d,0,0,d,0,0);return{x,w:r.width,h:r.height}}
+function canvas(id){const c=$(id),r=c.getBoundingClientRect(),d=id==='orb'?Math.min(3,Math.max(1,devicePixelRatio||1),Math.max(1,Math.sqrt(8000000/Math.max(1,r.width*r.height)))):id==='scope'?Math.min(Math.max(1,Math.sqrt(1800000/Math.max(1,r.width*r.height))),Math.max(devicePixelRatio||1,1.75),2):Math.min(devicePixelRatio||1,id==='eqPlot'?2:visualBudget>=66?1:2),w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(c.width!==w||c.height!==h){c.width=w;c.height=h}const x=id==='orb'?(window.SEYVEO_SIGNATURE?.qualityContext(c)||c.getContext('2d')):c.getContext('2d');x.setTransform(d,0,0,d,0,0);return{x,w:r.width,h:r.height}}
 function grid(x,w,h,labels=true){x.strokeStyle='rgba(190,216,225,.20)';x.lineWidth=.6;x.fillStyle='#b2c7d0';x.font='10px sans-serif';for(let i=0;i<5;i++){const y=12+i*(h-35)/4;x.beginPath();x.moveTo(32,y);x.lineTo(w-6,y);x.stroke()}for(const f of [20,100,1000,10000,20000]){const xx=32+Math.log(f/20)/Math.log(1000)*(w-40);x.beginPath();x.moveTo(xx,12);x.lineTo(xx,h-23);x.stroke();if(labels){x.textAlign=f===20000?'right':f===20?'left':'center';x.fillText(f>=1000?f/1000+'k':f,xx,h-7)}}x.textAlign='left'}
 // Autoscale uses the measured digital filter response; hold the range to avoid visual pumping.
 const eqScaleSteps=[2,4,8,12,24,36,48,72,120];let eqScale=2,eqScaleCandidate=2,eqScaleSince=0;
@@ -554,17 +554,27 @@ const svSpectrumMaterial=Object.freeze({edge:'#103a37',body:'#195a56',light:'#21
 function svPaintEmeraldBars(x,bars,bottom,width){
  if(!bars.length||!(width>0))return;
  x.save();x.globalAlpha=1;x.shadowBlur=0;
- // One solid body, with two narrow opaque green facets on wider bars.
- // Narrow bars use one colour to avoid subpixel white fringes.
- x.fillStyle=width<2.8?svSpectrumMaterial.light:svSpectrumMaterial.body;x.beginPath();
- for(const [xx,bh] of bars)x.rect(xx-width/2,bottom-bh,width,bh);x.fill();
- if(width>=2.8){
-  x.fillStyle=svSpectrumMaterial.edge;x.beginPath();
-  for(const [xx,bh] of bars)x.rect(xx-width/2,bottom-bh,width*.22,bh);x.fill();
-  x.fillStyle=svSpectrumMaterial.light;x.beginPath();
-  for(const [xx,bh] of bars)x.rect(xx-width/2+width*.62,bottom-bh,width*.38,bh);x.fill();
+ // One connected stepped silhouette. Adjacent measured bins share an edge,
+ // so antialiasing cannot reveal white seams between individual bars.
+ const half=width/2,epsilon=Math.max(.001,width*.001);
+ x.beginPath();
+ let previousRight=-Infinity,previousTop=bottom,open=false;
+ for(const [xx,bh] of bars){
+  const left=xx-half,right=xx+half,top=bottom-bh;
+  if(!open||left>previousRight+epsilon){
+   if(open){x.lineTo(previousRight,bottom);x.closePath()}
+   x.moveTo(left,bottom);x.lineTo(left,top);open=true;
+  }else{x.lineTo(left,previousTop);x.lineTo(left,top)}
+  x.lineTo(right,top);previousRight=right;previousTop=top;
  }
- x.restore();
+ if(open){x.lineTo(previousRight,bottom);x.closePath()}
+ const top=Math.max(0,bottom-Math.max(...bars.map(b=>b[1])));
+ const material=x.createLinearGradient(0,bottom,0,top);
+ material.addColorStop(0,svSpectrumMaterial.edge);
+ material.addColorStop(.24,svSpectrumMaterial.body);
+ material.addColorStop(.8,svSpectrumMaterial.light);
+ material.addColorStop(1,svSpectrumMaterial.highlight);
+ x.fillStyle=material;x.fill();x.restore();
 }
 let signatureSpectrumState=null;
 function paintSignatureSpectrum(x,w,h,data){
@@ -594,7 +604,7 @@ function paintSignatureSpectrum(x,w,h,data){
   if(bh>.5)bars.push([xx+barW/2,bh]);
   peakMarks.push([xx,clamp(y(s.peaks[i])-.7,top,bottom-1.4),s.peaks[i]]);
  }
- svPaintEmeraldBars(x,bars,bottom,barW);
+ svPaintEmeraldBars(x,bars,bottom,bw);
  x.globalAlpha=1;for(const [xx,yy,v] of peakMarks){x.fillStyle=nearPeakColor(v);x.fillRect(xx,yy,barW,1.4)}
  x.restore();if(atCeiling){x.globalAlpha=1;x.fillStyle='#c94b3c';x.textAlign='right';x.font='600 10px system-ui';x.fillText('0 dBFS',right,7)}x.restore();
 }
@@ -8376,6 +8386,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const peqHandle=(i,g)=>{const b=effectiveParamBand(i);return{x:posX(b.hz,g),y:posY(peqIsCut(b.type)?-3:values[i],g),cut:peqIsCut(b.type)}};
  function peqHit(p,radius){let hit=-1,best=Infinity;for(let i=0;i<freqs.length;i++){const h=peqHandle(i,p.g),d=Math.hypot(p.x-h.x,p.y-h.y);if(d<=radius&&(d<best-.75||(Math.abs(d-best)<=.75&&i===selected))){hit=i;best=d}}return hit}
  const response=new Float32Array(180),mag=new Float32Array(180),phase=new Float32Array(180),hzs=Float32Array.from({length:180},(_,i)=>20*Math.pow(1000,i/179));
+ let responsePaintAt=-Infinity,responsePaintBypass=null,responsePaintContext=null;
  let peqPeakState=null;
  let peqEnvLast=-Infinity;const peqEnvLevels=[-1,-1,-1],peqStripLevels=[-1,-1,-1];
  const peqEnvBandKnobs=Array.from($('bands').querySelectorAll('.knob'));
@@ -8476,10 +8487,15 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const envNow=performance.now();if(envNow-peqEnvLast>=100){const sum=[0,0,0];for(const [xx,bh] of bars){const k=Math.min(2,Math.max(0,Math.floor(3*(xx-g.l)/(g.r-g.l))));sum[k]+=bh/Math.max(1,g.b-g.t)}paintEnvLight(sum.map(v=>clamp(v*3/n,0,1)),envNow)}
 
  // Same solid emerald cross-section as the standalone spectrum, with clear spacing.
- svPaintEmeraldBars(x,bars,g.b,bw*.82);
+ svPaintEmeraldBars(x,bars,g.b,bw);
 
  }else{paintEnvLight([0,0,0],performance.now())}
- response.fill(0);if(ac&&!bypass){for(const f of [...filters,...(studio31Enabled?studio31Nodes:[]),...acousticAutoNodes,...resonanceNodes]){f.getFrequencyResponse(hzs,mag,phase);for(let i=0;i<response.length;i++)if(Number.isFinite(mag[i])&&mag[i]>0)response[i]+=20*Math.log10(mag[i])}}
+ // Display-only response cache: direct edits remain responsive, idle filters need no per-frame FFT response query.
+ const responseNow=performance.now();
+ if(responseNow-responsePaintAt>=100||responsePaintBypass!==bypass||responsePaintContext!==ac||pointer){
+  responsePaintAt=responseNow;responsePaintBypass=bypass;responsePaintContext=ac;
+  response.fill(0);if(ac&&!bypass){for(const f of [...filters,...(studio31Enabled?studio31Nodes:[]),...acousticAutoNodes,...resonanceNodes]){f.getFrequencyResponse(hzs,mag,phase);for(let i=0;i<response.length;i++)if(Number.isFinite(mag[i])&&mag[i]>0)response[i]+=20*Math.log10(mag[i])}}
+ }
  const trace=()=>{x.beginPath();response.forEach((v,i)=>{const xx=g.l+i/(response.length-1)*(g.r-g.l),yy=g.t+(12-v)/24*(g.b-g.t);if(i)x.lineTo(xx,yy);else x.moveTo(xx,yy)})};
  // Keep the response curve itself, without a translucent grey field over the FFT.
  trace();x.lineJoin='round';x.lineCap='round';x.strokeStyle='#414449';x.lineWidth=1.65;x.shadowBlur=0;x.stroke();x.restore();
