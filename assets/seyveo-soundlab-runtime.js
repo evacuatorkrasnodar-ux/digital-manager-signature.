@@ -549,44 +549,36 @@ const svLabReduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 // Signature visual slot reserved for later integration; no renderer in clean build.
 function iMove(i,x,a,b){if(i)x.lineTo(a,b);else x.moveTo(a,b)}
 // Signature spectrum · measured FFT, logarithmic frequency and timed peak hold.
-// Crystal segments for the measured FFT overlay in the parametric EQ.
-// One cached glass material per level, stretched only through its center.
-const crystalPalette=Object.freeze([
- ['#154e49','#216d68','#318d80','#69b8a7'],
- ['#15584f','#237a70','#3c9986','#77c1ae'],
- ['#196352','#2b927d','#4daf97','#87cfb9'],
- ['#885e25','#d9a441','#e7b961','#f1d18b'],
- ['#913c30','#d75b45','#e58167','#f3ac95']
-]);
-const crystalGlassSprites=[];
-function svCrystalGlassSprite(idx){
- if(crystalGlassSprites[idx])return crystalGlassSprites[idx];
- const c=document.createElement('canvas');c.width=48;c.height=96;
- const x=c.getContext('2d'),[deep,body,edge,light]=crystalPalette[idx];
- const l=1,t=1,r=47,b=95,k=6;
- x.beginPath();x.moveTo(l+k,t);x.lineTo(r-k,t);x.quadraticCurveTo(r,t,r,t+k);x.lineTo(r,b-k);x.quadraticCurveTo(r,b,r-k,b);x.lineTo(l+k,b);x.quadraticCurveTo(l,b,l,b-k);x.lineTo(l,t+k);x.quadraticCurveTo(l,t,l+k,t);x.closePath();x.save();x.clip();
- const glass=x.createLinearGradient(0,0,48,0);
- glass.addColorStop(0,deep);glass.addColorStop(.045,edge);glass.addColorStop(.105,light);glass.addColorStop(.19,body);glass.addColorStop(.42,deep);glass.addColorStop(.72,body);glass.addColorStop(.90,edge);glass.addColorStop(.96,deep);glass.addColorStop(1,body);
- x.fillStyle=glass;x.fillRect(0,0,48,96);
- const cap=x.createLinearGradient(0,1,0,15);cap.addColorStop(0,deep);cap.addColorStop(.18,light);cap.addColorStop(.43,edge);cap.addColorStop(1,edge+'00');x.fillStyle=cap;x.fillRect(0,0,48,15);
- const foot=x.createLinearGradient(0,81,0,95);foot.addColorStop(0,edge+'00');foot.addColorStop(.65,edge);foot.addColorStop(.87,light);foot.addColorStop(1,deep);x.fillStyle=foot;x.fillRect(0,81,48,15);
- x.restore();x.strokeStyle=deep;x.lineWidth=1.5;x.stroke();
- crystalGlassSprites[idx]=c;return c;
+// Classic Hi-Fi LED matrix: three round emitters per row, driven only by measured FFT.
+const svLedPalette=Object.freeze(['#216d68','#2a8275','#389680','#c49339','#ce5746']);
+function svLedGeometry(g,bw){
+ const d=Math.max(1,g.getTransform().a);
+ const radius=Math.min(2.15,bw*.105);
+ const dx=bw*.245,pitch=Math.max(3.2,Math.min(6.5,radius*2+1.65));
+ return {radius,dx,pitch,snap:v=>Math.round(v*d)/d};
 }
-function svPaintCrystalSpectrum(g,bars,bottom,bw,height){
+function svLedRow(g,x,y,geo,r=geo.radius){
+ const yy=geo.snap(y);
+ for(const offset of [-geo.dx,0,geo.dx]){
+  const xx=geo.snap(x+offset);g.moveTo(xx+r,yy);g.arc(xx,yy,r,0,Math.PI*2);
+ }
+}
+function svPaintLedSpectrum(g,bars,bottom,bw,height){
  if(!bars.length||!(height>0&&bw>0))return;
- const scale=Math.max(1,g.getTransform().a),pixel=1/scale,snap=v=>Math.round(v*scale)/scale;
- const base=snap(bottom);
- g.save();g.globalAlpha=1;g.globalCompositeOperation='source-over';g.shadowBlur=0;g.shadowColor='transparent';g.filter='none';g.imageSmoothingEnabled=true;
- for(const [x,bh] of bars){
-  const level=Math.max(0,Math.min(1,bh/height)),idx=level>.97?4:level>.88?3:level>.62?2:level>.3?1:0;
-  const l=snap(x-bw/2)+pixel*.5,r=snap(x+bw/2)-pixel*.5,t=snap(bottom-bh),w=r-l,h=base-t;
-  if(w<=0||h<=0)continue;
-  const sprite=svCrystalGlassSprite(idx),cap=Math.min(w*.32,h/2);
-  if(h<=w*.64){g.drawImage(sprite,0,0,48,96,l,t,w,h);continue}
-  g.drawImage(sprite,0,0,48,15,l,t,w,cap);
-  g.drawImage(sprite,0,15,48,66,l,t+cap,w,h-cap*2);
-  g.drawImage(sprite,0,81,48,15,l,base-cap,w,cap);
+ const geo=svLedGeometry(g,bw),{radius,pitch}=geo;
+ g.save();g.globalAlpha=1;g.globalCompositeOperation='source-over';g.shadowBlur=0;g.shadowColor='transparent';g.filter='none';
+ // Five batched color paths; no sprite, background silhouette, gradients or glow.
+ for(let idx=0;idx<svLedPalette.length;idx++){
+  g.beginPath();let drawn=false;
+  for(let p=radius+.4;p+radius<=height;p+=pitch){
+   const level=(p+radius)/height,k=level>.97?4:level>.88?3:level>.68?2:level>.36?1:0;
+   if(k!==idx)continue;
+   for(const [x,bh] of bars){
+    if(p+radius>bh)continue;
+    svLedRow(g,x,bottom-p,geo);drawn=true;
+   }
+  }
+  if(drawn){g.fillStyle=svLedPalette[idx];g.fill()}
  }
  g.restore();
 }
@@ -8479,7 +8471,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  for(const hz of (w>=400?[20,50,100,200,500,1000,2000,5000,10000,20000]:w>=290?[20,50,100,200,500,1000,2000,5000,20000]:[20,100,500,2000,20000])){const xx=posX(hz,g);x.strokeStyle='rgba(95,95,95,.14)';x.beginPath();x.moveTo(xx,g.t);x.lineTo(xx,g.b);x.stroke();x.textAlign='center';x.fillText(hz>=1000?hz/1000+'k':String(hz),xx,h-7)}
  x.textAlign='right';for(const n of [0,-50,-100])x.fillText(String(n),w-10,clamp(g.t+(-n/100)*(g.b-g.t)+3,14,h-14));
  x.save();x.beginPath();x.rect(g.l,g.t,g.r-g.l,g.b-g.t);x.clip();
- const peakN=Math.min(128,Math.max(24,Math.floor((g.r-g.l)/6.5))),peakBW=(g.r-g.l)/peakN,peakNow=performance.now();
+ const peakN=Math.min(72,Math.max(12,Math.floor((g.r-g.l)/15))),peakBW=(g.r-g.l)/peakN,peakNow=performance.now();
  if(!peqPeakState||peqPeakState.n!==peakN){peqPeakState={n:peakN,t:peakNow,levels:new Float32Array(peakN).fill(-100),until:new Float64Array(peakN)}}
  const peakDt=clamp((peakNow-peqPeakState.t)/1000,0,.25);peqPeakState.t=peakNow;
  const peakInput=data?.f&&ac&&analyser?data.f:null,peakBinHz=peakInput?ac.sampleRate/analyser.fftSize:1;
@@ -8491,8 +8483,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  for(let i=0;i<n;i++){const hz=20*Math.pow(1000,(i+.5)/n),k=clamp(hz/binHz,0,data.f.length-1),lo=Math.floor(k),hi=Math.min(lo+1,data.f.length-1),t=k-lo,v0=Number.isFinite(data.f[lo])?data.f[lo]:-100,v1=Number.isFinite(data.f[hi])?data.f[hi]:-100,v=v0+(v1-v0)*t,bh=clamp((v+100)/100,0,1)*(g.b-g.t);if(bh>1)bars.push([g.l+(i+.5)*bw,bh])}
  const envNow=performance.now();if(envNow-peqEnvLast>=100){const sum=[0,0,0];for(const [xx,bh] of bars){const k=Math.min(2,Math.max(0,Math.floor(3*(xx-g.l)/(g.r-g.l))));sum[k]+=bh/Math.max(1,g.b-g.t)}paintEnvLight(sum.map(v=>clamp(v*3/n,0,1)),envNow)}
 
- // Crystal segments belong to the parametric EQ; retain the measured response curve.
- svPaintCrystalSpectrum(x,bars,g.b,bw,g.b-g.t);
+ // Classic LED matrix belongs to the parametric EQ; retain the measured response curve.
+ svPaintLedSpectrum(x,bars,g.b,bw,g.b-g.t);
 
  }else{paintEnvLight([0,0,0],performance.now())}
  // Display-only response cache: direct edits remain responsive, idle filters need no per-frame FFT response query.
@@ -8505,7 +8497,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  // Keep the response curve itself, without a translucent grey field over the FFT.
  trace();x.lineJoin='round';x.lineCap='round';x.strokeStyle='#414449';x.lineWidth=1.65;x.shadowBlur=0;x.stroke();x.restore();
  // Peak hold: show real maxima only; do not draw a dotted baseline at silence.
- x.save();x.beginPath();x.rect(g.l,g.t,g.r-g.l,g.b-g.t);x.clip();x.fillStyle='#216d68';x.globalAlpha=1;x.shadowBlur=0;x.beginPath();const peakRadius=Math.min(1.15,peakBW*.32);for(let i=0;i<peakN;i++){if(peqPeakState.levels[i]<=-99.9)continue;const xx=g.l+(i+.5)*peakBW,yy=clamp(g.b-(peqPeakState.levels[i]+100)/100*(g.b-g.t),g.t+peakRadius,g.b-peakRadius);x.moveTo(xx+peakRadius,yy);x.arc(xx,yy,peakRadius,0,Math.PI*2)}x.fill();x.restore();
+ x.save();x.beginPath();x.rect(g.l,g.t,g.r-g.l,g.b-g.t);x.clip();x.fillStyle='#399887';x.globalAlpha=1;x.shadowBlur=0;const ledGeo=svLedGeometry(x,peakBW),pr=ledGeo.radius*.83;x.beginPath();for(let i=0;i<peakN;i++){const v=peqPeakState.levels[i],bh=(v+100)/100*(g.b-g.t);if(bh<ledGeo.radius*2+.4)continue;const xx=g.l+(i+.5)*peakBW,yy=clamp(g.b-bh-pr-.5,g.t+pr,g.b-pr);svLedRow(x,xx,yy,ledGeo,pr)}x.fill();x.restore();
  // Draw the selected handle last; the summed response is not a handle position.
  for(const i of (studio31Enabled?[]:[...freqs.keys()].filter(i=>i!==selected).concat(selected))){const h=peqHandle(i,g),xx=h.x,yy=h.y,active=i===selected,rr=active?8:5.3;x.save();
  if(active){const halo=x.createRadialGradient(xx,yy,2,xx,yy,19);halo.addColorStop(0,'rgba(115,115,115,.20)');halo.addColorStop(.45,'rgba(115,115,115,.08)');halo.addColorStop(1,'rgba(115,115,115,0)');x.fillStyle=halo;x.fillRect(xx-19,yy-19,38,38);
