@@ -1778,7 +1778,7 @@ function voiceCommand(raw){
  if(seat){placement[selectedCar].seat=seat;carAlign=true;updatePlacement();savePlacement()}if(spatial)setSpatialMode(spatial);if(resonance!==null&&resonance!==undefined)setResonanceEnabled(resonance);
  const begin=performance.now(),duration=volume!==null&&volume<startVolume?500:1600;
  voiceStatus('Сэйви настраивает · '+notes.join(' · ')+'…');
-  if(reset||delta.some(Boolean)){closeAssistantSheet(false);selectLabPage('pro',false);$('bands').scrollIntoView({block:'nearest',behavior:'auto'})}
+  if(reset||delta.some(Boolean)){closeAssistantSheet(false);selectLabPage('pro',false);if(!labRoot.host.hasAttribute('data-sv-full-console'))$('bands').scrollIntoView({block:'nearest',behavior:'auto'})}
  $('carLiveTuneOrb').dataset.active='true';$('carLiveTuneBadge').textContent='НАСТРОЙКА';
  function animate(t){
   if(!isOpen()||document.hidden){cancelVoiceMotion();liveUI();return}
@@ -4393,6 +4393,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  showroomPresence.setAttribute('aria-controls',assistantSheet.id);
  envMic.remove();
  bottomStack.append(labTop);labScroll.after(bottomStack);
+ for(const el of [bottomStack,labTop,labScroll])for(const [prop,val] of [['background','transparent'],['background-image','none'],['box-shadow','none'],['backdrop-filter','none'],['-webkit-backdrop-filter','none']])el.style.setProperty(prop,val,'important');
  const profileSection=$('profiles').closest('section');controlColumn.insertBefore(profileSection,labFooter);
  profilePanel.classList.add('sv-car-saved-profile');profileSection.append(profilePanel);profilePanel.querySelector('h3').textContent='Звук автомобиля';$('carCompleteSave').textContent='Сохранить звук';$('carCompleteLoad').textContent='Восстановить';
  profileSection.querySelector('.section-title').textContent='Моя коллекция звука';profileSection.querySelector('.eyebrow').textContent='SEYVEO';profilePanel.querySelector('.eyebrow').remove();
@@ -7476,7 +7477,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  ":host .sv-lab-column section.eq{background:radial-gradient(ellipse at 63% 0,rgba(115,120,190,.14),transparent 34%),linear-gradient(155deg,rgba(15,24,39,.16),rgba(7,13,24,.26))!important;border-color:rgba(231,239,237,.19)!important;box-shadow:inset 0 1px 0 rgba(230,246,255,.045)!important}",
  ":host .sv-lab-column section.eq .sv-lab-source-intelligence,:host .sv-lab-column section.eq .sv-lab-source-intelligence[open]{background:linear-gradient(180deg,rgba(137,174,169,.09),rgba(4,10,20,.32),rgba(137,174,169,.055))!important;border:1px solid rgba(137,174,169,.15)!important}",
  ":host .sv-lab-column section.eq #eqPlot{background:var(--sv-signature-plot)!important}",
- "@media(min-width:760px){:host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control{display:flex!important;flex-direction:column;align-self:stretch;min-width:0;box-sizing:border-box}:host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq:not([hidden]){display:flex;flex-direction:column;flex:1 0 auto;width:100%;max-width:none;min-width:0;margin:0!important;box-sizing:border-box}:host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq>.sv-lab-eq-signature{margin-top:auto!important;padding-top:8px!important}:host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq>#bands{margin-bottom:8px!important}}",
+ "@media(min-width:760px){:host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control{display:flex!important;flex-direction:column;align-self:stretch;min-width:0;box-sizing:border-box}:host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq:not([hidden]){display:flex;flex-direction:column;flex:1 0 auto;width:100%;max-width:none;min-width:0;margin:0!important;box-sizing:border-box}:host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq>.sv-lab-eq-signature{margin-top:auto!important;padding-top:8px!important}:host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq>.sv-eq-bank-slot>#bands{margin-bottom:8px!important}}",
  "@media(min-width:760px) and (max-width:1179px),(min-width:760px) and (max-height:639px){:host([data-sv-lab-setting=eq]) .sv-lab-responsive{box-sizing:border-box;min-height:100%;grid-template-rows:auto minmax(min-content,1fr)!important;align-content:stretch;align-items:stretch}:host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control{padding-bottom:0!important}}",
  "@media(min-width:1180px) and (min-height:640px){:host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control{height:100%;min-height:0;overflow:auto;scrollbar-gutter:auto}:host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq:not([hidden]){min-height:100%;flex:1 0 auto}}",
  "@media(horizontal-viewport-segments:2),(horizontal-viewport-segments:3){:host([data-sv-lab-setting=eq]) .sv-lab-responsive{min-height:100%;height:auto!important;grid-auto-rows:auto}:host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control{height:auto;min-height:0;overflow:visible;padding-bottom:0!important}:host([data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq:not([hidden]){min-height:0}}"
@@ -9863,6 +9864,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  // Move the existing precision editor, not a clone. Both modes use this one control surface.
  const precisionHost=document.createElement('div');precisionHost.className='sv-peq-active sv-signature-analysis sv-peq-precision-host';
  studioPanel.after(precisionHost);precisionHost.append(editor);editor.prepend(bandRow);
+ const eqBankSlot=document.createElement('div');eqBankSlot.className='sv-eq-bank-slot';$('bands').before(eqBankSlot);eqBankSlot.append($('bands'),studioPanel);
  $('eqPlot').hidden=true;motorHint.hidden=true;eqH.textContent='Эквалайзер';
  const grid=document.createElement('div');grid.className='sv-studio31-grid';
  const ranges31=[[0,5],[5,10],[10,15],[15,20],[20,25],[25,31]];
@@ -9900,6 +9902,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  }
  function stabilizeEqModes(){
   clearEqModeSpacing();
+  // The wide workstation uses a shared CSS bank slot; never temporarily switch its DOM mode.
+  if(labRoot.host.hasAttribute('data-sv-full-console'))return;
   if(!eqSection.offsetWidth||!studioSelector.offsetHeight)return;
   const oldBandHidden=signatureBank.hidden,oldStudioHidden=studioPanel.hidden,oldRowHidden=bandRow.hidden,oldMode=eqSection.dataset.studio31;
   const scale=eqSection.getBoundingClientRect().width/eqSection.offsetWidth||1;
@@ -9951,7 +9955,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-studio31-selector{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;padding:3px;border:1px solid var(--sv-signature-tile-edge);border-radius:999px;background:var(--sv-signature-tile);margin:2px 0 5px}
  :host .sv-studio31-selector>button{min-width:0!important;min-height:44px!important;border-radius:999px!important;padding:3px 4px!important;border:0!important;box-shadow:none!important;background:transparent!important;color:var(--ink)!important;font-size:12px!important;white-space:nowrap}
  :host .sv-studio31-selector>button[aria-pressed=true]{background:rgba(231,239,237,.14)!important;box-shadow:inset 0 2px 5px rgba(0,9,20,.30),inset 0 -1px 1px rgba(232,249,255,.15)!important;color:#e7efed!important}
- :host .sv-studio31-panel[hidden],:host .sv-lab-responsive .sv-lab-column section.eq[data-studio31=true]>#bands[hidden]{display:none!important}
+ :host .sv-studio31-panel[hidden],:host .sv-lab-responsive .sv-lab-column section.eq[data-studio31=true]>.sv-eq-bank-slot>#bands[hidden]{display:none!important}
  :host .sv-studio31-panel{display:grid!important;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;padding:7px 0;container:sv-studio31 / inline-size}
  /* Studio console: one continuous 31-band bank and a separate precision selection matrix. */
  :host .sv-studio31-console{min-width:0;border:1px solid var(--sv-signature-tile-edge);border-radius:18px;background:transparent;overflow:hidden}
@@ -10196,7 +10200,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  /* V123: allocate existing free desktop height instead of adding empty space or new controls. */
  :host([data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-monitor>.sv-studio-processing:not([hidden]){flex:0 0 auto!important;justify-content:flex-start;gap:4px!important}
  :host([data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq[data-studio31=true]:not([hidden]){display:flex!important;flex-direction:column!important}
- :host([data-sv-lab-layout=wide][data-sv-lab-setting=eq]) section.eq[data-studio31=true]>.sv-studio31-panel:not([hidden]){display:flex!important;flex-direction:column;flex:0 0 auto;min-height:0}
+ :host([data-sv-lab-layout=wide][data-sv-lab-setting=eq]) section.eq[data-studio31=true]>.sv-eq-bank-slot>.sv-studio31-panel:not([hidden]){display:flex!important;flex-direction:column;flex:0 0 auto;min-height:0}
  :host([data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-studio31-console{display:flex;flex-direction:column;flex:0 0 auto}
  :host([data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-studio31-surface:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);flex:0 0 auto}
  :host([data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-studio31-plot{height:clamp(150px,min(53cqw,calc(var(--sv-lab-work-height,680px)*.40)),378px);min-height:0;max-height:378px;flex:0 0 auto}
@@ -13592,7 +13596,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    const viewport=host.closest('dialog')||host;
    // Scale is a function of physical CSS viewport geometry only, never of panel contents.
    // Opening a wheel, changing environment, or toggling EQ cannot shrink the workspace.
-   const key=studioFitIdentity(viewport.clientWidth,viewport.clientHeight,'desktop','native-grid-v247');
+   const key=studioFitIdentity(viewport.clientWidth,viewport.clientHeight,'desktop','native-grid-v248');
    if(key===consoleFitKey)return;consoleFitKey=key;
    consoleFit=1; // Native CSS pixels: never scale the entire workstation.
    studioSetStyle(host,'--sv-console-fit',String(consoleFit));
@@ -13753,6 +13757,21 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  }
  }
 
+ @layer svApprovedGlass {
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control:not([hidden]){overflow-anchor:none!important;scroll-padding:0!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq{--sv-eq-bank-height:clamp(176px,calc(var(--sv-lab-work-height,680px)*.34),320px);--sv-eq-band-row:clamp(24px,3.8vh,38px);}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq>.sv-eq-bank-slot{display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:var(--sv-eq-bank-height)!important;min-height:var(--sv-eq-bank-height)!important;max-height:var(--sv-eq-bank-height)!important;flex:0 0 var(--sv-eq-bank-height)!important;min-width:0!important;margin:0!important;padding:0!important;align-items:stretch!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq>.sv-eq-bank-slot>:is(#bands,.sv-studio31-panel):not([hidden]){grid-area:1/1!important;height:100%!important;min-height:0!important;max-height:100%!important;margin:0!important;box-sizing:border-box!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq>.sv-eq-bank-slot>:is(#bands,.sv-studio31-panel)[hidden]{display:none!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq #bands:not([hidden]){grid-template-rows:repeat(2,minmax(0,1fr))!important;align-items:center!important;gap:2px!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq #bands .band{min-height:0!important;padding-block:0!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq #bands .band>.knob{max-height:calc(var(--sv-eq-bank-height)/2 - 48px)!important;width:min(100%,calc(var(--sv-eq-bank-height)/2 - 48px))!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq .sv-studio31-panel .sv-studio31-plot{height:clamp(86px,calc(var(--sv-eq-bank-height) - 100px),220px)!important;max-height:none!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq .sv-peq-precision-host .sv-peq-bands{height:var(--sv-eq-band-row)!important;min-height:var(--sv-eq-band-row)!important;max-height:var(--sv-eq-band-row)!important;box-sizing:border-box!important;margin:0!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq .sv-peq-precision-host .sv-peq-bands[hidden]{display:grid!important;visibility:hidden!important;pointer-events:none!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq>.sv-lab-eq-signature{margin-top:0!important;}
+ }
+ :host .sv-eq-bank-slot{display:contents;}
  `;labRoot.append(floatingPlayerBackdropFinish);
  
  // Phone geometry only: preserve the approved glass and every interaction state.
