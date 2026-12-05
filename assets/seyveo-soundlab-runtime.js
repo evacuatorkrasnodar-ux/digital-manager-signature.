@@ -10717,8 +10717,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  .heading>.ng-header-info:active{transform:scale(.94);opacity:.85}
  :host(.sv-showroom-single-help) .heading>.ng-header-info{display:none!important}
  /* Keep the transient model title inside the car area, clear of the Sayvi waveform. */
- :host(.sv-showroom-single-help) .heading{top:var(--ng-name-top,98px);justify-content:flex-end;left:8px;right:8px;overflow:hidden}
- :host(.sv-showroom-single-help) .heading>.name{flex:0 1 auto;margin-left:auto;padding:0 8px;text-align:right;max-width:100%;font-size:clamp(12px,2.1cqi,16px);font-weight:500;letter-spacing:0;color:#34434d;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;transform:translateX(18px);transition:opacity .55s ease,transform .55s cubic-bezier(.2,.8,.2,1),visibility 0s linear .55s}
+ :host(.sv-showroom-single-help) .heading{top:var(--ng-name-top,98px);justify-content:flex-start;left:8px;right:8px;overflow:hidden}
+ :host(.sv-showroom-single-help) .heading>.name{flex:0 1 auto;margin:0 auto 0 0;padding:0 8px;text-align:left;max-width:100%;font-size:clamp(12px,2.1cqi,16px);font-weight:500;letter-spacing:0;color:#34434d;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;transform:translateX(-22px);transition:opacity .55s ease,transform .55s cubic-bezier(.2,.8,.2,1),visibility 0s linear .55s}
  :host(.sv-showroom-single-help) .heading>.name.ng-name-visible{transform:translateX(0);transition:opacity .5s ease,transform .5s cubic-bezier(.2,.8,.2,1),visibility 0s}
  @media(prefers-reduced-motion:reduce){:host(.sv-showroom-single-help) .heading>.name,:host(.sv-showroom-single-help) .heading>.name.ng-name-visible{transform:none;transition:none}}
 
