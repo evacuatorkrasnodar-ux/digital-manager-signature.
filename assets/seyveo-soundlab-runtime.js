@@ -3857,6 +3857,10 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  `;labRoot.append(r12Style);
  // R13: one fixed header/player. Keep the same transport nodes and existing event handlers.
  const headerBack=labPlayerButton('Назад','<path d="M14.5 5.5 8 12l6.5 6.5"/>');headerBack.classList.add('sv-lab-header-back');headerBack.onclick=()=>document.getElementById('svSoundLabBack').click();
+ // Plain navigation chevron: retain the original handler, remove every glass treatment.
+ for(const [prop,value] of Object.entries({'background':'transparent','background-image':'none','border':'0','border-radius':'0','box-shadow':'none','backdrop-filter':'none','-webkit-backdrop-filter':'none','filter':'none','transform':'none','animation':'none','transition':'none','color':'#34434d','width':'44px','height':'44px','min-width':'44px','min-height':'44px','max-width':'44px','max-height':'44px','padding':'0'}))headerBack.style.setProperty(prop,value,'important');
+ for(const node of headerBack.querySelectorAll('svg,svg path')){node.style.setProperty('stroke','#34434d','important');node.style.setProperty('stroke-width','1.55','important');node.style.setProperty('fill','none','important');}
+
  const headerSubtitle=document.createElement('span');headerSubtitle.className='sv-lab-header-subtitle';headerSubtitle.textContent='Sound Lab Signature';
  centerGroup.append(headerSubtitle);labTop.prepend(headerBack);
  labTop.classList.add('sv-lab-header-player');labScroll.before(labTop);
