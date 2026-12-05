@@ -13444,6 +13444,20 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) #svLabSettings-profiles .sv-car-saved-profile[data-sv-car-closed] #carCompleteStatus{display:none!important;}
  :host([data-sv-lab-layout]) #svLabSettings-profiles .sv-profile-tools>.sv-collection-subtitle{border:0!important;}
  }
+
+ /* Progressive disclosure: two lightweight list rows, details only on demand. */
+ @layer svApprovedGlass {
+ :host([data-sv-lab-layout]) #svLabSettings-profiles .sv-profile-tools{min-height:44px!important;gap:4px!important;border-bottom:1px solid rgba(157,165,175,.18)!important;}
+ :host([data-sv-lab-layout]) #svLabSettings-profiles .sv-profile-tools>.sv-collection-subtitle{font-weight:550!important;line-height:1.2!important;}
+ :host([data-sv-lab-layout]) #svLabSettings-profiles .sv-profile-tools>.sv-profile-disclosure{background:none!important;background-image:none!important;border:0!important;box-shadow:none!important;}
+ :host([data-sv-lab-layout]) #svLabSettings-profiles .sv-profile-disclosure[aria-expanded=true]>svg{transform:rotate(90deg);}
+ :host([data-sv-lab-layout]) #svLabSettings-profiles [data-sv-collapsed]{display:none!important;}
+ :host([data-sv-lab-layout]) #svLabSettings-profiles[data-sv-profiles-closed] :is(.sv-saved-profile-list,.sv-profile-editor-title,.sv-profile-name-row,.sv-profile-selection-actions,#profileStatus){display:none!important;}
+ :host([data-sv-lab-layout]) #svLabSettings-profiles .sv-car-saved-profile[data-sv-car-closed] :is(#carCompleteStatus,.sv-car-profile-actions){display:none!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-profiles .sv-car-saved-profile[data-sv-car-closed]:not([hidden]){grid-template-columns:24px minmax(0,1fr)!important;gap:0 8px!important;margin:0!important;padding:0!important;border-top:0!important;}
+ :host([data-sv-lab-layout]) #svLabSettings-profiles .sv-collection-car-copy>.sv-profile-header{width:100%!important;min-height:44px!important;}
+ :host([data-sv-lab-layout]) #svLabSettings-profiles .sv-collection-car-copy>.sv-profile-header>h3{flex:1 1 auto!important;}
+ }
 `;labRoot.append(quietSegmentFinish);
 
  // Compact profile workflow: keep existing nodes and all storage/DSP handlers.
@@ -13455,31 +13469,34 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const utility=(label,path)=>{const b=document.createElement('button');b.type='button';b.className='sv-profile-utility';b.setAttribute('aria-label',label);b.innerHTML=labPlayerIcon(path);return b};
  const tools=document.createElement('div');tools.className='sv-profile-tools';myProfilesTitle.replaceWith(tools);tools.append(myProfilesTitle);
  const plus=utility('Создать профиль','<path d="M12 5v14M5 12h14"/>'),more=utility('Действия с профилями','<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>');tools.append(plus,more);
+ const profileExpand=utility('Мои профили','<path d="m9 6 6 6-6 6"/>');profileExpand.classList.add('sv-profile-disclosure');tools.append(profileExpand);myProfilesTitle.style.cursor='pointer';
  transfer.classList.add('sv-profile-action-popover');transfer.id='svProfileActionPopover';transfer.setAttribute('role','group');transfer.setAttribute('aria-label','Действия с профилями');more.setAttribute('aria-controls',transfer.id);labRoot.append(transfer);
  const editorTitle=document.createElement('div');editorTitle.className='sv-profile-editor-title';const editorLabel=document.createElement('span');editorLabel.textContent='Новый профиль';const cancel=utility('Отменить создание','<path d="m6 6 12 12M18 6 6 18"/>');editorTitle.append(editorLabel,cancel);nameRow.before(editorTitle);
  const rows=document.createElement('div');rows.className='sv-saved-profile-list';rows.setAttribute('role','group');rows.setAttribute('aria-label','Сохранённые профили');nameRow.after(rows);
  const deleteAction=document.createElement('button');deleteAction.type='button';deleteAction.innerHTML=labPlayerIcon('<path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/>')+'<span>Удалить профиль</span>';transfer.append(deleteAction);
- let editorOpen=false,menuOpen=false,carOpen=false,appliedName=null;
+ let editorOpen=false,menuOpen=false,carOpen=false,profilesOpen=false,appliedName=null;
+ function setProfiles(on){profilesOpen=on;profileSection.toggleAttribute('data-sv-profiles-closed',!on);profileExpand.setAttribute('aria-expanded',String(on));collapsed(plus,!on);collapsed(more,!on);collapsed(rows,!on);collapsed($('profileStatus'),!on);if(!on){setMenu(false);setEditor(false);$('profileStatus').textContent=''}}
+ profileExpand.onclick=()=>setProfiles(!profilesOpen);myProfilesTitle.onclick=()=>setProfiles(!profilesOpen);
  function setMenu(on){if(on){closeGlassSelect();closeLabHelp();const host=labRoot.host,h=host.getBoundingClientRect(),a=more.getBoundingClientRect(),bounds=studioOverlayBounds(h,labDockSlot.getBoundingClientRect(),bottomStack.getBoundingClientRect()),place=glassSelectPlacement(a,h,bounds.top,bounds.bottom,144);if(!place)on=false;else{transfer.style.width=place.width+'px';transfer.style.maxHeight=place.height+'px';transfer.style.left=(place.left+host.scrollLeft)+'px';transfer.style.top=(place.top+host.scrollTop)+'px'}}menuOpen=on;more.setAttribute('aria-expanded',String(on));transfer.hidden=!on;collapsed(transfer,!on);deleteAction.disabled=select.value===''}
- function setEditor(on,prefill){editorOpen=on;plus.setAttribute('aria-expanded',String(on));collapsed(editorTitle,!on);collapsed(nameRow,!on);if(on){setMenu(false);name.value=prefill??'';save.disabled=!name.value.trim();name.focus({preventScroll:true})}else{save.disabled=false}}
+ function setEditor(on,prefill){if(on&&!profilesOpen)setProfiles(true);editorOpen=on;plus.setAttribute('aria-expanded',String(on));collapsed(editorTitle,!on);collapsed(nameRow,!on);if(on){setMenu(false);name.value=prefill??'';save.disabled=!name.value.trim();name.focus({preventScroll:true})}else{save.disabled=false}}
  const oldSave=save.onclick;
  save.onclick=()=>{if(editorOpen){const value=name.value.trim().slice(0,64);if(!value)return;if(saved.some(p=>p.name===value)&&!confirm('Заменить профиль «'+value+'»?'))return;name.value=value;const before=saved.length;oldSave();if(saved.some(p=>p.name===value)){setEditor(false);plus.focus({preventScroll:true})}}else oldSave()};
  name.addEventListener('input',()=>{if(editorOpen)save.disabled=!name.value.trim()});
  name.addEventListener('keydown',e=>{if(e.key==='Enter'&&editorOpen){e.preventDefault();save.click()}});
  plus.onclick=()=>setEditor(!editorOpen);cancel.onclick=()=>{setEditor(false);plus.focus({preventScroll:true})};
  more.onclick=()=>setMenu(!menuOpen);
- deleteAction.onclick=()=>{remove.click();setMenu(false);more.focus({preventScroll:true})};
+ deleteAction.onclick=()=>{remove.click();if($('profileStatus').textContent.startsWith('Удалён профиль:'))$('profileStatus').textContent='';setMenu(false);more.focus({preventScroll:true})};
  for(const id of ['share','import'])$(id).addEventListener('click',()=>setMenu(false));
  select.svOpenCollectionEditor=value=>setEditor(true,value);
  function renderRows(){rows.replaceChildren();if(!saved.length){const empty=document.createElement('div');empty.className='sv-profile-empty';empty.textContent='Нет сохранённых профилей';rows.append(empty)}saved.forEach((p,i)=>{const b=document.createElement('button');b.type='button';b.className='sv-saved-profile-row';const active=appliedName===p.name;b.setAttribute('aria-pressed',String(active));b.innerHTML=labPlayerIcon('<path d="M9 18V5l12-2v13M9 18a3 3 0 1 1-3-3c1.7 0 3 1.3 3 3Zm12-2a3 3 0 1 1-3-3c1.7 0 3 1.3 3 3Z"/>')+'<span></span>'+labPlayerIcon(active?'<path d="m5 12 4 4 10-10"/>':'<path d="m9 6 6 6-6 6"/>');b.querySelector('span').textContent=p.name;b.onclick=()=>{select.value=String(i);select.dispatchEvent(new Event('change',{bubbles:true}));load.click();appliedName=p.name;$('profileStatus').textContent='';renderRows();rows.children[i]?.focus({preventScroll:true})};rows.append(b)});deleteAction.disabled=select.value==='';collapsed(selectionRow,true)}
  select.svRenderCollection=()=>{if(appliedName&&!saved.some(p=>p.name===appliedName))appliedName=null;renderRows()};
  const carExpand=utility('Действия со звуком автомобиля','<path d="m9 6 6 6-6 6"/>');carExpand.classList.add('sv-car-profile-expand');carProfileHeader.append(carExpand);
  function setCar(on){carOpen=on;carExpand.setAttribute('aria-expanded',String(on));profilePanel.toggleAttribute('data-sv-car-closed',!on);collapsed(carActions,!on);const status=$('carCompleteStatus');status.hidden=!on;if(!on)status.style.setProperty('display','none','important');else status.style.removeProperty('display')}
- carExpand.onclick=()=>setCar(!carOpen);
+ carExpand.onclick=()=>setCar(!carOpen);carProfileTitle.style.cursor='pointer';carProfileTitle.addEventListener('click',()=>setCar(!carOpen));
  labRoot.addEventListener('click',e=>{if(menuOpen&&!e.composedPath().includes(transfer)&&!e.composedPath().includes(more))setMenu(false)});
  labRoot.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(menuOpen){setMenu(false);more.focus({preventScroll:true})}else if(editorOpen){setEditor(false);plus.focus({preventScroll:true})}});
  labScroll.addEventListener('scroll',()=>{if(menuOpen)setMenu(false)},{passive:true,capture:true});window.addEventListener('resize',()=>{if(menuOpen)setMenu(false)},{passive:true});
- setEditor(false);setMenu(false);setCar(false);renderRows();
+ setEditor(false);setMenu(false);setCar(false);renderRows();setProfiles(false);
  }
  // Fit the complete desktop workspace once per viewport or explicit layout change.
  // No live audio readings, ResizeObserver on content, or per-frame layout feedback.
