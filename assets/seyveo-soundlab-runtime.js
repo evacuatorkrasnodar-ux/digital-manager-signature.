@@ -13710,24 +13710,35 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  }
  `;labRoot.append(queueSurfaceFinish);
 
- // Studio 31: bipolar gain illumination referenced to 0 dB; keep metal runner, input and DSP intact.
+ // Studio 31: reference glass light guides adapted to the white workspace.
  const studioFaderFinish=document.createElement('style');studioFaderFinish.textContent=`
  @layer svApprovedGlass {
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track::before{width:clamp(5px,1.05cqw,11px)!important;}
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=true] .sv-studio31-track::before{width:clamp(10px,3cqw,15px)!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track::before{
+  width:clamp(4px,.95cqw,9px)!important;
+  background:linear-gradient(90deg,rgba(164,183,193,.18),rgba(255,255,255,.92) 25%,rgba(100,136,149,.23) 53%,rgba(214,232,237,.68) 77%,rgba(141,167,179,.20))!important;
+  border:1px solid rgba(133,160,171,.23)!important;box-sizing:border-box!important;
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.92),0 1px 2px rgba(47,76,88,.10)!important;
+ }
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=true] .sv-studio31-track::before{width:clamp(7px,2.4cqw,11px)!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track::after{
   bottom:min(50%,var(--studio31-level,50%))!important;
   height:max(calc(var(--studio31-level,50%) - 50%),calc(50% - var(--studio31-level,50%)))!important;
-  width:clamp(2px,.58cqw,4px)!important;
-  background:linear-gradient(to top,#398c91,#6fc1c0 75%,#c0e8e5)!important;
-  box-shadow:none!important;
+  width:clamp(2px,.5cqw,3px)!important;
+  background:linear-gradient(to top,#398c95,#8bd5db 76%,#e1fcff)!important;
+  box-shadow:0 0 3px rgba(72,174,186,.20)!important;
  }
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-fader[data-selected=true] .sv-studio31-track i{box-shadow:var(--sv-metal-runner-shadow),0 0 0 1.5px rgba(49,120,125,.42)!important;}
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-fader:focus-visible .sv-studio31-track i,:host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-fader:has(input:focus-visible) .sv-studio31-track i{outline:2px solid #287d84!important;outline-offset:2px!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track i{
+  background:radial-gradient(circle at 30% 23%,#fff 0%,rgba(255,255,255,.82) 14%,transparent 36%),conic-gradient(from 25deg,#f9feff,#a7bbc3 25%,#edf6f8 49%,#a7bac3 74%,#f9feff)!important;
+  border:1px solid rgba(139,166,178,.52)!important;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.76),0 1px 3px rgba(43,75,87,.21),0 0 4px rgba(99,191,202,.13)!important;
+ }
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-fader[data-selected=true] .sv-studio31-track i{box-shadow:inset 0 0 0 1px #fff,0 1px 3px rgba(43,75,87,.20),0 0 0 1.5px rgba(69,153,163,.38)!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-fader:has(input:focus-visible) .sv-studio31-track i{outline:2px solid #287d84!important;outline-offset:2px!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-scale,:host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=true] .sv-studio31-scale{color:#46545e!important;font-size:12px!important;font-weight:500!important;line-height:12px!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-scale>span:nth-child(3){color:#25323d!important;font-weight:650!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-bank::before{background:linear-gradient(to bottom,transparent 49.8%,rgba(87,120,129,.19) 49.8%,rgba(87,120,129,.19) 50.2%,transparent 50.2%)!important;}
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-line{opacity:.68!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-line{opacity:.9!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-line polyline{stroke:#70b9c3!important;stroke-width:1.2!important;stroke-linecap:round!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-live=true] .sv-studio31-track::after{transition:height .22s linear,bottom .22s linear;}
  @media(prefers-reduced-motion:reduce){:host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track::after{transition:none!important;}}
  }
