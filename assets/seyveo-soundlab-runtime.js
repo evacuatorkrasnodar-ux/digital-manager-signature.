@@ -10034,7 +10034,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const monitorSpecs=[['mono','Mono','M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0','Сумма L и R в обоих каналах без усиления'],['phase','Phase','M2 12h4l3-7 4 14 4-7h5','Инверсия полярности правого канала'],['soloL','Solo L','M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M10 8v8h5','Только левый выход'],['soloR','Solo R','M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M9 16V8h4a2 2 0 0 1 0 4H9m4 0 3 4','Только правый выход'],['muteL','Mute L','M3 9h4l5-4v14l-5-4H3zM16 9l5 6m0-6-5 6','Отключить левый выход'],['muteR','Mute R','M3 9h4l5-4v14l-5-4H3zM16 9l5 6m0-6-5 6','Отключить правый выход']];
  monitorSpecs.forEach(([key,label,shape,hint])=>{const b=document.createElement('button');b.type='button';b.title=hint;b.setAttribute('aria-label',label+': '+hint);b.innerHTML=labPlayerIcon('<path d="'+shape+'"/>')+'<span>'+label+'</span>';b.onclick=()=>toggleMonitor(key);monitorButtons.push([key,b]);monitorStrip.append(b)});
  abMatchButton=document.createElement('button');abMatchButton.type='button';abMatchButton.title='Сравнение двух EQ-профилей на одном треке: измерение 3 с в каждом режиме, ослабление более громкого';abMatchButton.innerHTML=labPlayerIcon('<circle cx="12" cy="12" r="9"/><path d="m6 15 3-6 3 6m-5-2h4m3-4h2a1.5 1.5 0 0 1 0 3h-2m0 0h2a1.5 1.5 0 0 1 0 3h-2V9"/>')+'<span>A/B Match</span>';abMatchButton.setAttribute('aria-pressed','false');abMatchButton.onclick=()=>{if(abMatchButton.disabled)return;abMatch=!abMatch;meterKey='';clearMatch();meterState(false);abMatchButton.setAttribute('aria-pressed',String(abMatch));};monitorStrip.append(abMatchButton);processingPanel.append(monitorStrip);syncMonitor();
- const monitorInfo=document.createElement('small');monitorInfo.className='sv-monitor-info';monitorInfo.textContent='Измерители до контроля прослушивания';monitorInfo.setAttribute('data-idle','');const sourceDesktop=document.createElement('div');sourceDesktop.className='sv-source-passport';const sourceHead=document.createElement('div');sourceHead.className='sv-source-passport-head';const sourceHeading=document.createElement('strong');sourceHeading.textContent='Паспорт аудиозаписи';sourceHead.append(sourceHeading,makeLabHelpButton('Паспорт аудиозаписи',()=>labAdaptiveText.textContent+'\n\nПараметры файла относятся к источнику, частота DSP — к цифровому тракту браузера. Bit-perfect внешнего устройства не подтверждается. Темп является оценкой.'));const sourceGrid=document.createElement('div');sourceGrid.className='sv-source-passport-grid';sourceGrid.append(...sourcePassportFields.map(f=>f.cell));sourceDesktop.append(sourceHead,sourceGrid);sourceDesktop.dataset.labPage='pro';analyserPanel.before(sourceDesktop);labAdaptiveUi.remove();
+ const monitorInfo=document.createElement('small');monitorInfo.className='sv-monitor-info';monitorInfo.textContent='Измерители до контроля прослушивания';monitorInfo.setAttribute('data-idle','');const sourceDesktop=document.createElement('div');sourceDesktop.className='sv-source-passport';const sourceHead=document.createElement('div');sourceHead.className='sv-source-passport-head';const sourceHeading=document.createElement('strong');sourceHeading.textContent='Паспорт аудиозаписи';sourceHead.append(sourceHeading,makeLabHelpButton('Паспорт аудиозаписи',()=>labAdaptiveText.textContent+'\n\nПараметры файла относятся к источнику, частота DSP — к цифровому тракту браузера. Bit-perfect внешнего устройства не подтверждается. Темп является оценкой.'));const sourceGrid=document.createElement('div');sourceGrid.className='sv-source-passport-grid';sourceGrid.append(...sourcePassportFields.map(f=>f.cell));sourceDesktop.append(sourceHead,sourceGrid);profileSection.append(sourceDesktop);labAdaptiveUi.remove();
  processingPanel.append(monitorInfo,directorBody);abMatchStatus=monitorInfo;
  let reportLast=-Infinity;
  function reportText(node,value){if(node.textContent!==value)node.textContent=value}
@@ -11524,8 +11524,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  @media(prefers-reduced-motion:reduce){:host #svLabSettings-profiles .sv-collection-card{transition:none!important}}
  /* Shared help stays above the rebuilt console and does not inherit dock geometry. */
  :host #svLabHelpPopover{z-index:2147483000!important;pointer-events:auto!important}
- :host .sv-source-passport{display:grid;box-sizing:border-box;min-width:0;width:100%;gap:5px;margin:0;padding:6px 9px;border:0;color:var(--ink);flex:0 0 auto;container:sv-passport / inline-size}
- :host([data-sv-compact-pages]) .sv-lab-column-monitor .sv-source-passport{order:-2;flex:0 0 auto!important}
+ :host #svLabSettings-profiles>.sv-source-passport{display:grid;box-sizing:border-box;min-width:0;width:100%;gap:5px;margin:6px 0 0;padding:5px 0 0;border-top:1px solid rgba(183,218,232,.16);color:var(--ink)}
  :host .sv-source-passport-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px}
  :host .sv-source-passport-head>strong{font-size:13px;font-weight:600;letter-spacing:-.01em}
  :host .sv-source-passport-head>.sv-lab-help-trigger{width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important;margin:0!important}
@@ -11534,8 +11533,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-source-passport-cell>small{font-size:10px;line-height:1.15;color:var(--muted)}
  :host .sv-source-passport-cell>output{display:block;font-size:12px;font-weight:550;line-height:1.25;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;white-space:normal}
  :host .sv-source-passport-cell[data-field=integrity]>output{color:var(--muted);font-weight:450}
- @container sv-passport (min-width:370px){:host .sv-source-passport-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
- @container sv-passport (min-width:700px){:host .sv-source-passport-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+ @container sv-collection (min-width:370px){:host .sv-source-passport-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+ @container sv-collection (min-width:700px){:host .sv-source-passport-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
  @media(pointer:coarse){:host .sv-source-passport-head>.sv-lab-help-trigger{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important}}
  /* Wide console: reuse the three live attenuation meters inside the existing fixed-height row. */
  @container sv-pro-processing (min-width:680px){
@@ -11616,11 +11615,11 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-full-console]) .sv-peq-note,
  :host([data-sv-full-console]) .sv-monitor-info{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;min-width:0!important}
  :host([data-sv-full-console]) .sv-desktop-master>.sv-monitor-info{height:1.35em!important;min-height:1.35em!important;max-height:1.35em!important}
- :host([data-sv-full-console]) .sv-source-passport .sv-source-passport-grid{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:52px;gap:5px}
+ :host([data-sv-full-console]) #svLabSettings-profiles .sv-source-passport-grid{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:52px;gap:5px}
  :host([data-sv-full-console]) .sv-source-passport-cell{height:52px!important;min-height:52px!important;max-height:52px!important;padding:5px 8px;gap:2px;overflow:hidden!important}
  :host([data-sv-full-console]) .sv-source-passport-cell>output{font-size:clamp(11px,1.15cqi,14px);line-height:1.15}
  :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment] .sv-lab-column-monitor>#svLabSettings-profiles:not([hidden]){flex:1 0 auto!important;max-height:none!important}
- :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment] .sv-lab-column-monitor>.sv-source-passport{margin-top:0!important;padding-top:6px}
+ :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment] .sv-lab-column-monitor>#svLabSettings-profiles>.sv-source-passport{margin-top:8px!important;padding-top:6px}
  :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment] .sv-lab-column-monitor>.sv-signature-analysis:not([hidden]){flex:0 0 auto!important;max-height:none!important}
  :host([data-sv-full-console]) .sv-source-passport-cell>output{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden!important}
  :host([data-sv-full-console]) .sv-lab-column-control section.eq .sv-lab-eq-history-status{min-height:1.2em;max-height:1.2em;line-height:1.2;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -11631,7 +11630,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  @media(pointer:fine) and (max-height:900px){
   :host([data-sv-full-console]) #svLabSettings-profiles .sv-profile-presets>button.sv-collection-card{height:62px!important;min-height:62px!important}
   :host([data-sv-full-console]) .sv-source-passport-cell{height:48px!important;min-height:48px!important;max-height:48px!important;padding:4px 6px}
-  :host([data-sv-full-console]) .sv-source-passport .sv-source-passport-grid{grid-auto-rows:48px}
+  :host([data-sv-full-console]) #svLabSettings-profiles .sv-source-passport-grid{grid-auto-rows:48px}
  }
  @media(horizontal-viewport-segments:2),(horizontal-viewport-segments:3){
   :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-scroll{inset:0!important;overflow-y:auto!important}
@@ -11652,7 +11651,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  decorateConsoleTitle(spatialPanel.querySelector('.sv-lab-help-heading>.section-title'),'Пространственное звучание','<ellipse cx="12" cy="12" rx="10" ry="5"/><ellipse cx="12" cy="12" rx="5" ry="9"/><circle cx="12" cy="12" r="1.5"/>','spatial');
  decorateConsoleTitle(resonancePanel.querySelector('.sv-lab-help-heading>.section-title'),'Подавление резонансов','<path d="M3 12h3l3-7 4 14 3-7h5"/>','resonance');
  decorateConsoleTitle(profileSection.querySelector('.sv-profile-header>.section-title'),'Моя коллекция звука','<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 3h8m-8 9v4m4-6v8m4-6v4"/>','manual');
- decorateConsoleTitle(sourceDesktop.querySelector('.sv-source-passport-head>strong'),'Паспорт аудиозаписи','<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 13h6m-6 4h6"/>','manual');
+ decorateConsoleTitle(profileSection.querySelector('.sv-source-passport-head>strong'),'Паспорт аудиозаписи','<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 13h6m-6 4h6"/>','manual');
  const consoleTitleStyle=document.createElement('style');consoleTitleStyle.textContent=`
  :host .sv-console-title{display:inline-flex!important;align-items:center!important;gap:6px!important;min-width:0!important;line-height:1.2!important;white-space:nowrap!important;color:var(--ink)!important}
  :host .sv-console-title>.sv-console-title-icon{display:inline-flex;flex:0 0 18px;width:18px;height:18px;align-items:center;justify-content:center;color:#a6e3ec}
@@ -12085,8 +12084,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-collection-card>strong{color:#e4eeee!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-peq-field label{color:var(--sv-finish-secondary)!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column #svLabSettings-spatial :is(#spatialState,#spatialCompat){color:var(--sv-finish-secondary)!important}
- :host([data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive .sv-lab-column .sv-source-passport .sv-source-passport-cell>output{color:#e4eeee!important}
- :host([data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive .sv-lab-column .sv-source-passport .sv-source-passport-cell[data-field=integrity]>output{color:var(--sv-finish-secondary)!important;font-weight:450!important}
+ :host([data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive .sv-lab-column #svLabSettings-profiles .sv-source-passport-cell>output{color:#e4eeee!important}
+ :host([data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive .sv-lab-column #svLabSettings-profiles .sv-source-passport-cell[data-field=integrity]>output{color:var(--sv-finish-secondary)!important;font-weight:450!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-pro-comp-fields>.sv-pro-comp-meter>span{color:var(--sv-finish-secondary)!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-lab-acoustic-auto-switch>span::after,
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column section.eq .sv-lab-acoustic-auto-switch>span::after,
@@ -12115,8 +12114,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-studio31-grid>button[aria-pressed=true]{border-color:#b9d1d1!important;color:#f1f8f8!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-studio31-grid>button[aria-pressed=true]>output{color:#edf6f6!important;font-weight:650!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-peq-direct-layout .sv-peq-field>output{font-variant-numeric:tabular-nums!important;font-weight:650!important}
- :host([data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive .sv-lab-column .sv-source-passport .sv-source-passport-cell>output{font-weight:650!important;font-variant-numeric:tabular-nums!important}
- :host([data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive .sv-lab-column .sv-source-passport .sv-source-passport-cell[data-field=integrity]>output{font-weight:500!important}
+ :host([data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive .sv-lab-column #svLabSettings-profiles .sv-source-passport-cell>output{font-weight:650!important;font-variant-numeric:tabular-nums!important}
+ :host([data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive .sv-lab-column #svLabSettings-profiles .sv-source-passport-cell[data-field=integrity]>output{font-weight:500!important}
  :host([data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive .sv-lab-column .sv-collection-card>strong{font-weight:650!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-director-metrics output{color:#eef5f5!important;font-variant-numeric:tabular-nums!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-pro-comp-fields>.sv-pro-comp-meter>span{color:#d2e0e1!important}
