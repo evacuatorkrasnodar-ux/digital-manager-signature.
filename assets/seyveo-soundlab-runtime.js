@@ -14216,36 +14216,38 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  window.visualViewport?.addEventListener('resize',scheduleAnalysisHeaderAlignment,{passive:true});
  document.fonts?.ready.then(scheduleAnalysisHeaderAlignment);
 
- // Studio 31 / grouped 10: rotate the approved horizontal machined slider material.
+ // Studio 31: reference polished cylindrical faders, scaled to the available band pitch.
  const studioFaderFinish=document.createElement('style');studioFaderFinish.textContent=`
  @layer svApprovedGlass {
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track{
-  --sv-studio-rail:min(46%,7px);
+  --sv-studio-rail:min(35%,12px);
+  --sv-studio-thumb:min(94%,32px);
   background:none!important;
  }
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=true] .sv-studio31-track{--sv-studio-rail:min(25%,9px);}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=true] .sv-studio31-track{--sv-studio-rail:min(32%,15px);--sv-studio-thumb:min(92%,42px);}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track::before{
   top:0!important;bottom:0!important;height:100%!important;width:var(--sv-studio-rail)!important;
   border-radius:999px!important;z-index:0;pointer-events:none;
-  background:linear-gradient(90deg,#979ca3 0%,#aeb4bb 20%,#c0c5cc 50%,#d2d7dd 78%,#f1f3f5 100%)!important;
+  background:linear-gradient(90deg,#829497 0%,#a7b6b8 18%,#dce7e7 44%,#e9f1f0 59%,#b1bfc0 81%,#889b9d 100%)!important;
   border:0!important;box-sizing:border-box!important;
-  box-shadow:inset 1px 0 2px rgba(19,71,67,.29),inset -1px 0 1px rgba(255,255,255,.76),0 0 1px rgba(25,90,86,.32),0 1px 2px rgba(40,52,62,.13)!important;
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.55),0 0 .5px rgba(49,77,78,.25)!important;
  }
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track::after{
-  /* Fill between unity gain and the actual handle; no artificial green at 0 dB. */
-  bottom:min(50%,var(--studio31-level,50%))!important;
-  height:max(calc(var(--studio31-level,50%) - 50%),calc(50% - var(--studio31-level,50%)))!important;
+  /* Reference finish: the lower portion runs from the bottom to the handle. */
+  bottom:0!important;height:var(--studio31-level,50%)!important;
   width:var(--sv-studio-rail)!important;border-radius:999px!important;z-index:1;pointer-events:none;
-  background:linear-gradient(90deg,rgba(231,239,237,.32) 0%,rgba(137,174,169,.18) 16%,transparent 40%,transparent 66%,rgba(8,28,26,.24) 100%),linear-gradient(0deg,#103a37 0%,#195a56 20%,#216d68 52%,#387e77 77%,#195a56 100%)!important;
+  background:linear-gradient(90deg,#123f3d 0%,#1c5a56 20%,#2c7974 49%,#347e78 62%,#22655f 80%,#164946 100%)!important;
   opacity:1!important;mix-blend-mode:normal!important;
-  box-shadow:inset 1px 0 1px rgba(19,71,67,.29),inset -1px 0 1px rgba(255,255,255,.38)!important;
+  box-shadow:inset 0 -1px 1px rgba(18,63,61,.2)!important;
  }
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track i{
-  background:var(--sv-metal-runner-face)!important;
-  border:1px solid var(--sv-metal-runner-edge)!important;
-  box-shadow:inset 0 0 0 .55px rgba(255,255,255,.84),0 1px 2px rgba(20,37,49,.31),0 2px 3px rgba(32,43,53,.13)!important;
+  width:var(--sv-studio-thumb)!important;height:auto!important;aspect-ratio:1/1!important;
+  border-radius:50%!important;
+  background:linear-gradient(135deg,#f7fcfc 0%,#d5e0e1 17%,#a3b2b5 35%,#dce5e6 50%,#f0f6f6 59%,#acbabc 80%,#e4eeee 100%)!important;
+  border:1px solid #fff!important;
+  box-shadow:0 2px 4px rgba(38,57,59,.23),inset 0 0 0 .45px rgba(255,255,255,.85)!important;
  }
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-fader[data-selected=true] .sv-studio31-track i{box-shadow:inset 0 0 0 .55px rgba(255,255,255,.84),0 1px 2px rgba(20,37,49,.31),0 0 0 1px rgba(33,109,104,.42)!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-fader[data-selected=true] .sv-studio31-track i{box-shadow:0 2px 4px rgba(38,57,59,.23),0 0 0 1px rgba(33,109,104,.48)!important;}
  /* Align scale, gain line and grouped frequency labels; pointer selection uses only the existing ring. */
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-plot{grid-template-columns:30px minmax(0,1fr)!important;gap:3px!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-scale{padding:0 3px 0 0!important;white-space:nowrap;font-variant-numeric:tabular-nums;}
@@ -14255,10 +14257,10 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-fader:has(input:focus-visible) .sv-studio31-track i{outline:2px solid #216d68!important;outline-offset:2px!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-scale,:host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=true] .sv-studio31-scale{color:#46545e!important;font-size:12px!important;font-weight:500!important;line-height:12px!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-scale>span:nth-child(3){color:#25323d!important;font-weight:650!important;}
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-bank::before{background:linear-gradient(to bottom,transparent 49.8%,rgba(33,109,104,.19) 49.8%,rgba(33,109,104,.19) 50.2%,transparent 50.2%)!important;}
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-line{opacity:.96!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-bank::before{background:repeating-linear-gradient(90deg,#aeb8ba 0 2px,transparent 2px 6px) center/100% 1px no-repeat!important;z-index:2;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-line{opacity:0!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-line polyline{stroke:#5a9a91!important;stroke-width:1.15!important;stroke-linecap:round!important;stroke-linejoin:round!important;}
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-live=true] .sv-studio31-track::after{transition:height .22s linear,bottom .22s linear;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-live=true] .sv-studio31-track::after{transition:height .22s linear;}
  @media(prefers-reduced-motion:reduce){:host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track::after{transition:none!important;}}
  }
  `;labRoot.append(studioFaderFinish);
