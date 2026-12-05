@@ -13921,7 +13921,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
 
  @layer svApprovedGlass {
  /* Match the visible Sayvi info icon to the actual equalizer header, without moving the showroom. */
- :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment] .sv-lab-column-assistant .sv-lab-matter-first>.sv-lab-help-heading>.sv-lab-help-trigger{translate:0 var(--sv-sayvi-info-offset,-8px)!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment] .sv-lab-column-assistant .sv-lab-matter-first>.sv-lab-help-heading>.sv-lab-help-trigger{translate:0 -10px!important;}
  }
 `;labRoot.append(queueSurfaceFinish);
 
@@ -13952,10 +13952,29 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    }
   }
   for(const [button,shift] of axes){
-   const y=button.matches('.sv-lab-matter-first>.sv-lab-help-heading>.sv-lab-help-trigger')&&host.dataset.svLabSetting==='eq'?'var(--sv-sayvi-info-offset,-8px)':'0px';
-   button.style.setProperty('translate',shift+'px '+y,'important');
+   button.style.setProperty('translate',shift+'px 0px','important');
    button.dataset.svInfoAxis='1';
   }
+  alignSayviTopInformer();
+ }
+ function alignSayviTopInformer(){
+  const host=labRoot.host;
+  if(host.dataset.svLabSetting!=='eq')return;
+  const candidates=[matterPanel.querySelector('.sv-lab-help-heading>.sv-lab-help-trigger'),labCar.querySelector('.sv-lab-garage-top-help>.sv-lab-help-trigger')];
+  const visible=b=>b?.getClientRects().length&&getComputedStyle(b).visibility==='visible'&&(b.querySelector('svg')||b).getBoundingClientRect().height>0;
+  const ref=[eqHelpButton,analyserPanel.querySelector('.sv-peq-console-head>.sv-lab-help-trigger')].find(visible);
+  const button=candidates.find(visible);
+  if(!button||!ref)return;
+  const glyph=b=>b.querySelector('svg')||b;
+  const midpoint=b=>{const r=glyph(b).getBoundingClientRect();return r.top+r.height/2};
+  // Use the actually visible SVG centers, not the differently sized header rows.
+  const current=getComputedStyle(button).translate.split(/\s+/);
+  const x=current[0]==='none'?'0px':current[0];
+  button.style.setProperty('translate',x+' 0px','important');
+  const shift=Math.round((midpoint(ref)-midpoint(button))*10)/10;
+  if(Number.isFinite(shift))button.style.setProperty('translate',x+' '+shift+'px','important');
+  button.dataset.svInfoAxis='1';
+  host.dataset.svSayviInfoAlignmentError=String(Math.round((midpoint(button)-midpoint(ref))*10)/10);
  }
  function alignAnalysisHeader(){
   analysisHeaderFrame=0;
@@ -13963,7 +13982,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   if(!host.hasAttribute('data-sv-full-console')||host.dataset.svLabLayout!=='wide'||host.dataset.svLabSetting!=='eq'){
    analyserPanel.style.removeProperty('margin-top');alignColumnInformers();return;
   }
-  if(!isOpen()||analyserPanel.hidden||eqSection.hidden)return;
+  if(!isOpen()||analyserPanel.hidden||eqSection.hidden){alignColumnInformers();return;}
   const a=analyserPanel.querySelector('[data-sv-title-owner="monitor"]'),b=eqSection.querySelector('[data-sv-title-owner="eq"]');
   if(!a?.getClientRects().length||!b?.getClientRects().length){alignColumnInformers();return;}
   // Reset to the natural layout before measuring; no accumulating offsets.
@@ -13974,17 +13993,6 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    analyserPanel.style.setProperty('margin-top',Math.round(delta*2)/2+'px','important');
   const aligned=a.getBoundingClientRect(),target=b.getBoundingClientRect();
   host.dataset.svAnalysisAlignmentError=String(Math.round((aligned.top+aligned.height/2-target.top-target.height/2)*10)/10);
-  const sayviInfo=matterPanel.querySelector('.sv-lab-help-heading>.sv-lab-help-trigger');
-  const eqInfo=eqHead.querySelector('.sv-lab-eq-info');
-  if(sayviInfo&&eqInfo){
-   sayviInfo.style.setProperty('--sv-sayvi-info-offset','0px');
-   const own=(sayviInfo.querySelector('svg')||sayviInfo).getBoundingClientRect();
-   const ref=(eqInfo.querySelector('svg')||eqInfo).getBoundingClientRect();
-   if(own.height>0&&ref.height>0){
-    const shift=ref.top+ref.height/2-own.top-own.height/2;
-    sayviInfo.style.setProperty('--sv-sayvi-info-offset',Math.round(shift*10)/10+'px');
-   }
-  }
   alignColumnInformers();
  }
  function scheduleAnalysisHeaderAlignment(){
