@@ -14221,7 +14221,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track{
   --sv-optical-rail:min(22%,4px);
   --sv-optical-glass:min(74%,22px);
-  background:radial-gradient(ellipse at 50% 45%,rgba(33,109,104,.30),rgba(207,224,220,.30) 48%,transparent 74%) center top/4px 4px no-repeat,linear-gradient(90deg,rgba(25,90,86,.16),rgba(110,157,150,.32) 24%,rgba(244,251,249,.68) 49%,rgba(110,157,150,.34) 76%,rgba(25,90,86,.18)) center/var(--sv-optical-rail) 100% no-repeat!important;
+  background:radial-gradient(ellipse at 50% 45%,rgba(33,109,104,.30),rgba(207,224,220,.30) 48%,transparent 74%) center top/4px 4px no-repeat,linear-gradient(90deg,transparent,rgba(25,90,86,.19) 24%,rgba(244,251,249,.56) 49%,rgba(25,90,86,.21) 76%,transparent) center/var(--sv-optical-rail) 100% no-repeat!important;
  }
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=true] .sv-studio31-track{--sv-optical-rail:min(14%,7px);--sv-optical-glass:min(54%,22px);}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track::before{
@@ -14237,11 +14237,12 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   bottom:0!important;height:var(--studio31-level,50%)!important;width:var(--sv-optical-glass)!important;
   border-radius:50% 50% 45% 45% / 14px 14px 8px 8px!important;
   z-index:0;background:
-   radial-gradient(ellipse 42% 9px at 50% calc(100% - 3px),rgba(247,255,252,.96) 0%,rgba(161,217,198,.65) 25%,rgba(33,109,104,.19) 62%,transparent 100%),
-   linear-gradient(180deg,rgba(239,252,247,.88) 0%,#a1cfc1 12%,#71b4a4 47%,#c9e6da 82%,rgba(245,253,250,.96) 100%) center/1.5px 100% no-repeat,
-   linear-gradient(90deg,transparent 0%,rgba(33,109,104,.20) 22%,rgba(33,109,104,.59) 45%,rgba(33,109,104,.59) 55%,rgba(33,109,104,.20) 78%,transparent 100%) center/5px 100% no-repeat,
-   radial-gradient(ellipse 50% 57% at 50% 51%,rgba(33,109,104,.27) 0%,rgba(33,109,104,.15) 31%,rgba(33,109,104,.055) 64%,transparent 100%),
-   radial-gradient(ellipse 55% 22px at 50% calc(100% - 4px),rgba(33,109,104,.24) 0%,rgba(33,109,104,.10) 43%,transparent 100%)!important;
+   radial-gradient(ellipse 42% 10px at 50% calc(100% - 3px),rgba(255,255,255,.98) 0%,rgba(215,244,231,.92) 15%,rgba(92,173,151,.55) 37%,rgba(33,109,104,.14) 68%,transparent 100%),
+   linear-gradient(180deg,rgba(244,255,251,.98) 0%,#d1eee2 10%,#a9d8c8 48%,#e0f6eb 88%,#ffffff 100%) 48% center/1px 100% no-repeat,
+   linear-gradient(90deg,transparent 0%,rgba(33,109,104,.40) 18%,#216d68 36%,#397f75 52%,#216d68 65%,rgba(33,109,104,.40) 82%,transparent 100%) center/min(30%,5px) 100% no-repeat,
+   radial-gradient(ellipse 47% 65% at 50% 54%,rgba(25,90,86,.48) 0%,rgba(33,109,104,.31) 26%,rgba(33,109,104,.13) 55%,rgba(33,109,104,.035) 80%,transparent 100%),
+   radial-gradient(ellipse 54% 26px at 50% calc(100% - 5px),rgba(33,109,104,.38) 0%,rgba(33,109,104,.13) 46%,transparent 100%),
+   linear-gradient(90deg,rgba(33,109,104,.045),rgba(33,109,104,.12) 14%,rgba(255,255,255,.12) 28%,transparent 42%,transparent 58%,rgba(255,255,255,.10) 72%,rgba(33,109,104,.13) 86%,rgba(33,109,104,.04))!important;
   opacity:1!important;mix-blend-mode:normal!important;box-shadow:none!important;
  }
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track i{
