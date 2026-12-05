@@ -578,7 +578,7 @@ function svPaintEmeraldBars(x,bars,bottom,width){
 }
 let signatureSpectrumState=null;
 let signatureSpectrumStyle=0;
-try{const saved=localStorage.getItem('seyveo-spectrum-style');if(saved!==null&&/^[012]$/.test(saved))signatureSpectrumStyle=Number(saved)}catch{}
+try{const saved=localStorage.getItem('seyveo-spectrum-style');if(saved!==null&&/^[02]$/.test(saved))signatureSpectrumStyle=Number(saved)}catch{}
 const signatureSpectrumNames=['Жидкий изумруд','Голографическая волна','Кристаллический спектр'];
 function signatureSpectrumLabel(){return signatureSpectrumNames[signatureSpectrumStyle]+' · нажмите для смены'}
 
@@ -588,16 +588,16 @@ function paintSignatureSpectrum(x,w,h,data){
  const fMax=Math.min(20000,ac?ac.sampleRate/2:20000),ratio=fMax/20,now=performance.now(),signal=studioSignalActive()&&data?.f?data.f:null;
  if(!(ratio>1))return;
  const y=v=>bottom-clamp((v+100)/100,0,1)*height,px=f=>left+Math.log(f/20)/Math.log(ratio)*span;
- const bg=x.createLinearGradient(0,0,0,h);bg.addColorStop(0,'rgba(9,24,33,.36)');bg.addColorStop(1,'rgba(7,17,27,.56)');x.fillStyle=bg;x.fillRect(0,0,w,h);
+ x.fillStyle='#ffffff';x.fillRect(0,0,w,h);
  x.save();x.font='10px system-ui';x.textBaseline='middle';x.lineWidth=.65;x.textAlign='right';
- for(const v of [0,-25,-50,-75,-100]){const yy=y(v);x.strokeStyle=v===0?'rgba(137,174,169,.25)':'rgba(137,174,169,.12)';x.beginPath();x.moveTo(left,yy);x.lineTo(right,yy);x.stroke();x.fillStyle='#89aea9';x.fillText(String(v),left-6,yy)}
+ for(const v of [0,-25,-50,-75,-100]){const yy=y(v);x.strokeStyle=v===0?'rgba(46,70,69,.20)':'rgba(46,70,69,.085)';x.beginPath();x.moveTo(left,yy);x.lineTo(right,yy);x.stroke();x.fillStyle='#50635f';x.fillText(String(v),left-6,yy)}
  const ticks=(w>=520?[20,50,100,200,500,1000,2000,5000,10000]:[20,100,1000,10000]).filter(f=>f<fMax*.82);ticks.push(fMax);
- for(const f of ticks){const xx=px(f);x.strokeStyle='rgba(137,174,169,.11)';x.beginPath();x.moveTo(xx,top);x.lineTo(xx,bottom);x.stroke();x.fillStyle='#89aea9';x.textAlign=f===20?'left':f===fMax?'right':'center';x.fillText(f>=1000?Number((f/1000).toFixed(1))+'k':String(f),xx,h-10)}
+ for(const f of ticks){const xx=px(f);x.strokeStyle='rgba(46,70,69,.085)';x.beginPath();x.moveTo(xx,top);x.lineTo(xx,bottom);x.stroke();x.fillStyle='#50635f';x.textAlign=f===20?'left':f===fMax?'right':'center';x.fillText(f>=1000?Number((f/1000).toFixed(1))+'k':String(f),xx,h-10)}
  const n=Math.max(24,Math.min(128,Math.floor(span/4.5))),bw=span/n,barW=Math.max(1,bw-1.45);
  let s=signatureSpectrumState;if(!s||s.n!==n||s.fMax!==fMax||now-s.t>1000){s=signatureSpectrumState={n,fMax,t:now,peaks:new Float32Array(n).fill(-100),until:new Float64Array(n)}}
  const dt=Math.max(0,Math.min(.25,(now-s.t)/1000));s.t=now;
  const bars=[],peakMarks=[];
- const nearPeakColor=v=>v>=-6?'#d9a441':svSpectrumMaterial.peak,atCeiling=!!signal&&Math.max(data.lp||0,data.rp||0)>=1;
+ const nearPeakColor=v=>v>=-1?'#c94b3c':v>=-6?'#bd861c':'#216d68',atCeiling=!!signal&&Math.max(data.lp||0,data.rp||0)>=1;
  const binHz=signal&&ac&&analyser?ac.sampleRate/analyser.fftSize:1;
  x.save();x.beginPath();x.rect(left,top,span,height);x.clip();
  for(let i=0;i<n;i++){
@@ -611,8 +611,8 @@ function paintSignatureSpectrum(x,w,h,data){
  }
  if(window.SEYVEO_VISUAL_ENGINE)window.SEYVEO_VISUAL_ENGINE.paint(x,bars,bottom,bw,height,signatureSpectrumStyle);else svPaintEmeraldBars(x,bars.filter(b=>b[1]>.5),bottom,bw);
 
- x.globalAlpha=1;for(const [xx,yy,v] of peakMarks){x.fillStyle=nearPeakColor(v);x.fillRect(xx,yy,barW,1.4)}
- x.restore();x.globalAlpha=1;x.textAlign='left';x.font='10px system-ui';x.fillStyle='#89aea9';x.fillText(signatureSpectrumLabel(),left,6,Math.max(1,span-(atCeiling?60:0)));if(atCeiling){x.globalAlpha=1;x.fillStyle='#c94b3c';x.textAlign='right';x.font='600 10px system-ui';x.fillText('0 dBFS',right,7)}x.restore();
+ x.globalAlpha=1;for(const [xx,yy,v] of peakMarks){if(v<=-99.9)continue;x.fillStyle=nearPeakColor(v);x.fillRect(xx,yy,barW,1.4)}
+ x.restore();x.globalAlpha=1;x.textAlign='left';x.font='10px system-ui';x.fillStyle='#50635f';x.fillText(signatureSpectrumLabel(),left,6,Math.max(1,span-(atCeiling?60:0)));if(atCeiling){x.globalAlpha=1;x.fillStyle='#c94b3c';x.textAlign='right';x.font='600 10px system-ui';x.fillText('0 dBFS',right,7)}x.restore();
 }
 // Signature oscilloscope · separate real channel traces on one shared scale.
 let signatureWaveRange=1,signatureWaveQuietSince=0;
@@ -8576,7 +8576,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  }
  function cycleSpectrumStyle(){
   if(mode!=='spectrum')return;
-  signatureSpectrumStyle=(signatureSpectrumStyle+1)%3;try{localStorage.setItem('seyveo-spectrum-style',String(signatureSpectrumStyle))}catch{}
+  signatureSpectrumStyle=signatureSpectrumStyle===2?0:2;try{localStorage.setItem('seyveo-spectrum-style',String(signatureSpectrumStyle))}catch{}
   syncSpectrumStyleTarget(mode);paintScope(studioSignalActive()?read():null);
  }
  plot.addEventListener('click',()=>{if(mode==='spectrum')cycleSpectrumStyle()});
