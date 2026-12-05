@@ -3860,8 +3860,10 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  // R13: one fixed header/player. Keep the same transport nodes and existing event handlers.
  const headerBack=labPlayerButton('Назад','<path d="M14.5 5.5 8 12l6.5 6.5"/>');headerBack.classList.add('sv-lab-header-back');headerBack.onclick=()=>document.getElementById('svSoundLabBack').click();
  // Plain navigation chevron: retain the original handler, remove every glass treatment.
- for(const [prop,value] of Object.entries({'background':'transparent','background-image':'none','border':'0','border-radius':'0','box-shadow':'none','backdrop-filter':'none','-webkit-backdrop-filter':'none','filter':'none','transform':'none','animation':'none','transition':'none','color':'#34434d','width':'44px','height':'44px','min-width':'44px','min-height':'44px','max-width':'44px','max-height':'44px','padding':'0'}))headerBack.style.setProperty(prop,value,'important');
- for(const node of headerBack.querySelectorAll('svg,svg path')){node.style.setProperty('stroke','#34434d','important');node.style.setProperty('stroke-width','1.55','important');node.style.setProperty('fill','none','important');}
+ for(const [prop,value] of Object.entries({'background':'transparent','background-image':'none','border':'0','border-radius':'0','box-shadow':'none','backdrop-filter':'none','-webkit-backdrop-filter':'none','filter':'none','transform':'none','animation':'none','transition':'none','color':'#111111','width':'44px','height':'44px','min-width':'44px','min-height':'44px','max-width':'44px','max-height':'44px','padding':'0'}))headerBack.style.setProperty(prop,value,'important');
+ // Match the approved Music navigation glyph (22px, neutral ink, identical path).
+ for(const node of headerBack.querySelectorAll('svg,svg path')){node.style.setProperty('stroke','#111111','important');node.style.setProperty('stroke-width','1.55','important');node.style.setProperty('fill','none','important');node.style.setProperty('stroke-linecap','round','important');node.style.setProperty('stroke-linejoin','round','important');}
+ for(const prop of ['width','height','min-width','min-height','max-width','max-height'])headerBack.querySelector('svg').style.setProperty(prop,'22px','important');
 
  const headerSubtitle=document.createElement('span');headerSubtitle.className='sv-lab-header-subtitle';headerSubtitle.textContent='Sound Lab Signature';
  centerGroup.append(headerSubtitle);labTop.prepend(headerBack);
@@ -13932,6 +13934,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  // Keep the accepted top-header position as the reference for each column.
  function alignColumnInformers(){
   const host=labRoot.host;
+  headerBack.style.removeProperty('translate');
   const selector=':is(.sv-lab-help-heading,.sv-lab-eq-head,.sv-peq-console-head,.sv-pro-comp-header,.sv-source-passport-head,.sv-lab-garage-top-help)>:is(.sv-lab-help-trigger,.sv-lab-eq-info):not(.sv-lab-help-link)';
   const buttons=Array.from(labMain.querySelectorAll(selector));
   for(const button of buttons){
@@ -13964,9 +13967,15 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   const visible=b=>b?.getClientRects().length&&getComputedStyle(b).visibility==='visible'&&(b.querySelector('svg')||b).getBoundingClientRect().height>0;
   const ref=[eqHelpButton,analyserPanel.querySelector('.sv-peq-console-head>.sv-lab-help-trigger')].find(visible);
   const button=candidates.find(visible);
-  if(!button||!ref)return;
+  if(!ref)return;
   const glyph=b=>b.querySelector('svg')||b;
   const midpoint=b=>{const r=glyph(b).getBoundingClientRect();return r.top+r.height/2};
+  if(headerBack.classList.contains('sv-console-back')&&visible(headerBack)){
+   const delta=Math.round((midpoint(ref)-midpoint(headerBack))*10)/10;
+   if(Number.isFinite(delta))headerBack.style.setProperty('translate','0px '+delta+'px','important');
+   host.dataset.svBackAlignmentError=String(Math.round((midpoint(headerBack)-midpoint(ref))*10)/10);
+  }
+  if(!button)return;
   // Use the actually visible SVG centers, not the differently sized header rows.
   const current=getComputedStyle(button).translate.split(/\s+/);
   const x=current[0]==='none'?'0px':current[0];
