@@ -9888,6 +9888,27 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   input.onchange=()=>saveStudioProfile();cell.append(track,input);bank31.append(cell);select.append(freq,out);grid.append(select);return {cell,select,input,out}
  });
  studioPanel.append(console31);
+ // Measure both EQ layouts in the same frame without changing the DSP mode.
+ // Reserve the larger bank + precision editor footprint; no per-audio-frame layout work.
+ const signatureBank=$('bands');
+ function stabilizeEqModes(){
+  if(!eqSection.offsetWidth||!studioSelector.offsetHeight)return;
+  const oldBandHidden=signatureBank.hidden,oldStudioHidden=studioPanel.hidden,oldRowHidden=bandRow.hidden,oldMode=eqSection.dataset.studio31;
+  for(const panel of [signatureBank,studioPanel])panel.style.removeProperty('margin-bottom');
+  const scale=eqSection.getBoundingClientRect().width/eqSection.offsetWidth||1;
+  const measure=mode=>{
+   eqSection.dataset.studio31=String(mode);signatureBank.hidden=mode;studioPanel.hidden=!mode;bandRow.hidden=mode;
+   if(mode){const width=surface31.clientWidth;if(width){const grouped=width<450||(matchMedia('(pointer:coarse)').matches&&width<1050);if(grouped31!==grouped){grouped31=grouped;group31=groupFor(chosen31)}syncGroup31();}}
+   const panel=mode?studioPanel:signatureBank;
+   return {height:(precisionHost.getBoundingClientRect().bottom-studioSelector.getBoundingClientRect().bottom)/scale,margin:parseFloat(getComputedStyle(panel).marginBottom)||0};
+  };
+  let a,b;
+  try{a=measure(false);b=measure(true)}finally{signatureBank.hidden=oldBandHidden;studioPanel.hidden=oldStudioHidden;bandRow.hidden=oldRowHidden;if(oldMode===undefined)delete eqSection.dataset.studio31;else eqSection.dataset.studio31=oldMode;}
+  if(!a||!b||a.height<=0||b.height<=0)return;
+  const common=Math.ceil(Math.max(a.height,b.height));
+  signatureBank.style.setProperty('margin-bottom',a.margin+Math.max(0,common-a.height)+'px','important');
+  studioPanel.style.setProperty('margin-bottom',b.margin+Math.max(0,common-b.height)+'px','important');
+ }
  function layout31(){
   const width=surface31.clientWidth;if(!width)return;
   const next=width<450||(matchMedia('(pointer:coarse)').matches&&width<1050);
@@ -13164,18 +13185,19 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   consoleFitFrame=requestAnimationFrame(()=>{
    consoleFitFrame=0;
    const host=labRoot.host,locked=host.hasAttribute('data-sv-full-console')&&host.dataset.svLabLayout==='wide'&&host.dataset.svLabSetting==='eq';
-   if(!isOpen()||!locked||window.matchMedia('(horizontal-viewport-segments:2),(horizontal-viewport-segments:3)').matches){consoleFitKey='';consoleFit=1;return}
+   if(!isOpen())return;
+   if(!locked||window.matchMedia('(horizontal-viewport-segments:2),(horizontal-viewport-segments:3)').matches){consoleFitKey='';consoleFit=1;stabilizeEqModes();return}
    const w=labScroll.clientWidth,h=labScroll.clientHeight;if(!w||!h)return;
-   const key=studioFitIdentity(w,h,labMain.dataset.environment,eqSection.dataset.studio31);if(key===consoleFitKey)return;consoleFitKey=key;consoleFit=1;
+   const key=studioFitIdentity(w,h,labMain.dataset.environment,'stable-eq');if(key===consoleFitKey)return;consoleFitKey=key;consoleFit=1;
    function size(){studioSetStyle(host,'--sv-console-fit',String(consoleFit));studioSetStyle(host,'--sv-console-width',Math.floor(w/consoleFit)+'px');studioSetStyle(host,'--sv-console-height',Math.floor(h/consoleFit)+'px')}
-   size();
+   size();stabilizeEqModes();
    for(let pass=0;pass<6;pass++){
     let ratio=1;
     for(const col of [assistantColumn,monitorColumn,controlColumn]){
      if(!col.hidden&&col.clientHeight>0)ratio=Math.min(ratio,col.clientHeight/Math.max(col.clientHeight,col.scrollHeight));
     }
     if(ratio>=.998)break;
-    const next=Math.max(.5,Math.floor(consoleFit*ratio*.99*1000)/1000);if(next>=consoleFit)break;consoleFit=next;size();
+    const next=Math.max(.5,Math.floor(consoleFit*ratio*.99*1000)/1000);if(next>=consoleFit)break;consoleFit=next;size();stabilizeEqModes();
    }
    for(const col of [assistantColumn,monitorColumn,controlColumn])col.scrollTop=0;labScroll.scrollTop=0;
    touchPosition();visibleLast=-Infinity;
@@ -13184,7 +13206,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  window.addEventListener('resize',queueConsoleFit,{passive:true});window.visualViewport?.addEventListener('resize',queueConsoleFit,{passive:true});
  new MutationObserver(queueConsoleFit).observe(labRoot.host,{attributes:true,attributeFilter:['data-sv-full-console','data-sv-lab-layout','data-sv-lab-setting']});
  // Refit only when the workspace structure changes, not when a control is pressed.
- const consoleModeObserver=new MutationObserver(queueConsoleFit);consoleModeObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});consoleModeObserver.observe(eqSection,{attributes:true,attributeFilter:['data-studio31']});
+ const consoleModeObserver=new MutationObserver(queueConsoleFit);consoleModeObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
  touchSync();queueLabClearance();queueConsoleFit();
 
  // Audio events also work when the studio window is closed; no extra analyser or animation.
