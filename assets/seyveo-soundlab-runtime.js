@@ -7928,11 +7928,11 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  function syncShowroomFrame(){const active=!newGarage.hidden;assistantColumn.classList.toggle('sv-unified-showroom',active);newGarage.classList.toggle('sv-showroom-single-help',active);queueMatterCaption()}
  new MutationObserver(syncShowroomFrame).observe(newGarage,{attributes:true,attributeFilter:['hidden']});syncShowroomFrame();
  // Reuse the real acoustic editor in a light-DOM slot so existing IDs, DSP bindings and styles stay in labRoot.
- const ngAcousticHost=document.createElement('div');ngAcousticHost.id='svGarageAcousticHost';ngAcousticHost.slot='acoustic-settings';ngAcousticHost.style.cssText='box-sizing:border-box;min-width:0;width:100%;padding:0 12px 4px;color:var(--ink)';ngAcousticHost.append(garageAcousticMenu);newGarage.append(ngAcousticHost);
- const ngAcousticSlot=document.createElement('slot');ngAcousticSlot.name='acoustic-settings';ngAcousticSlot.style.display='none';ngCard.append(ngAcousticSlot);
+ const ngAcousticHost=document.createElement('div');ngAcousticHost.id='svGarageAcousticHost';ngAcousticHost.setAttribute('role','region');ngAcousticHost.setAttribute('aria-label','Настройки акустики автомобиля');ngAcousticHost.style.cssText='box-sizing:border-box;min-width:0;color:var(--ink)';ngAcousticHost.append(garageAcousticMenu);bottomStack.before(ngAcousticHost);
+ // The actual editor is a floating sibling of the dock, never part of the 3D column.
  const ngAcousticStyle=document.createElement('style');ngAcousticStyle.textContent='#svGarageAcousticHost[hidden]{display:none!important} #svGarageAcousticHost .sv-acoustic-editor,#svGarageAcousticHost .sv-acoustic-editor button{color:var(--ink)} #svGarageAcousticHost .sv-acoustic-kind-grid button:not([aria-pressed=true]){background:rgba(255,255,255,.065)!important} #svGarageAcousticHost svg{flex-shrink:0}';labRoot.append(ngAcousticStyle);
  const ngSettingsButton=newGarageRoot.querySelector('[data-action=settings]');ngSettingsButton.type='button';ngSettingsButton.setAttribute('aria-expanded','false');
- function ngSyncAcoustic(){const opened=!garageAcousticMenu.hidden;ngAcousticHost.hidden=!opened;ngAcousticSlot.style.display=opened?'contents':'none';ngSettingsButton.setAttribute('aria-expanded',String(opened));ngSettingsButton.setAttribute('aria-pressed',String(opened));ngSettingsButton.title=opened?'Закрыть настройки акустики':'Настройки акустики'}
+ function ngSyncAcoustic(){const opened=!garageAcousticMenu.hidden;ngAcousticHost.hidden=!opened;if(opened)ngAcousticHost.scrollTop=0;ngSettingsButton.setAttribute('aria-expanded',String(opened));ngSettingsButton.setAttribute('aria-pressed',String(opened));ngSettingsButton.title=opened?'Закрыть настройки акустики':'Настройки акустики'}
  new MutationObserver(ngSyncAcoustic).observe(garageAcousticMenu,{attributes:true,attributeFilter:['hidden']});ngSyncAcoustic();ngViewport.after(liveGarageOverlay);const ngScene=document.createElement('div');ngScene.className='ng-scene';ngCard.prepend(ngScene);ngScene.append(ngViewport,newGarageRoot.querySelector('.stage'),newGarageRoot.querySelector('.controls'),liveGarageOverlay);
  // Use the existing per-car inventory and its original pointer/keyboard handlers.
  liveGarageSeat.setAttribute('hidden','');liveGarageSeat.style.display='none';
@@ -8216,7 +8216,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   acousticQuick.hidden=true;acousticSelected='';syncLiveGaragePoints();
   positionPanel.hidden=false;crossPanel.hidden=false;refreshGarageAcousticCount();
   openGarageAcousticSection('');garageAcousticMenu.hidden=false;syncAcousticButton();ngSyncAcoustic();
-  requestAnimationFrame(()=>{if(!garageAcousticMenu.hidden)garageAcousticMenu.querySelector('.sv-acoustic-menu-row')?.scrollIntoView({block:'nearest',behavior:'auto'})});
+  requestAnimationFrame(()=>{if(!garageAcousticMenu.hidden)ngAcousticHost.scrollTop=0});
  };
  const ngStudioButton=newGarageRoot.querySelector('[data-action=studio]');
  ngStudioButton.setAttribute('aria-haspopup','dialog');
@@ -10611,9 +10611,10 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    else {masterHeadHome.after(masterControlHead);masterDialsHome.after(masterDialsNode);for(const {node,home} of desktopOutputTools){if(home.parentNode)home.after(node)}desktopMaster.hidden=true}
   }
   if(show!==spatialDocked){spatialDocked=show;
-   if(show){assistantColumn.append(spatialPanel);spatialPanel.classList.add('sv-desktop-spatial','sv-lab-module-open');spatialPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','true')}
+   if(show){profileSection.before(spatialPanel);spatialPanel.classList.add('sv-desktop-spatial','sv-lab-module-open');spatialPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','true')}
    else {spatialHome.after(spatialPanel);spatialPanel.classList.remove('sv-desktop-spatial')}
   }
+  if(show&&spatialPanel.nextElementSibling!==profileSection)profileSection.before(spatialPanel);
   spatialPanel.hidden=labRoot.host.hasAttribute('data-sv-full-console')&&!show;
  }
  new MutationObserver(syncDesktopMaster).observe(labRoot.host,{attributes:true,attributeFilter:['data-sv-lab-layout','data-sv-lab-setting']});
@@ -10633,7 +10634,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-desktop-master>#masterDials>.dial>input{width:100%!important;min-width:0!important;margin:0!important}
  :host([data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-control>section.eq:has(>.sv-desktop-master:not([hidden]))>.sv-lab-eq-signature{margin-top:auto!important}
  /* Permanent spatial controls below the showroom, using the original DSP and illustration. */
- :host([data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-assistant>#svLabSettings-spatial.sv-desktop-spatial:not([hidden]){display:flex!important;flex-direction:column!important;flex:0 0 auto!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;min-height:0!important;margin:6px 0 0!important;padding:7px 4px 4px!important;border:0!important;border-top:1px solid rgba(231,239,237,.15)!important;border-radius:0!important;background:transparent!important;background-image:none!important;box-shadow:none!important;transition:none!important}
+ :host([data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive .sv-lab-column-monitor>#svLabSettings-spatial.sv-desktop-spatial:not([hidden]){display:flex!important;flex-direction:column!important;flex:0 0 auto!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;min-height:0!important;margin:6px 0 0!important;padding:7px 4px 4px!important;border:0!important;border-top:1px solid rgba(231,239,237,.15)!important;border-radius:0!important;background:transparent!important;background-image:none!important;box-shadow:none!important;transition:none!important}
  :host #svLabSettings-spatial.sv-desktop-spatial>.sv-lab-module-toggle{display:none!important}
  :host #svLabSettings-spatial.sv-desktop-spatial>.sv-lab-module-body{display:block!important;padding:0!important}
  :host #svLabSettings-spatial.sv-desktop-spatial .sv-lab-module-body>.row.between:first-child{display:none!important}
@@ -13688,6 +13689,20 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player>.sv-lab-transport{box-shadow:inset 0 0 0 .75px rgba(255,255,255,.76)!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column:not([hidden]){overflow-x:hidden!important;overflow-y:auto!important;scrollbar-width:none!important;overscroll-behavior:contain;overflow-anchor:none!important;}
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column::-webkit-scrollbar{display:none!important;}
+ }
+
+ @layer svApprovedGlass {
+ :host(#svSoundLabFrame[data-sv-lab-layout]) #svGarageAcousticHost:not([hidden]){position:absolute!important;z-index:45!important;left:50%!important;right:auto!important;top:auto!important;bottom:calc(var(--sv-lab-dock-clearance,76px) + 6px)!important;transform:translateX(-50%)!important;width:min(460px,calc(100% - 24px))!important;max-height:min(65vh,calc(100% - var(--sv-lab-header-clearance,0px) - var(--sv-lab-dock-clearance,76px) - 18px))!important;min-height:0!important;overflow:auto!important;overscroll-behavior:contain;scrollbar-width:none;box-sizing:border-box!important;margin:0!important;padding:8px 12px 12px!important;background:#fff!important;background-image:none!important;border:1px solid rgba(138,153,163,.25)!important;border-radius:22px!important;box-shadow:0 6px 24px rgba(30,40,52,.12)!important;--ink:#25323d;--muted:#52616b;--accent:#216d68;--edge:rgba(25,90,86,.16);color:var(--ink)!important;animation:svGarageSettingsRise .2s ease-out both}
+ :host(#svSoundLabFrame) #svGarageAcousticHost[hidden]{display:none!important}
+ :host(#svSoundLabFrame) #svGarageAcousticHost::-webkit-scrollbar{display:none!important}
+ :host(#svSoundLabFrame) #svGarageAcousticHost>.sv-acoustic-menu{position:relative!important;inset:auto!important;transform:none!important;max-height:none!important;width:100%!important;margin:0!important;padding:0!important;overflow:visible!important;background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;animation:none!important}
+ :host(#svSoundLabFrame) #svGarageAcousticHost .sv-acoustic-navigation>button{background:transparent!important;border:0!important;box-shadow:none!important;color:var(--accent)!important}
+ :host(#svSoundLabFrame[data-sv-lab-layout=wide]) #svGarageAcousticHost:not([hidden]){left:max(12px,env(safe-area-inset-left,0px))!important;transform:none!important;width:min(440px,calc(100% - 24px))!important}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-column-monitor>#svLabSettings-spatial.sv-desktop-spatial:not([hidden]){flex:0 0 auto!important;margin:2px 0 0!important;padding:4px 0!important}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) #svLabSettings-spatial.sv-desktop-spatial .sv-spatial-visual{height:48px!important;max-height:48px!important;margin:0 auto 2px!important}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) #svLabSettings-spatial.sv-desktop-spatial #spatialState{min-height:0!important}
+ @keyframes svGarageSettingsRise{from{opacity:0;translate:0 16px}to{opacity:1;translate:0 0}}
+ @media(prefers-reduced-motion:reduce){:host(#svSoundLabFrame) #svGarageAcousticHost:not([hidden]){animation:none!important}}
  }
  `;labRoot.append(floatingPlayerBackdropFinish);
  
