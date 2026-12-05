@@ -13540,6 +13540,30 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    for(const [key,val] of Object.entries({'grid-template-rows':'var(--sv-art-size) 16px 13px 2px','height':'calc(var(--sv-art-size) + 52px)','min-height':'calc(var(--sv-art-size) + 52px)','max-height':'calc(var(--sv-art-size) + 52px)','gap':'3px','background':'transparent','background-image':'none','border':'0','box-shadow':'none','border-radius':'0','transform':'none','overflow':'visible'}))b.style.setProperty(key,val,'important');
   }
  }
+ // Phone polish: compact glass, consistent spacing and readable labels.
+ const mobilePolish=document.createElement('style');mobilePolish.textContent=
+  '@layer svApprovedGlass {'+
+  ':host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment]{gap:12px!important;padding-inline:max(12px,env(safe-area-inset-left,0px)) max(12px,env(safe-area-inset-right,0px))!important;}'+
+  ':host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment]>.sv-lab-column:not([hidden]){gap:12px!important;}'+
+  ':host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment=car]>.sv-lab-column-assistant.sv-unified-showroom{gap:4px!important;}'+
+  ':host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column :is(.sv-lab-help-heading,.sv-profile-header):not([hidden]){gap:6px!important;margin-block:0!important;align-items:center!important;}'+
+  ':host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column :is(.sv-console-title,.section-title,.sv-pro-comp-header>strong){font-size:16px!important;font-weight:600!important;line-height:1.25!important;color:#26343e!important;letter-spacing:-.015em!important;}'+
+  ':host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column :is(.sv-peq-note,.sv-source-passport-cell>small,.sv-lab-acoustic-auto small,.sv-director-caption,.sv-director-summary>small,.sv-monitor-info){font-size:12px!important;line-height:1.35!important;color:#46545e!important;}'+
+  ':host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column :is(#svLabSettings-spatial,#svLabSettings-profiles):not([hidden]){padding-inline:0!important;margin-block:0!important;}'+
+  ':host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-spatial .sv-spatial-segments,'+
+  ':host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-selector,'+
+  ':host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-dock-slot.sv-lab-top-environment .sv-lab-env-modes{padding:0!important;gap:0!important;min-height:44px!important;box-sizing:border-box!important;border-width:1px!important;box-shadow:inset 0 0 0 .75px rgba(255,255,255,.72),0 2px 6px rgba(30,40,52,.055)!important;}'+
+  ':host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-spatial .sv-spatial-segments{max-width:320px!important;margin:2px auto 4px!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;}'+
+  ':host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-spatial .sv-spatial-segments>button[data-spatial],'+
+  ':host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-selector>button{height:44px!important;min-height:44px!important;max-height:44px!important;box-sizing:border-box!important;padding:0 4px!important;min-width:0!important;font-size:13px!important;line-height:1.15!important;letter-spacing:0!important;white-space:nowrap!important;}'+
+  ':host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-spatial .sv-spatial-segments>button[data-spatial][aria-pressed=true]:not(:disabled),'+
+  ':host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-selector>button[aria-pressed=true]:not(:disabled){font-weight:600!important;box-shadow:inset 0 1px 2px rgba(58,75,89,.09)!important;}'+
+  ':host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-spatial .sv-spatial-visual{margin-bottom:2px!important;}'+
+  ':host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-spatial .row.between:has(>label[for=spatialWidth]){margin-top:4px!important;}'+
+  ':host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-profiles .sv-profile-presets{column-gap:4px!important;row-gap:2px!important;margin-bottom:0!important;}'+
+  ':host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment]>.sv-lab-page-signature{margin-top:6px!important;padding-block:2px 6px!important;}'+
+  '}';
+ labRoot.append(mobilePolish);
  // Fit the complete desktop workspace once per viewport or explicit layout change.
  // No live audio readings, ResizeObserver on content, or per-frame layout feedback.
  let consoleFitFrame=0,consoleFitKey='',consoleFit=1;
