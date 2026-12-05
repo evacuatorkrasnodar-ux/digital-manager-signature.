@@ -549,6 +549,23 @@ const svLabReduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 // Signature visual slot reserved for later integration; no renderer in clean build.
 function iMove(i,x,a,b){if(i)x.lineTo(a,b);else x.moveTo(a,b)}
 // Signature spectrum · measured FFT, logarithmic frequency and timed peak hold.
+// Shared opaque emerald spectrum material; only the rendering changes.
+const svSpectrumMaterial=Object.freeze({edge:'#103a37',body:'#195a56',light:'#216d68',highlight:'#387e77',peak:'#4e8d85'});
+function svPaintEmeraldBars(x,bars,bottom,width){
+ if(!bars.length||!(width>0))return;
+ x.save();x.globalAlpha=1;x.shadowBlur=0;
+ // One solid body, with two narrow opaque green facets on wider bars.
+ // Narrow bars use one colour to avoid subpixel white fringes.
+ x.fillStyle=width<2.8?svSpectrumMaterial.light:svSpectrumMaterial.body;x.beginPath();
+ for(const [xx,bh] of bars)x.rect(xx-width/2,bottom-bh,width,bh);x.fill();
+ if(width>=2.8){
+  x.fillStyle=svSpectrumMaterial.edge;x.beginPath();
+  for(const [xx,bh] of bars)x.rect(xx-width/2,bottom-bh,width*.22,bh);x.fill();
+  x.fillStyle=svSpectrumMaterial.light;x.beginPath();
+  for(const [xx,bh] of bars)x.rect(xx-width/2+width*.62,bottom-bh,width*.38,bh);x.fill();
+ }
+ x.restore();
+}
 let signatureSpectrumState=null;
 function paintSignatureSpectrum(x,w,h,data){
  if(w<90||h<60)return;
@@ -564,8 +581,8 @@ function paintSignatureSpectrum(x,w,h,data){
  const n=Math.max(24,Math.min(128,Math.floor(span/4.5))),bw=span/n,barW=Math.max(1,bw-1.45);
  let s=signatureSpectrumState;if(!s||s.n!==n||s.fMax!==fMax||now-s.t>1000){s=signatureSpectrumState={n,fMax,t:now,peaks:new Float32Array(n).fill(-100),until:new Float64Array(n)}}
  const dt=Math.max(0,Math.min(.25,(now-s.t)/1000));s.t=now;
- const grad=x.createLinearGradient(0,bottom,0,top);grad.addColorStop(0,'#103a37');grad.addColorStop(.38,'#195a56');grad.addColorStop(.72,'#216d68');grad.addColorStop(.90,'#387e77');grad.addColorStop(1,'#4e8d85');
- const nearPeakColor=v=>v>=-6?'#d9a441':'#e7efed',atCeiling=!!signal&&Math.max(data.lp||0,data.rp||0)>=1;
+ const bars=[],peakMarks=[];
+ const nearPeakColor=v=>v>=-6?'#d9a441':svSpectrumMaterial.peak,atCeiling=!!signal&&Math.max(data.lp||0,data.rp||0)>=1;
  const binHz=signal&&ac&&analyser?ac.sampleRate/analyser.fftSize:1;
  x.save();x.beginPath();x.rect(left,top,span,height);x.clip();
  for(let i=0;i<n;i++){
@@ -574,9 +591,11 @@ function paintSignatureSpectrum(x,w,h,data){
   if(k1<k0)v=spectral(signal,Math.sqrt(lo*hi));v=clamp(Number.isFinite(v)?v:-100,-100,0);
   if(v>=s.peaks[i]){s.peaks[i]=v;s.until[i]=now+650}else if(now>s.until[i])s.peaks[i]=Math.max(v,s.peaks[i]-24*dt);
   const xx=left+i*bw+(bw-barW)/2,yy=y(v),bh=bottom-yy;
-  if(bh>.5){x.globalAlpha=1;x.fillStyle=grad;x.fillRect(xx,yy,barW,bh);x.globalAlpha=.95;x.fillStyle=nearPeakColor(v);x.fillRect(xx,yy,barW,Math.min(1,bh))}
-  x.globalAlpha=.93;x.fillStyle=nearPeakColor(s.peaks[i]);x.fillRect(xx,clamp(y(s.peaks[i])-.7,top,bottom-1.4),barW,1.4);
+  if(bh>.5)bars.push([xx+barW/2,bh]);
+  peakMarks.push([xx,clamp(y(s.peaks[i])-.7,top,bottom-1.4),s.peaks[i]]);
  }
+ svPaintEmeraldBars(x,bars,bottom,barW);
+ x.globalAlpha=1;for(const [xx,yy,v] of peakMarks){x.fillStyle=nearPeakColor(v);x.fillRect(xx,yy,barW,1.4)}
  x.restore();if(atCeiling){x.globalAlpha=1;x.fillStyle='#c94b3c';x.textAlign='right';x.font='600 10px system-ui';x.fillText('0 dBFS',right,7)}x.restore();
 }
 // Signature oscilloscope · separate real channel traces on one shared scale.
@@ -8456,35 +8475,13 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  for(let i=0;i<n;i++){const hz=20*Math.pow(1000,(i+.5)/n),k=clamp(hz/binHz,0,data.f.length-1),lo=Math.floor(k),hi=Math.min(lo+1,data.f.length-1),t=k-lo,v0=Number.isFinite(data.f[lo])?data.f[lo]:-100,v1=Number.isFinite(data.f[hi])?data.f[hi]:-100,v=v0+(v1-v0)*t,bh=clamp((v+100)/100,0,1)*(g.b-g.t);if(bh>1)bars.push([g.l+(i+.5)*bw,bh])}
  const envNow=performance.now();if(envNow-peqEnvLast>=100){const sum=[0,0,0];for(const [xx,bh] of bars){const k=Math.min(2,Math.max(0,Math.floor(3*(xx-g.l)/(g.r-g.l))));sum[k]+=bh/Math.max(1,g.b-g.t)}paintEnvLight(sum.map(v=>clamp(v*3/n,0,1)),envNow)}
 
- // V107 · a distinct luminous core and a soft halo, both limited to actual FFT height.
- if(bars.length){
- // V175: restrained studio turquoise derived from the approved slider track,
- // with its cross-section rotated for vertical FFT light guides.
- x.save();
- const light=x.createLinearGradient(0,g.b,0,g.t);
- light.addColorStop(0,'#103a37');light.addColorStop(.35,'#195a56');light.addColorStop(.72,'#216d68');light.addColorStop(1,'#4e8d85');
- // Restrained optical edge, batched without per-bar shadow filters.
- x.fillStyle='rgba(33,109,104,.10)';x.beginPath();
- for(const [xx,bh] of bars){const width=bw*.98;x.rect(xx-width/2,g.b-bh,width,bh)}x.fill();
- x.fillStyle=light;x.beginPath();
- for(const [xx,bh] of bars){const width=bw*.74;x.rect(xx-width/2,g.b-bh,width,bh)}x.fill();
- x.fillStyle='rgba(19,71,67,.43)';x.beginPath();
- for(const [xx,bh] of bars){x.rect(xx-bw*.37,g.b-bh,bw*.17,bh)}x.fill();
- x.fillStyle='rgba(19,71,67,.22)';x.beginPath();
- for(const [xx,bh] of bars){x.rect(xx-bw*.20,g.b-bh,bw*.13,bh)}x.fill();
- x.fillStyle='rgba(33,109,104,.24)';x.beginPath();
- for(const [xx,bh] of bars){x.rect(xx+bw*.12,g.b-bh,bw*.15,bh)}x.fill();
- x.fillStyle='rgba(231,239,237,.55)';x.beginPath();
- for(const [xx,bh] of bars){x.rect(xx+bw*.27,g.b-bh,bw*.10,bh)}x.fill();
- x.restore();
- }
+ // Same solid emerald cross-section as the standalone spectrum, with clear spacing.
+ svPaintEmeraldBars(x,bars,g.b,bw*.82);
 
  }else{paintEnvLight([0,0,0],performance.now())}
  response.fill(0);if(ac&&!bypass){for(const f of [...filters,...(studio31Enabled?studio31Nodes:[]),...acousticAutoNodes,...resonanceNodes]){f.getFrequencyResponse(hzs,mag,phase);for(let i=0;i<response.length;i++)if(Number.isFinite(mag[i])&&mag[i]>0)response[i]+=20*Math.log10(mag[i])}}
  const trace=()=>{x.beginPath();response.forEach((v,i)=>{const xx=g.l+i/(response.length-1)*(g.r-g.l),yy=g.t+(12-v)/24*(g.b-g.t);if(i)x.lineTo(xx,yy);else x.moveTo(xx,yy)})};
- trace();x.lineTo(g.r,g.b);x.lineTo(g.l,g.b);x.closePath();x.save();x.clip();
- // V106 · a continuous light field clipped to the measured response, without stepped contours.
- peqPaintResponseGlow(x,g);x.restore();
+ // Keep the response curve itself, without a translucent grey field over the FFT.
  trace();x.lineJoin='round';x.lineCap='round';x.strokeStyle='#414449';x.lineWidth=1.65;x.shadowBlur=0;x.stroke();x.restore();
  // Peak hold: measured FFT maxima remain visible even when the peak meets the bar or reaches silence.
  x.save();x.beginPath();x.rect(g.l,g.t,g.r-g.l,g.b-g.t);x.clip();x.fillStyle='#999999';x.globalAlpha=.94;x.beginPath();const peakRadius=Math.min(1.5,peakBW*.44);for(let i=0;i<peakN;i++){const xx=g.l+(i+.5)*peakBW,yy=clamp(g.b-(peqPeakState.levels[i]+100)/100*(g.b-g.t),g.t+peakRadius,g.b-peakRadius);x.moveTo(xx+peakRadius,yy);x.arc(xx,yy,peakRadius,0,Math.PI*2)}x.fill();x.restore();
