@@ -13779,6 +13779,22 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host(#svSoundLabFrame[data-sv-lab-layout]) :is(.sv-lab-scroll,.sv-lab-column)::-webkit-scrollbar-thumb,
  :host(#svSoundLabFrame[data-sv-lab-layout]) :is(.sv-lab-scroll,.sv-lab-column)::-webkit-scrollbar-corner{background:transparent!important;box-shadow:none!important;border:0!important;}
  }
+
+ @layer svApprovedGlass {
+ /* Wide layout moves progress out of the transport row. Neither row may paint a second dock surface. */
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) :is(.sv-lab-scroll,main.sv-lab-responsive,.sv-lab-column,.sv-lab-bottom-stack,.sv-lab-rebuilt-dock-row,.sv-lab-bottom-player),
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-bottom-player>.sv-lab-transport>:is(.transport,.sv-lab-player-progress){
+ background:transparent!important;background-image:none!important;box-shadow:none!important;outline:none!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;mask:none!important;-webkit-mask:none!important;
+ }
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-bottom-player>.sv-lab-transport>:is(.transport,.sv-lab-player-progress)::before,
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-bottom-player>.sv-lab-transport>:is(.transport,.sv-lab-player-progress)::after{
+ content:none!important;display:none!important;background:none!important;box-shadow:none!important;
+ }
+ /* Preserve the capsule material; constrain paint to its own rounded surface. */
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player>.sv-lab-transport{
+ background-clip:padding-box!important;box-shadow:inset 0 0 0 .75px rgba(255,255,255,.76)!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ }
+ }
  `;labRoot.append(floatingPlayerBackdropFinish);
  
  // Phone geometry only: preserve the approved glass and every interaction state.
