@@ -12,6 +12,62 @@ const SpeechInput=window.SpeechRecognition||window.webkitSpeechRecognition;
 let searchRecognition=null,viewportFrame=0;
 if(!screen||!field||!results||!closeButton||!trigger)return;
 let active=false,previousFocus=null,previousOverflow='',searchEpoch=0,liveMatches=[],artistView='';
+
+/* Shared bottom search sheet: same engine and controls for Music, Studio and other scopes. */
+const searchSheetStyle=document.createElement('style');
+searchSheetStyle.id='svGlobalSearchCompactSheet';
+searchSheetStyle.textContent=`
+html:root body #svGlobalSearch.sv-search-compact:not([hidden]){
+ --sv-search-sheet-gap:max(8px,env(safe-area-inset-bottom,0px));
+ position:fixed!important;inset:auto!important;left:50%!important;
+ top:calc(var(--sv-search-visible-top,0px) + var(--sv-search-visible-height,100dvh) - var(--sv-search-sheet-gap))!important;
+ transform:translate(-50%,-100%)!important;
+ width:min(440px,calc(100% - 20px))!important;min-width:0!important;
+ height:auto!important;min-height:0!important;max-height:min(420px,calc(var(--sv-search-visible-height,100dvh) - 24px))!important;
+ display:flex!important;flex-direction:column!important;gap:0!important;
+ padding:0 10px 8px!important;margin:0!important;
+ background:#20262b!important;color:var(--text,#edf3f4)!important;
+ border:1px solid rgba(145,155,164,.26)!important;border-radius:22px!important;
+ box-shadow:0 6px 24px rgba(20,30,40,.14)!important;overflow:hidden!important;
+ animation:svCompactSearchRise .19s cubic-bezier(.2,.8,.2,1) both!important;
+}
+html:root[data-theme="light"] body #svGlobalSearch.sv-search-compact:not([hidden]){background:#fff!important;color:#25323d!important}
+html:root body #svGlobalSearch.sv-search-compact.sv-search-keyboard{--sv-search-sheet-gap:6px}
+html:root body #svGlobalSearch.sv-search-compact .sv-search-chrome{
+ position:relative!important;inset:auto!important;flex:0 0 42px!important;height:42px!important;
+ width:100%!important;padding:0!important;background:transparent!important;
+ border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+html:root body #svGlobalSearch.sv-search-compact .sv-search-header{height:42px!important;min-height:42px!important;flex:0 0 42px!important;margin:0!important;grid-template-columns:44px minmax(0,1fr) 44px!important}
+html:root body #svGlobalSearch.sv-search-compact .sv-search-header h2{font-size:14px!important;font-weight:600!important}
+html:root body #svGlobalSearch.sv-search-compact #svGlobalSearchClose{grid-column:3!important;transform:none!important}
+html:root body #svGlobalSearch.sv-search-compact #svGlobalSearchClose svg{width:17px!important;height:17px!important}
+html:root body #svGlobalSearch.sv-search-compact .sv-search-results{
+ position:relative!important;inset:auto!important;flex:1 1 auto!important;min-height:0!important;height:auto!important;
+ max-height:300px!important;width:100%!important;margin:0!important;padding:0 0 5px!important;
+ scroll-padding:0!important;overflow-y:auto!important;overflow-x:hidden!important;
+}
+html:root body #svGlobalSearch.sv-search-compact .sv-search-results .sv-search-result{min-height:44px!important;padding:5px 4px!important}
+html:root body #svGlobalSearch.sv-search-compact .sv-search-results-heading{margin:8px 0 4px!important}
+html:root body #svGlobalSearch.sv-search-compact.sv-search-idle-state .sv-search-results{display:none!important}
+html:root body #svGlobalSearch.sv-search-compact .sv-search-bottom{
+ position:relative!important;inset:auto!important;transform:none!important;flex:0 0 auto!important;
+ width:100%!important;min-width:0!important;margin:0!important;padding:0!important;gap:6px!important;
+ flex-wrap:wrap!important;--sv-search-bottom-height:44px;
+}
+html:root body #svGlobalSearch.sv-search-compact .sv-search-bottom .sv-search-input-shell{flex:1 1 0!important;min-width:0!important}
+html:root body #svGlobalSearch.sv-search-compact #svGlobalSearchVoice{width:44px!important;height:44px!important;min-height:44px!important;flex:0 0 44px!important}
+html:root body #svGlobalSearch.sv-search-compact #svGlobalSearchVoice svg{width:20px!important;height:20px!important}
+html:root body #svGlobalSearch.sv-search-compact #svGlobalSearchInput{font-size:16px!important}
+html:root body #svGlobalSearch.sv-search-compact .sv-search-voice-status:not([hidden]){
+ position:relative!important;inset:auto!important;flex:0 0 100%!important;margin:0 0 3px!important;font-size:12px!important;
+}
+@keyframes svCompactSearchRise{from{opacity:0;translate:0 18px}to{opacity:1;translate:0 0}}
+@media(prefers-reduced-motion:reduce){html:root body #svGlobalSearch.sv-search-compact:not([hidden]){animation:none!important}}
+`;
+document.head.append(searchSheetStyle);
+screen.classList.add('sv-search-compact');
+
 let preparedPlan=null,vaultSearchTimer=null,radioRequest=null,publicRequest=null;
 let publicSources=[];
 let knowledgeTimer=null,knowledgeRequest=null,catalogRequest=null;
@@ -801,6 +857,7 @@ function render(){
  cancelRadioSearch();cancelPublicSearch();cancelKnowledge();const epoch=++searchEpoch;
  if(vaultSearchTimer!==null){clearTimeout(vaultSearchTimer);vaultSearchTimer=null;}
  const query=normalize(field.value),raw=field.value.trim();
+ screen.classList.toggle('sv-search-idle-state',!raw);
  results.replaceChildren();liveMatches=[];
  if(!raw){
   preparedPlan=null;
@@ -1003,7 +1060,7 @@ function open(options={}){
  field.setAttribute('aria-label',placeholder);
  screen.classList.toggle('sv-search-radio-mode',radio);screen.classList.toggle('sv-search-music-mode',music);
  const title=screen.querySelector('.sv-search-header h2');if(title)title.textContent=radio?'Поиск радио':podcast?'Поиск подкастов':'Поиск';
- {closeButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>';closeButton.setAttribute('aria-label',radio?'Назад к радиостанциям':music?'Назад к музыке':'Закрыть поиск')}
+ {closeButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';closeButton.setAttribute('aria-label','Закрыть поиск')}
  if(searchVoice)searchVoice.hidden=!SpeechInput;
  syncSearchViewport();
  render();
@@ -1192,6 +1249,8 @@ trigger.addEventListener('click',()=>{
 });
 document.getElementById('svRadioSearchOpen')?.addEventListener('click',()=>{if(!radioContext())return;if(active)close({restoreFocus:true});else open();});
 closeButton.addEventListener('click',()=>close({restoreFocus:true}));
+// Dismiss the small sheet on a tap outside, without changing the existing route.
+document.addEventListener('pointerdown',event=>{if(active&&!screen.contains(event.target)&&!event.composedPath().includes(screen)&&!event.composedPath().includes(trigger))close();},{capture:true});
 clearSearch?.addEventListener('click',()=>{stopSearchVoice();field.value='';render();field.focus({preventScroll:true});});
 searchVoice?.addEventListener('click',startSearchVoice);
 window.addEventListener('resize',scheduleSearchViewport);
