@@ -549,36 +549,42 @@ const svLabReduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 // Signature visual slot reserved for later integration; no renderer in clean build.
 function iMove(i,x,a,b){if(i)x.lineTo(a,b);else x.moveTo(a,b)}
 // Signature spectrum · measured FFT, logarithmic frequency and timed peak hold.
-// Classic Hi-Fi LED matrix: three round emitters per row, driven only by measured FFT.
-const svLedPalette=Object.freeze(['#216d68','#2a8275','#389680','#c49339','#ce5746']);
-function svLedGeometry(g,bw){
- const d=Math.max(1,g.getTransform().a);
- const radius=Math.min(2.15,bw*.105);
- const dx=bw*.245,pitch=Math.max(3.2,Math.min(6.5,radius*2+1.65));
- return {radius,dx,pitch,snap:v=>Math.round(v*d)/d};
+// Vertical copy of the L/R meter material: same color stops and 3:1 LED mask.
+let svMeterStripCache=null;
+function svMeterStripGeometry(g,bw,height){
+ const scale=Math.max(1,g.getTransform().a);
+ const pitch=Math.max(4,Math.round(4*scale)),segment=Math.max(1,Math.round(pitch*.75));
+ const w=Math.max(1,Math.round(Math.min(11,bw*.77)*scale)),h=Math.max(1,Math.round(height*scale));
+ return {scale,pitch,segment,w,h};
 }
-function svLedRow(g,x,y,geo,r=geo.radius){
- const yy=geo.snap(y);
- for(const offset of [-geo.dx,0,geo.dx]){
-  const xx=geo.snap(x+offset);g.moveTo(xx+r,yy);g.arc(xx,yy,r,0,Math.PI*2);
- }
+function svMeterStrip(geo){
+ const {w,h,pitch,segment}=geo,key=[w,h,pitch,segment].join(':');
+ if(svMeterStripCache?.key===key)return svMeterStripCache.canvas;
+ const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+ const x=canvas.getContext('2d');
+ x.beginPath();
+ for(let p=0;p<h;p+=pitch){const sh=Math.min(segment,h-p);x.rect(0,h-p-sh,w,sh)}
+ x.clip();
+ const material=x.createLinearGradient(0,h,0,0);
+ for(const [p,c] of [[0,'#103a37'],[.38,'#195a56'],[.72,'#216d68'],[.8999,'#387e77'],[.90,'#d9a441'],[.9499,'#d9a441'],[.95,'#df963f'],[.9832,'#df963f'],[.9833,'#ce4c45'],[1,'#ce4c45']])material.addColorStop(p,c);
+ x.fillStyle=material;x.fillRect(0,0,w,h);
+ // Rotate the existing L/R transverse material into the vertical orientation.
+ const finish=x.createLinearGradient(0,0,w,0);
+ finish.addColorStop(0,'rgba(231,239,237,.24)');finish.addColorStop(.4,'rgba(231,239,237,0)');finish.addColorStop(1,'rgba(8,28,26,.12)');
+ x.fillStyle=finish;x.fillRect(0,0,w,h);
+ svMeterStripCache={key,canvas};return canvas;
 }
-function svPaintLedSpectrum(g,bars,bottom,bw,height){
+function svPaintMeterSpectrum(g,bars,bottom,bw,height){
  if(!bars.length||!(height>0&&bw>0))return;
- const geo=svLedGeometry(g,bw),{radius,pitch}=geo;
- g.save();g.globalAlpha=1;g.globalCompositeOperation='source-over';g.shadowBlur=0;g.shadowColor='transparent';g.filter='none';
- // Five batched color paths; no sprite, background silhouette, gradients or glow.
- for(let idx=0;idx<svLedPalette.length;idx++){
-  g.beginPath();let drawn=false;
-  for(let p=radius+.4;p+radius<=height;p+=pitch){
-   const level=(p+radius)/height,k=level>.97?4:level>.88?3:level>.68?2:level>.36?1:0;
-   if(k!==idx)continue;
-   for(const [x,bh] of bars){
-    if(p+radius>bh)continue;
-    svLedRow(g,x,bottom-p,geo);drawn=true;
-   }
-  }
-  if(drawn){g.fillStyle=svLedPalette[idx];g.fill()}
+ const geo=svMeterStripGeometry(g,bw,height),{scale,pitch,segment,w,h}=geo;
+ const strip=svMeterStrip(geo),base=Math.round(bottom*scale);
+ g.save();g.globalAlpha=1;g.globalCompositeOperation='source-over';g.shadowBlur=0;g.shadowColor='transparent';g.filter='none';g.imageSmoothingEnabled=false;
+ for(const [x,bh] of bars){
+  const measured=Math.max(0,Math.min(h,Math.floor(bh*scale)));
+  const lit=Math.min(h,Math.floor(measured/pitch)*pitch+Math.min(segment,measured%pitch));
+  if(lit<=0)continue;
+  const left=Math.round(x*scale-w/2);
+  g.drawImage(strip,0,h-lit,w,lit,left/scale,(base-lit)/scale,w/scale,lit/scale);
  }
  g.restore();
 }
@@ -8471,7 +8477,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  for(const hz of (w>=400?[20,50,100,200,500,1000,2000,5000,10000,20000]:w>=290?[20,50,100,200,500,1000,2000,5000,20000]:[20,100,500,2000,20000])){const xx=posX(hz,g);x.strokeStyle='rgba(95,95,95,.14)';x.beginPath();x.moveTo(xx,g.t);x.lineTo(xx,g.b);x.stroke();x.textAlign='center';x.fillText(hz>=1000?hz/1000+'k':String(hz),xx,h-7)}
  x.textAlign='right';for(const n of [0,-50,-100])x.fillText(String(n),w-10,clamp(g.t+(-n/100)*(g.b-g.t)+3,14,h-14));
  x.save();x.beginPath();x.rect(g.l,g.t,g.r-g.l,g.b-g.t);x.clip();
- const peakN=Math.min(72,Math.max(12,Math.floor((g.r-g.l)/15))),peakBW=(g.r-g.l)/peakN,peakNow=performance.now();
+ const peakN=Math.min(112,Math.max(12,Math.floor((g.r-g.l)/12))),peakBW=(g.r-g.l)/peakN,peakNow=performance.now();
  if(!peqPeakState||peqPeakState.n!==peakN){peqPeakState={n:peakN,t:peakNow,levels:new Float32Array(peakN).fill(-100),until:new Float64Array(peakN)}}
  const peakDt=clamp((peakNow-peqPeakState.t)/1000,0,.25);peqPeakState.t=peakNow;
  const peakInput=data?.f&&ac&&analyser?data.f:null,peakBinHz=peakInput?ac.sampleRate/analyser.fftSize:1;
@@ -8483,8 +8489,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  for(let i=0;i<n;i++){const hz=20*Math.pow(1000,(i+.5)/n),k=clamp(hz/binHz,0,data.f.length-1),lo=Math.floor(k),hi=Math.min(lo+1,data.f.length-1),t=k-lo,v0=Number.isFinite(data.f[lo])?data.f[lo]:-100,v1=Number.isFinite(data.f[hi])?data.f[hi]:-100,v=v0+(v1-v0)*t,bh=clamp((v+100)/100,0,1)*(g.b-g.t);if(bh>1)bars.push([g.l+(i+.5)*bw,bh])}
  const envNow=performance.now();if(envNow-peqEnvLast>=100){const sum=[0,0,0];for(const [xx,bh] of bars){const k=Math.min(2,Math.max(0,Math.floor(3*(xx-g.l)/(g.r-g.l))));sum[k]+=bh/Math.max(1,g.b-g.t)}paintEnvLight(sum.map(v=>clamp(v*3/n,0,1)),envNow)}
 
- // Classic LED matrix belongs to the parametric EQ; retain the measured response curve.
- svPaintLedSpectrum(x,bars,g.b,bw,g.b-g.t);
+ // L/R meter material, turned vertically; retain the measured response curve.
+ svPaintMeterSpectrum(x,bars,g.b,bw,g.b-g.t);
 
  }else{paintEnvLight([0,0,0],performance.now())}
  // Display-only response cache: direct edits remain responsive, idle filters need no per-frame FFT response query.
@@ -8497,7 +8503,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  // Keep the response curve itself, without a translucent grey field over the FFT.
  trace();x.lineJoin='round';x.lineCap='round';x.strokeStyle='#414449';x.lineWidth=1.65;x.shadowBlur=0;x.stroke();x.restore();
  // Peak hold: show real maxima only; do not draw a dotted baseline at silence.
- x.save();x.beginPath();x.rect(g.l,g.t,g.r-g.l,g.b-g.t);x.clip();x.fillStyle='#399887';x.globalAlpha=1;x.shadowBlur=0;const ledGeo=svLedGeometry(x,peakBW),pr=ledGeo.radius*.83;x.beginPath();for(let i=0;i<peakN;i++){const v=peqPeakState.levels[i],bh=(v+100)/100*(g.b-g.t);if(bh<ledGeo.radius*2+.4)continue;const xx=g.l+(i+.5)*peakBW,yy=clamp(g.b-bh-pr-.5,g.t+pr,g.b-pr);svLedRow(x,xx,yy,ledGeo,pr)}x.fill();x.restore();
+ x.save();x.beginPath();x.rect(g.l,g.t,g.r-g.l,g.b-g.t);x.clip();x.fillStyle='#388e80';x.globalAlpha=1;x.shadowBlur=0;const meterGeo=svMeterStripGeometry(x,peakBW,g.b-g.t),{scale:ms,w:mw,h:mh,pitch:mp,segment:mt}=meterGeo,mb=Math.round(g.b*ms);x.beginPath();for(let i=0;i<peakN;i++){const v=peqPeakState.levels[i],bh=(v+100)/100*mh;if(bh<mt)continue;const xx=Math.round((g.l+(i+.5)*peakBW)*ms-mw/2),p=Math.max(0,Math.min(mh-mt,Math.floor((bh-mt)/mp)*mp));x.rect(xx/ms,(mb-p-mt)/ms,mw/ms,mt/ms)}x.fill();x.restore();
  // Draw the selected handle last; the summed response is not a handle position.
  for(const i of (studio31Enabled?[]:[...freqs.keys()].filter(i=>i!==selected).concat(selected))){const h=peqHandle(i,g),xx=h.x,yy=h.y,active=i===selected,rr=active?8:5.3;x.save();
  if(active){const halo=x.createRadialGradient(xx,yy,2,xx,yy,19);halo.addColorStop(0,'rgba(115,115,115,.20)');halo.addColorStop(.45,'rgba(115,115,115,.08)');halo.addColorStop(1,'rgba(115,115,115,0)');x.fillStyle=halo;x.fillRect(xx-19,yy-19,38,38);
