@@ -14241,10 +14241,10 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   z-index:0;background:
    radial-gradient(ellipse 17% 3px at 50% calc(100% - 4px),rgba(255,255,255,1),rgba(247,255,251,.92) 32%,transparent 100%),
    radial-gradient(ellipse 52% 12px at 50% calc(100% - 4px),rgba(248,255,251,.93) 0%,rgba(193,234,217,.78) 23%,rgba(33,109,104,.32) 49%,rgba(33,109,104,.08) 74%,transparent 100%),
-   linear-gradient(180deg,rgba(252,255,253,.96),#e2f5ee 12%,#b1d9cb 46%,#d1eee2 80%,#fff 100%) center/1px 100% no-repeat,
-   linear-gradient(90deg,rgba(33,109,104,.03) 0%,rgba(33,109,104,.15) 13%,rgba(33,109,104,.30) 26%,rgba(33,109,104,.48) 39%,rgba(33,109,104,.65) 50%,rgba(33,109,104,.48) 61%,rgba(33,109,104,.30) 74%,rgba(33,109,104,.15) 87%,rgba(33,109,104,.03) 100%),
-   radial-gradient(ellipse 62% 64% at 50% 65%,rgba(33,109,104,.40) 0%,rgba(33,109,104,.26) 38%,rgba(33,109,104,.085) 75%,transparent 100%),
-   linear-gradient(90deg,rgba(30,80,74,.13) 0%,rgba(255,255,255,.48) 8%,rgba(33,109,104,.09) 20%,transparent 46%,transparent 54%,rgba(33,109,104,.075) 80%,rgba(255,255,255,.42) 92%,rgba(30,80,74,.15) 100%)!important;
+   linear-gradient(180deg,#ffffff 0%,#f1fff8 18%,#e0f9ee 48%,#f4fff9 84%,#ffffff 100%) center/1.35px 100% no-repeat,
+   linear-gradient(90deg,transparent 0%,rgba(33,109,104,.045) 13%,rgba(33,109,104,.13) 25%,rgba(33,109,104,.32) 35%,rgba(25,90,86,.74) 44%,rgba(33,109,104,.86) 50%,rgba(25,90,86,.74) 56%,rgba(33,109,104,.32) 65%,rgba(33,109,104,.13) 75%,rgba(33,109,104,.045) 87%,transparent 100%),
+   radial-gradient(ellipse 57% 63% at 50% 73%,rgba(33,109,104,.24) 0%,rgba(33,109,104,.14) 40%,rgba(33,109,104,.035) 73%,transparent 100%),
+   linear-gradient(90deg,rgba(30,80,74,.08) 0%,rgba(255,255,255,.56) 8%,rgba(33,109,104,.045) 20%,transparent 46%,transparent 54%,rgba(33,109,104,.045) 80%,rgba(255,255,255,.52) 92%,rgba(30,80,74,.09) 100%)!important;
   opacity:1!important;mix-blend-mode:normal!important;box-shadow:inset 0 -1px 1px rgba(25,90,86,.25),0 1px 2px rgba(25,90,86,.07)!important;
  }
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track i{
