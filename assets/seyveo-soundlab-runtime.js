@@ -13713,20 +13713,25 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  // Studio 31: reference glass light guides adapted to the white workspace.
  const studioFaderFinish=document.createElement('style');studioFaderFinish.textContent=`
  @layer svApprovedGlass {
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track::before{
-  width:min(24%,5px)!important;
-  background:linear-gradient(90deg,rgba(124,150,164,.27),rgba(252,255,255,.96) 45%,rgba(124,150,164,.28))!important;
-  border:1px solid rgba(133,160,171,.23)!important;box-sizing:border-box!important;
-  box-shadow:inset 0 1px 1px rgba(255,255,255,.95),inset 0 -1px 1px rgba(110,144,157,.22),0 1px 2px rgba(47,76,88,.08)!important;
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track{
+  --sv-optical-rail:min(24%,5px);
+  --sv-optical-glass:min(68%,20px);
+  background:linear-gradient(90deg,rgba(111,145,160,.25),rgba(252,255,255,.97) 46%,rgba(111,145,160,.28)) center/var(--sv-optical-rail) 100% no-repeat!important;
  }
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=true] .sv-studio31-track::before{width:min(14%,7px)!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=true] .sv-studio31-track{--sv-optical-rail:min(14%,7px);--sv-optical-glass:min(54%,22px);}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track::before{
+  /* Fixed transparent optical body, independent of the selected gain. */
+  top:auto!important;bottom:0!important;height:52%!important;width:var(--sv-optical-glass)!important;
+  border-radius:50% 50% 45% 45% / 78% 78% 8px 8px!important;
+  background:linear-gradient(90deg,rgba(107,145,162,.15),rgba(255,255,255,.87) 22%,rgba(191,216,226,.22) 46%,rgba(159,190,204,.19) 63%,rgba(255,255,255,.70) 81%,rgba(107,145,162,.15))!important;
+  border:1px solid rgba(133,160,171,.13)!important;box-sizing:border-box!important;
+  box-shadow:inset 0 -1px 1px rgba(106,145,163,.16)!important;
+ }
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track::after{
-  /* Optical position light-guide, not a level meter: zero remains at the center scale. */
-  bottom:0!important;
-  height:var(--studio31-level,50%)!important;
-  width:min(68%,20px)!important;
-  border-radius:50% 50% 45% 45% / 80% 80% 8px 8px!important;
-  background:linear-gradient(90deg,rgba(43,142,171,.58),#f8ffff 48%,rgba(43,142,171,.52)) center/2px 100% no-repeat,radial-gradient(ellipse 48% 16% at 50% 96%,rgba(255,255,255,.77) 0%,rgba(226,253,255,.46) 22%,rgba(100,190,210,.16) 58%,transparent 100%),radial-gradient(ellipse 75% 96% at 50% 98%,rgba(48,154,183,.40) 0%,rgba(105,185,207,.29) 40%,rgba(173,209,221,.12) 74%,transparent 100%),linear-gradient(90deg,transparent 0%,rgba(71,125,147,.25) 12%,rgba(245,254,255,.70) 25%,rgba(114,185,204,.18) 43%,rgba(108,174,194,.24) 61%,rgba(242,253,255,.65) 79%,rgba(71,125,147,.23) 90%,transparent 100%)!important;
+  /* The optical light moves with the chrome handle; the glass stays fixed. */
+  bottom:0!important;height:var(--studio31-level,50%)!important;width:var(--sv-optical-glass)!important;
+  border-radius:50% 50% 45% 45% / 14px 14px 8px 8px!important;
+  background:linear-gradient(90deg,rgba(28,137,168,.64),#f7ffff 50%,rgba(28,137,168,.64)) center/3px 100% no-repeat,radial-gradient(ellipse 52% 13% at 50% 96%,rgba(240,255,255,.78),rgba(93,187,209,.22) 48%,transparent 100%),radial-gradient(ellipse 56% 84% at 50% 100%,rgba(46,156,188,.40),rgba(82,179,204,.21) 46%,transparent 100%)!important;
   box-shadow:none!important;
  }
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track i{
