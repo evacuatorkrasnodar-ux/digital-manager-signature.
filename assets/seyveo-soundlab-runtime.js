@@ -604,7 +604,7 @@ function paintSignatureSpectrum(x,w,h,data){
   if(bh>.5)bars.push([xx+barW/2,bh]);
   peakMarks.push([xx,clamp(y(s.peaks[i])-.7,top,bottom-1.4),s.peaks[i]]);
  }
- svPaintEmeraldBars(x,bars,bottom,bw);
+ if(window.SEYVEO_VISUAL_ENGINE)window.SEYVEO_VISUAL_ENGINE.crystals(x,bars,bottom,bw,height);else svPaintEmeraldBars(x,bars,bottom,bw);
  x.globalAlpha=1;for(const [xx,yy,v] of peakMarks){x.fillStyle=nearPeakColor(v);x.fillRect(xx,yy,barW,1.4)}
  x.restore();if(atCeiling){x.globalAlpha=1;x.fillStyle='#c94b3c';x.textAlign='right';x.font='600 10px system-ui';x.fillText('0 dBFS',right,7)}x.restore();
 }
