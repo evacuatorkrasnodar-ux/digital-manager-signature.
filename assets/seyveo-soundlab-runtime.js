@@ -6533,7 +6533,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   // Measure the fixed outer viewport, not descendants whose sizes we calculate below.
   const width=viewport.clientWidth,height=viewport.clientHeight;
   if(width<1||height<1){labClearanceKey='';return}
-  const landscape=width>height,fullConsole=width>=1180&&height>=760&&width/height>=1.35&&(!window.matchMedia('(pointer:coarse)').matches||width>=1600);
+  const landscape=width>height,fullConsole=width>=1280&&height>=620&&width/height>=1.25;
   const layout=fullConsole?'wide':width>=760?'tablet':'phone';
   const compactChanged=!fullConsole&&!host.hasAttribute('data-sv-compact-pages');
   host.toggleAttribute('data-sv-compact-pages',!fullConsole);
@@ -10605,7 +10605,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  let masterDocked=false,spatialDocked=false;
  function syncDesktopMaster(){
   const setting=labRoot.host.dataset.svLabSetting||'eq';
-  const show=labRoot.host.hasAttribute('data-sv-full-console')&&labRoot.host.dataset.svLabLayout==='wide'&&setting==='eq'&&masterViewport.clientHeight>=760;
+  const show=labRoot.host.hasAttribute('data-sv-full-console')&&labRoot.host.dataset.svLabLayout==='wide'&&setting==='eq';
   if(show!==masterDocked){masterDocked=show;
    if(show){desktopMaster.append(masterControlHead,masterDialsNode,...desktopOutputTools.map(tool=>tool.node));desktopMaster.hidden=false}
    else {masterHeadHome.after(masterControlHead);masterDialsHome.after(masterDialsNode);for(const {node,home} of desktopOutputTools){if(home.parentNode)home.after(node)}desktopMaster.hidden=true}
@@ -13592,9 +13592,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    const viewport=host.closest('dialog')||host;
    // Scale is a function of physical CSS viewport geometry only, never of panel contents.
    // Opening a wheel, changing environment, or toggling EQ cannot shrink the workspace.
-   const key=studioFitIdentity(viewport.clientWidth,viewport.clientHeight,'desktop','viewport-only-v241');
+   const key=studioFitIdentity(viewport.clientWidth,viewport.clientHeight,'desktop','native-grid-v244');
    if(key===consoleFitKey)return;consoleFitKey=key;
-   consoleFit=Math.min(1,Math.max(.78,Math.floor(Math.min(w/1440,h/900)*1000)/1000));
+   consoleFit=1; // Native CSS pixels: never scale the entire workstation.
    studioSetStyle(host,'--sv-console-fit',String(consoleFit));
    studioSetStyle(host,'--sv-console-width',Math.floor(w/consoleFit)+'px');
    studioSetStyle(host,'--sv-console-height',Math.floor(h/consoleFit)+'px');
@@ -13703,6 +13703,30 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) #svLabSettings-spatial.sv-desktop-spatial #spatialState{min-height:0!important}
  @keyframes svGarageSettingsRise{from{opacity:0;translate:0 16px}to{opacity:1;translate:0 0}}
  @media(prefers-reduced-motion:reduce){:host(#svSoundLabFrame) #svGarageAcousticHost:not([hidden]){animation:none!important}}
+ }
+
+ @layer svApprovedGlass {
+ /* Responsive workstation: use available space, never zoom text, knobs or car geometry. */
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]{display:grid!important;zoom:1!important;transform:none!important;width:100%!important;height:100%!important;min-height:0!important;grid-template-columns:minmax(0,24fr) minmax(0,40fr) minmax(0,36fr)!important;grid-template-rows:minmax(0,1fr)!important;align-items:stretch!important;gap:clamp(10px,1vw,22px)!important;padding:clamp(10px,1vw,22px)!important;padding-bottom:4px!important;box-sizing:border-box!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column:not([hidden]){gap:clamp(8px,1.3vh,22px)!important;height:100%!important;min-height:0!important;overflow-y:auto!important;scrollbar-width:none!important;align-self:stretch!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive[data-environment] .sv-lab-column-monitor>.sv-signature-analysis.sv-peq-active #scope{height:clamp(100px,calc(var(--sv-lab-work-height,680px)*.25),380px)!important;min-height:0!important;flex:0 0 auto!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive[data-environment] .sv-lab-column-control section.eq .sv-studio31-plot{height:clamp(115px,calc(var(--sv-lab-work-height,680px)*.25),340px)!important;max-height:none!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive[data-environment] .sv-lab-column-monitor>#svLabSettings-profiles:not([hidden]){flex:0 0 auto!important;}
+ @media(min-width:1280px) and (max-width:1535px){
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]{grid-template-columns:minmax(0,23fr) minmax(0,37fr) minmax(0,40fr)!important;}
+ }
+ @media(min-height:1000px){
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive[data-environment]>.sv-lab-column:not([hidden]){justify-content:space-between!important;}
+ }
+ :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=tablet][data-sv-lab-setting]) .sv-lab-responsive[data-environment]{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:auto auto!important;align-content:start!important;align-items:start!important;gap:clamp(12px,1.5vw,20px)!important;width:100%!important;min-height:100%!important;zoom:1!important;transform:none!important;}
+ :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=tablet][data-sv-lab-setting]) .sv-lab-responsive[data-environment]>.sv-lab-column-assistant:not([hidden]){grid-column:1!important;grid-row:1!important;}
+ :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=tablet][data-sv-lab-setting]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor:not([hidden]){grid-column:2!important;grid-row:1!important;}
+ :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=tablet][data-sv-lab-setting]) .sv-lab-responsive[data-environment]>.sv-lab-column-control:not([hidden]){grid-column:1/-1!important;grid-row:2!important;}
+ :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=tablet]) .sv-lab-responsive[data-environment]>.sv-lab-column:not([hidden]){height:auto!important;min-height:0!important;overflow:visible!important;}
+ @media(horizontal-viewport-segments:2),(horizontal-viewport-segments:3){
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]{height:auto!important;grid-template-rows:auto!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column:not([hidden]){height:auto!important;overflow:visible!important;}
+ }
  }
  `;labRoot.append(floatingPlayerBackdropFinish);
  
