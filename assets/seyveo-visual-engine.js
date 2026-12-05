@@ -9,18 +9,18 @@ function crystals(g,bars,bottom,bw,height){
  const step=Math.max(4,Math.min(7,height/24)),gap=Math.min(1.5,step*.24),width=Math.max(1,bw-1.6);
  // Batch each color in a single path. Every segment is bounded by the measured height.
  g.save();
- for(let c=0;c<palette.length;c++){
-  g.beginPath();let any=false;
+ // The segment color depends only on the height; visit each row once.
+ let current=-1,hasPath=false;
+ for(let p=0;p<height;p+=step){
+  const maxH=Math.min(step-gap,height-p);if(maxH<.5)continue;
+  const level=(p+maxH)/height,idx=level>.97?4:level>.88?3:level>.62?2:level>.3?1:0;
+  if(idx!==current){if(hasPath){g.fillStyle=palette[current];g.fill()}g.beginPath();current=idx;hasPath=false}
   for(const [x,bh] of bars){
-   for(let p=0;p<Math.min(height,bh);p+=step){
-    const sh=Math.min(step-gap,bh-p,height-p);if(sh<.5)continue;
-    const level=(p+sh)/height,idx=level>.97?4:level>.88?3:level>.62?2:level>.3?1:0;
-    if(idx!==c)continue;
-    g.rect(x-width/2,bottom-p-sh,width,sh);any=true;
-   }
+   const sh=Math.min(maxH,bh-p);if(sh<.5)continue;
+   g.rect(x-width/2,bottom-p-sh,width,sh);hasPath=true;
   }
-  if(any){g.fillStyle=palette[c];g.fill()}
  }
+ if(hasPath){g.fillStyle=palette[current];g.fill()}
  g.restore();
 }
 const bands=new Float32Array(8),smooth=new Float32Array(8);
@@ -33,7 +33,7 @@ function mount(parent,key,mode){
  if(!parent||surfaces.has(parent))return;
  const c=document.createElement('canvas'),s={parent,key,mode:stored(key,mode),node:c,w:0,h:0};
  c.className='sv-visual-engine-wave';c.width=1;c.height=1;
- c.style.cssText=key==='lab'?'position:absolute;inset:0;width:100%;height:100%;z-index:0;cursor:pointer;background:transparent;':'position:absolute;left:8%;bottom:3%;width:84%;height:16%;z-index:2;cursor:pointer;background:transparent;';
+ c.style.cssText=key==='lab'?'position:absolute;inset:0;width:100%;height:100%;z-index:0;cursor:pointer;pointer-events:auto;touch-action:manipulation;background:transparent;':'position:absolute;left:8%;bottom:3%;width:84%;height:16%;z-index:2;cursor:pointer;pointer-events:auto;touch-action:manipulation;background:transparent;';
  c.setAttribute('role','button');c.tabIndex=0;
  c.addEventListener('click',e=>{e.stopPropagation();setMode(s,(s.mode+1)%3)});
  c.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();setMode(s,(s.mode+1)%3)}});
@@ -114,7 +114,7 @@ function tick(t){
  const budget=Number(document.getElementById('svSoundLabFrame')?.dataset.svVisualBudget)||16.7;
  const interval=reduce.matches?100:Math.max(gap>25?33:16.7,budget>=66?66:budget>=33?33:16.7);
  if(t-lastSample>=50){lastSample=t;bands.fill(0);if(!window.SEYVEO_MOBILE_AUDIO?.readOutputSpectrum?.(bands))bands.fill(0)}
- if(t-lastPaint+.6>=interval){lastPaint=t;for(let i=0;i<8;i++){const v=Number.isFinite(bands[i])?clamp(bands[i]):0;smooth[i]+=(v-smooth[i])*(v>smooth[i]?.5:.22)}for(const s of visibleSurfaces)render(s,t)}
+ if(t-lastPaint+.6>=interval){lastPaint=t;for(let i=0;i<8;i++){const v=Number.isFinite(bands[i])?clamp(bands[i]):0;smooth[i]+=(v-smooth[i])*(v>smooth[i] ? .5 : .22)}for(const s of visibleSurfaces)render(s,t)}
  raf=requestAnimationFrame(tick);
 }
 window.SEYVEO_VISUAL_ENGINE=Object.freeze({crystals,refresh});
