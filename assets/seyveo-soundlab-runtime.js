@@ -550,7 +550,13 @@ const svLabReduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 function iMove(i,x,a,b){if(i)x.lineTo(a,b);else x.moveTo(a,b)}
 // Signature spectrum · measured FFT, logarithmic frequency and timed peak hold.
 // Crystal segments for the measured FFT overlay in the parametric EQ.
-const crystalPalette=Object.freeze(['#216d68','#237a70','#2b927d','#d9a441','#d75b45']);
+const crystalPalette=Object.freeze([
+ ['#42968a','#216d68','#195450'],
+ ['#4da795','#237a70','#1b5b54'],
+ ['#64bba3','#2b927d','#206d60'],
+ ['#ebc469','#d9a441','#a7752b'],
+ ['#ed8e75','#d75b45','#a73f32']
+]);
 function svPaintCrystalSpectrum(g,bars,bottom,bw,height){
  if(!bars.length||!(height>0&&bw>0))return;
  const scale=Math.max(1,g.getTransform().a),pixel=1/scale;
@@ -558,18 +564,30 @@ function svPaintCrystalSpectrum(g,bars,bottom,bw,height){
  const snap=v=>Math.round(v*scale)/scale;
  const base=snap(bottom);
  g.save();g.globalAlpha=1;g.globalCompositeOperation='source-over';g.shadowBlur=0;g.shadowColor='transparent';g.filter='none';
- // A solid dark emerald silhouette provides the crystal joints, never the white page.
+ // Opaque emerald joints; never let the white surface show between facets.
  g.beginPath();
  for(const [x,bh] of bars){const l=snap(x-bw/2),r=snap(x+bw/2),t=snap(bottom-bh);if(r>l&&base>t)g.rect(l,t,r-l,base-t)}
  g.fillStyle='#174b47';g.fill();
- let current=-1,hasPath=false;
+ // One batched path and one opaque optical gradient per row.
+ // The bevel is intrinsic to the material; no glow, white overlay or second FFT.
  for(let p=0;p<height;p+=step){
   const maxH=Math.min(step-gap,height-p);if(maxH<pixel*.5)continue;
   const level=(p+maxH)/height,idx=level>.97?4:level>.88?3:level>.62?2:level>.3?1:0;
-  if(idx!==current){if(hasPath){g.fillStyle=crystalPalette[current];g.fill()}g.beginPath();current=idx;hasPath=false}
-  for(const [x,bh] of bars){const sh=Math.min(maxH,bh-p);if(sh<pixel*.5)continue;const l=snap(x-bw/2)+pixel,r=snap(x+bw/2),b=snap(bottom-p),t=snap(bottom-p-sh);if(r>l&&b>t){g.rect(l,t,r-l,b-t);hasPath=true}}
+  const [light,body,shade]=crystalPalette[idx],rowB=snap(bottom-p),rowT=snap(bottom-p-maxH);
+  if(rowB<=rowT)continue;
+  const material=g.createLinearGradient(0,rowT,0,rowB);
+  material.addColorStop(0,light);material.addColorStop(.24,body);material.addColorStop(.76,body);material.addColorStop(1,shade);
+  g.beginPath();let hasPath=false;
+  for(const [x,bh] of bars){
+   const sh=Math.min(maxH,bh-p);if(sh<pixel*.5)continue;
+   const l=snap(x-bw/2)+pixel,r=snap(x+bw/2),t=snap(bottom-p-sh);
+   if(r<=l||rowB<=t)continue;
+   const bevel=Math.min(pixel,(r-l)*.18,(rowB-t)*.22);
+   g.moveTo(l+bevel,t);g.lineTo(r-bevel,t);g.lineTo(r,t+bevel);g.lineTo(r,rowB-bevel);g.lineTo(r-bevel,rowB);g.lineTo(l+bevel,rowB);g.lineTo(l,rowB-bevel);g.lineTo(l,t+bevel);g.closePath();hasPath=true;
+  }
+  if(hasPath){g.fillStyle=material;g.fill()}
  }
- if(hasPath){g.fillStyle=crystalPalette[current];g.fill()}g.restore();
+ g.restore();
 }
 // Liquid Emerald: a single filled contour through the same measured logarithmic FFT bands.
  // No decorative oscillators, glow buffers, duplicate rendering or overshoot between samples.
