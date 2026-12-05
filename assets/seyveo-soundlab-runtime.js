@@ -13589,17 +13589,15 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    syncLabHeaderClearance();
    const w=labScroll.clientWidth,h=labScroll.clientHeight;if(!w||!h)return;
    const viewport=host.closest('dialog')||host;
-   const key=studioFitIdentity(viewport.clientWidth,viewport.clientHeight,labMain.dataset.environment,'stable-eq-v240');if(key===consoleFitKey)return;consoleFitKey=key;consoleFit=1;
-   function size(){studioSetStyle(host,'--sv-console-fit',String(consoleFit));studioSetStyle(host,'--sv-console-width',Math.floor(w/consoleFit)+'px');studioSetStyle(host,'--sv-console-height',Math.floor(h/consoleFit)+'px')}
-   size();studio31Ui?.stabilizeEqModes?.();
-   for(let pass=0;pass<6;pass++){
-    let ratio=1;
-    for(const col of [assistantColumn,monitorColumn,controlColumn]){
-     if(!col.hidden&&col.clientHeight>0)ratio=Math.min(ratio,col.clientHeight/Math.max(col.clientHeight,col.scrollHeight));
-    }
-    if(ratio>=.998)break;
-    const next=Math.max(.5,Math.floor(consoleFit*ratio*.99*1000)/1000);if(next>=consoleFit)break;consoleFit=next;size();studio31Ui?.stabilizeEqModes?.();
-   }
+   // Scale is a function of physical CSS viewport geometry only, never of panel contents.
+   // Opening a wheel, changing environment, or toggling EQ cannot shrink the workspace.
+   const key=studioFitIdentity(viewport.clientWidth,viewport.clientHeight,'desktop','viewport-only-v241');
+   if(key===consoleFitKey)return;consoleFitKey=key;
+   consoleFit=Math.min(1,Math.max(.78,Math.floor(Math.min(w/1440,h/900)*1000)/1000));
+   studioSetStyle(host,'--sv-console-fit',String(consoleFit));
+   studioSetStyle(host,'--sv-console-width',Math.floor(w/consoleFit)+'px');
+   studioSetStyle(host,'--sv-console-height',Math.floor(h/consoleFit)+'px');
+   studio31Ui?.stabilizeEqModes?.();
    // Leave a small internal breathing space; overflow is a fallback only for unusually short content boxes.
    for(const col of [assistantColumn,monitorColumn,controlColumn])col.scrollTop=0;labScroll.scrollTop=0;
    touchPosition();visibleLast=-Infinity;
@@ -13680,6 +13678,16 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host([data-sv-lab-layout]) .sv-lab-scroll{background:transparent!important;background-image:none!important;mask:none!important;-webkit-mask:none!important;box-shadow:none!important;}
  :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-scroll{position:absolute!important;inset:0 0 var(--sv-lab-dock-clearance,92px) 0!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;padding:0!important;overflow:hidden!important;scroll-padding:0!important;overflow-anchor:none!important;}
  @media(horizontal-viewport-segments:2),(horizontal-viewport-segments:3){:host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-scroll{overflow-y:auto!important;}}
+ }
+
+ @layer svApprovedGlass {
+ /* Only the transport capsule has material. The edge-to-edge workspace never does. */
+ :host(#svSoundLabFrame){background:#fff!important;background-image:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;outline:none!important;overflow:hidden!important;}
+ :host(#svSoundLabFrame[data-sv-lab-layout]) main{background:transparent!important;background-image:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;outline:none!important;}
+ :host(#svSoundLabFrame[data-sv-lab-layout]) :is(.sv-lab-bottom-stack,.sv-lab-rebuilt-docks,.sv-lab-rebuilt-dock-row,.sv-lab-bottom-dock-row,.sv-lab-top.sv-lab-header-player.sv-lab-bottom-player){background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;outline:none!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;mask:none!important;-webkit-mask:none!important;}
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player>.sv-lab-transport{box-shadow:inset 0 0 0 .75px rgba(255,255,255,.76)!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column:not([hidden]){overflow-x:hidden!important;overflow-y:auto!important;scrollbar-width:none!important;overscroll-behavior:contain;overflow-anchor:none!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column::-webkit-scrollbar{display:none!important;}
  }
  `;labRoot.append(floatingPlayerBackdropFinish);
  
