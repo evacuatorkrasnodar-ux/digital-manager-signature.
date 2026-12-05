@@ -13905,6 +13905,19 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-signature-analysis.sv-peq-active.sv-peq-active[data-sv-meter-mode=parametric] .sv-peq-graph-shell>.facts>.sv-peq-stereo-meter{gap:4px!important;padding-block:4px!important;}
  }
  }
+
+ @layer svApprovedGlass {
+ /* Six equal track widths and symmetric edge insets, independent of label length or active state. */
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-nav-strip{display:block!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;padding-inline:0!important;margin-inline:0!important;align-self:stretch!important;}
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-nav-strip>.tabs{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;grid-auto-flow:row!important;justify-content:stretch!important;justify-items:stretch!important;align-items:center!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;column-gap:0!important;row-gap:0!important;margin:0!important;padding:0!important;}
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-nav-strip>.tabs>button{display:flex!important;align-items:center!important;justify-content:center!important;justify-self:stretch!important;align-self:center!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;margin:0!important;padding-inline:2px!important;gap:4px!important;transform:none!important;translate:none!important;text-align:center!important;}
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-nav-strip>.tabs>button>svg{width:14px!important;height:14px!important;flex:0 0 14px!important;margin:0!important;}
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-nav-strip>.tabs>button[aria-pressed=true]:not(:disabled)::after{left:8px!important;right:8px!important;width:auto!important;bottom:1px!important;transform:none!important;}
+ @container sv-peq-panel (max-width:559px){
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-nav-strip>.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important;row-gap:3px!important;}
+ }
+ :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-nav-strip>.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-template-rows:repeat(2,44px)!important;row-gap:3px!important;}
+ }
 `;labRoot.append(queueSurfaceFinish);
 
  // Measure the real title positions after layout. Apply only to the actual section,
