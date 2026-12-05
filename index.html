@@ -10570,7 +10570,7 @@ html:root body #svSoundLabDialog{position:fixed!important;inset:0!important;marg
 #svSoundLabHeader strong{text-align:center;font-size:16px;font-weight:600;letter-spacing:-.02em}
 #svSoundLabBack{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:rgba(120,130,145,.09);border-radius:50%;box-shadow:none;color:#596570}
 #svSoundLabBack svg{width:17px;height:17px}#svSoundLabBack:active{transform:none!important;box-shadow:none!important}
-#svSoundLabFrame{display:block;flex:1 1 0;width:100%;height:0;min-height:0;border:0;background:#f5f6f8}
+#svSoundLabFrame{display:block;flex:1 1 0;width:100%;height:0;min-height:0;border:0;background:transparent}
 #svSoundLabDialog.sv-lab-unified-header #svSoundLabHeader{display:none!important}
 </style>
 <dialog id="svSoundLabDialog" aria-labelledby="svSoundLabTitle"><div id="svSoundLabHeader"><button id="svSoundLabBack" type="button" aria-label="Назад в плеер"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><strong id="svSoundLabTitle">Sound Lab Signature<small id="svSoundLabBuild" style="display:block;font-size:10px;font-weight:450;letter-spacing:.04em;color:#697786;margin-top:3px">ADAPTIVE · R19</small></strong><span aria-hidden="true"></span></div></dialog>
@@ -10598,7 +10598,7 @@ function loadRuntime(){
  if(runtimePromise)return runtimePromise;
  runtimePromise=new Promise((resolve,reject)=>{
   const script=document.createElement('script');
-  script.src='assets/seyveo-soundlab-runtime.js?v=246-spatial-left';
+  script.src='assets/seyveo-soundlab-runtime.js?v=247-fixed-clearance';
   script.async=true;
   const fail=()=>{script.remove();reject(new Error('Sound Lab runtime unavailable'))};
   script.onload=()=>{if(typeof window.mountSoundLab==='function')resolve();else fail()};
