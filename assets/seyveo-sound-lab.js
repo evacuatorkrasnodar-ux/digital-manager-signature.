@@ -720,6 +720,38 @@ function mount(root){
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-director-gauge .sv-gauge-symbol{stroke:var(--sv-lab-brand)!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-director-metrics>div[data-measured=true] .sv-gauge-symbol{stroke:var(--sv-lab-brand-active)!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-director-gauge .sv-gauge-fill{stroke:var(--sv-lab-brand)!important}
+ 
+ /* Compact Sound Director: one comfortable hierarchy, no DSP or voice changes. */
+ @layer svApprovedGlass {
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-assistant-sheet{width:min(440px,calc(100% - 24px))!important}
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-assistant-sheet .sv-lab-assistant-content{padding:5px 12px 10px!important;gap:0!important}
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-assistant-sheet .sv-sayvi-assistant-header{margin:0 0 2px!important;gap:2px!important}
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-assistant-sheet .sv-sayvi-assistant-header>h3{font-size:16px!important;font-weight:650!important;line-height:1.2!important}
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-assistant-sheet .sv-sayvi-assistant-header :is(.sv-sayvi-assistant-info,.sv-lab-assistant-close)>svg{width:17px!important;height:17px!important}
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-assistant-sheet #intelligenceState{font-size:12px!important;line-height:1.35!important;margin:0 0 5px!important}
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-assistant-sheet .sv-lab-assistant-content .sv-car-smart{min-height:44px!important;margin:2px 0 0!important;padding:0 1px 0 8px!important;border-radius:22px!important}
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-assistant-sheet #carVoiceText{min-height:44px!important;padding:10px 4px!important;font-size:16px!important;line-height:22px!important}
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-assistant-sheet #carVoiceStatus{font-size:12px!important;line-height:1.35!important;margin:4px 0 0!important}
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-assistant-sheet #carVoiceStatus:empty{display:none!important}
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-assistant-sheet .sv-lab-diagnostic-action{min-height:40px!important;padding:0 2px!important;margin:0!important;font-size:12px!important;gap:6px!important}
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-assistant-sheet .sv-lab-assistant-content .sv-lab-quick{display:flex!important;flex-wrap:wrap!important;gap:4px!important;margin:1px 0 5px!important;padding:0!important}
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-assistant-sheet .sv-lab-assistant-content .sv-lab-quick>button{flex:0 0 auto!important;min-height:34px!important;height:auto!important;padding:4px 8px!important;font-size:11.5px!important;line-height:1.2!important;white-space:nowrap!important;border-radius:999px!important}
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-assistant-sheet .sv-lab-assistant-content>.sv-lab-engine-actions{gap:5px!important;margin:5px 0 6px!important}
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-assistant-sheet .sv-lab-assistant-content :is(#intelligenceToggle,#intelligenceAccept){min-height:44px!important;height:auto!important;padding:6px 9px!important;font-size:13px!important;line-height:1.25!important}
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-assistant-sheet .sv-sayvi-memory-entry{margin:0!important}
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-assistant-sheet .sv-sayvi-memory-entry>button{min-height:44px!important;height:auto!important;padding:3px 2px!important;gap:7px!important;font-size:12.5px!important;line-height:1.3!important}
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-assistant-sheet .sv-sayvi-memory-entry>button>svg{width:18px!important;height:18px!important}
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-assistant-sheet .sv-lab-intelligence-options>summary{min-height:44px!important;font-size:12.5px!important;gap:6px!important}
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-assistant-sheet #intelligenceModules{margin:0 0 4px!important;padding:2px 0 4px!important;gap:0!important;align-items:stretch!important}
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-assistant-sheet #intelligenceModules>div{display:grid!important;grid-template-rows:minmax(28px,auto) auto!important;align-content:center!important;min-height:0!important;padding:3px 4px!important}
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-assistant-sheet #intelligenceModules span{font-size:11px!important;line-height:1.25!important;align-self:start!important}
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-assistant-sheet #intelligenceModules output{font-size:14px!important;line-height:1.2!important;margin:2px 0 0!important}
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-assistant-sheet .sv-lab-protection-info{margin:0!important;padding:5px 0 0!important}
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-assistant-sheet .sv-lab-protection-info>strong{font-size:12px!important}
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-assistant-sheet :is(#acousticProtectionStatus,#intelligenceDetail){font-size:11.5px!important;line-height:1.35!important;margin:3px 0!important}
+ @media(pointer:coarse){:host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-assistant-sheet .sv-lab-assistant-content .sv-lab-quick>button,:host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-assistant-sheet .sv-lab-diagnostic-action{min-height:44px!important}}
+ @media(max-width:350px){:host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-assistant-sheet .sv-sayvi-assistant-header>h3{font-size:14px!important}}
+ }
  `;root.append(studioGlass);
  const panel=document.createElement('section');panel.className='sv-atlas';panel.hidden=true;sheet.append(panel);
  let active=null,dirty=false,previousFocus=null,lookupController=null,hubFrom=null,projectId='';
