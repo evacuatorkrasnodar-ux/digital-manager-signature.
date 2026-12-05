@@ -13728,11 +13728,11 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   box-shadow:0 0 3px rgba(72,174,186,.20)!important;
  }
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track i{
-  background:radial-gradient(circle at 30% 23%,#fff 0%,rgba(255,255,255,.82) 14%,transparent 36%),conic-gradient(from 25deg,#f9feff,#a7bbc3 25%,#edf6f8 49%,#a7bac3 74%,#f9feff)!important;
-  border:1px solid rgba(139,166,178,.52)!important;
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.76),0 1px 3px rgba(43,75,87,.21),0 0 4px rgba(99,191,202,.13)!important;
+  background:var(--sv-metal-runner-face)!important;
+  border:1px solid var(--sv-metal-runner-edge)!important;
+  box-shadow:var(--sv-metal-runner-shadow)!important;
  }
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-fader[data-selected=true] .sv-studio31-track i{box-shadow:inset 0 0 0 1px #fff,0 1px 3px rgba(43,75,87,.20),0 0 0 1.5px rgba(69,153,163,.38)!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-fader[data-selected=true] .sv-studio31-track i{box-shadow:var(--sv-metal-runner-shadow),0 0 0 1.5px rgba(49,120,125,.42)!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-fader:has(input:focus-visible) .sv-studio31-track i{outline:2px solid #287d84!important;outline-offset:2px!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-scale,:host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=true] .sv-studio31-scale{color:#46545e!important;font-size:12px!important;font-weight:500!important;line-height:12px!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-scale>span:nth-child(3){color:#25323d!important;font-weight:650!important;}
