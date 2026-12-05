@@ -13612,6 +13612,35 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  function queueStudioSave(){if(!studioProfileReady||studioProfileRestoring||!isOpen())return;clearTimeout(studioProfileSaveTimer);studioProfileSaveTimer=setTimeout(()=>{if(isOpen())saveStudioProfile()},700)}
  for(const event of ['change','pointerup','keyup','click'])labRoot.addEventListener(event,queueStudioSave);
 
+
+ // Compact mobile glass: visible faces are smaller than their 44px touch targets.
+ const mobileCapsuleFinish=document.createElement('style');mobileCapsuleFinish.textContent=`
+ @layer svApprovedGlass {
+ @media(max-width:600px){
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active :is(.sv-peq-direct-filters,.sv-peq-types)>button{
+  box-sizing:border-box!important;position:relative!important;isolation:isolate;min-height:44px!important;height:44px!important;max-height:44px!important;padding-block:2px!important;
+ }
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active :is(.sv-peq-direct-filters,.sv-peq-types)>button[aria-pressed=true]:not(:disabled){
+  background:transparent!important;background-image:none!important;border-color:transparent!important;box-shadow:none!important;
+ }
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active :is(.sv-peq-direct-filters,.sv-peq-types)>button[aria-pressed=true]:not(:disabled)::before{
+  content:""!important;display:block!important;position:absolute!important;inset:4px 1px!important;z-index:-1;pointer-events:none;border-radius:999px!important;box-sizing:border-box;
+  background:linear-gradient(180deg,#f8ffff,#e1f1f3 50%,#d9f3f2)!important;border:1px solid rgba(151,213,218,.40)!important;box-shadow:inset 0 1px 1px #fff,0 1px 2px rgba(24,111,125,.045)!important;
+ }
+ }
+ }
+ `;labRoot.append(mobileCapsuleFinish);
+ const mobileGarageCapsuleFinish=document.createElement('style');mobileGarageCapsuleFinish.textContent=`
+ @layer svApprovedGlass {
+ @media(max-width:600px){
+ :host .ng-scene .controls>.segment{position:relative!important;isolation:isolate;box-sizing:border-box!important;min-height:44px!important;height:44px!important;padding:0 2px!important;border-color:transparent!important;background:transparent!important;background-image:none!important;box-shadow:none!important;}
+ :host .ng-scene .controls>.segment::before{content:""!important;display:block!important;position:absolute!important;inset:5px 0!important;z-index:-1;pointer-events:none;border-radius:999px!important;background:var(--sv-player-dock-face,rgba(182,187,193,.16))!important;border:1px solid rgba(157,165,175,.22)!important;box-shadow:inset 0 0 0 .75px rgba(255,255,255,.7),0 2px 6px rgba(30,40,52,.055)!important;}
+ :host .ng-scene .controls>.segment>button:not(:disabled),:host .ng-scene .controls>.segment>button:disabled{min-height:44px!important;height:44px!important;max-height:44px!important;padding-block:0!important;position:relative!important;isolation:isolate;}
+ :host .ng-scene .controls>.segment>button[aria-pressed=true]:not(:disabled){background:transparent!important;background-image:none!important;box-shadow:none!important;}
+ :host .ng-scene .controls>.segment>button[aria-pressed=true]:not(:disabled)::before{content:""!important;display:block!important;position:absolute!important;inset:7px 0!important;z-index:-1;pointer-events:none;border-radius:999px!important;background:rgba(154,165,176,.10)!important;box-shadow:inset 0 1px 2px rgba(58,75,89,.09),inset 0 -1px 1px rgba(255,255,255,.45)!important;}
+ }
+ }
+ `;newGarageRoot.append(mobileGarageCapsuleFinish);
  function activate(){syncLabSharedVolume();if(!studioOpenedOnce){studioProfileReady=true;studioProfileRestoring=true;try{setEnvironmentWorkspace(studioProfileMemory.last,false)}finally{studioProfileRestoring=false}restoreStudioProfile(workspaceEnvironment);studioOpenedOnce=true}try{if(!mainBridge()?.requestStudio?.())return false;createEngine();return true}catch{return false}}
  function open(){ambientLast=0;ambientPaint=-Infinity;labClearanceKey='';consoleFitKey='';labAdaptiveUi.open=false;syncLabSharedVolume();labPaintMix();garageArrivalPending=!garageVisualRebuild;garageArrivalReturnLive=false;roomPanel.classList.remove('sv-lab-module-open');roomPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','false');refreshLabLibrary();eqDirty=true;visibleLast=-Infinity;visualLast=0;studioTickDeadline=0;studioPerfLast=0;studioPerfGap=16.7;studioPerfCost=0;studioPerfPlaying=null;studioPerfMode='';studioPerfVisibility='';studioEqPaint=null;studioIdleUntil=0;visualBudget=33;studioSetAttr(labRoot.host,'data-sv-visual-budget','33');syncLabHeaderClearance();queueLabClearance();if(!frame&&!document.hidden)frame=requestAnimationFrame(tick);activate();if(workspaceEnvironment==='car'){ngModeSet('3d');ngRefresh()}syncStudioRoute();selectLabPage('pro',false);monitorColumn.scrollTop=0;labScrollSurface().scrollTop=0;showGarageToolbar();queueConsoleFit()}
 function close(event){closeCategoryProfiles();ambientLast=0;closeGlassSelect();cancelAnimationFrame(consoleFitFrame);consoleFitFrame=0;consoleFitKey='';cancelAnimationFrame(clearanceFrame);clearanceFrame=0;labRoot.querySelector('.sv-director-summary[aria-expanded=true]:not([disabled])')?.click();resetMonitor();touchSet(false);advancedComp.enabled=false;if(ac)apply();ngDispose();newGarage.hidden=true;labAdaptiveUi.open=false;clearTimeout(studioProfileSaveTimer);clearTimeout(labFlashTimer);labTrackCopy.classList.remove('sv-lab-adaptive-show');labRoot.host.classList.remove('sv-lab-liquid-playing');garageArrivalPending=false;garageArrivalReturnLive=false;stopGarageArrival(activeCarViewer,false);clearVoiceComparison();cancelTastePreview();closeRoomSheet(false);openGarageAcousticSection('');garageAcousticMenu.hidden=true;syncAcousticButton();acousticDrag=null;if(!garageCatalogLayer.hidden)closeGarageCatalog();flushGaragePose(activeCarViewer);hideGarageHand();resetGarageToolbar();closeLabHelp();closePlayerExtra();closeAssistantSheet();visibleCanvases.clear();eqDirty=true;studioEqPaint=null;waterRows=[];studioReleaseMeterCache();for(const id of ['scope','leftMeter','rightMeter','eqPlot']){const c=$(id);if(c){c.width=1;c.height=1}}cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();if(intelligenceActive)stopLiveAuto(true);else if(liveAuto&&event?.type==='pagehide')stopLiveAuto(false);stopLiveMic();if(bypass){bypass=false;apply()}controls.forEach(c=>c.sync(true));saveStudioProfile();applyProtectedOutput();syncProtectionStatus();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null}
