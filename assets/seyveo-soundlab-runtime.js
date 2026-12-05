@@ -13714,18 +13714,19 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const studioFaderFinish=document.createElement('style');studioFaderFinish.textContent=`
  @layer svApprovedGlass {
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track::before{
-  width:min(56%,16px)!important;
-  background:linear-gradient(90deg,rgba(132,157,167,.21) 0%,rgba(255,255,255,.98) 23%,rgba(211,225,230,.60) 42%,rgba(155,182,193,.31) 60%,rgba(248,253,254,.95) 80%,rgba(132,157,167,.20) 100%)!important;
+  width:min(24%,5px)!important;
+  background:linear-gradient(90deg,rgba(124,150,164,.27),rgba(252,255,255,.96) 45%,rgba(124,150,164,.28))!important;
   border:1px solid rgba(133,160,171,.23)!important;box-sizing:border-box!important;
   box-shadow:inset 0 1px 1px rgba(255,255,255,.95),inset 0 -1px 1px rgba(110,144,157,.22),0 1px 2px rgba(47,76,88,.08)!important;
  }
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=true] .sv-studio31-track::before{width:min(45%,18px)!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=true] .sv-studio31-track::before{width:min(14%,7px)!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track::after{
   /* Optical position light-guide, not a level meter: zero remains at the center scale. */
   bottom:0!important;
   height:var(--studio31-level,50%)!important;
-  width:min(82%,23px)!important;
-  background:linear-gradient(90deg,rgba(44,139,166,.38),#f6ffff 48%,rgba(44,139,166,.38)) center/2px 100% no-repeat,radial-gradient(ellipse 52% 85% at 50% 100%,rgba(64,169,196,.36) 0%,rgba(77,177,200,.22) 38%,rgba(99,191,211,.08) 70%,transparent 100%),linear-gradient(90deg,transparent 0%,rgba(99,191,211,.05) 18%,rgba(72,172,196,.14) 35%,rgba(91,192,209,.26) 50%,rgba(72,172,196,.14) 65%,rgba(99,191,211,.05) 82%,transparent 100%)!important;
+  width:min(68%,20px)!important;
+  border-radius:50% 50% 36% 36% / 80% 80% 4px 4px!important;
+  background:linear-gradient(90deg,rgba(43,142,171,.68),#f5ffff 48%,rgba(43,142,171,.62)) center/3px 100% no-repeat,radial-gradient(ellipse 75% 96% at 50% 98%,rgba(48,154,183,.43) 0%,rgba(105,185,207,.32) 40%,rgba(173,209,221,.15) 74%,transparent 100%),linear-gradient(90deg,transparent 0%,rgba(115,167,184,.14) 17%,rgba(231,251,255,.53) 33%,rgba(101,179,201,.24) 52%,rgba(230,250,255,.48) 73%,rgba(115,167,184,.13) 85%,transparent 100%)!important;
   box-shadow:none!important;
  }
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track i{
