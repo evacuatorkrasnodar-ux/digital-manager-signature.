@@ -580,8 +580,8 @@ function svHorizontalMeterFace(width,height,scale){
  return svHorizontalMeterCache;
 }
 function svMeterStripGeometry(g,bw,height){
- const scale=Math.max(1,g.getTransform().a),pitch=Math.max(3,Math.round(3.8*scale)),segment=Math.max(1,pitch-Math.max(1,Math.round(.8*scale)));
- const w=Math.max(1,Math.round(Math.min(12,bw*.88)*scale)),h=Math.max(1,Math.round(height*scale));
+ const scale=Math.max(1,g.getTransform().a),pitch=Math.max(3,Math.round(3.8*scale)),segment=Math.max(1,pitch-Math.max(1,Math.round(.45*scale)));
+ const w=Math.max(1,Math.floor(bw*scale)-Math.max(1,Math.round(.7*scale))),h=Math.max(1,Math.round(height*scale));
  return {scale,pitch,segment,w,h};
 }
 function svMeterStrip(geo){
