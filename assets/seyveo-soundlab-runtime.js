@@ -567,7 +567,7 @@ function svHorizontalGlassMaster(length,thickness,pitch,segment,highlight=.10,se
  for(let p=0;p<length;p+=pitch)x.rect(p,0,Math.min(segment,length-p),thickness);
  x.clip();x.fillRect(0,0,length,thickness);
  const finish=x.createLinearGradient(0,0,0,thickness);
- finish.addColorStop(0,'rgba(231,239,237,'+highlight+')');finish.addColorStop(.4,'rgba(231,239,237,0)');finish.addColorStop(1,'rgba(8,28,26,.09)');
+ if(seamAlpha>0){finish.addColorStop(0,'rgba(231,239,237,.035)');finish.addColorStop(.16,'rgba(231,239,237,'+highlight+')');finish.addColorStop(.48,'rgba(231,239,237,0)');finish.addColorStop(1,'rgba(8,28,26,.12)');}else{finish.addColorStop(0,'rgba(231,239,237,'+highlight+')');finish.addColorStop(.4,'rgba(231,239,237,0)');finish.addColorStop(1,'rgba(8,28,26,.09)');}
  x.fillStyle=finish;x.fillRect(0,0,length,thickness);
  return c;
 }
@@ -586,7 +586,7 @@ function svMeterStripGeometry(g,bw,height){
 function svMeterStrip(geo){
  const {w,h,pitch,segment}=geo,key=[w,h,pitch,segment].join(':');
  if(svMeterStripCache?.key===key)return svMeterStripCache.canvas;
- const master=svHorizontalGlassMaster(h,w,pitch,segment,.12,.32);
+ const master=svHorizontalGlassMaster(h,w,pitch,segment,.16,.32);
  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
  const x=canvas.getContext('2d');x.imageSmoothingEnabled=false;
  x.translate(0,h);x.rotate(-Math.PI/2);x.drawImage(master,0,0);
