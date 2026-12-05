@@ -14215,44 +14215,36 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  window.visualViewport?.addEventListener('resize',scheduleAnalysisHeaderAlignment,{passive:true});
  document.fonts?.ready.then(scheduleAnalysisHeaderAlignment);
 
- // Studio 31: reference glass light guides adapted to the white workspace.
+ // Studio 31 / grouped 10: rotate the approved horizontal machined slider material.
  const studioFaderFinish=document.createElement('style');studioFaderFinish.textContent=`
  @layer svApprovedGlass {
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track{
-  --sv-optical-rail:min(22%,4px);
-  --sv-optical-glass:min(74%,22px);
-  background:radial-gradient(ellipse at 50% 45%,rgba(33,109,104,.30),rgba(207,224,220,.30) 48%,transparent 74%) center top/4px 4px no-repeat,linear-gradient(90deg,transparent,rgba(25,90,86,.19) 24%,rgba(244,251,249,.56) 49%,rgba(25,90,86,.21) 76%,transparent) center/var(--sv-optical-rail) 100% no-repeat!important;
+  --sv-studio-rail:min(46%,7px);
+  background:none!important;
  }
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=true] .sv-studio31-track{--sv-optical-rail:min(14%,7px);--sv-optical-glass:min(54%,22px);}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=true] .sv-studio31-track{--sv-studio-rail:min(25%,9px);}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track::before{
-  /* Fixed transparent optical body, independent of the selected gain. */
-  top:0!important;bottom:0!important;height:100%!important;width:var(--sv-optical-glass)!important;
-  border-radius:50% 50% 50% 50% / 10px 10px 9px 9px!important;
-  z-index:1;pointer-events:none;background:
-   radial-gradient(ellipse 42% 5px at 50% 2px,rgba(33,109,104,.14),rgba(255,255,255,.62) 38%,transparent 100%),
-   linear-gradient(90deg,rgba(33,109,104,.045) 0%,rgba(255,255,255,.28) 10%,transparent 22%,transparent 78%,rgba(255,255,255,.28) 90%,rgba(33,109,104,.045) 100%)!important;
-  border:1px solid rgba(62,115,107,.045)!important;border-top-color:rgba(62,115,107,.10)!important;box-sizing:border-box!important;
-  box-shadow:none!important;
+  top:0!important;bottom:0!important;height:100%!important;width:var(--sv-studio-rail)!important;
+  border-radius:999px!important;z-index:0;pointer-events:none;
+  background:linear-gradient(90deg,#979ca3 0%,#aeb4bb 20%,#c0c5cc 50%,#d2d7dd 78%,#f1f3f5 100%)!important;
+  border:0!important;box-sizing:border-box!important;
+  box-shadow:inset 1px 0 2px rgba(19,71,67,.29),inset -1px 0 1px rgba(255,255,255,.76),0 0 1px rgba(25,90,86,.32),0 1px 2px rgba(40,52,62,.13)!important;
  }
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track::after{
-  /* The optical light moves with the chrome handle; the glass stays fixed. */
-  bottom:0!important;height:var(--studio31-level,50%)!important;width:var(--sv-optical-glass)!important;
-  border-radius:50% 50% 45% 45% / 14px 14px 8px 8px!important;
-  z-index:0;background:
-   radial-gradient(ellipse 17% 3px at 50% calc(100% - 4px),rgba(255,255,255,1),rgba(247,255,251,.92) 32%,transparent 100%),
-   radial-gradient(ellipse 52% 12px at 50% calc(100% - 4px),rgba(248,255,251,.93) 0%,rgba(193,234,217,.78) 23%,rgba(33,109,104,.32) 49%,rgba(33,109,104,.08) 74%,transparent 100%),
-   linear-gradient(180deg,#ffffff 0%,#f1fff8 18%,#e0f9ee 48%,#f4fff9 84%,#ffffff 100%) center/1.35px 100% no-repeat,
-   linear-gradient(90deg,transparent 0%,rgba(33,109,104,.045) 13%,rgba(33,109,104,.13) 25%,rgba(33,109,104,.32) 35%,rgba(25,90,86,.74) 44%,rgba(33,109,104,.86) 50%,rgba(25,90,86,.74) 56%,rgba(33,109,104,.32) 65%,rgba(33,109,104,.13) 75%,rgba(33,109,104,.045) 87%,transparent 100%),
-   radial-gradient(ellipse 57% 63% at 50% 73%,rgba(33,109,104,.24) 0%,rgba(33,109,104,.14) 40%,rgba(33,109,104,.035) 73%,transparent 100%),
-   linear-gradient(90deg,rgba(30,80,74,.08) 0%,rgba(255,255,255,.56) 8%,rgba(33,109,104,.045) 20%,transparent 46%,transparent 54%,rgba(33,109,104,.045) 80%,rgba(255,255,255,.52) 92%,rgba(30,80,74,.09) 100%)!important;
-  opacity:1!important;mix-blend-mode:normal!important;box-shadow:inset 0 -1px 1px rgba(25,90,86,.25),0 1px 2px rgba(25,90,86,.07)!important;
+  /* Fill between unity gain and the actual handle; no artificial green at 0 dB. */
+  bottom:min(50%,var(--studio31-level,50%))!important;
+  height:max(calc(var(--studio31-level,50%) - 50%),calc(50% - var(--studio31-level,50%)))!important;
+  width:var(--sv-studio-rail)!important;border-radius:999px!important;z-index:1;pointer-events:none;
+  background:linear-gradient(90deg,rgba(231,239,237,.32) 0%,rgba(137,174,169,.18) 16%,transparent 40%,transparent 66%,rgba(8,28,26,.24) 100%),linear-gradient(0deg,#103a37 0%,#195a56 20%,#216d68 52%,#387e77 77%,#195a56 100%)!important;
+  opacity:1!important;mix-blend-mode:normal!important;
+  box-shadow:inset 1px 0 1px rgba(19,71,67,.29),inset -1px 0 1px rgba(255,255,255,.38)!important;
  }
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track i{
   background:var(--sv-metal-runner-face)!important;
   border:1px solid var(--sv-metal-runner-edge)!important;
-  box-shadow:var(--sv-metal-runner-shadow)!important;
+  box-shadow:inset 0 0 0 .55px rgba(255,255,255,.84),0 1px 2px rgba(20,37,49,.31),0 2px 3px rgba(32,43,53,.13)!important;
  }
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-fader[data-selected=true] .sv-studio31-track i{box-shadow:var(--sv-metal-runner-shadow),0 0 0 1.5px rgba(33,109,104,.42)!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-fader[data-selected=true] .sv-studio31-track i{box-shadow:inset 0 0 0 .55px rgba(255,255,255,.84),0 1px 2px rgba(20,37,49,.31),0 0 0 1px rgba(33,109,104,.42)!important;}
  /* Align scale, gain line and grouped frequency labels; pointer selection uses only the existing ring. */
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-plot{grid-template-columns:30px minmax(0,1fr)!important;gap:3px!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-scale{padding:0 3px 0 0!important;white-space:nowrap;font-variant-numeric:tabular-nums;}
@@ -14265,7 +14257,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-bank::before{background:linear-gradient(to bottom,transparent 49.8%,rgba(33,109,104,.19) 49.8%,rgba(33,109,104,.19) 50.2%,transparent 50.2%)!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-line{opacity:.96!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-line polyline{stroke:#5a9a91!important;stroke-width:1.15!important;stroke-linecap:round!important;stroke-linejoin:round!important;}
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-live=true] .sv-studio31-track::after{transition:height .22s linear;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-live=true] .sv-studio31-track::after{transition:height .22s linear,bottom .22s linear;}
  @media(prefers-reduced-motion:reduce){:host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track::after{transition:none!important;}}
  }
  `;labRoot.append(studioFaderFinish);
