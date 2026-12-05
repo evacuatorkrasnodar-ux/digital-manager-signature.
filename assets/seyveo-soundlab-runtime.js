@@ -562,12 +562,12 @@ function svHorizontalGlassMaster(length,thickness,pitch,segment,highlight=.10,se
  const material=x.createLinearGradient(0,0,length,0);
  for(const [p,color] of svMeterColors)material.addColorStop(p,color);
  x.fillStyle=material;
- if(seamAlpha>0){x.globalAlpha=seamAlpha;x.fillRect(0,0,length,thickness);x.globalAlpha=1;}
+ if(seamAlpha>0){x.fillRect(0,0,length,thickness);x.fillStyle='rgba(8,40,37,'+seamAlpha+')';x.fillRect(0,0,length,thickness);x.fillStyle=material;}
  x.beginPath();
  for(let p=0;p<length;p+=pitch)x.rect(p,0,Math.min(segment,length-p),thickness);
  x.clip();x.fillRect(0,0,length,thickness);
  const finish=x.createLinearGradient(0,0,0,thickness);
- if(seamAlpha>0){finish.addColorStop(0,'rgba(231,239,237,.035)');finish.addColorStop(.16,'rgba(231,239,237,'+highlight+')');finish.addColorStop(.48,'rgba(231,239,237,0)');finish.addColorStop(1,'rgba(8,28,26,.12)');}else{finish.addColorStop(0,'rgba(231,239,237,'+highlight+')');finish.addColorStop(.4,'rgba(231,239,237,0)');finish.addColorStop(1,'rgba(8,28,26,.09)');}
+ if(seamAlpha>0){finish.addColorStop(0,'rgba(94,159,144,.025)');finish.addColorStop(.22,'rgba(94,159,144,'+highlight+')');finish.addColorStop(.55,'rgba(94,159,144,0)');finish.addColorStop(1,'rgba(8,28,26,.12)');}else{finish.addColorStop(0,'rgba(231,239,237,'+highlight+')');finish.addColorStop(.4,'rgba(231,239,237,0)');finish.addColorStop(1,'rgba(8,28,26,.09)');}
  x.fillStyle=finish;x.fillRect(0,0,length,thickness);
  // FFT only: a restrained dark emerald edge gives each vertical column depth.
  if(seamAlpha>0){
@@ -593,7 +593,7 @@ function svMeterStripGeometry(g,bw,height){
 function svMeterStrip(geo){
  const {w,h,pitch,segment}=geo,key=[w,h,pitch,segment].join(':');
  if(svMeterStripCache?.key===key)return svMeterStripCache.canvas;
- const master=svHorizontalGlassMaster(h,w,pitch,segment,.16,.32);
+ const master=svHorizontalGlassMaster(h,w,pitch,segment,.12,.48);
  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
  const x=canvas.getContext('2d');x.imageSmoothingEnabled=false;
  x.translate(0,h);x.rotate(-Math.PI/2);x.drawImage(master,0,0);
@@ -606,10 +606,10 @@ function svMeterSeamStrip(strip,left,right){
  if(cache.has(key))return cache.get(key);
  const c=document.createElement('canvas');c.width=left+strip.width+right;c.height=strip.height;
  const x=c.getContext('2d');x.imageSmoothingEnabled=false;
- x.globalAlpha=.40;
  if(left)x.drawImage(strip,Math.floor(strip.width/2),0,1,strip.height,0,0,left,strip.height);
  if(right)x.drawImage(strip,Math.floor(strip.width/2),0,1,strip.height,left+strip.width,0,right,strip.height);
- x.globalAlpha=1;x.drawImage(strip,left,0);cache.set(key,c);return c;
+ x.fillStyle='rgba(8,40,37,.58)';if(left)x.fillRect(0,0,left,strip.height);if(right)x.fillRect(left+strip.width,0,right,strip.height);
+ x.drawImage(strip,left,0);cache.set(key,c);return c;
 }
 function svPaintMeterSpectrum(g,bars,bottom,bw,height){
  if(!bars.length||!(height>0&&bw>0))return;
