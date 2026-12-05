@@ -551,11 +551,11 @@ function iMove(i,x,a,b){if(i)x.lineTo(a,b);else x.moveTo(a,b)}
 // Signature spectrum · measured FFT, logarithmic frequency and timed peak hold.
 // Crystal segments for the measured FFT overlay in the parametric EQ.
 const crystalPalette=Object.freeze([
- ['#42968a','#216d68','#195450'],
- ['#4da795','#237a70','#1b5b54'],
- ['#64bba3','#2b927d','#206d60'],
- ['#ebc469','#d9a441','#a7752b'],
- ['#ed8e75','#d75b45','#a73f32']
+ ['#70b9ae','#388f84','#216d68','#1c625d'],
+ ['#7bc6b5','#459d89','#237a70','#206e64'],
+ ['#88d0bb','#53ac97','#2b927d','#247f70'],
+ ['#f2d18a','#e8b95d','#d9a441','#bc8b38'],
+ ['#f4ae9a','#e88870','#d75b45','#b74e3d']
 ]);
 function svPaintCrystalSpectrum(g,bars,bottom,bw,height){
  if(!bars.length||!(height>0&&bw>0))return;
@@ -567,22 +567,22 @@ function svPaintCrystalSpectrum(g,bars,bottom,bw,height){
  // Opaque emerald joints; never let the white surface show between facets.
  g.beginPath();
  for(const [x,bh] of bars){const l=snap(x-bw/2),r=snap(x+bw/2),t=snap(bottom-bh);if(r>l&&base>t)g.rect(l,t,r-l,base-t)}
- g.fillStyle='#174b47';g.fill();
+ g.fillStyle='#205f59';g.fill();
  // One batched path and one opaque optical gradient per row.
- // The bevel is intrinsic to the material; no glow, white overlay or second FFT.
+ // Colored refraction and soft bevel are intrinsic to the glass; no white overlay, glow or second FFT.
  for(let p=0;p<height;p+=step){
   const maxH=Math.min(step-gap,height-p);if(maxH<pixel*.5)continue;
   const level=(p+maxH)/height,idx=level>.97?4:level>.88?3:level>.62?2:level>.3?1:0;
-  const [light,body,shade]=crystalPalette[idx],rowB=snap(bottom-p),rowT=snap(bottom-p-maxH);
+  const [light,refract,body,shade]=crystalPalette[idx],rowB=snap(bottom-p),rowT=snap(bottom-p-maxH);
   if(rowB<=rowT)continue;
   const material=g.createLinearGradient(0,rowT,0,rowB);
-  material.addColorStop(0,light);material.addColorStop(.24,body);material.addColorStop(.76,body);material.addColorStop(1,shade);
+  material.addColorStop(0,light);material.addColorStop(.12,refract);material.addColorStop(.30,body);material.addColorStop(.55,body);material.addColorStop(.84,refract);material.addColorStop(1,shade);
   g.beginPath();let hasPath=false;
   for(const [x,bh] of bars){
    const sh=Math.min(maxH,bh-p);if(sh<pixel*.5)continue;
-   const l=snap(x-bw/2)+pixel,r=snap(x+bw/2),t=snap(bottom-p-sh);
+   const l=snap(x-bw/2)+pixel*.65,r=snap(x+bw/2),t=snap(bottom-p-sh);
    if(r<=l||rowB<=t)continue;
-   const bevel=Math.min(pixel,(r-l)*.18,(rowB-t)*.22);
+   const bevel=Math.min(pixel*1.35,(r-l)*.18,(rowB-t)*.24);
    g.moveTo(l+bevel,t);g.lineTo(r-bevel,t);g.lineTo(r,t+bevel);g.lineTo(r,rowB-bevel);g.lineTo(r-bevel,rowB);g.lineTo(l+bevel,rowB);g.lineTo(l,rowB-bevel);g.lineTo(l,t+bevel);g.closePath();hasPath=true;
   }
   if(hasPath){g.fillStyle=material;g.fill()}
