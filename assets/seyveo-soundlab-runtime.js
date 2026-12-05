@@ -9985,8 +9985,8 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  const plot31=document.createElement('div');plot31.className='sv-studio31-plot';
  const scale31=document.createElement('div');scale31.className='sv-studio31-scale';scale31.setAttribute('aria-hidden','true');for(const v of ['+12','+6','0','−6','−12']){const el=document.createElement('span');el.textContent=v;scale31.append(el)}
  const bank31=document.createElement('div');bank31.className='sv-studio31-bank';
- const line31=document.createElementNS('http://www.w3.org/2000/svg','svg');line31.setAttribute('viewBox','0 0 310 100');line31.setAttribute('preserveAspectRatio','none');line31.setAttribute('aria-hidden','true');line31.classList.add('sv-studio31-line');const path31=document.createElementNS('http://www.w3.org/2000/svg','polyline');path31.setAttribute('fill','none');path31.setAttribute('stroke','#b7e7ef');path31.setAttribute('stroke-width','1.15');path31.setAttribute('vector-effect','non-scaling-stroke');path31.setAttribute('stroke-linejoin','round');line31.append(path31);
- bank31.append(line31);plot31.append(scale31,bank31);surface31.append(groupStrip31,plot31,grid);console31.append(surface31);
+ // The Studio faders no longer use a connecting SVG curve.
+ plot31.append(scale31,bank31);surface31.append(groupStrip31,plot31,grid);console31.append(surface31);
  const label31=hz=>hz>=1000?Number((hz/1000).toFixed(2))+'k':String(Math.round(hz));
  // Direct gain faders share the same 31 filters as the precision editor.
  const cells31=studio31Freqs.map((hz,i)=>{
@@ -10042,7 +10042,6 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   
   bank31.style.gridTemplateColumns='repeat('+count+',minmax(0,1fr))';grid.style.setProperty('--studio31-visible',String(count));
   cells31.forEach((c,i)=>{const hidden=i<lo||i>=hi;c.cell.hidden=hidden;c.select.hidden=hidden});
-  line31.setAttribute('viewBox','0 0 '+(count*10)+' 100');
   return [lo,hi];
  }
  studio31Ui={stabilizeEqModes,clearEqModeSpacing,sync(){
@@ -10051,12 +10050,12 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
    if(eqSection.dataset.studio31!==String(enabled))eqSection.dataset.studio31=String(enabled);
   // Hide only the shared ten-band control surface, not the underlying ten filters.
   const signatureBands=$('bands');if(signatureBands.hidden!==enabled)signatureBands.hidden=enabled;
-  for(const [i,b] of modeButtons.entries()){b.setAttribute('aria-pressed',String(enabled===(i===1)));b.disabled=off}
+  for(const [i,b] of modeButtons.entries()){studioSetAttr(b,'aria-pressed',String(enabled===(i===1)));if(b.disabled!==off)b.disabled=off}
   const meta=enabled?'31 полоса · 20 Гц – 20 кГц':'10 полос · общий EQ';if(eqMeta.textContent!==meta)eqMeta.textContent=meta;
   if(!enabled)return;
-  const [lo,hi]=syncGroup31();const live=String(intelligenceActive&&!bypass);if(studioPanel.dataset.live!==live)studioPanel.dataset.live=live;
-  for(let i=0;i<cells31.length;i++){const c=cells31[i],b=data31(i),cut=peqIsCut(b.type),availableBand=!ac||studioBandAvailable(b.hz,ac.sampleRate),gain=cut||!availableBand?0:b.gain,txt=availableBand?(gain>0?'+':'')+gain.toFixed(1):'—',selected=i===chosen31;if(c.cell.dataset.selected!==String(selected))c.cell.dataset.selected=String(selected);studioSetAttr(c.select,'aria-pressed',String(selected));if(c.out.textContent!==txt)c.out.textContent=txt;c.select.toggleAttribute('data-neutral',Math.abs(gain)<.05);if(Math.abs(Number(c.input.value)-gain)>.049)c.input.value=String(gain);if(c.input.disabled!==(off||cut||!availableBand))c.input.disabled=off||cut||!availableBand;studioSetAttr(c.input,'aria-valuetext',!availableBand?'Вне доступного диапазона частоты дискретизации':cut?'Фильтр среза':txt+' дБ');c.select.title=availableBand?labelHz(b.hz):labelHz(b.hz)+' · вне диапазона текущего аудиотракта';const level=((gain+12)/24*100)+'%';if(c.cell.style.getPropertyValue('--studio31-level')!==level)c.cell.style.setProperty('--studio31-level',level);studioSetAttr(c.select,'aria-label',labelHz(studio31Freqs[i])+' · '+txt+' дБ')}
-  const points=cells31.slice(lo,hi).map((c,i)=>((i+.5)*10)+','+(100-(Number(c.input.value)+12)/24*100).toFixed(2)).join(' ');if(path31.getAttribute('points')!==points)path31.setAttribute('points',points);
+  syncGroup31();const live=String(intelligenceActive&&!bypass);if(studioPanel.dataset.live!==live)studioPanel.dataset.live=live;
+  for(let i=0;i<cells31.length;i++){const c=cells31[i],b=data31(i),cut=peqIsCut(b.type),availableBand=!ac||studioBandAvailable(b.hz,ac.sampleRate),gain=cut||!availableBand?0:b.gain,txt=availableBand?(gain>0?'+':'')+gain.toFixed(1):'—',selected=i===chosen31;if(c.cell.dataset.selected!==String(selected))c.cell.dataset.selected=String(selected);studioSetAttr(c.select,'aria-pressed',String(selected));if(c.out.textContent!==txt)c.out.textContent=txt;const neutral=Math.abs(gain)<.05;if(c.select.hasAttribute('data-neutral')!==neutral)c.select.toggleAttribute('data-neutral',neutral);if(Math.abs(Number(c.input.value)-gain)>.049)c.input.value=String(gain);if(c.input.disabled!==(off||cut||!availableBand))c.input.disabled=off||cut||!availableBand;studioSetAttr(c.input,'aria-valuetext',!availableBand?'Вне доступного диапазона частоты дискретизации':cut?'Фильтр среза':txt+' дБ');studioSetAttr(c.select,'title',availableBand?labelHz(b.hz):labelHz(b.hz)+' · вне диапазона текущего аудиотракта');const level=((gain+12)/24*100)+'%';if(c.cell.style.getPropertyValue('--studio31-level')!==level)c.cell.style.setProperty('--studio31-level',level);studioSetAttr(c.select,'aria-label',labelHz(studio31Freqs[i])+' · '+txt+' дБ')}
+
  }};
  if(typeof ResizeObserver==='function'){const groupObserver=new ResizeObserver(layout31);groupObserver.observe(surface31)}else window.addEventListener('resize',layout31,{passive:true});
  const style31=document.createElement('style');style31.textContent=`
