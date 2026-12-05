@@ -569,6 +569,13 @@ function svHorizontalGlassMaster(length,thickness,pitch,segment,highlight=.10,se
  const finish=x.createLinearGradient(0,0,0,thickness);
  if(seamAlpha>0){finish.addColorStop(0,'rgba(231,239,237,.035)');finish.addColorStop(.16,'rgba(231,239,237,'+highlight+')');finish.addColorStop(.48,'rgba(231,239,237,0)');finish.addColorStop(1,'rgba(8,28,26,.12)');}else{finish.addColorStop(0,'rgba(231,239,237,'+highlight+')');finish.addColorStop(.4,'rgba(231,239,237,0)');finish.addColorStop(1,'rgba(8,28,26,.09)');}
  x.fillStyle=finish;x.fillRect(0,0,length,thickness);
+ // FFT only: a restrained dark emerald edge gives each vertical column depth.
+ if(seamAlpha>0){
+  const edge=x.createLinearGradient(0,0,0,thickness);
+  edge.addColorStop(0,'rgba(8,40,37,.23)');edge.addColorStop(.15,'rgba(8,40,37,0)');
+  edge.addColorStop(.76,'rgba(8,40,37,0)');edge.addColorStop(1,'rgba(8,40,37,.30)');
+  x.fillStyle=edge;x.fillRect(0,0,length,thickness);
+ }
  return c;
 }
 function svHorizontalMeterFace(width,height,scale){
