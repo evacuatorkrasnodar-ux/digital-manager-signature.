@@ -1222,11 +1222,11 @@ garageSelectionHooks.push(()=>{crossoverActive=false;crossoverMode='sum';crossov
 syncCrossover();
 // On-device, opt-in adaptive EQ. Microphone is analysed only, never monitored through speakers.
 const livePanel=document.createElement('section');livePanel.id='carLiveTune';livePanel.style.cssText='margin-top:14px;padding:16px 0;border-top:1px solid #d6dee8';
-livePanel.innerHTML='<style>.sv-live-orb{width:72px;height:72px;margin:12px auto;border:1px solid #b6d2e7;border-radius:50%;background:radial-gradient(circle at 35% 25%,#fff 0%,#dceff6 37%,#b4d7e9 73%,#f6fcff 100%);box-shadow:0 6px 22px #719bb62b;position:relative;transition:box-shadow .45s,transform .45s}.sv-live-orb:after{content:"";position:absolute;inset:23px -13px;border:1px solid #97c4dc;border-radius:50%;transform:rotate(-23deg)}.sv-live-orb[data-active="true"]{animation:svLiveBreathe 3s ease-in-out infinite}@keyframes svLiveBreathe{50%{transform:scale(1.05);box-shadow:0 5px 28px #6ca9d35c}}@media(prefers-reduced-motion:reduce){.sv-live-orb[data-active="true"]{animation:none}}#bands .knob .needle{transition:transform .32s ease}</style><div class="row between"><span class="eyebrow">SEYVEO / ЖИВАЯ НАСТРОЙКА</span><span id="carLiveTuneBadge" class="eyebrow">ОЖИДАНИЕ</span></div><div class="sv-live-orb" id="carLiveTuneOrb" aria-hidden="true"></div><h3 style="text-align:center;margin:8px 0;font-size:16px">Сэйви · Sound Engineer</h3><p class="muted" id="carLiveTuneStatus" role="status" style="text-align:center">Анализ музыки и мягкая коррекция частот.</p><div class="row" style="justify-content:center"><button class="primary" id="carLiveAuto" aria-pressed="false">Начать настройку</button><button id="carLiveAccept" disabled>Принять</button><button id="carLiveMic" aria-pressed="false">Слушать салон</button></div><div id="carLiveTuneMeter" style="margin-top:10px;font-size:12px;text-align:center;font-variant-numeric:tabular-nums">Микрофон выключен</div><div id="carLiveAdjust" class="muted" style="text-align:center;margin-top:8px"></div><p class="muted">Живая настройка плавно выравнивает ручной EQ и ослабляет выраженные частоты (до 5,5 дБ от нейтрального EQ). Output остаётся под вашим контролем. Микрофон — по разрешению, анализ на устройстве, без записи и передачи звука. Салон оценивается приблизительно; шум, микрофон и аудиомаршрут влияют на результат. Настраивайте на стоянке.</p>';
+livePanel.innerHTML='<style>#bands .knob .needle{transition:transform .32s ease}</style><div class="row between"><span class="eyebrow">SEYVEO / ЖИВАЯ НАСТРОЙКА</span><span id="carLiveTuneBadge" class="eyebrow">ОЖИДАНИЕ</span></div><h3 style="text-align:center;margin:8px 0;font-size:16px">Сэйви · Sound Engineer</h3><p class="muted" id="carLiveTuneStatus" role="status" style="text-align:center">Анализ музыки и мягкая коррекция частот.</p><div class="row" style="justify-content:center"><button class="primary" id="carLiveAuto" aria-pressed="false">Начать настройку</button><button id="carLiveAccept" disabled>Принять</button><button id="carLiveMic" aria-pressed="false">Слушать салон</button></div><div id="carLiveTuneMeter" style="margin-top:10px;font-size:12px;text-align:center;font-variant-numeric:tabular-nums">Микрофон выключен</div><div id="carLiveAdjust" class="muted" style="text-align:center;margin-top:8px"></div><p class="muted">Живая настройка плавно выравнивает ручной EQ и ослабляет выраженные частоты (до 5,5 дБ от нейтрального EQ). Output остаётся под вашим контролем. Микрофон — по разрешению, анализ на устройстве, без записи и передачи звука. Салон оценивается приблизительно; шум, микрофон и аудиомаршрут влияют на результат. Настраивайте на стоянке.</p>';
 crossPanel.after(livePanel);livePanel.hidden=carView==='3d';
 function liveUI(msg){
  $('carLiveAuto').setAttribute('aria-pressed',String(liveAuto));$('carLiveAuto').textContent=liveAuto?'Остановить':'Начать настройку';
- $('carLiveAccept').disabled=!liveAuto;$('carLiveTuneBadge').textContent=liveAuto?'АКТИВНО':'ОЖИДАНИЕ';$('carLiveTuneOrb').dataset.active=String(liveAuto);
+ $('carLiveAccept').disabled=!liveAuto;$('carLiveTuneBadge').textContent=liveAuto?'АКТИВНО':'ОЖИДАНИЕ';
  $('carLiveMic').setAttribute('aria-pressed',String(!!liveMic));$('carLiveMic').textContent=liveMic?'Отключить микрофон':liveMicPending?'Подключение…':currentSoundEnvironment()==='car'?'Слушать салон':'Слушать комнату';
  if(msg)$('carLiveTuneStatus').textContent=msg;if($('svLabEqLiveToggle'))syncEqLiveControl();
 }
@@ -1779,7 +1779,7 @@ function voiceCommand(raw){
  const begin=performance.now(),duration=volume!==null&&volume<startVolume?500:1600;
  voiceStatus('Сэйви настраивает · '+notes.join(' · ')+'…');
   if(reset||delta.some(Boolean)){closeAssistantSheet(false);selectLabPage('pro',false);if(!labRoot.host.hasAttribute('data-sv-full-console'))$('bands').scrollIntoView({block:'nearest',behavior:'auto'})}
- $('carLiveTuneOrb').dataset.active='true';$('carLiveTuneBadge').textContent='НАСТРОЙКА';
+ $('carLiveTuneBadge').textContent='НАСТРОЙКА';
  function animate(t){
   if(!isOpen()||document.hidden){cancelVoiceMotion();liveUI();return}
   const f=clamp((t-begin)/duration,0,1),k=f*f*(3-2*f);
@@ -3208,7 +3208,7 @@ for(const panel of [intelligencePanel,livePanel,memoryPanel,roomPanel,spatialPan
 intelligencePanel.classList.add('sv-lab-hero');
 quickActions.classList.add('sv-lab-quick');
 voicePanel.classList.add('sv-lab-voice');
-const heroStatus=$('intelligenceState');heroStatus.after(voicePanel,quickActions);const heroOrb=$('carLiveTuneOrb');heroStatus.before(heroOrb);intelligencePanel.querySelector('h3').textContent='Сэйви · Sound Engineer';
+const heroStatus=$('intelligenceState');heroStatus.after(voicePanel,quickActions);intelligencePanel.querySelector('h3').textContent='Сэйви · Sound Engineer';
 const livePrivacy=livePanel.lastElementChild;
 if(livePrivacy&&livePrivacy.tagName==='P'){
  const privacy=document.createElement('details');privacy.className='muted sv-lab-details';
@@ -3241,7 +3241,6 @@ button:disabled{opacity:.42}
 .sv-lab-hero #intelligenceModules>div{background:rgba(255,255,255,.52)!important;border-color:#e0e7ee!important;border-radius:14px!important}
 .sv-lab-hero #intelligenceModules output{font-size:14px!important;font-weight:600}
 .sv-live-orb{width:78px!important;height:78px!important;background:radial-gradient(circle at 30% 23%,#fff 0%,rgba(226,245,249,.93) 32%,rgba(173,214,228,.6) 65%,#f8fcff 92%)!important;border:1px solid #c1dbe5!important;box-shadow:0 6px 18px #719bb619!important}
-.sv-live-orb:after{border-color:#b4cfdf!important}
 .sv-lab-glass details{border-top:1px solid #e4e9ef;padding-top:10px;margin-top:12px!important}
 .sv-lab-glass details summary{cursor:pointer;color:#62768b;padding:5px 0}
 .meter,.band,.dial,.facts div,.car-readout>div{background:#f6f8fa;border-color:#e4e9ee;border-radius:13px}
@@ -3295,8 +3294,6 @@ const responsiveStyle=document.createElement('style');responsiveStyle.textConten
  .sv-lab-transport{padding:12px!important;border-radius:19px!important}
  .sv-lab-transport .track{font-size:16px;margin:5px 0 2px}
  .sv-lab-transport .transport{margin-top:8px!important;gap:7px}
- .sv-lab-hero .sv-live-orb{width:74px!important;height:74px!important;margin:12px auto!important}
- .sv-lab-hero .sv-live-orb:after{inset:23px -14px!important}
  .sv-lab-hero h3{font-size:20px!important;margin:7px 0 5px!important}
  .sv-lab-hero #intelligenceState{margin:8px 0}
  .sv-lab-hero .sv-lab-voice{padding-top:2px!important;margin-top:4px!important}
@@ -3420,17 +3417,12 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  const r5Style=document.createElement('style');r5Style.textContent=`
 .sv-lab-memory-toggle{display:none!important}
 .sv-lab-voice-info summary svg{width:18px;height:18px;vertical-align:middle;margin-right:5px}
-.sv-lab-hero .sv-live-orb{isolation:isolate;border:1px solid rgba(151,187,198,.65)!important;background:radial-gradient(ellipse at 29% 18%,rgba(255,255,255,.99) 0%,rgba(255,255,255,.72) 15%,transparent 39%),radial-gradient(ellipse at 66% 75%,rgba(132,207,211,.48),transparent 52%),radial-gradient(circle at 44% 42%,#edf9fa 0%,#d6eef2 58%,#b4d7e1 82%,#f8ffff 100%)!important;box-shadow:inset 0 0 8px #fff,inset 0 -7px 15px #8cb8c344,0 12px 24px -11px #608a9d55!important}
-.sv-lab-hero .sv-live-orb:before{content:"";position:absolute;inset:30% 11%;border-radius:50%;background:radial-gradient(ellipse at 35% 45%,#fff9,transparent 58%),linear-gradient(125deg,#b2d8e000,#72c7c555,#fff8,#b1d6e000);filter:blur(4px);transform:rotate(-23deg)}
-.sv-lab-hero .sv-live-orb:after{border-color:rgba(125,170,188,.67)!important;box-shadow:0 1px 0 #fff8}
 @media(max-width:759px) and (not (horizontal-viewport-segments:2)) and (not (horizontal-viewport-segments:3)){
  .sv-lab-responsive{padding:8px 10px max(20px,env(safe-area-inset-bottom))}
  .sv-lab-nav{margin:8px 0 8px;padding:3px;background:rgba(250,251,252,.78);border-radius:25px}
  .sv-lab-nav button{border-radius:22px!important}
  .sv-lab-hero{padding:13px!important;margin:8px 0!important}
  .sv-lab-hero h3{font-size:19px!important;margin:4px 0!important}
- .sv-lab-hero .sv-live-orb{margin:9px auto!important;width:68px!important;height:68px!important}
- .sv-lab-hero .sv-live-orb:after{inset:21px -13px!important}
  .sv-lab-hero #intelligenceState{margin:5px 0 9px!important;font-size:12px}
  .sv-lab-voice{position:relative;margin:0!important;padding:0!important;border-top:0!important}
  .sv-lab-voice form label{display:block;padding-right:44px;min-height:28px;line-height:28px}
@@ -3471,15 +3463,11 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
 .sv-lab-hero #intelligenceToggle[aria-pressed=true]{background:#e2eef0;border-color:#89aea9;color:#195a56}
 .sv-lab-hero #intelligenceAccept:not(:disabled){background:#f4f7f9;color:#40576c}
 .sv-lab-hero .sv-lab-quick button{background:rgba(127,147,163,.065);border-color:rgba(127,147,163,.16);color:#4b6175}
-.sv-lab-hero .sv-live-orb:before{inset:30% 9%;background:radial-gradient(ellipse at 38% 36%,#fff9,transparent 58%),linear-gradient(125deg,#b2d8e000,#72c7c577,#fff9,#b1d6e000);filter:blur(3px);animation:svLabMatterR6 5s ease-in-out infinite}
-@keyframes svLabMatterR6{0%,100%{transform:rotate(-19deg) scale(.93,1)}50%{transform:rotate(-28deg) scale(1.05,.82)}}
 @media(min-width:760px){
  .sv-lab-column{scrollbar-width:thin;scrollbar-color:#dbe2e8 transparent}
  .sv-lab-column::-webkit-scrollbar{width:3px}
  .sv-lab-column::-webkit-scrollbar-thumb{background:#dbe2e8;border-radius:8px}
  .sv-lab-column::-webkit-scrollbar-track{background:transparent}
- .sv-lab-hero .sv-live-orb{width:76px!important;height:76px!important;margin:10px auto!important}
- .sv-lab-hero .sv-live-orb:after{inset:24px -15px!important}
  .sv-lab-hero h3{font-size:21px!important;margin:6px 0!important}
  .sv-lab-hero #intelligenceState{margin:8px 0}
  .sv-lab-hero .sv-lab-voice{position:relative;padding:0!important;margin:6px 0!important;border-top:0!important}
@@ -3500,7 +3488,6 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  .sv-lab-transport .track{margin:4px 0 2px}
  .sv-lab-transport .transport{margin-top:5px!important}
 }
-@media(prefers-reduced-motion:reduce){.sv-lab-hero .sv-live-orb:before{animation:none}}
 `;labRoot.append(r6Style);
 
  // R7: compact player inside the laboratory, using its existing audio element and DSP.
@@ -4295,7 +4282,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  const assistantSheet=document.createElement('div');assistantSheet.className='sv-lab-assistant-sheet';assistantSheet.hidden=true;
  const assistantClose=labPlayerButton('Закрыть общение','<path d="m6 6 12 12M18 6 6 18"/>');assistantClose.classList.add('sv-lab-assistant-close');
  assistantSheet.append(intelligencePanel,assistantClose);labDockSlot.before(assistantSheet);
- intelligencePanel.classList.add('sv-lab-assistant-content');heroOrb.hidden=true;
+ intelligencePanel.classList.add('sv-lab-assistant-content');
  intelligencePanel.querySelector('h3').textContent='Сэйви · Звукорежиссёр';
  const intelligenceOptions=document.createElement('details');intelligenceOptions.className='sv-lab-intelligence-options';
  const optionsSummary=document.createElement('summary');optionsSummary.textContent='Настройки и защита';
@@ -14112,8 +14099,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   alignColumnInformers();
  }
  function scheduleAnalysisHeaderAlignment(){
-  if(analysisHeaderFrame)cancelAnimationFrame(analysisHeaderFrame);
-  analysisHeaderFrame=requestAnimationFrame(()=>{analysisHeaderFrame=requestAnimationFrame(alignAnalysisHeader)});
+  if(analysisHeaderFrame)return;
+  analysisHeaderFrame=requestAnimationFrame(alignAnalysisHeader);
  }
  if(typeof ResizeObserver==='function'){
   const analysisViewportObserver=new ResizeObserver(scheduleAnalysisHeaderAlignment);
@@ -14175,24 +14162,31 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  }
  `;labRoot.append(studioFaderFinish);
 
- // Keep the first showroom frame quiet until its layout and header axes are resolved.
- const startupPaintStyle=document.createElement('style');startupPaintStyle.textContent=`
- :host([data-sv-startup-paint]) .sv-lab-matter-first{opacity:.001!important;pointer-events:none!important;transition:none!important}
- :host(#svSoundLabFrame) .sv-lab-matter-first canvas#orb:not([data-signature-painted]){opacity:0!important;transition:none!important}
- `;labRoot.append(startupPaintStyle);
+ // Single first-paint transaction: outer host owns visibility, no individual arrow fade.
  let startupPaintEpoch=0;
- function settleStartupPaint(){
-  const epoch=++startupPaintEpoch;
-  labRoot.host.setAttribute('data-sv-startup-paint','');headerBack.style.setProperty('opacity','0','important');
+ function beginStartupPaint(){
+  startupPaintEpoch++;
+  labRoot.host.setAttribute('data-sv-initializing','');
+ }
+ function finishStartupPaint(){
+  const epoch=startupPaintEpoch;
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
    if(epoch!==startupPaintEpoch)return;
-   try{if(isOpen()){syncLabHeaderClearance();syncMatterCaption();if(analysisHeaderFrame)cancelAnimationFrame(analysisHeaderFrame);alignAnalysisHeader();}}
-   finally{headerBack.style.setProperty('opacity','1','important');labRoot.host.removeAttribute('data-sv-startup-paint');window.SEYVEO_SIGNATURE?.wake?.();}
+   try{
+    if(isOpen()){
+     syncLabHeaderClearance();syncMatterCaption();
+     if(analysisHeaderFrame)cancelAnimationFrame(analysisHeaderFrame);
+     alignAnalysisHeader();touchPosition();
+    }
+   }finally{
+    labRoot.host.removeAttribute('data-sv-initializing');
+    window.SEYVEO_SIGNATURE?.wake?.();
+   }
   }));
  }
  function activate(){syncLabSharedVolume();if(!studioOpenedOnce){studioProfileReady=true;studioProfileRestoring=true;try{setEnvironmentWorkspace(studioProfileMemory.last,false)}finally{studioProfileRestoring=false}restoreStudioProfile(workspaceEnvironment);studioOpenedOnce=true}try{if(!mainBridge()?.requestStudio?.())return false;createEngine();return true}catch{return false}}
- function open(){settleStartupPaint();ambientLast=0;ambientPaint=-Infinity;labClearanceKey='';consoleFitKey='';labAdaptiveUi.open=false;syncLabSharedVolume();labPaintMix();garageArrivalPending=!garageVisualRebuild;garageArrivalReturnLive=false;roomPanel.classList.remove('sv-lab-module-open');roomPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','false');refreshLabLibrary();eqDirty=true;visibleLast=-Infinity;visualLast=0;studioTickDeadline=0;studioPerfLast=0;studioPerfGap=16.7;studioPerfCost=0;studioPerfPlaying=null;studioPerfMode='';studioPerfVisibility='';studioEqPaint=null;studioIdleUntil=0;visualBudget=33;studioSetAttr(labRoot.host,'data-sv-visual-budget','33');syncLabHeaderClearance();queueLabClearance();if(!frame&&!document.hidden)frame=requestAnimationFrame(tick);activate();if(workspaceEnvironment==='car'){ngModeSet('3d');ngRefresh()}syncStudioRoute();selectLabPage('pro',false);monitorColumn.scrollTop=0;labScrollSurface().scrollTop=0;showGarageToolbar();queueConsoleFit();scheduleAnalysisHeaderAlignment()}
-function close(event){startupPaintEpoch++;labRoot.host.removeAttribute('data-sv-startup-paint');headerBack.style.setProperty('opacity','1','important');closeCategoryProfiles();ambientLast=0;closeGlassSelect();cancelAnimationFrame(consoleFitFrame);consoleFitFrame=0;consoleFitKey='';cancelAnimationFrame(clearanceFrame);clearanceFrame=0;labRoot.querySelector('.sv-director-summary[aria-expanded=true]:not([disabled])')?.click();resetMonitor();touchSet(false);advancedComp.enabled=false;if(ac)apply();ngDispose();newGarage.hidden=true;labAdaptiveUi.open=false;clearTimeout(studioProfileSaveTimer);clearTimeout(labFlashTimer);labTrackCopy.classList.remove('sv-lab-adaptive-show');labRoot.host.classList.remove('sv-lab-liquid-playing');garageArrivalPending=false;garageArrivalReturnLive=false;stopGarageArrival(activeCarViewer,false);clearVoiceComparison();cancelTastePreview();closeRoomSheet(false);openGarageAcousticSection('');garageAcousticMenu.hidden=true;syncAcousticButton();acousticDrag=null;if(!garageCatalogLayer.hidden)closeGarageCatalog();flushGaragePose(activeCarViewer);hideGarageHand();resetGarageToolbar();closeLabHelp();closePlayerExtra();closeAssistantSheet();visibleCanvases.clear();eqDirty=true;studioEqPaint=null;waterRows=[];studioReleaseMeterCache();for(const id of ['scope','leftMeter','rightMeter','eqPlot']){const c=$(id);if(c){c.width=1;c.height=1}}cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();if(intelligenceActive)stopLiveAuto(true);else if(liveAuto&&event?.type==='pagehide')stopLiveAuto(false);stopLiveMic();if(bypass){bypass=false;apply()}controls.forEach(c=>c.sync(true));saveStudioProfile();applyProtectedOutput();syncProtectionStatus();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null}
+ function open(){beginStartupPaint();ambientLast=0;ambientPaint=-Infinity;labClearanceKey='';consoleFitKey='';labAdaptiveUi.open=false;syncLabSharedVolume();labPaintMix();garageArrivalPending=!garageVisualRebuild;garageArrivalReturnLive=false;roomPanel.classList.remove('sv-lab-module-open');roomPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','false');refreshLabLibrary();eqDirty=true;visibleLast=-Infinity;visualLast=0;studioTickDeadline=0;studioPerfLast=0;studioPerfGap=16.7;studioPerfCost=0;studioPerfPlaying=null;studioPerfMode='';studioPerfVisibility='';studioEqPaint=null;studioIdleUntil=0;visualBudget=33;studioSetAttr(labRoot.host,'data-sv-visual-budget','33');syncLabHeaderClearance();queueLabClearance();if(!frame&&!document.hidden)frame=requestAnimationFrame(tick);activate();if(workspaceEnvironment==='car'){ngModeSet('3d');ngRefresh()}syncStudioRoute();selectLabPage('pro',false);monitorColumn.scrollTop=0;labScrollSurface().scrollTop=0;showGarageToolbar();queueConsoleFit();scheduleAnalysisHeaderAlignment();finishStartupPaint()}
+function close(event){startupPaintEpoch++;labRoot.host.removeAttribute('data-sv-initializing');matterOrbCanvas.removeAttribute('data-signature-painted');matterOrbCanvas.width=1;matterOrbCanvas.height=1;sayviLight.hidden=true;closeCategoryProfiles();ambientLast=0;closeGlassSelect();cancelAnimationFrame(consoleFitFrame);consoleFitFrame=0;consoleFitKey='';cancelAnimationFrame(clearanceFrame);clearanceFrame=0;labRoot.querySelector('.sv-director-summary[aria-expanded=true]:not([disabled])')?.click();resetMonitor();touchSet(false);advancedComp.enabled=false;if(ac)apply();ngDispose();newGarage.hidden=true;labAdaptiveUi.open=false;clearTimeout(studioProfileSaveTimer);clearTimeout(labFlashTimer);labTrackCopy.classList.remove('sv-lab-adaptive-show');labRoot.host.classList.remove('sv-lab-liquid-playing');garageArrivalPending=false;garageArrivalReturnLive=false;stopGarageArrival(activeCarViewer,false);clearVoiceComparison();cancelTastePreview();closeRoomSheet(false);openGarageAcousticSection('');garageAcousticMenu.hidden=true;syncAcousticButton();acousticDrag=null;if(!garageCatalogLayer.hidden)closeGarageCatalog();flushGaragePose(activeCarViewer);hideGarageHand();resetGarageToolbar();closeLabHelp();closePlayerExtra();closeAssistantSheet();visibleCanvases.clear();eqDirty=true;studioEqPaint=null;waterRows=[];studioReleaseMeterCache();for(const id of ['scope','leftMeter','rightMeter','eqPlot']){const c=$(id);if(c){c.width=1;c.height=1}}cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();if(intelligenceActive)stopLiveAuto(true);else if(liveAuto&&event?.type==='pagehide')stopLiveAuto(false);stopLiveMic();if(bypass){bypass=false;apply()}controls.forEach(c=>c.sync(true));saveStudioProfile();applyProtectedOutput();syncProtectionStatus();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){ambientLast=0;cancelAnimationFrame(frame);frame=0;studioTickDeadline=0;pauseStudioMeter()}else if(isOpen()&&!frame){ambientLast=0;studioTickDeadline=0;visibleLast=-Infinity;frame=requestAnimationFrame(tick)}});
  window.addEventListener('pagehide',close);window.addEventListener('pageshow',e=>{if(e.persisted&&isOpen())open()});return {open,close,activate};
 }
