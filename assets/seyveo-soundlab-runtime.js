@@ -8168,11 +8168,10 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
     const p=ngMotionProgress(now,started,duration);
     if(move){
      const q=ease(p),t=fromTheta+angleDelta*q,f=fromPhi+(phi-fromPhi)*q;
-     // Blend any extra framing distance in and out continuously. A hard max against
-     // the destination mode's fit radius caused an immediate jump on the first frame.
+     // Keep the approved endpoint framing and use one monotonic camera dolly.
+     // The destination-only fit envelope caused an artificial zoom-out mid-turn.
      const r=prior.radius+(goal-prior.radius)*q;
-     const extra=Math.max(0,radiusAt(t,f)-r),envelope=Math.sin(Math.PI*q)**2;
-     pose(t,f,r+extra*envelope,priorShift+(targetShift-priorShift)*q);
+     pose(t,f,r,priorShift+(targetShift-priorShift)*q);
      if(mode==='live'&&Math.abs(turnFrom)>.0001)v.resetTurntableRotation?.(turnFrom*(1-q));
     }
     else if(p<.63){const q=ease(p/.63);pose(0,77,far+(near-far)*q)}
@@ -10718,8 +10717,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  .heading>.ng-header-info:active{transform:scale(.94);opacity:.85}
  :host(.sv-showroom-single-help) .heading>.ng-header-info{display:none!important}
  /* Keep the transient model title inside the car area, clear of the Sayvi waveform. */
- :host(.sv-showroom-single-help) .heading{top:var(--ng-name-top,98px);justify-content:center;left:8px;right:8px}
- :host(.sv-showroom-single-help) .heading>.name{flex:0 1 auto;padding:0 8px;text-align:center;max-width:100%;font-size:clamp(12px,2.1cqi,16px);font-weight:500;letter-spacing:0;color:#34434d;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;transform:translateX(-12px);transition:opacity .55s ease,transform .55s cubic-bezier(.2,.8,.2,1),visibility 0s linear .55s}
+ :host(.sv-showroom-single-help) .heading{top:var(--ng-name-top,98px);justify-content:flex-end;left:8px;right:8px;overflow:hidden}
+ :host(.sv-showroom-single-help) .heading>.name{flex:0 1 auto;margin-left:auto;padding:0 8px;text-align:right;max-width:100%;font-size:clamp(12px,2.1cqi,16px);font-weight:500;letter-spacing:0;color:#34434d;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;transform:translateX(18px);transition:opacity .55s ease,transform .55s cubic-bezier(.2,.8,.2,1),visibility 0s linear .55s}
  :host(.sv-showroom-single-help) .heading>.name.ng-name-visible{transform:translateX(0);transition:opacity .5s ease,transform .5s cubic-bezier(.2,.8,.2,1),visibility 0s}
  @media(prefers-reduced-motion:reduce){:host(.sv-showroom-single-help) .heading>.name,:host(.sv-showroom-single-help) .heading>.name.ng-name-visible{transform:none;transition:none}}
 
