@@ -13881,42 +13881,50 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  }
 
  @layer svApprovedGlass {
- /* Align the actual monitor header, not just its painted title. */
- :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor>.sv-signature-analysis.sv-peq-active.sv-peq-active:not([hidden]){order:-100!important;justify-content:flex-start!important;align-content:start!important;padding-top:0!important;}
- :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor>.sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header{margin-top:var(--sv-analysis-header-align,0px)!important;align-content:start!important;flex:0 0 auto!important;grid-template-rows:28px auto!important;}
+ /* The analyser lives inside #svLabSettings-analysis.deck, not directly in its column. */
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor>#svLabSettings-analysis.deck:not([hidden]){order:-100!important;margin-top:0!important;padding-top:0!important;align-content:start!important;align-self:stretch!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-signature-analysis.sv-peq-active.sv-peq-active:not([hidden]){order:-100!important;justify-content:flex-start!important;align-content:start!important;padding-top:0!important;margin-top:0!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header{padding-top:0!important;margin-top:0!important;align-content:start!important;flex:0 0 auto!important;grid-template-rows:44px auto!important;align-items:center!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>:is(.section-title,.sv-lab-help-trigger){translate:none!important;}
  }
 `;labRoot.append(queueSurfaceFinish);
- // Align the actual title positions after layout, including browser/PWA resize.
- let analysisHeaderFrame=0,analysisHeaderOffset=0;
- const scheduleAnalysisHeaderAlignment=()=>{
-  if(analysisHeaderFrame)return;
-  analysisHeaderFrame=requestAnimationFrame(()=>{
-   analysisHeaderFrame=0;
-   const host=labRoot.host,head=analyserPanel.querySelector('.sv-peq-console-head');
-   if(!head)return;
-   if(!host.hasAttribute('data-sv-full-console')||host.dataset.svLabLayout!=='wide'||host.dataset.svLabSetting!=='eq'){
-    analysisHeaderOffset=0;head.style.removeProperty('--sv-analysis-header-align');return;
-   }
-   if(!host.getClientRects().length||analyserPanel.hidden||eqSection.hidden||monitorColumn.scrollTop>1)return;
-   const a=head.querySelector('[data-sv-title-owner="monitor"]'),b=eqSection.querySelector('[data-sv-title-owner="eq"]');
-   if(!a?.getClientRects().length||!b?.getClientRects().length)return;
-   const ar=a.getBoundingClientRect(),br=b.getBoundingClientRect();
-   const delta=(br.top+br.height/2)-(ar.top+ar.height/2);
-   if(Math.abs(delta)<.75)return;
-   const next=Math.max(-96,Math.min(96,Math.round((analysisHeaderOffset+delta)*2)/2));
-   if(next===analysisHeaderOffset)return;
-   analysisHeaderOffset=next;head.style.setProperty('--sv-analysis-header-align',next+'px');
-  });
- };
+
+ // Measure the real title positions after layout. Apply only to the actual section,
+ // without depending on its parent selector or introducing a continuous animation.
+ let analysisHeaderFrame=0;
+ function alignAnalysisHeader(){
+  analysisHeaderFrame=0;
+  const host=labRoot.host;
+  if(!host.hasAttribute('data-sv-full-console')||host.dataset.svLabLayout!=='wide'||host.dataset.svLabSetting!=='eq'){
+   analyserPanel.style.removeProperty('margin-top');return;
+  }
+  if(!isOpen()||analyserPanel.hidden||eqSection.hidden)return;
+  const a=analyserPanel.querySelector('[data-sv-title-owner="monitor"]'),b=eqSection.querySelector('[data-sv-title-owner="eq"]');
+  if(!a?.getClientRects().length||!b?.getClientRects().length)return;
+  // Reset to the natural layout before measuring; no accumulating offsets.
+  analyserPanel.style.setProperty('margin-top','0px','important');
+  const ar=a.getBoundingClientRect(),br=b.getBoundingClientRect();
+  const delta=(br.top+br.height/2)-(ar.top+ar.height/2);
+  if(Number.isFinite(delta)&&Math.abs(delta)>.5)
+   analyserPanel.style.setProperty('margin-top',Math.round(delta*2)/2+'px','important');
+  const aligned=a.getBoundingClientRect(),target=b.getBoundingClientRect();
+  host.dataset.svAnalysisAlignmentError=String(Math.round((aligned.top+aligned.height/2-target.top-target.height/2)*10)/10);
+ }
+ function scheduleAnalysisHeaderAlignment(){
+  if(analysisHeaderFrame)cancelAnimationFrame(analysisHeaderFrame);
+  analysisHeaderFrame=requestAnimationFrame(()=>{analysisHeaderFrame=requestAnimationFrame(alignAnalysisHeader)});
+ }
  if(typeof ResizeObserver==='function'){
-  const analysisHeaderObserver=new ResizeObserver(scheduleAnalysisHeaderAlignment);
-  [labRoot.host,analyserPanel,eqHead].forEach(node=>analysisHeaderObserver.observe(node));
+  const analysisViewportObserver=new ResizeObserver(scheduleAnalysisHeaderAlignment);
+  analysisViewportObserver.observe(labRoot.host);
+  analysisViewportObserver.observe(eqHead);
  }
  const analysisLayoutObserver=new MutationObserver(scheduleAnalysisHeaderAlignment);
  analysisLayoutObserver.observe(labRoot.host,{attributes:true,attributeFilter:['data-sv-full-console','data-sv-lab-layout','data-sv-lab-setting']});
- analysisLayoutObserver.observe(analyserPanel,{attributes:true,attributeFilter:['hidden']});
+ analysisLayoutObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
  window.addEventListener('resize',scheduleAnalysisHeaderAlignment,{passive:true});
-
+ window.visualViewport?.addEventListener('resize',scheduleAnalysisHeaderAlignment,{passive:true});
+ document.fonts?.ready.then(scheduleAnalysisHeaderAlignment);
 
  // Studio 31: reference glass light guides adapted to the white workspace.
  const studioFaderFinish=document.createElement('style');studioFaderFinish.textContent=`
