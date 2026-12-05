@@ -10351,6 +10351,10 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-director-gauge path{stroke-linecap:round;stroke-width:4.5}
  :host .sv-director-metrics{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
  :host .sv-director-metrics>div[data-measured=false] .sv-gauge-fill,:host .sv-director-metrics>div:not([data-measured]) .sv-gauge-fill{visibility:hidden}
+ :host .sv-director-metrics>div>output{opacity:0;visibility:hidden;transition:opacity .18s ease,visibility 0s linear .18s}
+ :host .sv-director-metrics>div[data-measured=true]>output{opacity:1;visibility:visible;transition:opacity .18s ease,visibility 0s}
+ @media(prefers-reduced-motion:reduce){:host .sv-director-metrics>div>output,:host .sv-director-metrics>div[data-measured=true]>output{transition:none}}
+
  :host .sv-director-caption{font-size:11px;line-height:1.35;color:var(--muted);padding:0 1px 5px;border-bottom:1px solid rgba(195,229,238,.10)}
  :host .sv-gauge-track{stroke:rgba(165,208,218,.15)}
  :host .sv-gauge-fill{stroke:currentColor}
