@@ -13728,6 +13728,20 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column:not([hidden]){height:auto!important;overflow:visible!important;}
  }
  }
+
+ @layer svApprovedGlass {
+ /* Desktop central column: retain the upper analysis anchor, use the lower
+    workspace for the existing processing and collection, without page scaling. */
+ @media(min-width:1280px) and (min-height:850px){
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor:not([hidden]){
+ display:flex!important;flex-direction:column!important;justify-content:space-between!important;align-self:stretch!important;box-sizing:border-box!important;height:100%!important;min-height:0!important;max-height:100%!important;padding-bottom:clamp(8px,1.3vh,24px)!important;gap:clamp(12px,1.4vh,24px)!important;overflow-y:auto!important;scrollbar-width:none!important;overflow-anchor:none!important;
+ }
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor>:is(.sv-signature-analysis,.sv-studio-processing,#svLabSettings-spatial,#svLabSettings-profiles):not([hidden]){
+ flex:0 0 auto!important;min-width:0!important;margin-block:0!important;transition:none!important;
+ }
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor>#svLabSettings-profiles:not([hidden]){margin-bottom:0!important;}
+ }
+ }
  `;labRoot.append(floatingPlayerBackdropFinish);
  
  // Phone geometry only: preserve the approved glass and every interaction state.
