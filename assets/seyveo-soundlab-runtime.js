@@ -577,14 +577,14 @@ function svHorizontalMeterFace(width,height,scale){
  return svHorizontalMeterCache;
 }
 function svMeterStripGeometry(g,bw,height){
- const scale=Math.max(1,g.getTransform().a),pitch=Math.max(4,Math.round(4*scale)),segment=Math.max(1,Math.round(pitch*.75));
- const w=Math.max(1,Math.round(Math.min(11,bw*.77)*scale)),h=Math.max(1,Math.round(height*scale));
+ const scale=Math.max(1,g.getTransform().a),pitch=Math.max(4,Math.round(4*scale)),segment=Math.max(1,pitch-Math.max(1,Math.round(scale*.55)));
+ const w=Math.max(1,Math.round(Math.min(12,bw*.88)*scale)),h=Math.max(1,Math.round(height*scale));
  return {scale,pitch,segment,w,h};
 }
 function svMeterStrip(geo){
  const {w,h,pitch,segment}=geo,key=[w,h,pitch,segment].join(':');
  if(svMeterStripCache?.key===key)return svMeterStripCache.canvas;
- const master=svHorizontalGlassMaster(h,w,pitch,segment,.24);
+ const master=svHorizontalGlassMaster(h,w,pitch,segment,.12);
  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
  const x=canvas.getContext('2d');x.imageSmoothingEnabled=false;
  x.translate(0,h);x.rotate(-Math.PI/2);x.drawImage(master,0,0);
