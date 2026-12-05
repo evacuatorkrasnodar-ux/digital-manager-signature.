@@ -114,7 +114,7 @@ function mountAll(){
  const root=getLab();if(root){
   if(!root.querySelector('style[data-signature-r162]')){
    const style=document.createElement('style');style.dataset.signatureR162='';
-   style.textContent='.sv-live-orb[data-signature-mounted]{position:relative!important;background:transparent!important;box-shadow:none!important;border:0!important;filter:none!important}.sv-live-orb[data-signature-mounted]::before,.sv-live-orb[data-signature-mounted]::after{content:none!important;display:none!important}.sv-live-orb>canvas[data-seyveo-signature]{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;display:block!important;pointer-events:none!important;object-fit:contain!important} :host canvas#orb,:host .sv-live-orb>canvas[data-seyveo-signature]{transition:opacity .55s ease!important}:host canvas#orb:not([data-signature-painted]),:host .sv-live-orb>canvas[data-seyveo-signature]:not([data-signature-painted]){opacity:0!important}@media(prefers-reduced-motion:reduce){:host canvas#orb,:host .sv-live-orb>canvas[data-seyveo-signature]{transition:none!important}}';
+   style.textContent='.sv-live-orb[data-signature-mounted]{position:relative!important;background:transparent!important;box-shadow:none!important;border:0!important;filter:none!important}.sv-live-orb[data-signature-mounted]::before,.sv-live-orb[data-signature-mounted]::after{content:none!important;display:none!important}.sv-live-orb>canvas[data-seyveo-signature]{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;display:block!important;pointer-events:none!important;object-fit:contain!important} :host canvas#orb{transition:none!important}:host .sv-live-orb>canvas[data-seyveo-signature]{transition:opacity .55s ease!important}:host canvas#orb:not([data-signature-painted]),:host .sv-live-orb>canvas[data-seyveo-signature]:not([data-signature-painted]){opacity:0!important}@media(prefers-reduced-motion:reduce){:host canvas#orb,:host .sv-live-orb>canvas[data-seyveo-signature]{transition:none!important}}';
    root.append(style);
   }
   for(const el of root.querySelectorAll('.sv-live-orb')){el.dataset.signatureMounted='1';mount(el,'lab-mini');}
@@ -395,10 +395,16 @@ function drawTarget(t,source,serial){
  const {c,w,h,side,x,y}=t;
  // A flight is compositor-only: never update the pixels of the moving canvas.
  if(c===homeFlight?.c||!c.isConnected||!source?.width)return;
+ // Do not copy a cached frame into a lab canvas that still has startup geometry.
+ if(c.id==='orb'&&c.getRootNode()!==document){
+  const host=c.getRootNode().host;if(host?.hasAttribute('data-sv-initializing'))return;
+  const b=c.getBoundingClientRect(),dpr=Math.max(1,c.ownerDocument.defaultView.devicePixelRatio||1);
+  if(w!==Math.max(1,Math.min(4096,Math.round(b.width*dpr)))||h!==Math.max(1,Math.min(4096,Math.round(b.height*dpr))))return;
+ }
  // Never enlarge a dock-sized or motion-reduced source onto a hero canvas.
  // Retain the last sharp frame until the engine delivers native pixels.
  if(side>=160&&Math.min(source.width,source.height)<side)return;
- const old=painted.get(c);if(old?.serial===serial&&old.w===w&&old.h===h&&old.side===side&&old.x===x&&old.y===y&&c.width===w&&c.height===h)return;
+ const old=painted.get(c);if(c.hasAttribute('data-signature-painted')&&old?.serial===serial&&old.w===w&&old.h===h&&old.side===side&&old.x===x&&old.y===y&&c.width===w&&c.height===h)return;
  if(c.width!==w||c.height!==h){c.width=w;c.height=h;}
  const g=qualityContext(c);if(!g)return;
  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);g.imageSmoothingEnabled=source.width!==side||source.height!==side;g.imageSmoothingQuality='high';
