@@ -13918,6 +13918,11 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  }
  :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-nav-strip>.tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-template-rows:repeat(2,44px)!important;row-gap:3px!important;}
  }
+
+ @layer svApprovedGlass {
+ /* Match the visible Sayvi info icon to the actual equalizer header, without moving the showroom. */
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment] .sv-lab-column-assistant .sv-lab-matter-first>.sv-lab-help-heading>.sv-lab-help-trigger{translate:0 var(--sv-sayvi-info-offset,-8px)!important;}
+ }
 `;labRoot.append(queueSurfaceFinish);
 
  // Measure the real title positions after layout. Apply only to the actual section,
@@ -13940,6 +13945,17 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    analyserPanel.style.setProperty('margin-top',Math.round(delta*2)/2+'px','important');
   const aligned=a.getBoundingClientRect(),target=b.getBoundingClientRect();
   host.dataset.svAnalysisAlignmentError=String(Math.round((aligned.top+aligned.height/2-target.top-target.height/2)*10)/10);
+  const sayviInfo=matterPanel.querySelector('.sv-lab-help-heading>.sv-lab-help-trigger');
+  const eqInfo=eqHead.querySelector('.sv-lab-eq-info');
+  if(sayviInfo&&eqInfo){
+   sayviInfo.style.setProperty('--sv-sayvi-info-offset','0px');
+   const own=(sayviInfo.querySelector('svg')||sayviInfo).getBoundingClientRect();
+   const ref=(eqInfo.querySelector('svg')||eqInfo).getBoundingClientRect();
+   if(own.height>0&&ref.height>0){
+    const shift=ref.top+ref.height/2-own.top-own.height/2;
+    sayviInfo.style.setProperty('--sv-sayvi-info-offset',Math.round(shift*10)/10+'px');
+   }
+  }
  }
  function scheduleAnalysisHeaderAlignment(){
   if(analysisHeaderFrame)cancelAnimationFrame(analysisHeaderFrame);
