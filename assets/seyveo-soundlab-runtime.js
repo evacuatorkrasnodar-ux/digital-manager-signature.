@@ -13928,15 +13928,44 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  // Measure the real title positions after layout. Apply only to the actual section,
  // without depending on its parent selector or introducing a continuous animation.
  let analysisHeaderFrame=0;
+ // Align only section information buttons, using actual rendered icon centers.
+ // Keep the accepted top-header position as the reference for each column.
+ function alignColumnInformers(){
+  const host=labRoot.host;
+  const selector=':is(.sv-lab-help-heading,.sv-lab-eq-head,.sv-peq-console-head,.sv-pro-comp-header,.sv-source-passport-head,.sv-lab-garage-top-help)>:is(.sv-lab-help-trigger,.sv-lab-eq-info):not(.sv-lab-help-link)';
+  const buttons=Array.from(labMain.querySelectorAll(selector));
+  for(const button of buttons){
+   if(button.dataset.svInfoAxis==='1'){button.style.removeProperty('translate');delete button.dataset.svInfoAxis;}
+  }
+  if(!isOpen()||!host.hasAttribute('data-sv-full-console')||host.dataset.svLabLayout!=='wide')return;
+  const center=button=>{const rect=(button.querySelector('svg')||button).getBoundingClientRect();return rect.width>0&&rect.height>0?rect.left+rect.width/2:null};
+  const axes=[];
+  for(const column of labMain.querySelectorAll('.sv-lab-column')){
+   const visible=buttons.filter(button=>button.closest('.sv-lab-column')===column&&button.getClientRects().length&&getComputedStyle(button).visibility==='visible'&&center(button)!==null);
+   if(!visible.length)continue;
+   const reference=visible.find(button=>button.matches('.sv-lab-eq-head>.sv-lab-eq-info,.sv-peq-console-head>.sv-lab-help-trigger,.sv-lab-matter-first>.sv-lab-help-heading>.sv-lab-help-trigger'))||visible[0];
+   const x=center(reference);
+   for(const button of visible){
+    const shift=Math.round((x-center(button))*10)/10;
+    if(Math.abs(shift)<=.5)continue;
+    axes.push([button,shift]);
+   }
+  }
+  for(const [button,shift] of axes){
+   const y=button.matches('.sv-lab-matter-first>.sv-lab-help-heading>.sv-lab-help-trigger')&&host.dataset.svLabSetting==='eq'?'var(--sv-sayvi-info-offset,-8px)':'0px';
+   button.style.setProperty('translate',shift+'px '+y,'important');
+   button.dataset.svInfoAxis='1';
+  }
+ }
  function alignAnalysisHeader(){
   analysisHeaderFrame=0;
   const host=labRoot.host;
   if(!host.hasAttribute('data-sv-full-console')||host.dataset.svLabLayout!=='wide'||host.dataset.svLabSetting!=='eq'){
-   analyserPanel.style.removeProperty('margin-top');return;
+   analyserPanel.style.removeProperty('margin-top');alignColumnInformers();return;
   }
   if(!isOpen()||analyserPanel.hidden||eqSection.hidden)return;
   const a=analyserPanel.querySelector('[data-sv-title-owner="monitor"]'),b=eqSection.querySelector('[data-sv-title-owner="eq"]');
-  if(!a?.getClientRects().length||!b?.getClientRects().length)return;
+  if(!a?.getClientRects().length||!b?.getClientRects().length){alignColumnInformers();return;}
   // Reset to the natural layout before measuring; no accumulating offsets.
   analyserPanel.style.setProperty('margin-top','0px','important');
   const ar=a.getBoundingClientRect(),br=b.getBoundingClientRect();
@@ -13956,6 +13985,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
     sayviInfo.style.setProperty('--sv-sayvi-info-offset',Math.round(shift*10)/10+'px');
    }
   }
+  alignColumnInformers();
  }
  function scheduleAnalysisHeaderAlignment(){
   if(analysisHeaderFrame)cancelAnimationFrame(analysisHeaderFrame);
@@ -13965,10 +13995,11 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   const analysisViewportObserver=new ResizeObserver(scheduleAnalysisHeaderAlignment);
   analysisViewportObserver.observe(labRoot.host);
   analysisViewportObserver.observe(eqHead);
+  for(const column of labMain.querySelectorAll('.sv-lab-column'))analysisViewportObserver.observe(column);
  }
  const analysisLayoutObserver=new MutationObserver(scheduleAnalysisHeaderAlignment);
  analysisLayoutObserver.observe(labRoot.host,{attributes:true,attributeFilter:['data-sv-full-console','data-sv-lab-layout','data-sv-lab-setting']});
- analysisLayoutObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
+ analysisLayoutObserver.observe(labMain,{attributes:true,subtree:true,attributeFilter:['data-environment','hidden']});
  window.addEventListener('resize',scheduleAnalysisHeaderAlignment,{passive:true});
  window.visualViewport?.addEventListener('resize',scheduleAnalysisHeaderAlignment,{passive:true});
  document.fonts?.ready.then(scheduleAnalysisHeaderAlignment);
