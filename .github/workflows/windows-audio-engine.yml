@@ -47,5 +47,5 @@ jobs:
       - run: cp -a desktop/staging/web /tmp/seyveo-signature-desktop/web
       - uses: actions/upload-artifact@v4
         with:
-          name: SEYVEO-SignatureDesktop-win-x64-preview
+          name: SEYVEO-SignatureDesktop-win-x64-preview2
           path: /tmp/seyveo-signature-desktop

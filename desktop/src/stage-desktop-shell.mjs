@@ -36,6 +36,13 @@ export function stageDesktopRuntime(source){
  `);
  return s.replace(hook,hook+"if(nativeDesktopSpectrum&&mode==='spectrum'){paintNativeDesktopSpectrum();return;}");
 }
+// The page contains literal </body></html> inside a note-printing JS string.
+ // Insert only before the final document closing tags, never inside a script.
+export function stageDesktopIndex(html){
+ const end=/<\/body>\s*<\/html>\s*$/i.exec(html);
+ if(!end||html.includes('src="desktop-native-ui.mjs"'))throw new Error('Index entry changed or already staged');
+ return html.slice(0,end.index)+'<script type="module" src="desktop-native-ui.mjs"></script>\n'+html.slice(end.index);
+}
 export async function stageDesktop(){
  const dest=resolve(root,'desktop/staging/web');
  await rm(dest,{recursive:true,force:true});await mkdir(dest,{recursive:true});
@@ -45,8 +52,7 @@ export async function stageDesktop(){
  await writeFile(runtime,stageDesktopRuntime(await readFile(runtime,'utf8')));
  const index=resolve(dest,'index.html');
  const html=await readFile(index,'utf8');
- if(!html.includes('</body>'))throw new Error('Index entry changed');
- await writeFile(index,html.replace('</body>','<script type="module" src="desktop-native-ui.mjs"></script></body>'));
+ await writeFile(index,stageDesktopIndex(html));
  for(const file of ['desktop-native-ui.mjs','signature-native-session.mjs','audio-bridge.mjs'])await cp(resolve(root,'desktop/src',file),resolve(dest,file));
  console.log('Offline Signature snapshot staged');
 }

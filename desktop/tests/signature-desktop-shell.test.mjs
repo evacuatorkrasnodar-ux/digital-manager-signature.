@@ -1,10 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {stageDesktopRuntime} from '../src/stage-desktop-shell.mjs';
+import {stageDesktopRuntime,stageDesktopIndex} from '../src/stage-desktop-shell.mjs';
 test('offline shell stages actual runtime without replacing public source',async()=>{
  const original=await readFile(new URL('../../assets/seyveo-soundlab-runtime.js',import.meta.url),'utf8');
  const changed=stageDesktopRuntime(original);
  assert.ok(changed.includes('paintNativeDesktopSpectrum'));assert.ok(changed.includes('seyveoReadNativeSignature'));
  assert.ok(!original.includes('paintNativeDesktopSpectrum'));new Function(changed);
+});
+
+test('desktop module is inserted at actual document end, not the print-note script',async()=>{
+ const original=await readFile(new URL('../../index.html',import.meta.url),'utf8');
+ const changed=stageDesktopIndex(original);
+ const marker='<script type="module" src="desktop-native-ui.mjs"></script>\n';
+ const end=original.lastIndexOf('</body>');
+ assert.ok(original.indexOf('</body>')<end);
+ assert.equal(changed.indexOf(marker),end);
+ assert.equal(changed.slice(0,end),original.slice(0,end));
+ assert.equal(changed.slice(end+marker.length),original.slice(end));
+ assert.equal(changed.replace(marker,''),original);
+ assert.ok(changed.includes("+'</pre></body></html>');"));
+ assert.throws(()=>stageDesktopIndex(changed));
+ assert.throws(()=>stageDesktopIndex('<html><body>'));
 });
