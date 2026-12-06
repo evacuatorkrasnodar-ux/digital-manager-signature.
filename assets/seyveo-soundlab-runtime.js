@@ -14926,7 +14926,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  @media (hover:hover) and (pointer:fine) {
  @layer svApprovedGlass {
  :host(#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout][data-sv-lab-setting=eq]) .sv-lab-responsive:is([data-environment=hifi],[data-environment=cinema],[data-environment=headphones])>.sv-lab-column-assistant>.sv-lab-scene:not([hidden]){
-   --sv-pc-equipment-height:clamp(150px,calc(var(--sv-lab-work-height,680px)*.25),240px);
+   --sv-pc-equipment-height:var(--sv-cinema-aligned-height,clamp(150px,calc(var(--sv-lab-work-height,680px)*.25),240px));
    box-sizing:border-box!important;flex:0 0 auto!important;
    height:auto!important;min-height:0!important;max-height:none!important;
    grid-template-rows:36px var(--sv-pc-equipment-height) 36px!important;
@@ -14990,6 +14990,8 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  function alignSpatialDockV430(){
   spatialDockFrameV430=0;
   const host=labRoot.host,active=host.hasAttribute('data-sv-full-console')&&host.dataset.svLabLayout==='wide'&&host.dataset.svLabSetting==='eq'&&window.matchMedia('(any-pointer:fine)').matches&&['car','hifi','cinema','headphones'].includes(workspaceEnvironment);
+  const cinema=active&&workspaceEnvironment==='cinema'&&window.matchMedia('(hover:hover) and (pointer:fine)').matches&&!host.hasAttribute('data-sv-portrait-console');
+  if(!cinema){environmentStage.style.removeProperty('--sv-cinema-aligned-height');delete host.dataset.svCinemaAlignmentError;}
   if(!active){restoreSpatialDockV430();return;}
   if(!isOpen()||spatialPanel.hidden||spatialPanel.parentNode!==assistantColumn)return;
   const scene=workspaceEnvironment==='car'?newGarage:environmentStage;
@@ -15002,16 +15004,35 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   if(!spatialPanel.getClientRects().length)return;
   const prior=parseFloat(getComputedStyle(spatialPanel).marginTop)||0;
   const gap=spatialPanel.getBoundingClientRect().top-target.getBoundingClientRect().bottom;
-  const next=Math.round((prior+12-gap)*10)/10;
+  const next=Math.round((prior+(12-gap)/(cinema?labAlignmentScale():1))*10)/10;
   if(Number.isFinite(next)&&Math.abs(gap-12)>.5)set('margin-top',next+'px');
   host.dataset.svSpatialGap=String(Math.round((spatialPanel.getBoundingClientRect().top-target.getBoundingClientRect().bottom)*10)/10);
+  // V432: grow only the cinema equipment slot to meet the right-hand monitor
+  // capsule. All equipment stays in the same scene; spatial controls follow in flow.
+  if(cinema){
+   const picture=environmentStage.querySelector('.sv-lab-scene-picture');
+   const modes=spatialPanel.querySelector('.sv-spatial-segments');
+   const ref=desktopMaster.querySelector('.sv-studio-monitor-strip');
+   if(picture?.offsetHeight&&modes?.getClientRects().length&&ref?.getClientRects().length){
+    const scale=labAlignmentScale(),m=modes.getBoundingClientRect(),r=ref.getBoundingClientRect();
+    const delta=(r.top+r.height/2-m.top-m.height/2)/scale;
+    const current=picture.offsetHeight;
+    const available=(assistantColumn.getBoundingClientRect().bottom-m.bottom)/scale;
+    const nextHeight=Math.max(150,Math.round(current+Math.min(delta,available-4)));
+    host.dataset.svCinemaAlignmentError=String(Math.round(delta*scale*10)/10);
+    if(Number.isFinite(nextHeight)&&Math.abs(nextHeight-current)>1){
+     environmentStage.style.setProperty('--sv-cinema-aligned-height',nextHeight+'px');
+     queueSpatialDockV430();
+    }
+   }
+  }
  }
  function queueSpatialDockV430(){if(!spatialDockFrameV430)spatialDockFrameV430=requestAnimationFrame(alignSpatialDockV430);}
  new MutationObserver(queueSpatialDockV430).observe(labMain,{attributes:true,attributeFilter:['data-environment']});
  new MutationObserver(queueSpatialDockV430).observe(labRoot.host,{attributes:true,attributeFilter:['data-sv-full-console','data-sv-lab-layout','data-sv-lab-setting','data-sv-initializing']});
  if(typeof ResizeObserver==='function'){
   const spatialDockObserverV430=new ResizeObserver(queueSpatialDockV430);
-  for(const node of [assistantColumn,environmentStage,sceneFormats,newGarage,spatialPanel])spatialDockObserverV430.observe(node);
+  for(const node of [assistantColumn,environmentStage,sceneFormats,newGarage,spatialPanel,desktopMaster])spatialDockObserverV430.observe(node);
  }
  window.addEventListener('resize',queueSpatialDockV430,{passive:true});
  window.visualViewport?.addEventListener('resize',queueSpatialDockV430,{passive:true});
