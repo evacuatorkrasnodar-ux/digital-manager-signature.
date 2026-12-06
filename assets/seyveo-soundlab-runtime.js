@@ -3731,11 +3731,11 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  // SEYVEO Signature hardware: overlays use the exact native raster coordinates.
  // All light levels are stereo DSP proxies, never independently decoded surround channels.
  const sceneLightShapes={
-  tower:{size:[311,520],rings:[[192,301,63,70]],brand:[191,428,12]},
-  satellite:{size:[301,520],rings:[[121,151,41,43]],brand:[125,205,10]},
-  bookshelf:{size:[224,265],rings:[[143,153,43,47]],brand:[143,218,9]},
-  subwoofer:{size:[438,382],rings:[[258,170,91,100]],brand:[258,303,13]},
-  center:{size:[615,302],rings:[[194,133,61,65],[499,124,51,59]],brand:[341,193,10]},
+  tower:{size:[311,520],rings:[[191,300,69,76]],brand:[191,428,12]},
+  satellite:{size:[301,520],rings:[[121,151,46,49]],brand:[125,205,10]},
+  bookshelf:{size:[224,265],rings:[[143,153,46,50]],brand:[143,218,9]},
+  subwoofer:{size:[438,382],rings:[[258,170,98,107]],brand:[258,303,13]},
+  center:{size:[615,302],rings:[[194,133,66,70],[499,124,55,63]],brand:[341,193,10]},
   ceiling:{size:[418,316],arc:'M54 137 Q82 69 207 72 Q331 71 364 140'}
  };
  const sceneSpectrumEdges=[45,90,145,220,330,500,760,1160,1800,2800,4400,6900,11000,18000];
@@ -3762,11 +3762,14 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
    return;
   }
   const spec=sceneLightShapes[type];if(!channel||!spec)return;
+  const mirrored=channel.endsWith('R')&&['tower','satellite','bookshelf'].includes(type);
+  const assetImage=el.querySelector('img');if(assetImage){if(mirrored)assetImage.style.setProperty('transform','scaleX(-1)','important');else assetImage.style.removeProperty('transform');}
   const ns='http://www.w3.org/2000/svg',overlay=document.createElementNS(ns,'svg');overlay.setAttribute('viewBox','0 0 '+spec.size.join(' '));overlay.setAttribute('preserveAspectRatio','xMidYMid meet');overlay.setAttribute('aria-hidden','true');overlay.classList.add('sv-acoustic-signature-overlay','sv-acoustic-speaker-light');
-  // Three concentric optical strokes: soft metal reflection, emerald emitter and a fine luminous core.
-  // No SVG blur filters or additional animated render loop.
-  const group=document.createElementNS(ns,'g');group.setAttribute('fill','none');group.setAttribute('opacity','.72');
-  const layers=[['#19786d',10,.13],['#32b8a0',6,.22],['#39d2ad',3.3,.91],['#bcf9df',1.25,.95]];
+  // Optical falloff built from nested strokes, in native raster coordinates.
+  // The right cabinet and optical geometry are mirrored; the brand remains readable.
+  const group=document.createElementNS(ns,'g');group.setAttribute('fill','none');group.setAttribute('opacity','.84');
+  if(mirrored)group.setAttribute('transform','translate('+spec.size[0]+' 0) scale(-1 1)');
+  const layers=[['#21bc91',24,.045],['#22c59a',18,.08],['#27cda0',13,.13],['#31d9a8',9,.22],['#36d9a6',6,.56],['#69efbe',3.8,1],['#e1fff0',1.8,1]];
   for(const [color,width,opacity] of layers){
    const layer=document.createElementNS(ns,'g');layer.setAttribute('stroke',color);layer.setAttribute('stroke-width',width);layer.setAttribute('opacity',opacity);
    for(const [cx,cy,rx,ry] of spec.rings||[]){const e=document.createElementNS(ns,'ellipse');for(const [k,v] of Object.entries({cx,cy,rx,ry}))e.setAttribute(k,v);layer.append(e)}
@@ -3774,7 +3777,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
    group.append(layer);
   }
   overlay.append(group);
-  if(spec.brand){const [x,y,fs]=spec.brand,label=document.createElementNS(ns,'text');label.setAttribute('x',x);label.setAttribute('y',y);label.setAttribute('text-anchor','middle');label.setAttribute('font-size',fs+1);label.setAttribute('font-family','system-ui,sans-serif');label.setAttribute('font-weight','650');label.setAttribute('letter-spacing','1.6');label.setAttribute('fill','#293b3d');label.setAttribute('opacity','.94');label.textContent='SEYVEO';overlay.append(label)}
+  if(spec.brand){const [x,y,fs]=spec.brand,label=document.createElementNS(ns,'text');label.setAttribute('x',mirrored?spec.size[0]-x:x);label.setAttribute('y',y);label.setAttribute('text-anchor','middle');label.setAttribute('font-size',fs+1);label.setAttribute('font-family','system-ui,sans-serif');label.setAttribute('font-weight','650');label.setAttribute('letter-spacing','1.6');label.setAttribute('fill','#293b3d');label.setAttribute('opacity','.94');label.textContent='SEYVEO';overlay.append(label)}
   el.append(overlay);sceneSpeakerLights.push({el,group,channel,type,level:0});
  }
  function sceneBandLevel(bins,step,lo,hi){
@@ -3802,23 +3805,23 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
    for(let c=0;c<2;c++)for(let i=0;i<13;i++){const old=levels[c][i],target=sceneBandLevel(c?r:l,c?stepR:stepL,sceneSpectrumEdges[i],sceneSpectrumEdges[i+1]);levels[c][i]=approach(old,target);dirty=dirty||Math.abs(old-levels[c][i])>.002||(old!==0&&levels[c][i]===0)}
    if(dirty){
     sceneReceiverDisplay.dirty=false;ctx.clearRect(0,0,616,259);
-    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#e2f1e9';ctx.font='650 11px system-ui,sans-serif';ctx.fillText('S E Y V E O',181,100);
-    ctx.font='600 8px system-ui,sans-serif';ctx.fillStyle='#b7d6cf';ctx.fillText('L',122,165);ctx.fillText('R',374,165);
-    const barInk=ctx.createLinearGradient(0,154,0,108);barInk.addColorStop(0,'#1db58f');barInk.addColorStop(.58,'#43dfb3');barInk.addColorStop(1,'#c7ffe6');
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#e2f1e9';ctx.font='650 11px system-ui,sans-serif';ctx.fillText('S E Y V E O',179,96);
+    ctx.font='600 8px system-ui,sans-serif';ctx.fillStyle='#b7d6cf';ctx.fillText('L',179,168);ctx.fillText('R',437,168);
+    const barInk=ctx.createLinearGradient(0,157,0,105);barInk.addColorStop(0,'#36d5a5');barInk.addColorStop(.55,'#67f0bb');barInk.addColorStop(1,'#e1fff1');
     for(let c=0;c<2;c++){
-     const x=c?384:132;
+     const x=c?374:116;
      for(let i=0;i<13;i++){
-      const n=Math.round(levels[c][i]*8),bh=n*5.2;
+      const n=Math.round(levels[c][i]*10),bh=n*4.8;
       if(n>0){
-       ctx.fillStyle='rgba(46,205,158,.14)';ctx.fillRect(x+i*7.7-1.6,154-bh-1,8.1,bh+2);
-       ctx.fillStyle=barInk;ctx.fillRect(x+i*7.7,154-bh,4.9,bh);
-       ctx.fillStyle='#c0fce2';ctx.fillRect(x+i*7.7,154-bh,4.9,1);
+       ctx.fillStyle='rgba(46,230,167,.20)';ctx.fillRect(x+i*9.8-2,157-bh-2,10.5,bh+4);
+       ctx.fillStyle=barInk;ctx.fillRect(x+i*9.8,157-bh,6.5,bh);
+       ctx.fillStyle='#e2fff0';ctx.fillRect(x+i*9.8,157-bh,6.5,1.3);
       }
-      else {ctx.fillStyle='rgba(57,163,152,.12)';ctx.fillRect(x+i*7.7,152,4.9,1.3)}
+      else {ctx.fillStyle='rgba(57,163,152,.12)';ctx.fillRect(x+i*9.8,155,6.5,1.3)}
      }
     }
     const peak=Math.max(...levels[0],...levels[1]);
-    for(const [width,color] of [[8,'rgba(41,210,165,'+(.10+peak*.07).toFixed(2)+')'],[4,'rgba(53,211,169,.36)'],[1.9,'rgba(159,249,217,.95)']]){
+    for(const [width,color] of [[13,'rgba(41,210,165,.10)'],[9,'rgba(41,210,165,'+(.19+peak*.09).toFixed(2)+')'],[5,'rgba(69,229,178,.57)'],[2.4,'rgba(204,255,231,1)']]){
      ctx.beginPath();ctx.arc(307,130,38,0,Math.PI*2);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
     }
    }
@@ -3829,7 +3832,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
    // The center/sub and modelled height/surround devices display a stereo-derived estimate only.
    const target=k.endsWith('L')?a:k.endsWith('R')?b:Math.max(a,b);
    light.level=approach(light.level,reduced?0:target);
-   studioSetAttr(light.group,'opacity',(.66+light.level*.34).toFixed(2));
+   studioSetAttr(light.group,'opacity',(.78+light.level*.22).toFixed(2));
   }
  }
 
