@@ -22,6 +22,13 @@ internal sealed record Endpoint(string Id, string Name)
 
 internal sealed class Studio : Form
 {
+    private readonly ComboBox mode = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 335 };
+    private readonly Button chooseFile = new() { Text = "Выбрать MP3 / WAV", AutoSize = true };
+    private readonly Label fileName = new() { AutoSize = true, MaximumSize = new Size(800, 0) };
+    private readonly Label sourceLabel = new() { Text = "Виртуальный источник", AutoSize = true };
+    private string? localFile;
+    private string Kind => mode.SelectedIndex switch { 0=>"file", 1=>"tone", 2=>"bass", 3=>"left", 4=>"right", 5=>"route", _=>"file" };
+    private bool IsRoute => Kind == "route";
     private readonly ComboBox source = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 335 };
     private readonly ComboBox output = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 335 };
     private readonly CheckBox consent = new() { AutoSize = true, Text = "Источник — виртуальный выход, колонки отдельные, громкость снижена" };
@@ -47,13 +54,18 @@ internal sealed class Studio : Form
         BackColor = Color.White;
         Font = new Font("Segoe UI", 10);
         AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new Size(1200, 620);
+        ClientSize = new Size(1300, 740);
         MinimumSize = new Size(680, 480);
         var root = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Padding = new Padding(18) };
         Controls.Add(root);
         root.Controls.Add(new Label { Text = "SEYVEO  /  Windows Audio Engine", AutoSize = true, Font = new Font("Segoe UI", 19, FontStyle.Bold) });
-        root.Controls.Add(new Label { Text = "Экспериментальный стереомаршрут. Не устанавливает драйвер и не меняет системный выход.", AutoSize = true });
-        root.Controls.Add(Line(new Label { Text = "Виртуальный источник", AutoSize = true }, source, refresh));
+        root.Controls.Add(new Label { Text = "Прямой тест без драйвера • системный маршрут отдельно • настройки Windows не меняются.", AutoSize = true });
+        mode.Items.AddRange(new object[] {"Музыкальный файл (без кабеля)", "Тест EQ — 1 кГц", "Тест баса — 80 Гц", "Левая колонка", "Правая колонка", "Системный звук (нужен виртуальный кабель)"});
+        mode.SelectedIndex = 0;
+        root.Controls.Add(Line(new Label { Text = "Режим", AutoSize = true }, mode, chooseFile));
+        root.Controls.Add(fileName);
+        root.Controls.Add(Line(sourceLabel, source));
+        root.Controls.Add(Line(refresh));
         root.Controls.Add(Line(new Label { Text = "Физический выход", AutoSize = true }, output));
         root.Controls.Add(consent);
         root.Controls.Add(Line(start, stop, eqOn, apply, flat));
@@ -65,15 +77,25 @@ internal sealed class Studio : Form
             var bar = new TrackBar { Orientation = Orientation.Vertical, Minimum = -6, Maximum = 6, TickFrequency = 3, Height = 160, Width = 37, Enabled = false };
             var value = new Label { Text = "0", AutoSize = false, Width = 37, TextAlign = ContentAlignment.MiddleCenter };
             bar.ValueChanged += (_, _) => value.Text = (bar.Value > 0 ? "+" : "") + bar.Value;
-            var col = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, Width = 39, Height = 225, Margin = new Padding(0) };
+            var col = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, Width = 43, Height = 225, Margin = new Padding(0) };
             col.Controls.Add(value);
             col.Controls.Add(bar);
-            col.Controls.Add(new Label { Text = hz >= 1000 ? (hz / 1000d).ToString("0.##") + "k" : hz.ToString(), AutoSize = false, Width = 39, TextAlign = ContentAlignment.MiddleCenter });
+            col.Controls.Add(new Label { Text = hz >= 1000 ? (hz / 1000d).ToString("0.##") + "k" : hz.ToString(), AutoSize = false, Width = 43, Margin = new Padding(0), TextAlign = ContentAlignment.MiddleCenter });
             bands.Controls.Add(col);
             sliders.Add(hz, bar);
         }
         root.Controls.Add(bands);
         root.SizeChanged += (_, _) => bands.Width = Math.Max(250, root.ClientSize.Width - 48);
+        mode.SelectedIndexChanged += (_, _) => { consent.Checked = false; UpdateControls(); };
+        chooseFile.Click += (_, _) =>
+        {
+            using var dialog = new OpenFileDialog { Filter = "Музыка (*.mp3;*.wav)|*.mp3;*.wav", CheckFileExists = true, Multiselect = false };
+            if (dialog.ShowDialog(this) == DialogResult.OK)
+            {
+                localFile = dialog.FileName; fileName.Text = System.IO.Path.GetFileName(localFile);
+                UpdateControls();
+            }
+        };
         refresh.Click += (_, _) => ListDevices();
         start.Click += async (_, _) => await StartRoute();
         stop.Click += async (_, _) => await StopRoute();
@@ -107,8 +129,10 @@ internal sealed class Studio : Form
             source.Items.Clear(); output.Items.Clear();
             source.Items.AddRange(devices.Cast<object>().ToArray());
             output.Items.AddRange(devices.Cast<object>().ToArray());
+            var monitor = devices.FindIndex(x => x.Name.Contains("U32J59", StringComparison.OrdinalIgnoreCase));
+            if (monitor >= 0) output.SelectedIndex = monitor;
             consent.Checked = false;
-            status.Text = "Выберите отдельный виртуальный источник и физический выход. Найдено: " + devices.Count;
+            status.Text = "Выберите выход и режим теста. Найдено устройств: " + devices.Count;
         }
         catch (Exception ex) { status.Text = "Ошибка устройств: " + ex.Message; }
         UpdateControls();
@@ -118,8 +142,15 @@ internal sealed class Studio : Form
     {
         bool running = lifetime != null;
         bool connected = running && pipe != null && !closing && !lifetime!.IsCancellationRequested;
-        source.Enabled = output.Enabled = refresh.Enabled = consent.Enabled = !running && !closing;
-        start.Enabled = !running && !closing && consent.Checked && source.SelectedItem is Endpoint a && output.SelectedItem is Endpoint b && !StringComparer.OrdinalIgnoreCase.Equals(a.Id,b.Id);
+        bool idle = !running && !closing;
+        source.Visible = sourceLabel.Visible = IsRoute;
+        source.Enabled = idle && IsRoute;
+        output.Enabled = refresh.Enabled = consent.Enabled = mode.Enabled = idle;
+        chooseFile.Visible = fileName.Visible = Kind == "file";
+        chooseFile.Enabled = idle;
+        consent.Text = IsRoute ? "Источник виртуальный, выход отдельный, громкость снижена" : "Громкость колонок снижена";
+        start.Enabled = idle && consent.Checked && output.SelectedItem is Endpoint b &&
+            (IsRoute ? source.SelectedItem is Endpoint a && !StringComparer.OrdinalIgnoreCase.Equals(a.Id,b.Id) : Kind != "file" || localFile != null);
         stop.Enabled = running && !closing;
         apply.Enabled = eqOn.Enabled = flat.Enabled = connected && !busy;
         foreach (var (hz, bar) in sliders) bar.Enabled = connected && !busy && available.Contains(hz);
@@ -127,9 +158,13 @@ internal sealed class Studio : Form
 
     private async Task StartRoute()
     {
-        if (lifetime != null || closing || !consent.Checked || source.SelectedItem is not Endpoint a ||
-            output.SelectedItem is not Endpoint b || StringComparer.OrdinalIgnoreCase.Equals(a.Id,b.Id)) return;
-        if (MessageBox.Show(this, "Подтвердите: приложение направлено на виртуальный выход Windows, мониторинг кабеля отключён, физический выход отдельный, громкость низкая. Продолжить?", "Экспериментальный маршрут", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+        if (lifetime != null || closing || !consent.Checked || output.SelectedItem is not Endpoint b) return;
+        var kind = Kind;
+        var path = localFile;
+        var a = source.SelectedItem as Endpoint;
+        if (kind == "route" && (a == null || StringComparer.OrdinalIgnoreCase.Equals(a.Id,b.Id))) return;
+        if (kind == "file" && path == null) return;
+        if (kind == "route" && MessageBox.Show(this, "Подтвердите: приложение направлено на виртуальный выход Windows, мониторинг кабеля отключён, физический выход отдельный, громкость низкая. Продолжить?", "Экспериментальный маршрут", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
         var cts = new CancellationTokenSource();
         lifetime = cts; pipe = null; available.Clear();
         status.Text = "Запуск маршрута...";
@@ -137,7 +172,10 @@ internal sealed class Studio : Form
         foreach (var bar in sliders.Values) bar.Value = 0;
         UpdateControls();
         var ready = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var worker = Task.Run(() => global::Program.RunNativeRoute(a.Id, b.Id, name => ready.TrySetResult(name), cts.Token));
+        var worker = Task.Run(() => {
+            if (kind == "route") global::Program.RunNativeRoute(a!.Id, b.Id, name => ready.TrySetResult(name), cts.Token);
+            else global::DirectPlayback.Run(b.Id, kind, path, name => ready.TrySetResult(name), cts.Token);
+        });
         route = worker;
         try
         {
@@ -145,7 +183,7 @@ internal sealed class Studio : Form
             if (first == ready.Task && !cts.IsCancellationRequested)
             {
                 pipe = await ready.Task;
-                status.Text = "Маршрут запущен. Наличие звука на выходе не проверено.";
+                status.Text = kind == "route" ? "Системный маршрут запущен. Наличие звука не проверено." : "Прямое воспроизведение запущено. Проверьте звук в колонках.";
                 await Command(new { protocol = 1, command = "status" });
                 if (!cts.IsCancellationRequested) poll.Start();
             }

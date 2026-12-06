@@ -30,10 +30,11 @@ jobs:
       - run: dotnet run --project desktop/audio-engine/SEYVEO.AudioEngine.csproj -c Release --no-build -- --self-test
 
       - run: dotnet run --project desktop/audio-engine/SEYVEO.AudioEngine.csproj -c Release --no-build -- --bridge-test
+      - run: dotnet run --project desktop/audio-engine/SEYVEO.AudioEngine.csproj -c Release --no-build -- --direct-test
       - run: node --test desktop/tests/audio-bridge.test.mjs
       - run: dotnet build desktop/audio-studio/SEYVEO.AudioStudio.csproj -c Release
       - run: dotnet publish desktop/audio-studio/SEYVEO.AudioStudio.csproj -c Release -r win-x64 --self-contained false -o /tmp/seyveo-audio-studio
       - uses: actions/upload-artifact@v4
         with:
-          name: SEYVEO-AudioStudio-win-x64-experimental
+          name: SEYVEO-AudioStudio-V2-win-x64-experimental
           path: /tmp/seyveo-audio-studio

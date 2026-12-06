@@ -5,7 +5,7 @@ export function createAudioBridge(transport) {
   async function send(command, fields = {}) {
     const response = await transport({protocol:1, command, ...fields});
     if (!response || response.protocol !== 1 || response.ok !== true ||
-        response.mode !== 'experimental-route' || typeof response.eqEnabled !== 'boolean' ||
+        !['experimental-route','direct-playback'].includes(response.mode) || typeof response.eqEnabled !== 'boolean' ||
         !Number.isSafeInteger(response.requestedRevision) || !Number.isSafeInteger(response.appliedRevision) ||
         response.appliedRevision > response.requestedRevision || !Array.isArray(response.availableBands) ||
         !response.gains || typeof response.gains !== 'object' ||

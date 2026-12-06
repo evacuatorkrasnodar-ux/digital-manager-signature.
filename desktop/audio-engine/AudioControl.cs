@@ -5,10 +5,11 @@ using System.Text.Json;
 internal sealed class AudioControl
 {
     private readonly SafeEq eq;
+    private readonly string mode;
     public string Name { get; } = "seyveo-audio-" + Guid.NewGuid().ToString("N");
     private const int MaxBytes = 8192;
     private static readonly UTF8Encoding Utf8 = new(false, true);
-    public AudioControl(SafeEq eq) => this.eq = eq;
+    public AudioControl(SafeEq eq, string mode = "experimental-route") { this.eq = eq; this.mode = mode; }
 
     // One bounded request per connection. No listening TCP port, arbitrary commands,
     // device switching or file access. Pipe ACL is restricted to the current user.
@@ -33,7 +34,7 @@ internal sealed class AudioControl
     }
 
     private string Status() => JsonSerializer.Serialize(new {
-        ok = true, protocol = 1, mode = "experimental-route", eqEnabled = eq.Enabled,
+        ok = true, protocol = 1, mode = mode, eqEnabled = eq.Enabled,
         requestedRevision = eq.RequestedRevision, appliedRevision = eq.AppliedRevision,
         gains = eq.RequestedGains, sampleRate = eq.WaveFormat.SampleRate,
         availableBands = Program.Bands.Where(hz => hz < eq.WaveFormat.SampleRate * .45),

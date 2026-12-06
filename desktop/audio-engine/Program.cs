@@ -13,6 +13,7 @@ internal static class Program
         try
         {
             if (args.Length == 1 && args[0] == "--self-test") { SelfTest(); return 0; }
+            if (args.Length == 1 && args[0] == "--direct-test") { DirectPlayback.SelfTest(); return 0; }
             if (args.Length == 1 && args[0] == "--bridge-test") { AudioControl.SelfTest().GetAwaiter().GetResult(); return 0; }
             if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("Windows required.");
             if (args.Length == 3 && args[0] == "--control") { Console.WriteLine(AudioControl.Send(args[1], args[2], CancellationToken.None).GetAwaiter().GetResult()); return 0; }
