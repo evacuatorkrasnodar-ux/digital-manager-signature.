@@ -3763,11 +3763,18 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   }
   const spec=sceneLightShapes[type];if(!channel||!spec)return;
   const ns='http://www.w3.org/2000/svg',overlay=document.createElementNS(ns,'svg');overlay.setAttribute('viewBox','0 0 '+spec.size.join(' '));overlay.setAttribute('preserveAspectRatio','xMidYMid meet');overlay.setAttribute('aria-hidden','true');overlay.classList.add('sv-acoustic-signature-overlay','sv-acoustic-speaker-light');
-  const group=document.createElementNS(ns,'g');group.setAttribute('fill','none');group.setAttribute('stroke','#39a398');group.setAttribute('stroke-width','1.65');group.setAttribute('opacity','.34');
-  for(const [cx,cy,rx,ry] of spec.rings||[]){const e=document.createElementNS(ns,'ellipse');for(const [k,v] of Object.entries({cx,cy,rx,ry}))e.setAttribute(k,v);group.append(e)}
-  if(spec.arc){const e=document.createElementNS(ns,'path');e.setAttribute('d',spec.arc);e.setAttribute('stroke-linecap','round');group.append(e)}
+  // Three concentric optical strokes: soft metal reflection, emerald emitter and a fine luminous core.
+  // No SVG blur filters or additional animated render loop.
+  const group=document.createElementNS(ns,'g');group.setAttribute('fill','none');group.setAttribute('opacity','.72');
+  const layers=[['#19786d',10,.13],['#32b8a0',6,.22],['#39d2ad',3.3,.91],['#bcf9df',1.25,.95]];
+  for(const [color,width,opacity] of layers){
+   const layer=document.createElementNS(ns,'g');layer.setAttribute('stroke',color);layer.setAttribute('stroke-width',width);layer.setAttribute('opacity',opacity);
+   for(const [cx,cy,rx,ry] of spec.rings||[]){const e=document.createElementNS(ns,'ellipse');for(const [k,v] of Object.entries({cx,cy,rx,ry}))e.setAttribute(k,v);layer.append(e)}
+   if(spec.arc){const e=document.createElementNS(ns,'path');e.setAttribute('d',spec.arc);e.setAttribute('stroke-linecap','round');layer.append(e)}
+   group.append(layer);
+  }
   overlay.append(group);
-  if(spec.brand){const [x,y,fs]=spec.brand,label=document.createElementNS(ns,'text');label.setAttribute('x',x);label.setAttribute('y',y);label.setAttribute('text-anchor','middle');label.setAttribute('font-size',fs);label.setAttribute('font-family','system-ui,sans-serif');label.setAttribute('font-weight','600');label.setAttribute('letter-spacing','2');label.setAttribute('fill','#35474a');label.setAttribute('opacity','.82');label.textContent='SEYVEO';overlay.append(label)}
+  if(spec.brand){const [x,y,fs]=spec.brand,label=document.createElementNS(ns,'text');label.setAttribute('x',x);label.setAttribute('y',y);label.setAttribute('text-anchor','middle');label.setAttribute('font-size',fs+1);label.setAttribute('font-family','system-ui,sans-serif');label.setAttribute('font-weight','650');label.setAttribute('letter-spacing','1.6');label.setAttribute('fill','#293b3d');label.setAttribute('opacity','.94');label.textContent='SEYVEO';overlay.append(label)}
   el.append(overlay);sceneSpeakerLights.push({el,group,channel,type,level:0});
  }
  function sceneBandLevel(bins,step,lo,hi){
@@ -3795,16 +3802,25 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
    for(let c=0;c<2;c++)for(let i=0;i<13;i++){const old=levels[c][i],target=sceneBandLevel(c?r:l,c?stepR:stepL,sceneSpectrumEdges[i],sceneSpectrumEdges[i+1]);levels[c][i]=approach(old,target);dirty=dirty||Math.abs(old-levels[c][i])>.002||(old!==0&&levels[c][i]===0)}
    if(dirty){
     sceneReceiverDisplay.dirty=false;ctx.clearRect(0,0,616,259);
-    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#b9ccca';ctx.font='600 10px system-ui,sans-serif';ctx.fillText('S E Y V E O',181,101);
-    ctx.font='500 8px system-ui,sans-serif';ctx.fillStyle='#9bb3b0';ctx.fillText('L',122,163);ctx.fillText('R',374,163);
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#e2f1e9';ctx.font='650 11px system-ui,sans-serif';ctx.fillText('S E Y V E O',181,100);
+    ctx.font='600 8px system-ui,sans-serif';ctx.fillStyle='#b7d6cf';ctx.fillText('L',122,165);ctx.fillText('R',374,165);
+    const barInk=ctx.createLinearGradient(0,154,0,108);barInk.addColorStop(0,'#1db58f');barInk.addColorStop(.58,'#43dfb3');barInk.addColorStop(1,'#c7ffe6');
     for(let c=0;c<2;c++){
      const x=c?384:132;
      for(let i=0;i<13;i++){
-      const n=Math.round(levels[c][i]*8);
-      for(let j=0;j<8;j++){ctx.fillStyle=j<n?(j>=6?'#9bd8ce':'#49aa9d'):'rgba(57,163,152,.095)';ctx.fillRect(x+i*7.7,151-j*5.2,4.9,3.8)}
+      const n=Math.round(levels[c][i]*8),bh=n*5.2;
+      if(n>0){
+       ctx.fillStyle='rgba(46,205,158,.14)';ctx.fillRect(x+i*7.7-1.6,154-bh-1,8.1,bh+2);
+       ctx.fillStyle=barInk;ctx.fillRect(x+i*7.7,154-bh,4.9,bh);
+       ctx.fillStyle='#c0fce2';ctx.fillRect(x+i*7.7,154-bh,4.9,1);
+      }
+      else {ctx.fillStyle='rgba(57,163,152,.12)';ctx.fillRect(x+i*7.7,152,4.9,1.3)}
      }
     }
-    const peak=Math.max(...levels[0],...levels[1]);ctx.beginPath();ctx.arc(307,130,39,0,Math.PI*2);ctx.strokeStyle='rgba(75,177,163,'+(.35+peak*.38).toFixed(2)+')';ctx.lineWidth=1.5;ctx.stroke();
+    const peak=Math.max(...levels[0],...levels[1]);
+    for(const [width,color] of [[8,'rgba(41,210,165,'+(.10+peak*.07).toFixed(2)+')'],[4,'rgba(53,211,169,.36)'],[1.9,'rgba(159,249,217,.95)']]){
+     ctx.beginPath();ctx.arc(307,130,38,0,Math.PI*2);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
+    }
    }
   }
   for(const light of sceneSpeakerLights){
@@ -3813,7 +3829,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
    // The center/sub and modelled height/surround devices display a stereo-derived estimate only.
    const target=k.endsWith('L')?a:k.endsWith('R')?b:Math.max(a,b);
    light.level=approach(light.level,reduced?0:target);
-   studioSetAttr(light.group,'opacity',(.28+light.level*.44).toFixed(2));
+   studioSetAttr(light.group,'opacity',(.66+light.level*.34).toFixed(2));
   }
  }
 
@@ -3904,10 +3920,10 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   if(environmentStage.hidden||!environmentStage.getClientRects().length||t-scenePaintAt<30)return;
   scenePaintAt=t;
   for(const {path,x,y,side,port} of sceneWavePaths){
-   const level=clamp(side===0?(data?.lp||0):side===1?(data?.rp||0):Math.max(data?.lp||0,data?.rp||0),0,1),phase=svLabReduceMotion.matches?0:t*.004,amp=level*(port?3:15);let d='';
+   const level=clamp(side===0?(data?.lp||0):side===1?(data?.rp||0):Math.max(data?.lp||0,data?.rp||0),0,1),phase=svLabReduceMotion.matches?0:t*.004,amp=svLabReduceMotion.matches?0:level*(port?5.5:9);let d='';
    const [tx,ty]=port||[50,66];
-   for(let i=0;i<=22;i++){const u=i/22,xx=(x+(tx-x)*u)*10,yy=(y+(ty-y)*u)*5.6+Math.sin(u*12-phase)*Math.sin(Math.PI*u)*amp;d+=(i?'L':'M')+xx.toFixed(1)+' '+yy.toFixed(1)}
-   studioSetAttr(path,'d',d);studioSetAttr(path,'stroke-opacity',String(port ? .13+level*.25:.18+level*.55));
+   for(let i=0;i<=22;i++){const u=i/22,xx=(x+(tx-x)*u)*10,yy=(y+(ty-y)*u)*5.6+Math.sin(u*10-phase)*Math.sin(Math.PI*u)*amp;d+=(i?'L':'M')+xx.toFixed(1)+' '+yy.toFixed(1)}
+   studioSetAttr(path,'d',d);studioSetAttr(path,'stroke-opacity',String(port ? .10+level*.24:.13+level*.30));
   }
  }
  const r10Style=document.createElement('style');r10Style.textContent=`
