@@ -15007,36 +15007,44 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   if(!active){restoreSpatialDockV430();return;}
   if(!isOpen()||spatialPanel.hidden||spatialPanel.parentNode!==assistantColumn)return;
   const scene=workspaceEnvironment==='car'?newGarage:environmentStage;
-  const target=shared?scene:(workspaceEnvironment==='car'?newGarage:sceneFormats);
+  // V434: anchor to the actual visible equipment controls, never the outer slot.
+  const garageControls=newGarageRoot.querySelector('.ng-scene .controls');
+  const target=workspaceEnvironment==='car'?(shared&&garageControls?.getClientRects().length?garageControls:newGarage):sceneFormats;
   if(scene.hidden||target.hidden||!target.getClientRects().length)return;
   if(!spatialDockSavedV430)spatialDockSavedV430=spatialDockPropsV430.map(prop=>[prop,spatialPanel.style.getPropertyValue(prop),spatialPanel.style.getPropertyPriority(prop)]);
   if(scene.nextElementSibling!==spatialPanel){scene.after(spatialPanel);spatialDockMovedV430=true;}
   const set=(prop,value)=>{if(spatialPanel.style.getPropertyValue(prop)!==value||spatialPanel.style.getPropertyPriority(prop)!=='important')spatialPanel.style.setProperty(prop,value,'important');};
   for(const [prop,value] of Object.entries({flex:'0 0 auto',height:'auto','min-height':'0px','max-height':'none',position:'relative',inset:'auto',translate:'none',transform:'none','margin-bottom':'0px'}))set(prop,value);
   if(!spatialPanel.getClientRects().length)return;
-  const prior=parseFloat(getComputedStyle(spatialPanel).marginTop)||0;
-  const gap=spatialPanel.getBoundingClientRect().top-target.getBoundingClientRect().bottom;
-  const next=Math.round((prior+(12-gap)/(shared?labAlignmentScale():1))*10)/10;
-  if(Number.isFinite(next)&&Math.abs(gap-12)>.5)set('margin-top',next+'px');
-  host.dataset.svSpatialGap=String(Math.round((spatialPanel.getBoundingClientRect().top-target.getBoundingClientRect().bottom)*10)/10);
-  // V433: measure the shared showroom slot, not the current hardware type.
-  // The value remains on the common column during environment changes.
-  if(shared){
-   const modes=spatialPanel.querySelector('.sv-spatial-segments');
-   const ref=desktopMaster.querySelector('.sv-studio-monitor-strip');
-   if(scene.offsetHeight&&modes?.getClientRects().length&&ref?.getClientRects().length){
-    const scale=labAlignmentScale(),m=modes.getBoundingClientRect(),r=ref.getBoundingClientRect();
-    const delta=(r.top+r.height/2-m.top-m.height/2)/scale;
-    const current=scene.offsetHeight-80;
-    const available=(assistantColumn.getBoundingClientRect().bottom-m.bottom)/scale;
-    const nextHeight=Math.max(150,Math.round(current+Math.min(delta,available-4)));
-    host.dataset.svCinemaAlignmentError=String(Math.round(delta*scale*10)/10);
-    if(Number.isFinite(nextHeight)&&Math.abs(nextHeight-current)>1){
-     assistantColumn.style.setProperty('--sv-desktop-shared-equipment-height',nextHeight+'px');
+  const scale=labAlignmentScale(),prior=parseFloat(getComputedStyle(spatialPanel).marginTop)||0;
+  const modes=spatialPanel.querySelector('.sv-spatial-segments'),ref=desktopMaster.querySelector('.sv-studio-monitor-strip');
+  if(shared&&modes?.getClientRects().length&&ref?.getClientRects().length){
+   // First pin the entire spatial section to the real right capsule.
+   // Then resize only the shared equipment picture to close the visible gap.
+   const m=modes.getBoundingClientRect(),r=ref.getBoundingClientRect();
+   const delta=(r.top+r.height/2-m.top-m.height/2)/scale;
+   if(Number.isFinite(delta)&&Math.abs(delta)>.5)set('margin-top',Math.round((prior+delta)*10)/10+'px');
+   const gap=(spatialPanel.getBoundingClientRect().top-target.getBoundingClientRect().bottom)/scale;
+   const picture=workspaceEnvironment==='car'?newGarageRoot.querySelector('.ng-scene .stage'):scenePicture;
+   const current=picture?.offsetHeight||0;
+   // Use actual stage height, not scene.offsetHeight minus a guessed tail.
+   // A bounded size prevents a hidden/oversized container from pushing the dock out.
+   const maxHeight=Math.max(150,Math.floor((r.bottom-environmentSelector.getBoundingClientRect().bottom)/scale)-100);
+   const nextHeight=Math.max(150,Math.min(maxHeight,Math.round(current+gap-12/scale)));
+   if(current&&Number.isFinite(nextHeight)&&Math.abs(gap-12/scale)>1&&Math.abs(nextHeight-current)>1){
+    const value=nextHeight+'px';
+    if(assistantColumn.style.getPropertyValue('--sv-desktop-shared-equipment-height')!==value){
+     assistantColumn.style.setProperty('--sv-desktop-shared-equipment-height',value);
      queueSpatialDockV430();
     }
    }
+   const actual=modes.getBoundingClientRect();
+   host.dataset.svCinemaAlignmentError=String(Math.round((r.top+r.height/2-actual.top-actual.height/2)*10)/10);
+  }else{
+   const gap=spatialPanel.getBoundingClientRect().top-target.getBoundingClientRect().bottom;
+   if(Math.abs(gap-12)>.5)set('margin-top',Math.round((prior+12-gap)*10)/10+'px');
   }
+  host.dataset.svSpatialGap=String(Math.round((spatialPanel.getBoundingClientRect().top-target.getBoundingClientRect().bottom)*10)/10);
  }
  function queueSpatialDockV430(){if(!spatialDockFrameV430)spatialDockFrameV430=requestAnimationFrame(alignSpatialDockV430);}
  new MutationObserver(queueSpatialDockV430).observe(labMain,{attributes:true,attributeFilter:['data-environment']});
