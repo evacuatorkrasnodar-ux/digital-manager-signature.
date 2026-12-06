@@ -14240,15 +14240,16 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  }
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=true] .sv-studio31-track{--sv-studio-rail:min(32%,10.5px);--sv-studio-thumb:min(82.8%,37.8px);}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track::before{
-  /* V369: V153/V156 machined range material rotated 90 degrees.
-     The dark inner wall and white reflected opposite lip are continuous across both fills. */
+  /* V370: a cut-out slot, not a cylindrical raised rail.
+     Flat floor, dark inner perimeter and upper/left cavity occlusion; no external shadow or specular ridge. */
   top:0!important;bottom:0!important;height:100%!important;width:var(--sv-studio-rail)!important;
   border-radius:999px!important;z-index:0;pointer-events:none;
-  background:linear-gradient(90deg,rgba(231,239,237,.32) 0%,rgba(137,174,169,.18) 16%,transparent 40%,transparent 66%,rgba(8,28,26,.24) 100%),linear-gradient(0deg,#103a37 0%,#195a56 20%,#216d68 52%,#387e77 77%,#195a56 100%),linear-gradient(90deg,#979ca3 0%,#aeb4bb 20%,#c0c5cc 50%,#d2d7dd 78%,#f1f3f5 100%)!important;
-  background-size:100% var(--studio31-level,50%),100% var(--studio31-level,50%),100% 100%!important;
+  background:linear-gradient(#216d68,#216d68),linear-gradient(#d0d5d8,#d0d5d8)!important;
+  background-size:100% var(--studio31-level,50%),100% 100%!important;
   background-position:center bottom!important;background-repeat:no-repeat!important;
   border:0!important;box-sizing:border-box!important;
-  box-shadow:inset 1px 0 2px rgba(19,71,67,.29),inset -1px 0 1px rgba(255,255,255,.76),inset 0 1px 1.5px rgba(19,71,67,.25),0 0 1px rgba(25,90,86,.42),.6px .6px 0 rgba(255,255,255,.95)!important;
+  box-shadow:inset 0 0 0 .85px rgba(23,40,44,.30),inset 2px 2px 2px rgba(23,40,44,.46),inset -1px -1px 1px rgba(23,40,44,.18)!important;
+  filter:none!important;
  }
   :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track::after{content:none!important;display:none!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track i{
