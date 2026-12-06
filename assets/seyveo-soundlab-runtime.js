@@ -11716,6 +11716,10 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  decorateConsoleTitle(labRoot.querySelector('.sv-studio-processing>.sv-lab-help-heading>.section-title'),'Обработка звука','<path d="M3 10v4m4-8v12m5-15v18m5-15v12m4-8v4"/>','processing');
  decorateConsoleTitle(labRoot.querySelector('.sv-lab-master-heading>.section-title'),'Управление звуком','<circle cx="12" cy="12" r="8"/><path d="m12 12 4-4M7 4l-2 2m14-2 2 2"/>','master');
  decorateConsoleTitle(spatialPanel.querySelector('.sv-lab-help-heading>.section-title'),'Пространственное звучание','<ellipse cx="12" cy="12" rx="10" ry="5"/><ellipse cx="12" cy="12" rx="5" ry="9"/><circle cx="12" cy="12" r="1.5"/>','spatial');
+ // Keep the live output correlation directly beneath the spatial heading, left aligned on all layouts.
+ const spatialCorrelationLine=$('spatialCompat'),spatialCorrelationHeading=spatialPanel.querySelector('.sv-lab-help-heading');
+ if(spatialCorrelationLine&&spatialCorrelationHeading){spatialCorrelationHeading.after(spatialCorrelationLine);for(const [prop,value] of Object.entries({'text-align':'left','align-self':'stretch','margin':'2px 0 4px','padding':'0','font-size':'11px','line-height':'1.35','font-variant-numeric':'tabular-nums','font-weight':'400','min-width':'0','overflow-wrap':'anywhere'}))spatialCorrelationLine.style.setProperty(prop,value,'important');}
+
  decorateConsoleTitle(resonancePanel.querySelector('.sv-lab-help-heading>.section-title'),'Подавление резонансов','<path d="M3 12h3l3-7 4 14 3-7h5"/>','resonance');
  decorateConsoleTitle(profileSection.querySelector('.sv-profile-header>.section-title'),'Моя коллекция звука','<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 3h8m-8 9v4m4-6v8m4-6v4"/>','manual');
  decorateConsoleTitle(analyserPanel.querySelector('.sv-source-passport-head>strong'),'Паспорт аудиозаписи','<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 13h6m-6 4h6"/>','manual');
