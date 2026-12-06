@@ -4,15 +4,15 @@ on:
     paths:
       - 'desktop/audio-engine/**'
       - 'desktop/audio-studio/**'
-      - 'desktop/src/audio-bridge.mjs'
-      - 'desktop/tests/audio-bridge.test.mjs'
+      - 'desktop/src/**'
+      - 'desktop/tests/**'
       - '.github/workflows/windows-audio-engine.yml'
   pull_request:
     paths:
       - 'desktop/audio-engine/**'
       - 'desktop/audio-studio/**'
-      - 'desktop/src/audio-bridge.mjs'
-      - 'desktop/tests/audio-bridge.test.mjs'
+      - 'desktop/src/**'
+      - 'desktop/tests/**'
       - '.github/workflows/windows-audio-engine.yml'
 permissions:
   contents: read
@@ -33,7 +33,7 @@ jobs:
       - run: dotnet run --project desktop/audio-engine/SEYVEO.AudioEngine.csproj -c Release --no-build -- --direct-test
       - run: dotnet run --project desktop/audio-engine/SEYVEO.AudioEngine.csproj -c Release --no-build -- --fx-test
       - run: dotnet run --project desktop/audio-engine/SEYVEO.AudioEngine.csproj -c Release --no-build -- --stage-test
-      - run: node --test desktop/tests/audio-bridge.test.mjs
+      - run: node --test desktop/tests/audio-bridge.test.mjs desktop/tests/signature-native-session.test.mjs
       - run: dotnet build desktop/audio-studio/SEYVEO.AudioStudio.csproj -c Release
       - run: dotnet publish desktop/audio-studio/SEYVEO.AudioStudio.csproj -c Release -r win-x64 --self-contained false -o /tmp/seyveo-audio-studio
       - uses: actions/upload-artifact@v4
