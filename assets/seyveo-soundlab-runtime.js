@@ -3743,7 +3743,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  // The reflected strip uses the already cached asset; no 3D, live blur or new frame loop.
  const sceneFloorSpecs={tower:[311,520,155,475,105],satellite:[301,520,151,477,102],bookshelf:[224,265,112,239,87],subwoofer:[438,382,219,332,173],center:[615,302,307,244,251],receiver:[616,259,308,210,262]};
  // Shared pearl-white showroom plane, with two fine optical rings. Purely static.
- function sceneShowroomFloor(format,cinema=false){
+ function sceneShowroomFloor(format,cinema=false,hifi=false){
   const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
   const node=(name,attrs={})=>{const n=document.createElementNS(ns,name);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));return n};
   svg.setAttribute('viewBox','0 0 1000 560');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');svg.classList.add('sv-acoustic-showroom');
@@ -3755,7 +3755,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   svg.append(node('ellipse',{cx:500,cy,rx:500,ry:ry+34,fill:'url(#svScenePearl)'}),node('ellipse',{cx:500,cy,rx:494,ry:ry+15,fill:'url(#svSceneFloorLight)'}));
   for(const [rx,r,opacity] of [[ringRx,ry,.43],[438,ry*.87,.32]]){
    for(const [width,color,alpha] of [[8,'#61cdb2',.065],[3.5,'#71d8bf',.19],[1.3,'#9bdfcb',opacity],[.6,'#effff9',.85]]){
-    svg.append(node('ellipse',{cx:500,cy,rx,ry:r,fill:'none',stroke:color,'stroke-width':width,'stroke-opacity':cinema?alpha*.60:alpha,'vector-effect':'non-scaling-stroke'}));
+    svg.append(node('ellipse',{cx:500,cy,rx,ry:r,fill:'none',stroke:color,'stroke-width':width,'stroke-opacity':hifi?alpha*.42:cinema?alpha*.60:alpha,'vector-effect':'non-scaling-stroke'}));
    }
   }
   scenePicture.append(svg);
@@ -3897,29 +3897,29 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
 
  // V394: independent two-channel Hi-Fi component stack; static SVG, live L/R meters share the existing paint loop.
  function addHifiStack(){
-  const el=document.createElement('div');el.className='sv-acoustic-device sv-hifi-stack';el.style.cssText='left:50%;top:46%;width:40%;height:48%;';el.setAttribute('role','img');el.setAttribute('aria-label','SEYVEO: ЦАП и стереоусилитель, индикаторы цифрового сигнала L/R');
+  const el=document.createElement('div');el.className='sv-acoustic-device sv-hifi-stack';el.style.cssText='left:50%;top:48%;width:42%;height:50%;';el.setAttribute('role','img');el.setAttribute('aria-label','SEYVEO: ЦАП и стереоусилитель, индикаторы цифрового сигнала L/R');
   el.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 240" aria-hidden="true">
    <defs>
-    <linearGradient id="svHifiSilver" x2="0" y2="1"><stop stop-color="#fafbfc"/><stop offset=".18" stop-color="#dfe4e6"/><stop offset=".72" stop-color="#b1b8bc"/><stop offset="1" stop-color="#e4e8e9"/></linearGradient>
+    <linearGradient id="svHifiSilver" x2="0" y2="1"><stop stop-color="#fafbfc"/><stop offset=".12" stop-color="#e7ebed"/><stop offset=".38" stop-color="#d5dadd"/><stop offset=".72" stop-color="#b8c0c3"/><stop offset="1" stop-color="#e4e8e9"/></linearGradient>
     <linearGradient id="svHifiDark" x2="0" y2="1"><stop stop-color="#283335"/><stop offset="1" stop-color="#101819"/></linearGradient>
     <radialGradient id="svHifiKnob" cx=".35" cy=".28" r=".8"><stop stop-color="#f8fafb"/><stop offset=".55" stop-color="#b8c0c3"/><stop offset=".9" stop-color="#6f797d"/><stop offset="1" stop-color="#e0e5e7"/></radialGradient>
-    <radialGradient id="svHifiShadow"><stop stop-color="#283638" stop-opacity=".24"/><stop offset="1" stop-color="#283638" stop-opacity="0"/></radialGradient>
+    <pattern id="svHifiBrush" patternUnits="userSpaceOnUse" width="4" height="3"><path d="M0 .5 H4" stroke="#fff" stroke-opacity=".20" stroke-width=".45"/><path d="M0 2 H4" stroke="#47565e" stroke-opacity=".08" stroke-width=".35"/></pattern><linearGradient id="svHifiMeter" x1="0%" y1="0%" x2="100%" y2="0%"><stop stop-color="#277c65"/><stop offset=".7" stop-color="#72dbb3"/><stop offset="1" stop-color="#c1f3df"/></linearGradient><radialGradient id="svHifiShadow"><stop stop-color="#283638" stop-opacity=".24"/><stop offset="1" stop-color="#283638" stop-opacity="0"/></radialGradient>
    </defs>
    <ellipse cx="210" cy="228" rx="206" ry="12" fill="url(#svHifiShadow)"/>
    <g stroke="#889397" stroke-width="1">
     <rect x="61" y="12" width="298" height="73" rx="5" fill="#687476"/>
     <rect x="58" y="16" width="304" height="65" rx="4" fill="url(#svHifiSilver)"/>
-    <path d="M63 18 H357" stroke="#fff" stroke-opacity=".9"/>
+    <rect x="59" y="17" width="302" height="63" rx="4" fill="url(#svHifiBrush)" stroke="none"/><path d="M63 18 H357" stroke="#fff" stroke-opacity=".9"/><path d="M63 79 H357" stroke="#7b888e" stroke-opacity=".45"/>
     <rect x="111" y="29" width="170" height="37" rx="3" fill="url(#svHifiDark)"/>
-    <circle cx="87" cy="48" r="10" fill="url(#svHifiKnob)"/>
-    <circle cx="322" cy="48" r="15" fill="url(#svHifiKnob)"/>
+    <circle cx="87" cy="48" r="10" fill="url(#svHifiKnob)"/><circle cx="87" cy="48" r="7.5" fill="none" stroke="#f4f6f7" stroke-opacity=".7" stroke-width=".7"/>
+    <circle cx="322" cy="48" r="15" fill="url(#svHifiKnob)"/><circle cx="322" cy="48" r="12" fill="none" stroke="#f8fafb" stroke-opacity=".65" stroke-width=".7"/><path d="M322 36 V40" stroke="#49565c" stroke-width="1.2"/>
     <rect x="75" y="82" width="25" height="5" rx="1" fill="#343e41"/><rect x="320" y="82" width="25" height="5" rx="1" fill="#343e41"/>
     <rect x="9" y="99" width="402" height="119" rx="6" fill="#697578"/>
     <rect x="5" y="105" width="410" height="109" rx="5" fill="url(#svHifiSilver)"/>
-    <path d="M10 108 H410 M10 211 H410" stroke="#fdfefe" stroke-opacity=".85"/>
+    <rect x="6" y="106" width="408" height="107" rx="5" fill="url(#svHifiBrush)" stroke="none"/><path d="M10 108 H410 M10 211 H410" stroke="#fdfefe" stroke-opacity=".85"/>
     <rect x="32" y="132" width="252" height="57" rx="4" fill="url(#svHifiDark)"/>
     <circle cx="349" cy="159" r="36" fill="#657176"/><circle cx="349" cy="159" r="32" fill="url(#svHifiKnob)" stroke="#eff4f5"/>
-    <path d="M349 133 V141" stroke="#4b595c" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="349" cy="159" r="29" fill="none" stroke="#f0f3f5" stroke-opacity=".55" stroke-width=".7"/><circle cx="349" cy="159" r="34" fill="none" stroke="#78868a" stroke-width=".7"/><path d="M349 133 V141" stroke="#4b595c" stroke-width="2" stroke-linecap="round"/>
     <circle cx="20" cy="199" r="2.4" fill="#75c5a6" stroke="none"/>
     <rect x="31" y="216" width="31" height="7" rx="1" fill="#343e41"/><rect x="358" y="216" width="31" height="7" rx="1" fill="#343e41"/>
    </g>
@@ -3930,7 +3930,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
     <text x="47" y="153" fill="#d0dfdb" font-size="10">L</text><text x="47" y="175" fill="#d0dfdb" font-size="10">R</text>
    </g>
    <g fill="#304b45"><rect x="60" y="145" width="103" height="8" rx="2"/><rect x="60" y="167" width="103" height="8" rx="2"/></g>
-   <g fill="#63d9a8"><rect data-hifi-meter="L" x="60" y="145" width="0" height="8" rx="2"/><rect data-hifi-meter="R" x="60" y="167" width="0" height="8" rx="2"/></g>
+   <g fill="url(#svHifiMeter)"><rect data-hifi-meter="L" x="60" y="145" width="0" height="8" rx="2"/><rect data-hifi-meter="R" x="60" y="167" width="0" height="8" rx="2"/></g>
    <g font-family="system-ui,sans-serif" font-size="8" text-anchor="middle" fill="#b9d1c9"><text x="225" y="153">L / R</text><text x="225" y="175">DIGITAL LEVEL</text></g>
   </svg>`;
   scenePicture.append(el);sceneHifiMeters=[...el.querySelectorAll('[data-hifi-meter]')].map(bar=>({bar,level:0}));
@@ -3961,14 +3961,14 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   function wave(x,y,side,port=null){const path=document.createElementNS(ns,'path');path.setAttribute('fill','none');path.setAttribute('stroke','#216d68');path.setAttribute('stroke-width',port?'.85':'1.2');path.setAttribute('stroke-opacity','.24');path.setAttribute('stroke-linecap','round');path.setAttribute('vector-effect','non-scaling-stroke');svg.append(path);sceneWavePaths.push({path,x,y,side,port});}
   if(hp){addDevice('headphones',gaming?38:50,48,gaming?40:54,91);if(gaming)addDevice('ps5',77,53,24,76);wave(29,48,0);wave(64,48,1);}
   else{
-   if(!keepCinema)sceneShowroomFloor(fixedCinema?'7.1.4':hifi?'2.1':sceneFormatName(p),cinema);
+   if(!keepCinema)sceneShowroomFloor(fixedCinema?'7.1.4':hifi?'2.1':sceneFormatName(p),cinema,hifi);
    if(cinema)addDevice('screen',50,19,46,31);
    if(gaming)addDevice('ps5',70,51,13,43);
    if(hifi)addHifiStack();else addDevice('receiver',gaming?43:50,atmosLayout?53:p.channels.includes('C')?57:43,atmosLayout?36.5:28,atmosLayout?18.5:15);
    for(const k of p.channels){const s=sceneSpecs[k],v=scenePref(p,k);let [name,type,x,y,w,h]=s;type=v.type;
     if(p.channels.length<=3&&!gaming){if(k==='FL'||k==='FR'){x=k==='FL'?25:75;y=43;w=20;h=60;}if(k==='SUB'){y=78;w=23;h=31}}
     if(atmosLayout&&atmosPositions[k])[x,y,w,h]=atmosPositions[k];
-    if(hifi){if(k==='FL'||k==='FR'){x=k==='FL'?20:80;y=44;w=24;h=72;}else if(k==='SUB'){x=50;y=84;w=21;h=25;}}
+    if(hifi){if(k==='FL'||k==='FR'){x=k==='FL'?20:80;y=44;w=24;h=72;}else if(k==='SUB'){x=50;y=78;w=23;h=27;}}
     if(type==='bookshelf')h*=.76;if(gaming&&k==='FR')x=86;
     addDevice(type,x,y,w,h,k);
    }
@@ -14627,6 +14627,15 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   :host(#svSoundLabFrame[data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment=hifi] .sv-acoustic-formats:not([hidden]){max-width:180px!important;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device>span{z-index:3;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device>span{position:absolute;bottom:0;left:50%;transform:translateX(-50%);font:500 9px/1.1 system-ui,sans-serif;color:#4d5963;background:#ffffffdf;border-radius:8px;padding:2px 4px;pointer-events:none;}
+  /* V395: Hi-Fi labels are anchored to the fitted cabinet, not the oversized interaction area. */
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment=hifi] .sv-lab-scene .sv-acoustic-device[data-channel]{container-type:size;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment=hifi] .sv-lab-scene .sv-acoustic-device[data-channel]>span{bottom:8%;font:550 9px/1.1 system-ui,sans-serif!important;letter-spacing:.1px;color:#47545b!important;background:#fffffff0!important;border-radius:7px!important;padding:2px 4px!important;white-space:nowrap;}
+  @supports (width:1cqw){
+   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment=hifi] .sv-lab-scene .sv-acoustic-device[data-device-type=tower]>span{bottom:auto!important;top:calc(50% + min(41.35cqh,69.13cqw) + 4px)!important;}
+   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment=hifi] .sv-lab-scene .sv-acoustic-device[data-device-type=bookshelf]>span{bottom:auto!important;top:calc(50% + min(40.2cqh,47.5cqw) + 4px)!important;}
+   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment=hifi] .sv-lab-scene .sv-acoustic-device[data-device-type=satellite]>span{bottom:auto!important;top:calc(50% + min(41.7cqh,72.1cqw) + 4px)!important;}
+   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment=hifi] .sv-lab-scene .sv-acoustic-device[data-device-type=subwoofer]>span{bottom:auto!important;top:calc(50% + min(36.9cqh,32.2cqw) + 4px)!important;}
+  }
   /* V387: cinema showroom only — no new animation, unchanged speaker geometry. */
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment=cinema] .sv-lab-scene .sv-acoustic-device>span{font:550 9px/1.1 system-ui,sans-serif!important;letter-spacing:.1px;color:#47545b!important;background:#fffffff0!important;border-radius:7px!important;padding:2px 4px!important;white-space:nowrap;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment=cinema] .sv-lab-scene .sv-acoustic-device>.sv-acoustic-center-tag{bottom:auto!important;left:86%!important;top:50%!important;transform:translate(0,-50%)!important;min-width:16px;text-align:center;box-sizing:border-box;}
