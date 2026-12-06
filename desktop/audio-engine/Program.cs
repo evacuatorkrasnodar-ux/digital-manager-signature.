@@ -13,7 +13,9 @@ internal static class Program
         try
         {
             if (args.Length == 1 && args[0] == "--self-test") { SelfTest(); return 0; }
+            if (args.Length == 1 && args[0] == "--bridge-test") { AudioControl.SelfTest().GetAwaiter().GetResult(); return 0; }
             if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("Windows required.");
+            if (args.Length == 3 && args[0] == "--control") { Console.WriteLine(AudioControl.Send(args[1], args[2], CancellationToken.None).GetAwaiter().GetResult()); return 0; }
             using var enumerator = new MMDeviceEnumerator();
             var endpoints = enumerator.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active);
             if (args.Length == 1 && args[0] == "--list")
@@ -26,6 +28,8 @@ internal static class Program
                 Console.WriteLine("SEYVEO Windows Audio Engine (experimental)");
                 Console.WriteLine("--list");
                 Console.WriteLine("--self-test");
+                Console.WriteLine("--bridge-test");
+                Console.WriteLine("--control PIPE_NAME JSON");
                 Console.WriteLine("--route \"source endpoint ID\" \"output endpoint ID\" --confirm-virtual-source [frequency=gainDb ...]");
                 Console.WriteLine("Select a virtual playback source and a different physical stereo output. No automatic changes to Windows audio.");
                 return 0;
@@ -77,6 +81,8 @@ internal static class Program
         player.PlaybackStopped += (_, e) => { if (e.Exception != null) Fail(e.Exception); else stopped.Set(); };
         ConsoleCancelEventHandler cancel = (_, e) => { e.Cancel = true; stopped.Set(); };
         Console.CancelKeyPress += cancel;
+        using var controlStop = new CancellationTokenSource();
+        Task? controlTask = null;
         try
         {
             Console.WriteLine("Source: " + source.FriendlyName + "\nOutput: " + output.FriendlyName);
@@ -85,6 +91,9 @@ internal static class Program
             player.Init(eq.ToWaveProvider());
             capture.StartRecording();
             player.Play();
+            var control = new AudioControl(eq);
+            Console.WriteLine("Local control pipe: " + control.Name);
+            controlTask = control.Run(controlStop.Token);
             while (!stopped.Wait(100))
             {
                 if (Console.IsInputRedirected || !Console.KeyAvailable) continue;
@@ -98,6 +107,9 @@ internal static class Program
         finally
         {
             Console.CancelKeyPress -= cancel;
+            controlStop.Cancel();
+            try { controlTask?.GetAwaiter().GetResult(); }
+            catch (Exception ex) { Fail(ex); }
             try { capture.StopRecording(); }
             finally { player.Stop(); }
         }
@@ -122,7 +134,18 @@ internal static class Program
 internal sealed class SafeEq : ISampleProvider
 {
     private readonly ISampleProvider input;
-    private readonly BiQuadFilter[][] filters;
+    private BiQuadFilter[][] filters;
+    private BiQuadFilter[][]? previous;
+    private Profile? pending;
+    private Profile requested;
+    private long revision;
+    private long applied;
+    private float profileMix = 1;
+    private long transitioningRevision;
+    private sealed record Profile(long Revision, Dictionary<int,float> Gains, BiQuadFilter[][] Filters);
+    public long AppliedRevision => Interlocked.Read(ref applied);
+    public long RequestedRevision => Volatile.Read(ref requested).Revision;
+    public IReadOnlyDictionary<int,float> RequestedGains => Volatile.Read(ref requested).Gains;
     private readonly float rampStep;
     private float mix = 1;
     private int channel;
@@ -135,21 +158,56 @@ internal sealed class SafeEq : ISampleProvider
         this.input = input;
         if (input.WaveFormat.Channels != 2) throw new ArgumentException("Stereo only.");
         rampStep = 1f / (input.WaveFormat.SampleRate * 0.02f);
-        foreach (var band in gains.Keys)
-            if (band >= input.WaveFormat.SampleRate * .45)
-                throw new ArgumentException("Band too close to Nyquist: " + band);
-        filters = Enumerable.Range(0, 2).Select(_ => gains.OrderBy(x => x.Key)
-            .Where(x => x.Value != 0).Select(x => BiQuadFilter.PeakingEQ(input.WaveFormat.SampleRate, x.Key, 4.318f, x.Value)).ToArray()).ToArray();
+        filters = Build(gains);
+        requested = new Profile(0, new Dictionary<int,float>(gains), filters);
+    }
+    private BiQuadFilter[][] Build(IReadOnlyDictionary<int,float> gains)
+    {
+        foreach (var (hz, db) in gains)
+            if (!Program.Bands.Contains(hz) || hz >= WaveFormat.SampleRate * .45 || !float.IsFinite(db) || db < -6 || db > 6)
+                throw new ArgumentException("Invalid or unavailable EQ band: " + hz);
+        return Enumerable.Range(0, 2).Select(_ => gains.OrderBy(x => x.Key)
+            .Where(x => x.Value != 0).Select(x => BiQuadFilter.PeakingEQ(WaveFormat.SampleRate, x.Key, 4.318f, x.Value)).ToArray()).ToArray();
+    }
+    // Called by the single control thread. Filter allocation never occurs in Read.
+    public long SetProfile(IReadOnlyDictionary<int,float> gains)
+    {
+        var next = new Profile(Interlocked.Increment(ref revision), new Dictionary<int,float>(gains), Build(gains));
+        Volatile.Write(ref requested, next);
+        Interlocked.Exchange(ref pending, next);
+        return next.Revision;
     }
     public int Read(float[] buffer, int offset, int count)
     {
         int n = input.Read(buffer, offset, count);
         for (int i = offset; i < offset + n; i++)
         {
-            if (channel == 0) mix = Math.Clamp(mix + (enabled ? rampStep : -rampStep), 0, 1);
+            if (channel == 0)
+            {
+                mix = Math.Clamp(mix + (enabled ? rampStep : -rampStep), 0, 1);
+                if (previous == null && Interlocked.Exchange(ref pending, null) is Profile next)
+                {
+                    previous = filters;
+                    filters = next.Filters;
+                    transitioningRevision = next.Revision;
+                    profileMix = 0;
+                }
+                if (previous != null) profileMix = Math.Min(1, profileMix + rampStep);
+            }
             float dry = float.IsFinite(buffer[i]) ? buffer[i] * .25118864f : 0; // -12 dB headroom
             float wet = dry;
             foreach (var filter in filters[channel]) wet = filter.Transform(wet);
+            if (previous != null)
+            {
+                float old = dry;
+                foreach (var filter in previous[channel]) old = filter.Transform(old);
+                wet = old + (wet - old) * profileMix;
+                if (channel == 1 && profileMix >= 1)
+                {
+                    previous = null;
+                    Interlocked.Exchange(ref applied, transitioningRevision);
+                }
+            }
             float sample = dry + (wet - dry) * mix;
             buffer[i] = float.IsFinite(sample) ? Math.Clamp(sample, -.95f, .95f) : 0;
             channel = (channel + 1) % 2;

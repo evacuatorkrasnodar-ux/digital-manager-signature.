@@ -3,10 +3,14 @@ on:
   push:
     paths:
       - 'desktop/audio-engine/**'
+      - 'desktop/src/audio-bridge.mjs'
+      - 'desktop/tests/audio-bridge.test.mjs'
       - '.github/workflows/windows-audio-engine.yml'
   pull_request:
     paths:
       - 'desktop/audio-engine/**'
+      - 'desktop/src/audio-bridge.mjs'
+      - 'desktop/tests/audio-bridge.test.mjs'
       - '.github/workflows/windows-audio-engine.yml'
 permissions:
   contents: read
@@ -22,3 +26,6 @@ jobs:
           dotnet-version: '8.0.x'
       - run: dotnet build desktop/audio-engine/SEYVEO.AudioEngine.csproj -c Release
       - run: dotnet run --project desktop/audio-engine/SEYVEO.AudioEngine.csproj -c Release --no-build -- --self-test
+
+      - run: dotnet run --project desktop/audio-engine/SEYVEO.AudioEngine.csproj -c Release --no-build -- --bridge-test
+      - run: node --test desktop/tests/audio-bridge.test.mjs
