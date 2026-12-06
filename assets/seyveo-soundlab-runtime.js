@@ -14249,17 +14249,18 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track::before{
   top:0!important;bottom:0!important;height:100%!important;width:var(--sv-studio-rail)!important;
   border-radius:999px!important;z-index:0;pointer-events:none;
-  background:linear-gradient(90deg,#a4abb2 0%,#b5bbc1 20%,#c8cdd2 50%,#dce0e4 78%,#f1f3f5 100%)!important;
+  /* V364: recessed rail, with a dark inner lip and a narrow reflected edge. */
+  background:linear-gradient(90deg,#979ca3 0%,#aeb4bb 12%,#c0c5cc 28%,#c7ccd1 72%,#d2d7dd 91%,#f1f3f5 100%)!important;
   border:0!important;box-sizing:border-box!important;
-  box-shadow:inset .7px 0 1.4px rgba(19,71,67,.22),inset -.7px 0 1px rgba(255,255,255,.66),0 0 .7px rgba(25,90,86,.25),0 1px 2px rgba(40,52,62,.075)!important;
+  box-shadow:inset 1.5px 0 2.5px rgba(19,71,67,.35),inset 0 1px 1.5px rgba(40,52,62,.16),inset -1px 0 1px rgba(255,255,255,.76),0 0 0 .5px rgba(40,52,62,.12)!important;
  }
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track::after{
   /* Reference finish: the lower portion runs from the bottom to the handle. */
   bottom:0!important;height:var(--studio31-level,50%)!important;
   width:var(--sv-studio-rail)!important;border-radius:999px!important;z-index:1;pointer-events:none;
-  background:linear-gradient(90deg,rgba(231,239,237,.32) 0%,rgba(137,174,169,.18) 16%,transparent 40%,transparent 66%,rgba(8,28,26,.24) 100%),linear-gradient(0deg,#103a37 0%,#195a56 20%,#216d68 52%,#387e77 77%,#195a56 100%)!important;
+  background:linear-gradient(90deg,rgba(8,28,26,.24) 0%,transparent 24%,transparent 76%,rgba(231,239,237,.18) 100%),linear-gradient(0deg,#103a37 0%,#195a56 20%,#216d68 52%,#387e77 77%,#195a56 100%)!important;
   opacity:1!important;mix-blend-mode:normal!important;
-  box-shadow:inset 1px 0 2px rgba(19,71,67,.29),inset -1px 0 1px rgba(255,255,255,.76),0 0 1px rgba(25,90,86,.42)!important;
+  box-shadow:inset 1.5px 0 2.5px rgba(8,28,26,.42),inset -1px 0 1px rgba(255,255,255,.40),inset 0 -1px 1.5px rgba(8,28,26,.22)!important;
  }
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track i{
   width:var(--sv-studio-thumb)!important;height:auto!important;aspect-ratio:1/1!important;
