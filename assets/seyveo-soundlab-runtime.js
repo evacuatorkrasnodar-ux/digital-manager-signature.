@@ -14573,6 +14573,16 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-compact-director-actions>button#svCompactDirectorToggle:not(:disabled):active{transform:none!important;box-shadow:inset 0 1px 3px rgba(25,90,86,.16),inset 0 -1px 2px rgba(255,255,255,.8)!important;}
  :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-compact-director-actions>button#svCompactDirectorToggle::after{content:none!important;display:none!important}
  }
+
+ @layer svApprovedGlass {
+ /* Open music: the original button must use the same readable ink as adjacent queue controls. */
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-floating-queue .sv-lab-more-actions>button#openFile.sv-lab-player-icon:not(:disabled),
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-rebuilt-docks .sv-lab-bottom-player .sv-lab-player-right>button#openFile.sv-lab-player-icon:not(:disabled){color:#34414b!important;-webkit-text-fill-color:currentColor!important;opacity:1!important;filter:none!important}
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-floating-queue .sv-lab-more-actions>button#openFile.sv-lab-player-icon:not(:disabled)>svg,
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-rebuilt-docks .sv-lab-bottom-player .sv-lab-player-right>button#openFile.sv-lab-player-icon:not(:disabled)>svg{color:#34414b!important;stroke:currentColor!important;stroke-width:1.55!important;opacity:1!important;filter:none!important;fill:none!important}
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-floating-queue .sv-lab-more-actions>button#openFile.sv-lab-player-icon:not(:disabled)>svg>path,
+ :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-rebuilt-docks .sv-lab-bottom-player .sv-lab-player-right>button#openFile.sv-lab-player-icon:not(:disabled)>svg>path{stroke:currentColor!important;stroke-opacity:1!important;opacity:1!important}
+ }
 `;labRoot.append(nativeViewportStyle);
 
  // V354: center the rendered Sayvi sphere between the mobile wordmark
