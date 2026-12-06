@@ -14916,85 +14916,40 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]:not([data-sv-portrait-console])) .sv-lab-responsive[data-environment]:not([data-environment=studio])>.sv-lab-column-assistant>#svLabSettings-spatial.sv-desktop-spatial:not([hidden]) .sv-spatial-segments{margin-top:4px!important;margin-bottom:0!important;translate:none!important;transform:none!important;position:relative!important;inset:auto!important;}
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]:not([data-sv-portrait-console])) .sv-lab-responsive[data-environment]:not([data-environment=studio])>.sv-lab-column-assistant>#svLabSettings-spatial.sv-desktop-spatial:not([hidden]) #spatialWidth{min-height:20px!important;}
  }
+
+ /* V427: reduce the real equipment viewport, not a transform of the whole column.
+    Desktop mouse only; Auto, Studio, touch layouts and audio engine stay intact.
+    All device positions are percentages of this viewport, so floor, hardware and
+    overlays shrink together and their existing 2.0–7.1.4 positions are preserved. */
+ @media (hover:hover) and (pointer:fine) {
+ @layer svApprovedGlass {
+ :host(#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout][data-sv-lab-setting=eq]) .sv-lab-responsive:is([data-environment=hifi],[data-environment=cinema],[data-environment=headphones])>.sv-lab-column-assistant>.sv-lab-scene:not([hidden]){
+   --sv-pc-equipment-height:clamp(150px,calc(var(--sv-lab-work-height,680px)*.25),240px);
+   box-sizing:border-box!important;flex:0 0 auto!important;
+   height:auto!important;min-height:0!important;max-height:none!important;
+   grid-template-rows:36px var(--sv-pc-equipment-height) 36px!important;
+   grid-auto-rows:auto!important;row-gap:4px!important;align-content:start!important;
+   margin:0!important;padding:0 8px 0!important;
+ }
+ :host(#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout][data-sv-lab-setting=eq]) .sv-lab-responsive:is([data-environment=hifi],[data-environment=cinema],[data-environment=headphones])>.sv-lab-column-assistant>.sv-lab-scene:not([hidden])>.row.between{
+   height:36px!important;min-height:36px!important;max-height:36px!important;margin:0!important;
+ }
+ :host(#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout][data-sv-lab-setting=eq]) .sv-lab-responsive:is([data-environment=hifi],[data-environment=cinema],[data-environment=headphones])>.sv-lab-column-assistant>.sv-lab-scene:not([hidden])>.sv-lab-scene-picture{
+   box-sizing:border-box!important;
+   width:74%!important;max-width:480px!important;min-width:0!important;
+   height:var(--sv-pc-equipment-height)!important;
+   min-height:var(--sv-pc-equipment-height)!important;max-height:var(--sv-pc-equipment-height)!important;
+   aspect-ratio:auto!important;justify-self:center!important;align-self:center!important;
+   margin:0 auto!important;flex:0 0 auto!important;
+ }
+ :host(#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout][data-sv-lab-setting=eq]) .sv-lab-responsive:is([data-environment=hifi],[data-environment=cinema],[data-environment=headphones])>.sv-lab-column-assistant>.sv-lab-scene:not([hidden])>.sv-acoustic-formats:not([hidden]){
+   height:36px!important;min-height:36px!important;max-height:36px!important;
+   margin:0 auto!important;align-self:center!important;justify-self:center!important;
+ }
+ }
+ }
 `;labRoot.append(nativeViewportStyle);
 
- // V426: desktop environment selector only. The actual car geometry is the
- // reference, not a second independently sized showroom. Never move DOM nodes.
- let carDesktopGeometry=null,desktopGeometryFrame=0;
- const desktopGeometryOriginal=new Map();
- const desktopGeometryHost=labRoot.host;
- const desktopGeometryModes=new Set(['hifi','cinema','headphones']);
- const desktopGeometryActive=()=>desktopGeometryHost.hasAttribute('data-sv-full-console')&&desktopGeometryHost.dataset.svLabLayout==='wide'&&desktopGeometryHost.dataset.svLabSetting==='eq'&&window.matchMedia('(pointer:fine)').matches;
- const desktopGeometryKey=()=>{
-  const viewport=desktopGeometryHost.closest('dialog')||desktopGeometryHost;
-  return [viewport.clientWidth,viewport.clientHeight,desktopGeometryHost.style.getPropertyValue('--sv-lab-work-height')].join('|');
- };
- function restoreDesktopGeometry(){
-  for(const [node,props] of desktopGeometryOriginal)for(const [prop,old] of props){
-   if(old[0])node.style.setProperty(prop,old[0],old[1]);else node.style.removeProperty(prop);
-  }
-  desktopGeometryOriginal.clear();
- }
- function desktopGeometrySet(node,props){
-  if(!node)return;
-  let original=desktopGeometryOriginal.get(node);
-  if(!original){original=new Map();desktopGeometryOriginal.set(node,original);}
-  for(const [prop,value] of Object.entries(props)){
-   if(value==null)continue;
-   if(!original.has(prop))original.set(prop,[node.style.getPropertyValue(prop),node.style.getPropertyPriority(prop)]);
-   if(node.style.getPropertyValue(prop)!==value||node.style.getPropertyPriority(prop)!=='important')node.style.setProperty(prop,value,'important');
-  }
- }
- const desktopGeometryPx=n=>Math.round(n*100)/100+'px';
- function desktopGeometryBox(node){
-  if(!node||node.hidden)return null;
-  const rect=node.getBoundingClientRect(),css=getComputedStyle(node);
-  if(rect.width<1||rect.height<1)return null;
-  return {width:desktopGeometryPx(rect.width),height:desktopGeometryPx(rect.height),margin:css.margin,padding:css.padding,gap:css.rowGap};
- }
- function readCarDesktopGeometry(){
-  if(!isOpen()||!desktopGeometryActive()||workspaceEnvironment!=='car'||newGarage.hidden)return;
-  const col=desktopGeometryBox(assistantColumn),hero=desktopGeometryBox(matterPanel),selector=desktopGeometryBox(environmentSelector),stage=desktopGeometryBox(newGarage),spatial=desktopGeometryBox(spatialPanel),field=desktopGeometryBox(spatialPanel.querySelector('.sv-spatial-visual'));
-  if(!col||!hero||!selector||!stage||!spatial||!field)return;
-  carDesktopGeometry={key:desktopGeometryKey(),col,hero,selector,stage,spatial,field,orb:desktopGeometryBox(matterOrbCanvas)};
- }
- function fitDesktopEnvironmentGeometry(){
-  desktopGeometryFrame=0;
-  if(!isOpen()||!desktopGeometryActive()||!desktopGeometryModes.has(workspaceEnvironment)){
-   restoreDesktopGeometry();
-   if(desktopGeometryActive()&&workspaceEnvironment==='car')readCarDesktopGeometry();
-   return;
-  }
-  const ref=carDesktopGeometry?.key===desktopGeometryKey()?carDesktopGeometry:null;
-  const fixed=(box,fallback)=>({height:box?.height||fallback,'min-height':box?.height||fallback,'max-height':box?.height||fallback,flex:'0 0 auto','box-sizing':'border-box'});
-  // Before the car has been visited, use its existing viewport-derived pixel
-  // budget; once visited, use its measured border-box dimensions exactly.
-  const slot='calc(clamp(145px,calc(var(--sv-lab-work-height,680px)*.30),340px) + 58px)';
-  desktopGeometrySet(assistantColumn,{'row-gap':ref?.col.gap||'4px',padding:ref?.col.padding||null,'justify-content':'flex-start'});
-  desktopGeometrySet(matterPanel,{...(ref?fixed(ref.hero,'auto'):{}),width:ref?.hero.width||'100%',margin:ref?.hero.margin||'0px',padding:ref?.hero.padding||'0px 8px'});
-  desktopGeometrySet(matterOrbCanvas,ref?.orb?{...fixed(ref.orb,'auto'),width:ref.orb.width}:{});
-  desktopGeometrySet(environmentSelector,{...(ref?fixed(ref.selector,'auto'):{}),width:ref?.selector.width||'100%',margin:ref?.selector.margin||'2px auto','align-self':'center'});
-  // Only the scene's outer slot and its normal in-flow picture are sized.
-  // Never override visibility, rendering, images, editor or audio behavior.
-  desktopGeometrySet(environmentStage,{...fixed(ref?.stage,slot),width:ref?.stage.width||'100%',margin:ref?.stage.margin||'0px','align-self':'stretch','grid-template-rows':'36px minmax(0,1fr) 36px','row-gap':'4px'});
-  desktopGeometrySet(scenePicture,{'min-height':'0px','max-height':'none',height:'100%',width:'100%','aspect-ratio':'auto',margin:'0px','align-self':'stretch'});
-  if(!spatialPanel.hidden&&spatialPanel.parentNode===assistantColumn){
-   desktopGeometrySet(spatialPanel,{...(ref?fixed(ref.spatial,'auto'):{flex:'0 0 auto'}),width:ref?.spatial.width||'100%',margin:ref?.spatial.margin||'4px 0 0',padding:ref?.spatial.padding||'2px 4px 4px'});
-   const field=spatialPanel.querySelector('.sv-spatial-visual');
-   desktopGeometrySet(field,{...fixed(ref?.field,'clamp(88px,calc(var(--sv-lab-work-height,680px)*.12),132px)'),width:ref?.field.width||'100%'});
-  }
- }
- function queueDesktopEnvironmentGeometry(){
-  if(!desktopGeometryFrame)desktopGeometryFrame=requestAnimationFrame(fitDesktopEnvironmentGeometry);
- }
- // Measure before leaving Auto, and on actual viewport/mode changes only.
- // No render-loop measuring, forced mode switches, new canvas or DSP changes.
- environmentSelector.addEventListener('click',readCarDesktopGeometry,true);
- new MutationObserver(queueDesktopEnvironmentGeometry).observe(labMain,{attributes:true,attributeFilter:['data-environment']});
- new MutationObserver(queueDesktopEnvironmentGeometry).observe(desktopGeometryHost,{attributes:true,attributeFilter:['data-sv-full-console','data-sv-lab-layout','data-sv-lab-setting','data-sv-initializing']});
- window.addEventListener('resize',()=>{restoreDesktopGeometry();queueDesktopEnvironmentGeometry()},{passive:true});
- window.visualViewport?.addEventListener('resize',()=>{restoreDesktopGeometry();queueDesktopEnvironmentGeometry()},{passive:true});
- queueDesktopEnvironmentGeometry();
  // Keep nested garage controls inside the same 92px tail; do not touch desktop geometry.
  const phoneShowroomGarageStyle=document.createElement('style');phoneShowroomGarageStyle.textContent=`
  @layer svApprovedGlass {
