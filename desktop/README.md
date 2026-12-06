@@ -47,3 +47,6 @@ Set SEYVEO_PRIVATE_GARAGE_DIR to a local folder containing manifest.json (versio
 
 ## Desktop garage thumbnails
 The existing showroom guard prevented first-run thumbnails from ever being generated while a vehicle was open. Desktop staging now releases the showroom only while missing thumbnail images are generated serially and prevents showroom refresh during that work. After cleanup the current selected vehicle is restored. Cached previews skip all extra rendering. Rotation/FPS diagnostics remain untouched. Visual confirmation on Windows is still required; camera returns to its normal entry view after first thumbnail generation.
+
+## Cold-white popup material
+On the desktop integration branch the shared light-menu CSS tokens use the existing Sound Lab volume card face #f7f8fa, edge and exact menu shadow. Desktop staging removes the nested reset-menu surface and groups the existing actions without changing callbacks. Existing dark drawing studio, layout, native DSP, garage assets and FPS counters are untouched. Visual confirmation of individual menus remains necessary; no change to main.

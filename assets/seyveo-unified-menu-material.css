@@ -4,11 +4,11 @@
  * Source of truth: docs/SEYVEO-MENU-DESIGN-STANDARD.md
  */
 :root{
- --sv-menu-bg:#fcfcfd;
+ --sv-menu-bg:#f7f8fa;
  --sv-menu-text:#252a33;
  --sv-menu-secondary:#747b86;
- --sv-menu-border:1px solid rgba(130,139,150,.20);
- --sv-menu-shadow:0 12px 34px rgba(25,33,45,.16),inset 0 1px 0 #fff;
+ --sv-menu-border:1px solid rgba(134,146,156,.22);
+ --sv-menu-shadow:0 10px 28px rgba(28,38,48,.10),0 2px 6px rgba(28,38,48,.045),inset 0 1px 0 rgba(255,255,255,.82);
  --sv-menu-item:#f3f4f6;
  --sv-menu-item-border:#e9ebef;
  --sv-menu-item-selected:#e6e9ed;
@@ -28,10 +28,10 @@
 /* Light reading menus use the dense companion of White Pearl. Text stays fully opaque
    and choices keep their existing semantics/size; dark menus remain dark. */
 :root[data-theme="light"]{
- --sv-menu-bg:rgba(249,250,251,.985);
- --sv-menu-border:var(--sv-white-pearl-edge,1px solid rgba(226,229,234,.65));
- --sv-menu-shadow:var(--sv-depth-menu,0 9px 24px rgba(38,48,60,.10));
- --sv-menu-blur:blur(20px) saturate(108%);
+ --sv-menu-bg:#f7f8fa;
+ --sv-menu-border:1px solid rgba(134,146,156,.22);
+ --sv-menu-shadow:0 10px 28px rgba(28,38,48,.10),0 2px 6px rgba(28,38,48,.045),inset 0 1px 0 rgba(255,255,255,.82);
+ --sv-menu-blur:none;
  --sv-menu-item:var(--sv-white-pearl-solid,#F7F7F8);
  --sv-menu-item-border:rgba(226,229,234,.55);
  --sv-menu-item-selected:#EDEEF0;
@@ -862,7 +862,7 @@ html:root body dialog#notePaperDialog.sv-paper-studio[open] #svPaperBrushPicker.
  }
 }
 @media(prefers-reduced-transparency:reduce){
- :root,:root[data-theme="light"]{--sv-menu-bg:#fcfcfd;--sv-menu-blur:none}
+ :root,:root[data-theme="light"]{--sv-menu-bg:#f7f8fa;--sv-menu-blur:none}
  :root[data-theme="dark"]{--sv-menu-bg:#292b30;--sv-menu-blur:none}
 }
 
@@ -888,3 +888,7 @@ html:root body dialog#notePaperDialog.sv-paper-studio[open] #svPaperBrushPicker.
   html:root body :is(.sv-menu-surface,.sv-task-context-menu,.sv-nb4-actions,#svcpInboxMenu,#svcpAttachMenu,#svcpReactionPicker,#svcpWorkHistoryMenu,.svcp-work-history-row-menu,.svcp-message-menu,#svfAttachMenu,#svNewTaskCameraMenu,#svNewTaskCalendarPopover,#svSmartInkPicker,#svSmartVoiceMenu,#svSmartNotePaperPanel,#svSmartNoteSayviPanel,#svNoteTopMenu,#svNoteAttachmentMenu,#svNoteFormatMenu,#svNoteMarkerPalette,#notePaperSettingsMenu,#notePaperPatternMenu,#notePaperColorMenu,#svPaperBrushPicker,#svNotebookListMenu,.sv-mail-gate-panel,.sv-mail-message-menu,.sv-mail-reply-menu,.sv-doc-list-menu,.sv-doc-folder-menu,.sv-doc-draft-actions,.sv-doc-word-menu,.sv-doc-scan-more-menu,.svdf-optional-actions,.svdv-more-options,.svdv-inline-menu,.svdv-ink-menu,#sayviMenu,#sayviHistoryMenu,.sv-reply-action-menu,#svMusicHistoryMenu,#svReplayPeriodMenu,.sv-doc-file-popover){animation:none!important}
  }
 }
+
+/* SEYVEO cold-white volume card: light menus share the exact face, edge and shadow.
+   Keep the existing scoped layout, swatches, controls and dark drawing studio. */
+:root:not([data-theme="dark"]){--sv-menu-item:#f7f8fa;--sv-menu-item-border:rgba(134,146,156,.12);--sv-menu-item-selected:#e9edef;--sv-menu-item-selected-border:rgba(134,146,156,.23);--sv-menu-rule:rgba(134,146,156,.16);}
