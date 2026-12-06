@@ -3738,10 +3738,33 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   center:{size:[615,302],rings:[[194,133,66,70],[499,124,55,63]],brand:[341,193,10]},
   ceiling:{size:[418,316],arc:'M54 137 Q82 69 207 72 Q331 71 364 140'}
  };
+ // Static showroom optics, registered to the original raster footprints.
+ // The reflected strip uses the already cached asset; no 3D, live blur or new frame loop.
+ const sceneFloorSpecs={tower:[311,520,155,475,105],satellite:[301,520,151,477,102],bookshelf:[224,265,112,239,87],subwoofer:[438,382,219,332,173],center:[615,302,307,244,251],receiver:[616,259,308,210,262]};
+ function sceneDecorateFloor(el,type,channel){
+  el.querySelector('.sv-acoustic-floor')?.remove();
+  const spec=sceneFloorSpecs[type];if(!spec)return;
+  // The center speaker rests on the receiver, not on the illuminated floor.
+  if(type==='center')return;
+  const [w,h,cx,y,rx]=spec,ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),key='svSceneFloor'+(channel||type);
+  const node=(name,attrs={})=>{const n=document.createElementNS(ns,name);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));return n};
+  svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.setAttribute('preserveAspectRatio','xMidYMid meet');svg.setAttribute('aria-hidden','true');svg.classList.add('sv-acoustic-floor');
+  const defs=node('defs'),glow=node('radialGradient',{id:key+'Glow'}),fade=node('linearGradient',{id:key+'Fade',x1:0,x2:0,y1:0,y2:1});
+  for(const [offset,color,opacity] of [[0,'#2fb596',.17],[.48,'#43c5a5',.12],[.78,'#6ed8bf',.055],[1,'#c4f7e8',0]])glow.append(node('stop',{offset,'stop-color':color,'stop-opacity':opacity}));
+  for(const [offset,opacity] of [[0,.22],[.30,.11],[1,0]])fade.append(node('stop',{offset,'stop-color':'white','stop-opacity':opacity}));
+  const depth=Math.max(14,h*.105),mask=node('mask',{id:key+'Mask',maskUnits:'userSpaceOnUse',x:0,y,width:w,height:depth});
+  mask.append(node('rect',{x:0,y,width:w,height:depth,fill:'url(#'+key+'Fade)'}));defs.append(glow,fade,mask);svg.append(defs);
+  svg.append(node('ellipse',{cx,cy:y+7,rx:rx*1.25,ry:Math.max(12,h*.045),fill:'url(#'+key+'Glow)'}));
+  const reflection=node('g',{mask:'url(#'+key+'Mask)'});
+  const mirrored=!!channel&&channel.endsWith('R')&&['tower','satellite','bookshelf'].includes(type);
+  const reflected=node('image',{href:sceneAsset(type),x:0,y:0,width:w,height:h,transform:'translate('+(mirrored?w:0)+' '+(2*y)+') scale('+(mirrored?-1:1)+' -1)'});
+  reflection.append(reflected);svg.append(reflection);el.prepend(svg);
+ }
  const sceneSpectrumEdges=[45,90,145,220,330,500,760,1160,1800,2800,4400,6900,11000,18000];
  let sceneReceiverDisplay=null,sceneSpeakerLights=[],sceneVisualAt=-Infinity,sceneBinsL=null,sceneBinsR=null;
  function sceneDecorateDevice(el,type,channel){
   el.querySelector('.sv-acoustic-signature-overlay')?.remove();
+  sceneDecorateFloor(el,type,channel);
   sceneSpeakerLights=sceneSpeakerLights.filter(light=>light.el!==el);
   if(type==='screen'){
    const ns='http://www.w3.org/2000/svg',overlay=document.createElementNS(ns,'svg');overlay.setAttribute('viewBox','0 0 517 185');overlay.setAttribute('preserveAspectRatio','xMidYMid meet');overlay.setAttribute('aria-hidden','true');overlay.classList.add('sv-acoustic-signature-overlay');
@@ -3769,7 +3792,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   // The right cabinet and optical geometry are mirrored; the brand remains readable.
   const group=document.createElementNS(ns,'g');group.setAttribute('fill','none');group.setAttribute('opacity','.84');
   if(mirrored)group.setAttribute('transform','translate('+spec.size[0]+' 0) scale(-1 1)');
-  const layers=[['#21bc91',24,.045],['#22c59a',18,.08],['#27cda0',13,.13],['#31d9a8',9,.22],['#36d9a6',6,.56],['#69efbe',3.8,1],['#e1fff0',1.8,1]];
+  const layers=[['#27ba94',24,.035],['#31c9a1',18,.065],['#42d7ac',13,.12],['#57e5b7',9,.21],['#65e8b9',6,.46],['#a0f4d0',3.8,1],['#f0fff8',1.8,1]];
   for(const [color,width,opacity] of layers){
    const layer=document.createElementNS(ns,'g');layer.setAttribute('stroke',color);layer.setAttribute('stroke-width',width);layer.setAttribute('opacity',opacity);
    for(const [cx,cy,rx,ry] of spec.rings||[]){const e=document.createElementNS(ns,'ellipse');for(const [k,v] of Object.entries({cx,cy,rx,ry}))e.setAttribute(k,v);layer.append(e)}
@@ -3848,10 +3871,9 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
    if(channel){el.type='button';el.dataset.channel=channel;el.setAttribute('aria-label',sceneSpecs[channel][0]);el.setAttribute('aria-pressed','false');el.onclick=()=>sceneEditChannel(channel);const tag=document.createElement('span');tag.textContent=channel;el.append(tag)}
    scenePicture.append(el);sceneDecorateDevice(el,type,channel);
   }
-  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 1000 560');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');svg.classList.add('sv-acoustic-waves');scenePicture.append(svg);
+  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 1000 560');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');svg.classList.add('sv-acoustic-waves');if(hp)scenePicture.append(svg);
   const atmosLayout=cinema&&!gaming&&sceneFormatName(p)==='7.1.4';
   const atmosPositions={FL:[18,35,16,43],FR:[82,35,16,43],C:[50,41,27,13],SUB:[50,83,20,25],SL:[8,64,13,28],SR:[92,64,13,28],RL:[25,85,13,27],RR:[75,85,13,27],TFL:[24,10,12,12],TFR:[76,10,12,12],TRL:[31,65,12,12],TRR:[69,65,12,12]};
-  const atmosPorts={FL:[34,51],FR:[66,51],C:[50,46],SL:[37,58],SR:[63,58],RL:[44,59],RR:[56,59]};
   function wave(x,y,side,port=null){const path=document.createElementNS(ns,'path');path.setAttribute('fill','none');path.setAttribute('stroke','#216d68');path.setAttribute('stroke-width',port?'.85':'1.2');path.setAttribute('stroke-opacity','.24');path.setAttribute('stroke-linecap','round');path.setAttribute('vector-effect','non-scaling-stroke');svg.append(path);sceneWavePaths.push({path,x,y,side,port});}
   if(hp){addDevice('headphones',gaming?38:50,48,gaming?40:54,91);if(gaming)addDevice('ps5',77,53,24,76);wave(29,48,0);wave(64,48,1);}
   else{
@@ -3862,7 +3884,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
     if(p.channels.length<=3&&!gaming){if(k==='FL'||k==='FR'){x=k==='FL'?25:75;y=43;w=20;h=60;}if(k==='SUB'){y=78;w=23;h=31}}
     if(atmosLayout&&atmosPositions[k])[x,y,w,h]=atmosPositions[k];
     if(type==='bookshelf')h*=.76;if(gaming&&k==='FR')x=86;
-    addDevice(type,x,y,w,h,k);if(k!=='SUB'&&!k.startsWith('T'))wave(x,y,x<50?0:x>50?1:2,atmosLayout?atmosPorts[k]||null:null);
+    addDevice(type,x,y,w,h,k);
    }
   }
   if(!hp){
@@ -14506,9 +14528,10 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-waves{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-height:none!important;pointer-events:none;animation:none!important;z-index:0;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device{position:absolute!important;display:grid!important;place-items:center!important;transform:translate(-50%,-50%)!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;background:none!important;border:0!important;border-radius:6px!important;box-shadow:none!important;z-index:1;overflow:visible!important;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene button.sv-acoustic-device{min-width:44px!important;min-height:44px!important;}
-  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device>img{display:block;width:100%;height:100%;min-height:0;object-fit:contain;pointer-events:none;}
-  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device>.sv-acoustic-signature-overlay{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:contain;pointer-events:none!important;animation:none!important;transform:none!important;z-index:1;}
-  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device>span{z-index:2;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device>img{display:block;width:100%;height:100%;min-height:0;object-fit:contain;pointer-events:none;position:relative;z-index:1;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device>.sv-acoustic-floor{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;overflow:visible!important;pointer-events:none!important;animation:none!important;transform:none!important;z-index:0;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device>.sv-acoustic-signature-overlay{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:contain;pointer-events:none!important;animation:none!important;transform:none!important;z-index:2;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device>span{z-index:3;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device>span{position:absolute;bottom:0;left:50%;transform:translateX(-50%);font:500 9px/1.1 system-ui,sans-serif;color:#4d5963;background:#ffffffdf;border-radius:8px;padding:2px 4px;pointer-events:none;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device[aria-pressed=true]{outline:1px solid #216d68!important;outline-offset:1px;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene :is(.sv-acoustic-formats,.sv-acoustic-actions){display:flex;justify-content:center;align-items:center;gap:3px;flex-wrap:wrap;margin:2px 0;}
