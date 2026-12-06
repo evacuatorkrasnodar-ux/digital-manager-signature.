@@ -11592,7 +11592,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   const localX=(a.left-p.left)/sx-matterPanel.clientLeft,localY=(a.top-p.top)/sy-matterPanel.clientTop;
   const compactShowroom=labRoot.host.dataset.svLabLayout==='phone'&&workspaceEnvironment!=='studio';
   const visibleDiameter=2*Math.min(w*.44,h*.43)*.95*.80*(compactShowroom?1.15:1);
-  sayviLight.style.left=(localX+w*.5)+'px';sayviLight.style.top=(localY+h*.45)+'px';sayviLight.style.setProperty('--sayvi-light-d',visibleDiameter+'px');sayviLight.hidden=!matterOrbCanvas.hasAttribute('data-signature-painted');
+  sayviLight.style.left=(localX+w*.5)+'px';sayviLight.style.top=(localY+h*.45)+'px';sayviLight.style.setProperty('--sayvi-light-d',visibleDiameter+'px');sayviLight.style.setProperty('--sayvi-shadow-offset',compactShowroom?'.60':'.51');sayviLight.hidden=!matterOrbCanvas.hasAttribute('data-signature-painted');
   touchLayer.style.setProperty('--touch-center-y',compactShowroom?'45%':'38%');
   touchLayer.style.left=localX+'px';touchLayer.style.top=localY+'px';touchLayer.style.width=w+'px';touchLayer.style.height=h+'px';
   const compact=h<225||w<340,sideRoom=Math.max(0,(w-visibleDiameter)/2),sideWidth=Math.max(44,Math.min(compact?74:88,sideRoom-8)),outer=w/2-sideWidth/2-3;
@@ -11649,7 +11649,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host .sv-sayvi-showroom-light{position:absolute!important;z-index:0!important;width:0;height:0;pointer-events:none!important;margin:0!important;padding:0!important;overflow:visible!important}
  :host .sv-sayvi-showroom-light[hidden]{display:none!important}
  :host .sv-sayvi-showroom-light::before{content:none;display:none}
- :host .sv-sayvi-showroom-light::after{content:'';position:absolute;left:0;top:calc(var(--sayvi-light-d)*.51);width:calc(var(--sayvi-light-d)*.65);height:calc(var(--sayvi-light-d)*.12);transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse at center,rgba(0,0,0,.26) 0%,rgba(0,0,0,.12) 32%,rgba(0,0,0,.035) 54%,transparent 73%)}
+ :host .sv-sayvi-showroom-light::after{content:'';position:absolute;left:0;top:calc(var(--sayvi-light-d)*var(--sayvi-shadow-offset,.51));width:calc(var(--sayvi-light-d)*.65);height:calc(var(--sayvi-light-d)*.12);transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse at center,rgba(0,0,0,.26) 0%,rgba(0,0,0,.12) 32%,rgba(0,0,0,.035) 54%,transparent 73%)}
  :host .sv-sayvi-touch{position:absolute!important;z-index:6;pointer-events:none!important;margin:0!important;padding:0!important;overflow:visible!important}
  :host .sv-sayvi-touch[hidden]{display:none!important}
  :host .sv-sayvi-touch .sv-touch-center{position:absolute!important;left:50%!important;top:var(--touch-center-y,45%)!important;transform:translate(-50%,-50%)!important;width:var(--touch-diameter,130px)!important;height:var(--touch-diameter,130px)!important;min-width:44px!important;min-height:44px!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;box-shadow:none!important;pointer-events:auto!important;cursor:pointer;touch-action:manipulation}
