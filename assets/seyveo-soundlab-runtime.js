@@ -14241,17 +14241,17 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  const studioFaderFinish=document.createElement('style');studioFaderFinish.textContent=`
  @layer svApprovedGlass {
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track{
-  --sv-studio-rail:min(30%,8px);
+  --sv-studio-rail:min(30%,10px);
   --sv-studio-thumb:min(76%,26px);
   background:none!important;
  }
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=true] .sv-studio31-track{--sv-studio-rail:min(32%,8px);--sv-studio-thumb:min(82.8%,37.8px);}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=true] .sv-studio31-track{--sv-studio-rail:min(32%,10.5px);--sv-studio-thumb:min(82.8%,37.8px);}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track::before{
-  /* V367: planar channel floor with an actual inner lip; no cylindrical cross-light or exterior cast shadow. */
+  /* V368: slightly wider recessed channel, with restrained depth on the green floor. */
   top:0!important;bottom:0!important;height:100%!important;width:var(--sv-studio-rail)!important;
   border-radius:999px!important;z-index:0;pointer-events:none;
-  background:linear-gradient(0deg,#216d68,#216d68),linear-gradient(0deg,#c7cdd1,#c7cdd1)!important;
-  background-size:100% var(--studio31-level,50%),100% 100%!important;
+  background:linear-gradient(90deg,rgba(8,28,26,.17) 0%,rgba(8,28,26,.04) 24%,transparent 55%,rgba(8,28,26,.035) 100%),linear-gradient(0deg,#216d68,#216d68),linear-gradient(0deg,#c7cdd1,#c7cdd1)!important;
+  background-size:100% var(--studio31-level,50%),100% var(--studio31-level,50%),100% 100%!important;
   background-position:center bottom!important;background-repeat:no-repeat!important;
   border:0!important;box-sizing:border-box!important;
   box-shadow:inset 1.4px 1.2px 2px rgba(24,43,48,.42),inset -.5px 0 .7px rgba(24,43,48,.12),.65px .65px 0 rgba(255,255,255,.95)!important;
