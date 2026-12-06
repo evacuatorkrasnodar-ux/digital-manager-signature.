@@ -14975,6 +14975,15 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  }
  }
 
+ /* V436: enlarge the four stand-mounted cinema speakers on desktop only.
+    Keep their lower edges and the fixed showroom floor at the approved positions. */
+ @media (hover:hover) and (pointer:fine) {
+ @layer svApprovedGlass {
+ :host(#svSoundLabFrame#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]:not([data-sv-portrait-console])) .sv-lab-responsive[data-environment=cinema]>.sv-lab-column-assistant>.sv-lab-scene:not([hidden])>.sv-lab-scene-picture[data-fixed-cinema=true]>.sv-acoustic-device[data-device-type=satellite]:is([data-channel=SL],[data-channel=SR]){width:16%!important;height:34%!important;top:61%!important;}
+ :host(#svSoundLabFrame#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]:not([data-sv-portrait-console])) .sv-lab-responsive[data-environment=cinema]>.sv-lab-column-assistant>.sv-lab-scene:not([hidden])>.sv-lab-scene-picture[data-fixed-cinema=true]>.sv-acoustic-device[data-device-type=satellite]:is([data-channel=RL],[data-channel=RR]){width:16%!important;height:33%!important;top:82%!important;}
+ }
+ }
+
  /* V435: fill the existing Hi-Fi desktop picture without changing its height
     or moving the format capsule and spatial controls. Both stereo formats. */
  @media (hover:hover) and (pointer:fine) {
