@@ -10908,7 +10908,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  .heading>.ng-header-info:active{transform:scale(.94);opacity:.85}
  :host(.sv-showroom-single-help) .heading>.ng-header-info{display:grid!important;flex:0 0 44px!important;margin-left:auto!important;color:#216d68!important;pointer-events:auto!important;}
  /* Keep the transient model title inside the car area, clear of the Sayvi waveform. */
- :host(.sv-showroom-single-help) .heading{top:var(--ng-name-top,98px);justify-content:flex-start;left:8px;right:8px;overflow:hidden}
+ :host(.sv-showroom-single-help) .heading{top:var(--ng-name-top,98px);justify-content:flex-start;left:8px;right:var(--ng-info-right,0px);overflow:hidden}
  :host(.sv-showroom-single-help) .heading>.name{flex:0 1 auto;margin:0 auto 0 0;padding:0 8px;text-align:left;max-width:calc(100% - 50px);font-size:clamp(12px,2.1cqi,16px);font-weight:500;letter-spacing:0;color:#34434d;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;transform:translateX(-22px);transition:opacity .55s ease,transform .55s cubic-bezier(.2,.8,.2,1),visibility 0s linear .55s}
  :host(.sv-showroom-single-help) .heading>.name.ng-name-visible{transform:translateX(0);transition:opacity .5s ease,transform .5s cubic-bezier(.2,.8,.2,1),visibility 0s}
  @media(prefers-reduced-motion:reduce){:host(.sv-showroom-single-help) .heading>.name,:host(.sv-showroom-single-help) .heading>.name.ng-name-visible{transform:none;transition:none}}
@@ -14240,6 +14240,19 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  }
  // Align only section information buttons, using actual rendered icon centers.
  // Keep the accepted top-header position as the reference for each column.
+ function alignVisibleGarageInformer(){
+  if(!isOpen()||newGarage.hidden)return;
+  const heading=ngHelp.parentElement,ref=spatialPanel.querySelector('.sv-lab-help-heading > .sv-lab-help-trigger');
+  const glyph=ngHelp.querySelector('svg')||ngHelp,target=ref?.querySelector('svg')||ref;
+  if(!heading||!target||!ngHelp.getClientRects().length||!ref.getClientRects().length||getComputedStyle(ref).visibility!=='visible')return;
+  const a=glyph.getBoundingClientRect(),b=target.getBoundingClientRect(),box=ngHelp.getBoundingClientRect();
+  const scale=ngHelp.offsetWidth?box.width/ngHelp.offsetWidth:labAlignmentScale();
+  const right=parseFloat(getComputedStyle(heading).right);
+  if(!a.width||!b.width||!(scale>0)||!Number.isFinite(right))return;
+  const shift=(b.left+b.width/2-a.left-a.width/2)/scale;
+  const next=Math.round((right-shift)*10)/10;
+  if(Number.isFinite(next)&&Math.abs(shift)>.25&&Math.abs(next)<=40)heading.style.setProperty('--ng-info-right',next+'px');
+ }
  function alignColumnInformers(){
   const host=labRoot.host;
   if(!host.hasAttribute('data-sv-full-console')||host.dataset.svLabLayout!=='wide'||host.dataset.svLabSetting!=='eq'){headerBack.style.removeProperty('translate');delete headerBack.dataset.svBackOffset;}
@@ -14261,10 +14274,11 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
      if(Number.isFinite(next)&&Math.abs(shift)>.5&&Math.abs(next)<=40)garageHeading.style.setProperty('--sv-phone-garage-info-right',next+'px');
     }
    }
+   alignVisibleGarageInformer();
    return;
   }
   garageHeading.style.removeProperty('--sv-phone-garage-info-right');
-  if(!isOpen()||!host.hasAttribute('data-sv-full-console')||host.dataset.svLabLayout!=='wide')return;
+  if(!isOpen()||!host.hasAttribute('data-sv-full-console')||host.dataset.svLabLayout!=='wide'){alignVisibleGarageInformer();return;}
   const axes=[];
   for(const column of labMain.querySelectorAll('.sv-lab-column')){
    const visible=buttons.filter(button=>button.closest('.sv-lab-column')===column&&button.getClientRects().length&&getComputedStyle(button).visibility==='visible'&&center(button)!==null);
@@ -14281,6 +14295,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
    button.style.setProperty('translate',shift+'px 0px','important');
    button.dataset.svInfoAxis='1';
   }
+  alignVisibleGarageInformer();
   alignSayviTopInformer();
   alignSpatialModeRow();
  }
@@ -14343,6 +14358,8 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   const analysisViewportObserver=new ResizeObserver(scheduleAnalysisHeaderAlignment);
   analysisViewportObserver.observe(labRoot.host);
   analysisViewportObserver.observe(eqHead);
+  analysisViewportObserver.observe(newGarage);
+  analysisViewportObserver.observe(spatialPanel);
   for(const column of labMain.querySelectorAll('.sv-lab-column'))analysisViewportObserver.observe(column);
  }
  const analysisLayoutObserver=new MutationObserver(scheduleAnalysisHeaderAlignment);
