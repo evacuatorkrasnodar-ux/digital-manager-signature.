@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "product": "SEYVEO",
+  "channels": [
+    "beta",
+    "stable"
+  ],
+  "platforms": [
+    {
+      "platform": "windows",
+      "status": "planned",
+      "version": null,
+      "url": null
+    },
+    {
+      "platform": "ios",
+      "status": "planned",
+      "version": null,
+      "url": null
+    },
+    {
+      "platform": "android",
+      "status": "planned",
+      "version": null,
+      "url": null
+    },
+    {
+      "platform": "web",
+      "status": "planned",
+      "version": null,
+      "url": null
+    },
+    {
+      "platform": "macos",
+      "status": "planned",
+      "version": null,
+      "url": null
+    }
+  ]
+}
