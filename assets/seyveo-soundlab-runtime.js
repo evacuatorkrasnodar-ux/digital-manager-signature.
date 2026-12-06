@@ -8723,19 +8723,12 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   if(studio31Enabled||mode!=='parametric'||locked()||pointer)return;const p=point(e),hit=peqHit(p,20);if(hit<0||paramBands[hit].type!=='peaking')return;
   e.preventDefault();selected=hit;const scale=e.deltaMode===1?16:e.deltaMode===2?120:1;edit('q',paramBands[hit].q*Math.exp(-clamp(e.deltaY*scale,-200,200)*.002));saveStudioProfile()
  },{passive:false});
- // V128: a single light glass instrument, not the entire analysis section.
- const spectrumSurfaceSaved=new Map(),spectrumFactsAnchor=document.createComment('spectrum facts position');
- facts.before(spectrumFactsAnchor);
- function syncSpectrumSurface(m){
-  if(m!=='parametric'){
-   if(facts.parentElement===graphShell)spectrumFactsAnchor.after(facts);
-   for(const [node,props] of spectrumSurfaceSaved)for(const [key,value,priority] of props){if(value)node.style.setProperty(key,value,priority);else node.style.removeProperty(key)}
-   spectrumSurfaceSaved.clear();return;
-  }
+ // V444: the same light instrument surrounds all six analysis modes.
+ // Keep the graph and meter facts in one shell across mode switches.
+ function syncSpectrumSurface(){
   const applySurface=(node,props)=>{
    if(!node)return;
-   if(!spectrumSurfaceSaved.has(node))spectrumSurfaceSaved.set(node,Object.keys(props).map(key=>[key,node.style.getPropertyValue(key),node.style.getPropertyPriority(key)]));
-   for(const [key,value] of Object.entries(props))node.style.setProperty(key,value,'important');
+   for(const [key,value] of Object.entries(props))if(node.style.getPropertyValue(key)!==value||node.style.getPropertyPriority(key)!=='important')node.style.setProperty(key,value,'important');
   };
   if(facts.parentElement!==graphShell)graphShell.append(facts);
   applySurface(panel,{'background':'transparent','outline':'none','box-shadow':'none','border-color':'transparent'});
@@ -8748,7 +8741,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
    applySurface(row.querySelector('i'),{'background-image':'linear-gradient(180deg,rgba(231,239,237,.24),transparent 40%,rgba(8,28,26,.12)),linear-gradient(90deg,#103a37 0%,#195a56 38%,#216d68 72%,#387e77 89.99%,#d9a441 90%,#d9a441 94.99%,#df963f 95%,#df963f 98.32%,#ce4c45 98.33%,#ce4c45 100%)'});
   }
  }
- function setMode(m,b){syncSpectrumSurface(m);if(pointer)finishPeqDrag(pointer.id);if(mode!==m){peqPeakState=null;signatureSpectrumState=null;signatureWaveRange=1;signatureWaveQuietSince=0;signatureStereoRange=1;signatureStereoQuietSince=0}mode=m;panel.dataset.svMeterMode=m;waterRows=[];tabs.querySelectorAll('[data-mode]').forEach(n=>n.setAttribute('aria-pressed',String(n===b)));$('modeNote').textContent=modeNotes[m];panel.classList.add('sv-peq-active');title.hidden=false;if(headerLabel){const copy=headerLabel.querySelector('.sv-console-title-copy');(copy||headerLabel).textContent='Анализ звука';}toolbar.hidden=false;sync();if(m==='parametric'||m==='analysis')paint(lastData);else paintScope(null)}
+ function setMode(m,b){syncSpectrumSurface();if(pointer)finishPeqDrag(pointer.id);if(mode!==m){peqPeakState=null;signatureSpectrumState=null;signatureWaveRange=1;signatureWaveQuietSince=0;signatureStereoRange=1;signatureStereoQuietSince=0}mode=m;panel.dataset.svMeterMode=m;waterRows=[];tabs.querySelectorAll('[data-mode]').forEach(n=>n.setAttribute('aria-pressed',String(n===b)));$('modeNote').textContent=modeNotes[m];panel.classList.add('sv-peq-active');title.hidden=false;if(headerLabel){const copy=headerLabel.querySelector('.sv-console-title-copy');(copy||headerLabel).textContent='Анализ звука';}toolbar.hidden=false;sync();if(m==='parametric'||m==='analysis')paint(lastData);else paintScope(null)}
  const analysisTab=document.createElement('button');analysisTab.type='button';analysisTab.dataset.mode='analysis';analysisTab.textContent='Анализ';modeNotes.analysis='Анализ цифрового выхода: пиковый уровень, RMS, корреляция стереоканалов и пик-фактор (максимальный пик относительно общего RMS).';tabs.prepend(tab,analysisTab);const glyphs={analysis:'<path d="M2 12h4l3-7 4 14 4-7h5"/>',parametric:'<path d="M5 3v18m7-18v18m7-18v18M2 8h6m1 8h6m1-10h6"/>',spectrum:'<path d="M3 19v-5m4 5V8m5 11V3m5 16v-8m4 8v-4"/>',wave:'<path d="M2 12h3c3 0 3-8 7-8s4 16 7 16 3-8 3-8"/>',waterfall:'<path d="m3 8 9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5"/>',stereo:'<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>'};tabs.querySelectorAll('[data-mode]').forEach(b=>{b.insertAdjacentHTML('afterbegin','<svg class="sv-peq-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+glyphs[b.dataset.mode]+'</svg>');b.onclick=()=>setMode(b.dataset.mode,b)});
  const style=document.createElement('style');style.textContent=`
  :host .sv-peq-toolbar[hidden],:host .sv-peq-editor[hidden]{display:none!important}
@@ -12619,10 +12612,10 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
 
  /* V128: transparent analysis header; glass applied only to the actual instrument. */
  @layer svFlatSurfaces {
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode=parametric] :is(.sv-peq-graph-shell,canvas#scope,.facts,.facts>div.sv-peq-fact){
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode] :is(.sv-peq-graph-shell,canvas#scope,.facts,.facts>div.sv-peq-fact){
   background:transparent!important;background-image:none!important;box-shadow:none!important;border-color:transparent!important;
  }
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode=parametric] .facts>.sv-peq-fact>.sv-meter-short-label{
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode] .facts>.sv-peq-fact>.sv-meter-short-label{
   color:#51555a!important;text-shadow:none!important;
  }
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode=parametric]>.sv-peq-nav-strip .tabs>button[aria-pressed=true]:not(:disabled){
@@ -12631,7 +12624,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode=parametric]>.sv-peq-nav-strip .tabs>button[aria-pressed=true]:not(:disabled)::after{
   background:#999!important;box-shadow:none!important;
  }
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode=parametric] .facts>.sv-peq-fact>strong{
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active[data-sv-meter-mode] .facts>.sv-peq-fact>strong{
   font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace!important;font-variant-numeric:tabular-nums!important;
  }
  }
@@ -14198,16 +14191,16 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
 
  @layer svApprovedGlass {
  /* Expand the actual nested graph downward; keep the aligned heading and glass material intact. */
- :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-signature-analysis.sv-peq-active.sv-peq-active[data-sv-meter-mode=parametric] .sv-peq-graph-shell>#scope{height:calc(clamp(170px,26cqw,285px) + clamp(12px,calc((var(--sv-lab-work-height,680px) - 620px)*.16),48px))!important;min-height:0!important;max-height:none!important;flex:0 0 auto!important;transition:none!important;}
- :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-signature-analysis.sv-peq-active.sv-peq-active[data-sv-meter-mode=parametric] .sv-peq-graph-shell{flex-shrink:0!important;}
- :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-signature-analysis.sv-peq-active.sv-peq-active[data-sv-meter-mode=parametric] .sv-peq-graph-shell>.facts{padding-top:4px!important;padding-bottom:5px!important;row-gap:4px!important;}
- :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-signature-analysis.sv-peq-active.sv-peq-active[data-sv-meter-mode=parametric] .sv-peq-graph-shell>.facts>div.sv-peq-fact{row-gap:4px!important;min-height:44px!important;padding-block:5px!important;}
- :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-signature-analysis.sv-peq-active.sv-peq-active[data-sv-meter-mode=parametric] .sv-peq-graph-shell>.facts>.sv-peq-stereo-meter{gap:6px!important;padding-block:5px 7px!important;}
- :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-signature-analysis.sv-peq-active.sv-peq-active[data-sv-meter-mode=parametric] .sv-peq-graph-shell>.facts>.sv-peq-stereo-meter>div>span{height:11px!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-signature-analysis.sv-peq-active.sv-peq-active[data-sv-meter-mode] .sv-peq-graph-shell>#scope{height:calc(clamp(170px,26cqw,285px) + clamp(12px,calc((var(--sv-lab-work-height,680px) - 620px)*.16),48px))!important;min-height:0!important;max-height:none!important;flex:0 0 auto!important;transition:none!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-signature-analysis.sv-peq-active.sv-peq-active[data-sv-meter-mode] .sv-peq-graph-shell{flex-shrink:0!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-signature-analysis.sv-peq-active.sv-peq-active[data-sv-meter-mode] .sv-peq-graph-shell>.facts{padding-top:4px!important;padding-bottom:5px!important;row-gap:4px!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-signature-analysis.sv-peq-active.sv-peq-active[data-sv-meter-mode] .sv-peq-graph-shell>.facts>div.sv-peq-fact{row-gap:4px!important;min-height:44px!important;padding-block:5px!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-signature-analysis.sv-peq-active.sv-peq-active[data-sv-meter-mode] .sv-peq-graph-shell>.facts>.sv-peq-stereo-meter{gap:6px!important;padding-block:5px 7px!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-signature-analysis.sv-peq-active.sv-peq-active[data-sv-meter-mode] .sv-peq-graph-shell>.facts>.sv-peq-stereo-meter>div>span{height:11px!important;}
  @media(max-height:760px){
- :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-signature-analysis.sv-peq-active.sv-peq-active[data-sv-meter-mode=parametric] .sv-peq-graph-shell>.facts{padding-block:2px!important;row-gap:2px!important;}
- :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-signature-analysis.sv-peq-active.sv-peq-active[data-sv-meter-mode=parametric] .sv-peq-graph-shell>.facts>div.sv-peq-fact{min-height:39px!important;padding-block:4px!important;row-gap:2px!important;}
- :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-signature-analysis.sv-peq-active.sv-peq-active[data-sv-meter-mode=parametric] .sv-peq-graph-shell>.facts>.sv-peq-stereo-meter{gap:4px!important;padding-block:4px!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-signature-analysis.sv-peq-active.sv-peq-active[data-sv-meter-mode] .sv-peq-graph-shell>.facts{padding-block:2px!important;row-gap:2px!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-signature-analysis.sv-peq-active.sv-peq-active[data-sv-meter-mode] .sv-peq-graph-shell>.facts>div.sv-peq-fact{min-height:39px!important;padding-block:4px!important;row-gap:2px!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-signature-analysis.sv-peq-active.sv-peq-active[data-sv-meter-mode] .sv-peq-graph-shell>.facts>.sv-peq-stereo-meter{gap:4px!important;padding-block:4px!important;}
  }
  }
 
@@ -14264,7 +14257,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  @media(max-height:900px){
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column:not([hidden]){gap:clamp(4px,.65vh,8px)!important;}
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq{--sv-eq-bank-height:clamp(138px,calc(var(--sv-lab-work-height,680px)*.28),260px);--sv-eq-band-row:clamp(22px,2.9vh,28px);gap:3px!important;}
- :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-signature-analysis.sv-peq-active.sv-peq-active[data-sv-meter-mode=parametric] .sv-peq-graph-shell>#scope{height:clamp(105px,calc(var(--sv-lab-work-height,680px)*.24),205px)!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-signature-analysis.sv-peq-active.sv-peq-active[data-sv-meter-mode] .sv-peq-graph-shell>#scope{height:clamp(105px,calc(var(--sv-lab-work-height,680px)*.24),205px)!important;}
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-source-passport-grid{grid-auto-rows:minmax(38px,auto)!important;gap:3px!important;}
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-source-passport-cell{min-height:38px!important;padding-block:2px!important;}
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-studio-processing .sv-processing-grid{gap:5px!important;}
