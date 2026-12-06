@@ -13252,9 +13252,9 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column-control>#svLabSettings-profiles>.sv-profile-header>.section-title>.sv-console-title-icon{width:24px!important;height:24px!important;flex-basis:24px!important;}
  :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column-control>#svLabSettings-profiles>.sv-profile-header>.section-title>.sv-console-title-icon>svg{width:18px!important;height:18px!important;}
 
- :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column-control>#svLabSettings-spatial>.sv-lab-module-toggle{display:none!important;}
- :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column-control>#svLabSettings-spatial>.sv-lab-module-body{display:block!important;min-height:0!important;padding:0!important;}
- :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column-control>#svLabSettings-spatial>.sv-lab-module-body>.sv-lab-help-heading{display:flex!important;min-height:44px!important;margin:0!important;align-items:center!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column>#svLabSettings-spatial>.sv-lab-module-toggle{display:none!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column>#svLabSettings-spatial>.sv-lab-module-body{display:block!important;min-height:0!important;padding:0!important;}
+ :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column>#svLabSettings-spatial>.sv-lab-module-body>.sv-lab-help-heading{display:flex!important;min-height:44px!important;margin:0!important;align-items:center!important;}
  :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column-control>#svLabSettings-profiles>.sv-profile-header>.section-title{font-size:17px!important;font-weight:600!important;letter-spacing:-.02em!important;line-height:1.2!important;}
  }
 
@@ -13729,8 +13729,10 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   ':host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-selector>button{height:44px!important;min-height:44px!important;max-height:44px!important;box-sizing:border-box!important;padding:0 4px!important;min-width:0!important;font-size:13px!important;line-height:1.15!important;letter-spacing:0!important;white-space:nowrap!important;}'+
   ':host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-spatial .sv-spatial-segments>button[data-spatial][aria-pressed=true]:not(:disabled),'+
   ':host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-selector>button[aria-pressed=true]:not(:disabled){font-weight:600!important;box-shadow:inset 0 1px 2px rgba(25,90,86,.09)!important;}'+
-  ':host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-spatial .sv-spatial-visual{margin-bottom:2px!important;}'+
-  ':host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-spatial .row.between:has(>label[for=spatialWidth]){margin-top:4px!important;}'+
+  ':host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-spatial .sv-spatial-visual{height:clamp(78px,23vw,100px)!important;margin:0 auto 2px!important;}'+
+  ':host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-spatial :is(.row.between:has(>label[for=spatialWidth]),#spatialWidth){box-sizing:border-box!important;width:80%!important;max-width:340px!important;margin-inline:auto!important;}'+
+   ':host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-spatial .row.between:has(>label[for=spatialWidth]){margin-top:2px!important;font-size:13px!important;line-height:1.2!important;}'+
+   ':host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-spatial #spatialWidth{display:block!important;margin-block:0!important;min-height:32px!important;}'+
   ':host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column #svLabSettings-profiles .sv-profile-presets{column-gap:4px!important;row-gap:2px!important;margin-bottom:0!important;}'+
   ':host([data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment]>.sv-lab-page-signature{margin-top:6px!important;padding-block:2px 6px!important;}'+
   '}';
