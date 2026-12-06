@@ -3838,6 +3838,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  scenePicture.before(sceneFormats);scenePicture.after(sceneActions,sceneEditor,sceneTest,sceneStatus);
  let sceneSelected=null,sceneWavePaths=[],scenePaintAt=-Infinity,sceneTestContext=null,sceneTestEpoch=0;
  function stopSceneTest(){sceneTestEpoch++;const ctx=sceneTestContext;sceneTestContext=null;if(ctx)ctx.close().catch(()=>{});}
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopSceneTest()});
  const sceneButton=(label,action)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=action;return b};
  const sceneFormatName=p=>Object.keys(scenePresets).find(k=>scenePresets[k].length===p.channels.length&&scenePresets[k].every(x=>p.channels.includes(x)))||'Своя';
  function scenePref(p,k){const v=p.settings[k]||{};return {type:sceneTypes.includes(v.type)?v.type:sceneSpecs[k][1],gain:Number.isFinite(v.gain)?clamp(v.gain,-12,12):0,distance:Number.isFinite(v.distance)?clamp(v.distance,.5,10):2.5,polarity:v.polarity==='inverse'?'inverse':'normal'};}
@@ -3853,7 +3854,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   const note=document.createElement('small');note.textContent='Сохраняется в проекте, пока не применяется к отдельному выходу DSP.';sceneEditor.append(note);
   for(const b of scenePicture.querySelectorAll('[data-channel]'))b.setAttribute('aria-pressed',String(b.dataset.channel===k));
  }
- const sceneAsset=type=>'assets/seyveo-acoustic-v382/'+type+(type==='ps5'?'.svg':'.webp');
+ const sceneAsset=type=>'assets/seyveo-acoustic-v382/'+type+'.webp';
  function renderAcousticScene(id){
   const p=sceneProjects[id];if(!p)return;const hp=id==='headphones',gaming=p.gaming,cinema=id==='cinema';scenePicture.replaceChildren();sceneFormats.replaceChildren();sceneActions.replaceChildren();sceneTest.replaceChildren();sceneTest.hidden=true;sceneEditor.hidden=true;sceneSelected=null;sceneWavePaths=[];scenePaintAt=-Infinity;
   sceneName.textContent=gaming?(hp?'Gaming · 3D Audio':'Cinema · Gaming'):sceneMeta[id][0];
