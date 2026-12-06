@@ -419,133 +419,6 @@ function drawEQ(){
 function maxAbs(a){let p=0;for(let i=0;i<a.length;i++)p=Math.max(p,Math.abs(a[i]));return p}
 let freqData,waveData,lData,rData;function read(){if(!analyser)return null;if(!freqData){freqData=new Float32Array(analyser.frequencyBinCount);waveData=new Float32Array(analyser.fftSize);lData=new Float32Array(left.fftSize);rData=new Float32Array(right.fftSize)}analyser.getFloatFrequencyData(freqData);analyser.getFloatTimeDomainData(waveData);left.getFloatTimeDomainData(lData);right.getFloatTimeDomainData(rData);return{f:freqData,w:waveData,l:lData,r:rData,lp:maxAbs(lData),rp:maxAbs(rData)}}
 function spectral(f,hz){if(!f||!ac)return -100;const k=clamp(Math.round(hz*analyser.fftSize/ac.sampleRate),0,f.length-1);return Number.isFinite(f[k])?f[k]:-100}
-// Signature stereo meter · final optical finish; static face, cap and needle-tip lights cached by size.
-function studioReleaseMeter(m){if(!m)return;for(const c of [m.face,m.cap,m.tip,m.hotTip])if(c){c.width=1;c.height=1}}
-function studioReleaseMeterCache(){for(const m of Object.values(paintMeter.optics||{}))studioReleaseMeter(m);paintMeter.optics=null}
-function paintMeter(id,value){
- const c=$(id),bounds=c.getBoundingClientRect(),w=bounds.width,h=bounds.height;if(w<8||h<8)return;
- const pixelRatio=Math.min(2,Math.max(1.5,window.devicePixelRatio||1)),pw=Math.round(w*pixelRatio),ph=Math.round(h*pixelRatio);if(c.width!==pw||c.height!==ph){c.width=pw;c.height=ph}const x=c.getContext('2d');x.setTransform(pw/w,0,0,ph/h,0,0);
- const d=x.getTransform().a,cx=w/2,cy=h*.85,r=Math.min(w*.46,h*.78),a0=Math.PI*1.075,a1=Math.PI*1.925;
- const pivotY=cy-r*.032;
- const cache=paintMeter.optics||(paintMeter.optics=Object.create(null));
- const key=pw+'|'+ph;let m=cache[id];
- if(!m||m.key!==key){
-  if(m)studioReleaseMeter(m);
-  const face=document.createElement('canvas'),cap=document.createElement('canvas');
-  face.width=cap.width=pw;face.height=cap.height=ph;
-  const g=face.getContext('2d');g.setTransform(pw/w,0,0,ph/h,0,0);
-  const dome=(ctx,R)=>{const k=R*.052;ctx.beginPath();ctx.moveTo(cx-R+k,cy);ctx.quadraticCurveTo(cx-R,cy,cx-R,cy-k);ctx.arc(cx,cy-k,R,Math.PI,2*Math.PI);ctx.quadraticCurveTo(cx+R,cy,cx+R-k,cy);ctx.closePath()};
-  const glow=g.createRadialGradient(cx,cy,0,cx,cy,r*1.13);
-  glow.addColorStop(0,'rgba(33,109,104,.53)');glow.addColorStop(.7,'rgba(33,109,104,.13)');glow.addColorStop(1,'rgba(33,109,104,0)');
-  g.save();g.translate(cx,cy);g.scale(1,.15);g.translate(-cx,-cy);g.fillStyle=glow;g.fillRect(cx-r*1.13,cy-r*1.13,r*2.26,r*2.26);g.restore();
-  dome(g,r);const glass=g.createRadialGradient(cx,cy-r*.58,r*.07,cx,cy,r*1.08);
-  glass.addColorStop(0,'#195a56');glass.addColorStop(.28,'#133a37');glass.addColorStop(.57,'#091414');glass.addColorStop(.83,'#091414');glass.addColorStop(1,'#091414');g.fillStyle=glass;g.fill();
-  g.save();dome(g,r*.97);g.clip();
-  const innerLight=g.createRadialGradient(cx-r*.24,cy-r*.87,r*.05,cx-r*.24,cy-r*.87,r*.8);innerLight.addColorStop(0,'rgba(137,174,169,.30)');innerLight.addColorStop(.3,'rgba(33,109,104,.13)');innerLight.addColorStop(1,'rgba(9,20,20,0)');g.fillStyle=innerLight;g.fillRect(cx-r,cy-r,r*2,r);
-  g.restore();dome(g,r);
-  const metal=g.createLinearGradient(cx-r,cy-r*.58,cx+r,cy+r*.12);
-  for(const [p,color] of [[0,'#0b2435'],[.10,'#486f88'],[.19,'#b8d2e3'],[.28,'#ffffff'],[.38,'#b1c9da'],[.48,'#718b9f'],[.58,'#f1f8ff'],[.68,'#9caec2'],[.82,'#526078'],[.92,'#37465e'],[.98,'#a3b6cd'],[1,'#34425a']])metal.addColorStop(p,color);
-  g.strokeStyle='#091414';g.lineWidth=Math.max(.85,r*.033);g.lineJoin='round';g.stroke();
-  dome(g,r*.997);g.strokeStyle='#195a56';g.lineWidth=Math.max(.55,r*.013);g.stroke();
-  dome(g,r*.975);g.strokeStyle=metal;g.lineWidth=Math.max(.8,r*.030);g.stroke();
-  dome(g,r*.938);g.strokeStyle='rgba(9,20,20,.96)';g.lineWidth=Math.max(.9,r*.048);g.stroke();
-  const arcY=cy-r*.052;
-  // A thin polished lip with directional specular light, not a uniform white frame.
-  for(let k=0;k<100;k++){
-   const u=(k+.5)/100,a=Math.PI*(1+k/100),b=Math.PI*(1+(k+1.15)/100);
-   const shine=.06+.86*Math.exp(-Math.pow((u-.27)/.10,2))+.60*Math.exp(-Math.pow((u-.50)/.045,2))+.38*Math.exp(-Math.pow((u-.93)/.045,2));
-   g.beginPath();g.arc(cx,arcY,r*.984,a,b);g.strokeStyle='rgba(211,238,255,'+Math.min(.94,shine).toFixed(3)+')';g.lineWidth=Math.max(.55,r*.016);g.lineCap='butt';g.stroke();
-   g.beginPath();g.arc(cx,arcY,r*.957,a,b);g.strokeStyle='rgba(83,155,194,'+(.07+.14*shine).toFixed(3)+')';g.lineWidth=Math.max(.5,r*.012);g.stroke();
-  }
-  g.beginPath();g.arc(cx,arcY,r*.936,Math.PI,2*Math.PI);g.strokeStyle='rgba(0,6,14,.78)';g.lineWidth=Math.max(.65,r*.022);g.stroke();
-  g.beginPath();g.arc(cx,cy,r*.925,Math.PI*1.12,Math.PI*1.88);
-  const bevel=g.createLinearGradient(cx-r,cy-r,cx+r,cy);bevel.addColorStop(0,'rgba(231,239,237,.08)');bevel.addColorStop(.35,'rgba(231,239,237,.63)');bevel.addColorStop(.6,'rgba(33,109,104,.11)');bevel.addColorStop(1,'rgba(33,109,104,.04)');
-  g.strokeStyle=bevel;g.lineWidth=Math.max(1.2,r*.042);g.stroke();
-  g.save();dome(g,r*.91);g.clip();
-  const glassEdge=g.createRadialGradient(cx,arcY,r*.69,cx,arcY,r*.92);glassEdge.addColorStop(0,'rgba(33,109,104,0)');glassEdge.addColorStop(.52,'rgba(25,90,86,.04)');glassEdge.addColorStop(.85,'rgba(137,174,169,.18)');glassEdge.addColorStop(1,'rgba(231,239,237,.28)');
-  g.beginPath();g.arc(cx,cy-r*.052,r*.91,Math.PI,2*Math.PI);g.lineWidth=r*.10;g.strokeStyle=glassEdge;g.stroke();
-  const topGlass=g.createRadialGradient(cx-r*.24,cy-r*.84,0,cx-r*.24,cy-r*.84,r*.47);topGlass.addColorStop(0,'rgba(231,239,237,.34)');topGlass.addColorStop(.40,'rgba(33,109,104,.13)');topGlass.addColorStop(1,'rgba(33,109,104,0)');g.fillStyle=topGlass;g.fillRect(cx-r,cy-r,r*2,r);g.restore();
-  dome(g,r*.932);g.strokeStyle='rgba(9,20,20,.30)';g.lineWidth=Math.max(.45,r*.010);g.stroke();
-  dome(g,r*.90);const glassLip=g.createLinearGradient(cx-r,cy-r*.4,cx+r,cy);glassLip.addColorStop(0,'rgba(137,174,169,.62)');glassLip.addColorStop(.24,'rgba(137,174,169,.25)');glassLip.addColorStop(.50,'rgba(137,174,169,.12)');glassLip.addColorStop(.82,'rgba(25,90,86,.19)');glassLip.addColorStop(1,'rgba(209,112,192,.48)');g.strokeStyle=glassLip;g.lineWidth=Math.max(.5,r*.013);g.stroke();
-  // A curved reflection across the bevel, with a bright shoulder and a dark optical cavity.
-  g.save();dome(g,r*.907);g.clip();
-  const shoulder=g.createLinearGradient(cx-r*.85,cy-r*.65,cx+r*.78,cy-r*.45);
-  for(const [v,c] of [[0,'rgba(33,109,104,.04)'],[.16,'rgba(137,174,169,.26)'],[.34,'rgba(231,239,237,.56)'],[.47,'rgba(137,174,169,.26)'],[.62,'rgba(33,109,104,.05)'],[1,'rgba(33,109,104,0)']])shoulder.addColorStop(v,c);
-  // Soft optical shoulder: feather the inner edge instead of drawing a second solid chrome arc.
-  for(let j=0;j<12;j++){const f=j/11;g.beginPath();g.arc(cx,arcY,r*(.895-.125*f),Math.PI*1.055,Math.PI*1.94);g.strokeStyle=shoulder;g.globalAlpha=Math.pow(1-f,1.8)*.72;g.lineWidth=r*.012;g.lineCap='butt';g.stroke()}g.globalAlpha=1;
-  const curvedLens=g.createRadialGradient(cx-r*.12,cy-r*.16,r*.61,cx-r*.12,cy-r*.16,r*.96);curvedLens.addColorStop(0,'rgba(137,174,169,0)');curvedLens.addColorStop(.46,'rgba(137,174,169,0)');curvedLens.addColorStop(.69,'rgba(137,174,169,.04)');curvedLens.addColorStop(.83,'rgba(231,239,237,.11)');curvedLens.addColorStop(1,'rgba(137,174,169,0)');g.fillStyle=curvedLens;g.fillRect(cx-r,cy-r,r*2,r);
-  const cavity=g.createRadialGradient(cx,cy,r*.15,cx,cy,r*.77);
-  cavity.addColorStop(0,'rgba(0,5,12,.94)');cavity.addColorStop(.58,'rgba(0,7,15,.78)');cavity.addColorStop(.83,'rgba(9,20,20,.25)');cavity.addColorStop(1,'rgba(9,20,20,0)');g.fillStyle=cavity;g.fillRect(cx-r,cy-r,2*r,r);
-  const warm=g.createRadialGradient(cx+r*.77,cy-r*.19,0,cx+r*.77,cy-r*.19,r*.36);
-  warm.addColorStop(0,'rgba(255,68,31,.27)');warm.addColorStop(.38,'rgba(192,45,91,.12)');warm.addColorStop(1,'rgba(192,45,91,0)');g.fillStyle=warm;g.fillRect(cx,cy-r,r,r);
-  g.restore();
-  g.beginPath();g.arc(cx,arcY,r*.902,Math.PI*1.13,Math.PI*1.58);g.strokeStyle='rgba(231,239,237,.38)';g.lineWidth=Math.max(.55,r*.012);g.stroke();
-  g.beginPath();g.arc(cx,cy-r*.052,r*.988,Math.PI*1.43,Math.PI*1.57);g.strokeStyle='rgba(137,174,169,.85)';g.lineWidth=Math.max(.7,r*.020);g.shadowColor='#89aea9';g.shadowBlur=r*.13;g.stroke();g.shadowBlur=0;
-  g.beginPath();g.arc(cx,cy-r*.052,r*.989,Math.PI*1.475,Math.PI*1.525);g.strokeStyle='#f8ffff';g.lineWidth=Math.max(.85,r*.027);g.shadowColor='#89aea9';g.shadowBlur=r*.11;g.stroke();g.shadowBlur=0;
-  g.save();g.translate(cx,cy-r*1.035);g.scale(1,.54);const flare=g.createRadialGradient(0,0,0,0,0,r*.23);flare.addColorStop(0,'rgba(231,239,237,.92)');flare.addColorStop(.16,'rgba(137,174,169,.60)');flare.addColorStop(.48,'rgba(33,109,104,.12)');flare.addColorStop(1,'rgba(33,109,104,0)');g.fillStyle=flare;g.fillRect(-r*.23,-r*.23,r*.46,r*.46);g.restore();
-  const baseline=g.createLinearGradient(cx-r,cy,cx+r,cy);for(const [v,col] of [[0,'rgba(137,174,169,0)'],[.10,'rgba(137,174,169,.32)'],[.32,'rgba(137,174,169,.75)'],[.46,'rgba(231,239,237,.98)'],[.54,'rgba(231,239,237,.98)'],[.68,'rgba(137,174,169,.75)'],[.90,'rgba(165,125,213,.27)'],[1,'rgba(137,174,169,0)']])baseline.addColorStop(v,col);
-  g.beginPath();g.moveTo(cx-r*.94,cy);g.lineTo(cx+r*.94,cy);g.strokeStyle=baseline;g.lineWidth=Math.max(.85,r*.030);g.shadowColor='#89aea9';g.shadowBlur=r*.21;g.stroke();g.shadowBlur=0;g.strokeStyle=baseline;g.lineWidth=Math.max(.6,r*.012);g.stroke();
-  // Inner glass refraction: a soft dark annular band separates the lens from the dial.
-  g.save();dome(g,r*.90);g.clip();const refract=g.createRadialGradient(cx,cy,r*.48,cx,cy,r*.78);refract.addColorStop(0,'rgba(0,5,14,0)');refract.addColorStop(.58,'rgba(0,5,14,.04)');refract.addColorStop(.84,'rgba(25,90,86,.18)');refract.addColorStop(1,'rgba(9,20,20,0)');g.fillStyle=refract;g.fillRect(cx-r,cy-r,2*r,r);g.restore();
-  // The lower polished bevel and localized optical spill are baked into the static face.
-  const sill=g.createLinearGradient(cx-r,cy,cx+r,cy);for(const [v,col] of [[0,'rgba(137,174,169,0)'],[.06,'rgba(231,239,237,.55)'],[.20,'rgba(33,109,104,.22)'],[.47,'rgba(137,174,169,.78)'],[.53,'rgba(137,174,169,.78)'],[.80,'rgba(33,109,104,.22)'],[.94,'rgba(231,239,237,.55)'],[1,'rgba(137,174,169,0)']])sill.addColorStop(v,col);
-  g.beginPath();g.moveTo(cx-r*.965,cy-r*.024);g.quadraticCurveTo(cx-r*.965,cy+r*.022,cx-r*.90,cy+r*.022);g.lineTo(cx+r*.90,cy+r*.022);g.quadraticCurveTo(cx+r*.965,cy+r*.022,cx+r*.965,cy-r*.024);g.lineWidth=Math.max(.7,r*.016);g.strokeStyle=sill;g.stroke();
-  g.save();dome(g,r*.90);g.clip();
-  const dialSpill=(px,py,rx,ry,col)=>{g.save();g.translate(px,py);g.scale(rx,ry);const light=g.createRadialGradient(0,0,0,0,0,1);light.addColorStop(0,col);light.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=light;g.fillRect(-1,-1,2,2);g.restore()};
-  dialSpill(cx-r*.69,cy-r*.38,r*.22,r*.42,'rgba(33,109,104,.23)');dialSpill(cx+r*.76,cy-r*.31,r*.21,r*.35,'rgba(255,66,21,.19)');dialSpill(cx,cy-r*.89,r*.23,r*.11,'rgba(137,174,169,.32)');g.restore();
-  // Reflections are restricted to the transparent space below the instrument.
-  g.save();g.beginPath();g.rect(cx-r*1.08,cy+r*.02,r*2.16,h-cy);g.clip();
-  const reflection=(px,py,rx,ry,stops)=>{g.save();g.translate(px,py);g.scale(rx,ry);const gr=g.createRadialGradient(0,0,0,0,0,1);for(const [v,c] of stops)gr.addColorStop(v,c);g.fillStyle=gr;g.fillRect(-1,-1,2,2);g.restore()};
-  reflection(cx,cy+r*.12,r*.52,r*.045,[[0,'rgba(137,174,169,.38)'],[.30,'rgba(33,109,104,.14)'],[1,'rgba(33,109,104,0)']]);
-  reflection(cx,cy+r*.15,r*.25,r*.12,[[0,'rgba(33,109,104,.66)'],[.32,'rgba(33,109,104,.30)'],[1,'rgba(33,109,104,0)']]);
-  reflection(cx,cy+r*.155,r*.135,r*.075,[[0,'rgba(231,239,237,.98)'],[.18,'rgba(137,174,169,.85)'],[.49,'rgba(33,109,104,.44)'],[1,'rgba(33,109,104,0)']]);
-  for(const sign of [-1,1])reflection(cx+sign*r*.93,cy+r*.10,r*.048,r*.14,[[0,'rgba(231,239,237,.44)'],[.35,'rgba(33,109,104,.18)'],[1,'rgba(33,109,104,0)']]);
-  g.restore();
-  for(let i=0;i<=20;i++){
-   const a=a0+(a1-a0)*i/20,outer=r*.775,inner=outer-r*(i===0||i===20?.072:i%2===0?.132:.088);
-   const color=i===20?'#ff383b':i===19?'#ff792b':i>=17?'#ffd636':i<6?'#89aea9':i<13?'#e7efed':'#f3fcff';
-   g.beginPath();g.moveTo(cx+Math.cos(a)*inner,pivotY+Math.sin(a)*inner);g.lineTo(cx+Math.cos(a)*outer,pivotY+Math.sin(a)*outer);
-   g.strokeStyle=color;g.lineWidth=Math.max(.55,r*(i%2===0?.023:.012));g.lineCap='butt';if(i<6||i>=17){g.save();g.strokeStyle=i<6?'#89aea9':i===20?'#ff293f':i===19?'#ff4b18':'#ffb900';g.globalAlpha=.67;g.lineWidth*=1.8;g.shadowColor=g.strokeStyle;g.shadowBlur=r*.23;g.stroke();g.restore();g.stroke()}else g.stroke();
-  }
-  const p=cap.getContext('2d');p.setTransform(pw/w,0,0,ph/h,0,0);p.translate(0,pivotY-cy);const cr=Math.max(2.5,r*.122);
-  // Machined circular silver: angular reflections, a narrow rim and fine radial finish.
-  p.save();p.shadowColor='rgba(60,224,255,.72)';p.shadowBlur=cr*.80;p.beginPath();p.arc(cx,cy,cr,0,Math.PI*2);p.fillStyle='#7798ad';p.fill();p.restore();
-  const rim=p.createLinearGradient(cx-cr,cy-cr,cx+cr,cy+cr);
-  for(const [v,c] of [[0,'#f2ffff'],[.22,'#60d7f0'],[.47,'#274e67'],[.71,'#a7c7d9'],[1,'#f0fcff']])rim.addColorStop(v,c);
-  p.beginPath();p.arc(cx,cy,cr*.96,0,Math.PI*2);p.strokeStyle=rim;p.lineWidth=Math.max(.65,cr*.11);p.stroke();
-  p.save();p.beginPath();p.arc(cx,cy,cr*.89,0,Math.PI*2);p.clip();
-  if(typeof p.createConicGradient==='function'){
-   const brushed=p.createConicGradient(-Math.PI*.65,cx,cy);for(const [v,col] of [[0,'#faffff'],[.07,'#e1eff8'],[.19,'#68899f'],[.27,'#253d53'],[.42,'#809caf'],[.50,'#faffff'],[.57,'#d7e8f4'],[.69,'#63859e'],[.77,'#263f57'],[.92,'#8baabc'],[1,'#faffff']])brushed.addColorStop(v,col);p.fillStyle=brushed;p.fillRect(cx-cr,cy-cr,cr*2,cr*2);
-  }else{
-  const spokes=180;
-  for(let i=0;i<spokes;i++){
-   const a=i/spokes*Math.PI*2,b=(i+1.6)/spokes*Math.PI*2;
-   const light=Math.pow(.5+.5*Math.cos(a*2+1.0),1.25);
-   const sheen=Math.pow(.5+.5*Math.cos(a*2-1.6),7);
-   const grain=(i%3-1)*1.7;
-   const v=Math.min(255,55+light*155+sheen*35+grain);
-   p.beginPath();p.moveTo(cx,cy);p.arc(cx,cy,cr,a,b);p.closePath();
-   p.fillStyle='rgb('+Math.round(v)+','+Math.round(Math.min(255,v+14))+','+Math.round(Math.min(255,v+26))+')';p.fill();
-  }
-  }
-  const polish=p.createRadialGradient(cx,cy,0,cx,cy,cr*.89);
-  polish.addColorStop(0,'rgba(250,255,255,.42)');polish.addColorStop(.22,'rgba(240,253,255,0)');polish.addColorStop(.77,'rgba(9,20,20,0)');polish.addColorStop(1,'rgba(9,20,20,.32)');
-  p.fillStyle=polish;p.fillRect(cx-cr,cy-cr,cr*2,cr*2);p.restore();
-  p.beginPath();p.arc(cx,cy,cr*.96,Math.PI*1.02,Math.PI*1.62);p.strokeStyle='rgba(224,255,255,.88)';p.lineWidth=Math.max(.55,cr*.09);p.stroke();
-  // Small optical sprites replace the per-frame shadow blur; only the needle position changes.
-  const tipRadius=Math.max(3,r*.14),tipSize=tipRadius*2;
-  const buildTip=hot=>{const sprite=document.createElement('canvas'),size=Math.ceil(tipSize*pixelRatio);sprite.width=sprite.height=size;const t=sprite.getContext('2d');t.setTransform(size/tipSize,0,0,size/tipSize,0,0);const halo=t.createRadialGradient(tipRadius,tipRadius,0,tipRadius,tipRadius,tipRadius);for(const [v,col] of (hot?[[0,'rgba(255,230,220,1)'],[.20,'rgba(255,100,80,.95)'],[.48,'rgba(255,55,42,.35)'],[1,'rgba(255,55,42,0)']]:[[0,'rgba(231,239,237,1)'],[.20,'rgba(231,239,237,.98)'],[.42,'rgba(137,174,169,.45)'],[1,'rgba(137,174,169,0)']]))halo.addColorStop(v,col);t.fillStyle=halo;t.fillRect(0,0,tipSize,tipSize);t.beginPath();t.arc(tipRadius,tipRadius,Math.max(.85,r*.022),0,Math.PI*2);t.fillStyle=hot?'#fff0e8':'#e7efed';t.fill();return sprite};
-  m=cache[id]={key,face,cap,tip:buildTip(false),hotTip:buildTip(true),tipRadius,level:-60,t:performance.now()};
- }
- const now=performance.now(),dt=Math.max(0,Math.min(150,now-m.t));m.t=now;
- const raw=value>0&&Number.isFinite(value)?20*Math.log10(value):-60,target=clamp(raw,-60,0);
- m.level+=(target-m.level)*(1-Math.exp(-dt/(target>m.level?28:180)));
- x.clearRect(0,0,w,h);x.drawImage(m.face,0,0,w,h);
- const a=a0+(a1-a0)*clamp((m.level+60)/60,0,1),nx=cx+Math.cos(a)*r*.71,ny=pivotY+Math.sin(a)*r*.71;
- x.save();x.beginPath();x.moveTo(cx,pivotY);x.lineTo(nx,ny);x.strokeStyle='rgba(137,174,169,.55)';x.lineWidth=Math.max(1.8,r*.040);x.lineCap='round';x.stroke();x.strokeStyle='#f6fdff';x.lineWidth=Math.max(1.05,r*.024);x.stroke();
- x.drawImage(raw>=0?m.hotTip:m.tip,nx-m.tipRadius,ny-m.tipRadius,m.tipRadius*2,m.tipRadius*2);x.restore();
- x.drawImage(m.cap,0,0,w,h);
-}
 const svLabReduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 // Signature visual slot reserved for later integration; no renderer in clean build.
 function iMove(i,x,a,b){if(i)x.lineTo(a,b);else x.moveTo(a,b)}
@@ -4389,8 +4262,9 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  const showroomPresence=document.createElement('button');showroomPresence.type='button';showroomPresence.setAttribute('aria-label','Открыть общение с Сэйви');showroomPresence.setAttribute('aria-expanded','false');showroomPresence.className='sv-showroom-presence';showroomPresence.textContent='Сэйви на связи';$('orb').before(showroomPresence);
  // Keep the caption in normal flow (preserves the card height), but anchor its visual
  // position to the actual sphere bottom. Recompute only on layout changes, not audio frames.
- const matterOrbCanvas=$('orb'),matterMeters=matterPanel.querySelector('.meters');
- let matterCaptionFrame=0,matterCaptionShift=null,matterCaptionSpace=null;
+ const matterOrbCanvas=$('orb');
+ matterPanel.querySelector('.meters')?.remove(); // Legacy analogue meters; digital L/R peaks remain in Analysis.
+ let matterCaptionFrame=0,matterCaptionShift=null;
  function syncMatterCaption(){
   const w=matterOrbCanvas.offsetWidth,h=matterOrbCanvas.offsetHeight;
   if(w<2||h<2||!matterSignature.offsetHeight)return;
@@ -4399,17 +4273,12 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   if(matterPanel.parentElement?.classList.contains('sv-unified-showroom'))return;
   const shift=Math.round((target-matterSignature.offsetTop)*10)/10;
   if(shift!==matterCaptionShift){matterCaptionShift=shift;matterSignature.style.setProperty('--sv-matter-caption-offset',shift+'px')}
-  if(matterMeters){
-   // Reserve only missing clearance; preserve the instruments' existing size and location
-   // whenever there is already enough space.
-   const space=Math.max(0,Math.ceil(target+matterSignature.offsetHeight+6-matterMeters.offsetTop));
-   if(space!==matterCaptionSpace){matterCaptionSpace=space;matterMeters.style.setProperty('--sv-matter-caption-meter-space',space+'px')}
-  }
+
  }
  function queueMatterCaption(){if(matterCaptionFrame)return;matterCaptionFrame=requestAnimationFrame(()=>{matterCaptionFrame=0;syncMatterCaption()})}
  if(typeof ResizeObserver==='function'){
   const matterCaptionObserver=new ResizeObserver(queueMatterCaption);
-  for(const node of [matterPanel,matterOrbCanvas,matterSignature,matterMeters])if(node)matterCaptionObserver.observe(node);
+  for(const node of [matterPanel,matterOrbCanvas,matterSignature])if(node)matterCaptionObserver.observe(node);
  }
  window.addEventListener('resize',queueMatterCaption,{passive:true});
  window.visualViewport?.addEventListener('resize',queueMatterCaption,{passive:true});
@@ -6771,7 +6640,7 @@ function paintCar(data){if(garageVisualRebuild)return;const active=!!data;$('car
 function updateVisibleCanvases(t){
  if(t-visibleLast<180)return;visibleLast=t;
  const host=labScrollSurface(),viewport=host.getBoundingClientRect();
- for(const id of ['scope','leftMeter','rightMeter','eqPlot']){
+ for(const id of ['scope','eqPlot']){
   const c=$(id),r=c.getBoundingClientRect(),old=visibleCanvases.get(id),col=c.closest('.sv-lab-column'),clip=col&&col.clientHeight>0&&getComputedStyle(col).overflowY==='auto'?col.getBoundingClientRect():viewport,visible=r.width>2&&r.height>2&&r.bottom>Math.max(0,viewport.top,clip.top)&&r.top<Math.min(innerHeight,viewport.bottom,clip.bottom);
   visibleCanvases.set(id,visible);if(id==='eqPlot'&&visible&&!old)eqDirty=true;
  }
@@ -6788,7 +6657,7 @@ function tick(t){
   const adviceDue=t-lastAdvice>250;
  const eqInterval=svLabReduceMotion.matches?180:Math.max(studioFrameMs,visualBudget);
  updateVisibleCanvases(t);
- const visibility=['scope','leftMeter','rightMeter','eqPlot'].map(id=>Number(!!visibleCanvases.get(id))).join(''),changed=studioPerfPlaying!==playing||studioPerfMode!==mode||studioPerfVisibility!==visibility;
+ const visibility=['scope','eqPlot'].map(id=>Number(!!visibleCanvases.get(id))).join(''),changed=studioPerfPlaying!==playing||studioPerfMode!==mode||studioPerfVisibility!==visibility;
  if(changed){if(studioPerfPlaying===true&&!playing)studioIdleUntil=t+1100;studioPerfPlaying=playing;studioPerfMode=mode;studioPerfVisibility=visibility}
  studioResourceSample(t);
  const drawDue=studioIdlePaintDue(playing,eqDirty,changed,t-visualLast,visualBudget,garagePriority)||(!playing&&t<studioIdleUntil&&t-visualLast>=66);
@@ -6798,7 +6667,7 @@ function tick(t){
  if(t-studioPerfPublish>=1000){studioPerfPublish=t;studioSetAttr(labRoot.host,'data-sv-visual-budget',String(Math.round(visualBudget)));studioSetAttr(labRoot.host,'data-sv-frame-fps',String(Math.round(1000/Math.max(1,studioPerfGap))));if(studioScopeSampleAt>0)studioSetAttr(labRoot.host,'data-sv-scope-fps',String(Math.round(studioScopeFrames*1000/Math.max(1,t-studioScopeSampleAt))));studioScopeFrames=0;studioScopeSampleAt=t;}
  const eqDue=visibleCanvases.get('eqPlot')&&(eqDirty||t-eqLast>1000)&&t-eqLast>=(garagePriority?Math.max(1000/30,eqInterval):eqInterval)-2;
  if(!adviceDue&&!drawDue&&!eqDue&&!scopeDue){studioPerfCost*=.85;visualBudget=studioVisualBudget(visualBudget,studioPerfGap,studioPerfCost);return}
- const anyVisual=drawDue&&(['scope','leftMeter','rightMeter'].some(id=>visibleCanvases.get(id))||(!environmentStage.hidden&&!!environmentStage.getClientRects().length)||(garageVisualRebuild?ngMode==='live'&&ngVisible()&&!liveGarageOverlay.hasAttribute('hidden'):carView==='audio'&&!labCar.hidden&&!liveGarageOverlay.hasAttribute('hidden')));
+ const anyVisual=drawDue&&(visibleCanvases.get('scope')||(!environmentStage.hidden&&!!environmentStage.getClientRects().length)||(garageVisualRebuild?ngMode==='live'&&ngVisible()&&!liveGarageOverlay.hasAttribute('hidden'):carView==='audio'&&!labCar.hidden&&!liveGarageOverlay.hasAttribute('hidden')));
  const data=playing&&(adviceDue||scopeDue||(drawDue&&anyVisual))?read():null;
  if(eqDue){drawEQ();eqDirty=false;eqLast=t}
  if(adviceDue)paintEqSignature(data);
@@ -6807,11 +6676,9 @@ function tick(t){
   visualLast=t;const begin=performance.now();
   animateEnvironmentWaves(data,t);paintLiveSpeakers(data,t);
   
-  if(visibleCanvases.get('leftMeter'))paintMeter('leftMeter',data?.lp||0);
-  if(visibleCanvases.get('rightMeter'))paintMeter('rightMeter',data?.rp||0);
   if(anyVisual){visualCost+=performance.now()-begin;visualFrames++;if(visualFrames>=20){studioPerfCost=Math.max(studioPerfCost,visualCost/visualFrames);visualCost=0;visualFrames=0}}
  }
- if(adviceDue){lastAdvice=t;syncLabSharedVolume();acousticAutoApply();acousticEngineTick(t,data);directorReportSync?.(t,data);studioProSync?.(t,data);meterSync(t);syncAllMotorDials();syncEqLiveControl();syncStudioHistoryButtons();syncEnvironmentDock();updateEnvironmentScene(data);if(Number(volumeRange.value)!==(audio.muted?0:settings.volume))syncPlayerVolume();paintCar(data);updateMobileModules();if(intelligenceActive)syncIntelligence();else studioSetText($('acousticEngineStatus'),engineStateText());const p=data?Math.max(data.lp,data.rp):0;if(p>=.999)clipHold=t+2500;studioSetText($('leftDb'),dbText(db(data?.lp||0)));studioSetText($('rightDb'),dbText(db(data?.rp||0)));if(!visibleCanvases.get('scope'))studioSetText($('peak'),data?dbText(db(p)):'—');studioSetText($('clip'),data?(t<clipHold?'Пик ≥ 0 dBFS':'Нет пика'):'—');$('clip').classList.toggle('clip',t<clipHold);studioSetText($('liveTag'),playing?'АКТИВНО':'ОЖИДАНИЕ');$('sayvi').classList.toggle('sv-lab-important-advice',!!data&&t<clipHold);if(data)studioSetText($('sayvi'),t<clipHold?'Сэйви: сигнал близок к цифровой перегрузке. '+(protect&&!bypass?'Защита контролирует выход. ':'')+'При необходимости уменьшите Preamp или Output.':bypass?'Сэйви: сравнение с исходным сигналом, громкость регулируется отдельно.':'Сэйви: анализ цифрового сигнала активен. Настройки остаются под вашим контролем.');}
+ if(adviceDue){lastAdvice=t;syncLabSharedVolume();acousticAutoApply();acousticEngineTick(t,data);directorReportSync?.(t,data);studioProSync?.(t,data);meterSync(t);syncAllMotorDials();syncEqLiveControl();syncStudioHistoryButtons();syncEnvironmentDock();updateEnvironmentScene(data);if(Number(volumeRange.value)!==(audio.muted?0:settings.volume))syncPlayerVolume();paintCar(data);updateMobileModules();if(intelligenceActive)syncIntelligence();else studioSetText($('acousticEngineStatus'),engineStateText());const p=data?Math.max(data.lp,data.rp):0;if(p>=.999)clipHold=t+2500;if(!visibleCanvases.get('scope'))studioSetText($('peak'),data?dbText(db(p)):'—');studioSetText($('clip'),data?(t<clipHold?'Пик ≥ 0 dBFS':'Нет пика'):'—');$('clip').classList.toggle('clip',t<clipHold);studioSetText($('liveTag'),playing?'АКТИВНО':'ОЖИДАНИЕ');$('sayvi').classList.toggle('sv-lab-important-advice',!!data&&t<clipHold);if(data)studioSetText($('sayvi'),t<clipHold?'Сэйви: сигнал близок к цифровой перегрузке. '+(protect&&!bypass?'Защита контролирует выход. ':'')+'При необходимости уменьшите Preamp или Output.':bypass?'Сэйви: сравнение с исходным сигналом, громкость регулируется отдельно.':'Сэйви: анализ цифрового сигнала активен. Настройки остаются под вашим контролем.');}
  studioPerfCost=studioPerfCost*.85+(performance.now()-tickStart)*.15;visualBudget=studioVisualBudget(visualBudget,studioPerfGap,studioPerfCost);
 }
 
@@ -7067,7 +6934,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  }
  labAdaptiveUi.addEventListener('toggle',paintLabEqBreakdown);
  const labAdaptiveFlash=document.createElement('span');labAdaptiveFlash.className='sv-lab-adaptive-flash';labAdaptiveFlash.setAttribute('aria-hidden','true');labTrackCopy.append(labAdaptiveFlash);
- const labMixFlash=document.createElement('span');labMixFlash.className='sv-lab-mix-flash';labMixFlash.textContent='Mixing';labMixFlash.setAttribute('role','status');labMixFlash.hidden=true;matterPanel.querySelector('.meters').append(labMixFlash);
+ const labMixFlash=document.createElement('span');labMixFlash.className='sv-lab-mix-flash';labMixFlash.textContent='Mixing';labMixFlash.setAttribute('role','status');labMixFlash.hidden=true;matterSignature.append(labMixFlash);
  function labPaintMix(active){if(typeof active!=='boolean')active=['overlap','handoff','settling'].includes(mainMusic()?.diagnostics?.().mixPhase);labMixFlash.hidden=!active}
  document.addEventListener('seyveo:mix-state',e=>labPaintMix(e.detail?.active));labPaintMix();
  const labAdaptiveStyle=document.createElement('style');labAdaptiveStyle.textContent=[
@@ -7080,12 +6947,10 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  '.sv-lab-track-copy.sv-lab-adaptive-show .sv-lab-adaptive-flash{opacity:1;transform:translateY(0)}',
  '.sv-lab-track-copy .sv-lab-header-subtitle{transition:opacity .34s ease}',
  '.sv-lab-track-copy.sv-lab-adaptive-show .sv-lab-header-subtitle{opacity:0}',
- '.sv-lab-matter-first .meters{position:relative}',
- '.sv-lab-matter-first .sv-lab-mix-flash{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);z-index:2;white-space:nowrap;pointer-events:none;color:var(--ink);font:400 11px/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-weight:400!important;letter-spacing:.06em;text-shadow:0 0 12px rgba(146,218,226,.18);animation:svLabMixAppear .3s ease both}',
+  '.sv-lab-matter-first .sv-lab-mix-flash{position:absolute;left:50%;top:100%;transform:translateX(-50%);z-index:2;white-space:nowrap;pointer-events:none;color:var(--ink);font:400 11px/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-weight:400!important;letter-spacing:.06em;text-shadow:0 0 12px rgba(146,218,226,.18);animation:svLabMixAppear .3s ease both}',
  '@keyframes svLabMixAppear{from{opacity:0}to{opacity:1}}',
  ':host .sv-lab-matter-first .sv-lab-matter-signature{transform:translateY(var(--sv-matter-caption-offset,0px))!important;transition:none!important}',
- ':host .sv-lab-matter-first .meters{padding-top:var(--sv-matter-caption-meter-space,0px)!important}',
- '@media(max-width:759px){.sv-lab-matter-first .sv-lab-mix-flash{font-size:9px}}',
+  '@media(max-width:759px){.sv-lab-matter-first .sv-lab-mix-flash{font-size:9px}}',
  '@media(prefers-reduced-motion:reduce){.sv-lab-matter-first .sv-lab-mix-flash{animation:none}}',
  '.sv-lab-mix-flash[hidden]{display:none!important}',
  '@media(prefers-reduced-motion:reduce){.sv-lab-adaptive-flash,.sv-lab-track-copy .sv-lab-header-subtitle{transition:none!important}}'
@@ -14672,7 +14537,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  }
  function activate(){syncLabSharedVolume();if(!studioOpenedOnce){studioProfileReady=true;studioProfileRestoring=true;try{setEnvironmentWorkspace(studioProfileMemory.last,false)}finally{studioProfileRestoring=false}restoreStudioProfile(workspaceEnvironment);studioOpenedOnce=true}try{if(!mainBridge()?.requestStudio?.())return false;createEngine();return true}catch{return false}}
  function open(){studioSessionOpen=true;beginStartupPaint();labClearanceKey='';consoleFitKey='';labAdaptiveUi.open=false;syncLabSharedVolume();labPaintMix();garageArrivalPending=!garageVisualRebuild;garageArrivalReturnLive=false;roomPanel.classList.remove('sv-lab-module-open');roomPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','false');refreshLabLibrary();eqDirty=true;visibleLast=-Infinity;visualLast=0;studioTickDeadline=0;studioPerfLast=0;studioPerfGap=16.7;studioPerfCost=0;studioScopeFrames=0;studioScopeSampleAt=0;studioScopePaint=-Infinity;studioPerfPlaying=null;studioPerfMode='';studioPerfVisibility='';studioEqPaint=null;studioIdleUntil=0;visualBudget=studioFrameMs;studioSetAttr(labRoot.host,'data-sv-visual-budget','17');syncLabHeaderClearance();queueLabClearance();if(!frame&&!document.hidden)frame=requestAnimationFrame(tick);activate();if(!intelligenceActive&&studioProfileMemory.profiles[studioSlot()]?.directorResume===true)startIntelligence();if(workspaceEnvironment==='car'){ngModeSet('3d');ngRefresh()}syncStudioRoute();selectLabPage('pro',false);monitorColumn.scrollTop=0;labScrollSurface().scrollTop=0;showGarageToolbar();queueConsoleFit();scheduleAnalysisHeaderAlignment();finishStartupPaint()}
-function close(event){const wasOpen=studioSessionOpen,resumeDirector=!!intelligenceActive;studioSessionOpen=false;stopSceneTest();startupPaintEpoch++;labRoot.host.removeAttribute('data-sv-initializing');matterOrbCanvas.removeAttribute('data-signature-painted');matterOrbCanvas.width=1;matterOrbCanvas.height=1;sayviLight.hidden=true;closeCategoryProfiles();closeGlassSelect();cancelAnimationFrame(consoleFitFrame);consoleFitFrame=0;consoleFitKey='';cancelAnimationFrame(clearanceFrame);clearanceFrame=0;labRoot.querySelector('.sv-director-summary[aria-expanded=true]:not([disabled])')?.click();resetMonitor();touchSet(false);if(ac)apply();ngDispose();newGarage.hidden=true;labAdaptiveUi.open=false;clearTimeout(studioProfileSaveTimer);clearTimeout(labFlashTimer);labTrackCopy.classList.remove('sv-lab-adaptive-show');garageArrivalPending=false;garageArrivalReturnLive=false;stopGarageArrival(activeCarViewer,false);clearVoiceComparison();cancelTastePreview();closeRoomSheet(false);openGarageAcousticSection('');garageAcousticMenu.hidden=true;syncAcousticButton();acousticDrag=null;if(!garageCatalogLayer.hidden)closeGarageCatalog();flushGaragePose(activeCarViewer);hideGarageHand();resetGarageToolbar();closeLabHelp();closePlayerExtra();closeAssistantSheet();visibleCanvases.clear();eqDirty=true;studioEqPaint=null;waterRows=[];studioReleaseMeterCache();for(const id of ['scope','leftMeter','rightMeter','eqPlot']){const c=$(id);if(c){c.width=1;c.height=1}}cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();if(intelligenceActive||liveAuto)stopLiveAuto(true);stopLiveMic();if(bypass){bypass=false;apply()}controls.forEach(c=>c.sync(true));if(wasOpen)saveStudioProfile(resumeDirector);applyProtectedOutput();syncProtectionStatus();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null}
+function close(event){const wasOpen=studioSessionOpen,resumeDirector=!!intelligenceActive;studioSessionOpen=false;stopSceneTest();startupPaintEpoch++;labRoot.host.removeAttribute('data-sv-initializing');matterOrbCanvas.removeAttribute('data-signature-painted');matterOrbCanvas.width=1;matterOrbCanvas.height=1;sayviLight.hidden=true;closeCategoryProfiles();closeGlassSelect();cancelAnimationFrame(consoleFitFrame);consoleFitFrame=0;consoleFitKey='';cancelAnimationFrame(clearanceFrame);clearanceFrame=0;labRoot.querySelector('.sv-director-summary[aria-expanded=true]:not([disabled])')?.click();resetMonitor();touchSet(false);if(ac)apply();ngDispose();newGarage.hidden=true;labAdaptiveUi.open=false;clearTimeout(studioProfileSaveTimer);clearTimeout(labFlashTimer);labTrackCopy.classList.remove('sv-lab-adaptive-show');garageArrivalPending=false;garageArrivalReturnLive=false;stopGarageArrival(activeCarViewer,false);clearVoiceComparison();cancelTastePreview();closeRoomSheet(false);openGarageAcousticSection('');garageAcousticMenu.hidden=true;syncAcousticButton();acousticDrag=null;if(!garageCatalogLayer.hidden)closeGarageCatalog();flushGaragePose(activeCarViewer);hideGarageHand();resetGarageToolbar();closeLabHelp();closePlayerExtra();closeAssistantSheet();visibleCanvases.clear();eqDirty=true;studioEqPaint=null;waterRows=[];for(const id of ['scope','eqPlot']){const c=$(id);if(c){c.width=1;c.height=1}}cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();if(intelligenceActive||liveAuto)stopLiveAuto(true);stopLiveMic();if(bypass){bypass=false;apply()}controls.forEach(c=>c.sync(true));if(wasOpen)saveStudioProfile(resumeDirector);applyProtectedOutput();syncProtectionStatus();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(studioSessionOpen){clearTimeout(studioProfileSaveTimer);checkpointStudioProfile()}cancelAnimationFrame(frame);frame=0;studioTickDeadline=0;pauseStudioMeter()}else if(isOpen()&&!frame){studioTickDeadline=0;visibleLast=-Infinity;frame=requestAnimationFrame(tick)}});
  window.addEventListener('pagehide',close);window.addEventListener('pageshow',e=>{if(e.persisted&&isOpen())open()});return {open,close,activate};
 }
