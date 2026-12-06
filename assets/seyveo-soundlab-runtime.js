@@ -13788,6 +13788,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
    :host #svLabSettings-profiles .sv-personal-actions>button:first-child{color:#216d68!important;justify-content:center!important;background:rgba(33,109,104,.045)!important;border-radius:999px!important}
    :host #svLabSettings-profiles .sv-personal-empty,:host #svLabSettings-profiles .sv-personal-status{color:#627078!important;font:12px system-ui!important;padding:4px 6px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
    :host #svLabSettings-profiles .sv-personal-status{height:16px!important;min-height:16px!important;padding-block:0!important;box-sizing:border-box!important}:host #svLabSettings-profiles .sv-personal-list::-webkit-scrollbar{display:none!important}
+   :host #svLabSettings-profiles .sv-personal-status:empty{display:none!important}
    #svCategoryProfileLayer .sv-cat-row button[aria-pressed=true]{color:#216d68!important}
   `;labRoot.append(personalCss);
   let anchor=null,mode='list',notice='',target=null,imported=null,openedSlot='',lastInline='',lastScope='';
@@ -13818,10 +13819,10 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
     if(workspaceEnvironment==='car'&&p.collectionCar){const car=validCarComplete({...p.collectionCar,sound:{...p,collectionCar:undefined}});if(car){full.car=car;full.crossMode=p.collectionCrossMode}}
     studioProfileMemory.profiles[studioSlot()]=full;restoreStudioProfile(workspaceEnvironment);
    }else{restore(p);if(p.collectionScene){spatialMode=p.collectionScene;spatialWidth=spatialEffective=p.collectionWidth}if(p.collectionComp)advancedComp={...p.collectionComp};refresh()}
-   activeBySlot.set(scope(),p);saveStudioProfile();inlineStatus.textContent='Выбран: '+p.name;close();renderInline(true)
+   activeBySlot.set(scope(),p);saveStudioProfile();inlineStatus.textContent='';close();renderInline(true)
   }
   function changed(message){notice=message;inlineStatus.textContent=message;list();renderInline(true)}
-  function writeNamed(p,old=null){if(!p)return false;const i=old?saved.indexOf(old):-1;if(i<0&&saved.length>=100){notice='Коллекция заполнена (100 профилей).';return false}if(i>=0)saved[i]=p;else saved.push(p);if(old&&activeBySlot.get(scope())===old)activeBySlot.set(scope(),p);changed(persist()?'Сохранено на устройстве':'Сохранено только до закрытия приложения');return true}
+  function writeNamed(p,old=null){if(!p)return false;const i=old?saved.indexOf(old):-1;if(i<0&&saved.length>=100){notice='Коллекция заполнена (100 профилей).';return false}if(i>=0)saved[i]=p;else saved.push(p);if(old&&activeBySlot.get(scope())===old)activeBySlot.set(scope(),p);changed(persist()?'':'Сохранено только до закрытия приложения');return true}
   async function share(p){const blob=new Blob([JSON.stringify(p,null,2)],{type:'application/json'}),filename='seyveo-sound-profile.json';try{const f=new File([blob],filename,{type:'application/json'});if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f],title:p.name});return}}catch(e){if(e.name==='AbortError')return}const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000)}
   function renderInline(force=false){
    const slot=scope();if(lastScope!==slot){lastScope=slot;inlineStatus.textContent=''}const profiles=visibleProfiles(),selected=activeBySlot.get(slot),key=JSON.stringify([slot,profiles.map(p=>[p.name,p===selected]),!!roomTest]);
