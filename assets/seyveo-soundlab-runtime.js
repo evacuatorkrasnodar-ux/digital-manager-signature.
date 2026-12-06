@@ -7941,8 +7941,6 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  .viewport{position:absolute;grid-area:1/1/2/2;inset:calc(var(--ng-top-pad) - var(--ng-overscan)) 0 calc(-1 * var(--ng-overscan));z-index:0;overflow:visible;background:transparent}
  model-viewer{display:block;width:100%;height:100%;background:none!important;--poster-color:transparent;--progress-mask:transparent;--progress-bar-color:transparent;--progress-bar-height:0px;--poster-image:none}
  .heading .name{flex:1}
- .ng-motion-diagnostic{flex:none;font:500 10px/1.3 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#d9eef4;white-space:nowrap;pointer-events:none;text-shadow:0 1px 3px #16262e}
- .ng-motion-diagnostic[hidden]{display:none!important}
  .heading{position:absolute;inset:0 0 auto;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;pointer-events:none}
  .name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  button{font:inherit;color:inherit;background:transparent;border:0;cursor:pointer;min-height:44px;touch-action:manipulation;padding:0}
@@ -8086,14 +8084,24 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  ngViewport.addEventListener('pointerdown',ngPrioritizeInput,{passive:true});
  ngViewport.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='touch')ngPrioritizeInput()},{passive:true});
  ngViewport.addEventListener('wheel',ngPrioritizeInput,{passive:true});
- // Temporary diagnostic, active only while 360 rotation is running.
- const ngMotionDiagnostic=document.createElement('span');ngMotionDiagnostic.className='ng-motion-diagnostic';ngMotionDiagnostic.hidden=true;
- newGarageRoot.querySelector('.heading').append(ngMotionDiagnostic);
+ // Rotation diagnostics live in the existing garage information popover, never on the main canvas.
+ let ngDiagResult=null;
+ const ngHelpDescription='3D — просмотр автомобиля. LIVE — схема динамиков и цифрового стереосигнала. 360° — вращение. Схема не является измеренной АЧХ салона. Настраивайте звук только на стоянке.';
+ function ngPerformanceHelp(){
+  const d=ngDiagResult,scale=ngViewer?.dataset.ngRenderScale;
+  const lines=['Производительность',ngRotating?'Замер при вращении 360°'+(d?'':' · выполняется…'):'Вращение остановлено'+(d?' · последний замер':'')];
+  if(d)lines.push('Плавность интерфейса: '+d.fps+' FPS','Интервал кадров (95-й процентиль): '+d.p95+' мс','Задержки более 25 мс: '+d.stalls+' за замер','Обновления вращения 3D: '+(d.motion===null?'—':d.motion+' /с'));
+  else lines.push('Включите вращение 360°, чтобы измерить FPS и плавность.');
+  lines.push('Масштаб рендера 3D: '+(scale?scale+'%':'—'),'Фактическая загрузка GPU браузеру недоступна.');
+  const heap=Number(performance.memory?.usedJSHeapSize);if(Number.isFinite(heap))lines.push('Память JavaScript: '+Math.round(heap/1048576)+' МБ');
+  return lines.join('\n')+'\n\n'+ngHelpDescription;
+ }
+ function ngRefreshPerformanceHelp(){if(!labHelp.hidden&&labHelpTrigger?.classList.contains('ng-header-info')){labHelpText.textContent=ngPerformanceHelp();positionLabHelp()}}
  let ngDiagFrame=0,ngDiagLast=0,ngDiagStart=0,ngDiagGaps=[],ngDiagAngle=null,ngDiagChanges=0;
- function ngStopRotationDiagnostic(){if(ngDiagFrame)cancelAnimationFrame(ngDiagFrame);ngDiagFrame=0;ngMotionDiagnostic.hidden=true;ngDiagLast=0;ngDiagStart=0;ngDiagGaps=[];ngDiagAngle=null;ngDiagChanges=0}
+ function ngStopRotationDiagnostic(){if(ngDiagFrame)cancelAnimationFrame(ngDiagFrame);ngDiagFrame=0;ngDiagLast=0;ngDiagStart=0;ngDiagGaps=[];ngDiagAngle=null;ngDiagChanges=0;ngRefreshPerformanceHelp()}
  function ngStartRotationDiagnostic(){
   if(ngDiagFrame)return;
-  ngMotionDiagnostic.hidden=false;ngMotionDiagnostic.textContent='Замер FPS…';
+  ngDiagResult=null;ngRefreshPerformanceHelp();
   function measure(t){
    if(!ngRotating||!ngViewer||!ngVisible()||document.hidden){ngStopRotationDiagnostic();return}
    if(!ngDiagStart)ngDiagStart=t;
@@ -8105,8 +8113,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
     const sum=ngDiagGaps.reduce((a,b)=>a+b,0),fps=Math.round(1000*ngDiagGaps.length/sum);
     const sorted=ngDiagGaps.slice().sort((a,b)=>a-b),p95=Math.round(sorted[Math.ceil(sorted.length*.95)-1]);
     const stalls=ngDiagGaps.filter(x=>x>25).length;
-    const motion=Number.isFinite(angle)?' · 3D '+Math.round(ngDiagChanges*1000/(t-ngDiagStart)):'/с';
-    ngMotionDiagnostic.textContent=fps+' FPS · '+p95+' мс · '+stalls+' рывк.'+(Number.isFinite(angle)?motion+'/с':'')+(ngViewer.dataset.ngRenderScale?' · GPU '+ngViewer.dataset.ngRenderScale+'%':'');
+    const motion=Number.isFinite(angle)?Math.round(ngDiagChanges*1000/(t-ngDiagStart)):null;
+    ngDiagResult={fps,p95,stalls,motion};ngRefreshPerformanceHelp();
     ngDiagStart=t;ngDiagGaps=[];ngDiagChanges=0;
    }
    ngDiagFrame=requestAnimationFrame(measure);
@@ -10807,7 +10815,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  }
 
  // V115 · restore the glass back control and fill the two remaining help entry points.
- const ngHelp=makeLabHelpButton('Sound Lab Signature','SEYVEO SOUND LAB · v1.0 / Web Audio Edition.\n\n3D — просмотр выбранного автомобиля; LIVE — схема размещения динамиков и визуализация стереосигнала. Авто открывает коллекцию, 360° включает вращение. Настройки и Studio открывают обработку звука, Слушать — тест акустики. Схема не является измеренной АЧХ салона. Настраивайте звук только на стоянке.');
+ const ngHelp=makeLabHelpButton('Sound Lab Signature',ngPerformanceHelp);
  ngHelp.classList.add('ng-header-info');ngHelp.removeAttribute('aria-controls');newGarageRoot.querySelector('.heading').append(ngHelp);
  // The showroom has its own help; do not put a duplicate on the Sayvi sphere.
  matterPanel.querySelector('.sv-lab-help-heading>.sv-lab-help-trigger')?.remove();
