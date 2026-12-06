@@ -14378,6 +14378,44 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  }
  `;labRoot.append(nativeViewportStyle);
 
+ // V354: center the rendered Sayvi sphere between the mobile wordmark
+ // and the caption, without changing canvas dimensions or neighboring layout.
+ let phoneOrbFrame=0,phoneOrbShift=0;
+ function alignPhoneOrb(){
+  phoneOrbFrame=0;
+  const host=labRoot.host,enabled=isOpen()&&host.dataset.svLabLayout==='phone'&&labBrand.classList.contains('sv-phone-top-brand');
+  if(!enabled){
+   if(phoneOrbShift){matterOrbCanvas.style.removeProperty('translate');phoneOrbShift=0;touchPosition();}
+   return;
+  }
+  const brand=labBrand.getBoundingClientRect(),caption=matterSignature.getBoundingClientRect(),orb=matterOrbCanvas.getBoundingClientRect();
+  if(!brand.height||!caption.height||!orb.height||!orb.width)return;
+  // Header is fixed while the hero scrolls. Calculate in the initial document
+  // position, so resizing a scrolled page does not pull the sphere to the header.
+  const top=brand.bottom-labScroll.scrollTop,bottom=caption.top;
+  if(bottom<=top)return;
+  const centerFactor=labMain.dataset.environment==='car'?.38:.45;
+  const naturalCenter=orb.top+orb.height*centerFactor-phoneOrbShift;
+  const target=(top+bottom)/2;
+  const next=Math.round((target-naturalCenter)*10)/10;
+  if(!Number.isFinite(next)||Math.abs(next-phoneOrbShift)<.1)return;
+  phoneOrbShift=next;
+  if(next)matterOrbCanvas.style.setProperty('translate','0px '+next+'px','important');
+  else matterOrbCanvas.style.removeProperty('translate');
+  touchPosition();
+ }
+ function queuePhoneOrbAlignment(){
+  if(!phoneOrbFrame)phoneOrbFrame=requestAnimationFrame(alignPhoneOrb);
+ }
+ if(typeof ResizeObserver==='function'){
+  const phoneOrbObserver=new ResizeObserver(queuePhoneOrbAlignment);
+  for(const node of [labBrand,matterSignature,matterOrbCanvas,matterPanel,labScroll])phoneOrbObserver.observe(node);
+ }
+ const phoneOrbModeObserver=new MutationObserver(queuePhoneOrbAlignment);
+ phoneOrbModeObserver.observe(labRoot.host,{attributes:true,attributeFilter:['data-sv-lab-layout']});
+ phoneOrbModeObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});
+ window.addEventListener('resize',queuePhoneOrbAlignment,{passive:true});
+ window.visualViewport?.addEventListener('resize',queuePhoneOrbAlignment,{passive:true});
  // Single first-paint transaction: outer host owns visibility, no individual arrow fade.
  let startupPaintEpoch=0;
  function beginStartupPaint(){
@@ -14390,7 +14428,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
    if(epoch!==startupPaintEpoch)return;
    try{
     if(isOpen()){
-     syncLabHeaderClearance();syncMatterCaption();
+     syncLabHeaderClearance();syncMatterCaption();alignPhoneOrb();
      if(analysisHeaderFrame)cancelAnimationFrame(analysisHeaderFrame);
      alignAnalysisHeader();touchPosition();
     }
