@@ -7,7 +7,7 @@ function presence(p){if(['listening','thinking','speaking'].includes(p)){voicePh
 
 const noop=()=>{};
 const ownScript=document.currentScript;
-const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=349-stable-resources',ownScript.src).href;
+const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=376-musical-light',ownScript.src).href;
 const isEmbeddedChat=window.parent!==window&&new URLSearchParams(location.search).get('embed')==='player';
 function qualityContext(c){return c.getContext('2d',{alpha:true});}
 function mount(parent,kind){
@@ -510,8 +510,10 @@ function tick(){
  const e=api();const studio=getLab(),labOpen=document.getElementById('svSoundLabDialog')?.open,desktop=matchMedia('(pointer: fine)').matches,budget=Number(studio?.host?.dataset.svVisualBudget)||33;
  const desktopLab=!!(labOpen&&desktop),nowClock=performance.now();
  if(desktopLab!==desktopLabLast){desktopLabLast=desktopLab;garageHoldUntil=0;}
- e?.setAutoMotion?.(!desktopLab);
  garageHoldUntil=desktopLab?garageHoldDeadline(nowClock,studio?.host?.dataset.svGaragePriority==='true',garageHoldUntil):0;
+ // V376: keep calm automatic gestures on desktop too, except while the garage
+ // owns the GPU or the measured visual budget indicates heavy load.
+ e?.setAutoMotion?.(!desktopLab||(nowClock>=garageHoldUntil&&budget<66));
  if(e&&first&&snapshot&&desktopLab&&nowClock<garageHoldUntil&&!document.getElementById('seyveoPersistentChat')?.open){
   // V97: keep the full-quality cached image for the complete garage motion,
   // including a short recovery window; never oscillate based on transient FPS.
