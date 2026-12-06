@@ -56,7 +56,24 @@ internal static class Program
         catch (Exception ex) { Console.Error.WriteLine(ex.Message); return 1; }
     }
 
-    private static void RunRoute(MMDevice source, MMDevice output, Dictionary<int, float> gains)
+    // Native host owns cancellation and explicitly selects both endpoints.
+    internal static void RunNativeRoute(string sourceId, string outputId, Action<string> ready, CancellationToken token)
+    {
+        if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("Windows required.");
+        if (string.Equals(sourceId, outputId, StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("Source and destination must differ.");
+        token.ThrowIfCancellationRequested();
+        using var enumerator = new MMDeviceEnumerator();
+        using var source = enumerator.GetDevice(sourceId);
+        using var output = enumerator.GetDevice(outputId);
+        if (source.DataFlow != DataFlow.Render || output.DataFlow != DataFlow.Render ||
+            source.State != DeviceState.Active || output.State != DeviceState.Active)
+            throw new ArgumentException("Both endpoints must be active playback endpoints.");
+        RunRoute(source, output, new Dictionary<int, float>(), ready, token);
+    }
+
+    private static void RunRoute(MMDevice source, MMDevice output, Dictionary<int, float> gains,
+        Action<string>? ready = null, CancellationToken token = default)
     {
         using var capture = new WasapiLoopbackCapture(source);
         var original = capture.WaveFormat;
@@ -80,7 +97,8 @@ internal static class Program
         capture.RecordingStopped += (_, e) => { if (e.Exception != null) Fail(e.Exception); else stopped.Set(); };
         player.PlaybackStopped += (_, e) => { if (e.Exception != null) Fail(e.Exception); else stopped.Set(); };
         ConsoleCancelEventHandler cancel = (_, e) => { e.Cancel = true; stopped.Set(); };
-        Console.CancelKeyPress += cancel;
+        if (ready == null) Console.CancelKeyPress += cancel;
+        using var registration = token.Register(() => stopped.Set());
         using var controlStop = new CancellationTokenSource();
         Task? controlTask = null;
         try
@@ -88,15 +106,18 @@ internal static class Program
             Console.WriteLine("Source: " + source.FriendlyName + "\nOutput: " + output.FriendlyName);
             Console.WriteLine("Keep output volume low. B = EQ on/off; Q or Ctrl+C = stop.");
             Console.WriteLine("Safety attenuation remains active in both modes. Not bit-perfect.");
+            token.ThrowIfCancellationRequested();
             player.Init(eq.ToWaveProvider());
             capture.StartRecording();
             player.Play();
             var control = new AudioControl(eq);
             Console.WriteLine("Local control pipe: " + control.Name);
             controlTask = control.Run(controlStop.Token);
+            ready?.Invoke(control.Name);
             while (!stopped.Wait(100))
             {
-                if (Console.IsInputRedirected || !Console.KeyAvailable) continue;
+                if (controlTask.IsFaulted) { Fail(controlTask.Exception!.GetBaseException()); break; }
+                if (ready != null || Console.IsInputRedirected || !Console.KeyAvailable) continue;
                 switch (Console.ReadKey(true).Key)
                 {
                     case ConsoleKey.B: eq.Enabled = !eq.Enabled; Console.WriteLine("EQ: " + (eq.Enabled ? "on" : "bypass")); break;
@@ -106,7 +127,7 @@ internal static class Program
         }
         finally
         {
-            Console.CancelKeyPress -= cancel;
+            if (ready == null) Console.CancelKeyPress -= cancel;
             controlStop.Cancel();
             try { controlTask?.GetAwaiter().GetResult(); }
             catch (Exception ex) { Fail(ex); }

@@ -3,12 +3,14 @@ on:
   push:
     paths:
       - 'desktop/audio-engine/**'
+      - 'desktop/audio-studio/**'
       - 'desktop/src/audio-bridge.mjs'
       - 'desktop/tests/audio-bridge.test.mjs'
       - '.github/workflows/windows-audio-engine.yml'
   pull_request:
     paths:
       - 'desktop/audio-engine/**'
+      - 'desktop/audio-studio/**'
       - 'desktop/src/audio-bridge.mjs'
       - 'desktop/tests/audio-bridge.test.mjs'
       - '.github/workflows/windows-audio-engine.yml'
@@ -29,3 +31,9 @@ jobs:
 
       - run: dotnet run --project desktop/audio-engine/SEYVEO.AudioEngine.csproj -c Release --no-build -- --bridge-test
       - run: node --test desktop/tests/audio-bridge.test.mjs
+      - run: dotnet build desktop/audio-studio/SEYVEO.AudioStudio.csproj -c Release
+      - run: dotnet publish desktop/audio-studio/SEYVEO.AudioStudio.csproj -c Release -r win-x64 --self-contained false -o /tmp/seyveo-audio-studio
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SEYVEO-AudioStudio-win-x64-experimental
+          path: /tmp/seyveo-audio-studio
