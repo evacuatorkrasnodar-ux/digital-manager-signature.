@@ -8631,7 +8631,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   };
   if(facts.parentElement!==graphShell)graphShell.append(facts);
   applySurface(panel,{'background':'transparent','outline':'none','box-shadow':'none','border-color':'transparent'});
-  applySurface(graphShell,{'background':'var(--sv-cold-white-face,#f7f8fa)','border-radius':'20px','outline':'1px solid var(--sv-cold-white-edge,rgba(134,146,156,.22))','outline-offset':'-1px','box-shadow':'var(--sv-cold-white-menu-shadow,0 10px 28px rgba(28,38,48,.10),0 2px 6px rgba(28,38,48,.045),inset 0 1px 0 rgba(255,255,255,.82))'});
+  applySurface(graphShell,{'background':'var(--sv-cold-white-face,#f7f8fa)','border-radius':'20px','outline':'1px solid var(--sv-cold-white-edge,rgba(134,146,156,.22))','outline-offset':'-1px','box-shadow':'var(--sv-analysis-instrument-shadow,var(--sv-cold-white-menu-shadow,0 10px 28px rgba(28,38,48,.10),0 2px 6px rgba(28,38,48,.045),inset 0 1px 0 rgba(255,255,255,.82)))'});
   applySurface(plot,{'background':'transparent','box-shadow':'none','border-color':'transparent'});
   applySurface(facts,{'background':'transparent','box-shadow':'none','border-color':'transparent','flex-shrink':'0','margin-top':'auto'});
   applySurface(stereoMeter,{'background':'transparent','box-shadow':'none','border-color':'transparent'});
@@ -14405,6 +14405,8 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-signature-analysis.sv-peq-active.sv-peq-active[data-sv-meter-mode] .sv-peq-graph-shell>.facts{padding-block:3px!important;row-gap:1px!important;}
   :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-signature-analysis.sv-peq-active.sv-peq-active[data-sv-meter-mode] .sv-peq-graph-shell>.facts>div.sv-peq-fact{min-height:34px!important;padding-block:2px!important;row-gap:1px!important;}
   :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-signature-analysis.sv-peq-active.sv-peq-active[data-sv-meter-mode] .sv-peq-graph-shell>.facts>.sv-peq-stereo-meter{gap:3px!important;padding-block:3px!important;}
+  /* V359: softer instrument shadow on phones only, including inline surface styles. */
+  :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-signature-analysis .sv-peq-graph-shell{--sv-analysis-instrument-shadow:0 2px 6px rgba(28,38,48,.045),0 1px 2px rgba(28,38,48,.025),inset 0 1px 0 rgba(255,255,255,.82);}
  }
  `;labRoot.append(nativeViewportStyle);
 
