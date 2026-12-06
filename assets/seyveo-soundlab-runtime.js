@@ -13768,40 +13768,45 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   // Personal collection: the workspace selector is the only environment switch.
   hide(presetRow);
   const inline=document.createElement('div');inline.className='sv-personal-collection';presetRow.after(inline);
-  const inlineList=document.createElement('div');inlineList.className='sv-personal-list';inline.append(inlineList);
   const inlineActions=document.createElement('div');inlineActions.className='sv-personal-actions';inline.append(inlineActions);
   const inlineStatus=document.createElement('div');inlineStatus.setAttribute('role','status');inlineStatus.className='sv-personal-status';inline.append(inlineStatus);
   const personalCss=document.createElement('style');personalCss.textContent=`
    :host #svLabSettings-profiles .sv-profile-presets{display:none!important}
    :host #svLabSettings-profiles .sv-personal-collection{display:grid!important;gap:3px!important;min-width:0!important;width:100%!important;margin:0!important;padding:0!important}
-   :host #svLabSettings-profiles .sv-personal-list{display:flex!important;flex-direction:column!important;height:88px!important;max-height:88px!important;overflow-y:auto!important;scrollbar-width:none;min-height:88px!important;overscroll-behavior:contain}
-   :host #svLabSettings-profiles .sv-personal-row{display:flex!important;align-items:center!important;gap:4px!important;min-height:44px!important;flex:0 0 44px!important;border-bottom:1px solid rgba(100,120,125,.13)!important;min-width:0!important}
-   :host #svLabSettings-profiles .sv-personal-actions{display:flex!important;align-items:center!important;gap:4px!important;min-width:0!important}
-   :host #svLabSettings-profiles .sv-personal-collection button{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;min-height:44px!important;height:44px!important;padding:0 6px!important;margin:0!important;border:0!important;border-radius:12px!important;background:transparent!important;background-image:none!important;box-shadow:none!important;color:#26343e!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important;font:500 13px system-ui!important;min-width:0!important;transform:none!important}
-   :host #svLabSettings-profiles .sv-personal-collection button::before,:host #svLabSettings-profiles .sv-personal-collection button::after{content:none!important;display:none!important}
-   :host #svLabSettings-profiles .sv-personal-collection button:active{box-shadow:inset 0 1px 3px rgba(33,109,104,.14)!important}
-   :host #svLabSettings-profiles .sv-personal-collection button:disabled{opacity:.42!important}
-   :host #svLabSettings-profiles .sv-personal-collection button>svg{width:20px!important;height:20px!important;flex:none!important;color:#216d68!important;filter:none!important}
-   :host #svLabSettings-profiles .sv-personal-row>button:first-child,:host #svLabSettings-profiles .sv-personal-actions>button:first-child{flex:1!important;overflow:hidden!important}
-   :host #svLabSettings-profiles .sv-personal-collection button>span{overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;min-width:0!important}
-   :host #svLabSettings-profiles .sv-personal-collection .sv-cat-icon{flex:0 0 44px!important;width:44px!important;justify-content:center!important}
-   :host #svLabSettings-profiles .sv-personal-actions>button:first-child{color:#216d68!important;justify-content:center!important;background:rgba(33,109,104,.045)!important;border-radius:999px!important}
-   :host #svLabSettings-profiles .sv-personal-empty,:host #svLabSettings-profiles .sv-personal-status{color:#627078!important;font:12px system-ui!important;padding:4px 6px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
-   :host #svLabSettings-profiles .sv-personal-status{height:16px!important;min-height:16px!important;padding-block:0!important;box-sizing:border-box!important}:host #svLabSettings-profiles .sv-personal-list::-webkit-scrollbar{display:none!important}
+   :host #svLabSettings-profiles .sv-personal-actions{display:grid!important;grid-template-columns:minmax(0,1fr) 44px!important;align-items:center!important;gap:8px!important;min-width:0!important}
+   :host #svLabSettings-profiles .sv-personal-actions>button{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;box-sizing:border-box!important;min-height:44px!important;height:44px!important;max-height:44px!important;padding:0 12px!important;margin:0!important;border:1px solid var(--sv-cold-white-edge,rgba(134,146,156,.22))!important;border-radius:999px!important;background:var(--sv-cold-white-face,#f7f8fa)!important;background-image:none!important;box-shadow:var(--sv-cold-white-capsule-shadow,0 3px 8px rgba(28,38,48,.075))!important;color:#26343e!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important;font:500 13px system-ui!important;min-width:0!important;transform:none!important;overflow:hidden!important}
+   :host #svLabSettings-profiles .sv-personal-actions>button::before,:host #svLabSettings-profiles .sv-personal-actions>button::after{content:none!important;display:none!important}
+   :host #svLabSettings-profiles .sv-personal-actions>button:active{box-shadow:inset 0 2px 4px rgba(33,109,104,.14)!important}
+   :host #svLabSettings-profiles .sv-personal-actions>button:disabled{opacity:.42!important}
+   :host #svLabSettings-profiles .sv-personal-actions>button>svg{width:20px!important;height:20px!important;flex:none!important;color:#216d68!important;filter:none!important}
+   :host #svLabSettings-profiles .sv-personal-actions>button>svg:last-child:not(:first-child){width:15px!important;height:15px!important}
+   :host #svLabSettings-profiles .sv-personal-actions>button>span{display:block!important;flex:1!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;min-width:0!important;text-align:left!important}
+   :host #svLabSettings-profiles .sv-personal-actions>button.sv-cat-icon{width:44px!important;padding:0!important;justify-content:center!important;color:#216d68!important}
+   :host #svLabSettings-profiles .sv-personal-status{color:#8f493e!important;font:12px system-ui!important;padding:0 6px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
    :host #svLabSettings-profiles .sv-personal-status:empty{display:none!important}
-   #svCategoryProfileLayer .sv-cat-row button[aria-pressed=true]{color:#216d68!important}
+   #svCategoryProfileLayer .sv-category-profile-panel{width:min(440px,100%)!important;max-height:min(80vh,680px)!important;background:var(--sv-cold-white-face,#f7f8fa)!important;border-color:var(--sv-cold-white-edge,rgba(134,146,156,.22))!important;box-shadow:var(--sv-cold-white-menu-shadow,0 10px 28px rgba(28,38,48,.10))!important;overflow:hidden!important;padding:12px 16px!important}
+   #svCategoryProfileLayer .sv-cat-head>strong{font-size:17px;font-weight:650;min-width:0;overflow-wrap:anywhere}
+   #svCategoryProfileLayer .sv-cat-note{flex-shrink:0}
+   #svCategoryProfileLayer .sv-cat-search{flex:0 0 44px;margin:6px 0 8px!important;background:rgba(134,146,156,.09)!important}
+   #svCategoryProfileLayer .sv-cat-list{overflow-y:auto;min-height:0;max-height:420px;overscroll-behavior:contain;scrollbar-width:thin;flex:1 1 auto}
+   #svCategoryProfileLayer .sv-cat-list .sv-cat-row:first-child{border-top:0}
+   #svCategoryProfileLayer .sv-cat-list .sv-cat-row>button:first-child{min-width:0;overflow:hidden}
+   #svCategoryProfileLayer .sv-cat-list .sv-cat-row>button:first-child>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+   #svCategoryProfileLayer .sv-cat-row button[aria-pressed=true],#svCategoryProfileLayer .sv-cat-row button[data-primary]{color:#216d68!important}
+   #svCategoryProfileLayer button:active{box-shadow:inset 0 2px 4px rgba(33,109,104,.10)!important}
+   @media(max-width:600px){#svCategoryProfileLayer .sv-category-profile-panel{width:100%!important;max-height:85%!important;padding-bottom:max(12px,env(safe-area-inset-bottom))!important}#svCategoryProfileLayer .sv-category-profile-panel::before{content:'';display:block;width:32px;height:4px;background:#aab5bc;border-radius:4px;align-self:center;flex:none;margin-bottom:4px}}
   `;labRoot.append(personalCss);
-  let anchor=null,mode='list',notice='',target=null,imported=null,openedSlot='',lastInline='',lastScope='';
+  let anchor=null,mode='list',notice='',target=null,imported=null,openedSlot='',lastInline='',lastScope='',query='';
   const activeBySlot=new Map();
   const scope=()=>scene3dMode&&workspaceEnvironment==='headphones'?'headphones:3d':studioSlot();
   const visibleProfiles=()=>saved.filter(p=>!p.collectionSlot||p.collectionSlot===scope());
   const icon={close:'<path d="m6 6 12 12M18 6 6 18"/>',plus:'<path d="M12 5v14M5 12h14"/><circle cx="12" cy="12" r="10"/>',share:'<path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/>',trash:'<path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7"/>',check:'<path d="m5 12 4 4 10-10"/>',music:'<path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2" fill="white"/><circle cx="15" cy="12" r="2" fill="white"/><circle cx="10" cy="17" r="2" fill="white"/>',more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'};
   const make=(label,key,fn,only=false)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',label);if(key)b.innerHTML=labPlayerIcon(icon[key]);if(!only){const t=document.createElement('span');t.textContent=label;b.append(t)}else b.classList.add('sv-cat-icon');b.onclick=fn;return b};
-  const row=(...nodes)=>{const d=document.createElement('div');d.className='sv-cat-row';d.append(...nodes);panel.append(d)};
+  const row=(...nodes)=>{const d=document.createElement('div');d.className='sv-cat-row';d.append(...nodes);panel.append(d);return d};
   const note=value=>{const d=document.createElement('div');d.className='sv-cat-note';d.textContent=value;panel.append(d)};
   function close(){if(layer.hidden)return;layer.hidden=true;anchor?.setAttribute('aria-expanded','false');if(anchor?.isConnected)anchor.focus({preventScroll:true});anchor=null;target=null;imported=null}
   closeCategoryProfiles=close;
-  function open(next,button,p=null){if(roomTest)return;closeGlassSelect();closeLabHelp();anchor=button;openedSlot=scope();mode=next;target=p;imported=null;notice='';anchor?.setAttribute('aria-expanded','true');layer.hidden=false;render();(panel.querySelector('input')||panel.querySelector('button'))?.focus({preventScroll:true})}
+  function open(next,button,p=null){if(roomTest)return;closeGlassSelect();closeLabHelp();anchor=button;openedSlot=scope();mode=next;target=p;imported=null;notice='';query='';anchor?.setAttribute('aria-expanded','true');layer.hidden=false;render();(next==='new'?panel.querySelector('input'):panel.querySelector('button'))?.focus({preventScroll:true})}
   function captureNamed(value){
    if(roomTest)return null;
    cancelTastePreview();cancelVoiceMotion();if(intelligenceActive||liveAuto)stopLiveAuto(true);
@@ -13825,12 +13830,17 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   function writeNamed(p,old=null){if(!p)return false;const i=old?saved.indexOf(old):-1;if(i<0&&saved.length>=100){notice='Коллекция заполнена (100 профилей).';return false}if(i>=0)saved[i]=p;else saved.push(p);if(old&&activeBySlot.get(scope())===old)activeBySlot.set(scope(),p);changed(persist()?'':'Сохранено только до закрытия приложения');return true}
   async function share(p){const blob=new Blob([JSON.stringify(p,null,2)],{type:'application/json'}),filename='seyveo-sound-profile.json';try{const f=new File([blob],filename,{type:'application/json'});if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f],title:p.name});return}}catch(e){if(e.name==='AbortError')return}const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000)}
   function renderInline(force=false){
-   const slot=scope();if(lastScope!==slot){lastScope=slot;inlineStatus.textContent=''}const profiles=visibleProfiles(),selected=activeBySlot.get(slot),key=JSON.stringify([slot,profiles.map(p=>[p.name,p===selected]),!!roomTest]);
+   const slot=scope();if(lastScope!==slot){lastScope=slot;inlineStatus.textContent=''}
+   const profiles=visibleProfiles(),selected=activeBySlot.get(slot),active=profiles.includes(selected)?selected:null,key=JSON.stringify([slot,active?.name||'',profiles.length,!!roomTest]);
    if(!force&&key===lastInline)return;lastInline=key;
-   inlineList.replaceChildren();
-   if(!profiles.length){const empty=document.createElement('div');empty.className='sv-personal-empty';empty.textContent='Нет сохранённых профилей';inlineList.append(empty)}
-   for(const p of profiles){const d=document.createElement('div');d.className='sv-personal-row';const choose=make(p.name,p===selected?'check':'music',()=>applyNamed(p));choose.setAttribute('aria-pressed',String(p===selected));choose.disabled=!!roomTest;const more=make('Действия: '+p.name,'more',()=>open('actions',more,p),true);more.disabled=!!roomTest;d.append(choose,more);inlineList.append(d)}
-   inlineActions.replaceChildren();const save=make('Сохранить текущий звук','plus',()=>open('new',save));save.disabled=!!roomTest;const more=make('Все профили и импорт','more',()=>open('list',more),true);more.disabled=!!roomTest;inlineActions.append(save,more);
+   // Update the two existing controls in place, keeping focus and geometry stable.
+   let picker=inlineActions.firstElementChild,save=inlineActions.lastElementChild;
+   if(!picker){
+    picker=make('Выбрать профиль','music',()=>open('list',picker));picker.setAttribute('aria-haspopup','dialog');picker.setAttribute('aria-expanded','false');
+    picker.insertAdjacentHTML('beforeend',labPlayerIcon('<path d="m6 9 6 6 6-6"/>'));
+    save=make('Сохранить текущий звук','plus',()=>open('new',save),true);save.setAttribute('aria-haspopup','dialog');save.setAttribute('aria-expanded','false');save.title='Сохранить текущий звук';inlineActions.append(picker,save);
+   }
+   const label=active?.name||(profiles.length?'Выбрать профиль':'Нет сохранённых профилей');studioSetText(picker.querySelector('span'),label);picker.title=label+' · '+profiles.length+' профилей';picker.setAttribute('aria-label','Коллекция звука: '+label);picker.disabled=!!roomTest;save.disabled=!!roomTest;
   }
   function render(prefill=''){
    if(layer.hidden)return;if(openedSlot!==scope()){close();return}panel.replaceChildren();
@@ -13848,9 +13858,12 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
     const del=make('Удалить','trash',()=>{if(!confirm('Удалить профиль «'+target.name+'»?'))return;const i=saved.indexOf(target);if(i<0)return;saved.splice(i,1);for(const [k,v] of activeBySlot)if(v===target)activeBySlot.delete(k);changed(persist()?'Профиль удалён':'Удалён только из текущей сессии');target=null;mode='list';render()});del.dataset.danger='';row(del);
     row(make('Все профили',null,()=>{target=null;mode='list';render()}))
    }else{
-    for(const p of visibleProfiles()){const choose=make(p.name,p===activeBySlot.get(scope())?'check':'music',()=>applyNamed(p));choose.setAttribute('aria-pressed',String(p===activeBySlot.get(scope())));row(choose,make('Действия: '+p.name,'more',()=>{target=p;mode='actions';render()},true))}
-    if(!visibleProfiles().length)note('Настройте звук и сохраните его под своим названием.');
-    row(make('Сохранить текущий звук','plus',()=>{target=null;mode='new';render()}));
+    const profiles=visibleProfiles();
+    const search=document.createElement('input');search.type='search';search.className='sv-cat-search';search.placeholder='Поиск профиля';search.setAttribute('aria-label','Поиск профиля');search.value=query;panel.append(search);
+    const results=document.createElement('div');results.className='sv-cat-list';panel.append(results);
+    const filter=()=>{results.replaceChildren();const q=query.trim().toLocaleLowerCase('ru');const matches=profiles.filter(p=>p.name.toLocaleLowerCase('ru').includes(q));for(const p of matches){const choose=make(p.name,p===activeBySlot.get(scope())?'check':'music',()=>applyNamed(p));choose.setAttribute('aria-pressed',String(p===activeBySlot.get(scope())));const d=document.createElement('div');d.className='sv-cat-row';d.append(choose,make('Действия: '+p.name,'more',()=>{target=p;mode='actions';render()},true));results.append(d)}if(!matches.length){const empty=document.createElement('div');empty.className='sv-cat-note';empty.textContent=profiles.length?'Ничего не найдено':'Настройте звук и сохраните его под своим названием.';results.append(empty)}};
+    search.addEventListener('input',()=>{query=search.value;filter()});filter();
+    const add=make('Сохранить текущий звук','plus',()=>{target=null;mode='new';render()});add.dataset.primary='';row(add);
     row(make('Импортировать профиль',null,()=>$('presetFile').click()))
    }
    if(notice)note(notice)
