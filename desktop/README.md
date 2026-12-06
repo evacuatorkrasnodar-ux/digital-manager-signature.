@@ -44,3 +44,6 @@ Preview 2 is saved in sound-bridge/signature-preview2-pc-tested. The private des
 
 ## Optional private preinstalled Garage
 Set SEYVEO_PRIVATE_GARAGE_DIR to a local folder containing manifest.json (version:1, entries: three records with slot,name,credit,file,size) and the original GLB files. The staged desktop snapshot seeds IndexedDB once, retains existing slots and honors later deletion. Public CI uses an empty manifest; no private GLB bytes are committed. The BMW files report Ddiaz Design / CC BY 4.0; verify applicable rights before public distribution. Mercedes source rights remain unverified. Keep private model files out of the public repository. Existing public web UI unchanged.
+
+## Desktop garage thumbnails
+The existing showroom guard prevented first-run thumbnails from ever being generated while a vehicle was open. Desktop staging now releases the showroom only while missing thumbnail images are generated serially and prevents showroom refresh during that work. After cleanup the current selected vehicle is restored. Cached previews skip all extra rendering. Rotation/FPS diagnostics remain untouched. Visual confirmation on Windows is still required; camera returns to its normal entry view after first thumbnail generation.
