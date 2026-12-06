@@ -45,6 +45,13 @@ internal sealed class Studio : Form
     private readonly Label bassValue = new() { Text="0 дБ", Width=58 };
     private readonly Label thresholdValue = new() { Text="-24 дБFS", Width=82 };
     private readonly Label reduction = new() { Text="Компрессия: —", AutoSize=true };
+    private readonly TrackBar width = new() { Minimum=0,Maximum=150,Value=100,TickFrequency=25,Width=155,Enabled=false };
+    private readonly TrackBar balance = new() { Minimum=-100,Maximum=100,Value=0,TickFrequency=50,Width=155,Enabled=false };
+    private readonly TrackBar space = new() { Minimum=0,Maximum=100,Value=0,TickFrequency=25,Width=155,Enabled=false };
+    private readonly Label stageValue = new() { Text="100% / 0 / 0%", Width=150 };
+    private readonly Label limiter = new() { Text="Защита: —",AutoSize=true };
+    private readonly SpectrumView spectrum = new();
+    private bool stageDirty,stageAvailable;
     private readonly Label meter = new() { AutoSize = true, Text = "DSP RMS: —" };
     private readonly Label revision = new() { AutoSize = true, Text = "DSP: не подключён" };
     private readonly Dictionary<int, TrackBar> sliders = new();
@@ -64,7 +71,7 @@ internal sealed class Studio : Form
         BackColor = Color.White;
         Font = new Font("Segoe UI", 10);
         AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new Size(1300, 740);
+        ClientSize = new Size(1400, 900);
         MinimumSize = new Size(680, 480);
         var root = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Padding = new Padding(18) };
         Controls.Add(root);
@@ -91,6 +98,18 @@ internal sealed class Studio : Form
         threshold.ValueChanged += (_,_) => { thresholdValue.Text = $"{threshold.Value} дБFS"; MarkEffects(); };
         compressor.CheckedChanged += (_,_) => MarkEffects();
         ratio.ValueChanged += (_,_) => MarkEffects();
+        root.Controls.Add(Line(new Label {Text="Ширина",AutoSize=true},width,new Label {Text="Баланс",AutoSize=true},balance,new Label {Text="Пространство",AutoSize=true},space,stageValue));
+        root.Controls.Add(limiter);
+        root.Controls.Add(new Label {Text="Спектр выходного сигнала • FFT, не акустический RTA",AutoSize=true});
+        root.Controls.Add(spectrum);
+        void MarkStage()
+        {
+            stageValue.Text=$"{width.Value}% / {balance.Value} / {space.Value}%";
+            if(!synchronizing && pipe!=null && lifetime!=null && !lifetime.IsCancellationRequested)stageDirty=true;
+        }
+        width.ValueChanged+=(_,_)=>MarkStage();
+        balance.ValueChanged+=(_,_)=>MarkStage();
+        space.ValueChanged+=(_,_)=>MarkStage();
         var bands = new FlowLayoutPanel { AutoScroll = true, WrapContents = false, Height = 250, Width = 1130, Margin = new Padding(0, 14, 0, 0) };
         foreach (int hz in global::Program.Bands)
         {
@@ -110,7 +129,7 @@ internal sealed class Studio : Form
             sliders.Add(hz, bar);
         }
         root.Controls.Add(bands);
-        root.SizeChanged += (_, _) => bands.Width = Math.Max(250, root.ClientSize.Width - 48);
+        root.SizeChanged += (_, _) => bands.Width = spectrum.Width = Math.Max(250, root.ClientSize.Width - 48);
         mode.SelectedIndexChanged += (_, _) => { consent.Checked = false; UpdateControls(); };
         chooseFile.Click += (_, _) =>
         {
@@ -178,6 +197,7 @@ internal sealed class Studio : Form
         stop.Enabled = running && !closing;
         eqOn.Enabled = flat.Enabled = connected;
         bass.Enabled = compressor.Enabled = threshold.Enabled = ratio.Enabled = connected && effectsAvailable;
+        width.Enabled = balance.Enabled = space.Enabled = connected && stageAvailable;
         foreach (var (hz, bar) in sliders)
         {
             bool enabled = connected && available.Contains(hz);
@@ -197,10 +217,10 @@ internal sealed class Studio : Form
         var cts = new CancellationTokenSource();
         lifetime = cts; pipe = null; available.Clear();
         profileDirty = enabledDirty = effectsDirty = false;
-        effectsAvailable = false;
+        effectsAvailable = false; stageAvailable=false;stageDirty=false;
         nextStatus = 0;
         synchronizing = true;
-        try { eqOn.Checked = true; bass.Value=0; compressor.Checked=false; threshold.Value=-24; ratio.Value=3; } finally { synchronizing = false; }
+        try { eqOn.Checked = true; bass.Value=0; compressor.Checked=false; threshold.Value=-24; ratio.Value=3; width.Value=100; balance.Value=0; space.Value=0; } finally { synchronizing = false; }
         status.Text = "Запуск маршрута...";
         revision.Text = "DSP: ожидает подключения";
         foreach (var bar in sliders.Values) bar.Value = 0;
@@ -235,7 +255,7 @@ internal sealed class Studio : Form
         {
             poll.Stop(); cts.Cancel(); pipe = null; route = null; lifetime = null; available.Clear();
             cts.Dispose(); consent.Checked = false;
-            revision.Text = "DSP: не подключён"; meter.Text = "DSP RMS: —"; reduction.Text="Компрессия: —"; UpdateControls();
+            revision.Text = "DSP: не подключён"; meter.Text = "DSP RMS: —"; reduction.Text="Компрессия: —"; limiter.Text="Защита: —";spectrum.UpdateLevels(new float?[31]); UpdateControls();
         }
     }
 
@@ -252,6 +272,11 @@ internal sealed class Studio : Form
             enabledDirty = false;
             request = new { protocol = 1, command = "setEnabled", enabled = eqOn.Checked };
         }
+        else if (stageDirty)
+        {
+            stageDirty=false;
+            request=new {protocol=1,command="setStage",width=width.Value,balance=balance.Value,space=space.Value};
+        }
         else if (effectsDirty)
         {
             effectsDirty=false;
@@ -267,7 +292,7 @@ internal sealed class Studio : Form
             if (Environment.TickCount64 < nextStatus) return;
             request = new { protocol = 1, command = "status" };
         }
-        nextStatus = Environment.TickCount64 + 600;
+        nextStatus = Environment.TickCount64 + 200;
         var name = pipe;
         var token = session.Token;
         commandSession = session;
@@ -281,10 +306,11 @@ internal sealed class Studio : Form
             var bands = r.GetProperty("availableBands").EnumerateArray().Select(x => x.GetInt32()).ToHashSet();
             var caps=r.GetProperty("capabilities");
             bool fx=caps.GetProperty("bass").GetBoolean() && caps.GetProperty("compressor").GetBoolean();
-            if (effectsAvailable!=fx || !available.SetEquals(bands))
+            bool stage=caps.GetProperty("stereoStage").GetBoolean();
+            if (stageAvailable!=stage || effectsAvailable!=fx || !available.SetEquals(bands))
             {
                 available = bands;
-                effectsAvailable=fx;
+                effectsAvailable=fx;stageAvailable=stage;
                 UpdateControls();
             }
             // Do not write polling responses into editable controls while the user is dragging.
@@ -293,6 +319,8 @@ internal sealed class Studio : Form
             revision.Text = "DSP: " + r.GetProperty("sampleRate").GetInt32() + " Гц • профиль " + applied + "/" + requested +
                 (applied == requested ? " применён" : " ожидает применения") + " • EQ " + (active ? "on" : "bypass");
             reduction.Text = $"Компрессия: {r.GetProperty("effects").GetProperty("reductionDb").GetDouble():F1} дБ";
+            limiter.Text=$"Защита: {r.GetProperty("stage").GetProperty("reductionDb").GetDouble():F1} дБ";
+            spectrum.UpdateLevels(r.GetProperty("spectrum").EnumerateArray().Select(x=>x.ValueKind==JsonValueKind.Number?(float?)x.GetSingle():null).ToArray());
             var m = r.GetProperty("meter");
             var delta = m.GetProperty("deltaDb");
             meter.Text = delta.ValueKind == JsonValueKind.Number

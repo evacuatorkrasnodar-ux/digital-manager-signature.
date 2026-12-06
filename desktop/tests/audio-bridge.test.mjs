@@ -18,3 +18,5 @@ test('requests use the explicit native transport, with separate requested/applie
   assert.throws(()=>bridge.setProfile({1000:10}), RangeError);
   assert.throws(()=>bridge.setEnabled('true'), TypeError);
 });
+
+test('native stage and effects commands validate bounds',async()=>{let sent;const bridge=createAudioBridge(async r=>{sent=r;return {protocol:1,ok:true,mode:'direct-playback',eqEnabled:true,requestedRevision:0,appliedRevision:0,availableBands:[1000],gains:{},capabilities:{eq:true}};});await bridge.setStage({width:120,balance:0,space:20});assert.equal(sent.command,'setStage');assert.throws(()=>bridge.setStage({width:999,balance:0,space:0}),RangeError);await bridge.setEffects({bassDb:2,compressor:true,thresholdDb:-24,ratio:3});assert.equal(sent.command,'setEffects');});

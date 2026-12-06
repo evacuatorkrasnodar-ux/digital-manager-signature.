@@ -27,6 +27,7 @@ internal sealed class StereoEffects
     private readonly float lowAlpha, smooth, attack, release;
     private readonly float[] low = new float[2];
     private float bassGain = 1, gain = 1, leftPeak, framePeak, reportedReduction;
+    private int report;
     public FxSettings Requested => Volatile.Read(ref requested);
     public float ReductionDb => Volatile.Read(ref reportedReduction);
     public void Set(FxSettings settings) => Volatile.Write(ref requested, settings);
@@ -49,7 +50,7 @@ internal sealed class StereoEffects
                 target=MathF.Pow(cfg.Threshold/framePeak,1-1/cfg.Ratio);
             gain += (target-gain)*(cfg.Compressor ? (target<gain ? attack : release) : smooth);
             framePeak=0;
-            Volatile.Write(ref reportedReduction, -20*MathF.Log10(MathF.Max(gain,1e-6f)));
+            if ((++report & 255)==0) Volatile.Write(ref reportedReduction, -20*MathF.Log10(MathF.Max(gain,1e-6f)));
         }
         low[channel] += lowAlpha*(sample-low[channel]);
         float wet = sample+(bassGain-1)*low[channel];

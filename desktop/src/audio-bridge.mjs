@@ -18,6 +18,14 @@ export function createAudioBridge(transport) {
       if (typeof enabled !== 'boolean') throw new TypeError('Boolean required');
       return send('setEnabled', {enabled});
     },
+    setStage: ({width,balance,space}) => {
+      if (![width,balance,space].every(Number.isFinite) || width<0 || width>150 || balance< -100 || balance>100 || space<0 || space>100) throw new RangeError('Invalid stereo stage');
+      return send('setStage',{width,balance,space});
+    },
+    setEffects: ({bassDb,compressor,thresholdDb,ratio}) => {
+      if (typeof compressor !== 'boolean' || ![bassDb,thresholdDb,ratio].every(Number.isFinite) || bassDb< -6 || bassDb>6 || thresholdDb< -36 || thresholdDb> -12 || ratio<2 || ratio>6) throw new RangeError('Invalid effects');
+      return send('setEffects',{bassDb,compressor,thresholdDb,ratio});
+    },
     setProfile: gains => {
       if (!gains || typeof gains !== 'object' || Array.isArray(gains)) throw new TypeError('Gain map required');
       const entries = Object.entries(gains);

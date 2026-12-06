@@ -13,6 +13,7 @@ internal static class Program
         try
         {
             if (args.Length == 1 && args[0] == "--self-test") { SelfTest(); return 0; }
+            if (args.Length == 1 && args[0] == "--stage-test") { SEYVEO.Audio.StereoStage.SelfTest(); SEYVEO.Audio.OutputSpectrum.SelfTest(); return 0; }
             if (args.Length == 1 && args[0] == "--fx-test") { SEYVEO.Audio.StereoEffects.SelfTest(); return 0; }
             if (args.Length == 1 && args[0] == "--direct-test") { DirectPlayback.SelfTest(); return 0; }
             if (args.Length == 1 && args[0] == "--bridge-test") { AudioControl.SelfTest().GetAwaiter().GetResult(); return 0; }
@@ -158,6 +159,8 @@ internal sealed class SafeEq : ISampleProvider
 {
     private readonly ISampleProvider input;
     internal SEYVEO.Audio.StereoEffects Effects { get; }
+    internal SEYVEO.Audio.StereoStage Stage { get; }
+    internal SEYVEO.Audio.OutputSpectrum Spectrum { get; }
     private BiQuadFilter[][] filters;
     private BiQuadFilter[][]? previous;
     private Profile? pending;
@@ -192,6 +195,8 @@ internal sealed class SafeEq : ISampleProvider
     {
         this.input = input;
         Effects = new SEYVEO.Audio.StereoEffects(input.WaveFormat.SampleRate);
+        Stage = new SEYVEO.Audio.StereoStage(input.WaveFormat.SampleRate);
+        Spectrum = new SEYVEO.Audio.OutputSpectrum(input.WaveFormat.SampleRate);
         if (input.WaveFormat.Channels != 2) throw new ArgumentException("Stereo only.");
         rampStep = 1f / (input.WaveFormat.SampleRate * 0.02f);
         filters = Build(gains);
@@ -216,6 +221,8 @@ internal sealed class SafeEq : ISampleProvider
     public int Read(float[] buffer, int offset, int count)
     {
         int n = input.Read(buffer, offset, count);
+        if ((n & 1) != 0) throw new InvalidOperationException("Unaligned stereo audio frame.");
+        double beforePower = 0;
         for (int i = offset; i < offset + n; i++)
         {
             if (channel == 0)
@@ -245,16 +252,24 @@ internal sealed class SafeEq : ISampleProvider
                 }
             }
             float sample = Effects.Process(dry + (wet - dry) * mix, channel);
-            buffer[i] = float.IsFinite(sample) ? Math.Clamp(sample, -.95f, .95f) : 0;
-            meterBefore += (double)dry * dry;
-            meterAfter += (double)buffer[i] * buffer[i];
-            if (++meterSamples >= WaveFormat.SampleRate / 5)
+            buffer[i] = float.IsFinite(sample) ? sample : 0;
+            beforePower += (double)dry * dry;
+            if(channel==1)
             {
-                long before = (uint)BitConverter.SingleToInt32Bits((float)(meterBefore / meterSamples));
-                long after = (uint)BitConverter.SingleToInt32Bits((float)(meterAfter / meterSamples));
-                Interlocked.Exchange(ref meterPacked, (before << 32) | after);
-                meterBefore = meterAfter = 0;
-                meterSamples = 0;
+                float l=buffer[i-1],r=buffer[i];
+                Stage.Process(ref l,ref r);
+                buffer[i-1]=l;buffer[i]=r;
+                Spectrum.Push(l,r);
+                meterBefore += beforePower;beforePower=0;
+                meterAfter += (double)l*l+(double)r*r;
+                meterSamples+=2;
+                if (meterSamples >= WaveFormat.SampleRate / 5)
+                {
+                    long before = (uint)BitConverter.SingleToInt32Bits((float)(meterBefore / meterSamples));
+                    long after = (uint)BitConverter.SingleToInt32Bits((float)(meterAfter / meterSamples));
+                    Interlocked.Exchange(ref meterPacked, (before << 32) | after);
+                    meterBefore = meterAfter = 0;meterSamples = 0;
+                }
             }
             channel = (channel + 1) % 2;
         }
