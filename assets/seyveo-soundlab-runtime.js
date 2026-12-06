@@ -10742,6 +10742,14 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
    else {spatialHome.after(spatialPanel);const modes=spatialPanel.querySelector('.sv-spatial-segments');if(modes)$('spatialWidth').after(modes);spatialPanel.classList.remove('sv-desktop-spatial')}
   }
   if(show&&spatialPanel.parentNode!==assistantColumn)assistantColumn.append(spatialPanel);
+  // V356: phone uses the same mounted spatial controls immediately below the showroom.
+  // On tablet/desktop restore the original location and keep desktop-specific styling unchanged.
+  const phone=labRoot.host.dataset.svLabLayout==='phone'&&setting==='eq'&&!labRoot.host.hasAttribute('data-sv-full-console');
+  if(phone){
+   if(newGarage.nextElementSibling!==spatialPanel)newGarage.after(spatialPanel);
+  }else if(!show&&spatialPanel.parentNode!==spatialHome.parentNode){
+   spatialHome.after(spatialPanel);
+  }
   spatialPanel.hidden=labRoot.host.hasAttribute('data-sv-full-console')&&!show;
  }
  new MutationObserver(syncDesktopMaster).observe(labRoot.host,{attributes:true,attributeFilter:['data-sv-lab-layout','data-sv-lab-setting']});
