@@ -14380,11 +14380,12 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
 
  // V354: center the rendered Sayvi sphere between the mobile wordmark
  // and the caption, without changing canvas dimensions or neighboring layout.
- let phoneOrbFrame=0,phoneOrbShift=0;
+ let phoneOrbFrame=0,phoneOrbShift=0,phonePresenceShift=0;
  function alignPhoneOrb(){
   phoneOrbFrame=0;
   const host=labRoot.host,enabled=isOpen()&&host.dataset.svLabLayout==='phone'&&labBrand.classList.contains('sv-phone-top-brand');
   if(!enabled){
+   if(phonePresenceShift){showroomPresence.style.removeProperty('translate');phonePresenceShift=0;}
    if(phoneOrbShift){matterOrbCanvas.style.removeProperty('translate');phoneOrbShift=0;touchPosition();}
    return;
   }
@@ -14398,18 +14399,34 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   const naturalCenter=orb.top+orb.height*centerFactor-phoneOrbShift;
   const target=(top+bottom)/2;
   const next=Math.round((target-naturalCenter)*10)/10;
-  if(!Number.isFinite(next)||Math.abs(next-phoneOrbShift)<.1)return;
-  phoneOrbShift=next;
-  if(next)matterOrbCanvas.style.setProperty('translate','0px '+next+'px','important');
-  else matterOrbCanvas.style.removeProperty('translate');
-  touchPosition();
+  if(!Number.isFinite(next))return;
+  if(Math.abs(next-phoneOrbShift)>=.1){
+   phoneOrbShift=next;
+   if(next)matterOrbCanvas.style.setProperty('translate','0px '+next+'px','important');
+   else matterOrbCanvas.style.removeProperty('translate');
+   touchPosition();
+  }
+  // Keep the hint independently in the free space above the sphere.
+  // Never move the sphere, the wordmark or the caption to accommodate it.
+  const label=showroomPresence.getBoundingClientRect();
+  if(!label.height)return;
+  const radius=Math.min(orb.width*.44,orb.height*.43)*.95*.80;
+  const sphereTop=naturalCenter+phoneOrbShift-radius;
+  const naturalLabelCenter=label.top+label.height/2-phonePresenceShift;
+  const labelCenter=(top+sphereTop)/2;
+  const hintShift=Math.round((labelCenter-naturalLabelCenter)*10)/10;
+  if(Number.isFinite(hintShift)&&Math.abs(hintShift-phonePresenceShift)>=.1){
+   phonePresenceShift=hintShift;
+   if(hintShift)showroomPresence.style.setProperty('translate','0px '+hintShift+'px','important');
+   else showroomPresence.style.removeProperty('translate');
+  }
  }
  function queuePhoneOrbAlignment(){
   if(!phoneOrbFrame)phoneOrbFrame=requestAnimationFrame(alignPhoneOrb);
  }
  if(typeof ResizeObserver==='function'){
   const phoneOrbObserver=new ResizeObserver(queuePhoneOrbAlignment);
-  for(const node of [labBrand,matterSignature,matterOrbCanvas,matterPanel,labScroll])phoneOrbObserver.observe(node);
+  for(const node of [labBrand,matterSignature,matterOrbCanvas,matterPanel,labScroll,showroomPresence])phoneOrbObserver.observe(node);
  }
  const phoneOrbModeObserver=new MutationObserver(queuePhoneOrbAlignment);
  phoneOrbModeObserver.observe(labRoot.host,{attributes:true,attributeFilter:['data-sv-lab-layout']});
