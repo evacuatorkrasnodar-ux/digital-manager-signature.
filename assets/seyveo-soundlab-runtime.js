@@ -14313,7 +14313,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   const naturalTop=r.top-old*scale,naturalBottom=r.bottom-old*scale;
   const min=previous?(previous.getBoundingClientRect().bottom+4*scale-naturalTop)/scale:0,max=(limit.bottom-4*scale-naturalBottom)/scale;
   const desired=(target.top+target.height/2-(naturalTop+r.height/2))/scale;
-  const next=Math.round(Math.max(Math.min(min,max),Math.min(max,desired))*10)/10;
+  const next=Math.round((min<=max?Math.max(min,Math.min(max,desired)):0)*10)/10;
   if(Number.isFinite(next)&&Math.abs(next-old)>.1)modes.style.setProperty('--sv-spatial-mode-offset',next+'px');
  }
  function alignSayviTopInformer(){
@@ -14838,6 +14838,26 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-scene-settings-entry:not([hidden]){display:block;width:100%;min-height:44px;border-radius:22px;border:1px solid var(--sv-cold-white-edge);background:var(--sv-cold-white-face);color:#34414b;font:500 13px system-ui,sans-serif;margin:8px 0 0;cursor:pointer;}
  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-acoustic-editor-lite button[aria-pressed=true]{color:#216d68!important;font-weight:650!important;}
 
+
+ @layer svApprovedGlass {
+ /* V420: wide desktop only. Reserve the spatial controls before sizing the showroom. */
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]:not([data-sv-portrait-console])) .sv-lab-responsive[data-environment]:not([data-environment=studio])>.sv-lab-column-assistant{
+  --sv-showroom-stage:min(var(--sv-fluid-car,220px),max(145px,calc(var(--sv-lab-work-height,680px)*.40)));
+  --sv-showroom-tail:68px;
+ }
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]:not([data-sv-portrait-console])) .sv-lab-responsive[data-environment=car]>.sv-lab-column-assistant.sv-unified-showroom>#svGarageRebuild:not([hidden]){
+  --sv-fluid-car:var(--sv-showroom-stage);min-height:calc(var(--sv-showroom-stage) + var(--sv-showroom-tail))!important;
+ }
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]:not([data-sv-portrait-console])) .sv-lab-responsive[data-environment]>.sv-lab-column-assistant>#svLabSettings-spatial.sv-desktop-spatial:not([hidden]){
+  flex:1 0 auto!important;min-height:min-content!important;
+ }
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]:not([data-sv-portrait-console])) .sv-lab-responsive[data-environment]>.sv-lab-column-assistant>#svLabSettings-spatial.sv-desktop-spatial:not([hidden])>.sv-lab-module-body{
+  flex:1 0 auto!important;min-height:min-content!important;gap:4px!important;
+ }
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]:not([data-sv-portrait-console])) .sv-lab-responsive[data-environment]>.sv-lab-column-assistant>#svLabSettings-spatial.sv-desktop-spatial:not([hidden]) .sv-spatial-visual{
+  flex:1 1 0px!important;height:clamp(58px,calc(var(--sv-lab-work-height,680px)*.10),150px)!important;min-height:58px!important;max-height:150px!important;
+ }
+ }
 `;labRoot.append(nativeViewportStyle);
  // Keep nested garage controls inside the same 92px tail; do not touch desktop geometry.
  const phoneShowroomGarageStyle=document.createElement('style');phoneShowroomGarageStyle.textContent=`
