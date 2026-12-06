@@ -14072,19 +14072,21 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
    if(button.dataset.svInfoAxis==='1'){button.style.removeProperty('translate');delete button.dataset.svInfoAxis;}
   }
   const center=button=>{const rect=(button.querySelector('svg')||button).getBoundingClientRect();return rect.width>0&&rect.height>0?rect.left+rect.width/2:null};
-  // V380: phone garage informer shares the actual spatial heading's right axis.
+  // V381: move the actual absolute header, including the 44px touch target.
   if(isOpen()&&host.dataset.svLabLayout==='phone'){
-   const garage=labCar.querySelector(':scope > .sv-lab-garage-top-help > .sv-lab-help-trigger');
+   const garage=garageHeading.querySelector('.sv-lab-help-trigger');
    const reference=spatialPanel.querySelector('.sv-lab-help-heading > .sv-lab-help-trigger');
    if(garage&&reference&&garage.getClientRects().length&&reference.getClientRects().length&&getComputedStyle(reference).visibility==='visible'){
-    const x=center(reference),from=center(garage);
-    if(x!==null&&from!==null){
-     const shift=Math.round((x-from)/labAlignmentScale()*10)/10;
-     if(Number.isFinite(shift)&&Math.abs(shift)>.5){garage.style.setProperty('translate',shift+'px 0px','important');garage.dataset.svInfoAxis='1';}
+    const x=center(reference),from=center(garage),right=parseFloat(getComputedStyle(garageHeading).right);
+    if(x!==null&&from!==null&&Number.isFinite(right)){
+     const shift=(x-from)/labAlignmentScale();
+     const next=Math.round((right-shift)*10)/10;
+     if(Number.isFinite(next)&&Math.abs(shift)>.5&&Math.abs(next)<=40)garageHeading.style.setProperty('--sv-phone-garage-info-right',next+'px');
     }
    }
    return;
   }
+  garageHeading.style.removeProperty('--sv-phone-garage-info-right');
   if(!isOpen()||!host.hasAttribute('data-sv-full-console')||host.dataset.svLabLayout!=='wide')return;
   const axes=[];
   for(const column of labMain.querySelectorAll('.sv-lab-column')){
@@ -14417,8 +14419,8 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player :is(.sv-lab-header-subtitle,#time){color:#4d5963!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player .sv-lab-player-right>.sv-lab-player-icon{color:#34414b!important;-webkit-text-fill-color:currentColor!important;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player .sv-lab-player-right>.sv-lab-player-icon:is([aria-pressed=true],[aria-expanded=true]){color:#216d68!important;}
-  /* V380: lift only the phone garage informer; the vehicle and its controls stay fixed. */
-  :host(#svSoundLabFrame[data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment=car] .sv-lab-column #carLab>.sv-lab-garage-top-help{top:0!important;right:0!important;left:auto!important;bottom:auto!important;box-sizing:border-box!important;width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;margin:0!important;}
+  /* V381: preserve accepted height; right-align the actual garage header. */
+  :host(#svSoundLabFrame[data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment=car] .sv-lab-column #carLab>.sv-lab-garage-top-help{top:0!important;right:var(--sv-phone-garage-info-right,-12px)!important;left:auto!important;bottom:auto!important;box-sizing:border-box!important;width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;margin:0!important;}
   /* V378: one visible White Pearl matte phone header; no new overlay or geometry. */
   :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-dock-slot.sv-lab-top-environment:has(>.sv-phone-top-brand){padding-top:env(safe-area-inset-top,0px)!important;grid-template-columns:44px minmax(0,1fr) 44px!important;justify-content:stretch!important;background:rgba(236,239,241,.76)!important;background-image:none!important;-webkit-backdrop-filter:blur(18px) saturate(108%)!important;backdrop-filter:blur(18px) saturate(108%)!important;border:0!important;box-shadow:none!important;}
   @media(prefers-reduced-transparency:reduce){:host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-dock-slot.sv-lab-top-environment:has(>.sv-phone-top-brand){background:#f1f3f4!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;}}
