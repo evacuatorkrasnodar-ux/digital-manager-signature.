@@ -12524,13 +12524,6 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  /* V130: satin studio hardware, readable white-stage instruments and a single glass transport.
     Preserve control dimensions, motion, audio mapping and disabled states. */
  @layer svFlatSurfaces {
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track::before{
-  background:linear-gradient(90deg,#c1c6ca 0%,#8d969d 40%,#626d75 52%,#a7afb5 77%,#d1d6d9 100%)!important;
-  box-shadow:inset 1px 0 1px rgba(255,255,255,.55),inset -1px 0 1px rgba(42,53,61,.19),0 1px 2px rgba(35,42,52,.10)!important;
- }
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track::after{
-  background:linear-gradient(to top,#216d68,#216d68 75%,#e7efed)!important;box-shadow:none!important;
- }
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track i{
   background:linear-gradient(145deg,#fff 0%,#dce0e3 25%,#a7adb3 52%,#eff1f2 76%,#c3c8cc 100%)!important;
   border-color:#8f999f!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.56),0 1px 2px rgba(30,40,47,.25)!important;
@@ -14247,14 +14240,15 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  }
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=true] .sv-studio31-track{--sv-studio-rail:min(32%,10.5px);--sv-studio-thumb:min(82.8%,37.8px);}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track::before{
-  /* V368: slightly wider recessed channel, with restrained depth on the green floor. */
+  /* V369: V153/V156 machined range material rotated 90 degrees.
+     The dark inner wall and white reflected opposite lip are continuous across both fills. */
   top:0!important;bottom:0!important;height:100%!important;width:var(--sv-studio-rail)!important;
   border-radius:999px!important;z-index:0;pointer-events:none;
-  background:linear-gradient(90deg,rgba(8,28,26,.17) 0%,rgba(8,28,26,.04) 24%,transparent 55%,rgba(8,28,26,.035) 100%),linear-gradient(0deg,#216d68,#216d68),linear-gradient(0deg,#c7cdd1,#c7cdd1)!important;
+  background:linear-gradient(90deg,rgba(231,239,237,.32) 0%,rgba(137,174,169,.18) 16%,transparent 40%,transparent 66%,rgba(8,28,26,.24) 100%),linear-gradient(0deg,#103a37 0%,#195a56 20%,#216d68 52%,#387e77 77%,#195a56 100%),linear-gradient(90deg,#979ca3 0%,#aeb4bb 20%,#c0c5cc 50%,#d2d7dd 78%,#f1f3f5 100%)!important;
   background-size:100% var(--studio31-level,50%),100% var(--studio31-level,50%),100% 100%!important;
   background-position:center bottom!important;background-repeat:no-repeat!important;
   border:0!important;box-sizing:border-box!important;
-  box-shadow:inset 1.4px 1.2px 2px rgba(24,43,48,.42),inset -.5px 0 .7px rgba(24,43,48,.12),.65px .65px 0 rgba(255,255,255,.95)!important;
+  box-shadow:inset 1px 0 2px rgba(19,71,67,.29),inset -1px 0 1px rgba(255,255,255,.76),inset 0 1px 1.5px rgba(19,71,67,.25),0 0 1px rgba(25,90,86,.42),.6px .6px 0 rgba(255,255,255,.95)!important;
  }
   :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track::after{content:none!important;display:none!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track i{
