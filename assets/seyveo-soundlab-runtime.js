@@ -3801,6 +3801,8 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   mask.append(node('rect',{x:0,y,width:w,height:depth,fill:'url(#'+key+'Fade)'}));defs.append(glow,shadow,fade,mask);svg.append(defs);
   svg.append(node('ellipse',{cx,cy:y+7,rx:rx*1.25,ry:Math.max(12,h*.045),fill:'url(#'+key+'Glow)'}));
   svg.append(node('ellipse',{cx,cy:y+5,rx:rx*1.03,ry:Math.max(7,h*.024),fill:'url(#'+key+'Shadow)'}));
+  // The Hi-Fi subwoofer raster already includes its feet and contact shadow. Do not mirror them a second time.
+  if(type==='subwoofer'&&environmentStage.dataset.sceneEnvironment==='hifi'){el.prepend(svg);return;}
   const reflection=node('g',{mask:'url(#'+key+'Mask)'});
   const mirrored=!!channel&&channel.endsWith('R')&&['tower','satellite','bookshelf'].includes(type);
   const reflected=node('image',{href:sceneAsset(type),x:0,y:0,width:w,height:h,transform:'translate('+(mirrored?w:0)+' '+(2*y)+') scale('+(mirrored?-1:1)+' -1)'});
@@ -3932,21 +3934,23 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  }
  // V391: one permanent 7.1.4 showroom for every non-gaming Cinema configuration.
  const atmosPositions={FL:[17,36,18,48],FR:[83,36,18,48],C:[50,42.4,28,13.6],SUB:[50,83,20,25],SL:[8,64,13,28],SR:[92,64,13,28],RL:[25,85,13,27],RR:[75,85,13,27],TFL:[25,10,12,12],TFR:[75,10,12,12],TRL:[31,65,12,12],TRR:[69,65,12,12]};
- function renderAcousticScene(id){
+ function renderAcousticScene(id,retainStereo=false){
   const p=sceneProjects[id];if(!p)return;const hp=id==='headphones',hifi=id==='hifi',gaming=p.gaming&&!scene3dMode,cinema=id==='cinema',fixedCinema=cinema&&!gaming;
   const keepCinema=fixedCinema&&scenePicture.dataset.fixedCinema==='true'&&!!scenePicture.querySelector('.sv-acoustic-showroom');
+  const keepHifi=retainStereo&&hifi&&environmentStage.dataset.sceneEnvironment==='hifi'&&!!scenePicture.querySelector('.sv-acoustic-showroom')&&!!scenePicture.querySelector('.sv-hifi-stack');
+  const keepStage=keepCinema||keepHifi;
   const previousFormat=scenePicture.dataset.acousticFormat;
   environmentStage.dataset.sceneEnvironment=id;
-  if(!keepCinema){scenePicture.replaceChildren();sceneReceiverDisplay=null;sceneSpeakerLights=[];sceneHifiMeters=[];sceneVisualAt=-Infinity;}
+  if(!keepStage){scenePicture.replaceChildren();sceneReceiverDisplay=null;sceneSpeakerLights=[];sceneHifiMeters=[];sceneVisualAt=-Infinity;}
   scenePicture.dataset.fixedCinema=String(fixedCinema);
   sceneFormats.replaceChildren();sceneTest.replaceChildren();sceneTest.hidden=true;sceneEditor.hidden=true;sceneSelected=null;sceneWavePaths=[];scenePaintAt=-Infinity;
-  if(keepCinema){for(const el of scenePicture.querySelectorAll('[data-channel]')){const k=el.dataset.channel;if(!p.channels.includes(k)||el.dataset.deviceType!==scenePref(p,k).type){el.remove();}else el.setAttribute('aria-pressed','false');}sceneSpeakerLights=sceneSpeakerLights.filter(light=>scenePicture.contains(light.el));}
+  if(keepStage){for(const el of scenePicture.querySelectorAll('[data-channel]')){const k=el.dataset.channel;if(!p.channels.includes(k)||el.dataset.deviceType!==scenePref(p,k).type){el.remove();}else el.setAttribute('aria-pressed','false');}sceneSpeakerLights=sceneSpeakerLights.filter(light=>scenePicture.contains(light.el));}
   sceneName.textContent=hp&&scene3dMode?'3D Audio':gaming?(hp?'Gaming · 3D Audio':'Cinema · Gaming'):sceneMeta[id][0];
   sceneCaption.textContent=hp&&scene3dMode?'Демонстрация пространственного звучания HRTF в наушниках. Выберите направление вручную. Не обрабатывает текущую музыку.':sceneMeta[id][1]+(gaming?' PS5 показана как источник в проекте; приложение не получает игровой звук консоли.':'');
   sceneFormats.hidden=false;scenePicture.dataset.acousticMode=hp?'headphones':gaming?'gaming':'speakers';scenePicture.dataset.acousticFormat=sceneFormatName(p);
-  if(!hp){for(const k of (hifi?['2.0','2.1']:Object.keys(scenePresets))){const b=sceneButton(k,()=>{p.channels=[...scenePresets[k]];saveSceneProject();renderAcousticScene(id)});b.setAttribute('aria-pressed',String(sceneFormatName(p)===k));sceneFormats.append(b)}}else if(scene3dMode){sceneFormats.append(sceneButton('Тест HRTF',()=>{sceneEditor.hidden=true;sceneTest.hidden=false;}),sceneButton('Стоп',()=>{stopSceneTest();sceneTest.hidden=true;}));}else{const b=sceneButton('Стерео',()=>{if(p.gaming){p.gaming=false;saveSceneProject();renderAcousticScene(id)}});b.setAttribute('aria-pressed',String(!p.gaming));sceneFormats.append(b,sceneButton('3D Audio',()=>scene3dButton.click()));}
+  if(!hp){for(const k of (hifi?['2.0','2.1']:Object.keys(scenePresets))){const b=sceneButton(k,()=>{p.channels=[...scenePresets[k]];saveSceneProject();renderAcousticScene(id,hifi)});b.setAttribute('aria-pressed',String(sceneFormatName(p)===k));sceneFormats.append(b)}}else if(scene3dMode){sceneFormats.append(sceneButton('Тест HRTF',()=>{sceneEditor.hidden=true;sceneTest.hidden=false;}),sceneButton('Стоп',()=>{stopSceneTest();sceneTest.hidden=true;}));}else{const b=sceneButton('Стерео',()=>{if(p.gaming){p.gaming=false;saveSceneProject();renderAcousticScene(id)}});b.setAttribute('aria-pressed',String(!p.gaming));sceneFormats.append(b,sceneButton('3D Audio',()=>scene3dButton.click()));}
   function addDevice(type,x,y,w,h,channel){
-   if(keepCinema){const existing=scenePicture.querySelector(channel?'[data-channel="'+channel+'"]':'[data-device-type="'+type+'"]:not([data-channel])');if(existing){if(type==='screen'&&previousFormat!==scenePicture.dataset.acousticFormat)sceneDecorateDevice(existing,type);return;}}
+   if(keepStage){const existing=scenePicture.querySelector(channel?'[data-channel="'+channel+'"]':'[data-device-type="'+type+'"]:not([data-channel])');if(existing){if(type==='screen'&&previousFormat!==scenePicture.dataset.acousticFormat)sceneDecorateDevice(existing,type);return;}}
    const el=document.createElement(channel?'button':'div');el.className='sv-acoustic-device';el.style.cssText='left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%;';
    const image=document.createElement('img');image.src=sceneAsset(type);image.alt=channel?sceneSpecs[channel][0]:type==='ps5'?'PlayStation 5 и контроллер':'';image.decoding='async';image.draggable=false;el.append(image);
    if(channel){el.type='button';el.dataset.channel=channel;el.setAttribute('aria-label',sceneSpecs[channel][0]);el.setAttribute('aria-pressed','false');el.onclick=()=>sceneEditChannel(channel);const tag=document.createElement('span');tag.textContent=channel;if(channel==='C'&&cinema){tag.classList.add('sv-acoustic-center-tag');}el.append(tag)}
@@ -3957,10 +3961,10 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   function wave(x,y,side,port=null){const path=document.createElementNS(ns,'path');path.setAttribute('fill','none');path.setAttribute('stroke','#216d68');path.setAttribute('stroke-width',port?'.85':'1.2');path.setAttribute('stroke-opacity','.24');path.setAttribute('stroke-linecap','round');path.setAttribute('vector-effect','non-scaling-stroke');svg.append(path);sceneWavePaths.push({path,x,y,side,port});}
   if(hp){addDevice('headphones',gaming?38:50,48,gaming?40:54,91);if(gaming)addDevice('ps5',77,53,24,76);wave(29,48,0);wave(64,48,1);}
   else{
-   if(!keepCinema)sceneShowroomFloor(fixedCinema?'7.1.4':hifi?'2.1':sceneFormatName(p),cinema,hifi);
+   if(!keepStage)sceneShowroomFloor(fixedCinema?'7.1.4':hifi?'2.1':sceneFormatName(p),cinema,hifi);
    if(cinema)addDevice('screen',50,19,46,31);
    if(gaming)addDevice('ps5',70,51,13,43);
-   if(hifi)addHifiStack();else addDevice('receiver',gaming?43:50,atmosLayout?53:p.channels.includes('C')?57:43,atmosLayout?36.5:28,atmosLayout?18.5:15);
+   if(hifi){if(!keepHifi)addHifiStack();}else addDevice('receiver',gaming?43:50,atmosLayout?53:p.channels.includes('C')?57:43,atmosLayout?36.5:28,atmosLayout?18.5:15);
    for(const k of p.channels){const s=sceneSpecs[k],v=scenePref(p,k);let [name,type,x,y,w,h]=s;type=v.type;
     if(p.channels.length<=3&&!gaming){if(k==='FL'||k==='FR'){x=k==='FL'?25:75;y=43;w=20;h=60;}if(k==='SUB'){y=78;w=23;h=31}}
     if(atmosLayout&&atmosPositions[k])[x,y,w,h]=atmosPositions[k];
@@ -3978,7 +3982,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   }
   scenePicture.dataset.audio3d=String(hp&&scene3dMode);
   if(!hp||!scene3dMode)sceneCaption.textContent+='\n\n'+(hp?'Наушники':(hifi?'Hi-Fi ':'Проект ')+sceneFormatName(p))+' · фактический цифровой сигнал L/R. Уровни каналов — в разделе «Анализ звука», ширина стерео — в разделе «Пространственное звучание».';
-  animateEnvironmentWaves(null,0);
+  if(!keepHifi)animateEnvironmentWaves(null,0);
  }
  async function playSceneDirection(x,y,z,status){
   stopSceneTest();const epoch=sceneTestEpoch;let ctx;try{
@@ -14815,14 +14819,10 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
    :host(#svSoundLabFrame[data-sv-lab-layout=phone][data-sv-lab-setting][data-sv-lab-layout]) .sv-lab-responsive[data-environment]:not([data-environment=studio])>.sv-lab-column-assistant>.sv-lab-scene>.sv-acoustic-formats:not([hidden]){height:36px!important;min-height:36px!important;max-height:36px!important;box-sizing:border-box!important;margin:0 auto!important;}
    :host(#svSoundLabFrame[data-sv-lab-layout=phone]) .sv-lab-scroll{overflow-anchor:none;}
    /* Phone Hi-Fi: use the previously empty lower stage for a full-size subwoofer. */
-   :host(#svSoundLabFrame[data-sv-lab-layout=phone][data-sv-lab-setting]) .sv-lab-responsive[data-environment=hifi]>.sv-lab-column-assistant>.sv-lab-scene>.sv-lab-scene-picture[data-acoustic-format="2.1"]>.sv-acoustic-showroom{transform:scaleY(1.12)!important;transform-origin:50% 55%!important;}
+   :host(#svSoundLabFrame[data-sv-lab-layout=phone][data-sv-lab-setting]) .sv-lab-responsive[data-environment=hifi]>.sv-lab-column-assistant>.sv-lab-scene>.sv-lab-scene-picture >.sv-acoustic-showroom{transform:translateY(3%) scaleY(1.26)!important;transform-origin:50% 48%!important;}
+   :host(#svSoundLabFrame[data-sv-lab-layout=phone][data-sv-lab-setting]) .sv-lab-responsive[data-environment=hifi]>.sv-lab-column-assistant>.sv-lab-scene>.sv-lab-scene-picture >.sv-acoustic-device[data-channel=SUB]>img{mix-blend-mode:multiply;-webkit-mask-image:linear-gradient(to bottom,#000 88%,transparent 99%);mask-image:linear-gradient(to bottom,#000 88%,transparent 99%);}
    :host(#svSoundLabFrame[data-sv-lab-layout=phone][data-sv-lab-setting]) .sv-lab-responsive[data-environment=hifi]>.sv-lab-column-assistant>.sv-lab-scene>.sv-lab-scene-picture[data-acoustic-format="2.1"]>.sv-acoustic-device[data-channel=SUB][data-device-type=subwoofer]{width:30%!important;height:36%!important;top:77.5%!important;}
    :host(#svSoundLabFrame[data-sv-lab-layout=phone][data-sv-lab-setting]) .sv-lab-responsive[data-environment=hifi]>.sv-lab-column-assistant>.sv-lab-scene>.sv-lab-scene-picture[data-acoustic-format="2.1"]>.sv-acoustic-device[data-channel=SUB]>span{white-space:nowrap!important;}
-   :host(#svSoundLabFrame[data-sv-lab-layout=phone][data-sv-lab-setting]) .sv-lab-responsive[data-environment=hifi]>.sv-lab-column-assistant>.sv-lab-scene>.sv-lab-scene-picture[data-acoustic-format="2.0"]{margin-bottom:0!important;}
-   /* V418: center the complete stereo composition inside its existing mobile stage. */
-   :host(#svSoundLabFrame[data-sv-lab-layout=phone][data-sv-lab-setting]) .sv-lab-responsive[data-environment=hifi]>.sv-lab-column-assistant>.sv-lab-scene>.sv-lab-scene-picture[data-acoustic-format="2.0"]>.sv-acoustic-showroom{transform:translateY(4%)!important;}
-   :host(#svSoundLabFrame[data-sv-lab-layout=phone][data-sv-lab-setting]) .sv-lab-responsive[data-environment=hifi]>.sv-lab-column-assistant>.sv-lab-scene>.sv-lab-scene-picture[data-acoustic-format="2.0"]>.sv-acoustic-device:is([data-channel=FL],[data-channel=FR]){top:42%!important;}
-   :host(#svSoundLabFrame[data-sv-lab-layout=phone][data-sv-lab-setting]) .sv-lab-responsive[data-environment=hifi]>.sv-lab-column-assistant>.sv-lab-scene>.sv-lab-scene-picture[data-acoustic-format="2.0"]>.sv-hifi-stack{top:53%!important;width:36%!important;}
    /* Phone Cinema: more room for the four stand-mounted speakers, with fixed floor contact. */
    :host(#svSoundLabFrame[data-sv-lab-layout=phone][data-sv-lab-setting]) .sv-lab-responsive[data-environment=cinema]>.sv-lab-column-assistant>.sv-lab-scene:not([hidden]){row-gap:4px!important;padding-bottom:4px!important;}
    :host(#svSoundLabFrame[data-sv-lab-layout=phone][data-sv-lab-setting]) .sv-lab-responsive[data-environment=cinema]>.sv-lab-column-assistant>.sv-lab-scene>.sv-lab-scene-picture[data-fixed-cinema=true]>.sv-acoustic-device[data-device-type=satellite]:is([data-channel=SL],[data-channel=SR]){width:15.5%!important;height:34%!important;top:61%!important;}
