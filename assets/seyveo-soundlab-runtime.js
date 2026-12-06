@@ -3757,7 +3757,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   for(const [offset,color,opacity] of [[0,'#e3ebe9',.61],[.48,'#ecf2f0',.70],[.77,'#f3f6f5',.58],[1,'#ffffff',0]])pearl.append(node('stop',{offset,'stop-color':color,'stop-opacity':opacity}));
   for(const [offset,color,opacity] of [[0,'#a6dacb',0],[.58,'#b3e4d6',.055],[.78,'#a2ddce',.19],[.91,'#b9ebdc',.11],[1,'#d7f6ec',0]])light.append(node('stop',{offset,'stop-color':color,'stop-opacity':opacity}));
   defs.append(pearl,light);svg.append(defs);
-  const compact=['2.0','2.1','3.1'].includes(format),[cy,ry,ringRx]=[hifi?359:compact?393:413,compact?115:132,474];
+  const compact=['2.0','2.1','3.1'].includes(format),[cy,ry,ringRx]=[hifi?359:compact?393:413,hifi?110:compact?115:132,hifi?457:474];
   svg.append(node('ellipse',{cx:500,cy,rx:500,ry:ry+34,fill:'url(#svScenePearl)'}),node('ellipse',{cx:500,cy,rx:494,ry:ry+15,fill:'url(#svSceneFloorLight)'}));
   for(const [rx,r,opacity] of [[ringRx,ry,.43],[438,ry*.87,.32]]){
    for(const [width,color,alpha] of [[8,'#61cdb2',.065],[3.5,'#71d8bf',.19],[1.3,'#9bdfcb',opacity],[.6,'#effff9',.85]]){
@@ -3901,12 +3901,13 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   }
  }
 
- // V405: original photographic DAC and stereo amplifier, centered between the Hi-Fi speakers.
+ // V406: compact fixed Hi-Fi showroom, original photographic hardware on the front-speaker baseline.
  function addHifiStack(){
-  const el=document.createElement('div');el.className='sv-acoustic-device sv-hifi-stack';el.style.cssText='left:50%;top:38%;width:40%;height:38%;';el.setAttribute('role','img');el.setAttribute('aria-label','SEYVEO: ЦАП и стереоусилитель, индикаторы цифрового сигнала L/R');
-  el.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 184" aria-hidden="true">
-   <defs><linearGradient id="svHifiPhotoMeter" x1="0%" y1="0%" x2="100%" y2="0%"><stop stop-color="#237d61"/><stop offset=".76" stop-color="#60d9a7"/><stop offset="1" stop-color="#b9f4d8"/></linearGradient></defs>
-   <image href="assets/seyveo-acoustic-v382/hifi-stack.webp" x="0" y="0" width="400" height="184"/>
+  const el=document.createElement('div');el.className='sv-acoustic-device sv-hifi-stack';el.style.cssText='left:50%;top:49%;width:34%;height:36%;';el.setAttribute('role','img');el.setAttribute('aria-label','SEYVEO: ЦАП и стереоусилитель, индикаторы цифрового сигнала L/R');
+  el.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 196" aria-hidden="true">
+   <defs><linearGradient id="svHifiPhotoMeter" x1="0%" y1="0%" x2="100%" y2="0%"><stop stop-color="#237d61"/><stop offset=".76" stop-color="#60d9a7"/><stop offset="1" stop-color="#b9f4d8"/></linearGradient><radialGradient id="svHifiContact"><stop stop-color="#354943" stop-opacity=".22"/><stop offset=".55" stop-color="#354943" stop-opacity=".12"/><stop offset="1" stop-color="#354943" stop-opacity="0"/></radialGradient></defs>
+   <ellipse cx="200" cy="183" rx="188" ry="9" fill="url(#svHifiContact)"/>
+   <image href="assets/seyveo-acoustic-v382/hifi-stack.webp" x="0" y="0" width="400" height="184" style="mix-blend-mode:multiply"/>
    <g fill="url(#svHifiPhotoMeter)"><rect data-hifi-meter="L" x="74" y="117" width="0" height="8" rx="1.5"/><rect data-hifi-meter="R" x="74" y="136" width="0" height="8" rx="1.5"/></g>
   </svg>`;
   scenePicture.append(el);sceneHifiMeters=[...el.querySelectorAll('[data-hifi-meter]')].map(bar=>({bar,level:0,maxWidth:181}));
@@ -3945,7 +3946,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
    for(const k of p.channels){const s=sceneSpecs[k],v=scenePref(p,k);let [name,type,x,y,w,h]=s;type=v.type;
     if(p.channels.length<=3&&!gaming){if(k==='FL'||k==='FR'){x=k==='FL'?25:75;y=43;w=20;h=60;}if(k==='SUB'){y=78;w=23;h=31}}
     if(atmosLayout&&atmosPositions[k])[x,y,w,h]=atmosPositions[k];
-    if(hifi){if(k==='FL'||k==='FR'){x=k==='FL'?20:80;y=38;w=24;h=72;}else if(k==='SUB'){x=50;y=72;w=23;h=27;}}
+    if(hifi){if(k==='FL'||k==='FR'){x=k==='FL'?21.5:78.5;y=38;w=23;h=72;}else if(k==='SUB'){x=50;y=72;w=21;h=25;}}
     if(type==='bookshelf')h*=.76;if(gaming&&k==='FR')x=86;
     addDevice(type,x,y,w,h,k);
    }
@@ -14604,8 +14605,8 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene[data-scene-environment=hifi]>.row.between{flex:0 0 auto!important;margin:0!important;padding:0 4px!important;min-height:44px!important;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene[data-scene-environment=hifi]>.sv-lab-scene-picture{flex:0 0 auto!important;margin:0!important;align-self:stretch!important;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene[data-scene-environment=hifi]>.sv-acoustic-formats:not([hidden]){margin:0 auto 2px!important;}
-  /* V405: the original stack is bounded by its own scene device, with no free-floating SVG. */
-  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene-picture>.sv-hifi-stack{z-index:1!important;pointer-events:none!important;overflow:hidden!important;}
+  /* V406: compact Hi-Fi geometry, shared by 2.0 and 2.1. Preserve all other scenes. */
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene-picture>.sv-hifi-stack{z-index:1!important;pointer-events:none!important;overflow:hidden!important;mix-blend-mode:multiply;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene-picture>.sv-hifi-stack>svg{position:static!important;display:block!important;inset:auto!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;animation:none!important;transform:none!important;pointer-events:none!important;}
   /* V382: modular acoustic scene. No changes to the car workspace or global DSP. */
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment]:not([data-environment=car]) .sv-lab-scene:not([hidden]){position:relative!important;min-width:0!important;margin:0!important;padding:4px 8px!important;background:transparent!important;border:0!important;box-shadow:none!important;}
@@ -14615,6 +14616,9 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   :host(#svSoundLabFrame[data-sv-lab-layout=wide]) .sv-lab-scene .sv-lab-scene-picture{max-height:clamp(155px,26vh,280px)!important;}
   :host(#svSoundLabFrame[data-sv-lab-layout=phone]) .sv-lab-scene .sv-lab-scene-picture{aspect-ratio:1.35;max-height:340px!important;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-lab-scene-picture[data-acoustic-mode=headphones]{aspect-ratio:1.8;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene[data-scene-environment=hifi]>.sv-lab-scene-picture{aspect-ratio:1.95!important;max-height:270px!important;}
+  :host(#svSoundLabFrame[data-sv-lab-layout=wide]) .sv-lab-scene[data-scene-environment=hifi]>.sv-lab-scene-picture{max-height:clamp(155px,24vh,260px)!important;}
+  :host(#svSoundLabFrame[data-sv-lab-layout=phone]) .sv-lab-scene[data-scene-environment=hifi]>.sv-lab-scene-picture{aspect-ratio:1.6!important;max-height:300px!important;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-waves{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-height:none!important;pointer-events:none;animation:none!important;z-index:0;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device{position:absolute!important;display:grid!important;place-items:center!important;transform:translate(-50%,-50%)!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;background:none!important;border:0!important;border-radius:6px!important;box-shadow:none!important;z-index:1;overflow:visible!important;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene button.sv-acoustic-device{min-width:44px!important;min-height:44px!important;}
