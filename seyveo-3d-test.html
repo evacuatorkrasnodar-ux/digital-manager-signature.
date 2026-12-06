@@ -775,7 +775,7 @@ try {
    vec3 svPeakColor=mix(vec3(1.25,0.20,0.010),vec3(1.35,0.018,0.012),svRed);
    vec3 svVoiceColor=svLiveTint;
    vec3 svMusicColor=svLiveTint*vec3(.90,1.05,.95);
-   vec3 svCool=1.55*(svVoiceColor*svLiveVoice+svMusicColor*svLiveMusic*(1.0-svWarm));
+   vec3 svCool=1.55*svVoiceColor*svLiveVoice+2.35*svMusicColor*svLiveMusic*(1.0-svWarm);
    // Keep most glass at its approved idle appearance. Only the traveling
    // ribbon receives strong light; warmer peaks blend into a saturated
    // color rather than bleaching to pastel under the tone mapper.
@@ -1160,15 +1160,12 @@ try {
   if(state==='music'){
    const entering=shownState!=='music';
    updateMusicAuto(t,dt,target,entering);
-   // Calm optical presence: musical energy controls the character of
-   // the stream, not beat-by-beat brightness or flashing colors.
-   const body=Math.pow(Math.max(.23,clamp(target[1],0,1)),.68);
-   const bass=clamp(target[2],0,1);
-   musicBody+=(body-musicBody)*(1-Math.exp(-dt/(body>musicBody?1100:1800)));
-   // Only sustained high bass gently warms the glass. Brief peaks do not
-   // produce orange/red flashes; retain a restrained warm accent.
-   const warm=smooth((bass-.78)/.22)*.55;
-   musicWarmLevel+=(warm-musicWarmLevel)*(1-Math.exp(-dt/(warm>musicWarmLevel?2500:2200)));
+   // V376: the selected glass color follows actual audio energy and bass.
+   // A bounded attack/release envelope avoids strobing and color flashes.
+   const energy=clamp(target[1],0,1),bass=clamp(target[2],0,1);
+   const body=clamp(.10+.74*Math.pow(energy,.65)+.32*bass,0,1);
+   musicBody+=(body-musicBody)*(1-Math.exp(-dt/(body>musicBody?85:280)));
+   musicWarmLevel=0;
    target=[target[0],musicBody,musicWarmLevel];
   }else{musicBody=0;musicWarmLevel=0;}
   if(state!=='idle')requestedStyle=chooseStyle(state);
@@ -1189,7 +1186,7 @@ try {
    const level=target[i]*gate;
    // At the style change the previous visible light must also be zero.
    const switching=styleTransition==='out'||(styleTransition==='in'&&gate===0);
-   const tau=switching?45:state==='music'?(level>previous?300:550):level>previous?(i===2?160:120):480;
+   const tau=switching?45:state==='music'?(level>previous?75:210):level>previous?(i===2?160:120):480;
    let next=previous+(level-previous)*(1-Math.exp(-dt/tau));
    if(gate===0)next=0;
    if(Math.abs(next-level)<.001)next=level;
@@ -1201,7 +1198,7 @@ try {
   const presenceText='Сэйви · '+stateLabels[state]+(state==='music'?' · авто':'')+(state!=='idle'?' · '+flowPresets[liveLight.style.value][0].replace(/^\d · /,''):'');
   if(lastPresenceText!==presenceText){presenceStatus.textContent=presenceText;lastPresenceText=presenceText;}
   if(active){
-   const speed=state==='music'?0.00165+0.00105*musicBody:0.00255+0.00105*Math.max(liveLight.music.value,liveLight.peak.value);
+   const speed=state==='music'?0.00165+0.00225*musicBody:0.00255+0.00105*Math.max(liveLight.music.value,liveLight.peak.value);
    liveLight.flow.value=(liveLight.flow.value+dt*speed)%(2*Math.PI);
    changed=true;
   }
@@ -1750,7 +1747,7 @@ try {
    vec3 svPeakColor=mix(vec3(1.25,0.20,0.010),vec3(1.35,0.018,0.012),svRed);
    vec3 svVoiceColor=svLiveTint;
    vec3 svMusicColor=svLiveTint*vec3(.90,1.05,.95);
-   vec3 svCool=1.55*(svVoiceColor*svLiveVoice+svMusicColor*svLiveMusic*(1.0-svWarm));
+   vec3 svCool=1.55*svVoiceColor*svLiveVoice+2.35*svMusicColor*svLiveMusic*(1.0-svWarm);
    // Keep most glass at its approved idle appearance. Only the traveling
    // ribbon receives strong light; warmer peaks blend into a saturated
    // color rather than bleaching to pastel under the tone mapper.
@@ -1958,7 +1955,7 @@ try {
  function canAutoMove(){return !document.hidden&&!reduced&&!contextLost&&!shaderFailed&&!sharedSuspended&&!rotating&&!geometryMoving&&breathStart<0&&turnStart<0&&!activityDemo&&sequenceStarted<0&&['idle','music'].includes(externalState);}
  function queueAutoBreath(delay=75000){clearTimeout(autoBreathTimer);autoBreathTimer=0;if(reduced||contextLost||sharedSuspended||document.hidden)return;autoBreathTimer=setTimeout(()=>{autoBreathTimer=0;if(canAutoMove()){breathStart=performance.now();invalidate();queueAutoBreath();}else queueAutoBreath(10000);},delay);}
  function queueAutoTurn(delay=60000){clearTimeout(autoTurnTimer);autoTurnTimer=0;if(reduced||contextLost||sharedSuspended||document.hidden)return;autoTurnTimer=setTimeout(()=>{autoTurnTimer=0;if(canAutoMove()){turnDirection=-turnDirection;turnStart=performance.now();invalidate();queueAutoTurn();}else queueAutoTurn(10000);},delay);}
- function scheduleAutoBreath(){cancelAutoBreath();if(!autoMotionAllowed)return;queueAutoBreath(75000);queueAutoTurn(60000);}
+ function scheduleAutoBreath(){cancelAutoBreath();if(!autoMotionAllowed)return;queueAutoBreath(12000);queueAutoTurn(30000);}
  breathButton.onclick=()=>{if(!reduced){turnStart=-1;breathStart=performance.now();invalidate();scheduleAutoBreath();}};
  rotateButton.onclick=()=>{if(reduced)return;turnStart=-1;if(!rotating){manualPhase=0;manualBlend=0;}rotating=!rotating;rotateButton.setAttribute('aria-pressed',String(rotating));invalidate();};
  resetButton.onclick=()=>{rotating=false;rotateButton.setAttribute('aria-pressed','false');breathStart=turnStart=-1;angle=pitch=manualPhase=manualBlend=0;stopActivity();group.rotation.set(0,0,0);invalidate();};
