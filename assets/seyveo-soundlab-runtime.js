@@ -4459,7 +4459,11 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  showroomPresence.setAttribute('aria-controls',assistantSheet.id);
  envMic.remove();
  bottomStack.append(labTop);labScroll.after(bottomStack);
- for(const el of [bottomStack,labTop,labScroll,labMain,assistantColumn,monitorColumn,controlColumn,labDockSlot])for(const [prop,val] of [['background','transparent'],['background-image','none'],['box-shadow','none'],['backdrop-filter','none'],['-webkit-backdrop-filter','none'],['mask','none'],['-webkit-mask','none'],['border-color','transparent']])el.style.setProperty(prop,val,'important');
+ for(const el of [bottomStack,labTop,labScroll,labMain,assistantColumn,monitorColumn,controlColumn,labDockSlot])for(const [prop,val] of [['background','transparent'],['background-image','none'],['box-shadow','none'],['backdrop-filter','none'],['-webkit-backdrop-filter','none'],['mask','none'],['-webkit-mask','none'],['border-color','transparent']]){
+  // Header material is responsive CSS, not an inline transparent lock.
+  if(el===labDockSlot&&['background','backdrop-filter','-webkit-backdrop-filter'].includes(prop))continue;
+  el.style.setProperty(prop,val,'important');
+ }
  const profileSection=$('profiles').closest('section');controlColumn.insertBefore(profileSection,labFooter);
  profilePanel.classList.add('sv-car-saved-profile');profileSection.append(profilePanel);profilePanel.querySelector('h3').textContent='Звук автомобиля';$('carCompleteSave').textContent='Сохранить звук';$('carCompleteLoad').textContent='Восстановить';
  profileSection.querySelector('.section-title').textContent='Моя коллекция звука';profileSection.querySelector('.eyebrow').textContent='SEYVEO';profilePanel.querySelector('.eyebrow').remove();
@@ -14395,9 +14399,9 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>#svLabSettings-output>#masterDials, :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>#svLabSettings-output #masterDials{flex:0 0 auto!important;margin:0!important;padding:0!important;}
   :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>#svLabSettings-output>.sv-pro-compressor:not([hidden]){flex:0 0 auto!important;box-sizing:border-box!important;width:100%!important;margin:0!important;padding:0!important;min-height:0!important;height:auto!important;}
   :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>#svLabSettings-output>.sv-pro-compressor>.sv-pro-comp-header{margin:0!important;padding:0!important;min-height:44px!important;}
-  /* V375: one frosted phone header, no new overlay or geometry. White Pearl blur standard. */
-  :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-dock-slot.sv-lab-top-environment:has(>.sv-phone-top-brand){padding-top:env(safe-area-inset-top,0px)!important;grid-template-columns:44px minmax(0,1fr) 44px!important;justify-content:stretch!important;background:rgba(255,255,255,.84)!important;background-image:none!important;-webkit-backdrop-filter:blur(10px) saturate(108%)!important;backdrop-filter:blur(10px) saturate(108%)!important;border:0!important;box-shadow:none!important;}
-  @media(prefers-reduced-transparency:reduce){:host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-dock-slot.sv-lab-top-environment:has(>.sv-phone-top-brand){background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;}}
+  /* V378: one visible White Pearl matte phone header; no new overlay or geometry. */
+  :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-dock-slot.sv-lab-top-environment:has(>.sv-phone-top-brand){padding-top:env(safe-area-inset-top,0px)!important;grid-template-columns:44px minmax(0,1fr) 44px!important;justify-content:stretch!important;background:rgba(236,239,241,.76)!important;background-image:none!important;-webkit-backdrop-filter:blur(18px) saturate(108%)!important;backdrop-filter:blur(18px) saturate(108%)!important;border:0!important;box-shadow:none!important;}
+  @media(prefers-reduced-transparency:reduce){:host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-dock-slot.sv-lab-top-environment:has(>.sv-phone-top-brand){background:#f1f3f4!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;}}
  }
  `;labRoot.append(nativeViewportStyle);
 
