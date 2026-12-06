@@ -14263,7 +14263,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
     The 54px label rows plus 4px gap and 3px bottom padding fit inside the remaining 62px. */
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq>.sv-studio31-panel[data-grouped=false]:not([hidden]){height:var(--sv-eq-bank-height)!important;min-height:var(--sv-eq-bank-height)!important;max-height:var(--sv-eq-bank-height)!important;flex:0 0 var(--sv-eq-bank-height)!important;padding-block:0!important;gap:0!important;}
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq .sv-studio31-panel[data-grouped=false] .sv-studio31-surface{padding-top:0!important;}
- :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq:has(>.sv-studio31-panel[data-grouped=false]:not([hidden])) .sv-peq-precision-host .sv-peq-bands[hidden]{height:calc(var(--sv-eq-band-row) - 12px)!important;min-height:calc(var(--sv-eq-band-row) - 12px)!important;max-height:calc(var(--sv-eq-band-row) - 12px)!important;}
+
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=false] .sv-studio31-grid>button>span{color:#26343e!important;font-weight:550!important;font-size:clamp(8px,1.45cqi,12px)!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=false] .sv-studio31-grid>button>output,:host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=false] .sv-studio31-grid>button[data-neutral]:not([aria-pressed=true])>output{color:#43515a!important;font-size:clamp(8px,1.25cqi,11px)!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=false] .sv-studio31-grid>button[aria-pressed=true]>output{color:#25323d!important;font-weight:650!important;}
@@ -14280,7 +14280,22 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-live=true] .sv-studio31-track::after{transition:height .22s linear;}
  @media(prefers-reduced-motion:reduce){:host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track::after{transition:none!important;}}
  }
- `;labRoot.append(studioFaderFinish);
+ 
+ @layer svApprovedGlass {
+ /* Desktop: use the actual free vertical space, not a viewport estimate.
+    Both EQ banks occupy the same flexible slot; precision and master controls retain their sizes. */
+ @media (min-height:640px) {
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq:not([hidden]){display:flex!important;flex-direction:column!important;min-height:0!important;flex:1 1 0%!important;padding-bottom:4px!important;box-sizing:border-box!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq>:not(#bands):not(.sv-studio31-panel):not([hidden]){flex-shrink:0!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq>:is(#bands,.sv-studio31-panel[data-grouped=false]):not([hidden]){flex:1 1 0%!important;height:auto!important;min-height:0!important;max-height:none!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq>.sv-studio31-panel[data-grouped=false]:not([hidden])>.sv-studio31-console{display:flex!important;flex-direction:column!important;flex:1 1 0%!important;min-height:0!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq>.sv-studio31-panel[data-grouped=false] .sv-studio31-surface:not([hidden]){display:grid!important;grid-template-rows:minmax(0,1fr) 54px!important;flex:1 1 0%!important;min-height:0!important;box-sizing:border-box!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq .sv-studio31-panel[data-grouped=false] .sv-studio31-plot{height:100%!important;min-height:0!important;max-height:none!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq .sv-studio31-panel[data-grouped=false] .sv-studio31-bank{min-height:0!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq>.sv-desktop-master:not([hidden]){flex:0 0 auto!important;margin-top:auto!important;}
+ }
+ }
+`;labRoot.append(studioFaderFinish);
 
  // Shared cold-white material, applied after the existing geometry and control-state rules.
  const coldWhiteFinish=document.createElement('style');coldWhiteFinish.textContent=`
