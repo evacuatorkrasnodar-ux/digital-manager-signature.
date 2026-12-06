@@ -3788,7 +3788,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   sceneDecorateFloor(el,type,channel);
   sceneSpeakerLights=sceneSpeakerLights.filter(light=>light.el!==el);
   if(type==='screen'){
-   const ns='http://www.w3.org/2000/svg',overlay=document.createElementNS(ns,'svg');overlay.setAttribute('viewBox','0 0 517 185');overlay.setAttribute('preserveAspectRatio','xMidYMid meet');overlay.setAttribute('aria-hidden','true');overlay.classList.add('sv-acoustic-signature-overlay');
+   const ns='http://www.w3.org/2000/svg',overlay=document.createElementNS(ns,'svg');overlay.setAttribute('viewBox','0 0 517 185');overlay.setAttribute('preserveAspectRatio','none');overlay.setAttribute('aria-hidden','true');overlay.classList.add('sv-acoustic-signature-overlay');
    const format=scenePicture.dataset.acousticFormat;
    if(format&&format!=='7.1'){
     // Replace the baked 7.1 subtitle only, retaining the original screen and wave artwork.
@@ -14564,7 +14564,10 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene button.sv-acoustic-device{min-width:44px!important;min-height:44px!important;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-showroom{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-height:none!important;pointer-events:none!important;animation:none!important;transform:none!important;z-index:0;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device>img{display:block;width:100%;height:100%;min-height:0;object-fit:contain;pointer-events:none;position:relative;z-index:1;}
-  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device[data-device-type=screen]>img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-position:center!important;}
+  /* V386: TV only. Keep scene width and center; increase visible panel height by 16%. */
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device[data-device-type=screen]{height:auto!important;aspect-ratio:517 / 215!important;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device[data-device-type=screen]>img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-position:center!important;object-fit:fill!important;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device[data-device-type=screen]>.sv-acoustic-signature-overlay{object-fit:fill!important;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device>.sv-acoustic-floor{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;overflow:visible!important;pointer-events:none!important;animation:none!important;transform:none!important;z-index:0;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device>.sv-acoustic-signature-overlay{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:contain;pointer-events:none!important;animation:none!important;transform:none!important;z-index:2;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device>span{z-index:3;}
