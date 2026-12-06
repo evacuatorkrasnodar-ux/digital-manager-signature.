@@ -3692,7 +3692,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  environmentStage.append(sceneHeading,scenePicture,sceneCaption,sceneFacts);monitorColumn.prepend(environmentStage,labCar);
  roomPanel.classList.add('sv-lab-car-room-only');
  // V382: lightweight modular acoustic equipment, using the approved raster assets.
- const sceneMeta={hifi:['Домашняя акустика','Проект акустики. Показания и волны отражают цифровой стереосигнал, а не независимые каналы или измерение комнаты.'],cinema:['Домашний кинотеатр','Проект домашнего кинотеатра. 5.1/7.1/Atmos — схемы оборудования, независимое декодирование не подключено.'],headphones:['Наушники','Стерео и отдельный демонстрационный HRTF-тест. Не персональная калибровка слуха.']};
+ const sceneMeta={hifi:['Домашняя акустика','Проект акустики. Показания и волны отражают цифровой стереосигнал, а не независимые каналы или измерение комнаты.'],cinema:['Домашний кинотеатр','Проект домашнего кинотеатра. 5.1/7.1/Atmos — схемы оборудования, независимое декодирование не подключено. Спектры ресивера показывают реальные частоты цифрового стереосигнала L/R до контроля прослушивания; подсветка колонок — визуальная оценка этого сигнала, не замер каждого канала.'],headphones:['Наушники','Стерео и отдельный демонстрационный HRTF-тест. Не персональная калибровка слуха.']};
  const scenePresets={'2.0':['FL','FR'],'2.1':['FL','FR','SUB'],'3.1':['FL','FR','C','SUB'],'5.1':['FL','FR','C','SUB','SL','SR'],'7.1':['FL','FR','C','SUB','SL','SR','RL','RR'],'7.1.4':['FL','FR','C','SUB','SL','SR','RL','RR','TFL','TFR','TRL','TRR']};
  const sceneSpecs={FL:['Передний левый','tower',19,35,16,48],FR:['Передний правый','tower',81,35,16,48],C:['Центральный','center',50,42,27,15],SUB:['Сабвуфер','subwoofer',50,82,20,28],SL:['Боковой левый','satellite',8,65,13,31],SR:['Боковой правый','satellite',92,65,13,31],RL:['Тыловой левый','satellite',27,84,12,30],RR:['Тыловой правый','satellite',73,84,12,30],TFL:['Верхний передний левый','ceiling',33,8,12,12],TFR:['Верхний передний правый','ceiling',67,8,12,12],TRL:['Верхний тыловой левый','ceiling',34,60,12,12],TRR:['Верхний тыловой правый','ceiling',66,60,12,12]};
  const sceneStoreKey='seyveo.acoustic.visual-project.v1',sceneTypes=['tower','bookshelf','satellite'];
@@ -3721,15 +3721,91 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   const top=document.createElement('div');top.className='sv-acoustic-editor-head';top.append(title,close);sceneEditor.append(top);
   const fields=document.createElement('div');fields.className='sv-acoustic-fields-lite';const v=scenePref(p,k);
   function range(label,key,min,max,step,unit){const l=document.createElement('label'),o=document.createElement('output'),input=document.createElement('input');input.type='range';input.min=min;input.max=max;input.step=step;input.value=v[key];o.textContent=v[key].toFixed(1)+' '+unit;l.append(label,o,input);input.oninput=()=>{v[key]=Number(input.value);o.textContent=v[key].toFixed(1)+' '+unit;p.settings[k]={...v};saveSceneProject()};fields.append(l)}
-  function select(label,key,options){const l=document.createElement('label'),s=document.createElement('select');for(const [val,name] of options){const o=document.createElement('option');o.value=val;o.textContent=name;s.append(o)}s.value=v[key];s.onchange=()=>{v[key]=s.value;p.settings[k]={...v};saveSceneProject();if(key==='type'){const image=scenePicture.querySelector('[data-channel="'+k+'"] img');if(image)image.src=sceneAsset(v.type);}};l.append(label,s);fields.append(l)}
+  function select(label,key,options){const l=document.createElement('label'),s=document.createElement('select');for(const [val,name] of options){const o=document.createElement('option');o.value=val;o.textContent=name;s.append(o)}s.value=v[key];s.onchange=()=>{v[key]=s.value;p.settings[k]={...v};saveSceneProject();if(key==='type'){const image=scenePicture.querySelector('[data-channel="'+k+'"] img');if(image){image.src=sceneAsset(v.type);sceneDecorateDevice(image.parentElement,v.type,k);}}};l.append(label,s);fields.append(l)}
   range('Уровень','gain',-12,12,.5,'дБ');range('Расстояние','distance',.5,10,.1,'м');select('Полярность','polarity',[['normal','0°'],['inverse','180°']]);if(sceneTypes.includes(sceneSpecs[k][1]))select('Колонка','type',[['tower','Напольная'],['bookshelf','Полочная'],['satellite','На стойке']]);
   sceneEditor.append(fields,sceneButton('Удалить канал',()=>{p.channels=p.channels.filter(x=>x!==k);sceneSelected=null;sceneEditor.hidden=true;saveSceneProject();renderAcousticScene(workspaceEnvironment)}));
   const note=document.createElement('small');note.textContent='Сохраняется в проекте, пока не применяется к отдельному выходу DSP.';sceneEditor.append(note);
   for(const b of scenePicture.querySelectorAll('[data-channel]'))b.setAttribute('aria-pressed',String(b.dataset.channel===k));
  }
  const sceneAsset=type=>'assets/seyveo-acoustic-v382/'+type+'.webp';
+ // SEYVEO Signature hardware: overlays use the exact native raster coordinates.
+ // All light levels are stereo DSP proxies, never independently decoded surround channels.
+ const sceneLightShapes={
+  tower:{size:[311,520],rings:[[199,300,75,81]],brand:[191,428,12]},
+  satellite:{size:[301,520],rings:[[121,150,46,48]],brand:[125,205,10]},
+  bookshelf:{size:[224,265],rings:[[145,156,47,51]],brand:[143,218,9]},
+  subwoofer:{size:[438,382],rings:[[260,170,101,110]],brand:[258,303,13]},
+  center:{size:[615,302],rings:[[197,134,65,68],[498,124,57,65]],brand:[341,193,10]},
+  ceiling:{size:[418,316],arc:'M54 137 Q82 69 207 72 Q331 71 364 140'}
+ };
+ const sceneSpectrumEdges=[45,90,145,220,330,500,760,1160,1800,2800,4400,6900,11000,18000];
+ let sceneReceiverDisplay=null,sceneSpeakerLights=[],sceneVisualAt=-Infinity,sceneBinsL=null,sceneBinsR=null;
+ function sceneDecorateDevice(el,type,channel){
+  el.querySelector('.sv-acoustic-signature-overlay')?.remove();
+  sceneSpeakerLights=sceneSpeakerLights.filter(light=>light.el!==el);
+  if(type==='receiver'){
+   const display=document.createElement('canvas');display.className='sv-acoustic-signature-overlay sv-acoustic-receiver-display';display.width=616;display.height=259;display.setAttribute('aria-hidden','true');el.append(display);
+   const ctx=display.getContext('2d');if(ctx)sceneReceiverDisplay={ctx,levels:[new Float32Array(13),new Float32Array(13)],dirty:true};
+   return;
+  }
+  const spec=sceneLightShapes[type];if(!channel||!spec)return;
+  const ns='http://www.w3.org/2000/svg',overlay=document.createElementNS(ns,'svg');overlay.setAttribute('viewBox','0 0 '+spec.size.join(' '));overlay.setAttribute('aria-hidden','true');overlay.classList.add('sv-acoustic-signature-overlay','sv-acoustic-speaker-light');
+  const group=document.createElementNS(ns,'g');group.setAttribute('fill','none');group.setAttribute('stroke','#39a398');group.setAttribute('stroke-width','2.1');group.setAttribute('opacity','.34');
+  for(const [cx,cy,rx,ry] of spec.rings||[]){const e=document.createElementNS(ns,'ellipse');for(const [k,v] of Object.entries({cx,cy,rx,ry}))e.setAttribute(k,v);group.append(e)}
+  if(spec.arc){const e=document.createElementNS(ns,'path');e.setAttribute('d',spec.arc);e.setAttribute('stroke-linecap','round');group.append(e)}
+  overlay.append(group);
+  if(spec.brand){const [x,y,fs]=spec.brand,label=document.createElementNS(ns,'text');label.setAttribute('x',x);label.setAttribute('y',y);label.setAttribute('text-anchor','middle');label.setAttribute('font-size',fs);label.setAttribute('font-family','system-ui,sans-serif');label.setAttribute('font-weight','600');label.setAttribute('letter-spacing','2');label.setAttribute('fill','#35474a');label.setAttribute('opacity','.82');label.textContent='SEYVEO';overlay.append(label)}
+  el.append(overlay);sceneSpeakerLights.push({el,group,channel,type,level:0});
+ }
+ function sceneBandLevel(bins,step,lo,hi){
+  if(!bins||!(step>0)||lo>=step*bins.length)return 0;
+  let peak=-Infinity;const first=Math.max(1,Math.ceil(lo/step)),last=Math.min(bins.length-1,Math.max(first,Math.ceil(hi/step)-1));
+  for(let i=first;i<=last;i++)if(Number.isFinite(bins[i]))peak=Math.max(peak,bins[i]);
+  return Number.isFinite(peak)?clamp((peak+86)/66,0,1):0;
+ }
+ function paintSceneHardware(data,t){
+  if(!sceneReceiverDisplay&&!sceneSpeakerLights.length)return;
+  if(environmentStage.hidden||!environmentStage.getClientRects().length)return;
+  const reduced=svLabReduceMotion.matches,interval=reduced?120:16;
+  if(Number.isFinite(sceneVisualAt)&&t-sceneVisualAt<interval-2)return;
+  const dt=Number.isFinite(sceneVisualAt)?clamp(t-sceneVisualAt,1,1000):16;sceneVisualAt=t;
+  const active=!!data&&!!ac&&!!left&&!!right;
+  if(active){
+   if(!sceneBinsL||sceneBinsL.length!==left.frequencyBinCount)sceneBinsL=new Float32Array(left.frequencyBinCount);
+   if(!sceneBinsR||sceneBinsR.length!==right.frequencyBinCount)sceneBinsR=new Float32Array(right.frequencyBinCount);
+   left.getFloatFrequencyData(sceneBinsL);right.getFloatFrequencyData(sceneBinsR);
+  }
+  const l=active?sceneBinsL:null,r=active?sceneBinsR:null,stepL=active?ac.sampleRate/left.fftSize:0,stepR=active?ac.sampleRate/right.fftSize:0;
+  const approach=(old,target)=>{const v=old+(target-old)*(1-Math.exp(-dt/(target>old?55:175)));return v<.008?0:v};
+  if(sceneReceiverDisplay){
+   const {ctx,levels}=sceneReceiverDisplay;let dirty=sceneReceiverDisplay.dirty;
+   for(let c=0;c<2;c++)for(let i=0;i<13;i++){const old=levels[c][i],target=sceneBandLevel(c?r:l,c?stepR:stepL,sceneSpectrumEdges[i],sceneSpectrumEdges[i+1]);levels[c][i]=approach(old,target);dirty=dirty||Math.abs(old-levels[c][i])>.002||(old!==0&&levels[c][i]===0)}
+   if(dirty){
+    sceneReceiverDisplay.dirty=false;ctx.clearRect(0,0,616,259);
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#b9ccca';ctx.font='600 10px system-ui,sans-serif';ctx.fillText('S E Y V E O',181,101);
+    ctx.font='500 8px system-ui,sans-serif';ctx.fillStyle='#9bb3b0';ctx.fillText('L',122,163);ctx.fillText('R',374,163);
+    for(let c=0;c<2;c++){
+     const x=c?384:132;
+     for(let i=0;i<13;i++){
+      const n=Math.round(levels[c][i]*8);
+      for(let j=0;j<8;j++){ctx.fillStyle=j<n?(j>=6?'#9bd8ce':'#49aa9d'):'rgba(57,163,152,.095)';ctx.fillRect(x+i*7.7,151-j*5.2,4.9,3.8)}
+     }
+    }
+    const peak=Math.max(...levels[0],...levels[1]);ctx.beginPath();ctx.arc(307,130,39,0,Math.PI*2);ctx.strokeStyle='rgba(75,177,163,'+(.35+peak*.38).toFixed(2)+')';ctx.lineWidth=1.5;ctx.stroke();
+   }
+  }
+  for(const light of sceneSpeakerLights){
+   const [lo,hi]=light.type==='subwoofer'?[45,135]:light.type==='ceiling'?[500,10000]:[90,9500];
+   const a=sceneBandLevel(l,stepL,lo,hi),b=sceneBandLevel(r,stepR,lo,hi),k=light.channel;
+   // The center/sub and modelled height/surround devices display a stereo-derived estimate only.
+   const target=k.endsWith('L')?a:k.endsWith('R')?b:Math.max(a,b);
+   light.level=approach(light.level,reduced?0:target);
+   studioSetAttr(light.group,'opacity',(.28+light.level*.44).toFixed(2));
+  }
+ }
+
  function renderAcousticScene(id){
-  const p=sceneProjects[id];if(!p)return;const hp=id==='headphones',gaming=p.gaming,cinema=id==='cinema';scenePicture.replaceChildren();sceneFormats.replaceChildren();sceneActions.replaceChildren();sceneTest.replaceChildren();sceneTest.hidden=true;sceneEditor.hidden=true;sceneSelected=null;sceneWavePaths=[];scenePaintAt=-Infinity;
+  const p=sceneProjects[id];if(!p)return;const hp=id==='headphones',gaming=p.gaming,cinema=id==='cinema';scenePicture.replaceChildren();sceneFormats.replaceChildren();sceneActions.replaceChildren();sceneTest.replaceChildren();sceneTest.hidden=true;sceneEditor.hidden=true;sceneSelected=null;sceneWavePaths=[];scenePaintAt=-Infinity;sceneReceiverDisplay=null;sceneSpeakerLights=[];sceneVisualAt=-Infinity;
   sceneName.textContent=gaming?(hp?'Gaming · 3D Audio':'Cinema · Gaming'):sceneMeta[id][0];
   sceneCaption.textContent=sceneMeta[id][1]+(gaming?' PS5 показана как источник в проекте; приложение не получает игровой звук консоли.':'');
   sceneFormats.hidden=hp;scenePicture.dataset.acousticMode=hp?'headphones':gaming?'gaming':'speakers';scenePicture.dataset.acousticFormat=sceneFormatName(p);
@@ -3738,7 +3814,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
    const el=document.createElement(channel?'button':'div');el.className='sv-acoustic-device';el.style.cssText='left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%;';
    const image=document.createElement('img');image.src=sceneAsset(type);image.alt=channel?sceneSpecs[channel][0]:type==='ps5'?'PlayStation 5 и контроллер':'';image.decoding='async';image.draggable=false;el.append(image);
    if(channel){el.type='button';el.dataset.channel=channel;el.setAttribute('aria-label',sceneSpecs[channel][0]);el.setAttribute('aria-pressed','false');el.onclick=()=>sceneEditChannel(channel);const tag=document.createElement('span');tag.textContent=channel;el.append(tag)}
-   scenePicture.append(el);
+   scenePicture.append(el);sceneDecorateDevice(el,type,channel);
   }
   const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 1000 560');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');svg.classList.add('sv-acoustic-waves');scenePicture.append(svg);
   function wave(x,y,side){const path=document.createElementNS(ns,'path');path.setAttribute('fill','none');path.setAttribute('stroke','#216d68');path.setAttribute('stroke-width','1.2');path.setAttribute('stroke-opacity','.24');path.setAttribute('vector-effect','non-scaling-stroke');svg.append(path);sceneWavePaths.push({path,x,y,side});}
@@ -3778,7 +3854,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  function setEnvironmentWorkspace(id,user){clearVoiceComparison();cancelTastePreview();clearSoundDiagnostic();
   const before=workspaceEnvironment;if(before!==id){if(['rta','generator','timing'].includes(roomTest?.kind))cancelRoomTest('Режим изменён.');rtaStereoL=rtaStereoR=null;subRecords={};acousticProtocol=null;syncSubRta();timingResult=null;timingStatus.textContent='Режим изменён. Нужен новый замер.';syncStereoRta();syncTimingRta();syncAcousticProtocol();cancelVoiceMotion();resetAcousticContext();resetAcousticMotion();if(intelligenceActive)stopIntelligence(false);else if(liveAuto)stopLiveAuto(false);if(studioProfileReady&&!studioProfileRestoring)saveStudioProfile()}workspaceEnvironment=id;labMain.dataset.environment=id;
   environmentStage.hidden=!sceneMeta[id];labCar.hidden=garageVisualRebuild||id!=='car';
-  stopSceneTest();if(sceneMeta[id])renderAcousticScene(id);else{scenePicture.replaceChildren();sceneWavePaths=[];sceneEditor.hidden=true;sceneTest.hidden=true;}
+  stopSceneTest();if(sceneMeta[id])renderAcousticScene(id);else{scenePicture.replaceChildren();sceneWavePaths=[];sceneReceiverDisplay=null;sceneSpeakerLights=[];sceneVisualAt=-Infinity;sceneEditor.hidden=true;sceneTest.hidden=true;}
   // Car memory is car-specific; do not silently apply it in other environments.
   if(before!==id){if(labRoot.querySelector('.sv-room-layer:not([hidden])'))closeRoomSheet(false);$('intelligencePersonal').checked=false;memoryUndo=null;memoryApplied=null;stopLiveMic()}
   syncSoundMemory();liveUI();
@@ -3807,6 +3883,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
 .sv-lab-scene-facts span{font-size:10px;color:#596f80}.sv-lab-scene-facts strong{font-size:12px;font-weight:600;color:#3e6988;font-variant-numeric:tabular-nums}
 `;labRoot.append(workspaceStyle);
  function animateEnvironmentWaves(data,t){
+  paintSceneHardware(data,t);
   if(environmentStage.hidden||!environmentStage.getClientRects().length||t-scenePaintAt<30)return;
   scenePaintAt=t;
   for(const {path,x,y,side} of sceneWavePaths){
@@ -14393,6 +14470,8 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device{position:absolute!important;display:grid!important;place-items:center!important;transform:translate(-50%,-50%)!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;background:none!important;border:0!important;border-radius:6px!important;box-shadow:none!important;z-index:1;overflow:visible!important;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene button.sv-acoustic-device{min-width:44px!important;min-height:44px!important;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device>img{display:block;width:100%;height:100%;min-height:0;object-fit:contain;pointer-events:none;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device>.sv-acoustic-signature-overlay{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:contain;pointer-events:none!important;animation:none!important;transform:none!important;z-index:1;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device>span{z-index:2;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device>span{position:absolute;bottom:0;left:50%;transform:translateX(-50%);font:500 9px/1.1 system-ui,sans-serif;color:#4d5963;background:#ffffffdf;border-radius:8px;padding:2px 4px;pointer-events:none;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device[aria-pressed=true]{outline:1px solid #216d68!important;outline-offset:1px;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene :is(.sv-acoustic-formats,.sv-acoustic-actions){display:flex;justify-content:center;align-items:center;gap:3px;flex-wrap:wrap;margin:2px 0;}
