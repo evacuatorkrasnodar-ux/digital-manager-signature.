@@ -10858,6 +10858,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   const spatialTarget=independent?spatialDesktopLayerV441:assistantColumn;
   if(show&&spatialPanel.parentNode!==spatialTarget)spatialTarget.append(spatialPanel);
   spatialDesktopLayerV441.hidden=!independent;
+  newGarage.toggleAttribute('data-sv-desktop-fill',independent);
   // V356: phone uses the same mounted spatial controls immediately below the showroom.
   // On tablet/desktop restore the original location and keep desktop-specific styling unchanged.
   const phone=labRoot.host.dataset.svLabLayout==='phone'&&setting==='eq'&&!labRoot.host.hasAttribute('data-sv-full-console');
@@ -15096,6 +15097,15 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host .card{min-height:var(--sv-phone-showroom-block,0px);box-sizing:border-box}
  }
  `;newGarageRoot.append(phoneShowroomGarageStyle);
+ // V442: fill the already shared cinema-height slot with the actual Auto scene.
+ // Keep the 3D/LIVE toolbar at the bottom, without resizing the spatial layer.
+ const desktopGarageFillV442=document.createElement('style');desktopGarageFillV442.textContent=`
+ :host([data-sv-desktop-fill]) .card:not(:has(>.sv-acoustic-quick:not([hidden]))){height:100%!important;min-height:0!important;max-height:100%!important;display:grid!important;grid-template-rows:minmax(0,1fr)!important;align-content:stretch!important;gap:0!important;padding-bottom:0!important;}
+ :host([data-sv-desktop-fill]) .card:not(:has(>.sv-acoustic-quick:not([hidden])))>.ng-scene{height:100%!important;min-height:0!important;display:grid!important;grid-template-rows:minmax(0,1fr) auto!important;align-content:stretch!important;gap:4px!important;}
+ :host([data-sv-desktop-fill]) .card:not(:has(>.sv-acoustic-quick:not([hidden])))>.ng-scene>.stage{grid-row:1!important;height:100%!important;min-height:0!important;max-height:none!important;}
+ :host([data-sv-desktop-fill]) .card:not(:has(>.sv-acoustic-quick:not([hidden])))>.ng-scene>.controls{grid-row:2!important;margin-top:0!important;margin-bottom:0!important;align-self:end!important;}
+ `;newGarageRoot.append(desktopGarageFillV442);
+
 
 
  // V354: center the rendered Sayvi sphere between the mobile wordmark
