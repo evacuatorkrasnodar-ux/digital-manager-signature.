@@ -339,7 +339,7 @@ function effectiveCompressorSettings(){if(directorCompressorActive())return dire
   if(Number.isFinite(destination)&&Math.abs(v-destination)<.015&&Number.isFinite(sliderDestination)&&Math.abs(sliderTarget-sliderDestination)<.015)return;stopMotor();destination=v;sliderDestination=sliderTarget;const from=displayed,sliderFrom=Number.isFinite(sliderDisplayed)?sliderDisplayed:sliderTarget,distance=Math.max(Math.abs(v-from),Math.abs(sliderTarget-sliderFrom));if(distance<.005){paintDial(v,false,sliderTarget);return}
   const started=performance.now(),duration=liveAuto?Math.min(250,Math.max(180,175+distance*20)):Math.min(700,Math.max(260,300+distance/(max-min)*350));
   studioMotorCount++;let motorDeadline=0;
-  function motor(t){if(!isOpen()||document.hidden){motorFrame=0;studioMotorCount=Math.max(0,studioMotorCount-1);paintDial(destination,false,sliderDestination);return}if(t+.5<motorDeadline&&t-started<duration){motorFrame=requestAnimationFrame(motor);return}motorDeadline=nextStudioFrame(t,motorDeadline);const p=clamp((t-started)/duration,0,1),k=p*p*(3-2*p);paintDial(from+(v-from)*k,false,sliderFrom+(sliderTarget-sliderFrom)*k);if(p<1)motorFrame=requestAnimationFrame(motor);else{motorFrame=0;studioMotorCount=Math.max(0,studioMotorCount-1);paintDial(v,false,sliderTarget)}}
+  function motor(t){if(!isOpen()||document.hidden){motorFrame=0;studioMotorCount=Math.max(0,studioMotorCount-1);paintDial(destination,false,sliderDestination);return}if(t+2<motorDeadline&&t-started<duration){motorFrame=requestAnimationFrame(motor);return}motorDeadline=nextStudioFrame(t,motorDeadline);const p=clamp((t-started)/duration,0,1),k=p*p*(3-2*p);paintDial(from+(v-from)*k,false,sliderFrom+(sliderTarget-sliderFrom)*k);if(p<1)motorFrame=requestAnimationFrame(motor);else{motorFrame=0;studioMotorCount=Math.max(0,studioMotorCount-1);paintDial(v,false,sliderTarget)}}
   motorFrame=requestAnimationFrame(motor);
  }
  function returnPreview(){clearTimeout(previewTimer);if(!preview)return;preview=false;destination=NaN;sync()}
@@ -5049,21 +5049,6 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   background:radial-gradient(ellipse at 50% 45%,#203f43 0%,#172b2e 38%,#142326 70%,#142023 100%)!important;
   border-color:rgba(95,150,155,.32)!important;color:#e5f1f2!important;
  }
- /* Original Liquid Sound background, shared with Music. Seven color layers use the existing 96-second spectrum cycle. */
- .sv-lab-liquid-ambient{
-  display:block;position:absolute;inset:0;z-index:-1;border-radius:inherit;overflow:hidden;pointer-events:none;
-  background:radial-gradient(ellipse at 72% 21%,#4F7C80,transparent 64%),linear-gradient(155deg,#183F3E,#28565C 43%,#14232D 100%);
-  filter:brightness(.34) saturate(.92);
- }
- .sv-lab-liquid-ambient>span{position:absolute;inset:0;opacity:0;animation-duration:80s;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-play-state:paused}
- .sv-lab-liquid-ambient>span:nth-child(1){background:radial-gradient(ellipse at 72% 21%,#537A9D,transparent 64%),linear-gradient(155deg,#20364E,#365979 43%,#121D30 100%);animation-name:svLabLiquidSapphire}
- .sv-lab-liquid-ambient>span:nth-child(2){background:radial-gradient(ellipse at 72% 21%,#856D98,transparent 64%),linear-gradient(155deg,#392C49,#5B496A 43%,#211C30 100%);animation-name:svLabLiquidPlum}
- .sv-lab-liquid-ambient>span:nth-child(3){background:radial-gradient(ellipse at 72% 21%,#9D7957,transparent 64%),linear-gradient(155deg,#48342C,#735540 43%,#251E21 100%);animation-name:svLabLiquidAmber}
- :host(.sv-lab-liquid-playing) .sv-lab-liquid-ambient>span{animation-play-state:running}
- @keyframes svLabLiquidSapphire{0%,19%{opacity:0}25%,50%{opacity:1}56%,100%{opacity:0}}
- @keyframes svLabLiquidPlum{0%,44%{opacity:0}50%,75%{opacity:1}81%,100%{opacity:0}}
- @keyframes svLabLiquidAmber{0%,69%{opacity:0}75%,94%{opacity:1}100%{opacity:0}}
- @media(prefers-reduced-motion:reduce){.sv-lab-liquid-ambient>span{animation:none!important;opacity:0!important}}
  .sv-lab-responsive[data-environment=car] .sv-lab-matter-first #orb{
   background:transparent!important;
  }
@@ -6758,7 +6743,6 @@ function tick(t){
  const liquidWorkspaceStyle=document.createElement('style');liquidWorkspaceStyle.textContent=`
  :host{color-scheme:dark!important;isolation:isolate;--bg:#101c20;--panel:rgba(255,255,255,.055);--ink:#e7f0f3;--muted:#89aea9;--accent:#89aea9;--warn:#ffba94;--edge:rgba(231,239,237,.16);background:#101c20!important;color:var(--ink)!important;
  --sv-silver-dock-face:rgba(255,255,255,.085);--sv-silver-dock-glint:linear-gradient(145deg,rgba(255,255,255,.09),transparent);--sv-silver-dock-edge:1px solid rgba(208,231,236,.18);--sv-silver-dock-shadow:none;--sv-inset-fill:rgba(255,255,255,.16)}
- .sv-lab-liquid-ambient{position:absolute;inset:0;z-index:-1;border-radius:0;pointer-events:none}
  main,.sv-lab-responsive,.sv-lab-scroll,.sv-lab-column,.sv-lab-bottom-stack,.sv-lab-dock-slot{background:transparent!important;background-image:none!important}
  .panel,.sv-lab-glass,.sv-lab-hero,.car-lab,.sv-lab-responsive[data-environment=car] .sv-lab-matter-first{background:rgba(255,255,255,.045)!important;border-color:var(--edge)!important;box-shadow:none!important;color:var(--ink)!important}
  .sv-lab-matter-first #orb{background:transparent!important}
@@ -6855,7 +6839,6 @@ function tick(t){
  /* Signature finish: one atmospheric surface, quieter card edges, brushed titanium. */
  :host{--edge:rgba(207,227,236,.115);--sv-silver-dock-face:rgba(232,246,255,.065);--sv-silver-dock-glint:linear-gradient(145deg,rgba(236,249,255,.095),rgba(255,255,255,.018) 58%,transparent);--sv-silver-dock-edge:1px solid rgba(220,237,245,.14)}
 
- .sv-lab-liquid-ambient::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,transparent 18%,rgba(5,12,23,.035) 55%,rgba(4,9,16,.16) 100%)}
  :host .panel,:host .sv-lab-glass,:host .sv-lab-hero,:host .car-lab,:host .sv-lab-responsive[data-environment=car] .sv-lab-matter-first{background:linear-gradient(155deg,rgba(235,247,255,.038),rgba(235,247,255,.014))!important;border-color:rgba(217,235,243,.105)!important;box-shadow:none!important}
  :host :is(.meter,.band,.dial,.facts div,.car-readout>div){background:rgba(232,245,255,.038)!important;border-color:rgba(217,235,243,.09)!important;box-shadow:none!important}
  :host .sv-lab-top.sv-lab-header-player>.sv-lab-transport,:host .sv-lab-bottom-dock-row>.sv-lab-settings-dock,:host .sv-lab-bottom-dock-row>.sv-lab-sayvi-entry{background:transparent!important;background-image:none!important;border:var(--sv-silver-dock-edge)!important}
@@ -7285,27 +7268,10 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  ":host #bands input[type=range]::-moz-range-thumb,:host #masterDials input[type=range]::-moz-range-thumb{width:14px;height:14px;border:1px solid var(--sv-metal-runner-edge)!important;border-radius:50%;background:var(--sv-metal-runner-face)!important;box-shadow:var(--sv-metal-runner-shadow)!important}",
  "@media(max-width:420px){:host #bands .band{padding:7px 3px 5px!important;border-radius:12px!important}:host #bands .band label{font-size:10px!important}:host #bands .band output{font-size:11px!important}:host section.eq .sv-lab-eq-head:before{opacity:.55;height:60px}}"
 ,
- ".sv-lab-liquid-ambient>span{animation-duration:96s}",
- ".sv-lab-liquid-ambient>span:nth-child(1){animation-name:svLabSpectrumSapphire;}",
- "@keyframes svLabSpectrumSapphire{0%,8.5%{opacity:0}12.5%,25%{opacity:1}27%,100%{opacity:0}}",
- ".sv-lab-liquid-ambient>span:nth-child(2){animation-name:svLabSpectrumPlum;}",
- "@keyframes svLabSpectrumPlum{0%,21%{opacity:0}25%,37.5%{opacity:1}39.5%,100%{opacity:0}}",
- ".sv-lab-liquid-ambient>span:nth-child(3){animation-name:svLabSpectrumAmber;}",
- "@keyframes svLabSpectrumAmber{0%,33.5%{opacity:0}37.5%,50%{opacity:1}52%,100%{opacity:0}}",
- ".sv-lab-liquid-ambient>span:nth-child(4){animation-name:svLabSpectrumRose;background:radial-gradient(ellipse at 72% 21%,#B17D91,transparent 64%),linear-gradient(155deg,#502C43,#805168 43%,#281C31 100%);}",
- "@keyframes svLabSpectrumRose{0%,46%{opacity:0}50%,62.5%{opacity:1}64.5%,100%{opacity:0}}",
- ".sv-lab-liquid-ambient>span:nth-child(5){animation-name:svLabSpectrumEmerald;background:radial-gradient(ellipse at 72% 21%,#66A58D,transparent 64%),linear-gradient(155deg,#21483F,#397463 43%,#132C2C 100%);}",
- "@keyframes svLabSpectrumEmerald{0%,58.5%{opacity:0}62.5%,75%{opacity:1}77%,100%{opacity:0}}",
- ".sv-lab-liquid-ambient>span:nth-child(6){animation-name:svLabSpectrumIndigo;background:radial-gradient(ellipse at 72% 21%,#7779C4,transparent 64%),linear-gradient(155deg,#303451,#4C5188 43%,#171D38 100%);}",
- "@keyframes svLabSpectrumIndigo{0%,71%{opacity:0}75%,87.5%{opacity:1}89.5%,100%{opacity:0}}",
- ".sv-lab-liquid-ambient>span:nth-child(7){animation-name:svLabSpectrumChampagne;background:radial-gradient(ellipse at 72% 21%,#B7A394,transparent 64%),linear-gradient(155deg,#4B4143,#857169 43%,#29232C 100%);}",
- "@keyframes svLabSpectrumChampagne{0%,83.5%{opacity:0}87.5%,96%{opacity:1}100%{opacity:0}}",
 
  ":host .sv-lab-column section.eq{background:linear-gradient(155deg,rgba(235,247,255,.038),rgba(235,247,255,.014))!important;border-color:rgba(217,235,243,.105)!important}",
  ":host #bands .band{background:linear-gradient(155deg,rgba(235,247,255,.065),rgba(235,247,255,.025) 65%,rgba(231,239,237,.045))!important}",
  ":host section.eq #eqPlot{background:rgba(5,12,23,.06)!important}",
- "@media(prefers-reduced-motion:reduce){.sv-lab-liquid-ambient>span{animation:none!important;opacity:0!important}}"
-,
  ":host .sv-lab-column section.eq .sv-lab-eq-title .section-title{font-size:clamp(20px,3vw,24px)!important;font-weight:450!important;letter-spacing:.015em!important}",
  ":host .sv-lab-column section.eq .sv-lab-eq-head:before{top:-18px;right:2%;width:80%;height:90px;opacity:1;background:url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20640%20120%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22a%22%3E%3Cstop%20stop-color%3D%22%23637bb4%22%20stop-opacity%3D%220%22%2F%3E%3Cstop%20offset%3D%22.37%22%20stop-color%3D%22%2377cbff%22%2F%3E%3Cstop%20offset%3D%22.48%22%20stop-color%3D%22%23c1f5ff%22%2F%3E%3Cstop%20offset%3D%22.65%22%20stop-color%3D%22%239f88ff%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%236c80cf%22%20stop-opacity%3D%220%22%2F%3E%3C%2FlinearGradient%3E%3Cfilter%20id%3D%22g%22%20x%3D%22-30%25%22%20y%3D%22-70%25%22%20width%3D%22160%25%22%20height%3D%22240%25%22%3E%3CfeGaussianBlur%20stdDeviation%3D%223%22%2F%3E%3C%2Ffilter%3E%3C%2Fdefs%3E%3Cpath%20d%3D%22M0%20-5%20C155%20-20%20210%2088%20330%2080%20S500%20-30%20640%202%22%20fill%3D%22none%22%20stroke%3D%22url(%23a)%22%20stroke-width%3D%220.65%22%20opacity%3D%220.13%22%2F%3E%3Cpath%20d%3D%22M0%20-4.2%20C155%20-18.7%20210%2089.1%20330%2080.8%20S500%20-28.9%20640%202.7%22%20fill%3D%22none%22%20stroke%3D%22url(%23a)%22%20stroke-width%3D%220.65%22%20opacity%3D%220.14200000000000002%22%2F%3E%3Cpath%20d%3D%22M0%20-3.4%20C155%20-17.4%20210%2090.2%20330%2081.6%20S500%20-27.8%20640%203.4%22%20fill%3D%22none%22%20stroke%3D%22url(%23a)%22%20stroke-width%3D%220.65%22%20opacity%3D%220.154%22%2F%3E%3Cpath%20d%3D%22M0%20-2.5999999999999996%20C155%20-16.1%20210%2091.3%20330%2082.4%20S500%20-26.7%20640%204.1%22%20fill%3D%22none%22%20stroke%3D%22url(%23a)%22%20stroke-width%3D%220.65%22%20opacity%3D%220.166%22%2F%3E%3Cpath%20d%3D%22M0%20-1.7999999999999998%20C155%20-14.8%20210%2092.4%20330%2083.2%20S500%20-25.6%20640%204.8%22%20fill%3D%22none%22%20stroke%3D%22url(%23a)%22%20stroke-width%3D%220.65%22%20opacity%3D%220.178%22%2F%3E%3Cpath%20d%3D%22M0%20-1%20C155%20-13.5%20210%2093.5%20330%2084%20S500%20-24.5%20640%205.5%22%20fill%3D%22none%22%20stroke%3D%22url(%23a)%22%20stroke-width%3D%220.65%22%20opacity%3D%220.19%22%2F%3E%3Cpath%20d%3D%22M0%20-0.1999999999999993%20C155%20-12.2%20210%2094.6%20330%2084.8%20S500%20-23.4%20640%206.199999999999999%22%20fill%3D%22none%22%20stroke%3D%22url(%23a)%22%20stroke-width%3D%220.65%22%20opacity%3D%220.202%22%2F%3E%3Cpath%20d%3D%22M0%200.6000000000000005%20C155%20-10.9%20210%2095.7%20330%2085.6%20S500%20-22.299999999999997%20640%206.8999999999999995%22%20fill%3D%22none%22%20stroke%3D%22url(%23a)%22%20stroke-width%3D%220.65%22%20opacity%3D%220.21400000000000002%22%2F%3E%3Cpath%20d%3D%22M0%201.4000000000000004%20C155%20-9.6%20210%2096.8%20330%2086.4%20S500%20-21.2%20640%207.6%22%20fill%3D%22none%22%20stroke%3D%22url(%23a)%22%20stroke-width%3D%220.65%22%20opacity%3D%220.226%22%2F%3E%3Cpath%20d%3D%22M0%202.2%20C155%20-8.299999999999999%20210%2097.9%20330%2087.2%20S500%20-20.1%20640%208.3%22%20fill%3D%22none%22%20stroke%3D%22url(%23a)%22%20stroke-width%3D%220.65%22%20opacity%3D%220.238%22%2F%3E%3Cpath%20d%3D%22M0%203%20C155%20-7%20210%2099%20330%2088%20S500%20-19%20640%209%22%20fill%3D%22none%22%20stroke%3D%22url(%23a)%22%20stroke-width%3D%221.8%22%20opacity%3D%220.92%22%2F%3E%3Cpath%20d%3D%22M0%203.8000000000000007%20C155%20-5.699999999999999%20210%20100.1%20330%2088.8%20S500%20-17.9%20640%209.7%22%20fill%3D%22none%22%20stroke%3D%22url(%23a)%22%20stroke-width%3D%220.65%22%20opacity%3D%220.262%22%2F%3E%3Cpath%20d%3D%22M0%204.600000000000001%20C155%20-4.399999999999999%20210%20101.2%20330%2089.6%20S500%20-16.799999999999997%20640%2010.399999999999999%22%20fill%3D%22none%22%20stroke%3D%22url(%23a)%22%20stroke-width%3D%220.65%22%20opacity%3D%220.274%22%2F%3E%3Cpath%20d%3D%22M0%205.4%20C155%20-3.099999999999998%20210%20102.3%20330%2090.4%20S500%20-15.7%20640%2011.1%22%20fill%3D%22none%22%20stroke%3D%22url(%23a)%22%20stroke-width%3D%220.65%22%20opacity%3D%220.28600000000000003%22%2F%3E%3Cpath%20d%3D%22M0%206.200000000000001%20C155%20-1.8000000000000007%20210%20103.4%20330%2091.2%20S500%20-14.599999999999998%20640%2011.799999999999999%22%20fill%3D%22none%22%20stroke%3D%22url(%23a)%22%20stroke-width%3D%220.65%22%20opacity%3D%220.29800000000000004%22%2F%3E%3Cpath%20d%3D%22M0%207%20C155%20-0.5%20210%20104.5%20330%2092%20S500%20-13.5%20640%2012.5%22%20fill%3D%22none%22%20stroke%3D%22url(%23a)%22%20stroke-width%3D%220.65%22%20opacity%3D%220.31%22%2F%3E%3Cpath%20d%3D%22M0%207.800000000000001%20C155%200.8000000000000007%20210%20105.6%20330%2092.8%20S500%20-12.399999999999999%20640%2013.2%22%20fill%3D%22none%22%20stroke%3D%22url(%23a)%22%20stroke-width%3D%220.65%22%20opacity%3D%220.322%22%2F%3E%3Cpath%20d%3D%22M0%208.600000000000001%20C155%202.1000000000000014%20210%20106.7%20330%2093.6%20S500%20-11.299999999999997%20640%2013.899999999999999%22%20fill%3D%22none%22%20stroke%3D%22url(%23a)%22%20stroke-width%3D%220.65%22%20opacity%3D%220.334%22%2F%3E%3Cpath%20d%3D%22M0%209.4%20C155%203.400000000000002%20210%20107.8%20330%2094.4%20S500%20-10.2%20640%2014.6%22%20fill%3D%22none%22%20stroke%3D%22url(%23a)%22%20stroke-width%3D%220.65%22%20opacity%3D%220.346%22%2F%3E%3Cpath%20d%3D%22M0%2010.200000000000001%20C155%204.699999999999999%20210%20108.9%20330%2095.2%20S500%20-9.099999999999998%20640%2015.299999999999999%22%20fill%3D%22none%22%20stroke%3D%22url(%23a)%22%20stroke-width%3D%220.65%22%20opacity%3D%220.358%22%2F%3E%3Cpath%20d%3D%22M0%203%20C155%20-7%20210%2099%20330%2088%20S500%20-19%20640%209%22%20fill%3D%22none%22%20stroke%3D%22url(%23a)%22%20stroke-width%3D%225%22%20opacity%3D%22.8%22%20filter%3D%22url(%23g)%22%2F%3E%3C%2Fsvg%3E\") center top/100% 100% no-repeat}",
  ":host .sv-lab-column section.eq #bands .band label{font-weight:450!important;font-size:clamp(11px,1.8vw,14px)!important}",
@@ -7673,8 +7639,6 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .sv-lab-rebuilt-docks .sv-lab-settings-dock::before,:host .sv-lab-rebuilt-docks .sv-lab-settings-dock::after{content:none!important;display:none!important}
  :host .sv-lab-rebuilt-docks .sv-lab-setting-tab[aria-pressed=true]::before{background:rgba(231,239,237,.10)!important;box-shadow:none!important}
  :host .sv-lab-rebuilt-docks .sv-lab-sayvi-entry{background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;pointer-events:auto}
- :host .sv-lab-liquid-ambient{position:absolute!important;inset:0!important;z-index:0!important;pointer-events:none!important}
- :host .sv-lab-liquid-ambient::after{content:none!important;display:none!important}
  :host .sv-lab-scroll,:host([data-sv-lab-setting]) .sv-lab-scroll{
   z-index:1!important;background:transparent!important;-webkit-mask-image:none!important;mask-image:none!important;
  }
@@ -12281,7 +12245,6 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  
  /* V106: white Home-style workspace; keep instrument displays contrast-safe. */
  :host([data-sv-lab-layout]){background:#fff!important;--bg:#fff}
- :host .sv-lab-liquid-ambient,:host .sv-lab-liquid-ambient>span{display:none!important;animation:none!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column :is(.sv-signature-glass-panel,.sv-lab-glass,[data-sv-settings-panel],section.eq):not(.sv-lab-matter-first){background:transparent!important;background-image:none!important;border-color:transparent!important;box-shadow:none!important}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-lab-matter-first{--ink:#134743;--muted:#216d68;--accent:#195a56;--edge:rgba(33,109,104,.13);background:transparent!important;background-image:none!important;border-color:transparent!important;box-shadow:none!important;color:var(--ink)!important}
  :host([data-sv-full-console][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-lab-matter-first .sv-lab-help-heading>button.sv-console-back.sv-lab-header-back{color:#596570!important}
