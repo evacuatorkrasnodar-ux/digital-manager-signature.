@@ -13,6 +13,7 @@ internal static class Program
         try
         {
             if (args.Length == 1 && args[0] == "--self-test") { SelfTest(); return 0; }
+            if (args.Length == 1 && args[0] == "--fx-test") { SEYVEO.Audio.StereoEffects.SelfTest(); return 0; }
             if (args.Length == 1 && args[0] == "--direct-test") { DirectPlayback.SelfTest(); return 0; }
             if (args.Length == 1 && args[0] == "--bridge-test") { AudioControl.SelfTest().GetAwaiter().GetResult(); return 0; }
             if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("Windows required.");
@@ -156,6 +157,7 @@ internal static class Program
 internal sealed class SafeEq : ISampleProvider
 {
     private readonly ISampleProvider input;
+    internal SEYVEO.Audio.StereoEffects Effects { get; }
     private BiQuadFilter[][] filters;
     private BiQuadFilter[][]? previous;
     private Profile? pending;
@@ -189,6 +191,7 @@ internal sealed class SafeEq : ISampleProvider
     public SafeEq(ISampleProvider input, IReadOnlyDictionary<int, float> gains)
     {
         this.input = input;
+        Effects = new SEYVEO.Audio.StereoEffects(input.WaveFormat.SampleRate);
         if (input.WaveFormat.Channels != 2) throw new ArgumentException("Stereo only.");
         rampStep = 1f / (input.WaveFormat.SampleRate * 0.02f);
         filters = Build(gains);
@@ -241,7 +244,7 @@ internal sealed class SafeEq : ISampleProvider
                     Interlocked.Exchange(ref applied, transitioningRevision);
                 }
             }
-            float sample = dry + (wet - dry) * mix;
+            float sample = Effects.Process(dry + (wet - dry) * mix, channel);
             buffer[i] = float.IsFinite(sample) ? Math.Clamp(sample, -.95f, .95f) : 0;
             meterBefore += (double)dry * dry;
             meterAfter += (double)buffer[i] * buffer[i];

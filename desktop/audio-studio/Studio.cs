@@ -38,6 +38,13 @@ internal sealed class Studio : Form
     private readonly Button flat = new() { Text = "Сбросить ползунки", AutoSize = true, Enabled = false };
     private readonly CheckBox eqOn = new() { Text = "EQ включён", AutoSize = true, Checked = true, Enabled = false };
     private readonly Label status = new() { AutoSize = true, MaximumSize = new Size(1000, 0), Text = "Маршрут остановлен" };
+    private readonly TrackBar bass = new() { Minimum=-6, Maximum=6, TickFrequency=3, Width=175, Enabled=false };
+    private readonly CheckBox compressor = new() { Text="Компрессор", AutoSize=true, Enabled=false };
+    private readonly TrackBar threshold = new() { Minimum=-36, Maximum=-12, Value=-24, TickFrequency=6, Width=175, Enabled=false };
+    private readonly NumericUpDown ratio = new() { Minimum=2, Maximum=6, Value=3, Width=50, Enabled=false };
+    private readonly Label bassValue = new() { Text="0 дБ", Width=58 };
+    private readonly Label thresholdValue = new() { Text="-24 дБFS", Width=82 };
+    private readonly Label reduction = new() { Text="Компрессия: —", AutoSize=true };
     private readonly Label meter = new() { AutoSize = true, Text = "DSP RMS: —" };
     private readonly Label revision = new() { AutoSize = true, Text = "DSP: не подключён" };
     private readonly Dictionary<int, TrackBar> sliders = new();
@@ -45,7 +52,8 @@ internal sealed class Studio : Form
     private CancellationTokenSource? lifetime;
     private Task? route;
     private string? pipe;
-    private bool closing, allowClose, synchronizing, profileDirty, enabledDirty;
+    private bool closing, allowClose, synchronizing, profileDirty, enabledDirty, effectsDirty;
+    private bool effectsAvailable;
     private CancellationTokenSource? commandSession;
     private long nextStatus;
     private HashSet<int> available = new();
@@ -75,6 +83,14 @@ internal sealed class Studio : Form
         root.Controls.Add(status);
         root.Controls.Add(revision);
         root.Controls.Add(meter);
+        root.Controls.Add(Line(new Label { Text="Бас ±6 дБ", AutoSize=true }, bass, bassValue));
+        root.Controls.Add(Line(compressor, new Label { Text="Порог", AutoSize=true }, threshold, thresholdValue,
+            new Label { Text="Ratio", AutoSize=true }, ratio, reduction));
+        void MarkEffects() { if (!synchronizing && pipe != null && lifetime != null && !lifetime.IsCancellationRequested) effectsDirty=true; }
+        bass.ValueChanged += (_,_) => { bassValue.Text = $"{bass.Value:+0;-0;0} дБ"; MarkEffects(); };
+        threshold.ValueChanged += (_,_) => { thresholdValue.Text = $"{threshold.Value} дБFS"; MarkEffects(); };
+        compressor.CheckedChanged += (_,_) => MarkEffects();
+        ratio.ValueChanged += (_,_) => MarkEffects();
         var bands = new FlowLayoutPanel { AutoScroll = true, WrapContents = false, Height = 250, Width = 1130, Margin = new Padding(0, 14, 0, 0) };
         foreach (int hz in global::Program.Bands)
         {
@@ -161,6 +177,7 @@ internal sealed class Studio : Form
             (IsRoute ? source.SelectedItem is Endpoint a && !StringComparer.OrdinalIgnoreCase.Equals(a.Id,b.Id) : Kind != "file" || localFile != null);
         stop.Enabled = running && !closing;
         eqOn.Enabled = flat.Enabled = connected;
+        bass.Enabled = compressor.Enabled = threshold.Enabled = ratio.Enabled = connected && effectsAvailable;
         foreach (var (hz, bar) in sliders)
         {
             bool enabled = connected && available.Contains(hz);
@@ -179,10 +196,11 @@ internal sealed class Studio : Form
         if (kind == "route" && MessageBox.Show(this, "Подтвердите: приложение направлено на виртуальный выход Windows, мониторинг кабеля отключён, физический выход отдельный, громкость низкая. Продолжить?", "Экспериментальный маршрут", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
         var cts = new CancellationTokenSource();
         lifetime = cts; pipe = null; available.Clear();
-        profileDirty = enabledDirty = false;
+        profileDirty = enabledDirty = effectsDirty = false;
+        effectsAvailable = false;
         nextStatus = 0;
         synchronizing = true;
-        try { eqOn.Checked = true; } finally { synchronizing = false; }
+        try { eqOn.Checked = true; bass.Value=0; compressor.Checked=false; threshold.Value=-24; ratio.Value=3; } finally { synchronizing = false; }
         status.Text = "Запуск маршрута...";
         revision.Text = "DSP: ожидает подключения";
         foreach (var bar in sliders.Values) bar.Value = 0;
@@ -217,7 +235,7 @@ internal sealed class Studio : Form
         {
             poll.Stop(); cts.Cancel(); pipe = null; route = null; lifetime = null; available.Clear();
             cts.Dispose(); consent.Checked = false;
-            revision.Text = "DSP: не подключён"; meter.Text = "DSP RMS: —"; UpdateControls();
+            revision.Text = "DSP: не подключён"; meter.Text = "DSP RMS: —"; reduction.Text="Компрессия: —"; UpdateControls();
         }
     }
 
@@ -233,6 +251,11 @@ internal sealed class Studio : Form
         {
             enabledDirty = false;
             request = new { protocol = 1, command = "setEnabled", enabled = eqOn.Checked };
+        }
+        else if (effectsDirty)
+        {
+            effectsDirty=false;
+            request = new { protocol=1, command="setEffects", bassDb=bass.Value, compressor=compressor.Checked, thresholdDb=threshold.Value, ratio=ratio.Value };
         }
         else if (profileDirty)
         {
@@ -256,9 +279,12 @@ internal sealed class Studio : Form
             if (r.GetProperty("protocol").GetInt32() != 1 || !r.GetProperty("ok").GetBoolean())
                 throw new InvalidOperationException("Движок отклонил команду.");
             var bands = r.GetProperty("availableBands").EnumerateArray().Select(x => x.GetInt32()).ToHashSet();
-            if (!available.SetEquals(bands))
+            var caps=r.GetProperty("capabilities");
+            bool fx=caps.GetProperty("bass").GetBoolean() && caps.GetProperty("compressor").GetBoolean();
+            if (effectsAvailable!=fx || !available.SetEquals(bands))
             {
                 available = bands;
+                effectsAvailable=fx;
                 UpdateControls();
             }
             // Do not write polling responses into editable controls while the user is dragging.
@@ -266,10 +292,11 @@ internal sealed class Studio : Form
             long requested = r.GetProperty("requestedRevision").GetInt64(), applied = r.GetProperty("appliedRevision").GetInt64();
             revision.Text = "DSP: " + r.GetProperty("sampleRate").GetInt32() + " Гц • профиль " + applied + "/" + requested +
                 (applied == requested ? " применён" : " ожидает применения") + " • EQ " + (active ? "on" : "bypass");
+            reduction.Text = $"Компрессия: {r.GetProperty("effects").GetProperty("reductionDb").GetDouble():F1} дБ";
             var m = r.GetProperty("meter");
             var delta = m.GetProperty("deltaDb");
             meter.Text = delta.ValueKind == JsonValueKind.Number
-                ? $"DSP RMS: до EQ {m.GetProperty("beforeDb").GetDouble():F1} дБFS • после {m.GetProperty("afterDb").GetDouble():F1} дБFS • разница {delta.GetDouble():+0.0;-0.0;0.0} дБ"
+                ? $"DSP RMS: до DSP {m.GetProperty("beforeDb").GetDouble():F1} дБFS • после {m.GetProperty("afterDb").GetDouble():F1} дБFS • разница {delta.GetDouble():+0.0;-0.0;0.0} дБ"
                 : "DSP RMS: нет достаточного сигнала";
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) {}

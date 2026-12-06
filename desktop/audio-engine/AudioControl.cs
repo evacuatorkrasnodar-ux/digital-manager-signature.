@@ -42,11 +42,12 @@ internal sealed class AudioControl
 
     private string Status() => JsonSerializer.Serialize(new {
         meter = MeterStatus(),
+        effects = new { settings = eq.Effects.Requested, reductionDb = eq.Effects.ReductionDb },
         ok = true, protocol = 1, mode = mode, eqEnabled = eq.Enabled,
         requestedRevision = eq.RequestedRevision, appliedRevision = eq.AppliedRevision,
         gains = eq.RequestedGains, sampleRate = eq.WaveFormat.SampleRate,
         availableBands = Program.Bands.Where(hz => hz < eq.WaveFormat.SampleRate * .45),
-        capabilities = new { eq = true, surround = false, autoTune = false, bitPerfect = false }
+        capabilities = new { eq = true, bass = true, compressor = true, surround = false, autoTune = false, bitPerfect = false }
     });
 
     internal string Handle(string request)
@@ -69,6 +70,12 @@ internal sealed class AudioControl
                 case "setEnabled":
                     if (names.Count != 3) throw new ArgumentException("Unexpected field.");
                     eq.Enabled = root.GetProperty("enabled").GetBoolean();
+                    break;
+                case "setEffects":
+                    if (names.Count != 6) throw new ArgumentException("Unexpected field.");
+                    eq.Effects.Set(new SEYVEO.Audio.FxSettings(root.GetProperty("bassDb").GetSingle(),
+                        root.GetProperty("compressor").GetBoolean(), root.GetProperty("thresholdDb").GetSingle(),
+                        root.GetProperty("ratio").GetSingle()));
                     break;
                 case "setProfile":
                     if (names.Count != 3) throw new ArgumentException("Unexpected field.");
@@ -152,6 +159,10 @@ internal sealed class AudioControl
             if (Math.Abs(measuredDry.RootElement.GetProperty("meter").GetProperty("deltaDb").GetDouble()) > .1) throw new Exception("Meter bypass failed.");
             double db = 20 * Math.Log10(wet / dry);
             if (Math.Abs(db + 6) > .5) throw new Exception("Dynamic EQ failed: " + db);
+            using var invalidFx = await Call("{\"protocol\":1,\"command\":\"setEffects\",\"bassDb\":99,\"compressor\":true,\"thresholdDb\":-30,\"ratio\":4}");
+            if(invalidFx.RootElement.GetProperty("ok").GetBoolean()) throw new Exception("Invalid FX accepted.");
+            using var validFx = await Call("{\"protocol\":1,\"command\":\"setEffects\",\"bassDb\":3,\"compressor\":true,\"thresholdDb\":-30,\"ratio\":4}");
+            if(!validFx.RootElement.GetProperty("ok").GetBoolean() || eq.Effects.Requested.BassDb!=3 || !eq.Effects.Requested.Compressor) throw new Exception("FX bridge failed.");
             Console.WriteLine("Local bridge test passed: status, rejected profile, applied EQ, bypass.");
         }
         finally { cancellation.Cancel(); await server; }
