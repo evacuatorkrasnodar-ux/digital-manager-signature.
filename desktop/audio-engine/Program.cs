@@ -171,6 +171,17 @@ internal sealed class SafeEq : ISampleProvider
     private readonly float rampStep;
     private float mix = 1;
     private int channel;
+    private double meterBefore, meterAfter;
+    private int meterSamples;
+    private long meterPacked;
+    public (float Before, float After) Meter
+    {
+        get
+        {
+            long bits = Interlocked.Read(ref meterPacked);
+            return (BitConverter.Int32BitsToSingle(unchecked((int)(bits >> 32))), BitConverter.Int32BitsToSingle(unchecked((int)bits)));
+        }
+    }
     private volatile bool enabled = true;
     public bool Enabled { get => enabled; set => enabled = value; }
     public WaveFormat WaveFormat => input.WaveFormat;
@@ -232,6 +243,16 @@ internal sealed class SafeEq : ISampleProvider
             }
             float sample = dry + (wet - dry) * mix;
             buffer[i] = float.IsFinite(sample) ? Math.Clamp(sample, -.95f, .95f) : 0;
+            meterBefore += (double)dry * dry;
+            meterAfter += (double)buffer[i] * buffer[i];
+            if (++meterSamples >= WaveFormat.SampleRate / 5)
+            {
+                long before = (uint)BitConverter.SingleToInt32Bits((float)(meterBefore / meterSamples));
+                long after = (uint)BitConverter.SingleToInt32Bits((float)(meterAfter / meterSamples));
+                Interlocked.Exchange(ref meterPacked, (before << 32) | after);
+                meterBefore = meterAfter = 0;
+                meterSamples = 0;
+            }
             channel = (channel + 1) % 2;
         }
         return n;

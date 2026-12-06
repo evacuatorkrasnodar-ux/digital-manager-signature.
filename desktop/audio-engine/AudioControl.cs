@@ -33,7 +33,15 @@ internal sealed class AudioControl
         }
     }
 
+    private object MeterStatus()
+    {
+        var (before, after) = eq.Meter;
+        if (before < 1e-10f || after < 1e-12f) return new { beforeDb = (double?)null, afterDb = (double?)null, deltaDb = (double?)null };
+        return new { beforeDb = (double?)(10*Math.Log10(before)), afterDb = (double?)(10*Math.Log10(after)), deltaDb = (double?)(10*Math.Log10(after/before)) };
+    }
+
     private string Status() => JsonSerializer.Serialize(new {
+        meter = MeterStatus(),
         ok = true, protocol = 1, mode = mode, eqEnabled = eq.Enabled,
         requestedRevision = eq.RequestedRevision, appliedRevision = eq.AppliedRevision,
         gains = eq.RequestedGains, sampleRate = eq.WaveFormat.SampleRate,
@@ -133,11 +141,15 @@ internal sealed class AudioControl
             var data = new float[96000];
             eq.Read(data, 0, data.Length);
             if (eq.AppliedRevision != eq.RequestedRevision || eq.AppliedRevision == 0 || data.Any(v => !float.IsFinite(v))) throw new Exception("Profile not applied.");
+            using var measured = await Call("{\"protocol\":1,\"command\":\"status\"}");
+            if (Math.Abs(measured.RootElement.GetProperty("meter").GetProperty("deltaDb").GetDouble()+6) > .5) throw new Exception("Meter EQ failed.");
             using var bypass = await Call("{\"protocol\":1,\"command\":\"setEnabled\",\"enabled\":false}");
             if (!bypass.RootElement.GetProperty("ok").GetBoolean() || eq.Enabled) throw new Exception("Bypass failed.");
             double wet = Math.Sqrt(data.Skip(48000).Average(x => (double)x*x));
             eq.Read(data, 0, data.Length);
             double dry = Math.Sqrt(data.Skip(48000).Average(x => (double)x*x));
+            using var measuredDry = await Call("{\"protocol\":1,\"command\":\"status\"}");
+            if (Math.Abs(measuredDry.RootElement.GetProperty("meter").GetProperty("deltaDb").GetDouble()) > .1) throw new Exception("Meter bypass failed.");
             double db = 20 * Math.Log10(wet / dry);
             if (Math.Abs(db + 6) > .5) throw new Exception("Dynamic EQ failed: " + db);
             Console.WriteLine("Local bridge test passed: status, rejected profile, applied EQ, bypass.");

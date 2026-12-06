@@ -36,5 +36,5 @@ jobs:
       - run: dotnet publish desktop/audio-studio/SEYVEO.AudioStudio.csproj -c Release -r win-x64 --self-contained false -o /tmp/seyveo-audio-studio
       - uses: actions/upload-artifact@v4
         with:
-          name: SEYVEO-AudioStudio-V2-win-x64-experimental
+          name: SEYVEO-AudioStudio-V3-win-x64-experimental
           path: /tmp/seyveo-audio-studio

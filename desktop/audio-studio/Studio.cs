@@ -35,17 +35,19 @@ internal sealed class Studio : Form
     private readonly Button refresh = new() { Text = "Обновить устройства", AutoSize = true };
     private readonly Button start = new() { Text = "Запустить", AutoSize = true };
     private readonly Button stop = new() { Text = "Остановить", AutoSize = true, Enabled = false };
-    private readonly Button apply = new() { Text = "Применить EQ", AutoSize = true, Enabled = false };
     private readonly Button flat = new() { Text = "Сбросить ползунки", AutoSize = true, Enabled = false };
     private readonly CheckBox eqOn = new() { Text = "EQ включён", AutoSize = true, Checked = true, Enabled = false };
     private readonly Label status = new() { AutoSize = true, MaximumSize = new Size(1000, 0), Text = "Маршрут остановлен" };
+    private readonly Label meter = new() { AutoSize = true, Text = "DSP RMS: —" };
     private readonly Label revision = new() { AutoSize = true, Text = "DSP: не подключён" };
     private readonly Dictionary<int, TrackBar> sliders = new();
-    private readonly System.Windows.Forms.Timer poll = new() { Interval = 600 };
+    private readonly System.Windows.Forms.Timer poll = new() { Interval = 50 };
     private CancellationTokenSource? lifetime;
     private Task? route;
     private string? pipe;
-    private bool busy, closing, allowClose, synchronizing;
+    private bool closing, allowClose, synchronizing, profileDirty, enabledDirty;
+    private CancellationTokenSource? commandSession;
+    private long nextStatus;
     private HashSet<int> available = new();
 
     public Studio()
@@ -68,15 +70,22 @@ internal sealed class Studio : Form
         root.Controls.Add(Line(refresh));
         root.Controls.Add(Line(new Label { Text = "Физический выход", AutoSize = true }, output));
         root.Controls.Add(consent);
-        root.Controls.Add(Line(start, stop, eqOn, apply, flat));
+        root.Controls.Add(Line(start, stop, eqOn, flat));
+        root.Controls.Add(new Label { Text = "EQ применяется автоматически при движении ползунков", AutoSize = true });
         root.Controls.Add(status);
         root.Controls.Add(revision);
+        root.Controls.Add(meter);
         var bands = new FlowLayoutPanel { AutoScroll = true, WrapContents = false, Height = 250, Width = 1130, Margin = new Padding(0, 14, 0, 0) };
         foreach (int hz in global::Program.Bands)
         {
             var bar = new TrackBar { Orientation = Orientation.Vertical, Minimum = -6, Maximum = 6, TickFrequency = 3, Height = 160, Width = 37, Enabled = false };
             var value = new Label { Text = "0", AutoSize = false, Width = 37, TextAlign = ContentAlignment.MiddleCenter };
-            bar.ValueChanged += (_, _) => value.Text = (bar.Value > 0 ? "+" : "") + bar.Value;
+            bar.ValueChanged += (_, _) =>
+            {
+                value.Text = (bar.Value > 0 ? "+" : "") + bar.Value;
+                if (!synchronizing && pipe != null && lifetime != null && !lifetime.IsCancellationRequested)
+                    profileDirty = true;
+            };
             var col = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, Width = 43, Height = 225, Margin = new Padding(0) };
             col.Controls.Add(value);
             col.Controls.Add(bar);
@@ -99,10 +108,9 @@ internal sealed class Studio : Form
         refresh.Click += (_, _) => ListDevices();
         start.Click += async (_, _) => await StartRoute();
         stop.Click += async (_, _) => await StopRoute();
-        apply.Click += async (_, _) => await Command(new { protocol = 1, command = "setProfile", gains = sliders.Where(x => available.Contains(x.Key)).ToDictionary(x => x.Key, x => x.Value.Value) });
         flat.Click += (_, _) => { foreach (var bar in sliders.Values) bar.Value = 0; };
-        eqOn.CheckedChanged += async (_, _) => { if (!synchronizing) await Command(new { protocol = 1, command = "setEnabled", enabled = eqOn.Checked }); };
-        poll.Tick += async (_, _) => await Command(new { protocol = 1, command = "status" });
+        eqOn.CheckedChanged += (_, _) => { if (!synchronizing && pipe != null) enabledDirty = true; };
+        poll.Tick += async (_, _) => await Pump();
         consent.CheckedChanged += (_, _) => UpdateControls();
         source.SelectedIndexChanged += (_, _) => { consent.Checked = false; UpdateControls(); };
         output.SelectedIndexChanged += (_, _) => { consent.Checked = false; UpdateControls(); };
@@ -152,8 +160,12 @@ internal sealed class Studio : Form
         start.Enabled = idle && consent.Checked && output.SelectedItem is Endpoint b &&
             (IsRoute ? source.SelectedItem is Endpoint a && !StringComparer.OrdinalIgnoreCase.Equals(a.Id,b.Id) : Kind != "file" || localFile != null);
         stop.Enabled = running && !closing;
-        apply.Enabled = eqOn.Enabled = flat.Enabled = connected && !busy;
-        foreach (var (hz, bar) in sliders) bar.Enabled = connected && !busy && available.Contains(hz);
+        eqOn.Enabled = flat.Enabled = connected;
+        foreach (var (hz, bar) in sliders)
+        {
+            bool enabled = connected && available.Contains(hz);
+            if (bar.Enabled != enabled) bar.Enabled = enabled;
+        }
     }
 
     private async Task StartRoute()
@@ -167,6 +179,10 @@ internal sealed class Studio : Form
         if (kind == "route" && MessageBox.Show(this, "Подтвердите: приложение направлено на виртуальный выход Windows, мониторинг кабеля отключён, физический выход отдельный, громкость низкая. Продолжить?", "Экспериментальный маршрут", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
         var cts = new CancellationTokenSource();
         lifetime = cts; pipe = null; available.Clear();
+        profileDirty = enabledDirty = false;
+        nextStatus = 0;
+        synchronizing = true;
+        try { eqOn.Checked = true; } finally { synchronizing = false; }
         status.Text = "Запуск маршрута...";
         revision.Text = "DSP: ожидает подключения";
         foreach (var bar in sliders.Values) bar.Value = 0;
@@ -184,7 +200,7 @@ internal sealed class Studio : Form
             {
                 pipe = await ready.Task;
                 status.Text = kind == "route" ? "Системный маршрут запущен. Наличие звука не проверено." : "Прямое воспроизведение запущено. Проверьте звук в колонках.";
-                await Command(new { protocol = 1, command = "status" });
+                await Pump();
                 if (!cts.IsCancellationRequested) poll.Start();
             }
             else if (!worker.IsCompleted && !cts.IsCancellationRequested)
@@ -201,41 +217,71 @@ internal sealed class Studio : Form
         {
             poll.Stop(); cts.Cancel(); pipe = null; route = null; lifetime = null; available.Clear();
             cts.Dispose(); consent.Checked = false;
-            revision.Text = "DSP: не подключён"; UpdateControls();
+            revision.Text = "DSP: не подключён"; meter.Text = "DSP RMS: —"; UpdateControls();
         }
     }
 
-    private async Task Command(object request)
+    // Only one in-flight request per route. UI edits never disable controls.
+    // Changes arriving while a request is in flight remain dirty for the next tick.
+    private async Task Pump()
     {
-        if (busy || pipe == null || lifetime == null || closing || lifetime.IsCancellationRequested) return;
+        if (pipe == null || lifetime == null || closing || lifetime.IsCancellationRequested) return;
         var session = lifetime;
+        if (commandSession == session) return;
+        object request;
+        if (enabledDirty)
+        {
+            enabledDirty = false;
+            request = new { protocol = 1, command = "setEnabled", enabled = eqOn.Checked };
+        }
+        else if (profileDirty)
+        {
+            profileDirty = false;
+            request = new { protocol = 1, command = "setProfile", gains = sliders.Where(x => available.Contains(x.Key)).ToDictionary(x => x.Key, x => x.Value.Value) };
+        }
+        else
+        {
+            if (Environment.TickCount64 < nextStatus) return;
+            request = new { protocol = 1, command = "status" };
+        }
+        nextStatus = Environment.TickCount64 + 600;
         var name = pipe;
-        busy = true; UpdateControls();
+        var token = session.Token;
+        commandSession = session;
         try
         {
-            using var response = JsonDocument.Parse(await global::AudioControl.Send(name, JsonSerializer.Serialize(request), session.Token));
-            if (session != lifetime || session.IsCancellationRequested || closing) return;
+            using var response = JsonDocument.Parse(await global::AudioControl.Send(name, JsonSerializer.Serialize(request), token));
+            if (session != lifetime || token.IsCancellationRequested || closing) return;
             var r = response.RootElement;
             if (r.GetProperty("protocol").GetInt32() != 1 || !r.GetProperty("ok").GetBoolean())
                 throw new InvalidOperationException("Движок отклонил команду.");
-            available = r.GetProperty("availableBands").EnumerateArray().Select(x => x.GetInt32()).ToHashSet();
-            synchronizing = true;
-            try { eqOn.Checked = r.GetProperty("eqEnabled").GetBoolean(); }
-            finally { synchronizing = false; }
+            var bands = r.GetProperty("availableBands").EnumerateArray().Select(x => x.GetInt32()).ToHashSet();
+            if (!available.SetEquals(bands))
+            {
+                available = bands;
+                UpdateControls();
+            }
+            // Do not write polling responses into editable controls while the user is dragging.
+            bool active = r.GetProperty("eqEnabled").GetBoolean();
             long requested = r.GetProperty("requestedRevision").GetInt64(), applied = r.GetProperty("appliedRevision").GetInt64();
             revision.Text = "DSP: " + r.GetProperty("sampleRate").GetInt32() + " Гц • профиль " + applied + "/" + requested +
-                (applied == requested ? " применён" : " ожидает применения") + " • EQ " + (eqOn.Checked ? "on" : "bypass");
+                (applied == requested ? " применён" : " ожидает применения") + " • EQ " + (active ? "on" : "bypass");
+            var m = r.GetProperty("meter");
+            var delta = m.GetProperty("deltaDb");
+            meter.Text = delta.ValueKind == JsonValueKind.Number
+                ? $"DSP RMS: до EQ {m.GetProperty("beforeDb").GetDouble():F1} дБFS • после {m.GetProperty("afterDb").GetDouble():F1} дБFS • разница {delta.GetDouble():+0.0;-0.0;0.0} дБ"
+                : "DSP RMS: нет достаточного сигнала";
         }
-        catch (OperationCanceledException) when (session.IsCancellationRequested) {}
+        catch (OperationCanceledException) when (token.IsCancellationRequested) {}
         catch (Exception ex)
         {
-            if (session == lifetime && !session.IsCancellationRequested)
+            if (session == lifetime && !token.IsCancellationRequested)
             {
                 status.Text = "Ошибка локального управления: " + ex.Message + ". Остановка.";
                 session.Cancel();
             }
         }
-        finally { busy = false; UpdateControls(); }
+        finally { if (commandSession == session) commandSession = null; }
     }
 
     private async Task StopRoute()
