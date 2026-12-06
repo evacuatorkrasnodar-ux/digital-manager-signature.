@@ -3744,9 +3744,9 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  // V389: individual non-gaming Cinema compositions. [x, baseline/top, max width, max height] in scene %.
  // The approved 7.1.4 and custom projects deliberately do not use this layout.
  const cinemaLayouts={
-  '2.0':{screen:[50,5,46,34],receiver:[50,76,35,25],FL:[18,76,18,55],FR:[82,76,18,55],floor:[385,105,425]},
-  '2.1':{screen:[50,4,46,32],receiver:[50,68,34,22],FL:[18,73,18,53],FR:[82,73,18,53],SUB:[50,90,20,23],floor:[405,120,435]},
-  '3.1':{screen:[50,4,45,30],receiver:[50,70,34,22],C:[50,0,26,13],FL:[18,73,18,53],FR:[82,73,18,53],SUB:[50,91,20,22],floor:[408,120,435]},
+  '2.0':{screen:[50,5,46,34],receiver:[50,71,35,25],FL:[18,71,18,55],FR:[82,71,18,55],floor:[385,105,425]},
+  '2.1':{screen:[50,4,46,32],receiver:[50,63,34,22],FL:[18,69,18,53],FR:[82,69,18,53],SUB:[50,86,20,23],floor:[405,120,435]},
+  '3.1':{screen:[50,4,45,30],receiver:[50,63,34,22],C:[50,0,26,13],FL:[18,69,18,53],FR:[82,69,18,53],SUB:[50,86,20,22],floor:[408,120,435]},
   '5.1':{screen:[50,4,45,30],receiver:[50,62,34,21],C:[50,0,26,12],FL:[17,60,18,48],FR:[83,60,18,48],SL:[12,88,13,31],SR:[88,88,13,31],SUB:[50,88,20,25],floor:[411,130,460]},
   '7.1':{screen:[50,4,45,30],receiver:[50,62,35,22],C:[50,0,27,13],FL:[17,57,18,46],FR:[83,57,18,46],SL:[8,77,12,28],SR:[92,77,12,28],RL:[26,91,13,28],RR:[74,91,13,28],SUB:[50,88,20,25],floor:[413,132,474]}
  };
