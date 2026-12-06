@@ -892,3 +892,22 @@ html:root body dialog#notePaperDialog.sv-paper-studio[open] #svPaperBrushPicker.
 /* SEYVEO cold-white volume card: light menus share the exact face, edge and shadow.
    Keep the existing scoped layout, swatches, controls and dark drawing studio. */
 :root:not([data-theme="dark"]){--sv-menu-item:#f7f8fa;--sv-menu-item-border:rgba(134,146,156,.12);--sv-menu-item-selected:#e9edef;--sv-menu-item-selected-border:rgba(134,146,156,.23);--sv-menu-rule:rgba(134,146,156,.16);}
+
+/* Compact music sheets: same centered dismissal grip as Sound Lab.
+   Scope only the actual compact sheet close buttons, not navigation or expand arrows. */
+html:root body #sayviMusicPage :is(#sayviMusicCollection,#sayviMusicSourcesPanel,#svNowMenu,#svInlineKaraokeSettings) :is(.sv-collection-head,.sv-sources-head,.sv-now-menu-head,.sv-inline-karaoke-head):has(> :is(.sv-music-panel-close,#sayviMusicSourcesClose,#svNowMenuClose,#svInlineKaraokeCloseSettings)),
+html:root body #svSmartMusicSheet[open]:not([data-music-sheet="recognize"]) > header:has(>#svSmartMusicClose){
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:0!important;height:auto!important;flex-basis:auto!important;
+}
+html:root body #sayviMusicPage :is(#sayviMusicCollection,#sayviMusicSourcesPanel,#svNowMenu,#svInlineKaraokeSettings) :is(.sv-music-panel-close,#sayviMusicSourcesClose,#svNowMenuClose,#svInlineKaraokeCloseSettings),
+html:root body #svSmartMusicSheet[open]:not([data-music-sheet="recognize"]) #svSmartMusicClose{
+ order:-1!important;position:relative!important;display:grid!important;place-items:center!important;align-self:center!important;flex:0 0 32px!important;width:64px!important;min-width:64px!important;max-width:64px!important;height:32px!important;min-height:32px!important;max-height:32px!important;margin:0 auto!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;transform:none!important;scale:1!important;filter:none!important;
+}
+html:root body #sayviMusicPage :is(#sayviMusicCollection,#sayviMusicSourcesPanel,#svNowMenu,#svInlineKaraokeSettings) :is(.sv-music-panel-close,#sayviMusicSourcesClose,#svNowMenuClose,#svInlineKaraokeCloseSettings)>svg,
+html:root body #svSmartMusicSheet[open]:not([data-music-sheet="recognize"]) #svSmartMusicClose>svg{display:none!important;}
+html:root body #sayviMusicPage :is(#sayviMusicCollection,#sayviMusicSourcesPanel,#svNowMenu,#svInlineKaraokeSettings) :is(.sv-music-panel-close,#sayviMusicSourcesClose,#svNowMenuClose,#svInlineKaraokeCloseSettings)::after,
+html:root body #svSmartMusicSheet[open]:not([data-music-sheet="recognize"]) #svSmartMusicClose::after{
+ content:''!important;display:block!important;position:absolute!important;left:50%!important;top:50%!important;width:32px!important;height:4px!important;transform:translate(-50%,-50%)!important;border-radius:999px!important;background:#9da7ad!important;box-shadow:none!important;pointer-events:none!important;
+}
+html:root body #sayviMusicPage :is(#sayviMusicCollection,#sayviMusicSourcesPanel,#svNowMenu,#svInlineKaraokeSettings) :is(.sv-music-panel-close,#sayviMusicSourcesClose,#svNowMenuClose,#svInlineKaraokeCloseSettings):focus-visible,
+html:root body #svSmartMusicSheet[open]:not([data-music-sheet="recognize"]) #svSmartMusicClose:focus-visible{outline:2px solid #216d68!important;outline-offset:-3px!important;}
