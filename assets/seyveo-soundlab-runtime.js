@@ -14975,6 +14975,18 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  }
  }
 
+ /* V437: independent, stationary desktop spatial dock. All equipment modes
+    reserve identical geometry; car loading cannot affect the spatial panel. */
+ @media (hover:hover) and (pointer:fine) {
+ @layer svApprovedGlass {
+ :host(#svSoundLabFrame#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]:not([data-sv-portrait-console])) .sv-lab-responsive:is([data-environment=car],[data-environment=hifi],[data-environment=cinema],[data-environment=headphones])>.sv-lab-column-assistant>#svLabSettings-spatial.sv-desktop-spatial:not([hidden]){margin:8px 0 0!important;transition:none!important;}
+ :host(#svSoundLabFrame#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]:not([data-sv-portrait-console])) .sv-lab-responsive:is([data-environment=car],[data-environment=hifi],[data-environment=cinema],[data-environment=headphones])>.sv-lab-column-assistant>#svLabSettings-spatial.sv-desktop-spatial:not([hidden])>.sv-lab-module-body{display:flex!important;flex-direction:column!important;flex:0 0 auto!important;height:auto!important;min-height:0!important;max-height:none!important;padding:0!important;gap:4px!important;}
+ :host(#svSoundLabFrame#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]:not([data-sv-portrait-console])) .sv-lab-responsive:is([data-environment=car],[data-environment=hifi],[data-environment=cinema],[data-environment=headphones])>.sv-lab-column-assistant>#svLabSettings-spatial.sv-desktop-spatial:not([hidden]) .sv-spatial-visual{flex:0 0 var(--sv-spatial-field-height)!important;height:var(--sv-spatial-field-height)!important;min-height:var(--sv-spatial-field-height)!important;max-height:var(--sv-spatial-field-height)!important;width:100%!important;margin:0 auto 2px!important;transition:none!important;}
+ :host(#svSoundLabFrame#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]:not([data-sv-portrait-console])) .sv-lab-responsive:is([data-environment=car],[data-environment=hifi],[data-environment=cinema],[data-environment=headphones])>.sv-lab-column-assistant>#svLabSettings-spatial.sv-desktop-spatial:not([hidden]) .sv-spatial-segments{margin-top:4px!important;margin-bottom:0!important;translate:none!important;transform:none!important;transition:none!important;}
+ :host(#svSoundLabFrame#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]:not([data-sv-portrait-console])) .sv-lab-responsive:is([data-environment=car],[data-environment=hifi],[data-environment=cinema],[data-environment=headphones])>.sv-lab-column-assistant>:is(#svGarageRebuild,.sv-lab-scene):not([hidden]){box-sizing:border-box!important;flex:0 0 calc(var(--sv-desktop-shared-equipment-height,240px) + 80px)!important;height:calc(var(--sv-desktop-shared-equipment-height,240px) + 80px)!important;min-height:calc(var(--sv-desktop-shared-equipment-height,240px) + 80px)!important;max-height:calc(var(--sv-desktop-shared-equipment-height,240px) + 80px)!important;margin:0!important;transition:none!important;}
+ }
+ }
+
  /* V436: enlarge the four stand-mounted cinema speakers on desktop only.
     Keep their lower edges and the fixed showroom floor at the approved positions. */
  @media (hover:hover) and (pointer:fine) {
@@ -15026,44 +15038,38 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   if(!shared){assistantColumn.style.removeProperty('--sv-desktop-shared-equipment-height');delete host.dataset.svCinemaAlignmentError;}
   if(!active){restoreSpatialDockV430();return;}
   if(!isOpen()||spatialPanel.hidden||spatialPanel.parentNode!==assistantColumn)return;
-  const scene=workspaceEnvironment==='car'?newGarage:environmentStage;
-  // V434: anchor to the actual visible equipment controls, never the outer slot.
-  const garageControls=newGarageRoot.querySelector('.ng-scene .controls');
-  const target=workspaceEnvironment==='car'?(shared&&garageControls?.getClientRects().length?garageControls:newGarage):sceneFormats;
-  if(scene.hidden||target.hidden||!target.getClientRects().length)return;
   if(!spatialDockSavedV430)spatialDockSavedV430=spatialDockPropsV430.map(prop=>[prop,spatialPanel.style.getPropertyValue(prop),spatialPanel.style.getPropertyPriority(prop)]);
-  if(scene.nextElementSibling!==spatialPanel){scene.after(spatialPanel);spatialDockMovedV430=true;}
   const set=(prop,value)=>{if(spatialPanel.style.getPropertyValue(prop)!==value||spatialPanel.style.getPropertyPriority(prop)!=='important')spatialPanel.style.setProperty(prop,value,'important');};
   for(const [prop,value] of Object.entries({flex:'0 0 auto',height:'auto','min-height':'0px','max-height':'none',position:'relative',inset:'auto',translate:'none',transform:'none','margin-bottom':'0px'}))set(prop,value);
-  if(!spatialPanel.getClientRects().length)return;
-  const scale=labAlignmentScale(),prior=parseFloat(getComputedStyle(spatialPanel).marginTop)||0;
-  const modes=spatialPanel.querySelector('.sv-spatial-segments'),ref=desktopMaster.querySelector('.sv-studio-monitor-strip');
-  if(shared&&modes?.getClientRects().length&&ref?.getClientRects().length){
-   // First pin the entire spatial section to the real right capsule.
-   // Then resize only the shared equipment picture to close the visible gap.
-   const m=modes.getBoundingClientRect(),r=ref.getBoundingClientRect();
-   const delta=(r.top+r.height/2-m.top-m.height/2)/scale;
-   if(Number.isFinite(delta)&&Math.abs(delta)>.5)set('margin-top',Math.round((prior+delta)*10)/10+'px');
-   const gap=(spatialPanel.getBoundingClientRect().top-target.getBoundingClientRect().bottom)/scale;
-   const picture=workspaceEnvironment==='car'?newGarageRoot.querySelector('.ng-scene .stage'):scenePicture;
-   const current=picture?.offsetHeight||0;
-   // Use actual stage height, not scene.offsetHeight minus a guessed tail.
-   // A bounded size prevents a hidden/oversized container from pushing the dock out.
-   const maxHeight=Math.max(150,Math.floor((r.bottom-environmentSelector.getBoundingClientRect().bottom)/scale)-100);
-   const nextHeight=Math.max(150,Math.min(maxHeight,Math.round(current+gap-12/scale)));
-   if(current&&Number.isFinite(nextHeight)&&Math.abs(gap-12/scale)>1&&Math.abs(nextHeight-current)>1){
-    const value=nextHeight+'px';
-    if(assistantColumn.style.getPropertyValue('--sv-desktop-shared-equipment-height')!==value){
-     assistantColumn.style.setProperty('--sv-desktop-shared-equipment-height',value);
-     queueSpatialDockV430();
-    }
+  if(shared){
+   // One DOM position after both mutually exclusive scene nodes. No reparenting
+   // on a mode switch, and no measurements of the asynchronous 3D content.
+   if(newGarage.nextElementSibling!==spatialPanel){newGarage.after(spatialPanel);spatialDockMovedV430=true;}
+   set('margin-top','8px');
+   const modes=spatialPanel.querySelector('.sv-spatial-segments'),ref=desktopMaster.querySelector('.sv-studio-monitor-strip');
+   if(!modes?.getClientRects().length||!ref?.getClientRects().length||!environmentSelector.getClientRects().length)return;
+   const scale=labAlignmentScale(),m=modes.getBoundingClientRect(),r=ref.getBoundingClientRect(),p=spatialPanel.getBoundingClientRect(),menu=environmentSelector.getBoundingClientRect();
+   const localOffset=(m.top+m.height/2-p.top)/scale;
+   // Two 4px flex gaps, 8px panel margin, and an 80px fixed equipment tail.
+   // Absolute geometry, not an incremental correction from the previous mode.
+   const height=Math.max(150,Math.round((r.top+r.height/2-menu.bottom)/scale-localOffset-96));
+   if(Number.isFinite(height)){
+    const value=height+'px';
+    if(assistantColumn.style.getPropertyValue('--sv-desktop-shared-equipment-height')!==value)assistantColumn.style.setProperty('--sv-desktop-shared-equipment-height',value);
    }
    const actual=modes.getBoundingClientRect();
    host.dataset.svCinemaAlignmentError=String(Math.round((r.top+r.height/2-actual.top-actual.height/2)*10)/10);
-  }else{
-   const gap=spatialPanel.getBoundingClientRect().top-target.getBoundingClientRect().bottom;
-   if(Math.abs(gap-12)>.5)set('margin-top',Math.round((prior+12-gap)*10)/10+'px');
+   return;
   }
+  // Existing behavior for other pointer/viewport layouts.
+  const scene=workspaceEnvironment==='car'?newGarage:environmentStage;
+  const target=workspaceEnvironment==='car'?newGarage:sceneFormats;
+  if(scene.hidden||target.hidden||!target.getClientRects().length)return;
+  if(scene.nextElementSibling!==spatialPanel){scene.after(spatialPanel);spatialDockMovedV430=true;}
+  if(!spatialPanel.getClientRects().length)return;
+  const prior=parseFloat(getComputedStyle(spatialPanel).marginTop)||0;
+  const gap=spatialPanel.getBoundingClientRect().top-target.getBoundingClientRect().bottom;
+  if(Math.abs(gap-12)>.5)set('margin-top',Math.round((prior+12-gap)*10)/10+'px');
   host.dataset.svSpatialGap=String(Math.round((spatialPanel.getBoundingClientRect().top-target.getBoundingClientRect().bottom)*10)/10);
  }
  function queueSpatialDockV430(){if(!spatialDockFrameV430)spatialDockFrameV430=requestAnimationFrame(alignSpatialDockV430);}
@@ -15071,7 +15077,8 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  new MutationObserver(queueSpatialDockV430).observe(labRoot.host,{attributes:true,attributeFilter:['data-sv-full-console','data-sv-lab-layout','data-sv-lab-setting','data-sv-initializing']});
  if(typeof ResizeObserver==='function'){
   const spatialDockObserverV430=new ResizeObserver(queueSpatialDockV430);
-  for(const node of [assistantColumn,environmentStage,sceneFormats,newGarage,spatialPanel,desktopMaster])spatialDockObserverV430.observe(node);
+  for(const node of [assistantColumn,environmentSelector,spatialPanel,desktopMaster])spatialDockObserverV430.observe(node);
+  const spatialRightRefV437=desktopMaster.querySelector('.sv-studio-monitor-strip');if(spatialRightRefV437)spatialDockObserverV430.observe(spatialRightRefV437);
  }
  window.addEventListener('resize',queueSpatialDockV430,{passive:true});
  window.visualViewport?.addEventListener('resize',queueSpatialDockV430,{passive:true});
