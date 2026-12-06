@@ -3858,7 +3858,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   }
   const l=active?sceneBinsL:null,r=active?sceneBinsR:null,stepL=active?ac.sampleRate/left.fftSize:0,stepR=active?ac.sampleRate/right.fftSize:0;
   const approach=(old,target)=>{const v=old+(target-old)*(1-Math.exp(-dt/(target>old?55:175)));return v<.008?0:v};
-  for(let i=0;i<sceneHifiMeters.length;i++){const m=sceneHifiMeters[i],peak=Math.max(1e-6,Number(i?data?.rp:data?.lp)||0),target=data?clamp((20*Math.log10(peak)+60)/60,0,1):0;m.level=approach(m.level,target);studioSetAttr(m.bar,'width',(103*m.level).toFixed(1));}
+  for(let i=0;i<sceneHifiMeters.length;i++){const m=sceneHifiMeters[i],peak=Math.max(1e-6,Number(i?data?.rp:data?.lp)||0),target=data?clamp((20*Math.log10(peak)+60)/60,0,1):0;m.level=approach(m.level,target);studioSetAttr(m.bar,'width',((m.maxWidth||103)*m.level).toFixed(1));}
   if(sceneReceiverDisplay){
    const {ctx,levels}=sceneReceiverDisplay;let dirty=sceneReceiverDisplay.dirty;
    for(let c=0;c<2;c++)for(let i=0;i<13;i++){const old=levels[c][i],target=sceneBandLevel(c?r:l,c?stepR:stepL,sceneSpectrumEdges[i],sceneSpectrumEdges[i+1]);levels[c][i]=approach(old,target);dirty=dirty||Math.abs(old-levels[c][i])>.002||(old!==0&&levels[c][i]===0)}
@@ -3934,6 +3934,16 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
    <g font-family="system-ui,sans-serif" font-size="8" text-anchor="middle" fill="#b9d1c9"><text x="225" y="153">L / R</text><text x="225" y="175">DIGITAL LEVEL</text></g>
   </svg>`;
   scenePicture.append(el);sceneHifiMeters=[...el.querySelectorAll('[data-hifi-meter]')].map(bar=>({bar,level:0}));
+  // V396: approved photographic hardware, with the original vector stack as a safe fallback.
+  const asset='assets/seyveo-acoustic-v382/hifi-stack.webp';
+  const picture=new Image();picture.decoding='async';
+  picture.onload=()=>{
+   if(!scenePicture.contains(el)||workspaceEnvironment!=='hifi')return;
+   const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 1200 542');svg.setAttribute('aria-hidden','true');
+   svg.innerHTML=`<defs><linearGradient id="svHifiPhotoMeter" x1="0%" y1="0%" x2="100%" y2="0%"><stop stop-color="#237d61"/><stop offset=".76" stop-color="#60d9a7"/><stop offset="1" stop-color="#b9f4d8"/></linearGradient></defs><image href="assets/seyveo-acoustic-v382/hifi-stack.webp" x="0" y="0" width="1200" height="542"/><g fill="url(#svHifiPhotoMeter)"><rect data-hifi-meter="L" x="223" y="345" width="0" height="23" rx="3"/><rect data-hifi-meter="R" x="223" y="402" width="0" height="23" rx="3"/></g>`;
+   el.replaceChildren(svg);sceneHifiMeters=[...svg.querySelectorAll('[data-hifi-meter]')].map(bar=>({bar,level:0,maxWidth:542}));sceneVisualAt=-Infinity;
+  };
+  picture.src=asset;
  }
  // V391: one permanent 7.1.4 showroom for every non-gaming Cinema configuration.
  const atmosPositions={FL:[17,36,18,48],FR:[83,36,18,48],C:[50,42.4,28,13.6],SUB:[50,83,20,25],SL:[8,64,13,28],SR:[92,64,13,28],RL:[25,85,13,27],RR:[75,85,13,27],TFL:[25,10,12,12],TFR:[75,10,12,12],TRL:[31,65,12,12],TRR:[69,65,12,12]};
