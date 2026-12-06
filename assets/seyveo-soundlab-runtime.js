@@ -3692,15 +3692,16 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  environmentStage.append(sceneHeading,scenePicture,sceneCaption,sceneFacts);monitorColumn.prepend(environmentStage,labCar);
  roomPanel.classList.add('sv-lab-car-room-only');
  // V382: lightweight modular acoustic equipment, using the approved raster assets.
- const sceneMeta={hifi:['Домашняя акустика','Проект акустики. Показания и волны отражают цифровой стереосигнал, а не независимые каналы или измерение комнаты.'],cinema:['Домашний кинотеатр','Проект домашнего кинотеатра. 5.1/7.1/Atmos — схемы оборудования, независимое декодирование не подключено. Спектры ресивера показывают реальные частоты цифрового стереосигнала L/R до контроля прослушивания; подсветка колонок — визуальная оценка этого сигнала, не замер каждого канала.'],headphones:['Наушники','Стерео и отдельный демонстрационный HRTF-тест. Не персональная калибровка слуха.']};
+ const sceneMeta={hifi:['Hi-Fi · Стереосистема','Музыкальная система 2.0 / 2.1. ЦАП и стереоусилитель показаны в проекте; индикаторы L/R отражают цифровой сигнал приложения, а не измерения внешней аппаратуры.'],cinema:['Домашний кинотеатр','Проект домашнего кинотеатра. 5.1/7.1/Atmos — схемы оборудования, независимое декодирование не подключено. Спектры ресивера показывают реальные частоты цифрового стереосигнала L/R до контроля прослушивания; подсветка колонок — визуальная оценка этого сигнала, не замер каждого канала.'],headphones:['Наушники','Стерео и отдельный демонстрационный HRTF-тест. Не персональная калибровка слуха.']};
  const scenePresets={'2.0':['FL','FR'],'2.1':['FL','FR','SUB'],'3.1':['FL','FR','C','SUB'],'5.1':['FL','FR','C','SUB','SL','SR'],'7.1':['FL','FR','C','SUB','SL','SR','RL','RR'],'7.1.4':['FL','FR','C','SUB','SL','SR','RL','RR','TFL','TFR','TRL','TRR']};
  const sceneSpecs={FL:['Передний левый','tower',19,35,16,48],FR:['Передний правый','tower',81,35,16,48],C:['Центральный','center',50,42,27,15],SUB:['Сабвуфер','subwoofer',50,82,20,28],SL:['Боковой левый','satellite',8,65,13,31],SR:['Боковой правый','satellite',92,65,13,31],RL:['Тыловой левый','satellite',27,84,12,30],RR:['Тыловой правый','satellite',73,84,12,30],TFL:['Верхний передний левый','ceiling',33,8,12,12],TFR:['Верхний передний правый','ceiling',67,8,12,12],TRL:['Верхний тыловой левый','ceiling',34,60,12,12],TRR:['Верхний тыловой правый','ceiling',66,60,12,12]};
+ const hifiChannels=['FL','FR','SUB'];
  const sceneStoreKey='seyveo.acoustic.visual-project.v1',sceneTypes=['tower','bookshelf','satellite'];
  let sceneStored={};try{sceneStored=JSON.parse(localStorage.getItem(sceneStoreKey)||'{}')||{}}catch{}
  const sceneProjects={};
  for(const id of ['hifi','cinema','headphones']){
   const old=sceneStored[id]||{},fallback=id==='cinema'?'7.1':'2.0',channels=Array.isArray(old.channels)?[...new Set(old.channels.filter(k=>Object.hasOwn(sceneSpecs,k)))]:[...scenePresets[fallback]];
-  sceneProjects[id]={channels,settings:old.settings&&typeof old.settings==='object'?old.settings:{},gaming:old.gaming===true};
+  sceneProjects[id]={channels:id==='hifi'?['FL','FR',...(channels.includes('SUB')?['SUB']:[])]:channels,settings:old.settings&&typeof old.settings==='object'?old.settings:{},gaming:id!=='hifi'&&old.gaming===true};
  }
  const saveSceneProject=()=>{try{localStorage.setItem(sceneStoreKey,JSON.stringify(sceneProjects))}catch{}};
  const sceneFormats=document.createElement('div');sceneFormats.className='sv-acoustic-formats';sceneFormats.setAttribute('aria-label','Конфигурация акустики');
@@ -3709,7 +3710,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  const sceneTest=document.createElement('div');sceneTest.className='sv-acoustic-test';sceneTest.hidden=true;
  const sceneStatus=document.createElement('p');sceneStatus.className='sv-acoustic-project-note';sceneStatus.textContent='Проект системы · анализ L/R'; 
  scenePicture.before(sceneFormats);scenePicture.after(sceneActions,sceneEditor,sceneTest,sceneStatus);
- let sceneSelected=null,sceneWavePaths=[],scenePaintAt=-Infinity,sceneTestContext=null,sceneTestEpoch=0;
+ let sceneSelected=null,sceneWavePaths=[],scenePaintAt=-Infinity,sceneTestContext=null,sceneTestEpoch=0,sceneHifiMeters=[];
  function stopSceneTest(){sceneTestEpoch++;const ctx=sceneTestContext;sceneTestContext=null;if(ctx)ctx.close().catch(()=>{});}
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopSceneTest()});
  const sceneButton=(label,action)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=action;return b};
@@ -3723,7 +3724,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   function range(label,key,min,max,step,unit){const l=document.createElement('label'),o=document.createElement('output'),input=document.createElement('input');input.type='range';input.min=min;input.max=max;input.step=step;input.value=v[key];o.textContent=v[key].toFixed(1)+' '+unit;l.append(label,o,input);input.oninput=()=>{v[key]=Number(input.value);o.textContent=v[key].toFixed(1)+' '+unit;p.settings[k]={...v};saveSceneProject()};fields.append(l)}
   function select(label,key,options){const l=document.createElement('label'),s=document.createElement('select');for(const [val,name] of options){const o=document.createElement('option');o.value=val;o.textContent=name;s.append(o)}s.value=v[key];s.onchange=()=>{v[key]=s.value;p.settings[k]={...v};saveSceneProject();if(key==='type'){const image=scenePicture.querySelector('[data-channel="'+k+'"] img');if(image){image.src=sceneAsset(v.type);sceneDecorateDevice(image.parentElement,v.type,k);if(workspaceEnvironment==='cinema'&&!p.gaming){const h=atmosPositions[k][3]*(v.type==='bookshelf'?.76:1);image.parentElement.style.height=h+'%';}}}};l.append(label,s);fields.append(l)}
   range('Уровень','gain',-12,12,.5,'дБ');range('Расстояние','distance',.5,10,.1,'м');select('Полярность','polarity',[['normal','0°'],['inverse','180°']]);if(sceneTypes.includes(sceneSpecs[k][1]))select('Колонка','type',[['tower','Напольная'],['bookshelf','Полочная'],['satellite','На стойке']]);
-  sceneEditor.append(fields,sceneButton('Удалить канал',()=>{p.channels=p.channels.filter(x=>x!==k);sceneSelected=null;sceneEditor.hidden=true;saveSceneProject();renderAcousticScene(workspaceEnvironment)}));
+  sceneEditor.append(fields);if(workspaceEnvironment!=='hifi'||k==='SUB')sceneEditor.append(sceneButton('Удалить канал',()=>{p.channels=p.channels.filter(x=>x!==k);sceneSelected=null;sceneEditor.hidden=true;saveSceneProject();renderAcousticScene(workspaceEnvironment)}));
   const note=document.createElement('small');note.textContent='Сохраняется в проекте, пока не применяется к отдельному выходу DSP.';sceneEditor.append(note);
   for(const b of scenePicture.querySelectorAll('[data-channel]'))b.setAttribute('aria-pressed',String(b.dataset.channel===k));
  }
@@ -3844,7 +3845,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   return Number.isFinite(peak)?clamp((peak+86)/66,0,1):0;
  }
  function paintSceneHardware(data,t){
-  if(!sceneReceiverDisplay&&!sceneSpeakerLights.length)return;
+  if(!sceneReceiverDisplay&&!sceneSpeakerLights.length&&!sceneHifiMeters.length)return;
   if(environmentStage.hidden||!environmentStage.getClientRects().length)return;
   const reduced=svLabReduceMotion.matches,interval=reduced?120:16;
   if(Number.isFinite(sceneVisualAt)&&t-sceneVisualAt<interval-2)return;
@@ -3857,6 +3858,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   }
   const l=active?sceneBinsL:null,r=active?sceneBinsR:null,stepL=active?ac.sampleRate/left.fftSize:0,stepR=active?ac.sampleRate/right.fftSize:0;
   const approach=(old,target)=>{const v=old+(target-old)*(1-Math.exp(-dt/(target>old?55:175)));return v<.008?0:v};
+  for(let i=0;i<sceneHifiMeters.length;i++){const m=sceneHifiMeters[i],peak=Math.max(1e-6,Number(i?data?.rp:data?.lp)||0),target=data?clamp((20*Math.log10(peak)+60)/60,0,1):0;m.level=approach(m.level,target);studioSetAttr(m.bar,'width',(103*m.level).toFixed(1));}
   if(sceneReceiverDisplay){
    const {ctx,levels}=sceneReceiverDisplay;let dirty=sceneReceiverDisplay.dirty;
    for(let c=0;c<2;c++)for(let i=0;i<13;i++){const old=levels[c][i],target=sceneBandLevel(c?r:l,c?stepR:stepL,sceneSpectrumEdges[i],sceneSpectrumEdges[i+1]);levels[c][i]=approach(old,target);dirty=dirty||Math.abs(old-levels[c][i])>.002||(old!==0&&levels[c][i]===0)}
@@ -3893,20 +3895,60 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   }
  }
 
+ // V394: independent two-channel Hi-Fi component stack; static SVG, live L/R meters share the existing paint loop.
+ function addHifiStack(){
+  const el=document.createElement('div');el.className='sv-acoustic-device sv-hifi-stack';el.style.cssText='left:50%;top:46%;width:40%;height:48%;';el.setAttribute('role','img');el.setAttribute('aria-label','SEYVEO: ЦАП и стереоусилитель, индикаторы цифрового сигнала L/R');
+  el.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 240" aria-hidden="true">
+   <defs>
+    <linearGradient id="svHifiSilver" x2="0" y2="1"><stop stop-color="#fafbfc"/><stop offset=".18" stop-color="#dfe4e6"/><stop offset=".72" stop-color="#b1b8bc"/><stop offset="1" stop-color="#e4e8e9"/></linearGradient>
+    <linearGradient id="svHifiDark" x2="0" y2="1"><stop stop-color="#283335"/><stop offset="1" stop-color="#101819"/></linearGradient>
+    <radialGradient id="svHifiKnob" cx=".35" cy=".28" r=".8"><stop stop-color="#f8fafb"/><stop offset=".55" stop-color="#b8c0c3"/><stop offset=".9" stop-color="#6f797d"/><stop offset="1" stop-color="#e0e5e7"/></radialGradient>
+    <radialGradient id="svHifiShadow"><stop stop-color="#283638" stop-opacity=".24"/><stop offset="1" stop-color="#283638" stop-opacity="0"/></radialGradient>
+   </defs>
+   <ellipse cx="210" cy="228" rx="206" ry="12" fill="url(#svHifiShadow)"/>
+   <g stroke="#889397" stroke-width="1">
+    <rect x="61" y="12" width="298" height="73" rx="5" fill="#687476"/>
+    <rect x="58" y="16" width="304" height="65" rx="4" fill="url(#svHifiSilver)"/>
+    <path d="M63 18 H357" stroke="#fff" stroke-opacity=".9"/>
+    <rect x="111" y="29" width="170" height="37" rx="3" fill="url(#svHifiDark)"/>
+    <circle cx="87" cy="48" r="10" fill="url(#svHifiKnob)"/>
+    <circle cx="322" cy="48" r="15" fill="url(#svHifiKnob)"/>
+    <rect x="75" y="82" width="25" height="5" rx="1" fill="#343e41"/><rect x="320" y="82" width="25" height="5" rx="1" fill="#343e41"/>
+    <rect x="9" y="99" width="402" height="119" rx="6" fill="#697578"/>
+    <rect x="5" y="105" width="410" height="109" rx="5" fill="url(#svHifiSilver)"/>
+    <path d="M10 108 H410 M10 211 H410" stroke="#fdfefe" stroke-opacity=".85"/>
+    <rect x="32" y="132" width="252" height="57" rx="4" fill="url(#svHifiDark)"/>
+    <circle cx="349" cy="159" r="36" fill="#657176"/><circle cx="349" cy="159" r="32" fill="url(#svHifiKnob)" stroke="#eff4f5"/>
+    <path d="M349 133 V141" stroke="#4b595c" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="20" cy="199" r="2.4" fill="#75c5a6" stroke="none"/>
+    <rect x="31" y="216" width="31" height="7" rx="1" fill="#343e41"/><rect x="358" y="216" width="31" height="7" rx="1" fill="#343e41"/>
+   </g>
+   <g font-family="system-ui,sans-serif" text-anchor="middle">
+    <text x="196" y="43" fill="#d5e6e1" font-size="9" letter-spacing="2">SEYVEO</text><text x="196" y="56" fill="#91d8b8" font-size="9">DIGITAL / DAC</text>
+    <text x="158" y="123" fill="#394548" font-size="9" letter-spacing="2.4" font-weight="650">SEYVEO · STEREO</text>
+    <text x="349" y="203" fill="#465255" font-size="7" letter-spacing="1">VOLUME</text>
+    <text x="47" y="153" fill="#d0dfdb" font-size="10">L</text><text x="47" y="175" fill="#d0dfdb" font-size="10">R</text>
+   </g>
+   <g fill="#304b45"><rect x="60" y="145" width="103" height="8" rx="2"/><rect x="60" y="167" width="103" height="8" rx="2"/></g>
+   <g fill="#63d9a8"><rect data-hifi-meter="L" x="60" y="145" width="0" height="8" rx="2"/><rect data-hifi-meter="R" x="60" y="167" width="0" height="8" rx="2"/></g>
+   <g font-family="system-ui,sans-serif" font-size="8" text-anchor="middle" fill="#b9d1c9"><text x="225" y="153">L / R</text><text x="225" y="175">DIGITAL LEVEL</text></g>
+  </svg>`;
+  scenePicture.append(el);sceneHifiMeters=[...el.querySelectorAll('[data-hifi-meter]')].map(bar=>({bar,level:0}));
+ }
  // V391: one permanent 7.1.4 showroom for every non-gaming Cinema configuration.
  const atmosPositions={FL:[17,36,18,48],FR:[83,36,18,48],C:[50,42.4,28,13.6],SUB:[50,83,20,25],SL:[8,64,13,28],SR:[92,64,13,28],RL:[25,85,13,27],RR:[75,85,13,27],TFL:[25,10,12,12],TFR:[75,10,12,12],TRL:[31,65,12,12],TRR:[69,65,12,12]};
  function renderAcousticScene(id){
-  const p=sceneProjects[id];if(!p)return;const hp=id==='headphones',gaming=p.gaming,cinema=id==='cinema',fixedCinema=cinema&&!gaming;
+  const p=sceneProjects[id];if(!p)return;const hp=id==='headphones',hifi=id==='hifi',gaming=p.gaming,cinema=id==='cinema',fixedCinema=cinema&&!gaming;
   const keepCinema=fixedCinema&&scenePicture.dataset.fixedCinema==='true'&&!!scenePicture.querySelector('.sv-acoustic-showroom');
   const previousFormat=scenePicture.dataset.acousticFormat;
-  if(!keepCinema){scenePicture.replaceChildren();sceneReceiverDisplay=null;sceneSpeakerLights=[];sceneVisualAt=-Infinity;}
+  if(!keepCinema){scenePicture.replaceChildren();sceneReceiverDisplay=null;sceneSpeakerLights=[];sceneHifiMeters=[];sceneVisualAt=-Infinity;}
   scenePicture.dataset.fixedCinema=String(fixedCinema);
   sceneFormats.replaceChildren();sceneActions.replaceChildren();sceneTest.replaceChildren();sceneTest.hidden=true;sceneEditor.hidden=true;sceneSelected=null;sceneWavePaths=[];scenePaintAt=-Infinity;
   if(keepCinema){for(const el of scenePicture.querySelectorAll('[data-channel]')){const k=el.dataset.channel;if(!p.channels.includes(k)||el.dataset.deviceType!==scenePref(p,k).type){el.remove();}else el.setAttribute('aria-pressed','false');}sceneSpeakerLights=sceneSpeakerLights.filter(light=>scenePicture.contains(light.el));}
   sceneName.textContent=gaming?(hp?'Gaming · 3D Audio':'Cinema · Gaming'):sceneMeta[id][0];
   sceneCaption.textContent=sceneMeta[id][1]+(gaming?' PS5 показана как источник в проекте; приложение не получает игровой звук консоли.':'');
   sceneFormats.hidden=hp;scenePicture.dataset.acousticMode=hp?'headphones':gaming?'gaming':'speakers';scenePicture.dataset.acousticFormat=sceneFormatName(p);
-  for(const k of Object.keys(scenePresets)){const b=sceneButton(k,()=>{p.channels=[...scenePresets[k]];saveSceneProject();renderAcousticScene(id)});b.setAttribute('aria-pressed',String(sceneFormatName(p)===k));sceneFormats.append(b)}
+  for(const k of (hifi?['2.0','2.1']:Object.keys(scenePresets))){const b=sceneButton(k,()=>{p.channels=[...scenePresets[k]];saveSceneProject();renderAcousticScene(id)});b.setAttribute('aria-pressed',String(sceneFormatName(p)===k));sceneFormats.append(b)}
   function addDevice(type,x,y,w,h,channel){
    if(keepCinema){const existing=scenePicture.querySelector(channel?'[data-channel="'+channel+'"]':'[data-device-type="'+type+'"]:not([data-channel])');if(existing){if(type==='screen'&&previousFormat!==scenePicture.dataset.acousticFormat)sceneDecorateDevice(existing,type);return;}}
    const el=document.createElement(channel?'button':'div');el.className='sv-acoustic-device';el.style.cssText='left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%;';
@@ -3919,19 +3961,20 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   function wave(x,y,side,port=null){const path=document.createElementNS(ns,'path');path.setAttribute('fill','none');path.setAttribute('stroke','#216d68');path.setAttribute('stroke-width',port?'.85':'1.2');path.setAttribute('stroke-opacity','.24');path.setAttribute('stroke-linecap','round');path.setAttribute('vector-effect','non-scaling-stroke');svg.append(path);sceneWavePaths.push({path,x,y,side,port});}
   if(hp){addDevice('headphones',gaming?38:50,48,gaming?40:54,91);if(gaming)addDevice('ps5',77,53,24,76);wave(29,48,0);wave(64,48,1);}
   else{
-   if(!keepCinema)sceneShowroomFloor(fixedCinema?'7.1.4':sceneFormatName(p),cinema);
+   if(!keepCinema)sceneShowroomFloor(fixedCinema?'7.1.4':hifi?'2.1':sceneFormatName(p),cinema);
    if(cinema)addDevice('screen',50,19,46,31);
    if(gaming)addDevice('ps5',70,51,13,43);
-   addDevice('receiver',gaming?43:50,atmosLayout?53:p.channels.includes('C')?57:43,atmosLayout?36.5:28,atmosLayout?18.5:15);
+   if(hifi)addHifiStack();else addDevice('receiver',gaming?43:50,atmosLayout?53:p.channels.includes('C')?57:43,atmosLayout?36.5:28,atmosLayout?18.5:15);
    for(const k of p.channels){const s=sceneSpecs[k],v=scenePref(p,k);let [name,type,x,y,w,h]=s;type=v.type;
     if(p.channels.length<=3&&!gaming){if(k==='FL'||k==='FR'){x=k==='FL'?25:75;y=43;w=20;h=60;}if(k==='SUB'){y=78;w=23;h=31}}
     if(atmosLayout&&atmosPositions[k])[x,y,w,h]=atmosPositions[k];
+    if(hifi){if(k==='FL'||k==='FR'){x=k==='FL'?20:80;y=44;w=24;h=72;}else if(k==='SUB'){x=50;y=84;w=21;h=25;}}
     if(type==='bookshelf')h*=.76;if(gaming&&k==='FR')x=86;
     addDevice(type,x,y,w,h,k);
    }
   }
   if(!hp){
-   const available=Object.keys(sceneSpecs).filter(k=>!p.channels.includes(k));const add=sceneButton('+ Канал',()=>{sceneEditor.replaceChildren();sceneEditor.hidden=false;sceneTest.hidden=true;sceneSelected=null;const sel=document.createElement('select');sel.setAttribute('aria-label','Добавляемый канал');for(const k of available){const o=document.createElement('option');o.value=k;o.textContent=sceneSpecs[k][0];sel.append(o)}sceneEditor.append(sel,sceneButton('Добавить',()=>{if(sel.value&&!p.channels.includes(sel.value)){p.channels.push(sel.value);saveSceneProject();renderAcousticScene(id)}}),sceneButton('Закрыть',()=>{sceneEditor.hidden=true}));});add.disabled=!available.length;sceneActions.append(add);
+   const available=(hifi?hifiChannels:Object.keys(sceneSpecs)).filter(k=>!p.channels.includes(k));const add=sceneButton('+ Канал',()=>{sceneEditor.replaceChildren();sceneEditor.hidden=false;sceneTest.hidden=true;sceneSelected=null;const sel=document.createElement('select');sel.setAttribute('aria-label','Добавляемый канал');for(const k of available){const o=document.createElement('option');o.value=k;o.textContent=sceneSpecs[k][0];sel.append(o)}sceneEditor.append(sel,sceneButton('Добавить',()=>{if(sel.value&&!p.channels.includes(sel.value)){p.channels.push(sel.value);saveSceneProject();renderAcousticScene(id)}}),sceneButton('Закрыть',()=>{sceneEditor.hidden=true}));});add.disabled=!available.length;sceneActions.append(add);
    sceneActions.append(sceneButton('Сброс',()=>{p.channels=[...scenePresets[cinema?'7.1':'2.0']];p.settings={};saveSceneProject();renderAcousticScene(id)}));
   }
   if(cinema||hp){const b=sceneButton('Gaming · PS5',()=>{p.gaming=!p.gaming;saveSceneProject();stopSceneTest();renderAcousticScene(id)});b.setAttribute('aria-pressed',String(gaming));sceneActions.append(b);const test=sceneButton('Тест 3D',()=>{sceneEditor.hidden=true;sceneTest.hidden=!sceneTest.hidden;if(sceneTest.hidden)stopSceneTest()});sceneActions.append(test);
@@ -3941,7 +3984,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
    for(const [label,x,y,z] of dirs)sceneTest.append(sceneButton(label,()=>playSceneDirection(x,y,z,desc)));
    sceneTest.append(sceneButton('Стоп',()=>stopSceneTest()),sceneButton('Закрыть',()=>{stopSceneTest();sceneTest.hidden=true}));
   }
-  sceneStatus.textContent=hp?'Демонстрация стерео / HRTF · не звук PS5':'Проект '+sceneFormatName(p)+' · фактический сигнал L/R';
+  sceneStatus.textContent=hp?'Демонстрация стерео / HRTF · не звук PS5':(hifi?'Hi-Fi ':'Проект ')+sceneFormatName(p)+' · фактический сигнал L/R';
   animateEnvironmentWaves(null,0);
  }
  async function playSceneDirection(x,y,z,status){
@@ -3955,7 +3998,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  function setEnvironmentWorkspace(id,user){clearVoiceComparison();cancelTastePreview();clearSoundDiagnostic();
   const before=workspaceEnvironment;if(before!==id){if(['rta','generator','timing'].includes(roomTest?.kind))cancelRoomTest('Режим изменён.');rtaStereoL=rtaStereoR=null;subRecords={};acousticProtocol=null;syncSubRta();timingResult=null;timingStatus.textContent='Режим изменён. Нужен новый замер.';syncStereoRta();syncTimingRta();syncAcousticProtocol();cancelVoiceMotion();resetAcousticContext();resetAcousticMotion();if(intelligenceActive)stopIntelligence(false);else if(liveAuto)stopLiveAuto(false);if(studioProfileReady&&!studioProfileRestoring)saveStudioProfile()}workspaceEnvironment=id;labMain.dataset.environment=id;
   environmentStage.hidden=!sceneMeta[id];labCar.hidden=garageVisualRebuild||id!=='car';
-  stopSceneTest();if(sceneMeta[id])renderAcousticScene(id);else{scenePicture.replaceChildren();sceneWavePaths=[];sceneReceiverDisplay=null;sceneSpeakerLights=[];sceneVisualAt=-Infinity;sceneEditor.hidden=true;sceneTest.hidden=true;}
+  stopSceneTest();if(sceneMeta[id])renderAcousticScene(id);else{scenePicture.replaceChildren();sceneWavePaths=[];sceneReceiverDisplay=null;sceneSpeakerLights=[];sceneHifiMeters=[];sceneVisualAt=-Infinity;sceneEditor.hidden=true;sceneTest.hidden=true;}
   // Car memory is car-specific; do not silently apply it in other environments.
   if(before!==id){if(labRoot.querySelector('.sv-room-layer:not([hidden])'))closeRoomSheet(false);$('intelligencePersonal').checked=false;memoryUndo=null;memoryApplied=null;stopLiveMic()}
   syncSoundMemory();liveUI();
@@ -14579,6 +14622,9 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device[data-device-type=screen]>.sv-acoustic-signature-overlay{object-fit:fill!important;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device>.sv-acoustic-floor{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;overflow:visible!important;pointer-events:none!important;animation:none!important;transform:none!important;z-index:0;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device>.sv-acoustic-signature-overlay{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:contain;pointer-events:none!important;animation:none!important;transform:none!important;z-index:2;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-hifi-stack>svg{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-height:none!important;animation:none!important;transform:none!important;pointer-events:none!important;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment=hifi] .sv-acoustic-formats:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr));max-width:180px!important;}
+  :host(#svSoundLabFrame[data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment=hifi] .sv-acoustic-formats:not([hidden]){max-width:180px!important;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device>span{z-index:3;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device>span{position:absolute;bottom:0;left:50%;transform:translateX(-50%);font:500 9px/1.1 system-ui,sans-serif;color:#4d5963;background:#ffffffdf;border-radius:8px;padding:2px 4px;pointer-events:none;}
   /* V387: cinema showroom only — no new animation, unchanged speaker geometry. */
