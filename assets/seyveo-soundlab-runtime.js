@@ -13781,7 +13781,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   const personalCss=document.createElement('style');personalCss.textContent=`
    :host #svLabSettings-profiles .sv-profile-presets{display:none!important}
    :host #svLabSettings-profiles .sv-personal-collection{display:grid!important;gap:3px!important;min-width:0!important;width:100%!important;margin:0!important;padding:0!important}
-   :host #svLabSettings-profiles .sv-personal-list{display:flex!important;flex-direction:column!important;max-height:88px!important;overflow-y:auto!important;scrollbar-width:thin;min-height:44px!important;overscroll-behavior:contain}
+   :host #svLabSettings-profiles .sv-personal-list{display:flex!important;flex-direction:column!important;height:88px!important;max-height:88px!important;overflow-y:auto!important;scrollbar-width:none;min-height:88px!important;overscroll-behavior:contain}
    :host #svLabSettings-profiles .sv-personal-row{display:flex!important;align-items:center!important;gap:4px!important;min-height:44px!important;flex:0 0 44px!important;border-bottom:1px solid rgba(100,120,125,.13)!important;min-width:0!important}
    :host #svLabSettings-profiles .sv-personal-actions{display:flex!important;align-items:center!important;gap:4px!important;min-width:0!important}
    :host #svLabSettings-profiles .sv-personal-collection button{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;min-height:44px!important;height:44px!important;padding:0 6px!important;margin:0!important;border:0!important;border-radius:12px!important;background:transparent!important;background-image:none!important;box-shadow:none!important;color:#26343e!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important;font:500 13px system-ui!important;min-width:0!important;transform:none!important}
@@ -13794,10 +13794,10 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
    :host #svLabSettings-profiles .sv-personal-collection .sv-cat-icon{flex:0 0 44px!important;width:44px!important;justify-content:center!important}
    :host #svLabSettings-profiles .sv-personal-actions>button:first-child{color:#216d68!important;justify-content:center!important;background:rgba(33,109,104,.045)!important;border-radius:999px!important}
    :host #svLabSettings-profiles .sv-personal-empty,:host #svLabSettings-profiles .sv-personal-status{color:#627078!important;font:12px system-ui!important;padding:4px 6px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
-   :host #svLabSettings-profiles .sv-personal-status:empty{display:none!important}
+   :host #svLabSettings-profiles .sv-personal-status{height:16px!important;min-height:16px!important;padding-block:0!important;box-sizing:border-box!important}:host #svLabSettings-profiles .sv-personal-list::-webkit-scrollbar{display:none!important}
    #svCategoryProfileLayer .sv-cat-row button[aria-pressed=true]{color:#216d68!important}
   `;labRoot.append(personalCss);
-  let anchor=null,mode='list',notice='',target=null,imported=null,openedSlot='',lastInline='';
+  let anchor=null,mode='list',notice='',target=null,imported=null,openedSlot='',lastInline='',lastScope='';
   const activeBySlot=new Map();
   const scope=()=>scene3dMode&&workspaceEnvironment==='headphones'?'headphones:3d':studioSlot();
   const visibleProfiles=()=>saved.filter(p=>!p.collectionSlot||p.collectionSlot===scope());
@@ -13831,7 +13831,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   function writeNamed(p,old=null){if(!p)return false;const i=old?saved.indexOf(old):-1;if(i<0&&saved.length>=100){notice='Коллекция заполнена (100 профилей).';return false}if(i>=0)saved[i]=p;else saved.push(p);if(old&&activeBySlot.get(scope())===old)activeBySlot.set(scope(),p);changed(persist()?'Сохранено на устройстве':'Сохранено только до закрытия приложения');return true}
   async function share(p){const blob=new Blob([JSON.stringify(p,null,2)],{type:'application/json'}),filename='seyveo-sound-profile.json';try{const f=new File([blob],filename,{type:'application/json'});if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f],title:p.name});return}}catch(e){if(e.name==='AbortError')return}const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000)}
   function renderInline(force=false){
-   const profiles=visibleProfiles(),selected=activeBySlot.get(scope()),key=scope()+'|'+profiles.map(p=>p.name+'|'+(p===selected)).join('|')+'|'+!!roomTest;
+   const slot=scope();if(lastScope!==slot){lastScope=slot;inlineStatus.textContent=''}const profiles=visibleProfiles(),selected=activeBySlot.get(slot),key=JSON.stringify([slot,profiles.map(p=>[p.name,p===selected]),!!roomTest]);
    if(!force&&key===lastInline)return;lastInline=key;
    inlineList.replaceChildren();
    if(!profiles.length){const empty=document.createElement('div');empty.className='sv-personal-empty';empty.textContent='Нет сохранённых профилей';inlineList.append(empty)}
@@ -13862,7 +13862,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
    if(notice)note(notice)
   }
   $('presetFile').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>100000)throw Error('Файл слишком большой');const p=validate(JSON.parse(await f.text()));if(layer.hidden||openedSlot!==scope())return;imported=p;target=null;mode='new';notice='Импортирован профиль. Сохраните его под своим названием.';render(p.name)}catch(err){notice='Импорт: '+err.message;render()}finally{e.target.value=''}};
-  const oldSync=collectionSync;collectionSync=()=>{oldSync?.();if(!layer.hidden&&openedSlot!==scope())close();renderInline()};
+  collectionSync=()=>{const context=collectionEnvironmentName();studioSetText(collectionContext,context);if(collectionContext.title!==context)collectionContext.title=context;if(!layer.hidden&&openedSlot!==scope())close();renderInline()};
   select.svRenderCollection=()=>renderInline(true);select.svOpenCollectionEditor=value=>{if(layer.hidden)return;mode='new';render(value)};
   renderInline();
   layer.addEventListener('click',e=>{if(e.target===layer)close()});
