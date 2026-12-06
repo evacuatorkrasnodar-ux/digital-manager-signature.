@@ -6620,9 +6620,10 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   const phoneDevice=window.matchMedia('(pointer:coarse)').matches&&Math.min(window.screen.width,window.screen.height)<600;
   const landscape=width>height,fullConsole=width>=760&&!phoneDevice;
   const portraitConsole=fullConsole&&!landscape;
-  const fitConsole=fullConsole&&(portraitConsole||width<1280||height<800);
-  // Fixed compact workstation: fit only on outer viewport changes, never on audio or control updates.
-  const fit=fitConsole?Math.min(1,width/(portraitConsole?1120:1440),height/(portraitConsole?1540:920)):1;
+  // One continuous viewport model. A small screen fits the same instruments
+  // without a separate 1280/800 breakpoint or a second layout geometry.
+  const fit=fullConsole?Math.min(1,width/(portraitConsole?1120:1440),height/(portraitConsole?1540:920)):1;
+  const fitConsole=fullConsole&&(portraitConsole||fit<1);
   const logicalWidth=Math.floor(width/fit),logicalHeight=Math.floor(height/fit);
   const layout=fullConsole?'wide':'phone';
   host.toggleAttribute('data-sv-fit-console',fitConsole);
@@ -6646,11 +6647,15 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   // Desktop transport has a fixed layout budget; transient player contents never resize the console.
   const dock=fullConsole?48:bottomStack.offsetHeight;
   if((!fullConsole&&!header)||!dock){labClearanceKey='';return}
-  const gap=layout==='phone'?8:Math.round(Math.max(8,Math.min(16,logicalWidth*.01)));
-  const logicalDock=Math.ceil(dock/fit);
-  const totalWork=Math.max(0,logicalHeight-header-logicalDock-(fullConsole?gap*2:gap*4));
+  const gap=layout==='phone'?8:Math.round(Math.max(10,Math.min(22,logicalWidth*.01)));
+  const logicalDock=Math.ceil((dock+(fullConsole?10:0))/fit);
+  const totalWork=Math.max(0,logicalHeight-header-logicalDock-(fullConsole?gap:gap*4));
   const work=portraitConsole?Math.floor((totalWork-gap)/2):totalWork;
-  const colWidth=(logicalWidth-gap*(portraitConsole?3:layout==='wide'?4:2))/(portraitConsole?2:layout==='wide'?3:1);
+  // Blend column proportions instead of switching them at CSS viewport breakpoints.
+  const blend=Math.max(0,Math.min(1,(logicalWidth-1440)/160));
+  const columnWeights=[23+blend,37+3*blend,40-4*blend];
+  const gridWidth=Math.max(0,logicalWidth-gap*(portraitConsole?3:fullConsole?4:2));
+  const colWidth=portraitConsole?gridWidth/2:fullConsole?gridWidth*columnWeights[2]/100:gridWidth;
   const key=[width,height,layout,landscape,header,dock,fit].join('|');
   if(key===labClearanceKey)return;labClearanceKey=key;
   if(host.dataset.svLabLayout!==layout)host.dataset.svLabLayout=layout;
@@ -6661,12 +6666,14 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   set('--sv-fit-width',logicalWidth+'px');
   set('--sv-fit-height',logicalHeight+'px');
   set('--sv-fit-player-clearance',Math.ceil((dock+10)/fit)+'px');
+  set('--sv-console-gutter',gap+'px');
+  set('--sv-console-columns',columnWeights.map(n=>'minmax(0,'+n.toFixed(3)+'fr)').join(' '));
   set('--sv-layout-gap',gap+'px');
   set('--sv-lab-header-clearance',(header+gap)+'px');
   set('--sv-lab-dock-clearance',(dock+(fullConsole?6:gap))+'px');
   set('--sv-lab-work-height',work+'px');
   set('--sv-lab-phone-available',work+'px');
-  const showroomWidth=portraitConsole?colWidth:layout==='wide'?(logicalWidth-4*gap)*.30:colWidth;
+  const showroomWidth=portraitConsole?colWidth:fullConsole?gridWidth*columnWeights[0]/100:colWidth;
   const showroomWork=fullConsole?Math.max(0,work-44):work;
   const orb=px(Math.min(showroomWidth*.67,showroomWork*(layout==='phone'?.29:.30)),105,330);
   const car=px(Math.min(showroomWidth*.92,showroomWork*(layout==='phone'?.41:.52)),160,460);
@@ -13856,9 +13863,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive[data-environment] .sv-lab-column-monitor>.sv-signature-analysis.sv-peq-active #scope{height:clamp(100px,calc(var(--sv-lab-work-height,680px)*.30),460px)!important;min-height:0!important;flex:0 0 auto!important;}
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive[data-environment] .sv-lab-column-control section.eq .sv-studio31-plot{height:clamp(115px,calc(var(--sv-lab-work-height,680px)*.25),340px)!important;max-height:none!important;}
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive[data-environment] .sv-lab-column-monitor>#svLabSettings-profiles:not([hidden]){flex:0 0 auto!important;}
- @media(min-width:1280px) and (max-width:1535px){
- :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]{grid-template-columns:minmax(0,23fr) minmax(0,37fr) minmax(0,40fr)!important;}
- }
+ /* Column proportions are calculated from the same logical viewport as the instruments. */
  /* One transport clearance only; do not reserve a second footer inside columns. */
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-bottom-stack.sv-lab-rebuilt-docks{position:absolute!important;inset:auto 0 0!important;box-sizing:border-box!important;padding:0 10px 4px!important;margin:0!important;min-height:0!important;background:transparent!important;background-image:none!important;box-shadow:none!important;border:0!important;}
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-rebuilt-docks>.sv-lab-bottom-player{margin:0!important;padding:0!important;background:transparent!important;background-image:none!important;box-shadow:none!important;}
@@ -14066,7 +14071,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  /* Static desktop console: one viewport, no independent column scroll planes.
     Reserve transport clearance once, in the grid, not inside each column. */
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-scroll{overflow:clip!important;overscroll-behavior:none!important;scroll-padding:0!important;}
- :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) main.sv-lab-responsive[data-environment]{height:100%!important;max-height:100%!important;min-height:0!important;grid-template-rows:minmax(0,1fr)!important;padding-bottom:calc(var(--sv-lab-dock-clearance,54px) + 4px)!important;overflow:clip!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) main.sv-lab-responsive[data-environment]{zoom:var(--sv-fit-scale,1)!important;width:var(--sv-fit-width,100%)!important;max-width:none!important;height:var(--sv-fit-height,100%)!important;max-height:none!important;min-height:0!important;grid-template-columns:var(--sv-console-columns,minmax(0,24fr) minmax(0,40fr) minmax(0,36fr))!important;grid-template-rows:minmax(0,1fr)!important;gap:var(--sv-console-gutter,12px)!important;padding:var(--sv-console-gutter,12px) var(--sv-console-gutter,12px) var(--sv-fit-player-clearance,58px)!important;margin:0!important;overflow:clip!important;}
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column:not([hidden]){height:100%!important;min-height:0!important;max-height:100%!important;padding-bottom:0!important;overflow:clip!important;overscroll-behavior:none!important;}
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq:not([hidden]){min-height:0!important;flex:1 1 0%!important;}
  @media(max-height:900px){
@@ -14124,10 +14129,11 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  let analysisHeaderFrame=0;
  // Measure unscrolled layout coordinates, not the current viewport position of a column.
  // Each desktop column scrolls independently; never transfer its scroll offset to another.
+ function labAlignmentScale(){return Number(labRoot.host.style.getPropertyValue('--sv-fit-scale'))||1;}
  function alignmentLayoutMidpoint(node){
-  const rect=node.getBoundingClientRect();
+  const rect=node.getBoundingClientRect(),scale=labAlignmentScale();
   let y=rect.top+rect.height/2;
-  for(let parent=node.parentElement;parent;parent=parent.parentElement)y+=parent.scrollTop||0;
+  for(let parent=node.parentElement;parent;parent=parent.parentElement)y+=(parent.scrollTop||0)*scale;
   return y;
  }
  // Align only section information buttons, using actual rendered icon centers.
@@ -14149,7 +14155,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
    const reference=visible.find(button=>button.matches('.sv-lab-eq-head>.sv-lab-eq-info,.sv-peq-console-head>.sv-lab-help-trigger,.sv-lab-matter-first>.sv-lab-help-heading>.sv-lab-help-trigger'))||visible[0];
    const x=center(reference);
    for(const button of visible){
-    const shift=Math.round((x-center(button))*10)/10;
+    const shift=Math.round((x-center(button))/labAlignmentScale()*10)/10;
     if(Math.abs(shift)<=.5)continue;
     axes.push([button,shift]);
    }
@@ -14165,10 +14171,11 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   const modes=spatialPanel.querySelector('.sv-spatial-segments'),ref=desktopMaster.querySelector('.sv-studio-monitor-strip');
   if(labRoot.host.hasAttribute('data-sv-portrait-console')){modes?.style.removeProperty('--sv-spatial-mode-offset');return;}
   if(!modes||!ref||!spatialPanel.classList.contains('sv-desktop-spatial')||!modes.getClientRects().length||!ref.getClientRects().length)return;
-  const old=parseFloat(modes.style.getPropertyValue('--sv-spatial-mode-offset'))||0,r=modes.getBoundingClientRect(),target=ref.getBoundingClientRect(),limit=assistantColumn.getBoundingClientRect();
+  const scale=labAlignmentScale(),old=parseFloat(modes.style.getPropertyValue('--sv-spatial-mode-offset'))||0,r=modes.getBoundingClientRect(),target=ref.getBoundingClientRect(),limit=assistantColumn.getBoundingClientRect();
   let previous=modes.previousElementSibling;while(previous&&(!previous.getClientRects().length||getComputedStyle(previous).visibility==='hidden'))previous=previous.previousElementSibling;
-  const min=previous?previous.getBoundingClientRect().bottom+4-(r.top-old):0,max=limit.bottom-4-(r.bottom-old);
-  const desired=target.top+target.height/2-(r.top-old+r.height/2);
+  const naturalTop=r.top-old*scale,naturalBottom=r.bottom-old*scale;
+  const min=previous?(previous.getBoundingClientRect().bottom+4*scale-naturalTop)/scale:0,max=(limit.bottom-4*scale-naturalBottom)/scale;
+  const desired=(target.top+target.height/2-(naturalTop+r.height/2))/scale;
   const next=Math.round(Math.max(Math.min(min,max),Math.min(max,desired))*10)/10;
   if(Number.isFinite(next)&&Math.abs(next-old)>.1)modes.style.setProperty('--sv-spatial-mode-offset',next+'px');
  }
@@ -14176,13 +14183,15 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   const host=labRoot.host;
   if(host.dataset.svLabSetting!=='eq')return;
   const visible=b=>b?.getClientRects().length&&getComputedStyle(b).visibility==='visible'&&(b.querySelector('svg')||b).getBoundingClientRect().height>0;
-  const ref=[eqHelpButton,analyserPanel.querySelector('.sv-peq-console-head>.sv-lab-help-trigger')].find(visible);
+  const monitorHelp=analyserPanel.querySelector('.sv-peq-console-head>.sv-lab-help-trigger');
+  const ref=(host.hasAttribute('data-sv-portrait-console')?[monitorHelp]:[eqHelpButton,monitorHelp]).find(visible);
+  if(!ref&&host.hasAttribute('data-sv-portrait-console')){headerBack.style.removeProperty('translate');delete headerBack.dataset.svBackOffset;}
   if(!ref)return;
   const glyph=b=>b.querySelector('.sv-lab-return-glyph,svg')||b;
   const midpoint=b=>alignmentLayoutMidpoint(glyph(b));
   if(headerBack.classList.contains('sv-lab-return-console')&&visible(headerBack)){
    const prior=Number(headerBack.dataset.svBackOffset)||0;
-   const delta=Math.round((prior+midpoint(ref)-midpoint(headerBack))*10)/10;
+   const delta=Math.round((prior+(midpoint(ref)-midpoint(headerBack))/labAlignmentScale())*10)/10;
    if(Number.isFinite(delta)&&Math.abs(delta-prior)>.1){headerBack.style.setProperty('translate','0px '+delta+'px','important');headerBack.dataset.svBackOffset=String(delta);}
    host.dataset.svBackAlignmentError=String(Math.round((midpoint(headerBack)-midpoint(ref))*10)/10);
   }
@@ -14195,12 +14204,15 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   if(!host.hasAttribute('data-sv-full-console')||host.dataset.svLabLayout!=='wide'||host.dataset.svLabSetting!=='eq'){
    analyserPanel.style.removeProperty('margin-top');alignColumnInformers();return;
   }
+  // In portrait, the equalizer is on the second row; it must never push
+  // the monitor's first-row heading downward into (or beyond) that row.
+  if(host.hasAttribute('data-sv-portrait-console')){analyserPanel.style.removeProperty('margin-top');delete host.dataset.svAnalysisAlignmentError;alignColumnInformers();return;}
   if(!isOpen()||analyserPanel.hidden||eqSection.hidden){alignColumnInformers();return;}
   const a=analyserPanel.querySelector('[data-sv-title-owner="monitor"]'),b=eqSection.querySelector('[data-sv-title-owner="eq"]');
   if(!a?.getClientRects().length||!b?.getClientRects().length){alignColumnInformers();return;}
   // Reset to the natural layout before measuring; no accumulating offsets.
   analyserPanel.style.setProperty('margin-top','0px','important');
-  const delta=alignmentLayoutMidpoint(b)-alignmentLayoutMidpoint(a);
+  const delta=(alignmentLayoutMidpoint(b)-alignmentLayoutMidpoint(a))/labAlignmentScale();
   if(Number.isFinite(delta)&&Math.abs(delta)>.5)
    analyserPanel.style.setProperty('margin-top',Math.round(delta*2)/2+'px','important');
   host.dataset.svAnalysisAlignmentError=String(Math.round((alignmentLayoutMidpoint(a)-alignmentLayoutMidpoint(b))*10)/10);
@@ -14217,7 +14229,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   for(const column of labMain.querySelectorAll('.sv-lab-column'))analysisViewportObserver.observe(column);
  }
  const analysisLayoutObserver=new MutationObserver(scheduleAnalysisHeaderAlignment);
- analysisLayoutObserver.observe(labRoot.host,{attributes:true,attributeFilter:['data-sv-full-console','data-sv-lab-layout','data-sv-lab-setting']});
+ analysisLayoutObserver.observe(labRoot.host,{attributes:true,attributeFilter:['data-sv-full-console','data-sv-lab-layout','data-sv-lab-setting','data-sv-portrait-console','data-sv-fit-console']});
  analysisLayoutObserver.observe(labMain,{attributes:true,subtree:true,attributeFilter:['data-environment','hidden']});
  window.addEventListener('resize',scheduleAnalysisHeaderAlignment,{passive:true});
  window.visualViewport?.addEventListener('resize',scheduleAnalysisHeaderAlignment,{passive:true});
@@ -14307,7 +14319,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  @layer svApprovedGlass {
  /* Compact notebook/tablet fit: the transport stays native; only the instrument grid is fitted. */
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-fit-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-scroll{overflow:clip!important;overscroll-behavior:none!important;}
- :host(#svSoundLabFrame[data-sv-full-console][data-sv-fit-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) main.sv-lab-responsive[data-environment]{zoom:var(--sv-fit-scale,1)!important;width:var(--sv-fit-width)!important;max-width:none!important;height:var(--sv-fit-height)!important;max-height:none!important;margin:0!important;transform:none!important;padding:12px 12px var(--sv-fit-player-clearance)!important;gap:12px!important;grid-template-columns:minmax(0,24fr) minmax(0,38fr) minmax(0,38fr)!important;grid-template-rows:minmax(0,1fr)!important;overflow:clip!important;}
+ /* The common wide-console rule owns viewport size, zoom, gaps and column proportions. */
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-fit-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column:not([hidden]){display:flex!important;flex-direction:column!important;grid-row:1!important;align-self:stretch!important;min-height:0!important;height:100%!important;max-height:100%!important;overflow:clip!important;overscroll-behavior:none!important;padding-bottom:0!important;}
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-fit-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control .sv-peq-precision-host.sv-peq-active .sv-peq-direct-layout .sv-peq-field>.sv-peq-dial{width:clamp(48px,calc(var(--sv-lab-work-height)*.094),92px)!important;margin:2px!important;}
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-fit-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-signature-analysis.sv-peq-active.sv-peq-active .sv-peq-graph-shell>#scope{height:clamp(125px,calc(var(--sv-lab-work-height)*.24),240px)!important;min-height:0!important;}
