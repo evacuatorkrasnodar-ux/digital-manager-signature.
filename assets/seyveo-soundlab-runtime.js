@@ -11894,7 +11894,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment] .sv-lab-column-monitor>.sv-signature-analysis.sv-peq-active #scope{flex:1 0 auto!important;height:clamp(100px,calc(var(--sv-lab-work-height,680px)*.19),400px)!important;min-height:0!important}
  :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment] .sv-lab-column-monitor>.sv-studio-processing:not([hidden]),
  :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-column-monitor>#svLabSettings-profiles:not([hidden]){flex:0 0 auto!important}
- :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-column-assistant>#svLabSettings-spatial.sv-desktop-spatial:not([hidden]){margin-top:auto!important;flex:0 0 auto!important}
+ :host([data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-column-assistant>#svLabSettings-spatial.sv-desktop-spatial:not([hidden]){margin-top:8px!important;flex:0 0 auto!important}
  /* Stable readout boxes: no height changes as text, protection or source metadata changes. */
  :host([data-sv-full-console]) .sv-studio-processing .sv-lab-acoustic-auto>div{min-width:0!important;flex:1 1 0!important}
  :host([data-sv-full-console]) .sv-studio-processing .sv-lab-acoustic-auto small,
@@ -14964,6 +14964,48 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  }
 `;labRoot.append(nativeViewportStyle);
 
+
+ // V430: align spatial controls to the measured bottom of the visible desktop
+ // equipment capsule. Correct the actual gap instead of competing CSS guesses.
+ let spatialDockFrameV430=0,spatialDockSavedV430=null,spatialDockMovedV430=false;
+ const spatialDockPropsV430=['margin-top','margin-bottom','flex','height','min-height','max-height','position','inset','translate','transform'];
+ function restoreSpatialDockV430(){
+  if(spatialDockSavedV430){
+   for(const [prop,value,priority] of spatialDockSavedV430){if(value)spatialPanel.style.setProperty(prop,value,priority);else spatialPanel.style.removeProperty(prop);}
+   spatialDockSavedV430=null;
+  }
+  if(spatialDockMovedV430&&spatialPanel.parentNode===assistantColumn&&spatialPanel.classList.contains('sv-desktop-spatial'))assistantColumn.append(spatialPanel);
+  spatialDockMovedV430=false;
+ }
+ function alignSpatialDockV430(){
+  spatialDockFrameV430=0;
+  const host=labRoot.host,active=host.hasAttribute('data-sv-full-console')&&host.dataset.svLabLayout==='wide'&&host.dataset.svLabSetting==='eq'&&window.matchMedia('(any-pointer:fine)').matches&&['car','hifi','cinema','headphones'].includes(workspaceEnvironment);
+  if(!active){restoreSpatialDockV430();return;}
+  if(!isOpen()||spatialPanel.hidden||spatialPanel.parentNode!==assistantColumn)return;
+  const scene=workspaceEnvironment==='car'?newGarage:environmentStage;
+  const target=workspaceEnvironment==='car'?newGarage:sceneFormats;
+  if(scene.hidden||target.hidden||!target.getClientRects().length)return;
+  if(!spatialDockSavedV430)spatialDockSavedV430=spatialDockPropsV430.map(prop=>[prop,spatialPanel.style.getPropertyValue(prop),spatialPanel.style.getPropertyPriority(prop)]);
+  if(scene.nextElementSibling!==spatialPanel){scene.after(spatialPanel);spatialDockMovedV430=true;}
+  const set=(prop,value)=>{if(spatialPanel.style.getPropertyValue(prop)!==value||spatialPanel.style.getPropertyPriority(prop)!=='important')spatialPanel.style.setProperty(prop,value,'important');};
+  for(const [prop,value] of Object.entries({flex:'0 0 auto',height:'auto','min-height':'0px','max-height':'none',position:'relative',inset:'auto',translate:'none',transform:'none','margin-bottom':'0px'}))set(prop,value);
+  if(!spatialPanel.getClientRects().length)return;
+  const prior=parseFloat(getComputedStyle(spatialPanel).marginTop)||0;
+  const gap=spatialPanel.getBoundingClientRect().top-target.getBoundingClientRect().bottom;
+  const next=Math.round((prior+12-gap)*10)/10;
+  if(Number.isFinite(next)&&Math.abs(gap-12)>.5)set('margin-top',next+'px');
+  host.dataset.svSpatialGap=String(Math.round((spatialPanel.getBoundingClientRect().top-target.getBoundingClientRect().bottom)*10)/10);
+ }
+ function queueSpatialDockV430(){if(!spatialDockFrameV430)spatialDockFrameV430=requestAnimationFrame(alignSpatialDockV430);}
+ new MutationObserver(queueSpatialDockV430).observe(labMain,{attributes:true,attributeFilter:['data-environment']});
+ new MutationObserver(queueSpatialDockV430).observe(labRoot.host,{attributes:true,attributeFilter:['data-sv-full-console','data-sv-lab-layout','data-sv-lab-setting','data-sv-initializing']});
+ if(typeof ResizeObserver==='function'){
+  const spatialDockObserverV430=new ResizeObserver(queueSpatialDockV430);
+  for(const node of [assistantColumn,environmentStage,sceneFormats,newGarage,spatialPanel])spatialDockObserverV430.observe(node);
+ }
+ window.addEventListener('resize',queueSpatialDockV430,{passive:true});
+ window.visualViewport?.addEventListener('resize',queueSpatialDockV430,{passive:true});
+ queueSpatialDockV430();
  // Keep nested garage controls inside the same 92px tail; do not touch desktop geometry.
  const phoneShowroomGarageStyle=document.createElement('style');phoneShowroomGarageStyle.textContent=`
  @layer svApprovedGlass {
