@@ -14869,6 +14869,33 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host(#svSoundLabFrame[data-sv-lab-layout=phone][data-sv-lab-setting][data-sv-lab-layout]) .sv-lab-responsive[data-environment]:not([data-environment=studio])>.sv-lab-column-assistant>.sv-acoustic-environments>button[aria-pressed=true]::before{content:''!important;display:block!important;position:absolute!important;inset:6px 0!important;border-radius:999px!important;background:rgba(154,165,176,.075)!important;box-shadow:inset 0 1px 3px rgba(25,90,86,.13),inset 0 -1px 1px rgba(255,255,255,.55)!important;pointer-events:none!important;z-index:-1;}
  :host(#svSoundLabFrame[data-sv-lab-layout=phone][data-sv-lab-setting][data-sv-lab-layout]) .sv-lab-responsive[data-environment]:not([data-environment=studio])>.sv-lab-column-assistant>.sv-acoustic-environments>button:active::before{content:''!important;display:block!important;position:absolute!important;inset:6px 0!important;border-radius:999px!important;background:rgba(154,165,176,.075)!important;box-shadow:inset 0 1px 3px rgba(25,90,86,.13)!important;pointer-events:none!important;z-index:-1;}
  }
+
+ @layer svApprovedGlass {
+ /* V422: one desktop showroom slot, using the existing V420 car stage and tail.
+    Keep the common selector and the spatial section in normal flow. */
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]:not([data-sv-portrait-console])) .sv-lab-responsive[data-environment]:not([data-environment=studio])>.sv-lab-column-assistant{--sv-desktop-showroom-slot:calc(var(--sv-showroom-stage) + var(--sv-showroom-tail));gap:4px!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]:not([data-sv-portrait-console])) .sv-lab-responsive[data-environment]:not([data-environment=studio])>.sv-lab-column-assistant>:is(#svGarageRebuild,.sv-lab-scene):not([hidden]){
+  box-sizing:border-box!important;align-self:stretch!important;width:100%!important;
+  flex:0 0 var(--sv-desktop-showroom-slot)!important;height:var(--sv-desktop-showroom-slot)!important;
+  min-height:var(--sv-desktop-showroom-slot)!important;max-height:var(--sv-desktop-showroom-slot)!important;margin:0!important;
+ }
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]:not([data-sv-portrait-console])) .sv-lab-responsive[data-environment]:not([data-environment=studio])>.sv-lab-column-assistant>.sv-lab-scene:not([hidden]){
+  grid-template-rows:44px minmax(0,1fr) 40px!important;
+  row-gap:4px!important;padding:0 8px!important;align-content:stretch!important;overflow:visible!important;
+ }
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]:not([data-sv-portrait-console])) .sv-lab-responsive[data-environment]:not([data-environment=studio])>.sv-lab-column-assistant>.sv-lab-scene>.sv-lab-scene-picture{
+  height:100%!important;min-height:0!important;max-height:none!important;
+  width:100%!important;box-sizing:border-box!important;margin:0!important;align-self:stretch!important;
+ }
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]:not([data-sv-portrait-console])) .sv-lab-responsive[data-environment]:not([data-environment=studio])>.sv-lab-column-assistant>.sv-lab-scene>.sv-acoustic-formats:not([hidden]){
+  box-sizing:border-box!important;height:40px!important;min-height:40px!important;max-height:40px!important;
+  position:relative!important;inset:auto!important;margin:0 auto!important;align-self:center!important;
+ }
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]:not([data-sv-portrait-console])) .sv-lab-responsive[data-environment]:not([data-environment=studio])>.sv-lab-column-assistant>.sv-lab-scene>.sv-lab-scene-caption{display:none!important;}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]:not([data-sv-portrait-console])) .sv-lab-responsive[data-environment]:not([data-environment=studio])>.sv-lab-column-assistant>#svLabSettings-spatial.sv-desktop-spatial:not([hidden]){
+  margin:4px 0 0!important;padding:2px 4px 4px!important;
+ }
+ }
 `;labRoot.append(nativeViewportStyle);
  // Keep nested garage controls inside the same 92px tail; do not touch desktop geometry.
  const phoneShowroomGarageStyle=document.createElement('style');phoneShowroomGarageStyle.textContent=`
