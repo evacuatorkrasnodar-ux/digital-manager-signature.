@@ -14430,6 +14430,21 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control:not([hidden]){margin-top:0!important;padding-top:0!important;}
   :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq.sv-peq-companion:not([hidden]){margin-top:0!important;padding-top:0!important;}
   :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq.sv-peq-companion>.sv-lab-eq-head{margin-top:0!important;padding-top:0!important;}
+
+  /* V363: compact phone EQ rhythm; keep fader travel, metal dials and touch targets unchanged. */
+  :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control:not([hidden]){gap:6px!important;}
+  :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq.sv-peq-companion:not([hidden]){row-gap:4px!important;padding-bottom:2px!important;align-content:start!important;justify-content:start!important;margin-bottom:0!important;}
+  :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq.sv-peq-companion>.sv-lab-eq-head{margin-bottom:0!important;}
+  :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq.sv-peq-companion>.sv-studio31-selector{margin-block:0!important;}
+  :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq.sv-peq-companion>.sv-studio31-panel:not([hidden]){padding-block:0!important;margin-block:0!important;gap:3px!important;}
+  :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq.sv-peq-companion .sv-studio31-surface{padding-block:0!important;gap:3px!important;}
+  :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq.sv-peq-companion .sv-studio31-groups:not([hidden]){margin-block:0!important;row-gap:0!important;}
+  :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq.sv-peq-companion>.sv-peq-precision-host{margin-block:0!important;padding-block:0!important;}
+  :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq.sv-peq-companion .sv-peq-precision-host .sv-peq-editor{margin-block:0!important;padding-block:1px!important;row-gap:3px!important;}
+  :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq.sv-peq-companion .sv-peq-precision-host .sv-peq-direct-layout{row-gap:3px!important;}
+  :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section:has(>.sv-lab-master-heading):not([hidden]){margin-top:0!important;padding-top:2px!important;row-gap:5px!important;}
+  :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control .sv-lab-master-heading{margin-block:0!important;padding-block:0!important;}
+  :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control #masterDials{margin-top:0!important;padding-top:0!important;}
  }
  `;labRoot.append(nativeViewportStyle);
 
