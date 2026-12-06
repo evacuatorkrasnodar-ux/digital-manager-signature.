@@ -3758,7 +3758,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   for(const [offset,color,opacity] of [[0,'#e3ebe9',.61],[.48,'#ecf2f0',.70],[.77,'#f3f6f5',.58],[1,'#ffffff',0]])pearl.append(node('stop',{offset,'stop-color':color,'stop-opacity':opacity}));
   for(const [offset,color,opacity] of [[0,'#a6dacb',0],[.58,'#b3e4d6',.055],[.78,'#a2ddce',.19],[.91,'#b9ebdc',.11],[1,'#d7f6ec',0]])light.append(node('stop',{offset,'stop-color':color,'stop-opacity':opacity}));
   defs.append(pearl,light);svg.append(defs);
-  const compact=['2.0','2.1','3.1'].includes(format),[cy,ry,ringRx]=[compact?393:413,compact?115:132,474];
+  const compact=['2.0','2.1','3.1'].includes(format),[cy,ry,ringRx]=[hifi?359:compact?393:413,compact?115:132,474];
   svg.append(node('ellipse',{cx:500,cy,rx:500,ry:ry+34,fill:'url(#svScenePearl)'}),node('ellipse',{cx:500,cy,rx:494,ry:ry+15,fill:'url(#svSceneFloorLight)'}));
   for(const [rx,r,opacity] of [[ringRx,ry,.43],[438,ry*.87,.32]]){
    for(const [width,color,alpha] of [[8,'#61cdb2',.065],[3.5,'#71d8bf',.19],[1.3,'#9bdfcb',opacity],[.6,'#effff9',.85]]){
@@ -3919,6 +3919,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   const p=sceneProjects[id];if(!p)return;const hp=id==='headphones',hifi=id==='hifi',gaming=p.gaming&&!scene3dMode,cinema=id==='cinema',fixedCinema=cinema&&!gaming;
   const keepCinema=fixedCinema&&scenePicture.dataset.fixedCinema==='true'&&!!scenePicture.querySelector('.sv-acoustic-showroom');
   const previousFormat=scenePicture.dataset.acousticFormat;
+  environmentStage.dataset.sceneEnvironment=id;
   hifiHardware.hidden=true;hifiHardware.replaceChildren();
   if(!keepCinema){scenePicture.replaceChildren();sceneReceiverDisplay=null;sceneSpeakerLights=[];sceneHifiMeters=[];sceneVisualAt=-Infinity;}
   scenePicture.dataset.fixedCinema=String(fixedCinema);
@@ -3947,7 +3948,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
    for(const k of p.channels){const s=sceneSpecs[k],v=scenePref(p,k);let [name,type,x,y,w,h]=s;type=v.type;
     if(p.channels.length<=3&&!gaming){if(k==='FL'||k==='FR'){x=k==='FL'?25:75;y=43;w=20;h=60;}if(k==='SUB'){y=78;w=23;h=31}}
     if(atmosLayout&&atmosPositions[k])[x,y,w,h]=atmosPositions[k];
-    if(hifi){if(k==='FL'||k==='FR'){x=k==='FL'?20:80;y=44;w=24;h=72;}else if(k==='SUB'){x=50;y=78;w=23;h=27;}}
+    if(hifi){if(k==='FL'||k==='FR'){x=k==='FL'?20:80;y=38;w=24;h=72;}else if(k==='SUB'){x=50;y=72;w=23;h=27;}}
     if(type==='bookshelf')h*=.76;if(gaming&&k==='FR')x=86;
     addDevice(type,x,y,w,h,k);
    }
@@ -14604,6 +14605,14 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-hifi-hardware>.sv-hifi-stack{position:relative!important;display:block!important;flex:0 1 310px!important;width:min(94%,310px)!important;max-width:100%!important;min-width:0!important;line-height:0!important;overflow:hidden!important;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-hifi-hardware>.sv-hifi-stack>svg{position:static!important;inset:auto!important;display:block!important;width:100%!important;height:auto!important;aspect-ratio:400 / 184;max-height:105px!important;animation:none!important;transform:none!important;pointer-events:none!important;}
   :host(#svSoundLabFrame[data-sv-lab-layout=wide]) .sv-hifi-hardware>.sv-hifi-stack>svg{max-height:clamp(66px,10vh,100px)!important;}
+  /* V403: compact Hi-Fi composition, no distributed vertical whitespace.
+     The fixed floor and every speaker move up together by six percent. */
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment=hifi] .sv-lab-scene[data-scene-environment=hifi]:not([hidden]){display:flex!important;flex-direction:column!important;justify-content:flex-start!important;align-items:stretch!important;gap:0!important;flex:0 0 auto!important;min-height:0!important;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene[data-scene-environment=hifi]>.sv-acoustic-environments{margin-block:0 6px!important;flex:0 0 auto!important;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene[data-scene-environment=hifi]>.sv-hifi-hardware:not([hidden]){margin:0 auto 2px!important;flex:0 0 auto!important;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene[data-scene-environment=hifi]>.row.between{flex:0 0 auto!important;margin:0!important;padding:0 4px!important;min-height:44px!important;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene[data-scene-environment=hifi]>.sv-lab-scene-picture{flex:0 0 auto!important;margin:0!important;align-self:stretch!important;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene[data-scene-environment=hifi]>.sv-acoustic-formats:not([hidden]){margin:0 auto 2px!important;}
   /* V382: modular acoustic scene. No changes to the car workspace or global DSP. */
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment]:not([data-environment=car]) .sv-lab-scene:not([hidden]){position:relative!important;min-width:0!important;margin:0!important;padding:4px 8px!important;background:transparent!important;border:0!important;box-shadow:none!important;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene>.row.between{display:flex!important;min-height:44px!important;margin:0!important;}
