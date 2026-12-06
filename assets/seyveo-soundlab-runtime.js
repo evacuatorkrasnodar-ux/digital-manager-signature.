@@ -6617,7 +6617,8 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   // Measure the fixed outer viewport, not descendants whose sizes we calculate below.
   const width=viewport.clientWidth,height=viewport.clientHeight;
   if(width<1||height<1){labClearanceKey='';return}
-  const landscape=width>height,fullConsole=width>=760;
+  const phoneDevice=window.matchMedia('(pointer:coarse)').matches&&Math.min(window.screen.width,window.screen.height)<600;
+  const landscape=width>height,fullConsole=width>=760&&!phoneDevice;
   const portraitConsole=fullConsole&&!landscape;
   const fitConsole=fullConsole&&(portraitConsole||width<1280||height<800);
   // Fixed compact workstation: fit only on outer viewport changes, never on audio or control updates.
