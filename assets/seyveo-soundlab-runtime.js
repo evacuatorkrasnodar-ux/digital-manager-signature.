@@ -3735,8 +3735,8 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   satellite:{size:[301,520],rings:[[121,151,46,49]],brand:[125,205,10]},
   bookshelf:{size:[224,265],rings:[[143,153,46,50]],brand:[143,218,9]},
   subwoofer:{size:[438,382],rings:[[258,170,98,107]],brand:[258,303,13]},
-  center:{size:[615,302],rings:[[194,133,66,70],[499,124,55,63]],brand:[341,193,10]},
-  ceiling:{size:[418,316],arc:'M100 99 C150 65 265 65 315 99'}
+  center:{size:[615,302],rings:[[194,133,66,70],[484,128,66,69]],brand:[341,193,10]},
+  ceiling:{size:[418,316],arc:'M54 137 Q82 69 207 72 Q331 71 364 140'}
  };
  // Static showroom optics, registered to the original raster footprints.
  // The reflected strip uses the already cached asset; no 3D, live blur or new frame loop.
@@ -3825,8 +3825,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   // The right cabinet and optical geometry are mirrored; the brand remains readable.
   const group=document.createElementNS(ns,'g');group.setAttribute('fill','none');group.setAttribute('opacity','.84');
   if(mirrored)group.setAttribute('transform','translate('+spec.size[0]+' 0) scale(-1 1)');
-  // Ceiling already has an inset green ring in its raster: only a narrow in-groove highlight, never an external halo.
-  const layers=type==='ceiling'?[['#63e3b5',2.4,.42],['#d0ffeb',.9,.8]]:[['#27ba94',24,.035],['#31c9a1',18,.065],['#42d7ac',13,.12],['#57e5b7',9,.21],['#65e8b9',6,.46],['#a0f4d0',3.8,1],['#f0fff8',1.8,1]];
+  const layers=[['#27ba94',24,.035],['#31c9a1',18,.065],['#42d7ac',13,.12],['#57e5b7',9,.21],['#65e8b9',6,.46],['#a0f4d0',3.8,1],['#f0fff8',1.8,1]];
   for(const [color,width,opacity] of layers){
    const layer=document.createElementNS(ns,'g');layer.setAttribute('stroke',color);layer.setAttribute('stroke-width',width);layer.setAttribute('opacity',opacity);
    for(const [cx,cy,rx,ry] of spec.rings||[]){const e=document.createElementNS(ns,'ellipse');for(const [k,v] of Object.entries({cx,cy,rx,ry}))e.setAttribute(k,v);layer.append(e)}
@@ -14565,7 +14564,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene button.sv-acoustic-device{min-width:44px!important;min-height:44px!important;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-showroom{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-height:none!important;pointer-events:none!important;animation:none!important;transform:none!important;z-index:0;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device>img{display:block;width:100%;height:100%;min-height:0;object-fit:contain;pointer-events:none;position:relative;z-index:1;}
-  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device:is([data-device-type=ceiling],[data-device-type=screen])>img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-position:center!important;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device[data-device-type=screen]>img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-position:center!important;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device>.sv-acoustic-floor{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;overflow:visible!important;pointer-events:none!important;animation:none!important;transform:none!important;z-index:0;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device>.sv-acoustic-signature-overlay{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:contain;pointer-events:none!important;animation:none!important;transform:none!important;z-index:2;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device>span{z-index:3;}
