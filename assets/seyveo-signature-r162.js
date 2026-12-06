@@ -384,8 +384,8 @@ function collect(){
   // centred at 50% width / 45% height. R162 retains the same 1.105 camera margin.
   const cssSide=labHero?2*Math.min(b.width*.44,b.height*.43)*.95*.80*1.105:Math.min(b.width,b.height);
   const side=Math.max(1,Math.min(w,h,Math.round(cssSide*dpr)));
-  const labFloating=labHero&&c.closest('.sv-lab-responsive')?.dataset.environment==='car';
-  const x=Math.floor((w-side)/2),y=Math.round(h*(labHero ? (labFloating ? .38 : .45) : .5)-side/2);
+  // Same floating hero composition as Auto in every Sound Lab environment.
+  const x=Math.floor((w-side)/2),y=Math.round(h*(labHero ? .38 : .5)-side/2);
   return {c,w,h,side,cssSide,x,y};
  });
  if(homeFlight)result.push(homeFlight.target);
