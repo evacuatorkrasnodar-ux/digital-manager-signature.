@@ -15004,6 +15004,16 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  }
  }
 
+ /* V439: fixed desktop anchor and a stable header/controls footprint. */
+ @media (hover:hover) and (pointer:fine) {
+ @layer svApprovedGlass {
+ :host(#svSoundLabFrame#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]:not([data-sv-portrait-console])) .sv-lab-responsive:is([data-environment=car],[data-environment=hifi],[data-environment=cinema],[data-environment=headphones])>.sv-lab-column-assistant[data-sv-spatial-anchor]{position:relative!important;overflow-anchor:none!important;}
+ :host(#svSoundLabFrame#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]:not([data-sv-portrait-console])) .sv-lab-responsive:is([data-environment=car],[data-environment=hifi],[data-environment=cinema],[data-environment=headphones])>.sv-lab-column-assistant[data-sv-spatial-anchor]>.sv-spatial-anchor-spacer{display:block!important;box-sizing:border-box!important;flex:0 0 auto!important;width:100%!important;margin:8px 0 0!important;pointer-events:none!important;}
+ :host(#svSoundLabFrame#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]:not([data-sv-portrait-console])) .sv-lab-responsive:is([data-environment=car],[data-environment=hifi],[data-environment=cinema],[data-environment=headphones])>.sv-lab-column-assistant>#svLabSettings-spatial.sv-desktop-spatial:not([hidden]) .sv-lab-help-heading{box-sizing:border-box!important;flex:0 0 32px!important;height:32px!important;min-height:32px!important;max-height:32px!important;margin:0!important;transition:none!important;}
+ :host(#svSoundLabFrame#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]:not([data-sv-portrait-console])) .sv-lab-responsive:is([data-environment=car],[data-environment=hifi],[data-environment=cinema],[data-environment=headphones])>.sv-lab-column-assistant>#svLabSettings-spatial.sv-desktop-spatial:not([hidden]) .sv-spatial-segments>button[data-spatial]{box-sizing:border-box!important;height:34px!important;min-height:34px!important;max-height:34px!important;}
+ }
+ }
+
  /* V438: reserve stable status rows on desktop; text updates must not move the mode capsule. */
  @media (hover:hover) and (pointer:fine) {
  @layer svApprovedGlass {
@@ -15046,8 +15056,11 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  // V430: align spatial controls to the measured bottom of the visible desktop
  // equipment capsule. Correct the actual gap instead of competing CSS guesses.
  let spatialDockFrameV430=0,spatialDockSavedV430=null,spatialDockMovedV430=false;
+ let spatialAnchorKeyV439='';
+ const spatialAnchorSpacerV439=document.createElement('div');spatialAnchorSpacerV439.className='sv-spatial-anchor-spacer';spatialAnchorSpacerV439.setAttribute('aria-hidden','true');
  const spatialDockPropsV430=['margin-top','margin-bottom','flex','height','min-height','max-height','position','inset','translate','transform'];
  function restoreSpatialDockV430(){
+  spatialAnchorKeyV439='';assistantColumn.removeAttribute('data-sv-spatial-anchor');assistantColumn.style.removeProperty('--sv-desktop-spatial-top');spatialAnchorSpacerV439.remove();
   if(spatialDockSavedV430){
    for(const [prop,value,priority] of spatialDockSavedV430){if(value)spatialPanel.style.setProperty(prop,value,priority);else spatialPanel.style.removeProperty(prop);}
    spatialDockSavedV430=null;
@@ -15061,30 +15074,40 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   const shared=active&&window.matchMedia('(hover:hover) and (pointer:fine)').matches&&!host.hasAttribute('data-sv-portrait-console');
   if(!shared){assistantColumn.style.removeProperty('--sv-desktop-shared-equipment-height');delete host.dataset.svCinemaAlignmentError;}
   if(!active){restoreSpatialDockV430();return;}
+  if(!shared&&assistantColumn.hasAttribute('data-sv-spatial-anchor'))restoreSpatialDockV430();
   if(!isOpen()||spatialPanel.hidden||spatialPanel.parentNode!==assistantColumn)return;
+  if(shared&&assistantColumn.hasAttribute('data-sv-spatial-anchor')){
+   const viewport=host.closest('dialog')||host;
+   if(spatialAnchorKeyV439===[viewport.clientWidth,viewport.clientHeight,window.devicePixelRatio].join('|'))return;
+  }
   if(!spatialDockSavedV430)spatialDockSavedV430=spatialDockPropsV430.map(prop=>[prop,spatialPanel.style.getPropertyValue(prop),spatialPanel.style.getPropertyPriority(prop)]);
   const set=(prop,value)=>{if(spatialPanel.style.getPropertyValue(prop)!==value||spatialPanel.style.getPropertyPriority(prop)!=='important')spatialPanel.style.setProperty(prop,value,'important');};
   for(const [prop,value] of Object.entries({flex:'0 0 auto',height:'auto','min-height':'0px','max-height':'none',position:'relative',inset:'auto',translate:'none',transform:'none','margin-bottom':'0px'}))set(prop,value);
   if(shared){
-   // One DOM position after both mutually exclusive scene nodes. No reparenting
-   // on a mode switch, and no measurements of the asynchronous 3D content.
-   if(newGarage.nextElementSibling!==spatialPanel){newGarage.after(spatialPanel);spatialDockMovedV430=true;}
-   set('margin-top','8px');
+   // V439: a viewport-owned dock, independent of the currently loaded scene.
+   // Preserve the measured right capsule axis; only a real viewport change
+   // can invalidate the anchor. No translate reset, mode-based height feedback,
+   // or DOM moves once the anchor has been established.
    const modes=spatialPanel.querySelector('.sv-spatial-segments'),ref=desktopMaster.querySelector('.sv-studio-monitor-strip');
    if(!modes?.getClientRects().length||!ref?.getClientRects().length||!environmentSelector.getClientRects().length)return;
-   const scale=labAlignmentScale(),m=modes.getBoundingClientRect(),r=ref.getBoundingClientRect(),p=spatialPanel.getBoundingClientRect(),menu=environmentSelector.getBoundingClientRect();
+   const viewport=host.closest('dialog')||host;
+   const key=[viewport.clientWidth,viewport.clientHeight,window.devicePixelRatio].join('|');
+   if(spatialAnchorKeyV439===key&&assistantColumn.hasAttribute('data-sv-spatial-anchor'))return;
+   const scale=labAlignmentScale(),m=modes.getBoundingClientRect(),r=ref.getBoundingClientRect(),p=spatialPanel.getBoundingClientRect(),menu=environmentSelector.getBoundingClientRect(),column=assistantColumn.getBoundingClientRect();
    const localOffset=(m.top+m.height/2-p.top)/scale;
-   // Two 4px flex gaps, 8px panel margin, and an 80px fixed equipment tail.
-   // Absolute geometry, not an incremental correction from the previous mode.
-   const height=Math.max(150,Math.round((r.top+r.height/2-menu.bottom)/scale-localOffset-96));
-   if(Number.isFinite(height)){
-    const value=height+'px';
-    if(assistantColumn.style.getPropertyValue('--sv-desktop-shared-equipment-height')!==value)assistantColumn.style.setProperty('--sv-desktop-shared-equipment-height',value);
-   }
-   const actual=modes.getBoundingClientRect();
-   // V438: anchor the whole panel to the right-hand capsule without another layout reflow.
-   const delta=(r.top+r.height/2-actual.top-actual.height/2)/scale;
-   if(Number.isFinite(delta))set('translate','0px '+(Math.round(delta*100)/100)+'px');
+   const anchorTop=(r.top+r.height/2-column.top)/scale-localOffset-assistantColumn.clientTop;
+   const equipmentHeight=Math.max(90,Math.round((r.top+r.height/2-menu.bottom)/scale-localOffset-96));
+   if(!Number.isFinite(anchorTop)||!Number.isFinite(equipmentHeight)||!p.height)return;
+   if(newGarage.nextElementSibling!==spatialPanel){newGarage.after(spatialPanel);spatialDockMovedV430=true;}
+   // The placeholder preserves the old flow footprint, while the actual panel
+   // is positioned against the common column rather than either showroom.
+   spatialAnchorSpacerV439.style.height=Math.ceil(p.height/scale)+'px';
+   spatialPanel.after(spatialAnchorSpacerV439);
+   assistantColumn.style.setProperty('--sv-desktop-shared-equipment-height',equipmentHeight+'px');
+   assistantColumn.style.setProperty('--sv-desktop-spatial-top',anchorTop.toFixed(2)+'px');
+   assistantColumn.setAttribute('data-sv-spatial-anchor','');
+   set('position','absolute');set('inset','var(--sv-desktop-spatial-top) 0 auto 0');set('margin-top','0px');
+   spatialAnchorKeyV439=key;
    host.dataset.svCinemaAlignmentError=String(Math.round((r.top+r.height/2-modes.getBoundingClientRect().top-modes.getBoundingClientRect().height/2)*10)/10);
    return;
   }
