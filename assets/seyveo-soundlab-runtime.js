@@ -3904,7 +3904,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
 
  // V401: approved SEYVEO photographic DAC and stereo amplifier, separate from the acoustic scene.
  function addHifiStack(){
-  hifiHardware.hidden=false;sceneHeading.before(hifiHardware);if(environmentSelector.parentElement===environmentStage)hifiHardware.before(environmentSelector);
+  hifiHardware.hidden=false;sceneHeading.before(hifiHardware);
   const el=document.createElement('div');el.className='sv-hifi-stack';el.setAttribute('role','img');el.setAttribute('aria-label','SEYVEO: ЦАП и стереоусилитель, индикаторы цифрового сигнала L/R');
   el.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 184" aria-hidden="true">
    <defs><linearGradient id="svHifiPhotoMeter" x1="0%" y1="0%" x2="100%" y2="0%"><stop stop-color="#237d61"/><stop offset=".76" stop-color="#60d9a7"/><stop offset="1" stop-color="#b9f4d8"/></linearGradient></defs>
@@ -3981,8 +3981,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  function setEnvironmentWorkspace(id,user){scene3dMode=false;clearVoiceComparison();cancelTastePreview();clearSoundDiagnostic();
   const before=workspaceEnvironment;if(before!==id){if(['rta','generator','timing'].includes(roomTest?.kind))cancelRoomTest('Режим изменён.');rtaStereoL=rtaStereoR=null;subRecords={};acousticProtocol=null;syncSubRta();timingResult=null;timingStatus.textContent='Режим изменён. Нужен новый замер.';syncStereoRta();syncTimingRta();syncAcousticProtocol();cancelVoiceMotion();resetAcousticContext();resetAcousticMotion();if(intelligenceActive)stopIntelligence(false);else if(liveAuto)stopLiveAuto(false);if(studioProfileReady&&!studioProfileRestoring)saveStudioProfile()}workspaceEnvironment=id;labMain.dataset.environment=id;
   environmentStage.hidden=!sceneMeta[id];labCar.hidden=garageVisualRebuild||id!=='car';
-  // V398: mount the same selector immediately above the active acoustic heading.
-  if(sceneMeta[id]){if(environmentSelector.nextElementSibling!==sceneHeading)sceneHeading.before(environmentSelector);}else if(environmentSelector.parentElement!==assistantColumn)assistantColumn.prepend(environmentSelector);
+  // V404: the selector is permanently mounted below the common Sayvi hero; never move it on mode changes.
   stopSceneTest();if(sceneMeta[id])renderAcousticScene(id);else{hifiHardware.hidden=true;hifiHardware.replaceChildren();scenePicture.replaceChildren();sceneWavePaths=[];sceneReceiverDisplay=null;sceneSpeakerLights=[];sceneHifiMeters=[];sceneVisualAt=-Infinity;sceneEditor.hidden=true;sceneTest.hidden=true;}
   // Car memory is car-specific; do not silently apply it in other environments.
   if(before!==id){if(labRoot.querySelector('.sv-room-layer:not([hidden])'))closeRoomSheet(false);$('intelligencePersonal').checked=false;memoryUndo=null;memoryApplied=null;stopLiveMic()}
@@ -4491,7 +4490,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  window.visualViewport?.addEventListener('resize',queueMatterCaption,{passive:true});
  queueMatterCaption();
  matterPanel.dataset.labPage='sayvi';
- assistantColumn.prepend(matterPanel,environmentStage,labCar);if(sceneMeta[workspaceEnvironment])sceneHeading.before(environmentSelector);else assistantColumn.prepend(environmentSelector);
+ assistantColumn.prepend(matterPanel,environmentSelector,environmentStage,labCar);
  monitorColumn.prepend(labDeck);
  monitorColumn.append(livePanel,memoryPanel);
  const assistantSheet=document.createElement('div');assistantSheet.className='sv-lab-assistant-sheet';assistantSheet.hidden=true;
@@ -14588,8 +14587,10 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player :is(.sv-lab-header-subtitle,#time){color:#4d5963!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player .sv-lab-player-right>.sv-lab-player-icon{color:#34414b!important;-webkit-text-fill-color:currentColor!important;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player .sv-lab-player-right>.sv-lab-player-icon:is([aria-pressed=true],[aria-expanded=true]){color:#216d68!important;}
-  /* V398: acoustic selector is in normal flow directly above the active heading. */
-  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene>.sv-acoustic-environments{margin-block:0 6px!important;align-self:center!important;grid-column:1/-1!important;}
+  /* V404: permanent environment selector, shared by every scene. */
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment]>.sv-lab-column-assistant>.sv-acoustic-environments{align-self:center!important;flex:0 0 auto!important;clear:both;position:relative!important;z-index:5;}
+  :host(#svSoundLabFrame[data-sv-lab-layout][data-sv-lab-setting]) .sv-lab-responsive[data-environment=car]>.sv-lab-column-assistant.sv-unified-showroom>#svGarageRebuild{margin-top:0!important;}
+  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment=car]>.sv-lab-column-assistant.sv-unified-showroom>#svGarageRebuild{margin-top:0!important;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column-assistant .sv-acoustic-environments{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));box-sizing:border-box!important;width:100%!important;max-width:380px!important;margin:2px auto!important;padding:2px!important;gap:2px!important;align-items:center!important;flex:0 0 auto!important;border-radius:999px!important;background:var(--sv-cold-white-face)!important;background-image:none!important;border:1px solid var(--sv-cold-white-edge)!important;box-shadow:var(--sv-cold-white-capsule-shadow)!important;position:relative!important;z-index:5;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column-assistant .sv-acoustic-environments>button{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:1px!important;box-sizing:border-box!important;min-width:0!important;width:100%!important;height:44px!important;min-height:44px!important;max-height:44px!important;padding:1px!important;font:500 10px/1.1 system-ui,sans-serif!important;white-space:nowrap;border:0!important;border-radius:999px!important;background:transparent!important;background-image:none!important;box-shadow:none!important;color:#56626d!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important;transform:none!important;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column-assistant .sv-acoustic-environments>button>svg{width:18px!important;height:18px!important;flex:0 0 18px!important;stroke-width:1.55!important;color:inherit!important;}
@@ -14608,7 +14609,6 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   /* V403: compact Hi-Fi composition, no distributed vertical whitespace.
      The fixed floor and every speaker move up together by six percent. */
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment=hifi] .sv-lab-scene[data-scene-environment=hifi]:not([hidden]){display:flex!important;flex-direction:column!important;justify-content:flex-start!important;align-items:stretch!important;gap:0!important;flex:0 0 auto!important;min-height:0!important;}
-  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene[data-scene-environment=hifi]>.sv-acoustic-environments{margin-block:0 6px!important;flex:0 0 auto!important;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene[data-scene-environment=hifi]>.sv-hifi-hardware:not([hidden]){margin:0 auto 2px!important;flex:0 0 auto!important;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene[data-scene-environment=hifi]>.row.between{flex:0 0 auto!important;margin:0!important;padding:0 4px!important;min-height:44px!important;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene[data-scene-environment=hifi]>.sv-lab-scene-picture{flex:0 0 auto!important;margin:0!important;align-self:stretch!important;}
