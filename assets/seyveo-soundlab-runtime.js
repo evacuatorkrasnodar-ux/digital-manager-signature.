@@ -14423,6 +14423,13 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-signature-analysis>.sv-source-passport .sv-source-passport-cell>small{font-size:11px!important;line-height:1.2!important;white-space:normal!important;overflow-wrap:normal!important;}
   :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-signature-analysis>.sv-source-passport .sv-source-passport-cell>output{display:block!important;font-size:12px!important;line-height:1.2!important;white-space:normal!important;overflow-wrap:anywhere!important;-webkit-line-clamp:unset!important;overflow:visible!important;}
   @media(max-width:350px){:host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-signature-analysis>.sv-source-passport>.sv-source-passport-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;}}
+
+  /* V362: remove residual section spacing between the recording passport and EQ on phones. */
+  :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor:not([hidden]){margin-bottom:0!important;padding-bottom:0!important;}
+  :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-monitor .sv-signature-analysis.sv-peq-active.sv-peq-active:not([hidden]){height:auto!important;min-height:0!important;max-height:none!important;align-content:start!important;justify-content:start!important;grid-auto-rows:auto!important;margin-bottom:0!important;padding-bottom:0!important;}
+  :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control:not([hidden]){margin-top:0!important;padding-top:0!important;}
+  :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq.sv-peq-companion:not([hidden]){margin-top:0!important;padding-top:0!important;}
+  :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control>section.eq.sv-peq-companion>.sv-lab-eq-head{margin-top:0!important;padding-top:0!important;}
  }
  `;labRoot.append(nativeViewportStyle);
 
