@@ -14247,14 +14247,14 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  }
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=true] .sv-studio31-track{--sv-studio-rail:min(32%,8px);--sv-studio-thumb:min(82.8%,37.8px);}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track::before{
-  /* V366: match the precision slider's 8px channel thickness; retain the inset material without a raised cast shadow. */
+  /* V367: planar channel floor with an actual inner lip; no cylindrical cross-light or exterior cast shadow. */
   top:0!important;bottom:0!important;height:100%!important;width:var(--sv-studio-rail)!important;
   border-radius:999px!important;z-index:0;pointer-events:none;
-  background:linear-gradient(90deg,rgba(231,239,237,.32) 0%,rgba(137,174,169,.18) 16%,transparent 40%,transparent 66%,rgba(8,28,26,.24) 100%),linear-gradient(0deg,#103a37 0%,#195a56 20%,#216d68 52%,#387e77 77%,#195a56 100%),linear-gradient(90deg,#979ca3 0%,#aeb4bb 20%,#c0c5cc 50%,#d2d7dd 78%,#f1f3f5 100%)!important;
-  background-size:100% var(--studio31-level,50%),100% var(--studio31-level,50%),100% 100%!important;
+  background:linear-gradient(0deg,#216d68,#216d68),linear-gradient(0deg,#c7cdd1,#c7cdd1)!important;
+  background-size:100% var(--studio31-level,50%),100% 100%!important;
   background-position:center bottom!important;background-repeat:no-repeat!important;
   border:0!important;box-sizing:border-box!important;
-  box-shadow:inset 1px 0 2px rgba(19,71,67,.29),inset -1px 0 1px rgba(255,255,255,.76),0 0 1px rgba(25,90,86,.42)!important;
+  box-shadow:inset 1.4px 1.2px 2px rgba(24,43,48,.42),inset -.5px 0 .7px rgba(24,43,48,.12),.65px .65px 0 rgba(255,255,255,.95)!important;
  }
   :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track::after{content:none!important;display:none!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track i{
