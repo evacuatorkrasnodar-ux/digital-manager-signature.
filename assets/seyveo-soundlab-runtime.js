@@ -3818,20 +3818,93 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  const sceneMeters=['Левый канал','Правый канал','Ширина стерео'].map(label=>{const el=document.createElement('div'),lab=document.createElement('span'),out=document.createElement('strong');lab.textContent=label;out.textContent='—';el.append(lab,out);sceneFacts.append(el);return out});
  environmentStage.append(sceneHeading,scenePicture,sceneCaption,sceneFacts);monitorColumn.prepend(environmentStage,labCar);
  roomPanel.classList.add('sv-lab-car-room-only');
- const speaker=(x,y)=>'<g transform="translate('+x+' '+y+')" filter="url(#svSceneShadow)"><path d="M43 3l8-5v84l-8 9z" fill="#8496a4"/><path d="M3 0l8-5h40l-8 5z" fill="#f3f6f7"/><rect width="43" height="89" rx="5" fill="url(#svCabinet)" stroke="#a2afba"/><rect x="4" y="4" width="35" height="81" rx="4" fill="url(#svSpeakerFace)"/><circle cx="21.5" cy="21" r="7" fill="url(#svCone)" stroke="#697c88"/><circle cx="21.5" cy="52" r="14" fill="url(#svCone)" stroke="#647683"/><circle cx="21.5" cy="52" r="5" fill="#879ca8"/><path d="M9 78h25" stroke="#90a5b1" stroke-width=".6"/><path d="M6 91h5m21 0h5" stroke="#9eacb6" stroke-width="2"/></g>';
- const seat=(x,y,selected=false)=>'<g transform="translate('+x+' '+y+')" filter="url(#svSceneShadow)"><rect x="4" y="0" width="23" height="13" rx="5" fill="url(#svSeat)" stroke="#b3c2cb"/><rect x="3" y="10" width="25" height="13" rx="5" fill="'+(selected?'#a9ccd9':'#d6e0e6')+'"/><rect x="0" y="9" width="5" height="15" rx="2.5" fill="#bac8d0"/><rect x="26" y="9" width="5" height="15" rx="2.5" fill="#bac8d0"/></g>';
- const listener='<g filter="url(#svSceneShadow)"><rect x="133" y="133" width="94" height="34" rx="10" fill="url(#svSeat)" stroke="#c1cdd4"/><rect x="140" y="125" width="80" height="25" rx="8" fill="#e2e8ec"/><rect x="129" y="134" width="12" height="30" rx="6" fill="#bac8d0"/><rect x="219" y="134" width="12" height="30" rx="6" fill="#bac8d0"/><circle cx="180" cy="124" r="7" fill="#fff" stroke="#9fb4c2"/></g>';
- const roomBase='<rect x="18" y="12" width="324" height="174" rx="19" fill="url(#svFloor)" stroke="#e0e7eb"/><path d="M26 112h308M54 181l65-69m187 69-65-69" fill="none" stroke="#dce5eb"/>';
- const sceneArt={
- hifi:()=>roomBase+'<rect x="111" y="36" width="138" height="38" rx="5" fill="url(#svSceneGlass)" stroke="#c5d3dc"/><rect x="142" y="56" width="76" height="9" rx="3" fill="#9daeb9"/>'+speaker(48,26)+speaker(263,26)+listener,
- cinema:()=>roomBase+'<rect x="93" y="23" width="174" height="68" rx="5" fill="#8497a7" filter="url(#svSceneShadow)"/><rect x="97" y="27" width="166" height="60" rx="3" fill="url(#svScreen)"/><path d="M100 78L260 36" stroke="#fff" opacity=".36"/>'+speaker(38,33)+speaker(280,33)+[0,1].map(row=>[0,1,2,3].map(i=>seat(112+i*36,119+row*27,row===0&&i===1)).join('')).join(''),
- headphones:()=>'<ellipse cx="180" cy="104" rx="142" ry="81" fill="url(#svFloor)" stroke="#e0e8ed"/><g filter="url(#svSceneShadow)"><path d="M110 109V87a70 70 0 0 1 140 0v22" fill="none" stroke="#7b8d9b" stroke-width="14" stroke-linecap="round"/><path d="M110 98V87a70 70 0 0 1 140 0v11" fill="none" stroke="#e8eef2" stroke-width="9" stroke-linecap="round"/><rect x="97" y="96" width="37" height="58" rx="15" fill="url(#svCabinet)" stroke="#9caeb9"/><rect x="226" y="96" width="37" height="58" rx="15" fill="url(#svCabinet)" stroke="#9caeb9"/><rect x="116" y="101" width="19" height="48" rx="9" fill="#8d9da8"/><rect x="225" y="101" width="19" height="48" rx="9" fill="#8d9da8"/></g><ellipse cx="180" cy="116" rx="39" ry="49" fill="#f8fbfc" stroke="#d3dfe5"/>'
- };
- const sceneMeta={hifi:['Домашняя акустика','Стереосистема · условная схема, без измерения комнаты'],cinema:['Кинозал','Расширенное стерео · не Dolby Atmos и не независимые каналы'],headphones:['Сцена в наушниках','Стерео · условная визуализация, без измерения слуха и HRTF']};
+ // V382: lightweight modular acoustic equipment, using the approved raster assets.
+ const sceneMeta={hifi:['Домашняя акустика','Проект акустики. Показания и волны отражают цифровой стереосигнал, а не независимые каналы или измерение комнаты.'],cinema:['Домашний кинотеатр','Проект домашнего кинотеатра. 5.1/7.1/Atmos — схемы оборудования, независимое декодирование не подключено.'],headphones:['Наушники','Стерео и отдельный демонстрационный HRTF-тест. Не персональная калибровка слуха.']};
+ const scenePresets={'2.0':['FL','FR'],'2.1':['FL','FR','SUB'],'3.1':['FL','FR','C','SUB'],'5.1':['FL','FR','C','SUB','SL','SR'],'7.1':['FL','FR','C','SUB','SL','SR','RL','RR'],'7.1.4':['FL','FR','C','SUB','SL','SR','RL','RR','TFL','TFR','TRL','TRR']};
+ const sceneSpecs={FL:['Передний левый','tower',19,35,16,48],FR:['Передний правый','tower',81,35,16,48],C:['Центральный','center',50,42,27,15],SUB:['Сабвуфер','subwoofer',50,82,20,28],SL:['Боковой левый','satellite',8,65,13,31],SR:['Боковой правый','satellite',92,65,13,31],RL:['Тыловой левый','satellite',27,84,12,30],RR:['Тыловой правый','satellite',73,84,12,30],TFL:['Верхний передний левый','ceiling',33,8,12,12],TFR:['Верхний передний правый','ceiling',67,8,12,12],TRL:['Верхний тыловой левый','ceiling',34,60,12,12],TRR:['Верхний тыловой правый','ceiling',66,60,12,12]};
+ const sceneStoreKey='seyveo.acoustic.visual-project.v1',sceneTypes=['tower','bookshelf','satellite'];
+ let sceneStored={};try{sceneStored=JSON.parse(localStorage.getItem(sceneStoreKey)||'{}')||{}}catch{}
+ const sceneProjects={};
+ for(const id of ['hifi','cinema','headphones']){
+  const old=sceneStored[id]||{},fallback=id==='cinema'?'7.1':'2.0',channels=Array.isArray(old.channels)?[...new Set(old.channels.filter(k=>Object.hasOwn(sceneSpecs,k)))]:[...scenePresets[fallback]];
+  sceneProjects[id]={channels,settings:old.settings&&typeof old.settings==='object'?old.settings:{},gaming:old.gaming===true};
+ }
+ const saveSceneProject=()=>{try{localStorage.setItem(sceneStoreKey,JSON.stringify(sceneProjects))}catch{}};
+ const sceneFormats=document.createElement('div');sceneFormats.className='sv-acoustic-formats';sceneFormats.setAttribute('aria-label','Конфигурация акустики');
+ const sceneActions=document.createElement('div');sceneActions.className='sv-acoustic-actions';
+ const sceneEditor=document.createElement('div');sceneEditor.className='sv-acoustic-editor-lite';sceneEditor.hidden=true;
+ const sceneTest=document.createElement('div');sceneTest.className='sv-acoustic-test';sceneTest.hidden=true;
+ const sceneStatus=document.createElement('p');sceneStatus.className='sv-acoustic-project-note';sceneStatus.textContent='Проект системы · анализ L/R'; 
+ scenePicture.before(sceneFormats);scenePicture.after(sceneActions,sceneEditor,sceneTest,sceneStatus);
+ let sceneSelected=null,sceneWavePaths=[],scenePaintAt=-Infinity,sceneTestContext=null,sceneTestEpoch=0;
+ function stopSceneTest(){sceneTestEpoch++;const ctx=sceneTestContext;sceneTestContext=null;if(ctx)ctx.close().catch(()=>{});}
+ const sceneButton=(label,action)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=action;return b};
+ const sceneFormatName=p=>Object.keys(scenePresets).find(k=>scenePresets[k].length===p.channels.length&&scenePresets[k].every(x=>p.channels.includes(x)))||'Своя';
+ function scenePref(p,k){const v=p.settings[k]||{};return {type:sceneTypes.includes(v.type)?v.type:sceneSpecs[k][1],gain:Number.isFinite(v.gain)?clamp(v.gain,-12,12):0,distance:Number.isFinite(v.distance)?clamp(v.distance,.5,10):2.5,polarity:v.polarity==='inverse'?'inverse':'normal'};}
+ function sceneEditChannel(k){
+  const p=sceneProjects[workspaceEnvironment];if(!p||!p.channels.includes(k))return;sceneSelected=k;sceneEditor.replaceChildren();sceneEditor.hidden=false;sceneTest.hidden=true;
+  const title=document.createElement('strong');title.textContent=sceneSpecs[k][0]+' · '+k;const close=sceneButton('×',()=>{sceneSelected=null;sceneEditor.hidden=true;renderAcousticScene(workspaceEnvironment)});close.setAttribute('aria-label','Закрыть настройки');
+  const top=document.createElement('div');top.className='sv-acoustic-editor-head';top.append(title,close);sceneEditor.append(top);
+  const fields=document.createElement('div');fields.className='sv-acoustic-fields-lite';const v=scenePref(p,k);
+  function range(label,key,min,max,step,unit){const l=document.createElement('label'),o=document.createElement('output'),input=document.createElement('input');input.type='range';input.min=min;input.max=max;input.step=step;input.value=v[key];o.textContent=v[key].toFixed(1)+' '+unit;l.append(label,o,input);input.oninput=()=>{v[key]=Number(input.value);o.textContent=v[key].toFixed(1)+' '+unit;p.settings[k]={...v};saveSceneProject()};fields.append(l)}
+  function select(label,key,options){const l=document.createElement('label'),s=document.createElement('select');for(const [val,name] of options){const o=document.createElement('option');o.value=val;o.textContent=name;s.append(o)}s.value=v[key];s.onchange=()=>{v[key]=s.value;p.settings[k]={...v};saveSceneProject();if(key==='type'){const image=scenePicture.querySelector('[data-channel="'+k+'"] img');if(image)image.src=sceneAsset(v.type);}};l.append(label,s);fields.append(l)}
+  range('Уровень','gain',-12,12,.5,'дБ');range('Расстояние','distance',.5,10,.1,'м');select('Полярность','polarity',[['normal','0°'],['inverse','180°']]);if(sceneTypes.includes(sceneSpecs[k][1]))select('Колонка','type',[['tower','Напольная'],['bookshelf','Полочная'],['satellite','На стойке']]);
+  sceneEditor.append(fields,sceneButton('Удалить канал',()=>{p.channels=p.channels.filter(x=>x!==k);sceneSelected=null;sceneEditor.hidden=true;saveSceneProject();renderAcousticScene(workspaceEnvironment)}));
+  const note=document.createElement('small');note.textContent='Сохраняется в проекте, пока не применяется к отдельному выходу DSP.';sceneEditor.append(note);
+  for(const b of scenePicture.querySelectorAll('[data-channel]'))b.setAttribute('aria-pressed',String(b.dataset.channel===k));
+ }
+ const sceneAsset=type=>'assets/seyveo-acoustic-v382/'+type+(type==='ps5'?'.svg':'.webp');
+ function renderAcousticScene(id){
+  const p=sceneProjects[id];if(!p)return;const hp=id==='headphones',gaming=p.gaming,cinema=id==='cinema';scenePicture.replaceChildren();sceneFormats.replaceChildren();sceneActions.replaceChildren();sceneTest.replaceChildren();sceneTest.hidden=true;sceneEditor.hidden=true;sceneSelected=null;sceneWavePaths=[];scenePaintAt=-Infinity;
+  sceneName.textContent=gaming?(hp?'Gaming · 3D Audio':'Cinema · Gaming'):sceneMeta[id][0];
+  sceneCaption.textContent=sceneMeta[id][1]+(gaming?' PS5 показана как источник в проекте; приложение не получает игровой звук консоли.':'');
+  sceneFormats.hidden=hp;scenePicture.dataset.acousticMode=hp?'headphones':gaming?'gaming':'speakers';scenePicture.dataset.acousticFormat=sceneFormatName(p);
+  for(const k of Object.keys(scenePresets)){const b=sceneButton(k,()=>{p.channels=[...scenePresets[k]];saveSceneProject();renderAcousticScene(id)});b.setAttribute('aria-pressed',String(sceneFormatName(p)===k));sceneFormats.append(b)}
+  function addDevice(type,x,y,w,h,channel){
+   const el=document.createElement(channel?'button':'div');el.className='sv-acoustic-device';el.style.cssText='left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%;';
+   const image=document.createElement('img');image.src=sceneAsset(type);image.alt=channel?sceneSpecs[channel][0]:type==='ps5'?'PlayStation 5 и контроллер':'';image.decoding='async';image.draggable=false;el.append(image);
+   if(channel){el.type='button';el.dataset.channel=channel;el.setAttribute('aria-label',sceneSpecs[channel][0]);el.setAttribute('aria-pressed','false');el.onclick=()=>sceneEditChannel(channel);const tag=document.createElement('span');tag.textContent=channel;el.append(tag)}
+   scenePicture.append(el);
+  }
+  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 1000 560');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');svg.classList.add('sv-acoustic-waves');scenePicture.append(svg);
+  function wave(x,y,side){const path=document.createElementNS(ns,'path');path.setAttribute('fill','none');path.setAttribute('stroke','#216d68');path.setAttribute('stroke-width','1.2');path.setAttribute('stroke-opacity','.24');path.setAttribute('vector-effect','non-scaling-stroke');svg.append(path);sceneWavePaths.push({path,x,y,side});}
+  if(hp){addDevice('headphones',gaming?38:50,48,gaming?40:54,91);if(gaming)addDevice('ps5',77,53,24,76);wave(29,48,0);wave(64,48,1);}
+  else{
+   if(cinema)addDevice('screen',50,19,46,31);
+   if(gaming)addDevice('ps5',70,51,13,43);
+   addDevice('receiver',gaming?43:50,p.channels.includes('C')?57:43,28,15);
+   for(const k of p.channels){const s=sceneSpecs[k],v=scenePref(p,k);let [name,type,x,y,w,h]=s;type=v.type;
+    if(p.channels.length<=3&&!gaming){if(k==='FL'||k==='FR'){x=k==='FL'?25:75;y=43;w=20;h=60;}if(k==='SUB'){y=78;w=23;h=31}}
+    if(type==='bookshelf')h*=.76;if(gaming&&k==='FR')x=86;
+    addDevice(type,x,y,w,h,k);if(k!=='SUB'&&!k.startsWith('T'))wave(x,y,x<50?0:x>50?1:2);
+   }
+  }
+  if(!hp){
+   const available=Object.keys(sceneSpecs).filter(k=>!p.channels.includes(k));const add=sceneButton('+ Канал',()=>{sceneEditor.replaceChildren();sceneEditor.hidden=false;sceneTest.hidden=true;sceneSelected=null;const sel=document.createElement('select');sel.setAttribute('aria-label','Добавляемый канал');for(const k of available){const o=document.createElement('option');o.value=k;o.textContent=sceneSpecs[k][0];sel.append(o)}sceneEditor.append(sel,sceneButton('Добавить',()=>{if(sel.value&&!p.channels.includes(sel.value)){p.channels.push(sel.value);saveSceneProject();renderAcousticScene(id)}}),sceneButton('Закрыть',()=>{sceneEditor.hidden=true}));});add.disabled=!available.length;sceneActions.append(add);
+   sceneActions.append(sceneButton('Сброс',()=>{p.channels=[...scenePresets[cinema?'7.1':'2.0']];p.settings={};saveSceneProject();renderAcousticScene(id)}));
+  }
+  if(cinema||hp){const b=sceneButton('Gaming · PS5',()=>{p.gaming=!p.gaming;saveSceneProject();stopSceneTest();renderAcousticScene(id)});b.setAttribute('aria-pressed',String(gaming));sceneActions.append(b);const test=sceneButton('Тест 3D',()=>{sceneEditor.hidden=true;sceneTest.hidden=!sceneTest.hidden;if(sceneTest.hidden)stopSceneTest()});sceneActions.append(test);
+   const desc=document.createElement('small');desc.textContent='Тихий тест HRTF в наушниках. Уменьшите громкость. Не обрабатывает звук игры или музыки.';
+   sceneTest.append(desc);
+   const dirs=[['Слева',-1,0,0],['Справа',1,0,0],['Спереди',0,0,-1],['Сзади',0,0,1],['Сверху',0,1,0],['Снизу',0,-1,0]];
+   for(const [label,x,y,z] of dirs)sceneTest.append(sceneButton(label,()=>playSceneDirection(x,y,z,desc)));
+   sceneTest.append(sceneButton('Стоп',()=>stopSceneTest()),sceneButton('Закрыть',()=>{stopSceneTest();sceneTest.hidden=true}));
+  }
+  sceneStatus.textContent=hp?'Демонстрация стерео / HRTF · не звук PS5':'Проект '+sceneFormatName(p)+' · фактический сигнал L/R';
+  animateEnvironmentWaves(null,0);
+ }
+ async function playSceneDirection(x,y,z,status){
+  stopSceneTest();const epoch=sceneTestEpoch;let ctx;try{
+   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw Error('Web Audio недоступен');ctx=new AC();sceneTestContext=ctx;await ctx.resume();if(epoch!==sceneTestEpoch)return;
+   const source=ctx.createBufferSource(),n=Math.floor(ctx.sampleRate*.8),buffer=ctx.createBuffer(1,n,ctx.sampleRate),samples=buffer.getChannelData(0);for(let i=0;i<n;i++)samples[i]=(Math.random()*2-1)*.25;
+   source.buffer=buffer;const pan=ctx.createPanner();pan.panningModel='HRTF';pan.distanceModel='inverse';pan.setPosition(x,y,z);const gain=ctx.createGain(),now=ctx.currentTime;gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(.055,now+.08);gain.gain.linearRampToValueAtTime(0,now+.78);source.connect(pan).connect(gain).connect(ctx.destination);source.onended=()=>{if(sceneTestContext===ctx){sceneTestContext=null;ctx.close().catch(()=>{})}};source.start(now);source.stop(now+.8);
+   status.textContent='Тест направления · HRTF, не персональная калибровка.';
+  }catch{if(sceneTestContext===ctx)stopSceneTest();status.textContent='HRTF-тест недоступен на этом устройстве.';}
+ }
  function setEnvironmentWorkspace(id,user){clearVoiceComparison();cancelTastePreview();clearSoundDiagnostic();
   const before=workspaceEnvironment;if(before!==id){if(['rta','generator','timing'].includes(roomTest?.kind))cancelRoomTest('Режим изменён.');rtaStereoL=rtaStereoR=null;subRecords={};acousticProtocol=null;syncSubRta();timingResult=null;timingStatus.textContent='Режим изменён. Нужен новый замер.';syncStereoRta();syncTimingRta();syncAcousticProtocol();cancelVoiceMotion();resetAcousticContext();resetAcousticMotion();if(intelligenceActive)stopIntelligence(false);else if(liveAuto)stopLiveAuto(false);if(studioProfileReady&&!studioProfileRestoring)saveStudioProfile()}workspaceEnvironment=id;labMain.dataset.environment=id;
   environmentStage.hidden=!sceneMeta[id];labCar.hidden=garageVisualRebuild||id!=='car';
-  if(sceneMeta[id]){sceneName.textContent=sceneMeta[id][0];sceneCaption.textContent=sceneMeta[id][1];scenePicture.innerHTML='<svg viewBox="0 0 360 194" role="img" aria-label="'+sceneMeta[id][0]+': условная схема"><defs><linearGradient id="svSceneGlass" x2="100%" y2="100%"><stop stop-color="#fff"/><stop offset="1" stop-color="#c5dce5"/></linearGradient><linearGradient id="svCabinet" x2="100%" y2="100%"><stop stop-color="#f8fafb"/><stop offset=".48" stop-color="#bac8d1"/><stop offset="1" stop-color="#8f9fac"/></linearGradient><linearGradient id="svSpeakerFace" x2="0%" y2="100%"><stop stop-color="#8395a2"/><stop offset="1" stop-color="#b0bec7"/></linearGradient><radialGradient id="svCone"><stop stop-color="#dce7ed"/><stop offset=".5" stop-color="#a7bac7"/><stop offset="1" stop-color="#637785"/></radialGradient><linearGradient id="svFloor" x2="0%" y2="100%"><stop stop-color="#fcfefe"/><stop offset="1" stop-color="#e7eef2"/></linearGradient><linearGradient id="svScreen" x2="100%" y2="100%"><stop stop-color="#e4f2f7"/><stop offset="1" stop-color="#9cb8c9"/></linearGradient><linearGradient id="svSeat" x2="0%" y2="100%"><stop stop-color="#f1f5f7"/><stop offset="1" stop-color="#b5c6d0"/></linearGradient><filter id="svSceneShadow" x="-30%" y="-30%" width="170%" height="180%"><feDropShadow dx="1" dy="4" stdDeviation="3" flood-color="#7b96a5" flood-opacity=".20"/></filter></defs>'+sceneArt[id]()+'<g class="sv-scene-waves" fill="none" stroke="#70b5c7" stroke-width="1.5" opacity=".18"><path data-wave="l" d="M90 90Q129 85 168 126"/><path data-wave="r" d="M270 90Q231 85 192 126"/></g></svg>'}
+  stopSceneTest();if(sceneMeta[id])renderAcousticScene(id);else{scenePicture.replaceChildren();sceneWavePaths=[];sceneEditor.hidden=true;sceneTest.hidden=true;}
   // Car memory is car-specific; do not silently apply it in other environments.
   if(before!==id){if(labRoot.querySelector('.sv-room-layer:not([hidden])'))closeRoomSheet(false);$('intelligencePersonal').checked=false;memoryUndo=null;memoryApplied=null;stopLiveMic()}
   syncSoundMemory();liveUI();
@@ -3860,14 +3933,12 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
 .sv-lab-scene-facts span{font-size:10px;color:#596f80}.sv-lab-scene-facts strong{font-size:12px;font-weight:600;color:#3e6988;font-variant-numeric:tabular-nums}
 `;labRoot.append(workspaceStyle);
  function animateEnvironmentWaves(data,t){
-  if(environmentStage.hidden||!environmentStage.getClientRects().length)return;
-  const hp=workspaceEnvironment==='headphones';
-  for(const [key,level,dir] of [['l',data?.lp||0,1],['r',data?.rp||0,-1]]){
-   const path=scenePicture.querySelector('[data-wave='+key+']');if(!path)continue;
-   const amp=data?clamp(level,0,1)*18:0,phase=svLabReduceMotion.matches?0:t*.004;
-   const x0=hp?(dir===1?136:224):(dir===1?96:264),y0=hp?120:88,dx=hp?35:76,dy=hp?0:38;
-   let d='';for(let i=0;i<=24;i++){const u=i/24,x=x0+dir*dx*u,y=y0+dy*u+Math.sin(u*10-phase)*amp*Math.sin(Math.PI*u);d+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)}
-   studioSetAttr(path,'d',d);studioSetAttr(path,'opacity',String(data?(.3+clamp(level,0,1)*.7):.28));studioSetAttr(path,'stroke-width',String(1.1+clamp(level,0,1)*1.5));
+  if(environmentStage.hidden||!environmentStage.getClientRects().length||t-scenePaintAt<30)return;
+  scenePaintAt=t;
+  for(const {path,x,y,side} of sceneWavePaths){
+   const level=clamp(side===0?(data?.lp||0):side===1?(data?.rp||0):Math.max(data?.lp||0,data?.rp||0),0,1),phase=svLabReduceMotion.matches?0:t*.004,amp=level*15;let d='';
+   for(let i=0;i<=22;i++){const u=i/22,xx=(x+(50-x)*u)*10,yy=(y+(66-y)*u)*5.6+Math.sin(u*12-phase)*Math.sin(Math.PI*u)*amp;d+=(i?'L':'M')+xx.toFixed(1)+' '+yy.toFixed(1)}
+   studioSetAttr(path,'d',d);studioSetAttr(path,'stroke-opacity',String(.18+level*.55));
   }
  }
  const r10Style=document.createElement('style');r10Style.textContent=`
@@ -14419,6 +14490,37 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player :is(.sv-lab-header-subtitle,#time){color:#4d5963!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player .sv-lab-player-right>.sv-lab-player-icon{color:#34414b!important;-webkit-text-fill-color:currentColor!important;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-rebuilt-docks .sv-lab-top.sv-lab-header-player.sv-lab-bottom-player .sv-lab-player-right>.sv-lab-player-icon:is([aria-pressed=true],[aria-expanded=true]){color:#216d68!important;}
+  /* V382: modular acoustic scene. No changes to the car workspace or global DSP. */
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment]:not([data-environment=car]) .sv-lab-scene:not([hidden]){position:relative!important;min-width:0!important;margin:0!important;padding:4px 8px!important;background:transparent!important;border:0!important;box-shadow:none!important;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene>.row.between{display:flex!important;min-height:44px!important;margin:0!important;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene>.row.between>.sv-lab-help-heading{flex:1 1 0%!important;width:100%!important;min-width:0!important;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-lab-scene-picture{position:relative!important;isolation:isolate;width:100%!important;aspect-ratio:1.75;min-height:155px;max-height:300px;margin:2px 0!important;overflow:hidden!important;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;}
+  :host(#svSoundLabFrame[data-sv-lab-layout=wide]) .sv-lab-scene .sv-lab-scene-picture{max-height:clamp(155px,26vh,280px)!important;}
+  :host(#svSoundLabFrame[data-sv-lab-layout=phone]) .sv-lab-scene .sv-lab-scene-picture{aspect-ratio:1.35;max-height:340px!important;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-lab-scene-picture[data-acoustic-mode=headphones]{aspect-ratio:1.8;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-waves{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-height:none!important;pointer-events:none;animation:none!important;z-index:0;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device{position:absolute!important;display:grid!important;place-items:center!important;transform:translate(-50%,-50%)!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;background:none!important;border:0!important;border-radius:6px!important;box-shadow:none!important;z-index:1;overflow:visible!important;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene button.sv-acoustic-device{min-width:44px!important;min-height:44px!important;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device>img{display:block;width:100%;height:100%;min-height:0;object-fit:contain;pointer-events:none;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device>span{position:absolute;bottom:0;left:50%;transform:translateX(-50%);font:500 9px/1.1 system-ui,sans-serif;color:#4d5963;background:#ffffffdf;border-radius:8px;padding:2px 4px;pointer-events:none;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-device[aria-pressed=true]{outline:1px solid #216d68!important;outline-offset:1px;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene :is(.sv-acoustic-formats,.sv-acoustic-actions){display:flex;justify-content:center;align-items:center;gap:3px;flex-wrap:wrap;margin:2px 0;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-formats{background:rgba(182,187,193,.12)!important;border:1px solid rgba(157,165,175,.22)!important;border-radius:24px;padding:2px;flex-wrap:nowrap;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-formats[hidden],:host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene :is(.sv-acoustic-editor-lite,.sv-acoustic-test)[hidden]{display:none!important;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene :is(.sv-acoustic-formats,.sv-acoustic-actions,.sv-acoustic-editor-lite,.sv-acoustic-test) button{font:500 11px/1.2 system-ui,sans-serif!important;min-height:44px!important;padding:0 6px!important;background:transparent!important;border:0!important;border-radius:22px!important;box-shadow:none!important;color:#34414b!important;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-formats button{flex:1 1 0%;min-width:0!important;padding:0 2px!important;white-space:nowrap;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene :is(.sv-acoustic-formats,.sv-acoustic-actions) button[aria-pressed=true]{background:#e9edef!important;box-shadow:inset 0 1px 3px #25323b18!important;color:#216d68!important;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene :is(.sv-acoustic-editor-lite,.sv-acoustic-test){position:absolute;inset:48px 6px 6px;z-index:9;overflow:auto;overscroll-behavior:contain;background:#f8fafb!important;border:1px solid #dfe5e7!important;border-radius:16px;padding:10px;box-shadow:0 6px 22px #25323b1a;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-editor-head{display:flex;align-items:center;justify-content:space-between;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-fields-lite{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 8px;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-fields-lite>label{display:grid;gap:2px;font-size:11px;color:#4d5963;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene :is(.sv-acoustic-editor-lite,.sv-acoustic-test) select{width:100%;min-width:0;min-height:44px;background:white;color:#27323b;border:1px solid #dfe5e7;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-test{display:flex;flex-wrap:wrap;align-content:start;gap:2px;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-test small{width:100%;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene :is(.sv-acoustic-project-note,.sv-acoustic-editor-lite small,.sv-acoustic-test small){display:block;font:400 10px/1.3 system-ui,sans-serif;color:#606d76;margin:2px 0;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-project-note{text-align:center;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-lab-scene-facts>div{padding:3px 1px!important;gap:3px!important;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-lab-scene-facts strong{color:#216d68!important;}
   /* V381: preserve accepted height; right-align the actual garage header. */
   :host(#svSoundLabFrame[data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment=car] .sv-lab-column #carLab>.sv-lab-garage-top-help{top:0!important;right:var(--sv-phone-garage-info-right,-12px)!important;left:auto!important;bottom:auto!important;box-sizing:border-box!important;width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;margin:0!important;}
   /* V378: one visible White Pearl matte phone header; no new overlay or geometry. */
@@ -14506,7 +14608,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  }
  function activate(){syncLabSharedVolume();if(!studioOpenedOnce){studioProfileReady=true;studioProfileRestoring=true;try{setEnvironmentWorkspace(studioProfileMemory.last,false)}finally{studioProfileRestoring=false}restoreStudioProfile(workspaceEnvironment);studioOpenedOnce=true}try{if(!mainBridge()?.requestStudio?.())return false;createEngine();return true}catch{return false}}
  function open(){beginStartupPaint();labClearanceKey='';consoleFitKey='';labAdaptiveUi.open=false;syncLabSharedVolume();labPaintMix();garageArrivalPending=!garageVisualRebuild;garageArrivalReturnLive=false;roomPanel.classList.remove('sv-lab-module-open');roomPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','false');refreshLabLibrary();eqDirty=true;visibleLast=-Infinity;visualLast=0;studioTickDeadline=0;studioPerfLast=0;studioPerfGap=16.7;studioPerfCost=0;studioScopeFrames=0;studioScopeSampleAt=0;studioScopePaint=-Infinity;studioPerfPlaying=null;studioPerfMode='';studioPerfVisibility='';studioEqPaint=null;studioIdleUntil=0;visualBudget=studioFrameMs;studioSetAttr(labRoot.host,'data-sv-visual-budget','17');syncLabHeaderClearance();queueLabClearance();if(!frame&&!document.hidden)frame=requestAnimationFrame(tick);activate();if(workspaceEnvironment==='car'){ngModeSet('3d');ngRefresh()}syncStudioRoute();selectLabPage('pro',false);monitorColumn.scrollTop=0;labScrollSurface().scrollTop=0;showGarageToolbar();queueConsoleFit();scheduleAnalysisHeaderAlignment();finishStartupPaint()}
-function close(event){startupPaintEpoch++;labRoot.host.removeAttribute('data-sv-initializing');matterOrbCanvas.removeAttribute('data-signature-painted');matterOrbCanvas.width=1;matterOrbCanvas.height=1;sayviLight.hidden=true;closeCategoryProfiles();closeGlassSelect();cancelAnimationFrame(consoleFitFrame);consoleFitFrame=0;consoleFitKey='';cancelAnimationFrame(clearanceFrame);clearanceFrame=0;labRoot.querySelector('.sv-director-summary[aria-expanded=true]:not([disabled])')?.click();resetMonitor();touchSet(false);advancedComp.enabled=false;if(ac)apply();ngDispose();newGarage.hidden=true;labAdaptiveUi.open=false;clearTimeout(studioProfileSaveTimer);clearTimeout(labFlashTimer);labTrackCopy.classList.remove('sv-lab-adaptive-show');garageArrivalPending=false;garageArrivalReturnLive=false;stopGarageArrival(activeCarViewer,false);clearVoiceComparison();cancelTastePreview();closeRoomSheet(false);openGarageAcousticSection('');garageAcousticMenu.hidden=true;syncAcousticButton();acousticDrag=null;if(!garageCatalogLayer.hidden)closeGarageCatalog();flushGaragePose(activeCarViewer);hideGarageHand();resetGarageToolbar();closeLabHelp();closePlayerExtra();closeAssistantSheet();visibleCanvases.clear();eqDirty=true;studioEqPaint=null;waterRows=[];studioReleaseMeterCache();for(const id of ['scope','leftMeter','rightMeter','eqPlot']){const c=$(id);if(c){c.width=1;c.height=1}}cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();if(intelligenceActive)stopLiveAuto(true);else if(liveAuto&&event?.type==='pagehide')stopLiveAuto(false);stopLiveMic();if(bypass){bypass=false;apply()}controls.forEach(c=>c.sync(true));saveStudioProfile();applyProtectedOutput();syncProtectionStatus();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null}
+function close(event){stopSceneTest();startupPaintEpoch++;labRoot.host.removeAttribute('data-sv-initializing');matterOrbCanvas.removeAttribute('data-signature-painted');matterOrbCanvas.width=1;matterOrbCanvas.height=1;sayviLight.hidden=true;closeCategoryProfiles();closeGlassSelect();cancelAnimationFrame(consoleFitFrame);consoleFitFrame=0;consoleFitKey='';cancelAnimationFrame(clearanceFrame);clearanceFrame=0;labRoot.querySelector('.sv-director-summary[aria-expanded=true]:not([disabled])')?.click();resetMonitor();touchSet(false);advancedComp.enabled=false;if(ac)apply();ngDispose();newGarage.hidden=true;labAdaptiveUi.open=false;clearTimeout(studioProfileSaveTimer);clearTimeout(labFlashTimer);labTrackCopy.classList.remove('sv-lab-adaptive-show');garageArrivalPending=false;garageArrivalReturnLive=false;stopGarageArrival(activeCarViewer,false);clearVoiceComparison();cancelTastePreview();closeRoomSheet(false);openGarageAcousticSection('');garageAcousticMenu.hidden=true;syncAcousticButton();acousticDrag=null;if(!garageCatalogLayer.hidden)closeGarageCatalog();flushGaragePose(activeCarViewer);hideGarageHand();resetGarageToolbar();closeLabHelp();closePlayerExtra();closeAssistantSheet();visibleCanvases.clear();eqDirty=true;studioEqPaint=null;waterRows=[];studioReleaseMeterCache();for(const id of ['scope','leftMeter','rightMeter','eqPlot']){const c=$(id);if(c){c.width=1;c.height=1}}cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();if(intelligenceActive)stopLiveAuto(true);else if(liveAuto&&event?.type==='pagehide')stopLiveAuto(false);stopLiveMic();if(bypass){bypass=false;apply()}controls.forEach(c=>c.sync(true));saveStudioProfile();applyProtectedOutput();syncProtectionStatus();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0;studioTickDeadline=0;pauseStudioMeter()}else if(isOpen()&&!frame){studioTickDeadline=0;visibleLast=-Infinity;frame=requestAnimationFrame(tick)}});
  window.addEventListener('pagehide',close);window.addEventListener('pageshow',e=>{if(e.persisted&&isOpen())open()});return {open,close,activate};
 }
