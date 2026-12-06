@@ -14948,6 +14948,18 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  }
  }
  }
+
+ /* V428: bring spatial controls directly below the desktop equipment capsule.
+    Preserve the V427 picture dimensions and all mobile layouts. */
+ @media (hover:hover) and (pointer:fine) {
+ @layer svApprovedGlass {
+ :host(#svSoundLabFrame#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive:is([data-environment=car],[data-environment=hifi],[data-environment=cinema],[data-environment=headphones])>.sv-lab-column-assistant{justify-content:flex-start!important;gap:4px!important;}
+ :host(#svSoundLabFrame#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive:is([data-environment=hifi],[data-environment=cinema],[data-environment=headphones])>.sv-lab-column-assistant>.sv-lab-scene:not([hidden]){--sv-pc-equipment-slot:calc(var(--sv-pc-equipment-height,240px) + 80px);height:var(--sv-pc-equipment-slot)!important;min-height:var(--sv-pc-equipment-slot)!important;max-height:var(--sv-pc-equipment-slot)!important;flex:0 0 var(--sv-pc-equipment-slot)!important;align-content:start!important;}
+ :host(#svSoundLabFrame#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive:is([data-environment=car],[data-environment=hifi],[data-environment=cinema],[data-environment=headphones])>.sv-lab-column-assistant>#svLabSettings-spatial.sv-desktop-spatial:not([hidden]){position:relative!important;inset:auto!important;transform:none!important;translate:none!important;box-sizing:border-box!important;flex:0 0 auto!important;height:auto!important;min-height:0!important;max-height:none!important;margin:10px 0 0!important;align-self:stretch!important;justify-content:flex-start!important;padding:2px 4px 4px!important;}
+ :host(#svSoundLabFrame#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive:is([data-environment=car],[data-environment=hifi],[data-environment=cinema],[data-environment=headphones])>.sv-lab-column-assistant>#svLabSettings-spatial.sv-desktop-spatial:not([hidden])>.sv-lab-module-body{flex:0 0 auto!important;height:auto!important;min-height:0!important;max-height:none!important;justify-content:flex-start!important;gap:4px!important;}
+ :host(#svSoundLabFrame#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive:is([data-environment=car],[data-environment=hifi],[data-environment=cinema],[data-environment=headphones])>.sv-lab-column-assistant>#svLabSettings-spatial.sv-desktop-spatial:not([hidden]) .sv-spatial-segments{margin-top:4px!important;margin-bottom:0!important;position:relative!important;inset:auto!important;translate:none!important;transform:none!important;flex-shrink:0!important;}
+ }
+ }
 `;labRoot.append(nativeViewportStyle);
 
  // Keep nested garage controls inside the same 92px tail; do not touch desktop geometry.
