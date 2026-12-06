@@ -11590,9 +11590,10 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   if(w<2||h<2||p.width<2||p.height<2)return;
   const sx=p.width/Math.max(1,matterPanel.offsetWidth),sy=p.height/Math.max(1,matterPanel.offsetHeight);
   const localX=(a.left-p.left)/sx-matterPanel.clientLeft,localY=(a.top-p.top)/sy-matterPanel.clientTop;
-  const visibleDiameter=2*Math.min(w*.44,h*.43)*.95*.80;
+  const compactShowroom=labRoot.host.dataset.svLabLayout==='phone'&&workspaceEnvironment!=='studio';
+  const visibleDiameter=2*Math.min(w*.44,h*.43)*.95*.80*(compactShowroom?1.15:1);
   sayviLight.style.left=(localX+w*.5)+'px';sayviLight.style.top=(localY+h*.45)+'px';sayviLight.style.setProperty('--sayvi-light-d',visibleDiameter+'px');sayviLight.hidden=!matterOrbCanvas.hasAttribute('data-signature-painted');
-  touchLayer.style.setProperty('--touch-center-y','38%');
+  touchLayer.style.setProperty('--touch-center-y',compactShowroom?'45%':'38%');
   touchLayer.style.left=localX+'px';touchLayer.style.top=localY+'px';touchLayer.style.width=w+'px';touchLayer.style.height=h+'px';
   const compact=h<225||w<340,sideRoom=Math.max(0,(w-visibleDiameter)/2),sideWidth=Math.max(44,Math.min(compact?74:88,sideRoom-8)),outer=w/2-sideWidth/2-3;
   const sideOffset=Math.min(outer,Math.max(visibleDiameter/2+sideWidth/2+7,visibleDiameter/2+24));
@@ -14804,8 +14805,9 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
    :host(#svSoundLabFrame[data-sv-lab-layout=phone][data-sv-lab-setting][data-sv-lab-layout]) .sv-lab-responsive[data-environment]:not([data-environment=studio])>.sv-lab-column-assistant>.sv-lab-matter-first.sv-signature-glass-panel{box-sizing:border-box!important;flex:0 0 auto!important;height:auto!important;min-height:calc(var(--sv-showroom-orb) + 34px)!important;max-height:none!important;padding:0 8px!important;margin:0!important;border:0!important;gap:0!important;justify-content:flex-start!important;overflow:visible!important;}
    /* V411: the caption stays in normal flow; reserve the measured clearance before the original opaque capsule. */
    :host(#svSoundLabFrame[data-sv-lab-layout=phone][data-sv-lab-setting][data-sv-lab-layout]) .sv-lab-responsive[data-environment]:not([data-environment=studio])>.sv-lab-column-assistant>.sv-lab-matter-first .sv-lab-matter-signature{display:block!important;position:relative!important;inset:auto!important;flex:0 0 26px!important;height:26px!important;min-height:26px!important;max-height:26px!important;box-sizing:border-box!important;margin:-12px 0 0!important;padding:0!important;line-height:26px!important;transform:none!important;translate:none!important;visibility:visible!important;opacity:1!important;z-index:1!important;text-align:center!important;}
-   :host(#svSoundLabFrame[data-sv-lab-layout=phone][data-sv-lab-setting][data-sv-lab-layout]) .sv-lab-responsive[data-environment]:not([data-environment=studio])>.sv-lab-column-assistant>.sv-acoustic-environments{box-sizing:border-box!important;flex:0 0 50px!important;height:50px!important;min-height:50px!important;max-height:50px!important;width:100%!important;max-width:380px!important;margin:var(--sv-selector-top,10px) auto 2px!important;align-self:center!important;position:relative!important;inset:auto!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;transform:none!important;translate:none!important;transition:none!important;animation:none!important;overflow-anchor:none;display:grid!important;z-index:5!important;background:var(--sv-cold-white-face,#f7f8fa)!important;background-image:none!important;border:1px solid var(--sv-cold-white-edge,rgba(134,146,156,.22))!important;border-radius:999px!important;box-shadow:var(--sv-cold-white-capsule-shadow,0 3px 8px rgba(28,38,48,.075))!important;opacity:1!important;}
-   :host(#svSoundLabFrame[data-sv-lab-layout=phone][data-sv-lab-setting][data-sv-lab-layout]) .sv-lab-responsive[data-environment]:not([data-environment=studio])>.sv-lab-column-assistant>.sv-acoustic-environments>button{box-sizing:border-box!important;min-width:0!important;width:100%!important;height:44px!important;min-height:44px!important;max-height:44px!important;transform:none!important;translate:none!important;transition:none!important;}
+   :host(#svSoundLabFrame[data-sv-lab-layout=phone][data-sv-lab-setting][data-sv-lab-layout]) .sv-lab-responsive[data-environment]:not([data-environment=studio])>.sv-lab-column-assistant>.sv-acoustic-environments{box-sizing:border-box!important;flex:0 0 46px!important;height:46px!important;min-height:46px!important;max-height:46px!important;padding:0 2px!important;width:100%!important;max-width:380px!important;margin:var(--sv-selector-top,10px) auto 2px!important;align-self:center!important;position:relative!important;inset:auto!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;transform:none!important;translate:none!important;transition:none!important;animation:none!important;overflow-anchor:none;display:grid!important;z-index:5!important;background:var(--sv-cold-white-face,#f7f8fa)!important;background-image:none!important;border:1px solid var(--sv-cold-white-edge,rgba(134,146,156,.22))!important;border-radius:999px!important;box-shadow:var(--sv-cold-white-capsule-shadow,0 3px 8px rgba(28,38,48,.075))!important;opacity:1!important;}
+   :host(#svSoundLabFrame[data-sv-lab-layout=phone][data-sv-lab-setting][data-sv-lab-layout]) .sv-lab-responsive[data-environment]:not([data-environment=studio])>.sv-lab-column-assistant>.sv-acoustic-environments>button{box-sizing:border-box!important;min-width:0!important;width:100%!important;height:44px!important;min-height:44px!important;max-height:44px!important;padding:0!important;gap:0!important;transform:none!important;translate:none!important;transition:none!important;}
+   :host(#svSoundLabFrame[data-sv-lab-layout=phone][data-sv-lab-setting][data-sv-lab-layout]) .sv-lab-responsive[data-environment]:not([data-environment=studio])>.sv-lab-column-assistant>.sv-acoustic-environments>button>svg{width:16px!important;height:16px!important;flex-basis:16px!important;}
    :host(#svSoundLabFrame[data-sv-lab-layout=phone][data-sv-lab-setting][data-sv-lab-layout]) .sv-lab-responsive[data-environment]:not([data-environment=studio])>.sv-lab-column-assistant>:is(#svGarageRebuild,.sv-lab-scene):not([hidden]){align-self:stretch!important;box-sizing:border-box!important;flex:0 0 auto!important;height:var(--sv-phone-showroom-block)!important;min-height:var(--sv-phone-showroom-block)!important;max-height:var(--sv-phone-showroom-block)!important;margin:0!important;}
    :host(#svSoundLabFrame[data-sv-lab-layout=phone][data-sv-lab-setting][data-sv-lab-layout]) .sv-lab-responsive[data-environment]:not([data-environment=studio])>.sv-lab-column-assistant>.sv-lab-scene:not([hidden]){grid-template-rows:44px var(--sv-phone-scene-height) 36px!important;row-gap:4px!important;padding:0 8px 4px!important;align-content:start!important;overflow:visible!important;}
    :host(#svSoundLabFrame[data-sv-lab-layout=phone][data-sv-lab-setting][data-sv-lab-layout]) .sv-lab-responsive[data-environment]:not([data-environment=studio])>.sv-lab-column-assistant>.sv-lab-scene>.sv-lab-scene-picture{box-sizing:border-box!important;height:var(--sv-phone-scene-height)!important;min-height:var(--sv-phone-scene-height)!important;max-height:var(--sv-phone-scene-height)!important;aspect-ratio:auto!important;margin:0!important;}
@@ -14872,9 +14874,10 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   // position, so resizing a scrolled page does not pull the sphere to the header.
   const top=brand.bottom-labScroll.scrollTop,bottom=caption.top;
   if(bottom<=top)return;
-  const centerFactor=.38;
+  const compactShowroom=workspaceEnvironment!=='studio';
+  const centerFactor=compactShowroom ? .45 : .38;
   const naturalCenter=orb.top+orb.height*centerFactor-phoneOrbShift;
-  const target=(top+bottom)/2;
+  const target=top+(bottom-top)*(compactShowroom ? .55 : .5);
   const next=Math.round((target-naturalCenter)*10)/10;
   if(!Number.isFinite(next))return;
   if(Math.abs(next-phoneOrbShift)>=.1){
@@ -14887,7 +14890,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   // Never move the sphere, the wordmark or the caption to accommodate it.
   const label=showroomPresence.getBoundingClientRect();
   if(!label.height)return;
-  const radius=Math.min(orb.width*.44,orb.height*.43)*.95*.80;
+  const radius=Math.min(orb.width*.44,orb.height*.43)*.95*.80*(compactShowroom?1.15:1);
   const sphereTop=naturalCenter+phoneOrbShift-radius;
   const naturalLabelCenter=label.top+label.height/2-phonePresenceShift;
   const labelCenter=(top+sphereTop)/2;
