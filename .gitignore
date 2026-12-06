@@ -9,3 +9,6 @@ __pycache__/
 
 # Generated private desktop web snapshot
 desktop/staging/
+
+# Private model inputs (never commit)
+desktop/private-garage/

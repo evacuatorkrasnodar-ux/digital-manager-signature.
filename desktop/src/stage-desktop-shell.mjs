@@ -21,7 +21,9 @@ export function stageDesktopRuntime(source){
  replace("function syncPlayerIcon(){const paused=audio.paused;","function syncPlayerIcon(){const paused=nativeDesktopSpectrum?nativeDesktopSpectrum.paused:audio.paused;");
  replace("function syncLabTrackArtwork(){","function syncLabTrackArtwork(){if(nativeDesktopSpectrum){syncNativeDesktopPlayer();return;}");
  replace("const factOrder=[$('rate'),meterOutputs[0],proFields[0],meterOutputs[1],proFields[1],$('peak'),$('clip'),$('headroom'),proFields[2],proFields[3]];","const factOrder=[$('rate'),meterOutputs[0],proFields[0],meterOutputs[1],proFields[1],$('peak'),$('clip'),$('headroom'),proFields[2],proFields[3]];nativeFactOutputs=factOrder;");
- const hook='function paintScope(data){';
+ const seed="async function seedDesktopGarage(){\n const marker='__seyveo_desktop_seed_v1';\n if(await garageOp('readonly',store=>store.get(marker)))return;\n const response=await fetch('assets/default-garage/manifest.json',{cache:'no-store'});\n if(!response.ok)return;\n const manifest=await response.json();\n if(manifest.version===1&&Array.isArray(manifest.entries)&&manifest.entries.length===0)return;\n if(manifest.version!==1||!Array.isArray(manifest.entries)||manifest.entries.length!==3)throw Error('Неверный встроенный гараж');\n const keys=await garageOp('readonly',store=>store.getAllKeys()),records=[],seen=new Set();\n for(const e of manifest.entries){\n  if(!garageValidSlot(e.slot)||seen.has(e.slot)||typeof e.name!=='string'||typeof e.credit!=='string'||!/^[-a-z0-9]+\\.glb$/.test(e.file)||!Number.isInteger(e.size)||e.size<20||e.size>100*1024*1024)throw Error('Неверная встроенная модель');\n  seen.add(e.slot);if(keys.includes(e.slot))continue;\n  const r=await fetch('assets/default-garage/'+e.file);if(!r.ok)throw Error('Встроенная модель недоступна');\n  const file=await r.blob();if(file.size!==e.size)throw Error('Размер встроенной модели не совпадает');\n  await validateTransferGLB(file);records.push({slot:e.slot,name:e.name,credit:e.credit,file});\n }\n const db=await openGarage();\n await new Promise((resolve,reject)=>{\n  const tx=db.transaction('models','readwrite'),store=tx.objectStore('models');\n  const check=store.get(marker);\n  check.onsuccess=()=>{if(check.result)return;\n   for(const record of records){const exists=store.get(record.slot);exists.onsuccess=()=>{if(!exists.result)store.put({name:record.name,credit:record.credit,file:record.file},record.slot)}}\n   store.put({version:1},marker);\n  };\n  tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Перенос отменён'));\n });\n}\n";
+ replace("async function restoreGarage(){",seed+"async function restoreGarage(){\n try{await seedDesktopGarage()}catch(e){console.warn('Встроенный гараж:',e)}");
+  const hook='function paintScope(data){';
  if(s.split(hook).length!==2)throw new Error('Scope hook changed; audit actual runtime');
  const registration='Object.defineProperty(labRoot.host,"seyveoReadNativeSignature",{value:nativeSignatureSnapshot,configurable:true});';
  if(s.split(registration).length!==2)throw new Error('Native snapshot hook missing');
@@ -97,7 +99,10 @@ export async function stageDesktop(){
  const three='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
  if(!orbHtml.includes(three))throw new Error('3D module source changed');
  await writeFile(orb,orbHtml.replaceAll(three,'./assets/vendor/three.module.js'));
- const runtime=resolve(dest,'assets/seyveo-soundlab-runtime.js');
+ const defaultGarage=resolve(dest,'assets/default-garage');await mkdir(defaultGarage,{recursive:true});
+ if(process.env.SEYVEO_PRIVATE_GARAGE_DIR)await cp(resolve(process.env.SEYVEO_PRIVATE_GARAGE_DIR),defaultGarage,{recursive:true});
+ else await writeFile(resolve(defaultGarage,'manifest.json'),JSON.stringify({version:1,entries:[]}));
+  const runtime=resolve(dest,'assets/seyveo-soundlab-runtime.js');
  await writeFile(runtime,stageDesktopRuntime(await readFile(runtime,'utf8')));
  const index=resolve(dest,'index.html');
  const html=await readFile(index,'utf8');
