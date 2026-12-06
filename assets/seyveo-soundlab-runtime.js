@@ -14962,6 +14962,16 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host(#svSoundLabFrame#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]) .sv-lab-responsive:is([data-environment=car],[data-environment=hifi],[data-environment=cinema],[data-environment=headphones])>.sv-lab-column-assistant>#svLabSettings-spatial.sv-desktop-spatial:not([hidden]) .sv-spatial-segments{margin-top:4px!important;margin-bottom:0!important;position:relative!important;inset:auto!important;translate:none!important;transform:none!important;flex-shrink:0!important;}
  }
  }
+
+ /* V431: restore the full-size environment capsule on phones only.
+    Keep the existing in-flow placement and adaptive screen width. */
+ @layer svApprovedGlass {
+ :host(#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout=phone][data-sv-lab-setting]) .sv-lab-responsive:is([data-environment=car],[data-environment=hifi],[data-environment=cinema],[data-environment=headphones])>.sv-lab-column-assistant>.sv-acoustic-environments{box-sizing:border-box!important;flex:0 0 52px!important;height:52px!important;min-height:52px!important;max-height:52px!important;width:100%!important;max-width:430px!important;padding:3px!important;gap:2px!important;}
+ :host(#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout=phone][data-sv-lab-setting]) .sv-lab-responsive:is([data-environment=car],[data-environment=hifi],[data-environment=cinema],[data-environment=headphones])>.sv-lab-column-assistant>.sv-acoustic-environments::before{inset:0 -1px!important;}
+ :host(#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout=phone][data-sv-lab-setting]) .sv-lab-responsive:is([data-environment=car],[data-environment=hifi],[data-environment=cinema],[data-environment=headphones])>.sv-lab-column-assistant>.sv-acoustic-environments>button{height:44px!important;min-height:44px!important;max-height:44px!important;gap:1px!important;font-size:10px!important;line-height:1.1!important;padding:0!important;}
+ :host(#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout=phone][data-sv-lab-setting]) .sv-lab-responsive:is([data-environment=car],[data-environment=hifi],[data-environment=cinema],[data-environment=headphones])>.sv-lab-column-assistant>.sv-acoustic-environments>button>svg{width:18px!important;height:18px!important;flex-basis:18px!important;}
+ :host(#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout=phone][data-sv-lab-setting]) .sv-lab-responsive:is([data-environment=car],[data-environment=hifi],[data-environment=cinema],[data-environment=headphones])>.sv-lab-column-assistant>.sv-acoustic-environments>button[aria-pressed=true]::before,:host(#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout=phone][data-sv-lab-setting]) .sv-lab-responsive:is([data-environment=car],[data-environment=hifi],[data-environment=cinema],[data-environment=headphones])>.sv-lab-column-assistant>.sv-acoustic-environments>button:active::before{inset:0!important;}
+ }
 `;labRoot.append(nativeViewportStyle);
 
 
