@@ -1,0 +1,22 @@
+name: Windows Audio Engine prototype
+on:
+  push:
+    paths:
+      - 'desktop/audio-engine/**'
+      - '.github/workflows/windows-audio-engine.yml'
+  pull_request:
+    paths:
+      - 'desktop/audio-engine/**'
+      - '.github/workflows/windows-audio-engine.yml'
+permissions:
+  contents: read
+jobs:
+  dsp:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: dotnet build desktop/audio-engine/SEYVEO.AudioEngine.csproj -c Release
+      - run: dotnet run --project desktop/audio-engine/SEYVEO.AudioEngine.csproj -c Release --no-build -- --self-test

@@ -1,0 +1,172 @@
+using System.Globalization;
+using NAudio.CoreAudioApi;
+using NAudio.Dsp;
+using NAudio.Wave;
+using NAudio.Wave.SampleProviders;
+
+internal static class Program
+{
+    internal static readonly int[] Bands = { 20,25,31,40,50,63,80,100,125,160,200,250,315,400,500,630,800,1000,1250,1600,2000,2500,3150,4000,5000,6300,8000,10000,12500,16000,20000 };
+
+    public static int Main(string[] args)
+    {
+        try
+        {
+            if (args.Length == 1 && args[0] == "--self-test") { SelfTest(); return 0; }
+            if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("Windows required.");
+            using var enumerator = new MMDeviceEnumerator();
+            var endpoints = enumerator.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active);
+            if (args.Length == 1 && args[0] == "--list")
+            {
+                foreach (var endpoint in endpoints) Console.WriteLine(endpoint.FriendlyName + "\n  " + endpoint.ID);
+                return 0;
+            }
+            if (args.Length < 4 || args[0] != "--route" || args[3] != "--confirm-virtual-source")
+            {
+                Console.WriteLine("SEYVEO Windows Audio Engine (experimental)");
+                Console.WriteLine("--list");
+                Console.WriteLine("--self-test");
+                Console.WriteLine("--route \"source endpoint ID\" \"output endpoint ID\" --confirm-virtual-source [frequency=gainDb ...]");
+                Console.WriteLine("Select a virtual playback source and a different physical stereo output. No automatic changes to Windows audio.");
+                return 0;
+            }
+            if (string.Equals(args[1], args[2], StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException("Source and destination must differ.");
+            using var source = enumerator.GetDevice(args[1]);
+            using var output = enumerator.GetDevice(args[2]);
+            if (source.DataFlow != DataFlow.Render || output.DataFlow != DataFlow.Render ||
+                source.State != DeviceState.Active || output.State != DeviceState.Active)
+                throw new ArgumentException("Both endpoints must be active playback endpoints.");
+            var gains = new Dictionary<int, float>();
+            foreach (var arg in args.Skip(4))
+            {
+                var parts = arg.Split('=');
+                if (parts.Length != 2 || !int.TryParse(parts[0], out int hz) || !Bands.Contains(hz) ||
+                    !float.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float db) ||
+                    !float.IsFinite(db) || db < -6 || db > 6 || !gains.TryAdd(hz, db))
+                    throw new ArgumentException("Use each supported band at most once: frequency=gainDb, gain -6..+6 dB.");
+            }
+            RunRoute(source, output, gains);
+            return 0;
+        }
+        catch (Exception ex) { Console.Error.WriteLine(ex.Message); return 1; }
+    }
+
+    private static void RunRoute(MMDevice source, MMDevice output, Dictionary<int, float> gains)
+    {
+        using var capture = new WasapiLoopbackCapture(source);
+        var original = capture.WaveFormat;
+        bool ieeeFloat = original.Encoding == WaveFormatEncoding.IeeeFloat ||
+            original is WaveFormatExtensible ext && ext.SubFormat == new Guid("00000003-0000-0010-8000-00aa00389b71");
+        if (!ieeeFloat || original.BitsPerSample != 32 || original.Channels != 2 ||
+            original.BlockAlign != 8 || original.SampleRate < 44100 || original.SampleRate > 96000)
+            throw new NotSupportedException("Prototype requires stereo 32-bit float WASAPI mix format, 44.1..96 kHz.");
+        var format = WaveFormat.CreateIeeeFloatWaveFormat(original.SampleRate, 2);
+        var buffer = new BufferedWaveProvider(format) { BufferDuration = TimeSpan.FromMilliseconds(250), ReadFully = true, DiscardOnBufferOverflow = false };
+        var eq = new SafeEq(buffer.ToSampleProvider(), gains);
+        using var player = new WasapiOut(output, AudioClientShareMode.Shared, true, 80);
+        using var stopped = new ManualResetEventSlim(false);
+        Exception? failure = null;
+        void Fail(Exception ex) { Interlocked.CompareExchange(ref failure, ex, null); stopped.Set(); }
+        capture.DataAvailable += (_, e) =>
+        {
+            try { buffer.AddSamples(e.Buffer, 0, e.BytesRecorded); }
+            catch (Exception ex) { Fail(ex); }
+        };
+        capture.RecordingStopped += (_, e) => { if (e.Exception != null) Fail(e.Exception); else stopped.Set(); };
+        player.PlaybackStopped += (_, e) => { if (e.Exception != null) Fail(e.Exception); else stopped.Set(); };
+        ConsoleCancelEventHandler cancel = (_, e) => { e.Cancel = true; stopped.Set(); };
+        Console.CancelKeyPress += cancel;
+        try
+        {
+            Console.WriteLine("Source: " + source.FriendlyName + "\nOutput: " + output.FriendlyName);
+            Console.WriteLine("Keep output volume low. B = EQ on/off; Q or Ctrl+C = stop.");
+            Console.WriteLine("Safety attenuation remains active in both modes. Not bit-perfect.");
+            player.Init(eq.ToWaveProvider());
+            capture.StartRecording();
+            player.Play();
+            while (!stopped.Wait(100))
+            {
+                if (Console.IsInputRedirected || !Console.KeyAvailable) continue;
+                switch (Console.ReadKey(true).Key)
+                {
+                    case ConsoleKey.B: eq.Enabled = !eq.Enabled; Console.WriteLine("EQ: " + (eq.Enabled ? "on" : "bypass")); break;
+                    case ConsoleKey.Q: stopped.Set(); break;
+                }
+            }
+        }
+        finally
+        {
+            Console.CancelKeyPress -= cancel;
+            try { capture.StopRecording(); }
+            finally { player.Stop(); }
+        }
+        if (failure != null) throw new InvalidOperationException("Audio route stopped: " + failure.Message, failure);
+    }
+
+    private static void SelfTest()
+    {
+        var dry = new SafeEq(new Tone(48000), new Dictionary<int,float> { [1000] = -6 }) { Enabled = false };
+        var wet = new SafeEq(new Tone(48000), new Dictionary<int,float> { [1000] = -6 });
+        var a = new float[96000]; var b = new float[96000];
+        dry.Read(a,0,a.Length); wet.Read(b,0,b.Length);
+        static double Rms(float[] x) => Math.Sqrt(x.Skip(x.Length/2).Average(v => (double)v*v));
+        double db = 20*Math.Log10(Rms(b)/Rms(a));
+        if (db < -6.5 || db > -5.5 || b.Any(v => !float.IsFinite(v) || Math.Abs(v) > .95f))
+            throw new Exception("EQ self-test failed: " + db.ToString("F2", CultureInfo.InvariantCulture));
+        Console.WriteLine("DSP self-test passed: 1 kHz cut = " + db.ToString("F2", CultureInfo.InvariantCulture) + " dB");
+        Console.WriteLine("This does not test Windows endpoints, latency or real audio routing.");
+    }
+}
+
+internal sealed class SafeEq : ISampleProvider
+{
+    private readonly ISampleProvider input;
+    private readonly BiQuadFilter[][] filters;
+    private readonly float rampStep;
+    private float mix = 1;
+    private int channel;
+    private volatile bool enabled = true;
+    public bool Enabled { get => enabled; set => enabled = value; }
+    public WaveFormat WaveFormat => input.WaveFormat;
+
+    public SafeEq(ISampleProvider input, IReadOnlyDictionary<int, float> gains)
+    {
+        this.input = input;
+        if (input.WaveFormat.Channels != 2) throw new ArgumentException("Stereo only.");
+        rampStep = 1f / (input.WaveFormat.SampleRate * 0.02f);
+        foreach (var band in gains.Keys)
+            if (band >= input.WaveFormat.SampleRate * .45)
+                throw new ArgumentException("Band too close to Nyquist: " + band);
+        filters = Enumerable.Range(0, 2).Select(_ => gains.OrderBy(x => x.Key)
+            .Where(x => x.Value != 0).Select(x => BiQuadFilter.PeakingEQ(input.WaveFormat.SampleRate, x.Key, 4.318f, x.Value)).ToArray()).ToArray();
+    }
+    public int Read(float[] buffer, int offset, int count)
+    {
+        int n = input.Read(buffer, offset, count);
+        for (int i = offset; i < offset + n; i++)
+        {
+            if (channel == 0) mix = Math.Clamp(mix + (enabled ? rampStep : -rampStep), 0, 1);
+            float dry = float.IsFinite(buffer[i]) ? buffer[i] * .25118864f : 0; // -12 dB headroom
+            float wet = dry;
+            foreach (var filter in filters[channel]) wet = filter.Transform(wet);
+            float sample = dry + (wet - dry) * mix;
+            buffer[i] = float.IsFinite(sample) ? Math.Clamp(sample, -.95f, .95f) : 0;
+            channel = (channel + 1) % 2;
+        }
+        return n;
+    }
+}
+
+internal sealed class Tone : ISampleProvider
+{
+    private long position;
+    public WaveFormat WaveFormat { get; }
+    public Tone(int sampleRate) => WaveFormat = WaveFormat.CreateIeeeFloatWaveFormat(sampleRate, 2);
+    public int Read(float[] buffer, int offset, int count)
+    {
+        for (int i = offset; i < offset + count; i++, position++)
+            buffer[i] = (float)(.5 * Math.Sin(2 * Math.PI * 1000 * (position / 2) / WaveFormat.SampleRate));
+        return count;
+    }
+}
