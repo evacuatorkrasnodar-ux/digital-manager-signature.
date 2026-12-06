@@ -15004,6 +15004,13 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  }
  }
 
+ /* V438: reserve stable status rows on desktop; text updates must not move the mode capsule. */
+ @media (hover:hover) and (pointer:fine) {
+ @layer svApprovedGlass {
+ :host(#svSoundLabFrame#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]:not([data-sv-portrait-console])) .sv-lab-responsive:is([data-environment=car],[data-environment=hifi],[data-environment=cinema],[data-environment=headphones])>.sv-lab-column-assistant>#svLabSettings-spatial.sv-desktop-spatial:not([hidden]) :is(#spatialState,#spatialCompat){display:block!important;box-sizing:content-box!important;flex:0 0 2.5em!important;height:2.5em!important;min-height:2.5em!important;max-height:2.5em!important;line-height:1.2!important;overflow-wrap:anywhere!important;margin:2px 0!important;}
+ }
+ }
+
  /* V436: enlarge the four stand-mounted cinema speakers on desktop only.
     Keep their lower edges and the fixed showroom floor at the approved positions. */
  @media (hover:hover) and (pointer:fine) {
@@ -15075,7 +15082,10 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
     if(assistantColumn.style.getPropertyValue('--sv-desktop-shared-equipment-height')!==value)assistantColumn.style.setProperty('--sv-desktop-shared-equipment-height',value);
    }
    const actual=modes.getBoundingClientRect();
-   host.dataset.svCinemaAlignmentError=String(Math.round((r.top+r.height/2-actual.top-actual.height/2)*10)/10);
+   // V438: anchor the whole panel to the right-hand capsule without another layout reflow.
+   const delta=(r.top+r.height/2-actual.top-actual.height/2)/scale;
+   if(Number.isFinite(delta))set('translate','0px '+(Math.round(delta*100)/100)+'px');
+   host.dataset.svCinemaAlignmentError=String(Math.round((r.top+r.height/2-modes.getBoundingClientRect().top-modes.getBoundingClientRect().height/2)*10)/10);
    return;
   }
   // Existing behavior for other pointer/viewport layouts.
