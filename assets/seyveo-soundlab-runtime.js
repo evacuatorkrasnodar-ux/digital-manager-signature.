@@ -14387,6 +14387,9 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment]>.sv-lab-column-control .sv-pro-comp-fields{margin-block:0!important;gap:3px 12px!important;}
   :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment] .sv-lab-column :is(#svLabSettings-spatial,#svLabSettings-profiles):not([hidden]){box-sizing:border-box!important;padding-inline:8px!important;}
   :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone][data-sv-lab-setting=eq]) .sv-lab-responsive[data-environment] .sv-lab-column :is(.sv-lab-master-heading,.sv-profile-header,.sv-pro-comp-header,.sv-source-passport-head) > .sv-lab-help-trigger{margin:0 0 0 auto!important;flex:0 0 44px!important;}
+  /* V375: one frosted phone header, no new overlay or geometry. White Pearl blur standard. */
+  :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-dock-slot.sv-lab-top-environment:has(>.sv-phone-top-brand){background:rgba(255,255,255,.84)!important;background-image:none!important;-webkit-backdrop-filter:blur(10px) saturate(108%)!important;backdrop-filter:blur(10px) saturate(108%)!important;border:0!important;box-shadow:none!important;}
+  @media(prefers-reduced-transparency:reduce){:host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-dock-slot.sv-lab-top-environment:has(>.sv-phone-top-brand){background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;}}
  }
  `;labRoot.append(nativeViewportStyle);
 
