@@ -12,7 +12,9 @@ permissions:
   contents: read
 jobs:
   dsp:
-    runs-on: windows-latest
+    # Windows checkout fails on the repository name's trailing dot.
+    # This job compiles the code and tests only the platform-independent DSP.
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
