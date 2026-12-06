@@ -14975,6 +14975,17 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  }
  }
 
+ /* V435: fill the existing Hi-Fi desktop picture without changing its height
+    or moving the format capsule and spatial controls. Both stereo formats. */
+ @media (hover:hover) and (pointer:fine) {
+ @layer svApprovedGlass {
+ :host(#svSoundLabFrame#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]:not([data-sv-portrait-console])) .sv-lab-responsive[data-environment=hifi]>.sv-lab-column-assistant>.sv-lab-scene:not([hidden])>.sv-lab-scene-picture{width:94%!important;max-width:620px!important;}
+ :host(#svSoundLabFrame#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]:not([data-sv-portrait-console])) .sv-lab-responsive[data-environment=hifi]>.sv-lab-column-assistant>.sv-lab-scene:not([hidden])>.sv-lab-scene-picture>.sv-acoustic-device:is([data-channel=FL],[data-channel=FR]){width:24%!important;height:80%!important;top:41%!important;}
+ :host(#svSoundLabFrame#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]:not([data-sv-portrait-console])) .sv-lab-responsive[data-environment=hifi]>.sv-lab-column-assistant>.sv-lab-scene:not([hidden])>.sv-lab-scene-picture>.sv-hifi-stack{width:36%!important;height:40%!important;top:51%!important;}
+ :host(#svSoundLabFrame#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]:not([data-sv-portrait-console])) .sv-lab-responsive[data-environment=hifi]>.sv-lab-column-assistant>.sv-lab-scene:not([hidden])>.sv-lab-scene-picture>.sv-acoustic-showroom{transform:scaleY(1.08)!important;transform-origin:50% 64%!important;}
+ }
+ }
+
  /* V431: restore the full-size environment capsule on phones only.
     Keep the existing in-flow placement and adaptive screen width. */
  @layer svApprovedGlass {
