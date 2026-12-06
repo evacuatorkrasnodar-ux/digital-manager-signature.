@@ -12689,7 +12689,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host([data-sv-lab-layout]) :is(input#svLabPlayerVolumeRange,#svGarageAcousticHost .sv-acoustic-field>input,#carLab .sv-acoustic-field>input,.sv-acoustic-quick-range input)[type=range]::-moz-range-thumb{width:18px!important;height:18px!important;border:1px solid #969da5!important;border-radius:50%!important;background:var(--sv-metal-runner-face)!important;box-shadow:inset 0 0 0 .7px rgba(255,255,255,.9),0 2px 3px rgba(20,37,49,.46),0 3px 5px rgba(32,43,53,.20)!important;box-sizing:border-box!important}
  }
  /* V157: same V153/V156 machined slider material on all four switch families.
-    Preserve track/thumb sizes, checked translations, focus and disabled semantics. */
+    V373: pearl-mint perimeter only on active green tracks; preserve existing geometry and states. */
  @layer svFlatSurfaces {
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-lab-acoustic-auto-switch>span,
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column section.eq .sv-lab-acoustic-auto-switch>span,
@@ -12702,7 +12702,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-lab-acoustic-auto-switch[aria-checked=true]:not([data-suspended=true])>span,
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-pro-comp-header>.sv-pro-comp-switch[aria-checked=true],
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-peq-ai>.sv-director-switch[data-active=true],
- :host([data-sv-lab-layout]) .sv-sayvi-memory-personal #intelligencePersonal:checked+.sv-memory-switch-track{background:linear-gradient(180deg,rgba(231,239,237,.32) 0%,rgba(137,174,169,.18) 16%,transparent 40%,transparent 66%,rgba(8,28,26,.24) 100%),linear-gradient(90deg,#103a37 0%,#195a56 20%,#216d68 52%,#387e77 77%,#195a56 100%)!important;border-color:rgba(33,109,104,.45)!important;box-shadow:inset 0 1px 2px rgba(19,71,67,.35),inset 0 -1px 1px rgba(33,109,104,.20),0 1px 1px rgba(40,52,62,.10)!important;}
+ :host([data-sv-lab-layout]) .sv-sayvi-memory-personal #intelligencePersonal:checked+.sv-memory-switch-track{background:linear-gradient(180deg,rgba(231,239,237,.32) 0%,rgba(137,174,169,.18) 16%,transparent 40%,transparent 66%,rgba(8,28,26,.24) 100%),linear-gradient(90deg,#103a37 0%,#195a56 20%,#216d68 52%,#387e77 77%,#195a56 100%)!important;border-color:#a0bbb6!important;box-shadow:inset 0 1px 2px rgba(19,71,67,.35),inset 0 -1px 1px rgba(33,109,104,.20),0 1px 1px rgba(40,52,62,.10)!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-lab-acoustic-auto-switch[data-suspended=true]>span,
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column section.eq .sv-lab-acoustic-auto-switch[data-suspended=true]>span,
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-lab-acoustic-auto-switch[data-suspended=true]>span{background:linear-gradient(180deg,#979ca3 0%,#aeb4bb 20%,#c0c5cc 50%,#d2d7dd 78%,#f1f3f5 100%)!important;border-color:rgba(119,130,140,.38)!important;box-shadow:inset 0 1px 2px rgba(19,71,67,.29),inset 0 -1px 1px rgba(255,255,255,.76),0 1px 1px rgba(40,52,62,.09)!important;}
