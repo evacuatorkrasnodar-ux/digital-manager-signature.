@@ -3691,7 +3691,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  environmentStage.append(sceneHeading,scenePicture,sceneCaption);monitorColumn.prepend(environmentStage,labCar);
  roomPanel.classList.add('sv-lab-car-room-only');
  // V382: lightweight modular acoustic equipment, using the approved raster assets.
- const sceneMeta={hifi:['Hi-Fi · Стереосистема','Музыкальная система 2.0 / 2.1. ЦАП и стереоусилитель показаны в проекте; индикаторы L/R отражают цифровой сигнал приложения, а не измерения внешней аппаратуры.'],cinema:['Домашний кинотеатр','Проект домашнего кинотеатра. 5.1/7.1/Atmos — схемы оборудования, независимое декодирование не подключено. Спектры ресивера показывают реальные частоты цифрового стереосигнала L/R до контроля прослушивания; подсветка колонок — визуальная оценка этого сигнала, не замер каждого канала.'],headphones:['Наушники','Стерео и отдельный демонстрационный HRTF-тест. Не персональная калибровка слуха.']};
+ const sceneMeta={hifi:['Hi-Fi · Стереосистема','Музыкальная система 2.0 / 2.1. ЦАП и стереоусилитель показаны в проекте; подсветка ЦАП и индикаторы L/R отражают цифровой сигнал приложения, а не измерения внешней аппаратуры. При системном выходе без DSP индикация не имитирует сигнал.'],cinema:['Домашний кинотеатр','Проект домашнего кинотеатра. 5.1/7.1/Atmos — схемы оборудования, независимое декодирование не подключено. Спектры ресивера показывают реальные частоты цифрового стереосигнала L/R до контроля прослушивания; подсветка колонок — визуальная оценка этого сигнала, не замер каждого канала.'],headphones:['Наушники','Стерео и отдельный демонстрационный HRTF-тест. Не персональная калибровка слуха.']};
  const scenePresets={'2.0':['FL','FR'],'2.1':['FL','FR','SUB'],'3.1':['FL','FR','C','SUB'],'5.1':['FL','FR','C','SUB','SL','SR'],'7.1':['FL','FR','C','SUB','SL','SR','RL','RR'],'7.1.4':['FL','FR','C','SUB','SL','SR','RL','RR','TFL','TFR','TRL','TRR']};
  const sceneSpecs={FL:['Передний левый','tower',19,35,16,48],FR:['Передний правый','tower',81,35,16,48],C:['Центральный','center',50,42,27,15],SUB:['Сабвуфер','subwoofer',50,82,20,28],SL:['Боковой левый','satellite',8,65,13,31],SR:['Боковой правый','satellite',92,65,13,31],RL:['Тыловой левый','satellite',27,84,12,30],RR:['Тыловой правый','satellite',73,84,12,30],TFL:['Верхний передний левый','ceiling',33,8,12,12],TFR:['Верхний передний правый','ceiling',67,8,12,12],TRL:['Верхний тыловой левый','ceiling',34,60,12,12],TRR:['Верхний тыловой правый','ceiling',66,60,12,12]};
  const hifiChannels=['FL','FR','SUB'];
@@ -3882,7 +3882,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   }
   const l=active?sceneBinsL:null,r=active?sceneBinsR:null,stepL=active?ac.sampleRate/left.fftSize:0,stepR=active?ac.sampleRate/right.fftSize:0;
   const approach=(old,target)=>{const v=old+(target-old)*(1-Math.exp(-dt/(target>old?55:175)));return v<.008?0:v};
-  for(let i=0;i<sceneHifiMeters.length;i++){const m=sceneHifiMeters[i],peak=Math.max(1e-6,Number(i?data?.rp:data?.lp)||0),target=data?clamp((20*Math.log10(peak)+60)/60,0,1):0;m.level=approach(m.level,target);studioSetAttr(m.bar,'width',((m.maxWidth||103)*m.level).toFixed(1));}
+  for(let i=0;i<sceneHifiMeters.length;i++){const m=sceneHifiMeters[i],peak=Math.max(1e-6,Number(i?data?.rp:data?.lp)||0),target=active?clamp((20*Math.log10(peak)+60)/60,0,1):0;m.level=approach(m.level,target);studioSetAttr(m.bar,'width',((m.maxWidth||103)*m.level).toFixed(1));if(m.dac)studioSetAttr(m.dac,'opacity',(active&&m.level>0?Math.min(1,m.level*1.35):0).toFixed(2));}
   if(sceneReceiverDisplay){
    const {ctx,levels}=sceneReceiverDisplay;let dirty=sceneReceiverDisplay.dirty;
    for(let c=0;c<2;c++)for(let i=0;i<13;i++){const old=levels[c][i],target=sceneBandLevel(c?r:l,c?stepR:stepL,sceneSpectrumEdges[i],sceneSpectrumEdges[i+1]);levels[c][i]=approach(old,target);dirty=dirty||Math.abs(old-levels[c][i])>.002||(old!==0&&levels[c][i]===0)}
@@ -3926,9 +3926,9 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
    <defs><linearGradient id="svHifiPhotoMeter" x1="0%" y1="0%" x2="100%" y2="0%"><stop stop-color="#237d61"/><stop offset=".76" stop-color="#60d9a7"/><stop offset="1" stop-color="#b9f4d8"/></linearGradient><radialGradient id="svHifiContact"><stop stop-color="#354943" stop-opacity=".22"/><stop offset=".55" stop-color="#354943" stop-opacity=".12"/><stop offset="1" stop-color="#354943" stop-opacity="0"/></radialGradient></defs>
    <ellipse cx="200" cy="183" rx="188" ry="9" fill="url(#svHifiContact)"/>
    <image href="assets/seyveo-acoustic-v382/hifi-stack.webp" x="0" y="0" width="400" height="184" style="mix-blend-mode:multiply"/>
-   <g fill="url(#svHifiPhotoMeter)"><rect data-hifi-meter="L" x="74" y="117" width="0" height="8" rx="1.5"/><rect data-hifi-meter="R" x="74" y="136" width="0" height="8" rx="1.5"/></g>
+   <g fill="url(#svHifiPhotoMeter)"><rect data-hifi-meter="L" x="74" y="117" width="0" height="8" rx="1.5"/><rect data-hifi-meter="R" x="74" y="136" width="0" height="8" rx="1.5"/><rect data-hifi-dac="L" x="133" y="48" width="25" height="2" rx="1" opacity="0"/><rect data-hifi-dac="R" x="242" y="48" width="25" height="2" rx="1" opacity="0"/></g>
   </svg>`;
-  scenePicture.append(el);sceneHifiMeters=[...el.querySelectorAll('[data-hifi-meter]')].map(bar=>({bar,level:0,maxWidth:181}));
+  scenePicture.append(el);sceneHifiMeters=[...el.querySelectorAll('[data-hifi-meter]')].map(bar=>({bar,dac:el.querySelector('[data-hifi-dac="'+bar.dataset.hifiMeter+'"]'),level:0,maxWidth:181}));
  }
  // V391: one permanent 7.1.4 showroom for every non-gaming Cinema configuration.
  const atmosPositions={FL:[17,36,18,48],FR:[83,36,18,48],C:[50,42.4,28,13.6],SUB:[50,83,20,25],SL:[8,64,13,28],SR:[92,64,13,28],RL:[25,85,13,27],RR:[75,85,13,27],TFL:[25,10,12,12],TFR:[75,10,12,12],TRL:[31,65,12,12],TRR:[69,65,12,12]};
