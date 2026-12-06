@@ -14926,7 +14926,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  @media (hover:hover) and (pointer:fine) {
  @layer svApprovedGlass {
  :host(#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout][data-sv-lab-setting=eq]) .sv-lab-responsive:is([data-environment=hifi],[data-environment=cinema],[data-environment=headphones])>.sv-lab-column-assistant>.sv-lab-scene:not([hidden]){
-   --sv-pc-equipment-height:var(--sv-cinema-aligned-height,clamp(150px,calc(var(--sv-lab-work-height,680px)*.25),240px));
+   --sv-pc-equipment-height:var(--sv-desktop-shared-equipment-height,clamp(150px,calc(var(--sv-lab-work-height,680px)*.25),240px));
    box-sizing:border-box!important;flex:0 0 auto!important;
    height:auto!important;min-height:0!important;max-height:none!important;
    grid-template-rows:36px var(--sv-pc-equipment-height) 36px!important;
@@ -14963,6 +14963,18 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  }
  }
 
+ /* V433: the approved cinema slot is the common desktop showroom geometry.
+    Auto's nested stage inherits the same height; no change to mobile. */
+ @media (hover:hover) and (pointer:fine) {
+ @layer svApprovedGlass {
+ :host(#svSoundLabFrame#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide][data-sv-lab-setting=eq]:not([data-sv-portrait-console])) .sv-lab-responsive[data-environment=car]>.sv-lab-column-assistant.sv-unified-showroom>#svGarageRebuild:not([hidden]){
+  --sv-fluid-car:var(--sv-desktop-shared-equipment-height,clamp(150px,calc(var(--sv-lab-work-height,680px)*.25),240px));
+  --sv-pc-equipment-slot:calc(var(--sv-fluid-car) + 80px);
+  box-sizing:border-box!important;height:var(--sv-pc-equipment-slot)!important;min-height:var(--sv-pc-equipment-slot)!important;max-height:var(--sv-pc-equipment-slot)!important;flex:0 0 var(--sv-pc-equipment-slot)!important;margin:0!important;
+ }
+ }
+ }
+
  /* V431: restore the full-size environment capsule on phones only.
     Keep the existing in-flow placement and adaptive screen width. */
  @layer svApprovedGlass {
@@ -14990,12 +15002,12 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  function alignSpatialDockV430(){
   spatialDockFrameV430=0;
   const host=labRoot.host,active=host.hasAttribute('data-sv-full-console')&&host.dataset.svLabLayout==='wide'&&host.dataset.svLabSetting==='eq'&&window.matchMedia('(any-pointer:fine)').matches&&['car','hifi','cinema','headphones'].includes(workspaceEnvironment);
-  const cinema=active&&workspaceEnvironment==='cinema'&&window.matchMedia('(hover:hover) and (pointer:fine)').matches&&!host.hasAttribute('data-sv-portrait-console');
-  if(!cinema){environmentStage.style.removeProperty('--sv-cinema-aligned-height');delete host.dataset.svCinemaAlignmentError;}
+  const shared=active&&window.matchMedia('(hover:hover) and (pointer:fine)').matches&&!host.hasAttribute('data-sv-portrait-console');
+  if(!shared){assistantColumn.style.removeProperty('--sv-desktop-shared-equipment-height');delete host.dataset.svCinemaAlignmentError;}
   if(!active){restoreSpatialDockV430();return;}
   if(!isOpen()||spatialPanel.hidden||spatialPanel.parentNode!==assistantColumn)return;
   const scene=workspaceEnvironment==='car'?newGarage:environmentStage;
-  const target=workspaceEnvironment==='car'?newGarage:sceneFormats;
+  const target=shared?scene:(workspaceEnvironment==='car'?newGarage:sceneFormats);
   if(scene.hidden||target.hidden||!target.getClientRects().length)return;
   if(!spatialDockSavedV430)spatialDockSavedV430=spatialDockPropsV430.map(prop=>[prop,spatialPanel.style.getPropertyValue(prop),spatialPanel.style.getPropertyPriority(prop)]);
   if(scene.nextElementSibling!==spatialPanel){scene.after(spatialPanel);spatialDockMovedV430=true;}
@@ -15004,24 +15016,23 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   if(!spatialPanel.getClientRects().length)return;
   const prior=parseFloat(getComputedStyle(spatialPanel).marginTop)||0;
   const gap=spatialPanel.getBoundingClientRect().top-target.getBoundingClientRect().bottom;
-  const next=Math.round((prior+(12-gap)/(cinema?labAlignmentScale():1))*10)/10;
+  const next=Math.round((prior+(12-gap)/(shared?labAlignmentScale():1))*10)/10;
   if(Number.isFinite(next)&&Math.abs(gap-12)>.5)set('margin-top',next+'px');
   host.dataset.svSpatialGap=String(Math.round((spatialPanel.getBoundingClientRect().top-target.getBoundingClientRect().bottom)*10)/10);
-  // V432: grow only the cinema equipment slot to meet the right-hand monitor
-  // capsule. All equipment stays in the same scene; spatial controls follow in flow.
-  if(cinema){
-   const picture=environmentStage.querySelector('.sv-lab-scene-picture');
+  // V433: measure the shared showroom slot, not the current hardware type.
+  // The value remains on the common column during environment changes.
+  if(shared){
    const modes=spatialPanel.querySelector('.sv-spatial-segments');
    const ref=desktopMaster.querySelector('.sv-studio-monitor-strip');
-   if(picture?.offsetHeight&&modes?.getClientRects().length&&ref?.getClientRects().length){
+   if(scene.offsetHeight&&modes?.getClientRects().length&&ref?.getClientRects().length){
     const scale=labAlignmentScale(),m=modes.getBoundingClientRect(),r=ref.getBoundingClientRect();
     const delta=(r.top+r.height/2-m.top-m.height/2)/scale;
-    const current=picture.offsetHeight;
+    const current=scene.offsetHeight-80;
     const available=(assistantColumn.getBoundingClientRect().bottom-m.bottom)/scale;
     const nextHeight=Math.max(150,Math.round(current+Math.min(delta,available-4)));
     host.dataset.svCinemaAlignmentError=String(Math.round(delta*scale*10)/10);
     if(Number.isFinite(nextHeight)&&Math.abs(nextHeight-current)>1){
-     environmentStage.style.setProperty('--sv-cinema-aligned-height',nextHeight+'px');
+     assistantColumn.style.setProperty('--sv-desktop-shared-equipment-height',nextHeight+'px');
      queueSpatialDockV430();
     }
    }
