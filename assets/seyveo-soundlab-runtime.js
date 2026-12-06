@@ -10770,6 +10770,8 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  // V115 · restore the glass back control and fill the two remaining help entry points.
  const ngHelp=makeLabHelpButton('Sound Lab Signature','SEYVEO SOUND LAB · v1.0 / Web Audio Edition.\n\n3D — просмотр выбранного автомобиля; LIVE — схема размещения динамиков и визуализация стереосигнала. Авто открывает коллекцию, 360° включает вращение. Настройки и Studio открывают обработку звука, Слушать — тест акустики. Схема не является измеренной АЧХ салона. Настраивайте звук только на стоянке.');
  ngHelp.classList.add('ng-header-info');ngHelp.removeAttribute('aria-controls');newGarageRoot.querySelector('.heading').append(ngHelp);
+ // The showroom has its own help; do not put a duplicate on the Sayvi sphere.
+ matterPanel.querySelector('.sv-lab-help-heading>.sv-lab-help-trigger')?.remove();
  const ngHeaderStyle=document.createElement('style');ngHeaderStyle.textContent=`
  .heading>.name{min-width:0;padding-left:4px;font-family:inherit;font-size:clamp(15px,2.8cqi,21px);font-weight:500;letter-spacing:-.025em;line-height:1.3;color:#c1d1d8;opacity:0;visibility:hidden;transform:translateY(3px);transition:opacity .65s ease,transform .65s ease,visibility 0s linear .65s}
  .heading>.name.ng-name-visible{opacity:1;visibility:visible;transform:translateY(0);transition:opacity .5s ease,transform .5s ease,visibility 0s}
@@ -10777,10 +10779,10 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  .heading>.ng-header-info{pointer-events:auto;display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;margin:0 0 0 auto;background:transparent;border:0;border-radius:50%;box-shadow:none;color:#89aea9;cursor:pointer;touch-action:manipulation}
  .heading>.ng-header-info svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
  .heading>.ng-header-info:active{transform:scale(.94);opacity:.85}
- :host(.sv-showroom-single-help) .heading>.ng-header-info{display:none!important}
+ :host(.sv-showroom-single-help) .heading>.ng-header-info{display:grid!important;flex:0 0 44px!important;margin-left:auto!important;color:#216d68!important;pointer-events:auto!important;}
  /* Keep the transient model title inside the car area, clear of the Sayvi waveform. */
  :host(.sv-showroom-single-help) .heading{top:var(--ng-name-top,98px);justify-content:flex-start;left:8px;right:8px;overflow:hidden}
- :host(.sv-showroom-single-help) .heading>.name{flex:0 1 auto;margin:0 auto 0 0;padding:0 8px;text-align:left;max-width:100%;font-size:clamp(12px,2.1cqi,16px);font-weight:500;letter-spacing:0;color:#34434d;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;transform:translateX(-22px);transition:opacity .55s ease,transform .55s cubic-bezier(.2,.8,.2,1),visibility 0s linear .55s}
+ :host(.sv-showroom-single-help) .heading>.name{flex:0 1 auto;margin:0 auto 0 0;padding:0 8px;text-align:left;max-width:calc(100% - 50px);font-size:clamp(12px,2.1cqi,16px);font-weight:500;letter-spacing:0;color:#34434d;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;transform:translateX(-22px);transition:opacity .55s ease,transform .55s cubic-bezier(.2,.8,.2,1),visibility 0s linear .55s}
  :host(.sv-showroom-single-help) .heading>.name.ng-name-visible{transform:translateX(0);transition:opacity .5s ease,transform .5s cubic-bezier(.2,.8,.2,1),visibility 0s}
  @media(prefers-reduced-motion:reduce){:host(.sv-showroom-single-help) .heading>.name,:host(.sv-showroom-single-help) .heading>.name.ng-name-visible{transform:none;transition:none}}
 
@@ -14158,10 +14160,8 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  function alignSayviTopInformer(){
   const host=labRoot.host;
   if(host.dataset.svLabSetting!=='eq')return;
-  const candidates=[matterPanel.querySelector('.sv-lab-help-heading>.sv-lab-help-trigger'),labCar.querySelector('.sv-lab-garage-top-help>.sv-lab-help-trigger')];
   const visible=b=>b?.getClientRects().length&&getComputedStyle(b).visibility==='visible'&&(b.querySelector('svg')||b).getBoundingClientRect().height>0;
   const ref=[eqHelpButton,analyserPanel.querySelector('.sv-peq-console-head>.sv-lab-help-trigger')].find(visible);
-  const button=candidates.find(visible);
   if(!ref)return;
   const glyph=b=>b.querySelector('.sv-lab-return-glyph,svg')||b;
   const midpoint=b=>alignmentLayoutMidpoint(glyph(b));
@@ -14171,15 +14171,8 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
    if(Number.isFinite(delta)&&Math.abs(delta-prior)>.1){headerBack.style.setProperty('translate','0px '+delta+'px','important');headerBack.dataset.svBackOffset=String(delta);}
    host.dataset.svBackAlignmentError=String(Math.round((midpoint(headerBack)-midpoint(ref))*10)/10);
   }
-  if(!button)return;
-  // Use the actually visible SVG centers, not the differently sized header rows.
-  const current=getComputedStyle(button).translate.split(/\s+/);
-  const x=current[0]==='none'?'0px':current[0];
-  button.style.setProperty('translate',x+' 0px','important');
-  const shift=Math.round((midpoint(ref)-midpoint(button))*10)/10;
-  if(Number.isFinite(shift))button.style.setProperty('translate',x+' '+shift+'px','important');
-  button.dataset.svInfoAxis='1';
-  host.dataset.svSayviInfoAlignmentError=String(Math.round((midpoint(button)-midpoint(ref))*10)/10);
+  // Car help stays in its own header, not on the top workspace axis.
+  delete host.dataset.svSayviInfoAlignmentError;
  }
  function alignAnalysisHeader(){
   analysisHeaderFrame=0;
