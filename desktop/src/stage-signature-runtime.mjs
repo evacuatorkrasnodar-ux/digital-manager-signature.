@@ -15,7 +15,7 @@ const code=`function nativeSignatureSnapshot(){
  ...values.map((gain,i)=>({...effectiveParamBand(i),gain})),
  ...(studio31Enabled?studio31Effective().map(b=>({...b,type:'peaking'})):[])
  ],compressor:{...dynamics,enabled:protect&&!bypass&&dynamics.ratio>1},
- width:spatialEffective*100,balance:settings.balance,unsupported,
+ width:spatialEffective*100,balance:settings.balance,volume:settings.volume,unsupported,
  browserPaused:audio.paused};
 }
 function apply(){syncLabSharedVolume(true);`;

@@ -42,10 +42,26 @@ jobs:
         with:
           name: SEYVEO-AudioStudio-V5-win-x64-experimental
           path: /tmp/seyveo-audio-studio
+      - name: Package pinned offline 3D dependencies
+        run: |
+          set -eu
+          mkdir -p /tmp/seyveo-vendor /tmp/seyveo-three /tmp/seyveo-model
+          cd /tmp/seyveo-three
+          npm pack three@0.160.0 --ignore-scripts --silent
+          tar -xzf three-0.160.0.tgz
+          cp package/build/three.module.js /tmp/seyveo-vendor/
+          cp package/LICENSE /tmp/seyveo-vendor/three-LICENSE
+          cd /tmp/seyveo-model
+          npm pack @google/model-viewer@3.5.0 --ignore-scripts --silent
+          tar -xzf google-model-viewer-3.5.0.tgz
+          cp package/dist/model-viewer.min.js /tmp/seyveo-vendor/
+          cp package/LICENSE /tmp/seyveo-vendor/model-viewer-LICENSE
       - run: node desktop/src/stage-desktop-shell.mjs
+        env:
+          SEYVEO_VENDOR_DIR: /tmp/seyveo-vendor
       - run: dotnet publish desktop/signature-shell/SEYVEO.SignatureDesktop.csproj -c Release -r win-x64 --self-contained false -o /tmp/seyveo-signature-desktop
       - run: cp -a desktop/staging/web /tmp/seyveo-signature-desktop/web
       - uses: actions/upload-artifact@v4
         with:
-          name: SEYVEO-SignatureDesktop-win-x64-preview2
+          name: SEYVEO-SignatureDesktop-win-x64-preview3
           path: /tmp/seyveo-signature-desktop

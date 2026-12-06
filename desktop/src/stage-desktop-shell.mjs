@@ -5,18 +5,58 @@ import {stageRuntime} from './stage-signature-runtime.mjs';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'../..');
 export function stageDesktopRuntime(source){
  let s=stageRuntime(source);
+ const replace=(from,to)=>{if(!s.includes(from))throw new Error('Desktop hook missing: '+from.slice(0,80));s=s.replace(from,to);};
+ replace("https://cdnjs.cloudflare.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js","assets/vendor/model-viewer.min.js");
+ replace("f+' Hz',-12,12,1,()=>values[i]","f+' Hz',-6,6,1,()=>values[i]");
+ replace("['gain','Усиление',-12,12,.1]","['gain','Усиление',-6,6,.1]");
+ replace("['−12 dB','+12 dB']","['−6 dB','+6 dB']");
+ replace("['+12','+6','0','−6','−12']","['+6','+3','0','−3','−6']");
+ replace("input.min='-12';input.max='12';input.step='.1'","input.min='-6';input.max='6';input.step='.1'");
+ replace("(12-24*clamp((e.clientY-r.top)/r.height,0,1))*10)/10,-12,12","(6-12*clamp((e.clientY-r.top)/r.height,0,1))*10)/10,-6,6");
+ replace("v=clamp(Number(input.value),-12,12)","v=clamp(Number(input.value),-6,6)");
+ replace("((gain+12)/24*100)","((gain+6)/12*100)");
+ replace("clamp(Math.round(value*10)/10,-12,12)","clamp(Math.round(value*10)/10,-6,6)");
+ replace("function apply(){syncLabSharedVolume(true);","function apply(){values=values.map(v=>clamp(v,-6,6));studio31Manual.forEach(b=>b.gain=clamp(b.gain,-6,6));syncLabSharedVolume(true);");
+ replace("function updateTime(){","function updateTime(){if(nativeDesktopSpectrum){syncNativeDesktopPlayer();return;}");
+ replace("function syncPlayerIcon(){const paused=audio.paused;","function syncPlayerIcon(){const paused=nativeDesktopSpectrum?nativeDesktopSpectrum.paused:audio.paused;");
+ replace("function syncLabTrackArtwork(){","function syncLabTrackArtwork(){if(nativeDesktopSpectrum){syncNativeDesktopPlayer();return;}");
+ replace("const factOrder=[$('rate'),meterOutputs[0],proFields[0],meterOutputs[1],proFields[1],$('peak'),$('clip'),$('headroom'),proFields[2],proFields[3]];","const factOrder=[$('rate'),meterOutputs[0],proFields[0],meterOutputs[1],proFields[1],$('peak'),$('clip'),$('headroom'),proFields[2],proFields[3]];nativeFactOutputs=factOrder;");
  const hook='function paintScope(data){';
  if(s.split(hook).length!==2)throw new Error('Scope hook changed; audit actual runtime');
  const registration='Object.defineProperty(labRoot.host,"seyveoReadNativeSignature",{value:nativeSignatureSnapshot,configurable:true});';
  if(s.split(registration).length!==2)throw new Error('Native snapshot hook missing');
  s=s.replace(registration,registration+`
- let nativeDesktopSpectrum=null;
+ let nativeDesktopSpectrum=null,nativeFactOutputs=null;
  Object.defineProperty(labRoot.host,"seyveoPresentNativeSpectrum",{configurable:true,value:value=>{
-   nativeDesktopSpectrum=value; if(isOpen()&&mode==='spectrum')paintScope(null);
+   nativeDesktopSpectrum=value;
+   syncNativeDesktopPlayer();syncNativeDesktopFacts();
+   if(isOpen()&&mode==='spectrum')paintScope(null);
    const target=$('modeNote');
    if(target&&value&&mode==='spectrum')target.textContent='Windows DSP · цифровой FFT · профиль '+value.applied+'/'+value.requested+(value.warnings?.length?' · '+value.warnings.join('; '):'');
    else if(target&&!value&&mode==='spectrum')target.textContent='Спектр · Web Audio';
  }});
+ function syncNativeDesktopPlayer(){
+   const p=nativeDesktopSpectrum;
+   if(!p){syncPlayerIcon();return;}
+   trackName.classList.remove('sv-lab-player-brand');
+   trackName.textContent=p.track||'Локальная музыка';headerSubtitle.textContent=p.paused?'Пауза · Windows DSP':'Windows DSP';
+   trackArtwork.style.setProperty('display','grid','important');
+   syncPlayerIcon();
+   seek.disabled=true;seek.value=p.duration>0?Math.round(p.position/p.duration*1000):0;
+   seek.style.setProperty('--lab-progress',(seek.value/10)+'%');time.textContent=fmt(p.position)+' / '+fmt(p.duration);
+   seek.title='Положение декодера; перемотка пока не подключена';
+ }
+ function syncNativeDesktopFacts(){
+   const p=nativeDesktopSpectrum,f=nativeFactOutputs;if(!p||!f)return;
+   const val=v=>Number.isFinite(v)?v.toFixed(1)+' dBFS':'—';
+   const peak=v=>Number.isFinite(v)&&v>0?20*Math.log10(v):null;
+   const l=p.paused?null:peak(p.peaks?.left),r=p.paused?null:peak(p.peaks?.right);
+   const max=l===null?r:r===null?l:Math.max(l,r);
+   const values=[(p.sampleRate/1000).toFixed(1)+' кГц','—',p.paused?'—':val(p.meter?.afterDb),'—',p.paused?'—':val(peak(p.peaks?.input)),val(max),p.paused?'—':'Нет пика 0 dBFS','−12 dB',p.paused?'—':Number.isFinite(p.reduction)?p.reduction.toFixed(1)+' dB':'—',p.paused?'—':Number.isFinite(p.peaks?.correlation)?p.peaks.correlation.toFixed(2):'—'];
+   f.forEach((node,i)=>{if(node&&node.textContent!==values[i])node.textContent=values[i]});
+   const rows=labRoot.querySelectorAll('.sv-peq-stereo-meter>div');
+   [l,r].forEach((v,i)=>{const row=rows[i];if(!row)return;row.querySelector('output').textContent=val(v);row.querySelector('i').style.width=(Number.isFinite(v)?clamp((v+60)/60,0,1)*100:0)+'%';});
+ }
  function paintNativeDesktopSpectrum(){
    const {x,w,h}=canvas('scope');x.clearRect(0,0,w,h);
    const left=35,right=w-12,top=13,bottom=h-23,span=right-left,height=bottom-top;
@@ -28,12 +68,13 @@ export function stageDesktopRuntime(source){
      x.fillStyle='#50635f';x.fillText(String(db),left-5,y+3);
    }
    const bands=nativeDesktopSpectrum.bands,bw=span/bands.length;
-   const bars=bands.map((b,i)=>[left+(i+.5)*bw,b.db===null?0:clamp((b.db+100)/100,0,1)*height]);
+   const bars=bands.map((b,i)=>[left+(i+.5)*bw,nativeDesktopSpectrum.paused||b.db===null?0:clamp((b.db+100)/100,0,1)*height]);
    svPaintLiquidSpectrum(x,bars,bottom,bw,height);
    x.fillStyle='#50635f';x.textAlign='center';
    bands.forEach((b,i)=>{if(i%5===0||i===30)x.fillText(b.hz>=1000?b.hz/1000+'k':String(b.hz),left+(i+.5)*bw,bottom+15);});
  }
  `);
+ replace(" studioPerfCost=studioPerfCost*.85+(performance.now()-tickStart)*.15;"," if(nativeDesktopSpectrum){syncNativeDesktopFacts();syncNativeDesktopPlayer();}studioPerfCost=studioPerfCost*.85+(performance.now()-tickStart)*.15;");
  return s.replace(hook,hook+"if(nativeDesktopSpectrum&&mode==='spectrum'){paintNativeDesktopSpectrum();return;}");
 }
 // The page contains literal </body></html> inside a note-printing JS string.
@@ -47,12 +88,20 @@ export async function stageDesktop(){
  const dest=resolve(root,'desktop/staging/web');
  await rm(dest,{recursive:true,force:true});await mkdir(dest,{recursive:true});
  for(const folder of ['assets','knowledge','lab'])await cp(resolve(root,folder),resolve(dest,folder),{recursive:true});
- for(const file of ['index.html','sayvi-chat-new.html','seyveo-sound-lab.html','manifest.webmanifest'])await cp(resolve(root,file),resolve(dest,file));
+ for(const file of ['index.html','sayvi-chat-new.html','seyveo-sound-lab.html','seyveo-3d-test.html','manifest.webmanifest'])await cp(resolve(root,file),resolve(dest,file));
+ const vendor=resolve(dest,'assets/vendor');await mkdir(vendor,{recursive:true});
+ const sourceVendor=process.env.SEYVEO_VENDOR_DIR;if(!sourceVendor)throw new Error('Pinned local 3D libraries required');
+ for(const name of ['three.module.js','model-viewer.min.js','three-LICENSE','model-viewer-LICENSE'])await cp(resolve(sourceVendor,name),resolve(vendor,name));
+ const orb=resolve(dest,'seyveo-3d-test.html');
+ const orbHtml=await readFile(orb,'utf8');
+ const three='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+ if(!orbHtml.includes(three))throw new Error('3D module source changed');
+ await writeFile(orb,orbHtml.replaceAll(three,'./assets/vendor/three.module.js'));
  const runtime=resolve(dest,'assets/seyveo-soundlab-runtime.js');
  await writeFile(runtime,stageDesktopRuntime(await readFile(runtime,'utf8')));
  const index=resolve(dest,'index.html');
  const html=await readFile(index,'utf8');
- await writeFile(index,stageDesktopIndex(html));
+ await writeFile(index,stageDesktopIndex(html.replaceAll(three,'./assets/vendor/three.module.js')));
  for(const file of ['desktop-native-ui.mjs','signature-native-session.mjs','audio-bridge.mjs'])await cp(resolve(root,'desktop/src',file),resolve(dest,file));
  console.log('Offline Signature snapshot staged');
 }

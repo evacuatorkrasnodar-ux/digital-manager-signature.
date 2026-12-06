@@ -2,9 +2,21 @@ using NAudio.CoreAudioApi;
 using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
 
+// UI thread only publishes desired controls. WASAPI and decoder are owned by the worker.
+internal sealed class NativePlaybackControl
+{
+    private int paused, volume=100;
+    private double position,duration;
+    public bool Paused=>Volatile.Read(ref paused)!=0;
+    public int Volume { get=>Volatile.Read(ref volume); set=>Volatile.Write(ref volume,Math.Clamp(value,0,100)); }
+    public double Position=>Volatile.Read(ref position);
+    public double Duration=>Volatile.Read(ref duration);
+    public void Toggle()=>Interlocked.Exchange(ref paused,Paused?0:1);
+    internal void Update(double seconds,double total){Volatile.Write(ref duration,total);Volatile.Write(ref position,Math.Clamp(seconds,0,total));}
+}
 internal static class DirectPlayback
 {
-    internal static void Run(string outputId, string kind, string? path, Action<string> ready, CancellationToken token)
+    internal static void Run(string outputId, string kind, string? path, Action<string> ready, CancellationToken token, NativePlaybackControl? transport = null)
     {
         if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("Windows required.");
         token.ThrowIfCancellationRequested();
@@ -19,6 +31,7 @@ internal static class DirectPlayback
         if (input.WaveFormat.Channels == 1) input = new MonoToStereoSampleProvider(input);
         if (input.WaveFormat.Channels != 2) throw new NotSupportedException("Only mono and stereo files are supported.");
         var eq = new SafeEq(input, new Dictionary<int, float>());
+        if(transport!=null)eq.OutputLevel=transport.Volume/100f;
         using var player = new WasapiOut(output, AudioClientShareMode.Shared, true, 80);
         using var stopped = new ManualResetEventSlim(false);
         using var registration = token.Register(() => stopped.Set());
@@ -34,9 +47,18 @@ internal static class DirectPlayback
             var control = new AudioControl(eq, "direct-playback");
             controlTask = control.Run(controlStop.Token);
             player.Play();
+            if(file!=null)transport?.Update(0,file.TotalTime.TotalSeconds);
             ready(control.Name);
-            while (!stopped.Wait(100))
+            bool paused=false;
+            while (!stopped.Wait(30))
+            {
                 if (controlTask.IsFaulted) throw controlTask.Exception!.GetBaseException();
+                if(transport==null)continue;
+                eq.OutputLevel=transport.Volume/100f;
+                bool wantPause=transport.Paused;
+                if(wantPause!=paused){if(wantPause)player.Pause();else player.Play();paused=wantPause;}
+                if(file!=null)transport.Update(file.CurrentTime.TotalSeconds,file.TotalTime.TotalSeconds);
+            }
         }
         finally
         {

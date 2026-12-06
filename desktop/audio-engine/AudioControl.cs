@@ -40,8 +40,14 @@ internal sealed class AudioControl
         return new { beforeDb = (double?)(10*Math.Log10(before)), afterDb = (double?)(10*Math.Log10(after)), deltaDb = (double?)(10*Math.Log10(after/before)) };
     }
 
+    private object PeakStatus()
+    {
+        var p=eq.PeakMeter;
+        return new { input=p.Input,left=p.Left,right=p.Right,correlation=float.IsFinite(p.Correlation)?(float?)p.Correlation:null };
+    }
     private string Status() => JsonSerializer.Serialize(new {
         meter = MeterStatus(),
+        peaks = PeakStatus(),
         stage = new { settings = eq.Stage.Requested, reductionDb = eq.Stage.ReductionDb },
         spectrum = eq.Spectrum.Read(),
         effects = new { settings = eq.Effects.Requested, reductionDb = eq.Effects.ReductionDb },
@@ -162,6 +168,8 @@ internal sealed class AudioControl
             double wet = Math.Sqrt(data.Skip(48000).Average(x => (double)x*x));
             eq.Read(data, 0, data.Length);
             double dry = Math.Sqrt(data.Skip(48000).Average(x => (double)x*x));
+            var peaks=eq.PeakMeter;
+            if(peaks.Left<.1f||Math.Abs(peaks.Left-peaks.Right)>1e-5||peaks.Correlation<.99f)throw new Exception("Native stereo meters failed.");
             using var measuredDry = await Call("{\"protocol\":1,\"command\":\"status\"}");
             if (Math.Abs(measuredDry.RootElement.GetProperty("meter").GetProperty("deltaDb").GetDouble()) > .1) throw new Exception("Meter bypass failed.");
             double db = 20 * Math.Log10(wet / dry);

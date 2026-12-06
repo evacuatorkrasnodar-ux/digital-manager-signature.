@@ -23,3 +23,5 @@ test('desktop module is inserted at actual document end, not the print-note scri
  assert.throws(()=>stageDesktopIndex(changed));
  assert.throws(()=>stageDesktopIndex('<html><body>'));
 });
+
+test('native desktop EQ controls reflect bounded gain and 3D uses local library',async()=>{const original=await readFile(new URL('../../assets/seyveo-soundlab-runtime.js',import.meta.url),'utf8');const s=stageDesktopRuntime(original);assert.ok(s.includes("input.min='-6';input.max='6';input.step='.1'"));assert.ok(s.includes('assets/vendor/model-viewer.min.js'));assert.ok(s.includes('syncNativeDesktopFacts'));assert.ok(s.includes('syncNativeDesktopPlayer'));new Function(s);});

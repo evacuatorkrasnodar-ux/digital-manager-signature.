@@ -177,6 +177,20 @@ internal sealed class SafeEq : ISampleProvider
     private float mix = 1;
     private int channel;
     private double meterBefore, meterAfter;
+    private float peakInput,peakLeft,peakRight;
+    private double stereoL,stereoR,stereoCross;
+    private long stereoPeaks;
+    private float reportedInput,reportedCorrelation;
+    private float outputLevel=1, outputSmooth=1;
+    public float OutputLevel { get=>Volatile.Read(ref outputLevel); set=>Volatile.Write(ref outputLevel,Math.Clamp(float.IsFinite(value)?value:0,0,1)); }
+    public (float Input,float Left,float Right,float Correlation) PeakMeter
+    {
+        get
+        {
+            long bits=Interlocked.Read(ref stereoPeaks);
+            return (Volatile.Read(ref reportedInput),BitConverter.Int32BitsToSingle(unchecked((int)(bits>>32))),BitConverter.Int32BitsToSingle(unchecked((int)bits)),Volatile.Read(ref reportedCorrelation));
+        }
+    }
     private int meterSamples;
     private long meterPacked;
     public (float Before, float After) Meter
@@ -254,11 +268,17 @@ internal sealed class SafeEq : ISampleProvider
             float sample = Effects.Process(dry + (wet - dry) * mix, channel);
             buffer[i] = float.IsFinite(sample) ? sample : 0;
             beforePower += (double)dry * dry;
+            peakInput=Math.Max(peakInput,Math.Abs(dry));
             if(channel==1)
             {
                 float l=buffer[i-1],r=buffer[i];
                 Stage.Process(ref l,ref r);
+                float target=OutputLevel;
+                outputSmooth+=Math.Clamp(target-outputSmooth,-rampStep,rampStep);
+                l*=outputSmooth;r*=outputSmooth;
                 buffer[i-1]=l;buffer[i]=r;
+                peakLeft=Math.Max(peakLeft,Math.Abs(l));peakRight=Math.Max(peakRight,Math.Abs(r));
+                stereoL+=(double)l*l;stereoR+=(double)r*r;stereoCross+=(double)l*r;
                 Spectrum.Push(l,r);
                 meterBefore += beforePower;beforePower=0;
                 meterAfter += (double)l*l+(double)r*r;
@@ -268,6 +288,11 @@ internal sealed class SafeEq : ISampleProvider
                     long before = (uint)BitConverter.SingleToInt32Bits((float)(meterBefore / meterSamples));
                     long after = (uint)BitConverter.SingleToInt32Bits((float)(meterAfter / meterSamples));
                     Interlocked.Exchange(ref meterPacked, (before << 32) | after);
+                    long pl=(uint)BitConverter.SingleToInt32Bits(peakLeft),pr=(uint)BitConverter.SingleToInt32Bits(peakRight);
+                    Interlocked.Exchange(ref stereoPeaks,(pl<<32)|pr);
+                    Volatile.Write(ref reportedInput,peakInput);
+                    Volatile.Write(ref reportedCorrelation,stereoL*stereoR>1e-20? (float)Math.Clamp(stereoCross/Math.Sqrt(stereoL*stereoR),-1,1):float.NaN);
+                    peakInput=peakLeft=peakRight=0;stereoL=stereoR=stereoCross=0;
                     meterBefore = meterAfter = 0;meterSamples = 0;
                 }
             }

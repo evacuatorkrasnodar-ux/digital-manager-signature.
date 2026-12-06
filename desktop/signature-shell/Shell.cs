@@ -23,6 +23,10 @@ internal sealed class Shell : Form
     private readonly ToolStripButton openLab=new("Sound Lab"){Enabled=false};
     private readonly ToolStripButton play=new("Нативный MP3 / WAV"){Enabled=false};
     private readonly ToolStripButton stop=new("Стоп"){Enabled=false};
+    private readonly ToolStrip tools=new(){Dock=DockStyle.Top,GripStyle=ToolStripGripStyle.Hidden};
+    private NativePlaybackControl? transport;
+    private string? track;
+    private bool hostBusy,starting,openRequested;
     private readonly ToolStripLabel status=new("Инициализация");
     private readonly System.Windows.Forms.Timer timer=new(){Interval=250};
     private CancellationTokenSource? lifetime;
@@ -36,13 +40,12 @@ internal sealed class Shell : Form
         ClientSize=new Size(1440,900);
         MinimumSize=new Size(720,520);
         AutoScaleMode=AutoScaleMode.Dpi;
-        var tools=new ToolStrip{Dock=DockStyle.Top,GripStyle=ToolStripGripStyle.Hidden};
         tools.Items.AddRange(new ToolStripItem[]{openLab,play,stop,new ToolStripSeparator(),status});
         Controls.Add(view);Controls.Add(tools);
         openLab.Click+=async (_,_)=>{try{await view.ExecuteScriptAsync("document.getElementById('svNowSoundLab')?.click()");}catch(Exception ex){status.Text=ex.Message;}};
         play.Click+=async (_,_)=>await Start();
         stop.Click+=(_,_)=>lifetime?.Cancel();
-        timer.Tick+=async (_,_)=>await Pump();
+        timer.Tick+=async (_,_)=>await HostTick();
         Shown+=async (_,_)=>await Init();
         FormClosing+=Closing;
     }
@@ -74,16 +77,45 @@ internal sealed class Shell : Form
             };
             // Preview is always muted on the WebView side. Only native audio is audible.
             core.IsMuted=true;
-            core.NavigationCompleted+=(_,e)=>{openLab.Enabled=play.Enabled=e.IsSuccess;status.Text=e.IsSuccess?"Офлайн · откройте Sound Lab":"Ошибка загрузки интерфейса";};
+            core.NavigationCompleted+=(_,e)=>{openLab.Enabled=play.Enabled=e.IsSuccess;status.Text=e.IsSuccess?"Офлайн · откройте Sound Lab":"Ошибка загрузки интерфейса";openRequested=false;if(e.IsSuccess)timer.Start();};
             core.ProcessFailed+=(_,_)=>{lifetime?.Cancel();status.Text="Ошибка WebView2";};
             core.Navigate("https://"+Host+"/index.html");
         }
         catch(Exception ex){status.Text="Оболочка не запущена: "+ex.Message;MessageBox.Show(this,status.Text,"SEYVEO",MessageBoxButtons.OK,MessageBoxIcon.Warning);}
     }
+    private async Task HostTick()
+    {
+        if(hostBusy||closing||view.CoreWebView2==null)return;
+        hostBusy=true;
+        try
+        {
+            var json=await view.ExecuteScriptAsync("window.seyveoDesktopPoll?.()??null");
+            using var poll=JsonDocument.Parse(json);
+            if(poll.RootElement.ValueKind!=JsonValueKind.Object)return;
+            var p=poll.RootElement;
+            bool ready=p.GetProperty("ready").GetBoolean();
+            tools.Visible=!ready;
+            if(!ready&&!openRequested){openRequested=true;await view.ExecuteScriptAsync("document.getElementById('svNowSoundLab')?.click()");}
+            string? action=p.GetProperty("action").GetString();
+            if(!ready&&lifetime!=null)lifetime.Cancel();
+            if(ready&&action=="open")
+            {
+                if(lifetime!=null){lifetime.Cancel();var active=worker;if(active!=null)try{await active;}catch{}}
+                if(lifetime==null&&!starting)_=Start();
+            }
+            else if(ready&&action=="toggle")
+            {
+                if(lifetime==null&&!starting)_=Start();else transport?.Toggle();
+            }
+            if(ready)await Pump();
+        }
+        catch(Exception ex){if(!closing){tools.Visible=true;status.Text=ex.Message;lifetime?.Cancel();}}
+        finally{hostBusy=false;}
+    }
     private async Task Start()
     {
-        if(lifetime!=null||closing||view.CoreWebView2==null)return;
-        play.Enabled=false;
+        if(lifetime!=null||starting||closing||view.CoreWebView2==null)return;
+        starting=true;play.Enabled=false;
         try
         {
             string check=await view.ExecuteScriptAsync("window.seyveoDesktopReady?.()===true");
@@ -98,9 +130,12 @@ internal sealed class Shell : Form
             view.CoreWebView2.IsMuted=true;
             await view.ExecuteScriptAsync("window.seyveoDesktopPauseBrowser?.()");
             var cts=new CancellationTokenSource();lifetime=cts;stop.Enabled=true;lastProfile=null;pipe=null;
+            var sessionTransport=new NativePlaybackControl();transport=sessionTransport;track=Path.GetFileName(path);
+            string volumeJson=await view.ExecuteScriptAsync("window.seyveoDesktopVolume?.()??55");
+            if(int.TryParse(volumeJson,out var level))sessionTransport.Volume=level;
             status.Text="Запуск "+Path.GetFileName(path);
             var ready=new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-            var running=Task.Run(()=>global::DirectPlayback.Run(output,"file",path,name=>ready.TrySetResult(name),cts.Token));
+            var running=Task.Run(()=>global::DirectPlayback.Run(output,"file",path,name=>ready.TrySetResult(name),cts.Token,sessionTransport));
             worker=running;
             try
             {
@@ -109,7 +144,7 @@ internal sealed class Shell : Form
                 {
                     pipe=await ready.Task;
                     await Pump();
-                    if(!cts.IsCancellationRequested)timer.Start();
+
                 }
                 else if(!running.IsCompleted)cts.Cancel();
                 await running;
@@ -117,14 +152,14 @@ internal sealed class Shell : Form
             }
             finally
             {
-                timer.Stop();cts.Cancel();pipe=null;worker=null;lifetime=null;lastProfile=null;cts.Dispose();
+                cts.Cancel();pipe=null;worker=null;lifetime=null;lastProfile=null;transport=null;track=null;cts.Dispose();
                 stop.Enabled=false;
                 if(!closing)await view.ExecuteScriptAsync("window.seyveoDesktopPresent?.(null)");
             }
         }
         catch(OperationCanceledException){if(!closing)status.Text="Остановлено";}
         catch(Exception ex){if(!closing)status.Text="Ошибка: "+ex.Message;}
-        finally{if(!closing)play.Enabled=true;}
+        finally{starting=false;if(!closing)play.Enabled=true;}
     }
     private static JsonSerializerOptions JsonOptions=new(){PropertyNamingPolicy=JsonNamingPolicy.CamelCase};
     private static string Encode(object value)=>JsonSerializer.Serialize(value,JsonOptions);
@@ -150,7 +185,8 @@ internal sealed class Shell : Form
             using var snapshot=JsonDocument.Parse(json);
             var p=snapshot.RootElement;
             if(p.ValueKind!=JsonValueKind.Object)throw new InvalidOperationException("Sound Lab закрыт или не готов.");
-            string key=p.GetRawText();
+            if(transport!=null)transport.Volume=p.GetProperty("volume").GetInt32();
+            string key=Encode(new{enabled=p.GetProperty("enabled"),gains=p.GetProperty("gains"),effects=p.GetProperty("effects"),stage=p.GetProperty("stage")});
             if(lastProfile!=key)
             {
                 // Only these four bounded native commands can be issued. No raw IPC,
@@ -166,7 +202,7 @@ internal sealed class Shell : Form
             using var latest=await Send(name,new{protocol=1,command="status"},token);
             token.ThrowIfCancellationRequested();
             var state=latest.RootElement;
-            string message=Encode(new{sampleRate=state.GetProperty("sampleRate").GetInt32(),spectrum=state.GetProperty("spectrum"),warnings=p.GetProperty("warnings"),requested=state.GetProperty("requestedRevision").GetInt64(),applied=state.GetProperty("appliedRevision").GetInt64()});
+            string message=Encode(new{sampleRate=state.GetProperty("sampleRate").GetInt32(),spectrum=state.GetProperty("spectrum"),warnings=p.GetProperty("warnings"),requested=state.GetProperty("requestedRevision").GetInt64(),applied=state.GetProperty("appliedRevision").GetInt64(),meter=state.GetProperty("meter"),peaks=state.GetProperty("peaks"),reduction=state.GetProperty("effects").GetProperty("reductionDb"),limiter=state.GetProperty("stage").GetProperty("reductionDb"),track,paused=transport?.Paused??false,position=transport?.Position??0,duration=transport?.Duration??0});
             await view.ExecuteScriptAsync("window.seyveoDesktopPresent?.("+message+")");
             if(cts==lifetime&&!token.IsCancellationRequested&&!closing)status.Text="Windows DSP · "+state.GetProperty("sampleRate").GetInt32()+" Гц · нативный файл";
         }
