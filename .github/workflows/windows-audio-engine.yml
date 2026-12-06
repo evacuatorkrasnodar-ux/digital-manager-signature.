@@ -4,6 +4,7 @@ on:
     paths:
       - 'desktop/audio-engine/**'
       - 'desktop/audio-studio/**'
+      - 'desktop/signature-shell/**'
       - 'desktop/src/**'
       - 'desktop/tests/**'
       - '.github/workflows/windows-audio-engine.yml'
@@ -11,6 +12,7 @@ on:
     paths:
       - 'desktop/audio-engine/**'
       - 'desktop/audio-studio/**'
+      - 'desktop/signature-shell/**'
       - 'desktop/src/**'
       - 'desktop/tests/**'
       - '.github/workflows/windows-audio-engine.yml'
@@ -33,10 +35,17 @@ jobs:
       - run: dotnet run --project desktop/audio-engine/SEYVEO.AudioEngine.csproj -c Release --no-build -- --direct-test
       - run: dotnet run --project desktop/audio-engine/SEYVEO.AudioEngine.csproj -c Release --no-build -- --fx-test
       - run: dotnet run --project desktop/audio-engine/SEYVEO.AudioEngine.csproj -c Release --no-build -- --stage-test
-      - run: node --test desktop/tests/audio-bridge.test.mjs desktop/tests/signature-native-session.test.mjs
+      - run: node --test desktop/tests/audio-bridge.test.mjs desktop/tests/signature-native-session.test.mjs desktop/tests/signature-desktop-shell.test.mjs
       - run: dotnet build desktop/audio-studio/SEYVEO.AudioStudio.csproj -c Release
       - run: dotnet publish desktop/audio-studio/SEYVEO.AudioStudio.csproj -c Release -r win-x64 --self-contained false -o /tmp/seyveo-audio-studio
       - uses: actions/upload-artifact@v4
         with:
           name: SEYVEO-AudioStudio-V5-win-x64-experimental
           path: /tmp/seyveo-audio-studio
+      - run: node desktop/src/stage-desktop-shell.mjs
+      - run: dotnet publish desktop/signature-shell/SEYVEO.SignatureDesktop.csproj -c Release -r win-x64 --self-contained false -o /tmp/seyveo-signature-desktop
+      - run: cp -a desktop/staging/web /tmp/seyveo-signature-desktop/web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SEYVEO-SignatureDesktop-win-x64-preview
+          path: /tmp/seyveo-signature-desktop

@@ -6,3 +6,6 @@ __pycache__/
 *.pyc
 .venv-seyveo-docs/
 .venv-seyveo-asr/
+
+# Generated private desktop web snapshot
+desktop/staging/
