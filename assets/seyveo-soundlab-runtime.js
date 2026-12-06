@@ -3223,9 +3223,9 @@ function syncIntelligence(message){
  labRoot.host.toggleAttribute('data-sv-director-acoustic',on&&!bypass&&!roomTest&&!voiceComparison&&!tastePreview);
  labRoot.host.toggleAttribute('data-sv-director-spatial',on&&!bypass&&!roomTest&&spatialMode==='adaptive');
  labRoot.host.toggleAttribute('data-sv-director-resonance',on&&!bypass&&!roomTest&&resonanceEnabled);
- studioSetText($('intelligenceToggle'),on?'Выключить Сэйви':'Включить Сэйви');studioSetText($('acousticEngineStatus'),engineStateText());studioSetAttr($('intelligenceToggle'),'aria-pressed',String(on));studioSetProp($('intelligenceAccept'),'disabled',!on);studioSetProp($('intelligenceAccept'),'hidden',!on);studioSetAttr(intelligencePanel,'data-engine',on?'on':'off');
+ studioSetText($('intelligenceToggle'),on?'Выключить Сэйви':'Включить Сэйви');studioSetText($('acousticEngineStatus'),engineStateText());studioSetAttr($('intelligenceToggle'),'aria-pressed',String(on));studioSetProp($('intelligenceAccept'),'disabled',!on);studioSetProp($('intelligenceAccept'),'hidden',true);studioSetAttr(intelligencePanel,'data-engine',on?'on':'off');
  $('intelligencePersonal').disabled=on||!rec;const pref=$('intelligencePersonal').closest('label');if(pref)pref.hidden=!rec;if(!rec&&!on)$('intelligencePersonal').checked=false;
- const compactToggle=$('svCompactDirectorToggle'),compactAccept=$('svCompactDirectorAccept');if(compactToggle){studioSetAttr(compactToggle,'aria-label',on?'Выключить Сэйви':'Включить Сэйви');studioSetAttr(compactToggle,'aria-pressed',String(on))}if(compactAccept)studioSetProp(compactAccept,'disabled',!on);
+ const compactToggle=$('svCompactDirectorToggle');if(compactToggle){studioSetAttr(compactToggle,'aria-label',on?'Выключить Сэйви':'Включить Сэйви');studioSetAttr(compactToggle,'aria-pressed',String(on))}
  studioSetText($('intelligenceBadge'),'');studioSetProp($('intelligenceBadge'),'hidden',true);
  $('intelligenceState').textContent=message||(!on?'Сэйви настроит музыку под вас.':bypass?'Сравнение с оригиналом · авто на паузе':playing?(protectionAttenuation()>0?'Сэйви · приоритет защиты':'Сэйви настраивает звук'):'Сэйви · ожидает музыку');
  const active=on&&!bypass,cut=liveBase?Math.max(0,...values.map((v,i)=>liveBase[i]-v),...(studio31Enabled&&studio31Live?studio31Live.map(b=>-b.gain):[])):0,peak=Math.max(0,...resonanceTracks.map((_,i)=>resonanceCut(i)));
@@ -7126,14 +7126,26 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  function studioSlot(env=workspaceEnvironment){return env==='car'?'car:'+selectedCar:env}
  function writeStudioProfiles(){try{localStorage.setItem(studioProfileKey,JSON.stringify(studioProfileMemory));return true}catch{return false}}
  function captureStudioProfile(){
-  const env=workspaceEnvironment,p={sound:snapshot('Sound Lab · '+studioSlot()),bypass:false,spatial:spatialMode,width:spatialWidth,resonance:!!resonanceEnabled,acousticAuto:!!acousticAutoEnabled};
+  const env=workspaceEnvironment,p={sound:snapshot('Sound Lab · '+studioSlot()),bypass:false,spatial:spatialMode,width:spatialWidth,resonance:!!resonanceEnabled,acousticAuto:!!acousticAutoEnabled,compressor:{...advancedComp},directorResume:false};
   if(env==='car'){const pos=placement[selectedCar];if(!pos)return null;p.car={version:1,sound:p.sound,placement:{seat:pos.seat,points:pos.points.map(q=>q.slice())},align:carAlign,cross:{...crossoverSettings},crossActive:crossoverActive,spatial:p.spatial,width:p.width,resonance:p.resonance};p.crossMode=crossoverMode}return p;
  }
- function saveStudioProfile(){
+ function saveStudioProfile(resumeDirector=false){
   if(!studioProfileReady||studioProfileRestoring||roomTest||voiceMotion||voiceComparison||tastePreview||liveAuto||intelligenceActive)return false;
   const env=workspaceEnvironment,p=captureStudioProfile();if(!p)return false;
   const slot=studioSlot();if(!Object.prototype.hasOwnProperty.call(studioProfileMemory.profiles,slot)&&Object.keys(studioProfileMemory.profiles).length>=200)return false;
-  recordStudioHistory(slot,p);studioProfileMemory.profiles[slot]=p;studioProfileMemory.last=env;return writeStudioProfiles()
+  p.directorResume=resumeDirector===true;recordStudioHistory(slot,p);studioProfileMemory.profiles[slot]=p;studioProfileMemory.last=env;return writeStudioProfiles()
+ }
+ function checkpointStudioProfile(){
+  if(!studioProfileReady||studioProfileRestoring||roomTest||voiceMotion||voiceComparison||tastePreview)return false;
+  if(!intelligenceActive&&!liveAuto)return saveStudioProfile();
+  const p=captureStudioProfile(),slot=studioSlot();if(!p)return false;
+  if(!Object.prototype.hasOwnProperty.call(studioProfileMemory.profiles,slot)&&Object.keys(studioProfileMemory.profiles).length>=200)return false;
+  // Persist the audible correction without stopping the director on a temporary background event.
+  p.sound.parametric=validateParamBands(liveParamBands||paramBands);
+  p.sound.studio31={enabled:studio31Enabled,bands:studio31Effective().map(b=>({...b}))};
+  p.width=spatialEffective;p.spatial=p.width>1.01?'wide':p.width<.99?'focus':'original';p.resonance=false;p.directorResume=!!intelligenceActive;
+  if(p.car){p.car.width=p.width;p.car.spatial=p.spatial;p.car.resonance=false;if(engineerCrossoverManaged()){p.car.cross={...engineerCrossover.p};p.car.crossActive=true;p.crossMode='sum'}}
+  studioProfileMemory.profiles[slot]=p;studioProfileMemory.last=workspaceEnvironment;return writeStudioProfiles();
  }
  function restoreStudioProfile(env){
   if(!studioProfileReady||studioProfileRestoring)return;
@@ -7146,6 +7158,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    paramBands=validateParamBands(sound?.parametric);studio31Restore(sound?.studio31);values=sound?sound.eq.slice():Array(10).fill(0);
    settings={preamp:sound?.settings.preamp??0,balance:sound?.settings.balance??0,compression:sound?.settings.compression??0,volume};
    protect=sound?sound.protect:true;bypass=false;
+   const c=p?.compressor;advancedComp={enabled:c?.enabled===true,threshold:Number.isFinite(c?.threshold)?clamp(c.threshold,-60,0):-12,ratio:Number.isFinite(c?.ratio)?clamp(c.ratio,1,20):2,attack:Number.isFinite(c?.attack)?clamp(c.attack,0,100):10,release:Number.isFinite(c?.release)?clamp(c.release,10,1000):150};
    const scene=p?.spatial||car?.spatial||'original';
    spatialMode=['original','focus','wide'].includes(scene)?scene:'original';
    const width=scene==='adaptive'?1:p?.width??car?.width??1;spatialWidth=Number.isFinite(width)?clamp(width,.65,1.35):1;spatialEffective=spatialWidth;
@@ -7154,7 +7167,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    if(env==='car'&&car){placement[selectedCar]=car.placement;carAlign=car.align;crossoverSettings=crossoverProfiles[selectedCar]={...car.cross};crossoverActive=car.crossActive;crossoverMode=['sum','high','low'].includes(p?.crossMode)?p.crossMode:'sum'}
    else if(env==='car'){crossoverSettings=crossoverProfiles[selectedCar]||crossoverDefaults()}
    activeEnvironment=null;environmentSnapshot=null;
-   updatePlacement();syncCrossover();refresh();syncEnvironmentDock();
+   updatePlacement();syncCrossover();refresh();studioProSync?.(Infinity,null);syncEnvironmentDock();
    studioProfileMemory.last=env;writeStudioProfiles();
    envStatus.textContent=sound?'Сохранённый профиль восстановлен · громкость без изменений':'Нейтральный звук · '+(entry?.button.getAttribute('aria-label')||env);
    seedStudioHistory(studioSlot(env),captureStudioProfile());
@@ -10147,8 +10160,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  // Compact director page: use the same intelligence actions as the assistant, not a second DSP.
  const compactDirectorActions=document.createElement('div');compactDirectorActions.className='sv-compact-director-actions';
  const compactDirectorToggle=document.createElement('button');compactDirectorToggle.type='button';compactDirectorToggle.id='svCompactDirectorToggle';compactDirectorToggle.setAttribute('aria-pressed',String(intelligenceActive));compactDirectorToggle.setAttribute('aria-label',intelligenceActive?'Выключить Сэйви':'Включить Сэйви');compactDirectorToggle.innerHTML='<img class="sv-peq-director-logo" src="assets/seyveo-sayvi-user-upload.svg?v=3" alt="" draggable="false" aria-hidden="true"><span class="sv-director-label">Сэйви режиссёр</span>';compactDirectorToggle.onclick=()=>$('intelligenceToggle').click();
- const compactDirectorAccept=document.createElement('button');compactDirectorAccept.type='button';compactDirectorAccept.id='svCompactDirectorAccept';compactDirectorAccept.textContent='Зафиксировать звук';compactDirectorAccept.disabled=!intelligenceActive;compactDirectorAccept.onclick=()=>$('intelligenceAccept').click();
- compactDirectorActions.append(compactDirectorToggle,compactDirectorAccept);processingPanel.append(compactDirectorActions);
+ compactDirectorActions.append(compactDirectorToggle);processingPanel.append(compactDirectorActions);
  const processingNodes=[acousticAutoUi,compactProtect.row,compactAdaptive.row];
  const processingIconPaths=['M3 9h4l5-4v14l-5-4H3zM15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12','M12 3 4 6v6c0 5 4 8 8 10 4-2 8-5 8-10V6zM9 12l2 2 4-5','M3 8l9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5'];
  processingNodes.slice(0,3).forEach((node,i)=>{const icon=document.createElement('span');icon.className='sv-processing-icon';icon.setAttribute('aria-hidden','true');icon.innerHTML=labPlayerIcon('<path d="'+processingIconPaths[i]+'"/>');node.prepend(icon)});
@@ -10298,12 +10310,12 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   const switchLabel=director?'Компрессор под управлением Сэйви':'Ручная настройка компрессора';if(compEnable.getAttribute('aria-label')!==switchLabel)compEnable.setAttribute('aria-label',switchLabel);
   const shown=director||intelligenceActive?effectiveCompressorSettings():advancedComp;
   compReadouts.forEach(({key,unit,input,out,dial})=>{studioSetProp(input,'disabled',!!locked||!advancedComp.enabled);const v=shown[key],display=director||intelligenceActive?(key==='ratio'||key==='threshold'?Number(v.toFixed(1)):Math.round(v)):v;const slider=String(Math.round((v-Number(input.min))/Number(input.step))*Number(input.step)+Number(input.min));if(Number(input.value)!==Number(slider))input.value=slider;reportText(out,String(display)+unit);paintCompDial(input,dial)});
-  reportText(compStatus,director?'Сэйви управляет порогом, коэффициентом, атакой и восстановлением. Показаны целевые значения DSP; Gain Reduction — фактическое ослабление. Ручные настройки сохранены.':locked?'Ручная настройка недоступна при автоматическом режиме, Bypass, измерении или отключённой защите.':advancedComp.enabled?'Ручные параметры действуют в текущей сессии.':'Используется основной регулятор Compression.');
+  reportText(compStatus,director?'Сэйви управляет порогом, коэффициентом, атакой и восстановлением. Показаны целевые значения DSP; Gain Reduction — фактическое ослабление. Ручные настройки сохранены.':locked?'Ручная настройка недоступна при автоматическом режиме, Bypass, измерении или отключённой защите.':advancedComp.enabled?'Ручные параметры сохраняются на этом устройстве.':'Используется основной регулятор Compression.');
  };
  studioProSync(Infinity,null);
  const processingStyle=document.createElement('style');processingStyle.textContent=`
  :host .sv-compact-director-actions{display:none!important}
- :host([data-sv-compact-pages]) .sv-compact-director-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0}
+ :host([data-sv-compact-pages]) .sv-compact-director-actions{display:grid!important;grid-template-columns:minmax(0,1fr);gap:6px;margin:6px 0}
  :host .sv-compact-director-actions>button{min-height:44px!important;white-space:normal!important;color:var(--ink);border:1px solid rgba(184,207,211,.37)!important;border-radius:999px!important;background:rgba(184,207,211,.12)!important;padding:6px!important}
  :host .sv-compact-director-actions>button:disabled{opacity:.45}
  :host .sv-studio-processing[hidden]{display:none!important}
@@ -13667,6 +13679,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
     const del=make('Удалить '+p.name,'trash',()=>{if(!confirm('Удалить профиль «'+p.name+'»?'))return;const i=saved.indexOf(p);if(i<0)return;saved.splice(i,1);for(const [k,v] of activeByCategory)if(v===p)activeByCategory.delete(k);if(selected===p)selected=null;notice=persist()?'Профиль удалён':'Удалён только из текущей сессии';list();render()},true);del.dataset.danger='';
     row(choose,make('Поделиться '+p.name,'share',()=>share(p),true),del)
    }
+   if(intelligenceActive||liveAuto)row(make('Зафиксировать текущий звук',null,()=>{if(roomTest)return;stopLiveAuto(true);const ok=saveStudioProfile();notice=ok?'Текущая коррекция зафиксирована. Можно добавить профиль.':'Настройка зафиксирована; постоянное хранилище недоступно.';editing=true;render('Мой звук')}));
    row(make('Добавить профиль','plus',()=>{editing=true;notice='';render()}));
    row(make('Импортировать профиль',null,()=>$('presetFile').click()));
    if(category==='car'){
@@ -13765,9 +13778,9 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  for(const event of ['timeupdate','volumechange','play','pause','ended'])audio.addEventListener(event,()=>{if(ac||isOpen())acousticAutoApply();if(audio.paused||audio.ended)pauseStudioMeter()});
  document.addEventListener('seyveo:audio-route',()=>{if(ac||isOpen())acousticAutoApply();if(!studioSignalActive())pauseStudioMeter()});
  document.addEventListener('seyveo:adaptive-sound',()=>{if(ac||isOpen())acousticAutoApply()});
- let studioOpenedOnce=false,studioProfileSaveTimer=0;
- function queueStudioSave(){if(!studioProfileReady||studioProfileRestoring||!isOpen())return;clearTimeout(studioProfileSaveTimer);studioProfileSaveTimer=setTimeout(()=>{if(isOpen())saveStudioProfile()},700)}
- for(const event of ['change','pointerup','keyup','click'])labRoot.addEventListener(event,queueStudioSave);
+ let studioOpenedOnce=false,studioProfileSaveTimer=0,studioSessionOpen=false;
+ function queueStudioSave(){if(!studioProfileReady||studioProfileRestoring||!isOpen())return;clearTimeout(studioProfileSaveTimer);studioProfileSaveTimer=setTimeout(()=>{if(isOpen())checkpointStudioProfile()},700)}
+ for(const event of ['input','change','pointerup','keyup','click'])labRoot.addEventListener(event,queueStudioSave);
 
 
  // Compact mobile glass: visible faces are smaller than their 44px touch targets.
@@ -14640,8 +14653,8 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   }));
  }
  function activate(){syncLabSharedVolume();if(!studioOpenedOnce){studioProfileReady=true;studioProfileRestoring=true;try{setEnvironmentWorkspace(studioProfileMemory.last,false)}finally{studioProfileRestoring=false}restoreStudioProfile(workspaceEnvironment);studioOpenedOnce=true}try{if(!mainBridge()?.requestStudio?.())return false;createEngine();return true}catch{return false}}
- function open(){beginStartupPaint();labClearanceKey='';consoleFitKey='';labAdaptiveUi.open=false;syncLabSharedVolume();labPaintMix();garageArrivalPending=!garageVisualRebuild;garageArrivalReturnLive=false;roomPanel.classList.remove('sv-lab-module-open');roomPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','false');refreshLabLibrary();eqDirty=true;visibleLast=-Infinity;visualLast=0;studioTickDeadline=0;studioPerfLast=0;studioPerfGap=16.7;studioPerfCost=0;studioScopeFrames=0;studioScopeSampleAt=0;studioScopePaint=-Infinity;studioPerfPlaying=null;studioPerfMode='';studioPerfVisibility='';studioEqPaint=null;studioIdleUntil=0;visualBudget=studioFrameMs;studioSetAttr(labRoot.host,'data-sv-visual-budget','17');syncLabHeaderClearance();queueLabClearance();if(!frame&&!document.hidden)frame=requestAnimationFrame(tick);activate();if(workspaceEnvironment==='car'){ngModeSet('3d');ngRefresh()}syncStudioRoute();selectLabPage('pro',false);monitorColumn.scrollTop=0;labScrollSurface().scrollTop=0;showGarageToolbar();queueConsoleFit();scheduleAnalysisHeaderAlignment();finishStartupPaint()}
-function close(event){stopSceneTest();startupPaintEpoch++;labRoot.host.removeAttribute('data-sv-initializing');matterOrbCanvas.removeAttribute('data-signature-painted');matterOrbCanvas.width=1;matterOrbCanvas.height=1;sayviLight.hidden=true;closeCategoryProfiles();closeGlassSelect();cancelAnimationFrame(consoleFitFrame);consoleFitFrame=0;consoleFitKey='';cancelAnimationFrame(clearanceFrame);clearanceFrame=0;labRoot.querySelector('.sv-director-summary[aria-expanded=true]:not([disabled])')?.click();resetMonitor();touchSet(false);advancedComp.enabled=false;if(ac)apply();ngDispose();newGarage.hidden=true;labAdaptiveUi.open=false;clearTimeout(studioProfileSaveTimer);clearTimeout(labFlashTimer);labTrackCopy.classList.remove('sv-lab-adaptive-show');garageArrivalPending=false;garageArrivalReturnLive=false;stopGarageArrival(activeCarViewer,false);clearVoiceComparison();cancelTastePreview();closeRoomSheet(false);openGarageAcousticSection('');garageAcousticMenu.hidden=true;syncAcousticButton();acousticDrag=null;if(!garageCatalogLayer.hidden)closeGarageCatalog();flushGaragePose(activeCarViewer);hideGarageHand();resetGarageToolbar();closeLabHelp();closePlayerExtra();closeAssistantSheet();visibleCanvases.clear();eqDirty=true;studioEqPaint=null;waterRows=[];studioReleaseMeterCache();for(const id of ['scope','leftMeter','rightMeter','eqPlot']){const c=$(id);if(c){c.width=1;c.height=1}}cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();if(intelligenceActive)stopLiveAuto(true);else if(liveAuto&&event?.type==='pagehide')stopLiveAuto(false);stopLiveMic();if(bypass){bypass=false;apply()}controls.forEach(c=>c.sync(true));saveStudioProfile();applyProtectedOutput();syncProtectionStatus();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0;studioTickDeadline=0;pauseStudioMeter()}else if(isOpen()&&!frame){studioTickDeadline=0;visibleLast=-Infinity;frame=requestAnimationFrame(tick)}});
+ function open(){studioSessionOpen=true;beginStartupPaint();labClearanceKey='';consoleFitKey='';labAdaptiveUi.open=false;syncLabSharedVolume();labPaintMix();garageArrivalPending=!garageVisualRebuild;garageArrivalReturnLive=false;roomPanel.classList.remove('sv-lab-module-open');roomPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','false');refreshLabLibrary();eqDirty=true;visibleLast=-Infinity;visualLast=0;studioTickDeadline=0;studioPerfLast=0;studioPerfGap=16.7;studioPerfCost=0;studioScopeFrames=0;studioScopeSampleAt=0;studioScopePaint=-Infinity;studioPerfPlaying=null;studioPerfMode='';studioPerfVisibility='';studioEqPaint=null;studioIdleUntil=0;visualBudget=studioFrameMs;studioSetAttr(labRoot.host,'data-sv-visual-budget','17');syncLabHeaderClearance();queueLabClearance();if(!frame&&!document.hidden)frame=requestAnimationFrame(tick);activate();if(!intelligenceActive&&studioProfileMemory.profiles[studioSlot()]?.directorResume===true)startIntelligence();if(workspaceEnvironment==='car'){ngModeSet('3d');ngRefresh()}syncStudioRoute();selectLabPage('pro',false);monitorColumn.scrollTop=0;labScrollSurface().scrollTop=0;showGarageToolbar();queueConsoleFit();scheduleAnalysisHeaderAlignment();finishStartupPaint()}
+function close(event){const wasOpen=studioSessionOpen,resumeDirector=!!intelligenceActive;studioSessionOpen=false;stopSceneTest();startupPaintEpoch++;labRoot.host.removeAttribute('data-sv-initializing');matterOrbCanvas.removeAttribute('data-signature-painted');matterOrbCanvas.width=1;matterOrbCanvas.height=1;sayviLight.hidden=true;closeCategoryProfiles();closeGlassSelect();cancelAnimationFrame(consoleFitFrame);consoleFitFrame=0;consoleFitKey='';cancelAnimationFrame(clearanceFrame);clearanceFrame=0;labRoot.querySelector('.sv-director-summary[aria-expanded=true]:not([disabled])')?.click();resetMonitor();touchSet(false);if(ac)apply();ngDispose();newGarage.hidden=true;labAdaptiveUi.open=false;clearTimeout(studioProfileSaveTimer);clearTimeout(labFlashTimer);labTrackCopy.classList.remove('sv-lab-adaptive-show');garageArrivalPending=false;garageArrivalReturnLive=false;stopGarageArrival(activeCarViewer,false);clearVoiceComparison();cancelTastePreview();closeRoomSheet(false);openGarageAcousticSection('');garageAcousticMenu.hidden=true;syncAcousticButton();acousticDrag=null;if(!garageCatalogLayer.hidden)closeGarageCatalog();flushGaragePose(activeCarViewer);hideGarageHand();resetGarageToolbar();closeLabHelp();closePlayerExtra();closeAssistantSheet();visibleCanvases.clear();eqDirty=true;studioEqPaint=null;waterRows=[];studioReleaseMeterCache();for(const id of ['scope','leftMeter','rightMeter','eqPlot']){const c=$(id);if(c){c.width=1;c.height=1}}cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();if(intelligenceActive||liveAuto)stopLiveAuto(true);stopLiveMic();if(bypass){bypass=false;apply()}controls.forEach(c=>c.sync(true));if(wasOpen)saveStudioProfile(resumeDirector);applyProtectedOutput();syncProtectionStatus();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(studioSessionOpen){clearTimeout(studioProfileSaveTimer);checkpointStudioProfile()}cancelAnimationFrame(frame);frame=0;studioTickDeadline=0;pauseStudioMeter()}else if(isOpen()&&!frame){studioTickDeadline=0;visibleLast=-Infinity;frame=requestAnimationFrame(tick)}});
  window.addEventListener('pagehide',close);window.addEventListener('pageshow',e=>{if(e.persisted&&isOpen())open()});return {open,close,activate};
 }
