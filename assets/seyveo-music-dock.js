@@ -268,7 +268,7 @@ function init(){
    title.textContent='Создать с Сэйви';el.replaceChildren();page.scrollTop=0;syncDone();
    const form=document.createElement('div');form.className='sv-pl-sayvi-form';
    const label=document.createElement('label');label.htmlFor='svPlaylistSmartRequest';label.textContent='Какую музыку собрать?';
-   const field=document.createElement('textarea');field.id='svPlaylistSmartRequest';field.className='sv-pl-sayvi-input';field.rows=2;field.maxLength=400;field.placeholder='Например, рок в дорогу';
+   const field=document.createElement('textarea');field.id='svPlaylistSmartRequest';field.className='sv-pl-sayvi-input';field.rows=2;field.maxLength=400;field.placeholder='В дорогу, добавь рок';
    const hint=document.createElement('p');hint.textContent='Подбор из вашей медиатеки. Список можно изменить перед сохранением.';
    const result=document.createElement('p');result.className='sv-pl-sayvi-result';result.setAttribute('role','status');
    const submit=playlistButton('Подобрать музыку',()=>{
