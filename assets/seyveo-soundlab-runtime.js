@@ -3848,7 +3848,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  environmentStage.append(sceneHeading,scenePicture,sceneCaption);monitorColumn.prepend(environmentStage,labCar);
  roomPanel.classList.add('sv-lab-car-room-only');
  // V382: lightweight modular acoustic equipment, using the approved raster assets.
- const sceneMeta={hifi:['Hi-Fi · Стереосистема','Музыкальная система 2.0 / 2.1. ЦАП и стереоусилитель показаны в проекте; подсветка ЦАП и индикаторы L/R отражают цифровой сигнал приложения, а не измерения внешней аппаратуры. При системном выходе без DSP индикация не имитирует сигнал.'],cinema:['Домашний кинотеатр','Проект домашнего кинотеатра. 5.1/7.1/Atmos — схемы оборудования, независимое декодирование не подключено. Спектры ресивера показывают реальные частоты цифрового стереосигнала L/R до контроля прослушивания; подсветка колонок — визуальная оценка этого сигнала, не замер каждого канала.'],headphones:['Наушники','Стерео и отдельный демонстрационный HRTF-тест. Не персональная калибровка слуха.']};
+ const sceneMeta={hifi:['Hi-Fi · Стереосистема','2.0 — две колонки; 2.1 — две колонки и сабвуфер. Выбор меняет схему проекта, а не число физических выходов. Нажмите на колонку, чтобы сохранить её параметры (уровень, расстояние, полярность) в проекте. Они не отправляются во внешний усилитель или DSP. ЦАП, усилитель и индикаторы L/R отображают цифровой сигнал приложения, а не измерения аппаратуры.'],cinema:['Домашний кинотеатр','Схема домашнего кинотеатра: 2.0, 2.1, 3.1, 5.1, 7.1 и 7.1.4. Четыре верхних канала в 7.1.4 показаны в проекте; декодирование Dolby Atmos и независимый многоканальный вывод не реализованы. Параметры колонок сохраняются в проекте и не отправляются в ресивер. Спектры и подсветка отражают цифровой стереосигнал, а не замеры физических каналов.'],headphones:['Наушники','Обычное стерео и отдельный тест направлений HRTF. Расширенный режим пространственного звучания в разделе «Наушники» может включить виртуализацию стерео через HRTF при активном DSP. Это не персональная калибровка слуха, не отслеживание головы и не декодирование Atmos.']};
  const scenePresets={'2.0':['FL','FR'],'2.1':['FL','FR','SUB'],'3.1':['FL','FR','C','SUB'],'5.1':['FL','FR','C','SUB','SL','SR'],'7.1':['FL','FR','C','SUB','SL','SR','RL','RR'],'7.1.4':['FL','FR','C','SUB','SL','SR','RL','RR','TFL','TFR','TRL','TRR']};
  const sceneSpecs={FL:['Передний левый','tower',19,35,16,48],FR:['Передний правый','tower',81,35,16,48],C:['Центральный','center',50,42,27,15],SUB:['Сабвуфер','subwoofer',50,82,20,28],SL:['Боковой левый','satellite',8,65,13,31],SR:['Боковой правый','satellite',92,65,13,31],RL:['Тыловой левый','satellite',27,84,12,30],RR:['Тыловой правый','satellite',73,84,12,30],TFL:['Верхний передний левый','ceiling',33,8,12,12],TFR:['Верхний передний правый','ceiling',67,8,12,12],TRL:['Верхний тыловой левый','ceiling',34,60,12,12],TRR:['Верхний тыловой правый','ceiling',66,60,12,12]};
  const hifiChannels=['FL','FR','SUB'];
@@ -4103,7 +4103,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   sceneFormats.replaceChildren();sceneTest.replaceChildren();sceneTest.hidden=true;sceneTest.classList.remove('sv-hrtf-panel');if(sceneTest.parentNode!==environmentStage)scenePicture.after(sceneFormats,sceneEditor,sceneTest);environmentStage.dataset.audio3d=String(hp&&scene3dMode);sceneEditor.hidden=true;sceneSelected=null;sceneWavePaths=[];scenePaintAt=-Infinity;
   if(keepStage){for(const el of scenePicture.querySelectorAll('[data-channel]')){const k=el.dataset.channel;if(!p.channels.includes(k)||el.dataset.deviceType!==scenePref(p,k).type){el.remove();}else el.setAttribute('aria-pressed','false');}sceneSpeakerLights=sceneSpeakerLights.filter(light=>scenePicture.contains(light.el));}
   sceneName.textContent=hp&&scene3dMode?'Наушники':gaming?(hp?'Gaming · 3D Audio':'Cinema · Gaming'):sceneMeta[id][0];
-  sceneCaption.textContent=hp&&scene3dMode?'Тест HRTF: выберите направление тихого тестового сигнала. Для обработки музыки включите Spatial Audio в разделе «Пространственное звучание». Это виртуализация стерео, не многоканальный Atmos.':sceneMeta[id][1]+(gaming?' PS5 показана как источник в проекте; приложение не получает игровой звук консоли.':'');
+  sceneCaption.textContent=hp&&scene3dMode?'Тест HRTF: выберите направление короткого тестового сигнала. Начните с комфортной низкой громкости. Для виртуализации музыки выберите расширенную сцену в разделе «Пространственное звучание» при активном DSP в режиме «Наушники». При A/B (оригинал), измерении или недоступности HRTF обработка не включается. Это стереовиртуализация, не многоканальный Atmos.':sceneMeta[id][1]+(gaming?' PS5 показана как источник в проекте; приложение не получает игровой звук консоли.':'');
   sceneFormats.hidden=false;scenePicture.dataset.acousticMode=hp?'headphones':gaming?'gaming':'speakers';scenePicture.dataset.acousticFormat=sceneFormatName(p);
   if(!hp){for(const k of (hifi?['2.0','2.1']:Object.keys(scenePresets))){const b=sceneButton(k,()=>{p.channels=[...scenePresets[k]];saveSceneProject();renderAcousticScene(id,hifi)});b.setAttribute('aria-pressed',String(sceneFormatName(p)===k));sceneFormats.append(b)}}else if(scene3dMode){sceneFormats.append(sceneButton('Остановить',()=>stopSceneTest()),sceneButton('Готово',()=>{stopSceneTest();scene3dMode=false;renderAcousticScene('headphones');syncEnvironmentDock()}));}else{sceneFormats.append(sceneButton('Тест 3D-звука',()=>{if(roomTest)return;scene3dMode=true;renderAcousticScene('headphones');syncEnvironmentDock()}));}
   function addDevice(type,x,y,w,h,channel){
@@ -4142,7 +4142,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
    sceneTest.append(grid,desc,note);scenePicture.append(sceneTest);syncAudio3d();
   }
   scenePicture.dataset.audio3d=String(hp&&scene3dMode);
-  if(!hp||!scene3dMode)sceneCaption.textContent+='\n\n'+(hp?'Наушники':(hifi?'Hi-Fi ':'Проект ')+sceneFormatName(p))+' · фактический цифровой сигнал L/R. Уровни каналов — в разделе «Анализ звука», ширина стерео — в разделе «Пространственное звучание».';
+  if(!hp||!scene3dMode)sceneCaption.textContent+='\n\n'+(hp?'Наушники':(hifi?'Hi-Fi ':'Проект ')+sceneFormatName(p))+' · DSP обрабатывает цифровое стерео L/R, когда подключён к источнику. Уровни — в разделе «Анализ звука», ширина стерео — в разделе «Пространственное звучание».';
   if(!keepHifi)animateEnvironmentWaves(null,0);
  }
  async function playSceneDirection(x,y,z,status,button,label){
@@ -5204,7 +5204,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   row.append(makeLabHelpButton(title,formatBody?()=>formatBody(body):body));source.replaceWith(row);
  }
  replaceModuleHelp(livePanel,Array.from(livePanel.querySelectorAll('p.muted')).find(p=>p.textContent.startsWith('Автонастройка только')),'Живая настройка','Настраивайте звук только на стоянке.');
- replaceModuleHelp(spatialPanel,spatialPanel.querySelector('details.muted'),'Пространственное звучание','',body=>[body,'Ширина звуковой сцены: 100% — исходная ширина стерео; меньше 100% — более собранная сцена, больше 100% — расширенная.',$('spatialState')?.textContent].filter(Boolean).join('\n\n'));
+ replaceModuleHelp(spatialPanel,spatialPanel.querySelector('details.muted'),'Пространственное звучание','',body=>['Регулирует соотношение центральной и боковой составляющих цифрового стерео. 100% — исходная ширина; меньше — собранная сцена, больше — расширенная. Это не создание отдельных физических каналов. В режиме «Наушники» расширенная сцена при активном DSP может включить HRTF. На колонках используется стереообработка.',$('spatialState')?.textContent,$('spatialCompat')?.textContent].filter(Boolean).join('\n\n'));
  replaceModuleHelp(resonancePanel,resonancePanel.querySelector('details.muted'),'Подавление резонансов','',body=>{
   const readings=resonanceRows.map((row,i)=>resonanceLabels[i][0]+' · '+resonanceLabels[i][1]+': '+row.out.textContent+' · '+row.detail.textContent);
   return [$('resonanceState').title||$('resonanceState').textContent,readings.join('\n'),...directorDiagnostics(),body].join('\n\n');
@@ -6149,7 +6149,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  function syncAcousticNavigation(){
   const c=acousticSelectedItem(),titles={components:'Моя акустика',connections:'Подключение',tuning:'Настройка звучания',scene:'Расстановка акустики',cross:'Частотные срезы',stereo:'Стереокоррекция',extra:'Параметры стерео',sayvi:'Сэйви'},pages={add:'Добавить компонент',identity:'Название и канал',specs:'Характеристики',location:'Расположение',levels:'Уровень и задержка',connections:'Подключение',notes:'Заметки'};
   acousticNavTitle.textContent=pages[acousticPage]||(acousticDetail&&c?(c.name||c.type):titles[garageAcousticSection])||'Настройки акустики';
-  acousticHelp.textContent=acousticDetail?'Параметры относятся к выбранному компоненту. Изменения сохраняются на устройстве.':'Настройте оборудование и место прослушивания. Обработка приложения работает в стерео; отдельные каналы требуют внешнего DSP.';
+  acousticHelp.textContent=acousticDetail?'Параметры относятся к выбранному компоненту и сохраняются на устройстве. Приложение не отправляет их в отдельные каналы внешнего DSP.':'Укажите оборудование и место прослушивания для проекта. Доступные стереокоррекции применяются к цифровому сигналу приложения при подключённом DSP. Для настройки отдельных физических каналов нужен внешний DSP; автоматическая передача параметров не реализована.';
   if(labHelpTrigger===acousticInfo)closeLabHelp();acousticInfo.setAttribute('aria-expanded','false');
  }
  function goAcousticBack(){
@@ -8391,12 +8391,12 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const ngHelpDescription='3D — просмотр автомобиля. LIVE — схема динамиков и цифрового стереосигнала. 360° — вращение. Схема не является измеренной АЧХ салона. Настраивайте звук только на стоянке.';
  function ngPerformanceHelp(){
   const d=ngDiagResult,scale=ngViewer?.dataset.ngRenderScale;
-  const lines=['Производительность',ngRotating?'Замер при вращении 360°'+(d?'':' · выполняется…'):'Вращение остановлено'+(d?' · последний замер':'')];
+  const lines=[ngHelpDescription,'','Производительность 3D',ngRotating?'Замер при вращении 360°'+(d?'':' · выполняется…'):'Вращение остановлено'+(d?' · последний замер':'')];
   if(d)lines.push('Плавность интерфейса: '+d.fps+' FPS','Интервал кадров (95-й процентиль): '+d.p95+' мс','Задержки более 25 мс: '+d.stalls+' за замер','Обновления вращения 3D: '+(d.motion===null?'—':d.motion+' /с'));
   else lines.push('Включите вращение 360°, чтобы измерить FPS и плавность.');
   lines.push('Масштаб рендера 3D: '+(scale?scale+'%':'—'),'Фактическая загрузка GPU браузеру недоступна.');
   const heap=Number(performance.memory?.usedJSHeapSize);if(Number.isFinite(heap))lines.push('Память JavaScript: '+Math.round(heap/1048576)+' МБ');
-  return lines.join('\n')+'\n\n'+ngHelpDescription;
+  return lines.join('\n');
  }
  function ngRefreshPerformanceHelp(){if(!labHelp.hidden&&labHelpTrigger?.classList.contains('ng-header-info')){labHelpText.textContent=ngPerformanceHelp();positionLabHelp()}}
  let ngDiagFrame=0,ngDiagLast=0,ngDiagStart=0,ngDiagGaps=[],ngDiagAngle=null,ngDiagChanges=0;
@@ -10458,7 +10458,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  studio31Ui.sync();
  // V122 · redistribute the existing processing controls on wide screens; never duplicate DSP state.
  const processingPanel=document.createElement('section');processingPanel.id='svLabSettings-director';processingPanel.className='panel sv-signature-glass-panel sv-studio-processing';processingPanel.hidden=true;
- const processingHead=document.createElement('div');processingHead.className='sv-lab-help-heading';const processingTitle=document.createElement('h2');processingTitle.className='section-title';processingTitle.textContent='Обработка звука';processingHead.append(processingTitle,makeLabHelpButton('Обработка звука','Adaptive Acoustic корректирует тональный баланс, защита выхода контролирует цифровой запас, Adaptive Sound нормализует источник. Настройки общие для Signature 10 и Studio 31. Сцена и динамика показывают состояние DSP. Измерители расположены до блока контроля прослушивания в цифровом тракте. A/B Match выравнивает уровни только ослаблением.'));
+ const processingHead=document.createElement('div');processingHead.className='sv-lab-help-heading';const processingTitle=document.createElement('h2');processingTitle.className='section-title';processingTitle.textContent='Обработка звука';processingHead.append(processingTitle,makeLabHelpButton('Обработка звука','Сэйви режиссёр может корректировать тональный баланс, динамику и ширину стерео по цифровому сигналу. Защита выхода реагирует на наблюдаемые пики и может снижать уровень; она не измеряет мощность внешнего усилителя и не гарантирует защиту динамиков. Signature 10 и Studio 31 используют общий аудиодвижок. Измерители расположены до контроля прослушивания. A/B Match выравнивает уровни только ослаблением.'));
  processingPanel.append(processingHead);analyserPanel.after(processingPanel);
  // Compact director page: use the same intelligence actions as the assistant, not a second DSP.
  const compactDirectorActions=document.createElement('div');compactDirectorActions.className='sv-compact-director-actions';
@@ -10511,7 +10511,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  const monitorSpecs=[['mono','Mono','M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0','Сумма L и R в обоих каналах без усиления'],['phase','Phase','M2 12h4l3-7 4 14 4-7h5','Инверсия полярности правого канала'],['soloL','Solo L','M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M10 8v8h5','Только левый выход'],['soloR','Solo R','M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M9 16V8h4a2 2 0 0 1 0 4H9m4 0 3 4','Только правый выход'],['muteL','Mute L','M3 9h4l5-4v14l-5-4H3zM16 9l5 6m0-6-5 6','Отключить левый выход'],['muteR','Mute R','M3 9h4l5-4v14l-5-4H3zM16 9l5 6m0-6-5 6','Отключить правый выход']];
  monitorSpecs.forEach(([key,label,shape,hint])=>{const b=document.createElement('button');b.type='button';b.title=hint;b.setAttribute('aria-label',label+': '+hint);b.innerHTML=labPlayerIcon('<path d="'+shape+'"/>')+'<span>'+label+'</span>';b.onclick=()=>toggleMonitor(key);monitorButtons.push([key,b]);monitorStrip.append(b)});
  abMatchButton=document.createElement('button');abMatchButton.type='button';abMatchButton.title='Сравнение двух EQ-профилей на одном треке: измерение 3 с в каждом режиме, ослабление более громкого';abMatchButton.innerHTML=labPlayerIcon('<circle cx="12" cy="12" r="9"/><path d="m6 15 3-6 3 6m-5-2h4m3-4h2a1.5 1.5 0 0 1 0 3h-2m0 0h2a1.5 1.5 0 0 1 0 3h-2V9"/>')+'<span>A/B Match</span>';abMatchButton.setAttribute('aria-pressed','false');abMatchButton.onclick=()=>{if(abMatchButton.disabled)return;abMatch=!abMatch;meterKey='';clearMatch();meterState(false);abMatchButton.setAttribute('aria-pressed',String(abMatch));};monitorStrip.append(abMatchButton);processingPanel.append(monitorStrip);syncMonitor();
- const monitorInfo=document.createElement('small');monitorInfo.className='sv-monitor-info';monitorInfo.textContent='Измерители до контроля прослушивания';monitorInfo.setAttribute('data-idle','');monitorInfo.hidden=true;monitorInfo.style.setProperty('display','none','important');const sourceDesktop=document.createElement('div');sourceDesktop.className='sv-source-passport';const sourceHead=document.createElement('div');sourceHead.className='sv-source-passport-head';const sourceHeading=document.createElement('strong');sourceHeading.textContent='Паспорт аудиозаписи';sourceHead.append(sourceHeading,makeLabHelpButton('Паспорт аудиозаписи',()=>labAdaptiveText.textContent+'\n\nПараметры файла относятся к источнику, частота DSP — к цифровому тракту браузера. Bit-perfect внешнего устройства не подтверждается. Темп является оценкой.'));const sourceGrid=document.createElement('div');sourceGrid.className='sv-source-passport-grid';sourceGrid.append(...sourcePassportFields.map(f=>f.cell));sourceDesktop.append(sourceHead,sourceGrid);analyserPanel.append(sourceDesktop);labAdaptiveUi.remove();
+ const monitorInfo=document.createElement('small');monitorInfo.className='sv-monitor-info';monitorInfo.textContent='Измерители до контроля прослушивания';monitorInfo.setAttribute('data-idle','');monitorInfo.hidden=true;monitorInfo.style.setProperty('display','none','important');const sourceDesktop=document.createElement('div');sourceDesktop.className='sv-source-passport';const sourceHead=document.createElement('div');sourceHead.className='sv-source-passport-head';const sourceHeading=document.createElement('strong');sourceHeading.textContent='Паспорт аудиозаписи';sourceHead.append(sourceHeading,makeLabHelpButton('Паспорт аудиозаписи',()=>labAdaptiveText.textContent+'\n\nПараметры файла относятся к источнику, частота DSP — к цифровому тракту браузера. Bit-perfect и параметры внешнего ЦАП не подтверждаются. Темп является оценкой; неизвестные параметры источника не являются измерениями.'));const sourceGrid=document.createElement('div');sourceGrid.className='sv-source-passport-grid';sourceGrid.append(...sourcePassportFields.map(f=>f.cell));sourceDesktop.append(sourceHead,sourceGrid);analyserPanel.append(sourceDesktop);labAdaptiveUi.remove();
  processingPanel.append(monitorInfo,directorBody);abMatchStatus=monitorInfo;
  let reportLast=-Infinity;
  function reportText(node,value){if(node.textContent!==value)node.textContent=value}
@@ -10563,7 +10563,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  factOrder.forEach((out,i)=>{const cell=out?.parentElement;if(!cell?.classList.contains('sv-peq-fact'))return;const label=cell.querySelector('span');if(label){if(!cell.title)cell.title=label.textContent;label.textContent=factNames[i];const short=document.createElement('span');short.className='sv-meter-short-label';short.setAttribute('aria-hidden','true');short.textContent=factShortNames[i];label.after(short);label.classList.add('sv-meter-full-label')}proFacts.insertBefore(cell,proFacts.querySelector('.sv-peq-stereo-meter'))});
  const compDetails=document.createElement('section');compDetails.className='sv-pro-compressor';const compHeader=document.createElement('div');compHeader.className='sv-pro-comp-header';const compSummary=document.createElement('strong');compSummary.textContent='Компрессор · точная настройка';
  const compBody=document.createElement('div');compBody.className='sv-pro-comp-body';const compEnable=document.createElement('button');compEnable.type='button';compEnable.className='sv-pro-comp-switch';compEnable.setAttribute('role','switch');compEnable.setAttribute('aria-label','Ручная настройка компрессора');compEnable.setAttribute('aria-checked','false');compEnable.setAttribute('aria-pressed','false');compEnable.innerHTML='<span aria-hidden="true"></span>';
- const compHelp=makeLabHelpButton('Компрессор',()=> 'Threshold — порог срабатывания. Ratio — степень сжатия. Attack и Release — скорость реакции и восстановления. Gain Reduction — ослабление компрессором, не пиковый лимитер. '+compStatus.textContent);
+ const compHelp=makeLabHelpButton('Компрессор',()=> 'Threshold — порог срабатывания. Ratio — степень сжатия. Attack и Release — скорость реакции и восстановления. Gain Reduction — ослабление компрессором в дБ, а не показатель громкости и не измерение true peak. '+compStatus.textContent);
  const compGlyph=document.createElement('span');compGlyph.className='sv-pro-comp-glyph';compGlyph.setAttribute('aria-hidden','true');compGlyph.innerHTML=labPlayerIcon('<path d="m12 3 9 5-9 5-9-5 9-5Z M3 12l9 5 9-5 M3 16l9 5 9-5"/>');compHeader.append(compGlyph,compSummary,compEnable,compHelp);compDetails.append(compHeader);
  compEnable.onclick=()=>{if(compEnable.disabled)return;advancedComp.enabled=!advancedComp.enabled;apply();studioProSync?.(Infinity,null)};
  const compFields=document.createElement('div');compFields.className='sv-pro-comp-fields';
@@ -11030,7 +11030,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  const masterControlTitle=document.createElement('h2');masterControlTitle.className='section-title';masterControlTitle.textContent='Управление звуком';
  masterControlHead.querySelector('.eyebrow').replaceWith(masterControlTitle);
  masterControlHead.classList.add('sv-lab-help-heading','sv-lab-master-heading');
- const masterHelpText='Preamp — усиление перед обработкой. Balance — соотношение левого и правого каналов. Volume — общая громкость, синхронизированная с плеером. Compression — управление динамическим диапазоном. В режиме Sound Engineer Сэйви управляет Preamp и Compression, а громкость и баланс остаются под вашим контролем. Крутилки и ползунки регулируют один параметр, а не разные эффекты. Измерители расположены до контроля прослушивания в цифровом тракте. A/B Match выравнивает уровни только ослаблением. '+(masterControlNote?.textContent||'');
+ const masterHelpText='Preamp — усиление перед обработкой. Balance — соотношение левого и правого каналов. Volume — общая громкость, синхронизированная с плеером. Compression — управление динамическим диапазоном. В режиме «Сэйви режиссёр» Сэйви управляет Preamp и Compression, а громкость и баланс остаются под вашим контролем. Крутилки и ползунки регулируют один параметр, а не разные эффекты. Измерители расположены до контроля прослушивания в цифровом тракте. A/B Match выравнивает уровни только ослаблением. '+(masterControlNote?.textContent||'');
  masterControlHead.append(makeLabHelpButton('Управление звуком',masterHelpText));
  masterControlNote?.remove();
  // Full desktop console: reuse the existing master controls, not mirrored inputs.
@@ -11120,7 +11120,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  }
 
  // V115 · restore the glass back control and fill the two remaining help entry points.
- const ngHelp=makeLabHelpButton('Sound Lab Signature',ngPerformanceHelp);
+ const ngHelp=makeLabHelpButton('Автомобиль · акустика и 3D',ngPerformanceHelp);
  ngHelp.classList.add('ng-header-info');ngHelp.removeAttribute('aria-controls');newGarageRoot.querySelector('.heading').append(ngHelp);
  // The showroom has its own help; do not put a duplicate on the Sayvi sphere.
  matterPanel.querySelector('.sv-lab-help-heading>.sv-lab-help-trigger')?.remove();
@@ -14595,73 +14595,47 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  }
  // Align only section information buttons, using actual rendered icon centers.
  // Keep the accepted top-header position as the reference for each column.
- function alignVisibleGarageInformer(){
-  if(!isOpen()||newGarage.hidden)return;
-  const heading=ngHelp.parentElement,ref=spatialPanel.querySelector('.sv-lab-help-heading > .sv-lab-help-trigger');
-  const glyph=ngHelp.querySelector('svg')||ngHelp,target=ref?.querySelector('svg')||ref;
-  if(!heading||!target||!ngHelp.getClientRects().length||!ref.getClientRects().length||getComputedStyle(ref).visibility!=='visible')return;
-  const a=glyph.getBoundingClientRect(),b=target.getBoundingClientRect(),box=ngHelp.getBoundingClientRect();
-  const scale=ngHelp.offsetWidth?box.width/ngHelp.offsetWidth:labAlignmentScale();
-  const right=parseFloat(getComputedStyle(heading).right);
-  if(!a.width||!b.width||!(scale>0)||!Number.isFinite(right))return;
-  const shift=(b.left+b.width/2-a.left-a.width/2)/scale;
-  const next=Math.round((right-shift)*10)/10;
-  if(Number.isFinite(next)&&Math.abs(shift)>.25&&Math.abs(next)<=40)heading.style.setProperty('--ng-info-right',next+'px');
+ // V488: a shared glyph axis for each visible column, spatial is the showroom reference.
+ const labInfoAxisProp=CSS.supports('translate','1px 0px')?'translate':'transform';
+ function labInfoVisible(button){
+  if(!button||!button.getClientRects().length||getComputedStyle(button).visibility!=='visible')return false;
+  const rect=(button.querySelector('svg')||button).getBoundingClientRect();return rect.width>0&&rect.height>0;
+ }
+ function labInfoCenter(button){const rect=(button.querySelector('svg')||button).getBoundingClientRect();return rect.left+rect.width/2;}
+ function resetLabInfoAxis(button){if(button?.dataset.svInfoAxis==='1'){button.style.removeProperty(labInfoAxisProp);delete button.dataset.svInfoAxis;}}
+ function shiftLabInfoAxis(button,x){
+  if(!labInfoVisible(button)||!Number.isFinite(x))return;
+  const rect=button.getBoundingClientRect(),scale=button.offsetWidth?rect.width/button.offsetWidth:labAlignmentScale();
+  if(!(scale>0))return;
+  const shift=Math.round((x-labInfoCenter(button))/scale*10)/10;
+  if(!Number.isFinite(shift)||Math.abs(shift)<=.25||Math.abs(shift)>64)return;
+  button.style.setProperty(labInfoAxisProp,labInfoAxisProp==='translate'?shift+'px 0px':'translateX('+shift+'px)','important');button.dataset.svInfoAxis='1';
  }
  function alignColumnInformers(){
-  const host=labRoot.host;
-  if(!host.hasAttribute('data-sv-full-console')||host.dataset.svLabLayout!=='wide'||host.dataset.svLabSetting!=='eq'){headerBack.style.removeProperty('translate');delete headerBack.dataset.svBackOffset;}
+  const host=labRoot.host,wide=host.hasAttribute('data-sv-full-console')&&host.dataset.svLabLayout==='wide',phone=host.dataset.svLabLayout==='phone';
+  if(!wide||host.dataset.svLabSetting!=='eq'){headerBack.style.removeProperty('translate');delete headerBack.dataset.svBackOffset;}
   const selector=':is(.sv-lab-help-heading,.sv-lab-eq-head,.sv-peq-console-head,.sv-pro-comp-header,.sv-source-passport-head,.sv-lab-garage-top-help)>:is(.sv-lab-help-trigger,.sv-lab-eq-info):not(.sv-lab-help-link)';
-  const buttons=Array.from(labMain.querySelectorAll(selector));
-  for(const button of buttons){
-   if(button.dataset.svInfoAxis==='1'){button.style.removeProperty('translate');delete button.dataset.svInfoAxis;}
-  }
-  const center=button=>{const rect=(button.querySelector('svg')||button).getBoundingClientRect();return rect.width>0&&rect.height>0?rect.left+rect.width/2:null};
-  // V381: move the actual absolute header, including the 44px touch target.
-  if(isOpen()&&host.dataset.svLabLayout==='phone'){
-   const garage=garageHeading.querySelector('.sv-lab-help-trigger');
-   const reference=spatialPanel.querySelector('.sv-lab-help-heading > .sv-lab-help-trigger');
-   if(garage&&reference&&garage.getClientRects().length&&reference.getClientRects().length&&getComputedStyle(reference).visibility==='visible'){
-    const x=center(reference),from=center(garage),right=parseFloat(getComputedStyle(garageHeading).right);
-    if(x!==null&&from!==null&&Number.isFinite(right)){
-     const shift=(x-from)/labAlignmentScale();
-     const next=Math.round((right-shift)*10)/10;
-     if(Number.isFinite(next)&&Math.abs(shift)>.5&&Math.abs(next)<=40)garageHeading.style.setProperty('--sv-phone-garage-info-right',next+'px');
-    }
-   }
-   alignVisibleGarageInformer();
-   // Align the shared equipment help button to the existing spatial information axis.
-   // Move the entire touch target horizontally, not the equipment or its header.
-   if(reference&&sceneInfo.getClientRects().length&&reference.getClientRects().length&&getComputedStyle(reference).visibility==='visible'&&getComputedStyle(sceneInfo).visibility==='visible'){
-    const x=center(reference),from=center(sceneInfo),scale=labAlignmentScale();
-    if(x!==null&&from!==null&&scale>0){
-     const shift=Math.round((x-from)/scale*10)/10;
-     if(Number.isFinite(shift)&&Math.abs(shift)>.25&&Math.abs(shift)<=40){sceneInfo.style.setProperty('translate',shift+'px 0px','important');sceneInfo.dataset.svInfoAxis='1';}
-    }
-   }
+  const spatial=spatialPanel.querySelector('.sv-lab-help-heading > .sv-lab-help-trigger'),garage=garageHeading.querySelector('.sv-lab-help-trigger');
+  const buttons=[...new Set([...labMain.querySelectorAll(selector),sceneInfo,spatial,garage,ngHelp].filter(Boolean))];
+  for(const button of buttons)resetLabInfoAxis(button);
+  garageHeading.style.removeProperty('--sv-phone-garage-info-right');ngHelp.parentElement?.style.removeProperty('--ng-info-right');
+  if(!isOpen())return;
+  const visible=buttons.filter(labInfoVisible),spatialX=labInfoVisible(spatial)?labInfoCenter(spatial):null;
+  if(phone){
+   const ref=spatialX!==null?spatial:visible.find(b=>b===sceneInfo||b===ngHelp)||visible[0];
+   if(ref){const x=labInfoCenter(ref);for(const b of visible)if(b!==ref)shiftLabInfoAxis(b,x);}
    return;
   }
-  garageHeading.style.removeProperty('--sv-phone-garage-info-right');
-  if(!isOpen()||!host.hasAttribute('data-sv-full-console')||host.dataset.svLabLayout!=='wide'){alignVisibleGarageInformer();return;}
-  const axes=[];
   for(const column of labMain.querySelectorAll('.sv-lab-column')){
-   const visible=buttons.filter(button=>button.closest('.sv-lab-column')===column&&button.getClientRects().length&&getComputedStyle(button).visibility==='visible'&&center(button)!==null);
-   if(!visible.length)continue;
-   const reference=visible.find(button=>button.matches('.sv-lab-eq-head>.sv-lab-eq-info,.sv-peq-console-head>.sv-lab-help-trigger,.sv-lab-matter-first>.sv-lab-help-heading>.sv-lab-help-trigger'))||visible[0];
-   const x=center(reference);
-   for(const button of visible){
-    const shift=Math.round((x-center(button))/labAlignmentScale()*10)/10;
-    if(Math.abs(shift)<=.5)continue;
-    axes.push([button,shift]);
-   }
+   const group=visible.filter(button=>button.closest('.sv-lab-column')===column||(column===assistantColumn&&(button===ngHelp||button===spatial&&wide)));
+   if(!group.length)continue;
+   const reference=(column===assistantColumn&&spatialX!==null&&group.includes(spatial)?spatial:null)||group.find(button=>button.matches('.sv-lab-eq-head>.sv-lab-eq-info,.sv-peq-console-head>.sv-lab-help-trigger'))||group.find(button=>button===sceneInfo||button===ngHelp)||group[0];
+   const x=labInfoCenter(reference);for(const button of group)if(button!==reference)shiftLabInfoAxis(button,x);
   }
-  for(const [button,shift] of axes){
-   button.style.setProperty('translate',shift+'px 0px','important');
-   button.dataset.svInfoAxis='1';
-  }
-  alignVisibleGarageInformer();
-  alignSayviTopInformer();
-  alignSpatialModeRow();
+  if(spatialX!==null){for(const b of [sceneInfo,garage,ngHelp])if(labInfoVisible(b)&&Math.abs(labInfoCenter(b)-spatialX)<=64*labAlignmentScale()){
+   resetLabInfoAxis(b);shiftLabInfoAxis(b,spatialX);
+  }}
+  if(wide){alignSayviTopInformer();alignSpatialModeRow();}
  }
  function alignSpatialModeRow(){
   if(spatialPanel.parentNode===spatialDesktopLayerV441)return;
@@ -14726,11 +14700,13 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   analysisViewportObserver.observe(eqHead);
   analysisViewportObserver.observe(newGarage);
   analysisViewportObserver.observe(spatialPanel);
+  analysisViewportObserver.observe(sceneHeading);
+  analysisViewportObserver.observe(sceneInfo);
   for(const column of labMain.querySelectorAll('.sv-lab-column'))analysisViewportObserver.observe(column);
  }
  const analysisLayoutObserver=new MutationObserver(scheduleAnalysisHeaderAlignment);
  analysisLayoutObserver.observe(labRoot.host,{attributes:true,attributeFilter:['data-sv-full-console','data-sv-lab-layout','data-sv-lab-setting','data-sv-portrait-console','data-sv-fit-console']});
- analysisLayoutObserver.observe(labMain,{attributes:true,subtree:true,attributeFilter:['data-environment','hidden']});
+ analysisLayoutObserver.observe(labMain,{attributes:true,subtree:true,attributeFilter:['data-environment','data-scene-environment','data-acoustic-format','data-audio3d','hidden']});
  window.addEventListener('resize',scheduleAnalysisHeaderAlignment,{passive:true});
  window.visualViewport?.addEventListener('resize',scheduleAnalysisHeaderAlignment,{passive:true});
  document.fonts?.ready.then(scheduleAnalysisHeaderAlignment);
