@@ -3910,16 +3910,29 @@ function directorFeedbackMessage(message,result='blocked'){
  paintDirectorFeedback();
 }
 function directorFeedbackVisual(active,result,age,ready){
- const recent=active&&age>=0&&age<4000?result:'';
- return {recent,caption:({like:'Звук запомнила',dislike:'Подбираю звук',rejected:'Оценка учтена',undo:'Возвращаю звук',blocked:'Оценка недоступна'})[recent]||'Сэйви режиссёр',marked:recent==='rejected'?'dislike':(['like','dislike','undo'].includes(recent)?recent:''),waiting:active&&!ready};
+ const recent=(active||result==='blocked')&&age>=0&&age<4000?result:'';
+ return {recent,caption:({like:'Звук запомнила',dislike:'Подбираю звук',rejected:'Оценка учтена',undo:'Возвращаю звук',blocked:active?'Оценка недоступна':'Включите Сэйви'})[recent]||'Сэйви режиссёр',marked:recent==='rejected'?'dislike':(['like','dislike','undo'].includes(recent)?recent:''),waiting:active&&!ready};
+}
+// V524: explicit SVG stroke feedback, independent of browser :active timing.
+function paintDirectorFeedbackIcon(button){
+ const icon=button.querySelector('svg');if(!icon)return;
+ const confirmed=button.dataset.feedbackConfirmed==='true';
+ const touched=button.dataset.feedbackTouch==='true'&&button.getAttribute('aria-disabled')!=='true';
+ const active=confirmed||touched;
+ const color=active?(button.dataset.action==='like'?'#216d68':button.dataset.action==='dislike'?'#bc454b':'#46534f'):'#46534f';
+ if(icon.style.getPropertyValue('stroke')!==color)icon.style.setProperty('stroke',color,'important');
+ const opacity=confirmed||button.getAttribute('aria-disabled')!=='true'?'1':'.35';
+ if(button.style.getPropertyValue('opacity')!==opacity)button.style.setProperty('opacity',opacity,'important');
 }
 function paintDirectorFeedback(){
  const out=$('svDirectorFeedbackStatus');if(!out)return '';
  const ready=directorFeedbackReady(),visual=directorFeedbackVisual(intelligenceActive,out.dataset.feedbackResult,performance.now()-Number(out.dataset.feedbackAt||'-Infinity'),ready);
  const group=out.parentElement;
  for(const b of group.querySelectorAll('button[data-action]')){
-  studioSetProp(b,'disabled',!ready||(b.dataset.action==='undo'&&(!directorTrial||directorTrial.slot!==memorySlot())));
+  const unavailable=!ready||(b.dataset.action==='undo'&&(!directorTrial||directorTrial.slot!==memorySlot()));
+  studioSetAttr(b,'aria-disabled',String(unavailable));
   studioSetAttr(b,'data-feedback-confirmed',String(visual.marked===b.dataset.action));
+  paintDirectorFeedbackIcon(b);
  }
  const toggle=$('svCompactDirectorToggle'),desktopToggle=labRoot.querySelector('.sv-peq-ai');
  for(const control of [toggle,desktopToggle]){
@@ -3930,7 +3943,7 @@ function paintDirectorFeedback(){
   else if(label.hasAttribute('data-sv-touch-status'))label.removeAttribute('data-sv-touch-status');
  }
  if(desktopToggle?.parentElement?.classList.contains('sv-desktop-director-capsule'))studioSetAttr(desktopToggle.parentElement,'data-director-active',String(desktopToggle.getAttribute('aria-pressed')==='true'));
- if(!intelligenceActive){delete out.dataset.feedbackResult;delete out.dataset.feedbackAt}
+ if(!intelligenceActive&&(!visual.recent||visual.recent!=='blocked')){delete out.dataset.feedbackResult;delete out.dataset.feedbackAt}
  if(!visual.recent){studioSetText(out,!intelligenceActive?'Оценить звук':ready?'Оценить звук':performance.now()-directorTrialAt<4000?'Подбираю звук…':'Ожидаю устойчивый звук');out.title=out.textContent}
  return visual.recent?visual.caption:visual.waiting&&performance.now()-directorTrialAt<4000?'Подбираю звук…':'';
 }
@@ -6254,7 +6267,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  const liquidSub=document.createElement('span');liquidSub.textContent='Sound Lab Signature';
  liquidBrand.append(liquidName,liquidSub);matterPanel.querySelector('.sv-lab-help-heading').append(liquidBrand);
  placeLabBrand();
- const directorLearningHelp="Персональное звучание Сэйви\n\nВключите Сэйви режиссёра и музыку. Оценивайте именно звучание, а не песню: так Сэйви учитывает ваш вкус при выборе настроек эквалайзера.\n\n👍 Нравится — Сэйви запоминает текущую настройку EQ и учитывает её при дальнейшем подборе звука. Зелёный контур подтверждает принятую оценку.\n\n👎 Не нравится — Сэйви запоминает неудачную настройку и, если доступен безопасный вариант, предлагает другое звучание. Красный контур подтверждает принятую оценку.\n\n↶ Вернуть — возвращает предыдущую опорную настройку EQ после предложенного варианта. Сохранённые оценки не удаляются.\n\nОценки хранятся на устройстве отдельно для выбранной акустической системы или автомобиля, если локальное сохранение доступно. Серые неактивные значки означают, что нужно включить музыку и дождаться устойчивой настройки. Повторно оцените звук после стабилизации. Тонкая зелёная линия показывает активность Сэйви.";
+ const directorLearningHelp="Персональное звучание Сэйви\n\nВключите Сэйви режиссёра и музыку. Оценивайте именно звучание, а не песню: так Сэйви учитывает ваш вкус при выборе настроек эквалайзера.\n\n👍 Нравится — Сэйви запоминает текущую настройку EQ и учитывает её при дальнейшем подборе звука. Зелёный контур подтверждает принятую оценку.\n\n👎 Не нравится — Сэйви запоминает неудачную настройку и, если доступен безопасный вариант, предлагает другое звучание. Красный контур подтверждает принятую оценку.\n\n↶ Вернуть — возвращает предыдущую опорную настройку EQ после предложенного варианта. Сохранённые оценки не удаляются.\n\nОценки хранятся на устройстве отдельно для выбранной акустической системы или автомобиля, если локальное сохранение доступно. Бледные значки означают, что оценка пока недоступна. При касании Сэйви объяснит, что нужно сделать; оценка не будет сохранена. Повторно оцените звук после стабилизации. Тонкая зелёная линия показывает активность Сэйви.";
  const analyserPanel=$('scope').closest('section');
  addLabHeadingHelp(analyserPanel.querySelector('.section-title'),'Анализ сигнала',()=>modeNotes[mode]+' Все показания относятся к цифровому сигналу в браузере, а не к измерениям акустики.\n\nПараметрический EQ: частота, усиление и добротность Q. При активном режиме «Сэйви режиссёр» ручная настройка закрыта. '+(analyserPanel.querySelector('.sv-peq-note')?.textContent||'')+'\n\n'+directorLearningHelp);
  $('modeNote').classList.add('sv-lab-help-replaced');
@@ -11619,7 +11632,13 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   ['like','Нравится звучание',thumb,()=>recordDirectorLearning(true)],
   ['dislike','Не нравится · другой вариант','<g transform="rotate(180 12 12)">'+thumb+'</g>',()=>recordDirectorLearning(false)],
   ['undo','Вернуть предыдущий вариант','<path d="M9 5 4 10l5 5M4 10h10a5.5 5.5 0 0 1 0 11"/>',undoDirectorTrial]
- ]){const b=document.createElement('button');b.type='button';b.dataset.action=id;b.title=title;b.setAttribute('aria-label',title);b.innerHTML=labPlayerIcon(svg);b.disabled=true;b.onclick=action;directorFeedbackButtons.push(b)}
+ ]){const b=document.createElement('button');b.type='button';b.dataset.action=id;b.title=title;b.setAttribute('aria-label',title);b.innerHTML=labPlayerIcon(svg);b.setAttribute('aria-disabled','true');
+  const touch=on=>{studioSetAttr(b,'data-feedback-touch',String(on));paintDirectorFeedbackIcon(b)};
+  b.addEventListener('pointerdown',()=>touch(true));for(const event of ['pointerup','pointercancel','pointerleave','lostpointercapture','blur'])b.addEventListener(event,()=>touch(false));
+  b.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter')touch(true)});
+  b.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')touch(false)});
+  b.onclick=()=>{touch(false);if(!intelligenceActive){directorFeedbackMessage('Включите Сэйви режиссёра и музыку. Оценка не сохранена.');return}if(b.dataset.action==='undo'&&(!directorTrial||directorTrial.slot!==memorySlot())){directorFeedbackMessage('Нет предыдущего варианта для возврата.');return}action()};
+  directorFeedbackButtons.push(b)}
  directorFeedback.append(directorFeedbackStatus,...directorFeedbackButtons);directorReport.append(directorFeedback);
  // V517: move the same controls between mobile and desktop capsules, without cloning.
  const desktopDirectorToggle=labRoot.querySelector('.sv-peq-ai');
@@ -16924,10 +16943,10 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-signature-touch::after{content:''!important;display:block!important;position:absolute!important;inset:0!important;border:1px solid rgba(126,148,143,.22)!important;border-radius:inherit!important;box-shadow:none!important;background:none!important;pointer-events:none!important;z-index:5!important;}
  :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-signature-touch::before{content:''!important;display:block!important;position:absolute!important;z-index:4!important;left:11%!important;right:11%!important;top:auto!important;bottom:1px!important;width:auto!important;height:1.5px!important;border-radius:50%!important;background:linear-gradient(90deg,transparent,#216d68 50%,transparent)!important;box-shadow:0 -1px 6px rgba(33,109,104,.14)!important;opacity:0!important;transform:none!important;pointer-events:none!important;transition:opacity .24s ease!important;}
  :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-signature-touch[data-director-active=true]::before{opacity:.82!important;}
- :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-signature-touch:has(>button:is(#svCompactDirectorToggle,.sv-peq-ai):active:not(:disabled))::before{opacity:1!important;box-shadow:0 -1px 9px rgba(33,109,104,.26)!important;}
+ :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-signature-touch:has(>button:is(#svCompactDirectorToggle,.sv-peq-ai):active:not(:disabled):not([aria-disabled=true]))::before{opacity:1!important;box-shadow:0 -1px 9px rgba(33,109,104,.26)!important;}
  :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-signature-touch>button:is(#svCompactDirectorToggle,.sv-peq-ai){justify-content:center!important;gap:6px!important;padding:0 4px 1px!important;background:transparent!important;background-image:none!important;box-shadow:none!important;transform:none!important;scale:none!important;filter:none!important;transition:color .18s ease!important;-webkit-tap-highlight-color:transparent!important;color:#37433f!important;}
  :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-signature-touch>button:is(#svCompactDirectorToggle,.sv-peq-ai)[aria-pressed=true]{color:#216d68!important;}
- :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-signature-touch>button:is(#svCompactDirectorToggle,.sv-peq-ai):active:not(:disabled){background:transparent!important;box-shadow:none!important;transform:none!important;scale:none!important;}
+ :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-signature-touch>button:is(#svCompactDirectorToggle,.sv-peq-ai):active:not(:disabled):not([aria-disabled=true]){background:transparent!important;box-shadow:none!important;transform:none!important;scale:none!important;}
  :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-signature-touch>button:is(#svCompactDirectorToggle,.sv-peq-ai)>.sv-peq-director-logo{width:24px!important;height:24px!important;flex:0 0 24px!important;object-fit:contain!important;filter:none!important;transition:filter .25s ease!important;}
  :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-signature-touch>button:is(#svCompactDirectorToggle,.sv-peq-ai)[aria-pressed=true]>.sv-peq-director-logo{filter:drop-shadow(0 0 4px rgba(33,109,104,.25))!important;}
  :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-signature-touch>button:is(#svCompactDirectorToggle,.sv-peq-ai)>.sv-director-label{min-width:0!important;overflow:hidden!important;display:block!important;white-space:nowrap!important;text-overflow:ellipsis!important;text-align:left!important;font-size:clamp(11px,3vw,13px)!important;font-weight:600!important;line-height:1.1!important;color:inherit!important;}
@@ -16935,17 +16954,21 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-director-feedback>button[data-action]{position:relative!important;isolation:isolate!important;transform:none!important;scale:none!important;box-shadow:none!important;background:transparent!important;background-image:none!important;-webkit-tap-highlight-color:transparent!important;transition:color .18s ease!important;color:#46534f!important;}
  :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-director-feedback>button[data-action]>svg{position:relative!important;z-index:1!important;transform:none!important;fill:none!important;stroke:currentColor!important;stroke-width:1.55!important;transition:color .18s ease!important;}
  :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-director-feedback>button[data-action]::after{content:none!important;display:none!important;}
- :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-director-feedback>button[data-action]:active:not(:disabled){color:#216d68!important;box-shadow:none!important;}
+ :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-director-feedback>button[data-action]:active:not(:disabled):not([aria-disabled=true]){color:#216d68!important;box-shadow:none!important;}
  :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-director-feedback>button[data-action][data-feedback-confirmed=true]{color:#216d68!important;opacity:1!important;box-shadow:none!important;}
  :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-director-feedback>button[data-action]:focus-visible,:host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-signature-touch>button:is(#svCompactDirectorToggle,.sv-peq-ai):focus-visible{outline:2px solid #216d68!important;outline-offset:-3px!important;}
  @media(prefers-reduced-motion:reduce){:host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-signature-touch::before,:host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-signature-touch>button:is(#svCompactDirectorToggle,.sv-peq-ai),:host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-signature-touch>button:is(#svCompactDirectorToggle,.sv-peq-ai)>.sv-peq-director-logo,:host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-director-feedback>button[data-action],:host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-director-feedback>button[data-action]::before,:host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-director-feedback>button[data-action]>svg{transition:none!important;}}
  
  :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-director-feedback>button[data-action]::before{content:none!important;display:none!important;}
- :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-director-feedback>button[data-action][data-action=like]:active:not(:disabled),:host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-director-feedback>button[data-action][data-action=like][data-feedback-confirmed=true]{color:#216d68!important;}
- :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-director-feedback>button[data-action][data-action=dislike]:active:not(:disabled),:host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-director-feedback>button[data-action][data-action=dislike][data-feedback-confirmed=true]{color:#bc454b!important;}
- :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-director-feedback>button[data-action][data-action=undo]:active:not(:disabled),:host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-director-feedback>button[data-action][data-action=undo][data-feedback-confirmed=true]{color:#46534f!important;}
+ :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-director-feedback>button[data-action][data-action=like]:active:not(:disabled):not([aria-disabled=true]),:host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-director-feedback>button[data-action][data-action=like][data-feedback-confirmed=true]{color:#216d68!important;}
+ :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-director-feedback>button[data-action][data-action=dislike]:active:not(:disabled):not([aria-disabled=true]),:host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-director-feedback>button[data-action][data-action=dislike][data-feedback-confirmed=true]{color:#bc454b!important;}
+ :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-director-feedback>button[data-action][data-action=undo]:active:not(:disabled):not([aria-disabled=true]),:host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-director-feedback>button[data-action][data-action=undo][data-feedback-confirmed=true]{color:#46534f!important;}
  :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-director-feedback>button[data-action]:is([data-action=like],[data-action=dislike])>svg{fill:none!important;filter:none!important;stroke:currentColor!important;transition:stroke .18s ease!important;}
  @media(prefers-reduced-motion:reduce){:host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-director-feedback>button[data-action]:is([data-action=like],[data-action=dislike])>svg{transition:none!important;}}
+ 
+ :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-director-feedback>button[data-action][aria-disabled=true]{cursor:default!important;}
+ :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-director-feedback>button[data-action]>svg{transition:stroke .12s ease!important;}
+ @media(prefers-reduced-motion:reduce){:host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-director-feedback>button[data-action]>svg{transition:none!important;}}
  `;labRoot.append(signatureFeedbackStyle);
 
  // Single first-paint transaction: outer host owns visibility, no individual arrow fade.
