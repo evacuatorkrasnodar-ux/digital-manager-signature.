@@ -11002,4 +11002,11 @@ html:root body #sayviMusicPage #sayviMusicCollection[data-collection-mode="track
 html:root body #sayviMusicPage #sayviMusicCollection[data-collection-mode="tracks"] .sv-queue-footer{margin:2px 0 0!important;padding:2px 0 0!important;}
 html:root body #sayviMusicPage #sayviMusicCollection[data-collection-mode="tracks"] .sv-queue-footer-action{font-size:11px!important;gap:6px!important;min-height:44px!important;}
 </style>
+
+<style id="svQueueGrabberCenterFix">
+html:root.sv-music-screen body #sayviMusicPage #sayviMusicCollection#sayviMusicCollection[data-collection-mode="tracks"] > .sv-collection-head{position:relative!important;display:block!important;width:100%!important;align-self:stretch!important;box-sizing:border-box!important;}
+html:root.sv-music-screen body #sayviMusicPage #sayviMusicCollection#sayviMusicCollection[data-collection-mode="tracks"] > .sv-collection-head > button.sv-queue-grabber.sv-music-panel-close{position:absolute!important;inset:auto!important;top:0!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translateX(-50%)!important;translate:none!important;align-self:auto!important;justify-self:auto!important;display:flex!important;align-items:center!important;justify-content:center!important;width:44px!important;min-width:44px!important;max-width:44px!important;height:28px!important;min-height:28px!important;max-height:28px!important;padding:0!important;margin:0!important;}
+html:root.sv-music-screen body #sayviMusicPage #sayviMusicCollection#sayviMusicCollection[data-collection-mode="tracks"] > .sv-collection-head > button.sv-queue-grabber::after{content:none!important;display:none!important;}
+html:root.sv-music-screen body #sayviMusicPage #sayviMusicCollection#sayviMusicCollection[data-collection-mode="tracks"] > .sv-collection-head > button.sv-queue-grabber > span{display:block!important;position:static!important;flex:0 0 32px!important;width:32px!important;height:4px!important;transform:none!important;margin:0!important;}
+</style>
 </body></html>
