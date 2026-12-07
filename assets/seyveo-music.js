@@ -1478,7 +1478,7 @@ function openTrackContext(file,anchor,extras=[]){
  if(!file||file.radio||!anchor?.isConnected)return false;
  trackContextClose?.();
  const info=infoFor(file),order=queueOrder(),at=order.indexOf(tracks[index]),position=order.indexOf(file),liked=isFavorite(file);
- const glyphs={favorite:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.6l6.2-.9z"/>',next:'<path d="M4 6h10M4 12h10M4 18h6m7-8 4 3-4 3z"/>',last:'<path d="M4 5h16M4 10h16M4 15h8m4 0 3 4 3-4M19 11v8"/>',remove:'<path d="M4 6h16M9 6V4h6v2M6 6l1 14h10l1-14M10 10v6m4-6v6"/>'};
+ const glyphs={download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>',share:'<path d="M12 15V3m-4 4 4-4 4 4M7 10H4v10h16V10h-3"/>',playlist:'<path d="M3 6h13M3 12h10M3 18h8m7-8v8m-4-4h8"/>',back:'<path d="m14 5-7 7 7 7"/>',favorite:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.6l6.2-.9z"/>',next:'<path d="M4 6h10M4 12h10M4 18h6m7-8 4 3-4 3z"/>',last:'<path d="M4 5h16M4 10h16M4 15h8m4 0 3 4 3-4M19 11v8"/>',remove:'<path d="M4 6h16M9 6V4h6v2M6 6l1 14h10l1-14M10 10v6m4-6v6"/>'};
  const menu=document.createElement('div');menu.className='sv-track-popover';menu.setAttribute('role','group');menu.setAttribute('aria-label','Действия с треком');
  const head=document.createElement('div');head.className='sv-track-popover-title';
  const title=document.createElement('strong');title.textContent=info.title||file.name||'Без названия';
@@ -1491,16 +1491,31 @@ function openTrackContext(file,anchor,extras=[]){
  function scroll(e){if(!menu.contains(e.target))dismiss()}
  function resize(){dismiss()}
  const observer=new MutationObserver(()=>{if(!anchor.isConnected||!anchor.getClientRects().length)dismiss()});
- const add=(key,label,action,danger=false,quick=false)=>{const b=document.createElement('button');b.type='button';b.className='sv-track-popover-action'+(danger?' is-danger':'')+(quick?' is-quick':'');const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.innerHTML=glyphs[key]||glyphs.remove;const t=document.createElement('span');t.textContent=label;b.append(svg,t);b.addEventListener('click',()=>{dismiss(true);action()});menu.append(b);return b};
- const fav=add('favorite',liked?'Убрать из избранного':'В избранное',()=>queueFileAction(file,'favorite'),false,true);fav.setAttribute('aria-pressed',String(liked));
+ const add=(key,label,action,danger=false,quick=false,keep=false)=>{const b=document.createElement('button');b.type='button';b.className='sv-track-popover-action'+(danger?' is-danger':'')+(quick?' is-quick':'');const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.innerHTML=glyphs[key]||glyphs.remove;const t=document.createElement('span');t.textContent=label;b.append(svg,t);b.addEventListener('click',()=>{if(!keep)dismiss(true);action()});menu.append(b);return b};
+ const quick=document.createElement('div');quick.className='sv-track-popover-quick';
+ const fav=add('favorite','Избранное',()=>queueFileAction(file,'favorite'),false,true);fav.setAttribute('aria-pressed',String(liked));fav.setAttribute('aria-label',liked?'Убрать из избранного':'Добавить в избранное');
+ if(file instanceof Blob){const download=add('download','Скачать',()=>{const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=file.name||'track';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)},false,true);quick.append(download)}
+ quick.append(fav);
+ if(typeof navigator.share==='function'){const share=add('share','Поделиться',()=>{const text=[info.title||file.name,info.artist].filter(Boolean).join(' — ');const data={title:info.title||file.name||'Музыка',text};try{if(file instanceof File&&navigator.canShare?.({files:[file]}))data.files=[file];navigator.share(data).catch(e=>{if(e?.name!=='AbortError')sayviMessage('Не удалось поделиться песней.')})}catch{sayviMessage('Не удалось поделиться песней.')}},false,true);quick.append(share)}
+ menu.append(quick);
+ const dock=window.SEYVEO_MUSIC_DOCK;
+ if(dock?.addTrackToPlaylist)add('playlist','Добавить в плейлист',()=>{
+  menu.replaceChildren(head);
+  const caption=document.createElement('div');caption.className='sv-track-popover-section';caption.textContent='Выберите плейлист';menu.append(caption);
+  for(const p of dock.browsePlaylists()){const b=add('playlist',p.name,()=>{if(!dock.addTrackToPlaylist(favoriteId(file),p.id))sayviMessage('Не удалось сохранить плейлист.')});if(p.ids.includes(favoriteId(file))){b.disabled=true;b.setAttribute('aria-label',p.name+' — уже добавлено')}}
+  add('playlist','Новый плейлист',()=>{const name=window.prompt('Название плейлиста');if(name?.trim()&&!dock.addTrackToPlaylist(favoriteId(file),null,name))sayviMessage('Не удалось создать плейлист.')});
+  add('back','Назад',()=>openTrackContext(file,anchor,extras));
+  place();
+ },false,false,true);
  if(at>=0&&!isRadio()&&file!==tracks[index]){add('next','Воспроизвести следующим',()=>queueFileAction(file,'next'));add('last','В конец очереди',()=>queueFileAction(file,'last'))}
  if(position>at&&at>=0&&!isRadio())add('remove','Убрать из очереди',()=>queueFileAction(file,'remove'),true);
  for(const extra of extras)add(extra.key,extra.label,extra.action,extra.danger);
  document.body.append(menu);trackContextClose=dismiss;
- const rect=anchor.getBoundingClientRect(),vw=vp?.width||window.innerWidth,vh=vp?.height||window.innerHeight,vx=vp?.offsetLeft||0,vy=vp?.offsetTop||0;
+ function place(){const rect=anchor.getBoundingClientRect(),vw=vp?.width||window.innerWidth,vh=vp?.height||window.innerHeight,vx=vp?.offsetLeft||0,vy=vp?.offsetTop||0;
  menu.style.maxHeight=Math.max(80,vh-24)+'px';const w=menu.offsetWidth,h=menu.offsetHeight;
  menu.style.left=Math.round(Math.max(vx+12,Math.min(rect.right-w,vx+vw-w-12)))+'px';
- const below=rect.bottom+6,above=rect.top-h-6;menu.style.top=Math.round(Math.max(vy+12,Math.min(below+h<=vy+vh-12?below:above,vy+vh-h-12)))+'px';
+ const below=rect.bottom+6,above=rect.top-h-6;menu.style.top=Math.round(Math.max(vy+12,Math.min(below+h<=vy+vh-12?below:above,vy+vh-h-12)))+'px';}
+ place();
  document.addEventListener('pointerdown',outside,true);document.addEventListener('keydown',key,true);document.addEventListener('scroll',scroll,true);window.addEventListener('resize',resize);vp?.addEventListener('resize',resize);vp?.addEventListener('scroll',resize);
  observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','data-music-view']});
  return true;

@@ -30,6 +30,12 @@ function init(){
  function saveLists(next){
   try{localStorage.setItem(PLAYLIST_KEY,JSON.stringify(next));personalLists=next;return true}catch{return false}
  }
+ function addTrackToPlaylist(trackId,playlistId,name){
+  const key=canonicalId(trackId);if(!(music()?.browseTracks?.()||[]).some(t=>t.artKey===key))return false;
+  if(playlistId){if(!personalLists.some(p=>p.id===playlistId))return false;return saveLists(personalLists.map(p=>p.id===playlistId?{...p,ids:canonicalIds([...p.ids,key])}:p))}
+  const label=String(name||'').trim().slice(0,80);if(!label||personalLists.length>=100)return false;
+  return saveLists([...personalLists,{id:'pl:'+Date.now()+'-'+Math.random().toString(36).slice(2,8),name:label,ids:[key]}]);
+ }
  function smartLists(library){
   const favorite=library.filter(t=>t.favorite).map(t=>t.artKey);
   const recent=library.filter(t=>t.playedAt>0).sort((a,b)=>b.playedAt-a.playedAt).slice(0,30).map(t=>t.artKey);
@@ -730,7 +736,7 @@ function init(){
  function queueMusicRender(){if(!active||!['home','history','library'].includes(view)||document.hidden||musicRenderFrame)return;musicRenderFrame=requestAnimationFrame(()=>{musicRenderFrame=0;if(active&&!document.hidden)renderTracks()})}
  document.addEventListener('seyveo:music-state',()=>{const wasActive=active;refresh();if(wasActive)queueMusicRender()});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(musicRenderFrame);musicRenderFrame=0;cancelAnimationFrame(recentFitFrame);recentFitFrame=0}else queueMusicRender()});
- window.SEYVEO_MUSIC_DOCK=Object.freeze({setMode:refresh,isActive:()=>active,show,openPlayer,openNew,closePlayer,removeLibrary,searchTrackSwipe,browsePlaylists:()=>personalLists.map(p=>({id:p.id,name:p.name,ids:canonicalIds(p.ids)}))});
+ window.SEYVEO_MUSIC_DOCK=Object.freeze({setMode:refresh,isActive:()=>active,show,openPlayer,openNew,closePlayer,removeLibrary,searchTrackSwipe,addTrackToPlaylist,browsePlaylists:()=>personalLists.map(p=>({id:p.id,name:p.name,ids:canonicalIds(p.ids)}))});
  refresh();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
