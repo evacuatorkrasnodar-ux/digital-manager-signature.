@@ -2036,14 +2036,42 @@ function adaptiveMusicTarget(i,reference,peak,decision,room){
  const acoustic=decision.room&&i<4?Math.min(decision.cut,.35,Math.max(0,room[0])*.25)*region:0;
  return clamp(reference-Math.max(broad,acoustic),-12,12);
 }
+// V602: acoustic evidence only limits optional personal lift; never estimates physical power.
+function acousticPotentialFactors(hz,items,record,scope){
+ const unknown=hz.map(()=>.5);
+ if(scope?.env!=='car')return unknown;
+ const types=['Динамик','Твитер','Мидбас','Среднечастотник','Сабвуфер','Центральный канал'];
+ const speakers=Array.isArray(items)?items.filter(c=>types.includes(c?.type)):[];
+ const known=c=>Number.isFinite(c.low)&&Number.isFinite(c.high)&&c.low>0&&c.high>c.low;
+ const complete=speakers.length>0&&speakers.every(known);
+ const fresh=!!record&&record.environment==='car'&&record.car===scope.car&&record.seat===scope.seat&&!!scope.calId&&record.calId===scope.calId&&!!record.micKey&&typeof scope.outputKey==='string'&&record.outputKey===scope.outputKey&&record.rate===scope.rate&&Number.isFinite(scope.now)&&Number.isFinite(record.time)&&record.time<=scope.now&&scope.now-record.time<=1800000&&record.internal===true&&record.eqTest===false&&record.channel==='both'&&record.settled===true&&record.clipped===false&&record.weak===false&&record.processingOn===false&&record.processingUnknown===false&&Array.isArray(record.plan)&&Array.isArray(record.levels)&&record.plan.length===31&&record.levels.length===31;
+ const qualified=fresh?record.plan.map((b,i)=>({hz:b?.center,db:b?.valid===true&&Number.isFinite(record.levels[i])?record.levels[i]:null})).filter(b=>Number.isFinite(b.hz)&&b.hz>0):[];
+ const mid=qualified.filter(b=>b.hz>=499&&b.hz<=2001&&Number.isFinite(b.db)).map(b=>b.db).sort((a,b)=>a-b);
+ const baseline=mid.length>=5?mid[Math.floor(mid.length/2)]:null;
+ return hz.map(f=>{
+  if(!Number.isFinite(f)||f<=0)return 0;
+  // Do not infer bandwidth from a product name, wattage or placeholder.
+  if(complete&&!speakers.some(c=>c.low<=f&&c.high>=f))return 0;
+  const declared=complete&&speakers.some(c=>c.low<=f&&c.high>=f);
+  if(baseline===null)return declared?.75:.5;
+  const nearby=qualified.filter(b=>Math.abs(Math.log2(b.hz/f))<=.19);
+  if(nearby.length!==1||!Number.isFinite(nearby[0].db)||nearby[0].db<baseline-12)return 0;
+  return nearby[0].db<baseline-6?.25:declared?.75:.5;
+ });
+}
+function currentAcousticPotentialFactors(){
+ const env=currentSoundEnvironment();
+ if(env!=='car')return freqs.map(()=>.5);
+ return acousticPotentialFactors(freqs,acousticItems(),rtaBefore,{env,car:selectedCar,seat:roomSeatSelect.value,calId:roomCal?.id||'',outputKey:ac?String(ac.sinkId??'default'):null,rate:ac?.sampleRate,now:Date.now()});
+}
 // Explicit personal tone preference: bounded audition, not inferred loudspeaker correction.
 // Leave the neutral director, saved recording references and independent protection unchanged.
-function directorPreferenceAudition(target,reference,d,traits,negative,peak,attenuation,limited){
+function directorPreferenceAudition(target,reference,d,traits,negative,peak,attenuation,limited,potential){
  if(!d?.ultimate?.valid||!d.personalProfile||d.trackMemory||d.strategy!=='refine'||d.confidence?.level!=='high'||d.complete?.state!=='stable'||d.loadForecast?.mode!=='clear'||!Number.isFinite(peak)||peak<0||peak>.65||attenuation!==0||!Number.isFinite(limited)||limited<0||limited>.05)return target;
  if(!learningValid(reference)||!learningValid(target))return target;
  const t=personalTraitClean(traits),weights=[0,1.25,.75,.35,.2,.4,.4,.5,.75,.25];
  const keys=['bass','bass','bass','warmth','warmth','vocal','vocal','treble','treble','treble'];
- const extra=target.map((v,i)=>t[keys[i]]===1&&reference[i]>=0?Math.min(weights[i],Math.max(0,3-v)):0);
+ const extra=target.map((v,i)=>t[keys[i]]===1&&reference[i]>=0?Math.min(weights[i]*(Array.isArray(potential)&&Number.isFinite(potential[i])?clamp(potential[i],0,1):.5),Math.max(0,3-v)):0);
  const sum=extra.reduce((s,v)=>s+v,0),scale=sum>2.5?2.5/sum:1;
  const candidate=target.map((v,i)=>v+extra[i]*scale);
  return !extra.some(v=>v>0)||learningRejected(candidate,negative)?target:candidate;
@@ -2334,7 +2362,7 @@ function liveTick(t,data){
   const protectedTarget=bassProtectedBroad(reference,vocalProtectedBroad(reference,musicalBalanceTarget(reference,target,d),freqs,d),d);
   const naturalTarget=naturalSoundBroad(reference,harmonicProtectedBroad(reference,trebleProtectedBroad(reference,protectedTarget,freqs,d),freqs,d.harmonics),naturalSoundScale(d)*(d.complete?.eqMultiplier??0));
   const preservedTarget=preservationBroad(reference,naturalTarget,freqs,d.preservation);
-  const auditionTarget=directorTrial?preservedTarget:directorPreferenceAudition(preservedTarget,reference,adaptiveMusicDecision,intelligenceSnapshot?.declaredTraits,directorLearningMemory[memorySlot()]?.negative,Math.max(data.lp,data.rp),protectionAttenuation(),-(peakGuard?.reduction??NaN));
+  const auditionTarget=directorTrial?preservedTarget:directorPreferenceAudition(preservedTarget,reference,adaptiveMusicDecision,intelligenceSnapshot?.declaredTraits,directorLearningMemory[memorySlot()]?.negative,Math.max(data.lp,data.rp),protectionAttenuation(),-(peakGuard?.reduction??NaN),currentAcousticPotentialFactors());
   if(auditionTarget===preservedTarget){clearDirectorAudition();moveLiveEq(adaptiveMusicMove(values,preservedTarget,d),false,null)}
   else{
    const next=directorAuditionStep(values,directorAuditionOffset,preservedTarget,auditionTarget,d);
