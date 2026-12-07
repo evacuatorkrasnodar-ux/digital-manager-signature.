@@ -4,6 +4,7 @@
  * AudioWorklet processor; no allocations in the per-sample loop.
  */
 class SeyveoPrecisionLimiter extends AudioWorkletProcessor {
+ static get parameterDescriptors(){return [{name:'enabled',defaultValue:1,minValue:0,maxValue:1,automationRate:'k-rate'}]}
  constructor(options={}) {
   super();
   const o=options.processorOptions||{};
@@ -18,7 +19,8 @@ class SeyveoPrecisionLimiter extends AudioWorkletProcessor {
   this.indices=new Float64Array(size+1);this.peaks=new Float64Array(size+1);
   this.head=0;this.tail=0;this.capacity=size+1;
  }
- process(inputs,outputs) {
+ process(inputs,outputs,parameters={}) {
+  const enabled=(parameters.enabled?.[0]??1)>=.5;
   const input=inputs[0]||[],output=outputs[0]||[];
   if(!output.length)return true;
   const l=input[0],r=input[1]||l,ol=output[0],or=output[1];
@@ -30,13 +32,13 @@ class SeyveoPrecisionLimiter extends AudioWorkletProcessor {
    while(head!==tail&&this.indices[head]<frame-this.delay)head=(head+1)%cap;
    while(head!==tail){const prev=(tail+cap-1)%cap;if(this.peaks[prev]>peak)break;tail=prev;}
    this.indices[tail]=frame;this.peaks[tail]=peak;tail=(tail+1)%cap;
-   const target=Math.min(1,this.ceiling/Math.max(this.peaks[head],1e-30));
+   const target=enabled?Math.min(1,this.ceiling/Math.max(this.peaks[head],1e-30)):1;
    env=target<env?target:target+(env-target)*this.release;
    sum+=env-this.gains[pos];this.gains[pos]=env;
    this.left[pos]=a;this.right[pos]=b;
    const read=(pos+1)%size,dl=this.left[read],dr=this.right[read];
    // Common safety gain protects stereo image and the exact delayed sample.
-   const g=Math.max(0,Math.min(1,sum/size,this.ceiling/Math.max(Math.abs(dl),Math.abs(dr),1e-30)));
+   const g=enabled?Math.max(0,Math.min(1,sum/size,this.ceiling/Math.max(Math.abs(dl),Math.abs(dr),1e-30))):1;
    ol[i]=dl*g;if(or)or[i]=dr*g;
    pos=read;
   }
