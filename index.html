@@ -11479,4 +11479,59 @@ html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMus
  html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"] #svMusicHome .sv-music-sayvi-pick-copy{gap:3px!important}
 }
 </style>
+<style id="svMusicHomeViewportFit">
+/* Reserve the actual fixed mini-player footprint (68px offset + 48px height)
+   and 8px clearance, rather than the old taller player. Keep scrolling as a
+   safety fallback for genuinely short viewports or increased text size. */
+@media(max-width:600px) and (orientation:portrait){
+ html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]){
+  padding-bottom:calc(max(8px,calc(env(safe-area-inset-bottom,0px) - 14px)) + 76px)!important;
+  overflow-y:auto!important;overscroll-behavior-y:none!important;
+ }
+ html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body:has(#svMusicHomeMiniSlot > #sayviMusicMini.sv-music-mini-inline:not([hidden])) #sayviMusicPage#sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]){
+  padding-bottom:calc(max(8px,calc(env(safe-area-inset-bottom,0px) - 14px)) + 124px)!important;
+ }
+ html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]) #svMusicHome{overscroll-behavior-y:none}
+ html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]) #svMusicHome #svMusicHomeSayviPick:not([hidden]){margin-bottom:0!important}
+ html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]) #svMusicHome #svMusicRecent{overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain;touch-action:pan-x pan-y}
+ html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]).sv-music-home-fits{overflow-y:hidden!important}
+ html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]).sv-music-home-needs-fit #svMusicHome .sv-music-home-picks > button{min-height:clamp(74px,10.8vh,116px)!important}
+ html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]).sv-music-home-needs-fit #svMusicHome #svMusicHomeSayviPick:not([hidden]){min-height:clamp(78px,11vh,98px)!important;padding-block:10px!important}
+}
+</style>
+<script id="svMusicHomeViewportFitLogic">
+(()=>{
+ const page=document.getElementById('sayviMusicPage'),home=document.getElementById('svMusicHome'),welcome=document.getElementById('svMusicWelcome');
+ if(!page||!home||!welcome)return;
+ const media=matchMedia('(max-width:600px) and (orientation:portrait)');
+ let pending=false;
+ function fit(){
+  pending=false;
+  if(!media.matches||page.hidden||page.dataset.musicView!=='home'||!welcome.hidden||home.hidden){
+   page.classList.remove('sv-music-home-fits','sv-music-home-needs-fit');return;
+  }
+  const available=page.clientHeight-parseFloat(getComputedStyle(page).paddingBottom||'0');
+  if(available<=0)return;
+  // Measure the unscrolled content extent rather than clipping a partially hidden card.
+  const extent=()=>home.getBoundingClientRect().bottom-page.getBoundingClientRect().top+page.scrollTop;
+  const compact=page.classList.contains('sv-music-home-needs-fit');
+  const excess=extent()-available;
+  if(!compact&&excess>2)page.classList.add('sv-music-home-needs-fit');
+  else if(compact&&excess < -32)page.classList.remove('sv-music-home-needs-fit');
+  const fits=extent()<=available+1;
+  page.classList.toggle('sv-music-home-fits',fits);
+  if(fits&&page.scrollTop)page.scrollTop=0;
+ }
+ function schedule(){if(!pending){pending=true;requestAnimationFrame(fit)}}
+ const observer=new MutationObserver(schedule);
+ observer.observe(page,{attributes:true,attributeFilter:['hidden','data-music-view']});
+ observer.observe(welcome,{attributes:true,attributeFilter:['hidden']});
+ if(typeof ResizeObserver==='function'){const ro=new ResizeObserver(schedule);ro.observe(page);ro.observe(home)}
+ const mini=document.getElementById('sayviMusicMini');if(mini)observer.observe(mini,{attributes:true,attributeFilter:['hidden','class']});
+ window.addEventListener('resize',schedule,{passive:true});
+ window.visualViewport?.addEventListener('resize',schedule,{passive:true});
+ if(media.addEventListener)media.addEventListener('change',schedule);else media.addListener(schedule);
+ schedule();
+})();
+</script>
 </body></html>
