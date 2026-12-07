@@ -165,7 +165,7 @@ function init(){
    else if(/^(?:недавние|недавно слушали|последние прослушанные)$/iu.test(term))found=library.filter(t=>t.playedAt>0).sort((a,b)=>b.playedAt-a.playedAt).slice(0,30);
    else{
     const tags=window.SEYVEO_MUSIC?.genreTasteTags?.(term)||[];
-    const variants=[term];if(term==='шамана'||term==='шаман')variants.push('shaman','шаман');if(term==='эда ширана'||term==='эд ширан'||term==='эд ширана')variants.push('ed sheeran','эд ширан');
+    const variants=[term];const genreAliases={'рок':'rock','поп':'pop','джаз':'jazz','рэп':'rap','блюз':'blues','метал':'metal','классика':'classical'};if(genreAliases[term])variants.push(genreAliases[term]);if(term==='шамана'||term==='шаман')variants.push('shaman','шаман');if(term==='эда ширана'||term==='эд ширан'||term==='эд ширана')variants.push('ed sheeran','эд ширан');
     // Match whole phrase or known genre tags, never fabricate a mood or a song.
     const normalized=t=>[t.title,t.artist,t.album,t.genre].map(plNorm);
     const matches=variants.map(k=>window.SEYVEO_SEARCH_MATCH?.prepare(k)||((v)=>v.includes(k)?72:0));
@@ -174,6 +174,16 @@ function init(){
    if(!found.length)missing.push(term);else for(const t of found)matches.add(t.artKey);
   }
   return {name,query,ids:matches,missing,explicit,searchOnly};
+ }
+ function parseSmartPlaylistRequest(value,library){
+  const raw=String(value||'').trim();
+  if(!raw)return {name:'',ids:new Set(),missing:[]};
+  const clean=raw.replace(/^(?:сэйви|сейви|сэй|сей)[,\s:]+/iu,'').trim();
+  const common=clean.match(/^(?:создай|сделай|собери)\s+(?:плейлист|подборку)\s+(?:из|с)\s+(.+)$/iu);
+  if(common){const term=common[1].replace(/^любимых песен$|^любимыми песнями$/iu,'избранное').replace(/^песен\s+|^треков\s+/iu,'');const p=parsePlaylistCommand('Мой микс, добавь '+term,library);return {...p,name:term==='избранное'?'Любимые песни':term.slice(0,80)}}
+  const parsed=parsePlaylistCommand(clean,library);
+  if(!parsed.query.trim())return {...parsed,ids:new Set()};
+  return parsed;
  }
  function clearBulkHeader(){page.classList.remove('sv-music-bulk','sv-library-bulk-open','sv-bulk-entry','sv-bulk-can-play');page.querySelectorAll('.sv-music-bulk-action').forEach(n=>n.remove())}
  function resetBulk(){bulk=null;clearBulkHeader()}
@@ -203,24 +213,25 @@ function init(){
   if(title&&!playlistEditing)title.textContent=selected?.name||'Медиатека';
   const accessibleTitle=get('svMusicLibraryTitle');if(accessibleTitle)accessibleTitle.textContent=selected?.name||'Медиатека';
  }
- function playlistEditor(el,library,existing,startPicker=false){
+ function playlistEditor(el,library,existing,startPicker=false,startSmart=false){
   if(existing)existing={...existing,ids:canonicalIds(existing.ids)};
   resetBulk();setPlaylistDetail(null);setPlaylistEditing(true);stopCoverObserver();page.scrollTop=0;
   const top=page.querySelector('.sv-music-head'),title=top.querySelector('[data-title-view="library"]');
   const initialIds=canonicalIds(existing?.ids||[]),byId=new Map(library.map(t=>[t.artKey,t]));
-  let name=existing?.name||'',photo=validPhoto(existing?.photo),chosen=new Set(initialIds),draft=null,photoPending=false;
+  let name=existing?.name||'',photo=validPhoto(existing?.photo),chosen=new Set(initialIds),draft=null,photoPending=false,smartMode=startSmart;
   const glyph=path=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';
   const cancel=top.querySelector('.sv-music-inner-back').cloneNode(true);cancel.removeAttribute('data-music-view-action');cancel.classList.add('sv-pl-header-action','sv-pl-header-cancel');cancel.setAttribute('aria-label','Назад');
   const done=document.createElement('button');done.type='button';done.className='sv-pl-header-action sv-pl-header-done';done.innerHTML=glyph('m5 12 4.5 4.5L19 7');top.append(cancel,done);
   function closeEditor(){setPlaylistEditing(false);renderTracks();page.scrollTop=0}
   cancel.addEventListener('click',()=>{
+   if(smartMode){closeEditor();return}
    if(draft!==null){draft=null;if(startPicker)closeEditor();else renderEditor();return}
    const dirty=name.trim()!==(existing?.name||'')||photo!==(existing?.photo||'')||chosen.size!==initialIds.length||[...chosen].some((id,i)=>id!==initialIds[i]);
    if(dirty&&!window.confirm('Выйти без сохранения?'))return;
    closeEditor();
   });
   done.addEventListener('click',()=>{if(draft!==null){chosen=draft;draft=null;if(startPicker)save();else renderEditor()}else save()});
-  function syncDone(){done.disabled=draft===null&&(photoPending||!name.trim());done.setAttribute('aria-label',draft===null?'Сохранить плейлист':'Готово');done.title=done.getAttribute('aria-label')}
+  function syncDone(){done.hidden=smartMode;done.disabled=smartMode||draft===null&&(photoPending||!name.trim());done.setAttribute('aria-label',draft===null?'Сохранить плейлист':'Готово');done.title=done.getAttribute('aria-label')}
   function trackRow(t,selected,action,mode){
    const row=document.createElement('button');row.type='button';row.className='sv-pl-apple-track';
    const art=document.createElement('span');art.className='sv-music-track-tile';art.setAttribute('aria-hidden','true');if(!paintCover(art,t.artwork))fallbackCover(art,t);
@@ -253,6 +264,23 @@ function init(){
    function showError(text){message.textContent=text;input.focus()}
    editorError=showError;
   }
+  function renderSmart(){
+   title.textContent='Создать с Сэйви';el.replaceChildren();page.scrollTop=0;syncDone();
+   const form=document.createElement('div');form.className='sv-pl-sayvi-form';
+   const label=document.createElement('label');label.htmlFor='svPlaylistSmartRequest';label.textContent='Какую музыку собрать?';
+   const field=document.createElement('textarea');field.id='svPlaylistSmartRequest';field.className='sv-pl-sayvi-input';field.rows=3;field.maxLength=400;field.placeholder='В дорогу, добавь рок и Эда Ширана';
+   const hint=document.createElement('p');hint.textContent='Сэйви подберёт песни из вашей медиатеки. Перед сохранением вы сможете проверить и изменить список.';
+   const result=document.createElement('p');result.className='sv-pl-sayvi-result';result.setAttribute('role','status');
+   const submit=playlistButton('Подобрать музыку',()=>{
+    const raw=field.value.trim();if(!raw)return;
+    const parsed=parseSmartPlaylistRequest(raw,library);
+    if(!parsed.ids.size){result.textContent='Подходящие песни не найдены. Попробуйте другое название исполнителя или жанра.';return}
+    name=parsed.name||'Мой микс';chosen=new Set(parsed.ids);smartMode=false;renderEditor();
+    if(parsed.missing.length)editorError('Не найдены: '+parsed.missing.join(', ')+'. Проверьте подобранные песни.');
+   },'sv-pl-sayvi-submit');submit.disabled=true;
+   field.addEventListener('input',()=>{submit.disabled=!field.value.trim();result.textContent=''});
+   form.append(label,field,hint,submit,result);el.append(form);
+  }
   let editorError=text=>window.alert(text);
   function renderPicker(){
    title.textContent='Добавить музыку';el.replaceChildren();page.scrollTop=0;syncDone();
@@ -273,7 +301,7 @@ function init(){
    if(!saveLists(next)){editorError('Не удалось сохранить плейлист. Проверьте свободное место в браузере.');return}
    playlistOpen=item.id;closeEditor();
   }
-  if(startPicker){draft=new Set(chosen);renderPicker()}else renderEditor();
+  if(startSmart)renderSmart();else if(startPicker){draft=new Set(chosen);renderPicker()}else renderEditor();
  }
 
  const trackCountLabel=n=>n+' '+(n%100>=11&&n%100<=14?'треков':n%10===1?'трек':n%10>=2&&n%10<=4?'трека':'треков');
@@ -327,6 +355,7 @@ function init(){
   }
   const header=document.createElement('div');header.className='sv-pl-head sv-pl-home-heading';const title=document.createElement('h4');title.textContent='Мои плейлисты';header.append(title);el.append(header);
   const create=document.createElement('button');create.type='button';create.className='sv-pl-card sv-pl-create';create.innerHTML='<span class="sv-pl-art" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span><strong>Новый плейлист</strong><small>Создай свою коллекцию</small></span><span class="sv-pl-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></span>';create.addEventListener('click',()=>playlistEditor(el,library,null));el.append(create);
+  const smartCreate=document.createElement('button');smartCreate.type='button';smartCreate.className='sv-pl-card sv-pl-create sv-pl-sayvi-create';smartCreate.innerHTML='<span class="sv-pl-art" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.8 7.2L22 12l-7.2 2.8L12 22l-2.8-7.2L2 12l7.2-2.8zM20 3v4m-2-2h4"/></svg></span><span><strong>Создать с Сэйви</strong><small>Подбор музыки по вашей команде</small></span><span class="sv-pl-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></span>';smartCreate.addEventListener('click',()=>playlistEditor(el,library,null,false,true));el.append(smartCreate);
   function card(p,smartCard){
    const b=document.createElement('button');b.type='button';b.className='sv-pl-card';const art=document.createElement('span');art.className='sv-pl-art';art.setAttribute('aria-hidden','true');
    const symbols={
