@@ -579,14 +579,14 @@ function init(){
   const el=get('svMusicHomePicks');if(!el)return;
   const library=music()?.browseTracks?.()||[],lists=smartLists(library);
   renderHomeSayviPick(library,lists);
-  const defs=[['Мой микс',lists.find(p=>p.id==='smart:taste')?.ids||[],'По вашему вкусу'],['Релакс',homeMoodIds(library,/ambient|chill|lounge|acoustic|downtempo|classical|джаз|эмбиент|акустик|классик|релакс|спокой|лоу.?фай|lo.?fi/i),'Спокойный ритм'],['В дорогу',homeMoodIds(library,/dance|pop|rock|house|electronic|disco|funk|поп|рок|танцев|электрон|хаус|диско/i),'Энергия движения']];
+  const defs=[['energy','Энергия',homeMoodIds(library,/dance|house|techno|trance|edm|drum.?and.?bass|workout|танцев|хаус|техно|транс|спорт/i),'Заряд на день'],['calm','Релакс',homeMoodIds(library,/ambient|chill|lounge|acoustic|downtempo|classical|джаз|эмбиент|акустик|классик|релакс|спокой|лоу.?фай|lo.?fi/i),'Спокойный ритм'],['road','В дорогу',homeMoodIds(library,/pop|rock|funk|disco|indie|synthpop|поп|рок|фанк|диско|инди/i),'Энергия движения']];
   el.replaceChildren();
-  for(const [title,ids,caption] of defs){
-   const b=document.createElement('button');b.type='button';
+  for(const [mood,title,ids,caption] of defs){
+   const b=document.createElement('button');b.type='button';b.dataset.homeMood=mood;
    const name=document.createElement('strong');name.textContent=title;
    const sub=document.createElement('small');sub.textContent=ids.length?caption:'Пока нет треков';
    b.append(name,sub);b.setAttribute('aria-label',title+' · '+(ids.length?trackCountLabel(ids.length):sub.textContent));
-   b.addEventListener('click',()=>{if(ids.length&&music()?.playCollection?.(canonicalIds(ids)))show('player');else openHomeCollections(title==='Мой микс'?'smart:taste':'')});
+   b.addEventListener('click',()=>{if(ids.length&&music()?.playCollection?.(canonicalIds(ids)))show('player');else openHomeCollections()});
    el.append(b);
   }
  }
