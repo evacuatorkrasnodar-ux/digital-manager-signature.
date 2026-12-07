@@ -66,11 +66,59 @@ function recover(fromStudio=false){
  if(state==='fallback')return result('fallback','Встроенный аудиотракт переключился на резервный путь. Проверьте состояние плеера.');
  return result('blocked','Безопасно восстановить текущий тракт не удалось. Настройки не сбрасываю.');
 }
+// V586: bounded, session-local instability indicators; no timers or audio changes.
+function stabilityIntent(raw){
+ if(typeof raw!=='string'||raw.length>420)return false;
+ const q=raw.toLocaleLowerCase('ru-RU').replace(/ё/g,'е').trim().replace(/^(?:сэйви|сейви|сэйва|сейва|сэй|сей|seyveo)[,.!:\s]+/,'').replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
+ return /^(?:проверь стабильность (?:звука|аудиодвижка|плеера|аудиотракта)|оцен[иь] стабильность (?:звука|аудиодвижка|плеера|аудиотракта)|есть ли риск (?:сбоя звука|сбоя аудиодвижка)|прогноз стабильности звука)$/.test(q);
+}
+const stabilityWindow=60000;
+function stabilityStep(state,event,now,key,eligible){
+ if(!Number.isFinite(now)||!key||!eligible||state.key!==key||now<state.last)return {key,last:Number.isFinite(now)?now:0,episodes:[],waiting:false};
+ const episodes=state.episodes.filter(t=>now-t>=0&&now-t<=stabilityWindow);
+ let waiting=state.waiting;
+ if(event==='playing')waiting=false;
+ if(event==='waiting'&&!waiting){episodes.push(now);waiting=true}
+ return {key,last:now,episodes:episodes.slice(-12),waiting};
+}
+function stabilityAssessment(state,now,key,eligible,pressure=false){
+ if(!eligible||!key||!Number.isFinite(now)||state.key!==key||now<state.last)return {level:'unknown',episodes:0,pressure:false};
+ const episodes=state.episodes.filter(t=>now-t>=0&&now-t<=stabilityWindow).length;
+ return {level:episodes>=3?'elevated':episodes>=2||pressure?'watch':episodes===1?'observed':'no-signal',episodes,pressure:!!pressure};
+}
+let stabilityMemory={key:null,last:0,episodes:[],waiting:false};
+function stabilitySnapshot(){
+ try{
+  const a=$('sayviMusicAudio'),m=window.SEYVEO_MUSIC?.state?.(),mix=window.SEYVEO_MUSIC?.diagnostics?.(),ad=window.SEYVEO_ADAPTIVE_SOUND?.diagnostics?.();
+  const id=m?.source==='radio'?m.stationId:m?.trackId,key=id?m.source+':'+id:null;
+  const eligible=!!(a&&m?.playing&&key&&!document.hidden&&!a.paused&&!a.ended&&!a.seeking&&!a.error&&a.currentTime>1&&mix?.mixPhase==='idle'&&mix.activeDecks===1&&!ad?.pausing&&!ad?.startPending);
+  const p=ad?.performance,pressure=!!(p?.busy&&Number.isFinite(p.maxSliceMs)&&Number.isFinite(p.budgetMs)&&p.budgetMs>0&&p.maxSliceMs>p.budgetMs);
+  return {key,eligible,pressure};
+ }catch{return {key:null,eligible:false,pressure:false}}
+}
+function stabilityEvent(event){
+ const {key,eligible}=stabilitySnapshot(),now=performance.now();
+ // Start observing only after actual playback; reset across source changes and pauses.
+ if(event==='reset'){stabilityMemory={key:null,last:now,episodes:[],waiting:false};return}
+ stabilityMemory=stabilityStep(stabilityMemory,event,now,key,eligible);
+}
+function stabilityReport(){
+ const x=stabilitySnapshot(),r=stabilityAssessment(stabilityMemory,performance.now(),x.key,x.eligible,x.pressure);
+ const messages={unknown:'Недостаточно наблюдений текущего непрерывного воспроизведения.',elevated:'За последнюю минуту наблюдались повторные ожидания аудиоданных. Риск дальнейших прерываний повышен; проверьте источник или соединение.',watch:'Есть признаки нагрузки или повторного ожидания аудиоданных. Стоит понаблюдать за воспроизведением.',observed:'Зафиксирован один эпизод ожидания аудиоданных; этого недостаточно для вывода о нестабильности.', 'no-signal':'В наблюдаемом интервале нет зафиксированных ожиданий аудиоданных. Это не гарантия отсутствия будущих сбоев.'};
+ return Object.freeze({status:'stability',...r,message:messages[r.level]+(r.level==='unknown'?'':' Эпизодов за последние 60 секунд: '+r.episodes+'.')+' Настройки и звук не изменены.'});
+}
+const stabilityAudio=$('sayviMusicAudio');
+if(stabilityAudio){
+ for(const name of ['playing','waiting'])stabilityAudio.addEventListener(name,()=>stabilityEvent(name));
+ for(const name of ['loadstart','emptied','pause','ended','error','seeking'])stabilityAudio.addEventListener(name,()=>stabilityEvent('reset'));
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stabilityEvent('reset')});
+}
 function handle(raw){
  if(typeof raw!=='string'||raw.length>420)return null;
  let q=raw.toLocaleLowerCase('ru-RU').replace(/ё/g,'е').replace(/\s+/g,' ').trim()
   .replace(/^(?:сэйви|сейви|сэйва|сейва|сэй|сей|seyveo)[,.!:\s]+/,'').replace(/[!?]+$/,'').trim();
  if(!q)return null;
+ if(stabilityIntent(raw)){const result=stabilityReport();msg(result.message);return result}
  if(recoveryIntent(raw)){const result=recover();msg(result.message);return result}
  if(diagnosticIntent(raw)){const result=diagnose();msg(result.message);return result}
  const addressed=/^(?:сэйви|сейви|сэйва|сейва|сэй|сей|seyveo)[,.!:\s]+/iu.test(raw.trim());
@@ -150,5 +198,5 @@ function handle(raw){
  }
  return null;
 }
-window.SEYVEO_MUSIC_ACTIONS=Object.freeze({handle,diagnosticIntent,diagnose,recoveryIntent,recover});
+window.SEYVEO_MUSIC_ACTIONS=Object.freeze({handle,diagnosticIntent,diagnose,recoveryIntent,recover,stabilityIntent,stabilityReport});
 })();
