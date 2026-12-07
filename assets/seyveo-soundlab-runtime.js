@@ -13758,13 +13758,16 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
    '@keyframes svCategoryAppear{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}@media(max-width:600px){#svCategoryProfileLayer{place-items:end center;padding:8px}#svCategoryProfileLayer .sv-category-profile-panel{width:100%;max-height:75%;border-radius:22px!important}}@media(prefers-reduced-motion:reduce){#svCategoryProfileLayer .sv-category-profile-panel{animation:none}}';
   labRoot.append(css);
 
-  // Personal collection: the workspace selector is the only environment switch.
-  hide(presetRow);
+  // Keep the original illustrated collection visible above the personal profile picker.
+  presetRow.hidden=false;presetRow.style.removeProperty('display');
   const inline=document.createElement('div');inline.className='sv-personal-collection';presetRow.after(inline);
   const inlineActions=document.createElement('div');inlineActions.className='sv-personal-actions';inline.append(inlineActions);
   const inlineStatus=document.createElement('div');inlineStatus.setAttribute('role','status');inlineStatus.className='sv-personal-status';inline.append(inlineStatus);
   const personalCss=document.createElement('style');personalCss.textContent=`
    :host #svLabSettings-profiles .sv-profile-presets{display:grid!important}
+   :host(#svSoundLabFrame[data-sv-lab-layout=wide]) #svLabSettings-profiles .sv-profile-presets{grid-template-columns:repeat(6,minmax(0,1fr))!important;max-width:none!important;gap:4px!important;align-items:center!important}
+   :host(#svSoundLabFrame[data-sv-lab-layout=wide]) #svLabSettings-profiles .sv-profile-presets>button.sv-collection-card{--sv-art-size:clamp(30px,3vw,48px)!important}
+   :host(#svSoundLabFrame[data-sv-lab-layout=phone]) #svLabSettings-profiles .sv-profile-presets{grid-template-columns:repeat(3,minmax(0,1fr))!important}
    :host #svLabSettings-profiles .sv-personal-collection{display:grid!important;gap:3px!important;min-width:0!important;width:100%!important;margin:0!important;padding:0!important}
    :host #svLabSettings-profiles .sv-personal-actions{display:grid!important;grid-template-columns:minmax(0,1fr) 44px!important;align-items:center!important;gap:8px!important;min-width:0!important}
    :host #svLabSettings-profiles .sv-personal-actions>button{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;box-sizing:border-box!important;min-height:44px!important;height:44px!important;max-height:44px!important;padding:0 12px!important;margin:0!important;border:1px solid var(--sv-cold-white-edge,rgba(134,146,156,.22))!important;border-radius:999px!important;background:var(--sv-cold-white-face,#f7f8fa)!important;background-image:none!important;box-shadow:var(--sv-cold-white-capsule-shadow,0 3px 8px rgba(28,38,48,.075))!important;color:#26343e!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important;font:500 13px system-ui!important;min-width:0!important;transform:none!important;overflow:hidden!important}
