@@ -227,29 +227,31 @@ try{const saved=JSON.parse(localStorage.getItem(MODE_KEY)||'null');shuffle=saved
 function persistModes(){try{localStorage.setItem(MODE_KEY,JSON.stringify({shuffle,repeat,autoplayNext}))}catch{}}
 function syncModes(){
  const loaded=index>=0&&tracks.length>0,radio=isRadio();
+ const prop=(node,key,value)=>{if(node[key]!==value)node[key]=value};
+ const attr=(node,key,value)=>{if(node.getAttribute(key)!==value)node.setAttribute(key,value)};
  if(shuffleButton){
-  shuffleButton.disabled=!loaded||tracks.length<2||radio;shuffleButton.hidden=radio;
-  shuffleButton.setAttribute('aria-pressed',String(shuffle));
-  shuffleButton.setAttribute('aria-label',shuffle?'Выключить перемешивание':'Включить перемешивание');
-  shuffleButton.title=shuffle?'Перемешивание включено':'Перемешать';
+  prop(shuffleButton,'disabled',!loaded||tracks.length<2||radio);prop(shuffleButton,'hidden',radio);
+  attr(shuffleButton,'aria-pressed',String(shuffle));
+  attr(shuffleButton,'aria-label',shuffle?'Выключить перемешивание':'Включить перемешивание');
+  prop(shuffleButton,'title',shuffle?'Перемешивание включено':'Перемешать');
  }
  if(repeatButton){
-  repeatButton.disabled=!loaded||radio;repeatButton.hidden=radio;
-  repeatButton.dataset.repeat=repeat;repeatButton.setAttribute('aria-pressed',String(repeat!=='off'));
+  prop(repeatButton,'disabled',!loaded||radio);prop(repeatButton,'hidden',radio);
+  prop(repeatButton.dataset,'repeat',repeat);attr(repeatButton,'aria-pressed',String(repeat!=='off'));
   const label=repeat==='one'?'Повтор одной песни':repeat==='all'?'Повтор очереди':'Повтор выключен';
-  repeatButton.setAttribute('aria-label',label+'. Изменить режим');repeatButton.title=label;
+  attr(repeatButton,'aria-label',label+'. Изменить режим');prop(repeatButton,'title',label);
  }
  for(const source of [shuffleButton,repeatButton]){
   if(!source)continue;
   const control=collection?.querySelector('[data-mode-source="'+source.id+'"]');
   if(!control)continue;
-  control.disabled=source.disabled;control.hidden=source.hidden;
-  control.setAttribute('aria-pressed',source.getAttribute('aria-pressed')||'false');
-  control.setAttribute('aria-label',source.getAttribute('aria-label')||'Режим воспроизведения');
-  control.title=source.title;
+  prop(control,'disabled',source.disabled);prop(control,'hidden',source.hidden);
+  attr(control,'aria-pressed',source.getAttribute('aria-pressed')||'false');
+  attr(control,'aria-label',source.getAttribute('aria-label')||'Режим воспроизведения');
+  prop(control,'title',source.title);
   if(source===repeatButton){
-   control.dataset.repeat=repeat;
-   const label=control.querySelector('span');if(label)label.textContent=repeat==='one'?'Повтор песни':repeat==='all'?'Повтор очереди':'Повтор';
+   prop(control.dataset,'repeat',repeat);
+   const label=control.querySelector('span');if(label)prop(label,'textContent',repeat==='one'?'Повтор песни':repeat==='all'?'Повтор очереди':'Повтор');
   }
  }
 }
