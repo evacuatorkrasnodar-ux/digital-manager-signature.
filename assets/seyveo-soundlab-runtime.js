@@ -6114,7 +6114,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   }
   const actions=document.createElement('div');actions.className='sv-acoustic-check-actions';
   const ask=acousticButton('Спросить Сэйви',()=>{if(assistantSheet.hidden)envMic.click();voiceStatus('Сэйви: '+acousticCheckText(report));$('carVoiceText').focus({preventScroll:true})});
-  const read=acousticButton('Озвучить',()=>{if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){read.textContent='Озвучивание недоступно';return}window.speechSynthesis.cancel();const u=new window.SpeechSynthesisUtterance(acousticCheckText(report));u.lang='ru-RU';window.speechSynthesis.speak(u)});read.title='Системный голос устройства';
+  const read=acousticButton('Голос Сэйви',()=>{const api=window.SEYVEO_PRIVATE_VOICE;if(!api){read.textContent='Голос недоступен';return}void api.read(acousticCheckText(report))});read.title='Озвучить рекомендацию голосом Сэйви';
   actions.append(ask,read);panel.append(actions);
  }
  function isAcousticProfileCommand(raw){return /(?:проверь|проверить|анализируй|диагностика|проверка|что улучшить).*(?:профил|схем|акустик|динамик)|(?:профил|схем|акустик).*(?:диагностика|проверка)/i.test(String(raw))}
