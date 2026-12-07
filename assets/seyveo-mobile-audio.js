@@ -15,13 +15,9 @@
  const proto=w.HTMLMediaElement.prototype;
  const keys=['src','currentSrc','currentTime','duration','paused','ended','error','readyState','seeking','playbackRate','buffered','seekable','networkState','muted','defaultPlaybackRate'];
  const descriptors=Object.fromEntries(keys.map(k=>[k,Object.getOwnPropertyDescriptor(proto,k)]).filter(x=>x[1]?.get));
- const hostRaw={play:host.play.bind(host),pause:host.pause.bind(host),load:host.load.bind(host),get:host.getAttribute.bind(host),remove:host.removeAttribute.bind(host)};
- // Native desktop transport can retain a deck that is already playing.
- // Keep the original DOM element as the public event/transport facade.
- let nativeDeck=null;
- const raw={play:()=>nativeDeck?nativeDeck.play():hostRaw.play(),pause:()=>nativeDeck?nativeDeck.pause():hostRaw.pause(),load:()=>nativeDeck?nativeDeck.load():hostRaw.load(),get:k=>nativeDeck?nativeDeck.getAttribute(k):hostRaw.get(k),remove:k=>nativeDeck?nativeDeck.removeAttribute(k):hostRaw.remove(k)};
- const getRaw=k=>descriptors[k]?.get.call(nativeDeck||host);
- const setRaw=(k,v)=>descriptors[k]?.set?.call(nativeDeck||host,v);
+ const raw={play:host.play.bind(host),pause:host.pause.bind(host),load:host.load.bind(host),get:host.getAttribute.bind(host),remove:host.removeAttribute.bind(host)};
+ const getRaw=k=>descriptors[k]?.get.call(host);
+ const setRaw=(k,v)=>descriptors[k]?.set?.call(host,v);
  let studioRequested=false,studioBus=null,studioOutput=null,studioInput=null,studioDry=null,studioWet=null,studioMix=null,studioEnabled=false,studioPreview=false;let ctx=null,local=null,node=null,gain=null,transportGain=null,routed=false,gestureAt=0,watch=0,resuming=null,routeEpoch=0,reason='awaiting-gesture',fallbacks=0,backgroundTransfers=0,systemStarts=0,nativeRestore=null,returnJob=null,foregroundReturns=0,returnFailures=0;
  // Feature-detected; older iOS releases need no unsupported API calls.
  try{if(ios&&w.navigator.audioSession)w.navigator.audioSession.type='playback'}catch{}
@@ -65,7 +61,6 @@
   p.then(()=>{if(resuming===p)resuming=null;if(epoch===routeEpoch&&routed&&context.state==='running'){reason='web-audio';stopWatch();emit()}},()=>{if(resuming===p)resuming=null;if(epoch===routeEpoch&&routed)directFallback('resume-rejected')});
   if(!watch)watch=w.setTimeout(()=>{watch=0;if(epoch===routeEpoch&&routed&&context.state!=='running')directFallback('resume-timeout')},3500);
  }
- function bindLocalEvents(deck){for(const name of events)deck.addEventListener(name,()=>{if(routed&&local===deck)host.dispatchEvent(new w.Event(name))})}
  function setup(){
   if(ctx&&local&&gain)return true;
   try{
@@ -73,7 +68,7 @@
    gain=ctx.createGain();transportGain=ctx.createGain();node=ctx.createMediaElementSource(local);node.connect(gain);gain.connect(transportGain);studioBus=ctx.createGain();studioDry=ctx.createGain();studioWet=ctx.createGain();studioMix=ctx.createGain();studioDry.gain.value=1;studioWet.gain.value=0;transportGain.connect(studioBus);studioBus.connect(studioDry);studioDry.connect(studioMix);studioWet.connect(studioMix);studioMix.connect(ctx.destination);if(!needsGraph)local.volume=1;
    // Give WebKit a document-owned media element for its media session.
    local.hidden=true;local.setAttribute('aria-hidden','true');local.setAttribute('playsinline','');host.parentNode.insertBefore(local,host.nextSibling);
-   bindLocalEvents(local);
+   for(const name of events)local.addEventListener(name,()=>{if(routed)host.dispatchEvent(new w.Event(name))});
    ctx.addEventListener('statechange',()=>{if(!routed)return;if(ctx.state==='running'){reason='web-audio';stopWatch();return}if(!local.paused){if(d.hidden){backgroundTransfers++;directFallback('background-interruption')}else wake()}});
    return true;
   }catch{reason='setup-failed';try{ctx?.close()?.catch(()=>{})}catch{}try{local?.remove()}catch{}ctx=null;local=null;node=null;gain=null;transportGain=null;studioBus=null;studioDry=null;studioWet=null;studioMix=null;return false}
@@ -102,33 +97,11 @@
   if(routed){routed=false;++routeEpoch;resuming=null;stopWatch();dropLocal();reason=isLocal(src)?'context-not-ready':'non-local'}
   setRaw('src',src);emit();
  }
- function promoteNativeDeck(deck,src){
-  if(needsGraph||routed||studioRequested||d.hidden||!deck||deck.paused||deck.ended||deck.seeking||deck.readyState<3||!isLocal(src)||deck.getAttribute('src')!==src||host.remote?.state==='connected'||host.remote?.state==='connecting'||host.webkitCurrentPlaybackTargetIsWireless||host.sinkId&&host.sinkId!=='default')return false;
-  const previous=nativeDeck;
-  try{
-   deck.hidden=true;deck.playsInline=true;deck.setAttribute('aria-hidden','true');deck.setAttribute('playsinline','');
-   if(!deck.parentNode)host.parentNode.insertBefore(deck,host.nextSibling);
-   for(const name of events)deck.addEventListener(name,()=>{if(nativeDeck===deck&&!routed)host.dispatchEvent(new w.Event(name))});
-   if(deck.remote?.addEventListener)for(const name of ['connecting','connect','disconnect'])deck.remote.addEventListener(name,()=>{if(nativeDeck===deck&&!routed)host.dispatchEvent(new w.Event('webkitcurrentplaybacktargetiswirelesschanged'))});
-  }catch{return false}
-  nativeDeck=deck;
-  // Release only the outgoing media. No pause, seek, load or play on incoming deck.
-  try{if(previous){previous.pause();previous.removeAttribute('src');previous.load();previous.remove()}else{hostRaw.pause();hostRaw.remove('src');hostRaw.load()}}catch{}
-  return true;
- }
  const own={};
  for(const [k,descriptor] of Object.entries(descriptors)){
   own[k]={configurable:true,get:()=>routed?local[k]:getRaw(k)};
   if(descriptor.set)own[k].set=v=>{if(k==='src')assign(v);else if(routed)local[k]=v;else setRaw(k,v)};
  }
- const volumeDescriptor=Object.getOwnPropertyDescriptor(proto,'volume');
- if(volumeDescriptor?.get&&volumeDescriptor?.set)own.volume={configurable:true,get:()=>volumeDescriptor.get.call(nativeDeck||host),set:v=>volumeDescriptor.set.call(nativeDeck||host,v)};
- for(const key of ['sinkId','remote','webkitCurrentPlaybackTargetIsWireless']){
-  const descriptor=Object.getOwnPropertyDescriptor(proto,key);
-  if(descriptor?.get)own[key]={configurable:true,get:()=>descriptor.get.call(nativeDeck||host)};
- }
- const nativeSetSink=typeof host.setSinkId==='function'?host.setSinkId.bind(host):null;
- if(nativeSetSink)own.setSinkId={configurable:true,value:id=>nativeDeck?nativeDeck.setSinkId(id):nativeSetSink(id)};
  Object.assign(own,{
   play:{configurable:true,value:function(){
    prepare();if(!routed)return raw.play();
@@ -142,7 +115,7 @@
   removeAttribute:{configurable:true,value:function(k){if(String(k).toLowerCase()==='src'){cancelReturn();nativeRestore=null}return routed&&String(k).toLowerCase()==='src'?local.removeAttribute(k):raw.remove(k)}}
  });
  try{Object.defineProperties(host,own)}catch{for(const k of Object.keys(own))try{delete host[k]}catch{}w.SEYVEO_MOBILE_AUDIO=Object.freeze({needsGraph,available:false,active:()=>false,diagnostics:()=>({reason:'bridge-install-failed'})});return}
- for(const name of events)host.addEventListener(name,e=>{if((routed||nativeDeck)&&e.isTrusted){e.stopImmediatePropagation()}},true);
+ for(const name of events)host.addEventListener(name,e=>{if(routed&&e.isTrusted){e.stopImmediatePropagation()}},true);
  // Preserve the graph when iOS keeps it running. Switch only on actual
  // context interruption, not just because the display was locked.
  function enterBackground(){cancelReturn();if(!ios||!d.hidden||!routed||ctx?.state==='running')return;backgroundTransfers++;directFallback('background-native')}
@@ -259,25 +232,13 @@
 
  function createDeck(){
   if(!routed||ctx?.state!=='running')return null;
-  let deck,source,level,transport;
-  try{deck=new w.Audio();deck.preload='auto';deck.playsInline=true;if(!needsGraph)deck.volume=1;level=ctx.createGain();transport=ctx.createGain();level.gain.value=0;transport.gain.value=1;source=ctx.createMediaElementSource(deck);source.connect(level);level.connect(transport);transport.connect(studioBus);secondary.set(deck,{source,level,transport});return deck}catch{try{source?.disconnect();level?.disconnect();transport?.disconnect()}catch{}return null}
+  let deck,source,level;
+  try{deck=new w.Audio();deck.preload='auto';level=ctx.createGain();level.gain.value=0;source=ctx.createMediaElementSource(deck);source.connect(level);level.connect(studioBus);secondary.set(deck,{source,level});return deck}catch{try{source?.disconnect();level?.disconnect()}catch{}return null}
  }
  function setTransport(value){if(!routed||!transportGain)return false;const p=transportGain.gain,t=ctx.currentTime;try{p.cancelScheduledValues(t);p.setValueAtTime(Math.max(0,Math.min(1,value)),t);return true}catch{return false}}
  function rampTransport(from,to,ms){if(!routed||!transportGain||ctx?.state!=='running')return false;const p=transportGain.gain,t=ctx.currentTime;try{p.cancelScheduledValues(t);p.setValueAtTime(Math.max(0,Math.min(1,from)),t);p.linearRampToValueAtTime(Math.max(0,Math.min(1,to)),t+ms/1000);return true}catch{return false}}
- function promoteGraphDeck(deck,src){
-  const entry=secondary.get(deck);
-  if(ios||!routed||ctx?.state!=='running'||d.hidden||!entry?.transport||!isLocal(src)||deck.getAttribute('src')!==src||deck.paused||deck.ended||deck.seeking||deck.readyState<3)return false;
-  const previous=local,previousNode=node,previousGain=gain,previousTransport=transportGain;
-  try{deck.hidden=true;deck.setAttribute('aria-hidden','true');deck.setAttribute('playsinline','');if(!deck.parentNode)host.parentNode.insertBefore(deck,host.nextSibling);bindLocalEvents(deck)}catch{return false}
-  // The incoming source, gain and transport are already connected to the studio bus.
-  // Change only ownership. Do not pause, load, seek or reconnect the playing deck.
-  secondary.delete(deck);local=deck;node=entry.source;gain=entry.level;transportGain=entry.transport;
-  try{previous.pause();previous.removeAttribute('src');previous.load();previous.remove()}catch{}
-  try{previousNode.disconnect();previousGain.disconnect();previousTransport.disconnect()}catch{}
-  return true;
- }
  function deckGain(deck,value){const entry=secondary.get(deck);if(!entry||ctx?.state!=='running')return false;const param=entry.level.gain,t=ctx.currentTime,target=Math.min(1,Math.max(0,value));try{param.cancelScheduledValues(t);param.setTargetAtTime(target,t,.006)}catch{param.value=target}return true}
- function releaseDeck(deck){const entry=secondary.get(deck);if(!entry)return;secondary.delete(deck);try{entry.source?.disconnect()}catch{}try{entry.level.disconnect()}catch{}try{entry.transport?.disconnect()}catch{}}
+ function releaseDeck(deck){const entry=secondary.get(deck);if(!entry)return;secondary.delete(deck);try{entry.source?.disconnect()}catch{}try{entry.level.disconnect()}catch{}}
  // V585: retry only an existing interrupted graph; never initiate transport.
  function recoverInterrupted(){
   if(d.hidden||!routed||!ctx||!local||local.paused||local.ended||local.seeking||local.error||local.muted||secondary.size||returnJob)return 'blocked';
@@ -301,5 +262,5 @@
  function setStudioEnabled(on){studioEnabled=!!on;studioBlend();emit()}
  function setStudioPreview(on){studioPreview=!!on;studioBlend();emit()}
  function attachStudio(input,output){if(!studioBus||!studioMix||!input||!output)return false;if(studioInput===input&&studioOutput===output)return true;if(studioInput)return false;try{studioBus.connect(input);output.connect(studioWet);studioInput=input;studioOutput=output;studioBlend();return true}catch{try{studioBus.disconnect(input)}catch{}try{output.disconnect(studioWet)}catch{}studioInput=studioOutput=null;try{studioBlend()}catch{}return false}}
- w.SEYVEO_MOBILE_AUDIO=Object.freeze({recoverInterrupted,requestStudio,studioGraph,attachStudio,setStudioEnabled,setStudioPreview,studioActive:()=>!!studioOutput&&(studioEnabled||studioPreview)&&routed&&ctx?.state==='running',studioMode:()=>!!(studioEnabled||studioPreview),needsGraph,available:true,active:()=>routed,ready:()=>routed&&ctx?.state==='running',diagnostics:()=>({sampleRate:routed?ctx?.sampleRate??null:null,contextState:ctx?.state??null,reason,fallbacks,backgroundTransfers,systemStarts,foregroundReturns,returnFailures}),ios,prepare,systemPlay,setTransport,rampTransport,readOutputSpectrum,isDecoding:()=>decodeBusy,setGain(v,immediate=false){if(!routed||!gain)return false;const target=Math.min(1,Math.max(0,v)),param=gain.gain;try{const now=ctx.currentTime;param.cancelScheduledValues(now);if(immediate||ctx.state!=='running')param.setValueAtTime(target,now);else param.setTargetAtTime(target,now,.006)}catch{param.value=target}return true},createDeck,prepareMixBuffer,createBufferDeck,deckGain,releaseDeck,promoteNativeDeck,promoteGraphDeck});
+ w.SEYVEO_MOBILE_AUDIO=Object.freeze({recoverInterrupted,requestStudio,studioGraph,attachStudio,setStudioEnabled,setStudioPreview,studioActive:()=>!!studioOutput&&(studioEnabled||studioPreview)&&routed&&ctx?.state==='running',studioMode:()=>!!(studioEnabled||studioPreview),needsGraph,available:true,active:()=>routed,ready:()=>routed&&ctx?.state==='running',diagnostics:()=>({sampleRate:routed?ctx?.sampleRate??null:null,contextState:ctx?.state??null,reason,fallbacks,backgroundTransfers,systemStarts,foregroundReturns,returnFailures}),ios,prepare,systemPlay,setTransport,rampTransport,readOutputSpectrum,isDecoding:()=>decodeBusy,setGain(v,immediate=false){if(!routed||!gain)return false;const target=Math.min(1,Math.max(0,v)),param=gain.gain;try{const now=ctx.currentTime;param.cancelScheduledValues(now);if(immediate||ctx.state!=='running')param.setValueAtTime(target,now);else param.setTargetAtTime(target,now,.006)}catch{param.value=target}return true},createDeck,prepareMixBuffer,createBufferDeck,deckGain,releaseDeck});
 })(window);
