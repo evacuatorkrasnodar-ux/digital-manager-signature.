@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><title>SEYVEO V498 — Offline DSP bench</title>
+<h1>SEYVEO · Offline DSP bench</h1><p>Silent Web Audio component bench. No live AudioContext or speaker output. The filter and compressor chain mirrors selected V498 parameters; it is not the complete application graph.</p><pre id="result">Running…</pre>
+<script>
+(async()=>{
+const rate=48000, seconds=2;
+const coarse=[31,63,125,250,500,1000,2000,4000,8000,16000];
+const all=[20,25,31,40,50,63,80,100,125,160,200,250,315,400,500,630,800,1000,1250,1600,2000,2500,3150,4000,5000,6300,8000,10000,12500,16000,20000];
+function rms(x,start=rate,end=x.length){let s=0;for(let i=start;i<end;i++)s+=x[i]*x[i];return Math.sqrt(s/(end-start))}
+function peak(x,start=0,end=x.length){let p=0;for(let i=start;i<end;i++)p=Math.max(p,Math.abs(x[i]));return p}
+const db=x=>20*Math.log10(x);
+async function render({frequency=1000,amplitude=.1,gains={},preamp=0,compressor=null,guard=false,signal=null,sampleRate=rate}={}){
+ const n=sampleRate*seconds,ctx=new OfflineAudioContext(1,n,sampleRate),buf=ctx.createBuffer(1,n,sampleRate),data=buf.getChannelData(0);
+ for(let i=0;i<n;i++)data[i]=signal?signal(i/sampleRate):amplitude*Math.sin(2*Math.PI*frequency*i/sampleRate);
+ const source=ctx.createBufferSource();source.buffer=buf;
+ let last=source;const append=node=>{last.connect(node);last=node;return node};
+ append(ctx.createGain()).gain.value=10**(preamp/20);
+ for(const hz of [...coarse,...all.filter(h=>!coarse.includes(h))]){const f=append(ctx.createBiquadFilter());f.type='peaking';f.frequency.value=Math.min(hz,sampleRate*.49);f.Q.value=coarse.includes(hz)?1.35:4.32;f.gain.value=hz<=sampleRate*.49?(gains[hz]||0):0;}
+ if(compressor){const c=append(ctx.createDynamicsCompressor());c.knee.value=8;c.threshold.value=compressor.threshold;c.ratio.value=compressor.ratio;c.attack.value=compressor.attack/1000;c.release.value=compressor.release/1000;}
+ if(guard){const g=append(ctx.createDynamicsCompressor());g.threshold.value=-2;g.knee.value=0;g.ratio.value=20;g.attack.value=.003;g.release.value=.15;}
+ last.connect(ctx.destination);source.start();return (await ctx.startRendering()).getChannelData(0);
+}
+const results=[];const check=(name,value,ok,unit='dB')=>results.push({name,value:+value.toFixed(3),unit,pass:!!ok});
+for(const hz of [63,1000,8000,315]){const base=await render({frequency:hz});const boost=await render({frequency:hz,gains:{[hz]:6}});const cut=await render({frequency:hz,gains:{[hz]:-6}});let a=db(rms(boost)/rms(base)),b=db(rms(cut)/rms(base));check(hz+' Hz boost',a,Math.abs(a-6)<.15);check(hz+' Hz cut',b,Math.abs(b+6)<.15);}
+const flat=await render({frequency:1000});const flatDb=db(rms(flat)/(.1/Math.sqrt(2)));check('31 neutral filters',flatDb,Math.abs(flatDb)<.05);
+const offband=await render({frequency:1000,gains:{63:6}});const offDb=db(rms(offband)/rms(flat));check('63 Hz boost, 1 kHz leakage',offDb,Math.abs(offDb)<.1);
+const soft=await render({amplitude:.7,compressor:{threshold:-12,ratio:2,attack:10,release:150}}),uncompressed=await render({amplitude:.7});
+const quietComp=await render({amplitude:.05,compressor:{threshold:-12,ratio:2,attack:10,release:150}}),quietDry=await render({amplitude:.05});let c=db(rms(soft)/rms(uncompressed))-db(rms(quietComp)/rms(quietDry));check('manual compressor relative loud/quiet gain',c,c<-.5&&c>-12);
+const director=await render({amplitude:.7,compressor:{threshold:-3,ratio:1,attack:4,release:150}});let d=db(rms(director)/rms(uncompressed));check('director zero compression',d,Math.abs(d)<.15);
+const unguarded=await render({frequency:63,amplitude:.9,gains:{63:12},preamp:-3});const guarded=await render({frequency:63,amplitude:.9,gains:{63:12},preamp:-3,guard:true});check('unguarded stress peak',peak(unguarded),peak(unguarded)>1,'FS');check('guard steady peak',peak(guarded,rate),peak(guarded,rate)<1,'FS');check('guard whole buffer peak',peak(guarded),peak(guarded)<=1,'FS');
+const impulse=await render({guard:true,signal:t=>t>=.5&&t<.5002?2:0});check('guard sudden pulse peak',peak(impulse),peak(impulse)<=1,'FS');
+const result={rate,passed:results.filter(x=>x.pass).length,total:results.length,results};
+document.getElementById('result').textContent=JSON.stringify(result,null,2);window.SEYVEO_OFFLINE_BENCH=result;
+})().catch(error=>{document.getElementById('result').textContent=String(error);});
+</script></html>
