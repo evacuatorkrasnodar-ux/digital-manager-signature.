@@ -512,8 +512,6 @@ function maxAbs(a){let p=0;for(let i=0;i<a.length;i++)p=Math.max(p,Math.abs(a[i]
 let freqData,waveData,lData,rData;function read(){if(!analyser)return null;if(!freqData){freqData=new Float32Array(analyser.frequencyBinCount);waveData=new Float32Array(analyser.fftSize);lData=new Float32Array(left.fftSize);rData=new Float32Array(right.fftSize)}analyser.getFloatFrequencyData(freqData);analyser.getFloatTimeDomainData(waveData);left.getFloatTimeDomainData(lData);right.getFloatTimeDomainData(rData);return{f:freqData,w:waveData,l:lData,r:rData,lp:maxAbs(lData),rp:maxAbs(rData)}}
 function spectral(f,hz){if(!f||!ac)return -100;const k=clamp(Math.round(hz*analyser.fftSize/ac.sampleRate),0,f.length-1);return Number.isFinite(f[k])?f[k]:-100}
 const svLabReduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
-// Signature visual slot reserved for later integration; no renderer in clean build.
-function iMove(i,x,a,b){if(i)x.lineTo(a,b);else x.moveTo(a,b)}
 // Signature spectrum · measured FFT, logarithmic frequency and timed peak hold.
 // One horizontal L/R glass master. FFT columns are rotated copies of this very raster.
 let svMeterStripCache=null,svHorizontalMeterCache=null;
@@ -3730,7 +3728,6 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   queueList.scrollTop=scroll;
  }
  function loadLabFile(index,autoplay){const f=labFiles[index];if(!f)return;try{mainBridge()?.requestStudio?.();createEngine()}catch{}mainMusic()?.queueSelect?.(f,autoplay);refreshLabLibrary()}
- function labFileKey(f){return JSON.stringify([f.name,f.size,f.lastModified])}
  let labShownFile=null,labShownRadio='',labQueueKey='',labShownFavorite=false;
  function refreshLabLibrary(){
   const music=mainMusic(),state=music?.state?.()||{},rows=music?.recognitionLibrary?.()||[];
@@ -13106,7 +13103,6 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-bypass:active:not(:disabled),
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column section.eq .sv-lab-eq-toolbar .sv-lab-sound-history>button:nth-child(n+3):active:not(:disabled){background:rgba(154,165,176,.075)!important;background-image:none!important;box-shadow:inset 0 1px 3px rgba(25,90,86,.13),inset 0 -1px 1px rgba(255,255,255,.55)!important;color:#0b1c25!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-monitor-strip>button[aria-pressed=true]:not(:disabled),
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-bypass[aria-pressed=true]:not(:disabled){background:linear-gradient(165deg,#fbfdfb 0%,#e8f3ee 23%,#d4e9e1 60%,#e4f0e9 88%,#f6faf7 100%)!important;box-shadow:inset 0 1px 2px #fff,inset 0 -2px 3px rgba(255,255,255,.8),0 1px 3px rgba(25,90,86,.09)!important;color:#103a37!important;border-color:rgba(137,174,169,.56)!important;}
  }
  
  /* V164: visual hierarchy, not one raised button for every action.
@@ -13197,7 +13193,6 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ai>.sv-director-switch::after{content:none!important;display:none!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ai>.sv-director-switch[data-active=true]{background:#216d68!important;box-shadow:0 0 2px rgba(33,109,104,.24)!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ai:disabled{opacity:.5!important;cursor:default!important;}
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ai:not(:disabled):focus-visible{outline:2px solid #216d68!important;outline-offset:1px!important;}
  @media(pointer:fine){:host([data-sv-lab-layout]:not([data-sv-full-console][data-sv-lab-layout=wide])) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ai{height:32px!important;min-height:32px!important;max-height:32px!important;}}
  :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ai{height:44px!important;min-height:44px!important;max-height:44px!important;}
  }
@@ -13211,7 +13206,6 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ai>.sv-director-switch{width:3px!important;min-width:3px!important;flex:0 0 3px!important;height:13px!important;min-height:13px!important;border-radius:4px!important;background:#a5b3b8!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ai>.sv-director-switch[data-active=true]{background:linear-gradient(160deg,#89aea9 0%,#387e77 24%,#216d68 48%,#134743 100%)!important;box-shadow:inset 0 1px 1px rgba(231,239,237,.24)!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ai:not(:disabled):active{transform:scale(.97)!important;box-shadow:inset 0 2px 4px rgba(25,90,86,.18)!important;}
- :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ai:not(:disabled):focus-visible{outline:2px solid #216d68!important;outline-offset:1px!important;}
  @media(pointer:fine){:host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ai>.sv-director-label{white-space:nowrap!important;}}
  :host([data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-peq-ai{padding-inline:10px!important;}
  }
@@ -14797,9 +14791,6 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  }
  }
 
- @layer svApprovedGlass {
- /* V352: compact layouts use natural-height content, not a second scaled console. */
- }
 `;labRoot.append(studioFaderFinish);
 
  // Shared cold-white material, applied after the existing geometry and control-state rules.
