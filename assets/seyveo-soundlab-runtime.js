@@ -1550,7 +1550,8 @@ function directorDecisionStage(x){
 function directorTransition(d){
  return !!d&&(typeof d.mixPhase==='string'&&d.mixPhase!=='idle'||d.activeDecks>1);
 }
-function directorStage(t,decision=adaptiveMusicDecision,transition=decision?.transition){
+// V556: consult current transport state even between analysis ticks.
+function directorStage(t,decision=adaptiveMusicDecision,transition=decision?.transition||directorTransition(mainMusic()?.diagnostics?.())){
  return directorDecisionStage({active:intelligenceActive,bypass,busy:!!roomTest,held:!!directorSelfControl?.held,qualityHeld:!!directorQuality?.held,transition,ready:!!decision?.ready,fresh:!!decision&&Number.isFinite(t)&&t>=decision.t&&t-decision.t<1500});
 }
 function adaptiveMusicPolicy(env,context,music,personal,room,micReady,reference,traits){
@@ -1610,7 +1611,7 @@ function reportAdaptiveMusicDecision(){
  if(directorSelfControl?.held){voiceStatus('Сэйви: '+selfControlStatus(directorSelfControl));return}
  if(directorQuality?.held){voiceStatus('Сэйви: контроль динамики удерживает автоматический EQ.');return}
  const d=adaptiveMusicDecision;
- if(directorStage(performance.now(),d)!=='ready'){voiceStatus('Сэйви: '+(d?.transition?'Идёт переход между композициями. ':'Собираю устойчивые данные записи. ')+' Адаптивный EQ, сцена и резонансы удерживаются; цифровая защита работает отдельно.');return}
+ if(directorStage(performance.now(),d)!=='ready'){voiceStatus('Сэйви: '+(directorStage(performance.now(),d)==='transition'?'Идёт переход между композициями. ':'Собираю устойчивые данные записи. ')+' Адаптивный EQ, сцена и резонансы удерживаются; цифровая защита работает отдельно.');return}
  const label=({car:'Автомобиль',hifi:'Hi-Fi',cinema:'Кинотеатр',headphones:'Наушники',studio:'Reference'})[d.env]||'Акустическая среда';
  voiceStatus('Сэйви · '+label+'. '+(d.dynamic?'Динамичный фрагмент: ослабляю вмешательство. ':'Устойчивый спектр: допускается мягкая коррекция. ')+(d.trackMemory?'Учитываю сохранённый EQ именно этой записи. ':'')+(d.personalProfile?'Учитываю выбранный личный тональный профиль. Если диапазон уже выражен в записи или уровень заметно меняется, уменьшаю дополнительное личное усиление; отрицательные настройки профиля не усиливаю и не снимаю. ':'Общий личный профиль не включён. ')+(d.room?'Учитываю приблизительную оценку микрофона салона. ':'Не предполагаю измеренную АЧХ аппаратуры. ')+' Широкополосная автоматическая коррекция: ослабление до '+d.cut.toFixed(2)+' дБ относительно текущей личной или нейтральной опоры. Дополнительного автоматического подъёма баса нет. Средние частоты корректирую осторожнее. Ослабление широких и узких полос зависит от спектра записи, динамики и активного личного профиля; любимые диапазоны защищаю от лишнего ослабления. Устойчивые спектральные пики также учитывают этот предел. Краткие пики не запускают дополнительное ослабление; компрессия режиссёра требует повторяющихся высоких пиков. Цифровая защита работает отдельно; Output не меняется.');
 }
@@ -1749,7 +1750,10 @@ function directorToneTarget(i,reference,peak,context,room,micReady){
 function liveTick(t,data){
  if(!liveAuto||t-liveLast<250)return;liveLast=t;
  const musicDiagnostics=intelligenceActive?mainMusic()?.diagnostics?.():null,transition=directorTransition(musicDiagnostics);
+ const qualityWasHeld=!!directorQuality?.held;
  const trackKey=intelligenceActive?trackSoundObserve(t,musicDiagnostics):'';
+ // V556: mixed tracks must never seed the next recording's analysis or learning.
+ if(intelligenceActive&&transition){resetAcousticContext();if(qualityWasHeld)directorQuality={samples:[],held:true};liveRoomTrend=null;liveStarted=t;liveUI('Переход между композициями · коррекция удерживается');return}
  if(bypass){resetAcousticContext();liveUI('A/B · исходный звук. Настройка на паузе.');return}
  if(!data||!liveSource){resetAcousticContext();liveRoomTrend=null;liveUI('Ожидаю сигнал Web Audio');return}
  if(!liveSourceBins||liveSourceBins.length!==liveSource.frequencyBinCount)liveSourceBins=new Float32Array(liveSource.frequencyBinCount);
