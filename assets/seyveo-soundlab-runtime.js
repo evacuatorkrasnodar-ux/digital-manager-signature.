@@ -1651,7 +1651,7 @@ function runComparisonCommand(cmd){
  chooseVoiceComparison(cmd);
 }
 function previewCarVoice(){
- const input=$('carVoiceText'),host=$('carVoicePreview'),p=parseCarVoice(input.value);const m=input.value.toLowerCase();if(directorCycleCommand(m))p.notes=['Сэйви · следующий шаг протокола'];else if(directorPersonalCommand(m))p.notes=['Персональный звуковой почерк'];else if(directorDspCommand(m))p.notes=['DSP · проверка команды'];else if(directorSetupCommand(m)==='guidance')p.notes=['Оценка протокола · без изменения звука'];else if(['plan','target-flat','target-sq','target-warm'].includes(directorSetupCommand(m)))p.notes=['Расчёт EQ · без применения'];else if(acousticEngineCommand(m))p.notes=[({on:'Включить Acoustic Engine',off:'Выключить Acoustic Engine',status:'Состояние Acoustic Engine'})[acousticEngineCommand(m)]];else if(acousticMotionCommand(m))p.notes=['Анализ стереосцены'];else if(acousticProtectionCommand(m))p.notes=[acousticProtectionCommand(m)==='reset'?'Сброс ослабления на паузе':'Защита цифрового выхода'];else if(acousticContextCommand(m))p.notes=['Характер композиции'];else if(memoryReviewCommand(m))p.notes=[memoryReviewCommand(m)==='remove'?'Удаление последней оценки':'Ваши предпочтения'];else if(comparisonCommand(m))p.notes=['Сравнение звучания'];else if(isSoundDiagnosticCommand(m))p.notes=['Диагностика цифрового сигнала'];else if(tasteCommand(m))p.notes=['Предпросмотр характера звука'];else if(isAcousticProfileCommand(m))p.notes=['Проверка схемы акустики'];else if(/умн.*звук|audio intelligence/.test(m))p.notes=[/(отключ|выключ|останов)/.test(m)?'Выключить умный звук':'Audio Intelligence'];else if(/мой звук|мой характер звука/.test(m))p.notes=['Персональный звук'];else if(/нравится звук|запомни.*звук/.test(m)&&!/не нравится/.test(m))p.notes=['Запомнить предпочтение'];
+ const input=$('carVoiceText'),host=$('carVoicePreview'),p=parseCarVoice(input.value);const m=input.value.toLowerCase();if(directorEnvironmentCommand(m)||(['hifi','cinema','headphones'].includes(currentSoundEnvironment())&&guidedAcousticCommand(m)))p.notes=['Сэйви · пошаговая проверка акустики'];else if(directorCycleCommand(m))p.notes=['Сэйви · следующий шаг протокола'];else if(directorPersonalCommand(m))p.notes=['Персональный звуковой почерк'];else if(directorDspCommand(m))p.notes=['DSP · проверка команды'];else if(directorSetupCommand(m)==='guidance')p.notes=['Оценка протокола · без изменения звука'];else if(['plan','target-flat','target-sq','target-warm'].includes(directorSetupCommand(m)))p.notes=['Расчёт EQ · без применения'];else if(acousticEngineCommand(m))p.notes=[({on:'Включить Acoustic Engine',off:'Выключить Acoustic Engine',status:'Состояние Acoustic Engine'})[acousticEngineCommand(m)]];else if(acousticMotionCommand(m))p.notes=['Анализ стереосцены'];else if(acousticProtectionCommand(m))p.notes=[acousticProtectionCommand(m)==='reset'?'Сброс ослабления на паузе':'Защита цифрового выхода'];else if(acousticContextCommand(m))p.notes=['Характер композиции'];else if(memoryReviewCommand(m))p.notes=[memoryReviewCommand(m)==='remove'?'Удаление последней оценки':'Ваши предпочтения'];else if(comparisonCommand(m))p.notes=['Сравнение звучания'];else if(isSoundDiagnosticCommand(m))p.notes=['Диагностика цифрового сигнала'];else if(tasteCommand(m))p.notes=['Предпросмотр характера звука'];else if(isAcousticProfileCommand(m))p.notes=['Проверка схемы акустики'];else if(/умн.*звук|audio intelligence/.test(m))p.notes=[/(отключ|выключ|останов)/.test(m)?'Выключить умный звук':'Audio Intelligence'];else if(/мой звук|мой характер звука/.test(m))p.notes=['Персональный звук'];else if(/нравится звук|запомни.*звук/.test(m)&&!/не нравится/.test(m))p.notes=['Запомнить предпочтение'];
  input.style.height='auto';input.style.height=Math.min(120,Math.max(44,input.scrollHeight))+'px';
  host.replaceChildren();for(const note of p.notes){const chip=document.createElement('span');chip.textContent=note;host.append(chip)}
  host.hidden=!p.notes.length;const hasText=!!input.value.trim();$('carVoiceSend').disabled=!hasText;$('carVoiceSend').hidden=!hasText;$('carVoiceMic').hidden=hasText;
@@ -1813,6 +1813,76 @@ function runDirectorDsp(cmd){
 
 // V82: the director exposes the existing acoustic workflow, without bypassing test consent.
 // V501: environment-specific guidance, never start a car measurement from a different workspace.
+function guidedAcousticCommand(raw){
+ const q=String(raw).toLowerCase().replace(/ё/g,'е').trim().replace(/^(?:сэйви|сейви|сэйва|сейва)[,\s]+/,'').replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
+ if(/^(?:следующий шаг|следующий шаг настройки|следующий замер|продолжи настройку|продолжи протокол|продолжи автонастройку|веди настройку|что дальше|что делать дальше|какой замер нужен)$/.test(q))return 'next';
+ if(/^(?:статус настройки|статус автонастройки|статус цикла настройки|что осталось настроить|проверь результат|оцени результат|отчет настройки|результаты настройки|покажи протокол)$/.test(q))return 'report';
+ if(/^(?:шаг пройден|проверка пройдена|все в порядке|шаг выполнен)$/.test(q))return 'pass';
+ if(/^(?:шаг не пройден|проверка не пройдена|есть проблема)$/.test(q))return 'fail';
+ if(/^(?:пропусти шаг|не могу проверить)$/.test(q))return 'skip';
+ if(/^(?:начни настройку заново|сбрось протокол настройки)$/.test(q))return 'reset';
+ return '';
+}
+function guidedAcousticPlan(env,channels){
+ const list=Array.isArray(channels)?channels:[];
+ const common=['connection','Убедитесь, что звук SEYVEO идёт на нужное устройство. Установите комфортную низкую громкость вручную.'];
+ const stereo=['stereo','На знакомой записи с выраженными левым и правым каналами проверьте, что стороны не перепутаны и обе слышны.'];
+ const review=['review','Послушайте знакомую композицию: вокал, баланс, бас и отсутствие слышимых искажений. Оцените результат на слух.'];
+ if(env==='hifi')return [common,stereo,['position','Проверьте симметрию колонок относительно места прослушивания, направление и положение вокала по центру.'],...(list.includes('SUB')?[['sub','Проверьте уровень сабвуфера и плавность перехода к основным колонкам на слух. Не повышайте громкость ради проверки.']]:[]),review];
+ if(env==='cinema')return [common,['layout','Сверьте схему проекта ('+list.length+' каналов) с реальной аппаратурой. Проект не управляет ресивером.'],['channels','На низкой громкости воспользуйтесь встроенным тестом ресивера и проверьте каждый подключённый канал. SEYVEO не выводит их независимо.'],...(list.includes('SUB')?[['sub','Проверьте уровень сабвуфера средствами ресивера на комфортной громкости.']]:[]),review];
+ if(env==='headphones')return [common,stereo,['fit','Проверьте посадку наушников и одинаковое прилегание слева и справа.'],['space','При желании сравните обычное стерео и виртуальную сцену HRTF на той же записи. Если пространственный режим не нужен, пропустите этот шаг.'],review];
+ return [];
+}
+function guidedAcousticState(plan,stored,key){
+ const source=stored&&stored.key===key&&stored.results&&typeof stored.results==='object'?stored.results:{};
+ const results={};
+ for(const [id] of plan){const v=source[id];if(!['pass','fail','skip'].includes(v))break;results[id]=v;}
+ return {key,results};
+}
+function guidedAcousticAdvance(plan,state,action){
+ const pending=plan.find(([id])=>!Object.prototype.hasOwnProperty.call(state.results,id));
+ if(pending&&['pass','fail','skip'].includes(action))return {key:state.key,results:{...state.results,[pending[0]]:action}};
+ return state;
+}
+function guidedAcousticSummary(plan,state){
+ const count={pass:0,fail:0,skip:0};
+ for(const [id] of plan){const v=state.results[id];if(Object.hasOwn(count,v))count[v]++}
+ const done=count.pass+count.fail+count.skip;
+ return {done,...count,next:plan.find(([id])=>!Object.hasOwn(state.results,id))||null};
+}
+
+ // V502: guided listening checks, not microphone measurements or automatic calibration.
+ var guidedAcousticMemory=Object.create(null);
+ function runGuidedAcoustic(env,action){
+  const label=({hifi:'Hi-Fi',cinema:'Кинотеатр',headphones:'Наушники'})[env];
+  if(!label)return false;
+  if(roomTest){voiceStatus('Сэйви: сначала завершите текущий замер.');return true}
+  if(currentSoundEnvironment()!==env){voiceStatus('Сэйви: выберите раздел «'+label+'», затем повторите команду. Звук не изменён.');return true}
+  const channels=env==='headphones'?[]:(sceneProjects[env]?.channels||[]).slice().sort();
+  const plan=guidedAcousticPlan(env,channels),key=env+':'+channels.join(',');
+  const storageKey='seyveo.acoustic.guided.v1.'+env;
+  let previous=guidedAcousticMemory[env];
+  if(!previous){try{previous=JSON.parse(localStorage.getItem(storageKey)||'null')}catch{}}
+  let state=guidedAcousticState(plan,previous,key);
+  const changed=!!previous&&previous.key!==key;
+  if(action==='reset'){
+   if(!confirm('Начать проверки «'+label+'» заново? Настройки звука не изменятся.'))return true;
+   state=guidedAcousticState(plan,null,key);
+  }
+  if(changed&&['pass','fail','skip'].includes(action))action='next';
+  if(!previous&&['pass','fail','skip'].includes(action)){voiceStatus('Сэйви: сначала скажите «настрой акустику».');return true}
+  state=guidedAcousticAdvance(plan,state,action);
+  guidedAcousticMemory[env]=state;
+  let saved=true;try{localStorage.setItem(storageKey,JSON.stringify(state))}catch{saved=false}
+  const r=guidedAcousticSummary(plan,state);
+  const prefix='Сэйви · '+label+' · '+r.done+'/'+plan.length+'. '+(changed?'Конфигурация изменилась: проверки начаты заново. ':'');
+  const stats='Подтверждено вами: '+r.pass+'; проблемы: '+r.fail+'; пропущено: '+r.skip+'. ';
+  const foot=saved?'':' Память устройства недоступна: результат сохранён только до закрытия страницы.';
+  if(!r.next){voiceStatus(prefix+stats+(r.fail||r.skip?'Проверка завершена с непроверенными или проблемными пунктами. ':'Все шаги подтверждены вами. ')+'Это ручная проверка, не измерение АЧХ. DSP не изменён. Для повтора скажите «начни настройку заново».'+foot);return true}
+  voiceStatus(prefix+(action==='report'?stats:'')+'Шаг '+(r.done+1)+': '+r.next[1]+' Скажите «шаг пройден», «шаг не пройден» или «пропусти шаг».'+foot);
+  return true;
+ }
+
 function directorEnvironmentGuidance(env){
  const guides={
   hifi:'Hi-Fi: проверьте левый и правый каналы, симметрию расположения колонок и уровень сабвуфера, если он есть. Параметры аппаратуры в проекте не передаются усилителю. Измерение АЧХ Hi-Fi пока не реализовано. Можно выбрать ручной EQ, оценить звук и сохранить профиль Hi-Fi.',
@@ -1867,7 +1937,8 @@ function runDirectorSetupCommand(cmd){
  if(cmd==='report')syncAcousticProtocol();
 }
 function voiceCommand(raw){
- const environment=directorEnvironmentCommand(raw);if(environment){const env=environment==='current'?currentSoundEnvironment():environment;if(env==='car'){runDirectorSetupCommand('setup');return}voiceStatus('Сэйви: '+directorEnvironmentGuidance(env));return}
+ const environment=directorEnvironmentCommand(raw);if(environment){const env=environment==='current'?currentSoundEnvironment():environment;if(env==='car'){runDirectorSetupCommand('setup');return}if(runGuidedAcoustic(env,'start'))return;voiceStatus('Сэйви: '+directorEnvironmentGuidance(env));return}
+ const guided=guidedAcousticCommand(raw);if(guided&&runGuidedAcoustic(currentSoundEnvironment(),guided))return;
  const cycle=directorCycleCommand(raw);if(cycle){runDirectorCycle(cycle);return}
  const personalCommand=directorPersonalCommand(raw);if(personalCommand){runDirectorPersonal(personalCommand);return}
  const dsp=directorDspCommand(raw);if(dsp){runDirectorDsp(dsp);return}
