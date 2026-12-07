@@ -1406,7 +1406,20 @@ function musicObservationSummary(samples){
  const shift=key=>Math.abs(quantile(recent.map(x=>x[key]),.5)-quantile(earlier.map(x=>x[key]),.5));
  const toneSpread=Math.max(spread('low'),spread('high')),spectralShift=Math.max(shift('low'),shift('high'));
  const textureChange=clamp(Math.max((toneSpread-4)/12,(spectralShift-3)/9),0,1);
- return {low,high,variation,toneSpread,spectralShift,textureChange,seconds:(samples[samples.length-1].t-samples[0].t)/1000,
+ // V559: short-horizon trend confidence from consecutive pre-DSP observations.
+ // This is a conservative caution signal, not look-ahead audio or a genre prediction.
+ const tail=samples.slice(-8),trendRisk=key=>{
+  const delta=tail.slice(1).map((x,i)=>x[key]-tail[i][key]);
+  const elapsed=(tail.at(-1).t-tail[0].t)/1000;
+  if(elapsed<1.25||elapsed>3.5)return 0;
+  const direction=Math.sign(tail.at(-1)[key]-tail[0][key]);
+  const agreement=delta.filter(v=>direction*v>=.15).length/delta.length;
+  if(agreement<.7)return 0;
+  const slope=Math.abs(tail.at(-1)[key]-tail[0][key])/elapsed;
+  return clamp((slope-1.5)/4.5,0,1)*agreement;
+ };
+ const predictiveRisk=Math.max(trendRisk('low'),trendRisk('high'),trendRisk('level'));
+ return {low,high,variation,toneSpread,spectralShift,textureChange,predictiveRisk,seconds:(samples[samples.length-1].t-samples[0].t)/1000,
   tone:low>6&&high>3?'edges':low>6?'bass':high>3?'bright':low<-6&&high<-3?'mid':'mixed',
   motion:variation>=10?'varied':variation<=3?'steady':'moderate'};
 }
@@ -1565,9 +1578,10 @@ function adaptiveMusicPolicy(env,context,music,personal,room,micReady,reference,
  const ready=!!context&&context.count>=8&&context.stable>=4&&Array.isArray(context.trend)&&context.trend.length===2&&context.trend.every(Number.isFinite)&&!!music&&[music.low,music.high,music.variation,music.seconds].every(Number.isFinite)&&music.variation>=0&&music.seconds>=2.75;
  const dynamic=ready&&music.variation>=10;
  const textureChange=ready&&Number.isFinite(music.textureChange)?clamp(music.textureChange,0,1):0;
- const factor=ready?(1-.45*clamp((music.variation-3)/7,0,1))*(1-.35*textureChange):.55;
+ const predictiveRisk=ready&&Number.isFinite(music.predictiveRisk)?clamp(music.predictiveRisk,0,1):0;
+ const factor=ready?(1-.45*clamp((music.variation-3)/7,0,1))*(1-.35*textureChange)*(1-.3*predictiveRisk):.55;
  const bandFactors=adaptationBandFactors(ready?music:null,!!personal,reference,traits);
- return {env,ready,dynamic,textureChange,factor,bandFactors,cut:policy.cut*factor,pace:policy.pace*factor,personal:!!personal,room:ready&&env==='car'&&!!micReady&&Array.isArray(room)&&room.length===2&&room.every(Number.isFinite)};
+ return {env,ready,dynamic,textureChange,predictiveRisk,factor,bandFactors,cut:policy.cut*factor,pace:policy.pace*factor,personal:!!personal,room:ready&&env==='car'&&!!micReady&&Array.isArray(room)&&room.length===2&&room.every(Number.isFinite)};
 }
 function adaptationFactorAt(hz,decision){
  if(!decision?.ready||!Number.isFinite(hz)||hz<=0)return 0;
@@ -1620,7 +1634,7 @@ function reportAdaptiveMusicDecision(){
  const d=adaptiveMusicDecision;
  if(directorStage(performance.now(),d)!=='ready'){voiceStatus('Сэйви: '+(directorStage(performance.now(),d)==='transition'?'Идёт переход между композициями. ':'Собираю устойчивые данные записи. ')+' Адаптивный EQ, сцена и резонансы удерживаются; цифровая защита работает отдельно.');return}
  const label=({car:'Автомобиль',hifi:'Hi-Fi',cinema:'Кинотеатр',headphones:'Наушники',studio:'Reference'})[d.env]||'Акустическая среда';
- voiceStatus('Сэйви · '+label+'. '+(d.textureChange>=.5?'Спектральный баланс меняется: ослабляю вмешательство. ':d.dynamic?'Динамичный фрагмент: ослабляю вмешательство. ':'Допускается мягкая коррекция устойчивых пиков. ')+(d.trackMemory?'Учитываю сохранённый EQ именно этой записи. ':'')+(d.personalProfile?'Учитываю выбранный личный тональный профиль. Если диапазон уже выражен в записи или уровень заметно меняется, уменьшаю дополнительное личное усиление; отрицательные настройки профиля не усиливаю и не снимаю. ':'Общий личный профиль не включён. ')+(d.room?'Учитываю приблизительную оценку микрофона салона. ':'Не предполагаю измеренную АЧХ аппаратуры. ')+' Широкополосная автоматическая коррекция: ослабление до '+d.cut.toFixed(2)+' дБ относительно текущей личной или нейтральной опоры. Дополнительного автоматического подъёма баса нет. Средние частоты корректирую осторожнее. Ослабление широких и узких полос зависит от спектра записи, динамики и активного личного профиля; любимые диапазоны защищаю от лишнего ослабления. Устойчивые спектральные пики также учитывают этот предел. Краткие пики не запускают дополнительное ослабление; компрессия режиссёра требует повторяющихся высоких пиков. Цифровая защита работает отдельно; Output не меняется.');
+ voiceStatus('Сэйви · '+label+'. '+(d.predictiveRisk>=.5?'Наблюдаю устойчивую тенденцию изменения сигнала: замедляю коррекцию. ':d.textureChange>=.5?'Спектральный баланс меняется: ослабляю вмешательство. ':d.dynamic?'Динамичный фрагмент: ослабляю вмешательство. ':'Допускается мягкая коррекция устойчивых пиков. ')+(d.trackMemory?'Учитываю сохранённый EQ именно этой записи. ':'')+(d.personalProfile?'Учитываю выбранный личный тональный профиль. Если диапазон уже выражен в записи или уровень заметно меняется, уменьшаю дополнительное личное усиление; отрицательные настройки профиля не усиливаю и не снимаю. ':'Общий личный профиль не включён. ')+(d.room?'Учитываю приблизительную оценку микрофона салона. ':'Не предполагаю измеренную АЧХ аппаратуры. ')+' Широкополосная автоматическая коррекция: ослабление до '+d.cut.toFixed(2)+' дБ относительно текущей личной или нейтральной опоры. Дополнительного автоматического подъёма баса нет. Средние частоты корректирую осторожнее. Ослабление широких и узких полос зависит от спектра записи, динамики и активного личного профиля; любимые диапазоны защищаю от лишнего ослабления. Устойчивые спектральные пики также учитывают этот предел. Краткие пики не запускают дополнительное ослабление; компрессия режиссёра требует повторяющихся высоких пиков. Цифровая защита работает отдельно; Output не меняется.');
 }
 // V544: bounded input/output envelope observation; no new audio nodes or gain changes.
 var directorQuality=null;
