@@ -111,6 +111,21 @@ function studio31AdaptiveLimit(hz,broad,factor){
  if(hz<250)return 0;
  return Math.max(0,(hz>=350&&hz<=2500?.65:1)*clamp(Number.isFinite(factor)?factor:1,0,1)-Math.max(0,broad));
 }
+// V562: limit cumulative optional narrow attenuation; preserve weak musical details.
+function musicalDetailTargets(frequencies,cuts,decision){
+ if(!Array.isArray(frequencies)||!Array.isArray(cuts)||frequencies.length!==cuts.length)return [];
+ if(!decision?.ready||!Number.isFinite(decision.factor))return cuts.map(()=>0);
+ const factor=clamp(decision.factor,0,1);
+ const result=cuts.map((v,i)=>Number.isFinite(v)&&Number.isFinite(frequencies[i])&&frequencies[i]>=250?clamp(v,0,1):0);
+ const groups=[[250,350,.15],[350,2500,.35],[2500,Infinity,.5]];
+ for(const [lo,hi,budget] of groups){
+  const indices=frequencies.map((hz,i)=>hz>=lo&&hz<hi?i:-1).filter(i=>i>=0);
+  const sum=indices.reduce((n,i)=>n+result[i],0),limit=budget*factor;
+  if(sum>limit)for(const i of indices)result[i]*=limit/sum;
+ }
+ const sum=result.reduce((a,b)=>a+b,0),limit=.8*factor;
+ return sum>limit?result.map(v=>v*limit/sum):result;
+}
 function studio31AutoStep(bins,step,decision,t){
  if(!studio31Enabled||!intelligenceActive||!studio31Live||!bins||!(step>0))return false;
  // Narrow excesses in the source spectrum only; no guessed room response or positive gain.
@@ -124,8 +139,7 @@ function studio31AutoStep(bins,step,decision,t){
  const strongest=Math.max(-120,...studio31Trend.filter(v=>v!==null));
  const evidence=studio31ExtraFreqs.map(hz=>{const k=studio31Freqs.indexOf(hz),v=levels[k],near=[k-2,k-1,k+1,k+2].map(j=>levels[j]).filter(Number.isFinite);return Number.isFinite(v)&&v>Math.max(-105,strongest-32)&&near.length>=2?Math.max(0,v-near.reduce((n,x)=>n+x,0)/near.length-3):0});
  naturalFineEvidence=naturalPeakStep(naturalFineEvidence,t,evidence);
- let changed=false;
- studio31ExtraFreqs.forEach((hz,i)=>{
+ const requested=studio31ExtraFreqs.map((hz,i)=>{
   const k=studio31Freqs.indexOf(hz),v=studio31Trend[k],near=[k-2,k-1,k+1,k+2].map(j=>studio31Trend[j]).filter(n=>Number.isFinite(n));
   let cut=0;
   if(v!==null&&v>Math.max(-105,strongest-32)&&near.length>=2){
@@ -133,7 +147,14 @@ function studio31AutoStep(bins,step,decision,t){
    const broad=freqs.reduce((n,f,j)=>Math.max(n,Math.max(0,-values[j])*Math.max(0,1-Math.abs(Math.log2(hz/f)))),0);
    cut=clamp((v-ref-5.5)*.16,0,studio31AdaptiveLimit(hz,broad,adaptationFactorAt(hz,decision)))*naturalFineWeight(naturalFineEvidence?.counts[i]);
   }
-  const b=studio31Live[i],target=-cut,next=Math.round((b.gain+clamp(target-b.gain,-.25,.18))*10)/10;
+  return cut;
+ });
+ const bounded=musicalDetailTargets(studio31ExtraFreqs,requested,decision);
+ let changed=false;
+ studio31ExtraFreqs.forEach((hz,i)=>{
+  // Round toward zero: many rounded narrow cuts must not exceed the target budget.
+  const b=studio31Live[i],target=-Math.floor((bounded[i]+1e-9)*10)/10;
+  const next=Math.round((b.gain+clamp(target-b.gain,-.2,.2))*10)/10;
   if(next!==b.gain){b.gain=next;changed=true}
  });
  return changed;
@@ -1670,7 +1691,7 @@ function reportAdaptiveMusicDecision(){
  const d=adaptiveMusicDecision;
  if(directorStage(performance.now(),d)!=='ready'){voiceStatus('Сэйви: '+(directorStage(performance.now(),d)==='transition'?'Идёт переход между композициями. ':'Собираю устойчивые данные записи. ')+' Адаптивный EQ, сцена и резонансы удерживаются; цифровая защита работает отдельно.');return}
  const label=({car:'Автомобиль',hifi:'Hi-Fi',cinema:'Кинотеатр',headphones:'Наушники',studio:'Reference'})[d.env]||'Акустическая среда';
- voiceStatus('Сэйви · '+label+'. '+(d.structureRisk>=.5?'Наблюдаю смену музыкального участка: ограничиваю коррекцию. ':d.predictiveRisk>=.5?'Наблюдаю устойчивую тенденцию изменения сигнала: замедляю коррекцию. ':d.textureChange>=.5?'Спектральный баланс меняется: ослабляю вмешательство. ':d.dynamic?'Динамичный фрагмент: ослабляю вмешательство. ':'Допускается мягкая коррекция устойчивых пиков. ')+(d.trackMemory?'Учитываю сохранённый EQ именно этой записи. ':'')+(d.personalProfile?'Учитываю выбранный личный тональный профиль. Если диапазон уже выражен в записи или уровень заметно меняется, уменьшаю дополнительное личное усиление; отрицательные настройки профиля не усиливаю и не снимаю. ':'Общий личный профиль не включён. ')+(d.room?'Учитываю приблизительную оценку микрофона салона. ':'Не предполагаю измеренную АЧХ аппаратуры. ')+' Широкополосная автоматическая коррекция: ослабление до '+d.cut.toFixed(2)+' дБ относительно текущей личной или нейтральной опоры. Дополнительного автоматического подъёма баса нет. Средние частоты корректирую осторожнее. Суммарное ослабление широких полос дополнительно ограничено по диапазонам и общему бюджету. Ослабление широких и узких полос зависит от спектра записи, динамики и активного личного профиля; любимые диапазоны защищаю от лишнего ослабления. Устойчивые спектральные пики также учитывают этот предел. Краткие пики не запускают дополнительное ослабление; компрессия режиссёра требует повторяющихся высоких пиков. Цифровая защита работает отдельно; Output не меняется.');
+ voiceStatus('Сэйви · '+label+'. '+(d.structureRisk>=.5?'Наблюдаю смену музыкального участка: ограничиваю коррекцию. ':d.predictiveRisk>=.5?'Наблюдаю устойчивую тенденцию изменения сигнала: замедляю коррекцию. ':d.textureChange>=.5?'Спектральный баланс меняется: ослабляю вмешательство. ':d.dynamic?'Динамичный фрагмент: ослабляю вмешательство. ':'Допускается мягкая коррекция устойчивых пиков. ')+(d.trackMemory?'Учитываю сохранённый EQ именно этой записи. ':'')+(d.personalProfile?'Учитываю выбранный личный тональный профиль. Если диапазон уже выражен в записи или уровень заметно меняется, уменьшаю дополнительное личное усиление; отрицательные настройки профиля не усиливаю и не снимаю. ':'Общий личный профиль не включён. ')+(d.room?'Учитываю приблизительную оценку микрофона салона. ':'Не предполагаю измеренную АЧХ аппаратуры. ')+' Широкополосная автоматическая коррекция: ослабление до '+d.cut.toFixed(2)+' дБ относительно текущей личной или нейтральной опоры. Дополнительного автоматического подъёма баса нет. Средние частоты корректирую осторожнее. Суммарное ослабление широких и узких полос отдельно ограничено по диапазонам и общим бюджетам; узкополосная коррекция не должна подавлять множество музыкальных деталей одновременно. Ослабление широких и узких полос зависит от спектра записи, динамики и активного личного профиля; любимые диапазоны защищаю от лишнего ослабления. Устойчивые спектральные пики также учитывают этот предел. Краткие пики не запускают дополнительное ослабление; компрессия режиссёра требует повторяющихся высоких пиков. Цифровая защита работает отдельно; Output не меняется.');
 }
 // V544: bounded input/output envelope observation; no new audio nodes or gain changes.
 var directorQuality=null;
