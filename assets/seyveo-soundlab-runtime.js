@@ -13768,6 +13768,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   // Personal collection: the workspace selector is the only environment switch.
   hide(presetRow);
   const inline=document.createElement('div');inline.className='sv-personal-collection';presetRow.after(inline);
+  const inlineGrid=document.createElement('div');inlineGrid.className='sv-personal-grid';inlineGrid.setAttribute('role','group');inlineGrid.setAttribute('aria-label','Быстрый доступ к профилям звука');inline.append(inlineGrid);
   const inlineActions=document.createElement('div');inlineActions.className='sv-personal-actions';inline.append(inlineActions);
   const inlineStatus=document.createElement('div');inlineStatus.setAttribute('role','status');inlineStatus.className='sv-personal-status';inline.append(inlineStatus);
   const personalCss=document.createElement('style');personalCss.textContent=`
@@ -13784,6 +13785,21 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
    :host #svLabSettings-profiles .sv-personal-actions>button.sv-cat-icon{width:44px!important;padding:0!important;justify-content:center!important;color:#216d68!important}
    :host #svLabSettings-profiles .sv-personal-status{color:#8f493e!important;font:12px system-ui!important;padding:0 6px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
    :host #svLabSettings-profiles .sv-personal-status:empty{display:none!important}
+   /* Desktop quick collection: exactly three columns and three rows, never scroll inside the grid. */
+   :host #svLabSettings-profiles .sv-personal-grid{display:none!important}
+   @media(min-width:1200px) and (min-height:790px){
+    :host(#svSoundLabFrame[data-sv-lab-layout=wide][data-sv-full-console]:not([data-sv-portrait-console])) #svLabSettings-profiles .sv-personal-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-template-rows:repeat(3,30px)!important;gap:4px 6px!important;min-width:0!important;margin:0 0 3px!important;padding:0!important}
+    :host #svLabSettings-profiles .sv-personal-grid>.sv-personal-cell{display:flex!important;align-items:stretch!important;gap:0!important;min-width:0!important;box-sizing:border-box!important;overflow:hidden!important;border-radius:12px!important;background:var(--sv-cold-white-face,#f7f8fa)!important;border:1px solid var(--sv-cold-white-edge,rgba(134,146,156,.22))!important;box-shadow:var(--sv-cold-white-capsule-shadow,0 2px 5px rgba(28,38,48,.06))!important}
+    :host #svLabSettings-profiles .sv-personal-grid>.sv-personal-cell[data-empty]{background:rgba(134,146,156,.045)!important;border-color:rgba(134,146,156,.10)!important;box-shadow:none!important;align-items:center!important;justify-content:center!important;color:#a8b2b7!important;font:12px system-ui!important}
+    :host #svLabSettings-profiles .sv-personal-grid>.sv-personal-cell[data-active]{border-color:rgba(33,109,104,.35)!important;background:rgba(33,109,104,.055)!important}
+    :host #svLabSettings-profiles .sv-personal-grid .sv-personal-cell>button{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:4px!important;flex:1 1 0!important;min-width:0!important;width:auto!important;min-height:0!important;height:100%!important;padding:0 6px!important;margin:0!important;background:transparent!important;background-image:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;transform:none!important;color:#26343e!important;-webkit-text-fill-color:currentColor!important;font:500 11px system-ui!important;overflow:hidden!important}
+    :host #svLabSettings-profiles .sv-personal-grid .sv-personal-cell>button::before,:host #svLabSettings-profiles .sv-personal-grid .sv-personal-cell>button::after{content:none!important;display:none!important}
+    :host #svLabSettings-profiles .sv-personal-grid .sv-personal-cell>button:active{box-shadow:inset 0 2px 4px rgba(33,109,104,.14)!important}
+    :host #svLabSettings-profiles .sv-personal-grid .sv-personal-cell>button:disabled{opacity:.42!important}
+    :host #svLabSettings-profiles .sv-personal-grid .sv-personal-cell>button>span{display:block!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+    :host #svLabSettings-profiles .sv-personal-grid .sv-personal-cell>button>svg{width:13px!important;height:13px!important;flex:none!important;color:#216d68!important}
+    :host #svLabSettings-profiles .sv-personal-grid .sv-personal-cell>button.sv-cat-icon{flex:0 0 25px!important;width:25px!important;padding:0!important;justify-content:center!important}
+   }
    #svCategoryProfileLayer .sv-category-profile-panel{width:min(440px,100%)!important;max-height:min(80vh,680px)!important;background:var(--sv-cold-white-face,#f7f8fa)!important;border-color:var(--sv-cold-white-edge,rgba(134,146,156,.22))!important;box-shadow:var(--sv-cold-white-menu-shadow,0 10px 28px rgba(28,38,48,.10))!important;overflow:hidden!important;padding:12px 16px!important}
    #svCategoryProfileLayer .sv-cat-head>strong{font-size:17px;font-weight:650;min-width:0;overflow-wrap:anywhere}
    #svCategoryProfileLayer .sv-cat-note{flex-shrink:0}
@@ -13841,6 +13857,15 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
     save=make('Сохранить текущий звук','plus',()=>open('new',save),true);save.setAttribute('aria-haspopup','dialog');save.setAttribute('aria-expanded','false');save.title='Сохранить текущий звук';inlineActions.append(picker,save);
    }
    const label=active?.name||(profiles.length?'Выбрать профиль':'Нет сохранённых профилей');studioSetText(picker.querySelector('span'),label);picker.title=label+' · '+profiles.length+' профилей';picker.setAttribute('aria-label','Коллекция звука: '+label);picker.disabled=!!roomTest;save.disabled=!!roomTest;
+   // Keep the selected profile within the nine visible slots, without changing saved order.
+   const quick=profiles.slice(0,9);if(active&&!quick.includes(active))quick[8]=active;
+   inlineGrid.replaceChildren();
+   for(let i=0;i<9;i++){
+    const p=quick[i],cell=document.createElement('div');cell.className='sv-personal-cell';
+    if(p){const selected=p===active;cell.toggleAttribute('data-active',selected);const choose=make(p.name,selected?'check':'music',()=>applyNamed(p));choose.title=p.name;choose.setAttribute('aria-pressed',String(selected));choose.disabled=!!roomTest;const more=make('Действия: '+p.name,'more',()=>open('actions',more,p),true);more.title='Действия: '+p.name;more.disabled=!!roomTest;more.setAttribute('aria-haspopup','dialog');more.setAttribute('aria-expanded','false');cell.append(choose,more)}
+    else{cell.dataset.empty='';cell.setAttribute('aria-hidden','true');cell.textContent='·'}
+    inlineGrid.append(cell);
+   }
   }
   function render(prefill=''){
    if(layer.hidden)return;if(openedSlot!==scope()){close();return}panel.replaceChildren();
