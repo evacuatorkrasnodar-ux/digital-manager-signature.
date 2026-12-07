@@ -10516,9 +10516,11 @@ html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] #s
 /* Reserve the recognition button; restore the center handle as the status folds. */
 html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] #svAdaptiveQuickGroup{max-width:calc(100% - 52px)!important;position:relative;z-index:4}
 html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] #sayviMusicMinimize{transition:opacity .22s ease!important}
-@media(max-width:528px){
- html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player) #svAdaptiveQuickGroup:not(.is-collapsed) ~ #sayviMusicMinimize:not(:focus-visible){opacity:0!important;pointer-events:none!important}
-}
+/* Separate the fixed center handle from the animated status, without reflow. */
+html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player) > .sv-music-head{min-height:48px!important;}
+html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player) #sayviMusicMinimize{z-index:7!important;opacity:1!important;pointer-events:auto!important;}
+html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player) #svAdaptiveQuickGroup{position:absolute!important;left:0!important;top:44px!important;margin:0!important;z-index:4!important;}
+
 @media(prefers-reduced-motion:reduce){
  html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] #sayviMusicMinimize{transition:none!important}
 }
