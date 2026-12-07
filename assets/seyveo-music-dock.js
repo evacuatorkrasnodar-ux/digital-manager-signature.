@@ -96,7 +96,7 @@ function init(){
   const glyph=path=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';
   make('Закончить выбор','sv-bulk-close',glyph('m5 12 4.5 4.5L19 7'),()=>{resetBulk();renderTracks()});
   const center=make('Выбрать все','sv-bulk-center','<span></span><small></small>',()=>{bulk.ids=bulk.ids.size===ids.length?new Set():new Set(ids);sync()});
-  const trash=remove?make('Удалить выбранное','sv-bulk-trash',glyph('M5 7h14M9 7V4.5h6V7M7 7l.8 12h8.4L17 7M10 10v6m4-6v6'),async()=>{const chosen=ids.filter(id=>bulk.ids.has(id));if(chosen.length&&window.confirm(question+' ('+chosen.length+')?')){resetBulk();await remove(chosen);renderTracks()}}):null;
+  const trash=remove?make('Удалить выбранное','sv-bulk-trash',glyph('M4.5 6.5h15M9 6.5V4.8a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1.7M6.5 6.5l.8 12.2a1.8 1.8 0 0 0 1.8 1.7h5.8a1.8 1.8 0 0 0 1.8-1.7l.8-12.2M10.2 9.8v7.1m3.6-7.1v7.1'),async()=>{const chosen=ids.filter(id=>bulk.ids.has(id));if(chosen.length&&window.confirm(question+' ('+chosen.length+')?')){resetBulk();await remove(chosen);renderTracks()}}):null;
   const play=playSelected?make('Слушать выбранное','sv-bulk-play',glyph('M8 5.5v13L19 12z'),()=>{const chosen=ids.filter(id=>bulk.ids.has(id));if(chosen.length)playSelected(chosen)}):null;
   function sync(){center.children[0].textContent='Выбрано: '+bulk.ids.size;center.children[1].textContent=bulk.ids.size===ids.length?'Снять все':'Выбрать все';center.setAttribute('aria-label',center.children[1].textContent);if(trash)trash.disabled=!bulk.ids.size;if(play)play.disabled=!bulk.ids.size;for(const [id,b] of rows)b.setAttribute('aria-pressed',String(bulk.ids.has(id)))}
   sync();
@@ -214,7 +214,7 @@ function init(){
     const edit=playlistButton('',()=>{close();playlistEditor(el,library,selected)},'sv-pl-menu-row');
     edit.innerHTML=glyph('M4 20h4l12-12-4-4L4 16v4Zm10-14 4 4')+'<span>Изменить плейлист</span>';
     const del=playlistButton('',()=>{close(true);if(!window.confirm('Удалить плейлист? Песни останутся в медиатеке.'))return;if(saveLists(personalLists.filter(p=>p.id!==selected.id))){playlistOpen='';renderTracks()}else playlistNotice(el,'Не удалось удалить плейлист.')},'sv-pl-menu-row sv-pl-menu-delete');
-    del.innerHTML=glyph('M5 7h14M9 7V4.5h6V7M7 7l.8 12h8.4L17 7M10 10v6m4-6v6')+'<span>Удалить плейлист</span>';
+    del.innerHTML=glyph('M4.5 6.5h15M9 6.5V4.8a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1.7M6.5 6.5l.8 12.2a1.8 1.8 0 0 0 1.8 1.7h5.8a1.8 1.8 0 0 0 1.8-1.7l.8-12.2M10.2 9.8v7.1m3.6-7.1v7.1')+'<span>Удалить плейлист</span>';
     wrap.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){e.preventDefault();e.stopPropagation();close(true)}});
     wrap.addEventListener('focusout',e=>{if(e.relatedTarget&&!wrap.contains(e.relatedTarget))close()});
     menu.append(edit,del);wrap.append(more,menu);actions.append(wrap);
@@ -310,7 +310,7 @@ function init(){
   const row=document.createElement('div');row.className='sv-history-swipe';
   const remove=document.createElement('button');remove.type='button';remove.className='sv-history-remove';remove.hidden=true;remove.tabIndex=-1;
   remove.setAttribute('aria-label',(options?.label||'Удалить из истории')+': '+item.title);
-  remove.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M9 7V4.5h6V7M7 7l.8 12h8.4L17 7M10 10v6m4-6v6"/></svg>';
+  remove.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5h15M9 6.5V4.8a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1.7M6.5 6.5l.8 12.2a1.8 1.8 0 0 0 1.8 1.7h5.8a1.8 1.8 0 0 0 1.8-1.7l.8-12.2M10.2 9.8v7.1m3.6-7.1v7.1"/></svg>';
   const forget=options?.remove||(()=>{const ok=item.radio?window.SEYVEO_RADIO?.removeRecentHistory?.(item.id):music()?.removeRecentHistory?.(item.artKey);if(!ok)historyError();renderTracks()});
   const enabled=()=>!options?.enabled||options.enabled();
   remove.addEventListener('click',()=>{if(enabled())forget()});
@@ -916,7 +916,7 @@ html:root.sv-music-screen.sv-music-browse body #sayviMusicPage[data-music-view="
   const menu=document.createElement('div');menu.className='sv-radio-context-menu';menu.setAttribute('role','group');menu.setAttribute('aria-label',station.name);
   const title=document.createElement('span');title.className='sv-radio-context-title';title.textContent=station.name;
   const remove=document.createElement('button');remove.type='button';remove.className='sv-radio-context-remove';
-  remove.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M9 7V4.5h6V7M7 7l.8 12h8.4L17 7M10 10v6m4-6v6"/></svg><span>Убрать из радио</span>';
+  remove.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5h15M9 6.5V4.8a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1.7M6.5 6.5l.8 12.2a1.8 1.8 0 0 0 1.8 1.7h5.8a1.8 1.8 0 0 0 1.8-1.7l.8-12.2M10.2 9.8v7.1m3.6-7.1v7.1"/></svg><span>Убрать из радио</span>';
   const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Отмена';
   remove.addEventListener('click',()=>{closeRadioMenu();setHidden(station.id,true)});
   cancel.addEventListener('click',()=>closeRadioMenu(true));
