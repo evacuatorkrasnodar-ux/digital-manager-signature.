@@ -507,7 +507,7 @@ function init(){
  function renderHomeSayviPick(library,lists){
   const b=get('svMusicHomeSayviPick');if(!b)return;
   const ids=sayviHomeRecommendations(library,lists,new Set(canonicalIds([...tasteHidden])));
-  b.setAttribute('aria-label','Подобрано для вас · '+(ids.length?trackCountLabel(ids.length):'Сэйви изучает ваш музыкальный вкус'));
+  b.setAttribute('aria-label','Ваше направление — персональный микс · '+(ids.length?trackCountLabel(ids.length)+', Play':'Пока нет подходящих треков'));
   b.onclick=()=>{if(ids.length&&music()?.playCollection?.(canonicalIds(ids)))show('player');else openHomeCollections('smart:taste')};
   b.hidden=false;
  }
