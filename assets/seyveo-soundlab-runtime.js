@@ -1419,7 +1419,28 @@ function musicObservationSummary(samples){
   return clamp((slope-1.5)/4.5,0,1)*agreement;
  };
  const predictiveRisk=Math.max(trendRisk('low'),trendRisk('high'),trendRisk('level'));
- return {low,high,variation,toneSpread,spectralShift,textureChange,predictiveRisk,seconds:(samples[samples.length-1].t-samples[0].t)/1000,
+ // V560: local musical structure is inferred from sustained relative levels, not song sections.
+ // Require two established windows; isolated peaks never establish a section.
+ let structure='unknown',structureRisk=0;
+ if(samples.length>=16&&samples.at(-1).t-samples[0].t>=3750){
+  const before=samples.slice(-16,-8),after=samples.slice(-8),last=after.slice(-4);
+  const median=(a,key)=>quantile(a.map(x=>x[key]),.5);
+  const range=(a,key)=>quantile(a.map(x=>x[key]),.9)-quantile(a.map(x=>x[key]),.1);
+  const baseline=median(before,'level'),recentLevel=median(after,'level'),lastLevel=median(last,'level');
+  const relative=recentLevel-baseline,finish=lastLevel-median(after.slice(0,4),'level');
+  const spectralJump=Math.max(...['low','high'].map(key=>Math.abs(median(after,key)-median(before,key))));
+  const established=range(before,'level')<=3&&range(after,'level')<=3;
+  const stableTexture=['low','high'].every(key=>range(before,key)<=4&&range(after,key)<=4);
+  const steps=after.slice(1).map((x,i)=>x.level-after[i].level);
+  const rising=steps.filter(x=>x>=.15).length>=5,falling=steps.filter(x=>x<=-.15).length>=5;
+  if(rising&&finish>=3&&lastLevel-baseline>=4){structure='build';structureRisk=.75}
+  else if(falling&&finish<=-3&&lastLevel-baseline<=-4){structure='release';structureRisk=.75}
+  else if(stableTexture&&established&&spectralJump>=7){structure='transition';structureRisk=1}
+  else if(established&&relative>=5){structure='high';structureRisk=.65}
+  else if(established&&relative<=-5){structure='quiet';structureRisk=.5}
+  else if(established&&Math.abs(relative)<=2&&stableTexture&&spectralJump<=3){structure='steady'}
+ }
+ return {low,high,variation,toneSpread,spectralShift,textureChange,predictiveRisk,structure,structureRisk,seconds:(samples[samples.length-1].t-samples[0].t)/1000,
   tone:low>6&&high>3?'edges':low>6?'bass':high>3?'bright':low<-6&&high<-3?'mid':'mixed',
   motion:variation>=10?'varied':variation<=3?'steady':'moderate'};
 }
@@ -1427,7 +1448,8 @@ function musicObservationText(o){
  if(!o)return 'Нужно несколько секунд непрерывной музыки для оценки.';
  const tone={edges:'Выражены низкие и высокие области.',bass:'Низкочастотная область выражена относительно середины.',bright:'Высокочастотная область выражена относительно середины.',mid:'В спектре преобладает средняя область.',mixed:'Нет устойчивого выраженного преобладания краёв спектра.'}[o.tone];
  const motion={varied:'Уровень заметно меняется.',steady:'Уровень в этом фрагменте сравнительно ровный.',moderate:'Уровень умеренно меняется.'}[o.motion];
- return 'Запись до DSP · '+o.seconds.toFixed(1)+' с. '+tone+' '+motion+(o.textureChange>=.5?' Спектральный баланс заметно меняется; режиссёр ограничивает вмешательство.':'')+' Разброс RMS (10–90-й процентили) '+o.variation.toFixed(1)+' дБ. Это краткая оценка фрагмента, не LUFS, динамический диапазон всей записи, жанр или распознавание вокала и инструментов.';
+ const section=({build:' Устойчивый подъём уровня.',release:' Устойчивое затухание.',transition:' Смена устойчивого спектрального баланса.',high:' Уровень устойчиво выше предыдущего участка.',quiet:' Уровень устойчиво ниже предыдущего участка.',steady:' Относительно ровный участок.'})[o.structure]||'';
+ return 'Запись до DSP · '+o.seconds.toFixed(1)+' с. '+tone+' '+motion+section+(o.textureChange>=.5?' Спектральный баланс заметно меняется; режиссёр ограничивает вмешательство.':'')+' Разброс RMS (10–90-й процентили) '+o.variation.toFixed(1)+' дБ. Это краткая оценка фрагмента, не LUFS, динамический диапазон всей записи, жанр или распознавание вокала и инструментов.';
 }
 function musicUnderstandingCommand(raw){
  const q=String(raw).toLowerCase().replace(/ё/g,'е').trim().replace(/^(?:сэйви|сейви|сэйва|сейва|сэй|сей)[,:\s]+/,'').replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
@@ -1579,9 +1601,10 @@ function adaptiveMusicPolicy(env,context,music,personal,room,micReady,reference,
  const dynamic=ready&&music.variation>=10;
  const textureChange=ready&&Number.isFinite(music.textureChange)?clamp(music.textureChange,0,1):0;
  const predictiveRisk=ready&&Number.isFinite(music.predictiveRisk)?clamp(music.predictiveRisk,0,1):0;
- const factor=ready?(1-.45*clamp((music.variation-3)/7,0,1))*(1-.35*textureChange)*(1-.3*predictiveRisk):.55;
+ const structureRisk=ready&&Number.isFinite(music.structureRisk)?clamp(music.structureRisk,0,1):0;
+ const factor=ready?(1-.45*clamp((music.variation-3)/7,0,1))*(1-.35*textureChange)*(1-.3*predictiveRisk)*(1-.2*structureRisk):.55;
  const bandFactors=adaptationBandFactors(ready?music:null,!!personal,reference,traits);
- return {env,ready,dynamic,textureChange,predictiveRisk,factor,bandFactors,cut:policy.cut*factor,pace:policy.pace*factor,personal:!!personal,room:ready&&env==='car'&&!!micReady&&Array.isArray(room)&&room.length===2&&room.every(Number.isFinite)};
+ return {env,ready,dynamic,textureChange,predictiveRisk,structureRisk,structure:ready?music.structure||'unknown':'unknown',factor,bandFactors,cut:policy.cut*factor,pace:policy.pace*factor,personal:!!personal,room:ready&&env==='car'&&!!micReady&&Array.isArray(room)&&room.length===2&&room.every(Number.isFinite)};
 }
 function adaptationFactorAt(hz,decision){
  if(!decision?.ready||!Number.isFinite(hz)||hz<=0)return 0;
@@ -1634,7 +1657,7 @@ function reportAdaptiveMusicDecision(){
  const d=adaptiveMusicDecision;
  if(directorStage(performance.now(),d)!=='ready'){voiceStatus('Сэйви: '+(directorStage(performance.now(),d)==='transition'?'Идёт переход между композициями. ':'Собираю устойчивые данные записи. ')+' Адаптивный EQ, сцена и резонансы удерживаются; цифровая защита работает отдельно.');return}
  const label=({car:'Автомобиль',hifi:'Hi-Fi',cinema:'Кинотеатр',headphones:'Наушники',studio:'Reference'})[d.env]||'Акустическая среда';
- voiceStatus('Сэйви · '+label+'. '+(d.predictiveRisk>=.5?'Наблюдаю устойчивую тенденцию изменения сигнала: замедляю коррекцию. ':d.textureChange>=.5?'Спектральный баланс меняется: ослабляю вмешательство. ':d.dynamic?'Динамичный фрагмент: ослабляю вмешательство. ':'Допускается мягкая коррекция устойчивых пиков. ')+(d.trackMemory?'Учитываю сохранённый EQ именно этой записи. ':'')+(d.personalProfile?'Учитываю выбранный личный тональный профиль. Если диапазон уже выражен в записи или уровень заметно меняется, уменьшаю дополнительное личное усиление; отрицательные настройки профиля не усиливаю и не снимаю. ':'Общий личный профиль не включён. ')+(d.room?'Учитываю приблизительную оценку микрофона салона. ':'Не предполагаю измеренную АЧХ аппаратуры. ')+' Широкополосная автоматическая коррекция: ослабление до '+d.cut.toFixed(2)+' дБ относительно текущей личной или нейтральной опоры. Дополнительного автоматического подъёма баса нет. Средние частоты корректирую осторожнее. Ослабление широких и узких полос зависит от спектра записи, динамики и активного личного профиля; любимые диапазоны защищаю от лишнего ослабления. Устойчивые спектральные пики также учитывают этот предел. Краткие пики не запускают дополнительное ослабление; компрессия режиссёра требует повторяющихся высоких пиков. Цифровая защита работает отдельно; Output не меняется.');
+ voiceStatus('Сэйви · '+label+'. '+(d.structureRisk>=.5?'Наблюдаю смену музыкального участка: ограничиваю коррекцию. ':d.predictiveRisk>=.5?'Наблюдаю устойчивую тенденцию изменения сигнала: замедляю коррекцию. ':d.textureChange>=.5?'Спектральный баланс меняется: ослабляю вмешательство. ':d.dynamic?'Динамичный фрагмент: ослабляю вмешательство. ':'Допускается мягкая коррекция устойчивых пиков. ')+(d.trackMemory?'Учитываю сохранённый EQ именно этой записи. ':'')+(d.personalProfile?'Учитываю выбранный личный тональный профиль. Если диапазон уже выражен в записи или уровень заметно меняется, уменьшаю дополнительное личное усиление; отрицательные настройки профиля не усиливаю и не снимаю. ':'Общий личный профиль не включён. ')+(d.room?'Учитываю приблизительную оценку микрофона салона. ':'Не предполагаю измеренную АЧХ аппаратуры. ')+' Широкополосная автоматическая коррекция: ослабление до '+d.cut.toFixed(2)+' дБ относительно текущей личной или нейтральной опоры. Дополнительного автоматического подъёма баса нет. Средние частоты корректирую осторожнее. Ослабление широких и узких полос зависит от спектра записи, динамики и активного личного профиля; любимые диапазоны защищаю от лишнего ослабления. Устойчивые спектральные пики также учитывают этот предел. Краткие пики не запускают дополнительное ослабление; компрессия режиссёра требует повторяющихся высоких пиков. Цифровая защита работает отдельно; Output не меняется.');
 }
 // V544: bounded input/output envelope observation; no new audio nodes or gain changes.
 var directorQuality=null;
