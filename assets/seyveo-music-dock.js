@@ -516,9 +516,6 @@ function init(){
  page.addEventListener('click',e=>{const action=e.target.closest('[data-home-music-action]')?.dataset.homeMusicAction;
   if(!action||!active||view!=='home')return;
   if(action==='collections')openHomeCollections();
-  else if(action==='favorites')openHomeCollections('smart:favorites');
-  else if(action==='sound')get('svAdaptiveSoundOpen')?.click();
-  else if(action==='import')get('sayviMusicImport')?.click();
  });
  function renderTracks(){
   if(!active)return;
