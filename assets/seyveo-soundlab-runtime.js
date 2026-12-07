@@ -10988,7 +10988,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  memoryQuickLike.onclick=()=>{$('memoryLike').click();memoryQuickStatus.textContent=$('memoryStatus').textContent;memoryQuickStatus.hidden=false};
  const assistantInfo=makeLabHelpButton('Сэйви · Звукорежиссёр',()=>assistantHelpText+'\n\n'+(voicePrivacy?.textContent||'')+'\n\nЗащита выхода реагирует на наблюдаемые цифровые пики. Дополнительное ослабление сохраняется даже при A/B; его можно сбросить на паузе. Это не true-peak лимитер и не защита динамиков.');assistantInfo.classList.add('sv-sayvi-assistant-info');const assistantHead=intelligencePanel.firstElementChild;assistantHead.classList.add('sv-sayvi-assistant-header');assistantHead.querySelector('.eyebrow:first-child').hidden=true;assistantHead.append(intelligencePanel.querySelector('h3'),assistantInfo,assistantClose);
  syncIntelligence();syncSoundMemory();
- const collectionHelp=makeLabHelpButton('Моя коллекция звука','Нажмите на любой из пяти рисунков, чтобы переключиться на соответствующую аппаратуру и открыть её коллекцию. Выберите заводскую настройку, сохранённый профиль или «Добавить профиль», чтобы сохранить текущий звук под своим названием. В меню доступны импорт, экспорт, обновление, переименование и удаление. Авто также сохраняет и восстанавливает полный звук автомобиля.');const collectionTitle=profileSection.querySelector('.section-title');const collectionHeader=document.createElement('div');collectionHeader.className='sv-lab-help-heading sv-profile-header';collectionTitle.replaceWith(collectionHeader);collectionHeader.append(collectionTitle,collectionHelp);
+ const collectionHelp=makeLabHelpButton('Моя коллекция звука','Нажмите на любой из пяти рисунков, чтобы переключиться на соответствующую аппаратуру и открыть её коллекцию. Выберите заводскую настройку или сохранённый профиль. «Сохранить звук» запоминает текущие настройки под вашим названием. В меню доступны импорт, экспорт, обновление, переименование и удаление. В авто именной профиль включает настройки акустики салона. Старые резервные копии доступны отдельно.');const collectionTitle=profileSection.querySelector('.section-title');const collectionHeader=document.createElement('div');collectionHeader.className='sv-lab-help-heading sv-profile-header';collectionTitle.replaceWith(collectionHeader);collectionHeader.append(collectionTitle,collectionHelp);
  const collectionEnvironmentName=()=>scene3dMode&&workspaceEnvironment==='headphones'?'3D Audio':({car:'Авто',hifi:'Hi-Fi',cinema:'Кинотеатр',headphones:'Наушники',studio:'Студия'}[workspaceEnvironment]||'Акустика');
  const collectionEnvironmentDetail=()=>collectionEnvironmentName()+(workspaceEnvironment==='car'?' · '+(carModels[selectedCar]?.name||''):workspaceEnvironment==='cinema'||workspaceEnvironment==='hifi'?' · '+sceneFormatName(sceneProjects[workspaceEnvironment]):'');
  const carProfileHelp=makeLabHelpButton('Звук автомобиля',profilePanel.querySelector('p:last-child').textContent);profilePanel.querySelector('p:last-child').remove();const carProfileTitle=profilePanel.querySelector('h3'),carProfileHeader=document.createElement('div');carProfileHeader.className='sv-lab-help-heading sv-profile-header';carProfileTitle.replaceWith(carProfileHeader);carProfileHeader.append(carProfileTitle,carProfileHelp);
@@ -13793,6 +13793,20 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
    #svCategoryProfileLayer .sv-category-profile-panel{width:min(440px,100%)!important;max-height:min(80vh,680px)!important;background:var(--sv-cold-white-face,#f7f8fa)!important;border-color:var(--sv-cold-white-edge,rgba(134,146,156,.22))!important;box-shadow:var(--sv-cold-white-menu-shadow,0 10px 28px rgba(28,38,48,.10))!important;overflow:hidden!important;padding:12px 16px!important}
    #svCategoryProfileLayer .sv-cat-head>strong{font-size:17px;font-weight:650;min-width:0;overflow-wrap:anywhere}
    #svCategoryProfileLayer .sv-cat-note{flex-shrink:0}
+   #svCategoryProfileLayer .sv-cat-head{margin-bottom:2px}
+   #svCategoryProfileLayer .sv-cat-context{font:500 12px/1.35 system-ui;color:#586871;padding:0 8px 8px;overflow-wrap:anywhere;flex-shrink:0}
+   #svCategoryProfileLayer .sv-cat-label{font:600 11px/1.3 system-ui;color:#64737b;padding:12px 8px 4px;flex-shrink:0}
+   #svCategoryProfileLayer .sv-cat-list:empty{display:none}
+   #svCategoryProfileLayer .sv-cat-empty{padding:9px 8px 12px;line-height:1.45}
+   #svCategoryProfileLayer .sv-cat-main{border-top:0;margin:6px 0 4px}
+   #svCategoryProfileLayer .sv-cat-main>button{justify-content:center!important;min-height:44px!important;border-radius:999px!important;border:1px solid var(--sv-cold-white-edge,#dce1e4)!important;background:var(--sv-cold-white-face,#f7f8fa)!important;box-shadow:var(--sv-cold-white-capsule-shadow,0 2px 6px #26343e12)!important;font-weight:650!important}
+   #svCategoryProfileLayer .sv-cat-main>button:active{box-shadow:inset 0 1px 3px #216d6822!important}
+   #svCategoryProfileLayer .sv-cat-row>button>span{line-height:1.3}
+   #svCategoryProfileLayer .sv-cat-backup-entry>button{font-size:13px!important}
+   #svCategoryProfileLayer .sv-cat-backup-entry>button::after{content:''!important;display:block!important;position:static!important;width:7px;height:7px;border-top:1.5px solid currentColor;border-right:1.5px solid currentColor;transform:rotate(45deg);margin-left:auto;opacity:.5;flex:none}
+   #svCategoryProfileLayer .sv-cat-form-note{line-height:1.45;padding-bottom:10px}
+   #svCategoryProfileLayer .sv-cat-notice{overflow-wrap:anywhere;line-height:1.4;color:#216d68}
+   #svCategoryProfileLayer .sv-cat-row button:focus-visible{outline:2px solid #216d68!important;outline-offset:-2px}
    #svCategoryProfileLayer .sv-cat-search{flex:0 0 44px;margin:6px 0 8px!important;background:rgba(134,146,156,.09)!important}
    #svCategoryProfileLayer .sv-cat-list{overflow-y:auto;min-height:0;max-height:420px;overscroll-behavior:contain;scrollbar-width:thin;flex:1 1 auto}
    #svCategoryProfileLayer .sv-cat-list .sv-cat-row:first-child{border-top:0}
@@ -13806,10 +13820,10 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   const activeBySlot=new Map();
   const scope=()=>scene3dMode&&workspaceEnvironment==='headphones'?'headphones:3d':studioSlot();
   const visibleProfiles=()=>saved.filter(p=>p.collectionSlot?p.collectionSlot===scope():(!p.category||p.category===category||['flat','night','signature','dynamic','immersive'].includes(p.category)||(p.category==='studio'&&category==='hifi')));
-  const icon={close:'<path d="m6 6 12 12M18 6 6 18"/>',plus:'<path d="M12 5v14M5 12h14"/><circle cx="12" cy="12" r="10"/>',share:'<path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/>',trash:'<path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7"/>',check:'<path d="m5 12 4 4 10-10"/>',music:'<path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2" fill="white"/><circle cx="15" cy="12" r="2" fill="white"/><circle cx="10" cy="17" r="2" fill="white"/>',more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'};
+  const icon={download:'<path d="M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5"/>',backup:'<path d="M4 8a8 8 0 1 1 0 8M4 3v5h5M12 8v5l3 2"/>',close:'<path d="m6 6 12 12M18 6 6 18"/>',plus:'<path d="M12 5v14M5 12h14"/><circle cx="12" cy="12" r="10"/>',share:'<path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/>',trash:'<path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7"/>',check:'<path d="m5 12 4 4 10-10"/>',music:'<path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2" fill="white"/><circle cx="15" cy="12" r="2" fill="white"/><circle cx="10" cy="17" r="2" fill="white"/>',more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'};
   const make=(label,key,fn,only=false)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',label);if(key)b.innerHTML=labPlayerIcon(icon[key]);if(!only){const t=document.createElement('span');t.textContent=label;b.append(t)}else b.classList.add('sv-cat-icon');b.onclick=fn;return b};
   const row=(...nodes)=>{const d=document.createElement('div');d.className='sv-cat-row';d.append(...nodes);panel.append(d);return d};
-  const note=value=>{const d=document.createElement('div');d.className='sv-cat-note';d.textContent=value;panel.append(d)};
+  const note=(value,kind='')=>{const d=document.createElement('div');d.className='sv-cat-note'+(kind?' '+kind:'');d.textContent=value;panel.append(d);return d};
   function close(){if(layer.hidden)return;layer.hidden=true;anchor?.setAttribute('aria-expanded','false');if(anchor?.isConnected)anchor.focus({preventScroll:true});anchor=null;target=null;imported=null;category=null}
   closeCategoryProfiles=close;
   function open(item){if(roomTest)return;close();if(!switchCollectionEnvironment(item.id))return;closeGlassSelect();closeLabHelp();anchor?.setAttribute('aria-expanded','false');anchor=item.button;category=item.id;openedSlot=scope();mode='list';target=null;imported=null;notice='';query='';anchor.setAttribute('aria-expanded','true');layer.hidden=false;render();panel.querySelector('button')?.focus({preventScroll:true})}
@@ -13837,13 +13851,20 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   async function share(p){const blob=new Blob([JSON.stringify(p,null,2)],{type:'application/json'}),filename='seyveo-sound-profile.json';try{const f=new File([blob],filename,{type:'application/json'});if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f],title:p.name});return}}catch(e){if(e.name==='AbortError')return}const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000)}
   function render(prefill=''){
    if(layer.hidden)return;if(openedSlot!==scope()){close();return}panel.replaceChildren();
-   const head=document.createElement('div');head.className='sv-cat-head';const title=document.createElement('strong');title.textContent=mode==='new'?'Сохранить звук':mode==='rename'?'Переименовать':mode==='actions'?(target?.name||'Профиль'):(collectionCards.find(x=>x[0]===category)?.[1]||'Моя коллекция звука');head.append(title,make('Закрыть','close',close,true));panel.append(head);note(collectionEnvironmentName());
+   const head=document.createElement('div');head.className='sv-cat-head';const title=document.createElement('strong');title.textContent=mode==='new'?(imported?'Импорт профиля':'Сохранить звук'):mode==='rename'?'Переименовать':mode==='backup'?'Резервная копия':mode==='actions'?(target?.name||'Профиль'):(collectionCards.find(x=>x[0]===category)?.[1]||'Моя коллекция звука');head.append(title,make('Закрыть','close',close,true));panel.append(head);if(category==='car')note(carModels[selectedCar]?.name||'Авто','sv-cat-context');
    if(mode==='new'||mode==='rename'){
-    const input=document.createElement('input');input.placeholder='Название';input.maxLength=64;input.value=prefill|| (mode==='rename'?target?.name||'':'');input.setAttribute('aria-label','Название профиля');panel.append(input);
+    const input=document.createElement('input');input.placeholder='Название профиля';input.maxLength=64;input.value=prefill|| (mode==='rename'?target?.name||'':'');input.setAttribute('aria-label','Название профиля');panel.append(input);if(mode==='new'&&!imported)note(category==='car'?'Сохраним текущий звук и настройки акустики автомобиля.':'Сохраним текущие настройки звука.','sv-cat-form-note');
     const commit=()=>{if(roomTest||openedSlot!==scope())return;const value=input.value.trim();if(!value){input.focus();return}const duplicate=visibleProfiles().find(p=>p!==target&&p.name===value);if(duplicate){notice='Такое название уже есть. Выберите другое.';render(value);return}const p=mode==='rename'?{...target,name:value}:imported?{...imported,name:value,category,collectionSlot:scope(),...(imported.collectionSlot!==scope()?{collectionCar:undefined,collectionCrossMode:undefined}:{})}:captureNamed(value);if(!p)return;if(writeNamed(p,mode==='rename'?target:null)){if(mode==='new'&&!imported){activeBySlot.set(scope(),p);saveStudioProfile()}close()}else render(value)};
-    row(make('Сохранить',null,commit),make('Отмена',null,()=>{mode=target?'actions':'list';imported=null;render()}));input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();commit()}});if(notice)note(notice);return
+    const saveButton=make('Сохранить','check',commit);saveButton.dataset.primary='';row(saveButton,make('Отмена',null,()=>{mode=target?'actions':'list';imported=null;notice='';render()}));input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();commit()}});if(notice)note(notice);return
    }
-   if(mode==='actions'&&target){
+   if(mode==='backup'&&category==='car'){
+    note('Отдельная копия настроек этого автомобиля. Именные профили остаются в коллекции.','sv-cat-form-note');
+    const hasBackup=!$('carCompleteLoad').disabled;
+    note(hasBackup?'Резервная копия есть':'Резервной копии пока нет','sv-cat-label');
+    const backupSave=make(hasBackup?'Обновить копию':'Создать копию','backup',()=>{if(roomTest)return;if(hasBackup&&!confirm('Заменить резервную копию этого автомобиля?'))return;$('carCompleteSave').click();notice=$('carCompleteStatus').textContent;render()});row(backupSave);
+    if(hasBackup)row(make('Восстановить из копии','check',()=>{if(roomTest||!confirm('Восстановить настройки из резервной копии?'))return;$('carCompleteLoad').click();activeBySlot.delete(scope());saveStudioProfile();close()}));
+    row(make('К профилям',null,()=>{mode='list';notice='';render()}));
+   }else if(mode==='actions'&&target){
     row(make('Применить','check',()=>applyNamed(target)));
     row(make('Обновить текущими настройками',null,()=>{if(roomTest||!confirm('Заменить настройки профиля «'+target.name+'»?'))return;const p=captureNamed(target.name);if(writeNamed(p,target)){activeBySlot.set(scope(),p);saveStudioProfile();close()}else render()}));
     row(make('Переименовать',null,()=>{mode='rename';render()}));
@@ -13853,21 +13874,19 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
    }else{
     const profiles=visibleProfiles();
     const original=collectionButtons.find(x=>x.id===category);
-    row(make('Заводская настройка','music',()=>{if(roomTest||!original)return;activeBySlot.delete(scope());close();original.svApplyFactory()}));
-    const search=document.createElement('input');search.type='search';search.className='sv-cat-search';search.placeholder='Поиск профиля';search.setAttribute('aria-label','Поиск профиля');search.value=query;panel.append(search);
+    const add=make('Сохранить звук','plus',()=>{target=null;imported=null;notice='';mode='new';render()});add.dataset.primary='';row(add).classList.add('sv-cat-main');
+    note('Мои профили'+(profiles.length?' · '+profiles.length:''),'sv-cat-label');
+    let search=null;
+    if(profiles.length>=5){search=document.createElement('input');search.type='search';search.className='sv-cat-search';search.placeholder='Поиск профиля';search.setAttribute('aria-label','Поиск профиля');search.value=query;panel.append(search)}else query='';
     const results=document.createElement('div');results.className='sv-cat-list';panel.append(results);
-    const filter=()=>{results.replaceChildren();const q=query.trim().toLocaleLowerCase('ru');const matches=profiles.filter(p=>p.name.toLocaleLowerCase('ru').includes(q));for(const p of matches){const choose=make(p.name,p===activeBySlot.get(scope())?'check':'music',()=>applyNamed(p));choose.setAttribute('aria-pressed',String(p===activeBySlot.get(scope())));const d=document.createElement('div');d.className='sv-cat-row';d.append(choose,make('Действия: '+p.name,'more',()=>{target=p;mode='actions';render()},true));results.append(d)}if(!matches.length){const empty=document.createElement('div');empty.className='sv-cat-note';empty.textContent=profiles.length?'Ничего не найдено':'Настройте звук и сохраните его под своим названием.';results.append(empty)}};
-    search.addEventListener('input',()=>{query=search.value;filter()});filter();
-    if(intelligenceActive||liveAuto)row(make('Зафиксировать текущий звук',null,()=>{if(roomTest)return;stopLiveAuto(true);const ok=saveStudioProfile();notice=ok?'':'Постоянное хранилище недоступно.';mode='new';render('Мой звук')}));
-    const add=make('Добавить профиль','plus',()=>{target=null;mode='new';render()});add.dataset.primary='';row(add);
-    row(make('Импортировать профиль',null,()=>$('presetFile').click()));
-    if(category==='car'){
-     note(carModels[selectedCar]?.name||'Авто');
-     row(make('Сохранить полный звук автомобиля',null,()=>{if(roomTest)return;$('carCompleteSave').click();notice=$('carCompleteStatus').textContent;render()}));
-     const b=make('Восстановить полный звук',null,()=>{if(roomTest)return;$('carCompleteLoad').click();close()});b.disabled=$('carCompleteLoad').disabled;row(b)
-    }
+    const filter=()=>{results.replaceChildren();const q=query.trim().toLocaleLowerCase('ru');const matches=profiles.filter(p=>p.name.toLocaleLowerCase('ru').includes(q));for(const p of matches){const choose=make(p.name,p===activeBySlot.get(scope())?'check':'music',()=>applyNamed(p));choose.setAttribute('aria-pressed',String(p===activeBySlot.get(scope())));const d=document.createElement('div');d.className='sv-cat-row';d.append(choose,make('Действия: '+p.name,'more',()=>{target=p;mode='actions';render()},true));results.append(d)}if(!matches.length){const empty=document.createElement('div');empty.className='sv-cat-note sv-cat-empty';empty.textContent=profiles.length?'Ничего не найдено':'Пока нет сохранённых профилей';results.append(empty)}};
+    search?.addEventListener('input',()=>{query=search.value;filter()});filter();
+    note('Другие действия','sv-cat-label');
+    row(make('Заводская настройка','music',()=>{if(roomTest||!original)return;activeBySlot.delete(scope());close();original.svApplyFactory()}));
+    row(make('Импорт профиля','download',()=>$('presetFile').click()));
+    if(category==='car')row(make('Резервная копия','backup',()=>{mode='backup';notice='';render()})).classList.add('sv-cat-backup-entry');
    }
-   if(notice)note(notice)
+   if(notice)note(notice,'sv-cat-notice')
   }
   $('presetFile').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>100000)throw Error('Файл слишком большой');const p=validate(JSON.parse(await f.text()));if(layer.hidden||openedSlot!==scope())return;imported=p;target=null;mode='new';notice='Импортирован профиль. Сохраните его под своим названием.';render(p.name)}catch(err){notice='Импорт: '+err.message;render()}finally{e.target.value=''}};
   for(const item of collectionButtons){const factory=item.button.onclick;item.svApplyFactory=()=>factory?.call(item.button);item.button.onclick=()=>open(item);item.button.setAttribute('aria-haspopup','dialog');item.button.setAttribute('aria-expanded','false')}
