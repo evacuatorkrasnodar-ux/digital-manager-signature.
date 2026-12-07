@@ -1478,11 +1478,11 @@ function openTrackContext(file,anchor,extras=[]){
  if(!file||file.radio||!anchor?.isConnected)return false;
  trackContextClose?.();
  const info=infoFor(file),order=queueOrder(),at=order.indexOf(tracks[index]),position=order.indexOf(file),liked=isFavorite(file);
- const glyphs={download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>',share:'<path d="M12 15V3m-4 4 4-4 4 4M7 10H4v10h16V10h-3"/>',playlist:'<path d="M3 6h13M3 12h10M3 18h8m7-8v8m-4-4h8"/>',back:'<path d="m14 5-7 7 7 7"/>',favorite:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.6l6.2-.9z"/>',next:'<path d="M4 6h10M4 12h10M4 18h6m7-8 4 3-4 3z"/>',last:'<path d="M4 5h16M4 10h16M4 15h8m4 0 3 4 3-4M19 11v8"/>',remove:'<path d="M4 6h16M9 6V4h6v2M6 6l1 14h10l1-14M10 10v6m4-6v6"/>'};
- const menu=document.createElement('div');menu.className='sv-track-popover';menu.setAttribute('role','group');menu.setAttribute('aria-label','Действия с треком');
+ const glyphs={unqueue:'<path d="M4 6h16M4 12h10M4 18h10M16 15h5"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>',share:'<path d="M12 15V3m-4 4 4-4 4 4M7 10H4v10h16V10h-3"/>',playlist:'<path d="M3 6h13M3 12h10M3 18h8m7-8v8m-4-4h8"/>',back:'<path d="m14 5-7 7 7 7"/>',favorite:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.6l6.2-.9z"/>',next:'<path d="M4 6h10M4 12h10M4 18h6m7-8 4 3-4 3z"/>',last:'<path d="M4 5h16M4 10h16M4 15h8m4 0 3 4 3-4M19 11v8"/>',remove:'<path d="M4 6h16M9 6V4h6v2M6 6l1 14h10l1-14M10 10v6m4-6v6"/>'};
+ const menu=document.createElement('div');menu.className='sv-track-popover';menu.setAttribute('role','group');menu.setAttribute('aria-label','Действия: '+(info.title||file.name||'Без названия'));
  const head=document.createElement('div');head.className='sv-track-popover-title';
  const title=document.createElement('strong');title.textContent=info.title||file.name||'Без названия';
- const artist=document.createElement('small');artist.textContent=info.artist||'Моя музыка';head.append(title,artist);menu.append(head);
+ const artist=document.createElement('small');artist.textContent=info.artist||'Моя музыка';head.append(title,artist);
  let closed=false;
  const vp=window.visualViewport;
  function dismiss(restore=false){if(closed)return;closed=true;menu.remove();document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',key,true);document.removeEventListener('scroll',scroll,true);window.removeEventListener('resize',resize);vp?.removeEventListener('resize',resize);vp?.removeEventListener('scroll',resize);observer.disconnect();if(trackContextClose===dismiss)trackContextClose=null;if(restore&&anchor.isConnected)anchor.focus?.({preventScroll:true})}
@@ -1507,8 +1507,11 @@ function openTrackContext(file,anchor,extras=[]){
   add('back','Назад',()=>openTrackContext(file,anchor,extras));
   place();
  },false,false,true);
- if(at>=0&&!isRadio()&&file!==tracks[index]){add('next','Воспроизвести следующим',()=>queueFileAction(file,'next'));add('last','В конец очереди',()=>queueFileAction(file,'last'))}
- if(position>at&&at>=0&&!isRadio())add('remove','Убрать из очереди',()=>queueFileAction(file,'remove'),true);
+ if(at>=0&&!isRadio()&&file!==tracks[index]){
+  add('next','Играть следующим',()=>queueFileAction(file,'next')).classList.add('sv-track-queue-start');
+  add('last','В конец очереди',()=>queueFileAction(file,'last'));
+ }
+ if(position>at&&at>=0&&!isRadio())add('unqueue','Убрать из очереди',()=>queueFileAction(file,'remove'));
  for(const extra of extras)add(extra.key,extra.label,extra.action,extra.danger);
  document.body.append(menu);trackContextClose=dismiss;
  function place(){const rect=anchor.getBoundingClientRect(),vw=vp?.width||window.innerWidth,vh=vp?.height||window.innerHeight,vx=vp?.offsetLeft||0,vy=vp?.offsetTop||0;
