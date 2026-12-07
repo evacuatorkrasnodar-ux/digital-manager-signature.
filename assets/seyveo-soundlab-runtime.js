@@ -3905,7 +3905,7 @@ function directorAlternative(base,heard,feedback){
 }
 function directorFeedbackMessage(message){
  syncSoundMemory(message);
- const out=$('svDirectorFeedbackStatus');if(out){out.textContent=message;out.title=message}
+ const out=$('svDirectorFeedbackStatus');if(out){out.textContent=message;out.title=message;out.dataset.feedbackAt=String(performance.now())}
 }
 function undoDirectorTrial(){
  if(!directorFeedbackReady()||!directorTrial||directorTrial.slot!==memorySlot()){directorFeedbackMessage('Возврат доступен после стабилизации текущей настройки.');return}
@@ -4228,7 +4228,7 @@ function syncIntelligence(message){
  labRoot.host.toggleAttribute('data-sv-director-resonance',on&&!bypass&&!roomTest&&resonanceEnabled);
  studioSetText($('intelligenceToggle'),on?'Выключить Сэйви':'Включить Сэйви');studioSetText($('acousticEngineStatus'),engineStateText());studioSetAttr($('intelligenceToggle'),'aria-pressed',String(on));studioSetProp($('intelligenceAccept'),'disabled',!on);studioSetProp($('intelligenceAccept'),'hidden',true);studioSetAttr(intelligencePanel,'data-engine',on?'on':'off');
  $('intelligencePersonal').disabled=on||!hasPersonal;const pref=$('intelligencePersonal').closest('label');if(pref)pref.hidden=!hasPersonal;if(!hasPersonal&&!on)$('intelligencePersonal').checked=false;
- const compactToggle=$('svCompactDirectorToggle');if(compactToggle){studioSetAttr(compactToggle,'aria-label',on?'Выключить Сэйви':'Включить Сэйви');studioSetAttr(compactToggle,'aria-pressed',String(on))}
+ const compactToggle=$('svCompactDirectorToggle');if(compactToggle){studioSetAttr(compactToggle,'aria-label',on?'Выключить Сэйви':'Включить Сэйви');studioSetAttr(compactToggle,'aria-pressed',String(on));studioSetAttr(compactToggle.parentElement,'data-director-active',String(on))}
  studioSetText($('intelligenceBadge'),'');studioSetProp($('intelligenceBadge'),'hidden',true);
  $('intelligenceState').textContent=message||(!on?'Сэйви настроит музыку под вас.':bypass?'Сравнение с оригиналом · авто на паузе':playing?(protectionAttenuation()>0?'Сэйви · приоритет защиты':'Сэйви настраивает звук'):'Сэйви · ожидает музыку');
  const active=on&&!bypass,cut=liveBase?Math.max(0,...values.map((v,i)=>liveBase[i]-v),...(studio31Enabled&&studio31Live?studio31Live.map(b=>-b.gain):[])):0,peak=Math.max(0,...resonanceTracks.map((_,i)=>resonanceCut(i)));
@@ -11533,7 +11533,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  // Compact director page: use the same intelligence actions as the assistant, not a second DSP.
  const compactDirectorActions=document.createElement('div');compactDirectorActions.className='sv-compact-director-actions';
  const compactDirectorToggle=document.createElement('button');compactDirectorToggle.type='button';compactDirectorToggle.id='svCompactDirectorToggle';compactDirectorToggle.setAttribute('aria-pressed',String(intelligenceActive));compactDirectorToggle.setAttribute('aria-label',intelligenceActive?'Выключить Сэйви':'Включить Сэйви');compactDirectorToggle.innerHTML='<img class="sv-peq-director-logo" src="assets/seyveo-sayvi-user-upload.svg?v=3" alt="" draggable="false" aria-hidden="true"><span class="sv-director-label">Сэйви режиссёр</span>';compactDirectorToggle.onclick=()=>$('intelligenceToggle').click();
- compactDirectorActions.append(compactDirectorToggle);processingPanel.append(compactDirectorActions);
+ compactDirectorActions.dataset.directorActive=String(intelligenceActive);compactDirectorActions.append(compactDirectorToggle);processingPanel.append(compactDirectorActions);
  const processingNodes=[acousticAutoUi,compactProtect.row,compactAdaptive.row];
  const processingIconPaths=['M3 9h4l5-4v14l-5-4H3zM15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12','M12 3 4 6v6c0 5 4 8 8 10 4-2 8-5 8-10V6zM9 12l2 2 4-5','M3 8l9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5'];
  processingNodes.slice(0,3).forEach((node,i)=>{const icon=document.createElement('span');icon.className='sv-processing-icon';icon.setAttribute('aria-hidden','true');icon.innerHTML=labPlayerIcon('<path d="'+processingIconPaths[i]+'"/>');node.prepend(icon)});
@@ -11592,6 +11592,13 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   ['undo','Вернуть предыдущий вариант','<path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12"/>',undoDirectorTrial]
  ]){const b=document.createElement('button');b.type='button';b.dataset.action=id;b.title=title;b.setAttribute('aria-label',title);b.innerHTML=labPlayerIcon(svg);b.disabled=true;b.onclick=action;directorFeedbackButtons.push(b)}
  directorFeedback.append(directorFeedbackStatus,...directorFeedbackButtons);directorReport.append(directorFeedback);
+ // V514: move the same controls into the phone capsule; never duplicate handlers or IDs.
+ function placeDirectorFeedback(){
+  const phone=labRoot.host.dataset.svLabLayout==='phone'&&labRoot.host.hasAttribute('data-sv-compact-pages');
+  const parent=phone?compactDirectorActions:directorReport;
+  if(directorFeedback.parentNode!==parent)parent.append(directorFeedback);
+ }
+ new MutationObserver(placeDirectorFeedback).observe(labRoot.host,{attributes:true,attributeFilter:['data-sv-lab-layout','data-sv-compact-pages']});placeDirectorFeedback();
  const directorFeedbackStyle=document.createElement('style');directorFeedbackStyle.textContent=`
  :host .sv-director-feedback{display:flex;align-items:center;gap:2px;min-width:0;height:44px;color:#216d68}
  :host .sv-director-feedback>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#53656d}
@@ -11625,7 +11632,9 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   const analysed=signal&&t-liveStarted>=2500&&acousticContext?.count>=8&&t-acousticContext.t<1500;
   const stateKey=bypass?'bypass':roomTest?'paused':!intelligenceActive?'manual':!signal?'waiting':!analysed?'listening':'active';
   const state={manual:'Ручной режим',bypass:'Bypass',paused:'Пауза · измерение',waiting:'Ожидает музыку',listening:'Анализирует',active:'Управляет звуком'}[stateKey];
-  reportText(directorState,state);if(directorReport.dataset.state!==stateKey)directorReport.dataset.state=stateKey;studioSetAttr(directorReport,'data-active',String(!!analysed));
+  const recentFeedback=intelligenceActive&&directorFeedback.parentNode===compactDirectorActions&&performance.now()-Number(directorFeedbackStatus.dataset.feedbackAt||'-Infinity')<4000?directorFeedbackStatus.textContent:'';
+  const shortFeedback=recentFeedback.startsWith('Запомнила')?'Запомнила звук':recentFeedback.startsWith('Пробую:')?'Другой звук':recentFeedback.startsWith('Возвращаю')?'Возвращаю звук':recentFeedback.startsWith('Оценка учтена')?'Оценка учтена':recentFeedback?'Оценка недоступна':'';
+  reportText(directorState,shortFeedback||state);if(directorReport.dataset.state!==stateKey)directorReport.dataset.state=stateKey;studioSetAttr(directorReport,'data-active',String(!!analysed));
   
   const corrections=[];
   if(analysed){
@@ -16253,6 +16262,20 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-compact-director-actions>button#svCompactDirectorToggle[aria-pressed=true]>.sv-peq-director-logo{filter:saturate(1.35) contrast(1.12)!important;}
  :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-compact-director-actions>button#svCompactDirectorToggle:not(:disabled):active{transform:none!important;box-shadow:inset 0 1px 3px rgba(25,90,86,.16),inset 0 -1px 2px rgba(255,255,255,.8)!important;}
  :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-compact-director-actions>button#svCompactDirectorToggle::after{content:none!important;display:none!important}
+ /* V514: one mobile capsule, four independent 44px-high touch zones, no second row. */
+ :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-compact-director-actions{display:grid!important;grid-template-columns:minmax(0,1fr) 132px!important;align-items:center!important;gap:0!important;box-sizing:border-box!important;min-height:44px!important;height:44px!important;max-height:44px!important;min-width:0!important;border-radius:999px!important;background:var(--sv-player-dock-face,#f7f8fa)!important;background-image:none!important;outline:1px solid rgba(134,146,156,.22)!important;outline-offset:-1px!important;box-shadow:var(--sv-player-dock-shadow)!important}
+ :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-compact-director-actions[data-director-active=true]{background:linear-gradient(180deg,#d9e8e4 0%,#e6f0ed 72%,#f2f7f5 100%)!important;outline-color:rgba(33,109,104,.48)!important;box-shadow:inset 0 2px 4px rgba(19,71,67,.18),inset 0 -1px 2px rgba(255,255,255,.85)!important}
+ :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-compact-director-actions>button#svCompactDirectorToggle:is(:disabled,:not(:disabled),[aria-pressed=true]){min-width:0!important;width:100%!important;min-height:44px!important;height:44px!important;max-height:44px!important;padding:0 6px!important;gap:5px!important;border:0!important;border-radius:999px 0 0 999px!important;background:transparent!important;background-image:none!important;box-shadow:none!important}
+ :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-compact-director-actions>button#svCompactDirectorToggle:active:not(:disabled){box-shadow:inset 0 1px 4px rgba(25,90,86,.18)!important}
+ :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-compact-director-actions>.sv-director-feedback{display:grid!important;grid-template-columns:repeat(3,44px)!important;gap:0!important;position:relative!important;height:44px!important;min-height:44px!important;max-height:44px!important;min-width:0!important;background:transparent!important;box-shadow:none!important;border:0!important;padding:0!important}
+ :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-compact-director-actions>.sv-director-feedback>span{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+ :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-compact-director-actions>.sv-director-feedback>button{position:relative!important;display:grid!important;place-items:center!important;box-sizing:border-box!important;width:44px!important;min-width:44px!important;max-width:44px!important;height:44px!important;min-height:44px!important;max-height:44px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;background-image:none!important;box-shadow:none!important;color:#216d68!important;transform:none!important}
+ :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-compact-director-actions>.sv-director-feedback>button:is([data-action=like],[data-action=undo])::before{content:''!important;position:absolute!important;left:0!important;top:11px!important;bottom:11px!important;width:1px!important;background:rgba(33,109,104,.24)!important;pointer-events:none!important}
+ :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-compact-director-actions>.sv-director-feedback>button[data-action=undo]{border-radius:0 999px 999px 0!important}
+ :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-compact-director-actions>.sv-director-feedback>button:active:not(:disabled){box-shadow:inset 0 1px 4px rgba(25,90,86,.18)!important}
+ :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-compact-director-actions>.sv-director-feedback>button:disabled{opacity:.35!important}
+ :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-compact-director-actions>.sv-director-feedback>button>svg{width:20px!important;height:20px!important;pointer-events:none!important}
+
  }
 
  @layer svApprovedGlass {
