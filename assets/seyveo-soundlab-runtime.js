@@ -3867,32 +3867,55 @@ function spatialIntelligenceTarget(proposed,decision,guard){
  if(!Number.isFinite(cap))return 1;
  return 1+Math.min(proposed.target-1,cap)*clamp(decision.factor,0,1);
 }
+// V564: distinguish decorrelation from sustained negative correlation.
+// A single suspect frame prevents extra widening; persistent evidence permits modest narrowing.
+function phaseEvidenceStep(prev,m,t){
+ if(!m||![m.correlation,m.balance,m.side,t].every(Number.isFinite)||m.correlation< -1||m.correlation>1||m.side<0||m.side>1||Math.abs(m.balance)>9)return null;
+ const fresh=!prev||t<=prev.t||t-prev.t>1500;
+ const old=fresh?null:prev;
+ const strong=m.correlation<-.15&&m.side>=.55;
+ const negative=m.correlation<-.05&&m.side>=.50;
+ const healthy=m.correlation>=.25;
+ const strongCount=strong?Math.min(8,(old?.strongCount||0)+1):0;
+ const negativeCount=negative?Math.min(8,(old?.negativeCount||0)+1):0;
+ const healthyCount=healthy?Math.min(8,(old?.healthyCount||0)+1):0;
+ let target=old?.target??1;
+ if(strongCount>=2)target=.8;
+ else if(negativeCount>=3)target=Math.min(target,.94);
+ else if(healthyCount>=4)target=1;
+ const suspect=m.correlation<.15||target<1;
+ return {t,strongCount,negativeCount,healthyCount,target,suspect,monoShare:1-m.side};
+}
 function motionAdvance(prev,metrics,t,width,decision,guard=false){
  if(!metrics)return {state:null,width:width+Math.max(-.035,Math.min(.035,1-width))};
- const fresh=!prev||t-prev.t>2500||t<prev.t;
+ const fresh=!prev||t-prev.t>1500||t<=prev.t;
  const m=fresh?metrics:{correlation:metrics.correlation===null||prev.metrics.correlation===null?metrics.correlation:prev.metrics.correlation*.78+metrics.correlation*.22,balance:prev.metrics.balance*.78+metrics.balance*.22,side:prev.metrics.side*.78+metrics.side*.22};
  const count=fresh?1:Math.min(24,prev.count+1);
  const instant=motionDecision(metrics),trend=motionDecision(m);
- const proposed=['phase','channels','center'].includes(instant.label)?instant:trend;
+ const phase=phaseEvidenceStep(fresh?null:prev.phase,metrics,t);
+ // Only fresh input evidence may request narrowing; smoothed correlation must not retrigger it.
+ const proposed=phase?.suspect?{target:phase.target,label:'phase'}:!phase?{target:1,label:'channels'}:['channels','center'].includes(instant.label)?instant:trend.label==='phase'?{target:1,label:'stable'}:trend;
  const stable=fresh?1:proposed.label===prev.candidate?prev.stable+1:1;
  const target=proposed.label==='phase'?Math.min(proposed.target,1):count<6||stable<3?1:spatialIntelligenceTarget(proposed,decision,guard);
  const step=target<width?.045:.018;
  const next=Math.max(.80,Math.min(1.12,width+Math.max(-step,Math.min(step,target-width))));
  const label=proposed.label==='phase'?'phase':count<6||stable<3?'waiting':proposed.label==='wide'&&target<=1?'stable':proposed.label;
- return {state:{metrics:m,count,t,candidate:proposed.label,stable,label,target},width:next};
+ return {state:{metrics:m,count,t,candidate:proposed.label,stable,label,target,phase},width:next};
 }
 function acousticMotionLabel(){
- return ({waiting:'Анализ сцены',phase:'Снижение бокового сигнала',channels:'Проверка баланса каналов',center:'Сохранение центрального образа',stable:'Сохранение естественной ширины',wide:'Мягкое расширение стерео'})[motionState?.label]||'Анализ сцены';
+ return ({waiting:'Анализ сцены',phase:'Контроль фазовой совместимости',channels:'Проверка баланса каналов',center:'Сохранение центрального образа',stable:'Сохранение естественной ширины',wide:'Мягкое расширение стерео'})[motionState?.label]||'Анализ сцены';
 }
 function acousticMotionCommand(raw){
  const q=String(raw).toLowerCase().replace(/ё/g,'е').trim();
- return /^(?:сэйви[,\s]+)?(?:acoustic motion|проверь сцену|как работает сцена|что со стереосценой|какая сейчас стереосцена|состояние стереосцены)[.!?\s]*$/.test(q);
+ return /^(?:сэйви[,\s]+)?(?:acoustic motion|проверь сцену|как работает сцена|что со стереосценой|какая сейчас стереосцена|состояние стереосцены|проверь фазу|проверь фазовую совместимость|фазовая совместимость)[.!?\s]*$/.test(q);
 }
 function reportAcousticMotion(){
  if(bypass||!intelligenceActive||spatialMode!=='adaptive'){voiceStatus('Сэйви: включите звукорежиссёра. Сейчас автоматическая ширина не управляет сигналом.');return}
  if(!motionState||performance.now()-motionState.t>1500||audio.paused||audio.ended||!ac||ac.state!=='running'){voiceStatus('Сэйви: включите музыку для свежего анализа стереосцены.');return}
  const c=motionState.metrics.correlation;
- voiceStatus('Сэйви: '+acousticMotionLabel()+'. Ширина '+Math.round(spatialEffective*100)+'%. '+(c===null?'Корреляция входа не определена.':'Корреляция до расширения '+c.toFixed(2)+'.')+' Расширение ограничено по акустической среде, стабильности музыки и цифровой защите. Приоритет — исходный центральный образ и совместимость каналов. Это цифровое стерео, не измерение пространства или объёмных каналов.');
+ const phase=motionState.phase;
+ const phaseReport=phase?(phase.target<1?'Устойчивое отрицательное соотношение каналов: ограничиваю боковой сигнал. ':phase.suspect?'Низкая корреляция: не расширяю сцену, но не считаю её доказанной противофазой. ':'Нет текущих оснований для фазового сужения. ')+'Доля энергии среднего сигнала '+Math.round(phase.monoShare*100)+'%. ':'Недостаточно данных для оценки фазовой совместимости. ';
+ voiceStatus('Сэйви: '+acousticMotionLabel()+'. Ширина '+Math.round(spatialEffective*100)+'%. '+(c===null?'Корреляция входа не определена.':'Корреляция до расширения '+c.toFixed(2)+'.')+' '+phaseReport+'Расширение ограничено по акустической среде, стабильности музыки и цифровой защите. Сужение не восстанавливает уже погашенный при моносуммировании сигнал и не исправляет полярность динамиков. Это цифровое стерео, не измерение пространства или объёмных каналов.');
 }
 function applySpatial(){
  if(!spatialNodes)return;
