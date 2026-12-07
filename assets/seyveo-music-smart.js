@@ -1061,7 +1061,7 @@
      const seen=new Set();for(const device of devices){if(device.kind!=='audiooutput'||!device.deviceId||device.deviceId==='default'||device.deviceId==='communications'||!device.label||seen.has(device.deviceId))continue;seen.add(device.deviceId);routeRow('speaker',device.label,'Устройство доступно браузеру',()=>pickSink(device.deviceId),id===device.deviceId)}
      routeBody.scrollTop=oldScroll;
     }).catch(()=>{});
-   }else{routeText('Для сохранения обработки выбирайте выход через настройки операционной системы. SEYVEO не определяет автоматически модель подключённой Bluetooth-колонки.')}
+   }else{if(!graph&&!remote&&explicit&&typeof audio.setSinkId==='function')routeRow('speaker','Вернуться к системному выходу','Для использования обработки Sound Lab',async()=>{if(routeBusy)return;routeBusy=true;try{await setOutputSink('');routeMessage('Системный выход выбран. При необходимости перезапустите воспроизведение для активации DSP.')}catch{routeMessage('Не удалось вернуть системный выход.')}finally{routeBusy=false;renderRoute()}});routeText('Для сохранения обработки выбирайте выход через настройки операционной системы. SEYVEO не определяет автоматически модель подключённой Bluetooth-колонки.')}
    if(routeOptions.profile){routeText('Настройки звучания',true);routeRow('sound','Моя коллекция звука','Применить сохранённый профиль вручную',()=>{const fn=routeOptions.profile;routeDialog.close();fn()})}
    routeBody.scrollTop=oldScroll;
   }
