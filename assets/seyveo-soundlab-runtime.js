@@ -333,13 +333,24 @@ function musicalDetailTargets(frequencies,cuts,decision){
  const sum=result.reduce((a,b)=>a+b,0),limit=.8*factor;
  return sum>limit?result.map(v=>v*limit/sum):result;
 }
-function studio31AutoStep(bins,step,decision,t){
+// V579: memoize exact linear power within one source FFT sample only.
+let sourcePowerScratch=null;
+function resetSourcePower(bins){
+ if(sourcePowerScratch?.length!==bins.length)sourcePowerScratch=new Float64Array(bins.length);
+ sourcePowerScratch.fill(-1);return sourcePowerScratch;
+}
+function spectralBinPower(bins,k,cache){
+ if(cache&&cache[k]>=0)return cache[k];
+ const value=Math.pow(10,(Number.isFinite(bins[k])?Math.max(-120,bins[k]):-120)/10);
+ if(cache)cache[k]=value;return value;
+}
+function studio31AutoStep(bins,step,decision,t,powerCache=null){
  if(!studio31Enabled||!intelligenceActive||!studio31Live||!bins||!(step>0))return false;
  // Narrow excesses in the source spectrum only; no guessed room response or positive gain.
  const edges=Math.pow(2,1/6),levels=studio31Freqs.map(hz=>{
   const lo=Math.max(1,Math.ceil(hz/edges/step)),hi=Math.min(bins.length-1,Math.floor(hz*edges/step));
   if(hi-lo<1)return null;
-  let p=0;for(let k=lo;k<=hi;k++)p+=Math.pow(10,(Number.isFinite(bins[k])?Math.max(-120,bins[k]):-120)/10);
+  let p=0;for(let k=lo;k<=hi;k++)p+=spectralBinPower(bins,k,powerCache);
   return 10*Math.log10(Math.max(1e-12,p/(hi-lo+1)));
  });
  studio31Trend=levels.map((v,i)=>v===null?null:studio31Trend?.[i]!=null?studio31Trend[i]*.80+v*.20:v);
@@ -1602,9 +1613,9 @@ $('carLiveMic').onclick=async()=>{
  }catch(e){if(stream)stream.getTracks().forEach(t=>t.stop());if(token===liveMicToken){stopLiveMic();liveUI('Микрофон недоступен. Анализ музыки продолжается.')}}
  finally{if(token===liveMicToken){liveMicPending=false;liveUI()}}
 };
-function liveBands(node,bins){
+function liveBands(node,bins,powerCache=null){
  node.getFloatFrequencyData(bins);
- return [[55,180],[350,2000],[3000,9000]].map(([lo,hi])=>{const step=ac.sampleRate/node.fftSize;let n=0,p=0;for(let i=Math.max(1,Math.ceil(lo/step));i<=Math.min(bins.length-1,Math.floor(hi/step));i++){p+=Math.pow(10,(Number.isFinite(bins[i])?Math.max(-120,bins[i]):-120)/10);n++}return 10*Math.log10(Math.max(1e-12,p/Math.max(1,n)))});
+ return [[55,180],[350,2000],[3000,9000]].map(([lo,hi])=>{const step=ac.sampleRate/node.fftSize;let n=0,p=0;for(let i=Math.max(1,Math.ceil(lo/step));i<=Math.min(bins.length-1,Math.floor(hi/step));i++){p+=spectralBinPower(bins,i,powerCache);n++}return 10*Math.log10(Math.max(1e-12,p/Math.max(1,n)))});
 }
 // Acoustic Context: smooth spectral observations from the existing pre-DSP analyser.
 var acousticContext=null,liveSpectrumTrend=null,liveSourceWave=null;
@@ -2001,8 +2012,8 @@ function reportAcousticContext(){
 }
 // Explicit Live EQ takes control from a neutral reference; liveBase is the undo snapshot.
 // Detect persistent local spectral excesses against neighboring octave bands.
-function liveOctaveLevels(bins,step){
- return freqs.map(f=>{let power=0,n=0;const lo=Math.max(1,Math.ceil(f/Math.SQRT2/step)),hi=Math.min(bins.length-1,Math.floor(f*Math.SQRT2/step));for(let k=lo;k<=hi;k++){power+=Math.pow(10,(Number.isFinite(bins[k])?Math.max(-120,bins[k]):-120)/10);n++}return n?10*Math.log10(Math.max(1e-12,power/n)):-120});
+function liveOctaveLevels(bins,step,powerCache=null){
+ return freqs.map(f=>{let power=0,n=0;const lo=Math.max(1,Math.ceil(f/Math.SQRT2/step)),hi=Math.min(bins.length-1,Math.floor(f*Math.SQRT2/step));for(let k=lo;k<=hi;k++){power+=spectralBinPower(bins,k,powerCache);n++}return n?10*Math.log10(Math.max(1e-12,power/n)):-120});
 }
 function liveLocalPeaks(levels){
  const strongest=Math.max(...levels);
@@ -2017,7 +2028,7 @@ function liveLocalPeaks(levels){
 function liveSourceRms(node){
  if(!liveSourceWave||liveSourceWave.length!==node.fftSize)liveSourceWave=new Float32Array(node.fftSize);
  node.getFloatTimeDomainData(liveSourceWave);
- let power=0;for(const x of liveSourceWave)power+=x*x;
+ let power=0;for(let i=0;i<liveSourceWave.length;i++){const x=liveSourceWave[i];power+=x*x}
  return Math.sqrt(power/liveSourceWave.length);
 }
 // Locate the energy-weighted center and estimate the spectral width inside each octave.
@@ -2067,9 +2078,10 @@ function liveTick(t,data){
  if(bypass){resetAcousticContext();liveUI('A/B · исходный звук. Настройка на паузе.');return}
  if(!data||!liveSource){resetAcousticContext();liveRoomTrend=null;liveUI('Ожидаю сигнал Web Audio');return}
  if(!liveSourceBins||liveSourceBins.length!==liveSource.frequencyBinCount)liveSourceBins=new Float32Array(liveSource.frequencyBinCount);
- const src=liveBands(liveSource,liveSourceBins),rms=liveSourceRms(liveSource);
+ const powerCache=resetSourcePower(liveSourceBins);
+ const src=liveBands(liveSource,liveSourceBins,powerCache),rms=liveSourceRms(liveSource);
  liveSourceSample={node:liveSource,t,bins:liveSourceBins};
- const levels=liveOctaveLevels(liveSourceBins,ac.sampleRate/liveSource.fftSize),strongest=Math.max(...levels);
+ const levels=liveOctaveLevels(liveSourceBins,ac.sampleRate/liveSource.fftSize,powerCache),strongest=Math.max(...levels);
  if(rms<.00003||strongest< -110){resetAcousticContext();liveRoomTrend=null;liveUI('Ожидаю входной сигнал · EQ удерживается');return}
  liveSpectrumTrend=liveSpectrumTrend?liveSpectrumTrend.map((v,i)=>v*.58+levels[i]*.42):levels.slice();
  if(intelligenceActive){
@@ -2079,7 +2091,7 @@ function liveTick(t,data){
   }
   acousticContext=contextStep(acousticContext,src,t);musicUnderstandingSamples=musicObservationStep(musicUnderstandingSamples,t,levels,rms);
   const n=Math.min(liveSourceWave?.length||0,data.w?.length||0);
-  directorQuality=qualityStep(directorQuality,{t,input:qualityRms(liveSourceWave,n),output:qualityRms(data.w,n),peak:Math.max(data.lp,data.rp),reduction:peakGuard?.reduction,attenuation:protectionAttenuation()});
+  directorQuality=qualityStep(directorQuality,{t,input:n>0&&n===liveSourceWave?.length&&Number.isFinite(rms)?rms:qualityRms(liveSourceWave,n),output:qualityRms(data.w,n),peak:Math.max(data.lp,data.rp),reduction:peakGuard?.reduction,attenuation:protectionAttenuation()});
  }
  let room=[0,0],micReady=false;
  if(liveMicAnalyser){
@@ -2116,7 +2128,7 @@ function liveTick(t,data){
   d.harmonics=harmonicEvidence(liveSourceBins,ac.sampleRate/liveSource.fftSize);adaptiveMusicDecision.harmonics=d.harmonics;
   soundEngineerDynamics(rms,data);
   for(let i=0;i<target.length;i++)target[i]=adaptiveMusicTarget(i,reference[i],peaks[i]*naturalPeakWeight(naturalBroadEvidence?.counts[i]),d,room);
-  if(studio31AutoStep(liveSourceBins,ac.sampleRate/liveSource.fftSize,d,t))apply();
+  if(studio31AutoStep(liveSourceBins,ac.sampleRate/liveSource.fftSize,d,t,powerCache))apply();
   const protectedTarget=bassProtectedBroad(reference,vocalProtectedBroad(reference,musicalBalanceTarget(reference,target,d),freqs,d),d);
   moveLiveEq(adaptiveMusicMove(values,naturalSoundBroad(reference,harmonicProtectedBroad(reference,trebleProtectedBroad(reference,protectedTarget,freqs,d),freqs,d.harmonics),naturalSoundScale(d)*(d.complete?.eqMultiplier??0)),d),false,null);
  }else{
