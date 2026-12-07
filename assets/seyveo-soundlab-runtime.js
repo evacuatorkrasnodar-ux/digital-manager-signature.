@@ -3679,7 +3679,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   const empty=label=>{const p=document.createElement('p');p.className='muted';p.textContent=label;queueList.append(p)};
   if(labQueueView==='queue'){
    const modes=document.createElement('div');modes.className='sv-lab-queue-tabs';
-   const infinity=music?.queueAutoplayButton?.();if(infinity){infinity.textContent='∞  Автовоспроизведение';modes.append(infinity);queueList.append(modes)}
+   const infinity=music?.queueAutoplayButton?.();if(infinity){const label=infinity.querySelector('span');if(label)label.textContent='Автовоспроизведение';modes.append(infinity);queueList.append(modes)}
    if(labFileIndex>=0&&state.source!=='radio'){
     heading('Сейчас играет');rowFor(labFiles[labFileIndex],null,labFileIndex,true);
     heading('Далее',labFiles.length>labFileIndex+1?'Очистить':null,labFiles.length>labFileIndex+1?()=>music?.queueFileAction?.(null,'clear'):null);
@@ -15050,6 +15050,14 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host #svLabQueue .sv-queue-target{outline:1px solid #216d68!important;outline-offset:-1px}
  :host #svLabQueue .sv-shared-queue-context>button{width:100%!important;text-align:left!important}
  @media(prefers-reduced-motion:reduce){:host #svLabQueue .sv-lab-queue-slide>.sv-lab-music-queue-row{transition:none}}
+ /* Queue: consistent heading rhythm and accessible action alignment. */
+ :host #svLabQueue{--sv-queue-link:#216d68}
+ :host #svLabQueue .sv-queue-section-head{padding:3px 4px 0!important;min-height:32px!important}
+ :host #svLabQueue .sv-queue-section-head>strong{font-size:13px!important;font-weight:600!important}
+ :host #svLabQueue .sv-queue-section-action{color:var(--sv-queue-link)!important;min-height:36px!important;min-width:44px!important;font-size:12px!important;font-weight:500!important}
+ :host #svLabQueue .sv-queue-autoplay{display:flex!important;align-items:center;justify-content:center;gap:6px}
+ :host #svLabQueue .sv-queue-autoplay>svg{width:18px!important;height:18px!important}
+ :host #svLabQueue .sv-lab-queue-tabs>button{min-height:34px!important}
  /* All layouts queue: visible, accessible close button with a centered Apple-style handle. */
  :host(#svSoundLabFrame[data-sv-lab-layout][data-sv-lab-layout]) .sv-lab-floating-queue .sv-lab-queue-head{position:relative!important;padding-top:24px!important}
  :host(#svSoundLabFrame[data-sv-lab-layout][data-sv-lab-layout]) .sv-lab-floating-queue .sv-lab-queue-head>.sv-lab-queue-close{position:absolute!important;top:-8px!important;left:50%!important;right:auto!important;translate:-50% 0!important;width:44px!important;height:32px!important;min-height:32px!important;padding:0!important;border:0!important;background:transparent!important;background-image:none!important;box-shadow:none!important;transform:none!important;scale:none!important}
