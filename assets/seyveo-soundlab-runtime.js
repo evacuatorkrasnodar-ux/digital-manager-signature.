@@ -16890,6 +16890,25 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  }
  }
  `;labRoot.append(labCloseHeaderStyle);
+ // V518: flat mobile analysis tabs and frequency groups; preserve the real glass capsules.
+ const mobileFlatNodes=Array.from(labRoot.querySelectorAll('.sv-studio31-groups,.sv-studio31-groups>button,.sv-peq-nav-strip,.sv-peq-nav-strip>.tabs,.sv-peq-nav-strip>.tabs>button'));
+ const mobileFlatPrevious=new Map();
+ const mobileFlatProps={'background':'transparent','background-image':'none','box-shadow':'none','border-color':'transparent','backdrop-filter':'none','-webkit-backdrop-filter':'none'};
+ function syncMobileFlatNavigation(){
+  const phone=labRoot.host.dataset.svLabLayout==='phone'&&labRoot.host.hasAttribute('data-sv-compact-pages');
+  for(const node of mobileFlatNodes){
+   if(phone&&!mobileFlatPrevious.has(node)){
+    const old=Object.keys(mobileFlatProps).map(prop=>[prop,node.style.getPropertyValue(prop),node.style.getPropertyPriority(prop)]);
+    mobileFlatPrevious.set(node,old);
+    for(const [prop,value] of Object.entries(mobileFlatProps))node.style.setProperty(prop,value,'important');
+   }else if(!phone&&mobileFlatPrevious.has(node)){
+    for(const [prop,value,priority] of mobileFlatPrevious.get(node)){if(value)node.style.setProperty(prop,value,priority);else node.style.removeProperty(prop)}
+    mobileFlatPrevious.delete(node);
+   }
+  }
+ }
+ new MutationObserver(syncMobileFlatNavigation).observe(labRoot.host,{attributes:true,attributeFilter:['data-sv-lab-layout','data-sv-compact-pages']});syncMobileFlatNavigation();
+
  // Single first-paint transaction: outer host owns visibility, no individual arrow fade.
  let startupPaintEpoch=0;
  function beginStartupPaint(){
