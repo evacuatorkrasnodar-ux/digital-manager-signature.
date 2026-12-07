@@ -14607,6 +14607,15 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
     }
    }
    alignVisibleGarageInformer();
+   // Align the shared equipment help button to the existing spatial information axis.
+   // Move the entire touch target horizontally, not the equipment or its header.
+   if(reference&&sceneInfo.getClientRects().length&&reference.getClientRects().length&&getComputedStyle(reference).visibility==='visible'&&getComputedStyle(sceneInfo).visibility==='visible'){
+    const x=center(reference),from=center(sceneInfo),scale=labAlignmentScale();
+    if(x!==null&&from!==null&&scale>0){
+     const shift=Math.round((x-from)/scale*10)/10;
+     if(Number.isFinite(shift)&&Math.abs(shift)>.25&&Math.abs(shift)<=40){sceneInfo.style.setProperty('translate',shift+'px 0px','important');sceneInfo.dataset.svInfoAxis='1';}
+    }
+   }
    return;
   }
   garageHeading.style.removeProperty('--sv-phone-garage-info-right');
