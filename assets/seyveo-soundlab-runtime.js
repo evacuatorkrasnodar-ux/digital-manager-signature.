@@ -1408,6 +1408,70 @@ function reportMusicUnderstanding(){
 }
 // V510: conservative decision policy for the existing adaptive EQ; not a measured speaker response.
 var adaptiveMusicDecision=null,adaptiveMusicSummary=null,adaptiveMusicSummaryAt=-Infinity;
+// V511: observe digital stress and suspend adaptive EQ; never increase gains during automatic rollback.
+var directorSelfControl=null;
+function selfControlInitial(){return {last:null,cleanSince:null,stressSince:null,checkpoint:null,checkpointAt:null,held:false,reason:'',rolledBack:false}}
+function selfControlValidSnapshot(s){return !!s&&Array.isArray(s.eq)&&s.eq.length===10&&s.eq.every(Number.isFinite)&&Array.isArray(s.fine)&&s.fine.every(Number.isFinite)}
+function selfControlCanRestore(previous,current){
+ if(!selfControlValidSnapshot(previous)||!selfControlValidSnapshot(current)||previous.fine.length!==current.fine.length)return false;
+ const a=[...previous.eq,...previous.fine],b=[...current.eq,...current.fine];
+ return a.every((v,i)=>v<=b[i]+1e-8)&&a.some((v,i)=>v<b[i]-1e-8);
+}
+function selfControlStep(old,sample,snapshot){
+ let s=old||selfControlInitial();
+ if(s.held)return {state:s,restore:null};
+ const {t,peak,reduction,attenuation}=sample;
+ if(![t,peak,attenuation].every(Number.isFinite)||peak<0||attenuation<0||!selfControlValidSnapshot(snapshot))return {state:{...selfControlInitial()},restore:null};
+ if(s.last!==null&&(t<=s.last||t-s.last>1200))s=selfControlInitial();
+ const limited=Number.isFinite(reduction)?Math.max(0,-reduction):0;
+ const stress=peak>=.999||limited>4||(s.checkpoint&&attenuation-s.checkpoint.attenuation>=1);
+ const clean=peak<.85&&limited<.5&&attenuation<.5;
+ const cleanSince=clean?(s.cleanSince??t):null,stressSince=stress?(s.stressSince??t):null;
+ let state={...s,last:t,cleanSince,stressSince};
+ if(clean&&t-cleanSince>=1000&&(state.checkpointAt===null||t-state.checkpointAt>=2000)){
+  state={...state,checkpoint:{eq:snapshot.eq.slice(),fine:snapshot.fine.slice(),attenuation},checkpointAt:t};
+ }
+ if(stress&&t-stressSince>=750){
+  const restore=selfControlCanRestore(state.checkpoint,snapshot)?state.checkpoint:null;
+  state={...state,held:true,reason:limited>4?'limiter':peak>=.999?'peak':'guard',rolledBack:!!restore};
+  return {state,restore};
+ }
+ return {state,restore:null};
+}
+function selfControlResetWindow(){
+ if(!directorSelfControl?.held)directorSelfControl=selfControlInitial();
+}
+function selfControlTick(t,data){
+ const snapshot={eq:values.slice(),fine:studio31Live?studio31Live.map(b=>b.gain):[]};
+ const result=selfControlStep(directorSelfControl,{t,peak:Math.max(data.lp,data.rp),reduction:peakGuard?.reduction,attenuation:protectionAttenuation()},snapshot);
+ directorSelfControl=result.state;
+ if(result.restore){
+  values=result.restore.eq.slice();
+  if(studio31Live)studio31Live=studio31Live.map((b,i)=>({...b,gain:result.restore.fine[i]}));
+  refresh();studioProSync?.(Infinity,null);
+ }
+ return directorSelfControl.held;
+}
+function selfControlCommand(raw){
+ const q=String(raw).toLowerCase().replace(/ё/g,'е').trim().replace(/^(?:сэйви|сейви|сэйва|сейва|сэй|сей)[,:\s]+/,'').replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
+ if(/^(?:самоконтроль|самоконтроль режиссера|проверка режиссера|проверь свою работу|проверь свою настройку|почему остановилась коррекция)$/.test(q))return 'report';
+ if(/^(?:возобнови коррекцию|возобнови автоматическую коррекцию|сними паузу коррекции)$/.test(q))return 'resume';
+ return '';
+}
+function selfControlStatus(s){
+ if(!s?.held)return s?.checkpoint?'Контрольная точка EQ сохранена в текущем сеансе. Устойчивой цифровой перегрузки не обнаружено по критериям самоконтроля.':'Собираю контрольную выборку цифрового сигнала.';
+ const why=({limiter:'устойчивое сильное ограничение пиков',peak:'повторяющиеся близкие к пределу цифровые пики',guard:'рост ослабления цифровой защиты'})[s.reason]||'цифровая нагрузка';
+ return 'Автоматический EQ приостановлен: '+why+'. '+(s.rolledBack?'Восстановлена контрольная точка EQ без увеличения усиления.':'Текущий EQ удерживается: безопасный автоматический возврат недоступен.')+' Защита выхода остаётся активной. Причина нагрузки не доказана. Для возобновления поставьте музыку на паузу и скажите «возобнови коррекцию».';
+}
+function runSelfControlCommand(cmd){
+ if(!intelligenceActive){voiceStatus('Сэйви: самоконтроль доступен в режиме режиссёра.');return}
+ if(cmd==='report'){voiceStatus('Сэйви: '+selfControlStatus(directorSelfControl));return}
+ if(!directorSelfControl?.held){voiceStatus('Сэйви: автоматический EQ не приостановлен самоконтролем.');return}
+ if(roomTest||!audio.paused){voiceStatus('Сэйви: сначала завершите измерение и поставьте музыку на паузу. Ослабление защиты сохраняется.');return}
+ directorSelfControl=selfControlInitial();resetAcousticContext();
+ voiceStatus('Сэйви: после запуска музыки соберу новую контрольную выборку. Ослабление защиты не сброшено.');
+}
+
 function adaptiveMusicPolicy(env,context,music,personal,room,micReady){
  const policy={car:{cut:1,pace:.35},hifi:{cut:.8,pace:.25},cinema:{cut:.55,pace:.2},headphones:{cut:.5,pace:.2},studio:{cut:.8,pace:.25}}[env]||{cut:.5,pace:.2};
  const ready=!!context&&context.count>=8&&context.stable>=4&&Array.isArray(context.trend)&&context.trend.length===2&&context.trend.every(Number.isFinite)&&!!music&&Number.isFinite(music.variation)&&music.seconds>=2.75;
@@ -1432,12 +1496,13 @@ function adaptiveMusicReportCommand(raw){
 }
 function reportAdaptiveMusicDecision(){
  if(!intelligenceActive||bypass||roomTest||!studioSignalActive()){voiceStatus('Сэйви: режиссёр не обрабатывает музыку сейчас.');return}
+ if(directorSelfControl?.held){voiceStatus('Сэйви: '+selfControlStatus(directorSelfControl));return}
  const d=adaptiveMusicDecision;
  if(!d||!d.ready||performance.now()-d.t>1500){voiceStatus('Сэйви: собираю устойчивые данные записи. Адаптивный EQ удерживается; цифровая защита работает отдельно.');return}
  const label=({car:'Автомобиль',hifi:'Hi-Fi',cinema:'Кинотеатр',headphones:'Наушники',studio:'Reference'})[d.env]||'Акустическая среда';
  voiceStatus('Сэйви · '+label+'. '+(d.dynamic?'Динамичный фрагмент: ослабляю вмешательство. ':'Устойчивый спектр: допускается мягкая коррекция. ')+(d.personal?'Учитываю выбранный личный тональный профиль. ':'Личный профиль не включён. ')+(d.room?'Учитываю приблизительную оценку микрофона салона. ':'Не предполагаю измеренную АЧХ аппаратуры. ')+' Широкополосная автоматическая коррекция: ослабление до '+d.cut.toFixed(2)+' дБ относительно текущей личной или нейтральной опоры. Дополнительного автоматического подъёма баса нет. Узкие фильтры, резонансы и цифровая защита работают отдельно; Output не меняется.');
 }
-function resetAcousticContext(){acousticContext=null;liveSpectrumTrend=null;studio31Trend=null;musicUnderstandingSamples=[];adaptiveMusicDecision=null;adaptiveMusicSummary=null;adaptiveMusicSummaryAt=-Infinity}
+function resetAcousticContext(){acousticContext=null;liveSpectrumTrend=null;studio31Trend=null;musicUnderstandingSamples=[];adaptiveMusicDecision=null;adaptiveMusicSummary=null;adaptiveMusicSummaryAt=-Infinity;selfControlResetWindow()}
 function contextStep(previous,src,t){
  if(!Array.isArray(src)||src.length!==3||!src.every(Number.isFinite)||src[1]<-85)return null;
  const pair=[src[0]-src[1],src[2]-src[1]];
@@ -1553,6 +1618,7 @@ function liveTick(t,data){
    if(liveRoomTrend.n>=12){room=liveRoomTrend.v.map(v=>clamp((v-8)*.10,0,1.25));micReady=true}
   }else liveRoomTrend=null;
  }
+ if(intelligenceActive&&selfControlTick(t,data)){soundEngineerDynamics(rms,data);liveUI('Самоконтроль · автоматический EQ приостановлен');return}
  if(t-liveStarted<2500){
   if(!intelligenceActive)moveLiveEq(Array(10).fill(0),true);
   liveUI(intelligenceActive?'Слушаю… собираю данные.':'Слушаю · плавно выравниваю EQ');return
@@ -1733,7 +1799,7 @@ function runComparisonCommand(cmd){
  chooseVoiceComparison(cmd);
 }
 function previewCarVoice(){
- const input=$('carVoiceText'),host=$('carVoicePreview'),p=parseCarVoice(input.value);const m=input.value.toLowerCase();if(soundNaturalIntent(m))p.notes=[soundNaturalIntent(m).startsWith('music')?'Сэйви · настройка музыки':'Сэйви · настройка акустики'];else if(currentSoundEnvironment()==='hifi'&&hifiEngineer&&hifiEngineerExtra(m))p.notes=['Сэйви · измерительный протокол'];else if(hifiSpaceCommand(m,currentSoundEnvironment()))p.notes=['Hi-Fi · проверка акустической сцены'];else if(hifiMeasurementCommand(m,currentSoundEnvironment()))p.notes=['Hi-Fi · измерение и коррекция'];else if(directorEnvironmentCommand(m)||(['hifi','cinema','headphones'].includes(currentSoundEnvironment())&&guidedAcousticCommand(m)))p.notes=['Сэйви · пошаговая проверка акустики'];else if(directorCycleCommand(m))p.notes=['Сэйви · следующий шаг протокола'];else if(personalTraitCommand(m))p.notes=['Сэйви · память предпочтений'];else if(directorPersonalCommand(m))p.notes=['Персональный звуковой почерк'];else if(directorDspCommand(m))p.notes=['DSP · проверка команды'];else if(directorSetupCommand(m)==='guidance')p.notes=['Оценка протокола · без изменения звука'];else if(['plan','target-flat','target-sq','target-warm'].includes(directorSetupCommand(m)))p.notes=['Расчёт EQ · без применения'];else if(acousticEngineCommand(m))p.notes=[({on:'Включить Acoustic Engine',off:'Выключить Acoustic Engine',status:'Состояние Acoustic Engine'})[acousticEngineCommand(m)]];else if(acousticMotionCommand(m))p.notes=['Анализ стереосцены'];else if(acousticProtectionCommand(m))p.notes=[acousticProtectionCommand(m)==='reset'?'Сброс ослабления на паузе':'Защита цифрового выхода'];else if(adaptiveMusicReportCommand(m))p.notes=['Сэйви · объяснение решения'];else if(musicUnderstandingCommand(m))p.notes=['Сэйви · анализ музыкальной записи'];else if(acousticContextCommand(m))p.notes=['Характер композиции'];else if(memoryReviewCommand(m))p.notes=[memoryReviewCommand(m)==='remove'?'Удаление последней оценки':'Ваши предпочтения'];else if(comparisonCommand(m))p.notes=['Сравнение звучания'];else if(isSoundDiagnosticCommand(m))p.notes=['Диагностика цифрового сигнала'];else if(tasteCommand(m))p.notes=['Предпросмотр характера звука'];else if(isAcousticProfileCommand(m))p.notes=['Проверка схемы акустики'];else if(/умн.*звук|audio intelligence/.test(m))p.notes=[/(отключ|выключ|останов)/.test(m)?'Выключить умный звук':'Audio Intelligence'];else if(/мой звук|мой характер звука/.test(m))p.notes=['Персональный звук'];else if(/нравится звук|запомни.*звук/.test(m)&&!/не нравится/.test(m))p.notes=['Запомнить предпочтение'];
+ const input=$('carVoiceText'),host=$('carVoicePreview'),p=parseCarVoice(input.value);const m=input.value.toLowerCase();if(soundNaturalIntent(m))p.notes=[soundNaturalIntent(m).startsWith('music')?'Сэйви · настройка музыки':'Сэйви · настройка акустики'];else if(currentSoundEnvironment()==='hifi'&&hifiEngineer&&hifiEngineerExtra(m))p.notes=['Сэйви · измерительный протокол'];else if(hifiSpaceCommand(m,currentSoundEnvironment()))p.notes=['Hi-Fi · проверка акустической сцены'];else if(hifiMeasurementCommand(m,currentSoundEnvironment()))p.notes=['Hi-Fi · измерение и коррекция'];else if(directorEnvironmentCommand(m)||(['hifi','cinema','headphones'].includes(currentSoundEnvironment())&&guidedAcousticCommand(m)))p.notes=['Сэйви · пошаговая проверка акустики'];else if(directorCycleCommand(m))p.notes=['Сэйви · следующий шаг протокола'];else if(personalTraitCommand(m))p.notes=['Сэйви · память предпочтений'];else if(directorPersonalCommand(m))p.notes=['Персональный звуковой почерк'];else if(directorDspCommand(m))p.notes=['DSP · проверка команды'];else if(directorSetupCommand(m)==='guidance')p.notes=['Оценка протокола · без изменения звука'];else if(['plan','target-flat','target-sq','target-warm'].includes(directorSetupCommand(m)))p.notes=['Расчёт EQ · без применения'];else if(acousticEngineCommand(m))p.notes=[({on:'Включить Acoustic Engine',off:'Выключить Acoustic Engine',status:'Состояние Acoustic Engine'})[acousticEngineCommand(m)]];else if(acousticMotionCommand(m))p.notes=['Анализ стереосцены'];else if(acousticProtectionCommand(m))p.notes=[acousticProtectionCommand(m)==='reset'?'Сброс ослабления на паузе':'Защита цифрового выхода'];else if(selfControlCommand(m))p.notes=['Сэйви · самоконтроль EQ'];else if(adaptiveMusicReportCommand(m))p.notes=['Сэйви · объяснение решения'];else if(musicUnderstandingCommand(m))p.notes=['Сэйви · анализ музыкальной записи'];else if(acousticContextCommand(m))p.notes=['Характер композиции'];else if(memoryReviewCommand(m))p.notes=[memoryReviewCommand(m)==='remove'?'Удаление последней оценки':'Ваши предпочтения'];else if(comparisonCommand(m))p.notes=['Сравнение звучания'];else if(isSoundDiagnosticCommand(m))p.notes=['Диагностика цифрового сигнала'];else if(tasteCommand(m))p.notes=['Предпросмотр характера звука'];else if(isAcousticProfileCommand(m))p.notes=['Проверка схемы акустики'];else if(/умн.*звук|audio intelligence/.test(m))p.notes=[/(отключ|выключ|останов)/.test(m)?'Выключить умный звук':'Audio Intelligence'];else if(/мой звук|мой характер звука/.test(m))p.notes=['Персональный звук'];else if(/нравится звук|запомни.*звук/.test(m)&&!/не нравится/.test(m))p.notes=['Запомнить предпочтение'];
  input.style.height='auto';input.style.height=Math.min(120,Math.max(44,input.scrollHeight))+'px';
  host.replaceChildren();for(const note of p.notes){const chip=document.createElement('span');chip.textContent=note;host.append(chip)}
  host.hidden=!p.notes.length;const hasText=!!input.value.trim();$('carVoiceSend').disabled=!hasText;$('carVoiceSend').hidden=!hasText;$('carVoiceMic').hidden=hasText;
@@ -2546,6 +2612,7 @@ function voiceCommand(raw){
  const engineCommand=acousticEngineCommand(raw);if(engineCommand){runAcousticEngineCommand(engineCommand);return}
  if(acousticMotionCommand(raw)){reportAcousticMotion();return}
  const protectionCommand=acousticProtectionCommand(raw);if(protectionCommand){if(protectionCommand==='reset')resetAcousticProtection();else voiceStatus('Сэйви: '+protectionStatusText()+'. Это реакция на выборочные цифровые пики, не защита динамиков. Output не меняется.');return}
+ const selfCheck=selfControlCommand(raw);if(selfCheck){runSelfControlCommand(selfCheck);return}
  if(adaptiveMusicReportCommand(raw)){reportAdaptiveMusicDecision();return}
  if(musicUnderstandingCommand(raw)){reportMusicUnderstanding();return}
  if(acousticContextCommand(raw)){reportAcousticContext();return}
@@ -4016,6 +4083,7 @@ function engineStateText(){
  if(bypass)return 'A/B · исходная обработка';
  if(!intelligenceActive&&!liveAuto)return 'Ручной режим';
  if(!studioSignalActive())return 'Ожидание музыки с активным DSP';
+ if(intelligenceActive&&directorSelfControl?.held)return 'Самоконтроль · EQ приостановлен';
  if(protectionAttenuation()>0)return 'Активен · приоритет защиты';
  return 'Активен · согласованная обработка';
 }
@@ -4067,7 +4135,7 @@ function startIntelligence(){
  cancelVoiceMotion();stopLiveAuto(false);
  const personalProfile=$('intelligencePersonal').checked?directorPersonalProfile(soundMemory[memorySlot()]||[],memoryRejected(),declaredSoundMemory[memorySlot()]):null;
  const personal=personalProfile?.base||null;
- resetAcousticContext();intelligenceSnapshot={personalProfile,eq:values.slice(),studio31Enabled,bypass,protect,spatialMode,spatialWidth,spatialEffective,resonanceEnabled,master:{preamp:settings.preamp,compression:settings.compression},personal:!!personal,personalEq:personal?personal.slice():null};
+ directorSelfControl=selfControlInitial();resetAcousticContext();intelligenceSnapshot={personalProfile,eq:values.slice(),studio31Enabled,bypass,protect,spatialMode,spatialWidth,spatialEffective,resonanceEnabled,master:{preamp:settings.preamp,compression:settings.compression},personal:!!personal,personalEq:personal?personal.slice():null};
  // Independent director session: do not inherit attenuation from a different manual EQ.
  intelligenceGainCeiling=0;
  studio31Enabled=true;studio31Live=studio31Default();studio31Trend=null;
@@ -4085,7 +4153,7 @@ function stopIntelligence(keep){
  if(keep&&engineerCrossoverManaged()){crossoverSettings=crossoverProfiles[selectedCar]={...engineerCrossover.p};crossoverActive=true;crossoverMode='sum'}
  engineerCrossover=null;
  if(keep&&studio31Enabled&&studio31Live)studio31Manual=studio31Live.map(b=>({...b}));else if(old)studio31Enabled=old.studio31Enabled===true;studio31Live=null;studio31Trend=null;
- intelligenceActive=false;intelligenceSnapshot=null;
+ intelligenceActive=false;intelligenceSnapshot=null;directorSelfControl=selfControlInitial();
  stopLiveAuto(!!keep);
  if(keep){
   spatialWidth=spatialEffective;spatialMode=spatialWidth>1.01?'wide':spatialWidth<.99?'focus':'original';resonanceEnabled=false;
