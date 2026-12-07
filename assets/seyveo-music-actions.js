@@ -118,25 +118,34 @@ if(stabilityAudio){
 function systemIntent(raw){
  if(typeof raw!=='string'||raw.length>420)return '';
  const q=raw.toLocaleLowerCase('ru-RU').replace(/ё/g,'е').trim().replace(/^(?:сэйви|сейви|сэйва|сейва|сэй|сей|seyveo)[,.!:\s]+/,'').replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
+ if(/^(?:проверь интеллект звука|отчет ядра интеллекта|покажи состояние интеллекта звука|единая диагностика звука)$/.test(q))return 'core';
  if(/^(?:проверь систему звука целиком|проверь и восстанови звук|комплексная проверка звука|проведи комплексную диагностику звука)$/.test(q))return q==='проверь и восстанови звук'?'recover':'check';
  if(/^(?:включи|разреши) автоматическое восстановление(?: звука)?$/.test(q))return 'on';
  if(/^(?:выключи|отключи|запрети) автоматическое восстановление(?: звука)?$/.test(q))return 'off';
  return '';
 }
-function systemDecision(code,level,authorized){
- if(code==='context-interrupted')return authorized?'recover':'offer-recovery';
+// V590: one policy for explicit, observational and opted-in automatic decisions.
+function unifiedDecision(code,level,experience,mode='check',enabled=false){
+ if(mode==='auto'){
+  if(!enabled||code!=='context-interrupted')return 'no-action';
+  if(!experience||typeof experience.hold!=='boolean'||typeof experience.awaiting!=='boolean')return 'manual';
+  if(experience.hold)return 'experience-hold';
+  if(experience.awaiting)return 'observation-pending';
+  return 'recover';
+ }
+ if(code==='context-interrupted')return mode==='recover'?'recover':'offer-recovery';
  if(['running','native','radio','analysis-limited'].includes(code))return level==='elevated'||level==='watch'?'observe':'no-action';
  if(['paused','ended','no-track','library-loading','seeking','envelope'].includes(code))return 'wait';
  return 'manual';
 }
 let autoRecovery=false,autoBusy=false,autoEpisode=false,lastAutoOutcome=null;
 function systemReport(mode='check',fromStudio=false){
- const diag=diagnose(),risk=stabilityReport(),decision=systemDecision(diag.code,risk.level,mode==='recover');
+ const diag=diagnose(),risk=stabilityReport(),before=experienceStatus(),decision=unifiedDecision(diag.code,risk.level,before,mode,autoRecovery);
  if(mode==='check'&&['context-interrupted','media-error','studio-unavailable','native-fallback','buffering'].includes(diag.code))recordSystemMemory(diag.code);
  const action=decision==='recover'?recover(fromStudio):null;
  const experience=experienceStatus();
  const advice={ 'offer-recovery':'Можно запросить безопасное восстановление Web Audio.',observe:'Рекомендую проверить источник и соединение при повторении ожиданий.', 'no-action':'Автоматическое вмешательство не требуется.',wait:'Не вмешиваюсь в текущее состояние плеера.',manual:'Требуется ручная проверка; настройки не меняю.'};
- return Object.freeze({status:'system',decision,diagnostic:diag.code,level:risk.level,action:action?.code||null,autoRecovery,experienceHold:experience.hold,message:diag.message+' '+risk.message+' '+(action?.message||advice[decision]||'')+(memorySummary().interrupted>=3?' В локальной истории есть повторные сообщения о прерывании Web Audio; это не доказывает отдельные сбои.':'')+' '+experienceAdvice(experience)+' Автовосстановление '+(autoRecovery?'разрешено на эту сессию.':'выключено.')});
+ return Object.freeze({status:'system',coreVersion:590,decision,diagnostic:diag.code,level:risk.level,episodes:risk.episodes,action:action?.code||null,autoRecovery,experienceHold:experience.hold,observationPending:experience.awaiting,message:(mode==='core'?'Единое ядро интеллекта звука V590. ':'')+diag.message+' '+risk.message+' '+(action?.message||advice[decision]||'')+(memorySummary().interrupted>=3?' В локальной истории есть повторные сообщения о прерывании Web Audio; это не доказывает отдельные сбои.':'')+' '+experienceAdvice(experience)+' Автовосстановление '+(autoRecovery?'разрешено на эту сессию.':'выключено.')});
 }
 function systemCommand(mode,fromStudio=false){
  if(mode==='on'||mode==='off'){
@@ -151,7 +160,7 @@ function systemEvent(){
  if(diag.code!=='context-interrupted'){if(['running','native','radio','paused','ended','no-track'].includes(diag.code))autoEpisode=false;return}
  if(autoEpisode)return;
  autoEpisode=true;autoBusy=true;
- try{const experience=experienceStatus();if(experience.hold||experience.awaiting){lastAutoOutcome=experience.hold?'experience-hold':'observation-pending';return}
+ try{const experience=experienceStatus(),decision=unifiedDecision(diag.code,'unknown',experience,'auto',autoRecovery);if(decision!=='recover'){lastAutoOutcome=decision;return}
   const action=recover(false);lastAutoOutcome=action.code;
   // Do not announce success before Web Audio actually reports a running state.
   if(['requested','pending','fallback'].includes(action.code))msg(action.message);
@@ -340,5 +349,5 @@ function handle(raw){
  }
  return null;
 }
-window.SEYVEO_MUSIC_ACTIONS=Object.freeze({handle,diagnosticIntent,diagnose,recoveryIntent,recover,stabilityIntent,stabilityReport,systemIntent,systemCommand,systemReport,memoryIntent,memoryCommand,memorySummary,experienceIntent,experienceReport,systemState:()=>Object.freeze({autoRecovery,lastAutoOutcome})});
+window.SEYVEO_MUSIC_ACTIONS=Object.freeze({handle,diagnosticIntent,diagnose,recoveryIntent,recover,stabilityIntent,stabilityReport,systemIntent,systemCommand,systemReport,unifiedDecision,memoryIntent,memoryCommand,memorySummary,experienceIntent,experienceReport,systemState:()=>Object.freeze({autoRecovery,lastAutoOutcome})});
 })();
