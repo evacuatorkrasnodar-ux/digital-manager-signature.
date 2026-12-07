@@ -948,63 +948,128 @@
   $('svAdaptiveSoundOpen')?.addEventListener('click',soundSheet);
   quickButton?.addEventListener('click',()=>{hideQuick();soundSheet()});
   $('svNowAdaptiveSound')?.addEventListener('click',soundSheet);
-  // Output picker: platform-appropriate glyph, capability-appropriate action.
+  // One output sheet for Music and Sound Lab. OS pairing stays with the OS.
   const output=$('svNowOutput'),mediaDevices=w.navigator.mediaDevices;
   const ua=w.navigator.userAgent||'',apple=/iPhone|iPad|iPod|Macintosh/i.test(ua)||w.navigator.platform==='MacIntel',android=/Android/i.test(ua);
-  const outputGlyphs={
-   airplay:'<path d="M5.2 18.1a9.1 9.1 0 1 1 13.6 0M7.4 15.9a6 6 0 1 1 9.2 0M9.6 13.7a3 3 0 1 1 4.8 0"/><path fill="currentColor" stroke="none" d="M12 14.8 5.7 22h12.6Z"/>',
-   cast:'<path d="M3 8V5a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6M3 12a7 7 0 0 1 7 7M3 16a3 3 0 0 1 3 3"/><circle cx="3" cy="19" r="1" fill="currentColor" stroke="none"/>'
+  const mobileApple=/iPhone|iPad|iPod/i.test(ua)||(apple&&w.navigator.maxTouchPoints>1);
+  const icons={
+   output:'<path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-3M7 17H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1"/><path d="m12 13-7 8h14Z"/>',
+   speaker:'<rect x="6" y="2.5" width="12" height="19" rx="3"/><circle cx="12" cy="8" r="1.7"/><circle cx="12" cy="15.5" r="3"/>',
+   bluetooth:'<path d="M7 7l10 10-5 5V2l5 5L7 17"/>',
+   wifi:'<path d="M3 9a14 14 0 0 1 18 0M6 13a9 9 0 0 1 12 0m-9 4a4 4 0 0 1 6 0M12 21h.01"/>',
+   check:'<path d="m5 12 4 4L19 6"/>',
+   close:'<path d="m7 7 10 10M17 7 7 17"/>',
+   arrow:'<path d="m9 6 6 6-6 6"/>',
+   sound:'<path d="M4 10v4m4-8v12m4-15v18m4-15v12m4-8v4"/>'
   };
+  const glyph=key=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[key]+'</svg>';
   const graphOutput=()=>!!w.SEYVEO_MOBILE_AUDIO?.active?.();
+  const studioRequested=()=>!!w.SEYVEO_MOBILE_AUDIO?.studioMode?.()||!!w.SEYVEO_MOBILE_AUDIO?.needsGraph;
+  const remoteActive=()=>audio.remote?.state==='connected'||audio.webkitCurrentPlaybackTargetIsWireless===true;
+  const canSink=()=>!graphOutput()&&!studioRequested()&&!remoteActive()&&typeof audio.setSinkId==='function'&&!!mediaDevices;
   const outputKind=()=>{
-   if(graphOutput()||audio.disableRemotePlayback)return null;
+   if(graphOutput()||studioRequested()||audio.disableRemotePlayback)return null;
    if(apple&&typeof audio.webkitShowPlaybackTargetPicker==='function')return 'airplay';
    if(!apple&&typeof audio.remote?.prompt==='function')return 'cast';
    return null;
   };
-  const canSink=()=>!graphOutput()&&typeof audio.setSinkId==='function'&&!!mediaDevices;
   const setOutputSink=id=>{d.dispatchEvent(new w.CustomEvent('seyveo:output-changing'));return audio.setSinkId(id)};
   function paintOutput(){
-   if(!output)return;
-   const kind=outputKind(),svg=output.querySelector('svg');
-   output.hidden=!kind;if(!kind){delete output.dataset.outputKind;return;}
-   if(output.dataset.outputKind!==kind){output.dataset.outputKind=kind;if(svg)svg.innerHTML=outputGlyphs[kind]}
-   const label=kind==='airplay'?'AirPlay':'Трансляция звука';
-   output.title=label;output.setAttribute('aria-label',label);
+   if(output){output.hidden=false;const svg=output.querySelector('svg');if(svg&&output.dataset.outputKind!=='shared'){svg.innerHTML=icons.output;output.dataset.outputKind='shared'}output.title='Выход звука';output.setAttribute('aria-label','Выход звука')}
+   if(routeDialog?.open)renderRoute();
   }
   function outputHelp(){
-   if(apple)return /iPhone|iPad|iPod/i.test(ua)||w.navigator.maxTouchPoints>1?'Откройте Пункт управления → карточка воспроизведения → AirPlay. Выберите динамики или наушники.':'Выберите устройство в системном меню «Звук» или AirPlay.';
-   if(android)return 'Откройте системную панель управления медиа или настройки Bluetooth и выберите устройство вывода.';
-   return 'Выберите динамики или наушники в настройках звука вашей системы.';
+   if(mobileApple)return 'Пункт управления → карточка воспроизведения → выбор аудиовыхода. Для нового устройства: Настройки → Bluetooth.';
+   if(android)return 'Панель быстрых настроек → вывод мультимедиа. Для нового устройства откройте настройки Bluetooth.';
+   if(/Windows/i.test(ua))return 'Windows: значок громкости на панели задач → выбор устройства вывода. Для сопряжения откройте «Bluetooth и устройства».';
+   return 'Выберите динамики, наушники или совместимое устройство в системных настройках звука.';
   }
-  async function outputSheet(){
-   if(!show('Вывод звука','output'))return;
-   const note=message('Системное устройство используется по умолчанию.');
+  let routeDialog=null,routeBody=null,routeStatus=null,routeGeneration=0,routeBusy=false,routeNotice='',routeOpener=null,routeOptions={};
+  function ensureRouteDialog(){
+   if(routeDialog)return;
+   routeDialog=d.createElement('dialog');routeDialog.id='svSharedAudioOutput';routeDialog.setAttribute('aria-labelledby','svSharedAudioOutputTitle');
+   routeDialog.innerHTML='<div class="sv-route-sheet"><header><span class="sv-route-grip"></span><h2 id="svSharedAudioOutputTitle">Выход звука</h2><button type="button" class="sv-route-close" aria-label="Закрыть">'+glyph('close')+'</button></header><div class="sv-route-body"></div><p class="sv-route-status" role="status" aria-live="polite"></p></div>';
+   const style=d.createElement('style');style.textContent=`
+   html:root body #svSharedAudioOutput{position:fixed!important;inset:auto 16px 16px auto!important;margin:0!important;padding:0!important;width:min(410px,calc(100% - 32px))!important;max-width:none!important;max-height:calc(100% - 32px)!important;border:1px solid #dfe4e6!important;border-radius:26px!important;background:#f8f9fa!important;color:#24323a!important;box-shadow:0 12px 40px #172a3826!important;overflow:hidden!important;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;box-sizing:border-box!important;z-index:2147483647}
+   #svSharedAudioOutput:not([open]){display:none!important}#svSharedAudioOutput::backdrop{background:rgba(22,34,41,.16)}
+   #svSharedAudioOutput .sv-route-sheet{display:flex;flex-direction:column;max-height:min(78vh,650px);min-height:0;padding:9px 14px 12px;box-sizing:border-box}
+   #svSharedAudioOutput header{position:relative!important;display:grid!important;grid-template-columns:1fr 44px!important;align-items:center!important;gap:6px!important;padding:12px 0 0!important;background:transparent!important;box-shadow:none!important;border:0!important;flex:0 0 auto}
+   #svSharedAudioOutput .sv-route-grip{position:absolute;top:0;left:calc(50% - 16px);width:32px;height:4px;border-radius:9px;background:#a5afb4}
+   #svSharedAudioOutput h2{margin:0!important;padding:0 4px!important;font-size:18px!important;letter-spacing:-.025em;font-weight:650!important;color:#24323a!important}
+   #svSharedAudioOutput button{font:inherit!important;cursor:pointer!important;box-sizing:border-box!important;border:0!important;border-radius:13px!important;background:transparent!important;background-image:none!important;box-shadow:none!important;transform:none!important;color:#33444b!important}
+   #svSharedAudioOutput button:focus-visible{outline:2px solid #216d68!important;outline-offset:-2px}
+   #svSharedAudioOutput button:disabled{opacity:.5!important;cursor:default!important}
+   #svSharedAudioOutput .sv-route-close{display:grid!important;place-items:center!important;width:44px!important;height:44px!important;padding:0!important}
+   #svSharedAudioOutput svg{width:20px!important;height:20px!important;flex:0 0 20px}
+   #svSharedAudioOutput .sv-route-body{overflow-y:auto;min-height:0;overscroll-behavior:contain;scrollbar-width:none}
+   #svSharedAudioOutput .sv-route-body::-webkit-scrollbar{display:none}
+   #svSharedAudioOutput .sv-route-caption{font-size:11px!important;line-height:1.45!important;color:#66737b!important;margin:9px 5px 5px!important}
+   #svSharedAudioOutput .sv-route-label{font-size:11px!important;font-weight:600!important;color:#65737a!important;margin:14px 5px 4px!important}
+   #svSharedAudioOutput .sv-route-row{display:flex!important;align-items:center!important;gap:10px!important;width:100%!important;min-height:48px!important;padding:7px 5px!important;margin:0!important;text-align:left!important;border-bottom:1px solid #e4e8ea!important;border-radius:0!important;box-sizing:border-box!important}
+   #svSharedAudioOutput .sv-route-row>svg{color:#216d68!important}
+   #svSharedAudioOutput .sv-route-copy{flex:1;min-width:0;display:grid;gap:3px}
+   #svSharedAudioOutput .sv-route-copy strong{font-size:13px!important;font-weight:550!important;color:#24323a!important;overflow-wrap:anywhere}
+   #svSharedAudioOutput .sv-route-copy small{font-size:11px!important;color:#687780!important;line-height:1.35!important}
+   #svSharedAudioOutput .sv-route-end{color:#216d68;display:grid;place-items:center}
+   #svSharedAudioOutput .sv-route-status{color:#216d68!important;font-size:11px!important;line-height:1.4;margin:6px 5px 0!important}
+   #svSharedAudioOutput .sv-route-status:empty{display:none}
+   @media(max-width:600px){html:root body #svSharedAudioOutput{inset:auto 6px max(6px,env(safe-area-inset-bottom)) 6px!important;width:auto!important;margin:0!important;max-height:calc(100% - 20px)!important}}
+   @media(prefers-reduced-motion:no-preference){#svSharedAudioOutput[open]{animation:svRouteAppear .24s cubic-bezier(.2,.8,.25,1) both}@keyframes svRouteAppear{from{opacity:0;translate:0 12px}to{opacity:1;translate:0 0}}}
+   `;
+   d.head.append(style);d.body.append(routeDialog);routeBody=routeDialog.querySelector('.sv-route-body');routeStatus=routeDialog.querySelector('.sv-route-status');
+   routeDialog.querySelector('.sv-route-close').onclick=()=>routeDialog.close();
+   routeDialog.addEventListener('click',e=>{if(e.target===routeDialog)routeDialog.close()});
+   routeDialog.addEventListener('close',()=>{++routeGeneration;routeOpener?.focus?.({preventScroll:true});routeOpener=null;routeOptions={}});
+  }
+  function routeMessage(value){routeNotice=value;if(routeStatus)routeStatus.textContent=value}
+  function routeRow(icon,label,sub,fn,checked=false){
+   const el=d.createElement(fn?'button':'div');if(fn){el.type='button';el.onclick=fn;el.disabled=routeBusy}el.className='sv-route-row';
+   el.innerHTML=glyph(icon);const copy=d.createElement('span');copy.className='sv-route-copy';const name=d.createElement('strong');name.textContent=label;copy.append(name);
+   if(sub){const small=d.createElement('small');small.textContent=sub;copy.append(small)}el.append(copy);
+   if(checked||fn){const end=d.createElement('span');end.className='sv-route-end';end.innerHTML=glyph(checked?'check':'arrow');el.append(end)}routeBody.append(el);return el;
+  }
+  function routeText(value,label=false){const el=d.createElement('p');el.className=label?'sv-route-label':'sv-route-caption';el.textContent=value;routeBody.append(el)}
+  async function pickSink(id){
+   if(routeBusy||!canSink())return;routeBusy=true;routeMessage('Выбираю аудиовыход…');
+   try{
+    if(id===undefined){const device=await mediaDevices.selectAudioOutput();id=device?.deviceId;if(!id)throw Error('No device')}
+    if(!canSink())throw Error('Audio route changed');
+    await setOutputSink(id);routeMessage('Выход выбран браузером. Проверьте, где звучит музыка.');
+   }catch(e){routeMessage(e?.name==='NotAllowedError'||e?.name==='AbortError'?'Выбор отменён или не разрешён.':'Не удалось переключить выход. Используйте настройки системы.')}
+   finally{routeBusy=false;if(routeDialog?.open)renderRoute()}
+  }
+  function renderRoute(){
+   if(!routeDialog?.open)return;const epoch=++routeGeneration,graph=graphOutput(),studio=!!w.SEYVEO_MOBILE_AUDIO?.studioActive?.();
+   const oldScroll=routeBody.scrollTop;routeBody.replaceChildren();routeStatus.textContent=routeNotice;
+   routeText('Текущий маршрут',true);
+   const id=audio.sinkId||'',explicit=!!id&&id!=='default'&&!graph,remote=remoteActive();
+   routeRow('speaker',remote?'Беспроводная трансляция':explicit?'Выход выбран браузером':'Системный аудиовыход',remote?'Подключение сообщает медиаплеер':explicit?'Выбор в браузере':'Устройство выбирает телефон или компьютер',null,true);
+   routeRow('sound',studio?'Sound Lab · обработка активна':graph?'Web Audio · локальная обработка':'Стандартный аудиовыход',studio?'Сигнал обрабатывается перед передачей':graph?'Выход следует системным настройкам':'DSP зависит от источника и режима');
+   routeText('Подключение',true);
+   routeRow('bluetooth','Bluetooth','Сопряжение и переключение выполняются в системе',()=>routeMessage(outputHelp()));
+   const kind=outputKind();
+   routeRow('wifi',apple?'Wi-Fi / AirPlay':'Wi-Fi / трансляция',kind?'Совместимое устройство через системный выбор':'Совместимый системный маршрут; поиск сети недоступен',()=>{
+    if(!outputKind()){routeMessage(outputHelp());return}
+    try{if(kind==='airplay')audio.webkitShowPlaybackTargetPicker();else Promise.resolve(audio.remote.prompt()).catch(()=>routeMessage('Трансляция не выбрана. '+outputHelp()))}catch{routeMessage(outputHelp())}
+   });
    if(canSink()){
-    if(typeof mediaDevices.selectAudioOutput==='function')action('Выбрать устройство',async()=>{
-     try{const item=await mediaDevices.selectAudioOutput();if(item?.deviceId){await setOutputSink(item.deviceId);close()}}catch(e){if(e?.name!=='NotAllowedError'&&e?.name!=='AbortError')note.textContent='Устройство недоступно. '+outputHelp()}
-    });
-    try{
-     const devices=typeof mediaDevices.enumerateDevices==='function'?await mediaDevices.enumerateDevices():[];
-     if(mode!=='output'||!dialog?.open)return;
-     const current=audio.sinkId||'';
-     action((!current?'✓  ':'')+'Системное устройство',async()=>{try{await setOutputSink('');close()}catch{note.textContent=outputHelp()}});
-     for(const device of devices.filter(v=>v.kind==='audiooutput'&&v.deviceId&&v.deviceId!=='default'&&v.label)){
-      action((device.deviceId===current?'✓  ':'')+device.label,async()=>{try{await setOutputSink(device.deviceId);close()}catch{note.textContent='Устройство недоступно. '+outputHelp()}});
-     }
-    }catch{}
-   }
-   if(mode==='output'&&dialog?.open)message(outputHelp());
+    routeText('Доступные аудиовыходы',true);
+    if(typeof mediaDevices.selectAudioOutput==='function')routeRow('output','Выбрать устройство','Системный диалог браузера',()=>pickSink());
+    routeRow('speaker','По умолчанию','Следовать настройкам системы',()=>pickSink(''),!explicit);
+    if(typeof mediaDevices.enumerateDevices==='function')mediaDevices.enumerateDevices().then(devices=>{
+     if(epoch!==routeGeneration||!routeDialog.open||!canSink())return;
+     const seen=new Set();for(const device of devices){if(device.kind!=='audiooutput'||!device.deviceId||device.deviceId==='default'||device.deviceId==='communications'||!device.label||seen.has(device.deviceId))continue;seen.add(device.deviceId);routeRow('speaker',device.label,'Устройство доступно браузеру',()=>pickSink(device.deviceId),id===device.deviceId)}
+     routeBody.scrollTop=oldScroll;
+    }).catch(()=>{});
+   }else{routeText('Для сохранения обработки выбирайте выход через настройки операционной системы. SEYVEO не определяет автоматически модель подключённой Bluetooth-колонки.')}
+   if(routeOptions.profile){routeText('Настройки звучания',true);routeRow('sound','Моя коллекция звука','Применить сохранённый профиль вручную',()=>{const fn=routeOptions.profile;routeDialog.close();fn()})}
+   routeBody.scrollTop=oldScroll;
   }
-  output?.addEventListener('click',()=>{
-   // Do not open a placeholder picker when transmission is unsupported.
-   const kind=outputKind();if(!kind)return;
-   if(!graphOutput()){
-    if(apple&&typeof audio.webkitShowPlaybackTargetPicker==='function'){try{audio.webkitShowPlaybackTargetPicker();return}catch{}}
-    if(kind==='cast'){try{Promise.resolve(audio.remote.prompt()).catch(e=>{if(e?.name!=='NotAllowedError'&&e?.name!=='AbortError')outputSheet()});return}catch{}}
-   }
-   outputSheet();
-  });
+  function outputSheet(options={}){
+   ensureRouteDialog();if(routeDialog.open)return true;routeOptions=options;routeOpener=options.opener||d.activeElement;routeNotice='';try{routeDialog.showModal()}catch{return false}renderRoute();return true;
+  }
+  output?.addEventListener('click',()=>outputSheet());
+  w.SEYVEO_AUDIO_OUTPUT=Object.freeze({open:outputSheet});
   // Only react to a positively identified, explicitly selected output loss.
   // Never auto-resume after a physical device change or OS interruption.
   let outputEpoch=0;
