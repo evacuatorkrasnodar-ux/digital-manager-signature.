@@ -214,7 +214,7 @@ function safe(req){
  // Chrome sets Sec-Fetch-Site: cross-site on a link from ChatGPT.
  // A top-level document navigation is safe to display without CORS.
  return req.method==='GET'&&
-  (pathname==='/'||pathname==='/index.html'||pathname==='/map-test.html'||pathname==='/garage-fps-test.html')&&
+  (pathname==='/'||pathname==='/index.html'||pathname==='/map-test.html'||pathname==='/garage-fps-test.html'||pathname==='/lab/soundlab-v499-limiter-bench.html')&&
   req.headers['sec-fetch-mode']==='navigate'&&
   req.headers['sec-fetch-dest']==='document';
 }
@@ -768,6 +768,15 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
     console.error('[SEYVEO Voice QA] Не удалось открыть тест ударений:',error?.message||error);
     send(res,404,{error:'Тест ударений не найден.'});
    }
+   return;
+  }
+  // Explicit read-only offline audio diagnostic. No private APIs or general HTML access.
+  if(req.method==='GET'&&path==='/lab/soundlab-v499-limiter-bench.html'){
+   try{
+    const html=await readFile(resolve(ROOT,'lab/soundlab-v499-limiter-bench.html'),'utf8');
+    res.writeHead(200,{...HEADERS,'content-type':'text/html; charset=utf-8'});
+    res.end(html);
+   }catch{send(res,404,{error:'Тест лимитера не найден.'})}
    return;
   }
   // Isolated local GLB diagnostic: only the selected object URL is needed.
