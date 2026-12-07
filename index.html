@@ -4971,11 +4971,7 @@ function printNote(note){
   popup.opener=null;popup.document.open();
   popup.document.write('<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>SEYVEO · Запись</title>'
    +'<style>body{font:16px/1.55 system-ui,sans-serif;color:#182033;max-width:740px;margin:40px auto;padding:14px}pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}</style>'
-   +'</head><body><h1>Моя запись</h1><pre>'+escapeHtml(note.text)+'</pre><style id="svMusicHomeSignatureAccent">
-/* Only the Music tab icon and its accent: retain the existing dock geometry. */
-html:root.sv-music-screen[data-theme="light"] body footer.dock.sv-shared-dock.seyveo-music-dock.sv-music-navigation-only > .sv-music-nav-only button[data-music-nav="home"]{--sv-music-tab-ink:#216D68;--sv-music-tab-rgb:33,109,104}
-</style>
-</body></html>');
+   +'</head><body><h1>Моя запись</h1><pre>'+escapeHtml(note.text)+'</pre></body></html>');
   popup.document.close();popup.focus();popup.print();
  }catch{
   try{popup.close()}catch{}
@@ -11538,4 +11534,8 @@ html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMus
  schedule();
 })();
 </script>
+<style id="svMusicHomeSignatureAccent">
+/* Only the Music tab icon and its accent: retain the existing dock geometry. */
+html:root.sv-music-screen[data-theme="light"] body footer.dock.sv-shared-dock.seyveo-music-dock.sv-music-navigation-only > .sv-music-nav-only button[data-music-nav="home"]{--sv-music-tab-ink:#216D68;--sv-music-tab-rgb:33,109,104}
+</style>
 </body></html>
