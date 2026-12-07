@@ -11335,4 +11335,33 @@ html:root.sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[da
  margin-left:auto!important;
 }
 </style>
+<style id="svMusicHomeLeftBack">
+/* Reuse the existing dismiss action as the left-facing Back control.
+   The same silver dock material, with no second control on the right. */
+html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"] > header.sv-music-head > #sayviMusicMinimize#sayviMusicMinimize{
+ display:grid!important;place-items:center!important;order:-1!important;
+ margin:0 auto 0 0!important;align-self:center!important;justify-self:start!important;
+ position:relative!important;left:auto!important;right:auto!important;top:auto!important;
+ width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
+ flex:0 0 44px!important;padding:0!important;border-radius:50%!important;
+ background:var(--sv-silver-dock-face,var(--sv-white-pearl-floating-dock,rgba(247,248,250,.76)))!important;
+ border:var(--sv-silver-dock-edge,1px solid rgba(134,146,156,.22))!important;
+ box-shadow:var(--sv-silver-dock-shadow,var(--sv-white-pearl-circle-shadow))!important;
+ -webkit-backdrop-filter:var(--sv-silver-dock-filter,blur(18px) saturate(108%))!important;
+ backdrop-filter:var(--sv-silver-dock-filter,blur(18px) saturate(108%))!important;
+ color:var(--sv-dock-master-ink,#59636b)!important;transform:none!important;
+}
+html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"] > header.sv-music-head > #sayviMusicMinimize#sayviMusicMinimize > svg{
+ display:block!important;width:22px!important;height:22px!important;
+ transform:rotate(90deg)!important;stroke:currentColor!important;fill:none!important;stroke-width:1.55!important;
+}
+html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"] > header.sv-music-head > #sayviMusicMinimize#sayviMusicMinimize > .sv-player-close-handle{display:none!important}
+html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"] > header.sv-music-head > #sayviMusicMinimize#sayviMusicMinimize:active{transform:scale(.97)!important}
+html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"] > header.sv-music-head > #sayviMusicMinimize#sayviMusicMinimize:focus-visible{outline:2px solid #e1f7f1!important;outline-offset:2px!important}
+@media(max-width:600px) and (orientation:portrait){
+ html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"].sv-editorial-cover-active #svMusicHome .sv-music-scene > canvas[data-seyveo-signature]{
+  top:calc(51% - 10px)!important;
+ }
+}
+</style>
 </body></html>
