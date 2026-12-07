@@ -1425,27 +1425,34 @@ function reportMusicUnderstanding(){
 var adaptiveMusicDecision=null,adaptiveMusicSummary=null,adaptiveMusicSummaryAt=-Infinity;
 // V511: observe digital stress and suspend adaptive EQ; never increase gains during automatic rollback.
 var directorSelfControl=null;
-function selfControlInitial(){return {last:null,cleanSince:null,stressSince:null,checkpoint:null,checkpointAt:null,baselineAttenuation:null,held:false,reason:'',rolledBack:false}}
+function selfControlInitial(){return {last:null,cleanSince:null,cleanCandidate:null,stressSince:null,checkpoint:null,checkpointAt:null,baselineAttenuation:null,held:false,reason:'',rolledBack:false}}
 function selfControlValidSnapshot(s){return !!s&&Array.isArray(s.eq)&&s.eq.length===10&&s.eq.every(Number.isFinite)&&Array.isArray(s.fine)&&s.fine.every(Number.isFinite)}
 function selfControlCanRestore(previous,current){
  if(!selfControlValidSnapshot(previous)||!selfControlValidSnapshot(current)||previous.fine.length!==current.fine.length)return false;
  const a=[...previous.eq,...previous.fine],b=[...current.eq,...current.fine];
  return a.every((v,i)=>v<=b[i]+1e-8)&&a.some((v,i)=>v<b[i]-1e-8);
 }
+function selfControlSameSnapshot(a,b){
+ if(!selfControlValidSnapshot(a)||!selfControlValidSnapshot(b)||a.fine.length!==b.fine.length)return false;
+ return a.eq.every((v,i)=>Math.abs(v-b.eq[i])<=.05+1e-8)&&a.fine.every((v,i)=>Math.abs(v-b.fine[i])<=.05+1e-8);
+}
 function selfControlStep(old,sample,snapshot){
  let s=old||selfControlInitial();
  if(s.held)return {state:s,restore:null};
  const {t,peak,reduction,attenuation}=sample;
- if(![t,peak,attenuation].every(Number.isFinite)||peak<0||attenuation<0||!selfControlValidSnapshot(snapshot))return {state:{...selfControlInitial()},restore:null};
+ if(![t,peak,attenuation].every(Number.isFinite)||peak<0||attenuation<0||!selfControlValidSnapshot(snapshot))return {state:selfControlInitial(),restore:null};
  if(s.last!==null&&(t<=s.last||t-s.last>1200))s=selfControlInitial();
- const limited=Number.isFinite(reduction)?Math.max(0,-reduction):0;
- // V542: sustained protection growth must be visible even before the first clean checkpoint.
+ const limiterKnown=Number.isFinite(reduction)&&reduction<=0;
+ const limited=limiterKnown?-reduction:0;
  const baseline=s.baselineAttenuation??attenuation;
  const guardStress=attenuation-(s.checkpoint?.attenuation??baseline)>=1||attenuation>=12;
  const stress=peak>=.999||limited>4||guardStress;
- const clean=peak<.85&&limited<.5&&attenuation<.5;
- const cleanSince=clean?(s.cleanSince??t):null,stressSince=stress?(s.stressSince??t):null;
- let state={...s,last:t,cleanSince,stressSince,baselineAttenuation:baseline};
+ // V543: silence, unknown limiter telemetry and moving EQ cannot validate a checkpoint.
+ const clean=peak>=.003&&peak<.85&&limiterKnown&&limited<.5&&attenuation<.5;
+ const same=clean&&selfControlSameSnapshot(s.cleanCandidate,snapshot);
+ const cleanCandidate=clean?(same?s.cleanCandidate:{eq:snapshot.eq.slice(),fine:snapshot.fine.slice()}):null;
+ const cleanSince=clean?(same?(s.cleanSince??t):t):null,stressSince=stress?(s.stressSince??t):null;
+ let state={...s,last:t,cleanSince,cleanCandidate,stressSince,baselineAttenuation:baseline};
  if(clean&&t-cleanSince>=1000&&(state.checkpointAt===null||t-state.checkpointAt>=2000)){
   state={...state,checkpoint:{eq:snapshot.eq.slice(),fine:snapshot.fine.slice(),attenuation},checkpointAt:t};
  }
@@ -1477,7 +1484,7 @@ function selfControlCommand(raw){
  return '';
 }
 function selfControlStatus(s){
- if(!s?.held)return s?.checkpoint?'Контрольная точка EQ сохранена в текущем сеансе. Устойчивой цифровой перегрузки не обнаружено по критериям самоконтроля.':'Собираю контрольную выборку цифрового сигнала.';
+ if(!s?.held)return s?.checkpoint?'Контрольная точка EQ подтверждена устойчивой цифровой выборкой в текущем сеансе. Это не оценка звучания аппаратуры.':'Собираю контрольную выборку цифрового сигнала.';
  const why=({limiter:'устойчивое сильное ограничение пиков',peak:'повторяющиеся близкие к пределу цифровые пики',guard:'рост ослабления цифровой защиты'})[s.reason]||'цифровая нагрузка';
  return 'Автоматический EQ приостановлен: '+why+'. '+(s.rolledBack?'Восстановлена контрольная точка EQ без увеличения усиления.':'Текущий EQ удерживается: безопасный автоматический возврат недоступен.')+' Автоматические изменения сцены и резонансных фильтров также приостановлены. Защита выхода остаётся активной. Причина нагрузки не доказана. Для возобновления поставьте музыку на паузу и скажите «возобнови коррекцию».';
 }
