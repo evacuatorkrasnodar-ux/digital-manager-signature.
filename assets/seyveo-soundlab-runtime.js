@@ -1651,7 +1651,7 @@ function runComparisonCommand(cmd){
  chooseVoiceComparison(cmd);
 }
 function previewCarVoice(){
- const input=$('carVoiceText'),host=$('carVoicePreview'),p=parseCarVoice(input.value);const m=input.value.toLowerCase();if(hifiMeasurementCommand(m,currentSoundEnvironment()))p.notes=['Hi-Fi · измерение и коррекция'];else if(directorEnvironmentCommand(m)||(['hifi','cinema','headphones'].includes(currentSoundEnvironment())&&guidedAcousticCommand(m)))p.notes=['Сэйви · пошаговая проверка акустики'];else if(directorCycleCommand(m))p.notes=['Сэйви · следующий шаг протокола'];else if(directorPersonalCommand(m))p.notes=['Персональный звуковой почерк'];else if(directorDspCommand(m))p.notes=['DSP · проверка команды'];else if(directorSetupCommand(m)==='guidance')p.notes=['Оценка протокола · без изменения звука'];else if(['plan','target-flat','target-sq','target-warm'].includes(directorSetupCommand(m)))p.notes=['Расчёт EQ · без применения'];else if(acousticEngineCommand(m))p.notes=[({on:'Включить Acoustic Engine',off:'Выключить Acoustic Engine',status:'Состояние Acoustic Engine'})[acousticEngineCommand(m)]];else if(acousticMotionCommand(m))p.notes=['Анализ стереосцены'];else if(acousticProtectionCommand(m))p.notes=[acousticProtectionCommand(m)==='reset'?'Сброс ослабления на паузе':'Защита цифрового выхода'];else if(acousticContextCommand(m))p.notes=['Характер композиции'];else if(memoryReviewCommand(m))p.notes=[memoryReviewCommand(m)==='remove'?'Удаление последней оценки':'Ваши предпочтения'];else if(comparisonCommand(m))p.notes=['Сравнение звучания'];else if(isSoundDiagnosticCommand(m))p.notes=['Диагностика цифрового сигнала'];else if(tasteCommand(m))p.notes=['Предпросмотр характера звука'];else if(isAcousticProfileCommand(m))p.notes=['Проверка схемы акустики'];else if(/умн.*звук|audio intelligence/.test(m))p.notes=[/(отключ|выключ|останов)/.test(m)?'Выключить умный звук':'Audio Intelligence'];else if(/мой звук|мой характер звука/.test(m))p.notes=['Персональный звук'];else if(/нравится звук|запомни.*звук/.test(m)&&!/не нравится/.test(m))p.notes=['Запомнить предпочтение'];
+ const input=$('carVoiceText'),host=$('carVoicePreview'),p=parseCarVoice(input.value);const m=input.value.toLowerCase();if(hifiSpaceCommand(m,currentSoundEnvironment()))p.notes=['Hi-Fi · проверка акустической сцены'];else if(hifiMeasurementCommand(m,currentSoundEnvironment()))p.notes=['Hi-Fi · измерение и коррекция'];else if(directorEnvironmentCommand(m)||(['hifi','cinema','headphones'].includes(currentSoundEnvironment())&&guidedAcousticCommand(m)))p.notes=['Сэйви · пошаговая проверка акустики'];else if(directorCycleCommand(m))p.notes=['Сэйви · следующий шаг протокола'];else if(directorPersonalCommand(m))p.notes=['Персональный звуковой почерк'];else if(directorDspCommand(m))p.notes=['DSP · проверка команды'];else if(directorSetupCommand(m)==='guidance')p.notes=['Оценка протокола · без изменения звука'];else if(['plan','target-flat','target-sq','target-warm'].includes(directorSetupCommand(m)))p.notes=['Расчёт EQ · без применения'];else if(acousticEngineCommand(m))p.notes=[({on:'Включить Acoustic Engine',off:'Выключить Acoustic Engine',status:'Состояние Acoustic Engine'})[acousticEngineCommand(m)]];else if(acousticMotionCommand(m))p.notes=['Анализ стереосцены'];else if(acousticProtectionCommand(m))p.notes=[acousticProtectionCommand(m)==='reset'?'Сброс ослабления на паузе':'Защита цифрового выхода'];else if(acousticContextCommand(m))p.notes=['Характер композиции'];else if(memoryReviewCommand(m))p.notes=[memoryReviewCommand(m)==='remove'?'Удаление последней оценки':'Ваши предпочтения'];else if(comparisonCommand(m))p.notes=['Сравнение звучания'];else if(isSoundDiagnosticCommand(m))p.notes=['Диагностика цифрового сигнала'];else if(tasteCommand(m))p.notes=['Предпросмотр характера звука'];else if(isAcousticProfileCommand(m))p.notes=['Проверка схемы акустики'];else if(/умн.*звук|audio intelligence/.test(m))p.notes=[/(отключ|выключ|останов)/.test(m)?'Выключить умный звук':'Audio Intelligence'];else if(/мой звук|мой характер звука/.test(m))p.notes=['Персональный звук'];else if(/нравится звук|запомни.*звук/.test(m)&&!/не нравится/.test(m))p.notes=['Запомнить предпочтение'];
  input.style.height='auto';input.style.height=Math.min(120,Math.max(44,input.scrollHeight))+'px';
  host.replaceChildren();for(const note of p.notes){const chip=document.createElement('span');chip.textContent=note;host.append(chip)}
  host.hidden=!p.notes.length;const hasText=!!input.value.trim();$('carVoiceSend').disabled=!hasText;$('carVoiceSend').hidden=!hasText;$('carVoiceMic').hidden=hasText;
@@ -1915,6 +1915,114 @@ function hifiCompareError(a,b,compare){
 
  // V503: separate, in-memory Hi-Fi RTA records; never populate car measurement state.
  var hifiRta={cal:null,record:null,plan:null,undo:null,review:null,input:null,token:0};
+function hifiSpaceCommand(raw,env){
+ const q=String(raw).toLowerCase().replace(/ё/g,'е').trim().replace(/^(?:сэйви|сейви|сэйва|сейва)[,\s]+/,'').replace(/[.!?]+$/,'').replace(/\s+/g,' ').replace(/(?:hi[- ]fi|хай[- ]фай)/g,'hi-fi').trim();
+ if(env!=='hifi'&&!/\bhi-fi\b/.test(q))return null;
+ const x=q.replace(/\s+hi-fi\b/g,'');
+ const hz=x.match(/^(?:частота раздела|кроссовер сабвуфера)\s+(\d+)(?:\s+гц)?$/);
+ if(hz)return {action:'frequency',hz:Number(hz[1])};
+ if(/^(?:измерь левый канал|замер левого канала|измерь l)$/.test(x))return {action:'left'};
+ if(/^(?:измерь правый канал|замер правого канала|измерь r)$/.test(x))return {action:'right'};
+ if(/^(?:проверь баланс каналов|оцени стереосцену|отчет стерео|проверь стерео)$/.test(x))return {action:'stereo'};
+ if(/^(?:измерь основные колонки|замер основной акустики)$/.test(x))return {action:'main'};
+ if(/^(?:измерь только сабвуфер|замер сабвуфера)$/.test(x))return {action:'sub'};
+ if(/^(?:измерь колонки и сабвуфер|замер вместе)$/.test(x))return {action:'both'};
+ if(/^(?:проверь сабвуфер|отчет сабвуфера|оцени согласование сабвуфера)$/.test(x))return {action:'subreport'};
+ if(/^(?:проверь расположение колонок|оцени расположение колонок)$/.test(x))return {action:'geometry'};
+ if(/^(?:сбрось замеры сцены|начни замеры сцены заново)$/.test(x))return {action:'reset'};
+ return null;
+}
+function hifiSpaceCompatible(records,now){
+ if(!records.length||records.some(d=>!d||d.environment!=='hifi'||typeof d.key!=='string'||typeof d.eqKey!=='string'||!d.micKey||typeof d.outputKey!=='string'||!Number.isFinite(d.rate)||d.rate<8000||!Number.isFinite(d.fft)||!Number.isFinite(d.time)||d.time>now||now-d.time>900000||!Array.isArray(d.plan)||d.plan.length!==31||!Array.isArray(d.powers)||d.powers.length!==31||!Array.isArray(d.noise)||d.noise.length!==31))return false;
+ const a=records[0];return records.every(d=>['key','eqKey','micKey','outputKey','rate','fft','calId'].every(k=>d[k]===a[k]));
+}
+function hifiSpacePower(d,i){
+ const p=d.powers[i],n=d.noise[i];
+ return d.plan[i]?.valid&&Number.isFinite(p)&&Number.isFinite(n)&&p>0&&n>=0&&p>=10*n?p-n:null;
+}
+function hifiStereoEvidence(l,r,now){
+ if(!hifiSpaceCompatible([l,r],now)||l.role!=='left'||r.role!=='right'||l.channel!=='left'||r.channel!=='right')return null;
+ const common=l.plan.map((b,i)=>hifiSpacePower(l,i)!==null&&hifiSpacePower(r,i)!==null?i:-1).filter(i=>i>=0);
+ const mid=common.filter(i=>l.plan[i].center>=499&&l.plan[i].center<=2001);
+ if(mid.length<5)return null;
+ const sum=d=>mid.reduce((n,i)=>n+hifiSpacePower(d,i),0);
+ const level=10*Math.log10(sum(l)/sum(r));
+ const shape=common.map(i=>({hz:l.plan[i].center,delta:10*Math.log10(hifiSpacePower(l,i)/hifiSpacePower(r,i))-level}));
+ return {level,bands:common.length,mid:mid.length,shape:shape.filter(b=>Math.abs(b.delta)>=3).sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta)).slice(0,3)};
+}
+function hifiSubEvidence(main,sub,both,hz,now){
+ if(![50,63,80,100,125,160].includes(hz)||!hifiSpaceCompatible([main,sub,both],now)||main.role!=='main'||sub.role!=='sub'||both.role!=='both'||[main,sub,both].some(d=>d.channel!=='both'||d.subHz!==hz))return null;
+ const bands=main.plan.map((b,i)=>{
+  if(Math.abs(Math.log2(b.center/hz))>.55)return null;
+  const [m,q,t]=[main,sub,both].map(d=>hifiSpacePower(d,i));
+  if([m,q,t].some(v=>v===null||v<=0))return null;
+  const upper=(Math.sqrt(m)+Math.sqrt(q))**2,lower=(Math.sqrt(m)-Math.sqrt(q))**2;
+  return {hz:b.center,balance:10*Math.log10(q/m),sumDelta:10*Math.log10(t/(m+q)),maxDelta:10*Math.log10(t/Math.max(m,q)),inconsistent:t>upper*1.26||(lower>0&&t<lower/1.26)};
+ }).filter(Boolean);
+ if(bands.length<3||bands.some(b=>b.inconsistent))return {valid:false,bands:bands.length};
+ const overlap=bands.filter(b=>Math.abs(b.balance)<=10);
+ return {valid:true,bands:bands.length,overlap:overlap.length,loss:overlap.filter(b=>b.maxDelta<=-1).length,gain:overlap.filter(b=>b.sumDelta>=1).length,rows:bands};
+}
+
+ // V504: read-only acoustic space diagnostics with separate L/R and manually isolated subwoofer records.
+ var hifiSpace={records:Object.create(null),hz:null};
+ function hifiSpaceClear(){hifiSpace.records=Object.create(null)}
+ function hifiSpaceRecordCurrent(d){
+  return hifiSpaceCompatible([d],Date.now())&&d.key===hifiSceneKey()&&d.eqKey===rtaEqKey()&&d.calId===(hifiRta.cal?.id||'')&&!!ac&&d.rate===ac.sampleRate&&d.outputKey===String(ac.sinkId??'default');
+ }
+ function hifiSpaceReport(kind){
+  const r=hifiSpace.records,subPresent=sceneProjects.hifi.channels.includes('SUB');
+  if(kind==='stereo'){
+   const needed=['left','right'].filter(k=>!hifiSpaceRecordCurrent(r[k]));
+   if(needed.length){voiceStatus('Сэйви: Hi-Fi · нужны свежие замеры '+needed.map(k=>k==='left'?'левого':'правого').join(' и ')+' канала. Не меняйте микрофон, EQ и внешнюю громкость. В 2.1 оставьте сабвуфер выключенным для обоих замеров.');return}
+   const e=hifiStereoEvidence(r.left,r.right,Date.now());
+   if(!e){voiceStatus('Сэйви: L/R несопоставимы либо недостаточно достоверных средних частот. Повторите оба замера.');return}
+   const diff=Math.abs(e.level),side=e.level>=0?'левый':'правый';
+   const verdict=diff<1?'Разница уровня меньше 1 дБ в диапазоне 500–2000 Гц.':side[0].toUpperCase()+side.slice(1)+' канал сильнее на '+diff.toFixed(1)+' дБ в диапазоне 500–2000 Гц. Проверьте расстояния, положение и усиление каналов вручную.';
+   voiceStatus('Сэйви: Hi-Fi · '+verdict+' Общих достоверных полос: '+e.bands+'/31. '+(e.shape.length?'Различия формы АЧХ после учёта уровня: '+e.shape.map(b=>Math.round(b.hz)+' Гц ('+(b.delta>0?'L':'R')+' +'+Math.abs(b.delta).toFixed(1)+' дБ)').join(', ')+'. ':'')+(r.left.calId?'':'Без калибровки: относительная оценка. ')+' Это не измерение задержек, фазы или точного положения сцены. Настройки не изменены.');return;
+  }
+  if(!subPresent){voiceStatus('Сэйви: выберите Hi-Fi 2.1, если физически подключён сабвуфер.');return}
+  if(!hifiSpace.hz){voiceStatus('Сэйви: укажите реальную частоту раздела, например «частота раздела 80 Гц».');return}
+  const needed=['main','sub','both'].filter(k=>!hifiSpaceRecordCurrent(r[k])||r[k].subHz!==hifiSpace.hz);
+  if(needed.length){voiceStatus('Сэйви: нужны три свежих замера при '+hifiSpace.hz+' Гц. Остались: '+needed.map(k=>({main:'основные колонки',sub:'только сабвуфер',both:'колонки и сабвуфер'})[k]).join(', ')+'. Меняйте только mute на внешней аппаратуре при остановленном сигнале.');return}
+  const e=hifiSubEvidence(r.main,r.sub,r.both,hifiSpace.hz,Date.now());
+  if(!e||!e.valid){voiceStatus('Сэйви: три замера несопоставимы или мало сигнала в области раздела. Проверьте mute, неизменность громкости и положение микрофона. Повторите все три.');return}
+  let verdict=!e.overlap?'Нет достаточного перекрытия основной акустики и сабвуфера. Проверьте аппаратные уровни и частоту раздела.':e.loss?'В '+e.loss+' полосах совместный уровень ниже более сильного источника. Возможна интерференция: проверьте фазу, задержку или положение сабвуфера вручную и повторите три замера.':'На '+e.overlap+' полосах перекрытия явной потери более 1 дБ не обнаружено.';
+  voiceStatus('Сэйви: Hi-Fi · раздел '+hifiSpace.hz+' Гц · '+e.bands+' достоверных полос. '+verdict+' '+(r.main.calId?'':'Без калибровки: относительная оценка. ')+' Это проверка акустической суммы, не определение точного угла фазы. Усилитель и DSP не изменены.');
+ }
+ function runHifiSpace(cmd){
+  if(currentSoundEnvironment()!=='hifi'){voiceStatus('Сэйви: сначала откройте Hi-Fi.');return}
+  if(roomTest){voiceStatus('Сэйви: сначала остановите или завершите текущий замер.');return}
+  const action=cmd.action,p=sceneProjects.hifi;
+  if(action==='reset'){hifiSpaceClear();voiceStatus('Сэйви: результаты стерео и сабвуфера очищены. EQ не изменён.');return}
+  if(action==='frequency'){
+   if(!p.channels.includes('SUB')){voiceStatus('Сэйви: частота раздела доступна для Hi-Fi 2.1.');return}
+   if(![50,63,80,100,125,160].includes(cmd.hz)){voiceStatus('Сэйви: доступны измерительные ориентиры 50, 63, 80, 100, 125 и 160 Гц. Если реальный раздел отличается, не подменяйте его произвольным числом.');return}
+   if(hifiSpace.hz!==cmd.hz){for(const k of ['main','sub','both'])delete hifiSpace.records[k];hifiSpace.hz=cmd.hz}
+   voiceStatus('Сэйви: '+cmd.hz+' Гц — ориентир анализа, а не изменение кроссовера усилителя. Скажите «измерь основные колонки».');return;
+  }
+  if(action==='geometry'){
+   const l=scenePref(p,'FL').distance,r=scenePref(p,'FR').distance,diff=Math.abs(l-r);
+   voiceStatus('Сэйви: расстояния в проекте L '+l.toFixed(1)+' м, R '+r.toFixed(1)+' м. Это введённые или исходные значения, не замер. Проверьте реальные расстояния от места прослушивания. '+(diff>=.2?'Разница в проекте '+diff.toFixed(1)+' м. Сначала проверьте симметрию и положение колонок.':'Проект близок к симметрии по расстояниям.')+' Ориентир: равносторонний треугольник, твитеры примерно на уровне ушей; учитывайте рекомендации производителя. Задержки не изменены.');return;
+  }
+  if(action==='stereo'||action==='subreport'){hifiSpaceReport(action);return}
+  if(hifiRta.undo){voiceStatus('Сэйви: сначала примите или отмените предварительную коррекцию Hi-Fi.');return}
+  const subRole=['main','sub','both'].includes(action);
+  if(subRole&&!p.channels.includes('SUB')){voiceStatus('Сэйви: сначала выберите физически подключённую конфигурацию Hi-Fi 2.1.');return}
+  if(subRole&&!hifiSpace.hz){voiceStatus('Сэйви: укажите реальную частоту раздела, например «частота раздела 80 Гц».');return}
+  startHifiRta(action);
+ }
+ function finishHifiSpace(t){
+  const roles=['left','right','main','sub','both'];
+  if(!roles.includes(t.role))return;
+  const d={environment:'hifi',role:t.role,channel:t.channel,subHz:t.subHz,time:Date.now(),key:t.key,eqKey:t.eqKey,micKey:t.micKey,outputKey:t.outputKey,rate:ac.sampleRate,fft:t.analyser.fftSize,calId:t.cal?.id||'',powers:t.average.slice(),noise:t.noise.slice(),plan:t.publicPlan};
+  const stereo=t.role==='left'||t.role==='right';
+  const qualified=d.plan.filter((b,i)=>hifiSpacePower(d,i)!==null&&(stereo?b.center>=499&&b.center<=2001:Math.abs(Math.log2(b.center/t.subHz))<=.55)).length;
+  if(!hifiSpaceCompatible([d],Date.now())||qualified<(stereo?5:3)){voiceStatus('Сэйви: замер сцены не принят: недостаточно сигнала относительно шума в нужном диапазоне.');return}
+  hifiSpace.records[t.role]=d;
+  hifiSpaceReport(stereo?'stereo':'subreport');
+ }
+
  function hifiSceneKey(){
   const p=sceneProjects.hifi;
   return JSON.stringify([p.channels.slice().sort(),p.channels.slice().sort().map(k=>scenePref(p,k)),settings.volume,settings.preamp,settings.balance,settings.compression,spatialMode,spatialWidth,resonanceEnabled,protect,bypass]);
@@ -1945,7 +2053,7 @@ function hifiCompareError(a,b,compare){
      const raw=typeof file.text==='function'?await file.text():await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsText(file)});
      const points=parseRoomCal(raw);
      if(token!==hifiRta.token||roomTest||currentSoundEnvironment()!=='hifi'||hifiRta.undo)return;
-     hifiRta.cal={name:file.name.slice(0,150),points,id:roomCalId(points)};
+     hifiRta.cal={name:file.name.slice(0,150),points,id:roomCalId(points)};hifiSpaceClear();
      hifiRta.record=hifiRta.plan=hifiRta.review=null;
      voiceStatus('Сэйви: калибровка Hi-Fi загружена · '+points.length+' точек. Она не используется для автомобиля. Скажите «измерь Hi-Fi».');
     }catch(e){if(token===hifiRta.token&&currentSoundEnvironment()==='hifi')voiceStatus('Сэйви: файл калибровки не принят. '+e.message)}
@@ -1953,14 +2061,21 @@ function hifiCompareError(a,b,compare){
   }
   hifiRta.input.click();
  }
- async function startHifiRta(){
+ async function startHifiRta(role='rta'){
+  if(!['rta','left','right','main','sub','both'].includes(role))return;
   if(!hifiManualReady()){voiceStatus('Сэйви: откройте Hi-Fi, поставьте музыку на паузу, отключите Режиссёра, автоматику и сравнение.');return}
   if(!navigator.mediaDevices?.getUserMedia||!available){voiceStatus('Сэйви: нужен Web Audio и доступ к микрофону на защищённом сайте.');return}
   if(hifiRta.undo&&hifiRta.undo.after!==rtaEqKey()){voiceStatus('Сэйви: ручной EQ изменился после коррекции. Скажите «отмени коррекцию» перед новым замером.');return}
-  if(!confirm('Hi-Fi: запустить микрофон и розовый шум L/R на 10 секунд через текущий системный выход? Установите минимальную внешнюю громкость, проверьте защиту колонок и поставьте микрофон в точку прослушивания. Пик сигнала не выше −42 dBFS; это не гарантия безопасного SPL. При повторном замере не меняйте положение микрофона, усиление или устройство. Тест использует только ручной EQ. Аудио не сохраняется и не передаётся.'))return;
+  const roleLabel=({rta:'L/R',left:'только L',right:'только R',main:'L/R · основные колонки',sub:'L/R · только сабвуфер',both:'L/R · колонки и сабвуфер'})[role];
+  const subRole=['main','sub','both'].includes(role),stereo=role==='left'||role==='right';
+  if(role!=='rta'&&hifiRta.undo)return;
+  if(subRole&&(!sceneProjects.hifi.channels.includes('SUB')||!hifiSpace.hz))return;
+  const mute=subRole?({main:'Сабвуфер выключен, основные колонки включены. ',sub:'Основные колонки выключены, сабвуфер включён. ',both:'Основные колонки и сабвуфер включены. '})[role]:stereo&&sceneProjects.hifi.channels.includes('SUB')?'Сабвуфер выключен для обоих L/R замеров. ':'';
+  if(!confirm('Hi-Fi: '+mute+'Запустить микрофон и розовый шум '+roleLabel+' на 10 секунд через текущий системный выход? Установите минимальную внешнюю громкость, проверьте защиту колонок и поставьте микрофон в точку прослушивания. Пик сигнала не выше −42 dBFS; это не гарантия безопасного SPL. При повторном замере не меняйте положение микрофона, усиление или устройство. Тест использует только ручной EQ. Аудио не сохраняется и не передаётся.'))return;
   stopVoiceSession();stopLiveMic();stopSceneTest();audio.pause();
-  hifiRta.token++;hifiRta.record=hifiRta.plan=hifiRta.review=null;
-  const t={kind:'rta',hifi:true,environment:'hifi',internal:true,eqTest:true,eqBands:captureRtaEq(),eqKey:rtaEqKey(),key:hifiSceneKey(),cal:hifiRta.cal,channel:'both',cancelled:false,clipped:false,last:0,lastElapsed:0};
+  hifiRta.token++;
+  if(role==='rta'){hifiRta.record=hifiRta.plan=hifiRta.review=null}else{delete hifiSpace.records[role];hifiRta.record=hifiRta.plan=hifiRta.review=null}
+  const t={kind:'rta',hifi:true,environment:'hifi',role,subHz:subRole?hifiSpace.hz:null,internal:true,eqTest:true,eqBands:captureRtaEq(),eqKey:rtaEqKey(),key:hifiSceneKey(),cal:hifiRta.cal,channel:stereo?role:'both',cancelled:false,clipped:false,last:0,lastElapsed:0};
   roomTest=t;roomButtons();voiceStatus('Сэйви: Hi-Fi · разрешите доступ к микрофону. Для остановки закройте окно Сэйви или скажите «останови замер».');
   try{
    createEngine();await ac.resume();
@@ -2007,6 +2122,7 @@ function hifiCompareError(a,b,compare){
   t.hifiDone=true;
   const invalid=()=>voiceStatus('Сэйви: Hi-Fi · замер не принят. Недостаточно достоверного сигнала либо условия изменились. Повторите измерение; EQ не изменён.');
   if(!hifiRtaMatches(t)||t.clipped||!Number.isFinite(t.rms)||t.rms<.00018||t.lastElapsed<8||!t.noise||!t.average){invalid();return}
+  if(t.role&&t.role!=='rta'){finishHifiSpace(t);return}
   const d={environment:'hifi',time:Date.now(),key:t.key,eqKey:t.eqKey,micKey:t.micKey,outputKey:t.outputKey,rate:ac.sampleRate,fft:t.analyser.fftSize,calId:t.cal?.id||'',levels:rtaRelative(rtaQualifiedPowers(t.average,t.noise)),plan:t.publicPlan};
   if(!hifiQualifiedRecord(d,Date.now())){invalid();return}
   hifiRta.record=d;
@@ -2119,6 +2235,7 @@ function runDirectorSetupCommand(cmd){
  if(cmd==='report')syncAcousticProtocol();
 }
 function voiceCommand(raw){
+ const space=hifiSpaceCommand(raw,currentSoundEnvironment());if(space){runHifiSpace(space);return}
  const hifiAction=hifiMeasurementCommand(raw,currentSoundEnvironment());if(hifiAction){runHifiMeasurement(hifiAction);return}
  const environment=directorEnvironmentCommand(raw);if(environment){const env=environment==='current'?currentSoundEnvironment():environment;if(env==='car'){runDirectorSetupCommand('setup');return}if(runGuidedAcoustic(env,'start'))return;voiceStatus('Сэйви: '+directorEnvironmentGuidance(env));return}
  const guided=guidedAcousticCommand(raw);if(guided&&runGuidedAcoustic(currentSoundEnvironment(),guided))return;
@@ -4536,7 +4653,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   }catch{if(epoch!==sceneTestEpoch)return;stopSceneTest();status.textContent='HRTF-тест недоступен на этом устройстве.';}
  }
  function setEnvironmentWorkspace(id,user){scene3dMode=false;clearVoiceComparison();cancelTastePreview();clearSoundDiagnostic();
-  const before=workspaceEnvironment;if(before!==id){if(['rta','generator','timing'].includes(roomTest?.kind))cancelRoomTest('Режим изменён.');rtaStereoL=rtaStereoR=null;subRecords={};acousticProtocol=null;syncSubRta();timingResult=null;timingStatus.textContent='Режим изменён. Нужен новый замер.';syncStereoRta();syncTimingRta();syncAcousticProtocol();cancelVoiceMotion();resetAcousticContext();resetAcousticMotion();if(intelligenceActive)stopIntelligence(false);else if(liveAuto)stopLiveAuto(false);if(before==='hifi'&&hifiRta?.undo)hifiDiscardPending();if(studioProfileReady&&!studioProfileRestoring)saveStudioProfile()}workspaceEnvironment=id;labMain.dataset.environment=id;
+  const before=workspaceEnvironment;if(before!==id){if(['rta','generator','timing'].includes(roomTest?.kind))cancelRoomTest('Режим изменён.');rtaStereoL=rtaStereoR=null;subRecords={};acousticProtocol=null;syncSubRta();timingResult=null;timingStatus.textContent='Режим изменён. Нужен новый замер.';syncStereoRta();syncTimingRta();syncAcousticProtocol();cancelVoiceMotion();resetAcousticContext();resetAcousticMotion();if(intelligenceActive)stopIntelligence(false);else if(liveAuto)stopLiveAuto(false);if(before==='hifi'){hifiSpaceClear();if(hifiRta?.undo)hifiDiscardPending();}if(studioProfileReady&&!studioProfileRestoring)saveStudioProfile()}workspaceEnvironment=id;labMain.dataset.environment=id;
   environmentStage.hidden=!sceneMeta[id];labCar.hidden=garageVisualRebuild||id!=='car';
   // V404: the selector is permanently mounted below the common Sayvi hero; never move it on mode changes.
   stopSceneTest();if(sceneMeta[id])renderAcousticScene(id);else{scenePicture.replaceChildren();sceneWavePaths=[];sceneReceiverDisplay=null;sceneSpeakerLights=[];sceneHifiMeters=[];sceneVisualAt=-Infinity;sceneEditor.hidden=true;sceneTest.hidden=true;}
@@ -16143,7 +16260,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  }
  function activate(){syncLabSharedVolume();if(!studioOpenedOnce){studioProfileReady=true;studioProfileRestoring=true;try{setEnvironmentWorkspace(studioProfileMemory.last,false)}finally{studioProfileRestoring=false}restoreStudioProfile(workspaceEnvironment);studioOpenedOnce=true}try{if(!mainBridge()?.requestStudio?.())return false;createEngine();return true}catch{return false}}
  function open(){studioSessionOpen=true;beginStartupPaint();labClearanceKey='';consoleFitKey='';labAdaptiveUi.open=false;syncLabSharedVolume();labPaintMix();garageArrivalPending=!garageVisualRebuild;garageArrivalReturnLive=false;roomPanel.classList.remove('sv-lab-module-open');roomPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','false');refreshLabLibrary();eqDirty=true;visibleLast=-Infinity;visualLast=0;studioTickDeadline=0;studioPerfLast=0;studioPerfGap=16.7;studioPerfCost=0;studioScopeFrames=0;studioScopeSampleAt=0;studioScopePaint=-Infinity;studioPerfPlaying=null;studioPerfMode='';studioPerfVisibility='';studioEqPaint=null;studioIdleUntil=0;visualBudget=studioFrameMs;studioSetAttr(labRoot.host,'data-sv-visual-budget','17');syncLabHeaderClearance();queueLabClearance();if(!frame&&!document.hidden)frame=requestAnimationFrame(tick);activate();if(!intelligenceActive&&studioProfileMemory.profiles[studioSlot()]?.directorResume===true)startIntelligence();if(workspaceEnvironment==='car'){ngModeSet('3d');ngRefresh()}syncStudioRoute();selectLabPage('pro',false);monitorColumn.scrollTop=0;labScrollSurface().scrollTop=0;showGarageToolbar();queueConsoleFit();scheduleAnalysisHeaderAlignment();finishStartupPaint()}
-function close(event){const wasOpen=studioSessionOpen,resumeDirector=!!intelligenceActive;studioSessionOpen=false;stopSceneTest();startupPaintEpoch++;labRoot.host.removeAttribute('data-sv-initializing');matterOrbCanvas.removeAttribute('data-signature-painted');matterOrbCanvas.width=1;matterOrbCanvas.height=1;sayviLight.hidden=true;closeCategoryProfiles();closeGlassSelect();cancelAnimationFrame(consoleFitFrame);consoleFitFrame=0;consoleFitKey='';cancelAnimationFrame(clearanceFrame);clearanceFrame=0;labRoot.querySelector('.sv-director-summary[aria-expanded=true]:not([disabled])')?.click();resetMonitor();touchSet(false);if(ac)apply();ngDispose();newGarage.hidden=true;labAdaptiveUi.open=false;clearTimeout(studioProfileSaveTimer);clearTimeout(labFlashTimer);labTrackCopy.classList.remove('sv-lab-adaptive-show');garageArrivalPending=false;garageArrivalReturnLive=false;stopGarageArrival(activeCarViewer,false);clearVoiceComparison();cancelTastePreview();closeRoomSheet(false);openGarageAcousticSection('');garageAcousticMenu.hidden=true;syncAcousticButton();acousticDrag=null;if(!garageCatalogLayer.hidden)closeGarageCatalog();flushGaragePose(activeCarViewer);hideGarageHand();resetGarageToolbar();closeLabHelp();closePlayerExtra();closeAssistantSheet();visibleCanvases.clear();eqDirty=true;studioEqPaint=null;waterRows=[];for(const id of ['scope','eqPlot']){const c=$(id);if(c){c.width=1;c.height=1}}cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();if(intelligenceActive||liveAuto)stopLiveAuto(true);stopLiveMic();if(bypass){bypass=false;apply()}controls.forEach(c=>c.sync(true));if(workspaceEnvironment==='hifi'&&hifiRta?.undo)hifiDiscardPending();if(wasOpen)saveStudioProfile(resumeDirector);applyProtectedOutput();syncProtectionStatus();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null}
+function close(event){const wasOpen=studioSessionOpen,resumeDirector=!!intelligenceActive;studioSessionOpen=false;stopSceneTest();startupPaintEpoch++;labRoot.host.removeAttribute('data-sv-initializing');matterOrbCanvas.removeAttribute('data-signature-painted');matterOrbCanvas.width=1;matterOrbCanvas.height=1;sayviLight.hidden=true;closeCategoryProfiles();closeGlassSelect();cancelAnimationFrame(consoleFitFrame);consoleFitFrame=0;consoleFitKey='';cancelAnimationFrame(clearanceFrame);clearanceFrame=0;labRoot.querySelector('.sv-director-summary[aria-expanded=true]:not([disabled])')?.click();resetMonitor();touchSet(false);if(ac)apply();ngDispose();newGarage.hidden=true;labAdaptiveUi.open=false;clearTimeout(studioProfileSaveTimer);clearTimeout(labFlashTimer);labTrackCopy.classList.remove('sv-lab-adaptive-show');garageArrivalPending=false;garageArrivalReturnLive=false;stopGarageArrival(activeCarViewer,false);clearVoiceComparison();cancelTastePreview();closeRoomSheet(false);openGarageAcousticSection('');garageAcousticMenu.hidden=true;syncAcousticButton();acousticDrag=null;if(!garageCatalogLayer.hidden)closeGarageCatalog();flushGaragePose(activeCarViewer);hideGarageHand();resetGarageToolbar();closeLabHelp();closePlayerExtra();closeAssistantSheet();visibleCanvases.clear();eqDirty=true;studioEqPaint=null;waterRows=[];for(const id of ['scope','eqPlot']){const c=$(id);if(c){c.width=1;c.height=1}}cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();if(intelligenceActive||liveAuto)stopLiveAuto(true);stopLiveMic();if(bypass){bypass=false;apply()}controls.forEach(c=>c.sync(true));if(workspaceEnvironment==='hifi'){hifiSpaceClear();if(hifiRta?.undo)hifiDiscardPending();}if(wasOpen)saveStudioProfile(resumeDirector);applyProtectedOutput();syncProtectionStatus();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(studioSessionOpen){clearTimeout(studioProfileSaveTimer);checkpointStudioProfile()}cancelAnimationFrame(frame);frame=0;studioTickDeadline=0;pauseStudioMeter()}else if(isOpen()&&!frame){studioTickDeadline=0;visibleLast=-Infinity;frame=requestAnimationFrame(tick)}});
  window.addEventListener('pagehide',close);window.addEventListener('pageshow',e=>{if(e.persisted&&isOpen())open()});return {open,close,activate};
 }
