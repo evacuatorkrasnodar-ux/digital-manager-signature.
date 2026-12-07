@@ -922,7 +922,7 @@ function noteTailSkip(end,total){
   soundLabCounts.tailSkipped++;soundLabCounts.tailSeconds+=total-end;
  }
 }
-function mixWindow(target){return window.SEYVEO_AUDIO_ANALYSIS?.transition?.(mixEngine()?.profileFor?.(tracks[index]),mixEngine()?.profileFor?.(target.file))||5.5}
+function mixWindow(target){const engine=mixEngine(),a=engine?.profileFor?.(tracks[index]),b=engine?.profileFor?.(target.file);if(!a?.bpm||!b?.bpm||a.tempoConfidence<.45||b.tempoConfidence<.45)return 2.8;return window.SEYVEO_AUDIO_ANALYSIS?.transition?.(a,b)||3.2}
 const mixEngine=()=>window.SEYVEO_ADAPTIVE_SOUND;
 const mixBridge=()=>window.SEYVEO_MOBILE_AUDIO;
 function mixDeckLevel(m,v){if(m.graph){if(!mixBridge()?.deckGain?.(m.deck,v))throw Error("mix gain unavailable")}else m.deck.volume=v}
@@ -931,7 +931,7 @@ let mixLabelActive=false,mixSkipReason='';
 const mixIsPure=()=>!!mixEngine()?.state?.()?.pure;
 function mixLabel(on){const label=$('svNowMixing');if(label)label.hidden=!on;if(mixLabelActive===!!on)return;mixLabelActive=!!on;document.dispatchEvent(new CustomEvent('seyveo:mix-state',{detail:{active:mixLabelActive}}))}
 function mixCancel(){
- cancelBeatTimer();const m=mix;mix=null;mixPrep=null;releasePreload();mixLabel(false);
+ cancelBeatTimer();const m=mix;mix=null;mixPrep=null;releasePreload();mixLabel(false);if(m?.handoffRate){try{audio.playbackRate=1}catch{}m.handoffRate=false}
  if(m){if(m.phase!=='starting'&&!m.labCompleted)soundLabCounts.mixInterrupted++;clearInterval(m.timer);clearTimeout(m.deadline);try{m.deck.pause();m.deck.removeAttribute('src');m.deck.load()}catch{}if(m.graph)mixBridge()?.releaseDeck?.(m.deck);try{if(m.url)URL.revokeObjectURL(m.url)}catch{}}
  mixEngine()?.endHandoff?.();mixEngine()?.setMixGain?.(1);
 }
@@ -969,9 +969,9 @@ function mixTick(){
  if(m.end<audio.duration-.75&&audio.currentTime>=m.end&&m.deck.currentTime>=.25){mixFinish();return}
  const p=Math.min(1,Math.max(0,(audio.currentTime-m.start)/m.length));
  if(m.beatPlan&&m.beatValid){const error=window.SEYVEO_AUDIO_ANALYSIS?.beatError?.(m.beatPlan,audio.currentTime,m.deck.currentTime);if(Number.isFinite(error)){lastBeatError=error;m.beatMaxError=Math.max(m.beatMaxError,error);if(m.beatMaxError>.10){m.beatValid=false;lastBeatMode='fallback'}}}
- const engine=mixEngine(),out=Math.cos(p*Math.PI/2),incoming=Math.sin(p*Math.PI/2);
+ const engine=mixEngine(),blend=p*p*(3-2*p),out=Math.cos(blend*Math.PI/2),incoming=Math.sin(blend*Math.PI/2);
  // Equal-power transition, with a conservative combined gain ceiling.
- const peakBound=((Number.isFinite(m.outPeak)?m.outPeak:1)*out+(Number.isFinite(m.inPeak)?m.inPeak:1)*incoming)/10**(-1/20);
+ const peakBound=((Number.isFinite(m.outPeak)?m.outPeak:1)*out+(Number.isFinite(m.inPeak)?m.inPeak:1)*incoming)/10**((-1*Math.sin(p*Math.PI))/20);
  const scale=1/Math.max(1,m.outGain*out+m.inGain*incoming,peakBound);
  try{mixDeckLevel(m,engine.mixLevel()*m.inGain*incoming*scale);if(!engine.setMixGain(out*scale)){mixCancel();return}}catch{mixCancel()}
 }
@@ -1002,7 +1002,7 @@ function mixMaybe(){
  const windowLength=mixWindow(target),normalStart=end-windowLength,analysis=window.SEYVEO_AUDIO_ANALYSIS;
  if(musicalRemaining>windowLength+.65)return;
  // Opt in only with a warm local HTML audio deck and trustworthy grids.
- // No changes to playbackRate, pitch, intro, or the established gain/handoff.
+ // No tempo or pitch changes to the audible overlap.
  const candidate=end===total&&!mixBridge()?.active?.()&&nextPreload?.file===target.file&&nextPreload.version===selectVersion&&nextPreload.deck.readyState>=3
   ?analysis?.beatPlan?.(e.profileFor?.(tracks[index]),e.profileFor?.(target.file),normalStart,windowLength):null;
  if(candidate&&audio.readyState>=3&&audio.currentTime<candidate.time-.015){
@@ -1067,7 +1067,8 @@ function mixHandoffTick(){
  const engine=mixEngine();
  try{
   const clock=performance.now();
-  const hold=()=>{m.phase='handoff';m.lastPrimary=null;m.advanceSince=null;mixDeckLevel(m,engine.mixLevel()*m.inGain);engine.setMixGain(0)};
+  const resetRate=()=>{if(m.handoffRate){audio.playbackRate=1;m.handoffRate=false}};
+  const hold=()=>{m.phase='handoff';m.lastPrimary=null;m.advanceSince=null;resetRate();mixDeckLevel(m,engine.mixLevel()*m.inGain);engine.setMixGain(0)};
   if(audio.paused||audio.seeking||audio.readyState<3||positionPending!==null){
    if(!m.waitingPrimary){m.waitingPrimary=true;soundLabCounts.handoffWaits++}
    hold();
@@ -1080,21 +1081,27 @@ function mixHandoffTick(){
   m.waitingPrimary=false;
   const now=audio.currentTime,other=m.deck.currentTime,offset=Math.abs(now-other);
   if(m.phase==='handoff'){
-   if(offset>(m.graph?.075:.045)&&m.alignAttempts<1&&clock-m.lastAlignAt>180){
+   // The incoming deck stays audible while the muted primary aligns. Do not mix delayed copies.
+   if(offset>.14&&m.alignAttempts<2&&clock-m.lastAlignAt>350){
     hold();m.alignAttempts++;m.lastAlignAt=clock;soundLabCounts.handoffRetries++;
-    audio.currentTime=Math.min(other+(m.graph?.035:0),Math.max(0,audio.duration-.05));return;
+    audio.currentTime=Math.min(other+.045,Math.max(0,audio.duration-.05));return;
    }
    if(m.lastPrimary===null||now<m.lastPrimary){m.lastPrimary=now;m.advanceSince=null;return}
    if(now-m.lastPrimary<.10)return;
-   // Avoid mixing two audibly displaced copies of the same recording.
-   // If precise alignment fails, make a very short handoff instead.
-   m.phase='settling';m.settleAt=clock;m.settleMs=m.graph?35:offset<=.045?60:20;
+   if(offset>.035&&clock-m.handoffAt<3500){
+    const rate=Math.max(.90,Math.min(1.10,1+(other-now)*.8));
+    if(Math.abs(audio.playbackRate-rate)>.008){try{audio.playbackRate=rate;m.handoffRate=true}catch{}}
+    return;
+   }
+   resetRate();
+   // Only blend aligned copies; if alignment is unavailable, use a short fade through silence.
+   m.phase='settling';m.settleAt=clock;m.unaligned=offset>.05;m.settleMs=m.unaligned?65:85;
    soundLabCounts.handoffMaxOffsetMs=Math.max(soundLabCounts.handoffMaxOffsetMs,offset*1000);
   }
-  if(m.phase==='settling'&&m.settleMs===60&&offset>.065){m.settleMs=20}
-  const p=Math.min(1,(clock-m.settleAt)/m.settleMs),ease=p*p*(3-2*p);
-  if(!engine.setMixGain(ease)){mixCancel();return}
-  mixDeckLevel(m,engine.mixLevel()*m.inGain*(1-ease));
+  const p=Math.min(1,Math.max(0,(clock-m.settleAt)/m.settleMs)),ease=p*p*(3-2*p);
+  const primary=m.unaligned?Math.max(0,2*ease-1):ease,backup=m.unaligned?Math.max(0,1-2*ease):1-ease;
+  mixDeckLevel(m,engine.mixLevel()*m.inGain*backup);
+  if(!engine.setMixGain(primary)){mixCancel();return}
   if(p>=1){m.labCompleted=true;soundLabCounts.handoffMaxMs=Math.max(soundLabCounts.handoffMaxMs,clock-m.handoffAt);soundLabCounts.mixCompleted++;if(m.beatValid){soundLabCounts.beatAligned++;lastBeatMode='aligned'}else{soundLabCounts.beatFallback++;lastBeatMode='fallback'}mixCancel();}
  }catch{mixCancel()}
 }
