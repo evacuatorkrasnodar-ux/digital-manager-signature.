@@ -11940,7 +11940,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  if(spatialCorrelationLine&&spatialCorrelationHeading){spatialCorrelationHeading.after(spatialCorrelationLine);for(const [prop,value] of Object.entries({'text-align':'left','align-self':'stretch','margin':'2px 0 4px','padding':'0','font-size':'11px','line-height':'1.35','font-variant-numeric':'tabular-nums','font-weight':'400','min-width':'0','overflow-wrap':'anywhere'}))spatialCorrelationLine.style.setProperty(prop,value,'important');}
 
  decorateConsoleTitle(resonancePanel.querySelector('.sv-lab-help-heading>.section-title'),'Подавление резонансов','<path d="M3 12h3l3-7 4 14 3-7h5"/>','resonance');
- decorateConsoleTitle(profileSection.querySelector('.sv-profile-header>.section-title'),'Моя коллекция звука','<rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 3h8m-8 9v4m4-6v8m4-6v4"/>','manual');
+ decorateConsoleTitle(profileSection.querySelector('.sv-profile-header>.section-title'),'Моя коллекция звука','<rect x="3.5" y="4.5" width="4" height="15" rx="1"/><rect x="10" y="4.5" width="4" height="15" rx="1"/><rect x="16.5" y="4.5" width="4" height="15" rx="1"/><path d="M5 8h1m5.5 0h1m5.5 0h1"/>','manual');
  decorateConsoleTitle(analyserPanel.querySelector('.sv-source-passport-head>strong'),'Паспорт аудиозаписи','<path d="M6 3h8l4 4v14H6zM14 3v5h4M9 13h6m-6 4h6"/>','manual');
  const consoleTitleStyle=document.createElement('style');consoleTitleStyle.textContent=`
  :host .sv-console-title{display:inline-flex!important;align-items:center!important;gap:6px!important;min-width:0!important;line-height:1.2!important;white-space:nowrap!important;color:var(--ink)!important}
