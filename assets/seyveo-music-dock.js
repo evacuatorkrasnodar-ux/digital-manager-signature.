@@ -214,12 +214,12 @@ function init(){
   const done=document.createElement('button');done.type='button';done.className='sv-pl-header-action sv-pl-header-done';done.innerHTML=glyph('m5 12 4.5 4.5L19 7');top.append(cancel,done);
   function closeEditor(){setPlaylistEditing(false);renderTracks();page.scrollTop=0}
   cancel.addEventListener('click',()=>{
-   if(draft!==null){draft=null;renderEditor();return}
+   if(draft!==null){draft=null;if(startPicker)closeEditor();else renderEditor();return}
    const dirty=name.trim()!==(existing?.name||'')||photo!==(existing?.photo||'')||chosen.size!==initialIds.length||[...chosen].some((id,i)=>id!==initialIds[i]);
    if(dirty&&!window.confirm('Выйти без сохранения?'))return;
    closeEditor();
   });
-  done.addEventListener('click',()=>{if(draft!==null){chosen=draft;draft=null;renderEditor()}else save()});
+  done.addEventListener('click',()=>{if(draft!==null){chosen=draft;draft=null;if(startPicker)save();else renderEditor()}else save()});
   function syncDone(){done.disabled=draft===null&&(photoPending||!name.trim());done.setAttribute('aria-label',draft===null?'Сохранить плейлист':'Готово');done.title=done.getAttribute('aria-label')}
   function trackRow(t,selected,action,mode){
    const row=document.createElement('button');row.type='button';row.className='sv-pl-apple-track';
@@ -253,7 +253,7 @@ function init(){
    function showError(text){message.textContent=text;input.focus()}
    editorError=showError;
   }
-  let editorError=()=>{};
+  let editorError=text=>window.alert(text);
   function renderPicker(){
    title.textContent='Добавить музыку';el.replaceChildren();page.scrollTop=0;syncDone();
    const field=document.createElement('input');field.type='search';field.placeholder='Поиск в медиатеке';field.setAttribute('aria-label','Поиск в медиатеке');field.className='sv-pl-apple-search';el.append(field);
