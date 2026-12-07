@@ -14525,6 +14525,12 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-plot{grid-template-columns:30px minmax(0,1fr)!important;gap:3px!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-scale{padding:0 3px 0 0!important;white-space:nowrap;font-variant-numeric:tabular-nums;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=true] .sv-studio31-grid{padding-left:33px!important;}
+ /* V466: reserve the complete chrome runner and its focus ring at both gain endpoints.
+    Keep the outer bank height fixed and align the scale with the actual rail endpoints. */
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel{--sv-studio-end-clearance:17px;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=true]{--sv-studio-end-clearance:24px;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-track{inset-block:var(--sv-studio-end-clearance)!important;overflow:visible!important;}
+ :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-scale{padding-block:calc(var(--sv-studio-end-clearance) - 6px)!important;}
  /* One column per fader; adjacent frequency labels alternate rows and share the same x axis. */
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=false] .sv-studio31-plot{box-sizing:border-box!important;padding-right:6px!important;}
  :host([data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio31-panel[data-grouped=false] .sv-studio31-grid{display:grid!important;grid-template-columns:repeat(31,minmax(0,1fr))!important;grid-template-rows:repeat(2,27px)!important;gap:0!important;padding:0 6px 0 33px!important;box-sizing:border-box!important;}
