@@ -346,6 +346,19 @@ function spectralBinPower(bins,k,cache){
  const value=Math.pow(10,(Number.isFinite(bins[k])?Math.max(-120,bins[k]):-120)/10);
  if(cache)cache[k]=value;return value;
 }
+// V604: preserve hundredths of a dB in the automatic 31-band path.
+function studio31LiveGain(previous,cut){
+ const target=Number.isFinite(cut)&&cut>0?-Math.floor(Math.min(12,cut)*100+1e-8)/100:0;
+ const prior=Number.isFinite(previous)?Math.min(0,Math.max(-12,previous)):0;
+ // Withdraw cuts when their budget contracts; introduce new cuts gradually.
+ const next=target>=prior?target:Math.max(target,prior-.10);
+ return next===0?0:Math.ceil(next*100-1e-8)/100;
+}
+function studio31GainText(gain,live){
+ if(!Number.isFinite(gain))return '—';
+ const digits=live?2:1,rounded=Number(gain.toFixed(digits));
+ return (rounded>0?'+':'')+rounded.toFixed(digits);
+}
 function studio31AutoStep(bins,step,decision,t,powerCache=null){
  if(!studio31Enabled||!intelligenceActive||!studio31Live||!bins||!(step>0))return false;
  // Narrow excesses in the source spectrum only; no guessed room response or positive gain.
@@ -374,9 +387,7 @@ function studio31AutoStep(bins,step,decision,t,powerCache=null){
  const sharedCuts=preservationCuts(studio31ExtraFreqs,bounded.map(v=>v*naturalSoundScale(decision)*(decision.complete?.eqMultiplier??0)),decision.preservation,'fine');
  let changed=false;
  studio31ExtraFreqs.forEach((hz,i)=>{
-  // Round toward zero: many rounded narrow cuts must not exceed the target budget.
-  const b=studio31Live[i],target=-Math.floor((sharedCuts[i]+1e-9)*10)/10;
-  const next=Math.round((b.gain+clamp(target-b.gain,-.2,.2))*10)/10;
+  const b=studio31Live[i],next=studio31LiveGain(b.gain,sharedCuts[i]);
   if(next!==b.gain){b.gain=next;changed=true}
  });
  return changed;
@@ -2316,9 +2327,9 @@ function liveTick(t,data){
  }
  $('carLiveAdjust').textContent='Низкие: '+signed(Math.round((values[1]-reference[1])*10)/10)+' · Высокие: '+signed(Math.round((values[9]-reference[9])*10)/10);
  const fine=studio31Enabled&&studio31Live?studio31Live:[];
- const changed=values.filter((v,i)=>Math.abs(v-reference[i])>=.05).length+fine.filter(b=>Math.abs(b.gain)>=.05).length;
+ const changed=values.filter((v,i)=>Math.abs(v-reference[i])>=.05).length+fine.filter(b=>Math.abs(b.gain)>=.0099).length;
  const depth=Math.max(0,...values.map((v,i)=>Math.abs(v-reference[i])),...fine.map(b=>Math.abs(b.gain)));
- liveUI((micReady?'Музыка и оценка помещения':liveMic?'Музыка · проверяю микрофон':'Сигнал анализируется')+' · '+(changed?changed+'/'+(studio31Enabled?31:10)+' полос · до '+depth.toFixed(1)+' дБ':'EQ нейтрален · коррекция не требуется')+' · вход '+Math.round(20*Math.log10(rms))+' dBFS');
+ liveUI((micReady?'Музыка и оценка помещения':liveMic?'Музыка · проверяю микрофон':'Сигнал анализируется')+' · '+(changed?changed+'/'+(studio31Enabled?31:10)+' полос · до '+depth.toFixed(2)+' дБ':'EQ нейтрален · коррекция не требуется')+' · вход '+Math.round(20*Math.log10(rms))+' dBFS');
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopLiveMic()});
 garageSelectionHooks.push(()=>stopLiveAuto(false));
@@ -10806,7 +10817,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const scale=(id,lo,hi,labels)=>{const f=fields[id];if(Number(f.input.min)!==lo)f.input.min=String(lo);if(Number(f.input.max)!==hi)f.input.max=String(hi);for(let i=0;i<2;i++)if(f.limits.children[i].textContent!==labels[i])f.limits.children[i].textContent=labels[i];f.dial.classList.toggle('sv-peq-live-motor',fine)};
  scale('hz',0,1000,fine?[labelHz(hzLo),labelHz(hzHi)]:['20 Гц','20 кГц']);scale('gain',-gainHalf,gainHalf,['−'+gainHalf+' dB','+'+gainHalf+' dB']);scale('q',fine?.7:.1,fine?4:10,fine?['0.70','4.0']:['0.10','10.0']);
  const set=(id,v,txt,disabled)=>{const f=fields[id];f.input.value=String(v);f.out.textContent=txt;f.input.disabled=disabled;const ratio=clamp((v-Number(f.input.min))/(Number(f.input.max)-Number(f.input.min)),0,1);f.input.style.setProperty('--sv-range-fill',(ratio*100)+'%');f.input.setAttribute('aria-valuetext',txt);f.dial.style.setProperty('--peq-angle',(-135+270*ratio)+'deg');const masterAngle=-135+270*ratio;f.dial.style.setProperty('--angle',masterAngle+'deg');f.dial.style.setProperty('--arc-start',Math.min(0,masterAngle)+'deg');f.dial.style.setProperty('--arc-span',Math.abs(masterAngle)+'deg');f.dial.style.setProperty('--peq-arc',(270*ratio)+'deg');f.dial.style.setProperty('--peq-progress',String(100*ratio));f.dial.style.setProperty('--peq-ring-visible',ratio>0?'1':'0');f.dial.classList.toggle('is-disabled',disabled)};
- set('hz',1000*Math.log(b.hz/hzLo)/Math.log(hzHi/hzLo),labelHz(b.hz),off);const availableBand=!ac||studioBandAvailable(b.hz,ac.sampleRate);set('gain',peqIsCut(b.type)||!availableBand?0:b.gain,!availableBand?'—':peqIsCut(b.type)?'12 dB/окт':(b.gain>0?'+':'')+b.gain.toFixed(1)+' dB',off||peqIsCut(b.type)||!availableBand);set('q',peqIsCut(b.type)?Math.SQRT1_2:b.q,b.type==='peaking'&&availableBand?b.q.toFixed(2):'—',off||b.type!=='peaking'||!availableBand);
+ set('hz',1000*Math.log(b.hz/hzLo)/Math.log(hzHi/hzLo),labelHz(b.hz),off);const availableBand=!ac||studioBandAvailable(b.hz,ac.sampleRate);set('gain',peqIsCut(b.type)||!availableBand?0:b.gain,!availableBand?'—':peqIsCut(b.type)?'12 dB/окт':studio31GainText(b.gain,studio31Enabled&&intelligenceActive&&!bypass)+' dB',off||peqIsCut(b.type)||!availableBand);set('q',peqIsCut(b.type)?Math.SQRT1_2:b.q,b.type==='peaking'&&availableBand?b.q.toFixed(2):'—',off||b.type!=='peaking'||!availableBand);
  fields.gain.dial.classList.toggle('is-inapplicable',peqIsCut(b.type)||!availableBand);fields.q.dial.classList.toggle('is-inapplicable',b.type!=='peaking'||!availableBand);
  const lightRatio=id=>{const f=fields[id].input;return clamp((Number(f.value)-Number(f.min))/(Number(f.max)-Number(f.min)),0,1)};const hr=lightRatio('hz'),gr=lightRatio('gain'),qr=lightRatio('q');
  const envNeighbors=[['hz',0,gr,0],['gain',hr,qr,Math.min(hr*6,1)],['q',gr,0,0]];
@@ -12437,7 +12448,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   const meta=enabled?'31 полоса · 20 Гц – 20 кГц':'10 полос · общий EQ';if(eqMeta.textContent!==meta)eqMeta.textContent=meta;
   if(!enabled)return;
   syncGroup31();const live=String(intelligenceActive&&!bypass);if(studioPanel.dataset.live!==live)studioPanel.dataset.live=live;
-  for(let i=0;i<cells31.length;i++){const c=cells31[i],b=data31(i),cut=peqIsCut(b.type),availableBand=!ac||studioBandAvailable(b.hz,ac.sampleRate),gain=cut||!availableBand?0:b.gain,txt=availableBand?(gain>0?'+':'')+gain.toFixed(1):'—',selected=i===chosen31;if(c.cell.dataset.selected!==String(selected))c.cell.dataset.selected=String(selected);studioSetAttr(c.select,'aria-pressed',String(selected));if(c.out.textContent!==txt)c.out.textContent=txt;const neutral=Math.abs(gain)<.05;if(c.select.hasAttribute('data-neutral')!==neutral)c.select.toggleAttribute('data-neutral',neutral);if(Math.abs(Number(c.input.value)-gain)>.049)c.input.value=String(gain);if(c.input.disabled!==(off||cut||!availableBand))c.input.disabled=off||cut||!availableBand;studioSetAttr(c.input,'aria-valuetext',!availableBand?'Вне доступного диапазона частоты дискретизации':cut?'Фильтр среза':txt+' дБ');studioSetAttr(c.select,'title',availableBand?labelHz(b.hz):labelHz(b.hz)+' · вне диапазона текущего аудиотракта');const level=((gain+12)/24*100)+'%';if(c.cell.style.getPropertyValue('--studio31-level')!==level)c.cell.style.setProperty('--studio31-level',level);studioSetAttr(c.select,'aria-label',labelHz(studio31Freqs[i])+' · '+txt+' дБ')}
+  for(let i=0;i<cells31.length;i++){const c=cells31[i],b=data31(i),cut=peqIsCut(b.type),availableBand=!ac||studioBandAvailable(b.hz,ac.sampleRate),gain=cut||!availableBand?0:b.gain,txt=availableBand?studio31GainText(gain,intelligenceActive&&!bypass):'—',selected=i===chosen31;const liveStep=intelligenceActive&&!bypass?'.01':'.1';if(c.input.step!==liveStep)c.input.step=liveStep;if(c.cell.dataset.selected!==String(selected))c.cell.dataset.selected=String(selected);studioSetAttr(c.select,'aria-pressed',String(selected));if(c.out.textContent!==txt)c.out.textContent=txt;const neutral=Math.abs(gain)<(intelligenceActive&&!bypass?.005:.05);if(c.select.hasAttribute('data-neutral')!==neutral)c.select.toggleAttribute('data-neutral',neutral);if(Math.abs(Number(c.input.value)-gain)>(intelligenceActive&&!bypass?.0049:.049))c.input.value=String(gain);if(c.input.disabled!==(off||cut||!availableBand))c.input.disabled=off||cut||!availableBand;studioSetAttr(c.input,'aria-valuetext',!availableBand?'Вне доступного диапазона частоты дискретизации':cut?'Фильтр среза':txt+' дБ');studioSetAttr(c.select,'title',availableBand?labelHz(b.hz):labelHz(b.hz)+' · вне диапазона текущего аудиотракта');const level=((gain+12)/24*100)+'%';if(c.cell.style.getPropertyValue('--studio31-level')!==level)c.cell.style.setProperty('--studio31-level',level);studioSetAttr(c.select,'aria-label',labelHz(studio31Freqs[i])+' · '+txt+' дБ')}
 
  }};
  if(typeof ResizeObserver==='function'){const groupObserver=new ResizeObserver(layout31);groupObserver.observe(surface31)}else window.addEventListener('resize',layout31,{passive:true});
@@ -12630,20 +12641,21 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   const shortFeedback=paintDirectorFeedback();
   const running=!!intelligenceActive&&!bypass&&!roomTest,signal=running&&!!data&&studioSignalActive()&&ac?.state==='running';
   const analysed=signal&&t-liveStarted>=2500&&acousticContext?.count>=8&&t-acousticContext.t<1500;
-  const stateKey=bypass?'bypass':roomTest?'paused':!intelligenceActive?'manual':!signal?'waiting':!analysed?'listening':'active';
-  const state={manual:'Ручной режим',bypass:'Bypass',paused:'Пауза · измерение',waiting:'Ожидает музыку',listening:'Анализирует',active:'Управляет звуком'}[stateKey];
+  const stage=analysed?directorStage(t):'inactive';
+  const stateKey=bypass?'bypass':roomTest?'paused':!intelligenceActive?'manual':!signal?'waiting':!analysed?'listening':stage==='ready'?'active':stage==='protection'?'protected':'held';
+  const state={manual:'Ручной режим',bypass:'Bypass',paused:'Пауза · измерение',waiting:'Ожидает музыку',listening:'Анализирует',active:'Управляет звуком',protected:'Защита',held:'Коррекция удерживается'}[stateKey];
   reportText(directorState,shortFeedback||state);if(directorReport.dataset.state!==stateKey)directorReport.dataset.state=stateKey;studioSetAttr(directorReport,'data-active',String(!!analysed));
   
   const corrections=[];
   if(analysed){
    values.forEach((v,i)=>{const change=v-(liveBase?.[i]||0);if(Math.abs(change)>=.095)corrections.push({hz:effectiveParamBand(i).hz,db:change,reason:'Коррекция спектра'})});
-   if(studio31Enabled&&studio31Live)studio31Live.forEach(b=>{if(Math.abs(b.gain)>=.095)corrections.push({hz:b.hz,db:b.gain,reason:'Узкий пик спектра'})});
+   if(studio31Enabled&&studio31Live)studio31Live.forEach(b=>{if(Math.abs(b.gain)>=.0099)corrections.push({hz:b.hz,db:b.gain,reason:'Узкий пик спектра'})});
    corrections.sort((a,b)=>Math.abs(b.db)-Math.abs(a.db));
   }
   paintDirectorTrace(analysed);
-  reportText(directorNote,!intelligenceActive?'Ручная настройка эквалайзера.':bypass?'Обработка DSP отключена.':roomTest?'Настройка приостановлена на время измерения.':!signal?'Ожидаю воспроизведение.':!analysed?'Анализирую композицию.':corrections.length?'Коррекция относительно начальных настроек режима.':'Дополнительная коррекция эквалайзера пока не требуется.');
+  reportText(directorNote,!intelligenceActive?'Ручная настройка эквалайзера.':bypass?'Обработка DSP отключена.':roomTest?'Настройка приостановлена на время измерения.':!signal?'Ожидаю воспроизведение.':!analysed?'Анализирую композицию.':stage!=='ready'?'Автоматическая коррекция удерживается до достоверных данных или снятия защиты.':corrections.length?'Коррекция относительно начальных настроек режима.':'Дополнительная коррекция эквалайзера пока не требуется.');
   if(directorNote.title!==directorNote.textContent)directorNote.title=directorNote.textContent;
-  directorRows.forEach((r,i)=>{const c=corrections[i];if(r.row.hidden!==!c)r.row.hidden=!c;if(c){reportText(r.frequency,labelHz(c.hz));reportText(r.reason,c.reason);reportText(r.amount,(c.db>0?'+':'')+c.db.toFixed(1)+' дБ')}});
+  directorRows.forEach((r,i)=>{const c=corrections[i];if(r.row.hidden!==!c)r.row.hidden=!c;if(c){reportText(r.frequency,labelHz(c.hz));reportText(r.reason,c.reason);reportText(r.amount,studio31GainText(c.db,true)+' дБ')}});
   const meterSignal=!!data&&studioSignalActive()&&ac?.state==='running'&&!roomTest,sceneWidth=bypass?1:spatialEffective;
   const ratio=protect&&!bypass&&Number.isFinite(compressor?.ratio?.value)?compressor.ratio.value:1;
   const metricValues=meterSignal?[Math.round(sceneWidth*100)+'%',ratio.toFixed(1)+':1',(protect&&!bypass&&Number.isFinite(compressor?.reduction)?compressor.reduction.toFixed(1)+' дБ':'0.0 дБ'),protectionAttenuation()>.05?'−'+protectionAttenuation().toFixed(1)+' дБ':'0.0 дБ']:['—','—','—','—'];
