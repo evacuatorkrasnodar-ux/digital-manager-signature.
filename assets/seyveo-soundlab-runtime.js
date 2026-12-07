@@ -5622,8 +5622,8 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   const callout=document.createElementNS(ns,'g');callout.setAttribute('class','sv-acoustic-callout');callout.innerHTML='<path/><text/><rect/>';g.append(callout);callout.addEventListener('pointerdown',e=>e.stopPropagation());callout.addEventListener('click',e=>{e.stopPropagation();chooseAcoustic(c.id)});
   g.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.stopPropagation();const item=acousticItems().find(x=>x.id===c.id);if(!item)return;acousticDrag={id:c.id,pointer:e.pointerId,x:e.clientX,y:e.clientY,originX:item.x,originY:item.y,moved:false};try{g.setPointerCapture(e.pointerId)}catch(err){}});
   g.addEventListener('pointermove',e=>{if(!acousticDrag||acousticDrag.id!==c.id||acousticDrag.pointer!==e.pointerId)return;if(Math.hypot(e.clientX-acousticDrag.x,e.clientY-acousticDrag.y)>4)acousticDrag.moved=true;if(!acousticDrag.moved)return;e.preventDefault();e.stopPropagation();try{const matrix=liveGarageOverlay.getScreenCTM();const item=acousticItems().find(x=>x.id===c.id);if(item&&matrix){item.x=clamp(Math.round(acousticDrag.originX+(e.clientX-acousticDrag.x)/matrix.a),65,235);item.y=clamp(Math.round(acousticDrag.originY+(e.clientY-acousticDrag.y)/matrix.d),65,365);g.setAttribute('transform','translate('+item.x+' '+item.y+')')}}catch(err){}});
-  const end=e=>{if(!acousticDrag||acousticDrag.id!==c.id||acousticDrag.pointer!==e.pointerId)return;const moved=acousticDrag.moved;acousticDrag=null;if(moved){saveAcoustics();chooseAcoustic(c.id,false);if(!acousticEditor.hidden)renderAcousticEditor()}else if(e.type==='pointerup')chooseAcoustic(c.id)};
-  g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end);g.addEventListener('lostpointercapture',end);
+  const end=e=>{if(!acousticDrag||acousticDrag.id!==c.id||acousticDrag.pointer!==e.pointerId)return;e.stopPropagation();const moved=acousticDrag.moved;acousticDrag=null;if(moved){saveAcoustics();chooseAcoustic(c.id,false);if(!acousticEditor.hidden)renderAcousticEditor()}else if(e.type==='pointerup')chooseAcoustic(c.id)};
+  g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end);g.addEventListener('lostpointercapture',end);g.addEventListener('click',e=>e.stopPropagation());
   g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();chooseAcoustic(c.id)}});
   liveGarageOverlay.append(g);return g;
  }
@@ -6320,7 +6320,40 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  `;labRoot.append(r72Style);
 
  // R73: direct acoustic callouts and compact selected-component profile sheet.
- const acousticQuick=document.createElement('section');acousticQuick.className='sv-acoustic-quick';acousticQuick.hidden=true;acousticQuick.setAttribute('aria-label','Настройки выбранного компонента');garageStageWrap.after(acousticQuick);
+ const acousticQuick=document.createElement('section');acousticQuick.className='sv-acoustic-quick';acousticQuick.hidden=true;acousticQuick.setAttribute('role','dialog');acousticQuick.setAttribute('aria-modal','true');acousticQuick.setAttribute('aria-label','Настройки выбранного компонента');
+ // Dedicated overlay in the Sound Lab root, never inside the measured garage scene.
+ const acousticQuickLayer=document.createElement('div');acousticQuickLayer.id='svAcousticQuickLayer';acousticQuickLayer.hidden=true;acousticQuickLayer.append(acousticQuick);labRoot.append(acousticQuickLayer);
+ let quickBackdropDown=false;
+ acousticQuickLayer.addEventListener('pointerdown',e=>{quickBackdropDown=e.target===acousticQuickLayer;e.stopPropagation()});
+ acousticQuickLayer.addEventListener('click',e=>{e.stopPropagation();if(quickBackdropDown&&e.target===acousticQuickLayer)closeAcousticQuick();quickBackdropDown=false});
+ acousticQuickLayer.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeAcousticQuick()}else if(e.key==='Tab'){const nodes=[...acousticQuick.querySelectorAll('button:not(:disabled),input:not(:disabled)')];if(!nodes.length)return;const i=nodes.indexOf(labRoot.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();nodes.at(-1).focus({preventScroll:true})}else if(!e.shiftKey&&(i===-1||i===nodes.length-1)){e.preventDefault();nodes[0].focus({preventScroll:true})}}});
+ new MutationObserver(()=>{acousticQuickLayer.hidden=acousticQuick.hidden}).observe(acousticQuick,{attributes:true,attributeFilter:['hidden']});
+ const acousticQuickStyle=document.createElement('style');acousticQuickStyle.textContent=`
+ #svAcousticQuickLayer[hidden],#svAcousticQuickLayer .sv-acoustic-quick[hidden]{display:none!important}
+ #svAcousticQuickLayer{position:fixed!important;inset:0!important;z-index:90!important;display:grid!important;place-items:center;box-sizing:border-box;padding:12px;background:rgba(22,35,45,.10);overscroll-behavior:contain;animation:svQuickBackdropIn .18s ease-out}
+ #svAcousticQuickLayer>.sv-acoustic-quick{position:relative!important;display:grid!important;gap:12px!important;width:min(380px,100%)!important;max-height:calc(100% - 8px)!important;box-sizing:border-box!important;min-width:0!important;overflow:auto!important;overscroll-behavior:contain;scrollbar-width:none;margin:0!important;padding:12px 18px 16px!important;border-radius:24px!important;border:1px solid var(--sv-cold-white-edge,#dce1e4)!important;background:var(--sv-cold-white-face,#f7f8fa)!important;color:#26343e!important;box-shadow:var(--sv-cold-white-menu-shadow,0 12px 32px rgba(28,38,48,.14))!important;animation:svQuickSheetIn .26s cubic-bezier(.2,.8,.2,1) both}
+ #svAcousticQuickLayer .sv-acoustic-quick-head{display:flex;align-items:center;gap:9px;min-height:44px}
+ #svAcousticQuickLayer .sv-acoustic-quick-head strong{flex:1;min-width:0;overflow-wrap:anywhere;font:650 17px/1.2 system-ui}
+ #svAcousticQuickLayer .sv-acoustic-quick-glyph{display:grid;place-items:center;width:34px;height:34px;flex:none;color:#216d68}
+ #svAcousticQuickLayer svg{width:20px;height:20px;flex:none;stroke-width:1.5}
+ #svAcousticQuickLayer button{display:inline-flex!important;align-items:center;justify-content:center;gap:6px;min-height:44px!important;margin:0!important;padding:0 10px!important;border:0!important;border-radius:999px!important;background:transparent!important;background-image:none!important;box-shadow:none!important;transform:none!important;color:#26343e!important;-webkit-text-fill-color:currentColor!important;font:550 13px/1.2 system-ui!important;text-shadow:none!important}
+ #svAcousticQuickLayer button::before,#svAcousticQuickLayer button::after{content:none!important;display:none!important}
+ #svAcousticQuickLayer button:active{box-shadow:inset 0 1px 3px #216d6822!important}
+ #svAcousticQuickLayer button:focus-visible,#svAcousticQuickLayer input:focus-visible{outline:2px solid #216d68!important;outline-offset:1px}
+ #svAcousticQuickLayer .sv-acoustic-quick-head button{width:44px;flex:0 0 44px}
+ #svAcousticQuickLayer .sv-acoustic-quick-range{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px;font:500 13px/1.3 system-ui}
+ #svAcousticQuickLayer .sv-acoustic-quick-range output{color:#216d68;font-variant-numeric:tabular-nums}
+ #svAcousticQuickLayer .sv-acoustic-quick-range input[type=range]{grid-column:1/-1;width:100%;height:28px!important;min-height:28px!important;margin:0!important;padding:0!important;appearance:none!important;-webkit-appearance:none!important;background:transparent!important;border:0!important;box-shadow:none!important;cursor:pointer}
+ #svAcousticQuickLayer .sv-acoustic-quick-note{font:400 11px/1.45 system-ui;color:#586871;margin:0}
+ #svAcousticQuickLayer .sv-acoustic-quick-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+ #svAcousticQuickLayer .sv-acoustic-quick-actions button{border:1px solid var(--sv-cold-white-edge,#dce1e4)!important;background:var(--sv-cold-white-face,#f7f8fa)!important;box-shadow:var(--sv-cold-white-capsule-shadow,0 2px 6px #26343e12)!important}
+ #svAcousticQuickLayer .sv-acoustic-quick-actions button:active{box-shadow:inset 0 1px 3px #216d6822!important}
+ #svAcousticQuickLayer .sv-acoustic-sayvi-logo{display:block!important;width:23px!important;height:23px!important;object-fit:contain;flex:0 0 23px}
+ @keyframes svQuickBackdropIn{from{opacity:0}to{opacity:1}}
+ @keyframes svQuickSheetIn{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+ @media(max-width:600px){#svAcousticQuickLayer{place-items:end center;padding:8px}#svAcousticQuickLayer>.sv-acoustic-quick{width:100%!important;padding-bottom:max(16px,env(safe-area-inset-bottom))!important}#svAcousticQuickLayer>.sv-acoustic-quick::before{content:'';display:block;width:32px;height:4px;background:#aab5bc;border-radius:4px;justify-self:center}}
+ @media(prefers-reduced-motion:reduce){#svAcousticQuickLayer,#svAcousticQuickLayer>.sv-acoustic-quick{animation:none!important}}
+ `;labRoot.append(acousticQuickStyle);
  // R81: short map labels; retain complete editable names and accessible titles.
  function acousticMapName(c){
   const name=c.name||c.type;
@@ -6377,7 +6410,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
    });
   }
  }
- function closeAcousticQuick(){acousticQuick.hidden=true;acousticSelected='';syncLiveGaragePoints();syncAcousticButton()}
+ function closeAcousticQuick(){const marker=liveGarageNodes.get(acousticSelected);acousticQuick.hidden=true;acousticQuickLayer.hidden=true;acousticSelected='';syncLiveGaragePoints();syncAcousticButton();if(marker?.isConnected)marker.focus?.({preventScroll:true})}
  function appendAcousticTargetRange(parent,c,label,key,min,max,step,unit){
    const row=document.createElement('label');row.className='sv-acoustic-quick-range';const name=document.createElement('span'),value=document.createElement('output'),input=document.createElement('input');
    name.textContent=label;input.type='range';input.min=min;input.max=max;input.step=step;input.value=c[key]===''?0:c[key];input.setAttribute('aria-label',label);
@@ -6387,17 +6420,17 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
 
  function renderAcousticQuick(){
   const c=acousticSelectedItem();if(!c){acousticQuick.hidden=true;return}
-  acousticQuick.replaceChildren();acousticQuick.hidden=false;
+  const wasOpen=!acousticQuick.hidden;acousticQuick.replaceChildren();acousticQuick.hidden=false;acousticQuickLayer.hidden=false;acousticQuick.setAttribute('aria-label','Настройки: '+(c.name||c.type));
   const head=document.createElement('div');head.className='sv-acoustic-quick-head';
   const glyph=document.createElement('span');glyph.className='sv-acoustic-quick-glyph';glyph.innerHTML=labPlayerIcon('<path d="M3 9h4l5-4v14l-5-4H3zM15 9q4 3 0 6M18 6q7 6 0 12"/>');
   const title=document.createElement('strong');title.textContent=c.name||c.type;
-  const close=acousticButton('',closeAcousticQuick);close.setAttribute('aria-label','Закрыть настройки');close.innerHTML=labPlayerIcon('<path d="m6 9 6 6 6-6"/>');head.append(glyph,title,close);acousticQuick.append(head);
+  const close=acousticButton('',closeAcousticQuick);close.setAttribute('aria-label','Закрыть настройки');close.innerHTML=labPlayerIcon('<path d="m6 6 12 12M18 6 6 18"/>');head.append(glyph,title,close);acousticQuick.append(head);
   if(!acousticHardware(c)){appendAcousticTargetRange(acousticQuick,c,'Уровень','targetLevel',-12,6,.5,'дБ');appendAcousticTargetRange(acousticQuick,c,'Задержка','targetDelay',0,20,.01,'мс')}
-  const note=document.createElement('p');note.className='sv-acoustic-quick-note';note.textContent='Целевые параметры сохраняются в профиле. Для применения нужен DSP.'+(c.targetDelaySeat?' Расчёт задержки: '+({driver:'водитель',passenger:'пассажир',center:'центр',rear:'задний ряд'}[c.targetDelaySeat]||'')+'.':'');acousticQuick.append(note);
+  const note=document.createElement('p');note.className='sv-acoustic-quick-note';note.textContent=(acousticHardware(c)?'Параметры оборудования доступны в подробных настройках.':'Целевые уровень и задержка сохраняются в профиле. Для применения нужен DSP.')+(c.targetDelaySeat?' Расчёт задержки: '+({driver:'водитель',passenger:'пассажир',center:'центр',rear:'задний ряд'}[c.targetDelaySeat]||'')+'.':'');acousticQuick.append(note);
   const actions=document.createElement('div');actions.className='sv-acoustic-quick-actions';
-  const ai=acousticButton('',()=>{if(assistantSheet.hidden)envMic.click()});ai.innerHTML='<img class="sv-acoustic-sayvi-logo" src="assets/seyveo-sayvi-user-upload.svg?v=3" alt="" draggable="false"><span>Сэйви</span>';actions.append(ai);acousticQuick.append(actions);syncAcousticButton();
+  const ai=acousticButton('',()=>{closeAcousticQuick();if(assistantSheet.hidden)envMic.click()});ai.innerHTML='<img class="sv-acoustic-sayvi-logo" src="assets/seyveo-sayvi-user-upload.svg?v=3" alt="" draggable="false"><span>Сэйви</span>';const detail=acousticButton('Подробнее',()=>{acousticQuick.hidden=true;acousticQuickLayer.hidden=true;openGarageAcousticSection('components',true);syncAcousticButton()});actions.append(detail,ai);acousticQuick.append(actions);syncAcousticButton();if(!wasOpen)close.focus({preventScroll:true});
  }
- garageStageWrap.addEventListener('click',e=>{if(!acousticQuick.hidden&&!e.target.closest?.('[data-component]'))closeAcousticQuick()});
+ // Outside dismissal is owned by acousticQuickLayer, not by retargeted garage click events.
  // Refit only when the actual scene dimensions change, never on a playback or theme tick.
  let garageResizeFrame=0,garageResizeSize='';
  function scheduleGarageRefit(){
@@ -8133,7 +8166,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  </div>`;
  const ngViewport=newGarageRoot.querySelector('.viewport'),ngStatus=newGarageRoot.querySelector('.status'),ngName=newGarageRoot.querySelector('.name'),ngNote=newGarageRoot.querySelector('.note');
  const ngRotateButton=newGarageRoot.querySelector('[data-action=rotate]');
- const ngCard=newGarageRoot.querySelector('.card');ngCard.append(acousticQuick);
+ const ngCard=newGarageRoot.querySelector('.card');
  // Single showroom frame; preserve the original car controls and camera.
  const showroomStyle=document.createElement('style');showroomStyle.textContent=`
  :host .card{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding-top:0}
@@ -8254,7 +8287,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  }
  // Project the ground plane from the same camera as model-viewer, not from the card height.
  // The viewport stays full-card. Only the camera is fitted to the usable display area.
- function ngHideSpeakers(){liveGarageOverlay.setAttribute('hidden','');liveGarageOverlay.classList.remove('sv-live-reveal');acousticQuick.hidden=true;acousticSelected='';acousticDrag=null}
+ function ngHideSpeakers(preserveQuick=false){liveGarageOverlay.setAttribute('hidden','');liveGarageOverlay.classList.remove('sv-live-reveal');if(!preserveQuick){acousticQuick.hidden=true;acousticQuickLayer.hidden=true;acousticSelected=''}acousticDrag=null}
  function ngShowSpeakers(v,animate){
   if(v!==ngViewer||ngMode!=='live'||!ngVisible())return;
   try{
@@ -8295,7 +8328,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   const w=v.clientWidth,h=v.clientHeight;if(!w||!h)return;
   const key=w+'x'+h+'|'+ngMode;if(!force){if(key===ngSize)return;const old=ngSize.match(/^(\d+)x(\d+)\|(3d|live)$/);if(old&&old[3]===ngMode&&Math.abs(w-Number(old[1]))<=2&&Math.abs(h-Number(old[2]))<=2)return}
   const prior=v.getCameraOrbit(),turnFrom=Number.isFinite(v.turntableRotation)?v.turntableRotation:0;
-  ngCancelArrival();ngHideSpeakers();ngFitBusy=true;const epoch=ngFitEpoch,mode=ngMode;
+  ngCancelArrival();ngHideSpeakers(ngMode==='live'&&!arrival&&!transition&&!acousticQuick.hidden);ngFitBusy=true;const epoch=ngFitEpoch,mode=ngMode;
   const current=()=>v===ngViewer&&epoch===ngFitEpoch&&ngVisible()&&ngMode===mode;
   try{
    const dims=v.getDimensions();
