@@ -61,13 +61,15 @@
  message.insertAdjacentElement('afterend',line);
  // The greeting uses one stable anchor below the actual Signature canvas.
  // Reserve the original flow slot. Never center it in a moving weather gap.
- let greetingPositionFrame=0;
+ let greetingPositionFrame=0,greetingGeometry=null,greetingStableFrames=0;
+ function resetGreetingAnchor(){greetingGeometry=null;greetingStableFrames=0;delete message.dataset.svGreetingPositioned;}
  function positionGreeting(){
   greetingPositionFrame=0;
   const flags=document.documentElement.classList;
   if(home.hidden||!flags.contains('sv-home-empty-sphere')||flags.contains('sv-music-ambient')){
-   flags.remove('sv-r162-greeting-rest');return;
+   resetGreetingAnchor();flags.remove('sv-r162-greeting-rest');return;
   }
+  if(flags.contains('sv-home-launch-pending')||flags.contains('sv-home-empty-arriving')||flags.contains('sv-r162-home-flight')||!flags.contains('sv-home-empty-arrived')){resetGreetingAnchor();return;}
   const sphere=document.getElementById('orb');
   const orb=sphere?.getBoundingClientRect();
   const box=message.getBoundingClientRect();
@@ -81,7 +83,15 @@
   const next=Math.round(targetTop-(box.top-applied));
   const value=next+'px';
   if(message.style.getPropertyValue('--sv-r162-greeting-shift')!==value)message.style.setProperty('--sv-r162-greeting-shift',value);
-  message.dataset.svGreetingPositioned='1';
+  // Reveal only after the final sphere and untransformed text slot settle.
+  // While the launch layout changes, keep the greeting in its original flow slot but unpainted.
+  if(!message.dataset.svGreetingPositioned){
+   const geometry=[orb.top,orb.height,box.top-applied,box.height];
+   if(greetingGeometry&&geometry.every((n,i)=>Math.abs(n-greetingGeometry[i])<.75))greetingStableFrames++;else greetingStableFrames=0;
+   greetingGeometry=geometry;
+   if(greetingStableFrames<2){queueGreetingPosition();return;}
+   message.dataset.svGreetingPositioned='1';
+  }
   flags.toggle('sv-r162-greeting-rest',(line.hidden||line.dataset.svSpace==='no-room')&&!voicePhase);
  }
  function queueGreetingPosition(){
@@ -91,7 +101,7 @@
   const greetingLayoutObserver=new ResizeObserver(queueGreetingPosition);
   for(const node of [stage,message,document.getElementById('orb'),document.getElementById('orbCluster')])if(node)greetingLayoutObserver.observe(node);
  }
- const greetingFlags=()=>['sv-home-empty-sphere','sv-music-ambient','sv-home-empty-arrived','sv-home-empty-arriving'].map(c=>document.documentElement.classList.contains(c)).join(',');
+ const greetingFlags=()=>['sv-home-empty-sphere','sv-music-ambient','sv-home-empty-arrived','sv-home-empty-arriving','sv-home-launch-pending','sv-r162-home-flight'].map(c=>document.documentElement.classList.contains(c)).join(',');
  let previousGreetingFlags=greetingFlags();
  new MutationObserver(()=>{const next=greetingFlags();if(next!==previousGreetingFlags){previousGreetingFlags=next;queueGreetingPosition()}}).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
  window.addEventListener('resize',queueGreetingPosition);
