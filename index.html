@@ -1711,7 +1711,6 @@ html[data-theme="light"]:not(.sv-music-player-open) #svSmartMusicSheet[data-musi
  <button id="svReplayPeriodTrigger" type="button" aria-label="Период музыкальной статистики" aria-haspopup="menu" aria-expanded="false" aria-controls="svReplayPeriodMenu"><span id="svReplayPeriodLabel">Выбрать период</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
  <div id="svReplayPeriodMenu" role="menu" aria-label="Выбор периода" hidden></div>
  </div></div>
- <div id="svRadioHeardSongs" hidden></div>
  <div id="svMusicReplayResults"></div>
  <p class="sv-music-browse-caption">Статистика хранится на этом устройстве и собирается с момента обновления.</p>
  </section>
@@ -1866,6 +1865,7 @@ html[data-theme="light"]:not(.sv-music-player-open) #svSmartMusicSheet[data-musi
   <h2 id="svMusicRadioTitle">Радио</h2>
   <button id="svRadioArchiveOpenCatalog" type="button" data-music-view-action="radio-archive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11a8.6 8.6 0 1 1 2.4 7.1M3.5 5.5V11h5.5M12 7.5v5l3 2"/></svg><span>История эфира · Радио 107</span><span aria-hidden="true">›</span></button>
   <div id="svMusicRadioStations" class="sv-music-radio-list"></div>
+  <div id="svRadioHeardSongs" hidden></div>
   <audio id="svMusicRadioAudio" preload="none"></audio>
   <p id="svMusicRadioStatus" class="sv-music-section-caption" role="status" aria-live="polite"></p>
  </section>
@@ -8752,6 +8752,8 @@ html:root.sv-music-player-open #sayviMusicPage[data-music-view="player"] #svAdap
 .sv-radio-saved-song button{flex:0 0 44px;min-height:44px;border:0;background:transparent;color:var(--secondary);box-shadow:none;font-size:20px}
 </style>
 <style id="svRadioWorldFinish">
+/* Radio history belongs to Radio only, never to My Music World. */
+#svMusicReplay #svRadioHeardSongs{display:none!important}
 #svRadioHeardSongs{margin:18px 0}
 #svRadioHeardSongs[hidden]{display:none!important}
 #svRadioHeardSongs h3,#svRadioSavedSongs h3{margin:0 0 8px;font-size:clamp(18px,5vw,22px);font-weight:640;letter-spacing:-.025em}
