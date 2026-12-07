@@ -8363,7 +8363,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  ngPodium.setAttribute('preserveAspectRatio','none');
  ngPodium.setAttribute('aria-hidden','true');
  ngPodium.setAttribute('hidden','');
- ngPodium.innerHTML='<defs><linearGradient id="svGaragePearlTop" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#fafbfb"/><stop offset="52%" stop-color="#f2f4f4"/><stop offset="100%" stop-color="#e8ecec"/></linearGradient><linearGradient id="svGaragePearlEdge" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#f8f9f9"/><stop offset="100%" stop-color="#cfd6d6"/></linearGradient><radialGradient id="svGaragePodiumAmbient"><stop offset="0%" stop-color="#52605f" stop-opacity=".12"/><stop offset="78%" stop-color="#52605f" stop-opacity=".07"/><stop offset="100%" stop-color="#52605f" stop-opacity="0"/></radialGradient></defs><ellipse cx="500" cy="170" rx="499" ry="150" fill="url(#svGaragePodiumAmbient)"/><ellipse cx="500" cy="161" rx="484" ry="138" fill="url(#svGaragePearlEdge)"/><ellipse cx="500" cy="151" rx="484" ry="138" fill="url(#svGaragePearlTop)" stroke="#dbe1e1" stroke-width="1" vector-effect="non-scaling-stroke"/><ellipse cx="500" cy="151" rx="479" ry="134" fill="none" stroke="#fff" stroke-opacity=".86" stroke-width=".8" vector-effect="non-scaling-stroke"/>';
+ ngPodium.innerHTML='<defs><linearGradient id="svGaragePearlTop" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#fafbfb"/><stop offset="52%" stop-color="#f2f4f4"/><stop offset="100%" stop-color="#e8ecec"/></linearGradient><linearGradient id="svGaragePearlEdge" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#f8f9f9"/><stop offset="100%" stop-color="#cfd6d6"/></linearGradient><radialGradient id="svGaragePodiumAmbient"><stop offset="0%" stop-color="#52605f" stop-opacity=".12"/><stop offset="78%" stop-color="#52605f" stop-opacity=".07"/><stop offset="100%" stop-color="#52605f" stop-opacity="0"/></radialGradient></defs><ellipse cx="500" cy="170" rx="499" ry="150" fill="url(#svGaragePodiumAmbient)"/><ellipse cx="500" cy="155.35" rx="484" ry="138" fill="url(#svGaragePearlEdge)"/><ellipse cx="500" cy="151" rx="484" ry="138" fill="url(#svGaragePearlTop)" stroke="#dbe1e1" stroke-width="1" vector-effect="non-scaling-stroke"/><ellipse cx="500" cy="151" rx="479" ry="134" fill="none" stroke="#fff" stroke-opacity=".86" stroke-width=".8" vector-effect="non-scaling-stroke"/>';
  ngScene.prepend(ngPodium);
  // Use the existing per-car inventory and its original pointer/keyboard handlers.
  liveGarageSeat.setAttribute('hidden','');liveGarageSeat.style.display='none';
@@ -8625,8 +8625,9 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   const focal=v.clientHeight/(2*Math.tan(fov*Math.PI/360)),phi=77*Math.PI/180;
   const groundY=ngViewport.offsetTop+v.clientHeight/2+focal*(dims.y/2)*Math.sin(phi)/(radius+(dims.y/2)*Math.cos(phi));
   const width=Math.min(w*.98,Math.max(w*.58,focal*Math.hypot(dims.x,dims.z)/radius*1.30));
-  const height=Math.min(h*.42,width*.34);
-  const top=Math.max(stage.offsetTop,Math.min(stage.offsetTop+h-height,groundY-height/2));
+  const height=Math.min(h*.42,width*.34)*1.15;
+  const forward=Math.min(12,height*.065);
+  const top=Math.max(stage.offsetTop,Math.min(stage.offsetTop+h-height,groundY-height/2+forward));
   if(![top,width,height].every(Number.isFinite))return;
   Object.assign(ngPodium.style,{top:top+'px',width:width+'px',height:height+'px'});ngPodium.removeAttribute('hidden');
  }
@@ -8662,7 +8663,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    const Viewer=customElements.get('model-viewer');if(Viewer&&'minimumRenderScale' in Viewer)Viewer.minimumRenderScale=ngDesktop.matches?.8:.85; // V377: protect optical sharpness; do not allow quarter-resolution rendering.
    v.addEventListener('render-scale',e=>{const d=e.detail;if(Number.isFinite(d?.renderedDpr)&&d.reportedDpr>0)v.dataset.ngRenderScale=String(Math.round(100*d.renderedDpr/d.reportedDpr))});
    v.setAttribute('alt',ngName.textContent);v.setAttribute('loading','eager');v.setAttribute('interaction-prompt','none');
-   v.setAttribute('environment-image','neutral');v.setAttribute('shadow-intensity',ngMode==='3d'?'1.05':'0');v.setAttribute('shadow-softness','.38');v.setAttribute('exposure','1');v.setAttribute('disable-pan','');
+   v.setAttribute('environment-image','neutral');v.setAttribute('shadow-intensity',ngMode==='3d'?'1.05':'0');v.setAttribute('shadow-softness','.46');v.setAttribute('exposure','1');v.setAttribute('disable-pan','');
    v.setAttribute('disable-zoom','');v.setAttribute('touch-action','pan-y');v.setAttribute('interpolation-decay','0');v.setAttribute('field-of-view','35deg');
    v.setAttribute('camera-orbit',ngMode==='live'?'180deg 0.1deg 120%':'0deg 77deg 180%');
    v.setAttribute('auto-rotate-delay','0');v.setAttribute('rotation-per-second','20deg');
