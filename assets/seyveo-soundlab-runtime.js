@@ -3113,6 +3113,7 @@ function runDirectorSetupCommand(cmd){
  if(cmd==='report')syncAcousticProtocol();
 }
 function voiceCommand(raw){
+ const diagnostics=window.SEYVEO_MUSIC_ACTIONS;if(diagnostics?.diagnosticIntent?.(raw)){voiceStatus('Сэйви: '+diagnostics.diagnose().message);return}
  if(soundVoiceHold(raw)){voiceStatus('Сэйви: звук и настройки не изменены. Для действия скажите конкретную команду.');return}
  const trackCommand=trackSoundCommand(raw);if(trackCommand){runTrackSound(trackCommand);return}
  const declaredCommand=personalTraitCommand(raw);if(declaredCommand){runPersonalTrait(declaredCommand);return}
