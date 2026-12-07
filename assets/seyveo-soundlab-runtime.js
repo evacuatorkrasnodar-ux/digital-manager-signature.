@@ -549,16 +549,16 @@ function paintSignatureWave(x,w,h,data){
  else if(target<signatureWaveRange){if(!signatureWaveQuietSince)signatureWaveQuietSince=now;if(now-signatureWaveQuietSince>450){signatureWaveRange=target;signatureWaveQuietSince=0}}
  else signatureWaveQuietSince=0;
  const range=signatureWaveRange,left=36,right=w-12,top=22,bottom=h-23,span=right-left,lane=(bottom-top)/2;
- const bg=x.createLinearGradient(0,0,0,h);bg.addColorStop(0,'rgba(9,24,33,.36)');bg.addColorStop(1,'rgba(7,17,27,.56)');x.fillStyle=bg;x.fillRect(0,0,w,h);
+ // V465: use the shared light graph surface.
  x.save();x.font='10px system-ui';x.textBaseline='middle';x.lineWidth=.65;
- x.textAlign='left';x.fillStyle='#89aea9';x.fillText('AUTO · ±'+Number(range.toFixed(3))+' FS',left,10);
+ x.textAlign='left';x.fillStyle='#50635f';x.fillText('AUTO · ±'+Number(range.toFixed(3))+' FS',left,10);
  const n=signal?Math.min(signal.l.length,signal.r.length):(typeof lData!=='undefined'&&lData?lData.length:0);
  const duration=ac&&n>1?(n-1)/ac.sampleRate*1000:0;
- for(let i=0;i<=4;i++){const xx=left+span*i/4;x.strokeStyle='rgba(137,174,169,.12)';x.beginPath();x.moveTo(xx,top);x.lineTo(xx,bottom);x.stroke();if(duration){x.textAlign=i===0?'left':i===4?'right':'center';x.fillStyle='#89aea9';x.fillText((duration*i/4).toFixed(i===0?0:1)+(i===4?' ms':''),xx,h-9)}}
+ for(let i=0;i<=4;i++){const xx=left+span*i/4;x.strokeStyle='rgba(46,70,69,.10)';x.beginPath();x.moveTo(xx,top);x.lineTo(xx,bottom);x.stroke();if(duration){x.textAlign=i===0?'left':i===4?'right':'center';x.fillStyle='#50635f';x.fillText((duration*i/4).toFixed(i===0?0:1)+(i===4?' ms':''),xx,h-9)}}
  for(let ch=0;ch<2;ch++){
-  const cy=top+lane*(ch+.5),amp=lane*.44,col=ch?'#b7a5f3':'#89aea9';
-  x.strokeStyle='rgba(137,174,169,.12)';x.beginPath();x.moveTo(left,cy-amp);x.lineTo(right,cy-amp);x.moveTo(left,cy+amp);x.lineTo(right,cy+amp);x.stroke();
-  x.strokeStyle='rgba(137,174,169,.28)';x.beginPath();x.moveTo(left,cy);x.lineTo(right,cy);x.stroke();
+  const cy=top+lane*(ch+.5),amp=lane*.44,col=ch?'#7463a8':'#216d68';
+  x.strokeStyle='rgba(46,70,69,.10)';x.beginPath();x.moveTo(left,cy-amp);x.lineTo(right,cy-amp);x.moveTo(left,cy+amp);x.lineTo(right,cy+amp);x.stroke();
+  x.strokeStyle='rgba(46,70,69,.24)';x.beginPath();x.moveTo(left,cy);x.lineTo(right,cy);x.stroke();
   x.fillStyle=col;x.textAlign='center';x.font='600 12px system-ui';x.fillText(ch?'R':'L',16,cy);x.font='10px system-ui';
   if(!signal||n<2)continue;
   const samples=ch?signal.r:signal.l;
@@ -568,7 +568,7 @@ function paintSignatureWave(x,w,h,data){
   x.lineTo(right,cy-clamp(samples[n-1]/range,-1,1)*amp);
   x.strokeStyle=col;x.lineWidth=1.15;x.lineJoin='round';x.stroke();x.restore();
  }
- x.strokeStyle='rgba(137,174,169,.18)';x.beginPath();x.moveTo(left,top+lane);x.lineTo(right,top+lane);x.stroke();
+ x.strokeStyle='rgba(46,70,69,.16)';x.beginPath();x.moveTo(left,top+lane);x.lineTo(right,top+lane);x.stroke();
  x.restore();
 }
 // Signature waterfall: bounded timestamped FFT history, lightweight 2D perspective.
@@ -593,31 +593,31 @@ function paintSignatureWaterfall(x,w,h,data){
    while(waterRows.length>30||now-waterRows[waterRows.length-1].t>historyMs)waterRows.pop();
   }
  }
- const bg=x.createLinearGradient(0,0,0,h);bg.addColorStop(0,'rgba(9,24,33,.36)');bg.addColorStop(1,'rgba(7,17,27,.56)');x.fillStyle=bg;x.fillRect(0,0,w,h);
+ // V465: use the shared light graph surface.
  const l=30,r=w-32,front=h-24,depth=Math.min(h*.36,65),amp=Math.max(12,(h-40)*.48),shift=Math.min(w*.055,28);
  const proj=(u,z,v=-100)=>[l+(r-l)*u+z*shift,front-z*depth-clamp((v+100)/100,0,1)*amp];
  const line=(a,b)=>{x.beginPath();x.moveTo(...a);x.lineTo(...b);x.stroke()};
  x.save();x.font='10px system-ui';x.textBaseline='middle';x.lineWidth=.65;
- for(let i=0;i<=4;i++){const z=i/4;x.strokeStyle='rgba(137,174,169,.14)';line(proj(0,z),proj(1,z))}
+ for(let i=0;i<=4;i++){const z=i/4;x.strokeStyle='rgba(46,70,69,.13)';line(proj(0,z),proj(1,z))}
  const ticks=(w>=520?[20,50,100,200,500,1000,2000,5000,10000]:[20,100,1000,10000]).filter(f=>f<fMax*.82);ticks.push(fMax);
  for(const f of ticks){
-  const u=Math.log(f/20)/Math.log(ratio);x.strokeStyle='rgba(137,174,169,.12)';line(proj(u,0),proj(u,1));
-  x.fillStyle='#89aea9';x.textAlign=f===20?'left':f===fMax?'right':'center';x.fillText(f>=1000?Number((f/1000).toFixed(1))+'k':String(f),proj(u,0)[0],h-9);
+  const u=Math.log(f/20)/Math.log(ratio);x.strokeStyle='rgba(46,70,69,.10)';line(proj(u,0),proj(u,1));
+  x.fillStyle='#50635f';x.textAlign=f===20?'left':f===fMax?'right':'center';x.fillText(f>=1000?Number((f/1000).toFixed(1))+'k':String(f),proj(u,0)[0],h-9);
  }
- for(const v of [-100,-50,0]){const p=proj(0,0,v);x.fillStyle='#89aea9';x.textAlign='right';x.fillText(String(v),l-5,p[1]);x.strokeStyle='rgba(137,174,169,.12)';line(p,proj(0,1,v))}
- x.textAlign='right';x.fillStyle='#89aea9';x.fillText('−2.4 с',w-5,front-depth);x.fillText('0 с',w-5,front);
+ for(const v of [-100,-50,0]){const p=proj(0,0,v);x.fillStyle='#50635f';x.textAlign='right';x.fillText(String(v),l-5,p[1]);x.strokeStyle='rgba(46,70,69,.10)';line(p,proj(0,1,v))}
+ x.textAlign='right';x.fillStyle='#50635f';x.fillText('−2.4 с',w-5,front-depth);x.fillText('0 с',w-5,front);
  const clock=signal?now:waterRows[0]?.t;
  x.save();x.beginPath();x.rect(l-1,6,w-l-2,front-5);x.clip();
  for(let j=waterRows.length-1;j>=0;j--){
   const row=waterRows[j],z=clamp((clock-row.t)/historyMs,0,1),base=proj(0,z)[1],opacity=1-z*.64;
   x.beginPath();x.moveTo(...proj(0,z));
   for(let i=0;i<n;i++)x.lineTo(...proj(i/(n-1),z,row.bins[i]));
-  x.lineTo(...proj(1,z));x.closePath();x.fillStyle='rgba(10,26,38,'+(.55+opacity*.34)+')';x.fill();
+  x.lineTo(...proj(1,z));x.closePath();x.fillStyle='rgba(222,235,232,'+(.86+opacity*.14)+')';x.fill();
   x.beginPath();for(let i=0;i<n;i++){const p=proj(i/(n-1),z,row.bins[i]);if(i===0)x.moveTo(...p);else x.lineTo(...p)}
-  const grad=x.createLinearGradient(l+z*shift,0,r+z*shift,0);grad.addColorStop(0,'#8798a1');grad.addColorStop(.42,'#bac8cf');grad.addColorStop(.72,'#d7e1e5');grad.addColorStop(1,'#a5b6bf');
+  const grad=x.createLinearGradient(l+z*shift,0,r+z*shift,0);grad.addColorStop(0,'#216d68');grad.addColorStop(.42,'#3c817b');grad.addColorStop(.72,'#216d68');grad.addColorStop(1,'#387e77');
   x.globalAlpha=opacity;x.strokeStyle=grad;x.lineWidth=j===0?1.55:.9;x.lineJoin='round';x.stroke();x.globalAlpha=1;
  }
- x.restore();x.textAlign='left';x.fillStyle='#89aea9';x.fillText(!signal&&waterRows.length?'ИСТОРИЯ · ПАУЗА':'FFT · 2.4 с',l,10);x.restore();
+ x.restore();x.textAlign='left';x.fillStyle='#50635f';x.fillText(!signal&&waterRows.length?'ИСТОРИЯ · ПАУЗА':'FFT · 2.4 с',l,10);x.restore();
 }
 // Signature stereo vectorscope · measured M/S, RMS balance and phase correlation.
 let signatureStereoRange=1,signatureStereoQuietSince=0;
@@ -635,31 +635,31 @@ function paintSignatureStereo(x,w,h,data){
  else if(target<signatureStereoRange){if(!signatureStereoQuietSince)signatureStereoQuietSince=now;if(now-signatureStereoQuietSince>=450){signatureStereoRange=target;signatureStereoQuietSince=0}}
  else signatureStereoQuietSince=0;
  const range=signatureStereoRange,cx=w/2,cy=(h-25)/2,radius=Math.max(8,Math.min(w*.30,(h-70)*.5));
- const bg=x.createLinearGradient(0,0,0,h);bg.addColorStop(0,'rgba(9,24,33,.36)');bg.addColorStop(1,'rgba(7,17,27,.56)');x.fillStyle=bg;x.fillRect(0,0,w,h);
- x.save();x.font='10px system-ui';x.textBaseline='middle';x.lineWidth=.65;x.fillStyle='#89aea9';
+ // V465: use the shared light graph surface.
+ x.save();x.font='10px system-ui';x.textBaseline='middle';x.lineWidth=.65;x.fillStyle='#50635f';
  x.textAlign='left';x.fillText('AUTO · ±'+Number(range.toFixed(3))+' FS',10,10);
  x.textAlign='right';x.fillText(balance===null?'Баланс —':Math.abs(balance)<.005?'Баланс · C':'Баланс · '+(balance<0?'L ':'R ')+Math.round(Math.abs(balance)*100)+'%',w-10,10);
  // A symmetric scope: vertical is in-phase mono, horizontal is opposite phase.
- for(const k of [.33,.66,1]){x.beginPath();x.arc(cx,cy,radius*k,0,Math.PI*2);x.strokeStyle=k===1?'rgba(137,174,169,.28)':'rgba(137,174,169,.12)';x.stroke()}
+ for(const k of [.33,.66,1]){x.beginPath();x.arc(cx,cy,radius*k,0,Math.PI*2);x.strokeStyle=k===1?'rgba(46,70,69,.24)':'rgba(46,70,69,.12)';x.stroke()}
  const line=(ax,ay,bx,by,color)=>{x.beginPath();x.moveTo(ax,ay);x.lineTo(bx,by);x.strokeStyle=color;x.stroke()};
- line(cx,cy-radius,cx,cy+radius,'rgba(137,174,169,.38)');
- line(cx-radius,cy,cx+radius,cy,'rgba(137,174,169,.28)');
- const d=radius/Math.SQRT2;line(cx-d,cy-d,cx+d,cy+d,'rgba(137,174,169,.15)');line(cx+d,cy-d,cx-d,cy+d,'rgba(137,174,169,.15)');
- x.textAlign='center';x.fillStyle='#89aea9';x.fillText('MONO',cx,cy-radius-8);x.fillText('L',cx-d-8,cy-d-4);x.fillText('R',cx+d+8,cy-d-4);
- x.fillStyle='#89aea9';x.fillText('− S',cx-radius-13,cy);x.fillText('+ S',cx+radius+13,cy);
+ line(cx,cy-radius,cx,cy+radius,'rgba(46,70,69,.36)');
+ line(cx-radius,cy,cx+radius,cy,'rgba(46,70,69,.24)');
+ const d=radius/Math.SQRT2;line(cx-d,cy-d,cx+d,cy+d,'rgba(46,70,69,.15)');line(cx+d,cy-d,cx-d,cy+d,'rgba(46,70,69,.15)');
+ x.textAlign='center';x.fillStyle='#50635f';x.fillText('MONO',cx,cy-radius-8);x.fillText('L',cx-d-8,cy-d-4);x.fillText('R',cx+d+8,cy-d-4);
+ x.fillStyle='#50635f';x.fillText('− S',cx-radius-13,cy);x.fillText('+ S',cx+radius+13,cy);
  if(valid){
   x.save();x.beginPath();x.rect(cx-radius-1,cy-radius-1,radius*2+2,radius*2+2);x.clip();
   const stride=Math.max(1,Math.floor(n/768));let started=false;x.beginPath();
   for(let i=0;i<n;i+=stride){const l=signal.l[i],r=signal.r[i];if(!Number.isFinite(l)||!Number.isFinite(r)){started=false;continue}const xx=cx+clamp((r-l)*.5/range,-1,1)*radius,yy=cy-clamp((l+r)*.5/range,-1,1)*radius;if(started)x.lineTo(xx,yy);else{x.moveTo(xx,yy);started=true}}
-  x.strokeStyle='rgba(137,174,169,.25)';x.lineWidth=2.7;x.lineJoin='round';x.stroke();x.strokeStyle='#e7efed';x.lineWidth=.85;x.stroke();x.restore();
- }else{x.fillStyle='rgba(137,174,169,.55)';x.beginPath();x.arc(cx,cy,1.8,0,Math.PI*2);x.fill()}
+  x.strokeStyle='rgba(33,109,104,.14)';x.lineWidth=2.7;x.lineJoin='round';x.stroke();x.strokeStyle='#216d68';x.lineWidth=.85;x.stroke();x.restore();
+ }else{x.fillStyle='rgba(33,109,104,.55)';x.beginPath();x.arc(cx,cy,1.8,0,Math.PI*2);x.fill()}
  const left=12,right=w-12,barY=h-13,mid=(left+right)/2;
- x.textAlign='left';x.fillStyle='#89aea9';x.fillText('Корреляция',left,h-32);
- x.textAlign='right';x.fillStyle=corr!==null&&corr<0?'#ffb092':'#89aea9';x.fillText(corr===null?'—':(corr>0?'+':'')+corr.toFixed(2),right,h-32);
- x.fillStyle='rgba(137,174,169,.14)';x.fillRect(left,barY-2,right-left,3);
- x.fillStyle='rgba(231,239,237,.50)';x.fillRect(mid-.5,barY-5,1,9);
- if(corr!==null){const end=mid+corr*(right-left)*.5;x.strokeStyle=corr<0?'#ffb092':'#89aea9';x.lineWidth=2.5; x.beginPath();x.moveTo(mid,barY-.5);x.lineTo(end,barY-.5);x.stroke();x.fillStyle=x.strokeStyle;x.beginPath();x.arc(end,barY-.5,2.7,0,Math.PI*2);x.fill()}
- x.font='9px system-ui';x.fillStyle='#89aea9';x.textAlign='left';x.fillText('−1',left,h-5);x.textAlign='center';x.fillText('0',mid,h-5);x.textAlign='right';x.fillText('+1',right,h-5);x.restore();
+ x.textAlign='left';x.fillStyle='#50635f';x.fillText('Корреляция',left,h-32);
+ x.textAlign='right';x.fillStyle=corr!==null&&corr<0?'#b85f42':'#216d68';x.fillText(corr===null?'—':(corr>0?'+':'')+corr.toFixed(2),right,h-32);
+ x.fillStyle='rgba(46,70,69,.16)';x.fillRect(left,barY-2,right-left,3);
+ x.fillStyle='rgba(70,87,94,.55)';x.fillRect(mid-.5,barY-5,1,9);
+ if(corr!==null){const end=mid+corr*(right-left)*.5;x.strokeStyle=corr<0?'#b85f42':'#216d68';x.lineWidth=2.5; x.beginPath();x.moveTo(mid,barY-.5);x.lineTo(end,barY-.5);x.stroke();x.fillStyle=x.strokeStyle;x.beginPath();x.arc(end,barY-.5,2.7,0,Math.PI*2);x.fill()}
+ x.font='9px system-ui';x.fillStyle='#50635f';x.textAlign='left';x.fillText('−1',left,h-5);x.textAlign='center';x.fillText('0',mid,h-5);x.textAlign='right';x.fillText('+1',right,h-5);x.restore();
 }
 function paintScope(data){if(mode!=='parametric'&&mode!=='analysis')paramUi?.paintMeters(data);if((mode==='parametric'||mode==='analysis')&&paramUi){paramUi.paint(data);return}const {x,w,h}=canvas('scope');x.clearRect(0,0,w,h);if(mode==='spectrum'){paintSignatureSpectrum(x,w,h,data)}else if(mode==='wave'){paintSignatureWave(x,w,h,data)}else if(mode==='waterfall'){paintSignatureWaterfall(x,w,h,data)}else if(mode==='stereo'){paintSignatureStereo(x,w,h,data)}}
 
