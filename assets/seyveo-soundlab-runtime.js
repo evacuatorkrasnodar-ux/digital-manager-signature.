@@ -1,6 +1,16 @@
 
 
 function mountSoundLab(labRoot,pauseMainPlayer,isOpen){'use strict';
+// V535: pointer focus should not paint a square outline inside a shadow root.
+const pointerFocusCss=':host(:is([data-seyveo-input="touch"],[data-seyveo-input="mouse"])) :is(button,summary,a[href],[role="button"],[role="tab"]):focus{outline:none!important;outline-offset:0!important;}';
+function installPointerFocusStyle(root){
+ root.host.dataset.seyveoInput=document.documentElement.dataset.seyveoInput||'mouse';
+ const style=document.createElement('style');
+ style.textContent=pointerFocusCss+' @layer svPointerFocus { '+pointerFocusCss+' } :is(button,summary,a[href],[role="button"],[role="tab"]){-webkit-tap-highlight-color:transparent;}';
+ root.prepend(style);
+}
+installPointerFocusStyle(labRoot);
+
 
 const $=id=>labRoot.getElementById(id), audio=document.getElementById('sayviMusicAudio'), freqs=[31,63,125,250,500,1000,2000,4000,8000,16000], clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const defaultParamBands=()=>freqs.map(hz=>({hz,q:1.35,type:'peaking'}));
@@ -9400,6 +9410,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    <button class="action" data-action="listen"><svg viewBox="0 0 24 24"><path d="M3 10v4m4-7v10m5-13v16m5-13v10m4-7v4"/></svg><span>Слушать</span></button>
   </div>
  </div>`;
+ installPointerFocusStyle(newGarageRoot);
  const ngViewport=newGarageRoot.querySelector('.viewport'),ngStatus=newGarageRoot.querySelector('.status'),ngName=newGarageRoot.querySelector('.name'),ngNote=newGarageRoot.querySelector('.note');
  const ngRotateButton=newGarageRoot.querySelector('[data-action=rotate]');
  const ngCard=newGarageRoot.querySelector('.card');
