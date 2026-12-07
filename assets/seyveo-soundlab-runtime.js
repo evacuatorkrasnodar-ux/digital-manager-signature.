@@ -2046,7 +2046,20 @@ function directorPreferenceAudition(target,reference,d,traits,negative,peak,atte
  const extra=target.map((v,i)=>t[keys[i]]===1&&reference[i]>=0?Math.min(weights[i],Math.max(0,3-v)):0);
  const sum=extra.reduce((s,v)=>s+v,0),scale=sum>2.5?2.5/sum:1;
  const candidate=target.map((v,i)=>v+extra[i]*scale);
- return learningRejected(candidate,negative)?target:candidate;
+ return !extra.some(v=>v>0)||learningRejected(candidate,negative)?target:candidate;
+}
+// Keep the experimental lift separate from the existing moving tonal reference.
+var directorAuditionOffset=null;
+function directorAuditionStep(current,offset,base,target,d){
+ const before=offset||Array(10).fill(0);
+ const nextBase=adaptiveMusicMove(current.map((v,i)=>v-before[i]),base,d);
+ const nextOffset=target.map((v,i)=>{const wanted=Math.max(0,v-base[i]);return Math.min(wanted,before[i]+.15)});
+ return {values:nextBase.map((v,i)=>v+nextOffset[i]),offset:nextOffset};
+}
+function clearDirectorAudition(){
+ const old=directorAuditionOffset;directorAuditionOffset=null;
+ if(!intelligenceActive||!old?.some(v=>v>0))return;
+ values=values.map((v,i)=>v-old[i]);apply();controls.filter(c=>c.id.startsWith('eq')).forEach(c=>c.sync());
 }
 // V561: shared broad-EQ attenuation budget protects musical balance relative to the selected reference.
  // Never create a boost, undo a personal cut or alter digital overload protection.
@@ -2162,7 +2175,7 @@ function reportDirectorQuality(){
  if(!intelligenceActive||bypass||roomTest||!studioSignalActive()){voiceStatus('Сэйви: включите музыку и режиссёра в Sound Lab.');return}
  voiceStatus('Сэйви: '+qualityReport(directorQuality,performance.now()));
 }
-function resetAcousticContext(){autonomousSoundState=null;liveSourceSample=null;clearResonanceEvidence(resonanceTracks);naturalBroadEvidence=null;naturalFineEvidence=null;naturalDynamicsEvidence=null;directorQuality=null;acousticContext=null;liveSpectrumTrend=null;studio31Trend=null;musicUnderstandingSamples=[];adaptiveMusicDecision=null;adaptiveMusicSummary=null;adaptiveMusicSummaryAt=-Infinity;selfControlResetWindow()}
+function resetAcousticContext(){clearDirectorAudition();autonomousSoundState=null;liveSourceSample=null;clearResonanceEvidence(resonanceTracks);naturalBroadEvidence=null;naturalFineEvidence=null;naturalDynamicsEvidence=null;directorQuality=null;acousticContext=null;liveSpectrumTrend=null;studio31Trend=null;musicUnderstandingSamples=[];adaptiveMusicDecision=null;adaptiveMusicSummary=null;adaptiveMusicSummaryAt=-Infinity;selfControlResetWindow()}
 function contextStep(previous,src,t){
  if(!Number.isFinite(t)||!Array.isArray(src)||src.length!==3||!src.every(Number.isFinite)||src[1]<-85)return null;
  const pair=[src[0]-src[1],src[2]-src[1]];
@@ -2293,9 +2306,9 @@ function liveTick(t,data){
    if(liveRoomTrend.n>=12){room=liveRoomTrend.v.map(v=>clamp((v-8)*.10,0,1.25));micReady=true}
   }else liveRoomTrend=null;
  }
- if(intelligenceActive&&selfControlTick(t,data)){autonomousSoundState=null;soundEngineerDynamics(rms,data,false);liveUI('Самоконтроль · автоматический EQ приостановлен');return}
+ if(intelligenceActive&&selfControlTick(t,data)){clearDirectorAudition();autonomousSoundState=null;soundEngineerDynamics(rms,data,false);liveUI('Самоконтроль · автоматический EQ приостановлен');return}
  if(t-liveStarted<2500){
-  if(intelligenceActive)soundEngineerDynamics(rms,data,false);
+  if(intelligenceActive){clearDirectorAudition();soundEngineerDynamics(rms,data,false)}
   if(!intelligenceActive)moveLiveEq(Array(10).fill(0),true);
   liveUI(intelligenceActive?'Слушаю… собираю данные.':'Слушаю · плавно выравниваю EQ');return
  }
@@ -2313,7 +2326,7 @@ function liveTick(t,data){
   if(!d.ultimate.valid){d.complete={state:'waiting',risk:1,eqMultiplier:0,spatialMultiplier:0,compressionMultiplier:0,learningAllowed:false};d.preservation=preservationBudget(d)}
   adaptiveMusicDecision={...d,t,transition,trackMemory,personalProfile:personal};adaptiveMusicDecision.preservation=d.preservation;
   const stage=directorStage(t,adaptiveMusicDecision,transition);
-  if(stage!=='ready'){soundEngineerDynamics(rms,data,false);liveUI(stage==='protection'?'Цифровая защита · EQ, сцена и резонансы удерживаются':stage==='telemetry'?'Недостаточно достоверных данных · коррекция удерживается':stage==='quality'?'Контроль динамики · автоматический EQ удерживается':stage==='transition'?'Переход между композициями · коррекция удерживается':'Слушаю · адаптивный EQ удерживается до устойчивой выборки');return}
+  if(stage!=='ready'){clearDirectorAudition();soundEngineerDynamics(rms,data,false);liveUI(stage==='protection'?'Цифровая защита · EQ, сцена и резонансы удерживаются':stage==='telemetry'?'Недостаточно достоверных данных · коррекция удерживается':stage==='quality'?'Контроль динамики · автоматический EQ удерживается':stage==='transition'?'Переход между композициями · коррекция удерживается':'Слушаю · адаптивный EQ удерживается до устойчивой выборки');return}
   d.harmonics=harmonicEvidence(liveSourceBins,ac.sampleRate/liveSource.fftSize);adaptiveMusicDecision.harmonics=d.harmonics;
   soundEngineerDynamics(rms,data);
   for(let i=0;i<target.length;i++)target[i]=adaptiveMusicTarget(i,reference[i],peaks[i]*naturalPeakWeight(naturalBroadEvidence?.counts[i]),d,room);
@@ -2322,7 +2335,13 @@ function liveTick(t,data){
   const naturalTarget=naturalSoundBroad(reference,harmonicProtectedBroad(reference,trebleProtectedBroad(reference,protectedTarget,freqs,d),freqs,d.harmonics),naturalSoundScale(d)*(d.complete?.eqMultiplier??0));
   const preservedTarget=preservationBroad(reference,naturalTarget,freqs,d.preservation);
   const auditionTarget=directorTrial?preservedTarget:directorPreferenceAudition(preservedTarget,reference,adaptiveMusicDecision,intelligenceSnapshot?.declaredTraits,directorLearningMemory[memorySlot()]?.negative,Math.max(data.lp,data.rp),protectionAttenuation(),-(peakGuard?.reduction??NaN));
-  moveLiveEq(adaptiveMusicMove(values,auditionTarget,d),false,null);
+  if(auditionTarget===preservedTarget){clearDirectorAudition();moveLiveEq(adaptiveMusicMove(values,preservedTarget,d),false,null)}
+  else{
+   const next=directorAuditionStep(values,directorAuditionOffset,preservedTarget,auditionTarget,d);
+   // Apply through the existing audio parameter scheduler; no new audio graph.
+   directorAuditionOffset=next.offset;
+   if(next.values.some((v,i)=>Math.abs(v-values[i])>.0001)){values=next.values;apply();controls.filter(c=>c.id.startsWith('eq')).forEach(c=>c.sync())}
+  }
  }else{
   for(let i=0;i<target.length;i++)target[i]=clamp(reference[i]-Math.max(trims[i],peaks[i]),-12,12);
   const settling=values.some((v,i)=>Math.abs(v-target[i])>1.2);
