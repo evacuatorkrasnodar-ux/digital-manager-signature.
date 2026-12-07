@@ -1835,9 +1835,33 @@ function directorDecisionStage(x){
 function directorTransition(d){
  return !!d&&(typeof d.mixPhase==='string'&&d.mixPhase!=='idle'||d.activeDecks>1);
 }
+// V591: shared coordination of music, scoped memory, acoustic context and protection.
+function completeIntelligenceStage(stage,x){
+ // Earlier vetoes retain their meaning; this layer never grants additional DSP authority.
+ if(stage!=='ready')return stage;
+ if(!x||x.exclusive)return 'inactive';
+ if(x.signal!==true||typeof x.slot!=='string'||!x.slot||x.slot!==x.sessionSlot)return 'telemetry';
+ const d=x.decision,p=d?.complete;
+ if(!d||!d.master?.valid||d.master.env!==d.env||!['car','hifi','cinema','headphones','studio'].includes(d.env))return 'telemetry';
+ if(!p||!['stable','dynamic','changing','protection'].includes(p.state)||![p.eqMultiplier,p.spatialMultiplier,p.compressionMultiplier,p.risk].every(v=>Number.isFinite(v)&&v>=0&&v<=1)||typeof p.learningAllowed!=='boolean')return 'telemetry';
+ if(!['observe','preserve','refine','protect'].includes(d.strategy))return 'telemetry';
+ if(p.state==='protection'||d.strategy==='protect')return 'protection';
+ return 'ready';
+}
+function completeIntelligenceSummary(stage,decision,env,profile,technical){
+ const environment=({car:'Автомобиль',hifi:'Hi-Fi',cinema:'Домашний кинотеатр',headphones:'Наушники',studio:'Reference'})[env]||'не определена';
+ const reasons={inactive:'Автоматическая коррекция выключена или занята ручная операция.',recovery:'Самоконтроль удерживает коррекцию.',quality:'Контроль качества удерживает коррекцию.',transition:'Идёт переход между записями.',waiting:'Набираю устойчивую выборку.',telemetry:'Не хватает свежих согласованных данных.',protection:'Приоритет цифровой защиты.',ready:'Допускается только ограниченная коррекция по текущему плану.'};
+ const strategy=stage==='ready'?({observe:'наблюдение',preserve:'сохранение характера записи',refine:'осторожная коррекция'})[decision?.strategy]||'не определена':'удержание';
+ const learning=stage==='ready'&&decision?.strategy==='refine'&&decision?.complete?.learningAllowed===true;
+ return 'Единый интеллект звука V591. Среда: '+environment+'. '+(reasons[stage]||'Состояние не подтверждено.')+' Стратегия: '+strategy+'. '+(profile?'Персональный профиль выбран для текущего сеанса. ':'Персональный профиль текущего сеанса не активен. ')+(stage==='ready'&&decision?.trackMemory?'Учитывается память этой записи. ':'')+(learning?'План допускает обучение, но оценка требует отдельных проверок и вашего отзыва. ':'Новые оценки автоматики не допускаются текущим состоянием. ')+(technical?.message?'Техническая система: '+technical.message+' ':'Техническая диагностика недоступна. ')+' Это программная оценка; слышимость, акустические замеры и физические каналы не подтверждены. Звук и настройки не изменены.';
+}
 // V556: consult current transport state even between analysis ticks.
 function directorStage(t,decision=adaptiveMusicDecision,transition=decision?.transition||directorTransition(mainMusic()?.diagnostics?.())){
  const stage=directorDecisionStage({active:intelligenceActive,bypass,busy:!!roomTest,held:!!directorSelfControl?.held,qualityHeld:!!directorQuality?.held,transition,ready:!!decision?.ready,fresh:!!decision&&Number.isFinite(t)&&t>=decision.t&&t-decision.t<1500});
+ if(stage==='ready'){
+  const coordinated=completeIntelligenceStage(stage,{exclusive:!!(sceneTestContext||voiceComparison||tastePreview||voiceMotion),signal:studioSignalActive(),slot:memorySlot(),sessionSlot:intelligenceSnapshot?.slot,decision});
+  if(coordinated!=='ready')return coordinated;
+ }
  return supremeSoundStage(stage,supremeGuard,t);
 }
 function adaptiveMusicPolicy(env,context,music,personal,room,micReady,reference,traits){
@@ -3112,10 +3136,14 @@ function runDirectorSetupCommand(cmd){
  if(cmd==='plan'||cmd.startsWith('target-')){directorPreparePlan(cmd);return}
  if(cmd==='report')syncAcousticProtocol();
 }
+function reportCompleteIntelligence(){
+ const d=adaptiveMusicDecision,stage=directorStage(performance.now(),d),technical=window.SEYVEO_MUSIC_ACTIONS?.systemReport?.('core');
+ voiceStatus('Сэйви: '+completeIntelligenceSummary(stage,d,currentSoundEnvironment(),intelligenceSnapshot?.personalProfile,technical));
+}
 function voiceCommand(raw){
  const experience=window.SEYVEO_MUSIC_ACTIONS;if(experience?.experienceIntent?.(raw)){voiceStatus('Сэйви: '+experience.experienceReport().message);return}
  const technicalMemory=window.SEYVEO_MUSIC_ACTIONS,technicalMemoryMode=technicalMemory?.memoryIntent?.(raw);if(technicalMemoryMode){voiceStatus('Сэйви: '+technicalMemory.memoryCommand(technicalMemoryMode).message);return}
- const system=window.SEYVEO_MUSIC_ACTIONS,systemMode=system?.systemIntent?.(raw);if(systemMode){if(systemMode==='recover'&&(roomTest||sceneTestContext||liveMic||liveMicPending||voiceComparison||tastePreview)){voiceStatus('Сэйви: сначала завершите измерение, прослушивание микрофона или сравнение звука. Комплексная проверка без восстановления доступна.');return}voiceStatus('Сэйви: '+system.systemCommand(systemMode,true).message);return}
+ const system=window.SEYVEO_MUSIC_ACTIONS,systemMode=system?.systemIntent?.(raw);if(systemMode){if(systemMode==='core'){reportCompleteIntelligence();return}if(systemMode==='recover'&&(roomTest||sceneTestContext||liveMic||liveMicPending||voiceComparison||tastePreview)){voiceStatus('Сэйви: сначала завершите измерение, прослушивание микрофона или сравнение звука. Комплексная проверка без восстановления доступна.');return}voiceStatus('Сэйви: '+system.systemCommand(systemMode,true).message);return}
  const stability=window.SEYVEO_MUSIC_ACTIONS;if(stability?.stabilityIntent?.(raw)){voiceStatus('Сэйви: '+stability.stabilityReport().message);return}
  const recovery=window.SEYVEO_MUSIC_ACTIONS;if(recovery?.recoveryIntent?.(raw)){if(roomTest||sceneTestContext||liveMic||liveMicPending||voiceComparison||tastePreview){voiceStatus('Сэйви: сначала завершите измерение, прослушивание микрофона или сравнение звука.');return}voiceStatus('Сэйви: '+recovery.recover(true).message);return}
  const diagnostics=window.SEYVEO_MUSIC_ACTIONS;if(diagnostics?.diagnosticIntent?.(raw)){voiceStatus('Сэйви: '+diagnostics.diagnose().message);return}
