@@ -1319,7 +1319,7 @@ function liveBands(node,bins){
 }
 // Acoustic Context: smooth spectral observations from the existing pre-DSP analyser.
 var acousticContext=null,liveSpectrumTrend=null,liveSourceWave=null;
-function resetAcousticContext(){acousticContext=null;liveSpectrumTrend=null}
+function resetAcousticContext(){acousticContext=null;liveSpectrumTrend=null;studio31Trend=null}
 function contextStep(previous,src,t){
  if(!Array.isArray(src)||src.length!==3||!src.every(Number.isFinite)||src[1]<-85)return null;
  const pair=[src[0]-src[1],src[2]-src[1]];
@@ -1857,7 +1857,9 @@ $('carVoiceMic').onclick=()=>{
  }catch(e){stopVoiceSession();voiceStatus('Голосовой ввод недоступен. Используйте текст.')}
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearSoundDiagnostic();stopVoiceSession();cancelVoiceMotion();liveUI()}});
-for(const event of ['pause','ended','emptied','seeking'])audio.addEventListener(event,()=>{clearSoundDiagnostic();resetAcousticContext();resetAcousticMotion();renderSpatialField(performance.now(),null);syncSpatialDirector();if(intelligenceActive)liveStarted=performance.now()});
+for(const event of ['pause','ended','emptied','seeking','loadstart'])audio.addEventListener(event,()=>{clearSoundDiagnostic();resetAcousticContext();resetAcousticMotion();renderSpatialField(performance.now(),null);syncSpatialDirector();if(intelligenceActive)liveStarted=performance.now()});
+// Start the analysis window at actual playback, not during loading or a long pause.
+audio.addEventListener('playing',()=>{if(intelligenceActive){resetAcousticContext();liveStarted=performance.now()}});
 for(const event of ['play','pause'])audio.addEventListener(event,()=>{syncVoiceComparison();resetProtectionObservation();syncProtectionStatus()});
 for(const event of ['ended','emptied'])audio.addEventListener(event,clearVoiceComparison);
 garageSelectionHooks.push(()=>{cancelVoiceMotion();stopVoiceSession();liveUI()});
@@ -10561,8 +10563,12 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  directorTrace.innerHTML='<svg viewBox="0 0 160 24" preserveAspectRatio="none" fill="none" aria-hidden="true"><defs><linearGradient id="svDirectorTraceInk"><stop stop-color="#89aea9" stop-opacity="0"/><stop offset=".18" stop-color="#89aea9" stop-opacity=".85"/><stop offset=".5" stop-color="#e7efed"/><stop offset=".82" stop-color="#89aea9" stop-opacity=".85"/><stop offset="1" stop-color="#89aea9" stop-opacity="0"/></linearGradient></defs><path class="sv-director-trace-base" d="M0 12H160"/><path class="sv-director-trace-glow" d="M0 12H160"/><path class="sv-director-trace-line" d="M0 12H160"/><path class="sv-director-trace-scan" pathLength="100" d="M0 12H160"/><path class="sv-director-trace-listening" pathLength="100" d="M0 12H18 Q26 12 32 9 T46 9 T60 15 T74 15 T88 8 T102 8 T116 14 T130 14 Q138 12 142 12H160"/></svg>';
  const directorTracePaths=directorTrace.querySelectorAll('.sv-director-trace-glow,.sv-director-trace-line,.sv-director-trace-scan');
  let directorTraceKey='';
+ function directorTraceBands(analysed,coarse,base,parameters,fine){
+  if(!analysed)return [];
+  return [...coarse.map((v,i)=>({hz:parameters[i]?.hz,db:v-(base?.[i]||0)})),...fine.map(b=>({hz:b.hz,db:b.gain}))];
+ }
  function paintDirectorTrace(analysed){
-  const bands=analysed?(studio31Enabled?(studio31Live||[]).map(b=>({hz:b.hz,db:b.gain})):values.map((v,i)=>({hz:effectiveParamBand(i).hz,db:v-(liveBase?.[i]||0)}))):[];
+  const bands=directorTraceBands(analysed,values,liveBase,values.map((_,i)=>effectiveParamBand(i)),studio31Enabled?studio31Live||[]:[]);
   const valid=bands.filter(b=>Number.isFinite(b.hz)&&b.hz>20&&b.hz<20000&&Number.isFinite(b.db)).sort((a,b)=>a.hz-b.hz);
   const pts=[[0,12],...valid.map(b=>[160*Math.log(b.hz/20)/Math.log(1000),12-clamp(b.db/3,-1,1)*9]),[160,12]];
   let d='M0 12';for(let i=1;i<pts.length;i++){const [x0,y0]=pts[i-1],[x1,y1]=pts[i],mid=(x0+x1)/2;d+=' C'+mid.toFixed(2)+' '+y0.toFixed(2)+' '+mid.toFixed(2)+' '+y1.toFixed(2)+' '+x1.toFixed(2)+' '+y1.toFixed(2)}
