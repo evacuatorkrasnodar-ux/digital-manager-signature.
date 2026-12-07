@@ -812,7 +812,7 @@ function init(){
    detail.textContent=detailDefault;detail.setAttribute('aria-live','polite');
    entries.forEach((e,i)=>{const col=portraitEl('button','sv-portrait-bar-col');col.type='button';col.disabled=!e.known;col.setAttribute('aria-label',(year?e.label:e.label+' число')+': '+(e.known?portraitDuration(e.seconds):'нет детализации'));const rail=portraitEl('span','sv-portrait-bar-rail'),bar=portraitEl('i','sv-portrait-bar');bar.style.height=(e.known?Math.max(e.seconds?4:0,100*e.seconds/max):0)+'%';if(peak===e)bar.classList.add('is-peak');rail.append(bar);const label=portraitEl('small','',year||i===0||i===entries.length-1||i%7===6?e.label:'');col.append(rail,label);col.addEventListener('click',()=>{detail.textContent=(year?e.label:e.label+' число')+' · '+portraitDuration(e.seconds)});chart.append(col)});
    daily.append(detail,chart);
-   const tracked=Object.values(p.days).reduce((a,b)=>a+b,0);if(tracked<p.total*.99)daily.append(portraitEl('p','sv-portrait-note','Детализация доступна с '+p.trackedFrom.split('-').reverse().join('.')+'. Более раннее время сохранено в общем итоге.'));
+   const tracked=Object.values(p.days).reduce((a,b)=>a+b,0);if(tracked<p.total*.99)daily.append(portraitEl('p','sv-portrait-note','Часть прежних прослушиваний учтена только в общем итоге: отдельная детализация музыки недоступна.'));
   }else{daily.classList.add('is-empty');daily.append(portraitEl('p','sv-portrait-empty','График появится с новыми прослушиваниями.'));}
   grid.append(daily);
   function distribution(title,kind,rows,known,oldRows,oldKnown){
@@ -884,28 +884,15 @@ function init(){
   const data=music()?.replaySummary?.(select.value);out.replaceChildren();if(!data)return;
   const animate=enter||replayMotionPeriod!==select.value;replayMotionPeriod=select.value;
   const total=document.createElement('div');total.className='sv-replay-total';
-  const minutes=Math.max(0,Math.floor(data.seconds/60)),hours=Math.floor(minutes/60),value=document.createElement('strong');value.textContent=hours?hours.toLocaleString('ru-RU')+' ч '+(minutes%60)+' мин':minutes+' мин';
-  const label=document.createElement('span');label.textContent='Время прослушивания';total.append(value,label);out.append(total);
-  const localSeconds=Number(data.musicSeconds)||0,radioSeconds=Number(data.radioSeconds)||0,combined=localSeconds+radioSeconds;
-  if(combined>0){
-   const chart=document.createElement('div');chart.className='sv-replay-chart';
-   const bar=document.createElement('div');bar.className='sv-replay-chart-bar';bar.setAttribute('role','img');
-   const legend=document.createElement('div');legend.className='sv-replay-chart-legend';
-   const labels=[];
-   for(const [name,seconds,kind] of [['Музыка',localSeconds,'music'],['Радио',radioSeconds,'radio']]){
-    const percent=Math.round(seconds/combined*100);labels.push(name+' '+percent+'%');
-    const part=document.createElement('i');part.className='sv-replay-chart-'+kind;part.style.flexGrow=String(seconds);bar.append(part);
-    const item=document.createElement('span');item.className='sv-replay-chart-'+kind;item.textContent=name+' '+percent+'%';legend.append(item);
-   }
-   bar.setAttribute('aria-label',labels.join(', '));chart.append(bar,legend);total.append(chart);
-  }
+  const minutes=Math.max(0,Math.floor(data.musicSeconds/60)),hours=Math.floor(minutes/60),value=document.createElement('strong');value.textContent=hours?hours.toLocaleString('ru-RU')+' ч '+(minutes%60)+' мин':minutes+' мин';
+  const label=document.createElement('span');label.textContent='Время прослушивания музыки';total.append(value,label);out.append(total);
   const duration=s=>s<60?Math.floor(s)+' сек.':Math.floor(s/60)+' мин.';
-  if(!data.seconds){emptyMusic(out,'replay');if(animate)animateReplay(out);return}
-  const portrait=music()?.replayPortrait?.(select.value),previous=music()?.replayPortrait?.(priorPeriod(select.value));
+  if(!data.musicSeconds){emptyMusic(out,'replay');if(animate)animateReplay(out);return}
+  const portrait=music()?.replayPortrait?.(select.value,true),previous=music()?.replayPortrait?.(priorPeriod(select.value),true);
   if(portrait&&previous)renderPortrait(out,portrait,previous,select.value,total);
   if(scan&&music()?.enrichReplayPortrait){const selected=select.value;music().enrichReplayPortrait().then(changed=>{if(changed&&view==='replay'&&select.value===selected)renderReplay(false)}).catch(()=>{})}
   const libraryByKey=new Map((music()?.browseTracks?.()||[]).map(track=>[track.artKey,track]));
-  for(const [title,items] of [['Любимые исполнители',data.artists],['Любимые треки',data.tracks],['Любимые станции',data.stations]]){
+  for(const [title,items] of [['Любимые исполнители',data.artists],['Любимые треки',data.tracks]]){
    if(!items.length)continue;
    const h=document.createElement('h3');h.textContent=title;h.className='sv-music-section-title';out.append(h);
    for(const [i,item] of items.entries()){
