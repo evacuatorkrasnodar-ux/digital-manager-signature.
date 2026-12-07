@@ -3560,7 +3560,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  trackName.textContent='SEYVEO';trackName.classList.add('sv-lab-player-brand');oldTransportHead.hidden=true;trackInfo.hidden=true;
  const playerExtra=document.createElement('div');playerExtra.className='sv-lab-player-extra';playerExtra.hidden=true;
  const queuePane=document.createElement('div');queuePane.className='sv-lab-player-queue';queuePane.hidden=true;queuePane.id='svLabQueue';
- const queueTitle=document.createElement('strong');queueTitle.textContent='Очередь воспроизведения';const queueList=document.createElement('div');queueList.className='sv-lab-player-list';queuePane.append(queueTitle,queueList);
+ const queueTitle=document.createElement('strong');queueTitle.textContent='Очередь';const queueList=document.createElement('div');queueList.className='sv-lab-player-list';const queueToolbar=document.createElement('div');queueToolbar.className='sv-lab-queue-toolbar';const queueFooter=document.createElement('div');queueFooter.className='sv-lab-queue-footer';queuePane.append(queueTitle,queueToolbar,queueList,queueFooter);
  const volumePane=document.createElement('div');volumePane.className='sv-lab-player-volume';volumePane.hidden=true;volumePane.id='svLabVolume';const volumeLabel=document.createElement('label');volumeLabel.textContent='Громкость лаборатории';volumeLabel.htmlFor='svLabPlayerVolumeRange';const volumeRange=document.createElement('input');volumeRange.id=volumeLabel.htmlFor;volumeRange.type='range';volumeRange.min='0';volumeRange.max='100';volumeRange.step='1';const volumeValue=document.createElement('output');const volumeMute=labPlayerButton('Выключить звук',labVolumeOn);volumeMute.classList.add('sv-lab-volume-mute');volumeMute.setAttribute('aria-pressed','false');volumePane.append(volumeLabel,volumeMute,volumeRange,volumeValue);
  playerExtra.append(queuePane,volumePane);labTransport.append(playerExtra);queueButton.setAttribute('aria-controls',queuePane.id);volumeButton.setAttribute('aria-controls',volumePane.id);
  function syncPlayerExtra(){
@@ -3652,11 +3652,20 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   const music=mainMusic(),state=music?.state?.()||{};
   previousButton.disabled=labFiles.length<1;nextButton.disabled=labFiles.length<2;shuffleButton.disabled=labFiles.length<2||state.source==='radio';repeatButton.disabled=labFiles.length<1||state.source==='radio';
   shuffleButton.setAttribute('aria-pressed',String(labShuffle));repeatButton.setAttribute('aria-pressed',String(labRepeat));repeatButton.title=state.repeat==='one'?'Повтор песни':labRepeat?'Повтор очереди':'Повтор выключен';repeatButton.dataset.repeat=state.repeat||'off';
-  const scroll=queueList.scrollTop;queueList.replaceChildren();
-  const tabs=document.createElement('div');tabs.className='sv-lab-queue-tabs';tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Быстрый доступ');
-  const views=[['queue','Очередь'],['added','Недавно добавленные'],['history','Недавно играло'],['favorites','Избранное'],['frequent','Часто слушаю'],['playlists','Плейлисты']];
-  for(const [id,label] of views){const button=document.createElement('button');button.type='button';button.textContent=label;button.setAttribute('aria-pressed',String(labQueueView===id));button.onclick=()=>{labQueueView=id;queueList.scrollTop=0;syncPlayerQueue()};tabs.append(button)}
-  queueList.append(tabs);
+  const scroll=queueList.scrollTop;queueList.replaceChildren();queueToolbar.replaceChildren();queueFooter.replaceChildren();
+  const views=[['queue','Очередь','<path d="M8 5h13M8 12h13M8 19h13M3 5h.01M3 12h.01M3 19h.01"/>'],['added','Недавно добавленные','<path d="M12 5v14M5 12h14"/><circle cx="12" cy="12" r="10"/>'],['history','Недавно играло','<path d="M3 5v5h5M3.9 9a9 9 0 1 1 .8 8M12 7v5l3 2"/>'],['favorites','Избранное','<path d="M20.5 5.5a5 5 0 0 0-7 0L12 7l-1.5-1.5a5 5 0 0 0-7 7L12 21l8.5-8.5a5 5 0 0 0 0-7Z"/>'],['frequent','Часто слушаю','<path d="M5 18V11M10 18V7M15 18V4M20 18V9"/>'],['playlists','Плейлисты','<path d="M4 6h16M4 11h12M4 16h8M18 12v8m-4-4h8"/>']];
+  const switchView=id=>{labQueueView=id;queueList.scrollTop=0;syncPlayerQueue()};
+  const selected=views.find(v=>v[0]===labQueueView)||views[0];
+  const access=document.createElement('button');access.type='button';access.className='sv-lab-queue-access';access.setAttribute('aria-expanded','false');access.setAttribute('aria-label','Быстрый доступ: '+selected[1]);access.innerHTML=labPlayerIcon(selected[2]);const accessLabel=document.createElement('span');accessLabel.textContent=selected[1];access.append(accessLabel);const chevron=document.createElement('span');chevron.className='sv-lab-queue-chevron';chevron.innerHTML=labPlayerIcon('<path d="m7 10 5 5 5-5"/>');access.append(chevron);
+  const menu=document.createElement('div');menu.className='sv-lab-queue-access-menu';menu.hidden=true;menu.setAttribute('role','group');menu.setAttribute('aria-label','Быстрый доступ');
+  const closeAccess=()=>{menu.hidden=true;access.setAttribute('aria-expanded','false')};
+  access.onclick=()=>{menu.hidden=!menu.hidden;access.setAttribute('aria-expanded',String(!menu.hidden))};
+  for(const [id,label,glyph] of views){const b=document.createElement('button');b.type='button';b.innerHTML=labPlayerIcon(glyph);const t=document.createElement('span');t.textContent=label;b.append(t);b.setAttribute('aria-pressed',String(id===labQueueView));if(id===labQueueView){const check=document.createElement('i');check.innerHTML=labPlayerIcon('<path d="m5 12 4 4 10-10"/>');b.append(check)}b.onclick=()=>{closeAccess();switchView(id)};menu.append(b)}
+  queueToolbar.append(access,menu);queueToolbar.onkeydown=e=>{if(e.key==='Escape'&&!menu.hidden){e.preventDefault();e.stopPropagation();closeAccess();access.focus()}};
+  queueList.onclick=closeAccess;
+  const infinity=music?.queueAutoplayButton?.();if(infinity){const label=infinity.querySelector('span');if(label)label.textContent='Авто';queueToolbar.append(infinity)}
+  for(const [label,glyph,action] of [['Добавить музыку','<path d="M12 5v14M5 12h14"/>',()=>$('file').click()],['Недавно играло','<path d="M3 5v5h5M3.9 9a9 9 0 1 1 .8 8M12 7v5l3 2"/>',()=>switchView('history')]]){const b=document.createElement('button');b.type='button';b.innerHTML=labPlayerIcon(glyph);const t=document.createElement('span');t.textContent=label;b.append(t);b.onclick=action;queueFooter.append(b)}
+
   const library=music?.browseTracks?.()||[],musicRows=new Map(library.map(row=>[row.artKey,row])),filesById=new Map((music?.recognitionLibrary?.()||[]).map(row=>[row.id,row.file]));
   function rowFor(f,info,i=-1,queue=false,playlist=null){
    const key=info?.artKey||labMusicArtKey(f),musicRow=info||musicRows.get(key)||labLibraryLabels.get(f)||window.SEYVEO_MUSIC_METADATA?.filenameParts?.(f.name);
@@ -3670,23 +3679,22 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
    if(queue&&i>labFileIndex&&labFileIndex>=0&&state.source!=='radio'){
     item.dataset.queueIndex=String(i);
     const handle=document.createElement('span');handle.className='sv-queue-handle';handle.title='Перетащить';handle.innerHTML=labPlayerIcon('<path d="M7 8h10M7 12h10M7 16h10"/>');item.append(handle);
-    const remove=document.createElement('button');remove.type='button';remove.className='sv-queue-swipe-delete';remove.hidden=true;remove.tabIndex=-1;remove.textContent='Убрать';remove.setAttribute('aria-label','Убрать из очереди');remove.onclick=()=>music?.queueFileAction?.(f,'remove');slide.append(remove);
+    const remove=document.createElement('button');remove.type='button';remove.className='sv-queue-swipe-delete';remove.hidden=true;remove.tabIndex=-1;remove.innerHTML=labPlayerIcon('<path d="M5 7h14M9 7V4.5h6V7M7 7l.8 12h8.4L17 7M10 10v6m4-6v6"/>');remove.setAttribute('aria-label','Убрать из очереди');remove.onclick=()=>music?.queueFileAction?.(f,'remove');slide.append(remove);
     item.setAttribute('aria-keyshortcuts','Alt+ArrowUp Alt+ArrowDown Delete');music?.bindQueueGesture?.(item,handle,f,queueList,slide,remove);
-   }
+   }else if(queue){const spacer=document.createElement('span');spacer.className='sv-queue-handle sv-lab-queue-spacer';spacer.setAttribute('aria-hidden','true');item.append(spacer)}
    music?.bindQueueContext?.(item,f,slide);queueList.append(slide);
   }
   const heading=(label,action,callback)=>music?.queueHeading?.(queueList,label,action,callback);
   const empty=label=>{const p=document.createElement('p');p.className='muted';p.textContent=label;queueList.append(p)};
   if(labQueueView==='queue'){
-   const modes=document.createElement('div');modes.className='sv-lab-queue-tabs';
-   const infinity=music?.queueAutoplayButton?.();if(infinity){const label=infinity.querySelector('span');if(label)label.textContent='Автовоспроизведение';modes.append(infinity);queueList.append(modes)}
+   
    if(labFileIndex>=0&&state.source!=='radio'){
     heading('Сейчас играет');rowFor(labFiles[labFileIndex],null,labFileIndex,true);
     heading('Далее',labFiles.length>labFileIndex+1?'Очистить':null,labFiles.length>labFileIndex+1?()=>music?.queueFileAction?.(null,'clear'):null);
     for(let i=labFileIndex+1;i<labFiles.length;i++)rowFor(labFiles[i],null,i,true);
     if(labFiles.length===labFileIndex+1)empty('В очереди пока нет следующих треков.');
    }else{heading('Далее');empty(state.source==='radio'?'Сейчас играет радио. Выберите локальную музыку в быстром доступе.':state.libraryLoading?'Загрузка медиатеки…':'Выберите музыку из медиатеки.')}
-   heading('Добавить музыку','+',()=>$('file').click());heading('Недавно играло','Показать',()=>{labQueueView='history';syncPlayerQueue()});
+   
   }else if(labQueueView==='playlists'){
    const playlists=window.SEYVEO_MUSIC_DOCK?.browsePlaylists?.()||[];
    if(!playlists.length)empty('Создайте плейлист в разделе «Музыка».');
@@ -3696,7 +3704,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
    heading(views.find(v=>v[0]===labQueueView)?.[1]||'Музыка');
    if(!items.length)empty('Здесь пока нет треков.');
    const ids=items.map(info=>info.artKey);for(const info of items){const f=filesById.get(info.artKey);if(f)rowFor(f,info,-1,false,ids)}
-   if(labQueueView==='added')heading('Добавить музыку','+',()=>$('file').click());
+   
   }
   queueList.scrollTop=scroll;
  }
@@ -4924,7 +4932,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  const queueClose=labPlayerButton('Закрыть очередь','<path d="m6 9 6 6 6-6"/>');
  queueClose.classList.add('sv-lab-queue-close');queueClose.onclick=()=>dismissLabQueue();
  queueHead.append(queueTitle,queueClose);queuePane.prepend(queueHead);
- queuePane.append(labMoreActions,queueList);
+ queuePane.append(labMoreActions,queueToolbar,queueList,queueFooter);
  const volumeClose=labPlayerButton('Закрыть управление громкостью','<path d="m6 9 6 6 6-6"/>');
  volumeClose.classList.add('sv-lab-volume-close');volumeClose.onclick=()=>closePlayerExtra(true);volumePane.append(volumeClose);
  labRoot.addEventListener('keydown',e=>{if(e.key==='Escape'&&!playerExtra.hidden){e.preventDefault();e.stopPropagation();closePlayerExtra(true)}});
@@ -15058,6 +15066,38 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host #svLabQueue .sv-queue-autoplay{display:flex!important;align-items:center;justify-content:center;gap:6px}
  :host #svLabQueue .sv-queue-autoplay>svg{width:18px!important;height:18px!important}
  :host #svLabQueue .sv-lab-queue-tabs>button{min-height:34px!important}
+ /* V474: fixed quick-access toolbar and footer, only the track list scrolls. */
+ :host #svLabQueue{--sv-queue-link:#216d68;gap:0!important;overflow:visible!important}
+ :host #svLabQueue .sv-lab-queue-toolbar{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;flex:0 0 auto;padding:2px 2px 5px;border-bottom:1px solid #dfe4e7;z-index:3}
+ :host #svLabQueue .sv-lab-queue-toolbar>button,:host #svLabQueue .sv-lab-queue-footer>button{display:flex!important;align-items:center;justify-content:center;gap:6px;min-height:44px!important;height:44px!important;width:auto!important;min-width:0!important;margin:0!important;padding:0 8px!important;background:transparent!important;background-image:none!important;box-shadow:none!important;border:0!important;border-radius:12px!important;font-size:12px!important;font-weight:500!important;color:#34454e!important;white-space:nowrap;transform:none!important}
+ :host #svLabQueue .sv-lab-queue-toolbar>button.sv-lab-queue-access{justify-content:flex-start;flex:1;overflow:hidden}
+ :host #svLabQueue .sv-lab-queue-access>span:not(.sv-lab-queue-chevron){overflow:hidden;text-overflow:ellipsis;min-width:0}
+ :host #svLabQueue .sv-lab-queue-toolbar>button[aria-pressed=true]{color:#216d68!important}
+ :host #svLabQueue .sv-lab-queue-toolbar>button svg,:host #svLabQueue .sv-lab-queue-footer>button svg{width:18px!important;height:18px!important;flex:0 0 18px}
+ :host #svLabQueue .sv-lab-queue-chevron{display:grid;place-items:center;margin-left:2px;color:#879299}
+ :host #svLabQueue .sv-lab-queue-chevron svg{width:13px!important;height:13px!important}
+ :host #svLabQueue .sv-lab-queue-access-menu{position:absolute;top:calc(100% - 1px);left:2px;width:min(250px,calc(100% - 4px));box-sizing:border-box;padding:5px;border:1px solid #dfe4e7;border-radius:17px;background:#fff;box-shadow:0 8px 24px #17242c18;z-index:6}
+ :host #svLabQueue .sv-lab-queue-access-menu>button{display:flex!important;align-items:center;gap:9px;width:100%!important;min-height:40px!important;padding:6px 9px!important;border:0!important;border-radius:10px!important;box-shadow:none!important;background:transparent!important;color:#34454e!important;font-size:12px!important;text-align:left!important}
+ :host #svLabQueue .sv-lab-queue-access-menu>button[aria-pressed=true]{background:#e8f0ee!important;color:#216d68!important}
+ :host #svLabQueue .sv-lab-queue-access-menu>button svg{width:17px;height:17px;flex:0 0 17px}
+ :host #svLabQueue .sv-lab-queue-access-menu>button span{flex:1}
+ :host #svLabQueue .sv-lab-queue-footer{display:grid;grid-template-columns:1fr 1fr;gap:3px;flex:0 0 auto;border-top:1px solid #dfe4e7;padding-top:2px}
+ :host #svLabQueue .sv-lab-player-list{max-height:min(350px,43vh)!important;gap:0!important;margin:0!important;overflow-y:auto!important;overflow-x:hidden!important}
+ :host #svLabQueue .sv-queue-section-head{padding:1px 4px 0!important;min-height:29px!important;margin:0!important}
+ :host #svLabQueue .sv-queue-section-head>strong{font-size:12px!important;font-weight:600!important}
+ :host #svLabQueue .sv-lab-player-list button.sv-lab-music-queue-row{min-height:44px!important;height:auto!important;padding:4px!important;gap:8px!important;margin:0!important;border-radius:0!important;background:transparent!important}
+ :host #svLabQueue .sv-lab-player-list button.sv-lab-music-queue-row[aria-current=true]{background:transparent!important;color:#216d68!important}
+ :host #svLabQueue .sv-lab-queue-art{width:32px!important;height:32px!important;flex:0 0 32px!important;border-radius:7px!important}
+ :host #svLabQueue .sv-lab-queue-copy{gap:2px!important}
+ :host #svLabQueue .sv-lab-queue-copy strong{font-size:13px!important;line-height:1.2!important}
+ :host #svLabQueue .sv-lab-queue-copy small{font-size:11px!important;line-height:1.2!important}
+ :host #svLabQueue .sv-queue-handle{height:36px!important;flex:0 0 26px!important;width:26px!important}
+ :host #svLabQueue .sv-lab-queue-spacer{visibility:hidden!important}
+ :host #svLabQueue .sv-queue-swipe-delete{display:grid!important;place-items:center!important;right:3px!important;top:3px!important;bottom:3px!important;width:50px!important;min-width:0!important;max-width:50px!important;height:auto!important;background:#f7e5e5!important;background-image:none!important;color:#b74545!important;border-radius:11px!important;box-shadow:none!important;z-index:0}
+ :host #svLabQueue .sv-queue-swipe-delete>svg{width:19px!important;height:19px!important}
+ :host #svLabQueue .sv-queue-swipe-delete[hidden]{display:none!important}
+ :host #svLabQueue :is(.sv-lab-queue-toolbar,.sv-lab-queue-footer) button:focus-visible{outline:2px solid #216d68!important;outline-offset:-3px}
+ @media(max-width:360px){:host #svLabQueue .sv-lab-queue-footer>button{font-size:11px!important;padding:0 3px!important}}
  /* All layouts queue: visible, accessible close button with a centered Apple-style handle. */
  :host(#svSoundLabFrame[data-sv-lab-layout][data-sv-lab-layout]) .sv-lab-floating-queue .sv-lab-queue-head{position:relative!important;padding-top:24px!important}
  :host(#svSoundLabFrame[data-sv-lab-layout][data-sv-lab-layout]) .sv-lab-floating-queue .sv-lab-queue-head>.sv-lab-queue-close{position:absolute!important;top:-8px!important;left:50%!important;right:auto!important;translate:-50% 0!important;width:44px!important;height:32px!important;min-height:32px!important;padding:0!important;border:0!important;background:transparent!important;background-image:none!important;box-shadow:none!important;transform:none!important;scale:none!important}
