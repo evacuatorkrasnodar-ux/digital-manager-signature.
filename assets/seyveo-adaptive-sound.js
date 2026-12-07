@@ -52,7 +52,7 @@
   const scope=()=>bridge?.studioMode?.()?'studio':'music';let activeScope=scope(),pure=activeScope==='studio'?studioPure:musicPure;
   let base=audio.volume,fade=1,factor=1,expected=audio.volume,lastFile=null,phase='idle',result=null,generation=0,busy=false,pending=false,ramp=0;
   let transport=1,transportRamp=0,transportEpoch=0,pausing=false,startPending=false,graphEnvelope=false,fadeStarts=0,fadePauses=0;
-  let voiceDuck=1,voiceRamp=0,mixGain=1,handoff=false,lastStartAt=-Infinity;
+  let voiceDuck=1,voiceRamp=0,mixGain=1,handoff=false,mixOverlap=false,lastStartAt=-Infinity;
   const startupDelay=ios?8000:3000;
   const startupBusy=()=>audio.paused||handoff||now()-lastStartAt<startupDelay;
   const cache=new WeakMap(),profiles=new WeakMap(),observed=new WeakSet(),observedFull=new WeakSet();
@@ -145,7 +145,8 @@
   function setMixGain(v){if(!Number.isFinite(v)||!gainAvailable())return false;mixGain=clamp(v);return apply()}
   function beginHandoff(){handoff=true;return setMixGain(0)}
   function endHandoff(){if(handoff)lastStartAt=now();handoff=false}
-  function mixLevel(){return clamp(base*fade*voiceDuck*transport)}
+  // The secondary deck is still playing when the outgoing element reaches its end.
+  function mixLevel(){return clamp(base*fade*voiceDuck*((handoff||mixOverlap)&&!pausing?1:transport))}
   function notifyBaseVolume(){d.dispatchEvent(new w.CustomEvent('seyveo:volume-state',{detail:{baseVolume:base}}))}
   function setBaseVolume(v){if(!Number.isFinite(v)||!gainAvailable())return false;const before=base;base=clamp(v);const ok=apply();if(base!==before)notifyBaseVolume();return ok}
   function setFade(v){if(!Number.isFinite(v)||!gainAvailable())return false;fade=clamp(v);return apply()}
@@ -205,8 +206,10 @@
    rampTransport(0,ios?480:320,()=>{pausing=false;audio.pause();transport=0;apply();done?.()});
   }
   audio.addEventListener('playing',()=>{lastStartAt=now();beginFadeIn()});
+  d.addEventListener('seyveo:mix-state',e=>{mixOverlap=!!e.detail?.active});
   audio.addEventListener('pause',()=>{
-   if(!audio.paused||handoff)return;
+   // A natural end emits pause before ended. Do not mute a live crossfade.
+   if(!audio.paused||handoff||(mixOverlap&&!pausing&&(audio.ended||(Number.isFinite(audio.duration)&&audio.duration-audio.currentTime<=.15))))return;
    cancelTransport();transport=0;apply();
   });
   for(const name of ['ended','error'])audio.addEventListener(name,()=>{
