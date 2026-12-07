@@ -1449,6 +1449,17 @@ function queueFileAction(file,action){
  order.splice(action==='next'?order.indexOf(current)+1:order.length,0,file);
  return applyQueueOrder(order);
 }
+function queueCollection(ids,action){
+ if(!Array.isArray(ids)||!['next','last'].includes(action)||isRadio())return false;
+ const current=tracks[index],order=queueOrder(),at=order.indexOf(current);
+ if(at<0||!current)return false;
+ const byId=new Map(localTracks.map(file=>[favoriteId(file),file]));
+ const chosen=[...new Set(ids.map(canonicalTrackId))].map(id=>byId.get(id)).filter(file=>file&&file!==current);
+ if(!chosen.length)return false;
+ const selected=new Set(chosen),rest=order.filter(file=>!selected.has(file));
+ rest.splice(action==='next'?rest.indexOf(current)+1:rest.length,0,...chosen);
+ return applyQueueOrder(rest);
+}
 function toggleAutoplayNext(){if(isRadio())return false;autoplayNext=!autoplayNext;persistModes();collectionRender();syncResume();return autoplayNext}
 function continueLocalQueue(){
  const current=tracks[index];if(!current||current.radio)return false;
@@ -2187,7 +2198,7 @@ function playRadio(stations,id){
 function studioSelect(file,autoplay=true){if(!file)return false;if(!isRadio()&&tracks[index]===file){if(autoplay&&audio.paused)smoothPlay()?.catch?.(()=>{});return true}let at=tracks.indexOf(file);if(isRadio()||at<0){at=localTracks.indexOf(file);if(at<0)return false;tracks=localTracks}return switchTrack(at,autoplay)}
 function studioSeek(fraction){if(!Number.isFinite(audio.duration)||audio.duration<=0)return;mixCancel();clearTimeout(seekTimer);seekTimer=0;seekPreview=null;try{audio.currentTime=Math.max(0,Math.min(1,fraction))*audio.duration;updateTime();savePosition(true)}catch{}}
 window.SEYVEO_MUSIC=Object.freeze({
- studioSelect,studioSeek,studioImport:ingest,studioToggle:play,studioNavigate:direction=>navigateTrack(direction,false),studioShuffle:()=>shuffleButton?.click(),studioRepeat:()=>repeatButton?.click(),studioQueue:()=>!isRadio()&&tracks.length?queueOrder():localTracks.slice().reverse(),queueFileAction,isFavoriteTrack:isFavorite,queueSelect,queueHeading,queueAutoplayButton,bindQueueGesture,bindQueueContext,openTrackContextById,toggleAutoplayNext,studioPlayCollection:(ids,startId)=>playCollection(ids,startId,false),
+ studioSelect,studioSeek,studioImport:ingest,studioToggle:play,studioNavigate:direction=>navigateTrack(direction,false),studioShuffle:()=>shuffleButton?.click(),studioRepeat:()=>repeatButton?.click(),studioQueue:()=>!isRadio()&&tracks.length?queueOrder():localTracks.slice().reverse(),queueFileAction,queueCollection,closeTrackContext:()=>trackContextClose?.(),isFavoriteTrack:isFavorite,queueSelect,queueHeading,queueAutoplayButton,bindQueueGesture,bindQueueContext,openTrackContextById,toggleAutoplayNext,studioPlayCollection:(ids,startId)=>playCollection(ids,startId,false),
  playRadio,replaySummary,replayPortrait,enrichReplayPortrait,discoveryTaste,sharedGenreTaste,genreTasteTags,removeRecentHistory,removeFavoriteFromList,removeLibraryTracks,
  understand,open,minimize:minimizeMusic,openQueue:showQueue,toggleQueue,closePanels:hidePanels,
  searchTracks,playFromSearch,playIndexFromSearch,playCollection,canonicalTrackId,refreshMini:syncResume,prepareTrackPreview,
