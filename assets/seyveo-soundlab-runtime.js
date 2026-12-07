@@ -13890,7 +13890,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
      tint(svg.querySelector('circle[cx="33.5"]'),'fill',greenWash);
      tint(svg.querySelector('circle[cx="33.5"]'),'stroke',green);
     }else if(item.id==='headphones'){
-     for(const cup of svg.querySelectorAll('rect')){tint(cup,'fill',goldWash);tint(cup,'stroke',gold);}
+     for(const cup of svg.querySelectorAll('rect')){tint(cup,'fill',blueWash);tint(cup,'stroke','#26313b');}
     }else if(item.id==='audio3d'){
      tint(svg.querySelector('path[d^="M8 11"]'),'stroke',blue);
     }
