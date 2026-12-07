@@ -1650,7 +1650,7 @@ html[data-theme="light"]:not(.sv-music-player-open) #svSmartMusicSheet[data-musi
  </details>
 
 </main><main id="sayviMusicPage" class="sv-music-page" data-music-view="home" hidden aria-label="Музыкальное пространство Сэйви">
-  <div class="sv-now-ambient" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="sv-now-ambient" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
   <div class="sv-now-backdrop" aria-hidden="true"><span></span><span></span></div>
   <header class="sv-music-head">
    <div class="sv-music-lockup">
@@ -8616,6 +8616,30 @@ html.sv-music-player-open #sayviMusicPage :is(#svNowMenu,#sayviMusicSourcesPanel
 @keyframes svMusicSpectrumChampagne{0%,83.5%{opacity:0}87.5%,96%{opacity:1}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){#sayviMusicPage #svMusicHome .sv-music-scene-palette>span,#sayviMusicPage .sv-now-ambient>span{animation:none!important;opacity:0!important}}
 </style>
+<style id="svMusicRubyPalette">
+/* Ordinary music only: a nine-tone, 108-second ambient cycle. The artwork palette and radio keep their original behavior. */
+#sayviMusicPage .sv-now-ambient > span:nth-child(8){display:none;}
+#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player):not(.sv-music-player-has-art):not(.sv-music-cover-palette) > .sv-now-ambient > span{animation-duration:108s;}
+#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player):not(.sv-music-player-has-art):not(.sv-music-cover-palette) > .sv-now-ambient > span:nth-child(8){display:block;background:radial-gradient(ellipse at 72% 21%,#D27782,transparent 64%),linear-gradient(155deg,#672630,#A84453 43%,#25121D 100%);}
+#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player):not(.sv-music-player-has-art):not(.sv-music-cover-palette) > .sv-now-ambient > span:nth-child(3){background:radial-gradient(ellipse at 72% 21%,#AA8769,transparent 64%),linear-gradient(155deg,#48382F,#775D48 43%,#251F23 100%);}
+#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player):not(.sv-music-player-has-art):not(.sv-music-cover-palette) > .sv-now-ambient > span:nth-child(7){background:radial-gradient(ellipse at 72% 21%,#B5A69E,transparent 64%),linear-gradient(155deg,#494246,#796A65 43%,#29232C 100%);}
+#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player):not(.sv-music-player-has-art):not(.sv-music-cover-palette) > .sv-now-ambient > span:nth-child(1){animation-name:svMusicNineSapphire;}
+@keyframes svMusicNineSapphire{0%,18.5%{opacity:0}22%,34%{opacity:1}37.5%,100%{opacity:0}}
+#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player):not(.sv-music-player-has-art):not(.sv-music-cover-palette) > .sv-now-ambient > span:nth-child(2){animation-name:svMusicNinePlum;}
+@keyframes svMusicNinePlum{0%,30.5%{opacity:0}34%,45%{opacity:1}48.5%,100%{opacity:0}}
+#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player):not(.sv-music-player-has-art):not(.sv-music-cover-palette) > .sv-now-ambient > span:nth-child(3){animation-name:svMusicNineAmber;}
+@keyframes svMusicNineAmber{0%,41.5%{opacity:0}45%,56%{opacity:1}59.5%,100%{opacity:0}}
+#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player):not(.sv-music-player-has-art):not(.sv-music-cover-palette) > .sv-now-ambient > span:nth-child(4){animation-name:svMusicNineRose;}
+@keyframes svMusicNineRose{0%,52.5%{opacity:0}56%,67%{opacity:1}70.5%,100%{opacity:0}}
+#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player):not(.sv-music-player-has-art):not(.sv-music-cover-palette) > .sv-now-ambient > span:nth-child(5){animation-name:svMusicNineEmerald;}
+@keyframes svMusicNineEmerald{0%,63.5%{opacity:0}67%,78%{opacity:1}81.5%,100%{opacity:0}}
+#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player):not(.sv-music-player-has-art):not(.sv-music-cover-palette) > .sv-now-ambient > span:nth-child(6){animation-name:svMusicNineIndigo;}
+@keyframes svMusicNineIndigo{0%,74.5%{opacity:0}78%,89%{opacity:1}92.5%,100%{opacity:0}}
+#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player):not(.sv-music-player-has-art):not(.sv-music-cover-palette) > .sv-now-ambient > span:nth-child(7){animation-name:svMusicNineChampagne;}
+@keyframes svMusicNineChampagne{0%,85.5%{opacity:0}89%,96%{opacity:1}99.5%,100%{opacity:0}}
+#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player):not(.sv-music-player-has-art):not(.sv-music-cover-palette) > .sv-now-ambient > span:nth-child(8){animation-name:svMusicNineRuby;}
+@keyframes svMusicNineRuby{0%,0.5%{opacity:0}4%,15%{opacity:1}18.5%,100%{opacity:0}}
+</style>
 <script id="svMusicLiveMenuPalette">
 (function(){
  const root=document.documentElement,page=document.getElementById('sayviMusicPage');
@@ -8623,7 +8647,7 @@ html.sv-music-player-open #sayviMusicPage :is(#svNowMenu,#sayviMusicSourcesPanel
  const ambient=Array.from(page.querySelectorAll('.sv-now-ambient > span'));
  const dialog=document.getElementById('svSmartMusicSheet');
  const panels=['svNowMenu','sayviMusicSourcesPanel','sayviMusicCollection','svInlineKaraokeSettings'].map(id=>document.getElementById(id)).filter(Boolean);
- const colors=[[29,65,68],[37,58,87],[67,44,79],[83,57,38],[85,48,67],[35,75,60],[48,52,93],[83,68,64]];
+ const colors=[[29,65,68],[37,58,87],[67,44,79],[83,57,38],[85,48,67],[35,75,60],[48,52,93],[83,68,64],[112,40,52]];
  let timer=0,artKey='',artTint=null,previous='';
  function isOpen(){return !document.hidden&&root.classList.contains('sv-music-player-open')&&!page.hidden&&page.dataset.musicView==='player'&&(dialog?.open||panels.some(p=>!p.hidden&&p.getClientRects().length))}
  function paint(){
