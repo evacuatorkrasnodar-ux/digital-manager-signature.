@@ -11606,11 +11606,12 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  const directorFeedback=document.createElement('div');directorFeedback.className='sv-director-feedback';directorFeedback.setAttribute('role','group');directorFeedback.setAttribute('aria-label','Оценка звучания Сэйви');
  const directorFeedbackStatus=document.createElement('span');directorFeedbackStatus.id='svDirectorFeedbackStatus';directorFeedbackStatus.setAttribute('role','status');directorFeedbackStatus.textContent='Оценить звук';
  const directorFeedbackButtons=[];
- const thumb='<path d="M7 10v10H3V10zM7 19h11a2 2 0 0 0 2-1.6l1-6A2 2 0 0 0 19 9h-5l1-5a2 2 0 0 0-3-1L7 10"/>';
+ // V519: Sound Signature — waveform feedback, no simulated mechanical press.
+ const signatureWave='<path d="M1 12h2l2.5-6 3.2 12 3.2-9 2.1 3h2"/>';
  for(const [id,title,svg,action] of [
-  ['like','Нравится звучание',thumb,()=>recordDirectorLearning(true)],
-  ['dislike','Не нравится · другой вариант','<g transform="rotate(180 12 12)">'+thumb+'</g>',()=>recordDirectorLearning(false)],
-  ['undo','Вернуть предыдущий вариант','<path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12"/>',undoDirectorTrial]
+  ['like','Запомнить звучание',signatureWave+'<path d="m16 13 2.3 2.3L23 10"/>',()=>recordDirectorLearning(true)],
+  ['dislike','Другой вариант звучания',signatureWave+'<path d="M16 12h7m-3.5-3.5L23 12l-3.5 3.5"/>',()=>recordDirectorLearning(false)],
+  ['undo','Вернуть предыдущий вариант','<path d="M9 5 4 10l5 5M4 10h10a5.5 5.5 0 0 1 0 11"/>',undoDirectorTrial]
  ]){const b=document.createElement('button');b.type='button';b.dataset.action=id;b.title=title;b.setAttribute('aria-label',title);b.innerHTML=labPlayerIcon(svg);b.disabled=true;b.onclick=action;directorFeedbackButtons.push(b)}
  directorFeedback.append(directorFeedbackStatus,...directorFeedbackButtons);directorReport.append(directorFeedback);
  // V517: move the same controls between mobile and desktop capsules, without cloning.
@@ -11632,12 +11633,12 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host .sv-director-feedback{display:flex;align-items:center;gap:2px;min-width:0;height:44px;color:#216d68}
  :host .sv-director-feedback>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#53656d}
  :host .sv-director-feedback>button{display:grid!important;place-items:center;flex:0 0 44px;width:44px;min-width:44px;height:44px;min-height:44px;padding:0!important;border:0!important;border-radius:12px!important;background:transparent!important;box-shadow:none!important;color:#216d68!important}
- :host .sv-director-feedback>button:active:not(:disabled){box-shadow:inset 0 1px 4px #216d6833!important}
+ :host .sv-director-feedback>button:active:not(:disabled){box-shadow:none!important}
  :host .sv-director-feedback>button:disabled{opacity:.35}
  :host .sv-director-feedback>button>svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;transition:transform .12s ease;pointer-events:none}
- :host .sv-director-feedback>button:active:not(:disabled)>svg{transform:scale(.85)}
- :host .sv-director-feedback>button[data-feedback-confirmed=true]:is([data-action=like],[data-action=dislike])>svg{fill:currentColor!important}
- :host .sv-director-feedback>button[data-feedback-confirmed=true]{opacity:1!important;box-shadow:inset 0 1px 5px rgba(33,109,104,.28)!important}
+ :host .sv-director-feedback>button:active:not(:disabled)>svg{transform:none!important}
+ :host .sv-director-feedback>button[data-feedback-confirmed=true]:is([data-action=like],[data-action=dislike])>svg{fill:none!important}
+ :host .sv-director-feedback>button[data-feedback-confirmed=true]{opacity:1!important;box-shadow:none!important}
  @media(prefers-reduced-motion:reduce){:host .sv-director-feedback>button>svg{transition:none}}
  `;labRoot.append(directorFeedbackStyle);
  const monitorStrip=document.createElement('div');monitorStrip.className='sv-studio-monitor-strip';monitorStrip.setAttribute('role','group');monitorStrip.setAttribute('aria-label','Студийный контроль прослушивания');
@@ -16303,7 +16304,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-compact-director-actions>.sv-director-feedback>button{position:relative!important;display:grid!important;place-items:center!important;box-sizing:border-box!important;width:44px!important;min-width:44px!important;max-width:44px!important;height:44px!important;min-height:44px!important;max-height:44px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;background-image:none!important;box-shadow:none!important;color:#216d68!important;transform:none!important}
  :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-compact-director-actions>.sv-director-feedback>button:is([data-action=like],[data-action=undo])::before{content:''!important;position:absolute!important;left:0!important;top:11px!important;bottom:11px!important;width:1px!important;background:rgba(33,109,104,.24)!important;pointer-events:none!important}
  :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-compact-director-actions>.sv-director-feedback>button[data-action=undo]{border-radius:0 999px 999px 0!important}
- :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-compact-director-actions>.sv-director-feedback>button:active:not(:disabled){box-shadow:inset 0 1px 4px rgba(25,90,86,.18)!important}
+ :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-compact-director-actions>.sv-director-feedback>button:active:not(:disabled){box-shadow:none!important}
  :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-compact-director-actions>.sv-director-feedback>button:disabled{opacity:.35!important}
  :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-compact-director-actions>.sv-director-feedback>button>svg{width:20px!important;height:20px!important;pointer-events:none!important}
 
@@ -16318,9 +16319,9 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-compact-director-actions[data-director-active]>.sv-director-feedback>button:focus-visible{outline:2px solid #216d68!important;outline-offset:-3px!important}
 
  /* V516: affirmative press feedback remains visible during the settling lock. */
- :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-compact-director-actions[data-director-active]>.sv-director-feedback>button[data-feedback-confirmed=true]{opacity:1!important;box-shadow:inset 0 1px 5px rgba(33,109,104,.28)!important}
- :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-compact-director-actions[data-director-active]>.sv-director-feedback>button[data-feedback-confirmed=true]:is([data-action=like],[data-action=dislike])>svg{fill:currentColor!important}
- :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-compact-director-actions[data-director-active]>.sv-director-feedback>button:active:not(:disabled)>svg{transform:scale(.85)!important}
+ :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-compact-director-actions[data-director-active]>.sv-director-feedback>button[data-feedback-confirmed=true]{opacity:1!important;box-shadow:none!important}
+ :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-compact-director-actions[data-director-active]>.sv-director-feedback>button[data-feedback-confirmed=true]:is([data-action=like],[data-action=dislike])>svg{fill:none!important}
+ :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-compact-director-actions[data-director-active]>.sv-director-feedback>button:active:not(:disabled)>svg{transform:none!important}
 
  /* V517: desktop director shares the original feedback nodes and one continuous glass face. */
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar{grid-template-columns:minmax(44px, .75fr) minmax(58px, .85fr) 36px minmax(0,3fr)!important;gap:4px!important;align-items:center!important}
@@ -16339,8 +16340,8 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-desktop-director-capsule>.sv-director-feedback>button:is([data-action=like],[data-action=undo])::before{content:''!important;position:absolute!important;left:0!important;top:10px!important;bottom:10px!important;width:1px!important;background:rgba(33,109,104,.24)!important;pointer-events:none!important}
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-desktop-director-capsule>.sv-director-feedback>button[data-action=undo]{border-radius:0 999px 999px 0!important}
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-desktop-director-capsule>.sv-director-feedback>button:disabled{opacity:.35!important;cursor:default!important}
- :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-desktop-director-capsule>.sv-director-feedback>button[data-feedback-confirmed=true]{opacity:1!important;box-shadow:inset 0 1px 5px rgba(33,109,104,.28)!important}
- :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-desktop-director-capsule>.sv-director-feedback>button[data-feedback-confirmed=true]:is([data-action=like],[data-action=dislike])>svg{fill:currentColor!important}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-desktop-director-capsule>.sv-director-feedback>button[data-feedback-confirmed=true]{opacity:1!important;box-shadow:none!important}
+ :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-desktop-director-capsule>.sv-director-feedback>button[data-feedback-confirmed=true]:is([data-action=like],[data-action=dislike])>svg{fill:none!important}
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-desktop-director-capsule>.sv-director-feedback>button>svg{width:19px!important;height:19px!important;pointer-events:none!important}
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-desktop-director-capsule button:active:not(:disabled){box-shadow:inset 0 1px 4px rgba(25,90,86,.18)!important}
  :host(#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-signature-analysis.sv-peq-active.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar>.sv-desktop-director-capsule button:focus-visible{outline:2px solid #216d68!important;outline-offset:-3px!important}
@@ -16908,6 +16909,17 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   }
  }
  new MutationObserver(syncMobileFlatNavigation).observe(labRoot.host,{attributes:true,attributeFilter:['data-sv-lab-layout','data-sv-compact-pages']});syncMobileFlatNavigation();
+
+ // V519: the same quiet confirmation on phone and desktop, including while settling.
+ const signatureFeedbackStyle=document.createElement('style');signatureFeedbackStyle.textContent=`
+ :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-director-feedback>button[data-action]{position:relative!important;transform:none!important;box-shadow:none!important;background:transparent!important;background-image:none!important;-webkit-tap-highlight-color:transparent!important;transition:none!important}
+ :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-director-feedback>button[data-action]>svg{transform:none!important;fill:none!important;stroke:currentColor!important;stroke-width:1.55!important;transition:none!important}
+ :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-director-feedback>button[data-action]::after{content:''!important;position:absolute!important;left:calc(50% - 5px)!important;bottom:5px!important;width:10px!important;height:2px!important;border-radius:2px!important;background:#216d68!important;box-shadow:none!important;opacity:0!important;transform:none!important;pointer-events:none!important;transition:opacity .2s ease!important}
+ :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-director-feedback>button[data-action][data-feedback-confirmed=true]{opacity:1!important;box-shadow:none!important}
+ :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-director-feedback>button[data-action][data-feedback-confirmed=true]::after{opacity:1!important}
+ :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-director-feedback>button[data-action]:focus-visible{outline:2px solid #216d68!important;outline-offset:-3px!important}
+ @media(prefers-reduced-motion:reduce){:host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-director-feedback>button[data-action]::after{transition:none!important}}
+ `;labRoot.append(signatureFeedbackStyle);
 
  // Single first-paint transaction: outer host owns visibility, no individual arrow fade.
  let startupPaintEpoch=0;
