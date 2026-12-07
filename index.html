@@ -4369,7 +4369,7 @@ function syncAppPage(){
   const video=location.hash==='#sayvi-video';
   const home=!manage&&!tasks&&!picture&&!calendar&&!life&&!sayvi&&!livingAnswer&&!music&&!video;
   // Explicit route state for shared dock-width pages; Home retains its original frame.
-  viewport?.classList.toggle('sv-dock-width-workspace',!home);
+  viewport?.classList.toggle('sv-dock-width-workspace',!home&&!music);
   viewport?.classList.toggle('sv-pulse-route',picture);
   const nextSpace=home?'home':manage?'manage':tasks?'tasks':picture?'picture':calendar?'calendar':(sayvi||livingAnswer||music||video)?'sayvi':'life';
   window.SEYVEO_LIVING_SPACE?.before(nextSpace);
@@ -11411,25 +11411,36 @@ html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMus
 html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"] #svMusicHome .sv-music-scene-copy > strong.sv-music-home-wordmark>span:last-child{font-size:.77em!important;font-weight:400!important;letter-spacing:-.025em!important}
 </style>
 <style id="svMusicHomeEdgeToEdge">
-/* Music home: remove the outer page frame, not the controls or content insets. */
-@media(max-width:680px){
- html:root[data-theme][data-theme].sv-music-screen.sv-music-browse:has(#sayviMusicPage[data-music-view="home"]:not([hidden])),
- html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body:has(#sayviMusicPage[data-music-view="home"]:not([hidden])),
- html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body > .app:has(#sayviMusicPage[data-music-view="home"]:not([hidden])),
- html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"]{
-  box-sizing:border-box!important;width:100%!important;max-width:none!important;
-  margin-inline:0!important;border:0!important;outline:0!important;border-radius:0!important;
-  box-shadow:none!important;clip-path:none!important;-webkit-mask-image:none!important;mask-image:none!important;
+/* The music browse canvas is not a dock-width framed workspace.
+   Preserve the desktop reading width, controls, safe areas and content padding. */
+html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body,
+html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body > .app,
+html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"],
+html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"] > #svMusicHome{
+ border:0!important;outline:0!important;border-radius:0!important;box-shadow:none!important;
+ clip-path:none!important;-webkit-mask-image:none!important;mask-image:none!important;
+}
+html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body > .app::before,
+html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body > .app::after,
+html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"]::before,
+html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"]::after{
+ content:none!important;display:none!important;
+}
+@media(max-width:699px){
+ html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body,
+ html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body > .app,
+ html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body > .app.sv-dock-width-workspace{
+  box-sizing:border-box!important;width:100%!important;max-width:none!important;margin-inline:0!important;padding-inline:0!important;
  }
- html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body:has(#sayviMusicPage[data-music-view="home"]:not([hidden])),
- html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body > .app:has(#sayviMusicPage[data-music-view="home"]:not([hidden])){
-  padding-inline:0!important;
+ html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body > .app > #sayviMusicPage#sayviMusicPage[data-music-view="home"]{
+  box-sizing:border-box!important;width:100%!important;max-width:none!important;margin-inline:0!important;align-self:stretch!important;
  }
- html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body > .app:has(#sayviMusicPage[data-music-view="home"]:not([hidden]))::before,
- html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body > .app:has(#sayviMusicPage[data-music-view="home"]:not([hidden]))::after,
- html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"]::before,
- html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"]::after{
-  border:0!important;outline:0!important;box-shadow:none!important;
+}
+@media(max-width:600px) and (orientation:portrait){
+ html:root[data-theme="light"][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"].sv-editorial-cover-active #svMusicHome .sv-music-scene,
+ html:root[data-theme="light"][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"].sv-editorial-cover-active #svMusicHome .sv-music-scene-palette,
+ html:root[data-theme="light"][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"].sv-editorial-cover-active #svMusicHome .sv-music-scene-palette > span{
+  border-radius:0!important;border:0!important;outline:0!important;box-shadow:none!important;
  }
 }
 </style>
