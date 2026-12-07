@@ -1823,13 +1823,28 @@ function guidedAcousticCommand(raw){
  if(/^(?:начни настройку заново|сбрось протокол настройки)$/.test(q))return 'reset';
  return '';
 }
+// V506: receiver-assisted cinema checks, not independent channel output or microphone calibration.
+function cinemaGuidedPlan(channels,common,review){
+ const order=['FL','FR','C','SUB','SL','SR','RL','RR','TFL','TFR','TRL','TRR'];
+ const names={FL:'передняя левая',FR:'передняя правая',C:'центральная',SUB:'сабвуфер',SL:'боковая левая',SR:'боковая правая',RL:'задняя левая',RR:'задняя правая',TFL:'верхняя передняя левая',TFR:'верхняя передняя правая',TRL:'верхняя задняя левая',TRR:'верхняя задняя правая'};
+ const selected=order.filter(ch=>channels.includes(ch));
+ if(!selected.includes('FL')||!selected.includes('FR')||selected.length!==new Set(channels).size)return [];
+ const plan=[common,['layout','Сверьте схему проекта ('+selected.join(', ')+') с физическими колонками и конфигурацией ресивера. SEYVEO передаёт стереосигнал, не управляет ресивером и не генерирует независимые тесты его каналов.']];
+ for(const ch of selected)plan.push(['channel-'+ch,'На комфортной низкой громкости выберите встроенный тест ресивера: '+names[ch]+' ('+ch+'). Подтвердите только если слышна именно эта колонка; иначе отметьте проблему или пропустите.']);
+ plan.push(['distance','С места прослушивания проверьте расстояния до колонок в меню ресивера. Используйте измеренные расстояния или результат штатной калибровки; не переносите настройки задержек из автомобиля.'],['levels','Проверьте баланс каналов штатным тестом или микрофоном ресивера; не повышайте общую громкость для компенсации слабого канала.']);
+ if(selected.includes('SUB'))plan.push(['crossover','Проверьте бас-менеджмент и частоты раздела по характеристикам колонок и результатам штатной калибровки ресивера. Не устанавливайте универсальную частоту без проверки.'],['sub','Проверьте плавный переход к сабвуферу и отсутствие гула. Фазу и уровень оценивайте средствами ресивера; SEYVEO их автоматически не меняет.']);
+ if(selected.some(ch=>ch.startsWith('T')))plan.push(['height','Проверьте верхние каналы штатным тестом ресивера и его конфигурацию высоты. Стереотрек SEYVEO не подтверждает воспроизведение Dolby Atmos.']);
+ if(selected.includes('C'))plan.push(['dialogue','На знакомом многоканальном материале самого ресивера проверьте разборчивость диалогов в центральном канале.']);
+ plan.push(review);
+ return plan;
+}
 function guidedAcousticPlan(env,channels){
  const list=Array.isArray(channels)?channels:[];
  const common=['connection','Убедитесь, что звук SEYVEO идёт на нужное устройство. Установите комфортную низкую громкость вручную.'];
  const stereo=['stereo','На знакомой записи с выраженными левым и правым каналами проверьте, что стороны не перепутаны и обе слышны.'];
  const review=['review','Послушайте знакомую композицию: вокал, баланс, бас и отсутствие слышимых искажений. Оцените результат на слух.'];
  if(env==='hifi')return [common,stereo,['position','Проверьте симметрию колонок относительно места прослушивания, направление и положение вокала по центру.'],...(list.includes('SUB')?[['sub','Проверьте уровень сабвуфера и плавность перехода к основным колонкам на слух. Не повышайте громкость ради проверки.']]:[]),review];
- if(env==='cinema')return [common,['layout','Сверьте схему проекта ('+list.length+' каналов) с реальной аппаратурой. Проект не управляет ресивером.'],['channels','На низкой громкости воспользуйтесь встроенным тестом ресивера и проверьте каждый подключённый канал. SEYVEO не выводит их независимо.'],...(list.includes('SUB')?[['sub','Проверьте уровень сабвуфера средствами ресивера на комфортной громкости.']]:[]),review];
+ if(env==='cinema')return cinemaGuidedPlan(list,common,review);
  if(env==='headphones')return [common,stereo,['fit','Проверьте посадку наушников и одинаковое прилегание слева и справа.'],['space','При желании сравните обычное стерео и виртуальную сцену HRTF на той же записи. Если пространственный режим не нужен, пропустите этот шаг.'],review];
  return [];
 }
@@ -1859,7 +1874,8 @@ function guidedAcousticSummary(plan,state){
   if(roomTest){voiceStatus('Сэйви: сначала завершите текущий замер.');return true}
   if(currentSoundEnvironment()!==env){voiceStatus('Сэйви: выберите раздел «'+label+'», затем повторите команду. Звук не изменён.');return true}
   const channels=env==='headphones'?[]:(sceneProjects[env]?.channels||[]).slice().sort();
-  const plan=guidedAcousticPlan(env,channels),key=env+':'+channels.join(',');
+  const plan=guidedAcousticPlan(env,channels),key=env+':'+(env==='cinema'?'v506:':'')+channels.join(',');
+  if(!plan.length){voiceStatus('Сэйви: сначала выберите корректную конфигурацию колонок. Звук не изменён.');return true}
   const storageKey='seyveo.acoustic.guided.v1.'+env;
   let previous=guidedAcousticMemory[env];
   if(!previous){try{previous=JSON.parse(localStorage.getItem(storageKey)||'null')}catch{}}
@@ -1875,11 +1891,13 @@ function guidedAcousticSummary(plan,state){
   guidedAcousticMemory[env]=state;
   let saved=true;try{localStorage.setItem(storageKey,JSON.stringify(state))}catch{saved=false}
   const r=guidedAcousticSummary(plan,state);
-  const prefix='Сэйви · '+label+' · '+r.done+'/'+plan.length+'. '+(changed?'Конфигурация изменилась: проверки начаты заново. ':'');
+  const prefix='Сэйви · '+label+' · '+r.done+'/'+plan.length+'. '+(changed?'Конфигурация или версия протокола изменилась: проверки начаты заново. ':'');
   const stats='Подтверждено вами: '+r.pass+'; проблемы: '+r.fail+'; пропущено: '+r.skip+'. ';
+  const issues=env==='cinema'?plan.filter(([id])=>state.results[id]==='fail'||state.results[id]==='skip').map(([id])=>id.startsWith('channel-')?id.slice(8):({connection:'подключение',layout:'конфигурация',distance:'расстояния',levels:'уровни',crossover:'частоты раздела',sub:'сабвуфер',height:'верхние каналы',dialogue:'диалоги',review:'прослушивание'})[id]||id).join(', '):'';
+  const issueText=issues?' Требуют внимания: '+issues+'. ':'';
   const foot=saved?'':' Память устройства недоступна: результат сохранён только до закрытия страницы.';
-  if(!r.next){voiceStatus(prefix+stats+(r.fail||r.skip?'Проверка завершена с непроверенными или проблемными пунктами. ':'Все шаги подтверждены вами. ')+'Это ручная проверка, не измерение АЧХ. DSP не изменён. Для повтора скажите «начни настройку заново».'+foot);return true}
-  voiceStatus(prefix+(action==='report'?stats:'')+'Шаг '+(r.done+1)+': '+r.next[1]+' Скажите «шаг пройден», «шаг не пройден» или «пропусти шаг».'+foot);
+  if(!r.next){voiceStatus(prefix+stats+issueText+(r.fail||r.skip?'Проверка завершена с непроверенными или проблемными пунктами. ':'Все шаги подтверждены вами. ')+'Это ручная проверка, не измерение АЧХ. DSP не изменён. Для повтора скажите «начни настройку заново».'+foot);return true}
+  voiceStatus(prefix+(action==='report'?stats+issueText:'')+'Шаг '+(r.done+1)+': '+r.next[1]+' Скажите «шаг пройден», «шаг не пройден» или «пропусти шаг».'+foot);
   return true;
  }
 
