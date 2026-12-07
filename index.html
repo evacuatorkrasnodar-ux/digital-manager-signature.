@@ -10973,4 +10973,14 @@ html:root[data-theme][data-theme] body footer.dock.sv-shared-dock:not(.seyveo-mu
  background:#FF3B30!important;color:#fff!important;
 }
 </style>
+
+<style id="svOrdinaryMusicLayoutPolish">
+/* Ordinary Now Playing only. No changes to radio, lyrics, mini player or DSP. */
+html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player):not(.sv-karaoke-active):not(.sv-music-lyrics-mode){--sv-music-art-size:min(calc(100vw - 40px),420px);--sv-player-cover-size:min(var(--sv-music-art-size),max(136px,calc(var(--sv-player-vh) - 340px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))));justify-content:flex-start!important;}
+html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player):not(.sv-karaoke-active):not(.sv-music-lyrics-mode) > #sayviMusicStage:not(.has-artwork){width:var(--sv-player-cover-size)!important;height:var(--sv-player-cover-size)!important;margin:clamp(4px,1.5vh,16px) auto 12px!important;flex:0 0 auto!important;}
+html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player):not(.sv-karaoke-active):not(.sv-music-lyrics-mode) > .sv-music-track-bar{margin:0 auto!important;min-height:54px!important;}
+html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player):not(.sv-karaoke-active):not(.sv-music-lyrics-mode) > .sv-music-controls:not([hidden]){width:var(--sv-music-art-size)!important;max-width:420px!important;justify-content:space-evenly!important;gap:0!important;margin:6px auto 4px!important;}
+html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player):not(.sv-karaoke-active):not(.sv-music-lyrics-mode) > #svNowVolumeRow:not([hidden]){margin:clamp(8px,2vh,18px) auto 0!important;}
+html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player):not(.sv-karaoke-active):not(.sv-music-lyrics-mode) > .sv-now-tools,html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player):not(.sv-karaoke-active):not(.sv-music-lyrics-mode) > #svNowVolumeRow:not([hidden]) + .sv-now-tools,html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player):not(.sv-karaoke-active):not(.sv-music-lyrics-mode) > #svNowVolumeRow[hidden] + .sv-now-tools{width:var(--sv-music-art-size)!important;max-width:100%!important;justify-content:space-evenly!important;margin:8px auto 4px!important;padding-top:0!important;}
+</style>
 </body></html>
