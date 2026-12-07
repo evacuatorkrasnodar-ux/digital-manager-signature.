@@ -106,7 +106,12 @@ function syncStudioInputBudget(){
  return budget;
 }
 function studio31Apply(){if(!ac)return;const bands=studio31Effective();studio31Nodes.forEach((f,i)=>{const b=bands[i];safe(f.frequency,Math.min(b.hz,ac.sampleRate*.49));safe(f.Q,b.q);safe(f.gain,studio31Enabled&&!bypass&&!roomTest&&studioBandAvailable(b.hz,ac.sampleRate)?b.gain:0)})}
-function studio31AutoStep(bins,step){
+function studio31AdaptiveLimit(hz,broad,factor){
+ // Share the music dynamics policy with narrow cuts; retain the bass exclusion.
+ if(hz<250)return 0;
+ return Math.max(0,(hz>=350&&hz<=2500?.65:1)*clamp(Number.isFinite(factor)?factor:1,0,1)-Math.max(0,broad));
+}
+function studio31AutoStep(bins,step,factor=1){
  if(!studio31Enabled||!intelligenceActive||!studio31Live||!bins||!(step>0))return false;
  // Narrow excesses in the source spectrum only; no guessed room response or positive gain.
  const edges=Math.pow(2,1/6),levels=studio31Freqs.map(hz=>{
@@ -124,7 +129,7 @@ function studio31AutoStep(bins,step){
   if(v!==null&&v>Math.max(-105,strongest-32)&&near.length>=2){
    const ref=near.reduce((n,x)=>n+x,0)/near.length;
    const broad=freqs.reduce((n,f,j)=>Math.max(n,Math.max(0,-values[j])*Math.max(0,1-Math.abs(Math.log2(hz/f)))),0);
-   cut=hz<250?0:clamp((v-ref-5.5)*.16,0,Math.max(0,(hz>=350&&hz<=2500?.65:1.0)-broad));
+   cut=clamp((v-ref-5.5)*.16,0,studio31AdaptiveLimit(hz,broad,factor));
   }
   const b=studio31Live[i],target=-cut,next=Math.round((b.gain+clamp(target-b.gain,-.25,.18))*10)/10;
   if(next!==b.gain){b.gain=next;changed=true}
@@ -1486,13 +1491,14 @@ function adaptiveMusicPolicy(env,context,music,personal,room,micReady){
  const policy={car:{cut:1,pace:.35},hifi:{cut:.8,pace:.25},cinema:{cut:.55,pace:.2},headphones:{cut:.5,pace:.2},studio:{cut:.8,pace:.25}}[env]||{cut:.5,pace:.2};
  const ready=!!context&&context.count>=8&&context.stable>=4&&Array.isArray(context.trend)&&context.trend.length===2&&context.trend.every(Number.isFinite)&&!!music&&Number.isFinite(music.variation)&&music.seconds>=2.75;
  const dynamic=ready&&music.motion==='varied';
- const factor=dynamic?.55:1;
- return {env,ready,dynamic,cut:policy.cut*factor,pace:policy.pace*factor,personal:!!personal,room:ready&&env==='car'&&!!micReady&&Array.isArray(room)&&room.length===2&&room.every(Number.isFinite)};
+ const factor=dynamic?.55:ready&&music.motion==='moderate'?.8:1;
+ return {env,ready,dynamic,factor,cut:policy.cut*factor,pace:policy.pace*factor,personal:!!personal,room:ready&&env==='car'&&!!micReady&&Array.isArray(room)&&room.length===2&&room.every(Number.isFinite)};
 }
 function adaptiveMusicTarget(i,reference,peak,decision,room){
  if(!decision.ready||!Number.isFinite(reference)||!Number.isFinite(peak))return reference;
  // A source-spectrum peak is not evidence that a speaker lacks bass. Never add gain here.
- const broad=i<4?0:Math.min(decision.cut,Math.max(0,peak-2.0)*.30);
+ // V541: preserve the 500–2000 Hz midrange; this is not vocal detection.
+ const broad=i<4?0:Math.min(decision.cut*(i<=6?.65:1),Math.max(0,peak-2.0)*.30);
  const acoustic=decision.room&&i<4?Math.min(decision.cut,.35,Math.max(0,room[0])*.25):0;
  return clamp(reference-Math.max(broad,acoustic),-12,12);
 }
@@ -1510,7 +1516,7 @@ function reportAdaptiveMusicDecision(){
  const d=adaptiveMusicDecision;
  if(!d||!d.ready||performance.now()-d.t>1500){voiceStatus('Сэйви: собираю устойчивые данные записи. Адаптивный EQ удерживается; цифровая защита работает отдельно.');return}
  const label=({car:'Автомобиль',hifi:'Hi-Fi',cinema:'Кинотеатр',headphones:'Наушники',studio:'Reference'})[d.env]||'Акустическая среда';
- voiceStatus('Сэйви · '+label+'. '+(d.dynamic?'Динамичный фрагмент: ослабляю вмешательство. ':'Устойчивый спектр: допускается мягкая коррекция. ')+(d.personal?'Учитываю выбранный личный тональный профиль. ':'Личный профиль не включён. ')+(d.room?'Учитываю приблизительную оценку микрофона салона. ':'Не предполагаю измеренную АЧХ аппаратуры. ')+' Широкополосная автоматическая коррекция: ослабление до '+d.cut.toFixed(2)+' дБ относительно текущей личной или нейтральной опоры. Дополнительного автоматического подъёма баса нет. Узкие фильтры, резонансы и цифровая защита работают отдельно; Output не меняется.');
+ voiceStatus('Сэйви · '+label+'. '+(d.dynamic?'Динамичный фрагмент: ослабляю вмешательство. ':'Устойчивый спектр: допускается мягкая коррекция. ')+(d.personal?'Учитываю выбранный личный тональный профиль. ':'Личный профиль не включён. ')+(d.room?'Учитываю приблизительную оценку микрофона салона. ':'Не предполагаю измеренную АЧХ аппаратуры. ')+' Широкополосная автоматическая коррекция: ослабление до '+d.cut.toFixed(2)+' дБ относительно текущей личной или нейтральной опоры. Дополнительного автоматического подъёма баса нет. Средние частоты корректирую осторожнее; 31-полосные узкие фильтры тоже учитывают динамику. Резонансы и цифровая защита работают отдельно; Output не меняется.');
 }
 function resetAcousticContext(){acousticContext=null;liveSpectrumTrend=null;studio31Trend=null;musicUnderstandingSamples=[];adaptiveMusicDecision=null;adaptiveMusicSummary=null;adaptiveMusicSummaryAt=-Infinity;selfControlResetWindow()}
 function contextStep(previous,src,t){
@@ -1644,7 +1650,7 @@ function liveTick(t,data){
   soundEngineerDynamics(rms,data);
   if(!d.ready){liveUI('Слушаю · адаптивный EQ удерживается до устойчивой выборки');return}
   for(let i=0;i<target.length;i++)target[i]=adaptiveMusicTarget(i,reference[i],peaks[i],d,room);
-  if(studio31AutoStep(liveSourceBins,ac.sampleRate/liveSource.fftSize))apply();
+  if(studio31AutoStep(liveSourceBins,ac.sampleRate/liveSource.fftSize,d.factor))apply();
   moveLiveEq(adaptiveMusicMove(values,target,d),false,null);
  }else{
   for(let i=0;i<target.length;i++)target[i]=clamp(reference[i]-Math.max(trims[i],peaks[i]),-12,12);
