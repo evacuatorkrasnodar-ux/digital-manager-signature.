@@ -13906,6 +13906,9 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
       part.setAttribute('vector-effect','non-scaling-stroke');
       part.style.setProperty('stroke-width',String(Math.max(.65,width*.68))+'px','important');
      }
+     // V460: enlarge only the capsule artwork; preserve the fixed icon slot and label baseline.
+     copy.style.setProperty('transform','scale(1.2)','important');
+     copy.style.setProperty('transform-origin','center','important');
      dockSvg.replaceWith(copy);
     }
     svg.replaceWith(art);art.append(svg)
