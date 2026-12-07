@@ -11157,5 +11157,17 @@ html:root body .sv-track-popover .sv-track-popover-quick button.sv-track-popover
 @media(max-width:350px) and (orientation:portrait){
  html:root[data-theme="light"].sv-music-screen.sv-music-browse body #sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]) #svMusicHome .sv-music-scene-actions{width:72%!important}
 }
+
+/* Editorial cover has no independent header material. */
+@media(max-width:600px) and (orientation:portrait){
+ html:root[data-theme="light"][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]) > header.sv-music-head{
+  background:transparent!important;background-color:transparent!important;background-image:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;filter:none!important;
+  border:0!important;box-shadow:none!important;opacity:1!important;isolation:auto!important;
+ }
+ html:root[data-theme="light"][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]) > header.sv-music-head::before,
+ html:root[data-theme="light"][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]) > header.sv-music-head::after{content:none!important;display:none!important;background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important}
+ html:root[data-theme="light"][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]) > header.sv-music-head > .sv-music-lockup{background:transparent!important;background-image:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;border:0!important}
+}
 </style>
 </body></html>
