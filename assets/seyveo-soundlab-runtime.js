@@ -238,6 +238,17 @@ function supremeSoundStage(stage,guard,t){
  if(!guard||!Number.isFinite(t)||!Number.isFinite(guard.t)||t<guard.t||t-guard.t>750)return 'telemetry';
  return ['clear','protection','telemetry'].includes(guard.mode)?guard.mode==='clear'?'ready':guard.mode:'telemetry';
 }
+// V575: reuse a pre-DSP FFT only within the same engine tick and analyser identity.
+function sharedSourceSpectrum(node,t,sample,fallback){
+ if(!node||!Number.isFinite(t)||!Number.isInteger(node.frequencyBinCount)||node.frequencyBinCount<1)return null;
+ if(sample?.node===node&&sample.t===t&&sample.bins?.length===node.frequencyBinCount)return {bins:sample.bins,fallback,reused:true};
+ const bins=fallback?.length===node.frequencyBinCount?fallback:new Float32Array(node.frequencyBinCount);
+ node.getFloatFrequencyData(bins);
+ return {bins,fallback:bins,reused:false};
+}
+function clearResonanceEvidence(tracks){
+ for(const r of tracks){r.count=0;r.peak=0;r.prominence=0}
+}
 // V567: preserve high-frequency detail; do not treat brightness as a defect.
 // These are optional attenuation target limits, not a sibilance or hearing detector.
 function trebleCaution(decision){
@@ -360,7 +371,7 @@ const peqFilterTypes=['peaking','lowshelf','highshelf','highpass','lowpass'],peq
 function validateParamBands(raw){return defaultParamBands().map((d,i)=>{const b=raw?.[i];return b&&Number.isFinite(b.hz)&&Number.isFinite(b.q)?{hz:clamp(b.hz,20,20000),q:clamp(b.q,.1,10),type:peqFilterTypes.includes(b.type)?b.type:'peaking'}:d})}
 let paramBands=defaultParamBands(),liveParamBands=null,paramUi=null;
 const effectiveParamBand=i=>liveAuto||intelligenceActive?(liveParamBands?.[i]||{hz:freqs[i],q:1.35,type:'peaking'}):paramBands[i];
-let ac,source,filters=[],inputGain,pan,compressor,compMix,dryMix,master,peakGuard,analyser,split,left,right,carDelayL,carDelayR;let carAlign=false,carDelayValues=[0,0];let intelligenceActive=false,intelligenceSnapshot=null,intelligenceGainCeiling=0;let eqDirty=true,eqLast=0,visualLast=0,visualBudget=33,visualCost=0,visualFrames=0,visibleLast=-Infinity;const studioFrameMs=1000/60;function nextStudioFrame(t,deadline){return deadline>0&&t-deadline<studioFrameMs?deadline+studioFrameMs:t+studioFrameMs}let studioTickDeadline=0;const visibleCanvases=new Map();const eqCache={fs:new Float32Array(180),mag:new Float32Array(180),phase:new Float32Array(180),sum:new Float32Array(180)};for(let i=0;i<180;i++)eqCache.fs[i]=20*Math.pow(1000,i/179);let resonanceNodes=[],resonanceEnabled=false,resonanceLast=0,resonanceBins=null;const resonanceBands=[[90,350],[350,1800],[1800,8000]],resonanceTracks=resonanceBands.map(([lo,hi])=>({hz:Math.sqrt(lo*hi),gain:0,count:0,peak:0,prominence:0}));let spatialNodes=null,spatialMode='original',spatialWidth=1,spatialEffective=1,spatialCorrelation=null,spatialLast=0;let voiceSession=null,voiceMotion=0;let roomTest=null,roomResult=null;let liveSource=null,liveAuto=false,liveBase=null,liveMic=null,liveMicInput=null,liveMicSink=null,liveMicAnalyser=null,liveMicPending=false,liveMicToken=0,liveLast=0,liveStarted=0,liveSourceBins=null,liveMicBins=null,liveMicWave=null,liveRoomTrend=null;let crossoverNodes=null,crossoverActive=false;let crossoverMode='sum';const crossoverDefaults=()=>({hpf:80,lpf:80,bass:0,phase:0});const crossoverProfiles={cls:crossoverDefaults(),x5:crossoverDefaults()};let crossoverSettings=crossoverProfiles.cls;let url='',mode='spectrum',bypass=false,protect=true,values=Array(10).fill(0),settings={preamp:0,balance:0,volume:55,compression:0},controls=[],saved=[],frame=0,lastPaint=0,lastAdvice=0,waterRows=[],seekBusy=false,clipHold=0;
+let ac,source,filters=[],inputGain,pan,compressor,compMix,dryMix,master,peakGuard,analyser,split,left,right,carDelayL,carDelayR;let carAlign=false,carDelayValues=[0,0];let intelligenceActive=false,intelligenceSnapshot=null,intelligenceGainCeiling=0;let eqDirty=true,eqLast=0,visualLast=0,visualBudget=33,visualCost=0,visualFrames=0,visibleLast=-Infinity;const studioFrameMs=1000/60;function nextStudioFrame(t,deadline){return deadline>0&&t-deadline<studioFrameMs?deadline+studioFrameMs:t+studioFrameMs}let studioTickDeadline=0;const visibleCanvases=new Map();const eqCache={fs:new Float32Array(180),mag:new Float32Array(180),phase:new Float32Array(180),sum:new Float32Array(180)};for(let i=0;i<180;i++)eqCache.fs[i]=20*Math.pow(1000,i/179);let resonanceNodes=[],resonanceEnabled=false,resonanceLast=0,resonanceBins=null;const resonanceBands=[[90,350],[350,1800],[1800,8000]],resonanceTracks=resonanceBands.map(([lo,hi])=>({hz:Math.sqrt(lo*hi),gain:0,count:0,peak:0,prominence:0}));let spatialNodes=null,spatialMode='original',spatialWidth=1,spatialEffective=1,spatialCorrelation=null,spatialLast=0;let voiceSession=null,voiceMotion=0;let roomTest=null,roomResult=null;let liveSource=null,liveAuto=false,liveBase=null,liveMic=null,liveMicInput=null,liveMicSink=null,liveMicAnalyser=null,liveMicPending=false,liveMicToken=0,liveLast=0,liveStarted=0,liveSourceBins=null,liveSourceSample=null,liveMicBins=null,liveMicWave=null,liveRoomTrend=null;let crossoverNodes=null,crossoverActive=false;let crossoverMode='sum';const crossoverDefaults=()=>({hpf:80,lpf:80,bass:0,phase:0});const crossoverProfiles={cls:crossoverDefaults(),x5:crossoverDefaults()};let crossoverSettings=crossoverProfiles.cls;let url='',mode='spectrum',bypass=false,protect=true,values=Array(10).fill(0),settings={preamp:0,balance:0,volume:55,compression:0},controls=[],saved=[],frame=0,lastPaint=0,lastAdvice=0,waterRows=[],seekBusy=false,clipHold=0;
 const key='seyveo.soundlab.profiles.v1', available=!!(window.AudioContext||window.webkitAudioContext);
  // One transport and Adaptive Sound engine. The lab contributes only its professional DSP.
  const mainMusic=()=>window.SEYVEO_MUSIC,mainAdaptive=()=>window.SEYVEO_ADAPTIVE_SOUND,mainBridge=()=>window.SEYVEO_MOBILE_AUDIO;
@@ -1953,7 +1964,7 @@ function reportDirectorQuality(){
  if(!intelligenceActive||bypass||roomTest||!studioSignalActive()){voiceStatus('Сэйви: включите музыку и режиссёра в Sound Lab.');return}
  voiceStatus('Сэйви: '+qualityReport(directorQuality,performance.now()));
 }
-function resetAcousticContext(){autonomousSoundState=null;naturalBroadEvidence=null;naturalFineEvidence=null;naturalDynamicsEvidence=null;directorQuality=null;acousticContext=null;liveSpectrumTrend=null;studio31Trend=null;musicUnderstandingSamples=[];adaptiveMusicDecision=null;adaptiveMusicSummary=null;adaptiveMusicSummaryAt=-Infinity;selfControlResetWindow()}
+function resetAcousticContext(){autonomousSoundState=null;liveSourceSample=null;clearResonanceEvidence(resonanceTracks);naturalBroadEvidence=null;naturalFineEvidence=null;naturalDynamicsEvidence=null;directorQuality=null;acousticContext=null;liveSpectrumTrend=null;studio31Trend=null;musicUnderstandingSamples=[];adaptiveMusicDecision=null;adaptiveMusicSummary=null;adaptiveMusicSummaryAt=-Infinity;selfControlResetWindow()}
 function contextStep(previous,src,t){
  if(!Number.isFinite(t)||!Array.isArray(src)||src.length!==3||!src.every(Number.isFinite)||src[1]<-85)return null;
  const pair=[src[0]-src[1],src[2]-src[1]];
@@ -2057,6 +2068,7 @@ function liveTick(t,data){
  if(!data||!liveSource){resetAcousticContext();liveRoomTrend=null;liveUI('Ожидаю сигнал Web Audio');return}
  if(!liveSourceBins||liveSourceBins.length!==liveSource.frequencyBinCount)liveSourceBins=new Float32Array(liveSource.frequencyBinCount);
  const src=liveBands(liveSource,liveSourceBins),rms=liveSourceRms(liveSource);
+ liveSourceSample={node:liveSource,t,bins:liveSourceBins};
  const levels=liveOctaveLevels(liveSourceBins,ac.sampleRate/liveSource.fftSize),strongest=Math.max(...levels);
  if(rms<.00003||strongest< -110){resetAcousticContext();liveRoomTrend=null;liveUI('Ожидаю входной сигнал · EQ удерживается');return}
  liveSpectrumTrend=liveSpectrumTrend?liveSpectrumTrend.map((v,i)=>v*.58+levels[i]*.42):levels.slice();
@@ -4262,7 +4274,7 @@ function spatialTick(t,data){
  const previousWidth=spatialEffective;
  const next=motionAdvance(motionState,stereoMotionMetrics(motionWaveL,motionWaveR),t,spatialEffective,adaptiveMusicDecision,protectionAttenuation()>0);
  motionState=next.state;spatialEffective=intelligenceActive&&protectionAttenuation()>0?Math.min(next.width,Math.max(1,spatialEffective-.045)):next.width;
- if(intelligenceActive&&protectionAttenuation()>0&&motionState?.label==='wide'){motionState.label='stable';motionState.target=1}spatialDirectorDelta=spatialEffective-previousWidth;applySpatial();syncSpatial();
+ if(intelligenceActive&&protectionAttenuation()>0&&motionState?.label==='wide'){motionState.label='stable';motionState.target=1}spatialDirectorDelta=spatialEffective-previousWidth;if(spatialDirectorDelta!==0){applySpatial();syncSpatial();}
 }
 garageSelectionHooks.push(()=>{resetAcousticMotion();spatialMode='original';spatialWidth=spatialEffective=1;applySpatial();syncSpatial()});
 syncSpatial();
@@ -4321,12 +4333,18 @@ function resonanceCandidate(bins,step,lo,hi){
  return best;
 }
 function resonanceTick(t,data){
- if(!resonanceEnabled||directorStage(t)!=='ready'||t-resonanceLast<500)return;resonanceLast=t;
+ if(!resonanceEnabled||directorStage(t)!=='ready'){clearResonanceEvidence(resonanceTracks);return}
+ if(t-resonanceLast<500&&t>=resonanceLast)return;
+ if(t-resonanceLast>1250||t<resonanceLast)clearResonanceEvidence(resonanceTracks);
+ resonanceLast=t;
  const valid=!!data&&!!liveSource&&Math.max(data.lp,data.rp)>.008;
- if(valid){if(!resonanceBins)resonanceBins=new Float32Array(liveSource.frequencyBinCount);liveSource.getFloatFrequencyData(resonanceBins)}
+ const spectrum=valid?sharedSourceSpectrum(liveSource,t,liveSourceSample,resonanceBins):null;
+ if(spectrum)resonanceBins=spectrum.fallback;
+ let changed=false;
  const step=ac&&liveSource?ac.sampleRate/liveSource.fftSize:12;
  resonanceTracks.forEach((r,i)=>{
-  const candidate=valid?resonanceCandidate(resonanceBins,step,...resonanceBands[i]):null;
+  const oldHz=r.hz,oldGain=r.gain;
+  const candidate=spectrum?resonanceCandidate(spectrum.bins,step,...resonanceBands[i]):null;
   const near=(a,b)=>Math.abs(a-b)<=Math.max(step*1.1,b*.055);
   if(candidate&&r.count>0&&near(candidate.hz,r.peak)){r.count=Math.min(24,r.count+1);r.peak=r.peak*.85+candidate.hz*.15;r.prominence=r.prominence*.8+candidate.prominence*.2}
   else if(candidate){r.count=1;r.peak=candidate.hz;r.prominence=candidate.prominence}
@@ -4337,8 +4355,10 @@ function resonanceTick(t,data){
    else if(near(r.hz,r.peak))target=clamp((r.prominence-12)*.17,0,3);
   }
   if(intelligenceActive){const d=adaptiveMusicDecision;const factor=d&&t-d.t<1500?adaptationFactorAt(r.hz,d):0;target=Math.min(target,intelligenceNarrowLimit(i)*factor)*(d?.complete?.eqMultiplier??0)*vocalProtectionScale(r.hz,d)*trebleProtectionScale(r.hz,d)*harmonicProtectionScale(r.hz,d?.harmonics,1/6)*naturalSoundScale(d)}r.gain=clamp(r.gain+clamp(target-r.gain,-.25,.18),0,intelligenceActive?1.5:3);
+  if(r.hz!==oldHz||r.gain!==oldGain)changed=true;
  });
- applyResonance();syncResonance();eqDirty=true;
+ if(changed){applyResonance();eqDirty=true;}
+ // The engine synchronizes the resonance status once, after all modules.
 }
 audio.addEventListener('emptied',()=>{resetResonance();syncResonance()});
 for(const event of ['pause','play','ended'])audio.addEventListener(event,()=>syncResonance());
