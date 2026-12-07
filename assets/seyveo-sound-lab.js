@@ -293,7 +293,7 @@ function mount(dialog,root){
  const overlay=document.createElement('div');overlay.className='sv-acoustic-inline';
  roomToggle.title='Настройка акустики с Сэйви';
  const tip=roomToggle.querySelector('.sv-room-toolbar-tip');if(tip)tip.textContent='Настройка акустики с Сэйви';
- overlay.innerHTML='<section class="sv-acoustic-sheet" aria-label="Настройка водительского места"><small>ACOUSTIC INTELLIGENCE · ВОДИТЕЛЬ</small><p>Припаркуйтесь, выключите музыку и климат, закройте окна. Установите телефон на уровне ушей водителя. Подключите вывод звука к автомобилю.</p><p>Установите тихую комфортную громкость магнитолы. Не меняйте её между измерениями. Тестовые сигналы имеют ограниченный цифровой уровень, но фактическая громкость зависит от усилителя.</p><label><input type="checkbox" data-ready>Машина стоит, телефон закреплён, звук направлен в автомобиль.</label><label><input type="checkbox" data-voice checked>Озвучить рекомендацию после измерения</label><p class="sv-acoustic-status" role="status" aria-live="polite">Готова к проверке.</p><progress max="8" value="0" hidden></progress><p class="sv-acoustic-result" aria-live="polite"></p><div class="sv-acoustic-controls"><button type="button" class="sv-acoustic-action sv-acoustic-primary" data-start disabled>Начать измерение</button><button type="button" class="sv-acoustic-action" data-stop disabled>Остановить</button></div><div class="sv-acoustic-profile"><small>REFERENCE AUDIO</small><p>Signature 01 · оригинальный стереофрагмент SEYVEO</p><p class="sv-acoustic-caption">12 секунд · PCM без сжатия, частота аудиосистемы. Слушайте до и после настройки на одной громкости. Не используется для расчёта точного EQ.</p><button type="button" class="sv-acoustic-action" data-reference disabled>Прослушать эталон</button></div><div class="sv-acoustic-profile"><small>ПРОФИЛЬ ВОДИТЕЛЯ</small><label for="svAcousticName">Название автомобиля / аудиосистемы</label><input id="svAcousticName" class="sv-acoustic-name" data-name maxlength="100" placeholder="Например, BMW X5 · штатная акустика"><p class="sv-acoustic-caption">Одинаковый телефон, вывод, положение и громкость для сравнения. Сохранение — только по вашему нажатию.</p><p class="sv-acoustic-comparison" data-comparison aria-live="polite"></p><div class="sv-acoustic-controls"><button type="button" class="sv-acoustic-action" data-baseline disabled>Сохранить «До»</button><button type="button" class="sv-acoustic-action" data-after disabled>Сохранить «После»</button></div></div><p style="font-size:12px;color:#63788b">Микрофон работает только во время теста. Запись не сохраняется и не отправляется. Результат ориентировочный: без калиброванного микрофона не измеряем абсолютный SPL, точную АЧХ или задержки.</p></section>';
+ overlay.innerHTML='<section class="sv-acoustic-sheet" aria-label="Настройка водительского места"><small>ACOUSTIC INTELLIGENCE · ВОДИТЕЛЬ</small><p>Припаркуйтесь, выключите музыку и климат, закройте окна. Установите телефон на уровне ушей водителя. Подключите вывод звука к автомобилю.</p><p>Установите тихую комфортную громкость магнитолы. Не меняйте её между измерениями. Тестовые сигналы имеют ограниченный цифровой уровень, но фактическая громкость зависит от усилителя.</p><label><input type="checkbox" data-ready>Машина стоит, телефон закреплён, звук направлен в автомобиль.</label><button type="button" class="sv-acoustic-action" data-voice disabled>Послушать рекомендацию Сэйви</button><p class="sv-acoustic-status" role="status" aria-live="polite">Готова к проверке.</p><progress max="8" value="0" hidden></progress><p class="sv-acoustic-result" aria-live="polite"></p><div class="sv-acoustic-controls"><button type="button" class="sv-acoustic-action sv-acoustic-primary" data-start disabled>Начать измерение</button><button type="button" class="sv-acoustic-action" data-stop disabled>Остановить</button></div><div class="sv-acoustic-profile"><small>REFERENCE AUDIO</small><p>Signature 01 · оригинальный стереофрагмент SEYVEO</p><p class="sv-acoustic-caption">12 секунд · PCM без сжатия, частота аудиосистемы. Слушайте до и после настройки на одной громкости. Не используется для расчёта точного EQ.</p><button type="button" class="sv-acoustic-action" data-reference disabled>Прослушать эталон</button></div><div class="sv-acoustic-profile"><small>ПРОФИЛЬ ВОДИТЕЛЯ</small><label for="svAcousticName">Название автомобиля / аудиосистемы</label><input id="svAcousticName" class="sv-acoustic-name" data-name maxlength="100" placeholder="Например, BMW X5 · штатная акустика"><p class="sv-acoustic-caption">Одинаковый телефон, вывод, положение и громкость для сравнения. Сохранение — только по вашему нажатию.</p><p class="sv-acoustic-comparison" data-comparison aria-live="polite"></p><div class="sv-acoustic-controls"><button type="button" class="sv-acoustic-action" data-baseline disabled>Сохранить «До»</button><button type="button" class="sv-acoustic-action" data-after disabled>Сохранить «После»</button></div></div><p style="font-size:12px;color:#63788b">Микрофон работает только во время теста. Запись не сохраняется и не отправляется. Результат ориентировочный: без калиброванного микрофона не измеряем абсолютный SPL, точную АЧХ или задержки.</p></section>';
  details.append(overlay);roomSheet.append(details);
  // Keep the original live audio engine. Its only visible controls now belong
  // to the existing smart-sound panel or the car's acoustic sheet.
@@ -337,7 +337,9 @@ function mount(dialog,root){
  liveAutoButton.addEventListener('click',e=>{if(!legacyOn()&&!smartOn()){e.preventDefault();e.stopImmediatePropagation();smartToggle.click()}},{capture:true});
  const q=s=>overlay.querySelector(s),ready=q('[data-ready]'),voice=q('[data-voice]'),start=q('[data-start]'),stop=q('[data-stop]'),status=q('.sv-acoustic-status'),result=q('.sv-acoustic-result'),progress=q('progress');
  const name=q('[data-name]'),baseline=q('[data-baseline]'),after=q('[data-after]'),comparison=q('[data-comparison]'),reference=q('[data-reference]');
- let run=null,last=null,openedModel='';
+ let run=null,last=null,openedModel='',voiceSummary='';
+ voice.addEventListener('click',()=>{if(run||!voiceSummary)return;const api=window.SEYVEO_PRIVATE_VOICE;if(!api){status.textContent='Голос Сэйви пока недоступен. Рекомендация показана текстом.';return}void api.read(voiceSummary)});
+ document.addEventListener('seyveo:voice-status',e=>{if(!overlay.isConnected||!details.open||!voiceSummary)return;if(e.detail?.stage==='error')status.textContent='Голос Сэйви недоступен. Рекомендация показана текстом.'});
  const originalRunning=()=>!roomStop.hidden&&!roomStop.disabled;
  function syncActive(){
   const active=(!!run&&run.mode!=='reference')||(main.dataset.environment==='car'&&!roomLayer.hidden&&micOn());
@@ -353,6 +355,7 @@ function mount(dialog,root){
  const fmt=n=>Number.isFinite(n)?n.toFixed(1)+' дБ':'—';
  function renderProfile(){
   const p=getProfile(),match=last&&last.name===profileName()&&last.reliable;
+  voice.disabled=!!run||!voiceSummary;
   baseline.disabled=!!run||!match;
   after.disabled=!!run||!match||!p?.before||!(last?.at>p.before.at);
   reference.disabled=!!run||!ready.checked||originalRunning();
@@ -385,7 +388,7 @@ function mount(dialog,root){
   const C=window.AudioContext||window.webkitAudioContext;if(!C){status.textContent='Web Audio недоступен.';return}
   const r={cancelled:false,ctx:null,stream:null,source:null,mode:'reference'};run=r;ready.disabled=true;start.disabled=true;stop.disabled=false;renderProfile();
   try{
-   try{speechSynthesis.cancel()}catch{}
+   window.SEYVEO_PRIVATE_VOICE?.stop()
    r.ctx=new C();await r.ctx.resume();check(r);
    const source=r.ctx.createBufferSource();source.buffer=makeReference(r.ctx);source.connect(r.ctx.destination);r.source=source;
    status.textContent='Reference Signature · '+Math.round(r.ctx.sampleRate/1000*10)/10+' кГц · микрофон выключен.';
@@ -402,7 +405,7 @@ function mount(dialog,root){
   if(r.ctx&&r.ctx.state!=='closed')r.ctx.close().catch(()=>{});
  }
  function cancel(message){if(run){const r=run;run=null;cleanup(r)}stop.disabled=true;start.disabled=!ready.checked;ready.disabled=false;progress.hidden=true;if(message)status.textContent=message;renderProfile()}
- function close(){if(listen.parentElement===roomSheet){stopListening();listen.open=false}cancel(run?'Проверка остановлена.':null);ready.checked=false;details.open=false;renderProfile();try{speechSynthesis.cancel()}catch{}}
+ function close(){if(listen.parentElement===roomSheet){stopListening();listen.open=false}cancel(run?'Проверка остановлена.':null);ready.checked=false;details.open=false;voiceSummary='';renderProfile();window.SEYVEO_PRIVATE_VOICE?.stop()}
  function check(r){if(r.cancelled||run!==r||document.hidden||!dialog.open||roomLayer.hidden||!details.open||!overlay.isConnected||originalRunning()||musicPlaying()||r.ctx.state!=='running'||r.stream?.getAudioTracks().some(t=>t.readyState!=='live'))throw Error('Измерение прервано. Проверьте подключение и повторите.');}
  async function measure(r,band,channel){
   check(r);let source=null;
@@ -421,9 +424,9 @@ function mount(dialog,root){
   if(!profileName()){status.textContent='Укажите название автомобиля для сохранения и сравнения.';name.focus();return}
   if(!navigator.mediaDevices?.getUserMedia||!(window.AudioContext||window.webkitAudioContext)){status.textContent='Микрофон или Web Audio недоступен. Откройте приложение по HTTPS.';return}
   if(musicPlaying()){status.textContent='Сначала поставьте текущую музыку на паузу в плеере.';return}
-  const r={cancelled:false,ctx:null,stream:null,source:null};run=r;last=null;ready.disabled=true;start.disabled=true;stop.disabled=false;result.textContent='';progress.hidden=false;progress.value=0;renderProfile();
+  const r={cancelled:false,ctx:null,stream:null,source:null};run=r;last=null;voiceSummary='';ready.disabled=true;start.disabled=true;stop.disabled=false;result.textContent='';progress.hidden=false;progress.value=0;renderProfile();
   try{
-   try{speechSynthesis.cancel()}catch{}
+   window.SEYVEO_PRIVATE_VOICE?.stop()
    r.ctx=new (window.AudioContext||window.webkitAudioContext)();await r.ctx.resume();check(r);
    status.textContent='Разрешите доступ к микрофону…';
    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1},video:false});
@@ -454,7 +457,7 @@ function mount(dialog,root){
    else lines.push('Отклик частотных диапазонов недостаточно надёжен.');
    lines.push('Для точной коррекции баса, фазы и задержек нужен калиброванный микрофон и измерение отдельных каналов.');
    run=null;cleanup(r);result.textContent=lines.join('\n\n');status.textContent='Измерение завершено. Микрофон отключён.';progress.hidden=true;stop.disabled=true;ready.disabled=false;start.disabled=false;start.textContent='Повторить измерение';renderProfile();
-   if(voice.checked&&'speechSynthesis' in window){try{const u=new SpeechSynthesisUtterance(summary);u.lang='ru-RU';speechSynthesis.speak(u)}catch{}}
+   voiceSummary=summary;renderProfile();
   }catch(e){if(run!==r)return;cancel('Не удалось завершить: '+(e?.message||'Проверьте микрофон и вывод.'))}
  }
  function initializeRoom(){
