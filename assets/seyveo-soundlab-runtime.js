@@ -3988,22 +3988,41 @@ function learningBound(v){
  const a=v.map(x=>clamp(x,-1,1)),boost=a.reduce((s,x)=>s+Math.max(0,x),0);
  return a.map(x=>x>0&&boost>1?x/boost:x);
 }
-function learningReference(base,feedback,hasBase){
- const p=learningClean(feedback),accepted=p.positive.filter(v=>!p.negative.some(n=>learningClose(v,n)));
- const rejected=v=>p.negative.some(n=>learningClose(v,n));
- const mean=accepted.length?Array.from({length:10},(_,i)=>accepted.reduce((s,v)=>s+v[i],0)/accepted.length):null;
- // V540: if a conservative blend resembles rejected sound, try stronger
- // blends of approved samples before falling back to the original profile.
- // Every candidate retains the same per-band and total boost limits.
- const blend=(v,weight)=>learningBound(base.map((x,i)=>x*(1-weight)+v[i]*weight));
- const candidates=[];
- for(const weight of [.25,.5,.75,1]){
-  if(mean)candidates.push(blend(mean,weight));
-  for(let i=accepted.length-1;i>=0;i--)candidates.push(blend(accepted[i],weight));
+// V553: confidence-limited consensus from distinct explicit ratings; never override declared direction.
+function learningConfidence(feedback){
+ const p=learningClean(feedback),accepted=[];
+ for(const raw of p.positive){
+  if(p.negative.some(n=>learningClose(raw,n)))continue;
+  const sample=learningBound(raw);
+  if(!accepted.some(v=>learningClose(v,sample,.12)))accepted.push(sample);
  }
- if(hasBase)candidates.push(learningBound(base));
+ const count=accepted.length;
+ const mean=count?Array.from({length:10},(_,i)=>accepted.reduce((s,v)=>s+v[i],0)/count):null;
+ const spread=count?Math.sqrt(accepted.reduce((s,v)=>s+v.reduce((n,x,i)=>n+(x-mean[i])**2,0),0)/(10*count)):0;
+ const agreement=1-clamp((spread-.15)/.55,0,1);
+ const support=Math.min(1,count/5);
+ const rejection=p.negative.length/(p.negative.length+count||1);
+ const weight=count?(.1+.5*support)*(.25+.75*agreement)*(1-.5*rejection):0;
+ return {accepted,mean,count,spread,weight,level:!count?'none':count<3?'early':spread>.45||rejection>=.5?'mixed':count>=5&&spread<=.25?'stable':'developing'};
+}
+function learningTraitGuard(candidate,traits){
+ const t=personalTraitClean(traits),out=candidate.slice();
+ for(const [key,indices] of [['bass',[0,1,2]],['warmth',[3,4]],['vocal',[5,6]],['treble',[7,8,9]]]){
+  if(!Object.hasOwn(t,key))continue;
+  for(const i of indices)out[i]=t[key]===0?0:t[key]>0?Math.max(0,out[i]):Math.min(0,out[i]);
+ }
+ return learningBound(out);
+}
+function learningReference(base,feedback,hasBase,traits){
+ const p=learningClean(feedback),confidence=learningConfidence(p);
+ const rejected=v=>p.negative.some(n=>learningClose(v,n));
+ const safeBase=learningTraitGuard(base,traits);
+ const blend=(v,w)=>learningTraitGuard(safeBase.map((x,i)=>x*(1-w)+v[i]*w),traits);
+ // Use only the consensus, never jump to a strongly differing individual rating.
+ const candidates=confidence.mean?[blend(confidence.mean,confidence.weight),blend(confidence.mean,confidence.weight*.5)]:[];
+ if(hasBase)candidates.push(safeBase);
  const chosen=candidates.find(v=>!rejected(v));
- return {base:chosen||null,count:accepted.length,rejected:p.negative.length};
+ return {base:chosen||null,count:confidence.count,rejected:p.negative.length,confidence:confidence.level,weight:confidence.weight,spread:confidence.spread};
 }
 function learningReady(x){
  return x.active&&x.signal&&x.live&&!x.busy&&!x.bypass&&!x.compare&&!x.preview&&!x.motion&&!x.held&&x.ready&&x.fresh&&x.attenuation<.5;
@@ -4086,9 +4105,12 @@ function trackSoundSessionReference(base,key){
  return saved?trackSoundReference(base,saved.eq):base;
 }
 
+function learningConfidenceText(level){
+ return ({none:'Пока нет согласованных одобрений.',early:'Мало различных оценок; влияние ограничено.',mixed:'Оценки различаются; влияние уменьшено.',developing:'Предпочтения уточняются постепенно.',stable:'Накоплены близкие по характеру оценки.'})[level]||'';
+}
 function learningReport(slot){
- const p=learningClean(directorLearningMemory[slot]);
- return 'Оценки автоматического широкополосного EQ: '+p.positive.length+' одобрено, '+p.negative.length+' отклонено. Учитываются при следующем запуске персонального режиссёра. Новые оценки принимаются после проверки стабильности EQ и цифровой защиты. Старые оценки сохранены без повторной проверки. Самоконтроль не ставит лайки или дизлайки за вас. Оценки не описывают все эффекты, акустику или качество записи.';
+ const p=learningClean(directorLearningMemory[slot]),c=learningConfidence(p);
+ return 'Оценки автоматического широкополосного EQ: '+p.positive.length+' одобрено, '+p.negative.length+' отклонено. '+learningConfidenceText(c.level)+' Максимальный вес согласованного обучения '+Math.round(c.weight*100)+'%. Учитывается при следующем запуске персонального режиссёра; заявленные предпочтения имеют приоритет. Новые оценки принимаются после проверки стабильности EQ и цифровой защиты. Старые оценки сохранены без повторной проверки. Самоконтроль не ставит лайки или дизлайки за вас. Оценки не описывают все эффекты, акустику или качество записи.';
 }
 // V513 · explicit sound feedback, scoped to the current director session.
 let directorTrial=null,directorTrialAt=-Infinity;
@@ -4327,9 +4349,9 @@ function directorPersonalProfile(positive,negative,traits,feedback){
  const count=accepted.length,consistency=memoryConsistency(accepted);
  const strength=count===0?.5:count===1?.4:count===2?.6:consistency==='consistent'?1:.6;
  const base=(rec||Array(10).fill(0)).map(v=>clamp(v*strength,-1,1));
- const learned=learningReference(personalTraitReference(base,t),feedback,!!rec||declared);
+ const learned=learningReference(personalTraitReference(base,t),feedback,!!rec||declared,t);
  if(!learned.base)return null;
- return {count,consistency,strength,declared,learnedCount:learned.count,base:learned.base};
+ return {count,consistency,strength,declared,learnedCount:learned.count,learningConfidence:learned.confidence,learningWeight:learned.weight,base:learned.base};
 }
 function directorPersonalReference(base,ctx){
  if(!validMemorySample(base))return Array(10).fill(0);
@@ -4350,7 +4372,7 @@ function musicalPersonalReference(base,context,music){
 function directorPersonalStatus(){
  const p=intelligenceSnapshot?.personalProfile;
  if(!p)return 'Личный характер не используется.';
- return 'Личный характер · '+p.count+' одобр.'+(p.learnedCount?' · обучение '+p.learnedCount:'')+(p.declared?' · заявленные предпочтения':'')+' · влияние до '+Math.round(p.strength*100)+'% от ограниченного профиля. Не более 1 дБ на полосу и 1 дБ суммарного положительного усиления базового профиля. Выраженные области спектра и изменчивость уровня уменьшают положительное личное усиление. Это не измерение акустики.';
+ return 'Личный характер · '+p.count+' одобр.'+(p.learnedCount?' · обучение '+p.learnedCount+' · '+learningConfidenceText(p.learningConfidence):'')+(p.declared?' · заявленные предпочтения':'')+' · влияние до '+Math.round(p.strength*100)+'% от ограниченного профиля. Не более 1 дБ на полосу и 1 дБ суммарного положительного усиления базового профиля. Выраженные области спектра и изменчивость уровня уменьшают положительное личное усиление. Это не измерение акустики.';
 }
 function directorPersonalCommand(raw){
  const q=String(raw).toLowerCase().replace(/ё/g,'е').trim().replace(/^(?:сэйви|сейви|сэйва|сейва)[,\s]+/,'').replace(/[.!?]+$/,'').trim();
