@@ -504,10 +504,74 @@ function init(){
   // Rediscover less recently heard tracks among the already taste-matched set.
   return taste.map((id,rank)=>({id,rank,played:Number(byId.get(id).playedAt)||0})).sort((a,b)=>a.played-b.played||a.rank-b.rank).slice(0,12).map(t=>t.id);
  }
+ // Metadata-only duration probe. Never attaches to the playback or DSP graph.
+ const homeMixDurations=new WeakMap();
+ let homeMixDurationRequest=null,homeMixDurationBusy=false;
+ function homeMixTimeLabel(seconds){
+  if(seconds>0&&seconds<60)return Math.max(1,Math.round(seconds))+' сек';
+  const minutes=Math.floor(seconds/60),h=Math.floor(minutes/60),m=minutes%60;
+  return h?(h+' ч'+(m?' '+m+' мин':'')):m+' мин';
+ }
+ function homeMixStatsLabel(files,count,cache){
+  const prefix=trackCountLabel(count);
+  if(!count)return prefix;
+  if(files.length!==count)return prefix+' · время недоступно';
+  const values=files.map(file=>cache.get(file));
+  if(values.some(v=>v===null))return prefix+' · время недоступно';
+  if(values.some(v=>!Number.isFinite(v)||v<=0))return prefix+' · уточняем время';
+  return prefix+' · '+homeMixTimeLabel(values.reduce((sum,v)=>sum+v,0));
+ }
+ function readHomeMixDuration(file){
+  return new Promise(resolve=>{
+   let probe,url,timer,done=false;
+   const finish=value=>{
+    if(done)return;done=true;clearTimeout(timer);
+    if(probe){probe.onloadedmetadata=null;probe.ondurationchange=null;probe.onerror=null;try{probe.removeAttribute('src');probe.load()}catch{}}
+    if(url)URL.revokeObjectURL(url);
+    resolve(Number.isFinite(value)&&value>0?value:null);
+   };
+   try{
+    probe=new Audio();probe.preload='metadata';probe.muted=true;
+    const ready=()=>{if(Number.isFinite(probe.duration)&&probe.duration>0)finish(probe.duration)};
+    probe.onloadedmetadata=ready;probe.ondurationchange=ready;probe.onerror=()=>finish(null);
+    timer=setTimeout(()=>finish(null),8000);url=URL.createObjectURL(file);probe.src=url;probe.load();
+   }catch{finish(null)}
+  });
+ }
+ function paintHomeMixStats(request){
+  if(homeMixDurationRequest!==request||!active||view!=='home'||!request.b.isConnected)return;
+  const label=homeMixStatsLabel(request.files,request.count,homeMixDurations);
+  const el=request.b.querySelector('#svMusicHomeMixStats');
+  if(el&&el.textContent!==label)el.textContent=label;
+  request.b.setAttribute('aria-label','Ваше направление — персональный микс · '+label+(request.count?', Play':''));
+ }
+ async function runHomeMixDuration(){
+  if(homeMixDurationBusy)return;homeMixDurationBusy=true;
+  try{
+   while(active&&view==='home'&&!document.hidden&&homeMixDurationRequest){
+    const request=homeMixDurationRequest;
+    const file=request.files.find(f=>!homeMixDurations.has(f));
+    if(!file)break;
+    homeMixDurations.set(file,await readHomeMixDuration(file));
+    if(homeMixDurationRequest)paintHomeMixStats(homeMixDurationRequest);
+    // Yield between files; do not decode PCM or start any playback.
+    await new Promise(resolve=>setTimeout(resolve,80));
+   }
+  }finally{homeMixDurationBusy=false}
+ }
+ function updateHomeMixStats(b,ids){
+  const byId=new Map((music()?.recognitionLibrary?.()||[]).map(t=>[t.id,t.file]));
+  const files=ids.map(id=>byId.get(id)).filter(f=>f&&typeof f==='object');
+  const previous=homeMixDurationRequest;
+  const same=previous&&previous.b===b&&previous.count===ids.length&&previous.files.length===files.length&&files.every((f,i)=>f===previous.files[i]);
+  if(!same)homeMixDurationRequest={b,files,count:ids.length};
+  paintHomeMixStats(homeMixDurationRequest);
+  if(!document.hidden)void runHomeMixDuration();
+ }
  function renderHomeSayviPick(library,lists){
   const b=get('svMusicHomeSayviPick');if(!b)return;
   const ids=sayviHomeRecommendations(library,lists,new Set(canonicalIds([...tasteHidden])));
-  b.setAttribute('aria-label','Ваше направление — персональный микс · '+(ids.length?trackCountLabel(ids.length)+', Play':'Пока нет подходящих треков'));
+  updateHomeMixStats(b,ids);
   b.onclick=()=>{if(ids.length&&music()?.playCollection?.(canonicalIds(ids)))show('player');else openHomeCollections('smart:taste')};
   b.hidden=false;
  }
