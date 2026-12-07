@@ -239,6 +239,14 @@
  function rampTransport(from,to,ms){if(!routed||!transportGain||ctx?.state!=='running')return false;const p=transportGain.gain,t=ctx.currentTime;try{p.cancelScheduledValues(t);p.setValueAtTime(Math.max(0,Math.min(1,from)),t);p.linearRampToValueAtTime(Math.max(0,Math.min(1,to)),t+ms/1000);return true}catch{return false}}
  function deckGain(deck,value){const entry=secondary.get(deck);if(!entry||ctx?.state!=='running')return false;const param=entry.level.gain,t=ctx.currentTime,target=Math.min(1,Math.max(0,value));try{param.cancelScheduledValues(t);param.setTargetAtTime(target,t,.006)}catch{param.value=target}return true}
  function releaseDeck(deck){const entry=secondary.get(deck);if(!entry)return;secondary.delete(deck);try{entry.source?.disconnect()}catch{}try{entry.level.disconnect()}catch{}}
+ // V585: retry only an existing interrupted graph; never initiate transport.
+ function recoverInterrupted(){
+  if(d.hidden||!routed||!ctx||!local||local.paused||local.ended||local.seeking||local.error||local.muted||secondary.size||returnJob)return 'blocked';
+  if(ctx.state==='running')return 'running';
+  if(!['suspended','interrupted'].includes(ctx.state))return 'blocked';
+  if(resuming||watch)return 'pending';
+  wake();return routed?'requested':'fallback';
+ }
  function requestStudio(){studioRequested=true;if(!setup())return false;if(!routed)recoverForeground();return true}
  function studioGraph(){return ctx&&studioBus?{context:ctx,input:studioBus}:null}
  function studioBlend(){
@@ -254,5 +262,5 @@
  function setStudioEnabled(on){studioEnabled=!!on;studioBlend();emit()}
  function setStudioPreview(on){studioPreview=!!on;studioBlend();emit()}
  function attachStudio(input,output){if(!studioBus||!studioMix||!input||!output)return false;if(studioInput===input&&studioOutput===output)return true;if(studioInput)return false;try{studioBus.connect(input);output.connect(studioWet);studioInput=input;studioOutput=output;studioBlend();return true}catch{try{studioBus.disconnect(input)}catch{}try{output.disconnect(studioWet)}catch{}studioInput=studioOutput=null;try{studioBlend()}catch{}return false}}
- w.SEYVEO_MOBILE_AUDIO=Object.freeze({requestStudio,studioGraph,attachStudio,setStudioEnabled,setStudioPreview,studioActive:()=>!!studioOutput&&(studioEnabled||studioPreview)&&routed&&ctx?.state==='running',studioMode:()=>!!(studioEnabled||studioPreview),needsGraph,available:true,active:()=>routed,ready:()=>routed&&ctx?.state==='running',diagnostics:()=>({sampleRate:routed?ctx?.sampleRate??null:null,contextState:ctx?.state??null,reason,fallbacks,backgroundTransfers,systemStarts,foregroundReturns,returnFailures}),ios,prepare,systemPlay,setTransport,rampTransport,readOutputSpectrum,isDecoding:()=>decodeBusy,setGain(v,immediate=false){if(!routed||!gain)return false;const target=Math.min(1,Math.max(0,v)),param=gain.gain;try{const now=ctx.currentTime;param.cancelScheduledValues(now);if(immediate||ctx.state!=='running')param.setValueAtTime(target,now);else param.setTargetAtTime(target,now,.006)}catch{param.value=target}return true},createDeck,prepareMixBuffer,createBufferDeck,deckGain,releaseDeck});
+ w.SEYVEO_MOBILE_AUDIO=Object.freeze({recoverInterrupted,requestStudio,studioGraph,attachStudio,setStudioEnabled,setStudioPreview,studioActive:()=>!!studioOutput&&(studioEnabled||studioPreview)&&routed&&ctx?.state==='running',studioMode:()=>!!(studioEnabled||studioPreview),needsGraph,available:true,active:()=>routed,ready:()=>routed&&ctx?.state==='running',diagnostics:()=>({sampleRate:routed?ctx?.sampleRate??null:null,contextState:ctx?.state??null,reason,fallbacks,backgroundTransfers,systemStarts,foregroundReturns,returnFailures}),ios,prepare,systemPlay,setTransport,rampTransport,readOutputSpectrum,isDecoding:()=>decodeBusy,setGain(v,immediate=false){if(!routed||!gain)return false;const target=Math.min(1,Math.max(0,v)),param=gain.gain;try{const now=ctx.currentTime;param.cancelScheduledValues(now);if(immediate||ctx.state!=='running')param.setValueAtTime(target,now);else param.setTargetAtTime(target,now,.006)}catch{param.value=target}return true},createDeck,prepareMixBuffer,createBufferDeck,deckGain,releaseDeck});
 })(window);
