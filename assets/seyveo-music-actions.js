@@ -74,7 +74,8 @@ function stabilityIntent(raw){
 }
 const stabilityWindow=60000;
 function stabilityStep(state,event,now,key,eligible){
- if(!Number.isFinite(now)||!key||!eligible||state.key!==key||now<state.last)return {key,last:Number.isFinite(now)?now:0,episodes:[],waiting:false};
+ if(!Number.isFinite(now)||!key||!eligible)return {key:null,last:Number.isFinite(now)?now:0,episodes:[],waiting:false};
+ if(state.key!==key||now<state.last)state={key,last:now,episodes:[],waiting:false};
  const episodes=state.episodes.filter(t=>now-t>=0&&now-t<=stabilityWindow);
  let waiting=state.waiting;
  if(event==='playing')waiting=false;
