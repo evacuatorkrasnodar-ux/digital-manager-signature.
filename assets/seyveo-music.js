@@ -1440,14 +1440,14 @@ function continueLocalQueue(){
  return switchTrack(1,true,true);
 }
 function queueHeading(list,label,actionLabel,action){
- const line=document.createElement('div');line.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 8px 4px;flex-shrink:0';
- const title=document.createElement('strong');title.textContent=label;title.style.cssText='font-size:13px;font-weight:650;letter-spacing:-.01em';line.append(title);
- if(action){const b=document.createElement('button');b.type='button';b.textContent=actionLabel;b.style.cssText='border:0!important;background:transparent!important;box-shadow:none!important;color:#216d68!important;font-size:12px;min-height:32px;padding:3px 8px;border-radius:12px';b.addEventListener('click',action);line.append(b)}
+ const line=document.createElement('div');line.className='sv-queue-section-head';line.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 4px 2px;min-height:32px;flex-shrink:0';
+ const title=document.createElement('strong');title.textContent=label;title.style.cssText='font-size:13px;font-weight:600;letter-spacing:-.01em;color:inherit';line.append(title);
+ if(action){const b=document.createElement('button');b.type='button';b.className='sv-queue-section-action';b.textContent=actionLabel;b.style.cssText='border:0!important;background:transparent!important;box-shadow:none!important;color:var(--sv-queue-link,#216d68)!important;font-size:12px;min-height:36px;padding:3px 8px;border-radius:12px';b.addEventListener('click',action);line.append(b)}
  list.append(line);return line;
 }
 function queueAutoplayButton(){
  const b=document.createElement('button');b.type='button';b.className='sv-queue-mode';b.setAttribute('aria-pressed',String(autoplayNext));b.setAttribute('aria-label','Автовоспроизведение из медиатеки');b.title='Автовоспроизведение из медиатеки';b.disabled=isRadio();
- b.textContent='∞';b.style.cssText='font-size:23px;line-height:1;color:'+(autoplayNext?'#216d68':'inherit');b.addEventListener('click',toggleAutoplayNext);return b;
+ b.classList.add('sv-queue-autoplay');b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12c-2.2-3-3.8-4.1-5.8-4.1a4.1 4.1 0 1 0 0 8.2c2 0 3.6-1.1 5.8-4.1s3.8-4.1 5.8-4.1a4.1 4.1 0 1 1 0 8.2c-2 0-3.6-1.1-5.8-4.1Z"/></svg><span>Авто</span>';b.addEventListener('click',toggleAutoplayNext);return b;
 }
 function bindQueueContext(btn,file,anchor=btn,hold=true){
  if(!file||file.radio)return;
@@ -1638,7 +1638,7 @@ function collectionRender(){
     swipeDelete.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M9 7V4.5h6V7M7 7l.8 12h8.4L17 7M10 10v6m4-6v6"/></svg>';swipeDelete.setAttribute('aria-label','Убрать из очереди: '+(info.title||'Без названия'));
     swipeDelete.addEventListener('click',()=>queueFileAction(match.file,'remove'));
     slide.append(btn,swipeDelete);row=slide;
-    bindQueueGesture(btn,current?null:handle,match.file,list,slide,swipeDelete);if(current)handle.remove();bindQueueContext(btn,match.file,slide);
+    bindQueueGesture(btn,current?null:handle,match.file,list,slide,swipeDelete);if(current){handle.classList.add('sv-queue-handle-placeholder');handle.style.visibility='hidden'}bindQueueContext(btn,match.file,slide);
   }else if(favoriteView){
     const slide=document.createElement('div');slide.className='sv-queue-slide';
     const remove=document.createElement('button');remove.type='button';remove.className='sv-queue-swipe-delete';remove.hidden=true;remove.tabIndex=-1;
@@ -1666,7 +1666,7 @@ function collectionRender(){
   }
   list.append(row);
  });
- if(!favoriteView&&!isRadio()){if(!nextHeadShown)queueHeading(list,'Далее');queueHeading(list,'Добавить музыку','+',()=>fileInput.click());if(recentFiles.length)queueHeading(list,'Недавно играло','Показать',()=>{hidePanels();window.SEYVEO_MUSIC_DOCK?.show?.('history')});}
+ if(!favoriteView&&!isRadio()){if(!nextHeadShown){queueHeading(list,'Далее');const empty=document.createElement('p');empty.className='sv-queue-empty';empty.textContent='Нет следующих треков';list.append(empty)}const footer=document.createElement('div');footer.className='sv-queue-footer';const actions=[['Добавить музыку','<path d="M12 5v14M5 12h14"/>',()=>fileInput.click()],['Недавно играло','<path d="M3 5v5h5M3.9 9a9 9 0 1 1 .8 8M12 7v5l3 2"/>',()=>{hidePanels();window.SEYVEO_MUSIC_DOCK?.show?.('history')}]];for(const [label,glyph,action] of actions){const b=document.createElement('button');b.type='button';b.className='sv-queue-footer-action';b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+glyph+'</svg>';const t=document.createElement('span');t.textContent=label;b.append(t);b.addEventListener('click',action);footer.append(b)}collection.append(footer);}
  list.scrollTop=oldTop;
  syncQueueToggle();
 }
