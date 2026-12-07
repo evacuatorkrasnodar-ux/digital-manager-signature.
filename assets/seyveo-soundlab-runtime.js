@@ -166,7 +166,7 @@ const key='seyveo.soundlab.profiles.v1', available=!!(window.AudioContext||windo
   const current=Math.round((mainAdaptive()?.baseVolume?.()??audio.volume??.55)*100);
   if(push&&Math.abs(settings.volume-studioVolumeLast)>.001){
    const value=clamp(settings.volume,0,100);if(mainAdaptive()?.setBaseVolume?.(value/100)===false&&!mainBridge()?.needsGraph)try{audio.volume=value/100}catch{}
-   studioVolumeLast=value;return;
+   settings.volume=Math.round((mainAdaptive()?.baseVolume?.()??audio.volume??value/100)*100);studioVolumeLast=settings.volume;controls.find(c=>c.id==='volume')?.sync();return;
   }
   if(Math.abs(current-studioVolumeLast)>.5){settings.volume=current;studioVolumeLast=current;controls.find(c=>c.id==='volume')?.sync();if(ac)syncStudioInputBudget()}
  }
@@ -375,7 +375,7 @@ function effectiveCompressorSettings(){if(directorCompressorActive())return dire
   if(id!=='volume'&&(bypass||roomTest)||cut())return;
   const [lo,hi]=displayBounds(),v=clamp(Math.round(raw/dialStep)*dialStep,lo,hi);
   if(owned()){stopMotor();preview=true;destination=NaN;paintDial(v,true);clearTimeout(previewTimer);if(pointer===null)previewTimer=setTimeout(returnPreview,320);return}
-  if(preview)returnPreview();cancelTastePreview();cancelVoiceMotion();
+  if(preview)returnPreview();if(id==='volume'){setLabPlayerVolume(v);sync(true);return}cancelTastePreview();cancelVoiceMotion();
   if(intelligenceActive&&id!=='volume'&&id!=='balance'){sync();return}
   if(eq||id==='preamp'||id==='balance'||id==='compression')bypass=false;
   set(v);sync(true);apply();
@@ -388,7 +388,7 @@ function effectiveCompressorSettings(){if(directorCompressorActive())return dire
  knob.addEventListener('dblclick',()=>change(id==='volume'?55:0));controls.push({id,input,sync});sync()
 }
 const signed=v=>(v>0?'+':'')+v+' dB';freqs.forEach((f,i)=>createDial($('bands'),'eq'+i,f>=1000?(f/1000)+' kHz':f+' Hz',-12,12,1,()=>values[i],v=>values[i]=v,signed));
-for(const [id,label,min,max,format] of [['preamp','Preamp',-18,6,signed],['balance','Balance',-100,100,v=>v===0?'C':Math.abs(v)+(v<0?' L':' R')],['volume','Volume',0,100,v=>v+' %'],['compression','Compression',0,100,v=>v+' %']])createDial($('masterDials'),id,label,min,max,1,()=>settings[id],v=>settings[id]=v,format);
+for(const [id,label,min,max,format] of [['preamp','Preamp',-18,6,signed],['balance','Balance',-100,100,v=>v===0?'C':Math.abs(v)+(v<0?' L':' R')],['volume','Volume',0,100,v=>v+' %'],['compression','Compression',0,100,v=>v+' %']])createDial($('masterDials'),id,label,min,max,1,()=>id==='volume'&&audio.muted?0:settings[id],v=>settings[id]=v,format);
 function refresh(){apply();syncAllMotorDials();collectionSync?.()}
 const builtins={flat:Array(10).fill(0),studio:[0,0,-1,-1,0,1,2,1,0,0],car:[3,3,1,-1,-2,0,1,1,0,-1],night:[-4,-3,-1,0,1,2,1,0,-1,-2]};
 labRoot.querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>{cancelVoiceMotion();stopLiveAuto(false);paramBands=defaultParamBands();values=builtins[b.dataset.profile].slice();bypass=false;refresh();$('profileStatus').textContent='Применён профиль '+b.textContent});
@@ -3545,7 +3545,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  function syncPlayerVolume(){
   syncLabSharedVolume();const level=clamp(Math.round(settings.volume),0,100),muted=!!audio.muted||level===0;
   if(level>0&&!audio.muted)labLastAudibleVolume=level;
-  volumeRange.value=audio.muted?0:level;syncSignatureRange(volumeRange);volumeValue.textContent=volumeRange.value+'%';
+  const visible=String(audio.muted?0:level);if(volumeRange.value!==visible)volumeRange.value=visible;syncSignatureRange(volumeRange);studioSetText(volumeValue,visible+'%');controls.find(c=>c.id==='volume')?.sync();
   if(volumeMute.getAttribute('aria-pressed')!==String(muted)){
    volumeMute.setAttribute('aria-pressed',String(muted));
    volumeMute.innerHTML=labPlayerIcon(muted?labVolumeOff:labVolumeOn);
@@ -3556,12 +3556,13 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  }
  function setLabPlayerVolume(value){
   const level=clamp(Math.round(value),0,100),engine=mainAdaptive();
+  if(level>0&&audio.muted)audio.muted=false;
   const applied=engine?.setBaseVolume?.(level/100);
   if(applied!==true&&!mainBridge()?.needsGraph){try{audio.volume=level/100}catch{}}
   if(applied!==true&&mainBridge()?.needsGraph&&level===0)audio.muted=true;
   else if(level>0&&audio.muted)audio.muted=false;
   settings.volume=Math.round((engine?.baseVolume?.()??audio.volume??level/100)*100);studioVolumeLast=settings.volume;
-  controls.find(c=>c.id==='volume')?.sync();acousticAutoApply();syncPlayerVolume();
+  controls.find(c=>c.id==='volume')?.sync();if(ac)syncStudioInputBudget();acousticAutoApply();syncPlayerVolume();
  }
  volumeMute.onclick=()=>{
   syncPlayerVolume();
@@ -3570,6 +3571,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  };
  volumeRange.oninput=()=>setLabPlayerVolume(Number(volumeRange.value));
  audio.addEventListener('volumechange',syncPlayerVolume);document.addEventListener('seyveo:adaptive-sound',syncPlayerVolume);
+ document.addEventListener('seyveo:volume-state',()=>{syncPlayerVolume();if(ac)syncStudioInputBudget();acousticAutoApply()});
  document.addEventListener('seyveo:audio-route',syncPlayerVolume);syncPlayerVolume();
  function syncPlayerIcon(){const paused=audio.paused;playButton.innerHTML=labPlayerIcon(paused?'<path d="M8 5.5 18 12 8 18.5z"/>':'<path d="M9 5v14m6-14v14"/>')}
  for(const event of ['play','pause','ended'])audio.addEventListener(event,syncPlayerIcon);syncPlayerIcon();
