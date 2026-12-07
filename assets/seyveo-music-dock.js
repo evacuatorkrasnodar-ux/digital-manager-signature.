@@ -289,9 +289,9 @@ function init(){
  function renderPlaylists(el,library){
   if(playlistEditing)return;
   el.replaceChildren();
-  const smart=smartLists(library),byId=new Map(library.map(t=>[t.artKey,t]));
+  const byId=new Map(library.map(t=>[t.artKey,t]));
   const getTracks=p=>canonicalIds(p.ids).map(id=>byId.get(id)).filter(Boolean);
-  const selected=[...personalLists,...smart.filter(p=>!hiddenSmart.has(p.id))].find(p=>p.id===playlistOpen);
+  const selected=personalLists.find(p=>p.id===playlistOpen);if(!selected)playlistOpen='';
   setPlaylistDetail(selected);
   const play=(p,t)=>{if(music()?.playCollection?.(getTracks(p).map(x=>x.artKey),t?.artKey))show('player')};
   if(selected){
@@ -349,14 +349,7 @@ function init(){
     const copy=document.createElement('span');const name=document.createElement('strong');name.textContent=p.name;const meta=document.createElement('small');meta.textContent=(p.sub?p.sub+' · ':'')+trackCountLabel(getTracks(p).length);copy.append(name,meta);const arrow=document.createElement('span');arrow.className='sv-pl-chevron';arrow.setAttribute('aria-hidden','true');arrow.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>';b.append(art,copy);b.addEventListener('click',()=>{playlistOpen=p.id;renderTracks();page.scrollTop=0});const openMenu=()=>openPlaylistCardMenu(b,p,library);const row=historySwipe(b,{title:p.name},el,{label:smartCard?'Удалить подборку':'Удалить плейлист',remove:()=>removePlaylistCard(p),hold:openMenu});row.classList.add('sv-pl-manage-row');const more=document.createElement('button');more.type='button';more.className='sv-pl-row-more';more.setAttribute('aria-label','Действия: '+p.name);more.setAttribute('aria-haspopup','true');more.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>';more.addEventListener('click',e=>{e.stopPropagation();openPlaylistCardMenu(more,p,library)});row.append(more);b.setAttribute('aria-haspopup','true');b.setAttribute('aria-keyshortcuts','Delete Shift+F10 ContextMenu');b.addEventListener('keydown',e=>{if(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10')){e.preventDefault();openMenu()}});el.append(row);
   }
   for(const p of personalLists)card(p,false);
-  const h=document.createElement('h4');h.className='sv-library-group-heading sv-pl-smart-heading';h.textContent='Подборки Сэйви';el.append(h);
-  for(const p of smart)if(!hiddenSmart.has(p.id))card(p,true);
-  const hidden=smart.filter(p=>hiddenSmart.has(p.id));
-  if(hidden.length){
-   const details=document.createElement('details');details.className='sv-pl-hidden-restore';const summary=document.createElement('summary');summary.textContent='Удалённые подборки · '+hidden.length;details.append(summary);
-   for(const p of hidden){const b=playlistButton('Вернуть «'+p.name+'»',()=>{if(setSmartHidden(p.id,false))renderTracks();else window.alert('Не удалось вернуть подборку.')},'sv-pl-restore-row');details.append(b)}
-   el.append(details);
-  }
+
  }
  // Palette is a stable hash of the local track identity, not a random color.
  const coverPalettes=[['#77969B','#315759'],['#8299B8','#354D73'],['#A091B3','#55446F'],['#BA9A81','#74513D'],['#819D8E','#3C6555'],['#B18F9E','#754C61'],['#8D9FAE','#465A71'],['#A9A17D','#6D633F']];
@@ -679,7 +672,7 @@ function init(){
   const b=get('svMusicHomeSayviPick');if(!b)return;
   const ids=sayviHomeRecommendations(library,lists,new Set(canonicalIds([...tasteHidden])));
   updateHomeMixStats(b,ids);
-  b.onclick=()=>{if(ids.length&&music()?.playCollection?.(canonicalIds(ids)))show('player');else openHomeCollections('smart:taste')};
+  b.onclick=()=>{if(!ids.length){window.alert('Ваше направление появится по мере прослушивания музыки.');return}if(music()?.playCollection?.(canonicalIds(ids)))show('player')};
   bindHomeCollectionContext(b,'Ваше направление',ids,b.onclick);
   b.hidden=false;
  }
@@ -769,7 +762,7 @@ function init(){
   if(view==='library'){
    const title=get('svLibraryCollectionTitle'),count=get('svLibraryCollectionCount'),sort=get('svLibrarySort');
    if(title?.firstChild)title.firstChild.textContent=libraryModes[libraryMode]+' ';
-   if(count){count.hidden=false;count.textContent=String(libraryMode==='playlists'?personalLists.length+smartLists(library).filter(p=>!hiddenSmart.has(p.id)).length:libraryMode==='tracks'?library.length:new Set(library.map(libraryGroup)).size)}
+   if(count){count.hidden=false;count.textContent=String(libraryMode==='playlists'?personalLists.length:libraryMode==='tracks'?library.length:new Set(library.map(libraryGroup)).size)}
    if(sort)sort.hidden=libraryMode==='playlists';
    if(sort){sort.querySelector('span').textContent=librarySorts[librarySort];sort.setAttribute('aria-label','Сортировка: '+librarySorts[librarySort]+'. Нажмите для смены порядка')}
    for(const btn of page.querySelectorAll('[data-library-mode]'))btn.setAttribute('aria-pressed',String(btn.dataset.libraryMode===libraryMode));
