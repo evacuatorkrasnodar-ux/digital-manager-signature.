@@ -439,6 +439,15 @@ function init(){
     if(recent||view==='library'||view==='history'){const icon=document.createElement('span');icon.className=recent?'sv-music-recent-play':'sv-library-track-play';icon.setAttribute('aria-hidden','true');icon.innerHTML='<svg viewBox="0 0 24 24"><path d="M8 5.5v13L19 12z"/></svg>';button.append(icon)}
     markPlaying(button,item);
     button.addEventListener('click',()=>{if(item.radio){if(window.SEYVEO_RADIO?.play?.(item.id))show('player')}else if(view==='library'?music()?.playCollection?.(library.map(t=>t.artKey),item.artKey):music()?.playIndexFromSearch?.(item.index))show('player')});el.append(view==='history'?(historySelect?historySelect(button,historyKey(item)):historySwipe(button,item,el,{hold:()=>beginBulk('history',historyKey(item))})):view==='library'?(librarySelect?librarySelect(button,item.artKey):historySwipe(button,item,el,{label:'Удалить из медиатеки',remove:async()=>{if(window.confirm('Удалить загруженную копию из медиатеки SEYVEO? Исходный файл останется на устройстве.')){await removeLibrary([item.artKey]);renderTracks()}},hold:()=>beginBulk(libraryScope,item.artKey)})):recent?historySwipe(button,item,el):button);
+    if(!item.radio&&!historySelect&&!librarySelect&&button.parentElement?.classList.contains('sv-history-swipe')){
+     const wrap=button.parentElement;wrap.classList.add('sv-track-has-more');
+     const more=document.createElement('button');more.type='button';more.className='sv-track-more';more.setAttribute('aria-label','Действия: '+item.title);more.setAttribute('aria-haspopup','true');more.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.55"/><circle cx="12" cy="12" r="1.55"/><circle cx="19" cy="12" r="1.55"/></svg>';
+     more.addEventListener('click',e=>{e.stopPropagation();const extras=[];
+      if(view==='library')extras.push({key:'remove',label:'Удалить из медиатеки',danger:true,action:()=>{if(window.confirm('Удалить загруженную копию из медиатеки SEYVEO? Исходный файл останется на устройстве.'))removeLibrary([item.artKey])}});
+      if(view==='history'||view==='home')extras.push({key:'remove',label:'Удалить из истории',danger:true,action:()=>{if(!music()?.removeRecentHistory?.(item.artKey))historyError();renderTracks()}});
+      music()?.openTrackContextById?.(item.artKey,more,extras);
+     });wrap.append(more);
+    }
     watchCover(button,item,art,title,artist,generation);
    }
    if(view==='library'&&library.length>libraryLimit){
