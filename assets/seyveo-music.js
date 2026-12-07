@@ -912,7 +912,7 @@ function prepareNext(target){
 }
 function albumSequence(target){const a=trackDescriptions.get(tracks[index]),b=trackDescriptions.get(target?.file);return !shuffle&&!!a?.album&&a.album===b?.album&&!!a?.artist&&a.artist===b?.artist&&target.at===index+1}
 function effectiveMixEnd(target,total){
- if(!target||albumSequence(target)||chapterRows.length>1||repeat==='one'||mixPureBlocked())return total;
+ if(!target||albumSequence(target)||chapterRows.length>1||repeat==='one'||mixIsPure())return total;
  const tail=mixEngine()?.profileFor?.(tracks[index])?.tailSilence;
  if(!tail||!Number.isFinite(tail.end)||!Number.isFinite(tail.duration)||Math.abs(total-tail.duration)>.25||tail.seconds<.8||tail.seconds>12)return total;
  return Math.min(total,Math.max(20,total-tail.seconds));
@@ -927,7 +927,8 @@ const mixEngine=()=>window.SEYVEO_ADAPTIVE_SOUND;
 const mixBridge=()=>window.SEYVEO_MOBILE_AUDIO;
 function mixDeckLevel(m,v){if(m.graph){if(!mixBridge()?.deckGain?.(m.deck,v))throw Error("mix gain unavailable")}else m.deck.volume=v}
 let mixLabelActive=false,mixSkipReason='';
-const mixPureBlocked=()=>!!mixEngine()?.state?.()?.pure&&!mixBridge()?.studioActive?.();
+// Pure Sound bypasses steady-state normalization, not the independent transition envelope.
+const mixIsPure=()=>!!mixEngine()?.state?.()?.pure;
 function mixLabel(on){const label=$('svNowMixing');if(label)label.hidden=!on;if(mixLabelActive===!!on)return;mixLabelActive=!!on;document.dispatchEvent(new CustomEvent('seyveo:mix-state',{detail:{active:mixLabelActive}}))}
 function mixCancel(){
  cancelBeatTimer();const m=mix;mix=null;mixPrep=null;releasePreload();mixLabel(false);
@@ -943,7 +944,7 @@ function mixTarget(){
 const mixRemoteActive=()=>audio.remote?.state==='connected'||audio.remote?.state==='connecting'||audio.webkitCurrentPlaybackTargetIsWireless===true;
 function mixValid(m){
  const target=mixTarget();
- return m.version===selectVersion&&tracks[index]===m.from&&target?.file===m.file&&target.at===m.at&&target.shuffleAt===m.shuffleAt&&!mixRemoteActive()&&!document.hidden&&!mixPureBlocked()&&!page.classList.contains('sv-karaoke-active');
+ return m.version===selectVersion&&tracks[index]===m.from&&target?.file===m.file&&target.at===m.at&&target.shuffleAt===m.shuffleAt&&!mixRemoteActive()&&!document.hidden&&!page.classList.contains('sv-karaoke-active');
 }
 function mixTick(){
  const m=mix;if(!m||m.phase!=='overlap')return;
@@ -992,7 +993,7 @@ function mixMaybe(){
  }
  if(mixAttempt===selectVersion||remaining<1.6)return;
  if(remaining>7){prepareNext(target);if(mixBridge()?.active?.())e?.prepareProfile?.(target.file);else if(nextPreload?.file===target.file&&Number.isFinite(nextPreload.deck.duration))e?.prepareProfile?.(target.file,nextPreload.deck.duration);if(metadata?.describe&&!trackDescriptions.has(target.file)&&!mixMetaRequested.has(target.file)){mixMetaRequested.add(target.file);Promise.resolve(describeTrack(target.file)).then(info=>{if(info)trackDescriptions.set(target.file,info)}).catch(()=>{})}}
- if(albumSequence(target)||!e?.setMixGain||!e?.mixLevel||!e.state?.().mixAvailable||mixPureBlocked()){mixSkipReason=albumSequence(target)?'Непрерывный альбом':mixPureBlocked()?'Pure Sound без студии':'Аудиомаршрут не готов';mixPrep=null;return}
+ if(albumSequence(target)||!e?.setMixGain||!e?.mixLevel||!e.state?.().mixAvailable){mixSkipReason=albumSequence(target)?'Непрерывный альбом':'Аудиомаршрут не готов';mixPrep=null;return}
  if(remaining>7&&!e.isAnalysisBusy?.()&&mixBridge()?.ready?.()&&!mixBridge()?.isDecoding?.()&&mixBridge()?.prepareMixBuffer&&(mixPrep?.version!==selectVersion||mixPrep?.file!==target.file||!mixPrep.buffer&&!mixPrep.pending&&mixPrep.attempts<2&&performance.now()-mixPrep.at>1500)){
   const attempts=mixPrep?.version===selectVersion&&mixPrep?.file===target.file?mixPrep.attempts+1:1;
   const prep={version:selectVersion,file:target.file,buffer:null,pending:true,attempts,at:performance.now()};mixPrep=prep;
@@ -1079,12 +1080,12 @@ function mixHandoffTick(){
   m.waitingPrimary=false;
   const now=audio.currentTime,other=m.deck.currentTime,offset=Math.abs(now-other);
   if(m.phase==='handoff'){
-   if(offset>(m.graph?.075:.045)&&m.alignAttempts<(m.graph?1:3)&&clock-m.lastAlignAt>180){
+   if(offset>(m.graph?.075:.045)&&m.alignAttempts<1&&clock-m.lastAlignAt>180){
     hold();m.alignAttempts++;m.lastAlignAt=clock;soundLabCounts.handoffRetries++;
     audio.currentTime=Math.min(other+(m.graph?.035:0),Math.max(0,audio.duration-.05));return;
    }
    if(m.lastPrimary===null||now<m.lastPrimary){m.lastPrimary=now;m.advanceSince=null;return}
-   if(now-m.lastPrimary<.06)return;
+   if(now-m.lastPrimary<.10)return;
    // Avoid mixing two audibly displaced copies of the same recording.
    // If precise alignment fails, make a very short handoff instead.
    m.phase='settling';m.settleAt=clock;m.settleMs=m.graph?35:offset<=.045?60:20;
@@ -1728,13 +1729,13 @@ function switchTrack(i,autoplay=false,fromNavigation=false,resumeSeconds=0,mixHa
  mixEngine()?.syncSource?.();
  // Start the local media request before expensive list/artwork rendering.
  let earlyPlay=null;
- if(autoplay&&mixBridge()?.ios){try{earlyPlay=Promise.resolve(mixHandoff?(mixEngine()?.setMixGain?.(0),audio.play()):continuous?audio.play():smoothPlay());earlyPlay.catch(()=>{})}catch{earlyPlay=null}}
+ if(autoplay&&(mixHandoff||mixBridge()?.ios)){try{earlyPlay=Promise.resolve(mixHandoff?(mixEngine()?.setMixGain?.(0),audio.play()):continuous?audio.play():smoothPlay());earlyPlay.catch(()=>{})}catch{earlyPlay=null}}
  updateFavorite();
  const visible=infoFor(file);
  setPlayerTitle(visible.title);
  artist.textContent=visible.artist||'Моя музыка';
  previous.disabled=next.disabled=tracks.length<2;
- collectionRender();mediaSession();updatePlay();updateTime();
+ if(queueOpen)collectionRender();mediaSession();updatePlay();updateTime();
  // Bounded local ID3 read never interrupts or delays the real audio element.
  if(metadata?.describe){
   stage?.classList.add('is-checking-artwork');
@@ -1745,7 +1746,7 @@ function switchTrack(i,autoplay=false,fromNavigation=false,resumeSeconds=0,mixHa
    if(info.artwork)loadArtwork(info.artwork,version,file);
    else stage?.classList.remove('is-checking-artwork');
    if(chapterRows.length)paintChapter(true);else{setPlayerTitle(info.title);artist.textContent=info.artist||'Моя музыка'}
-   collectionRender();mediaSession();syncResume();
+   if(queueOpen)collectionRender();mediaSession();syncResume();
   }).catch(()=>{if(version===selectVersion)stage?.classList.remove('is-checking-artwork')});
  }
  if(autoplay){
