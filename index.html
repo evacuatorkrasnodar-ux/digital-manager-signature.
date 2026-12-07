@@ -1063,9 +1063,9 @@ html:root[data-theme="light"] body #assistantButton > .sv-sayvi-mini-copy[src*="
 /* One optical material for existing light dock surfaces; do not alter
    the global White Pearl tokens used by headers, dialogs and buttons. */
 :root[data-theme="light"]{
- --sv-silver-dock-face:rgba(182,187,193,.16);
- --sv-silver-dock-glint:linear-gradient(150deg,rgba(255,255,255,.10),transparent 58%,rgba(255,255,255,.025));
- --sv-silver-dock-filter:blur(3px) saturate(108%);
+ --sv-silver-dock-face:rgba(247,248,250,.76);
+ --sv-silver-dock-glint:none;
+ --sv-silver-dock-filter:blur(18px) saturate(108%);
  --sv-silver-dock-edge:1px solid rgba(157,165,175,.38);
  --sv-silver-dock-shadow:inset 0 0 0 .75px rgba(255,255,255,.76),0 2px 5px rgba(30,40,52,.055),0 7px 20px rgba(30,40,52,.105);
 }
@@ -1116,11 +1116,14 @@ html:root[data-theme="light"][data-theme].sv-music-screen body #svMusicHomeMiniS
 html:root[data-theme="light"][data-theme] body #sayviMusicMini .sv-music-mini-progress{height:.75px!important;opacity:.62!important}
 :root[data-theme="light"]{--sv-player-dock-face:var(--sv-silver-dock-face);--sv-player-dock-glint:var(--sv-silver-dock-glint);--sv-player-dock-filter:var(--sv-silver-dock-filter);--sv-player-dock-edge:var(--sv-silver-dock-edge);--sv-player-dock-shadow:var(--sv-silver-dock-shadow)}
 @media(prefers-reduced-transparency:reduce){
- :root[data-theme="light"]{--sv-silver-dock-face:#eef0f2;--sv-silver-dock-glint:none;--sv-silver-dock-filter:none}
+ :root[data-theme="light"]{--sv-silver-dock-face:#f7f8fa;--sv-silver-dock-glint:none;--sv-silver-dock-filter:none}
 /* Preserve the shared light dock material across Sound Lab shadow-root overrides. */
 :root[data-theme="light"]{--sv-shared-player-face:var(--sv-silver-dock-face);--sv-shared-player-glint:var(--sv-silver-dock-glint);--sv-shared-player-edge:var(--sv-silver-dock-edge);--sv-shared-player-shadow:var(--sv-silver-dock-shadow)}
 }
 
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ :root[data-theme="light"]{--sv-silver-dock-face:#f7f8fa;--sv-silver-dock-filter:none}
+}
 </style>
 <style id="svApprovedDockGraphiteInk">
 /* Approved graphite ink for inactive light navigation glyphs. Preserve active colors, badge, orb and glass. */
@@ -10920,5 +10923,20 @@ html:root body #sayviMusicPage #sayviMusicCollection[data-collection-mode="track
 html:root body #sayviMusicPage #sayviMusicCollection[data-collection-mode="tracks"] .sv-queue-grabber::before{content:none!important;display:none!important}
 html:root body #sayviMusicPage #sayviMusicCollection[data-collection-mode="tracks"] .sv-queue-grabber::after{content:""!important;display:block!important;position:static!important;width:32px!important;height:4px!important;border-radius:999px!important;background:#9aa3a9!important;box-shadow:none!important;transform:none!important;pointer-events:none}
 html:root body #sayviMusicPage #sayviMusicCollection[data-collection-mode="tracks"] .sv-queue-grabber:focus-visible{outline:2px solid currentColor!important;outline-offset:-2px!important}
+</style>
+<style id="svUnifiedDockOpticsV483">
+/* Match the existing Sound Lab Cold White pigment and header optics.
+   Retain each dock's current silhouette, edge, shadow and pressed state. */
+html:root[data-theme="light"][data-theme].sv-music-screen.sv-music-browse body:has(#sayviMusicPage[data-music-view="new"]:not([hidden])) #sayviMusicMini:not([hidden]),
+html:root[data-theme="light"][data-theme].sv-music-screen.sv-music-browse body #svMusicHomeMiniSlot > #sayviMusicMini.sv-music-mini-inline:not([hidden]){
+ background:var(--sv-silver-dock-face)!important;background-image:none!important;
+ -webkit-backdrop-filter:var(--sv-silver-dock-filter)!important;backdrop-filter:var(--sv-silver-dock-filter)!important;
+}
+@media(prefers-reduced-transparency:reduce){
+ html:root[data-theme="light"][data-theme].sv-music-screen.sv-music-browse body:has(#sayviMusicPage[data-music-view="new"]:not([hidden])) #sayviMusicMini:not([hidden]),
+ html:root[data-theme="light"][data-theme].sv-music-screen.sv-music-browse body #svMusicHomeMiniSlot > #sayviMusicMini.sv-music-mini-inline:not([hidden]){
+  background:#f7f8fa!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+}
 </style>
 </body></html>
