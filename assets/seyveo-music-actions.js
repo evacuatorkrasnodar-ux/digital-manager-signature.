@@ -134,8 +134,9 @@ function systemReport(mode='check',fromStudio=false){
  const diag=diagnose(),risk=stabilityReport(),decision=systemDecision(diag.code,risk.level,mode==='recover');
  if(mode==='check'&&['context-interrupted','media-error','studio-unavailable','native-fallback','buffering'].includes(diag.code))recordSystemMemory(diag.code);
  const action=decision==='recover'?recover(fromStudio):null;
+ const experience=experienceStatus();
  const advice={ 'offer-recovery':'Можно запросить безопасное восстановление Web Audio.',observe:'Рекомендую проверить источник и соединение при повторении ожиданий.', 'no-action':'Автоматическое вмешательство не требуется.',wait:'Не вмешиваюсь в текущее состояние плеера.',manual:'Требуется ручная проверка; настройки не меняю.'};
- return Object.freeze({status:'system',decision,diagnostic:diag.code,level:risk.level,action:action?.code||null,autoRecovery,message:diag.message+' '+risk.message+' '+(action?.message||advice[decision]||'')+(memorySummary().interrupted>=3?' В локальной истории есть повторные сообщения о прерывании Web Audio; это не доказывает отдельные сбои.':'')+' Автовосстановление '+(autoRecovery?'разрешено на эту сессию.':'выключено.')});
+ return Object.freeze({status:'system',decision,diagnostic:diag.code,level:risk.level,action:action?.code||null,autoRecovery,experienceHold:experience.hold,message:diag.message+' '+risk.message+' '+(action?.message||advice[decision]||'')+(memorySummary().interrupted>=3?' В локальной истории есть повторные сообщения о прерывании Web Audio; это не доказывает отдельные сбои.':'')+' '+experienceAdvice(experience)+' Автовосстановление '+(autoRecovery?'разрешено на эту сессию.':'выключено.')});
 }
 function systemCommand(mode,fromStudio=false){
  if(mode==='on'||mode==='off'){
@@ -150,7 +151,8 @@ function systemEvent(){
  if(diag.code!=='context-interrupted'){if(['running','native','radio','paused','ended','no-track'].includes(diag.code))autoEpisode=false;return}
  if(autoEpisode)return;
  autoEpisode=true;autoBusy=true;
- try{const action=recover(false);lastAutoOutcome=action.code;
+ try{const experience=experienceStatus();if(experience.hold||experience.awaiting){lastAutoOutcome=experience.hold?'experience-hold':'observation-pending';return}
+  const action=recover(false);lastAutoOutcome=action.code;
   // Do not announce success before Web Audio actually reports a running state.
   if(['requested','pending','fallback'].includes(action.code))msg(action.message);
  }finally{autoBusy=false}
@@ -162,7 +164,7 @@ if(stabilityAudio){
 }
 // V588: bounded local technical memory. No track IDs, titles or audio are persisted.
 const systemMemoryKey='seyveo.system.recovery.memory.v1',systemMemoryLimit=40;
-const systemMemoryKinds=new Set(['requested','pending','fallback','blocked','unsupported','running-observed','unconfirmed','context-interrupted','media-error','studio-unavailable','native-fallback','buffering']);
+const systemMemoryKinds=new Set(['requested','pending','fallback','blocked','unsupported','running-observed','unconfirmed','retry-timeout','context-interrupted','media-error','studio-unavailable','native-fallback','buffering']);
 function sanitizeSystemMemory(value){
  return Array.isArray(value)?value.filter(x=>typeof x==='string'&&systemMemoryKinds.has(x)).slice(-systemMemoryLimit):[];
 }
@@ -188,9 +190,10 @@ function pendingSource(){
 function settleSystemPending(cancel=false){
  if(!systemPending)return;
  const elapsed=performance.now()-systemPending.at;
- if(cancel||elapsed<0||elapsed>10000||pendingSource()!==systemPending.source){systemPending=null;recordSystemMemory('unconfirmed');return}
+ if(cancel||elapsed<0||pendingSource()!==systemPending.source){systemPending=null;recordSystemMemory('unconfirmed');return}
  let running=false;
  try{const b=window.SEYVEO_MOBILE_AUDIO;running=!!b?.active?.()&&b.diagnostics?.()?.contextState==='running'}catch{}
+ if(elapsed>10000){systemPending=null;recordSystemMemory(running?'unconfirmed':'retry-timeout');return}
  if(running){systemPending=null;recordSystemMemory('running-observed')}
 }
 function recover(fromStudio=false){
@@ -206,7 +209,7 @@ function recover(fromStudio=false){
 function memorySummary(){
  settleSystemPending();
  const counts=Object.create(null);for(const kind of systemMemory)counts[kind]=(counts[kind]||0)+1;
- return Object.freeze({events:systemMemory.length,requested:counts.requested||0,pending:counts.pending||0,runningObserved:counts['running-observed']||0,fallback:counts.fallback||0,unconfirmed:counts.unconfirmed||0,blocked:counts.blocked||0,unsupported:counts.unsupported||0,interrupted:counts['context-interrupted']||0,stored:systemMemoryStored,awaiting:!!systemPending});
+ return Object.freeze({events:systemMemory.length,requested:counts.requested||0,pending:counts.pending||0,runningObserved:counts['running-observed']||0,fallback:counts.fallback||0,unconfirmed:counts.unconfirmed||0,retryTimeout:counts['retry-timeout']||0,blocked:counts.blocked||0,unsupported:counts.unsupported||0,interrupted:counts['context-interrupted']||0,stored:systemMemoryStored,awaiting:!!systemPending});
 }
 function memoryCommand(mode){
  if(mode==='clear'){
@@ -215,7 +218,7 @@ function memoryCommand(mode){
   return {status:'system-memory',message:'История технических событий очищена в текущей сессии.'+(systemMemoryStored?' Локальная копия удалена.':' Не удалось удалить локальную копию.')+' Профили звука не изменены.'};
  }
  const m=memorySummary();
- return {status:'system-memory',...m,message:'Техническая память: '+m.events+' последних событий из '+systemMemoryLimit+'. Запросов восстановления: '+m.requested+', уже ожидавших восстановления: '+m.pending+', наблюдений работающего Web Audio после запроса: '+m.runningObserved+', переходов на резервный тракт: '+m.fallback+', неподтверждённых: '+m.unconfirmed+'.'+(m.awaiting?' Есть незавершённое наблюдение.':'')+(m.stored?' История хранится локально.':' Хранилище недоступно; история только в текущей сессии.')+' Работа Web Audio не доказывает слышимость или причину восстановления.'};
+ return {status:'system-memory',...m,message:'Техническая память: '+m.events+' последних событий из '+systemMemoryLimit+'. Запросов восстановления: '+m.requested+', уже ожидавших восстановления: '+m.pending+', наблюдений работающего Web Audio после запроса: '+m.runningObserved+', переходов на резервный тракт: '+m.fallback+', неподтверждённых: '+m.unconfirmed+', истечений срока наблюдения: '+m.retryTimeout+'.'+(m.awaiting?' Есть незавершённое наблюдение.':'')+(m.stored?' История хранится локально.':' Хранилище недоступно; история только в текущей сессии.')+' Работа Web Audio не доказывает слышимость или причину восстановления.'};
 }
 if(stabilityAudio){
  document.addEventListener('seyveo:audio-route',()=>settleSystemPending());
@@ -223,11 +226,38 @@ if(stabilityAudio){
  for(const event of ['loadstart','pause','ended','emptied','seeking','error'])stabilityAudio.addEventListener(event,()=>settleSystemPending(true));
  document.addEventListener('visibilitychange',()=>{if(document.hidden)settleSystemPending(true)});
 }
+// V589: conservative experience policy, never treat cancellations as failures.
+function experiencePolicy(history){
+ let setbacks=0,observed=0;
+ for(const kind of history){
+  if(kind==='running-observed'){observed++;setbacks=0}
+  else if(kind==='fallback'||kind==='retry-timeout')setbacks=Math.min(2,setbacks+1);
+ }
+ return {setbacks,observed,hold:setbacks>=2};
+}
+function experienceStatus(){
+ settleSystemPending();
+ const e=experiencePolicy(systemMemory);
+ return Object.freeze({...e,awaiting:!!systemPending});
+}
+function experienceAdvice(e){
+ return e.hold?'Опыт восстановления: два результата без подтверждения возврата Web Audio. Дополнительные автоматические попытки приостановлены; доступна явная команда восстановления.':e.awaiting?'Опыт восстановления: наблюдение ещё не завершено.':e.setbacks?'Опыт восстановления: ранее зафиксирован переход на резервный тракт или истечение срока наблюдения.':'Опыт восстановления: оснований для дополнительной блокировки нет.';
+}
+function experienceIntent(raw){
+ if(typeof raw!=='string'||raw.length>420)return false;
+ const q=raw.toLocaleLowerCase('ru-RU').replace(/ё/g,'е').trim().replace(/^(?:сэйви|сейви|сэйва|сейва|сэй|сей|seyveo)[,.!:\s]+/,'').replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
+ return /^(?:покажи опыт восстановления|что ты узнала о восстановлении звука|почему приостановлено автовосстановление|отчет об опыте восстановления)$/.test(q);
+}
+function experienceReport(){
+ const e=experienceStatus();
+ return Object.freeze({status:'system-experience',...e,message:experienceAdvice(e)+' Наблюдений работающего Web Audio в сохранённой истории: '+e.observed+'. Ручное управление и ограничения безопасности сохраняются.'});
+}
 function handle(raw){
  if(typeof raw!=='string'||raw.length>420)return null;
  let q=raw.toLocaleLowerCase('ru-RU').replace(/ё/g,'е').replace(/\s+/g,' ').trim()
   .replace(/^(?:сэйви|сейви|сэйва|сейва|сэй|сей|seyveo)[,.!:\s]+/,'').replace(/[!?]+$/,'').trim();
  if(!q)return null;
+ if(experienceIntent(raw)){const result=experienceReport();msg(result.message);return result}
  const memory=memoryIntent(raw);if(memory){const result=memoryCommand(memory);msg(result.message);return result}
  const system=systemIntent(raw);if(system){const result=systemCommand(system);msg(result.message);return result}
  if(stabilityIntent(raw)){const result=stabilityReport();msg(result.message);return result}
@@ -310,5 +340,5 @@ function handle(raw){
  }
  return null;
 }
-window.SEYVEO_MUSIC_ACTIONS=Object.freeze({handle,diagnosticIntent,diagnose,recoveryIntent,recover,stabilityIntent,stabilityReport,systemIntent,systemCommand,systemReport,memoryIntent,memoryCommand,memorySummary,systemState:()=>Object.freeze({autoRecovery,lastAutoOutcome})});
+window.SEYVEO_MUSIC_ACTIONS=Object.freeze({handle,diagnosticIntent,diagnose,recoveryIntent,recover,stabilityIntent,stabilityReport,systemIntent,systemCommand,systemReport,memoryIntent,memoryCommand,memorySummary,experienceIntent,experienceReport,systemState:()=>Object.freeze({autoRecovery,lastAutoOutcome})});
 })();
