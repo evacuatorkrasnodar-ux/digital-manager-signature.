@@ -425,7 +425,6 @@ function init(){
  function fitRecentRows(){
   recentFitFrame=0;
   if(!active||view!=='home')return;
-  if(get('svMusicHomePicks'))return;
   const list=get('svMusicRecent');
   if(!list||!list.getClientRects().length)return;
   const rows=Array.from(list.querySelectorAll('.sv-music-recent-card')).map(row=>row.closest('.sv-history-swipe')||row);
@@ -465,32 +464,6 @@ function init(){
   sub.textContent=loading?'':kind==='library'?'Добавьте любимые записи с устройства.':kind==='history'?'Здесь появится музыка, которую вы слушали.':'Слушайте любимые песни и радио, чтобы увидеть свои музыкальные итоги.';
   state.append(glyph,title);if(sub.textContent)state.append(sub);el.append(state);
  }
-
- function homeRecentTile(button){const wrap=document.createElement('div');wrap.className='sv-home-recent-tile';wrap.append(button);return wrap}
- function openHomeCollections(id=''){resetBulk();setPlaylistEditing(false);libraryMode='playlists';playlistOpen=id;show('library')}
- function renderHomePicks(){
-  const el=get('svMusicHomePicks');if(!el)return;
-  const library=music()?.browseTracks?.()||[],lists=smartLists(library);
-  const defs=[['smart:taste','Мой микс'],['smart:frequent','Часто слушаю'],['smart:favorites','Любимые песни']];
-  el.replaceChildren();
-  for(const [id,title] of defs){
-   const list=lists.find(p=>p.id===id);if(!list)continue;
-   const button=document.createElement('button');button.type='button';
-   button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m10 7.5 6 4.5-6 4.5z"/></svg>';
-   const name=document.createElement('strong');name.textContent=title;
-   const sub=document.createElement('small');sub.textContent=list.ids.length?trackCountLabel(list.ids.length):'Собирается';
-   button.append(name,sub);button.setAttribute('aria-label',title+' · '+sub.textContent);
-   button.addEventListener('click',()=>{if(list.ids.length&&music()?.playCollection?.(canonicalIds(list.ids)))show('player');else openHomeCollections(id)});
-   el.append(button);
-  }
- }
- page.addEventListener('click',e=>{const action=e.target.closest('[data-music-home-shortcut]')?.dataset.musicHomeShortcut;
-  if(!action||!active||view!=='home')return;
-  if(action==='collections')openHomeCollections();
-  else if(action==='favorites')openHomeCollections('smart:favorites');
-  else if(action==='sound')get('svAdaptiveSoundOpen')?.click();
-  else if(action==='import')get('sayviMusicImport')?.click();
- });
  function renderTracks(){
   if(!active)return;
   if(view==='library'&&libraryMode==='playlists'&&playlistEditing)return;
@@ -536,8 +509,8 @@ function init(){
     const copy=document.createElement('span');copy.className='sv-music-track-tile-copy';copy.append(title,artist);button.append(art,copy);
     if(recent||view==='library'||view==='history'){const icon=document.createElement('span');icon.className=recent?'sv-music-recent-play':'sv-library-track-play';icon.setAttribute('aria-hidden','true');icon.innerHTML='<svg viewBox="0 0 24 24"><path d="M8 5.5v13L19 12z"/></svg>';button.append(icon)}
     markPlaying(button,item);
-    button.addEventListener('click',()=>{if(item.radio){if(window.SEYVEO_RADIO?.play?.(item.id))show('player')}else if(view==='library'?music()?.playCollection?.(library.map(t=>t.artKey),item.artKey):music()?.playIndexFromSearch?.(item.index))show('player')});el.append(view==='history'?(historySelect?historySelect(button,historyKey(item)):historySwipe(button,item,el,{hold:()=>beginBulk('history',historyKey(item))})):view==='library'?(librarySelect?librarySelect(button,item.artKey):historySwipe(button,item,el,{label:'Удалить из медиатеки',remove:async()=>{if(window.confirm('Удалить загруженную копию из медиатеки SEYVEO? Исходный файл останется на устройстве.')){await removeLibrary([item.artKey]);renderTracks()}},hold:()=>beginBulk(libraryScope,item.artKey)})):recent?homeRecentTile(button):button);
-    if(!item.radio&&!historySelect&&!librarySelect&&(button.parentElement?.classList.contains('sv-history-swipe')||button.parentElement?.classList.contains('sv-home-recent-tile'))){
+    button.addEventListener('click',()=>{if(item.radio){if(window.SEYVEO_RADIO?.play?.(item.id))show('player')}else if(view==='library'?music()?.playCollection?.(library.map(t=>t.artKey),item.artKey):music()?.playIndexFromSearch?.(item.index))show('player')});el.append(view==='history'?(historySelect?historySelect(button,historyKey(item)):historySwipe(button,item,el,{hold:()=>beginBulk('history',historyKey(item))})):view==='library'?(librarySelect?librarySelect(button,item.artKey):historySwipe(button,item,el,{label:'Удалить из медиатеки',remove:async()=>{if(window.confirm('Удалить загруженную копию из медиатеки SEYVEO? Исходный файл останется на устройстве.')){await removeLibrary([item.artKey]);renderTracks()}},hold:()=>beginBulk(libraryScope,item.artKey)})):recent?historySwipe(button,item,el):button);
+    if(!item.radio&&!historySelect&&!librarySelect&&button.parentElement?.classList.contains('sv-history-swipe')){
      const wrap=button.parentElement;wrap.classList.add('sv-track-has-more');
      const more=document.createElement('button');more.type='button';more.className='sv-track-more';more.setAttribute('aria-label','Действия: '+item.title);more.setAttribute('aria-haspopup','true');more.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.55"/><circle cx="12" cy="12" r="1.55"/><circle cx="19" cy="12" r="1.55"/></svg>';
      more.addEventListener('click',e=>{e.stopPropagation();const extras=[];
@@ -552,7 +525,6 @@ function init(){
     const more=document.createElement('button');more.type='button';more.className='sv-replay-back';more.style.cssText='display:block;width:100%;min-height:44px;text-align:center';more.textContent='Показать ещё · '+Math.min(60,library.length-libraryLimit);more.addEventListener('click',()=>{libraryLimit+=60;renderTracks()});el.append(more);
    }
   }
-  if(view==='home')renderHomePicks();
   scheduleRecentFit();
  }
  get('svLibrarySort')?.addEventListener('click',()=>{librarySort=(librarySort+1)%librarySorts.length;libraryLimit=60;renderTracks()});
