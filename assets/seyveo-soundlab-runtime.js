@@ -111,6 +111,30 @@ function studio31AdaptiveLimit(hz,broad,factor){
  if(hz<250)return 0;
  return Math.max(0,(hz>=350&&hz<=2500?.65:1)*clamp(Number.isFinite(factor)?factor:1,0,1)-Math.max(0,broad));
 }
+// V566: preserve bass weight without inventing subwoofer response or increasing gain.
+// Only the existing approximate car microphone observation may request broad bass cuts.
+function bassProtectedBroad(reference,target,decision){
+ if(!Array.isArray(reference)||reference.length!==10||!reference.every(Number.isFinite)||!Array.isArray(target)||target.length!==10||!target.every(Number.isFinite))return Array.isArray(reference)?reference.slice():[];
+ if(!decision?.ready)return reference.slice();
+ const permitted=decision.env==='car'&&decision.room===true&&Number.isFinite(decision.factor);
+ const cautious=!!decision.dynamic||![decision.textureChange,decision.predictiveRisk,decision.structureRisk].every(v=>Number.isFinite(v)&&v>=0&&v<.5);
+ const factor=permitted?clamp(decision.factor,0,1):0;
+ const weights=[0,.35,1,.35];
+ const cuts=weights.map((w,i)=>Math.max(0,reference[i]-target[i])*w);
+ const total=cuts.reduce((a,b)=>a+b,0),budget=(cautious?.10:.20)*factor;
+ const scale=total>0?Math.min(1,budget/total):0;
+ return reference.map((v,i)=>i<4?v-cuts[i]*scale:Math.min(v,target[i]));
+}
+function bassProtectedNarrow(frequencies,cuts,decision){
+ if(!Array.isArray(frequencies)||!Array.isArray(cuts)||frequencies.length!==cuts.length)return [];
+ if(!decision?.ready)return cuts.map(()=>0);
+ return cuts.map((v,i)=>{
+  const hz=frequencies[i];
+  if(!Number.isFinite(v)||v<=0||!Number.isFinite(hz)||hz<250)return 0;
+  // Ease in the lowest narrow filters to preserve bass harmonics.
+  return v*(hz>=500?1:.5+.5*clamp(Math.log2(hz/250),0,1));
+ });
+}
 // V565: protect the frequency region important for vocal intelligibility.
 // This is a conservative spectral policy for the whole mix, not a vocal detector.
 function vocalProtectionScale(hz,decision){
@@ -167,7 +191,7 @@ function studio31AutoStep(bins,step,decision,t){
   }
   return cut;
  });
- const bounded=vocalProtectedNarrow(studio31ExtraFreqs,musicalDetailTargets(studio31ExtraFreqs,requested,decision),decision);
+ const bounded=bassProtectedNarrow(studio31ExtraFreqs,vocalProtectedNarrow(studio31ExtraFreqs,musicalDetailTargets(studio31ExtraFreqs,requested,decision),decision),decision);
  let changed=false;
  studio31ExtraFreqs.forEach((hz,i)=>{
   // Round toward zero: many rounded narrow cuts must not exceed the target budget.
@@ -1700,7 +1724,7 @@ function adaptiveMusicMove(current,target,decision){
 }
 function adaptiveMusicReportCommand(raw){
  const q=String(raw).toLowerCase().replace(/ё/g,'е').trim().replace(/^(?:сэйви|сейви|сэйва|сейва|сэй|сей)[,:\s]+/,'').replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
- return /^(?:почему ты меняешь звук|почему ты изменила звук|что ты сейчас настраиваешь|почему такой звук|объясни настройку|решение режиссера|как ты настраиваешь музыку|как ты защищаешь вокал|как ты сохраняешь вокал|защита вокала)$/.test(q);
+ return /^(?:почему ты меняешь звук|почему ты изменила звук|что ты сейчас настраиваешь|почему такой звук|объясни настройку|решение режиссера|как ты настраиваешь музыку|как ты защищаешь вокал|как ты сохраняешь вокал|защита вокала|как ты защищаешь бас|как ты сохраняешь бас|защита баса)$/.test(q);
 }
 function reportAdaptiveMusicDecision(){
  if(!intelligenceActive||bypass||roomTest||!studioSignalActive()){voiceStatus('Сэйви: режиссёр не обрабатывает музыку сейчас.');return}
@@ -1709,7 +1733,7 @@ function reportAdaptiveMusicDecision(){
  const d=adaptiveMusicDecision;
  if(directorStage(performance.now(),d)!=='ready'){voiceStatus('Сэйви: '+(directorStage(performance.now(),d)==='transition'?'Идёт переход между композициями. ':'Собираю устойчивые данные записи. ')+' Адаптивный EQ, сцена и резонансы удерживаются; цифровая защита работает отдельно.');return}
  const label=({car:'Автомобиль',hifi:'Hi-Fi',cinema:'Кинотеатр',headphones:'Наушники',studio:'Reference'})[d.env]||'Акустическая среда';
- voiceStatus('Сэйви · '+label+'. '+(d.structureRisk>=.5?'Наблюдаю смену музыкального участка: ограничиваю коррекцию. ':d.predictiveRisk>=.5?'Наблюдаю устойчивую тенденцию изменения сигнала: замедляю коррекцию. ':d.textureChange>=.5?'Спектральный баланс меняется: ослабляю вмешательство. ':d.dynamic?'Динамичный фрагмент: ослабляю вмешательство. ':'Допускается мягкая коррекция устойчивых пиков. ')+(d.trackMemory?'Учитываю сохранённый EQ именно этой записи. ':'')+(d.personalProfile?'Учитываю выбранный личный тональный профиль. Если диапазон уже выражен в записи или уровень заметно меняется, уменьшаю дополнительное личное усиление; отрицательные настройки профиля не усиливаю и не снимаю. ':'Общий личный профиль не включён. ')+(d.room?'Учитываю приблизительную оценку микрофона салона. ':'Не предполагаю измеренную АЧХ аппаратуры. ')+' Широкополосная автоматическая коррекция: ослабление до '+d.cut.toFixed(2)+' дБ относительно текущей личной или нейтральной опоры. Дополнительного автоматического подъёма баса нет. В диапазоне 500–4000 Гц дополнительно ограничиваю целевые ослабления основного EQ, узких полос и резонансных фильтров на 50%, а при изменчивом фрагменте или риске перехода — на 65%. Соседние частоты защищаю плавно. Это защита области разборчивости голоса и инструментов, не распознавание или выделение вокала. Суммарное ослабление широких и узких полос отдельно ограничено по диапазонам и общим бюджетам; узкополосная коррекция не должна подавлять множество музыкальных деталей одновременно. Ослабление широких и узких полос зависит от спектра записи, динамики и активного личного профиля; любимые диапазоны защищаю от лишнего ослабления. Устойчивые спектральные пики также учитывают этот предел. Краткие пики не запускают дополнительное ослабление; компрессия режиссёра требует повторяющихся высоких пиков. Цифровая защита работает отдельно; Output не меняется.');
+ voiceStatus('Сэйви · '+label+'. '+(d.structureRisk>=.5?'Наблюдаю смену музыкального участка: ограничиваю коррекцию. ':d.predictiveRisk>=.5?'Наблюдаю устойчивую тенденцию изменения сигнала: замедляю коррекцию. ':d.textureChange>=.5?'Спектральный баланс меняется: ослабляю вмешательство. ':d.dynamic?'Динамичный фрагмент: ослабляю вмешательство. ':'Допускается мягкая коррекция устойчивых пиков. ')+(d.trackMemory?'Учитываю сохранённый EQ именно этой записи. ':'')+(d.personalProfile?'Учитываю выбранный личный тональный профиль. Если диапазон уже выражен в записи или уровень заметно меняется, уменьшаю дополнительное личное усиление; отрицательные настройки профиля не усиливаю и не снимаю. ':'Общий личный профиль не включён. ')+(d.room?'Учитываю приблизительную оценку микрофона салона. ':'Не предполагаю измеренную АЧХ аппаратуры. ')+' Широкополосная автоматическая коррекция: ослабление до '+d.cut.toFixed(2)+' дБ относительно текущей личной или нейтральной опоры. Дополнительного автоматического подъёма баса нет. Полоса 31 Гц не получает дополнительного целевого ослабления основного EQ; для 63–250 Гц суммарный бюджет дополнительного ослабления не более 0,20 дБ и только при доступной приблизительной оценке микрофона салона, на изменчивом фрагменте — не более 0,10 дБ. Узкие фильтры ниже 250 Гц не добавляют ослабления, а от 250 до 500 Гц их целевое воздействие плавно ограничено. Это не измерение сабвуфера; защита пиков и личная опора остаются отдельными. В диапазоне 500–4000 Гц дополнительно ограничиваю целевые ослабления основного EQ, узких полос и резонансных фильтров на 50%, а при изменчивом фрагменте или риске перехода — на 65%. Соседние частоты защищаю плавно. Это защита области разборчивости голоса и инструментов, не распознавание или выделение вокала. Суммарное ослабление широких и узких полос отдельно ограничено по диапазонам и общим бюджетам; узкополосная коррекция не должна подавлять множество музыкальных деталей одновременно. Ослабление широких и узких полос зависит от спектра записи, динамики и активного личного профиля; любимые диапазоны защищаю от лишнего ослабления. Устойчивые спектральные пики также учитывают этот предел. Краткие пики не запускают дополнительное ослабление; компрессия режиссёра требует повторяющихся высоких пиков. Цифровая защита работает отдельно; Output не меняется.');
 }
 // V544: bounded input/output envelope observation; no new audio nodes or gain changes.
 var directorQuality=null;
@@ -1900,7 +1924,8 @@ function liveTick(t,data){
   soundEngineerDynamics(rms,data);
   for(let i=0;i<target.length;i++)target[i]=adaptiveMusicTarget(i,reference[i],peaks[i]*naturalPeakWeight(naturalBroadEvidence?.counts[i]),d,room);
   if(studio31AutoStep(liveSourceBins,ac.sampleRate/liveSource.fftSize,d,t))apply();
-  moveLiveEq(adaptiveMusicMove(values,vocalProtectedBroad(reference,musicalBalanceTarget(reference,target,d),freqs,d),d),false,null);
+  const protectedTarget=bassProtectedBroad(reference,vocalProtectedBroad(reference,musicalBalanceTarget(reference,target,d),freqs,d),d);
+  moveLiveEq(adaptiveMusicMove(values,protectedTarget,d),false,null);
  }else{
   for(let i=0;i<target.length;i++)target[i]=clamp(reference[i]-Math.max(trims[i],peaks[i]),-12,12);
   const settling=values.some((v,i)=>Math.abs(v-target[i])>1.2);
