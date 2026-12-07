@@ -11308,4 +11308,21 @@ html:root body #sayviMusicPage[data-music-view="home"] #svMusicHome #svMusicHome
  html:root[data-theme="light"].sv-music-screen.sv-music-browse body #sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]) #svMusicHome #svMusicHomeSayviPick:not([hidden]){min-height:clamp(88px,12vh,106px)!important;margin:2px 0 4px!important}
 }
 </style>
+<style id="svPlayerMusicArtworkOnly">
+/* Now Playing is album art first. No assistant sphere in the song cover.
+   Keep the Music home hero and every other Signature surface unchanged. */
+html:root body #sayviMusicPage #sayviMusicStage > .sv-now-fallback > canvas[data-seyveo-signature]{
+ display:none!important;visibility:hidden!important;
+}
+html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player):not(.sv-karaoke-active):not(.sv-music-lyrics-mode) #sayviMusicStage:not(.has-artwork) > .sv-now-fallback{
+ background:linear-gradient(145deg,rgba(255,255,255,.13),rgba(7,22,32,.16)),url("assets/seyveo-music-tile-wave.svg") center/cover no-repeat!important;
+}
+html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player):not(.sv-karaoke-active):not(.sv-music-lyrics-mode) #sayviMusicStage:not(.has-artwork) > svg.sv-music-placeholder{
+ display:block!important;position:absolute!important;left:50%!important;top:50%!important;
+ width:23%!important;height:23%!important;max-width:100px!important;max-height:100px!important;
+ transform:translate(-50%,-50%)!important;z-index:2!important;
+ fill:none!important;stroke:#f3f8fa!important;stroke-width:1.15!important;
+ stroke-linecap:round;stroke-linejoin:round;opacity:.88!important;pointer-events:none;
+}
+</style>
 </body></html>
