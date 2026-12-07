@@ -3903,14 +3903,34 @@ function directorAlternative(base,heard,feedback){
  }
  return null;
 }
-function directorFeedbackMessage(message){
+// V516: visible confirmation comes from actual feedback outcomes, not from pointer events.
+function directorFeedbackMessage(message,result='blocked'){
  syncSoundMemory(message);
- const out=$('svDirectorFeedbackStatus');if(out){out.textContent=message;out.title=message;out.dataset.feedbackAt=String(performance.now())}
+ const out=$('svDirectorFeedbackStatus');if(out){out.textContent=message;out.title=message;out.dataset.feedbackAt=String(performance.now());out.dataset.feedbackResult=result}
+ paintDirectorFeedback();
+}
+function directorFeedbackVisual(active,result,age,ready){
+ const recent=active&&age>=0&&age<4000?result:'';
+ return {recent,caption:({like:'Звук запомнила',dislike:'Подбираю звук',rejected:'Оценка учтена',undo:'Возвращаю звук',blocked:'Оценка недоступна'})[recent]||'Сэйви режиссёр',marked:recent==='rejected'?'dislike':(['like','dislike','undo'].includes(recent)?recent:''),waiting:active&&!ready};
+}
+function paintDirectorFeedback(){
+ const out=$('svDirectorFeedbackStatus');if(!out)return '';
+ const ready=directorFeedbackReady(),visual=directorFeedbackVisual(intelligenceActive,out.dataset.feedbackResult,performance.now()-Number(out.dataset.feedbackAt||'-Infinity'),ready);
+ const group=out.parentElement;
+ for(const b of group.querySelectorAll('button[data-action]')){
+  studioSetProp(b,'disabled',!ready||(b.dataset.action==='undo'&&(!directorTrial||directorTrial.slot!==memorySlot())));
+  studioSetAttr(b,'data-feedback-confirmed',String(visual.marked===b.dataset.action));
+ }
+ const toggle=$('svCompactDirectorToggle'),label=toggle?.querySelector('.sv-director-label');
+ if(label){const phone=group.parentElement===toggle.parentElement;studioSetText(label,phone?visual.caption:'Сэйви режиссёр')}
+ if(!intelligenceActive){delete out.dataset.feedbackResult;delete out.dataset.feedbackAt}
+ if(!visual.recent){studioSetText(out,!intelligenceActive?'Оценить звук':ready?'Оценить звук':performance.now()-directorTrialAt<4000?'Подбираю звук…':'Ожидаю устойчивый звук');out.title=out.textContent}
+ return visual.recent?visual.caption:visual.waiting&&performance.now()-directorTrialAt<4000?'Подбираю звук…':'';
 }
 function undoDirectorTrial(){
  if(!directorFeedbackReady()||!directorTrial||directorTrial.slot!==memorySlot()){directorFeedbackMessage('Возврат доступен после стабилизации текущей настройки.');return}
  liveBase=directorTrial.previous.slice();directorTrial=null;directorTrialAt=performance.now();
- directorFeedbackMessage('Возвращаю предыдущую опору EQ. Сохранённые оценки не удалены.');
+ directorFeedbackMessage('Возвращаю предыдущую опору EQ. Сохранённые оценки не удалены.','undo');
 }
 function recordDirectorLearning(like){
  if(!directorFeedbackReady()){
@@ -3921,13 +3941,13 @@ function recordDirectorLearning(like){
  const p=learningRate(directorLearningMemory[slot],sample,like);
  directorLearningMemory[slot]={positive:p.positive,negative:p.negative};
  const ok=persistMemory(),storage=ok?'':' (только в текущей сессии)';
- if(like){directorFeedbackMessage('Запомнила звучание'+storage+'. Учту в персональном режиме.');return}
+ if(like){directorFeedbackMessage('Запомнила звучание'+storage+'. Учту в персональном режиме.','like');return}
  const original=directorTrial?.original||liveBase.slice();
  const next=directorAlternative(original,sample,p);
- if(!next){directorFeedbackMessage('Оценка учтена'+storage+'. Других безопасных вариантов пока нет.');return}
+ if(!next){directorFeedbackMessage('Оценка учтена'+storage+'. Других безопасных вариантов пока нет.','rejected');return}
  directorTrial={slot,original:original.slice(),previous:liveBase.slice()};
  liveBase=next.base.slice();directorTrialAt=performance.now();
- directorFeedbackMessage('Пробую: '+next.name+storage+'. Оцените после стабилизации.');
+ directorFeedbackMessage('Пробую: '+next.name+storage+'. Оцените после стабилизации.','dislike');
 }
 function runLearningCommand(cmd){
  if(cmd==='undo'){undoDirectorTrial();voiceStatus('Сэйви: '+$('memoryStatus').textContent);return}
@@ -4281,7 +4301,7 @@ function stopIntelligence(keep){
  }else if(old){
   values=old.eq.slice();settings.preamp=old.master.preamp;settings.compression=old.master.compression;bypass=old.bypass;protect=old.protect;spatialMode=old.spatialMode;spatialWidth=old.spatialWidth;spatialEffective=old.spatialEffective;resonanceEnabled=false;
  }
- resetResonance();refresh();studioProSync?.(Infinity,null);syncCrossover();syncIntelligence(keep?'Текущая обработка принята. Можно сохранить профиль.':'Прежние настройки восстановлены.');
+ resetResonance();refresh();studioProSync?.(Infinity,null);syncCrossover();syncIntelligence(keep?'Текущая обработка принята. Можно сохранить профиль.':'Прежние настройки восстановлены.');paintDirectorFeedback();
 }
 $('intelligenceToggle').onclick=()=>intelligenceActive?stopIntelligence(false):startIntelligence();
 $('intelligenceAccept').onclick=()=>stopIntelligence(true);
@@ -11596,7 +11616,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  function placeDirectorFeedback(){
   const phone=labRoot.host.dataset.svLabLayout==='phone'&&labRoot.host.hasAttribute('data-sv-compact-pages');
   const parent=phone?compactDirectorActions:directorReport;
-  if(directorFeedback.parentNode!==parent)parent.append(directorFeedback);
+  if(directorFeedback.parentNode!==parent)parent.append(directorFeedback);paintDirectorFeedback();
  }
  new MutationObserver(placeDirectorFeedback).observe(labRoot.host,{attributes:true,attributeFilter:['data-sv-lab-layout','data-sv-compact-pages']});placeDirectorFeedback();
  const directorFeedbackStyle=document.createElement('style');directorFeedbackStyle.textContent=`
@@ -11605,7 +11625,11 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host .sv-director-feedback>button{display:grid!important;place-items:center;flex:0 0 44px;width:44px;min-width:44px;height:44px;min-height:44px;padding:0!important;border:0!important;border-radius:12px!important;background:transparent!important;box-shadow:none!important;color:#216d68!important}
  :host .sv-director-feedback>button:active:not(:disabled){box-shadow:inset 0 1px 4px #216d6833!important}
  :host .sv-director-feedback>button:disabled{opacity:.35}
- :host .sv-director-feedback>button>svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+ :host .sv-director-feedback>button>svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;transition:transform .12s ease;pointer-events:none}
+ :host .sv-director-feedback>button:active:not(:disabled)>svg{transform:scale(.85)}
+ :host .sv-director-feedback>button[data-feedback-confirmed=true]:is([data-action=like],[data-action=dislike])>svg{fill:currentColor!important}
+ :host .sv-director-feedback>button[data-feedback-confirmed=true]{opacity:1!important;box-shadow:inset 0 1px 5px rgba(33,109,104,.28)!important}
+ @media(prefers-reduced-motion:reduce){:host .sv-director-feedback>button>svg{transition:none}}
  `;labRoot.append(directorFeedbackStyle);
  const monitorStrip=document.createElement('div');monitorStrip.className='sv-studio-monitor-strip';monitorStrip.setAttribute('role','group');monitorStrip.setAttribute('aria-label','Студийный контроль прослушивания');
  const monitorSpecs=[['mono','Mono','M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0','Сумма L и R в обоих каналах без усиления'],['phase','Phase','M2 12h4l3-7 4 14 4-7h5','Инверсия полярности правого канала'],['soloL','Solo L','M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M10 8v8h5','Только левый выход'],['soloR','Solo R','M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M9 16V8h4a2 2 0 0 1 0 4H9m4 0 3 4','Только правый выход'],['muteL','Mute L','M3 9h4l5-4v14l-5-4H3zM16 9l5 6m0-6-5 6','Отключить левый выход'],['muteR','Mute R','M3 9h4l5-4v14l-5-4H3zM16 9l5 6m0-6-5 6','Отключить правый выход']];
@@ -11627,13 +11651,11 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  labAdaptiveUi.addEventListener('toggle',()=>{if(labAdaptiveUi.open&&!desktopConsole())setDirectorDetail(false)});
  directorReportSync=(t,data)=>{
   if(directorReport.hidden||t-reportLast<500)return;reportLast=t;syncMonitor();
-  const feedbackReady=directorFeedbackReady();directorFeedbackButtons.forEach(b=>{b.disabled=!feedbackReady||(b.dataset.action==='undo'&&!directorTrial)});if(!intelligenceActive&&directorFeedbackStatus.textContent!=='Оценить звук'){directorFeedbackStatus.textContent='Оценить звук';directorFeedbackStatus.title=''}
+  const shortFeedback=paintDirectorFeedback();
   const running=!!intelligenceActive&&!bypass&&!roomTest,signal=running&&!!data&&studioSignalActive()&&ac?.state==='running';
   const analysed=signal&&t-liveStarted>=2500&&acousticContext?.count>=8&&t-acousticContext.t<1500;
   const stateKey=bypass?'bypass':roomTest?'paused':!intelligenceActive?'manual':!signal?'waiting':!analysed?'listening':'active';
   const state={manual:'Ручной режим',bypass:'Bypass',paused:'Пауза · измерение',waiting:'Ожидает музыку',listening:'Анализирует',active:'Управляет звуком'}[stateKey];
-  const recentFeedback=intelligenceActive&&directorFeedback.parentNode===compactDirectorActions&&performance.now()-Number(directorFeedbackStatus.dataset.feedbackAt||'-Infinity')<4000?directorFeedbackStatus.textContent:'';
-  const shortFeedback=recentFeedback.startsWith('Запомнила')?'Запомнила звук':recentFeedback.startsWith('Пробую:')?'Другой звук':recentFeedback.startsWith('Возвращаю')?'Возвращаю звук':recentFeedback.startsWith('Оценка учтена')?'Оценка учтена':recentFeedback?'Оценка недоступна':'';
   reportText(directorState,shortFeedback||state);if(directorReport.dataset.state!==stateKey)directorReport.dataset.state=stateKey;studioSetAttr(directorReport,'data-active',String(!!analysed));
   
   const corrections=[];
@@ -16285,6 +16307,11 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-compact-director-actions[data-director-active]>button#svCompactDirectorToggle:focus-visible{outline:2px solid #216d68!important;outline-offset:-3px!important}
  :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-compact-director-actions[data-director-active]>.sv-director-feedback{background:none!important;background-image:none!important;outline:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
  :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-compact-director-actions[data-director-active]>.sv-director-feedback>button:focus-visible{outline:2px solid #216d68!important;outline-offset:-3px!important}
+
+ /* V516: affirmative press feedback remains visible during the settling lock. */
+ :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-compact-director-actions[data-director-active]>.sv-director-feedback>button[data-feedback-confirmed=true]{opacity:1!important;box-shadow:inset 0 1px 5px rgba(33,109,104,.28)!important}
+ :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-compact-director-actions[data-director-active]>.sv-director-feedback>button[data-feedback-confirmed=true]:is([data-action=like],[data-action=dislike])>svg{fill:currentColor!important}
+ :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment] .sv-lab-column .sv-studio-processing .sv-compact-director-actions[data-director-active]>.sv-director-feedback>button:active:not(:disabled)>svg{transform:scale(.85)!important}
 
  }
 
