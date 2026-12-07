@@ -396,10 +396,19 @@ function openLibraryDB(){
  return new Promise((resolve,reject)=>{
   if(!window.indexedDB){reject(Error('IndexedDB unavailable'));return}
   const request=indexedDB.open(LIBRARY_DB,1);
-  request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains(LIBRARY_STORE))request.result.createObjectStore(LIBRARY_STORE,{keyPath:'id'})};
-  request.onerror=()=>reject(request.error||Error('Library open failed'));
-  request.onblocked=()=>reject(Error('Library blocked'));
-  request.onsuccess=()=>{const db=request.result;db.onversionchange=()=>db.close();resolve(db)};
+  let settled=false;
+  const fail=error=>{if(settled)return;settled=true;reject(error)};
+  request.onupgradeneeded=()=>{
+   if(settled){try{request.transaction?.abort()}catch{}return}
+   if(!request.result.objectStoreNames.contains(LIBRARY_STORE))request.result.createObjectStore(LIBRARY_STORE,{keyPath:'id'});
+  };
+  request.onerror=()=>fail(request.error||Error('Library open failed'));
+  request.onblocked=()=>fail(Error('Library blocked'));
+  request.onsuccess=()=>{
+   const db=request.result;
+   if(settled){db.close();return}
+   settled=true;db.onversionchange=()=>db.close();resolve(db);
+  };
  });
 }
 async function libraryTransaction(mode,operation){
