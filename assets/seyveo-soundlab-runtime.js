@@ -13906,6 +13906,20 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
       part.setAttribute('vector-effect','non-scaling-stroke');
       part.style.setProperty('stroke-width',String(Math.max(.65,width*.68))+'px','important');
      }
+     // V462: optical Hi-Fi variant for the small capsule; keep the larger collection portrait intact.
+     if(item.id==='hifi'){
+      copy.innerHTML='<rect x="3" y="4" width="12" height="26" rx="1.5"/><rect x="37" y="4" width="12" height="26" rx="1.5"/><circle cx="9" cy="11" r="1.7"/><circle cx="43" cy="11" r="1.7"/><circle cx="9" cy="22" r="4"/><circle cx="43" cy="22" r="4"/><rect x="19" y="23" width="14" height="7" rx="1.2"/><path d="M22 26.5h4"/><circle cx="30" cy="26.5" r=".7"/>';
+      for(const part of copy.children){
+       part.setAttribute('vector-effect','non-scaling-stroke');
+       part.style.setProperty('stroke-width','.75px','important');
+       part.style.setProperty('stroke','#26313b','important');
+       part.style.setProperty('fill','none','important');
+      }
+      for(const cone of copy.querySelectorAll('circle[r="4"]')){
+       cone.style.setProperty('fill',greenWash,'important');
+       cone.style.setProperty('stroke',green,'important');
+      }
+     }
      // V460: enlarge only the capsule artwork; preserve the fixed icon slot and label baseline.
      copy.style.setProperty('transform','scale(1.2)','important');
      copy.style.setProperty('transform-origin','center','important');
