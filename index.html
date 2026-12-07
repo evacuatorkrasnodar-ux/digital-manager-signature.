@@ -8406,9 +8406,9 @@ html:root body #sayviMusicPage[data-music-view="radio"] #svRadioSearchOpen{displ
 #sayviMusicPage[data-music-view="player"] #sayviMusicPlay svg{stroke-width:1.55!important}
 </style>
 <style id="svLiquidSoundStyle">
-/* Preserve the original Liquid Sound ambient palette after the Signature renderer migration.
-   Only the normal music player's fallback background is darkened; artwork, radio and lyrics are unchanged. */
-#sayviMusicPage[data-music-view="player"]:not(.sv-music-player-has-art):not(.sv-music-cover-palette):not(.sv-music-radio-player):not(.sv-karaoke-active):not(.sv-music-lyrics-mode) > .sv-now-ambient{filter:brightness(.34) saturate(.92)}
+/* Premium Nine: keep material colors visible while preserving white control contrast.
+   Only the ordinary player without artwork is affected. */
+#sayviMusicPage[data-music-view="player"]:not(.sv-music-player-has-art):not(.sv-music-cover-palette):not(.sv-music-radio-player):not(.sv-karaoke-active):not(.sv-music-lyrics-mode) > .sv-now-ambient{filter:brightness(.62) saturate(1.02)}
 
 /* Reuse the original SVG orbits as a quiet static layer behind Liquid Sound.
    No extra canvas, filter, animation, or background rendering loop. */
@@ -8616,6 +8616,7 @@ html.sv-music-player-open #sayviMusicPage :is(#svNowMenu,#sayviMusicSourcesPanel
 @media(prefers-reduced-motion:reduce){#sayviMusicPage #svMusicHome .sv-music-scene-palette>span,#sayviMusicPage .sv-now-ambient>span{animation:none!important;opacity:0!important}}
 </style>
 <style id="svMusicPremiumPalette">
+html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player):not(.sv-music-player-has-art):not(.sv-music-cover-palette):not(.sv-karaoke-active):not(.sv-music-lyrics-mode){background:#20252B!important;}
 /* Premium material palette: ordinary music without approved artwork only. */
 #sayviMusicPage .sv-now-ambient > span:nth-child(8){display:none;}
 #sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player):not(.sv-music-player-has-art):not(.sv-music-cover-palette) > .sv-now-ambient{background:radial-gradient(ellipse at 72% 21%,#ADB5BE,transparent 64%),linear-gradient(155deg,#30363C,#727C86 43%,#20252B 100%);}
