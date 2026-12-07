@@ -14835,8 +14835,8 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-rebuilt-docks .sv-lab-rebuilt-dock-row>.sv-lab-settings-dock{
   background:var(--sv-cold-white-face)!important;background-image:none!important;
   border-color:var(--sv-cold-white-edge)!important;
-  /* Keep the established dock clipping: no exterior shadow under the bottom player. */
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.82),inset 0 0 0 .75px var(--sv-cold-white-edge)!important;
+  /* Match the volume card's exterior relief on the actual dock faces. */
+  box-shadow:var(--sv-cold-white-menu-shadow)!important;
  }
  }
 `;labRoot.append(coldWhiteFinish);
@@ -15595,6 +15595,12 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout]) #svCategoryProfileLayer:not([hidden]) .sv-category-profile-panel{
   background:var(--sv-white-pearl-face)!important;background-image:none!important;
   -webkit-backdrop-filter:var(--sv-white-pearl-filter)!important;backdrop-filter:var(--sv-white-pearl-filter)!important;
+ }
+ /* V486: same edge and full soft shadow as the volume card; only actual dock faces. */
+ :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-rebuilt-docks .sv-lab-bottom-player>.sv-lab-transport,
+ :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-rebuilt-docks .sv-lab-rebuilt-dock-row>.sv-lab-settings-dock{
+  border-color:var(--sv-cold-white-edge)!important;
+  box-shadow:var(--sv-cold-white-menu-shadow)!important;
  }
  @media(prefers-reduced-transparency:reduce){
   :host(#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout]){
