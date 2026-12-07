@@ -1838,6 +1838,30 @@ function cinemaGuidedPlan(channels,common,review){
  plan.push(review);
  return plan;
 }
+// V507: subjective headphone listening protocol. No microphone, test tones or automatic DSP writes.
+function headphoneGuidedPlan(common,stereo,review){
+ return [
+  ['connection',common[1]+' Если сменили наушники, скажите «начни настройку заново»: приложение не определяет их акустические характеристики.'],
+  ['fit','Проверьте одинаковую посадку слева и справа. Для внутриканальных наушников проверьте амбушюры; для полноразмерных — прилегание. Не повышайте громкость при слабом басе.'],
+  ['safety','Установите тихую комфортную громкость. При боли, звоне или дискомфорте прекратите прослушивание. Цифровой уровень SEYVEO не равен звуковому давлению у уха.'],
+  stereo,
+  ['center','На знакомой записи с центральным вокалом проверьте, что голос по центру и не тянется к одному уху. Не компенсируйте возможную разницу слуха повышением громкости.'],
+  ['bass','На привычной композиции оцените глубину и разборчивость баса: нет ли гула, дребезга или провалов. При слабом басе сначала перепроверьте посадку.'],
+  ['mid','Проверьте естественность вокала и инструментов: без гнусавости, резкости и чрезмерной приглушённости.'],
+  ['treble','Оцените высокие частоты и сибилянты на комфортной громкости: нет ли колкости или утомления. Не используйте громкие высокочастотные тесты.'],
+  ['detail','Послушайте тихие детали знакомой записи без повышения громкости. Проверьте отсутствие треска и заметного искажения.'],
+  ['space','Если нужен пространственный звук, сравните обычное стерео и виртуальную сцену HRTF на той же записи при одинаковой комфортной громкости. При дискомфорте вернитесь к стерео. Это не персональная HRTF-калибровка.'],
+  ['review',review[1]+' Сравните с исходным звучанием при одинаковой комфортной громкости; более громкий вариант не обязательно лучше.']
+ ];
+}
+function headphoneGuidedReport(plan,state){
+ const names={connection:'подключение',fit:'посадка',safety:'комфорт громкости',stereo:'левый и правый каналы',center:'центр сцены',bass:'бас',mid:'середина',treble:'высокие частоты',detail:'детализация',space:'пространственная сцена',review:'итоговое прослушивание'};
+ const tips={connection:'Проверьте выбранное устройство вывода.',fit:'Сначала исправьте посадку, затем повторите оценку баса.',safety:'Прекратите прослушивание при дискомфорте; не продолжайте тест на повышенной громкости.',stereo:'Проверьте подключение и баланс устройства.',center:'Проверьте посадку и исходную запись; не компенсируйте слух повышением громкости.',bass:'Проверьте прилегание; при избытке баса допустимо вручную немного уменьшить его, затем сравнить.',mid:'При избытке середины попробуйте небольшое ручное ослабление соответствующей области.',treble:'При резкости попробуйте небольшое ручное ослабление высоких частот.',detail:'Проверьте источник и отключите лишние эффекты; не увеличивайте громкость.',space:'Вернитесь к обычному стерео, если виртуализация некомфортна.',review:'Сравните с исходным звуком при одинаковой комфортной громкости.'};
+ const fail=plan.filter(([id])=>state.results[id]==='fail').map(([id])=>id);
+ const skip=plan.filter(([id])=>state.results[id]==='skip').map(([id])=>id);
+ const priority=['safety','connection','fit','stereo','center','bass','mid','treble','detail','space','review'].find(id=>fail.includes(id));
+ return (fail.length?' Проблемы: '+fail.map(id=>names[id]).join(', ')+'. ':'')+(skip.length?' Не проверено: '+skip.map(id=>names[id]).join(', ')+'. ':'')+(priority?' Рекомендация: '+tips[priority]+' ':'');
+}
 function guidedAcousticPlan(env,channels){
  const list=Array.isArray(channels)?channels:[];
  const common=['connection','Убедитесь, что звук SEYVEO идёт на нужное устройство. Установите комфортную низкую громкость вручную.'];
@@ -1845,7 +1869,7 @@ function guidedAcousticPlan(env,channels){
  const review=['review','Послушайте знакомую композицию: вокал, баланс, бас и отсутствие слышимых искажений. Оцените результат на слух.'];
  if(env==='hifi')return [common,stereo,['position','Проверьте симметрию колонок относительно места прослушивания, направление и положение вокала по центру.'],...(list.includes('SUB')?[['sub','Проверьте уровень сабвуфера и плавность перехода к основным колонкам на слух. Не повышайте громкость ради проверки.']]:[]),review];
  if(env==='cinema')return cinemaGuidedPlan(list,common,review);
- if(env==='headphones')return [common,stereo,['fit','Проверьте посадку наушников и одинаковое прилегание слева и справа.'],['space','При желании сравните обычное стерео и виртуальную сцену HRTF на той же записи. Если пространственный режим не нужен, пропустите этот шаг.'],review];
+ if(env==='headphones')return headphoneGuidedPlan(common,stereo,review);
  return [];
 }
 function guidedAcousticState(plan,stored,key){
@@ -1874,7 +1898,7 @@ function guidedAcousticSummary(plan,state){
   if(roomTest){voiceStatus('Сэйви: сначала завершите текущий замер.');return true}
   if(currentSoundEnvironment()!==env){voiceStatus('Сэйви: выберите раздел «'+label+'», затем повторите команду. Звук не изменён.');return true}
   const channels=env==='headphones'?[]:(sceneProjects[env]?.channels||[]).slice().sort();
-  const plan=guidedAcousticPlan(env,channels),key=env+':'+(env==='cinema'?'v506:':'')+channels.join(',');
+  const plan=guidedAcousticPlan(env,channels),key=env+':'+(env==='cinema'?'v506:':env==='headphones'?'v507:':'')+channels.join(',');
   if(!plan.length){voiceStatus('Сэйви: сначала выберите корректную конфигурацию колонок. Звук не изменён.');return true}
   const storageKey='seyveo.acoustic.guided.v1.'+env;
   let previous=guidedAcousticMemory[env];
@@ -1894,7 +1918,7 @@ function guidedAcousticSummary(plan,state){
   const prefix='Сэйви · '+label+' · '+r.done+'/'+plan.length+'. '+(changed?'Конфигурация или версия протокола изменилась: проверки начаты заново. ':'');
   const stats='Подтверждено вами: '+r.pass+'; проблемы: '+r.fail+'; пропущено: '+r.skip+'. ';
   const issues=env==='cinema'?plan.filter(([id])=>state.results[id]==='fail'||state.results[id]==='skip').map(([id])=>id.startsWith('channel-')?id.slice(8):({connection:'подключение',layout:'конфигурация',distance:'расстояния',levels:'уровни',crossover:'частоты раздела',sub:'сабвуфер',height:'верхние каналы',dialogue:'диалоги',review:'прослушивание'})[id]||id).join(', '):'';
-  const issueText=issues?' Требуют внимания: '+issues+'. ':'';
+  const issueText=env==='headphones'?headphoneGuidedReport(plan,state):issues?' Требуют внимания: '+issues+'. ':'';
   const foot=saved?'':' Память устройства недоступна: результат сохранён только до закрытия страницы.';
   if(!r.next){voiceStatus(prefix+stats+issueText+(r.fail||r.skip?'Проверка завершена с непроверенными или проблемными пунктами. ':'Все шаги подтверждены вами. ')+'Это ручная проверка, не измерение АЧХ. DSP не изменён. Для повтора скажите «начни настройку заново».'+foot);return true}
   voiceStatus(prefix+(action==='report'?stats+issueText:'')+'Шаг '+(r.done+1)+': '+r.next[1]+' Скажите «шаг пройден», «шаг не пройден» или «пропусти шаг».'+foot);
@@ -1942,7 +1966,7 @@ function soundNaturalIntent(raw){
  if(/^(?:настрой|откалибруй|калибруй|настроить|помоги настроить) (?:мой |мою |мне )?(?:hi[- ]fi|хай[- ]фай|стереосистему|домашнюю акустику)$/.test(q))return 'hifi';
  if(/^(?:настрой|откалибруй|калибруй|настроить) (?:мой |мою |мне )?(?:авто|автомобиль|машину|салон|акустику салона)$/.test(q))return 'car';
  if(/^(?:настрой|откалибруй|калибруй|настроить) (?:мой |мне )?(?:домашний кинотеатр|кинотеатр)$/.test(q))return 'cinema';
- if(/^(?:настрой|откалибруй|калибруй|настроить) (?:мои |мне )?наушники$/.test(q))return 'headphones';
+ if(/^(?:настрой|откалибруй|калибруй|настроить|помоги настроить|проверь|проверь звучание|настрой звук в|настрой звучание в) (?:мои |мне )?(?:наушники|наушниках)$/.test(q))return 'headphones';
  return '';
 }
 function hifiEngineerDecision(f){
