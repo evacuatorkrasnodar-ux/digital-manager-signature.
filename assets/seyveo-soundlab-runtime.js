@@ -1438,6 +1438,23 @@ function selfControlSameSnapshot(a,b){
  if(!selfControlValidSnapshot(a)||!selfControlValidSnapshot(b)||a.fine.length!==b.fine.length)return false;
  return a.eq.every((v,i)=>Math.abs(v-b.eq[i])<=.05+1e-8)&&a.fine.every((v,i)=>Math.abs(v-b.fine[i])<=.05+1e-8);
 }
+// V554: one conservative recovery path for digital stress and explicit listener requests.
+function recoveryDecision(state,snapshot,now,reason){
+ const s=state||selfControlInitial();
+ if(s.held)return {state:s,restore:null};
+ const age=now-s.checkpointAt;
+ const fresh=Number.isFinite(now)&&Number.isFinite(s.checkpointAt)&&age>=0&&age<=20000;
+ const checkpoint=fresh&&selfControlCanRestore(s.checkpoint,snapshot)?s.checkpoint:null;
+ const restore=checkpoint?{eq:checkpoint.eq.slice(),fine:checkpoint.fine.slice(),attenuation:checkpoint.attenuation}:null;
+ const outcome=restore?'restored':!fresh||!s.checkpoint?'no-fresh-checkpoint':selfControlSameSnapshot(s.checkpoint,snapshot)?'already-stable':'gain-increase-or-invalid';
+ return {state:{...s,held:true,reason,rolledBack:!!restore,recoveryOutcome:outcome,recoveryAt:now},restore};
+}
+function recoveryQualityEvidence(quality,now){
+ const a=quality?.samples||[],last=a[a.length-1];
+ if(!quality?.held||!last||!Number.isFinite(now)||!Number.isFinite(last.t)||now<last.t||now-last.t>750)return false;
+ const r=a.slice(-8);
+ return r.length===8&&r[7].t-r[0].t>=1750&&r.every((s,i)=>[s.t,s.peak,s.limited,s.attenuation].every(Number.isFinite)&&s.peak>=.003&&s.limited>=1.5&&s.attenuation>=0&&(!i||s.t>r[i-1].t&&s.t-r[i-1].t<=500));
+}
 function selfControlStep(old,sample,snapshot){
  let s=old||selfControlInitial();
  if(s.held)return {state:s,restore:null};
@@ -1459,18 +1476,15 @@ function selfControlStep(old,sample,snapshot){
   state={...state,checkpoint:{eq:snapshot.eq.slice(),fine:snapshot.fine.slice(),attenuation},checkpointAt:t};
  }
  if(stress&&t-stressSince>=750){
-  const restore=selfControlCanRestore(state.checkpoint,snapshot)?state.checkpoint:null;
-  state={...state,held:true,reason:limited>4?'limiter':peak>=.999?'peak':'guard',rolledBack:!!restore};
-  return {state,restore};
+  return recoveryDecision(state,snapshot,t,limited>4?'limiter':peak>=.999?'peak':'guard');
  }
  return {state,restore:null};
 }
 function selfControlResetWindow(){
  if(!directorSelfControl?.held)directorSelfControl=selfControlInitial();
 }
-function selfControlTick(t,data){
- const snapshot={eq:values.slice(),fine:studio31Live?studio31Live.map(b=>b.gain):[]};
- const result=selfControlStep(directorSelfControl,{t,peak:Math.max(data.lp,data.rp),reduction:peakGuard?.reduction,attenuation:protectionAttenuation()},snapshot);
+function recoverySnapshot(){return {eq:values.slice(),fine:studio31Live?studio31Live.map(b=>b.gain):[]}}
+function applyRecoveryResult(result){
  directorSelfControl=result.state;
  if(result.restore){
   values=result.restore.eq.slice();
@@ -1479,20 +1493,32 @@ function selfControlTick(t,data){
  }
  return directorSelfControl.held;
 }
+function selfControlTick(t,data){
+ const snapshot=recoverySnapshot();
+ let result=selfControlStep(directorSelfControl,{t,peak:Math.max(data.lp,data.rp),reduction:peakGuard?.reduction,attenuation:protectionAttenuation()},snapshot);
+ if(!result.state.held&&recoveryQualityEvidence(directorQuality,t))result=recoveryDecision(result.state,snapshot,t,'dynamics');
+ return applyRecoveryResult(result);
+}
 function selfControlCommand(raw){
  const q=String(raw).toLowerCase().replace(/ё/g,'е').trim().replace(/^(?:сэйви|сейви|сэйва|сейва|сэй|сей)[,:\s]+/,'').replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
  if(/^(?:самоконтроль|самоконтроль режиссера|проверка режиссера|проверь свою работу|проверь свою настройку|почему остановилась коррекция)$/.test(q))return 'report';
+ if(/^(?:верни стабильный звук|верни безопасное звучание|верни стабильную настройку|останови коррекцию|приостанови коррекцию|звук стал хуже)$/.test(soundVoicePhrase(raw)))return 'recover';
  if(/^(?:возобнови коррекцию|возобнови автоматическую коррекцию|сними паузу коррекции)$/.test(q))return 'resume';
  return '';
 }
 function selfControlStatus(s){
  if(!s?.held)return s?.checkpoint?'Контрольная точка EQ подтверждена устойчивой цифровой выборкой в текущем сеансе. Это не оценка звучания аппаратуры.':'Собираю контрольную выборку цифрового сигнала.';
- const why=({limiter:'устойчивое сильное ограничение пиков',peak:'повторяющиеся близкие к пределу цифровые пики',guard:'рост ослабления цифровой защиты'})[s.reason]||'цифровая нагрузка';
- return 'Автоматический EQ приостановлен: '+why+'. '+(s.rolledBack?'Восстановлена контрольная точка EQ без увеличения усиления.':'Текущий EQ удерживается: безопасный автоматический возврат недоступен.')+' Автоматические изменения сцены и резонансных фильтров также приостановлены. Защита выхода остаётся активной. Причина нагрузки не доказана. Для возобновления поставьте музыку на паузу и скажите «возобнови коррекцию».';
+ const why=({limiter:'устойчивое сильное ограничение пиков',peak:'повторяющиеся близкие к пределу цифровые пики',guard:'рост ослабления цифровой защиты',dynamics:'длительное ограничение пиков на изменчивом фрагменте',listener:'запрос слушателя'})[s.reason]||'цифровая нагрузка';
+ return 'Автоматический EQ приостановлен: '+why+'. '+(s.rolledBack?'Восстановлена контрольная точка EQ без увеличения усиления.':s.recoveryOutcome==='already-stable'?'Текущий EQ совпадает с контрольной точкой.':s.recoveryOutcome==='no-fresh-checkpoint'?'Текущий EQ удерживается: нет свежей контрольной точки.':'Текущий EQ удерживается: возврат потребовал бы увеличения усиления или несовместим с текущим EQ.')+' Автоматические изменения сцены и резонансных фильтров также приостановлены. Защита выхода остаётся активной. Причина нагрузки не доказана. Для возобновления поставьте музыку на паузу и скажите «возобнови коррекцию».';
 }
 function runSelfControlCommand(cmd){
  if(!intelligenceActive){voiceStatus('Сэйви: самоконтроль доступен в режиме режиссёра.');return}
  if(cmd==='report'){voiceStatus('Сэйви: '+selfControlStatus(directorSelfControl));return}
+ if(cmd==='recover'){
+  if(roomTest||bypass||voiceComparison||tastePreview){voiceStatus('Сэйви: завершите измерение или сравнение перед возвратом.');return}
+  applyRecoveryResult(recoveryDecision(directorSelfControl,recoverySnapshot(),performance.now(),'listener'));
+  voiceStatus('Сэйви: '+selfControlStatus(directorSelfControl)+' Оценки вкуса не изменены.');return;
+ }
  if(!directorSelfControl?.held){voiceStatus('Сэйви: автоматический EQ не приостановлен самоконтролем.');return}
  if(roomTest||!audio.paused){voiceStatus('Сэйви: сначала завершите измерение и поставьте музыку на паузу. Ослабление защиты сохраняется.');return}
  directorSelfControl=selfControlInitial();resetAcousticContext();
