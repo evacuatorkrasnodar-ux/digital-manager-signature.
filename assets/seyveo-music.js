@@ -538,6 +538,13 @@ function replayTick(){
  const seconds=Math.min(wall,advance/Math.max(.1,audio.playbackRate),10);
  if(seconds<=0)return;
  const month=replayMonth(),bucket=replayMonths[month]||(replayMonths[month]={seconds:0,items:{}});
+ // Preserve old combined totals, but record a separate music-only timeline.
+ if(!file.radio&&!bucket.musicDays){
+  const hasRadio=Object.entries(bucket.items||{}).some(([k,r])=>k.startsWith('radio:')||r?.radio);
+  bucket.musicDays=hasRadio?{}:{...(bucket.days||{})};
+  bucket.musicHours=hasRadio?Array(24).fill(0):Array.from({length:24},(_,i)=>Number(bucket.hours?.[i])||0);
+  bucket.musicTrackedFrom=hasRadio?'':(bucket.trackedFrom||'');
+ }
  const key=file.radio?'radio:'+file.id:'file:'+favoriteId(file);
  const info=infoFor(file);
  const row=bucket.items[key]||(bucket.items[key]={seconds:0,title:'',artist:'',radio:!!file.radio});
@@ -549,6 +556,7 @@ function replayTick(){
  bucket.hours=Array.isArray(bucket.hours)?bucket.hours:Array(24).fill(0);
  bucket.hours[stamp.getHours()]=(Number(bucket.hours[stamp.getHours()])||0)+seconds;
  if(!bucket.trackedFrom)bucket.trackedFrom=day;
+ if(!file.radio){bucket.musicDays[day]=(Number(bucket.musicDays[day])||0)+seconds;bucket.musicHours[stamp.getHours()]=(Number(bucket.musicHours[stamp.getHours()])||0)+seconds;if(!bucket.musicTrackedFrom)bucket.musicTrackedFrom=day;}
  replayDirty=true;if(now-replayLastSave>15000)replaySave();
 }
 audio.addEventListener('timeupdate',replayTick);
@@ -600,18 +608,24 @@ const portraitLanguage=value=>{
  const codes={rus:'Русский',ru:'Русский',russian:'Русский',русский:'Русский',eng:'Английский',en:'Английский',english:'Английский',английский:'Английский',deu:'Немецкий',ger:'Немецкий',de:'Немецкий',fra:'Французский',fre:'Французский',fr:'Французский',spa:'Испанский',es:'Испанский',ita:'Итальянский',it:'Итальянский',por:'Португальский',pt:'Португальский',ukr:'Украинский',uk:'Украинский',jpn:'Японский',ja:'Японский',kor:'Корейский',ko:'Корейский',zho:'Китайский',chi:'Китайский',zh:'Китайский',ara:'Арабский',ar:'Арабский',tur:'Турецкий',tr:'Турецкий',fin:'Финский',fi:'Финский'};
  return codes[v]||'';
 };
-function replayPortrait(period){
+function replayPortrait(period,musicOnly=false){
  const months=Object.keys(replayMonths).filter(k=>k===period||(/^\d{4}$/.test(period)&&k.startsWith(period+'-')));
  const files=new Map(localTracks.map(file=>['file:'+favoriteId(file),file]));
  const genres=new Map(),languages=new Map(),artists=new Map(),sources=new Map(),days={},hours=Array(24).fill(0);
  let total=0,music=0,genreKnown=0,languageKnown=0,trackedFrom='';
  for(const month of months){
-  const bucket=replayMonths[month];total+=Number(bucket.seconds)||0;
-  if(bucket.trackedFrom&&(!trackedFrom||bucket.trackedFrom<trackedFrom))trackedFrom=bucket.trackedFrom;
-  for(const [day,value] of Object.entries(bucket.days||{}))if(/^\d{4}-\d{2}-\d{2}$/.test(day)&&Number.isFinite(Number(value)))days[day]=(days[day]||0)+Math.max(0,Number(value));
-  for(let i=0;i<24;i++)hours[i]+=Math.max(0,Number(bucket.hours?.[i])||0);
+  const bucket=replayMonths[month];if(!musicOnly)total+=Number(bucket.seconds)||0;
+  const mixed=musicOnly&&Object.entries(bucket.items||{}).some(([k,r])=>k.startsWith('radio:')||r?.radio);
+  const localDays=musicOnly?(bucket.musicDays||(mixed?{}:bucket.days)):bucket.days;
+  const localHours=musicOnly?(bucket.musicHours||(mixed?[]:bucket.hours)):bucket.hours;
+  const from=musicOnly?(bucket.musicTrackedFrom||(mixed?'':bucket.trackedFrom)):bucket.trackedFrom;
+  if(from&&(!trackedFrom||from<trackedFrom))trackedFrom=from;
+  for(const [day,value] of Object.entries(localDays||{}))if(/^\d{4}-\d{2}-\d{2}$/.test(day)&&Number.isFinite(Number(value)))days[day]=(days[day]||0)+Math.max(0,Number(value));
+  for(let i=0;i<24;i++)hours[i]+=Math.max(0,Number(localHours?.[i])||0);
   for(const [key,row] of Object.entries(bucket.items||{})){
    if(!row)continue;const seconds=Number(row.seconds)||0;if(seconds<=0)continue;
+   if(musicOnly&&(row.radio||key.startsWith('radio:')))continue;
+   if(musicOnly)total+=seconds;
    const file=files.get(key),info=file?trackDescriptions.get(file):null;
    const source=row.radio?'Радио':portraitSource(info?.genre)||portraitSource(row.source)||portraitSource(row.genre)||'Медиатека · без источника';
    sources.set(source,(sources.get(source)||0)+seconds);
