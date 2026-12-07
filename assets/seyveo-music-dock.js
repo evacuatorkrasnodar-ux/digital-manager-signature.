@@ -268,8 +268,8 @@ function init(){
    title.textContent='Создать с Сэйви';el.replaceChildren();page.scrollTop=0;syncDone();
    const form=document.createElement('div');form.className='sv-pl-sayvi-form';
    const label=document.createElement('label');label.htmlFor='svPlaylistSmartRequest';label.textContent='Какую музыку собрать?';
-   const field=document.createElement('textarea');field.id='svPlaylistSmartRequest';field.className='sv-pl-sayvi-input';field.rows=3;field.maxLength=400;field.placeholder='В дорогу, добавь рок и Эда Ширана';
-   const hint=document.createElement('p');hint.textContent='Сэйви подберёт песни из вашей медиатеки. Перед сохранением вы сможете проверить и изменить список.';
+   const field=document.createElement('textarea');field.id='svPlaylistSmartRequest';field.className='sv-pl-sayvi-input';field.rows=2;field.maxLength=400;field.placeholder='Например, рок в дорогу';
+   const hint=document.createElement('p');hint.textContent='Подбор из вашей медиатеки. Список можно изменить перед сохранением.';
    const result=document.createElement('p');result.className='sv-pl-sayvi-result';result.setAttribute('role','status');
    const submit=playlistButton('Подобрать музыку',()=>{
     const raw=field.value.trim();if(!raw)return;
@@ -278,7 +278,7 @@ function init(){
     name=parsed.name||'Мой микс';chosen=new Set(parsed.ids);smartMode=false;renderEditor();
     if(parsed.missing.length)editorError('Не найдены: '+parsed.missing.join(', ')+'. Проверьте подобранные песни.');
    },'sv-pl-sayvi-submit');submit.disabled=true;
-   field.addEventListener('input',()=>{submit.disabled=!field.value.trim();result.textContent=''});
+   field.addEventListener('input',()=>{submit.disabled=!field.value.trim();result.textContent='';field.style.height='auto';field.style.height=Math.min(180,Math.max(64,field.scrollHeight))+'px'});
    form.append(label,field,hint,submit,result);el.append(form);
   }
   let editorError=text=>window.alert(text);
