@@ -1745,13 +1745,35 @@ function naturalDynamicsStep(old,t,peak,variation){
  const target=count>=4?Math.min(3,3*clamp((peak-.94)/.06,0,1))*(1-.5*dynamic):0;
  return {t,count,target};
 }
+// V568: optional compression requires sustained, observed digital peak pressure.
+// Separate peak protection remains responsible for overload; never infer loudness from Output.
+function dynamicsIntelligenceStep(old,x){
+ const reset={t:null,count:0,since:null,target:0};
+ if(!x?.allowed||![x.t,x.peak,x.reduction,x.attenuation,x.variation].every(Number.isFinite)||x.peak<0||x.reduction>0||x.attenuation<0||x.variation<0)return reset;
+ if(![x.textureChange,x.predictiveRisk,x.structureRisk].every(v=>Number.isFinite(v)&&v>=0&&v<.5))return {...reset,t:x.t};
+ const pressure=x.peak>=.94&&x.reduction<=-.75&&x.reduction>=-4&&x.attenuation<1;
+ if(!pressure)return {...reset,t:x.t};
+ const fresh=!old||!Number.isFinite(old.t)||x.t<=old.t||x.t-old.t>750||!old.count||!Number.isFinite(old.since);
+ const since=fresh?x.t:old.since,count=fresh?1:Math.min(16,old.count+1);
+ const dynamic=clamp((x.variation-3)/7,0,1);
+ const cap=1.2-.8*dynamic;
+ const strength=clamp((-x.reduction-.75)/2.25,0,1);
+ const target=count>=6&&x.t-since>=1250?cap*strength:0;
+ return {t:x.t,count,since,target};
+}
+function dynamicsCompressionMove(current,target){
+ if(!Number.isFinite(current)||!Number.isFinite(target))return 0;
+ const from=clamp(current,0,100),to=clamp(target,0,1.2);
+ const step=to>from?.15:.6;
+ return Math.round((from+clamp(to-from,-step,step))*100)/100;
+}
 function adaptiveMusicMove(current,target,decision){
  if(!decision.ready)return current.slice();
  return current.map((v,i)=>{const d=target[i]-v;return Math.abs(d)<.05?v:v+clamp(d,-decision.pace,decision.pace)});
 }
 function adaptiveMusicReportCommand(raw){
  const q=String(raw).toLowerCase().replace(/ё/g,'е').trim().replace(/^(?:сэйви|сейви|сэйва|сейва|сэй|сей)[,:\s]+/,'').replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
- return /^(?:почему ты меняешь звук|почему ты изменила звук|что ты сейчас настраиваешь|почему такой звук|объясни настройку|решение режиссера|как ты настраиваешь музыку|как ты защищаешь вокал|как ты сохраняешь вокал|защита вокала|как ты защищаешь бас|как ты сохраняешь бас|защита баса|как ты защищаешь высокие частоты|как ты сохраняешь высокие частоты|защита высоких частот)$/.test(q);
+ return /^(?:почему ты меняешь звук|почему ты изменила звук|что ты сейчас настраиваешь|почему такой звук|объясни настройку|решение режиссера|как ты настраиваешь музыку|как ты защищаешь вокал|как ты сохраняешь вокал|защита вокала|как ты защищаешь бас|как ты сохраняешь бас|защита баса|как ты защищаешь высокие частоты|как ты сохраняешь высокие частоты|защита высоких частот|как ты сохраняешь динамику|как ты защищаешь динамику|защита динамики)$/.test(q);
 }
 function reportAdaptiveMusicDecision(){
  if(!intelligenceActive||bypass||roomTest||!studioSignalActive()){voiceStatus('Сэйви: режиссёр не обрабатывает музыку сейчас.');return}
@@ -1760,7 +1782,7 @@ function reportAdaptiveMusicDecision(){
  const d=adaptiveMusicDecision;
  if(directorStage(performance.now(),d)!=='ready'){voiceStatus('Сэйви: '+(directorStage(performance.now(),d)==='transition'?'Идёт переход между композициями. ':'Собираю устойчивые данные записи. ')+' Адаптивный EQ, сцена и резонансы удерживаются; цифровая защита работает отдельно.');return}
  const label=({car:'Автомобиль',hifi:'Hi-Fi',cinema:'Кинотеатр',headphones:'Наушники',studio:'Reference'})[d.env]||'Акустическая среда';
- voiceStatus('Сэйви · '+label+'. '+(d.structureRisk>=.5?'Наблюдаю смену музыкального участка: ограничиваю коррекцию. ':d.predictiveRisk>=.5?'Наблюдаю устойчивую тенденцию изменения сигнала: замедляю коррекцию. ':d.textureChange>=.5?'Спектральный баланс меняется: ослабляю вмешательство. ':d.dynamic?'Динамичный фрагмент: ослабляю вмешательство. ':'Допускается мягкая коррекция устойчивых пиков. ')+(d.trackMemory?'Учитываю сохранённый EQ именно этой записи. ':'')+(d.personalProfile?'Учитываю выбранный личный тональный профиль. Если диапазон уже выражен в записи или уровень заметно меняется, уменьшаю дополнительное личное усиление; отрицательные настройки профиля не усиливаю и не снимаю. ':'Общий личный профиль не включён. ')+(d.room?'Учитываю приблизительную оценку микрофона салона. ':'Не предполагаю измеренную АЧХ аппаратуры. ')+' Широкополосная автоматическая коррекция: ослабление до '+d.cut.toFixed(2)+' дБ относительно текущей личной или нейтральной опоры. Дополнительного автоматического подъёма баса нет. Полоса 31 Гц не получает дополнительного целевого ослабления основного EQ; для 63–250 Гц суммарный бюджет дополнительного ослабления не более 0,20 дБ и только при доступной приблизительной оценке микрофона салона, на изменчивом фрагменте — не более 0,10 дБ. Узкие фильтры ниже 250 Гц не добавляют ослабления, а от 250 до 500 Гц их целевое воздействие плавно ограничено. Это не измерение сабвуфера; защита пиков и личная опора остаются отдельными. В диапазоне 500–4000 Гц дополнительно ограничиваю целевые ослабления основного EQ, узких полос и резонансных фильтров на 50%, а при изменчивом фрагменте или риске перехода — на 65%. Соседние частоты защищаю плавно. Это защита области разборчивости голоса и инструментов, не распознавание или выделение вокала. От 4 кГц ограничиваю суммарные целевые ослабления основного EQ до 0,25 дБ и узких полос отдельно до 0,18 дБ; на изменчивом фрагменте — до 0,12 и 0,08 дБ соответственно. На верхних частотах дополнительно ограничиваю коррекцию устойчивых пиков; яркость сама по себе не означает дефект. Это не распознавание сибилянтов или измерение слуха. Суммарное ослабление широких и узких полос отдельно ограничено по диапазонам и общим бюджетам; узкополосная коррекция не должна подавлять множество музыкальных деталей одновременно. Ослабление широких и узких полос зависит от спектра записи, динамики и активного личного профиля; любимые диапазоны защищаю от лишнего ослабления. Устойчивые спектральные пики также учитывают этот предел. Краткие пики не запускают дополнительное ослабление; компрессия режиссёра требует повторяющихся высоких пиков. Цифровая защита работает отдельно; Output не меняется.');
+ voiceStatus('Сэйви · '+label+'. '+(d.structureRisk>=.5?'Наблюдаю смену музыкального участка: ограничиваю коррекцию. ':d.predictiveRisk>=.5?'Наблюдаю устойчивую тенденцию изменения сигнала: замедляю коррекцию. ':d.textureChange>=.5?'Спектральный баланс меняется: ослабляю вмешательство. ':d.dynamic?'Динамичный фрагмент: ослабляю вмешательство. ':'Допускается мягкая коррекция устойчивых пиков. ')+(d.trackMemory?'Учитываю сохранённый EQ именно этой записи. ':'')+(d.personalProfile?'Учитываю выбранный личный тональный профиль. Если диапазон уже выражен в записи или уровень заметно меняется, уменьшаю дополнительное личное усиление; отрицательные настройки профиля не усиливаю и не снимаю. ':'Общий личный профиль не включён. ')+(d.room?'Учитываю приблизительную оценку микрофона салона. ':'Не предполагаю измеренную АЧХ аппаратуры. ')+' Широкополосная автоматическая коррекция: ослабление до '+d.cut.toFixed(2)+' дБ относительно текущей личной или нейтральной опоры. Дополнительного автоматического подъёма баса нет. Полоса 31 Гц не получает дополнительного целевого ослабления основного EQ; для 63–250 Гц суммарный бюджет дополнительного ослабления не более 0,20 дБ и только при доступной приблизительной оценке микрофона салона, на изменчивом фрагменте — не более 0,10 дБ. Узкие фильтры ниже 250 Гц не добавляют ослабления, а от 250 до 500 Гц их целевое воздействие плавно ограничено. Это не измерение сабвуфера; защита пиков и личная опора остаются отдельными. В диапазоне 500–4000 Гц дополнительно ограничиваю целевые ослабления основного EQ, узких полос и резонансных фильтров на 50%, а при изменчивом фрагменте или риске перехода — на 65%. Соседние частоты защищаю плавно. Это защита области разборчивости голоса и инструментов, не распознавание или выделение вокала. От 4 кГц ограничиваю суммарные целевые ослабления основного EQ до 0,25 дБ и узких полос отдельно до 0,18 дБ; на изменчивом фрагменте — до 0,12 и 0,08 дБ соответственно. На верхних частотах дополнительно ограничиваю коррекцию устойчивых пиков; яркость сама по себе не означает дефект. Это не распознавание сибилянтов или измерение слуха. Суммарное ослабление широких и узких полос отдельно ограничено по диапазонам и общим бюджетам; узкополосная коррекция не должна подавлять множество музыкальных деталей одновременно. Ослабление широких и узких полос зависит от спектра записи, динамики и активного личного профиля; любимые диапазоны защищаю от лишнего ослабления. Устойчивые спектральные пики также учитывают этот предел. Краткие пики не запускают дополнительное ослабление; дополнительная компрессия режиссёра допускается только при устойчивых высоких пиках и наблюдаемом ослаблении ограничителя не менее 0,75 дБ в течение не менее 1,25 с. Целевой регулятор компрессии ограничен 1,2 из 100, на динамичных участках — 0,4 из 100; при переходах, отсутствии достаточных данных или самоконтроле он плавно возвращается к нулю. Это не величина ослабления в дБ и не измерение динамики всей записи. Цифровая защита работает отдельно; Output не меняется.');
 }
 // V544: bounded input/output envelope observation; no new audio nodes or gain changes.
 var directorQuality=null;
@@ -1900,7 +1922,7 @@ function liveTick(t,data){
  const qualityWasHeld=!!directorQuality?.held;
  const trackKey=intelligenceActive?trackSoundObserve(t,musicDiagnostics):'';
  // V556: mixed tracks must never seed the next recording's analysis or learning.
- if(intelligenceActive&&transition){resetAcousticContext();if(qualityWasHeld)directorQuality={samples:[],held:true};liveRoomTrend=null;liveStarted=t;liveUI('Переход между композициями · коррекция удерживается');return}
+ if(intelligenceActive&&transition){resetAcousticContext();soundEngineerDynamics(0,data,false);if(qualityWasHeld)directorQuality={samples:[],held:true};liveRoomTrend=null;liveStarted=t;liveUI('Переход между композициями · коррекция удерживается');return}
  if(bypass){resetAcousticContext();liveUI('A/B · исходный звук. Настройка на паузе.');return}
  if(!data||!liveSource){resetAcousticContext();liveRoomTrend=null;liveUI('Ожидаю сигнал Web Audio');return}
  if(!liveSourceBins||liveSourceBins.length!==liveSource.frequencyBinCount)liveSourceBins=new Float32Array(liveSource.frequencyBinCount);
@@ -1930,8 +1952,9 @@ function liveTick(t,data){
    if(liveRoomTrend.n>=12){room=liveRoomTrend.v.map(v=>clamp((v-8)*.10,0,1.25));micReady=true}
   }else liveRoomTrend=null;
  }
- if(intelligenceActive&&selfControlTick(t,data)){soundEngineerDynamics(rms,data);liveUI('Самоконтроль · автоматический EQ приостановлен');return}
+ if(intelligenceActive&&selfControlTick(t,data)){soundEngineerDynamics(rms,data,false);liveUI('Самоконтроль · автоматический EQ приостановлен');return}
  if(t-liveStarted<2500){
+  if(intelligenceActive)soundEngineerDynamics(rms,data,false);
   if(!intelligenceActive)moveLiveEq(Array(10).fill(0),true);
   liveUI(intelligenceActive?'Слушаю… собираю данные.':'Слушаю · плавно выравниваю EQ');return
  }
@@ -1947,7 +1970,7 @@ function liveTick(t,data){
   const trackMemory=sessionBase!==liveBase,personal=!!intelligenceSnapshot?.personalProfile;
   const d=adaptiveMusicPolicy(currentSoundEnvironment(),acousticContext,adaptiveMusicSummary,personal||trackMemory,room,micReady,reference,intelligenceSnapshot?.declaredTraits);adaptiveMusicDecision={...d,t,transition,trackMemory,personalProfile:personal};
   const stage=directorStage(t,adaptiveMusicDecision,transition);
-  if(stage!=='ready'){liveUI(stage==='quality'?'Контроль динамики · автоматический EQ удерживается':stage==='transition'?'Переход между композициями · коррекция удерживается':'Слушаю · адаптивный EQ удерживается до устойчивой выборки');return}
+  if(stage!=='ready'){soundEngineerDynamics(rms,data,false);liveUI(stage==='quality'?'Контроль динамики · автоматический EQ удерживается':stage==='transition'?'Переход между композициями · коррекция удерживается':'Слушаю · адаптивный EQ удерживается до устойчивой выборки');return}
   soundEngineerDynamics(rms,data);
   for(let i=0;i<target.length;i++)target[i]=adaptiveMusicTarget(i,reference[i],peaks[i]*naturalPeakWeight(naturalBroadEvidence?.counts[i]),d,room);
   if(studio31AutoStep(liveSourceBins,ac.sampleRate/liveSource.fftSize,d,t))apply();
@@ -4823,15 +4846,15 @@ function syncIntelligence(message){
  $('intelligenceDetail').textContent=on?(bypass?'Автонастройка на паузе':intelligenceSnapshot?.personal?('Личный характер · '+Math.round(intelligenceSnapshot.personalProfile.strength*100)+'% от ограниченного профиля'):'Автоматическая настройка'+(engineerCrossoverManaged()?' · кроссовер':'')):'';$('intelligenceDetail').hidden=!on;$('intelligenceModules').hidden=!on;
 }
 // Volume request stays with the listener; the engineer only reduces DSP load.
-function soundEngineerDynamics(rms,data){
+function soundEngineerDynamics(rms,data,allowed=true){
  if(!intelligenceActive||!intelligenceSnapshot)return;
  // Output is a listener preference, not evidence of overload. The sampled-peak guard remains active.
- const peak=Math.max(data.lp,data.rp);
- naturalDynamicsEvidence=naturalDynamicsStep(naturalDynamicsEvidence,performance.now(),peak,adaptiveMusicSummary?.variation);
+ const d=adaptiveMusicDecision,now=performance.now(),peak=Math.max(data?.lp??NaN,data?.rp??NaN);
+ naturalDynamicsEvidence=dynamicsIntelligenceStep(naturalDynamicsEvidence,{t:now,peak,reduction:peakGuard?.reduction,attenuation:protectionAttenuation(),variation:adaptiveMusicSummary?.variation,textureChange:d?.textureChange,predictiveRisk:d?.predictiveRisk,structureRisk:d?.structureRisk,allowed:allowed&&protect&&directorStage(now,d)==='ready'});
  const preampTarget=0;
  const compTarget=naturalDynamicsEvidence.target;
  const approach=(v,t,step)=>Math.round((v+clamp(t-v,-step,step))*10)/10;
- const preamp=approach(settings.preamp,preampTarget,.45),compression=approach(settings.compression,compTarget,2.5);
+ const preamp=allowed?approach(settings.preamp,preampTarget,.45):settings.preamp,compression=dynamicsCompressionMove(settings.compression,compTarget);
  if(preamp!==settings.preamp||compression!==settings.compression){settings.preamp=preamp;settings.compression=compression;apply();controls.filter(c=>c.id==='preamp'||c.id==='compression').forEach(c=>c.sync())}
 }
 function startIntelligence(){
