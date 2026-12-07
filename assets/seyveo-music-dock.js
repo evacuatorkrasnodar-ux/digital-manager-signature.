@@ -466,6 +466,35 @@ function init(){
   state.append(glyph,title);if(sub.textContent)state.append(sub);el.append(state);
  }
 
+ function bindHomeTrackContext(button,item){
+  button.classList.add('sv-home-context');button.setAttribute('aria-haspopup','true');button.setAttribute('aria-keyshortcuts','Shift+F10 ContextMenu');
+  let timer=0,origin=null,held=false,blocked=0,openedAt=-Infinity;
+  function cancel(){clearTimeout(timer);timer=0;origin=null}
+  function open(e){
+   e?.preventDefault();e?.stopPropagation();cancel();
+   if(!button.isConnected||!active||view!=='home')return false;
+   if(Date.now()-openedAt<750)return true;
+   const extras=[{key:'remove',label:'Удалить из истории',danger:true,action:()=>{if(!music()?.removeRecentHistory?.(item.artKey))historyError();renderTracks()}}];
+   if(!music()?.openTrackContextById?.(item.artKey,button,extras))return false;
+   openedAt=Date.now();blocked=openedAt+750;return true;
+  }
+  function start(x,y,pointer){cancel();held=false;blocked=0;origin={x,y,pointer};timer=setTimeout(()=>{if(origin)held=open()},520)}
+  function move(x,y,pointer){if(origin&&origin.pointer===pointer&&Math.hypot(x-origin.x,y-origin.y)>9)cancel()}
+  function finish(){if(held)blocked=Date.now()+750;held=false;cancel()}
+  button.addEventListener('contextmenu',e=>{open(e)});
+  button.addEventListener('keydown',e=>{if(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10'))open(e)});
+  if(typeof window.PointerEvent==='function'){
+   button.addEventListener('pointerdown',e=>{if(e.isPrimary===false||e.button!==0)return;if(e.pointerType==='touch'||e.pointerType==='pen')start(e.clientX,e.clientY,e.pointerId);else{cancel();held=false;blocked=0}});
+   button.addEventListener('pointermove',e=>move(e.clientX,e.clientY,e.pointerId));
+   for(const type of ['pointerup','pointercancel','pointerleave','lostpointercapture'])button.addEventListener(type,finish);
+  }else{
+   button.addEventListener('touchstart',e=>{if(e.touches.length!==1){finish();return}const t=e.touches[0];start(t.clientX,t.clientY,t.identifier)},{passive:true});
+   button.addEventListener('touchmove',e=>{if(e.touches.length!==1){finish();return}const t=e.touches[0];move(t.clientX,t.clientY,t.identifier)},{passive:true});
+   button.addEventListener('touchend',e=>{if(held&&e.cancelable)e.preventDefault();finish()},{passive:false});
+   button.addEventListener('touchcancel',finish,{passive:true});
+  }
+  button.addEventListener('click',e=>{if(held||Date.now()<blocked){e.preventDefault();e.stopImmediatePropagation()}},true);
+ }
  function homeRecentTile(button){const wrap=document.createElement('div');wrap.className='sv-home-recent-tile';const art=button.querySelector('.sv-music-track-tile'),play=button.querySelector('.sv-music-recent-play');if(art&&play){const frame=document.createElement('span');frame.className='sv-home-art-frame';art.before(frame);frame.append(art,play)}wrap.append(button);return wrap}
  function openHomeCollections(id=''){resetBulk();setPlaylistEditing(false);libraryMode='playlists';playlistOpen=id;show('library')}
  function homeMoodIds(library,pattern){return library.filter(t=>pattern.test([t.genre,...(t.genreTags||[])].join(' '))).slice(0,30).map(t=>t.artKey)}
@@ -537,7 +566,8 @@ function init(){
     if(recent||view==='library'||view==='history'){const icon=document.createElement('span');icon.className=recent?'sv-music-recent-play':'sv-library-track-play';icon.setAttribute('aria-hidden','true');icon.innerHTML='<svg viewBox="0 0 24 24"><path d="M8 5.5v13L19 12z"/></svg>';button.append(icon)}
     markPlaying(button,item);
     button.addEventListener('click',()=>{if(item.radio){if(window.SEYVEO_RADIO?.play?.(item.id))show('player')}else if(view==='library'?music()?.playCollection?.(library.map(t=>t.artKey),item.artKey):music()?.playIndexFromSearch?.(item.index))show('player')});el.append(view==='history'?(historySelect?historySelect(button,historyKey(item)):historySwipe(button,item,el,{hold:()=>beginBulk('history',historyKey(item))})):view==='library'?(librarySelect?librarySelect(button,item.artKey):historySwipe(button,item,el,{label:'Удалить из медиатеки',remove:async()=>{if(window.confirm('Удалить загруженную копию из медиатеки SEYVEO? Исходный файл останется на устройстве.')){await removeLibrary([item.artKey]);renderTracks()}},hold:()=>beginBulk(libraryScope,item.artKey)})):recent?homeRecentTile(button):button);
-    if(!item.radio&&!historySelect&&!librarySelect&&(button.parentElement?.classList.contains('sv-history-swipe')||button.parentElement?.classList.contains('sv-home-recent-tile'))){
+    if(recent&&!item.radio)bindHomeTrackContext(button,item);
+    if(!item.radio&&!historySelect&&!librarySelect&&button.parentElement?.classList.contains('sv-history-swipe')){
      const wrap=button.parentElement;wrap.classList.add('sv-track-has-more');
      const more=document.createElement('button');more.type='button';more.className='sv-track-more';more.setAttribute('aria-label','Действия: '+item.title);more.setAttribute('aria-haspopup','true');more.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.55"/><circle cx="12" cy="12" r="1.55"/><circle cx="19" cy="12" r="1.55"/></svg>';
      more.addEventListener('click',e=>{e.stopPropagation();const extras=[];
