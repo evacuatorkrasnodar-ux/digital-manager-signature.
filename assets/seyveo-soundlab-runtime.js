@@ -1928,6 +1928,11 @@ function hifiCompareError(a,b,compare){
  function hifiRecordCurrent(d){
   return hifiQualifiedRecord(d,Date.now())&&d.key===hifiSceneKey()&&d.eqKey===rtaEqKey()&&d.calId===(hifiRta.cal?.id||'')&&!!ac&&d.outputKey===String(ac.sinkId??'default')&&d.rate===ac.sampleRate;
  }
+ function hifiDiscardPending(){
+  const u=hifiRta.undo;if(!u)return false;
+  values=u.eq.slice();paramBands=u.params.map(b=>({...b}));studio31Enabled=u.enabled;studio31Manual=u.extra.map(b=>({...b}));studio31Live=null;
+  hifiRta.undo=hifiRta.plan=hifiRta.record=hifiRta.review=null;refresh();return true;
+ }
  function hifiCalChoose(){
   if(hifiRta.undo){voiceStatus('Сэйви: сначала завершите или отмените текущую коррекцию Hi-Fi.');return}
   if(!hifiRta.input){
@@ -1951,7 +1956,7 @@ function hifiCompareError(a,b,compare){
  async function startHifiRta(){
   if(!hifiManualReady()){voiceStatus('Сэйви: откройте Hi-Fi, поставьте музыку на паузу, отключите Режиссёра, автоматику и сравнение.');return}
   if(!navigator.mediaDevices?.getUserMedia||!available){voiceStatus('Сэйви: нужен Web Audio и доступ к микрофону на защищённом сайте.');return}
-  if(hifiRta.undo&&hifiRta.undo.after!==rtaEqKey()){voiceStatus('Сэйви: ручной EQ изменился после коррекции. Восстановите его через историю профиля перед контрольным замером.');return}
+  if(hifiRta.undo&&hifiRta.undo.after!==rtaEqKey()){voiceStatus('Сэйви: ручной EQ изменился после коррекции. Скажите «отмени коррекцию» перед новым замером.');return}
   if(!confirm('Hi-Fi: запустить микрофон и розовый шум L/R на 10 секунд через текущий системный выход? Установите минимальную внешнюю громкость, проверьте защиту колонок и поставьте микрофон в точку прослушивания. Пик сигнала не выше −42 dBFS; это не гарантия безопасного SPL. При повторном замере не меняйте положение микрофона, усиление или устройство. Тест использует только ручной EQ. Аудио не сохраняется и не передаётся.'))return;
   stopVoiceSession();stopLiveMic();stopSceneTest();audio.pause();
   hifiRta.token++;hifiRta.record=hifiRta.plan=hifiRta.review=null;
@@ -2029,16 +2034,16 @@ function hifiCompareError(a,b,compare){
   if(!hifiManualReady()){voiceStatus('Сэйви: поставьте музыку на паузу, отключите автоматику и сравнение.');return}
   if(action==='undo'){
    const u=hifiRta.undo;
-   if(!u||u.after!==rtaEqKey()||studio31Enabled!==u.enabled){voiceStatus('Сэйви: нет совместимой коррекции для отмены. Используйте историю профиля Hi-Fi.');return}
+   if(!u){voiceStatus('Сэйви: нет коррекции Hi-Fi для отмены.');return}
    if(!confirm('Восстановить EQ Hi-Fi до коррекции? Громкость не изменится.'))return;
-   values=u.eq.slice();studio31Manual=u.extra.map(b=>({...b}));hifiRta.undo=hifiRta.plan=hifiRta.review=hifiRta.record=null;refresh();const saved=saveStudioProfile();voiceStatus('Сэйви: предыдущий EQ Hi-Fi восстановлен.'+(saved?'':' Профиль не удалось записать на устройство.'));return;
+   hifiDiscardPending();const saved=saveStudioProfile();voiceStatus('Сэйви: предыдущий EQ Hi-Fi восстановлен.'+(saved?'':' Профиль не удалось записать на устройство.'));return;
   }
   if(action==='accept'){
    const u=hifiRta.undo,r=hifiRta.review;
    if(!u||!r||r.before-r.after<.5||!hifiRecordCurrent(hifiRta.record)||u.after!==rtaEqKey()){voiceStatus('Сэйви: достоверное улучшение ещё не подтверждено контрольным замером.');return}
    if(!confirm('Принять проверенную коррекцию Hi-Fi?'))return;
-   if(!saveStudioProfile()){voiceStatus('Сэйви: не удалось записать профиль. Отмена пока доступна.');return}
-   hifiRta.undo=hifiRta.review=hifiRta.plan=null;voiceStatus('Сэйви: коррекция сохранена в профиле Hi-Fi.');return;
+   hifiRta.undo=null;if(!saveStudioProfile()){hifiRta.undo=u;voiceStatus('Сэйви: не удалось записать профиль. Отмена пока доступна.');return}
+   hifiRta.review=hifiRta.plan=null;voiceStatus('Сэйви: коррекция сохранена в профиле Hi-Fi.');return;
   }
   if(hifiRta.undo){voiceStatus('Сэйви: сначала выполните контрольный замер, примите результат или отмените прошлую коррекцию.');return}
   const d=hifiRta.record;
@@ -2052,7 +2057,8 @@ function hifiCompareError(a,b,compare){
    const p=hifiRta.plan,bands=captureRtaEq();
    if(!p||p.d!==d||!p.cuts.every(c=>bands[c.index]?.gain===c.from&&c.to<c.from&&c.to>=-12&&(c.from-c.to)<=2)){hifiRta.plan=null;voiceStatus('Сэйви: сначала рассчитайте коррекцию по свежему замеру.');return}
    if(!confirm('Применить '+p.cuts.length+' ослабления к ручному EQ Hi-Fi? Общая громкость не изменится. Затем обязателен контрольный замер в тех же условиях.'))return;
-   const u={before:d,eq:values.slice(),extra:studio31Manual.map(b=>({...b})),enabled:studio31Enabled};
+   if(!saveStudioProfile()){voiceStatus('Сэйви: исходный профиль не удалось сохранить. Коррекция не применена.');return}
+   const u={before:d,eq:values.slice(),params:paramBands.map(b=>({...b})),extra:studio31Manual.map(b=>({...b})),enabled:studio31Enabled};
    for(const c of p.cuts){if(c.index<values.length)values[c.index]=c.to;else studio31Manual[c.index-values.length].gain=c.to}
    u.after=rtaEqKey();hifiRta.undo=u;hifiRta.plan=hifiRta.review=hifiRta.record=null;refresh();
    voiceStatus('Сэйви: предварительная коррекция Hi-Fi применена. Скажите «контрольный замер Hi-Fi». Если результат хуже, скажите «отмени коррекцию».');return;
@@ -4530,7 +4536,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   }catch{if(epoch!==sceneTestEpoch)return;stopSceneTest();status.textContent='HRTF-тест недоступен на этом устройстве.';}
  }
  function setEnvironmentWorkspace(id,user){scene3dMode=false;clearVoiceComparison();cancelTastePreview();clearSoundDiagnostic();
-  const before=workspaceEnvironment;if(before!==id){if(['rta','generator','timing'].includes(roomTest?.kind))cancelRoomTest('Режим изменён.');rtaStereoL=rtaStereoR=null;subRecords={};acousticProtocol=null;syncSubRta();timingResult=null;timingStatus.textContent='Режим изменён. Нужен новый замер.';syncStereoRta();syncTimingRta();syncAcousticProtocol();cancelVoiceMotion();resetAcousticContext();resetAcousticMotion();if(intelligenceActive)stopIntelligence(false);else if(liveAuto)stopLiveAuto(false);if(studioProfileReady&&!studioProfileRestoring)saveStudioProfile()}workspaceEnvironment=id;labMain.dataset.environment=id;
+  const before=workspaceEnvironment;if(before!==id){if(['rta','generator','timing'].includes(roomTest?.kind))cancelRoomTest('Режим изменён.');rtaStereoL=rtaStereoR=null;subRecords={};acousticProtocol=null;syncSubRta();timingResult=null;timingStatus.textContent='Режим изменён. Нужен новый замер.';syncStereoRta();syncTimingRta();syncAcousticProtocol();cancelVoiceMotion();resetAcousticContext();resetAcousticMotion();if(intelligenceActive)stopIntelligence(false);else if(liveAuto)stopLiveAuto(false);if(before==='hifi'&&hifiRta?.undo)hifiDiscardPending();if(studioProfileReady&&!studioProfileRestoring)saveStudioProfile()}workspaceEnvironment=id;labMain.dataset.environment=id;
   environmentStage.hidden=!sceneMeta[id];labCar.hidden=garageVisualRebuild||id!=='car';
   // V404: the selector is permanently mounted below the common Sayvi hero; never move it on mode changes.
   stopSceneTest();if(sceneMeta[id])renderAcousticScene(id);else{scenePicture.replaceChildren();sceneWavePaths=[];sceneReceiverDisplay=null;sceneSpeakerLights=[];sceneHifiMeters=[];sceneVisualAt=-Infinity;sceneEditor.hidden=true;sceneTest.hidden=true;}
@@ -7808,12 +7814,14 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   if(env==='car'){const pos=placement[selectedCar];if(!pos)return null;p.car={version:1,sound:p.sound,placement:{seat:pos.seat,points:pos.points.map(q=>q.slice())},align:carAlign,cross:{...crossoverSettings},crossActive:crossoverActive,spatial:p.spatial,width:p.width,resonance:p.resonance};p.crossMode=crossoverMode}return p;
  }
  function saveStudioProfile(resumeDirector=false){
+  if(workspaceEnvironment==='hifi'&&hifiRta?.undo)return false;
   if(!studioProfileReady||studioProfileRestoring||roomTest||voiceMotion||voiceComparison||tastePreview||liveAuto||intelligenceActive)return false;
   const env=workspaceEnvironment,p=captureStudioProfile();if(!p)return false;
   const slot=studioSlot();if(!Object.prototype.hasOwnProperty.call(studioProfileMemory.profiles,slot)&&Object.keys(studioProfileMemory.profiles).length>=200)return false;
   p.directorResume=resumeDirector===true;recordStudioHistory(slot,p);studioProfileMemory.profiles[slot]=p;studioProfileMemory.last=env;return writeStudioProfiles()
  }
  function checkpointStudioProfile(){
+  if(workspaceEnvironment==='hifi'&&hifiRta?.undo)return false;
   if(!studioProfileReady||studioProfileRestoring||roomTest||voiceMotion||voiceComparison||tastePreview)return false;
   if(!intelligenceActive&&!liveAuto)return saveStudioProfile();
   const p=captureStudioProfile(),slot=studioSlot();if(!p)return false;
@@ -16135,7 +16143,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  }
  function activate(){syncLabSharedVolume();if(!studioOpenedOnce){studioProfileReady=true;studioProfileRestoring=true;try{setEnvironmentWorkspace(studioProfileMemory.last,false)}finally{studioProfileRestoring=false}restoreStudioProfile(workspaceEnvironment);studioOpenedOnce=true}try{if(!mainBridge()?.requestStudio?.())return false;createEngine();return true}catch{return false}}
  function open(){studioSessionOpen=true;beginStartupPaint();labClearanceKey='';consoleFitKey='';labAdaptiveUi.open=false;syncLabSharedVolume();labPaintMix();garageArrivalPending=!garageVisualRebuild;garageArrivalReturnLive=false;roomPanel.classList.remove('sv-lab-module-open');roomPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','false');refreshLabLibrary();eqDirty=true;visibleLast=-Infinity;visualLast=0;studioTickDeadline=0;studioPerfLast=0;studioPerfGap=16.7;studioPerfCost=0;studioScopeFrames=0;studioScopeSampleAt=0;studioScopePaint=-Infinity;studioPerfPlaying=null;studioPerfMode='';studioPerfVisibility='';studioEqPaint=null;studioIdleUntil=0;visualBudget=studioFrameMs;studioSetAttr(labRoot.host,'data-sv-visual-budget','17');syncLabHeaderClearance();queueLabClearance();if(!frame&&!document.hidden)frame=requestAnimationFrame(tick);activate();if(!intelligenceActive&&studioProfileMemory.profiles[studioSlot()]?.directorResume===true)startIntelligence();if(workspaceEnvironment==='car'){ngModeSet('3d');ngRefresh()}syncStudioRoute();selectLabPage('pro',false);monitorColumn.scrollTop=0;labScrollSurface().scrollTop=0;showGarageToolbar();queueConsoleFit();scheduleAnalysisHeaderAlignment();finishStartupPaint()}
-function close(event){const wasOpen=studioSessionOpen,resumeDirector=!!intelligenceActive;studioSessionOpen=false;stopSceneTest();startupPaintEpoch++;labRoot.host.removeAttribute('data-sv-initializing');matterOrbCanvas.removeAttribute('data-signature-painted');matterOrbCanvas.width=1;matterOrbCanvas.height=1;sayviLight.hidden=true;closeCategoryProfiles();closeGlassSelect();cancelAnimationFrame(consoleFitFrame);consoleFitFrame=0;consoleFitKey='';cancelAnimationFrame(clearanceFrame);clearanceFrame=0;labRoot.querySelector('.sv-director-summary[aria-expanded=true]:not([disabled])')?.click();resetMonitor();touchSet(false);if(ac)apply();ngDispose();newGarage.hidden=true;labAdaptiveUi.open=false;clearTimeout(studioProfileSaveTimer);clearTimeout(labFlashTimer);labTrackCopy.classList.remove('sv-lab-adaptive-show');garageArrivalPending=false;garageArrivalReturnLive=false;stopGarageArrival(activeCarViewer,false);clearVoiceComparison();cancelTastePreview();closeRoomSheet(false);openGarageAcousticSection('');garageAcousticMenu.hidden=true;syncAcousticButton();acousticDrag=null;if(!garageCatalogLayer.hidden)closeGarageCatalog();flushGaragePose(activeCarViewer);hideGarageHand();resetGarageToolbar();closeLabHelp();closePlayerExtra();closeAssistantSheet();visibleCanvases.clear();eqDirty=true;studioEqPaint=null;waterRows=[];for(const id of ['scope','eqPlot']){const c=$(id);if(c){c.width=1;c.height=1}}cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();if(intelligenceActive||liveAuto)stopLiveAuto(true);stopLiveMic();if(bypass){bypass=false;apply()}controls.forEach(c=>c.sync(true));if(wasOpen)saveStudioProfile(resumeDirector);applyProtectedOutput();syncProtectionStatus();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null}
+function close(event){const wasOpen=studioSessionOpen,resumeDirector=!!intelligenceActive;studioSessionOpen=false;stopSceneTest();startupPaintEpoch++;labRoot.host.removeAttribute('data-sv-initializing');matterOrbCanvas.removeAttribute('data-signature-painted');matterOrbCanvas.width=1;matterOrbCanvas.height=1;sayviLight.hidden=true;closeCategoryProfiles();closeGlassSelect();cancelAnimationFrame(consoleFitFrame);consoleFitFrame=0;consoleFitKey='';cancelAnimationFrame(clearanceFrame);clearanceFrame=0;labRoot.querySelector('.sv-director-summary[aria-expanded=true]:not([disabled])')?.click();resetMonitor();touchSet(false);if(ac)apply();ngDispose();newGarage.hidden=true;labAdaptiveUi.open=false;clearTimeout(studioProfileSaveTimer);clearTimeout(labFlashTimer);labTrackCopy.classList.remove('sv-lab-adaptive-show');garageArrivalPending=false;garageArrivalReturnLive=false;stopGarageArrival(activeCarViewer,false);clearVoiceComparison();cancelTastePreview();closeRoomSheet(false);openGarageAcousticSection('');garageAcousticMenu.hidden=true;syncAcousticButton();acousticDrag=null;if(!garageCatalogLayer.hidden)closeGarageCatalog();flushGaragePose(activeCarViewer);hideGarageHand();resetGarageToolbar();closeLabHelp();closePlayerExtra();closeAssistantSheet();visibleCanvases.clear();eqDirty=true;studioEqPaint=null;waterRows=[];for(const id of ['scope','eqPlot']){const c=$(id);if(c){c.width=1;c.height=1}}cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();if(intelligenceActive||liveAuto)stopLiveAuto(true);stopLiveMic();if(bypass){bypass=false;apply()}controls.forEach(c=>c.sync(true));if(workspaceEnvironment==='hifi'&&hifiRta?.undo)hifiDiscardPending();if(wasOpen)saveStudioProfile(resumeDirector);applyProtectedOutput();syncProtectionStatus();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(studioSessionOpen){clearTimeout(studioProfileSaveTimer);checkpointStudioProfile()}cancelAnimationFrame(frame);frame=0;studioTickDeadline=0;pauseStudioMeter()}else if(isOpen()&&!frame){studioTickDeadline=0;visibleLast=-Infinity;frame=requestAnimationFrame(tick)}});
  window.addEventListener('pagehide',close);window.addEventListener('pageshow',e=>{if(e.persisted&&isOpen())open()});return {open,close,activate};
 }
