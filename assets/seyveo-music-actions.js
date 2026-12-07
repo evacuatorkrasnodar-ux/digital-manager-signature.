@@ -40,11 +40,38 @@ function diagnose(){
  const audio=read(()=>a?{paused:a.paused,ended:a.ended,seeking:a.seeking,error:a.error?.code||0,muted:a.muted,volume:a.volume,readyState:a.readyState}:null);
  return classifyDiagnostic({music:m,audio,bridge:b,adaptive:d});
 }
+// V585: explicit recovery requests only; preserve transport and user preferences.
+function recoveryIntent(raw){
+ if(typeof raw!=='string'||raw.length>420)return false;
+ const q=raw.toLocaleLowerCase('ru-RU').replace(/ё/g,'е').trim().replace(/^(?:сэйви|сейви|сэйва|сейва|сэй|сей|seyveo)[,.!:\s]+/,'').replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
+ return /^(?:восстанови (?:звук|аудиодвижок|аудиотракт|работу плеера)|(?:устрани|исправь) (?:сбой звука|сбой аудиодвижка|ошибку аудиодвижка))$/.test(q);
+}
+let lastRecovery=-Infinity;
+function recover(fromStudio=false){
+ const result=(code,message)=>Object.freeze({status:'recovery',code,message});
+ const read=fn=>{try{return fn()}catch{return null}};
+ if(document.hidden||(!fromStudio&&$('svSoundLabDialog')?.open))return result('blocked','Восстановление недоступно в фоне или вне текущего окна Sound Lab.');
+ const a=$('sayviMusicAudio'),m=read(()=>window.SEYVEO_MUSIC?.state?.()),b=window.SEYVEO_MOBILE_AUDIO,d=window.SEYVEO_ADAPTIVE_SOUND;
+ if(!a||!m?.loaded||m.trackIndex<0||m.source!=='local-file'||!m.playing||a.paused||a.ended||a.seeking||a.error||a.muted)return result('blocked','Не возобновляю остановленную запись, радио или источник с ошибкой. Проверьте плеер вручную.');
+ const mix=read(()=>window.SEYVEO_MUSIC?.diagnostics?.()),ad=read(()=>d?.diagnostics?.()),base=read(()=>d?.baseVolume?.());
+ if(!mix||mix.mixPhase!=='idle'||mix.activeDecks!==1||!ad||ad.pausing||ad.startPending||!Number.isFinite(base)||base<=0)return result('blocked','Идёт переход, плавная пауза либо состояние громкости неизвестно. Восстановление не выполнено.');
+ const report=diagnose();
+ if(report.code!=='context-interrupted')return result('no-action',report.message+' Безопасная автоматическая операция для этого состояния не требуется или недоступна.');
+ if(typeof b?.recoverInterrupted!=='function')return result('unsupported','Повторный запуск Web Audio недоступен. Настройки не изменены.');
+ const now=Date.now();if(now-lastRecovery<5000)return result('cooldown','Повторная попытка пока ограничена. Проверьте состояние аудиодвижка.');
+ lastRecovery=now;
+ const state=read(()=>b.recoverInterrupted());
+ if(state==='requested'||state==='pending')return result(state,'Запрошено восстановление текущего Web Audio без запуска новой записи. Результат ещё не подтверждён; попросите проверить аудиодвижок.');
+ if(state==='running')return result('running','Web Audio уже работает. Настройки не изменены.');
+ if(state==='fallback')return result('fallback','Встроенный аудиотракт переключился на резервный путь. Проверьте состояние плеера.');
+ return result('blocked','Безопасно восстановить текущий тракт не удалось. Настройки не сбрасываю.');
+}
 function handle(raw){
  if(typeof raw!=='string'||raw.length>420)return null;
  let q=raw.toLocaleLowerCase('ru-RU').replace(/ё/g,'е').replace(/\s+/g,' ').trim()
   .replace(/^(?:сэйви|сейви|сэйва|сейва|сэй|сей|seyveo)[,.!:\s]+/,'').replace(/[!?]+$/,'').trim();
  if(!q)return null;
+ if(recoveryIntent(raw)){const result=recover();msg(result.message);return result}
  if(diagnosticIntent(raw)){const result=diagnose();msg(result.message);return result}
  const addressed=/^(?:сэйви|сейви|сэйва|сейва|сэй|сей|seyveo)[,.!:\s]+/iu.test(raw.trim());
  const shortListen=/^слушай[.]?$/.test(q)&&(addressed||location.hash==='#sayvi-music');
@@ -123,5 +150,5 @@ function handle(raw){
  }
  return null;
 }
-window.SEYVEO_MUSIC_ACTIONS=Object.freeze({handle,diagnosticIntent,diagnose});
+window.SEYVEO_MUSIC_ACTIONS=Object.freeze({handle,diagnosticIntent,diagnose,recoveryIntent,recover});
 })();
