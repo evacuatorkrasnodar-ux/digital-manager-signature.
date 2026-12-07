@@ -788,7 +788,7 @@ function drawEQ(){
  const peak=Math.max(0,...sum.map(v=>Math.abs(v))),range=updateEqScale(peak,performance.now());
  const paintKey=[w,h,plot.width,plot.height,range,!!ac].join('|');
  if(previousWidth===plot.width&&previousHeight===plot.height&&studioEqPaint?.key===paintKey&&studioSameCurve(studioEqPaint.sum,sum))return;
- studioEqPaint={key:paintKey,sum:Float32Array.from(sum)};
+ if(studioEqPaint?.sum?.length===sum.length){studioEqPaint.key=paintKey;studioEqPaint.sum.set(sum)}else studioEqPaint={key:paintKey,sum:Float32Array.from(sum)};
  x.clearRect(0,0,w,h);grid(x,w,h);x.font='10px sans-serif';x.fillStyle='#b2c7d0';
  for(let i=0;i<5;i++){const v=range*(1-i/2);x.fillText(v>0?'+'+v:v<0?'−'+Math.abs(v):'0',2,15+i*(h-35)/4)}
  x.beginPath();x.moveTo(32,12+(h-35)/2);x.lineTo(w-8,12+(h-35)/2);x.strokeStyle='rgba(190,216,225,.32)';x.lineWidth=.8;x.stroke();
@@ -798,7 +798,7 @@ function drawEQ(){
  const label=$('svLabEqScale');if(label){const next='±'+range+' дБ · авто';if(label.textContent!==next)label.textContent=next}
 }
 function maxAbs(a){let p=0;for(let i=0;i<a.length;i++)p=Math.max(p,Math.abs(a[i]));return p}
-let freqData,waveData,lData,rData;function read(){if(!analyser)return null;if(!freqData){freqData=new Float32Array(analyser.frequencyBinCount);waveData=new Float32Array(analyser.fftSize);lData=new Float32Array(left.fftSize);rData=new Float32Array(right.fftSize)}analyser.getFloatFrequencyData(freqData);analyser.getFloatTimeDomainData(waveData);left.getFloatTimeDomainData(lData);right.getFloatTimeDomainData(rData);return{f:freqData,w:waveData,l:lData,r:rData,lp:maxAbs(lData),rp:maxAbs(rData)}}
+let freqData,waveData,lData,rData;function read(){if(!analyser)return null;if(freqData?.length!==analyser.frequencyBinCount)freqData=new Float32Array(analyser.frequencyBinCount);if(waveData?.length!==analyser.fftSize)waveData=new Float32Array(analyser.fftSize);if(lData?.length!==left.fftSize)lData=new Float32Array(left.fftSize);if(rData?.length!==right.fftSize)rData=new Float32Array(right.fftSize);analyser.getFloatFrequencyData(freqData);analyser.getFloatTimeDomainData(waveData);left.getFloatTimeDomainData(lData);right.getFloatTimeDomainData(rData);return{f:freqData,w:waveData,l:lData,r:rData,lp:maxAbs(lData),rp:maxAbs(rData)}}
 function spectral(f,hz){if(!f||!ac)return -100;const k=clamp(Math.round(hz*analyser.fftSize/ac.sampleRate),0,f.length-1);return Number.isFinite(f[k])?f[k]:-100}
 const svLabReduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 // Signature spectrum · measured FFT, logarithmic frequency and timed peak hold.
@@ -2083,10 +2083,10 @@ function liveTick(t,data){
  }
  let room=[0,0],micReady=false;
  if(liveMicAnalyser){
-  if(!liveMicBins){liveMicBins=new Float32Array(liveMicAnalyser.frequencyBinCount);liveMicWave=new Float32Array(liveMicAnalyser.fftSize)}
+  if(liveMicBins?.length!==liveMicAnalyser.frequencyBinCount)liveMicBins=new Float32Array(liveMicAnalyser.frequencyBinCount);if(liveMicWave?.length!==liveMicAnalyser.fftSize)liveMicWave=new Float32Array(liveMicAnalyser.fftSize);
   liveMicAnalyser.getFloatTimeDomainData(liveMicWave);let sum=0;for(const x of liveMicWave)sum+=x*x;
   const level=10*Math.log10(Math.max(1e-12,sum/liveMicWave.length));
-  $('carLiveTuneMeter').textContent='Микрофон · '+Math.round(level)+' dBFS';
+  const meter=$('carLiveTuneMeter'),meterText='Микрофон · '+Math.round(level)+' dBFS';if(meter.textContent!==meterText)meter.textContent=meterText;
   const mic=liveBands(liveMicAnalyser,liveMicBins);
   if(level>-60&&level<-6&&mic[1]>-85&&src.every(v=>v>-85)){
    const diff=[(mic[0]-mic[1])-(src[0]-src[1]),(mic[2]-mic[1])-(src[2]-src[1])];
@@ -4269,7 +4269,7 @@ function spatialTick(t,data){
  // Hold actual width during transition or recovery; discard old widening evidence.
  if(directorStage(t)!=='ready')return void(motionState=null,spatialDirectorDelta=0);
  if(!motionInputL||!motionInputR)return;
- if(!motionWaveL){motionWaveL=new Float32Array(motionInputL.fftSize);motionWaveR=new Float32Array(motionInputR.fftSize)}
+ if(motionWaveL?.length!==motionInputL.fftSize)motionWaveL=new Float32Array(motionInputL.fftSize);if(motionWaveR?.length!==motionInputR.fftSize)motionWaveR=new Float32Array(motionInputR.fftSize);
  motionInputL.getFloatTimeDomainData(motionWaveL);motionInputR.getFloatTimeDomainData(motionWaveR);
  const previousWidth=spatialEffective;
  const next=motionAdvance(motionState,stereoMotionMetrics(motionWaveL,motionWaveR),t,spatialEffective,adaptiveMusicDecision,protectionAttenuation()>0);
@@ -4304,7 +4304,7 @@ function syncResonance(){
  const on=intelligenceActive&&resonanceEnabled&&!bypass,playing=on&&studioSignalActive()&&ac.state==='running'&&!roomTest,applied=resonanceTracks.map((_,i)=>resonanceCut(i)),active=applied.some(v=>v>.08);
  const badge=!on?'':!playing?'ПАУЗА':active?'СЭЙВИ':'АНАЛИЗ';
  const status=bypass?'A/B · исходный звук':!on?'Автокоррекция выключена':roomTest?'Сэйви · анализ приостановлен на время измерения':!playing?'Сэйви · ожидает музыку':active?'Сэйви · мягко ослабляет устойчивые пики':'Сэйви · анализирует частоты';
- if($('resonanceBadge').textContent!==badge)$('resonanceBadge').textContent=badge;$('resonanceBadge').hidden=!badge;
+ const badgeNode=$('resonanceBadge');if(badgeNode.textContent!==badge)badgeNode.textContent=badge;if(badgeNode.hidden!==!badge)badgeNode.hidden=!badge;
  const stateNode=$('resonanceState'),stateKey=bypass?'bypass':!on?'off':roomTest?'paused':!playing?'waiting':active?'active':'analysis';
  const shortStatus={bypass:'A/B',off:'Выкл.',paused:'Пауза',waiting:'Ожидание',active:'Активно',analysis:'Анализ'}[stateKey];
  if(stateNode.textContent!==shortStatus)stateNode.textContent=shortStatus;
