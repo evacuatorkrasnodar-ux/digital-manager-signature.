@@ -13864,6 +13864,9 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
      svg.innerHTML=portraits[item.id];
      for(const part of svg.children)part.setAttribute('vector-effect','non-scaling-stroke');
     }
+    if(item.id==='headphones'){
+     for(const part of svg.children){part.setAttribute('vector-effect','non-scaling-stroke');part.style.setProperty('stroke-width','1.5px','important');}
+    }
     svg.replaceWith(art);art.append(svg)
    }
    const mark=document.createElement('span');mark.className='sv-profile-mark';mark.setAttribute('aria-hidden','true');b.append(mark);
