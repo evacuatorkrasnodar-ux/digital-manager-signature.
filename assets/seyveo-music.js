@@ -901,15 +901,24 @@ function toggleSources(force){
 // remains the source of truth for metadata, transport and Media Session.
 let mix=null,mixAttempt=-1,mixPrep=null,nextPreload=null,preloadFailure=null;
 const soundLabCounts={mixStarted:0,mixCompleted:0,mixInterrupted:0,radioRetries:0,beatAligned:0,beatFallback:0,tailSkipped:0,tailSeconds:0,handoffWaits:0,handoffRetries:0,handoffTimeouts:0,handoffMaxMs:0,handoffMaxOffsetMs:0,overlapWaits:0};
+const playbackEvents=[];
+function notePlaybackEvent(event){if(isRadio())return;playbackEvents.push({event,position:Math.round((audio.currentTime||0)*1000)/1000,ready:audio.readyState,phase:mix?.phase||'idle',graph:!!mixBridge()?.active?.()});if(playbackEvents.length>40)playbackEvents.shift()}
 let beatTimer=0,lastBeatMode='idle',lastBeatError=null,lastHarmony='idle',lastHarmonyWindow=null;
 function cancelBeatTimer(){clearTimeout(beatTimer);beatTimer=0}
 const mixMetaRequested=new WeakSet();
-function releasePreload(){const p=nextPreload;nextPreload=null;if(!p)return;try{p.deck.pause();p.deck.removeAttribute('src');p.deck.load()}catch{}try{URL.revokeObjectURL(p.url)}catch{}}
+function releasePreload(){const p=nextPreload;nextPreload=null;if(!p)return;try{p.deck.pause();p.deck.removeAttribute('src');p.deck.load()}catch{}if(p.graph)mixBridge()?.releaseDeck?.(p.deck);try{URL.revokeObjectURL(p.url)}catch{}}
 function prepareNext(target){
- if(!target||document.hidden||mixBridge()?.active?.()||mixRemoteActive()||(preloadFailure?.file===target.file&&preloadFailure.version===selectVersion))return;
- if(nextPreload?.file===target.file&&nextPreload.version===selectVersion)return;
+ const graph=!!mixBridge()?.active?.();
+ if(!target||document.hidden||(graph&&mixBridge()?.ios)||mixRemoteActive()||(preloadFailure?.file===target.file&&preloadFailure.version===selectVersion))return;
+ if(nextPreload?.file===target.file&&nextPreload.version===selectVersion&&nextPreload.graph===graph)return;
  releasePreload();let deck,source;
- try{deck=new Audio();deck.preload='auto';deck.volume=0;if(deck.volume!==0)return;source=URL.createObjectURL(target.file);const p={deck,url:source,file:target.file,version:selectVersion};nextPreload=p;deck.addEventListener('loadedmetadata',()=>{if(nextPreload===p)mixEngine()?.prepareProfile?.(p.file,deck.duration)},{once:true});deck.addEventListener('error',()=>{if(nextPreload===p){preloadFailure={file:p.file,version:p.version};releasePreload()}},{once:true});deck.src=source;deck.load()}catch{if(source)URL.revokeObjectURL(source);nextPreload=null;preloadFailure={file:target.file,version:selectVersion}}
+ try{
+  deck=graph?mixBridge().createDeck():new Audio();if(!deck)return;
+  deck.preload='auto';if(!graph){deck.volume=0;if(deck.volume!==0)return}
+  source=URL.createObjectURL(target.file);const p={deck,url:source,file:target.file,version:selectVersion,graph};nextPreload=p;
+  deck.addEventListener('loadedmetadata',()=>{if(nextPreload===p&&audio.duration-audio.currentTime>20)mixEngine()?.prepareProfile?.(p.file,deck.duration)},{once:true});
+  deck.addEventListener('error',()=>{if(nextPreload===p){preloadFailure={file:p.file,version:p.version};releasePreload()}},{once:true});deck.src=source;deck.load()
+ }catch{if(graph&&deck)mixBridge()?.releaseDeck?.(deck);if(source)URL.revokeObjectURL(source);nextPreload=null;preloadFailure={file:target.file,version:selectVersion}}
 }
 function albumSequence(target){const a=trackDescriptions.get(tracks[index]),b=trackDescriptions.get(target?.file);return !shuffle&&!!a?.album&&a.album===b?.album&&!!a?.artist&&a.artist===b?.artist&&target.at===index+1}
 function effectiveMixEnd(target,total){
@@ -994,9 +1003,9 @@ function mixMaybe(){
   return;
  }
  if(mixAttempt===selectVersion||remaining<1.6)return;
- if(remaining>9){prepareNext(target);if(mixBridge()?.active?.())e?.prepareProfile?.(target.file);else if(nextPreload?.file===target.file&&Number.isFinite(nextPreload.deck.duration))e?.prepareProfile?.(target.file,nextPreload.deck.duration);if(metadata?.describe&&!trackDescriptions.has(target.file)&&!mixMetaRequested.has(target.file)){mixMetaRequested.add(target.file);Promise.resolve(describeTrack(target.file)).then(info=>{if(info)trackDescriptions.set(target.file,info)}).catch(()=>{})}}
+ if(remaining>9){prepareNext(target);if(remaining>20){if(nextPreload?.file===target.file&&Number.isFinite(nextPreload.deck.duration))e?.prepareProfile?.(target.file,nextPreload.deck.duration);else if(mixBridge()?.active?.())e?.prepareProfile?.(target.file);if(metadata?.describe&&!trackDescriptions.has(target.file)&&!mixMetaRequested.has(target.file)){mixMetaRequested.add(target.file);Promise.resolve(describeTrack(target.file)).then(info=>{if(info)trackDescriptions.set(target.file,info)}).catch(()=>{})}}}
  if(albumSequence(target)||!e?.setMixGain||!e?.mixLevel||!e.state?.().mixAvailable){mixSkipReason=albumSequence(target)?'Непрерывный альбом':'Аудиомаршрут не готов';mixPrep=null;return}
- if(remaining>9&&!e.isAnalysisBusy?.()&&mixBridge()?.ready?.()&&!mixBridge()?.isDecoding?.()&&mixBridge()?.prepareMixBuffer&&(mixPrep?.version!==selectVersion||mixPrep?.file!==target.file||!mixPrep.buffer&&!mixPrep.pending&&mixPrep.attempts<2&&performance.now()-mixPrep.at>1500)){
+ if(remaining>20&&mixBridge()?.ios&&!e.isAnalysisBusy?.()&&mixBridge()?.ready?.()&&!mixBridge()?.isDecoding?.()&&mixBridge()?.prepareMixBuffer&&(mixPrep?.version!==selectVersion||mixPrep?.file!==target.file||!mixPrep.buffer&&!mixPrep.pending&&mixPrep.attempts<2&&performance.now()-mixPrep.at>1500)){
   const attempts=mixPrep?.version===selectVersion&&mixPrep?.file===target.file?mixPrep.attempts+1:1;
   const prep={version:selectVersion,file:target.file,buffer:null,pending:true,attempts,at:performance.now()};mixPrep=prep;
   mixBridge().prepareMixBuffer(target.file).then(buffer=>{if(mixPrep===prep){prep.buffer=buffer;prep.pending=false}}).catch(()=>{if(mixPrep===prep)prep.pending=false});
@@ -1024,7 +1033,7 @@ function mixMaybe(){
  // buffer there; otherwise the primary element continues to the next song.
  if(graph&&mixBridge()?.ios&&!prepared){mixSkipReason='Следующий трек не декодирован для iOS';return}
  mixAttempt=selectVersion;mixPrep=null;
- try{deck=prepared?mixBridge().createBufferDeck(prepared):null;if(!deck&&!graph&&nextPreload?.file===target.file&&nextPreload.version===selectVersion){deck=nextPreload.deck;source=nextPreload.url;nextPreload=null}if(!deck){deck=graph?mixBridge().createDeck():new Audio();if(!deck){mixSkipReason='Не удалось создать вторую аудиодорожку';return}deck.preload='auto';if(!graph){deck.volume=0;if(deck.volume!==0)return}source=URL.createObjectURL(target.file);deck.src=source}}catch{if(graph&&deck)mixBridge()?.releaseDeck?.(deck);if(source)URL.revokeObjectURL(source);return}
+ try{deck=prepared?mixBridge().createBufferDeck(prepared):null;if(!deck&&nextPreload?.graph===graph&&nextPreload.file===target.file&&nextPreload.version===selectVersion){deck=nextPreload.deck;source=nextPreload.url;nextPreload=null}if(!deck){deck=graph?mixBridge().createDeck():new Audio();if(!deck){mixSkipReason='Не удалось создать вторую аудиодорожку';return}deck.preload='auto';if(!graph){deck.volume=0;if(deck.volume!==0)return}source=URL.createObjectURL(target.file);deck.src=source}}catch{if(graph&&deck)mixBridge()?.releaseDeck?.(deck);if(source)URL.revokeObjectURL(source);return}
  const m={...target,from:tracks[index],version:selectVersion,deck,graph,url:source,end,inGain,outGain,outPeak:e.peakFor?.(tracks[index])??null,inPeak:e.peakFor?.(target.file)??null,harmony:analysis?.harmony?.(e.profileFor?.(tracks[index]),e.profileFor?.(target.file))||'unknown',harmonyWindow:windowLength,beatPlan:Number.isFinite(measuredIn)?beatPlan:null,beatValid:false,beatMaxError:0,phase:'starting',timer:0,deadline:0};
  mix=m;
  m.deadline=setTimeout(()=>{if(mix===m&&m.phase==='starting'){mixSkipReason='Не успела запуститься вторая дорожка';mixCancel()}},Math.min(4000,Math.max(1000,(musicalRemaining-.6)*1000)));
@@ -1047,11 +1056,11 @@ function mixFinish(){
  clearInterval(m.timer);m.timer=0;m.phase='handoff';
  // Native desktop: transfer ownership of the actual playing media element.
  // Never reopen the same file or seek to a second copy after the overlap.
- if(!m.graph&&m.url&&m.deck.readyState>=3&&!m.deck.seeking){
+ if(m.url&&m.deck.readyState>=3&&!m.deck.seeking){
   const position=m.deck.currentTime,oldDuration=audio.duration,early=!audio.ended;
   savePosition(true);
-  if(mixBridge()?.promoteNativeDeck?.(m.deck,m.url)){
-   m.adopted=true;
+  if(m.graph?mixBridge()?.promoteGraphDeck?.(m.deck,m.url):mixBridge()?.promoteNativeDeck?.(m.deck,m.url)){
+   m.adopted=true;notePlaybackEvent('deck-promoted');
    if(m.shuffleAt!==null)shufflePosition=m.shuffleAt;
    if(!switchTrack(m.at,true,true,position,true,true)){mixCancel();return false}
    if(early&&m.end<oldDuration-.75)noteTailSkip(m.end,oldDuration);
@@ -1724,7 +1733,7 @@ function switchTrack(i,autoplay=false,fromNavigation=false,resumeSeconds=0,mixHa
  clearTimeout(seekTimer);seekTimer=0;seekPreview=null;
  const newIndex=((i%tracks.length)+tracks.length)%tracks.length;
  const file=tracks[newIndex];const continuous=audio.ended&&!mixHandoff&&(albumSequence({file,at:newIndex})||!!mixBridge()?.ios);
- let warmUrl=mixHandoff&&mix?.file===file?mix.url:null;if(warmUrl)mix.url=null;if(nextPreload?.file===file&&nextPreload.version===selectVersion){const p=nextPreload;nextPreload=null;warmUrl=p.url;try{p.deck.pause();p.deck.removeAttribute('src');p.deck.load()}catch{}}
+ let warmUrl=mixHandoff&&mix?.file===file?mix.url:null;if(warmUrl)mix.url=null;if(nextPreload?.file===file&&nextPreload.version===selectVersion){const p=nextPreload;nextPreload=null;warmUrl=p.url;try{p.deck.pause();p.deck.removeAttribute('src');p.deck.load()}catch{}if(p.graph)mixBridge()?.releaseDeck?.(p.deck)}
  if(!mixHandoff)mixCancel();preloadFailure=null;radioStopRecovery();
  const version=++selectVersion;
  if(!fromNavigation)resetShuffle(file);
@@ -2045,10 +2054,11 @@ options.addEventListener('click',event=>{
  const btn=event.target.closest('[data-music-provider]');
  if(btn&&options.contains(btn))providerChoose(btn.dataset.musicProvider);
 });
-document.addEventListener('seyveo:audio-route',()=>{if(mix&&mix.graph&&!mixBridge()?.active?.())mixCancel()});
+document.addEventListener('seyveo:audio-route',()=>{if(mix&&mix.graph!==!!mixBridge()?.active?.())mixCancel();if(nextPreload&&nextPreload.graph!==!!mixBridge()?.active?.())releasePreload()});
 for(const event of ['connect','connecting'])audio.remote?.addEventListener?.(event,()=>{if(mix)mixCancel()});
 audio.addEventListener('webkitcurrentplaybacktargetiswirelesschanged',()=>{if(mix&&mixRemoteActive())mixCancel()});
 document.addEventListener('seyveo:output-changing',()=>{if(mix)mixCancel()});
+for(const event of ['waiting','stalled','seeking','seeked','playing','ended'])audio.addEventListener(event,()=>notePlaybackEvent(event));
 audio.addEventListener('timeupdate',()=>{chapterTick();updateTime();savePosition();mixMaybe()});
 audio.addEventListener('seeking',()=>{cancelBeatTimer();chapterLastTime=-1;if(mix&&!['handoff','settling'].includes(mix.phase))mixCancel()});
 audio.addEventListener('seeked',()=>{chapterLastTime=-1;paintChapter();updateTime();savePosition(true)});
@@ -2153,7 +2163,7 @@ window.SEYVEO_MUSIC=Object.freeze({
  searchTracks,playFromSearch,playIndexFromSearch,playCollection,canonicalTrackId,refreshMini:syncResume,prepareTrackPreview,
  // Read-only access to the selected local File for optional visual analysis.
  rhythmFile:()=>isRadio()?null:tracks[index]||null,
- diagnostics:()=>({title:index>=0?infoFor(tracks[index]).title:null,artist:index>=0?infoFor(tracks[index]).artist:null,mixPhase:mix?.phase||'idle',mixSkipReason,preload:nextPreload?nextPreload.deck.readyState>=3?'ready':'loading':mixPrep?mixPrep.buffer?'ready':'preparing':'idle',activeDecks:Number(!audio.paused&&!audio.ended)+Number(!!mix&&!mix.deck.paused&&!mix.deck.ended),radioRetry,radioFallback,beatMode:lastBeatMode,beatError:lastBeatError,harmony:lastHarmony,harmonyWindow:lastHarmonyWindow,counts:{...soundLabCounts}}),
+ diagnostics:()=>({title:index>=0?infoFor(tracks[index]).title:null,artist:index>=0?infoFor(tracks[index]).artist:null,mixPhase:mix?.phase||'idle',mixSkipReason,preload:nextPreload?nextPreload.deck.readyState>=3?'ready':'loading':mixPrep?mixPrep.buffer?'ready':'preparing':'idle',activeDecks:Number(!audio.paused&&!audio.ended)+Number(!!mix&&!mix.deck.paused&&!mix.deck.ended),radioRetry,radioFallback,beatMode:lastBeatMode,beatError:lastBeatError,harmony:lastHarmony,harmonyWindow:lastHarmonyWindow,counts:{...soundLabCounts},playbackEvents:playbackEvents.slice()}),
  recognitionLibrary:()=>localTracks.map(file=>{const info=infoFor(file);return {id:favoriteId(file),file,title:info.title||safeName(file),artist:info.artist||'Моя музыка',album:info.album||''}}),
  browseTracks:()=>localTracks.map((file,i)=>({index:i,artKey:favoriteId(file),title:infoFor(file).title||safeName(file),artist:infoFor(file).artist||'Моя музыка',album:infoFor(file).album||'',genre:portraitGenre(infoFor(file).genre),genreTags:genreTasteTags(infoFor(file).genre),favorite:isFavorite(file),addedAt:libraryAddedAt.get(file)||0,playedAt:recentPlayedAt.get(file)||0,artwork:trackThumbnails.get(file)||null})),
  frequentTracks:()=>{const totals=new Map();for(const bucket of Object.values(replayMonths))for(const [key,row] of Object.entries(bucket.items||{}))if(key.startsWith('file:')){const id=canonicalTrackId(key.slice(5));totals.set(id,(totals.get(id)||0)+(Number(row.seconds)||0))}return window.SEYVEO_MUSIC.browseTracks().filter(row=>totals.has(row.artKey)).sort((a,b)=>totals.get(b.artKey)-totals.get(a.artKey)).map(row=>({...row,seconds:totals.get(row.artKey)}))},
