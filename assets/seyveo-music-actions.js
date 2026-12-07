@@ -5,11 +5,47 @@
 const $=id=>document.getElementById(id);
 const msg=text=>{const el=$('sayviMusicStatus');if(el){el.textContent=text;el.hidden=false}};
 const namePart=s=>String(s||'').replace(/\s+/g,' ').trim().replace(/^[«"']|[»"']$/g,'');
+// V584: on-demand, read-only diagnostics. Never change audio, storage or transport.
+function diagnosticIntent(raw){
+ if(typeof raw!=='string'||raw.length>420)return false;
+ const q=raw.toLocaleLowerCase('ru-RU').replace(/ё/g,'е').trim().replace(/^(?:сэйви|сейви|сэйва|сейва|сэй|сей|seyveo)[,.!:\s]+/,'').replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
+ return /^(?:проверь (?:аудиодвижок|аудиотракт|аудиосистему|плеер|систему звука)|(?:самодиагностика|диагностика) (?:аудиодвижка|аудиотракта|плеера|системы звука)|почему (?:нет звука|не играет музыка|не работает звук|музыка не играет))$/.test(q);
+}
+function classifyDiagnostic(x){
+ const report=(code,message)=>Object.freeze({status:'diagnostic',code,message:message+' Настройки и воспроизведение не изменены.'});
+ if(!x?.music||!x.audio)return report('unavailable','Не удалось получить состояние плеера. Откройте приложение заново, если ошибка повторяется.');
+ const {music:m,audio:a,bridge:b,adaptive:d}=x;
+ if(m.libraryLoading&&!m.loaded)return report('library-loading','Музыкальная библиотека ещё загружается. Дождитесь завершения.');
+ if(!m.loaded||m.trackIndex<0)return report('no-track','Трек не выбран. Выберите запись или радиостанцию.');
+ if(a.error){const causes={1:'Загрузка записи прервана.',2:'Ошибка получения аудиоданных.',3:'Ошибка декодирования записи.',4:'Источник или формат не поддерживается.'};return report('media-error',(causes[a.error]||'Плеер сообщает об ошибке источника.')+' Попробуйте повторно выбрать запись или другой источник.')}
+ if(a.ended)return report('ended','Воспроизведение завершилось.');
+ if(a.paused)return report('paused','Плеер на паузе. Нажмите Play, если хотите продолжить.');
+ if(b?.active&&b.contextState&&b.contextState!=='running')return report('context-interrupted','Web Audio не в состоянии running ('+b.contextState+'). Дождитесь восстановления или нажмите Play после паузы.');
+ if(a.seeking)return report('seeking','Выполняется перемотка. Проверку слышимости лучше повторить после неё.');
+ if(Number.isFinite(a.readyState)&&a.readyState<3)return report('buffering',m.source==='radio'?'Радиопоток ожидает данные. Проверьте соединение или выберите другую станцию.':'Плеер ожидает аудиоданные. Если это не проходит, повторно выберите запись.');
+ if(a.muted||Number.isFinite(d?.base)&&d.base===0||!b?.active&&a.volume===0)return report('muted','Обнаружено программное отключение звука или нулевая громкость. Проверьте громкость плеера.');
+ if(d?.pausing||d?.startPending||d?.voiceDuck<1)return report('envelope','Активно плавное управление громкостью или приглушение для речи. Проверьте повторно после завершения.');
+ if(m.source==='radio')return report('radio','Радио воспроизводится в прямом тракте, без DSP Sound Lab. Системную громкость и слышимость проверить не могу.');
+ if(b?.studioMode&&!b.studioActive)return report('studio-unavailable','Sound Lab выбран, но его DSP сейчас не активен. Откройте Sound Lab или повторно запустите запись вручную.');
+ if(b?.needsGraph&&!b.active)return report('native-fallback','Используется прямое воспроизведение вместо Web Audio. Некоторые программные регулировки могут быть недоступны.');
+ if(d?.phase==='unsupported'||d?.phase==='limited')return report('analysis-limited','Анализ Adaptive Sound ограничен или недоступен для текущего источника. Это не означает неисправность акустики.');
+ if(b?.active&&b.contextState==='running')return report('running','Плеер и Web Audio сообщают о работе. Слышимость на выходе, аппаратную громкость и состояние колонок программно не подтверждаю.');
+ return report('native','Плеер сообщает о воспроизведении. Используется обычный аудиотракт; фактическую слышимость и аппаратную громкость проверить не могу.');
+}
+function diagnose(){
+ const read=fn=>{try{return fn()}catch{return null}};
+ const music=window.SEYVEO_MUSIC,bridge=window.SEYVEO_MOBILE_AUDIO,adaptive=window.SEYVEO_ADAPTIVE_SOUND,a=$('sayviMusicAudio');
+ const m=read(()=>music?.state?.()),b=read(()=>bridge?{active:bridge.active?.(),needsGraph:bridge.needsGraph,studioMode:bridge.studioMode?.(),studioActive:bridge.studioActive?.(),contextState:bridge.diagnostics?.()?.contextState}:null);
+ const d=read(()=>adaptive?{phase:adaptive.state?.()?.phase,base:adaptive.baseVolume?.(),...adaptive.diagnostics?.()}:null);
+ const audio=read(()=>a?{paused:a.paused,ended:a.ended,seeking:a.seeking,error:a.error?.code||0,muted:a.muted,volume:a.volume,readyState:a.readyState}:null);
+ return classifyDiagnostic({music:m,audio,bridge:b,adaptive:d});
+}
 function handle(raw){
  if(typeof raw!=='string'||raw.length>420)return null;
  let q=raw.toLocaleLowerCase('ru-RU').replace(/ё/g,'е').replace(/\s+/g,' ').trim()
   .replace(/^(?:сэйви|сейви|сэйва|сейва|сэй|сей|seyveo)[,.!:\s]+/,'').replace(/[!?]+$/,'').trim();
  if(!q)return null;
+ if(diagnosticIntent(raw)){const result=diagnose();msg(result.message);return result}
  const addressed=/^(?:сэйви|сейви|сэйва|сейва|сэй|сей|seyveo)[,.!:\s]+/iu.test(raw.trim());
  const shortListen=/^слушай[.]?$/.test(q)&&(addressed||location.hash==='#sayvi-music');
  if(shortListen||/^(?:слушай (?:музыку|песню|что играет)|(?:распознай|узнай|определи) (?:эту )?(?:песню|музыку|мелодию|трек)|что за песня(?: играет)?|какая песня (?:сейчас )?звучит)[.]?$/.test(q)){
@@ -87,5 +123,5 @@ function handle(raw){
  }
  return null;
 }
-window.SEYVEO_MUSIC_ACTIONS=Object.freeze({handle});
+window.SEYVEO_MUSIC_ACTIONS=Object.freeze({handle,diagnosticIntent,diagnose});
 })();
