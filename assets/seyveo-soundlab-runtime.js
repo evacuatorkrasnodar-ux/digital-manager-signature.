@@ -371,10 +371,11 @@ function studio31AutoStep(bins,step,decision,t,powerCache=null){
  });
  const harmonicCuts=requested.map((cut,i)=>cut*harmonicProtectionScale(studio31ExtraFreqs[i],decision.harmonics,1/6));
  const bounded=trebleProtectedCuts(studio31ExtraFreqs,bassProtectedNarrow(studio31ExtraFreqs,vocalProtectedNarrow(studio31ExtraFreqs,musicalDetailTargets(studio31ExtraFreqs,harmonicCuts,decision),decision),decision),decision,true);
+ const sharedCuts=preservationCuts(studio31ExtraFreqs,bounded.map(v=>v*naturalSoundScale(decision)*(decision.complete?.eqMultiplier??0)),decision.preservation,'fine');
  let changed=false;
  studio31ExtraFreqs.forEach((hz,i)=>{
   // Round toward zero: many rounded narrow cuts must not exceed the target budget.
-  const b=studio31Live[i],target=-Math.floor((bounded[i]*naturalSoundScale(decision)*(decision.complete?.eqMultiplier??0)+1e-9)*10)/10;
+  const b=studio31Live[i],target=-Math.floor((sharedCuts[i]+1e-9)*10)/10;
   const next=Math.round((b.gain+clamp(target-b.gain,-.2,.2))*10)/10;
   if(next!==b.gain){b.gain=next;changed=true}
  });
@@ -1836,6 +1837,45 @@ function directorDecisionStage(x){
 function directorTransition(d){
  return !!d&&(typeof d.mixPhase==='string'&&d.mixPhase!=='idle'||d.activeDecks>1);
 }
+// V597: shared conservative target-cut budget across automatic filter families.
+function preservationBudget(d){
+ const zero={total:0,bass:0,voice:0,detail:0,other:0};
+ if(!d?.ready||!d.complete||!Number.isFinite(d.complete.eqMultiplier)||d.complete.eqMultiplier<0||d.complete.eqMultiplier>1||!['observe','preserve','refine'].includes(d.strategy)||!['low','medium','high'].includes(d.confidence?.level)||![d.textureChange,d.predictiveRisk,d.structureRisk].every(v=>Number.isFinite(v)&&v>=0&&v<=1))return zero;
+ const cautious=d.dynamic||Math.max(d.textureChange,d.predictiveRisk,d.structureRisk)>=.5||d.strategy!=='refine';
+ const k=d.complete.eqMultiplier*(cautious?.6:1);
+ return {total:1.5*k,bass:(d.env==='car'&&d.room===true?.2:0)*k,voice:.5*k,detail:.35*k,other:.65*k};
+}
+function preservationRegion(hz){
+ if(!Number.isFinite(hz)||hz<=0)return null;
+ return hz<250?'bass':hz<=3000?'voice':hz>=4000?'detail':'other';
+}
+function preservationCuts(freq,cuts,budget,family){
+ const share=({broad:.55,fine:.30,resonance:.15})[family];
+ if(!Array.isArray(freq)||!Array.isArray(cuts)||freq.length!==cuts.length)return [];
+ if(!Number.isFinite(share)||!budget||!['total','bass','voice','detail','other'].every(k=>Number.isFinite(budget[k])&&budget[k]>=0))return cuts.map(()=>0);
+ const regions=freq.map(preservationRegion);
+ const result=cuts.map((v,i)=>regions[i]&&Number.isFinite(v)&&v>0?v:0);
+ for(const region of ['bass','voice','detail','other']){
+  const sum=result.reduce((a,v,i)=>a+(regions[i]===region?v:0),0),cap=budget[region]*share;
+  if(sum>cap)for(let i=0;i<result.length;i++)if(regions[i]===region)result[i]*=cap/sum;
+ }
+ const sum=result.reduce((a,v)=>a+v,0),cap=budget.total*share;
+ return sum>cap?result.map(v=>v*cap/sum):result;
+}
+function preservationBroad(reference,target,freq,budget){
+ if(!Array.isArray(reference)||!Array.isArray(target)||reference.length!==target.length||reference.length!==freq?.length||!reference.every(Number.isFinite))return Array.isArray(reference)?reference.slice():[];
+ const cuts=preservationCuts(freq,reference.map((v,i)=>Number.isFinite(target[i])?Math.max(0,v-target[i]):0),budget,'broad');
+ return reference.map((v,i)=>v-cuts[i]);
+}
+function preservationResonanceLimit(hz,budget,count){
+ const region=preservationRegion(hz);
+ if(!region||!Number.isInteger(count)||count<=0||!budget||![budget.total,budget[region]].every(v=>Number.isFinite(v)&&v>=0))return 0;
+ return Math.min(budget.total,budget[region])*.15/count;
+}
+function preservationSummary(d,t){
+ if(!d?.preservation||!Number.isFinite(d.t)||!Number.isFinite(t)||t<d.t||t-d.t>500)return ' Общий бюджет сохранения записи: нет свежего плана.';
+ return ' Общий бюджет автоматических срезов: '+d.preservation.total.toFixed(2)+' дБ по сумме целевых регуляторов, не измеренная АЧХ.';
+}
 // V596: evidence grade, not a probability of acoustic correctness.
 function adaptiveConfidence(x){
  const insufficient={level:'insufficient',scale:0,learning:false};
@@ -1939,7 +1979,7 @@ function completeIntelligenceSummary(stage,decision,env,profile,technical){
  const reasons={inactive:'Автоматическая коррекция выключена или занята ручная операция.',recovery:'Самоконтроль удерживает коррекцию.',quality:'Контроль качества удерживает коррекцию.',transition:'Идёт переход между записями.',waiting:'Набираю устойчивую выборку.',telemetry:'Не хватает свежих согласованных данных.',protection:'Приоритет цифровой защиты.',ready:'Допускается только ограниченная коррекция по текущему плану.'};
  const strategy=stage==='ready'?({observe:'наблюдение',preserve:'сохранение характера записи',refine:'осторожная коррекция'})[decision?.strategy]||'не определена':'удержание';
  const learning=stage==='ready'&&decision?.strategy==='refine'&&decision?.complete?.learningAllowed===true;
- return 'Единый интеллект звука V591–V596. Среда: '+environment+'. '+(reasons[stage]||'Состояние не подтверждено.')+' Стратегия: '+strategy+'. '+(profile?'Персональный профиль выбран для текущего сеанса. ':'Персональный профиль текущего сеанса не активен. ')+(stage==='ready'&&decision?.trackMemory?'Учитывается память этой записи. ':'')+(learning?'План допускает обучение, но оценка требует отдельных проверок и вашего отзыва. ':'Новые оценки автоматики не допускаются текущим состоянием. ')+(technical?.message?'Техническая система: '+technical.message+' ':'Техническая диагностика недоступна. ')+' Это программная оценка; слышимость, акустические замеры и физические каналы не подтверждены. Звук и настройки не изменены.';
+ return 'Единый интеллект звука V591–V597. Среда: '+environment+'. '+(reasons[stage]||'Состояние не подтверждено.')+' Стратегия: '+strategy+'. '+(profile?'Персональный профиль выбран для текущего сеанса. ':'Персональный профиль текущего сеанса не активен. ')+(stage==='ready'&&decision?.trackMemory?'Учитывается память этой записи. ':'')+(learning?'План допускает обучение, но оценка требует отдельных проверок и вашего отзыва. ':'Новые оценки автоматики не допускаются текущим состоянием. ')+(technical?.message?'Техническая система: '+technical.message+' ':'Техническая диагностика недоступна. ')+' Это программная оценка; слышимость, акустические замеры и физические каналы не подтверждены. Звук и настройки не изменены.';
 }
 // V556: consult current transport state even between analysis ticks.
 function directorStage(t,decision=adaptiveMusicDecision,transition=decision?.transition||directorTransition(mainMusic()?.diagnostics?.())){
@@ -2236,7 +2276,7 @@ function liveTick(t,data){
  if(intelligenceActive){
   naturalBroadEvidence=naturalPeakStep(naturalBroadEvidence,t,liveLocalPeaks(levels));
   const trackMemory=sessionBase!==liveBase,personal=!!intelligenceSnapshot?.personalProfile;
-  const d=adaptiveMusicPolicy(currentSoundEnvironment(),acousticContext,adaptiveMusicSummary,personal||trackMemory,room,micReady,reference,intelligenceSnapshot?.declaredTraits);d.harmonics=[];const basePlan=completeAcousticPlan(d,protectionAttenuation());d.complete=basePlan;autonomousSoundState=autonomousSoundStep(autonomousSoundState,{t,plan:d.complete,peak:Math.max(data.lp,data.rp),reduction:peakGuard?.reduction,attenuation:protectionAttenuation(),blocked:!!directorSelfControl?.held||!!directorQuality?.held||!!transition});d.loadForecast=predictiveLoadForecast(directorQuality?.samples,t);const rememberedStrategy=decisionMemoryStrategy(directorDecisionMemory,d.env,memorySlot(),t,predictiveLoadStrategy(d.loadForecast,autonomousSoundState.mode));d.complete=autonomousSoundPlan(d.complete,{mode:rememberedStrategy});d.master=masterSoundContext(intelligenceSnapshot?.personalProfile,trackMemory,d.env,memorySlot(),intelligenceSnapshot?.slot);d.complete=masterSoundPlan(d.complete,d.master);d.confidence=adaptiveConfidence({t,context:acousticContext,music:adaptiveMusicSummary,decision:d,forecast:d.loadForecast});d.complete=confidenceSoundPlan(d.complete,d.confidence,rememberedStrategy);d.strategy=rememberedStrategy;d.complete=verifyIntelligencePlan(basePlan,d.complete,d.master,d.strategy);adaptiveMusicDecision={...d,t,transition,trackMemory,personalProfile:personal};
+  const d=adaptiveMusicPolicy(currentSoundEnvironment(),acousticContext,adaptiveMusicSummary,personal||trackMemory,room,micReady,reference,intelligenceSnapshot?.declaredTraits);d.harmonics=[];const basePlan=completeAcousticPlan(d,protectionAttenuation());d.complete=basePlan;autonomousSoundState=autonomousSoundStep(autonomousSoundState,{t,plan:d.complete,peak:Math.max(data.lp,data.rp),reduction:peakGuard?.reduction,attenuation:protectionAttenuation(),blocked:!!directorSelfControl?.held||!!directorQuality?.held||!!transition});d.loadForecast=predictiveLoadForecast(directorQuality?.samples,t);const rememberedStrategy=decisionMemoryStrategy(directorDecisionMemory,d.env,memorySlot(),t,predictiveLoadStrategy(d.loadForecast,autonomousSoundState.mode));d.complete=autonomousSoundPlan(d.complete,{mode:rememberedStrategy});d.master=masterSoundContext(intelligenceSnapshot?.personalProfile,trackMemory,d.env,memorySlot(),intelligenceSnapshot?.slot);d.complete=masterSoundPlan(d.complete,d.master);d.confidence=adaptiveConfidence({t,context:acousticContext,music:adaptiveMusicSummary,decision:d,forecast:d.loadForecast});d.complete=confidenceSoundPlan(d.complete,d.confidence,rememberedStrategy);d.strategy=rememberedStrategy;d.complete=verifyIntelligencePlan(basePlan,d.complete,d.master,d.strategy);adaptiveMusicDecision={...d,t,transition,trackMemory,personalProfile:personal};d.preservation=preservationBudget(d);adaptiveMusicDecision.preservation=d.preservation;
   const stage=directorStage(t,adaptiveMusicDecision,transition);
   if(stage!=='ready'){soundEngineerDynamics(rms,data,false);liveUI(stage==='protection'?'Цифровая защита · EQ, сцена и резонансы удерживаются':stage==='telemetry'?'Недостаточно достоверных данных · коррекция удерживается':stage==='quality'?'Контроль динамики · автоматический EQ удерживается':stage==='transition'?'Переход между композициями · коррекция удерживается':'Слушаю · адаптивный EQ удерживается до устойчивой выборки');return}
   d.harmonics=harmonicEvidence(liveSourceBins,ac.sampleRate/liveSource.fftSize);adaptiveMusicDecision.harmonics=d.harmonics;
@@ -2244,7 +2284,8 @@ function liveTick(t,data){
   for(let i=0;i<target.length;i++)target[i]=adaptiveMusicTarget(i,reference[i],peaks[i]*naturalPeakWeight(naturalBroadEvidence?.counts[i]),d,room);
   if(studio31AutoStep(liveSourceBins,ac.sampleRate/liveSource.fftSize,d,t,powerCache))apply();
   const protectedTarget=bassProtectedBroad(reference,vocalProtectedBroad(reference,musicalBalanceTarget(reference,target,d),freqs,d),d);
-  moveLiveEq(adaptiveMusicMove(values,naturalSoundBroad(reference,harmonicProtectedBroad(reference,trebleProtectedBroad(reference,protectedTarget,freqs,d),freqs,d.harmonics),naturalSoundScale(d)*(d.complete?.eqMultiplier??0)),d),false,null);
+  const naturalTarget=naturalSoundBroad(reference,harmonicProtectedBroad(reference,trebleProtectedBroad(reference,protectedTarget,freqs,d),freqs,d.harmonics),naturalSoundScale(d)*(d.complete?.eqMultiplier??0));
+  moveLiveEq(adaptiveMusicMove(values,preservationBroad(reference,naturalTarget,freqs,d.preservation),d),false,null);
  }else{
   for(let i=0;i<target.length;i++)target[i]=clamp(reference[i]-Math.max(trims[i],peaks[i]),-12,12);
   const settling=values.some((v,i)=>Math.abs(v-target[i])>1.2);
@@ -3225,7 +3266,7 @@ function runDirectorSetupCommand(cmd){
 function reportCompleteIntelligence(){
  const d=adaptiveMusicDecision,stage=directorStage(performance.now(),d),technical=window.SEYVEO_MUSIC_ACTIONS?.systemReport?.('core');
  const remembered=decisionMemoryRead(directorDecisionMemory,currentSoundEnvironment(),memorySlot(),performance.now());
- voiceStatus('Сэйви: '+completeIntelligenceSummary(stage,d,currentSoundEnvironment(),intelligenceSnapshot?.personalProfile,technical)+(remembered?' Временная память цифровой нагрузки: '+remembered.count+'; после возобновления коррекция ограничена наблюдением вместо усиленного уточнения. Причина нагрузки не доказана.':' Временных ограничений из памяти цифровой нагрузки нет.')+predictiveLoadReport(d,performance.now())+adaptiveConfidenceReport(d,performance.now()));
+ voiceStatus('Сэйви: '+completeIntelligenceSummary(stage,d,currentSoundEnvironment(),intelligenceSnapshot?.personalProfile,technical)+(remembered?' Временная память цифровой нагрузки: '+remembered.count+'; после возобновления коррекция ограничена наблюдением вместо усиленного уточнения. Причина нагрузки не доказана.':' Временных ограничений из памяти цифровой нагрузки нет.')+predictiveLoadReport(d,performance.now())+adaptiveConfidenceReport(d,performance.now())+preservationSummary(d,performance.now()));
 }
 function voiceCommand(raw){
  const experience=window.SEYVEO_MUSIC_ACTIONS;if(experience?.experienceIntent?.(raw)){voiceStatus('Сэйви: '+experience.experienceReport().message);return}
@@ -4491,7 +4532,7 @@ function resonanceTick(t,data){
    if(r.gain<.08){r.hz=r.peak;target=clamp((r.prominence-12)*.17,0,3)}
    else if(near(r.hz,r.peak))target=clamp((r.prominence-12)*.17,0,3);
   }
-  if(intelligenceActive){const d=adaptiveMusicDecision;const factor=d&&t-d.t<1500?adaptationFactorAt(r.hz,d):0;target=Math.min(target,intelligenceNarrowLimit(i)*factor)*(d?.complete?.eqMultiplier??0)*vocalProtectionScale(r.hz,d)*trebleProtectionScale(r.hz,d)*harmonicProtectionScale(r.hz,d?.harmonics,1/6)*naturalSoundScale(d)}r.gain=clamp(r.gain+clamp(target-r.gain,-.25,.18),0,intelligenceActive?1.5:3);
+  if(intelligenceActive){const d=adaptiveMusicDecision;const factor=d&&t-d.t<1500?adaptationFactorAt(r.hz,d):0;target=Math.min(target,intelligenceNarrowLimit(i)*factor)*(d?.complete?.eqMultiplier??0)*vocalProtectionScale(r.hz,d)*trebleProtectionScale(r.hz,d)*harmonicProtectionScale(r.hz,d?.harmonics,1/6)*naturalSoundScale(d);target=Math.min(target,preservationResonanceLimit(r.hz,d?.preservation,resonanceTracks.length))}r.gain=clamp(r.gain+clamp(target-r.gain,-.25,.18),0,intelligenceActive?1.5:3);
   if(r.hz!==oldHz||r.gain!==oldGain)changed=true;
  });
  if(changed){applyResonance();eqDirty=true;}
