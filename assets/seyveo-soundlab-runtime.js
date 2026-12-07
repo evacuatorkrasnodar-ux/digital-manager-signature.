@@ -7274,7 +7274,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  new MutationObserver(()=>{catalogStatus.textContent=$('garageStore').textContent;catalogStatus.hidden=!catalogStatus.textContent.trim()}).observe($('garageStore'),{childList:true,subtree:true,characterData:true});
  let garageQuickPick=false,garageCatalogOpener=null;
  const garageThumbPrefix='seyveo.garage.thumb.v4.hd.',garageThumbMemory=new Map();let garageThumbRunning=false,garageThumbEpoch=0,garageThumbCancel=null;const garageThumbFailed=new Set();
- function closeGarageCatalog(){garageCatalogLayer.hidden=true;garageThumbEpoch++;garageThumbCancel?.();const opener=garageCatalogOpener||garagePickButton;garageCatalogOpener=null;garageQuickPick=false;opener.focus({preventScroll:true})}
+ function closeGarageCatalog(){garageCatalogLayer.hidden=true;garageThumbEpoch++;garageThumbCancel?.();garageCatalogLayer.querySelector('.sv-garage-grid').replaceChildren();const opener=garageCatalogOpener||garagePickButton;garageCatalogOpener=null;garageQuickPick=false;opener.focus({preventScroll:true})}
  function openGarageCatalog(quick=false,opener=null){garageCatalogOpener=opener;garageQuickPick=quick===true;garageMore.open=false;garageCatalogLayer.classList.toggle('sv-garage-quick-pick',garageQuickPick);garageCatalogLayer.querySelector('h2').textContent=garageQuickPick?'Мои автомобили':'Мой гараж';garageThumbFailed.clear();garageCatalogLayer.hidden=false;refreshGarageCollection();catalogClose.focus({preventScroll:true})}
  catalogClose.onclick=closeGarageCatalog;garageCatalogLayer.addEventListener('click',e=>{if(e.target===garageCatalogLayer)closeGarageCatalog()});
  garageCatalogLayer.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();closeGarageCatalog()}});
@@ -7282,6 +7282,8 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  function refreshGarageCollection(){
   const grid=garageCatalogLayer.querySelector('.sv-garage-grid'),ids=Object.keys(localCarModels);
   garageCollectionButton.querySelector('span').textContent='Мой гараж · '+ids.length;garageCatalogLayer.querySelector('.sv-garage-count').textContent=garageReady?ids.length+' авто в коллекции':'Загрузка коллекции…';grid.replaceChildren();
+  // V577: do not retain decoded thumbnails or detached card handlers in a hidden catalog.
+  if(garageCatalogLayer.hidden)return;
   for(const id of ids){
    const tile=document.createElement('div');tile.className='sv-garage-tile';const button=document.createElement('button');button.type='button';button.className='sv-garage-pick';button.dataset.carModel=id;button.setAttribute('aria-pressed',String(id===selectedCar));
    const preview=document.createElement('div');preview.className='sv-garage-preview';let image=garageThumbMemory.get(id);try{image=image||localStorage.getItem(garageThumbPrefix+id)}catch(e){}
@@ -7304,10 +7306,10 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   const probe=document.createElement('canvas');probe.width=320;probe.height=180;const pc=probe.getContext('2d',{willReadFrequently:true});pc.drawImage(src,0,0,320,180);
   const {data}=pc.getImageData(0,0,320,180),base=[data[0],data[1],data[2]];let x0=320,y0=180,x1=-1,y1=-1;
   for(let y=2;y<178;y++)for(let x=2;x<318;x++){const i=(y*320+x)*4;if(Math.max(Math.abs(data[i]-base[0]),Math.abs(data[i+1]-base[1]),Math.abs(data[i+2]-base[2]))>29){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}}
-  if(x1-x0<12||y1-y0<8||x0<3||y0<3||x1>316||y1>176)return src.toDataURL('image/webp',.96);
+  if(x1-x0<12||y1-y0<8||x0<3||y0<3||x1>316||y1>176){const result=src.toDataURL('image/webp',.96);src.width=src.height=probe.width=probe.height=1;return result}
   const p=4;x0=Math.max(0,x0-p);y0=Math.max(0,y0-p);x1=Math.min(319,x1+p);y1=Math.min(179,y1+p);
   const w=(x1-x0+1)*3,h=(y1-y0+1)*3,k=Math.min(840/w,470/h),out=document.createElement('canvas');out.width=W;out.height=H;
-  const o=out.getContext('2d');o.fillStyle=bg;o.fillRect(0,0,W,H);o.imageSmoothingQuality='high';o.drawImage(src,x0*3,y0*3,w,h,(W-w*k)/2,(H-h*k)/2,w*k,h*k);return out.toDataURL('image/webp',.96)
+  const o=out.getContext('2d');o.fillStyle=bg;o.fillRect(0,0,W,H);o.imageSmoothingQuality='high';o.drawImage(src,x0*3,y0*3,w,h,(W-w*k)/2,(H-h*k)/2,w*k,h*k);const result=out.toDataURL('image/webp',.96);src.width=src.height=probe.width=probe.height=out.width=out.height=1;return result
  }
  async function queueGarageThumbs(){
   if(garageThumbRunning||garageCatalogLayer.hidden)return;
@@ -7338,7 +7340,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
      const data=v.toDataURL('image/png');const img=new Image();
      await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=data});
      if(localCarModels[id]!==source||epoch!==garageThumbEpoch)break;
-     const thumb=normalizeGarageThumb(img);garageThumbMemory.set(id,thumb);try{for(const prefix of ['seyveo.garage.thumb.','seyveo.garage.thumb.v2.','seyveo.garage.thumb.v3.'])localStorage.removeItem(prefix+id);localStorage.setItem(garageThumbPrefix+id,thumb)}catch(e){}
+     const thumb=normalizeGarageThumb(img);try{for(const prefix of ['seyveo.garage.thumb.','seyveo.garage.thumb.v2.','seyveo.garage.thumb.v3.'])localStorage.removeItem(prefix+id);localStorage.setItem(garageThumbPrefix+id,thumb);garageThumbMemory.delete(id)}catch(e){garageThumbMemory.set(id,thumb)}
      if(!garageCatalogLayer.hidden)refreshGarageCollection();
     }catch(e){if(epoch===garageThumbEpoch&&!garageCatalogLayer.hidden){garageThumbFailed.add(id);console.warn('Garage thumbnail:',e)}}finally{garageThumbCancel=null;v?.remove();v=null;if(prepared)URL.revokeObjectURL(prepared)}
    }
