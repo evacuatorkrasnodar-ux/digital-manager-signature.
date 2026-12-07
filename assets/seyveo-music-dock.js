@@ -498,9 +498,25 @@ function init(){
  function homeRecentTile(button){const wrap=document.createElement('div');wrap.className='sv-home-recent-tile';const art=button.querySelector('.sv-music-track-tile'),play=button.querySelector('.sv-music-recent-play');if(art){const frame=document.createElement('span');frame.className='sv-home-art-frame';art.before(frame);frame.append(art);play?.remove()}wrap.append(button);return wrap}
  function openHomeCollections(id=''){resetBulk();setPlaylistEditing(false);libraryMode='playlists';playlistOpen=id;show('library')}
  function homeMoodIds(library,pattern){return library.filter(t=>pattern.test([t.genre,...(t.genreTags||[])].join(' '))).slice(0,30).map(t=>t.artKey)}
+ function sayviHomeRecommendations(library,lists,excluded){
+  const byId=new Map(library.map(t=>[t.artKey,t]));
+  const taste=[...new Set(lists.find(p=>p.id==='smart:taste')?.ids||[])].filter(id=>byId.has(id)&&!excluded.has(id));
+  // Rediscover less recently heard tracks among the already taste-matched set.
+  return taste.map((id,rank)=>({id,rank,played:Number(byId.get(id).playedAt)||0})).sort((a,b)=>a.played-b.played||a.rank-b.rank).slice(0,12).map(t=>t.id);
+ }
+ function renderHomeSayviPick(library,lists){
+  const b=get('svMusicHomeSayviPick');if(!b)return;
+  const ids=sayviHomeRecommendations(library,lists,new Set(canonicalIds([...tasteHidden])));
+  const sub=b.querySelector('small');
+  sub.textContent=ids.length?'Откройте музыку заново · '+trackCountLabel(ids.length):'Сэйви изучает ваш музыкальный вкус';
+  b.setAttribute('aria-label','Сэйви рекомендует · '+sub.textContent);
+  b.onclick=()=>{if(ids.length&&music()?.playCollection?.(canonicalIds(ids)))show('player');else openHomeCollections('smart:taste')};
+  b.hidden=false;
+ }
  function renderHomePicks(){
   const el=get('svMusicHomePicks');if(!el)return;
   const library=music()?.browseTracks?.()||[],lists=smartLists(library);
+  renderHomeSayviPick(library,lists);
   const defs=[['Мой микс',lists.find(p=>p.id==='smart:taste')?.ids||[],'По вашему вкусу'],['Релакс',homeMoodIds(library,/ambient|chill|lounge|acoustic|downtempo|classical|джаз|эмбиент|акустик|классик|релакс|спокой|лоу.?фай|lo.?fi/i),'Спокойный ритм'],['В дорогу',homeMoodIds(library,/dance|pop|rock|house|electronic|disco|funk|поп|рок|танцев|электрон|хаус|диско/i),'Энергия движения']];
   el.replaceChildren();
   for(const [title,ids,caption] of defs){
