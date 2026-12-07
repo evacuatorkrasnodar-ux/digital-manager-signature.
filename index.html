@@ -11646,4 +11646,29 @@ html:root body #sayviMusicPage #svMusicLibrary button.sv-pl-sayvi-example{displa
 html:root body #sayviMusicPage #svMusicLibrary button.sv-pl-sayvi-submit{width:auto!important;justify-self:start;min-width:0!important;min-height:40px!important;padding:9px 18px!important;border-radius:20px!important}
 html:root body #sayviMusicPage #svMusicLibrary button:is(.sv-pl-sayvi-example,.sv-pl-sayvi-mic)::before,html:root body #sayviMusicPage #svMusicLibrary button:is(.sv-pl-sayvi-example,.sv-pl-sayvi-mic)::after{content:none!important;display:none!important}
 </style>
+<style id="svMusicHeaderGeometry">
+/* Fixed navigation axis for Music browse pages; full player and editorial home keep their own layout. */
+html:root.sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage:not([data-music-view="home"]):not([data-music-view="player"]){
+ scrollbar-width:none!important;scroll-behavior:auto!important;
+}
+html:root.sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage:not([data-music-view="home"]):not([data-music-view="player"])::-webkit-scrollbar{display:none!important}
+html:root.sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage:not([data-music-view="home"]):not([data-music-view="player"])>header.sv-music-head{
+ grid-template-rows:44px!important;grid-auto-rows:auto;align-content:start!important;align-items:center!important;
+ min-height:calc(60px + env(safe-area-inset-top,0px))!important;
+ padding:calc(8px + env(safe-area-inset-top,0px)) max(var(--sv-music-page-inset),env(safe-area-inset-right,0px)) 8px max(var(--sv-music-page-inset),env(safe-area-inset-left,0px))!important;
+ transition:none!important;animation:none!important;
+}
+html:root.sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage:not([data-music-view="home"]):not([data-music-view="player"])>header.sv-music-head>:is(.sv-music-inner-back,.sv-pl-header-cancel,.sv-bulk-close){
+ grid-column:1!important;grid-row:1!important;justify-self:start!important;align-self:center!important;
+ box-sizing:border-box!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
+ margin:0!important;padding:0!important;transform:none!important;translate:none!important;transition:none!important;animation:none!important;
+}
+html:root.sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage:not([data-music-view="home"]):not([data-music-view="player"])>header.sv-music-head>.sv-music-inner-title{
+ grid-row:1!important;align-self:center!important;justify-self:stretch!important;margin:0!important;padding:0!important;transform:none!important;transition:none!important;animation:none!important;
+}
+html:root.sv-dock-search-available.sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="radio"]>header.sv-music-head{
+ grid-template-columns:88px minmax(0,1fr) 44px 44px!important;column-gap:0!important;
+}
+html:root.sv-dock-search-available.sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="radio"]>header.sv-music-head>#svRadioSearchOpen{display:none!important}
+</style>
 </body></html>
