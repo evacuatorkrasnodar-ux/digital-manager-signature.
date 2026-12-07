@@ -51,6 +51,8 @@ html:root.sv-music-boot.sv-music-boot-route body > footer.dock{
   const root=document.documentElement;
   // First paint uses the same state and geometry as the settled Home.
   root.classList.add('sv-home-launch-pending','sv-sayvi-handoff-demo','sv-sayvi-handoff-docked','sv-home-empty-at-launch','sv-home-empty-sphere','sv-home-empty-arrived');
+  root.classList.add('sv-home-dock-first-paint');
+  window.addEventListener('hashchange',()=>{if(location.hash&&location.hash!=='#home')root.classList.remove('sv-home-dock-first-paint')});
   setTimeout(()=>{
    if(root.classList.contains('sv-home-launch-pending')){
     root.classList.remove('sv-home-launch-pending');
@@ -10937,6 +10939,22 @@ html:root[data-theme="light"][data-theme].sv-music-screen.sv-music-browse body #
  html:root[data-theme="light"][data-theme].sv-music-screen.sv-music-browse body #svMusicHomeMiniSlot > #sayviMusicMini.sv-music-mini-inline:not([hidden]){
   background:#f7f8fa!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
  }
+}
+</style>
+<style id="svHomeDockFirstPaintV484">
+/* First Home paint uses the same three-slot geometry as Signature continuity.
+   The runtime takes ownership as soon as data-r162-home-dock is installed. */
+html:root[data-theme="light"][data-theme].sv-home-dock-first-paint:not(.seyveo-conversation):not(.sv-music-screen):not(.sv-global-search-open) body > footer.dock.sv-shared-dock:not([data-r162-home-dock]):not(.seyveo-music-dock):not(.seyveo-browser-dock):not(.sv-music-navigation-only)::before{
+ max-width:calc(var(--sv-feng-capsule,248px) * .75)!important;
+ animation:none!important;transition:none!important;
+}
+html:root[data-theme="light"][data-theme].sv-home-dock-first-paint:not(.seyveo-conversation):not(.sv-music-screen):not(.sv-global-search-open) body > footer.dock.sv-shared-dock:not([data-r162-home-dock]):not(.seyveo-music-dock):not(.seyveo-browser-dock):not(.sv-music-navigation-only)>#assistantButton#assistantButton{
+ opacity:0!important;visibility:hidden!important;pointer-events:none!important;animation:none!important;transition:none!important;
+}
+/* One crisp red counter, same size, position, data and route visibility. */
+html:root[data-theme][data-theme] body footer.dock.sv-shared-dock:not(.seyveo-music-dock):not(.sv-music-navigation-only):not(.seyveo-browser-dock) > #navTasks#navTasks[data-sv-review-count]::after,
+html:root[data-theme][data-theme] body footer.dock.sv-shared-dock:not(.seyveo-music-dock):not(.sv-music-navigation-only):not(.seyveo-browser-dock) > #navTasks#navTasks[data-sv-review-count]:is(.active,.sv-dock-nav-press)::after{
+ background:#FF3B30!important;color:#fff!important;
 }
 </style>
 </body></html>
