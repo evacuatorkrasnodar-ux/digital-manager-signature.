@@ -5,6 +5,7 @@
  */
 (()=>{
  'use strict';
+ const explicitOnly=document.currentScript?.hasAttribute('data-sv-explicit-voice')===true;
  let context=null,source=null,request=null,revision=0,starting=false;
  const announce=(stage,message='')=>{
   document.dispatchEvent(new CustomEvent('seyveo:voice-status',{detail:{stage,message}}));
@@ -52,7 +53,7 @@
   announce('idle');
  };
  const previousStop=window.SEYVEO_CONVERSATION_STOP_SPEECH;
- window.SEYVEO_CONVERSATION_STOP_SPEECH=()=>{
+ if(!explicitOnly)window.SEYVEO_CONVERSATION_STOP_SPEECH=()=>{
   stop();
   if(typeof previousStop==='function')previousStop();
  };
@@ -72,6 +73,7 @@
     const data=await response.json().catch(()=>({}));
     throw Error(data.error||'Ошибка голосового сервера: '+response.status);
    }
+   if(!/audio\/wav/i.test(response.headers.get('content-type')||''))throw Error('Голос Сэйви недоступен.');
    const audioData=await response.arrayBuffer();
    if(ticket!==revision)return;
    const decoded=await context.decodeAudioData(audioData);
@@ -99,7 +101,7 @@
    console.error('[SEYVEO Voice]',error);
   }
  };
- window.SEYVEO_CONVERSATION_READ_REPLY=async text=>{
+ const read=async text=>{
   // Pressing the speaker again stops both synthesis and playback.
   if(starting||request||source){stop();return}
   const parts=splitPhrases(text);
@@ -119,5 +121,7 @@
    announce('error',String(error?.message||error));
   }
  };
+ window.SEYVEO_PRIVATE_VOICE=Object.freeze({read,stop});
+ if(!explicitOnly)window.SEYVEO_CONVERSATION_READ_REPLY=read;
  window.addEventListener('pagehide',stop,{once:true});
 })();
