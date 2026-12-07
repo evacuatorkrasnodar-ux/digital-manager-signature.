@@ -1683,6 +1683,7 @@ function directorCycleState(x){
  return {busy:!!roomTest,manual:rtaManualReady(),hasUndo:!!rtaAdviceUndo,rounds:x?.p.rounds||0,now,planReady:!!p&&p.d===rtaAfter&&p.key===rtaTargetSelect.value&&p.eqKey===rtaEqKey()&&rtaAdviceKey(p.d)&&Number.isFinite(p.d.time)&&p.d.time<=now&&now-p.d.time<=1800000};
 }
 function runDirectorCycle(cmd){
+ const env=currentSoundEnvironment();if(env!=='car'){voiceStatus('Сэйви: '+directorEnvironmentGuidance(env));return}
  const x=acousticProtocolState(),review=directorCurrentReview(),state=directorCycleState(x),step=directorCycleDecision(x,review,state);
  if(cmd==='status'){voiceStatus('Сэйви: '+step.message+' Коррекций в протоколе: '+state.rounds+'/3.');return}
  if(step.action==='setup'){runDirectorSetupCommand('setup');return}
@@ -1811,6 +1812,24 @@ function runDirectorDsp(cmd){
 }
 
 // V82: the director exposes the existing acoustic workflow, without bypassing test consent.
+// V501: environment-specific guidance, never start a car measurement from a different workspace.
+function directorEnvironmentGuidance(env){
+ const guides={
+  hifi:'Hi-Fi: проверьте левый и правый каналы, симметрию расположения колонок и уровень сабвуфера, если он есть. Параметры аппаратуры в проекте не передаются усилителю. Измерение АЧХ Hi-Fi пока не реализовано. Можно выбрать ручной EQ, оценить звук и сохранить профиль Hi-Fi.',
+  cinema:'Кинотеатр: проверьте конфигурацию колонок и используйте тест каналов самого ресивера. SEYVEO сейчас обрабатывает стереосигнал; схема 7.1.4 не означает независимый многоканальный вывод. Можно сохранить отдельный профиль кинотеатра. Автоматический замер физических каналов пока не реализован.',
+  headphones:'Наушники: начните с комфортной громкости и нейтрального стерео. Проверьте направления HRTF отдельно, если хотите пространственный звук. Микрофон помещения не измеряет АЧХ наушников у уха. Можно оценить ручной EQ и сохранить профиль наушников; персональная акустическая калибровка пока не реализована.',
+  studio:'Студия: проверьте подключение DSP и выберите среду прослушивания. Анализ записи не заменяет измерение акустики.'
+ };
+ return Object.prototype.hasOwnProperty.call(guides,env)?guides[env]:'';
+}
+function directorEnvironmentCommand(raw){
+ const q=String(raw).toLowerCase().replace(/ё/g,'е').trim().replace(/^(?:сэйви|сейви|сэйва|сейва)[,\s]+/,'').replace(/[.!?]+$/,'').trim();
+ if(/^(?:настрой акустику|настрой мою акустику|помоги настроить звук|как настроить акустику)$/.test(q))return 'current';
+ if(/^(?:настрой|как настроить) (?:hi-fi|hi fi|хай-фай|домашнюю акустику|стереосистему)$/.test(q))return 'hifi';
+ if(/^(?:настрой|как настроить) (?:домашний кинотеатр|кинотеатр)$/.test(q))return 'cinema';
+ if(/^(?:настрой|как настроить) наушники$/.test(q))return 'headphones';
+ return '';
+}
 function directorSetupCommand(raw){
  const q=String(raw).toLowerCase().replace(/ё/g,'е').trim().replace(/^(?:сэйви|сейви|сэйва|сейва)[,\s]+/,'').replace(/[.!?]+$/,'').trim();
  if(/^(?:настрой (?:машину|автомобиль|акустику салона)|начни (?:настройку автомобиля|протокол настройки)|автонастройка автомобиля)$/.test(q))return 'setup';
@@ -1827,6 +1846,7 @@ function directorSetupCommand(raw){
  return '';
 }
 function runDirectorSetupCommand(cmd){
+ if(cmd!=='setup'&&cmd!=='stop'&&cmd!=='live'&&currentSoundEnvironment()!=='car'){voiceStatus('Сэйви: '+directorEnvironmentGuidance(currentSoundEnvironment()));return}
  if(cmd==='guidance'){const review=directorCurrentReview();voiceStatus('Сэйви: '+(!roomTest&&review.kind!=='none'&&review.kind!=='changed'?review.message:directorProtocolGuidance(acousticProtocolState(),!!roomTest,rtaManualReady(),Date.now())));return}
  if(cmd==='stop'){if(roomTest)cancelRoomTest('Замер остановлен специалистом.');voiceStatus('Сэйви: измерение остановлено.');return}
  if(cmd==='live'){startIntelligence();voiceStatus($('intelligenceState').textContent);return}
@@ -1847,6 +1867,7 @@ function runDirectorSetupCommand(cmd){
  if(cmd==='report')syncAcousticProtocol();
 }
 function voiceCommand(raw){
+ const environment=directorEnvironmentCommand(raw);if(environment){const env=environment==='current'?currentSoundEnvironment():environment;if(env==='car'){runDirectorSetupCommand('setup');return}voiceStatus('Сэйви: '+directorEnvironmentGuidance(env));return}
  const cycle=directorCycleCommand(raw);if(cycle){runDirectorCycle(cycle);return}
  const personalCommand=directorPersonalCommand(raw);if(personalCommand){runDirectorPersonal(personalCommand);return}
  const dsp=directorDspCommand(raw);if(dsp){runDirectorDsp(dsp);return}
@@ -3060,11 +3081,18 @@ const negativeSoundMemory=Object.create(null);
 function currentSoundEnvironment(){return labRoot.querySelector('main')?.dataset.environment||'studio'}
 function memorySlot(){const env=currentSoundEnvironment();return env==='car'?selectedCar:env}
 function memoryName(){const slot=memorySlot(),environment=({hifi:'Домашняя акустика',cinema:'Кинотеатр',headphones:'Наушники',studio:'Reference'})[slot];if(environment)return environment;const full=carModels[slot]?.name||'Автомобиль',name=garageDisplayName(full),year=full.match(/\b(?:19|20)\d{2}\b/)?.[0];return year&&name!==full?name+' · '+year:name}
+// Restore explicit feedback for imported cars too, with bounded and validated keys.
+function restoreSoundMemoryRatings(data,valid){
+ const allowed=k=>/^(?:cls|x5|hifi|cinema|headphones|studio|car-[a-z0-9-]{8,80})$/i.test(k);
+ const load=source=>{const out=Object.create(null);if(!source||typeof source!=='object'||Array.isArray(source))return out;let count=0;for(const [slot,list] of Object.entries(source)){if(!allowed(slot)||!Array.isArray(list))continue;if(count++>=200)break;out[slot]=list.filter(valid).slice(-12)}return out};
+ return {positive:load(data),negative:load(data?.rejected)};
+}
 function validMemorySample(v){return Array.isArray(v)&&v.length===10&&v.every(x=>Number.isFinite(x)&&x>=-12&&x<=12)}
 try{
  const data=JSON.parse(localStorage.getItem(soundMemoryKey)||'{}');
- for(const slot of Object.keys(soundMemory))if(Array.isArray(data[slot]))soundMemory[slot]=data[slot].filter(validMemorySample).slice(-12);
- for(const [slot,list] of Object.entries(data.rejected||{}))if(Array.isArray(list))negativeSoundMemory[slot]=list.filter(validMemorySample).slice(-12);
+ const restored=restoreSoundMemoryRatings(data,validMemorySample);
+ for(const [slot,list] of Object.entries(restored.positive))soundMemory[slot]=list;
+ for(const [slot,list] of Object.entries(restored.negative))negativeSoundMemory[slot]=list;
 }catch(e){}
 const memoryPanel=document.createElement('section');memoryPanel.style.cssText='margin:14px 0;padding:16px;border:1px solid #dce5ed;border-radius:20px;background:#fff';
 memoryPanel.innerHTML='<div class="row between"><span class="eyebrow">SEYVEO / ПАМЯТЬ ЗВУКА</span><span id="memoryBadge" class="eyebrow" hidden></span></div><h3 style="margin:10px 0;font-size:17px">Мой характер звука</h3><p id="memoryCar" class="muted"></p><div id="memoryGraph" style="display:grid;gap:12px;margin:12px 0"></div><div class="row"><button id="memoryLike" class="primary">Мне нравится звук</button><button id="memoryApply" disabled>Применить</button><button id="memoryUndo" disabled>Вернуть</button></div><p id="memoryStatus" role="status" class="muted"></p><details class="muted"><summary>Память Сэйви</summary><p>Сэйви запоминает до 12 одобренных и 12 отвергнутых вариантов ручного EQ отдельно для каждой среды и автомобиля. Скажите «мне не нравится звук», чтобы исключить похожий вариант. Почти одинаковые оценки не увеличивают вес. Можно удалить последнюю положительную или голосом последнюю отрицательную оценку. Громкость, микрофон и другие настройки не сохраняются здесь и не включаются автоматически. Данные остаются в браузере.</p><button id="memoryRemoveLast" type="button" disabled>Удалить последнюю оценку</button><button id="memoryClear">Очистить память этой среды</button></details>';
