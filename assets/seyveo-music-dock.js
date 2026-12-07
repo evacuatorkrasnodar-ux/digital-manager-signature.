@@ -165,7 +165,7 @@ function init(){
    else if(/^(?:недавние|недавно слушали|последние прослушанные)$/iu.test(term))found=library.filter(t=>t.playedAt>0).sort((a,b)=>b.playedAt-a.playedAt).slice(0,30);
    else{
     const tags=window.SEYVEO_MUSIC?.genreTasteTags?.(term)||[];
-    const variants=[term];const genreAliases={'рок':'rock','поп':'pop','джаз':'jazz','рэп':'rap','блюз':'blues','метал':'metal','классика':'classical'};if(genreAliases[term])variants.push(genreAliases[term]);if(term==='шамана'||term==='шаман')variants.push('shaman','шаман');if(term==='эда ширана'||term==='эд ширан'||term==='эд ширана')variants.push('ed sheeran','эд ширан');
+    const variants=[term];const genreAliases={'рок':'rock','поп':'pop','джаз':'jazz','рэп':'rap','блюз':'blues','метал':'metal','классика':'classical','классику':'classical'};if(genreAliases[term])variants.push(genreAliases[term]);if(term==='шамана'||term==='шаман')variants.push('shaman','шаман');if(term==='эда ширана'||term==='эд ширан'||term==='эд ширана')variants.push('ed sheeran','эд ширан');
     // Match whole phrase or known genre tags, never fabricate a mood or a song.
     const normalized=t=>[t.title,t.artist,t.album,t.genre].map(plNorm);
     const matches=variants.map(k=>window.SEYVEO_SEARCH_MATCH?.prepare(k)||((v)=>v.includes(k)?72:0));
@@ -269,17 +269,41 @@ function init(){
    const form=document.createElement('div');form.className='sv-pl-sayvi-form';
    const label=document.createElement('label');label.htmlFor='svPlaylistSmartRequest';label.textContent='Какую музыку собрать?';
    const field=document.createElement('textarea');field.id='svPlaylistSmartRequest';field.className='sv-pl-sayvi-input';field.rows=2;field.maxLength=400;field.placeholder='В дорогу, добавь рок';
+   const inputWrap=document.createElement('div');inputWrap.className='sv-pl-sayvi-input-wrap';
+   const mic=playlistButton('',toggleVoice,'sv-pl-sayvi-mic');mic.setAttribute('aria-label','Диктовать команду');mic.setAttribute('aria-pressed','false');mic.innerHTML=glyph('M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0zM5 11v1a7 7 0 0 0 14 0v-1M12 19v3M9 22h6');
+   inputWrap.append(field,mic);
+   const examples=document.createElement('div');examples.className='sv-pl-sayvi-examples';examples.setAttribute('aria-label','Примеры команд');
+   for(const [caption,request] of [['В дорогу','В дорогу, добавь рок и поп'],['Любимые песни','Создай плейлист из любимых песен'],['Для отдыха','Для отдыха, добавь джаз и классику']]){
+    const chip=playlistButton(caption,()=>{stopVoice();field.value=request;syncField()},'sv-pl-sayvi-example');examples.append(chip);
+   }
    const hint=document.createElement('p');hint.textContent='Подбор из вашей медиатеки. Список можно изменить перед сохранением.';
+   let recognition=null,voiceObserver=null;
+   function stopVoice(){const old=recognition;recognition=null;voiceObserver?.disconnect();voiceObserver=null;mic.setAttribute('aria-pressed','false');mic.setAttribute('aria-label','Диктовать команду');if(old){old.onresult=old.onerror=old.onend=null;try{old.abort()}catch{}}}
+   function toggleVoice(){
+    if(recognition){stopVoice();result.textContent='';return}
+    const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!Rec){result.textContent='Диктовка недоступна в этом браузере. Введите команду вручную.';return}
+    try{
+     const rec=new Rec();recognition=rec;rec.lang='ru-RU';rec.interimResults=false;rec.continuous=false;
+     mic.setAttribute('aria-pressed','true');mic.setAttribute('aria-label','Остановить диктовку');result.textContent='Слушаю…';
+     rec.onresult=e=>{if(recognition!==rec||!form.isConnected)return;const spoken=Array.from(e.results).map(x=>x[0]?.transcript||'').join(' ').trim();if(spoken){field.value=spoken.slice(0,400);syncField()}else result.textContent='Не удалось распознать речь.'};
+     rec.onerror=e=>{if(recognition!==rec)return;result.textContent=e.error==='not-allowed'||e.error==='service-not-allowed'?'Разрешите доступ к микрофону или введите команду вручную.':'Не удалось распознать речь. Попробуйте ещё раз.';stopVoice()};
+     rec.onend=()=>{if(recognition!==rec)return;if(result.textContent==='Слушаю…')result.textContent='';stopVoice()};
+     voiceObserver=new MutationObserver(()=>{if(!form.isConnected||!playlistEditing||!active||view!=='library')stopVoice()});voiceObserver.observe(page,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden','data-music-view']});
+     rec.start();
+    }catch{stopVoice();result.textContent='Микрофон недоступен. Введите команду вручную.'}
+   }
    const result=document.createElement('p');result.className='sv-pl-sayvi-result';result.setAttribute('role','status');
    const submit=playlistButton('Подобрать музыку',()=>{
-    const raw=field.value.trim();if(!raw)return;
+    const raw=field.value.trim();if(!raw)return;stopVoice();
     const parsed=parseSmartPlaylistRequest(raw,library);
     if(!parsed.ids.size){result.textContent='Подходящие песни не найдены. Попробуйте другое название исполнителя или жанра.';return}
     name=parsed.name||'Мой микс';chosen=new Set(parsed.ids);smartMode=false;renderEditor();
     if(parsed.missing.length)editorError('Не найдены: '+parsed.missing.join(', ')+'. Проверьте подобранные песни.');
    },'sv-pl-sayvi-submit');submit.disabled=true;
-   field.addEventListener('input',()=>{submit.disabled=!field.value.trim();result.textContent='';field.style.height='auto';field.style.height=Math.min(180,Math.max(64,field.scrollHeight))+'px'});
-   form.append(label,field,hint,submit,result);el.append(form);
+   function syncField(){submit.disabled=!field.value.trim();result.textContent='';field.style.height='auto';field.style.height=Math.min(180,Math.max(64,field.scrollHeight))+'px'}
+   field.addEventListener('input',()=>{stopVoice();syncField()});
+   form.append(label,inputWrap,examples,hint,submit,result);el.append(form);
   }
   let editorError=text=>window.alert(text);
   function renderPicker(){
