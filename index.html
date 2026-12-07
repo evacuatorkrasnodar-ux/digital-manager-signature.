@@ -10599,7 +10599,7 @@ function loadRuntime(){
  if(runtimePromise)return runtimePromise;
  runtimePromise=new Promise((resolve,reject)=>{
   const script=document.createElement('script');
-  script.src='assets/seyveo-soundlab-runtime.js?v=464-collection-library-icon';
+  script.src='assets/seyveo-soundlab-runtime.js?v=465-light-all-graphs';
   script.async=true;
   const fail=()=>{script.remove();reject(new Error('Sound Lab runtime unavailable'))};
   script.onload=()=>{if(typeof window.mountSoundLab==='function')resolve();else fail()};
