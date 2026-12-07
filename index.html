@@ -7356,8 +7356,10 @@ html:root.sv-music-screen.sv-music-browse body #sayviMusicPage[data-music-view]:
 html:root.sv-music-screen.sv-music-browse body #sayviMusicPage[data-music-view]:not([data-music-view="home"]) > .sv-music-head > .sv-music-lockup{display:none!important}
 html:root.sv-music-screen.sv-music-browse body #sayviMusicPage[data-music-view]:not([data-music-view="home"]) .sv-music-inner-title{
  display:block!important;grid-column:2;grid-row:1;text-align:center;min-width:0;
- color:var(--text);font-size:clamp(13px,3.8vw,17px);font-weight:600;letter-spacing:-.025em;line-height:1.2;
+ color:var(--text);font:500 17px/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:normal;
+ overflow:hidden;
 }
+html:root.sv-music-screen.sv-music-browse body #sayviMusicPage[data-music-view]:not([data-music-view="home"]) .sv-music-inner-title > span{font:inherit!important;letter-spacing:inherit!important;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 #sayviMusicPage[data-music-view="replay"] [data-title-view="replay"],
 #sayviMusicPage[data-music-view="history"] [data-title-view="history"],
 #sayviMusicPage[data-music-view="library"] [data-title-view="library"],
