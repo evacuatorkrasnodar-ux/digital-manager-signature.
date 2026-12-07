@@ -1671,6 +1671,7 @@ html[data-theme="light"]:not(.sv-music-player-open) #svSmartMusicSheet[data-musi
    </div>
 
    <button id="sayviMusicMinimize" class="sv-music-minimize" type="button" aria-label="Свернуть музыку и вернуться в предыдущий раздел; воспроизведение продолжится, если разрешит система" title="Свернуть плеер"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 9 7 7 7-7"/></svg><span class="sv-player-close-handle" aria-hidden="true"></span></button>
+   <span id="svNowMixing" hidden>Mixing</span>
   </header>
  <section id="svMusicHome" class="sv-music-browse-panel" hidden aria-labelledby="svMusicHomeTitle">
   <h2 id="svMusicHomeTitle" hidden>Музыка</h2>
@@ -1783,7 +1784,7 @@ html[data-theme="light"]:not(.sv-music-player-open) #svSmartMusicSheet[data-musi
   <button type="button" id="svNowMore" aria-label="Другие действия" aria-expanded="false" aria-controls="svNowMenu" title="Ещё"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="2" fill="currentColor" stroke="none"/></svg></button>
  </div>
  <input id="sayviMusicSeek" class="sv-music-seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Положение воспроизведения" disabled/>
- <div class="sv-music-times" aria-hidden="true"><span id="sayviMusicElapsed">0:00</span><span id="svNowMixing" hidden>Mixing</span><span id="sayviMusicDuration">0:00</span></div>
+ <div class="sv-music-times" aria-hidden="true"><span id="sayviMusicElapsed">0:00</span><span id="sayviMusicDuration">0:00</span></div>
  <div id="svRadioSong" class="sv-radio-song" hidden><span id="svRadioSongTitle"></span><button id="svRadioSongLike" type="button" aria-label="Сохранить песню" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.78 3.08 Q12 2.56 12.22 3.08 L14.57 9.02 Q14.65 9.24 14.94 9.24 H21.58 Q22.08 9.24 21.7 9.56 L16.55 14.11 Q16.31 14.34 16.4 14.67 L18.03 20.86 Q18.16 21.36 17.76 21.04 L12.34 16.91 Q12 16.64 11.66 16.91 L6.24 21.04 Q5.84 21.36 5.97 20.86 L7.6 14.67 Q7.69 14.34 7.45 14.11 L2.3 9.56 Q1.92 9.24 2.42 9.24 H9.06 Q9.35 9.24 9.43 9.02 Z"/></svg></button></div>
  <div class="sv-radio-air-status" role="status"><span class="sv-radio-air-dot" aria-hidden="true"></span><span id="svRadioAirLabel">Пауза</span><button id="svRadioArchiveOpenPlayer" type="button" data-music-view-action="radio-archive" aria-label="История эфира Радио 107" title="История эфира" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11a8.6 8.6 0 1 1 2.4 7.1M3.5 5.5V11h5.5M12 7.5v5l3 2"/></svg></button></div>
  <div class="sv-music-controls" role="group" aria-label="Управление воспроизведением">
@@ -10450,7 +10451,8 @@ html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] #s
 html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] #sayviMusicSeek{--sv-range-empty:rgba(231,242,246,.20);--sv-range-filled:rgba(245,250,251,.9)}
 /* Show the mixing status only while the two local decks overlap. */
 #sayviMusicPage .sv-music-times{position:relative}
-#sayviMusicPage #svNowMixing{position:absolute;left:50%;transform:translateX(-50%);color:rgba(249,250,252,.92);font-size:10px!important;font-weight:400!important;letter-spacing:0;line-height:inherit;white-space:nowrap;pointer-events:none}
+#sayviMusicPage #svNowMixing{display:none;position:absolute;left:50%;top:32px;transform:translateX(-50%);color:rgba(249,250,252,.92);font-size:10px!important;font-weight:400!important;letter-spacing:.04em;line-height:12px;white-space:nowrap;pointer-events:none;z-index:8}
+html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player) #svNowMixing:not([hidden]){display:block!important}
 html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"] .sv-music-times > :is(#sayviMusicElapsed,#sayviMusicDuration){color:rgba(238,245,249,.52)!important;font-weight:400!important}
 #sayviMusicPage #svNowMixing[hidden]{display:none!important}
 /* Align the full player's lower controls to a single content axis. */
