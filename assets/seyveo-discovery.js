@@ -315,7 +315,7 @@ function button(label,cls,svg){
  const b=document.createElement('button');b.type='button';b.className=cls;b.setAttribute('aria-label',label);b.title=label;
  if(svg)b.innerHTML=svg;else b.textContent=label;return b;
 }
-const heartIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 5.5a5 5 0 0 0-7 0L12 7l-1.5-1.5a5 5 0 0 0-7 7L12 21l8.5-8.5a5 5 0 0 0 0-7Z"/></svg>';
+const heartIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.78 3.08 Q12 2.56 12.22 3.08 L14.57 9.02 Q14.65 9.24 14.94 9.24 H21.58 Q22.08 9.24 21.7 9.56 L16.55 14.11 Q16.31 14.34 16.4 14.67 L18.03 20.86 Q18.16 21.36 17.76 21.04 L12.34 16.91 Q12 16.64 11.66 16.91 L6.24 21.04 Q5.84 21.36 5.97 20.86 L7.6 14.67 Q7.69 14.34 7.45 14.11 L2.3 9.56 Q1.92 9.24 2.42 9.24 H9.06 Q9.35 9.24 9.43 9.02 Z"/></svg>';
 const playIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z" fill="currentColor" stroke="none"/></svg>';
 const savedRelease=r=>likes.find(x=>x.id===r.id||releaseKey(x)===releaseKey(r));
 const liked=r=>!!savedRelease(r);
@@ -461,7 +461,7 @@ html:root body #sayviMusicPage #sayviDiscoveryPanel .sv-new-tile .sv-discovery-r
 #sayviDiscoveryPanel .sv-new-actions{display:flex;justify-content:space-between;align-items:center;gap:4px}
 html:root body #sayviMusicPage #sayviDiscoveryPanel .sv-new-icon{width:44px!important;height:44px!important;min-height:44px!important;display:grid;place-items:center;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;transform:none!important;color:var(--secondary)}
 #sayviDiscoveryPanel .sv-new-icon svg{width:22px;height:22px}
-#sayviDiscoveryPanel .sv-new-icon[aria-pressed=true]{color:#ce4167!important}
+#sayviDiscoveryPanel .sv-new-icon[aria-pressed=true]{color:#216d68!important}
 #sayviDiscoveryPanel .sv-new-icon[aria-pressed=true] svg{fill:currentColor}
 html:root body #sayviMusicPage #sayviDiscoveryPanel .sv-new-story{grid-column:1/-1;display:grid;grid-template-columns:1fr 44px;gap:5px 12px;align-items:center;padding:16px 0;border-top:1px solid rgba(127,140,155,.15);border-bottom:1px solid rgba(127,140,155,.15);margin:7px 0}
 #sayviDiscoveryPanel .sv-new-story small{grid-column:1;color:var(--secondary);font-size:11px}
@@ -513,7 +513,7 @@ html:root body #sayviMusicPage[data-music-view="new"] #sayviDiscoveryPanel .sv-n
 html:root body #sayviMusicPage[data-music-view="new"] #sayviDiscoveryPanel .sv-new-cover .sv-new-cover-heart{right:0;top:0}
 #sayviDiscoveryPanel .sv-new-cover :is(.sv-new-cover-play,.sv-new-cover-heart):before{content:'';position:absolute;inset:7px;border-radius:50%;background:rgba(27,34,43,.62);border:1px solid rgba(255,255,255,.25);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 #sayviDiscoveryPanel .sv-new-cover :is(.sv-new-cover-play,.sv-new-cover-heart) svg{position:relative;width:17px!important;height:17px!important;z-index:1}
-html:root body #sayviMusicPage[data-music-view="new"] #sayviDiscoveryPanel .sv-new-cover .sv-new-cover-heart[aria-pressed=true]{color:#ff7998!important}
+html:root body #sayviMusicPage[data-music-view="new"] #sayviDiscoveryPanel .sv-new-cover .sv-new-cover-heart[aria-pressed=true]{color:#216d68!important}
 #sayviDiscoveryPanel .sv-new-cover-heart[aria-pressed=true] svg{fill:currentColor}
 #sayviDiscoveryPanel .sv-new-cover-soon{position:absolute;bottom:6px;left:6px;right:auto;font-size:10px;color:#fff;background:rgba(27,34,43,.65);border-radius:8px;padding:4px 7px}
 #sayviDiscoveryPanel .sv-new-copy{display:grid;gap:3px;min-width:0}
@@ -562,7 +562,7 @@ html:root body #sayviMusicPage[data-music-view="new"] #sayviDiscoveryPanel .sv-n
 html:root body #sayviMusicPage[data-music-view="new"] #sayviDiscoveryPanel .sv-new-cover :is(.sv-new-cover-play,.sv-new-cover-heart) svg{width:15px!important;height:15px!important}
 html:root body #sayviMusicPage[data-music-view="new"] #sayviDiscoveryPanel .sv-new-cover:has(.sv-new-no-art) :is(.sv-new-cover-play,.sv-new-cover-heart){color:#53606e!important}
 html:root body #sayviMusicPage[data-music-view="new"] #sayviDiscoveryPanel .sv-new-cover:has(.sv-new-no-art) :is(.sv-new-cover-play,.sv-new-cover-heart):before{background:rgba(255,255,255,.54)!important;border-color:rgba(127,140,155,.18)!important}
-html:root body #sayviMusicPage[data-music-view="new"] #sayviDiscoveryPanel .sv-new-cover .sv-new-cover-heart[aria-pressed=true]{color:#ce4167!important}
+html:root body #sayviMusicPage[data-music-view="new"] #sayviDiscoveryPanel .sv-new-cover .sv-new-cover-heart[aria-pressed=true]{color:#216d68!important}
 html:root body #sayviMusicPage[data-music-view="new"] #sayviDiscoveryPanel #svDiscoveryPublicSource{font-size:10px!important;opacity:.72;margin-top:8px!important;line-height:1.35!important}
 
 /* Compact filter sheet; keep full 44px targets even on small iPhones. */
@@ -737,7 +737,7 @@ function showPublic(items,stale=false){
  if(animateFeed&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches&&!document.hidden){
   cards.slice(0,9).forEach((card,i)=>{if(typeof card.animate==='function')card.animate([{opacity:0,transform:'translateY(5px)'},{opacity:1,transform:'translateY(0)'}],{duration:190,delay:Math.min(i,5)*16,easing:'cubic-bezier(.2,.7,.25,1)',fill:'backwards'})});
  }
- publicMessage(mode==='liked'?(cards.length?'':'Нажмите сердечко на релизе или анонсе — он останется здесь.'):stale?'Сохранённая подборка · обновление пока недоступно.':cards.length?'':'В каталоге пока нет подходящих релизов.');
+ publicMessage(mode==='liked'?(cards.length?'':'Нажмите звёздочку на релизе или анонсе — он останется здесь.'):stale?'Сохранённая подборка · обновление пока недоступно.':cards.length?'':'В каталоге пока нет подходящих релизов.');
  if(publicSource){publicSource.textContent='MusicBrainz · Cover Art Archive · даты могут уточняться';publicSource.hidden=false;$('svDiscoveryPublic').append(publicSource)}
 }
 async function requestCatalog(tags,future,signal,artists=[]){
