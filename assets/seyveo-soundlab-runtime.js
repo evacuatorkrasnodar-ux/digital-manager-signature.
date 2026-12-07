@@ -122,11 +122,13 @@ function harmonicEvidence(bins,step){
  for(let k=first;k<=end;k++)if(Number.isFinite(bins[k]))strongest=Math.max(strongest,bins[k]);
  if(strongest< -85)return [];
  const floor=Math.max(-85,strongest-32);
+ const peakCache=new Map();
  const peak=k=>{
+  if(peakCache.has(k))return peakCache.get(k);
   const p=bins[k],l=bins[k-1],r=bins[k+1],a=bins[k-4],b=bins[k+4];
-  if(![p,l,r,a,b].every(Number.isFinite)||p<floor||p<l||p<r||p===l&&p===r||p-(a+b)/2<6)return null;
+  if(![p,l,r,a,b].every(Number.isFinite)||p<floor||p<l||p<r||p===l&&p===r||p-(a+b)/2<6){peakCache.set(k,null);return null}
   const den=l-2*p+r,offset=den<0?clamp(.5*(l-r)/den,-.5,.5):0;
-  return {hz:(k+offset)*step,level:p};
+  const result={hz:(k+offset)*step,level:p};peakCache.set(k,result);return result;
  };
  const roots=[];
  for(let k=first;k<=last;k++){const p=peak(k);if(p)roots.push(p)}
@@ -1637,13 +1639,15 @@ function musicObservationStep(samples,t,levels,rms){
 }
 function musicObservationSummary(samples){
  if(!Array.isArray(samples)||samples.length<12||samples.some((x,i)=>!x||![x.t,x.low,x.high,x.level].every(Number.isFinite)||(i>0&&(x.t<=samples[i-1].t||x.t-samples[i-1].t>750)))||samples[samples.length-1].t-samples[0].t<2750)return null;
- const quantile=(a,q)=>{const s=a.slice().sort((x,y)=>x-y),i=(s.length-1)*q,j=Math.floor(i);return s[j]+(s[Math.min(j+1,s.length-1)]-s[j])*(i-j)};
- const low=quantile(samples.map(x=>x.low),.5),high=quantile(samples.map(x=>x.high),.5);
- const levels=samples.map(x=>x.level),variation=quantile(levels,.9)-quantile(levels,.1);
+ // V580: sort each field of each observation window at most once per summary.
+ const sortedWindows=new Map();
+ const quantile=(window,key,q)=>{let fields=sortedWindows.get(window);if(!fields){fields=new Map();sortedWindows.set(window,fields)}let s=fields.get(key);if(!s){s=window.map(x=>x[key]).sort((x,y)=>x-y);fields.set(key,s)}const i=(s.length-1)*q,j=Math.floor(i);return s[j]+(s[Math.min(j+1,s.length-1)]-s[j])*(i-j)};
+ const low=quantile(samples,'low',.5),high=quantile(samples,'high',.5);
+ const variation=quantile(samples,'level',.9)-quantile(samples,'level',.1);
  // V558: distinguish changing musical texture from a persistent spectral imbalance.
- const spread=key=>quantile(samples.map(x=>x[key]),.9)-quantile(samples.map(x=>x[key]),.1);
+ const spread=key=>quantile(samples,key,.9)-quantile(samples,key,.1);
  const half=Math.floor(samples.length/2),earlier=samples.slice(0,half),recent=samples.slice(-half);
- const shift=key=>Math.abs(quantile(recent.map(x=>x[key]),.5)-quantile(earlier.map(x=>x[key]),.5));
+ const shift=key=>Math.abs(quantile(recent,key,.5)-quantile(earlier,key,.5));
  const toneSpread=Math.max(spread('low'),spread('high')),spectralShift=Math.max(shift('low'),shift('high'));
  const textureChange=clamp(Math.max((toneSpread-4)/12,(spectralShift-3)/9),0,1);
  // V559: short-horizon trend confidence from consecutive pre-DSP observations.
@@ -1664,8 +1668,8 @@ function musicObservationSummary(samples){
  let structure='unknown',structureRisk=0;
  if(samples.length>=16&&samples.at(-1).t-samples[0].t>=3750){
   const before=samples.slice(-16,-8),after=samples.slice(-8),last=after.slice(-4);
-  const median=(a,key)=>quantile(a.map(x=>x[key]),.5);
-  const range=(a,key)=>quantile(a.map(x=>x[key]),.9)-quantile(a.map(x=>x[key]),.1);
+  const median=(a,key)=>quantile(a,key,.5);
+  const range=(a,key)=>quantile(a,key,.9)-quantile(a,key,.1);
   const baseline=median(before,'level'),recentLevel=median(after,'level'),lastLevel=median(last,'level');
   const relative=recentLevel-baseline,finish=lastLevel-median(after.slice(0,4),'level');
   const spectralJump=Math.max(...['low','high'].map(key=>Math.abs(median(after,key)-median(before,key))));
@@ -5009,7 +5013,7 @@ function syncIntelligence(message){
  $('intelligencePersonal').disabled=on||!hasPersonal;const pref=$('intelligencePersonal').closest('label');if(pref)pref.hidden=!hasPersonal;if(!hasPersonal&&!on)$('intelligencePersonal').checked=false;
  const compactToggle=$('svCompactDirectorToggle');if(compactToggle){studioSetAttr(compactToggle,'aria-label',on?'Выключить Сэйви':'Включить Сэйви');studioSetAttr(compactToggle,'aria-pressed',String(on));studioSetAttr(compactToggle.parentElement,'data-director-active',String(on))}
  studioSetText($('intelligenceBadge'),'');studioSetProp($('intelligenceBadge'),'hidden',true);
- $('intelligenceState').textContent=message||(!on?'Сэйви настроит музыку под вас.':bypass?'Сравнение с оригиналом · авто на паузе':playing?(protectionAttenuation()>0?'Сэйви · приоритет защиты':'Сэйви настраивает звук'):'Сэйви · ожидает музыку');
+ studioSetText($('intelligenceState'),message||(!on?'Сэйви настроит музыку под вас.':bypass?'Сравнение с оригиналом · авто на паузе':playing?(protectionAttenuation()>0?'Сэйви · приоритет защиты':'Сэйви настраивает звук'):'Сэйви · ожидает музыку'));
  const active=on&&!bypass,cut=liveBase?Math.max(0,...values.map((v,i)=>liveBase[i]-v),...(studio31Enabled&&studio31Live?studio31Live.map(b=>-b.gain):[])):0,peak=Math.max(0,...resonanceTracks.map((_,i)=>resonanceCut(i)));
  const db=v=>(v<.05?'':'−')+v.toFixed(1).replace('.',',')+' дБ';
  studioSetText(intelligenceModules[0],active?db(cut):'—');studioSetText(intelligenceModules[1],active?Math.round(spatialEffective*100)+'%':'—');studioSetText(intelligenceModules[2],active?db(peak):'—');
