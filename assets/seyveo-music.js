@@ -1576,7 +1576,14 @@ function collectionRender(){
  title.textContent=favoriteView?'Избранное':'Очередь';
  const dismiss=document.createElement('button');dismiss.type='button';dismiss.className='sv-music-panel-close';
  dismiss.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg>';
- dismiss.setAttribute('aria-label','Закрыть список');dismiss.addEventListener('click',hidePanels);
+ dismiss.setAttribute('aria-label',favoriteView?'Закрыть список':'Закрыть очередь');dismiss.addEventListener('click',hidePanels);
+ if(!favoriteView){
+  dismiss.classList.add('sv-queue-grabber');dismiss.replaceChildren();dismiss.title='Закрыть очередь';
+  let origin=null;
+  dismiss.addEventListener('pointerdown',e=>{if(e.button!==0)return;origin={id:e.pointerId,x:e.clientX,y:e.clientY};try{dismiss.setPointerCapture(e.pointerId)}catch{}});
+  dismiss.addEventListener('pointerup',e=>{if(!origin||origin.id!==e.pointerId)return;const dy=e.clientY-origin.y,dx=e.clientX-origin.x;origin=null;if(dy>36&&dy>Math.abs(dx)){e.preventDefault();dismiss.click()}});
+  dismiss.addEventListener('pointercancel',()=>{origin=null});
+ }
  header.append(title);
  header.append(dismiss);collection.append(header);
  if(!favoriteView){
