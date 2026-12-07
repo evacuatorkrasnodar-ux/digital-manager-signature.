@@ -934,7 +934,7 @@ const mixIsPure=()=>!!mixEngine()?.state?.()?.pure;
 function mixLabel(on){const label=$('svNowMixing');if(label)label.hidden=!on;if(mixLabelActive===!!on)return;mixLabelActive=!!on;document.dispatchEvent(new CustomEvent('seyveo:mix-state',{detail:{active:mixLabelActive}}))}
 function mixCancel(){
  cancelBeatTimer();const m=mix;mix=null;mixPrep=null;releasePreload();mixLabel(false);if(m?.handoffRate){try{audio.playbackRate=1}catch{}m.handoffRate=false}
- if(m){if(m.phase!=='starting'&&!m.labCompleted)soundLabCounts.mixInterrupted++;clearInterval(m.timer);clearTimeout(m.deadline);try{m.deck.pause();m.deck.removeAttribute('src');m.deck.load()}catch{}if(m.graph)mixBridge()?.releaseDeck?.(m.deck);try{if(m.url)URL.revokeObjectURL(m.url)}catch{}}
+ if(m){if(m.phase!=='starting'&&!m.labCompleted)soundLabCounts.mixInterrupted++;clearInterval(m.timer);clearTimeout(m.deadline);if(!m.adopted){try{m.deck.pause();m.deck.removeAttribute('src');m.deck.load()}catch{}if(m.graph)mixBridge()?.releaseDeck?.(m.deck);}try{if(m.url)URL.revokeObjectURL(m.url)}catch{}}
  mixEngine()?.endHandoff?.();mixEngine()?.setMixGain?.(1);
 }
 function mixTarget(){
@@ -1045,6 +1045,21 @@ function mixFinish(){
  const m=mix;
  if(!m||m.phase!=='overlap'||!mixValid(m)||m.deck.paused||m.deck.ended||m.deck.currentTime<.25){mixCancel();return false}
  clearInterval(m.timer);m.timer=0;m.phase='handoff';
+ // Native desktop: transfer ownership of the actual playing media element.
+ // Never reopen the same file or seek to a second copy after the overlap.
+ if(!m.graph&&m.url&&m.deck.readyState>=3&&!m.deck.seeking){
+  const position=m.deck.currentTime,oldDuration=audio.duration,early=!audio.ended;
+  savePosition(true);
+  if(mixBridge()?.promoteNativeDeck?.(m.deck,m.url)){
+   m.adopted=true;
+   if(m.shuffleAt!==null)shufflePosition=m.shuffleAt;
+   if(!switchTrack(m.at,true,true,position,true,true)){mixCancel();return false}
+   if(early&&m.end<oldDuration-.75)noteTailSkip(m.end,oldDuration);
+   m.labCompleted=true;soundLabCounts.mixCompleted++;
+   if(m.beatValid){soundLabCounts.beatAligned++;lastBeatMode='aligned'}else{soundLabCounts.beatFallback++;lastBeatMode='fallback'}
+   mixCancel();loadChapters();return true;
+  }
+ }
  // Hold the already audible incoming deck until primary playback is ready,
  // positioned and genuinely advancing. Never fade it on a stale playing event.
  try{mixDeckLevel(m,mixEngine().mixLevel()*m.inGain);mixEngine().beginHandoff?.();mixEngine().setMixGain(0)}catch{mixCancel();return false}
@@ -1704,7 +1719,7 @@ function collectionRender(){
  list.scrollTop=oldTop;
  syncQueueToggle();
 }
-function switchTrack(i,autoplay=false,fromNavigation=false,resumeSeconds=0,mixHandoff=false){
+function switchTrack(i,autoplay=false,fromNavigation=false,resumeSeconds=0,mixHandoff=false,adoptedDeck=false){
  if(!tracks.length)return false;
  clearTimeout(seekTimer);seekTimer=0;seekPreview=null;
  const newIndex=((i%tracks.length)+tracks.length)%tracks.length;
@@ -1713,8 +1728,8 @@ function switchTrack(i,autoplay=false,fromNavigation=false,resumeSeconds=0,mixHa
  if(!mixHandoff)mixCancel();preloadFailure=null;radioStopRecovery();
  const version=++selectVersion;
  if(!fromNavigation)resetShuffle(file);
- savePosition(true);resetChapters(file);positionFile=null;positionSource='';positionPending=null;
- audio.pause();mixEngine()?.resetTransportForSource?.();if(!mixHandoff&&!mixBridge()?.ios){audio.removeAttribute('src');audio.load()}safeRelease();
+ if(!adoptedDeck)savePosition(true);resetChapters(file);positionFile=null;positionSource='';positionPending=null;
+ if(!adoptedDeck){audio.pause();mixEngine()?.resetTransportForSource?.();if(!mixHandoff&&!mixBridge()?.ios){audio.removeAttribute('src');audio.load()}}safeRelease();
  radioFallback=false;
   if(file.radio){
    index=newIndex;audio.src=file.stream;
@@ -1729,13 +1744,12 @@ function switchTrack(i,autoplay=false,fromNavigation=false,resumeSeconds=0,mixHa
   updatePlay();return false;
  }
  index=newIndex;
- positionFile=file;positionSource=url;positionPending=resumeSeconds>0?resumeSeconds:null;
+ positionFile=file;positionSource=url;positionPending=!adoptedDeck&&resumeSeconds>0?resumeSeconds:null;
  writePosition(file,Math.max(0,resumeSeconds));
- audio.src=url;
- mixEngine()?.syncSource?.();
+ if(!adoptedDeck){audio.src=url;mixEngine()?.syncSource?.()}else{mixEngine()?.setMixGain?.(1)}
  // Start the local media request before expensive list/artwork rendering.
  let earlyPlay=null;
- if(autoplay){try{earlyPlay=Promise.resolve(mixHandoff?(mixEngine()?.setMixGain?.(0),audio.play()):continuous?audio.play():smoothPlay());earlyPlay.catch(()=>{})}catch{earlyPlay=null}}
+ if(autoplay&&!adoptedDeck){try{earlyPlay=Promise.resolve(mixHandoff?(mixEngine()?.setMixGain?.(0),audio.play()):continuous?audio.play():smoothPlay());earlyPlay.catch(()=>{})}catch{earlyPlay=null}}
  updateFavorite();
  const visible=infoFor(file);
  setPlayerTitle(visible.title);
@@ -1757,7 +1771,8 @@ function switchTrack(i,autoplay=false,fromNavigation=false,resumeSeconds=0,mixHa
    if(queueOpen)collectionRender();mediaSession();syncResume();
   }).catch(()=>{if(version===selectVersion)stage?.classList.remove('is-checking-artwork')});
  }
- if(autoplay){
+ if(adoptedDeck){audio.dispatchEvent(new Event('playing'));mixEngine()?.syncSource?.()}
+ else if(autoplay){
   const playing=earlyPlay||(mixHandoff?(mixEngine()?.setMixGain?.(0),audio.play()):continuous?audio.play():smoothPlay());
   if(playing&&typeof playing.catch==='function')playing.catch(()=>{
    if(version!==selectVersion)return;
