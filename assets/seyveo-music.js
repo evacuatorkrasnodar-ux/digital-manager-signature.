@@ -1478,7 +1478,7 @@ function openTrackContext(file,anchor,extras=[]){
  if(!file||file.radio||!anchor?.isConnected)return false;
  trackContextClose?.();
  const info=infoFor(file),order=queueOrder(),at=order.indexOf(tracks[index]),position=order.indexOf(file),liked=isFavorite(file);
- const glyphs={unqueue:'<path d="M4 6h16M4 12h10M4 18h10M16 15h5"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>',share:'<path d="M12 15V3m-4 4 4-4 4 4M7 10H4v10h16V10h-3"/>',playlist:'<path d="M3 6h13M3 12h10M3 18h8m7-8v8m-4-4h8"/>',back:'<path d="m14 5-7 7 7 7"/>',favorite:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.6l6.2-.9z"/>',next:'<path d="M4 6h10M4 12h10M4 18h6m7-8 4 3-4 3z"/>',last:'<path d="M4 5h16M4 10h16M4 15h8m4 0 3 4 3-4M19 11v8"/>',remove:'<path d="M4 6h16M9 6V4h6v2M6 6l1 14h10l1-14M10 10v6m4-6v6"/>'};
+ const glyphs={less:'<path d="M7 13v-9H4v9h3Zm0 0 5 7c1 1 3 0 2-2l-1-4h5a2 2 0 0 0 2-2l-1-6a2 2 0 0 0-2-2H7"/>',unqueue:'<path d="M4 6h16M4 12h10M4 18h10M16 15h5"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>',share:'<path d="M12 15V3m-4 4 4-4 4 4M7 10H4v10h16V10h-3"/>',playlist:'<path d="M3 6h13M3 12h10M3 18h8m7-8v8m-4-4h8"/>',back:'<path d="m14 5-7 7 7 7"/>',favorite:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.6l6.2-.9z"/>',next:'<path d="M4 6h10M4 12h10M4 18h6m7-8 4 3-4 3z"/>',last:'<path d="M4 5h16M4 10h16M4 15h8m4 0 3 4 3-4M19 11v8"/>',remove:'<path d="M4 6h16M9 6V4h6v2M6 6l1 14h10l1-14M10 10v6m4-6v6"/>'};
  const menu=document.createElement('div');menu.className='sv-track-popover';menu.setAttribute('role','group');menu.setAttribute('aria-label','Действия: '+(info.title||file.name||'Без названия'));
  const head=document.createElement('div');head.className='sv-track-popover-title';
  const title=document.createElement('strong');title.textContent=info.title||file.name||'Без названия';
@@ -1507,11 +1507,16 @@ function openTrackContext(file,anchor,extras=[]){
   add('back','Назад',()=>openTrackContext(file,anchor,extras));
   place();
  },false,false,true);
- if(at>=0&&!isRadio()&&file!==tracks[index]){
-  add('next','Играть следующим',()=>queueFileAction(file,'next')).classList.add('sv-track-queue-start');
-  add('last','В конец очереди',()=>queueFileAction(file,'last'));
- }
+ const canQueue=at>=0&&!isRadio()&&file!==tracks[index];
+ const nextAction=add('next','Играть следующим',()=>{if(!queueFileAction(file,'next'))sayviMessage('Не удалось изменить очередь.')});
+ nextAction.classList.add('sv-track-queue-start');
+ const afterAction=add('last','Играть после очереди',()=>{if(!queueFileAction(file,'last'))sayviMessage('Не удалось изменить очередь.')});
+ const reason=file===tracks[index]?'Это текущая песня':isRadio()?'Сейчас играет радио':'Сначала выберите песню для воспроизведения';
+ for(const b of [nextAction,afterAction]){b.disabled=!canQueue;if(!canQueue){b.title=reason;b.setAttribute('aria-description',reason)}}
+ if(canQueue){const remaining=order.slice(at+1).filter(f=>f!==file),tail=remaining[remaining.length-1];if(tail){const label=afterAction.querySelector('span'),sub=document.createElement('small');sub.textContent=infoFor(tail).title||tail.name||'Последний трек';label.append(sub)}}
+ else{const note=document.createElement('div');note.className='sv-track-popover-unavailable';note.textContent=reason;menu.append(note)}
  if(position>at&&at>=0&&!isRadio())add('unqueue','Убрать из очереди',()=>queueFileAction(file,'remove'));
+ if(dock?.recommendLessTrack){const less=add('less','Рекомендовать реже',()=>{if(dock.recommendLessTrack(favoriteId(file)))sayviMessage('Учту это в подборке «В твоём вкусе».');else sayviMessage('Не удалось сохранить предпочтение.')});less.classList.add('sv-track-queue-start')}
  for(const extra of extras)add(extra.key,extra.label,extra.action,extra.danger);
  document.body.append(menu);trackContextClose=dismiss;
  function place(){const rect=anchor.getBoundingClientRect(),vw=vp?.width||window.innerWidth,vh=vp?.height||window.innerHeight,vx=vp?.offsetLeft||0,vy=vp?.offsetTop||0;
