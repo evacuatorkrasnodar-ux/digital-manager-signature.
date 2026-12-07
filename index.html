@@ -11410,4 +11410,27 @@ html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMus
 html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"] #svMusicHome .sv-music-scene-copy > strong.sv-music-home-wordmark>span:first-child{font-weight:550!important;letter-spacing:.065em!important}
 html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"] #svMusicHome .sv-music-scene-copy > strong.sv-music-home-wordmark>span:last-child{font-size:.77em!important;font-weight:400!important;letter-spacing:-.025em!important}
 </style>
+<style id="svMusicHomeEdgeToEdge">
+/* Music home: remove the outer page frame, not the controls or content insets. */
+@media(max-width:680px){
+ html:root[data-theme][data-theme].sv-music-screen.sv-music-browse:has(#sayviMusicPage[data-music-view="home"]:not([hidden])),
+ html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body:has(#sayviMusicPage[data-music-view="home"]:not([hidden])),
+ html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body > .app:has(#sayviMusicPage[data-music-view="home"]:not([hidden])),
+ html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"]{
+  box-sizing:border-box!important;width:100%!important;max-width:none!important;
+  margin-inline:0!important;border:0!important;outline:0!important;border-radius:0!important;
+  box-shadow:none!important;clip-path:none!important;-webkit-mask-image:none!important;mask-image:none!important;
+ }
+ html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body:has(#sayviMusicPage[data-music-view="home"]:not([hidden])),
+ html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body > .app:has(#sayviMusicPage[data-music-view="home"]:not([hidden])){
+  padding-inline:0!important;
+ }
+ html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body > .app:has(#sayviMusicPage[data-music-view="home"]:not([hidden]))::before,
+ html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body > .app:has(#sayviMusicPage[data-music-view="home"]:not([hidden]))::after,
+ html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"]::before,
+ html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"]::after{
+  border:0!important;outline:0!important;box-shadow:none!important;
+ }
+}
+</style>
 </body></html>
