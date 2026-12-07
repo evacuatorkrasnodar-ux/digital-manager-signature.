@@ -937,7 +937,7 @@ html:root[data-theme="light"] body #seyveoPayDialog#seyveoPayDialog:not(#svWorkS
     without adding a second blur surface or changing their layout. The
     Music header already contains all three playlist rows and is sticky.
     Existing measured full-header overlays remain the sole material owner. */
- html:root[data-theme="light"].sv-music-screen.sv-music-browse body #sayviMusicPage > .sv-music-head,
+ html:root[data-theme="light"].sv-music-screen.sv-music-browse body #sayviMusicPage:not(.sv-editorial-cover-active) > .sv-music-head,
  html:root[data-theme="light"] body #calendarPage:not([hidden]) > .calendar-header,
  html:root[data-theme="light"] body #manageThemeScreen:not([hidden]) > .manage-theme-head,
  html:root[data-theme="light"] body #sayviSurfacePage[data-sv-subject]:not([data-sv-subject="mail"]):not(.sv-full-glass-ready) > .sv-deep-top{

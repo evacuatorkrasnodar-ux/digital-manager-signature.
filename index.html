@@ -1078,7 +1078,7 @@ html:root[data-theme="light"] body #assistantButton > .sv-sayvi-mini-copy[src*="
 <script src="assets/seyveo-scan-auto.js?v=2" defer></script>
 <link rel="stylesheet" href="assets/seyveo-signature.css?v=1">
 <script src="assets/seyveo-signature.js?v=20261125-stylus-v2" defer></script>
-<link rel="stylesheet" href="assets/seyveo-navigation-glass.css?v=20261129-css-cleanup-v1">
+<link rel="stylesheet" href="assets/seyveo-navigation-glass.css?v=20261129-css-cleanup-v1-editorial-cover-v2">
 <link rel="stylesheet" href="assets/seyveo-notebook-collections.css?v=20261126-avatar-glass-v118">
 <link rel="stylesheet" href="assets/seyveo-bulk-selection.css?v=20261129-delete-standard-v3">
 <link rel="stylesheet" href="assets/seyveo-media-pearl.css?v=20261126-v191">
@@ -11169,5 +11169,37 @@ html:root body .sv-track-popover .sv-track-popover-quick button.sv-track-popover
  html:root[data-theme="light"][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]) > header.sv-music-head::after{content:none!important;display:none!important;background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important}
  html:root[data-theme="light"][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]) > header.sv-music-head > .sv-music-lockup{background:transparent!important;background-image:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;border:0!important}
 }
+
+/* Same layout, but the shared header optics are disabled at their source. */
+@media(max-width:600px) and (orientation:portrait){
+ html:root[data-theme="light"][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage.sv-editorial-cover-active[data-music-view="home"] > header.sv-music-head{
+  --sv-header-glass-face:transparent!important;--sv-header-glass-filter:none!important;
+  --sv-white-pearl-header-face:transparent!important;--sv-white-pearl-floating-blur:none!important;
+  background:transparent!important;background-color:transparent!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  box-shadow:none!important;border:0!important;filter:none!important;
+ }
+ html:root[data-theme="light"][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage.sv-editorial-cover-active[data-music-view="home"] > header.sv-music-head > :is(.sv-scroll-glass-material,.sv-full-header-material){display:none!important}
+}
 </style>
+<script id="svEditorialHeaderMaterialGuard">
+(()=>{const page=document.getElementById('sayviMusicPage'),head=page?.querySelector(':scope > .sv-music-head'),welcome=document.getElementById('svMusicWelcome'),root=document.documentElement;
+if(!page||!head||!welcome)return;
+const media=matchMedia('(max-width:600px) and (orientation:portrait)');
+const props={background:'transparent','background-image':'none','-webkit-backdrop-filter':'none','backdrop-filter':'none','box-shadow':'none','border':'0','filter':'none'};
+let snapshot=null;
+function sync(){
+ const enabled=media.matches&&!page.hidden&&page.dataset.musicView==='home'&&welcome.hidden&&root.dataset.theme==='light';
+ page.classList.toggle('sv-editorial-cover-active',enabled);
+ if(enabled&&!snapshot){snapshot=Object.keys(props).map(p=>[p,head.style.getPropertyValue(p),head.style.getPropertyPriority(p)]);for(const [p,v] of Object.entries(props))head.style.setProperty(p,v,'important')}
+ else if(!enabled&&snapshot){for(const [p,v,priority] of snapshot){if(v)head.style.setProperty(p,v,priority);else head.style.removeProperty(p)}snapshot=null}
+}
+const observer=new MutationObserver(sync);
+observer.observe(page,{attributes:true,attributeFilter:['hidden','data-music-view']});
+observer.observe(welcome,{attributes:true,attributeFilter:['hidden']});
+observer.observe(root,{attributes:true,attributeFilter:['data-theme']});
+if(media.addEventListener)media.addEventListener('change',sync);else media.addListener(sync);
+sync();
+})();
+</script>
 </body></html>
