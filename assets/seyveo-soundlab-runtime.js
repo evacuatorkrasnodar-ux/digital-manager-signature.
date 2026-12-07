@@ -4035,11 +4035,16 @@ function learningBound(v){
  const a=v.map(x=>clamp(x,-1,1)),boost=a.reduce((s,x)=>s+Math.max(0,x),0);
  return a.map(x=>x>0&&boost>1?x/boost:x);
 }
+// V557: compare learned references in both heard and bounded EQ space.
+function learningRejected(sample,negative,threshold=.2){
+ if(!learningValid(sample))return false;
+ return learningClean({negative}).negative.some(n=>learningClose(sample,n,threshold)||learningClose(learningBound(sample),learningBound(n),threshold));
+}
 // V553: confidence-limited consensus from distinct explicit ratings; never override declared direction.
 function learningConfidence(feedback){
  const p=learningClean(feedback),accepted=[];
  for(const raw of p.positive){
-  if(p.negative.some(n=>learningClose(raw,n)))continue;
+  if(learningRejected(raw,p.negative))continue;
   const sample=learningBound(raw);
   if(!accepted.some(v=>learningClose(v,sample,.12)))accepted.push(sample);
  }
@@ -4048,7 +4053,9 @@ function learningConfidence(feedback){
  const spread=count?Math.sqrt(accepted.reduce((s,v)=>s+v.reduce((n,x,i)=>n+(x-mean[i])**2,0),0)/(10*count)):0;
  const agreement=1-clamp((spread-.15)/.55,0,1);
  const support=Math.min(1,count/5);
- const rejection=p.negative.length/(p.negative.length+count||1);
+ const distinctRejected=[];
+ for(const raw of p.negative){const sample=learningBound(raw);if(!distinctRejected.some(v=>learningClose(v,sample,.12)))distinctRejected.push(sample)}
+ const rejection=distinctRejected.length/(distinctRejected.length+count||1);
  const weight=count?(.1+.5*support)*(.25+.75*agreement)*(1-.5*rejection):0;
  return {accepted,mean,count,spread,weight,level:!count?'none':count<3?'early':spread>.45||rejection>=.5?'mixed':count>=5&&spread<=.25?'stable':'developing'};
 }
@@ -4062,7 +4069,7 @@ function learningTraitGuard(candidate,traits){
 }
 function learningReference(base,feedback,hasBase,traits){
  const p=learningClean(feedback),confidence=learningConfidence(p);
- const rejected=v=>p.negative.some(n=>learningClose(v,n));
+ const rejected=v=>learningRejected(v,p.negative);
  const safeBase=learningTraitGuard(base,traits);
  const blend=(v,w)=>learningTraitGuard(safeBase.map((x,i)=>x*(1-w)+v[i]*w),traits);
  // Use only the consensus, never jump to a strongly differing individual rating.
@@ -4150,7 +4157,7 @@ function runTrackSound(cmd){
 function directorIntegratedReference(base,saved,traits,negative,trial){
  if(!learningValid(base)||trial||!learningValid(saved))return base;
  const candidate=learningTraitGuard(trackSoundReference(base,saved),traits);
- if(learningClean({negative}).negative.some(n=>learningClose(n,candidate)))return base;
+ if(learningRejected(candidate,negative))return base;
  return candidate;
 }
 function trackSoundSessionReference(base,key){
@@ -4189,7 +4196,7 @@ function directorFeedbackEvidence(){
  return learningEvidence(performance.now(),directorTrialAt,directorSelfControl,directorQuality,{eq:values,fine:studio31Live?studio31Live.map(b=>b.gain):[]});
 }
 function directorFeedbackReady(){return directorFeedbackEvidence()==='ready'}
-function directorAlternative(base,heard,feedback){
+function directorAlternative(base,heard,feedback,traits){
  if(!learningValid(base)||!learningValid(heard))return null;
  const p=learningClean(feedback);
  // Alternatives use subtractive tonal shaping relative to the original session reference.
@@ -4204,7 +4211,9 @@ function directorAlternative(base,heard,feedback){
  const candidates=[...p.positive.slice().reverse().map(v=>['Любимый баланс',v.map((x,i)=>Math.min(x,base[i]))]),...patterns.map(([name,offset])=>[name,base.map((x,i)=>x+offset[i])])];
  for(const [name,v] of candidates){
   const next=learningBound(v).map((x,i)=>Math.min(x,base[i]));
-  if(learningValid(next)&&!learningClose(next,heard,.25)&&!p.negative.some(n=>learningClose(next,n,.25)))return {name,base:next};
+  // A trial may reduce gain, but must not contradict a declared tonal direction.
+  const guarded=learningTraitGuard(next,traits);
+  if(learningValid(next)&&learningClose(next,guarded,1e-8)&&!learningClose(next,heard,.25)&&!learningRejected(next,p.negative,.25))return {name,base:next};
  }
  return null;
 }
@@ -4266,11 +4275,12 @@ function recordDirectorLearning(like){
  const slot=memorySlot(),sample=values.map(v=>Math.round(v*10)/10);
  if(!learningValid(sample)){directorFeedbackMessage('Текущий EQ за пределами обучаемого диапазона. Оценка не сохранена.');return}
  const p=learningRate(directorLearningMemory[slot],sample,like);
+ if(!p.changed){directorFeedbackMessage('Похожая оценка уже запомнена. Звучание не изменено.',like?'like':'rejected');return}
  directorLearningMemory[slot]={positive:p.positive,negative:p.negative};
  const ok=persistMemory(),storage=ok?'':' (только в текущей сессии)';
  if(like){directorFeedbackMessage('Запомнила оценку устойчивого EQ'+storage+'. Учту в персональном режиме.','like');return}
  const original=directorTrial?.original||liveBase.slice();
- const next=directorAlternative(original,sample,p);
+ const next=directorAlternative(original,sample,p,intelligenceSnapshot?.declaredTraits);
  if(!next){directorFeedbackMessage('Оценка учтена'+storage+'. Других безопасных вариантов пока нет.','rejected');return}
  directorTrial={slot,original:original.slice(),previous:liveBase.slice()};
  liveBase=next.base.slice();directorTrialAt=performance.now();

@@ -1,0 +1,28 @@
+import fs from 'node:fs';
+import vm from 'node:vm';
+const source=fs.readFileSync(new URL('../assets/seyveo-soundlab-runtime.js',import.meta.url),'utf8');
+new vm.Script(source);
+const extract=name=>{const i=source.indexOf('function '+name+'(');if(i<0)throw Error(name);return source.slice(i,source.indexOf('\n}',i)+2)};
+const names=['learningClean','learningClose','learningRate','learningBound','learningRejected','learningConfidence','learningTraitGuard','learningReference','trackSoundReference','directorIntegratedReference','directorAlternative','personalTraitClean'];
+const helpers=source.match(/function learningValid\([^\n]+/)[0]+'\n'+names.map(extract).join('\n');
+const passed=new Function(helpers+`
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let passed=0;const check=(x,m)=>{if(!x)throw Error(m);passed++};
+const z=Array(10).fill(0), loud=Array(10).fill(2), quiet=Array(10).fill(.1), negative=Array(10).fill(-.8);
+check(learningRejected(quiet,[loud]),'bounded rejection');
+check(!learningRejected(negative,[loud]),'different reference');
+check(!learningRejected(z,[null,[]]),'bad stored values');
+check(learningConfidence({positive:[quiet],negative:[loud]}).count===0,'reject conflicting positive');
+check(learningReference(z,{positive:[quiet],negative:[loud]},false,{}).base===null,'no rejected learned reference');
+check(learningRate({positive:[quiet]},quiet,true).changed===false,'duplicate like');
+check(learningRate({negative:[negative]},negative,false).changed===false,'duplicate dislike');
+check(learningRate({negative:[negative]},negative,true).changed===true,'changed opinion');
+const a=learningConfidence({positive:[negative],negative:[loud]}),b=learningConfidence({positive:[negative],negative:[loud,Array(10).fill(3)]});
+check(a.weight===b.weight,'bounded duplicate rejection confidence');
+const saved=Array(10).fill(.2),base=Array(10).fill(.1);
+check(directorIntegratedReference(base,saved,{},[loud],false)===base,'track preference veto');
+check(directorAlternative(z,z,{}, {treble:1,bass:1,vocal:1,warmth:1})===null,'declared tonal directions preserved');
+const free=directorAlternative(z,z,{}, {});
+check(free&&free.base.every(x=>x<=0),'subtractive trial');
+return passed;`)();
+console.log('V557: '+passed+' adaptive learning checks passed');
