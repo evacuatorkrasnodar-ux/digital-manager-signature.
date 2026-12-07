@@ -143,7 +143,8 @@
   function beginHandoff(){handoff=true;return setMixGain(0)}
   function endHandoff(){if(handoff)lastStartAt=now();handoff=false}
   function mixLevel(){return clamp(base*fade*voiceDuck*transport)}
-  function setBaseVolume(v){if(!Number.isFinite(v)||!gainAvailable())return false;base=clamp(v);return apply()}
+  function notifyBaseVolume(){d.dispatchEvent(new w.CustomEvent('seyveo:volume-state',{detail:{baseVolume:base}}))}
+  function setBaseVolume(v){if(!Number.isFinite(v)||!gainAvailable())return false;const before=base;base=clamp(v);const ok=apply();if(base!==before)notifyBaseVolume();return ok}
   function setFade(v){if(!Number.isFinite(v)||!gainAvailable())return false;fade=clamp(v);return apply()}
   function setVoiceDuck(v){if(!Number.isFinite(v)||!gainAvailable())return false;if(voiceRamp)w.clearInterval(voiceRamp);voiceRamp=0;const target=clamp(v),from=voiceDuck,at=Date.now();if(d.hidden||audio.paused||Math.abs(from-target)<.001){voiceDuck=target;return apply()}voiceRamp=w.setInterval(()=>{const t=clamp((Date.now()-at)/220);voiceDuck=from+(target-from)*t;if(!apply()||t===1){w.clearInterval(voiceRamp);voiceRamp=0}},25);return true}
   // Independent, reversible transport envelope. Hold silence after pause;
@@ -214,7 +215,7 @@
   });
   audio.addEventListener('volumechange',()=>{
    if(graphRequired||graphActive()||Math.abs(audio.volume-expected)<.00001)return;
-   base=audio.volume;apply();
+   const before=base;base=audio.volume;apply();if(base!==before)notifyBaseVolume();
   });
   async function analyse(){
    if(busy||profileBusy){pending=true;return}
