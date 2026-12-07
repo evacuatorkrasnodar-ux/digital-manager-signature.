@@ -12236,20 +12236,18 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   if(show&&spatialPanel.parentNode!==spatialTarget)spatialTarget.append(spatialPanel);
   spatialDesktopLayerV441.hidden=!independent;
   newGarage.toggleAttribute('data-sv-desktop-fill',independent);
-  // V528: phone director takes the showroom slot; spatial controls live inside sound management.
+  // V531: restore the original always-open spatial instrument directly below the phone director.
   const phone=labRoot.host.dataset.svLabLayout==='phone'&&labRoot.host.hasAttribute('data-sv-compact-pages')&&setting==='eq'&&!labRoot.host.hasAttribute('data-sv-full-console');
   const spatialToggle=spatialPanel.querySelector('.sv-lab-module-toggle');
-  const spatialLabel=spatialToggle?.querySelector('.sv-lab-module-copy>strong');
   if(phone){
    if(mobileDirectorCapsule){
     if(newGarage.nextElementSibling!==mobileDirectorCapsule)newGarage.after(mobileDirectorCapsule);
     mobileDirectorCapsule.classList.add('sv-mobile-showroom-director');
    }
-   if(spatialPanel.parentNode!==labMaster){
-    labMaster.append(spatialPanel);spatialPanel.classList.remove('sv-lab-module-open');spatialToggle?.setAttribute('aria-expanded','false');
-   }
-   spatialPanel.classList.add('sv-mobile-master-spatial');
-   if(spatialLabel&&spatialLabel.textContent!=='Пространственное звучание')spatialLabel.textContent='Пространственное звучание';
+   const spatialAnchor=mobileDirectorCapsule?.parentNode===newGarage.parentNode?mobileDirectorCapsule:newGarage;
+   if(spatialAnchor.nextElementSibling!==spatialPanel)spatialAnchor.after(spatialPanel);
+   spatialPanel.classList.add('sv-lab-module-open');
+   if(spatialToggle?.getAttribute('aria-expanded')!=='true')spatialToggle?.setAttribute('aria-expanded','true');
   }else{
    if(mobileDirectorCapsule){
     if(mobileDirectorOrigin&&mobileDirectorCapsule.parentNode!==mobileDirectorOrigin){
@@ -12258,15 +12256,11 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
     }
     mobileDirectorCapsule.classList.remove('sv-mobile-showroom-director');
    }
-   if(spatialPanel.classList.contains('sv-mobile-master-spatial')){
-    spatialPanel.classList.remove('sv-mobile-master-spatial');spatialPanel.classList.add('sv-lab-module-open');spatialToggle?.setAttribute('aria-expanded','true');
-    if(spatialLabel)spatialLabel.textContent='Звуковая сцена';
-   }
    if(!show&&spatialPanel.parentNode!==spatialHome.parentNode)spatialHome.after(spatialPanel);
   }
   spatialPanel.hidden=labRoot.host.hasAttribute('data-sv-full-console')&&!show;
  }
- new MutationObserver(syncDesktopMaster).observe(labRoot.host,{attributes:true,attributeFilter:['data-sv-lab-layout','data-sv-lab-setting','data-sv-full-console','data-sv-portrait-console']});
+ new MutationObserver(syncDesktopMaster).observe(labRoot.host,{attributes:true,attributeFilter:['data-sv-lab-layout','data-sv-lab-setting','data-sv-full-console','data-sv-portrait-console','data-sv-compact-pages']});
  window.addEventListener('resize',syncDesktopMaster,{passive:true});
  syncDesktopMaster();
  const desktopMasterStyle=document.createElement('style');desktopMasterStyle.textContent=`
@@ -16995,12 +16989,8 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  @media(prefers-reduced-motion:reduce){:host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame) .sv-director-feedback>button[data-action]>svg{transition:none!important;}}
   :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout=phone]) .sv-signature-touch>button#svCompactDirectorToggle>.sv-peq-director-logo{width:28px!important;height:28px!important;flex:0 0 28px!important;}
 
- /* V528: fixed phone showroom capsule and accessible spatial disclosure in sound management. */
+ /* V531: fixed phone showroom director capsule; original spatial styles restored. */
  :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout=phone][data-sv-compact-pages]) .sv-lab-column-assistant>.sv-mobile-showroom-director{width:100%!important;max-width:326px!important;min-width:0!important;flex:0 0 44px!important;margin:6px auto 4px!important;align-self:center!important;box-sizing:border-box!important;}
- :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout=phone][data-sv-compact-pages]) #svLabSettings-output>#svLabSettings-spatial.sv-mobile-master-spatial{display:block!important;box-sizing:border-box!important;flex:0 0 auto!important;width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;max-height:none!important;margin:6px 0 0!important;padding:0!important;background:transparent!important;box-shadow:none!important;border:0!important;}
- :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout=phone][data-sv-compact-pages]) #svLabSettings-output>#svLabSettings-spatial.sv-mobile-master-spatial>.sv-lab-module-toggle{display:flex!important;align-items:center!important;gap:8px!important;width:100%!important;min-height:44px!important;height:auto!important;padding:4px 8px!important;box-sizing:border-box!important;text-align:left!important;}
- :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout=phone][data-sv-compact-pages]) #svLabSettings-output>#svLabSettings-spatial.sv-mobile-master-spatial:not(.sv-lab-module-open)>.sv-lab-module-body{display:none!important;}
- :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout=phone][data-sv-compact-pages]) #svLabSettings-output>#svLabSettings-spatial.sv-mobile-master-spatial.sv-lab-module-open>.sv-lab-module-body{display:block!important;min-height:0!important;padding:0 8px 8px!important;}
  `;labRoot.append(signatureFeedbackStyle);
 
  // Single first-paint transaction: outer host owns visibility, no individual arrow fade.
