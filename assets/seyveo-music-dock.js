@@ -205,85 +205,77 @@ function init(){
  }
  function playlistEditor(el,library,existing){
   if(existing)existing={...existing,ids:canonicalIds(existing.ids)};
-  resetBulk();setPlaylistDetail(null);
-  setPlaylistEditing(true);stopCoverObserver();el.replaceChildren();page.scrollTop=0;
-  const top=page.querySelector('.sv-music-head');
-  const labelTitle=top.querySelector('[data-title-view="library"]');labelTitle.textContent=existing?'Редактирование':'Новый плейлист';
-  const cancel=top.querySelector('.sv-music-inner-back').cloneNode(true);
-  cancel.removeAttribute('data-music-view-action');cancel.classList.add('sv-pl-header-action','sv-pl-header-cancel');cancel.setAttribute('aria-label','Назад');cancel.addEventListener('click',()=>{
-   const initial=new Set(existing?.ids||[]);
-   const dirty=photo!==(existing?.photo||'')||parsed.name.trim()!==(existing?.name||'')||chosen.size!==initial.size||[...chosen].some(id=>!initial.has(id));
+  resetBulk();setPlaylistDetail(null);setPlaylistEditing(true);stopCoverObserver();page.scrollTop=0;
+  const top=page.querySelector('.sv-music-head'),title=top.querySelector('[data-title-view="library"]');
+  const initialIds=canonicalIds(existing?.ids||[]),byId=new Map(library.map(t=>[t.artKey,t]));
+  let name=existing?.name||'',photo=validPhoto(existing?.photo),chosen=new Set(initialIds),draft=null,photoPending=false;
+  const glyph=path=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';
+  const cancel=top.querySelector('.sv-music-inner-back').cloneNode(true);cancel.removeAttribute('data-music-view-action');cancel.classList.add('sv-pl-header-action','sv-pl-header-cancel');cancel.setAttribute('aria-label','Назад');
+  const done=document.createElement('button');done.type='button';done.className='sv-pl-header-action sv-pl-header-done';done.innerHTML=glyph('m5 12 4.5 4.5L19 7');top.append(cancel,done);
+  function closeEditor(){setPlaylistEditing(false);renderTracks();page.scrollTop=0}
+  cancel.addEventListener('click',()=>{
+   if(draft!==null){draft=null;renderEditor();return}
+   const dirty=name.trim()!==(existing?.name||'')||photo!==(existing?.photo||'')||chosen.size!==initialIds.length||[...chosen].some((id,i)=>id!==initialIds[i]);
    if(dirty&&!window.confirm('Выйти без сохранения?'))return;
-   setPlaylistEditing(false);renderTracks();
+   closeEditor();
   });
-  const done=document.createElement('button');done.type='button';done.className='sv-pl-header-action sv-pl-header-done';done.setAttribute('aria-label','Сохранить плейлист');done.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>';done.disabled=true;done.addEventListener('click',save);top.append(cancel,done);
-  const panel=document.createElement('div');panel.className='sv-pl-smart-panel';
-  const label=document.createElement('label');label.className='sv-pl-smart-label';label.htmlFor='svPlaylistCommand';label.textContent='Название или команда';panel.append(label);
-  const input=document.createElement('textarea');input.id='svPlaylistCommand';input.rows=1;input.maxLength=400;input.placeholder='В дорогу, добавь рок и Эда Ширана';input.setAttribute('aria-label','Название и состав плейлиста');input.value=existing?.name||'';input.className='sv-pl-smart-input';panel.append(input);
-  const preview=document.createElement('div');preview.className='sv-pl-smart-preview';preview.setAttribute('aria-live','polite');panel.append(preview);top.append(panel);
-  const message=playlistNotice(el,'');message.classList.add('sv-pl-editor-message');message.setAttribute('role','status');
-  const manual=new Map((existing?.ids||[]).map(id=>[id,true]));
-  let parsed={name:existing?.name||'',query:'',ids:new Set(),missing:[],explicit:false,searchOnly:false},chosen=new Set(existing?.ids||[]),onlySelected=false;
-  const toolbar=document.createElement('div');toolbar.className='sv-pl-selection-toolbar';
-  const note=document.createElement('span');note.className='sv-pl-selection-count';toolbar.append(note);
-  const all=playlistButton('Выбрать все',()=>{const targets=selectionTargets();const value=!targets.every(t=>chosen.has(t.artKey));for(const t of targets)manual.set(t.artKey,value);if(!value&&onlySelected)onlySelected=false;refresh()});all.classList.add('sv-pl-select-all');
-  const toggle=playlistButton('Только выбранные',()=>{onlySelected=!onlySelected;refresh()});toggle.setAttribute('aria-pressed','false');toolbar.append(all,toggle);top.append(toolbar);
-  function selectionTargets(){return library.filter(t=>!parsed.searchOnly||parsed.ids.has(t.artKey))}
-  let photo=validPhoto(existing?.photo),photoPending=false;
-   const coverRow=document.createElement('div');coverRow.className='sv-pl-cover-editor';
-   const cover=document.createElement('span');cover.className='sv-pl-art sv-pl-cover-preview';cover.setAttribute('aria-hidden','true');
-   const tools=document.createElement('div');tools.className='sv-pl-cover-tools';
-   const status=document.createElement('small');status.setAttribute('role','status');
-   const choose=playlistButton('Выбрать фото',()=>picker.click(),'sv-pl-cover-option');
-   const reset=playlistButton('Автоматически',()=>{photo='';updateCover()},'sv-pl-cover-option');
-   const picker=document.createElement('input');picker.type='file';picker.accept='image/*';picker.hidden=true;
-   picker.addEventListener('change',async()=>{const file=picker.files?.[0];picker.value='';if(!file)return;photoPending=true;done.disabled=true;choose.disabled=reset.disabled=true;status.textContent='Подготовка фото…';try{const data=await readPlaylistPhoto(file);if(!coverRow.isConnected)return;photo=data;updateCover()}catch(e){if(coverRow.isConnected)status.textContent=e.message||'Не удалось открыть фото.'}finally{photoPending=false;done.disabled=!parsed.name.trim();choose.disabled=reset.disabled=false}});
-   function updateCover(){paintPlaylistCover(cover,{name:parsed.name||'Мой микс',id:'',photo});status.textContent=photo?'Ваша фотография':coverTheme(parsed.name)[1];reset.hidden=!photo;}
-   tools.append(status,choose,reset,picker);coverRow.append(cover,tools);el.append(coverRow);
-   const list=document.createElement('div');list.className='sv-pl-picker';el.append(list);
-  function updateSelection(){
-   chosen=new Set(parsed.searchOnly?[]:parsed.ids);
-   for(const [id,value] of manual){if(value)chosen.add(id);else chosen.delete(id)}
-   note.textContent='Выбрано: '+chosen.size;
-   done.disabled=photoPending||!parsed.name.trim();updateCover();
-   preview.replaceChildren();
-   if(!parsed.name.trim()){const hint=document.createElement('small');hint.textContent='Укажите название, чтобы сохранить плейлист.';preview.append(hint)}
-   else if(!chosen.size&&!parsed.missing.length){const hint=document.createElement('small');hint.textContent='Песни можно добавить сейчас или позже.';preview.append(hint)}
-   if(parsed.name){const name=document.createElement('span');name.className='sv-pl-smart-name';name.textContent=parsed.name;preview.append(name)}
-   if(parsed.query&&(parsed.explicit||parsed.ids.size)){const count=document.createElement('span');count.textContent='Найдено: '+parsed.ids.size;preview.append(count)}
-   if(parsed.explicit&&parsed.missing.length){const hint=document.createElement('small');hint.textContent='Нет совпадений: '+parsed.missing.join(', ');preview.append(hint)}
-   toggle.setAttribute('aria-pressed',String(onlySelected));toggle.textContent=onlySelected?'Все песни':'Только выбранные';
-   const targets=selectionTargets();all.disabled=!targets.length;all.textContent=targets.length&&targets.every(t=>chosen.has(t.artKey))?'Снять все':'Выбрать все';
+  done.addEventListener('click',()=>{if(draft!==null){chosen=draft;draft=null;renderEditor()}else save()});
+  function syncDone(){done.disabled=draft===null&&(photoPending||!name.trim());done.setAttribute('aria-label',draft===null?'Сохранить плейлист':'Готово');done.title=done.getAttribute('aria-label')}
+  function trackRow(t,selected,action,mode){
+   const row=document.createElement('button');row.type='button';row.className='sv-pl-apple-track';
+   const art=document.createElement('span');art.className='sv-music-track-tile';art.setAttribute('aria-hidden','true');if(!paintCover(art,t.artwork))fallbackCover(art,t);
+   const copy=document.createElement('span');copy.className='sv-pl-apple-copy';const n=document.createElement('strong');n.textContent=t.title;const artist=document.createElement('small');artist.textContent=t.artist;copy.append(n,artist);
+   const mark=document.createElement('span');mark.className='sv-pl-apple-mark';mark.dataset.mode=mode;mark.innerHTML=glyph(mode==='remove'?'M5 12h14':selected?'m5 12 4.5 4.5L19 7':'M12 5v14M5 12h14');row.append(art,copy,mark);
+   if(mode==='pick')row.setAttribute('aria-pressed',String(selected));
+   row.setAttribute('aria-label',(mode==='remove'?'Убрать ':selected?'Снять выбор: ':'Добавить ')+t.title+' — '+t.artist);
+   row.addEventListener('click',action);return row;
   }
-  const refresh=()=>{
-   updateSelection();list.replaceChildren();
-   const matches=library.filter(t=>onlySelected?chosen.has(t.artKey):!parsed.searchOnly||parsed.ids.has(t.artKey));
-   // Suggestions appear first, with the rest of the library still available.
-   if(!onlySelected&&!parsed.searchOnly)matches.sort((a,b)=>Number(chosen.has(b.artKey))-Number(chosen.has(a.artKey)));
-   for(const t of matches){
-    const row=document.createElement('label');row.className='sv-pl-pick-row';const check=document.createElement('input');check.type='checkbox';check.checked=chosen.has(t.artKey);check.setAttribute('aria-label',t.title+' — '+t.artist);
-    const art=document.createElement('span');art.className='sv-music-track-tile sv-pl-pick-art';art.setAttribute('aria-hidden','true');if(!paintCover(art,t.artwork))fallbackCover(art,t);
-    const copy=document.createElement('span');copy.className='sv-pl-pick-copy';const name=document.createElement('strong');name.textContent=t.title;const artist=document.createElement('small');artist.textContent=t.artist;copy.append(name,artist);
-    check.addEventListener('change',()=>{manual.set(t.artKey,check.checked);updateSelection();if(onlySelected&&!check.checked){row.closest('.sv-history-swipe')?.remove();if(!chosen.size)refresh()}});row.append(check,art,copy);list.append(historySwipe(row,t,list,{label:'Убрать из плейлиста',enabled:()=>chosen.has(t.artKey),remove:()=>{manual.set(t.artKey,false);refresh()}}));
+  function renderEditor(){
+   title.textContent=existing?'Редактирование':'Новый плейлист';el.replaceChildren();page.scrollTop=0;syncDone();
+   const form=document.createElement('div');form.className='sv-pl-apple-form';
+   const cover=document.createElement('button');cover.type='button';cover.className='sv-pl-apple-cover';cover.setAttribute('aria-label','Изменить обложку');
+   const art=document.createElement('span');art.className='sv-pl-art sv-pl-cover-preview';paintPlaylistCover(art,{name,id:'',photo});
+   const camera=document.createElement('span');camera.className='sv-pl-apple-camera';camera.innerHTML=glyph('M4 8h4l2-3h4l2 3h4v12H4zM15 14a3 3 0 1 1-6 0 3 3 0 0 1 6 0');cover.append(art,camera);
+   const fields=document.createElement('div');fields.className='sv-pl-apple-fields';
+   const input=document.createElement('input');input.type='text';input.maxLength=80;input.placeholder='Название плейлиста';input.setAttribute('aria-label','Название плейлиста');input.value=name;input.className='sv-pl-apple-name';
+   const status=document.createElement('small');status.textContent='Обложка плейлиста';
+   const reset=playlistButton('Убрать фото',()=>{photo='';paintPlaylistCover(art,{name,id:'',photo});reset.hidden=true},'sv-pl-apple-reset');reset.hidden=!photo;
+   const picker=document.createElement('input');picker.type='file';picker.accept='image/*';picker.hidden=true;cover.addEventListener('click',()=>{if(!photoPending)picker.click()});
+   picker.addEventListener('change',async()=>{const file=picker.files?.[0];picker.value='';if(!file)return;photoPending=true;syncDone();status.textContent='Подготовка фото…';try{const data=await readPlaylistPhoto(file);if(!form.isConnected)return;photo=data;paintPlaylistCover(art,{name,id:'',photo});reset.hidden=false;status.textContent='Обложка плейлиста'}catch(e){if(form.isConnected)status.textContent=e.message||'Не удалось открыть фото.'}finally{photoPending=false;if(form.isConnected)syncDone()}});
+   input.addEventListener('input',()=>{name=input.value;paintPlaylistCover(art,{name,id:'',photo});syncDone()});
+   input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();input.blur()}});
+   fields.append(input,status,reset,picker);form.append(cover,fields);el.append(form);
+   const message=playlistNotice(el,'');message.classList.add('sv-pl-editor-message');
+   const add=playlistButton('',()=>{if(photoPending)return;draft=new Set(chosen);renderPicker()},'sv-pl-apple-add');add.innerHTML=glyph('M12 5v14M5 12h14')+'<span>Добавить музыку</span>';el.append(add);
+   const list=document.createElement('div');list.className='sv-pl-apple-list';el.append(list);
+   function renderChosen(){list.replaceChildren();for(const id of chosen){const t=byId.get(id);if(t)list.append(trackRow(t,true,()=>{chosen.delete(id);renderChosen()},'remove'))}if(!chosen.size)playlistNotice(list,'Добавьте любимые песни.')}
+   renderChosen();
+   function showError(text){message.textContent=text;input.focus()}
+   editorError=showError;
+  }
+  let editorError=()=>{};
+  function renderPicker(){
+   title.textContent='Добавить музыку';el.replaceChildren();page.scrollTop=0;syncDone();
+   const field=document.createElement('input');field.type='search';field.placeholder='Поиск в медиатеке';field.setAttribute('aria-label','Поиск в медиатеке');field.className='sv-pl-apple-search';el.append(field);
+   const count=document.createElement('p');count.className='sv-pl-apple-count';el.append(count);
+   const list=document.createElement('div');list.className='sv-pl-apple-list';el.append(list);
+   function refresh(){count.textContent='Выбрано: '+draft.size;list.replaceChildren();const q=plNorm(field.value);const matches=q?library.filter(t=>[t.title,t.artist,t.album,t.genre].map(plNorm).join(' ').includes(q)):library;
+    for(const t of matches){const id=t.artKey;const row=trackRow(t,draft.has(id),()=>{if(draft.has(id))draft.delete(id);else draft.add(id);const selected=draft.has(id);row.setAttribute('aria-pressed',String(selected));row.setAttribute('aria-label',(selected?'Снять выбор: ':'Добавить ')+t.title+' — '+t.artist);row.querySelector('.sv-pl-apple-mark').innerHTML=glyph(selected?'m5 12 4.5 4.5L19 7':'M12 5v14M5 12h14');count.textContent='Выбрано: '+draft.size},'pick');list.append(row)}
+    if(!matches.length)playlistNotice(list,'Песни не найдены.');
    }
-   if(!matches.length)playlistNotice(list,onlySelected?'Пока ничего не выбрано.':'Песни не найдены.');
-  };
-  input.addEventListener('input',()=>{
-   const next=parsePlaylistCommand(input.value,library);
-   if(next.searchOnly){next.name=parsed.name;for(const id of chosen)manual.set(id,true)}
-   else if(!next.name&&next.explicit)next.name=parsed.name;
-   parsed=next;message.textContent='';input.style.height='auto';input.style.height=Math.min(110,input.scrollHeight)+'px';refresh();
-  });
-  refresh();
-  function save(){
-   if(photoPending)return;const name=parsed.name.trim();if(!name){message.textContent='Укажите название в умной строке.';input.focus();return}
-   if(!existing&&personalLists.length>=100){message.textContent='Достигнут предел плейлистов.';return}
-   const item={id:existing?.id||'pl:'+Date.now()+'-'+Math.random().toString(36).slice(2,8),name,ids:[...chosen],photo};
-   const next=existing?personalLists.map(p=>p.id===item.id?item:p):[...personalLists,item];
-   if(!saveLists(next)){message.textContent='Не удалось сохранить плейлист.';return}
-   setPlaylistEditing(false);playlistOpen=item.id;renderTracks();page.scrollTop=0;
+   field.addEventListener('input',refresh);refresh();
   }
+  function save(){
+   if(photoPending||draft!==null)return;const label=name.trim().slice(0,80);if(!label){editorError('Введите название плейлиста.');return}
+   if(!existing&&personalLists.length>=100){editorError('Достигнут предел плейлистов.');return}
+   const item={id:existing?.id||'pl:'+Date.now()+'-'+Math.random().toString(36).slice(2,8),name:label,ids:[...chosen],photo};
+   const next=existing?personalLists.map(p=>p.id===item.id?item:p):[...personalLists,item];
+   if(!saveLists(next)){editorError('Не удалось сохранить плейлист. Проверьте свободное место в браузере.');return}
+   playlistOpen=item.id;closeEditor();
+  }
+  renderEditor();
  }
+
  const trackCountLabel=n=>n+' '+(n%100>=11&&n%100<=14?'треков':n%10===1?'трек':n%10>=2&&n%10<=4?'трека':'треков');
  document.addEventListener('click',e=>{const open=page.querySelector('.sv-pl-more-menu:not([hidden])');if(open&&!open.parentElement.contains(e.target)){open.hidden=true;open.parentElement.querySelector('.sv-pl-more')?.setAttribute('aria-expanded','false')}});
  function renderPlaylists(el,library){
@@ -307,6 +299,7 @@ function init(){
    const selectRow=bulkUI(scope,items.map(t=>t.artKey),removable?removeIds:null,'Убрать выбранные записи',ids=>{if(music()?.playCollection?.(ids))show('player')});
    const actions=document.createElement('div');actions.className='sv-pl-actions';
    const count=document.createElement('span');count.className='sv-pl-detail-count';count.textContent=trackCountLabel(items.length);actions.append(count);
+   if(custom){const add=playlistButton('Добавить музыку',()=>playlistEditor(el,library,selected),'sv-pl-apple-detail-add');actions.append(add)}
    const playBtn=playlistButton('Слушать',()=>play(selected),'sv-pl-primary');playBtn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13L19 12z"/></svg><span>Слушать</span>';playBtn.disabled=!items.length;actions.append(playBtn);
    if(custom){
     const wrap=document.createElement('div');wrap.className='sv-pl-more-wrap';
