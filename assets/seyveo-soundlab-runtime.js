@@ -3113,6 +3113,7 @@ function runDirectorSetupCommand(cmd){
  if(cmd==='report')syncAcousticProtocol();
 }
 function voiceCommand(raw){
+ const technicalMemory=window.SEYVEO_MUSIC_ACTIONS,technicalMemoryMode=technicalMemory?.memoryIntent?.(raw);if(technicalMemoryMode){voiceStatus('Сэйви: '+technicalMemory.memoryCommand(technicalMemoryMode).message);return}
  const system=window.SEYVEO_MUSIC_ACTIONS,systemMode=system?.systemIntent?.(raw);if(systemMode){if(systemMode==='recover'&&(roomTest||sceneTestContext||liveMic||liveMicPending||voiceComparison||tastePreview)){voiceStatus('Сэйви: сначала завершите измерение, прослушивание микрофона или сравнение звука. Комплексная проверка без восстановления доступна.');return}voiceStatus('Сэйви: '+system.systemCommand(systemMode,true).message);return}
  const stability=window.SEYVEO_MUSIC_ACTIONS;if(stability?.stabilityIntent?.(raw)){voiceStatus('Сэйви: '+stability.stabilityReport().message);return}
  const recovery=window.SEYVEO_MUSIC_ACTIONS;if(recovery?.recoveryIntent?.(raw)){if(roomTest||sceneTestContext||liveMic||liveMicPending||voiceComparison||tastePreview){voiceStatus('Сэйви: сначала завершите измерение, прослушивание микрофона или сравнение звука.');return}voiceStatus('Сэйви: '+recovery.recover(true).message);return}
