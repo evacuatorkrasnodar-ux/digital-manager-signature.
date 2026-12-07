@@ -232,6 +232,8 @@ function init(){
   function card(p,smartCard){
    const b=document.createElement('button');b.type='button';b.className='sv-pl-card';const art=document.createElement('span');art.className='sv-pl-art';art.setAttribute('aria-hidden','true');
    const symbols={
+    'smart:added':['recent','<path d="M12 5v14M5 12h14"/><circle cx="12" cy="12" r="10"/>'],
+    'smart:frequent':['taste','<path d="M5 18V11M10 18V7M15 18V4M20 18V9"/>'],
     'smart:favorites':['favorite','<path d="M20.5 5.5a5 5 0 0 0-7 0L12 7l-1.5-1.5a5 5 0 0 0-7 7L12 21l8.5-8.5a5 5 0 0 0 0-7Z"/>'],
     'smart:recent':['recent','<path d="M3 5v5h5M3.9 9a9 9 0 1 1 .8 8M12 7v5l3 2"/>'],
     'smart:taste':['taste','<path d="M3 10v4M6.6 7.5v9M10.2 3.8v16.4M13.8 7v10M17.4 5.5v13M21 10v4"/>']
