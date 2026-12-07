@@ -1589,7 +1589,7 @@ function collectionRender(){
  dismiss.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg>';
  dismiss.setAttribute('aria-label',favoriteView?'Закрыть список':'Закрыть очередь');dismiss.addEventListener('click',hidePanels);
  if(!favoriteView){
-  dismiss.classList.add('sv-queue-grabber');dismiss.replaceChildren();dismiss.title='Закрыть очередь';
+  dismiss.classList.add('sv-queue-grabber');dismiss.innerHTML='<span aria-hidden="true" style="display:block;width:32px;height:4px;border-radius:999px;background:#9aa3a9;pointer-events:none"></span>';dismiss.title='Закрыть очередь';
   let origin=null;
   dismiss.addEventListener('pointerdown',e=>{if(e.button!==0)return;origin={id:e.pointerId,x:e.clientX,y:e.clientY};try{dismiss.setPointerCapture(e.pointerId)}catch{}});
   dismiss.addEventListener('pointerup',e=>{if(!origin||origin.id!==e.pointerId)return;const dy=e.clientY-origin.y,dx=e.clientX-origin.x;origin=null;if(dy>36&&dy>Math.abs(dx)){e.preventDefault();dismiss.click()}});
@@ -1693,7 +1693,7 @@ function collectionRender(){
   }
   list.append(row);
  });
- if(!favoriteView&&!isRadio()){if(!nextHeadShown){queueHeading(list,'Далее');const empty=document.createElement('p');empty.className='sv-queue-empty';empty.textContent='Нет следующих треков';list.append(empty)}const footer=document.createElement('div');footer.className='sv-queue-footer';const actions=[['Добавить музыку','<path d="M12 5v14M5 12h14"/>',()=>fileInput.click()],['Недавно играло','<path d="M3 5v5h5M3.9 9a9 9 0 1 1 .8 8M12 7v5l3 2"/>',()=>{hidePanels();window.SEYVEO_MUSIC_DOCK?.show?.('history')}]];for(const [label,glyph,action] of actions){const b=document.createElement('button');b.type='button';b.className='sv-queue-footer-action';b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+glyph+'</svg>';const t=document.createElement('span');t.textContent=label;b.append(t);b.addEventListener('click',action);footer.append(b)}collection.append(footer);}
+ if(!favoriteView&&!isRadio()){if(!nextHeadShown){queueHeading(list,'Далее');const empty=document.createElement('p');empty.className='sv-queue-empty';empty.textContent='Нет следующих треков';list.append(empty)}const footer=document.createElement('div');footer.className='sv-queue-footer';const actions=[['Добавить музыку','<path d="M12 5v14M5 12h14"/>',()=>{hidePanels();fileInput.click()}],['Недавно играло','<path d="M3 5v5h5M3.9 9a9 9 0 1 1 .8 8M12 7v5l3 2"/>',()=>{hidePanels();window.SEYVEO_MUSIC_DOCK?.show?.('history')}]];for(const [label,glyph,action] of actions){const b=document.createElement('button');b.type='button';b.className='sv-queue-footer-action';b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+glyph+'</svg>';const t=document.createElement('span');t.textContent=label;b.append(t);b.addEventListener('click',action);footer.append(b)}collection.append(footer);}
  list.scrollTop=oldTop;
  syncQueueToggle();
 }
