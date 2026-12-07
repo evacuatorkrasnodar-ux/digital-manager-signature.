@@ -8408,7 +8408,11 @@ html:root body #sayviMusicPage[data-music-view="radio"] #svRadioSearchOpen{displ
 <style id="svLiquidSoundStyle">
 /* Premium Nine: keep material colors visible while preserving white control contrast.
    Only the ordinary player without artwork is affected. */
-#sayviMusicPage[data-music-view="player"]:not(.sv-music-player-has-art):not(.sv-music-cover-palette):not(.sv-music-radio-player):not(.sv-karaoke-active):not(.sv-music-lyrics-mode) > .sv-now-ambient{filter:brightness(.62) saturate(1.02)}
+#sayviMusicPage[data-music-view="player"]:not(.sv-music-player-has-art):not(.sv-music-cover-palette):not(.sv-music-radio-player):not(.sv-karaoke-active):not(.sv-music-lyrics-mode) > .sv-now-ambient{filter:brightness(.52) saturate(1.02)}
+@media (max-width:760px), (pointer:coarse){
+ #sayviMusicPage[data-music-view="player"]:not(.sv-music-player-has-art):not(.sv-music-cover-palette):not(.sv-music-radio-player):not(.sv-karaoke-active):not(.sv-music-lyrics-mode) > .sv-now-ambient{filter:brightness(.45) saturate(1.02)}
+}
+html:not(.sv-music-player-open) #sayviMusicPage[data-music-view="player"]:not(.sv-music-player-has-art):not(.sv-music-cover-palette):not(.sv-music-radio-player):not(.sv-karaoke-active):not(.sv-music-lyrics-mode) > .sv-now-ambient > span{animation-play-state:paused!important}
 
 /* Reuse the original SVG orbits as a quiet static layer behind Liquid Sound.
    No extra canvas, filter, animation, or background rendering loop. */
