@@ -13857,7 +13857,16 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   labRoot.append(s);
   for(const item of collectionButtons){
    const b=item.button,art=document.createElement('span');art.className='sv-profile-art';art.setAttribute('aria-hidden','true');
-   const svg=b.querySelector('svg');if(svg){svg.replaceWith(art);art.append(svg)}
+   const svg=b.querySelector('svg');if(svg){
+    // V453: collection-only equipment portraits, matching the existing Auto line art.
+    const portraits={"hifi":"<path d=\"M3 4h12q1 0 1 1v25H2V5q0-1 1-1ZM37 4h12q1 0 1 1v25H36V5q0-1 1-1ZM5 30v1m8-1v1m26-1v1m8-1v1\"/><circle cx=\"9\" cy=\"10\" r=\"2\"/><circle cx=\"9\" cy=\"21\" r=\"4.3\"/><circle cx=\"9\" cy=\"21\" r=\"1.6\"/><circle cx=\"43\" cy=\"10\" r=\"2\"/><circle cx=\"43\" cy=\"21\" r=\"4.3\"/><circle cx=\"43\" cy=\"21\" r=\"1.6\"/><rect x=\"19\" y=\"20\" width=\"14\" height=\"5\" rx=\".7\"/><rect x=\"19\" y=\"25.8\" width=\"14\" height=\"4.8\" rx=\".7\"/><path d=\"M21 22.5h5m-5 5.7h5\"/><circle cx=\"30\" cy=\"22.5\" r=\".8\"/><circle cx=\"30\" cy=\"28.2\" r=\".8\"/>","cinema":"<rect x=\"10\" y=\"3\" width=\"32\" height=\"19\" rx=\"1.2\"/><path d=\"M12 5h28v15H12zM24 22v2.5m4-2.5v2.5m-7 0h10\"/><rect x=\"17\" y=\"26\" width=\"18\" height=\"5\" rx=\".8\"/><path d=\"M19.5 28.5h6m-2.5-1v2\"/><circle cx=\"31.5\" cy=\"28.5\" r=\"1.2\"/><rect x=\"2.5\" y=\"14\" width=\"5.5\" height=\"17\" rx=\".9\"/><rect x=\"44\" y=\"14\" width=\"5.5\" height=\"17\" rx=\".9\"/><circle cx=\"5.25\" cy=\"18\" r=\"1\"/><circle cx=\"5.25\" cy=\"24\" r=\"1.5\"/><circle cx=\"46.75\" cy=\"18\" r=\"1\"/><circle cx=\"46.75\" cy=\"24\" r=\"1.5\"/>","headphones":"<path d=\"M7 21v-3C7 8.5 15 2.5 26 2.5S45 8.5 45 18v3M10.5 17C11 9.5 17.4 6 26 6s15 3.5 15.5 11M7 17.5h3.5M41.5 17.5H45M7 21l-1 3v3m39-6 1 3v3\"/><rect x=\"5\" y=\"20\" width=\"8\" height=\"11\" rx=\"3\"/><rect x=\"39\" y=\"20\" width=\"8\" height=\"11\" rx=\"3\"/><rect x=\"12.5\" y=\"19\" width=\"4.5\" height=\"13\" rx=\"2.2\"/><rect x=\"35\" y=\"19\" width=\"4.5\" height=\"13\" rx=\"2.2\"/><path d=\"M8.2 23v5m35.6-5v5\"/>","audio3d":"<path d=\"M26 2.5 39.5 10v15L26 32.5 12.5 25V10L26 2.5ZM12.5 10 26 17.5 39.5 10M26 17.5v15M19.25 6.25l13.5 7.5m-13.5 7.5V13.75m13.5 7.5v7.5\"/><path d=\"M8 11q-5 6 0 12m-4-15q-6 9 0 18M44 11q5 6 0 12m4-15q6 9 0 18\"/>"};
+    if(portraits[item.id]){
+     svg.setAttribute('viewBox','0 0 52 34');
+     svg.innerHTML=portraits[item.id];
+     for(const part of svg.children)part.setAttribute('vector-effect','non-scaling-stroke');
+    }
+    svg.replaceWith(art);art.append(svg)
+   }
    const mark=document.createElement('span');mark.className='sv-profile-mark';mark.setAttribute('aria-hidden','true');b.append(mark);
    for(const [key,val] of Object.entries({'grid-template-rows':'var(--sv-art-size) 15px 2px','height':'calc(var(--sv-art-size) + 25px)','min-height':'calc(var(--sv-art-size) + 25px)','max-height':'calc(var(--sv-art-size) + 25px)','gap':'1px','padding':'3px 2px','background':'transparent','background-image':'none','border':'0','box-shadow':'none','border-radius':'0','transform':'none','overflow':'visible'}))b.style.setProperty(key,val,'important');
   }
