@@ -11289,4 +11289,23 @@ html:root body #sayviMusicPage[data-music-view="home"] #svMusicHome .sv-music-sa
 html:root body #sayviMusicPage[data-music-view="home"] #svMusicHome #svMusicHomeSayviPick:focus-visible{outline:2px solid #e6fff6!important;outline-offset:-3px}
 html:root body #sayviMusicPage[data-music-view="home"] #svMusicHome #svMusicHomeMixStats{font-size:clamp(10px,2.9vw,12px)!important;line-height:1.2!important;color:#c4e3d8!important;font-variant-numeric:tabular-nums;white-space:normal!important}
 </style>
+<style id="svMobileMusic812Fit">
+/* Compact editorial home for iPhone X and similar portrait viewports.
+   Keep the safe-area header, live sphere, artwork and 44px controls intact.
+   Never hide overflow if a shorter usable viewport needs to scroll. */
+@media(max-width:600px) and (max-height:850px) and (orientation:portrait){
+ html:root[data-theme="light"].sv-music-screen.sv-music-browse body #sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]) #svMusicHome .sv-music-scene{
+  min-height:calc(var(--sv-cover-head) + clamp(142px,21vh,172px))!important;
+  padding:calc(var(--sv-cover-head) + 7px) var(--sv-music-page-inset) 26px!important;
+  gap:9px!important;
+ }
+ html:root[data-theme="light"].sv-music-screen.sv-music-browse body #sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]) #svMusicHome .sv-music-scene-palette{
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - 32px),rgba(0,0,0,.92) calc(100% - 25px),rgba(0,0,0,.58) calc(100% - 14px),transparent 100%);
+  mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - 32px),rgba(0,0,0,.92) calc(100% - 25px),rgba(0,0,0,.58) calc(100% - 14px),transparent 100%);
+ }
+ html:root[data-theme="light"].sv-music-screen.sv-music-browse body #sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]) #svMusicHome .sv-music-picks-heading{margin:0 0 3px!important}
+ html:root[data-theme="light"].sv-music-screen.sv-music-browse body #sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]) #svMusicHome .sv-music-home-picks{padding-bottom:5px!important}
+ html:root[data-theme="light"].sv-music-screen.sv-music-browse body #sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]) #svMusicHome #svMusicHomeSayviPick:not([hidden]){min-height:clamp(88px,12vh,106px)!important;margin:2px 0 4px!important}
+}
+</style>
 </body></html>
