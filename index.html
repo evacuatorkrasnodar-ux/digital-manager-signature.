@@ -11250,7 +11250,16 @@ html:root body #sayviMusicPage #svMusicLibrary .sv-pl-cover-credit{align-self:ce
 </style>
 <style id="svHomeMusicTilesOnly">
 /* Home content ONLY. Existing header, hero, mini-player and dock are deliberately untouched. */
+/* Full-bleed recent carousel: side insets scroll with the cards, rather than clipping them. */
 html:root body #sayviMusicPage[data-music-view="home"] #svMusicHome #svMusicRecent{display:flex!important;flex-direction:row!important;align-items:stretch!important;gap:9px!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none;scroll-snap-type:x proximity;touch-action:pan-x pan-y;mask-image:none!important;-webkit-mask-image:none!important;padding:2px 0 4px!important;min-height:0!important;flex-shrink:0}
+html:root.sv-music-screen.sv-music-browse body #sayviMusicPage[data-music-view="home"] #svMusicHome #svMusicRecent{
+ box-sizing:border-box!important;width:calc(100% + 2 * var(--sv-music-page-inset))!important;max-width:none!important;
+ margin:0 calc(-1 * var(--sv-music-page-inset))!important;
+ padding:2px var(--sv-music-page-inset) 4px!important;
+ scroll-padding-inline:var(--sv-music-page-inset);
+ border:0!important;box-shadow:none!important;border-radius:0!important;
+ background:transparent!important;
+}
 html:root body #sayviMusicPage[data-music-view="home"] #svMusicHome #svMusicRecent::-webkit-scrollbar{display:none}
 html:root body #sayviMusicPage[data-music-view="home"] #svMusicHome #svMusicRecent .sv-home-recent-tile{position:relative;flex:0 0 clamp(80px,26%,142px);min-width:0;scroll-snap-align:start}
 html:root body #sayviMusicPage[data-music-view="home"] #svMusicHome #svMusicRecent .sv-music-recent-card{position:relative;display:flex!important;flex-direction:column!important;align-items:stretch!important;width:100%!important;max-width:100%!important;min-height:0!important;padding:0!important;margin:0!important;gap:4px!important;border:0!important;box-shadow:none!important;background:transparent!important;text-align:left!important;transform:none!important}
