@@ -4767,6 +4767,33 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  labDockSlot.classList.add('sv-lab-top-environment');
  labDockSlot.prepend(headerBack);labScroll.before(labDockSlot);
  headerBack.setAttribute('aria-label','Назад в плеер');
+ // V487: a native, keyboard-accessible close grabber for the compact header.
+ // Route through the established return action, never through an extra audio lifecycle.
+ const labCloseGrabber=document.createElement('button');
+ labCloseGrabber.type='button';labCloseGrabber.className='sv-lab-close-grabber';
+ labCloseGrabber.setAttribute('aria-label','Закрыть Sound Lab Signature и вернуться в плеер');
+ const labCloseLine=document.createElement('span');labCloseLine.setAttribute('aria-hidden','true');
+ labCloseGrabber.append(labCloseLine);labDockSlot.append(labCloseGrabber);
+ let labClosePointer=null,labCloseSuppressClick=false;
+ labCloseGrabber.addEventListener('pointerdown',event=>{
+  if(!event.isPrimary||event.button!==0)return;
+  labCloseSuppressClick=false;
+  labClosePointer={id:event.pointerId,x:event.clientX,y:event.clientY};
+  try{labCloseGrabber.setPointerCapture(event.pointerId)}catch{}
+ });
+ labCloseGrabber.addEventListener('pointercancel',()=>{labClosePointer=null});
+ labCloseGrabber.addEventListener('pointerup',event=>{
+  const start=labClosePointer;labClosePointer=null;
+  if(!start||start.id!==event.pointerId)return;
+  const dx=event.clientX-start.x,dy=event.clientY-start.y;
+  if(dy>=42&&dy>Math.abs(dx)*1.3){
+   labCloseSuppressClick=true;event.preventDefault();headerBack.click();
+  }else if(Math.hypot(dx,dy)>12){labCloseSuppressClick=true;}
+ });
+ labCloseGrabber.addEventListener('click',event=>{
+  if(labCloseSuppressClick&&event.detail!==0){labCloseSuppressClick=false;event.preventDefault();return}
+  labCloseSuppressClick=false;headerBack.click();
+ });
  for(const [i,entry] of environmentButtons.entries())entry.button.setAttribute('aria-label',environments[i][1]);
  assistantColumn.prepend(labBrand);labBrand.classList.add('sv-lab-workspace-brand');
  assistantColumn.append(roomPanel);
@@ -4884,16 +4911,18 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  // R33: one brand, two responsive positions. Tablet and desktop keep the centered player wordmark.
  const brandWideScreen=window.matchMedia('(min-width:760px)');
  function placeLabBrand(){
-  const heading=matterPanel.querySelector('.sv-lab-help-heading');
-  const viewport=labRoot.host.closest('dialog')||labRoot.host;
-  const wide=(viewport.clientWidth||window.innerWidth)>=760;
+  const wide=labRoot.host.hasAttribute('data-sv-full-console');
+  // Compact phone and tablet share the real top wordmark. The wide console
+  // has no top wordmark; preserve its independent return and transport layout.
+  headerBack.hidden=!wide;
+  headerBack.style.setProperty('display',wide?'grid':'none','important');
+  labCloseGrabber.hidden=wide;
   labTop.classList.toggle('sv-lab-player-with-brand',wide);
   labBrand.classList.remove('sv-lab-workspace-brand');
   labBrand.classList.remove('sv-lab-matter-brand');
   labBrand.classList.toggle('sv-phone-top-brand',!wide);
-  const full=labRoot.host.hasAttribute('data-sv-full-console');
-  labBrandSub.textContent=full?'Sound Lab Signature':wide?'':'Sound Lab Signature';
-  labBrandSub.style.display=wide&&!full?'none':'';
+  labBrandSub.textContent='Sound Lab Signature';
+  labBrandSub.style.display='';
   labBrand.classList.remove('sv-lab-desktop-studio-brand');
   labDockSlot.classList.remove('sv-lab-desktop-studio-header');
   if(wide){if(labBrand.parentNode!==transportRow)transportRow.append(labBrand)}
@@ -6945,7 +6974,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
    }
   }
   if(compactChanged)configureLabWorkspace(false);
-  if(labBrand.classList.contains('sv-phone-top-brand')!==(width<760))placeLabBrand();
+  if(labBrand.classList.contains('sv-phone-top-brand')!==!fullConsole)placeLabBrand();
   const header=fullConsole?0:labDockSlot.offsetHeight+Math.max(0,labDockSlot.offsetTop);
   // Measure the actual transport box; reserve it once in the workspace.
   const dock=bottomStack.offsetHeight||48;
@@ -15616,6 +15645,44 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  }
  }
  `;labRoot.append(whitePearlFinish);
+ const labCloseHeaderStyle=document.createElement('style');labCloseHeaderStyle.id='svLabCloseHeaderV487';labCloseHeaderStyle.textContent=`
+ @layer svApprovedGlass {
+ :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-dock-slot.sv-lab-top-environment:has(>.sv-phone-top-brand){
+  grid-template-columns:44px minmax(0,1fr) 44px!important;grid-template-rows:52px!important;
+  width:auto!important;box-sizing:border-box!important;gap:4px!important;
+  padding-top:env(safe-area-inset-top,0px)!important;padding-bottom:0!important;
+  background:rgba(236,239,241,.76)!important;background-image:none!important;
+  -webkit-backdrop-filter:var(--sv-white-pearl-filter,blur(18px) saturate(108%))!important;backdrop-filter:var(--sv-white-pearl-filter,blur(18px) saturate(108%))!important;
+  border:0!important;box-shadow:none!important;
+ }
+ :host(#svSoundLabFrame#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-dock-slot.sv-lab-top-environment>.sv-phone-top-brand{
+  position:static!important;grid-area:1 / 2 / 2 / 3!important;justify-self:center!important;align-self:start!important;
+  margin:0!important;padding:3px 0 0!important;min-height:0!important;height:auto!important;pointer-events:none!important;
+ }
+ :host(#svSoundLabFrame[data-sv-compact-pages]) .sv-phone-top-brand>span:last-child::before,
+ :host(#svSoundLabFrame[data-sv-compact-pages]) .sv-phone-top-brand>span:last-child::after{content:none!important;display:none!important}
+ :host(#svSoundLabFrame#svSoundLabFrame[data-sv-compact-pages]) .sv-lab-dock-slot>.sv-lab-close-grabber:not([hidden]){
+  appearance:none!important;-webkit-appearance:none!important;display:flex!important;align-items:flex-end!important;justify-content:center!important;
+  position:relative!important;grid-area:1 / 2 / 2 / 3!important;align-self:end!important;justify-self:center!important;
+  width:88px!important;min-width:88px!important;max-width:88px!important;height:44px!important;min-height:44px!important;max-height:44px!important;
+  box-sizing:border-box!important;margin:0!important;padding:0 0 6px!important;border:0!important;border-radius:12px!important;
+  background:transparent!important;background-image:none!important;box-shadow:none!important;filter:none!important;transform:none!important;
+  cursor:pointer;pointer-events:auto!important;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent;z-index:10;
+ }
+ :host(#svSoundLabFrame[data-sv-compact-pages]) .sv-lab-close-grabber::before,
+ :host(#svSoundLabFrame[data-sv-compact-pages]) .sv-lab-close-grabber::after{content:none!important;display:none!important}
+ :host(#svSoundLabFrame[data-sv-compact-pages]) .sv-lab-close-grabber>span{
+  display:block!important;width:40px!important;height:4px!important;border-radius:999px!important;
+  background:rgba(70,80,87,.30)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.55)!important;pointer-events:none;
+ }
+ :host(#svSoundLabFrame[data-sv-compact-pages]) .sv-lab-close-grabber:active>span{background:rgba(70,80,87,.46)!important}
+ :host(#svSoundLabFrame[data-sv-compact-pages]) .sv-lab-close-grabber:focus-visible{outline:2px solid #216d68!important;outline-offset:-2px!important}
+ :host .sv-lab-close-grabber[hidden]{display:none!important}
+ @media(prefers-reduced-transparency:reduce){
+  :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-dock-slot.sv-lab-top-environment:has(>.sv-phone-top-brand){background:#f1f3f4!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+ }
+ }
+ `;labRoot.append(labCloseHeaderStyle);
  // Single first-paint transaction: outer host owns visibility, no individual arrow fade.
  let startupPaintEpoch=0;
  function beginStartupPaint(){

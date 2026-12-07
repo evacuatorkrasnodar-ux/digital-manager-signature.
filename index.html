@@ -10606,7 +10606,7 @@ function loadRuntime(){
  if(runtimePromise)return runtimePromise;
  runtimePromise=new Promise((resolve,reject)=>{
   const script=document.createElement('script');
-  script.src='assets/seyveo-soundlab-runtime.js?v=486-volume-card-relief';
+  script.src='assets/seyveo-soundlab-runtime.js?v=487-header-grabber';
   script.async=true;
   const fail=()=>{script.remove();reject(new Error('Sound Lab runtime unavailable'))};
   script.onload=()=>{if(typeof window.mountSoundLab==='function')resolve();else fail()};
@@ -10653,7 +10653,7 @@ menuButton.addEventListener('click',async()=>{
   }
   if(!dialog.open||generation!==openGeneration)return;
   const view=ensureLab();if(!view)throw Error('Sound Lab unavailable');
-  if(!chosen){enabled=true;saveSwitch()}bridge()?.setStudioPreview?.(true);view.open();syncSwitch();dialog.querySelector('#svSoundLabFrame')?.shadowRoot?.querySelector('.sv-lab-return-clean')?.focus({preventScroll:true});
+  if(!chosen){enabled=true;saveSwitch()}bridge()?.setStudioPreview?.(true);view.open();syncSwitch();dialog.querySelector('#svSoundLabFrame')?.shadowRoot?.querySelector('.sv-lab-close-grabber:not([hidden]),.sv-lab-return-clean:not([hidden])')?.focus({preventScroll:true});
  }catch{activationFailed=true;if(dialog.open&&generation===openGeneration)dialog.close();paintSwitch()}
  finally{if(generation===openGeneration)opening=false}
 });
