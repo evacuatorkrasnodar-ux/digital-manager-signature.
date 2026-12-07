@@ -3848,15 +3848,26 @@ function stereoMotionMetrics(l,r){
  return {correlation,balance,side,leftRms:Math.sqrt(ll),rightRms:Math.sqrt(rr)};
 }
 function motionDecision(m){
- if(!m||m.correlation===null||Math.abs(m.balance)>9)return {target:1,label:'channels'};
+ if(!m||![m.correlation,m.balance,m.side].every(Number.isFinite)||m.correlation< -1||m.correlation>1||m.side<0||m.side>1||Math.abs(m.balance)>9)return {target:1,label:'channels'};
  const c=m.correlation;
  if(c<-.15)return {target:.80,label:'phase'};
  if(c<.15)return {target:.94,label:'phase'};
- if(c>.95||m.side<.025)return {target:1,label:'center'};
+ if(Math.abs(m.balance)>4)return {target:1,label:'channels'};
+ if(c>.90||m.side<.035)return {target:1,label:'center'};
  if(c<.4||m.side>.32)return {target:1,label:'stable'};
  return {target:1.04,label:'wide'};
 }
-function motionAdvance(prev,metrics,t,width){
+// V563: optional widening requires stable musical evidence and a known listening environment.
+// Phase-related narrowing remains independent of the musical widening budget.
+function spatialIntelligenceTarget(proposed,decision,guard){
+ if(!proposed||!Number.isFinite(proposed.target))return 1;
+ if(proposed.target<=1)return clamp(proposed.target,.8,1);
+ if(guard||!decision?.ready||!Number.isFinite(decision.factor)||decision.dynamic||![decision.textureChange,decision.predictiveRisk,decision.structureRisk].every(v=>Number.isFinite(v)&&v>=0&&v<.5))return 1;
+ const cap=({car:.02,hifi:.04,cinema:.03,headphones:.015,studio:.025})[decision.env];
+ if(!Number.isFinite(cap))return 1;
+ return 1+Math.min(proposed.target-1,cap)*clamp(decision.factor,0,1);
+}
+function motionAdvance(prev,metrics,t,width,decision,guard=false){
  if(!metrics)return {state:null,width:width+Math.max(-.035,Math.min(.035,1-width))};
  const fresh=!prev||t-prev.t>2500||t<prev.t;
  const m=fresh?metrics:{correlation:metrics.correlation===null||prev.metrics.correlation===null?metrics.correlation:prev.metrics.correlation*.78+metrics.correlation*.22,balance:prev.metrics.balance*.78+metrics.balance*.22,side:prev.metrics.side*.78+metrics.side*.22};
@@ -3864,10 +3875,11 @@ function motionAdvance(prev,metrics,t,width){
  const instant=motionDecision(metrics),trend=motionDecision(m);
  const proposed=['phase','channels','center'].includes(instant.label)?instant:trend;
  const stable=fresh?1:proposed.label===prev.candidate?prev.stable+1:1;
- const target=proposed.label==='phase'?Math.min(proposed.target,1):count<6||stable<3?1:proposed.target;
+ const target=proposed.label==='phase'?Math.min(proposed.target,1):count<6||stable<3?1:spatialIntelligenceTarget(proposed,decision,guard);
  const step=target<width?.045:.018;
  const next=Math.max(.80,Math.min(1.12,width+Math.max(-step,Math.min(step,target-width))));
- return {state:{metrics:m,count,t,candidate:proposed.label,stable,label:proposed.label==='phase'?'phase':count<6||stable<3?'waiting':proposed.label,target},width:next};
+ const label=proposed.label==='phase'?'phase':count<6||stable<3?'waiting':proposed.label==='wide'&&target<=1?'stable':proposed.label;
+ return {state:{metrics:m,count,t,candidate:proposed.label,stable,label,target},width:next};
 }
 function acousticMotionLabel(){
  return ({waiting:'Анализ сцены',phase:'Снижение бокового сигнала',channels:'Проверка баланса каналов',center:'Сохранение центрального образа',stable:'Сохранение естественной ширины',wide:'Мягкое расширение стерео'})[motionState?.label]||'Анализ сцены';
@@ -3880,7 +3892,7 @@ function reportAcousticMotion(){
  if(bypass||!intelligenceActive||spatialMode!=='adaptive'){voiceStatus('Сэйви: включите звукорежиссёра. Сейчас автоматическая ширина не управляет сигналом.');return}
  if(!motionState||performance.now()-motionState.t>1500||audio.paused||audio.ended||!ac||ac.state!=='running'){voiceStatus('Сэйви: включите музыку для свежего анализа стереосцены.');return}
  const c=motionState.metrics.correlation;
- voiceStatus('Сэйви: '+acousticMotionLabel()+'. Ширина '+Math.round(spatialEffective*100)+'%. '+(c===null?'Корреляция входа не определена.':'Корреляция до расширения '+c.toFixed(2)+'.')+' Это цифровое стерео, не измерение пространства или объёмных каналов.');
+ voiceStatus('Сэйви: '+acousticMotionLabel()+'. Ширина '+Math.round(spatialEffective*100)+'%. '+(c===null?'Корреляция входа не определена.':'Корреляция до расширения '+c.toFixed(2)+'.')+' Расширение ограничено по акустической среде, стабильности музыки и цифровой защите. Приоритет — исходный центральный образ и совместимость каналов. Это цифровое стерео, не измерение пространства или объёмных каналов.');
 }
 function applySpatial(){
  if(!spatialNodes)return;
@@ -3994,13 +4006,13 @@ function spatialTick(t,data){
   else{const value=document.createElement('span');value.textContent=spatialCorrelation.toFixed(2);value.style.cssText='color:#216d68!important;font-weight:600';correlationLine.replaceChildren('Корреляция выхода · ',value,spatialCorrelation<-.15?' · возможна противофаза':'')}
  }
  if(!intelligenceActive||spatialMode!=='adaptive'||bypass){motionState=null;return}
- // Keep reporting stereo correlation, but hold the actual spatial setting during self-control.
- if(directorStage(t)!=='ready')return;
+ // Hold actual width during transition or recovery; discard old widening evidence.
+ if(directorStage(t)!=='ready')return void(motionState=null,spatialDirectorDelta=0);
  if(!motionInputL||!motionInputR)return;
  if(!motionWaveL){motionWaveL=new Float32Array(motionInputL.fftSize);motionWaveR=new Float32Array(motionInputR.fftSize)}
  motionInputL.getFloatTimeDomainData(motionWaveL);motionInputR.getFloatTimeDomainData(motionWaveR);
  const previousWidth=spatialEffective;
- const next=motionAdvance(motionState,stereoMotionMetrics(motionWaveL,motionWaveR),t,spatialEffective);
+ const next=motionAdvance(motionState,stereoMotionMetrics(motionWaveL,motionWaveR),t,spatialEffective,adaptiveMusicDecision,protectionAttenuation()>0);
  motionState=next.state;spatialEffective=intelligenceActive&&protectionAttenuation()>0?Math.min(next.width,Math.max(1,spatialEffective-.045)):next.width;
  if(intelligenceActive&&protectionAttenuation()>0&&motionState?.label==='wide'){motionState.label='stable';motionState.target=1}spatialDirectorDelta=spatialEffective-previousWidth;applySpatial();syncSpatial();
 }
