@@ -3744,7 +3744,8 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  scene3dButton=document.createElement('button');scene3dButton.type='button';scene3dButton.className='sv-lab-env-mode';scene3dButton.dataset.environmentMode='audio3d';scene3dButton.innerHTML=labPlayerIcon('<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Zm0 9 8-4.5M12 12 4 7.5M12 12v9"/>')+'<span>3D Audio</span>';scene3dButton.setAttribute('aria-pressed','false');
  scene3dButton.onclick=()=>{if(roomTest){envStatus.textContent='Сначала завершите акустическое измерение.';return}setEnvironmentWorkspace('headphones',true);scene3dMode=true;renderAcousticScene('headphones');syncEnvironmentDock();};environmentSelector.append(scene3dButton);
  let sceneSelected=null,sceneWavePaths=[],scenePaintAt=-Infinity,sceneTestContext=null,sceneTestEpoch=0,sceneHifiMeters=[];
- function stopSceneTest(){sceneTestEpoch++;const ctx=sceneTestContext;sceneTestContext=null;if(ctx)ctx.close().catch(()=>{});}
+ function resetSceneDirection(){for(const b of sceneTest.querySelectorAll('[data-hrtf-direction]'))b.setAttribute('aria-pressed','false');const status=sceneTest.querySelector('.sv-hrtf-status');if(status)status.textContent='Выберите направление · низкая громкость';}
+ function stopSceneTest(){sceneTestEpoch++;const ctx=sceneTestContext;sceneTestContext=null;if(ctx)ctx.close().catch(()=>{});resetSceneDirection();}
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopSceneTest()});
  const sceneButton=(label,action)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=action;return b};
  const sceneFormatName=p=>Object.keys(scenePresets).find(k=>scenePresets[k].length===p.channels.length&&scenePresets[k].every(x=>p.channels.includes(x)))||'Своя';
@@ -3752,7 +3753,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  // V407: advanced actions in a separate editor, not in the primary showroom.
  function openSceneSettings(){
   const id=workspaceEnvironment,p=sceneProjects[id];if(!p)return;
-  stopSceneTest();closeGlassSelect();sceneTest.hidden=true;sceneSelected=null;sceneEditor.replaceChildren();sceneEditor.hidden=false;
+  stopSceneTest();closeGlassSelect();sceneTest.hidden=!scene3dMode;sceneSelected=null;sceneEditor.replaceChildren();sceneEditor.hidden=false;
   for(const b of scenePicture.querySelectorAll('[data-channel]'))b.setAttribute('aria-pressed','false');
   const top=document.createElement('div');top.className='sv-acoustic-editor-head';const title=document.createElement('strong');title.textContent='Настройки сцены';const close=sceneButton('',()=>{closeGlassSelect();sceneEditor.hidden=true;});close.innerHTML=labPlayerIcon('<path d="m7 7 10 10M17 7 7 17"/>');close.setAttribute('aria-label','Закрыть настройки');top.append(title,close);sceneEditor.append(top);
   if(id!=='headphones'){
@@ -3975,12 +3976,12 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   environmentStage.dataset.sceneEnvironment=id;
   if(!keepStage){scenePicture.replaceChildren();sceneReceiverDisplay=null;sceneSpeakerLights=[];sceneHifiMeters=[];sceneVisualAt=-Infinity;}
   scenePicture.dataset.fixedCinema=String(fixedCinema);
-  sceneFormats.replaceChildren();sceneTest.replaceChildren();sceneTest.hidden=true;sceneEditor.hidden=true;sceneSelected=null;sceneWavePaths=[];scenePaintAt=-Infinity;
+  sceneFormats.replaceChildren();sceneTest.replaceChildren();sceneTest.hidden=true;sceneTest.classList.remove('sv-hrtf-panel');if(sceneTest.parentNode!==environmentStage)scenePicture.after(sceneFormats,sceneEditor,sceneTest);environmentStage.dataset.audio3d=String(hp&&scene3dMode);sceneEditor.hidden=true;sceneSelected=null;sceneWavePaths=[];scenePaintAt=-Infinity;
   if(keepStage){for(const el of scenePicture.querySelectorAll('[data-channel]')){const k=el.dataset.channel;if(!p.channels.includes(k)||el.dataset.deviceType!==scenePref(p,k).type){el.remove();}else el.setAttribute('aria-pressed','false');}sceneSpeakerLights=sceneSpeakerLights.filter(light=>scenePicture.contains(light.el));}
   sceneName.textContent=hp&&scene3dMode?'3D Audio':gaming?(hp?'Gaming · 3D Audio':'Cinema · Gaming'):sceneMeta[id][0];
   sceneCaption.textContent=hp&&scene3dMode?'Демонстрация пространственного звучания HRTF в наушниках. Выберите направление вручную. Не обрабатывает текущую музыку.':sceneMeta[id][1]+(gaming?' PS5 показана как источник в проекте; приложение не получает игровой звук консоли.':'');
   sceneFormats.hidden=false;scenePicture.dataset.acousticMode=hp?'headphones':gaming?'gaming':'speakers';scenePicture.dataset.acousticFormat=sceneFormatName(p);
-  if(!hp){for(const k of (hifi?['2.0','2.1']:Object.keys(scenePresets))){const b=sceneButton(k,()=>{p.channels=[...scenePresets[k]];saveSceneProject();renderAcousticScene(id,hifi)});b.setAttribute('aria-pressed',String(sceneFormatName(p)===k));sceneFormats.append(b)}}else if(scene3dMode){sceneFormats.append(sceneButton('Тест HRTF',()=>{sceneEditor.hidden=true;sceneTest.hidden=false;}),sceneButton('Стоп',()=>{stopSceneTest();sceneTest.hidden=true;}));}else{const b=sceneButton('Стерео',()=>{if(p.gaming){p.gaming=false;saveSceneProject();renderAcousticScene(id)}});b.setAttribute('aria-pressed',String(!p.gaming));sceneFormats.append(b,sceneButton('3D Audio',()=>scene3dButton.click()));}
+  if(!hp){for(const k of (hifi?['2.0','2.1']:Object.keys(scenePresets))){const b=sceneButton(k,()=>{p.channels=[...scenePresets[k]];saveSceneProject();renderAcousticScene(id,hifi)});b.setAttribute('aria-pressed',String(sceneFormatName(p)===k));sceneFormats.append(b)}}else if(scene3dMode){sceneFormats.append(sceneButton('Стоп',()=>stopSceneTest()),sceneButton('Закрыть',()=>setEnvironmentWorkspace('headphones',true)));}else{const b=sceneButton('Стерео',()=>{if(p.gaming){p.gaming=false;saveSceneProject();renderAcousticScene(id)}});b.setAttribute('aria-pressed',String(!p.gaming));sceneFormats.append(b,sceneButton('3D Audio',()=>scene3dButton.click()));}
   function addDevice(type,x,y,w,h,channel){
    if(keepStage){const existing=scenePicture.querySelector(channel?'[data-channel="'+channel+'"]':'[data-device-type="'+type+'"]:not([data-channel])');if(existing){if(type==='screen'&&previousFormat!==scenePicture.dataset.acousticFormat)sceneDecorateDevice(existing,type);return;}}
    const el=document.createElement(channel?'button':'div');el.className='sv-acoustic-device';el.style.cssText='left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+h+'%;';
@@ -3991,7 +3992,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 1000 560');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');svg.classList.add('sv-acoustic-waves');if(hp)scenePicture.append(svg);
   const atmosLayout=fixedCinema;
   function wave(x,y,side,port=null){const path=document.createElementNS(ns,'path');path.setAttribute('fill','none');path.setAttribute('stroke','#216d68');path.setAttribute('stroke-width',port?'.85':'1.2');path.setAttribute('stroke-opacity','.24');path.setAttribute('stroke-linecap','round');path.setAttribute('vector-effect','non-scaling-stroke');svg.append(path);sceneWavePaths.push({path,x,y,side,port});}
-  if(hp){addDevice('headphones',gaming?38:50,48,gaming?40:54,91);if(gaming)addDevice('ps5',77,53,24,76);wave(29,48,0);wave(64,48,1);}
+  if(hp){if(!scene3dMode){addDevice('headphones',gaming?38:50,48,gaming?40:54,91);if(gaming)addDevice('ps5',77,53,24,76);wave(29,48,0);wave(64,48,1);}}
   else{
    if(!keepStage)sceneShowroomFloor(fixedCinema?'7.1.4':hifi?'2.1':sceneFormatName(p),cinema,hifi);
    if(cinema)addDevice('screen',50,19,46,31);
@@ -4006,23 +4007,27 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
    }
   }
   if(hp&&scene3dMode){
-   const desc=document.createElement('small');desc.textContent='Тихий тест HRTF в наушниках. Уменьшите громкость. Не обрабатывает звук игры или музыки.';
-   sceneTest.append(desc);
-   const dirs=[['Слева',-1,0,0],['Справа',1,0,0],['Спереди',0,0,-1],['Сзади',0,0,1],['Сверху',0,1,0],['Снизу',0,-1,0]];
-   for(const [label,x,y,z] of dirs)sceneTest.append(sceneButton(label,()=>playSceneDirection(x,y,z,desc)));
-   sceneTest.append(sceneButton('Стоп',()=>stopSceneTest()),sceneButton('Закрыть',()=>{stopSceneTest();sceneTest.hidden=true;}));
+   // Integrated HRTF showroom: no modal, no additional stage height.
+   sceneTest.classList.add('sv-hrtf-panel');sceneTest.hidden=false;sceneTest.setAttribute('role','group');sceneTest.setAttribute('aria-label','Тест направлений HRTF');
+   const grid=document.createElement('div');grid.className='sv-hrtf-grid';
+   const image=document.createElement('img');image.className='sv-hrtf-headphones';image.src=sceneAsset('headphones');image.alt='';image.decoding='async';image.draggable=false;grid.append(image);
+   const desc=document.createElement('small');desc.className='sv-hrtf-status';desc.setAttribute('aria-live','polite');desc.textContent='Выберите направление · низкая громкость';
+   const dirs=[['Спереди',0,0,-1,'front','↗'],['Слева',-1,0,0,'left','←'],['Сзади',0,0,1,'back','↙'],['Сверху',0,1,0,'top','↑'],['Справа',1,0,0,'right','→'],['Снизу',0,-1,0,'bottom','↓']];
+   for(const [label,x,y,z,key,arrow] of dirs){const b=sceneButton(label,()=>playSceneDirection(x,y,z,desc,b,label));b.dataset.hrtfDirection=key;b.setAttribute('aria-pressed','false');const mark=document.createElement('span');mark.className='sv-hrtf-arrow';mark.textContent=arrow;mark.setAttribute('aria-hidden','true');b.prepend(mark);grid.append(b)}
+   const note=document.createElement('small');note.className='sv-hrtf-note';note.textContent='HRTF · тестовый сигнал, не обработка музыки';
+   sceneTest.append(grid,desc,note);scenePicture.append(sceneTest);
   }
   scenePicture.dataset.audio3d=String(hp&&scene3dMode);
   if(!hp||!scene3dMode)sceneCaption.textContent+='\n\n'+(hp?'Наушники':(hifi?'Hi-Fi ':'Проект ')+sceneFormatName(p))+' · фактический цифровой сигнал L/R. Уровни каналов — в разделе «Анализ звука», ширина стерео — в разделе «Пространственное звучание».';
   if(!keepHifi)animateEnvironmentWaves(null,0);
  }
- async function playSceneDirection(x,y,z,status){
-  stopSceneTest();const epoch=sceneTestEpoch;let ctx;try{
+ async function playSceneDirection(x,y,z,status,button,label){
+  stopSceneTest();const epoch=sceneTestEpoch;button?.setAttribute('aria-pressed','true');status.textContent='Подготовка теста…';let ctx;try{
    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw Error('Web Audio недоступен');ctx=new AC();sceneTestContext=ctx;await ctx.resume();if(epoch!==sceneTestEpoch)return;
    const source=ctx.createBufferSource(),n=Math.floor(ctx.sampleRate*.8),buffer=ctx.createBuffer(1,n,ctx.sampleRate),samples=buffer.getChannelData(0);for(let i=0;i<n;i++)samples[i]=(Math.random()*2-1)*.25;
-   source.buffer=buffer;const pan=ctx.createPanner();pan.panningModel='HRTF';pan.distanceModel='inverse';pan.setPosition(x,y,z);const gain=ctx.createGain(),now=ctx.currentTime;gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(.055,now+.08);gain.gain.linearRampToValueAtTime(0,now+.78);source.connect(pan).connect(gain).connect(ctx.destination);source.onended=()=>{if(sceneTestContext===ctx){sceneTestContext=null;ctx.close().catch(()=>{})}};source.start(now);source.stop(now+.8);
-   status.textContent='Тест направления · HRTF, не персональная калибровка.';
-  }catch{if(sceneTestContext===ctx)stopSceneTest();status.textContent='HRTF-тест недоступен на этом устройстве.';}
+   source.buffer=buffer;const pan=ctx.createPanner();pan.panningModel='HRTF';pan.distanceModel='inverse';pan.setPosition(x,y,z);const gain=ctx.createGain(),now=ctx.currentTime;gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(.055,now+.08);gain.gain.linearRampToValueAtTime(0,now+.78);source.connect(pan).connect(gain).connect(ctx.destination);source.onended=()=>{if(sceneTestContext===ctx&&epoch===sceneTestEpoch){sceneTestContext=null;ctx.close().catch(()=>{});resetSceneDirection()}};source.start(now);source.stop(now+.8);
+   status.textContent='Тест · '+(label||'HRTF');
+  }catch{if(epoch!==sceneTestEpoch)return;stopSceneTest();status.textContent='HRTF-тест недоступен на этом устройстве.';}
  }
  function setEnvironmentWorkspace(id,user){scene3dMode=false;clearVoiceComparison();cancelTastePreview();clearSoundDiagnostic();
   const before=workspaceEnvironment;if(before!==id){if(['rta','generator','timing'].includes(roomTest?.kind))cancelRoomTest('Режим изменён.');rtaStereoL=rtaStereoR=null;subRecords={};acousticProtocol=null;syncSubRta();timingResult=null;timingStatus.textContent='Режим изменён. Нужен новый замер.';syncStereoRta();syncTimingRta();syncAcousticProtocol();cancelVoiceMotion();resetAcousticContext();resetAcousticMotion();if(intelligenceActive)stopIntelligence(false);else if(liveAuto)stopLiveAuto(false);if(studioProfileReady&&!studioProfileRestoring)saveStudioProfile()}workspaceEnvironment=id;labMain.dataset.environment=id;
@@ -14846,7 +14851,23 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-test{display:flex;flex-wrap:wrap;align-content:start;gap:2px;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-acoustic-test small{width:100%;}
   :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene :is(.sv-acoustic-editor-lite small,.sv-acoustic-test small){display:block;font:400 10px/1.3 system-ui,sans-serif;color:#606d76;margin:2px 0;}
-  /* V381: preserve accepted height; right-align the actual garage header. */
+  /* Integrated 3D Audio: fixed showroom geometry, no service overlay. */
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene[data-audio3d=true] .sv-acoustic-formats:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))!important;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene[data-audio3d=true] .sv-lab-scene-picture>.sv-hrtf-panel:not([hidden]){position:absolute!important;inset:0!important;display:grid!important;grid-template-rows:minmax(0,1fr) auto auto;gap:3px!important;align-content:stretch!important;box-sizing:border-box!important;overflow:hidden!important;padding:4px 2px!important;margin:0!important;background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-hrtf-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:repeat(3,minmax(0,1fr));align-items:center;justify-items:stretch;gap:2px 6px;width:100%;height:100%;min-height:0;max-width:560px;margin:0 auto;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-hrtf-headphones{grid-area:1/2/4/3;width:100%!important;height:100%!important;min-height:0;max-height:100%;object-fit:contain;mix-blend-mode:multiply;pointer-events:none;align-self:stretch;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-hrtf-grid>[data-hrtf-direction]{display:flex!important;align-items:center;justify-content:center;gap:5px;min-width:0!important;width:100%;height:100%;min-height:0!important;max-height:44px!important;padding:0 2px!important;white-space:nowrap;font:500 clamp(11px,1.05vw,14px)/1.2 system-ui,sans-serif!important;color:#34414b!important;background:none!important;box-shadow:none!important;border:0!important;border-radius:999px!important;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-hrtf-grid>[data-hrtf-direction=front]{grid-area:1/1}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-hrtf-grid>[data-hrtf-direction=left]{grid-area:2/1}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-hrtf-grid>[data-hrtf-direction=back]{grid-area:3/1}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-hrtf-grid>[data-hrtf-direction=top]{grid-area:1/3}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-hrtf-grid>[data-hrtf-direction=right]{grid-area:2/3}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-hrtf-grid>[data-hrtf-direction=bottom]{grid-area:3/3}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-hrtf-arrow{font:400 18px/1 system-ui,sans-serif;color:#216d68;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-hrtf-grid>[data-hrtf-direction][aria-pressed=true],:host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-hrtf-grid>[data-hrtf-direction]:active{box-shadow:inset 0 1px 3px #193b3820,inset 0 -1px 1px #ffffffb0!important;color:#216d68!important;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-hrtf-panel>small{font:400 11px/1.3 system-ui,sans-serif!important;text-align:center;margin:0!important;color:#606d76!important;}
+  :host(#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-scene .sv-hrtf-panel>.sv-hrtf-note{font-size:10px!important;}
+    /* V381: preserve accepted height; right-align the actual garage header. */
   :host(#svSoundLabFrame[data-sv-lab-layout=phone]) .sv-lab-responsive[data-environment=car] .sv-lab-column #carLab>.sv-lab-garage-top-help{top:0!important;right:var(--sv-phone-garage-info-right,-12px)!important;left:auto!important;bottom:auto!important;box-sizing:border-box!important;width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;margin:0!important;}
   /* V378: one visible White Pearl matte phone header; no new overlay or geometry. */
   :host(#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout=phone]) .sv-lab-dock-slot.sv-lab-top-environment:has(>.sv-phone-top-brand){padding-top:env(safe-area-inset-top,0px)!important;grid-template-columns:44px minmax(0,1fr) 44px!important;justify-content:stretch!important;background:rgba(236,239,241,.76)!important;background-image:none!important;-webkit-backdrop-filter:blur(18px) saturate(108%)!important;backdrop-filter:blur(18px) saturate(108%)!important;border:0!important;box-shadow:none!important;}
