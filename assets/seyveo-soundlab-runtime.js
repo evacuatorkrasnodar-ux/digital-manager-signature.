@@ -1385,7 +1385,7 @@ var musicUnderstandingSamples=[];
 function musicObservationStep(samples,t,levels,rms){
  if(!Number.isFinite(t)||!Array.isArray(levels)||levels.length!==10||!levels.every(Number.isFinite)||!Number.isFinite(rms)||rms<.00003)return [];
  const last=samples[samples.length-1];
- if(last&&(t<=last.t||t-last.t>1500))samples=[];
+ if(last&&(t<=last.t||t-last.t>750))samples=[];
  const max=Math.max(...levels);
  if(max<-110)return [];
  const groups=[[0,1,2],[3,4,5,6],[7,8,9]].map(indices=>{
@@ -1396,11 +1396,17 @@ function musicObservationStep(samples,t,levels,rms){
  return [...samples.filter(x=>t-x.t<=10000),entry].slice(-40);
 }
 function musicObservationSummary(samples){
- if(samples.length<12||samples[samples.length-1].t-samples[0].t<2750)return null;
+ if(!Array.isArray(samples)||samples.length<12||samples.some((x,i)=>!x||![x.t,x.low,x.high,x.level].every(Number.isFinite)||(i>0&&(x.t<=samples[i-1].t||x.t-samples[i-1].t>750)))||samples[samples.length-1].t-samples[0].t<2750)return null;
  const quantile=(a,q)=>{const s=a.slice().sort((x,y)=>x-y),i=(s.length-1)*q,j=Math.floor(i);return s[j]+(s[Math.min(j+1,s.length-1)]-s[j])*(i-j)};
  const low=quantile(samples.map(x=>x.low),.5),high=quantile(samples.map(x=>x.high),.5);
  const levels=samples.map(x=>x.level),variation=quantile(levels,.9)-quantile(levels,.1);
- return {low,high,variation,seconds:(samples[samples.length-1].t-samples[0].t)/1000,
+ // V558: distinguish changing musical texture from a persistent spectral imbalance.
+ const spread=key=>quantile(samples.map(x=>x[key]),.9)-quantile(samples.map(x=>x[key]),.1);
+ const half=Math.floor(samples.length/2),earlier=samples.slice(0,half),recent=samples.slice(-half);
+ const shift=key=>Math.abs(quantile(recent.map(x=>x[key]),.5)-quantile(earlier.map(x=>x[key]),.5));
+ const toneSpread=Math.max(spread('low'),spread('high')),spectralShift=Math.max(shift('low'),shift('high'));
+ const textureChange=clamp(Math.max((toneSpread-4)/12,(spectralShift-3)/9),0,1);
+ return {low,high,variation,toneSpread,spectralShift,textureChange,seconds:(samples[samples.length-1].t-samples[0].t)/1000,
   tone:low>6&&high>3?'edges':low>6?'bass':high>3?'bright':low<-6&&high<-3?'mid':'mixed',
   motion:variation>=10?'varied':variation<=3?'steady':'moderate'};
 }
@@ -1408,7 +1414,7 @@ function musicObservationText(o){
  if(!o)return 'Нужно несколько секунд непрерывной музыки для оценки.';
  const tone={edges:'Выражены низкие и высокие области.',bass:'Низкочастотная область выражена относительно середины.',bright:'Высокочастотная область выражена относительно середины.',mid:'В спектре преобладает средняя область.',mixed:'Нет устойчивого выраженного преобладания краёв спектра.'}[o.tone];
  const motion={varied:'Уровень заметно меняется.',steady:'Уровень в этом фрагменте сравнительно ровный.',moderate:'Уровень умеренно меняется.'}[o.motion];
- return 'Запись до DSP · '+o.seconds.toFixed(1)+' с. '+tone+' '+motion+' Разброс RMS (10–90-й процентили) '+o.variation.toFixed(1)+' дБ. Это краткая оценка фрагмента, не LUFS, динамический диапазон всей записи, жанр или распознавание вокала и инструментов.';
+ return 'Запись до DSP · '+o.seconds.toFixed(1)+' с. '+tone+' '+motion+(o.textureChange>=.5?' Спектральный баланс заметно меняется; режиссёр ограничивает вмешательство.':'')+' Разброс RMS (10–90-й процентили) '+o.variation.toFixed(1)+' дБ. Это краткая оценка фрагмента, не LUFS, динамический диапазон всей записи, жанр или распознавание вокала и инструментов.';
 }
 function musicUnderstandingCommand(raw){
  const q=String(raw).toLowerCase().replace(/ё/g,'е').trim().replace(/^(?:сэйви|сейви|сэйва|сейва|сэй|сей)[,:\s]+/,'').replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
@@ -1417,7 +1423,7 @@ function musicUnderstandingCommand(raw){
 function reportMusicUnderstanding(){
  if(roomTest||!intelligenceActive||bypass||!ac||ac.state!=='running'||audio.paused||audio.ended){voiceStatus('Сэйви: включите музыку и режиссёра в Sound Lab; анализ проводится до DSP, без микрофона.');return}
  const last=musicUnderstandingSamples[musicUnderstandingSamples.length-1];
- if(!last||performance.now()-last.t>1500){voiceStatus('Сэйви: нужна свежая выборка музыки.');return}
+ if(!last||performance.now()<last.t||performance.now()-last.t>750||directorTransition(mainMusic()?.diagnostics?.())){voiceStatus('Сэйви: нужна свежая выборка одной композиции без перехода.');return}
  const result=musicObservationSummary(musicUnderstandingSamples);
  const preference=personalTraitText(declaredSoundMemory[memorySlot()]);
  const personal=result&&intelligenceSnapshot?.personalProfile?' Личный тональный профиль активен.':result&&preference?' Ваши предпочтения сохранены; персональный профиль не активен.':'';
@@ -1558,9 +1564,10 @@ function adaptiveMusicPolicy(env,context,music,personal,room,micReady,reference,
  const policy={car:{cut:1,pace:.35},hifi:{cut:.8,pace:.25},cinema:{cut:.55,pace:.2},headphones:{cut:.5,pace:.2},studio:{cut:.8,pace:.25}}[env]||{cut:.5,pace:.2};
  const ready=!!context&&context.count>=8&&context.stable>=4&&Array.isArray(context.trend)&&context.trend.length===2&&context.trend.every(Number.isFinite)&&!!music&&[music.low,music.high,music.variation,music.seconds].every(Number.isFinite)&&music.variation>=0&&music.seconds>=2.75;
  const dynamic=ready&&music.variation>=10;
- const factor=ready?1-.45*clamp((music.variation-3)/7,0,1):.55;
+ const textureChange=ready&&Number.isFinite(music.textureChange)?clamp(music.textureChange,0,1):0;
+ const factor=ready?(1-.45*clamp((music.variation-3)/7,0,1))*(1-.35*textureChange):.55;
  const bandFactors=adaptationBandFactors(ready?music:null,!!personal,reference,traits);
- return {env,ready,dynamic,factor,bandFactors,cut:policy.cut*factor,pace:policy.pace*factor,personal:!!personal,room:ready&&env==='car'&&!!micReady&&Array.isArray(room)&&room.length===2&&room.every(Number.isFinite)};
+ return {env,ready,dynamic,textureChange,factor,bandFactors,cut:policy.cut*factor,pace:policy.pace*factor,personal:!!personal,room:ready&&env==='car'&&!!micReady&&Array.isArray(room)&&room.length===2&&room.every(Number.isFinite)};
 }
 function adaptationFactorAt(hz,decision){
  if(!decision?.ready||!Number.isFinite(hz)||hz<=0)return 0;
@@ -1613,7 +1620,7 @@ function reportAdaptiveMusicDecision(){
  const d=adaptiveMusicDecision;
  if(directorStage(performance.now(),d)!=='ready'){voiceStatus('Сэйви: '+(directorStage(performance.now(),d)==='transition'?'Идёт переход между композициями. ':'Собираю устойчивые данные записи. ')+' Адаптивный EQ, сцена и резонансы удерживаются; цифровая защита работает отдельно.');return}
  const label=({car:'Автомобиль',hifi:'Hi-Fi',cinema:'Кинотеатр',headphones:'Наушники',studio:'Reference'})[d.env]||'Акустическая среда';
- voiceStatus('Сэйви · '+label+'. '+(d.dynamic?'Динамичный фрагмент: ослабляю вмешательство. ':'Устойчивый спектр: допускается мягкая коррекция. ')+(d.trackMemory?'Учитываю сохранённый EQ именно этой записи. ':'')+(d.personalProfile?'Учитываю выбранный личный тональный профиль. Если диапазон уже выражен в записи или уровень заметно меняется, уменьшаю дополнительное личное усиление; отрицательные настройки профиля не усиливаю и не снимаю. ':'Общий личный профиль не включён. ')+(d.room?'Учитываю приблизительную оценку микрофона салона. ':'Не предполагаю измеренную АЧХ аппаратуры. ')+' Широкополосная автоматическая коррекция: ослабление до '+d.cut.toFixed(2)+' дБ относительно текущей личной или нейтральной опоры. Дополнительного автоматического подъёма баса нет. Средние частоты корректирую осторожнее. Ослабление широких и узких полос зависит от спектра записи, динамики и активного личного профиля; любимые диапазоны защищаю от лишнего ослабления. Устойчивые спектральные пики также учитывают этот предел. Краткие пики не запускают дополнительное ослабление; компрессия режиссёра требует повторяющихся высоких пиков. Цифровая защита работает отдельно; Output не меняется.');
+ voiceStatus('Сэйви · '+label+'. '+(d.textureChange>=.5?'Спектральный баланс меняется: ослабляю вмешательство. ':d.dynamic?'Динамичный фрагмент: ослабляю вмешательство. ':'Допускается мягкая коррекция устойчивых пиков. ')+(d.trackMemory?'Учитываю сохранённый EQ именно этой записи. ':'')+(d.personalProfile?'Учитываю выбранный личный тональный профиль. Если диапазон уже выражен в записи или уровень заметно меняется, уменьшаю дополнительное личное усиление; отрицательные настройки профиля не усиливаю и не снимаю. ':'Общий личный профиль не включён. ')+(d.room?'Учитываю приблизительную оценку микрофона салона. ':'Не предполагаю измеренную АЧХ аппаратуры. ')+' Широкополосная автоматическая коррекция: ослабление до '+d.cut.toFixed(2)+' дБ относительно текущей личной или нейтральной опоры. Дополнительного автоматического подъёма баса нет. Средние частоты корректирую осторожнее. Ослабление широких и узких полос зависит от спектра записи, динамики и активного личного профиля; любимые диапазоны защищаю от лишнего ослабления. Устойчивые спектральные пики также учитывают этот предел. Краткие пики не запускают дополнительное ослабление; компрессия режиссёра требует повторяющихся высоких пиков. Цифровая защита работает отдельно; Output не меняется.');
 }
 // V544: bounded input/output envelope observation; no new audio nodes or gain changes.
 var directorQuality=null;
@@ -1656,9 +1663,9 @@ function reportDirectorQuality(){
 }
 function resetAcousticContext(){naturalBroadEvidence=null;naturalFineEvidence=null;naturalDynamicsEvidence=null;directorQuality=null;acousticContext=null;liveSpectrumTrend=null;studio31Trend=null;musicUnderstandingSamples=[];adaptiveMusicDecision=null;adaptiveMusicSummary=null;adaptiveMusicSummaryAt=-Infinity;selfControlResetWindow()}
 function contextStep(previous,src,t){
- if(!Array.isArray(src)||src.length!==3||!src.every(Number.isFinite)||src[1]<-85)return null;
+ if(!Number.isFinite(t)||!Array.isArray(src)||src.length!==3||!src.every(Number.isFinite)||src[1]<-85)return null;
  const pair=[src[0]-src[1],src[2]-src[1]];
- const fresh=!previous||t-previous.t>2500||t<previous.t;
+ const fresh=!previous||t-previous.t>750||t<=previous.t;
  const trend=fresh?pair:previous.trend.map((v,i)=>v*.88+pair[i]*.12);
  const count=fresh?1:Math.min(40,previous.count+1);
  const ready=count>=8;
@@ -1684,7 +1691,7 @@ function acousticContextCommand(raw){
 }
 function reportAcousticContext(){
  if(!intelligenceActive){voiceStatus('Сэйви: включите умный звук, чтобы анализировать характер композиции.');return}
- if(bypass||!ac||ac.state!=='running'||audio.paused||audio.ended||!acousticContext||performance.now()-acousticContext.t>2500||acousticContext.count<8){voiceStatus('Сэйви: нужна свежая выборка музыки. Включите воспроизведение с DSP и дождитесь анализа.');return}
+ if(bypass||!ac||ac.state!=='running'||audio.paused||audio.ended||directorTransition(mainMusic()?.diagnostics?.())||!acousticContext||performance.now()<acousticContext.t||performance.now()-acousticContext.t>750||acousticContext.count<8||acousticContext.stable<4){voiceStatus('Сэйви: нужна свежая выборка музыки. Включите воспроизведение с DSP и дождитесь анализа.');return}
  const p=intelligenceSnapshot?.personalProfile,base=liveBase||Array(10).fill(0),sessionBase=trackSoundSessionReference(base,trackSoundActiveKey()),ref=(p||sessionBase!==base)?musicalPersonalReference(sessionBase,acousticContext,adaptiveMusicSummary):base;
  const low=Math.max(0,...base.slice(0,3).map((v,i)=>v-ref[i])),high=Math.max(0,...base.slice(7).map((v,i)=>v-ref[i+7]));
  voiceStatus('Сэйви: '+acousticContextLabel(acousticContext)+'. '+(p?'Личное усиление уменьшено в низких до '+low.toFixed(2)+' дБ, в высоких до '+high.toFixed(2)+' дБ.':'Личный характер не включён.')+' Это оценка спектра записи, не жанр и не измерение помещения. Output не меняется.');
@@ -1761,7 +1768,12 @@ function liveTick(t,data){
  const levels=liveOctaveLevels(liveSourceBins,ac.sampleRate/liveSource.fftSize),strongest=Math.max(...levels);
  if(rms<.00003||strongest< -110){resetAcousticContext();liveRoomTrend=null;liveUI('Ожидаю входной сигнал · EQ удерживается');return}
  liveSpectrumTrend=liveSpectrumTrend?liveSpectrumTrend.map((v,i)=>v*.58+levels[i]*.42):levels.slice();
- if(intelligenceActive){acousticContext=contextStep(acousticContext,src,t);musicUnderstandingSamples=musicObservationStep(musicUnderstandingSamples,t,levels,rms);
+ if(intelligenceActive){
+  const lastMusic=musicUnderstandingSamples[musicUnderstandingSamples.length-1];
+  if(lastMusic&&(t<=lastMusic.t||t-lastMusic.t>750)){
+   const held=!!directorQuality?.held;resetAcousticContext();if(held)directorQuality={samples:[],held:true};liveRoomTrend=null;liveStarted=t;
+  }
+  acousticContext=contextStep(acousticContext,src,t);musicUnderstandingSamples=musicObservationStep(musicUnderstandingSamples,t,levels,rms);
   const n=Math.min(liveSourceWave?.length||0,data.w?.length||0);
   directorQuality=qualityStep(directorQuality,{t,input:qualityRms(liveSourceWave,n),output:qualityRms(data.w,n),peak:Math.max(data.lp,data.rp),reduction:peakGuard?.reduction,attenuation:protectionAttenuation()});
  }
