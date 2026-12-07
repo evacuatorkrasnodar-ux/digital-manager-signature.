@@ -111,7 +111,7 @@ function studio31AdaptiveLimit(hz,broad,factor){
  if(hz<250)return 0;
  return Math.max(0,(hz>=350&&hz<=2500?.65:1)*clamp(Number.isFinite(factor)?factor:1,0,1)-Math.max(0,broad));
 }
-function studio31AutoStep(bins,step,decision){
+function studio31AutoStep(bins,step,decision,t){
  if(!studio31Enabled||!intelligenceActive||!studio31Live||!bins||!(step>0))return false;
  // Narrow excesses in the source spectrum only; no guessed room response or positive gain.
  const edges=Math.pow(2,1/6),levels=studio31Freqs.map(hz=>{
@@ -122,6 +122,8 @@ function studio31AutoStep(bins,step,decision){
  });
  studio31Trend=levels.map((v,i)=>v===null?null:studio31Trend?.[i]!=null?studio31Trend[i]*.80+v*.20:v);
  const strongest=Math.max(-120,...studio31Trend.filter(v=>v!==null));
+ const evidence=studio31ExtraFreqs.map(hz=>{const k=studio31Freqs.indexOf(hz),v=levels[k],near=[k-2,k-1,k+1,k+2].map(j=>levels[j]).filter(Number.isFinite);return Number.isFinite(v)&&v>Math.max(-105,strongest-32)&&near.length>=2?Math.max(0,v-near.reduce((n,x)=>n+x,0)/near.length-3):0});
+ naturalFineEvidence=naturalPeakStep(naturalFineEvidence,t,evidence);
  let changed=false;
  studio31ExtraFreqs.forEach((hz,i)=>{
   const k=studio31Freqs.indexOf(hz),v=studio31Trend[k],near=[k-2,k-1,k+1,k+2].map(j=>studio31Trend[j]).filter(n=>Number.isFinite(n));
@@ -129,7 +131,7 @@ function studio31AutoStep(bins,step,decision){
   if(v!==null&&v>Math.max(-105,strongest-32)&&near.length>=2){
    const ref=near.reduce((n,x)=>n+x,0)/near.length;
    const broad=freqs.reduce((n,f,j)=>Math.max(n,Math.max(0,-values[j])*Math.max(0,1-Math.abs(Math.log2(hz/f)))),0);
-   cut=clamp((v-ref-5.5)*.16,0,studio31AdaptiveLimit(hz,broad,adaptationFactorAt(hz,decision)));
+   cut=clamp((v-ref-5.5)*.16,0,studio31AdaptiveLimit(hz,broad,adaptationFactorAt(hz,decision)))*naturalFineWeight(naturalFineEvidence?.counts[i]);
   }
   const b=studio31Live[i],target=-cut,next=Math.round((b.gain+clamp(target-b.gain,-.25,.18))*10)/10;
   if(next!==b.gain){b.gain=next;changed=true}
@@ -1532,6 +1534,28 @@ function adaptiveMusicTarget(i,reference,peak,decision,room){
  const acoustic=decision.room&&i<4?Math.min(decision.cut,.35,Math.max(0,room[0])*.25)*region:0;
  return clamp(reference-Math.max(broad,acoustic),-12,12);
 }
+// V547: require persistent spectral evidence, not single notes or transients.
+var naturalBroadEvidence=null,naturalFineEvidence=null,naturalDynamicsEvidence=null;
+function naturalPeakStep(old,t,peaks){
+ if(!Number.isFinite(t)||!Array.isArray(peaks)||!peaks.length||!peaks.every(Number.isFinite))return null;
+ const fresh=!old||old.counts.length!==peaks.length||t<=old.t||t-old.t>750;
+ const counts=peaks.map((v,i)=>v>=2.6?Math.min(8,(fresh?0:old.counts[i])+1):v<1.8?0:Math.max(0,(fresh?0:old.counts[i])-1));
+ return {t,counts};
+}
+function naturalPeakWeight(count){
+ return Number.isFinite(count)?clamp((count-3)/3,0,1):0;
+}
+function naturalFineWeight(count){
+ return Number.isFinite(count)?clamp((count-4)/4,0,1):0;
+}
+function naturalDynamicsStep(old,t,peak,variation){
+ if(!Number.isFinite(t)||!Number.isFinite(peak)||peak<0)return {t:null,count:0,target:0};
+ const fresh=!old||!Number.isFinite(old.t)||t<=old.t||t-old.t>750;
+ const count=peak>=.94?Math.min(8,(fresh?0:old.count)+1):0;
+ const dynamic=Number.isFinite(variation)?clamp((variation-3)/7,0,1):1;
+ const target=count>=4?Math.min(3,3*clamp((peak-.94)/.06,0,1))*(1-.5*dynamic):0;
+ return {t,count,target};
+}
 function adaptiveMusicMove(current,target,decision){
  if(!decision.ready)return current.slice();
  return current.map((v,i)=>{const d=target[i]-v;return Math.abs(d)<.05?v:v+clamp(d,-decision.pace,decision.pace)});
@@ -1547,7 +1571,7 @@ function reportAdaptiveMusicDecision(){
  const d=adaptiveMusicDecision;
  if(!d||!d.ready||performance.now()-d.t>1500){voiceStatus('Сэйви: собираю устойчивые данные записи. Адаптивный EQ удерживается; цифровая защита работает отдельно.');return}
  const label=({car:'Автомобиль',hifi:'Hi-Fi',cinema:'Кинотеатр',headphones:'Наушники',studio:'Reference'})[d.env]||'Акустическая среда';
- voiceStatus('Сэйви · '+label+'. '+(d.dynamic?'Динамичный фрагмент: ослабляю вмешательство. ':'Устойчивый спектр: допускается мягкая коррекция. ')+(d.personal?'Учитываю выбранный личный тональный профиль. ':'Личный профиль не включён. ')+(d.room?'Учитываю приблизительную оценку микрофона салона. ':'Не предполагаю измеренную АЧХ аппаратуры. ')+' Широкополосная автоматическая коррекция: ослабление до '+d.cut.toFixed(2)+' дБ относительно текущей личной или нейтральной опоры. Дополнительного автоматического подъёма баса нет. Средние частоты корректирую осторожнее. Ослабление широких и узких полос зависит от спектра записи, динамики и активного личного профиля; любимые диапазоны защищаю от лишнего ослабления. Устойчивые спектральные пики также учитывают этот предел. Цифровая защита работает отдельно; Output не меняется.');
+ voiceStatus('Сэйви · '+label+'. '+(d.dynamic?'Динамичный фрагмент: ослабляю вмешательство. ':'Устойчивый спектр: допускается мягкая коррекция. ')+(d.personal?'Учитываю выбранный личный тональный профиль. ':'Личный профиль не включён. ')+(d.room?'Учитываю приблизительную оценку микрофона салона. ':'Не предполагаю измеренную АЧХ аппаратуры. ')+' Широкополосная автоматическая коррекция: ослабление до '+d.cut.toFixed(2)+' дБ относительно текущей личной или нейтральной опоры. Дополнительного автоматического подъёма баса нет. Средние частоты корректирую осторожнее. Ослабление широких и узких полос зависит от спектра записи, динамики и активного личного профиля; любимые диапазоны защищаю от лишнего ослабления. Устойчивые спектральные пики также учитывают этот предел. Краткие пики не запускают дополнительное ослабление; компрессия режиссёра требует повторяющихся высоких пиков. Цифровая защита работает отдельно; Output не меняется.');
 }
 // V544: bounded input/output envelope observation; no new audio nodes or gain changes.
 var directorQuality=null;
@@ -1588,7 +1612,7 @@ function reportDirectorQuality(){
  if(!intelligenceActive||bypass||roomTest||!studioSignalActive()){voiceStatus('Сэйви: включите музыку и режиссёра в Sound Lab.');return}
  voiceStatus('Сэйви: '+qualityReport(directorQuality,performance.now()));
 }
-function resetAcousticContext(){directorQuality=null;acousticContext=null;liveSpectrumTrend=null;studio31Trend=null;musicUnderstandingSamples=[];adaptiveMusicDecision=null;adaptiveMusicSummary=null;adaptiveMusicSummaryAt=-Infinity;selfControlResetWindow()}
+function resetAcousticContext(){naturalBroadEvidence=null;naturalFineEvidence=null;naturalDynamicsEvidence=null;directorQuality=null;acousticContext=null;liveSpectrumTrend=null;studio31Trend=null;musicUnderstandingSamples=[];adaptiveMusicDecision=null;adaptiveMusicSummary=null;adaptiveMusicSummaryAt=-Infinity;selfControlResetWindow()}
 function contextStep(previous,src,t){
  if(!Array.isArray(src)||src.length!==3||!src.every(Number.isFinite)||src[1]<-85)return null;
  const pair=[src[0]-src[1],src[2]-src[1]];
@@ -1718,13 +1742,14 @@ function liveTick(t,data){
  const target=reference.map((v,i)=>clamp(v-trims[i],-12,12));
  const peaks=liveLocalPeaks(liveSpectrumTrend);
  if(intelligenceActive){
+  naturalBroadEvidence=naturalPeakStep(naturalBroadEvidence,t,liveLocalPeaks(levels));
   if(t-adaptiveMusicSummaryAt>=1000||!adaptiveMusicSummary){adaptiveMusicSummary=musicObservationSummary(musicUnderstandingSamples);adaptiveMusicSummaryAt=t}
   const d=adaptiveMusicPolicy(currentSoundEnvironment(),acousticContext,adaptiveMusicSummary,intelligenceSnapshot?.personalProfile,room,micReady,liveBase,intelligenceSnapshot?.personalProfile?declaredSoundMemory[memorySlot()]:null);adaptiveMusicDecision={...d,t};
   soundEngineerDynamics(rms,data);
   if(!d.ready){liveUI('Слушаю · адаптивный EQ удерживается до устойчивой выборки');return}
    if(directorQuality?.held){liveUI('Контроль динамики · автоматический EQ удерживается');return}
-  for(let i=0;i<target.length;i++)target[i]=adaptiveMusicTarget(i,reference[i],peaks[i],d,room);
-  if(studio31AutoStep(liveSourceBins,ac.sampleRate/liveSource.fftSize,d))apply();
+  for(let i=0;i<target.length;i++)target[i]=adaptiveMusicTarget(i,reference[i],peaks[i]*naturalPeakWeight(naturalBroadEvidence?.counts[i]),d,room);
+  if(studio31AutoStep(liveSourceBins,ac.sampleRate/liveSource.fftSize,d,t))apply();
   moveLiveEq(adaptiveMusicMove(values,target,d),false,null);
  }else{
   for(let i=0;i<target.length;i++)target[i]=clamp(reference[i]-Math.max(trims[i],peaks[i]),-12,12);
@@ -4397,10 +4422,10 @@ function syncIntelligence(message){
 function soundEngineerDynamics(rms,data){
  if(!intelligenceActive||!intelligenceSnapshot)return;
  // Output is a listener preference, not evidence of overload. The sampled-peak guard remains active.
- const peak=clamp(Math.max(data.lp||0,data.rp||0),0,4);
- const pressure=clamp((peak-.94)/.06,0,1);
+ const peak=Math.max(data.lp,data.rp);
+ naturalDynamicsEvidence=naturalDynamicsStep(naturalDynamicsEvidence,performance.now(),peak,adaptiveMusicSummary?.variation);
  const preampTarget=0;
- const compTarget=5*pressure;
+ const compTarget=naturalDynamicsEvidence.target;
  const approach=(v,t,step)=>Math.round((v+clamp(t-v,-step,step))*10)/10;
  const preamp=approach(settings.preamp,preampTarget,.45),compression=approach(settings.compression,compTarget,2.5);
  if(preamp!==settings.preamp||compression!==settings.compression){settings.preamp=preamp;settings.compression=compression;apply();controls.filter(c=>c.id==='preamp'||c.id==='compression').forEach(c=>c.sync())}
