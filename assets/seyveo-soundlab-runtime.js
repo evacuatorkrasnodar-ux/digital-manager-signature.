@@ -12236,16 +12236,15 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   if(show&&spatialPanel.parentNode!==spatialTarget)spatialTarget.append(spatialPanel);
   spatialDesktopLayerV441.hidden=!independent;
   newGarage.toggleAttribute('data-sv-desktop-fill',independent);
-  // V531: restore the original always-open spatial instrument directly below the phone director.
+  // V532: restore the approved compact spatial instrument immediately below the showroom.
   const phone=labRoot.host.dataset.svLabLayout==='phone'&&labRoot.host.hasAttribute('data-sv-compact-pages')&&setting==='eq'&&!labRoot.host.hasAttribute('data-sv-full-console');
   const spatialToggle=spatialPanel.querySelector('.sv-lab-module-toggle');
   if(phone){
+   if(newGarage.nextElementSibling!==spatialPanel)newGarage.after(spatialPanel);
    if(mobileDirectorCapsule){
-    if(newGarage.nextElementSibling!==mobileDirectorCapsule)newGarage.after(mobileDirectorCapsule);
+    if(spatialPanel.nextElementSibling!==mobileDirectorCapsule)spatialPanel.after(mobileDirectorCapsule);
     mobileDirectorCapsule.classList.add('sv-mobile-showroom-director');
    }
-   const spatialAnchor=mobileDirectorCapsule?.parentNode===newGarage.parentNode?mobileDirectorCapsule:newGarage;
-   if(spatialAnchor.nextElementSibling!==spatialPanel)spatialAnchor.after(spatialPanel);
    spatialPanel.classList.add('sv-lab-module-open');
    if(spatialToggle?.getAttribute('aria-expanded')!=='true')spatialToggle?.setAttribute('aria-expanded','true');
   }else{
