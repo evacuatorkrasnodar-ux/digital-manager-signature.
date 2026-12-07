@@ -1835,6 +1835,19 @@ function directorDecisionStage(x){
 function directorTransition(d){
  return !!d&&(typeof d.mixPhase==='string'&&d.mixPhase!=='idle'||d.activeDecks>1);
 }
+// V593: verify the composed plan against its original authority before publishing it.
+function verifyIntelligencePlan(base,plan,master,strategy){
+ const idle={state:'waiting',risk:1,eqMultiplier:0,spatialMultiplier:0,compressionMultiplier:0,learningAllowed:false};
+ const valid=p=>!!p&&['stable','dynamic','changing','protection'].includes(p.state)&&[p.risk,p.eqMultiplier,p.spatialMultiplier,p.compressionMultiplier].every(v=>Number.isFinite(v)&&v>=0&&v<=1)&&typeof p.learningAllowed==='boolean';
+ if(!valid(base)||!valid(plan)||master?.valid!==true||!Number.isFinite(master.restraint)||master.restraint<0||master.restraint>1)return idle;
+ if(!['observe','preserve','refine','protect'].includes(strategy)||plan.state!==base.state||plan.risk!==base.risk)return idle;
+ if(base.state==='protection'&&strategy!=='protect'||['changing','dynamic'].includes(base.state)&&strategy==='refine')return idle;
+ const scale=strategy==='refine'?1:strategy==='preserve'?.75:.5;
+ const eqLimit=base.eqMultiplier*scale*master.restraint,spatialLimit=strategy==='refine'?base.spatialMultiplier*master.restraint:0,compressionLimit=['refine','protect'].includes(strategy)?base.compressionMultiplier:0;
+ if(plan.eqMultiplier>eqLimit+1e-9||plan.spatialMultiplier>spatialLimit+1e-9||plan.compressionMultiplier>compressionLimit+1e-9)return idle;
+ if(plan.learningAllowed&&(!base.learningAllowed||strategy!=='refine'||base.state!=='stable'))return idle;
+ return plan;
+}
 // V591: shared coordination of music, scoped memory, acoustic context and protection.
 function completeIntelligenceStage(stage,x){
  // Earlier vetoes retain their meaning; this layer never grants additional DSP authority.
@@ -2150,7 +2163,7 @@ function liveTick(t,data){
  if(intelligenceActive){
   naturalBroadEvidence=naturalPeakStep(naturalBroadEvidence,t,liveLocalPeaks(levels));
   const trackMemory=sessionBase!==liveBase,personal=!!intelligenceSnapshot?.personalProfile;
-  const d=adaptiveMusicPolicy(currentSoundEnvironment(),acousticContext,adaptiveMusicSummary,personal||trackMemory,room,micReady,reference,intelligenceSnapshot?.declaredTraits);d.harmonics=[];d.complete=completeAcousticPlan(d,protectionAttenuation());autonomousSoundState=autonomousSoundStep(autonomousSoundState,{t,plan:d.complete,peak:Math.max(data.lp,data.rp),reduction:peakGuard?.reduction,attenuation:protectionAttenuation(),blocked:!!directorSelfControl?.held||!!directorQuality?.held||!!transition});d.complete=autonomousSoundPlan(d.complete,autonomousSoundState);d.master=masterSoundContext(intelligenceSnapshot?.personalProfile,trackMemory,d.env,memorySlot(),intelligenceSnapshot?.slot);d.complete=masterSoundPlan(d.complete,d.master);d.strategy=autonomousSoundState.mode;adaptiveMusicDecision={...d,t,transition,trackMemory,personalProfile:personal};
+  const d=adaptiveMusicPolicy(currentSoundEnvironment(),acousticContext,adaptiveMusicSummary,personal||trackMemory,room,micReady,reference,intelligenceSnapshot?.declaredTraits);d.harmonics=[];const basePlan=completeAcousticPlan(d,protectionAttenuation());d.complete=basePlan;autonomousSoundState=autonomousSoundStep(autonomousSoundState,{t,plan:d.complete,peak:Math.max(data.lp,data.rp),reduction:peakGuard?.reduction,attenuation:protectionAttenuation(),blocked:!!directorSelfControl?.held||!!directorQuality?.held||!!transition});d.complete=autonomousSoundPlan(d.complete,autonomousSoundState);d.master=masterSoundContext(intelligenceSnapshot?.personalProfile,trackMemory,d.env,memorySlot(),intelligenceSnapshot?.slot);d.complete=masterSoundPlan(d.complete,d.master);d.strategy=autonomousSoundState.mode;d.complete=verifyIntelligencePlan(basePlan,d.complete,d.master,d.strategy);adaptiveMusicDecision={...d,t,transition,trackMemory,personalProfile:personal};
   const stage=directorStage(t,adaptiveMusicDecision,transition);
   if(stage!=='ready'){soundEngineerDynamics(rms,data,false);liveUI(stage==='protection'?'Цифровая защита · EQ, сцена и резонансы удерживаются':stage==='telemetry'?'Недостаточно достоверных данных · коррекция удерживается':stage==='quality'?'Контроль динамики · автоматический EQ удерживается':stage==='transition'?'Переход между композициями · коррекция удерживается':'Слушаю · адаптивный EQ удерживается до устойчивой выборки');return}
   d.harmonics=harmonicEvidence(liveSourceBins,ac.sampleRate/liveSource.fftSize);adaptiveMusicDecision.harmonics=d.harmonics;

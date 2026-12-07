@@ -1,0 +1,2 @@
+# V593 — Intelligent Self-Verification
+Before publishing the adaptive decision, verify its composed limits against the original acoustic plan, scope restraint and autonomous strategy. Invalid or contradictory decisions become a waiting plan with zero correction authority and learning disabled; existing director and independent digital safety gates remain in place. No new polling, persistence, audio graph nodes or design changes. The test exercises extracted real policy functions with synthetic inputs; real browser, physical output and listening tests remain pending.
