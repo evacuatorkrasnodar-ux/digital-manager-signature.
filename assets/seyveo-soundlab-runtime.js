@@ -1571,7 +1571,7 @@ function reportAdaptiveMusicDecision(){
  const d=adaptiveMusicDecision;
  if(!d||!d.ready||performance.now()-d.t>1500){voiceStatus('Сэйви: собираю устойчивые данные записи. Адаптивный EQ удерживается; цифровая защита работает отдельно.');return}
  const label=({car:'Автомобиль',hifi:'Hi-Fi',cinema:'Кинотеатр',headphones:'Наушники',studio:'Reference'})[d.env]||'Акустическая среда';
- voiceStatus('Сэйви · '+label+'. '+(d.dynamic?'Динамичный фрагмент: ослабляю вмешательство. ':'Устойчивый спектр: допускается мягкая коррекция. ')+(d.personal?'Учитываю выбранный личный тональный профиль. ':'Личный профиль не включён. ')+(d.room?'Учитываю приблизительную оценку микрофона салона. ':'Не предполагаю измеренную АЧХ аппаратуры. ')+' Широкополосная автоматическая коррекция: ослабление до '+d.cut.toFixed(2)+' дБ относительно текущей личной или нейтральной опоры. Дополнительного автоматического подъёма баса нет. Средние частоты корректирую осторожнее. Ослабление широких и узких полос зависит от спектра записи, динамики и активного личного профиля; любимые диапазоны защищаю от лишнего ослабления. Устойчивые спектральные пики также учитывают этот предел. Краткие пики не запускают дополнительное ослабление; компрессия режиссёра требует повторяющихся высоких пиков. Цифровая защита работает отдельно; Output не меняется.');
+ voiceStatus('Сэйви · '+label+'. '+(d.dynamic?'Динамичный фрагмент: ослабляю вмешательство. ':'Устойчивый спектр: допускается мягкая коррекция. ')+(d.personal?'Учитываю выбранный личный тональный профиль. Если диапазон уже выражен в записи или уровень заметно меняется, уменьшаю дополнительное личное усиление; отрицательные настройки профиля не усиливаю и не снимаю. ':'Личный профиль не включён. ')+(d.room?'Учитываю приблизительную оценку микрофона салона. ':'Не предполагаю измеренную АЧХ аппаратуры. ')+' Широкополосная автоматическая коррекция: ослабление до '+d.cut.toFixed(2)+' дБ относительно текущей личной или нейтральной опоры. Дополнительного автоматического подъёма баса нет. Средние частоты корректирую осторожнее. Ослабление широких и узких полос зависит от спектра записи, динамики и активного личного профиля; любимые диапазоны защищаю от лишнего ослабления. Устойчивые спектральные пики также учитывают этот предел. Краткие пики не запускают дополнительное ослабление; компрессия режиссёра требует повторяющихся высоких пиков. Цифровая защита работает отдельно; Output не меняется.');
 }
 // V544: bounded input/output envelope observation; no new audio nodes or gain changes.
 var directorQuality=null;
@@ -1643,7 +1643,7 @@ function acousticContextCommand(raw){
 function reportAcousticContext(){
  if(!intelligenceActive){voiceStatus('Сэйви: включите умный звук, чтобы анализировать характер композиции.');return}
  if(bypass||!ac||ac.state!=='running'||audio.paused||audio.ended||!acousticContext||performance.now()-acousticContext.t>2500||acousticContext.count<8){voiceStatus('Сэйви: нужна свежая выборка музыки. Включите воспроизведение с DSP и дождитесь анализа.');return}
- const p=intelligenceSnapshot?.personalProfile,base=liveBase||Array(10).fill(0),ref=p?directorPersonalReference(base,acousticContext):base;
+ const p=intelligenceSnapshot?.personalProfile,base=liveBase||Array(10).fill(0),ref=p?musicalPersonalReference(base,acousticContext,adaptiveMusicSummary):base;
  const low=Math.max(0,...base.slice(0,3).map((v,i)=>v-ref[i])),high=Math.max(0,...base.slice(7).map((v,i)=>v-ref[i+7]));
  voiceStatus('Сэйви: '+acousticContextLabel(acousticContext)+'. '+(p?'Личное усиление уменьшено в низких до '+low.toFixed(2)+' дБ, в высоких до '+high.toFixed(2)+' дБ.':'Личный характер не включён.')+' Это оценка спектра записи, не жанр и не измерение помещения. Output не меняется.');
 }
@@ -1738,12 +1738,12 @@ function liveTick(t,data){
  }
  const [bass,high]=[clamp((src[0]-src[1]-8)*.23,0,4),clamp((src[2]-src[1]-1.5)*.28,0,4)];
  const trims=[.8,1,.65,.15,0,0,0,.25,.8,1].map((w,i)=>w*clamp(i<4?bass+room[0]:high+room[1],0,5.5));
- const reference=intelligenceActive?(intelligenceSnapshot?.personalProfile?directorPersonalReference(liveBase,acousticContext):liveBase):Array(10).fill(0);
+ if(intelligenceActive&&(t-adaptiveMusicSummaryAt>=1000||!adaptiveMusicSummary||musicUnderstandingSamples.length<12)){adaptiveMusicSummary=musicObservationSummary(musicUnderstandingSamples);adaptiveMusicSummaryAt=t}
+ const reference=intelligenceActive?(intelligenceSnapshot?.personalProfile?musicalPersonalReference(liveBase,acousticContext,adaptiveMusicSummary):liveBase):Array(10).fill(0);
  const target=reference.map((v,i)=>clamp(v-trims[i],-12,12));
  const peaks=liveLocalPeaks(liveSpectrumTrend);
  if(intelligenceActive){
   naturalBroadEvidence=naturalPeakStep(naturalBroadEvidence,t,liveLocalPeaks(levels));
-  if(t-adaptiveMusicSummaryAt>=1000||!adaptiveMusicSummary){adaptiveMusicSummary=musicObservationSummary(musicUnderstandingSamples);adaptiveMusicSummaryAt=t}
   const d=adaptiveMusicPolicy(currentSoundEnvironment(),acousticContext,adaptiveMusicSummary,intelligenceSnapshot?.personalProfile,room,micReady,liveBase,intelligenceSnapshot?.personalProfile?declaredSoundMemory[memorySlot()]:null);adaptiveMusicDecision={...d,t};
   soundEngineerDynamics(rms,data);
   if(!d.ready){liveUI('Слушаю · адаптивный EQ удерживается до устойчивой выборки');return}
@@ -4265,10 +4265,20 @@ function directorPersonalReference(base,ctx){
  const bass=clamp((ctx.trend[0]-13)/12,0,1),high=clamp((ctx.trend[1]-3)/8,0,1);
  return base.map((v,i)=>v<=0?v:v*(1-.65*(i<3?bass:i>=7?high:0)));
 }
+// V551: combine pre-DSP musical context with the chosen personal reference.
+function musicalPersonalReference(base,context,music){
+ const prior=directorPersonalReference(base,context);
+ if(!music||![music.low,music.high,music.variation,music.seconds].every(Number.isFinite)||music.seconds<2.75||music.variation<0)return prior;
+ // Only relax positive personal gain; never remove a negative preference or add a new boost.
+ const bass=clamp((music.low-4)/8,0,1),high=clamp((music.high-1)/7,0,1);
+ const mid=clamp((Math.min(-music.low,-music.high)-3)/9,0,1);
+ const dynamic=clamp((music.variation-3)/9,0,1);
+ return prior.map((v,i)=>v<=0?v:v*(1-.5*(i<3?bass:i>=7?high:mid))*(1-.35*dynamic));
+}
 function directorPersonalStatus(){
  const p=intelligenceSnapshot?.personalProfile;
  if(!p)return 'Личный характер не используется.';
- return 'Личный характер · '+p.count+' одобр.'+(p.learnedCount?' · обучение '+p.learnedCount:'')+(p.declared?' · заявленные предпочтения':'')+' · влияние до '+Math.round(p.strength*100)+'% от ограниченного профиля. Не более 1 дБ на полосу и 1 дБ суммарного положительного усиления базового профиля. Выраженные края спектра уменьшают личное усиление. Это не измерение акустики.';
+ return 'Личный характер · '+p.count+' одобр.'+(p.learnedCount?' · обучение '+p.learnedCount:'')+(p.declared?' · заявленные предпочтения':'')+' · влияние до '+Math.round(p.strength*100)+'% от ограниченного профиля. Не более 1 дБ на полосу и 1 дБ суммарного положительного усиления базового профиля. Выраженные области спектра и изменчивость уровня уменьшают положительное личное усиление. Это не измерение акустики.';
 }
 function directorPersonalCommand(raw){
  const q=String(raw).toLowerCase().replace(/ё/g,'е').trim().replace(/^(?:сэйви|сейви|сэйва|сейва)[,\s]+/,'').replace(/[.!?]+$/,'').trim();
