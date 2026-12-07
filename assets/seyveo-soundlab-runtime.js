@@ -1425,7 +1425,7 @@ function reportMusicUnderstanding(){
 var adaptiveMusicDecision=null,adaptiveMusicSummary=null,adaptiveMusicSummaryAt=-Infinity;
 // V511: observe digital stress and suspend adaptive EQ; never increase gains during automatic rollback.
 var directorSelfControl=null;
-function selfControlInitial(){return {last:null,cleanSince:null,stressSince:null,checkpoint:null,checkpointAt:null,held:false,reason:'',rolledBack:false}}
+function selfControlInitial(){return {last:null,cleanSince:null,stressSince:null,checkpoint:null,checkpointAt:null,baselineAttenuation:null,held:false,reason:'',rolledBack:false}}
 function selfControlValidSnapshot(s){return !!s&&Array.isArray(s.eq)&&s.eq.length===10&&s.eq.every(Number.isFinite)&&Array.isArray(s.fine)&&s.fine.every(Number.isFinite)}
 function selfControlCanRestore(previous,current){
  if(!selfControlValidSnapshot(previous)||!selfControlValidSnapshot(current)||previous.fine.length!==current.fine.length)return false;
@@ -1439,10 +1439,13 @@ function selfControlStep(old,sample,snapshot){
  if(![t,peak,attenuation].every(Number.isFinite)||peak<0||attenuation<0||!selfControlValidSnapshot(snapshot))return {state:{...selfControlInitial()},restore:null};
  if(s.last!==null&&(t<=s.last||t-s.last>1200))s=selfControlInitial();
  const limited=Number.isFinite(reduction)?Math.max(0,-reduction):0;
- const stress=peak>=.999||limited>4||(s.checkpoint&&attenuation-s.checkpoint.attenuation>=1);
+ // V542: sustained protection growth must be visible even before the first clean checkpoint.
+ const baseline=s.baselineAttenuation??attenuation;
+ const guardStress=attenuation-(s.checkpoint?.attenuation??baseline)>=1||attenuation>=12;
+ const stress=peak>=.999||limited>4||guardStress;
  const clean=peak<.85&&limited<.5&&attenuation<.5;
  const cleanSince=clean?(s.cleanSince??t):null,stressSince=stress?(s.stressSince??t):null;
- let state={...s,last:t,cleanSince,stressSince};
+ let state={...s,last:t,cleanSince,stressSince,baselineAttenuation:baseline};
  if(clean&&t-cleanSince>=1000&&(state.checkpointAt===null||t-state.checkpointAt>=2000)){
   state={...state,checkpoint:{eq:snapshot.eq.slice(),fine:snapshot.fine.slice(),attenuation},checkpointAt:t};
  }
@@ -1476,7 +1479,7 @@ function selfControlCommand(raw){
 function selfControlStatus(s){
  if(!s?.held)return s?.checkpoint?'Контрольная точка EQ сохранена в текущем сеансе. Устойчивой цифровой перегрузки не обнаружено по критериям самоконтроля.':'Собираю контрольную выборку цифрового сигнала.';
  const why=({limiter:'устойчивое сильное ограничение пиков',peak:'повторяющиеся близкие к пределу цифровые пики',guard:'рост ослабления цифровой защиты'})[s.reason]||'цифровая нагрузка';
- return 'Автоматический EQ приостановлен: '+why+'. '+(s.rolledBack?'Восстановлена контрольная точка EQ без увеличения усиления.':'Текущий EQ удерживается: безопасный автоматический возврат недоступен.')+' Защита выхода остаётся активной. Причина нагрузки не доказана. Для возобновления поставьте музыку на паузу и скажите «возобнови коррекцию».';
+ return 'Автоматический EQ приостановлен: '+why+'. '+(s.rolledBack?'Восстановлена контрольная точка EQ без увеличения усиления.':'Текущий EQ удерживается: безопасный автоматический возврат недоступен.')+' Автоматические изменения сцены и резонансных фильтров также приостановлены. Защита выхода остаётся активной. Причина нагрузки не доказана. Для возобновления поставьте музыку на паузу и скажите «возобнови коррекцию».';
 }
 function runSelfControlCommand(cmd){
  if(!intelligenceActive){voiceStatus('Сэйви: самоконтроль доступен в режиме режиссёра.');return}
@@ -3744,6 +3747,8 @@ function spatialTick(t,data){
   else{const value=document.createElement('span');value.textContent=spatialCorrelation.toFixed(2);value.style.cssText='color:#216d68!important;font-weight:600';correlationLine.replaceChildren('Корреляция выхода · ',value,spatialCorrelation<-.15?' · возможна противофаза':'')}
  }
  if(!intelligenceActive||spatialMode!=='adaptive'||bypass){motionState=null;return}
+ // Keep reporting stereo correlation, but hold the actual spatial setting during self-control.
+ if(directorSelfControl?.held)return;
  if(!motionInputL||!motionInputR)return;
  if(!motionWaveL){motionWaveL=new Float32Array(motionInputL.fftSize);motionWaveR=new Float32Array(motionInputR.fftSize)}
  motionInputL.getFloatTimeDomainData(motionWaveL);motionInputR.getFloatTimeDomainData(motionWaveR);
@@ -3809,7 +3814,7 @@ function resonanceCandidate(bins,step,lo,hi){
  return best;
 }
 function resonanceTick(t,data){
- if(!intelligenceActive||!resonanceEnabled||bypass||t-resonanceLast<500)return;resonanceLast=t;
+ if(!intelligenceActive||!resonanceEnabled||bypass||directorSelfControl?.held||t-resonanceLast<500)return;resonanceLast=t;
  const valid=!!data&&!!liveSource&&Math.max(data.lp,data.rp)>.008;
  if(valid){if(!resonanceBins)resonanceBins=new Float32Array(liveSource.frequencyBinCount);liveSource.getFloatFrequencyData(resonanceBins)}
  const step=ac&&liveSource?ac.sampleRate/liveSource.fftSize:12;
