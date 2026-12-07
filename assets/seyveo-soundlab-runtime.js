@@ -13894,6 +13894,20 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
     }else if(item.id==='audio3d'){
      tint(svg.querySelector('path[d^="M8 11"]'),'stroke',blue);
     }
+    // V459: the equipment capsule uses the approved collection SVG as its single artwork source.
+    const dockButton=item.id==='audio3d'?scene3dButton:environmentButtons.find(x=>x.id===item.id)?.button;
+    const dockSvg=dockButton?.querySelector('svg');
+    if(dockSvg){
+     const copy=svg.cloneNode(true);
+     for(const [key,value] of Object.entries({color:'#26313b',stroke:'#26313b',fill:'none',filter:'none',opacity:'1','stroke-linecap':'round','stroke-linejoin':'round'}))copy.style.setProperty(key,value,'important');
+     // Preserve all path geometry and tint values; optically scale the strokes for the smaller dock slot.
+     for(const part of copy.querySelectorAll('path,rect,circle,line,polyline,polygon,ellipse')){
+      const width=parseFloat(part.style.getPropertyValue('stroke-width')||part.getAttribute('stroke-width')||svg.getAttribute('stroke-width')||'1.5');
+      part.setAttribute('vector-effect','non-scaling-stroke');
+      part.style.setProperty('stroke-width',String(Math.max(.65,width*.68))+'px','important');
+     }
+     dockSvg.replaceWith(copy);
+    }
     svg.replaceWith(art);art.append(svg)
    }
    const mark=document.createElement('span');mark.className='sv-profile-mark';mark.setAttribute('aria-hidden','true');b.append(mark);
