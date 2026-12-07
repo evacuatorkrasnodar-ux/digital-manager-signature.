@@ -111,7 +111,7 @@ function studio31AdaptiveLimit(hz,broad,factor){
  if(hz<250)return 0;
  return Math.max(0,(hz>=350&&hz<=2500?.65:1)*clamp(Number.isFinite(factor)?factor:1,0,1)-Math.max(0,broad));
 }
-function studio31AutoStep(bins,step,factor=1){
+function studio31AutoStep(bins,step,decision){
  if(!studio31Enabled||!intelligenceActive||!studio31Live||!bins||!(step>0))return false;
  // Narrow excesses in the source spectrum only; no guessed room response or positive gain.
  const edges=Math.pow(2,1/6),levels=studio31Freqs.map(hz=>{
@@ -129,7 +129,7 @@ function studio31AutoStep(bins,step,factor=1){
   if(v!==null&&v>Math.max(-105,strongest-32)&&near.length>=2){
    const ref=near.reduce((n,x)=>n+x,0)/near.length;
    const broad=freqs.reduce((n,f,j)=>Math.max(n,Math.max(0,-values[j])*Math.max(0,1-Math.abs(Math.log2(hz/f)))),0);
-   cut=clamp((v-ref-5.5)*.16,0,studio31AdaptiveLimit(hz,broad,factor));
+   cut=clamp((v-ref-5.5)*.16,0,studio31AdaptiveLimit(hz,broad,adaptationFactorAt(hz,decision)));
   }
   const b=studio31Live[i],target=-cut,next=Math.round((b.gain+clamp(target-b.gain,-.25,.18))*10)/10;
   if(next!==b.gain){b.gain=next;changed=true}
@@ -1497,19 +1497,39 @@ function runSelfControlCommand(cmd){
  voiceStatus('Сэйви: после запуска музыки соберу новую контрольную выборку. Ослабление защиты не сброшено.');
 }
 
-function adaptiveMusicPolicy(env,context,music,personal,room,micReady){
+function adaptationBandFactors(music,personal,reference,traits){
+ const factors=Array(10).fill(1);
+ if(!music||![music.low,music.high].every(Number.isFinite))return factors.map(()=>.5);
+ const low=1-.5*clamp((-music.low-3)/9,0,1);
+ const high=1-.55*clamp((-music.high-1)/8,0,1);
+ const mid=1-.35*clamp((Math.min(-music.low,-music.high)-2)/8,0,1);
+ const group=['bass','bass','bass','warmth','warmth','vocal','vocal','treble','treble','treble'];
+ return factors.map((_,i)=>{
+  const tone=i<4?low:i<=6?mid:high;
+  const preference=personal?Math.max(traits?.[group[i]]===1?1:0,clamp(Number.isFinite(reference?.[i])?reference[i]:0,0,1)):0;
+  return tone*(1-.4*preference);
+ });
+}
+function adaptiveMusicPolicy(env,context,music,personal,room,micReady,reference,traits){
  const policy={car:{cut:1,pace:.35},hifi:{cut:.8,pace:.25},cinema:{cut:.55,pace:.2},headphones:{cut:.5,pace:.2},studio:{cut:.8,pace:.25}}[env]||{cut:.5,pace:.2};
- const ready=!!context&&context.count>=8&&context.stable>=4&&Array.isArray(context.trend)&&context.trend.length===2&&context.trend.every(Number.isFinite)&&!!music&&Number.isFinite(music.variation)&&music.seconds>=2.75;
- const dynamic=ready&&music.motion==='varied';
- const factor=dynamic?.55:ready&&music.motion==='moderate'?.8:1;
- return {env,ready,dynamic,factor,cut:policy.cut*factor,pace:policy.pace*factor,personal:!!personal,room:ready&&env==='car'&&!!micReady&&Array.isArray(room)&&room.length===2&&room.every(Number.isFinite)};
+ const ready=!!context&&context.count>=8&&context.stable>=4&&Array.isArray(context.trend)&&context.trend.length===2&&context.trend.every(Number.isFinite)&&!!music&&[music.low,music.high,music.variation,music.seconds].every(Number.isFinite)&&music.variation>=0&&music.seconds>=2.75;
+ const dynamic=ready&&music.variation>=10;
+ const factor=ready?1-.45*clamp((music.variation-3)/7,0,1):.55;
+ const bandFactors=adaptationBandFactors(ready?music:null,!!personal,reference,traits);
+ return {env,ready,dynamic,factor,bandFactors,cut:policy.cut*factor,pace:policy.pace*factor,personal:!!personal,room:ready&&env==='car'&&!!micReady&&Array.isArray(room)&&room.length===2&&room.every(Number.isFinite)};
+}
+function adaptationFactorAt(hz,decision){
+ if(!decision?.ready||!Number.isFinite(hz)||hz<=0)return 0;
+ const index=clamp(Math.log2(hz/31.25),0,9),i=Math.floor(index),j=Math.min(9,i+1),f=decision.bandFactors;
+ if(!Array.isArray(f)||f.length!==10||![f[i],f[j],decision.factor].every(Number.isFinite))return 0;
+ return clamp(decision.factor*(f[i]+(f[j]-f[i])*(index-i)),0,1);
 }
 function adaptiveMusicTarget(i,reference,peak,decision,room){
  if(!decision.ready||!Number.isFinite(reference)||!Number.isFinite(peak))return reference;
- // A source-spectrum peak is not evidence that a speaker lacks bass. Never add gain here.
- // V541: preserve the 500–2000 Hz midrange; this is not vocal detection.
- const broad=i<4?0:Math.min(decision.cut*(i<=6?.65:1),Math.max(0,peak-2.0)*.30);
- const acoustic=decision.room&&i<4?Math.min(decision.cut,.35,Math.max(0,room[0])*.25):0;
+ // V546: optional attenuation only, respecting source balance and active personal preferences.
+ const region=clamp(decision.bandFactors?.[i]??.5,0,1);
+ const broad=i<4?0:Math.min(decision.cut*region*(i<=6?.65:1),Math.max(0,peak-2.0)*.30*region);
+ const acoustic=decision.room&&i<4?Math.min(decision.cut,.35,Math.max(0,room[0])*.25)*region:0;
  return clamp(reference-Math.max(broad,acoustic),-12,12);
 }
 function adaptiveMusicMove(current,target,decision){
@@ -1523,10 +1543,11 @@ function adaptiveMusicReportCommand(raw){
 function reportAdaptiveMusicDecision(){
  if(!intelligenceActive||bypass||roomTest||!studioSignalActive()){voiceStatus('Сэйви: режиссёр не обрабатывает музыку сейчас.');return}
  if(directorSelfControl?.held){voiceStatus('Сэйви: '+selfControlStatus(directorSelfControl));return}
+ if(directorQuality?.held){voiceStatus('Сэйви: контроль динамики удерживает автоматический EQ.');return}
  const d=adaptiveMusicDecision;
  if(!d||!d.ready||performance.now()-d.t>1500){voiceStatus('Сэйви: собираю устойчивые данные записи. Адаптивный EQ удерживается; цифровая защита работает отдельно.');return}
  const label=({car:'Автомобиль',hifi:'Hi-Fi',cinema:'Кинотеатр',headphones:'Наушники',studio:'Reference'})[d.env]||'Акустическая среда';
- voiceStatus('Сэйви · '+label+'. '+(d.dynamic?'Динамичный фрагмент: ослабляю вмешательство. ':'Устойчивый спектр: допускается мягкая коррекция. ')+(d.personal?'Учитываю выбранный личный тональный профиль. ':'Личный профиль не включён. ')+(d.room?'Учитываю приблизительную оценку микрофона салона. ':'Не предполагаю измеренную АЧХ аппаратуры. ')+' Широкополосная автоматическая коррекция: ослабление до '+d.cut.toFixed(2)+' дБ относительно текущей личной или нейтральной опоры. Дополнительного автоматического подъёма баса нет. Средние частоты корректирую осторожнее; 31-полосные узкие фильтры тоже учитывают динамику. Резонансы и цифровая защита работают отдельно; Output не меняется.');
+ voiceStatus('Сэйви · '+label+'. '+(d.dynamic?'Динамичный фрагмент: ослабляю вмешательство. ':'Устойчивый спектр: допускается мягкая коррекция. ')+(d.personal?'Учитываю выбранный личный тональный профиль. ':'Личный профиль не включён. ')+(d.room?'Учитываю приблизительную оценку микрофона салона. ':'Не предполагаю измеренную АЧХ аппаратуры. ')+' Широкополосная автоматическая коррекция: ослабление до '+d.cut.toFixed(2)+' дБ относительно текущей личной или нейтральной опоры. Дополнительного автоматического подъёма баса нет. Средние частоты корректирую осторожнее. Ослабление широких и узких полос зависит от спектра записи, динамики и активного личного профиля; любимые диапазоны защищаю от лишнего ослабления. Устойчивые спектральные пики также учитывают этот предел. Цифровая защита работает отдельно; Output не меняется.');
 }
 // V544: bounded input/output envelope observation; no new audio nodes or gain changes.
 var directorQuality=null;
@@ -1698,12 +1719,12 @@ function liveTick(t,data){
  const peaks=liveLocalPeaks(liveSpectrumTrend);
  if(intelligenceActive){
   if(t-adaptiveMusicSummaryAt>=1000||!adaptiveMusicSummary){adaptiveMusicSummary=musicObservationSummary(musicUnderstandingSamples);adaptiveMusicSummaryAt=t}
-  const d=adaptiveMusicPolicy(currentSoundEnvironment(),acousticContext,adaptiveMusicSummary,intelligenceSnapshot?.personalProfile,room,micReady);adaptiveMusicDecision={...d,t};
+  const d=adaptiveMusicPolicy(currentSoundEnvironment(),acousticContext,adaptiveMusicSummary,intelligenceSnapshot?.personalProfile,room,micReady,liveBase,intelligenceSnapshot?.personalProfile?declaredSoundMemory[memorySlot()]:null);adaptiveMusicDecision={...d,t};
   soundEngineerDynamics(rms,data);
   if(!d.ready){liveUI('Слушаю · адаптивный EQ удерживается до устойчивой выборки');return}
    if(directorQuality?.held){liveUI('Контроль динамики · автоматический EQ удерживается');return}
   for(let i=0;i<target.length;i++)target[i]=adaptiveMusicTarget(i,reference[i],peaks[i],d,room);
-  if(studio31AutoStep(liveSourceBins,ac.sampleRate/liveSource.fftSize,d.factor))apply();
+  if(studio31AutoStep(liveSourceBins,ac.sampleRate/liveSource.fftSize,d))apply();
   moveLiveEq(adaptiveMusicMove(values,target,d),false,null);
  }else{
   for(let i=0;i<target.length;i++)target[i]=clamp(reference[i]-Math.max(trims[i],peaks[i]),-12,12);
@@ -3865,7 +3886,7 @@ function resonanceCandidate(bins,step,lo,hi){
  return best;
 }
 function resonanceTick(t,data){
- if(!intelligenceActive||!resonanceEnabled||bypass||directorSelfControl?.held||t-resonanceLast<500)return;resonanceLast=t;
+ if(!intelligenceActive||!resonanceEnabled||bypass||directorSelfControl?.held||directorQuality?.held||t-resonanceLast<500)return;resonanceLast=t;
  const valid=!!data&&!!liveSource&&Math.max(data.lp,data.rp)>.008;
  if(valid){if(!resonanceBins)resonanceBins=new Float32Array(liveSource.frequencyBinCount);liveSource.getFloatFrequencyData(resonanceBins)}
  const step=ac&&liveSource?ac.sampleRate/liveSource.fftSize:12;
@@ -3880,7 +3901,7 @@ function resonanceTick(t,data){
    if(r.gain<.08){r.hz=r.peak;target=clamp((r.prominence-12)*.17,0,3)}
    else if(near(r.hz,r.peak))target=clamp((r.prominence-12)*.17,0,3);
   }
-  if(intelligenceActive)target=Math.min(target,intelligenceNarrowLimit(i));r.gain=clamp(r.gain+clamp(target-r.gain,-.25,.18),0,intelligenceActive?1.5:3);
+  if(intelligenceActive){const d=adaptiveMusicDecision;const factor=d&&t-d.t<1500?adaptationFactorAt(r.hz,d):0;target=Math.min(target,intelligenceNarrowLimit(i)*factor)}r.gain=clamp(r.gain+clamp(target-r.gain,-.25,.18),0,intelligenceActive?1.5:3);
  });
  applyResonance();syncResonance();eqDirty=true;
 }
