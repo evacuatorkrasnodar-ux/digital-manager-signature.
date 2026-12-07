@@ -11325,4 +11325,14 @@ html:root.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:no
  stroke-linecap:round;stroke-linejoin:round;opacity:.88!important;pointer-events:none;
 }
 </style>
+<style id="svMusicHomeBrandRemoval">
+/* Music home only: remove the brand lockup, retain the dismiss button at right.
+   Keep the existing cover, sphere, spacing and all other views unchanged. */
+html:root.sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"] > header.sv-music-head > .sv-music-lockup{
+ display:none!important;
+}
+html:root.sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"] > header.sv-music-head > #sayviMusicMinimize{
+ margin-left:auto!important;
+}
+</style>
 </body></html>
