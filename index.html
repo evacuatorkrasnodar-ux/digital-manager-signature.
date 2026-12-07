@@ -11115,4 +11115,47 @@ html:root body .sv-track-popover button.sv-track-popover-action>span{line-height
 html:root body .sv-track-popover .sv-track-popover-quick button.sv-track-popover-action>svg{width:16px!important;height:16px!important;flex-basis:16px!important}
 html:root body .sv-track-popover .sv-track-popover-quick button.sv-track-popover-action:focus-visible{outline:2px solid #216d68!important;outline-offset:-2px}
 </style>
+<style id="svMobileMusicEditorialCover">
+/* Mobile home only. Reuse the original scene palette and live Signature canvas.
+   The brand header sits on the cover, not on a separate white card. */
+@media(max-width:600px) and (orientation:portrait){
+ html:root[data-theme="light"].sv-music-screen.sv-music-browse body #sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]){--sv-cover-head:calc(60px + env(safe-area-inset-top,0px));}
+ html:root[data-theme="light"].sv-music-screen.sv-music-browse body #sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]) > .sv-music-head{
+  position:relative!important;top:auto!important;min-height:var(--sv-cover-head)!important;height:var(--sv-cover-head)!important;max-height:var(--sv-cover-head)!important;
+  background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;
+  color:#f3fafa!important;z-index:12!important;
+ }
+ html:root[data-theme="light"].sv-music-screen.sv-music-browse body #sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]) > .sv-music-head :is(.sv-music-heading,.sv-music-brand,.sv-music-brand-sub,.sv-music-technology,.sv-music-ai){color:#f3fafa!important}
+ html:root[data-theme="light"].sv-music-screen.sv-music-browse body #sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]) > .sv-music-head .sv-music-technology{opacity:.83}
+ html:root[data-theme="light"].sv-music-screen.sv-music-browse body #sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]) > .sv-music-head #sayviMusicMinimize{color:#f3fafa!important;background:rgba(255,255,255,.13)!important;border-radius:50%!important}
+ html:root[data-theme="light"].sv-music-screen.sv-music-browse body #sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]) > .sv-music-head #sayviMusicMinimize svg{color:inherit!important;stroke:currentColor!important}
+ html:root[data-theme="light"].sv-music-screen.sv-music-browse body #sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]) #svMusicHome{margin-top:calc(-1 * var(--sv-cover-head))!important}
+ html:root[data-theme="light"].sv-music-screen.sv-music-browse body #sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]) #svMusicHome .sv-music-scene{
+  width:calc(100% + 2 * var(--sv-music-page-inset))!important;max-width:none!important;
+  margin:0 calc(-1 * var(--sv-music-page-inset))!important;
+  min-height:calc(var(--sv-cover-head) + clamp(170px,25vh,202px))!important;
+  padding:calc(var(--sv-cover-head) + 10px) var(--sv-music-page-inset) 26px!important;
+  border-radius:0!important;border:0!important;background:transparent!important;box-shadow:none!important;
+  justify-content:space-between!important;gap:12px!important;
+ }
+ html:root[data-theme="light"].sv-music-screen.sv-music-browse body #sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]) #svMusicHome .sv-music-scene-palette{
+  background:radial-gradient(ellipse at 82% 0%,rgba(143,191,185,.36),transparent 58%),linear-gradient(125deg,#183F3E 0%,#28565C 53%,#263849 100%);
+  border-radius:0!important;overflow:hidden!important;
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - 23px),transparent 100%);
+  mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - 23px),transparent 100%);
+ }
+ html:root[data-theme="light"].sv-music-screen.sv-music-browse body #sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]) #svMusicHome .sv-music-scene-copy{padding:0!important;max-width:67%!important;gap:3px!important;z-index:2}
+ html:root[data-theme="light"].sv-music-screen.sv-music-browse body #sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]) #svMusicHome .sv-music-scene-copy>strong{font-size:clamp(23px,6.1vw,30px)!important;line-height:1.07!important}
+ html:root[data-theme="light"].sv-music-screen.sv-music-browse body #sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]) #svMusicHome .sv-music-scene-copy>small{font-size:12px!important}
+ html:root[data-theme="light"].sv-music-screen.sv-music-browse body #sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]) #svMusicHome .sv-music-scene>canvas[data-seyveo-signature]{top:53%!important;left:79%!important;width:clamp(70px,29%,126px)!important;pointer-events:none}
+ html:root[data-theme="light"].sv-music-screen.sv-music-browse body #sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]) #svMusicHome .sv-music-scene-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;width:min(64%,230px)!important;gap:7px!important;z-index:2}
+ html:root[data-theme="light"].sv-music-screen.sv-music-browse body #sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]) #svMusicHome .sv-music-scene-actions>button{flex-direction:row!important;min-height:44px!important;height:44px!important;border-radius:999px!important;gap:5px!important;padding:4px 7px!important;border:1px solid rgba(236,255,255,.20)!important;background:rgba(222,246,247,.11)!important}
+ html:root[data-theme="light"].sv-music-screen.sv-music-browse body #sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]) #svMusicHome .sv-music-scene-actions>button>svg{width:17px!important;height:17px!important;flex:0 0 17px!important}
+ html:root[data-theme="light"].sv-music-screen.sv-music-browse body #sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]) #svMusicHome .sv-music-scene-actions>button strong{font-size:11px!important}
+ html:root[data-theme="light"].sv-music-screen.sv-music-browse body #sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]) #svMusicHome .sv-music-section-heading{margin-top:1px!important}
+}
+@media(max-width:350px) and (orientation:portrait){
+ html:root[data-theme="light"].sv-music-screen.sv-music-browse body #sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]) #svMusicHome .sv-music-scene-actions{width:72%!important}
+}
+</style>
 </body></html>
