@@ -8328,7 +8328,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  :host .ng-scene .stage{height:var(--sv-fluid-car,260px);min-height:145px;max-height:460px;box-sizing:border-box;flex:none;transition:none!important}
   @container(max-width:350px){.ng-scene{--ng-overscan:24px}}
  :host .ng-scene .viewport{z-index:1}
- /* V489: the existing Hi-Fi pearl floor, behind the transparent 3D canvas. */
+ /* Garage-only matte pearl podium; fixed behind the transparent 3D canvas. */
  :host .ng-scene>.ng-car-podium{position:absolute;left:50%;transform:translateX(-50%);z-index:0;display:block;max-width:100%;pointer-events:none;stroke:none;overflow:visible}
  :host .ng-scene>.ng-car-podium[hidden]{display:none!important}
  :host .ng-scene .stage{z-index:2}
@@ -8356,7 +8356,15 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  const ngSettingsButton=newGarageRoot.querySelector('[data-action=settings]');ngSettingsButton.type='button';ngSettingsButton.setAttribute('aria-expanded','false');
  function ngSyncAcoustic(){const opened=!garageAcousticMenu.hidden;ngAcousticHost.hidden=!opened;if(opened)ngAcousticHost.scrollTop=0;ngSettingsButton.setAttribute('aria-expanded',String(opened));ngSettingsButton.setAttribute('aria-pressed',String(opened));ngSettingsButton.title=opened?'Закрыть настройки акустики':'Настройки акустики'}
  new MutationObserver(ngSyncAcoustic).observe(garageAcousticMenu,{attributes:true,attributeFilter:['hidden']});ngSyncAcoustic();ngViewport.after(liveGarageOverlay);const ngScene=document.createElement('div');ngScene.className='ng-scene';ngCard.prepend(ngScene);ngScene.append(ngViewport,newGarageRoot.querySelector('.stage'),newGarageRoot.querySelector('.controls'),liveGarageOverlay);
- const ngPodium=sceneShowroomFloor('2.1',false,true,ngScene);ngPodium.classList.remove('sv-acoustic-showroom');ngPodium.classList.add('ng-car-podium');ngPodium.setAttribute('viewBox','0 200 1000 318');ngPodium.setAttribute('hidden','');
+ // A separate neutral studio podium, never reuse the green Hi-Fi floor.
+ const ngPodium=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ ngPodium.classList.add('ng-car-podium');
+ ngPodium.setAttribute('viewBox','0 0 1000 320');
+ ngPodium.setAttribute('preserveAspectRatio','none');
+ ngPodium.setAttribute('aria-hidden','true');
+ ngPodium.setAttribute('hidden','');
+ ngPodium.innerHTML='<defs><linearGradient id="svGaragePearlTop" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#fafbfb"/><stop offset="52%" stop-color="#f2f4f4"/><stop offset="100%" stop-color="#e8ecec"/></linearGradient><linearGradient id="svGaragePearlEdge" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#f8f9f9"/><stop offset="100%" stop-color="#cfd6d6"/></linearGradient><radialGradient id="svGaragePodiumAmbient"><stop offset="0%" stop-color="#52605f" stop-opacity=".12"/><stop offset="78%" stop-color="#52605f" stop-opacity=".07"/><stop offset="100%" stop-color="#52605f" stop-opacity="0"/></radialGradient></defs><ellipse cx="500" cy="170" rx="499" ry="150" fill="url(#svGaragePodiumAmbient)"/><ellipse cx="500" cy="161" rx="484" ry="138" fill="url(#svGaragePearlEdge)"/><ellipse cx="500" cy="151" rx="484" ry="138" fill="url(#svGaragePearlTop)" stroke="#dbe1e1" stroke-width="1" vector-effect="non-scaling-stroke"/><ellipse cx="500" cy="151" rx="479" ry="134" fill="none" stroke="#fff" stroke-opacity=".86" stroke-width=".8" vector-effect="non-scaling-stroke"/>';
+ ngScene.prepend(ngPodium);
  // Use the existing per-car inventory and its original pointer/keyboard handlers.
  liveGarageSeat.setAttribute('hidden','');liveGarageSeat.style.display='none';
  let ngViewer=null,ngKey='',ngToken=0,ngMode='3d',ngFitTimer=0,ngPrepared=null,ngSize='',ngRotating=false,ngFitEpoch=0,ngArrivalFrame=0,ngArriving=false,ngLoading=false,ngFitBusy=false;
@@ -8616,8 +8624,8 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
   if(!w||!h||!v.clientHeight)return;
   const focal=v.clientHeight/(2*Math.tan(fov*Math.PI/360)),phi=77*Math.PI/180;
   const groundY=ngViewport.offsetTop+v.clientHeight/2+focal*(dims.y/2)*Math.sin(phi)/(radius+(dims.y/2)*Math.cos(phi));
-  const width=Math.min(w*.96,Math.max(w*.58,focal*Math.hypot(dims.x,dims.z)/radius*1.17));
-  const height=Math.min(h*.34,width*.29);
+  const width=Math.min(w*.98,Math.max(w*.58,focal*Math.hypot(dims.x,dims.z)/radius*1.30));
+  const height=Math.min(h*.42,width*.34);
   const top=Math.max(stage.offsetTop,Math.min(stage.offsetTop+h-height,groundY-height/2));
   if(![top,width,height].every(Number.isFinite))return;
   Object.assign(ngPodium.style,{top:top+'px',width:width+'px',height:height+'px'});ngPodium.removeAttribute('hidden');
@@ -8627,7 +8635,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
  function ngModeSet(mode){
   newGarage.dataset.showroomMode=mode;
   if(mode!=='3d')ngPodium.setAttribute('hidden','');
-  if(ngViewer)ngViewer.setAttribute('shadow-intensity',mode==='3d'?'.88':'0');
+  if(ngViewer)ngViewer.setAttribute('shadow-intensity',mode==='3d'?'1.05':'0');
   if(ngMode!==mode){if(mode==='3d'){garageAcousticMenu.hidden=true;openGarageAcousticSection('');syncAcousticButton();ngSyncAcoustic()}ngMode=mode;ngSize='';ngSyncRotation();ngFit(true,false,true)}
   for(const button of newGarageRoot.querySelectorAll('[data-mode]'))button.setAttribute('aria-pressed',String(button.dataset.mode===mode));
   ngNote.hidden=true;
@@ -8654,7 +8662,7 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
    const Viewer=customElements.get('model-viewer');if(Viewer&&'minimumRenderScale' in Viewer)Viewer.minimumRenderScale=ngDesktop.matches?.8:.85; // V377: protect optical sharpness; do not allow quarter-resolution rendering.
    v.addEventListener('render-scale',e=>{const d=e.detail;if(Number.isFinite(d?.renderedDpr)&&d.reportedDpr>0)v.dataset.ngRenderScale=String(Math.round(100*d.renderedDpr/d.reportedDpr))});
    v.setAttribute('alt',ngName.textContent);v.setAttribute('loading','eager');v.setAttribute('interaction-prompt','none');
-   v.setAttribute('environment-image','neutral');v.setAttribute('shadow-intensity',ngMode==='3d'?'.88':'0');v.setAttribute('shadow-softness','.48');v.setAttribute('exposure','1');v.setAttribute('disable-pan','');
+   v.setAttribute('environment-image','neutral');v.setAttribute('shadow-intensity',ngMode==='3d'?'1.05':'0');v.setAttribute('shadow-softness','.38');v.setAttribute('exposure','1');v.setAttribute('disable-pan','');
    v.setAttribute('disable-zoom','');v.setAttribute('touch-action','pan-y');v.setAttribute('interpolation-decay','0');v.setAttribute('field-of-view','35deg');
    v.setAttribute('camera-orbit',ngMode==='live'?'180deg 0.1deg 120%':'0deg 77deg 180%');
    v.setAttribute('auto-rotate-delay','0');v.setAttribute('rotation-per-second','20deg');
