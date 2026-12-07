@@ -26,12 +26,12 @@ function init(){
  const themes=[
  ['space','Космос',/космос|космич|галактик|планет|звезд|вселенн|space|galaxy|cosmic|nebula/, '#101b37','#286a74','#c0ece5'],
  ['night','Ночной город',/ноч|город|неон|midnight|night|city/,'#172334','#466a86','#f2bf8d'],
- ['love','Любовь',/любов|романтик|сердц|love|romance/,'#492e4d','#b16c83','#ffe1b9'],
+ ['love','Любовь',/любов|романтик|сердц|закат|love|romance|sunset/,'#492e4d','#b16c83','#ffe1b9'],
  ['bass','Мощный бас',/бас|bass|subwoofer|сабвуфер/,'#10272b','#216d68','#a4e7d4'],
  ['winter','Зима',/зим|снег|мороз|winter|snow/,'#203d56','#86b2c5','#f2faf8'],
  ['summer','Лето',/лето|летн|пляж|море|summer|beach|tropic/,'#24565c','#dca17b','#fff1b7'],
  ['road','В дорогу',/дорог|авто|машин|поезд|drive|road|travel/,'#172e38','#52797d','#ffd4a0'],
- ['calm','Релакс',/релакс|спокой|сон|медитац|отдых|chill|relax|sleep|calm/,'#244b55','#8eb1a2','#f6e1be'],
+ ['calm','Релакс',/релакс|спокой|сон|медитац|отдых|лес|озер|природ|chill|relax|sleep|calm|forest|lake/,'#244b55','#8eb1a2','#f6e1be'],
  ['energy','Энергия',/энерг|спорт|тренир|танц|рок|energy|workout|dance|rock/,'#403052','#a67569','#f9d99b'],
  ['mix','Мой микс',/микс|mix|вкус/,'#103c38','#216d68','#b7f0dd']];
  function coverHash(s){let n=2166136261;for(const c of String(s||''))n=Math.imul(n^c.charCodeAt(0),16777619);return n>>>0}
@@ -41,24 +41,28 @@ function init(){
  return themes.find(t=>t[0]===special)||themes.find(t=>t[2].test(n))||['abstract','Автоматическая обложка',null,...[['#153b42','#477f83','#d6e7db'],['#25324f','#697fa6','#e1e9f4'],['#3d3049','#8d7999','#ebd6e4'],['#534036','#9d7966','#f5e1bc']][coverHash(n)%4]];
  }
  function validPhoto(v){return typeof v==='string'&&v.length<=50000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v)?v:''}
- const coverCache=new Map();
+
+ const playlistArtwork=Object.freeze({"night":"assets/seyveo-playlist-covers/night.jpg","love":"assets/seyveo-playlist-covers/love.jpg","summer":"assets/seyveo-playlist-covers/summer.jpg","road":"assets/seyveo-playlist-covers/road.jpg","calm":"assets/seyveo-playlist-covers/calm.jpg","winter":"assets/seyveo-playlist-covers/winter.jpg","energy":"assets/seyveo-playlist-covers/energy.jpg","space":"assets/seyveo-playlist-covers/space.jpg","bass":"assets/seyveo-living-ribbon-v4.webp","mix":"assets/seyveo-living-ribbon-v3.webp","abstract":"assets/seyveo-jade-platinum-v222.webp"});
+ const playlistArtworkCredits=Object.freeze({"night":{"path":"assets/seyveo-playlist-covers/night.jpg","caption":"Pudong skyline at night, Shanghai","credit":"Javen Yang / Unsplash","license":"Unsplash License","source":"https://unsplash.com/photos/MWZi4XTIsKA"},"love":{"path":"assets/seyveo-playlist-covers/love.jpg","caption":"Sunset, Rincon, Puerto Rico","credit":"Harry Gillen / Unsplash","license":"Unsplash License","source":"https://unsplash.com/photos/rrBTb3zj8Zs"},"summer":{"path":"assets/seyveo-playlist-covers/summer.jpg","caption":"Palm beach, Dominican Republic","credit":"Meg Von Haartman / Unsplash","license":"Unsplash License","source":"https://unsplash.com/photos/MieYIaGqeMg"},"road":{"path":"assets/seyveo-playlist-covers/road.jpg","caption":"Night traffic, New York, USA","credit":"Ryan Loughlin / Unsplash","license":"Unsplash License","source":"https://unsplash.com/photos/UBXdIv7GSJk"},"calm":{"path":"assets/seyveo-playlist-covers/calm.jpg","caption":"Plitvice Lakes, Croatia","credit":"Niklas Bischop / Unsplash","license":"Unsplash License","source":"https://unsplash.com/photos/ZH7ddK24w2k"},"winter":{"path":"assets/seyveo-playlist-covers/winter.jpg","caption":"Winter dawn peaks, Crimea, Ukraine","credit":"Dmytro Balkhovitin","license":"CC BY-SA 4.0","source":"https://commons.wikimedia.org/wiki/File:Crimea,_Ai-Petri,_low_clouds.jpg"},"energy":{"path":"assets/seyveo-playlist-covers/energy.jpg","caption":"Seljalandsfoss waterfall, Iceland","credit":"Robert Lukeman / Unsplash","license":"Unsplash License","source":"https://unsplash.com/photos/zNN6ubHmruI"},"space":{"path":"assets/seyveo-playlist-covers/space.jpg","caption":"Pillars of Creation, Eagle Nebula","credit":"NASA / ESA / Hubble Heritage Team (STScI/AURA)","license":"Public domain","source":"https://commons.wikimedia.org/wiki/File:Pillars_of_creation_2014_HST_WFC3-UVIS_full-res.jpg"}});
  function coverArtwork(name,id=''){
- const cacheKey=id+'|'+name;if(coverCache.has(cacheKey))return coverCache.get(cacheKey);
- const [kind,, ,deep,mid,light]=coverTheme(name,id),seed=coverHash(name);
- const stars=Array.from({length:28},(_,i)=>{const a=coverHash(seed+':'+i);return '<circle cx="'+(a%310+5)+'" cy="'+((a>>>9)%200+4)+'" r="'+(i%7===0?1.8:.65)+'" fill="'+light+'" opacity="'+(i%4===0?.85:.35)+'"/>'}).join('');
- const wave='<path d="M-25 210Q65 94 160 166T345 123" fill="none" stroke="'+light+'" stroke-width="1.5" opacity=".8"/><path d="M-25 232Q55 112 160 180T345 144" fill="none" stroke="'+light+'" stroke-width="18" opacity=".13"/><path d="M-25 253Q75 132 160 196T345 164" fill="none" stroke="'+light+'" opacity=".55"/><path d="M-30 279Q60 170 160 219T350 184L350 340H-30Z" fill="'+deep+'" opacity=".65"/>';
- let scene=wave;
- if(kind==='space')scene=stars+'<ellipse cx="198" cy="133" rx="117" ry="28" transform="rotate(-27 198 133)" fill="none" stroke="'+light+'" opacity=".55"/><circle cx="198" cy="133" r="77" fill="url(#planet)"/><path d="M87 176Q190 178 297 83" fill="none" stroke="'+light+'" stroke-width="2" opacity=".75"/><circle cx="66" cy="64" r="14" fill="'+light+'" opacity=".48"/>';
- else if(kind==='night')scene=stars+Array.from({length:10},(_,i)=>{const x=i*33-4,y=124+coverHash(seed+':b'+i)%84;return '<path d="M'+x+' 320V'+y+'h29V320Z" fill="'+deep+'"/><path d="M'+(x+9)+' '+(y+12)+'v4m9-4v4m-9 12v4m9-4v4" stroke="'+light+'" stroke-width="2" opacity=".7"/>'}).join('');
- else if(['love','summer','calm'].includes(kind))scene='<circle cx="218" cy="125" r="51" fill="'+light+'" opacity=".9"/><path d="M0 181Q70 155 150 181T320 169V320H0Z" fill="'+deep+'" opacity=".43"/><path d="M0 215Q80 193 160 217T320 202V320H0Z" fill="'+deep+'" opacity=".65"/>'+wave;
- else if(kind==='winter')scene='<path d="M-15 263 93 86 180 230 236 114 340 260V320H-15Z" fill="'+light+'" opacity=".77"/><path d="M0 280 116 184 175 241 258 201 320 268V320H0Z" fill="'+deep+'"/>'+stars;
- else if(kind==='road')scene='<circle cx="235" cy="112" r="34" fill="'+light+'" opacity=".82"/><path d="M0 190 104 135 151 182 225 145 320 193V320H0Z" fill="'+deep+'" opacity=".62"/><path d="M142 183h36l123 137H18Z" fill="'+deep+'"/><path d="M160 187v10m0 13v17m0 19v27m0 22v25" stroke="'+light+'" stroke-width="3" opacity=".7"/>';
- else if(['bass','energy'].includes(kind))scene=Array.from({length:15},(_,i)=>{const ht=28+coverHash(seed+':eq'+i)%145;return '<rect x="'+(23+i*19)+'" y="'+(160-ht/2)+'" width="7" height="'+ht+'" rx="3.5" fill="'+light+'" opacity="'+(.25+i/24)+'"/>'}).join('')+wave;
- const svg='<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320"><defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="'+mid+'"/><stop offset="1" stop-color="'+deep+'"/></linearGradient><radialGradient id="planet" cx=".28" cy=".2" r=".8"><stop stop-color="'+light+'"/><stop offset=".48" stop-color="'+mid+'"/><stop offset="1" stop-color="'+deep+'"/></radialGradient></defs><rect width="320" height="320" fill="url(#bg)"/>'+scene+'</svg>';
- const url='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg).replace(/'/g,'%27');
- if(coverCache.size>=160)coverCache.delete(coverCache.keys().next().value);coverCache.set(cacheKey,url);return url;
+  return playlistArtwork[coverTheme(name,id)[0]]||playlistArtwork.abstract;
  }
- function paintPlaylistCover(el,p){const src=validPhoto(p.photo)||coverArtwork(p.name,p.id||'');if(el.dataset.coverSource===src)return;el.dataset.coverSource=src;el.classList.add('sv-pl-visual-cover');el.replaceChildren();el.style.backgroundImage='url("'+src+'")'}
+ function paintPlaylistCover(el,p){
+  const photo=validPhoto(p.photo),src=photo||coverArtwork(p.name,p.id||'');
+  if(el.dataset.coverSource===src)return;
+  el.dataset.coverSource=src;el.classList.add('sv-pl-visual-cover');
+  el.replaceChildren();
+  const img=document.createElement('img');img.alt='';img.decoding='async';img.loading='lazy';
+  img.addEventListener('error',()=>{if(img.getAttribute('src')!==playlistArtwork.abstract)img.src=playlistArtwork.abstract},{once:true});
+  img.src=src;el.append(img);
+ }
+ function playlistCredit(p){
+  if(validPhoto(p.photo))return null;
+  const c=playlistArtworkCredits[coverTheme(p.name,p.id||'')[0]];if(!c)return null;
+  const a=document.createElement('a');a.className='sv-pl-cover-credit';a.href=c.source;a.target='_blank';a.rel='noopener noreferrer';
+  a.textContent=c.credit+' · '+c.license;a.title=c.caption;
+  return a;
+ }
  async function readPlaylistPhoto(file){
  if(!file||!/^image\/(?:jpeg|png|webp|gif|avif|bmp|heic|heif)$/i.test(file.type)||file.size>20*1024*1024)throw Error('Выберите изображение до 20 МБ.');
  const url=URL.createObjectURL(file);
@@ -285,7 +289,7 @@ function init(){
     wrap.addEventListener('focusout',e=>{if(e.relatedTarget&&!wrap.contains(e.relatedTarget))close()});
     menu.append(edit,del);wrap.append(more,menu);actions.append(wrap);
    }
-   if(!selectRow){const cover=document.createElement('div');cover.className='sv-pl-detail-cover';cover.setAttribute('aria-hidden','true');paintPlaylistCover(cover,selected);el.append(cover,actions);}
+   if(!selectRow){const cover=document.createElement('div');cover.className='sv-pl-detail-cover';cover.setAttribute('aria-hidden','true');paintPlaylistCover(cover,selected);el.append(cover);const credit=playlistCredit(selected);if(credit)el.append(credit);el.append(actions);}
    if(!items.length){playlistNotice(el,custom?'Добавьте песни в этот плейлист.':'Подборка появится по мере прослушивания и добавления песен.');return}
    for(const t of items){
     const button=document.createElement('button');button.type='button';button.className='sv-music-library-track';const art=document.createElement('span');art.className='sv-music-track-tile';art.setAttribute('aria-hidden','true');if(!paintCover(art,t.artwork))fallbackCover(art,t);
