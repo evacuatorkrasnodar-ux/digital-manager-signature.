@@ -11046,4 +11046,15 @@ html:root body #sayviMusicPage #svNowMenu .sv-now-wake-row button[data-seyveo-sc
 html:root body #sayviMusicPage #svNowMenu #svNowSoundLabSwitch[aria-checked=true]>span,
 html:root body #sayviMusicPage #svNowMenu .sv-now-wake-row button[data-sv-awake-active=true]::after{background:linear-gradient(155deg,#387e77,#216d68 55%,#195a56)!important;border-color:#89aea9!important;}
 </style>
+<style id="svMobileNowPlayingBalance">
+/* Distribute spare space on tall portrait phones; preserve the cover size. */
+@media (max-width:600px) and (min-height:740px) and (orientation:portrait){
+ html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player):not(.sv-karaoke-active):not(.sv-music-lyrics-mode) > #sayviMusicStage:not(.has-artwork){margin-top:auto!important;}
+ html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player):not(.sv-karaoke-active):not(.sv-music-lyrics-mode) > .sv-music-track-bar{margin-top:auto!important;}
+ html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player):not(.sv-karaoke-active):not(.sv-music-lyrics-mode) > #svNowVolumeRow:not([hidden]){margin-top:auto!important;}
+ html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player):not(.sv-karaoke-active):not(.sv-music-lyrics-mode) > .sv-now-tools,
+ html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player):not(.sv-karaoke-active):not(.sv-music-lyrics-mode) > #svNowVolumeRow:not([hidden]) + .sv-now-tools,
+ html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player):not(.sv-karaoke-active):not(.sv-music-lyrics-mode) > #svNowVolumeRow[hidden] + .sv-now-tools{margin-top:auto!important;margin-bottom:8px!important;padding-top:8px!important;flex-shrink:0!important;}
+}
+</style>
 </body></html>
