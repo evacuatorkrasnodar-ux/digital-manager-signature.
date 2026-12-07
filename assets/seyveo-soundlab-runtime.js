@@ -114,7 +114,7 @@ function studio31AutoStep(bins,step){
   if(v!==null&&v>Math.max(-105,strongest-32)&&near.length>=2){
    const ref=near.reduce((n,x)=>n+x,0)/near.length;
    const broad=freqs.reduce((n,f,j)=>Math.max(n,Math.max(0,-values[j])*Math.max(0,1-Math.abs(Math.log2(hz/f)))),0);
-   cut=hz<250?0:clamp((v-ref-5.5)*.16-broad*.30,0,1.0);
+   cut=hz<250?0:clamp((v-ref-5.5)*.16,0,Math.max(0,(hz>=350&&hz<=2500?.65:1.0)-broad));
   }
   const b=studio31Live[i],target=-cut,next=Math.round((b.gain+clamp(target-b.gain,-.25,.18))*10)/10;
   if(next!==b.gain){b.gain=next;changed=true}
@@ -1403,6 +1403,15 @@ function liveSourceRms(node){
  if(paramChanged)liveParamBands=parameterTarget;
  if(paramChanged||next.some((v,i)=>Math.abs(v-values[i])>.0001)){values=next;apply();controls.filter(c=>c.id.startsWith('eq')).forEach(c=>c.sync())}
 }
+// V498: protect intentional tonal balance; use stable spectral evidence, not individual notes.
+function directorToneTarget(i,reference,peak,context,room,micReady){
+ const ready=context&&context.count>=8&&context.stable>=4&&Number.isFinite(context.trend?.[0]);
+ if(!ready)return clamp(reference,-12,12);
+ const low=i<4,voice=i>=4&&i<=6;
+ const cut=low?(micReady?Math.min(.5,Math.max(0,room[0])*.4):0):Math.min(voice?.8:1.2,Math.max(0,peak-1.5)*.35+(micReady&&i>=7?Math.min(.25,Math.max(0,room[1])*.2):0));
+ const lift=!micReady&&low?clamp((-2-context.trend[0])*.15,0,1)*([.45,1,.65,0][i]||0):0;
+ return clamp(reference-cut+lift,-12,12);
+}
 function liveTick(t,data){
  if(!liveAuto||t-liveLast<250)return;liveLast=t;
  if(bypass){resetAcousticContext();liveUI('A/B · исходный звук. Настройка на паузе.');return}
@@ -1434,11 +1443,9 @@ function liveTick(t,data){
  const trims=[.8,1,.65,.15,0,0,0,.25,.8,1].map((w,i)=>w*clamp(i<4?bass+room[0]:high+room[1],0,5.5));
  const reference=intelligenceActive?(intelligenceSnapshot?.personalProfile?directorPersonalReference(liveBase,acousticContext):liveBase):Array(10).fill(0);
  const target=reference.map((v,i)=>clamp(v-trims[i],-12,12));
- const peaks=liveLocalPeaks(liveSpectrumTrend);const bassLift=intelligenceActive?clamp((-2-(src[0]-src[1]))*.20,0,1.4):0;
+ const peaks=liveLocalPeaks(liveSpectrumTrend);
  for(let i=0;i<target.length;i++){
-  // The mix is intentional: protect the musical low end. Only a stable, modest correction elsewhere.
-  const cut=intelligenceActive?(i<4?(micReady?Math.min(.5,room[0]*.4):0):Math.min(1.8,Math.max(0,peaks[i]-.7)*.5+(micReady&&i>=7?Math.min(.25,room[1]*.2):0))):Math.max(trims[i],peaks[i]);
-  target[i]=clamp(reference[i]-cut+(intelligenceActive&&!micReady?bassLift*([.45,1,.65,0][i]||0):0),-12,12);
+  target[i]=intelligenceActive?directorToneTarget(i,reference[i],peaks[i],acousticContext,room,micReady):clamp(reference[i]-Math.max(trims[i],peaks[i]),-12,12);
  }
  const settling=values.some((v,i)=>Math.abs(v-target[i])>1.2);
  if(intelligenceActive){soundEngineerDynamics(rms,data);if(studio31AutoStep(liveSourceBins,ac.sampleRate/liveSource.fftSize))apply()}
