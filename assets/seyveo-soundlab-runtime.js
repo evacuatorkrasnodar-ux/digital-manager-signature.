@@ -15699,6 +15699,39 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  }
  }
  `;labRoot.append(whitePearlFinish);
+ // V493: Spatial Audio is the reference material for real mode selectors only.
+ // Keep existing dimensions, focus/disabled semantics, icons, and handlers.
+ const signatureModeFinish=document.createElement('style');signatureModeFinish.id='svSignatureModeV493';signatureModeFinish.textContent=`
+ @layer svApprovedGlass {
+ :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment] :is(.sv-studio31-selector,.sv-lab-garage-segment,.sv-peq-ab):not([hidden]),
+ :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-dock-slot .sv-lab-env-modes,
+ :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout]):not([data-sv-lab-layout=phone]) .sv-lab-responsive .sv-acoustic-environments:not([hidden]),
+ :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout])[data-sv-lab-layout=phone] .sv-lab-responsive .sv-acoustic-environments:not([hidden])::before{background:var(--sv-white-pearl-face,rgba(247,248,250,.76))!important;background-image:none!important;border-color:rgba(157,165,175,.22)!important;box-shadow:inset 0 0 0 .75px rgba(255,255,255,.76),0 2px 4px rgba(30,40,52,.055),0 4px 8px rgba(30,40,52,.075)!important;}
+ :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment] :is(.sv-studio31-selector,.sv-lab-garage-segment)>button[aria-pressed=true]:not(:disabled),
+ :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-dock-slot .sv-lab-env-modes>button[aria-pressed=true]:not(:disabled),
+ :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout]):not([data-sv-lab-layout=phone]) .sv-lab-responsive .sv-acoustic-environments>button[aria-pressed=true]:not(:disabled),
+ :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-peq-ab[aria-pressed=true]:not(:disabled) .sv-peq-ab-a,
+ :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-peq-ab[aria-pressed=false]:not(:disabled) .sv-peq-ab-b{background:linear-gradient(180deg,#edf7f4,#dfefea)!important;color:#195a56!important;box-shadow:inset 0 1px 3px rgba(33,109,104,.14),inset 0 0 0 1px rgba(33,109,104,.10),inset 0 -1px 0 rgba(255,255,255,.72)!important;border-radius:999px!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important;}
+ :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment] :is(.sv-peq-direct-filters,.sv-peq-types)>button[aria-pressed=true]:not(:disabled)::before,
+ :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout])[data-sv-lab-layout=phone] .sv-lab-responsive .sv-acoustic-environments>button[aria-pressed=true]:not(:disabled)::before{background:linear-gradient(180deg,#edf7f4,#dfefea)!important;color:#195a56!important;box-shadow:inset 0 1px 3px rgba(33,109,104,.14),inset 0 0 0 1px rgba(33,109,104,.10),inset 0 -1px 0 rgba(255,255,255,.72)!important;border-color:transparent!important;}
+ :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment] :is(.sv-peq-direct-filters,.sv-peq-types)>button[aria-pressed=true]:not(:disabled),
+ :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-acoustic-environments>button[aria-pressed=true]:not(:disabled){color:#195a56!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important;}
+ :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment] :is(.sv-studio31-selector,.sv-lab-garage-segment)>button[aria-pressed=true]:not(:disabled) :is(svg,span,strong),
+ :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-dock-slot .sv-lab-env-modes>button[aria-pressed=true]:not(:disabled) :is(svg,span,strong),
+ :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout]):not([data-sv-lab-layout=phone]) .sv-lab-responsive .sv-acoustic-environments>button[aria-pressed=true]:not(:disabled) :is(svg,span,strong),
+ :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment] :is(.sv-peq-direct-filters,.sv-peq-types)>button[aria-pressed=true]:not(:disabled) :is(svg,span,strong),
+ :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-acoustic-environments>button[aria-pressed=true]:not(:disabled) :is(svg,span,strong){color:#195a56!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important;filter:none!important;}
+ :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-peq-ab[aria-pressed=true]:not(:disabled) .sv-peq-ab-a::after,
+ :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment] .sv-peq-ab[aria-pressed=false]:not(:disabled) .sv-peq-ab-b::after{content:none!important;display:none!important;}
+ }
+ `;labRoot.append(signatureModeFinish);
+ // The rebuilt 3D/LIVE selector lives inside its own shadow root.
+ const garageModeFinish=document.createElement('style');garageModeFinish.id='svGarageModeV493';garageModeFinish.textContent=`
+ @layer svApprovedGlass {
+ :host .controls .segment{background:var(--sv-white-pearl-face,rgba(247,248,250,.76))!important;background-image:none!important;border-color:rgba(157,165,175,.22)!important;box-shadow:inset 0 0 0 .75px rgba(255,255,255,.76),0 2px 4px rgba(30,40,52,.055),0 4px 8px rgba(30,40,52,.075)!important;}
+ :host .controls .segment>button[aria-pressed=true]:not(:disabled){background:linear-gradient(180deg,#edf7f4,#dfefea)!important;color:#195a56!important;box-shadow:inset 0 1px 3px rgba(33,109,104,.14),inset 0 0 0 1px rgba(33,109,104,.10),inset 0 -1px 0 rgba(255,255,255,.72)!important;border-radius:999px!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important;}
+ }
+ `;newGarageRoot.append(garageModeFinish);
  const labCloseHeaderStyle=document.createElement('style');labCloseHeaderStyle.id='svLabCloseHeaderV487';labCloseHeaderStyle.textContent=`
  @layer svApprovedGlass {
  :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-compact-pages][data-sv-lab-layout]) .sv-lab-dock-slot.sv-lab-top-environment:has(>.sv-phone-top-brand){
