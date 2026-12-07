@@ -5933,7 +5933,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  // All light levels are stereo DSP proxies, never independently decoded surround channels.
  const sceneLightShapes={
   tower:{size:[311,520],rings:[[191,300,69,76]],brand:[191,428,12]},
-  satellite:{size:[301,520],rings:[[121,151,46,49]],brand:[125,205,10]},
+  satellite:{size:[301,520],rings:[[121,151,46,49]],brand:[121,214,10]},
   bookshelf:{size:[224,265],rings:[[143,153,46,50]],brand:[143,218,9]},
   subwoofer:{size:[438,382],rings:[[258,170,98,107]],brand:[258,303,13]},
   center:{size:[615,302],rings:[[194,133,66,70],[484,128,66,69]],brand:[341,193,10]},
