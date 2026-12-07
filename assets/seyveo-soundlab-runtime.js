@@ -3867,8 +3867,9 @@ function learningReady(x){
 }
 function learningCommand(raw){
  const q=String(raw).toLowerCase().replace(/ё/g,'е').trim().replace(/^(?:сэйви|сейви|сэйва|сейва|сэй|сей)[,:\s]+/,'').replace(/[.!?]+$/,'').replace(/\s+/g,' ').trim();
- if(/^(?:запомни настройку режиссера|запомни удачную настройку|мне нравится настройка режиссера|одобряю настройку)$/.test(q))return 'like';
- if(/^(?:не запоминай эту настройку|мне не нравится настройка режиссера|не повторяй эту настройку|отклоняю настройку)$/.test(q))return 'dislike';
+ if(/^(?:запомни настройку режиссера|запомни удачную настройку|мне нравится настройка режиссера|одобряю настройку|вот так отлично|мне нравится это звучание|запомни это звучание)$/.test(q))return 'like';
+ if(/^(?:не запоминай эту настройку|мне не нравится настройка режиссера|не повторяй эту настройку|отклоняю настройку|попробуй по[- ]другому|мне не нравится это звучание)$/.test(q))return 'dislike';
+ if(/^(?:верни предыдущий вариант звучания|верни предыдущую настройку режиссера)$/.test(q))return 'undo';
  if(/^(?:чему ты научилась|покажи обучение звуку|память режиссера|результаты обучения звуку)$/.test(q))return 'report';
  if(/^(?:сбрось|очисти|забудь) (?:обучение звуку|память режиссера)$/.test(q))return 'clear';
  return '';
@@ -3877,20 +3878,59 @@ function learningReport(slot){
  const p=learningClean(directorLearningMemory[slot]);
  return 'Оценки автоматического широкополосного EQ: '+p.positive.length+' одобрено, '+p.negative.length+' отклонено. Учитываются при следующем запуске персонального режиссёра. Не оценивают все эффекты, акустику или качество записи.';
 }
-function recordDirectorLearning(like){
+// V513 · explicit sound feedback, scoped to the current director session.
+let directorTrial=null,directorTrialAt=-Infinity;
+function directorFeedbackReady(){
  const d=adaptiveMusicDecision;
- if(!learningReady({active:intelligenceActive,signal:studioSignalActive(),live:liveAuto,busy:!!roomTest,bypass,compare:!!voiceComparison,preview:!!tastePreview,motion:!!voiceMotion,held:!!directorSelfControl?.held,ready:!!d?.ready,fresh:!!d&&performance.now()-d.t<1500,attenuation:protectionAttenuation()})){
-  syncSoundMemory('Для обучения нужна непрерывная музыка с устойчивой коррекцией режиссёра, без измерения, сравнения и активной перегрузки. Оценка не сохранена.');return;
+ return performance.now()-directorTrialAt>=4000&&!!liveBase&&learningReady({active:intelligenceActive,signal:studioSignalActive(),live:liveAuto,busy:!!roomTest,bypass,compare:!!voiceComparison,preview:!!tastePreview,motion:!!voiceMotion,held:!!directorSelfControl?.held,ready:!!d?.ready,fresh:!!d&&performance.now()-d.t<1500,attenuation:protectionAttenuation()});
+}
+function directorAlternative(base,heard,feedback){
+ if(!learningValid(base)||!learningValid(heard))return null;
+ const p=learningClean(feedback);
+ // Alternatives use subtractive tonal shaping relative to the original session reference.
+ const patterns=[
+  ['Мягкий верх',[0,0,0,0,0,0,-.2,-.55,-.85,-.95]],
+  ['Чистый вокал',[-.7,-.85,-.65,-.4,-.1,0,0,-.2,-.45,-.5]],
+  ['Лёгкий бас',[-.95,-.95,-.75,-.4,0,0,0,0,0,0]],
+  ['Тёплый баланс',[0,0,0,0,-.25,-.45,-.7,-.8,-.85,-.85]],
+  ['Открытый баланс',[-.4,-.55,-.6,-.85,-.65,-.3,0,0,0,0]],
+  ['Нейтральный',Array(10).fill(0)]
+ ];
+ const candidates=[...p.positive.slice().reverse().map(v=>['Любимый баланс',v.map((x,i)=>Math.min(x,base[i]))]),...patterns.map(([name,offset])=>[name,base.map((x,i)=>x+offset[i])])];
+ for(const [name,v] of candidates){
+  const next=learningBound(v).map((x,i)=>Math.min(x,base[i]));
+  if(learningValid(next)&&!learningClose(next,heard,.25)&&!p.negative.some(n=>learningClose(next,n,.25)))return {name,base:next};
+ }
+ return null;
+}
+function directorFeedbackMessage(message){
+ syncSoundMemory(message);
+ const out=$('svDirectorFeedbackStatus');if(out){out.textContent=message;out.title=message}
+}
+function undoDirectorTrial(){
+ if(!directorFeedbackReady()||!directorTrial||directorTrial.slot!==memorySlot()){directorFeedbackMessage('Возврат доступен после стабилизации текущей настройки.');return}
+ liveBase=directorTrial.previous.slice();directorTrial=null;directorTrialAt=performance.now();
+ directorFeedbackMessage('Возвращаю предыдущую опору EQ. Сохранённые оценки не удалены.');
+}
+function recordDirectorLearning(like){
+ if(!directorFeedbackReady()){
+  directorFeedbackMessage('Дождитесь устойчивой настройки музыки без перегрузки, измерения и сравнения. Оценка не сохранена.');return;
  }
  const slot=memorySlot(),sample=values.map(v=>Math.round(v*10)/10);
- if(!learningValid(sample)){syncSoundMemory('Текущий EQ за пределами обучаемого диапазона. Оценка не сохранена.');return}
+ if(!learningValid(sample)){directorFeedbackMessage('Текущий EQ за пределами обучаемого диапазона. Оценка не сохранена.');return}
  const p=learningRate(directorLearningMemory[slot],sample,like);
- if(!p.changed){syncSoundMemory('Похожая оценка режиссёра уже запомнена.');return}
  directorLearningMemory[slot]={positive:p.positive,negative:p.negative};
- const ok=persistMemory();
- syncSoundMemory((like?'Запомнила одобренный вариант широкополосного EQ. ':'Запомнила отвергнутый вариант широкополосного EQ. ')+(ok?'':'Только до закрытия страницы. ')+'Текущий звук не изменён. Оценка будет учтена при следующем запуске персонального режиссёра.');
+ const ok=persistMemory(),storage=ok?'':' (только в текущей сессии)';
+ if(like){directorFeedbackMessage('Запомнила звучание'+storage+'. Учту в персональном режиме.');return}
+ const original=directorTrial?.original||liveBase.slice();
+ const next=directorAlternative(original,sample,p);
+ if(!next){directorFeedbackMessage('Оценка учтена'+storage+'. Других безопасных вариантов пока нет.');return}
+ directorTrial={slot,original:original.slice(),previous:liveBase.slice()};
+ liveBase=next.base.slice();directorTrialAt=performance.now();
+ directorFeedbackMessage('Пробую: '+next.name+storage+'. Оцените после стабилизации.');
 }
 function runLearningCommand(cmd){
+ if(cmd==='undo'){undoDirectorTrial();voiceStatus('Сэйви: '+$('memoryStatus').textContent);return}
  if(cmd==='like'||cmd==='dislike'){recordDirectorLearning(cmd==='like');voiceStatus('Сэйви: '+$('memoryStatus').textContent);return}
  const slot=memorySlot();
  if(cmd==='report'){voiceStatus('Сэйви · '+memoryName()+': '+learningReport(slot));return}
@@ -4218,7 +4258,7 @@ function startIntelligence(){
  const personal=personalProfile?.base||null;
  directorSelfControl=selfControlInitial();resetAcousticContext();intelligenceSnapshot={personalProfile,eq:values.slice(),studio31Enabled,bypass,protect,spatialMode,spatialWidth,spatialEffective,resonanceEnabled,master:{preamp:settings.preamp,compression:settings.compression},personal:!!personal,personalEq:personal?personal.slice():null};
  // Independent director session: do not inherit attenuation from a different manual EQ.
- intelligenceGainCeiling=0;
+ intelligenceGainCeiling=0;directorTrial=null;directorTrialAt=-Infinity;
  studio31Enabled=true;studio31Live=studio31Default();studio31Trend=null;
  values=personal?personal.slice():Array(10).fill(0);
  liveParamBands=defaultParamBands();settings.preamp=0;settings.compression=0;
@@ -4234,7 +4274,7 @@ function stopIntelligence(keep){
  if(keep&&engineerCrossoverManaged()){crossoverSettings=crossoverProfiles[selectedCar]={...engineerCrossover.p};crossoverActive=true;crossoverMode='sum'}
  engineerCrossover=null;
  if(keep&&studio31Enabled&&studio31Live)studio31Manual=studio31Live.map(b=>({...b}));else if(old)studio31Enabled=old.studio31Enabled===true;studio31Live=null;studio31Trend=null;
- intelligenceActive=false;intelligenceSnapshot=null;directorSelfControl=selfControlInitial();
+ intelligenceActive=false;intelligenceSnapshot=null;directorTrial=null;directorTrialAt=-Infinity;directorSelfControl=selfControlInitial();
  stopLiveAuto(!!keep);
  if(keep){
   spatialWidth=spatialEffective;spatialMode=spatialWidth>1.01?'wide':spatialWidth<.99?'focus':'original';resonanceEnabled=false;
@@ -11541,6 +11581,25 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  directorDiagnostics=()=>['Эквалайзер: '+(directorNote.textContent||'Ожидает анализа.'),...directorRows.filter(r=>!r.row.hidden).map(r=>r.frequency.textContent+' · '+r.reason.textContent+' · '+r.amount.textContent)];
  // Keep EQ diagnostics in the existing resonance information dialog, not the console layout.
  directorBody.append(resonancePanel);directorReport.append(directorSummary);processingRight.append(directorReport,directorMetrics);
+ // Compact rating controls reuse the existing director; no second DSP or animation loop.
+ const directorFeedback=document.createElement('div');directorFeedback.className='sv-director-feedback';directorFeedback.setAttribute('role','group');directorFeedback.setAttribute('aria-label','Оценка звучания Сэйви');
+ const directorFeedbackStatus=document.createElement('span');directorFeedbackStatus.id='svDirectorFeedbackStatus';directorFeedbackStatus.setAttribute('role','status');directorFeedbackStatus.textContent='Оценить звук';
+ const directorFeedbackButtons=[];
+ const thumb='<path d="M7 10v10H3V10zM7 19h11a2 2 0 0 0 2-1.6l1-6A2 2 0 0 0 19 9h-5l1-5a2 2 0 0 0-3-1L7 10"/>';
+ for(const [id,title,svg,action] of [
+  ['like','Нравится звучание',thumb,()=>recordDirectorLearning(true)],
+  ['dislike','Не нравится · другой вариант','<g transform="rotate(180 12 12)">'+thumb+'</g>',()=>recordDirectorLearning(false)],
+  ['undo','Вернуть предыдущий вариант','<path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12"/>',undoDirectorTrial]
+ ]){const b=document.createElement('button');b.type='button';b.dataset.action=id;b.title=title;b.setAttribute('aria-label',title);b.innerHTML=labPlayerIcon(svg);b.disabled=true;b.onclick=action;directorFeedbackButtons.push(b)}
+ directorFeedback.append(directorFeedbackStatus,...directorFeedbackButtons);directorReport.append(directorFeedback);
+ const directorFeedbackStyle=document.createElement('style');directorFeedbackStyle.textContent=`
+ :host .sv-director-feedback{display:flex;align-items:center;gap:2px;min-width:0;height:44px;color:#216d68}
+ :host .sv-director-feedback>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#53656d}
+ :host .sv-director-feedback>button{display:grid!important;place-items:center;flex:0 0 44px;width:44px;min-width:44px;height:44px;min-height:44px;padding:0!important;border:0!important;border-radius:12px!important;background:transparent!important;box-shadow:none!important;color:#216d68!important}
+ :host .sv-director-feedback>button:active:not(:disabled){box-shadow:inset 0 1px 4px #216d6833!important}
+ :host .sv-director-feedback>button:disabled{opacity:.35}
+ :host .sv-director-feedback>button>svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+ `;labRoot.append(directorFeedbackStyle);
  const monitorStrip=document.createElement('div');monitorStrip.className='sv-studio-monitor-strip';monitorStrip.setAttribute('role','group');monitorStrip.setAttribute('aria-label','Студийный контроль прослушивания');
  const monitorSpecs=[['mono','Mono','M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0','Сумма L и R в обоих каналах без усиления'],['phase','Phase','M2 12h4l3-7 4 14 4-7h5','Инверсия полярности правого канала'],['soloL','Solo L','M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M10 8v8h5','Только левый выход'],['soloR','Solo R','M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M9 16V8h4a2 2 0 0 1 0 4H9m4 0 3 4','Только правый выход'],['muteL','Mute L','M3 9h4l5-4v14l-5-4H3zM16 9l5 6m0-6-5 6','Отключить левый выход'],['muteR','Mute R','M3 9h4l5-4v14l-5-4H3zM16 9l5 6m0-6-5 6','Отключить правый выход']];
  monitorSpecs.forEach(([key,label,shape,hint])=>{const b=document.createElement('button');b.type='button';b.title=hint;b.setAttribute('aria-label',label+': '+hint);b.innerHTML=labPlayerIcon('<path d="'+shape+'"/>')+'<span>'+label+'</span>';b.onclick=()=>toggleMonitor(key);monitorButtons.push([key,b]);monitorStrip.append(b)});
@@ -11561,6 +11620,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  labAdaptiveUi.addEventListener('toggle',()=>{if(labAdaptiveUi.open&&!desktopConsole())setDirectorDetail(false)});
  directorReportSync=(t,data)=>{
   if(directorReport.hidden||t-reportLast<500)return;reportLast=t;syncMonitor();
+  const feedbackReady=directorFeedbackReady();directorFeedbackButtons.forEach(b=>{b.disabled=!feedbackReady||(b.dataset.action==='undo'&&!directorTrial)});if(!intelligenceActive&&directorFeedbackStatus.textContent!=='Оценить звук'){directorFeedbackStatus.textContent='Оценить звук';directorFeedbackStatus.title=''}
   const running=!!intelligenceActive&&!bypass&&!roomTest,signal=running&&!!data&&studioSignalActive()&&ac?.state==='running';
   const analysed=signal&&t-liveStarted>=2500&&acousticContext?.count>=8&&t-acousticContext.t<1500;
   const stateKey=bypass?'bypass':roomTest?'paused':!intelligenceActive?'manual':!signal?'waiting':!analysed?'listening':'active';
