@@ -3191,7 +3191,6 @@ html:root[data-theme="light"][data-theme] body main #sayviMessages .turn[data-ro
   if(voiceAudio){try{voiceAudio.pause();voiceAudio.removeAttribute('src');voiceAudio.load()}catch{}}
   voiceAudio=null;
   if(voiceBlobUrl){URL.revokeObjectURL(voiceBlobUrl);voiceBlobUrl=null}
-  try{window.speechSynthesis?.cancel()}catch{}
   if(speechButton){
    speechButton.setAttribute('aria-pressed','false');
    speechButton.setAttribute('aria-label','Озвучить ответ');
