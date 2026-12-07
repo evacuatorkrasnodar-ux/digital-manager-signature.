@@ -797,8 +797,7 @@ function init(){
  function renderPortrait(out,p,previous,period,total){
   if(!p||!p.total)return;
   const insight=portraitEl('div','sv-portrait-insight');
-  const orb=portraitEl('span','sv-portrait-orb sv-sayvi-symbol');orb.setAttribute('aria-hidden','true');
-  const copy=portraitEl('div','sv-portrait-insight-copy');copy.append(portraitEl('small','','Сэйви заметила'),portraitEl('p','',portraitInsight(p,previous)));insight.append(orb,copy);total.append(insight);
+  const copy=portraitEl('div','sv-portrait-insight-copy');copy.append(portraitEl('small','','Сэйви заметила'),portraitEl('p','',portraitInsight(p,previous)));insight.append(copy);total.append(insight);
   const grid=portraitEl('div','sv-portrait-grid');out.append(grid);
   const daily=portraitPanel(/^\d{4}$/.test(period)?'Музыка по месяцам':'Музыка по дням');
   if(p.trackedFrom){
