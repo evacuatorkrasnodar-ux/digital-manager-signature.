@@ -31,12 +31,9 @@ function init(){
     weatherPaint.set(weather,{styles:['opacity','visibility','pointer-events','animation'].map(name=>[name,weather.style.getPropertyValue(name),weather.style.getPropertyPriority(name)]),aria:weather.getAttribute('aria-hidden'),tab:weather.getAttribute('tabindex')});
    }
    weather.classList.add('sv-home-music-weather-replaced');
-   weather.style.setProperty('opacity','0','important');
-   weather.style.setProperty('visibility','hidden','important');
-   weather.style.setProperty('pointer-events','none','important');
-   weather.style.setProperty('animation','none','important');
-   weather.setAttribute('aria-hidden','true');
-   weather.tabIndex=-1;
+   for(const [name,value] of [['opacity','0'],['visibility','hidden'],['pointer-events','none'],['animation','none']])if(weather.style.getPropertyValue(name)!==value||weather.style.getPropertyPriority(name)!=='important')weather.style.setProperty(name,value,'important');
+   if(weather.getAttribute('aria-hidden')!=='true')weather.setAttribute('aria-hidden','true');
+   if(weather.getAttribute('tabindex')!=='-1')weather.tabIndex=-1;
   }else{
    const saved=weatherPaint.get(weather);
    weather.classList.remove('sv-home-music-weather-replaced');
@@ -46,9 +43,9 @@ function init(){
    weatherPaint.delete(weather);
   }
  }
- function hide(){panel.hidden=back.hidden=true;replaceWeather(false)}
+ function hide(){if(!panel.hidden)panel.hidden=true;if(!back.hidden)back.hidden=true;replaceWeather(false)}
  function updateTime(){
-  if(panel.hidden)return;
+  if(panel.hidden||document.hidden)return;
   const total=Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:0,now=Math.max(0,audio.currentTime||0),ratio=total?Math.min(1,now/total):0;
   const value=String(Math.round(ratio*1000)),progress=(ratio*100).toFixed(2)+'%',left=fmt(now),right=total?'−'+fmt(total-now):'—';
   if(seek.disabled!==!total)seek.disabled=!total;if(seek.value!==value)seek.value=value;
@@ -60,9 +57,9 @@ function init(){
   for(const [name,id] of modes){
    const source=$(id),button=panel.querySelector('[data-home-music="'+name+'"]');
    if(!source||!button)continue;
-   button.disabled=source.disabled;button.hidden=source.hidden;
+   if(button.disabled!==source.disabled)button.disabled=source.disabled;if(button.hidden!==source.hidden)button.hidden=source.hidden;
    for(const attr of ['aria-pressed','aria-label','title']){const value=source.getAttribute(attr);if(value!==null&&button.getAttribute(attr)!==value)button.setAttribute(attr,value)}
-   if(name==='repeat')button.dataset.repeat=source.dataset.repeat||'off';
+   if(name==='repeat'&&button.dataset.repeat!==(source.dataset.repeat||'off'))button.dataset.repeat=source.dataset.repeat||'off';
   }
  }
  function layout(){
@@ -91,13 +88,13 @@ function init(){
   panel.classList.toggle('sv-home-music-compact',room<130);
   panel.classList.toggle('sv-home-music-tight',room<105);
   if(room>=85){
-   title.textContent=$('sayviMusicTrack')?.textContent||'Моя музыка';artist.textContent=$('sayviMusicArtist')?.textContent||'';
-   panel.querySelector('[data-home-music="previous"]').disabled=!!$('sayviMusicPrevious')?.disabled;
-   panel.querySelector('[data-home-music="next"]').disabled=!!$('sayviMusicNext')?.disabled;
+   const titleText=$('sayviMusicTrack')?.textContent||'Моя музыка',artistText=$('sayviMusicArtist')?.textContent||'';
+   if(title.textContent!==titleText)title.textContent=titleText;if(artist.textContent!==artistText)artist.textContent=artistText;
+   for(const [name,id] of [['previous','sayviMusicPrevious'],['next','sayviMusicNext']]){const button=panel.querySelector('[data-home-music="'+name+'"]'),disabled=!!$(id)?.disabled;if(button.disabled!==disabled)button.disabled=disabled;}
    syncModes();
    const toggle=panel.querySelector('[data-home-music="play"]');
    if(toggle.dataset.playing!==String(playing)){toggle.dataset.playing=String(playing);toggle.innerHTML=playing?pause:play;toggle.setAttribute('aria-label',playing?'Пауза':'Воспроизвести');toggle.setAttribute('aria-pressed',String(playing))}
-   panel.hidden=false;back.hidden=true;
+   if(panel.hidden)panel.hidden=false;if(!back.hidden)back.hidden=true;
    const height=panel.offsetHeight;
    if(height<=room+1){
     // Prioritize breathing room under the sphere, without hiding controls
