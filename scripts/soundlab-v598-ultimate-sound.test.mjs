@@ -1,0 +1,34 @@
+import fs from 'node:fs';
+import vm from 'node:vm';
+const runtime=fs.readFileSync(new URL('../assets/seyveo-soundlab-runtime.js',import.meta.url),'utf8');
+new vm.Script(runtime);
+const get=n=>{const i=runtime.indexOf('function '+n+'(');if(i<0)throw Error(n);return runtime.slice(i,runtime.indexOf('\n}',i)+2)};
+const run=new Function(['preservationBudget','ultimateSoundVerification','ultimateSoundReport','directorDecisionStage','completeIntelligenceStage','supremeSoundStage','directorStage'].map(get).join('\n')+'\n'+`
+let n=0;const check=(v,m)=>{if(!v)throw Error(m);n++};
+const x={t:3000,contextTime:3000,musicTime:2500,env:'hifi',slot:'hifi',sessionSlot:'hifi',reference:Array(10).fill(0)};
+const base={ready:true,env:'hifi',master:{env:'hifi',valid:true},room:false,dynamic:false,textureChange:.1,predictiveRisk:.1,structureRisk:.1,strategy:'refine',confidence:{level:'high',scale:1,learning:true},loadForecast:{mode:'clear'},complete:{state:'stable',risk:.1,eqMultiplier:.5,spatialMultiplier:.3,compressionMultiplier:.2,learningAllowed:true}};
+const mk=(q={})=>{const d={...base,...q};return {...d,preservation:preservationBudget(d)}};
+const d=mk();check(ultimateSoundVerification(d,x).valid,'valid final plan');
+for(const env of ['car','hifi','cinema','headphones','studio']){const slot=env==='car'?'cls':env;check(ultimateSoundVerification(mk({env,master:{env,valid:true}}),{...x,env,slot,sessionSlot:slot}).valid,'environment '+env)}
+for(const extra of [{contextTime:2499},{musicTime:1749},{contextTime:3001},{slot:'other'},{sessionSlot:null},{env:'car'},{reference:[0]},{reference:Array(10).fill(NaN)}])check(!ultimateSoundVerification(d,{...x,...extra}).valid,'invalid evidence or scope');
+for(const q of [{ready:false},{master:{valid:false,env:'hifi'}},{complete:{...base.complete,eqMultiplier:2}},{complete:{...base.complete,state:'waiting'}},{confidence:{level:'low',scale:.35,learning:false}},{confidence:{level:'high',scale:.65,learning:true}},{loadForecast:{mode:'hold'}},{loadForecast:{mode:'watch'}},{strategy:'observe'},{strategy:'unknown'}])check(!ultimateSoundVerification(mk(q),x).valid,'contradictory policy');
+for(const budget of [null,{...d.preservation,total:2},{...d.preservation,bass:.1},{...d.preservation,voice:NaN}])check(!ultimateSoundVerification({...d,preservation:budget},x).valid,'invalid budget');
+const protective=mk({strategy:'protect',loadForecast:{mode:'hold'},confidence:{level:'low',scale:.35,learning:false},complete:{...base.complete,spatialMultiplier:0,learningAllowed:false}});
+check(ultimateSoundVerification(protective,x).valid,'valid protective plan retains veto');
+const observed=mk({strategy:'observe',loadForecast:{mode:'watch'},confidence:{level:'low',scale:.35,learning:false},complete:{...base.complete,spatialMultiplier:0,compressionMultiplier:0,learningAllowed:false}});
+check(ultimateSoundVerification(observed,x).valid,'valid cautious observation');
+let intelligenceActive=true,bypass=false,roomTest=false,directorSelfControl=null,directorQuality=null,sceneTestContext=false,voiceComparison=false,tastePreview=false,voiceMotion=false;
+let slot='hifi',intelligenceSnapshot={slot},supremeGuard={t:3000,mode:'clear'},adaptiveMusicDecision={...d,t:3000,ultimate:ultimateSoundVerification(d,x)};
+const memorySlot=()=>slot,studioSignalActive=()=>true,mainMusic=()=>null,directorTransition=()=>false;
+check(directorStage(3000)==='ready','fresh verified stage');
+check(directorStage(3500)==='ready','freshness boundary');
+check(directorStage(3501)==='telemetry','stale final decision held');
+slot='car';intelligenceSnapshot={slot};check(directorStage(3000)==='telemetry','published slot cannot migrate');slot='hifi';intelligenceSnapshot={slot};
+check(directorStage(3000,{...adaptiveMusicDecision,ultimate:{valid:false}})==='telemetry','failed final decision held');
+check(directorStage(3000,adaptiveMusicDecision,true)==='transition','prior transition veto');
+check(ultimateSoundReport(adaptiveMusicDecision,3000,'ready').includes('согласован'),'valid report');
+check(ultimateSoundReport(adaptiveMusicDecision,3501,'ready').includes('отсутствует'),'stale report');
+check(ultimateSoundReport(adaptiveMusicDecision,3000,'protection').includes('отсутствует'),'protection report');
+return n;`)();
+for(const a of ['d.ultimate=ultimateSoundVerification(d,','if(!d.ultimate.valid){d.complete=','ultimateSoundReport(d,performance.now(),stage)'])if(!runtime.includes(a))throw Error('Missing '+a);
+console.log('V598: '+run+' final verification checks passed');

@@ -25,6 +25,6 @@ check(completeIntelligenceStage('ready',{exclusive:false,signal:true,slot:'hifi'
 return n;
 `);
 const count=run();
-if(!runtime.includes('d.complete=verifyIntelligencePlan(basePlan,d.complete,d.master,d.strategy);adaptiveMusicDecision='))throw Error('Missing publication gate');
+if(!runtime.includes('d.complete=verifyIntelligencePlan(basePlan,d.complete,d.master,d.strategy);d.preservation=preservationBudget(d);d.ultimate=ultimateSoundVerification(d,')||runtime.indexOf('d.ultimate=ultimateSoundVerification(d,')>runtime.indexOf('adaptiveMusicDecision={...d,t,transition,trackMemory,personalProfile:personal}'))throw Error('Missing publication gate');
 
 console.log('V593: '+count+' self-verification checks passed');

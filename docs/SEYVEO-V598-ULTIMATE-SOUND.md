@@ -1,0 +1,2 @@
+# V598 — Ultimate Sound Intelligence
+Final publication gate checks existing digital evidence freshness, current environment and session scope, bounded reference, confidence, prediction, learning permission, spatial authority and the V597 shared target-cut budget. Invalid plans lose optional DSP authority; previous independent safety guards remain active. Published decisions expire after 500 ms. No new audio nodes, storage, timers or visual changes. Test results are synthetic policy checks, not browser, acoustic, or perceptual validation.
