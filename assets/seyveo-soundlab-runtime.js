@@ -895,14 +895,14 @@ function paintSignatureSpectrum(x,w,h,data){
  const ticks=(w>=520?[20,50,100,200,500,1000,2000,5000,10000]:[20,100,1000,10000]).filter(f=>f<fMax*.82);ticks.push(fMax);
  for(const f of ticks){const xx=px(f);x.strokeStyle='rgba(46,70,69,.085)';x.beginPath();x.moveTo(xx,top);x.lineTo(xx,bottom);x.stroke();x.fillStyle='#50635f';x.textAlign=f===20?'left':f===fMax?'right':'center';x.fillText(f>=1000?Number((f/1000).toFixed(1))+'k':String(f),xx,h-10)}
  const n=Math.max(24,Math.min(128,Math.floor(span/4.5))),bw=span/n,barW=Math.max(1,bw-1.45);
- let s=signatureSpectrumState;if(!s||s.n!==n||s.fMax!==fMax||now-s.t>1000){s=signatureSpectrumState={n,fMax,t:now,peaks:new Float32Array(n).fill(-100),until:new Float64Array(n)}}
+ let s=signatureSpectrumState;if(!s||s.n!==n||s.fMax!==fMax||now-s.t>1000){s=signatureSpectrumState={n,fMax,t:now,edges:Float64Array.from({length:n+1},(_,i)=>20*Math.pow(ratio,i/n)),peaks:new Float32Array(n).fill(-100),until:new Float64Array(n)}}
  const dt=Math.max(0,Math.min(.25,(now-s.t)/1000));s.t=now;
  const bars=[],peakMarks=[];
  const nearPeakColor=v=>v>=-1?'#c94b3c':v>=-6?'#bd861c':'#216d68',atCeiling=!!signal&&Math.max(data.lp||0,data.rp||0)>=1;
  const binHz=signal&&ac&&analyser?ac.sampleRate/analyser.fftSize:1;
  x.save();x.beginPath();x.rect(left,top,span,height);x.clip();
  for(let i=0;i<n;i++){
-  const lo=20*Math.pow(ratio,i/n),hi=20*Math.pow(ratio,(i+1)/n),k0=Math.max(0,Math.ceil(lo/binHz)),k1=Math.min((signal?.length||0)-1,Math.floor(hi/binHz));
+  const lo=s.edges[i],hi=s.edges[i+1],k0=Math.max(0,Math.ceil(lo/binHz)),k1=Math.min((signal?.length||0)-1,Math.floor(hi/binHz));
   let v=-Infinity;for(let k=k0;k<=k1;k++)if(Number.isFinite(signal[k]))v=Math.max(v,signal[k]);
   if(k1<k0)v=spectral(signal,Math.sqrt(lo*hi));v=clamp(Number.isFinite(v)?v:-100,-100,0);
   if(v>=s.peaks[i]){s.peaks[i]=v;s.until[i]=now+650}else if(now>s.until[i])s.peaks[i]=Math.max(v,s.peaks[i]-24*dt);
@@ -5841,7 +5841,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   if(Number.isFinite(sceneVisualAt)&&t-sceneVisualAt<interval-2)return;
   const dt=Number.isFinite(sceneVisualAt)?clamp(t-sceneVisualAt,1,1000):16;sceneVisualAt=t;
   const active=!!data&&!!ac&&!!left&&!!right;
-  if(active){
+  if(active&&(sceneReceiverDisplay||sceneSpeakerLights.length)){
    if(!sceneBinsL||sceneBinsL.length!==left.frequencyBinCount)sceneBinsL=new Float32Array(left.frequencyBinCount);
    if(!sceneBinsR||sceneBinsR.length!==right.frequencyBinCount)sceneBinsR=new Float32Array(right.frequencyBinCount);
    left.getFloatFrequencyData(sceneBinsL);right.getFloatFrequencyData(sceneBinsR);
@@ -5875,9 +5875,12 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
     }
    }
   }
+  // V578: share identical frequency-band measurements across speaker icons in this frame.
+  const lightBands={};
   for(const light of sceneSpeakerLights){
-   const [lo,hi]=light.type==='subwoofer'?[45,135]:light.type==='ceiling'?[500,10000]:[90,9500];
-   const a=sceneBandLevel(l,stepL,lo,hi),b=sceneBandLevel(r,stepR,lo,hi),k=light.channel;
+   const type=light.type==='subwoofer'?'sub':light.type==='ceiling'?'ceiling':'main';
+   if(!lightBands[type]){const [lo,hi]=type==='sub'?[45,135]:type==='ceiling'?[500,10000]:[90,9500];lightBands[type]=[sceneBandLevel(l,stepL,lo,hi),sceneBandLevel(r,stepR,lo,hi)]}
+   const [a,b]=lightBands[type],k=light.channel;
    // The center/sub and modelled height/surround devices display a stereo-derived estimate only.
    const target=k.endsWith('L')?a:k.endsWith('R')?b:Math.max(a,b);
    light.level=approach(light.level,reduced?0:target);
@@ -10664,10 +10667,10 @@ if(!available){$('engineState').textContent='Web Audio не поддержива
     track.style.setProperty('background','repeating-linear-gradient(90deg,rgba(33,109,104,.12) 0 '+face.segment+'px,transparent '+face.segment+'px '+face.pitch+'px)','important');
    }
   }
-  fill.style.width=(fraction*100)+'%';
-  row.querySelector('output').textContent=Number.isFinite(level)?level.toFixed(1)+' dBFS':'—';
+  studioSetStyle(fill,'width',(fraction*100)+'%');
+  studioSetText(row.querySelector('output'),Number.isFinite(level)?level.toFixed(1)+' dBFS':'—');
  }
- $('peak').textContent=signal?dbText(db(Math.max(signal.lp,signal.rp))):'—';
+ studioSetText($('peak'),signal?dbText(db(Math.max(signal.lp,signal.rp))):'—');
  }
  function paint(data){
  if(mode!=='parametric'&&mode!=='analysis')return;lastData=data;const paintNow=performance.now();if(mode!=='parametric'||!data||paintNow-peqMeterPaintAt>=32){peqMeterPaintAt=paintNow;paintMeters(data)}const {x,w,h}=canvas('scope');if(w<90||h<60)return;const g=bounds(w,h);x.clearRect(0,0,w,h);
@@ -10713,6 +10716,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  x.textAlign='right';for(const n of [0,-50,-100])x.fillText(String(n),w-10,clamp(g.t+(-n/100)*(g.b-g.t)+3,14,h-14));
  
   })(gridContext);
+  if(peqGridCache?.canvas){peqGridCache.canvas.width=1;peqGridCache.canvas.height=1}
   peqGridCache={key:gridKey,canvas:gridCanvas};
  }
  x.drawImage(peqGridCache.canvas,0,0,peqGridCache.canvas.width/gridScale,peqGridCache.canvas.height/gridScale);
