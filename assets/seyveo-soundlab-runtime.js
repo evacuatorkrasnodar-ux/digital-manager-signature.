@@ -1538,6 +1538,21 @@ function adaptationBandFactors(music,personal,reference,traits){
   return tone*(1-.4*preference);
  });
 }
+// V555: one priority gate for optional audio correction and learning.
+function directorDecisionStage(x){
+ if(!x.active||x.bypass||x.busy)return 'inactive';
+ if(x.held)return 'recovery';
+ if(x.qualityHeld)return 'quality';
+ if(x.transition)return 'transition';
+ if(!x.ready||!x.fresh)return 'waiting';
+ return 'ready';
+}
+function directorTransition(d){
+ return !!d&&(typeof d.mixPhase==='string'&&d.mixPhase!=='idle'||d.activeDecks>1);
+}
+function directorStage(t,decision=adaptiveMusicDecision,transition=decision?.transition){
+ return directorDecisionStage({active:intelligenceActive,bypass,busy:!!roomTest,held:!!directorSelfControl?.held,qualityHeld:!!directorQuality?.held,transition,ready:!!decision?.ready,fresh:!!decision&&Number.isFinite(t)&&t>=decision.t&&t-decision.t<1500});
+}
 function adaptiveMusicPolicy(env,context,music,personal,room,micReady,reference,traits){
  const policy={car:{cut:1,pace:.35},hifi:{cut:.8,pace:.25},cinema:{cut:.55,pace:.2},headphones:{cut:.5,pace:.2},studio:{cut:.8,pace:.25}}[env]||{cut:.5,pace:.2};
  const ready=!!context&&context.count>=8&&context.stable>=4&&Array.isArray(context.trend)&&context.trend.length===2&&context.trend.every(Number.isFinite)&&!!music&&[music.low,music.high,music.variation,music.seconds].every(Number.isFinite)&&music.variation>=0&&music.seconds>=2.75;
@@ -1595,9 +1610,9 @@ function reportAdaptiveMusicDecision(){
  if(directorSelfControl?.held){voiceStatus('Сэйви: '+selfControlStatus(directorSelfControl));return}
  if(directorQuality?.held){voiceStatus('Сэйви: контроль динамики удерживает автоматический EQ.');return}
  const d=adaptiveMusicDecision;
- if(!d||!d.ready||performance.now()-d.t>1500){voiceStatus('Сэйви: собираю устойчивые данные записи. Адаптивный EQ удерживается; цифровая защита работает отдельно.');return}
+ if(directorStage(performance.now(),d)!=='ready'){voiceStatus('Сэйви: '+(d?.transition?'Идёт переход между композициями. ':'Собираю устойчивые данные записи. ')+' Адаптивный EQ, сцена и резонансы удерживаются; цифровая защита работает отдельно.');return}
  const label=({car:'Автомобиль',hifi:'Hi-Fi',cinema:'Кинотеатр',headphones:'Наушники',studio:'Reference'})[d.env]||'Акустическая среда';
- voiceStatus('Сэйви · '+label+'. '+(d.dynamic?'Динамичный фрагмент: ослабляю вмешательство. ':'Устойчивый спектр: допускается мягкая коррекция. ')+(d.personal?'Учитываю выбранный личный тональный профиль. Если диапазон уже выражен в записи или уровень заметно меняется, уменьшаю дополнительное личное усиление; отрицательные настройки профиля не усиливаю и не снимаю. ':'Личный профиль не включён. ')+(d.room?'Учитываю приблизительную оценку микрофона салона. ':'Не предполагаю измеренную АЧХ аппаратуры. ')+' Широкополосная автоматическая коррекция: ослабление до '+d.cut.toFixed(2)+' дБ относительно текущей личной или нейтральной опоры. Дополнительного автоматического подъёма баса нет. Средние частоты корректирую осторожнее. Ослабление широких и узких полос зависит от спектра записи, динамики и активного личного профиля; любимые диапазоны защищаю от лишнего ослабления. Устойчивые спектральные пики также учитывают этот предел. Краткие пики не запускают дополнительное ослабление; компрессия режиссёра требует повторяющихся высоких пиков. Цифровая защита работает отдельно; Output не меняется.');
+ voiceStatus('Сэйви · '+label+'. '+(d.dynamic?'Динамичный фрагмент: ослабляю вмешательство. ':'Устойчивый спектр: допускается мягкая коррекция. ')+(d.trackMemory?'Учитываю сохранённый EQ именно этой записи. ':'')+(d.personalProfile?'Учитываю выбранный личный тональный профиль. Если диапазон уже выражен в записи или уровень заметно меняется, уменьшаю дополнительное личное усиление; отрицательные настройки профиля не усиливаю и не снимаю. ':'Общий личный профиль не включён. ')+(d.room?'Учитываю приблизительную оценку микрофона салона. ':'Не предполагаю измеренную АЧХ аппаратуры. ')+' Широкополосная автоматическая коррекция: ослабление до '+d.cut.toFixed(2)+' дБ относительно текущей личной или нейтральной опоры. Дополнительного автоматического подъёма баса нет. Средние частоты корректирую осторожнее. Ослабление широких и узких полос зависит от спектра записи, динамики и активного личного профиля; любимые диапазоны защищаю от лишнего ослабления. Устойчивые спектральные пики также учитывают этот предел. Краткие пики не запускают дополнительное ослабление; компрессия режиссёра требует повторяющихся высоких пиков. Цифровая защита работает отдельно; Output не меняется.');
 }
 // V544: bounded input/output envelope observation; no new audio nodes or gain changes.
 var directorQuality=null;
@@ -1733,7 +1748,8 @@ function directorToneTarget(i,reference,peak,context,room,micReady){
 }
 function liveTick(t,data){
  if(!liveAuto||t-liveLast<250)return;liveLast=t;
- const trackKey=intelligenceActive?trackSoundObserve(t):'';
+ const musicDiagnostics=intelligenceActive?mainMusic()?.diagnostics?.():null,transition=directorTransition(musicDiagnostics);
+ const trackKey=intelligenceActive?trackSoundObserve(t,musicDiagnostics):'';
  if(bypass){resetAcousticContext();liveUI('A/B · исходный звук. Настройка на паузе.');return}
  if(!data||!liveSource){resetAcousticContext();liveRoomTrend=null;liveUI('Ожидаю сигнал Web Audio');return}
  if(!liveSourceBins||liveSourceBins.length!==liveSource.frequencyBinCount)liveSourceBins=new Float32Array(liveSource.frequencyBinCount);
@@ -1772,10 +1788,11 @@ function liveTick(t,data){
  const peaks=liveLocalPeaks(liveSpectrumTrend);
  if(intelligenceActive){
   naturalBroadEvidence=naturalPeakStep(naturalBroadEvidence,t,liveLocalPeaks(levels));
-  const d=adaptiveMusicPolicy(currentSoundEnvironment(),acousticContext,adaptiveMusicSummary,intelligenceSnapshot?.personalProfile,room,micReady,liveBase,intelligenceSnapshot?.personalProfile?declaredSoundMemory[memorySlot()]:null);adaptiveMusicDecision={...d,t};
+  const trackMemory=sessionBase!==liveBase,personal=!!intelligenceSnapshot?.personalProfile;
+  const d=adaptiveMusicPolicy(currentSoundEnvironment(),acousticContext,adaptiveMusicSummary,personal||trackMemory,room,micReady,reference,intelligenceSnapshot?.declaredTraits);adaptiveMusicDecision={...d,t,transition,trackMemory,personalProfile:personal};
+  const stage=directorStage(t,adaptiveMusicDecision,transition);
+  if(stage!=='ready'){liveUI(stage==='quality'?'Контроль динамики · автоматический EQ удерживается':stage==='transition'?'Переход между композициями · коррекция удерживается':'Слушаю · адаптивный EQ удерживается до устойчивой выборки');return}
   soundEngineerDynamics(rms,data);
-  if(!d.ready){liveUI('Слушаю · адаптивный EQ удерживается до устойчивой выборки');return}
-   if(directorQuality?.held){liveUI('Контроль динамики · автоматический EQ удерживается');return}
   for(let i=0;i<target.length;i++)target[i]=adaptiveMusicTarget(i,reference[i],peaks[i]*naturalPeakWeight(naturalBroadEvidence?.counts[i]),d,room);
   if(studio31AutoStep(liveSourceBins,ac.sampleRate/liveSource.fftSize,d,t))apply();
   moveLiveEq(adaptiveMusicMove(values,target,d),false,null);
@@ -3891,7 +3908,7 @@ function spatialTick(t,data){
  }
  if(!intelligenceActive||spatialMode!=='adaptive'||bypass){motionState=null;return}
  // Keep reporting stereo correlation, but hold the actual spatial setting during self-control.
- if(directorSelfControl?.held)return;
+ if(directorStage(t)!=='ready')return;
  if(!motionInputL||!motionInputR)return;
  if(!motionWaveL){motionWaveL=new Float32Array(motionInputL.fftSize);motionWaveR=new Float32Array(motionInputR.fftSize)}
  motionInputL.getFloatTimeDomainData(motionWaveL);motionInputR.getFloatTimeDomainData(motionWaveR);
@@ -3957,7 +3974,7 @@ function resonanceCandidate(bins,step,lo,hi){
  return best;
 }
 function resonanceTick(t,data){
- if(!intelligenceActive||!resonanceEnabled||bypass||directorSelfControl?.held||directorQuality?.held||t-resonanceLast<500)return;resonanceLast=t;
+ if(!resonanceEnabled||directorStage(t)!=='ready'||t-resonanceLast<500)return;resonanceLast=t;
  const valid=!!data&&!!liveSource&&Math.max(data.lp,data.rp)>.008;
  if(valid){if(!resonanceBins)resonanceBins=new Float32Array(liveSource.frequencyBinCount);liveSource.getFloatFrequencyData(resonanceBins)}
  const step=ac&&liveSource?ac.sampleRate/liveSource.fftSize:12;
@@ -4095,17 +4112,17 @@ function trackSoundCommand(raw){
 }
 let trackSoundMemory=[];try{trackSoundMemory=trackSoundClean(JSON.parse(localStorage.getItem(trackSoundKey)||'[]'))}catch{}
 let trackSoundCurrent='',trackSoundSince=-Infinity;
-function trackSoundActiveKey(){
- const music=mainMusic(),d=music?.diagnostics?.();
+function trackSoundActiveKey(d=mainMusic()?.diagnostics?.()){
+ const music=mainMusic();
  if(!d||d.mixPhase!=='idle'||d.activeDecks>1)return '';
  return trackSoundIdentity(memorySlot(),music?.rhythmFile?.());
 }
-function trackSoundObserve(t){
- const key=trackSoundActiveKey();
+function trackSoundObserve(t,diagnostics){
+ const key=trackSoundActiveKey(diagnostics);
  if(key!==trackSoundCurrent){
   trackSoundCurrent=key;trackSoundSince=t;
   if(directorTrial){liveBase=directorTrial.original.slice();directorTrial=null;directorTrialAt=t}
-  resetAcousticContext();liveStarted=t;
+  directorTrialAt=t;resetAcousticContext();liveRoomTrend=null;liveStarted=t;
  }
  return key;
 }
@@ -4125,10 +4142,17 @@ function runTrackSound(cmd){
  trackSoundMemory=trackSoundStore(trackSoundMemory,key,eq);const ok=persistTrackSound();
  voiceStatus('Сэйви: запомнила EQ именно этой записи для текущей акустики'+(ok?'.':' до закрытия страницы.')+' При следующем прослушивании с режиссёром учту его мягко. Общая память вкуса не изменена.');
 }
+// V555: reconcile explicit track memory with the selected session taste and negative ratings.
+function directorIntegratedReference(base,saved,traits,negative,trial){
+ if(!learningValid(base)||trial||!learningValid(saved))return base;
+ const candidate=learningTraitGuard(trackSoundReference(base,saved),traits);
+ if(learningClean({negative}).negative.some(n=>learningClose(n,candidate)))return base;
+ return candidate;
+}
 function trackSoundSessionReference(base,key){
  if(!key||directorTrial)return base;
  const saved=trackSoundMemory.find(x=>x.key===key);
- return saved?trackSoundReference(base,saved.eq):base;
+ return saved?directorIntegratedReference(base,saved.eq,intelligenceSnapshot?.declaredTraits,directorLearningMemory[memorySlot()]?.negative,!!directorTrial):base;
 }
 
 function learningConfidenceText(level){
@@ -4152,8 +4176,9 @@ function learningEvidence(now,trialAt,control,quality,snapshot){
  return 'ready';
 }
 function directorFeedbackBaseReady(){
- const d=adaptiveMusicDecision;
- return performance.now()-directorTrialAt>=4000&&!!liveBase&&learningReady({active:intelligenceActive,signal:studioSignalActive(),live:liveAuto,busy:!!roomTest,bypass,compare:!!voiceComparison,preview:!!tastePreview,motion:!!voiceMotion,held:!!directorSelfControl?.held||!!directorQuality?.held,ready:!!d?.ready,fresh:!!d&&performance.now()-d.t<1500,attenuation:protectionAttenuation()});
+ const d=adaptiveMusicDecision,now=performance.now();
+ if(directorStage(now)!=='ready'||directorTransition(mainMusic()?.diagnostics?.()))return false;
+ return now-directorTrialAt>=4000&&!!liveBase&&learningReady({active:intelligenceActive,signal:studioSignalActive(),live:liveAuto,busy:!!roomTest,bypass,compare:!!voiceComparison,preview:!!tastePreview,motion:!!voiceMotion,held:!!directorSelfControl?.held||!!directorQuality?.held,ready:!!d?.ready,fresh:!!d&&performance.now()-d.t<1500,attenuation:protectionAttenuation()});
 }
 function directorFeedbackEvidence(){
  if(!directorFeedbackBaseReady())return 'waiting';
@@ -4615,7 +4640,7 @@ function startIntelligence(){
  cancelVoiceMotion();stopLiveAuto(false);
  const personalProfile=$('intelligencePersonal').checked?directorPersonalProfile(soundMemory[memorySlot()]||[],memoryRejected(),declaredSoundMemory[memorySlot()],directorLearningMemory[memorySlot()]):null;
  const personal=personalProfile?.base||null;
- directorSelfControl=selfControlInitial();resetAcousticContext();intelligenceSnapshot={personalProfile,eq:values.slice(),studio31Enabled,bypass,protect,spatialMode,spatialWidth,spatialEffective,resonanceEnabled,master:{preamp:settings.preamp,compression:settings.compression},personal:!!personal,personalEq:personal?personal.slice():null};
+ directorSelfControl=selfControlInitial();resetAcousticContext();intelligenceSnapshot={personalProfile,declaredTraits:personalProfile?personalTraitClean(declaredSoundMemory[memorySlot()]):{},eq:values.slice(),studio31Enabled,bypass,protect,spatialMode,spatialWidth,spatialEffective,resonanceEnabled,master:{preamp:settings.preamp,compression:settings.compression},personal:!!personal,personalEq:personal?personal.slice():null};
  // Independent director session: do not inherit attenuation from a different manual EQ.
  intelligenceGainCeiling=0;directorTrial=null;directorTrialAt=-Infinity;trackSoundCurrent='';trackSoundSince=-Infinity;
  studio31Enabled=true;studio31Live=studio31Default();studio31Trend=null;
