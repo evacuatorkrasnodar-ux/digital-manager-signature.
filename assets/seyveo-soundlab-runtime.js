@@ -15732,10 +15732,10 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  }
  `;labRoot.append(signatureModeFinish);
  // The rebuilt 3D/LIVE selector lives inside its own shadow root.
- const garageModeFinish=document.createElement('style');garageModeFinish.id='svGarageModeV493';garageModeFinish.textContent=`
- @layer svApprovedGlass {
+ const garageModeFinish=document.createElement('style');garageModeFinish.id='svGarageModeV495';garageModeFinish.textContent=`
+ @layer svFlatSurfaces {
  :host .controls .segment{background:var(--sv-white-pearl-face,rgba(247,248,250,.76))!important;background-image:none!important;border-color:rgba(157,165,175,.22)!important;box-shadow:inset 0 0 0 .75px rgba(255,255,255,.76),0 2px 4px rgba(30,40,52,.055),0 4px 8px rgba(30,40,52,.075)!important;}
- :host .controls .segment>button[aria-pressed=true]:not(:disabled){background:linear-gradient(180deg,#edf7f4,#dfefea)!important;color:#195a56!important;box-shadow:inset 0 1px 3px rgba(33,109,104,.14),inset 0 0 0 1px rgba(33,109,104,.10),inset 0 -1px 0 rgba(255,255,255,.72)!important;border-radius:999px!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important;}
+ :host .controls .segment>button[data-mode][aria-pressed=true]:not(:disabled){background:linear-gradient(180deg,#edf7f4,#dfefea)!important;color:#195a56!important;box-shadow:inset 0 1px 3px rgba(33,109,104,.14),inset 0 0 0 1px rgba(33,109,104,.10),inset 0 -1px 0 rgba(255,255,255,.72)!important;border-radius:999px!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important;}
  }
  `;newGarageRoot.append(garageModeFinish);
  const labCloseHeaderStyle=document.createElement('style');labCloseHeaderStyle.id='svLabCloseHeaderV487';labCloseHeaderStyle.textContent=`
