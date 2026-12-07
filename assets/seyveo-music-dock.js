@@ -495,7 +495,7 @@ function init(){
   }
   button.addEventListener('click',e=>{if(held||Date.now()<blocked){e.preventDefault();e.stopImmediatePropagation()}},true);
  }
- function homeRecentTile(button){const wrap=document.createElement('div');wrap.className='sv-home-recent-tile';const art=button.querySelector('.sv-music-track-tile'),play=button.querySelector('.sv-music-recent-play');if(art&&play){const frame=document.createElement('span');frame.className='sv-home-art-frame';art.before(frame);frame.append(art,play)}wrap.append(button);return wrap}
+ function homeRecentTile(button){const wrap=document.createElement('div');wrap.className='sv-home-recent-tile';const art=button.querySelector('.sv-music-track-tile'),play=button.querySelector('.sv-music-recent-play');if(art){const frame=document.createElement('span');frame.className='sv-home-art-frame';art.before(frame);frame.append(art);play?.remove()}wrap.append(button);return wrap}
  function openHomeCollections(id=''){resetBulk();setPlaylistEditing(false);libraryMode='playlists';playlistOpen=id;show('library')}
  function homeMoodIds(library,pattern){return library.filter(t=>pattern.test([t.genre,...(t.genreTags||[])].join(' '))).slice(0,30).map(t=>t.artKey)}
  function renderHomePicks(){
@@ -505,7 +505,6 @@ function init(){
   el.replaceChildren();
   for(const [title,ids,caption] of defs){
    const b=document.createElement('button');b.type='button';
-   b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m10 7.5 6 4.5-6 4.5z"/></svg>';
    const name=document.createElement('strong');name.textContent=title;
    const sub=document.createElement('small');sub.textContent=ids.length?caption:'Пока нет треков';
    b.append(name,sub);b.setAttribute('aria-label',title+' · '+(ids.length?trackCountLabel(ids.length):sub.textContent));
