@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const source=readFileSync(new URL('../assets/seyveo-soundlab-runtime.js',import.meta.url),'utf8');
+const get=name=>{const start=source.indexOf('function '+name+'(');assert.ok(start>=0,name);return source.slice(start,source.indexOf('\n}',start)+2)};
+const ctx=vm.createContext({});vm.runInContext(['soundVoicePhrase','personalTraitSingle','personalTraitCommand','personalTraitClean'].map(get).join('\n'),ctx);
+const parse=s=>JSON.parse(JSON.stringify(ctx.personalTraitCommand(s)));
+const cases=[["Сэйви, я люблю глубокий бас и чистый вокал",{"action":"set-many","changes":{"bass":1,"vocal":1}}],["Сэйви, запомни, что я люблю сочный бас, мягкие высокие и широкую сцену",{"action":"set-many","changes":{"bass":1,"treble":-1,"space":1}}],["Мне нравятся высокие без резкости и теплый звук",{"action":"set-many","changes":{"treble":-1,"warmth":1}}],["Я люблю глубокий бас и мягкий бас",{"action":"clarify"}],["Я люблю глубокий бас и неизвестную настройку",{"action":"clarify"}],["Я люблю чистый вокал",{"action":"set","key":"vocal","value":1}],["Что ты знаешь о моем звуке",{"action":"report"}],["Сэйви, мне нравится звук",null],["Добавь бас",null],["Я люблю эту песню",null],["Не хочу менять звук",null],["Покажи мои звуковые предпочтения",{"action":"report"}],["Очисти мои звуковые предпочтения",{"action":"clear"}]];
+for(const [phrase,expected] of cases)test(phrase,()=>assert.deepEqual(parse(phrase),expected));
+test('design untouched and explicit memory routing',()=>{assert.match(source,/const declaredCommand=personalTraitCommand\(raw\);if\(declaredCommand\)\{runPersonalTrait\(declaredCommand\);return\}/);assert.match(source,/cmd.action==='set-many'\?cmd.changes/);assert.match(source,/!personalTraitCommand\(q\)&&isRoomVoice\(q\)/);});
