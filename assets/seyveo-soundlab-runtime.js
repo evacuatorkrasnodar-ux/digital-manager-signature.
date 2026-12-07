@@ -12209,6 +12209,10 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  if(desktopMasterAnchor)desktopMasterAnchor.before(desktopMaster);else labEQ.append(desktopMaster);
  const masterViewport=labRoot.host.closest('dialog')||labRoot.host;
  const spatialHome=document.createComment('spatial panel home');spatialPanel.before(spatialHome);
+ // The director controls are created in a separate lexical block; use their mounted DOM nodes.
+ const mobileDirectorCapsule=labRoot.querySelector('.sv-compact-director-actions');
+ const mobileDirectorOrigin=labRoot.querySelector('#svLabSettings-director');
+ const mobileDirectorAnchor=mobileDirectorCapsule?.previousSibling;
  // V441: desktop spatial controls occupy their own overlapping grid cell.
  // The equipment column is not an ancestor of the instrument.
  const spatialDesktopLayerV441=document.createElement('div');
@@ -12237,16 +12241,23 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   const spatialToggle=spatialPanel.querySelector('.sv-lab-module-toggle');
   const spatialLabel=spatialToggle?.querySelector('.sv-lab-module-copy>strong');
   if(phone){
-   if(newGarage.nextElementSibling!==compactDirectorActions)newGarage.after(compactDirectorActions);
-   compactDirectorActions.classList.add('sv-mobile-showroom-director');
+   if(mobileDirectorCapsule){
+    if(newGarage.nextElementSibling!==mobileDirectorCapsule)newGarage.after(mobileDirectorCapsule);
+    mobileDirectorCapsule.classList.add('sv-mobile-showroom-director');
+   }
    if(spatialPanel.parentNode!==labMaster){
     labMaster.append(spatialPanel);spatialPanel.classList.remove('sv-lab-module-open');spatialToggle?.setAttribute('aria-expanded','false');
    }
    spatialPanel.classList.add('sv-mobile-master-spatial');
    if(spatialLabel&&spatialLabel.textContent!=='Пространственное звучание')spatialLabel.textContent='Пространственное звучание';
   }else{
-   if(compactDirectorActions.parentNode!==compactDirectorHome.parentNode)compactDirectorHome.after(compactDirectorActions);
-   compactDirectorActions.classList.remove('sv-mobile-showroom-director');
+   if(mobileDirectorCapsule){
+    if(mobileDirectorOrigin&&mobileDirectorCapsule.parentNode!==mobileDirectorOrigin){
+     if(mobileDirectorAnchor?.parentNode===mobileDirectorOrigin)mobileDirectorAnchor.after(mobileDirectorCapsule);
+     else mobileDirectorOrigin.prepend(mobileDirectorCapsule);
+    }
+    mobileDirectorCapsule.classList.remove('sv-mobile-showroom-director');
+   }
    if(spatialPanel.classList.contains('sv-mobile-master-spatial')){
     spatialPanel.classList.remove('sv-mobile-master-spatial');spatialPanel.classList.add('sv-lab-module-open');spatialToggle?.setAttribute('aria-expanded','true');
     if(spatialLabel)spatialLabel.textContent='Звуковая сцена';
