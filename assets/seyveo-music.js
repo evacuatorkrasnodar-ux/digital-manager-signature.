@@ -1635,14 +1635,23 @@ function collectionRender(){
     btn.setAttribute('aria-keyshortcuts','Alt+ArrowUp Alt+ArrowDown'+(current?'':' Delete'));
     const slide=document.createElement('div');slide.className='sv-queue-slide';
     const swipeDelete=document.createElement('button');swipeDelete.type='button';swipeDelete.className='sv-queue-swipe-delete';swipeDelete.hidden=true;swipeDelete.tabIndex=-1;swipeDelete.disabled=current;
-    swipeDelete.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M9 7V4.5h6V7M7 7l.8 12h8.4L17 7M10 10v6m4-6v6"/></svg>';swipeDelete.setAttribute('aria-label','Убрать из очереди: '+(info.title||'Без названия'));
+    swipeDelete.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5h15M9 6.5V4.8a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1.7M6.5 6.5l.8 12.2a1.8 1.8 0 0 0 1.8 1.7h5.8a1.8 1.8 0 0 0 1.8-1.7l.8-12.2M10.2 9.8v7.1m3.6-7.1v7.1"/></svg>';swipeDelete.setAttribute('aria-label','Убрать из очереди: '+(info.title||'Без названия'));
     swipeDelete.addEventListener('click',()=>queueFileAction(match.file,'remove'));
     slide.append(btn,swipeDelete);row=slide;
-    bindQueueGesture(btn,current?null:handle,match.file,list,slide,swipeDelete);if(current){handle.classList.add('sv-queue-handle-placeholder');handle.style.visibility='hidden'}bindQueueContext(btn,match.file,slide);
+    bindQueueGesture(btn,current?null:handle,match.file,list,slide,swipeDelete);
+    if(current){
+     handle.remove();
+     const star=document.createElement('button');star.type='button';star.className='sv-queue-current-star';
+     const glyph=favoriteButton?.querySelector('svg')?.cloneNode(true);if(glyph)star.append(glyph);else star.textContent='☆';
+     const liked=isFavorite(match.file);star.setAttribute('aria-pressed',String(liked));star.title=liked?'Убрать из избранного':'В избранное';star.setAttribute('aria-label',star.title+': '+name.textContent);
+     star.addEventListener('click',e=>{e.stopPropagation();queueFileAction(match.file,'favorite')});
+     slide.classList.add('sv-queue-current-row');slide.append(star);
+    }
+    bindQueueContext(btn,match.file,slide);
   }else if(favoriteView){
     const slide=document.createElement('div');slide.className='sv-queue-slide';
     const remove=document.createElement('button');remove.type='button';remove.className='sv-queue-swipe-delete';remove.hidden=true;remove.tabIndex=-1;
-    remove.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M9 7V4.5h6V7M7 7l.8 12h8.4L17 7M10 10v6m4-6v6"/></svg>';
+    remove.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5h15M9 6.5V4.8a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1.7M6.5 6.5l.8 12.2a1.8 1.8 0 0 0 1.8 1.7h5.8a1.8 1.8 0 0 0 1.8-1.7l.8-12.2M10.2 9.8v7.1m3.6-7.1v7.1"/></svg>';
     remove.setAttribute('aria-label','Убрать из избранного: '+(info.title||'Без названия'));
     const forget=()=>removeFavoriteFromList(key);remove.addEventListener('click',forget);
     btn.setAttribute('aria-keyshortcuts','Delete');slide.append(btn,remove);row=slide;
@@ -2096,7 +2105,7 @@ function playRadio(stations,id){
 function studioSelect(file,autoplay=true){if(!file)return false;if(!isRadio()&&tracks[index]===file){if(autoplay&&audio.paused)smoothPlay()?.catch?.(()=>{});return true}let at=tracks.indexOf(file);if(isRadio()||at<0){at=localTracks.indexOf(file);if(at<0)return false;tracks=localTracks}return switchTrack(at,autoplay)}
 function studioSeek(fraction){if(!Number.isFinite(audio.duration)||audio.duration<=0)return;mixCancel();clearTimeout(seekTimer);seekTimer=0;seekPreview=null;try{audio.currentTime=Math.max(0,Math.min(1,fraction))*audio.duration;updateTime();savePosition(true)}catch{}}
 window.SEYVEO_MUSIC=Object.freeze({
- studioSelect,studioSeek,studioImport:ingest,studioToggle:play,studioNavigate:direction=>navigateTrack(direction,false),studioShuffle:()=>shuffleButton?.click(),studioRepeat:()=>repeatButton?.click(),studioQueue:()=>!isRadio()&&tracks.length?queueOrder():localTracks.slice().reverse(),queueFileAction,queueSelect,queueHeading,queueAutoplayButton,bindQueueGesture,bindQueueContext,toggleAutoplayNext,studioPlayCollection:(ids,startId)=>playCollection(ids,startId,false),
+ studioSelect,studioSeek,studioImport:ingest,studioToggle:play,studioNavigate:direction=>navigateTrack(direction,false),studioShuffle:()=>shuffleButton?.click(),studioRepeat:()=>repeatButton?.click(),studioQueue:()=>!isRadio()&&tracks.length?queueOrder():localTracks.slice().reverse(),queueFileAction,isFavoriteTrack:isFavorite,queueSelect,queueHeading,queueAutoplayButton,bindQueueGesture,bindQueueContext,toggleAutoplayNext,studioPlayCollection:(ids,startId)=>playCollection(ids,startId,false),
  playRadio,replaySummary,replayPortrait,enrichReplayPortrait,discoveryTaste,sharedGenreTaste,genreTasteTags,removeRecentHistory,removeFavoriteFromList,removeLibraryTracks,
  understand,open,minimize:minimizeMusic,openQueue:showQueue,toggleQueue,closePanels:hidePanels,
  searchTracks,playFromSearch,playIndexFromSearch,playCollection,canonicalTrackId,refreshMini:syncResume,prepareTrackPreview,
