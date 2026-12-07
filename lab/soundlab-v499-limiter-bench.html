@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SEYVEO Precision Limiter · V499</title>
+<style>body{font:16px system-ui;color:#243b39;background:#fff;margin:clamp(16px,5vw,64px);max-width:760px}button{font:inherit;padding:12px 20px;border:1px solid #216d68;border-radius:24px;color:#216d68;background:#fff;cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}</style>
+<h1>SEYVEO Precision Limiter</h1><p>Бесшумная проверка настоящего AudioWorklet в OfflineAudioContext. Ни колонки, ни микрофон не используются. Тестируется отдельный модуль, а не весь Sound Lab.</p>
+<button id="run">Запустить тест</button><pre id="report" role="status" aria-live="polite">Готов к проверке.</pre>
+<script>
+document.getElementById('run').onclick=async function(){
+ this.disabled=true;const report=document.getElementById('report');report.textContent='Проверка…';
+ try{
+ const results=[],ceiling=10**(-1/20);
+ for(const rate of [44100,48000,96000]){
+  const delay=Math.round(rate*.005),n=rate,ctx=new OfflineAudioContext(2,n+delay,rate);
+  await ctx.audioWorklet.addModule('../assets/seyveo-precision-limiter.js');
+  const buf=ctx.createBuffer(2,n,rate),l=buf.getChannelData(0),r=buf.getChannelData(1);
+  for(let i=0;i<n;i++){l[i]=i<rate*.15?.2*Math.sin(2*Math.PI*63*i/rate):i<rate*.45?3*Math.sin(2*Math.PI*63*i/rate):.1*Math.sin(2*Math.PI*1000*i/rate);r[i]=l[i]*.25;}
+  l[Math.round(rate*.3)]=5;r[Math.round(rate*.3)]=1.25;
+  const src=ctx.createBufferSource();src.buffer=buf;
+  const lim=new AudioWorkletNode(ctx,'seyveo-precision-limiter',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2],channelCount:2,channelCountMode:'explicit'});
+  src.connect(lim).connect(ctx.destination);src.start();
+  const audio=await ctx.startRendering(),a=audio.getChannelData(0),b=audio.getChannelData(1);
+  let peak=0,stereo=0,unity=0,initial=0;
+  for(let i=0;i<a.length;i++){peak=Math.max(peak,Math.abs(a[i]),Math.abs(b[i]));stereo=Math.max(stereo,Math.abs(b[i]-a[i]*.25));if(i<delay)initial=Math.max(initial,Math.abs(a[i]),Math.abs(b[i]));if(i>=delay&&i<rate*.1)unity=Math.max(unity,Math.abs(a[i]-l[i-delay]),Math.abs(b[i]-r[i-delay]));}
+  const checks=[['Цифровой потолок',peak<=ceiling+1e-6&&peak>=ceiling*.9],['Стереосвязь',stereo<1e-6],['Нейтральное усиление',unity<1e-6],['Задержка',initial===0&&Math.abs(a[delay+1]-l[1])<1e-6]];
+  results.push({rate,delay,peakDb:20*Math.log10(peak),checks});
+ }
+ const passed=results.reduce((n,r)=>n+r.checks.filter(c=>c[1]).length,0);
+ report.textContent=results.map(r=>r.rate+' Гц · '+r.delay+' отсчётов · пик '+r.peakDb.toFixed(3)+' dBFS\n'+r.checks.map(([n,ok])=>(ok?'✓ ':'✗ ')+n).join('\n')).join('\n\n')+'\n\nПройдено: '+passed+' / 12';
+ window.SEYVEO_LIMITER_BENCH={passed,total:12,results};
+ }catch(e){report.textContent='Не удалось выполнить тест: '+e.message+'\nОткройте страницу через localhost или HTTPS в браузере с поддержкой OfflineAudioContext.audioWorklet.'}
+ finally{this.disabled=false}
+};
+</script></html>
