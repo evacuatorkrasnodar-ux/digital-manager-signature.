@@ -13867,6 +13867,33 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
     if(item.id==='headphones'){
      for(const part of svg.children){part.setAttribute('vector-effect','non-scaling-stroke');part.style.setProperty('stroke-width','1.5px','important');}
     }
+    // V457: use the same quiet semantic tints as the approved Home app glyphs.
+    const tint=(node,prop,value)=>node?.style.setProperty(prop,value,'important');
+    const blue='var(--sv-icon-blue,#6488a4)',blueWash='var(--sv-icon-blue-wash,#e5edf3)',green='var(--sv-icon-green,#528477)',greenWash='var(--sv-icon-green-wash,#e4eee8)',gold='var(--sv-icon-gold,#b39870)',goldWash='var(--sv-icon-gold-wash,#f0e7d8)';
+    if(item.id==='car'){
+     const outline=svg.querySelector('path');
+     const d=outline?.getAttribute('d')||'';
+     const lamps=d.match(/M7 17\.6[^M]+M45 17\.6[^M]+/);
+     if(lamps){
+      const lights=outline.cloneNode(false);
+      lights.setAttribute('d',lamps[0]);
+      outline.setAttribute('d',d.replace(lamps[0],''));
+      tint(lights,'fill',blueWash);tint(lights,'stroke',blue);
+      svg.append(lights);
+     }
+    }else if(item.id==='hifi'){
+     for(const cone of svg.querySelectorAll('circle[r="4.3"]'))tint(cone,'fill',greenWash);
+     for(const center of svg.querySelectorAll('circle[r="1.6"],circle[r=".8"]'))tint(center,'stroke',green);
+    }else if(item.id==='cinema'){
+     tint(svg.querySelector('rect[width="32"]'),'fill',blueWash);
+     tint(svg.querySelector('path[d^="m23.5"]'),'stroke',blue);
+     tint(svg.querySelector('circle[cx="33.5"]'),'fill',greenWash);
+     tint(svg.querySelector('circle[cx="33.5"]'),'stroke',green);
+    }else if(item.id==='headphones'){
+     for(const cup of svg.querySelectorAll('rect')){tint(cup,'fill',goldWash);tint(cup,'stroke',gold);}
+    }else if(item.id==='audio3d'){
+     tint(svg.querySelector('path[d^="M8 11"]'),'stroke',blue);
+    }
     svg.replaceWith(art);art.append(svg)
    }
    const mark=document.createElement('span');mark.className='sv-profile-mark';mark.setAttribute('aria-hidden','true');b.append(mark);
