@@ -3113,6 +3113,7 @@ function runDirectorSetupCommand(cmd){
  if(cmd==='report')syncAcousticProtocol();
 }
 function voiceCommand(raw){
+ const recovery=window.SEYVEO_MUSIC_ACTIONS;if(recovery?.recoveryIntent?.(raw)){if(roomTest||sceneTestContext||liveMic||liveMicPending||voiceComparison||tastePreview){voiceStatus('Сэйви: сначала завершите измерение, прослушивание микрофона или сравнение звука.');return}voiceStatus('Сэйви: '+recovery.recover(true).message);return}
  const diagnostics=window.SEYVEO_MUSIC_ACTIONS;if(diagnostics?.diagnosticIntent?.(raw)){voiceStatus('Сэйви: '+diagnostics.diagnose().message);return}
  if(soundVoiceHold(raw)){voiceStatus('Сэйви: звук и настройки не изменены. Для действия скажите конкретную команду.');return}
  const trackCommand=trackSoundCommand(raw);if(trackCommand){runTrackSound(trackCommand);return}
