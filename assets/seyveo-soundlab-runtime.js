@@ -13063,7 +13063,8 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  const touchStyle=document.createElement('style');touchStyle.id='svSayviTouchStyle';touchStyle.textContent=`
  :host .sv-sayvi-showroom-light{position:absolute!important;z-index:0!important;width:0;height:0;pointer-events:none!important;margin:0!important;padding:0!important;overflow:visible!important}
  :host .sv-sayvi-showroom-light[hidden]{display:none!important}
- :host .sv-sayvi-showroom-light::before{content:none;display:none}
+ /* V537: stationary matte pearl Sayvi podium, independent of the live sphere. */
+ :host .sv-sayvi-showroom-light::before{content:'';position:absolute;display:block;left:0;top:calc(var(--sayvi-light-d)*var(--sayvi-shadow-offset,.51) + var(--sayvi-light-d)*.035);width:calc(var(--sayvi-light-d)*1.10);height:calc(var(--sayvi-light-d)*.145);box-sizing:border-box;transform:translate(-50%,-50%);border-radius:50%;border:1px solid rgba(152,165,164,.29);background:linear-gradient(180deg,#fdfefe 0%,#f6f8f8 55%,#e9eded 100%);box-shadow:0 2px 0 rgba(166,177,177,.32),0 3px 0 rgba(216,222,222,.65),0 7px 12px rgba(48,65,64,.10),inset 0 1px 0 #fff;pointer-events:none}
  :host .sv-sayvi-showroom-light::after{content:'';position:absolute;left:0;top:calc(var(--sayvi-light-d)*var(--sayvi-shadow-offset,.51));width:calc(var(--sayvi-light-d)*.65);height:calc(var(--sayvi-light-d)*.12);transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse at center,rgba(0,0,0,.26) 0%,rgba(0,0,0,.12) 32%,rgba(0,0,0,.035) 54%,transparent 73%)}
  :host .sv-sayvi-touch{position:absolute!important;z-index:6;pointer-events:none!important;margin:0!important;padding:0!important;overflow:visible!important}
  :host .sv-sayvi-touch[hidden]{display:none!important}
