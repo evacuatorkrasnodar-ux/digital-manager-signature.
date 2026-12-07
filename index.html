@@ -80,6 +80,10 @@ html:root[data-theme="light"][data-theme].sv-home-dock-first-paint.sv-home-dock-
 }
 </style>
 <style id="svGreetingStableV345">
+/* Before layout settles, reserve the greeting slot without displaying it. */
+html:root.sv-home-launch-pending body #homePage #stage > .message,
+html:root.sv-home-empty-arriving body #homePage #stage > .message,
+html:root.sv-r162-home-flight body #homePage #stage > .message{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:none!important;}
 html:root[data-theme][data-theme].sv-home-empty-sphere body #homePage #stage > .message{
  transform:translateY(var(--sv-r162-greeting-shift,0px))!important;
  transition:opacity .39s ease!important;
@@ -6774,7 +6778,7 @@ window.addEventListener('load',()=>{
   }
  }catch(error){console.warn('SEYVEO Browser search handoff failed.',error)}
 },{once:true});
-</script><script src="assets/seyveo-home-presence.js?v=345-stable-greeting"></script><script src="assets/seyveo-intelligence-core.js?v=2"></script><script src="assets/seyveo-work-header.js?v=20261128-steel-v41"></script><script src="assets/seyveo-work-shell.js?v=20261129-delete-standard-v1"></script><script src="assets/seyveo-task-smart-nl.js?v=20261126-smart-highlight-v54"></script><script src="assets/seyveo-task-places.js?v=20261126-meeting-context-v52"></script><script src="assets/seyveo-search-hub.js?v=1"></script><script src="assets/seyveo-task-ai-policy.js?v=2"></script><script src="assets/seyveo-task-ai.js?v=2"></script><script src="assets/seyveo-task-travel-core.js?v=2"></script><script src="assets/seyveo-task-editor-v3.js?v=20261126-wheel-v69"></script><script src="assets/seyveo-yandex-map.js?v=20261126-jade-map-v75"></script><script src="assets/seyveo-task-places-ui.js?v=20261126-jade-map-v76"></script><script src="assets/seyveo-meeting-place-picker.js?v=20261126-smart-meeting-v53"></script><script src="assets/seyveo-task-travel-ui.js?v=3"></script><script src="assets/seyveo-task-travel-reminders.js?v=1"></script><script src="assets/seyveo-smart-connections.js?v=1"></script><script id="sv-note-editor-tools">
+</script><script src="assets/seyveo-home-presence.js?v=stable-first-reveal-346"></script><script src="assets/seyveo-intelligence-core.js?v=2"></script><script src="assets/seyveo-work-header.js?v=20261128-steel-v41"></script><script src="assets/seyveo-work-shell.js?v=20261129-delete-standard-v1"></script><script src="assets/seyveo-task-smart-nl.js?v=20261126-smart-highlight-v54"></script><script src="assets/seyveo-task-places.js?v=20261126-meeting-context-v52"></script><script src="assets/seyveo-search-hub.js?v=1"></script><script src="assets/seyveo-task-ai-policy.js?v=2"></script><script src="assets/seyveo-task-ai.js?v=2"></script><script src="assets/seyveo-task-travel-core.js?v=2"></script><script src="assets/seyveo-task-editor-v3.js?v=20261126-wheel-v69"></script><script src="assets/seyveo-yandex-map.js?v=20261126-jade-map-v75"></script><script src="assets/seyveo-task-places-ui.js?v=20261126-jade-map-v76"></script><script src="assets/seyveo-meeting-place-picker.js?v=20261126-smart-meeting-v53"></script><script src="assets/seyveo-task-travel-ui.js?v=3"></script><script src="assets/seyveo-task-travel-reminders.js?v=1"></script><script src="assets/seyveo-smart-connections.js?v=1"></script><script id="sv-note-editor-tools">
 (function(){
  const dlg=document.getElementById('noteReviewDialog'),field=document.getElementById('noteReviewText');if(!dlg||!field)return;
  // Keyboard visibility is measured from the resting visual viewport, not a
