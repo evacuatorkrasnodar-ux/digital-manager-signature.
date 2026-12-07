@@ -466,7 +466,7 @@ function init(){
   state.append(glyph,title);if(sub.textContent)state.append(sub);el.append(state);
  }
 
- function homeRecentTile(button){const wrap=document.createElement('div');wrap.className='sv-home-recent-tile';wrap.append(button);return wrap}
+ function homeRecentTile(button){const wrap=document.createElement('div');wrap.className='sv-home-recent-tile';const art=button.querySelector('.sv-music-track-tile'),play=button.querySelector('.sv-music-recent-play');if(art&&play){const frame=document.createElement('span');frame.className='sv-home-art-frame';art.before(frame);frame.append(art,play)}wrap.append(button);return wrap}
  function openHomeCollections(id=''){resetBulk();setPlaylistEditing(false);libraryMode='playlists';playlistOpen=id;show('library')}
  function homeMoodIds(library,pattern){return library.filter(t=>pattern.test([t.genre,...(t.genreTags||[])].join(' '))).slice(0,30).map(t=>t.artKey)}
  function renderHomePicks(){
