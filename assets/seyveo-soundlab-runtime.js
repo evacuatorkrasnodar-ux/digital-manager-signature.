@@ -3864,10 +3864,15 @@ function learningReference(base,feedback,hasBase){
  const p=learningClean(feedback),accepted=p.positive.filter(v=>!p.negative.some(n=>learningClose(v,n)));
  const rejected=v=>p.negative.some(n=>learningClose(v,n));
  const mean=accepted.length?Array.from({length:10},(_,i)=>accepted.reduce((s,v)=>s+v[i],0)/accepted.length):null;
- const blend=v=>learningBound(base.map((x,i)=>x*.75+v[i]*.25));
+ // V540: if a conservative blend resembles rejected sound, try stronger
+ // blends of approved samples before falling back to the original profile.
+ // Every candidate retains the same per-band and total boost limits.
+ const blend=(v,weight)=>learningBound(base.map((x,i)=>x*(1-weight)+v[i]*weight));
  const candidates=[];
- if(mean)candidates.push(blend(mean));
- for(let i=accepted.length-1;i>=0;i--)candidates.push(blend(accepted[i]));
+ for(const weight of [.25,.5,.75,1]){
+  if(mean)candidates.push(blend(mean,weight));
+  for(let i=accepted.length-1;i>=0;i--)candidates.push(blend(accepted[i],weight));
+ }
  if(hasBase)candidates.push(learningBound(base));
  const chosen=candidates.find(v=>!rejected(v));
  return {base:chosen||null,count:accepted.length,rejected:p.negative.length};
