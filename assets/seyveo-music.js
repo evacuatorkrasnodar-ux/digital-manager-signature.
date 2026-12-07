@@ -125,6 +125,7 @@ function acceptChapters(rows,source,persist=true){
 }
 async function loadChapters(){
  if(!chapterAPI||isRadio()||chapterFile!==tracks[index]||!Number.isFinite(audio.duration)||audio.duration<=0||chapterReadBusy||chapterReadDone)return;
+ if(mix&&['handoff','settling'].includes(mix.phase))return;
  const file=chapterFile,version=selectVersion;chapterReadBusy=true;
  try{
   const stored=chapterAPI.read(favoriteId(file),audio.duration);
@@ -1082,28 +1083,25 @@ function mixHandoffTick(){
   m.waitingPrimary=false;
   const now=audio.currentTime,other=m.deck.currentTime,offset=Math.abs(now-other);
   if(m.phase==='handoff'){
-   // The incoming deck stays audible while the muted primary aligns. Do not mix delayed copies.
-   if(offset>.14&&m.alignAttempts<2&&clock-m.lastAlignAt>350){
-    hold();m.alignAttempts++;m.lastAlignAt=clock;soundLabCounts.handoffRetries++;
-    audio.currentTime=Math.min(other+.045,Math.max(0,audio.duration-.05));return;
+   // Keep the incoming deck audible until the muted primary is advancing.
+   // Never chase the other clock with playback-rate changes or repeated seeks.
+   if(offset>.12&&m.alignAttempts===0&&clock-m.handoffAt<1200){
+    hold();m.alignAttempts=1;m.lastAlignAt=clock;soundLabCounts.handoffRetries++;
+    audio.currentTime=Math.min(other+.025,Math.max(0,audio.duration-.05));return;
    }
-   if(m.lastPrimary===null||now<m.lastPrimary){m.lastPrimary=now;m.advanceSince=null;return}
-   if(now-m.lastPrimary<.10)return;
-   if(offset>.035&&clock-m.handoffAt<3500){
-    const rate=Math.max(.90,Math.min(1.10,1+(other-now)*.8));
-    if(Math.abs(audio.playbackRate-rate)>.008){try{audio.playbackRate=rate;m.handoffRate=true}catch{}}
-    return;
-   }
+   if(m.lastPrimary===null||now<m.lastPrimary){m.lastPrimary=now;m.advanceSince=clock;return}
+   if(now-m.lastPrimary<.12||clock-m.advanceSince<120)return;
    resetRate();
-   // Keep complementary gains during the handoff; avoid a deliberate zero-volume gap.
-   m.phase='settling';m.settleAt=clock;m.unaligned=offset>.05;m.settleMs=m.unaligned?45:85;
+   // An aligned copy can be blended; a delayed copy must never be audible
+   // alongside the incoming deck. Transfer ownership only once.
+   m.phase='settling';m.settleAt=clock;m.unaligned=offset>.025;m.settleMs=m.unaligned?0:40;
    soundLabCounts.handoffMaxOffsetMs=Math.max(soundLabCounts.handoffMaxOffsetMs,offset*1000);
   }
-  const p=Math.min(1,Math.max(0,(clock-m.settleAt)/m.settleMs)),ease=p*p*(3-2*p);
+  const p=m.settleMs===0?1:Math.min(1,Math.max(0,(clock-m.settleAt)/m.settleMs)),ease=p*p*(3-2*p);
   const primary=ease,backup=1-ease;
-  mixDeckLevel(m,engine.mixLevel()*m.inGain*backup);
   if(!engine.setMixGain(primary)){mixCancel();return}
-  if(p>=1){m.labCompleted=true;soundLabCounts.handoffMaxMs=Math.max(soundLabCounts.handoffMaxMs,clock-m.handoffAt);soundLabCounts.mixCompleted++;if(m.beatValid){soundLabCounts.beatAligned++;lastBeatMode='aligned'}else{soundLabCounts.beatFallback++;lastBeatMode='fallback'}mixCancel();}
+  mixDeckLevel(m,engine.mixLevel()*m.inGain*backup);
+  if(p>=1){m.labCompleted=true;soundLabCounts.handoffMaxMs=Math.max(soundLabCounts.handoffMaxMs,clock-m.handoffAt);soundLabCounts.mixCompleted++;if(m.beatValid){soundLabCounts.beatAligned++;lastBeatMode='aligned'}else{soundLabCounts.beatFallback++;lastBeatMode='fallback'}mixCancel();loadChapters();}
  }catch{mixCancel()}
 }
 
@@ -1751,8 +1749,10 @@ function switchTrack(i,autoplay=false,fromNavigation=false,resumeSeconds=0,mixHa
    if(version!==selectVersion||tracks[index]!==file||!info)return;
    trackDescriptions.set(file,info);
    updateFavorite();
-   if(info.artwork)loadArtwork(info.artwork,version,file);
-   else stage?.classList.remove('is-checking-artwork');
+   if(info.artwork){
+    const paint=()=>{if(version===selectVersion&&tracks[index]===file)loadArtwork(info.artwork,version,file)};
+    if(autoplay)setTimeout(paint,2500);else paint();
+   }else stage?.classList.remove('is-checking-artwork');
    if(chapterRows.length)paintChapter(true);else{setPlayerTitle(info.title);artist.textContent=info.artist||'Моя музыка'}
    if(queueOpen)collectionRender();mediaSession();syncResume();
   }).catch(()=>{if(version===selectVersion)stage?.classList.remove('is-checking-artwork')});
