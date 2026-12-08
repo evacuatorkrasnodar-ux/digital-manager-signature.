@@ -6,6 +6,7 @@
  const dock=document.getElementById('svPaperNewDock');
  const pen=dock?.querySelector('[data-paper-tool="pen"]');
  const engine=window.SEYVEO_PAPER;
+ const studio=window.SEYVEO_STUDIO;
  if(!dialog||!pen||!engine?.selectTool)return;
  const names={pen:'Ручка',pencil:'Карандаш',brush:'Кисть',spray:'Аэрограф',oil:'Масло',watercolor:'Акварель',marker:'Маркер',calligraphy:'Каллиграфия'};
  const glyphs={
@@ -44,7 +45,7 @@
   const btn=existing.get(kind)||document.createElement('button');
   btn.type='button';btn.dataset.svToolChoice=kind;
   btn.setAttribute('aria-label',names[kind]);
-  btn.innerHTML=svg(kind)+'<span>'+names[kind]+'</span>';
+  btn.innerHTML=(studio?.toolArt(kind,engine.getInkColor?.())||svg(kind))+'<span>'+names[kind]+'</span>';
   tools.append(btn);
  }
  heading?.remove();
@@ -62,7 +63,14 @@
  const tune=document.createElement('div');tune.className='sv-brush-opacity';
  tune.innerHTML='<label for="svBrushOpacity">Непрозрачность <output id="svBrushOpacityValue" for="svBrushOpacity">80%</output></label><input id="svBrushOpacity" type="range" min="10" max="100" step="5" value="80" aria-label="Непрозрачность выбранной кисти">';
  const range=tune.querySelector('input'),amount=tune.querySelector('output');
- picker.append(title,tools,tune);dialog.append(picker);
+ const colorPanel=studio?.colorControl({get:()=>engine.getInkColor?.(),set:value=>{const ok=engine.setInkColor?.(value);if(ok)refreshArt();return ok}});
+ const colorTitle=document.createElement('div');colorTitle.className='sv-brush-picker-group sv-studio-color-title';colorTitle.textContent='Цвет инструмента';
+ if(colorPanel)picker.append(title,tools,tune,colorTitle,colorPanel.element);else picker.append(title,tools,tune);dialog.append(picker);
+ let paintedColor='';
+ function refreshArt(){
+  const ink=engine.getInkColor?.();if(!studio||!ink||paintedColor===ink)return;paintedColor=ink;
+  tools.querySelectorAll('[data-sv-tool-choice]').forEach(btn=>{const old=btn.querySelector('svg');if(old)old.outerHTML=studio.toolArt(btn.dataset.svToolChoice,ink)||svg(btn.dataset.svToolChoice)});
+ }
  pen.setAttribute('aria-haspopup','true');
  pen.setAttribute('aria-controls',picker.id);
  pen.setAttribute('aria-expanded','false');
@@ -81,6 +89,7 @@
   pen.title=names[shown]+' · выбрать инструмент';
   tools.querySelectorAll('[data-sv-tool-choice]').forEach(btn=>
    btn.setAttribute('aria-pressed',String(btn.dataset.svToolChoice===shown)));
+  refreshArt();colorPanel?.sync();
   tune.hidden=!ART.has(shown);
   if(ART.has(shown)){
    const value=Math.round((engine.getBrushOpacity?.(shown)||.8)*100);
