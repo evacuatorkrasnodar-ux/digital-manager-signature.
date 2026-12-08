@@ -11983,7 +11983,7 @@ html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPa
 html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-music-view="player"].sv-queue-inline:not(.sv-music-radio-player):not(.sv-karaoke-active):not(.sv-music-lyrics-mode) > .sv-music-controls > #sayviMusicPlay[aria-pressed="false"] .sv-queue-rounded-play{display:inline!important;fill:currentColor!important;stroke:none!important}
 </style>
 <style id="svUnifiedPlayerMenuV625">
-html:root.sv-music-player-open body #sayviMusicPage#sayviMusicPage #svNowMenu:not([hidden]){display:flex!important;flex-direction:column!important;gap:0!important;overflow-y:auto!important;overscroll-behavior:contain;max-height:min(78vh,560px)!important;width:min(290px,calc(100vw - 24px))!important;box-sizing:border-box!important;background:rgba(30,46,48,.94)!important;color:#f3f6f5!important;border:1px solid rgba(195,218,216,.18)!important;border-radius:20px!important;padding:8px!important;box-shadow:0 12px 32px rgba(0,0,0,.24)!important;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+html:root.sv-music-player-open body #sayviMusicPage#sayviMusicPage #svNowMenu:not([hidden]){display:flex!important;flex-direction:column!important;gap:0!important;overflow-y:auto!important;overscroll-behavior:contain;max-height:min(78vh,560px)!important;width:min(240px,calc(100vw - 24px))!important;min-width:0!important;max-width:calc(100vw - 24px)!important;box-sizing:border-box!important;background:rgba(30,46,48,.94)!important;color:#f3f6f5!important;border:1px solid rgba(195,218,216,.18)!important;border-radius:27px!important;padding:6px!important;box-shadow:0 12px 32px rgba(0,0,0,.24)!important;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
 html:root.sv-music-player-open body #sayviMusicPage#sayviMusicPage.sv-queue-inline #svNowMenu:not([hidden]){position:absolute!important;top:66px!important;right:12px!important;left:auto!important;bottom:auto!important;z-index:11000!important;transform:none!important}
 html:root body #svNowMenu[data-track-actions="true"] #sayviMusicFavoritesToggle{display:none!important}
 html:root body #svNowMenu[data-track-actions="true"]:has(.sv-track-popover-quick .is-quick:nth-child(3)) #svSmartShare{display:none!important}
@@ -11996,5 +11996,13 @@ html:root body #svNowMenu .sv-track-popover-embedded .sv-track-popover-quick but
 html:root body #svNowMenu .sv-track-popover-embedded button.is-danger{color:#efa8aa!important}
 html:root body #svNowMenu .sv-track-popover-embedded :is(.sv-track-popover-section,.sv-track-popover-title small,.sv-track-popover-action>span>small){color:#aabfbd!important}
 html:root body #svNowMenu #svNowSongActions:not([hidden]){border-bottom:1px solid rgba(195,218,216,.16);margin-bottom:4px}
+/* V626: narrow continuous menu silhouette; retain full touch targets and wrap long labels. */
+html:root body #sayviMusicPage #svNowMenu :is(.sv-now-menu-row,.sv-now-wake-row){gap:7px!important;font-size:13px!important;white-space:normal!important}
+html:root body #sayviMusicPage #svNowMenu .sv-now-studio-copy>span{font-size:12px!important;white-space:normal!important;overflow-wrap:normal}
+html:root body #sayviMusicPage #svNowMenu #svNowAdaptiveSoundState{font-size:10px!important;white-space:normal!important;text-align:right;max-width:78px}
+html:root body #sayviMusicPage #svNowMenu .sv-now-wake-row button[data-seyveo-screen-awake]{font-size:12px!important;white-space:normal!important}
+html:root body #sayviMusicPage #svNowMenu{scrollbar-width:none!important}
+html:root body #sayviMusicPage #svNowMenu::-webkit-scrollbar{display:none!important}
+html:root body .sv-track-popover:not(.sv-track-popover-embedded){border-radius:24px!important;width:216px!important;max-width:calc(100vw - 24px)!important;overflow:hidden auto}
 </style>
 </body></html>
