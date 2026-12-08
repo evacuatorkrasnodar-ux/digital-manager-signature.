@@ -206,7 +206,7 @@ html body #svcpWorkChatScreen #svcpChatFormReset.svcp-compose-multiline > #svcpV
  grid-column:3!important;grid-row:2!important;
  justify-self:end!important;align-self:center!important;
 }
-html body #svcpWorkChatScreen #svcpChatFormReset:not(.svcp-compose-multiline)[data-has-content="true"] > #svcpVoiceRecord,
+html body #svcpWorkChatScreen #svcpChatFormReset[data-has-content="true"] > #svcpVoiceRecord,
 html body #svcpWorkChatScreen #svcpChatFormReset[data-sayvi-responding="true"] > #svcpVoiceRecord{
  display:none!important;visibility:hidden!important;pointer-events:none!important;
 }
@@ -522,3 +522,10 @@ html:root[data-theme="light"][data-theme] body #svcpWorkChatScreen#svcpWorkChatS
  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
  color:var(--sv-steel-ink,#57636b)!important;opacity:1!important;filter:none!important;
 }
+
+/* Send: the original glyph only, no colored disk. Retain the 44px tap target and stop state. */
+html:root[data-theme] body #svcpWorkChatScreen#svcpWorkChatScreen[data-view="room"] #svcpConversation#svcpConversation #svcpChatFormReset[data-has-content="true"] > #svcpVoiceRecord{display:none!important;visibility:hidden!important;pointer-events:none!important;}
+html:root[data-theme] body #svcpWorkChatScreen#svcpWorkChatScreen[data-view="room"] #svcpConversation#svcpConversation #svcpChatFormReset > #svcpChatSendFlat,html:root[data-theme] body #svcpWorkChatScreen#svcpWorkChatScreen[data-view="room"] #svcpConversation#svcpConversation #svcpChatFormReset > #svcpChatSendFlat:is(:active,:hover,:focus){background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;}
+html:root[data-theme] body #svcpWorkChatScreen#svcpWorkChatScreen[data-view="room"] #svcpConversation#svcpConversation #svcpChatFormReset > #svcpChatSendFlat .svcp-flat-face{fill:none!important;stroke:none!important;opacity:0!important;}
+html:root[data-theme] body #svcpWorkChatScreen#svcpWorkChatScreen[data-view="room"] #svcpConversation#svcpConversation #svcpChatFormReset > #svcpChatSendFlat .svcp-flat-arrow{stroke:var(--sv-chat-outgoing,#216d68)!important;stroke-width:2!important;fill:none!important;}
+html:root[data-theme] body #svcpWorkChatScreen#svcpWorkChatScreen[data-view="room"] #svcpConversation#svcpConversation #svcpChatFormReset > #svcpChatSendFlat .svcp-flat-stop{fill:var(--sv-chat-outgoing,#216d68)!important;}
