@@ -2712,9 +2712,12 @@ html:root body #sayviSurfacePage[data-sv-subject="contract"] #sayviSurfaceBody .
    no large individual pill buttons. Cancel remains the safe default. */
 html:root body #sayviSurfacePage[data-sv-subject="contract"] #sayviSurfaceBody dialog.sv-doc-scanner-exit[open]{
  position:fixed!important;inset:0!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;
- justify-content:flex-start!important;gap:0!important;box-sizing:border-box!important;
+ justify-content:flex-start!important;align-self:center!important;flex:0 0 auto!important;gap:0!important;box-sizing:border-box!important;
  width:min(300px,calc(100vw - 40px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)))!important;
- max-width:300px!important;min-width:0!important;height:auto!important;min-height:0!important;max-height:calc(100dvh - 32px)!important;
+ max-width:300px!important;min-width:0!important;
+ /* With both vertical insets set, auto height stretches a fixed dialog. */
+ height:max-content!important;min-height:0!important;max-height:calc(100vh - 32px)!important;max-height:calc(100dvh - 32px)!important;
+ block-size:max-content!important;min-block-size:0!important;max-block-size:calc(100vh - 32px)!important;max-block-size:calc(100dvh - 32px)!important;
  margin:auto!important;padding:0!important;border-radius:22px!important;
  border:1px solid var(--soft-line,#e7e9ec)!important;background:var(--card,#fff)!important;
  box-shadow:0 8px 32px #00000018!important;overflow:auto!important;text-align:center!important;
@@ -2726,12 +2729,16 @@ html:root body #sayviSurfacePage[data-sv-subject="contract"] #sayviSurfaceBody d
  display:flex!important;align-items:center!important;justify-content:center!important;
  box-sizing:border-box!important;min-height:44px!important;height:46px!important;width:100%!important;
  flex:none!important;margin:0!important;padding:8px 12px!important;border:0!important;border-top:1px solid var(--soft-line,#e7e9ec)!important;
- border-radius:0!important;background:transparent!important;box-shadow:none!important;font:500 15px/1.2 system-ui!important;color:#176ab4!important;
+ border-radius:0!important;background:transparent!important;background-image:none!important;box-shadow:none!important;font:500 15px/1.2 system-ui!important;color:#216d68!important;
 }
 html:root body #sayviSurfacePage[data-sv-subject="contract"] #sayviSurfaceBody dialog.sv-doc-scanner-exit .sv-doc-exit-actions>button.sv-doc-scanner-exit-save{font-weight:650!important;}
 html:root body #sayviSurfacePage[data-sv-subject="contract"] #sayviSurfaceBody dialog.sv-doc-scanner-exit .sv-doc-exit-actions>button.sv-doc-scanner-exit-discard{color:#d82d36!important;}
 html:root body #sayviSurfacePage[data-sv-subject="contract"] #sayviSurfaceBody dialog.sv-doc-scanner-exit .sv-doc-exit-actions>button:active{background:var(--sv-white-pearl-selected,#eef1f4)!important;}
 html:root body #sayviSurfacePage[data-sv-subject="contract"] #sayviSurfaceBody dialog.sv-doc-scanner-exit::backdrop{background:#0005!important;backdrop-filter:blur(3px);}
+
+html:root body #sayviSurfacePage[data-sv-subject="contract"] #sayviSurfaceBody dialog.sv-doc-scanner-exit .sv-doc-exit-actions>button:focus:not(:focus-visible){outline:none!important;background:transparent!important;background-image:none!important;box-shadow:none!important;}
+html:root body #sayviSurfacePage[data-sv-subject="contract"] #sayviSurfaceBody dialog.sv-doc-scanner-exit .sv-doc-exit-actions>button:focus-visible{outline:2px solid currentColor!important;outline-offset:-4px!important;background:transparent!important;background-image:none!important;box-shadow:none!important;}
+html:root[data-theme="dark"] body #sayviSurfacePage[data-sv-subject="contract"] #sayviSurfaceBody dialog.sv-doc-scanner-exit .sv-doc-exit-actions>button:not(.sv-doc-scanner-exit-discard){color:#9bcfc6!important;}
 
 /* Adopt the same single native scrollport used by Mail. The real header
    remains outside it, the original personal/business controls stick to its
