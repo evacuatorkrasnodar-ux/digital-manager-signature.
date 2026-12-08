@@ -1745,7 +1745,7 @@ function collectionRender(){
   if(favoriteView)btn.classList.add('sv-music-favorites-row');
   const current=!!match&&tracks[index]===match.file;
   if(current)btn.setAttribute('aria-current','true');
-  if(!favoriteView&&!isRadio()){if(current&&!queueHeadShown){queueHeadShown=true}else if(!current&&!nextHeadShown){queueHeading(list,'Далее','Очистить',()=>queueFileAction(null,'clear'));nextHeadShown=true}}
+  if(!favoriteView&&!isRadio()){if(current&&!queueHeadShown){queueHeadShown=true}else if(!current&&!nextHeadShown){queueHeading(list,'Очередь','Очистить',()=>queueFileAction(null,'clear'));nextHeadShown=true}}
   const remembered=String(key).split('|').slice(0,-2).join('|');
   const info=match?infoFor(match.file):metadata?.filenameParts(remembered)||{title:'Любимая песня',artist:''};
   const tile=document.createElement('span');tile.className='sv-collection-art sv-music-track-tile';tile.setAttribute('aria-hidden','true');
@@ -1819,7 +1819,7 @@ function collectionRender(){
   }
   if(current&&!favoriteView&&!isRadio()){collection.insertBefore(row,collection.querySelector('.sv-queue-playback-modes'));}else list.append(row);
  });
- if(!favoriteView&&!isRadio()){if(!nextHeadShown){queueHeading(list,'Далее');const empty=document.createElement('p');empty.className='sv-queue-empty';empty.textContent='Нет следующих треков';list.append(empty)}const footer=document.createElement('div');footer.className='sv-queue-footer';if(queuePicking)footer.classList.add('sv-queue-picker-footer');const actions=[['Добавить песни','<path d="M12 5v14M5 12h14"/>',()=>{queuePicking=true;queuePicked.clear();collectionRender()}]];for(const [label,glyph,action] of actions){const b=document.createElement('button');b.type='button';b.className='sv-queue-footer-action';b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+glyph+'</svg>';const t=document.createElement('span');t.textContent=label;b.append(t);b.addEventListener('click',action);footer.append(b)}collection.append(footer);if(queuePicking)renderQueuePicker(list,footer);}
+ if(!favoriteView&&!isRadio()){if(!nextHeadShown){queueHeading(list,'Очередь');const empty=document.createElement('p');empty.className='sv-queue-empty';empty.textContent='Нет следующих треков';list.append(empty)}const footer=document.createElement('div');footer.className='sv-queue-footer';if(queuePicking)footer.classList.add('sv-queue-picker-footer');const actions=[['Добавить песни','<path d="M12 5v14M5 12h14"/>',()=>{queuePicking=true;queuePicked.clear();collectionRender()}]];for(const [label,glyph,action] of actions){const b=document.createElement('button');b.type='button';b.className='sv-queue-footer-action';b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+glyph+'</svg>';const t=document.createElement('span');t.textContent=label;b.append(t);b.addEventListener('click',action);footer.append(b)}collection.append(footer);if(queuePicking)renderQueuePicker(list,footer);}
  list.scrollTop=oldTop;
  syncQueueToggle();
 }
