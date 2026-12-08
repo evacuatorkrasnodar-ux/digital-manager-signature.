@@ -11993,6 +11993,22 @@ html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMus
  html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"] > header.sv-music-head > #sayviMusicMinimize#sayviMusicMinimize > .sv-music-home-back-mask::before{border-color:currentColor}
 }
 </style>
+<style id="svMusicCoverGreenBack">
+/* The green cover has its own matte back face. Never recolor other headers or the player grabber. */
+html:root[data-theme="light"][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"].sv-editorial-cover-active > header.sv-music-head > #sayviMusicMinimize#sayviMusicMinimize,
+html:root[data-theme="light"][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"]:has(#svMusicWelcome[hidden]) > header.sv-music-head > #sayviMusicMinimize#sayviMusicMinimize{
+ background:rgba(78,133,132,.40)!important;background-image:none!important;
+ border:1px solid rgba(195,229,223,.27)!important;
+ box-shadow:0 3px 12px rgba(13,49,49,.12)!important;
+ -webkit-backdrop-filter:blur(12px)!important;backdrop-filter:blur(12px)!important;
+ color:#f1faf8!important;
+}
+@media(prefers-reduced-transparency:reduce){
+ html:root[data-theme="light"][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"]:is(.sv-editorial-cover-active,:has(#svMusicWelcome[hidden])) > header.sv-music-head > #sayviMusicMinimize#sayviMusicMinimize{
+ background:#326563!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;color:#f1faf8!important;
+ }
+}
+</style>
 <style id="svStationaryPressV611">
 /* Only navigation controls: suppress the extra tap pulse, not the inset
    feedback or the animated selected segment. Keep keyboard focus rings. */
