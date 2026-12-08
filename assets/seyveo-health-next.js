@@ -180,6 +180,9 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 :host(:not([dark])) #healthScreen[data-view=summary] .health-header-glass{background:rgba(248,250,249,.12)}
 #healthScreen[data-view=summary] main{padding-top:calc(var(--head-height) + 2px)}
 #healthScreen[data-view=summary] .summary-date{font-size:12px;font-weight:500;line-height:1.4;margin:0 0 6px}
+:host(:not([dark])) #healthScreen[data-view=summary] .summary-date{color:#394943}
+:host(:not([dark])) #healthScreen[data-view=summary] .hero h3{color:#174c48}
+:host(:not([dark])) #healthScreen[data-view=summary] .hero .health-details summary,:host(:not([dark])) #healthScreen[data-view=summary] .hero .health-source{color:#174c48}
 #healthScreen[data-view=summary] .hero{margin:0 0 6px;padding:2px 0 0}
 #healthScreen[data-view=summary] .hero[data-level=urgent]{row-gap:3px;column-gap:8px}
 #healthScreen[data-view=summary] .hero-guidance{color:var(--ink);font-size:13px;line-height:1.45;max-width:70ch}
