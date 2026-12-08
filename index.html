@@ -12297,6 +12297,14 @@ html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPa
 html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player) > .sv-music-track-bar > :is(#sayviMusicFavorite,#svNowMore):focus-visible,html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player).sv-queue-inline > #sayviMusicCollection#sayviMusicCollection[data-collection-mode="tracks"]:not([hidden]) > .sv-queue-current-row > :is(.sv-queue-current-star,.sv-queue-current-more):focus-visible{outline:2px solid currentColor!important;outline-offset:-3px!important}
 </style>
 <style id="svPaperBottomTrayV674">
+/* Top drawing capsule: eraser lives in the bottom tool tray only.
+   Preserve its engine-owned DOM anchor and event listeners. */
+html:root body dialog#notePaperDialog#notePaperDialog.sv-paper-studio[open] .sv-paper-top #svPaperNewDock#svPaperNewDock > button[data-paper-tool="eraser"]{display:none!important}
+html:root body dialog#notePaperDialog#notePaperDialog.sv-paper-studio[open] .sv-paper-top #svPaperNewDock#svPaperNewDock{width:max-content!important;min-width:0!important;grid-template-columns:none!important;justify-content:center!important}
+html:root body dialog#notePaperDialog#notePaperDialog.sv-paper-studio[open]:not(.sv-paper-light-surface) .sv-paper-top #svPaperNewDock#svPaperNewDock > button:not(#notePaperSayvi),
+html:root body dialog#notePaperDialog#notePaperDialog.sv-paper-studio[open]:not(.sv-paper-light-surface) .sv-paper-top #svPaperNewDock#svPaperNewDock > button:not(#notePaperSayvi) > svg,
+html:root body dialog#notePaperDialog#notePaperDialog.sv-paper-studio[open]:not(.sv-paper-light-surface) .sv-paper-top #svPaperNewDock#svPaperNewDock > button:not(#notePaperSayvi) > svg :is(path,use,circle,rect,line,polyline,polygon):not([stroke="none"]){color:#fff!important;stroke:#fff!important;opacity:1!important;filter:none!important}
+
 html:root body dialog#notePaperDialog.sv-markup-tray-open[open] > #svPaperBottomControls{visibility:hidden!important;pointer-events:none!important}
 /* Single visible markup palette. Keep engine-owned inputs for the new tray,
    but do not paint or reserve space for the previous toolbar. */
