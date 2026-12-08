@@ -383,7 +383,7 @@ function init(){
    }
    return;
   }
-  const header=document.createElement('div');header.className='sv-pl-head sv-pl-home-heading';const title=document.createElement('h4');title.textContent='Мои плейлисты';header.append(title);el.append(header);
+  
   const create=document.createElement('button');create.type='button';create.className='sv-pl-card sv-pl-create';create.innerHTML='<span class="sv-pl-art" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span><strong>Новый плейлист</strong><small>Создай свою коллекцию</small></span><span class="sv-pl-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></span>';create.addEventListener('click',()=>playlistEditor(el,library,null));el.append(create);
   const smartCreate=document.createElement('button');smartCreate.type='button';smartCreate.className='sv-pl-card sv-pl-create sv-pl-sayvi-create';smartCreate.innerHTML='<span class="sv-pl-art" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.8 7.2L22 12l-7.2 2.8L12 22l-2.8-7.2L2 12l7.2-2.8zM20 3v4m-2-2h4"/></svg></span><span><strong>Создать с Сэйви</strong><small>Подбор музыки по вашей команде</small></span><span class="sv-pl-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></span>';smartCreate.addEventListener('click',()=>playlistEditor(el,library,null,false,true));el.append(smartCreate);
   function card(p,smartCard){
@@ -812,7 +812,7 @@ function init(){
   const library=view==='library'?(music()?.browseTracks?.()||[]).filter(t=>libraryMode!=='downloads'||t.saved===true):[];
   const libraryScope='library:'+libraryMode;
   if(view==='library'){
-   const panel=get('svMusicLibrary'),overview=libraryMode==='overview';panel.classList.toggle('sv-library-overview-active',overview);get('svLibraryOverview').hidden=!overview;
+   const panel=get('svMusicLibrary'),overview=libraryMode==='overview';panel.classList.toggle('sv-library-overview-active',overview);panel.classList.toggle('sv-library-playlists-active',libraryMode==='playlists');get('svLibraryOverview').hidden=!overview;
    if(overview){page.classList.remove('sv-library-bulk-open');setPlaylistDetail(null);renderLibraryOverview(library,generation);return;}
   }
   
