@@ -25,22 +25,6 @@
  font:inherit;font-weight:500;font-size:14px;text-align:right;
  -webkit-tap-highlight-color:transparent;
 }
-#svGlobalSearch .sv-search-input-shell{
- display:flex;align-items:center;gap:10px;box-sizing:border-box;
- height:46px;min-height:46px;padding:0 15px;
- border:0;border-radius:15px;background:var(--sv-air-control,var(--card2));
-}
-#svGlobalSearch .sv-search-input-shell svg{
- display:block;flex:none;width:20px;height:20px;fill:none;stroke:var(--secondary);
- stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;
-}
-#svGlobalSearch input[type=search]{
- min-width:0;flex:1;width:100%;height:100%;padding:0;outline:none;
- border:0;background:transparent;box-shadow:none;color:var(--text);
- font:inherit;font-size:16px;letter-spacing:-.01em;
- -webkit-appearance:none;appearance:none;
-}
-#svGlobalSearch input::placeholder{color:var(--secondary);opacity:.8}
 #svGlobalSearch .sv-search-results{
  min-height:0;flex:1;overflow-y:auto;overflow-x:hidden;
  /* Content scrolls beneath the floating dock; only the last row gets clearance. */
@@ -107,13 +91,6 @@ html.sv-global-search-open #sayviMusicMini{
  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
  box-shadow:none!important;
 }
-#svGlobalSearch .sv-search-input-shell{
- box-sizing:border-box!important;min-height:52px!important;height:52px!important;
- padding:0 14px!important;border:0!important;border-radius:14px!important;
- background:#38383A!important;background-image:none!important;
- box-shadow:none!important;
- -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
-}
 #svGlobalSearch .sv-search-result{
  border-bottom:1px solid rgba(225,230,234,.07)!important;
  min-height:55px!important;
@@ -149,9 +126,6 @@ html.sv-global-search-open #sayviMusicMini{
 :root[data-theme="light"] #svGlobalSearch{
  background:#FFFFFF!important;
  color:#111113!important;
-}
-:root[data-theme="light"] #svGlobalSearch .sv-search-input-shell{
- background:#F4F5F7!important;
 }
 :root[data-theme="light"] #svGlobalSearch .sv-search-assistant-hint{
  background:#F4F5F7!important;
@@ -236,3 +210,51 @@ html.sv-global-search-open #sayviMusicMini{
 #svGlobalSearch .sv-history-remove[hidden]{display:none!important}
 #svGlobalSearch .sv-history-remove svg{width:22px;height:22px;display:block}
 @media(prefers-reduced-motion:reduce){#svGlobalSearch .sv-history-swipe>button.sv-search-result{transition:none!important}}
+
+/* Canonical search entry. Independent of old dock/input selectors. */
+#svGlobalSearch #svSearchEntry{
+ box-sizing:border-box!important;display:grid!important;
+ grid-template-columns:18px minmax(0,1fr) auto!important;
+ align-items:center!important;column-gap:10px!important;
+ flex:1 1 0!important;min-width:0!important;
+ height:44px!important;min-height:44px!important;max-height:44px!important;
+ margin:0!important;padding:0 12px!important;border-radius:22px!important;
+ background:var(--sv-air-dock,rgba(80,85,90,.32))!important;
+ border:1px solid var(--soft-line,rgba(140,145,152,.35))!important;
+ -webkit-backdrop-filter:blur(12px) saturate(108%)!important;
+ backdrop-filter:blur(12px) saturate(108%)!important;box-shadow:none!important;
+}
+html:root[data-theme="light"] body #svGlobalSearch #svSearchEntry{
+ background:var(--sv-silver-dock-face,rgba(182,187,193,.16))!important;
+ background-image:var(--sv-silver-dock-glint,none)!important;
+ border:var(--sv-silver-dock-edge,1px solid rgba(157,165,175,.38))!important;
+ box-shadow:var(--sv-silver-dock-shadow,0 2px 8px rgba(30,40,52,.08))!important;
+ -webkit-backdrop-filter:var(--sv-silver-dock-filter,blur(10px) saturate(108%))!important;
+ backdrop-filter:var(--sv-silver-dock-filter,blur(10px) saturate(108%))!important;
+}
+html:root body #svGlobalSearch #svSearchEntry>.sv-search-entry-glyph{
+ display:block!important;width:18px!important;height:18px!important;
+ margin:0!important;fill:none!important;stroke:var(--secondary)!important;
+ stroke-width:1.45!important;stroke-linecap:round!important;stroke-linejoin:round!important;
+ pointer-events:none!important;
+}
+html:root body #svGlobalSearch #svSearchEntry>input#svGlobalSearchInput{
+ all:unset!important;display:block!important;box-sizing:border-box!important;
+ width:100%!important;min-width:0!important;height:24px!important;
+ font:400 16px/24px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif!important;
+ color:var(--text)!important;caret-color:var(--text)!important;
+ -webkit-appearance:none!important;appearance:none!important;
+ -webkit-text-size-adjust:100%!important;text-size-adjust:100%!important;
+}
+html:root body #svGlobalSearch #svSearchEntry>input#svGlobalSearchInput::placeholder{
+ font:400 14px/24px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif!important;
+ letter-spacing:normal!important;color:var(--secondary)!important;opacity:1!important;
+}
+html:root body #svGlobalSearch #svSearchEntry>#svGlobalSearchClear:not([hidden]){
+ display:grid!important;place-items:center!important;width:26px!important;min-width:26px!important;
+ height:32px!important;min-height:32px!important;margin:0!important;padding:0!important;
+}
+#svGlobalSearch #svSearchEntry>#svGlobalSearchClear[hidden]{display:none!important}
+@media(prefers-reduced-transparency:reduce){
+ html:root body #svGlobalSearch #svSearchEntry{background:var(--card2,#e9ebee)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+}
