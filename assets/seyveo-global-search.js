@@ -24,14 +24,26 @@ html:root body #svGlobalSearch.sv-search-compact:not([hidden]){
  transform:translate(-50%,-100%)!important;
  width:min(440px,calc(100% - 20px))!important;min-width:0!important;
  height:auto!important;min-height:0!important;max-height:min(420px,calc(var(--sv-search-visible-height,100dvh) - 24px))!important;
- display:flex!important;flex-direction:column!important;gap:0!important;
+ display:flex!important;flex-direction:column!important;gap:6px!important;
  padding:0 10px 6px!important;margin:0!important;
- background:#20262b!important;color:var(--text,#edf3f4)!important;
- border:1px solid rgba(145,155,164,.26)!important;border-radius:22px!important;
- box-shadow:0 6px 24px rgba(20,30,40,.14)!important;overflow:hidden!important;
+ background:transparent!important;background-image:none!important;color:var(--text,#edf3f4)!important;
+ border:0!important;border-radius:0!important;
+ box-shadow:none!important;overflow:visible!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
  animation:svCompactSearchRise .19s cubic-bezier(.2,.8,.2,1) both!important;
 }
-html:root[data-theme="light"] body #svGlobalSearch.sv-search-compact:not([hidden]){background:#fff!important;color:#25323d!important}
+html:root[data-theme="light"] body #svGlobalSearch.sv-search-compact:not([hidden]){background:transparent!important;color:#25323d!important}
+/* Only results and heading have a backing; the input and microphone float independently. */
+html:root body #svGlobalSearch.sv-search-compact .sv-search-results-panel{
+ display:flex!important;flex-direction:column!important;flex:0 1 auto!important;min-height:0!important;
+ box-sizing:border-box!important;width:calc(100% + 20px)!important;margin:0 -10px!important;
+ padding:0 10px 4px!important;border-radius:22px!important;overflow:hidden!important;
+ background:#20262b!important;border:1px solid rgba(145,155,164,.22)!important;
+ box-shadow:0 6px 24px rgba(20,30,40,.12)!important;
+}
+html:root[data-theme="light"] body #svGlobalSearch.sv-search-compact .sv-search-results-panel{background:#fff!important}
+html:root body #svGlobalSearch.sv-search-compact.sv-search-idle-state .sv-search-results-panel{padding-bottom:0!important}
+html:root body #svGlobalSearch.sv-search-compact .sv-search-results :is(.sv-search-caption,.sv-search-empty):first-child{margin:4px 6px 0!important}
 html:root body #svGlobalSearch.sv-search-compact.sv-search-keyboard{--sv-search-sheet-gap:6px}
 html:root body #svGlobalSearch.sv-search-compact .sv-search-chrome{
  position:relative!important;inset:auto!important;flex:0 0 42px!important;height:42px!important;
@@ -54,6 +66,8 @@ html:root body #svGlobalSearch.sv-search-compact .sv-search-bottom{
  position:relative!important;inset:auto!important;transform:none!important;flex:0 0 auto!important;
  width:100%!important;min-width:0!important;margin:0!important;padding:0!important;gap:6px!important;
  flex-wrap:wrap!important;--sv-search-bottom-height:44px;
+ background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
 }
 html:root body #svGlobalSearch.sv-search-compact #svGlobalSearchVoice{width:44px!important;height:44px!important;min-height:44px!important;flex:0 0 44px!important}
 html:root body #svGlobalSearch.sv-search-compact #svGlobalSearchVoice svg{display:block!important;width:19px!important;height:19px!important;stroke-width:1.45!important}
