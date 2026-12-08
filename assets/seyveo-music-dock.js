@@ -14,7 +14,7 @@ function init(){
  const get=id=>document.getElementById(id);
  let active=false,view='home',last='home',pending=false,libraryLimit=60;
  let libraryMode='overview',librarySort=0;
- const libraryModes={tracks:'Треки',artists:'Исполнители',albums:'Альбомы',genres:'Жанры',playlists:'Плейлисты'},librarySorts=['Сначала новые','По названию','По исполнителю','По альбому'];
+ const libraryModes={tracks:'Треки',downloads:'Загруженные',artists:'Исполнители',albums:'Альбомы',genres:'Жанры',playlists:'Плейлисты'},librarySorts=['Сначала новые','По названию','По исполнителю','По альбому'];
  const compareLibrary=(a,b)=>String(a||'').localeCompare(String(b||''),'ru',{numeric:true,sensitivity:'base'});
  const libraryGroup=item=>libraryMode==='artists'?(item.artist||'Моя музыка'):libraryMode==='genres'?(item.genre||'Жанр не указан'):(item.album||'Без альбома');
  const inside=()=>location.hash==='#sayvi-music'&&!page.hidden;
@@ -809,7 +809,7 @@ function init(){
   const historySelect=view==='history'?bulkUI('history',history.map(historyKey),removeHistory):null;
   if(historyMore)historyMore.disabled=!history.length;
   if(!history.length)closeHistoryMenu();
-  const library=view==='library'?(music()?.browseTracks?.()||[]):[];
+  const library=view==='library'?(music()?.browseTracks?.()||[]).filter(t=>libraryMode!=='downloads'||t.saved===true):[];
   const libraryScope='library:'+libraryMode;
   if(view==='library'){
    const panel=get('svMusicLibrary'),overview=libraryMode==='overview';panel.classList.toggle('sv-library-overview-active',overview);get('svLibraryOverview').hidden=!overview;
@@ -821,13 +821,13 @@ function init(){
   if(view==='library'){
    const title=get('svLibraryCollectionTitle'),count=get('svLibraryCollectionCount'),sort=get('svLibrarySort');
    if(title?.firstChild)title.firstChild.textContent=libraryModes[libraryMode]+' ';
-   if(count){count.hidden=false;count.textContent=String(libraryMode==='playlists'?personalLists.length:libraryMode==='tracks'?library.length:new Set(library.map(libraryGroup)).size)}
+   if(count){count.hidden=false;count.textContent=String(libraryMode==='playlists'?personalLists.length:['tracks','downloads'].includes(libraryMode)?library.length:new Set(library.map(libraryGroup)).size)}
    if(sort)sort.hidden=libraryMode==='playlists';
    if(sort){sort.querySelector('span').textContent=librarySorts[librarySort];sort.setAttribute('aria-label','Сортировка: '+librarySorts[librarySort]+'. Нажмите для смены порядка')}
    for(const btn of page.querySelectorAll('[data-library-mode]'))btn.setAttribute('aria-pressed',String(btn.dataset.libraryMode===libraryMode));
    if(libraryMode==='playlists'){const el=get('svMusicLibraryTracks');if(el)renderPlaylists(el,library);if(!playlistOpen&&!playlistEditing){const title=page.querySelector('[data-title-view="library"]');if(title)title.textContent='Плейлисты'}return}
    const headerTitle=page.querySelector('[data-title-view="library"]');if(headerTitle)headerTitle.textContent=libraryModes[libraryMode];
-   library.sort((a,b)=>(libraryMode!=='tracks'?compareLibrary(libraryGroup(a),libraryGroup(b)):0)||(librarySort===1?compareLibrary(a.title,b.title):librarySort===2?compareLibrary(a.artist,b.artist)||compareLibrary(a.title,b.title):librarySort===3?compareLibrary(a.album,b.album)||compareLibrary(a.title,b.title):(b.addedAt||0)-(a.addedAt||0)||b.index-a.index));
+   library.sort((a,b)=>(!['tracks','downloads'].includes(libraryMode)?compareLibrary(libraryGroup(a),libraryGroup(b)):0)||(librarySort===1?compareLibrary(a.title,b.title):librarySort===2?compareLibrary(a.artist,b.artist)||compareLibrary(a.title,b.title):librarySort===3?compareLibrary(a.album,b.album)||compareLibrary(a.title,b.title):(b.addedAt||0)-(a.addedAt||0)||b.index-a.index));
   }
   const lists=view==='home'?[['svMusicRecent',history.slice(0,5),true]]:view==='history'?[['svMusicHistoryTracks',history,false]]:[['svMusicLibraryTracks',library.slice(0,libraryLimit),false]];
   for(const [id,items,recent] of lists){
@@ -835,7 +835,7 @@ function init(){
    if(!items.length){if(recent){const empty=document.createElement('p');empty.className='sv-music-recent-empty';empty.textContent='Здесь появится недавно прослушанная музыка.';el.append(empty)}else emptyMusic(el,view==='library'?'library':'history',view==='library'&&!!music()?.state?.().libraryLoading);continue}
    let lastGroup=null;
    for(const item of items){
-    if(view==='library'&&libraryMode!=='tracks'){
+    if(view==='library'&&!['tracks','downloads'].includes(libraryMode)){
      const group=libraryGroup(item);
      if(group!==lastGroup){lastGroup=group;const heading=document.createElement('h4');heading.className='sv-library-group-heading';heading.textContent=group;el.append(heading)}
     }
