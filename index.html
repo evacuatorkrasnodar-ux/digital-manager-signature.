@@ -12463,6 +12463,9 @@ html:root body dialog#notePaperDialog#notePaperDialog #svPaperBrushPicker .sv-ma
  if(width){slider.addEventListener('input',()=>{width.value=slider.value;width.dispatchEvent(new Event('input',{bubbles:true}));value.textContent=width.value});width.addEventListener('input',syncWidth)}
  function syncWidth(){if(width){slider.min=width.min;slider.max=width.max;slider.step=width.step;slider.value=width.value;value.textContent=width.value}}
  if(swatches)config.append(swatches);if(precise)config.append(precise);if(width)config.append(widthRow);if(opacity)config.append(opacity);
+ // The markup tray is graphite regardless of the paper's background.
+ set(opacity?.querySelector('label'),{color:'#f5f5f7','-webkit-text-fill-color':'#f5f5f7',opacity:'1'});
+ set(opacity?.querySelector('#svBrushOpacityValue'),{color:'#f5f5f7','-webkit-text-fill-color':'#f5f5f7',opacity:'1','font-weight':'500','font-variant-numeric':'tabular-nums','text-align':'right'});
  const opacityRange=opacity?.querySelector('input[type="range"]');
  opacityRange?.classList.add('sv-markup-chrome-range');
  function paintChromeRanges(){
