@@ -68,12 +68,12 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 .plot{display:block;width:100%;height:145px;margin:12px 0;color:var(--green)}.legend{font-size:12px;color:var(--muted);display:flex;gap:14px}
 .log{font-variant-numeric:tabular-nums}.mini{border-radius:999px;border:1px solid var(--line);padding:9px 12px;min-height:40px;font-size:12px;color:var(--green);flex:none}
 .privacy{font-size:11px;color:var(--muted);line-height:1.55;margin-top:22px}
-.search-form{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:8px;margin:12px 0}.search-form input{border-radius:999px;padding-inline:16px;background:var(--face);border:var(--edge);box-shadow:var(--shadow)}.search-form .circle{color:var(--green)}.search-result{display:block;color:var(--ink);text-decoration:none;padding:14px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.search-result strong{display:block;font-size:15px;line-height:1.4}.search-result small{display:block;color:var(--muted);font-size:12px;line-height:1.5;margin-top:4px}.search-result:focus-visible{outline:2px solid var(--green);outline-offset:3px}.search-hint{margin:12px 0}.search-result:hover strong{color:var(--green)}
+.search-form{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:8px;margin:12px 0}.search-form input{border-radius:999px;padding-inline:16px;background:var(--face);border:var(--edge);box-shadow:var(--shadow)}.search-form .circle{color:var(--green);touch-action:manipulation;pointer-events:auto!important}.search-form .circle svg{pointer-events:none}.search-form .circle:disabled{opacity:.55;cursor:wait}.search-form input::placeholder{font-size:clamp(13px,3.8vw,16px)}.search-result{display:block;color:var(--ink);text-decoration:none;padding:14px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.search-result strong{display:block;font-size:15px;line-height:1.4}.search-result small{display:block;color:var(--muted);font-size:12px;line-height:1.5;margin-top:4px}.search-result:focus-visible{outline:2px solid var(--green);outline-offset:3px}.search-hint{margin:12px 0}.search-result:hover strong{color:var(--green)}
 @media(min-width:650px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.metric{min-height:145px}.hero{padding:22px}.fields.three{max-width:540px}}
 @media(max-width:350px){.metric{padding:10px}.metric .value{font-size:21px}.shell{padding-inline:12px}}
 </style><div id="healthScreen"><div class="shell"><header><button class="circle" data-go="back" aria-label="Назад">${ico('back')}</button><h1>Здоровье</h1><button class="circle" data-go="add" aria-label="Добавить запись">${ico('plus')}</button></header><main></main><footer><nav class="dock" aria-label="Разделы здоровья"><button class="tab" data-go="summary">${ico('heart')}Сводка</button><button class="tab" data-go="history">${ico('chart')}История</button><button class="tab" data-go="access">${ico('lock')}Доступ</button></nav><details class="health-search-native"><summary class="circle dock-search" aria-label="Живой поиск о здоровье">${ico('search')}</summary><section class="health-search-sheet" aria-label="Поиск о здоровье"></section></details></footer></div></div>`;
 const main=root.querySelector('main'),searchDetails=root.querySelector('.health-search-native'),searchSheet=root.querySelector('.health-search-sheet');
-host.dataset.healthBuild='document-modal-v6';
+host.dataset.healthBuild='document-modal-v7';
 let view='summary',period='7',origin=null,healthRequest=null;
 const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
 function append(tag,cls,txt,parent=main){const n=el(tag,cls,txt);parent.append(n);return n}
@@ -115,40 +115,50 @@ function add(){title('Новая запись','Выберите, что хот�
 
 function searchPanel(){
  const intro=append('div','intro',undefined,searchSheet);append('h2','','Поиск о здоровье',intro);append('p','muted','Живой поиск по медицинским источникам.',intro);
- const f=append('form','search-form',undefined,searchSheet);f.setAttribute('role','search');
- const input=el('input');input.type='search';input.placeholder='Например, как измерять давление';input.setAttribute('aria-label','Вопрос о здоровье');input.required=true;input.maxLength=240;input.autocomplete='off';input.enterKeyHint='search';
+ const f=append('form','search-form',undefined,searchSheet);f.setAttribute('role','search');f.noValidate=true;
+ const input=el('input');input.type='search';input.placeholder='Вопрос о здоровье';input.setAttribute('aria-label','Вопрос о здоровье');input.required=true;input.maxLength=240;input.autocomplete='off';input.enterKeyHint='search';
  const submit=el('button','circle');submit.type='submit';submit.setAttribute('aria-label','Найти');submit.innerHTML=ico('search');f.append(input,submit);
  const out=append('div','search-output',undefined,searchSheet);out.setAttribute('aria-live','polite');
- append('p','muted search-hint','Введите общий вопрос о здоровье, без личных диагнозов и измерений. Отправка запроса — только после подтверждения.',out);
+ append('p','muted search-hint','Введите общий вопрос о здоровье, без личных диагнозов и измерений. Перед отправкой Сэйви попросит подтверждение.',out);
  const domains=['who.int','nhs.uk','medlineplus.gov','nih.gov','cdc.gov','mayoclinic.org','heart.org','escardio.org','minzdrav.gov.ru','rosminzdrav.ru','rospotrebnadzor.ru','cochrane.org','msdmanuals.com','clevelandclinic.org'];
  function safeSource(row){try{const u=new URL(String(row?.url||'')),h=u.hostname.toLowerCase();if(u.protocol!=='https:'||u.username||u.password||!domains.some(d=>h===d||h.endsWith('.'+d)))return null;const t=String(row.title||'').trim().slice(0,180);if(!t)return null;return {url:u.href,title:t,meta:h,snippet:String(row.snippet||'').replace(/<[^>]*>/g,'').slice(0,260)}}catch{return null}}
  function link(text,sub,url){const a=el('a','search-result');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.append(el('strong','',text),el('small','',sub));out.append(a)}
- function fallback(q){link('Поиск по медицинским сайтам','Откроется браузер · ВОЗ, NHS, MedlinePlus, MSD','https://www.google.com/search?q='+encodeURIComponent(q+' (site:who.int OR site:nhs.uk OR site:medlineplus.gov OR site:msdmanuals.com OR site:minzdrav.gov.ru)'))}
- f.addEventListener('submit',async e=>{
+ function fallback(q){link('Поиск по медицинским сайтам','Откроется браузер · ВОЗ, NHS, MedlinePlus, MSD','https://www.google.com/search?q='+encodeURIComponent(q+' (site:who.int OR site:nhs.uk OR site:medlineplus.gov OR site:msdmanuals.com OR site:minzdrav.gov.ru)'));link('Поиск в русскоязычном MSD','Откроется браузер · справочные материалы','https://www.google.com/search?q='+encodeURIComponent(q+' site:msdmanuals.com/ru'));}
+ function prepare(e){
   e.preventDefault();e.stopPropagation();
+  if(healthRequest)return;
   const q=input.value.trim();
   if(q.length<2){out.replaceChildren(el('p','muted','Введите вопрос или тему.'));return;}
   if(/[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?:\d[\s()+-]*){7,}|(?:^|\s)(?:мой|моя|моё|мои|моей|моего|моих|мной)(?:\s|$)|снилс|номер карты|адрес проживания/iu.test(q)){out.replaceChildren(el('p','muted','Сформулируйте общий вопрос без персональных данных.'));return;}
-  if(!window.confirm('Отправить только введённый вопрос в интернет-поиск? Не включайте конфиденциальные данные. Личные записи из журнала не передаются.')){out.replaceChildren(el('p','muted','Запрос не отправлен.'));return;}
+  out.replaceChildren(el('p','muted','Отправить этот общий вопрос в интернет? Личные записи журнала не передаются.'));
+  const yes=append('button','action','Найти в интернете',out);yes.type='button';
+  const no=append('button','mini','Отмена',out);no.type='button';no.style.marginTop='8px';
+  yes.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(input.value.trim()===q&&!healthRequest)run(q);});
+  no.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();out.replaceChildren(el('p','muted','Запрос не отправлен.'));});
+ }
+ async function run(q){
   if(healthRequest)healthRequest.abort();const controller=new AbortController();healthRequest=controller;
   out.replaceChildren(el('p','muted','Ищу медицинские источники…'));submit.disabled=true;
   const timer=setTimeout(()=>controller.abort(),12000);
   try{
    let payload=null;
-   if(window.SEYVEO_SEARCH_HUB?.searchPublic){try{localStorage.setItem('seyveo-public-web-search-consent-v1','yes');payload=await window.SEYVEO_SEARCH_HUB.searchPublic(q,{signal:controller.signal})}catch{}}
+   if(window.SEYVEO_SEARCH_HUB?.searchPublic){try{localStorage.setItem('seyveo-public-web-search-consent-v1','yes');payload=await window.SEYVEO_SEARCH_HUB.searchPublic(q+' (site:who.int OR site:nhs.uk OR site:medlineplus.gov OR site:msdmanuals.com OR site:minzdrav.gov.ru OR site:mayoclinic.org)',{signal:controller.signal})}catch{}}
    if(healthRequest!==controller||!searchDetails.open)return;
    const sources=(payload?.status==='results'&&Array.isArray(payload.results)?payload.results:[]).map(safeSource).filter(Boolean).slice(0,6);
    out.replaceChildren();
    if(sources.length){append('h3','','Медицинские источники',out);for(const x of sources)link(x.title,x.meta+(x.snippet?' · '+x.snippet:''),x.url);append('p','privacy','Справочные материалы, не диагноз и не назначение лечения.',out);}
    else{append('p','muted',payload?.status==='results'?'Не найдено результатов из выбранных медицинских источников.':'Сервер живого поиска недоступен. Можно продолжить в браузере.',out);fallback(q);}
   }finally{clearTimeout(timer);if(healthRequest===controller){healthRequest=null;submit.disabled=false;}}
- });
+ }
+ submit.addEventListener('click',prepare);
+ f.addEventListener('submit',prepare);
  input.addEventListener('input',()=>{if(healthRequest){healthRequest.abort();healthRequest=null;submit.disabled=false;}out.replaceChildren(el('p','muted','Нажмите лупу, чтобы найти информацию.'));});
 }
 
-function render(next=view){searchDetails.open=false;if(healthRequest){healthRequest.abort();healthRequest=null;}view=next;main.replaceChildren();root.querySelector('h1').textContent=({summary:'Здоровье',pressure:'Давление',pulse:'Пульс',history:'История',sleep:'Сон',meds:'Лекарства',access:'Доступ',add:'Новая запись'})[view]||'Здоровье';root.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.go===view)));main.scrollTop=0;try{({summary,pressure,pulse:()=>pressure(true),history,sleep,meds,access,add}[view]||summary)()}catch(e){title('Записи недоступны','Не удалось прочитать локальное хранилище. Данные не изменены.');action('Повторить','summary',main,'heart')}}
+function resetSearch(){searchDetails.open=false;if(healthRequest){healthRequest.abort();healthRequest=null;}const b=searchSheet.querySelector('button[type=submit]');if(b)b.disabled=false;const out=searchSheet.querySelector('.search-output');if(out)out.replaceChildren(el('p','muted','Введите общий вопрос о здоровье.'));}
+function render(next=view){resetSearch();view=next;main.replaceChildren();root.querySelector('h1').textContent=({summary:'Здоровье',pressure:'Давление',pulse:'Пульс',history:'История',sleep:'Сон',meds:'Лекарства',access:'Доступ',add:'Новая запись'})[view]||'Здоровье';root.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.go===view)));main.scrollTop=0;try{({summary,pressure,pulse:()=>pressure(true),history,sleep,meds,access,add}[view]||summary)()}catch(e){title('Записи недоступны','Не удалось прочитать локальное хранилище. Данные не изменены.');action('Повторить','summary',main,'heart')}}
 function open(){if(dialog.open)return;origin=document.activeElement;window.SEYVEO_CLOSE_WORLD_MENU?.();host.toggleAttribute('dark',document.documentElement.dataset.theme==='dark');render('summary');dialog.hidden=false;dialog.style.setProperty('display','block','important');try{dialog.showModal()}catch(error){dialog.hidden=true;dialog.style.setProperty('display','none','important');console.error('SEYVEO Health: open failed',error);return;}root.querySelector('[data-go=back]')?.focus({preventScroll:true});}
-function close(){searchDetails.open=false;if(healthRequest){healthRequest.abort();healthRequest=null;}if(dialog.open)dialog.close();dialog.hidden=true;dialog.style.setProperty('display','none','important');if(origin?.isConnected)origin.focus({preventScroll:true})}
+function close(){resetSearch();if(dialog.open)dialog.close();dialog.hidden=true;dialog.style.setProperty('display','none','important');if(origin?.isConnected)origin.focus({preventScroll:true})}
 function exportCSV(){const rows=selectedRows();const csv='\uFEFFДата;Верхнее;Нижнее;Пульс\n'+rows.map(x=>[x.date,x.s,x.d,x.p??''].join(';')).join('\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='SEYVEO-health-pressure.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 root.addEventListener('click',e=>{const b=e.composedPath().find(n=>n instanceof HTMLButtonElement&&root.contains(n));if(!b)return;e.stopPropagation();if(b.dataset.period){period=b.dataset.period;render('history');return}if(b.dataset.med){try{writeWell(w=>{const k=b.dataset.med+'|'+day();if(w.medLogs[k]==='taken'){delete w.medLogs[k];delete w.medTakenAt[k]}else{w.medLogs[k]='taken';w.medTakenAt[k]=Date.now()}});render('meds')}catch{append('p','status error','Не удалось сохранить отметку.')}return}const go=b.dataset.go;if(go==='back'){view==='summary'?close():render('summary')}else if(go==='passport'){const entry=document.getElementById('svMedicalEntry');if(entry)entry.click();else append('p','status error','Медпаспорт недоступен.')}else if(go==='export'){try{exportCSV()}catch{append('p','status error','Не удалось создать отчёт.')}}else if(go)render(go)});
 root.addEventListener('submit',e=>{const f=e.target;if(!f.dataset.form)return;e.preventDefault();const d=new FormData(f),status=f.querySelector('.status');const fail=msg=>{status.classList.add('error');status.textContent=msg};try{if(f.dataset.form==='bp'){const s=Number(d.get('s')),di=Number(d.get('d')),p=Number(d.get('p'));if(![s,di,p].every(Number.isInteger)||s<50||s>300||di<30||di>200||s<=di||p<30||p>240)return fail('Проверьте три числа: верхнее должно быть выше нижнего.');writeBP(s,di,p);f.reset();status.textContent='Измерение сохранено.';status.classList.remove('error');const warning=f.querySelector('.alert');warning.hidden=!(s>=180||di>=120);warning.textContent=warning.hidden?'':'Очень высокие показатели. При боли в груди, одышке, нарушении речи, зрения, слабости или онемении немедленно вызовите экстренную помощь. Если симптомов нет, повторите измерение после короткого отдыха; при сохраняющихся очень высоких значениях срочно обратитесь за медицинской помощью.';return}
@@ -158,8 +168,8 @@ root.addEventListener('submit',e=>{const f=e.target;if(!f.dataset.form)return;e.
 dialog.addEventListener('cancel',e=>{e.preventDefault();if(searchDetails.open){searchDetails.open=false;return}view==='summary'?close():render('summary')});
 dialog.addEventListener('close',()=>{if(dialog.open)return;dialog.hidden=true;dialog.style.setProperty('display','none','important');searchDetails.open=false;if(healthRequest){healthRequest.abort();healthRequest=null;}});
 searchPanel();
-searchDetails.addEventListener('toggle',()=>{if(searchDetails.open){searchSheet.querySelector('input[type=search]')?.focus({preventScroll:true});}else if(healthRequest){healthRequest.abort();healthRequest=null;const b=searchSheet.querySelector('button[type=submit]');if(b)b.disabled=false;}});
+searchDetails.addEventListener('toggle',()=>{if(searchDetails.open){searchSheet.querySelector('input[type=search]')?.focus({preventScroll:true});}else{if(healthRequest){healthRequest.abort();healthRequest=null;}const b=searchSheet.querySelector('button[type=submit]');if(b)b.disabled=false;}});
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-calendar-space="health"],[data-world-space="health"]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();open()},true);
 window.addEventListener('seyveo:space-edit',e=>{if(e.detail?.space==='health'&&!e.detail?.id)open()});
-window.SEYVEO_HEALTH=Object.freeze({open,close,build:'document-modal-v6'});
+window.SEYVEO_HEALTH=Object.freeze({open,close,build:'document-modal-v7'});
 })();
