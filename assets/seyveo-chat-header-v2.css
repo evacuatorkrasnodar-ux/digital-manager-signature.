@@ -358,8 +358,8 @@ html:root:not([data-theme="dark"]) body #svcpWorkChatScreen[data-view="room"] #s
    no extra row or menu target. No portraits in personal or Sayvi threads. */
 html body #svcpWorkChatScreen[data-view="room"]
  #svcpConversation[data-room-kind="groups"] #svcpMessages{
- padding-left:max(46px,env(safe-area-inset-left,0px))!important;
- padding-right:max(46px,env(safe-area-inset-right,0px))!important;
+ padding-left:calc(47px + env(safe-area-inset-left,0px))!important;
+ padding-right:calc(47px + env(safe-area-inset-right,0px))!important;
 }
 html body #svcpWorkChatScreen[data-view="room"]
  #svcpConversation[data-room-kind="groups"] #svcpMessages
@@ -530,3 +530,7 @@ html:root[data-theme="light"][data-theme] body #svcpWorkChatScreen#svcpWorkChatS
 html:root[data-theme="light"][data-theme] body #svcpWorkChatScreen#svcpWorkChatScreen[data-view="room"] #svcpConversation#svcpConversation[data-chat-wallpaper="pearl"] > .svcp-call-actions > button:is(#svcpAudioCall,#svcpVideoCall):not([hidden])::after{content:none!important;display:none!important;}
 html:root[data-theme="light"][data-theme] body #svcpWorkChatScreen#svcpWorkChatScreen[data-view="room"] #svcpConversation#svcpConversation[data-chat-wallpaper="pearl"] > button#svcpConversationStandaloneBack:focus-visible,
 html:root[data-theme="light"][data-theme] body #svcpWorkChatScreen#svcpWorkChatScreen[data-view="room"] #svcpConversation#svcpConversation[data-chat-wallpaper="pearl"] > .svcp-call-actions > button:is(#svcpAudioCall,#svcpVideoCall):not([hidden]):focus-visible{outline:2px solid currentColor!important;outline-offset:2px!important;}
+
+/* Keep the full 30px sender portrait inside the scrollport, even in narrow rooms. */
+html:root body #svcpWorkChatScreen#svcpWorkChatScreen[data-view="room"] #svcpConversation#svcpConversation[data-room-kind="groups"] #svcpMessages{padding-inline:calc(47px + env(safe-area-inset-left,0px)) calc(47px + env(safe-area-inset-right,0px))!important;}
+html:root body #svcpWorkChatScreen#svcpWorkChatScreen[data-view="room"] #svcpConversation#svcpConversation[data-room-kind="groups"] #svcpMessages > .svcp-bubble.svcp-has-group-avatar{overflow:visible!important;}
