@@ -1101,6 +1101,8 @@ function init(){
  const more=get('svNowMore'),menu=get('svNowMenu'),queue=get('svNowQueue');
  function closeNowMenu(restore=false){
   if(!menu)return;menu.hidden=true;more?.setAttribute('aria-expanded','false');
+  const mount=get('svNowSongActions');if(mount){mount.replaceChildren();mount.hidden=true}
+  menu.querySelector(':scope > .sv-now-library-delete')?.remove();delete menu.dataset.trackActions;
   if(restore)(page.classList.contains('sv-queue-inline')?page.querySelector('.sv-queue-current-more')||more:more)?.focus({preventScroll:true});
  }
  more?.addEventListener('click',()=>{
@@ -1114,6 +1116,7 @@ function init(){
   menu.hidden=false;menu.scrollTop=0;more.setAttribute('aria-expanded','true');
   const first=[...menu.querySelectorAll('button:not(:disabled)')].find(b=>b.getClientRects().length);first?.focus({preventScroll:true});
  });
+ document.addEventListener('seyveo:music-player-mode',()=>{closeNowMenu();music()?.closeTrackContext?.()});
  get('svNowMenuClose')?.addEventListener('click',()=>closeNowMenu(true));
  queue?.addEventListener('click',()=>{closeNowMenu();music()?.toggleQueue?.()});
  menu?.addEventListener('click',e=>{if(e.target.closest('.sv-now-menu-row'))closeNowMenu()});
