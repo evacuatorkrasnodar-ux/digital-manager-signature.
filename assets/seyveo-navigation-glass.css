@@ -807,7 +807,7 @@ html:root[data-theme="light"] body #seyveoPayDialog#seyveoPayDialog:not(#svWorkS
  :root[data-theme="light"] .sv-card-system--rendered[data-sv-card-standard="review-avatar-v2"]:not([data-preview-theme="dark"] *) .sv-card-actions > button.sv-card-action:active:not(:disabled),
  #seyveoCardStudio [data-preview-theme="light"] .sv-card-system--rendered[data-sv-card-standard="review-avatar-v2"] .sv-card-actions > button.sv-card-action:active:not(:disabled),
  html:root[data-theme="light"] body #svReviewRoom #seyveoLivingMoment .lm-field:not([data-lm-composing="true"]) .lm-actions button.lm-polymer.sv-card-icon-button:is([data-sv-card-icon="sayvi"],[data-sv-card-icon="edit"],[data-sv-card-icon="navigate"]):not([hidden]):active:not(:disabled){
-  background:var(--sv-action-pressed)!important;
+  background:var(--sv-action-face)!important;
  }
  html:root[data-theme="light"] body #svReviewRoom #seyveoLivingMoment .lm-field:not([data-lm-composing="true"]) .lm-actions button.lm-polymer.sv-card-icon-button:is([data-sv-card-icon="sayvi"],[data-sv-card-icon="edit"],[data-sv-card-icon="navigate"]):not([hidden]) .sv-card-icon-caption,
  html:root[data-theme="light"] body #svReviewRoom #seyveoLivingMoment .lm-field:not([data-lm-composing="true"]) .lm-actions button.lm-polymer.sv-card-icon-button:is([data-sv-card-icon="sayvi"],[data-sv-card-icon="edit"],[data-sv-card-icon="navigate"]):not([hidden]) .sv-card-symbol{
