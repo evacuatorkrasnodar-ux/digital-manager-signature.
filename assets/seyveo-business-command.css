@@ -2820,3 +2820,19 @@ html:root body dialog#svcpManagerPeople.sv-staff-page.seyveo-dock-host[open] > .
 html:root body dialog#svcpManagerPeople.sv-staff-page.seyveo-dock-host[open] > footer.dock{
  position:fixed!important;z-index:90!important;background:transparent!important;background-image:none!important;
 }
+
+/* Goal chooser: canonical Sound Lab volume card, no secondary blue action skin. */
+html:root[data-theme="light"][data-theme] body #svCabinetDialog#svCabinetDialog[open] :is(#svCabinetCancel,#svCabinetSave,.sv-cabinet-guide-action):not(:disabled){background:var(--sv-volume-card-face,#f7f8fa)!important;background-image:none!important;border:var(--sv-volume-card-edge,1px solid #d5d9de)!important;box-shadow:var(--sv-volume-card-shadow,none)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;color:#216d68!important;}
+html:root[data-theme="light"][data-theme] body #svCabinetDialog#svCabinetDialog[open] #svCabinetCancel{color:var(--sv-steel-ink,#57636b)!important;}
+html:root[data-theme="light"][data-theme] body #svCabinetDialog#svCabinetDialog[open] #svCabinetReset{background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;color:#216d68!important;}
+html:root[data-theme="light"][data-theme] body #svCabinetDialog#svCabinetDialog[open] .sv-cabinet-search{background:var(--sv-volume-card-face,#f7f8fa)!important;background-image:none!important;border:var(--sv-volume-card-edge,1px solid #d5d9de)!important;box-shadow:var(--sv-volume-card-shadow,none)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-sizing:border-box!important;min-height:38px!important;height:38px!important;border-radius:999px!important;}
+html:root[data-theme="light"][data-theme] body #svCabinetDialog#svCabinetDialog[open] .sv-cabinet-search:focus-within{outline:none!important;}
+html:root[data-theme="light"][data-theme] body #svCabinetDialog#svCabinetDialog[open] .sv-cabinet-search #svCabinetSearch{min-height:0!important;height:100%!important;outline:none!important;border:0!important;box-shadow:none!important;background:transparent!important;}
+html:root[data-theme="light"][data-theme] body #svCabinetDialog#svCabinetDialog[open] .sv-cabinet-goal-mark{background:transparent!important;border:0!important;box-shadow:none!important;color:var(--sv-steel-ink,#57636b)!important;opacity:1!important;}
+html:root[data-theme="light"][data-theme] body #svCabinetDialog#svCabinetDialog[open] .sv-cabinet-goal-mark::before{background:var(--sv-volume-card-face,#f7f8fa)!important;background-image:none!important;border:var(--sv-volume-card-edge,1px solid #d5d9de)!important;box-shadow:var(--sv-volume-card-shadow,none)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;}
+html:root[data-theme="light"][data-theme] body #svCabinetDialog#svCabinetDialog[open] .sv-cabinet-goal-mark.is-selected{color:#216d68!important;}
+html:root[data-theme="light"][data-theme] body #svCabinetDialog#svCabinetDialog[open] .sv-cabinet-goal-mark.is-selected::before{background:var(--sv-volume-card-face,#f7f8fa)!important;border:1px solid #216d68!important;box-shadow:none!important;}
+html:root[data-theme="light"][data-theme] body #svCabinetDialog#svCabinetDialog[open] .sv-cabinet-goal-mark svg,html:root[data-theme="light"][data-theme] body #svCabinetDialog#svCabinetDialog[open] .sv-cabinet-goal-mark svg path{stroke:currentColor!important;fill:none!important;}
+html:root[data-theme="light"][data-theme] body #svCabinetDialog#svCabinetDialog[open] .sv-cabinet-goal-mark:not(.is-selected) svg{visibility:hidden!important;}
+html:root[data-theme="light"][data-theme] body #svCabinetDialog#svCabinetDialog[open] .sv-cabinet-goal-row{border-bottom-color:rgba(37,48,60,.075)!important;}
+html:root[data-theme="light"][data-theme] body #svCabinetDialog#svCabinetDialog[open] #svCabinetSave{min-height:38px!important;height:38px!important;padding-block:0!important;}
