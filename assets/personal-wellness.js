@@ -69,20 +69,21 @@ host.innerHTML=`
      </defs>
      <circle cx="160" cy="160" r="149" class="pw-harmony-track"/>
      <circle cx="160" cy="160" r="149" class="pw-harmony-ring" id="pwHarmonyRing" pathLength="100" transform="rotate(-90 160 160)"/>
-     ${[-90,0,180,90].map((a,i)=>'<g transform="rotate('+a+' 160 160)"><g class="pw-harmony-petal" data-pwh-art="'+i+'"><use href="#pwhPetal" xlink:href="#pwhPetal" fill="url(#pwhPearl)" stroke="white" stroke-width="1.5" filter="url(#pwhShadow)"/><use class="pw-harmony-fill" href="#pwhPetal" xlink:href="#pwhPetal" fill="url(#pwhFilled)"/><path d="M173 48Q173 32 189 36" fill="none" stroke="white" stroke-width="1.5" opacity=".75" stroke-linecap="round"/><use href="#pwhSectorArc" xlink:href="#pwhSectorArc" class="pw-harmony-sector-track"/><path d="M190 36 C235 45 275 84 283 130" class="pw-harmony-sector-progress" pathLength="100"/></g></g>').join('')}
+     <g id="pwHarmonySectors"></g>
      <g class="pw-harmony-core"><circle cx="160" cy="160" r="27" fill="url(#pwhSphere)" stroke="white" stroke-width="1.4" filter="url(#pwhShadow)"/><g clip-path="url(#pwhCoreClip)"><g class="pw-harmony-yin"><circle cx="160" cy="160" r="27" fill="url(#pwhSphere)"/><path d="M160 133 A27 27 0 0 1 160 187 A13.5 13.5 0 0 0 160 160 A13.5 13.5 0 0 1 160 133 Z" fill="url(#pwhYin)"/><circle cx="160" cy="146.5" r="2.7" fill="#eff8f5" opacity=".95"/><circle cx="160" cy="173.5" r="2.7" fill="#216d68" opacity=".88"/></g><circle cx="160" cy="160" r="27" fill="url(#pwhGlass)"/></g><circle cx="160" cy="160" r="26.6" fill="none" stroke="white" stroke-opacity=".85" stroke-width="1.2"/></g>
      <g class="pw-harmony-glow"><circle cx="160" cy="160" r="82" fill="none" stroke="#9ccdc0" stroke-width="1.5"/></g>
     </svg>
-    ${[0,1,2,3].map(i=>'<button type="button" class="pw-harmony-leaf leaf-'+i+'" data-pwh-slot="'+i+'"><span class="pw-harmony-leaf-icon"></span><strong></strong><span class="pw-harmony-value"></span><small></small></button>').join('')}
+    <div id="pwHarmonyLeaves"></div>
    </div>
    <div class="pw-harmony-result" aria-live="polite"><strong id="pwHarmonyPercent">—</strong><span id="pwHarmonyStatus">Настройте личные цели</span></div>
+   <details id="pwHarmonyOverview" class="pw-harmony-overview" hidden><summary>Все направления</summary><div id="pwHarmonyOverviewList"></div></details>
    <button id="pwHarmonyChoose" class="pw-harmony-choose" type="button">Мои цели <span aria-hidden="true">›</span></button>
    <div class="pw-tiles pw-care-list pw-cycle-list" hidden aria-hidden="true">
    <button id="pwCycleOpen" class="pw-card pw-cycle-card" type="button" aria-expanded="false"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="7" width="22" height="21" rx="4"/><path d="M5 13h22M11 4v6M21 4v6M16 24s-5-3-5-6a2.8 2.8 0 0 1 5-1.6 2.8 2.8 0 0 1 5 1.6c0 3-5 6-5 6Z"/></svg><strong>Женский цикл</strong><small>Личный календарь</small><span class="pw-card-action" aria-hidden="true">${arrow}</span></button>
    </div>
   </div>
   <section id="pwCareDetail" class="pw-detail" hidden>
-   <div data-pw-panel="harmony-settings" hidden><header class="pw-panel-head"><h3>Мои цели</h3><p>Выберите четыре направления своей гармонии.</p></header><form id="pwHarmonyForm" class="pw-form"><div id="pwHarmonyOptions"></div><label class="pw-harmony-sound"><input type="checkbox" id="pwHarmonySound"> Мягкий звук завершения</label><p class="pw-caption">Процент — выполнение выбранных привычек, а не оценка здоровья. Цели необязательны, не нужно добиваться их через силу.</p><button type="submit" class="pw-primary">Сохранить</button></form></div>
+   <div data-pw-panel="harmony-settings" hidden><header class="pw-panel-head"><h3>Мои цели</h3><p>Выберите от 1 до 12 направлений своей гармонии.</p></header><form id="pwHarmonyForm" class="pw-form"><div id="pwHarmonyOptions"></div><label class="pw-harmony-sound"><input type="checkbox" id="pwHarmonySound"> Мягкий звук завершения</label><p class="pw-caption">Процент — выполнение выбранных привычек, а не оценка здоровья. Цели необязательны, не нужно добиваться их через силу.</p><button type="submit" class="pw-primary">Сохранить</button></form></div>
    <div data-pw-panel="habit" hidden>
     <header class="pw-panel-head pw-habit-head"><h3 id="pwHabitTitle"></h3><p id="pwHabitDescription"></p></header>
     <div class="pw-habit-orbit" id="pwHabitOrbit"><svg viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="72" class="pw-habit-track"/><circle cx="80" cy="80" r="72" pathLength="100" class="pw-habit-arc" id="pwHabitArc" transform="rotate(-90 80 80)"/></svg><span id="pwHabitIcon"></span><strong id="pwHabitToday"></strong><small id="pwHabitGoal"></small></div>
@@ -656,8 +657,8 @@ function harmonyIcon(key){
 }
 function readHarmony(){
  let raw={};try{raw=JSON.parse(localStorage.getItem(HARMONY_KEY)||'{}')||{}}catch{}
- const slots=Array.isArray(raw.slots)?[...new Set(raw.slots.filter(k=>Object.prototype.hasOwnProperty.call(HABITS,k)))].slice(0,4):[];
- for(const k of ['water','steps','breath','eyes',...Object.keys(HABITS)])if(slots.length<4&&!slots.includes(k))slots.push(k);
+ const saved=Array.isArray(raw.slots)?[...new Set(raw.slots.filter(k=>Object.prototype.hasOwnProperty.call(HABITS,k)))].slice(0,12):[];
+ const slots=saved.length?saved:['water','steps','breath','eyes'];
  const goals={};for(const [k,h] of Object.entries(HABITS)){const v=raw.goals?.[k];goals[k]=typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=h.max?v:h.goal}
  return {slots,goals,logs:raw.logs&&typeof raw.logs==='object'&&!Array.isArray(raw.logs)?raw.logs:{},sound:raw.sound===true,moments:raw.moments&&typeof raw.moments==='object'&&!Array.isArray(raw.moments)?raw.moments:{}};
 }
@@ -675,9 +676,43 @@ function habitReading(key,h){
 function harmonyTone(){
  try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;const ctx=new Audio();ctx.resume().then(()=>{[523.25,659.25,783.99].forEach((hz,i)=>{const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+i*.12;o.type='sine';o.frequency.value=hz;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.035,t+.04);g.gain.exponentialRampToValueAtTime(.0001,t+.48);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.5)});setTimeout(()=>ctx.close().catch(()=>{}),1000)}).catch(()=>ctx.close().catch(()=>{}))}catch{}
 }
+
+/* Equal-angle annular sectors, no fixed four-slot geometry. */
+const PWH_SVG='http://www.w3.org/2000/svg';
+function harmonyPoint(radius,angle){const a=angle*Math.PI/180;return [160+radius*Math.cos(a),160+radius*Math.sin(a)].map(v=>Math.round(v*1000)/1000)}
+function harmonyArc(radius,from,to){const a=harmonyPoint(radius,from),b=harmonyPoint(radius,to);return 'M'+a.join(' ')+' A'+radius+' '+radius+' 0 '+(to-from>180?1:0)+' 1 '+b.join(' ')}
+function harmonySector(n,i){
+ const step=360/n,center=(n===4?-135:-90)+i*step,gap=Math.min(3.2,step*.09),from=center-step/2+gap,to=center+step/2-gap;
+ const inner=39,outer=139,outerEnd=harmonyPoint(outer,to),innerEnd=harmonyPoint(inner,to),innerStart=harmonyPoint(inner,from);
+ const path=harmonyArc(outer,from,to)+' L'+innerEnd.join(' ')+' A'+inner+' '+inner+' 0 '+(to-from>180?1:0)+' 0 '+innerStart.join(' ')+' Z';
+ const arc=harmonyArc(132,from+Math.min(3,step*.07),to-Math.min(3,step*.07));
+ const [cx,cy]=harmonyPoint(n>=5?104:96,center),rad=center*Math.PI/180;
+ return {path,arc,cx,cy,dx:Math.cos(rad),dy:Math.sin(rad)};
+}
+function mountHarmonyLayout(slots){
+ const flower=$('pwHarmonyFlower'),svg=$('pwHarmonySectors'),leaves=$('pwHarmonyLeaves'),list=$('pwHarmonyOverviewList'),key=slots.join('|'),n=slots.length;
+ if(flower.dataset.layout===key)return;
+ flower.dataset.layout=key;flower.dataset.count=String(n);flower.classList.toggle('is-dense',n>=5);
+ svg.replaceChildren();leaves.replaceChildren();list.replaceChildren();$('pwHarmonyOverview').hidden=n<5;
+ slots.forEach((habit,i)=>{
+  const geometry=harmonySector(n,i),g=document.createElementNS(PWH_SVG,'g');g.setAttribute('class','pw-harmony-petal');g.dataset.pwhArt=String(i);
+  g.style.setProperty('--pwh-dx',String(geometry.dx));g.style.setProperty('--pwh-dy',String(geometry.dy));
+  function path(d,cls,attrs){const p=document.createElementNS(PWH_SVG,'path');p.setAttribute('d',d);if(cls)p.setAttribute('class',cls);for(const [k,v] of Object.entries(attrs||{}))p.setAttribute(k,v);g.append(p);return p}
+  path(geometry.path,'pw-harmony-shape',{fill:'url(#pwhPearl)',stroke:'#fff','stroke-width':'2','stroke-linejoin':'round'});
+  path(geometry.path,'pw-harmony-fill',{fill:'url(#pwhFilled)','stroke-linejoin':'round'});
+  path(geometry.arc,'pw-harmony-sector-track');path(geometry.arc,'pw-harmony-sector-progress',{pathLength:'100'});
+  svg.append(g);
+  const b=document.createElement('button');b.type='button';b.className='pw-harmony-leaf';b.dataset.pwhSlot=String(i);
+  b.style.setProperty('--pwh-x',(geometry.cx/3.2)+'%');b.style.setProperty('--pwh-y',(geometry.cy/3.2)+'%');b.style.setProperty('--pwh-dx',String(geometry.dx));b.style.setProperty('--pwh-dy',String(geometry.dy));
+  b.innerHTML='<span class="pw-harmony-leaf-icon"></span><strong></strong><span class="pw-harmony-value"></span><small></small>';leaves.append(b);
+  if(n>=5){const row=document.createElement('button');row.type='button';row.className='pw-harmony-overview-row';row.dataset.pwhSlot=String(i);row.dataset.pwhOverview=String(i);row.innerHTML='<span class="pw-overview-icon"></span><span class="pw-overview-copy"><strong></strong><small></small></span><span class="pw-overview-percent"></span>';list.append(row)}
+ });
+}
+
 function renderHarmony(celebrate=false){
  if(space!=='care')return;
  const h=readHarmony(),date=today(),flower=$('pwHarmonyFlower');if(!flower||$('pwCare').classList.contains('is-focused'))return;
+ mountHarmonyLayout(h.slots);
  if(celebrate)void flower.offsetWidth;
  $('pwHarmonyDate').textContent=new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
  let sum=0,configured=0,finished=0;
@@ -694,11 +729,12 @@ function renderHarmony(celebrate=false){
   b.setAttribute('aria-label',meta.label+': '+b.querySelector('.pw-harmony-value').textContent+', '+b.querySelector('small').textContent);
   b.classList.toggle('is-done',goal>0&&ratio>=1);
   art.style.setProperty('--pwh-open',String(1-ratio));art.style.setProperty('--pwh-fill',String(ratio));art.querySelector('.pw-harmony-sector-progress').style.strokeDasharray=(ratio*100)+' 100';b.style.setProperty('--pwh-open',String(1-ratio));
+  const row=$('pwHarmonyOverviewList').querySelector('[data-pwh-overview="'+i+'"]');if(row){row.querySelector('.pw-overview-icon').innerHTML=harmonyIcon(meta.icon);row.querySelector('strong').textContent=meta.label;row.querySelector('small').textContent=b.querySelector('.pw-harmony-value').textContent+' · '+b.querySelector('small').textContent;row.querySelector('.pw-overview-percent').textContent=goal<=0?'—':ratio>=1?'✓':Math.round(ratio*100)+'%';row.classList.toggle('is-done',goal>0&&ratio>=1)}
  });
- const complete=finished===4,percent=Math.round(sum/4*100);
- $('pwHarmonyPercent').textContent=configured===4?percent+'%':finished+' / 4';
- $('pwHarmonyStatus').textContent=complete?'Гармония дня достигнута':configured<4?'Настройте личные цели':'Выполнение личных целей';
- $('pwHarmonyRing').style.strokeDasharray=(sum/4*100)+' 100';
+ const n=h.slots.length,complete=finished===n,percent=Math.round(sum/n*100);
+ $('pwHarmonyPercent').textContent=configured===n?percent+'%':finished+' / '+n;
+ $('pwHarmonyStatus').textContent=complete?'Гармония дня достигнута':configured<n?'Настройте личные цели':'Выполнение личных целей';
+ $('pwHarmonyRing').style.strokeDasharray=(sum/n*100)+' 100';
  const visible=!$('pwCare').classList.contains('is-focused');
  flower.classList.toggle('is-complete',complete&&visible);
  if(visible){if(harmonyShownDay!==date){harmonyShownDay=date;harmonyWasComplete=false}
@@ -723,8 +759,7 @@ function mountHarmonySettings(){
   card.addEventListener('click',()=>{
    const slots=harmonyDraft.slots;
    if(slots.includes(key))harmonyDraft.slots=slots.filter(k=>k!==key);
-   else if(slots.length<4)slots.push(key);
-   else{notice('Сначала снимите одну из четырёх выбранных целей.');return}
+   else if(slots.length<12)slots.push(key);
    notice('');paint();
   });
   tiles.set(key,card);grid.append(card);
@@ -732,8 +767,8 @@ function mountHarmonySettings(){
  function paint(){
   const {slots,goals}=harmonyDraft;
   for(const [key,button] of tiles){const active=slots.includes(key);button.setAttribute('aria-pressed',String(active));button.querySelector('.pw-library-check').textContent=active?'✓':''}
-  count.textContent='Выбрано '+slots.length+' из 4';fields.replaceChildren();
-  $('pwHarmonyForm').querySelector('[type=submit]').disabled=slots.length!==4;
+  count.textContent='Выбрано '+slots.length+' из 12';fields.replaceChildren();
+  $('pwHarmonyForm').querySelector('[type=submit]').disabled=slots.length<1||slots.length>12;
   for(const key of slots){
    const meta=HABITS[key],row=text('div','','pw-library-goal'),copy=text('div','','pw-library-goal-copy');
    const pict=text('span','','pw-library-goal-icon');pict.innerHTML=harmonyIcon(meta.icon);copy.append(pict,text('strong',meta.label));row.append(copy);
@@ -787,7 +822,7 @@ $('pwHabitFinish').addEventListener('click',()=>{
 });
 $('pwHarmonyForm').addEventListener('submit',e=>{
  e.preventDefault();if(!harmonyDraft)return;const slots=harmonyDraft.slots.slice();
- if(new Set(slots).size!==4||slots.some(k=>!Object.prototype.hasOwnProperty.call(HABITS,k))){notice('Выберите четыре разных направления.');return}
+ if(slots.length<1||slots.length>12||new Set(slots).size!==slots.length||slots.some(k=>!Object.prototype.hasOwnProperty.call(HABITS,k))){notice('Выберите от 1 до 12 разных направлений.');return}
  const goals={};for(const k of slots){const v=Number(harmonyDraft.goals[k]||0);if(!Number.isFinite(v)||v<0||v>HABITS[k].max||(k==='sleep'?v*2%1:v%1)||(k==='water'&&v>0&&v<250)){notice('Проверьте личную цель для '+HABITS[k].label+'.');return}goals[k]=v}
  if(Object.prototype.hasOwnProperty.call(goals,'water')&&goals.water!==state.waterGoal&&!save(d=>d.waterGoal=goals.water))return;
  if(writeHarmony(h=>{h.slots=slots;Object.assign(h.goals,goals);h.sound=$('pwHarmonySound').checked})){
