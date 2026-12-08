@@ -55,8 +55,21 @@ host.innerHTML=`
    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg>
    <span>Все инструменты</span>
   </button>
-  <div class="pw-tiles pw-care-list">${btn('breath','Дыхание','1–5 минут')}${btn('water','Вода','Мой баланс')}${btn('eyes','Отдых для глаз','1 минута')}${btn('steps','Шаги','Сегодня')}
+  <div class="pw-care-dashboard">
+   <h3 class="pw-care-heading">Сегодня</h3>
+   <div class="pw-care-metrics">
+    <button type="button" class="pw-metric" data-pw-tool="water" aria-pressed="false" aria-label="Записать воду" aria-describedby="pwCardwater">
+     <span class="pw-metric-top">${icon('water')}<span>Вода</span>${arrow}</span><strong id="pwCareWaterValue">0 мл</strong><span class="pw-metric-track" id="pwCareWaterTrack" hidden aria-hidden="true"><span id="pwCareWaterFill"></span></span><small id="pwCardwater">Нет записей</small>
+    </button>
+    <button type="button" class="pw-metric" data-pw-tool="steps" aria-pressed="false" aria-label="Записать шаги" aria-describedby="pwCardsteps">
+     <span class="pw-metric-top">${icon('steps')}<span>Шаги</span>${arrow}</span><strong id="pwCareStepsValue">—</strong><span class="pw-metric-week" id="pwCareStepsWeek" aria-hidden="true"></span><small id="pwCardsteps">Нет записи</small>
+    </button>
+   </div>
+   <h3 class="pw-care-heading">Для себя</h3>
+   <div class="pw-tiles pw-care-list pw-practice-list">${btn('breath','Дыхание','1–5 минут')}${btn('eyes','Отдых для глаз','1 минута')}</div>
+   <div class="pw-tiles pw-care-list pw-cycle-list">
    <button id="pwCycleOpen" class="pw-card pw-cycle-card" type="button" aria-expanded="false"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="7" width="22" height="21" rx="4"/><path d="M5 13h22M11 4v6M21 4v6M16 24s-5-3-5-6a2.8 2.8 0 0 1 5-1.6 2.8 2.8 0 0 1 5 1.6c0 3-5 6-5 6Z"/></svg><strong>Женский цикл</strong><small>Личный календарь</small><span class="pw-card-action" aria-hidden="true">${arrow}</span></button>
+   </div>
   </div>
   <section id="pwCareDetail" class="pw-detail" hidden>
    <div data-pw-panel="breath" hidden>
@@ -131,6 +144,17 @@ host.innerHTML=`
  </section>
  <p id="pwStatus" class="pw-status" role="status" aria-live="polite"></p>
 `;
+const careDialog=$('calendarSpaceDialog');
+const careInfo=document.createElement('button');
+careInfo.type='button';careInfo.id='pwCareInfo';careInfo.hidden=true;
+careInfo.setAttribute('aria-label','Конфиденциальность');careInfo.setAttribute('aria-expanded','false');careInfo.setAttribute('aria-controls','pwCarePrivacyPanel');
+careInfo.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>';
+careDialog.insertBefore(careInfo,$('calendarSpaceTitleHeading').nextSibling);
+const carePrivacy=document.createElement('div');carePrivacy.id='pwCarePrivacyPanel';carePrivacy.hidden=true;
+carePrivacy.setAttribute('role','region');carePrivacy.setAttribute('aria-label','Конфиденциальность');
+$('svCareScroll').prepend(carePrivacy);
+function closeCareInfo(){carePrivacy.hidden=true;careInfo.setAttribute('aria-expanded','false')}
+careInfo.addEventListener('click',()=>{const opening=carePrivacy.hidden;carePrivacy.textContent=$('calendarSpacePrivacy').textContent;carePrivacy.hidden=!opening;careInfo.setAttribute('aria-expanded',String(opening));if(opening)$('svCareScroll').scrollTop=0});
 function notice(message){$('pwStatus').textContent=message||'';}
 function save(mutator){
  // The new Health dashboard shares this store. Reload before every write.
@@ -300,6 +324,7 @@ function setToolFocus(section,focused){
  $(care?'pwCareBack':'pwHealthBack').hidden=!active;
  const dialog=$('calendarSpaceDialog');
  dialog.dataset[care?'careFocus':'healthFocus']=String(active);
+ if(care&&active)closeCareInfo();
  if(active)$('svCareScroll').scrollTop=0;
 }
 function resetTools(){
@@ -311,6 +336,8 @@ function resetTools(){
  setToolFocus('care',false);setToolFocus('health',false);
 }
 function openSpace(view){
+ closeCareInfo();careInfo.hidden=view!=='care';
+ if(view==='care')$('calendarSpaceTitleHeading').textContent='Забота';
  if(view!=='care'&&view!=='health'){host.hidden=true;resetTools();space='';return;}
  if(space!==view){resetTools();lastWater=0;lastWaterDate='';}
  space=view;host.hidden=false;
@@ -437,9 +464,12 @@ function tick(){
 function renderWater(){
  const ml=Math.max(0,Number(state.water[today()])||0);
  $('pwWaterValue').textContent=format(ml)+' мл';
- $('pwCardwater').textContent=ml?format(ml)+' мл сегодня':'Мой баланс';
+ $('pwCareWaterValue').textContent=format(ml)+' мл';
+ $('pwCardwater').textContent=state.waterGoal?'Цель '+format(state.waterGoal)+' мл':(ml?'Цель не задана':'Нет записей');
  $('pwWaterGoalText').textContent=state.waterGoal?'Цель: '+format(state.waterGoal)+' мл':'Цель не задана';
  const pct=state.waterGoal?Math.min(100,Math.round(ml/state.waterGoal*100)):0;
+ $('pwCareWaterTrack').hidden=!state.waterGoal;
+ $('pwCareWaterFill').style.width=pct+'%';
  // Animate the fill only on a real water/goal change; no continuous repaint.
  $('pwWaterFill').setAttribute('y',String(Math.round(150-150*pct/100)));
  $('pwWaterFigureCaption').textContent=state.waterGoal?pct+'% от личной цели':'Задайте цель для индикатора';
@@ -499,7 +529,11 @@ function getStep(date){return window.SEYVEO_SPACES?.stepsFor?.(date)||null;}
 function stepCount(item){if(!item)return null;const digits=String(item.title||'').replace(/\s+/g,'');return /^\d{1,6}$/.test(digits)?Number(digits):null;}
 function renderSteps(){
  const entry=getStep(today()),count=stepCount(entry);
- $('pwCardsteps').textContent=entry?(count===null?entry.title:format(count))+' сегодня':'Сегодня нет записи';
+ $('pwCareStepsValue').textContent=count===null?'—':format(count);
+ $('pwCardsteps').textContent=count!==null?'Ручная запись':(entry?'Нет числовой записи':'Нет записи');
+ const week=Array.from({length:7},(_,i)=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-6+i);return stepCount(getStep(dateKey(d)))});
+ const max=Math.max(1,...week.filter(v=>v!==null));
+ $('pwCareStepsWeek').replaceChildren(...week.map(v=>{const bar=document.createElement('span');bar.className=v===null?'is-missing':'is-recorded';bar.style.setProperty('--pw-bar',v===null?'2px':Math.max(3,Math.round(v/max*19))+'px');return bar}));
  $('pwStepsValue').textContent=count===null?(entry?.title||'—'):format(count);
  $('pwStepsSource').textContent=entry?'Ручная запись':'Сегодня нет записи';
  const days=$('pwStepsWeek');days.replaceChildren();
@@ -731,7 +765,7 @@ window.addEventListener('seyveo:care-steps-open',event=>{
 });
 window.addEventListener('seyveo:spaces-changed',()=>{if(space==='care')renderSteps()});
 window.addEventListener('storage',event=>{if(event.key===KEY){state=load();if(!host.hidden)render()}});
-$('calendarSpaceDialog').addEventListener('close',()=>{pwCloseDatePopup(false);pwCloseTime(false);stopSession(false);resetTools();space='';host.hidden=true});
+$('calendarSpaceDialog').addEventListener('close',()=>{pwCloseDatePopup(false);pwCloseTime(false);stopSession(false);resetTools();closeCareInfo();careInfo.hidden=true;space='';host.hidden=true});
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden&&session&&!session.paused){
   session.paused=true;session.last=performance.now();
