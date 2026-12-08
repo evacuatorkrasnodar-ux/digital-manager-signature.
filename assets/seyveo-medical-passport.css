@@ -341,7 +341,7 @@ html[data-theme="light"] #svMedicalOverlay .sv-med-w-note{color:#656d78}
  border-radius:14px!important;
 }
 
-/* Medical passport V9: same clean surface and volume-card material as Health. */
+/* Medical passport V10: same clean surface and volume-card material as Health. */
 @media screen{
 html:root body dialog#svMedicalOverlay{
  --med-paper:#181b1c;--med-ink:#f2f6f4;--med-muted:#b3c1bb;--med-soft:#242a29;--med-line:#35403d;--med-accent:#8ed2c3;
@@ -394,3 +394,20 @@ html:root body #svMedicalOverlay .sv-med-w-skip{color:var(--med-muted)}
 #svMedicalOverlay .sv-med-vital-value{font-size:clamp(25px,6vw,32px);font-weight:650;letter-spacing:-.8px;font-variant-numeric:tabular-nums;color:inherit;line-height:1.15}
 #svMedicalOverlay .sv-med-vital-date{grid-column:1/-1;margin:2px 0 6px}
 @media print{#svMedicalOverlay .sv-med-vital-value{color:#111!important}}
+
+/* Compact screen-only layout; emergency values and print typography stay intact. */
+@media screen{
+html:root body #svMedicalOverlay .sv-med-header{margin-bottom:10px}
+html:root body #svMedicalOverlay .sv-med-brand{margin-bottom:5px;color:var(--med-ink)}
+html:root body #svMedicalOverlay #svMedicalUpdated{margin-bottom:9px}
+html:root body #svMedicalOverlay #svMedicalEssentials .sv-med-block{padding:12px 14px 9px;margin:8px 0;border-radius:18px;border:0}
+html:root body #svMedicalOverlay #svMedicalEssentials .sv-med-pair{padding:7px 0}
+html:root body #svMedicalOverlay .sv-med-vitals{margin:8px 0 2px;padding:10px 0 2px}
+html:root body #svMedicalOverlay .sv-med-vital-date{margin:2px 0 3px}
+html:root body #svMedicalOverlay .sv-med-history{border:0;border-radius:999px;margin:8px 0 7px}
+html:root body #svMedicalOverlay .sv-med-history[open]{border-radius:18px}
+html:root body #svMedicalOverlay .sv-med-history>summary{min-height:44px;padding:7px 14px}
+html:root body #svMedicalOverlay .sv-med-actions{margin-top:10px;gap:8px}
+html:root body #svMedicalOverlay .sv-med-actions button{min-height:44px;padding:6px 9px;font-size:13px;font-weight:550;box-shadow:0 3px 10px #1725220d!important}
+html:root body #svMedicalOverlay .sv-med-actions button:active{box-shadow:0 3px 10px #1725220d!important}
+}
