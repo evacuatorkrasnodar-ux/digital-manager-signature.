@@ -345,7 +345,7 @@ const musicTopic=/(?:песн|трек|музык|мелоди|композиц�
 function nonMusicTopic(query){
  const q=normalize(query);
  if(musicTopic.test(q))return false;
- return /(?:автомобил|автомобил[ья]|автосалон|автозапчаст|машин[ауе]?\s+(?:купить|продать|ремонт)|(?:купить|продать|ремонт)\s+машин|двигател|\bbmw\b|\bmercedes\b|\btoyota\b|\baudi\b|\btesla\b|\bvolkswagen\b|\bhyundai\b|\bkia\b|\blada\b|\biphone\b|погод|курс валют|диагноз|банковск|налог|рецепт)/iu.test(q);
+ return /(?:автомобил|автомобил[ья]|автосалон|автозапчаст|машин[ауе]?\s+(?:купить|продать|ремонт)|^машин[ауы]$|(?:купить|продать|ремонт)\s+машин|двигател|\bbmw\b|\bmercedes\b|\btoyota\b|\baudi\b|\btesla\b|\bvolkswagen\b|\bhyundai\b|\bkia\b|\blada\b|\biphone\b|погод|курс валют|диагноз|банковск|налог|рецепт)/iu.test(q);
 }
 function scopedRecord(entry,ctx){
  switch(ctx.kind){
@@ -476,9 +476,13 @@ function isPublicLookup(value){
  const q=String(value||'').trim();
  return q.length>=2&&q.length<=240&&!isPrivateQuery(q)&&!/(?:[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?:\d[\s()+-]*){7,}|медицинск|диагноз|банковск|номер карты|адрес проживания|секрет|токен)/iu.test(q);
 }
+function publicTopic(raw){
+ const value=String(raw||'').trim();
+ return /^(?:машина|машину|машины|машине|машиной)$/iu.test(value)?'автомобиль':value;
+}
 function publicQuery(raw){
  const direct=routeFor(raw);
- return direct?.action==='web'?direct.query:raw.trim();
+ return publicTopic(direct?.action==='web'?direct.query:raw.trim());
 }
 function knowledgeAllowed(){
  try{return localStorage.getItem(KNOWLEDGE_CONSENT)==='yes'}catch{return false}
@@ -494,7 +498,7 @@ function knowledgeQuery(raw){
  if(plan&&!['music:track'].includes(plan.action))return '';
  if(sections.some(x=>normalize(x.name)===normalize(q)))return '';
  if(liveMatches.some(x=>!x.action.startsWith('music-')&&x.meta!=='Раздел SEYVEO'))return '';
- return q;
+ return ctx==='global'?publicTopic(q):q;
 }
 async function knowledgeFetch(url,params,signal){
  const endpoint=new URL(url);
@@ -545,12 +549,9 @@ async function loadKnowledge(q,music,signal){
  const page=chooseKnowledge(pages,q,music);
  if(!page)return null;
  const source=base+'/?curid='+page.pageid;
- const photo=String(page.thumbnail?.source||'');
- const image=isWikimediaImage(photo)?photo:'';
- const imagePage=page.pageimage?base+'/wiki/'+encodeURIComponent('File:'+page.pageimage):'';
  return {title:String(page.title||''),description:String(page.terms?.description?.[0]||''),
-  extract:String(page.extract||'').slice(0,700),image,imagePage,source,
-  imageFile:String(page.pageimage||''),imageAlternatives:isWikimediaImage(page.original?.source)&&Number(page.original?.width)>0&&page.original.width<=1600&&Number(page.original?.height)>0&&page.original.height<=1600?[page.original.source]:[],
+  extract:String(page.extract||'').slice(0,700),image:'',imagePage:'',source,
+  imageFile:String(page.pageimage||''),imageAlternatives:[],
   entity:String(page.pageprops?.wikibase_item||'')};
 }
 // Prefer an image explicitly associated with the selected Wikidata entity.
@@ -571,7 +572,7 @@ async function loadKnowledgePhoto(entity,signal,pageFile=''){
  const info=commons?.query?.pages?.[0]?.imageinfo?.[0];
  const imagePage=String(info?.descriptionurl||'');
  const license=String(info?.extmetadata?.LicenseShortName?.value||'');
- if(!/^https:\/\/commons\.wikimedia\.org\//i.test(imagePage)||!/^image\//i.test(info?.mime||'')||!/(?:CC BY|CC0|public domain|общественное достояние)/i.test(license))return null;
+ if(!/^https:\/\/commons\.wikimedia\.org\//i.test(imagePage)||!/^image\/(?:jpeg|png|webp)$/i.test(info?.mime||'')||Math.min(Number(info?.width)||0,Number(info?.height)||0)<200||!/(?:CC BY|CC0|public domain|общественное достояние)/i.test(license))return null;
  const candidates=[info?.thumburl];
  // The source may provide a working original when its thumbnail CDN fails.
  // Keep original downloads bounded on mobile devices.
@@ -743,7 +744,7 @@ function knowledgeText(tag,value,cls=''){
  const el=document.createElement(tag);el.textContent=value;if(cls)el.className=cls;return el;
 }
 function drawKnowledge(group,card){
- group.replaceChildren(heading(card.artistId?'Исполнитель':'В интернете'));
+ group.replaceChildren(heading(card.artistId?'Исполнитель':'Справка'));
  const article=document.createElement('article');article.className='sv-knowledge-card';
  const top=document.createElement('div');top.className='sv-knowledge-top';
  if(card.image){
@@ -751,7 +752,7 @@ function drawKnowledge(group,card){
   const img=document.createElement('img');img.alt='';img.loading='eager';img.decoding='async';img.referrerPolicy='strict-origin-when-cross-origin';
   const candidates=[...new Set([card.image,...(card.imageAlternatives||[])].filter(isWikimediaImage))];
   let at=0;
-  img.addEventListener('error',()=>{if(++at<candidates.length)img.src=candidates[at];else photo.remove()});
+  img.addEventListener('error',()=>{if(++at<candidates.length)img.src=candidates[at];else{photo.remove();article.querySelector('.sv-knowledge-photo-credit')?.remove()}});
   photo.append(img);top.append(photo);if(candidates.length)img.src=candidates[0];
  }
  const copy=document.createElement('div');copy.className='sv-knowledge-copy';
@@ -763,7 +764,7 @@ function drawKnowledge(group,card){
  }
  const credits=document.createElement('div');credits.className='sv-knowledge-credits';
  credits.append(knowledgeLink('Подробнее · Википедия',card.source));
- if(card.image&&card.imagePage)credits.append(knowledgeLink(card.photoCredit?'Фото · '+card.photoCredit:'Фото · автор и лицензия',card.imagePage));
+ if(card.image&&card.imagePage)credits.append(knowledgeLink(card.photoCredit?'Фото · '+card.photoCredit:'Фото · автор и лицензия',card.imagePage,'sv-knowledge-photo-credit'));
  article.append(credits);
  if(card.artistId){article.append(catalogSection(card));credits.append(knowledgeLink('MusicBrainz','https://musicbrainz.org/artist/'+card.artistId));article.append(credits);}
  group.append(article);
@@ -812,9 +813,9 @@ function appendSearchActions(raw,{artist=false}={}){
  const plan=intention(raw);
  const group=document.createElement('section');group.id='svSearchActions';
  const ctx=searchContext().kind;
- group.append(heading(ctx==='global'?'Сэйви и интернет':'Сэйви'));
+ if(ctx!=='global')group.append(heading('Сэйви'));
  if(ctx==='global'&&isPublicLookup(q)&&plan?.action!=='site'&&!plan?.action?.startsWith('connect:')&&!plan?.action?.startsWith('docs:')&&!plan?.action?.startsWith('mail:')&&plan?.action!=='tasks'){
-  group.append(actionButton('Искать в интернете','public-search','Результаты прямо здесь'));
+  group.append(actionButton('Искать в интернете','public-search',normalize(q)===normalize(raw)?'Источники по запросу':'По запросу: '+q));
  }
  group.append(actionButton(artist?'Узнать об исполнителе':'Спросить Сэйви',artist?'ask-artist':'ask',artist?'Биография, творчество, альбомы':'Ответ или действие в чате'));
  results.append(group);
@@ -851,22 +852,25 @@ async function searchPublicHere(){
  const epoch=searchEpoch;
  const current=()=>active&&epoch===searchEpoch&&publicRequest===controller&&field.value.trim()===raw&&!controller.signal.aborted;
  results.querySelector('#svPublicSearchResults')?.remove();
+ cancelKnowledge();results.querySelector('#svKnowledgeResults')?.remove();
  const group=document.createElement('section');group.id='svPublicSearchResults';
  const status=note('Ищу в интернете…');status.setAttribute('role','status');
- group.append(heading('В интернете'),status);results.append(group);
+ group.append(heading('В интернете'),status);results.insertBefore(group,results.querySelector('#svSearchActions'));
  field.blur();
  let timer;
  try{
   let payload=null,encyclopedia=false;
   if(window.SEYVEO_SEARCH_HUB?.searchPublic&&consentFor('seyveo-public-web-search-consent-v1','Разрешить публичный интернет-поиск? Передаётся только введённый запрос, без истории и личных записей.')){
-   timer=setTimeout(()=>controller.abort(),10000);
-   try{payload=await window.SEYVEO_SEARCH_HUB.searchPublic(query,{signal:controller.signal})}catch{}
-   clearTimeout(timer);
+   const attempt=new AbortController();const abortAttempt=()=>attempt.abort();controller.signal.addEventListener('abort',abortAttempt,{once:true});
+   timer=setTimeout(abortAttempt,10000);
+   try{payload=await window.SEYVEO_SEARCH_HUB.searchPublic(query,{signal:attempt.signal})}catch{}
+   clearTimeout(timer);controller.signal.removeEventListener('abort',abortAttempt);
   }
   if(!current())return;
   if(payload?.status!=='results'){
    if(!consentFor('seyveo-encyclopedia-search-consent-v1','Общий интернет-поиск недоступен. Разрешить поиск этого публичного запроса в Википедии?')){
-    status.textContent='Интернет-поиск не выполнен. Локальные результаты доступны.';return;
+    status.textContent='Интернет-поиск не выполнен. Можно открыть поиск в браузере.';
+    group.append(knowledgeLink('Открыть интернет-поиск','https://www.google.com/search?q='+encodeURIComponent(query),'sv-search-external'));return;
    }
    encyclopedia=true;
    timer=setTimeout(()=>controller.abort(),10000);
@@ -876,20 +880,20 @@ async function searchPublicHere(){
   if(!current())return;
   publicSources=(Array.isArray(payload.results)?payload.results:[]).map(safePublicSource).filter(Boolean).slice(0,6);
   group.replaceChildren(heading(encyclopedia?'Википедия · справочные статьи':'В интернете · источники'));
-  if(!publicSources.length){group.append(note('Ничего не найдено. Попробуй уточнить запрос.'));return;}
+  if(!publicSources.length){group.append(note('Ничего не найдено. Попробуй уточнить запрос.'));group.append(knowledgeLink('Открыть интернет-поиск','https://www.google.com/search?q='+encodeURIComponent(query),'sv-search-external'));return;}
   for(const [index,entry] of publicSources.entries()){
    const row=itemRow({title:entry.title,meta:entry.meta+(entry.snippet?' · '+entry.snippet:''),action:'public-source:'+index},'record');
    const detail=row.querySelector('small');
    if(detail){detail.style.whiteSpace='normal';detail.style.overflowWrap='anywhere';}
    group.append(row);
   }
-  if(encyclopedia)group.append(note('Справочная информация, не новости и не полный поиск по интернету.'));
+  if(encyclopedia){group.append(note('Полный интернет-поиск недоступен. Показаны справочные статьи.'));group.append(knowledgeLink('Открыть интернет-поиск','https://www.google.com/search?q='+encodeURIComponent(query),'sv-search-external'));}
  }catch{
-  if(current())status.textContent='Источник временно недоступен. Попробуй ещё раз.';
+  if(current()){status.textContent='Источник временно недоступен.';group.append(knowledgeLink('Открыть интернет-поиск','https://www.google.com/search?q='+encodeURIComponent(query),'sv-search-external'));}
  }finally{
   clearTimeout(timer);
   if(publicRequest===controller){
-   if(controller.signal.aborted&&active&&epoch===searchEpoch)status.textContent='Поиск не ответил вовремя. Попробуй ещё раз.';
+   if(controller.signal.aborted&&active&&epoch===searchEpoch&&group.isConnected){status.textContent='Поиск не ответил вовремя.';group.append(knowledgeLink('Открыть интернет-поиск','https://www.google.com/search?q='+encodeURIComponent(query),'sv-search-external'));}
    publicRequest=null;
   }
  }
@@ -949,8 +953,8 @@ function render(){
   detected?.action==='web'||detected?.action==='site'?'Поиск покажет доступные источники, а сайт откроется по твоему выбору.':
   detected?.outsideScope?'Это не музыкальный запрос. Сэйви поможет в чате.':
   detected?.action==='ask'?'Сэйви ответит в чате.':
-  'Сэйви подбирает подходящее действие. Отправь запрос для выполнения.';
- if(!liveMatches.length)results.append(note(routeLabel,detected?.action==='music:track'?'sv-search-caption':'sv-search-assistant-hint'));
+  '';
+ if(!liveMatches.length&&routeLabel)results.append(note(routeLabel,'sv-search-caption'));
  if(query.length>=2){appendSearchActions(raw);scheduleKnowledge(raw);}
  if(query.length>=2&&['global','documents'].includes(currentContext.kind)){
   // Expensive archive listing starts only after a brief typing pause.
@@ -1005,8 +1009,8 @@ async function submitSearch(){
  if(liveMatches.length===1&&!isQuestion(withoutWake(raw))){
   visit(liveMatches[0].action);return;
  }
- // Unknown questions are not abandoned and private text is never silently
- // sent to an open web engine. The real Sayvi chat handles consent and tools.
+ // Plain public topics open source results; questions and private terms stay in Sayvi.
+ if(now.kind==='global'&&isPublicLookup(publicQuery(raw))&&!isQuestion(withoutWake(raw))&&!liveMatches.length){await searchPublicHere();return;}
  visit('ask');
 }
 
