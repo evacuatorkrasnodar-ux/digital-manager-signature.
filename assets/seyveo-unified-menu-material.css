@@ -28,9 +28,9 @@
 /* Shared Cold White material matches Sound Lab floating menus. Text and choices
    retain their existing semantics and size; dark menus remain dark. */
 :root[data-theme="light"]{
- --sv-menu-bg:#f7f8fa;
- --sv-menu-border:1px solid rgba(134,146,156,.22);
- --sv-menu-shadow:0 10px 28px rgba(28,38,48,.10),0 2px 6px rgba(28,38,48,.045),inset 0 1px 0 rgba(255,255,255,.82);
+ --sv-menu-bg:var(--sv-volume-card-face,#f7f8fa);
+ --sv-menu-border:var(--sv-volume-card-edge,1px solid #d5d9de);
+ --sv-menu-shadow:var(--sv-volume-card-shadow,0 10px 28px rgba(28,38,48,.10),0 2px 6px rgba(28,38,48,.045),inset 0 1px 0 rgba(255,255,255,.82));
  --sv-menu-blur:none;
  --sv-menu-item:var(--sv-white-pearl-solid,#F7F7F8);
  --sv-menu-item-border:rgba(226,229,234,.55);
