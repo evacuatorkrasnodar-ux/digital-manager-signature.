@@ -929,17 +929,8 @@ dialog.addEventListener('keydown',event=>{if(event.key==='Escape'&&!svPicker.hid
 dialog.addEventListener('close',()=>{if(!svPicker.hidden)svClosePicker(false);});
 svSyncControls();
 setupHealthAge();
-/* Health header is a single static HTML control. No dynamic clone. */
-const healthHeaderAdd=$('svHealthHeaderAction');
-if(healthHeaderAdd&&!healthHeaderAdd.dataset.svBound){
- healthHeaderAdd.dataset.svBound='1';
- healthHeaderAdd.addEventListener('click',()=>{
-  if(current!=='health')return;
-  $('svCareScroll').scrollTop=0;
-  openHealthPicker('calendarBpQuickS');
- });
-}
-dialog.querySelectorAll('#calendarHealthHeaderAdd,.sv-health-header-add').forEach(el=>el.remove());
+/* Legacy Health header retired while the screen is rebuilt. */
+dialog.querySelectorAll('#calendarHealthHeaderAdd,.sv-health-header-add,#svHealthHeaderAction').forEach(el=>el.remove());
 
 /* Health WHITE dock only: real Summary/Access tabs + existing Search button.
    Never create a second dock or remove/rebind global navigation routes. */
@@ -1020,7 +1011,8 @@ function leaveMeasurement(message=''){
  target.focus({preventScroll:true});
 }
 function open(space,id=null,selectedDate=''){
- if(!META[space])return;
+ // Retire the legacy Health screen without touching stored records.
+ if(!META[space]||space==='health')return;
  bpRepeatSourceId='';bpNotice=null;
  const legacyStep=id&&read().find(row=>row.id===id&&row.kind==='Шаги'&&row.space==='health');
  if(legacyStep){
@@ -1030,7 +1022,6 @@ function open(space,id=null,selectedDate=''){
  }
  current=space;editing=id;
  dialog.dataset.space=space;
- if(healthHeaderAdd)healthHeaderAdd.hidden=space!=='health';
  setHealthDockView('summary');
  measurementFocus(false);
  const journal=$('calendarSpaceJournal');
