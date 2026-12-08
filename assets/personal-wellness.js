@@ -60,23 +60,23 @@ host.innerHTML=`
    <div class="pw-harmony-flower" id="pwHarmonyFlower">
     <svg class="pw-harmony-art" viewBox="0 0 320 320" aria-hidden="true">
      <defs>
-      <radialGradient id="pwhPearl" cx="30%" cy="17%" r="90%"><stop stop-color="#fff"/><stop offset=".48" stop-color="#f2f8f6"/><stop offset=".84" stop-color="#d5e7e2"/><stop offset="1" stop-color="#9ebfb6"/></radialGradient>
-      <radialGradient id="pwhFilled" cx="28%" cy="20%" r="92%"><stop stop-color="#fff"/><stop offset=".43" stop-color="#d4ebe4"/><stop offset="1" stop-color="#438e82"/></radialGradient>
+      <linearGradient id="pwhPearl" x1="0%" y1="0%" x2="95%" y2="100%"><stop stop-color="#fff"/><stop offset=".46" stop-color="#f4f6f6"/><stop offset="1" stop-color="#dce5e3"/></linearGradient>
+      <linearGradient id="pwhFilled" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#fff"/><stop offset=".60" stop-color="#e1eeea"/><stop offset="1" stop-color="#b3d3ca"/></linearGradient>
       <radialGradient id="pwhSphere" cx="33%" cy="18%" r="88%"><stop stop-color="#fff"/><stop offset=".48" stop-color="#e4f2ee"/><stop offset=".85" stop-color="#a1c7bb"/><stop offset="1" stop-color="#639a8d"/></radialGradient>
-      <linearGradient id="pwhYin" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#a1d1c2"/><stop offset=".58" stop-color="#216d68"/><stop offset="1" stop-color="#123e3c"/></linearGradient>
+      <linearGradient id="pwhYin" x1="0%" x2="100%" y1="0%" y2="100%"><stop stop-color="#a1d1c2"/><stop offset=".58" stop-color="#216d68"/><stop offset="1" stop-color="#123e3c"/></linearGradient><radialGradient id="pwhGlass" cx="30%" cy="16%" r="85%"><stop stop-color="#fff" stop-opacity=".85"/><stop offset=".36" stop-color="#fff" stop-opacity=".1"/><stop offset=".7" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#183f3b" stop-opacity=".16"/></radialGradient><clipPath id="pwhCoreClip"><circle cx="160" cy="160" r="27"/></clipPath>
       <filter id="pwhShadow" x="-35%" y="-35%" width="170%" height="170%"><feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#416d64" flood-opacity=".16"/></filter>
-      <path id="pwhPetal" d="M160 160C119 129 135 56 184 35C232 14 283 47 287 98C291 145 236 173 160 160Z"/>
+      <path id="pwhPetal" d="M171 153 Q166 153 166 148 L166 48 Q166 25 189 29 C243 38 282 77 291 130 Q295 153 272 153 Z"/><path id="pwhSectorArc" d="M190 36 C235 45 275 84 283 130"/>
      </defs>
      <circle cx="160" cy="160" r="149" class="pw-harmony-track"/>
      <circle cx="160" cy="160" r="149" class="pw-harmony-ring" id="pwHarmonyRing" pathLength="100" transform="rotate(-90 160 160)"/>
-     ${[-90,0,180,90].map((a,i)=>'<g transform="rotate('+a+' 160 160)"><g class="pw-harmony-petal" data-pwh-art="'+i+'"><use href="#pwhPetal" xlink:href="#pwhPetal" fill="url(#pwhPearl)" stroke="white" stroke-width="1.5" filter="url(#pwhShadow)"/><use class="pw-harmony-fill" href="#pwhPetal" xlink:href="#pwhPetal" fill="url(#pwhFilled)"/><path d="M154 77C172 37 215 27 251 52" fill="none" stroke="white" stroke-width="2" opacity=".8" stroke-linecap="round"/></g></g>').join('')}
-     <g class="pw-harmony-core"><circle cx="160" cy="160" r="24" fill="url(#pwhSphere)" stroke="white" stroke-width="1.6" filter="url(#pwhShadow)"/><path d="M160 136A24 24 0 0 1 160 184C181 184 181 160 160 160C139 160 139 136 160 136Z" fill="url(#pwhYin)"/><circle cx="160" cy="160" r="24" fill="none" stroke="white" stroke-opacity=".7"/></g>
+     ${[-90,0,180,90].map((a,i)=>'<g transform="rotate('+a+' 160 160)"><g class="pw-harmony-petal" data-pwh-art="'+i+'"><use href="#pwhPetal" xlink:href="#pwhPetal" fill="url(#pwhPearl)" stroke="white" stroke-width="1.5" filter="url(#pwhShadow)"/><use class="pw-harmony-fill" href="#pwhPetal" xlink:href="#pwhPetal" fill="url(#pwhFilled)"/><path d="M173 48Q173 32 189 36" fill="none" stroke="white" stroke-width="1.5" opacity=".75" stroke-linecap="round"/><use href="#pwhSectorArc" xlink:href="#pwhSectorArc" class="pw-harmony-sector-track"/><use href="#pwhSectorArc" xlink:href="#pwhSectorArc" class="pw-harmony-sector-progress" pathLength="100"/></g></g>').join('')}
+     <g class="pw-harmony-core"><circle cx="160" cy="160" r="27" fill="url(#pwhSphere)" stroke="white" stroke-width="1.4" filter="url(#pwhShadow)"/><g clip-path="url(#pwhCoreClip)"><g class="pw-harmony-yin"><circle cx="160" cy="160" r="27" fill="url(#pwhSphere)"/><path d="M160 133 A27 27 0 0 1 160 187 A13.5 13.5 0 0 0 160 160 A13.5 13.5 0 0 1 160 133 Z" fill="url(#pwhYin)"/><circle cx="160" cy="146.5" r="2.7" fill="#eff8f5" opacity=".95"/><circle cx="160" cy="173.5" r="2.7" fill="#216d68" opacity=".88"/></g><circle cx="160" cy="160" r="27" fill="url(#pwhGlass)"/></g><circle cx="160" cy="160" r="26.6" fill="none" stroke="white" stroke-opacity=".85" stroke-width="1.2"/></g>
      <g class="pw-harmony-glow"><circle cx="160" cy="160" r="82" fill="none" stroke="#9ccdc0" stroke-width="1.5"/></g>
     </svg>
     ${[0,1,2,3].map(i=>'<button type="button" class="pw-harmony-leaf leaf-'+i+'" data-pwh-slot="'+i+'"><span class="pw-harmony-leaf-icon"></span><strong></strong><span class="pw-harmony-value"></span><small></small></button>').join('')}
    </div>
    <div class="pw-harmony-result" aria-live="polite"><strong id="pwHarmonyPercent">—</strong><span id="pwHarmonyStatus">Настройте личные цели</span></div>
-   <button id="pwHarmonyChoose" class="pw-harmony-choose" type="button">Мои лепестки <span aria-hidden="true">›</span></button>
+   <button id="pwHarmonyChoose" class="pw-harmony-choose" type="button">Мои цели <span aria-hidden="true">›</span></button>
    <div class="pw-tiles pw-care-list pw-cycle-list" hidden aria-hidden="true">
    <button id="pwCycleOpen" class="pw-card pw-cycle-card" type="button" aria-expanded="false"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="7" width="22" height="21" rx="4"/><path d="M5 13h22M11 4v6M21 4v6M16 24s-5-3-5-6a2.8 2.8 0 0 1 5-1.6 2.8 2.8 0 0 1 5 1.6c0 3-5 6-5 6Z"/></svg><strong>Женский цикл</strong><small>Личный календарь</small><span class="pw-card-action" aria-hidden="true">${arrow}</span></button>
    </div>
@@ -672,10 +672,13 @@ function renderHarmony(celebrate=false){
   b.querySelector('.pw-harmony-leaf-icon').innerHTML=harmonyIcon(meta.icon);
   b.querySelector('strong').textContent=meta.label;
   b.querySelector('.pw-harmony-value').textContent=value===null?'—':meta.max===1?(value>=1?'Готово':'—'):format(value)+(meta.unit?' '+meta.unit:'');
-  b.querySelector('small').textContent=goal<=0?'Задать цель':ratio>=1?'Выполнено':'из '+format(goal)+(meta.unit?' '+meta.unit:'');
+  const goalUnit=key==='breath'?(goal===1?'практики':goal<5?'практик':'практик'):key==='eyes'?(goal===1?'паузы':'пауз'):meta.unit;
+  const valueUnit=key==='breath'?(value===1?'практика':value>=2&&value<=4?'практики':'практик'):key==='eyes'?(value===1?'пауза':value>=2&&value<=4?'паузы':'пауз'):meta.unit;
+  if(value!==null&&meta.max!==1)b.querySelector('.pw-harmony-value').textContent=format(value)+(valueUnit?' '+valueUnit:'');
+  b.querySelector('small').textContent=goal<=0?'Задать цель':ratio>=1?'Выполнено':'из '+format(goal)+(goalUnit?' '+goalUnit:'');
   b.setAttribute('aria-label',meta.label+': '+b.querySelector('.pw-harmony-value').textContent+', '+b.querySelector('small').textContent);
   b.classList.toggle('is-done',goal>0&&ratio>=1);
-  art.style.setProperty('--pwh-open',String(1-ratio));art.style.setProperty('--pwh-fill',String(ratio));
+  art.style.setProperty('--pwh-open',String(1-ratio));art.style.setProperty('--pwh-fill',String(ratio));art.querySelector('.pw-harmony-sector-progress').style.strokeDasharray=(ratio*100)+' 100';b.style.setProperty('--pwh-open',String(1-ratio));
  });
  const complete=finished===4,percent=Math.round(sum/4*100);
  $('pwHarmonyPercent').textContent=configured===4?percent+'%':finished+' / 4';
