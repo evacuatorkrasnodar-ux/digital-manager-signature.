@@ -6514,7 +6514,7 @@ html:root.sv-music-player-open #sayviMusicPage[data-music-view="player"] .sv-mus
 #sayviMusicPage .sv-track-current .sv-music-track-tile-copy strong{color:var(--text);font-weight:650}
 html:root body #sayviMusicPage .sv-track-playing :is(.sv-library-track-play,.sv-music-recent-play) svg path{fill:none!important;stroke:currentColor!important;stroke-width:1.7;stroke-linecap:round}
 #sayviMusicPage .sv-track-playing :is(.sv-library-track-play,.sv-music-recent-play){color:var(--secondary)}
-</style><script src="assets/seyveo-audio-analysis.js?v=mood-signal-1"></script><script src="assets/seyveo-adaptive-sound.js?v=preserve-incoming-gain-9"></script><script src="assets/seyveo-music-fingerprint.js?v=1-local"></script><script src="assets/seyveo-music-smart.js?v=cleanup-v647"></script><script src="assets/seyveo-private-voice.js?v=480-approved-only" data-sv-explicit-voice></script><script src="assets/seyveo-sound-lab.js?v=480-approved-only"></script><script src="assets/seyveo-music-dock.js?v=library-pins-v656"></script><script src="assets/seyveo-podcasts-v14.js?v=visible-grab-handle-3"></script><script src="assets/seyveo-video-core.js?v=1"></script><script src="assets/seyveo-video.js?v=20261129-clean-standalone"></script><script src="assets/magnetic-ink-dock.js?v=333-single-press"></script><script src="assets/seyveo-browser-dock.js?v=7"></script><script src="assets/orb-language.js?v=282-signature"></script><script src="assets/quiet-signal-life.js?v=1"></script><script src="assets/dock-voice-life.js?v=1"></script><script src="assets/seyveo-smart-home.js?v=4"></script><script src="assets/seyveo-nav-glyphs.js?v=20261126-back-v144"></script><script src="assets/navigation-system.js?v=8"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script><script src="assets/company-qr.js?v=8-cached-preview" defer></script><script>
+</style><script src="assets/seyveo-audio-analysis.js?v=mood-signal-1"></script><script src="assets/seyveo-adaptive-sound.js?v=preserve-incoming-gain-9"></script><script src="assets/seyveo-music-fingerprint.js?v=1-local"></script><script src="assets/seyveo-music-smart.js?v=cleanup-v647"></script><script src="assets/seyveo-private-voice.js?v=480-approved-only" data-sv-explicit-voice></script><script src="assets/seyveo-sound-lab.js?v=20261208-white-dock-inset"></script><script src="assets/seyveo-music-dock.js?v=library-pins-v656"></script><script src="assets/seyveo-podcasts-v14.js?v=visible-grab-handle-3"></script><script src="assets/seyveo-video-core.js?v=1"></script><script src="assets/seyveo-video.js?v=20261129-clean-standalone"></script><script src="assets/magnetic-ink-dock.js?v=333-single-press"></script><script src="assets/seyveo-browser-dock.js?v=7"></script><script src="assets/orb-language.js?v=282-signature"></script><script src="assets/quiet-signal-life.js?v=1"></script><script src="assets/dock-voice-life.js?v=1"></script><script src="assets/seyveo-smart-home.js?v=4"></script><script src="assets/seyveo-nav-glyphs.js?v=20261126-back-v144"></script><script src="assets/navigation-system.js?v=8"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script><script src="assets/company-qr.js?v=8-cached-preview" defer></script><script>
 /* SEYVEO Management · one tap, one destination. Preserve original handlers. */
 (function(){
  const menu=document.getElementById('seyveoCleanManageMenu'),detail=document.getElementById('seyveoCleanDetail'),legacy=document.getElementById('seyveoCleanLegacy'),network=document.getElementById('seyveoNetworkPage'),back=document.getElementById('seyveoCleanBack'),title=document.getElementById('seyveoCleanTitle');
@@ -10874,11 +10874,29 @@ html:root body [data-seyveo-home-flight]>canvas[data-seyveo-signature]{
 <script src="assets/seyveo-signature-r162.js?v=416-hero-polish"></script>
 <style id="svDockSelectionV335">
 @layer svDockSelection {
+/* One light recessed material, only for navigation and note docks.
+   Independent drawing / scan toolbars and dark mode are deliberately excluded. */
+html:root[data-theme="light"]{
+ --sv-light-dock-pressed-face:#f8f9fa;
+ --sv-light-dock-pressed-depth:inset 0 2px 5px #17252224,inset 0 -1px 2px #ffffff90;
+}
+html:root[data-theme="light"] body footer.dock.sv-shared-dock.seyveo-music-dock.sv-music-navigation-only > .sv-music-nav-only:not([hidden]) > button:is([aria-pressed="true"],:active):not(:disabled),
+html:root[data-theme="light"] body footer.dock.sv-shared-dock.seyveo-music-dock.sv-music-navigation-only > #navManage:is(:active,[aria-expanded="true"]),
+html:root[data-theme="light"].sv-global-search-open body footer.dock.sv-shared-dock.seyveo-music-dock.sv-music-navigation-only > #navManage,
+html:root[data-theme="light"] body footer.dock.sv-shared-dock.seyveo-browser-dock > button[data-sv-browser-action]:active:not(:disabled):not([aria-disabled="true"]),
+html:root[data-theme="light"] body dialog#noteReviewDialog.note-review-dialog[open] .sv-note-bottom .sv-note-tool-row.sv-shared-dock > .sv-note-tools-compact > button:not([hidden]):not([data-note-tool="draw"]):not(.sv-note-draw-standalone):not(:disabled):is([aria-pressed="true"],[aria-expanded="true"],:active){
+ background:var(--sv-light-dock-pressed-face)!important;background-image:none!important;
+ box-shadow:var(--sv-light-dock-pressed-depth)!important;
+}
+html:root[data-theme="light"] body footer.dock.sv-shared-dock.seyveo-music-dock.sv-music-navigation-only > .sv-music-nav-only:not([hidden]) > button:is([aria-pressed="true"],:active)::before,
+html:root[data-theme="light"] body footer.dock.sv-shared-dock.seyveo-browser-dock > .sv-dock-active-indicator{
+ display:none!important;
+}
 /* One selected recessed face. No separate pointer-down or release state. */
 html:root[data-theme][data-theme]:not(.seyveo-conversation) body footer.dock.sv-shared-dock:not(.seyveo-browser-dock):not(.seyveo-music-dock):not(.sv-music-navigation-only):not(dialog[data-space="health"] footer){
  /* White recessed face, matched to the Health dock. Dark mode retains its own values below. */
- --sv-v334-rest:#f8f9fa;
- --sv-v334-rest-depth:inset 0 2px 5px #17252224,inset 0 -1px 2px #ffffff90;
+ --sv-v334-rest:var(--sv-light-dock-pressed-face,#f8f9fa);
+ --sv-v334-rest-depth:var(--sv-light-dock-pressed-depth,inset 0 2px 5px #17252224,inset 0 -1px 2px #ffffff90);
 }
 html:root[data-theme="dark"][data-theme]:not(.seyveo-conversation) body footer.dock.sv-shared-dock:not(.seyveo-browser-dock):not(.seyveo-music-dock):not(.sv-music-navigation-only):not(dialog[data-space="health"] footer){
  --sv-v334-rest:rgba(190,207,218,.10);
