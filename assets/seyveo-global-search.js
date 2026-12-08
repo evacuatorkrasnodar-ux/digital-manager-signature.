@@ -1095,6 +1095,11 @@ function open(options={}){
  field.placeholder=placeholder;
  field.setAttribute('aria-label',placeholder);
  screen.classList.toggle('sv-search-radio-mode',radio);screen.classList.toggle('sv-search-music-mode',music);
+ // Music's long three-part hint needs optical sizing inside the 44px capsule.
+ // Keep the chat's 44px outer geometry and the existing mic unchanged.
+ field.style.setProperty('font-size',music?'14px':'16px','important');
+ field.style.setProperty('line-height',music?'22px':'24px','important');
+
  const title=screen.querySelector('.sv-search-header h2');if(title)title.textContent=radio?'Поиск радио':podcast?'Поиск подкастов':'Поиск';
  {closeButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';closeButton.setAttribute('aria-label','Закрыть поиск')}
  if(searchVoice)searchVoice.hidden=!SpeechInput;
