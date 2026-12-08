@@ -403,6 +403,11 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 :host(:not([dark])) #healthScreen[data-view=mood] .mood-panel>.action{border-radius:999px;color:var(--green)}
 :host(:not([dark])) #healthScreen[data-view=mood] .health-tabs .tab[aria-pressed=true]{background:rgba(255,255,255,.16)}
 }
+/* Summary header: let each control pick up the local gradient, without tinting the white cards or dock. */
+@media not all and (prefers-reduced-transparency:reduce){
+:host(:not([dark])) #healthScreen[data-view=summary] header>.circle{background:rgba(255,255,255,.30);border:1px solid rgba(255,255,255,.62);box-shadow:0 4px 14px #17252212;-webkit-backdrop-filter:blur(14px) saturate(115%);backdrop-filter:blur(14px) saturate(115%)}
+:host(:not([dark])) #healthScreen[data-view=summary] header>.circle:active{box-shadow:0 4px 14px #17252212}
+}
 </style><div id="healthScreen"><div class="shell"><header><div class="health-header-glass" aria-hidden="true"></div><button class="circle" data-go="back" aria-label="Назад">${ico('back')}</button><h1>Здоровье</h1><button class="circle" data-go="add" aria-label="Добавить запись">${ico('plus')}</button></header><main></main><nav class="health-tabs" aria-label="Разделы здоровья"><button class="tab" data-go="summary">${ico('heart')}Сводка</button><button class="tab" data-go="history">${ico('chart')}История</button><button class="tab" data-go="access">${ico('lock')}Доступ</button></nav><button type="button" class="circle dock-search health-search-trigger" data-go="search" aria-label="Поиск о здоровье" aria-expanded="false">${ico('search')}</button></div></div>`;
 const main=root.querySelector('main'),searchTrigger=root.querySelector('.health-search-trigger');
 host.dataset.healthBuild='document-modal-v26';
@@ -839,5 +844,5 @@ function checkMedReminder(){
  }catch{}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)closeMedPopup();else checkMedReminder()});window.addEventListener('focus',checkMedReminder);window.addEventListener('seyveo:wellness-changed',()=>setTimeout(checkMedReminder,100));dialog.addEventListener('close',closeMedPopup);setInterval(checkMedReminder,15000);setTimeout(checkMedReminder,1500);
-window.SEYVEO_HEALTH=Object.freeze({open,close,build:'health-history-v52'});
+window.SEYVEO_HEALTH=Object.freeze({open,close,build:'health-history-v53'});
 })();
