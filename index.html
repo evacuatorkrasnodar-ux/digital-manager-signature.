@@ -12476,19 +12476,18 @@ html:root body dialog#notePaperDialog#notePaperDialog > .sv-markup-tool-tooltip:
 
  const set=(el,values)=>{if(el)for(const [k,v] of Object.entries(values))el.style.setProperty(k,v,'important')};
  const svg=path=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';
- const basic=['pen','pencil','marker','eraser','brush','calligraphy'],extra=['watercolor','oil','spray'];
+ const tools=['pen','pencil','marker','eraser','brush','calligraphy','watercolor','oil','spray'];
  const buttons=new Map([...grid.querySelectorAll('[data-sv-tool-choice]')].map(b=>[b.dataset.svToolChoice,b]));
  const row=document.createElement('div');row.className='sv-markup-tool-row';row.setAttribute('role','group');row.setAttribute('aria-label','Кисти');
- row.append(...basic.map(k=>buttons.get(k)).filter(Boolean),...extra.map(k=>buttons.get(k)).filter(Boolean));
+ row.append(...tools.map(k=>buttons.get(k)).filter(Boolean));
  const trailing=document.createElement('div');trailing.className='sv-markup-trailing';
  const color=document.createElement('button');color.type='button';color.className='sv-markup-color';color.setAttribute('aria-label','Цвет и точная палитра');color.setAttribute('aria-expanded','false');color.innerHTML='<i class="sv-markup-ink" aria-hidden="true"></i>';
- const plus=document.createElement('button');plus.type='button';plus.className='sv-markup-more';plus.setAttribute('aria-label','Дополнительные инструменты');plus.setAttribute('aria-expanded','false');
- trailing.append(color,plus);grid.replaceChildren(row,trailing);
+ trailing.append(color);grid.replaceChildren(row,trailing);
  const ruler=document.createElement('button');ruler.type='button';ruler.className='sv-markup-ruler';ruler.dataset.markupShape='line';ruler.title='Прямая линия';ruler.setAttribute('aria-label','Прямая линия');
  ruler.innerHTML='<svg viewBox="0 0 40 112" aria-hidden="true"><defs><linearGradient id="svRulerGraphite"><stop stop-color="#303234"/><stop offset="1" stop-color="#444648"/></linearGradient></defs><rect x="4" y="13" width="34" height="108" rx="1" fill="url(#svRulerGraphite)"/><path d="M6 17h12M6 24h5M6 31h5M6 38h5M6 45h10M6 52h5M6 59h5M6 66h5M6 73h12M6 80h5M6 87h5M6 94h5M6 101h10M6 108h5" fill="none" stroke="#a1a2a3" stroke-opacity=".65" stroke-width="1"/></svg>';
  row.insertBefore(ruler,buttons.get('calligraphy')||null);
- set(ruler,{display:'flex',position:'relative',flex:'1 0 28px','min-width':'28px',width:'auto',height:'clamp(60px,17vw,116px)','min-height':'clamp(60px,17vw,116px)','max-height':'clamp(60px,17vw,116px)',padding:'0',margin:'0',border:'0',background:'transparent','box-shadow':'none','border-radius':'0',overflow:'hidden','align-items':'flex-end','justify-content':'center'});
- set(ruler.querySelector('svg'),{display:'block',position:'static',width:'100%','max-width':'46px',height:'clamp(60px,17vw,116px)','min-height':'clamp(60px,17vw,116px)',transform:'none'});
+ set(ruler,{display:'flex',position:'relative',flex:'1 1 28px','min-width':'26px','max-width':'54px',width:'auto',height:'clamp(65px,18vw,112px)','min-height':'clamp(65px,18vw,112px)','max-height':'clamp(65px,18vw,112px)',padding:'0',margin:'0',border:'0',background:'transparent','box-shadow':'none','border-radius':'0',overflow:'hidden','align-items':'flex-end','justify-content':'center'});
+ set(ruler.querySelector('svg'),{display:'block',position:'static',width:'100%','max-width':'46px',height:'clamp(65px,18vw,112px)','min-height':'clamp(65px,18vw,112px)',transform:'none'});
  const title=picker.querySelector('.sv-brush-picker-title');
  const config=document.createElement('div');config.className='sv-markup-config';config.hidden=true;
  const swatches=picker.querySelector('.sv-studio-quick-colors'),precise=picker.querySelector('.sv-studio-precise'),opacity=picker.querySelector('.sv-brush-opacity');
@@ -12520,20 +12519,17 @@ html:root body dialog#notePaperDialog#notePaperDialog > .sv-markup-tool-tooltip:
  gradient.addEventListener('click',()=>{dialog.querySelector('#svPaperNewDock [data-paper-tool="pen"]')?.click();document.getElementById('notePaperColorTrigger')?.click()});config.append(gradient);
  picker.insertBefore(config,grid);
  set(picker,{position:'fixed',top:'auto',bottom:'0',left:'50%',right:'auto',transform:'translateX(-50%)',width:'min(680px,100vw)','max-width':'100vw','max-height':'calc(100vh - 90px)',padding:'0 0 max(clamp(24px,8vw,54px),env(safe-area-inset-bottom,0px))',margin:'0','box-sizing':'border-box',border:'0','border-top':'1px solid #444649','border-radius':'0',background:'#2e3033',color:'#f5f5f7','box-shadow':'none','backdrop-filter':'none','-webkit-backdrop-filter':'none','overflow-x':'hidden','overflow-y':'auto'});
- set(grid,{display:'grid','grid-template-columns':'minmax(0,9fr) minmax(80px,2fr)','align-items':'center',gap:'0',padding:'clamp(6px,1.5vw,10px) 5.8% 0 6.7%',margin:'0',width:'100%','box-sizing':'border-box','min-width':'0',overflow:'hidden',border:'0','border-bottom':'1px solid #444649'});
- set(row,{'min-height':'clamp(60px,17vw,116px)'});
- set(trailing,{display:'grid','grid-template-columns':'repeat(2,minmax(0,1fr))','place-items':'center',transform:'translateY(2px)',width:'100%',gap:'0',padding:'0','justify-content':'center','box-sizing':'border-box'});
+ set(grid,{display:'grid','grid-template-columns':'minmax(0,1fr)','align-items':'center',gap:'0',padding:'8px 12px 0',margin:'0',width:'100%','box-sizing':'border-box','min-width':'0',overflow:'hidden',border:'0','border-bottom':'1px solid #444649'});
+ set(row,{'min-height':'clamp(65px,18vw,112px)',width:'100%','max-width':'680px','justify-content':'safe center',gap:'2px','-webkit-overflow-scrolling':'touch'});
+ set(trailing,{display:'flex','align-items':'center','justify-content':'center',width:'100%',gap:'0',padding:'4px 0 0','border-top':'1px solid #444649','box-sizing':'border-box',transform:'none'});
  set(title,{display:'none'});
  const roundBase={display:'grid','place-items':'center',width:'44px',height:'44px','min-width':'40px','max-width':'44px','min-height':'44px','max-height':'44px',padding:'0',margin:'0',border:'0','border-radius':'50%','box-shadow':'none',transform:'none',color:'#f5f5f7',overflow:'visible'};
  set(color,{...roundBase,background:'conic-gradient(#ff453a,#ffcc00,#30d158,#64d2ff,#0a84ff,#bf5af2,#ff453a)'});
- set(plus,{...roundBase,background:'#444649'});
  set(color,{position:'relative',background:'transparent'});
  const center=color.querySelector('.sv-markup-ink');
  const ring=document.createElement('i');ring.className='sv-markup-rainbow';ring.setAttribute('aria-hidden','true');color.append(ring);ring.append(center);
  set(ring,{position:'absolute',display:'block',left:'50%',top:'50%',transform:'translate(-50%,-50%)','clip-path':'none',clip:'auto',visibility:'visible',opacity:'1',margin:'0',padding:'0',width:'clamp(27px,6.8vw,46px)',height:'clamp(27px,6.8vw,46px)','border-radius':'50%',background:'conic-gradient(from 5deg,#ffe15d,#f28a45,#e66185,#ad69df,#4d91ef,#56d4c6,#91dc66,#ffe15d)','box-shadow':'0 0 0 1px rgba(0,0,0,.2)','pointer-events':'none'});
  set(center,{position:'absolute',display:'block',left:'50%',top:'50%',width:'78%',height:'78%','min-width':'0','max-width':'none','min-height':'0','max-height':'none',margin:'0',padding:'0',transform:'translate(-50%,-50%)','box-sizing':'border-box','border-radius':'50%',background:'var(--ink,#216d68)',border:'1.5px solid #303236','box-shadow':'inset 0 0 0 1px rgba(255,255,255,.25)','pointer-events':'none'});
- set(plus,{position:'relative',background:'transparent'});
- let expanded=false;
  // Vector tool bodies share a common baseline, with independent tip geometry.
  // The labels display the real brush opacity, not decorative fake numbers.
  function instrument(kind,accent){
@@ -12564,7 +12560,7 @@ html:root body dialog#notePaperDialog#notePaperDialog > .sv-markup-tool-tooltip:
   const ink=engine.getInkColor?.()||'#216d68';color.style.setProperty('--ink',ink);
   for(const [kind,b] of buttons){
    const active=b.getAttribute('aria-pressed')==='true';
-   set(b,{display:b.hidden?'none':'flex',position:'relative','flex':'1 0 28px','min-width':'28px','max-width':'none',width:'auto',height:'clamp(60px,17vw,116px)','min-height':'clamp(60px,17vw,116px)','max-height':'clamp(60px,17vw,116px)',padding:'0',margin:'0',border:'0','border-radius':'0',background:'transparent','box-shadow':'none',overflow:'hidden',transform:'none','align-items':'center','justify-content':'flex-end','flex-direction':'column',gap:'0'});
+   set(b,{display:b.hidden?'none':'flex',position:'relative','flex':'1 1 28px','min-width':'26px','max-width':'54px',width:'auto',height:'clamp(65px,18vw,112px)','min-height':'clamp(65px,18vw,112px)','max-height':'clamp(65px,18vw,112px)',padding:'0',margin:'0',border:'0','border-radius':'0',background:'transparent','box-shadow':'none',overflow:'hidden',transform:'none','align-items':'center','justify-content':'flex-end','flex-direction':'column',gap:'0'});
    let art=b.querySelector('svg');if(!art)continue;
    const accent=active?ink:({pen:'#e3ded0',pencil:'#131517',marker:'#d64735',brush:'#67696b',calligraphy:'#4d9bea',watercolor:'#e3ded0',oil:'#e3ded0',spray:'#b9bec0'}[kind]||ink);
    const artwork=instrument(kind,accent);
@@ -12572,7 +12568,7 @@ html:root body dialog#notePaperDialog#notePaperDialog > .sv-markup-tool-tooltip:
     const key=kind+':'+accent+':'+(engine.getBrushOpacity?.(kind)??1);
     if(art.dataset.sv669!==key){art.outerHTML=artwork;art=b.querySelector('svg');art.dataset.sv669=key}
    }
-   set(art,{display:'block',position:'static',width:'100%','min-width':'28px','max-width':'52px',height:'clamp(60px,17vw,116px)','min-height':'clamp(60px,17vw,116px)','max-height':'clamp(60px,17vw,116px)',flex:'0 0 clamp(60px,17vw,116px)',overflow:'visible',transform:active?'translateY(-2px)':'translateY(0)',transition:'transform .16s ease',fill:'none'});
+   set(art,{display:'block',position:'static',width:'100%','min-width':'28px','max-width':'52px',height:'clamp(65px,18vw,112px)','min-height':'clamp(65px,18vw,112px)','max-height':'clamp(65px,18vw,112px)',flex:'0 0 clamp(65px,18vw,112px)',overflow:'visible',transform:active?'translateY(-2px)':'translateY(0)',transition:'transform .16s ease',fill:'none'});
    const label=b.querySelector('span');set(label,{display:'none'});
    art.setAttribute('viewBox',artwork?'2 0 44 112':'0 0 48 112');art.setAttribute('preserveAspectRatio','xMidYMax meet');
    // All brushes now share the same vector material and optical baseline.
@@ -12581,11 +12577,8 @@ html:root body dialog#notePaperDialog#notePaperDialog > .sv-markup-tool-tooltip:
  }
  function update(){
   const active=engine.currentTool?.()||'pen';
-  for(const [kind,b] of buttons){b.hidden=!(expanded?extra:basic).includes(kind);b.setAttribute('aria-pressed',String(kind===active))}
-  ruler.hidden=expanded;set(ruler,{display:expanded?'none':'flex'});ruler.setAttribute('aria-pressed',String(active==='line'));
-  plus.innerHTML='<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#444649" stroke="none"/><path d="'+(expanded?'M23 13l-7 7 7 7':'M20 12v16M12 20h16')+'" fill="none" stroke="#c5c6c8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  set(plus.querySelector('svg'),{display:'block',position:'absolute',left:'50%',top:'50%',width:'clamp(27px,6.8vw,46px)',height:'clamp(27px,6.8vw,46px)','min-width':'0','max-width':'none','min-height':'0','max-height':'none',margin:'0',padding:'0',fill:'none',transform:'translate(-50%,-50%)','clip-path':'none',opacity:'1'});
-  plus.setAttribute('aria-expanded',String(expanded));plus.setAttribute('aria-label',expanded?'Основные инструменты':'Дополнительные инструменты');
+  for(const [kind,b] of buttons){b.hidden=!tools.includes(kind);b.setAttribute('aria-pressed',String(kind===active))}
+  ruler.hidden=false;set(ruler,{display:'flex'});ruler.setAttribute('aria-pressed',String(active==='line'));
   polish();syncWidth();paintChromeRanges();
  }
  // Single tooltip outside the clipped tool row; no extra layout or persistent labels.
@@ -12595,7 +12588,7 @@ html:root body dialog#notePaperDialog#notePaperDialog > .sv-markup-tool-tooltip:
  const tip=document.createElement('div');tip.className='sv-markup-tool-tooltip';tip.setAttribute('aria-hidden','true');
  dialog.append(tip);
  let hoverTimer=0,holdTimer=0,hideTimer=0,tipTarget=null,down=null,suppress=null;
- function toolButton(target){const b=target?.closest?.('[data-sv-tool-choice],[data-markup-shape],.sv-markup-color,.sv-markup-more');return b&&grid.contains(b)?b:null}
+ function toolButton(target){const b=target?.closest?.('[data-sv-tool-choice],[data-markup-shape],.sv-markup-color');return b&&grid.contains(b)?b:null}
  function tipName(b){return toolNames[b.dataset.svToolChoice||b.dataset.markupShape]||b.getAttribute('aria-label')||''}
  function hideTip(){clearTimeout(hideTimer);tip.classList.remove('is-visible');tipTarget=null}
  function placeTip(){
@@ -12638,14 +12631,12 @@ html:root body dialog#notePaperDialog#notePaperDialog > .sv-markup-tool-tooltip:
  dialog.addEventListener('click',e=>{
   const b=toolButton(e.target);if(!b||picker.hidden)return;
   if(suppress?.b===b&&Date.now()<suppress.until){suppress=null;e.preventDefault();e.stopImmediatePropagation();return}
-  if(b===plus){hideTip();return}
   requestAnimationFrame(()=>showTip(b,1100));
  },true);
  row.addEventListener('scroll',()=>{clearTimeout(hoverTimer);cancelHold();hideTip()},{passive:true});
  window.addEventListener('resize',()=>{if(tipTarget)placeTip()},{passive:true});
  function toggleColor(){config.hidden=!config.hidden;color.setAttribute('aria-expanded',String(!config.hidden));syncWidth();paintChromeRanges();polish()}
  color.addEventListener('click',toggleColor);
- plus.addEventListener('click',()=>{expanded=!expanded;config.hidden=true;color.setAttribute('aria-expanded','false');update()});
  dialog.addEventListener('click',e=>{
   if(picker.hidden)return;
   const b=e.target.closest?.('[data-sv-tool-choice],[data-markup-shape]');if(!b||!picker.contains(b))return;
@@ -12657,7 +12648,7 @@ html:root body dialog#notePaperDialog#notePaperDialog > .sv-markup-tool-tooltip:
   clearTimeout(hoverTimer);cancelHold();hideTip();suppress=null;
   dialog.classList.toggle('sv-markup-tray-open',dialog.open&&!picker.hidden);
   config.hidden=true;color.setAttribute('aria-expanded','false');
-  const active=engine.currentTool?.();expanded=!picker.hidden&&extra.includes(active);update();
+  update();
  }
  new MutationObserver(refresh).observe(picker,{attributes:true,attributeFilter:['hidden']});
  new MutationObserver(polish).observe(row,{childList:true,subtree:true});
