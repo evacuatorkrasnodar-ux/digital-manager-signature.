@@ -144,10 +144,11 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 .mood-orb stop{transition:stop-color .28s ease}
 .mood-name{font-size:clamp(19px,5.2vw,24px);font-weight:630;letter-spacing:-.5px;margin:0 0 2px}
 .mood-range{appearance:none;-webkit-appearance:none;display:block;width:100%;height:44px;min-height:44px;border:0;background:transparent;padding:0;margin:6px 0 0;cursor:pointer}
-.mood-range::-webkit-slider-runnable-track{height:18px;border-radius:999px;background:var(--mood-track,#216d681e)}
-.mood-range::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:28px;height:28px;border-radius:50%;border:1px solid #ffffffb0;background:#fff;box-shadow:0 2px 6px #17252225;margin-top:-5px}
-.mood-range::-moz-range-track{height:18px;border-radius:999px;background:var(--mood-track,#216d681e)}
-.mood-range::-moz-range-thumb{width:28px;height:28px;border-radius:50%;border:1px solid #ffffffb0;background:#fff;box-shadow:0 2px 6px #17252225}
+.mood-range::-webkit-slider-runnable-track{height:6px;border-radius:999px;border:0;background:linear-gradient(to right,var(--mood-control-color,#216d68) 0%,var(--mood-control-color,#216d68) var(--mood-progress,50%),var(--mood-track,#216d681e) var(--mood-progress,50%),var(--mood-track,#216d681e) 100%)}
+.mood-range::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;box-sizing:border-box;width:24px;height:24px;border-radius:50%;border:1px solid #969da5;background:url('assets/seyveo-chrome-slider-thumb.webp') center/100% 100% no-repeat,#eef0f2;box-shadow:inset 0 0 0 .7px rgba(255,255,255,.9),0 1px 2px rgba(20,37,49,.35),0 2px 3px rgba(32,43,53,.16);margin-top:-9px}
+.mood-range::-moz-range-track{height:6px;border-radius:999px;background:var(--mood-track,#216d681e)}
+.mood-range::-moz-range-progress{height:6px;border-radius:999px;background:var(--mood-control-color,#216d68)}
+.mood-range::-moz-range-thumb{box-sizing:border-box;width:24px;height:24px;border-radius:50%;border:1px solid #969da5;background:url('assets/seyveo-chrome-slider-thumb.webp') center/100% 100% no-repeat,#eef0f2;box-shadow:inset 0 0 0 .7px rgba(255,255,255,.9),0 1px 2px rgba(20,37,49,.35),0 2px 3px rgba(32,43,53,.16)}
 .mood-range:focus-visible{outline:2px solid var(--green);outline-offset:-2px;border-radius:999px}
 .mood-labels{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);gap:8px}
 .mood-note{text-align:left;margin:12px 0 8px}
@@ -286,7 +287,7 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 #healthScreen[data-view=meds] .med-reminder-option{position:relative;cursor:pointer}
 #healthScreen[data-view=meds] .med-reminder-option input{position:absolute;right:0;width:48px;height:44px;min-height:44px;opacity:0;margin:0;cursor:pointer}
 #healthScreen[data-view=meds] .med-reminder-switch{width:46px;height:27px;border-radius:999px;background:var(--line);position:relative;flex:none;pointer-events:none}
-#healthScreen[data-view=meds] .med-reminder-switch::after{content:'';position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #17252230;transition:transform .15s ease}
+#healthScreen[data-view=meds] .med-reminder-switch::after{content:'';position:absolute;box-sizing:border-box;top:2.5px;left:3px;width:22px;height:22px;border-radius:50%;border:1px solid #969da5;background:url('assets/seyveo-chrome-slider-thumb.webp') center/100% 100% no-repeat,#eef0f2;box-shadow:inset 0 0 0 .7px rgba(255,255,255,.9),0 1px 2px rgba(20,37,49,.35),0 2px 3px rgba(32,43,53,.16);transition:transform .15s ease}
 #healthScreen[data-view=meds] .med-reminder-option input:checked+.med-reminder-switch{background:#216d68}
 #healthScreen[data-view=meds] .med-reminder-option input:checked+.med-reminder-switch::after{transform:translateX(19px)}
 #healthScreen[data-view=meds] .med-reminder-option input:disabled+.med-reminder-switch{opacity:.45}
@@ -684,7 +685,7 @@ function mood(){
  const layers=[...orb.querySelectorAll('[data-mood-layer]')];let current=null,frame=0;
  function paint(animate=false){
   const v=Number(range.value),palette=moodPalettes[v-1],target=layers.map((_,i)=>moodOutline(v,i));
-  screen.style.setProperty('--mood-bg',palette[0]);screen.style.setProperty('--mood-glow',palette[1]);screen.style.setProperty('--mood-control-tint',palette[0]+'55');f.style.setProperty('--mood-track',palette[6]);
+  screen.style.setProperty('--mood-bg',palette[0]);screen.style.setProperty('--mood-glow',palette[1]);screen.style.setProperty('--mood-control-tint',palette[0]+'55');f.style.setProperty('--mood-track',palette[6]);range.style.setProperty('--mood-progress',((v-1)/6*100)+'%');range.style.setProperty('--mood-control-color',palette[5]);
   orb.querySelectorAll('[data-mood-mid]').forEach((el,i)=>el.setAttribute('stop-color',i<2?palette[2]:palette[3]));
   orb.querySelectorAll('[data-mood-deep]').forEach((el,i)=>el.setAttribute('stop-color',i<2?palette[3]:i<4?palette[4]:palette[5]));
   orb.querySelectorAll('[data-mood-edge]').forEach((el,i)=>el.setAttribute('stop-color',i<2?palette[2]:palette[4]));orb.querySelector('[data-mood-rim]').setAttribute('stop-color',palette[5]);orb.querySelector('[data-mood-aura]').setAttribute('stop-color',palette[3]);name.textContent=moodNames[v-1];range.setAttribute('aria-valuetext',moodNames[v-1]);
@@ -838,5 +839,5 @@ function checkMedReminder(){
  }catch{}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)closeMedPopup();else checkMedReminder()});window.addEventListener('focus',checkMedReminder);window.addEventListener('seyveo:wellness-changed',()=>setTimeout(checkMedReminder,100));dialog.addEventListener('close',closeMedPopup);setInterval(checkMedReminder,15000);setTimeout(checkMedReminder,1500);
-window.SEYVEO_HEALTH=Object.freeze({open,close,build:'health-history-v51'});
+window.SEYVEO_HEALTH=Object.freeze({open,close,build:'health-history-v52'});
 })();
