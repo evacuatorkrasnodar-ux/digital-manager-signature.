@@ -609,3 +609,58 @@ html:root[data-theme="light"] body #sayviVideoPage #sayviVideoBack.sv-nav-back{
  -webkit-backdrop-filter:var(--sv-white-pearl-blur)!important;backdrop-filter:var(--sv-white-pearl-blur)!important;
  opacity:1!important;filter:none!important;transition:none!important;
 }
+
+
+/* Business workspace — volume card is the only neutral button material.
+   Use actual shared tokens, preserve existing geometry and selected/status
+   colors. Do not skin message bubbles, embedded glyphs, menu rows or dock. */
+html:root[data-theme="light"] body #tasksPage#tasksPage :is(.svcp-manager-task-create,.sv-cabinet-plus,.svcp-work-shortcuts > button,.sv-cabinet-empty > button,.sv-cabinet-arrival-actions > button,#seyveoShiftToggle,.svcp-primary):not([hidden]):not(:disabled):not([aria-disabled="true"]):not(.sv-cabinet-reset):not([data-sv-action-glass="danger"]):not([aria-pressed="true"]),
+html:root[data-theme="light"] body #svCabinetDialog#svCabinetDialog[open] :is(.sv-cabinet-footer > button,.sv-cabinet-dismiss):not([hidden]):not(:disabled):not([aria-disabled="true"]):not(.sv-cabinet-reset):not([data-sv-action-glass="danger"]):not([aria-pressed="true"]),
+html:root[data-theme="light"] body #svcpManagerPeople#svcpManagerPeople :is(.sv-staff-head > button,.svcp-primary,.sv-confirm-circle):not([hidden]):not(:disabled):not([aria-disabled="true"]):not(.sv-cabinet-reset):not([data-sv-action-glass="danger"]):not([aria-pressed="true"]),
+html:root[data-theme="light"] body #svcpWorkChatScreen#svcpWorkChatScreen #svcpConversation[data-chat-wallpaper="pearl"] > :is(#svcpConversationStandaloneBack,.svcp-call-actions > .svcp-call-button):not([hidden]):not(:disabled):not([aria-disabled="true"]):not(.sv-cabinet-reset):not([data-sv-action-glass="danger"]):not([aria-pressed="true"]),
+html:root[data-theme="light"] body #svcpWorkChatScreen#svcpWorkChatScreen #svcpConversation[data-chat-wallpaper="pearl"] #svcpChatFormReset:not(.svcp-compose-multiline) > #svcpAttachFile:not([hidden]):not(:disabled):not([aria-disabled="true"]):not(.sv-cabinet-reset):not([data-sv-action-glass="danger"]):not([aria-pressed="true"]),
+html:root[data-theme="light"] body #picturePage#picturePage :is(#pictureSayviDiscuss,#pictureConnectSources):not([hidden]):not(:disabled):not([aria-disabled="true"]):not(.sv-cabinet-reset):not([data-sv-action-glass="danger"]):not([aria-pressed="true"]),
+html:root[data-theme="light"] body #sayviSurfacePage#sayviSurfacePage[data-sv-subject="contract"][data-sv-doc-view="flow"] #sayviSurfaceBody .svdf-root :is(.svdf-create-simple > .svdf-primary,.svdf-heading-more):not([hidden]):not(:disabled):not([aria-disabled="true"]):not(.sv-cabinet-reset):not([data-sv-action-glass="danger"]):not([aria-pressed="true"]),
+html:root[data-theme="light"] body #sayviSurfacePage#sayviSurfacePage[data-sv-subject="contract"]:has([data-sv-doc-area="business"][aria-pressed="true"]) #sayviSurfaceBody :is(.sv-doc-edit-done,.sv-doc-scanner-done,.sv-doc-detail-save,.sv-doc-picker-round.sv-wheel-done,.sv-doc-create-blank,.sv-doc-folder-add):not([hidden]):not(:disabled):not([aria-disabled="true"]):not(.sv-cabinet-reset):not([data-sv-action-glass="danger"]):not([aria-pressed="true"]),
+html:root[data-theme="light"] body #sayviSurfacePage#sayviSurfacePage[data-sv-subject="contract"][data-sv-doc-view="flow"] #sayviSurfaceBody :is(.sv-doc-edit-done,.sv-doc-scanner-done,.sv-doc-detail-save,.sv-doc-picker-round.sv-wheel-done):not([hidden]):not(:disabled):not([aria-disabled="true"]):not(.sv-cabinet-reset):not([data-sv-action-glass="danger"]):not([aria-pressed="true"]),
+html:root[data-theme="light"] body #svcpWorkChatScreen#svcpWorkChatScreen #svcpConversation[data-chat-wallpaper="pearl"] #svcpChatFormReset > .svcp-clean-surface,
+html:root[data-theme="light"] body #picturePage#picturePage #pictureBusiness > .sv-pulse-periods,
+html:root[data-theme="light"] body #sayviSurfacePage#sayviSurfacePage[data-sv-subject="contract"][data-sv-doc-view="flow"] #sayviSurfaceBody .svdf-root .svdf-list-filters,
+html:root[data-theme="light"] body #svWorkShell#svWorkShell[data-shared-work="true"] > #svWorkTabs[data-business="true"]{
+ background:var(--sv-volume-card-face)!important;background-image:none!important;
+ border:var(--sv-volume-card-edge)!important;
+ box-shadow:var(--sv-volume-card-shadow)!important;
+ -webkit-backdrop-filter:var(--sv-volume-card-filter)!important;
+ backdrop-filter:var(--sv-volume-card-filter)!important;
+}
+html:root[data-theme="light"] body #tasksPage#tasksPage :is(.svcp-manager-task-create,.sv-cabinet-plus,.svcp-work-shortcuts > button,.sv-cabinet-empty > button,.sv-cabinet-arrival-actions > button,#seyveoShiftToggle,.svcp-primary):not([hidden]):not(:disabled):not([aria-disabled="true"]):not(.sv-cabinet-reset):not([data-sv-action-glass="danger"]):not([aria-pressed="true"]):active,
+html:root[data-theme="light"] body #svCabinetDialog#svCabinetDialog[open] :is(.sv-cabinet-footer > button,.sv-cabinet-dismiss):not([hidden]):not(:disabled):not([aria-disabled="true"]):not(.sv-cabinet-reset):not([data-sv-action-glass="danger"]):not([aria-pressed="true"]):active,
+html:root[data-theme="light"] body #svcpManagerPeople#svcpManagerPeople :is(.sv-staff-head > button,.svcp-primary,.sv-confirm-circle):not([hidden]):not(:disabled):not([aria-disabled="true"]):not(.sv-cabinet-reset):not([data-sv-action-glass="danger"]):not([aria-pressed="true"]):active,
+html:root[data-theme="light"] body #svcpWorkChatScreen#svcpWorkChatScreen #svcpConversation[data-chat-wallpaper="pearl"] > :is(#svcpConversationStandaloneBack,.svcp-call-actions > .svcp-call-button):not([hidden]):not(:disabled):not([aria-disabled="true"]):not(.sv-cabinet-reset):not([data-sv-action-glass="danger"]):not([aria-pressed="true"]):active,
+html:root[data-theme="light"] body #svcpWorkChatScreen#svcpWorkChatScreen #svcpConversation[data-chat-wallpaper="pearl"] #svcpChatFormReset:not(.svcp-compose-multiline) > #svcpAttachFile:not([hidden]):not(:disabled):not([aria-disabled="true"]):not(.sv-cabinet-reset):not([data-sv-action-glass="danger"]):not([aria-pressed="true"]):active,
+html:root[data-theme="light"] body #picturePage#picturePage :is(#pictureSayviDiscuss,#pictureConnectSources):not([hidden]):not(:disabled):not([aria-disabled="true"]):not(.sv-cabinet-reset):not([data-sv-action-glass="danger"]):not([aria-pressed="true"]):active,
+html:root[data-theme="light"] body #sayviSurfacePage#sayviSurfacePage[data-sv-subject="contract"][data-sv-doc-view="flow"] #sayviSurfaceBody .svdf-root :is(.svdf-create-simple > .svdf-primary,.svdf-heading-more):not([hidden]):not(:disabled):not([aria-disabled="true"]):not(.sv-cabinet-reset):not([data-sv-action-glass="danger"]):not([aria-pressed="true"]):active,
+html:root[data-theme="light"] body #sayviSurfacePage#sayviSurfacePage[data-sv-subject="contract"]:has([data-sv-doc-area="business"][aria-pressed="true"]) #sayviSurfaceBody :is(.sv-doc-edit-done,.sv-doc-scanner-done,.sv-doc-detail-save,.sv-doc-picker-round.sv-wheel-done,.sv-doc-create-blank,.sv-doc-folder-add):not([hidden]):not(:disabled):not([aria-disabled="true"]):not(.sv-cabinet-reset):not([data-sv-action-glass="danger"]):not([aria-pressed="true"]):active,
+html:root[data-theme="light"] body #sayviSurfacePage#sayviSurfacePage[data-sv-subject="contract"][data-sv-doc-view="flow"] #sayviSurfaceBody :is(.sv-doc-edit-done,.sv-doc-scanner-done,.sv-doc-detail-save,.sv-doc-picker-round.sv-wheel-done):not([hidden]):not(:disabled):not([aria-disabled="true"]):not(.sv-cabinet-reset):not([data-sv-action-glass="danger"]):not([aria-pressed="true"]):active{
+ background:var(--sv-volume-card-face)!important;
+ border:var(--sv-volume-card-edge)!important;
+ box-shadow:var(--sv-white-pearl-press-shadow)!important;
+ transform:none!important;
+}
+/* Affirmative actions share the neutral face; green ink keeps their role clear. */
+html:root[data-theme="light"] body #tasksPage#tasksPage .svcp-primary:not(:disabled),
+html:root[data-theme="light"] body #svcpManagerPeople#svcpManagerPeople .svcp-primary:not(:disabled),
+html:root[data-theme="light"] body #picturePage#picturePage :is(#pictureSayviDiscuss,#pictureConnectSources):not(:disabled),
+html:root[data-theme="light"] body #sayviSurfacePage#sayviSurfacePage[data-sv-subject="contract"][data-sv-doc-view="flow"] #sayviSurfaceBody .svdf-root .svdf-create-simple > .svdf-primary:not(:disabled){
+ color:#216d68!important;
+}
+html:root[data-theme="light"] body #sayviSurfacePage[data-sv-subject="contract"]:has([data-sv-doc-area="business"][aria-pressed="true"]),
+html:root[data-theme="light"] body #sayviSurfacePage[data-sv-subject="contract"][data-sv-doc-view="flow"],
+html:root[data-theme="light"] body #svcpManagerPeople,
+html:root[data-theme="light"] body #svCabinetDialog{
+ --sv-confirm-face:var(--sv-volume-card-face);
+ --sv-confirm-edge:var(--sv-volume-card-rim);
+ --sv-confirm-pressed:var(--sv-volume-card-face);
+ --sv-confirm-pressed-edge:var(--sv-volume-card-rim);
+ --sv-confirm-ink:#216d68;
+}
