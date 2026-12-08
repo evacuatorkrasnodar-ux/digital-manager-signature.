@@ -228,7 +228,8 @@ html.sv-global-search-open #sayviMusicMini{
 /* Sound Lab transport: same shared player tokens and final lightweight finish.
    Geometry stays owned by each search component. */
 html:root[data-theme="light"][data-theme] body #svGlobalSearch.sv-search-compact :is(#svSearchEntry,#svGlobalSearchVoice,.sv-search-results-panel){
- background:var(--sv-player-dock-face,rgba(182,187,193,.16))!important;
+ background:rgba(247,248,250,.94)!important;
+ background:color-mix(in srgb,var(--sv-player-dock-face,rgba(182,187,193,.16)) 12%,#f7f8fa 88%)!important;
  background-image:var(--sv-player-dock-glint,linear-gradient(150deg,rgba(255,255,255,.10),transparent 58%,rgba(255,255,255,.025)))!important;
  border:var(--sv-player-dock-edge,1px solid rgba(157,165,175,.38))!important;
  box-shadow:inset 0 0 0 .75px rgba(255,255,255,.76)!important;
