@@ -42,9 +42,12 @@ root.innerHTML=`<style>
 /* Full-bleed page, with the original content inset and a single fixed matte header. */
 .shell{--gutter:clamp(16px,4vw,36px);--head-height:calc(56px + env(safe-area-inset-top,0px));height:100%;display:flex;flex-direction:column;max-width:920px;margin:auto;padding:0 var(--gutter);border:0;border-radius:0;box-shadow:none}
 header{position:relative;z-index:3;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:12px;height:var(--head-height);padding:calc(6px + env(safe-area-inset-top,0px)) 0 6px;flex:0 0 var(--head-height);border:0;box-shadow:none;background:transparent}
-.health-header-glass{position:absolute;inset:0 calc(-1 * var(--gutter)) -12px;z-index:0;pointer-events:none;background:var(--sv-white-pearl-floating-dock,rgba(255,255,255,.76));-webkit-backdrop-filter:var(--sv-white-pearl-floating-blur,blur(22px) saturate(115%));backdrop-filter:var(--sv-white-pearl-floating-blur,blur(22px) saturate(115%));border:0;border-radius:0;outline:0;box-shadow:none;-webkit-mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 18px),transparent 100%);mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 18px),transparent 100%)}
+.health-header-glass{position:absolute;inset:0 calc(-1 * var(--gutter)) -6px;z-index:0;pointer-events:none;background:rgba(248,250,249,.32);-webkit-backdrop-filter:blur(16px) saturate(135%);backdrop-filter:blur(16px) saturate(135%);border:0;border-radius:0;outline:0;box-shadow:none;-webkit-mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 18px),transparent 100%);mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 18px),transparent 100%)}
 header>.circle,header>h1{position:relative;z-index:1}
+/* The scroll surface must paint below the actual blur layer, not behind an opaque dock token. */
+main{position:relative;z-index:0;background:transparent}
 :host([dark]) .health-header-glass{background:rgba(24,27,28,.78)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.health-header-glass{background:rgba(248,250,249,.84)}:host([dark]) .health-header-glass{background:rgba(24,27,28,.88)}}
 @media(prefers-reduced-transparency:reduce){.health-header-glass{background:var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none;-webkit-mask-image:none;mask-image:none;inset-block-end:0}}
 header h1{font-size:19px;text-align:center;margin:0;letter-spacing:-.4px;font-weight:650}
 button,input,select{font:inherit;color:inherit}button{cursor:pointer;appearance:none;border:0;background:none;-webkit-tap-highlight-color:transparent}
@@ -97,7 +100,7 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 @media(max-width:350px){.metric{padding:10px}.metric .value{font-size:21px}.shell{--gutter:12px}}
 </style><div id="healthScreen"><div class="shell"><header><div class="health-header-glass" aria-hidden="true"></div><button class="circle" data-go="back" aria-label="Назад">${ico('back')}</button><h1>Здоровье</h1><button class="circle" data-go="add" aria-label="Добавить запись">${ico('plus')}</button></header><main></main><nav class="health-tabs" aria-label="Разделы здоровья"><button class="tab" data-go="summary">${ico('heart')}Сводка</button><button class="tab" data-go="history">${ico('chart')}История</button><button class="tab" data-go="access">${ico('lock')}Доступ</button></nav><details class="health-search-native"><summary class="circle dock-search" aria-label="Живой поиск о здоровье">${ico('search')}</summary><section class="health-search-sheet" aria-label="Поиск о здоровье"></section></details></div></div>`;
 const main=root.querySelector('main'),searchDetails=root.querySelector('.health-search-native'),searchSheet=root.querySelector('.health-search-sheet');
-host.dataset.healthBuild='document-modal-v13';
+host.dataset.healthBuild='document-modal-v14';
 let view='summary',dockView='summary',period='7',origin=null,healthRequest=null,stopHealthVoice=()=>{};
 const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
 function append(tag,cls,txt,parent=main){const n=el(tag,cls,txt);parent.append(n);return n}
@@ -216,5 +219,5 @@ searchPanel();
 searchDetails.addEventListener('toggle',()=>{if(searchDetails.open){searchSheet.querySelector('input[type=search]')?.focus({preventScroll:true});}else{stopHealthVoice();if(healthRequest){healthRequest.abort();healthRequest=null;}const b=searchSheet.querySelector('button[type=submit]');if(b)b.disabled=false;}});
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-calendar-space="health"],[data-world-space="health"]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();open()},true);
 window.addEventListener('seyveo:space-edit',e=>{if(e.detail?.space==='health'&&!e.detail?.id)open()});
-window.SEYVEO_HEALTH=Object.freeze({open,close,build:'document-modal-v13'});
+window.SEYVEO_HEALTH=Object.freeze({open,close,build:'document-modal-v14'});
 })();
