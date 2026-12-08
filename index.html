@@ -11902,7 +11902,7 @@ html:root[data-theme="light"][data-theme].sv-music-screen body footer.dock.sv-sh
  html:root[data-theme][data-theme].sv-music-screen body footer.dock.sv-shared-dock.seyveo-music-dock.sv-music-navigation-only > #navManage#navManage#navManage{transition:none!important}
 }
 </style>
-<style id="svInlineQueueV617">
+<style id="svInlineQueueV618">
 /* Existing queue and transport: one continuous player surface. */
 html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-music-view="player"].sv-queue-inline:not(.sv-music-radio-player):not(.sv-karaoke-active):not(.sv-music-lyrics-mode){display:flex!important;flex-direction:column!important;overflow-y:hidden!important;--sv-music-art-size:min(100%,420px)}
 html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-music-view="player"].sv-queue-inline:not(.sv-music-radio-player):not(.sv-karaoke-active):not(.sv-music-lyrics-mode) > :is(.sv-music-head,#sayviMusicStage,.sv-music-track-bar,#svNowCornerActions,.sv-music-phrases){display:none!important}
@@ -11949,5 +11949,11 @@ html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPa
 html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-music-view="player"].sv-queue-inline:not(.sv-music-radio-player):not(.sv-karaoke-active):not(.sv-music-lyrics-mode) > #sayviMusicCollection#sayviMusicCollection[data-collection-mode="tracks"]:not([hidden]) > .sv-queue-current-row .sv-queue-current-more::before,html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-music-view="player"].sv-queue-inline:not(.sv-music-radio-player):not(.sv-karaoke-active):not(.sv-music-lyrics-mode) > #sayviMusicCollection#sayviMusicCollection[data-collection-mode="tracks"]:not([hidden]) > .sv-queue-current-row .sv-queue-current-more::after{content:none!important;display:none!important}
 html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-music-view="player"].sv-queue-inline:not(.sv-music-radio-player):not(.sv-karaoke-active):not(.sv-music-lyrics-mode) > #sayviMusicCollection#sayviMusicCollection[data-collection-mode="tracks"]:not([hidden]) > .sv-queue-current-row .sv-queue-current-more svg{width:21px!important;height:21px!important;fill:currentColor!important}
 html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-music-view="player"].sv-queue-inline:not(.sv-music-radio-player):not(.sv-karaoke-active):not(.sv-music-lyrics-mode) > #sayviMusicCollection#sayviMusicCollection[data-collection-mode="tracks"]:not([hidden]) > .sv-queue-current-row .sv-queue-current-more:focus-visible{outline:2px solid currentColor!important;outline-offset:-3px!important}
+
+/* V618: the swipe wrapper, not the track button, owned the remaining separator.
+   Keep the swipe reveal and a temporary drop target indicator. */
+html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-music-view="player"].sv-queue-inline:not(.sv-music-radio-player):not(.sv-karaoke-active):not(.sv-music-lyrics-mode) > #sayviMusicCollection#sayviMusicCollection[data-collection-mode="tracks"]:not([hidden]) .sv-queue-slide{border:0!important;border-bottom:0!important;box-shadow:none!important}
+html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-music-view="player"].sv-queue-inline:not(.sv-music-radio-player):not(.sv-karaoke-active):not(.sv-music-lyrics-mode) > #sayviMusicCollection#sayviMusicCollection[data-collection-mode="tracks"]:not([hidden]) .sv-music-track-row.sv-queue-target{box-shadow:inset 0 -2px 0 rgba(255,255,255,.55)!important}
+html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-music-view="player"].sv-queue-inline:not(.sv-music-radio-player):not(.sv-karaoke-active):not(.sv-music-lyrics-mode) > #sayviMusicCollection#sayviMusicCollection[data-collection-mode="tracks"]:not([hidden]) .sv-queue-handle svg{width:20px!important;height:20px!important}
 </style>
 </body></html>
