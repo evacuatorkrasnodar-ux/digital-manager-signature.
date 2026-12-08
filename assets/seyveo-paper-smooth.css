@@ -5,30 +5,64 @@ html body #notePaperDialog.sv-paper-studio[open] #notePaperSettingsMenu .sv-poli
  position:absolute;inset:0;z-index:10;pointer-events:auto;
  touch-action:none;-webkit-tap-highlight-color:transparent;
 }
-#notePaperDialog .sv-paper-smooth-bar{
+/* Approved segmented graphite capsule. Keep the six original actions and their state. */
+html:root body #notePaperDialog#notePaperDialog.sv-paper-studio[open] .sv-paper-smooth-bar{
+ --smooth-fg:#f5f5f7;--smooth-divider:rgba(255,255,255,.105);
+ --smooth-selected:rgba(255,255,255,.085);
+ --smooth-cancel:linear-gradient(180deg,#a4a8ae,#777b81);
+ --smooth-cancel-fg:#202328;
  box-sizing:border-box;position:absolute;top:74px;left:50%;
  transform:translateX(-50%);display:flex;align-items:center;justify-content:center;
- gap:4px;width:max-content;max-width:calc(100% - 18px);padding:5px;
- border:1px solid rgba(255,255,255,.14);border-radius:14px;
- background:rgba(55,55,58,.96);color:#f5f5f7;
- box-shadow:0 3px 14px rgba(0,0,0,.13);
- -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+ gap:0!important;width:max-content;max-width:calc(100% - 18px);padding:3px!important;
+ border:1px solid rgba(220,224,230,.24)!important;border-radius:999px!important;
+ background:linear-gradient(180deg,rgba(66,67,70,.94),rgba(39,40,43,.96))!important;
+ color:var(--smooth-fg)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 3px 9px rgba(0,0,0,.12)!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
 }
-#notePaperDialog .sv-paper-smooth-bar > button{
- box-sizing:border-box;display:grid;place-items:center;flex:0 1 auto;
- min-width:42px;min-height:34px;margin:0;padding:0 8px;
- border:0;border-radius:10px;background:transparent;box-shadow:none;
- color:inherit;font:580 11.5px/1 -apple-system,BlinkMacSystemFont,sans-serif;
- white-space:nowrap;
+html:root body #notePaperDialog#notePaperDialog.sv-paper-studio[open] .sv-paper-smooth-bar > button{
+ box-sizing:border-box;position:relative!important;display:grid;place-items:center;
+ flex:0 1 auto;min-width:0!important;width:auto!important;max-width:none!important;
+ height:34px!important;min-height:34px!important;max-height:34px!important;
+ margin:0!important;padding:0 clamp(5px,1.65vw,12px)!important;
+ border:0!important;border-radius:999px!important;background:transparent!important;
+ box-shadow:none!important;color:var(--smooth-fg)!important;
+ -webkit-text-fill-color:currentColor!important;
+ font:500 clamp(10px,2.9vw,13px)/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+ letter-spacing:0!important;white-space:nowrap;transform:none!important;
 }
-#notePaperDialog .sv-paper-smooth-bar > button[aria-pressed="true"]{
- background:rgba(255,255,255,.16);box-shadow:inset 0 1px 3px rgba(0,0,0,.13);
+html:root body #notePaperDialog#notePaperDialog.sv-paper-studio[open] .sv-paper-smooth-bar > button::before{
+ content:none!important;display:none!important;
 }
-#notePaperDialog .sv-paper-smooth-bar > .sv-paper-smooth-apply{
- background:rgba(255,255,255,.19);font-weight:630;
+html:root body #notePaperDialog#notePaperDialog.sv-paper-studio[open] .sv-paper-smooth-bar > button::after{
+ content:""!important;display:block!important;position:absolute!important;
+ top:8px!important;bottom:8px!important;left:auto!important;right:0!important;
+ width:1px!important;height:auto!important;border:0!important;border-radius:0!important;
+ background:var(--smooth-divider)!important;box-shadow:none!important;
+ transform:none!important;opacity:1!important;pointer-events:none;
 }
-#notePaperDialog .sv-paper-smooth-bar > button:focus-visible{
- outline:2px solid #a8c8ff;outline-offset:1px;
+html:root body #notePaperDialog#notePaperDialog.sv-paper-studio[open] .sv-paper-smooth-bar > button:is(:last-of-type,:nth-of-type(3),:nth-of-type(4))::after{
+ content:none!important;display:none!important;
+}
+html:root body #notePaperDialog#notePaperDialog.sv-paper-studio[open] .sv-paper-smooth-bar > button:is([aria-pressed="true"],[aria-expanded="true"]){
+ background:var(--smooth-selected)!important;
+}
+html:root body #notePaperDialog#notePaperDialog.sv-paper-studio[open] .sv-paper-smooth-bar > button.sv-paper-smooth-apply{
+ background:transparent!important;font-weight:500!important;
+}
+/* Cancel is the fourth action in the existing bar; use the reference's satin inset. */
+html:root body #notePaperDialog#notePaperDialog.sv-paper-studio[open] .sv-paper-smooth-bar > button:nth-of-type(4){
+ background:var(--smooth-cancel)!important;color:var(--smooth-cancel-fg)!important;
+ box-shadow:inset 0 0 0 1px rgba(255,255,255,.32),inset 0 1px 0 rgba(255,255,255,.28)!important;
+}
+html:root body #notePaperDialog#notePaperDialog.sv-paper-studio[open] .sv-paper-smooth-bar > button:active{
+ filter:brightness(.91)!important;transform:none!important;
+}
+html:root body #notePaperDialog#notePaperDialog.sv-paper-studio[open] .sv-paper-smooth-bar > button:focus-visible{
+ outline:2px solid #a8c8ff!important;outline-offset:-2px!important;
+}
+@media(max-width:360px){
+ html:root body #notePaperDialog#notePaperDialog.sv-paper-studio[open] .sv-paper-smooth-bar > button{padding-inline:4px!important;font-size:10px!important}
 }
 #notePaperDialog .sv-paper-smooth-choices[hidden]{display:none!important}
 #notePaperDialog .sv-paper-smooth-choices{
@@ -47,15 +81,14 @@ html body #notePaperDialog.sv-paper-studio[open] #notePaperSettingsMenu .sv-poli
 #notePaperDialog .sv-paper-smooth-choices > button:focus-visible{
  outline:2px solid #a8c8ff;outline-offset:1px;
 }
-#notePaperDialog.sv-paper-light-surface .sv-paper-smooth-bar{
- background:rgba(251,251,252,.98);color:#292d34;
- border-color:rgba(46,56,72,.1);box-shadow:0 3px 12px rgba(27,37,52,.09);
-}
-#notePaperDialog.sv-paper-light-surface .sv-paper-smooth-bar > button[aria-pressed="true"]{
- background:#e8ebef;box-shadow:inset 0 1px 3px rgba(78,87,104,.10);
-}
-#notePaperDialog.sv-paper-light-surface .sv-paper-smooth-bar > .sv-paper-smooth-apply{
- background:#e8ebef;
+html:root body #notePaperDialog#notePaperDialog.sv-paper-studio.sv-paper-light-surface[open] .sv-paper-smooth-bar{
+ --smooth-fg:#292d34;--smooth-divider:rgba(50,55,64,.12);
+ --smooth-selected:rgba(50,55,64,.07);
+ --smooth-cancel:linear-gradient(180deg,#f9fafb,#dce0e5);
+ --smooth-cancel-fg:#292d34;
+ background:linear-gradient(180deg,#f9fafb,#e9ebee)!important;
+ border-color:rgba(46,56,72,.17)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 3px 9px rgba(27,37,52,.07)!important;
 }
 #notePaperDialog.sv-paper-light-surface .sv-paper-smooth-choices{
  background:rgba(251,251,252,.98);color:#292d34;
