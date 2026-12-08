@@ -1541,7 +1541,7 @@ function openTrackContext(file,anchor,extras=[]){
  if(canQueue){const remaining=order.slice(at+1).filter(f=>f!==file),tail=remaining[remaining.length-1];if(tail){const label=afterAction.querySelector('span'),sub=document.createElement('small');sub.textContent=infoFor(tail).title||tail.name||'Последний трек';label.append(sub)}}
  else{const note=document.createElement('div');note.className='sv-track-popover-unavailable';note.textContent=reason;menu.append(note)}
  if(position>at&&at>=0&&!isRadio())add('unqueue','Убрать из очереди',()=>queueFileAction(file,'remove'));
- if(dock?.recommendLessTrack){const less=add('less','Рекомендовать реже',()=>{if(dock.recommendLessTrack(favoriteId(file)))sayviMessage('Учту это в подборке «В твоём вкусе».');else sayviMessage('Не удалось сохранить предпочтение.')});less.classList.add('sv-track-queue-start')}
+ if(dock?.recommendLessTrack){const less=add('less','Рекомендовать реже',()=>{if(dock.recommendLessTrack(favoriteId(file)))sayviMessage('Учту это в подборке «Ваше направление».');else sayviMessage('Не удалось сохранить предпочтение.')});less.classList.add('sv-track-queue-start')}
  for(const extra of extras)add(extra.key,extra.label,extra.action,extra.danger);
  document.body.append(menu);trackContextClose=dismiss;
  function place(){const rect=anchor.getBoundingClientRect(),vw=vp?.width||window.innerWidth,vh=vp?.height||window.innerHeight,vx=vp?.offsetLeft||0,vy=vp?.offsetTop||0;
@@ -1758,7 +1758,12 @@ function collectionRender(){
     const forget=()=>removeFavoriteFromList(key);remove.addEventListener('click',forget);
     btn.setAttribute('aria-keyshortcuts','Delete');slide.append(btn,remove);row=slide;
     bindQueueGesture(btn,null,match?.file,list,slide,remove,forget);
-     if(match&&!match.file.radio)bindQueueContext(btn,match.file,slide);
+     if(match&&!match.file.radio){
+      bindQueueContext(btn,match.file,slide);
+      slide.classList.add('sv-favorite-has-more');
+      const more=document.createElement('button');more.type='button';more.className='sv-track-more';more.setAttribute('aria-label','Действия: '+name.textContent);more.setAttribute('aria-haspopup','true');more.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.55"/><circle cx="12" cy="12" r="1.55"/><circle cx="19" cy="12" r="1.55"/></svg>';
+      more.addEventListener('click',e=>{e.stopPropagation();openTrackContext(match.file,more)});slide.append(more);
+     }
   }
   if(!match){
    btn.classList.add('sv-music-favorites-unavailable');btn.title='Файл недоступен. Добавить повторно';
