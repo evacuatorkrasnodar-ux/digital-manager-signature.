@@ -893,6 +893,89 @@ function medicalFilter(q){
  const drugs=/(?:лекарств|препарат|таблет|капсул|антибиот|побоч|противопоказан|совместим|взаимодейств|инструкци)/iu.test(q);
  return drugs?' (site:medlineplus.gov OR site:nhs.uk OR site:msdmanuals.com OR site:grls.rosminzdrav.ru OR site:fda.gov OR site:ema.europa.eu)':' (site:who.int OR site:nhs.uk OR site:medlineplus.gov OR site:msdmanuals.com OR site:minzdrav.gov.ru OR site:mayoclinic.org OR site:cdc.gov OR site:heart.org)';
 }
+/* Direct public reference lookup, independent of Brave and Wikipedia. */
+const medicalDrugNames=[
+ [/бисопролол(?:а|ом|у)?(?![а-яё])|\bbisoprolol\b/iu,'bisoprolol'],
+ [/метопролол|\bmetoprolol\b/iu,'metoprolol'],[/амлодипин|\bamlodipine\b/iu,'amlodipine'],
+ [/лозартан|\blosartan\b/iu,'losartan'],[/эналаприл|\benalapril\b/iu,'enalapril'],
+ [/лизиноприл|\blisinopril\b/iu,'lisinopril'],[/каптоприл|\bcaptopril\b/iu,'captopril'],
+ [/парацетамол|ацетаминофен|\bacetaminophen\b|\bparacetamol\b/iu,'acetaminophen'],
+ [/ибупрофен|\bibuprofen\b/iu,'ibuprofen'],[/аспирин|ацетилсалицилов|\baspirin\b/iu,'aspirin'],
+ [/омепразол|\bomeprazole\b/iu,'omeprazole'],[/метформин|\bmetformin\b/iu,'metformin'],
+ [/аторвастатин|\batorvastatin\b/iu,'atorvastatin'],[/розувастатин|\brosuvastatin\b/iu,'rosuvastatin'],
+ [/амоксициллин|\bamoxicillin\b/iu,'amoxicillin'],[/азитромицин|\bazithromycin\b/iu,'azithromycin'],
+ [/цетиризин|\bcetirizine\b/iu,'cetirizine'],[/лоратадин|\bloratadine\b/iu,'loratadine'],
+ [/левотироксин|\blevothyroxine\b/iu,'levothyroxine'],[/фуросемид|\bfurosemide\b/iu,'furosemide'],
+ [/индапамид|\bindapamide\b/iu,'indapamide'],[/спиронолактон|\bspironolactone\b/iu,'spironolactone'],
+ [/варфарин|\bwarfarin\b/iu,'warfarin'],[/апиксабан|\bapixaban\b/iu,'apixaban']
+];
+const medicalTopics=[
+ [/инсульт/iu,'stroke'],[/инфаркт/iu,'heart attack'],[/головокруж|кружится голова/iu,'dizziness and vertigo'],
+ [/головн\w*\s+бол|болит голова/iu,'headache'],[/мигрен/iu,'migraine'],[/бессон|плохо сп|не могу уснуть/iu,'insomnia'],
+ [/давлен|гипертони/iu,'high blood pressure'],[/гипотони/iu,'low blood pressure'],
+ [/пульс|сердцебиен/iu,'heart palpitations'],[/аритми/iu,'arrhythmia'],[/устал|слабост/iu,'fatigue'],
+ [/тошнот|тошнит|рвот/iu,'nausea and vomiting'],[/изжог/iu,'acid reflux'],[/кашел|кашл/iu,'cough'],
+ [/одыш|не хватает воздуха/iu,'breathing problems'],[/температур|лихорад/iu,'fever'],
+ [/диабет|сахар в крови/iu,'diabetes'],[/анеми/iu,'anemia'],[/аллерги/iu,'allergy'],
+ [/холестерин/iu,'cholesterol'],[/питани/iu,'nutrition'],[/витамин/iu,'vitamins'],
+ [/тревог|паническ/iu,'anxiety'],[/депресси/iu,'depression'],[/сон|спать/iu,'sleep'],
+ [/боль в груди/iu,'chest pain'],[/бол\w*\s+в\s+спин/iu,'back pain'],[/от[её]к/iu,'edema'],
+ [/диаре|понос/iu,'diarrhea'],[/запор/iu,'constipation'],[/обезвож/iu,'dehydration'],
+ [/почки|почечн/iu,'kidney diseases'],[/щитовид/iu,'thyroid diseases'],[/астм/iu,'asthma'],
+ [/сердц/iu,'heart diseases'],[/первая помощь/iu,'first aid']
+];
+function medicalDirectTerm(q){
+ const drugHits=medicalDrugNames.filter(([re])=>re.test(q));
+ // Do not infer the safety of a combination from one product label.
+ if(drugHits.length>1||/совместим|взаимодейств|вместе с|сочетани/iu.test(q))return null;
+ if(drugHits.length===1)return {kind:'drug',term:drugHits[0][1]};
+ const topic=medicalTopics.find(([re])=>re.test(q));
+ if(topic)return {kind:'topic',term:topic[1]};
+ return null;
+}
+async function medicalDirect(q,signal){
+ const target=medicalDirectTerm(q);if(!target||signal.aborted)return [];
+ const {kind,term}=target;
+ const url=new URL(kind==='drug'?'https://api.fda.gov/drug/label.json':'https://wsearch.nlm.nih.gov/ws/query');
+ if(kind==='drug'){url.searchParams.set('search','openfda.generic_name:"'+term.toUpperCase()+'"');url.searchParams.set('limit','5')}
+ else{url.searchParams.set('db','healthTopics');url.searchParams.set('term',term);url.searchParams.set('retmax','4');url.searchParams.set('tool','SEYVEO')}
+ let body='';
+ // Try the official endpoint directly; same-origin proxy covers browsers without CORS.
+ const request=async (address,options={})=>{
+  const c=new AbortController(),abort=()=>c.abort();if(signal.aborted)return null;
+  signal.addEventListener('abort',abort,{once:true});const timer=setTimeout(abort,6500);
+  try{const response=await fetch(address,{...options,signal:c.signal});return response.ok?await response.text():null}catch{return null}finally{clearTimeout(timer);signal.removeEventListener('abort',abort)}
+ };
+ body=await request(url.href,{credentials:'omit',referrerPolicy:'no-referrer'});
+ if(!body&&!signal.aborted){const proxy=await request('/api/seyveo-medical-source',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({message:kind+':'+term})});try{const data=JSON.parse(proxy||'null');if(data?.status==='results')body=data.body}catch{}}
+ if(!body||signal.aborted||body.length>2500000)return [];
+ if(kind==='drug'){
+  try{
+   const data=JSON.parse(body),rows=Array.isArray(data.results)?data.results:[],out=[];
+   const normalized=v=>String(v||'').trim().toLowerCase();
+   for(const row of rows){
+    const generic=Array.isArray(row?.openfda?.generic_name)?row.openfda.generic_name:[];
+    const valid=generic.some(x=>{const n=normalized(x);return n===term||n===term+' fumarate'||n===term+' hydrochloride'||n===term+' succinate'||n===term+' tartrate'||n===term+' calcium'||n===term+' sodium'||n===term+' besylate'});
+    if(!valid)continue;
+    const set=String(row.set_id||''),source=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(set)?'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid='+set:url.href;
+    const sections=/побоч|side effect/iu.test(q)?[['Побочные реакции','adverse_reactions'],['Предупреждения','warnings']]:/противопоказан|contraindication/iu.test(q)?[['Противопоказания','contraindications'],['Предупреждения','warnings']]:[['Показания','indications_and_usage'],['Предупреждения','warnings']];
+    for(const [label,key] of sections){const snippet=Array.isArray(row[key])?row[key].join(' ').replace(/\s+/g,' ').trim():'';if(snippet)out.push({title:label+' · '+generic[0]+' (FDA, США)',snippet:snippet.slice(0,600),url:source})}
+    if(out.length)return out;
+   }
+  }catch{}
+  return [];
+ }
+ try{
+  const xml=new DOMParser().parseFromString(body,'application/xml');
+  if(xml.querySelector('parsererror'))return [];
+  return Array.from(xml.querySelectorAll('document[url]')).slice(0,4).flatMap(doc=>{
+   const title=doc.querySelector('content[name="title"]')?.textContent?.trim()||'';
+   const raw=doc.querySelector('content[name="FullSummary"]')?.textContent||doc.querySelector('content[name="snippet"]')?.textContent||'';
+   const snippet=raw.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
+   const address=doc.getAttribute('url');return title&&snippet&&address?[{title:title+' · MedlinePlus',snippet:snippet.slice(0,600),url:address}]:[];
+  });
+ }catch{return []}
+}
 async function searchMedicalHere(){
  const q=field.value.trim();
  if(!medicalScope||!active||q.length<2||q.length>240)return;
@@ -907,13 +990,16 @@ async function searchMedicalHere(){
  const filter=medicalFilter(q);
  let timer;try{
   let payload=null;
-  if(window.SEYVEO_SEARCH_HUB?.searchPublic){
+  const direct=await medicalDirect(q,controller.signal);
+  if(!current())return;
+  if(!direct.length&&window.SEYVEO_SEARCH_HUB?.searchPublic){
    try{localStorage.setItem('seyveo-public-web-search-consent-v1','yes')}catch{}
-   try{payload=await Promise.race([window.SEYVEO_SEARCH_HUB.searchPublic(q+filter,{signal:controller.signal}),new Promise(resolve=>{timer=setTimeout(()=>{controller.abort();resolve(null)},12000)})])}catch{}
+   const attempt=new AbortController(),abort=()=>attempt.abort();controller.signal.addEventListener('abort',abort,{once:true});
+   try{payload=await Promise.race([window.SEYVEO_SEARCH_HUB.searchPublic(q+filter,{signal:attempt.signal}),new Promise(resolve=>{timer=setTimeout(()=>{attempt.abort();resolve(null)},12000)})])}catch{}finally{controller.signal.removeEventListener('abort',abort)}
   }
   clearTimeout(timer);
   if(!current())return;
-  const found=(payload?.status==='results'&&Array.isArray(payload.results)?payload.results:[]).map(safePublicSource).filter(x=>x&&medicalDomains.some(d=>{const h=new URL(x.url).hostname.toLowerCase();return h===d||h.endsWith('.'+d)})).slice(0,6);
+  const found=(direct.length?direct:(payload?.status==='results'&&Array.isArray(payload.results)?payload.results:[])).map(safePublicSource).filter(x=>x&&medicalDomains.some(d=>{const h=new URL(x.url).hostname.toLowerCase();return h===d||h.endsWith('.'+d)})).slice(0,6);
   if(!found.length){show(heading('Медицинские источники'),note('Живые результаты недоступны. Можно продолжить в браузере.'),knowledgeLink('Поиск по медицинским сайтам','https://www.google.com/search?q='+encodeURIComponent(q+filter),'sv-search-external'));return}
   const excerpts=found.filter(x=>x.snippet);
   const answer=document.createElement('section');answer.className='sv-medical-answer';
