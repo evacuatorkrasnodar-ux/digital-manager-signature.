@@ -12,12 +12,14 @@ const SpeechInput=window.SpeechRecognition||window.webkitSpeechRecognition;
 let searchRecognition=null,viewportFrame=0;
 if(!screen||!field||!results||!closeButton||!trigger)return;
 let active=false,previousFocus=null,previousOverflow='',searchEpoch=0,liveMatches=[],artistView='';
-let healthSearch=false,searchPortalSlot=null;
+let healthSearch=false,healthSearchLayer=null,healthSearchOwner=null;
 
 /* Shared bottom search sheet: same engine and controls for Music, Studio and other scopes. */
 const searchSheetStyle=document.createElement('style');
 searchSheetStyle.id='svGlobalSearchCompactSheet';
 searchSheetStyle.textContent=`
+#svHealthSearchLayer::backdrop{background:rgba(26,38,34,.16)!important}
+html:root body #svHealthSearchLayer[open] #svGlobalSearch.sv-search-compact:not([hidden]){z-index:2147483640!important;pointer-events:auto!important;visibility:visible!important;opacity:1!important;}
 html:root body #svGlobalSearch.sv-search-compact:not([hidden]){
  --sv-search-sheet-gap:max(8px,env(safe-area-inset-bottom,0px));
  position:fixed!important;inset:auto!important;left:50%!important;
@@ -860,11 +862,12 @@ async function searchPublicHere(){
  if(health){
   if(!healthPublicLookup(query)){results.append(note('Для интернет-поиска сформулируйте общий вопрос без личных данных.'));return;}
   if(!window.confirm('Отправить введённый запрос в интернет-поиск? Не включайте личные измерения, диагнозы или другие конфиденциальные данные. Записи из журнала не передаются.'))return;
+  try{localStorage.setItem('seyveo-public-web-search-consent-v1','yes')}catch{}
  }else if(!isPublicLookup(query))return;
  cancelPublicSearch();
  const controller=new AbortController();publicRequest=controller;
  const epoch=searchEpoch;
- const current=()=>active&&epoch===searchEpoch&&publicRequest===controller&&field.value.trim()===raw&&!controller.signal.aborted;
+ const current=()=>active&&epoch===searchEpoch&&publicRequest===controller&&field.value.trim()===raw;
  results.querySelector('#svPublicSearchResults')?.remove();
  const group=document.createElement('section');group.id='svPublicSearchResults';
  const status=note('Ищу в интернете…');status.setAttribute('role','status');
@@ -918,7 +921,7 @@ function render(){
  cancelRadioSearch();cancelPublicSearch();cancelKnowledge();const epoch=++searchEpoch;
  if(vaultSearchTimer!==null){clearTimeout(vaultSearchTimer);vaultSearchTimer=null;}
  const query=normalize(field.value),raw=field.value.trim();
- screen.classList.toggle('sv-search-idle-state',!raw);
+ screen.classList.toggle('sv-search-idle-state',!raw&&!healthSearch);
  results.replaceChildren();liveMatches=[];
  if(healthSearch){
   preparedPlan=null;
@@ -1092,15 +1095,24 @@ function startSearchVoice(){
 let studioSearchDialog=null,studioSearchOrigin=null;
 function open(options={}){
  if(active)return true;
- const studio=options.studioDialog;
+ let studio=options.studioDialog;
  if(!studio?.open&&(trigger.dataset.svMusicAction||trigger.dataset.svBrowserAction))return false;
  healthSearch=options.scope==='health';
+ if(healthSearch){
+  healthSearchOwner=studio;
+  const layer=document.createElement('dialog');layer.id='svHealthSearchLayer';layer.setAttribute('aria-label','Поиск о здоровье');
+  for(const [k,v] of Object.entries({position:'fixed',inset:'0',width:'100%',height:'100%',maxWidth:'none',maxHeight:'none',margin:'0',padding:'0',border:'0',borderRadius:'0',background:'transparent',boxShadow:'none',overflow:'visible'}))layer.style.setProperty(k.replace(/[A-Z]/g,m=>'-'+m.toLowerCase()),v,'important');
+  document.body.append(layer);healthSearchLayer=layer;studio=layer;
+  layer.addEventListener('cancel',e=>{e.preventDefault();close({restoreFocus:true});});
+  layer.addEventListener('click',e=>{if(e.target===layer)close({restoreFocus:true});});
+  try{layer.showModal()}catch{layer.remove();healthSearchLayer=null;healthSearchOwner=null;healthSearch=false;return false;}
+ }
  previousFocus=options.source||document.activeElement;
  if(studio?.open){
   studioSearchDialog=studio;
   studioSearchOrigin=document.createComment('SEYVEO search origin');
   screen.before(studioSearchOrigin);
-  if(options.portalHost&&options.portalSlot){searchPortalSlot=screen.getAttribute('slot');screen.slot=options.portalSlot;options.portalHost.append(screen);}else studio.append(screen);
+  studio.append(screen);
   studio.addEventListener('close',closeStudioSearch,{once:true});
  }
 
@@ -1113,7 +1125,7 @@ function open(options={}){
  previousOverflow=document.body.style.overflow;
  document.body.style.overflow='hidden';
  field.value='';
- const radio=radioContext(),podcast=podcastContext(),music=location.hash==='#sayvi-music'&&!radio;
+ const radio=radioContext(),podcast=podcastContext(),music=!healthSearch&&location.hash==='#sayvi-music'&&!radio;
  const scope=searchContext().kind;
  // The same bottom capsule always names the active search scope.
  const placeholder=radio?'Станции, частоты, жанры':podcast?'Подкасты, авторы, темы':({
@@ -1160,8 +1172,8 @@ function close({restoreFocus=false}={}){
  document.documentElement.classList.remove('sv-global-search-open');
  document.body.style.overflow=previousOverflow;
  if(studioSearchDialog){studioSearchDialog.removeEventListener('close',closeStudioSearch);studioSearchOrigin?.replaceWith(screen);studioSearchDialog=null;studioSearchOrigin=null;}
- if(healthSearch){if(searchPortalSlot===null)screen.removeAttribute('slot');else screen.setAttribute('slot',searchPortalSlot);searchPortalSlot=null;}
- healthSearch=false;
+ if(healthSearchLayer){const layer=healthSearchLayer;healthSearchLayer=null;if(layer.open)layer.close();layer.remove();}
+ healthSearchOwner=null;healthSearch=false;
  trigger.setAttribute('aria-expanded','false');
  trigger.setAttribute('aria-label','Умный поиск SEYVEO');
  if(restoreFocus&&(previousFocus?.isConnected))previousFocus.focus({preventScroll:true});
@@ -1175,11 +1187,11 @@ function visit(action,{reveal=false}={}){
   return;
  }
  if(action==='public-search'){void searchPublicHere();return;}
- if(action==='health-ask'){const q=field.value.trim(),studio=studioSearchDialog;close();if(studio?.open)studio.close();openSayvi(q,{submit:false});return;}
+ if(action==='health-ask'){const q=field.value.trim(),owner=healthSearchOwner;close();if(owner?.open)owner.close();openSayvi(q,{submit:false});return;}
  if(action.startsWith('public-source:')){
   const entry=publicSources[Number(action.slice(14))];
   if(!entry)return;
-  if(typeof window.SEYVEO_BROWSER?.open==='function'){const studio=healthSearch?studioSearchDialog:null;close();if(studio?.open)studio.close();window.SEYVEO_BROWSER.open(entry.url);}
+  if(typeof window.SEYVEO_BROWSER?.open==='function'){const owner=healthSearch?healthSearchOwner:null;close();if(owner?.open)owner.close();window.SEYVEO_BROWSER.open(entry.url);}
   else results.append(note('Браузер пока недоступен. Источник: '+entry.url));
   return;
  }
