@@ -11799,14 +11799,24 @@ html:root[data-theme="light"][data-theme] body #seyveoPayDialog#seyveoPayDialog 
  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
 }
 </style>
-<style id="svBackContinuityV611">
-/* Match the Work header axis; do not move the full-player grabber. */
+<style id="svBackContinuityV612">
+/* Match My World's visible mobile Back axis: its 14px header padding plus
+   the outer app gutter. Music's edge-to-edge header owns the full inset.
+   The player grabber, cover artwork, dock and content remain untouched. */
 #sayviMusicPage #sayviMusicMinimize > .sv-music-home-back-mask{display:none!important}
 html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage:not([data-music-view="player"]) > header.sv-music-head{
  padding-top:var(--sv-apple-top-inset,calc(6px + env(safe-area-inset-top,0px)))!important;
  padding-left:max(var(--sv-header-side-gap,12px),env(safe-area-inset-left,0px))!important;
  padding-right:max(var(--sv-header-side-gap,12px),env(safe-area-inset-right,0px))!important;
  transition:none!important;animation:none!important;
+}
+@media(max-width:600px) and (orientation:portrait){
+ html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage:not([data-music-view="player"]) > header.sv-music-head{
+  --sv-music-back-axis-side:20px;
+  padding-left:max(var(--sv-music-back-axis-side),env(safe-area-inset-left,0px))!important;
+  padding-right:max(var(--sv-music-back-axis-side),env(safe-area-inset-right,0px))!important;
+  padding-top:calc(8px + env(safe-area-inset-top,0px))!important;
+ }
 }
 html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"] > header.sv-music-head > #sayviMusicMinimize#sayviMusicMinimize{
  margin:0 auto 0 0!important;align-self:start!important;justify-self:start!important;
