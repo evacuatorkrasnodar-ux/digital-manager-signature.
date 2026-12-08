@@ -2836,3 +2836,18 @@ html:root[data-theme="light"][data-theme] body #svCabinetDialog#svCabinetDialog[
 html:root[data-theme="light"][data-theme] body #svCabinetDialog#svCabinetDialog[open] .sv-cabinet-goal-mark:not(.is-selected) svg{visibility:hidden!important;}
 html:root[data-theme="light"][data-theme] body #svCabinetDialog#svCabinetDialog[open] .sv-cabinet-goal-row{border-bottom-color:rgba(37,48,60,.075)!important;}
 html:root[data-theme="light"][data-theme] body #svCabinetDialog#svCabinetDialog[open] #svCabinetSave{min-height:38px!important;height:38px!important;padding-block:0!important;}
+
+/* Goal detail: the same actual footer is reused by every tool. Keep destructive ink. */
+html:root[data-theme="light"][data-theme] body #svCabinetDialog#svCabinetDialog[open] .sv-cabinet-footer > #svCabinetSave#svCabinetSave:not([hidden]):not(:disabled),
+html:root[data-theme="light"][data-theme] body #svCabinetDialog#svCabinetDialog[open] .sv-cabinet-footer > .sv-cabinet-guide-action[data-selected]:not([hidden]):not(:disabled){
+ box-sizing:border-box!important;flex:0 1 auto!important;min-width:0!important;max-width:100%!important;
+ min-height:38px!important;height:38px!important;padding:0 14px!important;margin:0!important;
+ border-radius:999px!important;background:var(--sv-volume-card-face,#f7f8fa)!important;background-image:none!important;
+ border:var(--sv-volume-card-edge,1px solid #d5d9de)!important;box-shadow:var(--sv-volume-card-shadow,none)!important;
+ color:#216d68!important;white-space:nowrap!important;font-size:clamp(11px,3.2vw,13px)!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;transform:none!important;
+}
+html:root[data-theme="light"][data-theme] body #svCabinetDialog#svCabinetDialog[open] .sv-cabinet-footer > .sv-cabinet-guide-action[data-selected="true"]:not([hidden]):not(:disabled){color:#b43e3e!important;}
+html:root[data-theme="light"][data-theme] body #svCabinetDialog#svCabinetDialog[open][data-cabinet-view="guide"] .sv-cabinet-footer{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;}
+html:root[data-theme="light"][data-theme] body #svCabinetDialog#svCabinetDialog[open] .sv-cabinet-footer > #svCabinetSave#svCabinetSave::before,html:root[data-theme="light"][data-theme] body #svCabinetDialog#svCabinetDialog[open] .sv-cabinet-footer > #svCabinetSave#svCabinetSave::after{content:none!important;display:none!important;}
+@media(max-width:350px){html:root[data-theme="light"][data-theme] body #svCabinetDialog#svCabinetDialog[open] .sv-cabinet-footer > .sv-cabinet-guide-action[data-selected]:not([hidden]):not(:disabled){padding-inline:9px!important;white-space:normal!important;text-align:center!important;}}
