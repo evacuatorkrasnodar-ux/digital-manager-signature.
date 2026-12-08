@@ -636,6 +636,29 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
    const docs=await searchLocalIndex('управление клиентскими заявками',ROOT);
    send(res,200,{ready:true,exampleMatches:docs.length});return;
   }
+  // Dedicated public medical reference APIs. Never forward a journal, profile or chat history.
+  if(req.method==='POST'&&path==='/api/seyveo-medical-source'){
+   if(req.headers.origin!==localOrigin(req)){send(res,403,{error:'Недоверенная страница.'});return}
+   if(!/^application\/json(?:\s*;|$)/i.test(String(req.headers['content-type']||''))){send(res,415,{error:'Ожидается JSON.'});return}
+   let q;try{q=await readQuestion(req)}catch{send(res,400,{error:'Некорректный запрос.'});return}
+   const match=/^(drug|topic):([a-z][a-z -]{1,79})$/i.exec(q);
+   if(!match){send(res,400,{error:'Требуется название препарата или медицинская тема.'});return}
+   const now=Math.floor(Date.now()/60000);if(searchMinute!==now){searchMinute=now;searchCount=0}
+   if(searchCount>=10){send(res,429,{error:'Слишком много запросов.'});return}searchCount++;
+   const kind=match[1].toLowerCase(),term=match[2].trim();
+   const url=new URL(kind==='drug'?'https://api.fda.gov/drug/label.json':'https://wsearch.nlm.nih.gov/ws/query');
+   if(kind==='drug'){url.searchParams.set('search','openfda.generic_name:"'+term.toUpperCase()+'"');url.searchParams.set('limit','5')}
+   else{url.searchParams.set('db','healthTopics');url.searchParams.set('term',term);url.searchParams.set('retmax','4');url.searchParams.set('tool','SEYVEO')}
+   try{
+    const response=await fetch(url.href,{headers:{accept:kind==='drug'?'application/json':'application/xml','user-agent':'SEYVEO-Medical/1.0'},redirect:'error',signal:AbortSignal.timeout(9000)});
+    if(response.status===404){send(res,200,{status:'empty'});return}
+    if(!response.ok)throw Error('medical-provider-unavailable');
+    const body=await response.text();
+    if(body.length>2500000)throw Error('medical-response-too-large');
+    send(res,200,{status:'results',body});
+   }catch{send(res,503,{status:'unavailable'});}
+   return;
+  }
   if(req.method==='GET'&&path==='/api/seyveo-live-search-status'){
    // Capability only: never reveal the provider credential, even to localhost.
    send(res,200,{configured:typeof liveSearch==='function',
