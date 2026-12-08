@@ -1079,7 +1079,7 @@ function mount(target,{
    if(!open)return;
    formatMenu.setAttribute('aria-label',kind==='size'?'Размер шрифта':kind==='align'?'Выравнивание текста':'Оформление текста');
    formatMenu.replaceChildren();
-   if(kind==='format'){const inspector=window.SEYVEO_EDITOR_CAPSULE?.textInspector({value:{...wordStyle,font:wordStyle.font||'system',color:wordStyle.color||'#172027'},sizes:[10,11,12,14,16,18,20,24],unit:' пт',onChange(value){size.value=String(value.size);alignment.value=value.alignment;wordStyle.font=value.font;wordStyle.color=value.color;draftEdited=true;refreshStyle();void persistDraft();}});if(inspector)formatMenu.append(inspector);formatMenu.append(firstLine);return;}
+   if(kind==='format'){const inspector=window.SEYVEO_EDITOR_CAPSULE?.textInspector({value:{...wordStyle,font:wordStyle.font||'system',color:wordStyle.color||''},sizes:[10,11,12,14,16,18,20,24],unit:' пт',onChange(value){size.value=String(value.size);alignment.value=value.alignment;wordStyle.font=value.font;wordStyle.color=value.color;draftEdited=true;refreshStyle();void persistDraft();}});if(inspector)formatMenu.append(inspector);formatMenu.append(firstLine);return;}
    const source=kind==='size'?size:alignment;
    for(const option of source.options){
     const row=button('',()=>{
