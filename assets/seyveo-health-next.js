@@ -188,7 +188,9 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 #healthScreen[data-view=meds] .med-day-number{width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:var(--soft);font-size:13px;font-weight:600;position:relative}
 #healthScreen[data-view=meds] .med-day-number.is-complete{background:#087e9d;color:white}
 #healthScreen[data-view=meds] .med-day-number.is-partial{background:conic-gradient(#2b9eb6 var(--med-fraction),var(--soft) 0)}
-#healthScreen[data-view=meds] .med-calendar-day[aria-pressed=true] .med-day-number{outline:2px solid var(--ink);outline-offset:3px}
+#healthScreen[data-view=meds] .med-calendar-day[aria-pressed=true] .med-day-number{box-shadow:0 0 0 2px var(--paper),0 0 0 3px #327c9270} 
+#healthScreen[data-view=meds] .med-calendar-day[aria-pressed=true]::before{content:'';position:absolute;top:-3px;left:50%;transform:translateX(-50%);border-left:3px solid transparent;border-right:3px solid transparent;border-top:4px solid var(--green)}
+#healthScreen[data-view=meds] .med-calendar-day[aria-pressed=true] .med-day-number:not(.is-complete):not(.is-partial){background:#dceff3;color:#216d68}
 #healthScreen[data-view=meds] .med-calendar-day:disabled{opacity:.42}
 #healthScreen[data-view=meds] .sectionHead{margin:14px 0 8px}
 #healthScreen[data-view=meds] .med-item:not(.is-taken){background:#e2f4f8;border:0}
@@ -199,10 +201,15 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 #healthScreen[data-view=meds] .med-pill svg{width:19px;height:19px}
 #healthScreen[data-view=meds] .med-mark{background:transparent;border:0;min-height:44px;padding:6px;color:#216d68;font-weight:600}
 #healthScreen[data-view=meds] .med-group-label{font-size:12px;font-weight:600;color:var(--muted);margin:12px 0 5px}
-#healthScreen[data-view=meds] .med-empty{background:var(--soft);border-radius:19px;padding:20px 16px;text-align:center;display:grid;justify-items:center;gap:9px}
-#healthScreen[data-view=meds] .med-empty-icon{width:46px;height:46px;border-radius:50%;background:#e0f3f8;color:#327c92;display:grid;place-items:center}
-#healthScreen[data-view=meds] .med-empty-icon svg{width:25px;height:25px}
-#healthScreen[data-view=meds] .med-empty p{max-width:35ch}
+#healthScreen[data-view=meds] .med-empty{background:#e8f5f8;border-radius:17px;padding:10px 12px;display:grid;grid-template-columns:36px minmax(0,1fr) 44px;align-items:center;text-align:left;gap:9px;min-height:74px}
+#healthScreen[data-view=meds] .med-empty-copy{min-width:0}
+#healthScreen[data-view=meds] .med-empty-copy h3{font-size:14px;font-weight:650;margin:0 0 3px}
+#healthScreen[data-view=meds] .med-empty .med-add-inline{width:44px;padding:0;justify-self:end}
+#healthScreen[data-view=meds] .med-empty .med-add-inline svg{width:21px;height:21px}
+:host([dark]) #healthScreen[data-view=meds] .med-empty{background:#203d43}
+#healthScreen[data-view=meds] .med-empty-icon{width:36px;height:36px;border-radius:50%;background:#d1eaf0;color:#327c92;display:grid;place-items:center}
+#healthScreen[data-view=meds] .med-empty-icon svg{width:20px;height:20px}
+#healthScreen[data-view=meds] .med-empty p{font-size:11px;line-height:1.45;margin:0}
 #healthScreen[data-view=meds] .med-add-inline{display:inline-flex;align-items:center;justify-content:center;gap:5px;color:var(--green);font-size:13px;font-weight:600;min-height:44px;padding:4px 8px;border:0;background:transparent;box-shadow:none}
 #healthScreen[data-view=meds] .med-add-inline svg{width:16px;height:16px}
 #healthScreen[data-view=meds] .med-day-note{background:var(--soft);border-radius:15px;padding:12px}
@@ -423,7 +430,7 @@ function medSchedule(w,list){
  section('Журнал приёма');
  if(!list.length){
   const empty=append('div','med-empty'),symbol=append('span','med-empty-icon',undefined,empty);symbol.innerHTML=ico('pill');
-  append('h3','','Нет лекарств',empty);append('p','muted','Добавьте назначение врача, чтобы вести расписание и отмечать приём.',empty);medAddLink(empty,'Добавить лекарство');return
+  const copy=append('div','med-empty-copy',undefined,empty);append('h3','','Добавить лекарство',copy);append('p','muted','По назначению врача',copy);const add=medAddLink(empty,'');add.setAttribute('aria-label','Добавить лекарство');return
  }
  if(today&&due.length){append('p','med-group-label','Предстоит принять');for(const x of due)medItem(x,false,true)}
  if(today&&!due.length){const empty=append('div','med-day-note');append('strong','','Все приёмы отмечены',empty);append('p','muted','На сегодня больше нет неотмеченных назначений.',empty)}
@@ -453,5 +460,5 @@ dialog.addEventListener('cancel',e=>{e.preventDefault();if(window.SEYVEO_GLOBAL_
 dialog.addEventListener('close',()=>{if(dialog.open)return;resetSearch();paintHealthViewport(false);dialog.hidden=true;dialog.style.setProperty('display','none','important')});
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-calendar-space="health"],[data-world-space="health"]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();open()},true);
 window.addEventListener('seyveo:space-edit',e=>{if(e.detail?.space==='health'&&!e.detail?.id)open()});
-window.SEYVEO_HEALTH=Object.freeze({open,close,build:'health-medications-v33'});
+window.SEYVEO_HEALTH=Object.freeze({open,close,build:'health-medications-v34'});
 })();
