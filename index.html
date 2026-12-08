@@ -12117,4 +12117,53 @@ html:root.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-music-vi
 html:root.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player) > .sv-music-controls > #sayviMusicPlay[aria-pressed="true"] .sv-queue-rounded-play,
 html:root.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player) > .sv-music-controls > #sayviMusicPlay[aria-pressed="false"] .sv-music-rounded-pause{display:none!important}
 </style>
+<style id="svStablePlayerTransportV640">
+/* One lower transport geometry for Now Playing, queue, picker and lyrics.
+   Only upper content absorbs the spare height; no change to playback events. */
+html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player){
+ --sv-music-art-size:min(100%,420px)!important;
+ --sv-fixed-control-height:66px;
+ --sv-fixed-volume-gap:clamp(8px,calc((var(--sv-player-vh,100vh) - 600px) * .16),38px);
+ --sv-fixed-tools-gap:clamp(8px,calc((var(--sv-player-vh,100vh) - 600px) * .17),40px);
+ --sv-fixed-control-reserve:calc(20px + 14px + 6px + var(--sv-fixed-control-height) + 24px + var(--sv-fixed-volume-gap) + var(--sv-fixed-tools-gap) + 44px + 8px);
+ display:flex!important;flex-direction:column!important;justify-content:flex-start!important;row-gap:0!important;
+}
+html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player) > :is(.sv-music-seek,.sv-music-times,.sv-music-controls,#svNowVolumeRow,.sv-now-tools):not([hidden]){
+ width:var(--sv-music-art-size)!important;max-width:420px!important;min-width:0!important;align-self:center!important;flex:0 0 auto!important;box-sizing:border-box!important;opacity:1!important;transition:none!important;
+}
+html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player) > .sv-music-seek:not([hidden]){height:20px!important;min-height:20px!important;max-height:20px!important;margin:auto auto 0!important}
+html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player) > .sv-music-times:not([hidden]){height:14px!important;min-height:14px!important;max-height:14px!important;margin:0 auto!important;line-height:14px!important;padding:0!important}
+html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player) > .sv-music-controls:not([hidden]){
+ height:var(--sv-fixed-control-height)!important;min-height:var(--sv-fixed-control-height)!important;max-height:var(--sv-fixed-control-height)!important;margin:6px auto 0!important;display:flex!important;justify-content:space-evenly!important;align-items:center!important;gap:0!important;padding:0!important;
+}
+html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player) > .sv-music-controls:not([hidden]) > :is(#sayviMusicPrevious,#sayviMusicNext) svg{width:34px!important;height:34px!important}
+html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player) > .sv-music-controls:not([hidden]) > #sayviMusicPlay svg{width:46px!important;height:46px!important}
+html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player) > #svNowVolumeRow:not([hidden]){
+ height:24px!important;min-height:24px!important;max-height:24px!important;margin:var(--sv-fixed-volume-gap) auto 0!important;padding:0!important;
+}
+html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player) > .sv-now-tools:not([hidden]),
+html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player) > #svNowVolumeRow:not([hidden]) + .sv-now-tools:not([hidden]){
+ height:44px!important;min-height:44px!important;max-height:44px!important;margin:var(--sv-fixed-tools-gap) auto 8px!important;padding:0!important;display:flex!important;align-items:center!important;justify-content:space-evenly!important;gap:12px!important;
+}
+html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player) > #svNowVolumeRow[hidden] + .sv-now-tools:not([hidden]){
+ margin-top:calc(var(--sv-fixed-volume-gap) + 24px + var(--sv-fixed-tools-gap))!important;
+}
+/* Cap the flexible upper artwork / lyric region before it can push the controls down. */
+html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player):not(.sv-queue-inline) > #sayviMusicStage:not([hidden]){
+ min-height:0!important;flex-shrink:1!important;
+ max-height:max(72px,calc(var(--sv-player-vh,100vh) - var(--sv-fixed-control-reserve) - 152px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)))!important;
+}
+html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player):not(.sv-queue-inline):not(.sv-karaoke-active):not(.sv-music-lyrics-mode) > #sayviMusicStage:not(.has-artwork):not([hidden]){
+ --sv-fit-cover:min(var(--sv-music-art-size),max(72px,calc(var(--sv-player-vh,100vh) - var(--sv-fixed-control-reserve) - 152px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))));
+ width:var(--sv-fit-cover)!important;height:var(--sv-fit-cover)!important;
+}
+html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player).sv-queue-inline > #sayviMusicCollection#sayviMusicCollection[data-collection-mode="tracks"]:not([hidden]){flex:1 1 0!important;min-height:0!important;max-width:420px!important;width:var(--sv-music-art-size)!important}
+html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player) > .sv-music-head > .sv-music-inner-back,
+html:root.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-music-view="player"] #sayviMusicMinimize#sayviMusicMinimize > :not(.sv-player-close-handle){
+ display:none!important;visibility:hidden!important;pointer-events:none!important;
+}
+html:root.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-music-view="player"] #sayviMusicMinimize#sayviMusicMinimize::before,
+html:root.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-music-view="player"] #sayviMusicMinimize#sayviMusicMinimize::after{content:none!important;display:none!important}
+@media(max-height:650px){html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player){--sv-fixed-control-height:60px;--sv-fixed-volume-gap:8px;--sv-fixed-tools-gap:8px}}
+</style>
 </body></html>
