@@ -4,10 +4,14 @@
     controls WITHOUT changing their geometry or behavior. */
  --sv-white-pearl-surface:var(--sv-white-pearl-floating-dock);
  /* The same real dock glass for every ordinary button and capsule. */
- --sv-white-pearl-floating-dock:rgba(235,237,240,.62);
+ --sv-volume-card-face:#f7f8fa;
+ --sv-volume-card-edge:1px solid rgba(134,146,156,.22);
+ --sv-volume-card-shadow:0 10px 28px rgba(28,38,48,.10),0 2px 6px rgba(28,38,48,.045),inset 0 1px 0 rgba(255,255,255,.82);
+ --sv-volume-card-filter:none;
+ --sv-white-pearl-floating-dock:var(--sv-volume-card-face);
  --sv-white-pearl-header-face:rgba(247,247,248,.46);
- --sv-white-pearl-menu-face:rgba(249,250,251,.985);
- --sv-white-pearl-menu-blur:blur(20px) saturate(108%);
+ --sv-white-pearl-menu-face:var(--sv-volume-card-face);
+ --sv-white-pearl-menu-blur:var(--sv-volume-card-filter);
  --sv-glass-sky-upper:rgba(0,100,182,.62);
  --sv-glass-sky-lower:rgba(0,114,164,.46);
  --sv-glass-sky-upper-rim:rgba(76,190,244,.48);
@@ -15,10 +19,10 @@
  --sv-glass-sky-blur:blur(10px) saturate(108%);
  --sv-glass-sky-shadow:inset 0 1px 0 rgba(151,223,255,.10);
  --sv-glass-sky-ink:#fff;
- --sv-white-pearl-floating-blur:blur(10px) saturate(108%);
- --sv-white-pearl-solid:#F7F7F8;
+ --sv-white-pearl-floating-blur:var(--sv-volume-card-filter);
+ --sv-white-pearl-solid:var(--sv-volume-card-face);
  --sv-white-pearl-rim-color:rgba(255,255,255,.94);
- --sv-white-pearl-edge:1px solid var(--sv-white-pearl-rim-color);
+ --sv-white-pearl-edge:var(--sv-volume-card-edge);
  --sv-white-pearl-segment-ink:#444B56;
  --sv-white-pearl-blur:var(--sv-white-pearl-floating-blur);
  --sv-white-pearl-ink:#0b0b0d;
@@ -29,12 +33,8 @@
     No second outline pseudo element or heavy embossed gradient. */
  /* V142: flat frosted circles, with the existing pearl rim and no bevel.
     The separately approved dock and segment shadows remain untouched. */
- --sv-white-pearl-circle-shadow:0 2px 8px rgba(38,48,60,.055);
- --sv-white-pearl-dock-shadow:
-   0 5px 15px rgba(38,48,60,.085),
-   0 1px 3px rgba(38,48,60,.025),
-   inset 0 1px 0 rgba(255,255,255,.96),
-   inset 0 -1px 0 rgba(214,222,231,.23);
+ --sv-white-pearl-circle-shadow:var(--sv-volume-card-shadow);
+ --sv-white-pearl-dock-shadow:var(--sv-volume-card-shadow);
  --sv-white-pearl-press-fill:
    radial-gradient(ellipse 110% 95% at 50% 5%,rgba(120,132,147,.065),rgba(120,132,147,.025) 72%);
  --sv-white-pearl-press-shadow:
@@ -71,12 +71,12 @@
 /* A true white fallback when accessibility requests no transparency. */
 @media(prefers-reduced-transparency:reduce){
  :root[data-theme="light"]{
-  --sv-white-pearl-surface:#F7F7F8;
+  --sv-white-pearl-surface:var(--sv-volume-card-face);
   --sv-white-pearl-blur:none;
   --sv-white-pearl-floating-dock:var(--sv-white-pearl-solid);
   --sv-white-pearl-floating-blur:none;
   --sv-white-pearl-header-face:#fff;
-  --sv-white-pearl-menu-face:#FCFCFD;
+  --sv-white-pearl-menu-face:var(--sv-volume-card-face);
   --sv-white-pearl-menu-blur:none;
   --sv-glass-sky-upper:#0769B7;
   --sv-glass-sky-lower:#167EAD;
