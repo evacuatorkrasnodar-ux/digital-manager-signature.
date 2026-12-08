@@ -311,6 +311,29 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 #healthScreen[data-view=meds] .med-course-day.is-selected .sv-shared-calendar-number{background:#216d68;color:white}
 #healthScreen[data-view=meds] .med-course-day:disabled{opacity:.3}
 #healthScreen[data-view=meds] .med-course-clear{width:100%;min-height:44px;color:var(--green);font-weight:550;font-size:13px;border:0;background:transparent}
+/* Compact, consistent history typography and measured-data charts. */
+#healthScreen[data-view=history] .history-kinds{width:100%;margin:4px 0 7px}
+#healthScreen[data-view=history] .history-kinds button{flex:1;min-width:0;padding:7px 4px;font-size:13px;font-weight:500}
+#healthScreen[data-view=history] .history-kinds button[aria-pressed=true]{font-weight:650}
+#healthScreen[data-view=history] .health-period{margin:5px 0 12px}
+#healthScreen[data-view=history] .history-overview{padding:9px 0 10px;background:transparent}
+.history-overview{--history-accent:var(--green)}
+.pulse-overview{--history-accent:#93485e}.sleep-overview{--history-accent:#665395}
+:host([dark]) .pulse-overview{--history-accent:#e0a1b4}
+:host([dark]) .sleep-overview{--history-accent:#bca9ed}
+.history-mean-label{font-size:13px;color:var(--muted);font-weight:550}
+.history-reading{display:flex;align-items:baseline;gap:7px;margin:4px 0}
+.history-reading strong{font-size:clamp(30px,8vw,40px);font-weight:650;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.history-reading span{font-size:13px}
+.history-date{font-size:12px;margin:2px 0 7px}
+.history-chart{display:block;width:100%;height:auto;max-height:230px;margin:7px 0 4px;overflow:visible}
+.history-chart .chart-tick{font-size:10px}
+.history-dot{fill:var(--history-accent);stroke:var(--paper);stroke-width:1}
+.history-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;background:var(--soft);border-radius:14px;padding:9px 12px;font-variant-numeric:tabular-nums}
+#healthScreen[data-view=history] .sectionHead{margin:14px 0 5px}
+#healthScreen[data-view=history] .row{padding:10px 0}
+#healthScreen[data-view=history] .row strong{font-size:15px;font-variant-numeric:tabular-nums}
+#healthScreen[data-view=history] .row small{font-size:12px;line-height:1.45}
 </style><div id="healthScreen"><div class="shell"><header><div class="health-header-glass" aria-hidden="true"></div><button class="circle" data-go="back" aria-label="Назад">${ico('back')}</button><h1>Здоровье</h1><button class="circle" data-go="add" aria-label="Добавить запись">${ico('plus')}</button></header><main></main><nav class="health-tabs" aria-label="Разделы здоровья"><button class="tab" data-go="summary">${ico('heart')}Сводка</button><button class="tab" data-go="history">${ico('chart')}История</button><button class="tab" data-go="access">${ico('lock')}Доступ</button></nav><button type="button" class="circle dock-search health-search-trigger" data-go="search" aria-label="Поиск о здоровье" aria-expanded="false">${ico('search')}</button></div></div>`;
 const main=root.querySelector('main'),searchTrigger=root.querySelector('.health-search-trigger');
 host.dataset.healthBuild='document-modal-v26';
@@ -441,9 +464,51 @@ function pressureOverview(parent=main){const rows=selectedRows();periodControl(p
 }
 function pressure(){const rows=pressureOverview();action('Добавить измерение','measure');section('Журнал давления');pressureLog(rows);if(rows.length)action('Скачать отчёт CSV','export',main,'share')}
 function pressureLog(rows){if(!rows.length){append('p','muted','Пока нет записей.');return}const log=append('div','log');for(const x of rows){const a=append('div','row',undefined,log),info=append('div','info',undefined,a);append('strong','',x.s+'/'+x.d+' мм рт. ст.',info);append('small','',dateText(x.date)+(x.recordedAt?' · '+new Date(x.recordedAt).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):''),info);append('span','muted',x.p===null?'—':x.p+' уд/мин',a)}}
-function history(){const kinds=append('div','period');kinds.setAttribute('aria-label','Тип записей');for(const [v,t] of [['pressure','Давление'],['pulse','Пульс'],['sleep','Сон']]){const n=append('button','',t,kinds);n.type='button';n.dataset.historyKind=v;n.setAttribute('aria-pressed',String(historyKind===v))}if(historyKind!=='pressure')periodControl();if(historyKind==='pulse'||historyKind==='sleep'){const isPulse=historyKind==='pulse';const list=(isPulse?pulseRows():wellness().sleep.filter(x=>x?.date&&Number.isFinite(Number(x.hours))&&Number(x.hours)>0&&Number(x.hours)<=24).slice().sort((a,b)=>b.date.localeCompare(a.date))).filter(inPeriod);const key=isPulse?'p':'hours',unit=isPulse?'уд/мин':'ч';const panel=append('div','panel');append('h3','',isPulse?'Динамика пульса':'Продолжительность сна',panel);if(list.length){const mean=list.reduce((a,x)=>a+Number(x[key]),0)/list.length;append('h2','',String(isPulse?Math.round(mean):Math.round(mean*10)/10).replace('.',',')+' '+unit,panel);append('p','muted','Среднее за период · '+list.length+' записей',panel);if(list.length>1){const arr=list.slice(0,30).reverse(),vals=arr.map(x=>Number(x[key])),lo=Math.min(...vals),hi=Math.max(...vals);const pts=vals.map((v,i)=>(10+i*280/(vals.length-1))+','+(120-(v-lo)*100/Math.max(hi-lo,1))).join(' ');const chart=append('div','',undefined,panel);chart.innerHTML='<svg class="plot" viewBox="0 0 300 145" role="img" aria-label="График последних измерений"><path d="M10 20H290M10 70H290M10 120H290" stroke="currentColor" opacity=".14" fill="none"/><polyline points="'+pts+'" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg>';append('p','muted','До 30 последних записей · в порядке внесения по дате',panel);}}else append('p','muted','Нет записей за выбранный период.',panel);
- section('Записи');for(const x of list){const a=append('div','row'),i=append('div','info',undefined,a);append('strong','',String(x[key]).replace('.',',')+' '+unit,i);append('small','',dateText(x.date)+(x.recordedAt?' · '+new Date(x.recordedAt).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'')+' · '+(isPulse?x.source:({good:'Хорошо',normal:'Обычно',poor:'Беспокойно'}[x.quality]||'Не указано')),i);}action(isPulse?'Добавить измерение':'Записать сон',isPulse?'measure':'sleep');return}
- const rows=pressureOverview();section('Записи');pressureLog(rows);action('Добавить измерение','measure');if(rows.length)action('Скачать отчёт о давлении CSV','export',main,'share');
+// Use a real time axis and a padded, labelled value axis rather than sample index.
+function historyScale(values,isPulse){
+ const min=Math.min(...values),max=Math.max(...values);
+ const step=isPulse?(max-min>100?40:max-min>40?20:10):(max-min>12?4:2);
+ const floor=Math.max(0,Math.floor((min-step*.5)/step)*step);
+ const ceil=Math.max(floor+step*(isPulse?4:3),Math.ceil((max+step*.5)/step)*step);
+ return {lo:floor,hi:ceil,step};
+}
+function historyValuePlot(rows,parent,isPulse){
+ if(!rows.length)return;
+ const key=isPulse?'p':'hours',unit=isPulse?'уд/мин':'ч',W=340,H=166,L=12,R=38,T=10,B=25,ww=W-L-R,hh=H-T-B;
+ const begin=Date.parse((rangeStart()||rows.at(-1).date)+'T00:00:00Z'),end=Date.parse(day()+'T00:00:00Z'),span=Math.max(86400000,end-begin+86400000);
+ const {lo,hi,step}=historyScale(rows.map(x=>Number(x[key])),isPulse);
+ const yy=v=>T+(hi-v)*hh/(hi-lo);
+ const xx=x=>{let fraction=.5;if(x.recordedAt&&day(new Date(x.recordedAt))===x.date){const d=new Date(x.recordedAt);fraction=(d.getHours()*60+d.getMinutes()+d.getSeconds()/60)/1440}return L+Math.min(1,Math.max(0,(Date.parse(x.date+'T00:00:00Z')-begin+fraction*86400000)/span))*ww};
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.setAttribute('role','img');svg.setAttribute('aria-label',(isPulse?'Пульс':'Сон')+' по времени, шкала '+lo+'–'+hi+' '+unit);svg.classList.add('history-chart');
+ const node=(tag,attrs,label)=>{const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(label!==undefined)n.textContent=label;svg.append(n);return n};
+ for(let v=lo;v<=hi;v+=step){const y=yy(v);node('line',{x1:L,x2:W-R,y1:y,y2:y,class:'chart-grid'});node('text',{x:W-R+5,y:y+4,class:'chart-tick'},String(v))}
+ const ticks=period==='7'?7:5;
+ for(let i=0;i<ticks;i++){const fraction=period==='7'?(i+.5)/7:i/(ticks-1),x=L+fraction*ww,d=new Date(begin+Math.min(span-86400000,Math.floor(fraction*span/86400000)*86400000));const label=period==='1'?String(i*6).padStart(2,'0')+':00':d.toLocaleDateString('ru-RU',{day:'numeric',month:'numeric',timeZone:'UTC'});node('line',{x1:x,x2:x,y1:T,y2:H-B,class:'chart-grid chart-vertical'});node('text',{x,y:H-7,'text-anchor':i===0&&period!=='7'?'start':i===ticks-1&&period!=='7'?'end':'middle',class:'chart-tick'},label)}
+ const points=rows.map(x=>({x:xx(x),y:yy(Number(x[key])),row:x})).sort((a,b)=>a.x-b.x);
+ // Points only: do not imply continuous monitoring between manual measurements.
+ for(const p of points){const dot=node('circle',{cx:p.x,cy:p.y,r:points.length>60?2.3:3.6,class:'history-dot'});const title=document.createElementNS(ns,'title');title.textContent=String(p.row[key]).replace('.',',')+' '+unit+' · '+dateText(p.row.date)+(p.row.recordedAt?' · '+new Date(p.row.recordedAt).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'');dot.append(title)}
+ parent.append(svg);
+}
+function history(){
+ const kinds=append('div','period history-kinds');kinds.setAttribute('aria-label','Тип записей');
+ for(const [v,t] of [['pressure','Давление'],['pulse','Пульс'],['sleep','Сон']]){const n=append('button','',t,kinds);n.type='button';n.dataset.historyKind=v;n.setAttribute('aria-pressed',String(historyKind===v))}
+ if(historyKind==='pulse'||historyKind==='sleep'){
+  periodControl();const isPulse=historyKind==='pulse',list=(isPulse?pulseRows():wellness().sleep.filter(x=>x?.date&&Number.isFinite(Number(x.hours))&&Number(x.hours)>0&&Number(x.hours)<=24).slice().sort((a,b)=>b.date.localeCompare(a.date))).filter(inPeriod),key=isPulse?'p':'hours',unit=isPulse?'уд/мин':'ч';
+  const panel=append('div','history-overview '+(isPulse?'pulse-overview':'sleep-overview'));
+  append('p','history-mean-label','Среднее за период',panel);
+  if(list.length){
+   const values=list.map(x=>Number(x[key])),mean=values.reduce((a,x)=>a+x,0)/values.length,number=v=>String(isPulse?Math.round(v):Math.round(v*10)/10).replace('.',',');
+   const reading=append('div','history-reading',undefined,panel);append('strong','',number(mean),reading);append('span','muted',unit,reading);
+   append('p','muted history-date',rangeCaption(list),panel);
+   historyValuePlot(list,panel,isPulse);
+   const foot=append('div','history-foot',undefined,panel);append('span','','Мин. '+number(Math.min(...values))+' · Макс. '+number(Math.max(...values)),foot);append('span','muted',list.length+' зап.',foot);
+  }else{append('p','muted history-date','Нет записей за выбранный период.',panel)}
+  section('Записи');if(!list.length)append('p','muted','Пока нет записей.');
+  const group=append('div','history-records');
+  for(const x of list){const a=append('div','row',undefined,group),i=append('div','info',undefined,a);append('strong','',String(x[key]).replace('.',',')+' '+unit,i);append('small','',dateText(x.date)+(x.recordedAt?' · '+new Date(x.recordedAt).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'')+' · '+(isPulse?x.source:({good:'Хорошо',normal:'Обычно',poor:'Беспокойно'}[x.quality]||'Не указано')),i)}
+  return;
+ }
+ const rows=pressureOverview();section('Записи');pressureLog(rows);if(rows.length)action('Скачать отчёт о давлении CSV','export',main,'share');
 }
 function mountSleepPickers(f){
  const shared=window.SEYVEO_WHEEL,status=f.querySelector('.status'),save=f.querySelector('button[type=submit]');
@@ -618,7 +683,7 @@ function add(){title('Новая запись','Выберите, что хот�
 
 function resetSearch(){if(window.SEYVEO_GLOBAL_SEARCH?.isMedicalOpen?.())window.SEYVEO_GLOBAL_SEARCH.close();host.removeAttribute('search-open');searchTrigger.setAttribute('aria-expanded','false')}
 function openHealthSearch(){const api=window.SEYVEO_GLOBAL_SEARCH;if(!api?.open){append('p','status error','Поиск недоступен. Обновите страницу.');return}if(api.isMedicalOpen?.()){resetSearch();return}const ok=api.open({studioDialog:dialog,scope:'health',source:searchTrigger,onClose:()=>{host.removeAttribute('search-open');searchTrigger.setAttribute('aria-expanded','false')}});if(ok&&api.isMedicalOpen?.()){host.setAttribute('search-open','');searchTrigger.setAttribute('aria-expanded','true')}}
-function render(next=view){resetSearch();if(next==='med-add'){medEditing=null;medAdding=true;medDay=day();next='meds'}else if(next==='med-edit'){medAdding=true;medDay=day();next='meds'}else if(next==='med-list'){medEditing=null;medAdding=false;next='meds'}else if(next==='meds'&&view!=='meds'){medEditing=null;medAdding=false;medDay=day()}if(next==='pulse'){historyKind='pulse';next='history'}view=next;root.querySelector('#healthScreen').dataset.view=view;const plus=root.querySelector('header button:last-child');plus.dataset.go=view==='pressure'?'measure':view==='meds'?'med-add':'add';plus.style.visibility=view==='measure'||view==='meds'||view==='mood'?'hidden':'';if(['summary','history','access'].includes(view))dockView=view;main.replaceChildren();root.querySelector('h1').textContent=view==='meds'&&medAdding?(medEditing?'Изменить лекарство':'Новое лекарство'):({summary:'Здоровье',pressure:'Давление',measure:'Измерение давления',mood:'Самочувствие',pulse:'Пульс',history:'История',sleep:'Сон',meds:'Лекарства',access:'Доступ',add:'Новая запись'})[view]||'Здоровье';root.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.go===dockView)));main.scrollTop=0;try{({summary,pressure,measure,history,sleep,meds,mood,access,add}[view]||summary)()}catch(e){title('Записи недоступны','Не удалось прочитать локальное хранилище. Данные не изменены.');action('Повторить','summary',main,'heart')}}
+function render(next=view){resetSearch();if(next==='med-add'){medEditing=null;medAdding=true;medDay=day();next='meds'}else if(next==='med-edit'){medAdding=true;medDay=day();next='meds'}else if(next==='med-list'){medEditing=null;medAdding=false;next='meds'}else if(next==='meds'&&view!=='meds'){medEditing=null;medAdding=false;medDay=day()}if(next==='pulse'){historyKind='pulse';next='history'}view=next;root.querySelector('#healthScreen').dataset.view=view;const plus=root.querySelector('header button:last-child');plus.dataset.go=view==='pressure'?'measure':view==='history'?(historyKind==='sleep'?'sleep':'measure'):view==='meds'?'med-add':'add';plus.style.visibility=view==='measure'||view==='meds'||view==='mood'?'hidden':'';if(['summary','history','access'].includes(view))dockView=view;main.replaceChildren();root.querySelector('h1').textContent=view==='meds'&&medAdding?(medEditing?'Изменить лекарство':'Новое лекарство'):({summary:'Здоровье',pressure:'Давление',measure:'Измерение давления',mood:'Самочувствие',pulse:'Пульс',history:'История',sleep:'Сон',meds:'Лекарства',access:'Доступ',add:'Новая запись'})[view]||'Здоровье';root.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.go===dockView)));main.scrollTop=0;try{({summary,pressure,measure,history,sleep,meds,mood,access,add}[view]||summary)()}catch(e){title('Записи недоступны','Не удалось прочитать локальное хранилище. Данные не изменены.');action('Повторить','summary',main,'heart')}}
 function open(){if(dialog.open)return;origin=document.activeElement;window.SEYVEO_CLOSE_WORLD_MENU?.();host.toggleAttribute('dark',document.documentElement.dataset.theme==='dark');dialog.toggleAttribute('data-health-dark',host.hasAttribute('dark'));dialog.style.setProperty('background',host.hasAttribute('dark')?'#181b1c':'#fff','important');render('summary');paintHealthViewport(true);dialog.hidden=false;dialog.style.setProperty('display','block','important');try{dialog.showModal()}catch(error){paintHealthViewport(false);dialog.hidden=true;dialog.style.setProperty('display','none','important');console.error('SEYVEO Health: open failed',error);return;}root.querySelector('[data-go=back]')?.focus({preventScroll:true});}
 function close(){resetSearch();if(dialog.open)dialog.close();paintHealthViewport(false);dialog.hidden=true;dialog.style.setProperty('display','none','important');if(origin?.isConnected)origin.focus({preventScroll:true})}
 function exportCSV(){const rows=selectedRows();const csv='\uFEFFДата;Верхнее;Нижнее;Пульс\n'+rows.map(x=>[x.date,x.s,x.d,x.p??''].join(';')).join('\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='SEYVEO-health-pressure.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
@@ -664,5 +729,5 @@ function checkMedReminder(){
  }catch{}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)closeMedPopup();else checkMedReminder()});window.addEventListener('focus',checkMedReminder);window.addEventListener('seyveo:wellness-changed',()=>setTimeout(checkMedReminder,100));dialog.addEventListener('close',closeMedPopup);setInterval(checkMedReminder,15000);setTimeout(checkMedReminder,1500);
-window.SEYVEO_HEALTH=Object.freeze({open,close,build:'health-type-v43'});
+window.SEYVEO_HEALTH=Object.freeze({open,close,build:'health-history-v44'});
 })();
