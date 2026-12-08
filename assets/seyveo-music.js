@@ -1814,7 +1814,7 @@ function collectionRender(){
      const glyph=favoriteButton?.querySelector('svg')?.cloneNode(true);if(glyph)star.append(glyph);else star.textContent='☆';
      const liked=isFavorite(match.file);star.setAttribute('aria-pressed',String(liked));star.title=liked?'Убрать из избранного':'В избранное';star.setAttribute('aria-label',star.title+': '+name.textContent);
      star.addEventListener('click',e=>{e.stopPropagation();queueFileAction(match.file,'favorite')});
-     const more=document.createElement('button');more.type='button';more.className='sv-queue-current-more';more.setAttribute('aria-label','Действия: '+name.textContent);more.setAttribute('aria-haspopup','true');more.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.55"/><circle cx="12" cy="12" r="1.55"/><circle cx="19" cy="12" r="1.55"/></svg>';
+     const more=document.createElement('button');more.type='button';more.className='sv-queue-current-more';more.setAttribute('aria-label','Действия: '+name.textContent);more.setAttribute('aria-haspopup','true');const moreGlyph=$('svNowMore')?.querySelector('svg')?.cloneNode(true);if(moreGlyph)more.append(moreGlyph);else more.textContent='•••';
      more.addEventListener('click',e=>{e.stopPropagation();document.getElementById('svNowMore')?.click()});
      slide.classList.add('sv-queue-current-row');slide.append(star,more);
     }
