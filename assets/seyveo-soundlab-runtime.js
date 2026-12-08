@@ -16936,10 +16936,10 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
     Surfaces only. Do not paint scroll planes, flat icons, optical knobs or signal indicators. */
  @layer svApprovedGlass {
  :host(#svSoundLabFrame[data-sv-lab-layout]){
-  --sv-cold-white-face:#f7f8fa;
-  --sv-cold-white-edge:rgba(134,146,156,.22);
-  --sv-cold-white-menu-shadow:0 10px 28px rgba(28,38,48,.10),0 2px 6px rgba(28,38,48,.045),inset 0 1px 0 rgba(255,255,255,.82);
-  --sv-cold-white-capsule-shadow:0 3px 8px rgba(28,38,48,.075),0 1px 3px rgba(28,38,48,.045),inset 0 1px 0 rgba(255,255,255,.82);
+  --sv-cold-white-face:var(--sv-volume-card-face,#f7f8fa);
+  --sv-cold-white-edge:var(--sv-volume-card-rim,#d5d9de);
+  --sv-cold-white-menu-shadow:var(--sv-volume-card-shadow,0 10px 28px rgba(28,38,48,.10),0 2px 6px rgba(28,38,48,.045),inset 0 1px 0 rgba(255,255,255,.82));
+  --sv-cold-white-capsule-shadow:var(--sv-cold-white-menu-shadow);
   --sv-player-dock-face:var(--sv-cold-white-face)!important;
   --sv-player-dock-glint:none!important;
   --sv-player-dock-edge:1px solid var(--sv-cold-white-edge)!important;
@@ -17784,6 +17784,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout]) #svAcousticQuickLayer:not([hidden])>.sv-acoustic-quick:not([hidden]),
  :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout]) #svCategoryProfileLayer:not([hidden]) .sv-category-profile-panel{
   background:var(--sv-white-pearl-face)!important;background-image:none!important;
+  border-color:var(--sv-cold-white-edge)!important;box-shadow:var(--sv-cold-white-menu-shadow)!important;
   -webkit-backdrop-filter:var(--sv-white-pearl-filter)!important;backdrop-filter:var(--sv-white-pearl-filter)!important;
  }
  /* Spatial mode: the approved pearl-jade selected face, without changing its dimensions or pressed state. */
@@ -17818,7 +17819,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment] :is(.sv-studio31-selector,.sv-lab-garage-segment,.sv-peq-ab):not([hidden]),
  :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-dock-slot .sv-lab-env-modes,
  :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout]:not([data-sv-lab-layout=phone])) .sv-lab-responsive .sv-acoustic-environments:not([hidden]),
- :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout=phone]) .sv-lab-responsive .sv-acoustic-environments:not([hidden])::before{background:var(--sv-white-pearl-face,rgba(247,248,250,.76))!important;background-image:none!important;border-color:rgba(157,165,175,.22)!important;box-shadow:inset 0 0 0 .75px rgba(255,255,255,.76),0 2px 4px rgba(30,40,52,.055),0 4px 8px rgba(30,40,52,.075)!important;}
+ :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout=phone]) .sv-lab-responsive .sv-acoustic-environments:not([hidden])::before{background:var(--sv-white-pearl-face,#f7f8fa)!important;background-image:none!important;border-color:var(--sv-cold-white-edge)!important;box-shadow:var(--sv-cold-white-menu-shadow)!important;}
  :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-responsive[data-environment] :is(.sv-studio31-selector,.sv-lab-garage-segment)>button[aria-pressed=true]:not(:disabled),
  :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout]) .sv-lab-dock-slot .sv-lab-env-modes>button[aria-pressed=true]:not(:disabled),
  :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout]:not([data-sv-lab-layout=phone])) .sv-lab-responsive .sv-acoustic-environments>button[aria-pressed=true]:not(:disabled),
@@ -17846,7 +17847,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  // The rebuilt 3D/LIVE selector lives inside its own shadow root.
  const garageModeFinish=document.createElement('style');garageModeFinish.id='svGarageModeV495';garageModeFinish.textContent=`
  @layer svFlatSurfaces {
- :host .controls .segment{background:var(--sv-white-pearl-face,rgba(247,248,250,.76))!important;background-image:none!important;border-color:rgba(157,165,175,.22)!important;box-shadow:inset 0 0 0 .75px rgba(255,255,255,.76),0 2px 4px rgba(30,40,52,.055),0 4px 8px rgba(30,40,52,.075)!important;}
+ :host .controls .segment{background:var(--sv-white-pearl-face,#f7f8fa)!important;background-image:none!important;border-color:var(--sv-cold-white-edge)!important;box-shadow:var(--sv-cold-white-menu-shadow)!important;}
  :host .controls .segment>button[data-mode][aria-pressed=true]:not(:disabled){background:linear-gradient(180deg,#edf7f4,#dfefea)!important;color:#195a56!important;box-shadow:inset 0 1px 3px rgba(33,109,104,.14),inset 0 0 0 1px rgba(33,109,104,.10),inset 0 -1px 0 rgba(255,255,255,.72)!important;border-radius:999px!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important;}
  }
  `;newGarageRoot.append(garageModeFinish);
