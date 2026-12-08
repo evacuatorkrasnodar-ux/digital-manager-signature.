@@ -42,12 +42,17 @@ function open(file,{parent,loadPdf,onSave,shared=null,onClose,onSaved,onText,ini
  const hideMenus=()=>{palette.hidden=true;color.setAttribute('aria-expanded','false');};
  const tool=(label,id,art)=>{const b=capsule.button(id,label,art,()=>setMode(id));b.setAttribute('aria-pressed','false');b.title=label+' · повторное нажатие выключает инструмент';tools.push([id,b]);return b;};
  const pen=tool('Перо','pen'),marker=tool('Маркер','marker'),eraser=tool('Ластик','eraser');
- const color=capsule.button('color','Цвет разметки',undefined,()=>{const show=palette.hidden;hideMenus();palette.hidden=!show;color.setAttribute('aria-expanded',String(show));});
+ const studio=window.SEYVEO_STUDIO;
+ let colorPanel=null;
+ const applyInk=value=>{ink=value;rail.style.setProperty('--sv-editor-ink',value);for(const b of palette.querySelectorAll('button[data-color]'))b.setAttribute('aria-pressed',String(b.dataset.color===ink));return true};
+ const color=capsule.button('color','Цвет разметки',undefined,()=>{const show=palette.hidden;hideMenus();palette.hidden=!show;color.setAttribute('aria-expanded',String(show));if(show)colorPanel?.sync();});
  color.setAttribute('aria-expanded','false');
- for(const [name,value] of [['Чёрный','#20262d'],['Синий','#176ab4'],['Красный','#c7353c'],['Зелёный','#21834a'],['Жёлтый','#f2c500']]){
-  const swatch=button('',()=>{ink=value;rail.style.setProperty('--sv-editor-ink',value);for(const b of palette.children)b.setAttribute('aria-pressed',String(b.dataset.color===ink));hideMenus();});
-  swatch.dataset.color=value;swatch.style.setProperty('--swatch',value);swatch.setAttribute('aria-label',name);swatch.setAttribute('aria-pressed',String(value===ink));palette.append(swatch);
+ const swatches=el('div','sv-studio-swatches');palette.append(swatches);
+ for(const [name,value] of studio?.colors||[['Чёрный','#20262d'],['Синий','#176ab4'],['Красный','#c7353c'],['Зелёный','#21834a'],['Жёлтый','#f2c500']]){
+  const swatch=button('',()=>{applyInk(value);colorPanel?.sync();hideMenus();});
+  swatch.dataset.color=value;swatch.style.setProperty('--swatch',value);swatch.setAttribute('aria-label',name);swatch.setAttribute('aria-pressed',String(value===ink));swatches.append(swatch);
  }
+ if(studio){colorPanel=studio.colorControl({get:()=>ink,set:applyInk});palette.append(colorPanel.element);palette.classList.add('sv-studio-palette');}
  const signature=capsule.button('signature','Рукописная подпись',undefined,()=>void addSignature());tools.push(['signature',signature]);
  async function addSignature(){
   if(busy||closed||!pages[index])return;finishText();hideMenus();
