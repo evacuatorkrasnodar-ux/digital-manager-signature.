@@ -585,7 +585,7 @@ function episodeActions(feed,ep,scope){return [menuRow('Поделиться в�
 const historyOption=menuRow('История прослушивания',checkGlyph,()=>beginPodcastBulk('history'));options.append(historyOption);
 const restoreOption=menuRow('Показать скрытые выпуски',queueButton.innerHTML,()=>{state.hiddenEpisodes={};state.resumeHidden={};persist();render()});options.append(restoreOption);
 function episodeCard(feed,ep,sub,scope='episodes'){
- const go=()=>{play(feed,ep);render();document.getElementById('sayviMusicPage').scrollTop=0};const row=el('div','sv-podcast-episode-card');const p=action('▶',go);p.setAttribute('aria-label','Слушать '+ep.title);row.append(artwork(feed),copyOf(ep.title,sub||feed.title,go),p);attachCatalogueGesture(row,()=>episodeActions(feed,ep,scope),()=>hideEpisode(ep.id,scope));return row
+ const go=()=>{play(feed,ep);render();document.getElementById('sayviMusicPage').scrollTop=0};const row=el('div','sv-podcast-episode-card');const p=action('',go);p.classList.add('sv-podcast-catalogue-play');p.style.setProperty('color','#216D68','important');p.style.setProperty('-webkit-text-fill-color','#216D68','important');p.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M8 5.5v13L19 12z" fill="#216D68" style="fill:#216D68!important;stroke:none!important"/></svg>';p.setAttribute('aria-label','Слушать '+ep.title);row.append(artwork(feed),copyOf(ep.title,sub||feed.title,go),p);attachCatalogueGesture(row,()=>episodeActions(feed,ep,scope),()=>hideEpisode(ep.id,scope));return row
 }
 function renderHighlights(){
  const resume=get('svPodcastResume'),news=get('svPodcastNew'),recs=get('svPodcastForYou');resume.replaceChildren();news.replaceChildren();recs.replaceChildren();
