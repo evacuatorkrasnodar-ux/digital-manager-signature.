@@ -8,8 +8,8 @@
  const engine=window.SEYVEO_PAPER;
  const studio=window.SEYVEO_STUDIO;
  if(!dialog||!pen||!engine?.selectTool)return;
- const names={pen:'Ручка',pencil:'Карандаш',brush:'Кисть',spray:'Аэрограф',oil:'Масло',watercolor:'Акварель',marker:'Маркер',calligraphy:'Каллиграфия'};
- const glyphs={
+ const names={pen:'Ручка',pencil:'Карандаш',marker:'Маркер',eraser:'Ластик',brush:'Кисть',calligraphy:'Каллиграфия',watercolor:'Акварель',oil:'Масло',spray:'Аэрограф'};
+ const glyphs={eraser:'<path d="m4 15 9-10a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3l-7 8H9L4 18a2 2 0 0 1 0-3Zm5-5 9 9"/>',
   pen:'<path d="M4 18c3-3 4-8 7-7s2 5 6 3"/><path d="m16 7 3-3 2 2-3 3-3 1z"/>',
   pencil:'<path d="m4 20 4-1 12-12-3-3L5 16l-1 4zM14 7l3 3"/>',
   brush:'<path d="M15 4 20 9 11 18l-4-4 8-10Z"/><path d="M7 14c-4 1-4 4-4 7 3 0 7-1 8-4"/>',
@@ -38,13 +38,9 @@
  const existing=new Map([...(oldChoices?.querySelectorAll('[data-sv-tool-choice]')||[])]
   .map(node=>[node.dataset.svToolChoice,node]));
  for(const kind of Object.keys(names)){
-  if(kind==='pen'||kind==='marker'){
-   const heading=document.createElement('div');heading.className='sv-brush-picker-group';
-   heading.textContent=kind==='pen'?'Рисование':'Письмо';tools.append(heading);
-  }
   const btn=existing.get(kind)||document.createElement('button');
   btn.type='button';btn.dataset.svToolChoice=kind;
-  btn.setAttribute('aria-label',names[kind]);
+  btn.setAttribute('aria-label',names[kind]);btn.title=names[kind];
   btn.innerHTML=(studio?.toolArt(kind,engine.getInkColor?.())||svg(kind))+'<span>'+names[kind]+'</span>';
   tools.append(btn);
  }
@@ -65,7 +61,12 @@
  const range=tune.querySelector('input'),amount=tune.querySelector('output');
  const colorPanel=studio?.colorControl({get:()=>engine.getInkColor?.(),set:value=>{const ok=engine.setInkColor?.(value);if(ok)refreshArt();return ok}});
  const colorTitle=document.createElement('div');colorTitle.className='sv-brush-picker-group sv-studio-color-title';colorTitle.textContent='Цвет инструмента';
- if(colorPanel)picker.append(title,tools,tune,colorTitle,colorPanel.element);else picker.append(title,tools,tune);dialog.append(picker);
+ const swatches=document.createElement('div');swatches.className='sv-studio-quick-colors';swatches.setAttribute('role','group');swatches.setAttribute('aria-label','Палитра');
+ const colors=studio?.colors||[];
+ for(const [name,value] of colors){const b=document.createElement('button');b.type='button';b.dataset.studioInk=value;b.setAttribute('aria-label',name);b.style.setProperty('--swatch',value);b.addEventListener('click',()=>{if(engine.setInkColor?.(value)){refreshArt();colorPanel?.sync();sync()}});swatches.append(b)}
+ const precise=document.createElement('details');precise.className='sv-studio-precise';const summary=document.createElement('summary');summary.textContent='Точный цвет · HEX / RGB';precise.append(summary);
+ if(colorPanel)precise.append(colorPanel.element);
+ picker.append(title,tools,swatches,tune);if(colorPanel)picker.append(precise);dialog.append(picker);
  let paintedColor='';
  function refreshArt(){
   const ink=engine.getInkColor?.();if(!studio||!ink||paintedColor===ink)return;paintedColor=ink;
@@ -81,18 +82,20 @@
   const current=selected();
   if(current!=='eraser'&&!['lasso','line','arrow','rect','circle','triangle','diamond'].includes(current))
    lastPaint=current in names?current:lastPaint;
-  const shown=current in names?current:lastPaint;
+  const shown=current in names&&current!=='eraser'?current:lastPaint;
+  title.textContent='Инструменты · '+(names[current]||names[shown]);
   pen.innerHTML=svg(shown);
   // Prevent older toolbar sync from undoing the currently chosen icon.
   pen.dataset.svPencilActive=String(shown==='pencil');
   pen.setAttribute('aria-label',names[shown]+' · выбрать инструмент');
   pen.title=names[shown]+' · выбрать инструмент';
   tools.querySelectorAll('[data-sv-tool-choice]').forEach(btn=>
-   btn.setAttribute('aria-pressed',String(btn.dataset.svToolChoice===shown)));
+   btn.setAttribute('aria-pressed',String(btn.dataset.svToolChoice===current)));
   refreshArt();colorPanel?.sync();
-  tune.hidden=!ART.has(shown);
-  if(ART.has(shown)){
-   const value=Math.round((engine.getBrushOpacity?.(shown)||.8)*100);
+  swatches.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.studioInk===engine.getInkColor?.()?.toLowerCase())));
+  tune.hidden=!ART.has(current);
+  if(ART.has(current)){
+   const value=Math.round((engine.getBrushOpacity?.(current)||.8)*100);
    range.value=String(value);amount.textContent=value+'%';
   }
  }
