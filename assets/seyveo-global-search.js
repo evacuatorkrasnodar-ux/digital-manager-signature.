@@ -79,6 +79,26 @@ html:root body #svGlobalSearch.sv-search-compact #svGlobalSearchVoice{max-height
 html:root body #svGlobalSearch.sv-search-compact .sv-search-voice-status:not([hidden]){
  position:relative!important;inset:auto!important;flex:0 0 100%!important;margin:0 0 3px!important;font-size:12px!important;
 }
+/* Compact result sheet: consistent spacing and a quiet, readable hierarchy. */
+html:root body #svGlobalSearch.sv-search-compact .sv-search-results-panel{padding:0 12px 8px!important;border-radius:24px!important}
+html:root[data-theme="light"][data-theme] body #svGlobalSearch.sv-search-compact .sv-search-results-panel{background:#fff!important;background-image:none!important;border:1px solid #e1e5e5!important;box-shadow:0 8px 26px #17252212!important}
+html:root body #svGlobalSearch.sv-search-compact .sv-search-header{display:grid!important;align-items:center!important}
+html:root body #svGlobalSearch.sv-search-compact .sv-search-header h2{grid-column:2!important;text-align:center!important;font-size:15px!important;font-weight:600!important;letter-spacing:-.25px!important}
+html:root body #svGlobalSearch.sv-search-compact .sv-search-results{padding:0 0 2px!important}
+html:root body #svGlobalSearch.sv-search-compact .sv-search-results-heading{font-size:11px!important;letter-spacing:0!important;margin:6px 0 5px!important;padding:0 4px!important}
+html:root body #svGlobalSearch.sv-search-compact .sv-knowledge-card{margin:0 4px 5px!important;padding:5px 0 10px!important}
+html:root body #svGlobalSearch.sv-search-compact .sv-knowledge-top{gap:12px!important;align-items:center!important}
+html:root body #svGlobalSearch.sv-search-compact .sv-knowledge-photo{width:76px!important;height:76px!important;flex-basis:76px!important;border-radius:14px!important}
+html:root body #svGlobalSearch.sv-search-compact .sv-knowledge-copy h4{font-size:19px!important;line-height:1.2!important}
+html:root body #svGlobalSearch.sv-search-compact .sv-knowledge-description{font-size:12px!important;line-height:1.4!important}
+html:root body #svGlobalSearch.sv-search-compact .sv-knowledge-extract{font-size:13px!important;line-height:1.5!important;margin:9px 0 6px!important}
+html:root body #svGlobalSearch.sv-search-compact .sv-knowledge-credits{gap:3px 10px!important}
+html:root body #svGlobalSearch.sv-search-compact .sv-knowledge-credits a{font-size:10px!important}
+html:root body #svGlobalSearch.sv-search-compact #svSearchActions .sv-search-result:last-child{border-bottom:0!important}
+html:root body #svGlobalSearch.sv-search-compact #svSearchActions .sv-search-result{min-height:44px!important}
+html:root body #svGlobalSearch.sv-search-compact #svSearchEntry#svSearchEntry{height:44px!important;min-height:44px!important;max-height:44px!important;border-radius:999px!important}
+html:root body #svGlobalSearch.sv-search-compact .sv-search-external{display:flex;align-items:center;min-height:44px;padding:0 6px;color:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+html:root[data-theme="light"] body #svGlobalSearch.sv-search-compact .sv-search-external{color:#216d68}
 @keyframes svCompactSearchRise{from{opacity:0;translate:0 18px}to{opacity:1;translate:0 0}}
 @media(prefers-reduced-motion:reduce){html:root body #svGlobalSearch.sv-search-compact:not([hidden]){animation:none!important}html:root body #svGlobalSearch.sv-search-compact .sv-search-results-panel{transition:none!important}}
 `;
