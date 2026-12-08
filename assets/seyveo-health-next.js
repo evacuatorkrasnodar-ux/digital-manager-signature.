@@ -179,12 +179,39 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 :host(:not([dark])) #healthScreen[data-view=mood]{background:radial-gradient(ellipse at 50% 35%,#dcebc9 0,transparent 55%),linear-gradient(165deg,#e2eee7 0,#f4f8e9 55%,#fff 100%)}
 :host(:not([dark])) #healthScreen[data-view=mood] .health-header-glass{background:#eff6e333}
 #healthScreen[data-view=mood] .mood-orb i{border-radius:39% 53% 44% 51%;box-shadow:inset 0 0 22px hsla(var(--mood-hue),35%,95%,.65),0 0 16px hsla(var(--mood-hue),35%,60%,.09)}
-#healthScreen[data-view=meds] .med-calendar-day[aria-pressed=true]{background:transparent}
-#healthScreen[data-view=meds] .med-day-number{width:29px;height:29px;display:grid;place-items:center;border-radius:50%;background:var(--soft)}
-#healthScreen[data-view=meds] .med-calendar-day[aria-pressed=true] .med-day-number{background:var(--ink);color:var(--paper)}
-#healthScreen[data-view=meds] .med-day-progress{height:6px;width:16px;border-radius:6px}
-#healthScreen[data-view=meds] .med-item:not(.is-taken){background:#327c9214}
-#healthScreen[data-view=meds] .med-item.is-taken{background:var(--soft);border:0}
+#healthScreen[data-view=meds] .med-calendar-head{margin:0 0 2px}
+#healthScreen[data-view=meds] .med-calendar-head h3{font-size:16px}
+#healthScreen[data-view=meds] .med-calendar-strip{gap:2px;padding:0 0 6px}
+#healthScreen[data-view=meds] .med-calendar-day{min-height:62px;padding:5px 0 4px;gap:8px;position:relative}
+#healthScreen[data-view=meds] .med-calendar-day[aria-pressed=true]{background:transparent;color:var(--ink)}
+#healthScreen[data-view=meds] .med-calendar-day[aria-pressed=true] small{font-weight:700}
+#healthScreen[data-view=meds] .med-day-number{width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:var(--soft);font-size:13px;font-weight:600;position:relative}
+#healthScreen[data-view=meds] .med-day-number.is-complete{background:#087e9d;color:white}
+#healthScreen[data-view=meds] .med-day-number.is-partial{background:conic-gradient(#2b9eb6 var(--med-fraction),var(--soft) 0)}
+#healthScreen[data-view=meds] .med-calendar-day[aria-pressed=true] .med-day-number{outline:2px solid var(--ink);outline-offset:3px}
+#healthScreen[data-view=meds] .med-calendar-day:disabled{opacity:.42}
+#healthScreen[data-view=meds] .sectionHead{margin:14px 0 8px}
+#healthScreen[data-view=meds] .med-item:not(.is-taken){background:#e2f4f8;border:0}
+#healthScreen[data-view=meds] .med-item.is-taken{background:#f0f0f4;border:0}
+#healthScreen[data-view=meds] .med-item{margin:6px 0;border-radius:16px;padding:10px 12px}
+#healthScreen[data-view=meds] .med-item-time{color:var(--ink)}
+#healthScreen[data-view=meds] .med-pill{width:32px;height:32px;background:#fff9dd;color:#806723}
+#healthScreen[data-view=meds] .med-pill svg{width:19px;height:19px}
+#healthScreen[data-view=meds] .med-mark{background:transparent;border:0;min-height:44px;padding:6px;color:#216d68;font-weight:600}
+#healthScreen[data-view=meds] .med-group-label{font-size:12px;font-weight:600;color:var(--muted);margin:12px 0 5px}
+#healthScreen[data-view=meds] .med-empty{background:var(--soft);border-radius:19px;padding:20px 16px;text-align:center;display:grid;justify-items:center;gap:9px}
+#healthScreen[data-view=meds] .med-empty-icon{width:46px;height:46px;border-radius:50%;background:#e0f3f8;color:#327c92;display:grid;place-items:center}
+#healthScreen[data-view=meds] .med-empty-icon svg{width:25px;height:25px}
+#healthScreen[data-view=meds] .med-empty p{max-width:35ch}
+#healthScreen[data-view=meds] .med-add-inline{display:inline-flex;align-items:center;justify-content:center;gap:5px;color:var(--green);font-size:13px;font-weight:600;min-height:44px;padding:4px 8px;border:0;background:transparent;box-shadow:none}
+#healthScreen[data-view=meds] .med-add-inline svg{width:16px;height:16px}
+#healthScreen[data-view=meds] .med-day-note{background:var(--soft);border-radius:15px;padding:12px}
+#healthScreen[data-view=meds] .med-list-group{background:var(--soft);border-radius:16px;padding:0 12px}
+#healthScreen[data-view=meds] .med-list-row{padding:10px 0}
+#healthScreen[data-view=meds] .privacy{margin-top:14px}
+:host([dark]) #healthScreen[data-view=meds] .med-item:not(.is-taken){background:#203d43}
+:host([dark]) #healthScreen[data-view=meds] .med-item.is-taken{background:var(--soft)}
+:host([dark]) #healthScreen[data-view=meds] .med-mark{color:var(--green)}
 </style><div id="healthScreen"><div class="shell"><header><div class="health-header-glass" aria-hidden="true"></div><button class="circle" data-go="back" aria-label="Назад">${ico('back')}</button><h1>Здоровье</h1><button class="circle" data-go="add" aria-label="Добавить запись">${ico('plus')}</button></header><main></main><nav class="health-tabs" aria-label="Разделы здоровья"><button class="tab" data-go="summary">${ico('heart')}Сводка</button><button class="tab" data-go="history">${ico('chart')}История</button><button class="tab" data-go="access">${ico('lock')}Доступ</button></nav><button type="button" class="circle dock-search health-search-trigger" data-go="search" aria-label="Поиск о здоровье" aria-expanded="false">${ico('search')}</button></div></div>`;
 const main=root.querySelector('main'),searchTrigger=root.querySelector('.health-search-trigger');
 host.dataset.healthBuild='document-modal-v26';
@@ -375,19 +402,37 @@ function mood(){
 function medCalendar(w,list){
  const header=append('div','med-calendar-head'),prev=append('button','calendar-arrow',undefined,header);prev.type='button';prev.innerHTML=ico('back');prev.setAttribute('aria-label','Предыдущая неделя');prev.dataset.medShift='-7';
  append('h3','',medDay===day()?'Сегодня, '+dateText(medDay):dateText(medDay),header);
- const next=append('button','calendar-arrow',undefined,header);next.type='button';next.innerHTML=ico('chevron');next.setAttribute('aria-label','Следующая неделя');next.dataset.medShift='7';const today=day();next.disabled=medDay===today;
- const base=new Date(medDay+'T12:00:00');base.setDate(base.getDate()-((base.getDay()+6)%7));
+ const next=append('button','calendar-arrow',undefined,header);next.type='button';next.innerHTML=ico('chevron');next.setAttribute('aria-label','Следующая неделя');next.dataset.medShift='7';
+ const today=day(),base=new Date(medDay+'T12:00:00');base.setDate(base.getDate()-((base.getDay()+6)%7));const weekEnd=new Date(base);weekEnd.setDate(weekEnd.getDate()+6);next.disabled=day(weekEnd)>=today;
  const strip=append('div','med-calendar-strip');strip.setAttribute('aria-label','Дни недели');
- for(let i=0;i<7;i++){const d=new Date(base);d.setDate(d.getDate()+i);const key=day(d),b=append('button','med-calendar-day',undefined,strip);b.type='button';b.dataset.medDay=key;b.disabled=key>today;b.setAttribute('aria-label',d.toLocaleDateString('ru-RU',{day:'numeric',month:'long',weekday:'long'}));b.setAttribute('aria-pressed',String(key===medDay));append('small','',d.toLocaleDateString('ru-RU',{weekday:'short'}),b);append('span','med-day-number',String(d.getDate()),b);const count=list.filter(m=>w.medLogs[m.id+'|'+key]==='taken').length;const mark=append('i','med-day-progress',undefined,b);if(count)mark.classList.add('has-dose');if(key===today&&list.length&&count===list.length)mark.classList.add('complete')}
+ for(let i=0;i<7;i++){
+  const d=new Date(base);d.setDate(d.getDate()+i);const key=day(d),b=append('button','med-calendar-day',undefined,strip);b.type='button';b.dataset.medDay=key;b.disabled=key>today;
+  const count=list.filter(m=>w.medLogs[m.id+'|'+key]==='taken').length,scheduled=list.filter(m=>!m.createdDate||m.createdDate<=key).length;
+  b.setAttribute('aria-label',d.toLocaleDateString('ru-RU',{day:'numeric',month:'long',weekday:'long'})+(key<=today&&scheduled?', отмечено '+count+' из '+scheduled:''));
+  b.setAttribute('aria-pressed',String(key===medDay));if(key===today)b.setAttribute('aria-current','date');
+  append('small','',d.toLocaleDateString('ru-RU',{weekday:'short'}),b);
+  const number=append('span','med-day-number',String(d.getDate()),b);
+  if(key<=today&&scheduled&&count){number.classList.add(count>=scheduled?'is-complete':'is-partial');number.style.setProperty('--med-fraction',Math.min(1,count/scheduled)*100+'%')}
+ }
+}
+function medAddLink(parent,label='Добавить'){
+ const b=append('button','med-add-inline',undefined,parent);b.type='button';b.dataset.go='med-add';b.innerHTML=ico('plus');b.append(document.createTextNode(label));return b
 }
 function medSchedule(w,list){
- medCalendar(w,list);const today=medDay===day();const taken=list.filter(m=>w.medLogs[m.id+'|'+medDay]==='taken'),due=today?list.filter(m=>w.medLogs[m.id+'|'+medDay]!=='taken'):[];
- if(today){section('Предстоит принять');if(!due.length)append('p','muted',list.length?'Все назначения на сегодня отмечены.':'На сегодня нет назначений.');for(const x of due)medItem(x,false,true)}
- section('Принято');if(!taken.length)append('p','muted','Нет отметок о приёме за этот день.');for(const x of taken)medItem(x,true,today,w.medTakenAt[x.id+'|'+medDay]);
- if(today){section('Ваши лекарства');if(!list.length)append('p','muted','Нет записанных назначений.');for(const x of list){const r=append('div','row'),i=append('div','info',undefined,r);append('strong','',x.name,i);append('small','',String(x.time||'—')+' · '+String(x.dose||''),i)}}
+ medCalendar(w,list);const today=medDay===day(),taken=list.filter(m=>w.medLogs[m.id+'|'+medDay]==='taken'),due=today?list.filter(m=>w.medLogs[m.id+'|'+medDay]!=='taken'):[];
+ section('Журнал приёма');
+ if(!list.length){
+  const empty=append('div','med-empty'),symbol=append('span','med-empty-icon',undefined,empty);symbol.innerHTML=ico('pill');
+  append('h3','','Нет лекарств',empty);append('p','muted','Добавьте назначение врача, чтобы вести расписание и отмечать приём.',empty);medAddLink(empty,'Добавить лекарство');return
+ }
+ if(today&&due.length){append('p','med-group-label','Предстоит принять');for(const x of due)medItem(x,false,true)}
+ if(today&&!due.length){const empty=append('div','med-day-note');append('strong','','Все приёмы отмечены',empty);append('p','muted','На сегодня больше нет неотмеченных назначений.',empty)}
+ if(taken.length){append('p','med-group-label','Принято');for(const x of taken)medItem(x,true,today,w.medTakenAt[x.id+'|'+medDay])}
+ else if(!today){const empty=append('div','med-day-note');append('p','muted','Нет отметок о приёме за этот день.',empty)}
+ if(today){const h=section('Ваши лекарства');medAddLink(h);const group=append('div','med-list-group');for(const x of list){const r=append('div','row med-list-row',undefined,group),symbol=append('span','med-pill',undefined,r),i=append('div','info',undefined,r);symbol.innerHTML=ico('pill');append('strong','',x.name,i);append('small','',String(x.time||'—')+' · '+String(x.dose||''),i)}}
 }
 function medItem(x,done,editable,at){const a=append('div','med-item'+(done?' is-taken':''));append('div','med-item-time',String(x.time||'—'),a);const info=append('div','med-item-info',undefined,a);const mark=append('span','med-pill',undefined,info);mark.innerHTML=ico('pill');const text=append('div','',undefined,info);append('strong','',x.name,text);append('small','muted',String(x.dose||''),text);if(done&&Number.isFinite(at))append('small','muted','Отмечено '+new Date(at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}),text);if(editable){const b=append('button','mini med-mark',done?'✓ Принято':'Отметить',a);b.type='button';b.dataset.med=x.id;b.setAttribute('aria-pressed',String(done))}}
-function meds(){const w=wellness(),list=w.medications.filter(x=>x?.id&&x.name).slice().sort((a,b)=>String(a.time).localeCompare(String(b.time)));if(!medAdding){medSchedule(w,list);action('Добавить назначение','med-add');append('p','privacy','Отмечайте только фактический приём назначенных врачом лекарств.');return}append('p','muted bp-instructions','Записывайте только назначения врача.');const f=form('med','<div class="fields"><label>Название<input name="name" maxlength="90" required></label><label>Доза по назначению<input name="dose" maxlength="80" required></label><div><span class="bp-column-title">Время</span><button type="button" class="med-time-trigger" aria-expanded="false" aria-label="Выбрать время приёма"><span class="med-time-value">Выбрать время</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5h4"/></svg></button><input type="hidden" name="time"><div class="med-time-picker" hidden><div class="bp-picker" role="group" aria-label="Время приёма"></div><button type="button" class="action med-time-done">Готово</button></div></div></div>','Добавить назначение');mountMedTime(f);action('Отмена','med-list',main,'back');}
+function meds(){const w=wellness(),list=w.medications.filter(x=>x?.id&&x.name).slice().sort((a,b)=>String(a.time).localeCompare(String(b.time)));if(!medAdding){medSchedule(w,list);append('p','privacy','Отмечайте только фактический приём назначенных врачом лекарств.');return}append('p','muted bp-instructions','Записывайте только назначения врача.');const f=form('med','<div class="fields"><label>Название<input name="name" maxlength="90" required></label><label>Доза по назначению<input name="dose" maxlength="80" required></label><div><span class="bp-column-title">Время</span><button type="button" class="med-time-trigger" aria-expanded="false" aria-label="Выбрать время приёма"><span class="med-time-value">Выбрать время</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5h4"/></svg></button><input type="hidden" name="time"><div class="med-time-picker" hidden><div class="bp-picker" role="group" aria-label="Время приёма"></div><button type="button" class="action med-time-done">Готово</button></div></div></div>','Добавить назначение');mountMedTime(f);action('Отмена','med-list',main,'back');}
 function access(){title('Доступ','Управление личными данными');row('Медицинский паспорт','Просмотр и редактирование','file','passport');section('Конфиденциальность');append('p','muted','Данные хранятся локально в браузере без шифрования. Apple Health и облачная синхронизация не подключены. Отчёт скачивается только по вашему действию.')}
 function add(){title('Новая запись','Выберите, что хотите записать');row('Давление и пульс','Ручное измерение','pressure','measure');row('Сон','Продолжительность и самочувствие','moon','sleep');row('Лекарство','Назначение врача','pill','med-add');row('Самочувствие','Личный дневник','heart','mood')}
 
@@ -408,5 +453,5 @@ dialog.addEventListener('cancel',e=>{e.preventDefault();if(window.SEYVEO_GLOBAL_
 dialog.addEventListener('close',()=>{if(dialog.open)return;resetSearch();paintHealthViewport(false);dialog.hidden=true;dialog.style.setProperty('display','none','important')});
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-calendar-space="health"],[data-world-space="health"]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();open()},true);
 window.addEventListener('seyveo:space-edit',e=>{if(e.detail?.space==='health'&&!e.detail?.id)open()});
-window.SEYVEO_HEALTH=Object.freeze({open,close,build:'health-summary-v32'});
+window.SEYVEO_HEALTH=Object.freeze({open,close,build:'health-medications-v33'});
 })();
