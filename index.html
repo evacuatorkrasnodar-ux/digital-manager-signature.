@@ -1077,7 +1077,7 @@ dialog p{font-size:var(--type-body);color:var(--secondary);white-space:pre-line;
 <link rel="stylesheet" href="assets/seyveo-notebook-context-actions.css?v=20261124-note-header-rules">
 <link rel="stylesheet" href="assets/seyveo-paper-actions-compact.css?v=20261124-scan-minimal-actions">
 <link rel="stylesheet" href="assets/seyveo-paper-tool-picker.css?v=3">
-<link rel="stylesheet" href="assets/seyveo-unified-menu-material.css?v=volume-card-v608">
+<link rel="stylesheet" href="assets/seyveo-unified-menu-material.css?v=approved-paper-menu-v678">
 <link rel="stylesheet" href="assets/seyveo-depth-system.css?v=soft-depth-v615">
 <link rel="stylesheet" href="assets/seyveo-notebook-home-new-dock.css?v=5">
 <link rel="stylesheet" href="assets/seyveo-white-pearl.css?v=soft-depth-v615">
@@ -12420,7 +12420,7 @@ html:root body dialog#notePaperDialog#notePaperDialog #svPaperBrushPicker .sv-ma
  // Local menu tokens override the shared important cascade layer by design.
  // Never inherit a white menu from the global application theme.
  if(settingsMenu){
-  const material={'--sv-menu-bg':'var(--sv-paper-menu-material,rgba(43,43,45,.38))','--sv-menu-text':'#f3f6f5','--sv-menu-secondary':'#aeb0b4','--sv-menu-border':'1px solid rgba(220,220,224,.18)','--sv-menu-radius':'27px','--sv-menu-shadow':'0 12px 32px rgba(0,0,0,.24)','--sv-menu-blur':'var(--sv-paper-menu-filter,blur(6px) saturate(110%))','--sv-menu-item':'rgba(220,220,224,.08)','--sv-menu-item-border':'rgba(220,220,224,.14)','--sv-menu-item-selected':'rgba(180,180,185,.22)','--sv-menu-item-selected-border':'rgba(180,180,185,.28)','--sv-menu-rule':'rgba(220,220,224,.14)'};
+  const material={'--sv-menu-bg':'var(--sv-paper-menu-material,var(--sv-menu-reference-dark-bg))','--sv-menu-text':'var(--sv-menu-reference-dark-text)','--sv-menu-secondary':'var(--sv-menu-reference-dark-secondary)','--sv-menu-border':'var(--sv-menu-reference-dark-border)','--sv-menu-radius':'var(--sv-menu-reference-radius)','--sv-menu-shadow':'var(--sv-menu-reference-dark-shadow)','--sv-menu-blur':'var(--sv-paper-menu-filter,var(--sv-menu-reference-blur))','--sv-menu-item':'var(--sv-menu-reference-dark-item)','--sv-menu-item-border':'var(--sv-menu-reference-dark-item-border)','--sv-menu-item-selected':'var(--sv-menu-reference-dark-selected)','--sv-menu-item-selected-border':'var(--sv-menu-reference-dark-selected-border)','--sv-menu-rule':'var(--sv-menu-reference-dark-rule)'};
   for(const [key,value] of Object.entries(material))settingsMenu.style.setProperty(key,value,'important');
  }
 
