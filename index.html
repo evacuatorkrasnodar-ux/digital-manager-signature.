@@ -13,7 +13,7 @@ html:root[data-theme="light"] body .sv-card-system--rendered[data-sv-card-standa
  background:var(--sv-volume-card-face,#f7f8fa)!important;
  background-image:none!important;
  border:var(--sv-volume-card-edge,1px solid #d5d9de)!important;
- box-shadow:var(--sv-volume-card-shadow,0 10px 28px rgba(28,38,48,.10),0 2px 6px rgba(28,38,48,.045),inset 0 1px 0 rgba(255,255,255,.82))!important;
+ box-shadow:var(--sv-volume-card-shadow,0 10px 28px rgba(28,38,48,.082),0 2px 6px rgba(28,38,48,.037),inset 0 1px 0 rgba(255,255,255,.82))!important;
  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
  transform:none!important;translate:none!important;scale:1!important;filter:none!important;
  transition:none!important;animation:none!important;
@@ -1078,9 +1078,9 @@ dialog p{font-size:var(--type-body);color:var(--secondary);white-space:pre-line;
 <link rel="stylesheet" href="assets/seyveo-paper-actions-compact.css?v=20261124-scan-minimal-actions">
 <link rel="stylesheet" href="assets/seyveo-paper-tool-picker.css?v=3">
 <link rel="stylesheet" href="assets/seyveo-unified-menu-material.css?v=volume-card-v608">
-<link rel="stylesheet" href="assets/seyveo-depth-system.css?v=19">
+<link rel="stylesheet" href="assets/seyveo-depth-system.css?v=soft-depth-v615">
 <link rel="stylesheet" href="assets/seyveo-notebook-home-new-dock.css?v=5">
-<link rel="stylesheet" href="assets/seyveo-white-pearl.css?v=volume-card-standard-2">
+<link rel="stylesheet" href="assets/seyveo-white-pearl.css?v=soft-depth-v615">
 <link rel="stylesheet" href="assets/seyveo-work-floating-pearl.css?v=work-pearl-jade-v607">
 <link rel="stylesheet" href="assets/seyveo-chat-identity-composer.css?v=49">
 <link rel="stylesheet" href="assets/seyveo-chat-polls.css?v=20261124-message-flow">
@@ -1133,7 +1133,7 @@ html:root[data-theme="light"] body #assistantButton > .sv-sayvi-mini-copy[src*="
  --sv-silver-dock-filter:none;
  /* V486: exact edge and shadow of the Sound Lab volume card. */
  --sv-silver-dock-edge:var(--sv-volume-card-edge,1px solid rgba(134,146,156,.22));
- --sv-silver-dock-shadow:var(--sv-volume-card-shadow,0 10px 28px rgba(28,38,48,.10),0 2px 6px rgba(28,38,48,.045),inset 0 1px 0 rgba(255,255,255,.82));
+ --sv-silver-dock-shadow:var(--sv-volume-card-shadow,0 10px 28px rgba(28,38,48,.082),0 2px 6px rgba(28,38,48,.037),inset 0 1px 0 rgba(255,255,255,.82));
 }
 html:root[data-theme="light"][data-theme] body footer.dock.sv-shared-dock,
 html:root[data-theme="light"][data-theme] body dialog#noteReviewDialog.note-review-dialog[open] .sv-note-bottom .sv-note-tool-row.sv-shared-dock,
@@ -1254,10 +1254,10 @@ html:root[data-theme="light"][data-theme] body footer.dock.sv-shared-dock.seyveo
  --sv-light-control-face:var(--sv-volume-card-face,#f7f8fa);
  --sv-light-control-edge:var(--sv-volume-card-edge,1px solid rgba(134,146,156,.22));
  --sv-light-control-filter:none;
- --sv-light-control-shadow:var(--sv-volume-card-shadow,0 10px 28px rgba(28,38,48,.10),0 2px 6px rgba(28,38,48,.045),inset 0 1px 0 rgba(255,255,255,.82));
+ --sv-light-control-shadow:var(--sv-volume-card-shadow,0 10px 28px rgba(28,38,48,.082),0 2px 6px rgba(28,38,48,.037),inset 0 1px 0 rgba(255,255,255,.82));
  --sv-menu-icon-stroke:var(--sv-steel-line);
  --sv-menu-border:var(--sv-volume-card-edge,1px solid rgba(134,146,156,.22));
- --sv-menu-shadow:var(--sv-volume-card-shadow,0 10px 28px rgba(28,38,48,.10),0 2px 6px rgba(28,38,48,.045),inset 0 1px 0 rgba(255,255,255,.82));
+ --sv-menu-shadow:var(--sv-volume-card-shadow,0 10px 28px rgba(28,38,48,.082),0 2px 6px rgba(28,38,48,.037),inset 0 1px 0 rgba(255,255,255,.82));
 }
 html:root[data-theme="light"][data-theme] body seyveo-work-head,
 html:root[data-theme="light"][data-theme] body button:is(.sv-header-material-circle,.sv-white-pearl-circle,.sv-nav-back,.sv-nav-arrow,.sv-note-reader-circle,.sv-doc-head-icon,.sv-doc-search-toggle,.sv-doc-shelf-add,.sv-mail-icon-button,.sv-cabinet-plus,.calendar-header-add,.personal-tasks-add,.svcp-manager-task-create,#calendarAdd,#personalAddTasks,#sayviSurfaceBack,#noteReviewBack,#noteReadBack,#noteScanBack,#assistantChatHistoryBack,#svNoteHomeNew,#svMedicalBack,#svMedicalEdit,#seyveoAvatarClose,#seyveoOfflineClose,#svfClose):not(.sv-mail-top-buttons > button):not(.sv-mail-detail-tools > button):not(.sv-mail-editor-actions > button):not(.sv-mail-attached-remove):not(.is-danger):not(.is-destructive):not(.active):not(.is-active):not([aria-pressed="true"]):not([aria-selected="true"]):not([aria-disabled="true"]):not(:disabled):not([hidden]),
@@ -10720,7 +10720,7 @@ function loadRuntime(){
  if(runtimePromise)return runtimePromise;
  runtimePromise=new Promise((resolve,reject)=>{
   const script=document.createElement('script');
-  script.src='assets/seyveo-soundlab-runtime.js?v=606-unified-volume-material';
+  script.src='assets/seyveo-soundlab-runtime.js?v=soft-depth-v615';
   script.async=true;
   let settled=false,timer=0;
   const finish=error=>{
@@ -11803,7 +11803,7 @@ html:root[data-theme="light"][data-theme] body #sayviMusicPage #svMusicPodcasts 
  background:var(--sv-volume-card-face,#f7f8fa)!important;
  background-image:none!important;
  border:var(--sv-volume-card-edge,1px solid #d5d9de)!important;
- box-shadow:var(--sv-volume-card-shadow,0 10px 28px rgba(28,38,48,.10),0 2px 6px rgba(28,38,48,.045),inset 0 1px 0 rgba(255,255,255,.82))!important;
+ box-shadow:var(--sv-volume-card-shadow,0 10px 28px rgba(28,38,48,.082),0 2px 6px rgba(28,38,48,.037),inset 0 1px 0 rgba(255,255,255,.82))!important;
  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
 }
 
@@ -11819,7 +11819,7 @@ html:root[data-theme="light"][data-theme]:is(.sv-music-screen,.sv-music-screen.s
  background:var(--sv-volume-card-face,#f7f8fa)!important;
  background-image:none!important;
  border:1px solid #bec5cb!important;
- box-shadow:var(--sv-volume-card-shadow,0 10px 28px rgba(28,38,48,.10),0 2px 6px rgba(28,38,48,.045),inset 0 1px 0 rgba(255,255,255,.82))!important;
+ box-shadow:var(--sv-volume-card-shadow,0 10px 28px rgba(28,38,48,.082),0 2px 6px rgba(28,38,48,.037),inset 0 1px 0 rgba(255,255,255,.82))!important;
  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
 }
 html:root[data-theme="light"][data-theme]:is(.sv-music-screen,.sv-music-screen.sv-music-browse) body > footer.dock.sv-shared-dock.seyveo-music-dock.sv-music-navigation-only > #navManage#navManage#navManage{
@@ -11837,7 +11837,7 @@ html:root[data-theme="light"][data-theme] body #seyveoPayDialog#seyveoPayDialog 
  background:var(--sv-volume-card-face,#f7f8fa)!important;
  background-image:none!important;
  border:var(--sv-volume-card-edge,1px solid #d5d9de)!important;
- box-shadow:var(--sv-volume-card-shadow,0 10px 28px rgba(28,38,48,.10),0 2px 6px rgba(28,38,48,.045),inset 0 1px 0 rgba(255,255,255,.82))!important;
+ box-shadow:var(--sv-volume-card-shadow,0 10px 28px rgba(28,38,48,.082),0 2px 6px rgba(28,38,48,.037),inset 0 1px 0 rgba(255,255,255,.82))!important;
  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
 }
 </style>
