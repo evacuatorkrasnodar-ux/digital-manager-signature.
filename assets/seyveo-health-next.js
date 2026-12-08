@@ -137,7 +137,10 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 .mood-body{text-align:center}
 .mood-question{text-align:center;font-size:clamp(17px,4.6vw,22px);font-weight:620;letter-spacing:-.4px;line-height:1.28;max-width:300px;margin:8px auto 0}
 .mood-orb{width:min(68vw,30vh,244px);min-width:132px;aspect-ratio:1;margin:13px auto 9px;display:grid;place-items:center}
-.mood-orb svg{width:100%;height:100%;overflow:visible}
+.mood-orb svg{width:100%;height:100%;overflow:visible;transform-origin:50% 50%;animation:svMoodBreath 6s ease-in-out 2}
+@keyframes svMoodBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.018)}}
+.mood-orb:active svg{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.mood-orb svg{animation:none}}
 .mood-orb stop{transition:stop-color .28s ease}
 .mood-name{font-size:clamp(19px,5.2vw,24px);font-weight:630;letter-spacing:-.5px;margin:0 0 2px}
 .mood-range{appearance:none;-webkit-appearance:none;display:block;width:100%;height:44px;min-height:44px;border:0;background:transparent;padding:0;margin:6px 0 0;cursor:pointer}
@@ -148,7 +151,7 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 .mood-range:focus-visible{outline:2px solid var(--green);outline-offset:-2px;border-radius:999px}
 .mood-labels{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);gap:8px}
 .mood-note{text-align:left;margin:12px 0 8px}
-.mood-note textarea{font:inherit;font-size:16px;color:var(--ink);border:0;border-radius:15px;background:#ffffff75;padding:10px;resize:vertical;width:100%;min-height:54px}
+.mood-note textarea{font:inherit;font-size:16px;color:var(--ink);border:0;border-radius:15px;background:#ffffff75;padding:10px;resize:none;width:100%;min-height:54px}
 .mood-note textarea:focus{outline:none;box-shadow:inset 0 0 0 1px var(--green)}
 .mood-record-note{white-space:pre-wrap;overflow-wrap:anywhere}
 .mood-panel>.action{background:var(--mood-track,#216d681e);border:0;box-shadow:none;border-radius:15px;min-height:44px;margin:8px 0 0;font-size:15px}
@@ -499,15 +502,15 @@ function moodCurve(p){const n=p.length,f=x=>x.toFixed(2);let d='M'+p[0].map(f).j
 function mood(){
  const f=form('mood','<div class="mood-body"><h2 class="mood-question">Как вы себя чувствуете сейчас?</h2><div class="mood-orb" aria-hidden="true"></div><h2 class="mood-name">Нейтрально</h2><input class="mood-range" type="range" min="1" max="7" step="1" value="4" name="level" aria-label="Самочувствие"><div class="mood-labels"><span>Очень плохо</span><span>Очень хорошо</span></div><label class="mood-note">Заметка (необязательно)<textarea name="note" rows="2" maxlength="500" placeholder="Что повлияло на ваше самочувствие?"></textarea></label></div>','Сохранить самочувствие');f.classList.add('mood-panel');
  const range=f.querySelector('.mood-range'),orb=f.querySelector('.mood-orb'),name=f.querySelector('.mood-name'),screen=root.querySelector('#healthScreen');
- const id='svMoodPaint',gradients=[0,1,2,3,4].map(i=>'<radialGradient id="'+id+i+'" cx="35%" cy="24%" r="86%"><stop offset="0%" stop-color="#fff" stop-opacity="'+(.68-i*.07)+'"/><stop data-mood-mid="'+i+'" offset="52%" stop-color="#b8d2ac" stop-opacity="'+(.25+i*.12)+'"/><stop data-mood-deep="'+i+'" offset="100%" stop-color="#86ac7e" stop-opacity="'+(.17+i*.15)+'"/></radialGradient>').join('');
- orb.innerHTML='<svg viewBox="0 0 240 240" aria-hidden="true" focusable="false"><defs>'+gradients+'<radialGradient id="svMoodAura"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop data-mood-aura offset="55%" stop-color="#b8d2ac" stop-opacity=".22"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><circle cx="120" cy="120" r="118" fill="url(#svMoodAura)"/>'+[0,1,2,3,4].map(i=>'<path data-mood-layer="'+i+'" fill="url(#'+id+i+')" stroke="#ffffff" stroke-opacity="'+(.64-i*.065)+'" stroke-width="'+(i===0?1.1:.85)+'"/>').join('')+'<circle cx="120" cy="120" r="3" fill="#fff" opacity=".8"/></svg>';
+ const id='svMoodPaint',gradients=[0,1,2,3,4].map(i=>'<radialGradient id="'+id+i+'" cx="36%" cy="28%" r="82%"><stop offset="0%" stop-color="#fff" stop-opacity="'+(.83-i*.11)+'"/><stop data-mood-mid="'+i+'" offset="43%" stop-color="#b8d2ac" stop-opacity="'+(.29+i*.14)+'"/><stop data-mood-deep="'+i+'" offset="80%" stop-color="#86ac7e" stop-opacity="'+(.19+i*.16)+'"/><stop data-mood-edge="'+i+'" offset="100%" stop-color="#fff" stop-opacity="'+(.30+i*.085)+'"/></radialGradient>').join('');
+ orb.innerHTML='<svg viewBox="0 0 240 240" aria-hidden="true" focusable="false"><defs>'+gradients+'<radialGradient id="svMoodAura"><stop offset="0" stop-color="#fff" stop-opacity=".65"/><stop data-mood-aura offset="55%" stop-color="#b8d2ac" stop-opacity=".32"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/></radialGradient><linearGradient id="svMoodRim" x1="0%" y1="0%" x2="95%" y2="100%"><stop offset="0%" stop-color="#fff" stop-opacity=".98"/><stop data-mood-rim offset="45%" stop-color="#86ac7e" stop-opacity=".46"/><stop offset="72%" stop-color="#fff" stop-opacity=".86"/><stop offset="100%" stop-color="#fff" stop-opacity=".45"/></linearGradient><radialGradient id="svMoodCore"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><circle cx="120" cy="120" r="118" fill="url(#svMoodAura)"/>'+[0,1,2,3,4].map(i=>'<path data-mood-layer="'+i+'" fill="url(#'+id+i+')" stroke="url(#svMoodRim)" stroke-width="'+(i===0?1.25:1.05)+'"/>').join('')+'<circle cx="120" cy="120" r="13" fill="url(#svMoodCore)" opacity=".55"/><circle cx="120" cy="120" r="2.7" fill="#fff" opacity=".92"/></svg>';
  const layers=[...orb.querySelectorAll('[data-mood-layer]')];let current=null,frame=0;
  function paint(animate=false){
   const v=Number(range.value),palette=moodPalettes[v-1],target=layers.map((_,i)=>moodOutline(v,i));
   screen.style.setProperty('--mood-bg',palette[0]);screen.style.setProperty('--mood-glow',palette[1]);f.style.setProperty('--mood-track',palette[6]);
   orb.querySelectorAll('[data-mood-mid]').forEach((el,i)=>el.setAttribute('stop-color',i<2?palette[2]:palette[3]));
   orb.querySelectorAll('[data-mood-deep]').forEach((el,i)=>el.setAttribute('stop-color',i<2?palette[3]:i<4?palette[4]:palette[5]));
-  orb.querySelector('[data-mood-aura]').setAttribute('stop-color',palette[3]);name.textContent=moodNames[v-1];range.setAttribute('aria-valuetext',moodNames[v-1]);
+  orb.querySelectorAll('[data-mood-edge]').forEach((el,i)=>el.setAttribute('stop-color',i<2?palette[2]:palette[4]));orb.querySelector('[data-mood-rim]').setAttribute('stop-color',palette[5]);orb.querySelector('[data-mood-aura]').setAttribute('stop-color',palette[3]);name.textContent=moodNames[v-1];range.setAttribute('aria-valuetext',moodNames[v-1]);
   cancelAnimationFrame(frame);
   const draw=p=>{current=p;layers.forEach((el,i)=>el.setAttribute('d',moodCurve(p[i])))};
   if(!animate||!current||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){draw(target);return}
@@ -658,5 +661,5 @@ function checkMedReminder(){
  }catch{}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)closeMedPopup();else checkMedReminder()});window.addEventListener('focus',checkMedReminder);window.addEventListener('seyveo:wellness-changed',()=>setTimeout(checkMedReminder,100));dialog.addEventListener('close',closeMedPopup);setInterval(checkMedReminder,15000);setTimeout(checkMedReminder,1500);
-window.SEYVEO_HEALTH=Object.freeze({open,close,build:'health-mood-v41'});
+window.SEYVEO_HEALTH=Object.freeze({open,close,build:'health-mood-v42'});
 })();
