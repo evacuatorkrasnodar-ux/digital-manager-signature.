@@ -81,11 +81,12 @@
 }
 .sv-review-cards-control svg{width:20px;height:20px;stroke-width:var(--sv-steel-line,1.6)}
 .sv-review-cards-badge:not([hidden]){
- position:absolute;top:3px;right:1px;display:grid;place-items:center;
- min-width:14px;height:14px;padding:0 3px;
- border:1.5px solid #fff;border-radius:999px;background:#D6534A;color:#fff;
- font:600 9px/1 -apple-system,BlinkMacSystemFont,sans-serif;
- box-shadow:0 1px 2px rgba(0,0,0,.08);pointer-events:none;
+ position:absolute;top:3px;right:1px;display:flex;align-items:center;justify-content:center;
+ box-sizing:border-box;width:max-content;min-width:16px;height:16px;padding:0 4px;margin:0;
+ border:0;border-radius:999px;background:#FF3B30;color:#fff;
+ font:600 10px/16px -apple-system,BlinkMacSystemFont,sans-serif;
+ font-variant-numeric:tabular-nums;letter-spacing:0;text-align:center;white-space:nowrap;
+ box-shadow:none;text-shadow:none;pointer-events:none;
 }
 /* One fixed 44px button axis: the same controls and tap sizes stay in
    place for Calendar, Cabinet and the other root Work sections. */
