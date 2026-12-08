@@ -13,7 +13,104 @@ let selected=null,localURL='',running=false,session=0,loading=null,consented=fal
 let leavingForDocs=false,editingScanText=false,pendingScanEdit=false,autoReadExisting=false,markPreviewURL='';
 let scanSource=null,scanCorrected=null,scanPreparing=false;
 const originalToggle=document.createElement('button');originalToggle.type='button';originalToggle.className='sv-note-scan-original';originalToggle.hidden=true;originalToggle.textContent='Оригинал';button.before(originalToggle);
-const OCR_PERMISSION='seyveo-local-ocr-consent-v1';
+
+ // One dock for new scans; use the existing OCR and Paper engines.
+ const tools=document.createElement('section');tools.id='svScanTools';tools.hidden=true;tools.setAttribute('aria-label','Инструменты сканера');
+ const rail=document.createElement('div'),panel=document.createElement('div');rail.className='sv-scan-tool-rail';panel.className='sv-scan-tool-panel';panel.hidden=true;tools.append(panel,rail);button.before(tools);
+ let mode='',busy=false,history=[];
+ function action(parent,label,fn,icon=''){
+  const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',label);
+  if(icon)b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+icon+'</svg>';
+  const span=document.createElement('span');span.textContent=label;b.append(span);b.addEventListener('click',fn);parent.append(b);return b;
+ }
+ const tabs={
+  filter:action(rail,'Фильтры',()=>openTool('filter'),'<circle cx="9" cy="9" r="5"/><circle cx="15" cy="9" r="5"/><circle cx="12" cy="15" r="5"/>'),
+  adjust:action(rail,'Настройка',()=>openTool('adjust'),'<path d="M4 7h16M4 17h16"/><circle cx="8" cy="7" r="2.5"/><circle cx="16" cy="17" r="2.5"/>'),
+  crop:action(rail,'Обрезка',()=>openTool('crop'),'<path d="M6 3v15h15M3 6h15v15"/>')
+ };
+ action(rail,'Текст',()=>{openTool('');button.click();},'<path d="M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4M8 9h8M8 12h8M8 15h5"/>');
+ action(rail,'Разметка',()=>{openTool('');toPaper();},'<path d="m4 20 4-1 12-12-3-3L5 16zM14 7l3 3"/>');
+ function syncTools(){
+  tools.hidden=!(selected&&!savedScan&&!intoOpenNote&&!editingScanText&&dialog.dataset.step==='photo'&&!dialog.hasAttribute('data-scan-reading-text'));
+  if(tools.hidden){mode='';panel.hidden=true;}
+  for(const node of tools.querySelectorAll('button,input,select'))node.disabled=running||scanPreparing||busy||exportBusy;
+  for(const [key,node] of Object.entries(tabs))node.setAttribute('aria-pressed',String(key===mode));
+ }
+ function setRaster(file,remember=true){
+  if(!file||file===selected)return;
+  if(remember&&selected){history.push(selected);if(history.length>6)history.shift();}
+  shareCache=null;clearPrepared();selected=file;clearURL();localURL=URL.createObjectURL(file);preview.src=localURL;text.value='';
+  originalToggle.textContent=selected===scanSource?'Авто':'Оригинал';syncActions();
+ }
+ function choose(label,fn){return action(panel,label,fn);}
+ function openTool(next){
+  if(busy||running||scanPreparing)return;
+  mode=mode===next?'':next;panel.replaceChildren();panel.hidden=!mode;
+  if(mode==='filter'){
+   choose('Исходное',()=>{setRaster(scanSource);message('Исходная фотография.');});
+   choose('Авто',()=>{if(scanCorrected){setRaster(scanCorrected);message('Документ выровнен.');}else message('Границы не подтверждены — используйте обрезку.');});
+   for(const [label,filter] of [['Цветной','color'],['Серый','gray'],['Ч/Б','bw']])choose(label,()=>void raster({filter}));
+  }else if(mode==='adjust'){
+   const field=document.createElement('label');field.className='sv-scan-adjust-field';
+   const select=document.createElement('select');select.setAttribute('aria-label','Параметр изображения');
+   for(const [key,label] of [['exposure','Экспозиция'],['contrast','Контраст'],['saturation','Насыщенность'],['warmth','Теплота'],['highlights','Свет'],['shadows','Тени'],['sharpness','Резкость']]){
+    const option=document.createElement('option');option.value=key;option.textContent=label;select.append(option);
+   }
+   const range=document.createElement('input');range.type='range';range.min='-100';range.max='100';range.value='0';range.setAttribute('aria-label','Значение настройки');
+   const number=document.createElement('output');number.textContent='0';
+   range.addEventListener('input',()=>{number.textContent=range.value;});
+   select.addEventListener('change',()=>{range.value='0';number.textContent='0';});
+   field.append(select,number,range);panel.append(field);
+   choose('Применить',()=>{if(Number(range.value))void raster({adjust:select.value,value:Number(range.value)});});
+  }else if(mode==='crop'){
+   choose('↶ 90°',()=>void raster({rotate:-90}));choose('↷ 90°',()=>void raster({rotate:90}));
+   for(const [label,ratio] of [['A4',210/297],['A5',148/210],['1:1',1],['4:3',4/3],['3:4',3/4],['16:9',16/9],['9:16',9/16]])choose(label,()=>void raster({ratio}));
+  }
+  if(mode)choose('Отменить правку',()=>{const previous=history.pop();if(previous){setRaster(previous,false);message('Последняя правка отменена.');}else message('Нет правок для отмены.');});
+  syncTools();
+ }
+ async function raster(options){
+  if(busy||running||scanPreparing||!selected||savedScan)return;
+  busy=true;syncTools();const token=session,source=selected;
+  try{
+   let canvas=await sourceCanvas();
+   if(token!==session||!dialog.open||selected!==source)return;
+   if(options.rotate||options.ratio){
+    const out=document.createElement('canvas'),w=canvas.width,h=canvas.height;
+    if(options.rotate){out.width=h;out.height=w;const ctx=out.getContext('2d');ctx.translate(h/2,w/2);ctx.rotate(options.rotate*Math.PI/180);ctx.drawImage(canvas,-w/2,-h/2);}
+    else{const r=options.ratio,cw=Math.max(1,Math.min(w,Math.round(h*r))),ch=Math.max(1,Math.min(h,Math.round(w/r)));out.width=cw;out.height=ch;out.getContext('2d').drawImage(canvas,(w-cw)/2,(h-ch)/2,cw,ch,0,0,cw,ch);}
+    canvas=out;
+   }else{
+    const ctx=canvas.getContext('2d',{willReadFrequently:true}),img=ctx.getImageData(0,0,canvas.width,canvas.height),p=img.data;
+    const v=(options.value||0)/100,key=options.adjust,sharp=key==='sharpness'?new Uint8ClampedArray(p):null,w=canvas.width,h=canvas.height;
+    for(let i=0;i<p.length;i+=4){
+     const l=.299*p[i]+.587*p[i+1]+.114*p[i+2];
+     for(let c=0;c<3;c++){
+      let x=p[i+c];
+      if(options.filter==='gray')x=l;
+      if(options.filter==='bw')x=l>155?255:0;
+      if(options.filter==='color')x=(x-128)*1.12+137;
+      if(key==='exposure')x*=Math.pow(2,v);
+      if(key==='contrast')x=(x-128)*Math.pow(2,v)+128;
+      if(key==='saturation')x=l+(x-l)*(1+v);
+      if(key==='warmth')x+=v*(c===0?36:c===2?-36:0);
+      if(key==='highlights')x+=v*65*Math.pow(l/255,2);
+      if(key==='shadows')x+=v*65*Math.pow(1-l/255,2);
+      if(sharp){const px=(i/4)%w,py=Math.floor(i/4/w);if(px>0&&px<w-1&&py>0&&py<h-1)x+=v*.6*(4*sharp[i+c]-sharp[i+c-4]-sharp[i+c+4]-sharp[i+c-w*4]-sharp[i+c+w*4]);}
+      p[i+c]=x;
+     }
+    }
+    ctx.putImageData(img,0,0);
+   }
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.95));
+   if(token!==session||!dialog.open||selected!==source)return;
+   if(!blob)throw Error('JPEG encoding');
+   setRaster(new File([blob],'scan-edited.jpg',{type:'image/jpeg'}));message('Правка применена. Оригинал доступен в фильтрах.');
+  }catch{if(token===session)message('Не удалось применить правку. Снимок не изменён.');}
+  finally{if(token===session){busy=false;syncActions();}}
+ }
+
+ const OCR_PERMISSION='seyveo-local-ocr-consent-v1';
 try{consented=localStorage.getItem(OCR_PERMISSION)==='yes';}catch{}
 let savedScan=null,menuPage='root',exportBusy=false,outputIntent='',preparedFile=null,preparedURL='';
 const consentBox=$('noteScanConsent'),keepLines=$('noteScanKeepLines');
@@ -423,7 +520,7 @@ function setStep(step){
   ?'Проверьте снимок, затем распознайте текст.'
   :'Снимите страницу — Сэйви поможет превратить её в текст.';
  if(manualButton)manualButton.hidden=true;
- syncMenu();
+ syncMenu();syncTools();
 }
 function offerManual(){
  // Only offer manual entry when OCR couldn't find text or failed.
@@ -434,7 +531,7 @@ function syncActions(){
  originalToggle.hidden=!(scanSource&&scanCorrected&&!savedScan&&!running&&!scanPreparing&&dialog.dataset.step==='photo'&&!editingScanText);
  if(toPaperButton)toPaperButton.disabled=!selected||running;
  if(toTextButton)toTextButton.disabled=!text.value.trim()||running;
- syncMenu();
+ syncMenu();syncTools();
 }
 /* Preserve OCR's real line breaks. Reject ONLY short, symbol-heavy phone
    status-bar garbage at the very start; never guess the meaning of a poem. */
@@ -491,7 +588,7 @@ function message(s){status.textContent=s||''}
 function clearURL(){if(localURL){URL.revokeObjectURL(localURL);localURL=''}if(markPreviewURL){URL.revokeObjectURL(markPreviewURL);markPreviewURL=''}}
 function reset(){
  shareCache=null;clearPrepared();outputIntent='';editingScanText=false;pendingScanEdit=false;delete dialog.dataset.editScanText;savedScan=null;knownScanText=null;editStartText='';showDocument(false);delete dialog.dataset.savedScan;$('noteScanTitle').textContent='Сканировать';
- selected=null;scanSource=null;scanCorrected=null;scanPreparing=false;originalToggle.hidden=true;autoReadExisting=false;clearURL();preview.removeAttribute('src');preview.hidden=true;
+ selected=null;scanSource=null;scanCorrected=null;scanPreparing=false;busy=false;history=[];mode='';panel.hidden=true;originalToggle.hidden=true;autoReadExisting=false;clearURL();preview.removeAttribute('src');preview.hidden=true;
  if(consentBox)consentBox.hidden=true;
  text.value='';text.wrap='soft';button.disabled=true;
  setStep('pick');syncActions();message('');
@@ -540,7 +637,7 @@ async function select(file,{auto=true}={}){
   dialog.dataset.scanError='true';
   message('Выберите обычную фотографию до 15 МБ.');return;
  }
- clearPrepared();showDocument(false);outputIntent='';session++;scanSource=file;scanCorrected=null;scanPreparing=false;selected=file;clearURL();localURL=URL.createObjectURL(file);preview.src=localURL;
+ clearPrepared();showDocument(false);outputIntent='';session++;busy=false;history=[];mode='';panel.hidden=true;scanSource=file;scanCorrected=null;scanPreparing=false;selected=file;clearURL();localURL=URL.createObjectURL(file);preview.src=localURL;
  if(consentBox)consentBox.hidden=true;
  text.value='';setStep('photo');
  preview.hidden=false;button.disabled=running;syncActions();
@@ -552,7 +649,7 @@ async function select(file,{auto=true}={}){
   scanPreparing=false;
   if(result?.corrected){scanCorrected=result.file;selected=result.file;clearURL();localURL=URL.createObjectURL(selected);preview.src=localURL;originalToggle.textContent='Оригинал';}
   button.disabled=running;syncActions();message(result?.corrected?'Документ выровнен. Проверьте снимок.':'');
-  pendingScanEdit=!intoOpenNote;if(!result?.corrected)button.click();
+  pendingScanEdit=!intoOpenNote;if(intoOpenNote&&!result?.corrected)button.click();
  }
 }
 originalToggle.addEventListener('click',()=>{
@@ -575,7 +672,7 @@ function loadEngine(){
  return loading;
 }
 async function recognize(){
- if(running||scanPreparing||!selected)return;
+ if(running||scanPreparing||busy||!selected)return;
  const file=selected,token=++session,retainLines=keepLines?.checked!==false;
  running=true;button.disabled=true;
  if(manualButton)manualButton.hidden=true;
@@ -718,7 +815,7 @@ function openSharedEditor(event,options={}){
  if(!editor.openScan(id,position))message('Не удалось открыть редактор.');
 }
 preview.setAttribute('role','button');preview.setAttribute('aria-label','Открыть редактор документа');preview.tabIndex=0;
-function tapDocument(event){if(!prepared.hidden){if(!exportBusy)clearPrepared();return;}if(dialog.dataset.step==='photo'&&!editingScanText){if(intoOpenNote)button.click();else openSharedEditor(event);}}
+function tapDocument(event){if(!prepared.hidden){if(!exportBusy)clearPrepared();return;}if(dialog.dataset.step==='photo'&&!editingScanText){if(!savedScan){if(!busy&&!scanPreparing)button.click();}else openSharedEditor(event);}}
 preview.addEventListener('click',tapDocument);
 formattedRead.addEventListener('click',tapDocument);
 formattedRead.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();tapDocument(event);}});
@@ -733,7 +830,7 @@ manualButton?.addEventListener('click',()=>{
  setStep('edit');syncActions();message('Введите текст вручную.');text.focus();
 });
 button.addEventListener('click',()=>{
- if(running||!selected)return;
+ if(running||scanPreparing||busy||!selected)return;
  if(!consented){
   consentBox.hidden=false;
   $('noteScanConsentYes').focus({preventScroll:true});

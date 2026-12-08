@@ -852,3 +852,26 @@ html:root body dialog#noteScanDialog#noteScanDialog.paper-scan-dialog[open][data
 html:root body dialog#noteScanDialog#noteScanDialog.paper-scan-dialog[open][data-step="pick"] > #noteScanStatus{order:2}
 html:root body dialog#noteScanDialog#noteScanDialog.paper-scan-dialog[open][data-step="pick"] > #svNoteScanExample{order:2}
 @media(max-height:520px){html:root body dialog#noteScanDialog#noteScanDialog.paper-scan-dialog[open][data-step="pick"] > .sv-scan-entry-guide{min-height:140px!important;gap:8px}html:root body dialog#noteScanDialog#noteScanDialog.paper-scan-dialog[open][data-step="pick"] .sv-scan-guide-frame{width:min(55vw,180px,30vh)}}
+
+
+/* Scanner editing dock: shared Pearl capsule, local raster edits, no duplicate editor. */
+html:root body #noteScanDialog > #svScanTools[hidden],html:root body #noteScanDialog #svScanTools [hidden]{display:none!important}
+html:root body #noteScanDialog > #svScanTools:not([hidden]){
+ display:flex!important;flex-direction:column;flex:0 0 auto;gap:6px;order:5;width:min(440px,100%);box-sizing:border-box;margin:0 auto 2px;padding:0;
+ --scan-accent:#216d68;--scan-surface:var(--sv-white-pearl-floating-dock,#f4f5f6);--scan-ink:var(--sv-menu-text,#252a33)
+}
+html:root[data-theme="dark"] body #noteScanDialog > #svScanTools{--scan-accent:#91c5bb;--scan-surface:var(--sv-menu-bg,#25292a);--scan-ink:var(--sv-menu-text,#f4f4f5)}
+#noteScanDialog .sv-scan-tool-rail,#noteScanDialog .sv-scan-tool-panel{box-sizing:border-box;display:flex;align-items:center;gap:2px;padding:3px;border:var(--sv-dock-pearl-border,1px solid rgba(128,135,145,.16));border-radius:24px;background:var(--scan-surface);box-shadow:var(--sv-dock-pearl-shadow,0 3px 14px rgba(30,40,50,.09))}
+#noteScanDialog .sv-scan-tool-rail{justify-content:space-between;border-radius:999px}
+#noteScanDialog .sv-scan-tool-panel{flex-wrap:wrap;justify-content:center;max-height:150px;overflow:auto;padding:5px}
+html:root body #noteScanDialog #svScanTools button{box-sizing:border-box;display:flex!important;align-items:center;justify-content:center;flex-direction:column;gap:3px;min-width:0!important;min-height:44px!important;margin:0!important;padding:4px 5px!important;border:0!important;border-radius:22px!important;background:transparent!important;box-shadow:none!important;font:500 11px/1.1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;color:var(--scan-ink)!important;transform:none!important;transition:none!important;white-space:nowrap}
+html:root body #noteScanDialog .sv-scan-tool-rail button{flex:1}
+html:root body #noteScanDialog #svScanTools button[aria-pressed="true"]{color:var(--scan-accent)!important;background:var(--sv-menu-item-selected,rgba(33,109,104,.09))!important}
+html:root body #noteScanDialog #svScanTools button:active{transform:scale(.96)!important}
+html:root body #noteScanDialog #svScanTools button:disabled{opacity:.42}
+#noteScanDialog #svScanTools svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+#noteScanDialog .sv-scan-adjust-field{width:100%;display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px;padding:2px 9px;box-sizing:border-box;color:var(--scan-ink);font:500 13px/1.2 system-ui}
+#noteScanDialog .sv-scan-adjust-field select{min-width:0;min-height:32px;background:transparent;color:inherit;border:0;font:inherit}
+#noteScanDialog .sv-scan-adjust-field input{grid-column:1/-1;width:100%;margin:0;height:26px;accent-color:var(--scan-accent)}
+#noteScanDialog .sv-scan-adjust-field input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;border:1px solid #aeb5b6;background:linear-gradient(145deg,#fff,#a7aeb0);box-shadow:0 1px 3px #0003}
+html:root body #noteScanDialog:has(> #svScanTools:not([hidden])) > .sv-note-scan-original{display:none!important}
