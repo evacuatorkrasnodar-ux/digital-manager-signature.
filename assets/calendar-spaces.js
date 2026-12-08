@@ -932,55 +932,6 @@ setupHealthAge();
 /* Legacy Health header retired while the screen is rebuilt. */
 dialog.querySelectorAll('#calendarHealthHeaderAdd,.sv-health-header-add,#svHealthHeaderAction').forEach(el=>el.remove());
 
-/* Health WHITE dock only: real Summary/Access tabs + existing Search button.
-   Never create a second dock or remove/rebind global navigation routes. */
-const healthDock=document.querySelector('footer.dock.sv-shared-dock');
-const healthDockActions=dom('div','sv-health-dock-actions');
-healthDockActions.setAttribute('role','group');
-healthDockActions.setAttribute('aria-label','Разделы здоровья');
-function healthDockTab(id,label,icon){
- const btn=dom('button','sv-health-dock-tab');
- btn.type='button';
- btn.id=id;
- btn.setAttribute('aria-label',label);
- btn.setAttribute('aria-pressed','false');
- btn.innerHTML=icon+'<span>'+label+'</span>';
- return btn;
-}
-const healthDockSummary=healthDockTab('svHealthDockSummary','Сводка',
- '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.1C9.2 19.2 2.4 14.5 2.4 9a5.1 5.1 0 0 1 9.6-2.3A5.1 5.1 0 0 1 21.6 9c0 5.5-6.8 10.2-9.6 12.1Z"/></svg>');
-const healthDockAccess=healthDockTab('svHealthDockAccess','Доступ',
- '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="7.2" r="3.2"/><circle cx="17.1" cy="7.7" r="2.8"/><path d="M1.7 18.7c0-3.9 2.7-6.3 6.3-6.3s6.3 2.4 6.3 6.3V21H1.7Z"/><path d="M15.3 13.1c4-.9 7 1.3 7 5.3V21h-6.5v-2.3c0-2.3-.2-4.2-.5-5.6Z"/></svg>');
-healthDockActions.append(healthDockSummary,healthDockAccess);
-if(healthDock)healthDock.insertBefore(healthDockActions,healthDock.querySelector('#navManage'));
-const healthAccessPanel=dom('section','sv-health-access-panel');
-healthAccessPanel.id='calendarHealthAccessPanel';
-healthAccessPanel.hidden=true;
-healthAccessPanel.setAttribute('aria-label','Доступ к данным здоровья');
-healthAccessPanel.innerHTML=
- '<h3>Доступ к данным</h3>'+
- '<div class="sv-health-access-item"><strong>Локальные измерения</strong><p>Давление и пульс сохраняются в этом браузере. Синхронизация не включена.</p></div>'+
- '<div class="sv-health-access-item"><strong>Apple Health</strong><p>Подключение пока недоступно. Данные не передаются в Apple Health.</p></div>'+
- '<div class="sv-health-access-item"><strong>Защита записей</strong><p>Записи здесь не зашифрованы. Не используйте это хранилище для конфиденциальных медицинских документов.</p></div>';
-$('svCareScroll').insertBefore(healthAccessPanel,$('svCareScroll').firstChild);
-function setHealthDockView(view){
- const access=view==='access'&&current==='health'&&document.documentElement.dataset.theme==='light';
- dialog.dataset.healthDockView=access?'access':'summary';
- healthDockSummary.setAttribute('aria-pressed',String(!access));
- healthDockAccess.setAttribute('aria-pressed',String(access));
- healthAccessPanel.hidden=!access;
- $('svCareScroll').scrollTop=0;
-}
-healthDockSummary.addEventListener('click',()=>setHealthDockView('summary'));
-healthDockAccess.addEventListener('click',()=>setHealthDockView('access'));
-new MutationObserver(()=>{
- if(document.documentElement.dataset.theme!=='light'&&dialog.dataset.healthDockView==='access')
-  setHealthDockView('summary');
-}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-dialog.addEventListener('close',()=>setHealthDockView('summary'));
-
-
-
 function measurementFocus(active){
  const enabled=Boolean(active&&current==='health');
  dialog.dataset.measureFocus=String(enabled);
@@ -1022,7 +973,6 @@ function open(space,id=null,selectedDate=''){
  }
  current=space;editing=id;
  dialog.dataset.space=space;
- setHealthDockView('summary');
  measurementFocus(false);
  const journal=$('calendarSpaceJournal');
  if(journal){
