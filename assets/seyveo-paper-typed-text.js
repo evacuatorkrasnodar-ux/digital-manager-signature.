@@ -20,11 +20,6 @@
  layer.className='sv-paper-text-layer';layer.hidden=true;
  layer.setAttribute('aria-label','Редактирование печатного текста');
  sheet.append(layer);
- const hint=document.createElement('div');hint.className='sv-paper-text-hint';
- const hintLabel=document.createElement('span');hintLabel.textContent='Коснись листа, чтобы добавить текст';
- const hintDone=document.createElement('button');hintDone.type='button';hintDone.textContent='Готово';
- hintDone.setAttribute('aria-label','Завершить работу с текстом');
- hint.append(hintLabel,hintDone);layer.append(hint);
  const isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent||'')||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  let active=false,editor=null,toolbar=null,draft=null,editingIndex=-1,boxes=[];
  const geometry=()=>paper.getEditGeometry();
@@ -45,7 +40,6 @@
  };
  function placeControls(){
   const top=controlsTop()+'px';
-  hint.style.top=top;
   if(toolbar){toolbar.style.top=top;const rect=sheet.getBoundingClientRect(),v=window.visualViewport;const bottom=Math.min(rect.bottom,v?v.offsetTop+v.height:window.innerHeight);toolbar.style.setProperty('--sv-ti-available',Math.max(80,Math.floor(bottom-rect.top-controlsTop()-10))+'px');}
  }
  // Apple Notes-like text: a consistent page margin, while the tap still sets
@@ -84,7 +78,7 @@
   }
   editor.remove();toolbar?.remove();editor=null;toolbar=null;draft=null;editingIndex=-1;
   paper.setTextEditing(-1);
-  if(active){hint.hidden=false;renderBoxes()}
+  if(active)renderBoxes();
  }
  function autoHeight(){
   if(!editor)return;
@@ -105,7 +99,6 @@
     return current;
    })()};
   if(!draft)return;
-  hint.hidden=true;
   paper.setTextEditing(editingIndex);
   clearBoxes();
   editor=document.createElement('textarea');
@@ -141,18 +134,17 @@
    draft.color=paper.getInkColor()||draft.color;
    place(editor,draft);syncColor();editor.focus({preventScroll:true});
   });
-  // One "Готово" commits and exits text mode. There must not be another
-  // identical completion button immediately after this one.
-  done.addEventListener('click',stopMode);
+  // The checkmark saves this text object, not the entire text mode.
+  // Existing text stays tappable; tapping a blank spot adds another object.
+  done.addEventListener('click',()=>stopEditor(true));
   remove.addEventListener('click',()=>{
    if(editingIndex>=0)paper.removeTextObject(editingIndex);
    stopEditor(false);
-   stopMode();
   });
   editor.addEventListener('input',autoHeight);
   editor.addEventListener('keydown',event=>{
    if(event.key==='Escape'){event.preventDefault();stopEditor(false)}
-   else if(event.key==='Enter'&&(event.metaKey||event.ctrlKey)){event.preventDefault();stopMode()}
+   else if(event.key==='Enter'&&(event.metaKey||event.ctrlKey)){event.preventDefault();stopEditor(true)}
   });
   syncColor();autoHeight();
   editor.focus({preventScroll:true});
@@ -199,7 +191,6 @@
  }
  function renderBoxes(){
   if(!active||editor)return;
-  hint.hidden=false;
   clearBoxes();
   paper.getTextObjects().forEach((item,index)=>{
    const box=document.createElement('button');box.type='button';
@@ -215,15 +206,19 @@
   dialog.classList.remove('sv-paper-text-mode');action.setAttribute('aria-pressed','false');
   paper.setTextEditing(-1);
  }
- hintDone.addEventListener('click',stopMode);
  function startMode(){
-  if(active){stopMode();return}
+  if(active)return;
   active=true;layer.hidden=false;dialog.classList.add('sv-paper-text-mode');
   action.setAttribute('aria-pressed','true');placeControls();renderBoxes();
  }
  action.addEventListener('click',()=>{
   const settings=document.getElementById('notePaperSettings');
-  menu.hidden=true;settings?.setAttribute('aria-expanded','false');startMode();
+  menu.hidden=true;settings?.setAttribute('aria-expanded','false');
+  startMode();
+  if(editor){editor.focus({preventScroll:true});return;}
+  const objects=paper.getTextObjects(),last=objects[objects.length-1];
+  if(last){openEditor(objects.length-1);return;}
+  openEditor(-1,{x:0,y:0});
  });
  layer.addEventListener('click',event=>{
   if(!active||event.target!==layer)return;

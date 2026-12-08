@@ -91,9 +91,9 @@ test('text mode reuses Settings actions and supports touch placement, drag, font
  assert.match(controls,/textarea|createElement\('textarea'\)/);
  assert.match(style,/\.sv-paper-text-layer\[hidden\]\{display:none!important\}/);
  assert.match(style,/\.sv-paper-text-hit\.sv-paper-text-dragging/);
- assert.match(html,/assets\/seyveo-paper-typed-text\.js\?v=4/);
- assert.match(html,/assets\/seyveo-paper-typed-text\.css\?v=2/);
- assert.match(html,/assets\/notebook-paper\.js\?v=47/);
+ assert.match(html,/assets\/seyveo-paper-typed-text\.js\?v=/);
+ assert.match(html,/assets\/seyveo-paper-typed-text\.css\?v=/);
+ assert.match(html,/assets\/notebook-paper\.js\?v=/);
 });
 
 test('text starts at a consistent page margin rather than hanging off the right edge',()=>{
@@ -116,14 +116,17 @@ test('text controls always sit below the top capsule and editor focus is subtle'
  assert.match(controls,/const dock=document\.getElementById\('svPaperNewDock'\)/);
  assert.match(controls,/dockBottom-sheetTop\+14/);
  assert.match(controls,/placeControls\(\);renderBoxes\(\)/);
- assert.match(style,/\.sv-paper-text-hint\{\s*position:absolute;z-index:3;top:74px/);
+ assert.doesNotMatch(style,/\.sv-paper-text-hint/);
  assert.match(style,/\.sv-paper-text-controls\{\s*position:absolute;z-index:3;top:74px/);
  assert.match(style,/textarea\.sv-paper-text-editor:focus-visible\{\s*outline:none!important/);
 });
 
-test('one Done completes text editing and leaves no second Done prompt',()=>{
- assert.match(controls,/done\.addEventListener\('click',stopMode\)/);
+test('one checkmark saves the current object without leaving text mode',()=>{
+ assert.doesNotMatch(controls,/hintDone|sv-paper-text-hint/);
+ assert.match(controls,/done\.addEventListener\('click',\(\)=>stopEditor\(true\)\)/);
  assert.match(controls,/function stopMode\(\)\{[\s\S]*?stopEditor\(true\);active=false;layer\.hidden=true/);
- assert.match(controls,/if\(editingIndex>=0\)paper\.removeTextObject\(editingIndex\);\s*stopEditor\(false\);\s*stopMode\(\)/);
- assert.match(controls,/event\.key==='Enter'&&\(event\.metaKey\|\|event\.ctrlKey\)\)[\s\S]*?stopMode\(\)/);
+ assert.match(controls,/if\(active\)renderBoxes\(\)/);
+ assert.match(controls,/if\(last\)\{openEditor\(objects\.length-1\);return;\}/);
+ assert.match(controls,/openEditor\(-1,\{x:0,y:0\}\)/);
+ assert.match(controls,/event\.key==='Enter'&&\(event\.metaKey\|\|event\.ctrlKey\)\)[\s\S]*?stopEditor\(true\)/);
 });

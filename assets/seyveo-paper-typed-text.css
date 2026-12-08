@@ -4,23 +4,6 @@
  position:absolute;inset:0;z-index:8;
  pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
 }
-#notePaperDialog .sv-paper-text-hint[hidden]{display:none!important}
-#notePaperDialog .sv-paper-text-hint{
- position:absolute;z-index:3;top:74px;left:50%;transform:translateX(-50%);
- display:flex;align-items:center;gap:9px;max-width:calc(100% - 18px);
- box-sizing:border-box;padding:5px 6px 5px 11px;
- border-radius:13px;border:1px solid rgba(255,255,255,.14);
- background:rgba(55,55,58,.94);color:#f5f5f7;
- box-shadow:0 3px 13px rgba(0,0,0,.12);
- -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
- font:500 11px/1.25 -apple-system,BlinkMacSystemFont,sans-serif;
-}
-#notePaperDialog .sv-paper-text-hint > span{min-width:0;white-space:normal}
-#notePaperDialog .sv-paper-text-hint > button{
- flex:0 0 auto;min-width:56px;min-height:30px;margin:0;padding:0 8px;
- border:0;border-radius:8px;background:rgba(255,255,255,.13);
- color:inherit;font:590 11px/1 -apple-system,BlinkMacSystemFont,sans-serif;
-}
 #notePaperDialog .sv-paper-text-hit{
  position:absolute;box-sizing:border-box;display:block;
  min-height:28px;margin:0;padding:2px 3px;
@@ -90,11 +73,6 @@ html body #notePaperDialog.sv-paper-studio[open] .sv-paper-text-layer > textarea
  background:rgba(251,251,252,.97);color:#292d34;
  box-shadow:0 3px 12px rgba(27,37,52,.09);
 }
-#notePaperDialog.sv-paper-light-surface .sv-paper-text-hint{
- background:rgba(251,251,252,.97);color:#292d34;
- border-color:rgba(46,56,72,.1);box-shadow:0 3px 12px rgba(27,37,52,.09);
-}
-#notePaperDialog.sv-paper-light-surface .sv-paper-text-hint > button{background:#eceef1}
 #notePaperDialog.sv-paper-light-surface .sv-paper-text-controls > button:active{background:#e8ebee}
 #notePaperDialog.sv-paper-light-surface .sv-paper-text-controls > .sv-paper-text-done{background:#eceef1}
 #notePaperDialog.sv-paper-light-surface .sv-paper-text-controls > .sv-paper-text-color::before{border-color:#fff;box-shadow:0 0 0 1px rgba(39,47,61,.16)}
