@@ -53,6 +53,7 @@
  function clearPreview(){draft=null;preview.hidden=true;canvas.getContext('2d')?.clearRect(0,0,canvas.width,canvas.height)}
  function show(){
   if(!dialog.open)return;
+  window.SEYVEO_PAPER_TEXT?.finish();
   menu.hidden=true;document.getElementById('notePaperSettings')?.setAttribute('aria-expanded','false');
   results.replaceChildren();clearPreview();
   if(!modal.open)modal.showModal();

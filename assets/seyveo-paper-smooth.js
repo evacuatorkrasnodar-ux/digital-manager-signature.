@@ -772,7 +772,7 @@
  }
  function start(){
   if(active){stop();return}
-  if(dialog.classList.contains('sv-paper-text-mode'))document.getElementById('notePaperTextAction')?.click();
+  if(dialog.classList.contains('sv-paper-text-mode'))window.SEYVEO_PAPER_TEXT?.finish();
   if(dialog.classList.contains('sv-paper-photo-mode'))document.getElementById('notePaperEditPhoto')?.click();
   paper.cancelActiveStroke?.();
   original=paper.getEditableStrokes([]);

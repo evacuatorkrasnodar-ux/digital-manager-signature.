@@ -133,7 +133,7 @@
   if(active){stopMode();return}
   if(!paper.hasPhoto())return;
   // Only one editor at once; finish an existing text draft first.
-  if(dialog.classList.contains('sv-paper-text-mode'))document.getElementById('notePaperTextAction')?.click();
+  if(dialog.classList.contains('sv-paper-text-mode'))window.SEYVEO_PAPER_TEXT?.finish();
   paper.cancelActiveStroke?.();
   active=true;layout=paper.getPhotoLayout();layer.hidden=false;
   dialog.classList.add('sv-paper-photo-mode');action.setAttribute('aria-pressed','true');

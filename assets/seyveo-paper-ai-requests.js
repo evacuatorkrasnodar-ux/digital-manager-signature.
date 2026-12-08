@@ -6,7 +6,7 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
  'use strict';
  const actions=[
-  {id:'smooth',label:'Сделать аккуратнее',target:'notePaperSmoothInk',match:/ровн|крив|сглад|аккурат|дрож|выпрям|исправ.*(лини|рисунк|штрих)/i},
+  {id:'smooth',label:'Выровнять линии и фигуры',target:'notePaperSmoothInk',match:/ровн|крив|сглад|аккурат|дрож|выпрям|исправ.*(лини|рисунк|штрих)|(?:узна[йть]|распозна[йть]|определи|исправь).*(?:фигур|сердеч|сердц|овал|круг|домик)/i},
   {id:'recognize',label:'Распознать рукопись',target:'notePaperRecognizeOpen',match:/распозн|прочит|счита[йт]|перевед.*текст|что написан|разбер.*почерк/i},
   {id:'handwriting',label:'Мой почерк',target:'notePaperMyHandwriting',match:/моим почерк|мой почерк|запомн.*букв|науч.*почерк|пиши как я|моими букв/i},
   {id:'typeset',label:'Добавить печатный текст',target:'notePaperTextAction',match:/добав.*текст|печатн.*текст|напечат|встав.*надпис/i},

@@ -250,7 +250,7 @@
  window.visualViewport?.addEventListener('scroll',()=>{if(active)placeControls()});
  // Recognition can hand a newly inserted text object to this same editor.
  // No extra toolbar or second text-editing surface is created.
- window.SEYVEO_PAPER_TEXT=Object.freeze({editLast(){
+ window.SEYVEO_PAPER_TEXT=Object.freeze({finish(){stopMode();},editLast(){
   if(!dialog.open)return false;
   const count=paper.getTextObjects().length;
   if(!count)return false;
