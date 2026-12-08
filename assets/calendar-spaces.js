@@ -936,7 +936,8 @@ healthHeaderAdd.className='sv-health-header-add';
 healthHeaderAdd.type='button';
 healthHeaderAdd.hidden=true;
 healthHeaderAdd.setAttribute('aria-label','Добавить измерение давления');
-healthHeaderAdd.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>';
+// Dedicated outline glyph: never pass through the global SVG icon normalizer.
+healthHeaderAdd.innerHTML='<span class="sv-health-plus-glyph" aria-hidden="true"></span>';
 dialog.insertBefore(healthHeaderAdd,$('svCareScroll'));
 healthHeaderAdd.addEventListener('click',()=>{
  if(current!=='health')return;
