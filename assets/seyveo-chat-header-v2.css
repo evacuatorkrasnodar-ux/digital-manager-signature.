@@ -64,8 +64,11 @@ html body #svcpWorkChatScreen[data-view="room"] #svcpConversation > .svcp-identi
  opacity:1!important;
 }
 /* Sayvi's original approved image, no redraw or secondary border. */
-html body #svcpWorkChatScreen[data-view="room"] #svcpConversation[data-room-id="dm-sayvi"] > .svcp-identity-v2 #svcpRoomAvatar{
- background:#19373D var(--sv-sayvi-mark-image) center/contain no-repeat!important;
+html:root body #svcpWorkChatScreen[data-view="room"] #svcpConversation[data-room-id="dm-sayvi"] > .svcp-identity-v2 > .svcp-identity-v2-stack > #svcpRoomAvatar{
+ /* Preserve the original artwork, remove its separate dark backing. */
+ background:transparent var(--sv-sayvi-mark-image) center/contain no-repeat!important;
+ border:0!important;box-shadow:none!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
 }
 html body #svcpWorkChatScreen[data-view="room"] #svcpConversation[data-room-id="dm-sayvi"] > .svcp-identity-v2 #svcpRoomAvatar > .sv-sayvi-symbol{
  display:none!important;visibility:hidden!important;
