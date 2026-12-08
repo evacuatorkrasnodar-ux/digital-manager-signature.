@@ -9,8 +9,6 @@ html body #notePaperDialog.sv-paper-studio[open] #notePaperSettingsMenu .sv-poli
 html:root body #notePaperDialog#notePaperDialog.sv-paper-studio[open] .sv-paper-smooth-bar{
  --smooth-fg:#f5f5f7;--smooth-divider:rgba(255,255,255,.105);
  --smooth-selected:rgba(255,255,255,.085);
- --smooth-cancel:linear-gradient(180deg,#a4a8ae,#777b81);
- --smooth-cancel-fg:#202328;
  box-sizing:border-box;position:absolute;top:74px;left:50%;
  transform:translateX(-50%);display:flex;align-items:center;justify-content:center;
  gap:0!important;width:max-content;max-width:calc(100% - 18px);padding:3px!important;
@@ -50,13 +48,27 @@ html:root body #notePaperDialog#notePaperDialog.sv-paper-studio[open] .sv-paper-
 html:root body #notePaperDialog#notePaperDialog.sv-paper-studio[open] .sv-paper-smooth-bar > button.sv-paper-smooth-apply{
  background:transparent!important;font-weight:500!important;
 }
-/* Cancel is the fourth action in the existing bar; use the reference's satin inset. */
-html:root body #notePaperDialog#notePaperDialog.sv-paper-studio[open] .sv-paper-smooth-bar > button:nth-of-type(4){
- background:var(--smooth-cancel)!important;color:var(--smooth-cancel-fg)!important;
- box-shadow:inset 0 0 0 1px rgba(255,255,255,.32),inset 0 1px 0 rgba(255,255,255,.28)!important;
+/* Bare header-style glyphs, with an optical state rather than a second raised button. */
+html:root body #notePaperDialog#notePaperDialog.sv-paper-studio[open] .sv-paper-smooth-bar > button.sv-paper-smooth-arrow{
+ width:36px!important;flex:0 0 36px!important;padding:0!important;
+ color:var(--smooth-fg)!important;background:transparent!important;
+ opacity:.54!important;
 }
-html:root body #notePaperDialog#notePaperDialog.sv-paper-studio[open] .sv-paper-smooth-bar > button:active{
- filter:brightness(.91)!important;transform:none!important;
+html:root body #notePaperDialog#notePaperDialog.sv-paper-studio[open] .sv-paper-smooth-bar > button.sv-paper-smooth-arrow[aria-pressed="true"]{
+ opacity:1!important;background:var(--smooth-selected)!important;
+}
+html:root body #notePaperDialog#notePaperDialog.sv-paper-studio[open] .sv-paper-smooth-bar > button.sv-paper-smooth-arrow > svg,
+html:root body #notePaperDialog#notePaperDialog.sv-paper-studio[open] .sv-paper-smooth-choices > button > svg{
+ display:block!important;position:static!important;width:18px!important;height:18px!important;
+ flex:none!important;margin:0!important;fill:none!important;stroke:currentColor!important;
+ stroke-width:1.55!important;transform:none!important;pointer-events:none;
+}
+html:root body #notePaperDialog#notePaperDialog.sv-paper-studio[open] .sv-paper-smooth-bar > button:nth-of-type(4){
+ background:transparent!important;color:var(--smooth-fg)!important;box-shadow:none!important;
+}
+html:root body #notePaperDialog#notePaperDialog.sv-paper-studio[open] :is(.sv-paper-smooth-bar,.sv-paper-smooth-choices) > button:active{
+ filter:none!important;background:var(--smooth-selected)!important;
+ box-shadow:inset 0 1px 3px rgba(0,0,0,.16)!important;transform:scale(.97)!important;
 }
 html:root body #notePaperDialog#notePaperDialog.sv-paper-studio[open] .sv-paper-smooth-bar > button:focus-visible{
  outline:2px solid #a8c8ff!important;outline-offset:-2px!important;
@@ -64,36 +76,35 @@ html:root body #notePaperDialog#notePaperDialog.sv-paper-studio[open] .sv-paper-
 @media(max-width:360px){
  html:root body #notePaperDialog#notePaperDialog.sv-paper-studio[open] .sv-paper-smooth-bar > button{padding-inline:4px!important;font-size:10px!important}
 }
-#notePaperDialog .sv-paper-smooth-choices[hidden]{display:none!important}
-#notePaperDialog .sv-paper-smooth-choices{
+html:root body #notePaperDialog#notePaperDialog.sv-paper-studio[open] .sv-paper-smooth-choices[hidden]{display:none!important}
+html:root body #notePaperDialog#notePaperDialog.sv-paper-studio[open] .sv-paper-smooth-choices{
  box-sizing:border-box;position:absolute;top:calc(100% + 7px);left:50%;
- transform:translateX(-50%);display:flex;align-items:center;gap:6px;
- padding:5px;border:1px solid rgba(255,255,255,.14);border-radius:12px;
- background:rgba(55,55,58,.96);color:#f5f5f7;
- box-shadow:0 3px 12px rgba(0,0,0,.12);
- -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+ transform:translateX(-50%);display:flex;align-items:center;gap:2px!important;
+ padding:3px 5px!important;border:1px solid rgba(220,224,230,.24)!important;border-radius:999px!important;
+ background:linear-gradient(180deg,rgba(66,67,70,.94),rgba(39,40,43,.96))!important;color:var(--smooth-fg)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 3px 9px rgba(0,0,0,.12)!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
 }
-#notePaperDialog .sv-paper-smooth-choices > button{
- display:grid;place-items:center;width:46px;height:34px;padding:0;margin:0;
- border:0;border-radius:9px;background:rgba(255,255,255,.1);color:inherit;
- font:650 15px/1 -apple-system,BlinkMacSystemFont,sans-serif;
+html:root body #notePaperDialog#notePaperDialog.sv-paper-studio[open] .sv-paper-smooth-choices > button{
+ box-sizing:border-box;display:grid;place-items:center;
+ width:44px!important;height:34px!important;min-width:44px!important;min-height:34px!important;max-height:34px!important;
+ padding:0!important;margin:0!important;border:0!important;border-radius:999px!important;
+ background:transparent!important;box-shadow:none!important;color:var(--smooth-fg)!important;
+ -webkit-text-fill-color:currentColor!important;
+ font:500 17px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
 }
-#notePaperDialog .sv-paper-smooth-choices > button:focus-visible{
- outline:2px solid #a8c8ff;outline-offset:1px;
-}
+html:root body #notePaperDialog#notePaperDialog.sv-paper-studio[open] .sv-paper-smooth-choices > button::before,
+html:root body #notePaperDialog#notePaperDialog.sv-paper-studio[open] .sv-paper-smooth-choices > button::after{content:none!important;display:none!important}
+html:root body #notePaperDialog#notePaperDialog.sv-paper-studio[open] .sv-paper-smooth-choices > button:focus-visible{outline:2px solid #a8c8ff!important;outline-offset:-2px!important}
 html:root body #notePaperDialog#notePaperDialog.sv-paper-studio.sv-paper-light-surface[open] .sv-paper-smooth-bar{
  --smooth-fg:#292d34;--smooth-divider:rgba(50,55,64,.12);
  --smooth-selected:rgba(50,55,64,.07);
- --smooth-cancel:linear-gradient(180deg,#f9fafb,#dce0e5);
- --smooth-cancel-fg:#292d34;
  background:linear-gradient(180deg,#f9fafb,#e9ebee)!important;
  border-color:rgba(46,56,72,.17)!important;
  box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 3px 9px rgba(27,37,52,.07)!important;
 }
-#notePaperDialog.sv-paper-light-surface .sv-paper-smooth-choices{
- background:rgba(251,251,252,.98);color:#292d34;
- border-color:rgba(46,56,72,.1);box-shadow:0 3px 12px rgba(27,37,52,.09);
-}
-#notePaperDialog.sv-paper-light-surface .sv-paper-smooth-choices > button{
- background:#eceef1;
+html:root body #notePaperDialog#notePaperDialog.sv-paper-studio.sv-paper-light-surface[open] .sv-paper-smooth-choices{
+ background:linear-gradient(180deg,#f9fafb,#e9ebee)!important;color:var(--smooth-fg)!important;
+ border-color:rgba(46,56,72,.17)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 3px 9px rgba(27,37,52,.07)!important;
 }
