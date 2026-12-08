@@ -131,7 +131,8 @@ host.innerHTML=`
 `;
 function notice(message){$('pwStatus').textContent=message||'';}
 function save(mutator){
- const next=JSON.parse(JSON.stringify(state));
+ // The new Health dashboard shares this store. Reload before every write.
+ const next=JSON.parse(JSON.stringify(load()));
  try{
   mutator(next);
   localStorage.setItem(KEY,JSON.stringify(next));
