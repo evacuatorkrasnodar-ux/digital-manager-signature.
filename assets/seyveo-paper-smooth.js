@@ -741,6 +741,13 @@
   }
   choices.append(button);
  }
+ // Local material isolation: do not inherit generic application button skins.
+ const plain=(node,values)=>{for(const [key,value] of Object.entries(values))node.style.setProperty(key,value,'important')};
+ const bare={appearance:'none','-webkit-appearance':'none',background:'transparent','background-image':'none',border:'0','box-shadow':'none','text-shadow':'none','border-radius':'999px',filter:'none',color:'var(--smooth-action-ink,var(--smooth-fg,#f5f5f7))','-webkit-text-fill-color':'currentColor','font-weight':'450'};
+ for(const b of [before,after,hint,cancel,apply,scope,...choices.querySelectorAll('button')])plain(b,bare);
+ before.classList.add('sv-smooth-plain');after.classList.add('sv-smooth-plain');
+ hint.classList.add('sv-smooth-plain');cancel.classList.add('sv-smooth-plain');apply.classList.add('sv-smooth-plain');scope.classList.add('sv-smooth-plain');
+ for(const b of choices.querySelectorAll('button'))b.classList.add('sv-smooth-plain');
  bar.append(before,after,hint,cancel,apply,choices,scope);layer.append(bar);sheet.append(layer);
  let active=false,original=null,proposal=null,showAfter=true,hasChanges=false,suggested=null;
  let houseIndices=null,wholeSheet=false;
