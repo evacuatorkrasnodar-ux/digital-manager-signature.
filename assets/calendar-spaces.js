@@ -929,21 +929,17 @@ dialog.addEventListener('keydown',event=>{if(event.key==='Escape'&&!svPicker.hid
 dialog.addEventListener('close',()=>{if(!svPicker.hidden)svClosePicker(false);});
 svSyncControls();
 setupHealthAge();
-/* One Health-only plus in the native header; never clone the shared dock. */
-const healthHeaderAdd=document.createElement('button');
-healthHeaderAdd.id='calendarHealthHeaderAdd';
-healthHeaderAdd.className='sv-health-header-add';
-healthHeaderAdd.type='button';
-healthHeaderAdd.hidden=true;
-healthHeaderAdd.setAttribute('aria-label','Добавить измерение давления');
-// Dedicated outline glyph: never pass through the global SVG icon normalizer.
-healthHeaderAdd.innerHTML='<span class="sv-health-plus-glyph" aria-hidden="true"></span>';
-dialog.insertBefore(healthHeaderAdd,$('svCareScroll'));
-healthHeaderAdd.addEventListener('click',()=>{
- if(current!=='health')return;
- $('svCareScroll').scrollTop=0;
- openHealthPicker('calendarBpQuickS');
-});
+/* Health header is a single static HTML control. No dynamic clone. */
+const healthHeaderAdd=$('svHealthHeaderAction');
+if(healthHeaderAdd&&!healthHeaderAdd.dataset.svBound){
+ healthHeaderAdd.dataset.svBound='1';
+ healthHeaderAdd.addEventListener('click',()=>{
+  if(current!=='health')return;
+  $('svCareScroll').scrollTop=0;
+  openHealthPicker('calendarBpQuickS');
+ });
+}
+dialog.querySelectorAll('#calendarHealthHeaderAdd,.sv-health-header-add').forEach(el=>el.remove());
 
 /* Health WHITE dock only: real Summary/Access tabs + existing Search button.
    Never create a second dock or remove/rebind global navigation routes. */
@@ -1034,7 +1030,7 @@ function open(space,id=null,selectedDate=''){
  }
  current=space;editing=id;
  dialog.dataset.space=space;
- healthHeaderAdd.hidden=space!=='health';
+ if(healthHeaderAdd)healthHeaderAdd.hidden=space!=='health';
  setHealthDockView('summary');
  measurementFocus(false);
  const journal=$('calendarSpaceJournal');
