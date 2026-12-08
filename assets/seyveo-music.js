@@ -1602,7 +1602,10 @@ function bindQueueGesture(btn,handle,file,list,slide,remove,onRemove=null){
   if(g.drag){
    if(event.cancelable)event.preventDefault();
    const root=list.getRootNode();const row=(root.elementFromPoint?.(x,y)||document.elementFromPoint(x,y))?.closest('[data-queue-index]');
-   if(row!==target){target?.classList.remove('sv-queue-target');target=row&&list.contains(row)?row:null;target?.classList.add('sv-queue-target')}
+   const from=locate(),to=Number(row?.dataset.queueIndex),at=queueOrder().indexOf(tracks[index]);
+   const next=row&&list.contains(row)&&at>=0&&from>at&&to>at&&to!==from?row:null;
+   if(next!==target){target?.classList.remove('sv-queue-target','sv-queue-target-before');target=next;}
+   if(target){target.classList.add('sv-queue-target');target.classList.toggle('sv-queue-target-before',to<from);}
    const rect=list.getBoundingClientRect();
    if(y<rect.top+30)list.scrollTop-=10;else if(y>rect.bottom-30)list.scrollTop+=10;
    return;
@@ -1619,7 +1622,7 @@ function bindQueueGesture(btn,handle,file,list,slide,remove,onRemove=null){
  function finish(x,y,cancel=false){
   const g=gesture;gesture=null;if(!g)return;
   const to=target?Number(target.dataset.queueIndex):-1;
-  target?.classList.remove('sv-queue-target');target=null;
+  target?.classList.remove('sv-queue-target','sv-queue-target-before');target=null;
   btn.classList.remove('sv-queue-dragging');slide.classList.remove('sv-queue-sliding');slide.style.removeProperty('--sv-queue-offset');
   const dx=x-g.x,dy=y-g.y;
   if(g.drag){blockedUntil=Date.now()+450;if(!cancel&&Math.abs(dy)>8&&to>=0)editQueue(locate(),to);return}
