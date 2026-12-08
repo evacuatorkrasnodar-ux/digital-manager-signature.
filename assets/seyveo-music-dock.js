@@ -656,7 +656,19 @@ function init(){
  }
  function homeRecentTile(button){const wrap=document.createElement('div');wrap.className='sv-home-recent-tile';const art=button.querySelector('.sv-music-track-tile'),play=button.querySelector('.sv-music-recent-play');if(art){const frame=document.createElement('span');frame.className='sv-home-art-frame';art.before(frame);frame.append(art);play?.remove()}wrap.append(button);return wrap}
  function openHomeCollections(id=''){resetBulk();setPlaylistEditing(false);libraryMode='playlists';playlistOpen=id;show('library')}
- function homeMoodIds(library,pattern){return library.filter(t=>pattern.test([t.genre,...(t.genreTags||[])].join(' '))).slice(0,30).map(t=>t.artKey)}
+ function homeMoodScore(t,mood,pattern){
+ const tagged=pattern.test([t.genre,...(t.genreTags||[])].join(' '));
+ const p=t.moodProfile,signal=p?.signal;
+ if(!Number.isFinite(p?.bpm)||p.tempoConfidence<.45||!signal||signal.windows<2||!Number.isFinite(signal.rmsDb)||!Number.isFinite(signal.bassShare))return tagged?2:0;
+ const bpm=p.bpm,rms=signal.rmsDb,bass=signal.bassShare;
+ let fit=false,conflict=false;
+ if(mood==='energy'){fit=bpm>=115&&bpm<=190&&rms>=-20&&(bass>=.18||rms>=-14);conflict=bpm<85&&rms<-18}
+ else if(mood==='calm'){fit=bpm>=45&&bpm<=100&&rms<=-18;conflict=bpm>=120&&rms>=-15}
+ else if(mood==='road'){fit=bpm>=95&&bpm<=155&&rms>=-23;conflict=bpm<75&&rms<-23}
+ if(conflict)return 0;
+ return (fit?3:0)+(tagged?2:0);
+}
+ function homeMoodIds(library,mood,pattern){return library.map(t=>({t,score:homeMoodScore(t,mood,pattern)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,30).map(x=>x.t.artKey)}
  function sayviHomeRecommendations(library,lists,excluded){
   const byId=new Map(library.map(t=>[t.artKey,t]));
   const taste=[...new Set(lists.find(p=>p.id==='smart:taste')?.ids||[])].filter(id=>byId.has(id)&&!excluded.has(id));
@@ -739,7 +751,7 @@ function init(){
   const el=get('svMusicHomePicks');if(!el)return;
   const library=music()?.browseTracks?.()||[],lists=smartLists(library);
   renderHomeSayviPick(library,lists);
-  const defs=[['energy','Энергия',homeMoodIds(library,/dance|house|techno|trance|edm|drum.?and.?bass|workout|танцев|хаус|техно|транс|спорт/i),'Заряд на день'],['calm','Релакс',homeMoodIds(library,/ambient|chill|lounge|acoustic|downtempo|classical|джаз|эмбиент|акустик|классик|релакс|спокой|лоу.?фай|lo.?fi/i),'Спокойный ритм'],['road','В дорогу',homeMoodIds(library,/pop|rock|funk|disco|indie|synthpop|поп|рок|фанк|диско|инди/i),'Энергия движения']];
+  const defs=[['energy','Энергия',homeMoodIds(library,'energy',/dance|house|techno|trance|edm|drum.?and.?bass|workout|танцев|хаус|техно|транс|спорт/i),'Заряд на день'],['calm','Релакс',homeMoodIds(library,'calm',/ambient|chill|lounge|acoustic|downtempo|classical|джаз|эмбиент|акустик|классик|релакс|спокой|лоу.?фай|lo.?fi/i),'Спокойный ритм'],['road','В дорогу',homeMoodIds(library,'road',/pop|rock|funk|disco|indie|synthpop|поп|рок|фанк|диско|инди/i),'Энергия движения']];
   el.replaceChildren();
   for(const [mood,title,ids,caption] of defs){
    const b=document.createElement('button');b.type='button';b.dataset.homeMood=mood;
@@ -1125,6 +1137,7 @@ function init(){
  let musicRenderFrame=0;
  function queueMusicRender(){if(!active||!['home','history','library'].includes(view)||document.hidden||musicRenderFrame)return;musicRenderFrame=requestAnimationFrame(()=>{musicRenderFrame=0;if(active&&!document.hidden)renderTracks()})}
  document.addEventListener('seyveo:music-state',()=>{const wasActive=active;refresh();if(wasActive)queueMusicRender()});
+ document.addEventListener('seyveo:adaptive-sound',()=>{if(active&&view==='home')queueMusicRender()});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(musicRenderFrame);musicRenderFrame=0;cancelAnimationFrame(recentFitFrame);recentFitFrame=0}else queueMusicRender()});
  window.SEYVEO_MUSIC_DOCK=Object.freeze({setMode:refresh,isActive:()=>active,show,openPlayer,openNew,closePlayer,removeLibrary,searchTrackSwipe,addTrackToPlaylist,recommendLessTrack:id=>hideTaste([canonicalId(id)]),browsePlaylists:()=>personalLists.map(p=>({id:p.id,name:p.name,ids:canonicalIds(p.ids)}))});
  refresh();

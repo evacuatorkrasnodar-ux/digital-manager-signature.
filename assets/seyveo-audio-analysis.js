@@ -314,10 +314,25 @@
   const trim=Math.max(0,seconds-.15);
   return {duration:n/rate,seconds:trim,end:n/rate-trim};
  }
+ function* moodSignalSteps(buffer){
+ const rate=buffer.sampleRate,n=buffer.length,span=Math.min(n,Math.round(rate*.35));
+ if(!Number.isFinite(rate)||rate<1000||span<rate*.15)return null;
+ const channels=Array.from({length:Math.min(2,buffer.numberOfChannels)},(_,i)=>buffer.getChannelData(i));
+ if(!channels.length)return null;
+ const alpha=1-Math.exp(-2*Math.PI*180/rate);let sum=0,low=0,count=0,used=0;
+ for(const f of [.18,.42,.66,.82]){
+  const start=Math.max(0,Math.min(n-span,Math.floor(n*f-span/2)));
+  let power=0,bass=0,samples=0;
+  for(const data of channels){let lp=0;for(let i=start;i<start+span;i++){const v=data[i];if(!Number.isFinite(v))continue;lp+=alpha*(v-lp);if(i-start<rate*.025)continue;power+=v*v;bass+=lp*lp;samples++}}
+  if(samples&&power/samples>1e-5){sum+=power;low+=bass;count+=samples;used++}yield;
+ }
+ return used>=2&&count&&sum>0?{rmsDb:10*Math.log10(sum/count),bassShare:Math.max(0,Math.min(1,low/sum)),windows:used}:null;
+}
  function* profileSteps(buffer,options={}){
   const lightweight=!!options.lightweight;
   if(!buffer||!buffer.length||!buffer.sampleRate)return null;
   const rate=buffer.sampleRate,left=buffer.getChannelData(0),right=buffer.numberOfChannels>1?buffer.getChannelData(1):null;
+  const moodSignal=yield* moodSignalSteps(buffer);
   const tailSilence=yield* tailSilenceSteps(buffer);
   const tailEnd=tailSilence?Math.min(left.length,Math.round(tailSilence.end*rate)):left.length;
   const headEnd=Math.min(tailEnd,rate*24),tailStart=Math.max(0,tailEnd-rate*24);
@@ -335,7 +350,7 @@
   const key=keyHead&&keyTail&&keyHead.root!==null&&keyHead.root===keyTail.root&&keyHead.mode===keyTail.mode
    ?{root:keyHead.root,mode:keyHead.mode,confidence:Math.min(keyHead.confidence,keyTail.confidence)}:null;
   // A dominant pitch is not a musical key. Retain null when no key is established.
-  return {bpm,confidence:best?.confidence??0,tempoConfidence:best?.tempoConfidence??0,pitch:null,head,tail,key,keyHead,keyTail,tailSilence};
+  return {bpm,confidence:best?.confidence??0,tempoConfidence:best?.tempoConfidence??0,pitch:null,head,tail,key,keyHead,keyTail,tailSilence,moodSignal};
  }
  // Only align an unmodified start when both measured beat grids are strong
  // and drift over the fade is small. Never seek past the intro or stretch time.
