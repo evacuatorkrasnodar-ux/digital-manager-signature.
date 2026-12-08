@@ -2884,9 +2884,9 @@ html[data-theme="light"]:not(.sv-music-player-open) #svSmartMusicSheet[data-musi
 <div id="svGlobalSearchResults" class="sv-search-results" aria-live="polite"></div>
 <div class="sv-search-bottom">
 <p id="svGlobalSearchVoiceStatus" class="sv-search-voice-status" role="status" hidden></p>
-<div class="sv-search-input-shell sv-search-dock-glass">
+<div class="sv-search-entry-v3">
 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m15.7 15.7 5 5"/></svg>
-<input id="svGlobalSearchInput" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Спроси или найди..." aria-label="Единый поиск в SEYVEO">
+<input id="svGlobalSearchInput" class="sv-search-text-v3" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Спроси или найди..." aria-label="Единый поиск в SEYVEO">
 <button type="button" id="svGlobalSearchClear" aria-label="Очистить поиск" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
 </div>
 <button type="button" id="svGlobalSearchVoice" aria-label="Голосовой поиск" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21m-3 0h6"/></svg></button>
@@ -6757,7 +6757,7 @@ syncManager();render();
 </div></dialog><script src="assets/seyveo-pay.js?v=20261126-jade-platinum-v222"></script><script src="assets/seyveo-wallet-currency.js?v=3"></script><script src="assets/seyveo-wallet-goals.js?v=1"></script><script src="assets/seyveo-wallet-loyalty.js?v=20261126-v212"></script><script src="assets/seyveo-chat-polls.js?v=6"></script><script src="assets/seyveo-chat-themes.js?v=6"></script><script src="assets/seyveo-family-chat.js?v=20261125-auto-scan"></script><script src="assets/seyveo-avatar-art.js?v=3"></script>
 <script src="assets/seyveo-sayvi-holidays.js?v=20261126-holiday-auto-v150"></script>
 
-<script src="assets/seyveo-business-command.js?v=20261129-delete-standard-v1"></script><script src="assets/seyveo-avatar-photo-engine.js?v=1"></script><script src="assets/seyveo-work-inbox-actions.js?v=20261126-notifications-glass-v156"></script><script src="assets/seyveo-unified-tasks.js?v=20261126-dock-response-v202"></script><script src="assets/seyveo-employee-schedule.js?v=4"></script><script src="assets/seyveo-dock-continuity.js?v=10"></script><script src="assets/seyveo-global-search.js?v=music-search-optical-3"></script><script src="assets/seyveo-card-preferences.js?v=2"></script><script src="assets/seyveo-discovery.js?v=477-signature-stars"></script><script src="assets/seyveo-card-studio.js?v=20261126-card-master-v50"></script><script src="assets/seyveo-fan-workshop.js?v=11"></script><script src="assets/seyveo-card-voice.js?v=3"></script><script src="assets/seyveo-connect.js?v=4"></script><script type="module" src="assets/seyveo-card-bridge.mjs?v=20261126-bulk-v119"></script>
+<script src="assets/seyveo-business-command.js?v=20261129-delete-standard-v1"></script><script src="assets/seyveo-avatar-photo-engine.js?v=1"></script><script src="assets/seyveo-work-inbox-actions.js?v=20261126-notifications-glass-v156"></script><script src="assets/seyveo-unified-tasks.js?v=20261126-dock-response-v202"></script><script src="assets/seyveo-employee-schedule.js?v=4"></script><script src="assets/seyveo-dock-continuity.js?v=10"></script><script src="assets/seyveo-global-search.js?v=search-rebuilt-v4"></script><script src="assets/seyveo-card-preferences.js?v=2"></script><script src="assets/seyveo-discovery.js?v=477-signature-stars"></script><script src="assets/seyveo-card-studio.js?v=20261126-card-master-v50"></script><script src="assets/seyveo-fan-workshop.js?v=11"></script><script src="assets/seyveo-card-voice.js?v=3"></script><script src="assets/seyveo-connect.js?v=4"></script><script type="module" src="assets/seyveo-card-bridge.mjs?v=20261126-bulk-v119"></script>
 
 <dialog id="seyveoOfflineDialog" class="seyveo-offline-dialog" aria-labelledby="seyveoOfflineHeading"><div class="seyveo-offline-shell"><header class="seyveo-offline-head"><div><span class="seyveo-offline-kicker">SEYVEO ONE · УПРАВЛЕНИЕ</span><h2 id="seyveoOfflineHeading">Сэйви офлайн</h2><p>Сэйви рядом, даже когда нет интернета</p></div><button type="button" id="seyveoOfflineClose" aria-label="Закрыть">×</button></header><div id="seyveoOfflineChoices" class="seyveo-offline-choices"></div><div class="seyveo-offline-summary"><span>Полный офлайн-комплект</span><strong id="seyveoOfflineSize">0 МБ</strong><small id="seyveoOfflineNotice">Предварительная оценка. Готовые пакеты ещё не опубликованы.</small></div><button type="button" id="seyveoOfflineConfirm" class="seyveo-offline-save">Понятно</button><p class="seyveo-offline-foot">Офлайн-комплект будет доступен для отдельной установки после публикации проверенных файлов. Личная память хранится отдельно.</p></div></dialog><script src="assets/seyveo-offline-manager.js?v=20261125-shared-sheets-v3" defer></script>
 
@@ -9890,6 +9890,58 @@ html:root body #svGlobalSearch.sv-search-radio-mode .sv-radio-search-result .sv-
 #svGlobalSearch.sv-search-radio-mode .sv-search-result-copy strong{font-size:15px!important;font-weight:550!important}
 #svGlobalSearch.sv-search-radio-mode .sv-search-result-copy small{font-size:12px!important;font-weight:400!important}
 #svGlobalSearch.sv-search-radio-mode .sv-radio-search-result:last-child .sv-search-result{border-bottom:0!important}
+</style>
+<style id="svSearchRebuiltFieldV3">
+/* Rebuilt from a clean markup class; one owner for field geometry.
+   The microphone, sheet, search result rows and event IDs are untouched. */
+html:root body #svGlobalSearch .sv-search-entry-v3{
+ display:flex!important;align-items:center!important;flex:1 1 0!important;
+ box-sizing:border-box!important;min-width:0!important;
+ height:44px!important;min-height:44px!important;max-height:44px!important;
+ margin:0!important;padding:0 12px!important;gap:8px!important;
+ border-radius:22px!important;
+ background:var(--sv-air-dock,rgba(80,85,90,.32))!important;
+ border:1px solid var(--soft-line,rgba(140,145,152,.35))!important;
+ -webkit-backdrop-filter:blur(12px) saturate(108%)!important;
+ backdrop-filter:blur(12px) saturate(108%)!important;box-shadow:none!important;
+}
+html:root[data-theme="light"] body #svGlobalSearch .sv-search-entry-v3{
+ background:var(--sv-silver-dock-face,rgba(182,187,193,.16))!important;
+ background-image:var(--sv-silver-dock-glint,none)!important;
+ border:var(--sv-silver-dock-edge,1px solid rgba(157,165,175,.38))!important;
+ -webkit-backdrop-filter:var(--sv-silver-dock-filter,blur(10px) saturate(108%))!important;
+ backdrop-filter:var(--sv-silver-dock-filter,blur(10px) saturate(108%))!important;
+ box-shadow:var(--sv-silver-dock-shadow,0 2px 8px rgba(30,40,52,.08))!important;
+}
+html:root body #svGlobalSearch .sv-search-entry-v3>svg{
+ display:block!important;position:static!important;flex:0 0 18px!important;
+ width:18px!important;height:18px!important;margin:0!important;
+ fill:none!important;stroke:var(--secondary)!important;stroke-width:1.45!important;
+ stroke-linecap:round!important;stroke-linejoin:round!important;pointer-events:none;
+}
+html:root body #svGlobalSearch .sv-search-entry-v3>#svGlobalSearchInput.sv-search-text-v3{
+ all:unset!important;display:block!important;box-sizing:border-box!important;
+ flex:1 1 0!important;width:0!important;min-width:0!important;height:24px!important;
+ margin:0!important;padding:0!important;align-self:center!important;
+ font:400 16px/24px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif!important;
+ color:var(--text)!important;caret-color:var(--text)!important;
+ -webkit-appearance:none!important;appearance:none!important;
+ -webkit-text-size-adjust:none!important;text-size-adjust:none!important;
+}
+html:root body #svGlobalSearch.sv-search-music-mode .sv-search-entry-v3>#svGlobalSearchInput.sv-search-text-v3{
+ font-size:13px!important;line-height:24px!important;
+}
+html:root body #svGlobalSearch .sv-search-entry-v3>#svGlobalSearchInput::placeholder{
+ font:inherit!important;letter-spacing:normal!important;color:var(--secondary)!important;opacity:1!important;
+}
+html:root body #svGlobalSearch .sv-search-entry-v3>#svGlobalSearchClear:not([hidden]){
+ display:grid!important;place-items:center!important;flex:0 0 26px!important;
+ width:26px!important;min-width:26px!important;height:32px!important;min-height:32px!important;
+ padding:0!important;margin:0!important;
+}
+@media(prefers-reduced-transparency:reduce){
+ html:root body #svGlobalSearch .sv-search-entry-v3{background:var(--card2,#e9ebee)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+}
 </style>
 <style id="svLibraryCompactFinish">
 /* Library only; preserve all actions and progress reporting. */
