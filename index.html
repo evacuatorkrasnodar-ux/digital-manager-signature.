@@ -5028,7 +5028,133 @@ function printNote(note){
   popup.opener=null;popup.document.open();
   popup.document.write('<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>SEYVEO · Запись</title>'
    +'<style>body{font:16px/1.55 system-ui,sans-serif;color:#182033;max-width:740px;margin:40px auto;padding:14px}pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}</style>'
-   +'</head><body><h1>Моя запись</h1><pre>'+escapeHtml(note.text)+'</pre></body></html>');
+   +'</head><body><h1>Моя запись</h1><pre>'+escapeHtml(note.text)+'</pre><style id="svPaperBottomTrayV663">
+/* Markup tray replaces the color row, never covers a second palette. */
+html:root body dialog#notePaperDialog#notePaperDialog.sv-paper-studio.sv-markup-tray-open[open] > #svPaperBottomControls{
+ visibility:hidden!important;pointer-events:none!important;
+}
+html:root body dialog#notePaperDialog#notePaperDialog.sv-paper-studio[open] .sv-paper-brush-picker:not([hidden]){
+ position:fixed!important;top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;
+ left:50%!important;right:auto!important;transform:translateX(-50%)!important;
+ width:min(440px,calc(100vw - 20px))!important;max-width:calc(100vw - 20px)!important;
+ max-height:calc(100vh - 100px)!important;padding:6px 10px 8px!important;margin:0!important;
+ border:0!important;border-radius:22px!important;background:#f4f5f5!important;color:#252a2d!important;
+ box-shadow:0 3px 15px rgba(0,0,0,.09)!important;overflow-x:hidden!important;overflow-y:auto!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+html:root body dialog#notePaperDialog#notePaperDialog.sv-paper-studio[open]:not(.sv-paper-light-surface) .sv-paper-brush-picker:not([hidden]){
+ background:#2d2e31!important;color:#f5f5f7!important;box-shadow:0 3px 15px rgba(0,0,0,.18)!important;
+}
+html:root body dialog#notePaperDialog#notePaperDialog[open] .sv-brush-picker-title,
+html:root body dialog#notePaperDialog#notePaperDialog[open] .sv-studio-quick-colors{display:none!important}
+html:root body dialog#notePaperDialog#notePaperDialog[open] .sv-brush-picker-grid{
+ display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr)) 44px!important;
+ align-items:end!important;gap:2px!important;padding:0!important;overflow:visible!important;
+ width:100%!important;touch-action:manipulation!important;
+}
+html:root body dialog#notePaperDialog#notePaperDialog[open] .sv-brush-picker-grid > button{
+ box-sizing:border-box!important;display:flex!important;position:relative!important;align-items:center!important;justify-content:flex-end!important;
+ flex-direction:column!important;width:100%!important;min-width:0!important;max-width:none!important;
+ height:88px!important;min-height:88px!important;padding:0 0 2px!important;margin:0!important;gap:0!important;
+ border:0!important;border-radius:12px!important;background:transparent!important;box-shadow:none!important;
+ transform:none!important;overflow:hidden!important;color:inherit!important;
+}
+html:root body dialog#notePaperDialog#notePaperDialog[open] .sv-brush-picker-grid > button[hidden]{display:none!important}
+html:root body dialog#notePaperDialog#notePaperDialog[open] .sv-brush-picker-grid > button::before,
+html:root body dialog#notePaperDialog#notePaperDialog[open] .sv-brush-picker-grid > button::after{content:none!important;display:none!important}
+html:root body dialog#notePaperDialog#notePaperDialog[open] .sv-brush-picker-grid > button > svg.sv-studio-tool-art{
+ display:block!important;width:100%!important;max-width:44px!important;height:83px!important;min-height:0!important;
+ flex:0 0 83px!important;transform:translateY(7px)!important;overflow:visible!important;
+ transition:transform .16s ease!important;
+}
+html:root body dialog#notePaperDialog#notePaperDialog[open] .sv-brush-picker-grid > button[aria-pressed="true"] > svg.sv-studio-tool-art{transform:translateY(0)!important}
+html:root body dialog#notePaperDialog#notePaperDialog[open] .sv-brush-picker-grid > button[aria-pressed="true"]{background:rgba(33,109,104,.09)!important}
+html:root body dialog#notePaperDialog#notePaperDialog[open] .sv-brush-picker-grid > button.sv-markup-more{
+ grid-column:6;grid-row:1;align-self:center;justify-content:center!important;flex-direction:row!important;
+ width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;
+ border-radius:50%!important;background:rgba(33,109,104,.10)!important;color:#216d68!important;
+}
+html:root body dialog#notePaperDialog#notePaperDialog[open]:not(.sv-paper-light-surface) .sv-brush-picker-grid > button.sv-markup-more{color:#d8e9e6!important;background:rgba(255,255,255,.09)!important}
+html:root body dialog#notePaperDialog#notePaperDialog[open] .sv-brush-picker-grid > button.sv-markup-more svg{width:24px!important;height:24px!important;flex:0 0 24px!important;transform:none!important}
+html:root body dialog#notePaperDialog#notePaperDialog[open] .sv-brush-picker-grid > button.sv-markup-shape{justify-content:center!important;height:44px!important;min-height:44px!important}
+html:root body dialog#notePaperDialog#notePaperDialog[open] .sv-brush-picker-grid > button.sv-markup-shape svg{width:25px!important;height:25px!important;flex:0 0 25px!important}
+html:root body dialog#notePaperDialog#notePaperDialog[open] .sv-brush-picker-grid > button.sv-markup-shape:nth-last-child(2){grid-column:auto}
+html:root body dialog#notePaperDialog#notePaperDialog[open] .sv-brush-picker-grid > button:focus-visible{outline:2px solid #216d68!important;outline-offset:-2px!important}
+html:root body dialog#notePaperDialog#notePaperDialog[open] .sv-studio-precise{margin:0 2px!important}
+html:root body dialog#notePaperDialog#notePaperDialog[open] .sv-studio-precise > summary{padding:7px 0!important;font-size:12px!important}
+html:root body dialog#notePaperDialog#notePaperDialog[open] .sv-brush-opacity{margin:4px 2px 0!important;padding:4px 0 0!important}
+html:root body dialog#notePaperDialog#notePaperDialog[open] .sv-brush-opacity input{accent-color:#216d68!important}
+#notePaperDialog .sv-markup-shape-caption{grid-column:1/-1;font:500 11px/18px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;opacity:.7;padding:3px 4px 0}
+#notePaperDialog .sv-markup-shape-caption[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){#notePaperDialog .sv-brush-picker-grid > button svg{transition:none!important}}
+</style>
+<script id="svPaperBottomTrayV663Runtime">
+(()=>{
+ 'use strict';
+ const dialog=document.getElementById('notePaperDialog');
+ const picker=document.getElementById('svPaperBrushPicker');
+ const grid=picker?.querySelector('.sv-brush-picker-grid');
+ const engine=window.SEYVEO_PAPER;
+ if(!dialog||!picker||!grid||!engine?.selectTool)return;
+ const basic=['pen','pencil','marker','eraser','brush'];
+ const extra=['calligraphy','watercolor','oil','spray'];
+ const buttons=new Map([...grid.querySelectorAll('[data-sv-tool-choice]')].map(b=>[b.dataset.svToolChoice,b]));
+ const shapes=['line','arrow','rect','circle','triangle','diamond','lasso'];
+ const caption=document.createElement('div');caption.className='sv-markup-shape-caption';caption.textContent='Фигуры и выделение';caption.hidden=true;
+ const shapeButtons=[];
+ for(const kind of shapes){
+  const source=dialog.querySelector('[data-paper-tool="'+kind+'"]');
+  if(!source)continue;
+  const b=document.createElement('button');b.type='button';b.className='sv-markup-shape';b.dataset.markupShape=kind;
+  const label=source.getAttribute('aria-label')||source.title||source.textContent.trim()||kind;
+  b.setAttribute('aria-label',label);b.title=label;b.innerHTML=source.querySelector('svg')?.outerHTML||label;
+  b.hidden=true;shapeButtons.push(b);
+ }
+ const plus=document.createElement('button');plus.type='button';plus.className='sv-markup-more';plus.setAttribute('aria-label','Дополнительные инструменты');plus.title='Дополнительные инструменты';plus.setAttribute('aria-expanded','false');
+ const svg=path=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';
+ grid.replaceChildren(...basic.map(k=>buttons.get(k)).filter(Boolean),...extra.map(k=>buttons.get(k)).filter(Boolean),plus,caption,...shapeButtons);
+ let expanded=false;
+ function updatePage(){
+  const active=engine.currentTool?.()||'pen';
+  for(const [kind,b] of buttons){b.hidden=!(expanded?extra:basic).includes(kind);b.setAttribute('aria-pressed',String(kind===active))}
+  caption.hidden=!expanded;for(const b of shapeButtons){b.hidden=!expanded;b.setAttribute('aria-pressed',String(b.dataset.markupShape===active))}
+  plus.innerHTML=svg(expanded?'m14 6-6 6 6 6':'M12 5v14M5 12h14');
+  plus.setAttribute('aria-expanded',String(expanded));plus.setAttribute('aria-label',expanded?'Основные инструменты':'Дополнительные инструменты');plus.title=plus.getAttribute('aria-label');
+ }
+ plus.addEventListener('click',()=>{expanded=!expanded;updatePage()});
+ // Keep the bottom tray open while choosing brushes, like system Markup.
+ // Capture before the older picker closes itself; the engine remains the only state owner.
+ dialog.addEventListener('click',e=>{
+  if(picker.hidden)return;
+  const b=e.target.closest?.('[data-sv-tool-choice],[data-markup-shape]');
+  if(!b||!grid.contains(b))return;
+  e.preventDefault();e.stopImmediatePropagation();
+  if(engine.selectTool(b.dataset.svToolChoice||b.dataset.markupShape))updatePage();
+ },true);
+ function refresh(){
+  dialog.classList.toggle('sv-markup-tray-open',dialog.open&&!picker.hidden);
+  if(!picker.hidden){const active=engine.currentTool?.();expanded=extra.includes(active)||shapes.includes(active);updatePage()}
+  else {expanded=false;updatePage()}
+ }
+ new MutationObserver(refresh).observe(picker,{attributes:true,attributeFilter:['hidden']});
+ dialog.addEventListener('sv-paper-tool-change',updatePage);
+ dialog.addEventListener('close',()=>dialog.classList.remove('sv-markup-tray-open'));
+ // Reuse the existing SVG artwork, with lighter satin cylindrical gradients.
+ function polishArt(){
+  for(const b of buttons.values()){
+   const art=b.querySelector('svg.sv-studio-tool-art');if(!art)continue;
+   const gradients=art.querySelectorAll('linearGradient');
+   const tones=['#34383b','#777d80','#b8bdbe','#73797c','#34383b'];
+   gradients[0]?.querySelectorAll('stop').forEach((stop,i)=>stop.setAttribute('stop-color',tones[i]||tones[0]));
+   const metals=['#6f7678','#e5e8e8','#a6adaf','#636a6d'];
+   gradients[1]?.querySelectorAll('stop').forEach((stop,i)=>stop.setAttribute('stop-color',metals[i]||metals[0]));
+  }
+ }
+ new MutationObserver(polishArt).observe(grid,{childList:true,subtree:true});
+ polishArt();refresh();
+})();
+</script>
+</body></html>');
   popup.document.close();popup.focus();popup.print();
  }catch{
   try{popup.close()}catch{}
