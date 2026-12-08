@@ -10876,8 +10876,9 @@ html:root body [data-seyveo-home-flight]>canvas[data-seyveo-signature]{
 @layer svDockSelection {
 /* One selected recessed face. No separate pointer-down or release state. */
 html:root[data-theme][data-theme]:not(.seyveo-conversation) body footer.dock.sv-shared-dock:not(.seyveo-browser-dock):not(.seyveo-music-dock):not(.sv-music-navigation-only):not(dialog[data-space="health"] footer){
- --sv-v334-rest:rgba(132,148,160,.12);
- --sv-v334-rest-depth:inset 0 2px 4px rgba(38,51,63,.22),inset 0 -1px 1.4px rgba(255,255,255,.92);
+ /* White recessed face, matched to the Health dock. Dark mode retains its own values below. */
+ --sv-v334-rest:#f8f9fa;
+ --sv-v334-rest-depth:inset 0 2px 5px #17252224,inset 0 -1px 2px #ffffff90;
 }
 html:root[data-theme="dark"][data-theme]:not(.seyveo-conversation) body footer.dock.sv-shared-dock:not(.seyveo-browser-dock):not(.seyveo-music-dock):not(.sv-music-navigation-only):not(dialog[data-space="health"] footer){
  --sv-v334-rest:rgba(190,207,218,.10);
