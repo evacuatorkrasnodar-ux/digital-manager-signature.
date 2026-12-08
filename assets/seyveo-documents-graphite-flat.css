@@ -2318,9 +2318,9 @@ html:root body #sayviSurfacePage[data-sv-subject="contract"] #sayviSurfaceBody .
 html:root body #sayviSurfacePage[data-sv-subject="contract"] #sayviSurfaceBody .sv-doc-folder-page-status:empty{display:none;}
 
 /* Document editor: same compact footer geometry in PDF and Word. */
-html:root body #sayviSurfacePage[data-sv-subject="contract"] #sayviSurfaceBody .sv-doc-edit-sheet .sv-doc-edit-footer{flex:0 0 auto!important;min-width:0;gap:5px!important;padding:4px 12px max(8px,env(safe-area-inset-bottom))!important;}
-html:root body #sayviSurfacePage[data-sv-subject="contract"] #sayviSurfaceBody .sv-doc-edit-sheet .sv-doc-edit-typography{display:flex!important;flex:none!important;height:50px!important;min-height:50px!important;max-height:50px!important;}
-html:root body #sayviSurfacePage[data-sv-subject="contract"] #sayviSurfaceBody .sv-doc-edit-sheet .sv-doc-word-rail{box-sizing:border-box!important;height:50px!important;min-height:50px!important;max-height:50px!important;padding:2px 3px!important;gap:1px!important;scroll-snap-type:none!important;overscroll-behavior-x:contain;}
+html:root body #sayviSurfacePage[data-sv-subject="contract"] #sayviSurfaceBody .sv-doc-edit-sheet .sv-doc-edit-footer{flex:0 0 auto!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;grid-template-columns:minmax(0,1fr)!important;gap:5px!important;padding:4px max(12px,env(safe-area-inset-right,0px)) max(8px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))!important;}
+html:root body #sayviSurfacePage[data-sv-subject="contract"] #sayviSurfaceBody .sv-doc-edit-sheet .sv-doc-edit-typography{display:flex!important;flex:none!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;height:50px!important;min-height:50px!important;max-height:50px!important;}
+html:root body #sayviSurfacePage[data-sv-subject="contract"] #sayviSurfaceBody .sv-doc-edit-sheet .sv-doc-word-rail{box-sizing:border-box!important;flex:0 1 auto!important;min-width:0!important;width:100%!important;height:50px!important;min-height:50px!important;max-height:50px!important;padding:2px 3px!important;gap:1px!important;scroll-snap-type:none!important;overscroll-behavior-x:contain;}
 html:root body #sayviSurfacePage[data-sv-subject="contract"] #sayviSurfaceBody .sv-doc-edit-sheet .sv-doc-word-rail > button.sv-doc-word-rail-choice{flex:0 0 64px!important;width:64px!important;min-width:64px!important;max-width:64px!important;gap:4px!important;}
 html:root body #sayviSurfacePage[data-sv-subject="contract"] #sayviSurfaceBody .sv-doc-edit-sheet .sv-doc-word-rail :is(.sv-doc-word-extra,.sv-doc-word-trigger){flex:0 0 44px!important;width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;}
 html:root body #sayviSurfacePage[data-sv-subject="contract"] #sayviSurfaceBody .sv-doc-edit-sheet .sv-doc-word-rail .sv-doc-word-ai{width:26px!important;height:26px!important;}
@@ -2389,7 +2389,7 @@ html:root body #sayviSurfacePage[data-sv-subject="contract"] .sv-doc-my-template
 html:root body #sayviSurfacePage[data-sv-subject="contract"] .sv-doc-my-templates.sv-doc-sayvi-tools [hidden]{display:none!important;}
 
 /* Direct print action: four equally sized actions in the existing capsule. */
-html:root body #sayviSurfacePage[data-sv-subject="contract"] #sayviSurfaceBody .sv-doc-edit-sheet .sv-doc-edit-actions{grid-template-columns:repeat(4,minmax(0,1fr))!important;width:min(100%,404px)!important;max-width:404px!important;}
+html:root body #sayviSurfacePage[data-sv-subject="contract"] #sayviSurfaceBody .sv-doc-edit-sheet .sv-doc-edit-actions{grid-template-columns:repeat(4,minmax(0,1fr))!important;min-width:0!important;width:100%!important;max-width:404px!important;justify-self:center!important;}
 html:root body #sayviSurfacePage[data-sv-subject="contract"] #sayviSurfaceBody .sv-doc-edit-sheet .sv-doc-edit-actions>.sv-doc-edit-action{min-width:0!important;font-size:10px!important;}
 html:root body #sayviSurfacePage[data-sv-subject="contract"] .sv-doc-my-templates.sv-doc-edit-print[open]{box-sizing:border-box!important;width:min(420px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;max-height:calc(100dvh - 24px)!important;height:auto!important;min-height:0!important;overflow:auto!important;border-radius:24px!important;padding:12px!important;}
 html:root body #sayviSurfacePage[data-sv-subject="contract"] .sv-doc-my-templates.sv-doc-edit-print .sv-doc-my-template-content{display:flex!important;flex-direction:column!important;gap:10px!important;min-width:0!important;}
@@ -2901,3 +2901,14 @@ html:root body #sayviSurfacePage#sayviSurfacePage[data-sv-subject="contract"][da
 html:root body #sayviSurfacePage#sayviSurfacePage[data-sv-subject="contract"][data-sv-doc-view="archive"] #sayviSurfaceBody .sv-doc-recents .sv-doc-recent-name{min-height:2.4em!important;line-height:1.2!important}
 html:root[data-theme="light"] body #sayviSurfacePage#sayviSurfacePage[data-sv-subject="contract"][data-sv-doc-view="archive"] #sayviSurfaceBody .sv-doc-recents .sv-doc-recent-card{background:#f7f8f8!important}
 html:root body #sayviSurfacePage#sayviSurfacePage[data-sv-subject="contract"][data-sv-doc-view="archive"] #sayviSurfaceBody .sv-doc-recents .sv-doc-pdf-thumbnail{box-shadow:0 1px 2px #0001!important}
+
+/* Keep both real editor capsules inside the viewport. The typing tools may
+   scroll horizontally INSIDE their capsule; all four file actions fit. */
+html:root body #sayviSurfacePage[data-sv-subject="contract"] #sayviSurfaceBody .sv-doc-edit-sheet .sv-doc-edit-footer > *{min-width:0!important}
+html:root body #sayviSurfacePage[data-sv-subject="contract"] #sayviSurfaceBody .sv-doc-edit-sheet .sv-doc-word-rail.sv-editor-capsule{width:100%!important;min-width:0!important;max-width:min(100%,var(--sv-editor-rail-width,404px))!important;overflow-x:auto!important;overflow-y:hidden!important;justify-content:flex-start!important}
+html:root body #sayviSurfacePage[data-sv-subject="contract"] #sayviSurfaceBody .sv-doc-edit-sheet .sv-doc-edit-actions>.sv-doc-edit-action{width:100%!important;max-width:100%!important;min-width:0!important}
+html:root body #sayviSurfacePage[data-sv-subject="contract"] #sayviSurfaceBody .sv-doc-edit-sheet .sv-doc-edit-actions>.sv-doc-edit-action>span:last-child{max-width:100%;white-space:normal!important;text-align:center;overflow-wrap:normal}
+@media(max-width:420px){
+ html:root body #sayviSurfacePage[data-sv-subject="contract"] #sayviSurfaceBody .sv-doc-edit-sheet .sv-doc-edit-footer{padding-inline:max(10px,env(safe-area-inset-left,0px)) max(10px,env(safe-area-inset-right,0px))!important}
+ html:root body #sayviSurfacePage[data-sv-subject="contract"] #sayviSurfaceBody .sv-doc-edit-sheet .sv-doc-edit-actions>.sv-doc-edit-action{font-size:clamp(9px,2.6vw,11px)!important}
+}
