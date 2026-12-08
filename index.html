@@ -12427,6 +12427,15 @@ html:root body dialog#notePaperDialog#notePaperDialog #svPaperBrushPicker .sv-ma
 html:root body dialog#notePaperDialog#notePaperDialog #svPaperBrushPicker .sv-markup-config input.sv-markup-chrome-range[type="range"]::-moz-range-progress{height:5px!important;border:0!important;border-radius:999px!important;background:#b5c5c6!important}
 html:root body dialog#notePaperDialog#notePaperDialog #svPaperBrushPicker .sv-markup-config input.sv-markup-chrome-range[type="range"]::-moz-range-thumb{box-sizing:border-box!important;width:16px!important;height:16px!important;border:1px solid #969da5!important;border-radius:50%!important;background:url("assets/seyveo-chrome-slider-thumb.webp") center/100% 100% no-repeat!important;box-shadow:inset 0 0 0 .7px rgba(255,255,255,.9),0 1px 2px rgba(20,37,49,.35),0 2px 3px rgba(32,43,53,.16)!important}
 #notePaperDialog #svPaperBrushPicker .sv-markup-width-row output,#notePaperDialog #svPaperBrushPicker .sv-brush-opacity output{font-variant-numeric:tabular-nums;min-width:3ch;text-align:right;font-weight:500}
+
+/* Sheet-local material: the drawing background, not the global app theme, selects the menu palette. */
+html:root body dialog#notePaperDialog#notePaperDialog.sv-paper-studio[open]:not(.sv-paper-light-surface) #notePaperSettingsMenu#notePaperSettingsMenu.sv-unified-workspace-menu{
+ --sv-menu-bg:var(--sv-menu-reference-dark-bg)!important;--sv-menu-text:var(--sv-menu-reference-dark-text)!important;--sv-menu-secondary:var(--sv-menu-reference-dark-secondary)!important;--sv-menu-border:var(--sv-menu-reference-dark-border)!important;--sv-menu-shadow:var(--sv-menu-reference-dark-shadow)!important;--sv-menu-item:var(--sv-menu-reference-dark-item)!important;--sv-menu-item-border:var(--sv-menu-reference-dark-item-border)!important;--sv-menu-item-selected:var(--sv-menu-reference-dark-selected)!important;--sv-menu-item-selected-border:var(--sv-menu-reference-dark-selected-border)!important;--sv-menu-rule:var(--sv-menu-reference-dark-rule)!important;--sv-menu-danger:#efa8aa!important;color-scheme:dark!important;
+}
+html:root body dialog#notePaperDialog#notePaperDialog.sv-paper-studio[open].sv-paper-light-surface #notePaperSettingsMenu#notePaperSettingsMenu.sv-unified-workspace-menu{
+ --sv-menu-bg:rgba(250,250,252,.86)!important;--sv-menu-text:#202124!important;--sv-menu-secondary:#67676c!important;--sv-menu-border:1px solid rgba(80,80,85,.15)!important;--sv-menu-shadow:0 12px 32px rgba(0,0,0,.12)!important;--sv-menu-item:rgba(80,80,85,.06)!important;--sv-menu-item-border:rgba(80,80,85,.10)!important;--sv-menu-item-selected:rgba(80,80,85,.13)!important;--sv-menu-item-selected-border:rgba(80,80,85,.16)!important;--sv-menu-rule:rgba(80,80,85,.12)!important;--sv-menu-danger:#bc343a!important;color-scheme:light!important;
+}
+@media(prefers-reduced-transparency:reduce){html:root body dialog#notePaperDialog#notePaperDialog.sv-paper-studio[open]:not(.sv-paper-light-surface) #notePaperSettingsMenu#notePaperSettingsMenu.sv-unified-workspace-menu{--sv-menu-bg:#2b2b2d!important;--sv-menu-blur:none!important}html:root body dialog#notePaperDialog#notePaperDialog.sv-paper-studio[open].sv-paper-light-surface #notePaperSettingsMenu#notePaperSettingsMenu.sv-unified-workspace-menu{--sv-menu-bg:#fafafc!important;--sv-menu-blur:none!important}}
 </style>
 <style id="svMarkupToolTooltip">
 html:root body dialog#notePaperDialog#notePaperDialog > .sv-markup-tool-tooltip{
@@ -12459,7 +12468,7 @@ html:root body dialog#notePaperDialog#notePaperDialog > .sv-markup-tool-tooltip:
 
  // Keep unique geometry accessible without a permanent duplicate icon row.
  const settingsMenu=document.getElementById('notePaperSettingsMenu');
- // Inherit the shared light/dark menu tokens; no inline theme override.
+ // The shared material tokens follow the current paper surface through CSS.
 
  const shapesSection=settingsMenu?.querySelector('.sv-unified-shapes');
  const shapesGrid=shapesSection?.querySelector('.sv-unified-shapes-grid');
