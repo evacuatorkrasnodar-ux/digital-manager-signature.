@@ -12538,7 +12538,11 @@ html:root body dialog#notePaperDialog#notePaperDialog #svPaperBrushPicker .sv-ma
    marker:r(11,58,26,60,0,body)+p('M11 59Q11 52 15 47L18 39V21H30V39L33 47Q37 52 37 59Z',body)+p('M16 22V10L32 1V22Z',tip)+ring(55,29,12)+line('M15 73V115','#858789','.12')+percent(),
    eraser:r(11,39,26,79,0,body)+p('M10 40V20Q10 13 17 13H31Q38 13 38 20V40Z',pink)+line('M10 40H38','#141516','.65')+line('M15 45V115','#7f8081','.10'),
    brush:r(12,62,24,56,0,body)+p('M12 63Q12 49 17 32L24 12Q30 28 34 44L36 63Z',body)+line('M19 31L26 22M16 40L29 28M14 49L32 35M13 57L34 43M16 63L35 51','#777a7c','.46','2.3')+line('M16 68V115','#777a7c','.13'),
-   calligraphy:r(13,76,22,42,0,body)+p('M13 77L17 57L20 31H28L31 57L35 77Z',body)+p('M19 32L22.5 15Q24 11 25.5 15L29 32Z',tip)+ring(73,25,4)+percent()
+   calligraphy:r(13,76,22,42,0,body)+p('M13 77L17 57L20 31H28L31 57L35 77Z',body)+p('M19 32L22.5 15Q24 11 25.5 15L29 32Z',tip)+ring(73,25,4)+percent(),
+   // Additional instruments use the same graphite body, ceramic highlights and baseline as the main set.
+   watercolor:r(13,65,22,53,0,body)+p('M13 66L11 46Q11 42 14 41H34Q37 42 37 46L35 66Z',metal)+line('M15 46L17 64','#b9bec0','.38')+line('M12 43H36','#9ca1a3','.6')+p('M14 41Q14 29 18 20L24 8Q28 15 31 22Q34 31 34 41Z',body)+p('M20 17L24 8L28 17Q24 15 20 17Z',tip)+line('M20 22Q17 31 17 40','#a1a3a4','.36')+line('M25 21L26 39','#828689','.3')+line('M16 70V115','#858789','.19'),
+   oil:r(12,65,24,53,0,body)+p('M12 66L9 43Q9 40 12 40H36Q39 40 39 43L36 66Z',metal)+line('M11 42H37','#b5b9bb','.54')+line('M14 45L17 64','#a4a8aa','.35')+p('M12 41L11 17L37 10L36 41Z',body)+p('M11 17L37 10L37 17L12 24Z',tip)+line('M16 24V39M21 23V39M26 21V39M31 20V39','#929598','.40','.9')+line('M16 70V115','#858789','.19'),
+   spray:r(13,61,22,57,0,body)+r(10,44,28,18,2,metal)+line('M12 45H36','#b3b8ba','.55')+line('M12 60H36','#151719','.7')+r(17,26,14,19,2,body)+r(20,12,8,16,2,metal)+r(21,8,6,7,1,ceramic)+r(18,32,12,5,1,tip)+line('M22 17V25','#bfc4c6','.45')+line('M16 66V115','#858789','.19')
   }[kind];
   return art?'<svg class="sv-studio-tool-art" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 112" aria-hidden="true" focusable="false">'+defs+art+'</svg>':'';
  }
@@ -12548,7 +12552,7 @@ html:root body dialog#notePaperDialog#notePaperDialog #svPaperBrushPicker .sv-ma
    const active=b.getAttribute('aria-pressed')==='true';
    set(b,{display:b.hidden?'none':'flex',position:'relative','flex':'1 0 28px','min-width':'28px','max-width':'none',width:'auto',height:'clamp(60px,17vw,116px)','min-height':'clamp(60px,17vw,116px)','max-height':'clamp(60px,17vw,116px)',padding:'0',margin:'0',border:'0','border-radius':'0',background:'transparent','box-shadow':'none',overflow:'hidden',transform:'none','align-items':'center','justify-content':'flex-end','flex-direction':'column',gap:'0'});
    let art=b.querySelector('svg');if(!art)continue;
-   const accent=active?ink:({pen:'#e3ded0',pencil:'#131517',marker:'#d64735',brush:'#67696b',calligraphy:'#4d9bea'}[kind]||ink);
+   const accent=active?ink:({pen:'#e3ded0',pencil:'#131517',marker:'#d64735',brush:'#67696b',calligraphy:'#4d9bea',watercolor:'#e3ded0',oil:'#e3ded0',spray:'#b9bec0'}[kind]||ink);
    const artwork=instrument(kind,accent);
    if(artwork){
     const key=kind+':'+accent+':'+(engine.getBrushOpacity?.(kind)??1);
@@ -12557,7 +12561,7 @@ html:root body dialog#notePaperDialog#notePaperDialog #svPaperBrushPicker .sv-ma
    set(art,{display:'block',position:'static',width:'100%','min-width':'28px','max-width':'52px',height:'clamp(60px,17vw,116px)','min-height':'clamp(60px,17vw,116px)','max-height':'clamp(60px,17vw,116px)',flex:'0 0 clamp(60px,17vw,116px)',overflow:'visible',transform:active?'translateY(-2px)':'translateY(0)',transition:'transform .16s ease',fill:'none'});
    const label=b.querySelector('span');set(label,{display:'none'});
    art.setAttribute('viewBox',artwork?'2 0 44 112':'0 0 48 112');art.setAttribute('preserveAspectRatio','xMidYMax meet');
-   // Extra brushes retain their existing shared vector art.
+   // All brushes now share the same vector material and optical baseline.
 
   }
  }
