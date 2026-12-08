@@ -148,14 +148,27 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 .health-search-trigger{position:absolute;bottom:var(--dock-bottom);right:calc(50% - var(--dock-total) / 2);z-index:4}
 :host([search-open]) .health-tabs,:host([search-open]) .health-search-trigger{visibility:hidden;opacity:0;pointer-events:none}
 /* Single continuous surface; no enclosing card group or extra backdrop layer. */
-:host(:not([dark])) #healthScreen[data-view=summary]{background:radial-gradient(ellipse 75% 225px at 14% 0%,#e0e6f4a8,transparent 100%),radial-gradient(ellipse 76% 245px at 98% 0%,#c9e8e0b0,transparent 100%),linear-gradient(to bottom,#f8faf9 0,#f1f3f2 280px,#f1f3f2 100%)}
+:host(:not([dark])) #healthScreen[data-view=summary]{background:radial-gradient(ellipse 90% 210px at 0% 0%,#c9c4edcc,transparent 100%),radial-gradient(ellipse 88% 230px at 100% 0%,#b5dfd9e0,transparent 100%),radial-gradient(ellipse 95% 200px at 13% 108px,#f3d9d4c9,transparent 100%),linear-gradient(to bottom,#e7e9ef 0,#f2f3f5 240px,#f2f3f5 100%)}
 :host(:not([dark])) #healthScreen[data-view=summary] .health-header-glass{background:rgba(248,250,249,.12)}
-#healthScreen[data-view=summary] .summary-date{font-size:12px;margin:1px 0 8px}
+#healthScreen[data-view=summary] main{padding-top:calc(var(--head-height) + 2px)}
+#healthScreen[data-view=summary] .summary-date{font-size:11px;margin:0 0 6px}
+#healthScreen[data-view=summary] .hero{margin:0 0 6px;padding:2px 0 0}
+#healthScreen[data-view=summary] .hero[data-level=urgent]{row-gap:3px;column-gap:8px}
+#healthScreen[data-view=summary] .hero-guidance{color:var(--ink);font-size:12px;line-height:1.32}
+#healthScreen[data-view=summary] .health-details summary{min-height:28px;font-size:12px}
 #healthScreen[data-view=summary] .sectionHead{margin:12px 0 7px}
 #healthScreen[data-view=summary] .sectionHead h3{font-size:17px}
-#healthScreen[data-view=summary] .metric{box-shadow:none}
+#healthScreen[data-view=summary] .metric{box-shadow:none;padding:9px 12px;border-radius:16px;min-height:65px}
+#healthScreen[data-view=summary] .metric .value{font-size:clamp(22px,5.1vw,27px)}
+#healthScreen[data-view=summary] .metric[data-empty] .value{font-size:13px;font-weight:550}
+#healthScreen[data-view=summary] .metric .top{font-size:12px}
+#healthScreen[data-view=summary] .metric .unit{font-size:11px}
+#healthScreen[data-view=summary] .summary-surface .mood-shortcut{border-radius:16px;min-height:49px;padding:8px 11px}
+@media(min-width:650px){#healthScreen[data-view=summary] .metric{min-height:82px}}
 #healthScreen[data-view=summary] .summary-grid{gap:7px}
 #healthScreen[data-view=summary] .mood-shortcut .symbol{background:#7463a510}
+#healthScreen[data-view=summary] .summary-passport{margin-top:8px;padding:9px 11px;border:0;border-radius:16px;background:var(--paper)}
+#healthScreen[data-view=summary] .summary-passport .symbol{width:32px;height:32px}
 #healthScreen[data-view=summary] .privacy{margin-top:12px}
 :host(:not([dark])) #healthScreen[data-view=mood]{background:radial-gradient(ellipse at 50% 35%,#dcebc9 0,transparent 55%),linear-gradient(165deg,#e2eee7 0,#f4f8e9 55%,#fff 100%)}
 :host(:not([dark])) #healthScreen[data-view=mood] .health-header-glass{background:#eff6e333}
@@ -208,14 +221,14 @@ function pressureInsight(last){
 }
 function summary(){const bp=bpRows(),w=wellness(),last=bp[0],sleep=w.sleep.filter(x=>x?.date&&Number.isFinite(Number(x.hours))).slice().sort((a,b)=>b.date.localeCompare(a.date))[0],meds=w.medications.filter(x=>x?.id&&x.name),done=meds.filter(x=>w.medLogs[x.id+'|'+day()]==='taken').length;
  append('p','muted summary-date',new Date().toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'}));
- const hero=append('div','hero'),orb=append('div','orb',undefined,hero);orb.setAttribute('aria-hidden','true');const original=document.querySelector('.sv-sayvi-symbol');if(original){const bg=getComputedStyle(original).backgroundImage;if(bg&&bg!=='none')orb.style.backgroundImage=bg;orb.style.backgroundSize='cover'}const text=append('div','',undefined,hero);const insight=pressureInsight(last);hero.dataset.level=insight.level;append('h3','','Сэйви рядом',text);if(insight.level==='urgent'){append('p','urgent-heading',insight.label+' · '+last.s+'/'+last.d+(last.date===day()?'':' · '+dateText(last.date)),text);append('p','hero-guidance','При боли в груди, одышке, внезапной слабости, онемении, нарушении речи или зрения — немедленно вызовите экстренную помощь. Без этих симптомов повторите замер после отдыха; если давление остаётся таким высоким, срочно свяжитесь с врачом.',hero);const details=append('details','health-details',undefined,hero);append('summary','','Подробнее',details);const source=append('a','health-source','Рекомендации Американской кардиологической ассоциации',details);source.href='https://www.heart.org/en/health-topics/high-blood-pressure/understanding-blood-pressure-readings/when-to-call-911-for-high-blood-pressure';source.target='_blank';source.rel='noopener noreferrer';}else append('p','',insight.message,text);
+ const hero=append('div','hero'),orb=append('div','orb',undefined,hero);orb.setAttribute('aria-hidden','true');const original=document.querySelector('.sv-sayvi-symbol');if(original){const bg=getComputedStyle(original).backgroundImage;if(bg&&bg!=='none')orb.style.backgroundImage=bg;orb.style.backgroundSize='cover'}const text=append('div','',undefined,hero);const insight=pressureInsight(last);hero.dataset.level=insight.level;append('h3','','Сэйви рядом',text);if(insight.level==='urgent'){append('p','urgent-heading',insight.label+' · '+last.s+'/'+last.d+(last.date===day()?'':' · '+dateText(last.date)),text);append('p','hero-guidance','Боль в груди, одышка, внезапная слабость, онемение, нарушение речи или зрения — немедленно вызовите экстренную помощь. Иначе повторите замер в покое; при таком же высоком давлении срочно свяжитесь с врачом.',hero);const details=append('details','health-details',undefined,hero);append('summary','','Подробнее',details);const source=append('a','health-source','Рекомендации Американской кардиологической ассоциации',details);source.href='https://www.heart.org/en/health-topics/high-blood-pressure/understanding-blood-pressure-readings/when-to-call-911-for-high-blood-pressure';source.target='_blank';source.rel='noopener noreferrer';}else append('p','',insight.message,text);
  section('Показатели');const surface=append('div','summary-surface'),g=append('div','grid summary-grid',undefined,surface);
  metric(g,'Давление',last?last.s+'/'+last.d:'—','мм рт. ст.','pressure','pressure',bp.slice(0,12).reverse().map(x=>[x.s,x.d]),{date:last?.date,level:insight.level});
  const pulses=pulseRows(),pulse=pulses[0];metric(g,'Пульс',pulse?String(pulse.p):'—','уд/мин','heart','pulse',pulses.slice(0,12).reverse().map(x=>x.p),{date:pulse?.date});
  metric(g,'Сон',sleep?String(sleep.hours).replace('.',','):'—','часов','moon','sleep',w.sleep.filter(x=>x?.date).slice().sort((a,b)=>a.date.localeCompare(b.date)).slice(-12).map(x=>Number(x.hours)),{date:sleep?.date});
  metric(g,'Лекарства',meds.length?done+' / '+meds.length:'—','приёмов сегодня','pill','meds',[],{date:day(),progress:meds.length?done/meds.length:-1});
  const mood=moodRows()[0];row('Самочувствие',mood?moodNames[mood.level-1]+' · '+dateText(mood.date):'Как вы себя чувствуете сейчас?','heart','mood',surface);surface.lastElementChild.classList.add('mood-shortcut');
- section('Личные записи');row('Медицинский паспорт','Аллергии, сведения и экстренный контакт','file','passport');
+ row('Медицинский паспорт','Аллергии, сведения и экстренный контакт','file','passport');main.lastElementChild.classList.add('summary-passport');
  append('p','privacy','Ручной ввод. Записи хранятся в этом браузере без шифрования. Сводка не заменяет консультацию врача.');
 }
 function form(type,html,label){const f=append('form','panel');f.dataset.form=type;f.innerHTML=html;const b=el('button','action',label);b.type='submit';f.append(b);const s=append('p','status','',f);s.setAttribute('role','status');return f}
@@ -373,5 +386,5 @@ dialog.addEventListener('cancel',e=>{e.preventDefault();if(window.SEYVEO_GLOBAL_
 dialog.addEventListener('close',()=>{if(dialog.open)return;resetSearch();paintHealthViewport(false);dialog.hidden=true;dialog.style.setProperty('display','none','important')});
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-calendar-space="health"],[data-world-space="health"]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();open()},true);
 window.addEventListener('seyveo:space-edit',e=>{if(e.detail?.space==='health'&&!e.detail?.id)open()});
-window.SEYVEO_HEALTH=Object.freeze({open,close,build:'health-summary-v29'});
+window.SEYVEO_HEALTH=Object.freeze({open,close,build:'health-summary-v30'});
 })();
