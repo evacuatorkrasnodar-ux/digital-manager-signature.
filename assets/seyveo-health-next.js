@@ -129,7 +129,7 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 .health-period{width:100%;margin:5px 0 16px}.health-period button{flex:1;padding:7px 3px;white-space:nowrap;min-width:0;font-size:clamp(10px,2.9vw,13px)}
 .pressure-overview{margin:8px 0 16px}.pressure-values{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pressure-stat{min-width:0}.pressure-label{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px}.pressure-label i{width:8px;height:8px;background:var(--ink);border-radius:50%;display:block}.pressure-label i.diastolic{background:var(--green);border-radius:1px;transform:rotate(45deg)}.pressure-number{display:block;font-size:clamp(25px,7vw,38px);font-weight:620;letter-spacing:-1.6px;font-variant-numeric:tabular-nums;white-space:nowrap;margin:5px 0 1px}.pressure-stat small{font-size:11px}.pressure-date{margin:12px 0 5px}
 .pressure-chart{width:100%;height:auto;max-height:340px;overflow:visible}.chart-grid{stroke:var(--line);stroke-width:1}.chart-vertical{stroke-dasharray:3 3}.chart-tick{fill:var(--muted);font-size:10px;font-family:inherit}.chart-pair{stroke:var(--green);stroke-width:1.2;opacity:.19}.chart-systolic{fill:var(--ink)}.chart-diastolic{fill:var(--green)}.pressure-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px;border-radius:20px;background:var(--soft);font-size:13px}.pressure-empty{padding:24px 0}
-.metric-spark{grid-column:2;grid-row:2;align-self:center;justify-self:end;width:100%;max-width:83px;color:var(--metric-accent);opacity:.85}.metric-spark svg{width:100%;height:auto}.metric .metric-time{grid-column:2;grid-row:1;justify-self:end;align-self:center;color:var(--muted);font-size:10px;padding-right:17px;white-space:nowrap}.metric-progress{grid-column:2;grid-row:2;align-self:center;justify-self:end;width:34px;height:34px}.metric-progress svg{width:100%;height:100%}.metric .unit{padding-right:4px}
+.metric-spark{grid-column:2;grid-row:2;align-self:center;justify-self:end;width:100%;max-width:88px;color:var(--metric-accent)}.metric-spark svg{width:100%;height:auto;overflow:visible}.metric-spark .spark-guide{stroke:currentColor;stroke-width:.65;opacity:.13;fill:none}.metric-spark .spark-line{fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}.metric-spark .spark-dot{stroke:var(--paper);stroke-width:1.2;fill:currentColor}.metric .metric-time{grid-column:2;grid-row:1;justify-self:end;align-self:center;color:var(--muted);font-size:10px;padding-right:17px;white-space:nowrap}.metric-progress{grid-column:2;grid-row:2;align-self:center;justify-self:end;width:34px;height:34px}.metric-progress svg{width:100%;height:100%}.metric .unit{padding-right:4px}
 .med-calendar-head{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;margin:0 0 8px}.calendar-arrow{height:44px;display:grid;place-items:center;color:var(--green)}.calendar-arrow:disabled{opacity:.3}.med-calendar-strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:4px 0 10px}.med-calendar-day{display:grid;justify-items:center;gap:6px;min-width:0;padding:7px 0 5px;border-radius:20px;min-height:75px;color:var(--muted)}.med-calendar-day small{font-size:11px}.med-calendar-day[aria-pressed=true]{background:var(--soft);color:var(--green)}.med-calendar-day:disabled{opacity:.45}.med-day-number{font-size:15px;font-weight:600}.med-day-progress{height:7px;width:7px;background:var(--line);border-radius:50%}.med-day-progress.has-dose{background:#83b9aa}.med-day-progress.complete{background:var(--green)}
 .med-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding:11px 13px;margin:8px 0;border-radius:19px;background:#327c9210}.med-item.is-taken{background:var(--paper);border:1px solid var(--line)}.med-item-time{font-size:12px;color:var(--muted);font-weight:600;grid-column:1/-1}.med-item-info{display:flex;align-items:center;gap:10px;min-width:0;overflow-wrap:anywhere}.med-pill{width:37px;height:37px;display:grid;place-items:center;background:var(--paper);color:var(--green);border-radius:50%;flex:none}.med-item-info strong,.med-item-info small{display:block}.med-item-info strong{font-size:15px}.med-item-info small{font-size:12px}.med-mark{align-self:center;background:var(--paper);max-width:110px}
 .mood-panel{background:transparent;padding:4px 0 8px;max-width:520px;margin:0 auto}.mood-body{text-align:center}.mood-orb{--mood-hue:156;--mood-scale:.9;--mood-turn:0deg;position:relative;width:min(59vw,220px);aspect-ratio:1;margin:16px auto 12px;isolation:isolate;display:grid;place-items:center;transform:rotate(var(--mood-turn));transition:transform .35s ease}
@@ -195,21 +195,37 @@ function title(name,sub){const a=append('div','intro');append('h2','',name,a);ap
 function section(name){const h=append('div','sectionHead');append('h3','',name,h);return h}
 function action(label,go,parent=main,icon='plus'){const b=el('button','action');b.type='button';b.dataset.go=go;b.innerHTML=ico(icon);b.append(document.createTextNode(label));parent.append(b);return b}
 function row(name,sub,icon,go,parent=main){const b=el('button','row');b.type='button';b.dataset.go=go;const a=el('span','symbol');a.innerHTML=ico(icon);const t=el('span','info');t.append(el('strong','',name),el('small','',sub));b.append(a,t);b.insertAdjacentHTML('beforeend',ico('chevron'));parent.append(b)}
+// Miniature charts use the actual measured points and linear segments: no spline overshoot.
+function healthSparkSVG(series,kind){
+ const dual=kind==='pressure'&&series.every(v=>v.length>1);
+ const all=series.flat(),min=Math.min(...all),max=Math.max(...all);
+ const minSpan=kind==='pulse'?20:kind==='pressure'?40:2;
+ const span=Math.max(minSpan,(max-min)*1.18),mid=(min+max)/2;
+ const lo=mid-span/2,hi=mid+span/2;
+ const x=i=>5+80*i/(series.length-1);
+ const y=v=>4+26*(hi-v)/(hi-lo);
+ const fmt=n=>n.toFixed(2);
+ const pts=k=>series.map((v,i)=>[fmt(x(i)),fmt(y(v[k]))]);
+ const a=pts(0),b=dual?pts(1):null;
+ const path=p=>p.map((v,i)=>(i?'L':'M')+v.join(' ')).join(' ');
+ const upper=path(a),lower=b?path(b):'';
+ const tail=p=>p[p.length-1];
+ const dot=(p,opacity,r)=>'<circle class="spark-dot" cx="'+tail(p)[0]+'" cy="'+tail(p)[1]+'" r="'+r+'" opacity="'+opacity+'"/>';
+ const fill=dual?upper+' '+b.slice().reverse().map(v=>'L'+v.join(' ')).join(' ')+' Z':upper+' L85 32 L5 32 Z';
+ const id='sv-health-spark-'+kind;
+ return '<svg viewBox="0 0 90 34" aria-hidden="true" focusable="false"><defs><linearGradient id="'+id+'" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="currentColor" stop-opacity=".16"/><stop offset="100%" stop-color="currentColor" stop-opacity=".025"/></linearGradient></defs><path class="spark-guide" d="M5 17H85 M5 32H85"/><path d="'+fill+'" fill="url(#'+id+')"/><path class="spark-line" d="'+upper+'"/>'+(dual?'<path class="spark-line" d="'+lower+'" opacity=".5"/>'+dot(b,.65,2.4):'')+dot(a,1,2.8)+'</svg>';
+}
 function metric(parent,name,value,unit,icon,go,trend=[],meta={}){
  const b=el('button','metric');b.type='button';b.dataset.go=go;if(meta.level)b.dataset.level=meta.level;
  const t=el('span','top');t.innerHTML=ico(icon);t.append(document.createTextNode(name));
  const arrow=el('span','arrow');arrow.innerHTML=ico('chevron');
  const reading=el('span','metric-reading');if(value==='—'){b.setAttribute('data-empty','');value=go==='meds'?'Нет назначений':'Нет записей'}reading.append(el('span','value',value),el('span','unit',unit));b.append(t,reading,arrow);
  if(meta.date){const text=meta.date===day()?'Сегодня':dateText(meta.date);b.append(el('span','metric-time',text))}
- if(trend.length>1){
-  const series=trend.slice(-12).map(v=>Array.isArray(v)?v:[v]).filter(v=>v.every(Number.isFinite));
-  if(series.length>1){
-   const all=series.flat(),lo=Math.min(...all),hi=Math.max(...all);
-   const coords=k=>series.map((v,i)=>(3+i*62/(series.length-1))+','+(26-(v[k]-lo)*22/Math.max(hi-lo,1))).join(' ');
-   const chart=el('span','metric-spark');
-   const line=(k,opacity)=>'<polyline points="'+coords(k)+'" fill="none" stroke="currentColor" opacity="'+opacity+'" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>';
-   chart.innerHTML='<svg viewBox="0 0 68 30" aria-hidden="true">'+line(0,1)+(series.every(v=>v.length>1)?line(1,.48):'')+'</svg>';b.append(chart)
-  }
+ const series=trend.slice(-12).map(v=>Array.isArray(v)?v:[v]).filter(v=>v.length>0&&v.every(Number.isFinite));
+ if(series.length>1){
+  const chart=el('span','metric-spark');
+  chart.innerHTML=healthSparkSVG(series,go);
+  b.append(chart);
  }else if(Number.isFinite(meta.progress)&&meta.progress>=0){
   const ratio=Math.max(0,Math.min(1,meta.progress)),chart=el('span','metric-progress');
   chart.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="none" stroke="var(--line)" stroke-width="4"/><circle cx="24" cy="24" r="19" fill="none" stroke="var(--metric-accent)" stroke-width="4" stroke-linecap="round" stroke-dasharray="'+(ratio*119.38)+' 119.38" transform="rotate(-90 24 24)"/></svg>';b.append(chart)
@@ -392,5 +408,5 @@ dialog.addEventListener('cancel',e=>{e.preventDefault();if(window.SEYVEO_GLOBAL_
 dialog.addEventListener('close',()=>{if(dialog.open)return;resetSearch();paintHealthViewport(false);dialog.hidden=true;dialog.style.setProperty('display','none','important')});
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-calendar-space="health"],[data-world-space="health"]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();open()},true);
 window.addEventListener('seyveo:space-edit',e=>{if(e.detail?.space==='health'&&!e.detail?.id)open()});
-window.SEYVEO_HEALTH=Object.freeze({open,close,build:'health-summary-v31'});
+window.SEYVEO_HEALTH=Object.freeze({open,close,build:'health-summary-v32'});
 })();
