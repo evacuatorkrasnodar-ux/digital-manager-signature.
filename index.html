@@ -11476,14 +11476,27 @@ html:root[data-theme="light"][data-theme].sv-music-screen.sv-music-browse body #
 
 /* Match the mini-player’s regular system face and airy wordmark, with tighter tracking for the paired Music label. */
 html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"] #svMusicHome .sv-music-scene-copy > strong.sv-music-home-wordmark{
- display:flex!important;align-items:baseline!important;gap:.075em!important;
+ display:flex!important;align-items:baseline!important;gap:0!important;
  flex-wrap:nowrap!important;white-space:nowrap!important;
  font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;
  font-size:clamp(22px,6vw,28px)!important;
  font-weight:400!important;letter-spacing:normal!important;line-height:1.15!important;
 }
 html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"] #svMusicHome .sv-music-scene-copy > strong.sv-music-home-wordmark>span:first-child{font:inherit!important;font-weight:400!important;letter-spacing:.16em!important;text-shadow:none!important;-webkit-text-stroke:0!important}
-html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"] #svMusicHome .sv-music-scene-copy > strong.sv-music-home-wordmark>span:last-child{font-size:.76em!important;font-weight:350!important;letter-spacing:-.02em!important;text-shadow:none!important}
+html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"] #svMusicHome .sv-music-scene-copy > strong.sv-music-home-wordmark>span:last-child{font-size:.76em!important;font-weight:350!important;letter-spacing:-.02em!important;margin-left:-.06em!important;text-shadow:none!important}
+
+/* V648: align the wordmark and motto to the existing sphere center, without moving the sphere. */
+@media(max-width:600px) and (orientation:portrait){
+ html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"].sv-editorial-cover-active #svMusicHome .sv-music-scene > .sv-music-scene-copy{
+  position:absolute!important;left:var(--sv-music-page-inset,16px)!important;
+  top:calc(51% - 15.1px)!important;transform:translateY(-50%)!important;
+  margin:0!important;padding:0!important;
+ }
+ html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"].sv-editorial-cover-active #svMusicHome .sv-music-scene > .sv-music-scene-actions{margin-top:auto!important;}
+}
+@media(max-width:600px) and (max-height:850px) and (orientation:portrait){
+ html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"].sv-editorial-cover-active #svMusicHome .sv-music-scene > .sv-music-scene-copy{top:calc(51% - 18.16px)!important;}
+}
 </style>
 <style id="svMusicHomeEdgeToEdge">
 /* The music browse canvas is not a dock-width framed workspace.
