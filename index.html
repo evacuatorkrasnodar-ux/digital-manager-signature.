@@ -12428,6 +12428,25 @@ html:root body dialog#notePaperDialog#notePaperDialog #svPaperBrushPicker .sv-ma
 html:root body dialog#notePaperDialog#notePaperDialog #svPaperBrushPicker .sv-markup-config input.sv-markup-chrome-range[type="range"]::-moz-range-thumb{box-sizing:border-box!important;width:16px!important;height:16px!important;border:1px solid #969da5!important;border-radius:50%!important;background:url("assets/seyveo-chrome-slider-thumb.webp") center/100% 100% no-repeat!important;box-shadow:inset 0 0 0 .7px rgba(255,255,255,.9),0 1px 2px rgba(20,37,49,.35),0 2px 3px rgba(32,43,53,.16)!important}
 #notePaperDialog #svPaperBrushPicker .sv-markup-width-row output,#notePaperDialog #svPaperBrushPicker .sv-brush-opacity output{font-variant-numeric:tabular-nums;min-width:3ch;text-align:right;font-weight:500}
 </style>
+<style id="svMarkupToolTooltip">
+html:root body dialog#notePaperDialog#notePaperDialog > .sv-markup-tool-tooltip{
+ position:fixed!important;z-index:2147483640!important;box-sizing:border-box!important;
+ width:max-content!important;max-width:calc(100vw - 16px)!important;
+ min-height:28px;padding:7px 12px!important;border-radius:999px!important;
+ background:linear-gradient(180deg,#505256,#383a3d)!important;
+ border:1px solid rgba(255,255,255,.19)!important;color:#f5f5f7!important;
+ font:500 12px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+ white-space:nowrap;box-shadow:0 3px 9px rgba(0,0,0,.18)!important;
+ pointer-events:none!important;opacity:0;visibility:hidden;
+ transition:opacity .15s ease,visibility .15s!important;
+}
+html:root body dialog#notePaperDialog#notePaperDialog > .sv-markup-tool-tooltip.is-visible{opacity:1;visibility:visible}
+html:root body dialog#notePaperDialog#notePaperDialog > .sv-markup-tool-tooltip::after{
+ content:"";position:absolute;left:var(--sv-tip-arrow,50%);top:100%;
+ transform:translateX(-50%);border:4px solid transparent;border-top-color:#383a3d;
+}
+@media(prefers-reduced-motion:reduce){html:root body dialog#notePaperDialog#notePaperDialog > .sv-markup-tool-tooltip{transition:none!important}}
+</style>
 <script id="svPaperBottomTrayV674Runtime">
 (()=>{
  'use strict';
@@ -12574,6 +12593,61 @@ html:root body dialog#notePaperDialog#notePaperDialog #svPaperBrushPicker .sv-ma
   plus.setAttribute('aria-expanded',String(expanded));plus.setAttribute('aria-label',expanded?'Основные инструменты':'Дополнительные инструменты');
   polish();syncWidth();paintChromeRanges();
  }
+ // Single tooltip outside the clipped tool row; no extra layout or persistent labels.
+ const toolNames={pen:'Ручка',pencil:'Карандаш',marker:'Маркер',eraser:'Ластик',brush:'Кисть',calligraphy:'Каллиграфия',watercolor:'Акварель',oil:'Масляная кисть',spray:'Аэрограф',line:'Прямая линия'};
+ for(const [kind,b] of buttons){if(toolNames[kind])b.setAttribute('aria-label',toolNames[kind]);b.removeAttribute('title')}
+ ruler.removeAttribute('title');
+ const tip=document.createElement('div');tip.className='sv-markup-tool-tooltip';tip.setAttribute('aria-hidden','true');
+ dialog.append(tip);
+ let hoverTimer=0,holdTimer=0,hideTimer=0,tipTarget=null,down=null,suppress=null;
+ function toolButton(target){const b=target?.closest?.('[data-sv-tool-choice],[data-markup-shape],.sv-markup-color,.sv-markup-more');return b&&grid.contains(b)?b:null}
+ function tipName(b){return toolNames[b.dataset.svToolChoice||b.dataset.markupShape]||b.getAttribute('aria-label')||''}
+ function hideTip(){clearTimeout(hideTimer);tip.classList.remove('is-visible');tipTarget=null}
+ function placeTip(){
+  if(!tipTarget||picker.hidden||!dialog.open||tipTarget.hidden||!tipTarget.getClientRects().length){hideTip();return}
+  const b=tipTarget.getBoundingClientRect(),width=tip.offsetWidth,height=tip.offsetHeight;
+  const left=Math.max(8,Math.min(window.innerWidth-width-8,b.left+b.width/2-width/2));
+  const top=Math.max(8,b.top-height-9);
+  tip.style.left=left+'px';tip.style.top=top+'px';
+  tip.style.setProperty('--sv-tip-arrow',Math.max(9,Math.min(width-9,b.left+b.width/2-left))+'px');
+ }
+ function showTip(b,ms=0){
+  if(!b||picker.hidden||!dialog.open||b.hidden||!tipName(b))return;
+  clearTimeout(hideTimer);tipTarget=b;tip.textContent=tipName(b);placeTip();
+  if(!tipTarget)return;tip.classList.add('is-visible');
+  if(ms)hideTimer=setTimeout(hideTip,ms);
+ }
+ function cancelHold(){clearTimeout(holdTimer);down=null}
+ grid.addEventListener('pointerover',e=>{
+  if(e.pointerType!=='mouse')return;
+  const b=toolButton(e.target);if(!b||b.contains(e.relatedTarget))return;
+  clearTimeout(hoverTimer);hoverTimer=setTimeout(()=>showTip(b),320);
+ });
+ grid.addEventListener('pointerout',e=>{
+  if(e.pointerType!=='mouse')return;
+  const b=toolButton(e.target);if(!b||b.contains(e.relatedTarget))return;
+  clearTimeout(hoverTimer);if(tipTarget===b)hideTip();
+ });
+ grid.addEventListener('pointerdown',e=>{
+  cancelHold();suppress=null;
+  if(e.pointerType==='mouse')return;
+  const b=toolButton(e.target);if(!b)return;
+  down={b,id:e.pointerId,x:e.clientX,y:e.clientY};
+  holdTimer=setTimeout(()=>{if(!down)return;suppress={b,until:Date.now()+1500};showTip(b,1800)},480);
+ });
+ dialog.addEventListener('pointermove',e=>{if(down&&down.id===e.pointerId&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>9)cancelHold()});
+ for(const name of ['pointerup','pointercancel'])dialog.addEventListener(name,e=>{if(down?.id===e.pointerId){if(name==='pointerup'&&suppress?.b===down.b)suppress.until=Date.now()+700;cancelHold()}},true);
+ grid.addEventListener('contextmenu',e=>{if(toolButton(e.target)&&down){e.preventDefault()}});
+ grid.addEventListener('focusin',e=>{const b=toolButton(e.target);if(b?.matches(':focus-visible'))showTip(b)});
+ grid.addEventListener('focusout',e=>{if(toolButton(e.target)===tipTarget)hideTip()});
+ dialog.addEventListener('click',e=>{
+  const b=toolButton(e.target);if(!b||picker.hidden)return;
+  if(suppress?.b===b&&Date.now()<suppress.until){suppress=null;e.preventDefault();e.stopImmediatePropagation();return}
+  if(b===plus){hideTip();return}
+  requestAnimationFrame(()=>showTip(b,1100));
+ },true);
+ row.addEventListener('scroll',()=>{clearTimeout(hoverTimer);cancelHold();hideTip()},{passive:true});
+ window.addEventListener('resize',()=>{if(tipTarget)placeTip()},{passive:true});
  function toggleColor(){config.hidden=!config.hidden;color.setAttribute('aria-expanded',String(!config.hidden));syncWidth();paintChromeRanges();polish()}
  color.addEventListener('click',toggleColor);
  plus.addEventListener('click',()=>{expanded=!expanded;config.hidden=true;color.setAttribute('aria-expanded','false');update()});
@@ -12585,6 +12659,7 @@ html:root body dialog#notePaperDialog#notePaperDialog #svPaperBrushPicker .sv-ma
   if(engine.selectTool(kind))update();
  },true);
  function refresh(){
+  clearTimeout(hoverTimer);cancelHold();hideTip();suppress=null;
   dialog.classList.toggle('sv-markup-tray-open',dialog.open&&!picker.hidden);
   config.hidden=true;color.setAttribute('aria-expanded','false');
   const active=engine.currentTool?.();expanded=!picker.hidden&&extra.includes(active);update();
@@ -12593,7 +12668,7 @@ html:root body dialog#notePaperDialog#notePaperDialog #svPaperBrushPicker .sv-ma
  new MutationObserver(polish).observe(row,{childList:true,subtree:true});
  dialog.addEventListener('sv-paper-tool-change',update);
  picker.addEventListener('input',()=>requestAnimationFrame(polish));picker.addEventListener('click',()=>requestAnimationFrame(polish));
- dialog.addEventListener('close',()=>dialog.classList.remove('sv-markup-tray-open'));
+ dialog.addEventListener('close',()=>{clearTimeout(hoverTimer);cancelHold();hideTip();suppress=null;dialog.classList.remove('sv-markup-tray-open')});
  refresh();
 })();
 </script>
