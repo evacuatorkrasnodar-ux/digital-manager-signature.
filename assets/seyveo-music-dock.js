@@ -1108,9 +1108,11 @@ function init(){
   if(!menu.hidden){closeNowMenu(true);return}
   if(!page.classList.contains('sv-queue-inline'))music()?.closePanels?.();
   const mount=get('svNowSongActions'),anchor=page.classList.contains('sv-queue-inline')?page.querySelector('.sv-queue-current-more')||more:more;
+  menu.querySelector(':scope > .sv-now-library-delete')?.remove();
   const hasTrack=!!music()?.renderCurrentMenu?.(mount,anchor);menu.dataset.trackActions=String(hasTrack);if(mount)mount.hidden=!hasTrack;
-  menu.hidden=false;more.setAttribute('aria-expanded','true');
-  get('svNowMenuClose')?.focus({preventScroll:true});
+  const remove=mount?.querySelector('.sv-track-popover-action.is-danger');if(remove){remove.classList.add('sv-now-library-delete');menu.append(remove)}
+  menu.hidden=false;menu.scrollTop=0;more.setAttribute('aria-expanded','true');
+  const first=[...menu.querySelectorAll('button:not(:disabled)')].find(b=>b.getClientRects().length);first?.focus({preventScroll:true});
  });
  get('svNowMenuClose')?.addEventListener('click',()=>closeNowMenu(true));
  queue?.addEventListener('click',()=>{closeNowMenu();music()?.toggleQueue?.()});
