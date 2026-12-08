@@ -685,6 +685,11 @@ html:root[data-theme="light"] body dialog#calendarSpaceDialog.cal-space-dialog[o
 }
 html:root[data-theme="light"] body dialog#calendarSpaceDialog.cal-space-dialog[open][data-space="health"] > button#calendarHealthHeaderAdd.sv-health-header-add:not([hidden]){
  left:auto!important;right:calc(14px + env(safe-area-inset-right,0px))!important;
+ appearance:none!important;-webkit-appearance:none!important;
+ border:var(--sv-volume-card-edge)!important;
+ background:var(--sv-volume-card-face)!important;background-image:none!important;
+ box-shadow:var(--sv-volume-card-shadow)!important;
+ filter:none!important;scale:1!important;transition:none!important;
 }
 html:root[data-theme="light"] body dialog#calendarSpaceDialog.cal-space-dialog[open][data-space="health"] > :is(button.seyveo-dialog-close.sv-nav-arrow,button#calendarHealthHeaderAdd.sv-health-header-add)::before,
 html:root[data-theme="light"] body dialog#calendarSpaceDialog.cal-space-dialog[open][data-space="health"] > :is(button.seyveo-dialog-close.sv-nav-arrow,button#calendarHealthHeaderAdd.sv-health-header-add)::after{
@@ -692,6 +697,10 @@ html:root[data-theme="light"] body dialog#calendarSpaceDialog.cal-space-dialog[o
 }
 html:root[data-theme="light"] body dialog#calendarSpaceDialog.cal-space-dialog[open][data-space="health"] > button#calendarHealthHeaderAdd > svg{
  width:20px!important;height:20px!important;
+ display:block!important;position:static!important;
+ margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+ background:none!important;box-shadow:none!important;filter:none!important;outline:0!important;
+ transform:none!important;translate:none!important;
  fill:none!important;stroke:currentColor!important;stroke-width:1.75!important;
  stroke-linecap:round!important;stroke-linejoin:round!important;
 }
