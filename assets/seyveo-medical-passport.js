@@ -40,11 +40,11 @@ overlay.innerHTML=[
  '<div class="sv-med-shell">',
  '<header class="sv-med-header">',
  '<button type="button" class="sv-med-back" id="svMedicalBack" aria-label="Вернуться к здоровью"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg></button>',
- '<h2 id="svMedicalHeading">Экстренная карта</h2>',
+ '<h2 id="svMedicalHeading">Медпаспорт</h2>',
  '<button type="button" class="sv-med-edit" id="svMedicalEdit" aria-label="Редактировать медпаспорт"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M17.4 2.6a2.1 2.1 0 0 1 3 3L12 14l-4 1 1-4Z"/></svg></button>',
  '</header>',
  '<div id="svMedicalView">',
- '<div class="sv-med-brand"><span class="sv-sayvi-symbol" aria-hidden="true"></span><span>Сэйви · Здоровье</span></div>',
+ '<div class="sv-med-brand"><span class="sv-sayvi-symbol" aria-hidden="true"></span><span>Экстренная медицинская карта</span></div>',
  '<h3 id="svMedicalPerson"></h3>',
  '<p id="svMedicalUpdated" class="sv-med-muted"></p>',
  '<div id="svMedicalEssentials"></div>',
@@ -139,7 +139,8 @@ function addSection(container,title,items,emptyLabel){
 function render(){
  const d=getSnapshot(),p=d.profile;
  const hasName=!!p.name;
- $('svMedicalPerson').textContent=hasName?p.name:'Медпаспорт';
+ $('svMedicalPerson').textContent=hasName?p.name:'';
+ $('svMedicalPerson').hidden=!hasName;
  $('svMedicalPerson').classList.toggle('sv-med-person-empty',!hasName);
  $('svMedicalUpdated').textContent='Возраст: '+d.age+
    (hasName?'': ' · Имя не указано')+
@@ -161,10 +162,15 @@ function render(){
   last.name+' · '+(last.dose||'доза не указана')+' · '+dateText(last.date)+
   (last.at?' · '+new Date(last.at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):' · время отметки неизвестно'));
  const latestBp=d.pressure[0];
- addPair(block,'Давление',latestBp?
-  latestBp.s+'/'+latestBp.d+' мм рт. ст.'+(latestBp.pulse!==null?' · пульс '+latestBp.pulse:'')+' · '+
-  (latestBp.time?timeText(latestBp.time):dateText(latestBp.date))
-  :'Нет измерений');
+ if(latestBp){
+  const vital=txt('div','','sv-med-vitals');
+  const pressure=txt('div','','sv-med-vital');
+  pressure.append(txt('span','Давление','sv-med-vital-label'),txt('strong',latestBp.s+'/'+latestBp.d,'sv-med-vital-value'),txt('small','мм рт. ст.','sv-med-vital-unit'));
+  const pulse=txt('div','','sv-med-vital');
+  pulse.append(txt('span','Пульс','sv-med-vital-label'),txt('strong',latestBp.pulse===null?'—':String(latestBp.pulse),'sv-med-vital-value'),txt('small','уд/мин','sv-med-vital-unit'));
+  vital.append(pressure,pulse,txt('p','Измерено: '+(latestBp.time?timeText(latestBp.time):dateText(latestBp.date)),'sv-med-vital-date'));
+  block.append(vital);
+ }else addPair(block,'Давление','Нет измерений');
  if(p.contactName||p.contactPhone)addPair(block,'Экстренный контакт',
   [p.contactName,p.contactPhone].filter(Boolean).join(' · '));
  if(p.note)addPair(block,'Дополнительно',p.note);
@@ -461,7 +467,7 @@ function formDisplay(edit){
  $('svMedicalForm').hidden=true;
  wizard.hidden=!edit;
  $('svMedicalEdit').hidden=edit;
- $('svMedicalHeading').textContent=edit?'Медпаспорт':'Экстренная карта';
+ $('svMedicalHeading').textContent='Медпаспорт';
  if(edit)wBegin();
  else render();
  overlay.scrollTop=0;
