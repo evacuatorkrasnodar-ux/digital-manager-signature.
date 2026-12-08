@@ -662,7 +662,8 @@ function harmonyTone(){
 }
 function renderHarmony(celebrate=false){
  if(space!=='care')return;
- const h=readHarmony(),date=today(),flower=$('pwHarmonyFlower');if(!flower)return;
+ const h=readHarmony(),date=today(),flower=$('pwHarmonyFlower');if(!flower||$('pwCare').classList.contains('is-focused'))return;
+ if(celebrate)void flower.offsetWidth;
  $('pwHarmonyDate').textContent=new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
  let sum=0,configured=0,finished=0;
  h.slots.forEach((key,i)=>{
@@ -766,7 +767,7 @@ host.addEventListener('click',event=>{
   $('pwCycleOpen').setAttribute('aria-expanded','false');
   $('svCareScroll').scrollTop=0;
   renderHarmony(true);
-  const target=previous==='harmony-settings'?$('pwHarmonySettings'):host.querySelector('[data-pwh-slot="'+harmonyReturnSlot+'"]');
+  const target=previous==='harmony-settings'?$('pwHarmonyChoose'):host.querySelector('[data-pwh-slot="'+harmonyReturnSlot+'"]');
   if(target)target.focus({preventScroll:true});
   notice('');
   return;
@@ -897,4 +898,6 @@ document.addEventListener('visibilitychange',()=>{
  }
  if(!document.hidden&&space){state=load();setInputDefaults();render();}
 });
+// Reset the visual day even if Care is left open across midnight.
+setInterval(()=>{if(space==='care'&&harmonyShownDay!==today()&&!$('pwCare').classList.contains('is-focused')){state=load();render()}},30000);
 })();
