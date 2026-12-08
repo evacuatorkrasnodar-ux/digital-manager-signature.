@@ -712,9 +712,11 @@
  layer.setAttribute('aria-label','Предпросмотр аккуратного почерка');
  const bar=document.createElement('div');bar.className='sv-paper-smooth-bar';
  bar.setAttribute('role','group');bar.setAttribute('aria-label','До и после сглаживания');
- const before=document.createElement('button');before.type='button';before.textContent='До';
+ const before=document.createElement('button');before.type='button';before.className='sv-paper-smooth-arrow';
+ before.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M9 8 5 12l4 4"/><path d="M5 12h10a4 4 0 1 1 0 8"/></svg>';before.title='До — исходный рисунок';
  before.setAttribute('aria-label','Посмотреть исходный почерк');
- const after=document.createElement('button');after.type='button';after.textContent='После';
+ const after=document.createElement('button');after.type='button';after.className='sv-paper-smooth-arrow';
+ after.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M15 8l4 4-4 4"/><path d="M19 12H9a4 4 0 1 0 0 8"/></svg>';after.title='После — исправленный рисунок';
  after.setAttribute('aria-label','Посмотреть аккуратный почерк');
  const scope=document.createElement('button');scope.type='button';scope.textContent='Штрих';
  scope.setAttribute('aria-label','Исправлять только последний штрих или весь рисунок');
@@ -732,7 +734,11 @@
  const choiceButtons=[['c','С','Это буква С'],['o','О','Это буква О'],['heart','♥','Это сердечко'],['house','⌂','Это домик']];
  for(const [shape,label,description] of choiceButtons){
   const button=document.createElement('button');button.type='button';button.textContent=label;
-  button.setAttribute('aria-label',description);button.dataset.svShape=shape;
+  button.setAttribute('aria-label',description);button.title=description;button.dataset.svShape=shape;
+  if(shape==='heart'||shape==='house'){
+   const path=shape==='heart'?'M20.8 8.6c0 4.1-8.8 9.5-8.8 9.5S3.2 12.7 3.2 8.6A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.8 1.9Z':'M3.5 11.5 12 4l8.5 7.5M6 10v10h12V10M10 20v-6h4v6';
+   button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>';
+  }
   choices.append(button);
  }
  bar.append(before,after,hint,cancel,apply,choices,scope);layer.append(bar);sheet.append(layer);
