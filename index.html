@@ -12400,6 +12400,13 @@ html:root body dialog#notePaperDialog#notePaperDialog #svPaperBrushPicker .sv-ma
  dialog.classList.add('sv-markup-ready');
  // Keep unique geometry accessible without a permanent duplicate icon row.
  const settingsMenu=document.getElementById('notePaperSettingsMenu');
+ // Local menu tokens override the shared important cascade layer by design.
+ // Never inherit a white menu from the global application theme.
+ if(settingsMenu){
+  const material={'--sv-menu-bg':'rgba(30,40,41,.96)','--sv-menu-text':'#f3f6f5','--sv-menu-secondary':'#aabfbd','--sv-menu-border':'1px solid rgba(195,218,216,.18)','--sv-menu-radius':'27px','--sv-menu-shadow':'0 12px 32px rgba(0,0,0,.24)','--sv-menu-blur':'blur(6px) saturate(110%)','--sv-menu-item':'rgba(195,218,216,.08)','--sv-menu-item-border':'rgba(195,218,216,.14)','--sv-menu-item-selected':'rgba(134,197,189,.22)','--sv-menu-item-selected-border':'rgba(134,197,189,.28)','--sv-menu-rule':'rgba(195,218,216,.14)'};
+  for(const [key,value] of Object.entries(material))settingsMenu.style.setProperty(key,value,'important');
+ }
+
  const shapesSection=settingsMenu?.querySelector('.sv-unified-shapes');
  const shapesGrid=shapesSection?.querySelector('.sv-unified-shapes-grid');
  if(shapesSection&&shapesGrid){
