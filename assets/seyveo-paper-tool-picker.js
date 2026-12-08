@@ -142,6 +142,8 @@
  document.addEventListener('pointerdown',event=>{
   if(!dialog.open||picker.hidden)return;
   if(picker.contains(event.target)||pen.contains(event.target))return;
+  // Bottom markup tray remains usable while drawing on the sheet.
+  if(dialog.classList.contains('sv-markup-tray-open')&&event.target.closest?.('#notePaperStage'))return;
   close();
   // A dismissing tap on the canvas is never a painted dot.
   if(event.target.closest?.('#notePaperStage')){
@@ -152,6 +154,8 @@
  document.addEventListener('touchstart',event=>{
   if(!dialog.open||picker.hidden)return;
   if(picker.contains(event.target)||pen.contains(event.target))return;
+  // Bottom markup tray remains usable while drawing on the sheet.
+  if(dialog.classList.contains('sv-markup-tray-open')&&event.target.closest?.('#notePaperStage'))return;
   close();
   if(event.target.closest?.('#notePaperStage')){
    if(event.cancelable)event.preventDefault();
