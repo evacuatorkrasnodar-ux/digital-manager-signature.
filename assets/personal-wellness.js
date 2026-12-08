@@ -56,22 +56,34 @@ host.innerHTML=`
    <span>Все инструменты</span>
   </button>
   <div class="pw-care-dashboard">
-   <h3 class="pw-care-heading">Сегодня</h3>
-   <div class="pw-care-metrics">
-    <button type="button" class="pw-metric" data-pw-tool="water" aria-pressed="false" aria-label="Записать воду" aria-describedby="pwCardwater">
-     <span class="pw-metric-top">${icon('water')}<span>Вода</span>${arrow}</span><strong id="pwCareWaterValue">0 мл</strong><span class="pw-metric-track" id="pwCareWaterTrack" hidden aria-hidden="true"><span id="pwCareWaterFill"></span></span><small id="pwCardwater">Нет записей</small>
-    </button>
-    <button type="button" class="pw-metric" data-pw-tool="steps" aria-pressed="false" aria-label="Записать шаги" aria-describedby="pwCardsteps">
-     <span class="pw-metric-top">${icon('steps')}<span>Шаги</span>${arrow}</span><strong id="pwCareStepsValue">—</strong><span class="pw-metric-week" id="pwCareStepsWeek" aria-hidden="true"></span><small id="pwCardsteps">Нет записи</small>
-    </button>
+   <div class="pw-harmony-heading"><div><h3>Гармония дня</h3><small id="pwHarmonyDate"></small></div><button id="pwHarmonySettings" type="button" aria-label="Настроить лепестки"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg></button></div>
+   <div class="pw-harmony-flower" id="pwHarmonyFlower">
+    <svg class="pw-harmony-art" viewBox="0 0 320 320" aria-hidden="true">
+     <defs>
+      <radialGradient id="pwhPearl" cx="30%" cy="17%" r="90%"><stop stop-color="#fff"/><stop offset=".48" stop-color="#f2f8f6"/><stop offset=".84" stop-color="#d5e7e2"/><stop offset="1" stop-color="#9ebfb6"/></radialGradient>
+      <radialGradient id="pwhFilled" cx="28%" cy="20%" r="92%"><stop stop-color="#fff"/><stop offset=".43" stop-color="#d4ebe4"/><stop offset="1" stop-color="#438e82"/></radialGradient>
+      <radialGradient id="pwhSphere" cx="33%" cy="18%" r="88%"><stop stop-color="#fff"/><stop offset=".48" stop-color="#e4f2ee"/><stop offset=".85" stop-color="#a1c7bb"/><stop offset="1" stop-color="#639a8d"/></radialGradient>
+      <linearGradient id="pwhYin" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#a1d1c2"/><stop offset=".58" stop-color="#216d68"/><stop offset="1" stop-color="#123e3c"/></linearGradient>
+      <filter id="pwhShadow" x="-35%" y="-35%" width="170%" height="170%"><feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#416d64" flood-opacity=".16"/></filter>
+      <path id="pwhPetal" d="M160 160C119 129 135 56 184 35C232 14 283 47 287 98C291 145 236 173 160 160Z"/>
+     </defs>
+     <circle cx="160" cy="160" r="149" class="pw-harmony-track"/>
+     <circle cx="160" cy="160" r="149" class="pw-harmony-ring" id="pwHarmonyRing" pathLength="100" transform="rotate(-90 160 160)"/>
+     ${[-90,0,180,90].map((a,i)=>'<g transform="rotate('+a+' 160 160)"><g class="pw-harmony-petal" data-pwh-art="'+i+'"><use href="#pwhPetal" xlink:href="#pwhPetal" fill="url(#pwhPearl)" stroke="white" stroke-width="1.5" filter="url(#pwhShadow)"/><use class="pw-harmony-fill" href="#pwhPetal" xlink:href="#pwhPetal" fill="url(#pwhFilled)"/><path d="M154 77C172 37 215 27 251 52" fill="none" stroke="white" stroke-width="2" opacity=".8" stroke-linecap="round"/></g></g>').join('')}
+     <g class="pw-harmony-core"><circle cx="160" cy="160" r="24" fill="url(#pwhSphere)" stroke="white" stroke-width="1.6" filter="url(#pwhShadow)"/><path d="M160 136A24 24 0 0 1 160 184C181 184 181 160 160 160C139 160 139 136 160 136Z" fill="url(#pwhYin)"/><circle cx="160" cy="160" r="24" fill="none" stroke="white" stroke-opacity=".7"/></g>
+     <g class="pw-harmony-glow"><circle cx="160" cy="160" r="82" fill="none" stroke="#9ccdc0" stroke-width="1.5"/></g>
+    </svg>
+    ${[0,1,2,3].map(i=>'<button type="button" class="pw-harmony-leaf leaf-'+i+'" data-pwh-slot="'+i+'"><span class="pw-harmony-leaf-icon"></span><strong></strong><span class="pw-harmony-value"></span><small></small></button>').join('')}
    </div>
-   <h3 class="pw-care-heading">Для себя</h3>
-   <div class="pw-tiles pw-care-list pw-practice-list">${btn('breath','Дыхание','1–5 минут')}${btn('eyes','Отдых для глаз','1 минута')}</div>
+   <div class="pw-harmony-result" aria-live="polite"><strong id="pwHarmonyPercent">—</strong><span id="pwHarmonyStatus">Настройте личные цели</span></div>
+   <button id="pwHarmonyChoose" class="pw-harmony-choose" type="button">Мои лепестки <span aria-hidden="true">›</span></button>
    <div class="pw-tiles pw-care-list pw-cycle-list" hidden aria-hidden="true">
    <button id="pwCycleOpen" class="pw-card pw-cycle-card" type="button" aria-expanded="false"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="7" width="22" height="21" rx="4"/><path d="M5 13h22M11 4v6M21 4v6M16 24s-5-3-5-6a2.8 2.8 0 0 1 5-1.6 2.8 2.8 0 0 1 5 1.6c0 3-5 6-5 6Z"/></svg><strong>Женский цикл</strong><small>Личный календарь</small><span class="pw-card-action" aria-hidden="true">${arrow}</span></button>
    </div>
   </div>
   <section id="pwCareDetail" class="pw-detail" hidden>
+   <div data-pw-panel="harmony-settings" hidden><header class="pw-panel-head"><h3>Мои лепестки</h3><p>Выберите четыре направления и комфортные личные цели. Их можно менять в любое время.</p></header><form id="pwHarmonyForm" class="pw-form"><div id="pwHarmonyOptions"></div><label class="pw-harmony-sound"><input type="checkbox" id="pwHarmonySound"> Мягкий звук завершения</label><p class="pw-caption">Процент — выполнение выбранных привычек, а не оценка здоровья. Цели необязательны, не нужно добиваться их через силу.</p><button type="submit" class="pw-primary">Сохранить</button></form></div>
+   <div data-pw-panel="habit" hidden><header class="pw-panel-head"><h3 id="pwHabitTitle"></h3><p id="pwHabitDescription"></p></header><div class="pw-number"><strong id="pwHabitToday"></strong><small id="pwHabitGoal"></small></div><form id="pwHabitForm" class="pw-form"><label id="pwHabitLabel">Всего сегодня<input id="pwHabitValue" type="number" min="0" max="1440" step="1" inputmode="numeric" required></label><button type="submit" class="pw-primary">Сохранить</button></form><button id="pwHabitHealth" type="button" class="pw-primary" hidden>Открыть здоровье</button><p class="pw-caption" id="pwHabitNote">Только то, что вы действительно сделали.</p></div>
    <div data-pw-panel="breath" hidden>
     <header class="pw-panel-head"><h3>Минута спокойствия</h3><p>Дышите в комфортном ритме. Без задержек.</p></header>
     <div class="pw-segment-field"><span class="pw-control-label">Длительность</span><div class="pw-segments" role="group" aria-label="Длительность практики">
@@ -318,7 +330,7 @@ pwTimeInput.addEventListener('change',pwSyncTime);
 pwSyncTime();
 
 /* iOS / browser native time wheel; pwMedTime remains saved as HH:MM. */
-const CARE_TOOLS=new Set(['water','breath','eyes','steps']);
+const CARE_TOOLS=new Set(['water','breath','eyes','steps','habit','harmony-settings']);
 function setToolFocus(section,focused){
  const care=section==='care',active=Boolean(focused&&space===section);
  const element=document.activeElement;
@@ -381,6 +393,8 @@ function openTool(key){
  setToolFocus(section,!active);
  if(!active)$(care?'pwCareBack':'pwHealthBack').focus({preventScroll:true});
  if(!active&&care&&key==='steps')fillSteps();
+ if(!active&&key==='harmony-settings')mountHarmonySettings();
+ if(!active&&key==='habit')renderHabit();
  if(!active)notice('');
 }
 const eyeStages=[
@@ -411,7 +425,7 @@ function stopSession(done=false){
   if(save(d=>{
    const day=today(),prev=d.sessions[day]||{breath:0,eyes:0};
    d.sessions[day]={...prev,[old.kind]:(Number(prev[old.kind])||0)+1};
-  }))notice('Готово. Пауза отмечена на сегодня.');
+  })){renderHarmony();notice('Готово. Пауза отмечена на сегодня.');}
  }
 }
 function startSession(kind){
@@ -468,12 +482,8 @@ function tick(){
 function renderWater(){
  const ml=Math.max(0,Number(state.water[today()])||0);
  $('pwWaterValue').textContent=format(ml)+' мл';
- $('pwCareWaterValue').textContent=format(ml)+' мл';
- $('pwCardwater').textContent=state.waterGoal?'Цель '+format(state.waterGoal)+' мл':(ml?'Цель не задана':'Нет записей');
  $('pwWaterGoalText').textContent=state.waterGoal?'Цель: '+format(state.waterGoal)+' мл':'Цель не задана';
  const pct=state.waterGoal?Math.min(100,Math.round(ml/state.waterGoal*100)):0;
- $('pwCareWaterTrack').hidden=!state.waterGoal;
- $('pwCareWaterFill').style.width=pct+'%';
  // Animate the fill only on a real water/goal change; no continuous repaint.
  $('pwWaterFill').setAttribute('y',String(Math.round(150-150*pct/100)));
  $('pwWaterFigureCaption').textContent=state.waterGoal?pct+'% от личной цели':'Задайте цель для индикатора';
@@ -481,7 +491,7 @@ function renderWater(){
  $('pwWaterProgress').parentElement.setAttribute('aria-valuenow',String(pct));
  if(document.activeElement!==$('pwWaterGoalInput'))$('pwWaterGoalInput').value=state.waterGoal||'';
  $('pwWaterUndo').disabled=lastWater<=0||lastWaterDate!==today();
- renderWaterInsights(ml);
+ renderWaterInsights(ml);renderHarmony();
 }
 /* Explain only the user's own entries. No assumed drinking amount, diagnosis
    or invented 2L target; absent days are missing observations, not zero intake. */
@@ -533,11 +543,6 @@ function getStep(date){return window.SEYVEO_SPACES?.stepsFor?.(date)||null;}
 function stepCount(item){if(!item)return null;const digits=String(item.title||'').replace(/\s+/g,'');return /^\d{1,6}$/.test(digits)?Number(digits):null;}
 function renderSteps(){
  const entry=getStep(today()),count=stepCount(entry);
- $('pwCareStepsValue').textContent=count===null?'—':format(count);
- $('pwCardsteps').textContent=count!==null?'Ручная запись':(entry?'Нет числовой записи':'Нет записи');
- const week=Array.from({length:7},(_,i)=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-6+i);return stepCount(getStep(dateKey(d)))});
- const max=Math.max(1,...week.filter(v=>v!==null));
- $('pwCareStepsWeek').replaceChildren(...week.map(v=>{const bar=document.createElement('span');bar.className=v===null?'is-missing':'is-recorded';bar.style.setProperty('--pw-bar',v===null?'2px':Math.max(3,Math.round(v/max*19))+'px');return bar}));
  $('pwStepsValue').textContent=count===null?(entry?.title||'—'):format(count);
  $('pwStepsSource').textContent=entry?'Ручная запись':'Сегодня нет записи';
  const days=$('pwStepsWeek');days.replaceChildren();
@@ -549,6 +554,7 @@ function renderSteps(){
   cell.append(text('small',new Intl.DateTimeFormat('ru-RU',{weekday:'short'}).format(date)));
   days.append(cell);
  }
+ renderHarmony();
 }
 function fillSteps(){const entry=getStep($('pwStepsDate').value),n=stepCount(entry);$('pwStepsInput').value=n===null?'':String(n);}
 function renderMeds(){
@@ -609,8 +615,115 @@ function renderCycle(){
   item.append(del);list.append(item);
  }
 }
+
+/* SEYVEO Harmony: selected daily habits, independent of health assessments. */
+const HARMONY_KEY='seyveo-harmony-v1';
+const HABITS=Object.freeze({
+ water:{label:'Вода',unit:'мл',max:6000,goal:0,icon:'water'},
+ steps:{label:'Шаги',unit:'',max:200000,goal:0,icon:'steps'},
+ breath:{label:'Дыхание',unit:'практик',max:20,goal:1,icon:'breath'},
+ eyes:{label:'Отдых для глаз',unit:'пауз',max:30,goal:1,icon:'eyes'},
+ sleep:{label:'Сон',unit:'ч',max:24,goal:0,icon:'sleep',note:'По записи сна в разделе «Здоровье».'},
+ stretch:{label:'Разминка',unit:'мин',max:1440,goal:0,icon:'stretch'},
+ outdoors:{label:'Свежий воздух',unit:'мин',max:1440,goal:0,icon:'outdoors'},
+ meditation:{label:'Медитация',unit:'мин',max:1440,goal:0,icon:'meditation'},
+ digital:{label:'Цифровой отдых',unit:'мин',max:1440,goal:0,icon:'digital'},
+ morning:{label:'Утренний ритуал',unit:'',max:1,goal:1,icon:'morning'},
+ reading:{label:'Чтение',unit:'мин',max:1440,goal:0,icon:'reading'},
+ gratitude:{label:'Благодарность',unit:'',max:1,goal:1,icon:'gratitude'}
+});
+const NATIVE_HABITS=new Set(['water','steps','breath','eyes']);
+let harmonyHabit='',harmonyReturnSlot=0,harmonyShownDay='',harmonyWasComplete=false;
+function harmonyIcon(key){
+ const native=icon(key);if(native)return native;
+ const paths={stretch:'M16 5a2 2 0 1 0 0 .1M7 11l9 3 9-3M16 14v7m0 0-5 7m5-7 5 7',outdoors:'M16 3 6 16h6L5 24h22l-7-8h6ZM16 24v5',meditation:'M16 6a3 3 0 1 0 0 .1M16 12l-5 7-6 4m11-11 5 7 6 4M10 26h12',digital:'M9 4h14v24H9zM13 24h6M5 5l22 22',morning:'M4 24h24M9 20a7 7 0 0 1 14 0M16 4v5M5 11l4 4m18-4-4 4',reading:'M16 8C12 4 7 4 3 6v20c5-2 9-2 13 1 4-3 8-3 13-1V6c-4-2-9-2-13 2v19',gratitude:'M16 27S4 20 4 12a6 6 0 0 1 12-2 6 6 0 0 1 12 2c0 8-12 15-12 15Z'};
+ return '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="'+(paths[key]||paths.gratitude)+'"/></svg>';
+}
+function readHarmony(){
+ let raw={};try{raw=JSON.parse(localStorage.getItem(HARMONY_KEY)||'{}')||{}}catch{}
+ const slots=Array.isArray(raw.slots)?[...new Set(raw.slots.filter(k=>Object.prototype.hasOwnProperty.call(HABITS,k)))].slice(0,4):[];
+ for(const k of ['water','steps','breath','eyes',...Object.keys(HABITS)])if(slots.length<4&&!slots.includes(k))slots.push(k);
+ const goals={};for(const [k,h] of Object.entries(HABITS)){const v=raw.goals?.[k];goals[k]=typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=h.max?v:h.goal}
+ return {slots,goals,logs:raw.logs&&typeof raw.logs==='object'&&!Array.isArray(raw.logs)?raw.logs:{},sound:raw.sound===true};
+}
+function writeHarmony(change){try{const h=readHarmony();change(h);localStorage.setItem(HARMONY_KEY,JSON.stringify(h));return true}catch{notice('Не удалось сохранить личные цели.');return false}}
+function habitReading(key,h){
+ const meta=HABITS[key],date=today();let value=null,goal=key==='water'?state.waterGoal:h.goals[key];
+ if(key==='water')value=Number(state.water[date])||0;
+ else if(key==='steps')value=stepCount(getStep(date));
+ else if(key==='breath'||key==='eyes')value=Number(state.sessions[date]?.[key])||0;
+ else if(key==='sleep'){const row=state.sleep.find(x=>x?.date===date);value=row&&Number.isFinite(Number(row.hours))?Number(row.hours):null}
+ else {const v=h.logs[date]?.[key];value=typeof v==='number'&&Number.isFinite(v)?v:null}
+ const ratio=goal>0?Math.max(0,Math.min(1,(value||0)/goal)):0;
+ return {value,goal,ratio,meta};
+}
+function harmonyTone(){
+ try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;const ctx=new Audio();ctx.resume().then(()=>{[523.25,659.25,783.99].forEach((hz,i)=>{const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+i*.12;o.type='sine';o.frequency.value=hz;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.035,t+.04);g.gain.exponentialRampToValueAtTime(.0001,t+.48);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.5)});setTimeout(()=>ctx.close().catch(()=>{}),1000)}).catch(()=>ctx.close().catch(()=>{}))}catch{}
+}
+function renderHarmony(celebrate=false){
+ if(space!=='care')return;
+ const h=readHarmony(),date=today(),flower=$('pwHarmonyFlower');if(!flower)return;
+ $('pwHarmonyDate').textContent=new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
+ let sum=0,configured=0,finished=0;
+ h.slots.forEach((key,i)=>{
+  const {value,goal,ratio,meta}=habitReading(key,h);sum+=ratio;if(goal>0)configured++;if(goal>0&&ratio>=1)finished++;
+  const b=flower.querySelector('[data-pwh-slot="'+i+'"]'),art=flower.querySelector('[data-pwh-art="'+i+'"]');
+  b.querySelector('.pw-harmony-leaf-icon').innerHTML=harmonyIcon(meta.icon);
+  b.querySelector('strong').textContent=meta.label;
+  b.querySelector('.pw-harmony-value').textContent=value===null?'—':meta.max===1?(value>=1?'Готово':'—'):format(value)+(meta.unit?' '+meta.unit:'');
+  b.querySelector('small').textContent=goal<=0?'Задать цель':ratio>=1?'Выполнено':'из '+format(goal)+(meta.unit?' '+meta.unit:'');
+  b.setAttribute('aria-label',meta.label+': '+b.querySelector('.pw-harmony-value').textContent+', '+b.querySelector('small').textContent);
+  b.classList.toggle('is-done',goal>0&&ratio>=1);
+  art.style.setProperty('--pwh-open',String(1-ratio));art.style.setProperty('--pwh-fill',String(ratio));
+ });
+ const complete=finished===4,percent=Math.round(sum/4*100);
+ $('pwHarmonyPercent').textContent=configured===4?percent+'%':finished+' / 4';
+ $('pwHarmonyStatus').textContent=complete?'Гармония дня достигнута':configured<4?'Настройте личные цели':'Выполнение личных целей';
+ $('pwHarmonyRing').style.strokeDasharray=(sum/4*100)+' 100';
+ const visible=!$('pwCare').classList.contains('is-focused');
+ flower.classList.toggle('is-complete',complete&&visible);
+ if(visible){if(harmonyShownDay!==date){harmonyShownDay=date;harmonyWasComplete=false}
+  if(complete&&!harmonyWasComplete){flower.classList.remove('is-celebrating');void flower.offsetWidth;flower.classList.add('is-celebrating');if(celebrate&&h.sound)harmonyTone()}
+  if(!complete)flower.classList.remove('is-celebrating');harmonyWasComplete=complete;
+ }
+}
+function mountHarmonySettings(){
+ const h=readHarmony(),list=$('pwHarmonyOptions');list.replaceChildren();$('pwHarmonySound').checked=h.sound;
+ h.slots.forEach((key,i)=>{
+  const row=text('div','','pw-harmony-setting'),label=text('label','Лепесток '+(i+1)),select=document.createElement('select');select.name='slot'+i;
+  for(const [k,meta] of Object.entries(HABITS)){const o=document.createElement('option');o.value=k;o.textContent=meta.label;select.append(o)}
+  select.value=key;label.append(select);row.append(label);
+  const target=text('label','Личная цель'),input=document.createElement('input');input.type='number';input.inputMode='decimal';input.name='goal'+i;input.min='0';target.append(input);row.append(target);
+  const update=()=>{const k=select.value,m=HABITS[k];input.max=String(m.max);input.step=k==='sleep'?'.5':'1';input.min='0';input.value=String(k==='water'?state.waterGoal||'':h.goals[k]||'');input.placeholder='Не задана';target.firstChild.textContent='Личная цель'+(m.unit?' · '+m.unit:'');};
+  select.addEventListener('change',update);update();list.append(row);
+ });
+}
+function renderHabit(){
+ const h=readHarmony(),r=habitReading(harmonyHabit,h),sleep=harmonyHabit==='sleep';
+ $('pwHabitTitle').textContent=r.meta.label;$('pwHabitDescription').textContent=r.meta.note||'Ваш личный ритуал на сегодня.';
+ $('pwHabitToday').textContent=r.value===null?'—':format(r.value)+(r.meta.unit?' '+r.meta.unit:'');
+ $('pwHabitGoal').textContent=r.goal?'Цель: '+format(r.goal)+(r.meta.unit?' '+r.meta.unit:''):'Цель не задана';
+ $('pwHabitForm').hidden=sleep;$('pwHabitHealth').hidden=!sleep;$('pwHabitNote').hidden=sleep;
+ $('pwHabitLabel').firstChild.textContent=r.meta.max===1?'0 — не отмечено, 1 — выполнено':'Всего сегодня'+(r.meta.unit?', '+r.meta.unit:'');
+ $('pwHabitValue').max=String(r.meta.max);$('pwHabitValue').value=r.value===null?'':String(r.value);
+}
+$('pwHarmonyForm').addEventListener('submit',e=>{
+ e.preventDefault();const fd=new FormData(e.target),slots=[0,1,2,3].map(i=>String(fd.get('slot'+i)));
+ if(new Set(slots).size!==4||slots.some(k=>!Object.prototype.hasOwnProperty.call(HABITS,k))){notice('Выберите четыре разных направления.');return}
+ const goals={};for(let i=0;i<4;i++){const k=slots[i],v=Number(fd.get('goal'+i)||0);if(!Number.isFinite(v)||v<0||v>HABITS[k].max||(k==='sleep'?v*2%1:v%1)||(k==='water'&&v>0&&v<250)){notice('Проверьте личную цель для '+HABITS[k].label+'.');return}goals[k]=v}
+ if(Object.prototype.hasOwnProperty.call(goals,'water')&&goals.water!==state.waterGoal&&!save(d=>d.waterGoal=goals.water))return;
+ if(writeHarmony(h=>{h.slots=slots;Object.assign(h.goals,goals);h.sound=$('pwHarmonySound').checked})){
+  renderWater();$('pwCareBack').click();
+ }
+});
+$('pwHabitForm').addEventListener('submit',e=>{
+ e.preventDefault();const m=HABITS[harmonyHabit],v=Number($('pwHabitValue').value);
+ if(!m||harmonyHabit==='sleep'||NATIVE_HABITS.has(harmonyHabit)||!Number.isInteger(v)||v<0||v>m.max){notice('Проверьте значение.');return}
+ if(writeHarmony(h=>{const d=today();h.logs[d]={...(h.logs[d]||{}),[harmonyHabit]:v};for(const k of Object.keys(h.logs).sort().slice(0,-366))delete h.logs[k]})){renderHabit();renderHarmony();notice('Запись сохранена.')}
+});
+
 function render(){
- if(!host.hidden){renderWater();renderSteps();renderMeds();renderSleep();renderCycle();}
+ if(!host.hidden){renderWater();renderSteps();renderMeds();renderSleep();renderCycle();renderHarmony();}
 }
 function recordMed(e){
  e.preventDefault();
@@ -652,8 +765,8 @@ host.addEventListener('click',event=>{
   $('pwCycleDetail').hidden=true;
   $('pwCycleOpen').setAttribute('aria-expanded','false');
   $('svCareScroll').scrollTop=0;
-  const target=wasCycle?$('pwCycleOpen'):
-    host.querySelector('[data-pw-tool="'+previous+'"]');
+  renderHarmony(true);
+  const target=previous==='harmony-settings'?$('pwHarmonySettings'):host.querySelector('[data-pwh-slot="'+harmonyReturnSlot+'"]');
   if(target)target.focus({preventScroll:true});
   notice('');
   return;
@@ -667,6 +780,9 @@ host.addEventListener('click',event=>{
   notice('');
   return;
  }
+ if(btn.id==='pwHarmonySettings'||btn.id==='pwHarmonyChoose'){openTool('harmony-settings');return;}
+ if(btn.dataset.pwhSlot!==undefined){const i=Number(btn.dataset.pwhSlot),key=readHarmony().slots[i];if(!HABITS[key])return;harmonyReturnSlot=i;harmonyHabit=key;openTool(NATIVE_HABITS.has(key)?key:'habit');return;}
+ if(btn.id==='pwHabitHealth'){$('calendarSpaceDialog').close();window.SEYVEO_HEALTH?.open();return;}
  if(btn.dataset.pwDuration){
   if(session)return;
   const duration=Number(btn.dataset.pwDuration);
@@ -768,7 +884,8 @@ window.addEventListener('seyveo:care-steps-open',event=>{
  openTool('steps');
 });
 window.addEventListener('seyveo:spaces-changed',()=>{if(space==='care')renderSteps()});
-window.addEventListener('storage',event=>{if(event.key===KEY){state=load();if(!host.hidden)render()}});
+window.addEventListener('storage',event=>{if(event.key===KEY||event.key===HARMONY_KEY){state=load();if(!host.hidden)render()}});
+window.addEventListener('seyveo:wellness-changed',()=>{if(space==='care'){state=load();renderHarmony()}});
 $('calendarSpaceDialog').addEventListener('close',()=>{pwCloseDatePopup(false);pwCloseTime(false);stopSession(false);resetTools();closeCareInfo();careInfo.hidden=true;space='';host.hidden=true});
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden&&session&&!session.paused){
