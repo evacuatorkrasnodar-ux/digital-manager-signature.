@@ -340,3 +340,57 @@ html[data-theme="light"] #svMedicalOverlay .sv-med-w-note{color:#656d78}
  text-align:center!important;text-align-last:center;
  border-radius:14px!important;
 }
+
+/* Medical passport V9: same clean surface and volume-card material as Health. */
+@media screen{
+html:root body dialog#svMedicalOverlay{
+ --med-paper:#181b1c;--med-ink:#f2f6f4;--med-muted:#b3c1bb;--med-soft:#242a29;--med-line:#35403d;--med-accent:#8ed2c3;
+ --med-face:#282e2e;--med-edge:1px solid #414a47;--med-shadow:0 6px 20px #0002;
+ padding:0 clamp(16px,4vw,36px) calc(20px + env(safe-area-inset-bottom,0px))!important;background:var(--med-paper)!important;color:var(--med-ink)!important;
+}
+html:root[data-theme="light"] body dialog#svMedicalOverlay{
+ --med-paper:#fff;--med-ink:#172522;--med-muted:#697873;--med-soft:#f4f7f6;--med-line:#e4e9e7;--med-accent:#216d68;
+ --med-face:var(--sv-volume-card-face,#f7f8fa);--med-edge:var(--sv-volume-card-edge,1px solid #d5d9de);--med-shadow:var(--sv-volume-card-shadow,0 8px 24px #17252212);
+}
+html:root body #svMedicalOverlay .sv-med-shell{max-width:920px;margin:0 auto}
+html:root body #svMedicalOverlay .sv-med-header{
+ position:sticky;top:0;z-index:5;isolation:isolate;grid-template-columns:44px minmax(0,1fr) 44px;gap:12px;
+ height:calc(56px + env(safe-area-inset-top,0px));min-height:calc(56px + env(safe-area-inset-top,0px));padding:calc(6px + env(safe-area-inset-top,0px)) 0 6px;margin:0 0 14px;border:0;box-shadow:none;background:transparent;
+}
+html:root body #svMedicalOverlay .sv-med-header::before{
+ content:"";position:absolute;inset:0 calc(-1 * clamp(16px,4vw,36px)) -6px;z-index:-1;pointer-events:none;
+ background:rgba(24,27,28,.78);-webkit-backdrop-filter:blur(16px) saturate(135%);backdrop-filter:blur(16px) saturate(135%);border:0;
+ -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 18px),transparent);
+}
+html:root[data-theme="light"] body #svMedicalOverlay .sv-med-header::before{background:rgba(248,250,249,.32)}
+html:root body #svMedicalOverlay .sv-med-header h2{font-size:19px;font-weight:650;letter-spacing:-.4px;grid-column:2}
+html:root body #svMedicalOverlay .sv-med-header :is(#svMedicalBack,#svMedicalEdit){
+ width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;padding:0!important;
+ background:var(--med-face)!important;border:var(--med-edge)!important;border-radius:50%!important;box-shadow:var(--med-shadow)!important;color:var(--med-ink)!important;
+ transform:none!important;translate:none!important;scale:1!important;transition:none!important;
+}
+html:root body #svMedicalOverlay .sv-med-header #svMedicalBack svg{width:22px;height:22px;stroke-width:1.6}
+html:root body #svMedicalOverlay .sv-med-brand{color:var(--med-muted);font-weight:550;margin:0 0 8px}
+html:root body #svMedicalOverlay #svMedicalUpdated{color:var(--med-muted);margin:0 0 12px}
+html:root body #svMedicalOverlay #svMedicalEssentials .sv-med-block,
+html:root body #svMedicalOverlay .sv-med-history{background:var(--med-soft);border:1px solid var(--med-line);border-radius:20px;box-shadow:none}
+html:root body #svMedicalOverlay #svMedicalEssentials .sv-med-pair{border-bottom:0}
+html:root body #svMedicalOverlay :is(.sv-med-muted,.sv-med-pair span,.sv-med-block h4,.sv-med-disclaimer,.sv-med-history>summary small){color:var(--med-muted)}
+html:root body #svMedicalOverlay :is(.sv-med-pair strong,.sv-med-item){color:var(--med-ink)}
+html:root body #svMedicalOverlay .sv-med-actions button{
+ min-height:44px;padding:10px 12px;border-radius:999px!important;background:var(--med-face)!important;border:var(--med-edge)!important;
+ box-shadow:var(--med-shadow)!important;color:var(--med-accent)!important;font-size:13px;font-weight:600;transform:none!important;translate:none!important;scale:1!important;transition:none!important;
+}
+html:root body #svMedicalOverlay .sv-med-actions button:active{box-shadow:var(--med-shadow)!important}
+html:root body #svMedicalOverlay .sv-med-w-btn:not(.sv-med-w-link):not(.sv-med-w-skip):not(.sv-med-w-person){background:var(--med-face)!important;border:var(--med-edge)!important;color:var(--med-accent)!important;border-radius:18px;box-shadow:var(--med-shadow)!important;transform:none!important}
+html:root body #svMedicalOverlay .sv-med-w-btn.selected:not(.sv-med-w-link){border:1px solid var(--med-accent)!important}
+html:root body #svMedicalOverlay .sv-med-w-dots i.active{background:var(--med-accent)}
+html:root body #svMedicalOverlay .sv-med-w-link{color:var(--med-accent)}
+html:root body #svMedicalOverlay .sv-med-w-skip{color:var(--med-muted)}
+}
+#svMedicalOverlay .sv-med-vitals{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin:12px 0 5px;padding:14px 0 2px;border-top:1px solid var(--med-line,#dce2e0)}
+#svMedicalOverlay .sv-med-vital{display:flex;flex-direction:column;gap:3px;min-width:0}
+#svMedicalOverlay .sv-med-vital-label,#svMedicalOverlay .sv-med-vital-unit,#svMedicalOverlay .sv-med-vital-date{color:var(--med-muted,#66707a);font-size:12px;line-height:1.4}
+#svMedicalOverlay .sv-med-vital-value{font-size:clamp(25px,6vw,32px);font-weight:650;letter-spacing:-.8px;font-variant-numeric:tabular-nums;color:inherit;line-height:1.15}
+#svMedicalOverlay .sv-med-vital-date{grid-column:1/-1;margin:2px 0 6px}
+@media print{#svMedicalOverlay .sv-med-vital-value{color:#111!important}}
