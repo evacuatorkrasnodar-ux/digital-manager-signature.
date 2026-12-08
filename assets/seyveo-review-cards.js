@@ -7,14 +7,13 @@
  const ids=['seyveoLivingMoment','dynamic','svcpWorkHomePreview','workTimeline','svSmartStartHome'];
  const original=new Map();
  const greetingSubline=document.getElementById('subline');
- // V650: a single vector badge, rendered independently of dock glass and icon ink.
+ // V654: native text badge, matching the Work header review counter.
  const tasksButton=document.getElementById('navTasks');
  const dock=tasksButton?.closest('footer.dock');
  const countBadge=tasksButton?document.createElement('span'):null;
  if(countBadge){
-  countBadge.className='sv-review-vector-badge';countBadge.hidden=true;
+  countBadge.className='sv-review-native-badge';countBadge.hidden=true;
   countBadge.setAttribute('aria-hidden','true');
-  countBadge.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18" focusable="false"><rect x="0" y="0" width="18" height="18" rx="9" fill="#FF3B30" stroke="none"/><text x="9" y="9" text-anchor="middle" dominant-baseline="central" fill="#fff" stroke="none"></text></svg>';
   tasksButton.append(countBadge);
  }
 
@@ -56,10 +55,9 @@
    if(tasksButton.getAttribute('aria-label')!==label)tasksButton.setAttribute('aria-label',label);
   }
   if(countBadge){
-   const label=total>99?'99+':String(total),width=label.length===1?18:label.length===2?24:30;
+   const label=total>99?'99+':String(total);
    if(countBadge.hidden!==(total===0))countBadge.hidden=total===0;
-   const svg=countBadge.firstElementChild,rect=svg.firstElementChild,digit=svg.lastElementChild;
-   if(digit.textContent!==label){svg.setAttribute('width',String(width));svg.setAttribute('viewBox','0 0 '+width+' 18');rect.setAttribute('width',String(width));digit.setAttribute('x',String(width/2));digit.textContent=label;}
+   if(countBadge.textContent!==label)countBadge.textContent=label;
   }
   if(total!==lastCount){lastCount=total;window.dispatchEvent(new CustomEvent('seyveo:review-count',{detail:{count:total}}));}
   // The fixed Home reminder owns the card count; no second copy.
