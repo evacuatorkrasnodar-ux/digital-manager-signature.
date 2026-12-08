@@ -883,6 +883,7 @@ function showCollection(mode){
   importBtn.focus({preventScroll:true});
   return false;
  }
+ if(mode==='tracks'&&!isRadio())window.SEYVEO_MUSIC_SMART?.closeKaraoke?.();
  if(sourcesPanel)sourcesPanel.hidden=true;
  sourcesToggle?.setAttribute('aria-expanded','false');
  queuePicking=false;queuePicked.clear();collectionMode=mode;
