@@ -334,6 +334,19 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 #healthScreen[data-view=history] .row{padding:10px 0}
 #healthScreen[data-view=history] .row strong{font-size:15px;font-variant-numeric:tabular-nums}
 #healthScreen[data-view=history] .row small{font-size:12px;line-height:1.45}
+/* The selection layer is independent of page layout. Vertical gestures still scroll the journal. */
+.health-chart-interactive{position:relative;touch-action:pan-y;cursor:crosshair;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.health-chart-interactive:focus-visible{outline:1px solid var(--green);outline-offset:2px;border-radius:10px}
+.health-chart-selection{pointer-events:none}
+.health-chart-guide{stroke:var(--muted);stroke-width:1;opacity:.7;stroke-dasharray:3 2}
+.health-chart-halo{fill:none;stroke:var(--history-accent,var(--green));stroke-width:1.6}
+.health-chart-live,.health-chart-reset{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.health-chart-reset:focus-visible{width:auto;height:auto;clip-path:none;right:4px;top:3px;padding:6px 9px;border-radius:9px;background:var(--paper);color:var(--green);font-size:12px;z-index:2}
+.health-chart-interactive:has(.health-chart-selection[visibility=visible]) .health-chart-reset{width:auto;height:auto;min-height:32px;clip-path:none;right:36px;top:0;padding:4px 8px;border-radius:8px;background:var(--paper);color:var(--green);font-size:10px;cursor:pointer}
+.pressure-date,.history-date{min-height:1.5em;font-variant-numeric:tabular-nums}
+.health-chart-interactive svg{animation:svHealthChartEnter .18s ease-out}
+@keyframes svHealthChartEnter{from{opacity:.55}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.health-chart-interactive svg{animation:none}}
 </style><div id="healthScreen"><div class="shell"><header><div class="health-header-glass" aria-hidden="true"></div><button class="circle" data-go="back" aria-label="Назад">${ico('back')}</button><h1>Здоровье</h1><button class="circle" data-go="add" aria-label="Добавить запись">${ico('plus')}</button></header><main></main><nav class="health-tabs" aria-label="Разделы здоровья"><button class="tab" data-go="summary">${ico('heart')}Сводка</button><button class="tab" data-go="history">${ico('chart')}История</button><button class="tab" data-go="access">${ico('lock')}Доступ</button></nav><button type="button" class="circle dock-search health-search-trigger" data-go="search" aria-label="Поиск о здоровье" aria-expanded="false">${ico('search')}</button></div></div>`;
 const main=root.querySelector('main'),searchTrigger=root.querySelector('.health-search-trigger');
 host.dataset.healthBuild='document-modal-v26';
@@ -440,6 +453,42 @@ function inPeriod(x){const start=rangeStart();return typeof x?.date==='string'&&
 function selectedRows(){return bpRows().filter(inPeriod)}
 function periodControl(parent=main){const b=append('div','period health-period',undefined,parent);b.setAttribute('aria-label','Период');for(const [v,t] of [['1','ДН'],['7','НЕД'],['30','МЕС'],['180','6 МЕС'],['365','ГОД'],['all','ВСЁ']]){const n=append('button','',t,b);n.type='button';n.dataset.period=v;n.setAttribute('aria-pressed',String(period===v))}return b}
 function rangeCaption(rows){const start=rangeStart()||rows.at(-1)?.date;if(!start)return 'За всё время';const end=day();return start===end?dateText(start)+' '+end.slice(0,4):dateText(start)+' — '+dateText(end)+' '+end.slice(0,4)}
+// A shared selector for manually recorded measurements. It never writes to the journal.
+function nearestHealthPoint(points,x,y){
+ let best=0,score=Infinity;
+ for(let i=0;i<points.length;i++){const p=points[i],dx=Math.abs(p.x-x),dy=Math.min(...p.ys.map(v=>Math.abs(v-y))),s=dx*dx+dy*dy*.045;if(s<score){score=s;best=i}}
+ return best;
+}
+function chartRecordDate(row){
+ const d=new Date(row.recordedAt||0);
+ return dateText(row.date)+' '+row.date.slice(0,4)+(row.recordedAt&&Number.isFinite(d.getTime())&&day(d)===row.date?' · '+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'');
+}
+function attachHealthChart(svg,parent,points,options){
+ if(!points.length)return;
+ const ns='http://www.w3.org/2000/svg',wrap=el('div','health-chart-interactive');
+ wrap.tabIndex=0;wrap.setAttribute('role','slider');wrap.setAttribute('aria-label','Выбор измерения на графике. Стрелки переключают записи, Escape сбрасывает выбор.');wrap.setAttribute('aria-valuemin','1');wrap.setAttribute('aria-valuemax',String(points.length));wrap.setAttribute('aria-valuenow',String(points.length));wrap.setAttribute('aria-valuetext','Обзор периода. '+points.length+' записей.');
+ const live=el('span','health-chart-live');live.setAttribute('aria-live','polite');live.setAttribute('aria-atomic','true');
+ svg.replaceWith(wrap);wrap.append(svg,live);
+ const make=(tag,attrs)=>{const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));svg.append(n);return n};
+ const marker=make('g',{class:'health-chart-selection',visibility:'hidden','aria-hidden':'true'});
+ const guide=make('line',{class:'health-chart-guide',y1:options.top,y2:options.bottom});marker.append(guide);
+ const dots=Array.from({length:Math.max(...points.map(p=>p.ys.length))},()=>{const n=make('circle',{class:'health-chart-halo',r:6});marker.append(n);return n});
+ let selected=-1,active=null;
+ function choose(i){
+  i=Math.max(0,Math.min(points.length-1,i));if(i===selected)return;
+  selected=i;const p=points[i];marker.setAttribute('visibility','visible');guide.setAttribute('x1',p.x);guide.setAttribute('x2',p.x);
+  dots.forEach((dot,j)=>{dot.setAttribute('visibility',j<p.ys.length?'visible':'hidden');if(j<p.ys.length){dot.setAttribute('cx',p.x);dot.setAttribute('cy',p.ys[j])}});
+  options.show(p.row);const label=options.describe(p.row)+' · '+chartRecordDate(p.row);wrap.setAttribute('aria-valuenow',String(i+1));wrap.setAttribute('aria-valuetext',label);live.textContent=label;
+ }
+ function reset(){selected=-1;marker.setAttribute('visibility','hidden');options.restore();wrap.setAttribute('aria-valuenow',String(points.length));wrap.setAttribute('aria-valuetext','Обзор периода. '+points.length+' записей.');live.textContent='Обзор периода'}
+ function locate(e){const matrix=svg.getScreenCTM();if(!matrix)return;const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(matrix.inverse());choose(nearestHealthPoint(points,q.x,q.y))}
+ wrap.addEventListener('pointerdown',e=>{if(e.button!==0||active!==null)return;active=e.pointerId;try{wrap.setPointerCapture(active)}catch{}locate(e)});
+ wrap.addEventListener('pointermove',e=>{if(e.pointerId===active)locate(e)});
+ const finish=e=>{if(e.pointerId===active)active=null};
+ wrap.addEventListener('pointerup',finish);wrap.addEventListener('pointercancel',finish);wrap.addEventListener('lostpointercapture',finish);
+ wrap.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','Home','End','Escape'].includes(e.key))return;e.preventDefault();e.stopPropagation();if(e.key==='Escape'){reset();return}if(e.key==='Home')choose(0);else if(e.key==='End')choose(points.length-1);else choose(selected<0?points.length-1:selected+(['ArrowRight','ArrowUp'].includes(e.key)?1:-1))});
+ const clear=el('button','health-chart-reset','Сбросить выбор');clear.type='button';clear.setAttribute('aria-label','Вернуться к средним значениям за период');clear.addEventListener('click',reset);wrap.append(clear);
+}
 function pressurePlot(rows,parent){
  if(!rows.length)return;
  const end=Date.parse(day()+'T00:00:00Z'),begin=Date.parse((rangeStart()||rows.at(-1).date)+'T00:00:00Z');
@@ -454,6 +503,9 @@ function pressurePlot(rows,parent){
  for(let i=0;i<ticks;i++){const fraction=period==='7'?(i+.5)/7:i/(ticks-1),x=L+fraction*ww;const date=new Date(begin+Math.min(span-86400000,Math.floor(fraction*span/86400000)*86400000));const label=period==='1'?String(i*6).padStart(2,'0')+':00':period==='7'?date.toLocaleDateString('ru-RU',{weekday:'short',timeZone:'UTC'}):date.toLocaleDateString('ru-RU',{day:'numeric',month:'numeric',timeZone:'UTC'});node('line',{x1:x,x2:x,y1:T,y2:H-B,class:'chart-grid chart-vertical'});node('text',{x,y:H-10,'text-anchor':i===0&&period!=='7'?'start':i===ticks-1&&period!=='7'?'end':'middle',class:'chart-tick'},label)}
  for(const x of rows){const pos=xx(x),top=yy(x.s),bottom=yy(x.d);node('line',{x1:pos,x2:pos,y1:top,y2:bottom,class:'chart-pair'});const c=node('circle',{cx:pos,cy:top,r:4.1,class:'chart-systolic'});const title=document.createElementNS(ns,'title');title.textContent=x.s+'/'+x.d+' мм рт. ст. · '+dateText(x.date);c.append(title);node('path',{d:'M'+pos+' '+(bottom-4.5)+'l4.5 4.5 -4.5 4.5 -4.5 -4.5Z',class:'chart-diastolic'})}
  parent.append(svg);
+ const nums=[...parent.querySelectorAll('.pressure-number')],caption=parent.querySelector('.pressure-date'),original=nums.map(n=>n.textContent),originalDate=caption.textContent;
+ const points=rows.map(row=>({row,x:xx(row),ys:[yy(row.s),yy(row.d)]})).sort((a,b)=>a.x-b.x||(a.row.recordedAt||0)-(b.row.recordedAt||0));
+ attachHealthChart(svg,parent,points,{top:T,bottom:H-B,describe:row=>row.s+'/'+row.d+' мм рт. ст.',show:row=>{nums[0].textContent=String(row.s);nums[1].textContent=String(row.d);caption.textContent=chartRecordDate(row)},restore:()=>{nums.forEach((n,i)=>n.textContent=original[i]);caption.textContent=originalDate}});
 }
 function pressureOverview(parent=main){const rows=selectedRows();periodControl(parent);const panel=append('div','pressure-overview',undefined,parent);
  const values=append('div','pressure-values',undefined,panel);const range=k=>{if(!rows.length)return '—';const v=rows.map(x=>x[k]),low=Math.min(...v),high=Math.max(...v);return low===high?String(low):low+'—'+high};
@@ -488,6 +540,8 @@ function historyValuePlot(rows,parent,isPulse){
  // Points only: do not imply continuous monitoring between manual measurements.
  for(const p of points){const dot=node('circle',{cx:p.x,cy:p.y,r:points.length>60?2.3:3.6,class:'history-dot'});const title=document.createElementNS(ns,'title');title.textContent=String(p.row[key]).replace('.',',')+' '+unit+' · '+dateText(p.row.date)+(p.row.recordedAt?' · '+new Date(p.row.recordedAt).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'');dot.append(title)}
  parent.append(svg);
+ const label=parent.querySelector('.history-mean-label'),number=parent.querySelector('.history-reading strong'),caption=parent.querySelector('.history-date'),original=[label.textContent,number.textContent,caption.textContent];
+ attachHealthChart(svg,parent,points.map(p=>({row:p.row,x:p.x,ys:[p.y]})),{top:T,bottom:H-B,describe:row=>String(row[key]).replace('.',',')+' '+unit,show:row=>{label.textContent='Выбранное измерение';number.textContent=String(row[key]).replace('.',',');caption.textContent=chartRecordDate(row)},restore:()=>{[label.textContent,number.textContent,caption.textContent]=original}});
 }
 function history(){
  const kinds=append('div','period history-kinds');kinds.setAttribute('aria-label','Тип записей');
@@ -729,5 +783,5 @@ function checkMedReminder(){
  }catch{}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)closeMedPopup();else checkMedReminder()});window.addEventListener('focus',checkMedReminder);window.addEventListener('seyveo:wellness-changed',()=>setTimeout(checkMedReminder,100));dialog.addEventListener('close',closeMedPopup);setInterval(checkMedReminder,15000);setTimeout(checkMedReminder,1500);
-window.SEYVEO_HEALTH=Object.freeze({open,close,build:'health-history-v44'});
+window.SEYVEO_HEALTH=Object.freeze({open,close,build:'health-history-v45'});
 })();
