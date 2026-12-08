@@ -48,14 +48,16 @@ const cardActions=Object.freeze({
 const arrow='<svg class="pw-card-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
 const btn=(key,label,sub)=>'<button type="button" class="pw-card" data-pw-tool="'+key+'" aria-pressed="false" aria-label="'+(cardActions[key]||label)+'" aria-describedby="pwCard'+key+'">'+
  icon(key)+'<strong>'+label+'</strong><small id="pwCard'+key+'">'+sub+'</small>'+
- '<span class="pw-card-action" aria-hidden="true">'+(cardActions[key]||'Открыть')+arrow+'</span></button>';
+ '<span class="pw-card-action" aria-hidden="true">'+(['breath','water','eyes','steps'].includes(key)?'':(cardActions[key]||'Открыть'))+arrow+'</span></button>';
 host.innerHTML=`
  <section id="pwCare">
   <button type="button" class="pw-tool-back" id="pwCareBack" hidden aria-label="Вернуться к инструментам заботы">
    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg>
    <span>Все инструменты</span>
   </button>
-  <h3 class="pw-list-title">На каждый день</h3><p class="pw-list-intro">Выберите, что хотите сделать.</p><div class="pw-tiles">${btn('breath','Дыхание','1–5 минут')}${btn('water','Вода','Мой баланс')}${btn('eyes','Глаза','Минута отдыха')}${btn('steps','Шаги','Сегодня')}</div>
+  <div class="pw-tiles pw-care-list">${btn('breath','Дыхание','1–5 минут')}${btn('water','Вода','Мой баланс')}${btn('eyes','Отдых для глаз','1 минута')}${btn('steps','Шаги','Сегодня')}
+   <button id="pwCycleOpen" class="pw-card pw-cycle-card" type="button" aria-expanded="false"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="7" width="22" height="21" rx="4"/><path d="M5 13h22M11 4v6M21 4v6M16 24s-5-3-5-6a2.8 2.8 0 0 1 5-1.6 2.8 2.8 0 0 1 5 1.6c0 3-5 6-5 6Z"/></svg><strong>Женский цикл</strong><small>Личный календарь</small><span class="pw-card-action" aria-hidden="true">${arrow}</span></button>
+  </div>
   <section id="pwCareDetail" class="pw-detail" hidden>
    <div data-pw-panel="breath" hidden>
     <header class="pw-panel-head"><h3>Минута спокойствия</h3><p>Дышите в комфортном ритме. Без задержек.</p></header>
@@ -97,7 +99,7 @@ host.innerHTML=`
     <p class="pw-caption">Прежние записи шагов сохранены. Одна текущая запись на выбранный день.</p>
    </div>
   </section>
-  <button id="pwCycleOpen" class="pw-wide-row" type="button" aria-expanded="false"><span class="pw-symbol">♡</span><span><strong>Женский цикл</strong><small>Личный календарь · только по желанию</small></span><span class="pw-arrow">›</span></button>
+
   <section id="pwCycleDetail" class="pw-detail" hidden>
    <div id="pwCycleConsent"><h3>Личный календарь</h3><p>Даты цикла — чувствительные данные. Они хранятся без шифрования только в этом браузере. На общем устройстве их могут увидеть другие люди.</p><label class="pw-consent"><input id="pwCycleCheck" type="checkbox"> Я понимаю и хочу включить календарь</label><button id="pwCycleEnable" type="button" class="pw-primary" disabled>Включить</button></div>
    <div id="pwCycleBody" hidden>
