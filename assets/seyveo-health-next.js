@@ -224,6 +224,9 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 #healthScreen[data-view=meds] .med-editor-fields{gap:15px;margin:0 0 14px}
 #healthScreen[data-view=meds] .med-editor label,#healthScreen[data-view=meds] .med-field-label,#healthScreen[data-view=meds] .med-frequency legend{font-size:13px;font-weight:600;color:var(--ink)}
 #healthScreen[data-view=meds] .med-editor input:not([type=hidden]):not([type=radio]):not([type=checkbox]){background:var(--soft);border:0;border-radius:14px;padding:12px;min-height:44px}
+#healthScreen[data-view=meds] .med-editor input:not([type=hidden]):not([type=radio]):not([type=checkbox]):focus{outline:none;box-shadow:inset 0 0 0 1px #216d6855;caret-color:var(--green)}
+#healthScreen[data-view=meds] .med-editor input:not([type=hidden]):not([type=radio]):not([type=checkbox]):focus-visible{outline:none;box-shadow:inset 0 0 0 1.5px #216d6890}
+:host([dark]) #healthScreen[data-view=meds] .med-editor input:not([type=hidden]):not([type=radio]):not([type=checkbox]):focus{box-shadow:inset 0 0 0 1.5px var(--green)}
 #healthScreen[data-view=meds] .med-editor .med-time-trigger{background:var(--soft);border:0;border-radius:14px;box-shadow:none;padding:11px 12px;font-size:15px}
 #healthScreen[data-view=meds] .med-editor .med-field-label{display:block;margin:0 0 6px}
 #healthScreen[data-view=meds] .med-frequency{border:0;margin:0;padding:0;min-width:0}
@@ -600,5 +603,5 @@ function checkMedReminder(){
  }catch{}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)closeMedPopup();else checkMedReminder()});window.addEventListener('focus',checkMedReminder);window.addEventListener('seyveo:wellness-changed',()=>setTimeout(checkMedReminder,100));dialog.addEventListener('close',closeMedPopup);setInterval(checkMedReminder,15000);setTimeout(checkMedReminder,1500);
-window.SEYVEO_HEALTH=Object.freeze({open,close,build:'health-medications-v39'});
+window.SEYVEO_HEALTH=Object.freeze({open,close,build:'health-medications-v40'});
 })();
