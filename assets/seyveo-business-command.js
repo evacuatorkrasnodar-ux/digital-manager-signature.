@@ -122,7 +122,7 @@ function drawPortrait(node,photo,letter){
  if(isPhoto){target.src=photo.data;target.alt='';target.draggable=false;}
  else if(isAtlas){
   target.textContent='';
-  if(!window.SEYVEO_SAYVI_HOLIDAY?.paint(target,photo.index)&&!window.SEYVEO_AVATAR_ART?.paint(target,photo.index))target.style.backgroundPosition=((photo.index%4)*100/3)+'% '+(Math.floor(photo.index/4)*50)+'%';
+  if(!window.SEYVEO_SAYVI_HOLIDAY?.paint(target,photo.index)&&!window.SEYVEO_AVATAR_ART?.paint(target,photo.index,{relaxedFit:true}))target.style.backgroundPosition=((photo.index%4)*100/3)+'% '+(Math.floor(photo.index/4)*50)+'%';
  }else target.textContent=String(letter||'•').trim().slice(0,2).toLocaleUpperCase('ru-RU');
  node.append(target);
  node.classList.add('svcp-native-avatar-host');
