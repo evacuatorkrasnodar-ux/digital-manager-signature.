@@ -1372,7 +1372,12 @@ html:root[data-theme="light"] body #sayviSurfacePage#sayviSurfacePage[data-sv-su
  html:root[data-theme="light"] body #svReviewRoom #seyveoLivingMoment .lm-field:not([data-lm-composing="true"]) .lm-actions button.lm-polymer.sv-card-icon-button:is([data-sv-card-icon="sayvi"],[data-sv-card-icon="edit"],[data-sv-card-icon="navigate"]):not([hidden]):active:not(:disabled),
  :root[data-theme="light"] .sv-card-system--rendered[data-sv-card-standard="review-avatar-v2"]:not([data-preview-theme="dark"] *) .sv-card-actions > button.sv-card-action:is([data-card-role="primary"],[data-card-role="secondary"],[data-card-role="navigation"]):active:not(:disabled),
  #seyveoCardStudio [data-preview-theme="light"] .sv-card-system--rendered[data-sv-card-standard="review-avatar-v2"] .sv-card-actions > button.sv-card-action:is([data-card-role="primary"],[data-card-role="secondary"],[data-card-role="navigation"]):active:not(:disabled){
-  background:var(--sv-action-pressed)!important;
-  box-shadow:inset 0 1.8px 3px rgba(31,42,58,.15),inset 0 -1px 1px rgba(255,255,255,.82)!important;
+  /* V613: keep the original raised material stationary; only ink gives feedback. */
+  background:var(--sv-action-face)!important;
+  box-shadow:var(--sv-volume-card-shadow,0 10px 28px rgba(28,38,48,.10),0 2px 6px rgba(28,38,48,.045),inset 0 1px 0 rgba(255,255,255,.82))!important;
+  transform:none!important;translate:none!important;scale:1!important;
+  filter:none!important;opacity:1!important;animation:none!important;
+  color:#216D68!important;
+  transition:color 120ms ease!important;
  }
 }
