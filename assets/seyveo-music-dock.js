@@ -1101,12 +1101,15 @@ function init(){
  const more=get('svNowMore'),menu=get('svNowMenu'),queue=get('svNowQueue');
  function closeNowMenu(restore=false){
   if(!menu)return;menu.hidden=true;more?.setAttribute('aria-expanded','false');
-  if(restore)more?.focus({preventScroll:true});
+  if(restore)(page.classList.contains('sv-queue-inline')?page.querySelector('.sv-queue-current-more')||more:more)?.focus({preventScroll:true});
  }
  more?.addEventListener('click',()=>{
   if(!menu)return;
   if(!menu.hidden){closeNowMenu(true);return}
-  music()?.closePanels?.();menu.hidden=false;more.setAttribute('aria-expanded','true');
+  if(!page.classList.contains('sv-queue-inline'))music()?.closePanels?.();
+  const mount=get('svNowSongActions'),anchor=page.classList.contains('sv-queue-inline')?page.querySelector('.sv-queue-current-more')||more:more;
+  const hasTrack=!!music()?.renderCurrentMenu?.(mount,anchor);menu.dataset.trackActions=String(hasTrack);if(mount)mount.hidden=!hasTrack;
+  menu.hidden=false;more.setAttribute('aria-expanded','true');
   get('svNowMenuClose')?.focus({preventScroll:true});
  });
  get('svNowMenuClose')?.addEventListener('click',()=>closeNowMenu(true));
