@@ -607,7 +607,7 @@ function openSaved(note,options={}){
   $('noteScanTitle').textContent=note.title||'Скан документа';
   const known=typeof original.scanText==='string'?original.scanText:window.SEYVEO_NOTEBOOK_SCREEN?.scanExampleText?.(original);
   if(typeof known==='string'){knownScanText=known;text.value=known;}
-  message('');showDocument(!options.exportPDF);syncMenu();
+  message('');showDocument(!options.exportPDF);syncMenu();syncTools();
   if(!options.exportPDF&&typeof known==='string')void warmSharePDF();
   if(options.editText)openTextEditor();
   if(original.paper.strokes?.length||original.paper.texts?.length){
