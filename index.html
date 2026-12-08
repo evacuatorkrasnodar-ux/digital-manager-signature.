@@ -1162,10 +1162,10 @@ html:root[data-theme="light"][data-theme] body :is(footer.dock.sv-shared-dock,di
 html:root[data-theme="light"][data-theme] body :is(footer.dock.sv-shared-dock,dialog.seyveo-dock-host[open] > footer.dock.sv-shared-dock):not(.seyveo-browser-dock):not(.seyveo-music-dock):not(dialog[data-space="health"] footer) > :is(#navHome,#navTasks,#navPicture):not(.active):not(.sv-dock-nav-press):not(:active):not([aria-current="page"]):not([aria-pressed="true"]) > svg :is(path,use,circle,rect,line,polyline,polygon):not([stroke="none"]),
 html:root[data-theme="light"][data-theme] body :is(footer.dock.sv-shared-dock,dialog.seyveo-dock-host[open] > footer.dock.sv-shared-dock):not(.seyveo-browser-dock):not(.seyveo-music-dock):not(dialog[data-space="health"] footer) > #navManage#navManage:not([aria-expanded="true"]):not(:active) > svg,
 html:root[data-theme="light"][data-theme] body :is(footer.dock.sv-shared-dock,dialog.seyveo-dock-host[open] > footer.dock.sv-shared-dock):not(.seyveo-browser-dock):not(.seyveo-music-dock):not(dialog[data-space="health"] footer) > #navManage#navManage:not([aria-expanded="true"]):not(:active) > svg :is(path,use,circle,rect,line,polyline,polygon):not([stroke="none"]),
-html:root[data-theme="light"][data-theme].sv-music-screen body footer.dock.sv-shared-dock.seyveo-music-dock.sv-music-navigation-only > .sv-music-nav-only button:not([aria-pressed="true"]):not(:active) > svg,
-html:root[data-theme="light"][data-theme].sv-music-screen body footer.dock.sv-shared-dock.seyveo-music-dock.sv-music-navigation-only > .sv-music-nav-only button:not([aria-pressed="true"]):not(:active) > svg :is(path,use,circle,rect,line,polyline,polygon):not([stroke="none"]),
-html:root[data-theme="light"][data-theme].sv-music-screen:not(.sv-global-search-open) body footer.dock.sv-shared-dock.seyveo-music-dock.sv-music-navigation-only > #navManage#navManage:not([aria-expanded="true"]):not(:active) > svg,
-html:root[data-theme="light"][data-theme].sv-music-screen:not(.sv-global-search-open) body footer.dock.sv-shared-dock.seyveo-music-dock.sv-music-navigation-only > #navManage#navManage:not([aria-expanded="true"]):not(:active) > svg :is(path,use,circle,rect,line,polyline,polygon):not([stroke="none"]),
+html:root[data-theme="light"][data-theme].sv-music-screen body footer.dock.sv-shared-dock.seyveo-music-dock.sv-music-navigation-only > .sv-music-nav-only button:not([aria-pressed="true"]) > svg,
+html:root[data-theme="light"][data-theme].sv-music-screen body footer.dock.sv-shared-dock.seyveo-music-dock.sv-music-navigation-only > .sv-music-nav-only button:not([aria-pressed="true"]) > svg :is(path,use,circle,rect,line,polyline,polygon):not([stroke="none"]),
+html:root[data-theme="light"][data-theme].sv-music-screen:not(.sv-global-search-open) body footer.dock.sv-shared-dock.seyveo-music-dock.sv-music-navigation-only > #navManage#navManage:not([aria-expanded="true"]) > svg,
+html:root[data-theme="light"][data-theme].sv-music-screen:not(.sv-global-search-open) body footer.dock.sv-shared-dock.seyveo-music-dock.sv-music-navigation-only > #navManage#navManage:not([aria-expanded="true"]) > svg :is(path,use,circle,rect,line,polyline,polygon):not([stroke="none"]),
 html:root[data-theme="light"][data-theme] body footer.dock.sv-shared-dock.seyveo-browser-dock > button[data-sv-browser-action]:not(.active):not([aria-pressed="true"]):not(:active) > svg,
 html:root[data-theme="light"][data-theme] body footer.dock.sv-shared-dock.seyveo-browser-dock > button[data-sv-browser-action]:not(.active):not([aria-pressed="true"]):not(:active) > svg :is(path,use,circle,rect,line,polyline,polygon):not([stroke="none"]){
  color:#57636B!important;
@@ -11822,6 +11822,31 @@ html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMus
 @supports not ((-webkit-mask-image:url("")) or (mask-image:url(""))){
  html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"] > header.sv-music-head > #sayviMusicMinimize#sayviMusicMinimize > .sv-music-home-back-mask{background:transparent!important}
  html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"] > header.sv-music-head > #sayviMusicMinimize#sayviMusicMinimize > .sv-music-home-back-mask::before{border-color:currentColor}
+}
+</style>
+<style id="svStationaryPressV611">
+/* Only navigation controls: suppress the extra tap pulse, not the inset
+   feedback or the animated selected segment. Keep keyboard focus rings. */
+html:root[data-theme][data-theme].sv-music-screen body footer.dock.sv-shared-dock.seyveo-music-dock.sv-music-navigation-only > .sv-music-nav-only > button:not(:disabled),
+html:root[data-theme][data-theme].sv-music-screen body footer.dock.sv-shared-dock.seyveo-music-dock.sv-music-navigation-only > #navManage#navManage#navManage:not(:disabled),
+html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage:not([data-music-view="player"]) > header.sv-music-head > :is(.sv-music-inner-back,#sayviMusicMinimize#sayviMusicMinimize):not(:disabled){
+ -webkit-tap-highlight-color:transparent!important;
+ transform:none!important;translate:none!important;scale:1!important;
+ opacity:1!important;filter:none!important;animation:none!important;
+ transition:box-shadow 120ms ease!important;
+}
+html:root[data-theme][data-theme].sv-music-screen body footer.dock.sv-shared-dock.seyveo-music-dock.sv-music-navigation-only > .sv-music-nav-only > button > :is(svg,span),
+html:root[data-theme][data-theme].sv-music-screen body footer.dock.sv-shared-dock.seyveo-music-dock.sv-music-navigation-only > #navManage#navManage#navManage > svg,
+html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage:not([data-music-view="player"]) > header.sv-music-head > :is(.sv-music-inner-back,#sayviMusicMinimize#sayviMusicMinimize) > .sv-music-back-mask{
+ transform:none!important;translate:none!important;scale:1!important;opacity:1!important;
+ filter:none!important;animation:none!important;transition:none!important;
+}
+html:root[data-theme="light"][data-theme].sv-music-screen body footer.dock.sv-shared-dock.seyveo-music-dock.sv-music-navigation-only > .sv-music-nav-only > button:not([aria-pressed="true"]):active{
+ background:transparent!important;background-image:none!important;
+}
+@media(prefers-reduced-motion:reduce){
+ html:root[data-theme][data-theme].sv-music-screen body footer.dock.sv-shared-dock.seyveo-music-dock.sv-music-navigation-only > .sv-music-nav-only > button,
+ html:root[data-theme][data-theme].sv-music-screen body footer.dock.sv-shared-dock.seyveo-music-dock.sv-music-navigation-only > #navManage#navManage#navManage{transition:none!important}
 }
 </style>
 </body></html>
