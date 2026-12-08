@@ -253,18 +253,18 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 :host([dark]) #healthScreen[data-view=meds] .med-mark{color:var(--green)}
 #healthScreen[data-view=meds] .med-editor-intro{margin:4px 0 10px}
 #healthScreen[data-view=meds] .med-editor{background:transparent;padding:0;border:0;border-radius:0;margin:0}
-#healthScreen[data-view=meds] .med-editor-fields{gap:15px;margin:0 0 14px}
+#healthScreen[data-view=meds] .med-editor-fields{gap:12px;margin:0 0 10px}
 #healthScreen[data-view=meds] .med-editor label,#healthScreen[data-view=meds] .med-field-label,#healthScreen[data-view=meds] .med-frequency legend{font-size:13px;font-weight:600;color:var(--ink)}
-#healthScreen[data-view=meds] .med-editor input:not([type=hidden]):not([type=radio]):not([type=checkbox]){background:var(--soft);border:0;border-radius:14px;padding:12px;min-height:44px}
+#healthScreen[data-view=meds] .med-editor input:not([type=hidden]):not([type=radio]):not([type=checkbox]){background:var(--soft);border:0;border-radius:22px;padding:8px 12px;min-height:44px}
 #healthScreen[data-view=meds] .med-editor input:not([type=hidden]):not([type=radio]):not([type=checkbox]):focus{outline:none;box-shadow:inset 0 0 0 1px #216d6855;caret-color:var(--green)}
 #healthScreen[data-view=meds] .med-editor input:not([type=hidden]):not([type=radio]):not([type=checkbox]):focus-visible{outline:none;box-shadow:inset 0 0 0 1.5px #216d6890}
 :host([dark]) #healthScreen[data-view=meds] .med-editor input:not([type=hidden]):not([type=radio]):not([type=checkbox]):focus{box-shadow:inset 0 0 0 1.5px var(--green)}
-#healthScreen[data-view=meds] .med-editor .med-time-trigger{background:var(--soft);border:0;border-radius:14px;box-shadow:none;padding:11px 12px;font-size:15px}
+#healthScreen[data-view=meds] .med-editor .med-time-trigger{background:var(--face);border:var(--edge);border-radius:999px;box-shadow:0 3px 10px #1725220d;padding:7px 12px;font-size:15px;line-height:1.3}
 #healthScreen[data-view=meds] .med-editor .med-field-label{display:block;margin:0 0 6px}
 #healthScreen[data-view=meds] .med-frequency{border:0;margin:0;padding:0;min-width:0}
 #healthScreen[data-view=meds] .med-frequency legend{padding:0;margin-bottom:6px}
 #healthScreen[data-view=meds] .med-frequency-options,#healthScreen[data-view=meds] .med-weekdays{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
-#healthScreen[data-view=meds] .med-frequency-options{padding:3px;background:var(--soft);border-radius:14px}
+#healthScreen[data-view=meds] .med-frequency-options{padding:2px;gap:2px;background:var(--soft);border-radius:999px}
 #healthScreen[data-view=meds] .med-frequency-options label,#healthScreen[data-view=meds] .med-weekdays label{position:relative;display:grid;place-items:center;min-height:44px;cursor:pointer}
 #healthScreen[data-view=meds] .med-frequency-options input,#healthScreen[data-view=meds] .med-weekdays input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
 #healthScreen[data-view=meds] .med-frequency-options span,#healthScreen[data-view=meds] .med-weekdays span{display:grid;place-items:center;width:100%;min-height:44px;padding:4px;text-align:center;border-radius:11px;font-size:12px;font-weight:550;pointer-events:none}
@@ -274,14 +274,14 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 #healthScreen[data-view=meds] .med-weekdays span{border-radius:50%;background:var(--soft);min-height:36px;max-width:38px}
 #healthScreen[data-view=meds] .med-weekdays input:checked+span{background:#216d68;color:white}
 #healthScreen[data-view=meds] .med-editor input:focus-visible+span{outline:2px solid var(--green);outline-offset:1px}
-#healthScreen[data-view=meds] .med-editor .action{background:#e2f4f8;border:0;box-shadow:none;border-radius:14px;min-height:46px;color:#216d68;font-size:15px}
+#healthScreen[data-view=meds] .med-editor .action{background:var(--face);border:var(--edge);box-shadow:0 3px 10px #1725220d;border-radius:999px;min-height:44px;padding:7px 12px;margin-top:7px;color:var(--green);font-size:15px;font-weight:550;line-height:1.25}
 #healthScreen[data-view=meds] .med-editor .status:empty{display:none}
-:host([dark]) #healthScreen[data-view=meds] .med-editor .action{background:#203d43;color:var(--green)}
+
 #healthScreen[data-view=meds] .med-frequency-options{grid-template-columns:repeat(3,minmax(0,1fr))}
 #healthScreen[data-view=meds] .med-time-section[hidden]{display:none}
 #healthScreen[data-view=meds] .med-times-list{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 5px}
 #healthScreen[data-view=meds] .med-times-list:empty{display:none}
-#healthScreen[data-view=meds] .med-time-chip{border-radius:999px;background:#dceff3;color:#216d68;padding:8px 12px;min-height:44px;font-size:14px;font-variant-numeric:tabular-nums}
+#healthScreen[data-view=meds] .med-time-chip{border-radius:999px;background:var(--soft);color:var(--green);padding:6px 12px;min-height:36px;font-size:13px;font-variant-numeric:tabular-nums}
 #healthScreen[data-view=meds] .med-reminder-option{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
 #healthScreen[data-view=meds] .med-reminder-option{position:relative;cursor:pointer}
 #healthScreen[data-view=meds] .med-reminder-option input{position:absolute;right:0;width:48px;height:44px;min-height:44px;opacity:0;margin:0;cursor:pointer}
@@ -291,7 +291,7 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 #healthScreen[data-view=meds] .med-reminder-option input:checked+.med-reminder-switch::after{transform:translateX(19px)}
 #healthScreen[data-view=meds] .med-reminder-option input:disabled+.med-reminder-switch{opacity:.45}
 @media(prefers-reduced-motion:reduce){#healthScreen[data-view=meds] .med-reminder-switch::after{transition:none}}
-#healthScreen[data-view=meds] .med-reminder-help{font-size:11px;margin-top:-10px}
+#healthScreen[data-view=meds] .med-reminder-help{font-size:12px;margin-top:-6px}
 #healthScreen[data-view=meds] .med-archive{display:block;color:#a63b30;font-weight:600;min-height:44px;margin:12px auto 0}
 #healthScreen[data-view=meds] .med-list-row{width:100%;text-align:left}
 .med-reminder-popup{position:absolute;z-index:8;left:50%;top:calc(65px + env(safe-area-inset-top,0px));transform:translateX(-50%);width:min(360px,calc(100% - 24px));background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:12px;box-shadow:0 8px 24px #17252226;font-size:13px}
@@ -382,6 +382,19 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 #healthScreen[data-view=sleep] .sleep-quality{gap:2px;padding:2px;background:var(--soft);border:0}
 #healthScreen[data-view=sleep] .sleep-quality button{min-height:34px;padding:4px 2px;font-size:clamp(11px,3.3vw,13px);box-shadow:none}
 #healthScreen[data-view=sleep] .sleep-quality button:focus-visible{outline-offset:-2px}
+/* Medication editor: same compact capsule and open wheel treatment as Sleep. */
+#healthScreen[data-view=meds] .med-editor .med-frequency-options label{min-height:40px}
+#healthScreen[data-view=meds] .med-editor .med-frequency-options span{min-height:40px;border-radius:999px;padding:3px 2px;font-size:clamp(10px,3vw,12px);line-height:1.2;font-weight:500}
+#healthScreen[data-view=meds] .med-editor .med-frequency-options input:checked+span{font-weight:650;box-shadow:none}
+#healthScreen[data-view=meds] .med-editor .med-frequency-options input:focus-visible+span{outline-offset:-2px}
+#healthScreen[data-view=meds] .med-editor .med-time-trigger svg{width:17px;height:17px}
+#healthScreen[data-view=meds] .med-editor .med-time-picker{padding:5px 0 2px;margin-top:4px;border:0;border-radius:0;background:transparent;box-shadow:none}
+#healthScreen[data-view=meds] .med-editor .med-time-picker .bp-picker{max-width:250px;gap:8px;margin:0 auto 4px}
+#healthScreen[data-view=meds] .med-editor .bp-column-title{margin:0 0 6px;font-size:13px;font-weight:550;line-height:1.35}
+#healthScreen[data-view=meds] .med-editor .bp-wheel-frame{height:160px}
+#healthScreen[data-view=meds] .med-editor .bp-wheel.sv-unified-wheel{height:160px;min-height:160px;max-height:160px;padding:64px 0;scroll-padding:64px 0}
+#healthScreen[data-view=meds] .med-editor .bp-wheel>.sv-unified-wheel-option{height:32px;min-height:32px;max-height:32px;font-size:23px;border-radius:10px}
+#healthScreen[data-view=meds] .med-editor .med-time-picker .med-time-done{width:min(100%,220px);margin:5px auto 0}
 </style><div id="healthScreen"><div class="shell"><header><div class="health-header-glass" aria-hidden="true"></div><button class="circle" data-go="back" aria-label="Назад">${ico('back')}</button><h1>Здоровье</h1><button class="circle" data-go="add" aria-label="Добавить запись">${ico('plus')}</button></header><main></main><nav class="health-tabs" aria-label="Разделы здоровья"><button class="tab" data-go="summary">${ico('heart')}Сводка</button><button class="tab" data-go="history">${ico('chart')}История</button><button class="tab" data-go="access">${ico('lock')}Доступ</button></nav><button type="button" class="circle dock-search health-search-trigger" data-go="search" aria-label="Поиск о здоровье" aria-expanded="false">${ico('search')}</button></div></div>`;
 const main=root.querySelector('main'),searchTrigger=root.querySelector('.health-search-trigger');
 host.dataset.healthBuild='document-modal-v26';
@@ -818,5 +831,5 @@ function checkMedReminder(){
  }catch{}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)closeMedPopup();else checkMedReminder()});window.addEventListener('focus',checkMedReminder);window.addEventListener('seyveo:wellness-changed',()=>setTimeout(checkMedReminder,100));dialog.addEventListener('close',closeMedPopup);setInterval(checkMedReminder,15000);setTimeout(checkMedReminder,1500);
-window.SEYVEO_HEALTH=Object.freeze({open,close,build:'health-history-v49'});
+window.SEYVEO_HEALTH=Object.freeze({open,close,build:'health-history-v50'});
 })();
