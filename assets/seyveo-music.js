@@ -266,6 +266,7 @@ function ensureShuffle(){
 function navigateTrack(direction,automatic=false){
  if(!automatic)mixCancel();
  if(!tracks.length||index<0)return false;
+ if(!automatic)miniDismissed=false;
  if(isRadio())return automatic?false:tracks.length>1&&switchTrack(index+direction,true);
  if(chapterRows.length>1){const at=Math.max(0,chapterAt(audio.currentTime));if(automatic&&repeat==='one')return jumpChapter(at);if(!automatic){const target=at+direction;if(target>=0&&target<chapterRows.length)return jumpChapter(target);if(tracks.length===1)return jumpChapter(direction>0?0:chapterRows.length-1)}}
  if(automatic&&repeat==='one')return switchTrack(index,true,true);
@@ -727,7 +728,7 @@ function toggleFavorite(){
 favoriteButton?.addEventListener('click',toggleFavorite);
 
 // A dismissed remote stays hidden while the audio keeps playing.
-// Entering the full music screen is the deliberate way to restore it.
+// Only explicit playback or selection restores a dismissed remote; routes and AutoMix do not.
 let miniDismissed=false;
 // A selected local file is not a playing session. Show the small remote only
 // after the audio element has actually started playback at least once.
@@ -828,7 +829,7 @@ function syncResume(){
   if(inline){if(mini.parentNode!==miniHomeSlot)miniHomeSlot.append(mini)}
   else if(miniOrigin.parentNode&&mini.parentNode!==miniOrigin.parentNode)miniOrigin.parentNode.insertBefore(mini,miniOrigin.nextSibling);
   mini.classList.toggle('sv-music-mini-inline',inline);
-  mini.hidden=!inline&&(!loaded||!hasPlayed||audio.ended||(location.hash==='#sayvi-music'&&page.dataset.musicView!=='home'&&page.dataset.musicView!=='new'&&page.dataset.musicView!=='radio'&&page.dataset.musicView!=='radio-favorites'&&page.dataset.musicView!=='radio-archive'&&page.dataset.musicView!=='library'&&page.dataset.musicView!=='replay'&&page.dataset.musicView!=='history')||miniDismissed);
+  mini.hidden=miniDismissed||(!inline&&(!loaded||!hasPlayed||audio.ended||(location.hash==='#sayvi-music'&&page.dataset.musicView!=='home'&&page.dataset.musicView!=='new'&&page.dataset.musicView!=='radio'&&page.dataset.musicView!=='radio-favorites'&&page.dataset.musicView!=='radio-archive'&&page.dataset.musicView!=='library'&&page.dataset.musicView!=='replay'&&page.dataset.musicView!=='history')));
   mini.classList.toggle('is-playing',playing);
   if(loaded){
    const file=tracks[index];
@@ -1432,6 +1433,7 @@ function restoreQueueOrder(saved){
 }
 function queueSelect(file,autoplay=true){
  if(!file||isRadio())return false;const at=tracks.indexOf(file);if(at<0)return false;
+ if(autoplay){miniDismissed=false;syncResume()}
  if(file===tracks[index]){if(autoplay&&audio.paused)smoothPlay()?.catch?.(()=>{});return true}
  if(shuffle){ensureShuffle();shufflePosition=shuffleOrder.indexOf(file)}
  return switchTrack(at,autoplay,true);
@@ -1829,6 +1831,7 @@ function collectionRender(){
 }
 function switchTrack(i,autoplay=false,fromNavigation=false,resumeSeconds=0,mixHandoff=false){
  if(!tracks.length)return false;
+ if(autoplay&&!fromNavigation&&!mixHandoff)miniDismissed=false;
  clearTimeout(seekTimer);seekTimer=0;seekPreview=null;
  const newIndex=((i%tracks.length)+tracks.length)%tracks.length;
  const file=tracks[newIndex];const continuous=audio.ended&&!mixHandoff&&(albumSequence({file,at:newIndex})||!!mixBridge()?.ios);
@@ -1899,6 +1902,7 @@ function play(){
   return;
  }
  if(!audio.paused&&!audio.ended&&!window.SEYVEO_ADAPTIVE_SOUND?.isPausing?.()){smoothPause();return}
+ miniDismissed=false;
  if(isRadio()){radioStopRecovery();if(!audio.getAttribute('src')||audio.error||audio.ended)audio.src=radioFallback?tracks[index].fallback:tracks[index].stream;}
  const p=smoothPlay();
  if(p&&typeof p.catch==='function')p.catch(()=>{
@@ -2004,16 +2008,19 @@ minimize?.addEventListener('click',()=>{
    Pause the real audio session and hide the small remote; preserve
    the selected local tracks so the user can return to Music later. */
 const stopAndHide=$('sayviMusicStopAndHide');
-stopAndHide?.addEventListener('click',()=>{
+function hideMiniRemote(){miniDismissed=true;syncResume();}
+function stopMusicAndHide(leave=false){
  stopDiscoveryListen();
  miniDismissed=true;
  homeMusicSession=false;
- radioStopRecovery();audio.pause();
+ mixCancel();radioStopRecovery();audio.pause();
  if(isRadio()){audio.removeAttribute('src');audio.load();hasPlayed=false;}
  updatePlay();
- minimizeMusic();
+ if(leave)minimizeMusic();
  syncResume();
-});
+}
+stopAndHide?.addEventListener('click',()=>stopMusicAndHide(true));
+$('sayviMusicHideMini')?.addEventListener('click',()=>{hideMiniRemote();if(!window.SEYVEO_MUSIC_DOCK?.closePlayer?.())minimizeMusic()});
 
 /* Match the Now Playing dismissal gesture without taking over page scrolling.
  * Only a downward swipe across the album-art region can dismiss Music;
@@ -2051,29 +2058,42 @@ miniOpen?.addEventListener('click',event=>{
  if(window.SEYVEO_MUSIC_DOCK?.openPlayer)window.SEYVEO_MUSIC_DOCK.openPlayer();else open();
 });
 if(miniOpen){
- let miniTouchStart=null;
- miniOpen.addEventListener('touchstart',event=>{
-  if(event.touches.length!==1){miniTouchStart=null;return}
-  const p=event.touches[0];
-  miniTouchStart={x:p.clientX,y:p.clientY};
- },{passive:true});
- miniOpen.addEventListener('touchcancel',()=>{miniTouchStart=null},{passive:true});
- miniOpen.addEventListener('touchend',event=>{
-  if(!miniTouchStart||event.changedTouches.length!==1){
-   miniTouchStart=null;return;
-  }
-  const p=event.changedTouches[0];
-  const dx=p.clientX-miniTouchStart.x;
-  const dy=p.clientY-miniTouchStart.y;
-  miniTouchStart=null;
-  if(Math.abs(dx)<55||Math.abs(dy)>35||Math.abs(dx)<Math.abs(dy)*1.6)return;
-  // The swipe is a deliberate transport gesture, not a click to open.
-  event.preventDefault();
-  suppressMiniClickUntil=Date.now()+400;
-  if(tracks.length>1||chapterRows.length>1){
-   navigateTrack(dx>0?-1:1);
-  }
- },{passive:false});
+ let gesture=null,holdTimer=0,miniMenu=null,mouseId=null;
+ const cancelHold=()=>{clearTimeout(holdTimer);holdTimer=0};
+ const closeMenu=()=>{if(!miniMenu)return;miniMenu.remove();miniMenu=null;document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',escape,true);window.removeEventListener('resize',closeMenu);window.removeEventListener('hashchange',closeMenu);window.removeEventListener('seyveo:route-changed',closeMenu)};
+ const outside=e=>{if(miniMenu&&!miniMenu.contains(e.target))closeMenu()};
+ const escape=e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();closeMenu();miniOpen.focus({preventScroll:true})}};
+ function openMiniMenu(){
+  if(!mini||mini.hidden)return;closeMenu();suppressMiniClickUntil=Date.now()+700;
+  const panel=document.createElement('div');panel.id='svMiniRemoteMenu';panel.setAttribute('role','group');panel.setAttribute('aria-label','Управление мини-плеером');
+  const actions=[
+   ['Открыть плеер','<path d="M7 14l5-5 5 5"/>',()=>{if(window.SEYVEO_MUSIC_DOCK?.openPlayer)window.SEYVEO_MUSIC_DOCK.openPlayer();else open()}],
+   ['Скрыть мини-плеер','<path d="M7 10l5 5 5-5M4 20h16"/>',hideMiniRemote],
+   ['Остановить и скрыть','<rect x="6" y="6" width="12" height="12" rx="2"/>',()=>stopMusicAndHide(false)]
+  ];
+  for(const [label,icon,action] of actions){const b=document.createElement('button');b.type='button';b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon+'</svg>';const t=document.createElement('span');t.textContent=label;b.append(t);b.addEventListener('click',()=>{closeMenu();action()});panel.append(b)}
+  document.body.append(panel);miniMenu=panel;const r=mini.getBoundingClientRect();const v=window.visualViewport,w=v?.width||window.innerWidth,hh=v?.height||window.innerHeight,x=v?.offsetLeft||0,y=v?.offsetTop||0;
+  panel.style.left=Math.max(x+8,Math.min(r.right-panel.offsetWidth,x+w-panel.offsetWidth-8))+'px';
+  panel.style.top=Math.max(y+8,Math.min(r.top-panel.offsetHeight-8,y+hh-panel.offsetHeight-8))+'px';
+  document.addEventListener('pointerdown',outside,true);document.addEventListener('keydown',escape,true);window.addEventListener('resize',closeMenu);window.addEventListener('hashchange',closeMenu);window.addEventListener('seyveo:route-changed',closeMenu);
+ }
+ function begin(x,y){cancelHold();gesture={x,y,held:false};holdTimer=setTimeout(()=>{if(gesture){gesture.held=true;openMiniMenu()}},520)}
+ function move(x,y){if(gesture&&Math.hypot(x-gesture.x,y-gesture.y)>10)cancelHold()}
+ function finish(x,y,event){cancelHold();const g=gesture;gesture=null;if(!g)return;if(g.held){if(event.cancelable)event.preventDefault();suppressMiniClickUntil=Date.now()+700;return}
+  const dx=x-g.x,dy=y-g.y;const down=dy>=36&&dy>Math.abs(dx)*1.5;const horizontal=Math.abs(dx)>=55&&Math.abs(dy)<=35&&Math.abs(dx)>Math.abs(dy)*1.6;
+  if(!down&&!horizontal)return;if(event.cancelable)event.preventDefault();suppressMiniClickUntil=Date.now()+500;closeMenu();
+  if(down)hideMiniRemote();else if(tracks.length>1||chapterRows.length>1)navigateTrack(dx>0?-1:1);
+ }
+ miniOpen.addEventListener('touchstart',e=>{if(e.touches.length!==1){cancelHold();gesture=null;return}const p=e.touches[0];begin(p.clientX,p.clientY)},{passive:true});
+ miniOpen.addEventListener('touchmove',e=>{const p=e.touches[0];if(p)move(p.clientX,p.clientY)},{passive:true});
+ miniOpen.addEventListener('touchend',e=>{const p=e.changedTouches[0];if(p)finish(p.clientX,p.clientY,e)},{passive:false});
+ miniOpen.addEventListener('touchcancel',()=>{cancelHold();gesture=null},{passive:true});
+ miniOpen.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.button!==0)return;mouseId=e.pointerId;begin(e.clientX,e.clientY);try{miniOpen.setPointerCapture(mouseId)}catch{}});
+ miniOpen.addEventListener('pointermove',e=>{if(e.pointerId===mouseId)move(e.clientX,e.clientY)});
+ miniOpen.addEventListener('pointerup',e=>{if(e.pointerId===mouseId){mouseId=null;finish(e.clientX,e.clientY,e)}});
+ miniOpen.addEventListener('pointercancel',e=>{if(e.pointerId===mouseId){mouseId=null;cancelHold();gesture=null}});
+ miniOpen.addEventListener('contextmenu',e=>{e.preventDefault();cancelHold();if(gesture)gesture.held=true;openMiniMenu()});
+ miniOpen.addEventListener('keydown',e=>{if(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10')){e.preventDefault();openMiniMenu();miniMenu?.querySelector('button')?.focus({preventScroll:true})}});
 }
 miniPlay?.addEventListener('click',()=>{
  if(!miniOnMusicHome()){play();return}
@@ -2121,7 +2141,6 @@ function syncMusicRoute(){
    ?musicPreviousRoute:'#home';
  }
  musicPreviousRoute=current;
- if(inside)miniDismissed=false;
  document.documentElement.classList.toggle('sv-music-screen',inside);
  if(!inside){savePosition(true);hidePanels()}
  else syncQueueToggle();
@@ -2254,10 +2273,10 @@ function playRadio(stations,id){
  tracks=available;miniDismissed=false;return switchTrack(selected,true);
 }
 // Shared transport API for the studio; no independent playback session.
-function studioSelect(file,autoplay=true){if(!file)return false;if(!isRadio()&&tracks[index]===file){if(autoplay&&audio.paused)smoothPlay()?.catch?.(()=>{});return true}let at=tracks.indexOf(file);if(isRadio()||at<0){at=localTracks.indexOf(file);if(at<0)return false;tracks=localTracks}return switchTrack(at,autoplay)}
+function studioSelect(file,autoplay=true){if(!file)return false;if(!isRadio()&&tracks[index]===file){if(autoplay){miniDismissed=false;syncResume();if(audio.paused)smoothPlay()?.catch?.(()=>{})}return true}let at=tracks.indexOf(file);if(isRadio()||at<0){at=localTracks.indexOf(file);if(at<0)return false;tracks=localTracks}return switchTrack(at,autoplay)}
 function studioSeek(fraction){if(!Number.isFinite(audio.duration)||audio.duration<=0)return;mixCancel();clearTimeout(seekTimer);seekTimer=0;seekPreview=null;try{audio.currentTime=Math.max(0,Math.min(1,fraction))*audio.duration;updateTime();savePosition(true)}catch{}}
 window.SEYVEO_MUSIC=Object.freeze({
- studioSelect,studioSeek,studioImport:ingest,studioToggle:play,studioNavigate:direction=>navigateTrack(direction,false),studioShuffle:()=>shuffleButton?.click(),studioRepeat:()=>repeatButton?.click(),studioQueue:()=>!isRadio()&&tracks.length?queueOrder():localTracks.slice().reverse(),queueFileAction,queueCollection,closeTrackContext:()=>trackContextClose?.(),isFavoriteTrack:isFavorite,queueSelect,queueHeading,queueAutoplayButton,bindQueueGesture,bindQueueContext,openTrackContextById,renderCurrentMenu,toggleAutoplayNext,studioPlayCollection:(ids,startId)=>playCollection(ids,startId,false),
+ hideMiniRemote,studioSelect,studioSeek,studioImport:ingest,studioToggle:play,studioNavigate:direction=>navigateTrack(direction,false),studioShuffle:()=>shuffleButton?.click(),studioRepeat:()=>repeatButton?.click(),studioQueue:()=>!isRadio()&&tracks.length?queueOrder():localTracks.slice().reverse(),queueFileAction,queueCollection,closeTrackContext:()=>trackContextClose?.(),isFavoriteTrack:isFavorite,queueSelect,queueHeading,queueAutoplayButton,bindQueueGesture,bindQueueContext,openTrackContextById,renderCurrentMenu,toggleAutoplayNext,studioPlayCollection:(ids,startId)=>playCollection(ids,startId,false),
  playRadio,replaySummary,replayPortrait,enrichReplayPortrait,discoveryTaste,sharedGenreTaste,genreTasteTags,removeRecentHistory,removeFavoriteFromList,removeLibraryTracks,
  understand,open,minimize:minimizeMusic,openQueue:showQueue,toggleQueue,closePanels:hidePanels,
  searchTracks,playFromSearch,playIndexFromSearch,playCollection,canonicalTrackId,refreshMini:syncResume,prepareTrackPreview,
