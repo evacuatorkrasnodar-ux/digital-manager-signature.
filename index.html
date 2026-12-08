@@ -11754,7 +11754,6 @@ html:root[data-theme="light"][data-theme].sv-music-screen.sv-music-browse body #
 html:root[data-theme="light"][data-theme] body #sayviMusicMini#sayviMusicMini:not([hidden]),
 html:root[data-theme="light"][data-theme].sv-music-screen.sv-music-browse body #svPodcastMini:not([hidden]),
 html:root[data-theme="light"][data-theme].sv-music-screen.sv-music-browse body footer.dock.sv-shared-dock.seyveo-music-dock.sv-music-navigation-only > .sv-music-nav-only:not([hidden]),
-html:root[data-theme="light"][data-theme].sv-music-screen.sv-music-browse body footer.dock.sv-shared-dock.seyveo-music-dock.sv-music-navigation-only::after,
 html:root[data-theme="light"][data-theme] body #svGlobalSearch #svSearchEntry#svSearchEntry,
 html:root[data-theme="light"][data-theme] body #svGlobalSearch #svGlobalSearchVoice:not([hidden]):not(:active):not([aria-pressed="true"]),
 html:root[data-theme="light"][data-theme] body .sv-track-popover,
@@ -11768,6 +11767,28 @@ html:root[data-theme="light"][data-theme] body #sayviMusicPage #svMusicPodcasts 
 html:root[data-theme="light"][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"] > header.sv-music-head > #sayviMusicMinimize#sayviMusicMinimize:not(:active){
  border:var(--sv-volume-card-edge,1px solid #d5d9de)!important;
  box-shadow:var(--sv-volume-card-shadow)!important;
+}
+
+/* Music navigation: one actual face per control. Remove the old search
+   backing disc, so its edge cannot be hidden behind the live button.
+   A continuous opaque silver border plus the reference shadow, no overlay. */
+html:root[data-theme="light"][data-theme].sv-music-screen body > footer.dock.sv-shared-dock.seyveo-music-dock.sv-music-navigation-only::after{
+ content:none!important;display:none!important;
+}
+html:root[data-theme="light"][data-theme].sv-music-screen body > footer.dock.sv-shared-dock.seyveo-music-dock.sv-music-navigation-only > .sv-music-nav-only:not([hidden]),
+html:root[data-theme="light"][data-theme].sv-music-screen body > footer.dock.sv-shared-dock.seyveo-music-dock.sv-music-navigation-only > #navManage#navManage#navManage{
+ box-sizing:border-box!important;
+ background:var(--sv-volume-card-face,#f7f8fa)!important;
+ background-image:none!important;
+ border:1px solid #bec5cb!important;
+ box-shadow:var(--sv-volume-card-shadow,0 10px 28px rgba(28,38,48,.10),0 2px 6px rgba(28,38,48,.045),inset 0 1px 0 rgba(255,255,255,.82))!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+html:root[data-theme="light"][data-theme].sv-music-screen body > footer.dock.sv-shared-dock.seyveo-music-dock.sv-music-navigation-only > #navManage#navManage#navManage{
+ border-radius:50%!important;
+}
+html:root[data-theme="light"][data-theme].sv-music-screen body > footer.dock.sv-shared-dock.seyveo-music-dock.sv-music-navigation-only > #navManage#navManage#navManage:active{
+ box-shadow:inset 0 2px 4px rgba(31,42,58,.17),inset 0 -1px 1px rgba(255,255,255,.82)!important;
 }
 </style>
 </body></html>
