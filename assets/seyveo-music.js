@@ -1733,12 +1733,12 @@ function collectionRender(){
    modes.append(control);
   }
   modes.append(queueAutoplayButton(),queueMixButton());
-  // V632: dedicated compact, rounded queue symbols; no transport logic changes.
+  // Queue-only vector glyphs: optically balanced, rounded arrows and interlocking loops.
   const queueGlyphs=[
-   '<path d="M4.2 7.2h2.1c4.5 0 6.6 9.6 11.4 9.6h2.1M4.2 16.8h2.1c1.7 0 3-1.3 4.1-3.1m3.3-3.4c1.1-1.8 2.4-3.1 4.1-3.1h2" /><path d="M16.5 4.6 20.7 7.2 16.5 9.8z M16.5 14.2 20.7 16.8 16.5 19.4z" fill="currentColor" stroke="none"/>',
-   '<path d="M4.8 10.1V8.6a3.3 3.3 0 0 1 3.3-3.3h11M19.2 13.9v1.5a3.3 3.3 0 0 1-3.3 3.3h-11"/><path d="m16.1 2.8 4 2.5-4 2.5z M7.9 16.2l-4 2.5 4 2.5z" fill="currentColor" stroke="none"/><path class="sv-repeat-one" d="m10.5 10 1.5-1.4v6.8" stroke-width="1.5"/>',
-   '<path d="M12 12c-2-2.6-3.5-3.5-5.3-3.5a3.5 3.5 0 1 0 0 7c1.8 0 3.3-.9 5.3-3.5s3.5-3.5 5.3-3.5a3.5 3.5 0 1 1 0 7c-1.8 0-3.3-.9-5.3-3.5z"/>',
-   '<circle cx="8.5" cy="12" r="4.65"/><circle cx="15.5" cy="12" r="4.65" stroke-width="3.1"/>'
+   '<path d="M3.3 7.2c3.4 0 5.1 1.8 7 3.9m3.3 3.5c1.8 1.8 3.4 2.2 6.7 2.2M3.3 16.8c4.1 0 6.2-3.1 9-6.1 2.5-2.7 4.1-3.5 8-3.5M17.5 4.4l2.8 2.8-2.8 2.8m0 4 2.8 2.8-2.8 2.8"/>',
+   '<path d="M4.2 10.6V9a3.1 3.1 0 0 1 3.1-3.1h12.5m-2.9-2.9 2.9 2.9-2.9 2.9M19.8 13.4V15a3.1 3.1 0 0 1-3.1 3.1H4.2m2.9-2.9-2.9 2.9 2.9 2.9"/><path class="sv-repeat-one" d="m10.5 10 1.5-1.4v6.8" stroke-width="1.5"/>',
+   '<path d="M12 12c-2.2-2.7-3.7-4.1-6-4.1a4.1 4.1 0 1 0 0 8.2c2.3 0 3.8-1.4 6-4.1s3.7-4.1 6-4.1a4.1 4.1 0 1 1 0 8.2c-2.3 0-3.8-1.4-6-4.1Z"/>',
+   '<path d="M13.45 14.3A5.5 5.5 0 1 0 10.25 17.2M10.55 9.7A5.5 5.5 0 1 0 13.75 6.8"/>'
   ];
   [...modes.children].forEach((control,i)=>{const svg=control.querySelector('svg');if(!svg||!queueGlyphs[i])return;svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');svg.innerHTML=queueGlyphs[i]});
   collection.append(modes);syncModes();
