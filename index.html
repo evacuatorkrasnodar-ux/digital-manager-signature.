@@ -2,7 +2,49 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" crossorigin="anonymous">
 <link rel="preload" as="script" href="assets/seyveo-signature-r162.js?v=416-hero-polish">
-<style>@layer svPointerFocus, svDockSelection;</style>
+<style id="svReviewStaticV614">
+/* First important layer wins over every later layered or unlayered legacy press rule.
+   Scope: the three review card actions, not the dock or other controls. */
+@layer svReviewStatic, svPointerFocus, svDockSelection;
+@layer svReviewStatic{
+html:root[data-theme="light"] body #svReviewRoom #seyveoLivingMoment .lm-actions button.lm-polymer.sv-card-icon-button:is([data-sv-card-icon="sayvi"],[data-sv-card-icon="edit"],[data-sv-card-icon="navigate"]):not([hidden]),
+html:root[data-theme="light"] body .sv-card-system--rendered[data-sv-card-standard="review-avatar-v2"]:not([data-preview-theme="dark"] *) .sv-card-actions > button.sv-card-action:is([data-sv-card-icon="sayvi"],[data-sv-card-icon="edit"],[data-sv-card-icon="navigate"]),
+html:root[data-theme="light"] body .sv-card-system--rendered[data-sv-card-standard="review-avatar-v2"]:not([data-preview-theme="dark"] *) .sv-card-actions > button.sv-card-action:is([data-card-action="sayvi"],[data-card-action="edit"],[data-card-action="navigate"]){
+ background:var(--sv-volume-card-face,#f7f8fa)!important;
+ background-image:none!important;
+ border:var(--sv-volume-card-edge,1px solid #d5d9de)!important;
+ box-shadow:var(--sv-volume-card-shadow,0 10px 28px rgba(28,38,48,.10),0 2px 6px rgba(28,38,48,.045),inset 0 1px 0 rgba(255,255,255,.82))!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ transform:none!important;translate:none!important;scale:1!important;filter:none!important;
+ transition:none!important;animation:none!important;
+ -webkit-tap-highlight-color:transparent!important;
+}
+html:root[data-theme="light"] body #svReviewRoom #seyveoLivingMoment .lm-actions button.lm-polymer.sv-card-icon-button:is([data-sv-card-icon="sayvi"],[data-sv-card-icon="edit"],[data-sv-card-icon="navigate"]):not([hidden]) > :is(svg,img,span),
+html:root[data-theme="light"] body .sv-card-system--rendered[data-sv-card-standard="review-avatar-v2"]:not([data-preview-theme="dark"] *) .sv-card-actions > button.sv-card-action:is([data-sv-card-icon="sayvi"],[data-sv-card-icon="edit"],[data-sv-card-icon="navigate"]) > :is(svg,img,span),
+html:root[data-theme="light"] body .sv-card-system--rendered[data-sv-card-standard="review-avatar-v2"]:not([data-preview-theme="dark"] *) .sv-card-actions > button.sv-card-action:is([data-card-action="sayvi"],[data-card-action="edit"],[data-card-action="navigate"]) > :is(svg,img,span){
+ transform:none!important;translate:none!important;scale:1!important;filter:none!important;
+ transition:none!important;animation:none!important;
+}
+html:root[data-theme="light"] body #svReviewRoom #seyveoLivingMoment .lm-actions button.lm-polymer.sv-card-icon-button:is([data-sv-card-icon="sayvi"],[data-sv-card-icon="edit"],[data-sv-card-icon="navigate"]):not([hidden])::before,
+html:root[data-theme="light"] body #svReviewRoom #seyveoLivingMoment .lm-actions button.lm-polymer.sv-card-icon-button:is([data-sv-card-icon="sayvi"],[data-sv-card-icon="edit"],[data-sv-card-icon="navigate"]):not([hidden])::after,
+html:root[data-theme="light"] body .sv-card-system--rendered[data-sv-card-standard="review-avatar-v2"]:not([data-preview-theme="dark"] *) .sv-card-actions > button.sv-card-action:is([data-sv-card-icon="sayvi"],[data-sv-card-icon="edit"],[data-sv-card-icon="navigate"])::before,
+html:root[data-theme="light"] body .sv-card-system--rendered[data-sv-card-standard="review-avatar-v2"]:not([data-preview-theme="dark"] *) .sv-card-actions > button.sv-card-action:is([data-sv-card-icon="sayvi"],[data-sv-card-icon="edit"],[data-sv-card-icon="navigate"])::after,
+html:root[data-theme="light"] body .sv-card-system--rendered[data-sv-card-standard="review-avatar-v2"]:not([data-preview-theme="dark"] *) .sv-card-actions > button.sv-card-action:is([data-card-action="sayvi"],[data-card-action="edit"],[data-card-action="navigate"])::before,
+html:root[data-theme="light"] body .sv-card-system--rendered[data-sv-card-standard="review-avatar-v2"]:not([data-preview-theme="dark"] *) .sv-card-actions > button.sv-card-action:is([data-card-action="sayvi"],[data-card-action="edit"],[data-card-action="navigate"])::after{
+ content:none!important;display:none!important;box-shadow:none!important;
+}
+html:root[data-theme="light"] body #svReviewRoom #seyveoLivingMoment .lm-actions button.lm-polymer.sv-card-icon-button:is([data-sv-card-icon="sayvi"],[data-sv-card-icon="edit"],[data-sv-card-icon="navigate"]):not([hidden]):active:not(:disabled),
+html:root[data-theme="light"] body .sv-card-system--rendered[data-sv-card-standard="review-avatar-v2"]:not([data-preview-theme="dark"] *) .sv-card-actions > button.sv-card-action:is([data-sv-card-icon="sayvi"],[data-sv-card-icon="edit"],[data-sv-card-icon="navigate"]):active:not(:disabled),
+html:root[data-theme="light"] body .sv-card-system--rendered[data-sv-card-standard="review-avatar-v2"]:not([data-preview-theme="dark"] *) .sv-card-actions > button.sv-card-action:is([data-card-action="sayvi"],[data-card-action="edit"],[data-card-action="navigate"]):active:not(:disabled){
+ opacity:1!important;color:#216D68!important;
+}
+html:root[data-theme="light"] body #svReviewRoom #seyveoLivingMoment .lm-actions button.lm-polymer.sv-card-icon-button:is([data-sv-card-icon="sayvi"],[data-sv-card-icon="edit"],[data-sv-card-icon="navigate"]):not([hidden]):active:not(:disabled) :is(.sv-card-icon-caption,svg.sv-card-symbol),
+html:root[data-theme="light"] body .sv-card-system--rendered[data-sv-card-standard="review-avatar-v2"]:not([data-preview-theme="dark"] *) .sv-card-actions > button.sv-card-action:is([data-sv-card-icon="sayvi"],[data-sv-card-icon="edit"],[data-sv-card-icon="navigate"]):active:not(:disabled) :is(.sv-card-icon-caption,svg.sv-card-symbol),
+html:root[data-theme="light"] body .sv-card-system--rendered[data-sv-card-standard="review-avatar-v2"]:not([data-preview-theme="dark"] *) .sv-card-actions > button.sv-card-action:is([data-card-action="sayvi"],[data-card-action="edit"],[data-card-action="navigate"]):active:not(:disabled) :is(.sv-card-icon-caption,svg.sv-card-symbol){
+ color:#216D68!important;
+}
+}
+</style>
 <link rel="stylesheet" href="assets/seyveo-search-standard.css?v=20261129-dock-material-v158"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#ffffff">
 
 <script>
