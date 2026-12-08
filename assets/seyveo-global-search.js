@@ -45,7 +45,7 @@ html:root body #svGlobalSearch.sv-search-compact .sv-search-results-panel{
  box-shadow:0 6px 24px rgba(20,30,40,.12)!important;
 }
 html:root[data-theme="light"] body #svGlobalSearch.sv-search-compact .sv-search-results-panel{background:#fff!important}
-html:root body #svGlobalSearch.sv-search-compact.sv-search-idle-state .sv-search-results-panel{padding-bottom:0!important}
+html:root body #svGlobalSearch.sv-search-compact.sv-search-idle-state .sv-search-results-panel{display:none!important}
 html:root body #svGlobalSearch.sv-search-compact .sv-search-results :is(.sv-search-caption,.sv-search-empty):first-child{margin:4px 6px 0!important}
 html:root body #svGlobalSearch.sv-search-compact.sv-search-keyboard{--sv-search-sheet-gap:6px}
 html:root body #svGlobalSearch.sv-search-compact .sv-search-chrome{
@@ -80,7 +80,12 @@ html:root body #svGlobalSearch.sv-search-compact .sv-search-voice-status:not([hi
  position:relative!important;inset:auto!important;flex:0 0 100%!important;margin:0 0 3px!important;font-size:12px!important;
 }
 /* Compact result sheet: consistent spacing and a quiet, readable hierarchy. */
-html:root body #svGlobalSearch.sv-search-compact .sv-search-results-panel{padding:0 12px 8px!important;border-radius:24px!important}
+html:root body #svGlobalSearch.sv-search-compact .sv-search-results-panel{padding:10px 12px 8px!important;border-radius:24px!important;animation:svSearchResultsReveal .18s ease-out both!important}
+html:root body #svGlobalSearch.sv-search-compact .sv-search-chrome{display:none!important}
+html:root body #svGlobalSearch.sv-search-compact > #svGlobalSearchClose{position:absolute!important;left:0!important;top:0!important;width:1px!important;height:1px!important;min-width:0!important;min-height:0!important;padding:0!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important}
+html:root body #svGlobalSearch.sv-search-compact > #svGlobalSearchClose:focus-visible{clip-path:none!important;left:auto!important;right:10px!important;top:-44px!important;width:44px!important;height:44px!important;display:grid!important;place-items:center!important;border-radius:50%!important;background:var(--card2,#f7f8fa)!important;color:var(--text)!important}
+@keyframes svSearchResultsReveal{from{opacity:0;translate:0 5px}to{opacity:1;translate:0 0}}
+@media(prefers-reduced-motion:reduce){html:root body #svGlobalSearch.sv-search-compact .sv-search-results-panel{animation:none!important}}
 html:root[data-theme="light"][data-theme] body #svGlobalSearch.sv-search-compact .sv-search-results-panel{background:#fff!important;background-image:none!important;border:1px solid #e1e5e5!important;box-shadow:0 8px 26px #17252212!important}
 html:root body #svGlobalSearch.sv-search-compact .sv-search-header{display:grid!important;align-items:center!important}
 html:root body #svGlobalSearch.sv-search-compact .sv-search-header h2{grid-column:2!important;text-align:center!important;font-size:15px!important;font-weight:600!important;letter-spacing:-.25px!important}
@@ -104,6 +109,8 @@ html:root[data-theme="light"] body #svGlobalSearch.sv-search-compact .sv-search-
 `;
 document.head.append(searchSheetStyle);
 screen.classList.add('sv-search-compact');
+// Retain the keyboard/screen-reader close action without a permanent header.
+screen.prepend(closeButton);
 // Measure actual content, including asynchronously arriving artist cards and
 // expanded albums. Keep the bottom input anchored; only the panel grows.
 const resultPanel=screen.querySelector('.sv-search-results-panel');
@@ -111,6 +118,7 @@ let fitFrame=0;
 function fitSearchPanel(){
  fitFrame=0;
  if(!active||!resultPanel||screen.hidden)return;
+ if(screen.classList.contains('sv-search-idle-state')){resultPanel.style.removeProperty('--sv-search-panel-fit');return;}
  const before=resultPanel.getBoundingClientRect().height;
  const previousScroll=results.scrollTop;
  resultPanel.style.setProperty('transition','none','important');
@@ -926,6 +934,7 @@ function render(){
  if(vaultSearchTimer!==null){clearTimeout(vaultSearchTimer);vaultSearchTimer=null;}
  const query=normalize(field.value),raw=field.value.trim();
  screen.classList.toggle('sv-search-idle-state',!raw);
+ if(!raw)resultPanel?.style.removeProperty('--sv-search-panel-fit');
  results.replaceChildren();liveMatches=[];
  if(!raw){
   preparedPlan=null;
@@ -1321,6 +1330,28 @@ trigger.addEventListener('click',()=>{
 });
 document.getElementById('svRadioSearchOpen')?.addEventListener('click',()=>{if(!radioContext())return;if(active)close({restoreFocus:true});else open();});
 closeButton.addEventListener('click',()=>close({restoreFocus:true}));
+// A deliberate downward swipe on the bottom capsule dismisses search; ordinary taps and horizontal gestures are unchanged.
+const searchBottom=screen.querySelector('.sv-search-bottom');
+let dismissTouch=null;
+searchBottom?.addEventListener('touchstart',event=>{
+ if(!active||event.touches.length!==1){dismissTouch=null;return;}
+ const p=event.touches[0];dismissTouch={id:p.identifier,x:p.clientX,y:p.clientY,vertical:false};
+},{passive:true});
+searchBottom?.addEventListener('touchmove',event=>{
+ if(!dismissTouch||!active||event.touches.length!==1){dismissTouch=null;return;}
+ const p=Array.from(event.touches).find(t=>t.identifier===dismissTouch.id);if(!p)return;
+ const dx=p.clientX-dismissTouch.x,dy=p.clientY-dismissTouch.y;
+ if(!dismissTouch.vertical&&Math.abs(dx)>20&&Math.abs(dx)>Math.abs(dy)){dismissTouch=null;return;}
+ if(dy>12&&dy>Math.abs(dx)*1.5)dismissTouch.vertical=true;
+ if(dismissTouch.vertical&&event.cancelable)event.preventDefault();
+},{passive:false});
+searchBottom?.addEventListener('touchend',event=>{
+ const start=dismissTouch;dismissTouch=null;if(!active||!start)return;
+ const p=Array.from(event.changedTouches).find(t=>t.identifier===start.id);if(!p)return;
+ const dx=p.clientX-start.x,dy=p.clientY-start.y;
+ if(dy>=32&&dy>Math.abs(dx)*1.5){if(event.cancelable)event.preventDefault();event.stopPropagation();close({restoreFocus:false});}
+},{passive:false});
+searchBottom?.addEventListener('touchcancel',()=>{dismissTouch=null},{passive:true});
 // Dismiss the small sheet on a tap outside, without changing the existing route.
 document.addEventListener('pointerdown',event=>{if(active&&!screen.contains(event.target)&&!event.composedPath().includes(screen)&&!event.composedPath().includes(trigger))close();},{capture:true});
 clearSearch?.addEventListener('click',()=>{stopSearchVoice();field.value='';render();field.focus({preventScroll:true});});
