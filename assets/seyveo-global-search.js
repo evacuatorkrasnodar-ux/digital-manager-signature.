@@ -25,7 +25,7 @@ html:root body #svGlobalSearch.sv-search-compact:not([hidden]){
  width:min(440px,calc(100% - 20px))!important;min-width:0!important;
  height:auto!important;min-height:0!important;max-height:min(420px,calc(var(--sv-search-visible-height,100dvh) - 24px))!important;
  display:flex!important;flex-direction:column!important;gap:0!important;
- padding:0 10px 8px!important;margin:0!important;
+ padding:0 10px 6px!important;margin:0!important;
  background:#20262b!important;color:var(--text,#edf3f4)!important;
  border:1px solid rgba(145,155,164,.26)!important;border-radius:22px!important;
  box-shadow:0 6px 24px rgba(20,30,40,.14)!important;overflow:hidden!important;
@@ -55,10 +55,15 @@ html:root body #svGlobalSearch.sv-search-compact .sv-search-bottom{
  width:100%!important;min-width:0!important;margin:0!important;padding:0!important;gap:6px!important;
  flex-wrap:wrap!important;--sv-search-bottom-height:44px;
 }
-html:root body #svGlobalSearch.sv-search-compact .sv-search-bottom .sv-search-input-shell{flex:1 1 0!important;min-width:0!important}
+html:root body #svGlobalSearch.sv-search-compact .sv-search-bottom .sv-search-input-shell{display:flex!important;align-items:center!important;flex:1 1 0!important;min-width:0!important;box-sizing:border-box!important;height:44px!important;min-height:44px!important;max-height:44px!important;padding:0 10px 0 15px!important;gap:12px!important}
+html:root body #svGlobalSearch.sv-search-compact .sv-search-input-shell>svg{display:block!important;position:static!important;flex:0 0 18px!important;width:18px!important;height:18px!important;margin:0!important;transform:none!important;stroke-width:1.45!important;pointer-events:none}
+html:root body #svGlobalSearch.sv-search-compact .sv-search-input-shell>svg :is(circle,path){fill:none!important;stroke-width:1.45!important}
 html:root body #svGlobalSearch.sv-search-compact #svGlobalSearchVoice{width:44px!important;height:44px!important;min-height:44px!important;flex:0 0 44px!important}
-html:root body #svGlobalSearch.sv-search-compact #svGlobalSearchVoice svg{width:20px!important;height:20px!important}
-html:root body #svGlobalSearch.sv-search-compact #svGlobalSearchInput{font-size:16px!important}
+html:root body #svGlobalSearch.sv-search-compact #svGlobalSearchVoice svg{display:block!important;width:19px!important;height:19px!important;stroke-width:1.45!important}
+html:root body #svGlobalSearch.sv-search-compact #svGlobalSearchVoice svg :is(rect,path){stroke-width:1.45!important}
+html:root body #svGlobalSearch.sv-search-compact #svGlobalSearchVoice{max-height:44px!important;min-width:44px!important;max-width:44px!important;align-self:center!important}
+html:root body #svGlobalSearch.sv-search-compact #svGlobalSearchInput{display:block!important;box-sizing:border-box!important;flex:1 1 0!important;width:0!important;min-width:0!important;height:42px!important;min-height:0!important;max-height:42px!important;margin:0!important;padding:0!important;border:0!important;line-height:normal!important;font-size:16px!important;font-weight:400!important;letter-spacing:-.02em!important;align-self:center!important;appearance:none!important;-webkit-appearance:none!important}
+html:root body #svGlobalSearch.sv-search-compact #svGlobalSearchInput::placeholder{font-weight:400!important;letter-spacing:-.02em!important}
 html:root body #svGlobalSearch.sv-search-compact .sv-search-voice-status:not([hidden]){
  position:relative!important;inset:auto!important;flex:0 0 100%!important;margin:0 0 3px!important;font-size:12px!important;
 }
