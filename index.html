@@ -5887,25 +5887,7 @@ $('printText').addEventListener('click',()=>{
   const win=window.open('','_blank');if(!win){composerMessage('Разрешите всплывающие окна для печати');return}
   win.opener=null;
   win.document.open();
-  win.document.write('<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>SEYVEO · Запись</title><style>body{font:16px/1.6 system-ui,sans-serif;max-width:740px;margin:40px auto;padding:16px;color:#172033}pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}</style><style id="svStudioToolsV659">
-#notePaperDialog .sv-brush-picker-grid button{border:0!important;background:transparent!important;gap:8px!important;padding:5px 6px!important}
-#notePaperDialog .sv-brush-picker-grid button[aria-pressed="true"]{background:rgba(33,109,104,.10)!important;box-shadow:none!important}
-#notePaperDialog .sv-brush-picker-grid button .sv-studio-tool-art{width:64px!important;height:28px!important;flex:0 0 64px!important;overflow:visible!important}
-#notePaperDialog .sv-brush-picker-grid button span{font-size:12px!important;font-weight:500!important}
-#notePaperDialog .sv-studio-color-title{margin:12px 0 6px!important}
-.sv-studio-color-control{display:grid!important;gap:8px!important;width:100%;min-width:0;box-sizing:border-box}
-.sv-studio-color-control .sv-studio-hex{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px}
-.sv-studio-color-control .sv-studio-rgb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-html body .sv-studio-color-control input{box-sizing:border-box!important;min-width:0!important;width:100%!important;height:36px!important;min-height:36px!important;margin:0!important;padding:5px 8px!important;position:static!important;transform:none!important;opacity:1!important;appearance:auto!important;border:1px solid rgba(125,137,139,.25)!important;border-radius:9px!important;background:transparent!important;color:inherit!important;font:500 13px/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;font-variant-numeric:tabular-nums!important}
-html body .sv-studio-color-control input[type="color"]{padding:3px!important;cursor:pointer!important}
-html body .sv-studio-color-control input[type="number"]{text-align:center!important}
-html body .sv-studio-color-control input:focus-visible{outline:2px solid #216d68!important;outline-offset:1px!important}
-.sv-studio-swatches{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));justify-items:center;gap:8px;width:100%}
-html:root body .sv-pdf-ink-palette.sv-studio-palette:not([hidden]){display:flex!important;flex-direction:column!important;gap:12px!important;width:min(280px,calc(100vw - 32px))!important;max-width:100%!important;padding:12px!important;border-radius:18px!important;box-sizing:border-box!important}
-html body .sv-studio-swatches button{width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;padding:0!important;border-radius:50%!important}
-@media(max-width:365px){#notePaperDialog .sv-brush-picker-grid button .sv-studio-tool-art{width:50px!important;flex-basis:50px!important}}
-</style>
-</head><body><pre>'+escapeHtml(value)+'</pre></body></html>');
+  win.document.write('<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>SEYVEO · Запись</title><style>body{font:16px/1.6 system-ui,sans-serif;max-width:740px;margin:40px auto;padding:16px;color:#172033}pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}</style></head><body><pre>'+escapeHtml(value)+'</pre></body></html>');
   win.document.close();win.focus();win.print();
 });
 question.addEventListener('input',()=>{
@@ -11674,6 +11656,24 @@ html:root body #sayviMusicPage #svMusicLibrary .sv-library-added-card>strong{fon
 html:root body #sayviMusicPage #svMusicLibrary .sv-library-added-card>small{font-size:11px;font-weight:400;color:var(--secondary,#65736f)}
 html:root body #sayviMusicPage #svMusicLibrary .sv-library-added-card:focus-visible,html:root body #sayviMusicPage #svMusicLibrary .sv-library-overview-list>button:focus-visible{outline:2px solid #216D68!important;outline-offset:2px}
 @media(min-width:700px){html:root body #sayviMusicPage #svMusicLibrary #svLibraryAddedGrid{grid-template-columns:repeat(auto-fill,minmax(110px,144px));gap:16px 12px;justify-content:start}}
+</style>
+<style id="svStudioToolsV660">
+#notePaperDialog .sv-brush-picker-grid button{border:0!important;background:transparent!important;gap:8px!important;padding:5px 6px!important}
+#notePaperDialog .sv-brush-picker-grid button[aria-pressed="true"]{background:rgba(33,109,104,.10)!important;box-shadow:none!important}
+#notePaperDialog .sv-brush-picker-grid button .sv-studio-tool-art{width:64px!important;height:28px!important;flex:0 0 64px!important;overflow:visible!important}
+#notePaperDialog .sv-brush-picker-grid button span{font-size:12px!important;font-weight:500!important}
+#notePaperDialog .sv-studio-color-title{margin:12px 0 6px!important}
+.sv-studio-color-control{display:grid!important;gap:8px!important;width:100%;min-width:0;box-sizing:border-box}
+.sv-studio-color-control .sv-studio-hex{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px}
+.sv-studio-color-control .sv-studio-rgb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+html body .sv-studio-color-control input{box-sizing:border-box!important;min-width:0!important;width:100%!important;height:36px!important;min-height:36px!important;margin:0!important;padding:5px 8px!important;position:static!important;transform:none!important;opacity:1!important;appearance:auto!important;border:1px solid rgba(125,137,139,.25)!important;border-radius:9px!important;background:transparent!important;color:inherit!important;font:500 13px/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;font-variant-numeric:tabular-nums!important}
+html body .sv-studio-color-control input[type="color"]{padding:3px!important;cursor:pointer!important}
+html body .sv-studio-color-control input[type="number"]{text-align:center!important}
+html body .sv-studio-color-control input:focus-visible{outline:2px solid #216d68!important;outline-offset:1px!important}
+.sv-studio-swatches{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));justify-items:center;gap:8px;width:100%}
+html:root body .sv-pdf-ink-palette.sv-studio-palette:not([hidden]){display:flex!important;flex-direction:column!important;gap:12px!important;width:min(280px,calc(100vw - 32px))!important;max-width:100%!important;padding:12px!important;border-radius:18px!important;box-sizing:border-box!important}
+html body .sv-studio-swatches button{width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;padding:0!important;border-radius:50%!important}
+@media(max-width:365px){#notePaperDialog .sv-brush-picker-grid button .sv-studio-tool-art{width:50px!important;flex-basis:50px!important}}
 </style>
 <style id="svLibraryPinsV658">
 html:root body #sayviMusicPage #svMusicLibrary :is(#svLibraryPins,#svLibraryPinHint,#svLibraryPinnedHeading,#svLibraryPinnedGrid)[hidden]{display:none!important}
