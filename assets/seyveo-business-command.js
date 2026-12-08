@@ -1539,7 +1539,7 @@ function resizeWorkComposer(){
  // Keep enough room for the send icon, without stealing emoji/input width.
  /* Match the live 111px editor inset and 52px send slot exactly. A small
     Safari font/layout cushion prevents a last character wrapping in compact. */
- const shortWidth=Math.max(60,formWidth-111-52-10);
+ const shortWidth=Math.max(60,formWidth-(state.room==='dm-sayvi'?66:111)-52-10);
  const hasNewline=value.includes('\n');
  const textHeight=measuredComposeHeight(value,shortWidth);
  // The chosen file opens the full writing surface, even before any text.
