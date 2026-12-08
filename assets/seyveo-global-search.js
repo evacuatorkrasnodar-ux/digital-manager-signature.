@@ -55,19 +55,10 @@ html:root body #svGlobalSearch.sv-search-compact .sv-search-bottom{
  width:100%!important;min-width:0!important;margin:0!important;padding:0!important;gap:6px!important;
  flex-wrap:wrap!important;--sv-search-bottom-height:44px;
 }
-html:root body #svGlobalSearch.sv-search-compact .sv-search-bottom .sv-search-input-shell{display:flex!important;align-items:center!important;flex:1 1 0!important;min-width:0!important;box-sizing:border-box!important;height:44px!important;min-height:44px!important;max-height:44px!important;padding:0 10px 0 15px!important;gap:12px!important}
-html:root body #svGlobalSearch.sv-search-compact .sv-search-input-shell>svg{display:block!important;position:static!important;flex:0 0 18px!important;width:18px!important;height:18px!important;margin:0!important;transform:none!important;stroke-width:1.45!important;pointer-events:none}
-html:root body #svGlobalSearch.sv-search-compact .sv-search-input-shell>svg :is(circle,path){fill:none!important;stroke-width:1.45!important}
 html:root body #svGlobalSearch.sv-search-compact #svGlobalSearchVoice{width:44px!important;height:44px!important;min-height:44px!important;flex:0 0 44px!important}
 html:root body #svGlobalSearch.sv-search-compact #svGlobalSearchVoice svg{display:block!important;width:19px!important;height:19px!important;stroke-width:1.45!important}
 html:root body #svGlobalSearch.sv-search-compact #svGlobalSearchVoice svg :is(rect,path){stroke-width:1.45!important}
 html:root body #svGlobalSearch.sv-search-compact #svGlobalSearchVoice{max-height:44px!important;min-width:44px!important;max-width:44px!important;align-self:center!important}
-html:root body #svGlobalSearch.sv-search-compact #svGlobalSearchInput{display:block!important;box-sizing:border-box!important;flex:1 1 0!important;width:0!important;min-width:0!important;height:42px!important;min-height:42px!important;max-height:42px!important;margin:0!important;padding:9px 0!important;border:0!important;font:400 16px/24px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif!important;letter-spacing:normal!important;align-self:center!important;appearance:none!important;-webkit-appearance:none!important}
-html:root body #svGlobalSearch.sv-search-compact #svGlobalSearchInput::placeholder{font:inherit!important;letter-spacing:normal!important}
-/* Match the compact Sayvi chat field (44px surface, 16px/24px text).
-   Microphone has its own existing 44px geometry and is intentionally untouched. */
-html:root[data-theme][data-theme] body #svGlobalSearch.sv-search-compact .sv-search-bottom>.sv-search-input-shell.sv-search-dock-glass{height:44px!important;min-height:44px!important;max-height:44px!important;box-sizing:border-box!important;border-radius:22px!important;padding-block:0!important;align-items:center!important}
-html:root body #svGlobalSearch.sv-search-compact .sv-search-input-shell>#svGlobalSearchClear:not([hidden]){flex:0 0 32px!important;width:32px!important;min-width:32px!important;height:42px!important;min-height:42px!important;margin:0!important;padding:0!important}
 html:root body #svGlobalSearch.sv-search-compact .sv-search-voice-status:not([hidden]){
  position:relative!important;inset:auto!important;flex:0 0 100%!important;margin:0 0 3px!important;font-size:12px!important;
 }
@@ -76,33 +67,6 @@ html:root body #svGlobalSearch.sv-search-compact .sv-search-voice-status:not([hi
 `;
 document.head.append(searchSheetStyle);
 screen.classList.add('sv-search-compact');
-/* The actual rendered search field, not the surrounding sheet or mic.
-   Match the 44px Sayvi chat capsule and its 16px/24px type. Native search
-   controls and late generic input styles must not alter the text baseline. */
-const searchInputShell=field.closest('.sv-search-input-shell');
-function setSearchGeometry(element,properties){
- if(!element)return;
- for(const [name,value] of Object.entries(properties))element.style.setProperty(name,value,'important');
-}
-setSearchGeometry(searchInputShell,{
- display:'flex','align-items':'center','box-sizing':'border-box',
- height:'44px','min-height':'44px','max-height':'44px',
- 'border-radius':'22px',padding:'0 12px 0 15px',gap:'15px',
- 'min-width':'0',flex:'1 1 0'
-});
-setSearchGeometry(field,{
- display:'block',position:'static','box-sizing':'border-box',flex:'1 1 0',
- width:'0','min-width':'0',height:'24px','min-height':'24px','max-height':'24px',
- padding:'0',margin:'0',border:'0','border-radius':'0',
- font:'400 16px/24px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif',
- 'letter-spacing':'normal','text-indent':'0','align-self':'center',
- appearance:'none','-webkit-appearance':'none',transform:'none'
-});
-setSearchGeometry(searchInputShell?.querySelector(':scope > svg'),{
- display:'block',position:'static',width:'18px',height:'18px',
- flex:'0 0 18px',margin:'0',transform:'none','stroke-width':'1.45'
-});
-
 
 let preparedPlan=null,vaultSearchTimer=null,radioRequest=null,publicRequest=null;
 let publicSources=[];
@@ -1095,10 +1059,6 @@ function open(options={}){
  field.placeholder=placeholder;
  field.setAttribute('aria-label',placeholder);
  screen.classList.toggle('sv-search-radio-mode',radio);screen.classList.toggle('sv-search-music-mode',music);
- // Music's long three-part hint needs optical sizing inside the 44px capsule.
- // Keep the chat's 44px outer geometry and the existing mic unchanged.
- field.style.setProperty('font-size',music?'14px':'16px','important');
- field.style.setProperty('line-height',music?'22px':'24px','important');
 
  const title=screen.querySelector('.sv-search-header h2');if(title)title.textContent=radio?'Поиск радио':podcast?'Поиск подкастов':'Поиск';
  {closeButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';closeButton.setAttribute('aria-label','Закрыть поиск')}
