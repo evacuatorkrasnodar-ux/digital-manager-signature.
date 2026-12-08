@@ -23,7 +23,7 @@ html:root body #svGlobalSearch.sv-search-compact:not([hidden]){
  top:calc(var(--sv-search-visible-top,0px) + var(--sv-search-visible-height,100dvh) - var(--sv-search-sheet-gap))!important;
  transform:translate(-50%,-100%)!important;
  width:min(440px,calc(100% - 20px))!important;min-width:0!important;
- height:auto!important;min-height:0!important;max-height:min(420px,calc(var(--sv-search-visible-height,100dvh) - 24px))!important;
+ height:auto!important;min-height:0!important;max-height:calc(var(--sv-search-visible-height,100dvh) - 24px)!important;
  display:flex!important;flex-direction:column!important;gap:6px!important;
  padding:0 10px 6px!important;margin:0!important;
  background:transparent!important;background-image:none!important;color:var(--text,#edf3f4)!important;
@@ -36,6 +36,9 @@ html:root[data-theme="light"] body #svGlobalSearch.sv-search-compact:not([hidden
 /* Only results and heading have a backing; the input and microphone float independently. */
 html:root body #svGlobalSearch.sv-search-compact .sv-search-results-panel{
  display:flex!important;flex-direction:column!important;flex:0 1 auto!important;min-height:0!important;
+ height:var(--sv-search-panel-fit,auto)!important;
+ max-height:min(65vh,calc(var(--sv-search-visible-height,100dvh) - 88px))!important;
+ transition:height .22s cubic-bezier(.22,.8,.25,1)!important;
  box-sizing:border-box!important;width:calc(100% + 20px)!important;margin:0 -10px!important;
  padding:0 10px 4px!important;border-radius:22px!important;overflow:hidden!important;
  background:#20262b!important;border:1px solid rgba(145,155,164,.22)!important;
@@ -56,7 +59,7 @@ html:root body #svGlobalSearch.sv-search-compact #svGlobalSearchClose{grid-colum
 html:root body #svGlobalSearch.sv-search-compact #svGlobalSearchClose svg{width:17px!important;height:17px!important}
 html:root body #svGlobalSearch.sv-search-compact .sv-search-results{
  position:relative!important;inset:auto!important;flex:1 1 auto!important;min-height:0!important;height:auto!important;
- max-height:300px!important;width:100%!important;margin:0!important;padding:0 0 5px!important;
+ max-height:none!important;width:100%!important;margin:0!important;padding:0 0 5px!important;
  scroll-padding:0!important;overflow-y:auto!important;overflow-x:hidden!important;
 }
 html:root body #svGlobalSearch.sv-search-compact .sv-search-results .sv-search-result{min-height:44px!important;padding:5px 4px!important}
@@ -77,10 +80,37 @@ html:root body #svGlobalSearch.sv-search-compact .sv-search-voice-status:not([hi
  position:relative!important;inset:auto!important;flex:0 0 100%!important;margin:0 0 3px!important;font-size:12px!important;
 }
 @keyframes svCompactSearchRise{from{opacity:0;translate:0 18px}to{opacity:1;translate:0 0}}
-@media(prefers-reduced-motion:reduce){html:root body #svGlobalSearch.sv-search-compact:not([hidden]){animation:none!important}}
+@media(prefers-reduced-motion:reduce){html:root body #svGlobalSearch.sv-search-compact:not([hidden]){animation:none!important}html:root body #svGlobalSearch.sv-search-compact .sv-search-results-panel{transition:none!important}}
 `;
 document.head.append(searchSheetStyle);
 screen.classList.add('sv-search-compact');
+// Measure actual content, including asynchronously arriving artist cards and
+// expanded albums. Keep the bottom input anchored; only the panel grows.
+const resultPanel=screen.querySelector('.sv-search-results-panel');
+let fitFrame=0;
+function fitSearchPanel(){
+ fitFrame=0;
+ if(!active||!resultPanel||screen.hidden)return;
+ const before=resultPanel.getBoundingClientRect().height;
+ const previousScroll=results.scrollTop;
+ resultPanel.style.setProperty('transition','none','important');
+ resultPanel.style.removeProperty('--sv-search-panel-fit');
+ const target=Math.ceil(resultPanel.getBoundingClientRect().height);
+ if(!target){resultPanel.style.removeProperty('transition');return}
+ if(Math.abs(target-before)>1&&before>0){
+  resultPanel.style.setProperty('--sv-search-panel-fit',before+'px');
+  void resultPanel.offsetHeight;
+ }
+ resultPanel.style.removeProperty('transition');
+ resultPanel.style.setProperty('--sv-search-panel-fit',target+'px');
+ results.scrollTop=previousScroll;
+}
+function scheduleSearchFit(){if(active&&!fitFrame)fitFrame=requestAnimationFrame(fitSearchPanel)}
+if(resultPanel){
+ new MutationObserver(scheduleSearchFit).observe(results,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['open','hidden']});
+ results.addEventListener('load',scheduleSearchFit,true);
+ results.addEventListener('toggle',scheduleSearchFit,true);
+}
 
 let preparedPlan=null,vaultSearchTimer=null,radioRequest=null,publicRequest=null;
 let publicSources=[];
@@ -997,6 +1027,7 @@ function syncSearchViewport(){
  if(height>0)screen.style.setProperty('--sv-search-visible-height',Math.round(height)+'px');
  screen.style.setProperty('--sv-search-visible-top',Math.round(top)+'px');
  screen.classList.toggle('sv-search-keyboard',window.innerHeight-height>100);
+ scheduleSearchFit();
 }
 function scheduleSearchViewport(){
  if(active&&!viewportFrame)viewportFrame=requestAnimationFrame(syncSearchViewport);
@@ -1088,6 +1119,8 @@ function closeStudioSearch(){if(studioSearchDialog)close()}
 function close({restoreFocus=false}={}){
  if(!active)return;
  active=false;artistView='';
+ if(fitFrame)cancelAnimationFrame(fitFrame);fitFrame=0;
+ resultPanel?.style.removeProperty('--sv-search-panel-fit');
  stopSearchVoice();
  if(viewportFrame)cancelAnimationFrame(viewportFrame);viewportFrame=0;
  screen.style.removeProperty('--sv-search-visible-height');screen.style.removeProperty('--sv-search-visible-top');screen.classList.remove('sv-search-keyboard');
