@@ -1,4 +1,4 @@
-/* SEYVEO · Sayvi Drawing workshop / opaque graphite Music material, compact iOS layout */
+/* SEYVEO · Sayvi Drawing workshop / translucent neutral graphite Music material, compact iOS layout */
 html body dialog#svPaperAskSayvi.sv-paper-ai-workbench{
  box-sizing:border-box!important;color-scheme:dark!important;
  width:min(350px,calc(100vw - 28px))!important;max-width:calc(100vw - 28px)!important;
@@ -6,9 +6,9 @@ html body dialog#svPaperAskSayvi.sv-paper-ai-workbench{
  overflow-x:hidden!important;overflow-y:auto!important;
  margin:auto!important;padding:14px!important;
  border:1px solid rgba(220,220,224,.18)!important;border-radius:27px!important;
- background:#2b2b2d!important;background-image:none!important;color:#f3f6f5!important;
+ background:rgba(43,43,45,.38)!important;background-image:none!important;color:#f3f6f5!important;
  box-shadow:0 12px 32px rgba(0,0,0,.24)!important;
- -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ -webkit-backdrop-filter:blur(6px) saturate(110%)!important;backdrop-filter:blur(6px) saturate(110%)!important;
  font:400 14px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Arial,sans-serif!important;
 }
 html body dialog#svPaperAskSayvi.sv-paper-ai-workbench::backdrop{
@@ -165,3 +165,5 @@ html body dialog#svPaperAskSayvi.sv-paper-ai-workbench::backdrop{
 }
 #svPaperAskSayvi .sv-pa-foot[open] summary::before{transform:rotate(135deg)}
 #svPaperAskSayvi .sv-pa-quick-grid button svg{flex:0 0 19px}
+
+@media(prefers-reduced-transparency:reduce){html body dialog#svPaperAskSayvi.sv-paper-ai-workbench{background:#2b2b2d!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
