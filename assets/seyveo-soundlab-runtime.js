@@ -17768,8 +17768,8 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  const whitePearlFinish=document.createElement('style');whitePearlFinish.id='svWhitePearlV482';whitePearlFinish.textContent=`
  @layer svApprovedGlass {
  :host(#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout]){
-  --sv-white-pearl-face:rgba(247,248,250,.76);
-  --sv-white-pearl-filter:blur(18px) saturate(108%);
+  --sv-white-pearl-face:var(--sv-volume-card-face,#f7f8fa);
+  --sv-white-pearl-filter:none;
   --sv-player-dock-face:var(--sv-white-pearl-face)!important;
   --sv-player-dock-filter:var(--sv-white-pearl-filter)!important;
  }
