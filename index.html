@@ -12296,7 +12296,7 @@ html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPa
 html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player) > .sv-music-track-bar > #svNowMore > svg > circle,html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player).sv-queue-inline > #sayviMusicCollection#sayviMusicCollection[data-collection-mode="tracks"]:not([hidden]) > .sv-queue-current-row > .sv-queue-current-more > svg > circle{fill:currentColor!important;stroke:none!important}
 html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player) > .sv-music-track-bar > :is(#sayviMusicFavorite,#svNowMore):focus-visible,html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player).sv-queue-inline > #sayviMusicCollection#sayviMusicCollection[data-collection-mode="tracks"]:not([hidden]) > .sv-queue-current-row > :is(.sv-queue-current-star,.sv-queue-current-more):focus-visible{outline:2px solid currentColor!important;outline-offset:-3px!important}
 </style>
-<style id="svPaperBottomTrayV666">
+<style id="svPaperBottomTrayV667">
 html:root body dialog#notePaperDialog.sv-markup-tray-open[open] > #svPaperBottomControls{visibility:hidden!important;pointer-events:none!important}
 #notePaperDialog #svPaperBrushPicker .sv-markup-tool-row{display:flex!important;align-items:flex-end!important;flex:1 1 auto;min-width:0;gap:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x}
 #notePaperDialog #svPaperBrushPicker .sv-markup-tool-row::-webkit-scrollbar{display:none}
@@ -12320,7 +12320,7 @@ html:root body dialog#notePaperDialog.sv-markup-tray-open[open] > #svPaperBottom
 #notePaperDialog #svPaperBrushPicker .sv-markup-ruler[aria-pressed="true"]{filter:brightness(1.3)}
 #notePaperDialog #svPaperBrushPicker .sv-markup-tool-row button[hidden]{display:none!important}
 </style>
-<script id="svPaperBottomTrayV666Runtime">
+<script id="svPaperBottomTrayV667Runtime">
 (()=>{
  'use strict';
  const dialog=document.getElementById('notePaperDialog'),picker=document.getElementById('svPaperBrushPicker'),grid=picker?.querySelector('.sv-brush-picker-grid'),engine=window.SEYVEO_PAPER;
@@ -12358,7 +12358,7 @@ html:root body dialog#notePaperDialog.sv-markup-tray-open[open] > #svPaperBottom
  const shapeKinds=['line','arrow','rect','circle','triangle','diamond','lasso'];
  for(const kind of shapeKinds){const source=dialog.querySelector('[data-paper-tool="'+kind+'"]');if(!source)continue;const b=document.createElement('button');b.type='button';b.dataset.markupShape=kind;const label=source.getAttribute('aria-label')||source.title||source.textContent.trim()||kind;b.setAttribute('aria-label',label);b.title=label;b.innerHTML=source.querySelector('svg')?.outerHTML||label;shapes.append(b)}
  picker.insertBefore(config,grid);picker.insertBefore(shapes,grid);
- set(picker,{position:'fixed',top:'auto',bottom:'0',left:'50%',right:'auto',transform:'translateX(-50%)',width:'min(680px,100vw)','max-width':'100vw','max-height':'calc(100vh - 90px)',padding:'0 12px calc(16px + env(safe-area-inset-bottom,0px))',margin:'0','box-sizing':'border-box',border:'0','border-top':'1px solid #444649','border-radius':'0',background:'#2c2e31',color:'#f5f5f7','box-shadow':'none','backdrop-filter':'none','-webkit-backdrop-filter':'none','overflow-x':'hidden','overflow-y':'auto'});
+ set(picker,{position:'fixed',top:'auto',bottom:'0',left:'50%',right:'auto',transform:'translateX(-50%)',width:'min(680px,100vw)','max-width':'100vw','max-height':'calc(100vh - 90px)',padding:'0 10px calc(19px + env(safe-area-inset-bottom,0px))',margin:'0','box-sizing':'border-box',border:'0','border-top':'1px solid #444649','border-radius':'0',background:'#2c2e31',color:'#f5f5f7','box-shadow':'none','backdrop-filter':'none','-webkit-backdrop-filter':'none','overflow-x':'hidden','overflow-y':'auto'});
  set(grid,{display:'flex','align-items':'center','justify-content':'space-between',gap:'0',padding:'0',margin:'0',width:'100%','min-width':'0',overflow:'hidden',border:'0','border-bottom':'1px solid #444649'});
  set(title,{display:'none'});
  const roundBase={display:'grid','place-items':'center',width:'38px',height:'38px','min-width':'38px','max-width':'38px','min-height':'38px','max-height':'38px',padding:'0',margin:'0',border:'0','border-radius':'50%','box-shadow':'none',transform:'none',color:'#f5f5f7',overflow:'visible'};
@@ -12366,25 +12366,26 @@ html:root body dialog#notePaperDialog.sv-markup-tray-open[open] > #svPaperBottom
  set(plus,{...roundBase,background:'#444649'});
  set(color,{position:'relative',background:'conic-gradient(from 25deg,#f36c55,#f4c94d,#5ad77b,#46bee5,#536be9,#c76bdc,#f36c55)'});
  const center=color.querySelector('.sv-markup-ink');
- set(center,{position:'absolute',display:'block',left:'50%',top:'50%',width:'28px',height:'28px','min-width':'28px','max-width':'28px','min-height':'28px','max-height':'28px',margin:'0',padding:'0',transform:'translate(-50%,-50%)','box-sizing':'border-box','border-radius':'50%',background:'var(--ink,#216d68)',border:'2px solid #2d2e31','box-shadow':'none','pointer-events':'none'});
+ set(center,{position:'absolute',display:'block',left:'50%',top:'50%',width:'29px',height:'29px','min-width':'29px','max-width':'29px','min-height':'29px','max-height':'29px',margin:'0',padding:'0',transform:'translate(-50%,-50%)','box-sizing':'border-box','border-radius':'50%',background:'var(--ink,#216d68)',border:'2px solid #2d2e31','box-shadow':'none','pointer-events':'none'});
  let expanded=false;
  // Vector tool bodies share a common baseline, with independent tip geometry.
  // The labels display the real brush opacity, not decorative fake numbers.
  function instrument(kind,accent){
-  const id='sv666-'+kind,body='url(#'+id+'-body)',tip='url(#'+id+'-tip)',metal='url(#'+id+'-metal)',pink='url(#'+id+'-pink)';
+  const id='sv667-'+kind,body='url(#'+id+'-body)',tip='url(#'+id+'-tip)',metal='url(#'+id+'-metal)',pink='url(#'+id+'-pink)';
   const r=(x,y,w,h,rx,fill)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+rx+'" fill="'+fill+'"/>';
   const p=(d,fill)=>'<path d="'+d+'" fill="'+fill+'"/>';
   const line=(d,stroke,opacity='.6',w='1')=>'<path d="'+d+'" fill="none" stroke="'+stroke+'" stroke-opacity="'+opacity+'" stroke-width="'+w+'" stroke-linecap="round"/>';
   const percent=()=>'<text x="24" y="103" font-size="8" text-anchor="middle" fill="#b3b4b6" font-family="Arial,sans-serif">'+Math.round((engine.getBrushOpacity?.(kind)??1)*100)+'</text>';
   const ring=(y,w=22,h=5)=>r((48-w)/2,y,w,h,1,tip);
-  const defs='<defs><linearGradient id="'+id+'-body"><stop stop-color="#181a1b"/><stop offset=".18" stop-color="#292b2d"/><stop offset=".48" stop-color="#414345"/><stop offset=".72" stop-color="#303234"/><stop offset="1" stop-color="#191b1d"/></linearGradient><linearGradient id="'+id+'-tip"><stop stop-color="'+accent+'"/><stop offset=".48" stop-color="'+accent+'"/><stop offset=".53" stop-color="#fff" stop-opacity=".36"/><stop offset=".68" stop-color="'+accent+'"/><stop offset="1" stop-color="'+accent+'"/></linearGradient><linearGradient id="'+id+'-metal"><stop stop-color="#26282a"/><stop offset=".4" stop-color="#515456"/><stop offset=".64" stop-color="#383a3c"/><stop offset="1" stop-color="#202224"/></linearGradient><linearGradient id="'+id+'-pink"><stop stop-color="#b77980"/><stop offset=".42" stop-color="#eeb2b7"/><stop offset=".7" stop-color="#d89da3"/><stop offset="1" stop-color="#a86670"/></linearGradient></defs>';
+  const shade=(hex,t)=>{const v=/^#[0-9a-f]{6}$/i.test(hex)?hex:'#216d68';return '#'+[1,3,5].map(i=>{const n=parseInt(v.slice(i,i+2),16);return Math.round(t>0?n+(255-n)*t:n*(1+t)).toString(16).padStart(2,'0')}).join('')};
+  const defs='<defs><linearGradient id="'+id+'-body"><stop stop-color="#181a1b"/><stop offset=".18" stop-color="#292b2d"/><stop offset=".48" stop-color="#414345"/><stop offset=".72" stop-color="#303234"/><stop offset="1" stop-color="#191b1d"/></linearGradient><linearGradient id="'+id+'-tip"><stop stop-color="'+shade(accent,-.30)+'"/><stop offset=".32" stop-color="'+shade(accent,.08)+'"/><stop offset=".52" stop-color="'+shade(accent,.22)+'"/><stop offset=".77" stop-color="'+accent+'"/><stop offset="1" stop-color="'+shade(accent,-.32)+'"/></linearGradient><linearGradient id="'+id+'-metal"><stop stop-color="#26282a"/><stop offset=".4" stop-color="#515456"/><stop offset=".64" stop-color="#383a3c"/><stop offset="1" stop-color="#202224"/></linearGradient><linearGradient id="'+id+'-pink"><stop stop-color="#b77980"/><stop offset=".42" stop-color="#eeb2b7"/><stop offset=".7" stop-color="#d89da3"/><stop offset="1" stop-color="#a86670"/></linearGradient></defs>';
   const art={
-   pen:r(15,76,18,40,0,body)+p('M15 76L17 58L21 23H27L31 58L33 76Z',body)+p('M21 25L23 13H25L27 25Z',tip)+ring(73,24,5)+line('M16 82V113','#73777a','.15'),
-   pencil:r(16,49,16,67,0,body)+p('M16 50L19 37V29H21V22H23V15H25V22H27V29H29V37L32 50Z',body)+p('M23 15L24 10L25 15Z',tip)+r(15,83,18,3,1,'#151617')+line('M18 53V82','#797b7c','.2'),
-   marker:r(14,70,20,47,0,body)+p('M14 71L15 63L20 50V26H28V50L33 63L34 71Z',body)+p('M18 27V15L29 8L30 27Z',tip)+ring(68,24,11)+line('M16 80V115','#858789','.12')+percent(),
-   eraser:r(14,40,20,77,0,body)+r(13,25,22,25,4,pink)+r(13,42,22,8,1,pink)+line('M13 50H35','#141516','.85')+line('M16 55V115','#7f8081','.12'),
-   brush:r(16,60,16,58,0,body)+p('M16 61Q15 48 19 31L24 13Q29 28 31 44L32 61Z',body)+line('M20 33L26 23M18 41L29 28M17 49L30 36M17 57L31 44M19 61L31 52','#777a7c','.55','2')+line('M18 64V115','#777a7c','.15'),
-   calligraphy:r(16,79,16,38,0,body)+p('M16 80L18 60L21 31H27L30 60L32 80Z',body)+p('M20 31L23 15H25L28 31Z',tip)+ring(77,20,4)+percent()
+   pen:r(12,75,24,43,0,body)+p('M12 75Q15 62 17 48L20 26Q24 23 28 26L31 48Q33 62 36 75Z',body)+p('M20 27L22.4 15Q24 11 25.6 15L28 27Z',tip)+ring(70,28,5)+line('M15 79V114','#73777a','.13'),
+   pencil:r(13,49,22,69,0,body)+p('M13 50L16 43V31L19 28V22L22 19V12H26V19L29 22V28L32 31V43L35 50Z',body)+p('M22 13L24 7L26 13Z',tip)+r(12,83,24,3,1,'#151617')+line('M16 53V81','#797b7c','.15'),
+   marker:r(11,60,26,58,0,body)+p('M11 61Q11 54 15 49L18 41V24H30V41L33 49Q37 54 37 61Z',body)+p('M16 25V14L32 5V25Z',tip)+ring(58,29,12)+line('M15 73V115','#858789','.12')+percent(),
+   eraser:r(11,39,26,79,0,body)+p('M10 40V20Q10 13 17 13H31Q38 13 38 20V40Z',pink)+line('M10 40H38','#141516','.65')+line('M15 45V115','#7f8081','.10'),
+   brush:r(12,62,24,56,0,body)+p('M12 63Q12 49 17 32L24 12Q30 28 34 44L36 63Z',body)+line('M19 31L26 22M16 40L29 28M14 49L32 35M13 57L34 43M16 63L35 51','#777a7c','.46','2.3')+line('M16 68V115','#777a7c','.13'),
+   calligraphy:r(13,76,22,42,0,body)+p('M13 77L17 57L20 31H28L31 57L35 77Z',body)+p('M19 32L22.5 15Q24 11 25.5 15L29 32Z',tip)+ring(73,25,4)+percent()
   }[kind];
   return art?'<svg class="sv-studio-tool-art" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 112" aria-hidden="true" focusable="false">'+defs+art+'</svg>':'';
  }
@@ -12398,9 +12399,9 @@ html:root body dialog#notePaperDialog.sv-markup-tray-open[open] > #svPaperBottom
    const artwork=instrument(kind,accent);
    if(artwork){
     const key=kind+':'+accent+':'+(engine.getBrushOpacity?.(kind)??1);
-    if(art.dataset.sv666!==key){art.outerHTML=artwork;art=b.querySelector('svg');art.dataset.sv666=key}
+    if(art.dataset.sv667!==key){art.outerHTML=artwork;art=b.querySelector('svg');art.dataset.sv667=key}
    }
-   set(art,{display:'block',position:'static',width:'100%','min-width':'28px','max-width':'47px',height:'110px','min-height':'110px','max-height':'110px',flex:'0 0 110px',overflow:'visible',transform:active?'translateY(-2px)':'translateY(0)',transition:'transform .16s ease',fill:'none'});
+   set(art,{display:'block',position:'static',width:'100%','min-width':'28px','max-width':'52px',height:'110px','min-height':'110px','max-height':'110px',flex:'0 0 110px',overflow:'visible',transform:active?'translateY(-2px)':'translateY(0)',transition:'transform .16s ease',fill:'none'});
    const label=b.querySelector('span');set(label,{display:'none'});
    art.setAttribute('viewBox','0 0 48 112');art.setAttribute('preserveAspectRatio','xMidYMax meet');
    // Extra brushes retain their existing shared vector art.
