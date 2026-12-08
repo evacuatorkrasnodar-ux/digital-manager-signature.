@@ -355,12 +355,14 @@
    w.clearInterval(lyricWatch);lyricWatch=0;lastGap='';
    cancelLyric();++lyricGeneration;lyricsActive=false;lyricData=null;lyricFile=null;current=-2;
    stopLyricFrame();activeWords=[];lyricRows=[];lastLyricTime=-1;
+   const modeChanged=page.classList.contains('sv-karaoke-active');
    page.classList.remove('sv-karaoke-active');if(karaokePanel){karaokePanel.classList.remove('is-settings-open');karaokePanel.inert=true;karaokePanel.hidden=true;}
    if(karaokeSettings)karaokeSettings.hidden=true;
    if(karaokeBody)karaokeBody.inert=false;
    karaokeTools?.setAttribute('aria-expanded','false');
    $('svNowKaraoke')?.setAttribute('aria-pressed','false');
    $('sayviMusicStage')?.setAttribute('aria-label','Обложка текущей песни');
+   if(modeChanged)d.dispatchEvent(new CustomEvent('seyveo:music-player-mode',{detail:{lyrics:false}}));
    scheduleLibraryLyrics(1000);
   }
   function toggleKaraoke(){if(lyricsActive)exitKaraoke();else karaoke()}
@@ -375,7 +377,9 @@
    cancelLyric();++lyricGeneration;lyricsActive=true;lyricData=null;current=-2;lyricFile=file;
    stopLyricFrame();activeWords=[];lyricRows=[];lastLyricTime=-1;lastGap='';
    if(!lyricWatch)lyricWatch=w.setInterval(checkLyricClock,100);
+   const modeChanged=!page.classList.contains('sv-karaoke-active');
    page.classList.add('sv-karaoke-active');karaokePanel.hidden=false;karaokePanel.inert=false;
+   if(modeChanged)d.dispatchEvent(new CustomEvent('seyveo:music-player-mode',{detail:{lyrics:true}}));
    $('svNowKaraoke')?.setAttribute('aria-pressed','true');
    $('sayviMusicStage')?.setAttribute('aria-label','Текст текущей песни');
    setLyricSettings(false);
