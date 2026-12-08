@@ -8291,7 +8291,7 @@ html[data-theme="dark"] #svMusicWelcome .sv-music-welcome-icon{color:#B0D1DB}
  const page=document.getElementById('sayviMusicPage');
  const sheets=['sayviMusicSourcesPanel','sayviMusicCollection','svNowMenu'].map(id=>document.getElementById(id)).filter(Boolean);
  if(!page)return;
- const sync=()=>page.classList.toggle('sv-music-sheet-open',page.dataset.musicView==='player'&&sheets.some(sheet=>!sheet.hidden&&!(sheet.id==='sayviMusicCollection'&&sheet.dataset.collectionMode==='tracks'&&page.classList.contains('sv-queue-inline'))));
+ const sync=()=>page.classList.toggle('sv-music-sheet-open',page.dataset.musicView==='player'&&sheets.some(sheet=>sheet.id!=='svNowMenu'&&!sheet.hidden&&!(sheet.id==='sayviMusicCollection'&&sheet.dataset.collectionMode==='tracks'&&page.classList.contains('sv-queue-inline'))));
  const observer=new MutationObserver(sync);
  sheets.forEach(sheet=>observer.observe(sheet,{attributes:true,attributeFilter:['hidden']}));
  observer.observe(page,{attributes:true,attributeFilter:['data-music-view','hidden','class']});
@@ -11983,7 +11983,7 @@ html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPa
 html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-music-view="player"].sv-queue-inline:not(.sv-music-radio-player):not(.sv-karaoke-active):not(.sv-music-lyrics-mode) > .sv-music-controls > #sayviMusicPlay[aria-pressed="false"] .sv-queue-rounded-play{display:inline!important;fill:currentColor!important;stroke:none!important}
 </style>
 <style id="svUnifiedPlayerMenuV625">
-html:root.sv-music-player-open body #sayviMusicPage#sayviMusicPage #svNowMenu:not([hidden]){display:flex!important;flex-direction:column!important;gap:0!important;overflow-y:auto!important;overscroll-behavior:contain;max-height:min(calc(100vh - 90px),650px)!important;max-height:min(calc(100dvh - 90px),650px)!important;width:min(220px,calc(100vw - 24px))!important;min-width:0!important;max-width:calc(100vw - 24px)!important;box-sizing:border-box!important;background:rgba(30,46,48,.65)!important;color:#f3f6f5!important;border:1px solid rgba(195,218,216,.18)!important;border-radius:27px!important;padding:6px!important;box-shadow:0 12px 32px rgba(0,0,0,.24)!important;-webkit-backdrop-filter:blur(20px) saturate(115%)!important;backdrop-filter:blur(20px) saturate(115%)!important}
+html:root.sv-music-player-open body #sayviMusicPage#sayviMusicPage #svNowMenu:not([hidden]){display:flex!important;flex-direction:column!important;gap:0!important;overflow-y:auto!important;overscroll-behavior:contain;max-height:min(calc(100vh - 90px),650px)!important;max-height:min(calc(100dvh - 90px),650px)!important;width:min(220px,calc(100vw - 24px))!important;min-width:0!important;max-width:calc(100vw - 24px)!important;box-sizing:border-box!important;background:rgba(16,30,31,.38)!important;background-image:none!important;color:#f3f6f5!important;border:1px solid rgba(195,218,216,.18)!important;border-radius:27px!important;padding:6px!important;box-shadow:0 12px 32px rgba(0,0,0,.24)!important;-webkit-backdrop-filter:blur(6px) saturate(110%)!important;backdrop-filter:blur(6px) saturate(110%)!important}
 html:root.sv-music-player-open body #sayviMusicPage#sayviMusicPage.sv-queue-inline #svNowMenu:not([hidden]){position:absolute!important;top:66px!important;right:12px!important;left:auto!important;bottom:auto!important;z-index:11000!important;transform:none!important}
 html:root body #svNowMenu[data-track-actions="true"] #sayviMusicFavoritesToggle{display:none!important}
 html:root body #svNowMenu[data-track-actions="true"]:has(.sv-track-popover-quick .is-quick:nth-child(3)) #svSmartShare{display:none!important}
@@ -12023,7 +12023,10 @@ html:root body #sayviMusicPage #svNowMenu #svNowSoundLab{padding-right:0!importa
 html:root body #sayviMusicPage #svNowMenu #svNowSoundLabSwitch{flex-basis:44px!important;width:44px!important}
 html:root body #sayviMusicPage #svNowMenu .sv-now-studio-arrow{display:none!important}
 html:root body #sayviMusicPage #svNowMenu #svNowSoundLabState{line-height:1.2!important}
-html:root body #sayviMusicPage #svNowMenu>.sv-now-library-delete{position:sticky!important;bottom:0!important;z-index:2!important;background:rgba(30,46,48,.78)!important;min-height:40px!important;border-radius:0 0 20px 20px!important}
+html:root body #sayviMusicPage #svNowMenu>.sv-now-library-delete{position:sticky!important;bottom:0!important;z-index:2!important;background:rgba(16,30,31,.48)!important;min-height:40px!important;border-radius:0 0 20px 20px!important}
 @media(prefers-reduced-transparency:reduce){html:root.sv-music-player-open body #sayviMusicPage#sayviMusicPage #svNowMenu:not([hidden]){background:#1e2e30!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
+/* V630: keep the actual player backdrop visible through the contextual menu. */
+html:root.sv-music-player-open body #sayviMusicPage#sayviMusicPage #svNowMenu:not([hidden])::before,
+html:root.sv-music-player-open body #sayviMusicPage#sayviMusicPage #svNowMenu:not([hidden])::after{content:none!important;display:none!important}
 </style>
 </body></html>
