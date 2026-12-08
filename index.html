@@ -12296,7 +12296,7 @@ html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPa
 html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player) > .sv-music-track-bar > #svNowMore > svg > circle,html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player).sv-queue-inline > #sayviMusicCollection#sayviMusicCollection[data-collection-mode="tracks"]:not([hidden]) > .sv-queue-current-row > .sv-queue-current-more > svg > circle{fill:currentColor!important;stroke:none!important}
 html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player) > .sv-music-track-bar > :is(#sayviMusicFavorite,#svNowMore):focus-visible,html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player).sv-queue-inline > #sayviMusicCollection#sayviMusicCollection[data-collection-mode="tracks"]:not([hidden]) > .sv-queue-current-row > :is(.sv-queue-current-star,.sv-queue-current-more):focus-visible{outline:2px solid currentColor!important;outline-offset:-3px!important}
 </style>
-<style id="svPaperBottomTrayV665">
+<style id="svPaperBottomTrayV666">
 html:root body dialog#notePaperDialog.sv-markup-tray-open[open] > #svPaperBottomControls{visibility:hidden!important;pointer-events:none!important}
 #notePaperDialog #svPaperBrushPicker .sv-markup-tool-row{display:flex!important;align-items:flex-end!important;flex:1 1 auto;min-width:0;gap:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x}
 #notePaperDialog #svPaperBrushPicker .sv-markup-tool-row::-webkit-scrollbar{display:none}
@@ -12315,12 +12315,12 @@ html:root body dialog#notePaperDialog.sv-markup-tray-open[open] > #svPaperBottom
 #notePaperDialog #svPaperBrushPicker button:focus-visible{outline:2px solid #72b9ad!important;outline-offset:-2px!important}
 #notePaperDialog #svPaperBrushPicker .sv-markup-tool-row button::before,#notePaperDialog #svPaperBrushPicker .sv-markup-tool-row button::after,#notePaperDialog #svPaperBrushPicker .sv-markup-trailing button::before,#notePaperDialog #svPaperBrushPicker .sv-markup-trailing button::after{content:none!important;display:none!important}
 
-#notePaperDialog #svPaperBrushPicker .sv-markup-tool-row{border-bottom:1px solid rgba(255,255,255,.085);min-height:106px;align-items:flex-end!important}
+#notePaperDialog #svPaperBrushPicker .sv-markup-tool-row{min-height:106px;align-items:flex-end!important}
 #notePaperDialog #svPaperBrushPicker .sv-markup-trailing{gap:9px;padding-left:9px}
 #notePaperDialog #svPaperBrushPicker .sv-markup-ruler[aria-pressed="true"]{filter:brightness(1.3)}
 #notePaperDialog #svPaperBrushPicker .sv-markup-tool-row button[hidden]{display:none!important}
 </style>
-<script id="svPaperBottomTrayV665Runtime">
+<script id="svPaperBottomTrayV666Runtime">
 (()=>{
  'use strict';
  const dialog=document.getElementById('notePaperDialog'),picker=document.getElementById('svPaperBrushPicker'),grid=picker?.querySelector('.sv-brush-picker-grid'),engine=window.SEYVEO_PAPER;
@@ -12358,8 +12358,8 @@ html:root body dialog#notePaperDialog.sv-markup-tray-open[open] > #svPaperBottom
  const shapeKinds=['line','arrow','rect','circle','triangle','diamond','lasso'];
  for(const kind of shapeKinds){const source=dialog.querySelector('[data-paper-tool="'+kind+'"]');if(!source)continue;const b=document.createElement('button');b.type='button';b.dataset.markupShape=kind;const label=source.getAttribute('aria-label')||source.title||source.textContent.trim()||kind;b.setAttribute('aria-label',label);b.title=label;b.innerHTML=source.querySelector('svg')?.outerHTML||label;shapes.append(b)}
  picker.insertBefore(config,grid);picker.insertBefore(shapes,grid);
- set(picker,{position:'fixed',top:'auto',bottom:'0',left:'50%',right:'auto',transform:'translateX(-50%)',width:'min(680px,100vw)','max-width':'100vw','max-height':'calc(100vh - 90px)',padding:'0 12px calc(12px + env(safe-area-inset-bottom,0px))',margin:'0','box-sizing':'border-box',border:'0','border-top':'1px solid #444649','border-radius':'0',background:'#2c2e31',color:'#f5f5f7','box-shadow':'none','backdrop-filter':'none','-webkit-backdrop-filter':'none','overflow-x':'hidden','overflow-y':'auto'});
- set(grid,{display:'flex','align-items':'center','justify-content':'space-between',gap:'0',padding:'0',margin:'0',width:'100%','min-width':'0',overflow:'hidden',border:'0'});
+ set(picker,{position:'fixed',top:'auto',bottom:'0',left:'50%',right:'auto',transform:'translateX(-50%)',width:'min(680px,100vw)','max-width':'100vw','max-height':'calc(100vh - 90px)',padding:'0 12px calc(16px + env(safe-area-inset-bottom,0px))',margin:'0','box-sizing':'border-box',border:'0','border-top':'1px solid #444649','border-radius':'0',background:'#2c2e31',color:'#f5f5f7','box-shadow':'none','backdrop-filter':'none','-webkit-backdrop-filter':'none','overflow-x':'hidden','overflow-y':'auto'});
+ set(grid,{display:'flex','align-items':'center','justify-content':'space-between',gap:'0',padding:'0',margin:'0',width:'100%','min-width':'0',overflow:'hidden',border:'0','border-bottom':'1px solid #444649'});
  set(title,{display:'none'});
  const roundBase={display:'grid','place-items':'center',width:'38px',height:'38px','min-width':'38px','max-width':'38px','min-height':'38px','max-height':'38px',padding:'0',margin:'0',border:'0','border-radius':'50%','box-shadow':'none',transform:'none',color:'#f5f5f7',overflow:'visible'};
  set(color,{...roundBase,background:'conic-gradient(#ff453a,#ffcc00,#30d158,#64d2ff,#0a84ff,#bf5af2,#ff453a)'});
@@ -12368,25 +12368,43 @@ html:root body dialog#notePaperDialog.sv-markup-tray-open[open] > #svPaperBottom
  const center=color.querySelector('.sv-markup-ink');
  set(center,{position:'absolute',display:'block',left:'50%',top:'50%',width:'28px',height:'28px','min-width':'28px','max-width':'28px','min-height':'28px','max-height':'28px',margin:'0',padding:'0',transform:'translate(-50%,-50%)','box-sizing':'border-box','border-radius':'50%',background:'var(--ink,#216d68)',border:'2px solid #2d2e31','box-shadow':'none','pointer-events':'none'});
  let expanded=false;
+ // Vector tool bodies share a common baseline, with independent tip geometry.
+ // The labels display the real brush opacity, not decorative fake numbers.
+ function instrument(kind,accent){
+  const id='sv666-'+kind,body='url(#'+id+'-body)',tip='url(#'+id+'-tip)',metal='url(#'+id+'-metal)',pink='url(#'+id+'-pink)';
+  const r=(x,y,w,h,rx,fill)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+rx+'" fill="'+fill+'"/>';
+  const p=(d,fill)=>'<path d="'+d+'" fill="'+fill+'"/>';
+  const line=(d,stroke,opacity='.6',w='1')=>'<path d="'+d+'" fill="none" stroke="'+stroke+'" stroke-opacity="'+opacity+'" stroke-width="'+w+'" stroke-linecap="round"/>';
+  const percent=()=>'<text x="24" y="103" font-size="8" text-anchor="middle" fill="#b3b4b6" font-family="Arial,sans-serif">'+Math.round((engine.getBrushOpacity?.(kind)??1)*100)+'</text>';
+  const ring=(y,w=22,h=5)=>r((48-w)/2,y,w,h,1,tip);
+  const defs='<defs><linearGradient id="'+id+'-body"><stop stop-color="#181a1b"/><stop offset=".18" stop-color="#292b2d"/><stop offset=".48" stop-color="#414345"/><stop offset=".72" stop-color="#303234"/><stop offset="1" stop-color="#191b1d"/></linearGradient><linearGradient id="'+id+'-tip"><stop stop-color="'+accent+'"/><stop offset=".48" stop-color="'+accent+'"/><stop offset=".53" stop-color="#fff" stop-opacity=".36"/><stop offset=".68" stop-color="'+accent+'"/><stop offset="1" stop-color="'+accent+'"/></linearGradient><linearGradient id="'+id+'-metal"><stop stop-color="#26282a"/><stop offset=".4" stop-color="#515456"/><stop offset=".64" stop-color="#383a3c"/><stop offset="1" stop-color="#202224"/></linearGradient><linearGradient id="'+id+'-pink"><stop stop-color="#b77980"/><stop offset=".42" stop-color="#eeb2b7"/><stop offset=".7" stop-color="#d89da3"/><stop offset="1" stop-color="#a86670"/></linearGradient></defs>';
+  const art={
+   pen:r(15,76,18,40,0,body)+p('M15 76L17 58L21 23H27L31 58L33 76Z',body)+p('M21 25L23 13H25L27 25Z',tip)+ring(73,24,5)+line('M16 82V113','#73777a','.15'),
+   pencil:r(16,49,16,67,0,body)+p('M16 50L19 37V29H21V22H23V15H25V22H27V29H29V37L32 50Z',body)+p('M23 15L24 10L25 15Z',tip)+r(15,83,18,3,1,'#151617')+line('M18 53V82','#797b7c','.2'),
+   marker:r(14,70,20,47,0,body)+p('M14 71L15 63L20 50V26H28V50L33 63L34 71Z',body)+p('M18 27V15L29 8L30 27Z',tip)+ring(68,24,11)+line('M16 80V115','#858789','.12')+percent(),
+   eraser:r(14,40,20,77,0,body)+r(13,25,22,25,4,pink)+r(13,42,22,8,1,pink)+line('M13 50H35','#141516','.85')+line('M16 55V115','#7f8081','.12'),
+   brush:r(16,60,16,58,0,body)+p('M16 61Q15 48 19 31L24 13Q29 28 31 44L32 61Z',body)+line('M20 33L26 23M18 41L29 28M17 49L30 36M17 57L31 44M19 61L31 52','#777a7c','.55','2')+line('M18 64V115','#777a7c','.15'),
+   calligraphy:r(16,79,16,38,0,body)+p('M16 80L18 60L21 31H27L30 60L32 80Z',body)+p('M20 31L23 15H25L28 31Z',tip)+ring(77,20,4)+percent()
+  }[kind];
+  return art?'<svg class="sv-studio-tool-art" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 112" aria-hidden="true" focusable="false">'+defs+art+'</svg>':'';
+ }
  function polish(){
   const ink=engine.getInkColor?.()||'#216d68';color.style.setProperty('--ink',ink);
   for(const [kind,b] of buttons){
    const active=b.getAttribute('aria-pressed')==='true';
    set(b,{display:b.hidden?'none':'flex',position:'relative','flex':'1 0 28px','min-width':'28px','max-width':'none',width:'auto',height:'106px','min-height':'106px','max-height':'106px',padding:'0',margin:'0',border:'0','border-radius':'0',background:'transparent','box-shadow':'none',overflow:'hidden',transform:'none','align-items':'center','justify-content':'flex-end','flex-direction':'column',gap:'0'});
-   const art=b.querySelector('svg');if(!art)continue;
-   set(art,{display:'block',position:'static',width:'100%','min-width':'28px','max-width':'47px',height:'110px','min-height':'110px','max-height':'110px',flex:'0 0 110px',overflow:'visible',transform:active?'translateY(0)':'translateY(8px)',transition:'transform .16s ease',fill:'none'});
+   let art=b.querySelector('svg');if(!art)continue;
+   const accent=active?ink:({pen:'#e3ded0',pencil:'#131517',marker:'#d64735',brush:'#67696b',calligraphy:'#4d9bea'}[kind]||ink);
+   const artwork=instrument(kind,accent);
+   if(artwork){
+    const key=kind+':'+accent+':'+(engine.getBrushOpacity?.(kind)??1);
+    if(art.dataset.sv666!==key){art.outerHTML=artwork;art=b.querySelector('svg');art.dataset.sv666=key}
+   }
+   set(art,{display:'block',position:'static',width:'100%','min-width':'28px','max-width':'47px',height:'110px','min-height':'110px','max-height':'110px',flex:'0 0 110px',overflow:'visible',transform:active?'translateY(-2px)':'translateY(0)',transition:'transform .16s ease',fill:'none'});
    const label=b.querySelector('span');set(label,{display:'none'});
    art.setAttribute('viewBox','0 0 48 112');art.setAttribute('preserveAspectRatio','xMidYMax meet');
-   const gradients=art.querySelectorAll('linearGradient');const tones=['#1b1d1f','#303234','#414345','#303234','#202224'];
-   // Accent rings identify the tools; active ink always matches the actual engine.
-   const accent=active?ink:({pen:'#e3ded0',pencil:'#131517',marker:'#d64735',brush:'#67696b',calligraphy:'#4d9bea'}[kind]||ink);
-   for(const node of art.querySelectorAll('path[fill],rect[fill]')){
-    const fill=node.getAttribute('fill');
-    if(node.hasAttribute('data-sv-accent')||fill===ink){node.setAttribute('data-sv-accent','');node.setAttribute('fill',accent)}
-   }
-   gradients[0]?.querySelectorAll('stop').forEach((stop,i)=>{const v=tones[i]||tones[0];if(stop.getAttribute('stop-color')!==v)stop.setAttribute('stop-color',v)});
-   const metals=['#45484b','#777d80','#52565a','#303336'];
-   gradients[1]?.querySelectorAll('stop').forEach((stop,i)=>{const v=metals[i]||metals[0];if(stop.getAttribute('stop-color')!==v)stop.setAttribute('stop-color',v)});
+   // Extra brushes retain their existing shared vector art.
+
   }
  }
  function update(){
