@@ -963,7 +963,7 @@ function leaveMeasurement(message=''){
 }
 function open(space,id=null,selectedDate=''){
  // Retire the legacy Health screen without touching stored records.
- if(!META[space]||space==='health')return;
+ if(!META[space])return;
  bpRepeatSourceId='';bpNotice=null;
  const legacyStep=id&&read().find(row=>row.id===id&&row.kind==='Шаги'&&row.space==='health');
  if(legacyStep){
@@ -971,6 +971,7 @@ function open(space,id=null,selectedDate=''){
   window.dispatchEvent(new CustomEvent('seyveo:care-steps-open',{detail:{date:legacyStep.date}}));
   return;
  }
+ if(space==='health')return;
  current=space;editing=id;
  dialog.dataset.space=space;
  measurementFocus(false);
