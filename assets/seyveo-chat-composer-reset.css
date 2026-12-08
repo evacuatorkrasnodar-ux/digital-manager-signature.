@@ -472,3 +472,33 @@ html:root:not([data-theme="dark"]) body #svcpWorkChatScreen[data-view="room"] #s
   --svcp-conversation-blue-blur:none;
  }
 }
+
+
+/* Direct Sayvi chat only: the assistant is already the conversation partner.
+   Other rooms keep the original polishing action and four-column composer. */
+html:root[data-theme] body #svcpWorkChatScreen[data-view="room"] #svcpConversation[data-room-id="dm-sayvi"] #svcpChatFormReset{
+ grid-template-columns:44px minmax(0,1fr) 44px!important;
+}
+html:root[data-theme] body #svcpWorkChatScreen[data-view="room"] #svcpConversation[data-room-id="dm-sayvi"] #svcpChatFormReset > #svcpPolishMessage{display:none!important}
+html:root[data-theme] body #svcpWorkChatScreen[data-view="room"] #svcpConversation[data-room-id="dm-sayvi"] #svcpChatFormReset:not(.svcp-compose-multiline) > .svcp-clean-surface{
+ inset:6px 0 6px 54px!important;
+ height:var(--sv-search-height,44px)!important;
+ border-radius:var(--sv-search-radius,999px)!important;
+}
+html:root[data-theme] body #svcpWorkChatScreen[data-view="room"] #svcpConversation[data-room-id="dm-sayvi"] #svcpChatFormReset:not(.svcp-compose-multiline) > .svcp-clean-editor{
+ left:66px!important;right:52px!important;
+}
+html:root[data-theme] body #svcpWorkChatScreen[data-view="room"] #svcpConversation[data-room-id="dm-sayvi"] #svcpChatFormReset > #svcpChatSendFlat,
+html:root[data-theme] body #svcpWorkChatScreen[data-view="room"] #svcpConversation[data-room-id="dm-sayvi"] #svcpChatFormReset:not(.svcp-compose-multiline) > #svcpVoiceRecord{
+ grid-column:3!important;
+}
+html:root[data-theme] body #svcpWorkChatScreen[data-view="room"] #svcpConversation[data-room-id="dm-sayvi"] #svcpChatFormReset.svcp-compose-multiline > #svcpVoiceRecord{
+ grid-column:2!important;
+}
+html:root[data-theme="light"] body #svcpWorkChatScreen[data-view="room"] #svcpConversation[data-room-id="dm-sayvi"][data-chat-wallpaper="pearl"] #svcpChatFormReset:not(.svcp-compose-multiline) > .svcp-clean-surface{
+ background:var(--sv-search-face,var(--sv-white-pearl-surface))!important;
+ border:var(--sv-search-edge,var(--sv-white-pearl-edge))!important;
+ box-shadow:var(--sv-search-shadow,none)!important;
+ -webkit-backdrop-filter:var(--sv-search-frost,none)!important;
+ backdrop-filter:var(--sv-search-frost,none)!important;
+}
