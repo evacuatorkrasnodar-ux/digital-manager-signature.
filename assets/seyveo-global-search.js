@@ -856,6 +856,11 @@ async function encyclopediaSearch(query,signal){
  if(!Array.isArray(data?.query?.search))throw Error('encyclopedia-invalid');
  return data.query.search.filter(row=>Number.isSafeInteger(row.pageid)&&row.pageid>0).map(row=>({title:row.title,snippet:row.snippet,url:base+'/?curid='+row.pageid}));
 }
+function healthFallback(group,query){
+ const hint=note('Можно открыть поиск по медицинским сайтам в браузере. Это отдельный интернет-запрос, не данные из журнала.');group.append(hint);
+ const a=document.createElement('a');a.textContent='Найти медицинские источники';a.href='https://www.google.com/search?q='+encodeURIComponent(query+' (site:who.int OR site:msdmanuals.com OR site:nhs.uk OR site:medlineplus.gov OR site:minzdrav.gov.ru)');a.target='_blank';a.rel='noopener noreferrer';a.style.cssText='display:block;padding:12px 8px;color:#216d68;font-weight:600;overflow-wrap:anywhere';group.append(a);
+ const b=document.createElement('a');b.textContent='Поиск на NHS (на английском)';b.href='https://www.nhs.uk/search/results?q='+encodeURIComponent(query);b.target='_blank';b.rel='noopener noreferrer';b.style.cssText=a.style.cssText;group.append(b);
+}
 async function searchPublicHere(){
  const raw=field.value.trim(),query=publicQuery(raw);
  const health=healthSearch;
@@ -883,7 +888,7 @@ async function searchPublicHere(){
   }
   if(!current())return;
   if(payload?.status!=='results'){
-   if(health){status.textContent='Живой медицинский поиск недоступен. Попробуйте позже; результаты не подменяются непроверенными статьями.';return;}
+   if(health){status.textContent='Сервер живого поиска недоступен. Можно продолжить в браузере.';healthFallback(group,query);return;}
    if(!consentFor('seyveo-encyclopedia-search-consent-v1','Общий интернет-поиск недоступен. Разрешить поиск этого публичного запроса в Википедии?')){
     status.textContent='Интернет-поиск не выполнен. Локальные результаты доступны.';return;
    }
@@ -895,7 +900,7 @@ async function searchPublicHere(){
   if(!current())return;
   publicSources=(Array.isArray(payload.results)?payload.results:[]).map(safePublicSource).filter(Boolean).filter(row=>!health||healthSource(row)).slice(0,6);
   group.replaceChildren(heading(encyclopedia?'Википедия · справочные статьи':'В интернете · источники'));
-  if(!publicSources.length){group.append(note(health?'Не найдено результатов из выбранных медицинских источников. Уточните общий запрос.':'Ничего не найдено. Попробуй уточнить запрос.'));return;}
+  if(!publicSources.length){group.append(note(health?'Не найдено результатов из выбранных медицинских источников. Уточните общий запрос.':'Ничего не найдено. Попробуй уточнить запрос.'));if(health)healthFallback(group,query);return;}
   if(health)group.append(note('Справочная информация из медицинских источников, не диагноз и не назначение лечения.'));
   for(const [index,entry] of publicSources.entries()){
    const row=itemRow({title:entry.title,meta:entry.meta+(entry.snippet?' · '+entry.snippet:''),action:'public-source:'+index},'record');
@@ -905,7 +910,7 @@ async function searchPublicHere(){
   }
   if(encyclopedia)group.append(note('Справочная информация, не новости и не полный поиск по интернету.'));
  }catch{
-  if(current())status.textContent='Источник временно недоступен. Попробуй ещё раз.';
+  if(current()){status.textContent='Источник временно недоступен. Попробуй ещё раз.';if(health)healthFallback(group,query);}
  }finally{
   clearTimeout(timer);
   if(publicRequest===controller){
