@@ -666,3 +666,92 @@ html:root[data-theme="light"] body #svCabinetDialog{
  --sv-confirm-pressed-edge:var(--sv-volume-card-rim);
  --sv-confirm-ink:#216d68;
 }
+
+/* HEALTH · Sound Lab volume-card controls. Scope to the white Health screen.
+   Existing routes, form validation, records and clinical feedback are unchanged. */
+html:root[data-theme="light"] body dialog#calendarSpaceDialog.cal-space-dialog[open][data-space="health"]{
+ --sv-flat-active:#216d68;
+ --sv-health-action-ink:#216d68;
+}
+html:root[data-theme="light"] body dialog#calendarSpaceDialog.cal-space-dialog[open][data-space="health"] > :is(button.seyveo-dialog-close.sv-nav-arrow,button#calendarHealthHeaderAdd.sv-health-header-add:not([hidden])){
+ box-sizing:border-box!important;
+ top:calc(18px + env(safe-area-inset-top,0px))!important;
+ bottom:auto!important;
+ width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
+ max-width:44px!important;max-height:44px!important;
+ margin:0!important;padding:0!important;
+ transform:none!important;translate:none!important;
+ border-radius:50%!important;
+}
+html:root[data-theme="light"] body dialog#calendarSpaceDialog.cal-space-dialog[open][data-space="health"] > button#calendarHealthHeaderAdd.sv-health-header-add:not([hidden]){
+ left:auto!important;right:calc(14px + env(safe-area-inset-right,0px))!important;
+}
+html:root[data-theme="light"] body dialog#calendarSpaceDialog.cal-space-dialog[open][data-space="health"] > :is(button.seyveo-dialog-close.sv-nav-arrow,button#calendarHealthHeaderAdd.sv-health-header-add)::before,
+html:root[data-theme="light"] body dialog#calendarSpaceDialog.cal-space-dialog[open][data-space="health"] > :is(button.seyveo-dialog-close.sv-nav-arrow,button#calendarHealthHeaderAdd.sv-health-header-add)::after{
+ content:none!important;display:none!important;
+}
+html:root[data-theme="light"] body dialog#calendarSpaceDialog.cal-space-dialog[open][data-space="health"] > button#calendarHealthHeaderAdd > svg{
+ width:20px!important;height:20px!important;
+ fill:none!important;stroke:currentColor!important;stroke-width:1.75!important;
+ stroke-linecap:round!important;stroke-linejoin:round!important;
+}
+html:root[data-theme="light"] body dialog#calendarSpaceDialog.cal-space-dialog[open][data-space="health"] > button#calendarHealthHeaderAdd > svg path{
+ fill:none!important;stroke:currentColor!important;stroke-width:1.75!important;
+}
+html:root[data-theme="light"] body dialog#calendarSpaceDialog.cal-space-dialog[open][data-space="health"] :is(#calendarBpJournalShare,#calendarBpJournalPrint),
+html:root[data-theme="light"] body dialog#calendarSpaceDialog.cal-space-dialog[open][data-space="health"] #calendarBpQuickForm > button.sv-bp-submit,
+html:root[data-theme="light"] body dialog#calendarSpaceDialog.cal-space-dialog[open][data-space="health"] .cal-bp-journal-period,
+html:root[data-theme="light"] body dialog#calendarSpaceDialog.cal-space-dialog[open][data-space="health"] > footer.dock.sv-shared-dock > :is(.sv-health-dock-actions,#navManage){
+ box-sizing:border-box!important;
+ border:var(--sv-volume-card-edge)!important;
+ background:var(--sv-volume-card-face)!important;background-image:none!important;
+ box-shadow:var(--sv-volume-card-shadow)!important;
+ -webkit-backdrop-filter:var(--sv-volume-card-filter)!important;
+ backdrop-filter:var(--sv-volume-card-filter)!important;
+}
+html:root[data-theme="light"] body dialog#calendarSpaceDialog.cal-space-dialog[open][data-space="health"] :is(#calendarBpJournalShare,#calendarBpJournalPrint){
+ width:44px!important;height:44px!important;min-width:44px!important;
+ border-radius:50%!important;padding:11px!important;
+}
+html:root[data-theme="light"] body dialog#calendarSpaceDialog.cal-space-dialog[open][data-space="health"] #calendarBpQuickForm > button.sv-bp-submit{
+ min-height:44px!important;height:auto!important;padding:9px 16px!important;
+ border-radius:999px!important;color:var(--sv-health-action-ink)!important;
+ -webkit-text-fill-color:var(--sv-health-action-ink)!important;
+}
+html:root[data-theme="light"] body dialog#calendarSpaceDialog.cal-space-dialog[open][data-space="health"] #calendarBpQuickForm > button.sv-bp-submit:disabled,
+html:root[data-theme="light"] body dialog#calendarSpaceDialog.cal-space-dialog[open][data-space="health"] #calendarBpQuickForm > button.sv-bp-submit[aria-disabled="true"]{
+ color:#767b80!important;-webkit-text-fill-color:#767b80!important;
+ box-shadow:none!important;
+}
+html:root[data-theme="light"] body dialog#calendarSpaceDialog.cal-space-dialog[open][data-space="health"] .cal-bp-journal-period{
+ display:inline-flex!important;width:max-content!important;max-width:100%!important;
+ align-items:center!important;gap:2px!important;padding:2px!important;
+ border-radius:999px!important;
+}
+html:root[data-theme="light"] body dialog#calendarSpaceDialog.cal-space-dialog[open][data-space="health"] .cal-bp-journal-period > button{
+ min-height:40px!important;padding:5px 12px!important;
+ border:0!important;border-radius:999px!important;
+ background:transparent!important;box-shadow:none!important;
+ color:var(--health-text)!important;-webkit-text-fill-color:currentColor!important;
+}
+html:root[data-theme="light"] body dialog#calendarSpaceDialog.cal-space-dialog[open][data-space="health"] .cal-bp-journal-period > button[aria-pressed="true"]{
+ background:var(--sv-white-pearl-selected)!important;
+ box-shadow:var(--sv-white-pearl-press-shadow)!important;
+ color:var(--sv-health-action-ink)!important;
+}
+html:root[data-theme="light"] body dialog#calendarSpaceDialog.cal-space-dialog[open][data-space="health"] > footer.dock.sv-shared-dock{
+ --sv-health-height:52px;
+ --sv-health-search:52px;
+ --sv-health-blue:#216d68;
+}
+html:root[data-theme="light"] body dialog#calendarSpaceDialog.cal-space-dialog[open][data-space="health"] > footer.dock.sv-shared-dock > .sv-health-dock-actions{border-radius:999px!important;}
+html:root[data-theme="light"] body dialog#calendarSpaceDialog.cal-space-dialog[open][data-space="health"] > footer.dock.sv-shared-dock > #navManage{border-radius:50%!important;color:#216d68!important;}
+html:root[data-theme="light"] body dialog#calendarSpaceDialog.cal-space-dialog[open][data-space="health"] > footer.dock.sv-shared-dock > #navManage svg{stroke:#216d68!important;color:#216d68!important;}
+html:root[data-theme="light"] body dialog#calendarSpaceDialog.cal-space-dialog[open][data-space="health"] > footer.dock.sv-shared-dock .sv-health-dock-tab[aria-pressed="true"]{color:#216d68!important;}
+html:root[data-theme="light"] body dialog#calendarSpaceDialog.cal-space-dialog[open][data-space="health"] :is(#calendarBpJournalShare,#calendarBpJournalPrint):not(:disabled):active,
+html:root[data-theme="light"] body dialog#calendarSpaceDialog.cal-space-dialog[open][data-space="health"] #calendarBpQuickForm > button.sv-bp-submit:not(:disabled):active,
+html:root[data-theme="light"] body dialog#calendarSpaceDialog.cal-space-dialog[open][data-space="health"] > :is(button.seyveo-dialog-close.sv-nav-arrow,button#calendarHealthHeaderAdd.sv-health-header-add):active,
+html:root[data-theme="light"] body dialog#calendarSpaceDialog.cal-space-dialog[open][data-space="health"] > footer.dock.sv-shared-dock > #navManage:active{
+ box-shadow:var(--sv-white-pearl-press-shadow)!important;
+ transform:none!important;opacity:1!important;
+}
