@@ -93,6 +93,7 @@ const providers=Object.freeze({
  }
 });
 let tracks=[],localTracks=[],index=-1,url=null,selectVersion=0,queueOpen=false,collectionMode='tracks',radioFallback=false;
+let trackContextClose=null;
 let seekPreview=null,seekTimer=0;
  const isRadio=()=>!!tracks[index]?.radio;
 const chapterAPI=window.SEYVEO_MUSIC_CHAPTERS;
@@ -861,6 +862,7 @@ function syncResume(){
 let queuePicking=false;const queuePicked=new Set();
 function syncQueueToggle(){
  const active=queueOpen&&collectionMode==='tracks'&&!collection.hidden&&!isRadio();
+ const changed=page.classList.contains('sv-queue-inline')!==active;
  page.classList.toggle('sv-queue-inline',active);
  $('svNowQueue')?.setAttribute('aria-pressed',String(active));
  $('svNowQueue')?.setAttribute('aria-expanded',String(active));
@@ -869,10 +871,13 @@ function syncQueueToggle(){
   favoritesToggle.setAttribute('aria-expanded',String(queueOpen&&collectionMode==='favorites'&&!collection.hidden));
   favoritesToggle.setAttribute('aria-label','Избранное · песен: '+favorites.size);
  }
+ if(changed)document.dispatchEvent(new CustomEvent('seyveo:music-player-mode',{detail:{queue:active}}));
 }
 function hidePanels(){
  queuePicking=false;queuePicked.clear();queueOpen=false;
+ trackContextClose?.();
  collection.hidden=true;
+ if(collection.hasChildNodes())collection.replaceChildren();
  if(sourcesPanel)sourcesPanel.hidden=true;
  if(sourcesToggle)sourcesToggle.setAttribute('aria-expanded','false');
  syncQueueToggle();
@@ -910,7 +915,7 @@ function toggleFavorites(){
 function toggleSources(force){
  if(!sourcesPanel)return;
  const show=typeof force==='boolean'?force:sourcesPanel.hidden;
- if(show){queueOpen=false;collection.hidden=true;syncQueueToggle()}
+ if(show)hidePanels();
  sourcesPanel.hidden=!show;
  sourcesToggle?.setAttribute('aria-expanded',String(show));
  if(show)sourcesClose?.focus({preventScroll:true});
@@ -1507,7 +1512,6 @@ function queueAutoplayButton(){
  b.classList.add('sv-queue-autoplay');b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12c-2.2-3-3.8-4.1-5.8-4.1a4.1 4.1 0 1 0 0 8.2c2 0 3.6-1.1 5.8-4.1s3.8-4.1 5.8-4.1a4.1 4.1 0 1 1 0 8.2c-2 0-3.6-1.1-5.8-4.1Z"/></svg><span>Авто</span>';b.addEventListener('click',toggleAutoplayNext);return b;
 }
 
-let trackContextClose=null;
 function openTrackContext(file,anchor,extras=[],mount=null){
  if(!file||file.radio||!anchor?.isConnected)return false;
  trackContextClose?.();
@@ -1710,6 +1714,8 @@ function renderQueuePicker(){
  search.addEventListener('input',paint);panel.append(head,field,tabs,results);collection.append(panel);paint();updateDone();
 }
 function collectionRender(){
+ // V647: no hidden list or row listeners when the collection is closed.
+ if(!queueOpen){collection.hidden=true;if(collection.hasChildNodes())collection.replaceChildren();syncModes();syncQueueToggle();return;}
  const oldTop=collection.dataset.collectionMode===collectionMode?(collection.querySelector('.sv-collection-list')?.scrollTop||0):0;
  collection.dataset.collectionMode=collectionMode;
  collection.replaceChildren();
