@@ -3,53 +3,55 @@
  * Never styles docks, text canvases, full-screen dialogs or native pickers.
  * Source of truth: docs/SEYVEO-MENU-DESIGN-STANDARD.md
  */
+/* APPROVED REFERENCE: Paper Settings, 8 Dec 2026.
+   The dark menu is the user-approved reference. Light is its neutral counterpart.
+   One material contract; no local color, radius, shadow or blur alternatives. */
 :root{
- --sv-menu-bg:#f7f8fa;
- --sv-menu-text:#252a33;
- --sv-menu-secondary:#747b86;
- --sv-menu-border:1px solid rgba(134,146,156,.22);
- --sv-menu-shadow:0 10px 28px rgba(28,38,48,.10),0 2px 6px rgba(28,38,48,.045),inset 0 1px 0 rgba(255,255,255,.82);
- --sv-menu-item:#f3f4f6;
- --sv-menu-item-border:#e9ebef;
- --sv-menu-item-selected:#e6e9ed;
- --sv-menu-item-selected-border:#d8dde4;
- --sv-menu-rule:rgba(130,139,150,.13);
- --sv-menu-radius:20px;
- --sv-menu-compact-radius:20px;
- --sv-menu-icon-size:20px;
- --sv-menu-icon-stroke:1.6;
- --sv-menu-row-gap:10px;
- --sv-menu-open-duration:160ms;
- --sv-menu-danger:#c13c37;
- --sv-menu-row-radius:11px;
- --sv-menu-action-height:44px;
- --sv-menu-blur:none;
-}
-/* Shared Cold White material matches Sound Lab floating menus. Text and choices
-   retain their existing semantics and size; dark menus remain dark. */
-:root[data-theme="light"]{
- --sv-menu-bg:var(--sv-volume-card-face,#f7f8fa);
- --sv-menu-border:var(--sv-volume-card-edge,1px solid #d5d9de);
- --sv-menu-shadow:var(--sv-volume-card-shadow,0 10px 28px rgba(28,38,48,.10),0 2px 6px rgba(28,38,48,.045),inset 0 1px 0 rgba(255,255,255,.82));
- --sv-menu-blur:none;
- --sv-menu-item:var(--sv-white-pearl-solid,#F7F7F8);
- --sv-menu-item-border:rgba(226,229,234,.55);
- --sv-menu-item-selected:#EDEEF0;
- --sv-menu-item-selected-border:rgba(211,216,222,.65);
+ --sv-menu-reference-dark-bg:rgba(43,43,45,.38);
+ --sv-menu-reference-dark-text:#f3f6f5;
+ --sv-menu-reference-dark-secondary:#aeb0b4;
+ --sv-menu-reference-dark-border:1px solid rgba(220,220,224,.18);
+ --sv-menu-reference-dark-shadow:0 12px 32px rgba(0,0,0,.24);
+ --sv-menu-reference-dark-item:rgba(220,220,224,.08);
+ --sv-menu-reference-dark-item-border:rgba(220,220,224,.14);
+ --sv-menu-reference-dark-selected:rgba(180,180,185,.22);
+ --sv-menu-reference-dark-selected-border:rgba(180,180,185,.28);
+ --sv-menu-reference-dark-rule:rgba(220,220,224,.14);
+ --sv-menu-reference-blur:blur(6px) saturate(110%);
+ --sv-menu-reference-radius:27px;
+ --sv-menu-bg:rgba(250,250,252,.86);
+ --sv-menu-text:#202124;
+ --sv-menu-secondary:#67676c;
+ --sv-menu-border:1px solid rgba(80,80,85,.15);
+ --sv-menu-shadow:0 12px 32px rgba(0,0,0,.12);
+ --sv-menu-item:rgba(80,80,85,.06);
+ --sv-menu-item-border:rgba(80,80,85,.10);
+ --sv-menu-item-selected:rgba(80,80,85,.13);
+ --sv-menu-item-selected-border:rgba(80,80,85,.16);
+ --sv-menu-rule:rgba(80,80,85,.12);
+ --sv-menu-radius:var(--sv-menu-reference-radius);
+ --sv-menu-compact-radius:var(--sv-menu-reference-radius);
+ --sv-menu-icon-size:18px;
+ --sv-menu-icon-stroke:1.45;
+ --sv-menu-row-gap:8px;
+ --sv-menu-open-duration:220ms;
+ --sv-menu-danger:#bc343a;
+ --sv-menu-row-radius:10px;
+ --sv-menu-action-height:40px;
+ --sv-menu-blur:var(--sv-menu-reference-blur);
 }
 :root[data-theme="dark"]{
- --sv-menu-bg:rgba(41,43,48,.98);
- --sv-menu-blur:blur(20px) saturate(108%);
- --sv-menu-danger:#ff898b;
- --sv-menu-text:#f3f3f6;
- --sv-menu-secondary:#b8bdc6;
- --sv-menu-border:1px solid rgba(255,255,255,.14);
- --sv-menu-shadow:0 14px 34px rgba(0,0,0,.35);
- --sv-menu-item:#373a41;
- --sv-menu-item-border:rgba(255,255,255,.10);
- --sv-menu-item-selected:#4b4f58;
- --sv-menu-item-selected-border:rgba(255,255,255,.18);
- --sv-menu-rule:rgba(255,255,255,.14);
+ --sv-menu-bg:var(--sv-menu-reference-dark-bg);
+ --sv-menu-text:var(--sv-menu-reference-dark-text);
+ --sv-menu-secondary:var(--sv-menu-reference-dark-secondary);
+ --sv-menu-border:var(--sv-menu-reference-dark-border);
+ --sv-menu-shadow:var(--sv-menu-reference-dark-shadow);
+ --sv-menu-item:var(--sv-menu-reference-dark-item);
+ --sv-menu-item-border:var(--sv-menu-reference-dark-item-border);
+ --sv-menu-item-selected:var(--sv-menu-reference-dark-selected);
+ --sv-menu-item-selected-border:var(--sv-menu-reference-dark-selected-border);
+ --sv-menu-rule:var(--sv-menu-reference-dark-rule);
+ --sv-menu-danger:#efa8aa;
 }
 /* Reusable opt-in primitives for every new menu. Existing menus are
  * explicitly listed below; don't style every <dialog> or generic .panel. */
@@ -783,7 +785,7 @@ html:root body dialog#notePaperDialog.sv-paper-studio[open] #svPaperBrushPicker.
   border:0!important;border-radius:var(--sv-menu-row-radius)!important;
   background:transparent!important;box-shadow:none!important;
   color:var(--sv-menu-text)!important;
-  text-align:left!important;font:500 14px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif!important;
+  text-align:left!important;font:400 12px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif!important;
  }
  html:root body :is(#svcpInboxMenu,#svcpWorkHistoryMenu,.svcp-work-history-row-menu,
  #svNotebookListMenu,#svNoteTopMenu,#svNoteAttachmentMenu,#svSmartVoiceMenu,
@@ -862,8 +864,8 @@ html:root body dialog#notePaperDialog.sv-paper-studio[open] #svPaperBrushPicker.
  }
 }
 @media(prefers-reduced-transparency:reduce){
- :root,:root[data-theme="light"]{--sv-menu-bg:#f7f8fa;--sv-menu-blur:none}
- :root[data-theme="dark"]{--sv-menu-bg:#292b30;--sv-menu-blur:none}
+ :root,:root[data-theme="light"]{--sv-menu-bg:#fafafc;--sv-menu-blur:none}
+ :root[data-theme="dark"]{--sv-menu-bg:#2b2b2d;--sv-menu-blur:none}
 }
 
 /* Music motion contract: preserve positioning transforms, animate only opacity
