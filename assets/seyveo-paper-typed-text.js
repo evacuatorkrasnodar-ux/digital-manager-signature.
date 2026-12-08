@@ -46,7 +46,7 @@
  function placeControls(){
   const top=controlsTop()+'px';
   hint.style.top=top;
-  if(toolbar)toolbar.style.top=top;
+  if(toolbar){toolbar.style.top=top;const rect=sheet.getBoundingClientRect(),v=window.visualViewport;const bottom=Math.min(rect.bottom,v?v.offsetTop+v.height:window.innerHeight);toolbar.style.setProperty('--sv-ti-available',Math.max(80,Math.floor(bottom-rect.top-controlsTop()-10))+'px');}
  }
  // Apple Notes-like text: a consistent page margin, while the tap still sets
  // the vertical position. A text block can be dragged freely after saving.
@@ -126,8 +126,8 @@
   const done=document.createElement('button');done.type='button';done.className='sv-paper-text-done';done.textContent='Готово';
   const remove=document.createElement('button');remove.type='button';remove.className='sv-paper-text-remove';remove.setAttribute('aria-label','Удалить текст');
   remove.innerHTML=icon('<path d="M4.5 7h15M9 7V4.5h6V7M7 7l.8 12.5h8.4L17 7M10 10.5v6M14 10.5v6"/>');
-  const inspector=window.SEYVEO_EDITOR_CAPSULE?.textInspector({value:{size:draft.size,color:draft.color,font:draft.font||'system',alignment:draft.alignment||'left',mode:draft.mode||'normal'},modes:true,previewScale:.5,onClose(){inspector.hidden=true;toolbar.querySelector('[aria-label="Оформление текста"]')?.setAttribute('aria-expanded','false')},sizes:[24,32,40,44,48,56,64,72,80,88,96,104],justify:false,onChange(value){Object.assign(draft,value);place(editor,draft);autoHeight();}});
-  if(inspector){toolbar.classList.add('sv-text-inspector-host');const footer=document.createElement('div');footer.className='sv-ti-row';const toggle=document.createElement('button');toggle.type='button';toggle.textContent='Aa';toggle.setAttribute('aria-label','Оформление текста');toggle.setAttribute('aria-expanded','false');inspector.hidden=true;toggle.addEventListener('click',()=>{inspector.hidden=!inspector.hidden;toggle.setAttribute('aria-expanded',String(!inspector.hidden))});footer.append(toggle,remove,done);toolbar.append(footer,inspector)}else toolbar.append(minus,plus,color,done,remove);
+  const inspector=window.SEYVEO_EDITOR_CAPSULE?.textInspector({value:{size:draft.size,color:draft.color,font:draft.font||'system',alignment:draft.alignment||'left',mode:draft.mode||'normal'},modes:true,header:false,previewScale:.5,sizes:[24,32,40,44,48,56,64,72,80,88,96,104],justify:false,onChange(value){Object.assign(draft,value);place(editor,draft);autoHeight();}});
+  if(inspector){toolbar.classList.add('sv-text-inspector-host');const footer=document.createElement('div');footer.className='sv-ti-row';const toggle=document.createElement('button');toggle.type='button';toggle.textContent='Aa';toggle.setAttribute('aria-label','Оформление текста');toggle.setAttribute('aria-expanded','false');inspector.hidden=true;toggle.addEventListener('click',()=>{inspector.hidden=!inspector.hidden;toggle.setAttribute('aria-expanded',String(!inspector.hidden))});done.innerHTML=icon('<path d="m5 12 4.5 4.5L19 7"/>');done.setAttribute('aria-label','Готово');done.title='Готово';footer.append(toggle,remove,done);toolbar.append(footer,inspector)}else toolbar.append(minus,plus,color,done,remove);
   layer.append(toolbar);placeControls();
   const syncColor=()=>{color.style.setProperty('--sv-text-color',draft.color)};
   const resize=step=>{
@@ -247,6 +247,8 @@
   action.setAttribute('aria-pressed','false');paper.setTextEditing(-1);
  });
  window.addEventListener('resize',()=>{if(active){placeControls();if(editor){place(editor,draft);autoHeight()}else renderBoxes()}});
+ window.visualViewport?.addEventListener('resize',()=>{if(active)placeControls()});
+ window.visualViewport?.addEventListener('scroll',()=>{if(active)placeControls()});
  // Recognition can hand a newly inserted text object to this same editor.
  // No extra toolbar or second text-editing surface is created.
  window.SEYVEO_PAPER_TEXT=Object.freeze({editLast(){
