@@ -373,7 +373,13 @@ function init(){
    if(!items.length){playlistNotice(el,custom?'Добавьте песни в этот плейлист.':'Подборка появится по мере прослушивания и добавления песен.');return}
    for(const t of items){
     const button=document.createElement('button');button.type='button';button.className='sv-music-library-track';const art=document.createElement('span');art.className='sv-music-track-tile';art.setAttribute('aria-hidden','true');if(!paintCover(art,t.artwork))fallbackCover(art,t);
-    const copy=document.createElement('span');copy.className='sv-music-track-tile-copy';const name=document.createElement('strong');name.textContent=t.title;const artist=document.createElement('small');artist.textContent=t.artist;copy.append(name,artist);button.append(art,copy);const icon=document.createElement('span');icon.className='sv-library-track-play';icon.innerHTML='<svg viewBox="0 0 24 24"><path d="M8 5.5v13L19 12z"/></svg>';button.append(icon);markPlaying(button,t);button.addEventListener('click',()=>play(selected,t));el.append(selectRow?selectRow(button,t.artKey):removable?historySwipe(button,t,el,{label:custom?'Убрать из плейлиста':scope==='smart:favorites'?'Убрать из избранного':scope==='smart:taste'?'Убрать из рекомендаций':'Удалить из истории',remove:()=>{removeIds([t.artKey]);renderTracks()},hold:()=>beginBulk(scope,t.artKey)}):button);watchCover(button,t,art,name,artist,coverGeneration);
+    const copy=document.createElement('span');copy.className='sv-music-track-tile-copy';const name=document.createElement('strong');name.textContent=t.title;const artist=document.createElement('small');artist.textContent=t.artist;copy.append(name,artist);button.append(art,copy);const icon=document.createElement('span');icon.className='sv-library-track-play';icon.innerHTML='<svg viewBox="0 0 24 24"><path d="M8 5.5v13L19 12z"/></svg>';button.append(icon);markPlaying(button,t);button.addEventListener('click',()=>play(selected,t));if(selectRow)el.append(selectRow(button,t.artKey));else{
+    const label=custom?'Убрать из плейлиста':scope==='smart:favorites'?'Убрать из избранного':scope==='smart:taste'?'Убрать из рекомендаций':'Удалить из истории';
+    const remove=()=>{removeIds([t.artKey]);renderTracks()};
+    const open=anchor=>music()?.openTrackContextById?.(t.artKey,anchor,removable?[{key:'remove',label,danger:true,action:remove}]:[]);
+    const row=historySwipe(button,t,el,{label,remove,enabled:()=>removable,hold:()=>open(button)});
+    el.append(addTrackMore(row,button,t,open));
+    }watchCover(button,t,art,name,artist,coverGeneration);
    }
    return;
   }
@@ -451,11 +457,19 @@ function init(){
    if(!saveLists(personalLists.map(p=>({...p,ids:p.ids.filter(id=>!removed.has(id))}))))window.alert('Не удалось обновить сохранённые плейлисты.');
    renderTracks();return true;
   }
+ function addTrackMore(row,button,item,open){
+  row.classList.add('sv-track-has-more');
+  const more=document.createElement('button');more.type='button';more.className='sv-track-more';more.setAttribute('aria-label','Действия: '+item.title);more.setAttribute('aria-haspopup','true');
+  more.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.55"/><circle cx="12" cy="12" r="1.55"/><circle cx="19" cy="12" r="1.55"/></svg>';
+  more.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();open(more)});row.append(more);
+  button.setAttribute('aria-haspopup','true');button.addEventListener('keydown',e=>{if(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10')){e.preventDefault();open(button)}});
+  return row;
+ }
   function searchTrackSwipe(button,item,list,{hold,onRemove}={}){
-   return historySwipe(button,item,list,{label:'Удалить из медиатеки',hold,remove:async()=>{
-    if(!window.confirm('Удалить «'+item.title+'» из медиатеки SEYVEO? Исходный файл останется на устройстве.'))return;
-    if(await removeLibrary([item.artKey]))onRemove?.();
-   }});
+   const remove=async()=>{if(!window.confirm('Удалить «'+item.title+'» из медиатеки SEYVEO? Исходный файл останется на устройстве.'))return;if(await removeLibrary([item.artKey]))onRemove?.()};
+   const open=anchor=>music()?.openTrackContextById?.(item.artKey,anchor,[{key:'remove',label:'Удалить из медиатеки',danger:true,action:remove}]);
+   const row=historySwipe(button,item,list,{label:'Удалить из медиатеки',hold:()=>open(button),remove});
+   return addTrackMore(row,button,item,open);
   }
   function historySwipe(button,item,list,options=null){
   const row=document.createElement('div');row.className='sv-history-swipe';
@@ -549,7 +563,7 @@ function init(){
  const homeCardHandlers=new WeakMap();
  let closeHomeCardMenu=null;
  function openHomeCardMenu(anchor,title,subtitle,actions){
-  if(!anchor.isConnected||!active||!(view==='home'||(view==='library'&&['overview','playlists'].includes(libraryMode))))return false;
+  if(!anchor.isConnected||!active||!(view==='home'||view==='history'||(view==='library'&&['overview','playlists'].includes(libraryMode))))return false;
   closeHomeCardMenu?.();music()?.closeTrackContext?.();
   const menu=document.createElement('div');menu.className='sv-track-popover sv-home-card-popover';menu.setAttribute('role','group');menu.setAttribute('aria-label','Действия: '+title);
   const head=document.createElement('div');head.className='sv-track-popover-title';
@@ -832,16 +846,15 @@ function init(){
     const copy=document.createElement('span');copy.className='sv-music-track-tile-copy';copy.append(title,artist);button.append(art,copy);
     if(recent||view==='library'||view==='history'){const icon=document.createElement('span');icon.className=recent?'sv-music-recent-play':'sv-library-track-play';icon.setAttribute('aria-hidden','true');icon.innerHTML='<svg viewBox="0 0 24 24"><path d="M8 5.5v13L19 12z"/></svg>';button.append(icon)}
     markPlaying(button,item);
-    button.addEventListener('click',()=>{if(item.radio){if(window.SEYVEO_RADIO?.play?.(item.id))show('player')}else if(view==='library'?music()?.playCollection?.(library.map(t=>t.artKey),item.artKey):music()?.playIndexFromSearch?.(item.index))show('player')});el.append(view==='history'?(historySelect?historySelect(button,historyKey(item)):historySwipe(button,item,el,{hold:()=>beginBulk('history',historyKey(item))})):view==='library'?(librarySelect?librarySelect(button,item.artKey):historySwipe(button,item,el,{label:'Удалить из медиатеки',remove:async()=>{if(window.confirm('Удалить загруженную копию из медиатеки SEYVEO? Исходный файл останется на устройстве.')){await removeLibrary([item.artKey]);renderTracks()}},hold:()=>beginBulk(libraryScope,item.artKey)})):recent?homeRecentTile(button):button);
-    if(recent)bindHomeTrackContext(button,item);
-    if(!item.radio&&!historySelect&&!librarySelect&&button.parentElement?.classList.contains('sv-history-swipe')){
-     const wrap=button.parentElement;wrap.classList.add('sv-track-has-more');
-     const more=document.createElement('button');more.type='button';more.className='sv-track-more';more.setAttribute('aria-label','Действия: '+item.title);more.setAttribute('aria-haspopup','true');more.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.55"/><circle cx="12" cy="12" r="1.55"/><circle cx="19" cy="12" r="1.55"/></svg>';
-     more.addEventListener('click',e=>{e.stopPropagation();const extras=[];
-      if(view==='library')extras.push({key:'remove',label:'Удалить из медиатеки',danger:true,action:()=>{if(window.confirm('Удалить загруженную копию из медиатеки SEYVEO? Исходный файл останется на устройстве.'))removeLibrary([item.artKey])}});
-      if(view==='history'||view==='home')extras.push({key:'remove',label:'Удалить из истории',danger:true,action:()=>{if(!music()?.removeRecentHistory?.(item.artKey))historyError();renderTracks()}});
-      music()?.openTrackContextById?.(item.artKey,more,extras);
-     });wrap.append(more);
+    button.addEventListener('click',()=>{if(item.radio){if(window.SEYVEO_RADIO?.play?.(item.id))show('player')}else if(view==='library'?music()?.playCollection?.(library.map(t=>t.artKey),item.artKey):music()?.playIndexFromSearch?.(item.index))show('player')});
+    if(recent){el.append(homeRecentTile(button));bindHomeTrackContext(button,item)}
+    else if(historySelect||librarySelect)el.append(historySelect?historySelect(button,historyKey(item)):librarySelect(button,item.artKey));
+    else{
+     const inLibrary=view==='library',label=inLibrary?'Удалить из медиатеки':'Удалить из истории';
+     const remove=async()=>{if(inLibrary){if(!window.confirm('Удалить загруженную копию из медиатеки SEYVEO? Исходный файл останется на устройстве.'))return;await removeLibrary([item.artKey])}
+      else if(!(item.radio?window.SEYVEO_RADIO?.removeRecentHistory?.(item.id):music()?.removeRecentHistory?.(item.artKey)))historyError();renderTracks()};
+     const open=anchor=>item.radio?openHomeCardMenu(anchor,item.title,item.artist||'Радио',[{key:'play',label:'Слушать радио',run:()=>{if(window.SEYVEO_RADIO?.play?.(item.id))show('player')}},{key:'remove',label,danger:true,run:remove}]):music()?.openTrackContextById?.(item.artKey,anchor,[{key:'remove',label,danger:true,action:remove}]);
+     const row=historySwipe(button,item,el,{label,remove,hold:()=>open(button)});el.append(addTrackMore(row,button,item,open));
     }
     watchCover(button,item,art,title,artist,generation);
    }
