@@ -62,7 +62,7 @@ svg{width:22px;height:22px;display:block;flex:none}
 main{flex:1;min-height:0;overflow:auto;scrollbar-width:none;margin-top:calc(-1 * var(--head-height));padding:calc(var(--head-height) + 10px) 0 calc(var(--dock-size) + var(--dock-bottom) + 24px);scroll-padding-top:calc(var(--head-height) + 10px);scroll-padding-bottom:calc(var(--dock-size) + var(--dock-bottom) + 24px);overscroll-behavior:contain;border:0;outline:0;box-shadow:none}
 main::-webkit-scrollbar{display:none}
 h2,h3,p{margin:0}h2{font-size:27px;font-weight:650;letter-spacing:-.85px}h3{font-size:17px;font-weight:650;letter-spacing:-.3px}
-.muted{color:var(--muted);font-size:13px;line-height:1.55}.intro{margin:4px 0 20px}.intro p{margin-top:5px}
+.muted{color:var(--muted);font-size:13px;line-height:1.55}.intro{margin:4px 0 20px}.summary-date{margin:4px 0 16px}.intro p{margin-top:5px}
 .hero{background:var(--soft);border-radius:24px;padding:18px;margin:0 0 22px;display:flex;gap:14px;align-items:center}
 .orb{width:42px;height:42px;flex:none;border-radius:50%;background:radial-gradient(circle at 30% 20%,#f3ffff 0,#c6e4da 27%,#216d68 65%,#0f4640 90%);overflow:hidden}
 .hero h3{margin-bottom:4px}.hero p{font-size:13px;color:var(--muted);line-height:1.5}
@@ -103,7 +103,7 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 :host([search-open]) .health-tabs,:host([search-open]) .health-search-trigger{visibility:hidden;opacity:0;pointer-events:none}
 </style><div id="healthScreen"><div class="shell"><header><div class="health-header-glass" aria-hidden="true"></div><button class="circle" data-go="back" aria-label="Назад">${ico('back')}</button><h1>Здоровье</h1><button class="circle" data-go="add" aria-label="Добавить запись">${ico('plus')}</button></header><main></main><nav class="health-tabs" aria-label="Разделы здоровья"><button class="tab" data-go="summary">${ico('heart')}Сводка</button><button class="tab" data-go="history">${ico('chart')}История</button><button class="tab" data-go="access">${ico('lock')}Доступ</button></nav><button type="button" class="circle dock-search health-search-trigger" data-go="search" aria-label="Поиск о здоровье" aria-expanded="false">${ico('search')}</button></div></div>`;
 const main=root.querySelector('main'),searchTrigger=root.querySelector('.health-search-trigger');
-host.dataset.healthBuild='document-modal-v17';
+host.dataset.healthBuild='document-modal-v18';
 let view='summary',dockView='summary',period='7',historyKind='pressure',origin=null;
 const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
 function append(tag,cls,txt,parent=main){const n=el(tag,cls,txt);parent.append(n);return n}
@@ -113,7 +113,7 @@ function action(label,go,parent=main,icon='plus'){const b=el('button','action');
 function row(name,sub,icon,go,parent=main){const b=el('button','row');b.type='button';b.dataset.go=go;const a=el('span','symbol');a.innerHTML=ico(icon);const t=el('span','info');t.append(el('strong','',name),el('small','',sub));b.append(a,t);b.insertAdjacentHTML('beforeend',ico('chevron'));parent.append(b)}
 function metric(parent,name,value,unit,icon,go){const b=el('button','metric');b.type='button';b.dataset.go=go;const t=el('span','top');t.innerHTML=ico(icon);t.append(document.createTextNode(name));const a=el('span','arrow');a.innerHTML=ico('chevron');b.append(t,el('span','value',value),el('span','unit',unit),a);parent.append(b)}
 function summary(){const bp=bpRows(),w=wellness(),last=bp[0],sleep=w.sleep.filter(x=>x?.date&&Number.isFinite(Number(x.hours))).slice().sort((a,b)=>b.date.localeCompare(a.date))[0],meds=w.medications.filter(x=>x?.id&&x.name),done=meds.filter(x=>w.medLogs[x.id+'|'+day()]==='taken').length;
- title('Ваше здоровье',new Date().toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'}));
+ append('p','muted summary-date',new Date().toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'}));
  const hero=append('div','hero'),orb=append('div','orb',undefined,hero);orb.setAttribute('aria-hidden','true');const original=document.querySelector('.sv-sayvi-symbol');if(original){const bg=getComputedStyle(original).backgroundImage;if(bg&&bg!=='none')orb.style.backgroundImage=bg;orb.style.backgroundSize='cover'}const text=append('div','',undefined,hero);append('h3','','Сэйви рядом',text);append('p','',last?'Последнее измерение записано. В истории можно посмотреть динамику.':'Добавьте первое измерение, чтобы начать вести историю здоровья.',text);
  section('Показатели');const g=append('div','grid');
  metric(g,'Давление',last?last.s+'/'+last.d:'—','мм рт. ст.','pressure','pressure');
@@ -164,5 +164,5 @@ dialog.addEventListener('cancel',e=>{e.preventDefault();if(window.SEYVEO_GLOBAL_
 dialog.addEventListener('close',()=>{if(dialog.open)return;resetSearch();paintHealthViewport(false);dialog.hidden=true;dialog.style.setProperty('display','none','important')});
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-calendar-space="health"],[data-world-space="health"]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();open()},true);
 window.addEventListener('seyveo:space-edit',e=>{if(e.detail?.space==='health'&&!e.detail?.id)open()});
-window.SEYVEO_HEALTH=Object.freeze({open,close,build:'document-modal-v17'});
+window.SEYVEO_HEALTH=Object.freeze({open,close,build:'document-modal-v18'});
 })();
