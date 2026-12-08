@@ -940,14 +940,15 @@ async function medicalDirect(q,signal){
  if(kind==='drug'){url.searchParams.set('search','openfda.generic_name:"'+term.toUpperCase()+'"');url.searchParams.set('limit','5')}
  else{url.searchParams.set('db','healthTopics');url.searchParams.set('term',term);url.searchParams.set('retmax','4');url.searchParams.set('tool','SEYVEO')}
  let body='';
- // Try the official endpoint directly; same-origin proxy covers browsers without CORS.
- const request=async (address,options={})=>{
+ // Use the same-origin server on localhost; static builds can query the official API.
+ const request=async (address,options={},timeout=6500)=>{
   const c=new AbortController(),abort=()=>c.abort();if(signal.aborted)return null;
-  signal.addEventListener('abort',abort,{once:true});const timer=setTimeout(abort,6500);
+  signal.addEventListener('abort',abort,{once:true});const timer=setTimeout(abort,timeout);
   try{const response=await fetch(address,{...options,signal:c.signal});return response.ok?await response.text():null}catch{return null}finally{clearTimeout(timer);signal.removeEventListener('abort',abort)}
  };
- body=await request(url.href,{credentials:'omit',referrerPolicy:'no-referrer'});
- if(!body&&!signal.aborted){const proxy=await request('/api/seyveo-medical-source',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({message:kind+':'+term})});try{const data=JSON.parse(proxy||'null');if(data?.status==='results')body=data.body}catch{}}
+ const local=['127.0.0.1','localhost'].includes(window.location.hostname);
+ if(local){const proxy=await request('/api/seyveo-medical-source',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({message:kind+':'+term})},11000);try{const data=JSON.parse(proxy||'null');if(data?.status==='results'&&typeof data.body==='string')body=data.body;else if(data?.status==='empty')return []}catch{}}
+ if(!body&&!signal.aborted)body=await request(url.href,{credentials:'omit',referrerPolicy:'no-referrer'});
  if(!body||signal.aborted||body.length>2500000)return [];
  if(kind==='drug'){
   try{
