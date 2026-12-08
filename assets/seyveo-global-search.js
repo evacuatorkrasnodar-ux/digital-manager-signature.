@@ -62,8 +62,12 @@ html:root body #svGlobalSearch.sv-search-compact #svGlobalSearchVoice{width:44px
 html:root body #svGlobalSearch.sv-search-compact #svGlobalSearchVoice svg{display:block!important;width:19px!important;height:19px!important;stroke-width:1.45!important}
 html:root body #svGlobalSearch.sv-search-compact #svGlobalSearchVoice svg :is(rect,path){stroke-width:1.45!important}
 html:root body #svGlobalSearch.sv-search-compact #svGlobalSearchVoice{max-height:44px!important;min-width:44px!important;max-width:44px!important;align-self:center!important}
-html:root body #svGlobalSearch.sv-search-compact #svGlobalSearchInput{display:block!important;box-sizing:border-box!important;flex:1 1 0!important;width:0!important;min-width:0!important;height:42px!important;min-height:0!important;max-height:42px!important;margin:0!important;padding:0!important;border:0!important;line-height:normal!important;font-size:16px!important;font-weight:400!important;letter-spacing:-.02em!important;align-self:center!important;appearance:none!important;-webkit-appearance:none!important}
-html:root body #svGlobalSearch.sv-search-compact #svGlobalSearchInput::placeholder{font-weight:400!important;letter-spacing:-.02em!important}
+html:root body #svGlobalSearch.sv-search-compact #svGlobalSearchInput{display:block!important;box-sizing:border-box!important;flex:1 1 0!important;width:0!important;min-width:0!important;height:42px!important;min-height:42px!important;max-height:42px!important;margin:0!important;padding:9px 0!important;border:0!important;font:400 16px/24px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif!important;letter-spacing:normal!important;align-self:center!important;appearance:none!important;-webkit-appearance:none!important}
+html:root body #svGlobalSearch.sv-search-compact #svGlobalSearchInput::placeholder{font:inherit!important;letter-spacing:normal!important}
+/* Match the compact Sayvi chat field (44px surface, 16px/24px text).
+   Microphone has its own existing 44px geometry and is intentionally untouched. */
+html:root[data-theme][data-theme] body #svGlobalSearch.sv-search-compact .sv-search-bottom>.sv-search-input-shell.sv-search-dock-glass{height:44px!important;min-height:44px!important;max-height:44px!important;box-sizing:border-box!important;border-radius:22px!important;padding-block:0!important;align-items:center!important}
+html:root body #svGlobalSearch.sv-search-compact .sv-search-input-shell>#svGlobalSearchClear:not([hidden]){flex:0 0 32px!important;width:32px!important;min-width:32px!important;height:42px!important;min-height:42px!important;margin:0!important;padding:0!important}
 html:root body #svGlobalSearch.sv-search-compact .sv-search-voice-status:not([hidden]){
  position:relative!important;inset:auto!important;flex:0 0 100%!important;margin:0 0 3px!important;font-size:12px!important;
 }
