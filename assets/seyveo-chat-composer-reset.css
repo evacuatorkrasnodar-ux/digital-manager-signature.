@@ -136,9 +136,9 @@ html body #svcpWorkChatScreen #svcpChatFormReset > #svcpPolishMessage > img{
  box-sizing:border-box!important;display:block!important;
  /* The source includes its own transparent padding. Keep the image INSIDE
     the 44px action slot so it never protrudes below the dock or text row. */
- width:44px!important;height:44px!important;
- min-width:44px!important;max-width:44px!important;
- min-height:44px!important;max-height:44px!important;
+ width:26px!important;height:26px!important;
+ min-width:26px!important;max-width:26px!important;
+ min-height:26px!important;max-height:26px!important;
  aspect-ratio:1/1!important;
  margin:0!important;padding:0!important;
  object-fit:contain!important;object-position:center center!important;
@@ -148,7 +148,7 @@ html body #svcpWorkChatScreen #svcpChatFormReset > #svcpPolishMessage > img{
  overflow:visible!important;box-shadow:none!important;
  filter:none!important;opacity:1!important;
  /* 3px optical inset in the same 44px tap target; touch geometry stays fixed. */
- transform:translateX(3px)!important;translate:none!important;
+ transform:none!important;translate:none!important;
  animation:none!important;transition:none!important;
 }
 html body #svcpWorkChatScreen #svcpChatFormReset > #svcpPolishMessage > span{
@@ -502,3 +502,6 @@ html:root[data-theme="light"] body #svcpWorkChatScreen[data-view="room"] #svcpCo
  -webkit-backdrop-filter:var(--sv-search-frost,none)!important;
  backdrop-filter:var(--sv-search-frost,none)!important;
 }
+
+/* Other conversations keep the real 44px assistant action; only its artwork is smaller. */
+html:root[data-theme] body #svcpWorkChatScreen[data-view="room"] #svcpConversation:not([data-room-id="dm-sayvi"]) #svcpChatFormReset > #svcpPolishMessage > img{width:26px!important;height:26px!important;min-width:26px!important;max-width:26px!important;min-height:26px!important;max-height:26px!important;object-fit:contain!important;transform:none!important;margin:0 auto!important;}
