@@ -872,6 +872,30 @@ async function encyclopediaSearch(query,signal){
  if(!Array.isArray(data?.query?.search))throw Error('encyclopedia-invalid');
  return data.query.search.filter(row=>Number.isSafeInteger(row.pageid)&&row.pageid>0).map(row=>({title:row.title,snippet:row.snippet,url:base+'/?curid='+row.pageid}));
 }
+const medicalDomains=['who.int','nhs.uk','medlineplus.gov','nih.gov','cdc.gov','mayoclinic.org','heart.org','escardio.org','minzdrav.gov.ru','rosminzdrav.ru','rospotrebnadzor.ru','cochrane.org','msdmanuals.com','clevelandclinic.org'];
+async function searchMedicalHere(){
+ const q=field.value.trim();
+ if(!medicalScope||!active||q.length<2||q.length>240)return;
+ cancelPublicSearch();
+ if(isPrivateQuery(q)||/[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?:\d[\s()+-]*){7,}|снилс|номер карты|адрес проживания/iu.test(q)){results.replaceChildren(note('Сформулируйте общий вопрос без персональных данных.'));return;}
+ if(!window.confirm('Отправить этот общий вопрос в интернет? Личные записи журнала не передаются.'))return;
+ const controller=new AbortController();publicRequest=controller;const epoch=searchEpoch;
+ const current=()=>active&&medicalScope&&epoch===searchEpoch&&publicRequest===controller&&field.value.trim()===q;
+ results.replaceChildren(note('Ищу медицинские источники…'));field.blur();
+ const filter=' (site:who.int OR site:nhs.uk OR site:medlineplus.gov OR site:msdmanuals.com OR site:minzdrav.gov.ru OR site:mayoclinic.org)';
+ let timer;try{
+  let payload=null;
+  if(window.SEYVEO_SEARCH_HUB?.searchPublic){
+   try{localStorage.setItem('seyveo-public-web-search-consent-v1','yes')}catch{}
+   try{payload=await Promise.race([window.SEYVEO_SEARCH_HUB.searchPublic(q+filter,{signal:controller.signal}),new Promise(resolve=>{timer=setTimeout(()=>{controller.abort();resolve(null)},12000)})])}catch{}
+  }
+  if(!current())return;
+  const found=(payload?.status==='results'&&Array.isArray(payload.results)?payload.results:[]).map(safePublicSource).filter(x=>x&&medicalDomains.some(d=>{const h=new URL(x.url).hostname.toLowerCase();return h===d||h.endsWith('.'+d)})).slice(0,6);
+  results.replaceChildren(heading('Медицинские источники'));
+  if(found.length){for(const x of found){const a=knowledgeLink(x.title,x.url,'sv-search-external');results.append(a,note(x.meta+(x.snippet?' · '+x.snippet:'')));}results.append(note('Справочная информация, не диагноз и не назначение лечения.'));}
+  else{results.append(note('Нет доступных результатов в приложении. Можно продолжить в браузере.'),knowledgeLink('Поиск по медицинским сайтам','https://www.google.com/search?q='+encodeURIComponent(q+filter),'sv-search-external'));}
+ }finally{clearTimeout(timer);if(publicRequest===controller)publicRequest=null;}
+}
 async function searchPublicHere(){
  const raw=field.value.trim(),query=publicQuery(raw);
  if(!isPublicLookup(query))return;
@@ -945,6 +969,7 @@ function render(){
   results.append(empty);
   return;
  }
+ if(medicalScope){preparedPlan=null;results.append(note('Общий вопрос без личных данных.'));if(raw.length>=2)results.append(actionButton('Найти медицинские источники','medical-search','Поиск по проверенным медицинским сайтам'));return;}
  if(radioContext()){preparedPlan=null;radioResults(window.SEYVEO_RADIO?.search?.(raw)||[],raw);return;}
  if(podcastContext()){preparedPlan=null;results.append(raw?actionButton('Найти подкасты','podcast-search','Каталог подкастов'):note('Название, автор или тема.'));if(raw.length>=2)results.append(actionButton('Спросить Сэйви','ask','Другие вопросы в чате'));return;}
 
@@ -1006,6 +1031,7 @@ function render(){
 async function submitSearch(){
  const raw=field.value.trim();
  if(!raw)return;
+ if(medicalScope){await searchMedicalHere();return;}
  if(radioContext()){await searchRadioOnline();return;}
  if(podcastContext()){close();window.SEYVEO_PODCAST_SEARCH?.search(raw);return;}
  if(tasksContext()&&!isQuestion(withoutWake(raw))&&!needsAssistant(withoutWake(raw))){close();window.SEYVEO_WORK_SHELL?.searchTasks(raw);return;}
@@ -1074,7 +1100,7 @@ function stopSearchVoice(){
 function startSearchVoice(){
  if(!active||!SpeechInput)return;
  if(searchRecognition){stopSearchVoice();return;}
- if(!consentFor('seyveo-search-voice-consent-v1','Разрешить голосовой поиск? Для распознавания речи браузер может передавать звук своему сервису.'))return;
+ if(medicalScope){if(!window.confirm('Разрешить голосовой поиск? Браузер может передавать звук своему сервису. Не диктуйте личные данные.'))return;}else if(!consentFor('seyveo-search-voice-consent-v1','Разрешить голосовой поиск? Для распознавания речи браузер может передавать звук своему сервису.'))return;
  const rec=new SpeechInput();searchRecognition=rec;
  rec.lang='ru-RU';rec.interimResults=false;rec.continuous=false;
  searchVoice?.setAttribute('aria-pressed','true');
@@ -1096,10 +1122,11 @@ function startSearchVoice(){
  field.blur();
  try{rec.start()}catch{stopSearchVoice();if(voiceStatus){voiceStatus.hidden=false;voiceStatus.textContent='Голосовой поиск недоступен.';}}
 }
-let studioSearchDialog=null,studioSearchOrigin=null;
+let studioSearchDialog=null,studioSearchOrigin=null,medicalScope=false,searchOwner=null,searchOnClose=null;
 function open(options={}){
- if(active)return true;
+ if(active){if(options.scope==='health'&&!medicalScope)close();else return true;}
  const studio=options.studioDialog;
+ medicalScope=options.scope==='health'&&!!studio?.open;searchOwner=options.source||null;searchOnClose=typeof options.onClose==='function'?options.onClose:null;
  if(!studio?.open&&(trigger.dataset.svMusicAction||trigger.dataset.svBrowserAction))return false;
  previousFocus=options.source||document.activeElement;
  if(studio?.open){
@@ -1118,8 +1145,8 @@ function open(options={}){
  previousOverflow=document.body.style.overflow;
  document.body.style.overflow='hidden';
  field.value='';
- const radio=radioContext(),podcast=podcastContext(),music=location.hash==='#sayvi-music'&&!radio;
- const scope=searchContext().kind;
+ const radio=!medicalScope&&radioContext(),podcast=!medicalScope&&podcastContext(),music=!medicalScope&&location.hash==='#sayvi-music'&&!radio;
+ const scope=medicalScope?'health':searchContext().kind;
  // The same bottom capsule always names the active search scope.
  const placeholder=radio?'Станции, частоты, жанры':podcast?'Подкасты, авторы, темы':({
   music:'Поиск музыки',
@@ -1129,7 +1156,7 @@ function open(options={}){
   calendar:'События, встречи, даты',
   life:'Заметки, дела, события',
   picture:'Фото, изображения',
-  health:'Показатели, записи здоровья',
+  health:'Вопрос о здоровье',
   video:'Видео, названия, авторы',
   manage:'Настройки, разделы',
   global:'Спроси или найди…'
@@ -1141,6 +1168,7 @@ function open(options={}){
  const title=screen.querySelector('.sv-search-header h2');if(title)title.textContent=radio?'Поиск радио':podcast?'Поиск подкастов':'Поиск';
  {closeButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';closeButton.setAttribute('aria-label','Закрыть поиск')}
  if(searchVoice)searchVoice.hidden=!SpeechInput;
+ screen.classList.toggle('sv-search-medical',medicalScope);
  syncSearchViewport();
  render();
  // Focusing within the real tap gesture allows iOS to display the keyboard.
@@ -1168,7 +1196,7 @@ function close({restoreFocus=false}={}){
  trigger.setAttribute('aria-expanded','false');
  trigger.setAttribute('aria-label','Умный поиск SEYVEO');
  if(restoreFocus&&(previousFocus?.isConnected))previousFocus.focus({preventScroll:true});
- previousFocus=null;
+ previousFocus=null;const notify=searchOnClose;searchOnClose=null;searchOwner=null;medicalScope=false;screen.classList.remove('sv-search-medical');notify?.();
 }
 function visit(action,{reveal=false}={}){
  if(action==='knowledge-enable'){
@@ -1177,6 +1205,7 @@ function visit(action,{reveal=false}={}){
   }
   return;
  }
+ if(action==='medical-search'&&medicalScope){void searchMedicalHere();return;}
  if(action==='public-search'){void searchPublicHere();return;}
  if(action.startsWith('public-source:')){
   const entry=publicSources[Number(action.slice(14))];
@@ -1353,7 +1382,7 @@ searchBottom?.addEventListener('touchend',event=>{
 },{passive:false});
 searchBottom?.addEventListener('touchcancel',()=>{dismissTouch=null},{passive:true});
 // Dismiss the small sheet on a tap outside, without changing the existing route.
-document.addEventListener('pointerdown',event=>{if(active&&!screen.contains(event.target)&&!event.composedPath().includes(screen)&&!event.composedPath().includes(trigger))close();},{capture:true});
+document.addEventListener('pointerdown',event=>{if(active&&!screen.contains(event.target)&&!event.composedPath().includes(screen)&&!event.composedPath().includes(trigger)&&!event.composedPath().includes(searchOwner))close();},{capture:true});
 clearSearch?.addEventListener('click',()=>{stopSearchVoice();field.value='';render();field.focus({preventScroll:true});});
 searchVoice?.addEventListener('click',startSearchVoice);
 window.addEventListener('resize',scheduleSearchViewport);
@@ -1386,7 +1415,7 @@ document.addEventListener('seyveo:browser-open',()=>{if(active)close()});
 window.addEventListener('seyveo:personal-tasks-changed',()=>{if(active)render()});
 window.addEventListener('seyveo:notes-changed',()=>{if(active)render()});
 window.addEventListener('seyveo:life-events-changed',()=>{if(active)render()});
-window.SEYVEO_GLOBAL_SEARCH=Object.freeze({open,close,isOpen:()=>active,routeFor,intention,isDockAvailable:dockAvailable});
+window.SEYVEO_GLOBAL_SEARCH=Object.freeze({open,close,isOpen:()=>active,isMedicalOpen:()=>active&&medicalScope,routeFor,intention,isDockAvailable:dockAvailable});
  // Hide duplicate entry points only when the actual dock search is usable.
  const root=document.documentElement;
  let availabilityFrame=0,previousAvailability=null;
