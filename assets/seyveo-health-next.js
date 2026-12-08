@@ -342,7 +342,7 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 .health-chart-halo{fill:none;stroke:var(--history-accent,var(--green));stroke-width:1.6}
 .health-chart-live,.health-chart-reset{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .health-chart-reset:focus-visible{width:auto;height:auto;clip-path:none;right:4px;top:3px;padding:6px 9px;border-radius:9px;background:var(--paper);color:var(--green);font-size:12px;z-index:2}
-.health-chart-interactive:has(.health-chart-selection[visibility=visible]) .health-chart-reset{width:auto;height:auto;min-height:32px;clip-path:none;right:36px;top:0;padding:4px 8px;border-radius:8px;background:var(--paper);color:var(--green);font-size:10px;cursor:pointer}
+.health-chart-interactive.has-selection .health-chart-reset{width:auto;height:auto;min-height:32px;clip-path:none;right:36px;top:0;padding:4px 8px;border-radius:8px;background:var(--paper);color:var(--green);font-size:10px;cursor:pointer}
 .pressure-date,.history-date{min-height:1.5em;font-variant-numeric:tabular-nums}
 .health-chart-interactive svg{animation:svHealthChartEnter .18s ease-out}
 @keyframes svHealthChartEnter{from{opacity:.55}to{opacity:1}}
@@ -476,13 +476,13 @@ function attachHealthChart(svg,parent,points,options){
  let selected=-1,active=null;
  function choose(i){
   i=Math.max(0,Math.min(points.length-1,i));if(i===selected)return;
-  selected=i;const p=points[i];marker.setAttribute('visibility','visible');guide.setAttribute('x1',p.x);guide.setAttribute('x2',p.x);
+  selected=i;const p=points[i];wrap.classList.add('has-selection');marker.setAttribute('visibility','visible');guide.setAttribute('x1',p.x);guide.setAttribute('x2',p.x);
   dots.forEach((dot,j)=>{dot.setAttribute('visibility',j<p.ys.length?'visible':'hidden');if(j<p.ys.length){dot.setAttribute('cx',p.x);dot.setAttribute('cy',p.ys[j])}});
   options.show(p.row);const label=options.describe(p.row)+' · '+chartRecordDate(p.row);wrap.setAttribute('aria-valuenow',String(i+1));wrap.setAttribute('aria-valuetext',label);live.textContent=label;
  }
- function reset(){selected=-1;marker.setAttribute('visibility','hidden');options.restore();wrap.setAttribute('aria-valuenow',String(points.length));wrap.setAttribute('aria-valuetext','Обзор периода. '+points.length+' записей.');live.textContent='Обзор периода'}
+ function reset(){selected=-1;wrap.classList.remove('has-selection');marker.setAttribute('visibility','hidden');options.restore();wrap.setAttribute('aria-valuenow',String(points.length));wrap.setAttribute('aria-valuetext','Обзор периода. '+points.length+' записей.');live.textContent='Обзор периода'}
  function locate(e){const matrix=svg.getScreenCTM();if(!matrix)return;const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(matrix.inverse());choose(nearestHealthPoint(points,q.x,q.y))}
- wrap.addEventListener('pointerdown',e=>{if(e.button!==0||active!==null)return;active=e.pointerId;try{wrap.setPointerCapture(active)}catch{}locate(e)});
+ wrap.addEventListener('pointerdown',e=>{if(e.button!==0||active!==null||e.target.closest?.('button'))return;active=e.pointerId;try{wrap.setPointerCapture(active)}catch{}locate(e)});
  wrap.addEventListener('pointermove',e=>{if(e.pointerId===active)locate(e)});
  const finish=e=>{if(e.pointerId===active)active=null};
  wrap.addEventListener('pointerup',finish);wrap.addEventListener('pointercancel',finish);wrap.addEventListener('lostpointercapture',finish);
