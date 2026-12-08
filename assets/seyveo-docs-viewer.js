@@ -580,7 +580,7 @@ function mount(target,file,{onSignImage=null,onSayvi=null,onEdit=null,onSaveCopy
   stage.classList.remove('svdv-photo-mode','svdv-photo-text-mode','svdv-photo-adjust-mode');
   stage.replaceChildren(...photoOriginalNodes);stage.scrollTop=photoOldTop;
   photoActions(...normalPhotoActions);
-  more.hidden=!!onApplyPhoto||!Array.from(moreBody.children).some(n=>!n.hidden);
+  more.hidden=!Array.from(moreBody.children).some(n=>!n.hidden);
   onPhotoMode?.('');say('');
  }
  function photoCancel(){return action('Отмена','back',()=>{if(!photoBusy||photoMode==='text')endPhoto();});}
@@ -946,11 +946,18 @@ const palmTouch=(e,until)=>e.pointerType==='touch'&&(Date.now()<until||Math.max(
  more.append(moreBody);
  if(info.kind==='image'){
   normalPhotoActions=Array.from(toolbar.children);
+  // Scan: keep five editing actions directly visible; secondary document actions retain their original handlers in More.
+  if(onApplyPhoto){
+   const secondary=normalPhotoActions.slice(5);
+   normalPhotoActions=normalPhotoActions.slice(0,5);
+   moreBody.replaceChildren(...secondary);
+   summary.setAttribute('aria-label','Дополнительные действия сканера');
+  }
   photoActions(...normalPhotoActions);toolbar.append(photoRail);
   if(typeof ResizeObserver==='function'){photoRailObserver=new ResizeObserver(syncPhotoRail);photoRailObserver.observe(photoRail);}
   window.addEventListener('resize',syncPhotoRail,{passive:true});
  }
- toolbar.append(more);more.hidden=!!onApplyPhoto||!Array.from(moreBody.children).some(n=>!n.hidden);
+ toolbar.append(more);more.hidden=!Array.from(moreBody.children).some(n=>!n.hidden);
  const dismissMore=event=>{if(!more.contains(event.target))more.open=false;};
  const closeMoreOnEscape=event=>{if(event.key==='Escape'&&more.open){event.preventDefault();more.open=false;summary.focus();}};
  document.addEventListener('pointerdown',dismissMore,{passive:true});
