@@ -275,6 +275,23 @@
   -webkit-backdrop-filter:none;backdrop-filter:none;
  }
 }
+/* V608 · one volume-card face for each actual light header control.
+   The group owns the relief; its inner glyph buttons remain flat. */
+:host(:not([data-theme="dark"])) .control,
+:host(:not([data-theme="dark"])) .control:is(:hover,:focus,:active),
+:host(:not([data-theme="dark"])[data-task-tools="true"]) .sv-history-dual,
+:host(:not([data-theme="dark"])[data-business-tools="true"]) .sv-history-dual{
+ background:var(--sv-volume-card-face,#f7f8fa);
+ background-image:none;
+ border:var(--sv-volume-card-edge,1px solid #d5d9de);
+ box-shadow:var(--sv-volume-card-shadow,0 10px 28px rgba(28,38,48,.10),0 2px 6px rgba(28,38,48,.045),inset 0 1px 0 rgba(255,255,255,.82));
+ -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+:host(:not([data-theme="dark"]):is([data-task-tools="true"],[data-business-tools="true"])) .sv-history-dual .control,
+:host(:not([data-theme="dark"]):is([data-task-tools="true"],[data-business-tools="true"])) .sv-history-dual .control:is(:hover,:focus,:active){
+ background:transparent;background-image:none;border:0;box-shadow:none;
+ -webkit-backdrop-filter:none;backdrop-filter:none;
+}
 `;
  const BACK=window.SEYVEO_NAV_GLYPHS?.svg('back')||'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>';
  const PLUS=window.SEYVEO_NAV_GLYPHS?.svg('plus')||'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5.5v13M5.5 12h13"/></svg>';
