@@ -892,7 +892,7 @@ function showCollection(mode){
  collection.scrollTop=0;
  const list=collection.querySelector('.sv-collection-list');if(list)list.scrollTop=0;
  syncQueueToggle();
- collection.querySelector('.sv-music-panel-close')?.focus({preventScroll:true});
+ (page.dataset.musicView==='player'&&page.classList.contains('sv-queue-inline')?minimize:collection.querySelector('.sv-music-panel-close'))?.focus({preventScroll:true});
  return true;
 }
 function showQueue(){return showCollection('tracks')}
@@ -2028,6 +2028,8 @@ function minimizeMusic(){
  return true;
 }
 minimize?.addEventListener('click',()=>{
+ // V645: the common top handle replaces the inline queue grabber.
+ if(page.dataset.musicView==='player'&&page.classList.contains('sv-queue-inline')){hidePanels();return}
  // The left header arrow handles nested Back; this control only collapses.
  if(!window.SEYVEO_MUSIC_DOCK?.closePlayer?.())minimizeMusic();
 });
