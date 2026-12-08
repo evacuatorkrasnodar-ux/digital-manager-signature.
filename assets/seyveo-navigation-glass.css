@@ -707,6 +707,12 @@ html:root[data-theme="light"] body #svWorkShell#svWorkShell[data-shared-work="tr
  box-shadow:none!important;
  position:relative!important;isolation:isolate!important;
 }
+/* Work selection uses the same green ink as the Sound Lab mode selector.
+   Keep the shared moving face and all other segmented controls unchanged. */
+html:root[data-theme="light"] body #svWorkShell#svWorkShell[data-shared-work="true"] > #svWorkTabs#svWorkTabs:not([hidden]) > button[data-sv-work-tab]:not([hidden]):is([aria-pressed="true"],[aria-selected="true"],:active){
+ color:#195a56!important;
+ -webkit-text-fill-color:currentColor!important;
+}
 /* V134: approved gray track / white inset reference. Identical contrast
    across viewports. Keep existing geometry, safe areas and hit targets. */
 @media(prefers-reduced-transparency:reduce){
