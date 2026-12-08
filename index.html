@@ -12407,7 +12407,7 @@ html:root body dialog#notePaperDialog#notePaperDialog.sv-paper-studio.sv-markup-
 #notePaperDialog #svPaperBrushPicker button:focus-visible{outline:2px solid #72b9ad!important;outline-offset:-2px!important}
 #notePaperDialog #svPaperBrushPicker .sv-markup-tool-row button::before,#notePaperDialog #svPaperBrushPicker .sv-markup-tool-row button::after,#notePaperDialog #svPaperBrushPicker .sv-markup-trailing button::before,#notePaperDialog #svPaperBrushPicker .sv-markup-trailing button::after{content:none!important;display:none!important}
 
-#notePaperDialog #svPaperBrushPicker .sv-markup-tool-row{min-height:110px;align-items:flex-end!important}
+#notePaperDialog #svPaperBrushPicker .sv-markup-tool-row{min-height:clamp(54px,13vw,84px);align-items:flex-end!important}
 #notePaperDialog #svPaperBrushPicker .sv-markup-trailing{gap:9px;padding-left:9px}
 #notePaperDialog #svPaperBrushPicker .sv-markup-ruler[aria-pressed="true"]{filter:brightness(1.3)}
 #notePaperDialog #svPaperBrushPicker .sv-markup-tool-row button[hidden]{display:none!important}
@@ -12495,8 +12495,8 @@ html:root body dialog#notePaperDialog#notePaperDialog > .sv-markup-tool-tooltip:
  const ruler=document.createElement('button');ruler.type='button';ruler.className='sv-markup-ruler';ruler.dataset.markupShape='line';ruler.title='Прямая линия';ruler.setAttribute('aria-label','Прямая линия');
  ruler.innerHTML='<svg viewBox="0 0 40 112" aria-hidden="true"><defs><linearGradient id="svRulerGraphite"><stop stop-color="#303234"/><stop offset="1" stop-color="#444648"/></linearGradient></defs><rect x="4" y="13" width="34" height="108" rx="1" fill="url(#svRulerGraphite)"/><path d="M6 17h12M6 24h5M6 31h5M6 38h5M6 45h10M6 52h5M6 59h5M6 66h5M6 73h12M6 80h5M6 87h5M6 94h5M6 101h10M6 108h5" fill="none" stroke="#a1a2a3" stroke-opacity=".65" stroke-width="1"/></svg>';
  row.insertBefore(ruler,buttons.get('calligraphy')||null);
- set(ruler,{display:'flex',position:'relative',flex:'1 1 28px','min-width':'26px','max-width':'54px',width:'auto',height:'clamp(65px,18vw,112px)','min-height':'clamp(65px,18vw,112px)','max-height':'clamp(65px,18vw,112px)',padding:'0',margin:'0',border:'0',background:'transparent','box-shadow':'none','border-radius':'0',overflow:'hidden','align-items':'flex-end','justify-content':'center'});
- set(ruler.querySelector('svg'),{display:'block',position:'static',width:'100%','max-width':'46px',height:'clamp(65px,18vw,112px)','min-height':'clamp(65px,18vw,112px)',transform:'none'});
+ set(ruler,{display:'flex',position:'relative',flex:'1 1 28px','min-width':'26px','max-width':'54px',width:'auto',height:'clamp(54px,13vw,84px)','min-height':'clamp(54px,13vw,84px)','max-height':'clamp(54px,13vw,84px)',padding:'0',margin:'0',border:'0',background:'transparent','box-shadow':'none','border-radius':'0',overflow:'hidden','align-items':'flex-end','justify-content':'center'});
+ set(ruler.querySelector('svg'),{display:'block',position:'static',width:'100%','max-width':'46px',height:'clamp(54px,13vw,84px)','min-height':'clamp(54px,13vw,84px)',transform:'none'});
  const title=picker.querySelector('.sv-brush-picker-title');
  const config=document.createElement('div');config.className='sv-markup-config';config.hidden=true;
  const swatches=picker.querySelector('.sv-studio-quick-colors'),precise=picker.querySelector('.sv-studio-precise'),opacity=picker.querySelector('.sv-brush-opacity');
@@ -12527,17 +12527,17 @@ html:root body dialog#notePaperDialog#notePaperDialog > .sv-markup-tool-tooltip:
  set(gradient,{display:'block',width:'100%',height:'34px',border:'0','border-radius':'9px',background:'#414347',color:'#f5f5f7','font-size':'13px','margin-top':'8px'});
  gradient.addEventListener('click',()=>{dialog.querySelector('#svPaperNewDock [data-paper-tool="pen"]')?.click();document.getElementById('notePaperColorTrigger')?.click()});config.append(gradient);
  picker.insertBefore(config,grid);
- set(picker,{position:'fixed',top:'auto',bottom:'0',left:'50%',right:'auto',transform:'translateX(-50%)',width:'min(680px,100vw)','max-width':'100vw','max-height':'calc(100vh - 90px)',padding:'0 0 max(clamp(24px,8vw,54px),env(safe-area-inset-bottom,0px))',margin:'0','box-sizing':'border-box',border:'0','border-top':'1px solid #444649','border-radius':'0',background:'#2e3033',color:'#f5f5f7','box-shadow':'none','backdrop-filter':'none','-webkit-backdrop-filter':'none','overflow-x':'hidden','overflow-y':'auto'});
- set(grid,{display:'grid','grid-template-columns':'minmax(0,1fr)','align-items':'center',gap:'0',padding:'8px 12px 0',margin:'0',width:'100%','box-sizing':'border-box','min-width':'0',overflow:'hidden',border:'0','border-bottom':'1px solid #444649'});
- set(row,{'min-height':'clamp(65px,18vw,112px)',width:'100%','max-width':'680px','justify-content':'safe center',gap:'2px','-webkit-overflow-scrolling':'touch'});
- set(trailing,{display:'flex','align-items':'center','justify-content':'center',width:'100%',gap:'0',padding:'4px 0 0','border-top':'1px solid #444649','box-sizing':'border-box',transform:'none'});
+ set(picker,{position:'fixed',top:'auto',bottom:'0',left:'50%',right:'auto',transform:'translateX(-50%)',width:'min(680px,100vw)','max-width':'100vw','max-height':'calc(100vh - 90px)',padding:'0 0 max(4px,env(safe-area-inset-bottom,0px))',margin:'0','box-sizing':'border-box',border:'0','border-top':'1px solid #444649','border-radius':'0',background:'#2e3033',color:'#f5f5f7','box-shadow':'none','backdrop-filter':'none','-webkit-backdrop-filter':'none','overflow-x':'hidden','overflow-y':'auto'});
+ set(grid,{display:'grid','grid-template-columns':'minmax(0,1fr)','align-items':'center',gap:'0',padding:'3px 12px 0',margin:'0',width:'100%','box-sizing':'border-box','min-width':'0',overflow:'hidden',border:'0','border-bottom':'0'});
+ set(row,{'min-height':'clamp(54px,13vw,84px)',width:'100%','max-width':'680px','justify-content':'safe center',gap:'2px','-webkit-overflow-scrolling':'touch'});
+ set(trailing,{display:'flex','align-items':'center','justify-content':'center',width:'100%',gap:'0',padding:'0','border-top':'1px solid #444649','box-sizing':'border-box',transform:'none'});
  set(title,{display:'none'});
  const roundBase={display:'grid','place-items':'center',width:'44px',height:'44px','min-width':'40px','max-width':'44px','min-height':'44px','max-height':'44px',padding:'0',margin:'0',border:'0','border-radius':'50%','box-shadow':'none',transform:'none',color:'#f5f5f7',overflow:'visible'};
  set(color,{...roundBase,background:'conic-gradient(#ff453a,#ffcc00,#30d158,#64d2ff,#0a84ff,#bf5af2,#ff453a)'});
  set(color,{position:'relative',background:'transparent'});
  const center=color.querySelector('.sv-markup-ink');
  const ring=document.createElement('i');ring.className='sv-markup-rainbow';ring.setAttribute('aria-hidden','true');color.append(ring);ring.append(center);
- set(ring,{position:'absolute',display:'block',left:'50%',top:'50%',transform:'translate(-50%,-50%)','clip-path':'none',clip:'auto',visibility:'visible',opacity:'1',margin:'0',padding:'0',width:'clamp(27px,6.8vw,46px)',height:'clamp(27px,6.8vw,46px)','border-radius':'50%',background:'conic-gradient(from 5deg,#ffe15d,#f28a45,#e66185,#ad69df,#4d91ef,#56d4c6,#91dc66,#ffe15d)','box-shadow':'0 0 0 1px rgba(0,0,0,.2)','pointer-events':'none'});
+ set(ring,{position:'absolute',display:'block',left:'50%',top:'50%',transform:'translate(-50%,-50%)','clip-path':'none',clip:'auto',visibility:'visible',opacity:'1',margin:'0',padding:'0',width:'clamp(26px,6vw,34px)',height:'clamp(26px,6vw,34px)','border-radius':'50%',background:'conic-gradient(from 5deg,#ffe15d,#f28a45,#e66185,#ad69df,#4d91ef,#56d4c6,#91dc66,#ffe15d)','box-shadow':'0 0 0 1px rgba(0,0,0,.2)','pointer-events':'none'});
  set(center,{position:'absolute',display:'block',left:'50%',top:'50%',width:'78%',height:'78%','min-width':'0','max-width':'none','min-height':'0','max-height':'none',margin:'0',padding:'0',transform:'translate(-50%,-50%)','box-sizing':'border-box','border-radius':'50%',background:'var(--ink,#216d68)',border:'1.5px solid #303236','box-shadow':'inset 0 0 0 1px rgba(255,255,255,.25)','pointer-events':'none'});
  // Vector tool bodies share a common baseline, with independent tip geometry.
  // The labels display the real brush opacity, not decorative fake numbers.
@@ -12569,7 +12569,7 @@ html:root body dialog#notePaperDialog#notePaperDialog > .sv-markup-tool-tooltip:
   const ink=engine.getInkColor?.()||'#216d68';color.style.setProperty('--ink',ink);
   for(const [kind,b] of buttons){
    const active=b.getAttribute('aria-pressed')==='true';
-   set(b,{display:b.hidden?'none':'flex',position:'relative','flex':'1 1 28px','min-width':'26px','max-width':'54px',width:'auto',height:'clamp(65px,18vw,112px)','min-height':'clamp(65px,18vw,112px)','max-height':'clamp(65px,18vw,112px)',padding:'0',margin:'0',border:'0','border-radius':'0',background:'transparent','box-shadow':'none',overflow:'hidden',transform:'none','align-items':'center','justify-content':'flex-end','flex-direction':'column',gap:'0'});
+   set(b,{display:b.hidden?'none':'flex',position:'relative','flex':'1 1 28px','min-width':'26px','max-width':'54px',width:'auto',height:'clamp(54px,13vw,84px)','min-height':'clamp(54px,13vw,84px)','max-height':'clamp(54px,13vw,84px)',padding:'0',margin:'0',border:'0','border-radius':'0',background:'transparent','box-shadow':'none',overflow:'hidden',transform:'none','align-items':'center','justify-content':'flex-end','flex-direction':'column',gap:'0'});
    let art=b.querySelector('svg');if(!art)continue;
    const accent=active?ink:({pen:'#e3ded0',pencil:'#131517',marker:'#d64735',brush:'#67696b',calligraphy:'#4d9bea',watercolor:'#e3ded0',oil:'#e3ded0',spray:'#b9bec0'}[kind]||ink);
    const artwork=instrument(kind,accent);
@@ -12577,7 +12577,7 @@ html:root body dialog#notePaperDialog#notePaperDialog > .sv-markup-tool-tooltip:
     const key=kind+':'+accent+':'+(engine.getBrushOpacity?.(kind)??1);
     if(art.dataset.sv669!==key){art.outerHTML=artwork;art=b.querySelector('svg');art.dataset.sv669=key}
    }
-   set(art,{display:'block',position:'static',width:'100%','min-width':'28px','max-width':'52px',height:'clamp(65px,18vw,112px)','min-height':'clamp(65px,18vw,112px)','max-height':'clamp(65px,18vw,112px)',flex:'0 0 clamp(65px,18vw,112px)',overflow:'visible',transform:active?'translateY(-2px)':'translateY(0)',transition:'transform .16s ease',fill:'none'});
+   set(art,{display:'block',position:'static',width:'100%','min-width':'28px','max-width':'52px',height:'clamp(54px,13vw,84px)','min-height':'clamp(54px,13vw,84px)','max-height':'clamp(54px,13vw,84px)',flex:'0 0 clamp(54px,13vw,84px)',overflow:'visible',transform:active?'translateY(-2px)':'translateY(0)',transition:'transform .16s ease',fill:'none'});
    const label=b.querySelector('span');set(label,{display:'none'});
    art.setAttribute('viewBox',artwork?'2 0 44 112':'0 0 48 112');art.setAttribute('preserveAspectRatio','xMidYMax meet');
    // All brushes now share the same vector material and optical baseline.
