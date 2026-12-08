@@ -994,7 +994,7 @@ dialog p{font-size:var(--type-body);color:var(--secondary);white-space:pre-line;
 <link rel="stylesheet" href="assets/seyveo-paper-outline.css?v=13">
 <link rel="stylesheet" href="assets/seyveo-home-dock-preview.css?v=335-clean">
 <link rel="stylesheet" href="assets/seyveo-unified-white-canvas.css?v=5">
-<link rel="stylesheet" href="assets/seyveo-header-system.css?v=20261126-compact-axis-v126">
+<link rel="stylesheet" href="assets/seyveo-header-system.css?v=back-axis-v611">
 <link rel="stylesheet" href="assets/seyveo-notebook-page.css?v=20261126-personal-docs-v221">
 <link rel="stylesheet" href="assets/seyveo-notebook-list-clean-v4.css?v=20261126-menu-portal-v194">
 <link rel="stylesheet" href="assets/seyveo-task-editor-v3.css?v=20261126-flat-confirm-v72">
@@ -1004,7 +1004,7 @@ dialog p{font-size:var(--type-body);color:var(--secondary);white-space:pre-line;
 <link rel="stylesheet" href="assets/seyveo-dock-active-glass.css?v=335-clean">
 
 <link rel="stylesheet" href="assets/seyveo-my-broadcast.css?v=5">
-<link rel="stylesheet" href="assets/seyveo-review-cards.css?v=327-pearl-polish">
+<link rel="stylesheet" href="assets/seyveo-review-cards.css?v=back-axis-v611">
 <link rel="stylesheet" href="assets/seyveo-progressive-discovery.css?v=2">
 <link rel="stylesheet" href="assets/seyveo-home-status-light.css?v=321-status-restore">
 <link rel="stylesheet" href="assets/seyveo-weather-brief.css?v=327-pearl-polish">
@@ -1672,7 +1672,7 @@ html[data-theme="light"]:not(.sv-music-player-open) #svSmartMusicSheet[data-musi
     <button id="svAdaptiveQuickInfo" type="button" aria-label="О технологии звучания" title="О технологии звучания"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><circle cx="12" cy="7.5" r=".7" fill="currentColor" stroke="none"/></svg></button>
    </div>
 
-   <button id="sayviMusicMinimize" class="sv-music-minimize" type="button" aria-label="Свернуть музыку и вернуться в предыдущий раздел; воспроизведение продолжится, если разрешит система" title="Свернуть плеер"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 9 7 7 7-7"/></svg><span class="sv-player-close-handle" aria-hidden="true"></span></button>
+   <button id="sayviMusicMinimize" class="sv-music-minimize" type="button" aria-label="Свернуть музыку и вернуться в предыдущий раздел; воспроизведение продолжится, если разрешит система" title="Свернуть плеер"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 9 7 7 7-7"/></svg><span class="sv-music-back-mask sv-music-home-back-mask" aria-hidden="true"></span><span class="sv-player-close-handle" aria-hidden="true"></span></button>
   </header>
  <section id="svMusicHome" class="sv-music-browse-panel" hidden aria-labelledby="svMusicHomeTitle">
   <h2 id="svMusicHomeTitle" hidden>Музыка</h2>
@@ -8978,7 +8978,7 @@ html:root[data-theme] #sayviMusicPage .sv-music-inner-back:active{
  opacity:1!important;filter:none!important;transform:none!important;mix-blend-mode:normal!important;
  text-shadow:none!important;
 }
-html:root[data-theme] #sayviMusicPage .sv-music-inner-back > .sv-music-back-mask{
+html:root[data-theme] #sayviMusicPage :is(.sv-music-inner-back,#sayviMusicMinimize) > .sv-music-back-mask{
  display:block!important;width:22px!important;height:22px!important;flex:none;
  background:#111111!important;border:0!important;box-shadow:none!important;
  opacity:1!important;filter:none!important;transform:none!important;mix-blend-mode:normal!important;
@@ -8989,10 +8989,10 @@ html:root[data-theme] #sayviMusicPage .sv-music-inner-back > .sv-music-back-mask
 html:root[data-theme="dark"] #sayviMusicPage .sv-music-inner-back > .sv-music-back-mask{background:#F3F3F3!important}
 /* Older browsers without mask support retain the same neutral chevron. */
 @supports not ((-webkit-mask-image:url("")) or (mask-image:url(""))){
- html:root[data-theme] #sayviMusicPage .sv-music-inner-back > .sv-music-back-mask{
+ html:root[data-theme] #sayviMusicPage :is(.sv-music-inner-back,#sayviMusicMinimize) > .sv-music-back-mask{
   background:transparent!important;position:relative;
  }
- html:root[data-theme] #sayviMusicPage .sv-music-inner-back > .sv-music-back-mask::before{
+ html:root[data-theme] #sayviMusicPage :is(.sv-music-inner-back,#sayviMusicMinimize) > .sv-music-back-mask::before{
   content:"";position:absolute;left:8px;top:6px;width:9px;height:9px;
   border-left:1.55px solid #111;border-bottom:1.55px solid #111;transform:rotate(45deg);
  }
@@ -11797,6 +11797,31 @@ html:root[data-theme="light"][data-theme] body #seyveoPayDialog#seyveoPayDialog 
  border:var(--sv-volume-card-edge,1px solid #d5d9de)!important;
  box-shadow:var(--sv-volume-card-shadow,0 10px 28px rgba(28,38,48,.10),0 2px 6px rgba(28,38,48,.045),inset 0 1px 0 rgba(255,255,255,.82))!important;
  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+</style>
+<style id="svBackContinuityV611">
+/* Match the Work header axis; do not move the full-player grabber. */
+#sayviMusicPage #sayviMusicMinimize > .sv-music-home-back-mask{display:none!important}
+html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage:not([data-music-view="player"]) > header.sv-music-head{
+ padding-top:var(--sv-apple-top-inset,calc(6px + env(safe-area-inset-top,0px)))!important;
+ padding-left:max(var(--sv-header-side-gap,12px),env(safe-area-inset-left,0px))!important;
+ padding-right:max(var(--sv-header-side-gap,12px),env(safe-area-inset-right,0px))!important;
+ transition:none!important;animation:none!important;
+}
+html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"] > header.sv-music-head > #sayviMusicMinimize#sayviMusicMinimize{
+ margin:0 auto 0 0!important;align-self:start!important;justify-self:start!important;
+ width:var(--sv-nav-single-size,44px)!important;height:var(--sv-nav-single-size,44px)!important;
+ min-width:var(--sv-nav-single-size,44px)!important;max-width:var(--sv-nav-single-size,44px)!important;
+ min-height:var(--sv-nav-single-size,44px)!important;max-height:var(--sv-nav-single-size,44px)!important;
+ transition:none!important;animation:none!important;translate:none!important;scale:1!important;
+}
+html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"] > header.sv-music-head > #sayviMusicMinimize#sayviMusicMinimize > svg{display:none!important}
+html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"] > header.sv-music-head > #sayviMusicMinimize#sayviMusicMinimize > .sv-music-home-back-mask{
+ display:block!important;background:currentColor!important;
+}
+@supports not ((-webkit-mask-image:url("")) or (mask-image:url(""))){
+ html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"] > header.sv-music-head > #sayviMusicMinimize#sayviMusicMinimize > .sv-music-home-back-mask{background:transparent!important}
+ html:root[data-theme][data-theme].sv-music-screen.sv-music-browse body #sayviMusicPage#sayviMusicPage[data-music-view="home"] > header.sv-music-head > #sayviMusicMinimize#sayviMusicMinimize > .sv-music-home-back-mask::before{border-color:currentColor}
 }
 </style>
 </body></html>
