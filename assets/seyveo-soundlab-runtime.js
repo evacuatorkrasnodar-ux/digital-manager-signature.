@@ -11009,7 +11009,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   };
   if(facts.parentElement!==graphShell)graphShell.append(facts);
   applySurface(panel,{'background':'transparent','outline':'none','box-shadow':'none','border-color':'transparent'});
-  applySurface(graphShell,{'background':'var(--sv-cold-white-face,#f7f8fa)','border-radius':'20px','outline':'1px solid var(--sv-cold-white-edge,rgba(134,146,156,.22))','outline-offset':'-1px','box-shadow':'var(--sv-analysis-instrument-shadow,var(--sv-cold-white-menu-shadow,0 10px 28px rgba(28,38,48,.10),0 2px 6px rgba(28,38,48,.045),inset 0 1px 0 rgba(255,255,255,.82)))'});
+  applySurface(graphShell,{'background':'var(--sv-cold-white-face,#f7f8fa)','border-radius':'20px','outline':'1px solid var(--sv-cold-white-edge,rgba(134,146,156,.22))','outline-offset':'-1px','box-shadow':'var(--sv-analysis-instrument-shadow,var(--sv-cold-white-menu-shadow,0 10px 28px rgba(28,38,48,.082),0 2px 6px rgba(28,38,48,.037),inset 0 1px 0 rgba(255,255,255,.82)))'});
   applySurface(plot,{'background':'transparent','box-shadow':'none','border-color':'transparent'});
   applySurface(facts,{'background':'transparent','box-shadow':'none','border-color':'transparent','flex-shrink':'0','margin-top':'auto'});
   applySurface(stereoMeter,{'background':'transparent','box-shadow':'none','border-color':'transparent'});
@@ -16104,7 +16104,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
    :host(#svSoundLabFrame[data-sv-lab-layout=wide]) #svLabSettings-profiles .sv-profile-presets{grid-template-columns:repeat(4,minmax(0,1fr))!important;max-width:none!important;gap:4px!important;align-items:center!important}
    :host(#svSoundLabFrame[data-sv-lab-layout=wide]) #svLabSettings-profiles .sv-profile-presets>button.sv-collection-card{--sv-art-size:clamp(30px,3vw,48px)!important}
    :host(#svSoundLabFrame[data-sv-lab-layout=phone]) #svLabSettings-profiles .sv-profile-presets{grid-template-columns:repeat(4,minmax(0,1fr))!important}
-   #svCategoryProfileLayer .sv-category-profile-panel{width:min(440px,100%)!important;max-height:min(80vh,680px)!important;background:var(--sv-cold-white-face,#f7f8fa)!important;border-color:var(--sv-cold-white-edge,rgba(134,146,156,.22))!important;box-shadow:var(--sv-cold-white-menu-shadow,0 10px 28px rgba(28,38,48,.10))!important;overflow:hidden!important;padding:12px 16px!important}
+   #svCategoryProfileLayer .sv-category-profile-panel{width:min(440px,100%)!important;max-height:min(80vh,680px)!important;background:var(--sv-cold-white-face,#f7f8fa)!important;border-color:var(--sv-cold-white-edge,rgba(134,146,156,.22))!important;box-shadow:var(--sv-cold-white-menu-shadow,0 10px 28px rgba(28,38,48,.082))!important;overflow:hidden!important;padding:12px 16px!important}
    #svCategoryProfileLayer .sv-cat-head>strong{font-size:17px;font-weight:650;min-width:0;overflow-wrap:anywhere}
    #svCategoryProfileLayer .sv-cat-note{flex-shrink:0}
    #svCategoryProfileLayer .sv-cat-head{margin-bottom:2px}
@@ -16567,7 +16567,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host([data-sv-lab-layout]) .sv-lab-floating-queue{
   background:#f7f8fa!important;background-image:none!important;
   border:1px solid rgba(134,146,156,.22)!important;
-  box-shadow:0 10px 28px rgba(28,38,48,.10),0 2px 6px rgba(28,38,48,.045),inset 0 1px 0 rgba(255,255,255,.82)!important;
+  box-shadow:var(--sv-volume-card-shadow,0 10px 28px rgba(28,38,48,.082),0 2px 6px rgba(28,38,48,.037),inset 0 1px 0 rgba(255,255,255,.82))!important;
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
  }
  }
@@ -16938,7 +16938,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host(#svSoundLabFrame[data-sv-lab-layout]){
   --sv-cold-white-face:var(--sv-volume-card-face,#f7f8fa);
   --sv-cold-white-edge:var(--sv-volume-card-rim,#d5d9de);
-  --sv-cold-white-menu-shadow:var(--sv-volume-card-shadow,0 10px 28px rgba(28,38,48,.10),0 2px 6px rgba(28,38,48,.045),inset 0 1px 0 rgba(255,255,255,.82));
+  --sv-cold-white-menu-shadow:var(--sv-volume-card-shadow,0 10px 28px rgba(28,38,48,.082),0 2px 6px rgba(28,38,48,.037),inset 0 1px 0 rgba(255,255,255,.82));
   --sv-cold-white-capsule-shadow:var(--sv-cold-white-menu-shadow);
   --sv-player-dock-face:var(--sv-cold-white-face)!important;
   --sv-player-dock-glint:none!important;
