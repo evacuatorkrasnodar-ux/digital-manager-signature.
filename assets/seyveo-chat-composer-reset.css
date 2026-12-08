@@ -60,7 +60,7 @@ html body #svcpWorkChatScreen #svcpChatFormReset::after{
 html body #svcpWorkChatScreen #svcpChatFormReset > .svcp-clean-surface{
  box-sizing:border-box!important;display:block!important;
  position:absolute!important;z-index:0!important;
- inset:5px 0 5px 54px!important;
+ inset:9px 0 9px 54px!important;
  border:1px solid var(--svcp-clean-line)!important;
  border-radius:25px!important;
  background:var(--svcp-clean-blue)!important;background-image:none!important;
@@ -481,8 +481,8 @@ html:root[data-theme] body #svcpWorkChatScreen[data-view="room"] #svcpConversati
 }
 html:root[data-theme] body #svcpWorkChatScreen[data-view="room"] #svcpConversation[data-room-id="dm-sayvi"] #svcpChatFormReset > #svcpPolishMessage{display:none!important}
 html:root[data-theme] body #svcpWorkChatScreen[data-view="room"] #svcpConversation[data-room-id="dm-sayvi"] #svcpChatFormReset:not(.svcp-compose-multiline) > .svcp-clean-surface{
- inset:6px 0 6px 54px!important;
- height:var(--sv-search-height,44px)!important;
+ inset:9px 0 9px 54px!important;
+ height:38px!important;
  border-radius:var(--sv-search-radius,999px)!important;
 }
 html:root[data-theme] body #svcpWorkChatScreen[data-view="room"] #svcpConversation[data-room-id="dm-sayvi"] #svcpChatFormReset:not(.svcp-compose-multiline) > .svcp-clean-editor{
@@ -505,3 +505,20 @@ html:root[data-theme="light"] body #svcpWorkChatScreen[data-view="room"] #svcpCo
 
 /* Other conversations keep the real 44px assistant action; only its artwork is smaller. */
 html:root[data-theme] body #svcpWorkChatScreen[data-view="room"] #svcpConversation:not([data-room-id="dm-sayvi"]) #svcpChatFormReset > #svcpPolishMessage > img{width:26px!important;height:26px!important;min-width:26px!important;max-width:26px!important;min-height:26px!important;max-height:26px!important;object-fit:contain!important;transform:none!important;margin:0 auto!important;}
+
+/* 38px visible capsule, centered inside the existing 56px functional row.
+   Preserve input measurement, 44px touch targets and multiline/attachments. */
+html:root[data-theme] body #svcpWorkChatScreen#svcpWorkChatScreen[data-view="room"] #svcpConversation#svcpConversation #svcpChatFormReset:not(.svcp-compose-multiline) > .svcp-clean-surface{
+ inset:9px 0 9px 54px!important;height:38px!important;min-height:38px!important;max-height:38px!important;border-radius:999px!important;
+}
+html:root[data-theme] body #svcpWorkChatScreen#svcpWorkChatScreen[data-view="room"] #svcpConversation#svcpConversation #svcpChatFormReset:not(.svcp-compose-multiline) > .svcp-clean-editor{
+ top:8px!important;height:40px!important;
+}
+html:root[data-theme="light"][data-theme] body #svcpWorkChatScreen#svcpWorkChatScreen[data-view="room"] #svcpConversation#svcpConversation[data-chat-wallpaper="pearl"] #svcpChatFormReset:not(.svcp-compose-multiline) > .svcp-clean-surface,
+html:root[data-theme="light"][data-theme] body #svcpWorkChatScreen#svcpWorkChatScreen[data-view="room"] #svcpConversation#svcpConversation[data-chat-wallpaper="pearl"] #svcpChatFormReset:not(.svcp-compose-multiline) > #svcpAttachFile{
+ background:var(--sv-volume-card-face,#f7f8fa)!important;background-image:none!important;
+ border:var(--sv-volume-card-edge,1px solid #d5d9de)!important;
+ box-shadow:var(--sv-volume-card-shadow,0 10px 28px rgba(28,38,48,.082),0 2px 6px rgba(28,38,48,.037),inset 0 1px 0 rgba(255,255,255,.82))!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ color:var(--sv-steel-ink,#57636b)!important;opacity:1!important;filter:none!important;
+}
