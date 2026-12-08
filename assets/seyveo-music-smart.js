@@ -370,6 +370,7 @@
   page.addEventListener('keydown',e=>{if(e.key==='Escape'&&lyricsActive&&!dialog?.open){e.preventDefault();if(!karaokeSettings.hidden)setLyricSettings(false);else exitKaraoke()}});
   async function karaoke(){
    if(!karaokePanel||!karaokeBody||!karaokeSettings||page.dataset.musicView!=='player')return;
+   if(page.classList.contains('sv-queue-inline'))music()?.closePanels?.();
    const file=music()?.rhythmFile?.();
    cancelLyric();++lyricGeneration;lyricsActive=true;lyricData=null;current=-2;lyricFile=file;
    stopLyricFrame();activeWords=[];lyricRows=[];lastLyricTime=-1;lastGap='';
@@ -1105,7 +1106,7 @@
    if(/^(?:поделись (?:этой )?(?:песней|музыкой)|поделиться (?:песней|музыкой))$/.test(q)){const opened=share();return {status:opened?'requested':'missing',message:opened?'Выберите, как поделиться песней.':'Сначала включите песню.'}}
    return null;
   }
-  w.SEYVEO_MUSIC_SMART=Object.freeze({handle,share,sleepSheet,karaoke,soundSheet,recognitionSheet,sourceQuality:()=>({file:qualityFile===music()?.rhythmFile?.()?qualityResult:null,pending:qualityPending,radio:qualityRadio})});
+  w.SEYVEO_MUSIC_SMART=Object.freeze({handle,share,sleepSheet,karaoke,closeKaraoke:()=>{if(lyricsActive)exitKaraoke()},soundSheet,recognitionSheet,sourceQuality:()=>({file:qualityFile===music()?.rhythmFile?.()?qualityResult:null,pending:qualityPending,radio:qualityRadio})});
  }
  return {embeddedLyrics,activeLine,lyricWindow,lyricGap,draftCoverage,needsDraftReview,needsDraftUpgrade,preferDraft,adjustedLyricTime,sleepMinutes,install};
 });
