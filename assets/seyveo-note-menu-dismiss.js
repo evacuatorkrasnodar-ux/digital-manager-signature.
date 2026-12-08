@@ -15,6 +15,9 @@
   const IDLE_MS=6000;
   let timer=null;
   const openItems=()=>items.filter(x=>!x.menu.hidden);
+  const aa=()=>dialog.querySelector('[data-sv-smart-tool="text"]');
+  const formatOpen=()=>openItems().some(x=>x.menu.id==='svNoteFormatMenu');
+  const restartTimer=()=>{clearTimer();if(!formatOpen()&&openItems().length)timer=window.setTimeout(closeMenus,IDLE_MS);};
   function clearTimer(){
     if(timer!==null){clearTimeout(timer);timer=null;}
   }
@@ -24,6 +27,7 @@
       if(!menu.hidden)menu.hidden=true;
       if(trigger.getAttribute('aria-expanded')!=='false')trigger.setAttribute('aria-expanded','false');
     }
+    aa()?.setAttribute('aria-expanded','false');
   }
   function synchronize(){
     clearTimer();
@@ -31,9 +35,8 @@
     for(const {menu,trigger} of items){
       trigger.setAttribute('aria-expanded',String(!menu.hidden));
     }
-    if(openItems().length){
-      timer=window.setTimeout(closeMenus,IDLE_MS);
-    }
+    aa()?.setAttribute('aria-expanded',String(formatOpen()));
+    restartTimer();
   }
   // The original click listeners toggle .hidden. Observe their final state
   // instead of adding competing click handlers to buttons or popover items.
@@ -47,11 +50,10 @@
   document.addEventListener('pointerdown',event=>{
     if(!dialog.open||!openItems().length)return;
     const target=event.target;
-    const inside=items.some(({menu,trigger})=>menu.contains(target)||trigger.contains(target));
+    const inside=items.some(({menu,trigger})=>menu.contains(target)||trigger.contains(target))||aa()?.contains(target);
     if(!inside)closeMenus();
     else{
-      clearTimer();
-      timer=window.setTimeout(closeMenus,IDLE_MS);
+      restartTimer();
     }
   },true);
 
@@ -65,8 +67,7 @@
       return;
     }
     if(items.some(({menu})=>menu.contains(document.activeElement))){
-      clearTimer();
-      timer=window.setTimeout(closeMenus,IDLE_MS);
+      restartTimer();
     }
   },true);
   dialog.addEventListener('close',closeMenus);
