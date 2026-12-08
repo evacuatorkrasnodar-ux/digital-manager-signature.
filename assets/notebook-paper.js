@@ -1108,7 +1108,7 @@ function open(note=null,options={}){
  dialog.classList.remove('sv-paper-inking');
  if(shapeFrame){cancelAnimationFrame(shapeFrame);shapeFrame=0}
  liveTail=null;liveMid=null;
- data=note?.paper?normalize(note.paper):{pattern:'blank',photo:'',photoLayout:null,background:document.documentElement.dataset.theme==='dark'?'dark':'light',height:H,strokes:[],texts:[]};
+ data=note?.paper?normalize(note.paper):{pattern:'blank',photo:'',photoLayout:null,background:'dark',height:H,strokes:[],texts:[]};
   dialog.classList.toggle('sv-paper-light-surface',data.background==='light');
   if(scanPage){data.background='light';data.pattern='blank';}
  editID=note?.id||null;changed=false;pending=null;pointerID=null;penTime=0;undoStack=[];redoStack=[];returnToList=true;hiddenTextIndex=-1;
