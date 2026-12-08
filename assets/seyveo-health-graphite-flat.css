@@ -703,10 +703,21 @@ html body dialog#calendarSpaceDialog.cal-space-dialog[open][data-space="health"]
  box-shadow:var(--sv-white-pearl-circle-shadow,0 3px 9px rgba(51,64,78,.06))!important;
  -webkit-appearance:none;appearance:none;
 }
-#calendarSpaceDialog[data-space="health"] > .sv-health-header-add svg{
- width:20px!important;height:20px!important;fill:none!important;
- stroke:currentColor!important;stroke-width:1.85!important;
- stroke-linecap:round!important;stroke-linejoin:round!important;
+/* Real 44px action owns the only circular surface. The two fine strokes
+   are painted on an inert span, not a second button or an SVG skin. */
+#calendarSpaceDialog[data-space="health"] > #calendarHealthHeaderAdd > .sv-health-plus-glyph{
+ display:block!important;box-sizing:border-box!important;position:static!important;
+ width:20px!important;height:20px!important;min-width:20px!important;min-height:20px!important;
+ max-width:20px!important;max-height:20px!important;
+ margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+ background:linear-gradient(currentColor,currentColor) center / 15px 1.5px no-repeat,
+            linear-gradient(currentColor,currentColor) center / 1.5px 15px no-repeat!important;
+ box-shadow:none!important;outline:0!important;transform:none!important;filter:none!important;
+ pointer-events:none!important;
+}
+#calendarSpaceDialog[data-space="health"] > #calendarHealthHeaderAdd > .sv-health-plus-glyph::before,
+#calendarSpaceDialog[data-space="health"] > #calendarHealthHeaderAdd > .sv-health-plus-glyph::after{
+ content:none!important;display:none!important;
 }
 #calendarSpaceDialog[data-space="health"] > :is(.sv-health-header-add,.seyveo-dialog-close):active{
  opacity:.73!important;
