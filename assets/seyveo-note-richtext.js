@@ -248,7 +248,8 @@
  dialog.addEventListener('seyveo:smart-note-open',closePalette);
  updateToneButtons();
  // The existing Aa menu owns the inspector; no second formatting popover.
- function mountInspector(){if(!markerMenu||!textApi()?.textInspector)return;markerMenu.classList.add('sv-ti-host');markerMenu.querySelector('.sv-text-inspector')?.remove();const panel=textApi().textInspector({value:{size:noteSize,alignment:noteAlign,font:noteFont,color:noteColor},sizes,onClose(){markerMenu.hidden=true;dialog.querySelector('[data-note-tool="heading"]')?.setAttribute('aria-expanded','false')},onChange(value){noteFont=validFont(value.font);noteColor=validColor(value.color);setLayout(value.size,value.alignment);}});markerMenu.prepend(panel);}
+ function resumeNoteTyping(){markerMenu.hidden=true;dialog.querySelector('[data-note-tool="heading"]')?.setAttribute('aria-expanded','false');if(active)restore();else textarea.focus({preventScroll:true});}
+ function mountInspector(){if(!markerMenu||!textApi()?.textInspector)return;markerMenu.classList.add('sv-ti-host');markerMenu.querySelector('.sv-text-inspector')?.remove();const panel=textApi().textInspector({value:{size:noteSize,alignment:noteAlign,font:noteFont,color:noteColor},sizes,onClose:resumeNoteTyping,onFontSelected:resumeNoteTyping,onChange(value){noteFont=validFont(value.font);noteColor=validColor(value.color);setLayout(value.size,value.alignment);}});markerMenu.prepend(panel);}
  new MutationObserver(()=>{if(!markerMenu.hidden)mountInspector()}).observe(markerMenu,{attributes:true,attributeFilter:['hidden']});
  window.SEYVEO_NOTE_MARKER=Object.freeze({open:openPalette,close:closePalette});
  function applyFormat(kind){

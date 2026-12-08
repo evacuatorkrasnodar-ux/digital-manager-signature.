@@ -126,8 +126,10 @@
   const done=document.createElement('button');done.type='button';done.className='sv-paper-text-done';done.textContent='Готово';
   const remove=document.createElement('button');remove.type='button';remove.className='sv-paper-text-remove';remove.setAttribute('aria-label','Удалить текст');
   remove.innerHTML=icon('<path d="M4.5 7h15M9 7V4.5h6V7M7 7l.8 12.5h8.4L17 7M10 10.5v6M14 10.5v6"/>');
-  const inspector=window.SEYVEO_EDITOR_CAPSULE?.textInspector({value:{size:draft.size,color:draft.color,font:draft.font||'system',alignment:draft.alignment||'left',mode:draft.mode||'normal'},modes:true,header:false,previewScale:.5,sizes:[24,32,40,44,48,56,64,72,80,88,96,104],justify:false,onChange(value){Object.assign(draft,value);place(editor,draft);autoHeight();}});
-  if(inspector){toolbar.classList.add('sv-text-inspector-host');const footer=document.createElement('div');footer.className='sv-ti-row';const toggle=document.createElement('button');toggle.type='button';toggle.textContent='Aa';toggle.setAttribute('aria-label','Оформление текста');toggle.setAttribute('aria-expanded','false');inspector.hidden=true;toggle.addEventListener('click',()=>{inspector.hidden=!inspector.hidden;toggle.setAttribute('aria-expanded',String(!inspector.hidden))});done.innerHTML=icon('<path d="m5 12 4.5 4.5L19 7"/>');done.setAttribute('aria-label','Готово');done.title='Готово';footer.append(toggle,remove,done);toolbar.append(footer,inspector)}else toolbar.append(minus,plus,color,done,remove);
+  // Formatting must never finish the text object or lose the caret.
+  const closeFormatting=(refocus=true)=>{if(!inspector||!editor)return;inspector.hidden=true;toolbar.querySelector('[data-sv-text-format-toggle]')?.setAttribute('aria-expanded','false');if(refocus){editor.focus({preventScroll:true});}};
+  const inspector=window.SEYVEO_EDITOR_CAPSULE?.textInspector({value:{size:draft.size,color:draft.color,font:draft.font||'system',alignment:draft.alignment||'left',mode:draft.mode||'normal'},modes:true,header:false,previewScale:.5,onFontSelected(){closeFormatting()},sizes:[24,32,40,44,48,56,64,72,80,88,96,104],justify:false,onChange(value){Object.assign(draft,value);place(editor,draft);autoHeight();}});
+  if(inspector){toolbar.classList.add('sv-text-inspector-host');const footer=document.createElement('div');footer.className='sv-ti-row';const toggle=document.createElement('button');toggle.type='button';toggle.textContent='Aa';toggle.setAttribute('aria-label','Оформление текста');toggle.setAttribute('aria-expanded','false');toggle.dataset.svTextFormatToggle='';inspector.hidden=true;toggle.addEventListener('mousedown',e=>e.preventDefault());toggle.addEventListener('click',()=>{if(!inspector.hidden){closeFormatting();return;}inspector.hidden=false;toggle.setAttribute('aria-expanded','true');});editor.addEventListener('pointerdown',()=>{if(!inspector.hidden)closeFormatting(false);});done.innerHTML=icon('<path d="m5 12 4.5 4.5L19 7"/>');done.setAttribute('aria-label','Готово');done.title='Готово';footer.append(toggle,remove,done);toolbar.append(footer,inspector)}else toolbar.append(minus,plus,color,done,remove);
   layer.append(toolbar);placeControls();
   const syncColor=()=>{color.style.setProperty('--sv-text-color',draft.color)};
   const resize=step=>{
@@ -225,6 +227,8 @@
  });
  layer.addEventListener('click',event=>{
   if(!active||event.target!==layer)return;
+  const openInspector=toolbar?.querySelector('.sv-text-inspector:not([hidden])');
+  if(editor&&openInspector){openInspector.hidden=true;toolbar.querySelector('[data-sv-text-format-toggle]')?.setAttribute('aria-expanded','false');editor.focus({preventScroll:true});return;}
   openEditor(-1,point(event.clientX,event.clientY));
  });
  dialog.addEventListener('click',event=>{

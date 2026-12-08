@@ -1080,7 +1080,7 @@ function mount(target,{
    formatMenu.setAttribute('aria-label',kind==='size'?'Размер шрифта':kind==='align'?'Выравнивание текста':'Оформление текста');
    formatMenu.replaceChildren();
    formatMenu.classList.toggle('sv-ti-host',kind==='format');
-   if(kind==='format'){const inspector=window.SEYVEO_EDITOR_CAPSULE?.textInspector({value:{...wordStyle,font:wordStyle.font||'system',color:wordStyle.color||''},sizes:[10,11,12,14,16,18,20,24],unit:' пт',onClose(){closeWordMenuWithFocus()},onChange(value){size.value=String(value.size);alignment.value=value.alignment;wordStyle.font=value.font;wordStyle.color=value.color;draftEdited=true;refreshStyle();void persistDraft();}});if(inspector)formatMenu.append(inspector);formatMenu.append(firstLine);return;}
+   if(kind==='format'){const inspector=window.SEYVEO_EDITOR_CAPSULE?.textInspector({value:{...wordStyle,font:wordStyle.font||'system',color:wordStyle.color||''},sizes:[10,11,12,14,16,18,20,24],unit:' пт',onClose:closeWordMenuWithFocus,onFontSelected:closeWordMenuWithFocus,onChange(value){size.value=String(value.size);alignment.value=value.alignment;wordStyle.font=value.font;wordStyle.color=value.color;draftEdited=true;refreshStyle();void persistDraft();}});if(inspector)formatMenu.append(inspector);formatMenu.append(firstLine);return;}
    const source=kind==='size'?size:alignment;
    for(const option of source.options){
     const row=button('',()=>{
@@ -1093,10 +1093,9 @@ function mount(target,{
     row.append(marker,$('span','',option.textContent),check);formatMenu.append(row);
    }
   }
-  function toggleWordMenu(kind){setFormatMenu(formatMenu.hidden||activeWordMenu!==kind,kind);}
+  function toggleWordMenu(kind){if(!formatMenu.hidden&&activeWordMenu===kind){closeWordMenuWithFocus();return;}setFormatMenu(true,kind);}
   function closeWordMenuWithFocus(){
-   const trigger=activeWordMenu==='size'?sizeControl:activeWordMenu==='align'?alignControl:formatTrigger;
-   setFormatMenu(false);trigger.focus({preventScroll:true});
+   setFormatMenu(false);body.focus({preventScroll:true});
   }
   const icon=(kind)=>{const el=$('span','sv-doc-word-menu-icon');el.setAttribute('aria-hidden','true');el.innerHTML=typographyIcon(kind);return el;};
   const rail=$('div','sv-doc-word-rail');

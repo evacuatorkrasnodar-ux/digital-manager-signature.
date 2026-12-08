@@ -105,7 +105,7 @@ function textInspector(options){
  range.addEventListener('input',()=>set('size',options.sizes[Number(range.value)]));sizeRow.append(range);sizeGroup.append(sizeRow);
  const fonts=group('Шрифт'),fontList=el('div','sv-ti-fonts');fontList.tabIndex=0;fontList.setAttribute('role','group');fontList.setAttribute('aria-label','Прокручиваемый список шрифтов');
  for(const [id,[label,family]] of Object.entries(textFonts)){
-  const b=makeButton(label,()=>set('font',id));b.style.fontFamily=family;const check=el('span','','✓');b.append(check);fontButtons.push([b,id,check]);fontList.append(b);
+  const b=makeButton(label,()=>{set('font',id);options.onFontSelected?.(id);});b.style.fontFamily=family;const check=el('span','','✓');b.append(check);fontButtons.push([b,id,check]);fontList.append(b);
  }fonts.append(fontList);
  // Scroll remains local to the font catalog; the editor keeps its geometry.
  fontList.addEventListener('wheel',e=>e.stopPropagation(),{passive:true});
