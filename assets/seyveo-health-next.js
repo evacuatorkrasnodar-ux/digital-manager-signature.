@@ -395,6 +395,13 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 #healthScreen[data-view=meds] .med-editor .bp-wheel.sv-unified-wheel{height:160px;min-height:160px;max-height:160px;padding:64px 0;scroll-padding:64px 0}
 #healthScreen[data-view=meds] .med-editor .bp-wheel>.sv-unified-wheel-option{height:32px;min-height:32px;max-height:32px;font-size:23px;border-radius:10px}
 #healthScreen[data-view=meds] .med-editor .med-time-picker .med-time-done{width:min(100%,220px);margin:5px auto 0}
+/* Adaptive translucent material only on the light, colored mood surface. */
+@media not all and (prefers-reduced-transparency:reduce){
+:host(:not([dark])) #healthScreen[data-view=mood]{--face:linear-gradient(var(--mood-control-tint,#e1ece155),var(--mood-control-tint,#e1ece155)),rgba(255,255,255,.32);--edge:1px solid rgba(255,255,255,.62);--shadow:0 4px 14px #17252212}
+:host(:not([dark])) #healthScreen[data-view=mood] :is(header>.circle,.health-tabs,.health-search-trigger,.mood-panel>.action){background:var(--face);border:var(--edge);box-shadow:var(--shadow);-webkit-backdrop-filter:blur(14px) saturate(115%);backdrop-filter:blur(14px) saturate(115%)}
+:host(:not([dark])) #healthScreen[data-view=mood] .mood-panel>.action{border-radius:999px;color:var(--green)}
+:host(:not([dark])) #healthScreen[data-view=mood] .health-tabs .tab[aria-pressed=true]{background:rgba(255,255,255,.16)}
+}
 </style><div id="healthScreen"><div class="shell"><header><div class="health-header-glass" aria-hidden="true"></div><button class="circle" data-go="back" aria-label="Назад">${ico('back')}</button><h1>Здоровье</h1><button class="circle" data-go="add" aria-label="Добавить запись">${ico('plus')}</button></header><main></main><nav class="health-tabs" aria-label="Разделы здоровья"><button class="tab" data-go="summary">${ico('heart')}Сводка</button><button class="tab" data-go="history">${ico('chart')}История</button><button class="tab" data-go="access">${ico('lock')}Доступ</button></nav><button type="button" class="circle dock-search health-search-trigger" data-go="search" aria-label="Поиск о здоровье" aria-expanded="false">${ico('search')}</button></div></div>`;
 const main=root.querySelector('main'),searchTrigger=root.querySelector('.health-search-trigger');
 host.dataset.healthBuild='document-modal-v26';
@@ -677,7 +684,7 @@ function mood(){
  const layers=[...orb.querySelectorAll('[data-mood-layer]')];let current=null,frame=0;
  function paint(animate=false){
   const v=Number(range.value),palette=moodPalettes[v-1],target=layers.map((_,i)=>moodOutline(v,i));
-  screen.style.setProperty('--mood-bg',palette[0]);screen.style.setProperty('--mood-glow',palette[1]);f.style.setProperty('--mood-track',palette[6]);
+  screen.style.setProperty('--mood-bg',palette[0]);screen.style.setProperty('--mood-glow',palette[1]);screen.style.setProperty('--mood-control-tint',palette[0]+'55');f.style.setProperty('--mood-track',palette[6]);
   orb.querySelectorAll('[data-mood-mid]').forEach((el,i)=>el.setAttribute('stop-color',i<2?palette[2]:palette[3]));
   orb.querySelectorAll('[data-mood-deep]').forEach((el,i)=>el.setAttribute('stop-color',i<2?palette[3]:i<4?palette[4]:palette[5]));
   orb.querySelectorAll('[data-mood-edge]').forEach((el,i)=>el.setAttribute('stop-color',i<2?palette[2]:palette[4]));orb.querySelector('[data-mood-rim]').setAttribute('stop-color',palette[5]);orb.querySelector('[data-mood-aura]').setAttribute('stop-color',palette[3]);name.textContent=moodNames[v-1];range.setAttribute('aria-valuetext',moodNames[v-1]);
@@ -831,5 +838,5 @@ function checkMedReminder(){
  }catch{}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)closeMedPopup();else checkMedReminder()});window.addEventListener('focus',checkMedReminder);window.addEventListener('seyveo:wellness-changed',()=>setTimeout(checkMedReminder,100));dialog.addEventListener('close',closeMedPopup);setInterval(checkMedReminder,15000);setTimeout(checkMedReminder,1500);
-window.SEYVEO_HEALTH=Object.freeze({open,close,build:'health-history-v50'});
+window.SEYVEO_HEALTH=Object.freeze({open,close,build:'health-history-v51'});
 })();
