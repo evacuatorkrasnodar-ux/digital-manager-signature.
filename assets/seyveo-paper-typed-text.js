@@ -65,6 +65,8 @@
   node.style.width=toCss(Math.min(item.width,g.width-item.x),g.width);
   node.style.fontSize=pxFont(item.size);
   node.style.color=item.color;
+  node.style.fontFamily=window.SEYVEO_EDITOR_CAPSULE?.textFont(item.font)[1]||'Arial,sans-serif';
+  node.style.textAlign=item.alignment||'left';
   node.style.setProperty('--sv-paper-text-item-color',item.color);
  }
  function clearBoxes(){for(const node of boxes)node.remove();boxes=[]}
@@ -122,7 +124,9 @@
   const done=document.createElement('button');done.type='button';done.className='sv-paper-text-done';done.textContent='Готово';
   const remove=document.createElement('button');remove.type='button';remove.className='sv-paper-text-remove';remove.setAttribute('aria-label','Удалить текст');
   remove.innerHTML=icon('<path d="M4.5 7h15M9 7V4.5h6V7M7 7l.8 12.5h8.4L17 7M10 10.5v6M14 10.5v6"/>');
-  toolbar.append(minus,plus,color,done,remove);layer.append(toolbar);placeControls();
+  const inspector=window.SEYVEO_EDITOR_CAPSULE?.textInspector({value:{size:draft.size,color:draft.color,font:draft.font||'system',alignment:draft.alignment||'left'},sizes:[24,32,40,44,48,56,64,72,80,88,96,104],justify:false,onChange(value){Object.assign(draft,value);place(editor,draft);autoHeight();}});
+  if(inspector){const footer=document.createElement('div');footer.className='sv-ti-row';footer.append(remove,done);toolbar.append(inspector,footer)}else toolbar.append(minus,plus,color,done,remove);
+  layer.append(toolbar);placeControls();
   const syncColor=()=>{color.style.setProperty('--sv-text-color',draft.color)};
   const resize=step=>{
    draft.size=Math.max(24,Math.min(104,draft.size+step));

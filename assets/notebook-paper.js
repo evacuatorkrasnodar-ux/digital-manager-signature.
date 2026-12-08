@@ -145,7 +145,8 @@ function normalizeTextObject(item,height){
  return {text,x:inkCoord(item.x,W-140),y:inkCoord(item.y,height-120),
   size:Math.max(24,Math.min(104,Math.round(Number(item.size)||44))),
   width:Math.max(110,Math.min(W-24,Math.round(Number(item.width)||520))),
-  color:validInkColor(item.color)?item.color.toLowerCase():'#171e29'};
+  color:validInkColor(item.color)?item.color.toLowerCase():'#171e29',
+  font:['system','sans','serif','times','mono','rounded','display'].includes(item.font)?item.font:'system',alignment:['left','center','right'].includes(item.alignment)?item.alignment:'left'};
 }
 function normalize(obj){
  const p=obj&&typeof obj==='object'?obj:{};
@@ -362,9 +363,10 @@ function visibleInkBounds(pixels,width,height){
 }
 function paintText(ctx,item,pageH){
  ctx.save();
- ctx.font=`${item.size}px -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif`;
- ctx.textBaseline='top';ctx.textAlign='left';ctx.fillStyle=item.color;
+ ctx.font=`${item.size}px ${window.SEYVEO_EDITOR_CAPSULE?.textFont(item.font)[1]||'Arial,sans-serif'}`;
+ ctx.textBaseline='top';ctx.textAlign=item.alignment||'left';ctx.fillStyle=item.color;
  const maxWidth=Math.min(item.width,W-item.x);
+ const textX=item.x+(item.alignment==='center'?maxWidth/2:item.alignment==='right'?maxWidth:0);
  const lineHeight=item.size*1.28;
  let y=item.y;
  for(const raw of item.text.split('\n')){
@@ -374,18 +376,18 @@ function paintText(ctx,item,pageH){
   for(const word of words){
    if(!word)continue;
    if(ctx.measureText(line+word).width<=maxWidth){line+=word;continue}
-   if(line.trim()){ctx.fillText(line.trimEnd(),item.x,y);y+=lineHeight;line=''}
+   if(line.trim()){ctx.fillText(line.trimEnd(),textX,y);y+=lineHeight;line=''}
    // Long unbroken words (including URLs) still fit on the sheet.
    for(const character of word){
     if(line&&ctx.measureText(line+character).width>maxWidth){
      if(y+item.size>pageH)break;
-     ctx.fillText(line,item.x,y);y+=lineHeight;line='';
+     ctx.fillText(line,textX,y);y+=lineHeight;line='';
     }
     line+=character;
    }
   }
   if(y+item.size>pageH)break;
-  if(line)ctx.fillText(line.trimEnd(),item.x,y);
+  if(line)ctx.fillText(line.trimEnd(),textX,y);
   y+=lineHeight;
  }
  ctx.restore();

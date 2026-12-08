@@ -68,11 +68,11 @@ function pdfFromText(text,createCanvas=()=>document.createElement('canvas'),opti
  if(typeof text!=='string'||!text.trim())throw Error('Введите текст');
  if(text.length>12000)throw Error('Введите текст до 12 000 знаков');
  const W=900,H=1273,M=70,guard=4,x=M+guard,usable=W-2*x;
- const size=[10,11,12,14,16,18].includes(Number(options.size))?Number(options.size):12;
+ const size=[10,11,12,14,16,18,20,24].includes(Number(options.size))?Number(options.size):12;
  const alignment=['left','center','right','both'].includes(options.alignment)?options.alignment:'left';
  const canvas=createCanvas();canvas.width=W;canvas.height=H;
  const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas недоступен');
- const fontFor=heading=>(heading?'bold ':'')+((heading?Math.max(16,size):size)*W/595)+'px Arial,sans-serif';
+ const fontFor=heading=>(heading?'bold ':'')+((heading?Math.max(16,size):size)*W/595)+'px '+(window.SEYVEO_EDITOR_CAPSULE?.textFont(options.font)[1]||'Arial,sans-serif');
  const leadingFor=heading=>Math.max(24,Math.ceil((heading?Math.max(16,size):size)*W/595*1.45));
  ctx.textAlign='left';ctx.textBaseline='alphabetic';
  const fits=value=>{
@@ -101,7 +101,7 @@ function pdfFromText(text,createCanvas=()=>document.createElement('canvas'),opti
   push(line,heading,true);
  }
  const pages=[];
- const newPage=()=>{ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.fillStyle='#172027';ctx.textAlign='left';ctx.textBaseline='alphabetic';};
+ const newPage=()=>{ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.fillStyle=window.SEYVEO_EDITOR_CAPSULE?.textColor(options.color)||'#172027';ctx.textAlign='left';ctx.textBaseline='alphabetic';};
  const finish=()=>{
   if(pages.length>=12)throw Error('Слишком много страниц PDF (максимум 12). Разделите документ.');
   const encoded=canvas.toDataURL('image/jpeg',0.90);
@@ -160,13 +160,13 @@ function docxFromText(text,options={}){
  if(typeof text!=='string'||!text.trim()||text.length>60000)
   throw Error('Введите текст до 60 000 знаков');
  const lines=text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/\r\n?/g,'\n').split('\n');
- const size=[10,11,12,14,16,18].includes(Number(options.size))?Number(options.size):12;
+ const size=[10,11,12,14,16,18,20,24].includes(Number(options.size))?Number(options.size):12;
  const alignment=['left','center','right','both'].includes(options.alignment)?options.alignment:'left';
  const paragraphs=lines.map((line,i)=>{
   const heading=options.heading===true&&i===0;
   const fontSize=heading?Math.max(16,size):size;
   return '<w:p><w:pPr><w:jc w:val="'+alignment+'"/></w:pPr><w:r><w:rPr>'+
-   (heading?'<w:b/>':'')+'<w:sz w:val="'+fontSize*2+'"/><w:szCs w:val="'+fontSize*2+'"/></w:rPr>'+
+   (heading?'<w:b/>':'')+'<w:rFonts w:ascii="'+escapeXml(window.SEYVEO_EDITOR_CAPSULE?.textFont(options.font)[2]||'Arial')+'" w:hAnsi="'+escapeXml(window.SEYVEO_EDITOR_CAPSULE?.textFont(options.font)[2]||'Arial')+'"/><w:color w:val="'+(window.SEYVEO_EDITOR_CAPSULE?.textColor(options.color)||'#172027').slice(1)+'"/><w:sz w:val="'+fontSize*2+'"/><w:szCs w:val="'+fontSize*2+'"/></w:rPr>'+
    '<w:t xml:space="preserve">'+escapeXml(line)+'</w:t></w:r></w:p>';
  }).join('');
  const files=[

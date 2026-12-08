@@ -311,7 +311,7 @@ function mount(target,{
     newDraft();draftId=item.id;draftSourceKey=String(item.sourceKey||'');documentDraft=String(item.text||'').slice(0,12000);
     documentName=String(item.name||'').slice(0,100);documentFormat=item.format==='docx'?'docx':'pdf';
     documentTemplate=String(item.template||'');fromScan=item.fromScan===true;
-    wordStyle={size:[10,11,12,14,16,18,20,24].includes(item.style?.size)?item.style.size:12,alignment:['left','center','right','both'].includes(item.style?.alignment)?item.style.alignment:'left',heading:item.style?.heading===true};
+    wordStyle={size:[10,11,12,14,16,18,20,24].includes(item.style?.size)?item.style.size:12,alignment:['left','center','right','both'].includes(item.style?.alignment)?item.style.alignment:'left',heading:item.style?.heading===true,font:['system','sans','serif','times','mono','rounded','display'].includes(item.style?.font)?item.style.font:'system',color:/^#[0-9a-f]{6}$/i.test(item.style?.color||'')?item.style.color:''};
     mode='create';panel.dataset.mode=mode;panel.hidden=false;render();syncToolSelection();
     panel.querySelector('.sv-doc-edit-resume')?.click();
    },'sv-doc-draft-open');
@@ -1079,7 +1079,7 @@ function mount(target,{
    if(!open)return;
    formatMenu.setAttribute('aria-label',kind==='size'?'Размер шрифта':kind==='align'?'Выравнивание текста':'Оформление текста');
    formatMenu.replaceChildren();
-   if(kind==='format'){formatMenu.append(firstLine);return;}
+   if(kind==='format'){const inspector=window.SEYVEO_EDITOR_CAPSULE?.textInspector({value:{...wordStyle,font:wordStyle.font||'system',color:wordStyle.color||'#172027'},sizes:[10,11,12,14,16,18,20,24],unit:' пт',onChange(value){size.value=String(value.size);alignment.value=value.alignment;wordStyle.font=value.font;wordStyle.color=value.color;draftEdited=true;refreshStyle();void persistDraft();}});if(inspector)formatMenu.append(inspector);formatMenu.append(firstLine);return;}
    const source=kind==='size'?size:alignment;
    for(const option of source.options){
     const row=button('',()=>{
@@ -1125,6 +1125,7 @@ function mount(target,{
   const refreshStyle=()=>{
    wordStyle.size=Number(size.value);wordStyle.alignment=alignment.value;
    body.style.fontSize=wordStyle.size+'pt';body.style.textAlign=wordStyle.alignment==='both'?'justify':wordStyle.alignment;
+   body.style.fontFamily=window.SEYVEO_EDITOR_CAPSULE?.textFont(wordStyle.font)[1]||'';body.style.color=wordStyle.color||'';
    sizeFace.textContent=wordStyle.size+' пт';
    sizeControl.setAttribute('aria-label','Размер шрифта: '+wordStyle.size+' пт');
    alignControl.setAttribute('aria-label','Выравнивание: '+alignNames[wordStyle.alignment]);

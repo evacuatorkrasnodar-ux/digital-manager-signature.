@@ -18,7 +18,11 @@
  rich.hidden=true;
  textarea.after(rich);
  let active=false,savedRange=null,locked=false,plainSelection=null;
- let noteSize=12,noteAlign='left';
+ let noteSize=12,noteAlign='left',noteFont='system',noteColor='';
+ const textApi=()=>window.SEYVEO_EDITOR_CAPSULE;
+ const validFont=id=>Object.prototype.hasOwnProperty.call(textApi()?.textFonts||{},id)?id:'system';
+ const validColor=value=>/^#[0-9a-f]{6}$/i.test(value||'')?value:'';
+ function applyTextLook(node,font,color){node.style.fontFamily=font==='system'?'':(textApi()?.textFont(font)[1]||'');node.style.color=color;}
  const sizes=[10,11,12,14,16,18],aligns=['left','center','right','both'];
  // Only a closed set of tones can be persisted. Do not trust arbitrary
  // inline CSS when loading a note, pasted HTML or a shared document.
@@ -40,6 +44,8 @@
    dest.setAttribute('data-sv-note-layout','');
    dest.setAttribute('data-sv-note-size',String(sizes.includes(size)?size:12));
    dest.setAttribute('data-sv-note-align',aligns.includes(align)?align:'left');
+   const font=validFont(node.getAttribute('data-sv-note-font')),color=validColor(node.getAttribute('data-sv-note-color'));
+   if(font!=='system')dest.dataset.svNoteFont=font;if(color)dest.dataset.svNoteColor=color;applyTextLook(dest,font,color);
   }
   if(markerKind){
    const tone=node.getAttribute('data-sv-marker-tone');
@@ -116,9 +122,9 @@
   let clean=safeHTML(html);
   const parsed=document.createElement('template');parsed.innerHTML=clean;
   const layout=parsed.content.firstElementChild;
-  noteSize=12;noteAlign='left';
+  noteSize=12;noteAlign='left';noteFont='system';noteColor='';
   if(layout?.hasAttribute('data-sv-note-layout')&&parsed.content.childNodes.length===1){
-   noteSize=Number(layout.dataset.svNoteSize)||12;noteAlign=layout.dataset.svNoteAlign||'left';clean=layout.innerHTML;
+   noteSize=Number(layout.dataset.svNoteSize)||12;noteAlign=layout.dataset.svNoteAlign||'left';noteFont=validFont(layout.dataset.svNoteFont);noteColor=validColor(layout.dataset.svNoteColor);clean=layout.innerHTML;
   }
   paintLayout();
   locked=true;
@@ -241,6 +247,9 @@
  dialog.addEventListener('close',closePalette);
  dialog.addEventListener('seyveo:smart-note-open',closePalette);
  updateToneButtons();
+ // The existing Aa menu owns the inspector; no second formatting popover.
+ function mountInspector(){if(!markerMenu||!textApi()?.textInspector)return;markerMenu.querySelector('.sv-text-inspector')?.remove();const panel=textApi().textInspector({value:{size:noteSize,alignment:noteAlign,font:noteFont,color:noteColor||'#172027'},sizes,onChange(value){noteFont=validFont(value.font);noteColor=validColor(value.color);setLayout(value.size,value.alignment);}});markerMenu.prepend(panel);}
+ new MutationObserver(()=>{if(!markerMenu.hidden)mountInspector()}).observe(markerMenu,{attributes:true,attributeFilter:['hidden']});
  window.SEYVEO_NOTE_MARKER=Object.freeze({open:openPalette,close:closePalette});
  function applyFormat(kind){
   if(kind==='marker')return markSelection('highlight');
@@ -262,7 +271,7 @@
  }
  function paintLayout(){
   for(const field of [textarea,rich]){
-   field.dataset.svNoteSize=String(noteSize);field.dataset.svNoteAlign=noteAlign;
+   field.dataset.svNoteSize=String(noteSize);field.dataset.svNoteAlign=noteAlign;applyTextLook(field,noteFont,noteColor);
   }
   dialog.dispatchEvent(new CustomEvent('seyveo:note-layout',{detail:{size:noteSize,alignment:noteAlign}}));
  }
@@ -273,11 +282,12 @@
   paintLayout();sync();
  }
  function getHTML(){
-  if(!active&&noteSize===12&&noteAlign==='left')return'';
+  if(!active&&noteSize===12&&noteAlign==='left'&&noteFont==='system'&&!noteColor)return'';
   const clean=active?safeHTML(rich.innerHTML):'';
-  if(noteSize===12&&noteAlign==='left')return clean;
+  if(noteSize===12&&noteAlign==='left'&&noteFont==='system'&&!noteColor)return clean;
   const wrapper=document.createElement('div');
   wrapper.dataset.svNoteLayout='';wrapper.dataset.svNoteSize=String(noteSize);wrapper.dataset.svNoteAlign=noteAlign;
+  if(noteFont!=='system')wrapper.dataset.svNoteFont=noteFont;if(noteColor)wrapper.dataset.svNoteColor=noteColor;applyTextLook(wrapper,noteFont,noteColor);
   wrapper.innerHTML=clean;return wrapper.outerHTML;
  }
  function insertText(text){

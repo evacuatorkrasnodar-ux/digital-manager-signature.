@@ -59,5 +59,54 @@ function viewport(dialog){
  const sync=()=>{const keyboard=Math.max(0,window.innerHeight-v.height-v.offsetTop);dialog.style.setProperty('--sv-editor-keyboard',keyboard+'px');dialog.style.setProperty('--sv-editor-visible-height',v.height+'px');dialog.classList.toggle('sv-editor-keyboard-open',keyboard>80);};
  v.addEventListener('resize',sync);v.addEventListener('scroll',sync);sync();return ()=>{v.removeEventListener('resize',sync);v.removeEventListener('scroll',sync);};
 }
-window.SEYVEO_EDITOR_CAPSULE=Object.freeze({icon,artwork,button,attach,prioritize,tidyDocument,documentPrompt,viewport});
+
+/* Unified text inspector: no network fonts, no duplicate editor, validated values. */
+const textFonts=Object.freeze({
+ system:['Системный','-apple-system,BlinkMacSystemFont,Arial,sans-serif','Arial'],
+ sans:['Arial','Arial,sans-serif','Arial'],
+ serif:['Georgia','Georgia,serif','Georgia'],
+ times:['Times New Roman','"Times New Roman",serif','Times New Roman'],
+ mono:['Courier New','"Courier New",monospace','Courier New'],
+ rounded:['Trebuchet MS','"Trebuchet MS",Arial,sans-serif','Trebuchet MS'],
+ display:['Verdana','Verdana,sans-serif','Verdana']
+});
+const textFont=id=>Object.prototype.hasOwnProperty.call(textFonts,id)?textFonts[id]:textFonts.system;
+const textColor=(value,fallback='#172027')=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value)?value.toLowerCase():fallback;
+function textInspector(options){
+ if(!document.getElementById('svTextInspectorStyle')){
+  const style=document.createElement('style');style.id='svTextInspectorStyle';
+  style.textContent='html body .sv-text-inspector{box-sizing:border-box;display:grid;gap:8px;width:min(290px,calc(100vw - 42px));max-width:100%;padding:8px;color:inherit;font:500 13px/1.3 -apple-system,BlinkMacSystemFont,Arial,sans-serif;text-align:left;overflow:auto;max-height:min(350px,48vh);overscroll-behavior:contain;touch-action:pan-y}html body .sv-text-inspector *{box-sizing:border-box}html body .sv-text-inspector .sv-ti-group{display:grid;gap:6px;padding:8px;border-radius:15px;background:rgba(127,127,127,.10)}html body .sv-text-inspector .sv-ti-row{display:flex;align-items:center;justify-content:space-between;gap:4px}html body .sv-text-inspector button{appearance:none;display:flex;align-items:center;justify-content:center;min-width:0;min-height:32px;padding:4px 8px;border:0;border-radius:10px;box-shadow:none;background:transparent;color:inherit;font:inherit;cursor:pointer}html body .sv-text-inspector button[aria-pressed=true]{background:rgba(127,127,127,.22)}html body .sv-text-inspector .sv-ti-swatches{display:flex;flex-wrap:wrap;gap:5px;align-items:center}html body .sv-text-inspector .sv-ti-swatches button{width:24px;height:24px;min-height:24px;padding:2px;border-radius:50%;border:2px solid transparent}html body .sv-text-inspector .sv-ti-swatches button[aria-pressed=true]{border-color:currentColor}html body .sv-text-inspector .sv-ti-dot{display:block;width:17px;height:17px;border-radius:50%;background:var(--swatch);box-shadow:inset 0 0 0 1px rgba(127,127,127,.25)}html body .sv-text-inspector input[type=color]{width:26px;height:26px;border:0;background:transparent;padding:0;cursor:pointer}html body .sv-text-inspector input[type=range]{width:100%;min-width:0;accent-color:#216d68;margin:4px 0}html body .sv-text-inspector .sv-ti-fonts{display:grid;max-height:132px;overflow:auto;gap:2px}html body .sv-text-inspector .sv-ti-fonts button{justify-content:space-between;min-height:36px;text-align:left;font-size:15px}html body .sv-text-inspector .sv-ti-align button{flex:1;font-size:19px}html body .sv-text-inspector .sv-ti-caption{font-size:11px;opacity:.76}html body #notePaperDialog .sv-paper-text-controls:has(.sv-text-inspector){display:grid;justify-items:stretch;width:min(308px,calc(100% - 22px));background:#303033;color:#f5f5f7;backdrop-filter:none;-webkit-backdrop-filter:none;border:0;gap:2px}html body #notePaperDialog .sv-paper-text-controls:has(.sv-text-inspector)>.sv-ti-row{display:flex;justify-content:space-between;padding:0 6px}html body #notePaperDialog .sv-paper-text-controls:has(.sv-text-inspector) .sv-ti-row>button{color:inherit;background:transparent;border:0;padding:7px;min-height:30px;border-radius:9px}html body #notePaperDialog .sv-paper-text-controls:has(.sv-text-inspector) .sv-text-inspector{max-height:min(290px,38vh)}';
+  document.head.append(style);
+ }
+ const panel=document.createElement('div');panel.className='sv-text-inspector';panel.setAttribute('role','group');panel.setAttribute('aria-label','Оформление текста');
+ const el=(tag,cls,label)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(label)n.textContent=label;return n};
+ const state={...options.value};const set=(key,value)=>{state[key]=value;options.onChange({...state});sync()};
+ const groups=[],swatches=[],alignButtons=[],fontButtons=[];
+ const makeButton=(label,fn)=>{const b=el('button','',label);b.type='button';b.addEventListener('click',fn);return b};
+ const group=label=>{const box=el('div','sv-ti-group');box.append(el('span','sv-ti-caption',label));panel.append(box);return box};
+ const palette=group('Цвет текста'),colorRow=el('div','sv-ti-swatches');
+ for(const [color,label] of [['#ffffff','Белый'],['#172027','Графит'],['#ef4444','Красный'],['#ff9500','Оранжевый'],['#eab308','Жёлтый'],['#216d68','Зелёный'],['#0891b2','Бирюзовый'],['#007aff','Синий'],['#8759cc','Фиолетовый']]){
+  const b=makeButton('',()=>set('color',color));b.title=label;b.setAttribute('aria-label',label);
+  const dot=el('span','sv-ti-dot');dot.style.setProperty('--swatch',color);b.append(dot);colorRow.append(b);swatches.push([b,color]);
+ }
+ const custom=el('input');custom.type='color';custom.setAttribute('aria-label','Свой цвет текста');custom.addEventListener('input',()=>set('color',custom.value));colorRow.append(custom);palette.append(colorRow);
+ const align=group('Выравнивание'),alignRow=el('div','sv-ti-row sv-ti-align');
+ for(const [id,label,art] of [['left','По левому краю','M4 5h16M4 10h10M4 15h16M4 20h10'],['center','По центру','M4 5h16M7 10h10M4 15h16M7 20h10'],['right','По правому краю','M4 5h16M10 10h10M4 15h16M10 20h10'],['both','По ширине','M4 5h16M4 10h16M4 15h16M4 20h16']]){
+  if(id==='both'&&options.justify===false)continue;
+  const b=makeButton('',()=>set('alignment',id));b.innerHTML=icon('<path d="'+art+'"/>');b.querySelector('svg').setAttribute('width','19');b.querySelector('svg').setAttribute('height','19');b.title=label;b.setAttribute('aria-label',label);alignButtons.push([b,id]);alignRow.append(b);
+ }align.append(alignRow);
+ const sizeGroup=group('Размер'),sizeLabel=el('output','',String(state.size)),sizeRow=el('div','sv-ti-row');
+ const range=el('input');range.type='range';range.min='0';range.max=String(options.sizes.length-1);range.step='1';range.setAttribute('aria-label','Размер текста');
+ range.addEventListener('input',()=>set('size',options.sizes[Number(range.value)]));sizeRow.append(range,sizeLabel);sizeGroup.append(sizeRow);
+ const fonts=group('Шрифт'),fontList=el('div','sv-ti-fonts');
+ for(const [id,[label,family]] of Object.entries(textFonts)){
+  const b=makeButton(label,()=>set('font',id));b.style.fontFamily=family;const check=el('span','','✓');b.append(check);fontButtons.push([b,id,check]);fontList.append(b);
+ }fonts.append(fontList);
+ function sync(){swatches.forEach(([b,c])=>b.setAttribute('aria-pressed',String(state.color===c)));custom.value=textColor(state.color);alignButtons.forEach(([b,id])=>b.setAttribute('aria-pressed',String(state.alignment===id)));fontButtons.forEach(([b,id,check])=>{b.setAttribute('aria-pressed',String((state.font||'system')===id));check.style.visibility=(state.font||'system')===id?'visible':'hidden'});range.value=String(Math.max(0,options.sizes.indexOf(Number(state.size))));sizeLabel.textContent=String(state.size)+(options.unit||'');}
+ panel.addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault()});
+ panel.addEventListener('click',e=>e.stopPropagation());
+ sync();return panel;
+}
+
+window.SEYVEO_EDITOR_CAPSULE=Object.freeze({icon,artwork,button,attach,prioritize,tidyDocument,documentPrompt,viewport,textInspector,textFonts,textFont,textColor});
 })();
