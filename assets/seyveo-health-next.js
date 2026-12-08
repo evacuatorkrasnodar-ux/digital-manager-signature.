@@ -108,6 +108,12 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 .bp-wheel>.sv-unified-wheel-option[data-distance="3"]{opacity:.12;transform:scale(.75)}
 .bp-wheel>.sv-unified-wheel-option.is-selected{opacity:1;transform:scale(1);background:var(--sv-wheel-selection-fill,rgba(115,127,145,.15));font-weight:600;color:var(--green)}
 @media(prefers-reduced-motion:reduce){.bp-wheel>.sv-unified-wheel-option{transition:none}}
+.med-time-trigger{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;padding:10px 14px;border:var(--edge);border-radius:999px;background:var(--face);box-shadow:var(--shadow);color:var(--green);font:inherit;font-weight:500;font-size:16px;font-variant-numeric:tabular-nums}
+.med-time-trigger svg{width:18px;height:18px}
+.med-time-picker{padding:10px 12px 12px;background:var(--paper);border:1px solid var(--line);border-radius:24px;margin-top:8px;box-shadow:0 6px 20px #17252212}
+.med-time-picker[hidden]{display:none}
+.med-time-picker .bp-picker{grid-template-columns:repeat(2,minmax(0,1fr));max-width:320px;margin:0 auto 6px}
+.med-time-picker .action{margin:8px 0 0}
 .bp-picker-panel .action:disabled{opacity:.48;cursor:default}
 .bp-picker-panel .status:empty{display:none}
 @media(max-width:350px){.bp-picker{gap:4px}.bp-column-title{font-size:12px}.bp-wheel>.sv-unified-wheel-option{font-size:23px}}
@@ -125,7 +131,7 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 :host([search-open]) .health-tabs,:host([search-open]) .health-search-trigger{visibility:hidden;opacity:0;pointer-events:none}
 </style><div id="healthScreen"><div class="shell"><header><div class="health-header-glass" aria-hidden="true"></div><button class="circle" data-go="back" aria-label="Назад">${ico('back')}</button><h1>Здоровье</h1><button class="circle" data-go="add" aria-label="Добавить запись">${ico('plus')}</button></header><main></main><nav class="health-tabs" aria-label="Разделы здоровья"><button class="tab" data-go="summary">${ico('heart')}Сводка</button><button class="tab" data-go="history">${ico('chart')}История</button><button class="tab" data-go="access">${ico('lock')}Доступ</button></nav><button type="button" class="circle dock-search health-search-trigger" data-go="search" aria-label="Поиск о здоровье" aria-expanded="false">${ico('search')}</button></div></div>`;
 const main=root.querySelector('main'),searchTrigger=root.querySelector('.health-search-trigger');
-host.dataset.healthBuild='document-modal-v22';
+host.dataset.healthBuild='document-modal-v23';
 let view='summary',dockView='summary',period='7',historyKind='pressure',origin=null;
 const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
 function append(tag,cls,txt,parent=main){const n=el(tag,cls,txt);parent.append(n);return n}
@@ -185,7 +191,23 @@ function history(){title('История','Динамика личных зап�
  action('Добавить измерение','pressure');if(rows.length)action('Скачать отчёт о давлении CSV','export',main,'share');
 }
 function sleep(){title('Сон','Личный дневник без автоматического считывания.');form('sleep','<div class="fields"><label>Дата пробуждения<input type="date" name="date" required></label><label>Часов сна<input type="number" name="hours" inputmode="decimal" min="0.5" max="24" step="0.5" required></label><label>Самочувствие после сна<select name="quality"><option value="normal">Обычно</option><option value="good">Хорошо</option><option value="poor">Беспокойно</option></select></label></div>','Записать сон');const inp=main.querySelector('[name=date]');inp.max=day();inp.value=day();section('История сна');const list=wellness().sleep.filter(x=>x?.date).slice().sort((a,b)=>b.date.localeCompare(a.date));if(!list.length)append('p','muted','Пока нет записей.');for(const x of list){const a=append('div','row'),i=append('div','info',undefined,a);append('strong','',String(x.hours)+' ч',i);append('small','',dateText(x.date)+' · '+({good:'Хорошо',normal:'Обычно',poor:'Беспокойно'}[x.quality]||'Не указано'),i)}}
-function meds(){title('Лекарства','Записывайте только назначения врача. Отмечайте фактический приём.');form('med','<div class="fields"><label>Название<input name="name" maxlength="90" required></label><label>Доза по назначению<input name="dose" maxlength="80" required></label><label>Время<input name="time" type="time" required></label></div>','Добавить назначение');section('Сегодня');const w=wellness(),list=w.medications.filter(x=>x?.id&&x.name).slice().sort((a,b)=>String(a.time).localeCompare(String(b.time)));if(!list.length)append('p','muted','Нет записанных назначений.');for(const x of list){const a=append('div','row'),i=append('div','info',undefined,a);append('strong','',x.name,i);append('small','',String(x.time||'—')+' · '+String(x.dose||''),i);const done=w.medLogs[x.id+'|'+day()]==='taken';const b=append('button','mini',done?'✓ Принято':'Отметить',a);b.type='button';b.dataset.med=x.id;b.setAttribute('aria-pressed',String(done));}}
+function mountMedTime(f){
+ const trigger=f.querySelector('.med-time-trigger'),picker=f.querySelector('.med-time-picker'),field=f.querySelector('[name=time]'),value=f.querySelector('.med-time-value'),save=f.querySelector('button[type=submit]'),status=f.querySelector('.status');
+ const shared=window.SEYVEO_WHEEL;
+ if(!shared?.mount){trigger.disabled=true;save.disabled=true;status.textContent='Выбор времени недоступен. Обновите страницу.';return}
+ const now=new Date(),two=n=>String(n).padStart(2,'0');let hour=now.getHours(),minute=now.getMinutes(),controllers=[];
+ const grid=picker.querySelector('.bp-picker');
+ for(const [label,max,initial] of [['Часы',23,hour],['Минуты',59,minute]]){
+  const column=append('div','bp-column',undefined,grid);append('span','bp-column-title',label,column);
+  const frame=append('div','bp-wheel-frame',undefined,column),wheel=append('div','bp-wheel',undefined,frame);wheel.setAttribute('aria-label',label);
+  controllers.push(shared.mount(wheel,Array.from({length:max+1},(_,i)=>({value:i,label:two(i)})),initial,()=>{}));
+ }
+ function toggle(open){picker.hidden=!open;trigger.setAttribute('aria-expanded',String(open));if(open){controllers[0].set(hour);controllers[1].set(minute);requestAnimationFrame(()=>controllers.forEach(c=>c.center()))}}
+ trigger.addEventListener('click',()=>toggle(picker.hidden));
+ picker.querySelector('.med-time-done').addEventListener('click',()=>{hour=Number(controllers[0].value);minute=Number(controllers[1].value);field.value=two(hour)+':'+two(minute);value.textContent=field.value;status.textContent='';toggle(false);trigger.focus({preventScroll:true})});
+ f.addEventListener('submit',e=>{if(!picker.hidden||!field.value){e.preventDefault();e.stopPropagation();status.classList.add('error');status.textContent='Выберите и подтвердите время приёма.';if(picker.hidden)toggle(true)}});
+}
+function meds(){append('p','muted bp-instructions','Записывайте только назначения врача. Отмечайте фактический приём.');const f=form('med','<div class="fields"><label>Название<input name="name" maxlength="90" required></label><label>Доза по назначению<input name="dose" maxlength="80" required></label><div><span class="bp-column-title">Время</span><button type="button" class="med-time-trigger" aria-expanded="false" aria-label="Выбрать время приёма"><span class="med-time-value">Выбрать время</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5h4"/></svg></button><input type="hidden" name="time"><div class="med-time-picker" hidden><div class="bp-picker" role="group" aria-label="Время приёма"></div><button type="button" class="action med-time-done">Готово</button></div></div></div>','Добавить назначение');mountMedTime(f);section('Сегодня');const w=wellness(),list=w.medications.filter(x=>x?.id&&x.name).slice().sort((a,b)=>String(a.time).localeCompare(String(b.time)));if(!list.length)append('p','muted','Нет записанных назначений.');for(const x of list){const a=append('div','row'),i=append('div','info',undefined,a);append('strong','',x.name,i);append('small','',String(x.time||'—')+' · '+String(x.dose||''),i);const done=w.medLogs[x.id+'|'+day()]==='taken';const b=append('button','mini',done?'✓ Принято':'Отметить',a);b.type='button';b.dataset.med=x.id;b.setAttribute('aria-pressed',String(done));}}
 function access(){title('Доступ','Управление личными данными');row('Медицинский паспорт','Просмотр и редактирование','file','passport');section('Конфиденциальность');append('p','muted','Данные хранятся локально в браузере без шифрования. Apple Health и облачная синхронизация не подключены. Отчёт скачивается только по вашему действию.')}
 function add(){title('Новая запись','Выберите, что хотите записать');row('Давление и пульс','Ручное измерение','pressure','pressure');row('Сон','Продолжительность и самочувствие','moon','sleep');row('Лекарство','Назначение врача','pill','meds')}
 
@@ -205,5 +227,5 @@ dialog.addEventListener('cancel',e=>{e.preventDefault();if(window.SEYVEO_GLOBAL_
 dialog.addEventListener('close',()=>{if(dialog.open)return;resetSearch();paintHealthViewport(false);dialog.hidden=true;dialog.style.setProperty('display','none','important')});
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-calendar-space="health"],[data-world-space="health"]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();open()},true);
 window.addEventListener('seyveo:space-edit',e=>{if(e.detail?.space==='health'&&!e.detail?.id)open()});
-window.SEYVEO_HEALTH=Object.freeze({open,close,build:'document-modal-v22'});
+window.SEYVEO_HEALTH=Object.freeze({open,close,build:'document-modal-v23'});
 })();
