@@ -12298,6 +12298,16 @@ html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPa
 </style>
 <style id="svPaperBottomTrayV674">
 html:root body dialog#notePaperDialog.sv-markup-tray-open[open] > #svPaperBottomControls{visibility:hidden!important;pointer-events:none!important}
+/* Single visible markup palette. Keep engine-owned inputs for the new tray,
+   but do not paint or reserve space for the previous toolbar. */
+html:root body dialog#notePaperDialog#notePaperDialog.sv-paper-studio.sv-markup-ready[open] #notePaperStage > .sv-paper-width-control,
+html:root body dialog#notePaperDialog#notePaperDialog.sv-paper-studio.sv-markup-ready[open] #svPaperBottomControls > .sv-paper-color-strip,
+html:root body dialog#notePaperDialog#notePaperDialog.sv-paper-studio.sv-markup-ready[open] #svPaperBottomControls .sv-paper-native-color{display:none!important}
+html:root body dialog#notePaperDialog#notePaperDialog.sv-paper-studio.sv-markup-ready[open] > #svPaperBottomControls{display:contents!important}
+html:root body dialog#notePaperDialog#notePaperDialog.sv-paper-studio.sv-markup-ready[open] > #svPaperBottomControls > .paper-color-control{position:absolute!important;left:16px!important;right:auto!important;bottom:calc(16px + env(safe-area-inset-bottom,0px))!important;top:auto!important;width:0!important;height:0!important;min-width:0!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important}
+html:root body dialog#notePaperDialog#notePaperDialog.sv-paper-studio.sv-markup-ready[open]:not(.sv-paper-scan-page) > #svPaperBottomControls > #notePaperSave{position:absolute!important;left:auto!important;right:16px!important;top:auto!important;bottom:calc(16px + env(safe-area-inset-bottom,0px))!important;margin:0!important;transform:none!important;z-index:10!important}
+html:root body dialog#notePaperDialog#notePaperDialog.sv-paper-studio.sv-markup-ready[open].sv-markup-tray-open > #svPaperBottomControls > #notePaperSave{display:none!important}
+
 #notePaperDialog #svPaperBrushPicker .sv-markup-tool-row{display:flex!important;align-items:flex-end!important;flex:1 1 auto;min-width:0;gap:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x}
 #notePaperDialog #svPaperBrushPicker .sv-markup-tool-row::-webkit-scrollbar{display:none}
 #notePaperDialog #svPaperBrushPicker .sv-markup-trailing{display:flex!important;align-items:center;flex:0 0 auto;gap:7px;padding:0 2px 0 5px}
@@ -12338,6 +12348,7 @@ html:root body dialog#notePaperDialog#notePaperDialog #svPaperBrushPicker .sv-ma
  'use strict';
  const dialog=document.getElementById('notePaperDialog'),picker=document.getElementById('svPaperBrushPicker'),grid=picker?.querySelector('.sv-brush-picker-grid'),engine=window.SEYVEO_PAPER;
  if(!dialog||!picker||!grid||!engine?.selectTool)return;
+ dialog.classList.add('sv-markup-ready');
  const set=(el,values)=>{if(el)for(const [k,v] of Object.entries(values))el.style.setProperty(k,v,'important')};
  const svg=path=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';
  const basic=['pen','pencil','marker','eraser','brush','calligraphy'],extra=['watercolor','oil','spray'];
