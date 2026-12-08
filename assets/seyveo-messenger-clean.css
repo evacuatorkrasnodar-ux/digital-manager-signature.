@@ -2181,12 +2181,12 @@ html:root:not([data-theme="dark"]) body #svcpWorkChatScreen[data-view="room"] #s
 /* White chat header optical material is owned by the shared Avatar standard. */
 html:root[data-theme="light"] body #svcpWorkChatScreen[data-view="room"]:has(#svcpConversation[data-chat-wallpaper="pearl"]) > #svcpWorkChatBack,html:root[data-theme="light"] body #svcpWorkChatScreen[data-view="room"]:has(#svcpConversation[data-chat-wallpaper="pearl"]) > #svcpWorkChatBack:is(:active,:hover,:focus),
 html:root[data-theme="light"] body #svcpWorkChatScreen[data-view="room"] #svcpConversation[data-chat-wallpaper="pearl"] > .svcp-call-actions > :is(#svcpAudioCall,#svcpVideoCall).svcp-call-button:not([hidden]),html:root[data-theme="light"] body #svcpWorkChatScreen[data-view="room"] #svcpConversation[data-chat-wallpaper="pearl"] > .svcp-call-actions > :is(#svcpAudioCall,#svcpVideoCall).svcp-call-button:not([hidden]):is(:active,:hover,:focus){
- background:var(--svcp-pearl-control-face,rgba(235,237,240,.62))!important;
+ background:var(--sv-volume-card-face,#f7f8fa)!important;
  background-image:none!important;
- border:1px solid rgba(255,255,255,.94)!important;
- box-shadow:var(--sv-white-pearl-circle-shadow)!important;
- -webkit-backdrop-filter:var(--sv-white-pearl-floating-blur)!important;
- backdrop-filter:var(--sv-white-pearl-floating-blur)!important;
+ border:var(--sv-volume-card-edge,1px solid #d5d9de)!important;
+ box-shadow:var(--sv-volume-card-shadow,0 10px 28px rgba(28,38,48,.082),0 2px 6px rgba(28,38,48,.037),inset 0 1px 0 rgba(255,255,255,.82))!important;
+ -webkit-backdrop-filter:none!important;
+ backdrop-filter:none!important;
  color:#161b20!important;
 }
 html:root[data-theme="light"] body #svcpWorkChatScreen[data-view="room"] #svcpConversation[data-chat-wallpaper="pearl"] > .svcp-call-actions > :is(#svcpAudioCall,#svcpVideoCall).svcp-call-button:not([hidden]) svg{
@@ -2224,7 +2224,7 @@ html:root[data-theme="light"] body #svcpWorkChatScreen[data-view="room"] #svcpCo
 }
 @media(prefers-reduced-transparency:reduce){
  html:root[data-theme="light"] body #svcpWorkChatScreen[data-view="room"] #svcpConversation[data-chat-wallpaper="pearl"] > .svcp-identity-v2::before{background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
- html:root[data-theme="light"] body #svcpWorkChatScreen[data-view="room"]:has(#svcpConversation[data-chat-wallpaper="pearl"]) > #svcpWorkChatBack,html:root[data-theme="light"] body #svcpWorkChatScreen[data-view="room"]:has(#svcpConversation[data-chat-wallpaper="pearl"]) > #svcpWorkChatBack:is(:active,:hover,:focus),html:root[data-theme="light"] body #svcpWorkChatScreen[data-view="room"] #svcpConversation[data-chat-wallpaper="pearl"] > .svcp-call-actions > :is(#svcpAudioCall,#svcpVideoCall).svcp-call-button:not([hidden]),html:root[data-theme="light"] body #svcpWorkChatScreen[data-view="room"] #svcpConversation[data-chat-wallpaper="pearl"] > .svcp-call-actions > :is(#svcpAudioCall,#svcpVideoCall).svcp-call-button:not([hidden]):is(:active,:hover,:focus){background:#F7F7F8!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+ html:root[data-theme="light"] body #svcpWorkChatScreen[data-view="room"]:has(#svcpConversation[data-chat-wallpaper="pearl"]) > #svcpWorkChatBack,html:root[data-theme="light"] body #svcpWorkChatScreen[data-view="room"]:has(#svcpConversation[data-chat-wallpaper="pearl"]) > #svcpWorkChatBack:is(:active,:hover,:focus),html:root[data-theme="light"] body #svcpWorkChatScreen[data-view="room"] #svcpConversation[data-chat-wallpaper="pearl"] > .svcp-call-actions > :is(#svcpAudioCall,#svcpVideoCall).svcp-call-button:not([hidden]),html:root[data-theme="light"] body #svcpWorkChatScreen[data-view="room"] #svcpConversation[data-chat-wallpaper="pearl"] > .svcp-call-actions > :is(#svcpAudioCall,#svcpVideoCall).svcp-call-button:not([hidden]):is(:active,:hover,:focus){background:var(--sv-volume-card-face,#f7f8fa)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 }
 
 /* White room: clean canvas, preserve the approved full header optical face.
@@ -2250,3 +2250,10 @@ html:root[data-theme="light"] body #svcpWorkChatScreen[data-view="room"] #svcpCo
 @media(prefers-reduced-transparency:reduce){
  html:root[data-theme="light"] body #svcpWorkChatScreen[data-view="room"] #svcpConversation[data-chat-wallpaper="pearl"] > #svcpConversationStandaloneBack,html:root[data-theme="light"] body #svcpWorkChatScreen[data-view="room"] #svcpConversation[data-chat-wallpaper="pearl"] > #svcpConversationStandaloneBack:is(:active,:hover,:focus){background:#F0F1F3!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 }
+
+/* Actual shared Back button, not the hidden standalone delegate. */
+html:root[data-theme="light"][data-theme] body #svcpWorkChatScreen#svcpWorkChatScreen[data-view="room"]:has(#svcpConversation[data-chat-wallpaper="pearl"]) > button#svcpWorkChatBack,
+html:root[data-theme="light"][data-theme] body #svcpWorkChatScreen#svcpWorkChatScreen[data-view="room"]:has(#svcpConversation[data-chat-wallpaper="pearl"]) > button#svcpWorkChatBack:is(:hover,:active,:focus){background:var(--sv-volume-card-face,#f7f8fa)!important;background-image:none!important;border:var(--sv-volume-card-edge,1px solid #d5d9de)!important;box-shadow:var(--sv-volume-card-shadow,0 10px 28px rgba(28,38,48,.082),0 2px 6px rgba(28,38,48,.037),inset 0 1px 0 rgba(255,255,255,.82))!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;color:var(--sv-steel-ink,#57636b)!important;}
+html:root[data-theme="light"][data-theme] body #svcpWorkChatScreen#svcpWorkChatScreen[data-view="room"]:has(#svcpConversation[data-chat-wallpaper="pearl"]) > button#svcpWorkChatBack > svg,html:root[data-theme="light"][data-theme] body #svcpWorkChatScreen#svcpWorkChatScreen[data-view="room"]:has(#svcpConversation[data-chat-wallpaper="pearl"]) > button#svcpWorkChatBack > svg path{stroke:currentColor!important;stroke-width:1.55!important;fill:none!important;}
+html:root[data-theme="light"][data-theme] body #svcpWorkChatScreen#svcpWorkChatScreen[data-view="room"]:has(#svcpConversation[data-chat-wallpaper="pearl"]) > button#svcpWorkChatBack > svg{width:22px!important;height:22px!important;}
+html:root[data-theme="light"][data-theme] body #svcpWorkChatScreen#svcpWorkChatScreen[data-view="room"]:has(#svcpConversation[data-chat-wallpaper="pearl"]) > button#svcpWorkChatBack::before,html:root[data-theme="light"][data-theme] body #svcpWorkChatScreen#svcpWorkChatScreen[data-view="room"]:has(#svcpConversation[data-chat-wallpaper="pearl"]) > button#svcpWorkChatBack::after{content:none!important;display:none!important;}
