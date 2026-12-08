@@ -29,7 +29,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 svg{width:22px;height:22px;display:block;flex:none}
 .circle,.action,.dock{background:var(--face);border:var(--edge);box-shadow:var(--shadow)}
 .circle{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;padding:0}
-.circle:active,.action:active{box-shadow:inset 0 2px 4px #17252222}
+/* Only the dock has a recessed interaction. Other buttons keep their idle material. */
+.circle:active,.action:active{box-shadow:var(--shadow)}
+footer .dock .tab:active{box-shadow:inset 0 2px 4px #17252222}
 main{flex:1;min-height:0;overflow:auto;scrollbar-width:none;padding:6px 0 24px;overscroll-behavior:contain}
 main::-webkit-scrollbar{display:none}
 h2,h3,p{margin:0}h2{font-size:27px;font-weight:650;letter-spacing:-.85px}h3{font-size:17px;font-weight:650;letter-spacing:-.3px}
