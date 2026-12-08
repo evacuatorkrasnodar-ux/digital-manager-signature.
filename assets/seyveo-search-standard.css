@@ -77,9 +77,29 @@
  html:root body :is( .sv-search-input-shell:not(.sv-search-dock-glass),#svcpDirectorySearchBar,.svcp-room-scoped-search-field,
  #svcpWorkHistorySearchBar,.sv-cabinet-search,#seyveoContactSearchWrap,
  .sv-inbox-muted-search-wrap,#sayviHistory .history-search,.sv-search-capsule):focus-within,
- html:root body :is(#seyveoCallSearch,#manageRoadmapSearch,.sv-doc-template-search):focus-visible{
+ html:root body :is(#seyveoCallSearch,#manageRoadmapSearch):focus-visible{
   outline:2px solid rgba(10,132,255,.40)!important;outline-offset:1px!important;
  }
+ /* Template search sits inside a scrollable sheet: no outside ring or
+    shadow to be clipped. Keyboard focus is indicated by the existing rim. */
+ html:root body #sayviSurfacePage[data-sv-subject="contract"] .sv-doc-template-search{
+  box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;
+  border:var(--sv-search-edge)!important;border-radius:var(--sv-search-radius)!important;
+  outline:none!important;outline-offset:0!important;box-shadow:none!important;
+  -webkit-appearance:none!important;appearance:none!important;
+ }
+ html:root body #sayviSurfacePage[data-sv-subject="contract"] .sv-doc-template-search:focus{
+  outline:none!important;outline-offset:0!important;box-shadow:none!important;
+  border:var(--sv-search-edge)!important;
+ }
+ html:root[data-seyveo-input="keyboard"] body #sayviSurfacePage[data-sv-subject="contract"] .sv-doc-template-search:focus-visible{
+  border-color:currentColor!important;
+ }
+ html:root body #sayviSurfacePage[data-sv-subject="contract"] .sv-doc-template-search-wrap{
+  box-sizing:border-box!important;min-width:0!important;max-width:100%!important;
+  overflow:visible!important;
+ }
+
  html:root body :is( .sv-search-input-shell:not(.sv-search-dock-glass),#svcpDirectorySearchBar,.svcp-room-scoped-search-field,
  #svcpWorkHistorySearchBar,.sv-cabinet-search,#seyveoContactSearchWrap,
  .sv-inbox-muted-search-wrap,#sayviHistory .history-search,.sv-search-capsule)[hidden]{display:none!important}
