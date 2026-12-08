@@ -1044,7 +1044,7 @@ function open(options={}){
  const scope=searchContext().kind;
  // The same bottom capsule always names the active search scope.
  const placeholder=radio?'Станции, частоты, жанры':podcast?'Подкасты, авторы, темы':({
-  music:'Песни, исполнители, альбомы',
+  music:'Поиск музыки',
   documents:'Документы, файлы, названия',
   mail:'Письма, отправители, темы',
   tasks:'Дела, задачи, поручения',
