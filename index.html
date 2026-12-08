@@ -12297,6 +12297,34 @@ html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPa
 html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player) > .sv-music-track-bar > :is(#sayviMusicFavorite,#svNowMore):focus-visible,html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player).sv-queue-inline > #sayviMusicCollection#sayviMusicCollection[data-collection-mode="tracks"]:not([hidden]) > .sv-queue-current-row > :is(.sv-queue-current-star,.sv-queue-current-more):focus-visible{outline:2px solid currentColor!important;outline-offset:-3px!important}
 </style>
 <style id="svPaperBottomTrayV674">
+/* Paper settings: compact, quiet rows, no duplicate ink tools. */
+html:root body dialog#notePaperDialog#notePaperDialog[open] #notePaperSettingsMenu#notePaperSettingsMenu.sv-unified-workspace-menu{
+ --sv-settings-accent:#216d68;--sv-settings-ink:#202326;--sv-settings-muted:#74797e;--sv-settings-line:rgba(20,30,35,.09);--sv-settings-selected:rgba(33,109,104,.10);
+ box-sizing:border-box!important;width:min(320px,calc(100vw - 24px))!important;max-width:320px!important;min-width:0!important;padding:12px!important;border-radius:22px!important;gap:8px!important;background:#fafafb!important;color:var(--sv-settings-ink)!important;
+}
+html:root[data-theme="dark"] body dialog#notePaperDialog#notePaperDialog[open] #notePaperSettingsMenu#notePaperSettingsMenu.sv-unified-workspace-menu{--sv-settings-ink:#f5f5f7;--sv-settings-muted:#a5a8ad;--sv-settings-line:rgba(255,255,255,.10);--sv-settings-selected:rgba(68,151,143,.20);--sv-settings-accent:#91d0c8;background:#2c2d30!important}
+html:root body #notePaperDialog#notePaperDialog #notePaperSettingsMenu#notePaperSettingsMenu.sv-unified-workspace-menu .sv-polish-menu-heading{font-size:15px!important;font-weight:600!important;letter-spacing:-.02em!important;padding:2px 3px 4px!important;color:var(--sv-settings-ink)!important}
+html:root body #notePaperDialog#notePaperDialog #notePaperSettingsMenu#notePaperSettingsMenu.sv-unified-workspace-menu :is(.sv-unified-workspace-label,.sv-newdock-menu-title){font-size:11px!important;font-weight:500!important;color:var(--sv-settings-muted)!important;margin:0 0 5px!important;padding:0 3px!important}
+html:root body #notePaperDialog#notePaperDialog #notePaperSettingsMenu#notePaperSettingsMenu.sv-unified-workspace-menu .sv-unified-pattern-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:3px!important;padding:3px!important;background:var(--sv-settings-line)!important;border-radius:13px!important}
+html:root body #notePaperDialog#notePaperDialog #notePaperSettingsMenu#notePaperSettingsMenu.sv-unified-workspace-menu :is(.sv-unified-pattern-choice,[data-paper-background]){min-width:0!important;min-height:36px!important;border:0!important;border-radius:10px!important;box-shadow:none!important;background:transparent!important;color:var(--sv-settings-ink)!important;font-size:12px!important;font-weight:500!important;padding:5px 2px!important}
+html:root body #notePaperDialog#notePaperDialog #notePaperSettingsMenu#notePaperSettingsMenu.sv-unified-workspace-menu .sv-unified-pattern-choice{height:51px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important}
+html:root body #notePaperDialog#notePaperDialog #notePaperSettingsMenu#notePaperSettingsMenu.sv-unified-workspace-menu :is(.sv-unified-pattern-choice,[data-paper-background])[aria-pressed="true"]{background:var(--sv-settings-selected)!important;color:var(--sv-settings-accent)!important}
+html:root body #notePaperDialog#notePaperDialog #notePaperSettingsMenu#notePaperSettingsMenu.sv-unified-workspace-menu .sv-unified-pattern-choice svg{width:18px!important;height:18px!important;stroke:currentColor!important}
+html:root body #notePaperDialog#notePaperDialog #notePaperSettingsMenu#notePaperSettingsMenu.sv-unified-workspace-menu .sv-newdock-backgrounds:not(.sv-newdock-ink-choices){display:grid!important;grid-template-columns:1fr 1fr!important;gap:3px!important;padding:3px!important;background:var(--sv-settings-line)!important;border-radius:12px!important}
+html:root body #notePaperDialog#notePaperDialog #notePaperSettingsMenu#notePaperSettingsMenu.sv-unified-workspace-menu [data-sv-menu-panel="actions"] > button:not([hidden]):not(#notePaperColorTrigger){min-height:39px!important;height:39px!important;padding:6px 7px!important;gap:10px!important;border:0!important;box-shadow:none!important;background:transparent!important;font-size:13px!important;font-weight:500!important;color:var(--sv-settings-ink)!important;text-align:left!important}
+html:root body #notePaperDialog#notePaperDialog #notePaperSettingsMenu#notePaperSettingsMenu.sv-unified-workspace-menu [data-sv-menu-panel="actions"] > button > svg{width:17px!important;height:17px!important;stroke:currentColor!important}
+html:root body #notePaperDialog#notePaperDialog #notePaperSettingsMenu#notePaperSettingsMenu.sv-unified-workspace-menu #notePaperClearSheet{color:#d14b4b!important;border-top:1px solid var(--sv-settings-line)!important;border-radius:0!important}
+html:root body #notePaperDialog#notePaperDialog #notePaperSettingsMenu#notePaperSettingsMenu.sv-unified-workspace-menu :is(#notePaperColorTrigger,.sv-newdock-actions-heading,.sv-newdock-ink-choices){display:none!important}
+html:root body #notePaperDialog#notePaperDialog #notePaperSettingsMenu#notePaperSettingsMenu.sv-unified-workspace-menu details.sv-compact-shapes{margin:4px 0!important;padding:0!important;border:0!important;background:transparent!important}
+html:root body #notePaperDialog#notePaperDialog #notePaperSettingsMenu#notePaperSettingsMenu.sv-unified-workspace-menu details.sv-compact-shapes > summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:34px;padding:0 7px;font:500 13px system-ui;color:var(--sv-settings-ink);cursor:pointer}
+html:root body #notePaperDialog#notePaperDialog #notePaperSettingsMenu#notePaperSettingsMenu.sv-unified-workspace-menu details.sv-compact-shapes > summary::-webkit-details-marker{display:none}
+html:root body #notePaperDialog#notePaperDialog #notePaperSettingsMenu#notePaperSettingsMenu.sv-unified-workspace-menu details.sv-compact-shapes > summary::after{content:"";width:6px;height:6px;border-right:1.5px solid var(--sv-settings-muted);border-bottom:1.5px solid var(--sv-settings-muted);transform:rotate(-45deg);margin-right:3px}
+html:root body #notePaperDialog#notePaperDialog #notePaperSettingsMenu#notePaperSettingsMenu.sv-unified-workspace-menu details.sv-compact-shapes[open] > summary::after{transform:rotate(45deg)}
+html:root body #notePaperDialog#notePaperDialog #notePaperSettingsMenu#notePaperSettingsMenu.sv-unified-workspace-menu details.sv-compact-shapes:not([open]) > .sv-unified-shapes-grid{display:none!important}
+html:root body #notePaperDialog#notePaperDialog #notePaperSettingsMenu#notePaperSettingsMenu.sv-unified-workspace-menu .sv-unified-shapes-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:3px!important}
+html:root body #notePaperDialog#notePaperDialog #notePaperSettingsMenu#notePaperSettingsMenu.sv-unified-workspace-menu .sv-unified-shape-choice{height:36px!important;min-height:36px!important;border:0!important;box-shadow:none!important;background:var(--sv-settings-line)!important;color:var(--sv-settings-ink)!important;border-radius:10px!important}
+html:root body #notePaperDialog#notePaperDialog #notePaperSettingsMenu#notePaperSettingsMenu.sv-unified-workspace-menu .sv-unified-shape-choice[aria-pressed="true"]{background:var(--sv-settings-selected)!important;color:var(--sv-settings-accent)!important}
+
 /* Top drawing capsule: eraser lives in the bottom tool tray only.
    Preserve its engine-owned DOM anchor and event listeners. */
 html:root body dialog#notePaperDialog#notePaperDialog.sv-paper-studio[open] .sv-paper-top #svPaperNewDock#svPaperNewDock > button[data-paper-tool="eraser"]{display:none!important}
@@ -12357,6 +12385,20 @@ html:root body dialog#notePaperDialog#notePaperDialog #svPaperBrushPicker .sv-ma
  const dialog=document.getElementById('notePaperDialog'),picker=document.getElementById('svPaperBrushPicker'),grid=picker?.querySelector('.sv-brush-picker-grid'),engine=window.SEYVEO_PAPER;
  if(!dialog||!picker||!grid||!engine?.selectTool)return;
  dialog.classList.add('sv-markup-ready');
+ // Keep unique geometry accessible without a permanent duplicate icon row.
+ const settingsMenu=document.getElementById('notePaperSettingsMenu');
+ const shapesSection=settingsMenu?.querySelector('.sv-unified-shapes');
+ const shapesGrid=shapesSection?.querySelector('.sv-unified-shapes-grid');
+ if(shapesSection&&shapesGrid){
+  shapesGrid.querySelector('[data-sv-shape-choice="line"]')?.remove();
+  const fold=document.createElement('details');fold.className='sv-compact-shapes';
+  const summary=document.createElement('summary');summary.textContent='Фигуры';
+  fold.append(summary,shapesGrid);shapesSection.replaceWith(fold);
+  document.getElementById('notePaperSettings')?.addEventListener('click',()=>{fold.open=false});
+ }
+ const settingsTitle=settingsMenu?.querySelector('.sv-polish-menu-heading');
+ if(settingsTitle)settingsTitle.textContent='Настройки листа';
+
  const set=(el,values)=>{if(el)for(const [k,v] of Object.entries(values))el.style.setProperty(k,v,'important')};
  const svg=path=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';
  const basic=['pen','pencil','marker','eraser','brush','calligraphy'],extra=['watercolor','oil','spray'];
