@@ -90,6 +90,27 @@ h2,h3,p{margin:0}h2{font-size:27px;font-weight:650;letter-spacing:-.85px}h3{font
 label{display:grid;gap:6px;font-size:12px;color:var(--muted);min-width:0}
 input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 10px;min-height:44px;font-size:16px}
 .fields.three input{text-align:center;font-size:23px;padding:9px 3px;font-variant-numeric:tabular-nums}
+/* Health measurement picker: three independent native scroll surfaces. */
+.bp-instructions{margin:4px 0 16px}
+.bp-picker-panel{padding:16px 0 4px;background:transparent;margin-top:0;max-width:560px;margin-inline:auto}
+.bp-picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;position:relative;margin:0 0 12px}
+.bp-column{min-width:0;text-align:center}
+.bp-column-title{display:block;color:var(--ink);font-weight:600;font-size:13px;margin:0 0 10px}
+.bp-column-unit{display:block;color:var(--muted);font-size:11px;margin:9px 0 0}
+.bp-wheel-frame{position:relative;height:180px;border-radius:20px;isolation:isolate}
+.bp-wheel-frame::before{content:'';position:absolute;inset:72px 0 auto;height:36px;border-radius:12px;background:var(--soft);border:1px solid var(--line);pointer-events:none;z-index:-1}
+.bp-wheel{position:relative;height:180px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;scroll-snap-type:y mandatory;padding:72px 0;user-select:none;-webkit-user-select:none;outline-offset:3px;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(to bottom,transparent,#000 22%,#000 78%,transparent)}
+.bp-wheel::-webkit-scrollbar{display:none}
+.bp-wheel:focus-visible{outline:2px solid var(--green)}
+.bp-wheel-number{height:36px;line-height:36px;scroll-snap-align:center;text-align:center;font-size:23px;letter-spacing:-.4px;font-weight:450;color:var(--muted);opacity:.62;font-variant-numeric:tabular-nums;cursor:pointer}
+.bp-wheel-number.is-selected{font-size:29px;font-weight:650;color:var(--green);opacity:1}
+.bp-wheel-number:active{color:var(--green)}
+.bp-verify{display:flex;align-items:center;gap:10px;min-height:44px;font-size:13px;line-height:1.4;color:var(--ink);margin:8px 0}
+.bp-verify input{appearance:auto;accent-color:var(--green);width:20px;min-width:20px;height:20px;min-height:20px;margin:0;padding:0;box-shadow:none}
+.bp-picker-panel .action:disabled{opacity:.48;cursor:default}
+.bp-picker-panel .status:empty{display:none}
+@media(max-width:350px){.bp-picker{gap:4px}.bp-column-title{font-size:12px}.bp-wheel-number.is-selected{font-size:25px}}
+@media(prefers-reduced-motion:reduce){.bp-wheel{scroll-behavior:auto}}
 .status{color:var(--green);font-size:13px;line-height:1.5;min-height:18px;margin:9px 0}.status.error{color:#b45442}
 .alert{padding:12px;border:1px solid #b45442;border-radius:12px;line-height:1.5;font-size:13px;margin-top:12px}.alert[hidden]{display:none}
 .period{display:flex;gap:3px;border-radius:999px;background:var(--soft);padding:3px;margin:12px 0;width:max-content;max-width:100%}.period button{border-radius:999px;min-height:40px;padding:8px 13px;font-size:12px}.period button[aria-pressed=true]{background:var(--paper);color:var(--green);font-weight:650}
@@ -103,7 +124,7 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 :host([search-open]) .health-tabs,:host([search-open]) .health-search-trigger{visibility:hidden;opacity:0;pointer-events:none}
 </style><div id="healthScreen"><div class="shell"><header><div class="health-header-glass" aria-hidden="true"></div><button class="circle" data-go="back" aria-label="Назад">${ico('back')}</button><h1>Здоровье</h1><button class="circle" data-go="add" aria-label="Добавить запись">${ico('plus')}</button></header><main></main><nav class="health-tabs" aria-label="Разделы здоровья"><button class="tab" data-go="summary">${ico('heart')}Сводка</button><button class="tab" data-go="history">${ico('chart')}История</button><button class="tab" data-go="access">${ico('lock')}Доступ</button></nav><button type="button" class="circle dock-search health-search-trigger" data-go="search" aria-label="Поиск о здоровье" aria-expanded="false">${ico('search')}</button></div></div>`;
 const main=root.querySelector('main'),searchTrigger=root.querySelector('.health-search-trigger');
-host.dataset.healthBuild='document-modal-v18';
+host.dataset.healthBuild='document-modal-v19';
 let view='summary',dockView='summary',period='7',historyKind='pressure',origin=null;
 const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
 function append(tag,cls,txt,parent=main){const n=el(tag,cls,txt);parent.append(n);return n}
@@ -124,10 +145,35 @@ function summary(){const bp=bpRows(),w=wellness(),last=bp[0],sleep=w.sleep.filte
  append('p','privacy','Ручной ввод. Записи хранятся в этом браузере без шифрования. Сводка не заменяет консультацию врача.');
 }
 function form(type,html,label){const f=append('form','panel');f.dataset.form=type;f.innerHTML=html;const b=el('button','action',label);b.type='submit';f.append(b);const s=append('p','status','',f);s.setAttribute('role','status');return f}
-function pressure(pulseOnly=false){title(pulseOnly?'Пульс':'Давление',pulseOnly?'Запишите пульс отдельно или вместе с давлением.':'Введите показания тонометра вручную.');const last=bpRows()[0];if(pulseOnly){const p=pulseRows()[0];if(p){const a=append('div','panel');append('h3','','Последнее измерение',a);append('h2','',p.p+' уд/мин',a);append('p','muted',dateText(p.date)+' · '+p.source,a);}
+function pressureWheels(f,last){
+ const grid=f.querySelector('.bp-picker'),verify=f.querySelector('[name=verified]'),save=f.querySelector('button[type=submit]'),status=f.querySelector('.status'),alert=f.querySelector('.alert');
+ const defaults=[['s','Верхнее','мм рт. ст.',50,300,last?.s??120],['d','Нижнее','мм рт. ст.',30,200,last?.d??80],['p','Пульс','уд/мин',30,240,last?.p??72]];
+ const controllers=[];const step=36;
+ function validate(){const values=controllers.map(c=>Number(c.input.value));const valid=values.length===3&&values[0]>values[1];save.disabled=!verify.checked||!valid;if(values.length===3&&!valid){status.classList.add('error');status.textContent='Верхнее давление должно быть выше нижнего.'}else if(status.classList.contains('error')){status.classList.remove('error');status.textContent=''}return valid}
+ function changed(){verify.checked=false;status.classList.remove('error');status.textContent='';alert.hidden=true;validate()}
+ for(const [name,label,unit,min,max,initial] of defaults){
+  const column=append('div','bp-column',undefined,grid);append('span','bp-column-title',label,column);
+  const frame=append('div','bp-wheel-frame',undefined,column),wheel=append('div','bp-wheel',undefined,frame);wheel.tabIndex=0;wheel.setAttribute('role','spinbutton');wheel.setAttribute('aria-label',label+', '+unit);wheel.setAttribute('aria-valuemin',String(min));wheel.setAttribute('aria-valuemax',String(max));
+  const input=el('input');input.type='hidden';input.name=name;column.append(input);append('span','bp-column-unit',unit,column);
+  const frag=document.createDocumentFragment(),numbers=[];for(let value=min;value<=max;value++){const n=el('div','bp-wheel-number',String(value));n.dataset.value=String(value);n.setAttribute('aria-hidden','true');numbers.push(n);frag.append(n)}wheel.append(frag);
+  let current=null;const clamp=v=>Math.min(max,Math.max(min,Math.round(v)));
+  function select(v,notify=true){v=clamp(v);if(v===current)return;if(current!==null)numbers[current-min].classList.remove('is-selected');current=v;numbers[v-min].classList.add('is-selected');input.value=String(v);wheel.setAttribute('aria-valuenow',String(v));if(notify)changed()}
+  function move(v,notify=true){v=clamp(v);select(v,notify);wheel.scrollTop=(v-min)*step}
+  function sync(){select(min+Math.round(wheel.scrollTop/step))}
+  controllers.push({input,sync});
+  move(initial,false);
+  wheel.addEventListener('scroll',sync,{passive:true});
+  wheel.addEventListener('click',e=>{const n=e.target.closest('.bp-wheel-number');if(n&&wheel.contains(n))move(Number(n.dataset.value))});
+  wheel.addEventListener('keydown',e=>{const offsets={ArrowUp:1,ArrowDown:-1,PageUp:10,PageDown:-10};let next;if(e.key==='Home')next=min;else if(e.key==='End')next=max;else if(e.key in offsets)next=current+offsets[e.key];else return;e.preventDefault();move(next)});
+ }
+ verify.addEventListener('change',()=>{controllers.forEach(c=>c.sync());validate()});
+ f.addEventListener('submit',e=>{controllers.forEach(c=>c.sync());if(!verify.checked||!validate()){e.preventDefault();e.stopPropagation()}});
+ validate();
+}
+function pressure(pulseOnly=false){if(pulseOnly)append('p','muted bp-instructions','Запишите пульс отдельно или вместе с давлением.');else append('p','muted bp-instructions','Прокрутите барабаны и выставьте показания тонометра.');const last=bpRows()[0];if(pulseOnly){const p=pulseRows()[0];if(p){const a=append('div','panel');append('h3','','Последнее измерение',a);append('h2','',p.p+' уд/мин',a);append('p','muted',dateText(p.date)+' · '+p.source,a);}
  form('pulse','<div class="fields"><label>Пульс, уд/мин<input name="p" type="number" inputmode="numeric" min="30" max="240" required placeholder="—"></label></div><p class="muted">Дата и время сохраняются автоматически.</p>','Сохранить пульс');
  action('Открыть историю','history',main,'chart');return}
- form('bp','<div class="fields three"><label>Верхнее<input name="s" type="number" inputmode="numeric" min="50" max="300" required placeholder="—"></label><label>Нижнее<input name="d" type="number" inputmode="numeric" min="30" max="200" required placeholder="—"></label><label>Пульс<input name="p" type="number" inputmode="numeric" min="30" max="240" required placeholder="—"></label></div><p class="muted">мм рт. ст. · уд/мин. Дата и время сохраняются автоматически.</p><div class="alert" hidden></div>','Сохранить измерение');
+ const picker=form('bp','<div class="bp-picker" role="group" aria-label="Показания тонометра"></div><label class="bp-verify"><input type="checkbox" name="verified" required>Показания сверены с тонометром</label><p class="muted">Дата и время сохраняются автоматически.</p><div class="alert" hidden></div>','Сохранить измерение');picker.classList.add('bp-picker-panel');pressureWheels(picker,last);
  if(last){section('Последняя запись');append('p','muted',last.s+'/'+last.d+' мм рт. ст. · '+dateText(last.date));}
  action('Открыть историю','history',main,'chart');
 }
@@ -155,7 +201,7 @@ function open(){if(dialog.open)return;origin=document.activeElement;window.SEYVE
 function close(){resetSearch();if(dialog.open)dialog.close();paintHealthViewport(false);dialog.hidden=true;dialog.style.setProperty('display','none','important');if(origin?.isConnected)origin.focus({preventScroll:true})}
 function exportCSV(){const rows=selectedRows();const csv='\uFEFFДата;Верхнее;Нижнее;Пульс\n'+rows.map(x=>[x.date,x.s,x.d,x.p??''].join(';')).join('\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='SEYVEO-health-pressure.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 root.addEventListener('click',e=>{const b=e.composedPath().find(n=>n instanceof HTMLButtonElement&&root.contains(n));if(!b)return;e.stopPropagation();if(b.dataset.historyKind){historyKind=b.dataset.historyKind;render('history');return}if(b.dataset.period){period=b.dataset.period;render('history');return}if(b.dataset.med){try{writeWell(w=>{const k=b.dataset.med+'|'+day();if(w.medLogs[k]==='taken'){delete w.medLogs[k];delete w.medTakenAt[k]}else{w.medLogs[k]='taken';w.medTakenAt[k]=Date.now()}});render('meds')}catch{append('p','status error','Не удалось сохранить отметку.')}return}const go=b.dataset.go;if(go==='search'){openHealthSearch()}else if(go==='back'){view==='summary'?close():render('summary')}else if(go==='passport'){const entry=document.getElementById('svMedicalEntry');if(entry)entry.click();else append('p','status error','Медпаспорт недоступен.')}else if(go==='export'){try{exportCSV()}catch{append('p','status error','Не удалось создать отчёт.')}}else if(go)render(go)});
-root.addEventListener('submit',e=>{const f=e.target;if(!f.dataset.form)return;e.preventDefault();const d=new FormData(f),status=f.querySelector('.status');const fail=msg=>{status.classList.add('error');status.textContent=msg};try{if(f.dataset.form==='bp'){const s=Number(d.get('s')),di=Number(d.get('d')),p=Number(d.get('p'));if(![s,di,p].every(Number.isInteger)||s<50||s>300||di<30||di>200||s<=di||p<30||p>240)return fail('Проверьте три числа: верхнее должно быть выше нижнего.');writeBP(s,di,p);f.reset();status.textContent='Измерение сохранено.';status.classList.remove('error');const warning=f.querySelector('.alert');warning.hidden=!(s>=180||di>=120);warning.textContent=warning.hidden?'':'Очень высокие показатели. При боли в груди, одышке, нарушении речи, зрения, слабости или онемении немедленно вызовите экстренную помощь. Если симптомов нет, повторите измерение после короткого отдыха; при сохраняющихся очень высоких значениях срочно обратитесь за медицинской помощью.';return}
+root.addEventListener('submit',e=>{const f=e.target;if(!f.dataset.form)return;e.preventDefault();const d=new FormData(f),status=f.querySelector('.status');const fail=msg=>{status.classList.add('error');status.textContent=msg};try{if(f.dataset.form==='bp'){const s=Number(d.get('s')),di=Number(d.get('d')),p=Number(d.get('p'));if(d.get('verified')!=='on')return fail('Сверьте показания с тонометром.');if(![s,di,p].every(Number.isInteger)||s<50||s>300||di<30||di>200||s<=di||p<30||p>240)return fail('Проверьте три числа: верхнее должно быть выше нижнего.');writeBP(s,di,p);f.querySelector('[name=verified]').checked=false;f.querySelector('button[type=submit]').disabled=true;status.textContent='Измерение сохранено.';status.classList.remove('error');const warning=f.querySelector('.alert');warning.hidden=!(s>=180||di>=120);warning.textContent=warning.hidden?'':'Очень высокие показатели. При боли в груди, одышке, нарушении речи, зрения, слабости или онемении немедленно вызовите экстренную помощь. Если симптомов нет, повторите измерение после короткого отдыха; при сохраняющихся очень высоких значениях срочно обратитесь за медицинской помощью.';return}
  if(f.dataset.form==='pulse'){const p=Number(d.get('p'));if(!Number.isInteger(p)||p<30||p>240)return fail('Проверьте значение пульса.');writeWell(w=>{if(w.pulse.length>=2000)throw Error('limit');w.pulse.push({id:uid('pulse'),date:day(),p,recordedAt:Date.now()})});render('pulse');append('p','status','Измерение сохранено.');return}
  if(f.dataset.form==='sleep'){const date=String(d.get('date')),hours=Number(d.get('hours')),quality=String(d.get('quality'));if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>day()||!Number.isFinite(hours)||hours<.5||hours>24||hours*2%1)return fail('Проверьте дату и часы сна.');writeWell(w=>{const x=w.sleep.find(x=>x.date===date);if(x){x.hours=hours;x.quality=quality}else w.sleep.push({id:uid('sleep'),date,hours,quality})});render('sleep');return}
  if(f.dataset.form==='med'){const name=String(d.get('name')).trim(),dose=String(d.get('dose')).trim(),time=String(d.get('time'));if(!name||!dose||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))return fail('Заполните название, дозу по назначению и время.');writeWell(w=>{if(w.medications.length>=60)throw Error('limit');w.medications.push({id:uid('med'),name,dose,time})});render('meds');return}
@@ -164,5 +210,5 @@ dialog.addEventListener('cancel',e=>{e.preventDefault();if(window.SEYVEO_GLOBAL_
 dialog.addEventListener('close',()=>{if(dialog.open)return;resetSearch();paintHealthViewport(false);dialog.hidden=true;dialog.style.setProperty('display','none','important')});
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-calendar-space="health"],[data-world-space="health"]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();open()},true);
 window.addEventListener('seyveo:space-edit',e=>{if(e.detail?.space==='health'&&!e.detail?.id)open()});
-window.SEYVEO_HEALTH=Object.freeze({open,close,build:'document-modal-v18'});
+window.SEYVEO_HEALTH=Object.freeze({open,close,build:'document-modal-v19'});
 })();
