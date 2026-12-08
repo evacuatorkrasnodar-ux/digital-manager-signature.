@@ -8,16 +8,16 @@
  /* Fallbacks keep the isolated Sayvi chat's shadows visible even though
     it does not import the full White Pearl stylesheet. Shadow values ONLY. */
  --sv-depth-dock:var(--sv-white-pearl-dock-shadow,
-   0 4px 13px rgba(38,48,60,.065),0 1px 3px rgba(38,48,60,.025));
+   0 4px 13px rgba(38,48,60,.053),0 1px 3px rgba(38,48,60,.021));
  --sv-depth-circle:var(--sv-white-pearl-circle-shadow,
-   0 3px 10px rgba(38,48,60,.065),inset 0 1px 0 rgba(255,255,255,.86));
+   0 3px 10px rgba(38,48,60,.053),inset 0 1px 0 rgba(255,255,255,.86));
  --sv-depth-card:
-   0 6px 20px rgba(38,47,61,.055),
-   0 1px 4px rgba(38,47,61,.035);
+   0 6px 20px rgba(38,47,61,.045),
+   0 1px 4px rgba(38,47,61,.029);
  --sv-depth-menu:
-   0 10px 28px rgba(38,48,60,.10),
-   0 3px 8px rgba(38,48,60,.045),
-   0 1px 3px rgba(38,48,60,.025),
+   0 10px 28px rgba(38,48,60,.082),
+   0 3px 8px rgba(38,48,60,.037),
+   0 1px 3px rgba(38,48,60,.021),
    inset 0 1px 0 rgba(255,255,255,.8);
  --sv-depth-pressed:inset 0 2px 5px rgba(38,47,61,.10);
  /* Adopted by the existing shared dock and opaque dropdown systems. */
