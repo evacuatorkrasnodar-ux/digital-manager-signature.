@@ -146,7 +146,7 @@ function normalizeTextObject(item,height){
   size:Math.max(24,Math.min(104,Math.round(Number(item.size)||44))),
   width:Math.max(110,Math.min(W-24,Math.round(Number(item.width)||520))),
   color:validInkColor(item.color)?item.color.toLowerCase():'#171e29',
-  font:['system','sans','serif','times','mono','rounded','display'].includes(item.font)?item.font:'system',alignment:['left','center','right'].includes(item.alignment)?item.alignment:'left',mode:['normal','filled','soft'].includes(item.mode)?item.mode:'normal'};
+  font:['system','sans','serif','times','mono','rounded','display','inter','helvetica','avenir','futura','segoe','calibri','tahoma','gill','palatino','baskerville','garamond','didot','cambria','menlo','impact','handwritten','script','copperplate'].includes(item.font)?item.font:'system',alignment:['left','center','right'].includes(item.alignment)?item.alignment:'left',mode:['normal','filled','soft'].includes(item.mode)?item.mode:'normal'};
 }
 function normalize(obj){
  const p=obj&&typeof obj==='object'?obj:{};

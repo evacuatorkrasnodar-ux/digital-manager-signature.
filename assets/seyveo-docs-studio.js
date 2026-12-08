@@ -311,7 +311,7 @@ function mount(target,{
     newDraft();draftId=item.id;draftSourceKey=String(item.sourceKey||'');documentDraft=String(item.text||'').slice(0,12000);
     documentName=String(item.name||'').slice(0,100);documentFormat=item.format==='docx'?'docx':'pdf';
     documentTemplate=String(item.template||'');fromScan=item.fromScan===true;
-    wordStyle={size:[10,11,12,14,16,18,20,24].includes(item.style?.size)?item.style.size:12,alignment:['left','center','right','both'].includes(item.style?.alignment)?item.style.alignment:'left',heading:item.style?.heading===true,font:['system','sans','serif','times','mono','rounded','display'].includes(item.style?.font)?item.style.font:'system',color:/^#[0-9a-f]{6}$/i.test(item.style?.color||'')?item.style.color:''};
+    wordStyle={size:[10,11,12,14,16,18,20,24].includes(item.style?.size)?item.style.size:12,alignment:['left','center','right','both'].includes(item.style?.alignment)?item.style.alignment:'left',heading:item.style?.heading===true,font:['system','sans','serif','times','mono','rounded','display','inter','helvetica','avenir','futura','segoe','calibri','tahoma','gill','palatino','baskerville','garamond','didot','cambria','menlo','impact','handwritten','script','copperplate'].includes(item.style?.font)?item.style.font:'system',color:/^#[0-9a-f]{6}$/i.test(item.style?.color||'')?item.style.color:''};
     mode='create';panel.dataset.mode=mode;panel.hidden=false;render();syncToolSelection();
     panel.querySelector('.sv-doc-edit-resume')?.click();
    },'sv-doc-draft-open');
