@@ -76,6 +76,33 @@ html:root body #svGlobalSearch.sv-search-compact .sv-search-voice-status:not([hi
 `;
 document.head.append(searchSheetStyle);
 screen.classList.add('sv-search-compact');
+/* The actual rendered search field, not the surrounding sheet or mic.
+   Match the 44px Sayvi chat capsule and its 16px/24px type. Native search
+   controls and late generic input styles must not alter the text baseline. */
+const searchInputShell=field.closest('.sv-search-input-shell');
+function setSearchGeometry(element,properties){
+ if(!element)return;
+ for(const [name,value] of Object.entries(properties))element.style.setProperty(name,value,'important');
+}
+setSearchGeometry(searchInputShell,{
+ display:'flex','align-items':'center','box-sizing':'border-box',
+ height:'44px','min-height':'44px','max-height':'44px',
+ 'border-radius':'22px',padding:'0 12px 0 15px',gap:'15px',
+ 'min-width':'0',flex:'1 1 0'
+});
+setSearchGeometry(field,{
+ display:'block',position:'static','box-sizing':'border-box',flex:'1 1 0',
+ width:'0','min-width':'0',height:'24px','min-height':'24px','max-height':'24px',
+ padding:'0',margin:'0',border:'0','border-radius':'0',
+ font:'400 16px/24px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif',
+ 'letter-spacing':'normal','text-indent':'0','align-self':'center',
+ appearance:'none','-webkit-appearance':'none',transform:'none'
+});
+setSearchGeometry(searchInputShell?.querySelector(':scope > svg'),{
+ display:'block',position:'static',width:'18px',height:'18px',
+ flex:'0 0 18px',margin:'0',transform:'none','stroke-width':'1.45'
+});
+
 
 let preparedPlan=null,vaultSearchTimer=null,radioRequest=null,publicRequest=null;
 let publicSources=[];
