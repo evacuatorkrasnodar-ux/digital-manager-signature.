@@ -7003,7 +7003,7 @@ window.addEventListener('load',()=>{
 
 <script src="assets/seyveo-my-broadcast.js?v=10-quiet-copy"></script>
 
-<script src="assets/seyveo-review-cards.js?v=vector-badge-v650"></script>
+<script src="assets/seyveo-review-cards.js?v=native-badge-v654"></script>
 
 <script src="assets/seyveo-progressive-discovery.js?v=6-optional-music-tastes"></script>
 
@@ -11082,27 +11082,20 @@ html:root[data-theme="light"][data-theme].sv-music-screen.sv-music-browse body #
  }
 }
 </style>
-<style id="svHomeDockCounterV650">
-/* One vector counter; no scaled pseudo-element, duplicate disc or glass blur. */
+<style id="svHomeDockCounterV654">
+/* Match the Work header's native review badge (seyveo-work-header.js). */
 html:root[data-theme][data-theme] body footer.dock.sv-shared-dock:not(.seyveo-music-dock):not(.sv-music-navigation-only):not(.seyveo-browser-dock) > #navTasks#navTasks[data-sv-review-count]::after,
 html:root[data-theme][data-theme] body footer.dock.sv-shared-dock:not(.seyveo-music-dock):not(.sv-music-navigation-only):not(.seyveo-browser-dock) > #navTasks#navTasks[data-sv-review-count]:is(.active,.sv-dock-nav-press)::after{content:none!important;display:none!important}
-#navTasks > .sv-review-vector-badge{display:none!important}
-html:root:not(.sv-music-screen)[data-theme][data-theme] body footer.dock.sv-shared-dock:not(.seyveo-music-dock):not(.sv-music-navigation-only):not(.seyveo-browser-dock) > #navTasks#navTasks[data-sv-review-count] > .sv-review-vector-badge:not([hidden]){
- display:block!important;position:absolute!important;top:8px!important;right:8px!important;left:auto!important;bottom:auto!important;
- width:max-content!important;height:18px!important;min-width:18px!important;min-height:18px!important;max-width:none!important;
- margin:0!important;padding:0!important;border:0!important;background:none!important;
+#navTasks > .sv-review-native-badge,#navTasks > .sv-review-vector-badge{display:none!important}
+html:root:not(.sv-music-screen)[data-theme][data-theme] body footer.dock.sv-shared-dock:not(.seyveo-music-dock):not(.sv-music-navigation-only):not(.seyveo-browser-dock) > #navTasks#navTasks[data-sv-review-count] > .sv-review-native-badge:not([hidden]){
+ display:grid!important;place-items:center!important;position:absolute!important;top:8px!important;right:8px!important;left:auto!important;bottom:auto!important;
+ box-sizing:border-box!important;width:max-content!important;height:14px!important;min-width:14px!important;min-height:14px!important;max-width:none!important;
+ margin:0!important;padding:0 3px!important;border:1.5px solid #fff!important;border-radius:999px!important;background:#D6534A!important;color:#fff!important;
+ font:600 9px/1 -apple-system,BlinkMacSystemFont,sans-serif!important;letter-spacing:0!important;white-space:nowrap!important;text-align:center!important;text-shadow:none!important;
  opacity:1!important;visibility:visible!important;z-index:5!important;pointer-events:none!important;
  overflow:visible!important;transform:none!important;translate:none!important;scale:none!important;
- filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;
- animation:none!important;transition:none!important;line-height:0!important;clip-path:none!important;
-}
-html:root[data-theme][data-theme] body footer.dock.sv-shared-dock:not(.seyveo-music-dock):not(.sv-music-navigation-only):not(.seyveo-browser-dock) > #navTasks#navTasks > .sv-review-vector-badge > svg{
- display:block!important;position:static!important;width:auto!important;height:18px!important;min-width:18px!important;max-width:none!important;
- margin:0!important;padding:0!important;overflow:visible!important;opacity:1!important;visibility:visible!important;transform:none!important;filter:none!important;shape-rendering:geometricPrecision!important;
-}
-html:root[data-theme][data-theme] body footer.dock.sv-shared-dock:not(.seyveo-music-dock):not(.sv-music-navigation-only):not(.seyveo-browser-dock) > #navTasks#navTasks > .sv-review-vector-badge > svg > rect{fill:#FF3B30!important;stroke:#111111!important;stroke-width:1.5px!important;vector-effect:non-scaling-stroke;opacity:1!important;shape-rendering:geometricPrecision!important}
-html:root[data-theme][data-theme] body footer.dock.sv-shared-dock:not(.seyveo-music-dock):not(.sv-music-navigation-only):not(.seyveo-browser-dock) > #navTasks#navTasks > .sv-review-vector-badge > svg > text{
- fill:#fff!important;stroke:none!important;font:600 11px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;letter-spacing:0!important;text-rendering:optimizeLegibility!important;opacity:1!important;
+ filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:0 1px 2px rgba(0,0,0,.08)!important;
+ animation:none!important;transition:none!important;clip-path:none!important;
 }
 </style>
 
