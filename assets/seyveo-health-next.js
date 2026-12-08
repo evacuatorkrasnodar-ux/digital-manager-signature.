@@ -97,19 +97,22 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 .bp-column{min-width:0;text-align:center}
 .bp-column-title{display:block;color:var(--ink);font-weight:600;font-size:13px;margin:0 0 10px}
 .bp-column-unit{display:block;color:var(--muted);font-size:11px;margin:9px 0 0}
-.bp-wheel-frame{position:relative;height:180px;border-radius:20px;isolation:isolate}
-.bp-wheel-frame::before{content:'';position:absolute;inset:72px 0 auto;height:36px;border-radius:12px;background:var(--soft);border:1px solid var(--line);pointer-events:none;z-index:-1}
-.bp-wheel{position:relative;height:180px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;scroll-snap-type:y mandatory;padding:72px 0;user-select:none;-webkit-user-select:none;outline-offset:3px;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(to bottom,transparent,#000 22%,#000 78%,transparent)}
+/* Shared SEYVEO_WHEEL lives inside a shadow root: mirror its V70 visual rules here. */
+.bp-wheel-frame{position:relative;min-width:0;height:200px}
+.bp-wheel.sv-unified-wheel{box-sizing:border-box;display:block;position:relative;min-width:0;width:100%;height:200px;min-height:200px;max-height:200px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;scroll-padding:80px 0;padding:80px 0;margin:0;border:0;border-radius:14px;background:transparent;box-shadow:none;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 .bp-wheel::-webkit-scrollbar{display:none}
-.bp-wheel:focus-visible{outline:2px solid var(--green)}
-.bp-wheel-number{height:36px;line-height:36px;scroll-snap-align:center;text-align:center;font-size:23px;letter-spacing:-.4px;font-weight:450;color:var(--muted);opacity:.62;font-variant-numeric:tabular-nums;cursor:pointer}
-.bp-wheel-number.is-selected{font-size:29px;font-weight:650;color:var(--green);opacity:1}
-.bp-wheel-number:active{color:var(--green)}
+.bp-wheel:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.bp-wheel>.sv-unified-wheel-option{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;height:40px;min-height:40px;max-height:40px;padding:0 4px;margin:0;border:0;border-radius:12px;background:transparent;box-shadow:none;scroll-snap-align:center;flex:none;font:500 26px/1.15 system-ui,-apple-system,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;transition:opacity .1s,transform .1s;transform-origin:center}
+.bp-wheel>.sv-unified-wheel-option[data-distance="1"]{opacity:.55;transform:scale(.9)}
+.bp-wheel>.sv-unified-wheel-option[data-distance="2"]{opacity:.28;transform:scale(.8)}
+.bp-wheel>.sv-unified-wheel-option[data-distance="3"]{opacity:.12;transform:scale(.75)}
+.bp-wheel>.sv-unified-wheel-option.is-selected{opacity:1;transform:scale(1);background:var(--sv-wheel-selection-fill,rgba(115,127,145,.15));font-weight:600;color:var(--green)}
+@media(prefers-reduced-motion:reduce){.bp-wheel>.sv-unified-wheel-option{transition:none}}
 .bp-verify{display:flex;align-items:center;gap:10px;min-height:44px;font-size:13px;line-height:1.4;color:var(--ink);margin:8px 0}
 .bp-verify input{appearance:auto;accent-color:var(--green);width:20px;min-width:20px;height:20px;min-height:20px;margin:0;padding:0;box-shadow:none}
 .bp-picker-panel .action:disabled{opacity:.48;cursor:default}
 .bp-picker-panel .status:empty{display:none}
-@media(max-width:350px){.bp-picker{gap:4px}.bp-column-title{font-size:12px}.bp-wheel-number.is-selected{font-size:25px}}
+@media(max-width:350px){.bp-picker{gap:4px}.bp-column-title{font-size:12px}.bp-wheel>.sv-unified-wheel-option{font-size:23px}}
 @media(prefers-reduced-motion:reduce){.bp-wheel{scroll-behavior:auto}}
 .status{color:var(--green);font-size:13px;line-height:1.5;min-height:18px;margin:9px 0}.status.error{color:#b45442}
 .alert{padding:12px;border:1px solid #b45442;border-radius:12px;line-height:1.5;font-size:13px;margin-top:12px}.alert[hidden]{display:none}
@@ -124,7 +127,7 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 :host([search-open]) .health-tabs,:host([search-open]) .health-search-trigger{visibility:hidden;opacity:0;pointer-events:none}
 </style><div id="healthScreen"><div class="shell"><header><div class="health-header-glass" aria-hidden="true"></div><button class="circle" data-go="back" aria-label="Назад">${ico('back')}</button><h1>Здоровье</h1><button class="circle" data-go="add" aria-label="Добавить запись">${ico('plus')}</button></header><main></main><nav class="health-tabs" aria-label="Разделы здоровья"><button class="tab" data-go="summary">${ico('heart')}Сводка</button><button class="tab" data-go="history">${ico('chart')}История</button><button class="tab" data-go="access">${ico('lock')}Доступ</button></nav><button type="button" class="circle dock-search health-search-trigger" data-go="search" aria-label="Поиск о здоровье" aria-expanded="false">${ico('search')}</button></div></div>`;
 const main=root.querySelector('main'),searchTrigger=root.querySelector('.health-search-trigger');
-host.dataset.healthBuild='document-modal-v19';
+host.dataset.healthBuild='document-modal-v20';
 let view='summary',dockView='summary',period='7',historyKind='pressure',origin=null;
 const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
 function append(tag,cls,txt,parent=main){const n=el(tag,cls,txt);parent.append(n);return n}
@@ -148,23 +151,20 @@ function form(type,html,label){const f=append('form','panel');f.dataset.form=typ
 function pressureWheels(f,last){
  const grid=f.querySelector('.bp-picker'),verify=f.querySelector('[name=verified]'),save=f.querySelector('button[type=submit]'),status=f.querySelector('.status'),alert=f.querySelector('.alert');
  const defaults=[['s','Верхнее','мм рт. ст.',50,300,last?.s??120],['d','Нижнее','мм рт. ст.',30,200,last?.d??80],['p','Пульс','уд/мин',30,240,last?.p??72]];
- const controllers=[];const step=36;
+ const controllers=[];
  function validate(){const values=controllers.map(c=>Number(c.input.value));const valid=values.length===3&&values[0]>values[1];save.disabled=!verify.checked||!valid;if(values.length===3&&!valid){status.classList.add('error');status.textContent='Верхнее давление должно быть выше нижнего.'}else if(status.classList.contains('error')){status.classList.remove('error');status.textContent=''}return valid}
  function changed(){verify.checked=false;status.classList.remove('error');status.textContent='';alert.hidden=true;validate()}
+ const shared=window.SEYVEO_WHEEL;
+ if(!shared?.mount){save.disabled=true;verify.disabled=true;status.classList.add('error');status.textContent='Барабан недоступен. Обновите страницу.';return}
  for(const [name,label,unit,min,max,initial] of defaults){
   const column=append('div','bp-column',undefined,grid);append('span','bp-column-title',label,column);
-  const frame=append('div','bp-wheel-frame',undefined,column),wheel=append('div','bp-wheel',undefined,frame);wheel.tabIndex=0;wheel.setAttribute('role','spinbutton');wheel.setAttribute('aria-label',label+', '+unit);wheel.setAttribute('aria-valuemin',String(min));wheel.setAttribute('aria-valuemax',String(max));
+  const frame=append('div','bp-wheel-frame',undefined,column),wheel=append('div','bp-wheel',undefined,frame);wheel.setAttribute('aria-label',label+', '+unit);
   const input=el('input');input.type='hidden';input.name=name;column.append(input);append('span','bp-column-unit',unit,column);
-  const frag=document.createDocumentFragment(),numbers=[];for(let value=min;value<=max;value++){const n=el('div','bp-wheel-number',String(value));n.dataset.value=String(value);n.setAttribute('aria-hidden','true');numbers.push(n);frag.append(n)}wheel.append(frag);
-  let current=null;const clamp=v=>Math.min(max,Math.max(min,Math.round(v)));
-  function select(v,notify=true){v=clamp(v);if(v===current)return;if(current!==null)numbers[current-min].classList.remove('is-selected');current=v;numbers[v-min].classList.add('is-selected');input.value=String(v);wheel.setAttribute('aria-valuenow',String(v));if(notify)changed()}
-  function move(v,notify=true){v=clamp(v);select(v,notify);wheel.scrollTop=(v-min)*step}
-  function sync(){select(min+Math.round(wheel.scrollTop/step))}
-  controllers.push({input,sync});
-  move(initial,false);
-  wheel.addEventListener('scroll',sync,{passive:true});
-  wheel.addEventListener('click',e=>{const n=e.target.closest('.bp-wheel-number');if(n&&wheel.contains(n))move(Number(n.dataset.value))});
-  wheel.addEventListener('keydown',e=>{const offsets={ArrowUp:1,ArrowDown:-1,PageUp:10,PageDown:-10};let next;if(e.key==='Home')next=min;else if(e.key==='End')next=max;else if(e.key in offsets)next=current+offsets[e.key];else return;e.preventDefault();move(next)});
+  const choices=Array.from({length:max-min+1},(_,i)=>({value:min+i,label:String(min+i)}));
+  const value=Math.min(max,Math.max(min,Math.round(Number(initial))));
+  input.value=String(value);
+  const controller=shared.mount(wheel,choices,value,next=>{if(input.value!==String(next)){input.value=String(next);changed()}});
+  controllers.push({input,sync(){const next=String(controller.value);if(input.value!==next){input.value=next;changed()}}});
  }
  verify.addEventListener('change',()=>{controllers.forEach(c=>c.sync());validate()});
  f.addEventListener('submit',e=>{controllers.forEach(c=>c.sync());if(!verify.checked||!validate()){e.preventDefault();e.stopPropagation()}});
@@ -210,5 +210,5 @@ dialog.addEventListener('cancel',e=>{e.preventDefault();if(window.SEYVEO_GLOBAL_
 dialog.addEventListener('close',()=>{if(dialog.open)return;resetSearch();paintHealthViewport(false);dialog.hidden=true;dialog.style.setProperty('display','none','important')});
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-calendar-space="health"],[data-world-space="health"]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();open()},true);
 window.addEventListener('seyveo:space-edit',e=>{if(e.detail?.space==='health'&&!e.detail?.id)open()});
-window.SEYVEO_HEALTH=Object.freeze({open,close,build:'document-modal-v19'});
+window.SEYVEO_HEALTH=Object.freeze({open,close,build:'document-modal-v20'});
 })();
