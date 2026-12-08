@@ -7,29 +7,30 @@ const rgb=v=>{const h=normalize(v);return h?[1,3,5].map(i=>parseInt(h.slice(i,i+
 const hex=values=>Array.isArray(values)&&values.length===3&&values.every(v=>Number.isInteger(v)&&v>=0&&v<=255)?'#'+values.map(v=>v.toString(16).padStart(2,'0')).join(''):null;
 let serial=0;
 function toolArt(kind,color='#216d68'){
- const ink=normalize(color)||'#216d68',id='sv-studio-'+(++serial);
- const g=n=>'url(#'+id+n+')';
- const rect=(x,y,w,h,rx,fill)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+rx+'" fill="'+fill+'"/>';
- const path=(d,fill)=>'<path d="'+d+'" fill="'+fill+'"/>';
- const line=(d,stroke,opacity=1,width=1)=>'<path d="'+d+'" fill="none" stroke="'+stroke+'" stroke-opacity="'+opacity+'" stroke-width="'+width+'" stroke-linecap="round"/>';
- const defs='<defs><linearGradient id="'+id+'body" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#24282a"/><stop offset=".18" stop-color="#454b4d"/><stop offset=".36" stop-color="#606669"/><stop offset=".53" stop-color="#383e40"/><stop offset=".83" stop-color="#232729"/><stop offset="1" stop-color="#181c1e"/></linearGradient><linearGradient id="'+id+'metal" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#676e72"/><stop offset=".22" stop-color="#e0e5e7"/><stop offset=".43" stop-color="#9ba3a6"/><stop offset=".7" stop-color="#5a6265"/><stop offset=".9" stop-color="#c1c8ca"/><stop offset="1" stop-color="#697174"/></linearGradient><linearGradient id="'+id+'ink" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="'+ink+'"/><stop offset=".2" stop-color="#fff" stop-opacity=".28"/><stop offset=".48" stop-color="'+ink+'"/><stop offset="1" stop-color="'+ink+'"/></linearGradient><linearGradient id="'+id+'fade"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".28" stop-color="#fff"/></linearGradient><mask id="'+id+'mask"><rect width="180" height="52" fill="'+g('fade')+'"/></mask></defs>';
- const barrel=(y,h,length=113)=>rect(0,y,length,h,Math.min(5,h/2),g('body'))+line('M16 '+(y+3)+'H'+(length-5),'#fff',.13,.7);
- const band=(x,y,h,w=5)=>rect(x,y,w,h,1,ink)+rect(x,y,w,h,1,g('ink'));
- let art='';
- switch(kind){
- case 'pen':art=barrel(18,16,112)+band(109,18,16)+path('M114 18L144 23L157 24V28L144 29L114 34Z',g('body'))+line('M116 20L144 24','#fff',.17)+path('M154 24L168 26L154 29Z',ink);break;
- case 'pencil':art=barrel(20,12,116)+line('M25 29H112','#000',.24)+path('M116 20L153 24L164 25V27L153 28L116 32Z','#bba88f')+line('M120 21L152 25','#f4e4cb',.8)+path('M153 24L169 26L153 28Z',ink)+band(110,20,12,4);break;
- case 'marker':art=barrel(14,24,112)+band(108,14,24,7)+path('M115 14H132L145 20V32L132 38H115Z',g('body'))+path('M144 18L158 13L168 32H144Z',ink)+line('M148 19L158 16','#fff',.24);break;
- case 'brush':art=barrel(19,14,108)+path('M108 19L129 16H137V36H129L108 33Z',g('metal'))+path('M137 16Q155 17 169 26Q157 35 137 36Z',ink)+line('M139 19Q153 20 165 26','#fff',.25)+line('M139 31Q155 30 165 26','#000',.21);break;
- case 'oil':art=barrel(18,16,109)+path('M109 18L130 12H139V40H130L109 34Z',g('metal'))+path('M139 12L166 13V39L139 40Z',ink)+line('M141 16H164M141 21H164M141 26H164M141 31H164M141 36H164','#181c1e',.28,.8);break;
- case 'watercolor':art=barrel(20,12,110)+path('M110 20L128 16H137V36H128L110 32Z',g('metal'))+path('M137 16Q154 16 168 26Q151 36 137 36Z',ink)+line('M139 19Q153 21 164 26','#fff',.25)+line('M139 33Q153 31 164 26','#000',.22);break;
- case 'calligraphy':art=barrel(17,18,111)+band(108,17,18)+path('M113 17L139 20L167 26L139 32L113 35Z',g('metal'))+line('M140 26H167','#30373a',1,.8)+rect(137,24,4,4,2,ink);break;
- case 'spray':art=barrel(19,14,125)+rect(79,6,26,13,4,g('metal'))+rect(85,3,14,5,2,g('metal'))+rect(105,13,7,6,2,g('metal'))+rect(125,21,24,10,3,g('metal'))+rect(146,23,9,6,1,g('body'))+rect(158,24,3,3,1.5,ink)+rect(165,20,2,2,1,ink)+rect(170,28,2,2,1,ink);break;
- case 'eraser':art=barrel(14,24,123)+rect(120,14,12,24,1,g('metal'))+rect(132,14,35,24,6,'#dea7a9')+line('M135 17H162','#fff',.45);break;
- default:return '';
- }
- return '<svg class="sv-studio-tool-art" viewBox="0 0 180 52" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">'+defs+'<g mask="url(#'+id+'mask)">'+art+'</g></svg>';
+ // Vertical matte tools for the Apple-style compact tray, independent of legacy artwork.
+ const v=normalize(color)||'#216d68',uid='sv-matte-'+(++serial);
+ const g='url(#'+uid+')',metal='url(#'+uid+'m)';
+ const R=(x,y,w,h,rx,f)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+rx+'" fill="'+f+'"/>';
+ const P=(d,f)=>'<path d="'+d+'" fill="'+f+'"/>';
+ const L=(d,c,o=.4)=>'<path d="'+d+'" fill="none" stroke="'+c+'" stroke-opacity="'+o+'" stroke-width=".8" stroke-linecap="round"/>';
+ const band=(y,w=20)=>R((48-w)/2,y,w,4,1,v);
+ const barrel=(y,w=18)=>R((48-w)/2,y,w,112-y,3,g);
+ const art={
+ pen:barrel(65)+P('M15 66L19 34L22 17H26L29 34L33 66Z',g)+P('M22 17L24 8L26 17Z',v)+band(64,20),
+ pencil:barrel(66,15)+P('M16.5 68L19 29L24 10L29 29L31.5 68Z',g)+P('M21 22L24 8L27 22Z',v)+L('M20 31L20 65','#929a9c',.45),
+ marker:barrel(59,22)+P('M13 60L17 37V25H31V37L35 60Z',g)+P('M17 25V14L31 7V25Z',v)+band(59,23),
+ eraser:barrel(37,23)+R(12.5,12,23,30,6,'#dfa3a5')+L('M15 17H31','#fff',.24)+L('M13 43H35','#111',.7),
+ brush:barrel(68,16)+P('M16 70L14 44H34L32 70Z',metal)+P('M14 44Q8 30 24 11Q40 30 34 44Z',g)+P('M19 20L24 11L29 20Q24 18 19 20Z',v),
+ spray:barrel(58,18)+R(13,42,22,17,3,metal)+R(19,31,10,12,2,g)+R(21,17,6,14,2,metal)+R(22,11,4,7,1,v)+R(32,34,10,10,3,g),
+ oil:barrel(68,18)+P('M15 70L12 42H36L33 70Z',metal)+P('M12 42L11 14L37 10L36 42Z',g)+P('M11 14L37 10L37 18L11 21Z',v)+L('M16 23V39M21 22V39M27 21V39M32 20V39','#91989a',.6),
+ watercolor:barrel(67,14)+P('M17 68L15 43H33L31 68Z',metal)+P('M15 43Q13 28 24 9Q35 28 33 43Z',g)+P('M21 17L24 9L27 17Z',v)+L('M19 39Q18 29 24 14','#a6abad',.42),
+ calligraphy:barrel(62,18)+P('M15 64L17 43L24 9L31 43L33 64Z',metal)+L('M24 13V36','#25292a',.9)+R(22,35,4,4,2,'#24282a')+band(61,20)
+ }[kind];
+ if(!art)return '';
+ return '<svg class="sv-studio-tool-art" viewBox="0 0 48 112" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="'+uid+'" x1="0%" y1="0%" x2="100%" y2="0%"><stop stop-color="#1b1e20"/><stop offset=".24" stop-color="#34383a"/><stop offset=".48" stop-color="#454a4c"/><stop offset=".75" stop-color="#2e3234"/><stop offset="1" stop-color="#1c2022"/></linearGradient><linearGradient id="'+uid+'m" x1="0%" y1="0%" x2="100%" y2="0%"><stop stop-color="#555c5e"/><stop offset=".35" stop-color="#9ca4a5"/><stop offset=".65" stop-color="#737b7d"/><stop offset="1" stop-color="#474d50"/></linearGradient></defs>'+art+'</svg>';
+
 }
+
 function colorControl({get,set}){
  const wrap=document.createElement('div');wrap.className='sv-studio-color-control';
  const field=document.createElement('input');field.type='color';field.setAttribute('aria-label','Выбрать цвет');
