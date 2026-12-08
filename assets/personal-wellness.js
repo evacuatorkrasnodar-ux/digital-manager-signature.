@@ -67,7 +67,7 @@ host.innerHTML=`
    </div>
    <h3 class="pw-care-heading">Для себя</h3>
    <div class="pw-tiles pw-care-list pw-practice-list">${btn('breath','Дыхание','1–5 минут')}${btn('eyes','Отдых для глаз','1 минута')}</div>
-   <div class="pw-tiles pw-care-list pw-cycle-list">
+   <div class="pw-tiles pw-care-list pw-cycle-list" hidden aria-hidden="true">
    <button id="pwCycleOpen" class="pw-card pw-cycle-card" type="button" aria-expanded="false"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="7" width="22" height="21" rx="4"/><path d="M5 13h22M11 4v6M21 4v6M16 24s-5-3-5-6a2.8 2.8 0 0 1 5-1.6 2.8 2.8 0 0 1 5 1.6c0 3-5 6-5 6Z"/></svg><strong>Женский цикл</strong><small>Личный календарь</small><span class="pw-card-action" aria-hidden="true">${arrow}</span></button>
    </div>
   </div>
@@ -158,10 +158,14 @@ careInfo.addEventListener('click',()=>{const opening=carePrivacy.hidden;carePriv
 function notice(message){$('pwStatus').textContent=message||'';}
 function save(mutator){
  // The new Health dashboard shares this store. Reload before every write.
- const next=JSON.parse(JSON.stringify(load()));
  try{
+  const raw=JSON.parse(localStorage.getItem(KEY)||"{}");
+  if(!raw||typeof raw!=="object"||Array.isArray(raw))throw Error("Invalid journal");
+  const before=load(),next=JSON.parse(JSON.stringify(before));
   mutator(next);
-  localStorage.setItem(KEY,JSON.stringify(next));
+  const merged={...raw};
+  for(const key of Object.keys(next))if(JSON.stringify(before[key])!==JSON.stringify(next[key]))merged[key]=next[key];
+  localStorage.setItem(KEY,JSON.stringify(merged));
   state=next;
   window.dispatchEvent(new Event('seyveo:wellness-changed'));
   return true;
