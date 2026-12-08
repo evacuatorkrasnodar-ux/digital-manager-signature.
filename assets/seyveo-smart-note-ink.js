@@ -187,11 +187,12 @@
   ['#d4514d','Красный'],['#8a65b3','Фиолетовый']
  ];
  const INK_WIDTHS=Array.from({length:70},(_,i)=>i+1);
- const INK_STYLES={pen:'Ручка',pencil:'Карандаш',marker:'Маркер',brush:'Кисть',calligraphy:'Каллиграфия',watercolor:'Акварель',oil:'Масло',spray:'Аэрограф'};
- const baseWidths={pen:5,pencil:3,marker:9,brush:12,calligraphy:9,watercolor:18,oil:15,spray:18};
- const baseOpacities={pen:1,pencil:.8,marker:.72,brush:1,calligraphy:.98,watercolor:.8,oil:1,spray:.8};
+ const INK_STYLES={pen:'Ручка',pencil:'Карандаш',marker:'Маркер',brush:'Кисть',line:'Линейка',calligraphy:'Каллиграфия',watercolor:'Акварель',oil:'Масло',spray:'Аэрограф'};
+ const baseWidths={pen:5,pencil:3,marker:9,brush:12,line:5,calligraphy:9,watercolor:18,oil:15,spray:18};
+ const baseOpacities={pen:1,pencil:.8,marker:.72,brush:1,line:1,calligraphy:.98,watercolor:.8,oil:1,spray:.8};
  let inkOpacities={...baseOpacities},extraBrushes=false;
   function noteInstrument(kind,accent){
+  if(kind==='line')return '<svg class="sv-studio-tool-art" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 112" aria-hidden="true"><defs><linearGradient id="svNoteRulerGraphite"><stop stop-color="#303234"/><stop offset="1" stop-color="#444648"/></linearGradient></defs><rect x="4" y="13" width="34" height="108" rx="1" fill="url(#svNoteRulerGraphite)"/><path d="M6 17h12M6 24h5M6 31h5M6 38h5M6 45h10M6 52h5M6 59h5M6 66h5M6 73h12M6 80h5M6 87h5M6 94h5M6 101h10M6 108h5" fill="none" stroke="#a1a2a3" stroke-opacity=".85" stroke-width="1"/></svg>';
   const id='sv-note-markup-'+kind,body='url(#'+id+'-body)',tip='url(#'+id+'-tip)',metal='url(#'+id+'-metal)',pink='url(#'+id+'-pink)';
   const r=(x,y,w,h,rx,fill)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+rx+'" fill="'+fill+'"/>';
   const p=(d,fill)=>'<path d="'+d+'" fill="'+fill+'"/>';
@@ -228,7 +229,7 @@
  inkPicker.classList.add('sv-note-markup-picker');
  inkPicker.innerHTML=`<div data-sv-ink-picker="styles" hidden>
  <div class="sv-note-markup-head"><button type="button" data-note-markup-close aria-label="Закрыть инструменты">${icon('<path d="m6 9 6 6 6-6"/>')}</button><button type="button" data-note-markup-more aria-expanded="false" aria-label="Дополнительные инструменты">+</button></div>
- <div class="sv-smart-ink-style-options">${['pen','pencil','marker','eraser','brush','calligraphy','watercolor','oil','spray'].map(tool=>[tool,tool==='eraser'?'Ластик':INK_STYLES[tool]]).map(([tool,label])=>`<button type="button" data-sv-pen-style="${tool}" aria-pressed="false" aria-label="${label}" title="${label}"></button>`).join('')}</div></div>
+ <div class="sv-smart-ink-style-options">${['pen','pencil','marker','eraser','brush','line','calligraphy','watercolor','oil','spray'].map(tool=>[tool,tool==='eraser'?'Ластик':INK_STYLES[tool]]).map(([tool,label])=>`<button type="button" data-sv-pen-style="${tool}" aria-pressed="false" aria-label="${label}" title="${label}"></button>`).join('')}</div></div>
  <div data-sv-ink-picker="width" hidden>
  <label class="sv-note-markup-range"><span>Толщина</span><input type="range" min="1" max="70" step="1" aria-label="Толщина линии" data-note-markup-width><output data-note-width-value></output></label>
  <label class="sv-note-markup-range"><span>Непрозрачность</span><input type="range" min="10" max="100" step="1" aria-label="Непрозрачность кисти" data-note-markup-opacity><output data-note-opacity-value></output></label>
@@ -254,7 +255,7 @@
  force(inkTools,{display:'none'});
  force(inkPicker,{position:'absolute',inset:'auto 0 0 0',top:'auto',bottom:'0',left:'0',right:'0',transform:'none',width:'100%','max-width':'none','min-width':'0','box-sizing':'border-box',margin:'0',padding:'8px 12px max(14px,env(safe-area-inset-bottom,0px))','border':'0','border-top':'1px solid #444649','border-radius':'0','background':'#2e3033','background-image':'none',color:'#f5f5f7','box-shadow':'none','backdrop-filter':'none','-webkit-backdrop-filter':'none','overflow-x':'hidden','overflow-y':'auto','max-height':'min(350px,55vh)','z-index':'95','opacity':'1'});
  force(styleSection,{display:'block',margin:'0',padding:'0',width:'100%'});
- force(brushRow,{display:'flex','flex-direction':'row','flex-wrap':'nowrap','align-items':'flex-end','justify-content':'center',gap:'2px',width:'100%','min-width':'0','max-width':'680px',margin:'0 auto',padding:'0','overflow-x':'auto','overflow-y':'hidden','scrollbar-width':'none','background':'transparent','border':'0'});
+ force(brushRow,{display:'flex','flex-direction':'row','flex-wrap':'nowrap','align-items':'flex-end','justify-content':'safe center',gap:'2px',width:'100%','min-width':'0','max-width':'680px',margin:'0 auto',padding:'0','overflow-x':'auto','overflow-y':'hidden','scrollbar-width':'none','background':'transparent','border':'0'});
  force(trayHead,{display:'flex','flex-direction':'row','align-items':'center','justify-content':'space-between',gap:'2px',width:'100%','max-width':'680px',margin:'0 auto',padding:'4px 0 0','border-top':'1px solid #444649'});
  for(const button of trayHead.querySelectorAll('button')){
   force(button,{display:'grid','place-items':'center',flex:'0 1 44px',width:'44px','min-width':'0','max-width':'44px',height:'40px','min-height':'40px','max-height':'40px',margin:'0',padding:'0',border:'0','border-radius':'50%',background:'transparent','box-shadow':'none',color:'#f5f5f7','font-size':button===moreBrushes?'25px':'17px',transform:'none'});
@@ -712,6 +713,7 @@
   const safe=inkSafeArea.getBoundingClientRect();
   if(event.clientX<safe.left||event.clientX>safe.right||event.clientY<safe.top||event.clientY>safe.bottom){finish(event);return;}
   const p=point(event),last=active.points.at(-1);
+  if(active.tool==='line'){active.points=[active.points[0],p];render();return;}
   if(Math.hypot(p[0]-last[0],p[1]-last[1])>=1&&active.points.length<POINT_LIMIT){active.points.push(p);render();}
  });
  function endInkPointer(event){
@@ -723,6 +725,7 @@
     return;
    }
   }
+  if(event.type==='pointerup'&&active?.tool==='line'&&event.pointerId===pointerId){active.points=[active.points[0],point(event)];}
   finish(event);
  }
  inkSafeArea.addEventListener('pointerup',endInkPointer);
@@ -1028,6 +1031,6 @@
   if(!dlg.open||mode==='text'||!((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='z'))return;
   event.preventDefault();travelHistory(event.shiftKey);
  });
- window.SEYVEO_SMART_NOTE_INK=Object.freeze({version:12,open:()=>setMode('pen'),text:()=>setMode('text'),clearHandwriting,getStrokes:()=>strokes.length,getPaperStyle:()=>paperStyle});
+ window.SEYVEO_SMART_NOTE_INK=Object.freeze({version:13,open:()=>setMode('pen'),text:()=>setMode('text'),clearHandwriting,getStrokes:()=>strokes.length,getPaperStyle:()=>paperStyle});
  syncButtons();syncConfig(false);syncTray();
 })();
