@@ -1,0 +1,120 @@
+/* SEYVEO Health · isolated UI; existing local journals. */
+(function(){
+'use strict';
+if(window.SEYVEO_HEALTH)return;
+const host=document.createElement('div');host.id='svHealthNewHost';document.body.append(host);
+const root=host.attachShadow({mode:'open'});
+const BP='seyveo-life-spaces-v1',WELL='seyveo-private-health-care-v1';
+const pad=n=>String(n).padStart(2,'0'),day=(d=new Date())=>[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-');
+const dateText=v=>v&&/^\d{4}-\d{2}-\d{2}$/.test(v)?new Date(v+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'}):'Дата не указана';
+const uid=prefix=>prefix+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);
+const read=(key,fallback)=>{const raw=localStorage.getItem(key);return raw===null?fallback:JSON.parse(raw)};
+function bpRows(){const all=read(BP,[]);if(!Array.isArray(all))throw Error('journal');return all.filter(x=>x?.space==='health'&&x.kind==='Давление').map(x=>{const m=/^(\d{2,3})\s*\/\s*(\d{2,3})\b/.exec(x.title||'');return m?{...x,s:+m[1],d:+m[2],p:Number.isInteger(x.bpPulse)?x.bpPulse:null}:null}).filter(x=>x&&x.s>x.d&&x.s>=50&&x.s<=300&&x.d>=30&&x.d<=200).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(b.recordedAt||0)-(a.recordedAt||0))}
+function wellness(){const w=read(WELL,{});if(!w||typeof w!=='object'||Array.isArray(w))throw Error('journal');return {...w,medications:Array.isArray(w.medications)?w.medications:[],sleep:Array.isArray(w.sleep)?w.sleep:[],medLogs:w.medLogs&&typeof w.medLogs==='object'?w.medLogs:{},medTakenAt:w.medTakenAt&&typeof w.medTakenAt==='object'?w.medTakenAt:{}}}
+function writeWell(change){const w=wellness();change(w);localStorage.setItem(WELL,JSON.stringify(w));window.dispatchEvent(new Event('seyveo:wellness-changed'))}
+function writeBP(s,d,p){const rows=read(BP,[]);if(!Array.isArray(rows)||rows.length>=240)throw Error('limit');rows.push({id:uid('space'),space:'health',kind:'Давление',title:s+'/'+d,date:day(),detail:'',bpPulse:p,recordedAt:Date.now(),repeatOf:'',yearless:false});localStorage.setItem(BP,JSON.stringify(rows));window.dispatchEvent(new Event('seyveo:spaces-changed'))}
+const paths={back:'M14 5 7 12l7 7',plus:'M12 5v14M5 12h14',heart:'M20 8c0 4-8 10-8 10S4 12 4 8a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 8Z',pressure:'M3 12h4l3-6 4 12 3-6h4',moon:'M20 15a8.5 8.5 0 0 1-11-11 8.5 8.5 0 1 0 11 11Z',pill:'M5 12l7-7a5 5 0 0 1 7 7l-7 7a5 5 0 0 1-7-7Zm4-4 7 7',file:'M7 3h7l4 4v14H7zM14 3v5h4M10 12h5m-5 4h5',chevron:'m9 6 6 6-6 6',chart:'M4 19V5m0 14h16M8 15l4-5 4 3 4-6',share:'M12 15V3m-4 4 4-4 4 4M5 13v7h14v-7',lock:'M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5z'};
+const ico=n=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[n]+'"/></svg>';
+root.innerHTML=`<style>
+:host{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+*,*::before,*::after{box-sizing:border-box}
+dialog{--ink:#172522;--muted:#697873;--green:#216d68;--paper:#fff;--soft:#f4f7f6;--line:#e4e9e7;--face:var(--sv-volume-card-face,#f7f8fa);--edge:var(--sv-volume-card-edge,1px solid #d5d9de);--shadow:var(--sv-volume-card-shadow,0 8px 24px #17252212);position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--paper);color:var(--ink);font:inherit;overflow:hidden}
+dialog:not([open]){display:none}dialog::backdrop{background:var(--paper)}
+:host([dark]) dialog{--paper:#181b1c;--soft:#242a29;--line:#35403d;--ink:#f2f6f4;--muted:#b3c1bb;--green:#8ed2c3;--face:#282e2e;--edge:1px solid #414a47;--shadow:0 6px 20px #0002}
+.shell{height:100%;display:flex;flex-direction:column;max-width:920px;margin:auto;padding:0 clamp(16px,4vw,36px)}
+header{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top,0px)) 0 12px;flex:none}
+header h1{font-size:19px;text-align:center;margin:0;letter-spacing:-.4px;font-weight:650}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;appearance:none;border:0;background:none;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+svg{width:22px;height:22px;display:block;flex:none}
+.circle,.action,.dock{background:var(--face);border:var(--edge);box-shadow:var(--shadow)}
+.circle{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;padding:0}
+.circle:active,.action:active{box-shadow:inset 0 2px 4px #17252222}
+main{flex:1;min-height:0;overflow:auto;scrollbar-width:none;padding:6px 0 24px;overscroll-behavior:contain}
+main::-webkit-scrollbar{display:none}
+h2,h3,p{margin:0}h2{font-size:27px;font-weight:650;letter-spacing:-.85px}h3{font-size:17px;font-weight:650;letter-spacing:-.3px}
+.muted{color:var(--muted);font-size:13px;line-height:1.55}.intro{margin:4px 0 20px}.intro p{margin-top:5px}
+.hero{background:var(--soft);border-radius:24px;padding:18px;margin:0 0 22px;display:flex;gap:14px;align-items:center}
+.orb{width:42px;height:42px;flex:none;border-radius:50%;background:radial-gradient(circle at 30% 20%,#f3ffff 0,#c6e4da 27%,#216d68 65%,#0f4640 90%);overflow:hidden}
+.hero h3{margin-bottom:4px}.hero p{font-size:13px;color:var(--muted);line-height:1.5}
+.sectionHead{display:flex;justify-content:space-between;align-items:center;margin:22px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.metric{min-width:0;text-align:left;background:var(--soft);border:1px solid var(--line);border-radius:20px;padding:14px;min-height:125px;display:flex;flex-direction:column;gap:7px;position:relative}
+.metric .top{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px}.metric .top svg{width:19px;height:19px;color:var(--green)}
+.metric .value{font-size:clamp(22px,6vw,32px);font-weight:620;letter-spacing:-1px;font-variant-numeric:tabular-nums;white-space:nowrap;margin-top:8px}
+.metric .unit{font-size:11px;color:var(--muted)}.metric .arrow{position:absolute;right:9px;bottom:12px;color:var(--muted)}.arrow svg{width:16px;height:16px}
+.row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:13px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}.row .symbol{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;background:var(--soft);color:var(--green);flex:none}
+.row .info{flex:1;min-width:0;overflow-wrap:anywhere}.row strong{display:block;font-size:15px;font-weight:600}.row small{display:block;font-size:12px;color:var(--muted);margin-top:3px;line-height:1.4}.row>svg{width:16px;color:var(--muted)}
+.action{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;border-radius:999px;color:var(--green);font-weight:600;padding:10px 15px;margin-top:12px}
+.action svg{width:18px;height:18px}
+footer{padding:9px 0 max(10px,env(safe-area-inset-bottom,0px));flex:none;display:flex;justify-content:center}
+.dock{display:flex;border-radius:999px;padding:3px 6px;gap:6px;max-width:100%;width:310px}
+.tab{flex:1;display:grid;justify-items:center;align-content:center;gap:2px;border-radius:999px;padding:6px;font-size:11px;color:var(--muted);min-height:43px}.tab svg{width:21px;height:21px}.tab[aria-pressed=true]{color:var(--green);font-weight:650}
+.panel{padding:18px;background:var(--soft);border-radius:20px;margin-top:14px}.panel h3{margin-bottom:10px}
+.fields{display:grid;gap:13px;margin:15px 0}.fields.three{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+label{display:grid;gap:6px;font-size:12px;color:var(--muted);min-width:0}
+input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 10px;min-height:44px;font-size:16px}
+.fields.three input{text-align:center;font-size:23px;padding:9px 3px;font-variant-numeric:tabular-nums}
+.status{color:var(--green);font-size:13px;line-height:1.5;min-height:18px;margin:9px 0}.status.error{color:#b45442}
+.alert{padding:12px;border:1px solid #b45442;border-radius:12px;line-height:1.5;font-size:13px;margin-top:12px}.alert[hidden]{display:none}
+.period{display:flex;gap:3px;border-radius:999px;background:var(--soft);padding:3px;margin:12px 0;width:max-content;max-width:100%}.period button{border-radius:999px;min-height:40px;padding:8px 13px;font-size:12px}.period button[aria-pressed=true]{background:var(--paper);color:var(--green);font-weight:650}
+.plot{display:block;width:100%;height:145px;margin:12px 0;color:var(--green)}.legend{font-size:12px;color:var(--muted);display:flex;gap:14px}
+.log{font-variant-numeric:tabular-nums}.mini{border-radius:999px;border:1px solid var(--line);padding:9px 12px;min-height:40px;font-size:12px;color:var(--green);flex:none}
+.privacy{font-size:11px;color:var(--muted);line-height:1.55;margin-top:22px}
+@media(min-width:650px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.metric{min-height:145px}.hero{padding:22px}.fields.three{max-width:540px}}
+@media(max-width:350px){.metric{padding:10px}.metric .value{font-size:21px}.shell{padding-inline:12px}}
+</style><dialog aria-label="Здоровье SEYVEO"><div class="shell"><header><button class="circle" data-go="back" aria-label="Назад">${ico('back')}</button><h1>Здоровье</h1><button class="circle" data-go="add" aria-label="Добавить запись">${ico('plus')}</button></header><main></main><footer><nav class="dock" aria-label="Разделы здоровья"><button class="tab" data-go="summary">${ico('heart')}Сводка</button><button class="tab" data-go="history">${ico('chart')}История</button><button class="tab" data-go="access">${ico('lock')}Доступ</button></nav></footer></div></dialog>`;
+const dialog=root.querySelector('dialog'),main=root.querySelector('main');
+let view='summary',period='7',origin=null;
+const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
+function append(tag,cls,txt,parent=main){const n=el(tag,cls,txt);parent.append(n);return n}
+function title(name,sub){const a=append('div','intro');append('h2','',name,a);append('p','muted',sub,a)}
+function section(name){const h=append('div','sectionHead');append('h3','',name,h);return h}
+function action(label,go,parent=main,icon='plus'){const b=el('button','action');b.type='button';b.dataset.go=go;b.innerHTML=ico(icon);b.append(document.createTextNode(label));parent.append(b);return b}
+function row(name,sub,icon,go,parent=main){const b=el('button','row');b.type='button';b.dataset.go=go;const a=el('span','symbol');a.innerHTML=ico(icon);const t=el('span','info');t.append(el('strong','',name),el('small','',sub));b.append(a,t);b.insertAdjacentHTML('beforeend',ico('chevron'));parent.append(b)}
+function metric(parent,name,value,unit,icon,go){const b=el('button','metric');b.type='button';b.dataset.go=go;const t=el('span','top');t.innerHTML=ico(icon);t.append(document.createTextNode(name));const a=el('span','arrow');a.innerHTML=ico('chevron');b.append(t,el('span','value',value),el('span','unit',unit),a);parent.append(b)}
+function summary(){const bp=bpRows(),w=wellness(),last=bp[0],sleep=w.sleep.filter(x=>x?.date&&Number.isFinite(Number(x.hours))).slice().sort((a,b)=>b.date.localeCompare(a.date))[0],meds=w.medications.filter(x=>x?.id&&x.name),done=meds.filter(x=>w.medLogs[x.id+'|'+day()]==='taken').length;
+ title('Ваше здоровье',new Date().toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'}));
+ const hero=append('div','hero'),orb=append('div','orb',undefined,hero);orb.setAttribute('aria-hidden','true');const original=document.querySelector('.sv-sayvi-symbol');if(original){const bg=getComputedStyle(original).backgroundImage;if(bg&&bg!=='none')orb.style.backgroundImage=bg;orb.style.backgroundSize='cover'}const text=append('div','',undefined,hero);append('h3','','Сэйви рядом',text);append('p','',last?'Последнее измерение записано. В истории можно посмотреть динамику.':'Добавьте первое измерение, чтобы начать вести историю здоровья.',text);
+ section('Показатели');const g=append('div','grid');
+ metric(g,'Давление',last?last.s+'/'+last.d:'—','мм рт. ст.','pressure','pressure');
+ const pulse=bp.find(x=>x.p!==null);metric(g,'Пульс',pulse?String(pulse.p):'—','уд/мин','heart','pulse');
+ metric(g,'Сон',sleep?String(sleep.hours).replace('.',','):'—','часов','moon','sleep');
+ metric(g,'Лекарства',meds.length?done+' / '+meds.length:'—','приёмов сегодня','pill','meds');
+ section('Личные записи');row('Медицинский паспорт','Аллергии, сведения и экстренный контакт','file','passport');row('История измерений',bp.length?bp.length+' записей':'Нет измерений','chart','history');
+ append('p','privacy','Ручной ввод. Записи хранятся в этом браузере без шифрования. Сводка не заменяет консультацию врача.');
+}
+function form(type,html,label){const f=append('form','panel');f.dataset.form=type;f.innerHTML=html;const b=el('button','action',label);b.type='submit';f.append(b);const s=append('p','status','',f);s.setAttribute('role','status');return f}
+function pressure(pulseOnly=false){title(pulseOnly?'Пульс':'Давление',pulseOnly?'Пульс из записей тонометра':'Введите показания тонометра вручную.');const last=bpRows()[0];if(pulseOnly){const p=bpRows().find(x=>x.p!==null);const a=append('div','panel');append('h2','',p?p.p+' уд/мин':'Нет измерений',a);append('p','muted',p?dateText(p.date):'Пульс сохраняется вместе с давлением.',a);action('Записать давление и пульс','pressure');return}
+ form('bp','<div class="fields three"><label>Верхнее<input name="s" type="number" inputmode="numeric" min="50" max="300" required placeholder="—"></label><label>Нижнее<input name="d" type="number" inputmode="numeric" min="30" max="200" required placeholder="—"></label><label>Пульс<input name="p" type="number" inputmode="numeric" min="30" max="240" required placeholder="—"></label></div><p class="muted">мм рт. ст. · уд/мин. Дата и время сохраняются автоматически.</p><div class="alert" hidden></div>','Сохранить измерение');
+ if(last){section('Последняя запись');append('p','muted',last.s+'/'+last.d+' мм рт. ст. · '+dateText(last.date));}
+ action('Открыть историю','history',main,'chart');
+}
+function selectedRows(){const cutoff=new Date();cutoff.setDate(cutoff.getDate()-Number(period==='all'?0:period)+1);return bpRows().filter(x=>period==='all'||x.date>=day(cutoff))}
+function history(){title('История','Давление и пульс · только внесённые измерения');const b=append('div','period');for(const [v,t] of [['7','7 дней'],['30','30 дней'],['all','Всё']]){const n=append('button','',t,b);n.type='button';n.dataset.period=v;n.setAttribute('aria-pressed',String(period===v))}const rows=selectedRows();
+ const panel=append('div','panel');append('h3','','Динамика давления',panel);
+ if(rows.length){const mean=k=>Math.round(rows.reduce((a,x)=>a+x[k],0)/rows.length);append('h2','',mean('s')+'/'+mean('d'),panel);append('p','muted','Среднее за период · '+rows.length+' записей',panel);
+ if(rows.length>=2){const arr=rows.slice(0,30).reverse(),vals=arr.flatMap(x=>[x.s,x.d]),lo=Math.min(...vals)-5,hi=Math.max(...vals)+5;const xx=i=>10+i*280/(arr.length-1),yy=v=>120-(v-lo)*100/(hi-lo);const poly=k=>arr.map((x,i)=>xx(i)+','+yy(x[k])).join(' ');const chart=append('div','',undefined,panel);chart.innerHTML='<svg class="plot" viewBox="0 0 300 145" role="img" aria-label="График верхнего и нижнего давления"><path d="M10 20H290M10 70H290M10 120H290" stroke="currentColor" opacity=".14" fill="none"/><polyline points="'+poly('s')+'" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linejoin="round"/><polyline points="'+poly('d')+'" stroke="#8ca7a1" stroke-width="2.4" fill="none" stroke-linejoin="round"/></svg>';append('div','legend','Верхнее · Нижнее (до 30 последних записей)',panel);}
+ }else append('p','muted','Нет измерений за выбранный период.',panel);
+ section('Записи');const log=append('div','log');for(const x of rows){const a=append('div','row',undefined,log),info=append('div','info',undefined,a);append('strong','',x.s+'/'+x.d+' мм рт. ст.',info);append('small','',dateText(x.date)+(x.recordedAt?' · '+new Date(x.recordedAt).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):''),info);append('span','muted',x.p===null?'—':x.p+' уд/мин',a);}
+ action('Добавить измерение','pressure');if(rows.length)action('Скачать отчёт CSV','export',main,'share');
+}
+function sleep(){title('Сон','Личный дневник без автоматического считывания.');form('sleep','<div class="fields"><label>Дата пробуждения<input type="date" name="date" required></label><label>Часов сна<input type="number" name="hours" inputmode="decimal" min="0.5" max="24" step="0.5" required></label><label>Самочувствие после сна<select name="quality"><option value="normal">Обычно</option><option value="good">Хорошо</option><option value="poor">Беспокойно</option></select></label></div>','Записать сон');const inp=main.querySelector('[name=date]');inp.max=day();inp.value=day();section('История сна');const list=wellness().sleep.filter(x=>x?.date).slice().sort((a,b)=>b.date.localeCompare(a.date));if(!list.length)append('p','muted','Пока нет записей.');for(const x of list){const a=append('div','row'),i=append('div','info',undefined,a);append('strong','',String(x.hours)+' ч',i);append('small','',dateText(x.date)+' · '+({good:'Хорошо',normal:'Обычно',poor:'Беспокойно'}[x.quality]||'Не указано'),i)}}
+function meds(){title('Лекарства','Записывайте только назначения врача. Отмечайте фактический приём.');form('med','<div class="fields"><label>Название<input name="name" maxlength="90" required></label><label>Доза по назначению<input name="dose" maxlength="80" required></label><label>Время<input name="time" type="time" required></label></div>','Добавить назначение');section('Сегодня');const w=wellness(),list=w.medications.filter(x=>x?.id&&x.name).slice().sort((a,b)=>String(a.time).localeCompare(String(b.time)));if(!list.length)append('p','muted','Нет записанных назначений.');for(const x of list){const a=append('div','row'),i=append('div','info',undefined,a);append('strong','',x.name,i);append('small','',String(x.time||'—')+' · '+String(x.dose||''),i);const done=w.medLogs[x.id+'|'+day()]==='taken';const b=append('button','mini',done?'✓ Принято':'Отметить',a);b.type='button';b.dataset.med=x.id;b.setAttribute('aria-pressed',String(done));}}
+function access(){title('Доступ','Управление личными данными');row('Медицинский паспорт','Просмотр и редактирование','file','passport');section('Конфиденциальность');append('p','muted','Данные хранятся локально в браузере без шифрования. Apple Health и облачная синхронизация не подключены. Отчёт скачивается только по вашему действию.')}
+function add(){title('Новая запись','Выберите, что хотите записать');row('Давление и пульс','Ручное измерение','pressure','pressure');row('Сон','Продолжительность и самочувствие','moon','sleep');row('Лекарство','Назначение врача','pill','meds')}
+function render(next=view){view=next;main.replaceChildren();root.querySelector('h1').textContent=({summary:'Здоровье',pressure:'Давление',pulse:'Пульс',history:'История',sleep:'Сон',meds:'Лекарства',access:'Доступ',add:'Новая запись'})[view]||'Здоровье';root.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.go===view)));main.scrollTop=0;try{({summary,pressure,pulse:()=>pressure(true),history,sleep,meds,access,add}[view]||summary)()}catch(e){title('Записи недоступны','Не удалось прочитать локальное хранилище. Данные не изменены.');action('Повторить','summary',main,'heart')}}
+function open(){origin=document.activeElement;window.SEYVEO_CLOSE_WORLD_MENU?.();host.toggleAttribute('dark',document.documentElement.dataset.theme==='dark');render('summary');if(!dialog.open)dialog.showModal()}
+function close(){if(dialog.open)dialog.close();if(origin?.isConnected)origin.focus({preventScroll:true})}
+function exportCSV(){const rows=selectedRows();const csv='\uFEFFДата;Верхнее;Нижнее;Пульс\n'+rows.map(x=>[x.date,x.s,x.d,x.p??''].join(';')).join('\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='SEYVEO-health-pressure.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.period){period=b.dataset.period;render('history');return}if(b.dataset.med){try{writeWell(w=>{const k=b.dataset.med+'|'+day();if(w.medLogs[k]==='taken'){delete w.medLogs[k];delete w.medTakenAt[k]}else{w.medLogs[k]='taken';w.medTakenAt[k]=Date.now()}});render('meds')}catch{append('p','status error','Не удалось сохранить отметку.')}return}const go=b.dataset.go;if(go==='back'){view==='summary'?close():render('summary')}else if(go==='passport'){const entry=document.getElementById('svMedicalEntry');if(entry)entry.click();else append('p','status error','Медпаспорт недоступен.')}else if(go==='export'){try{exportCSV()}catch{append('p','status error','Не удалось создать отчёт.')}}else if(go)render(go)});
+root.addEventListener('submit',e=>{const f=e.target;if(!f.dataset.form)return;e.preventDefault();const d=new FormData(f),status=f.querySelector('.status');const fail=msg=>{status.classList.add('error');status.textContent=msg};try{if(f.dataset.form==='bp'){const s=Number(d.get('s')),di=Number(d.get('d')),p=Number(d.get('p'));if(![s,di,p].every(Number.isInteger)||s<50||s>300||di<30||di>200||s<=di||p<30||p>240)return fail('Проверьте три числа: верхнее должно быть выше нижнего.');writeBP(s,di,p);f.reset();status.textContent='Измерение сохранено.';status.classList.remove('error');const warning=f.querySelector('.alert');warning.hidden=!(s>=180||di>=120);warning.textContent=warning.hidden?'':'Очень высокие показатели. При боли в груди, одышке, нарушении речи, зрения, слабости или онемении немедленно вызовите экстренную помощь. Если симптомов нет, повторите измерение после короткого отдыха; при сохраняющихся очень высоких значениях срочно обратитесь за медицинской помощью.';return}
+ if(f.dataset.form==='sleep'){const date=String(d.get('date')),hours=Number(d.get('hours')),quality=String(d.get('quality'));if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>day()||!Number.isFinite(hours)||hours<.5||hours>24||hours*2%1)return fail('Проверьте дату и часы сна.');writeWell(w=>{const x=w.sleep.find(x=>x.date===date);if(x){x.hours=hours;x.quality=quality}else w.sleep.push({id:uid('sleep'),date,hours,quality})});render('sleep');return}
+ if(f.dataset.form==='med'){const name=String(d.get('name')).trim(),dose=String(d.get('dose')).trim(),time=String(d.get('time'));if(!name||!dose||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))return fail('Заполните название, дозу по назначению и время.');writeWell(w=>{if(w.medications.length>=60)throw Error('limit');w.medications.push({id:uid('med'),name,dose,time})});render('meds');return}
+ }catch{fail('Не удалось сохранить запись. Проверьте доступ к хранилищу и количество записей.')}});
+dialog.addEventListener('cancel',e=>{e.preventDefault();view==='summary'?close():render('summary')});
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-calendar-space="health"],[data-world-space="health"]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();open()},true);
+window.addEventListener('seyveo:space-edit',e=>{if(e.detail?.space==='health'&&!e.detail?.id)open()});
+window.SEYVEO_HEALTH=Object.freeze({open,close});
+})();
