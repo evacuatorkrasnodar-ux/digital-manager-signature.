@@ -99,28 +99,12 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 .search-form{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:8px;margin:12px 0}.search-form input{border-radius:999px;padding-inline:16px;background:var(--face);border:var(--edge);box-shadow:var(--shadow)}.search-form .circle{color:var(--green);touch-action:manipulation;pointer-events:auto!important}.search-form .circle svg{pointer-events:none}.search-form .circle:disabled{opacity:.55;cursor:wait}.search-form .circle[aria-pressed=true]{color:var(--green);outline:2px solid var(--green);outline-offset:2px}.health-search-submit{grid-column:1/-1;justify-self:end}.health-search-submit[hidden]{display:none!important}.search-form input::placeholder{font-size:clamp(13px,3.8vw,16px)}.search-result{display:block;color:var(--ink);text-decoration:none;padding:14px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.search-result strong{display:block;font-size:15px;line-height:1.4}.search-result small{display:block;color:var(--muted);font-size:12px;line-height:1.5;margin-top:4px}.search-result:focus-visible{outline:2px solid var(--green);outline-offset:3px}.search-hint{margin:12px 0}.search-result:hover strong{color:var(--green)}
 @media(min-width:650px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.metric{min-height:145px}.hero{padding:22px}.fields.three{max-width:540px}}
 @media(max-width:350px){.metric{padding:10px}.metric .value{font-size:21px}.shell{--gutter:12px}}
-/* Compact Search: match the shared SEYVEO bottom search, without an idle backing panel. */
-.health-search-sheet{display:flex;flex-direction:column;gap:6px;bottom:calc(var(--dock-size) + 10px + var(--health-keyboard-lift,0px));width:min(440px,calc(100vw - 2 * var(--gutter)));max-height:min(65vh,calc(var(--health-visible-height,100dvh) - 100px));padding:0;margin:0;border:0;border-radius:0;outline:0;background:transparent;box-shadow:none;overflow:visible}
-.health-search-sheet .search-output{flex:0 1 auto;min-height:0;max-height:min(55vh,calc(var(--health-visible-height,100dvh) - 160px));overflow:auto;overscroll-behavior:contain;background:var(--paper);border:1px solid var(--line);border-radius:24px;padding:10px 12px 8px;box-shadow:0 8px 26px #17252212;scrollbar-width:none}
-.health-search-sheet .search-output:empty{display:none}
-.health-search-sheet .search-output::-webkit-scrollbar{display:none}
-.health-search-sheet .search-output h3{font-size:15px;margin:4px 0}
-.health-search-sheet .search-output .privacy{margin:8px 0 2px}
-.health-search-sheet .search-result{padding:9px 4px;min-height:44px}
-.health-search-sheet .search-result:last-child{border-bottom:0}
-.health-search-sheet .search-form{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:6px;margin:0;flex:none}
-.health-search-sheet .search-entry{display:flex;align-items:center;gap:8px;height:44px;min-height:44px;max-height:44px;padding:0 10px;border-radius:999px;background:var(--face);border:var(--edge);box-shadow:var(--shadow);min-width:0;color:var(--green)}
-.health-search-sheet .search-entry>svg{width:19px;height:19px;flex:none;pointer-events:none}
-.health-search-sheet .search-entry input{flex:1;min-width:0;height:42px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;outline:none;border-radius:0;appearance:none;color:var(--ink)}
-.health-search-sheet .search-entry:focus-within{outline:2px solid var(--green);outline-offset:1px}
-.health-search-sheet .search-form .circle{width:44px;height:44px;min-height:44px;max-height:44px}
-.health-search-sheet .search-form .circle svg{width:19px;height:19px}
-.health-search-sheet .health-search-submit{display:grid;place-items:center;flex:0 0 28px;width:28px;height:28px;min-height:28px;padding:0;border:0;border-radius:50%;background:var(--green);color:var(--paper);box-shadow:none}
-.health-search-sheet .health-search-submit svg{width:17px;height:17px}
-</style><div id="healthScreen"><div class="shell"><header><div class="health-header-glass" aria-hidden="true"></div><button class="circle" data-go="back" aria-label="Назад">${ico('back')}</button><h1>Здоровье</h1><button class="circle" data-go="add" aria-label="Добавить запись">${ico('plus')}</button></header><main></main><nav class="health-tabs" aria-label="Разделы здоровья"><button class="tab" data-go="summary">${ico('heart')}Сводка</button><button class="tab" data-go="history">${ico('chart')}История</button><button class="tab" data-go="access">${ico('lock')}Доступ</button></nav><details class="health-search-native"><summary class="circle dock-search" aria-label="Живой поиск о здоровье">${ico('search')}</summary><section class="health-search-sheet" aria-label="Поиск о здоровье"></section></details></div></div>`;
-const main=root.querySelector('main'),searchDetails=root.querySelector('.health-search-native'),searchSheet=root.querySelector('.health-search-sheet');
-host.dataset.healthBuild='document-modal-v16';
-let view='summary',dockView='summary',period='7',historyKind='pressure',origin=null,healthRequest=null,stopHealthVoice=()=>{};
+.health-search-trigger{position:absolute;bottom:var(--dock-bottom);right:calc(50% - var(--dock-total) / 2);z-index:4}
+:host([search-open]) .health-tabs,:host([search-open]) .health-search-trigger{visibility:hidden;opacity:0;pointer-events:none}
+</style><div id="healthScreen"><div class="shell"><header><div class="health-header-glass" aria-hidden="true"></div><button class="circle" data-go="back" aria-label="Назад">${ico('back')}</button><h1>Здоровье</h1><button class="circle" data-go="add" aria-label="Добавить запись">${ico('plus')}</button></header><main></main><nav class="health-tabs" aria-label="Разделы здоровья"><button class="tab" data-go="summary">${ico('heart')}Сводка</button><button class="tab" data-go="history">${ico('chart')}История</button><button class="tab" data-go="access">${ico('lock')}Доступ</button></nav><button type="button" class="circle dock-search health-search-trigger" data-go="search" aria-label="Поиск о здоровье" aria-expanded="false">${ico('search')}</button></div></div>`;
+const main=root.querySelector('main'),searchTrigger=root.querySelector('.health-search-trigger');
+host.dataset.healthBuild='document-modal-v17';
+let view='summary',dockView='summary',period='7',historyKind='pressure',origin=null;
 const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
 function append(tag,cls,txt,parent=main){const n=el(tag,cls,txt);parent.append(n);return n}
 function title(name,sub){const a=append('div','intro');append('h2','',name,a);append('p','muted',sub,a)}
@@ -164,87 +148,21 @@ function meds(){title('Лекарства','Записывайте только 
 function access(){title('Доступ','Управление личными данными');row('Медицинский паспорт','Просмотр и редактирование','file','passport');section('Конфиденциальность');append('p','muted','Данные хранятся локально в браузере без шифрования. Apple Health и облачная синхронизация не подключены. Отчёт скачивается только по вашему действию.')}
 function add(){title('Новая запись','Выберите, что хотите записать');row('Давление и пульс','Ручное измерение','pressure','pressure');row('Пульс','Отдельное измерение','heart','pulse');row('Сон','Продолжительность и самочувствие','moon','sleep');row('Лекарство','Назначение врача','pill','meds')}
 
-function searchPanel(){
- const out=append('div','search-output',undefined,searchSheet);out.setAttribute('aria-live','polite');
- const f=append('form','search-form',undefined,searchSheet);f.setAttribute('role','search');f.noValidate=true;
- const input=el('input');input.type='search';input.placeholder='Вопрос о здоровье';input.setAttribute('aria-label','Вопрос о здоровье');input.required=true;input.maxLength=240;input.autocomplete='off';input.enterKeyHint='search';
- const mic=el('button','circle');mic.type='button';mic.setAttribute('aria-label','Голосовой ввод');mic.setAttribute('aria-pressed','false');mic.innerHTML=ico('mic');
- const entry=el('div','search-entry');entry.innerHTML=ico('search');entry.append(input);
- const submit=el('button','health-search-submit');submit.type='submit';submit.hidden=true;submit.setAttribute('aria-label','Найти');submit.innerHTML=ico('send');entry.append(submit);f.append(entry,mic);
- const domains=['who.int','nhs.uk','medlineplus.gov','nih.gov','cdc.gov','mayoclinic.org','heart.org','escardio.org','minzdrav.gov.ru','rosminzdrav.ru','rospotrebnadzor.ru','cochrane.org','msdmanuals.com','clevelandclinic.org'];
- function safeSource(row){try{const u=new URL(String(row?.url||'')),h=u.hostname.toLowerCase();if(u.protocol!=='https:'||u.username||u.password||!domains.some(d=>h===d||h.endsWith('.'+d)))return null;const t=String(row.title||'').trim().slice(0,180);if(!t)return null;return {url:u.href,title:t,meta:h,snippet:String(row.snippet||'').replace(/<[^>]*>/g,'').slice(0,260)}}catch{return null}}
- function link(text,sub,url){const a=el('a','search-result');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.append(el('strong','',text),el('small','',sub));out.append(a)}
- function fallback(q){link('Поиск по медицинским сайтам','Откроется браузер · ВОЗ, NHS, MedlinePlus, MSD','https://www.google.com/search?q='+encodeURIComponent(q+' (site:who.int OR site:nhs.uk OR site:medlineplus.gov OR site:msdmanuals.com OR site:minzdrav.gov.ru)'));link('Поиск в русскоязычном MSD','Откроется браузер · справочные материалы','https://www.google.com/search?q='+encodeURIComponent(q+' site:msdmanuals.com/ru'));}
- let recognition=null;
- const voiceState=active=>{mic.setAttribute('aria-pressed',String(active));mic.setAttribute('aria-label',active?'Остановить голосовой ввод':'Голосовой ввод');};
- stopHealthVoice=()=>{const current=recognition;recognition=null;voiceState(false);if(current)try{current.abort()}catch{}};
- mic.addEventListener('click',e=>{
-  e.preventDefault();e.stopPropagation();
-  if(recognition){try{recognition.stop()}catch{stopHealthVoice()}return;}
-  const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!Speech){out.replaceChildren(el('p','muted','Голосовой ввод не поддерживается этим браузером. Введите вопрос или используйте диктовку клавиатуры.'));return;}
-  if(!window.confirm('Разрешить голосовой поиск? Браузер может передавать звук своему сервису распознавания речи. Не диктуйте личные данные.'))return;
-  if(healthRequest){healthRequest.abort();healthRequest=null;submit.disabled=false;}
-  input.blur();
-  try{
-   const rec=new Speech();recognition=rec;rec.lang='ru-RU';rec.continuous=false;rec.interimResults=false;
-   rec.onstart=()=>{if(recognition===rec){voiceState(true);out.replaceChildren(el('p','muted','Сэйви слушает… Не сообщайте личные данные.'));}};
-   rec.onresult=e=>{if(recognition!==rec||!searchDetails.open)return;const value=Array.from(e.results).filter(x=>x.isFinal).map(x=>x[0].transcript).join(' ').trim();if(value){input.value=value.slice(0,240);input.dispatchEvent(new Event('input',{bubbles:true}));}};
-   rec.onerror=e=>{if(recognition!==rec)return;out.replaceChildren(el('p','muted',e.error==='not-allowed'||e.error==='service-not-allowed'?'Разрешите доступ к микрофону в браузере или введите вопрос вручную.':'Не удалось распознать речь. Попробуйте ещё раз или введите вопрос.'));};
-   rec.onend=()=>{if(recognition===rec){recognition=null;voiceState(false);if(out.textContent.startsWith('Сэйви слушает'))out.replaceChildren(el('p','muted','Введите вопрос или повторите диктовку.'));}};
-   voiceState(true);rec.start();
-  }catch{stopHealthVoice();out.replaceChildren(el('p','muted','Не удалось включить микрофон. Введите вопрос вручную.'));}
- });
- function prepare(e){
-  e.preventDefault();e.stopPropagation();
-  if(healthRequest)return;
-  stopHealthVoice();
-  const q=input.value.trim();
-  if(q.length<2){out.replaceChildren(el('p','muted','Введите вопрос или тему.'));return;}
-  if(/[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?:\d[\s()+-]*){7,}|(?:^|\s)(?:мой|моя|моё|мои|моей|моего|моих|мной)(?:\s|$)|снилс|номер карты|адрес проживания/iu.test(q)){out.replaceChildren(el('p','muted','Сформулируйте общий вопрос без персональных данных.'));return;}
-  out.replaceChildren(el('p','muted','Отправить этот общий вопрос в интернет? Личные записи журнала не передаются.'));
-  const yes=append('button','action','Найти в интернете',out);yes.type='button';
-  const no=append('button','mini','Отмена',out);no.type='button';no.style.marginTop='8px';
-  yes.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(input.value.trim()===q&&!healthRequest)run(q);});
-  no.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();out.replaceChildren(el('p','muted','Запрос не отправлен.'));});
- }
- async function run(q){
-  if(healthRequest)healthRequest.abort();const controller=new AbortController();healthRequest=controller;
-  out.replaceChildren(el('p','muted','Ищу медицинские источники…'));submit.disabled=true;
-  const timer=setTimeout(()=>controller.abort(),12000);
-  try{
-   let payload=null;
-   if(window.SEYVEO_SEARCH_HUB?.searchPublic){try{localStorage.setItem('seyveo-public-web-search-consent-v1','yes');payload=await window.SEYVEO_SEARCH_HUB.searchPublic(q+' (site:who.int OR site:nhs.uk OR site:medlineplus.gov OR site:msdmanuals.com OR site:minzdrav.gov.ru OR site:mayoclinic.org)',{signal:controller.signal})}catch{}}
-   if(healthRequest!==controller||!searchDetails.open)return;
-   const sources=(payload?.status==='results'&&Array.isArray(payload.results)?payload.results:[]).map(safeSource).filter(Boolean).slice(0,6);
-   out.replaceChildren();
-   if(sources.length){append('h3','','Медицинские источники',out);for(const x of sources)link(x.title,x.meta+(x.snippet?' · '+x.snippet:''),x.url);append('p','privacy','Справочные материалы, не диагноз и не назначение лечения.',out);}
-   else{append('p','muted',payload?.status==='results'?'Не найдено результатов из выбранных медицинских источников.':'Сервер живого поиска недоступен. Можно продолжить в браузере.',out);fallback(q);}
-  }finally{clearTimeout(timer);if(healthRequest===controller){healthRequest=null;submit.disabled=false;}}
- }
- submit.addEventListener('click',prepare);
- f.addEventListener('submit',prepare);
- input.addEventListener('input',()=>{if(healthRequest){healthRequest.abort();healthRequest=null;submit.disabled=false;}submit.hidden=input.value.trim().length<2;out.replaceChildren();});
-}
-
-function resetSearch(){stopHealthVoice();searchDetails.open=false;if(healthRequest){healthRequest.abort();healthRequest=null;}const b=searchSheet.querySelector('button[type=submit]');if(b)b.disabled=false;const out=searchSheet.querySelector('.search-output');if(out)out.replaceChildren();const field=searchSheet.querySelector('input');if(field){field.value='';field.blur();}if(b)b.hidden=true;}
+function resetSearch(){if(window.SEYVEO_GLOBAL_SEARCH?.isMedicalOpen?.())window.SEYVEO_GLOBAL_SEARCH.close();host.removeAttribute('search-open');searchTrigger.setAttribute('aria-expanded','false')}
+function openHealthSearch(){const api=window.SEYVEO_GLOBAL_SEARCH;if(!api?.open){append('p','status error','Поиск недоступен. Обновите страницу.');return}if(api.isMedicalOpen?.()){resetSearch();return}const ok=api.open({studioDialog:dialog,scope:'health',source:searchTrigger,onClose:()=>{host.removeAttribute('search-open');searchTrigger.setAttribute('aria-expanded','false')}});if(ok&&api.isMedicalOpen?.()){host.setAttribute('search-open','');searchTrigger.setAttribute('aria-expanded','true')}}
 function render(next=view){resetSearch();view=next;if(['summary','history','access'].includes(view))dockView=view;main.replaceChildren();root.querySelector('h1').textContent=({summary:'Здоровье',pressure:'Давление',pulse:'Пульс',history:'История',sleep:'Сон',meds:'Лекарства',access:'Доступ',add:'Новая запись'})[view]||'Здоровье';root.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.go===dockView)));main.scrollTop=0;try{({summary,pressure,pulse:()=>pressure(true),history,sleep,meds,access,add}[view]||summary)()}catch(e){title('Записи недоступны','Не удалось прочитать локальное хранилище. Данные не изменены.');action('Повторить','summary',main,'heart')}}
 function open(){if(dialog.open)return;origin=document.activeElement;window.SEYVEO_CLOSE_WORLD_MENU?.();host.toggleAttribute('dark',document.documentElement.dataset.theme==='dark');dialog.toggleAttribute('data-health-dark',host.hasAttribute('dark'));dialog.style.setProperty('background',host.hasAttribute('dark')?'#181b1c':'#fff','important');render('summary');paintHealthViewport(true);dialog.hidden=false;dialog.style.setProperty('display','block','important');try{dialog.showModal()}catch(error){paintHealthViewport(false);dialog.hidden=true;dialog.style.setProperty('display','none','important');console.error('SEYVEO Health: open failed',error);return;}root.querySelector('[data-go=back]')?.focus({preventScroll:true});}
 function close(){resetSearch();if(dialog.open)dialog.close();paintHealthViewport(false);dialog.hidden=true;dialog.style.setProperty('display','none','important');if(origin?.isConnected)origin.focus({preventScroll:true})}
 function exportCSV(){const rows=selectedRows();const csv='\uFEFFДата;Верхнее;Нижнее;Пульс\n'+rows.map(x=>[x.date,x.s,x.d,x.p??''].join(';')).join('\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='SEYVEO-health-pressure.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-root.addEventListener('click',e=>{const b=e.composedPath().find(n=>n instanceof HTMLButtonElement&&root.contains(n));if(!b)return;e.stopPropagation();if(b.dataset.historyKind){historyKind=b.dataset.historyKind;render('history');return}if(b.dataset.period){period=b.dataset.period;render('history');return}if(b.dataset.med){try{writeWell(w=>{const k=b.dataset.med+'|'+day();if(w.medLogs[k]==='taken'){delete w.medLogs[k];delete w.medTakenAt[k]}else{w.medLogs[k]='taken';w.medTakenAt[k]=Date.now()}});render('meds')}catch{append('p','status error','Не удалось сохранить отметку.')}return}const go=b.dataset.go;if(go==='back'){view==='summary'?close():render('summary')}else if(go==='passport'){const entry=document.getElementById('svMedicalEntry');if(entry)entry.click();else append('p','status error','Медпаспорт недоступен.')}else if(go==='export'){try{exportCSV()}catch{append('p','status error','Не удалось создать отчёт.')}}else if(go)render(go)});
+root.addEventListener('click',e=>{const b=e.composedPath().find(n=>n instanceof HTMLButtonElement&&root.contains(n));if(!b)return;e.stopPropagation();if(b.dataset.historyKind){historyKind=b.dataset.historyKind;render('history');return}if(b.dataset.period){period=b.dataset.period;render('history');return}if(b.dataset.med){try{writeWell(w=>{const k=b.dataset.med+'|'+day();if(w.medLogs[k]==='taken'){delete w.medLogs[k];delete w.medTakenAt[k]}else{w.medLogs[k]='taken';w.medTakenAt[k]=Date.now()}});render('meds')}catch{append('p','status error','Не удалось сохранить отметку.')}return}const go=b.dataset.go;if(go==='search'){openHealthSearch()}else if(go==='back'){view==='summary'?close():render('summary')}else if(go==='passport'){const entry=document.getElementById('svMedicalEntry');if(entry)entry.click();else append('p','status error','Медпаспорт недоступен.')}else if(go==='export'){try{exportCSV()}catch{append('p','status error','Не удалось создать отчёт.')}}else if(go)render(go)});
 root.addEventListener('submit',e=>{const f=e.target;if(!f.dataset.form)return;e.preventDefault();const d=new FormData(f),status=f.querySelector('.status');const fail=msg=>{status.classList.add('error');status.textContent=msg};try{if(f.dataset.form==='bp'){const s=Number(d.get('s')),di=Number(d.get('d')),p=Number(d.get('p'));if(![s,di,p].every(Number.isInteger)||s<50||s>300||di<30||di>200||s<=di||p<30||p>240)return fail('Проверьте три числа: верхнее должно быть выше нижнего.');writeBP(s,di,p);f.reset();status.textContent='Измерение сохранено.';status.classList.remove('error');const warning=f.querySelector('.alert');warning.hidden=!(s>=180||di>=120);warning.textContent=warning.hidden?'':'Очень высокие показатели. При боли в груди, одышке, нарушении речи, зрения, слабости или онемении немедленно вызовите экстренную помощь. Если симптомов нет, повторите измерение после короткого отдыха; при сохраняющихся очень высоких значениях срочно обратитесь за медицинской помощью.';return}
  if(f.dataset.form==='pulse'){const p=Number(d.get('p'));if(!Number.isInteger(p)||p<30||p>240)return fail('Проверьте значение пульса.');writeWell(w=>{if(w.pulse.length>=2000)throw Error('limit');w.pulse.push({id:uid('pulse'),date:day(),p,recordedAt:Date.now()})});render('pulse');append('p','status','Измерение сохранено.');return}
  if(f.dataset.form==='sleep'){const date=String(d.get('date')),hours=Number(d.get('hours')),quality=String(d.get('quality'));if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>day()||!Number.isFinite(hours)||hours<.5||hours>24||hours*2%1)return fail('Проверьте дату и часы сна.');writeWell(w=>{const x=w.sleep.find(x=>x.date===date);if(x){x.hours=hours;x.quality=quality}else w.sleep.push({id:uid('sleep'),date,hours,quality})});render('sleep');return}
  if(f.dataset.form==='med'){const name=String(d.get('name')).trim(),dose=String(d.get('dose')).trim(),time=String(d.get('time'));if(!name||!dose||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))return fail('Заполните название, дозу по назначению и время.');writeWell(w=>{if(w.medications.length>=60)throw Error('limit');w.medications.push({id:uid('med'),name,dose,time})});render('meds');return}
  }catch{fail('Не удалось сохранить запись. Проверьте доступ к хранилищу и количество записей.')}});
-dialog.addEventListener('cancel',e=>{e.preventDefault();if(searchDetails.open){searchDetails.open=false;return}view==='summary'?close():render('summary')});
-dialog.addEventListener('close',()=>{if(dialog.open)return;paintHealthViewport(false);stopHealthVoice();dialog.hidden=true;dialog.style.setProperty('display','none','important');searchDetails.open=false;if(healthRequest){healthRequest.abort();healthRequest=null;}});
-searchPanel();
-function syncHealthSearchViewport(){if(!searchDetails.open)return;const vv=window.visualViewport;const h=vv?.height||window.innerHeight;const bottom=(vv?.offsetTop||0)+h;searchSheet.style.setProperty('--health-visible-height',Math.round(h)+'px');searchSheet.style.setProperty('--health-keyboard-lift',Math.max(0,Math.round(window.innerHeight-bottom-(window.innerHeight-h>100?58:0)))+'px')}
-window.visualViewport?.addEventListener('resize',syncHealthSearchViewport,{passive:true});window.visualViewport?.addEventListener('scroll',syncHealthSearchViewport,{passive:true});window.addEventListener('resize',syncHealthSearchViewport,{passive:true});
-searchDetails.addEventListener('toggle',()=>{if(searchDetails.open){syncHealthSearchViewport();searchSheet.querySelector('input[type=search]')?.focus({preventScroll:true});}else{searchSheet.style.removeProperty('--health-keyboard-lift');searchSheet.style.removeProperty('--health-visible-height');stopHealthVoice();if(healthRequest){healthRequest.abort();healthRequest=null;}const b=searchSheet.querySelector('button[type=submit]');if(b)b.disabled=false;}});
+dialog.addEventListener('cancel',e=>{e.preventDefault();if(window.SEYVEO_GLOBAL_SEARCH?.isMedicalOpen?.()){resetSearch();return}view==='summary'?close():render('summary')});
+dialog.addEventListener('close',()=>{if(dialog.open)return;resetSearch();paintHealthViewport(false);dialog.hidden=true;dialog.style.setProperty('display','none','important')});
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-calendar-space="health"],[data-world-space="health"]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();open()},true);
 window.addEventListener('seyveo:space-edit',e=>{if(e.detail?.space==='health'&&!e.detail?.id)open()});
-window.SEYVEO_HEALTH=Object.freeze({open,close,build:'document-modal-v16'});
+window.SEYVEO_HEALTH=Object.freeze({open,close,build:'document-modal-v17'});
 })();
