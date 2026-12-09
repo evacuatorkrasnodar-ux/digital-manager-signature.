@@ -72,3 +72,6 @@ body.seyveo-browser-open > footer.dock{visibility:hidden!important;pointer-event
 #seyveoBrowser .seyveo-browser-content button{border:0;border-radius:18px;padding:10px 16px;background:#216d68;color:white;font:500 14px system-ui,sans-serif}
 
 #svBrowserIndependentDock .sb-dock-menu{position:absolute;bottom:calc(100% + 10px);left:0;min-width:190px;padding:8px;border-radius:20px;background:rgba(5,43,61,.9);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 6px 20px #0003}#svBrowserIndependentDock .sb-dock-menu button{width:100%;min-height:44px;justify-content:flex-start;padding:0 12px;font:14px system-ui,sans-serif}
+
+/* Clip the desktop iframe scrollbar while preserving scrolling. */
+@media (hover:hover) and (pointer:fine){#seyveoBrowser .seyveo-browser-content>iframe:not([hidden]){width:calc(100% + 17px);max-width:none;flex-shrink:0}}
