@@ -129,6 +129,13 @@
 #svWatchGallery .sw-pixel rect{fill:#216d68;opacity:.065}
 #svWatchGallery .sw-pixel rect.on{opacity:1}
 #svWatchGallery .sw-spectrum rect{fill:#216d68}
+/* Pixel Sound: a quiet 31 × 8 matrix, gently breathing at rest and following the live output spectrum. */
+#svWatchGallery .sw-stage[data-face="pixel"] #sw-segments rect{transition:opacity .2s ease,fill .35s ease;shape-rendering:geometricPrecision}
+#svWatchGallery .sw-stage[data-face="pixel"] #sw-segments[data-mode="idle"] rect{filter:none}
+#svWatchGallery .sw-stage[data-face="pixel"] #sw-segments[data-mode="music"] rect{filter:none}
+#svWatchGallery[data-watch-theme="dark"] .sw-stage[data-face="pixel"] #sw-segments[data-mode="idle"] rect{opacity:.12}
+@media(prefers-reduced-motion:reduce){#svWatchGallery .sw-stage[data-face="pixel"] #sw-segments rect{transition:none!important}}
+
 #svWatchGallery .sw-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0 8px}
 #svWatchGallery .sw-choices button{min-height:44px;border-radius:999px;border:1px solid #d5e0dc;background:var(--sv-volume-card-face,#f6f9f8);color:#365650;font:500 13px system-ui;cursor:pointer;box-shadow:none;padding:7px}
 #svWatchGallery .sw-choices button[aria-pressed="true"]{border-color:#216d68;background:#e1eeea;color:#216d68}
