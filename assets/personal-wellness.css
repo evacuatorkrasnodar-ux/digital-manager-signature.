@@ -1587,3 +1587,11 @@
 
 #calendarSpaceDialog[data-space="care"] #pwCare.is-demo.is-meeting-preview:not(.is-picking) .pw-day-rim{display:block}
 #calendarSpaceDialog[data-space="care"] #pwCare.is-meeting-preview #pwDayClock:disabled{opacity:1;cursor:default}
+
+/* V56: an entire sector is a touch target, not only its icon. */
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower:not(.is-intro):not(.is-complete):not(.is-pruning) .pw-harmony-shape{pointer-events:all;cursor:pointer}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower:not(.is-picking).is-dense .pw-harmony-leaf>.pw-harmony-value{
+ position:static!important;width:auto!important;height:auto!important;clip-path:none;overflow:visible!important;
+ font-size:clamp(8px,2.7vw,12px)!important;line-height:1.15;white-space:nowrap!important;color:var(--text);font-variant-numeric:tabular-nums;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower:not(.is-picking).is-dense .pw-harmony-leaf{gap:2px;height:auto!important;min-height:44px!important}
