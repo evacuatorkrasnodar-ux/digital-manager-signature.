@@ -114,3 +114,5 @@ body.sb-quiet-cinema #svBrowserIndependentDock{display:none!important}#sbCinemaR
 #sbCleanTabs .sb-history-list button span:last-child{text-align:left;color:inherit}
 
 #sbCleanTabs .sb-history-search[hidden]{display:none!important}#sbCleanTabs header .sb-history-lens{right:44px;display:grid;place-items:center;color:#216d68}#sbCleanTabs header:has(.sb-history-lens){margin-bottom:4px;padding-right:44px;box-sizing:border-box}#sbCleanTabs .sb-history-list{margin-top:4px}
+
+#sbCleanBookmarks .sb-book-collapsed-search[hidden]{display:none!important}#sbCleanBookmarks header{position:relative;min-height:44px;margin-bottom:4px;justify-content:center}#sbCleanBookmarks header strong{font-weight:550}#sbCleanBookmarks header button{position:absolute;display:grid;place-items:center;top:0}#sbCleanBookmarks header button:first-child{left:0}#sbCleanBookmarks header button:last-child{right:0}#sbCleanBookmarks header .sb-book-lens{right:44px;color:#216d68}#sbCleanBookmarks .sb-book-grid{margin-top:4px}
