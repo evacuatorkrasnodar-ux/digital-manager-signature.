@@ -760,10 +760,32 @@ const HABIT_PRESETS={stretch:[2,5,10],outdoors:[5,15,30],meditation:[1,5,10],dig
 let harmonyHabit='',harmonyReturnSlot=0,harmonyShownDay='',harmonyWasComplete=false,assemblyPending=false,assemblyTimer=0;
 const harmonyDemo={active:false,firstMeeting:false,previewSlots:null,previewGoals:null,previewValues:null,percent:0,timer:0,complete:false};
 let radialDraft=null,radialTimer=0,radialRevealTimer=0,radialFinishing=false,faceOfferPending=false,facePreviewMode=false,facePreviewPlace='';
+/* SEYVEO Signature Icons — twelve original 32-unit vector glyphs.
+ * Shared satin jade/platinum materials, no bitmap, filter or external asset.
+ * Gradient IDs are scoped per instance, including simultaneous journal views. */
+let harmonyIconSerial=0;
 function harmonyIcon(key){
- const native=icon(key);if(native)return native;
- const paths={stretch:'M16 5a2 2 0 1 0 0 .1M7 11l9 3 9-3M16 14v7m0 0-5 7m5-7 5 7',outdoors:'M16 3 6 16h6L5 24h22l-7-8h6ZM16 24v5',meditation:'M16 6a3 3 0 1 0 0 .1M16 12l-5 7-6 4m11-11 5 7 6 4M10 26h12',digital:'M9 4h14v24H9zM13 24h6M5 5l22 22',morning:'M4 24h24M9 20a7 7 0 0 1 14 0M16 4v5M5 11l4 4m18-4-4 4',reading:'M16 8C12 4 7 4 3 6v20c5-2 9-2 13 1 4-3 8-3 13-1V6c-4-2-9-2-13 2v19',gratitude:'M16 27S4 20 4 12a6 6 0 0 1 12-2 6 6 0 0 1 12 2c0 8-12 15-12 15Z'};
- return '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="'+(paths[key]||paths.gratitude)+'"/></svg>';
+ const id='svci-'+(++harmonyIconSerial),jade='url(#'+id+'-j)',pearl='url(#'+id+'-p)',edge='url(#'+id+'-e)';
+ const p=(d,fill='none',stroke=edge,w=1.35)=>'<path d="'+d+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+w+'"/>';
+ const c=(x,y,r,fill=jade,stroke='none',w=1)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+w+'"/>';
+ const light=(d)=>p(d,'none','#ffffff',.9);
+ const line=d=>p(d,'none','#216d68',1.55);
+ const art={
+  water:()=>p('M16 3C13.1 8 7 14.4 7 20a9 9 0 0 0 18 0C25 14.4 18.9 8 16 3Z',pearl)+p('M8.2 19.2c3.2-2.6 6.1 1.8 9.1.5 2.4-1.1 4.1-1.7 6.5-.7l.1 1.3a7.9 7.9 0 0 1-15.8 0Z',jade,'none')+light('M11 21.3a5 5 0 0 0 3 4.2'),
+  steps:()=>'<g transform="rotate(-18 10 20)">'+p('M9.6 13.4c-3.5 0-5.3 3.8-4.1 7.1.6 1.7 1.7 2.4 1.7 4.4 0 2.9 2.8 4 4.8 2.4 1.8-1.4 1.2-3.7 1.9-6.1 1.1-3.7-.7-7.8-4.3-7.8Z',jade)+c(5.6,10.8,1.3)+c(8.7,9.1,1.55)+c(12.1,9.8,1.35)+'</g><g transform="rotate(18 22 12)">'+p('M22.1 9.1c-3.5 0-5.1 4-4.1 7.7.7 2.4.1 4.7 1.9 6.1 2 1.6 4.8.5 4.8-2.4 0-2 1.1-2.7 1.7-4.4 1.2-3.3-.7-7-4.3-7Z',jade)+c(18.9,5.9,1.35)+c(22.1,4.7,1.55)+c(25.3,6.1,1.3)+'</g>',
+  breath:()=>p('M3.5 12h16.2c6.6 0 6.6-9.2.9-9.2-2.6 0-4.3 1.8-4.3 3.9','none',edge,2.1)+p('M3.5 17h21.2c5.1 0 5.1 7.2.3 7.2-1.9 0-3.1-1.3-3.1-2.9','none',jade,2.1)+p('M5 22h8.5c4.5 0 4.5 6.4.4 6.4-1.8 0-2.8-1.2-2.8-2.5','none',edge,1.8),
+  eyes:()=>p('M2.8 16C6.5 10 11.2 7.6 16 7.6S25.5 10 29.2 16C25.5 22 20.8 24.4 16 24.4S6.5 22 2.8 16Z',pearl)+c(16,16,6.6,jade,edge,1)+c(16,16,3.2,'#174c47')+c(14.1,13.4,1.5,'#fff'),
+  sleep:()=>p('M21.5 3.2A13 13 0 1 0 28.1 23.7 11 11 0 0 1 21.5 3.2Z',jade)+light('M9 10.1a10 10 0 0 0 3.9 14.4')+p('M25 5.3v6.2M21.9 8.4h6.2M28 13.4v3.6M26.2 15.2h3.6','none',edge,1.2),
+  stretch:()=>c(16,5.6,2.7,jade,edge,.85)+p('M4 10.5c4.8 2.8 8.2 4.2 12 4.2s7.2-1.4 12-4.2M16 14.7l-.8 7.1L8.7 29M15.2 21.8l8.4 6.9','none',edge,2.25)+p('M14.4 13.9c-.9 2.4-1.1 5.6.1 7.9l2.7-.5c.6-2.1 1.2-4.8.1-7.5Z',jade,'none'),
+  outdoors:()=>p('M16 3.4 7.7 14h4.2L4.9 22.2h8.6V28h5v-5.8h8.6L20.1 14h4.2Z',jade)+p('M16 4.5 8.8 13.7H16l-9.1 8h9.1Z',pearl,'none')+line('M16 8v17'),
+  meditation:()=>p('M16 26C9 26 4.4 21.5 3 16.8c6.8-.6 11 2.8 13 9.2Z',jade)+p('M16 26c7 0 11.6-4.5 13-9.2-6.8-.6-11 2.8-13 9.2Z',jade)+p('M16 25.7C9.7 22.2 6.8 14.9 8 9.3c5.8 1.8 8.6 8.6 8 16.4ZM16 25.7c6.3-3.5 9.2-10.8 8-16.4-5.8 1.8-8.6 8.6-8 16.4Z',pearl)+p('M16 3.8c-5.7 6.4-6.8 14.5 0 21.6 6.8-7.1 5.7-15.2 0-21.6Z',pearl)+light('M16 7.3v13'),
+  digital:()=>'<rect x="7.5" y="3" width="17" height="26" rx="3.3" fill="'+pearl+'" stroke="'+edge+'" stroke-width="1.45"/>'+p('M13 5.5h6','none',jade,1.8)+c(16,25.9,1.35)+p('M4.6 4.8 27.5 27.7','none','#f8fbfa',3.3)+p('M4.6 4.8 27.5 27.7','none',edge,1.8),
+  morning:()=>p('M6.5 23a9.5 9.5 0 0 1 19 0Z',jade)+p('M3 23h26M16 3v4M5.2 8.4l2.8 3M26.8 8.4l-2.8 3M3.1 16.1l3.6 1M28.9 16.1l-3.6 1','none',edge,1.6)+light('M10 19.4a7 7 0 0 1 6-4.2'),
+  reading:()=>p('M16 8.4C11.3 4.5 7.2 4.5 3.8 6.4v18c4.2-1.6 8.2-1 12.2 2.1 4-3.1 8-3.7 12.2-2.1v-18C24.8 4.5 20.7 4.5 16 8.4Z',pearl)+line('M16 8.4v18M6.8 12.1c2.3-.5 4.2-.1 6 1M6.8 16.1c2.3-.5 4.2-.1 6 1')+p('M20.5 6.1v9l2.1-1.8 2.2 1.8V5.8Z',jade,'none'),
+  gratitude:()=>p('M16 27S3.4 19.1 3.4 11.8C3.4 5.6 11.1 3 16 9c4.9-6 12.6-3.4 12.6 2.8C28.6 19.1 16 27 16 27Z',pearl)+p('M6.4 16h5l2.5-5.1 3.2 9.7 2.7-5.1h5.7','none',jade,1.65)+light('M7.5 10.3a4.2 4.2 0 0 1 4.5-2')
+ };
+ const defs='<defs><linearGradient id="'+id+'-j" x1="0%" y1="0%" x2="95%" y2="100%"><stop stop-color="#b2d8ca"/><stop offset=".43" stop-color="#4f9a87"/><stop offset="1" stop-color="#216d68"/></linearGradient><linearGradient id="'+id+'-p" x1="0%" y1="0%" x2="90%" y2="100%"><stop stop-color="#fff"/><stop offset=".54" stop-color="#edf4f1"/><stop offset="1" stop-color="#c5dbd3"/></linearGradient><linearGradient id="'+id+'-e" x1="0%" y1="0%" x2="80%" y2="100%"><stop stop-color="#518a7d"/><stop offset=".6" stop-color="#216d68"/><stop offset="1" stop-color="#164d47"/></linearGradient></defs>';
+ return '<svg class="sv-care-signature-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">'+defs+'<g stroke-linecap="round" stroke-linejoin="round">'+(art[key]||art.gratitude)()+'</g></svg>';
 }
 function readHarmony(){
  let raw={};try{raw=JSON.parse(localStorage.getItem(HARMONY_KEY)||'{}')||{}}catch{}

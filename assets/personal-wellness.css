@@ -1804,3 +1804,17 @@
 @media(prefers-reduced-motion:reduce){
  #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-first-reveal :is(.pw-harmony-rim,.pw-harmony-unified,#pwHarmonySectors,#pwHarmonySeams,#pwHarmonyLeaves,.pw-harmony-core){animation:none!important;transition:none!important}
 }
+
+/* Harmony V62 — Signature glyphs stay crisp at watch scale.
+   No glow, bitmap or GPU-heavy filter: material is built into the vector paths. */
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-leaf-icon .sv-care-signature-icon{
+ display:block;overflow:visible;flex:none;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-picking .pw-harmony-leaf-icon .sv-care-signature-icon{
+ width:clamp(20px,5.7vw,30px);height:clamp(20px,5.7vw,30px);
+}
+@media(max-width:350px){
+ #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-picking .pw-harmony-leaf-icon .sv-care-signature-icon{
+  width:20px;height:20px;
+ }
+}
