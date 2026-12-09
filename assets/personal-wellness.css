@@ -1545,10 +1545,6 @@
  width:clamp(16px,5vw,25px);height:clamp(16px,5vw,25px);
 }
 #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-picking .pw-harmony-leaf.is-chosen>strong{color:#216d68}
-#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-picking .pw-harmony-leaf.is-chosen:after{
- content:'✓';position:absolute;top:-2px;right:4px;width:13px;height:13px;display:grid;place-items:center;
- background:#216d68;color:#fff;border-radius:50%;font-size:9px;line-height:1;
-}
 #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-fanning .pw-harmony-petal{
  transform-origin:160px 160px;transform-box:view-box;
  animation:pwRadialFan .72s calc(var(--pwh-i,0)*75ms) cubic-bezier(.22,.75,.22,1) both;
