@@ -202,7 +202,7 @@ function tick(){
    let data=null;try{data=window.SEYVEO_CARE_WATCH?.snapshot(now)}catch{}
    paintRings(stage,data?.readings||[]);
    const status=dialog.querySelector('.sw-status'),value=data?.readings?.length?'Кольца отражают твои цели из «Заботы»':'Выбери цели в разделе «Забота», чтобы появились кольца';
-   if(status.textContent!==value)status.textContent=value;
+   if(!careMode&&status.textContent!==value)status.textContent=value;
   }
  }
  if(isChameleon())paintChameleon();
@@ -212,8 +212,8 @@ function tick(){
 function selectFace(id){
  if(!FACES.some(f=>f.id===id))return;
  if(spoke){window.SEYVEO_PRIVATE_VOICE?.stop?.();spoke=false}
- setRemote(false,false);
- face=id;storeChoice(id);stage.dataset.face=id;stage.querySelector('.sw-remote-open').hidden=!hasSpectrum();stage.classList.toggle('is-live-face',id==='live');stage.classList.toggle('is-digital',isDigital());stage.classList.toggle('is-classic',id==='classic');stage.classList.toggle('is-music-face',hasSpectrum());stage.classList.toggle('is-chameleon',isChameleon());lastChameleon='';chameleonCheckAt=-1;if(!isChameleon()){chameleonIdleSince=null;chameleonTrack='';delete stage.dataset.chameleonMode;}
+ setRemote(false,false);closeCareWatch();
+ face=id;stage.querySelector('.sw-care-trigger').hidden=id!=='harmony';storeChoice(id);stage.dataset.face=id;stage.querySelector('.sw-remote-open').hidden=!hasSpectrum();stage.classList.toggle('is-live-face',id==='live');stage.classList.toggle('is-digital',isDigital());stage.classList.toggle('is-classic',id==='classic');stage.classList.toggle('is-music-face',hasSpectrum());stage.classList.toggle('is-chameleon',isChameleon());lastChameleon='';chameleonCheckAt=-1;if(!isChameleon()){chameleonIdleSince=null;chameleonTrack='';delete stage.dataset.chameleonMode;}
  dialog.querySelector('#sw-time').style.display=isDigital()&&id!=='pixel'?'':'none';
  dialog.querySelector('#sw-pixel').style.display=id==='pixel'?'':'none';
  dialog.querySelector('#sw-bars').style.display=hasSpectrum()&&id!=='pixel'?'':'none';
@@ -414,10 +414,95 @@ function bindRemote(){
  volume.addEventListener('change',()=>{volume.blur();paintRemote()});
  stage.addEventListener('keydown',e=>{if(e.key==='Escape'&&stage.classList.contains('is-remote-open')){e.preventDefault();e.stopPropagation();if(queueOpen())setQueue(false);else setRemote(false)}});
 }
+/* Harmony watch: one care circle and one action wheel, backed by the existing journal. */
+let careMode='',careKey='',careOrigin='',careFrame=0,careHold=0,carePress=null,careSuppress=0;
+function careMarkup(){return '<button type="button" class="sw-care-trigger" aria-label="Открыть круг Заботы. Удержание — быстрые действия" hidden></button><section class="sw-care-overlay" aria-label="Забота" hidden><div class="sw-care-circle" hidden></div><div class="sw-care-wheel-panel" hidden><button type="button" class="sw-care-back" aria-label="Назад"><span></span></button><strong class="sw-care-title"></strong><div class="sw-care-wheel" tabindex="0" aria-label="Быстрые действия"></div><small class="sw-care-message" role="status"></small></div></section>';}
+function careApi(){return window.SEYVEO_CARE_WATCH;}
+function careCancelHold(){clearTimeout(careHold);careHold=0;carePress=null;}
+function closeCareWatch(focus=false){
+ if(!stage)return;
+ careCancelHold();careMode='';careKey='';careOrigin='';careSuppress=0;
+ stage.classList.remove('is-care-open');stage.querySelector('.sw-care-overlay').hidden=true;
+ const trigger=stage.querySelector('.sw-care-trigger');trigger.hidden=face!=='harmony';
+ if(focus&&face==='harmony')trigger.focus({preventScroll:true});
+}
+function careText(tag,value,cls){const node=document.createElement(tag);node.textContent=value;if(cls)node.className=cls;return node;}
+function openCareWatch(mode,key='',origin=''){
+ if(face!=='harmony'||!dialog?.open)return;
+ careMode=mode;careKey=key;careOrigin=origin;
+ stage.classList.add('is-care-open');stage.querySelector('.sw-care-trigger').hidden=true;
+ const overlay=stage.querySelector('.sw-care-overlay'),circle=overlay.querySelector('.sw-care-circle'),wheel=overlay.querySelector('.sw-care-wheel-panel');
+ overlay.hidden=false;circle.hidden=mode!=='circle';wheel.hidden=mode==='circle';
+ if(mode==='circle')renderCareCircle();else renderCareWheel();
+}
+function renderCareCircle(){
+ const circle=stage.querySelector('.sw-care-circle'),rows=careApi()?.circle?.()||[];
+ circle.replaceChildren();circle.classList.toggle('is-dense',rows.length>6);
+ const svg=document.createElementNS(SVG,'svg');svg.setAttribute('viewBox','0 -35 320 390');svg.setAttribute('aria-hidden','true');
+ for(const item of rows){
+  const g=item.geometry;
+  const petal=document.createElementNS(SVG,'path');petal.setAttribute('d',g.path);petal.setAttribute('class','sw-care-petal');svg.append(petal);
+  const progress=document.createElementNS(SVG,'path');progress.setAttribute('d',g.sweep);progress.setAttribute('class','sw-care-petal-progress');progress.setAttribute('stroke-width',g.sweepWidth);progress.setAttribute('pathLength','100');progress.setAttribute('stroke-dasharray',(item.ratio*100)+' 100');svg.append(progress);
+ }
+ circle.append(svg);
+ for(const item of rows){
+  const b=document.createElement('button');b.type='button';b.className='sw-care-leaf';b.style.left=(item.geometry.cx/320*100)+'%';b.style.top=((item.geometry.cy+35)/390*100)+'%';
+  b.setAttribute('aria-label',item.label+(item.goal?' · '+Math.round(item.ratio*100)+'%':''));
+  b.innerHTML=item.icon;b.append(careText('span',item.label),careText('small',item.goal?Math.round(item.ratio*100)+'%':'—'));
+  b.addEventListener('click',()=>openCareWatch('actions',item.key,'circle'));circle.append(b);
+ }
+ const center=document.createElement('button');center.type='button';center.className='sw-care-center';center.setAttribute('aria-label','Вернуться к часам');center.append(careText('span','Забота'),careText('small','Назад'));center.addEventListener('click',()=>closeCareWatch(true));circle.append(center);
+ if(!rows.length){const empty=careText('p','Выбери направления в разделе «Забота»','sw-care-empty-circle');circle.append(empty);}
+}
+function scheduleCareWheel(){
+ if(careFrame||!careMode||careMode==='circle')return;
+ careFrame=requestAnimationFrame(()=>{
+  careFrame=0;if(!careMode||careMode==='circle')return;
+  const wheel=stage.querySelector('.sw-care-wheel'),rows=[...wheel.querySelectorAll('.sw-care-row')],height=wheel.clientHeight;
+  if(!height||!rows.length)return;
+  wheel.style.setProperty('--sw-wheel-pad',Math.max(0,(height-rows[0].offsetHeight)/2)+'px');
+  const mid=wheel.scrollTop+height/2;let nearest=null,distance=Infinity;
+  for(const row of rows){const d=Math.abs(row.offsetTop+row.offsetHeight/2-mid),depth=Math.min(1,d/Math.max(1,height/2));if(d<distance){distance=d;nearest=row;}row.style.setProperty('--sw-wheel-scale',1-.17*depth);row.style.setProperty('--sw-wheel-opacity',1-.57*depth);}
+  rows.forEach(row=>row.classList.toggle('is-wheel-center',row===nearest));
+ });
+}
+function renderCareWheel(){
+ const panel=stage.querySelector('.sw-care-wheel-panel'),wheel=panel.querySelector('.sw-care-wheel'),message=panel.querySelector('.sw-care-message'),api=careApi(),rows=api?.snapshot?.().readings||[];
+ const item=rows.find(x=>x.key===careKey);panel.querySelector('.sw-care-title').textContent=careMode==='actions'?(item?.label||'Забота'):'Быстрые действия';
+ message.textContent='';wheel.replaceChildren();wheel.classList.remove('is-form','is-empty');
+ const addRow=(label,sub,fn)=>{const b=document.createElement('button');b.type='button';b.className='sw-care-row';b.append(careText('strong',label));if(sub)b.append(careText('small',sub));b.addEventListener('click',fn);wheel.append(b);};
+ const saveAction=(action,value)=>{const result=api?.record?.(careKey,action.kind,value);if(!result?.ok){message.textContent=result?.message||'Не удалось сохранить.';return;}lastData=-1;tick();const label=action.kind==='add'&&careKey==='water'?'Вода записана · '+value+' мл':'Запись сохранена';if(careOrigin==='circle'){openCareWatch('circle');dialog.querySelector('.sw-status').textContent=label;}else{closeCareWatch(true);dialog.querySelector('.sw-status').textContent=label;} };
+ if(careMode==='actions'){
+  for(const action of api?.actions?.(careKey)||[]){
+   if(action.kind==='number'){wheel.classList.add('is-form');const form=document.createElement('form'),input=document.createElement('input'),label=careText('label',action.label);input.type='number';input.inputMode=action.step===.5?'decimal':'numeric';input.min=action.min;input.max=action.max;input.step=action.step;input.required=true;input.value=action.value??'';label.append(input);const button=careText('button','Записать');button.type='submit';form.append(label,button);form.addEventListener('submit',e=>{e.preventDefault();if(input.reportValidity()&&input.value.trim())saveAction(action,Number(input.value));});wheel.append(form);}
+   else addRow(action.label,'',()=>saveAction(action,action.value));
+  }
+ }else for(const row of rows)addRow(row.label,row.value==null?'Нет записи':String(row.value)+(row.unit?' '+row.unit:''),()=>openCareWatch('actions',row.key,'wheel'));
+ if(!wheel.children.length){wheel.classList.add('is-empty');wheel.append(careText('p','Выбери направления в разделе «Забота».'));}
+ wheel.scrollTop=0;scheduleCareWheel();
+}
+function careBack(){
+ if(careMode==='actions'&&careOrigin==='circle')openCareWatch('circle');
+ else if(careMode==='actions'&&careOrigin==='wheel')openCareWatch('wheel');
+ else closeCareWatch(true);
+}
+function bindCareWatch(){
+ const trigger=stage.querySelector('.sw-care-trigger'),wheel=stage.querySelector('.sw-care-wheel');
+ trigger.addEventListener('pointerdown',e=>{if(e.button!==0||e.isPrimary===false)return;careCancelHold();carePress={id:e.pointerId,x:e.clientX,y:e.clientY};careHold=setTimeout(()=>{if(!carePress)return;careSuppress=Date.now()+900;openCareWatch('wheel');},550);});
+ window.addEventListener('pointermove',e=>{if(carePress?.id===e.pointerId&&Math.hypot(e.clientX-carePress.x,e.clientY-carePress.y)>10)careCancelHold();},{passive:true});
+ for(const event of ['pointerup','pointercancel'])window.addEventListener(event,e=>{if(carePress?.id===e.pointerId)careCancelHold();});
+ window.addEventListener('blur',careCancelHold);
+ trigger.addEventListener('click',()=>{if(Date.now()>=careSuppress)openCareWatch('circle');});
+ trigger.addEventListener('contextmenu',e=>{e.preventDefault();careCancelHold();careSuppress=Date.now()+900;openCareWatch('wheel');});
+ trigger.addEventListener('keydown',e=>{if(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10')){e.preventDefault();openCareWatch('wheel');}});
+ stage.querySelector('.sw-care-back').addEventListener('click',careBack);
+ wheel.addEventListener('scroll',scheduleCareWheel,{passive:true});window.addEventListener('resize',scheduleCareWheel);
+ stage.addEventListener('keydown',e=>{if(e.key==='Escape'&&careMode){e.preventDefault();e.stopPropagation();careBack();}});
+}
 function createGallery(){
  dialog=document.createElement('dialog');dialog.id='svWatchGallery';dialog.setAttribute('aria-labelledby','sw-gallery-title');
- dialog.innerHTML='<header class="sw-header"><button type="button" class="sw-close" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg></button><strong id="sw-gallery-title">Циферблаты</strong><span></span></header><div class="sw-shapes" role="group" aria-label="Форма часов"><button type="button" data-sw-shape="round">Круглые</button><button type="button" data-sw-shape="square">Прямоугольные</button></div><div class="sw-stage pw-harmony-flower is-face" role="group">'+gallerySvg()+'<button type="button" class="sw-time-button" aria-label="Сказать время"></button>'+remoteMarkup()+'</div><p class="sw-name"></p>'+paletteMarkup()+'<div class="sw-choices" role="group" aria-label="Выбор циферблата">'+FACES.map(f=>'<button type="button" data-sw-choice="'+f.id+'" aria-label="'+f.name+' — '+f.label+'">'+f.name+'</button>').join('')+'</div><p class="sw-status"></p><p class="sw-note">Выбор сохраняется на этом устройстве. Для установки на физические часы потребуется нативное приложение.</p>';
- document.body.append(dialog);stage=dialog.querySelector('.sw-stage');bindRemote();
+ dialog.innerHTML='<header class="sw-header"><button type="button" class="sw-close" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg></button><strong id="sw-gallery-title">Циферблаты</strong><span></span></header><div class="sw-shapes" role="group" aria-label="Форма часов"><button type="button" data-sw-shape="round">Круглые</button><button type="button" data-sw-shape="square">Прямоугольные</button></div><div class="sw-stage pw-harmony-flower is-face" role="group">'+gallerySvg()+'<button type="button" class="sw-time-button" aria-label="Сказать время"></button>'+remoteMarkup()+careMarkup()+'</div><p class="sw-name"></p>'+paletteMarkup()+'<div class="sw-choices" role="group" aria-label="Выбор циферблата">'+FACES.map(f=>'<button type="button" data-sw-choice="'+f.id+'" aria-label="'+f.name+' — '+f.label+'">'+f.name+'</button>').join('')+'</div><p class="sw-status"></p><p class="sw-note">Выбор сохраняется на этом устройстве. Для установки на физические часы потребуется нативное приложение.</p>';
+ document.body.append(dialog);stage=dialog.querySelector('.sw-stage');bindRemote();bindCareWatch();
  dialog.querySelector('.sw-close').addEventListener('click',()=>dialog.close());
  dialog.querySelectorAll('[data-sw-palette]').forEach(b=>b.addEventListener('click',()=>setPalette(b.dataset.swPalette)));
  dialog.querySelectorAll('[data-sw-shape]').forEach(b=>b.addEventListener('click',()=>setShape(b.dataset.swShape)));
@@ -428,8 +513,8 @@ function createGallery(){
   if(!voice?.read){dialog.querySelector('.sw-status').textContent='Голос Сэйви недоступен';return;}
   voice.stop?.();spoke=true;void voice.read('Сейчас '+h+' '+unit(h,['час','часа','часов'])+' '+m+' '+unit(m,['минута','минуты','минут'])+'.');
  });
- dialog.addEventListener('cancel',e=>{if(stage.classList.contains('is-remote-open')){e.preventDefault();if(queueOpen())setQueue(false);else setRemote(false)}});
- dialog.addEventListener('close',()=>{setRemote(false,false);clearInterval(timer);timer=0;if(spoke){window.SEYVEO_PRIVATE_VOICE?.stop?.();spoke=false}window.SEYVEO_SIGNATURE?.wake?.();previousFocus?.focus?.({preventScroll:true})});
+ dialog.addEventListener('cancel',e=>{if(careMode){e.preventDefault();careBack();return;}if(stage.classList.contains('is-remote-open')){e.preventDefault();if(queueOpen())setQueue(false);else setRemote(false)}});
+ dialog.addEventListener('close',()=>{closeCareWatch();setRemote(false,false);clearInterval(timer);timer=0;if(spoke){window.SEYVEO_PRIVATE_VOICE?.stop?.();spoke=false}window.SEYVEO_SIGNATURE?.wake?.();previousFocus?.focus?.({preventScroll:true})});
 }
 function open(){
  if(!dialog)createGallery();if(dialog.open)return;
