@@ -360,7 +360,7 @@
 #svWatchGallery .sw-queue-current span{font-size:clamp(9px,1.4vh,11px);color:#52766b}
 #svWatchGallery :is(.sw-queue-current small,.sw-queue-label){font-size:9px;font-weight:500;opacity:.72}
 #svWatchGallery .sw-queue-label{display:block;flex:0 0 auto;margin:1px 0 0;padding:3px 0 2px;border-top:1px solid #216d6825}
-#svWatchGallery .sw-queue-list{position:relative;display:flex;flex-direction:column;flex:1 1 0;min-height:0;gap:1px;padding:2px 0 8px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;scroll-snap-type:none;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#svWatchGallery .sw-queue-list{position:relative;display:flex;flex-direction:column;flex:1 1 0;min-height:0;gap:1px;padding:2px 0 8px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;scroll-snap-type:none;scrollbar-width:none;scroll-behavior:smooth;-webkit-overflow-scrolling:touch}
 #svWatchGallery .sw-queue-list::-webkit-scrollbar{display:none}
 #svWatchGallery .sw-queue-list.is-empty{justify-content:center}
 #svWatchGallery .sw-queue .sw-queue-row,#svWatchGallery .sw-queue .sw-queue-more{position:relative;display:grid;grid-template-columns:minmax(0,1fr);align-content:center;justify-items:center;flex:0 0 38px;min-height:38px;width:100%;margin:0;padding:3px 25px;border:0!important;background:transparent!important;box-shadow:none!important;touch-action:pan-y;color:inherit;text-align:center;transform:none;opacity:1}
