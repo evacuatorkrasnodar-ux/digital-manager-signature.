@@ -51,7 +51,7 @@ function paintAnalog(root,t,liveFace){
  part(root,'pwClockSecond').setAttribute('transform','rotate('+(t.getSeconds()*6)+' 160 160)');
 }
 
-const FACES=Object.freeze([{id:'harmony',name:'Harmony',label:'Кольца заботы'},{id:'live',name:'Live',label:'Живая Сэйви'},{id:'hifi',name:'Digital Hi-Fi',label:'Электронные часы'},{id:'pixel',name:'Pixel Sound',label:'Пиксельные часы'}]);
+const FACES=Object.freeze([{id:'harmony',name:'Harmony',label:'Кольца заботы'},{id:'live',name:'Live',label:'Живая Сэйви'},{id:'hifi',name:'Digital Hi-Fi',label:'Электронные часы'},{id:'pixel',name:'Pixel Sound',label:'Пиксельные часы'},{id:'classic',name:'Classic',label:'Классические стрелочные часы',squareOnly:true}]);
 const PIXELS=Object.freeze({
  '0':['01110','11011','11011','11011','11011','11011','01110'],
  '1':['00100','01100','00100','00100','00100','00100','01110'],
@@ -75,12 +75,52 @@ function digitalMarkup(){
  return '<g class="sw-digital"><text class="sw-brand" x="160" y="82" text-anchor="middle">SEYVEO</text><text class="sw-time" id="sw-time" x="160" y="179" text-anchor="middle">00:00</text><g class="sw-pixel" id="sw-pixel">'+pixelMarkup()+'</g><text class="sw-date" id="sw-date" x="160" y="201" text-anchor="middle"></text><g class="sw-spectrum" id="sw-bars">'+spectrumMarkup(false)+'</g><g class="sw-spectrum" id="sw-segments">'+spectrumMarkup(true)+'</g><text class="sw-motto" x="160" y="276" text-anchor="middle">THE INTELLIGENCE OF SOUND</text></g>';
 }
 function prefixed(s){return s.replace(/id="(pwh[^"]+|pw(?:HarmonyFace|LiveDial|ClockHour|ClockMinute|ClockSecond))"/g,'id="swg-$1"').replace(/url\(#(pwh[^)]+)\)/g,'url(#swg-$1)');}
-function gallerySvg(){
- return '<svg viewBox="0 0 320 320" aria-hidden="true">'+prefixed('<defs>'+sharedDefs+analogDefs+'</defs><g fill="none"><circle cx="160" cy="160" r="150" stroke="url(#pwhRimMetal)" stroke-width="8.4"/><circle cx="160" cy="160" r="154" stroke="#fdfefe" stroke-width=".8"/><circle cx="160" cy="160" r="146" stroke="url(#pwhRimInset)" stroke-width="1.2"/></g><circle cx="160" cy="160" r="145.5" fill="url(#pwhPearl)"/><g class="pw-harmony-final-field"><circle cx="160" cy="160" r="145.5" fill="url(#pwhFinalAura)"/></g><circle cx="160" cy="160" r="155" class="sw-day-track"/><circle cx="160" cy="160" r="155" class="sw-day-progress" pathLength="100" transform="rotate(-90 160 160)"/>'+analogMarkup())+digitalMarkup()+'<g class="pw-harmony-core"><foreignObject x="130" y="130" width="60" height="60"><div xmlns="http://www.w3.org/1999/xhtml" class="pw-harmony-live-surface"><canvas data-seyveo-signature="care" width="64" height="64" aria-hidden="true"></canvas></div></foreignObject></g></svg>';
+/* Rounded rectangular screen. Ray intersections preserve the actual clock angles. */
+function squarePoint(angle,inset=0){
+ const a=angle*Math.PI/180,dx=Math.sin(a),dy=-Math.cos(a);
+ const hx=153-inset,hy=188-inset,r=49-inset;
+ let lo=0,hi=260;
+ for(let i=0;i<24;i++){
+  const t=(lo+hi)/2,x=Math.abs(dx*t)-(hx-r),y=Math.abs(dy*t)-(hy-r);
+  const sd=Math.hypot(Math.max(0,x),Math.max(0,y))+Math.min(Math.max(x,y),0)-r;
+  if(sd<=0)lo=t;else hi=t;
+ }
+ return [160+dx*lo,160+dy*lo];
 }
-let dialog=null,stage=null,face='harmony',timer=0,lastSecond=-1,lastMinute='',lastData=-1,previousFocus=null,spoke=false;
+const xy=(p)=>p.map(v=>v.toFixed(3));
+function squareTicks(){
+ return Array.from({length:60},(_,i)=>{
+  const major=i%5===0,quarter=i%15===0;
+  const [x1,y1]=xy(squarePoint(i*6,major?14:9)),[x2,y2]=xy(squarePoint(i*6,4));
+  return '<line class="sw-square-tick'+(major?' is-major':'')+(quarter?' is-quarter':'')+'" x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'"/>';
+ }).join('');
+}
+function classicNumbers(){
+ return Array.from({length:12},(_,i)=>{
+  const [x,y]=xy(squarePoint(i*30,34));
+  return '<text x="'+x+'" y="'+y+'" class="sw-classic-number" text-anchor="middle" dominant-baseline="central">'+(i||12)+'</text>';
+ }).join('');
+}
+// Start at twelve o'clock rather than the upper-left corner.
+const squareDayPath='M160 -30 H258 Q318 -30 318 30 V290 Q318 350 258 350 H62 Q2 350 2 290 V30 Q2 -30 62 -30 H160';
+function gallerySvg(){
+ const round='<g class="sw-round-surface"><g fill="none"><circle cx="160" cy="160" r="150" stroke="url(#pwhRimMetal)" stroke-width="8.4"/><circle cx="160" cy="160" r="154" stroke="#fdfefe" stroke-width=".8"/><circle cx="160" cy="160" r="146" stroke="url(#pwhRimInset)" stroke-width="1.2"/></g><circle cx="160" cy="160" r="145.5" fill="url(#pwhPearl)"/><g class="pw-harmony-final-field"><circle cx="160" cy="160" r="145.5" fill="url(#pwhFinalAura)"/></g><circle cx="160" cy="160" r="155" class="sw-day-track"/><circle cx="160" cy="160" r="155" class="sw-day-progress" pathLength="100" transform="rotate(-90 160 160)"/></g>';
+ const square='<g class="sw-square-surface"><rect x="7" y="-25" width="306" height="370" rx="51" fill="url(#pwhPearl)" stroke="url(#pwhRimMetal)" stroke-width="8"/><rect x="11" y="-21" width="298" height="362" rx="47" fill="none" stroke="#fff" stroke-width=".9"/><rect x="15" y="-17" width="290" height="354" rx="43" fill="none" stroke="url(#pwhRimInset)" stroke-width="1.15"/><g class="pw-harmony-final-field"><rect x="16" y="-16" width="288" height="352" rx="42" fill="url(#pwhFinalAura)"/></g><path class="sw-day-track" d="'+squareDayPath+'"/><path class="sw-day-progress" pathLength="100" d="'+squareDayPath+'"/><g class="sw-square-ticks">'+squareTicks()+'</g></g>';
+ const classic='<g class="sw-classic">'+classicNumbers()+'<text x="160" y="72" class="sw-brand" text-anchor="middle">SEYVEO</text><text x="160" y="241" class="sw-date" id="sw-classic-date" text-anchor="middle"></text><circle cx="160" cy="160" r="5.8" fill="#dce8e4" stroke="#216d68" stroke-width="1.3"/><circle cx="160" cy="160" r="2.8" fill="#216d68"/></g>';
+ return '<svg viewBox="0 -35 320 390" aria-hidden="true">'+prefixed('<defs>'+sharedDefs+analogDefs+'</defs>'+round+square+analogMarkup())+digitalMarkup()+'<g class="pw-harmony-core"><foreignObject x="130" y="130" width="60" height="60"><div xmlns="http://www.w3.org/1999/xhtml" class="pw-harmony-live-surface"><canvas data-seyveo-signature="care" width="64" height="64" aria-hidden="true"></canvas></div></foreignObject></g>'+classic+'</svg>';
+}
+
+let dialog=null,stage=null,face='harmony',shape='round',timer=0,lastSecond=-1,lastMinute='',lastData=-1,previousFocus=null,spoke=false;
 const bands=new Float32Array(31),smooth=new Float32Array(31);
-const prefKey='seyveo-watch-face-v1';
+const prefKey='seyveo-watch-face-v1',shapeKey='seyveo-watch-shape-v1';
+function getShape(){try{return localStorage.getItem(shapeKey)==='square'?'square':'round'}catch{return 'round'}}
+function setShape(value){
+ shape=value==='square'?'square':'round';stage.dataset.shape=shape;
+ try{localStorage.setItem(shapeKey,shape)}catch{}
+ dialog.querySelectorAll('[data-sw-shape]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.swShape===shape)));
+ dialog.querySelectorAll('[data-sw-choice]').forEach(b=>b.hidden=shape==='round'&&b.dataset.swChoice==='classic');
+ selectFace(face==='classic'&&shape==='round'?'harmony':face);
+}
 function getChoice(){try{const v=localStorage.getItem(prefKey);return FACES.some(f=>f.id===v)?v:'harmony'}catch{return 'harmony'}}
 function storeChoice(v){try{localStorage.setItem(prefKey,v)}catch{}}
 function isDigital(){return face==='hifi'||face==='pixel'}
@@ -107,6 +147,17 @@ function tick(){
  const now=new Date(),second=Math.floor(now.getTime()/1000);
  if(second!==lastSecond){
   lastSecond=second;paintAnalog(stage,now,face==='live');
+  const dot=part(stage,'pwClockSecond');
+  if(shape==='square'){
+   const [x,y]=squarePoint(now.getSeconds()*6,5);dot.setAttribute('cx',String(x));dot.setAttribute('cy',String(y));dot.removeAttribute('transform');
+   if(face==='live')for(const [id,a,len] of [['pwClockHour',(now.getHours()%12+now.getMinutes()/60)*30,18],['pwClockMinute',(now.getMinutes()+now.getSeconds()/60)*6,24]]){
+    const [x,y]=squarePoint(a,5),r=Math.hypot(x-160,y-160);for(const l of part(stage,id).children){l.setAttribute('y1',String(160-r+len));l.setAttribute('y2',String(160-r));}
+   }
+  }else{dot.setAttribute('cx','160');dot.setAttribute('cy','12');}
+  if(face==='classic'){
+   for(const [id,y2] of [['pwClockHour',78],['pwClockMinute',35]])for(const l of part(stage,id).children){l.setAttribute('y1','172');l.setAttribute('y2',String(y2));}
+   dialog.querySelector('#sw-classic-date').textContent=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long'}).format(now).toUpperCase();
+  }
   if(isDigital())paintDigital(now);
   else stage.setAttribute('aria-label','Время '+pad(now.getHours())+':'+pad(now.getMinutes()));
  }
@@ -114,7 +165,7 @@ function tick(){
   lastData=now.getTime();let data=null;
   try{data=window.SEYVEO_CARE_WATCH?.snapshot(now)}catch{}
   const ratio=data?.day??((now.getHours()*3600+now.getMinutes()*60+now.getSeconds())/86400);
-  stage.querySelector('.sw-day-progress').style.strokeDasharray=(Math.max(0,Math.min(1,ratio))*100).toFixed(4)+' 100';
+  stage.querySelectorAll('.sw-day-progress').forEach(p=>p.style.strokeDasharray=(Math.max(0,Math.min(1,ratio))*100).toFixed(4)+' 100');
   if(face==='harmony'){
    paintRings(stage,data?.readings||[]);
    const status=dialog.querySelector('.sw-status'),value=data?.readings?.length?'Кольца отражают твои цели из «Заботы»':'Выбери цели в разделе «Забота», чтобы появились кольца';
@@ -124,23 +175,24 @@ function tick(){
  if(isDigital())paintSpectrum();
 }
 function selectFace(id){
- if(!FACES.some(f=>f.id===id))return;
+ if(!FACES.some(f=>f.id===id&&(!f.squareOnly||shape==='square')))return;
  if(spoke){window.SEYVEO_PRIVATE_VOICE?.stop?.();spoke=false}
- face=id;storeChoice(id);stage.dataset.face=id;stage.classList.toggle('is-live-face',id==='live');stage.classList.toggle('is-digital',isDigital());
+ face=id;storeChoice(id);stage.dataset.face=id;stage.classList.toggle('is-live-face',id==='live');stage.classList.toggle('is-digital',isDigital());stage.classList.toggle('is-classic',id==='classic');
  dialog.querySelector('#sw-time').style.display=id==='hifi'?'':'none';
  dialog.querySelector('#sw-pixel').style.display=id==='pixel'?'':'none';
  dialog.querySelector('#sw-bars').style.display=id==='hifi'?'':'none';
  dialog.querySelector('#sw-segments').style.display=id==='pixel'?'':'none';
  dialog.querySelectorAll('[data-sw-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.swChoice===id)));
  dialog.querySelector('.sw-name').textContent=FACES.find(f=>f.id===id).name;
- dialog.querySelector('.sw-status').textContent=id==='live'?'Коснись Сэйви, чтобы услышать время.':'';
+ dialog.querySelector('.sw-status').textContent=id==='live'?'Коснись Сэйви, чтобы услышать время.':id==='classic'?'Классический циферблат с указателем прожитого дня.':'';
  lastSecond=-1;lastMinute='';lastData=-1;smooth.fill(0);tick();window.SEYVEO_SIGNATURE?.wake?.();
 }
 function createGallery(){
  dialog=document.createElement('dialog');dialog.id='svWatchGallery';dialog.setAttribute('aria-labelledby','sw-gallery-title');
- dialog.innerHTML='<header class="sw-header"><button type="button" class="sw-close" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg></button><strong id="sw-gallery-title">Циферблаты</strong><span></span></header><div class="sw-stage pw-harmony-flower is-face" role="group">'+gallerySvg()+'<button type="button" class="sw-time-button" aria-label="Сказать время"></button></div><p class="sw-name"></p><div class="sw-choices" role="group" aria-label="Выбор циферблата">'+FACES.map(f=>'<button type="button" data-sw-choice="'+f.id+'" aria-label="'+f.name+' — '+f.label+'">'+f.name+'</button>').join('')+'</div><p class="sw-status"></p><p class="sw-note">Выбор сохраняется на этом устройстве. Для установки на физические часы потребуется нативное приложение.</p>';
+ dialog.innerHTML='<header class="sw-header"><button type="button" class="sw-close" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg></button><strong id="sw-gallery-title">Циферблаты</strong><span></span></header><div class="sw-shapes" role="group" aria-label="Форма часов"><button type="button" data-sw-shape="round">Круглые</button><button type="button" data-sw-shape="square">Прямоугольные</button></div><div class="sw-stage pw-harmony-flower is-face" role="group">'+gallerySvg()+'<button type="button" class="sw-time-button" aria-label="Сказать время"></button></div><p class="sw-name"></p><div class="sw-choices" role="group" aria-label="Выбор циферблата">'+FACES.map(f=>'<button type="button" data-sw-choice="'+f.id+'" aria-label="'+f.name+' — '+f.label+'">'+f.name+'</button>').join('')+'</div><p class="sw-status"></p><p class="sw-note">Выбор сохраняется на этом устройстве. Для установки на физические часы потребуется нативное приложение.</p>';
  document.body.append(dialog);stage=dialog.querySelector('.sw-stage');
  dialog.querySelector('.sw-close').addEventListener('click',()=>dialog.close());
+ dialog.querySelectorAll('[data-sw-shape]').forEach(b=>b.addEventListener('click',()=>setShape(b.dataset.swShape)));
  dialog.querySelectorAll('[data-sw-choice]').forEach(b=>b.addEventListener('click',()=>selectFace(b.dataset.swChoice)));
  dialog.querySelector('.sw-time-button').addEventListener('click',()=>{
   const now=new Date(),h=now.getHours(),m=now.getMinutes(),unit=(n,forms)=>forms[n%100>=11&&n%100<=14?2:n%10===1?0:n%10>=2&&n%10<=4?1:2];
@@ -152,7 +204,7 @@ function createGallery(){
 }
 function open(){
  if(!dialog)createGallery();if(dialog.open)return;
- previousFocus=document.activeElement;dialog.showModal();selectFace(getChoice());
+ previousFocus=document.activeElement;dialog.showModal();face=getChoice();setShape(getShape());
  clearInterval(timer);timer=setInterval(tick,100);dialog.querySelector('.sw-close').focus({preventScroll:true});
 }
 document.addEventListener('click',e=>{if(e.target.closest('#svSmartWatchGallery'))open()});

@@ -139,3 +139,21 @@
 #svWatchGallery .sw-day-track{stroke:#c6d5d0;stroke-width:1.75;fill:none}
 #svWatchGallery .sw-day-progress{stroke:#216d68;stroke-width:1.9;fill:none;stroke-linecap:round;stroke-dasharray:0 100}
 @media(prefers-reduced-motion:reduce){#svWatchGallery *{transition:none!important;animation:none!important}}
+
+/* Classic rectangular collection: one common view box and a fixed preview footprint. */
+#svWatchGallery .sw-stage{width:min(100%,360px,40vh);aspect-ratio:320/390}
+#svWatchGallery .sw-shapes{display:flex;gap:3px;max-width:320px;margin:0 auto 6px;padding:3px;border-radius:999px;background:#edf3f0}
+#svWatchGallery .sw-shapes button{flex:1;min-width:0;min-height:38px;border:0;border-radius:999px;background:transparent;color:#4d6c63;font:500 12px system-ui;cursor:pointer}
+#svWatchGallery .sw-shapes button[aria-pressed="true"]{background:#fff;color:#216d68;box-shadow:0 1px 5px #20483e15}
+#svWatchGallery .sw-square-surface,#svWatchGallery .sw-classic{display:none}
+#svWatchGallery .sw-stage[data-shape="square"] .sw-round-surface{display:none}
+#svWatchGallery .sw-stage[data-shape="square"] .sw-square-surface{display:inline}
+#svWatchGallery .sw-stage[data-shape="square"] :is(.pw-clock-bezel-outer,.pw-clock-tick,.pw-clock-tick-rim){display:none}
+#svWatchGallery .sw-square-tick{stroke:#79938a;stroke-width:.8;stroke-linecap:round}
+#svWatchGallery .sw-square-tick.is-major{stroke:#216d68;stroke-width:1.75}
+#svWatchGallery .sw-square-tick.is-quarter{stroke-width:2.4}
+#svWatchGallery .sw-stage.is-classic .sw-classic{display:inline}
+#svWatchGallery .sw-stage.is-classic :is(.pw-harmony-core,#swg-pwHarmonyFace){display:none}
+#svWatchGallery .sw-classic-number{font:400 19px Georgia,"Times New Roman",serif;fill:#285a52;font-variant-numeric:lining-nums}
+#svWatchGallery .sw-stage[data-shape="square"] .sw-square-surface .sw-day-progress{stroke-width:2}
+#svWatchGallery .sw-choices button[data-sw-choice="classic"]{grid-column:1/-1}
