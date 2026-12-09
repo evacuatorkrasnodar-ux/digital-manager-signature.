@@ -10,9 +10,14 @@ function init(){
  back:'<path d="m14.5 5.5-6.5 6.5 6.5 6.5"/>',
  forward:'<path d="m9.5 5.5 6.5 6.5-6.5 6.5"/>',
  home:'<path d="M3.5 10.5 12 3.5l8.5 7V20h-6.5v-6h-4v6H3.5z"/>',
+ tabs:'<rect x="7" y="7" width="13" height="13" rx="2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/>',
+ menu:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
  reload:'<path d="M20 10.5a8 8 0 1 0-2.35 6"/><path d="M20 4v6.5h-6.5"/>'
  };
  let active=false;
+ const extra=['tabs','menu'].map(action=>{const b=document.createElement('button');b.type='button';b.className='nav-item sv-browser-extra';return b});
+ let saved=[];
+
  function setButton(b,action,label){
   b.innerHTML='<svg class="seyveo-browser-dock-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+icons[action]+'</svg><span>'+label+'</span>';
   b.dataset.svBrowserAction=action;
@@ -24,22 +29,29 @@ function init(){
   setButton(outer[0],'back','Назад');
   setButton(outer[1],'forward','Вперёд');
   setButton(outer[2],'home','Главная SEYVEO');
-  setButton(outer[3],'reload','Обновить страницу');
+  setButton(extra[0],'tabs','Вкладки');
+  setButton(extra[1],'menu','Меню');
+  outer[3].dataset.svBrowserAction='search';
+  outer[3].setAttribute('aria-label','Поиск или адрес сайта');
+  outer[3].title='Поиск или адрес сайта';
   const s=window.SEYVEO_BROWSER?.state?.();
   outer[0].setAttribute('aria-disabled',String(!s?.canBack));
   outer[1].setAttribute('aria-disabled',String(!s?.canForward));
-  outer[3].setAttribute('aria-disabled',String(!s?.canReload));
-  dock.setAttribute('aria-label','SEYVEO Browser · назад, вперёд, Главная SEYVEO, Сэйви и обновление страницы');
+  outer[3].removeAttribute('aria-disabled');
+  dock.setAttribute('aria-label','SEYVEO Browser · назад, вперёд, Главная SEYVEO, вкладки, меню и поиск');
  }
  function syncHeight(){document.body.style.setProperty('--seyveo-browser-dock-height',Math.ceil(dock.getBoundingClientRect().height)+'px')}
  function enter(){
   syncHeight();
   if(active){draw();return}
-  active=true;dock.classList.add('seyveo-browser-dock');draw();
+  saved=outer.map(b=>({html:b.innerHTML,label:b.getAttribute('aria-label'),title:b.getAttribute('title')}));
+  active=true;dock.classList.add('seyveo-browser-dock');outer[3].before(...extra);draw();
  }
  function leave(){
   if(!active)return;
   active=false;dock.classList.remove('seyveo-browser-dock');document.body.style.removeProperty('--seyveo-browser-dock-height');
+  extra.forEach(b=>b.remove());
+  outer.forEach((b,i)=>{const a=saved[i];if(a){b.innerHTML=a.html;for(const [k,v] of [['aria-label',a.label],['title',a.title]]){if(v===null)b.removeAttribute(k);else b.setAttribute(k,v)}}});
   for(const b of outer){delete b.dataset.svBrowserAction;delete b.dataset.svFixedAction;b.removeAttribute('aria-disabled')}
   document.dispatchEvent(new Event('seyveo:browser-dock-exit'));
   window.SEYVEO_MAGNETIC_INK?.refresh?.();
@@ -60,11 +72,11 @@ function init(){
    return;
   }
   const b=event.target.closest?.('button[data-sv-browser-action]');
-  if(!b||!outer.includes(b))return;
+  if(!b||![...outer,...extra].includes(b))return;
   event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
   const action=b.dataset.svBrowserAction;
   if((action==='back'||action==='forward'||action==='reload')&&b.getAttribute('aria-disabled')==='true')return;
-  window.SEYVEO_BROWSER?.[action]?.();
+  window.SEYVEO_BROWSER?.[action==='menu'?'bookmarks':action]?.();
  },true);
  window.addEventListener('resize',()=>{if(active)syncHeight()});
  document.addEventListener('seyveo:browser-open',refresh);
