@@ -72,7 +72,7 @@ function spectrumMarkup(pixel){
  return Array.from({length:31},(_,i)=>pixel?'<g data-band="'+i+'">'+Array.from({length:8},(_,j)=>'<rect x="'+(59+i*6.6)+'" y="'+(253-j*5.7)+'" width="4.3" height="3.9" rx=".55" opacity=".07"/>').join('')+'</g>':'<rect data-band="'+i+'" x="'+(59+i*6.6)+'" y="252" width="3.8" height="2" rx="1.8" opacity=".18"/>').join('');
 }
 function digitalMarkup(){
- return '<g class="sw-digital"><text class="sw-brand" x="160" y="82" text-anchor="middle">SEYVEO</text><text class="sw-time" id="sw-time" x="160" y="179" text-anchor="middle">00:00</text><g class="sw-pixel" id="sw-pixel">'+pixelMarkup()+'</g><text class="sw-date" id="sw-date" x="160" y="201" text-anchor="middle"></text><g class="sw-spectrum" id="sw-bars">'+spectrumMarkup(false)+'</g><g class="sw-spectrum" id="sw-segments">'+spectrumMarkup(true)+'</g><text class="sw-motto" x="160" y="276" text-anchor="middle">THE INTELLIGENCE OF SOUND</text></g>';
+ return '<g class="sw-digital"><text class="sw-brand" x="160" y="82" text-anchor="middle">SEYVEO</text><text class="sw-time" id="sw-time" x="160" y="179" text-anchor="middle"><tspan id="sw-hours">00</tspan><tspan class="sw-time-colon">:</tspan><tspan id="sw-minutes">00</tspan></text><g class="sw-pixel" id="sw-pixel">'+pixelMarkup()+'</g><text class="sw-date" id="sw-date" x="160" y="201" text-anchor="middle"></text><g class="sw-spectrum" id="sw-bars">'+spectrumMarkup(false)+'</g><g class="sw-spectrum" id="sw-segments">'+spectrumMarkup(true)+'</g><text class="sw-motto" x="160" y="276" text-anchor="middle">THE INTELLIGENCE OF SOUND</text></g>';
 }
 function prefixed(s){return s.replace(/id="(pwh[^"]+|pw(?:HarmonyFace|LiveDial|ClockHour|ClockMinute|ClockSecond))"/g,'id="swg-$1"').replace(/url\(#(pwh[^)]+)\)/g,'url(#swg-$1)');}
 /* Rounded rectangular screen. Ray intersections preserve the actual clock angles. */
@@ -159,7 +159,7 @@ function paintChameleon(){
 function paintDigital(now){
  const time=pad(now.getHours())+':'+pad(now.getMinutes());
  if(lastMinute!==time){
-  lastMinute=time;dialog.querySelector('#sw-time').textContent=time;
+  lastMinute=time;dialog.querySelector('#sw-hours').textContent=time.slice(0,2);dialog.querySelector('#sw-minutes').textContent=time.slice(3,5);
   dialog.querySelectorAll('[data-sw-digit]').forEach((g,i)=>g.querySelectorAll('[data-cell]').forEach(r=>{const [y,x]=r.dataset.cell.split(',').map(Number);r.classList.toggle('on',PIXELS[time[i]][y][x]==='1')}));
   dialog.querySelector('#sw-date').textContent=new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long'}).format(now).toUpperCase();
   stage.setAttribute('aria-label','Время '+time);
