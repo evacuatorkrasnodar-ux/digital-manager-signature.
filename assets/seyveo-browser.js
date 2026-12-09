@@ -809,12 +809,12 @@ function render(){
  $('.seyveo-browser-frame-note').hidden=home||blocked||isDemo||nativeSite;
  $('.seyveo-browser-content').classList.toggle('is-embed-unavailable',blocked);
  frame.hidden=home||blocked||isDemo||nativeSite;
- if(nativeSite||isDemo){frame.removeAttribute('src');displayedTab=null}
+ if(nativeSite||isDemo){if(frame.hasAttribute('src'))frame.removeAttribute('src');displayedTab=null}
  else if(blocked){
   embedExplanation.textContent='Сайт '+embedHost+' не открывается внутри веб-демоверсии SEYVEO. Для полноценного встроенного просмотра потребуется нативный браузер приложения.';
-  frame.removeAttribute('src');displayedTab=null;
+  if(frame.hasAttribute('src'))frame.removeAttribute('src');displayedTab=null;
  }else if(url){if(displayedTab!==active||frame.getAttribute('src')!==url){frame.src=url;displayedTab=active}}
- else{frame.removeAttribute('src');displayedTab=null}
+ else{if(frame.hasAttribute('src'))frame.removeAttribute('src');displayedTab=null}
  document.dispatchEvent(new Event('seyveo:browser-state'));
  // The home only resumes specific content, not a shortcut's homepage.
  // The complete chronology stays exclusively under Menu > History.
@@ -886,7 +886,7 @@ function render(){
  pill.append(choose,close);tabArea.append(pill)}
  balanceBrowserVerticalRhythm();
 }
-function navigate(value){const url=secureUrl(value);if(!url)return false;closeBrowserSearch();const t=current();t.entries=t.entries.slice(0,t.position+1);t.entries.push(url);t.position++;remember(url);render();return true}
+function navigate(value){const url=secureUrl(value);if(!url)return false;closeBrowserSearch();const t=current();t.entries=t.entries.slice(0,t.position+1);t.entries.push(url);if(t.entries.length>40)t.entries=t.entries.slice(-40);t.position=t.entries.length-1;remember(url);render();return true}
 /* One existing Sayvi, one original dock: temporarily hide Browser without
    tearing down the iframe so its current page and scroll can be restored. */
 let suspendedForSayvi=false;
@@ -1007,7 +1007,7 @@ function open(value){
 }
 let closeTimer=null;
 function close(){if(root.hidden||root.classList.contains('sb-exiting'))return;root.classList.add('sb-exiting');closeTimer=setTimeout(()=>{closeTimer=null;finishBrowserClose()},220)}
-function finishBrowserClose(){root.classList.remove('sb-exiting');hideNativeSite();suspendedForSayvi=false;expandedHistory=null;closeBrowserSearch();tabManager(false);root.hidden=true;document.body.classList.remove('seyveo-browser-open');frame.removeAttribute('src');displayedTab=null;document.dispatchEvent(new Event('seyveo:browser-close'))}
+function finishBrowserClose(){root.classList.remove('sb-exiting');hideNativeSite();suspendedForSayvi=false;expandedHistory=null;closeBrowserSearch();tabManager(false);root.hidden=true;document.body.classList.remove('seyveo-browser-open');if(frame.hasAttribute('src'))frame.removeAttribute('src');displayedTab=null;document.dispatchEvent(new Event('seyveo:browser-close'))}
 /* The dock house means SEYVEO Home, not Browser's internal blank tab.
    Keep all tab entries in the existing session for the next Browser visit. */
 function goToSeyveoHome(){
@@ -1132,7 +1132,7 @@ searchForm.addEventListener('submit',e=>{e.preventDefault();const url=target(inp
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!root.hidden){if(!searchForm.hidden)closeBrowserSearch(true);else if(managerOpen)tabManager(false);else close()}});
 document.addEventListener('click',e=>{const tile=e.target.closest?.('[data-calendar-space="browser"],[data-world-space="browser"]');if(tile){e.preventDefault();open()}});
 document.addEventListener('click',e=>{if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;const a=e.target.closest?.('a[href]');if(!a||root.contains(a)||!a.closest('.seyveo-conversation'))return;const u=secureUrl(a.href);if(u){e.preventDefault();open(u)}});
-window.SEYVEO_BROWSER=Object.freeze({open,close,askSayvi,nativeNavigation,voiceCommand:browserVoiceCommand,voiceUnavailable:browserVoiceUnavailable,back:browserBack,forward:browserForward,home:goToSeyveoHome,reload:browserReload,bookmarkData:()=>({urls:saved(),folders:getCollections()}),saveBookmark:(url)=>{url=secureUrl(url);if(url&&!saved().includes(url))store([url,...saved()])},removeBookmark:url=>{store(saved().filter(x=>x!==url));putCollections(getCollections().map(f=>({...f,urls:f.urls.filter(x=>x!==url)})))},addFolder:name=>{if(name.trim())putCollections([...getCollections(),{id:String(Date.now()),name:name.trim(),urls:[]}])},moveBookmark:(url,id)=>putCollections(getCollections().map(f=>f.id===id?({...f,urls:[...new Set([...f.urls,url])]}):f)),historyData:()=>historyItems().map(url=>({url,when:historyTimes()[url]})),removeHistory,clearHistory,listTabs:()=>tabs.map(t=>({id:t.id,url:t.entries[t.position]||null,active:t.id===active})),selectTab:id=>{if(tabs.some(t=>t.id===id)){active=id;tabManager(false);render()}},closeTab,newTab:()=>{const t={id:nextId++,entries:[],position:-1};tabs.push(t);active=t.id;tabManager(false);render()},tabs:()=>tabManager(!managerOpen),bookmarks,search:openBrowserSearch,submitAddress:value=>{const url=target(value);if(!url)return false;if(managerOpen)tabManager(false);return navigate(url)},state:()=>({open:!root.hidden,canBack:current().position>0,canForward:current().position<current().entries.length-1,url:currentUrl(),canReload:!!currentUrl()})});window.addEventListener('resize',()=>{balanceBrowserVerticalRhythm();positionSeamlessMenu()},{passive:true});
+window.SEYVEO_BROWSER=Object.freeze({open,close,askSayvi,nativeNavigation,voiceCommand:browserVoiceCommand,voiceUnavailable:browserVoiceUnavailable,back:browserBack,forward:browserForward,home:goToSeyveoHome,reload:browserReload,bookmarkData:()=>({urls:saved(),folders:getCollections()}),saveBookmark:(url)=>{url=secureUrl(url);if(url&&!saved().includes(url))store([url,...saved()])},removeBookmark:url=>{store(saved().filter(x=>x!==url));putCollections(getCollections().map(f=>({...f,urls:f.urls.filter(x=>x!==url)})))},addFolder:name=>{if(name.trim())putCollections([...getCollections(),{id:String(Date.now()),name:name.trim(),urls:[]}])},moveBookmark:(url,id)=>putCollections(getCollections().map(f=>f.id===id?({...f,urls:[...new Set([...f.urls,url])]}):f)),historyData:()=>{const times=historyTimes();return historyItems().map(url=>({url,when:times[url]}))},removeHistory,clearHistory,listTabs:()=>tabs.map(t=>({id:t.id,url:t.entries[t.position]||null,active:t.id===active})),selectTab:id=>{if(tabs.some(t=>t.id===id)){active=id;tabManager(false);render()}},closeTab,newTab:()=>{const t={id:nextId++,entries:[],position:-1};tabs.push(t);active=t.id;tabManager(false);render()},tabs:()=>tabManager(!managerOpen),bookmarks,search:openBrowserSearch,submitAddress:value=>{const url=target(value);if(!url)return false;if(managerOpen)tabManager(false);return navigate(url)},state:()=>({open:!root.hidden,canBack:current().position>0,canForward:current().position<current().entries.length-1,url:currentUrl(),canReload:!!currentUrl()})});window.addEventListener('resize',()=>{balanceBrowserVerticalRhythm();positionSeamlessMenu()},{passive:true});
 if(document.fonts?.ready)document.fonts.ready.then(balanceBrowserVerticalRhythm).catch(()=>{});
 restoreSession();render();
 })();
