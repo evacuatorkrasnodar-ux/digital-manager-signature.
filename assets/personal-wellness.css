@@ -1584,3 +1584,6 @@
 @media(prefers-reduced-motion:reduce){
  #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower:is(.is-fanning,.is-pruning) :is(.pw-harmony-petal,.pw-harmony-seam,.pw-harmony-leaf){animation:none!important;transition:none!important}
 }
+
+#calendarSpaceDialog[data-space="care"] #pwCare.is-demo.is-meeting-preview:not(.is-picking) .pw-day-rim{display:block}
+#calendarSpaceDialog[data-space="care"] #pwCare.is-meeting-preview #pwDayClock:disabled{opacity:1;cursor:default}
