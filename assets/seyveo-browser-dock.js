@@ -26,7 +26,7 @@ function init(){
  document.body.append(panel);
  function refresh(){const s=window.SEYVEO_BROWSER?.state?.();panel.hidden=!s?.open;if(!s?.open){overview.hidden=true;book.hidden=true;setCinema(false);}buttons.back.disabled=!s?.canBack;buttons.forward.disabled=!s?.canForward;buttons.reload.disabled=!s?.canReload;buttons.share.disabled=!s?.url;if(document.activeElement!==buttons.search){try{buttons.search.value=s?.url?new URL(s.url).hostname:''}catch{buttons.search.value=''}}}
  for(const e of ['seyveo:browser-open','seyveo:browser-close','seyveo:browser-state'])document.addEventListener(e,refresh);
- window.SEYVEO_BROWSER_DOCK=Object.freeze({refresh,isActive:()=>!panel.hidden});refresh();
+ window.SEYVEO_BROWSER_DOCK=Object.freeze({refresh,showTabs:()=>{book.hidden=true;overview.hidden=false;drawTabs()},isActive:()=>!panel.hidden});refresh();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
