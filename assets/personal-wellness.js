@@ -113,12 +113,11 @@ host.innerHTML=`
      </g>
      <g id="pwHarmonyFace" aria-hidden="true"></g>
       <g id="pwLiveDial" aria-hidden="true">
-      <circle cx="160" cy="160" r="151" class="pw-clock-minute-track"/>
-      <circle cx="160" cy="160" r="151" class="pw-clock-minute-arc" id="pwClockMinute" pathLength="100" transform="rotate(-90 160 160)"/>
-      ${Array.from({length:12},(_,i)=>'<path class="pw-clock-hour-track" d="'+harmonyArc(143,-90+i*30+1.4,-90+(i+1)*30-1.4)+'"/>').join('')}
-      <path id="pwClockHour" class="pw-clock-hour-arc"/>
-      <circle id="pwClockSecond" class="pw-clock-second" cx="160" cy="5.5" r="1.25"/>
-     </g>
+       ${Array.from({length:60},(_,i)=>'<line class="pw-clock-tick'+(i%5===0?' is-major':'')+'" x1="160" y1="'+(i%5===0?17:20)+'" x2="160" y2="10" transform="rotate('+(i*6)+' 160 160)"/>').join('')}
+       <line id="pwClockHour" class="pw-clock-hour" x1="160" y1="117" x2="160" y2="76"/>
+       <line id="pwClockMinute" class="pw-clock-minute" x1="160" y1="117" x2="160" y2="34"/>
+       <circle id="pwClockSecond" class="pw-clock-second" cx="160" cy="12" r="1.8"/>
+      </g>
      <path id="pwQuickUnfold" fill="url(#pwhPearl)" d="" aria-hidden="true"/>
      <g class="pw-harmony-core">
       <foreignObject x="130" y="130" width="60" height="60" class="pw-harmony-live">
@@ -916,34 +915,34 @@ function introGreeting(){
  return hour<6?'Привет!':hour<12?'Доброе утро!':hour<18?'Добрый день!':'Добрый вечер!';
 }
 /* V58: one dial, one data model. The same goal readings feed petals and rings. */
-/* Twelve fixed time petals, independent of the selected care goals. */
-function mountClockPetals(){
- const group=$('pwHarmonyFace');
- if(group.dataset.layout==='clock-petals-v1')return;
- group.dataset.layout='clock-petals-v1';group.replaceChildren();
- for(let i=0;i<12;i++){
-  const geometry=harmonySector(12,(i+1)%12),petal=document.createElementNS(PWH_SVG,'path');
-  petal.setAttribute('d',geometry.path);petal.setAttribute('class','pw-clock-petal');petal.dataset.clockPetal=String(i);
-  group.append(petal);
+function paintFaceRings(readings){
+ const group=$('pwHarmonyFace'),n=readings.length,key=readings.map(x=>x.key).join('|');
+ if(group.dataset.layout!==key){
+  group.dataset.layout=key;group.replaceChildren();
+  const circle=(r,cls)=>{const el=document.createElementNS(PWH_SVG,'circle');el.setAttribute('cx','160');el.setAttribute('cy','160');el.setAttribute('r',String(r));el.setAttribute('class',cls);el.setAttribute('pathLength','100');el.setAttribute('transform','rotate(-90 160 160)');return el;};
+  const pitch=Math.min(19,96/Math.max(1,n)),width=Math.min(10,pitch*.68);
+  readings.forEach((reading,i)=>{
+   const ring=document.createElementNS(PWH_SVG,'g');ring.dataset.faceRing=String(i);ring.style.setProperty('--pw-face-i',String(i));
+   const radius=136-i*pitch,track=circle(radius,'pw-face-track'),progress=circle(radius,'pw-face-progress');
+   track.setAttribute('stroke-width',String(width));progress.setAttribute('stroke-width',String(width));
+   progress.style.strokeDasharray='0 100';ring.append(track,progress);group.append(ring);
+  });
  }
+ readings.forEach((r,i)=>{
+  const progress=group.querySelector('[data-face-ring="'+i+'"] .pw-face-progress');if(!progress)return;
+  progress.style.strokeDasharray=(r.ratio*100).toFixed(3)+' 100';
+  progress.style.opacity=r.ratio>0?'1':'0';
+ });
 }
 /* V59 — Care / ring clock / living Signature, with explicit press gestures. */
 let liveFace=false,faceHold=0,facePointer=null,faceHeld=false,faceSuppress=0,faceVoice=false,faceTimeClear=0,faceSpeech=false;
 function paintLiveDial(){
  const flower=$('pwHarmonyFlower');if(!flower.classList.contains('is-face')||document.hidden)return;
- const t=new Date(),hour=t.getHours()%12,minute=t.getMinutes(),second=t.getSeconds();
- const group=$('pwHarmonyFace');
- if(group.dataset.hour!==String(hour)){
-  group.dataset.hour=String(hour);
-  group.querySelectorAll('[data-clock-petal]').forEach(p=>p.classList.toggle('is-current',Number(p.dataset.clockPetal)===hour));
-  $('pwClockHour').setAttribute('d',harmonyArc(143,-90+hour*30+1.4,-90+(hour+1)*30-1.4));
+ const t=new Date(),h=t.getHours()%12+t.getMinutes()/60,m=t.getMinutes()+t.getSeconds()/60;
+ for(const [id,angle,y1,y2] of [['pwClockHour',h*30,liveFace?42:112,liveFace?24:77],['pwClockMinute',m*6,liveFace?34:112,liveFace?13:34]]){
+  const el=$(id);el.setAttribute('y1',String(y1));el.setAttribute('y2',String(y2));el.setAttribute('transform','rotate('+angle+' 160 160)');
  }
- const arc=$('pwClockMinute'),progress=(minute+second/60)/60;
- arc.style.strokeDasharray=(progress*100).toFixed(4)+' 100';
- arc.style.opacity=progress>0?'1':'0';
- $('pwClockSecond').setAttribute('transform','rotate('+(second*6)+' 160 160)');
- // Accessible clock value without adding visual digits.
- flower.setAttribute('data-clock-time',pad(t.getHours())+':'+pad(minute));
+ $('pwClockSecond').setAttribute('transform','rotate('+(t.getSeconds()*6)+' 160 160)');
 }
 function faceMessage(message,ms=0){
  clearTimeout(faceTimeClear);$('pwLiveTime').textContent=message;
@@ -1064,9 +1063,9 @@ function renderHarmony(celebrate=false){
  if(changed||flower.classList.contains('is-assembling'))window.SEYVEO_SIGNATURE?.wake?.();
  if(celebrate)void flower.offsetWidth;
  $('pwHarmonyDate').textContent=new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
- let sum=0,configured=0,finished=0;
+ let sum=0,configured=0,finished=0;const faceReadings=[];
  h.slots.forEach((key,i)=>{
-  const reading=interactivePreview()?previewReading(key):habitReading(key,h),{value,meta}=reading,goal=harmonyDemo.active&&!interactivePreview()?1:reading.goal,ratio=harmonyDemo.active&&!interactivePreview()?demoRatio(harmonyDemo.percent,h.slots.length,i):reading.ratio;sum+=ratio;if(goal>0)configured++;if(goal>0&&ratio>=1)finished++;
+  const reading=interactivePreview()?previewReading(key):habitReading(key,h),{value,meta}=reading,goal=harmonyDemo.active&&!interactivePreview()?1:reading.goal,ratio=harmonyDemo.active&&!interactivePreview()?demoRatio(harmonyDemo.percent,h.slots.length,i):reading.ratio;faceReadings.push({key,ratio});sum+=ratio;if(goal>0)configured++;if(goal>0&&ratio>=1)finished++;
   const b=flower.querySelector('[data-pwh-slot="'+i+'"]'),art=flower.querySelector('[data-pwh-art="'+i+'"]');
   b.querySelector('.pw-harmony-leaf-icon').innerHTML=harmonyIcon(meta.icon);
   b.querySelector('strong').textContent=meta.label;
@@ -1109,7 +1108,7 @@ function renderHarmony(celebrate=false){
  flower.querySelectorAll('.pw-harmony-leaf').forEach(b=>{b.disabled=complete||harmonyDemo.active&&!interactivePreview();b.tabIndex=b.disabled?-1:0;if(complete)b.setAttribute('aria-hidden','true');else b.removeAttribute('aria-hidden')});
  $('pwHarmonyOverviewList').querySelectorAll('button').forEach(b=>b.disabled=harmonyDemo.active&&!interactivePreview());
  $('pwHarmonyChoose').disabled=harmonyDemo.active;
- mountClockPetals();applyFaceMode(harmonyDemo.active?facePreviewMode:h.face);
+ paintFaceRings(faceReadings);applyFaceMode(harmonyDemo.active?facePreviewMode:h.face);
  if(harmonyDemo.active){
   $('pwHarmonyProgressLabel').textContent='Демо · общий прогресс';$('pwHarmonyStatus').textContent=complete?'Пробуждение':'Демонстрация';$('pwHarmonyStatusDetail').textContent=complete?'Все лепестки слиты':'Только визуальный тест';
   if(complete&&!harmonyDemo.complete){flower.classList.remove('is-celebrating');void flower.offsetWidth;flower.classList.add('is-celebrating')}

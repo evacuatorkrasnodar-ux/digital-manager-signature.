@@ -1717,6 +1717,10 @@
  opacity:0;pointer-events:none;transition:opacity .5s ease;fill:none;
 }
 #calendarSpaceDialog[data-space="care"] #pwCare .is-face #pwLiveDial{opacity:1}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-clock-tick{stroke:#829a93;stroke-width:.7;stroke-linecap:round;opacity:.72}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-clock-tick.is-major{stroke:#216d68;stroke-width:1.75;opacity:.95}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-clock-hour{stroke:#216d68;stroke-width:4;stroke-linecap:round}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-clock-minute{stroke:#41867d;stroke-width:2.5;stroke-linecap:round}
 #calendarSpaceDialog[data-space="care"] #pwCare .pw-clock-second{fill:#216d68;stroke:none}
 #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-live-face #pwHarmonyFace{opacity:0;transform:scale(1.05)}
 #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-live-face .pw-harmony-final-field{opacity:1;transition-delay:0s}
@@ -1813,28 +1817,4 @@
  #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-picking .pw-harmony-leaf-icon .sv-care-signature-icon{
   width:20px;height:20px;
  }
-}
-
-/* Harmony V63 — twelve satin petals become a numberless, handless time dial.
-   Inner sector = hour, outer green progress = minutes, tiny rim dot = seconds. */
-#calendarSpaceDialog[data-space="care"] #pwCare .pw-clock-petal{
- fill:url(#pwhDialPearl);stroke:#fff;stroke-width:.7;stroke-linejoin:round;
- transition:fill .55s ease;
-}
-#calendarSpaceDialog[data-space="care"] #pwCare .pw-clock-petal.is-current{fill:url(#pwhDialTint)}
-#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face .pw-harmony-unified{fill:url(#pwhDialPearl)}
-#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face #pwDayRim{opacity:0}
-#calendarSpaceDialog[data-space="care"] #pwCare .pw-clock-minute-track{stroke:#d2dfda;stroke-width:2.4;opacity:.65}
-#calendarSpaceDialog[data-space="care"] #pwCare .pw-clock-minute-arc{
- stroke:url(#pwhRimGreen);stroke-width:2.8;stroke-linecap:round;stroke-dasharray:0 100;
- transition:stroke-dasharray .5s linear,opacity .2s ease;
-}
-#calendarSpaceDialog[data-space="care"] #pwCare .pw-clock-hour-track{stroke:#cbdad5;stroke-width:1.75;stroke-linecap:round;opacity:.8}
-#calendarSpaceDialog[data-space="care"] #pwCare .pw-clock-hour-arc{stroke:#216d68;stroke-width:3.3;stroke-linecap:round}
-#calendarSpaceDialog[data-space="care"] #pwCare .pw-clock-second{fill:#216d68;stroke:none}
-#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face .pw-harmony-rim>circle:first-child{stroke-width:5.8;opacity:.76}
-#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face .pw-harmony-rim-channel{stroke-width:2.55;opacity:.54}
-#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-live-face #pwHarmonyFace{opacity:0;transform:scale(1.05)}
-@media(prefers-reduced-motion:reduce){
- #calendarSpaceDialog[data-space="care"] #pwCare :is(.pw-clock-petal,.pw-clock-minute-arc){transition:none!important}
 }
