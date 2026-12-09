@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul
 cd /d "%~dp0"
-echo SEYVEO Natural Voice - 10 пробных записей
+echo SEYVEO Natural Voice - пробные записи (сохраняем удачные)
 echo Перед запуском останови локальный сервер SEYVEO.
 py -3.11 "%~dp0build_voice_cache.py" --mode demo
 if errorlevel 1 goto failed

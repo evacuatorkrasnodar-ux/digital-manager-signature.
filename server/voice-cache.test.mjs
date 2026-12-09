@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {clockPhrase,fixedPhrases,hybridPhrases,demoPhrases,isFixedVoicePhrase,createFixedVoiceCache,normalizeClockPhrase} from './voice-cache.mjs';
+import {clockPhrase,fixedPhrases,hybridPhrases,demoPhrases,isFixedVoicePhrase,createFixedVoiceCache,normalizeClockPhrase,clipCacheKey} from './voice-cache.mjs';
 import {joinVoiceWav} from './voice-cache-join.mjs';
 test('exactly 1440 distinct clock phrases and 75 fixed additions',()=>{
  const times=Array.from({length:1440},(_,i)=>clockPhrase(Math.floor(i/60),i%60));
@@ -27,9 +27,9 @@ test('cache refuses missing approval and arbitrary phrases',async()=>{
  }finally{await rm(root,{recursive:true,force:true})}
 });
 
-test('hybrid plan has 194 unique phrases, demo has 10',()=>{
- assert.equal(new Set(hybridPhrases).size,194);
- assert.equal(new Set(demoPhrases).size,10);
+test('hybrid plan has 195 unique phrases, demo has 9',()=>{
+ assert.equal(new Set(hybridPhrases).size,195);
+ assert.equal(new Set(demoPhrases).size,9);
  assert.ok(demoPhrases.every(p=>hybridPhrases.includes(p)));
 });
 function tone(rate=24000){
@@ -55,4 +55,14 @@ test('clock text is spelled out; exact hours never mention zero minutes',()=>{
  assert.equal(normalizeClockPhrase('У меня 2 встречи.'),'У меня 2 встречи.');
  assert.ok(fixedPhrases.slice(0,1440).every(p=>!/[0-9]/.test(p)&&!p.includes('ноль минут')));
  assert.ok(hybridPhrases.every(p=>!p.includes('ноль минут')));
+});
+
+test('only the affected 21:01 sample is regenerated as one sentence',()=>{
+ const full=clockPhrase(21,1),prefix='Сейчас двадцать один час,';
+ assert.ok(demoPhrases.includes(full));
+ assert.ok(!demoPhrases.includes(prefix));
+ assert.equal(clipCacheKey(full),full+'\n@revision:v4-whole');
+ assert.equal(clipCacheKey(prefix),prefix+'\n@revision:v4-retry');
+ assert.equal(clipCacheKey(clockPhrase(7,0)),clockPhrase(7,0));
+ assert.equal(clipCacheKey('одна минута.'),'одна минута.');
 });

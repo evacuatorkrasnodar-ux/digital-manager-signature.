@@ -10,6 +10,7 @@ import {joinVoiceWav} from './voice-cache-join.mjs';
 const manifest=JSON.parse(readFileSync(new URL('./seyveo-voice-school/voice-cache-phrases.json',import.meta.url),'utf8'));
 export const APPROVED_SHA=manifest.approvedSha256;
 const hash=value=>createHash('sha256').update(value).digest('hex');
+export const clipCacheKey=phrase=>Object.hasOwn(manifest.clipRevisions||{},phrase)?phrase+'\n@revision:'+manifest.clipRevisions[phrase]:phrase;
 const unit=(n,forms)=>forms[n%100>=11&&n%100<=14?2:n%10===1?0:n%10>=2&&n%10<=4?1:2];
 export function clockPhrase(h,m){
  if(!Number.isInteger(h)||h<0||h>23||!Number.isInteger(m)||m<0||m>59)throw RangeError('Invalid time');
@@ -34,7 +35,7 @@ function validWav(bytes){return Buffer.isBuffer(bytes)&&bytes.length>=44&&bytes.
 export function createFixedVoiceCache({root=join(process.env.LOCALAPPDATA||join(homedir(),'AppData','Local'),'SEYVEO','voice-school')}={}){
  const folder=join(root,'voice-cache',manifest.version+'-'+APPROVED_SHA);
  const reference=join(root,'seyveo-approved-reference.wav');
- const file=phrase=>join(folder,hash(phrase)+'.wav.gz');
+ const file=phrase=>join(folder,hash(clipCacheKey(phrase))+'.wav.gz');
  async function approved(){
   try{const b=await readFile(reference);return b.length<=3000000&&hash(b)===APPROVED_SHA}catch{return false}
  }
@@ -54,7 +55,7 @@ export function createFixedVoiceCache({root=join(process.env.LOCALAPPDATA||join(
   if(!time)return null;
   const [h,m]=time;
   // An exact hour must never fall back to a zero-minute fragment.
-  if(m===0)return null;
+  if(m===0||manifest.hybrid.exactOnly?.includes(phrase))return null;
   const [a,b]=await Promise.all([readClip(manifest.hybrid.hours[h]),readClip(manifest.hybrid.minutes[m])]);
   return a&&b?joinVoiceWav(a,b):null;
  }

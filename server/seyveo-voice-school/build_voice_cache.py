@@ -47,8 +47,10 @@ def catalog(mode='hybrid'):
     return manifest["version"], list(dict.fromkeys(phrases))
 
 
-def filename(folder, phrase):
-    return folder / (hashlib.sha256(phrase.encode("utf-8")).hexdigest() + ".wav.gz")
+def filename(folder, phrase, revisions=None):
+    revision = (revisions or {}).get(phrase)
+    key = phrase + "\n@revision:" + revision if revision else phrase
+    return folder / (hashlib.sha256(key.encode("utf-8")).hexdigest() + ".wav.gz")
 
 
 def valid_wav(data):
@@ -108,12 +110,13 @@ def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     version, phrases = catalog(args.mode)
+    revisions = json.loads((HERE / "voice-cache-phrases.json").read_text(encoding="utf-8")).get("clipRevisions", {})
     reference = active_path()
     folder = reference.parent / "voice-cache" / (version + "-" + APPROVED_SHA256)
     if not is_approved(reference):
         print("Сначала активируй утверждённый голос Сэйви (activate-approved-voice.cmd).")
         return 1
-    pending = [p for p in phrases if not ready_file(filename(folder, p))]
+    pending = [p for p in phrases if not ready_file(filename(folder, p, revisions))]
     print(f"Готово: {len(phrases)-len(pending)} / {len(phrases)}", flush=True)
     if args.status or not pending:
         return 0
@@ -132,7 +135,7 @@ def main():
         with tempfile.TemporaryDirectory(prefix="seyveo-voice-cache-") as tmp:
             output = Path(tmp) / "phrase.wav"
             for i, phrase in enumerate(pending, 1):
-                target = filename(folder, phrase)
+                target = filename(folder, phrase, revisions)
                 if ready_file(target):
                     continue
                 if not is_approved(reference):
