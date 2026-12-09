@@ -938,6 +938,14 @@ function browserVoiceCommand(transcript){
  const phrase=String(transcript||'').trim().slice(0,400);
  if(!phrase)return true;
  const intent=phrase.replace(/^(?:сэйви|сейви|seyveo)[,!\s]+/i,'').trim();
+ const command=intent.toLowerCase().replace(/[.!?]+$/,'').trim();
+ if(/^(?:новая вкладка|открой новую вкладку|создай вкладку)$/.test(command)){window.SEYVEO_BROWSER.newTab();return true}
+ if(/^(?:закрой вкладку|закрой текущую вкладку)$/.test(command)){closeTab(active);return true}
+ if(/^(?:следующая вкладка|предыдущая вкладка)$/.test(command)){const index=tabs.findIndex(t=>t.id===active);const offset=command.startsWith('следующая')?1:-1;window.SEYVEO_BROWSER.selectTab(tabs[(index+offset+tabs.length)%tabs.length].id);return true}
+ if(/^(?:назад|вернись назад)$/.test(command)){browserBack();return true}
+ if(/^(?:вперёд|вперед)$/.test(command)){browserForward();return true}
+ if(/^(?:обнови страницу|перезагрузи страницу)$/.test(command)){browserReload();return true}
+ if(/^(?:покажи вкладки|открой вкладки)$/.test(command)){window.SEYVEO_BROWSER_DOCK?.showTabs?.();return true}
  const search=intent.match(/^(?:найди|поищи|ищи|загугли|поиск(?:ать)?|найти)\s+(.+)$/iu);
  if(search){
   const query=search[1].trim();
