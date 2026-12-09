@@ -9,6 +9,7 @@ function init(){
  const icons={
  back:'<path d="m14.5 5.5-6.5 6.5 6.5 6.5"/>',
  forward:'<path d="m9.5 5.5 6.5 6.5-6.5 6.5"/>',
+ bookmarks:'<path d="M6 4h12v16l-6-4-6 4z"/>',
  home:'<path d="M3.5 10.5 12 3.5l8.5 7V20h-6.5v-6h-4v6H3.5z"/>',
  tabs:'<rect x="7" y="7" width="13" height="13" rx="2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/>',
  menu:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
@@ -28,7 +29,7 @@ function init(){
   if(!active)return;
   setButton(outer[0],'back','Назад');
   setButton(outer[1],'forward','Вперёд');
-  setButton(outer[2],'home','Главная SEYVEO');
+  setButton(outer[2],'bookmarks','Закладки');
   setButton(extra[0],'tabs','Вкладки');
   setButton(extra[1],'menu','Меню');
   outer[3].dataset.svBrowserAction='search';
