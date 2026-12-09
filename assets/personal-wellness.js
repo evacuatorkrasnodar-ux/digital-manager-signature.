@@ -66,20 +66,30 @@ host.innerHTML=`
       <linearGradient id="pwhYin" x1="0%" x2="100%" y1="0%" y2="100%"><stop stop-color="#a1d1c2"/><stop offset=".58" stop-color="#216d68"/><stop offset="1" stop-color="#123e3c"/></linearGradient><radialGradient id="pwhGlass" cx="30%" cy="16%" r="85%"><stop stop-color="#fff" stop-opacity=".85"/><stop offset=".36" stop-color="#fff" stop-opacity=".1"/><stop offset=".7" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#183f3b" stop-opacity=".16"/></radialGradient><clipPath id="pwhCoreClip"><circle cx="160" cy="160" r="27"/></clipPath>
       <filter id="pwhShadow" x="-35%" y="-35%" width="170%" height="170%"><feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#416d64" flood-opacity=".16"/></filter>
 
-      <linearGradient id="pwhRimMetal" x1="0%" y1="0%" x2="95%" y2="100%"><stop stop-color="#fefefe"/><stop offset=".34" stop-color="#cfdad7"/><stop offset=".57" stop-color="#f8faf9"/><stop offset=".83" stop-color="#becdc9"/><stop offset="1" stop-color="#ffffff"/></linearGradient>
-      <linearGradient id="pwhRimInset" x1="0%" y1="0%" x2="40%" y2="100%"><stop stop-color="#bacac6"/><stop offset=".46" stop-color="#e4ebe9"/><stop offset="1" stop-color="#fdfefe"/></linearGradient>
+      <linearGradient id="pwhRimMetal" x1="0%" y1="0%" x2="95%" y2="100%"><stop stop-color="#fefefe"/><stop offset=".34" stop-color="#e3eae8"/><stop offset=".57" stop-color="#f8faf9"/><stop offset=".83" stop-color="#d5e0dc"/><stop offset="1" stop-color="#ffffff"/></linearGradient>
+      <linearGradient id="pwhRimInset" x1="0%" y1="0%" x2="40%" y2="100%"><stop stop-color="#d4dfdc"/><stop offset=".46" stop-color="#e4ebe9"/><stop offset="1" stop-color="#fdfefe"/></linearGradient>
       <linearGradient id="pwhRimGreen" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#69a397"/><stop offset=".5" stop-color="#216d68"/><stop offset="1" stop-color="#18554f"/></linearGradient>
      </defs>
      <g class="pw-harmony-rim" fill="none">
-      <circle cx="160" cy="160" r="150" stroke="url(#pwhRimMetal)" stroke-width="12"/>
-      <circle cx="160" cy="160" r="155.7" stroke="#fdfefe" stroke-width=".8"/>
-      <circle cx="160" cy="160" r="144.4" stroke="url(#pwhRimInset)" stroke-width="1.2"/>
+      <circle cx="160" cy="160" r="150" stroke="url(#pwhRimMetal)" stroke-width="8.4"/>
+      <circle cx="160" cy="160" r="154" stroke="#fdfefe" stroke-width=".8"/>
+      <circle cx="160" cy="160" r="146" stroke="url(#pwhRimInset)" stroke-width="1.2"/>
       <circle cx="160" cy="160" r="150" class="pw-harmony-rim-channel"/>
      </g>
+     <circle cx="160" cy="160" r="145.5" class="pw-harmony-unified" fill="url(#pwhPearl)"/>
      <g id="pwHarmonySectors"></g>
+     <g id="pwHarmonySeams"></g>
      <g id="pwHarmonyOuterArcs"></g>
      <circle cx="160" cy="160" r="150" class="pw-harmony-ring" id="pwHarmonyRing" pathLength="100" transform="rotate(-90 160 160)"/>
-     <g class="pw-harmony-core"><circle cx="160" cy="160" r="27" fill="url(#pwhSphere)" stroke="white" stroke-width="1.4" filter="url(#pwhShadow)"/><g clip-path="url(#pwhCoreClip)"><g class="pw-harmony-yin"><circle cx="160" cy="160" r="27" fill="url(#pwhSphere)"/><path d="M160 133 A27 27 0 0 1 160 187 A13.5 13.5 0 0 0 160 160 A13.5 13.5 0 0 1 160 133 Z" fill="url(#pwhYin)"/></g><circle cx="160" cy="160" r="27" fill="url(#pwhGlass)"/></g><circle cx="160" cy="160" r="26.6" fill="none" stroke="white" stroke-opacity=".85" stroke-width="1.2"/></g>
+     <g class="pw-harmony-core">
+      <circle class="pw-harmony-core-shadow" cx="160" cy="160" r="27" fill="url(#pwhSphere)" stroke="white" stroke-width="1.1" filter="url(#pwhShadow)"/>
+      <image class="pw-harmony-awakened" x="133" y="133" width="54" height="54" href="data:image/webp;base64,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" xlink:href="data:image/webp;base64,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"/>
+      <g class="pw-harmony-yin">
+       <path class="pw-harmony-shell-light" d="M160 133 A27 27 0 0 0 160 187 A13.5 13.5 0 0 0 160 160 A13.5 13.5 0 0 1 160 133 Z" fill="url(#pwhSphere)" stroke="#fff" stroke-width=".3"/>
+       <path class="pw-harmony-shell-green" d="M160 133 A27 27 0 0 1 160 187 A13.5 13.5 0 0 0 160 160 A13.5 13.5 0 0 1 160 133 Z" fill="url(#pwhYin)" stroke="#fff" stroke-width=".25"/>
+      </g>
+      <g class="pw-harmony-core-glass"><circle cx="160" cy="160" r="27" fill="url(#pwhGlass)"/><circle cx="160" cy="160" r="26.6" fill="none" stroke="white" stroke-opacity=".85" stroke-width="1.2"/><path d="M141 144 Q148 135 160 135" fill="none" stroke="white" stroke-width="1.1" stroke-linecap="round" opacity=".8"/></g>
+     </g>
      <g class="pw-harmony-glow"><circle cx="160" cy="160" r="82" fill="none" stroke="#9ccdc0" stroke-width="1.5"/></g>
     </svg>
     <div id="pwHarmonyLeaves"></div>
@@ -698,24 +708,26 @@ const PWH_SVG='http://www.w3.org/2000/svg';
 function harmonyPoint(radius,angle){const a=angle*Math.PI/180;return [160+radius*Math.cos(a),160+radius*Math.sin(a)].map(v=>Math.round(v*1000)/1000)}
 function harmonyArc(radius,from,to){const a=harmonyPoint(radius,from),b=harmonyPoint(radius,to);return 'M'+a.join(' ')+' A'+radius+' '+radius+' 0 '+(to-from>180?1:0)+' 1 '+b.join(' ')}
 function harmonySector(n,i){
- const step=360/n,center=-90-step/2+i*step,gap=Math.min(1.7,step*.055),from=center-step/2+gap,to=center+step/2-gap;
- const inner=29,outer=143,innerEnd=harmonyPoint(inner,to),innerStart=harmonyPoint(inner,from);
+ const step=360/n,center=-90-step/2+i*step,gap=n===1?.01:0,from=center-step/2+gap,to=center+step/2-gap;
+ const inner=27,outer=145.5,innerEnd=harmonyPoint(inner,to),innerStart=harmonyPoint(inner,from);
  const path=harmonyArc(outer,from,to)+' L'+innerEnd.join(' ')+' A'+inner+' '+inner+' 0 '+(to-from>180?1:0)+' 0 '+innerStart.join(' ')+' Z';
  const arc=harmonyArc(150,from+Math.min(1.2,step*.04),to-Math.min(1.2,step*.04));
  const sweep=harmonyArc((inner+outer)/2,from,to);
+ const seam='M'+harmonyPoint(inner,to).join(' ')+' L'+harmonyPoint(outer,to).join(' ');
  const labelAngle=n===1?-90:center,[cx,cy]=harmonyPoint(n>=5?103:94,labelAngle),rad=center*Math.PI/180;
- return {path,arc,sweep,sweepWidth:outer-inner,cx,cy,dx:Math.cos(rad),dy:Math.sin(rad)};
+ return {path,arc,sweep,seam,sweepWidth:outer-inner,cx,cy,dx:Math.cos(rad),dy:Math.sin(rad)};
 }
 function mountHarmonyLayout(slots){
- const flower=$('pwHarmonyFlower'),svg=$('pwHarmonySectors'),arcs=$('pwHarmonyOuterArcs'),leaves=$('pwHarmonyLeaves'),list=$('pwHarmonyOverviewList'),key=slots.join('|'),n=slots.length;
+ const flower=$('pwHarmonyFlower'),svg=$('pwHarmonySectors'),seams=$('pwHarmonySeams'),arcs=$('pwHarmonyOuterArcs'),leaves=$('pwHarmonyLeaves'),list=$('pwHarmonyOverviewList'),key=slots.join('|'),n=slots.length;
  if(flower.dataset.layout===key)return;
  flower.dataset.layout=key;flower.dataset.count=String(n);flower.classList.toggle('is-dense',n>=5);
- svg.replaceChildren();arcs.replaceChildren();leaves.replaceChildren();list.replaceChildren();flower.style.setProperty('--pwh-turn','0deg');flower.style.setProperty('--pwh-release','0');$('pwHarmonyOverview').hidden=false;
+ svg.replaceChildren();seams.replaceChildren();arcs.replaceChildren();leaves.replaceChildren();list.replaceChildren();flower.style.setProperty('--pwh-turn','0deg');flower.style.setProperty('--pwh-release','0');$('pwHarmonyOverview').hidden=false;
  slots.forEach((habit,i)=>{
   const geometry=harmonySector(n,i),g=document.createElementNS(PWH_SVG,'g');g.setAttribute('class','pw-harmony-petal');g.dataset.pwhArt=String(i);
   g.style.setProperty('--pwh-dx',String(geometry.dx));g.style.setProperty('--pwh-dy',String(geometry.dy));
   function path(d,cls,attrs){const p=document.createElementNS(PWH_SVG,'path');p.setAttribute('d',d);if(cls)p.setAttribute('class',cls);for(const [k,v] of Object.entries(attrs||{}))p.setAttribute(k,v);g.append(p);return p}
-  path(geometry.path,'pw-harmony-shape',{fill:'url(#pwhPearl)',stroke:'#fff','stroke-width':'.8','stroke-linejoin':'round'});
+  path(geometry.path,'pw-harmony-shape',{fill:'url(#pwhPearl)','stroke-linejoin':'round'});
+  if(n>1){const edge=document.createElementNS(PWH_SVG,'path');edge.setAttribute('d',geometry.seam);edge.setAttribute('class','pw-harmony-seam');edge.dataset.pwhSeam=String(i);seams.append(edge)}
   path(geometry.sweep,'pw-harmony-sweep',{fill:'none',stroke:'#216d68','stroke-width':String(geometry.sweepWidth),pathLength:'100','stroke-linecap':'butt'});
   const rim=document.createElementNS(PWH_SVG,'path');rim.setAttribute('d',geometry.arc);rim.setAttribute('class','pw-harmony-rim-progress');rim.setAttribute('pathLength','100');rim.dataset.pwhRim=String(i);arcs.append(rim);
   svg.append(g);
@@ -745,15 +757,17 @@ function renderHarmony(celebrate=false){
   b.querySelector('small').textContent=goal<=0?'Задать цель':ratio>=1?'Выполнено':'из '+format(goal)+(goalUnit?' '+goalUnit:'');
   b.setAttribute('aria-label',meta.label+': '+b.querySelector('.pw-harmony-value').textContent+', '+b.querySelector('small').textContent);
   const done=goal>0&&ratio>=1;
-  b.classList.toggle('is-done',done);b.tabIndex=done?-1:0;b.setAttribute('aria-hidden',String(done));b.disabled=done;
+  b.classList.toggle('is-done',done);b.tabIndex=0;b.removeAttribute('aria-hidden');b.disabled=false;
   art.style.setProperty('--pwh-open',String(1-ratio));art.style.setProperty('--pwh-fill',String(ratio));art.querySelector('.pw-harmony-sweep').style.strokeDasharray=(ratio*100)+' 100';const rim=flower.querySelector('[data-pwh-rim="'+i+'"]');rim.style.strokeDasharray=(ratio*100)+' 100';rim.style.opacity=ratio>0?'1':'0';b.style.setProperty('--pwh-open',String(1-ratio));
-  art.classList.toggle('is-released',done);
+  art.classList.toggle('is-merged',done);
+  const seam=flower.querySelector('[data-pwh-seam="'+i+'"]');if(seam){seam.style.setProperty('--pwh-gap',String(1-ratio));seam.style.opacity=String(1-ratio);}
   const row=$('pwHarmonyOverviewList').querySelector('[data-pwh-overview="'+i+'"]');if(row){row.querySelector('.pw-overview-icon').innerHTML=harmonyIcon(meta.icon);row.querySelector('strong').textContent=meta.label;row.querySelector('small').textContent=b.querySelector('.pw-harmony-value').textContent+' · '+b.querySelector('small').textContent;row.querySelector('.pw-overview-percent').textContent=goal<=0?'—':ratio>=1?'✓':Math.round(ratio*100)+'%';row.classList.toggle('is-done',goal>0&&ratio>=1)}
  });
  const n=h.slots.length,complete=finished===n,percent=Math.round(sum/n*100);
- // The vacated sectors remain visible as negative space. Rotate the whole arrangement, never the text.
- flower.style.setProperty('--pwh-turn',(finished*Math.min(42,180/n))+'deg');
+ // Completed sectors retain their material; seams close instead of removing petals.
+ flower.style.setProperty('--pwh-turn','0deg');
  flower.style.setProperty('--pwh-release',String(finished/n));
+ flower.style.setProperty('--pwh-unify',String(sum/n));
  $('pwHarmonyOverviewTitle').textContent='Все направления · '+finished+' / '+n;
  $('pwHarmonyActiveCount').textContent=n+(n===1?' цель активна':n>=2&&n<=4?' цели активны':' целей активны');
  $('pwHarmonyPercent').textContent=configured===n?percent+' %':finished+' / '+n;
@@ -766,6 +780,7 @@ function renderHarmony(celebrate=false){
  $('pwHarmonyRing').style.strokeDasharray='100 100';
  const visible=!$('pwCare').classList.contains('is-focused');
  flower.classList.toggle('is-complete',complete&&visible);
+ flower.querySelectorAll('.pw-harmony-leaf').forEach(b=>{b.disabled=complete;b.tabIndex=complete?-1:0;if(complete)b.setAttribute('aria-hidden','true');else b.removeAttribute('aria-hidden')});
  if(visible){if(harmonyShownDay!==date){harmonyShownDay=date;harmonyWasComplete=false}
   if(complete&&!harmonyWasComplete){flower.classList.remove('is-celebrating');void flower.offsetWidth;flower.classList.add('is-celebrating');if(celebrate&&h.sound)harmonyTone()}
   if(!complete)flower.classList.remove('is-celebrating');harmonyWasComplete=complete;
