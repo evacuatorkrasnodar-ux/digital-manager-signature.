@@ -345,3 +345,35 @@
 #svWatchGallery[data-watch-theme="dark"] .sw-queue-row.is-wheel-center strong{color:var(--sw-night-green)}
 #svWatchGallery[data-watch-theme="dark"] .sw-queue-label{border-color:var(--sw-night-track)}
 @media(prefers-reduced-motion:reduce){#svWatchGallery .sw-queue{animation:none}#svWatchGallery .sw-queue-row,#svWatchGallery .sw-queue-more{transform:none}}
+
+/* Chameleon music faces — only the selected musical dial inherits the song palette. */
+#svWatchGallery .sw-chameleon-hub{display:none}
+#svWatchGallery .sw-stage.is-chameleon{--sw-chameleon-top:#315759;--sw-chameleon-bottom:#101c21;--sw-chameleon-accent:#a5c9b9;--sw-chameleon-ink:#eef5f1;--sw-chameleon-muted:#afc5bb}
+#svWatchGallery .sw-stage.is-chameleon .pw-harmony-final-field{opacity:1}
+#svWatchGallery .sw-stage.is-chameleon .pw-harmony-final-field>:is(circle,rect){fill:url(#sw-chameleon-gradient)}
+#svWatchGallery .sw-stage.is-chameleon .sw-chameleon-top{stop-color:var(--sw-chameleon-top)}
+#svWatchGallery .sw-stage.is-chameleon .sw-chameleon-bottom{stop-color:var(--sw-chameleon-bottom)}
+#svWatchGallery .sw-stage.is-chameleon :is(.sw-chameleon-top,.sw-chameleon-bottom){transition:stop-color 1.4s ease}
+#svWatchGallery .sw-stage.is-chameleon :is(.sw-brand,.sw-spectrum rect){fill:var(--sw-chameleon-accent);transition:fill 1.4s ease}
+#svWatchGallery .sw-stage.is-chameleon .sw-time{fill:var(--sw-chameleon-ink);transition:fill 1.4s ease;font-size:72px;font-weight:300}
+#svWatchGallery .sw-stage.is-chameleon :is(.sw-date,.sw-motto){fill:var(--sw-chameleon-muted);transition:fill 1.4s ease}
+#svWatchGallery .sw-stage.is-chameleon :is(.pw-clock-tick,.sw-square-tick){stroke:var(--sw-chameleon-muted);transition:stroke 1.4s ease}
+#svWatchGallery .sw-stage.is-chameleon :is(.pw-clock-tick.is-major,.sw-square-tick.is-major,.pw-clock-hour,.pw-clock-minute,.sw-day-progress){stroke:var(--sw-chameleon-accent);transition:stroke 1.4s ease}
+#svWatchGallery .sw-stage.is-chameleon :is(.pw-clock-hour-rim,.pw-clock-minute-rim){stroke:#e5e9e9}
+#svWatchGallery .sw-stage.is-chameleon .pw-clock-second{fill:var(--sw-chameleon-accent);stroke:var(--sw-chameleon-ink);transition:fill 1.4s ease,stroke 1.4s ease}
+#svWatchGallery .sw-stage.is-chameleon .sw-day-track{stroke:var(--sw-chameleon-bottom)}
+#svWatchGallery .sw-stage[data-face="chameleon-analog"] :is(.pw-harmony-core,#swg-pwHarmonyFace,#sw-date){display:none}
+#svWatchGallery .sw-stage[data-face="chameleon-analog"] .sw-digital{opacity:1;visibility:visible}
+#svWatchGallery .sw-stage[data-face="chameleon-analog"] .sw-brand{transform:translateY(-13px)}
+#svWatchGallery .sw-stage[data-face="chameleon-analog"] .sw-chameleon-hub{display:inline}
+#svWatchGallery .sw-stage[data-face="chameleon-analog"] .sw-chameleon-hub circle:last-child{fill:var(--sw-chameleon-accent);transition:fill 1.4s ease}
+#svWatchGallery .sw-stage[data-face="chameleon-analog"].is-remote-open :is(.sw-digital,.sw-chameleon-hub,#swg-pwClockHour,#swg-pwClockMinute){opacity:0;visibility:hidden}
+#svWatchGallery .sw-stage.is-music-face:not(.is-remote-open) .sw-remote-open:not([hidden]){display:grid}
+#svWatchGallery .sw-stage[data-face="chameleon-analog"] .sw-remote-open{inset:60% 17% auto;width:66%;height:16%;min-height:44px;border-radius:12px}
+#svWatchGallery .sw-stage.is-chameleon :is(.sw-remote,.sw-remote-open){color:var(--sw-chameleon-accent);transition:color 1.4s ease}
+#svWatchGallery .sw-stage.is-chameleon :is(.sw-remote-track strong,.sw-queue-current strong,.sw-queue-row strong){color:var(--sw-chameleon-ink);transition:color 1.4s ease}
+#svWatchGallery .sw-stage.is-chameleon :is(.sw-remote-track small,.sw-remote-seek>div,.sw-queue-current span,.sw-queue-row small){color:var(--sw-chameleon-muted);transition:color 1.4s ease}
+#svWatchGallery .sw-stage.is-chameleon .sw-queue-row.is-wheel-center strong{color:var(--sw-chameleon-accent)}
+#svWatchGallery .sw-stage.is-chameleon .sw-queue-label{border-color:var(--sw-chameleon-accent)}
+#svWatchGallery .sw-stage.is-chameleon .sw-remote input[type="range"][data-sw-range]{--sw-range-filled:var(--sw-chameleon-accent);--sw-range-empty:#ffffff32}
+@media(prefers-reduced-motion:reduce){#svWatchGallery .sw-stage.is-chameleon *{transition:none!important}}
