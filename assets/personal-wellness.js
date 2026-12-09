@@ -90,6 +90,9 @@ host.innerHTML=`
       <linearGradient id="pwhClockJade" gradientUnits="userSpaceOnUse" x1="157" y1="0" x2="163" y2="0"><stop stop-color="#154c48"/><stop offset=".25" stop-color="#72ae9e"/><stop offset=".37" stop-color="#9cc8ba"/><stop offset=".55" stop-color="#216d68"/><stop offset="1" stop-color="#164e49"/></linearGradient>
       <linearGradient id="pwhClockTickMetal" gradientUnits="userSpaceOnUse" x1="159" y1="0" x2="161" y2="0"><stop stop-color="#9eb7b0"/><stop offset=".5" stop-color="#f9fcfb"/><stop offset="1" stop-color="#78958e"/></linearGradient>
       <radialGradient id="pwhClockSecondJade" cx="30%" cy="25%" r="80%"><stop stop-color="#b5ded0"/><stop offset=".4" stop-color="#428b7f"/><stop offset="1" stop-color="#164e49"/></radialGradient>
+      <linearGradient id="pwhFacePearl" x1="0%" y1="0%" x2="95%" y2="100%"><stop stop-color="#f8fcfa"/><stop offset=".28" stop-color="#e4ede9"/><stop offset=".62" stop-color="#d7e3de"/><stop offset="1" stop-color="#c5d5cf"/></linearGradient>
+      <linearGradient id="pwhFaceEdge" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#c2d2cc"/><stop offset=".48" stop-color="#f9fcfb"/><stop offset="1" stop-color="#b2c7bf"/></linearGradient>
+      <linearGradient id="pwhFaceJade" x1="0%" y1="0%" x2="95%" y2="100%"><stop stop-color="#72aa9d"/><stop offset=".36" stop-color="#408a7c"/><stop offset=".66" stop-color="#216d68"/><stop offset="1" stop-color="#174d48"/></linearGradient>
       <clipPath id="pwhFinalClip"><circle cx="160" cy="160" r="145.5"/></clipPath>
      </defs>
      <g class="pw-harmony-rim" fill="none">
@@ -929,12 +932,12 @@ function paintFaceRings(readings){
  if(group.dataset.layout!==key){
   group.dataset.layout=key;group.replaceChildren();
   const circle=(r,cls)=>{const el=document.createElementNS(PWH_SVG,'circle');el.setAttribute('cx','160');el.setAttribute('cy','160');el.setAttribute('r',String(r));el.setAttribute('class',cls);el.setAttribute('pathLength','100');el.setAttribute('transform','rotate(-90 160 160)');return el;};
-  const pitch=Math.min(19,96/Math.max(1,n)),width=Math.min(10,pitch*.68);
+  const pitch=Math.min(19,96/Math.max(1,n)),width=Math.min(7.2,pitch*.49);
   readings.forEach((reading,i)=>{
    const ring=document.createElementNS(PWH_SVG,'g');ring.dataset.faceRing=String(i);ring.style.setProperty('--pw-face-i',String(i));
-   const radius=136-i*pitch,track=circle(radius,'pw-face-track'),progress=circle(radius,'pw-face-progress');
-   track.setAttribute('stroke-width',String(width));progress.setAttribute('stroke-width',String(width));
-   progress.style.strokeDasharray='0 100';ring.append(track,progress);group.append(ring);
+   const radius=136-i*pitch,edge=circle(radius,'pw-face-edge'),track=circle(radius,'pw-face-track'),progress=circle(radius,'pw-face-progress');
+   edge.setAttribute('stroke-width',String(width+.85));track.setAttribute('stroke-width',String(width));progress.setAttribute('stroke-width',String(width));
+   progress.style.strokeDasharray='0 100';progress.style.opacity='0';ring.append(edge,track,progress);group.append(ring);
   });
  }
  readings.forEach((r,i)=>{

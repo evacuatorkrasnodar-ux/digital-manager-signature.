@@ -1652,9 +1652,10 @@
  pointer-events:none;opacity:0;transform:scale(.91);transform-origin:160px 160px;transform-box:view-box;
  transition:opacity .55s ease,transform .65s cubic-bezier(.22,.75,.22,1);
 }
-#calendarSpaceDialog[data-space="care"] #pwCare .pw-face-track{fill:none;stroke:#d6e2de;opacity:.86}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-face-edge{fill:none;stroke:url(#pwhFaceEdge);opacity:.82}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-face-track{fill:none;stroke:url(#pwhFacePearl);opacity:1}
 #calendarSpaceDialog[data-space="care"] #pwCare .pw-face-progress{
- fill:none;stroke:url(#pwhRimGreen);stroke-linecap:round;stroke-dasharray:0 100;
+ fill:none;stroke:url(#pwhFaceJade);stroke-linecap:round;stroke-dasharray:0 100;
  transition:stroke-dasharray .85s cubic-bezier(.22,.75,.22,1),opacity .35s ease;
 }
 #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face #pwHarmonyFace{opacity:1;transform:scale(1)}
