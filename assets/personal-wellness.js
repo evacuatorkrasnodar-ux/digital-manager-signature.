@@ -94,6 +94,12 @@ host.innerHTML=`
     </svg>
     <div id="pwHarmonyLeaves"></div>
    </div>
+   <section id="pwHarmonyDemo" class="pw-harmony-demo" hidden aria-label="Демонстрация анимации">
+    <div class="pw-demo-heading"><strong>Демонстрация</strong><output id="pwDemoValue" for="pwDemoRange">0 %</output><button type="button" id="pwDemoExit">Выйти</button></div>
+    <input id="pwDemoRange" type="range" min="0" max="100" step="1" value="0" aria-label="Демонстрационный прогресс">
+    <div class="pw-demo-actions"><button type="button" id="pwDemoPrev">− 1 цель</button><button type="button" id="pwDemoPlay">Воспроизвести</button><button type="button" id="pwDemoNext">+ 1 цель</button><button type="button" id="pwDemoReset">0%</button></div>
+    <small>Только визуальный тест. Ваши записи не изменяются.</small>
+   </section>
    <button id="pwHarmonyChoose" class="pw-harmony-choose" type="button">
     <svg class="pw-harmony-choose-icon" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13"/><circle cx="16" cy="16" r="8"/><circle cx="16" cy="16" r="3"/></svg>
     <strong>Мои цели</strong><small id="pwHarmonyActiveCount"></small>
@@ -205,7 +211,14 @@ const carePrivacy=document.createElement('div');carePrivacy.id='pwCarePrivacyPan
 carePrivacy.setAttribute('role','region');carePrivacy.setAttribute('aria-label','Конфиденциальность');
 $('svCareScroll').prepend(carePrivacy);
 function closeCareInfo(){carePrivacy.hidden=true;careInfo.setAttribute('aria-expanded','false')}
-careInfo.addEventListener('click',()=>{const opening=carePrivacy.hidden;carePrivacy.textContent=$('calendarSpacePrivacy').textContent;carePrivacy.hidden=!opening;careInfo.setAttribute('aria-expanded',String(opening));if(opening)$('svCareScroll').scrollTop=0});
+careInfo.setAttribute('aria-label','Информация и демонстрация');
+careInfo.addEventListener('click',()=>{
+ const opening=carePrivacy.hidden;
+ carePrivacy.replaceChildren(text('p',$('calendarSpacePrivacy').textContent));
+ const demo=text('button',harmonyDemo.active?'Продолжить демонстрацию':'Проверить анимацию','pw-demo-launch');demo.type='button';
+ demo.addEventListener('click',()=>{closeCareInfo();if(!harmonyDemo.active)startHarmonyDemo();else $('pwHarmonyDemo').scrollIntoView({block:'nearest',behavior:'auto'})});
+ carePrivacy.append(demo);carePrivacy.hidden=!opening;careInfo.setAttribute('aria-expanded',String(opening));if(opening)$('svCareScroll').scrollTop=0;
+});
 function notice(message){$('pwStatus').textContent=message||'';}
 function save(mutator){
  // The new Health dashboard shares this store. Reload before every write.
@@ -383,7 +396,7 @@ function setToolFocus(section,focused){
  if(active)$('svCareScroll').scrollTop=0;
 }
 function resetTools(){
- stopHabitTimer();stopSession(false);careTool='';healthTool='';notice('');
+ endHarmonyDemo(false);stopHabitTimer();stopSession(false);careTool='';healthTool='';notice('');
  $('pwCareDetail').hidden=true;$('pwHealthDetail').hidden=true;
  host.querySelectorAll('[data-pw-panel]').forEach(el=>el.hidden=true);
  host.querySelectorAll('[data-pw-tool]').forEach(el=>el.setAttribute('aria-pressed','false'));
@@ -391,7 +404,7 @@ function resetTools(){
  setToolFocus('care',false);setToolFocus('health',false);
 }
 function openSpace(view){
- closeCareInfo();careInfo.hidden=view!=='care';
+ endHarmonyDemo(false);closeCareInfo();careInfo.hidden=view!=='care';
  if(view==='care')$('calendarSpaceTitleHeading').textContent='Забота';
  if(view!=='care'&&view!=='health'){host.hidden=true;resetTools();space='';return;}
  if(space!==view){resetTools();lastWater=0;lastWaterDate='';}
@@ -412,7 +425,7 @@ function resetSectionTools(section){
  });
 }
 function openTool(key){
- stopHabitTimer();if(session)stopSession(false);
+ endHarmonyDemo(false);stopHabitTimer();if(session)stopSession(false);
  const care=CARE_TOOLS.has(key),section=care?'care':'health';
  if(care){
   $('pwCycleDetail').hidden=true;
@@ -676,6 +689,7 @@ const HABIT_COPY=Object.freeze({water:'Личная цель по воде',step
 const TIMED_HABITS=new Set(['stretch','outdoors','meditation','digital','reading']);
 const HABIT_PRESETS={stretch:[2,5,10],outdoors:[5,15,30],meditation:[1,5,10],digital:[5,15,30],reading:[5,15,30]};
 let harmonyHabit='',harmonyReturnSlot=0,harmonyShownDay='',harmonyWasComplete=false;
+const harmonyDemo={active:false,percent:0,timer:0,complete:false};
 function harmonyIcon(key){
  const native=icon(key);if(native)return native;
  const paths={stretch:'M16 5a2 2 0 1 0 0 .1M7 11l9 3 9-3M16 14v7m0 0-5 7m5-7 5 7',outdoors:'M16 3 6 16h6L5 24h22l-7-8h6ZM16 24v5',meditation:'M16 6a3 3 0 1 0 0 .1M16 12l-5 7-6 4m11-11 5 7 6 4M10 26h12',digital:'M9 4h14v24H9zM13 24h6M5 5l22 22',morning:'M4 24h24M9 20a7 7 0 0 1 14 0M16 4v5M5 11l4 4m18-4-4 4',reading:'M16 8C12 4 7 4 3 6v20c5-2 9-2 13 1 4-3 8-3 13-1V6c-4-2-9-2-13 2v19',gratitude:'M16 27S4 20 4 12a6 6 0 0 1 12-2 6 6 0 0 1 12 2c0 8-12 15-12 15Z'};
@@ -738,6 +752,35 @@ function mountHarmonyLayout(slots){
  });
 }
 
+/* Preview is a read-only view over the same renderer. No storage writes. */
+function demoRatio(percent,n,i){return Math.max(0,Math.min(1,percent*n/100-i))}
+function pauseHarmonyDemo(){clearInterval(harmonyDemo.timer);harmonyDemo.timer=0;$('pwDemoPlay').textContent='Воспроизвести'}
+function setHarmonyDemo(percent){if(!harmonyDemo.active)return;harmonyDemo.percent=Math.max(0,Math.min(100,Number(percent)||0));$('pwDemoRange').value=String(Math.round(harmonyDemo.percent));$('pwDemoValue').textContent=Math.round(harmonyDemo.percent)+' %';renderHarmony();}
+function startHarmonyDemo(){
+ if(space!=='care'||$('pwCare').classList.contains('is-focused'))return;
+ pauseHarmonyDemo();harmonyDemo.active=true;harmonyDemo.complete=false;
+ $('pwHarmonyDemo').hidden=false;$('pwCare').classList.add('is-demo');
+ setHarmonyDemo(0);
+}
+function endHarmonyDemo(restore=true){
+ if(!harmonyDemo.active)return;
+ pauseHarmonyDemo();harmonyDemo.active=false;harmonyDemo.complete=false;harmonyDemo.percent=0;
+ $('pwHarmonyDemo').hidden=true;$('pwCare').classList.remove('is-demo');$('pwHarmonyChoose').disabled=false;$('pwHarmonyOverviewList').querySelectorAll('button').forEach(b=>b.disabled=false);
+ $('pwHarmonyFlower').classList.remove('is-celebrating');
+ if(restore)renderHarmony();
+}
+$('pwDemoRange').addEventListener('input',e=>{pauseHarmonyDemo();setHarmonyDemo(e.target.value)});
+$('pwDemoReset').addEventListener('click',()=>{pauseHarmonyDemo();setHarmonyDemo(0)});
+$('pwDemoExit').addEventListener('click',()=>{endHarmonyDemo();careInfo.focus({preventScroll:true})});
+$('pwDemoPrev').addEventListener('click',()=>{pauseHarmonyDemo();const n=readHarmony().slots.length,k=Math.ceil(harmonyDemo.percent*n/100-1e-8)-1;setHarmonyDemo(Math.max(0,k)*100/n)});
+$('pwDemoNext').addEventListener('click',()=>{pauseHarmonyDemo();const n=readHarmony().slots.length,k=Math.floor(harmonyDemo.percent*n/100+1e-8)+1;setHarmonyDemo(Math.min(n,k)*100/n)});
+$('pwDemoPlay').addEventListener('click',()=>{
+ if(!harmonyDemo.active)return;
+ if(harmonyDemo.timer){pauseHarmonyDemo();return}
+ if(harmonyDemo.percent>=100)setHarmonyDemo(0);
+ $('pwDemoPlay').textContent='Пауза';
+ harmonyDemo.timer=setInterval(()=>{if(!harmonyDemo.active||space!=='care'||document.hidden){pauseHarmonyDemo();return}setHarmonyDemo(harmonyDemo.percent+2);if(harmonyDemo.percent>=100)pauseHarmonyDemo()},300);
+});
 function renderHarmony(celebrate=false){
  if(space!=='care')return;
  const h=readHarmony(),date=today(),flower=$('pwHarmonyFlower');if(!flower||$('pwCare').classList.contains('is-focused'))return;
@@ -746,7 +789,7 @@ function renderHarmony(celebrate=false){
  $('pwHarmonyDate').textContent=new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
  let sum=0,configured=0,finished=0;
  h.slots.forEach((key,i)=>{
-  const {value,goal,ratio,meta}=habitReading(key,h);sum+=ratio;if(goal>0)configured++;if(goal>0&&ratio>=1)finished++;
+  const reading=habitReading(key,h),{value,meta}=reading,goal=harmonyDemo.active?1:reading.goal,ratio=harmonyDemo.active?demoRatio(harmonyDemo.percent,h.slots.length,i):reading.ratio;sum+=ratio;if(goal>0)configured++;if(goal>0&&ratio>=1)finished++;
   const b=flower.querySelector('[data-pwh-slot="'+i+'"]'),art=flower.querySelector('[data-pwh-art="'+i+'"]');
   b.querySelector('.pw-harmony-leaf-icon').innerHTML=harmonyIcon(meta.icon);
   b.querySelector('strong').textContent=meta.label;
@@ -755,6 +798,7 @@ function renderHarmony(celebrate=false){
   const valueUnit=key==='breath'?(value===1?'практика':value>=2&&value<=4?'практики':'практик'):key==='eyes'?(value===1?'пауза':value>=2&&value<=4?'паузы':'пауз'):meta.unit;
   if(value!==null&&meta.max!==1)b.querySelector('.pw-harmony-value').textContent=format(value)+(valueUnit?' '+valueUnit:'');
   b.querySelector('small').textContent=goal<=0?'Задать цель':ratio>=1?'Выполнено':'из '+format(goal)+(goalUnit?' '+goalUnit:'');
+  if(harmonyDemo.active){b.querySelector('.pw-harmony-value').textContent=Math.round(ratio*100)+' %';b.querySelector('small').textContent=ratio>=1?'Демо · готово':'Демо'}
   b.setAttribute('aria-label',meta.label+': '+b.querySelector('.pw-harmony-value').textContent+', '+b.querySelector('small').textContent);
   const done=goal>0&&ratio>=1;
   b.classList.toggle('is-done',done);b.tabIndex=0;b.removeAttribute('aria-hidden');b.disabled=false;
@@ -780,7 +824,14 @@ function renderHarmony(celebrate=false){
  $('pwHarmonyRing').style.strokeDasharray='100 100';
  const visible=!$('pwCare').classList.contains('is-focused');
  flower.classList.toggle('is-complete',complete&&visible);
- flower.querySelectorAll('.pw-harmony-leaf').forEach(b=>{b.disabled=complete;b.tabIndex=complete?-1:0;if(complete)b.setAttribute('aria-hidden','true');else b.removeAttribute('aria-hidden')});
+ flower.querySelectorAll('.pw-harmony-leaf').forEach(b=>{b.disabled=complete||harmonyDemo.active;b.tabIndex=b.disabled?-1:0;if(complete)b.setAttribute('aria-hidden','true');else b.removeAttribute('aria-hidden')});
+ $('pwHarmonyOverviewList').querySelectorAll('button').forEach(b=>b.disabled=harmonyDemo.active);
+ $('pwHarmonyChoose').disabled=harmonyDemo.active;
+ if(harmonyDemo.active){
+  $('pwHarmonyProgressLabel').textContent='Демо · общий прогресс';$('pwHarmonyStatus').textContent=complete?'Пробуждение':'Демонстрация';$('pwHarmonyStatusDetail').textContent=complete?'Все лепестки слиты':'Только визуальный тест';
+  if(complete&&!harmonyDemo.complete){flower.classList.remove('is-celebrating');void flower.offsetWidth;flower.classList.add('is-celebrating')}
+  if(!complete)flower.classList.remove('is-celebrating');harmonyDemo.complete=complete;return;
+ }
  if(visible){if(harmonyShownDay!==date){harmonyShownDay=date;harmonyWasComplete=false}
   if(complete&&!harmonyWasComplete){flower.classList.remove('is-celebrating');void flower.offsetWidth;flower.classList.add('is-celebrating');if(celebrate&&h.sound)harmonyTone()}
   if(!complete)flower.classList.remove('is-celebrating');harmonyWasComplete=complete;
@@ -938,7 +989,7 @@ host.addEventListener('click',event=>{
   return;
  }
  if(btn.id==='pwHarmonySettings'||btn.id==='pwHarmonyChoose'){openTool('harmony-settings');return;}
- if(btn.dataset.pwhSlot!==undefined){const i=Number(btn.dataset.pwhSlot),key=readHarmony().slots[i];if(!HABITS[key])return;harmonyReturnSlot=i;harmonyHabit=key;openTool(NATIVE_HABITS.has(key)?key:'habit');return;}
+ if(btn.dataset.pwhSlot!==undefined){if(harmonyDemo.active)return;const i=Number(btn.dataset.pwhSlot),key=readHarmony().slots[i];if(!HABITS[key])return;harmonyReturnSlot=i;harmonyHabit=key;openTool(NATIVE_HABITS.has(key)?key:'habit');return;}
  if(btn.id==='pwHabitHealth'){$('calendarSpaceDialog').close();window.SEYVEO_HEALTH?.open();return;}
  if(btn.dataset.pwDuration){
   if(session)return;
@@ -1045,6 +1096,7 @@ window.addEventListener('storage',event=>{if(event.key===KEY||event.key===HARMON
 window.addEventListener('seyveo:wellness-changed',()=>{if(space==='care'){state=load();renderHarmony()}});
 $('calendarSpaceDialog').addEventListener('close',()=>{pwCloseDatePopup(false);pwCloseTime(false);stopSession(false);resetTools();closeCareInfo();careInfo.hidden=true;space='';host.hidden=true});
 document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&harmonyDemo.active)pauseHarmonyDemo();
  if(document.hidden&&session&&!session.paused){
   session.paused=true;session.last=performance.now();
   clearInterval(timer);timer=0;
