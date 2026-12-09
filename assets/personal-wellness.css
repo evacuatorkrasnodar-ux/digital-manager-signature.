@@ -1440,3 +1440,50 @@
 #calendarSpaceDialog[data-space="care"] .pw-sleep-morning small{color:var(--secondary);font-size:12px}
 #calendarSpaceDialog #pwHarmonyQuick .pw-quick-sleep-plan{font-size:12px;text-align:center;color:#59716b;margin:0;line-height:1.4}
 @media(max-height:700px){#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower{width:min(100%,460px,54vh)}}
+
+/* Harmony V53 — one native sphere, a quiet first visit, and a separate time rim. */
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-day-rim{fill:none;pointer-events:none}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-day-track{stroke:#c6d5d0;stroke-width:1.75;opacity:.72}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-day-progress{
+ stroke:#216d68;stroke-width:1.9;stroke-linecap:round;stroke-dasharray:0 100;opacity:0;
+ transition:stroke-dasharray .9s linear,opacity .45s ease;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-day-clock{
+ display:block;min-height:32px;padding:2px 8px;margin:-4px 0 0;
+ background:transparent!important;border:0!important;box-shadow:none!important;
+ font-size:11px;line-height:1.4;color:var(--secondary);border-radius:16px;cursor:pointer;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare :is(#pwDayClock,#pwHarmonyWelcome,#pwHarmonyGreeting)[hidden]{display:none!important}
+#calendarSpaceDialog[data-space="care"] #pwCare.is-demo .pw-day-rim{display:none}
+#calendarSpaceDialog[data-space="care"] #pwCare.is-intro .pw-care-dashboard{gap:16px}
+#calendarSpaceDialog[data-space="care"] #pwCare.is-intro :is(.pw-harmony-heading,.pw-harmony-result,.pw-harmony-choose,.pw-harmony-overview,#pwHarmonyLeaves,#pwDayClock){display:none!important}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-intro :is(#pwHarmonySectors,#pwHarmonySeams,#pwHarmonyOuterArcs,#pwHarmonyRing,#pwDayRim,.pw-harmony-final-field,.pw-harmony-glow){display:none!important}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-intro .pw-harmony-unified{opacity:.42}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-intro .pw-harmony-core{
+ transform:scale(3.2);transform-origin:160px 160px;transform-box:view-box;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare #pwHarmonyWelcome{
+ display:block;position:absolute;inset:19%;width:62%;height:62%;min-height:0;
+ border:0!important;background:transparent!important;box-shadow:none!important;
+ border-radius:50%!important;padding:0!important;cursor:pointer;touch-action:manipulation;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare #pwHarmonyWelcome:focus-visible{outline:2px solid #216d68;outline-offset:3px}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-greeting{
+ display:grid;gap:7px;max-width:100%;padding:0 12px 9px;text-align:center;
+ animation:pwWelcomeText .85s .1s both;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-greeting strong{font-size:clamp(20px,5vw,25px);font-weight:550;letter-spacing:-.035em;color:var(--text)}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-greeting small{font-size:14px;line-height:1.5;color:var(--secondary)}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-assembling :is(#pwHarmonySectors,#pwHarmonySeams){
+ transform-origin:160px 160px;transform-box:view-box;animation:pwBuildPetals 1.4s .15s cubic-bezier(.22,.75,.22,1) both;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-assembling #pwHarmonyLeaves{
+ animation:pwWelcomeText .85s .75s both;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-assembling :is(#pwHarmonyOuterArcs,#pwHarmonyRing){animation:pwWelcomeText .7s 1.15s both}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-assembling #pwDayRim{animation:pwWelcomeText .7s 1.7s both}
+@keyframes pwWelcomeText{from{opacity:0}to{opacity:1}}
+@keyframes pwBuildPetals{from{opacity:0;transform:scale(.62)}to{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){
+ #calendarSpaceDialog[data-space="care"] #pwCare :is(.pw-harmony-greeting,#pwHarmonySectors,#pwHarmonySeams,#pwHarmonyLeaves,#pwHarmonyOuterArcs,#pwHarmonyRing,#pwDayRim,.pw-day-progress){animation:none!important;transition:none!important}
+}
