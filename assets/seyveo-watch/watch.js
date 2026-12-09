@@ -51,7 +51,7 @@ function paintAnalog(root,t,liveFace){
  part(root,'pwClockSecond').setAttribute('transform','rotate('+(t.getSeconds()*6)+' 160 160)');
 }
 
-const FACES=Object.freeze([{id:'harmony',name:'Harmony',label:'Кольца заботы'},{id:'live',name:'Live',label:'Живая Сэйви'},{id:'hifi',name:'Digital Hi-Fi',label:'Электронные часы'},{id:'pixel',name:'Pixel Sound',label:'Пиксельные часы'},{id:'classic',name:'Classic',label:'Классические стрелочные часы',squareOnly:true}]);
+const FACES=Object.freeze([{id:'harmony',name:'Harmony',label:'Кольца заботы'},{id:'live',name:'Live',label:'Живая Сэйви'},{id:'hifi',name:'Digital Hi-Fi',label:'Электронные часы'},{id:'pixel',name:'Pixel Sound',label:'Пиксельные часы'},{id:'classic',name:'Classic',label:'Классические стрелочные часы'}]);
 const PIXELS=Object.freeze({
  '0':['01110','11011','11011','11011','11011','11011','01110'],
  '1':['00100','01100','00100','00100','00100','00100','01110'],
@@ -95,9 +95,10 @@ function squareTicks(){
   return '<line class="sw-square-tick'+(major?' is-major':'')+(quarter?' is-quarter':'')+'" x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'"/>';
  }).join('');
 }
-function classicNumbers(){
+function classicNumbers(round=false){
  return Array.from({length:12},(_,i)=>{
-  const [x,y]=xy(squarePoint(i*30,34));
+  const a=i*Math.PI/6;
+  const [x,y]=xy(round?[160+118*Math.sin(a),160-118*Math.cos(a)]:squarePoint(i*30,34));
   return '<text x="'+x+'" y="'+y+'" class="sw-classic-number" text-anchor="middle" dominant-baseline="central">'+(i||12)+'</text>';
  }).join('');
 }
@@ -106,7 +107,7 @@ const squareDayPath='M160 -30 H258 Q318 -30 318 30 V290 Q318 350 258 350 H62 Q2 
 function gallerySvg(){
  const round='<g class="sw-round-surface"><g fill="none"><circle cx="160" cy="160" r="150" stroke="url(#pwhRimMetal)" stroke-width="8.4"/><circle cx="160" cy="160" r="154" stroke="#fdfefe" stroke-width=".8"/><circle cx="160" cy="160" r="146" stroke="url(#pwhRimInset)" stroke-width="1.2"/></g><circle cx="160" cy="160" r="145.5" fill="url(#pwhPearl)"/><g class="pw-harmony-final-field"><circle cx="160" cy="160" r="145.5" fill="url(#pwhFinalAura)"/></g><circle cx="160" cy="160" r="155" class="sw-day-track"/><circle cx="160" cy="160" r="155" class="sw-day-progress" pathLength="100" transform="rotate(-90 160 160)"/></g>';
  const square='<g class="sw-square-surface"><rect x="7" y="-25" width="306" height="370" rx="51" fill="url(#pwhPearl)" stroke="url(#pwhRimMetal)" stroke-width="8"/><rect x="11" y="-21" width="298" height="362" rx="47" fill="none" stroke="#fff" stroke-width=".9"/><rect x="15" y="-17" width="290" height="354" rx="43" fill="none" stroke="url(#pwhRimInset)" stroke-width="1.15"/><g class="pw-harmony-final-field"><rect x="16" y="-16" width="288" height="352" rx="42" fill="url(#pwhFinalAura)"/></g><path class="sw-day-track" d="'+squareDayPath+'"/><path class="sw-day-progress" pathLength="100" d="'+squareDayPath+'"/><g class="sw-square-ticks">'+squareTicks()+'</g></g>';
- const classic='<g class="sw-classic">'+classicNumbers()+'<text x="160" y="72" class="sw-brand" text-anchor="middle">SEYVEO</text><text x="160" y="241" class="sw-date" id="sw-classic-date" text-anchor="middle"></text><circle cx="160" cy="160" r="5.8" fill="#dce8e4" stroke="#216d68" stroke-width="1.3"/><circle cx="160" cy="160" r="2.8" fill="#216d68"/></g>';
+ const classic='<g class="sw-classic"><g class="sw-classic-round">'+classicNumbers(true)+'</g><g class="sw-classic-square">'+classicNumbers()+'</g><text x="160" y="72" class="sw-brand" text-anchor="middle">SEYVEO</text><text x="160" y="241" class="sw-date" id="sw-classic-date" text-anchor="middle"></text><circle cx="160" cy="160" r="5.8" fill="#dce8e4" stroke="#216d68" stroke-width="1.3"/><circle cx="160" cy="160" r="2.8" fill="#216d68"/></g>';
  return '<svg viewBox="0 -35 320 390" aria-hidden="true">'+prefixed('<defs>'+sharedDefs+analogDefs+'</defs>'+round+square+analogMarkup())+digitalMarkup()+'<g class="pw-harmony-core"><foreignObject x="130" y="130" width="60" height="60"><div xmlns="http://www.w3.org/1999/xhtml" class="pw-harmony-live-surface"><canvas data-seyveo-signature="care" width="64" height="64" aria-hidden="true"></canvas></div></foreignObject></g>'+classic+'</svg>';
 }
 
@@ -118,8 +119,7 @@ function setShape(value){
  shape=value==='square'?'square':'round';stage.dataset.shape=shape;
  try{localStorage.setItem(shapeKey,shape)}catch{}
  dialog.querySelectorAll('[data-sw-shape]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.swShape===shape)));
- dialog.querySelectorAll('[data-sw-choice]').forEach(b=>b.hidden=shape==='round'&&b.dataset.swChoice==='classic');
- selectFace(face==='classic'&&shape==='round'?'harmony':face);
+ selectFace(face);
 }
 function getChoice(){try{const v=localStorage.getItem(prefKey);return FACES.some(f=>f.id===v)?v:'harmony'}catch{return 'harmony'}}
 function storeChoice(v){try{localStorage.setItem(prefKey,v)}catch{}}
@@ -155,7 +155,7 @@ function tick(){
    }
   }else{dot.setAttribute('cx','160');dot.setAttribute('cy','12');}
   if(face==='classic'){
-   for(const [id,y2] of [['pwClockHour',78],['pwClockMinute',35]])for(const l of part(stage,id).children){l.setAttribute('y1','172');l.setAttribute('y2',String(y2));}
+   for(const [id,y2] of (shape==='round'?[['pwClockHour',88],['pwClockMinute',57]]:[['pwClockHour',78],['pwClockMinute',35]]))for(const l of part(stage,id).children){l.setAttribute('y1','172');l.setAttribute('y2',String(y2));}
    dialog.querySelector('#sw-classic-date').textContent=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long'}).format(now).toUpperCase();
   }
   if(isDigital())paintDigital(now);
@@ -175,7 +175,7 @@ function tick(){
  if(isDigital())paintSpectrum();
 }
 function selectFace(id){
- if(!FACES.some(f=>f.id===id&&(!f.squareOnly||shape==='square')))return;
+ if(!FACES.some(f=>f.id===id))return;
  if(spoke){window.SEYVEO_PRIVATE_VOICE?.stop?.();spoke=false}
  face=id;storeChoice(id);stage.dataset.face=id;stage.classList.toggle('is-live-face',id==='live');stage.classList.toggle('is-digital',isDigital());stage.classList.toggle('is-classic',id==='classic');
  dialog.querySelector('#sw-time').style.display=id==='hifi'?'':'none';

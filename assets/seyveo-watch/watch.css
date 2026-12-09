@@ -247,3 +247,6 @@
 #svWatchGallery[data-watch-theme="light"] .sw-choices button{background:#f6f9f8}
 #svWatchGallery[data-watch-theme="light"] .sw-choices button[aria-pressed="true"]{background:#e1eeea}
 @media(max-height:740px){#svWatchGallery .sw-stage{width:min(100%,360px,34vh)}}
+
+/* Classic is available in both formats; round numerals remain on a true circle. */
+#svWatchGallery .sw-stage[data-shape="round"] .sw-classic-square,#svWatchGallery .sw-stage[data-shape="square"] .sw-classic-round{display:none}
