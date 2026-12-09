@@ -1711,3 +1711,33 @@
 @media(prefers-reduced-motion:reduce){
  #calendarSpaceDialog[data-space="care"] #pwCare :is(#pwHarmonyFace,.pw-face-progress,#pwHarmonySectors,#pwHarmonySeams,#pwHarmonyOuterArcs,#pwFaceOffer,.pw-harmony-core){animation:none!important;transition:none!important}
 }
+
+/* Harmony V59 — one fixed circle; original Signature grows inside the live clock. */
+#calendarSpaceDialog[data-space="care"] #pwCare #pwLiveDial{
+ opacity:0;pointer-events:none;transition:opacity .5s ease;fill:none;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .is-face #pwLiveDial{opacity:1}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-clock-tick{stroke:#829a93;stroke-width:.7;stroke-linecap:round;opacity:.72}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-clock-tick.is-major{stroke:#216d68;stroke-width:1.75;opacity:.95}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-clock-hour{stroke:#216d68;stroke-width:4;stroke-linecap:round}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-clock-minute{stroke:#41867d;stroke-width:2.5;stroke-linecap:round}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-clock-second{fill:#216d68;stroke:none}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-live-face #pwHarmonyFace{opacity:0;transform:scale(1.05)}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-live-face .pw-harmony-final-field{opacity:1;transition-delay:0s}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face.is-live-face .pw-harmony-core{
+ transform:scale(3.35);transition:transform .85s cubic-bezier(.22,.75,.22,1);
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .is-live-face #pwFaceToggle{width:63%;height:63%;touch-action:none;user-select:none;-webkit-touch-callout:none}
+#calendarSpaceDialog[data-space="care"] #pwCare #pwFaceRingBack{
+ position:absolute;z-index:4;inset:0;width:100%;height:100%;padding:0!important;
+ background:transparent!important;border:0!important;border-radius:50%!important;box-shadow:none!important;touch-action:manipulation;cursor:pointer;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare #pwFaceRingBack[hidden]{display:none!important}
+#calendarSpaceDialog[data-space="care"] #pwCare #pwLiveTime{
+ position:absolute;z-index:6;left:50%;bottom:9%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;
+ color:#216d68;font-size:clamp(12px,3vw,16px);font-weight:550;font-variant-numeric:tabular-nums;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare #pwLiveTime:empty,#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower:not(.is-live-face) #pwLiveTime{display:none}
+@media(prefers-reduced-motion:reduce){
+ #calendarSpaceDialog[data-space="care"] #pwCare :is(#pwLiveDial,.pw-harmony-flower.is-face.is-live-face .pw-harmony-core){transition:none!important}
+}
