@@ -30,3 +30,18 @@ body.seyveo-browser-open footer.dock.seyveo-browser-dock button[data-sv-browser-
 #seyveoBrowser .seyveo-browser-bar input[type=text]{flex:1;min-width:0;background:transparent;border:0;color:#25354b;font-size:16px;outline:none}
 #seyveoBrowser .seyveo-browser-bar button{border:0;background:none;color:inherit}
 
+
+/* Browser only: five equal slots and the original separate search capsule. */
+html:root body.seyveo-browser-open footer.dock.seyveo-browser-dock{--sv-browser-slot:clamp(38px,12vw,52px);width:calc(6 * var(--sv-browser-slot) + 24px)!important;max-width:calc(100vw - 20px)!important;gap:0!important;justify-content:space-between!important;padding-inline:0!important;isolation:isolate}
+html:root body.seyveo-browser-open footer.dock.seyveo-browser-dock::before,html:root body.seyveo-browser-open footer.dock.seyveo-browser-dock::after{background:rgba(235,241,250,.34)!important;background-image:none!important;backdrop-filter:blur(22px) saturate(115%)!important;-webkit-backdrop-filter:blur(22px) saturate(115%)!important;border:1px solid rgba(255,255,255,.52)!important;box-shadow:0 4px 16px #26395525,inset 0 1px 1px #ffffff55!important;max-width:none!important}
+html:root body.seyveo-browser-open footer.dock.seyveo-browser-dock::before{left:0!important;right:auto!important;width:calc(5 * var(--sv-browser-slot) + 8px)!important;transform:none!important}
+html:root body.seyveo-browser-open footer.dock.seyveo-browser-dock::after{right:0!important;left:auto!important;width:var(--sv-browser-slot)!important;transform:none!important}
+html:root body.seyveo-browser-open footer.dock.seyveo-browser-dock > button[data-sv-browser-action]{position:relative!important;inset:auto!important;transform:none!important;flex:0 0 var(--sv-browser-slot)!important;width:var(--sv-browser-slot)!important;min-width:0!important;margin:0!important;background:transparent!important;box-shadow:none!important}
+html:root body.seyveo-browser-open footer.dock.seyveo-browser-dock > #navManage{margin-left:auto!important}
+#seyveoBrowser>.sb-browser-grab{display:grid!important;place-items:center;position:absolute;top:env(safe-area-inset-top,0px);left:50%;transform:translateX(-50%);width:72px;height:36px;border:0;background:transparent;z-index:5;touch-action:none}
+#seyveoBrowser>.sb-browser-grab::before{content:"";width:36px;height:4px;border-radius:4px;background:#ffffffa8}
+#seyveoBrowser:not([hidden]){animation:sbBrowserRise .28s ease-out both}
+#seyveoBrowser.sb-exiting{animation:sbBrowserFall .22s ease-in both}
+@keyframes sbBrowserRise{from{transform:translateY(100%)}to{transform:translateY(0)}}
+@keyframes sbBrowserFall{from{transform:translateY(0)}to{transform:translateY(100%)}}
+@media(prefers-reduced-motion:reduce){#seyveoBrowser:not([hidden]){animation:none}}
