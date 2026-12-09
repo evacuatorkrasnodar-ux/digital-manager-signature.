@@ -30,12 +30,18 @@ def clock_phrase(h, m):
     return f"Сейчас {h} {unit(h, ['час', 'часа', 'часов'])} {m} {unit(m, ['минута', 'минуты', 'минут'])}."
 
 
-def catalog():
+def catalog(mode='hybrid'):
     manifest = json.loads((HERE / "voice-cache-phrases.json").read_text(encoding="utf-8"))
     if manifest["approvedSha256"] != APPROVED_SHA256:
         raise ValueError("Версия библиотеки не совпадает с утверждённым голосом.")
-    phrases = [clock_phrase(h, m) for h in range(24) for m in range(60)]
-    phrases += manifest["greetings"] + manifest["care"] + manifest["reactions"]
+    hybrid = manifest["hybrid"]
+    if mode == "demo":
+        phrases = [p for h, m in hybrid["demoTimes"] for p in (hybrid["hours"][h], hybrid["minutes"][m])]
+        phrases += [clock_phrase(h, m) for h, m in hybrid["demoWhole"]]
+    else:
+        phrases = ([clock_phrase(h, m) for h in range(24) for m in range(60)] if mode == "full"
+                   else hybrid["hours"] + hybrid["minutes"] + hybrid["wholeHours"] + hybrid["special"])
+        phrases += manifest["greetings"] + manifest["care"] + manifest["reactions"]
     return manifest["version"], list(dict.fromkeys(phrases))
 
 
@@ -93,12 +99,13 @@ def main():
     parser = argparse.ArgumentParser(description="SEYVEO Voice Cache — approved voice only")
     parser.add_argument("--status", action="store_true", help="Проверить библиотеку без запуска модели")
     parser.add_argument("--limit", type=int, default=0, help="Сгенерировать не более N недостающих фраз; 0 — все")
+    parser.add_argument("--mode", choices=["demo", "hybrid", "full"], default="hybrid")
     args = parser.parse_args()
     if args.limit < 0:
         parser.error("--limit must be >= 0")
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    version, phrases = catalog()
+    version, phrases = catalog(args.mode)
     reference = active_path()
     folder = reference.parent / "voice-cache" / (version + "-" + APPROVED_SHA256)
     if not is_approved(reference):

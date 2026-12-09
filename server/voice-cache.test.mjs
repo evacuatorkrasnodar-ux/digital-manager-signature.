@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {clockPhrase,fixedPhrases,isFixedVoicePhrase,createFixedVoiceCache} from './voice-cache.mjs';
+import {clockPhrase,fixedPhrases,hybridPhrases,demoPhrases,isFixedVoicePhrase,createFixedVoiceCache} from './voice-cache.mjs';
+import {joinVoiceWav} from './voice-cache-join.mjs';
 test('exactly 1440 distinct clock phrases and 75 fixed additions',()=>{
  const times=Array.from({length:1440},(_,i)=>clockPhrase(Math.floor(i/60),i%60));
  assert.equal(new Set(times).size,1440);
@@ -24,4 +25,23 @@ test('cache refuses missing approval and arbitrary phrases',async()=>{
   assert.equal(await c.read(clockPhrase(0,0)),null);
   assert.equal(await c.store('Личный разговор',Buffer.alloc(64)),false);
  }finally{await rm(root,{recursive:true,force:true})}
+});
+
+test('hybrid plan has 195 unique phrases, demo has 10',()=>{
+ assert.equal(new Set(hybridPhrases).size,195);
+ assert.equal(new Set(demoPhrases).size,10);
+ assert.ok(demoPhrases.every(p=>hybridPhrases.includes(p)));
+});
+function tone(rate=24000){
+ const n=rate/4,b=Buffer.alloc(44+n*2);
+ b.write('RIFF',0);b.writeUInt32LE(b.length-8,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(rate,24);b.writeUInt32LE(rate*2,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(n*2,40);
+ for(let i=rate*.04;i<n-rate*.04;i++)b.writeInt16LE(Math.round(Math.sin(i*2*Math.PI*180/rate)*9000),44+i*2);
+ return b;
+}
+test('joins valid PCM16 WAVs with safe endpoints, rejects mismatches',()=>{
+ const a=tone(),out=joinVoiceWav(a,a);
+ assert.ok(out);assert.equal(out.toString('ascii',8,12),'WAVE');assert.equal(out.readUInt32LE(4)+8,out.length);
+ assert.equal(out.readInt16LE(44),0);assert.equal(out.readInt16LE(out.length-2),0);
+ assert.equal(joinVoiceWav(a,tone(16000)),null);
+ assert.equal(joinVoiceWav(a,Buffer.alloc(64)),null);
 });

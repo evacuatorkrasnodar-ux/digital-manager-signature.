@@ -5,6 +5,7 @@ import {createHash,randomUUID} from 'node:crypto';
 import {homedir} from 'node:os';
 import {join} from 'node:path';
 import {gzipSync,gunzipSync} from 'node:zlib';
+import {joinVoiceWav} from './voice-cache-join.mjs';
 
 const manifest=JSON.parse(readFileSync(new URL('./seyveo-voice-school/voice-cache-phrases.json',import.meta.url),'utf8'));
 export const APPROVED_SHA=manifest.approvedSha256;
@@ -16,6 +17,10 @@ export function clockPhrase(h,m){
 }
 export const fixedPhrases=Object.freeze([...Array.from({length:1440},(_,i)=>clockPhrase(Math.floor(i/60),i%60)),...manifest.greetings,...manifest.care,...manifest.reactions]);
 const known=new Set(fixedPhrases);
+const clockTimes=new Map(Array.from({length:1440},(_,i)=>[clockPhrase(Math.floor(i/60),i%60),[Math.floor(i/60),i%60]]));
+export const hybridPhrases=Object.freeze([...manifest.hybrid.hours,...manifest.hybrid.minutes,...manifest.hybrid.wholeHours,...manifest.hybrid.special,...manifest.greetings,...manifest.care,...manifest.reactions]);
+export const demoTimes=Object.freeze([...manifest.hybrid.demoTimes,...manifest.hybrid.demoWhole]);
+export const demoPhrases=Object.freeze([...new Set([...manifest.hybrid.demoTimes.flatMap(([h,m])=>[manifest.hybrid.hours[h],manifest.hybrid.minutes[m]]),...manifest.hybrid.demoWhole.map(([h,m])=>clockPhrase(h,m))])]);
 export const isFixedVoicePhrase=phrase=>known.has(phrase);
 const max=15000000;
 function validWav(bytes){return Buffer.isBuffer(bytes)&&bytes.length>=44&&bytes.length<=max&&bytes.toString('ascii',0,4)==='RIFF'&&bytes.toString('ascii',8,12)==='WAVE'&&bytes.readUInt32LE(4)+8===bytes.length}
@@ -26,14 +31,23 @@ export function createFixedVoiceCache({root=join(process.env.LOCALAPPDATA||join(
  async function approved(){
   try{const b=await readFile(reference);return b.length<=3000000&&hash(b)===APPROVED_SHA}catch{return false}
  }
- async function read(phrase){
-  if(!known.has(phrase)||!await approved())return null;
+ async function readClip(phrase){
   try{
    const packed=await readFile(file(phrase));
    if(packed.length>max)return null;
    const wav=gunzipSync(packed,{maxOutputLength:max});
    return validWav(wav)?wav:null;
   }catch{return null}
+ }
+ async function read(phrase){
+  if(!known.has(phrase)||!await approved())return null;
+  const exact=await readClip(phrase);
+  if(exact)return exact;
+  const time=clockTimes.get(phrase);
+  if(!time)return null;
+  const [h,m]=time;
+  const [a,b]=await Promise.all([readClip(manifest.hybrid.hours[h]),readClip(manifest.hybrid.minutes[m])]);
+  return a&&b?joinVoiceWav(a,b):null;
  }
  async function store(phrase,wav){
   if(!known.has(phrase)||!validWav(wav)||!await approved())return false;
