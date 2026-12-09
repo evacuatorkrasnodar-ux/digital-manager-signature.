@@ -1062,6 +1062,16 @@ try {
  let reduced=motionPreference.matches;
  let autoBreathTimer=0,autoTurnTimer=0,turnStart=-1,turnDirection=1,contextLost=false,autoMotionAllowed=true,sharedTrimTimer=0;
  let manualPhase=0,manualBlend=0,pitch=0;
+ let careMode='',careSince=0;
+ // Only the Care presentation changes pigment; the original three meshes and morph targets remain intact.
+ function setCareMode(value){
+  const next=value==='closed'||value==='open'?value:'';if(next===careMode)return;
+  const was=!!careMode;careMode=next;careSince=performance.now();
+  if(was!==!!next){shells[0].material=next?silver:jade;shells[1].material=next?jade:silver;releaseFastCache();}
+  if(next){cancelAutoBreath();stopActivity();}
+  breathStart=turnStart=-1;rotating=false;angle=pitch=manualPhase=manualBlend=0;group.rotation.set(0,0,0);
+  clearPresentationStamp();invalidate();
+ }
 
  // Semantic presence; music follows a smoothed audio-energy signal automatically.
  // The existing shaders and cached renderer are intentionally unchanged.
@@ -1952,7 +1962,7 @@ try {
   resize();applyDeepColor();invalidate();
  };
  function cancelAutoBreath(){clearTimeout(autoBreathTimer);clearTimeout(autoTurnTimer);autoBreathTimer=autoTurnTimer=0;}
- function canAutoMove(){return !document.hidden&&!reduced&&!contextLost&&!shaderFailed&&!sharedSuspended&&!rotating&&!geometryMoving&&breathStart<0&&turnStart<0&&!activityDemo&&sequenceStarted<0&&['idle','music'].includes(externalState);}
+ function canAutoMove(){return !careMode&&!document.hidden&&!reduced&&!contextLost&&!shaderFailed&&!sharedSuspended&&!rotating&&!geometryMoving&&breathStart<0&&turnStart<0&&!activityDemo&&sequenceStarted<0&&['idle','music'].includes(externalState);}
  function queueAutoBreath(delay=75000){clearTimeout(autoBreathTimer);autoBreathTimer=0;if(reduced||contextLost||sharedSuspended||document.hidden)return;autoBreathTimer=setTimeout(()=>{autoBreathTimer=0;if(canAutoMove()){breathStart=performance.now();invalidate();queueAutoBreath();}else queueAutoBreath(10000);},delay);}
  function queueAutoTurn(delay=60000){clearTimeout(autoTurnTimer);autoTurnTimer=0;if(reduced||contextLost||sharedSuspended||document.hidden)return;autoTurnTimer=setTimeout(()=>{autoTurnTimer=0;if(canAutoMove()){turnDirection=-turnDirection;turnStart=performance.now();invalidate();queueAutoTurn();}else queueAutoTurn(10000);},delay);}
  function scheduleAutoBreath(){cancelAutoBreath();if(!autoMotionAllowed)return;queueAutoBreath(12000);queueAutoTurn(30000);}
@@ -2014,7 +2024,10 @@ try {
   if((window.devicePixelRatio||1)!==stageDpr){measureStage();resize();}
   let amount=0;
   if(breathStart>=0){const u=(t-breathStart)/8500;if(u>=1)breathStart=-1;else{const p=clamp(Math.min(u,1-u)/.44,0,1);amount=p*p*(3-2*p);}}
-  if(reduced){amount=0;breathStart=turnStart=-1;}
+  const careElapsed=t-careSince;
+  const careAnimating=careMode==='open'&&!reduced&&careElapsed<2800;
+  if(careMode){const u=clamp((careElapsed-800)/2000,0,1);amount=careMode==='open'? .72*u*u*(3-2*u):0;}
+  if(reduced){amount=careMode==='open'? .72:0;breathStart=turnStart=-1;}
   // Small genuine 3D turn, not an image wobble. A smooth return to the front.
   let turn=0;
   if(turnStart>=0){const u=(t-turnStart)/14000;if(u>=1)turnStart=-1;else turn=turnDirection*.19*Math.sin(Math.PI*clamp(u,0,1))**2;}
@@ -2029,7 +2042,7 @@ try {
   if(!rotating&&Math.abs(pitch)<.00015)pitch=0;
   const live=activityFrame(t,dt);
   if(live.changed)dirty=true;
-  const nextGeometryMoving=rotating||breathStart>=0||turnStart>=0||angle!==0||pitch!==0;
+  const nextGeometryMoving=careAnimating||rotating||breathStart>=0||turnStart>=0||angle!==0||pitch!==0;
   const geometryChanged=nextGeometryMoving!==geometryMoving;
   geometryMoving=nextGeometryMoving;
   const lightChanged=lightMoving!==live.active;
@@ -2079,7 +2092,7 @@ try {
    }
    if(!keepAA&&!hdrVisible)hideUltraAA();
    // Copy during the same render task, before WebGL may discard its buffer.
-   if(sharedEmbed)sharedNotify('present',aaVisible&&aaDisplayCanvas&&!aaDisplayCanvas.hidden?aaDisplayCanvas:renderer.domElement,{fps:Math.round(fps||0),moving,fast:fastShown,aa:aaEnabled,pixels:renderer.domElement.width,referenceCSS:sharedReferenceCSS,studio:studioUltraEnabled?'ultra':studioEnabled?'studio':'original'});
+   if(sharedEmbed)sharedNotify('present',aaVisible&&aaDisplayCanvas&&!aaDisplayCanvas.hidden?aaDisplayCanvas:renderer.domElement,{care:!!careMode,fps:Math.round(fps||0),moving,fast:fastShown,aa:aaEnabled,pixels:renderer.domElement.width,referenceCSS:sharedReferenceCSS,studio:studioUltraEnabled?'ultra':studioEnabled?'studio':'original'});
    presentedAmount=amount;presentedYaw=angle;presentedPitch=pitch;
    dirty=false;
   }
@@ -2160,7 +2173,7 @@ try {
  window.addEventListener('pageshow',()=>{scheduleAutoBreath();invalidate()});
  if(sharedEmbed){
   window.SEYVEO_SIGNATURE_ENGINE=Object.freeze({
-   setActivity,
+   setActivity,setCareMode,
    setPresentationFrameRate(value){const next=1000/(Number(value)===30?30:60);if(next!==framePeriod){framePeriod=next;nextFrameAt=0;invalidate();}},
    setPresentationReference(value){
     const next=Math.max(0,Math.min(4096,Number(value)||0));
