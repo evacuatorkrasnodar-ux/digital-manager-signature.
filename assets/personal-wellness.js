@@ -858,7 +858,7 @@ function renderHarmony(celebrate=false){
  flower.style.setProperty('--pwh-release',String(finished/n));
  flower.style.setProperty('--pwh-unify',String(sum/n));
  $('pwHarmonyOverviewTitle').textContent='Все направления · '+finished+' / '+n;
- $('pwHarmonyActiveCount').textContent=finished+' / '+n;
+ $('pwHarmonyActiveCount').textContent=n+(n===1?' направление':n<=4?' направления':' направлений');
  $('pwHarmonyPercent').textContent=configured===n?percent+' %':finished+' из '+n;
  $('pwHarmonyProgressLabel').textContent=complete?'Гармония дня':configured<n?'Настройте цели':'В своём ритме';
  const miniRatio=configured===n?sum/n:finished/n;
