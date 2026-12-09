@@ -50,8 +50,8 @@ body.seyveo-browser-open > footer.dock{visibility:hidden!important;pointer-event
 #svBrowserIndependentDock[hidden]{display:none!important}
 #svBrowserIndependentDock{position:fixed;z-index:2147483100;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);width:min(340px,calc(100vw - 24px));display:flex;gap:8px;height:54px;align-items:stretch}
 #svBrowserIndependentDock .sb-independent-capsule{flex:1;min-width:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-radius:999px}
-#svBrowserIndependentDock .sb-independent-capsule,#svBrowserIndependentDock>button{background:rgba(100,115,125,.12);border:1px solid rgba(92,112,119,.32);box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 3px 8px rgba(40,65,70,.09);backdrop-filter:none;-webkit-backdrop-filter:none}
+#svBrowserIndependentDock .sb-independent-capsule,#svBrowserIndependentDock>button{background:rgba(75,85,96,.30);border:1px solid rgba(75,85,96,.22);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 #svBrowserIndependentDock button{appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:center;min-width:0;padding:0;margin:0;color:#34434c;border:0;background:transparent;box-shadow:none;border-radius:999px}
-#svBrowserIndependentDock>button{flex:0 0 54px;background:rgba(100,115,125,.12);border:1px solid rgba(92,112,119,.32);box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 3px 8px rgba(40,65,70,.09)}
+#svBrowserIndependentDock>button{flex:0 0 54px;background:rgba(75,85,96,.30);border:1px solid rgba(75,85,96,.22);box-shadow:none}
 #svBrowserIndependentDock button svg{width:24px;height:24px;display:block;flex:none}
 #svBrowserIndependentDock button:disabled{opacity:.45}
