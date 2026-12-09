@@ -1595,3 +1595,58 @@
  font-size:clamp(8px,2.7vw,12px)!important;line-height:1.15;white-space:nowrap!important;color:var(--text);font-variant-numeric:tabular-nums;
 }
 #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower:not(.is-picking).is-dense .pw-harmony-leaf{gap:2px;height:auto!important;min-height:44px!important}
+
+/* Harmony V57 — the existing pearl circle is the settings surface. */
+#calendarSpaceDialog[data-space="care"] #pwHarmonyFlower #pwQuickUnfold{pointer-events:none}
+#calendarSpaceDialog[data-space="care"] #pwHarmonyFlower > #pwHarmonyQuick{
+ position:absolute;inset:0;z-index:6;display:block;padding:0;overflow:hidden;
+ border:0;border-radius:50%;background:none;box-shadow:none;
+}
+#calendarSpaceDialog[data-space="care"] #pwHarmonyFlower #pwHarmonyQuick .pw-quick-card{
+ position:absolute;top:23%;bottom:12%;left:13%;right:13%;width:auto;max-height:none;
+ display:flex;flex-direction:column;gap:4px;padding:0;overflow:hidden;
+ border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+ color:#243d39;
+ animation:pwQuickContent .35s .12s both;
+}
+#calendarSpaceDialog[data-space="care"] #pwHarmonyFlower #pwHarmonyQuick header{
+ display:grid;grid-template-columns:38px minmax(0,1fr) 38px;gap:3px;align-items:center;
+ min-height:38px;flex-shrink:0;text-align:center;
+}
+#calendarSpaceDialog[data-space="care"] #pwHarmonyFlower #pwQuickClose{grid-column:1;grid-row:1;width:38px;height:38px;min-height:38px;color:#216d68}
+#calendarSpaceDialog[data-space="care"] #pwHarmonyFlower #pwQuickTitle{grid-column:2;grid-row:1;font-size:clamp(13px,3.8vw,17px)}
+#calendarSpaceDialog[data-space="care"] #pwHarmonyFlower #pwQuickIcon{grid-column:3;grid-row:1}
+#calendarSpaceDialog[data-space="care"] #pwHarmonyFlower #pwQuickIcon svg{width:21px;height:21px}
+#calendarSpaceDialog[data-space="care"] #pwHarmonyFlower .pw-quick-body{
+ flex:1;min-height:0;display:grid;align-content:start;gap:7px;overflow:auto;overscroll-behavior:contain;
+ padding:2px 3px 8px;scrollbar-width:none;
+}
+#calendarSpaceDialog[data-space="care"] #pwHarmonyFlower .pw-quick-body::-webkit-scrollbar{display:none}
+#calendarSpaceDialog[data-space="care"] #pwHarmonyFlower .pw-quick-summary{font-size:clamp(12px,3.6vw,15px);line-height:1.2}
+#calendarSpaceDialog[data-space="care"] #pwHarmonyFlower .pw-quick-meter{height:3px;margin:0 12% 2px}
+#calendarSpaceDialog[data-space="care"] #pwHarmonyFlower #pwQuickActions{gap:6px}
+#calendarSpaceDialog[data-space="care"] #pwHarmonyFlower #pwHarmonyQuick button:not(#pwQuickClose){
+ min-height:40px;padding:6px 8px;font-size:12px;border-radius:999px;
+}
+#calendarSpaceDialog[data-space="care"] #pwHarmonyFlower #pwHarmonyQuick input,
+#calendarSpaceDialog[data-space="care"] #pwHarmonyFlower #pwHarmonyQuick select{height:40px;min-height:40px}
+#calendarSpaceDialog[data-space="care"] #pwHarmonyFlower #pwQuickMessage{font-size:10px;text-align:center}
+#calendarSpaceDialog[data-space="care"] #pwHarmonyFlower #pwQuickDetail{font-size:11px!important;min-height:36px!important}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-quick-open .pw-harmony-core{
+ transform:translate(0,-114px) scale(.66);transform-origin:160px 160px;transform-box:view-box;
+ transition:transform .42s cubic-bezier(.22,.75,.22,1)!important;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-quick-return .pw-harmony-core{
+ transition:transform .30s cubic-bezier(.22,.75,.22,1)!important;
+}
+#calendarSpaceDialog[data-space="care"] #pwHarmonyFlower #pwHarmonyLeaves{transition:opacity .25s ease}
+#calendarSpaceDialog[data-space="care"] #pwHarmonyFlower.is-quick-open #pwHarmonyLeaves{opacity:0;pointer-events:none}
+#calendarSpaceDialog[data-space="care"] #pwHarmonyFlower.is-quick-open .pw-harmony-leaf{pointer-events:none!important}
+#calendarSpaceDialog[data-space="care"] #pwHarmonyFlower.is-quick-open .pw-harmony-petal:not(.is-quick-selected){opacity:.28;transition:opacity .38s ease}
+#calendarSpaceDialog[data-space="care"] #pwHarmonyFlower.is-quick-open .pw-harmony-seam{opacity:0!important;transition:opacity .30s ease}
+@keyframes pwQuickContent{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){
+ #calendarSpaceDialog[data-space="care"] #pwHarmonyFlower #pwHarmonyQuick .pw-quick-card{animation:none}
+ #calendarSpaceDialog[data-space="care"] #pwHarmonyFlower:is(.is-quick-open,.is-quick-return) .pw-harmony-core{transition:none!important}
+ #calendarSpaceDialog[data-space="care"] #pwHarmonyFlower :is(#pwHarmonyLeaves,.pw-harmony-petal,.pw-harmony-seam){transition:none!important}
+}
