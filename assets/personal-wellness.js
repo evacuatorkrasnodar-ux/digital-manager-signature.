@@ -65,7 +65,7 @@ host.innerHTML=`
       <radialGradient id="pwhSphere" cx="33%" cy="18%" r="88%"><stop stop-color="#fff"/><stop offset=".48" stop-color="#e4f2ee"/><stop offset=".85" stop-color="#a1c7bb"/><stop offset="1" stop-color="#639a8d"/></radialGradient>
       <linearGradient id="pwhYin" x1="0%" x2="100%" y1="0%" y2="100%"><stop stop-color="#a1d1c2"/><stop offset=".58" stop-color="#216d68"/><stop offset="1" stop-color="#123e3c"/></linearGradient><radialGradient id="pwhGlass" cx="30%" cy="16%" r="85%"><stop stop-color="#fff" stop-opacity=".85"/><stop offset=".36" stop-color="#fff" stop-opacity=".1"/><stop offset=".7" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#183f3b" stop-opacity=".16"/></radialGradient><clipPath id="pwhCoreClip"><circle cx="160" cy="160" r="27"/></clipPath>
       <filter id="pwhShadow" x="-35%" y="-35%" width="170%" height="170%"><feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#416d64" flood-opacity=".16"/></filter>
-      <path id="pwhPetal" d="M171 153 Q166 153 166 148 L166 48 Q166 25 189 29 C243 38 282 77 291 130 Q295 153 272 153 Z"/><path id="pwhSectorArc" d="M190 36 C235 45 275 84 283 130"/>
+
      </defs>
      <circle cx="160" cy="160" r="149" class="pw-harmony-track"/>
      <circle cx="160" cy="160" r="149" class="pw-harmony-ring" id="pwHarmonyRing" pathLength="100" transform="rotate(-90 160 160)"/>
@@ -76,7 +76,7 @@ host.innerHTML=`
     <div id="pwHarmonyLeaves"></div>
    </div>
    <div class="pw-harmony-result" aria-live="polite"><strong id="pwHarmonyPercent">—</strong><span id="pwHarmonyStatus">Настройте личные цели</span></div>
-   <details id="pwHarmonyOverview" class="pw-harmony-overview" hidden><summary>Все направления</summary><div id="pwHarmonyOverviewList"></div></details>
+   <details id="pwHarmonyOverview" class="pw-harmony-overview"><summary id="pwHarmonyOverviewTitle">Все направления</summary><div id="pwHarmonyOverviewList"></div></details>
    <button id="pwHarmonyChoose" class="pw-harmony-choose" type="button">Мои цели <span aria-hidden="true">›</span></button>
    <div class="pw-tiles pw-care-list pw-cycle-list" hidden aria-hidden="true">
    <button id="pwCycleOpen" class="pw-card pw-cycle-card" type="button" aria-expanded="false"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="7" width="22" height="21" rx="4"/><path d="M5 13h22M11 4v6M21 4v6M16 24s-5-3-5-6a2.8 2.8 0 0 1 5-1.6 2.8 2.8 0 0 1 5 1.6c0 3-5 6-5 6Z"/></svg><strong>Женский цикл</strong><small>Личный календарь</small><span class="pw-card-action" aria-hidden="true">${arrow}</span></button>
@@ -682,30 +682,31 @@ const PWH_SVG='http://www.w3.org/2000/svg';
 function harmonyPoint(radius,angle){const a=angle*Math.PI/180;return [160+radius*Math.cos(a),160+radius*Math.sin(a)].map(v=>Math.round(v*1000)/1000)}
 function harmonyArc(radius,from,to){const a=harmonyPoint(radius,from),b=harmonyPoint(radius,to);return 'M'+a.join(' ')+' A'+radius+' '+radius+' 0 '+(to-from>180?1:0)+' 1 '+b.join(' ')}
 function harmonySector(n,i){
- const step=360/n,center=(n===4?-135:-90)+i*step,gap=Math.min(3.2,step*.09),from=center-step/2+gap,to=center+step/2-gap;
- const inner=39,outer=139,outerEnd=harmonyPoint(outer,to),innerEnd=harmonyPoint(inner,to),innerStart=harmonyPoint(inner,from);
+ const step=360/n,center=-90-step/2+i*step,gap=Math.min(1.7,step*.055),from=center-step/2+gap,to=center+step/2-gap;
+ const inner=29,outer=143,innerEnd=harmonyPoint(inner,to),innerStart=harmonyPoint(inner,from);
  const path=harmonyArc(outer,from,to)+' L'+innerEnd.join(' ')+' A'+inner+' '+inner+' 0 '+(to-from>180?1:0)+' 0 '+innerStart.join(' ')+' Z';
- const arc=harmonyArc(132,from+Math.min(3,step*.07),to-Math.min(3,step*.07));
- const [cx,cy]=harmonyPoint(n>=5?104:96,center),rad=center*Math.PI/180;
- return {path,arc,cx,cy,dx:Math.cos(rad),dy:Math.sin(rad)};
+ const arc=harmonyArc(136,from+Math.min(2.2,step*.05),to-Math.min(2.2,step*.05));
+ const sweep=harmonyArc((inner+outer)/2,from,to);
+ const labelAngle=n===1?-90:center,[cx,cy]=harmonyPoint(n>=5?103:94,labelAngle),rad=center*Math.PI/180;
+ return {path,arc,sweep,sweepWidth:outer-inner,cx,cy,dx:Math.cos(rad),dy:Math.sin(rad)};
 }
 function mountHarmonyLayout(slots){
  const flower=$('pwHarmonyFlower'),svg=$('pwHarmonySectors'),leaves=$('pwHarmonyLeaves'),list=$('pwHarmonyOverviewList'),key=slots.join('|'),n=slots.length;
  if(flower.dataset.layout===key)return;
  flower.dataset.layout=key;flower.dataset.count=String(n);flower.classList.toggle('is-dense',n>=5);
- svg.replaceChildren();leaves.replaceChildren();list.replaceChildren();$('pwHarmonyOverview').hidden=n<5;
+ svg.replaceChildren();leaves.replaceChildren();list.replaceChildren();flower.style.setProperty('--pwh-turn','0deg');flower.style.setProperty('--pwh-release','0');$('pwHarmonyOverview').hidden=false;
  slots.forEach((habit,i)=>{
   const geometry=harmonySector(n,i),g=document.createElementNS(PWH_SVG,'g');g.setAttribute('class','pw-harmony-petal');g.dataset.pwhArt=String(i);
   g.style.setProperty('--pwh-dx',String(geometry.dx));g.style.setProperty('--pwh-dy',String(geometry.dy));
   function path(d,cls,attrs){const p=document.createElementNS(PWH_SVG,'path');p.setAttribute('d',d);if(cls)p.setAttribute('class',cls);for(const [k,v] of Object.entries(attrs||{}))p.setAttribute(k,v);g.append(p);return p}
-  path(geometry.path,'pw-harmony-shape',{fill:'url(#pwhPearl)',stroke:'#fff','stroke-width':'2','stroke-linejoin':'round'});
-  path(geometry.path,'pw-harmony-fill',{fill:'url(#pwhFilled)','stroke-linejoin':'round'});
+  path(geometry.path,'pw-harmony-shape',{fill:'url(#pwhPearl)',stroke:'#fff','stroke-width':'.8','stroke-linejoin':'round'});
+  path(geometry.sweep,'pw-harmony-sweep',{fill:'none',stroke:'#216d68','stroke-width':String(geometry.sweepWidth),pathLength:'100','stroke-linecap':'butt'});
   path(geometry.arc,'pw-harmony-sector-track');path(geometry.arc,'pw-harmony-sector-progress',{pathLength:'100'});
   svg.append(g);
   const b=document.createElement('button');b.type='button';b.className='pw-harmony-leaf';b.dataset.pwhSlot=String(i);
   b.style.setProperty('--pwh-x',(geometry.cx/3.2)+'%');b.style.setProperty('--pwh-y',(geometry.cy/3.2)+'%');b.style.setProperty('--pwh-dx',String(geometry.dx));b.style.setProperty('--pwh-dy',String(geometry.dy));
   b.innerHTML='<span class="pw-harmony-leaf-icon"></span><strong></strong><span class="pw-harmony-value"></span><small></small>';leaves.append(b);
-  if(n>=5){const row=document.createElement('button');row.type='button';row.className='pw-harmony-overview-row';row.dataset.pwhSlot=String(i);row.dataset.pwhOverview=String(i);row.innerHTML='<span class="pw-overview-icon"></span><span class="pw-overview-copy"><strong></strong><small></small></span><span class="pw-overview-percent"></span>';list.append(row)}
+  {const row=document.createElement('button');row.type='button';row.className='pw-harmony-overview-row';row.dataset.pwhSlot=String(i);row.dataset.pwhOverview=String(i);row.innerHTML='<span class="pw-overview-icon"></span><span class="pw-overview-copy"><strong></strong><small></small></span><span class="pw-overview-percent"></span>';list.append(row)}
  });
 }
 
@@ -727,11 +728,17 @@ function renderHarmony(celebrate=false){
   if(value!==null&&meta.max!==1)b.querySelector('.pw-harmony-value').textContent=format(value)+(valueUnit?' '+valueUnit:'');
   b.querySelector('small').textContent=goal<=0?'Задать цель':ratio>=1?'Выполнено':'из '+format(goal)+(goalUnit?' '+goalUnit:'');
   b.setAttribute('aria-label',meta.label+': '+b.querySelector('.pw-harmony-value').textContent+', '+b.querySelector('small').textContent);
-  b.classList.toggle('is-done',goal>0&&ratio>=1);
-  art.style.setProperty('--pwh-open',String(1-ratio));art.style.setProperty('--pwh-fill',String(ratio));art.querySelector('.pw-harmony-sector-progress').style.strokeDasharray=(ratio*100)+' 100';b.style.setProperty('--pwh-open',String(1-ratio));
+  const done=goal>0&&ratio>=1;
+  b.classList.toggle('is-done',done);b.tabIndex=done?-1:0;b.setAttribute('aria-hidden',String(done));b.disabled=done;
+  art.style.setProperty('--pwh-open',String(1-ratio));art.style.setProperty('--pwh-fill',String(ratio));art.querySelector('.pw-harmony-sweep').style.strokeDasharray=(ratio*100)+' 100';art.querySelector('.pw-harmony-sector-progress').style.strokeDasharray=(ratio*100)+' 100';b.style.setProperty('--pwh-open',String(1-ratio));
+  art.classList.toggle('is-released',done);
   const row=$('pwHarmonyOverviewList').querySelector('[data-pwh-overview="'+i+'"]');if(row){row.querySelector('.pw-overview-icon').innerHTML=harmonyIcon(meta.icon);row.querySelector('strong').textContent=meta.label;row.querySelector('small').textContent=b.querySelector('.pw-harmony-value').textContent+' · '+b.querySelector('small').textContent;row.querySelector('.pw-overview-percent').textContent=goal<=0?'—':ratio>=1?'✓':Math.round(ratio*100)+'%';row.classList.toggle('is-done',goal>0&&ratio>=1)}
  });
  const n=h.slots.length,complete=finished===n,percent=Math.round(sum/n*100);
+ // The vacated sectors remain visible as negative space. Rotate the whole arrangement, never the text.
+ flower.style.setProperty('--pwh-turn',(finished*Math.min(42,180/n))+'deg');
+ flower.style.setProperty('--pwh-release',String(finished/n));
+ $('pwHarmonyOverviewTitle').textContent='Все направления · '+finished+' / '+n;
  $('pwHarmonyPercent').textContent=configured===n?percent+'%':finished+' / '+n;
  $('pwHarmonyStatus').textContent=complete?'Гармония дня достигнута':configured<n?'Настройте личные цели':'Выполнение личных целей';
  $('pwHarmonyRing').style.strokeDasharray=(sum/n*100)+' 100';
@@ -878,7 +885,8 @@ host.addEventListener('click',event=>{
   $('pwCycleOpen').setAttribute('aria-expanded','false');
   $('svCareScroll').scrollTop=0;
   renderHarmony(true);
-  const target=previous==='harmony-settings'?$('pwHarmonyChoose'):host.querySelector('[data-pwh-slot="'+harmonyReturnSlot+'"]');
+  const leaf=host.querySelector('#pwHarmonyLeaves [data-pwh-slot="'+harmonyReturnSlot+'"]');
+  const target=previous==='harmony-settings'?$('pwHarmonyChoose'):leaf&&!leaf.disabled?leaf:$('pwHarmonyOverviewTitle');
   if(target)target.focus({preventScroll:true});
   notice('');
   return;
