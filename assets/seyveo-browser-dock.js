@@ -18,6 +18,7 @@ function init(){
  let active=false;
  const extra=['tabs','menu'].map(action=>{const b=document.createElement('button');b.type='button';b.className='nav-item sv-browser-extra';return b});
  let saved=[];
+ const matte=document.createElement('div');matte.className='sv-browser-matte';matte.setAttribute('aria-hidden','true');
 
  function setButton(b,action,label){
   b.innerHTML='<svg class="seyveo-browser-dock-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+icons[action]+'</svg><span>'+label+'</span>';
@@ -46,12 +47,12 @@ function init(){
   syncHeight();
   if(active){draw();return}
   saved=outer.map(b=>({html:b.innerHTML,label:b.getAttribute('aria-label'),title:b.getAttribute('title')}));
-  active=true;dock.classList.add('seyveo-browser-dock');outer[3].before(...extra);draw();
+  active=true;dock.classList.add('seyveo-browser-dock');outer[3].before(...extra);dock.prepend(matte);draw();
  }
  function leave(){
   if(!active)return;
   active=false;dock.classList.remove('seyveo-browser-dock');document.body.style.removeProperty('--seyveo-browser-dock-height');
-  extra.forEach(b=>b.remove());
+  extra.forEach(b=>b.remove());matte.remove();
   outer.forEach((b,i)=>{const a=saved[i];if(a){b.innerHTML=a.html;for(const [k,v] of [['aria-label',a.label],['title',a.title]]){if(v===null)b.removeAttribute(k);else b.setAttribute(k,v)}}});
   for(const b of outer){delete b.dataset.svBrowserAction;delete b.dataset.svFixedAction;b.removeAttribute('aria-disabled')}
   document.dispatchEvent(new Event('seyveo:browser-dock-exit'));
