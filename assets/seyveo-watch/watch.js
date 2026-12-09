@@ -51,7 +51,7 @@ function paintAnalog(root,t,liveFace){
  part(root,'pwClockSecond').setAttribute('transform','rotate('+(t.getSeconds()*6)+' 160 160)');
 }
 
-const FACES=Object.freeze([{id:'harmony',name:'Harmony',label:'Кольца заботы'},{id:'live',name:'Live',label:'Живая Сэйви'},{id:'hifi',name:'Digital Hi-Fi',label:'Электронные часы'},{id:'pixel',name:'Pixel Sound',label:'Пиксельные часы'},{id:'classic',name:'Classic',label:'Классические стрелочные часы'},{id:'remote',name:'Music Remote',label:'Часы и пульт музыки'}]);
+const FACES=Object.freeze([{id:'harmony',name:'Harmony',label:'Кольца заботы'},{id:'live',name:'Live',label:'Живая Сэйви'},{id:'hifi',name:'Digital Hi-Fi',label:'Электронные часы'},{id:'pixel',name:'Pixel Sound',label:'Пиксельные часы'},{id:'classic',name:'Classic',label:'Классические стрелочные часы'},{id:'remote',name:'Music Remote',label:'Часы и пульт музыки'},{id:'chameleon-analog',name:'Chameleon Analog',label:'Стрелочные часы с цветом музыки'},{id:'chameleon-digital',name:'Chameleon Digital',label:'Электронные часы с цветом музыки'}]);
 const PIXELS=Object.freeze({
  '0':['01110','11011','11011','11011','11011','11011','01110'],
  '1':['00100','01100','00100','00100','00100','00100','01110'],
@@ -108,7 +108,7 @@ function gallerySvg(){
  const round='<g class="sw-round-surface"><g fill="none"><circle cx="160" cy="160" r="150" stroke="url(#pwhRimMetal)" stroke-width="8.4"/><circle cx="160" cy="160" r="154" stroke="#fdfefe" stroke-width=".8"/><circle cx="160" cy="160" r="146" stroke="url(#pwhRimInset)" stroke-width="1.2"/></g><circle cx="160" cy="160" r="145.5" fill="url(#pwhPearl)"/><g class="pw-harmony-final-field"><circle cx="160" cy="160" r="145.5" fill="url(#pwhFinalAura)"/></g><circle cx="160" cy="160" r="155" class="sw-day-track"/><circle cx="160" cy="160" r="155" class="sw-day-progress" pathLength="100" transform="rotate(-90 160 160)"/></g>';
  const square='<g class="sw-square-surface"><rect x="7" y="-25" width="306" height="370" rx="51" fill="url(#pwhPearl)" stroke="url(#pwhRimMetal)" stroke-width="8"/><rect x="11" y="-21" width="298" height="362" rx="47" fill="none" stroke="#fff" stroke-width=".9"/><rect x="15" y="-17" width="290" height="354" rx="43" fill="none" stroke="url(#pwhRimInset)" stroke-width="1.15"/><g class="pw-harmony-final-field"><rect x="16" y="-16" width="288" height="352" rx="42" fill="url(#pwhFinalAura)"/></g><path class="sw-day-track" d="'+squareDayPath+'"/><path class="sw-day-progress" pathLength="100" d="'+squareDayPath+'"/><g class="sw-square-ticks">'+squareTicks()+'</g></g>';
  const classic='<g class="sw-classic"><g class="sw-classic-round">'+classicNumbers(true)+'</g><g class="sw-classic-square">'+classicNumbers()+'</g><text x="160" y="72" class="sw-brand" text-anchor="middle">SEYVEO</text><text x="160" y="241" class="sw-date" id="sw-classic-date" text-anchor="middle"></text><circle cx="160" cy="160" r="5.8" fill="#dce8e4" stroke="#216d68" stroke-width="1.3"/><circle cx="160" cy="160" r="2.8" fill="#216d68"/></g>';
- return '<svg viewBox="0 -35 320 390" aria-hidden="true">'+prefixed('<defs>'+sharedDefs+analogDefs+'</defs>'+round+square+analogMarkup())+digitalMarkup()+'<g class="pw-harmony-core"><foreignObject x="130" y="130" width="60" height="60"><div xmlns="http://www.w3.org/1999/xhtml" class="pw-harmony-live-surface"><canvas data-seyveo-signature="care" width="64" height="64" aria-hidden="true"></canvas></div></foreignObject></g>'+classic+'</svg>';
+ return '<svg viewBox="0 -35 320 390" aria-hidden="true">'+prefixed('<defs>'+sharedDefs+analogDefs+'<radialGradient id="sw-chameleon-gradient" cx="45%" cy="30%" r="78%"><stop class="sw-chameleon-top" stop-color="#315759"/><stop offset="1" class="sw-chameleon-bottom" stop-color="#101c21"/></radialGradient></defs>'+round+square+analogMarkup())+digitalMarkup()+'<g class="sw-chameleon-hub"><circle cx="160" cy="160" r="5" fill="#dce8e4"/><circle cx="160" cy="160" r="2.7"/></g>'+'<g class="pw-harmony-core"><foreignObject x="130" y="130" width="60" height="60"><div xmlns="http://www.w3.org/1999/xhtml" class="pw-harmony-live-surface"><canvas data-seyveo-signature="care" width="64" height="64" aria-hidden="true"></canvas></div></foreignObject></g>'+classic+'</svg>';
 }
 
 let dialog=null,stage=null,face='harmony',shape='round',timer=0,lastSecond=-1,lastMinute='',lastData=-1,previousFocus=null,spoke=false;
@@ -123,7 +123,30 @@ function setShape(value){
 }
 function getChoice(){try{const v=localStorage.getItem(prefKey);return FACES.some(f=>f.id===v)?v:'harmony'}catch{return 'harmony'}}
 function storeChoice(v){try{localStorage.setItem(prefKey,v)}catch{}}
-function isDigital(){return face==='hifi'||face==='pixel'||face==='remote'}
+function isChameleon(){return face==='chameleon-analog'||face==='chameleon-digital'}
+function isDigital(){return face==='hifi'||face==='pixel'||face==='remote'||face==='chameleon-digital'}
+function hasSpectrum(){return isDigital()||face==='chameleon-analog'}
+const chameleonFallback=[['#77969B','#315759'],['#8299B8','#354D73'],['#A091B3','#55446F'],['#BA9A81','#74513D'],['#819D8E','#3C6555'],['#B18F9E','#754C61'],['#8D9FAE','#465A71'],['#A9A17D','#6D633F']];
+let lastChameleon='';
+function paintChameleon(){
+ if(!isChameleon())return;
+ const page=document.getElementById('sayviMusicPage'),state=window.SEYVEO_MUSIC?.state?.();
+ const rgb=s=>{const a=String(s||'').match(/\d+(?:\.\d+)?/g)?.map(Number);return a?.length===3&&a.every(v=>v>=0&&v<=255)?a:null;};
+ const hex=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16));
+ let top=rgb(page?.style.getPropertyValue('--sv-cover-tint-top')),bottom=rgb(page?.style.getPropertyValue('--sv-cover-tint-bottom')),accent;
+ if(top&&bottom&&page.classList.contains('sv-music-cover-palette')){
+  accent=top.map(v=>Math.round(115+v*.85));
+ }else{
+  const key=state?.trackId||state?.stationId||'';
+  let hash=2166136261;for(const char of String(key))hash=Math.imul(hash^char.charCodeAt(0),16777619);
+  const pair=key?chameleonFallback[(hash>>>0)%chameleonFallback.length]:chameleonFallback[4];
+  top=hex(pair[1]);bottom=top.map(v=>Math.round(8+v*.27));accent=hex(pair[0]).map(v=>Math.round(42+v*.79));
+ }
+ const ink=accent.map(v=>Math.round(210+v*.16)),muted=accent.map(v=>Math.round(105+v*.46));
+ const values=[top,bottom,accent,ink,muted].map(v=>'rgb('+v.join(',')+')'),key=values.join('|');
+ if(key===lastChameleon)return;lastChameleon=key;
+ ['top','bottom','accent','ink','muted'].forEach((name,i)=>stage.style.setProperty('--sw-chameleon-'+name,values[i]));
+}
 function paintDigital(now){
  const time=pad(now.getHours())+':'+pad(now.getMinutes());
  if(lastMinute!==time){
@@ -156,7 +179,7 @@ function tick(){
     const [x,y]=squarePoint(a,5),r=Math.hypot(x-160,y-160);for(const l of part(stage,id).children){l.setAttribute('y1',String(160-r+len));l.setAttribute('y2',String(160-r));}
    }
   }else{dot.setAttribute('cx','160');dot.setAttribute('cy','12');}
-  if(face==='classic'){
+  if(face==='classic'||face==='chameleon-analog'){
    for(const [id,y2] of (shape==='round'?[['pwClockHour',88],['pwClockMinute',57]]:[['pwClockHour',78],['pwClockMinute',35]]))for(const l of part(stage,id).children){l.setAttribute('y1','172');l.setAttribute('y2',String(y2));}
    dialog.querySelector('#sw-classic-date').textContent=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long'}).format(now).toUpperCase();
   }
@@ -174,21 +197,22 @@ function tick(){
    if(status.textContent!==value)status.textContent=value;
   }
  }
- if(isDigital())paintSpectrum();
- if(isDigital()&&stage.classList.contains('is-remote-open')){paintRemote();if(queueOpen())paintQueue();}
+ if(isChameleon())paintChameleon();
+ if(hasSpectrum())paintSpectrum();
+ if(hasSpectrum()&&stage.classList.contains('is-remote-open')){paintRemote();if(queueOpen())paintQueue();}
 }
 function selectFace(id){
  if(!FACES.some(f=>f.id===id))return;
  if(spoke){window.SEYVEO_PRIVATE_VOICE?.stop?.();spoke=false}
  setRemote(false,false);
- face=id;storeChoice(id);stage.dataset.face=id;stage.querySelector('.sw-remote-open').hidden=!isDigital();stage.classList.toggle('is-live-face',id==='live');stage.classList.toggle('is-digital',isDigital());stage.classList.toggle('is-classic',id==='classic');
- dialog.querySelector('#sw-time').style.display=id==='hifi'||id==='remote'?'':'none';
+ face=id;storeChoice(id);stage.dataset.face=id;stage.querySelector('.sw-remote-open').hidden=!hasSpectrum();stage.classList.toggle('is-live-face',id==='live');stage.classList.toggle('is-digital',isDigital());stage.classList.toggle('is-classic',id==='classic');stage.classList.toggle('is-music-face',hasSpectrum());stage.classList.toggle('is-chameleon',isChameleon());lastChameleon='';
+ dialog.querySelector('#sw-time').style.display=isDigital()&&id!=='pixel'?'':'none';
  dialog.querySelector('#sw-pixel').style.display=id==='pixel'?'':'none';
- dialog.querySelector('#sw-bars').style.display=id==='hifi'||id==='remote'?'':'none';
+ dialog.querySelector('#sw-bars').style.display=hasSpectrum()&&id!=='pixel'?'':'none';
  dialog.querySelector('#sw-segments').style.display=id==='pixel'?'':'none';
  dialog.querySelectorAll('[data-sw-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.swChoice===id)));
  dialog.querySelector('.sw-name').textContent=FACES.find(f=>f.id===id).name;
- dialog.querySelector('.sw-status').textContent=id==='live'?'Коснись Сэйви, чтобы услышать время.':id==='classic'?'Классический циферблат с указателем прожитого дня.':isDigital()?'Коснись спектра, чтобы открыть пульт музыки.':'';
+ dialog.querySelector('.sw-status').textContent=id==='live'?'Коснись Сэйви, чтобы услышать время.':id==='classic'?'Классический циферблат с указателем прожитого дня.':hasSpectrum()?'Коснись спектра, чтобы открыть пульт музыки.':'';
  lastSecond=-1;lastMinute='';lastData=-1;smooth.fill(0);tick();window.SEYVEO_SIGNATURE?.wake?.();
 }
 const PALETTES=Object.freeze([{"id":"auto","label":"Авто","color":"linear-gradient(135deg,#f5faf7 50%,#263b34 50%)"},{"id":"white","label":"White Velvet","color":"linear-gradient(145deg,#fff,#d7e8e1)"},{"id":"graphite","label":"Classic Graphite","color":"linear-gradient(145deg,#65727b,#191e24)"},{"id":"emerald","label":"Emerald Royale","color":"linear-gradient(145deg,#48766a,#101c1b)"},{"id":"sapphire","label":"Midnight Sapphire","color":"linear-gradient(145deg,#536c96,#121b2d)"},{"id":"plum","label":"Copper Dune","color":"linear-gradient(145deg,#a0806d,#241c1c)"}]),paletteKey='seyveo-watch-palette-v1';
@@ -276,19 +300,19 @@ function armRemoteIdle(){
 }
 function setRemote(open,focus=true){
  if(!stage)return;
- const active=!!open&&isDigital(),panel=stage.querySelector('.sw-remote'),button=stage.querySelector('.sw-remote-open');
+ const active=!!open&&hasSpectrum(),panel=stage.querySelector('.sw-remote'),button=stage.querySelector('.sw-remote-open');
  const wasOpen=stage.classList.contains('is-remote-open');
  clearRemoteIdle();clearTimeout(remoteExit);remoteExit=0;remotePointer=null;
  panel.classList.remove('is-leaving');
  if(queueOpen())setQueue(false,false);
  clearRemoteIdle();
- stage.classList.toggle('is-remote-open',active);button.setAttribute('aria-expanded',String(active));button.hidden=active||!isDigital();
+ stage.classList.toggle('is-remote-open',active);button.setAttribute('aria-expanded',String(active));button.hidden=active||!hasSpectrum();
  if(active){panel.hidden=false;paintRemote();if(focus)panel.querySelector('[data-sw-action="back"]').focus({preventScroll:true});armRemoteIdle();}
  else if(wasOpen&&focus&&dialog.open&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
   panel.classList.add('is-leaving');remoteExit=setTimeout(()=>{panel.hidden=true;panel.classList.remove('is-leaving');remoteExit=0;},220);
  }else panel.hidden=true;
- if(!active&&focus&&isDigital())button.focus({preventScroll:true});
- if(isDigital())dialog.querySelector('.sw-status').textContent=active?'Управление текущим плеером SEYVEO':'Коснись спектра, чтобы открыть пульт музыки.';
+ if(!active&&focus&&hasSpectrum())button.focus({preventScroll:true});
+ if(hasSpectrum())dialog.querySelector('.sw-status').textContent=active?'Управление текущим плеером SEYVEO':'Коснись спектра, чтобы открыть пульт музыки.';
 }
 function paintRemoteRange(range){
  const min=Number(range.min)||0,max=Number(range.max)||100;
@@ -348,7 +372,7 @@ function bindRemote(){
  const trigger=stage.querySelector('.sw-remote-open'),track=stage.querySelector('.sw-remote-track-row');
  let hold=0,press=null,suppressUntil=0;
  const cancelHold=()=>{clearTimeout(hold);hold=0;press=null;};
- const openQueue=()=>{if(!isDigital()||!dialog.open)return;if(!stage.classList.contains('is-remote-open'))setRemote(true,false);setQueue(true);};
+ const openQueue=()=>{if(!hasSpectrum()||!dialog.open)return;if(!stage.classList.contains('is-remote-open'))setRemote(true,false);setQueue(true);};
  for(const target of [trigger,track]){
   target.addEventListener('pointerdown',e=>{if(e.button!==0||queueOpen())return;cancelHold();press={id:e.pointerId,x:e.clientX,y:e.clientY};hold=setTimeout(()=>{if(!press)return;suppressUntil=Infinity;openQueue();},550);});
   target.addEventListener('contextmenu',e=>{e.preventDefault();cancelHold();suppressUntil=Date.now()+400;openQueue();});
