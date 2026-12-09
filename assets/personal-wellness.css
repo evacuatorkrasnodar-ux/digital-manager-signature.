@@ -1393,3 +1393,6 @@
 #calendarSpaceDialog #pwHarmonyQuick #pwQuickDetail{background:transparent;color:#216d68;min-height:40px}
 #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-leaf{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 @media(prefers-reduced-motion:reduce){#calendarSpaceDialog #pwQuickMeter{transition:none}}
+
+#calendarSpaceDialog #pwHarmonyQuick .pw-quick-sleep-quality{display:grid;grid-template-columns:1fr minmax(0,1fr);align-items:center;gap:8px;font-size:12px;color:#59716b}
+#calendarSpaceDialog #pwHarmonyQuick select{height:44px;min-width:0;padding:6px 10px;border:1px solid #dce5e2;border-radius:22px;background:#fff;color:#243d39;font-size:14px}
