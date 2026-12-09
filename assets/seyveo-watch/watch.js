@@ -425,36 +425,40 @@ function careCancelHold(){clearTimeout(careHold);careHold=0;carePress=null;}
 function closeCareWatch(focus=false){
  if(!stage)return;
  careCancelHold();careMode='';careKey='';careOrigin='';careSuppress=0;
- stage.classList.remove('is-care-open');stage.querySelector('.sw-care-overlay').hidden=true;
+ stage.classList.remove('is-care-open','is-care-circle');stage.querySelector('.sw-care-overlay').hidden=true;
  const trigger=stage.querySelector('.sw-care-trigger');trigger.hidden=face!=='harmony';
  if(focus&&face==='harmony')trigger.focus({preventScroll:true});
+ window.SEYVEO_SIGNATURE?.wake?.();
 }
 function careText(tag,value,cls){const node=document.createElement(tag);node.textContent=value;if(cls)node.className=cls;return node;}
 function openCareWatch(mode,key='',origin=''){
  if(face!=='harmony'||!dialog?.open)return;
  careMode=mode;careKey=key;careOrigin=origin;
- stage.classList.add('is-care-open');stage.querySelector('.sw-care-trigger').hidden=true;
+ stage.classList.add('is-care-open');stage.classList.toggle('is-care-circle',mode==='circle');stage.querySelector('.sw-care-trigger').hidden=true;
  const overlay=stage.querySelector('.sw-care-overlay'),circle=overlay.querySelector('.sw-care-circle'),wheel=overlay.querySelector('.sw-care-wheel-panel');
  overlay.hidden=false;circle.hidden=mode!=='circle';wheel.hidden=mode==='circle';
  if(mode==='circle')renderCareCircle();else renderCareWheel();
+ window.SEYVEO_SIGNATURE?.wake?.();
 }
 function renderCareCircle(){
  const circle=stage.querySelector('.sw-care-circle'),rows=careApi()?.circle?.()||[];
  circle.replaceChildren();circle.classList.toggle('is-dense',rows.length>6);
  const svg=document.createElementNS(SVG,'svg');svg.setAttribute('viewBox','0 -35 320 390');svg.setAttribute('aria-hidden','true');
+ svg.innerHTML='<defs><linearGradient id="swCarePearl" x1="10%" y1="0%" x2="95%" y2="100%"><stop class="sw-care-pearl-light" offset="0"/><stop class="sw-care-pearl-mid" offset=".48"/><stop class="sw-care-pearl-edge" offset="1"/></linearGradient><radialGradient id="swCareJade" cx="35%" cy="22%" r="95%"><stop class="sw-care-jade-light" offset="0"/><stop class="sw-care-jade-mid" offset=".55"/><stop class="sw-care-jade-edge" offset="1"/></radialGradient></defs>';
  for(const item of rows){
   const g=item.geometry;
   const petal=document.createElementNS(SVG,'path');petal.setAttribute('d',g.path);petal.setAttribute('class','sw-care-petal');svg.append(petal);
-  const progress=document.createElementNS(SVG,'path');progress.setAttribute('d',g.sweep);progress.setAttribute('class','sw-care-petal-progress');progress.setAttribute('stroke-width',g.sweepWidth);progress.setAttribute('pathLength','100');progress.setAttribute('stroke-dasharray',(item.ratio*100)+' 100');svg.append(progress);
+  const progress=document.createElementNS(SVG,'path');progress.setAttribute('d',g.sweep);progress.setAttribute('class','sw-care-petal-progress');progress.setAttribute('stroke-width',g.sweepWidth);progress.setAttribute('pathLength','100');progress.setAttribute('stroke-dasharray',(item.ratio*100)+' 100');progress.setAttribute('opacity',item.ratio>0?'1':'0');svg.append(progress);
+  const edge=document.createElementNS(SVG,'path');edge.setAttribute('d',g.path);edge.setAttribute('class','sw-care-petal-edge');svg.append(edge);
  }
  circle.append(svg);
  for(const item of rows){
-  const b=document.createElement('button');b.type='button';b.className='sw-care-leaf';b.style.left=(item.geometry.cx/320*100)+'%';b.style.top=((item.geometry.cy+35)/390*100)+'%';
+  const b=document.createElement('button');b.type='button';b.className='sw-care-leaf';const inset=rows.length>6?.84:.77,x=160+(item.geometry.cx-160)*inset,y=160+(item.geometry.cy-160)*inset;b.style.left=(x/320*100)+'%';b.style.top=((y+35)/390*100)+'%';
   b.setAttribute('aria-label',item.label+(item.goal?' · '+Math.round(item.ratio*100)+'%':''));
   b.innerHTML=item.icon;b.append(careText('span',item.label),careText('small',item.goal?Math.round(item.ratio*100)+'%':'—'));
   b.addEventListener('click',()=>openCareWatch('actions',item.key,'circle'));circle.append(b);
  }
- const center=document.createElement('button');center.type='button';center.className='sw-care-center';center.setAttribute('aria-label','Вернуться к часам');center.append(careText('span','Забота'),careText('small','Назад'));center.addEventListener('click',()=>closeCareWatch(true));circle.append(center);
+ const center=document.createElement('button');center.type='button';center.className='sw-care-center';center.setAttribute('aria-label','Вернуться к часам');center.title='Вернуться к часам';center.addEventListener('click',()=>closeCareWatch(true));circle.append(center);
  if(!rows.length){const empty=careText('p','Выбери направления в разделе «Забота»','sw-care-empty-circle');circle.append(empty);}
 }
 function scheduleCareWheel(){
