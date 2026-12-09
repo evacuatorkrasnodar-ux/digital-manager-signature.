@@ -108,3 +108,5 @@ body.sb-quiet-cinema #svBrowserIndependentDock{display:none!important}#sbCinemaR
 #sbCleanTabs .sb-new-tab .sb-clean-tab-open{padding:8px 6px}
 
 #sbCleanTabs header strong{font-weight:550}#sbCleanTabs [aria-checked=true] .sb-mode-switch{background:#216D68}#sbCleanTabs [aria-checked=true] .sb-mode-switch:after{left:18px}
+
+#sbCleanTabs .sb-history-list button{grid-template-columns:24px minmax(0,1fr) max-content;gap:8px;box-sizing:border-box;padding:0 4px}#sbCleanTabs .sb-history-list button span:nth-child(2){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#sbCleanTabs .sb-history-list button span:last-child{font-size:12px;white-space:nowrap}#sbCleanTabs .sb-history-icon{display:grid;place-items:center;font-size:16px}#sbCleanTabs .sb-history-icon img{width:20px;height:20px;object-fit:contain}#sbCleanTabs .sb-history-day{padding:12px 4px 5px;font-size:12px;font-weight:600;color:#52636d}#sbCleanTabs .sb-history-clear{display:block;width:min(100%,460px);min-height:44px;margin:12px auto;border-radius:20px;background:#ffffff77;color:#216d68} 
