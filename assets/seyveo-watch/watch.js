@@ -216,15 +216,29 @@ const REMOTE_ICONS=Object.freeze({
 });
 const remoteIcon=id=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+REMOTE_ICONS[id]+'</svg>';
 function remoteMarkup(){
- return '<button type="button" class="sw-remote-open" aria-label="Открыть пульт музыки" aria-expanded="false">'+remoteIcon('music')+'</button><section class="sw-remote" aria-label="Пульт SEYVEO Music" hidden><div class="sw-remote-head"><button type="button" data-sw-action="back" aria-label="Вернуться к часам">'+remoteIcon('back')+'</button><strong>SEYVEO Music</strong><span></span></div><div class="sw-remote-track-row"><span class="sw-remote-art" aria-hidden="true">'+remoteIcon('music')+'</span><div class="sw-remote-track"><strong data-sw-track>Нет трека</strong><small data-sw-artist>Выбери музыку в плеере</small></div></div><div class="sw-remote-spectrum" aria-hidden="true">'+'<i></i>'.repeat(31)+'</div><div class="sw-remote-seek"><input type="range" min="0" max="1000" value="0" step="1" data-sw-range="seek" aria-label="Перемотка"><div><span data-sw-elapsed>0:00</span><span data-sw-duration>—</span></div></div><div class="sw-remote-controls"><button type="button" data-sw-action="previous" aria-label="Предыдущий трек">'+remoteIcon('previous')+'</button><button type="button" data-sw-action="play" aria-label="Воспроизвести">'+remoteIcon('play')+'</button><button type="button" data-sw-action="next" aria-label="Следующий трек">'+remoteIcon('next')+'</button></div><div class="sw-remote-volume">'+remoteIcon('volume')+'<input type="range" min="0" max="100" step="1" value="50" data-sw-range="volume" aria-label="Громкость музыки"></div></section>';
+ return '<button type="button" class="sw-remote-open" aria-label="Открыть пульт музыки" aria-expanded="false">'+remoteIcon('music')+'</button><section class="sw-remote" aria-label="Пульт SEYVEO Music" hidden><div class="sw-remote-head"><button type="button" class="sw-remote-grabber" data-sw-action="back" aria-label="Вернуться к часам"><span aria-hidden="true"></span></button><strong>SEYVEO Music</strong></div><div class="sw-remote-track-row"><span class="sw-remote-art" aria-hidden="true">'+remoteIcon('music')+'</span><div class="sw-remote-track"><strong data-sw-track>Нет трека</strong><small data-sw-artist>Выбери музыку в плеере</small></div></div><div class="sw-remote-spectrum" aria-hidden="true">'+'<i></i>'.repeat(31)+'</div><div class="sw-remote-seek"><input type="range" min="0" max="1000" value="0" step="1" data-sw-range="seek" aria-label="Перемотка"><div><span data-sw-elapsed>0:00</span><span data-sw-duration>—</span></div></div><div class="sw-remote-controls"><button type="button" data-sw-action="previous" aria-label="Предыдущий трек">'+remoteIcon('previous')+'</button><button type="button" data-sw-action="play" aria-label="Воспроизвести">'+remoteIcon('play')+'</button><button type="button" data-sw-action="next" aria-label="Следующий трек">'+remoteIcon('next')+'</button></div><div class="sw-remote-volume">'+remoteIcon('volume')+'<input type="range" min="0" max="100" step="1" value="50" data-sw-range="volume" aria-label="Громкость музыки"></div></section>';
 }
 const remoteTime=n=>Number.isFinite(n)&&n>=0?Math.floor(n/60)+':'+pad(Math.floor(n%60)):'—';
+const REMOTE_IDLE_MS=7000;
+let remoteIdle=0,remoteExit=0,remotePointer=null;
+function clearRemoteIdle(){clearTimeout(remoteIdle);remoteIdle=0;}
+function armRemoteIdle(){
+ clearRemoteIdle();
+ if(!dialog?.open||!stage?.classList.contains('is-remote-open')||remotePointer!==null||document.hidden)return;
+ remoteIdle=setTimeout(()=>{if(remotePointer===null&&stage.classList.contains('is-remote-open'))setRemote(false);},REMOTE_IDLE_MS);
+}
 function setRemote(open,focus=true){
  if(!stage)return;
  const active=!!open&&isDigital(),panel=stage.querySelector('.sw-remote'),button=stage.querySelector('.sw-remote-open');
- stage.classList.toggle('is-remote-open',active);panel.hidden=!active;button.setAttribute('aria-expanded',String(active));button.hidden=active||!isDigital();
- if(active){paintRemote();if(focus)panel.querySelector('[data-sw-action="back"]').focus({preventScroll:true});}
- else if(focus&&isDigital())button.focus({preventScroll:true});
+ const wasOpen=stage.classList.contains('is-remote-open');
+ clearRemoteIdle();clearTimeout(remoteExit);remoteExit=0;remotePointer=null;
+ panel.classList.remove('is-leaving');
+ stage.classList.toggle('is-remote-open',active);button.setAttribute('aria-expanded',String(active));button.hidden=active||!isDigital();
+ if(active){panel.hidden=false;paintRemote();if(focus)panel.querySelector('[data-sw-action="back"]').focus({preventScroll:true});armRemoteIdle();}
+ else if(wasOpen&&focus&&dialog.open&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+  panel.classList.add('is-leaving');remoteExit=setTimeout(()=>{panel.hidden=true;panel.classList.remove('is-leaving');remoteExit=0;},220);
+ }else panel.hidden=true;
+ if(!active&&focus&&isDigital())button.focus({preventScroll:true});
  if(isDigital())dialog.querySelector('.sw-status').textContent=active?'Управление текущим плеером SEYVEO':'Коснись спектра, чтобы открыть пульт музыки.';
 }
 function paintRemoteRange(range){
@@ -259,6 +273,25 @@ function paintRemote(){
  paintRemoteRange(seek);paintRemoteRange(volume);
 }
 function bindRemote(){
+ const panel=stage.querySelector('.sw-remote');
+ let gesture=null;
+ panel.addEventListener('pointerdown',e=>{
+  if(!stage.classList.contains('is-remote-open')||remotePointer!==null)return;
+  remotePointer=e.pointerId;clearRemoteIdle();
+  gesture=e.target.closest('input,button:not(.sw-remote-grabber)')?null:{id:e.pointerId,x:e.clientX,y:e.clientY};
+ });
+ function endPointer(e){
+  if(remotePointer!==e.pointerId)return;
+  remotePointer=null;
+  const swipe=e.type==='pointerup'&&gesture?.id===e.pointerId&&e.clientY-gesture.y>36&&Math.abs(e.clientX-gesture.x)<Math.max(28,(e.clientY-gesture.y)*.65);
+  gesture=null;
+  if(swipe){setRemote(false);return;}
+  armRemoteIdle();
+ }
+ window.addEventListener('pointerup',endPointer);window.addEventListener('pointercancel',endPointer);
+ window.addEventListener('blur',()=>{remotePointer=null;gesture=null;armRemoteIdle();});
+ for(const event of ['click','input','change','keydown'])panel.addEventListener(event,armRemoteIdle);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){clearRemoteIdle();remotePointer=null;gesture=null;}else armRemoteIdle();});
  stage.querySelectorAll('[data-sw-range]').forEach(range=>{paintRemoteRange(range);range.addEventListener('input',()=>paintRemoteRange(range));range.addEventListener('change',()=>paintRemoteRange(range));});
  stage.querySelector('.sw-remote-open').addEventListener('click',()=>setRemote(true));
  stage.querySelectorAll('[data-sw-action]').forEach(b=>b.addEventListener('click',()=>{
