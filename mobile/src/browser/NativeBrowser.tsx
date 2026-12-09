@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {loadBrowserSession,saveBrowserSession} from './session-store';
 import {browserLibrary,type SavedLink} from './browser-library';
-import {checkBrowserAddress} from './address-safety';
+import {checkBrowserAddress,resolveBrowserInput} from './address-safety';
 import {loadCookieExceptions,saveCookieExceptions,hostnameForException,loadCookieBlock,saveCookieBlock} from './cookie-exceptions';
 import {View,Text,TextInput,Pressable,ScrollView,Alert,Platform} from 'react-native';
 import {File,Paths} from 'expo-file-system';
@@ -9,7 +9,7 @@ import {translateText,translateEndpoint,usableTranslationEndpoint} from './trans
 import {WebView} from 'react-native-webview';
 import {sharedMediaSession} from '../media/sharedMediaSession';
 type Tab={id:number;url:string;scrollY?:number};
-const HOME='https://www.wikipedia.org/';
+const HOME='https://ya.ru/';
 export function NativeBrowser(){
  const web=useRef<WebView>(null);
  const selectedTabId=useRef(1);
@@ -141,7 +141,7 @@ export function NativeBrowser(){
  function select(tab:Tab){captureScroll();selectedTabId.current=tab.id;setMediaVisible(false);setMediaPaused(false);setActive(tab.id);setAddress(tab.url);setBack(false);setForward(false)}
  function add(){if(privateMode)return;if(tabs.filter(t=>t.id!==0).length>=10){Alert.alert('Лимит вкладок','Можно сохранить до 10 обычных вкладок. Закройте одну, чтобы открыть новую.');return;}const t={id:nextId,url:HOME};setTabs(old=>[...old,t]);setNextId(n=>n+1);select(t)}
  function close(id:number){if(privateMode)return;const left=tabs.filter(t=>t.id!==id);if(!left.length){const t={id:nextId,url:HOME};setNextId(n=>n+1);setTabs([t]);select(t);return}setTabs(left);if(active===id)select(left[Math.max(0,tabs.findIndex(t=>t.id===id)-1)])}
- function navigate(){sharedMediaSession.clear('browser',String(active));activeMediaId.current=null;setMediaVisible(false);setMediaPaused(false);const value=address.trim();const raw=value.includes('://')?value:'https://'+value;try{const url=new URL(raw);const check=checkBrowserAddress(url.href);if(!check.allowed)throw Error();const open=()=>{setTabs(old=>old.map(t=>t.id===active?{...t,url:url.href}:t));setAddress(url.href)};if(check.warning)Alert.alert('Проверьте адрес',check.warning,[{text:'Отмена',style:'cancel'},{text:'Открыть',onPress:open}]);else open()}catch{setAddress(current.url)}}
+ function navigate(){sharedMediaSession.clear('browser',String(active));activeMediaId.current=null;setMediaVisible(false);setMediaPaused(false);const resolved=resolveBrowserInput(address);if(!resolved){setTranslationNotice('Введите адрес сайта или поисковый запрос.');return}const check=checkBrowserAddress(resolved);if(!check.allowed){setTranslationNotice(check.warning);return}const open=()=>{setTabs(old=>old.map(t=>t.id===active?{...t,url:resolved}:t));setAddress(resolved);setTranslationNotice('')};if(check.warning)Alert.alert('Проверьте адрес',check.warning,[{text:'Отмена',style:'cancel'},{text:'Открыть',onPress:open}]);else open()}
  return <View style={{flex:1,backgroundColor:'#11161b'}}>
   <View style={{flexDirection:'row',justifyContent:'flex-end',alignItems:'center',gap:16,paddingHorizontal:12,paddingTop:5}}><Pressable accessibilityRole="button" accessibilityLabel="Переключить блокировку сторонних cookies" onPress={()=>{if(Platform.OS==='ios'){Alert.alert('Защита от отслеживания','Этот переключатель управляет сторонними cookies в Android WebView. В iOS действуют правила WebKit, а полноценная блокировка трекеров пока не подключена.');return}Alert.alert('Сторонние cookies',blockThirdPartyCookies?'Разрешить сторонние cookies? Страница перезагрузится.':'Ограничить сторонние cookies? Некоторые сайты могут потребовать повторный вход. Страница перезагрузится.',[{text:'Отмена',style:'cancel'},{text:'Применить',onPress:()=>{void saveCookieBlock(!blockThirdPartyCookies).then(ok=>{if(ok)setBlockThirdPartyCookies(v=>!v);else setTranslationNotice('Не удалось сохранить настройку cookies.')})}}])}}><Text style={{color:'#d6e3e5',fontSize:12}}>{Platform.OS==='ios'?'Приватность · iOS':blockThirdPartyCookies?'Cookies 3-х сторон: выкл.':'Cookies 3-х сторон: вкл.'}</Text></Pressable><Pressable accessibilityRole="button" disabled={!sessionReady} onPress={togglePrivate}><Text style={{color:privateMode?'#f0d7a4':'#d6e3e5'}}>{privateMode?'Закрыть приватную вкладку':'Приватная вкладка'}</Text></Pressable></View>
   {Platform.OS==='android'&&!privateMode&&blockThirdPartyCookies?<View style={{alignItems:'flex-end',paddingHorizontal:12}}><Pressable onPress={toggleCookieException} accessibilityRole="button"><Text style={{color:'#b8d3d0',fontSize:12}}>{excepted?'Убрать исключение · '+currentHost:'Разрешить cookies для сайта'}</Text></Pressable></View>:null}
