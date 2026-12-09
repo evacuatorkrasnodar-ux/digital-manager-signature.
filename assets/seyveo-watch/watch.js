@@ -313,7 +313,7 @@ function remoteMarkup(){
 }
 const remoteTime=n=>Number.isFinite(n)&&n>=0?Math.floor(n/60)+':'+pad(Math.floor(n%60)):'—';
 const REMOTE_IDLE_MS=7000;
-let remoteIdle=0,remoteExit=0,remotePointer=null,queueFiles=[],queueCurrent=null,queueSource="",queueCount=60,queueRefreshAt=0,queueFrame=0;
+let remoteIdle=0,remoteExit=0,remotePointer=null,queueFiles=[],queueCurrent=null,queueSource="",queueCount=60,queueRefreshAt=0;
 const queueOpen=()=>!!stage?.classList.contains("is-queue-open");
 function setQueue(open,focus=true){
  if(!stage)return;
@@ -342,24 +342,13 @@ function paintQueue(force=false){
  list.append(fragment);list.scrollTop=scroll;scheduleQueueWheel();
 }
 function scheduleQueueWheel(){
- if(queueFrame||!queueOpen())return;
- queueFrame=requestAnimationFrame(()=>{
-  queueFrame=0;if(!queueOpen())return;
-  const list=stage.querySelector(".sw-queue-list"),rows=[...list.querySelectorAll(".sw-queue-row,.sw-queue-more")];
-  const height=list.clientHeight;if(!height||!rows.length)return;
-  const pad=Math.max(0,(height-rows[0].offsetHeight)/2),padding=pad+"px";
-  if(list.style.getPropertyValue("--sw-wheel-pad")!==padding)list.style.setProperty("--sw-wheel-pad",padding);
-  const mid=list.scrollTop+height/2;
-  let nearest=null,distance=Infinity;
-  for(const row of rows){
-   const delta=row.offsetTop+row.offsetHeight/2-mid,d=Math.abs(delta);
-   if(d<distance){distance=d;nearest=row;}
-   const depth=Math.min(1,d/Math.max(1,height/2));
-   row.style.setProperty("--sw-wheel-scale",String(1-.17*depth));
-   row.style.setProperty("--sw-wheel-opacity",String(1-.57*depth));
-  }
-  for(const row of rows)row.classList.toggle("is-wheel-center",row===nearest);
- });
+ if(!queueOpen())return;
+ const list=stage.querySelector(".sw-queue-list");if(!list)return;
+ list.style.removeProperty("--sw-wheel-pad");
+ for(const row of list.querySelectorAll(".sw-queue-row,.sw-queue-more")){
+  row.style.removeProperty("--sw-wheel-scale");row.style.removeProperty("--sw-wheel-opacity");
+  row.classList.remove("is-wheel-center");
+ }
 }
 function clearRemoteIdle(){clearTimeout(remoteIdle);remoteIdle=0;}
 function armRemoteIdle(){
