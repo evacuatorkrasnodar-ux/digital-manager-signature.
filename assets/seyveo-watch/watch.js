@@ -319,7 +319,7 @@ function setQueue(open,focus=true){
  if(!stage)return;
  const active=!!open&&stage.classList.contains("is-remote-open"),panel=stage.querySelector(".sw-queue"),back=stage.querySelector(".sw-remote-grabber");
  stage.classList.toggle("is-queue-open",active);panel.hidden=!active;back.setAttribute("aria-label",active?"Вернуться к пульту":"Вернуться к часам");
- if(active){clearRemoteIdle();queueFiles=[];queueCurrent=null;queueSource="";queueCount=60;queueRefreshAt=0;panel.querySelector(".sw-queue-list").scrollTop=0;paintQueue(true);scheduleQueueWheel();if(focus)back.focus({preventScroll:true});}
+ if(active){clearRemoteIdle();queueFiles=[];queueCurrent=null;queueSource="";queueCount=60;queueRefreshAt=0;panel.querySelector(".sw-queue-list").scrollTop=0;paintQueue(true);resetQueueListPresentation();if(focus)back.focus({preventScroll:true});}
  else{queueFiles=[];queueCurrent=null;queueSource="";if(focus)back.focus({preventScroll:true});armRemoteIdle();}
 }
 function paintQueue(force=false){
@@ -339,9 +339,9 @@ function paintQueue(force=false){
  const fragment=document.createDocumentFragment();
  files.slice(0,queueCount).forEach(file=>{const row=metadata.get(file),button=document.createElement("button"),copy=document.createElement("span"),title=document.createElement("strong"),artist=document.createElement("small");button.type="button";button.className="sw-queue-row";title.textContent=row?.title||file.name||"Без названия";artist.textContent=row?.artist||"Моя музыка";copy.append(title,artist);button.append(copy);const icon=document.createElement("span");icon.className="sw-queue-icon";icon.innerHTML=remoteIcon("play");button.append(icon);button.addEventListener("click",()=>{const ok=at>=0?music.queueSelect?.(file,true):music.studioSelect?.(file,true);if(ok!==false){setQueue(false);paintRemote();}});fragment.append(button);});
  if(files.length>queueCount){const more=document.createElement("button");more.type="button";more.className="sw-queue-more";more.textContent="Ещё треки";more.addEventListener("click",()=>{queueCount+=60;paintQueue(true);});fragment.append(more);}
- list.append(fragment);list.scrollTop=scroll;scheduleQueueWheel();
+ list.append(fragment);list.scrollTop=scroll;resetQueueListPresentation();
 }
-function scheduleQueueWheel(){
+function resetQueueListPresentation(){
  if(!queueOpen())return;
  const list=stage.querySelector(".sw-queue-list");if(!list)return;
  list.style.removeProperty("--sw-wheel-pad");
@@ -406,8 +406,8 @@ function paintRemote(){
 function bindRemote(){
  const panel=stage.querySelector('.sw-remote');
  const wheel=stage.querySelector('.sw-queue-list');
- wheel.addEventListener('scroll',scheduleQueueWheel,{passive:true});
- window.addEventListener('resize',scheduleQueueWheel);
+ wheel.addEventListener('scroll',resetQueueListPresentation,{passive:true});
+ window.addEventListener('resize',resetQueueListPresentation);
  let gesture=null;
  panel.addEventListener('pointerdown',e=>{
   if(!stage.classList.contains('is-remote-open')||remotePointer!==null)return;
