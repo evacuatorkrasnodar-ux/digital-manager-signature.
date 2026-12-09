@@ -75,3 +75,17 @@ body.seyveo-browser-open > footer.dock{visibility:hidden!important;pointer-event
 
 /* Clip the desktop iframe scrollbar while preserving scrolling. */
 @media (hover:hover) and (pointer:fine){#seyveoBrowser .seyveo-browser-content>iframe:not([hidden]){width:calc(100% + 17px);max-width:none;flex-shrink:0}}
+
+#sbCleanTabs[hidden]{display:none!important}
+#sbCleanTabs{position:fixed;inset:36px 0 0;z-index:2147483050;background:linear-gradient(145deg,#f3f6f8,#c9e0db);padding:20px 20px 130px;overflow:auto;box-sizing:border-box;color:#34434c;font:15px system-ui,sans-serif}
+#sbCleanTabs header{display:flex;align-items:center;justify-content:space-between;max-width:1000px;margin:0 auto 18px;font-size:22px}
+#sbCleanTabs button{border:0;background:transparent;color:inherit;cursor:pointer;font:inherit}
+#sbCleanTabs header button{width:44px;height:44px;font-size:26px}
+.sb-clean-tab-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:1000px;margin:auto}
+.sb-clean-tab{position:relative;border-radius:22px;background:#ffffffa8;border:1px solid #fff;overflow:hidden;min-width:0}
+.sb-clean-tab.is-active{outline:2px solid #216d68;outline-offset:2px}
+#sbCleanTabs .sb-clean-tab-open{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;width:100%;aspect-ratio:3/4;padding:36px 10px 16px}
+.sb-clean-tab-open span{font-size:48px;font-weight:300;color:#216d68}
+.sb-clean-tab-open strong{font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sbCleanTabs .sb-clean-tab-close{position:absolute;top:4px;right:4px;width:44px;height:44px;font-size:25px}
+@media(min-width:700px){.sb-clean-tab-grid{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}}
