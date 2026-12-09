@@ -84,9 +84,16 @@ host.innerHTML=`
     </svg>
     <div id="pwHarmonyLeaves"></div>
    </div>
-   <div class="pw-harmony-result" aria-live="polite"><strong id="pwHarmonyPercent">—</strong><span id="pwHarmonyStatus">Настройте личные цели</span></div>
+   <button id="pwHarmonyChoose" class="pw-harmony-choose" type="button">
+    <svg class="pw-harmony-choose-icon" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13"/><circle cx="16" cy="16" r="8"/><circle cx="16" cy="16" r="3"/></svg>
+    <strong>Мои цели</strong><small id="pwHarmonyActiveCount"></small>
+    <svg class="pw-harmony-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+   </button>
+   <div class="pw-harmony-result" aria-live="polite">
+    <div class="pw-harmony-summary-part"><svg class="pw-harmony-mini-ring" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" class="pw-harmony-mini-track"/><circle cx="20" cy="20" r="16" pathLength="100" class="pw-harmony-mini-progress" id="pwHarmonyMiniProgress" transform="rotate(-90 20 20)"/></svg><div class="pw-harmony-summary-copy"><strong id="pwHarmonyPercent">—</strong><small id="pwHarmonyProgressLabel">Общий прогресс</small></div></div>
+    <div class="pw-harmony-summary-part"><svg class="pw-harmony-status-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C17.8 11 21 14.2 29 16C21 17.8 17.8 21 16 29C14.2 21 11 17.8 3 16C11 14.2 14.2 11 16 3Z"/></svg><div class="pw-harmony-summary-copy"><strong id="pwHarmonyStatus">В своём ритме</strong><small id="pwHarmonyStatusDetail">Настройте личные цели</small></div></div>
+   </div>
    <details id="pwHarmonyOverview" class="pw-harmony-overview"><summary id="pwHarmonyOverviewTitle">Все направления</summary><div id="pwHarmonyOverviewList"></div></details>
-   <button id="pwHarmonyChoose" class="pw-harmony-choose" type="button">Мои цели <span aria-hidden="true">›</span></button>
    <div class="pw-tiles pw-care-list pw-cycle-list" hidden aria-hidden="true">
    <button id="pwCycleOpen" class="pw-card pw-cycle-card" type="button" aria-expanded="false"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="7" width="22" height="21" rx="4"/><path d="M5 13h22M11 4v6M21 4v6M16 24s-5-3-5-6a2.8 2.8 0 0 1 5-1.6 2.8 2.8 0 0 1 5 1.6c0 3-5 6-5 6Z"/></svg><strong>Женский цикл</strong><small>Личный календарь</small><span class="pw-card-action" aria-hidden="true">${arrow}</span></button>
    </div>
@@ -748,8 +755,14 @@ function renderHarmony(celebrate=false){
  flower.style.setProperty('--pwh-turn',(finished*Math.min(42,180/n))+'deg');
  flower.style.setProperty('--pwh-release',String(finished/n));
  $('pwHarmonyOverviewTitle').textContent='Все направления · '+finished+' / '+n;
- $('pwHarmonyPercent').textContent=configured===n?percent+'%':finished+' / '+n;
- $('pwHarmonyStatus').textContent=complete?'Гармония дня достигнута':configured<n?'Настройте личные цели':'Выполнение личных целей';
+ $('pwHarmonyActiveCount').textContent=n+(n===1?' цель активна':n>=2&&n<=4?' цели активны':' целей активны');
+ $('pwHarmonyPercent').textContent=configured===n?percent+' %':finished+' / '+n;
+ $('pwHarmonyProgressLabel').textContent=configured===n?'Общий прогресс':'Выполнено целей';
+ const miniRatio=configured===n?sum/n:finished/n;
+ $('pwHarmonyMiniProgress').style.strokeDasharray=(miniRatio*100)+' 100';
+ $('pwHarmonyMiniProgress').style.opacity=miniRatio>0?'1':'0';
+ $('pwHarmonyStatus').textContent=complete?'Гармония дня':configured<n?'Личные цели':percent>0?'В своём ритме':'Новый день';
+ $('pwHarmonyStatusDetail').textContent=complete?'Все цели выполнены':configured<n?'Настройте цели':percent>0?'Забота о себе':'Начните с малого';
  $('pwHarmonyRing').style.strokeDasharray='100 100';
  const visible=!$('pwCare').classList.contains('is-focused');
  flower.classList.toggle('is-complete',complete&&visible);
