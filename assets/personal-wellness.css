@@ -1148,3 +1148,29 @@
 @media(prefers-reduced-motion:reduce){
  #calendarSpaceDialog[data-space="care"] #pwCare :is(#pwHarmonySectors,#pwHarmonyLeaves,.pw-harmony-petal,.pw-harmony-leaf,.pw-harmony-sweep,.pw-harmony-core){transition:none!important}
 }
+
+/* Harmony V41 — double pearl rim with one real progress arc per active goal. */
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-rim{
+ pointer-events:none;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-rim-channel{
+ fill:none;stroke:#c3d0cd;stroke-width:4.7;opacity:.46;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare #pwHarmonyOuterArcs{
+ transform-box:view-box;transform-origin:160px 160px;
+ transform:rotate(var(--pwh-turn,0deg));
+ transition:transform 1.15s cubic-bezier(.22,.75,.22,1),opacity .5s ease;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-rim-progress,
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-ring{
+ fill:none;stroke:url(#pwhRimGreen);stroke-width:4.7;
+ stroke-linecap:round;stroke-dasharray:0 100;
+ transition:stroke-dasharray .85s cubic-bezier(.22,.75,.22,1),opacity .5s ease;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-rim-progress{opacity:0}
+#calendarSpaceDialog[data-space="care"] #pwCare #pwHarmonyRing{opacity:0;pointer-events:none}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-complete #pwHarmonyOuterArcs{opacity:0}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-complete #pwHarmonyRing{opacity:1}
+@media(prefers-reduced-motion:reduce){
+ #calendarSpaceDialog[data-space="care"] #pwCare :is(#pwHarmonyOuterArcs,.pw-harmony-rim-progress,#pwHarmonyRing){transition:none!important}
+}
