@@ -902,7 +902,7 @@ function resumeAfterSayvi(){
  return true;
 }
 function askSayvi(){
- if(root.hidden||typeof window.SEYVEO_CONVERSATION?.open!=='function')return false;
+ if(root.hidden||root.classList.contains('sb-exiting')||typeof window.SEYVEO_CONVERSATION?.open!=='function')return false;
  closeBrowserSearch();
  const url=currentUrl();
  if(managerOpen)tabManager(false);
@@ -911,7 +911,7 @@ function askSayvi(){
  root.hidden=true;
  document.body.classList.remove('seyveo-browser-open');
  document.dispatchEvent(new Event('seyveo:browser-close'));
- window.SEYVEO_CONVERSATION.open({source:'browser'});
+ try{window.SEYVEO_CONVERSATION.open({source:'browser'})}catch{resumeAfterSayvi();return false}
  if(!document.documentElement.classList.contains('seyveo-conversation')){
   resumeAfterSayvi();
   return false;
@@ -929,7 +929,7 @@ function askSayvi(){
  }else window.SEYVEO_CONVERSATION.status?.('Браузер · Сэйви на связи',2500);
  // User explicitly tapped the existing Sayvi sphere while browsing:
  // reveal all seven Flow modules IN Feather Chat, never on the website.
- document.dispatchEvent(new CustomEvent('seyveo:browser-flow-open',{detail:{url,tabId:active}}));
+ document.dispatchEvent(new CustomEvent('seyveo:browser-flow-open',{detail:{url:url?new URL(url).origin:null,tabId:active}}));
  return true;
 }
 /* Voice commands reuse the one microphone and existing browser navigation.
