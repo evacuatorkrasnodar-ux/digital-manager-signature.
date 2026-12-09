@@ -894,6 +894,7 @@ function resumeAfterSayvi(){
  suspendedForSayvi=false;
  if(!root.hidden)return false;
  root.hidden=false;
+ root.classList.remove('sb-exiting');
  document.body.classList.add('seyveo-browser-open');
  render(); // Restore the native page or web fallback after returning from Sayvi.
  document.dispatchEvent(new Event('seyveo:browser-open'));
@@ -977,6 +978,13 @@ function browserVoiceUnavailable(message){
  return true;
 }
 document.addEventListener('seyveo:conversation-close',resumeAfterSayvi);
+const grab=document.createElement('button');
+grab.type='button';grab.className='sb-browser-grab';grab.setAttribute('aria-label','Закрыть браузер');root.append(grab);
+let grabStart=null;
+grab.addEventListener('pointerdown',e=>{grabStart=e.clientY;grab.setPointerCapture(e.pointerId)});
+grab.addEventListener('pointerup',e=>{if(grabStart!==null&&e.clientY-grabStart>35)close();grabStart=null});
+grab.addEventListener('pointercancel',()=>{grabStart=null});
+grab.addEventListener('click',()=>close());
 function open(value){
  if(value&&!secureUrl(value))return false;
  suspendedForSayvi=false;
@@ -987,7 +995,8 @@ function open(value){
  document.dispatchEvent(new Event('seyveo:browser-open'));
  return true;
 }
-function close(){hideNativeSite();suspendedForSayvi=false;expandedHistory=null;closeBrowserSearch();tabManager(false);root.hidden=true;document.body.classList.remove('seyveo-browser-open');frame.removeAttribute('src');displayedTab=null;document.dispatchEvent(new Event('seyveo:browser-close'))}
+function close(){if(root.hidden||root.classList.contains('sb-exiting'))return;root.classList.add('sb-exiting');setTimeout(finishBrowserClose,220)}
+function finishBrowserClose(){root.classList.remove('sb-exiting');hideNativeSite();suspendedForSayvi=false;expandedHistory=null;closeBrowserSearch();tabManager(false);root.hidden=true;document.body.classList.remove('seyveo-browser-open');frame.removeAttribute('src');displayedTab=null;document.dispatchEvent(new Event('seyveo:browser-close'))}
 /* The dock house means SEYVEO Home, not Browser's internal blank tab.
    Keep all tab entries in the existing session for the next Browser visit. */
 function goToSeyveoHome(){
