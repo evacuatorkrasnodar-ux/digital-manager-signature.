@@ -1853,3 +1853,174 @@ body.seyveo-browser-open .seyveo-browser{
  body.seyveo-browser-open .seyveo-browser{padding-bottom:calc(62px + var(--seyveo-dock-bottom,7px) + 10px)!important}
 }
 @media(prefers-reduced-motion:reduce){body.seyveo-browser-open footer.dock.seyveo-browser-dock{transition:none!important}}
+
+
+/* SEYVEO Browser+ · Future / Silver pass
+   Compact chrome, generous page canvas, matte titanium surfaces.
+   This is a visual-only pass: navigation and existing controls stay intact. */
+.seyveo-browser{
+ --sb-accent:color-mix(in srgb,var(--text,#e9edf0) 72%,#9aa7ad);
+ --sb-edge:color-mix(in srgb,var(--text,#e9edf0) 15%,transparent);
+ --sb-surface:color-mix(in srgb,var(--bg,#11161b) 86%,var(--text,#e9edf0) 14%);
+ gap:8px;
+ padding: max(env(safe-area-inset-top),10px) 12px calc(max(env(safe-area-inset-bottom),10px) + 2px);
+ background:
+   radial-gradient(ellipse 90% 44% at 50% -12%,color-mix(in srgb,var(--text,#fff) 10%,transparent),transparent 75%),
+   var(--bg,#11161b);
+}
+.seyveo-browser::before{height:1px;opacity:.38}
+.seyveo-browser button:focus-visible,.seyveo-browser input:focus-visible{
+ outline:1.5px solid color-mix(in srgb,var(--text,#fff) 52%,transparent);
+ outline-offset:3px;
+}
+.seyveo-browser-home{
+ flex-basis:39px;height:39px;min-height:39px;max-height:39px;
+ gap:0;justify-content:center;
+}
+.seyveo-browser-kicker{
+ font-size:clamp(20px,5.2vw,25px);
+ line-height:1;letter-spacing:.31em;padding-left:.31em;
+ font-weight:300;opacity:.94;
+}
+.seyveo-browser-home h2{
+ font-size:9px;line-height:1.1;letter-spacing:.46em;padding-left:.46em;
+ opacity:.7;
+}
+.seyveo-browser-home .sb-browser-plus-mark{
+ top:-1px;right:-7px;font-size:11px;opacity:.72;
+}
+.seyveo-browser-bar{
+ height:52px;min-height:52px;max-height:52px;
+ border-radius:999px;
+ padding:3px 7px 3px 16px;
+ gap:8px;
+ background:color-mix(in srgb,var(--sv-home-glass) 72%,var(--text,#fff) 5%);
+ border:1px solid color-mix(in srgb,var(--text,#fff) 9%,transparent);
+ box-shadow:inset 0 1px 0 color-mix(in srgb,var(--text,#fff) 12%,transparent),0 8px 26px #0000000a;
+ -webkit-backdrop-filter:blur(22px) saturate(1.15);
+ backdrop-filter:blur(22px) saturate(1.15);
+}
+.seyveo-browser-bar input{font-size:14px;letter-spacing:.005em}
+.seyveo-browser-bar .seyveo-browser-scan{
+ width:38px;height:38px;border-radius:50%;
+ color:var(--text);opacity:.78;
+}
+.seyveo-browser-start{
+ padding:13px 1px 8px;
+}
+.seyveo-browser-start-heading{
+ margin-bottom:10px;font-size:11px;letter-spacing:.015em;
+ color:var(--text);opacity:.78;
+}
+.seyveo-browser-start-heading>button{
+ font-size:11px;opacity:.58;
+}
+.seyveo-browser-shortcuts{
+ grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;
+}
+.seyveo-browser-shortcuts button{
+ min-height:76px;border-radius:17px;padding:8px 3px;
+ gap:6px;
+ background:color-mix(in srgb,var(--sv-home-glass) 82%,var(--text,#fff) 3%);
+ border:1px solid color-mix(in srgb,var(--text,#fff) 7%,transparent);
+ box-shadow:inset 0 1px 0 color-mix(in srgb,var(--text,#fff) 9%,transparent);
+ transition:transform .22s ease,background .22s ease,border-color .22s ease;
+}
+.seyveo-browser-shortcuts button:active{transform:scale(.97)}
+.sb-site-mark{
+ width:27px;height:27px;border-radius:9px;
+ background:color-mix(in srgb,var(--text,#fff) 11%,var(--bg,#11161b));
+ color:var(--text);
+}
+.sb-yandex{background:#f5f6f3;color:#202326}
+.sb-youtube{background:#e92b36;color:#fff}
+.sb-wiki{background:color-mix(in srgb,var(--text,#fff) 9%,var(--bg,#11161b))}
+.seyveo-browser-shortcuts button span:not(.sb-site-mark){font-size:10px}
+.seyveo-browser-shortcuts button small{font-size:8px;opacity:.43}
+.seyveo-browser-recent{margin-top:17px}
+.seyveo-browser-recent [data-recent-tabs]{
+ grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;
+}
+.seyveo-browser-recent-item{
+ min-height:58px;padding:10px 12px!important;border-radius:14px;
+ background:color-mix(in srgb,var(--sv-home-glass) 78%,var(--text,#fff) 2%);
+ border:1px solid color-mix(in srgb,var(--text,#fff) 6%,transparent);
+}
+.seyveo-browser-recent-item strong{font-size:11px}
+.seyveo-browser-recent-item small{font-size:9px}
+.seyveo-browser-intro{display:none}
+.seyveo-browser-tabs{
+ order:3;min-height:31px;margin-top:0;gap:6px;
+}
+.seyveo-browser-tabs>[data-tabs]{gap:5px}
+.seyveo-browser-tab{
+ max-width:132px;border-radius:999px;
+ background:color-mix(in srgb,var(--sv-home-glass) 78%,transparent);
+ border:1px solid color-mix(in srgb,var(--text,#fff) 7%,transparent);
+}
+.seyveo-browser-tab.is-active{
+ background:color-mix(in srgb,var(--text,#fff) 12%,var(--sv-home-glass));
+ border-color:color-mix(in srgb,var(--text,#fff) 18%,transparent);
+}
+.seyveo-browser-tab button:first-child{
+ max-width:104px;padding:7px 9px;font-size:10px;
+}
+.seyveo-browser-tab button:last-child{font-size:15px;padding:4px 7px;opacity:.55}
+.seyveo-browser-tabs>[data-new]{
+ width:30px;height:30px;padding:0;display:grid;place-items:center;
+ border-radius:50%;font-size:19px;
+ background:color-mix(in srgb,var(--text,#fff) 10%,var(--sv-home-glass));
+ border:1px solid color-mix(in srgb,var(--text,#fff) 8%,transparent);
+}
+.seyveo-browser-content{
+ order:4;border-radius:16px;
+ background:var(--bg,#11161b);
+}
+.sb-browser-sitebar{
+ min-height:46px;height:46px;padding:0 12px;
+ background:color-mix(in srgb,var(--text,#fff) 8%,var(--bg,#11161b));
+ border:0;border-bottom:1px solid color-mix(in srgb,var(--text,#fff) 9%,transparent);
+ -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+}
+.sb-browser-sitebar-title{font-size:13px;font-weight:550;letter-spacing:.01em}
+.sb-browser-sitebar-menu-button,.sb-browser-sitebar-search-button{
+ width:34px;height:34px;border-radius:50%;
+ background:color-mix(in srgb,var(--text,#fff) 7%,transparent);
+}
+.seyveo-browser-blocked{padding:18px}
+.sb-browser-embed-message{
+ width:min(100%,300px);padding:20px 16px;gap:10px;
+ background:color-mix(in srgb,var(--sv-home-glass) 86%,var(--text,#fff) 3%);
+ border:1px solid color-mix(in srgb,var(--text,#fff) 8%,transparent);
+ border-radius:20px;
+ -webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);
+}
+.sb-browser-embed-message strong{font-size:14px}
+.sb-browser-embed-message p{font-size:11px;line-height:1.5}
+.sb-browser-embed-message button{
+ border-radius:999px;padding:10px 16px;
+ background:color-mix(in srgb,var(--text,#fff) 12%,var(--bg,#11161b))!important;
+}
+.seyveo-browser-frame-note{right:7px;bottom:7px;opacity:.7}
+.seyveo-browser-frame-note button{font-size:10px}
+.seyveo-browser-sheet{
+ border-color:color-mix(in srgb,var(--text,#fff) 12%,transparent);
+ background:color-mix(in srgb,var(--bg,#11161b) 82%,var(--text,#fff) 8%);
+}
+@media(max-height:700px){
+ .seyveo-browser{gap:6px}
+ .seyveo-browser-home{flex-basis:34px;height:34px;min-height:34px;max-height:34px}
+ .seyveo-browser-start{padding-top:8px}
+ .seyveo-browser-shortcuts button{min-height:66px}
+ .seyveo-browser-recent{margin-top:10px}
+}
+@media(max-width:390px){
+ .seyveo-browser{padding-left:9px;padding-right:9px}
+ .seyveo-browser-shortcuts{gap:5px}
+ .seyveo-browser-shortcuts button{min-height:70px}
+ .seyveo-browser-tabs{gap:4px}
+ .seyveo-browser-tab button:first-child{max-width:84px}
+}
+@media(prefers-reduced-motion:reduce){
+ .seyveo-browser-shortcuts button{transition:none}
+}
