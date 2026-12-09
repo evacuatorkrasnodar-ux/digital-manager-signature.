@@ -1458,7 +1458,7 @@
 #calendarSpaceDialog[data-space="care"] #pwCare.is-intro .pw-care-dashboard{gap:16px}
 #calendarSpaceDialog[data-space="care"] #pwCare.is-intro :is(.pw-harmony-heading,.pw-harmony-result,.pw-harmony-choose,.pw-harmony-overview,#pwHarmonyLeaves,#pwDayClock){display:none!important}
 #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-intro :is(#pwHarmonySectors,#pwHarmonySeams,#pwHarmonyOuterArcs,#pwHarmonyRing,#pwDayRim,.pw-harmony-final-field,.pw-harmony-glow){display:none!important}
-#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-intro .pw-harmony-unified{opacity:.42}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-intro :is(.pw-harmony-unified,.pw-harmony-rim){opacity:0;visibility:hidden}
 #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-intro .pw-harmony-core{
  transform:scale(3.2);transform-origin:160px 160px;transform-box:view-box;
 }
@@ -1770,4 +1770,37 @@
 }
 @media(prefers-reduced-motion:reduce){
  #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-dial-tint{transition:none}
+}
+
+/* Harmony V61 — the first circle is born from the original living Signature.
+   The layout remains fixed; only the SVG layers and labels are animated. */
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-first-reveal :is(.pw-harmony-rim,.pw-harmony-unified){
+ transform-box:view-box;transform-origin:160px 160px;
+ animation:pwFirstPearl .64s .12s cubic-bezier(.22,.75,.22,1) both;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-first-reveal :is(#pwHarmonySectors,#pwHarmonySeams){
+ transform-box:view-box;transform-origin:160px 160px;
+ animation:pwFirstPetals .70s .20s cubic-bezier(.22,.75,.22,1) both;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-first-reveal :is(.pw-harmony-petal,.pw-harmony-seam){
+ animation:none;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-first-reveal #pwHarmonyLeaves{
+ animation:pwWelcomeText .32s .72s both;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-first-reveal .pw-harmony-leaf{animation:none!important}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-first-reveal .pw-harmony-core{
+ transition:transform .80s cubic-bezier(.22,.75,.22,1);
+}
+@keyframes pwFirstPearl{
+ from{opacity:0;transform:scale(.48)}
+ 35%{opacity:.62}
+ to{opacity:1;transform:scale(1)}
+}
+@keyframes pwFirstPetals{
+ from{opacity:0;transform:scale(.53)}
+ to{opacity:1;transform:scale(1)}
+}
+@media(prefers-reduced-motion:reduce){
+ #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-first-reveal :is(.pw-harmony-rim,.pw-harmony-unified,#pwHarmonySectors,#pwHarmonySeams,#pwHarmonyLeaves,.pw-harmony-core){animation:none!important;transition:none!important}
 }

@@ -759,7 +759,7 @@ const TIMED_HABITS=new Set(['stretch','outdoors','meditation','digital','reading
 const HABIT_PRESETS={stretch:[2,5,10],outdoors:[5,15,30],meditation:[1,5,10],digital:[5,15,30],reading:[5,15,30]};
 let harmonyHabit='',harmonyReturnSlot=0,harmonyShownDay='',harmonyWasComplete=false,assemblyPending=false,assemblyTimer=0;
 const harmonyDemo={active:false,firstMeeting:false,previewSlots:null,previewGoals:null,previewValues:null,percent:0,timer:0,complete:false};
-let radialDraft=null,radialTimer=0,radialFinishing=false,faceOfferPending=false,facePreviewMode=false,facePreviewPlace='';
+let radialDraft=null,radialTimer=0,radialRevealTimer=0,radialFinishing=false,faceOfferPending=false,facePreviewMode=false,facePreviewPlace='';
 function harmonyIcon(key){
  const native=icon(key);if(native)return native;
  const paths={stretch:'M16 5a2 2 0 1 0 0 .1M7 11l9 3 9-3M16 14v7m0 0-5 7m5-7 5 7',outdoors:'M16 3 6 16h6L5 24h22l-7-8h6ZM16 24v5',meditation:'M16 6a3 3 0 1 0 0 .1M16 12l-5 7-6 4m11-11 5 7 6 4M10 26h12',digital:'M9 4h14v24H9zM13 24h6M5 5l22 22',morning:'M4 24h24M9 20a7 7 0 0 1 14 0M16 4v5M5 11l4 4m18-4-4 4',reading:'M16 8C12 4 7 4 3 6v20c5-2 9-2 13 1 4-3 8-3 13-1V6c-4-2-9-2-13 2v19',gratitude:'M16 27S4 20 4 12a6 6 0 0 1 12-2 6 6 0 0 1 12 2c0 8-12 15-12 15Z'};
@@ -1147,7 +1147,8 @@ function closeQuick(focus=true){
 const RADIAL_LABELS={water:'Вода',steps:'Шаги',breath:'Дыхание',eyes:'Глаза',sleep:'Сон',stretch:'Разминка',outdoors:'Воздух',meditation:'Медитация',digital:'Без экрана',morning:'Утро',reading:'Чтение',gratitude:'Благодарность'};
 function clearRadialClasses(){
  const care=$('pwCare'),flower=$('pwHarmonyFlower');
- care.classList.remove('is-picking');flower.classList.remove('is-picking','is-fanning','is-pruning');
+ clearTimeout(radialRevealTimer);radialRevealTimer=0;
+ care.classList.remove('is-picking');flower.classList.remove('is-picking','is-fanning','is-pruning','is-first-reveal');
  $('pwRadialActions').hidden=true;$('pwRadialCancel').disabled=false;
 }
 function cancelRadial(restore=true){
@@ -1162,7 +1163,11 @@ function startRadialPicker(){
  if(harmonyDemo.active&&!demo)return;
  radialDraft={slots:demo?[]:h.slots.slice(),goals:{...h.goals,water:state.waterGoal},demo,first:demo||!h.slots.length};
  radialFinishing=false;paintRadialPicker();
- const flower=$('pwHarmonyFlower');flower.classList.remove('is-fanning');void flower.offsetWidth;flower.classList.add('is-fanning');
+ const flower=$('pwHarmonyFlower');flower.classList.remove('is-fanning','is-first-reveal');void flower.offsetWidth;flower.classList.add('is-fanning');
+ if(radialDraft.first){
+  clearTimeout(radialRevealTimer);flower.classList.add('is-first-reveal');
+  radialRevealTimer=setTimeout(()=>{flower.classList.remove('is-first-reveal','is-fanning');radialRevealTimer=0;},1200);
+ }
  window.SEYVEO_SIGNATURE?.wake?.();
 }
 function paintRadialPicker(){
