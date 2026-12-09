@@ -152,7 +152,26 @@
 #svWatchGallery .sw-square-tick.is-quarter{stroke-width:2.4}
 #svWatchGallery .sw-stage.is-classic .sw-classic{display:inline}
 #svWatchGallery .sw-stage.is-classic :is(.pw-harmony-core,#swg-pwHarmonyFace){display:none}
-#svWatchGallery .sw-classic-number{font:400 19px Georgia,"Times New Roman",serif;fill:#285a52;font-variant-numeric:lining-nums}
+/* Classic: restrained satin dial, fine engraved marks and a polished central pin.
+   Only Classic uses these refinements, in both case shapes. */
+#svWatchGallery .sw-classic-number{font:400 19.5px Georgia,"Times New Roman",serif;fill:#224e47;font-variant-numeric:lining-nums tabular-nums;letter-spacing:-.25px}
+#svWatchGallery .sw-classic .sw-brand{font-size:11.5px;letter-spacing:3.3px;font-weight:600}
+#svWatchGallery .sw-classic .sw-date{font-size:10.8px;letter-spacing:.8px;font-weight:500}
+#svWatchGallery .sw-stage.is-classic .pw-clock-bezel-outer{stroke-width:1.55}
+#svWatchGallery .sw-stage.is-classic :is(.pw-clock-tick,.sw-square-tick){stroke-width:.7;opacity:.82}
+#svWatchGallery .sw-stage.is-classic :is(.pw-clock-tick,.sw-square-tick).is-major{stroke-width:1.45;opacity:1}
+#svWatchGallery .sw-stage.is-classic :is(.pw-clock-tick,.sw-square-tick).is-quarter{stroke-width:2}
+#svWatchGallery .sw-stage.is-classic .pw-clock-tick-rim{stroke-width:2.1}
+#svWatchGallery .sw-stage.is-classic .pw-clock-tick-rim.is-quarter{stroke-width:2.6}
+#svWatchGallery .sw-stage.is-classic .pw-clock-hour-rim{stroke-width:6.7;stroke:var(--sw-pwhClockPlatinum)}
+#svWatchGallery .sw-stage.is-classic .pw-clock-minute-rim{stroke-width:4.65;stroke:var(--sw-pwhClockPlatinum)}
+#svWatchGallery .sw-stage.is-classic .pw-clock-hour{stroke-width:4.65}
+#svWatchGallery .sw-stage.is-classic .pw-clock-minute{stroke-width:2.9}
+#svWatchGallery .sw-stage.is-classic .pw-clock-second{r:1.6}
+#svWatchGallery .sw-classic>circle:first-of-type{fill:url(#swg-pwhFacePearl);stroke:url(#swg-pwhClockPlatinum);stroke-width:1.15}
+#svWatchGallery .sw-classic>circle:last-of-type{fill:url(#swg-pwhClockSecondJade)}
+#svWatchGallery[data-watch-theme="light"] .sw-stage.is-classic #swg-pwhPearl>stop:nth-child(2){stop-color:#f7faf8}
+#svWatchGallery[data-watch-theme="light"] .sw-stage.is-classic #swg-pwhPearl>stop:nth-child(3){stop-color:#e4ece9}
 #svWatchGallery .sw-choices button[data-sw-choice="classic"]{grid-column:1/-1}
 
 /* Night collection: real SVG optical materials, not an inverted bitmap. The resolved app theme (including Auto) owns the watch palette. */
