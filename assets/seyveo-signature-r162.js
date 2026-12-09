@@ -7,7 +7,7 @@ function presence(p){if(['listening','thinking','speaking'].includes(p)){voicePh
 
 const noop=()=>{};
 const ownScript=document.currentScript;
-const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=379-care-two-drop-seal',ownScript.src).href;
+const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=380-care-welcome-day',ownScript.src).href;
 const isEmbeddedChat=window.parent!==window&&new URLSearchParams(location.search).get('embed')==='player';
 function qualityContext(c){return c.getContext('2d',{alpha:true});}
 function mount(parent,kind){
@@ -507,7 +507,8 @@ function tick(){
  if(carePresentation!==!!careTarget){carePresentation=!!careTarget;snapshot=spareSnapshot=largeSnapshot=null;lastState='';
   if(careTarget){careTarget.c.width=careTarget.c.width;careTarget.c.removeAttribute('data-signature-painted');painted.delete(careTarget.c);}
  }
- const careMode=careTarget?(careTarget.c.closest('.pw-harmony-flower')?.classList.contains('is-complete')?'open':'closed'):'';
+ const flower=careTarget?.c.closest('.pw-harmony-flower');
+ const careMode=careTarget?(flower?.classList.contains('is-intro')?'intro':flower?.classList.contains('is-assembling')?'assemble':flower?.classList.contains('is-complete')?'open':'closed'):'';
  largestPixels=Math.max(0,...targets.map(t=>t.side));
  const layoutChanged=targets.length!==previousTargets.length||targets.some(t=>!previousTargets.some(p=>p.c===t.c&&p.w===t.w&&p.h===t.h&&p.side===t.side&&p.x===t.x&&p.y===t.y));
  if(!targets.length){if(!suspended){api()?.suspend(true);suspended=true;}clearTimeout(loadTimer);loadTimer=0;schedule(600);return;}
