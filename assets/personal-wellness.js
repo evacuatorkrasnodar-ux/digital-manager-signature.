@@ -1693,11 +1693,40 @@ document.addEventListener('visibilitychange',()=>{
  }
  if(!document.hidden&&space){state=load();setInputDefaults();render();if(careTool==='habit')paintHabitTimer();}
 });
-/* Read-only data for the Settings watch gallery. */
+/* Settings watch gallery: same real journal and personal care goals. */
 window.SEYVEO_CARE_WATCH=Object.freeze({
  snapshot(now=new Date()){
   state=load();const h=readHarmony();
-  return {readings:h.slots.map(key=>({key,ratio:habitReading(key,h).ratio})),day:dayClock(now,state.sleepSchedule).ratio};
+  return {readings:h.slots.map(key=>{const r=habitReading(key,h);return {key,ratio:r.ratio,label:r.meta.label,unit:r.meta.unit,value:r.value,goal:r.goal,max:r.meta.max};}),day:dayClock(now,state.sleepSchedule).ratio};
+ },
+ circle(){
+  state=load();const h=readHarmony();
+  return h.slots.map((key,i)=>{const r=habitReading(key,h);return {key,label:r.meta.label,unit:r.meta.unit,value:r.value,goal:r.goal,ratio:r.ratio,max:r.meta.max,geometry:harmonySector(h.slots.length,i,true),icon:harmonyIcon(r.meta.icon)};});
+ },
+ actions(key){
+  state=load();const h=readHarmony();if(!h.slots.includes(key))return [];
+  const m=HABITS[key],r=habitReading(key,h);
+  if(key==='water')return [150,250,500].map(value=>({label:'Выпил '+value+' мл',value,kind:'add'}));
+  if(key==='steps')return [{label:'Шагов сегодня',kind:'number',min:0,max:200000,step:1,value:r.value}];
+  if(key==='sleep')return [{label:'Часов сна сегодня',kind:'number',min:.5,max:24,step:.5,value:r.value}];
+  if(key==='breath'||key==='eyes')return [{label:key==='breath'?'Выполнил практику':'Сделал перерыв',kind:'add',value:1}];
+  if(m.max===1)return [{label:r.value?'Отменить отметку':'Отметить выполненным',kind:'set',value:r.value?0:1}];
+  return (HABIT_PRESETS[key]||[5,10,15]).map(value=>({label:'Выполнил '+value+' мин',kind:'add',value}));
+ },
+ record(key,kind,value){
+  if(harmonyDemo.active||!Number.isFinite(value))return {ok:false,message:'Запись недоступна.'};
+  state=load();const h=readHarmony(),m=HABITS[key],date=today();
+  if(!m||!h.slots.includes(key))return {ok:false,message:'Направление больше не выбрано.'};
+  let ok=false;
+  if(key==='water'&&kind==='add'&&[150,250,500].includes(value))ok=!!updateWater(value);
+  else if(key==='steps'&&kind==='number'&&Number.isInteger(value)&&value>=0&&value<=200000){ok=!!window.SEYVEO_SPACES?.saveSteps?.(date,value);if(ok)renderSteps();}
+  else if(key==='sleep'&&kind==='number'&&value>=.5&&value<=24&&value*2%1===0){const old=state.sleep.find(x=>x.date===date);ok=saveSleepEntry(date,value,['good','normal','poor'].includes(old?.quality)?old.quality:'normal');if(ok)renderSleep();}
+  else if((key==='breath'||key==='eyes')&&kind==='add'&&value===1)ok=save(d=>{const prev=d.sessions[date]||{};d.sessions[date]={...prev,[key]:(Number(prev[key])||0)+1};});
+  else if(!NATIVE_HABITS.has(key)&&key!=='sleep'&&Number.isInteger(value)&&((m.max===1&&kind==='set'&&[0,1].includes(value))||(m.max>1&&kind==='add'&&(HABIT_PRESETS[key]||[5,10,15]).includes(value)))){
+   ok=writeHarmony(next=>{const prev=Number(next.logs[date]?.[key])||0;next.logs[date]={...(next.logs[date]||{}),[key]:kind==='set'?value:Math.min(m.max,prev+value)};for(const old of Object.keys(next.logs).sort().slice(0,-366))delete next.logs[old];});
+   if(ok)window.dispatchEvent(new Event('seyveo:wellness-changed'));
+  }
+  return {ok,message:ok?'Запись сохранена.':'Не удалось сохранить. Проверьте значение.'};
  }
 });
 const liveFaceButton=$('pwFaceToggle');
