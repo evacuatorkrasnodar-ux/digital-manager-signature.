@@ -5968,17 +5968,24 @@ function showSpokenReply(question,answer,options={}){
  showWrittenReply(question,answer,options);
  return false;
 }
-function handleSpokenAssistant(raw){
+function handleSpokenAssistant(raw,surface=null){
+ const publishReply=surface?((question,answer,options={})=>{
+  if(!options.privateReply)window.SEYVEO_CHAT_HISTORY?.add({question,answer:String(answer||''),kind:'watch-voice'});
+  return true; // Keep the watch visible, never open the chat composer for a reply.
+ }):showSpokenReply;
+ const sayReply=surface?surface.reply:speakAssistantReply;
+ const showHint=surface?surface.hint:setHint;
+ const neutralReply=surface?(()=>sayReply(nextNeutralAside())):speakNeutralAside;
  const phrase=String(raw||'').trim();
  if(!phrase)return;
  // A neutral shared joke is never a secret answer or a way to unlock data.
  if(window.SEYVEO_DISCREET_MODE===true &&
   /(?:^|[\s,!.?])(?:сейвео[,\s]+)?между нами(?:[\s,!.?]|$)/i.test(phrase)){
-  speakNeutralAside();return;
+  neutralReply();return;
  }
  if(window.SEYVEO_DISCREET_MODE===true &&
   /(?:^|\s)(?:открой|покажи)\s+(?:мой мир|личное пространство)(?:[\s,.!?]|$)/i.test(phrase)){
-  speakNeutralAside();return;
+  neutralReply();return;
  }
  // A name belongs to the person's existing local profile. Explicit spoken
  // consent is required; the microphone is never enabled just to ask for it.
@@ -5988,64 +5995,64 @@ function handleSpokenAssistant(raw){
   const remembered=window.SEYVEO_BROADCAST?.rememberName?.(name)===true;
   const answer=remembered?`Запомнила, ${name}. Рада знакомству!`:
    'Не получилось сохранить имя на этом устройстве. Попробуй ещё раз.';
-  showSpokenReply(phrase,answer);speakAssistantReply(answer);
+  publishReply(phrase,answer);sayReply(answer);
   return;
  }
  if(/^(?:(?:с[эе]йви|с[эе]йва|с[эе]й)[,!\s]+)?запомни\s+мо[её]\s+имя[.!?]*$/iu.test(phrase)){
   const answer='Конечно! Скажи, например: «Сэйви, меня зовут Роман».';
-  showSpokenReply(phrase,answer);speakAssistantReply(answer);return;
+  publishReply(phrase,answer);sayReply(answer);return;
  }
  const callTarget=window.SEYVEO_CONTACTS?.understand?.(phrase);
  if(callTarget){
   const call=window.SEYVEO_CONTACTS.requestCall(callTarget);
   if(call){
    window.SEYVEO_CHAT_HISTORY?.add({question:phrase,answer:call.message,kind:'contact-call'});
-   speakAssistantReply(call.message);
+   sayReply(call.message);
    return;
   }
  }
  const houseAction=window.SEYVEO_SMART_HOME?.handle(phrase);
  if(houseAction){
   window.SEYVEO_CHAT_HISTORY?.add({question:phrase,answer:houseAction.message,kind:'smart-home-demo'});
-  speakAssistantReply(houseAction.message);
+  sayReply(houseAction.message);
   return;
  }
  const keepAwake=window.SEYVEO_SCREEN_AWAKE?.handle?.(phrase);
  if(keepAwake){
-  showSpokenReply(phrase,keepAwake.message);speakAssistantReply(keepAwake.message);
+  publishReply(phrase,keepAwake.message);sayReply(keepAwake.message);
   return;
  }
  // «Сэй, начни моё утро»: start the text-led personalized program only
  // on a ready, empty Home. Audio remains subject to a direct user tap.
  if(/(?:начни|включи|запусти|покажи)\s+(?:(?:мо[её]|мой)\s+)?(?:утро|эфир|утреннее шоу)/iu.test(phrase)){
   const started=window.SEYVEO_BROADCAST?.start?.()===true;
-  speakAssistantReply(started?'Начинаю твоё утро. Я рядом.':
+  sayReply(started?'Начинаю твоё утро. Я рядом.':
    'Давай сначала закончим дела или знакомство, а потом начнём наш эфир.');
   return;
  }
  const musicAction=window.SEYVEO_MUSIC_ACTIONS?.handle?.(phrase);
  if(musicAction){
   if(musicAction.status==='recognition-request'){musicAction.open();return;}
-  showSpokenReply(phrase,musicAction.message);speakAssistantReply(musicAction.message);
+  publishReply(phrase,musicAction.message);sayReply(musicAction.message);
   return;
  }
  const musicIntent=window.SEYVEO_MUSIC?.understand(phrase);
  if(musicIntent){
   window.SEYVEO_CHAT_HISTORY?.add({question:phrase,answer:'Открываю музыкальное пространство. Пока доступно воспроизведение выбранных файлов.',kind:'music-preview'});
   window.SEYVEO_MUSIC.open();
-  speakAssistantReply('Конечно! Давай послушаем вместе. Пока выбери свою музыку на устройстве.');
+  sayReply('Конечно! Давай послушаем вместе. Пока выбери свою музыку на устройстве.');
   return;
  }
  const visualTopic=window.SEYVEO_LIVING_ANSWERS?.understand(phrase);
  if(visualTopic){
   window.SEYVEO_CHAT_HISTORY?.add({question:phrase,answer:'Показываю подготовленную визуальную историю.',kind:'visual-demo'});
   window.SEYVEO_LIVING_ANSWERS.open(visualTopic);
-  speakAssistantReply('Показываю живую историю. Пока это подготовленный пример.');
+  sayReply('Показываю живую историю. Пока это подготовленный пример.');
   return;
  }
  const laSetting=window.SEYVEO_LIVE_ACTION?.configure?.(phrase);
  if(laSetting){
-   showSpokenReply(phrase,laSetting.message);speakAssistantReply(laSetting.message);
+   publishReply(phrase,laSetting.message);sayReply(laSetting.message);
    return;
  }
  if(window.SEYVEO_LIVE_ACTION?.navigate?.(phrase)){
@@ -6057,8 +6064,8 @@ function handleSpokenAssistant(raw){
    const result=window.SEYVEO_INTENT_NAV.execute(destination);
    if(result?.ok){
      window.SEYVEO_CHAT_HISTORY?.add({question:phrase,answer:result.message,kind:'navigation'});
-     speakAssistantReply(result.message);
-   }else setHint(result?.message||'Не удалось открыть раздел.');
+     sayReply(result.message);
+   }else showHint(result?.message||'Не удалось открыть раздел.');
    return;
  }
  if(window.SEYVEO_LIVE_ACTION?.start(phrase)){
@@ -6068,34 +6075,35 @@ function handleSpokenAssistant(raw){
  }
  const cardAction=window.SEYVEO_CARD_VOICE?.handle(phrase);
  if(cardAction){
-   const mini=showSpokenReply(phrase,cardAction.message);
+   const mini=publishReply(phrase,cardAction.message);
    if(!mini&&composer.hidden)openComposer();
-   speakAssistantReply(cardAction.message);
+   sayReply(cardAction.message);
    return;
  }
  const localAction=window.SEYVEO_LOCAL_ACTIONS?.handle(phrase);
  if(localAction){
-   const mini=showSpokenReply(phrase,localAction.message);
+   const mini=publishReply(phrase,localAction.message);
    if(!mini&&composer.hidden)openComposer();
-   speakAssistantReply(localAction.message);
+   sayReply(localAction.message);
    return;
  }
  const privatePlan=window.SEYVEO_LIFE_EVENTS?.answer?.(phrase,{
    discreet:window.SEYVEO_DISCREET_MODE===true
  });
  if(privatePlan){
-   const mini=showSpokenReply(phrase,privatePlan.message,{privateReply:true});
+   const mini=publishReply(phrase,privatePlan.message,{privateReply:true});
    if(!mini&&composer.hidden)openComposer();
-   speakAssistantReply(privatePlan.message);
+   sayReply(privatePlan.message);
    return;
  }
  const answer=getDemoAnswer(phrase);
- const mini=showSpokenReply(phrase,answer);
+ const mini=publishReply(phrase,answer);
  // Voice requests must leave both text entry and mic available afterwards.
  if(!mini&&composer.hidden)openComposer();
- speakAssistantReply(answer);
+ sayReply(answer);
 }
 window.SEYVEO_VOICE_EXECUTE=handleSpokenAssistant;
+window.SEYVEO_WATCH_VOICE_EXECUTE=(phrase,surface)=>handleSpokenAssistant(phrase,surface);
 const fab=$('assistantButton'),inputPanel=$('ask'),hint=$('voiceHint');
 let holdTimer=null,held=false,started=false,recognition=null,suppressClick=false;
 // Browser dock intercepts only a short tap; a completed voice hold must not
