@@ -229,17 +229,19 @@ try {
   return sphereX+span*Math.sin(a+(b-a)*u);
  }
  function morph(p,part,amount){
-  // Care's closed pose uses the same original 3D surfaces. Expand the two
-  // adjacent faces across the recessed optical channels, without changing
-  // the circular silhouette, the original lower petal or the green pigment.
-  if(amount===-1&&(part===0||part===1)){
+  // Two-drop seal: the jade S fills the complete left region, the
+  // pearl wing meets it at the same seam. The lower pearl petal is
+  // folded into the silhouette until the original model opens.
+  if(amount===-1){
    const y=clamp(refY+(p[1]-sphereY)*refR/ry,refTop,refBottom);
    const [lo,d,c,b,a,hi]=referenceBounds(y);
    const x=refX+(p[0]-sphereX)*refR/rx;
-   const left=part===0?c:a,right=part===0?b:hi;
-   const closedLeft=part===0?d:b;
+   const left=part===0?c:part===1?a:lo;
+   const right=part===0?b:part===1?hi:d;
+   const closedLeft=part===1?b:lo;
+   const closedRight=part===0?b:part===1?hi:lo+.0001*(d-lo);
    const u=right-left>1e-8?clamp((x-left)/(right-left),0,1):1;
-   return [sphereX+(closedLeft+(right-closedLeft)*u-refX)*rx/refR,p[1]];
+   return [sphereX+(closedLeft+(closedRight-closedLeft)*u-refX)*rx/refR,p[1]];
   }
   if(!part||!amount)return p;
   const dx=part===1?-.82:.82,dy=part===1?-.22:.22;
@@ -493,7 +495,7 @@ try {
    geometry.morphAttributes.position=[target.attributes.position];
    geometry.morphAttributes.normal=[target.attributes.normal];
   }
-  if(sharedEmbed&&(part===0||part===1)){
+  if(sharedEmbed){
    const closed=new T.BufferGeometry();
    closed.setAttribute('position',new T.BufferAttribute(positions(-1),3));
    closed.setIndex(indices);surfaceNormals(closed,-1);
@@ -2052,7 +2054,7 @@ try {
   if(careMode){
    const u=careMode==='open'?(reduced?1:clamp((careElapsed-1100)/1900,0,1)):0;
    const ease=u*u*(3-2*u);
-   careClose=1-.92*ease;amount=.18*ease;
+   careClose=1-ease;amount=.18*ease;
   }
   if(reduced){if(!careMode)amount=0;breathStart=turnStart=-1;}
   // Small genuine 3D turn, not an image wobble. A smooth return to the front.
@@ -2106,7 +2108,13 @@ try {
    if(moving&&lastMotionFrame){const sample=1000/Math.max(1,t-lastMotionFrame);fps=fps?fps*.92+sample*.08:sample;}
    if(moving)lastMotionFrame=t;
    for(const m of shells.slice(1))m.morphTargetInfluences[0]=amount;
-   if(sharedEmbed){shells[0].morphTargetInfluences[0]=careClose;shells[1].morphTargetInfluences[1]=careClose;}
+   if(sharedEmbed){
+    shells[0].morphTargetInfluences[0]=careClose;
+    shells[1].morphTargetInfluences[1]=careClose;
+    shells[2].morphTargetInfluences[1]=careClose;
+    // The folded petal must not leave a reflective silver sliver at the rim.
+    shells[2].visible=careClose<.99999;
+   }
    group.rotation.y=angle;group.rotation.x=pitch;
    fastShown=false;
    const didFast=useFast&&renderFastLight();
