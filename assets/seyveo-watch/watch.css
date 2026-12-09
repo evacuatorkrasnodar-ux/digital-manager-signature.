@@ -422,3 +422,10 @@
 #svWatchGallery[data-watch-theme="dark"] .sw-care-petal{fill:var(--sw-night-mid);stroke:var(--sw-night-track)}
 #svWatchGallery[data-watch-theme="dark"] .sw-care-petal-progress{stroke:var(--sw-night-green);opacity:.25}
 @media(prefers-reduced-motion:reduce){#svWatchGallery :is(.sw-care-circle,.sw-care-wheel-panel){animation:none}#svWatchGallery .sw-care-row{transform:none}}
+
+/* Digital clock colon breathing: static numerals, soft one-second pulse. */
+@keyframes swColonBreath{0%,100%{opacity:1}50%{opacity:.4}}
+#svWatchGallery[open] .sw-stage.is-digital:not(.is-remote-open) :is(.sw-time-colon,.sw-pixel [data-sw-digit="2"] rect.on){animation:swColonBreath 1s ease-in-out infinite}
+#svWatchGallery .sw-stage.is-chameleon .sw-time-colon{fill:var(--sw-chameleon-accent);transition:fill 1.4s ease}
+#svWatchGallery .sw-stage.is-chameleon[data-chameleon-mode="ambient"] .sw-time-colon{transition-duration:12s;transition-timing-function:ease-in-out}
+@media(prefers-reduced-motion:reduce){#svWatchGallery .sw-stage.is-digital :is(.sw-time-colon,.sw-pixel [data-sw-digit="2"] rect.on){animation:none!important;opacity:1}}
