@@ -86,7 +86,6 @@ host.innerHTML=`
       <radialGradient id="pwhSignatureChannels" cx="38%" cy="24%" r="85%"><stop stop-color="#e6f4ee"/><stop offset=".6" stop-color="#a8c6bc"/><stop offset="1" stop-color="#688c82"/></radialGradient>
       <radialGradient id="pwhInnerPearl" cx="30%" cy="20%" r="85%"><stop stop-color="#fff"/><stop offset=".58" stop-color="#dceae5"/><stop offset="1" stop-color="#91b8ab"/></radialGradient>
       <radialGradient id="pwhFinalAura" cx="47%" cy="42%" r="67%"><stop stop-color="#f8fcfa"/><stop offset=".36" stop-color="#e0efea"/><stop offset=".7" stop-color="#c5dfd6"/><stop offset="1" stop-color="#f1f5f2"/></radialGradient>
-      <linearGradient id="pwhFinalLines" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#ffffff" stop-opacity=".85"/><stop offset=".52" stop-color="#5a9a8b" stop-opacity=".32"/><stop offset="1" stop-color="#ffffff" stop-opacity=".8"/></linearGradient>
       <clipPath id="pwhFinalClip"><circle cx="160" cy="160" r="145.5"/></clipPath>
      </defs>
      <g class="pw-harmony-rim" fill="none">
@@ -102,10 +101,6 @@ host.innerHTML=`
      <circle cx="160" cy="160" r="150" class="pw-harmony-ring" id="pwHarmonyRing" pathLength="100" transform="rotate(-90 160 160)"/>
      <g class="pw-harmony-final-field" clip-path="url(#pwhFinalClip)">
       <circle cx="160" cy="160" r="145.5" fill="url(#pwhFinalAura)"/>
-      <g fill="none" stroke="url(#pwhFinalLines)" stroke-width=".65">
-       ${Array.from({length:11},(_,i)=>'<ellipse cx="160" cy="160" rx="'+(103+i*3.1)+'" ry="'+(43+i*2.7)+'" transform="rotate('+(i*12-60)+' 160 160)"/>').join('')}
-       <circle cx="160" cy="160" r="137.5" stroke-width=".6"/><circle cx="160" cy="160" r="140" stroke-width=".4"/>
-      </g>
      </g>
      <g id="pwDayRim" class="pw-day-rim" aria-hidden="true">
       <circle cx="160" cy="160" r="155" class="pw-day-track"/>
