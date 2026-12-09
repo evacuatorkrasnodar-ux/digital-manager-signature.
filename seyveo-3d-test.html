@@ -1086,7 +1086,7 @@ try {
  let careMode='',careSince=null;
  // Preserve the approved jade S and pearl petals in all presentations.
  function setCareMode(value){
-  const next=value==='closed'||value==='open'?value:'';if(next===careMode)return;
+  const next=['closed','open','intro','assemble'].includes(value)?value:'';if(next===careMode)return;
   const was=!!careMode;careMode=next;careSince=null;
   if(was!==!!next)releaseFastCache();
   if(next){cancelAutoBreath();stopActivity();}
@@ -2049,9 +2049,14 @@ try {
   // Hold a truly closed sphere, then release the original glass seams slowly.
   if(careMode&&careSince===null)careSince=t;
   const careElapsed=careSince===null?0:t-careSince;
-  const careAnimating=careMode==='open'&&!reduced&&careElapsed<3000;
+  const careAnimating=!reduced&&(careMode==='intro'||careMode==='assemble'&&careElapsed<1800||careMode==='open'&&careElapsed<3000);
   let careClose=0;
-  if(careMode){
+  if(careMode==='intro'){
+   careClose=0;amount=reduced?.30:.30+.16*(.5-.5*Math.cos(careElapsed/7500*2*Math.PI));
+  }else if(careMode==='assemble'){
+   const u=reduced?1:clamp(careElapsed/1800,0,1),ease=u*u*(3-2*u);
+   careClose=ease;amount=.36*(1-ease);
+  }else if(careMode){
    const u=careMode==='open'?(reduced?1:clamp((careElapsed-1100)/1900,0,1)):0;
    const ease=u*u*(3-2*u);
    careClose=1-ease;amount=.18*ease;
