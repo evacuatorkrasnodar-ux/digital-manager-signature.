@@ -66,10 +66,19 @@ host.innerHTML=`
       <linearGradient id="pwhYin" x1="0%" x2="100%" y1="0%" y2="100%"><stop stop-color="#a1d1c2"/><stop offset=".58" stop-color="#216d68"/><stop offset="1" stop-color="#123e3c"/></linearGradient><radialGradient id="pwhGlass" cx="30%" cy="16%" r="85%"><stop stop-color="#fff" stop-opacity=".85"/><stop offset=".36" stop-color="#fff" stop-opacity=".1"/><stop offset=".7" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#183f3b" stop-opacity=".16"/></radialGradient><clipPath id="pwhCoreClip"><circle cx="160" cy="160" r="27"/></clipPath>
       <filter id="pwhShadow" x="-35%" y="-35%" width="170%" height="170%"><feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#416d64" flood-opacity=".16"/></filter>
 
+      <linearGradient id="pwhRimMetal" x1="0%" y1="0%" x2="95%" y2="100%"><stop stop-color="#fefefe"/><stop offset=".34" stop-color="#cfdad7"/><stop offset=".57" stop-color="#f8faf9"/><stop offset=".83" stop-color="#becdc9"/><stop offset="1" stop-color="#ffffff"/></linearGradient>
+      <linearGradient id="pwhRimInset" x1="0%" y1="0%" x2="40%" y2="100%"><stop stop-color="#bacac6"/><stop offset=".46" stop-color="#e4ebe9"/><stop offset="1" stop-color="#fdfefe"/></linearGradient>
+      <linearGradient id="pwhRimGreen" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#69a397"/><stop offset=".5" stop-color="#216d68"/><stop offset="1" stop-color="#18554f"/></linearGradient>
      </defs>
-     <circle cx="160" cy="160" r="149" class="pw-harmony-track"/>
-     <circle cx="160" cy="160" r="149" class="pw-harmony-ring" id="pwHarmonyRing" pathLength="100" transform="rotate(-90 160 160)"/>
+     <g class="pw-harmony-rim" fill="none">
+      <circle cx="160" cy="160" r="150" stroke="url(#pwhRimMetal)" stroke-width="12"/>
+      <circle cx="160" cy="160" r="155.7" stroke="#fdfefe" stroke-width=".8"/>
+      <circle cx="160" cy="160" r="144.4" stroke="url(#pwhRimInset)" stroke-width="1.2"/>
+      <circle cx="160" cy="160" r="150" class="pw-harmony-rim-channel"/>
+     </g>
      <g id="pwHarmonySectors"></g>
+     <g id="pwHarmonyOuterArcs"></g>
+     <circle cx="160" cy="160" r="150" class="pw-harmony-ring" id="pwHarmonyRing" pathLength="100" transform="rotate(-90 160 160)"/>
      <g class="pw-harmony-core"><circle cx="160" cy="160" r="27" fill="url(#pwhSphere)" stroke="white" stroke-width="1.4" filter="url(#pwhShadow)"/><g clip-path="url(#pwhCoreClip)"><g class="pw-harmony-yin"><circle cx="160" cy="160" r="27" fill="url(#pwhSphere)"/><path d="M160 133 A27 27 0 0 1 160 187 A13.5 13.5 0 0 0 160 160 A13.5 13.5 0 0 1 160 133 Z" fill="url(#pwhYin)"/></g><circle cx="160" cy="160" r="27" fill="url(#pwhGlass)"/></g><circle cx="160" cy="160" r="26.6" fill="none" stroke="white" stroke-opacity=".85" stroke-width="1.2"/></g>
      <g class="pw-harmony-glow"><circle cx="160" cy="160" r="82" fill="none" stroke="#9ccdc0" stroke-width="1.5"/></g>
     </svg>
@@ -685,23 +694,23 @@ function harmonySector(n,i){
  const step=360/n,center=-90-step/2+i*step,gap=Math.min(1.7,step*.055),from=center-step/2+gap,to=center+step/2-gap;
  const inner=29,outer=143,innerEnd=harmonyPoint(inner,to),innerStart=harmonyPoint(inner,from);
  const path=harmonyArc(outer,from,to)+' L'+innerEnd.join(' ')+' A'+inner+' '+inner+' 0 '+(to-from>180?1:0)+' 0 '+innerStart.join(' ')+' Z';
- const arc=harmonyArc(136,from+Math.min(2.2,step*.05),to-Math.min(2.2,step*.05));
+ const arc=harmonyArc(150,from+Math.min(1.2,step*.04),to-Math.min(1.2,step*.04));
  const sweep=harmonyArc((inner+outer)/2,from,to);
  const labelAngle=n===1?-90:center,[cx,cy]=harmonyPoint(n>=5?103:94,labelAngle),rad=center*Math.PI/180;
  return {path,arc,sweep,sweepWidth:outer-inner,cx,cy,dx:Math.cos(rad),dy:Math.sin(rad)};
 }
 function mountHarmonyLayout(slots){
- const flower=$('pwHarmonyFlower'),svg=$('pwHarmonySectors'),leaves=$('pwHarmonyLeaves'),list=$('pwHarmonyOverviewList'),key=slots.join('|'),n=slots.length;
+ const flower=$('pwHarmonyFlower'),svg=$('pwHarmonySectors'),arcs=$('pwHarmonyOuterArcs'),leaves=$('pwHarmonyLeaves'),list=$('pwHarmonyOverviewList'),key=slots.join('|'),n=slots.length;
  if(flower.dataset.layout===key)return;
  flower.dataset.layout=key;flower.dataset.count=String(n);flower.classList.toggle('is-dense',n>=5);
- svg.replaceChildren();leaves.replaceChildren();list.replaceChildren();flower.style.setProperty('--pwh-turn','0deg');flower.style.setProperty('--pwh-release','0');$('pwHarmonyOverview').hidden=false;
+ svg.replaceChildren();arcs.replaceChildren();leaves.replaceChildren();list.replaceChildren();flower.style.setProperty('--pwh-turn','0deg');flower.style.setProperty('--pwh-release','0');$('pwHarmonyOverview').hidden=false;
  slots.forEach((habit,i)=>{
   const geometry=harmonySector(n,i),g=document.createElementNS(PWH_SVG,'g');g.setAttribute('class','pw-harmony-petal');g.dataset.pwhArt=String(i);
   g.style.setProperty('--pwh-dx',String(geometry.dx));g.style.setProperty('--pwh-dy',String(geometry.dy));
   function path(d,cls,attrs){const p=document.createElementNS(PWH_SVG,'path');p.setAttribute('d',d);if(cls)p.setAttribute('class',cls);for(const [k,v] of Object.entries(attrs||{}))p.setAttribute(k,v);g.append(p);return p}
   path(geometry.path,'pw-harmony-shape',{fill:'url(#pwhPearl)',stroke:'#fff','stroke-width':'.8','stroke-linejoin':'round'});
   path(geometry.sweep,'pw-harmony-sweep',{fill:'none',stroke:'#216d68','stroke-width':String(geometry.sweepWidth),pathLength:'100','stroke-linecap':'butt'});
-  path(geometry.arc,'pw-harmony-sector-track');path(geometry.arc,'pw-harmony-sector-progress',{pathLength:'100'});
+  const rim=document.createElementNS(PWH_SVG,'path');rim.setAttribute('d',geometry.arc);rim.setAttribute('class','pw-harmony-rim-progress');rim.setAttribute('pathLength','100');rim.dataset.pwhRim=String(i);arcs.append(rim);
   svg.append(g);
   const b=document.createElement('button');b.type='button';b.className='pw-harmony-leaf';b.dataset.pwhSlot=String(i);
   b.style.setProperty('--pwh-x',(geometry.cx/3.2)+'%');b.style.setProperty('--pwh-y',(geometry.cy/3.2)+'%');b.style.setProperty('--pwh-dx',String(geometry.dx));b.style.setProperty('--pwh-dy',String(geometry.dy));
@@ -730,7 +739,7 @@ function renderHarmony(celebrate=false){
   b.setAttribute('aria-label',meta.label+': '+b.querySelector('.pw-harmony-value').textContent+', '+b.querySelector('small').textContent);
   const done=goal>0&&ratio>=1;
   b.classList.toggle('is-done',done);b.tabIndex=done?-1:0;b.setAttribute('aria-hidden',String(done));b.disabled=done;
-  art.style.setProperty('--pwh-open',String(1-ratio));art.style.setProperty('--pwh-fill',String(ratio));art.querySelector('.pw-harmony-sweep').style.strokeDasharray=(ratio*100)+' 100';art.querySelector('.pw-harmony-sector-progress').style.strokeDasharray=(ratio*100)+' 100';b.style.setProperty('--pwh-open',String(1-ratio));
+  art.style.setProperty('--pwh-open',String(1-ratio));art.style.setProperty('--pwh-fill',String(ratio));art.querySelector('.pw-harmony-sweep').style.strokeDasharray=(ratio*100)+' 100';const rim=flower.querySelector('[data-pwh-rim="'+i+'"]');rim.style.strokeDasharray=(ratio*100)+' 100';rim.style.opacity=ratio>0?'1':'0';b.style.setProperty('--pwh-open',String(1-ratio));
   art.classList.toggle('is-released',done);
   const row=$('pwHarmonyOverviewList').querySelector('[data-pwh-overview="'+i+'"]');if(row){row.querySelector('.pw-overview-icon').innerHTML=harmonyIcon(meta.icon);row.querySelector('strong').textContent=meta.label;row.querySelector('small').textContent=b.querySelector('.pw-harmony-value').textContent+' · '+b.querySelector('small').textContent;row.querySelector('.pw-overview-percent').textContent=goal<=0?'—':ratio>=1?'✓':Math.round(ratio*100)+'%';row.classList.toggle('is-done',goal>0&&ratio>=1)}
  });
@@ -741,7 +750,7 @@ function renderHarmony(celebrate=false){
  $('pwHarmonyOverviewTitle').textContent='Все направления · '+finished+' / '+n;
  $('pwHarmonyPercent').textContent=configured===n?percent+'%':finished+' / '+n;
  $('pwHarmonyStatus').textContent=complete?'Гармония дня достигнута':configured<n?'Настройте личные цели':'Выполнение личных целей';
- $('pwHarmonyRing').style.strokeDasharray=(sum/n*100)+' 100';
+ $('pwHarmonyRing').style.strokeDasharray='100 100';
  const visible=!$('pwCare').classList.contains('is-focused');
  flower.classList.toggle('is-complete',complete&&visible);
  if(visible){if(harmonyShownDay!==date){harmonyShownDay=date;harmonyWasComplete=false}
