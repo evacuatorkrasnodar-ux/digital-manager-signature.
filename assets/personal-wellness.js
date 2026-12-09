@@ -18,7 +18,14 @@ const text=(tag,value,cls)=>{
 };
 const stamp=value=>dateOk(value)?new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short'}).format(new Date(value+'T12:00:00')):'—';
 const format=n=>new Intl.NumberFormat('ru-RU').format(n);
-const def=()=>({water:{},waterGoal:0,sessions:{},medications:[],medLogs:{},medTakenAt:{},sleep:[],cycleEnabled:false,cycleLength:28,cycles:[]});
+const def=()=>({water:{},waterGoal:0,sessions:{},medications:[],medLogs:{},medTakenAt:{},sleep:[],sleepSchedule:null,cycleEnabled:false,cycleLength:28,cycles:[]});
+function validSleepTime(t){return typeof t==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(t)}
+function sleepMinutes(bed,wake){
+ if(!validSleepTime(bed)||!validSleepTime(wake))return null;
+ const mins=t=>Number(t.slice(0,2))*60+Number(t.slice(3));
+ return (mins(wake)-mins(bed)+1440)%1440;
+}
+function sleepDurationLabel(mins){return Math.floor(mins/60)+' ч '+pad(mins%60)+' мин'}
 function load(){
  try{
   const value=JSON.parse(localStorage.getItem(KEY)||'null');
@@ -27,6 +34,8 @@ function load(){
   for(const name of ['water','sessions','medLogs','medTakenAt'])if(value[name]&&typeof value[name]==='object'&&!Array.isArray(value[name]))base[name]=value[name];
   for(const name of ['medications','sleep','cycles'])if(Array.isArray(value[name]))base[name]=value[name].slice(-250);
   base.waterGoal=Number.isInteger(value.waterGoal)&&value.waterGoal>=0&&value.waterGoal<=6000?value.waterGoal:0;
+  const plan=value.sleepSchedule;
+  if(plan&&validSleepTime(plan.bed)&&validSleepTime(plan.wake)&&plan.bed!==plan.wake)base.sleepSchedule={bed:plan.bed,wake:plan.wake};
   base.cycleEnabled=value.cycleEnabled===true;
   base.cycleLength=Number.isInteger(value.cycleLength)&&value.cycleLength>=21&&value.cycleLength<=45?value.cycleLength:28;
   return base;
@@ -137,7 +146,21 @@ host.innerHTML=`
      <label id="pwHabitNoteField" hidden>Хороший момент дня<textarea id="pwHabitMoment" maxlength="1000" rows="4" placeholder="Что сегодня было хорошего?"></textarea><small>Запись хранится в этом браузере без шифрования.</small></label>
      <button type="submit" class="pw-primary">Сохранить</button>
     </form>
-    <button id="pwHabitHealth" type="button" class="pw-primary" hidden>Открыть здоровье</button><p class="pw-caption" id="pwHabitNote">Только то, что вы действительно сделали.</p>
+    <section id="pwSleepRoutine" class="pw-sleep-routine" hidden>
+      <h3>Сон и пробуждение</h3>
+      <form id="pwSleepRoutineForm" class="pw-sleep-routine-form">
+       <div class="pw-sleep-times">
+        <label><span>Отбой</span><input id="pwSleepBed" type="time" required></label>
+        <label><span>Пробуждение</span><input id="pwSleepWake" type="time" required></label>
+       </div>
+       <div class="pw-sleep-planned"><strong id="pwSleepPlanned">—</strong><small>Планируемый отдых</small></div>
+       <button type="submit" class="pw-primary">Сохранить режим</button>
+       <button type="button" id="pwSleepRoutineClear">Удалить расписание</button>
+      </form>
+      <p class="pw-caption">Расписание не измеряет сон и не устанавливает будильник телефона. Поставьте будильник в приложении «Часы».</p>
+      <div id="pwSleepMorning" class="pw-sleep-morning"></div>
+    </section>
+    <button id="pwHabitHealth" type="button" class="pw-primary" hidden>Дневник сна</button><p class="pw-caption" id="pwHabitNote">Только то, что вы действительно сделали.</p>
     <section id="pwHabitHistory" class="pw-habit-history" hidden><h3>Мои моменты</h3><div id="pwHabitHistoryList"></div></section>
    </div>
    <div data-pw-panel="breath" hidden>
@@ -221,16 +244,23 @@ careDialog.insertBefore(careInfo,$('calendarSpaceTitleHeading').nextSibling);
 const carePrivacy=document.createElement('div');carePrivacy.id='pwCarePrivacyPanel';carePrivacy.hidden=true;
 carePrivacy.setAttribute('role','region');carePrivacy.setAttribute('aria-label','Конфиденциальность');
 $('svCareScroll').prepend(carePrivacy);
-function closeCareInfo(){carePrivacy.hidden=true;careInfo.setAttribute('aria-expanded','false')}
+function closeCareInfo(){carePrivacy.hidden=true;careInfo.setAttribute('aria-expanded','false');careDialog.classList.remove('pw-show-extra-records','pw-show-extra-overview')}
 careInfo.setAttribute('aria-label','Информация и демонстрация');
 careInfo.addEventListener('click',()=>{
  const opening=carePrivacy.hidden;
  carePrivacy.replaceChildren(text('p',$('calendarSpacePrivacy').textContent));
  const demo=text('button',harmonyDemo.active?'Продолжить демонстрацию':'Проверить анимацию','pw-demo-launch');demo.type='button';
  demo.addEventListener('click',()=>{closeCareInfo();if(!harmonyDemo.active)startHarmonyDemo();else $('pwHarmonyDemo').scrollIntoView({block:'nearest',behavior:'auto'})});
- carePrivacy.append(demo);carePrivacy.hidden=!opening;careInfo.setAttribute('aria-expanded',String(opening));if(opening)$('svCareScroll').scrollTop=0;
+ const overview=text('button','Все направления','pw-demo-launch');overview.type='button';
+ overview.addEventListener('click',()=>{careDialog.classList.toggle('pw-show-extra-overview');const section=$('pwHarmonyOverview');section.open=careDialog.classList.contains('pw-show-extra-overview');if(section.open)section.scrollIntoView({block:'nearest'});});
+ const journal=text('button','Другие записи','pw-demo-launch');journal.type='button';
+ journal.addEventListener('click',()=>{careDialog.classList.toggle('pw-show-extra-records');const section=$('calendarSpaceJournal');section.open=careDialog.classList.contains('pw-show-extra-records');if(section.open)section.scrollIntoView({block:'nearest'});});
+ carePrivacy.append(demo,overview,journal);
+ if(!opening){closeCareInfo();return}
+ carePrivacy.hidden=false;careInfo.setAttribute('aria-expanded','true');$('svCareScroll').scrollTop=0;
 });
-function notice(message){$('pwStatus').textContent=message||'';}
+let noticeTimer=0;
+function notice(message){const el=$('pwStatus');clearTimeout(noticeTimer);el.textContent=message||'';if(message&&space==='care'&&!$('pwCare').classList.contains('is-focused'))noticeTimer=setTimeout(()=>{el.textContent=''},2600);}
 function save(mutator){
  // The new Health dashboard shares this store. Reload before every write.
  try{
@@ -649,7 +679,7 @@ function renderSleep(){
  const data=state.sleep.filter(r=>r&&dateOk(r.date)).slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,50);
  // A quick glance at the last entered night, never a guessed measurement.
  $('pwCardsleep').textContent=data.length?String(data[0].hours).replace('.',',')+' ч · '+stamp(data[0].date):'Пока нет записей';
- if(!data.length){rows.append(text('p','Добавьте первую запись сна.','pw-empty'));return;}
+ if(!data.length){rows.append(text('p','Добавьте первую запись сна.','pw-empty'));renderHarmony();return;}
  const names={good:'Хорошо',normal:'Обычно',poor:'Беспокойно'};
  for(const row of data){
   const wrap=document.createElement('article');wrap.className='pw-list-row';
@@ -658,6 +688,7 @@ function renderSleep(){
   const remove=text('button','Удалить');remove.type='button';remove.dataset.pwDelSleep=row.id;
   wrap.append(info,remove);rows.append(wrap);
  }
+ renderHarmony();
 }
 function renderCycle(){
  $('pwCycleConsent').hidden=state.cycleEnabled;
@@ -827,9 +858,9 @@ function renderHarmony(celebrate=false){
  flower.style.setProperty('--pwh-release',String(finished/n));
  flower.style.setProperty('--pwh-unify',String(sum/n));
  $('pwHarmonyOverviewTitle').textContent='Все направления · '+finished+' / '+n;
- $('pwHarmonyActiveCount').textContent=n+(n===1?' цель активна':n>=2&&n<=4?' цели активны':' целей активны');
- $('pwHarmonyPercent').textContent=configured===n?percent+' %':finished+' / '+n;
- $('pwHarmonyProgressLabel').textContent=configured===n?'Общий прогресс':'Выполнено целей';
+ $('pwHarmonyActiveCount').textContent=finished+' / '+n;
+ $('pwHarmonyPercent').textContent=configured===n?percent+' %':finished+' из '+n;
+ $('pwHarmonyProgressLabel').textContent=complete?'Гармония дня':configured<n?'Настройте цели':'В своём ритме';
  const miniRatio=configured===n?sum/n:finished/n;
  $('pwHarmonyMiniProgress').style.strokeDasharray=(miniRatio*100)+' 100';
  $('pwHarmonyMiniProgress').style.opacity=miniRatio>0?'1':'0';
@@ -864,7 +895,7 @@ let quickButton=null,quickKey='',quickDay='',quickPress=null,quickSuppressed=nul
 function closeQuick(focus=true){
  if(quickOverlay.hidden)return;
  const target=quickButton;quickOverlay.hidden=true;quickButton=null;quickKey='';quickDay='';
- if(focus){const fallback=$('pwHarmonyOverviewTitle');if(target?.isConnected&&!target.disabled)target.focus({preventScroll:true});else fallback?.focus({preventScroll:true});}
+ if(focus){const fallback=$('pwHarmonyChoose');if(target?.isConnected&&!target.disabled)target.focus({preventScroll:true});else fallback?.focus({preventScroll:true});}
 }
 function openHarmonyDetail(button){
  const i=Number(button?.dataset.pwhSlot),key=readHarmony().slots[i];
@@ -930,6 +961,7 @@ function openQuick(button){
    quickDone(ok,'Практика отмечена.');
   })]);
  }else if(key==='sleep'){
+  if(state.sleepSchedule){const p=state.sleepSchedule;actions.append(text('p','Режим: '+p.bed+' — '+p.wake+' · '+sleepDurationLabel(sleepMinutes(p.bed,p.wake)),'pw-quick-sleep-plan'));}
   const quality=document.createElement('select');quality.setAttribute('aria-label','Как спалось');
   for(const [value,label] of [['normal','Обычно'],['good','Хорошо'],['poor','Беспокойно']]){const opt=text('option',label);opt.value=value;quality.append(opt);}
   const old=state.sleep.find(x=>x.date===today());quality.value=old?.quality||'normal';
@@ -939,6 +971,11 @@ function openQuick(button){
    if(ok)renderSleep();quickDone(ok,'Сон записан.');
   });
  }else if(m.max===1){
+  if(key==='morning'&&h.slots.includes('sleep')){
+   const sleep=habitReading('sleep',h);
+   actions.append(text('p',sleep.value===null?'Доброе утро! Время сна ещё не отмечено.':'Доброе утро! Сон: '+format(sleep.value)+' ч.','pw-quick-sleep-plan'));
+   if(sleep.value===null)buttons([action('Отметить сон',()=>{const leaf=host.querySelector('#pwHarmonyLeaves [data-pwh-slot="'+h.slots.indexOf('sleep')+'"]');if(leaf)openQuick(leaf);})]);
+  }
   buttons([action(r.value?'Отменить отметку':'Отметить выполненным',()=>quickAddHabit(key,r.value?0:1),true)]);
   if(key==='gratitude')buttons([action('Написать хороший момент',()=>detail())]);
  }else{
@@ -974,6 +1011,14 @@ for(const event of ['pointerup','pointercancel','scroll'])document.addEventListe
 host.addEventListener('contextmenu',e=>{const button=e.target.closest('.pw-harmony-leaf');if(button&&!button.disabled&&!harmonyDemo.active){e.preventDefault();cancelQuickPress();quickSuppressed={button,until:Date.now()+1000};openHarmonyDetail(button)}});
 /* A narrow, explicit local command entry point for the same water writer. */
 window.SEYVEO_CARE_QUICK=Object.freeze({
+ recordSleep(hours){
+  if(harmonyDemo.active)return {kind:'care-sleep',status:'error',message:'Выйдите из демонстрации, чтобы записать сон.'};
+  if(!Number.isFinite(hours)||hours<.5||hours>24||hours*2%1!==0)return {kind:'care-sleep',status:'clarify',message:'Уточните продолжительность сна с точностью до получаса.'};
+  state=load();const date=today(),old=state.sleep.find(x=>x.date===date);
+  const ok=saveSleepEntry(date,hours,['good','normal','poor'].includes(old?.quality)?old.quality:'normal');
+  if(ok){renderSleep();return {kind:'care-sleep',status:'saved',message:'Записала '+format(hours)+' ч сна за сегодня.'};}
+  return {kind:'care-sleep',status:'error',message:'Не удалось сохранить запись сна.'};
+ },
  addWater(ml){
   if(harmonyDemo.active)return {kind:'care-water',status:'error',message:'Выйдите из демонстрации, чтобы записать воду.'};
   if(!Number.isInteger(ml)||ml<1||ml>6000)return {kind:'care-water',status:'clarify',message:'Укажите выпитый объём в миллилитрах.'};
@@ -1025,6 +1070,33 @@ function stopHabitTimer(){
 }
 function habitSeconds(){return Math.floor((habitElapsed+(habitStarted?Math.max(0,Date.now()-habitStarted):0))/1000)}
 function paintHabitTimer(){if(habitTimerDay&&habitTimerDay!==today()){stopHabitTimer();return}$('pwHabitClock').textContent=clock(habitSeconds());$('pwHabitStart').textContent=habitStarted?'Пауза':habitElapsed?'Продолжить':'Начать';$('pwHabitFinish').hidden=habitSeconds()<60;$('pwHabitReset').hidden=!habitStarted&&!habitElapsed}
+function paintSleepRoutine(){
+ const p=state.sleepSchedule,bed=$('pwSleepBed'),wake=$('pwSleepWake');
+ bed.value=p?.bed||'';wake.value=p?.wake||'';
+ updateSleepPlanPreview();
+ $('pwSleepRoutineClear').hidden=!p;
+ const row=state.sleep.find(x=>x.date===today()),box=$('pwSleepMorning');box.replaceChildren();
+ box.append(text('strong',row?'Сегодня записано: '+format(row.hours)+' ч':'Доброе утро'));
+ box.append(text('small',row?'По вашей записи, не измерение телефона.':'Укажите фактическое время сна в секторе «Сон».'));
+ const b=text('button',row?'Изменить запись':'Отметить сон');b.type='button';
+ b.addEventListener('click',()=>{
+  const idx=readHarmony().slots.indexOf('sleep');$('pwCareBack').click();
+  const leaf=host.querySelector('#pwHarmonyLeaves [data-pwh-slot="'+idx+'"]');
+  if(leaf&&!leaf.disabled)openQuick(leaf);else { $('calendarSpaceDialog').close();window.SEYVEO_HEALTH?.open(); }
+ });box.append(b);
+}
+function updateSleepPlanPreview(){
+ const n=sleepMinutes($('pwSleepBed').value,$('pwSleepWake').value);
+ $('pwSleepPlanned').textContent=n?sleepDurationLabel(n):'—';
+}
+$('pwSleepBed').addEventListener('input',updateSleepPlanPreview);
+$('pwSleepWake').addEventListener('input',updateSleepPlanPreview);
+$('pwSleepRoutineForm').addEventListener('submit',e=>{
+ e.preventDefault();const bed=$('pwSleepBed').value,wake=$('pwSleepWake').value;
+ if(!sleepMinutes(bed,wake)){notice('Выберите разное время отбоя и пробуждения.');return;}
+ if(save(d=>d.sleepSchedule={bed,wake})){paintSleepRoutine();notice('Режим сохранён. Будильник устанавливается отдельно.');}
+});
+$('pwSleepRoutineClear').addEventListener('click',()=>{if(save(d=>d.sleepSchedule=null)){paintSleepRoutine();notice('Расписание удалено.')}});
 function renderHabit(){
  const h=readHarmony(),r=habitReading(harmonyHabit,h),sleep=harmonyHabit==='sleep',timed=TIMED_HABITS.has(harmonyHabit),binary=r.meta.max===1,gratitude=harmonyHabit==='gratitude';
  $('pwHabitTitle').textContent=r.meta.label;$('pwHabitDescription').textContent=r.meta.note||HABIT_COPY[harmonyHabit];
@@ -1033,6 +1105,7 @@ function renderHabit(){
  $('pwHabitOrbit').classList.toggle('is-done',r.goal>0&&r.ratio>=1);
  $('pwHabitToday').textContent=r.value===null?'—':binary?(r.value>=1?'Готово':'Сегодня'):format(r.value)+(r.meta.unit?' '+r.meta.unit:'');
  $('pwHabitGoal').textContent=r.goal?'Цель: '+format(r.goal)+(r.meta.unit?' '+r.meta.unit:''):'Цель не задана';
+ $('pwSleepRoutine').hidden=!sleep;if(sleep)paintSleepRoutine();
  $('pwHabitTimer').hidden=!timed;$('pwHabitForm').hidden=sleep;$('pwHabitHealth').hidden=!sleep;$('pwHabitNote').hidden=sleep;
  $('pwHabitManual').hidden=binary||sleep;$('pwHabitValue').disabled=binary||sleep;
  $('pwHabitCheck').hidden=!binary;$('pwHabitDone').checked=!!r.value;
@@ -1121,7 +1194,7 @@ host.addEventListener('click',event=>{
   $('svCareScroll').scrollTop=0;
   renderHarmony(true);
   const leaf=host.querySelector('#pwHarmonyLeaves [data-pwh-slot="'+harmonyReturnSlot+'"]');
-  const target=previous==='harmony-settings'?$('pwHarmonyChoose'):leaf&&!leaf.disabled?leaf:$('pwHarmonyOverviewTitle');
+  const target=previous==='harmony-settings'?$('pwHarmonyChoose'):leaf&&!leaf.disabled?leaf:$('pwHarmonyChoose');
   if(target)target.focus({preventScroll:true});
   notice('');
   return;
