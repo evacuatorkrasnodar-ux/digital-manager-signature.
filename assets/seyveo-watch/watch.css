@@ -374,3 +374,7 @@
 
 /* Hide the external day ring on the Care clock as well; keep the care goal rings and non-clock schedule display. */
 #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face :is(.pw-day-track,.pw-day-progress){display:none!important}
+
+/* Chameleon ambient transition: slower than a song change, no extra animations or audio graph. */
+#svWatchGallery .sw-stage.is-chameleon[data-chameleon-mode="ambient"] :is(.sw-chameleon-top,.sw-chameleon-bottom,.sw-brand,.sw-time,.sw-date,.sw-motto,.sw-spectrum rect,.pw-clock-tick,.sw-square-tick,.pw-clock-hour,.pw-clock-minute,.pw-clock-second,.sw-chameleon-hub circle,.sw-remote,.sw-remote-open,.sw-remote-track strong,.sw-remote-track small,.sw-remote-seek>div,.sw-queue-current strong,.sw-queue-current span,.sw-queue-row strong,.sw-queue-row small){transition-duration:12s;transition-timing-function:ease-in-out}
+@media(prefers-reduced-motion:reduce){#svWatchGallery .sw-stage.is-chameleon[data-chameleon-mode="ambient"] *{transition:none!important}}
