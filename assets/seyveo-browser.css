@@ -50,8 +50,8 @@ body.seyveo-browser-open > footer.dock{visibility:hidden!important;pointer-event
 #svBrowserIndependentDock[hidden]{display:none!important}
 #svBrowserIndependentDock{position:fixed;z-index:2147483100;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);width:min(340px,calc(100vw - 24px));display:flex;gap:8px;height:54px;align-items:stretch}
 #svBrowserIndependentDock .sb-independent-capsule{flex:1;min-width:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-radius:999px}
-#svBrowserIndependentDock .sb-independent-capsule,#svBrowserIndependentDock>button{background:linear-gradient(155deg,rgba(255,255,255,.16),rgba(255,255,255,.035) 55%,rgba(255,255,255,.12));border:1px solid rgba(255,255,255,.78);box-shadow:inset 0 1px 2px #ffffffb0,inset 0 -1px 2px #ffffff70,0 3px 9px #345c6014;backdrop-filter:blur(12px) saturate(115%);-webkit-backdrop-filter:blur(12px) saturate(115%)}
-#svBrowserIndependentDock button{appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:center;min-width:0;padding:0;margin:0;color:#40515b;border:0;background:transparent;box-shadow:none;border-radius:999px}
-#svBrowserIndependentDock>button{flex:0 0 54px;background:linear-gradient(155deg,rgba(255,255,255,.16),rgba(255,255,255,.035) 55%,rgba(255,255,255,.12));border:1px solid rgba(255,255,255,.78);box-shadow:inset 0 1px 2px #ffffffb0,inset 0 -1px 2px #ffffff70,0 3px 9px #345c6014}
+#svBrowserIndependentDock .sb-independent-capsule,#svBrowserIndependentDock>button{background:transparent;border:1px solid rgba(92,112,119,.32);box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 3px 8px rgba(40,65,70,.09);backdrop-filter:none;-webkit-backdrop-filter:none}
+#svBrowserIndependentDock button{appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:center;min-width:0;padding:0;margin:0;color:#34434c;border:0;background:transparent;box-shadow:none;border-radius:999px}
+#svBrowserIndependentDock>button{flex:0 0 54px;background:transparent;border:1px solid rgba(92,112,119,.32);box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 3px 8px rgba(40,65,70,.09)}
 #svBrowserIndependentDock button svg{width:24px;height:24px;display:block;flex:none}
 #svBrowserIndependentDock button:disabled{opacity:.45}
