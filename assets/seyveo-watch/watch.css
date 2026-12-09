@@ -415,6 +415,12 @@
 #svWatchGallery .sw-care-circle.is-dense .sw-care-leaf span{display:none}
 #svWatchGallery .sw-care-center{top:50%;left:50%;width:26%;height:21%;min-width:44px;min-height:44px;border-radius:50%;touch-action:manipulation}
 #svWatchGallery .sw-care-center small{font-size:9px;opacity:.65;font-weight:400}
+/* Square Care uses the native screen outline and a matching rounded-square return target. */
+#svWatchGallery .sw-stage[data-shape="square"].is-care-circle .sw-care-center{width:30%;height:24.6%;border-radius:21%!important}
+#svWatchGallery .sw-stage[data-shape="square"].is-care-circle .sw-square-tick{stroke-width:.65}
+#svWatchGallery .sw-stage[data-shape="square"].is-care-circle .sw-square-tick.is-major{stroke-width:1.2}
+#svWatchGallery .sw-stage[data-shape="square"].is-care-circle .sw-square-tick.is-quarter{stroke-width:1.55}
+#svWatchGallery .sw-care-square-progress{pointer-events:none}
 #svWatchGallery .sw-care-empty-circle{position:absolute;top:64%;left:19%;right:19%;font-size:11px;text-align:center}
 #svWatchGallery .sw-care-wheel-panel{position:absolute;inset:20% 17% 19%;display:flex;flex-direction:column;align-items:center;gap:5px;min-height:0;color:#216d68;pointer-events:auto;animation:swRemoteReveal .3s ease both}
 #svWatchGallery .sw-stage[data-shape="square"] .sw-care-wheel-panel{inset:14% 12%}
