@@ -119,7 +119,8 @@ host.innerHTML=`
     <div id="pwHarmonyLeaves"></div>
     <button id="pwHarmonyWelcome" type="button" hidden aria-label="Собрать свою гармонию"></button>
    </div>
-   <div id="pwHarmonyGreeting" class="pw-harmony-greeting" hidden><strong id="pwHarmonyHello"></strong><small>Нажми на меня — позаботимся о тебе.</small></div>
+   <div id="pwHarmonyGreeting" class="pw-harmony-greeting" hidden><strong id="pwHarmonyHello"></strong><small id="pwHarmonyInvitation">Нажми на меня — позаботимся о тебе.</small></div>
+   <div id="pwRadialActions" hidden><button type="button" id="pwRadialCancel" aria-label="Отменить выбор"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg></button><span id="pwRadialCount" aria-live="polite"></span><button type="button" id="pwRadialDone" aria-label="Готово"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg></button></div>
    <button id="pwDayClock" type="button" class="pw-day-clock" aria-label="Время личного дня. Настроить режим" hidden><span id="pwDayClockText"></span></button>
    <section id="pwHarmonyDemo" class="pw-harmony-demo" hidden aria-label="Демонстрация анимации">
     <div class="pw-demo-heading"><strong>Демонстрация</strong><output id="pwDemoValue" for="pwDemoRange">0 %</output><button type="button" id="pwDemoExit">Выйти</button></div>
@@ -445,7 +446,7 @@ function setToolFocus(section,focused){
  if(active)$('svCareScroll').scrollTop=0;
 }
 function resetTools(){
- closeQuick(false);endHarmonyDemo(false);stopHabitTimer();stopSession(false);careTool='';healthTool='';notice('');
+ cancelRadial(false);closeQuick(false);endHarmonyDemo(false);stopHabitTimer();stopSession(false);careTool='';healthTool='';notice('');
  $('pwCareDetail').hidden=true;$('pwHealthDetail').hidden=true;
  host.querySelectorAll('[data-pw-panel]').forEach(el=>el.hidden=true);
  host.querySelectorAll('[data-pw-tool]').forEach(el=>el.setAttribute('aria-pressed','false'));
@@ -453,7 +454,7 @@ function resetTools(){
  setToolFocus('care',false);setToolFocus('health',false);
 }
 function openSpace(view){
- endHarmonyDemo(false);closeCareInfo();careInfo.hidden=view!=='care';
+ cancelRadial(false);endHarmonyDemo(false);closeCareInfo();careInfo.hidden=view!=='care';
  if(view==='care')$('calendarSpaceTitleHeading').textContent='Забота';
  if(view!=='care'&&view!=='health'){host.hidden=true;resetTools();space='';return;}
  if(space!==view){resetTools();lastWater=0;lastWaterDate='';}
@@ -474,7 +475,7 @@ function resetSectionTools(section){
  });
 }
 function openTool(key){
- closeQuick(false);if(!(key==='harmony-settings'&&harmonyDemo.firstMeeting))endHarmonyDemo(false);stopHabitTimer();if(session)stopSession(false);
+ cancelRadial(false);closeQuick(false);if(!(key==='harmony-settings'&&harmonyDemo.firstMeeting))endHarmonyDemo(false);stopHabitTimer();if(session)stopSession(false);
  const care=CARE_TOOLS.has(key),section=care?'care':'health';
  if(care){
   $('pwCycleDetail').hidden=true;
@@ -742,6 +743,7 @@ const TIMED_HABITS=new Set(['stretch','outdoors','meditation','digital','reading
 const HABIT_PRESETS={stretch:[2,5,10],outdoors:[5,15,30],meditation:[1,5,10],digital:[5,15,30],reading:[5,15,30]};
 let harmonyHabit='',harmonyReturnSlot=0,harmonyShownDay='',harmonyWasComplete=false,assemblyPending=false,assemblyTimer=0;
 const harmonyDemo={active:false,firstMeeting:false,previewSlots:null,percent:0,timer:0,complete:false};
+let radialDraft=null,radialTimer=0,radialFinishing=false;
 function harmonyIcon(key){
  const native=icon(key);if(native)return native;
  const paths={stretch:'M16 5a2 2 0 1 0 0 .1M7 11l9 3 9-3M16 14v7m0 0-5 7m5-7 5 7',outdoors:'M16 3 6 16h6L5 24h22l-7-8h6ZM16 24v5',meditation:'M16 6a3 3 0 1 0 0 .1M16 12l-5 7-6 4m11-11 5 7 6 4M10 26h12',digital:'M9 4h14v24H9zM13 24h6M5 5l22 22',morning:'M4 24h24M9 20a7 7 0 0 1 14 0M16 4v5M5 11l4 4m18-4-4 4',reading:'M16 8C12 4 7 4 3 6v20c5-2 9-2 13 1 4-3 8-3 13-1V6c-4-2-9-2-13 2v19',gratitude:'M16 27S4 20 4 12a6 6 0 0 1 12-2 6 6 0 0 1 12 2c0 8-12 15-12 15Z'};
@@ -774,31 +776,33 @@ function harmonyTone(){
 const PWH_SVG='http://www.w3.org/2000/svg';
 function harmonyPoint(radius,angle){const a=angle*Math.PI/180;return [160+radius*Math.cos(a),160+radius*Math.sin(a)].map(v=>Math.round(v*1000)/1000)}
 function harmonyArc(radius,from,to){const a=harmonyPoint(radius,from),b=harmonyPoint(radius,to);return 'M'+a.join(' ')+' A'+radius+' '+radius+' 0 '+(to-from>180?1:0)+' 1 '+b.join(' ')}
-function harmonySector(n,i){
+function harmonySector(n,i,picking=false){
  const step=360/n,center=-90-step/2+i*step,gap=n===1?.01:0,from=center-step/2+gap,to=center+step/2-gap;
- const inner=27,outer=145.5,innerEnd=harmonyPoint(inner,to),innerStart=harmonyPoint(inner,from);
+ const inner=picking?48:27,outer=145.5,innerEnd=harmonyPoint(inner,to),innerStart=harmonyPoint(inner,from);
  const path=harmonyArc(outer,from,to)+' L'+innerEnd.join(' ')+' A'+inner+' '+inner+' 0 '+(to-from>180?1:0)+' 0 '+innerStart.join(' ')+' Z';
  const arc=harmonyArc(150,from+Math.min(1.2,step*.04),to-Math.min(1.2,step*.04));
  const sweep=harmonyArc((inner+outer)/2,from,to);
  const seam='M'+harmonyPoint(inner,to).join(' ')+' L'+harmonyPoint(outer,to).join(' ');
- const labelAngle=n===1?-90:center,[cx,cy]=harmonyPoint(n>=5?103:94,labelAngle),rad=center*Math.PI/180;
+ const labelAngle=n===1?-90:center,[cx,cy]=harmonyPoint(picking?117:n>=5?103:94,labelAngle),rad=center*Math.PI/180;
  return {path,arc,sweep,seam,sweepWidth:outer-inner,cx,cy,dx:Math.cos(rad),dy:Math.sin(rad)};
 }
-function mountHarmonyLayout(slots){
- const flower=$('pwHarmonyFlower'),svg=$('pwHarmonySectors'),seams=$('pwHarmonySeams'),arcs=$('pwHarmonyOuterArcs'),leaves=$('pwHarmonyLeaves'),list=$('pwHarmonyOverviewList'),key=slots.join('|'),n=slots.length;
+function mountHarmonyLayout(slots,picking=false){
+ const flower=$('pwHarmonyFlower'),svg=$('pwHarmonySectors'),seams=$('pwHarmonySeams'),arcs=$('pwHarmonyOuterArcs'),leaves=$('pwHarmonyLeaves'),list=$('pwHarmonyOverviewList'),key=(picking?'pick:':'')+slots.join('|'),n=slots.length;
  if(flower.dataset.layout===key)return;
  flower.dataset.layout=key;flower.dataset.count=String(n);flower.classList.toggle('is-dense',n>=5);
  svg.replaceChildren();seams.replaceChildren();arcs.replaceChildren();leaves.replaceChildren();list.replaceChildren();flower.style.setProperty('--pwh-turn','0deg');flower.style.setProperty('--pwh-release','0');$('pwHarmonyOverview').hidden=false;
  slots.forEach((habit,i)=>{
-  const geometry=harmonySector(n,i),g=document.createElementNS(PWH_SVG,'g');g.setAttribute('class','pw-harmony-petal');g.dataset.pwhArt=String(i);
+  const geometry=harmonySector(n,i,picking),g=document.createElementNS(PWH_SVG,'g');g.setAttribute('class','pw-harmony-petal');g.dataset.pwhArt=String(i);
+  g.style.setProperty('--pwh-i',String(i));g.style.setProperty('--pwh-fan-angle',String(-i*30)+'deg');
   g.style.setProperty('--pwh-dx',String(geometry.dx));g.style.setProperty('--pwh-dy',String(geometry.dy));
   function path(d,cls,attrs){const p=document.createElementNS(PWH_SVG,'path');p.setAttribute('d',d);if(cls)p.setAttribute('class',cls);for(const [k,v] of Object.entries(attrs||{}))p.setAttribute(k,v);g.append(p);return p}
   path(geometry.path,'pw-harmony-shape',{fill:'url(#pwhPearl)','stroke-linejoin':'round'});
-  if(n>1){const edge=document.createElementNS(PWH_SVG,'path');edge.setAttribute('d',geometry.seam);edge.setAttribute('class','pw-harmony-seam');edge.dataset.pwhSeam=String(i);seams.append(edge)}
+  if(n>1){const edge=document.createElementNS(PWH_SVG,'path');edge.setAttribute('d',geometry.seam);edge.setAttribute('class','pw-harmony-seam');edge.dataset.pwhSeam=String(i);edge.style.setProperty('--pwh-i',String(i));seams.append(edge)}
   path(geometry.sweep,'pw-harmony-sweep',{fill:'none',stroke:'#216d68','stroke-width':String(geometry.sweepWidth),pathLength:'100','stroke-linecap':'butt'});
   const rim=document.createElementNS(PWH_SVG,'path');rim.setAttribute('d',geometry.arc);rim.setAttribute('class','pw-harmony-rim-progress');rim.setAttribute('pathLength','100');rim.dataset.pwhRim=String(i);arcs.append(rim);
   svg.append(g);
   const b=document.createElement('button');b.type='button';b.className='pw-harmony-leaf';b.dataset.pwhSlot=String(i);
+  b.style.setProperty('--pwh-i',String(i));
   b.style.setProperty('--pwh-x',(geometry.cx/3.2)+'%');b.style.setProperty('--pwh-y',(geometry.cy/3.2)+'%');b.style.setProperty('--pwh-dx',String(geometry.dx));b.style.setProperty('--pwh-dy',String(geometry.dy));
   b.innerHTML='<span class="pw-harmony-leaf-icon"></span><strong></strong><span class="pw-harmony-value"></span><small></small>';leaves.append(b);
   {const row=document.createElement('button');row.type='button';row.className='pw-harmony-overview-row';row.dataset.pwhSlot=String(i);row.dataset.pwhOverview=String(i);row.innerHTML='<span class="pw-overview-icon"></span><span class="pw-overview-copy"><strong></strong><small></small></span><span class="pw-overview-percent"></span>';list.append(row)}
@@ -811,14 +815,14 @@ function pauseHarmonyDemo(){clearInterval(harmonyDemo.timer);harmonyDemo.timer=0
 function setHarmonyDemo(percent){if(!harmonyDemo.active)return;harmonyDemo.percent=Math.max(0,Math.min(100,Number(percent)||0));$('pwDemoRange').value=String(Math.round(harmonyDemo.percent));$('pwDemoValue').textContent=Math.round(harmonyDemo.percent)+' %';renderHarmony();}
 function startFirstMeeting(){
  if(space!=='care'||$('pwCare').classList.contains('is-focused'))return;
- closeQuick(false);pauseHarmonyDemo();clearTimeout(assemblyTimer);assemblyPending=false;
+ cancelRadial(false);closeQuick(false);pauseHarmonyDemo();clearTimeout(assemblyTimer);assemblyPending=false;
  harmonyDemo.active=true;harmonyDemo.firstMeeting=true;harmonyDemo.previewSlots=[];harmonyDemo.complete=false;harmonyDemo.percent=0;
  $('pwHarmonyFlower').classList.remove('is-assembling','is-complete','is-celebrating');
  $('pwHarmonyDemo').hidden=false;$('pwCare').classList.add('is-demo','is-first-demo');setHarmonyDemo(0);
  window.SEYVEO_SIGNATURE?.wake?.();
 }
 function startHarmonyDemo(){
- closeQuick(false);
+ cancelRadial(false);closeQuick(false);
  if(space!=='care'||$('pwCare').classList.contains('is-focused'))return;
  pauseHarmonyDemo();harmonyDemo.active=true;harmonyDemo.firstMeeting=false;harmonyDemo.previewSlots=null;harmonyDemo.complete=false;$('pwCare').classList.remove('is-first-demo');
  $('pwHarmonyDemo').hidden=false;$('pwCare').classList.add('is-demo');
@@ -826,6 +830,7 @@ function startHarmonyDemo(){
 }
 function endHarmonyDemo(restore=true){
  if(!harmonyDemo.active)return;
+ cancelRadial(false);
  pauseHarmonyDemo();harmonyDemo.active=false;harmonyDemo.firstMeeting=false;harmonyDemo.previewSlots=null;harmonyDemo.complete=false;harmonyDemo.percent=0;clearTimeout(assemblyTimer);assemblyPending=false;$('pwHarmonyFlower').classList.remove('is-assembling');
  $('pwHarmonyDemo').hidden=true;$('pwCare').classList.remove('is-demo','is-first-demo');$('pwHarmonyChoose').disabled=false;$('pwHarmonyOverviewList').querySelectorAll('button').forEach(b=>b.disabled=false);
  $('pwHarmonyFlower').classList.remove('is-celebrating');
@@ -869,14 +874,15 @@ function introGreeting(){
 function renderHarmony(celebrate=false){
  if(space!=='care')return;
  const h=readHarmony(),date=today(),flower=$('pwHarmonyFlower'),care=$('pwCare');if(!flower||care.classList.contains('is-focused'))return;
+ if(radialDraft){paintRadialPicker();return;}
  if(harmonyDemo.active)h.slots=demoSlots();
  const intro=!h.slots.length;
  const changed=care.classList.contains('is-intro')!==intro;
  care.classList.toggle('is-intro',intro);flower.classList.toggle('is-intro',intro);
- $('pwHarmonyWelcome').hidden=!intro;$('pwHarmonyGreeting').hidden=!intro;$('pwDayClock').hidden=intro||harmonyDemo.active;
+ $('pwHarmonyWelcome').hidden=!intro;$('pwHarmonyGreeting').hidden=!intro;$('pwDayClock').hidden=intro||harmonyDemo.active;$('pwRadialActions').hidden=true;
  if(intro){
   clearTimeout(assemblyTimer);flower.classList.remove('is-assembling','is-complete','is-celebrating');mountHarmonyLayout([]);
-  $('pwHarmonyHello').textContent=introGreeting();harmonyShownDay=date;harmonyWasComplete=false;
+  $('pwHarmonyInvitation').textContent='Нажми на меня — позаботимся о тебе.';$('pwHarmonyHello').textContent=introGreeting();harmonyShownDay=date;harmonyWasComplete=false;
   if(changed)window.SEYVEO_SIGNATURE?.wake?.();return;
  }
  if(assemblyPending){
@@ -949,8 +955,87 @@ careDialog.append(quickOverlay);
 let quickButton=null,quickKey='',quickDay='',quickPress=null,quickSuppressed=null;
 function closeQuick(focus=true){
  if(quickOverlay.hidden)return;
- const target=quickButton;quickOverlay.hidden=true;quickButton=null;quickKey='';quickDay='';
+ const target=quickButton;quickOverlay.hidden=true;quickOverlay.classList.remove('is-goal-picker');$('pwQuickDetail').hidden=false;quickButton=null;quickKey='';quickDay='';
  if(focus){const fallback=$('pwHarmonyChoose');if(target?.isConnected&&!target.disabled)target.focus({preventScroll:true});else fallback?.focus({preventScroll:true});}
+}
+/* V55: the wheel itself is the first-meeting chooser. Draft only until the final check. */
+const RADIAL_LABELS={water:'Вода',steps:'Шаги',breath:'Дыхание',eyes:'Глаза',sleep:'Сон',stretch:'Разминка',outdoors:'Воздух',meditation:'Медитация',digital:'Без экрана',morning:'Утро',reading:'Чтение',gratitude:'Благодарность'};
+function clearRadialClasses(){
+ const care=$('pwCare'),flower=$('pwHarmonyFlower');
+ care.classList.remove('is-picking');flower.classList.remove('is-picking','is-fanning','is-pruning');
+ $('pwRadialActions').hidden=true;$('pwRadialCancel').disabled=false;
+}
+function cancelRadial(restore=true){
+ if(!radialDraft)return;
+ clearTimeout(radialTimer);closeQuick(false);radialDraft=null;radialFinishing=false;clearRadialClasses();
+ if(restore){renderHarmony();window.SEYVEO_SIGNATURE?.wake?.();}
+}
+function startRadialPicker(){
+ if(space!=='care'||radialDraft||$('pwCare').classList.contains('is-focused'))return;
+ closeCareInfo();closeQuick(false);cancelQuickPress();clearTimeout(assemblyTimer);assemblyPending=false;
+ const h=readHarmony(),demo=harmonyDemo.active&&harmonyDemo.firstMeeting;
+ if(harmonyDemo.active&&!demo)return;
+ radialDraft={slots:demo?[]:h.slots.slice(),goals:{...h.goals,water:state.waterGoal},demo,first:demo||!h.slots.length};
+ radialFinishing=false;paintRadialPicker();
+ const flower=$('pwHarmonyFlower');flower.classList.remove('is-fanning');void flower.offsetWidth;flower.classList.add('is-fanning');
+ window.SEYVEO_SIGNATURE?.wake?.();
+}
+function paintRadialPicker(){
+ if(!radialDraft)return;
+ const care=$('pwCare'),flower=$('pwHarmonyFlower'),all=Object.keys(HABITS);
+ care.classList.remove('is-intro');care.classList.add('is-picking');
+ flower.classList.remove('is-intro','is-complete','is-assembling','is-celebrating');flower.classList.add('is-picking');
+ $('pwHarmonyWelcome').hidden=true;$('pwHarmonyGreeting').hidden=false;$('pwDayClock').hidden=true;$('pwRadialActions').hidden=false;
+ $('pwHarmonyHello').textContent='Выбери свою заботу';$('pwHarmonyInvitation').textContent='Коснись лепестка, чтобы настроить цель.';
+ $('pwRadialCount').textContent=radialDraft.slots.length?'Выбрано: '+radialDraft.slots.length:'Выбери направления';
+ $('pwRadialDone').disabled=!radialDraft.slots.length||radialFinishing;
+ mountHarmonyLayout(all,true);
+ all.forEach((key,i)=>{
+  const m=HABITS[key],selected=radialDraft.slots.includes(key),b=flower.querySelector('[data-pwh-slot="'+i+'"]'),art=flower.querySelector('[data-pwh-art="'+i+'"]'),seam=flower.querySelector('[data-pwh-seam="'+i+'"]');
+  b.querySelector('.pw-harmony-leaf-icon').innerHTML=harmonyIcon(m.icon);
+  b.querySelector('strong').textContent=RADIAL_LABELS[key];
+  b.querySelector('.pw-harmony-value').textContent='';b.querySelector('small').textContent='';
+  b.setAttribute('aria-label',m.label+(selected?', выбрано':', выбрать'));b.setAttribute('aria-pressed',String(selected));b.disabled=radialFinishing;b.tabIndex=radialFinishing?-1:0;b.removeAttribute('aria-hidden');
+  for(const el of [b,art,seam])if(el)el.classList.toggle('is-chosen',selected);
+  art.querySelector('.pw-harmony-sweep').style.strokeDasharray='0 100';
+ });
+}
+function openRadialGoal(button){
+ if(!radialDraft||radialFinishing||!button.classList.contains('pw-harmony-leaf'))return;
+ const key=Object.keys(HABITS)[Number(button.dataset.pwhSlot)],m=HABITS[key];if(!m)return;
+ closeQuick(false);quickButton=button;quickKey=key;quickDay=today();
+ quickOverlay.classList.add('is-goal-picker');$('pwQuickDetail').hidden=true;
+ $('pwQuickIcon').innerHTML=harmonyIcon(m.icon);$('pwQuickTitle').textContent=m.label;
+ $('pwQuickSummary').textContent=m.max===1?'Отметка за день':'Твоя личная цель';
+ $('pwQuickMessage').textContent='';
+ const actions=$('pwQuickActions');actions.replaceChildren();
+ const selected=radialDraft.slots.includes(key);
+ const choose=n=>{if(!radialDraft||radialFinishing)return;radialDraft.goals[key]=n;if(!radialDraft.slots.includes(key))radialDraft.slots.push(key);closeQuick();paintRadialPicker();};
+ const action=(label,fn,primary=false)=>{const b=text('button',label,primary?'pw-quick-primary':'');b.type='button';b.addEventListener('click',fn);return b;};
+ if(m.max===1){actions.append(action('Выбрать',()=>choose(1),true));}
+ else{
+  const form=document.createElement('form');form.className='pw-quick-form';form.noValidate=true;
+  const unit=m.unit||'шагов',label=text('label','Цель в день, '+unit),input=document.createElement('input');input.type='number';input.inputMode=key==='sleep'?'decimal':'numeric';input.min='0';input.max=String(m.max);input.step=key==='sleep'?'.5':'1';input.placeholder='Не задана';input.value=radialDraft.goals[key]||'';label.append(input);
+  const done=text('button','✓','pw-quick-primary');done.type='submit';done.setAttribute('aria-label','Подтвердить цель');form.append(label,done);
+  form.addEventListener('submit',e=>{e.preventDefault();const n=Number(input.value||0);if(!Number.isFinite(n)||n<0||n>m.max||(key==='sleep'?n*2%1:n%1)||(key==='water'&&n>0&&n<250)){$('pwQuickMessage').textContent='Проверь значение цели.';return;}choose(n)});
+  actions.append(form,action('Выбрать без цели',()=>choose(0)));
+ }
+ if(selected)actions.append(action('Убрать направление',()=>{if(!radialDraft)return;radialDraft.slots=radialDraft.slots.filter(k=>k!==key);closeQuick();paintRadialPicker();}));
+ quickOverlay.hidden=false;$('pwQuickClose').focus({preventScroll:true});
+}
+function finishRadialPicker(){
+ const d=radialDraft;if(!d||radialFinishing||!d.slots.length)return;
+ const all=Object.keys(HABITS),slots=all.filter(k=>d.slots.includes(k));
+ if(!d.demo){
+  if(slots.includes('water')&&d.goals.water!==state.waterGoal&&!save(x=>x.waterGoal=d.goals.water))return;
+  if(!writeHarmony(h=>{h.slots=slots;for(const k of slots)h.goals[k]=d.goals[k];}))return;
+ }else{
+  harmonyDemo.previewSlots=slots.slice();harmonyDemo.firstMeeting=false;$('pwCare').classList.remove('is-first-demo');
+ }
+ radialFinishing=true;closeQuick(false);paintRadialPicker();$('pwRadialCancel').disabled=true;
+ const flower=$('pwHarmonyFlower');flower.classList.remove('is-fanning');flower.classList.add('is-pruning');
+ const finish=()=>{if(radialDraft!==d)return;radialDraft=null;radialFinishing=false;clearRadialClasses();$('pwRadialCancel').disabled=false;assemblyPending=true;renderHarmony(true);window.SEYVEO_SIGNATURE?.wake?.();};
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)finish();else radialTimer=setTimeout(finish,420);
 }
 function openHarmonyDetail(button){
  const i=Number(button?.dataset.pwhSlot),key=readHarmony().slots[i];
@@ -1056,14 +1141,14 @@ careDialog.addEventListener('keydown',e=>{
 },true);
 function cancelQuickPress(){if(quickPress)clearTimeout(quickPress.timer);quickPress=null;}
 host.addEventListener('pointerdown',e=>{
- const button=e.target.closest('.pw-harmony-leaf');if(!button||button.disabled||e.button!==0||harmonyDemo.active)return;
+ const button=e.target.closest('.pw-harmony-leaf');if(!button||button.disabled||e.button!==0||harmonyDemo.active||radialDraft)return;
  cancelQuickPress();const p={button,x:e.clientX,y:e.clientY,id:e.pointerId};
  p.timer=setTimeout(()=>{if(quickPress!==p)return;quickPress=null;quickSuppressed={button,until:Date.now()+1000};openHarmonyDetail(button)},550);
  quickPress=p;
 });
 document.addEventListener('pointermove',e=>{if(quickPress&&e.pointerId===quickPress.id&&Math.hypot(e.clientX-quickPress.x,e.clientY-quickPress.y)>9)cancelQuickPress()},{passive:true});
 for(const event of ['pointerup','pointercancel','scroll'])document.addEventListener(event,cancelQuickPress,true);
-host.addEventListener('contextmenu',e=>{const button=e.target.closest('.pw-harmony-leaf');if(button&&!button.disabled&&!harmonyDemo.active){e.preventDefault();cancelQuickPress();quickSuppressed={button,until:Date.now()+1000};openHarmonyDetail(button)}});
+host.addEventListener('contextmenu',e=>{const button=e.target.closest('.pw-harmony-leaf');if(button&&!button.disabled&&!harmonyDemo.active&&!radialDraft){e.preventDefault();cancelQuickPress();quickSuppressed={button,until:Date.now()+1000};openHarmonyDetail(button)}});
 /* A narrow, explicit local command entry point for the same water writer. */
 window.SEYVEO_CARE_QUICK=Object.freeze({
  recordSleep(hours){
@@ -1268,9 +1353,11 @@ host.addEventListener('click',event=>{
   notice('');
   return;
  }
- if(btn.id==='pwHarmonyWelcome'||btn.id==='pwHarmonySettings'||btn.id==='pwHarmonyChoose'){openTool('harmony-settings');return;}
+ if(btn.id==='pwHarmonyWelcome'||btn.id==='pwHarmonySettings'||btn.id==='pwHarmonyChoose'){startRadialPicker();return;}
+ if(btn.id==='pwRadialCancel'){cancelRadial();return;}
+ if(btn.id==='pwRadialDone'){finishRadialPicker();return;}
  if(btn.id==='pwDayClock'){harmonyHabit='sleep';openTool('habit');return;}
- if(btn.dataset.pwhSlot!==undefined){if(harmonyDemo.active)return;if(quickSuppressed?.button===btn&&Date.now()<quickSuppressed.until){quickSuppressed=null;return;}if(btn.classList.contains('pw-harmony-leaf'))openQuick(btn);else openHarmonyDetail(btn);return;}
+ if(btn.dataset.pwhSlot!==undefined){if(radialDraft){openRadialGoal(btn);return;}if(harmonyDemo.active)return;if(quickSuppressed?.button===btn&&Date.now()<quickSuppressed.until){quickSuppressed=null;return;}if(btn.classList.contains('pw-harmony-leaf'))openQuick(btn);else openHarmonyDetail(btn);return;}
  if(btn.id==='pwHabitHealth'){$('calendarSpaceDialog').close();window.SEYVEO_HEALTH?.open();return;}
  if(btn.dataset.pwDuration){
   if(session)return;
