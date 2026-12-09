@@ -28,7 +28,7 @@
  const nameOf=b=>b.getAttribute('aria-label')||b.textContent.trim();
  let frame=0,drag=null,suppress=null;
  const ro=typeof ResizeObserver==='function'?new ResizeObserver(schedule):null;
- function schedule(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;refresh()})}
+ function schedule(){if(!document.hidden&&!frame)frame=requestAnimationFrame(()=>{frame=0;refresh()})}
  function geometry(t){
   if(!t.isConnected||!t.getClientRects().length||t.clientWidth<40||t.clientHeight<24)return null;
   if(getComputedStyle(t).visibility==='hidden')return null;
@@ -169,11 +169,21 @@
  document.addEventListener('pointerup',e=>finish(e,false),true);
  document.addEventListener('pointercancel',e=>finish(e,true),true);
  const observer=new MutationObserver(records=>{
-  if(records.some(m=>m.type==='childList'||m.attributeName!=='class'||m.target.matches?.(query)||m.target===document.documentElement))schedule();
+  if(document.hidden)return;
+  for(const m of records){
+   const t=m.target;
+   if(!(t instanceof Element))continue;
+   if(t===document.documentElement||t.matches(query)||t.closest(query)){schedule();return}
+   if(m.type==='childList'){
+    for(const n of [...m.addedNodes,...m.removedNodes]){
+     if(n instanceof Element&&(n.matches(query)||n.querySelector(query))){schedule();return}
+    }
+   }else if(['hidden','open','class','data-sv-subject','data-chat-wallpaper','data-active'].includes(m.attributeName)&&t.querySelector(query)){schedule();return}
+  }
  });
  function init(){
   observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-pressed','aria-selected','aria-disabled','disabled','hidden','open','class','data-theme','data-chat-wallpaper','data-sv-subject','data-active']});
-  window.addEventListener('resize',schedule,{passive:true});refresh();
+  window.addEventListener('resize',schedule,{passive:true});document.addEventListener('visibilitychange',()=>{if(document.hidden){if(frame)cancelAnimationFrame(frame);frame=0}else schedule()});refresh();
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
