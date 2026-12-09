@@ -1382,3 +1382,43 @@
  #calendarSpaceDialog[data-space="care"] #pwCare .pw-demo-actions{gap:3px}
  #calendarSpaceDialog[data-space="care"] #pwCare .pw-demo-actions button{font-size:10px}
 }
+
+/* Harmony V47: final brand geometry, one jade wing, all other surfaces platinum.
+   Preserve the V46 opening; settle into the actual Signature contour. */
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-signature-final{
+ opacity:0;pointer-events:none;transition:opacity .65s ease;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-complete .pw-harmony-signature-final{
+ opacity:1;transition-delay:1.55s;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare :is(.pw-harmony-yin,.pw-harmony-inner){
+ transition:opacity .65s ease;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-complete :is(.pw-harmony-yin,.pw-harmony-inner){
+ opacity:0;transition-delay:1.55s;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-signature-wing-pearl,
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-signature-wing-jade{
+ transform-box:view-box;transform-origin:160px 160px;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-complete .pw-signature-wing-pearl{
+ transform:translate(-1.05px,.32px);
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-complete .pw-signature-wing-jade{
+ transform:translate(1.05px,-.32px);
+}
+#calendarSpaceDialog[open][data-space="care"] #pwCare:not(.is-focused) .pw-harmony-flower.is-complete .pw-signature-wing-pearl{
+ animation:pw-signature-pearl-breath 8s 2.2s ease-in-out infinite;
+}
+#calendarSpaceDialog[open][data-space="care"] #pwCare:not(.is-focused) .pw-harmony-flower.is-complete .pw-signature-wing-jade{
+ animation:pw-signature-jade-breath 8s 2.2s ease-in-out infinite;
+}
+@keyframes pw-signature-pearl-breath{
+ 0%,100%{transform:translate(-1.05px,.32px)}50%{transform:translate(-.25px,.08px)}
+}
+@keyframes pw-signature-jade-breath{
+ 0%,100%{transform:translate(1.05px,-.32px)}50%{transform:translate(.25px,-.08px)}
+}
+@media(prefers-reduced-motion:reduce){
+ #calendarSpaceDialog[data-space="care"] #pwCare :is(.pw-harmony-signature-final,.pw-harmony-yin,.pw-harmony-inner,.pw-signature-wing-pearl,.pw-signature-wing-jade){transition:none!important;animation:none!important}
+}
