@@ -4,7 +4,7 @@
  position:fixed;inset:0;z-index:2147483000;display:block;overflow:hidden;isolation:isolate;
  background:radial-gradient(ellipse at 105% 22%,var(--sb-theme,#216d68) 0%,#6ca99d 18%,transparent 49%),radial-gradient(ellipse at 85% 110%,var(--sb-theme,#216d68) 0%,#86b8ac 23%,transparent 52%),linear-gradient(145deg,#dce5eb,#ffffff 48%,#d8e6e2);color:#34434c;
 }
-#seyveoBrowser::before,#seyveoBrowser::after{content:"";position:absolute;pointer-events:none;z-index:-1;border-radius:50%;border:1px solid rgba(255,255,255,.82);box-shadow:0 0 24px #e4edff99,inset 0 0 28px #e4edff55;}
+#seyveoBrowser::before,#seyveoBrowser::after{content:"";position:absolute;pointer-events:none;z-index:-1;border-radius:50%;border:1px solid rgba(255,255,255,.82);box-shadow:none;}
 #seyveoBrowser::before{width:85vmax;height:145vmax;left:50%;top:42%;transform:translate(-50%,-50%) rotate(35deg);background:linear-gradient(120deg,#ffffff99,transparent 55%,#216d6818);}
 #seyveoBrowser::after{width:145vmax;height:75vmax;left:55%;top:94%;transform:translate(-50%,-15%) rotate(-32deg);background:linear-gradient(160deg,#ffffffaa,#216d6825);}
 #seyveoBrowser *{box-sizing:border-box}
@@ -129,7 +129,7 @@ body.sb-quiet-cinema #svBrowserIndependentDock{display:none!important}#sbCinemaR
 #sbCleanTabs .sb-appearance input[type=range]::-moz-range-track{height:5px;border-radius:8px;background:#cbd5d8}#sbCleanTabs .sb-appearance input[type=range]::-moz-range-progress{height:5px;border-radius:8px;background:var(--sb-theme)}#sbCleanTabs .sb-appearance input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;border:1px solid white;background:conic-gradient(from 25deg,#f9ffff,#78858a,#e8edef,#fff,#68777d,#dce5e8,#f9ffff);box-shadow:0 2px 5px #233c4840}
 #sbCleanTabs .sb-appearance{max-width:280px;padding:10px 14px;border-radius:26px;background:rgba(255,255,255,calc(var(--sb-menu-opacity,.76)*.65));border:1px solid #ffffff80}#sbCleanTabs .sb-appearance p{font-size:13px;text-align:center;margin:5px 0 8px}#sbCleanTabs .sb-appearance label{font-size:13px;margin-top:8px;color:#46565c}
 
-@property --sb-theme{syntax:'<color>';inherits:true;initial-value:#216d68}body{transition:none}#seyveoBrowser,#svBrowserIndependentDock,#sbCleanTabs,#sbCleanBookmarks{transition:--sb-theme 1.2s ease-in-out}@media(prefers-reduced-motion:reduce){#seyveoBrowser,#svBrowserIndependentDock,#sbCleanTabs,#sbCleanBookmarks{transition:none}}
+@property --sb-theme{syntax:'<color>';inherits:true;initial-value:#216d68}#seyveoBrowser,#svBrowserIndependentDock,#sbCleanTabs,#sbCleanBookmarks{transition:--sb-theme 1.2s ease-in-out}@media(prefers-reduced-motion:reduce){#seyveoBrowser,#svBrowserIndependentDock,#sbCleanTabs,#sbCleanBookmarks{transition:none}}
 
 #sbCleanTabs .sb-mode-switch:after{box-shadow:0 1px 3px #233c4840;transition:left .2s ease;border:1px solid #fff;box-sizing:border-box}
 
