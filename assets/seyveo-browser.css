@@ -62,11 +62,11 @@ body.seyveo-browser-open > footer.dock{visibility:hidden!important;pointer-event
 
 /* Live page surface: only the current site, never the retired toolbars. */
 #seyveoBrowser:not(.is-browser-home)>.seyveo-browser-home{display:none!important}
-#seyveoBrowser:not(.is-browser-home)>.seyveo-browser-content:not([hidden]){display:flex!important;position:absolute;inset:36px 0 calc(112px + env(safe-area-inset-bottom,0px));flex-direction:column;background:#fff;overflow:hidden}
+#seyveoBrowser:not(.is-browser-home)>.seyveo-browser-content:not([hidden]){display:flex!important;position:absolute;inset:36px 0 0;flex-direction:column;background:#fff;overflow:hidden}
 #seyveoBrowser .seyveo-browser-content>[hidden]{display:none!important}
 #seyveoBrowser .seyveo-browser-content>.sb-browser-sitebar{display:none!important}
 #seyveoBrowser .seyveo-browser-content>iframe:not([hidden]){display:block;flex:1;min-height:0;width:100%;border:0}
-#seyveoBrowser .seyveo-browser-blocked:not([hidden]){display:grid;place-items:center;flex:1;padding:24px;text-align:center;color:#34434c}
+#seyveoBrowser .seyveo-browser-blocked:not([hidden]){display:grid;place-items:center;flex:1;padding:24px 24px 124px;text-align:center;color:#34434c}
 #seyveoBrowser .sb-browser-embed-message{max-width:360px;font:400 15px/1.5 system-ui,sans-serif}
-#seyveoBrowser .seyveo-browser-frame-note:not([hidden]){display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;padding:8px;font:12px system-ui,sans-serif;color:#52636d}
+#seyveoBrowser .seyveo-browser-frame-note{display:none!important}
 #seyveoBrowser .seyveo-browser-content button{border:0;border-radius:18px;padding:10px 16px;background:#216d68;color:white;font:500 14px system-ui,sans-serif}
