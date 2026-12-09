@@ -63,7 +63,7 @@ const embedExplanation=notice.querySelector('p');
 const $=s=>root.querySelector(s),input=root.querySelector('input'),frame=root.querySelector('iframe'),tabArea=$('[data-tabs]');
 const sitebar=$('.sb-browser-sitebar'),siteMenuButton=$('[data-site-menu]');
 // Reuse the ONE original grey navigation strip on both the home and web views.
-$('.seyveo-browser-tabs').after(sitebar);
+$('.seyveo-browser-tabs').before(sitebar);
 
 // The original glass search field belongs INSIDE the fixed-size grey sitebar
 // while searching. No separate popup may cover Quick Access or the page.
