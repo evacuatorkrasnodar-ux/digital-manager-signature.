@@ -70,6 +70,8 @@ host.innerHTML=`
     <svg class="pw-harmony-art" viewBox="0 0 320 320" aria-hidden="true">
      <defs>
       <linearGradient id="pwhPearl" x1="0%" y1="0%" x2="95%" y2="100%"><stop stop-color="#fff"/><stop offset=".46" stop-color="#f4f6f6"/><stop offset="1" stop-color="#dce5e3"/></linearGradient>
+      <linearGradient id="pwhDialPearl" gradientUnits="userSpaceOnUse" x1="48" y1="14" x2="250" y2="306"><stop stop-color="#fdfefe"/><stop offset=".52" stop-color="#f5f8f7"/><stop offset="1" stop-color="#eaf0ee"/></linearGradient>
+      <linearGradient id="pwhDialTint" gradientUnits="userSpaceOnUse" x1="54" y1="22" x2="258" y2="300"><stop stop-color="#d8e9e4"/><stop offset=".52" stop-color="#d0e3de"/><stop offset="1" stop-color="#c0d8d1"/></linearGradient>
       <linearGradient id="pwhFilled" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#fff"/><stop offset=".60" stop-color="#e1eeea"/><stop offset="1" stop-color="#b3d3ca"/></linearGradient>
       <radialGradient id="pwhSphere" cx="33%" cy="18%" r="88%"><stop stop-color="#fff"/><stop offset=".48" stop-color="#e4f2ee"/><stop offset=".85" stop-color="#a1c7bb"/><stop offset="1" stop-color="#639a8d"/></radialGradient>
       <linearGradient id="pwhYin" x1="0%" x2="100%" y1="0%" y2="100%"><stop stop-color="#a1d1c2"/><stop offset=".58" stop-color="#216d68"/><stop offset="1" stop-color="#123e3c"/></linearGradient><radialGradient id="pwhGlass" cx="30%" cy="16%" r="85%"><stop stop-color="#fff" stop-opacity=".85"/><stop offset=".36" stop-color="#fff" stop-opacity=".1"/><stop offset=".7" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#183f3b" stop-opacity=".16"/></radialGradient><clipPath id="pwhCoreClip"><circle cx="160" cy="160" r="27"/></clipPath>
@@ -811,6 +813,7 @@ function mountHarmonyLayout(slots,picking=false){
   g.style.setProperty('--pwh-dx',String(geometry.dx));g.style.setProperty('--pwh-dy',String(geometry.dy));
   function path(d,cls,attrs){const p=document.createElementNS(PWH_SVG,'path');p.setAttribute('d',d);if(cls)p.setAttribute('class',cls);for(const [k,v] of Object.entries(attrs||{}))p.setAttribute(k,v);g.append(p);return p}
   path(geometry.path,'pw-harmony-shape',{fill:'url(#pwhPearl)','stroke-linejoin':'round'});
+  path(geometry.path,'pw-harmony-dial-tint',{fill:'url(#pwhDialTint)','pointer-events':'none'});
   if(n>1){const edge=document.createElementNS(PWH_SVG,'path');edge.setAttribute('d',geometry.seam);edge.setAttribute('class','pw-harmony-seam');edge.dataset.pwhSeam=String(i);edge.style.setProperty('--pwh-i',String(i));seams.append(edge)}
   path(geometry.sweep,'pw-harmony-sweep',{fill:'none',stroke:'#216d68','stroke-width':String(geometry.sweepWidth),pathLength:'100','stroke-linecap':'butt'});
   const rim=document.createElementNS(PWH_SVG,'path');rim.setAttribute('d',geometry.arc);rim.setAttribute('class','pw-harmony-rim-progress');rim.setAttribute('pathLength','100');rim.dataset.pwhRim=String(i);arcs.append(rim);
