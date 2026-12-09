@@ -1280,7 +1280,7 @@
 #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-core{
  transform:scale(calc(1 + .12 * var(--pwh-release,0)));
 }
-/* Harmony V46 — the same two-tone sphere opens, never replaced. */
+/* Harmony V48 — native Signature canvas, no drawn replica or glass overlay. */
 #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-final-field{
  opacity:0;transition:opacity 1.15s ease;
 }
@@ -1290,47 +1290,20 @@
 #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-complete .pw-harmony-core{
  transform:scale(1.95);transition:transform 1s ease .4s;
 }
-#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-inner{
- opacity:0;transition:opacity .5s ease;
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-live{
+ overflow:visible;pointer-events:none;
 }
-#calendarSpaceDialog[data-space="care"] #pwCare :is(.pw-harmony-shell-light,.pw-harmony-shell-green){
- transform-box:view-box;transform-origin:160px 160px;
- transform:translateX(0);transition:transform .75s ease;
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-live-surface{
+ width:100%;height:100%;background:transparent;overflow:visible;
 }
-#calendarSpaceDialog[data-space="care"] #pwCare :is(.pw-harmony-core-shadow,.pw-harmony-core-glass){
- transition:opacity .65s ease;
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-live-surface canvas{
+ display:block;width:100%;height:100%;background:transparent;pointer-events:none;opacity:0;
 }
-#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-complete .pw-harmony-inner{
- opacity:1;transition-delay:.9s;
-}
-#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-complete :is(.pw-harmony-core-shadow,.pw-harmony-core-glass){
- opacity:0;transition-delay:.65s;
-}
-#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-complete .pw-harmony-yin{
- transform:none;animation:none!important;
-}
-#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-complete .pw-harmony-shell-light{
- transform:translateX(-4px);
- transition-delay:.85s;
-}
-#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-complete .pw-harmony-shell-green{
- transform:translateX(4px);
- transition-delay:.85s;
-}
-#calendarSpaceDialog[open][data-space="care"] #pwCare:not(.is-focused) .pw-harmony-flower.is-complete .pw-harmony-shell-light{
- animation:pw-harmony-soft-open-left 8s 1.8s ease-in-out infinite;
-}
-#calendarSpaceDialog[open][data-space="care"] #pwCare:not(.is-focused) .pw-harmony-flower.is-complete .pw-harmony-shell-green{
- animation:pw-harmony-soft-open-right 8s 1.8s ease-in-out infinite;
-}
-@keyframes pw-harmony-soft-open-left{
- 0%,100%{transform:translateX(-4px)}50%{transform:translateX(-1.6px)}
-}
-@keyframes pw-harmony-soft-open-right{
- 0%,100%{transform:translateX(4px)}50%{transform:translateX(1.6px)}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-live-surface canvas[data-signature-painted]{
+ opacity:1;
 }
 @media(prefers-reduced-motion:reduce){
- #calendarSpaceDialog[data-space="care"] #pwCare :is(.pw-harmony-final-field,.pw-harmony-core,.pw-harmony-inner,.pw-harmony-shell-light,.pw-harmony-shell-green,.pw-harmony-core-shadow,.pw-harmony-core-glass){transition:none!important;animation:none!important}
+ #calendarSpaceDialog[data-space="care"] #pwCare :is(.pw-harmony-final-field,.pw-harmony-core){transition:none!important}
 }
 #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-choose{
  margin-top:0!important;
@@ -1383,42 +1356,3 @@
  #calendarSpaceDialog[data-space="care"] #pwCare .pw-demo-actions button{font-size:10px}
 }
 
-/* Harmony V47: final brand geometry, one jade wing, all other surfaces platinum.
-   Preserve the V46 opening; settle into the actual Signature contour. */
-#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-signature-final{
- opacity:0;pointer-events:none;transition:opacity .65s ease;
-}
-#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-complete .pw-harmony-signature-final{
- opacity:1;transition-delay:1.55s;
-}
-#calendarSpaceDialog[data-space="care"] #pwCare :is(.pw-harmony-yin,.pw-harmony-inner){
- transition:opacity .65s ease;
-}
-#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-complete :is(.pw-harmony-yin,.pw-harmony-inner){
- opacity:0;transition-delay:1.55s;
-}
-#calendarSpaceDialog[data-space="care"] #pwCare .pw-signature-wing-pearl,
-#calendarSpaceDialog[data-space="care"] #pwCare .pw-signature-wing-jade{
- transform-box:view-box;transform-origin:160px 160px;
-}
-#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-complete .pw-signature-wing-pearl{
- transform:translate(-1.05px,.32px);
-}
-#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-complete .pw-signature-wing-jade{
- transform:translate(1.05px,-.32px);
-}
-#calendarSpaceDialog[open][data-space="care"] #pwCare:not(.is-focused) .pw-harmony-flower.is-complete .pw-signature-wing-pearl{
- animation:pw-signature-pearl-breath 8s 2.2s ease-in-out infinite;
-}
-#calendarSpaceDialog[open][data-space="care"] #pwCare:not(.is-focused) .pw-harmony-flower.is-complete .pw-signature-wing-jade{
- animation:pw-signature-jade-breath 8s 2.2s ease-in-out infinite;
-}
-@keyframes pw-signature-pearl-breath{
- 0%,100%{transform:translate(-1.05px,.32px)}50%{transform:translate(-.25px,.08px)}
-}
-@keyframes pw-signature-jade-breath{
- 0%,100%{transform:translate(1.05px,-.32px)}50%{transform:translate(.25px,-.08px)}
-}
-@media(prefers-reduced-motion:reduce){
- #calendarSpaceDialog[data-space="care"] #pwCare :is(.pw-harmony-signature-final,.pw-harmony-yin,.pw-harmony-inner,.pw-signature-wing-pearl,.pw-signature-wing-jade){transition:none!important;animation:none!important}
-}
