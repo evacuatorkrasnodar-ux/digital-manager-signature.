@@ -78,14 +78,16 @@ body.seyveo-browser-open > footer.dock{visibility:hidden!important;pointer-event
 
 #sbCleanTabs[hidden]{display:none!important}
 #sbCleanTabs{position:fixed;inset:36px 0 0;z-index:2147483050;background:linear-gradient(145deg,#f3f6f8,#c9e0db);padding:20px 20px 130px;overflow:auto;box-sizing:border-box;color:#34434c;font:15px system-ui,sans-serif}
-#sbCleanTabs header{display:flex;align-items:center;justify-content:space-between;max-width:1000px;margin:0 auto 18px;font-size:22px}
+#sbCleanTabs header{display:flex;align-items:center;justify-content:center;position:relative;max-width:1000px;margin:0 auto 18px;font-size:20px}
 #sbCleanTabs button{border:0;background:transparent;color:inherit;cursor:pointer;font:inherit}
-#sbCleanTabs header button{width:44px;height:44px;font-size:26px}
+#sbCleanTabs header button{position:absolute;right:0;width:44px;height:44px;font-size:26px}
 .sb-clean-tab-grid{display:flex;gap:10px;max-width:1000px;margin:auto;overflow-x:auto;padding:4px;scrollbar-width:none;scroll-snap-type:x proximity}
-.sb-clean-tab{position:relative;border-radius:18px;background:linear-gradient(145deg,#fff,#d5e5e5);border:1px solid #fff;overflow:hidden;min-width:0;flex:0 0 clamp(88px,27%,120px);scroll-snap-align:start}
+.sb-clean-tab{position:relative;border-radius:18px;background:linear-gradient(145deg,#fff,#e4ebef);box-shadow:0 4px 12px #34434c16;border:1px solid #fff;overflow:hidden;min-width:0;flex:0 0 clamp(88px,27%,120px);scroll-snap-align:start}
 .sb-clean-tab.is-active{border-color:#216d68;box-shadow:0 0 0 1px #216d6840}
 #sbCleanTabs .sb-clean-tab-open{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%;aspect-ratio:3/4;padding:24px 6px 8px}
 .sb-clean-tab-open span{font-size:30px;font-weight:400;color:#216d68}
-.sb-clean-tab-open strong{font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb-clean-tab-open strong{font-weight:500;font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #sbCleanTabs .sb-clean-tab-close{position:absolute;top:4px;right:4px;width:28px;height:28px;font-size:18px}
 
+
+.sb-clean-tab-open span img{width:36px;height:36px;object-fit:contain;display:block}.sb-clean-tab-grid{padding-bottom:16px}
