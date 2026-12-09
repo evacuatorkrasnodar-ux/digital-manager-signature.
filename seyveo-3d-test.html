@@ -1086,8 +1086,10 @@ try {
  let careMode='',careSince=null,careFromAmount=.7,careFromClose=0;
  // Preserve the approved jade S and pearl petals in all presentations.
  function setCareMode(value){
-  const next=['closed','open','intro','assemble'].includes(value)?value:'';if(next===careMode)return;
+  const next=['closed','open','intro','assemble','watch'].includes(value)?value:'';if(next===careMode)return;
   const was=!!careMode;careFromAmount=careMode==='intro'&&Number.isFinite(presentedAmount)?presentedAmount:.72;careFromClose=careMode==='intro'&&Number.isFinite(presentedClose)?presentedClose:0;careMode=next;careSince=null;
+  // Reset the existing optical glass material on every presentation handoff.
+  glass.emissiveIntensity=.052;
   if(was!==!!next)releaseFastCache();
   if(next){cancelAutoBreath();stopActivity();}
   breathStart=turnStart=-1;rotating=false;angle=pitch=manualPhase=manualBlend=0;group.rotation.set(0,0,0);
@@ -2049,7 +2051,8 @@ try {
   // Hold a truly closed sphere, then release the original glass seams slowly.
   if(careMode&&careSince===null)careSince=t;
   const careElapsed=careSince===null?0:t-careSince;
-  const careAnimating=!reduced&&(careMode==='intro'||careMode==='assemble'&&careElapsed<1800||careMode==='open'&&careElapsed<3000);
+  const watchMode=careMode==='watch',watchOpen=careMode==='open'||watchMode;
+  const careAnimating=!reduced&&(careMode==='intro'||careMode==='assemble'&&careElapsed<1800||watchMode||watchOpen&&careElapsed<3000);
   let careClose=0;
   if(careMode==='intro'){
    careClose=0;amount=reduced?.72:.68+.26*(.5-.5*Math.cos(careElapsed/6500*2*Math.PI));
@@ -2057,9 +2060,16 @@ try {
    const u=reduced?1:clamp(careElapsed/1800,0,1),ease=u*u*(3-2*u);
    careClose=careFromClose+(1-careFromClose)*ease;amount=careFromAmount*(1-ease);
   }else if(careMode){
-   const u=careMode==='open'?(reduced?1:clamp((careElapsed-1100)/1900,0,1)):0;
+   const u=watchOpen?(reduced?1:clamp((careElapsed-1100)/1900,0,1)):0;
    const ease=u*u*(3-2*u);
    careClose=1-ease;amount=.42*ease;
+   if(watchMode){
+    // Existing petal morph, frosted glass emission and real 3D mesh; no CSS spin.
+    const life=Math.max(0,careElapsed-3000),breath=reduced?0:.5-.5*Math.cos(life/6500*2*Math.PI);
+    amount+=.085*breath*ease;
+    const illumination=.052+.018*ease+.022*breath*ease;
+    if(glass.emissiveIntensity!==illumination){glass.emissiveIntensity=illumination;dirty=true;}
+   }
   }
   if(reduced){if(!careMode)amount=0;breathStart=turnStart=-1;}
   // Small genuine 3D turn, not an image wobble. A smooth return to the front.
@@ -2068,12 +2078,16 @@ try {
   // Start at zero local phase and ease both axes; never use the wall-clock phase.
   if(rotating){manualPhase+=dt*.00042;manualBlend=Math.min(1,manualBlend+dt/1800);}else manualBlend=0;
   const envelope=manualBlend*manualBlend*(3-2*manualBlend);
-  const wantedAngle=rotating?.25*Math.sin(manualPhase)*envelope:turn;
-  const wantedPitch=rotating?.075*Math.sin(manualPhase)*envelope:0;
+  // Same smooth 14-second turn envelope as the original automatic gesture.
+  // First turn after 30 seconds; subsequent turns alternate every minute.
+  const watchTime=careElapsed-30000,watchCycle=Math.floor(Math.max(0,watchTime)/60000),watchU=(Math.max(0,watchTime)%60000)/14000;
+  const watchTurn=watchMode&&!reduced&&watchTime>=0&&watchU<1?(watchCycle%2?-1:1)*Math.sin(Math.PI*watchU)**2:0;
+  const wantedAngle=rotating?.25*Math.sin(manualPhase)*envelope:watchMode?.115*watchTurn:turn;
+  const wantedPitch=rotating?.075*Math.sin(manualPhase)*envelope:watchMode?.035*watchTurn:0;
   angle+=(wantedAngle-angle)*Math.min(1,dt/340);
   pitch+=(wantedPitch-pitch)*Math.min(1,dt/340);
-  if(!rotating&&turnStart<0&&Math.abs(angle)<.00015)angle=0;
-  if(!rotating&&Math.abs(pitch)<.00015)pitch=0;
+  if(!rotating&&turnStart<0&&watchTurn===0&&Math.abs(angle)<.00015)angle=0;
+  if(!rotating&&watchTurn===0&&Math.abs(pitch)<.00015)pitch=0;
   const live=activityFrame(t,dt);
   if(live.changed)dirty=true;
   const nextGeometryMoving=careAnimating||rotating||breathStart>=0||turnStart>=0||angle!==0||pitch!==0;
