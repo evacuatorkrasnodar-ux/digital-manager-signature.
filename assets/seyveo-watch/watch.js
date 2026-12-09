@@ -126,19 +126,29 @@ function isChameleon(){return face==='chameleon-analog'||face==='chameleon-digit
 function isDigital(){return face==='hifi'||face==='pixel'||face==='remote'||face==='chameleon-digital'}
 function hasSpectrum(){return isDigital()||face==='chameleon-analog'}
 const chameleonFallback=[['#77969B','#315759'],['#8299B8','#354D73'],['#A091B3','#55446F'],['#BA9A81','#74513D'],['#819D8E','#3C6555'],['#B18F9E','#754C61'],['#8D9FAE','#465A71'],['#A9A17D','#6D633F']];
-let lastChameleon='';
+const CHAMELEON_IDLE_MS=60000;
+const chameleonIdleOrder=[4,1,2,3,6,7,0];
+let lastChameleon='',chameleonIdleSince=null,chameleonTrack='',chameleonCheckAt=-1;
 function paintChameleon(){
  if(!isChameleon())return;
+ const now=performance.now();if(chameleonCheckAt>=0&&now-chameleonCheckAt<500)return;chameleonCheckAt=now;
  const page=document.getElementById('sayviMusicPage'),state=window.SEYVEO_MUSIC?.state?.();
+ const loaded=!!state&&state.loaded>0&&state.trackIndex>=0;
+ const trackKey=loaded?String(state.trackId||state.stationId||state.source+':'+state.trackIndex):'';
+ const mode=loaded?(state.playing?'music':'paused'):'ambient';
+ if(stage.dataset.chameleonMode!==mode)stage.dataset.chameleonMode=mode;
+ if(loaded){chameleonIdleSince=null;if(!state.playing&&chameleonTrack===trackKey&&lastChameleon)return;chameleonTrack=trackKey;}
+ else{chameleonTrack='';if(chameleonIdleSince===null)chameleonIdleSince=now;}
  const rgb=s=>{const a=String(s||'').match(/\d+(?:\.\d+)?/g)?.map(Number);return a?.length===3&&a.every(v=>v>=0&&v<=255)?a:null;};
  const hex=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16));
  let top=rgb(page?.style.getPropertyValue('--sv-cover-tint-top')),bottom=rgb(page?.style.getPropertyValue('--sv-cover-tint-bottom')),accent;
- if(top&&bottom&&page.classList.contains('sv-music-cover-palette')){
+ if(loaded&&top&&bottom&&page.classList.contains('sv-music-cover-palette')){
   accent=top.map(v=>Math.round(115+v*.85));
  }else{
-  const key=state?.trackId||state?.stationId||'';
-  let hash=2166136261;for(const char of String(key))hash=Math.imul(hash^char.charCodeAt(0),16777619);
-  const pair=key?chameleonFallback[(hash>>>0)%chameleonFallback.length]:chameleonFallback[4];
+  let hash=2166136261;for(const char of trackKey)hash=Math.imul(hash^char.charCodeAt(0),16777619);
+  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const idleStep=reduced?0:Math.floor((now-(chameleonIdleSince??now))/CHAMELEON_IDLE_MS);
+  const pair=loaded?chameleonFallback[(hash>>>0)%chameleonFallback.length]:chameleonFallback[chameleonIdleOrder[idleStep%chameleonIdleOrder.length]];
   top=hex(pair[1]);bottom=top.map(v=>Math.round(8+v*.27));accent=hex(pair[0]).map(v=>Math.round(42+v*.79));
  }
  const ink=accent.map(v=>Math.round(210+v*.16)),muted=accent.map(v=>Math.round(105+v*.46));
@@ -162,7 +172,8 @@ function paintSpectrum(){
  if(face!=='pixel')dialog.querySelectorAll('#sw-bars [data-band]').forEach((r,i)=>{const h=2+smooth[i]*44;r.setAttribute('height',h.toFixed(2));r.setAttribute('y',(254-h).toFixed(2));r.setAttribute('opacity',valid?'.9':'.18')});
  else dialog.querySelectorAll('#sw-segments [data-band]').forEach((g,i)=>{const count=Math.round(smooth[i]*8);Array.from(g.children).forEach((r,j)=>r.setAttribute('opacity',j<count?String(.98-j*.035):'.07'))});
  const status=dialog.querySelector('.sw-status'),value=valid?'Спектр музыкального выхода · 31 полоса':'Спектр в ожидании доступного музыкального сигнала';
- const hint=queueOpen()?'Листай треки и коснись нужного для воспроизведения':stage.classList.contains('is-remote-open')?'Управление текущим плеером SEYVEO':value+' · коснись спектра, чтобы открыть пульт';
+ const ambient=isChameleon()&&stage.dataset.chameleonMode==='ambient';
+ const hint=queueOpen()?'Листай треки и коснись нужного для воспроизведения':stage.classList.contains('is-remote-open')?'Управление текущим плеером SEYVEO':(ambient?'Chameleon · живые оттенки без музыки':value)+' · коснись спектра, чтобы открыть пульт';
  if(status.textContent!==hint)status.textContent=hint;
  if(stage.classList.contains('is-remote-open'))stage.querySelectorAll('.sw-remote-spectrum i').forEach((el,i)=>el.style.setProperty('--sw-level',String(.12+smooth[i]*.88)));
 }
@@ -202,7 +213,7 @@ function selectFace(id){
  if(!FACES.some(f=>f.id===id))return;
  if(spoke){window.SEYVEO_PRIVATE_VOICE?.stop?.();spoke=false}
  setRemote(false,false);
- face=id;storeChoice(id);stage.dataset.face=id;stage.querySelector('.sw-remote-open').hidden=!hasSpectrum();stage.classList.toggle('is-live-face',id==='live');stage.classList.toggle('is-digital',isDigital());stage.classList.toggle('is-classic',id==='classic');stage.classList.toggle('is-music-face',hasSpectrum());stage.classList.toggle('is-chameleon',isChameleon());lastChameleon='';
+ face=id;storeChoice(id);stage.dataset.face=id;stage.querySelector('.sw-remote-open').hidden=!hasSpectrum();stage.classList.toggle('is-live-face',id==='live');stage.classList.toggle('is-digital',isDigital());stage.classList.toggle('is-classic',id==='classic');stage.classList.toggle('is-music-face',hasSpectrum());stage.classList.toggle('is-chameleon',isChameleon());lastChameleon='';chameleonCheckAt=-1;if(!isChameleon()){chameleonIdleSince=null;chameleonTrack='';delete stage.dataset.chameleonMode;}
  dialog.querySelector('#sw-time').style.display=isDigital()&&id!=='pixel'?'':'none';
  dialog.querySelector('#sw-pixel').style.display=id==='pixel'?'':'none';
  dialog.querySelector('#sw-bars').style.display=hasSpectrum()&&id!=='pixel'?'':'none';
