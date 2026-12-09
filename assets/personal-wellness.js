@@ -910,7 +910,7 @@ function paintFaceRings(readings){
  });
 }
 /* V59 — Care / ring clock / living Signature, with explicit press gestures. */
-let liveFace=false,faceHold=0,facePointer=null,faceHeld=false,faceSuppress=0,faceVoice=false,faceTimeClear=0,faceSpeech=null;
+let liveFace=false,faceHold=0,facePointer=null,faceHeld=false,faceSuppress=0,faceVoice=false,faceTimeClear=0,faceSpeech=false;
 function paintLiveDial(){
  const flower=$('pwHarmonyFlower');if(!flower.classList.contains('is-face')||document.hidden)return;
  const t=new Date(),h=t.getHours()%12+t.getMinutes()/60,m=t.getMinutes()+t.getSeconds()/60;
@@ -923,23 +923,39 @@ function faceMessage(message,ms=0){
  clearTimeout(faceTimeClear);$('pwLiveTime').textContent=message;
  if(ms)faceTimeClear=setTimeout(()=>$('pwLiveTime').textContent='',ms);
 }
+function stopFaceSpeech(){
+ if(!faceSpeech)return;
+ faceSpeech=false;
+ window.SEYVEO_PRIVATE_VOICE?.stop?.();
+ document.dispatchEvent(new CustomEvent('seyveo:assistant-presence',{detail:{phase:'end'}}));
+}
 function announceFaceTime(){
  const now=new Date(),label=pad(now.getHours())+':'+pad(now.getMinutes());
  faceMessage(label,4500);
- // The approved SEYVEO voice is not connected yet. Use the device's Russian speech, if available.
- if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
- if(faceSpeech)window.speechSynthesis.cancel();
- const u=new SpeechSynthesisUtterance('Сейчас '+now.getHours()+' часов '+now.getMinutes()+' минут');
- u.lang='ru-RU';const voice=window.speechSynthesis.getVoices().find(v=>/^ru(?:[-_]|$)/i.test(v.lang));if(voice)u.voice=voice;
- faceSpeech=u;
- const presence=phase=>document.dispatchEvent(new CustomEvent('seyveo:assistant-presence',{detail:{phase}}));
- u.onstart=()=>{if(faceSpeech===u)presence('speaking')};
- u.onend=u.onerror=()=>{if(faceSpeech===u){faceSpeech=null;presence('end')}};
- try{window.speechSynthesis.speak(u)}catch{faceSpeech=null}
+ // Only the existing approved SEYVEO voice. No OS or browser TTS fallback.
+ const voice=window.SEYVEO_PRIVATE_VOICE;
+ if(!voice||typeof voice.read!=='function')return;
+ if(faceSpeech){stopFaceSpeech();return;}
+ const unit=(n,forms)=>forms[n%100>=11&&n%100<=14?2:n%10===1?0:n%10>=2&&n%10<=4?1:2];
+ const h=now.getHours(),m=now.getMinutes();
+ const phrase='Сейчас '+h+' '+unit(h,['час','часа','часов'])+' '+m+' '+unit(m,['минута','минуты','минут'])+'.';
+ voice.stop();
+ faceSpeech=true;
+ void voice.read(phrase);
 }
+document.addEventListener('seyveo:voice-status',event=>{
+ if(!faceSpeech)return;
+ const stage=event.detail?.stage;
+ if(stage==='playing')document.dispatchEvent(new CustomEvent('seyveo:assistant-presence',{detail:{phase:'speaking'}}));
+ else if(stage==='idle'||stage==='error'){
+  faceSpeech=false;
+  document.dispatchEvent(new CustomEvent('seyveo:assistant-presence',{detail:{phase:'end'}}));
+  if(stage==='error'&&liveFace)faceMessage('Голос Сэйви недоступен',3500);
+ }
+});
 function startFaceVoice(){
  if(!liveFace||!$('pwHarmonyFlower').classList.contains('is-live-face'))return;
- if(faceSpeech){window.speechSynthesis.cancel();faceSpeech=null;}
+ stopFaceSpeech();
  if(!(window.SpeechRecognition||window.webkitSpeechRecognition)||typeof window.SEYVEO_CONVERSATION_TOGGLE_VOICE!=='function'){
   faceMessage('Голосовой ввод недоступен',3500);return;
  }
@@ -954,7 +970,7 @@ function finishFacePress(){
 }
 function leaveLiveFace(){
  finishFacePress();liveFace=false;faceMessage('');
- if(faceSpeech){window.speechSynthesis?.cancel();faceSpeech=null;document.dispatchEvent(new CustomEvent('seyveo:assistant-presence',{detail:{phase:'end'}}));}
+ stopFaceSpeech();
 }
 function returnFaceToCare(){
  leaveLiveFace();closeFaceOffer();
@@ -1687,7 +1703,7 @@ document.addEventListener('seyveo:assistant-presence',e=>{
  if(e.detail?.phase==='listening')faceMessage('Слушаю…');
  else if(['listening-end','end','stop'].includes(e.detail?.phase))faceMessage('');
 });
-document.addEventListener('visibilitychange',()=>{if(document.hidden)finishFacePress();else paintLiveDial()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){finishFacePress();stopFaceSpeech()}else paintLiveDial()});
 setInterval(()=>{if(space==='care'&&!document.hidden&&!$('pwCare').classList.contains('is-focused'))paintLiveDial()},1000);
 // Reset the visual day even if Care is left open across midnight.
 setInterval(()=>{if(space!=='care'||document.hidden||$('pwCare').classList.contains('is-focused'))return;if(harmonyShownDay!==today()){state=load();render()}else paintDayClock()},15000);
