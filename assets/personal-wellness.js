@@ -109,6 +109,7 @@ host.innerHTML=`
       <circle cx="160" cy="160" r="155" class="pw-day-track"/>
       <circle cx="160" cy="160" r="155" class="pw-day-progress" id="pwDayProgress" pathLength="100" transform="rotate(-90 160 160)"/>
      </g>
+     <g id="pwHarmonyFace" aria-hidden="true"></g>
      <path id="pwQuickUnfold" fill="url(#pwhPearl)" d="" aria-hidden="true"/>
      <g class="pw-harmony-core">
       <foreignObject x="130" y="130" width="60" height="60" class="pw-harmony-live">
@@ -118,10 +119,12 @@ host.innerHTML=`
      <g class="pw-harmony-glow"><circle cx="160" cy="160" r="82" fill="none" stroke="#9ccdc0" stroke-width="1.5"/></g>
     </svg>
     <div id="pwHarmonyLeaves"></div>
+    <button id="pwFaceToggle" type="button" hidden aria-label="Показать циферблат гармонии"></button>
     <button id="pwHarmonyWelcome" type="button" hidden aria-label="Собрать свою гармонию"></button>
    </div>
    <div id="pwHarmonyGreeting" class="pw-harmony-greeting" hidden><strong id="pwHarmonyHello"></strong><small id="pwHarmonyInvitation">Нажми на меня — позаботимся о тебе.</small></div>
    <div id="pwRadialActions" hidden><button type="button" id="pwRadialCancel" aria-label="Отменить выбор"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg></button><span id="pwRadialCount" aria-live="polite"></span><button type="button" id="pwRadialDone" aria-label="Готово"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg></button></div>
+   <section id="pwFaceOffer" hidden aria-label="Где видеть гармонию"><p class="pw-face-offer-title">Хочешь, я буду рядом?</p><p class="pw-face-offer-copy">Выбери, где ты хочешь видеть свою гармонию.</p><div class="pw-face-destinations"><button type="button" data-pw-face-place="watch">Часы</button><button type="button" data-pw-face-place="widget">Виджет</button><button type="button" data-pw-face-place="wallpaper">Живой экран</button></div><p id="pwFaceOfferStatus" role="status"></p><button id="pwFaceLater" type="button">Позже</button></section>
    <button id="pwDayClock" type="button" class="pw-day-clock" aria-label="Время личного дня. Настроить режим" hidden><span id="pwDayClockText"></span></button>
    <section id="pwHarmonyDemo" class="pw-harmony-demo" hidden aria-label="Демонстрация анимации">
     <div class="pw-demo-heading"><strong>Демонстрация</strong><output id="pwDemoValue" for="pwDemoRange">0 %</output><button type="button" id="pwDemoExit">Выйти</button></div>
@@ -266,7 +269,8 @@ careInfo.addEventListener('click',()=>{
  journal.addEventListener('click',()=>{careDialog.classList.toggle('pw-show-extra-records');const section=$('calendarSpaceJournal');section.open=careDialog.classList.contains('pw-show-extra-records');if(section.open)section.scrollIntoView({block:'nearest'});});
  const first=text('button','Первая встреча','pw-demo-launch');first.type='button';first.addEventListener('click',()=>{closeCareInfo();startFirstMeeting()});
  const advanced=text('button','Настройки целей','pw-demo-launch');advanced.type='button';advanced.addEventListener('click',()=>{closeCareInfo();openTool('harmony-settings')});
- carePrivacy.append(first,demo,overview,journal,advanced);
+ const face=text('button','Где видеть Сэйви','pw-demo-launch');face.type='button';face.addEventListener('click',()=>{closeCareInfo();showFaceOffer()});face.hidden=!readHarmony().slots.length&&!interactivePreview();
+ carePrivacy.append(first,demo,overview,journal,advanced,face);
  if(!opening){closeCareInfo();return}
  carePrivacy.hidden=false;careInfo.setAttribute('aria-expanded','true');$('svCareScroll').scrollTop=0;
 });
@@ -456,7 +460,7 @@ function resetTools(){
  setToolFocus('care',false);setToolFocus('health',false);
 }
 function openSpace(view){
- cancelRadial(false);endHarmonyDemo(false);closeCareInfo();careInfo.hidden=view!=='care';
+ closeFaceOffer();cancelRadial(false);endHarmonyDemo(false);closeCareInfo();careInfo.hidden=view!=='care';
  if(view==='care')$('calendarSpaceTitleHeading').textContent='Забота';
  if(view!=='care'&&view!=='health'){host.hidden=true;resetTools();space='';return;}
  if(space!==view){resetTools();lastWater=0;lastWaterDate='';}
@@ -477,7 +481,7 @@ function resetSectionTools(section){
  });
 }
 function openTool(key){
- cancelRadial(false);closeQuick(false);if(!(key==='harmony-settings'&&harmonyDemo.firstMeeting))endHarmonyDemo(false);stopHabitTimer();if(session)stopSession(false);
+ closeFaceOffer();cancelRadial(false);closeQuick(false);if(!(key==='harmony-settings'&&harmonyDemo.firstMeeting))endHarmonyDemo(false);stopHabitTimer();if(session)stopSession(false);
  const care=CARE_TOOLS.has(key),section=care?'care':'health';
  if(care){
   $('pwCycleDetail').hidden=true;
@@ -745,7 +749,7 @@ const TIMED_HABITS=new Set(['stretch','outdoors','meditation','digital','reading
 const HABIT_PRESETS={stretch:[2,5,10],outdoors:[5,15,30],meditation:[1,5,10],digital:[5,15,30],reading:[5,15,30]};
 let harmonyHabit='',harmonyReturnSlot=0,harmonyShownDay='',harmonyWasComplete=false,assemblyPending=false,assemblyTimer=0;
 const harmonyDemo={active:false,firstMeeting:false,previewSlots:null,previewGoals:null,previewValues:null,percent:0,timer:0,complete:false};
-let radialDraft=null,radialTimer=0,radialFinishing=false;
+let radialDraft=null,radialTimer=0,radialFinishing=false,faceOfferPending=false,facePreviewMode=false,facePreviewPlace='';
 function harmonyIcon(key){
  const native=icon(key);if(native)return native;
  const paths={stretch:'M16 5a2 2 0 1 0 0 .1M7 11l9 3 9-3M16 14v7m0 0-5 7m5-7 5 7',outdoors:'M16 3 6 16h6L5 24h22l-7-8h6ZM16 24v5',meditation:'M16 6a3 3 0 1 0 0 .1M16 12l-5 7-6 4m11-11 5 7 6 4M10 26h12',digital:'M9 4h14v24H9zM13 24h6M5 5l22 22',morning:'M4 24h24M9 20a7 7 0 0 1 14 0M16 4v5M5 11l4 4m18-4-4 4',reading:'M16 8C12 4 7 4 3 6v20c5-2 9-2 13 1 4-3 8-3 13-1V6c-4-2-9-2-13 2v19',gratitude:'M16 27S4 20 4 12a6 6 0 0 1 12-2 6 6 0 0 1 12 2c0 8-12 15-12 15Z'};
@@ -756,7 +760,7 @@ function readHarmony(){
  const saved=Array.isArray(raw.slots)?[...new Set(raw.slots.filter(k=>Object.prototype.hasOwnProperty.call(HABITS,k)))].slice(0,12):[];
  const slots=saved;
  const goals={};for(const [k,h] of Object.entries(HABITS)){const v=raw.goals?.[k];goals[k]=typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=h.max?v:h.goal}
- return {slots,goals,logs:raw.logs&&typeof raw.logs==='object'&&!Array.isArray(raw.logs)?raw.logs:{},sound:raw.sound===true,moments:raw.moments&&typeof raw.moments==='object'&&!Array.isArray(raw.moments)?raw.moments:{}};
+ return {slots,goals,face:raw.face===true,facePlace:['watch','widget','wallpaper'].includes(raw.facePlace)?raw.facePlace:'',logs:raw.logs&&typeof raw.logs==='object'&&!Array.isArray(raw.logs)?raw.logs:{},sound:raw.sound===true,moments:raw.moments&&typeof raw.moments==='object'&&!Array.isArray(raw.moments)?raw.moments:{}};
 }
 function demoSlots(){if(harmonyDemo.previewSlots!==null)return harmonyDemo.previewSlots;const s=readHarmony().slots;return s.length?s:['water','steps','breath','eyes'];}
 function writeHarmony(change){try{const h=readHarmony();change(h);localStorage.setItem(HARMONY_KEY,JSON.stringify(h));return true}catch{notice('Не удалось сохранить личные цели.');return false}}
@@ -817,6 +821,7 @@ function demoRatio(percent,n,i){return Math.max(0,Math.min(1,percent*n/100-i))}
 function pauseHarmonyDemo(){clearInterval(harmonyDemo.timer);harmonyDemo.timer=0;$('pwDemoPlay').textContent='Воспроизвести'}
 function setHarmonyDemo(percent){if(!harmonyDemo.active)return;harmonyDemo.previewValues=null;harmonyDemo.percent=Math.max(0,Math.min(100,Number(percent)||0));$('pwDemoRange').value=String(Math.round(harmonyDemo.percent));$('pwDemoValue').textContent=Math.round(harmonyDemo.percent)+' %';renderHarmony();}
 function startFirstMeeting(){
+ closeFaceOffer();facePreviewMode=false;facePreviewPlace='';
  if(space!=='care'||$('pwCare').classList.contains('is-focused'))return;
  cancelRadial(false);closeQuick(false);pauseHarmonyDemo();clearTimeout(assemblyTimer);assemblyPending=false;
  harmonyDemo.active=true;harmonyDemo.firstMeeting=true;harmonyDemo.previewSlots=[];harmonyDemo.previewGoals=null;harmonyDemo.previewValues=null;harmonyDemo.complete=false;harmonyDemo.percent=0;
@@ -825,6 +830,7 @@ function startFirstMeeting(){
  window.SEYVEO_SIGNATURE?.wake?.();
 }
 function startHarmonyDemo(){
+ closeFaceOffer();facePreviewMode=false;facePreviewPlace='';
  cancelRadial(false);closeQuick(false);
  if(space!=='care'||$('pwCare').classList.contains('is-focused'))return;
  pauseHarmonyDemo();harmonyDemo.active=true;harmonyDemo.firstMeeting=false;harmonyDemo.previewSlots=null;harmonyDemo.previewGoals=null;harmonyDemo.previewValues=null;harmonyDemo.complete=false;$('pwCare').classList.remove('is-first-demo');
@@ -833,6 +839,7 @@ function startHarmonyDemo(){
 }
 function endHarmonyDemo(restore=true){
  if(!harmonyDemo.active)return;
+ closeFaceOffer();facePreviewMode=false;facePreviewPlace='';
  cancelRadial(false);
  pauseHarmonyDemo();harmonyDemo.active=false;harmonyDemo.firstMeeting=false;harmonyDemo.previewSlots=null;harmonyDemo.previewGoals=null;harmonyDemo.previewValues=null;harmonyDemo.complete=false;harmonyDemo.percent=0;clearTimeout(assemblyTimer);assemblyPending=false;$('pwHarmonyFlower').classList.remove('is-assembling');
  $('pwHarmonyDemo').hidden=true;$('pwCare').classList.remove('is-demo','is-first-demo','is-meeting-preview');$('pwHarmonyChoose').disabled=false;$('pwHarmonyOverviewList').querySelectorAll('button').forEach(b=>b.disabled=false);
@@ -874,6 +881,56 @@ function introGreeting(){
  const hour=new Date().getHours();
  return hour<6?'Привет!':hour<12?'Доброе утро!':hour<18?'Добрый день!':'Добрый вечер!';
 }
+/* V58: one dial, one data model. The same goal readings feed petals and rings. */
+function paintFaceRings(readings){
+ const group=$('pwHarmonyFace'),n=readings.length,key=readings.map(x=>x.key).join('|');
+ if(group.dataset.layout!==key){
+  group.dataset.layout=key;group.replaceChildren();
+  const circle=(r,cls)=>{const el=document.createElementNS(PWH_SVG,'circle');el.setAttribute('cx','160');el.setAttribute('cy','160');el.setAttribute('r',String(r));el.setAttribute('class',cls);el.setAttribute('pathLength','100');el.setAttribute('transform','rotate(-90 160 160)');return el;};
+  const pitch=Math.min(19,96/Math.max(1,n)),width=Math.min(10,pitch*.68);
+  readings.forEach((reading,i)=>{
+   const ring=document.createElementNS(PWH_SVG,'g');ring.dataset.faceRing=String(i);ring.style.setProperty('--pw-face-i',String(i));
+   const radius=136-i*pitch,track=circle(radius,'pw-face-track'),progress=circle(radius,'pw-face-progress');
+   track.setAttribute('stroke-width',String(width));progress.setAttribute('stroke-width',String(width));
+   progress.style.strokeDasharray='0 100';ring.append(track,progress);group.append(ring);
+  });
+ }
+ readings.forEach((r,i)=>{
+  const progress=group.querySelector('[data-face-ring="'+i+'"] .pw-face-progress');if(!progress)return;
+  progress.style.strokeDasharray=(r.ratio*100).toFixed(3)+' 100';
+  progress.style.opacity=r.ratio>0?'1':'0';
+ });
+}
+function applyFaceMode(enabled){
+ const care=$('pwCare'),flower=$('pwHarmonyFlower'),button=$('pwFaceToggle');
+ const usable=!care.classList.contains('is-intro')&&!care.classList.contains('is-picking')&&!flower.classList.contains('is-assembling')&&(!harmonyDemo.active||interactivePreview());
+ const face=usable&&enabled;
+ care.classList.toggle('is-face',face);flower.classList.toggle('is-face',face);
+ button.hidden=!usable;button.setAttribute('aria-label',face?'Открыть лепестки заботы':'Показать циферблат гармонии');button.setAttribute('aria-pressed',String(face));
+ const leaves=$('pwHarmonyLeaves');if(face)leaves.setAttribute('inert','');else if(quickOverlay.hidden)leaves.removeAttribute('inert');
+}
+function toggleFaceMode(){
+ if(radialDraft||!quickOverlay.hidden||$('pwFaceToggle').hidden)return;
+ const next=!$('pwCare').classList.contains('is-face');
+ closeFaceOffer();
+ if(harmonyDemo.active){if(!interactivePreview())return;facePreviewMode=next;}
+ else if(!writeHarmony(h=>h.face=next))return;
+ renderHarmony();window.SEYVEO_SIGNATURE?.wake?.();
+}
+function closeFaceOffer(){faceOfferPending=false;$('pwFaceOffer').hidden=true;}
+function showFaceOffer(){
+ if(space!=='care'||radialDraft||$('pwCare').classList.contains('is-intro')||$('pwCare').classList.contains('is-focused'))return;
+ const place=harmonyDemo.active?facePreviewPlace:readHarmony().facePlace;
+ $('pwFaceOfferStatus').textContent=place?'Предпочтение сохранено. Для подключения нужно приложение устройства.':'';
+ $('pwFaceOffer').querySelectorAll('[data-pw-face-place]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pwFacePlace===place)));
+ $('pwFaceOffer').hidden=false;
+}
+function chooseFacePlace(place){
+ if(!['watch','widget','wallpaper'].includes(place))return;
+ if(harmonyDemo.active)facePreviewPlace=place;else if(!writeHarmony(h=>h.facePlace=place))return;
+ showFaceOffer();
+ $('pwFaceOfferStatus').textContent=harmonyDemo.active?'Демо · выбор не сохраняется.':place==='watch'?'Выбор сохранён. Подключение часов требует нативного приложения.':place==='widget'?'Выбор сохранён. Системный виджет требует нативного приложения.':'Выбор сохранён. Живой экран зависит от возможностей телефона и нативного приложения.';
+}
 function renderHarmony(celebrate=false){
  if(space!=='care')return;
  const h=readHarmony(),date=today(),flower=$('pwHarmonyFlower'),care=$('pwCare');if(!flower||care.classList.contains('is-focused'))return;
@@ -885,21 +942,21 @@ function renderHarmony(celebrate=false){
  care.classList.toggle('is-intro',intro);flower.classList.toggle('is-intro',intro);
  $('pwHarmonyWelcome').hidden=!intro;$('pwHarmonyGreeting').hidden=!intro;$('pwDayClock').hidden=intro||harmonyDemo.active&&!care.classList.contains('is-meeting-preview');$('pwDayClock').disabled=harmonyDemo.active;$('pwRadialActions').hidden=true;
  if(intro){
-  clearTimeout(assemblyTimer);flower.classList.remove('is-assembling','is-complete','is-celebrating');mountHarmonyLayout([]);
+  applyFaceMode(false);closeFaceOffer();clearTimeout(assemblyTimer);flower.classList.remove('is-assembling','is-complete','is-celebrating');mountHarmonyLayout([]);
   $('pwHarmonyInvitation').textContent='Нажми на меня — позаботимся о тебе.';$('pwHarmonyHello').textContent=introGreeting();harmonyShownDay=date;harmonyWasComplete=false;
   if(changed)window.SEYVEO_SIGNATURE?.wake?.();return;
  }
  if(assemblyPending){
   assemblyPending=false;clearTimeout(assemblyTimer);flower.classList.add('is-assembling');
-  assemblyTimer=setTimeout(()=>{flower.classList.remove('is-assembling');window.SEYVEO_SIGNATURE?.wake?.();},2400);
+  assemblyTimer=setTimeout(()=>{flower.classList.remove('is-assembling');renderHarmony();if(faceOfferPending){faceOfferPending=false;showFaceOffer()}window.SEYVEO_SIGNATURE?.wake?.();},2400);
  }
  mountHarmonyLayout(h.slots);paintDayClock();
  if(changed||flower.classList.contains('is-assembling'))window.SEYVEO_SIGNATURE?.wake?.();
  if(celebrate)void flower.offsetWidth;
  $('pwHarmonyDate').textContent=new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
- let sum=0,configured=0,finished=0;
+ let sum=0,configured=0,finished=0;const faceReadings=[];
  h.slots.forEach((key,i)=>{
-  const reading=interactivePreview()?previewReading(key):habitReading(key,h),{value,meta}=reading,goal=harmonyDemo.active&&!interactivePreview()?1:reading.goal,ratio=harmonyDemo.active&&!interactivePreview()?demoRatio(harmonyDemo.percent,h.slots.length,i):reading.ratio;sum+=ratio;if(goal>0)configured++;if(goal>0&&ratio>=1)finished++;
+  const reading=interactivePreview()?previewReading(key):habitReading(key,h),{value,meta}=reading,goal=harmonyDemo.active&&!interactivePreview()?1:reading.goal,ratio=harmonyDemo.active&&!interactivePreview()?demoRatio(harmonyDemo.percent,h.slots.length,i):reading.ratio;faceReadings.push({key,ratio});sum+=ratio;if(goal>0)configured++;if(goal>0&&ratio>=1)finished++;
   const b=flower.querySelector('[data-pwh-slot="'+i+'"]'),art=flower.querySelector('[data-pwh-art="'+i+'"]');
   b.querySelector('.pw-harmony-leaf-icon').innerHTML=harmonyIcon(meta.icon);
   b.querySelector('strong').textContent=meta.label;
@@ -942,6 +999,7 @@ function renderHarmony(celebrate=false){
  flower.querySelectorAll('.pw-harmony-leaf').forEach(b=>{b.disabled=complete||harmonyDemo.active&&!interactivePreview();b.tabIndex=b.disabled?-1:0;if(complete)b.setAttribute('aria-hidden','true');else b.removeAttribute('aria-hidden')});
  $('pwHarmonyOverviewList').querySelectorAll('button').forEach(b=>b.disabled=harmonyDemo.active&&!interactivePreview());
  $('pwHarmonyChoose').disabled=harmonyDemo.active;
+ paintFaceRings(faceReadings);applyFaceMode(harmonyDemo.active?facePreviewMode:h.face);
  if(harmonyDemo.active){
   $('pwHarmonyProgressLabel').textContent='Демо · общий прогресс';$('pwHarmonyStatus').textContent=complete?'Пробуждение':'Демонстрация';$('pwHarmonyStatusDetail').textContent=complete?'Все лепестки слиты':'Только визуальный тест';
   if(complete&&!harmonyDemo.complete){flower.classList.remove('is-celebrating');void flower.offsetWidth;flower.classList.add('is-celebrating')}
@@ -1022,9 +1080,10 @@ function startRadialPicker(){
 }
 function paintRadialPicker(){
  if(!radialDraft)return;
+ closeFaceOffer();
  const care=$('pwCare'),flower=$('pwHarmonyFlower'),all=Object.keys(HABITS);
  care.classList.remove('is-intro');care.classList.add('is-picking');
- flower.classList.remove('is-intro','is-complete','is-assembling','is-celebrating');flower.classList.add('is-picking');
+ flower.classList.remove('is-intro','is-complete','is-assembling','is-celebrating');flower.classList.add('is-picking');applyFaceMode(false);
  $('pwHarmonyWelcome').hidden=true;$('pwHarmonyGreeting').hidden=false;$('pwDayClock').hidden=true;$('pwRadialActions').hidden=false;
  $('pwHarmonyHello').textContent='Выбери свою заботу';$('pwHarmonyInvitation').textContent='Коснись лепестка, чтобы настроить цель.';
  $('pwRadialCount').textContent=radialDraft.slots.length?'Выбрано: '+radialDraft.slots.length:'Выбери направления';
@@ -1068,13 +1127,13 @@ function finishRadialPicker(){
  const all=Object.keys(HABITS),slots=all.filter(k=>d.slots.includes(k));
  if(!d.demo){
   if(slots.includes('water')&&d.goals.water!==state.waterGoal&&!save(x=>x.waterGoal=d.goals.water))return;
-  if(!writeHarmony(h=>{h.slots=slots;for(const k of slots)h.goals[k]=d.goals[k];}))return;
+  if(!writeHarmony(h=>{h.slots=slots;for(const k of slots)h.goals[k]=d.goals[k];if(d.first)h.face=true;}))return;
  }else{
-  harmonyDemo.previewSlots=slots.slice();harmonyDemo.previewGoals={...d.goals};harmonyDemo.previewValues=Object.fromEntries(slots.map(k=>[k,0]));harmonyDemo.firstMeeting=false;$('pwCare').classList.remove('is-first-demo');
+  facePreviewMode=true;harmonyDemo.previewSlots=slots.slice();harmonyDemo.previewGoals={...d.goals};harmonyDemo.previewValues=Object.fromEntries(slots.map(k=>[k,0]));harmonyDemo.firstMeeting=false;$('pwCare').classList.remove('is-first-demo');
  }
  radialFinishing=true;closeQuick(false);paintRadialPicker();$('pwRadialCancel').disabled=true;
  const flower=$('pwHarmonyFlower');flower.classList.remove('is-fanning');flower.classList.add('is-pruning');
- const finish=()=>{if(radialDraft!==d)return;radialDraft=null;radialFinishing=false;clearRadialClasses();$('pwRadialCancel').disabled=false;assemblyPending=true;renderHarmony(true);window.SEYVEO_SIGNATURE?.wake?.();};
+ const finish=()=>{if(radialDraft!==d)return;radialDraft=null;radialFinishing=false;clearRadialClasses();$('pwRadialCancel').disabled=false;assemblyPending=true;faceOfferPending=d.first;renderHarmony(true);window.SEYVEO_SIGNATURE?.wake?.();};
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)finish();else radialTimer=setTimeout(finish,420);
 }
 function openHarmonyDetail(button){
@@ -1394,6 +1453,9 @@ function recordCycle(e){
 }
 host.addEventListener('click',event=>{
  let btn=event.target.closest('button');if(!btn){const sector=event.target.closest('[data-pwh-art]');if(sector&&sector.closest('#pwHarmonyFlower'))btn=$('pwHarmonyLeaves').querySelector('[data-pwh-slot="'+sector.dataset.pwhArt+'"]');}if(!btn||btn.disabled)return;
+ if(btn.id==='pwFaceToggle'){toggleFaceMode();return;}
+ if(btn.id==='pwFaceLater'){closeFaceOffer();return;}
+ if(btn.dataset.pwFacePlace){chooseFacePlace(btn.dataset.pwFacePlace);return;}
  if(btn.id==='pwCareBack'){
   if(session)stopSession(false);
   const previous=careTool;
