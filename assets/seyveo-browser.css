@@ -48,10 +48,11 @@
 
 body.seyveo-browser-open > footer.dock{visibility:hidden!important;pointer-events:none!important}
 #svBrowserIndependentDock[hidden]{display:none!important}
-#svBrowserIndependentDock{position:fixed;z-index:2147483100;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);width:min(340px,calc(100vw - 24px));display:flex;gap:8px;height:48px;align-items:stretch}
-#svBrowserIndependentDock .sb-independent-capsule{flex:1;min-width:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-radius:999px}
-#svBrowserIndependentDock .sb-independent-capsule,#svBrowserIndependentDock>button{background:rgba(242,244,246,.42);border:1px solid rgba(105,119,128,.18);box-shadow:0 2px 6px rgba(32,48,55,.10);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
-#svBrowserIndependentDock button{appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:center;min-width:0;padding:0;margin:0;color:#34434c;border:0;background:transparent;box-shadow:none;border-radius:999px}
-#svBrowserIndependentDock>button{flex:0 0 48px;background:rgba(242,244,246,.42);border:1px solid rgba(105,119,128,.18);box-shadow:0 2px 6px rgba(32,48,55,.10)}
-#svBrowserIndependentDock button svg{width:22px;height:22px;display:block;flex:none}
-#svBrowserIndependentDock button:disabled{opacity:.45}
+#svBrowserIndependentDock{position:fixed;z-index:2147483100;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);width:min(360px,calc(100vw - 28px));display:grid;grid-template-rows:44px 44px;padding:4px 8px;box-sizing:border-box;border-radius:28px;background:rgba(15,65,75,.82);border:1px solid rgba(112,188,198,.38);backdrop-filter:blur(16px) saturate(145%);-webkit-backdrop-filter:blur(16px) saturate(145%);box-shadow:0 4px 14px rgba(15,45,52,.16);color:#eaf8fa}
+#svBrowserIndependentDock .sb-dock-top{display:grid;grid-template-columns:44px minmax(0,1fr) 44px}
+#svBrowserIndependentDock .sb-independent-capsule{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+#svBrowserIndependentDock button{appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:center;min-width:0;padding:0;margin:0;color:inherit;border:0;background:transparent;box-shadow:none;border-radius:16px}
+#svBrowserIndependentDock button svg{width:23px;height:23px;display:block;flex:none}
+#svBrowserIndependentDock button:disabled{opacity:.35}
+#svBrowserIndependentDock .sb-dock-address{font:500 15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow:hidden;white-space:nowrap}
+#seyveoBrowser.is-search-open>.sb-browser-sitebar{bottom:calc(124px + env(safe-area-inset-bottom,0px))}
