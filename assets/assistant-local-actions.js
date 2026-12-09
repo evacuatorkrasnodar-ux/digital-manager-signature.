@@ -112,7 +112,21 @@ function processReminder(phrase){
  }
  return response;
 }
+/* Explicit spoken or typed water entries; never infer consumption from a question. */
+function careWater(raw){
+ if(typeof raw!=='string'||raw.length>200)return null;
+ const phrase=raw.toLowerCase().replace(/ё/g,'е').trim().replace(/^(?:сэйви|сейви|сэйва|сейва|сэй|сей|seyveo)[,!.:\s]+/i,'').replace(/^пожалуйста\s*,?\s*/,'').replace(/[.!]+$/,'').trim();
+ const m=phrase.match(/^(?:(?:я\s+)?выпил(?:а)?\s+|(?:запиши|добавь|отметь)\s+(?:мне\s+)?)(?:(\d{1,4})\s*(?:мл|миллилитр(?:а|ов)?)\s*(?:воды)?|(?:один\s+)?стакан\s+воды)$/i);
+ if(!m)return null;
+ const ml=m[1]?Number(m[1]):250;
+ if(ml<1||ml>6000)return {kind:'care-water',status:'clarify',message:'Уточните выпитый объем в миллилитрах.'};
+ let api=window.SEYVEO_CARE_QUICK;
+ if(!api)try{if(window.parent!==window&&window.parent.location.origin===window.location.origin)api=window.parent.SEYVEO_CARE_QUICK;}catch{}
+ if(!api)return {kind:'care-water',status:'error',message:'Откройте Сэйви из основного приложения, чтобы записать воду в Заботу.'};
+ return api.addWater(ml);
+}
 function handle(raw){
+ const water=careWater(raw);if(water)return water;
  const reminder=processReminder(String(raw||'').trim());
  if(reminder)return reminder;
  const phrase=typeof raw==='string'?raw.trim():'';
