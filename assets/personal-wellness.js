@@ -86,7 +86,6 @@ host.innerHTML=`
       <radialGradient id="pwhSignatureChannels" cx="38%" cy="24%" r="85%"><stop stop-color="#e6f4ee"/><stop offset=".6" stop-color="#a8c6bc"/><stop offset="1" stop-color="#688c82"/></radialGradient>
       <radialGradient id="pwhInnerPearl" cx="30%" cy="20%" r="85%"><stop stop-color="#fff"/><stop offset=".58" stop-color="#dceae5"/><stop offset="1" stop-color="#91b8ab"/></radialGradient>
       <radialGradient id="pwhFinalAura" cx="47%" cy="42%" r="67%"><stop stop-color="#f8fcfa"/><stop offset=".36" stop-color="#e0efea"/><stop offset=".7" stop-color="#c5dfd6"/><stop offset="1" stop-color="#f1f5f2"/></radialGradient>
-      ${window.SEYVEO_WATCH.analogDefs}
       <clipPath id="pwhFinalClip"><circle cx="160" cy="160" r="145.5"/></clipPath>
      </defs>
      <g class="pw-harmony-rim" fill="none">
@@ -107,7 +106,6 @@ host.innerHTML=`
       <circle cx="160" cy="160" r="155" class="pw-day-track"/>
       <circle cx="160" cy="160" r="155" class="pw-day-progress" id="pwDayProgress" pathLength="100" transform="rotate(-90 160 160)"/>
      </g>
-     ${window.SEYVEO_WATCH.analogMarkup()}
      <path id="pwQuickUnfold" fill="url(#pwhPearl)" d="" aria-hidden="true"/>
      <g class="pw-harmony-core">
       <foreignObject x="130" y="130" width="60" height="60" class="pw-harmony-live">
@@ -917,10 +915,6 @@ function introGreeting(){
 function paintFaceRings(readings){window.SEYVEO_WATCH.paintRings($('pwHarmonyFlower'),readings);}
 /* V59 — Care / ring clock / living Signature, with explicit press gestures. */
 let liveFace=false,faceHold=0,facePointer=null,faceHeld=false,faceSuppress=0,faceVoice=false,faceTimeClear=0,faceSpeech=false;
-function paintLiveDial(){
- const flower=$('pwHarmonyFlower');if(!flower.classList.contains('is-face')||document.hidden)return;
- window.SEYVEO_WATCH.paintAnalog(flower,new Date(),liveFace);
-}
 function faceMessage(message,ms=0){
  clearTimeout(faceTimeClear);$('pwLiveTime').textContent=message;
  if(ms)faceTimeClear=setTimeout(()=>$('pwLiveTime').textContent='',ms);
@@ -990,7 +984,6 @@ function applyFaceMode(enabled){
  button.hidden=!usable;
  button.setAttribute('aria-label',liveFace?'Сказать время. Удерживайте, чтобы говорить с Сэйви':face?'Раскрыть живую Сэйви':'Показать циферблат гармонии');
  button.setAttribute('aria-pressed',String(face));
- if(face)paintLiveDial();
  const leaves=$('pwHarmonyLeaves');if(face)leaves.setAttribute('inert','');else if(quickOverlay.hidden)leaves.removeAttribute('inert');
 }
 function toggleFaceMode(){
@@ -1746,8 +1739,7 @@ document.addEventListener('seyveo:assistant-presence',e=>{
  if(e.detail?.phase==='listening')faceMessage('Слушаю…');
  else if(['listening-end','end','stop'].includes(e.detail?.phase))faceMessage('');
 });
-document.addEventListener('visibilitychange',()=>{if(document.hidden){finishFacePress();stopFaceSpeech()}else paintLiveDial()});
-setInterval(()=>{if(space==='care'&&!document.hidden&&!$('pwCare').classList.contains('is-focused'))paintLiveDial()},1000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){finishFacePress();stopFaceSpeech()}});
 // Reset the visual day even if Care is left open across midnight.
 setInterval(()=>{if(space!=='care'||document.hidden||$('pwCare').classList.contains('is-focused'))return;if(harmonyShownDay!==today()){state=load();render()}else paintDayClock()},15000);
 })();
