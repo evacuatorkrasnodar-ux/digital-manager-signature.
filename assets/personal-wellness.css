@@ -1509,3 +1509,78 @@
 #calendarSpaceDialog[data-space="care"] #pwCare.is-first-demo #pwHarmonyDemo>small{margin-top:2px}
 #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-intro .pw-harmony-core{transform:scale(3.55)}
 #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-intro #pwHarmonyWelcome{z-index:5;inset:10%;width:80%;height:80%}
+
+/* Harmony V55 — full-circle fan, same Signature canvas, no separate onboarding page. */
+#calendarSpaceDialog[data-space="care"] #pwCare:is(.is-intro,.is-picking) .pw-care-dashboard{
+ width:100%;max-width:620px;gap:12px;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare:is(.is-intro,.is-picking) .pw-harmony-flower{
+ width:min(100%,560px,67vh);margin:0 auto;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare.is-picking :is(.pw-harmony-heading,.pw-harmony-result,.pw-harmony-choose,.pw-harmony-overview,#pwDayClock){display:none!important}
+#calendarSpaceDialog[data-space="care"] #pwCare.is-picking .pw-harmony-flower :is(#pwHarmonyOuterArcs,#pwHarmonyRing,#pwDayRim,.pw-harmony-final-field,.pw-harmony-glow){display:none!important}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-picking .pw-harmony-core{
+ transform:scale(1.5);transform-origin:160px 160px;transform-box:view-box;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-picking .pw-harmony-petal .pw-harmony-shape{
+ opacity:.9;fill:url(#pwhPearl);
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-picking .pw-harmony-petal.is-chosen .pw-harmony-shape{
+ fill:#c4ddd5;opacity:1;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-picking .pw-harmony-seam{stroke-width:1.6px;opacity:.85}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-picking .pw-harmony-sweep{opacity:0}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-picking.is-dense .pw-harmony-leaf{
+ display:flex!important;flex-direction:column;justify-content:center;align-items:center;
+ width:18%!important;height:14.5%!important;border-radius:12px!important;gap:3px;
+ background:transparent!important;box-shadow:none!important;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-picking.is-dense .pw-harmony-leaf>strong{
+ position:static!important;width:auto!important;height:auto!important;clip-path:none;overflow:visible!important;
+ white-space:normal!important;text-align:center;line-height:1.12;font-size:clamp(7.5px,2.4vw,12px)!important;
+ font-weight:550!important;color:var(--text);max-width:100%;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-picking .pw-harmony-leaf>strong{overflow-wrap:normal}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-picking .pw-harmony-leaf-icon svg{
+ width:clamp(16px,5vw,25px);height:clamp(16px,5vw,25px);
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-picking .pw-harmony-leaf.is-chosen>strong{color:#216d68}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-picking .pw-harmony-leaf.is-chosen:after{
+ content:'✓';position:absolute;top:-2px;right:4px;width:13px;height:13px;display:grid;place-items:center;
+ background:#216d68;color:#fff;border-radius:50%;font-size:9px;line-height:1;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-fanning .pw-harmony-petal{
+ transform-origin:160px 160px;transform-box:view-box;
+ animation:pwRadialFan .72s calc(var(--pwh-i,0)*75ms) cubic-bezier(.22,.75,.22,1) both;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-fanning .pw-harmony-seam{
+ animation:pwWelcomeText .55s calc(var(--pwh-i,0)*75ms + .3s) both;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-fanning .pw-harmony-leaf{
+ animation:pwWelcomeText .48s calc(var(--pwh-i,0)*75ms + .28s) both;
+}
+@keyframes pwRadialFan{from{opacity:0;transform:rotate(var(--pwh-fan-angle,0deg)) scale(.72)}to{opacity:1;transform:rotate(0) scale(1)}}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-pruning :is(.pw-harmony-petal,.pw-harmony-seam,.pw-harmony-leaf):not(.is-chosen){opacity:0!important;transition:opacity .38s ease!important;pointer-events:none}
+#calendarSpaceDialog[data-space="care"] #pwCare #pwRadialActions[hidden]{display:none!important}
+#calendarSpaceDialog[data-space="care"] #pwCare #pwRadialActions{
+ display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;
+ width:min(100%,310px);gap:10px;text-align:center;color:var(--secondary);font-size:12px;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare #pwRadialActions button{
+ display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:10px!important;
+ border-radius:50%!important;color:#216d68;background:var(--sv-volume-card-face,var(--card2))!important;
+ border:var(--sv-volume-card-edge,1px solid var(--soft-line))!important;box-shadow:none!important;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare #pwRadialActions button:disabled{opacity:.35}
+#calendarSpaceDialog[data-space="care"] #pwCare #pwRadialActions svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#calendarSpaceDialog #pwHarmonyQuick.is-goal-picker .pw-quick-meter{display:none}
+#calendarSpaceDialog #pwHarmonyQuick #pwQuickDetail[hidden]{display:none!important}
+#calendarSpaceDialog #pwHarmonyQuick.is-goal-picker .pw-quick-primary[type="submit"]{min-width:44px;font-size:19px}
+#calendarSpaceDialog[data-space="care"] #pwCare.is-picking #pwHarmonyDemo{display:none!important}
+@media(max-height:700px){
+ #calendarSpaceDialog[data-space="care"] #pwCare:is(.is-intro,.is-picking) .pw-harmony-flower{width:min(100%,560px,59vh)}
+ #calendarSpaceDialog[data-space="care"] #pwCare:is(.is-intro,.is-picking) .pw-care-dashboard{gap:7px}
+}
+@media(prefers-reduced-motion:reduce){
+ #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower:is(.is-fanning,.is-pruning) :is(.pw-harmony-petal,.pw-harmony-seam,.pw-harmony-leaf){animation:none!important;transition:none!important}
+}
