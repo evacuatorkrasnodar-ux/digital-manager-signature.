@@ -152,7 +152,7 @@ export function NativeBrowser(){
    </View>)}
    {!privateMode?<Pressable onPress={add} accessibilityRole="button" accessibilityLabel="Новая вкладка" style={{padding:10}}><Text style={{color:'white',fontSize:23}}>＋</Text></Pressable>:null}
   </ScrollView>
-  <TextInput value={address} onChangeText={setAddress} onSubmitEditing={navigate} keyboardType="url" autoCapitalize="none" autoCorrect={false} style={{color:'white',padding:12}}/>
+  <TextInput value={address} onChangeText={setAddress} onSubmitEditing={navigate} placeholder="Поиск или адрес сайта" placeholderTextColor="#829197" keyboardType="url" autoCapitalize="none" autoCorrect={false} style={{color:'white',padding:12}}/>
   <WebView onShouldStartLoadWithRequest={request=>{
    if(request.isTopFrame===false)return true;
    const check=checkBrowserAddress(request.url);
