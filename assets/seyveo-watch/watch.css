@@ -310,3 +310,38 @@
 @keyframes swRemoteReveal{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
 @media(max-height:740px){#svWatchGallery .sw-stage{width:min(100%,360px,42vh)}#svWatchGallery .sw-remote{gap:1px}#svWatchGallery .sw-remote-head{min-height:27px;padding-top:8px}#svWatchGallery .sw-remote-head .sw-remote-grabber{top:-22px;height:30px;min-height:30px}}
 @media(prefers-reduced-motion:reduce){#svWatchGallery .sw-remote,#svWatchGallery .sw-remote.is-leaving{animation:none}#svWatchGallery :is(.sw-spectrum,.sw-digital){transition:none!important}}
+
+/* Shared playback queue wheel: preserve the existing watch geometry and music transport. */
+#svWatchGallery .sw-remote-track-row[role="button"]{cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#svWatchGallery .sw-remote-open{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#svWatchGallery .sw-queue[hidden]{display:none!important}
+#svWatchGallery .sw-stage.is-queue-open .sw-remote{justify-content:flex-start;touch-action:auto}
+#svWatchGallery .sw-stage.is-queue-open .sw-remote > :not(.sw-remote-head):not(.sw-queue){display:none!important}
+#svWatchGallery .sw-stage.is-queue-open .sw-remote-head{flex:0 0 auto}
+#svWatchGallery .sw-queue{display:flex;flex-direction:column;flex:1 1 0;min-height:0;gap:3px;overflow:hidden;text-align:center;animation:swRemoteReveal .24s ease both}
+#svWatchGallery .sw-queue-current{display:grid;min-width:0;gap:2px;flex-shrink:0}
+#svWatchGallery .sw-queue-current strong,#svWatchGallery .sw-queue-current span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.15}
+#svWatchGallery .sw-queue-current strong{font-size:clamp(12px,2vh,16px);font-weight:650;color:#174f4b}
+#svWatchGallery .sw-queue-current span{font-size:clamp(9px,1.5vh,12px);color:#52766b}
+#svWatchGallery :is(.sw-queue-current small,.sw-queue-label){font-size:9px;font-weight:500;opacity:.72}
+#svWatchGallery .sw-queue-label{display:block;flex-shrink:0;margin-top:3px;padding-top:4px;border-top:1px solid currentColor;border-color:#216d6825}
+#svWatchGallery .sw-queue-list{position:relative;display:flex;flex-direction:column;flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;scroll-snap-type:y mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;--sw-wheel-pad:0px;mask-image:linear-gradient(180deg,transparent 0%,black 17%,black 83%,transparent 100%);-webkit-mask-image:linear-gradient(180deg,transparent 0%,black 17%,black 83%,transparent 100%)}
+#svWatchGallery .sw-queue-list::-webkit-scrollbar{display:none}
+#svWatchGallery .sw-queue-list:not(.is-empty)::before,#svWatchGallery .sw-queue-list:not(.is-empty)::after{content:"";flex:0 0 var(--sw-wheel-pad);pointer-events:none}
+#svWatchGallery .sw-queue-list.is-empty{mask-image:none;-webkit-mask-image:none;justify-content:center}
+#svWatchGallery .sw-queue .sw-queue-row,#svWatchGallery .sw-queue .sw-queue-more{position:relative;display:grid;grid-template-columns:minmax(0,1fr);align-content:center;justify-items:center;flex:0 0 42px;min-height:42px;width:100%;margin:0;padding:2px 22px;scroll-snap-align:center;transform:scale(var(--sw-wheel-scale,.83));opacity:var(--sw-wheel-opacity,.43);border:0!important;background:transparent!important;box-shadow:none!important;touch-action:pan-y;color:inherit;text-align:center}
+#svWatchGallery .sw-queue-row > span:first-child{display:grid;gap:2px;width:100%;min-width:0}
+#svWatchGallery .sw-queue-row strong,#svWatchGallery .sw-queue-row small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.15}
+#svWatchGallery .sw-queue-row strong{font-size:clamp(11px,1.9vh,15px);font-weight:500;color:#174f4b}
+#svWatchGallery .sw-queue-row small{font-size:clamp(9px,1.4vh,11px);color:#52766b}
+#svWatchGallery .sw-queue-row.is-wheel-center strong{font-weight:650;color:#216d68}
+#svWatchGallery .sw-queue-icon{position:absolute;right:5px;top:50%;transform:translateY(-50%);opacity:0}
+#svWatchGallery .sw-queue-icon svg{display:block;width:14px;height:14px}
+#svWatchGallery .sw-queue-row.is-wheel-center .sw-queue-icon{opacity:1}
+#svWatchGallery .sw-queue-empty{font-size:11px;opacity:.7;margin:0}
+#svWatchGallery .sw-queue-more{font-size:11px}
+#svWatchGallery[data-watch-theme="dark"] :is(.sw-queue-current strong,.sw-queue-row strong){color:var(--sw-night-text)}
+#svWatchGallery[data-watch-theme="dark"] :is(.sw-queue-current span,.sw-queue-row small){color:var(--sw-night-muted)}
+#svWatchGallery[data-watch-theme="dark"] .sw-queue-row.is-wheel-center strong{color:var(--sw-night-green)}
+#svWatchGallery[data-watch-theme="dark"] .sw-queue-label{border-color:var(--sw-night-track)}
+@media(prefers-reduced-motion:reduce){#svWatchGallery .sw-queue{animation:none}#svWatchGallery .sw-queue-row,#svWatchGallery .sw-queue-more{transform:none}}
