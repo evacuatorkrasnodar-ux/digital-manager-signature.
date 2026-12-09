@@ -415,8 +415,19 @@
 #svWatchGallery .sw-care-circle.is-dense .sw-care-leaf span{display:none}
 #svWatchGallery .sw-care-center{top:50%;left:50%;width:26%;height:21%;min-width:44px;min-height:44px;border-radius:50%;touch-action:manipulation}
 #svWatchGallery .sw-care-center small{font-size:9px;opacity:.65;font-weight:400}
-/* Square Care uses the native screen outline and a matching rounded-square return target. */
-#svWatchGallery .sw-stage[data-shape="square"].is-care-circle .sw-care-center{width:30%;height:24.6%;border-radius:21%!important}
+/* Square Care: the native screen outline surrounds a circular pearl Signature. */
+#svWatchGallery .sw-stage[data-shape="square"].is-care-circle .sw-care-center{width:30%;height:24.6154%;border-radius:50%!important}
+#svWatchGallery .sw-care-square-seam{fill:none;stroke:#f8fcf9;stroke-width:.85;stroke-opacity:.9;stroke-linecap:round;pointer-events:none}
+#svWatchGallery .sw-care-hub-light{stop-color:#fff}
+#svWatchGallery .sw-care-hub-mid{stop-color:#f5f8f6}
+#svWatchGallery .sw-care-hub-edge{stop-color:#dbe5e1}
+#svWatchGallery .sw-care-hub-pearl{fill:url(#swCareHubPearl);pointer-events:none}
+#svWatchGallery .sw-care-hub-rim{fill:none;stroke:#c3d3cd;stroke-width:.65;pointer-events:none}
+#svWatchGallery[data-watch-theme="dark"] .sw-care-hub-light{stop-color:var(--sw-night-mid)}
+#svWatchGallery[data-watch-theme="dark"] .sw-care-hub-mid{stop-color:var(--sw-night-base)}
+#svWatchGallery[data-watch-theme="dark"] .sw-care-hub-edge{stop-color:var(--sw-night-edge)}
+#svWatchGallery[data-watch-theme="dark"] .sw-care-hub-rim{stroke:var(--sw-night-metal)}
+#svWatchGallery[data-watch-theme="dark"] .sw-care-square-seam{stroke:#a5c9b4;stroke-opacity:.38}
 #svWatchGallery .sw-stage[data-shape="square"].is-care-circle .sw-square-tick{stroke-width:.65}
 #svWatchGallery .sw-stage[data-shape="square"].is-care-circle .sw-square-tick.is-major{stroke-width:1.2}
 #svWatchGallery .sw-stage[data-shape="square"].is-care-circle .sw-square-tick.is-quarter{stroke-width:1.55}
