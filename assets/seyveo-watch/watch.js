@@ -227,6 +227,11 @@ function setRemote(open,focus=true){
  else if(focus&&isDigital())button.focus({preventScroll:true});
  if(isDigital())dialog.querySelector('.sw-status').textContent=active?'Управление текущим плеером SEYVEO':'Коснись спектра, чтобы открыть пульт музыки.';
 }
+function paintRemoteRange(range){
+ const min=Number(range.min)||0,max=Number(range.max)||100;
+ const progress=Math.max(0,Math.min(100,(Number(range.value)-min)/Math.max(1,max-min)*100));
+ range.style.setProperty('--sw-range-progress',progress+'%');
+}
 function paintRemote(){
  const music=window.SEYVEO_MUSIC,audio=document.getElementById('sayviMusicAudio'),panel=stage.querySelector('.sw-remote');
  if(!music||!audio)return;
@@ -251,8 +256,10 @@ function paintRemote(){
  const volume=panel.querySelector('[data-sw-range="volume"]'),engine=window.SEYVEO_ADAPTIVE_SOUND;
  volume.disabled=typeof engine?.setBaseVolume!=='function';
  const base=engine?.baseVolume?.();if(document.activeElement!==volume&&Number.isFinite(base))volume.value=String(Math.round(base*100));
+ paintRemoteRange(seek);paintRemoteRange(volume);
 }
 function bindRemote(){
+ stage.querySelectorAll('[data-sw-range]').forEach(range=>{paintRemoteRange(range);range.addEventListener('input',()=>paintRemoteRange(range));range.addEventListener('change',()=>paintRemoteRange(range));});
  stage.querySelector('.sw-remote-open').addEventListener('click',()=>setRemote(true));
  stage.querySelectorAll('[data-sw-action]').forEach(b=>b.addEventListener('click',()=>{
   const action=b.dataset.swAction,music=window.SEYVEO_MUSIC;
@@ -270,6 +277,7 @@ function bindRemote(){
    dialog.querySelector('.sw-status').textContent='Громкость регулируется на устройстве.';
    const base=window.SEYVEO_ADAPTIVE_SOUND?.baseVolume?.();if(Number.isFinite(base))volume.value=String(Math.round(base*100));
   }else dialog.querySelector('.sw-status').textContent='Управление текущим плеером SEYVEO';
+  paintRemoteRange(volume);
  });
  volume.addEventListener('change',()=>{volume.blur();paintRemote()});
  stage.addEventListener('keydown',e=>{if(e.key==='Escape'&&stage.classList.contains('is-remote-open')){e.preventDefault();e.stopPropagation();setRemote(false)}});
