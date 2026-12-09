@@ -455,10 +455,10 @@ function renderCareCircle(){
  svg.innerHTML='<defs><linearGradient id="swCarePearl" x1="10%" y1="0%" x2="95%" y2="100%"><stop class="sw-care-pearl-light" offset="0"/><stop class="sw-care-pearl-mid" offset=".48"/><stop class="sw-care-pearl-edge" offset="1"/></linearGradient><radialGradient id="swCareJade" cx="35%" cy="22%" r="95%"><stop class="sw-care-jade-light" offset="0"/><stop class="sw-care-jade-mid" offset=".55"/><stop class="sw-care-jade-edge" offset="1"/></radialGradient></defs>';
  if(square){
   // The inner screen starts just inside the original square clock tick marks.
-  // Even-odd clipping leaves a rounded-square 96 × 96 opening for the original canvas.
+  // Even-odd clipping leaves a circular 96-unit opening for the original living Signature.
   const clip=document.createElementNS(SVG,'clipPath');clip.id='swCareSquareClip';
   const aperture=document.createElementNS(SVG,'path');
-  aperture.setAttribute('d','M51 -10 H269 Q298 -10 298 19 V301 Q298 330 269 330 H51 Q22 330 22 301 V19 Q22 -10 51 -10 Z M132 112 H188 Q208 112 208 132 V188 Q208 208 188 208 H132 Q112 208 112 188 V132 Q112 112 132 112 Z');
+  aperture.setAttribute('d','M58 -10 H262 A36 36 0 0 1 298 26 V294 A36 36 0 0 1 262 330 H58 A36 36 0 0 1 22 294 V26 A36 36 0 0 1 58 -10 Z M208 160 A48 48 0 1 0 112 160 A48 48 0 1 0 208 160 Z');
   aperture.setAttribute('clip-rule','evenodd');clip.append(aperture);svg.querySelector('defs').append(clip);
   const group=document.createElementNS(SVG,'g');group.setAttribute('clip-path','url(#swCareSquareClip)');
   const add=(d,cls,attrs={})=>{const el=document.createElementNS(SVG,'path');el.setAttribute('d',d);el.setAttribute('class',cls);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);group.append(el);};
@@ -466,11 +466,22 @@ function renderCareCircle(){
    const step=360/rows.length,from=(i-1)*step,to=i*step,ratio=Math.max(0,Math.min(1,Number(item.ratio)||0));
    const path=squareCareWedge(from,to);add(path,'sw-care-petal');
    if(ratio>0)add(squareCareWedge(from,from+step*ratio),'sw-care-square-progress',{fill:'url(#swCareJade)'});
-   if(rows.length>1){const a=from*Math.PI/180;add('M160 160 L'+(160+360*Math.sin(a))+' '+(160-360*Math.cos(a)),'sw-care-petal-edge');}
+  });
+  // Paint all seams after all sectors so full neighboring progress cannot cover them.
+  if(rows.length>1)rows.forEach((item,i)=>{
+   const a=(i-1)*2*Math.PI/rows.length;
+   add('M160 160 L'+(160+360*Math.sin(a))+' '+(160-360*Math.cos(a)),'sw-care-square-seam');
   });
   svg.append(group);
   if(rows.length){
-   const rim=document.createElementNS(SVG,'rect');rim.setAttribute('x','112');rim.setAttribute('y','112');rim.setAttribute('width','96');rim.setAttribute('height','96');rim.setAttribute('rx','20');rim.setAttribute('class','sw-care-petal-edge');svg.append(rim);
+   const pearl=document.createElementNS(SVG,'radialGradient');pearl.id='swCareHubPearl';
+   pearl.setAttribute('cx','38%');pearl.setAttribute('cy','26%');pearl.setAttribute('r','80%');
+   [['0','sw-care-hub-light'],['.65','sw-care-hub-mid'],['1','sw-care-hub-edge']].forEach(([offset,cls])=>{
+    const stop=document.createElementNS(SVG,'stop');stop.setAttribute('offset',offset);stop.setAttribute('class',cls);pearl.append(stop);
+   });
+   svg.querySelector('defs').append(pearl);
+   const hub=document.createElementNS(SVG,'path');hub.setAttribute('d','M208 160 A48 48 0 1 0 112 160 A48 48 0 1 0 208 160 Z M198 160 A38 38 0 1 0 122 160 A38 38 0 1 0 198 160 Z');hub.setAttribute('fill-rule','evenodd');hub.setAttribute('class','sw-care-hub-pearl');svg.append(hub);
+   const rim=document.createElementNS(SVG,'circle');rim.setAttribute('cx','160');rim.setAttribute('cy','160');rim.setAttribute('r','48');rim.setAttribute('class','sw-care-hub-rim');svg.append(rim);
   }
  }else for(const item of rows){
   const g=item.geometry;
