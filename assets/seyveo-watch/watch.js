@@ -51,7 +51,7 @@ function paintAnalog(root,t,liveFace){
  part(root,'pwClockSecond').setAttribute('transform','rotate('+(t.getSeconds()*6)+' 160 160)');
 }
 
-const FACES=Object.freeze([{id:'harmony',name:'Harmony',label:'Кольца заботы'},{id:'live',name:'Live',label:'Живая Сэйви'},{id:'hifi',name:'Digital Hi-Fi',label:'Электронные часы'},{id:'pixel',name:'Pixel Sound',label:'Пиксельные часы'},{id:'classic',name:'Classic',label:'Классические стрелочные часы'}]);
+const FACES=Object.freeze([{id:'harmony',name:'Harmony',label:'Кольца заботы'},{id:'live',name:'Live',label:'Живая Сэйви'},{id:'hifi',name:'Digital Hi-Fi',label:'Электронные часы'},{id:'pixel',name:'Pixel Sound',label:'Пиксельные часы'},{id:'classic',name:'Classic',label:'Классические стрелочные часы'},{id:'remote',name:'Music Remote',label:'Часы и пульт музыки'}]);
 const PIXELS=Object.freeze({
  '0':['01110','11011','11011','11011','11011','11011','01110'],
  '1':['00100','01100','00100','00100','00100','00100','01110'],
@@ -123,7 +123,7 @@ function setShape(value){
 }
 function getChoice(){try{const v=localStorage.getItem(prefKey);return FACES.some(f=>f.id===v)?v:'harmony'}catch{return 'harmony'}}
 function storeChoice(v){try{localStorage.setItem(prefKey,v)}catch{}}
-function isDigital(){return face==='hifi'||face==='pixel'}
+function isDigital(){return face==='hifi'||face==='pixel'||face==='remote'}
 function paintDigital(now){
  const time=pad(now.getHours())+':'+pad(now.getMinutes());
  if(lastMinute!==time){
@@ -137,10 +137,10 @@ function paintSpectrum(){
  let valid=false;try{valid=window.SEYVEO_MOBILE_AUDIO?.readOutputSpectrum?.(bands)===true}catch{}
  if(!valid)bands.fill(0);
  for(let i=0;i<31;i++)smooth[i]=valid?Math.max(bands[i],smooth[i]*.78):0;
- if(face==='hifi')dialog.querySelectorAll('#sw-bars [data-band]').forEach((r,i)=>{const h=2+smooth[i]*44;r.setAttribute('height',h.toFixed(2));r.setAttribute('y',(254-h).toFixed(2));r.setAttribute('opacity',valid?'.9':'.18')});
+ if(face!=='pixel')dialog.querySelectorAll('#sw-bars [data-band]').forEach((r,i)=>{const h=2+smooth[i]*44;r.setAttribute('height',h.toFixed(2));r.setAttribute('y',(254-h).toFixed(2));r.setAttribute('opacity',valid?'.9':'.18')});
  else dialog.querySelectorAll('#sw-segments [data-band]').forEach((g,i)=>{const count=Math.round(smooth[i]*8);Array.from(g.children).forEach((r,j)=>r.setAttribute('opacity',j<count?String(.98-j*.035):'.07'))});
  const status=dialog.querySelector('.sw-status'),value=valid?'Спектр музыкального выхода · 31 полоса':'Спектр в ожидании доступного музыкального сигнала';
- if(status.textContent!==value)status.textContent=value;
+ if(face!=='remote'&&status.textContent!==value)status.textContent=value;
 }
 function tick(){
  if(!dialog?.open||document.hidden)return;
@@ -172,19 +172,21 @@ function tick(){
    if(status.textContent!==value)status.textContent=value;
   }
  }
- if(isDigital())paintSpectrum();
+ if(isDigital()&&!(face==='remote'&&stage.classList.contains('is-remote-open')))paintSpectrum();
+ if(face==='remote'&&stage.classList.contains('is-remote-open'))paintRemote();
 }
 function selectFace(id){
  if(!FACES.some(f=>f.id===id))return;
  if(spoke){window.SEYVEO_PRIVATE_VOICE?.stop?.();spoke=false}
+ setRemote(false,false);
  face=id;storeChoice(id);stage.dataset.face=id;stage.classList.toggle('is-live-face',id==='live');stage.classList.toggle('is-digital',isDigital());stage.classList.toggle('is-classic',id==='classic');
- dialog.querySelector('#sw-time').style.display=id==='hifi'?'':'none';
+ dialog.querySelector('#sw-time').style.display=id==='hifi'||id==='remote'?'':'none';
  dialog.querySelector('#sw-pixel').style.display=id==='pixel'?'':'none';
- dialog.querySelector('#sw-bars').style.display=id==='hifi'?'':'none';
+ dialog.querySelector('#sw-bars').style.display=id==='hifi'||id==='remote'?'':'none';
  dialog.querySelector('#sw-segments').style.display=id==='pixel'?'':'none';
  dialog.querySelectorAll('[data-sw-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.swChoice===id)));
  dialog.querySelector('.sw-name').textContent=FACES.find(f=>f.id===id).name;
- dialog.querySelector('.sw-status').textContent=id==='live'?'Коснись Сэйви, чтобы услышать время.':id==='classic'?'Классический циферблат с указателем прожитого дня.':'';
+ dialog.querySelector('.sw-status').textContent=id==='live'?'Коснись Сэйви, чтобы услышать время.':id==='classic'?'Классический циферблат с указателем прожитого дня.':id==='remote'?'Коснись часов, чтобы открыть пульт музыки.':'';
  lastSecond=-1;lastMinute='';lastData=-1;smooth.fill(0);tick();window.SEYVEO_SIGNATURE?.wake?.();
 }
 const PALETTES=Object.freeze([{"id":"auto","label":"Авто","color":"linear-gradient(135deg,#f5faf7 50%,#263b34 50%)"},{"id":"white","label":"White Velvet","color":"linear-gradient(145deg,#fff,#d7e8e1)"},{"id":"graphite","label":"Classic Graphite","color":"linear-gradient(145deg,#65727b,#191e24)"},{"id":"emerald","label":"Emerald Royale","color":"linear-gradient(145deg,#48766a,#101c1b)"},{"id":"sapphire","label":"Midnight Sapphire","color":"linear-gradient(145deg,#536c96,#121b2d)"},{"id":"plum","label":"Copper Dune","color":"linear-gradient(145deg,#a0806d,#241c1c)"}]),paletteKey='seyveo-watch-palette-v1';
@@ -200,10 +202,75 @@ function setPalette(id){
  dialog.querySelectorAll('[data-sw-palette]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.swPalette===id)));
  try{localStorage.setItem(paletteKey,id)}catch{}
 }
+/* Music Remote controls the existing transport. No independent Audio element or graph. */
+const REMOTE_ICONS=Object.freeze({
+ back:'<path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+ previous:'<path d="M5 5h2v14H5zM19 5 8 12l11 7z" fill="currentColor"/>',
+ next:'<path d="M17 5h2v14h-2zM5 5l11 7-11 7z" fill="currentColor"/>',
+ play:'<path d="M8 4.5 20 12 8 19.5z" fill="currentColor"/>',
+ pause:'<rect x="7" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/>',
+ music:'<path d="M9 17V6l11-2v11M9 17c0 3-6 4-6 1s6-4 6-1Zm11-2c0 3-6 4-6 1s6-4 6-1Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+ volume:'<path d="M4 10h4l5-4v12l-5-4H4zM16 9c2 2 2 4 0 6M19 6c4 4 4 8 0 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>'
+});
+const remoteIcon=id=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+REMOTE_ICONS[id]+'</svg>';
+function remoteMarkup(){
+ return '<button type="button" class="sw-remote-open" aria-label="Открыть пульт музыки" aria-expanded="false">'+remoteIcon('music')+'</button><section class="sw-remote" aria-label="Пульт SEYVEO Music" hidden><div class="sw-remote-head"><button type="button" data-sw-action="back" aria-label="Вернуться к часам">'+remoteIcon('back')+'</button><strong>SEYVEO Music</strong><span></span></div><div class="sw-remote-track"><strong data-sw-track>Нет трека</strong><small data-sw-artist>Выбери музыку в плеере</small></div><div class="sw-remote-seek"><input type="range" min="0" max="1000" value="0" step="1" data-sw-range="seek" aria-label="Перемотка"><div><span data-sw-elapsed>0:00</span><span data-sw-duration>—</span></div></div><div class="sw-remote-controls"><button type="button" data-sw-action="previous" aria-label="Предыдущий трек">'+remoteIcon('previous')+'</button><button type="button" data-sw-action="play" aria-label="Воспроизвести">'+remoteIcon('play')+'</button><button type="button" data-sw-action="next" aria-label="Следующий трек">'+remoteIcon('next')+'</button></div><div class="sw-remote-volume">'+remoteIcon('volume')+'<input type="range" min="0" max="100" step="1" value="50" data-sw-range="volume" aria-label="Громкость музыки"></div></section>';
+}
+const remoteTime=n=>Number.isFinite(n)&&n>=0?Math.floor(n/60)+':'+pad(Math.floor(n%60)):'—';
+function setRemote(open,focus=true){
+ if(!stage)return;
+ const active=!!open&&face==='remote',panel=stage.querySelector('.sw-remote'),button=stage.querySelector('.sw-remote-open');
+ stage.classList.toggle('is-remote-open',active);panel.hidden=!active;button.setAttribute('aria-expanded',String(active));button.hidden=active;
+ if(active){paintRemote();if(focus)panel.querySelector('[data-sw-action="back"]').focus({preventScroll:true});}
+ else if(focus&&face==='remote')button.focus({preventScroll:true});
+ if(face==='remote')dialog.querySelector('.sw-status').textContent=active?'Управление текущим плеером SEYVEO':'Коснись часов, чтобы открыть пульт музыки.';
+}
+function paintRemote(){
+ const music=window.SEYVEO_MUSIC,audio=document.getElementById('sayviMusicAudio'),panel=stage.querySelector('.sw-remote');
+ if(!music||!audio)return;
+ const state=music.state(),info=music.diagnostics(),loaded=state.loaded>0&&state.trackIndex>=0;
+ const set=(sel,value)=>{const el=panel.querySelector(sel);if(el.textContent!==value)el.textContent=value};
+ set('[data-sw-track]',loaded?(info.title||'Без названия'):'Нет трека');
+ set('[data-sw-artist]',loaded?(info.artist||'SEYVEO Music'):'Выбери музыку в плеере');
+ const play=panel.querySelector('[data-sw-action="play"]'),playing=!!state.playing;
+ if(play.dataset.playing!==String(playing)){play.dataset.playing=String(playing);play.innerHTML=remoteIcon(playing?'pause':'play');play.setAttribute('aria-label',playing?'Пауза':'Воспроизвести');}
+ play.disabled=!loaded;
+ for(const [action,id] of [['previous','sayviMusicPrevious'],['next','sayviMusicNext']])panel.querySelector('[data-sw-action="'+action+'"]').disabled=!loaded||!!document.getElementById(id)?.disabled;
+ const seek=panel.querySelector('[data-sw-range="seek"]'),duration=audio.duration,current=audio.currentTime,seekable=loaded&&state.source!=='radio'&&Number.isFinite(duration)&&duration>0;
+ seek.disabled=!seekable;
+ if(document.activeElement!==seek)seek.value=seekable?String(Math.round(Math.min(1,Math.max(0,current/duration))*1000)):'0';
+ set('[data-sw-elapsed]',seekable?remoteTime(current):state.source==='radio'&&loaded?'Эфир':'0:00');
+ set('[data-sw-duration]',seekable?remoteTime(duration):'—');
+ const volume=panel.querySelector('[data-sw-range="volume"]'),engine=window.SEYVEO_ADAPTIVE_SOUND;
+ volume.disabled=typeof engine?.setBaseVolume!=='function';
+ const base=engine?.baseVolume?.();if(document.activeElement!==volume&&Number.isFinite(base))volume.value=String(Math.round(base*100));
+}
+function bindRemote(){
+ stage.querySelector('.sw-remote-open').addEventListener('click',()=>setRemote(true));
+ stage.querySelectorAll('[data-sw-action]').forEach(b=>b.addEventListener('click',()=>{
+  const action=b.dataset.swAction,music=window.SEYVEO_MUSIC;
+  if(action==='back'){setRemote(false);return}
+  if(!music||!(music.state().loaded>0))return;
+  if(action==='play')music.studioToggle();else if(action==='previous'||action==='next')music.studioNavigate(action==='previous'?-1:1);
+  paintRemote();
+ }));
+ const seek=stage.querySelector('[data-sw-range="seek"]');
+ seek.addEventListener('input',()=>{const audio=document.getElementById('sayviMusicAudio');if(Number.isFinite(audio?.duration))stage.querySelector('[data-sw-elapsed]').textContent=remoteTime(audio.duration*Number(seek.value)/1000)});
+ seek.addEventListener('change',()=>{if(!seek.disabled)window.SEYVEO_MUSIC?.studioSeek?.(Number(seek.value)/1000);seek.blur();paintRemote()});
+ const volume=stage.querySelector('[data-sw-range="volume"]');
+ volume.addEventListener('input',()=>{
+  if(window.SEYVEO_ADAPTIVE_SOUND?.setBaseVolume?.(Number(volume.value)/100)===false){
+   dialog.querySelector('.sw-status').textContent='Громкость регулируется на устройстве.';
+   const base=window.SEYVEO_ADAPTIVE_SOUND?.baseVolume?.();if(Number.isFinite(base))volume.value=String(Math.round(base*100));
+  }else dialog.querySelector('.sw-status').textContent='Управление текущим плеером SEYVEO';
+ });
+ volume.addEventListener('change',()=>{volume.blur();paintRemote()});
+ stage.addEventListener('keydown',e=>{if(e.key==='Escape'&&stage.classList.contains('is-remote-open')){e.preventDefault();e.stopPropagation();setRemote(false)}});
+}
 function createGallery(){
  dialog=document.createElement('dialog');dialog.id='svWatchGallery';dialog.setAttribute('aria-labelledby','sw-gallery-title');
- dialog.innerHTML='<header class="sw-header"><button type="button" class="sw-close" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg></button><strong id="sw-gallery-title">Циферблаты</strong><span></span></header><div class="sw-shapes" role="group" aria-label="Форма часов"><button type="button" data-sw-shape="round">Круглые</button><button type="button" data-sw-shape="square">Прямоугольные</button></div><div class="sw-stage pw-harmony-flower is-face" role="group">'+gallerySvg()+'<button type="button" class="sw-time-button" aria-label="Сказать время"></button></div><p class="sw-name"></p>'+paletteMarkup()+'<div class="sw-choices" role="group" aria-label="Выбор циферблата">'+FACES.map(f=>'<button type="button" data-sw-choice="'+f.id+'" aria-label="'+f.name+' — '+f.label+'">'+f.name+'</button>').join('')+'</div><p class="sw-status"></p><p class="sw-note">Выбор сохраняется на этом устройстве. Для установки на физические часы потребуется нативное приложение.</p>';
- document.body.append(dialog);stage=dialog.querySelector('.sw-stage');
+ dialog.innerHTML='<header class="sw-header"><button type="button" class="sw-close" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg></button><strong id="sw-gallery-title">Циферблаты</strong><span></span></header><div class="sw-shapes" role="group" aria-label="Форма часов"><button type="button" data-sw-shape="round">Круглые</button><button type="button" data-sw-shape="square">Прямоугольные</button></div><div class="sw-stage pw-harmony-flower is-face" role="group">'+gallerySvg()+'<button type="button" class="sw-time-button" aria-label="Сказать время"></button>'+remoteMarkup()+'</div><p class="sw-name"></p>'+paletteMarkup()+'<div class="sw-choices" role="group" aria-label="Выбор циферблата">'+FACES.map(f=>'<button type="button" data-sw-choice="'+f.id+'" aria-label="'+f.name+' — '+f.label+'">'+f.name+'</button>').join('')+'</div><p class="sw-status"></p><p class="sw-note">Выбор сохраняется на этом устройстве. Для установки на физические часы потребуется нативное приложение.</p>';
+ document.body.append(dialog);stage=dialog.querySelector('.sw-stage');bindRemote();
  dialog.querySelector('.sw-close').addEventListener('click',()=>dialog.close());
  dialog.querySelectorAll('[data-sw-palette]').forEach(b=>b.addEventListener('click',()=>setPalette(b.dataset.swPalette)));
  dialog.querySelectorAll('[data-sw-shape]').forEach(b=>b.addEventListener('click',()=>setShape(b.dataset.swShape)));
@@ -214,7 +281,7 @@ function createGallery(){
   if(!voice?.read){dialog.querySelector('.sw-status').textContent='Голос Сэйви недоступен';return;}
   voice.stop?.();spoke=true;void voice.read('Сейчас '+h+' '+unit(h,['час','часа','часов'])+' '+m+' '+unit(m,['минута','минуты','минут'])+'.');
  });
- dialog.addEventListener('close',()=>{clearInterval(timer);timer=0;if(spoke){window.SEYVEO_PRIVATE_VOICE?.stop?.();spoke=false}window.SEYVEO_SIGNATURE?.wake?.();previousFocus?.focus?.({preventScroll:true})});
+ dialog.addEventListener('close',()=>{setRemote(false,false);clearInterval(timer);timer=0;if(spoke){window.SEYVEO_PRIVATE_VOICE?.stop?.();spoke=false}window.SEYVEO_SIGNATURE?.wake?.();previousFocus?.focus?.({preventScroll:true})});
 }
 function open(){
  if(!dialog)createGallery();if(dialog.open)return;
