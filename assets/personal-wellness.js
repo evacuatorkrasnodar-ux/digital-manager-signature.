@@ -88,6 +88,7 @@ host.innerHTML=`
       <radialGradient id="pwhFinalAura" cx="47%" cy="42%" r="67%"><stop stop-color="#f8fcfa"/><stop offset=".36" stop-color="#e0efea"/><stop offset=".7" stop-color="#c5dfd6"/><stop offset="1" stop-color="#f1f5f2"/></radialGradient>
       <clipPath id="pwhFinalClip"><circle cx="160" cy="160" r="145.5"/></clipPath>
      </defs>
+     <g id="pwHarmonyFace" aria-hidden="true"></g>
      <g class="pw-harmony-rim" fill="none">
       <circle cx="160" cy="160" r="150" stroke="url(#pwhRimMetal)" stroke-width="8.4"/>
       <circle cx="160" cy="160" r="154" stroke="#fdfefe" stroke-width=".8"/>
