@@ -23,6 +23,32 @@
 .seyveo-browser-kicker{font-size:17px;line-height:1;letter-spacing:.28em;font-weight:450;white-space:nowrap}
 .seyveo-browser-home h2{position:relative;margin:0;font-size:9px;line-height:1;letter-spacing:.25em;font-weight:450;opacity:.55}
 .seyveo-browser-home .sb-browser-plus-mark{position:absolute;top:-1px;right:-11px;font-size:11px;line-height:1;font-weight:500;letter-spacing:0}
+
+/* ORBIT home identity — one quiet, spatial hero instead of a conventional browser header */
+.seyveo-browser-home{flex:0 0 142px;min-height:142px;max-height:142px;justify-content:space-between;padding:5px 2px 0;gap:0;overflow:visible}
+.seyveo-browser-brand{display:flex;align-items:center;gap:12px}
+.seyveo-browser-kicker{font-size:13px;letter-spacing:.3em;font-weight:600}
+.seyveo-browser-edition{padding-left:12px;border-left:1px solid var(--orb-line);font-size:8px;letter-spacing:.2em;color:var(--orb-muted)}
+.seyveo-browser-hero{position:relative;display:flex;align-items:flex-end;justify-content:space-between;width:100%;min-height:82px;padding:0 2px 8px}
+.seyveo-browser-hero::after{content:"";position:absolute;right:4%;top:-34px;width:104px;height:104px;border:1px solid color-mix(in srgb,var(--orb-ink) 12%,transparent);border-radius:50%;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--orb-ink) 10%,transparent),transparent 58%);box-shadow:0 0 0 13px color-mix(in srgb,var(--orb-ink) 2%,transparent),0 0 0 27px color-mix(in srgb,var(--orb-ink) 1.5%,transparent);pointer-events:none}
+.seyveo-browser-hero::before{content:"";position:absolute;right:7%;top:7px;width:7px;height:7px;border-radius:50%;background:color-mix(in srgb,var(--orb-ink) 45%,transparent);box-shadow:0 0 16px color-mix(in srgb,var(--orb-ink) 22%,transparent);pointer-events:none}
+.seyveo-browser-hero h2{position:relative;z-index:1;margin:0;font-size:clamp(28px,5vw,43px);line-height:.95;letter-spacing:.11em;font-weight:350}
+.seyveo-browser-hero .sb-browser-plus-mark{position:relative;top:-.8em;right:auto;margin-left:4px;font-size:.42em;opacity:.65}
+.seyveo-browser-hero p{position:relative;z-index:1;margin:0 0 4px;font-size:8px;letter-spacing:.19em;color:var(--orb-muted);text-align:right}
+.seyveo-browser-bar{margin-top:clamp(15px,3.5vh,32px)}
+.seyveo-browser-start{padding-top:clamp(30px,5vh,48px)}
+@media(max-width:520px){
+ .seyveo-browser-home{flex-basis:128px;min-height:128px;max-height:128px}
+ .seyveo-browser-hero::after{right:1%;width:88px;height:88px;top:-25px}
+ .seyveo-browser-hero p{max-width:118px;line-height:1.5}
+ .seyveo-browser-bar{margin-top:clamp(14px,3vh,26px)}
+}
+@media(max-height:700px){
+ .seyveo-browser-home{flex-basis:112px;min-height:112px;max-height:112px}
+ .seyveo-browser-hero{min-height:65px}
+ .seyveo-browser-hero::after{width:76px;height:76px;top:-20px}
+}
+
 /* Search field */
 .seyveo-browser-bar{display:flex;align-items:center;gap:12px;width:min(100%,690px);height:64px;min-height:64px;max-height:64px;margin:clamp(36px,8vh,78px) auto 0;padding:6px 10px 6px 21px;border:1px solid var(--orb-line);border-radius:22px;background:linear-gradient(145deg,color-mix(in srgb,var(--orb-ink) 8%,transparent),transparent 60%),var(--orb-panel);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--orb-ink) 8%,transparent),0 18px 55px #00000012;-webkit-backdrop-filter:blur(28px) saturate(1.25);backdrop-filter:blur(28px) saturate(1.25);flex-shrink:0}
 .seyveo-browser-search-icon{display:grid;place-items:center;opacity:.55}
