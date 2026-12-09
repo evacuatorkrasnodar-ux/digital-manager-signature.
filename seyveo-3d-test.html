@@ -229,6 +229,18 @@ try {
   return sphereX+span*Math.sin(a+(b-a)*u);
  }
  function morph(p,part,amount){
+  // Care's closed pose uses the same original 3D surfaces. Expand the two
+  // adjacent faces across the recessed optical channels, without changing
+  // the circular silhouette, the original lower petal or the green pigment.
+  if(amount===-1&&(part===0||part===1)){
+   const y=clamp(refY+(p[1]-sphereY)*refR/ry,refTop,refBottom);
+   const [lo,d,c,b,a,hi]=referenceBounds(y);
+   const x=refX+(p[0]-sphereX)*refR/rx;
+   const left=part===0?c:a,right=part===0?b:hi;
+   const closedLeft=part===0?d:b;
+   const u=right-left>1e-8?clamp((x-left)/(right-left),0,1):1;
+   return [sphereX+(closedLeft+(right-closedLeft)*u-refX)*rx/refR,p[1]];
+  }
   if(!part||!amount)return p;
   const dx=part===1?-.82:.82,dy=part===1?-.22:.22;
   const inset=(1-Math.hypot((p[0]-sphereX)/rx,(p[1]-sphereY)/ry))*398;
@@ -416,7 +428,7 @@ try {
     const u=clamp(shoulderDistance[k]/shoulderWidth,0,1);
     const dp=-2*shoulderAmplitude/shoulderWidth*(1-u)**2*(1+2*u);
     let gx=gradientX[k],gy=gradientY[k];
-    if(amount&&part&&dp!==0){
+    if(amount&&(part||amount===-1)&&dp!==0){
      const [x,y]=base[k],h=.05;
      const l=morph([x-h,y],part,amount),r=morph([x+h,y],part,amount);
      const d=morph([x,y-h],part,amount),v=morph([x,y+h],part,amount);
@@ -480,6 +492,13 @@ try {
    const target=new T.BufferGeometry();target.setAttribute('position',new T.BufferAttribute(positions(1),3));target.setIndex(indices);surfaceNormals(target,1);
    geometry.morphAttributes.position=[target.attributes.position];
    geometry.morphAttributes.normal=[target.attributes.normal];
+  }
+  if(sharedEmbed&&(part===0||part===1)){
+   const closed=new T.BufferGeometry();
+   closed.setAttribute('position',new T.BufferAttribute(positions(-1),3));
+   closed.setIndex(indices);surfaceNormals(closed,-1);
+   (geometry.morphAttributes.position??=[]).push(closed.attributes.position);
+   (geometry.morphAttributes.normal??=[]).push(closed.attributes.normal);
   }
   // Surface-distance mask for the real rounded shoulder of each solid.
   // Exclude the circular silhouette and keep the pointed ends unmodified.
@@ -1062,12 +1081,12 @@ try {
  let reduced=motionPreference.matches;
  let autoBreathTimer=0,autoTurnTimer=0,turnStart=-1,turnDirection=1,contextLost=false,autoMotionAllowed=true,sharedTrimTimer=0;
  let manualPhase=0,manualBlend=0,pitch=0;
- let careMode='',careSince=0;
- // Only the Care presentation changes pigment; the original three meshes and morph targets remain intact.
+ let careMode='',careSince=null;
+ // Preserve the approved jade S and pearl petals in all presentations.
  function setCareMode(value){
   const next=value==='closed'||value==='open'?value:'';if(next===careMode)return;
-  const was=!!careMode;careMode=next;careSince=performance.now();
-  if(was!==!!next){shells[0].material=next?silver:jade;shells[1].material=next?jade:silver;releaseFastCache();}
+  const was=!!careMode;careMode=next;careSince=null;
+  if(was!==!!next)releaseFastCache();
   if(next){cancelAutoBreath();stopActivity();}
   breathStart=turnStart=-1;rotating=false;angle=pitch=manualPhase=manualBlend=0;group.rotation.set(0,0,0);
   clearPresentationStamp();invalidate();
@@ -1299,8 +1318,8 @@ try {
  let lightScale=0.68,lightSlow=0,lightFast=0,lightQualityCheck=0,lightRecoveryAfter=0;
  let frameRequest=0,framesRendered=0,lastQualityCheck=0,nextFrameAt=0;
  let framePeriod=1000/60;
- let presentedAmount=NaN,presentedYaw=NaN,presentedPitch=NaN,heldFrame=false,identicalFramesSkipped=0;
- function clearPresentationStamp(){presentedAmount=presentedYaw=presentedPitch=NaN;heldFrame=false;}
+ let presentedAmount=NaN,presentedClose=NaN,presentedYaw=NaN,presentedPitch=NaN,heldFrame=false,identicalFramesSkipped=0;
+ function clearPresentationStamp(){presentedAmount=presentedClose=presentedYaw=presentedPitch=NaN;heldFrame=false;}
  let gpuTimer=null,gpuQuery=null,gpuMs=0,cpuMs=0,profileFrames=0,queryAge=0;
  function resetMotionProfile(){
   if(gpuQuery&&!gl.isContextLost())gl.deleteQuery(gpuQuery);
@@ -1705,7 +1724,7 @@ try {
  fastButton.setAttribute('aria-pressed',String(fastEnabled));
  fastButton.textContent=fastEnabled?'Свет · быстрый':'Свет · полный 3D';
  if(!fastCapable)fastNote=' · быстрый свет недоступен';
- function fastEligible(){return fastEnabled&&!fastFailed&&!hdrWanted;}
+ function fastEligible(){return !careMode&&fastEnabled&&!fastFailed&&!hdrWanted;}
  function releaseFastCache(){
   if(!fastCache)return;
   fastCache.base.dispose();fastCache.linear.dispose();fastCache.map.dispose();
@@ -2024,10 +2043,18 @@ try {
   if((window.devicePixelRatio||1)!==stageDpr){measureStage();resize();}
   let amount=0;
   if(breathStart>=0){const u=(t-breathStart)/8500;if(u>=1)breathStart=-1;else{const p=clamp(Math.min(u,1-u)/.44,0,1);amount=p*p*(3-2*p);}}
-  const careElapsed=t-careSince;
-  const careAnimating=careMode==='open'&&!reduced&&careElapsed<2800;
-  if(careMode){const u=clamp((careElapsed-800)/2000,0,1);amount=careMode==='open'? .72*u*u*(3-2*u):0;}
-  if(reduced){amount=careMode==='open'? .72:0;breathStart=turnStart=-1;}
+  // Start timing on an actual render frame, not when the parent requests it.
+  // Hold a truly closed sphere, then release the original glass seams slowly.
+  if(careMode&&careSince===null)careSince=t;
+  const careElapsed=careSince===null?0:t-careSince;
+  const careAnimating=careMode==='open'&&!reduced&&careElapsed<3000;
+  let careClose=0;
+  if(careMode){
+   const u=careMode==='open'?(reduced?1:clamp((careElapsed-1100)/1900,0,1)):0;
+   const ease=u*u*(3-2*u);
+   careClose=1-.92*ease;amount=.18*ease;
+  }
+  if(reduced){if(!careMode)amount=0;breathStart=turnStart=-1;}
   // Small genuine 3D turn, not an image wobble. A smooth return to the front.
   let turn=0;
   if(turnStart>=0){const u=(t-turnStart)/14000;if(u>=1)turnStart=-1;else turn=turnDirection*.19*Math.sin(Math.PI*clamp(u,0,1))**2;}
@@ -2067,7 +2094,7 @@ try {
   // At the exact peak of a breath the existing presented frame is identical.
   // Retain it; do not shade/transmit an identical scene again. Never skip
   // changes in lighting, material, geometry, size, state or external input.
-  const samePose=amount===presentedAmount&&angle===presentedYaw&&pitch===presentedPitch;
+  const samePose=amount===presentedAmount&&careClose===presentedClose&&angle===presentedYaw&&pitch===presentedPitch;
   const hold=geometryMoving&&!lightMoving&&!dirty&&!geometryChanged&&!motionChanged&&samePose;
   const holdChanged=hold!==heldFrame;heldFrame=hold;
   if(hold){identicalFramesSkipped++;lastMotionFrame=0;}
@@ -2079,6 +2106,7 @@ try {
    if(moving&&lastMotionFrame){const sample=1000/Math.max(1,t-lastMotionFrame);fps=fps?fps*.92+sample*.08:sample;}
    if(moving)lastMotionFrame=t;
    for(const m of shells.slice(1))m.morphTargetInfluences[0]=amount;
+   if(sharedEmbed){shells[0].morphTargetInfluences[0]=careClose;shells[1].morphTargetInfluences[1]=careClose;}
    group.rotation.y=angle;group.rotation.x=pitch;
    fastShown=false;
    const didFast=useFast&&renderFastLight();
@@ -2093,7 +2121,7 @@ try {
    if(!keepAA&&!hdrVisible)hideUltraAA();
    // Copy during the same render task, before WebGL may discard its buffer.
    if(sharedEmbed)sharedNotify('present',aaVisible&&aaDisplayCanvas&&!aaDisplayCanvas.hidden?aaDisplayCanvas:renderer.domElement,{care:!!careMode,fps:Math.round(fps||0),moving,fast:fastShown,aa:aaEnabled,pixels:renderer.domElement.width,referenceCSS:sharedReferenceCSS,studio:studioUltraEnabled?'ultra':studioEnabled?'studio':'original'});
-   presentedAmount=amount;presentedYaw=angle;presentedPitch=pitch;
+   presentedAmount=amount;presentedClose=careClose;presentedYaw=angle;presentedPitch=pitch;
    dirty=false;
   }
   // Start at premium density and adapt only after measured frame pressure.
