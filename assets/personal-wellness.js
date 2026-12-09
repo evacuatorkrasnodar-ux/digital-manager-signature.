@@ -109,6 +109,7 @@ host.innerHTML=`
       <circle cx="160" cy="160" r="155" class="pw-day-track"/>
       <circle cx="160" cy="160" r="155" class="pw-day-progress" id="pwDayProgress" pathLength="100" transform="rotate(-90 160 160)"/>
      </g>
+     <path id="pwQuickUnfold" fill="url(#pwhPearl)" d="" aria-hidden="true"/>
      <g class="pw-harmony-core">
       <foreignObject x="130" y="130" width="60" height="60" class="pw-harmony-live">
        <div xmlns="http://www.w3.org/1999/xhtml" class="pw-harmony-live-surface"><canvas data-seyveo-signature="care" width="64" height="64" aria-hidden="true"></canvas></div>
@@ -955,12 +956,46 @@ function renderHarmony(celebrate=false){
 /* Harmony V51 — fast entries over the circle, using the existing daily journals. */
 const quickOverlay=document.createElement('div');
 quickOverlay.id='pwHarmonyQuick';quickOverlay.hidden=true;
-quickOverlay.innerHTML='<section class="pw-quick-card" role="dialog" aria-modal="true" aria-labelledby="pwQuickTitle"><header><span id="pwQuickIcon"></span><strong id="pwQuickTitle"></strong><button type="button" id="pwQuickClose" aria-label="Закрыть"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header><div class="pw-quick-summary" id="pwQuickSummary"></div><div class="pw-quick-meter" aria-hidden="true"><span id="pwQuickMeter"></span></div><div id="pwQuickActions"></div><p id="pwQuickMessage" role="status"></p><button type="button" id="pwQuickDetail" class="pw-quick-detail">Подробнее и настройки</button></section>';
-careDialog.append(quickOverlay);
-let quickButton=null,quickKey='',quickDay='',quickPress=null,quickSuppressed=null;
+quickOverlay.innerHTML='<section class="pw-quick-card" role="dialog" aria-modal="true" aria-labelledby="pwQuickTitle"><header><span id="pwQuickIcon"></span><strong id="pwQuickTitle"></strong><button type="button" id="pwQuickClose" aria-label="Вернуться к кругу"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg></button></header><div class="pw-quick-summary" id="pwQuickSummary"></div><div class="pw-quick-meter" aria-hidden="true"><span id="pwQuickMeter"></span></div><div id="pwQuickActions"></div><p id="pwQuickMessage" role="status"></p><button type="button" id="pwQuickDetail" class="pw-quick-detail">Подробнее и настройки</button></section>';
+$('pwHarmonyFlower').append(quickOverlay);
+let quickButton=null,quickKey='',quickDay='',quickPress=null,quickSuppressed=null,quickFrame=0,quickMorph=null,quickAmount=0;
+/* V57 — unfold the exact selected SVG sector into the existing pearl circle. */
+function quickSectorPath(index,count,picking,amount){
+ const step=360/Math.max(1,count),center=-90-step/2+index*step;
+ const span=Math.min(359.98,step+(359.98-step)*amount),from=center-span/2,to=center+span/2;
+ const outer=145.5,inner=Math.max(.08,(picking?48:27)*(1-amount));
+ const end=harmonyPoint(inner,to),start=harmonyPoint(inner,from);
+ return harmonyArc(outer,from,to)+' L'+end.join(' ')+' A'+inner+' '+inner+' 0 '+(span>180?1:0)+' 0 '+start.join(' ')+' Z';
+}
+function animateQuick(open){
+ const flower=$('pwHarmonyFlower'),path=$('pwQuickUnfold');
+ cancelAnimationFrame(quickFrame);quickFrame=0;
+ if(open){
+  quickMorph={index:Number(quickButton.dataset.pwhSlot)||0,count:Number(flower.dataset.count)||1,picking:!!radialDraft};
+  quickAmount=0;flower.classList.add('is-quick-open');flower.classList.remove('is-quick-return');
+  flower.querySelectorAll('[data-pwh-art]').forEach(x=>x.classList.toggle('is-quick-selected',Number(x.dataset.pwhArt)===quickMorph.index));
+  $('pwHarmonyLeaves').setAttribute('inert','');path.setAttribute('d',quickSectorPath(quickMorph.index,quickMorph.count,quickMorph.picking,0));
+ }else{
+  flower.classList.remove('is-quick-open');flower.classList.add('is-quick-return');
+  $('pwHarmonyLeaves').removeAttribute('inert');
+ }
+ const shape=quickMorph,start=quickAmount,target=open?1:0;
+ const finish=()=>{quickFrame=0;if(!open){path.setAttribute('d','');flower.classList.remove('is-quick-return');flower.querySelectorAll('.is-quick-selected').forEach(x=>x.classList.remove('is-quick-selected'));quickMorph=null;quickAmount=0;}window.SEYVEO_SIGNATURE?.wake?.();};
+ if(!shape){finish();return;}
+ function draw(v){quickAmount=v;path.setAttribute('d',quickSectorPath(shape.index,shape.count,shape.picking,v));}
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){draw(target);finish();return;}
+ let first=null;const duration=open?420:300;
+ const tick=t=>{if(first===null)first=t;const u=Math.min(1,(t-first)/duration),ease=u*u*(3-2*u);draw(start+(target-start)*ease);if(u<1)quickFrame=requestAnimationFrame(tick);else finish();};
+ quickFrame=requestAnimationFrame(tick);window.SEYVEO_SIGNATURE?.wake?.();
+}
+function showQuick(){
+ quickOverlay.hidden=false;animateQuick(true);
+ const card=quickOverlay.querySelector('.pw-quick-card');if(card)card.scrollTop=0;
+ $('pwQuickClose').focus({preventScroll:true});
+}
 function closeQuick(focus=true){
  if(quickOverlay.hidden)return;
- const target=quickButton;quickOverlay.hidden=true;quickOverlay.classList.remove('is-goal-picker');$('pwQuickDetail').hidden=false;quickButton=null;quickKey='';quickDay='';
+ const target=quickButton;quickOverlay.hidden=true;animateQuick(false);quickOverlay.classList.remove('is-goal-picker');$('pwQuickDetail').hidden=false;quickButton=null;quickKey='';quickDay='';
  if(focus){const fallback=$('pwHarmonyChoose');if(target?.isConnected&&!target.disabled)target.focus({preventScroll:true});else fallback?.focus({preventScroll:true});}
 }
 /* V55: the wheel itself is the first-meeting chooser. Draft only until the final check. */
@@ -1026,7 +1061,7 @@ function openRadialGoal(button){
   actions.append(form,action('Выбрать без цели',()=>choose(0)));
  }
  if(selected)actions.append(action('Убрать направление',()=>{if(!radialDraft)return;radialDraft.slots=radialDraft.slots.filter(k=>k!==key);closeQuick();paintRadialPicker();}));
- quickOverlay.hidden=false;$('pwQuickClose').focus({preventScroll:true});
+ showQuick();
 }
 function finishRadialPicker(){
  const d=radialDraft;if(!d||radialFinishing||!d.slots.length)return;
@@ -1089,7 +1124,7 @@ function openPreviewQuick(button){
  else if(key==='breath'||key==='eyes'){actions.append(action('Отметить практику · +1',()=>apply(r.value+1)));}
  else if(m.max===1){actions.append(action(r.value?'Отменить отметку':'Отметить выполнение',()=>apply(r.value?0:1)));}
  else{const row=text('div','','pw-quick-buttons');for(const n of HABIT_PRESETS[key]||[5,10,15])row.append(action('+ '+n+' мин',()=>apply(r.value+n)));actions.append(row);field('Всего минут сегодня',r.value,0,m.max,1,apply);}
- quickOverlay.hidden=false;$('pwQuickClose').focus({preventScroll:true});
+ showQuick();
 }
 function openQuick(button){
  const i=Number(button.dataset.pwhSlot),key=readHarmony().slots[i];
@@ -1154,7 +1189,7 @@ function openQuick(button){
   numberField('Всего минут сегодня',r.value,0,m.max,1,n=>quickAddHabit(key,n));
   if(TIMED_HABITS.has(key))buttons([action('Начать таймер',()=>detail(true))]);
  }
- quickOverlay.hidden=false;$('pwQuickClose').focus({preventScroll:true});
+ showQuick();
 }
 $('pwQuickClose').addEventListener('click',()=>closeQuick());
 $('pwQuickDetail').addEventListener('click',()=>{if(quickStillValid())openHarmonyDetail(quickButton)});
@@ -1163,7 +1198,7 @@ careDialog.addEventListener('keydown',e=>{
  if(quickOverlay.hidden)return;
  if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();closeQuick();return;}
  if(e.key==='Tab'){
-  const focusable=[...quickOverlay.querySelectorAll('button:not([disabled]),input:not([disabled])')];
+  const focusable=[...quickOverlay.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled])')].filter(el=>!el.hidden&&el.getClientRects().length);
   const first=focusable[0],last=focusable[focusable.length-1];
   if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}
   else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}
