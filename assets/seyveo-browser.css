@@ -1804,3 +1804,52 @@ footer.dock.seyveo-browser-dock button[data-sv-browser-action][aria-disabled="tr
   height:38px!important;min-height:38px!important;max-height:38px!important;
  }
 }
+
+/* SEYVEO Browser+ · Safari-inspired floating silver navigation capsule. */
+body.seyveo-browser-open footer.dock.seyveo-browser-dock{
+ position:fixed!important;left:50%!important;right:auto!important;
+ width:min( calc(100vw - 34px), 440px )!important;
+ min-height:66px!important;height:66px!important;
+ transform:translateX(-50%)!important;
+ display:flex!important;align-items:center!important;justify-content:space-around!important;
+ gap:3px!important;padding:7px 12px!important;
+ border:1px solid color-mix(in srgb,var(--sv-home-outline,#9aada5) 34%,transparent)!important;
+ border-radius:36px!important;
+ background:color-mix(in srgb,var(--bg,#f4f7f5) 68%,rgba(255,255,255,.82))!important;
+ -webkit-backdrop-filter:blur(28px) saturate(1.35)!important;
+ backdrop-filter:blur(28px) saturate(1.35)!important;
+ box-shadow:0 8px 28px rgba(20,45,39,.10),inset 0 1px 0 rgba(255,255,255,.78)!important;
+ overflow:visible!important;
+}
+body.seyveo-browser-open footer.dock.seyveo-browser-dock>button{
+ position:relative!important;z-index:1!important;
+ display:grid!important;place-items:center!important;
+ flex:1 1 0!important;min-width:0!important;max-width:62px!important;
+ height:48px!important;min-height:48px!important;padding:0!important;
+ border:0!important;border-radius:50%!important;
+ background:transparent!important;box-shadow:none!important;
+ color:var(--text,#40534d)!important;opacity:.88;
+}
+body.seyveo-browser-open footer.dock.seyveo-browser-dock>button svg{
+ width:23px!important;height:23px!important;
+}
+body.seyveo-browser-open footer.dock.seyveo-browser-dock>button[data-sv-browser-action="home"]{
+ background:color-mix(in srgb,var(--sv-home-outline,#8ca99d) 12%,transparent)!important;
+}
+body.seyveo-browser-open footer.dock.seyveo-browser-dock>button[data-sv-browser-action]:active{
+ background:color-mix(in srgb,var(--sv-home-outline,#8ca99d) 18%,transparent)!important;
+}
+body.seyveo-browser-open footer.dock.seyveo-browser-dock>button[aria-disabled="true"]{opacity:.28!important}
+body.seyveo-browser-open footer.dock.seyveo-browser-dock>#assistantButton{
+ flex:0 0 50px!important;width:50px!important;max-width:50px!important;
+ height:50px!important;min-height:50px!important;margin:0 1px!important;
+}
+body.seyveo-browser-open .seyveo-browser{
+ padding-bottom:calc(66px + var(--seyveo-dock-bottom,7px) + 10px)!important;
+}
+@media(max-width:390px){
+ body.seyveo-browser-open footer.dock.seyveo-browser-dock{width:calc(100vw - 28px)!important;height:62px!important;min-height:62px!important;padding:6px 9px!important}
+ body.seyveo-browser-open footer.dock.seyveo-browser-dock>button{height:46px!important;min-height:46px!important}
+ body.seyveo-browser-open .seyveo-browser{padding-bottom:calc(62px + var(--seyveo-dock-bottom,7px) + 10px)!important}
+}
+@media(prefers-reduced-motion:reduce){body.seyveo-browser-open footer.dock.seyveo-browser-dock{transition:none!important}}
