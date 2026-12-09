@@ -86,6 +86,10 @@ host.innerHTML=`
       <radialGradient id="pwhSignatureChannels" cx="38%" cy="24%" r="85%"><stop stop-color="#e6f4ee"/><stop offset=".6" stop-color="#a8c6bc"/><stop offset="1" stop-color="#688c82"/></radialGradient>
       <radialGradient id="pwhInnerPearl" cx="30%" cy="20%" r="85%"><stop stop-color="#fff"/><stop offset=".58" stop-color="#dceae5"/><stop offset="1" stop-color="#91b8ab"/></radialGradient>
       <radialGradient id="pwhFinalAura" cx="47%" cy="42%" r="67%"><stop stop-color="#f8fcfa"/><stop offset=".36" stop-color="#e0efea"/><stop offset=".7" stop-color="#c5dfd6"/><stop offset="1" stop-color="#f1f5f2"/></radialGradient>
+      <linearGradient id="pwhClockPlatinum" gradientUnits="userSpaceOnUse" x1="30" y1="8" x2="275" y2="310"><stop stop-color="#fff"/><stop offset=".23" stop-color="#c1d0cc"/><stop offset=".43" stop-color="#f8fcfa"/><stop offset=".71" stop-color="#a8bfba"/><stop offset=".88" stop-color="#e6efec"/><stop offset="1" stop-color="#fff"/></linearGradient>
+      <linearGradient id="pwhClockJade" gradientUnits="userSpaceOnUse" x1="157" y1="0" x2="163" y2="0"><stop stop-color="#154c48"/><stop offset=".35" stop-color="#5a9e90"/><stop offset=".58" stop-color="#216d68"/><stop offset="1" stop-color="#164e49"/></linearGradient>
+      <linearGradient id="pwhClockTickMetal" gradientUnits="userSpaceOnUse" x1="159" y1="0" x2="161" y2="0"><stop stop-color="#9eb7b0"/><stop offset=".5" stop-color="#f9fcfb"/><stop offset="1" stop-color="#78958e"/></linearGradient>
+      <radialGradient id="pwhClockSecondJade" cx="30%" cy="25%" r="80%"><stop stop-color="#b5ded0"/><stop offset=".4" stop-color="#428b7f"/><stop offset="1" stop-color="#164e49"/></radialGradient>
       <clipPath id="pwhFinalClip"><circle cx="160" cy="160" r="145.5"/></clipPath>
      </defs>
      <g class="pw-harmony-rim" fill="none">
@@ -108,10 +112,12 @@ host.innerHTML=`
      </g>
      <g id="pwHarmonyFace" aria-hidden="true"></g>
       <g id="pwLiveDial" aria-hidden="true">
-       ${Array.from({length:60},(_,i)=>'<line class="pw-clock-tick'+(i%5===0?' is-major':'')+'" x1="160" y1="'+(i%5===0?17:20)+'" x2="160" y2="10" transform="rotate('+(i*6)+' 160 160)"/>').join('')}
-       <line id="pwClockHour" class="pw-clock-hour" x1="160" y1="117" x2="160" y2="76"/>
-       <line id="pwClockMinute" class="pw-clock-minute" x1="160" y1="117" x2="160" y2="34"/>
-       <circle id="pwClockSecond" class="pw-clock-second" cx="160" cy="12" r="1.8"/>
+       <circle cx="160" cy="160" r="151.8" class="pw-clock-bezel-outer"/>
+       <circle cx="160" cy="160" r="149.1" class="pw-clock-bezel-inner"/>
+       ${Array.from({length:60},(_,i)=>{const major=i%5===0,quarter=i%15===0,y=quarter?20:major?18:15.8;return '<g transform="rotate('+(i*6)+' 160 160)">'+(major?'<line class="pw-clock-tick-rim'+(quarter?' is-quarter':'')+'" x1="160" y1="'+y+'" x2="160" y2="10.8"/>':'')+'<line class="pw-clock-tick'+(major?' is-major':'')+(quarter?' is-quarter':'')+'" x1="160" y1="'+y+'" x2="160" y2="10.8"/></g>'}).join('')}
+       <g id="pwClockHour"><line class="pw-clock-hour-rim" x1="160" y1="117" x2="160" y2="76"/><line class="pw-clock-hour" x1="160" y1="117" x2="160" y2="76"/></g>
+       <g id="pwClockMinute"><line class="pw-clock-minute-rim" x1="160" y1="117" x2="160" y2="34"/><line class="pw-clock-minute" x1="160" y1="117" x2="160" y2="34"/></g>
+       <circle id="pwClockSecond" class="pw-clock-second" cx="160" cy="12" r="1.85"/>
       </g>
      <path id="pwQuickUnfold" fill="url(#pwhPearl)" d="" aria-hidden="true"/>
      <g class="pw-harmony-core">
@@ -944,7 +950,7 @@ function paintLiveDial(){
  const flower=$('pwHarmonyFlower');if(!flower.classList.contains('is-face')||document.hidden)return;
  const t=new Date(),h=t.getHours()%12+t.getMinutes()/60,m=t.getMinutes()+t.getSeconds()/60;
  for(const [id,angle,y1,y2] of [['pwClockHour',h*30,liveFace?42:112,liveFace?24:77],['pwClockMinute',m*6,liveFace?34:112,liveFace?13:34]]){
-  const el=$(id);el.setAttribute('y1',String(y1));el.setAttribute('y2',String(y2));el.setAttribute('transform','rotate('+angle+' 160 160)');
+  const el=$(id);for(const line of el.children){line.setAttribute('y1',String(y1));line.setAttribute('y2',String(y2));}el.setAttribute('transform','rotate('+angle+' 160 160)');
  }
  $('pwClockSecond').setAttribute('transform','rotate('+(t.getSeconds()*6)+' 160 160)');
 }
