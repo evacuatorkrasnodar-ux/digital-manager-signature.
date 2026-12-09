@@ -765,9 +765,16 @@ let radialDraft=null,radialTimer=0,radialRevealTimer=0,radialFinishing=false,fac
  * Gradient IDs are scoped per instance, including simultaneous journal views. */
 let harmonyIconSerial=0;
 function harmonyIcon(key){
- const id='svci-'+(++harmonyIconSerial),jade='url(#'+id+'-j)',pearl='url(#'+id+'-p)',edge='url(#'+id+'-e)';
- const p=(d,fill='none',stroke=edge,w=1.35)=>'<path d="'+d+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+w+'"/>';
- const c=(x,y,r,fill=jade,stroke='none',w=1)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+w+'"/>';
+ const id='svci-'+(++harmonyIconSerial),jade='url(#'+id+'-j)',pearl='url(#'+id+'-p)',edge='url(#'+id+'-e)',metal='url(#'+id+'-m)';
+ // A restrained platinum hairline beneath the darker jade edge gives a machined finish.
+ const p=(d,fill='none',stroke=edge,w=1.45)=>{
+  const path='<path d="'+d+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+w+'"/>';
+  return stroke===edge?'<path d="'+d+'" fill="none" stroke="'+metal+'" stroke-width="'+(w+1.05)+'"/>'+path:path;
+ };
+ const c=(x,y,r,fill=jade,stroke='none',w=1)=>{
+  const shape='<circle cx="'+x+'" cy="'+y+'" r="'+r+'"';
+  return (stroke===edge?shape+' fill="none" stroke="'+metal+'" stroke-width="'+(w+.9)+'"/>':'')+shape+' fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+w+'"/>';
+ };
  const light=(d)=>p(d,'none','#ffffff',.9);
  const line=d=>p(d,'none','#216d68',1.55);
  const art={
@@ -784,8 +791,10 @@ function harmonyIcon(key){
   reading:()=>p('M16 8.4C11.3 4.5 7.2 4.5 3.8 6.4v18c4.2-1.6 8.2-1 12.2 2.1 4-3.1 8-3.7 12.2-2.1v-18C24.8 4.5 20.7 4.5 16 8.4Z',pearl)+line('M16 8.4v18M6.8 12.1c2.3-.5 4.2-.1 6 1M6.8 16.1c2.3-.5 4.2-.1 6 1')+p('M20.5 6.1v9l2.1-1.8 2.2 1.8V5.8Z',jade,'none'),
   gratitude:()=>p('M16 27S3.4 19.1 3.4 11.8C3.4 5.6 11.1 3 16 9c4.9-6 12.6-3.4 12.6 2.8C28.6 19.1 16 27 16 27Z',pearl)+p('M6.4 16h5l2.5-5.1 3.2 9.7 2.7-5.1h5.7','none',jade,1.65)+light('M7.5 10.3a4.2 4.2 0 0 1 4.5-2')
  };
- const defs='<defs><linearGradient id="'+id+'-j" x1="0%" y1="0%" x2="95%" y2="100%"><stop stop-color="#b2d8ca"/><stop offset=".43" stop-color="#4f9a87"/><stop offset="1" stop-color="#216d68"/></linearGradient><linearGradient id="'+id+'-p" x1="0%" y1="0%" x2="90%" y2="100%"><stop stop-color="#fff"/><stop offset=".54" stop-color="#edf4f1"/><stop offset="1" stop-color="#c5dbd3"/></linearGradient><linearGradient id="'+id+'-e" x1="0%" y1="0%" x2="80%" y2="100%"><stop stop-color="#518a7d"/><stop offset=".6" stop-color="#216d68"/><stop offset="1" stop-color="#164d47"/></linearGradient></defs>';
- return '<svg class="sv-care-signature-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">'+defs+'<g stroke-linecap="round" stroke-linejoin="round">'+(art[key]||art.gratitude)()+'</g></svg>';
+ const defs='<defs><linearGradient id="'+id+'-j" gradientUnits="userSpaceOnUse" x1="5" y1="3" x2="27" y2="30"><stop stop-color="#b7e0d1"/><stop offset=".25" stop-color="#72b4a1"/><stop offset=".48" stop-color="#287d70"/><stop offset=".72" stop-color="#216d68"/><stop offset="1" stop-color="#124641"/></linearGradient><linearGradient id="'+id+'-p" gradientUnits="userSpaceOnUse" x1="4" y1="3" x2="28" y2="30"><stop stop-color="#fff"/><stop offset=".32" stop-color="#fbfdfc"/><stop offset=".62" stop-color="#e4ede9"/><stop offset="1" stop-color="#abc7bf"/></linearGradient><linearGradient id="'+id+'-e" gradientUnits="userSpaceOnUse" x1="3" y1="2" x2="27" y2="30"><stop stop-color="#60998a"/><stop offset=".33" stop-color="#216d68"/><stop offset=".72" stop-color="#174c47"/><stop offset="1" stop-color="#2a776b"/></linearGradient><linearGradient id="'+id+'-m" gradientUnits="userSpaceOnUse" x1="3" y1="2" x2="27" y2="30"><stop stop-color="#fff"/><stop offset=".26" stop-color="#dbe7e2"/><stop offset=".48" stop-color="#a1b7b0"/><stop offset=".67" stop-color="#f8fcfa"/><stop offset="1" stop-color="#a7bdb5"/></linearGradient></defs>';
+ const optical={water:1.04,steps:1.02,breath:.97,eyes:1.02,sleep:.96,stretch:1,outdoors:1.02,meditation:1,digital:1.04,morning:1,reading:1.02,gratitude:1.04};
+ const name=Object.hasOwn(art,key)?key:'gratitude',scale=optical[name];
+ return '<svg class="sv-care-signature-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">'+defs+'<g stroke-linecap="round" stroke-linejoin="round" transform="translate(16 16) scale('+scale+') translate(-16 -16)">'+art[name]()+'</g></svg>';
 }
 function readHarmony(){
  let raw={};try{raw=JSON.parse(localStorage.getItem(HARMONY_KEY)||'{}')||{}}catch{}

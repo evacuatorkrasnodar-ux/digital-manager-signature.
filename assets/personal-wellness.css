@@ -1818,3 +1818,8 @@
   width:20px;height:20px;
  }
 }
+
+/* Signature Icons V63 polish — visual enlargement without moving labels or hit targets. */
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-leaf-icon .sv-care-signature-icon{
+ transform:scale(1.15);transform-origin:50% 50%;
+}
