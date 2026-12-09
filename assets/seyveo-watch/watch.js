@@ -1,4 +1,4 @@
-/* SEYVEO Watch Collection: four local faces, shared analog renderer. */
+/* SEYVEO Watch Collection: shared clock renderer and music remote for every spectrum face. */
 (()=>{
 'use strict';
 const SVG='http://www.w3.org/2000/svg',pad=n=>String(n).padStart(2,'0');
@@ -140,7 +140,9 @@ function paintSpectrum(){
  if(face!=='pixel')dialog.querySelectorAll('#sw-bars [data-band]').forEach((r,i)=>{const h=2+smooth[i]*44;r.setAttribute('height',h.toFixed(2));r.setAttribute('y',(254-h).toFixed(2));r.setAttribute('opacity',valid?'.9':'.18')});
  else dialog.querySelectorAll('#sw-segments [data-band]').forEach((g,i)=>{const count=Math.round(smooth[i]*8);Array.from(g.children).forEach((r,j)=>r.setAttribute('opacity',j<count?String(.98-j*.035):'.07'))});
  const status=dialog.querySelector('.sw-status'),value=valid?'Спектр музыкального выхода · 31 полоса':'Спектр в ожидании доступного музыкального сигнала';
- if(face!=='remote'&&status.textContent!==value)status.textContent=value;
+ const hint=stage.classList.contains('is-remote-open')?'Управление текущим плеером SEYVEO':value+' · коснись спектра, чтобы открыть пульт';
+ if(status.textContent!==hint)status.textContent=hint;
+ if(stage.classList.contains('is-remote-open'))stage.querySelectorAll('.sw-remote-spectrum i').forEach((el,i)=>el.style.setProperty('--sw-level',String(.12+smooth[i]*.88)));
 }
 function tick(){
  if(!dialog?.open||document.hidden)return;
@@ -172,21 +174,21 @@ function tick(){
    if(status.textContent!==value)status.textContent=value;
   }
  }
- if(isDigital()&&!(face==='remote'&&stage.classList.contains('is-remote-open')))paintSpectrum();
- if(face==='remote'&&stage.classList.contains('is-remote-open'))paintRemote();
+ if(isDigital())paintSpectrum();
+ if(isDigital()&&stage.classList.contains('is-remote-open'))paintRemote();
 }
 function selectFace(id){
  if(!FACES.some(f=>f.id===id))return;
  if(spoke){window.SEYVEO_PRIVATE_VOICE?.stop?.();spoke=false}
  setRemote(false,false);
- face=id;storeChoice(id);stage.dataset.face=id;stage.classList.toggle('is-live-face',id==='live');stage.classList.toggle('is-digital',isDigital());stage.classList.toggle('is-classic',id==='classic');
+ face=id;storeChoice(id);stage.dataset.face=id;stage.querySelector('.sw-remote-open').hidden=!isDigital();stage.classList.toggle('is-live-face',id==='live');stage.classList.toggle('is-digital',isDigital());stage.classList.toggle('is-classic',id==='classic');
  dialog.querySelector('#sw-time').style.display=id==='hifi'||id==='remote'?'':'none';
  dialog.querySelector('#sw-pixel').style.display=id==='pixel'?'':'none';
  dialog.querySelector('#sw-bars').style.display=id==='hifi'||id==='remote'?'':'none';
  dialog.querySelector('#sw-segments').style.display=id==='pixel'?'':'none';
  dialog.querySelectorAll('[data-sw-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.swChoice===id)));
  dialog.querySelector('.sw-name').textContent=FACES.find(f=>f.id===id).name;
- dialog.querySelector('.sw-status').textContent=id==='live'?'Коснись Сэйви, чтобы услышать время.':id==='classic'?'Классический циферблат с указателем прожитого дня.':id==='remote'?'Коснись часов, чтобы открыть пульт музыки.':'';
+ dialog.querySelector('.sw-status').textContent=id==='live'?'Коснись Сэйви, чтобы услышать время.':id==='classic'?'Классический циферблат с указателем прожитого дня.':isDigital()?'Коснись спектра, чтобы открыть пульт музыки.':'';
  lastSecond=-1;lastMinute='';lastData=-1;smooth.fill(0);tick();window.SEYVEO_SIGNATURE?.wake?.();
 }
 const PALETTES=Object.freeze([{"id":"auto","label":"Авто","color":"linear-gradient(135deg,#f5faf7 50%,#263b34 50%)"},{"id":"white","label":"White Velvet","color":"linear-gradient(145deg,#fff,#d7e8e1)"},{"id":"graphite","label":"Classic Graphite","color":"linear-gradient(145deg,#65727b,#191e24)"},{"id":"emerald","label":"Emerald Royale","color":"linear-gradient(145deg,#48766a,#101c1b)"},{"id":"sapphire","label":"Midnight Sapphire","color":"linear-gradient(145deg,#536c96,#121b2d)"},{"id":"plum","label":"Copper Dune","color":"linear-gradient(145deg,#a0806d,#241c1c)"}]),paletteKey='seyveo-watch-palette-v1';
@@ -214,16 +216,16 @@ const REMOTE_ICONS=Object.freeze({
 });
 const remoteIcon=id=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+REMOTE_ICONS[id]+'</svg>';
 function remoteMarkup(){
- return '<button type="button" class="sw-remote-open" aria-label="Открыть пульт музыки" aria-expanded="false">'+remoteIcon('music')+'</button><section class="sw-remote" aria-label="Пульт SEYVEO Music" hidden><div class="sw-remote-head"><button type="button" data-sw-action="back" aria-label="Вернуться к часам">'+remoteIcon('back')+'</button><strong>SEYVEO Music</strong><span></span></div><div class="sw-remote-track"><strong data-sw-track>Нет трека</strong><small data-sw-artist>Выбери музыку в плеере</small></div><div class="sw-remote-seek"><input type="range" min="0" max="1000" value="0" step="1" data-sw-range="seek" aria-label="Перемотка"><div><span data-sw-elapsed>0:00</span><span data-sw-duration>—</span></div></div><div class="sw-remote-controls"><button type="button" data-sw-action="previous" aria-label="Предыдущий трек">'+remoteIcon('previous')+'</button><button type="button" data-sw-action="play" aria-label="Воспроизвести">'+remoteIcon('play')+'</button><button type="button" data-sw-action="next" aria-label="Следующий трек">'+remoteIcon('next')+'</button></div><div class="sw-remote-volume">'+remoteIcon('volume')+'<input type="range" min="0" max="100" step="1" value="50" data-sw-range="volume" aria-label="Громкость музыки"></div></section>';
+ return '<button type="button" class="sw-remote-open" aria-label="Открыть пульт музыки" aria-expanded="false">'+remoteIcon('music')+'</button><section class="sw-remote" aria-label="Пульт SEYVEO Music" hidden><div class="sw-remote-head"><button type="button" data-sw-action="back" aria-label="Вернуться к часам">'+remoteIcon('back')+'</button><strong>SEYVEO Music</strong><span></span></div><div class="sw-remote-track-row"><span class="sw-remote-art" aria-hidden="true">'+remoteIcon('music')+'</span><div class="sw-remote-track"><strong data-sw-track>Нет трека</strong><small data-sw-artist>Выбери музыку в плеере</small></div></div><div class="sw-remote-spectrum" aria-hidden="true">'+'<i></i>'.repeat(31)+'</div><div class="sw-remote-seek"><input type="range" min="0" max="1000" value="0" step="1" data-sw-range="seek" aria-label="Перемотка"><div><span data-sw-elapsed>0:00</span><span data-sw-duration>—</span></div></div><div class="sw-remote-controls"><button type="button" data-sw-action="previous" aria-label="Предыдущий трек">'+remoteIcon('previous')+'</button><button type="button" data-sw-action="play" aria-label="Воспроизвести">'+remoteIcon('play')+'</button><button type="button" data-sw-action="next" aria-label="Следующий трек">'+remoteIcon('next')+'</button></div><div class="sw-remote-volume">'+remoteIcon('volume')+'<input type="range" min="0" max="100" step="1" value="50" data-sw-range="volume" aria-label="Громкость музыки"></div></section>';
 }
 const remoteTime=n=>Number.isFinite(n)&&n>=0?Math.floor(n/60)+':'+pad(Math.floor(n%60)):'—';
 function setRemote(open,focus=true){
  if(!stage)return;
- const active=!!open&&face==='remote',panel=stage.querySelector('.sw-remote'),button=stage.querySelector('.sw-remote-open');
- stage.classList.toggle('is-remote-open',active);panel.hidden=!active;button.setAttribute('aria-expanded',String(active));button.hidden=active;
+ const active=!!open&&isDigital(),panel=stage.querySelector('.sw-remote'),button=stage.querySelector('.sw-remote-open');
+ stage.classList.toggle('is-remote-open',active);panel.hidden=!active;button.setAttribute('aria-expanded',String(active));button.hidden=active||!isDigital();
  if(active){paintRemote();if(focus)panel.querySelector('[data-sw-action="back"]').focus({preventScroll:true});}
- else if(focus&&face==='remote')button.focus({preventScroll:true});
- if(face==='remote')dialog.querySelector('.sw-status').textContent=active?'Управление текущим плеером SEYVEO':'Коснись часов, чтобы открыть пульт музыки.';
+ else if(focus&&isDigital())button.focus({preventScroll:true});
+ if(isDigital())dialog.querySelector('.sw-status').textContent=active?'Управление текущим плеером SEYVEO':'Коснись спектра, чтобы открыть пульт музыки.';
 }
 function paintRemote(){
  const music=window.SEYVEO_MUSIC,audio=document.getElementById('sayviMusicAudio'),panel=stage.querySelector('.sw-remote');
@@ -232,6 +234,11 @@ function paintRemote(){
  const set=(sel,value)=>{const el=panel.querySelector(sel);if(el.textContent!==value)el.textContent=value};
  set('[data-sw-track]',loaded?(info.title||'Без названия'):'Нет трека');
  set('[data-sw-artist]',loaded?(info.artist||'SEYVEO Music'):'Выбери музыку в плеере');
+ const art=panel.querySelector('.sw-remote-art');
+ const player=document.getElementById('sayviMusicPage');
+ const cover=loaded&&player?.classList.contains('sv-music-player-has-art')?player.style.getPropertyValue('--sv-music-player-art'):'';
+ if(art.style.backgroundImage!==cover)art.style.backgroundImage=cover;
+ art.classList.toggle('has-cover',!!cover);
  const play=panel.querySelector('[data-sw-action="play"]'),playing=!!state.playing;
  if(play.dataset.playing!==String(playing)){play.dataset.playing=String(playing);play.innerHTML=remoteIcon(playing?'pause':'play');play.setAttribute('aria-label',playing?'Пауза':'Воспроизвести');}
  play.disabled=!loaded;
@@ -281,6 +288,7 @@ function createGallery(){
   if(!voice?.read){dialog.querySelector('.sw-status').textContent='Голос Сэйви недоступен';return;}
   voice.stop?.();spoke=true;void voice.read('Сейчас '+h+' '+unit(h,['час','часа','часов'])+' '+m+' '+unit(m,['минута','минуты','минут'])+'.');
  });
+ dialog.addEventListener('cancel',e=>{if(stage.classList.contains('is-remote-open')){e.preventDefault();setRemote(false)}});
  dialog.addEventListener('close',()=>{setRemote(false,false);clearInterval(timer);timer=0;if(spoke){window.SEYVEO_PRIVATE_VOICE?.stop?.();spoke=false}window.SEYVEO_SIGNATURE?.wake?.();previousFocus?.focus?.({preventScroll:true})});
 }
 function open(){
