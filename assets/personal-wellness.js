@@ -956,7 +956,7 @@ function renderHarmony(celebrate=false){
 /* Harmony V51 — fast entries over the circle, using the existing daily journals. */
 const quickOverlay=document.createElement('div');
 quickOverlay.id='pwHarmonyQuick';quickOverlay.hidden=true;
-quickOverlay.innerHTML='<section class="pw-quick-card" role="dialog" aria-modal="true" aria-labelledby="pwQuickTitle"><header><span id="pwQuickIcon"></span><strong id="pwQuickTitle"></strong><button type="button" id="pwQuickClose" aria-label="Вернуться к кругу"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg></button></header><div class="pw-quick-summary" id="pwQuickSummary"></div><div class="pw-quick-meter" aria-hidden="true"><span id="pwQuickMeter"></span></div><div id="pwQuickActions"></div><p id="pwQuickMessage" role="status"></p><button type="button" id="pwQuickDetail" class="pw-quick-detail">Подробнее и настройки</button></section>';
+quickOverlay.innerHTML='<section class="pw-quick-card" role="dialog" aria-modal="true" aria-labelledby="pwQuickTitle"><header><span id="pwQuickIcon"></span><strong id="pwQuickTitle"></strong><button type="button" id="pwQuickClose" aria-label="Вернуться к кругу"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg></button></header><div class="pw-quick-body"><div class="pw-quick-summary" id="pwQuickSummary"></div><div class="pw-quick-meter" aria-hidden="true"><span id="pwQuickMeter"></span></div><div id="pwQuickActions"></div><p id="pwQuickMessage" role="status"></p><button type="button" id="pwQuickDetail" class="pw-quick-detail">Подробнее и настройки</button></div></section>';
 $('pwHarmonyFlower').append(quickOverlay);
 let quickButton=null,quickKey='',quickDay='',quickPress=null,quickSuppressed=null,quickFrame=0,quickMorph=null,quickAmount=0;
 /* V57 — unfold the exact selected SVG sector into the existing pearl circle. */
@@ -990,7 +990,7 @@ function animateQuick(open){
 }
 function showQuick(){
  quickOverlay.hidden=false;animateQuick(true);
- const card=quickOverlay.querySelector('.pw-quick-card');if(card)card.scrollTop=0;
+ const body=quickOverlay.querySelector('.pw-quick-body');if(body)body.scrollTop=0;
  $('pwQuickClose').focus({preventScroll:true});
 }
 function closeQuick(focus=true){
