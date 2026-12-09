@@ -70,7 +70,7 @@ host.innerHTML=`
      <circle cx="160" cy="160" r="149" class="pw-harmony-track"/>
      <circle cx="160" cy="160" r="149" class="pw-harmony-ring" id="pwHarmonyRing" pathLength="100" transform="rotate(-90 160 160)"/>
      <g id="pwHarmonySectors"></g>
-     <g class="pw-harmony-core"><circle cx="160" cy="160" r="27" fill="url(#pwhSphere)" stroke="white" stroke-width="1.4" filter="url(#pwhShadow)"/><g clip-path="url(#pwhCoreClip)"><g class="pw-harmony-yin"><circle cx="160" cy="160" r="27" fill="url(#pwhSphere)"/><path d="M160 133 A27 27 0 0 1 160 187 A13.5 13.5 0 0 0 160 160 A13.5 13.5 0 0 1 160 133 Z" fill="url(#pwhYin)"/><circle cx="160" cy="146.5" r="2.7" fill="#eff8f5" opacity=".95"/><circle cx="160" cy="173.5" r="2.7" fill="#216d68" opacity=".88"/></g><circle cx="160" cy="160" r="27" fill="url(#pwhGlass)"/></g><circle cx="160" cy="160" r="26.6" fill="none" stroke="white" stroke-opacity=".85" stroke-width="1.2"/></g>
+     <g class="pw-harmony-core"><circle cx="160" cy="160" r="27" fill="url(#pwhSphere)" stroke="white" stroke-width="1.4" filter="url(#pwhShadow)"/><g clip-path="url(#pwhCoreClip)"><g class="pw-harmony-yin"><circle cx="160" cy="160" r="27" fill="url(#pwhSphere)"/><path d="M160 133 A27 27 0 0 1 160 187 A13.5 13.5 0 0 0 160 160 A13.5 13.5 0 0 1 160 133 Z" fill="url(#pwhYin)"/></g><circle cx="160" cy="160" r="27" fill="url(#pwhGlass)"/></g><circle cx="160" cy="160" r="26.6" fill="none" stroke="white" stroke-opacity=".85" stroke-width="1.2"/></g>
      <g class="pw-harmony-glow"><circle cx="160" cy="160" r="82" fill="none" stroke="#9ccdc0" stroke-width="1.5"/></g>
     </svg>
     <div id="pwHarmonyLeaves"></div>
