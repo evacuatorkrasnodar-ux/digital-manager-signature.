@@ -136,6 +136,23 @@
 #svWatchGallery .sw-note,#svWatchGallery .sw-status{margin:6px 0 0;text-align:center;font-size:11px;line-height:1.4;color:var(--secondary,#52736a)}
 #svWatchGallery .sw-time-button{position:absolute;inset:30%;border:0;border-radius:50%;background:transparent;cursor:pointer;touch-action:manipulation}
 #svWatchGallery .sw-stage:not(.is-live-face) .sw-time-button{display:none}
+/* Live: the same quiet letter-light treatment as Home, without a looping animation. */
+#svWatchGallery .sw-live-presence{position:absolute;top:17%;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;isolation:isolate;text-align:center;font:540 clamp(8px,2.8vw,12px)/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;letter-spacing:.13em;text-transform:uppercase;color:#46605b;-webkit-font-smoothing:antialiased}
+#svWatchGallery .sw-live-presence[hidden]{display:none!important}
+#svWatchGallery .sw-live-presence-letters{display:block;color:inherit}
+#svWatchGallery .sw-live-presence-light{position:absolute;inset:0;white-space:nowrap;color:transparent!important;-webkit-text-fill-color:transparent!important;background-image:var(--sv-home-letter-shine,linear-gradient(105deg,transparent 35%,#639abf 47%,#e4f4fc 50%,#5b95be 53%,transparent 65%));background-size:230% 100%;background-position:100% 50%;background-clip:text;-webkit-background-clip:text;opacity:0}
+#svWatchGallery .sw-live-presence.is-light-pass .sw-live-presence-light{animation:svHomeStatusLetterLight 1.65s cubic-bezier(.26,.06,.2,1) 1 both}
+#svWatchGallery .sw-live-presence[data-state="offline"]{color:#95605e}
+#svWatchGallery .sw-live-presence[data-state="listening"],#svWatchGallery .sw-live-presence[data-state="speaking"]{color:#216d68}
+#svWatchGallery[data-watch-theme="dark"] .sw-live-presence{color:var(--sw-night-text)}
+#svWatchGallery[data-watch-theme="dark"] .sw-live-presence-light{background-image:linear-gradient(105deg,transparent 35%,#bde4fa 47%,#fff 50%,#bce2f9 53%,transparent 65%)}
+#svWatchGallery[data-watch-theme="dark"] .sw-live-presence[data-state="offline"]{color:#e2a39f}
+#svWatchGallery[data-watch-theme="dark"] .sw-live-presence:is([data-state="listening"],[data-state="speaking"]){color:var(--sw-night-green)}
+#svWatchGallery[data-watch-theme="light"] .sw-stage.is-live-face #swg-pwhFinalAura>stop:nth-child(2){stop-color:#e8f3ef}
+#svWatchGallery[data-watch-theme="light"] .sw-stage.is-live-face #swg-pwhFinalAura>stop:nth-child(3){stop-color:#d4e7df}
+#svWatchGallery .sw-stage.is-live-face .pw-harmony-live-surface canvas{filter:contrast(1.035) saturate(1.02)}
+@media(prefers-reduced-motion:reduce){#svWatchGallery .sw-live-presence .sw-live-presence-light{animation:none!important;opacity:0!important}}
+
 @media(prefers-reduced-motion:reduce){#svWatchGallery *{transition:none!important;animation:none!important}}
 
 /* Classic rectangular collection: one common view box and a fixed preview footprint. */
