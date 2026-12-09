@@ -125,8 +125,23 @@ function careWater(raw){
  if(!api)return {kind:'care-water',status:'error',message:'Откройте Сэйви из основного приложения, чтобы записать воду в Заботу.'};
  return api.addWater(ml);
 }
+/* Record self-reported sleep only for explicit first-person or logging phrases. */
+function careSleep(raw){
+ if(typeof raw!=='string'||raw.length>200)return null;
+ const phrase=raw.toLowerCase().replace(/ё/g,'е').trim().replace(/^(?:сэйви|сейви|сэйва|сейва|сэй|сей|seyveo)[,!.:\s]+/i,'').replace(/^пожалуйста\s*,?\s*/,'').replace(/[.!]+$/,'').trim();
+ const m=phrase.match(/^(?:(?:я\s+)?(?:спал(?:а)?|поспал(?:а)?)\s+|(?:запиши|отметь)\s+(?:сон\s+)?)([0-9]{1,2}(?:[.,]5)?|один|одну|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять|одиннадцать|двенадцать)\s*(?:час(?:а|ов)?|ч)(?:\s+сна)?$/i);
+ if(!m)return null;
+ const words={один:1,одну:1,два:2,две:2,три:3,четыре:4,пять:5,шесть:6,семь:7,восемь:8,девять:9,десять:10,одиннадцать:11,двенадцать:12};
+ const hours=words[m[1]]??Number(m[1].replace(',','.'));
+ if(hours<.5||hours>24)return {kind:'care-sleep',status:'clarify',message:'Уточните фактическое количество часов сна.'};
+ let api=window.SEYVEO_CARE_QUICK;
+ if(!api)try{if(window.parent!==window&&window.parent.location.origin===window.location.origin)api=window.parent.SEYVEO_CARE_QUICK;}catch{}
+ if(!api?.recordSleep)return {kind:'care-sleep',status:'error',message:'Откройте Сэйви из основного приложения, чтобы записать сон в Заботу.'};
+ return api.recordSleep(hours);
+}
 function handle(raw){
  const water=careWater(raw);if(water)return water;
+ const sleep=careSleep(raw);if(sleep)return sleep;
  const reminder=processReminder(String(raw||'').trim());
  if(reminder)return reminder;
  const phrase=typeof raw==='string'?raw.trim():'';
