@@ -1726,6 +1726,10 @@
 #calendarSpaceDialog[data-space="care"] #pwCare .pw-clock-minute-rim{stroke-width:5.1}
 #calendarSpaceDialog[data-space="care"] #pwCare .pw-clock-hour{stroke:url(#pwhClockJade);stroke-width:5.1;stroke-linecap:round}
 #calendarSpaceDialog[data-space="care"] #pwCare .pw-clock-minute{stroke:url(#pwhClockJade);stroke-width:3.45;stroke-linecap:round}
+/* Ring clock: a bright platinum separation edge keeps the hands distinct from jade progress arcs. */
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face:not(.is-live-face) :is(.pw-clock-hour-rim,.pw-clock-minute-rim){stroke:#eaf1ee}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face:not(.is-live-face) .pw-clock-hour-rim{stroke-width:7.8}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face:not(.is-live-face) .pw-clock-minute-rim{stroke-width:6.15}
 #calendarSpaceDialog[data-space="care"] #pwCare .pw-clock-second{fill:url(#pwhClockSecondJade);stroke:#f0f8f5;stroke-width:.5}
 #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-live-face #pwHarmonyFace{opacity:0;transform:scale(1.05)}
 #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-live-face .pw-harmony-final-field{opacity:1;transition-delay:0s}
