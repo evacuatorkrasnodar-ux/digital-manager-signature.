@@ -13,12 +13,19 @@ const hash=value=>createHash('sha256').update(value).digest('hex');
 const unit=(n,forms)=>forms[n%100>=11&&n%100<=14?2:n%10===1?0:n%10>=2&&n%10<=4?1:2];
 export function clockPhrase(h,m){
  if(!Number.isInteger(h)||h<0||h>23||!Number.isInteger(m)||m<0||m>59)throw RangeError('Invalid time');
- return 'Сейчас '+h+' '+unit(h,['час','часа','часов'])+' '+m+' '+unit(m,['минута','минуты','минут'])+'.';
+ if(m===0)return manifest.hybrid.wholeHours[h];
+ return manifest.hybrid.hours[h].slice(0,-1)+' '+manifest.hybrid.minutes[m];
 }
 export const fixedPhrases=Object.freeze([...Array.from({length:1440},(_,i)=>clockPhrase(Math.floor(i/60),i%60)),...manifest.greetings,...manifest.care,...manifest.reactions]);
 const known=new Set(fixedPhrases);
+// Compatibility with the existing dial: translate only its exact legacy numeric clock requests.
+const numericClock=new Map(Array.from({length:1440},(_,i)=>{
+ const h=Math.floor(i/60),m=i%60;
+ return ['Сейчас '+h+' '+unit(h,['час','часа','часов'])+' '+m+' '+unit(m,['минута','минуты','минут'])+'.',clockPhrase(h,m)];
+}));
+export const normalizeClockPhrase=phrase=>numericClock.get(phrase)||phrase;
 const clockTimes=new Map(Array.from({length:1440},(_,i)=>[clockPhrase(Math.floor(i/60),i%60),[Math.floor(i/60),i%60]]));
-export const hybridPhrases=Object.freeze([...manifest.hybrid.hours,...manifest.hybrid.minutes,...manifest.hybrid.wholeHours,...manifest.hybrid.special,...manifest.greetings,...manifest.care,...manifest.reactions]);
+export const hybridPhrases=Object.freeze([...manifest.hybrid.hours,...manifest.hybrid.minutes.filter(Boolean),...manifest.hybrid.wholeHours,...manifest.hybrid.special,...manifest.greetings,...manifest.care,...manifest.reactions]);
 export const demoTimes=Object.freeze([...manifest.hybrid.demoTimes,...manifest.hybrid.demoWhole]);
 export const demoPhrases=Object.freeze([...new Set([...manifest.hybrid.demoTimes.flatMap(([h,m])=>[manifest.hybrid.hours[h],manifest.hybrid.minutes[m]]),...manifest.hybrid.demoWhole.map(([h,m])=>clockPhrase(h,m))])]);
 export const isFixedVoicePhrase=phrase=>known.has(phrase);
@@ -46,6 +53,8 @@ export function createFixedVoiceCache({root=join(process.env.LOCALAPPDATA||join(
   const time=clockTimes.get(phrase);
   if(!time)return null;
   const [h,m]=time;
+  // An exact hour must never fall back to a zero-minute fragment.
+  if(m===0)return null;
   const [a,b]=await Promise.all([readClip(manifest.hybrid.hours[h]),readClip(manifest.hybrid.minutes[m])]);
   return a&&b?joinVoiceWav(a,b):null;
  }

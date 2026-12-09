@@ -23,7 +23,8 @@ test('private HTTP synthesis receives original text without automatic stress inj
  const end=server.indexOf("if(req.method==='GET'&&path==='/seyveo-stress-test.html')",start);
  assert.ok(start>=0&&end>start,'expected explicit private-TTS and test-page routes');
  const route=server.slice(start,end);
- assert.match(route,/const phrase=typeof data\?\.text==='string'\?data\.text\.trim\(\):''/);
+ assert.match(route,/const rawPhrase=typeof data\?\.text==='string'\?data\.text\.trim\(\):''/);
+ assert.match(route,/const phrase=normalizeClockPhrase\(rawPhrase\)/);
  assert.match(route,/await voiceRunner\.generate\(phrase,output\)/);
  assert.doesNotMatch(route,/russianStress|RUAccent|previewRussianStress|applyStress|replaceStress/);
 });

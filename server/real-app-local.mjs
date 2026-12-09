@@ -38,7 +38,7 @@ import {analyzeBusinessMail} from './mail-intelligence.mjs';
 import {addApprovedExample,learningStats,findApprovedExamples} from './approved-learning.mjs';
 import {createLearningQueue} from './learning-queue.mjs';
 import {createVoiceWorker} from './voice-worker.mjs';
-import {createFixedVoiceCache,isFixedVoicePhrase} from './voice-cache.mjs';
+import {createFixedVoiceCache,isFixedVoicePhrase,normalizeClockPhrase} from './voice-cache.mjs';
 import {transcribeNoteAudio,noteAudioFormat,MAX_NOTE_AUDIO_BYTES} from './note-audio-transcriber.mjs';
 import {readApprovedWelcome,prepareWelcomeForPlayback} from './sayvi-approved-welcome.mjs';
 import {createBraveContextProvider,searchWithSources} from './live-search.mjs';
@@ -731,7 +731,8 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
      parts.push(part);
     }
     const data=JSON.parse(Buffer.concat(parts).toString('utf8'));
-    const phrase=typeof data?.text==='string'?data.text.trim():'';
+    const rawPhrase=typeof data?.text==='string'?data.text.trim():'';
+    const phrase=normalizeClockPhrase(rawPhrase);
     if(phrase.length<2||phrase.length>450)throw Error('Допустимая длина текста — от 2 до 450 символов.');
     // Request order is preserved: never run two CPU syntheses concurrently.
     // A cancelled browser may leave an in-flight synthesis; a retry can reuse it.

@@ -3,16 +3,16 @@ import assert from 'node:assert/strict';
 import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {clockPhrase,fixedPhrases,hybridPhrases,demoPhrases,isFixedVoicePhrase,createFixedVoiceCache} from './voice-cache.mjs';
+import {clockPhrase,fixedPhrases,hybridPhrases,demoPhrases,isFixedVoicePhrase,createFixedVoiceCache,normalizeClockPhrase} from './voice-cache.mjs';
 import {joinVoiceWav} from './voice-cache-join.mjs';
 test('exactly 1440 distinct clock phrases and 75 fixed additions',()=>{
  const times=Array.from({length:1440},(_,i)=>clockPhrase(Math.floor(i/60),i%60));
  assert.equal(new Set(times).size,1440);
  assert.equal(new Set(fixedPhrases).size,1515);
- assert.equal(clockPhrase(0,0),'Сейчас 0 часов 0 минут.');
- assert.equal(clockPhrase(1,21),'Сейчас 1 час 21 минута.');
- assert.equal(clockPhrase(22,14),'Сейчас 22 часа 14 минут.');
- assert.equal(clockPhrase(23,59),'Сейчас 23 часа 59 минут.');
+ assert.equal(clockPhrase(0,0),'Сейчас полночь.');
+ assert.equal(clockPhrase(1,21),'Сейчас один час двадцать одна минута.');
+ assert.equal(clockPhrase(22,14),'Сейчас двадцать два часа четырнадцать минут.');
+ assert.equal(clockPhrase(23,59),'Сейчас двадцать три часа пятьдесят девять минут.');
  assert.throws(()=>clockPhrase(24,0),RangeError);
  assert.ok(times.every(isFixedVoicePhrase));
  assert.equal(isFixedVoicePhrase('Личный разговор'),false);
@@ -27,8 +27,8 @@ test('cache refuses missing approval and arbitrary phrases',async()=>{
  }finally{await rm(root,{recursive:true,force:true})}
 });
 
-test('hybrid plan has 195 unique phrases, demo has 10',()=>{
- assert.equal(new Set(hybridPhrases).size,195);
+test('hybrid plan has 194 unique phrases, demo has 10',()=>{
+ assert.equal(new Set(hybridPhrases).size,194);
  assert.equal(new Set(demoPhrases).size,10);
  assert.ok(demoPhrases.every(p=>hybridPhrases.includes(p)));
 });
@@ -44,4 +44,15 @@ test('joins valid PCM16 WAVs with safe endpoints, rejects mismatches',()=>{
  assert.equal(out.readInt16LE(44),0);assert.equal(out.readInt16LE(out.length-2),0);
  assert.equal(joinVoiceWav(a,tone(16000)),null);
  assert.equal(joinVoiceWav(a,Buffer.alloc(64)),null);
+});
+
+test('clock text is spelled out; exact hours never mention zero minutes',()=>{
+ assert.equal(clockPhrase(7,0),'Сейчас семь часов ровно.');
+ assert.equal(clockPhrase(21,1),'Сейчас двадцать один час одна минута.');
+ assert.equal(clockPhrase(8,22),'Сейчас восемь часов двадцать две минуты.');
+ assert.equal(normalizeClockPhrase('Сейчас 7 часов 0 минут.'),'Сейчас семь часов ровно.');
+ assert.equal(normalizeClockPhrase('Сейчас 21 час 1 минута.'),'Сейчас двадцать один час одна минута.');
+ assert.equal(normalizeClockPhrase('У меня 2 встречи.'),'У меня 2 встречи.');
+ assert.ok(fixedPhrases.slice(0,1440).every(p=>!/[0-9]/.test(p)&&!p.includes('ноль минут')));
+ assert.ok(hybridPhrases.every(p=>!p.includes('ноль минут')));
 });

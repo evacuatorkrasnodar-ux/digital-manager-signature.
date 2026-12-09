@@ -26,8 +26,10 @@ def unit(n, forms):
     return forms[2 if 11 <= n % 100 <= 14 else 0 if n % 10 == 1 else 1 if 2 <= n % 10 <= 4 else 2]
 
 
-def clock_phrase(h, m):
-    return f"Сейчас {h} {unit(h, ['час', 'часа', 'часов'])} {m} {unit(m, ['минута', 'минуты', 'минут'])}."
+def clock_phrase(h, m, hybrid):
+    if m == 0:
+        return hybrid["wholeHours"][h]
+    return hybrid["hours"][h][:-1] + " " + hybrid["minutes"][m]
 
 
 def catalog(mode='hybrid'):
@@ -37,10 +39,10 @@ def catalog(mode='hybrid'):
     hybrid = manifest["hybrid"]
     if mode == "demo":
         phrases = [p for h, m in hybrid["demoTimes"] for p in (hybrid["hours"][h], hybrid["minutes"][m])]
-        phrases += [clock_phrase(h, m) for h, m in hybrid["demoWhole"]]
+        phrases += [clock_phrase(h, m, hybrid) for h, m in hybrid["demoWhole"]]
     else:
-        phrases = ([clock_phrase(h, m) for h in range(24) for m in range(60)] if mode == "full"
-                   else hybrid["hours"] + hybrid["minutes"] + hybrid["wholeHours"] + hybrid["special"])
+        phrases = ([clock_phrase(h, m, hybrid) for h in range(24) for m in range(60)] if mode == "full"
+                   else hybrid["hours"] + [p for p in hybrid["minutes"] if p] + hybrid["wholeHours"] + hybrid["special"])
         phrases += manifest["greetings"] + manifest["care"] + manifest["reactions"]
     return manifest["version"], list(dict.fromkeys(phrases))
 
