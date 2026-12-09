@@ -7,7 +7,7 @@ function presence(p){if(['listening','thinking','speaking'].includes(p)){voicePh
 
 const noop=()=>{};
 const ownScript=document.currentScript;
-const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=376-musical-light',ownScript.src).href;
+const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=377-care-native',ownScript.src).href;
 const isEmbeddedChat=window.parent!==window&&new URLSearchParams(location.search).get('embed')==='player';
 function qualityContext(c){return c.getContext('2d',{alpha:true});}
 function mount(parent,kind){
@@ -79,6 +79,7 @@ document.addEventListener('seyveo:assistant-presence',e=>presence(e.detail?.phas
  })();
 let frame=null,ready=false,first=false,failed=false,retries=0,loadTimer=0,timer=0,queued=0,engineSize=0;
 let snapshot=null,spareSnapshot=null,largeSnapshot=null,largeSerial=0,targets=[],lastInfo=null,lastSample=0,chatCanvas=null,chatPhase='',chatUntil=0;
+let carePresentation=false;
 let garageHoldUntil=0,desktopLabLast=false;
 function garageHoldDeadline(now,active,previous){return active?now+1200:previous;}
 let lastState='',suspended=false,largestPixels=0,paintSerial=0,pulseUntil=0,lastPulse=0;
@@ -440,7 +441,7 @@ function fail(reason){
 window.SEYVEO_SIGNATURE_FRAME=Object.freeze({
  ready(w){if(w!==frame?.contentWindow)return;ready=true;setMode('r162-ready');if(suspended){api()?.suspend(true);clearTimeout(loadTimer);loadTimer=0;}wake();},
  present(w,source,info){
-  if(w!==frame?.contentWindow||!source?.width||document.hidden||suspended)return;
+  if(w!==frame?.contentWindow||!source?.width||document.hidden||suspended||!!info?.care!==carePresentation)return;
   try{
    if(!snapshot||snapshot===largeSnapshot){snapshot=spareSnapshot||document.createElement('canvas');spareSnapshot=null;}
    // Cache the actual incoming frame at its native resolution. Never shrink it
@@ -498,7 +499,16 @@ function schedule(delay){clearTimeout(timer);if(!document.hidden)timer=setTimeou
 function tick(){
  if(document.hidden)return;
  const previousTargets=targets;
- targets=collect();largestPixels=Math.max(0,...targets.map(t=>t.side));
+ targets=collect();
+ // The same renderer supplies Care, never a second WebGL scene. A modal-specific
+ // palette must not be copied to the dock, chat or home canvases.
+ const careTarget=targets.find(t=>t.c.dataset.seyveoSignature==='care'&&t.c.closest('dialog[open][data-space="care"]')&&!t.c.closest('#pwCare')?.classList.contains('is-focused'));
+ targets=careTarget?[careTarget]:targets.filter(t=>t.c.dataset.seyveoSignature!=='care');
+ if(carePresentation!==!!careTarget){carePresentation=!!careTarget;snapshot=spareSnapshot=largeSnapshot=null;lastState='';
+  if(careTarget){careTarget.c.width=careTarget.c.width;careTarget.c.removeAttribute('data-signature-painted');painted.delete(careTarget.c);}
+ }
+ const careMode=careTarget?(careTarget.c.closest('.pw-harmony-flower')?.classList.contains('is-complete')?'open':'closed'):'';
+ largestPixels=Math.max(0,...targets.map(t=>t.side));
  const layoutChanged=targets.length!==previousTargets.length||targets.some(t=>!previousTargets.some(p=>p.c===t.c&&p.w===t.w&&p.h===t.h&&p.side===t.side&&p.x===t.x&&p.y===t.y));
  if(!targets.length){if(!suspended){api()?.suspend(true);suspended=true;}clearTimeout(loadTimer);loadTimer=0;schedule(600);return;}
  // Match the largest visible surface at native CSS size, bounded by 4K
@@ -514,17 +524,19 @@ function tick(){
  garageHoldUntil=desktopLab?garageHoldDeadline(nowClock,studio?.host?.dataset.svGaragePriority==='true',garageHoldUntil):0;
  // V376: keep calm automatic gestures on desktop too, except while the garage
  // owns the GPU or the measured visual budget indicates heavy load.
- e?.setAutoMotion?.(!desktopLab||(nowClock>=garageHoldUntil&&budget<66));
+ e?.setAutoMotion?.(!carePresentation&&(!desktopLab||(nowClock>=garageHoldUntil&&budget<66)));
  if(e&&first&&snapshot&&desktopLab&&nowClock<garageHoldUntil&&!document.getElementById('seyveoPersistentChat')?.open){
   // V97: keep the full-quality cached image for the complete garage motion,
   // including a short recovery window; never oscillate based on transient FPS.
   if(!suspended){e.suspend(true);suspended=true;}clearTimeout(loadTimer);loadTimer=0;redraw();schedule(150);return;
  }
  e?.setPresentationFrameRate?.(labOpen&&desktop&&budget>=66?30:60);e?.setPresentationReference?.(reference);e?.setPresentationPixels?.(Math.max(1,largestPixels));if(e&&suspended){suspended=false;e.suspend(false);lastState='';if(!first&&!loadTimer)loadTimer=setTimeout(()=>fail('Initial frame timeout'),35000);}
+ e?.setCareMode?.(careMode);
  redraw();
  // The cached frame is only a temporary resize/handoff preview. Ask for
  // a fresh native frame even if the largest surface did not change size.
  if(layoutChanged&&e&&ready&&!suspended)e.refresh?.();
+ if(carePresentation){schedule(120);return;}
  const packet=sample(),now=performance.now();
  if(e&&(packet.state!==lastState||now-lastSample>=100)){
   if(packet.state==='idle'){if(lastState!=='idle')e.idle();}
