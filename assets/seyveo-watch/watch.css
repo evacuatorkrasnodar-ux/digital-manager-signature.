@@ -378,3 +378,47 @@
 /* Chameleon ambient transition: slower than a song change, no extra animations or audio graph. */
 #svWatchGallery .sw-stage.is-chameleon[data-chameleon-mode="ambient"] :is(.sw-chameleon-top,.sw-chameleon-bottom,.sw-brand,.sw-time,.sw-date,.sw-motto,.sw-spectrum rect,.pw-clock-tick,.sw-square-tick,.pw-clock-hour,.pw-clock-minute,.pw-clock-second,.sw-chameleon-hub circle,.sw-remote,.sw-remote-open,.sw-remote-track strong,.sw-remote-track small,.sw-remote-seek>div,.sw-queue-current strong,.sw-queue-current span,.sw-queue-row strong,.sw-queue-row small){transition-duration:12s;transition-timing-function:ease-in-out}
 @media(prefers-reduced-motion:reduce){#svWatchGallery .sw-stage.is-chameleon[data-chameleon-mode="ambient"] *{transition:none!important}}
+
+/* Harmony watch care controls: same fixed bezel, no extra card backgrounds. */
+#svWatchGallery .sw-care-trigger{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:29%;height:24%;min-width:44px;min-height:44px;border:0!important;border-radius:50%;background:transparent!important;box-shadow:none!important;touch-action:manipulation;user-select:none;-webkit-touch-callout:none;cursor:pointer;z-index:3}
+#svWatchGallery .sw-care-trigger:focus-visible{outline:2px solid #216d68;outline-offset:3px}
+#svWatchGallery .sw-stage.is-care-open :is(#swg-pwHarmonyFace,#swg-pwClockHour,#swg-pwClockMinute,.pw-harmony-core){opacity:0!important;visibility:hidden;pointer-events:none}
+#svWatchGallery .sw-care-overlay,#svWatchGallery .sw-care-circle{position:absolute;inset:0;pointer-events:none}
+#svWatchGallery .sw-care-overlay [hidden],#svWatchGallery .sw-care-overlay[hidden]{display:none!important}
+#svWatchGallery .sw-care-circle{animation:swRemoteReveal .36s ease both}
+#svWatchGallery .sw-care-circle>svg{display:block;width:100%;height:100%;overflow:visible}
+#svWatchGallery .sw-care-petal{fill:#b3cbc43b;stroke:#71958b60;stroke-width:.7;stroke-linejoin:round}
+#svWatchGallery .sw-care-petal-progress{fill:none;stroke:#216d68;opacity:.32;transition:stroke-dasharray .5s ease}
+#svWatchGallery .sw-care-leaf,#svWatchGallery .sw-care-center{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:0;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:#174f4b;text-align:center;pointer-events:auto;cursor:pointer;line-height:1.05}
+#svWatchGallery .sw-care-leaf{width:24%;height:16%;font-size:clamp(8px,1.3vh,12px);touch-action:manipulation}
+#svWatchGallery .sw-care-leaf svg{width:clamp(15px,3.8vh,29px);height:clamp(15px,3.8vh,29px)}
+#svWatchGallery .sw-care-leaf span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:550}
+#svWatchGallery .sw-care-leaf small{font-size:.9em;opacity:.8}
+#svWatchGallery .sw-care-circle.is-dense .sw-care-leaf{width:16%;height:12%}
+#svWatchGallery .sw-care-circle.is-dense .sw-care-leaf span{display:none}
+#svWatchGallery .sw-care-center{top:50%;left:50%;width:26%;height:21%;border-radius:50%;font-size:clamp(11px,1.9vh,15px);font-weight:600}
+#svWatchGallery .sw-care-center small{font-size:9px;opacity:.65;font-weight:400}
+#svWatchGallery .sw-care-empty-circle{position:absolute;top:64%;left:19%;right:19%;font-size:11px;text-align:center}
+#svWatchGallery .sw-care-wheel-panel{position:absolute;inset:20% 17% 19%;display:flex;flex-direction:column;align-items:center;gap:5px;min-height:0;color:#216d68;pointer-events:auto;animation:swRemoteReveal .3s ease both}
+#svWatchGallery .sw-stage[data-shape="square"] .sw-care-wheel-panel{inset:14% 12%}
+#svWatchGallery .sw-care-back{position:absolute;top:-23px;left:50%;transform:translateX(-50%);display:grid;place-items:center;width:64px;height:30px;min-height:0;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:inherit;cursor:pointer}
+#svWatchGallery .sw-care-back span{display:block;width:34px;height:4px;border-radius:999px;background:currentColor;opacity:.65}
+#svWatchGallery .sw-care-title{font-size:clamp(11px,1.9vh,15px);font-weight:600;line-height:1.2;text-align:center}
+#svWatchGallery .sw-care-wheel{position:relative;display:flex;flex-direction:column;flex:1 1 0;min-height:0;width:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;scroll-snap-type:y mandatory;scrollbar-width:none;--sw-wheel-pad:0px;mask-image:linear-gradient(180deg,transparent 0%,black 17%,black 83%,transparent 100%);-webkit-mask-image:linear-gradient(180deg,transparent 0%,black 17%,black 83%,transparent 100%)}
+#svWatchGallery .sw-care-wheel::-webkit-scrollbar{display:none}
+#svWatchGallery .sw-care-wheel:not(.is-form):not(.is-empty)::before,#svWatchGallery .sw-care-wheel:not(.is-form):not(.is-empty)::after{content:"";flex:0 0 var(--sw-wheel-pad);pointer-events:none}
+#svWatchGallery .sw-care-row{display:flex;flex-direction:column;justify-content:center;align-items:center;flex:0 0 42px;min-height:42px;width:100%;padding:2px 6px!important;gap:2px;scroll-snap-align:center;transform:scale(var(--sw-wheel-scale,.83));opacity:var(--sw-wheel-opacity,.43);border:0!important;background:transparent!important;box-shadow:none!important;color:inherit;cursor:pointer;text-align:center}
+#svWatchGallery .sw-care-row strong{font-size:clamp(11px,1.9vh,15px);font-weight:500;line-height:1.1}
+#svWatchGallery .sw-care-row small{font-size:clamp(9px,1.4vh,11px);opacity:.8}
+#svWatchGallery .sw-care-row.is-wheel-center strong{font-weight:650}
+#svWatchGallery .sw-care-message{font-size:10px;text-align:center}
+#svWatchGallery .sw-care-message:empty{display:none}
+#svWatchGallery .sw-care-wheel:is(.is-form,.is-empty){mask-image:none;-webkit-mask-image:none;scroll-snap-type:none;justify-content:center;text-align:center;font-size:11px}
+#svWatchGallery .sw-care-wheel form{display:grid;gap:6px;max-width:100%;font-size:11px}
+#svWatchGallery .sw-care-wheel form label{display:grid;gap:5px;text-align:center}
+#svWatchGallery .sw-care-wheel input{width:100%;min-width:0;box-sizing:border-box;font:inherit;text-align:center;border:1px solid #86a79e;border-radius:12px;background:transparent;color:inherit;padding:5px}
+#svWatchGallery .sw-care-wheel form button{min-height:32px;border:0!important;border-radius:12px;background:#216d68!important;color:#fff!important;box-shadow:none!important;font:inherit}
+#svWatchGallery[data-watch-theme="dark"] :is(.sw-care-leaf,.sw-care-center,.sw-care-wheel-panel){color:var(--sw-night-green)}
+#svWatchGallery[data-watch-theme="dark"] .sw-care-petal{fill:var(--sw-night-mid);stroke:var(--sw-night-track)}
+#svWatchGallery[data-watch-theme="dark"] .sw-care-petal-progress{stroke:var(--sw-night-green);opacity:.25}
+@media(prefers-reduced-motion:reduce){#svWatchGallery :is(.sw-care-circle,.sw-care-wheel-panel){animation:none}#svWatchGallery .sw-care-row{transform:none}}
