@@ -138,6 +138,8 @@
 #svWatchGallery .sw-stage:not(.is-live-face) .sw-time-button{display:none}
 #svWatchGallery .sw-day-track{stroke:#c6d5d0;stroke-width:1.75;fill:none}
 #svWatchGallery .sw-day-progress{stroke:#216d68;stroke-width:1.9;fill:none;stroke-linecap:round;stroke-dasharray:0 100}
+/* The music remote keeps the metal bezel, not the day-progress perimeter. */
+#svWatchGallery .sw-stage.is-remote-open :is(.sw-day-track,.sw-day-progress){opacity:0!important;visibility:hidden}
 @media(prefers-reduced-motion:reduce){#svWatchGallery *{transition:none!important;animation:none!important}}
 
 /* Classic rectangular collection: one common view box and a fixed preview footprint. */
@@ -274,7 +276,8 @@
 #svWatchGallery .sw-remote-head .sw-remote-grabber{position:absolute;top:-23px;left:50%;transform:translateX(-50%);width:64px;height:32px;min-height:32px;border-radius:20px;touch-action:none;z-index:2}
 #svWatchGallery .sw-remote-grabber span{display:block;width:34px;height:4px;border-radius:999px;background:currentColor;opacity:.65;pointer-events:none}
 #svWatchGallery .sw-remote-grabber:focus-visible{outline:2px solid currentColor;outline-offset:1px}
-#svWatchGallery .sw-remote-track-row{display:grid;grid-template-columns:clamp(23px,4.4vh,32px) minmax(0,1fr);align-items:center;gap:6px;margin:0 4%;text-align:left}
+#svWatchGallery .sw-remote-track-row{display:grid;grid-template-columns:clamp(23px,4.4vh,32px) minmax(0,1fr) clamp(23px,4.4vh,32px);align-items:center;gap:6px;margin:0 4%;text-align:center}
+#svWatchGallery .sw-remote-track{grid-column:2;text-align:center}
 #svWatchGallery .sw-remote-art{display:grid;place-items:center;aspect-ratio:1;border-radius:6px;background-color:#216d6816;background-size:cover;background-position:center;overflow:hidden;color:inherit}
 #svWatchGallery .sw-remote-art svg{width:60%;height:60%}
 #svWatchGallery .sw-remote-art.has-cover svg{visibility:hidden}
