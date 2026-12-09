@@ -188,13 +188,13 @@ function paintDigital(now){
 function pixelMatrixLevels(audioActive,now){
  const phase=now/1000,reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true;
  return Array.from({length:31},(_,i)=>{
-  const wave=reduce?.5:.5+.5*Math.sin(phase*.82-i*.37);
-  const slow=reduce?.5:.5+.5*Math.sin(phase*.29+i*.19);
+  const wave=reduce ? .5 : .5+.5*Math.sin(phase*.82-i*.37);
+  const slow=reduce ? .5 : .5+.5*Math.sin(phase*.29+i*.19);
   const count=audioActive?Math.min(8,Math.max(1,Math.round(smooth[i]*8))):reduce?1:1+Math.round(wave*1.25+slow*.65);
   return Array.from({length:8},(_,j)=>{
    if(audioActive)return j<count?Math.max(.5,.97-j*.055):.055;
-   const breath=reduce?.5:.5+.5*Math.sin(phase*.74-i*.16-j*.11);
-   return j<count?.105+breath*.075-j*.009:.028+breath*.018;
+   const breath=reduce ? .5 : .5+.5*Math.sin(phase*.74-i*.16-j*.11);
+   return j<count ? .105+breath*.075-j*.009 : .028+breath*.018;
   });
  });
 }
