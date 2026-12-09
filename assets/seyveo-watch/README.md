@@ -9,3 +9,5 @@ Shared analogue SVG definitions, rendering and styles live here. Care keeps its 
 The gallery includes round and softly rounded rectangular preview formats, with the same four faces in both. The rectangular format additionally offers Classic with 12 numerals and center-pivot hands. Shape and face preferences are local; rectangular previews are not installed watchOS faces. No watchOS device or browser visual test has been performed.
 
 Night collection follows the resolved document theme automatically, including existing Graphite, Emerald, Sapphire and Copper palettes. SVG gradient stops, metal, numerals, progress and spectra are themed without changing the existing light theme, geometry or live Signature canvas. Applies to gallery and existing Care clock modes only. Native watch installation remains out of scope.
+
+Visible six-option palette below the preview (Auto, White Velvet, Classic Graphite, Emerald Royale, Midnight Sapphire, Copper Dune). Explicit colors affect only the watch gallery. Auto follows app theme. Preference saved separately from face and shape. Existing Care theme rules retained. 
