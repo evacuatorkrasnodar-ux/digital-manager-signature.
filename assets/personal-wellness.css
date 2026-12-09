@@ -1721,10 +1721,10 @@
 #calendarSpaceDialog[data-space="care"] #pwCare .pw-clock-tick.is-major{stroke:url(#pwhClockJade);stroke-width:1.55;opacity:1}
 #calendarSpaceDialog[data-space="care"] #pwCare .pw-clock-tick.is-quarter{stroke-width:2.1}
 #calendarSpaceDialog[data-space="care"] #pwCare :is(.pw-clock-hour-rim,.pw-clock-minute-rim){stroke:url(#pwhClockPlatinum);stroke-linecap:round}
-#calendarSpaceDialog[data-space="care"] #pwCare .pw-clock-hour-rim{stroke-width:5.6}
-#calendarSpaceDialog[data-space="care"] #pwCare .pw-clock-minute-rim{stroke-width:3.95}
-#calendarSpaceDialog[data-space="care"] #pwCare .pw-clock-hour{stroke:url(#pwhClockJade);stroke-width:3.7;stroke-linecap:round}
-#calendarSpaceDialog[data-space="care"] #pwCare .pw-clock-minute{stroke:url(#pwhClockJade);stroke-width:2.35;stroke-linecap:round}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-clock-hour-rim{stroke-width:7}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-clock-minute-rim{stroke-width:5.1}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-clock-hour{stroke:url(#pwhClockJade);stroke-width:5.1;stroke-linecap:round}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-clock-minute{stroke:url(#pwhClockJade);stroke-width:3.45;stroke-linecap:round}
 #calendarSpaceDialog[data-space="care"] #pwCare .pw-clock-second{fill:url(#pwhClockSecondJade);stroke:#f0f8f5;stroke-width:.5}
 #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-live-face #pwHarmonyFace{opacity:0;transform:scale(1.05)}
 #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-live-face .pw-harmony-final-field{opacity:1;transition-delay:0s}
