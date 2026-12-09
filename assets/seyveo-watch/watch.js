@@ -24,14 +24,31 @@ const analogMarkup=()=>`     <g id="pwHarmonyFace" aria-hidden="true"></g>
        <circle id="pwClockSecond" class="pw-clock-second" cx="160" cy="12" r="1.85"/>
       </g>`;
 function paintRings(root,readings){
- const group=part(root,'pwHarmonyFace'),n=readings.length,key=readings.map(x=>x.key).join('|');
+ const group=part(root,'pwHarmonyFace'),n=readings.length,square=root.dataset.shape==='square',key=(square?'square:':'round:')+readings.map(x=>x.key).join('|');
  if(group.dataset.layout!==key){
   group.dataset.layout=key;group.replaceChildren();
-  const circle=(r,cls)=>{const el=document.createElementNS(SVG,'circle');el.setAttribute('cx','160');el.setAttribute('cy','160');el.setAttribute('r',String(r));el.setAttribute('class',cls);el.setAttribute('pathLength','100');el.setAttribute('transform','rotate(-90 160 160)');return el;};
+  // Native concentric contours: a square-watch progress path starts at twelve
+  // and follows the rounded case clockwise. Circular faces keep their old geometry.
+  const contour=(r,cls)=>{
+   const el=document.createElementNS(SVG,square?'path':'circle');
+   if(square){
+    const hx=r,hy=r*1.20,corner=r*.36,left=160-hx,right=160+hx,top=160-hy,bottom=160+hy;
+    el.setAttribute('d',[
+     'M',160,top,'H',right-corner,'A',corner,corner,0,0,1,right,top+corner,
+     'V',bottom-corner,'A',corner,corner,0,0,1,right-corner,bottom,
+     'H',left+corner,'A',corner,corner,0,0,1,left,bottom-corner,
+     'V',top+corner,'A',corner,corner,0,0,1,left+corner,top,'H',160,'Z'
+    ].join(' '));
+   }else{
+    el.setAttribute('cx','160');el.setAttribute('cy','160');el.setAttribute('r',String(r));
+    el.setAttribute('transform','rotate(-90 160 160)');
+   }
+   el.setAttribute('class',cls);el.setAttribute('pathLength','100');return el;
+  };
   const pitch=Math.min(19,96/Math.max(1,n)),width=Math.min(7.2,pitch*.49);
   readings.forEach((reading,i)=>{
    const ring=document.createElementNS(SVG,'g');ring.dataset.faceRing=String(i);ring.style.setProperty('--pw-face-i',String(i));
-   const radius=136-i*pitch,edge=circle(radius,'pw-face-edge'),track=circle(radius,'pw-face-track'),progress=circle(radius,'pw-face-progress');
+   const radius=(square?132:136)-i*pitch,edge=contour(radius,'pw-face-edge'),track=contour(radius,'pw-face-track'),progress=contour(radius,'pw-face-progress');
    edge.setAttribute('stroke-width',String(width+.85));track.setAttribute('stroke-width',String(width));progress.setAttribute('stroke-width',String(width));
    progress.style.strokeDasharray='0 100';progress.style.opacity='0';ring.append(edge,track,progress);group.append(ring);
   });
