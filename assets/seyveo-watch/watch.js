@@ -149,9 +149,8 @@ function paintChameleon(){
   accent=top.map(v=>Math.round(115+v*.85));
  }else{
   let hash=2166136261;for(const char of trackKey)hash=Math.imul(hash^char.charCodeAt(0),16777619);
-  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const elapsed=now-(chameleonIdleSince??now);
-  const idleStep=reduced?0:elapsed<8000?0:1+Math.floor((elapsed-8000)/CHAMELEON_IDLE_MS);
+  const idleStep=elapsed<8000?0:1+Math.floor((elapsed-8000)/CHAMELEON_IDLE_MS);
   const pair=followsMusic?chameleonFallback[(hash>>>0)%chameleonFallback.length]:chameleonFallback[chameleonIdleOrder[idleStep%chameleonIdleOrder.length]];
   top=hex(pair[1]);bottom=top.map(v=>Math.round(8+v*.27));accent=hex(pair[0]).map(v=>Math.round(42+v*.79));
  }
