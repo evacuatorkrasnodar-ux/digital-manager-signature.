@@ -382,13 +382,23 @@
 /* Harmony watch care controls: same fixed bezel, no extra card backgrounds. */
 #svWatchGallery .sw-care-trigger{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:29%;height:24%;min-width:44px;min-height:44px;border:0!important;border-radius:50%;background:transparent!important;box-shadow:none!important;touch-action:manipulation;user-select:none;-webkit-touch-callout:none;cursor:pointer;z-index:3}
 #svWatchGallery .sw-care-trigger:focus-visible{outline:2px solid #216d68;outline-offset:3px}
-#svWatchGallery .sw-stage.is-care-open :is(#swg-pwHarmonyFace,#swg-pwClockHour,#swg-pwClockMinute,.pw-harmony-core){opacity:0!important;visibility:hidden;pointer-events:none}
+#svWatchGallery .sw-stage.is-care-open :is(#swg-pwHarmonyFace,#swg-pwClockHour,#swg-pwClockMinute){opacity:0!important;visibility:hidden;pointer-events:none}
+#svWatchGallery .sw-stage.is-care-open:not(.is-care-circle) .pw-harmony-core{opacity:0!important;visibility:hidden;pointer-events:none}
+#svWatchGallery .sw-stage.is-care-circle .pw-harmony-core{opacity:1!important;visibility:visible;pointer-events:none}
 #svWatchGallery .sw-care-overlay,#svWatchGallery .sw-care-circle{position:absolute;inset:0;pointer-events:none}
 #svWatchGallery .sw-care-overlay [hidden],#svWatchGallery .sw-care-overlay[hidden]{display:none!important}
 #svWatchGallery .sw-care-circle{animation:swRemoteReveal .36s ease both}
 #svWatchGallery .sw-care-circle>svg{display:block;width:100%;height:100%;overflow:visible}
-#svWatchGallery .sw-care-petal{fill:#b3cbc43b;stroke:#71958b60;stroke-width:.7;stroke-linejoin:round}
-#svWatchGallery .sw-care-petal-progress{fill:none;stroke:#216d68;opacity:.32;transition:stroke-dasharray .5s ease}
+#svWatchGallery .sw-care-circle{--sw-care-pearl-light:#fcfdfc;--sw-care-pearl-mid:#edf3f1;--sw-care-pearl-edge:#cbdcd7;--sw-care-jade-light:#b5d8ca;--sw-care-jade-mid:#75aaa0;--sw-care-jade-edge:#528b82;--sw-care-edge:#6f948b66}
+#svWatchGallery .sw-care-pearl-light{stop-color:var(--sw-care-pearl-light)}
+#svWatchGallery .sw-care-pearl-mid{stop-color:var(--sw-care-pearl-mid)}
+#svWatchGallery .sw-care-pearl-edge{stop-color:var(--sw-care-pearl-edge)}
+#svWatchGallery .sw-care-jade-light{stop-color:var(--sw-care-jade-light)}
+#svWatchGallery .sw-care-jade-mid{stop-color:var(--sw-care-jade-mid)}
+#svWatchGallery .sw-care-jade-edge{stop-color:var(--sw-care-jade-edge)}
+#svWatchGallery .sw-care-petal{fill:url(#swCarePearl);stroke:none}
+#svWatchGallery .sw-care-petal-edge{fill:none;stroke:var(--sw-care-edge);stroke-width:.65;stroke-linejoin:round;pointer-events:none}
+#svWatchGallery .sw-care-petal-progress{fill:none;stroke:url(#swCareJade);stroke-linecap:butt;transition:stroke-dasharray .5s ease}
 #svWatchGallery .sw-care-leaf,#svWatchGallery .sw-care-center{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:0;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:#174f4b;text-align:center;pointer-events:auto;cursor:pointer;line-height:1.05}
 #svWatchGallery .sw-care-leaf{width:24%;height:16%;font-size:clamp(8px,1.3vh,12px);touch-action:manipulation}
 #svWatchGallery .sw-care-leaf svg{width:clamp(15px,3.8vh,29px);height:clamp(15px,3.8vh,29px)}
@@ -396,7 +406,7 @@
 #svWatchGallery .sw-care-leaf small{font-size:.9em;opacity:.8}
 #svWatchGallery .sw-care-circle.is-dense .sw-care-leaf{width:16%;height:12%}
 #svWatchGallery .sw-care-circle.is-dense .sw-care-leaf span{display:none}
-#svWatchGallery .sw-care-center{top:50%;left:50%;width:26%;height:21%;border-radius:50%;font-size:clamp(11px,1.9vh,15px);font-weight:600}
+#svWatchGallery .sw-care-center{top:50%;left:50%;width:26%;height:21%;min-width:44px;min-height:44px;border-radius:50%;touch-action:manipulation}
 #svWatchGallery .sw-care-center small{font-size:9px;opacity:.65;font-weight:400}
 #svWatchGallery .sw-care-empty-circle{position:absolute;top:64%;left:19%;right:19%;font-size:11px;text-align:center}
 #svWatchGallery .sw-care-wheel-panel{position:absolute;inset:20% 17% 19%;display:flex;flex-direction:column;align-items:center;gap:5px;min-height:0;color:#216d68;pointer-events:auto;animation:swRemoteReveal .3s ease both}
@@ -419,8 +429,7 @@
 #svWatchGallery .sw-care-wheel input{width:100%;min-width:0;box-sizing:border-box;font:inherit;text-align:center;border:1px solid #86a79e;border-radius:12px;background:transparent;color:inherit;padding:5px}
 #svWatchGallery .sw-care-wheel form button{min-height:32px;border:0!important;border-radius:12px;background:#216d68!important;color:#fff!important;box-shadow:none!important;font:inherit}
 #svWatchGallery[data-watch-theme="dark"] :is(.sw-care-leaf,.sw-care-center,.sw-care-wheel-panel){color:var(--sw-night-green)}
-#svWatchGallery[data-watch-theme="dark"] .sw-care-petal{fill:var(--sw-night-mid);stroke:var(--sw-night-track)}
-#svWatchGallery[data-watch-theme="dark"] .sw-care-petal-progress{stroke:var(--sw-night-green);opacity:.25}
+#svWatchGallery[data-watch-theme="dark"] .sw-care-circle{--sw-care-pearl-light:var(--sw-night-mid);--sw-care-pearl-mid:var(--sw-night-base);--sw-care-pearl-edge:var(--sw-night-edge);--sw-care-jade-light:#426c63;--sw-care-jade-mid:#31564f;--sw-care-jade-edge:#25453e;--sw-care-edge:#a5c9b43a}
 @media(prefers-reduced-motion:reduce){#svWatchGallery :is(.sw-care-circle,.sw-care-wheel-panel){animation:none}#svWatchGallery .sw-care-row{transform:none}}
 
 /* Digital clock colon breathing: static numerals, soft one-second pulse. */
