@@ -103,10 +103,9 @@ function classicNumbers(round=false){
  }).join('');
 }
 // Start at twelve o'clock rather than the upper-left corner.
-const squareDayPath='M160 -30 H258 Q318 -30 318 30 V290 Q318 350 258 350 H62 Q2 350 2 290 V30 Q2 -30 62 -30 H160';
 function gallerySvg(){
- const round='<g class="sw-round-surface"><g fill="none"><circle cx="160" cy="160" r="150" stroke="url(#pwhRimMetal)" stroke-width="8.4"/><circle cx="160" cy="160" r="154" stroke="#fdfefe" stroke-width=".8"/><circle cx="160" cy="160" r="146" stroke="url(#pwhRimInset)" stroke-width="1.2"/></g><circle cx="160" cy="160" r="145.5" fill="url(#pwhPearl)"/><g class="pw-harmony-final-field"><circle cx="160" cy="160" r="145.5" fill="url(#pwhFinalAura)"/></g><circle cx="160" cy="160" r="155" class="sw-day-track"/><circle cx="160" cy="160" r="155" class="sw-day-progress" pathLength="100" transform="rotate(-90 160 160)"/></g>';
- const square='<g class="sw-square-surface"><rect x="7" y="-25" width="306" height="370" rx="51" fill="url(#pwhPearl)" stroke="url(#pwhRimMetal)" stroke-width="8"/><rect x="11" y="-21" width="298" height="362" rx="47" fill="none" stroke="#fff" stroke-width=".9"/><rect x="15" y="-17" width="290" height="354" rx="43" fill="none" stroke="url(#pwhRimInset)" stroke-width="1.15"/><g class="pw-harmony-final-field"><rect x="16" y="-16" width="288" height="352" rx="42" fill="url(#pwhFinalAura)"/></g><path class="sw-day-track" d="'+squareDayPath+'"/><path class="sw-day-progress" pathLength="100" d="'+squareDayPath+'"/><g class="sw-square-ticks">'+squareTicks()+'</g></g>';
+ const round='<g class="sw-round-surface"><g fill="none"><circle cx="160" cy="160" r="150" stroke="url(#pwhRimMetal)" stroke-width="8.4"/><circle cx="160" cy="160" r="154" stroke="#fdfefe" stroke-width=".8"/><circle cx="160" cy="160" r="146" stroke="url(#pwhRimInset)" stroke-width="1.2"/></g><circle cx="160" cy="160" r="145.5" fill="url(#pwhPearl)"/><g class="pw-harmony-final-field"><circle cx="160" cy="160" r="145.5" fill="url(#pwhFinalAura)"/></g></g>';
+ const square='<g class="sw-square-surface"><rect x="7" y="-25" width="306" height="370" rx="51" fill="url(#pwhPearl)" stroke="url(#pwhRimMetal)" stroke-width="8"/><rect x="11" y="-21" width="298" height="362" rx="47" fill="none" stroke="#fff" stroke-width=".9"/><rect x="15" y="-17" width="290" height="354" rx="43" fill="none" stroke="url(#pwhRimInset)" stroke-width="1.15"/><g class="pw-harmony-final-field"><rect x="16" y="-16" width="288" height="352" rx="42" fill="url(#pwhFinalAura)"/></g><g class="sw-square-ticks">'+squareTicks()+'</g></g>';
  const classic='<g class="sw-classic"><g class="sw-classic-round">'+classicNumbers(true)+'</g><g class="sw-classic-square">'+classicNumbers()+'</g><text x="160" y="72" class="sw-brand" text-anchor="middle">SEYVEO</text><text x="160" y="241" class="sw-date" id="sw-classic-date" text-anchor="middle"></text><circle cx="160" cy="160" r="5.8" fill="#dce8e4" stroke="#216d68" stroke-width="1.3"/><circle cx="160" cy="160" r="2.8" fill="#216d68"/></g>';
  return '<svg viewBox="0 -35 320 390" aria-hidden="true">'+prefixed('<defs>'+sharedDefs+analogDefs+'<radialGradient id="sw-chameleon-gradient" cx="45%" cy="30%" r="78%"><stop class="sw-chameleon-top" stop-color="#315759"/><stop offset="1" class="sw-chameleon-bottom" stop-color="#101c21"/></radialGradient></defs>'+round+square+analogMarkup())+digitalMarkup()+'<g class="sw-chameleon-hub"><circle cx="160" cy="160" r="5" fill="#dce8e4"/><circle cx="160" cy="160" r="2.7"/></g>'+'<g class="pw-harmony-core"><foreignObject x="130" y="130" width="60" height="60"><div xmlns="http://www.w3.org/1999/xhtml" class="pw-harmony-live-surface"><canvas data-seyveo-signature="care" width="64" height="64" aria-hidden="true"></canvas></div></foreignObject></g>'+classic+'</svg>';
 }
@@ -187,11 +186,9 @@ function tick(){
   else stage.setAttribute('aria-label','Время '+pad(now.getHours())+':'+pad(now.getMinutes()));
  }
  if(now.getTime()-lastData>=1000||lastData<0){
-  lastData=now.getTime();let data=null;
-  try{data=window.SEYVEO_CARE_WATCH?.snapshot(now)}catch{}
-  const ratio=data?.day??((now.getHours()*3600+now.getMinutes()*60+now.getSeconds())/86400);
-  stage.querySelectorAll('.sw-day-progress').forEach(p=>p.style.strokeDasharray=(Math.max(0,Math.min(1,ratio))*100).toFixed(4)+' 100');
+  lastData=now.getTime();
   if(face==='harmony'){
+   let data=null;try{data=window.SEYVEO_CARE_WATCH?.snapshot(now)}catch{}
    paintRings(stage,data?.readings||[]);
    const status=dialog.querySelector('.sw-status'),value=data?.readings?.length?'Кольца отражают твои цели из «Заботы»':'Выбери цели в разделе «Забота», чтобы появились кольца';
    if(status.textContent!==value)status.textContent=value;
@@ -212,7 +209,7 @@ function selectFace(id){
  dialog.querySelector('#sw-segments').style.display=id==='pixel'?'':'none';
  dialog.querySelectorAll('[data-sw-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.swChoice===id)));
  dialog.querySelector('.sw-name').textContent=FACES.find(f=>f.id===id).name;
- dialog.querySelector('.sw-status').textContent=id==='live'?'Коснись Сэйви, чтобы услышать время.':id==='classic'?'Классический циферблат с указателем прожитого дня.':hasSpectrum()?'Коснись спектра, чтобы открыть пульт музыки.':'';
+ dialog.querySelector('.sw-status').textContent=id==='live'?'Коснись Сэйви, чтобы услышать время.':id==='classic'?'Классический стрелочный циферблат.':hasSpectrum()?'Коснись спектра, чтобы открыть пульт музыки.':'';
  lastSecond=-1;lastMinute='';lastData=-1;smooth.fill(0);tick();window.SEYVEO_SIGNATURE?.wake?.();
 }
 const PALETTES=Object.freeze([{"id":"auto","label":"Авто","color":"linear-gradient(135deg,#f5faf7 50%,#263b34 50%)"},{"id":"white","label":"White Velvet","color":"linear-gradient(145deg,#fff,#d7e8e1)"},{"id":"graphite","label":"Classic Graphite","color":"linear-gradient(145deg,#65727b,#191e24)"},{"id":"emerald","label":"Emerald Royale","color":"linear-gradient(145deg,#48766a,#101c1b)"},{"id":"sapphire","label":"Midnight Sapphire","color":"linear-gradient(145deg,#536c96,#121b2d)"},{"id":"plum","label":"Copper Dune","color":"linear-gradient(145deg,#a0806d,#241c1c)"}]),paletteKey='seyveo-watch-palette-v1';
