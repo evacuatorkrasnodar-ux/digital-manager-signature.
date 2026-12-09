@@ -160,10 +160,11 @@
  d.addEventListener('visibilitychange',()=>{if(d.hidden)enterBackground();else if(routed&&!local.paused)wake();else if(!routed)recoverForeground()});
  w.addEventListener('pagehide',enterBackground);
  // Passive, lazy output spectrum tap. Never insert nodes into the audible path.
- let visualAnalyser=null,visualBins=null,visualPlan=null,visualContext=null;
+ let visualAnalyser=null,visualBins=null,visualPlan=null,visualPlan31=null,visualContext=null;
+ const watchCenters=[20,25,31.5,40,50,63,80,100,125,160,200,250,315,400,500,630,800,1000,1250,1600,2000,2500,3150,4000,5000,6300,8000,10000,12500,16000,20000];
  const visualEdges=[35,90,180,360,720,1440,2880,5760,16000];
  function readOutputSpectrum(target){
-  if(!routed||ctx?.state!=='running'||local?.paused||local?.ended||!target||target.length!==8)return false;
+  if(!routed||ctx?.state!=='running'||local?.paused||local?.ended||!target||![8,31].includes(target.length))return false;
   try{
    if(visualContext!==ctx||!visualAnalyser){
     visualAnalyser=ctx.createAnalyser();visualAnalyser.fftSize=4096;visualAnalyser.smoothingTimeConstant=.35;
@@ -171,10 +172,12 @@
     visualContext=ctx;visualBins=new Float32Array(visualAnalyser.frequencyBinCount);
     const step=ctx.sampleRate/visualAnalyser.fftSize;
     visualPlan=visualEdges.slice(0,8).map((lo,i)=>[Math.max(1,Math.ceil(lo/step)),Math.min(visualBins.length-1,Math.ceil(visualEdges[i+1]/step)-1)]);
+    visualPlan31=watchCenters.map((center,i)=>{if(center>ctx.sampleRate/2)return [1,0];const lo=i?Math.sqrt(watchCenters[i-1]*center):center/Math.pow(2,1/6),hi=i<30?Math.sqrt(center*watchCenters[i+1]):center*Math.pow(2,1/6);const near=Math.max(1,Math.min(visualBins.length-1,Math.round(center/step))),a=Math.max(1,Math.ceil(lo/step)),b=Math.min(visualBins.length-1,Math.ceil(hi/step)-1);return b<a?[near,near]:[a,b]});
    }
    visualAnalyser.getFloatFrequencyData(visualBins);
-   for(let i=0;i<8;i++){
-    const [lo,hi]=visualPlan[i];let peak=-Infinity;
+   const plan=target.length===31?visualPlan31:visualPlan;
+   for(let i=0;i<target.length;i++){
+    const [lo,hi]=plan[i];let peak=-Infinity;
     for(let k=lo;k<=hi;k++)if(Number.isFinite(visualBins[k]))peak=Math.max(peak,visualBins[k]);
     target[i]=Number.isFinite(peak)?Math.pow(Math.max(0,Math.min(1,(peak+82)/64)),1.15):0;
    }

@@ -86,13 +86,7 @@ host.innerHTML=`
       <radialGradient id="pwhSignatureChannels" cx="38%" cy="24%" r="85%"><stop stop-color="#e6f4ee"/><stop offset=".6" stop-color="#a8c6bc"/><stop offset="1" stop-color="#688c82"/></radialGradient>
       <radialGradient id="pwhInnerPearl" cx="30%" cy="20%" r="85%"><stop stop-color="#fff"/><stop offset=".58" stop-color="#dceae5"/><stop offset="1" stop-color="#91b8ab"/></radialGradient>
       <radialGradient id="pwhFinalAura" cx="47%" cy="42%" r="67%"><stop stop-color="#f8fcfa"/><stop offset=".36" stop-color="#e0efea"/><stop offset=".7" stop-color="#c5dfd6"/><stop offset="1" stop-color="#f1f5f2"/></radialGradient>
-      <linearGradient id="pwhClockPlatinum" gradientUnits="userSpaceOnUse" x1="30" y1="8" x2="275" y2="310"><stop stop-color="#fff"/><stop offset=".23" stop-color="#9eb3ad"/><stop offset=".43" stop-color="#f8fcfa"/><stop offset=".71" stop-color="#78948d"/><stop offset=".88" stop-color="#dce8e4"/><stop offset="1" stop-color="#fff"/></linearGradient>
-      <linearGradient id="pwhClockJade" gradientUnits="userSpaceOnUse" x1="157" y1="0" x2="163" y2="0"><stop stop-color="#154c48"/><stop offset=".25" stop-color="#72ae9e"/><stop offset=".37" stop-color="#9cc8ba"/><stop offset=".55" stop-color="#216d68"/><stop offset="1" stop-color="#164e49"/></linearGradient>
-      <linearGradient id="pwhClockTickMetal" gradientUnits="userSpaceOnUse" x1="159" y1="0" x2="161" y2="0"><stop stop-color="#9eb7b0"/><stop offset=".5" stop-color="#f9fcfb"/><stop offset="1" stop-color="#78958e"/></linearGradient>
-      <radialGradient id="pwhClockSecondJade" cx="30%" cy="25%" r="80%"><stop stop-color="#b5ded0"/><stop offset=".4" stop-color="#428b7f"/><stop offset="1" stop-color="#164e49"/></radialGradient>
-      <linearGradient id="pwhFacePearl" x1="0%" y1="0%" x2="95%" y2="100%"><stop stop-color="#f8fcfa"/><stop offset=".28" stop-color="#e4ede9"/><stop offset=".62" stop-color="#d7e3de"/><stop offset="1" stop-color="#c5d5cf"/></linearGradient>
-      <linearGradient id="pwhFaceEdge" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#c2d2cc"/><stop offset=".48" stop-color="#f9fcfb"/><stop offset="1" stop-color="#b2c7bf"/></linearGradient>
-      <linearGradient id="pwhFaceJade" x1="0%" y1="0%" x2="95%" y2="100%"><stop stop-color="#72aa9d"/><stop offset=".36" stop-color="#408a7c"/><stop offset=".66" stop-color="#216d68"/><stop offset="1" stop-color="#174d48"/></linearGradient>
+      ${window.SEYVEO_WATCH.analogDefs}
       <clipPath id="pwhFinalClip"><circle cx="160" cy="160" r="145.5"/></clipPath>
      </defs>
      <g class="pw-harmony-rim" fill="none">
@@ -113,14 +107,7 @@ host.innerHTML=`
       <circle cx="160" cy="160" r="155" class="pw-day-track"/>
       <circle cx="160" cy="160" r="155" class="pw-day-progress" id="pwDayProgress" pathLength="100" transform="rotate(-90 160 160)"/>
      </g>
-     <g id="pwHarmonyFace" aria-hidden="true"></g>
-      <g id="pwLiveDial" aria-hidden="true">
-       <circle cx="160" cy="160" r="151.8" class="pw-clock-bezel-outer"/>
-       ${Array.from({length:60},(_,i)=>{const major=i%5===0,quarter=i%15===0,y=quarter?20:major?18:15.8;return '<g transform="rotate('+(i*6)+' 160 160)">'+(major?'<line class="pw-clock-tick-rim'+(quarter?' is-quarter':'')+'" x1="160" y1="'+y+'" x2="160" y2="10.8"/>':'')+'<line class="pw-clock-tick'+(major?' is-major':'')+(quarter?' is-quarter':'')+'" x1="160" y1="'+y+'" x2="160" y2="10.8"/></g>'}).join('')}
-       <g id="pwClockHour"><line class="pw-clock-hour-rim" x1="160" y1="117" x2="160" y2="76"/><line class="pw-clock-hour" x1="160" y1="117" x2="160" y2="76"/></g>
-       <g id="pwClockMinute"><line class="pw-clock-minute-rim" x1="160" y1="117" x2="160" y2="34"/><line class="pw-clock-minute" x1="160" y1="117" x2="160" y2="34"/></g>
-       <circle id="pwClockSecond" class="pw-clock-second" cx="160" cy="12" r="1.85"/>
-      </g>
+     ${window.SEYVEO_WATCH.analogMarkup()}
      <path id="pwQuickUnfold" fill="url(#pwhPearl)" d="" aria-hidden="true"/>
      <g class="pw-harmony-core">
       <foreignObject x="130" y="130" width="60" height="60" class="pw-harmony-live">
@@ -927,34 +914,12 @@ function introGreeting(){
  return hour<6?'Привет!':hour<12?'Доброе утро!':hour<18?'Добрый день!':'Добрый вечер!';
 }
 /* V58: one dial, one data model. The same goal readings feed petals and rings. */
-function paintFaceRings(readings){
- const group=$('pwHarmonyFace'),n=readings.length,key=readings.map(x=>x.key).join('|');
- if(group.dataset.layout!==key){
-  group.dataset.layout=key;group.replaceChildren();
-  const circle=(r,cls)=>{const el=document.createElementNS(PWH_SVG,'circle');el.setAttribute('cx','160');el.setAttribute('cy','160');el.setAttribute('r',String(r));el.setAttribute('class',cls);el.setAttribute('pathLength','100');el.setAttribute('transform','rotate(-90 160 160)');return el;};
-  const pitch=Math.min(19,96/Math.max(1,n)),width=Math.min(7.2,pitch*.49);
-  readings.forEach((reading,i)=>{
-   const ring=document.createElementNS(PWH_SVG,'g');ring.dataset.faceRing=String(i);ring.style.setProperty('--pw-face-i',String(i));
-   const radius=136-i*pitch,edge=circle(radius,'pw-face-edge'),track=circle(radius,'pw-face-track'),progress=circle(radius,'pw-face-progress');
-   edge.setAttribute('stroke-width',String(width+.85));track.setAttribute('stroke-width',String(width));progress.setAttribute('stroke-width',String(width));
-   progress.style.strokeDasharray='0 100';progress.style.opacity='0';ring.append(edge,track,progress);group.append(ring);
-  });
- }
- readings.forEach((r,i)=>{
-  const progress=group.querySelector('[data-face-ring="'+i+'"] .pw-face-progress');if(!progress)return;
-  progress.style.strokeDasharray=(r.ratio*100).toFixed(3)+' 100';
-  progress.style.opacity=r.ratio>0?'1':'0';
- });
-}
+function paintFaceRings(readings){window.SEYVEO_WATCH.paintRings($('pwHarmonyFlower'),readings);}
 /* V59 — Care / ring clock / living Signature, with explicit press gestures. */
 let liveFace=false,faceHold=0,facePointer=null,faceHeld=false,faceSuppress=0,faceVoice=false,faceTimeClear=0,faceSpeech=false;
 function paintLiveDial(){
  const flower=$('pwHarmonyFlower');if(!flower.classList.contains('is-face')||document.hidden)return;
- const t=new Date(),h=t.getHours()%12+t.getMinutes()/60,m=t.getMinutes()+t.getSeconds()/60;
- for(const [id,angle,y1,y2] of [['pwClockHour',h*30,liveFace?42:112,liveFace?24:77],['pwClockMinute',m*6,liveFace?34:112,liveFace?13:34]]){
-  const el=$(id);for(const line of el.children){line.setAttribute('y1',String(y1));line.setAttribute('y2',String(y2));}el.setAttribute('transform','rotate('+angle+' 160 160)');
- }
- $('pwClockSecond').setAttribute('transform','rotate('+(t.getSeconds()*6)+' 160 160)');
+ window.SEYVEO_WATCH.paintAnalog(flower,new Date(),liveFace);
 }
 function faceMessage(message,ms=0){
  clearTimeout(faceTimeClear);$('pwLiveTime').textContent=message;
@@ -1727,6 +1692,13 @@ document.addEventListener('visibilitychange',()=>{
   else $('pwEye').classList.remove('is-running');
  }
  if(!document.hidden&&space){state=load();setInputDefaults();render();if(careTool==='habit')paintHabitTimer();}
+});
+/* Read-only data for the Settings watch gallery. */
+window.SEYVEO_CARE_WATCH=Object.freeze({
+ snapshot(now=new Date()){
+  state=load();const h=readHarmony();
+  return {readings:h.slots.map(key=>({key,ratio:habitReading(key,h).ratio})),day:dayClock(now,state.sleepSchedule).ratio};
+ }
 });
 const liveFaceButton=$('pwFaceToggle');
 liveFaceButton.addEventListener('pointerdown',e=>{

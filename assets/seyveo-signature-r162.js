@@ -502,7 +502,7 @@ function tick(){
  targets=collect();
  // The same renderer supplies Care, never a second WebGL scene. A modal-specific
  // palette must not be copied to the dock, chat or home canvases.
- const careTarget=targets.find(t=>t.c.dataset.seyveoSignature==='care'&&t.c.closest('dialog[open][data-space="care"]')&&!t.c.closest('#pwCare')?.classList.contains('is-focused'));
+ const careTarget=targets.find(t=>t.c.dataset.seyveoSignature==='care'&&t.c.closest('dialog[open][data-space="care"],#svWatchGallery[open]')&&!t.c.closest('#pwCare')?.classList.contains('is-focused'));
  targets=careTarget?[careTarget]:targets.filter(t=>t.c.dataset.seyveoSignature!=='care');
  if(carePresentation!==!!careTarget){carePresentation=!!careTarget;snapshot=spareSnapshot=largeSnapshot=null;lastState='';
   if(careTarget){careTarget.c.width=careTarget.c.width;careTarget.c.removeAttribute('data-signature-painted');painted.delete(careTarget.c);}

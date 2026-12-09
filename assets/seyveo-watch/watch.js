@@ -1,0 +1,161 @@
+/* SEYVEO Watch Collection: four local faces, shared analog renderer. */
+(()=>{
+'use strict';
+const SVG='http://www.w3.org/2000/svg',pad=n=>String(n).padStart(2,'0');
+const part=(root,id)=>root.querySelector('[id="'+id+'"],[id="swg-'+id+'"]');
+const analogDefs=`      <linearGradient id="pwhClockPlatinum" gradientUnits="userSpaceOnUse" x1="30" y1="8" x2="275" y2="310"><stop stop-color="#fff"/><stop offset=".23" stop-color="#9eb3ad"/><stop offset=".43" stop-color="#f8fcfa"/><stop offset=".71" stop-color="#78948d"/><stop offset=".88" stop-color="#dce8e4"/><stop offset="1" stop-color="#fff"/></linearGradient>
+      <linearGradient id="pwhClockJade" gradientUnits="userSpaceOnUse" x1="157" y1="0" x2="163" y2="0"><stop stop-color="#154c48"/><stop offset=".25" stop-color="#72ae9e"/><stop offset=".37" stop-color="#9cc8ba"/><stop offset=".55" stop-color="#216d68"/><stop offset="1" stop-color="#164e49"/></linearGradient>
+      <linearGradient id="pwhClockTickMetal" gradientUnits="userSpaceOnUse" x1="159" y1="0" x2="161" y2="0"><stop stop-color="#9eb7b0"/><stop offset=".5" stop-color="#f9fcfb"/><stop offset="1" stop-color="#78958e"/></linearGradient>
+      <radialGradient id="pwhClockSecondJade" cx="30%" cy="25%" r="80%"><stop stop-color="#b5ded0"/><stop offset=".4" stop-color="#428b7f"/><stop offset="1" stop-color="#164e49"/></radialGradient>
+      <linearGradient id="pwhFacePearl" x1="0%" y1="0%" x2="95%" y2="100%"><stop stop-color="#f8fcfa"/><stop offset=".28" stop-color="#e4ede9"/><stop offset=".62" stop-color="#d7e3de"/><stop offset="1" stop-color="#c5d5cf"/></linearGradient>
+      <linearGradient id="pwhFaceEdge" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#c2d2cc"/><stop offset=".48" stop-color="#f9fcfb"/><stop offset="1" stop-color="#b2c7bf"/></linearGradient>
+      <linearGradient id="pwhFaceJade" x1="0%" y1="0%" x2="95%" y2="100%"><stop stop-color="#72aa9d"/><stop offset=".36" stop-color="#408a7c"/><stop offset=".66" stop-color="#216d68"/><stop offset="1" stop-color="#174d48"/></linearGradient>
+`;
+const sharedDefs=`<linearGradient id="pwhPearl" x1="0%" y1="0%" x2="95%" y2="100%"><stop stop-color="#fff"/><stop offset=".46" stop-color="#f4f6f6"/><stop offset="1" stop-color="#dce5e3"/></linearGradient>
+<linearGradient id="pwhRimMetal" x1="0%" y1="0%" x2="95%" y2="100%"><stop stop-color="#fefefe"/><stop offset=".34" stop-color="#e3eae8"/><stop offset=".57" stop-color="#f8faf9"/><stop offset=".83" stop-color="#d5e0dc"/><stop offset="1" stop-color="#ffffff"/></linearGradient>
+<linearGradient id="pwhRimInset" x1="0%" y1="0%" x2="40%" y2="100%"><stop stop-color="#d4dfdc"/><stop offset=".46" stop-color="#e4ebe9"/><stop offset="1" stop-color="#fdfefe"/></linearGradient>
+<radialGradient id="pwhFinalAura" cx="47%" cy="42%" r="67%"><stop stop-color="#f8fcfa"/><stop offset=".36" stop-color="#e0efea"/><stop offset=".7" stop-color="#c5dfd6"/><stop offset="1" stop-color="#f1f5f2"/></radialGradient>`;
+const analogMarkup=()=>`     <g id="pwHarmonyFace" aria-hidden="true"></g>
+      <g id="pwLiveDial" aria-hidden="true">
+       <circle cx="160" cy="160" r="151.8" class="pw-clock-bezel-outer"/>
+       ${Array.from({length:60},(_,i)=>{const major=i%5===0,quarter=i%15===0,y=quarter?20:major?18:15.8;return '<g transform="rotate('+(i*6)+' 160 160)">'+(major?'<line class="pw-clock-tick-rim'+(quarter?' is-quarter':'')+'" x1="160" y1="'+y+'" x2="160" y2="10.8"/>':'')+'<line class="pw-clock-tick'+(major?' is-major':'')+(quarter?' is-quarter':'')+'" x1="160" y1="'+y+'" x2="160" y2="10.8"/></g>'}).join('')}
+       <g id="pwClockHour"><line class="pw-clock-hour-rim" x1="160" y1="117" x2="160" y2="76"/><line class="pw-clock-hour" x1="160" y1="117" x2="160" y2="76"/></g>
+       <g id="pwClockMinute"><line class="pw-clock-minute-rim" x1="160" y1="117" x2="160" y2="34"/><line class="pw-clock-minute" x1="160" y1="117" x2="160" y2="34"/></g>
+       <circle id="pwClockSecond" class="pw-clock-second" cx="160" cy="12" r="1.85"/>
+      </g>`;
+function paintRings(root,readings){
+ const group=part(root,'pwHarmonyFace'),n=readings.length,key=readings.map(x=>x.key).join('|');
+ if(group.dataset.layout!==key){
+  group.dataset.layout=key;group.replaceChildren();
+  const circle=(r,cls)=>{const el=document.createElementNS(SVG,'circle');el.setAttribute('cx','160');el.setAttribute('cy','160');el.setAttribute('r',String(r));el.setAttribute('class',cls);el.setAttribute('pathLength','100');el.setAttribute('transform','rotate(-90 160 160)');return el;};
+  const pitch=Math.min(19,96/Math.max(1,n)),width=Math.min(7.2,pitch*.49);
+  readings.forEach((reading,i)=>{
+   const ring=document.createElementNS(SVG,'g');ring.dataset.faceRing=String(i);ring.style.setProperty('--pw-face-i',String(i));
+   const radius=136-i*pitch,edge=circle(radius,'pw-face-edge'),track=circle(radius,'pw-face-track'),progress=circle(radius,'pw-face-progress');
+   edge.setAttribute('stroke-width',String(width+.85));track.setAttribute('stroke-width',String(width));progress.setAttribute('stroke-width',String(width));
+   progress.style.strokeDasharray='0 100';progress.style.opacity='0';ring.append(edge,track,progress);group.append(ring);
+  });
+ }
+ readings.forEach((r,i)=>{
+  const progress=group.querySelector('[data-face-ring="'+i+'"] .pw-face-progress');if(!progress)return;
+  progress.style.strokeDasharray=(r.ratio*100).toFixed(3)+' 100';
+  progress.style.opacity=r.ratio>0?'1':'0';
+ });
+}
+
+function paintAnalog(root,t,liveFace){
+ const h=t.getHours()%12+t.getMinutes()/60,m=t.getMinutes()+t.getSeconds()/60;
+ for(const [id,angle,y1,y2] of [['pwClockHour',h*30,liveFace?42:112,liveFace?24:77],['pwClockMinute',m*6,liveFace?34:112,liveFace?13:34]]){
+  const el=part(root,id);for(const line of el.children){line.setAttribute('y1',String(y1));line.setAttribute('y2',String(y2));}el.setAttribute('transform','rotate('+angle+' 160 160)');
+ }
+ part(root,'pwClockSecond').setAttribute('transform','rotate('+(t.getSeconds()*6)+' 160 160)');
+}
+
+const FACES=Object.freeze([{id:'harmony',name:'Harmony',label:'Кольца заботы'},{id:'live',name:'Live',label:'Живая Сэйви'},{id:'hifi',name:'Digital Hi-Fi',label:'Электронные часы'},{id:'pixel',name:'Pixel Sound',label:'Пиксельные часы'}]);
+const PIXELS=Object.freeze({
+ '0':['01110','11011','11011','11011','11011','11011','01110'],
+ '1':['00100','01100','00100','00100','00100','00100','01110'],
+ '2':['01110','11011','00011','00110','01100','11000','11111'],
+ '3':['11110','00011','00011','01110','00011','00011','11110'],
+ '4':['11011','11011','11011','11111','00011','00011','00011'],
+ '5':['11111','11000','11000','11110','00011','11011','01110'],
+ '6':['01110','11000','11000','11110','11011','11011','01110'],
+ '7':['11111','00011','00011','00110','01100','01100','01100'],
+ '8':['01110','11011','11011','01110','11011','11011','01110'],
+ '9':['01110','11011','11011','01111','00011','00011','01110'],
+ ':':['0','1','1','0','1','1','0']
+});
+function pixelMarkup(){
+ return [0,1,2,3,4].map(i=>'<g data-sw-digit="'+i+'">'+Array.from({length:7},(_,y)=>Array.from({length:i===2?1:5},(_,x)=>'<rect x="'+([42,99,157,176,233][i]+x*8.15)+'" y="'+(112+y*9)+'" width="6.8" height="7.5" rx=".8" data-cell="'+y+','+x+'"/>').join('')).join('')+'</g>').join('');
+}
+function spectrumMarkup(pixel){
+ return Array.from({length:31},(_,i)=>pixel?'<g data-band="'+i+'">'+Array.from({length:8},(_,j)=>'<rect x="'+(59+i*6.6)+'" y="'+(253-j*5.7)+'" width="4.3" height="3.9" rx=".55" opacity=".07"/>').join('')+'</g>':'<rect data-band="'+i+'" x="'+(59+i*6.6)+'" y="252" width="3.8" height="2" rx="1.8" opacity=".18"/>').join('');
+}
+function digitalMarkup(){
+ return '<g class="sw-digital"><text class="sw-brand" x="160" y="82" text-anchor="middle">SEYVEO</text><text class="sw-time" id="sw-time" x="160" y="179" text-anchor="middle">00:00</text><g class="sw-pixel" id="sw-pixel">'+pixelMarkup()+'</g><text class="sw-date" id="sw-date" x="160" y="201" text-anchor="middle"></text><g class="sw-spectrum" id="sw-bars">'+spectrumMarkup(false)+'</g><g class="sw-spectrum" id="sw-segments">'+spectrumMarkup(true)+'</g><text class="sw-motto" x="160" y="276" text-anchor="middle">THE INTELLIGENCE OF SOUND</text></g>';
+}
+function prefixed(s){return s.replace(/id="(pwh[^"]+|pw(?:HarmonyFace|LiveDial|ClockHour|ClockMinute|ClockSecond))"/g,'id="swg-$1"').replace(/url\(#(pwh[^)]+)\)/g,'url(#swg-$1)');}
+function gallerySvg(){
+ return '<svg viewBox="0 0 320 320" aria-hidden="true">'+prefixed('<defs>'+sharedDefs+analogDefs+'</defs><g fill="none"><circle cx="160" cy="160" r="150" stroke="url(#pwhRimMetal)" stroke-width="8.4"/><circle cx="160" cy="160" r="154" stroke="#fdfefe" stroke-width=".8"/><circle cx="160" cy="160" r="146" stroke="url(#pwhRimInset)" stroke-width="1.2"/></g><circle cx="160" cy="160" r="145.5" fill="url(#pwhPearl)"/><g class="pw-harmony-final-field"><circle cx="160" cy="160" r="145.5" fill="url(#pwhFinalAura)"/></g><circle cx="160" cy="160" r="155" class="sw-day-track"/><circle cx="160" cy="160" r="155" class="sw-day-progress" pathLength="100" transform="rotate(-90 160 160)"/>'+analogMarkup())+digitalMarkup()+'<g class="pw-harmony-core"><foreignObject x="130" y="130" width="60" height="60"><div xmlns="http://www.w3.org/1999/xhtml" class="pw-harmony-live-surface"><canvas data-seyveo-signature="care" width="64" height="64" aria-hidden="true"></canvas></div></foreignObject></g></svg>';
+}
+let dialog=null,stage=null,face='harmony',timer=0,lastSecond=-1,lastMinute='',lastData=-1,previousFocus=null,spoke=false;
+const bands=new Float32Array(31),smooth=new Float32Array(31);
+const prefKey='seyveo-watch-face-v1';
+function getChoice(){try{const v=localStorage.getItem(prefKey);return FACES.some(f=>f.id===v)?v:'harmony'}catch{return 'harmony'}}
+function storeChoice(v){try{localStorage.setItem(prefKey,v)}catch{}}
+function isDigital(){return face==='hifi'||face==='pixel'}
+function paintDigital(now){
+ const time=pad(now.getHours())+':'+pad(now.getMinutes());
+ if(lastMinute!==time){
+  lastMinute=time;dialog.querySelector('#sw-time').textContent=time;
+  dialog.querySelectorAll('[data-sw-digit]').forEach((g,i)=>g.querySelectorAll('[data-cell]').forEach(r=>{const [y,x]=r.dataset.cell.split(',').map(Number);r.classList.toggle('on',PIXELS[time[i]][y][x]==='1')}));
+  dialog.querySelector('#sw-date').textContent=new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long'}).format(now).toUpperCase();
+  stage.setAttribute('aria-label','Время '+time);
+ }
+}
+function paintSpectrum(){
+ let valid=false;try{valid=window.SEYVEO_MOBILE_AUDIO?.readOutputSpectrum?.(bands)===true}catch{}
+ if(!valid)bands.fill(0);
+ for(let i=0;i<31;i++)smooth[i]=valid?Math.max(bands[i],smooth[i]*.78):0;
+ if(face==='hifi')dialog.querySelectorAll('#sw-bars [data-band]').forEach((r,i)=>{const h=2+smooth[i]*44;r.setAttribute('height',h.toFixed(2));r.setAttribute('y',(254-h).toFixed(2));r.setAttribute('opacity',valid?'.9':'.18')});
+ else dialog.querySelectorAll('#sw-segments [data-band]').forEach((g,i)=>{const count=Math.round(smooth[i]*8);Array.from(g.children).forEach((r,j)=>r.setAttribute('opacity',j<count?String(.98-j*.035):'.07'))});
+ const status=dialog.querySelector('.sw-status'),value=valid?'Спектр музыкального выхода · 31 полоса':'Спектр в ожидании доступного музыкального сигнала';
+ if(status.textContent!==value)status.textContent=value;
+}
+function tick(){
+ if(!dialog?.open||document.hidden)return;
+ const now=new Date(),second=Math.floor(now.getTime()/1000);
+ if(second!==lastSecond){
+  lastSecond=second;paintAnalog(stage,now,face==='live');
+  if(isDigital())paintDigital(now);
+  else stage.setAttribute('aria-label','Время '+pad(now.getHours())+':'+pad(now.getMinutes()));
+ }
+ if(now.getTime()-lastData>=1000||lastData<0){
+  lastData=now.getTime();let data=null;
+  try{data=window.SEYVEO_CARE_WATCH?.snapshot(now)}catch{}
+  const ratio=data?.day??((now.getHours()*3600+now.getMinutes()*60+now.getSeconds())/86400);
+  stage.querySelector('.sw-day-progress').style.strokeDasharray=(Math.max(0,Math.min(1,ratio))*100).toFixed(4)+' 100';
+  if(face==='harmony'){
+   paintRings(stage,data?.readings||[]);
+   const status=dialog.querySelector('.sw-status'),value=data?.readings?.length?'Кольца отражают твои цели из «Заботы»':'Выбери цели в разделе «Забота», чтобы появились кольца';
+   if(status.textContent!==value)status.textContent=value;
+  }
+ }
+ if(isDigital())paintSpectrum();
+}
+function selectFace(id){
+ if(!FACES.some(f=>f.id===id))return;
+ if(spoke){window.SEYVEO_PRIVATE_VOICE?.stop?.();spoke=false}
+ face=id;storeChoice(id);stage.dataset.face=id;stage.classList.toggle('is-live-face',id==='live');stage.classList.toggle('is-digital',isDigital());
+ dialog.querySelector('#sw-time').style.display=id==='hifi'?'':'none';
+ dialog.querySelector('#sw-pixel').style.display=id==='pixel'?'':'none';
+ dialog.querySelector('#sw-bars').style.display=id==='hifi'?'':'none';
+ dialog.querySelector('#sw-segments').style.display=id==='pixel'?'':'none';
+ dialog.querySelectorAll('[data-sw-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.swChoice===id)));
+ dialog.querySelector('.sw-name').textContent=FACES.find(f=>f.id===id).name;
+ dialog.querySelector('.sw-status').textContent=id==='live'?'Коснись Сэйви, чтобы услышать время.':'';
+ lastSecond=-1;lastMinute='';lastData=-1;smooth.fill(0);tick();window.SEYVEO_SIGNATURE?.wake?.();
+}
+function createGallery(){
+ dialog=document.createElement('dialog');dialog.id='svWatchGallery';dialog.setAttribute('aria-labelledby','sw-gallery-title');
+ dialog.innerHTML='<header class="sw-header"><button type="button" class="sw-close" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg></button><strong id="sw-gallery-title">Циферблаты</strong><span></span></header><div class="sw-stage pw-harmony-flower is-face" role="group">'+gallerySvg()+'<button type="button" class="sw-time-button" aria-label="Сказать время"></button></div><p class="sw-name"></p><div class="sw-choices" role="group" aria-label="Выбор циферблата">'+FACES.map(f=>'<button type="button" data-sw-choice="'+f.id+'" aria-label="'+f.name+' — '+f.label+'">'+f.name+'</button>').join('')+'</div><p class="sw-status"></p><p class="sw-note">Выбор сохраняется на этом устройстве. Для установки на физические часы потребуется нативное приложение.</p>';
+ document.body.append(dialog);stage=dialog.querySelector('.sw-stage');
+ dialog.querySelector('.sw-close').addEventListener('click',()=>dialog.close());
+ dialog.querySelectorAll('[data-sw-choice]').forEach(b=>b.addEventListener('click',()=>selectFace(b.dataset.swChoice)));
+ dialog.querySelector('.sw-time-button').addEventListener('click',()=>{
+  const now=new Date(),h=now.getHours(),m=now.getMinutes(),unit=(n,forms)=>forms[n%100>=11&&n%100<=14?2:n%10===1?0:n%10>=2&&n%10<=4?1:2];
+  const voice=window.SEYVEO_PRIVATE_VOICE;
+  if(!voice?.read){dialog.querySelector('.sw-status').textContent='Голос Сэйви недоступен';return;}
+  voice.stop?.();spoke=true;void voice.read('Сейчас '+h+' '+unit(h,['час','часа','часов'])+' '+m+' '+unit(m,['минута','минуты','минут'])+'.');
+ });
+ dialog.addEventListener('close',()=>{clearInterval(timer);timer=0;if(spoke){window.SEYVEO_PRIVATE_VOICE?.stop?.();spoke=false}window.SEYVEO_SIGNATURE?.wake?.();previousFocus?.focus?.({preventScroll:true})});
+}
+function open(){
+ if(!dialog)createGallery();if(dialog.open)return;
+ previousFocus=document.activeElement;dialog.showModal();selectFace(getChoice());
+ clearInterval(timer);timer=setInterval(tick,100);dialog.querySelector('.sw-close').focus({preventScroll:true});
+}
+document.addEventListener('click',e=>{if(e.target.closest('#svSmartWatchGallery'))open()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&dialog?.open){lastSecond=-1;lastData=-1;tick()}});
+window.SEYVEO_WATCH=Object.freeze({analogDefs,analogMarkup,paintRings,paintAnalog,faces:FACES,open});
+})();

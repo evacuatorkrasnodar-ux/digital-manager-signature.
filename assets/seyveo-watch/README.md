@@ -1,0 +1,7 @@
+# SEYVEO Watch Collection
+Settings → Устройства → Часы и браслеты opens the four-face local gallery.
+- Harmony: daily goals from Care; approved ring renderer.
+- Live: original Signature canvas; approved clock voice for explicit tap.
+- Digital Hi-Fi: thin digits and continuous 31-band bars, no sphere.
+- Pixel Sound: pixel digits and 31-band segmented bars, no sphere.
+Shared analogue SVG definitions, rendering and styles live here. Care keeps its existing interaction state, storage, voice and journal code and imports the shared renderer. The gallery choice is stored locally (separate from Care's interaction state). Digital displays use the existing passive output analyser only, never request mic or create a second audio graph. If the routed output is unavailable, the spectrum stays at rest. 31 visual bands are estimates from the existing 4096-point FFT; low adjacent bands can share a bin. No calibrated measurements or native wearable installation/sync yet. Browser and watch-size visual verification still required.
