@@ -1236,3 +1236,86 @@
 @media(prefers-reduced-motion:reduce){
  #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-mini-progress{transition:none!important}
 }
+
+/* Harmony V43 — continuous pearl material, closing seams and awakening Sayvi. */
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-rim-channel{
+ stroke:#d4dfdc;stroke-width:3.7;opacity:.5;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare :is(.pw-harmony-rim-progress,.pw-harmony-ring){
+ stroke-width:3.7;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-unified{
+ opacity:1;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-petal,
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-complete .pw-harmony-petal{
+ transform:none;opacity:1;visibility:visible;
+ transition:none;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-shape{
+ opacity:.72;transition:opacity 1s ease;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-petal.is-merged .pw-harmony-shape{
+ opacity:.22;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-complete .pw-harmony-shape{
+ opacity:0;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-seam{
+ --pwh-gap:1;fill:none;stroke:#fff;stroke-width:calc(3.2px * var(--pwh-gap));
+ stroke-linecap:round;opacity:1;transition:stroke-width .95s ease,opacity .95s ease;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-sweep{
+ opacity:.12;transition:stroke-dasharray .85s ease,opacity .8s ease;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-complete .pw-harmony-sweep{opacity:0}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower:not(.is-complete) .pw-harmony-leaf.is-done{
+ opacity:1!important;visibility:visible!important;pointer-events:auto!important;background:transparent!important;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower:not(.is-complete) .pw-harmony-leaf.is-done small{color:#216d68!important}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-complete .pw-harmony-leaf{
+ opacity:0!important;visibility:hidden;pointer-events:none!important;
+ transition:opacity .55s ease,visibility 0s .6s!important;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-core{
+ transform:scale(calc(1 + .12 * var(--pwh-release,0)));
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-awakened{
+ opacity:0;transform-origin:160px 160px;transform-box:view-box;
+ transform:scale(.62);
+ transition:opacity .85s ease,transform .95s cubic-bezier(.22,.75,.22,1);
+}
+#calendarSpaceDialog[data-space="care"] #pwCare :is(.pw-harmony-shell-light,.pw-harmony-shell-green){
+ transform-box:view-box;transform-origin:160px 160px;
+ transition:transform 1.15s cubic-bezier(.22,.75,.22,1),opacity .5s ease;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare :is(.pw-harmony-core-glass,.pw-harmony-core-shadow){
+ transition:opacity .6s ease;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-complete .pw-harmony-core{
+ transform:scale(1.95);transition-delay:.55s;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-complete .pw-harmony-yin{
+ animation:none!important;transform:none;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-complete .pw-harmony-shell-light{
+ transform:translate(-29px,-4px) rotate(-13deg);opacity:.28;transition-delay:.7s;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-complete .pw-harmony-shell-green{
+ transform:translate(29px,4px) rotate(13deg);opacity:.28;transition-delay:.7s;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-complete :is(.pw-harmony-core-glass,.pw-harmony-core-shadow){
+ opacity:0;transition-delay:.65s;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-complete .pw-harmony-awakened{
+ opacity:1;transform:scale(1.04);transition-delay:1.05s;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-choose{
+ margin-top:0!important;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-care-dashboard{
+ gap:6px;
+}
+@media(prefers-reduced-motion:reduce){
+ #calendarSpaceDialog[data-space="care"] #pwCare :is(.pw-harmony-shape,.pw-harmony-seam,.pw-harmony-sweep,.pw-harmony-core,.pw-harmony-awakened,.pw-harmony-shell-light,.pw-harmony-shell-green,.pw-harmony-core-glass,.pw-harmony-core-shadow,.pw-harmony-leaf){transition:none!important}
+}
