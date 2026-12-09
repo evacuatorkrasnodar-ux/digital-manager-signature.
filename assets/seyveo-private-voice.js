@@ -121,7 +121,17 @@
    announce('error',String(error?.message||error));
   }
  };
- window.SEYVEO_PRIVATE_VOICE=Object.freeze({read,stop});
+ // A physical watch gesture can unlock the same audio context before
+ // asynchronous speech recognition returns. No recording or synthesis here.
+ const prepare=()=>{
+  try{
+   const AudioEngine=window.AudioContext||window.webkitAudioContext;
+   if(!AudioEngine)return;
+   if(!context)context=new AudioEngine();
+   if(context.state!=='running')void context.resume().catch(()=>{});
+  }catch{}
+ };
+ window.SEYVEO_PRIVATE_VOICE=Object.freeze({read,stop,prepare});
  if(!explicitOnly)window.SEYVEO_CONVERSATION_READ_REPLY=read;
  window.addEventListener('pagehide',stop,{once:true});
 })();
