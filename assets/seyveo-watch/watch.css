@@ -417,7 +417,7 @@
 #svWatchGallery .sw-care-center small{font-size:9px;opacity:.65;font-weight:400}
 /* Square Care: the native screen outline surrounds a circular pearl Signature. */
 #svWatchGallery .sw-stage[data-shape="square"].is-care-circle .sw-care-center{width:30%;height:24.6154%;border-radius:50%!important}
-#svWatchGallery .sw-care-square-seam{fill:none;stroke:#f8fcf9;stroke-width:.85;stroke-opacity:.9;stroke-linecap:round;pointer-events:none}
+#svWatchGallery .sw-care-square-seam{fill:none;stroke:#809f96;stroke-width:.65;stroke-opacity:.48;stroke-linecap:round;pointer-events:none}
 #svWatchGallery .sw-care-hub-light{stop-color:#fff}
 #svWatchGallery .sw-care-hub-mid{stop-color:#f5f8f6}
 #svWatchGallery .sw-care-hub-edge{stop-color:#dbe5e1}
