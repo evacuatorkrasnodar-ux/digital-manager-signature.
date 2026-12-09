@@ -407,7 +407,7 @@ function setToolFocus(section,focused){
  if(active)$('svCareScroll').scrollTop=0;
 }
 function resetTools(){
- endHarmonyDemo(false);stopHabitTimer();stopSession(false);careTool='';healthTool='';notice('');
+ closeQuick(false);endHarmonyDemo(false);stopHabitTimer();stopSession(false);careTool='';healthTool='';notice('');
  $('pwCareDetail').hidden=true;$('pwHealthDetail').hidden=true;
  host.querySelectorAll('[data-pw-panel]').forEach(el=>el.hidden=true);
  host.querySelectorAll('[data-pw-tool]').forEach(el=>el.setAttribute('aria-pressed','false'));
@@ -436,7 +436,7 @@ function resetSectionTools(section){
  });
 }
 function openTool(key){
- endHarmonyDemo(false);stopHabitTimer();if(session)stopSession(false);
+ closeQuick(false);endHarmonyDemo(false);stopHabitTimer();if(session)stopSession(false);
  const care=CARE_TOOLS.has(key),section=care?'care':'health';
  if(care){
   $('pwCycleDetail').hidden=true;
@@ -586,16 +586,18 @@ function renderWaterInsights(ml){
    :'За последнюю неделю записей нет. Это не означает отсутствие питья.';
 }
 function updateWater(amount){
- if(!Number.isInteger(amount))return;
+ if(!Number.isInteger(amount))return false;
+ state=load();
  const day=today(),previous=Math.max(0,Math.min(20000,Number(state.water[day])||0));
  // Undo only the amount actually recorded, even near the daily storage limit.
  const next=Math.max(0,Math.min(20000,previous+amount));
- if(next===previous){notice('Значение воды не изменилось.');return;}
+ if(next===previous){notice('Значение воды не изменилось.');return false;}
  if(save(d=>{d.water[day]=next;})){
   lastWater=amount>0?next-previous:0;
   lastWaterDate=amount>0?day:'';
-  renderWater();notice(amount>0?'Вода добавлена.':'Последнее добавление отменено.');
+  renderWater();notice(amount>0?'Вода добавлена.':'Последнее добавление отменено.');return {amount:next-previous,total:next};
  }
+ return false;
 }
 function saveGoal(){
  const raw=$('pwWaterGoalInput').value.trim(),goal=raw?Number(raw):0;
@@ -768,6 +770,7 @@ function demoRatio(percent,n,i){return Math.max(0,Math.min(1,percent*n/100-i))}
 function pauseHarmonyDemo(){clearInterval(harmonyDemo.timer);harmonyDemo.timer=0;$('pwDemoPlay').textContent='Воспроизвести'}
 function setHarmonyDemo(percent){if(!harmonyDemo.active)return;harmonyDemo.percent=Math.max(0,Math.min(100,Number(percent)||0));$('pwDemoRange').value=String(Math.round(harmonyDemo.percent));$('pwDemoValue').textContent=Math.round(harmonyDemo.percent)+' %';renderHarmony();}
 function startHarmonyDemo(){
+ closeQuick(false);
  if(space!=='care'||$('pwCare').classList.contains('is-focused'))return;
  pauseHarmonyDemo();harmonyDemo.active=true;harmonyDemo.complete=false;
  $('pwHarmonyDemo').hidden=false;$('pwCare').classList.add('is-demo');
@@ -851,6 +854,126 @@ function renderHarmony(celebrate=false){
   if(!complete)flower.classList.remove('is-celebrating');harmonyWasComplete=complete;
  }
 }
+
+/* Harmony V51 — fast entries over the circle, using the existing daily journals. */
+const quickOverlay=document.createElement('div');
+quickOverlay.id='pwHarmonyQuick';quickOverlay.hidden=true;
+quickOverlay.innerHTML='<section class="pw-quick-card" role="dialog" aria-modal="true" aria-labelledby="pwQuickTitle"><header><span id="pwQuickIcon"></span><strong id="pwQuickTitle"></strong><button type="button" id="pwQuickClose" aria-label="Закрыть"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header><div class="pw-quick-summary" id="pwQuickSummary"></div><div class="pw-quick-meter" aria-hidden="true"><span id="pwQuickMeter"></span></div><div id="pwQuickActions"></div><p id="pwQuickMessage" role="status"></p><button type="button" id="pwQuickDetail" class="pw-quick-detail">Подробнее и настройки</button></section>';
+careDialog.append(quickOverlay);
+let quickButton=null,quickKey='',quickDay='',quickPress=null,quickSuppressed=null;
+function closeQuick(focus=true){
+ if(quickOverlay.hidden)return;
+ const target=quickButton;quickOverlay.hidden=true;quickButton=null;quickKey='';quickDay='';
+ if(focus){const fallback=$('pwHarmonyOverviewTitle');if(target?.isConnected&&!target.disabled)target.focus({preventScroll:true});else fallback?.focus({preventScroll:true});}
+}
+function openHarmonyDetail(button){
+ const i=Number(button?.dataset.pwhSlot),key=readHarmony().slots[i];
+ if(!HABITS[key]||harmonyDemo.active)return;
+ harmonyReturnSlot=i;harmonyHabit=key;openTool(NATIVE_HABITS.has(key)?key:'habit');
+}
+function quickStillValid(){
+ if(space!=='care'||harmonyDemo.active||quickOverlay.hidden||quickDay!==today()){
+  closeQuick();return false;
+ }
+ return true;
+}
+function quickDone(ok,message){
+ if(ok){closeQuick();renderHarmony(true);notice(message||'Запись сохранена.');}
+ else $('pwQuickMessage').textContent='Не удалось сохранить. Проверьте значение и повторите.';
+}
+function quickAddHabit(key,value){
+ if(!quickStillValid()||!HABITS[key]||NATIVE_HABITS.has(key)||key==='sleep')return;
+ const m=HABITS[key],date=today();
+ if(!Number.isInteger(value)||value<0||value>m.max){$('pwQuickMessage').textContent='Проверьте значение.';return;}
+ const ok=writeHarmony(h=>{
+  h.logs[date]={...(h.logs[date]||{}),[key]:value};
+  for(const old of Object.keys(h.logs).sort().slice(0,-366))delete h.logs[old];
+ });
+ quickDone(ok,value?'Запись сохранена.':'Отметка отменена.');
+}
+function openQuick(button){
+ const i=Number(button.dataset.pwhSlot),key=readHarmony().slots[i];
+ if(!HABITS[key]||space!=='care'||harmonyDemo.active||button.disabled)return;
+ closeQuick(false);closeCareInfo();state=load();quickKey=key;quickButton=button;quickDay=today();
+ const h=readHarmony(),r=habitReading(key,h),m=r.meta,actions=$('pwQuickActions');
+ $('pwQuickIcon').innerHTML=harmonyIcon(m.icon);$('pwQuickTitle').textContent=m.label;
+ $('pwQuickSummary').textContent=m.max===1?(r.value?'Выполнено сегодня':'Ещё не отмечено'):(r.value===null?'Нет записи':format(r.value)+(m.unit?' '+m.unit:''))+(r.goal?' / '+format(r.goal)+(m.unit?' '+m.unit:''):' · цель не задана');
+ $('pwQuickMeter').style.width=(100*r.ratio)+'%';$('pwQuickMessage').textContent='';
+ actions.replaceChildren();
+ function action(label,fn,primary=false){
+  const b=text('button',label,primary?'pw-quick-primary':'');b.type='button';
+  b.addEventListener('click',()=>{if(quickStillValid())fn()});return b;
+ }
+ function buttons(items){const row=text('div','','pw-quick-buttons');row.append(...items);actions.append(row);}
+ function numberField(label,value,min,max,step,onSave,submit='Записать'){
+  const form=document.createElement('form');form.className='pw-quick-form';form.noValidate=true;
+  const field=text('label',label);const input=document.createElement('input');input.type='number';input.inputMode=step===.5?'decimal':'numeric';input.min=String(min);input.max=String(max);input.step=String(step);input.value=value===null?'':String(value);input.required=true;
+  field.append(input);const button=text('button',submit,'pw-quick-primary');button.type='submit';form.append(field,button);
+  form.addEventListener('submit',e=>{e.preventDefault();if(!quickStillValid())return;const n=Number(input.value);if(!input.value.trim()||!Number.isFinite(n)||n<min||n>max||Math.abs(n/step-Math.round(n/step))>1e-8){$('pwQuickMessage').textContent='Проверьте значение.';return;}onSave(n);});
+  actions.append(form);
+ }
+ function detail(start=false){
+  const target=quickButton;openHarmonyDetail(target);
+  if(start){if(key==='breath'||key==='eyes')$(key==='breath'?'pwBreathStart':'pwEyeStart').click();else if(TIMED_HABITS.has(key))$('pwHabitStart').click();}
+ }
+ if(key==='water'){
+  const add=n=>quickDone(updateWater(n),'Вода записана.');
+  buttons([action('+ 150 мл',()=>add(150)),action('+ 250 мл',()=>add(250),true),action('+ 500 мл',()=>add(500))]);
+  numberField('Другой объём, мл',null,1,6000,1,add,'Добавить');
+  if(lastWater&&lastWaterDate===today())buttons([action('Отменить последнее добавление',()=>quickDone(updateWater(-lastWater),'Последняя запись отменена.'))]);
+ }else if(key==='steps'){
+  numberField('Всего шагов сегодня',r.value,0,200000,1,n=>{const ok=window.SEYVEO_SPACES.saveSteps(today(),n);if(ok)renderSteps();quickDone(ok,'Шаги записаны.');});
+ }else if(key==='breath'||key==='eyes'){
+  buttons([action('Начать практику',()=>detail(true),true)]);
+  buttons([action('Уже выполнено · +1',()=>{
+   const date=today();const ok=save(d=>{const prev=d.sessions[date]||{};d.sessions[date]={...prev,[key]:(Number(prev[key])||0)+1};});
+   quickDone(ok,'Практика отмечена.');
+  })]);
+ }else if(key==='sleep'){
+  buttons([action('Записать сон',()=>detail(),true)]);
+ }else if(m.max===1){
+  buttons([action(r.value?'Отменить отметку':'Отметить выполненным',()=>quickAddHabit(key,r.value?0:1),true)]);
+  if(key==='gratitude')buttons([action('Написать хороший момент',()=>detail())]);
+ }else{
+  const add=n=>{const current=habitReading(key,readHarmony()).value||0;quickAddHabit(key,Math.min(m.max,current+n));};
+  buttons((HABIT_PRESETS[key]||[5,10,15]).map((n,i)=>action('+ '+n+' мин',()=>add(n),i===1)));
+  numberField('Всего минут сегодня',r.value,0,m.max,1,n=>quickAddHabit(key,n));
+  if(TIMED_HABITS.has(key))buttons([action('Начать таймер',()=>detail(true))]);
+ }
+ quickOverlay.hidden=false;$('pwQuickClose').focus({preventScroll:true});
+}
+$('pwQuickClose').addEventListener('click',()=>closeQuick());
+$('pwQuickDetail').addEventListener('click',()=>{if(quickStillValid())openHarmonyDetail(quickButton)});
+quickOverlay.addEventListener('click',e=>{if(e.target===quickOverlay)closeQuick()});
+careDialog.addEventListener('keydown',e=>{
+ if(quickOverlay.hidden)return;
+ if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();closeQuick();return;}
+ if(e.key==='Tab'){
+  const focusable=[...quickOverlay.querySelectorAll('button:not([disabled]),input:not([disabled])')];
+  const first=focusable[0],last=focusable[focusable.length-1];
+  if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}
+  else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}
+ }
+},true);
+function cancelQuickPress(){if(quickPress)clearTimeout(quickPress.timer);quickPress=null;}
+host.addEventListener('pointerdown',e=>{
+ const button=e.target.closest('.pw-harmony-leaf');if(!button||button.disabled||e.button!==0||harmonyDemo.active)return;
+ cancelQuickPress();const p={button,x:e.clientX,y:e.clientY,id:e.pointerId};
+ p.timer=setTimeout(()=>{if(quickPress!==p)return;quickPress=null;quickSuppressed={button,until:Date.now()+1000};openHarmonyDetail(button)},550);
+ quickPress=p;
+});
+document.addEventListener('pointermove',e=>{if(quickPress&&e.pointerId===quickPress.id&&Math.hypot(e.clientX-quickPress.x,e.clientY-quickPress.y)>9)cancelQuickPress()},{passive:true});
+for(const event of ['pointerup','pointercancel','scroll'])document.addEventListener(event,cancelQuickPress,true);
+host.addEventListener('contextmenu',e=>{const button=e.target.closest('.pw-harmony-leaf');if(button&&!button.disabled&&!harmonyDemo.active){e.preventDefault();cancelQuickPress();quickSuppressed={button,until:Date.now()+1000};openHarmonyDetail(button)}});
+/* A narrow, explicit local command entry point for the same water writer. */
+window.SEYVEO_CARE_QUICK=Object.freeze({
+ addWater(ml){
+  if(harmonyDemo.active)return {kind:'care-water',status:'error',message:'Выйдите из демонстрации, чтобы записать воду.'};
+  if(!Number.isInteger(ml)||ml<1||ml>6000)return {kind:'care-water',status:'clarify',message:'Укажите выпитый объём в миллилитрах.'};
+  const r=updateWater(ml);
+  return r?{kind:'care-water',status:'saved',message:'Записала '+format(r.amount)+' мл воды. Сегодня отмечено '+format(r.total)+' мл.'}:{kind:'care-water',status:'error',message:'Не удалось записать воду. Проверьте журнал в Заботе.'};
+ }
+});
 
 let harmonyDraft=null,habitStarted=0,habitElapsed=0,habitTimerId=0,habitTimerDay='';
 function mountHarmonySettings(){
@@ -1003,7 +1126,7 @@ host.addEventListener('click',event=>{
   return;
  }
  if(btn.id==='pwHarmonySettings'||btn.id==='pwHarmonyChoose'){openTool('harmony-settings');return;}
- if(btn.dataset.pwhSlot!==undefined){if(harmonyDemo.active)return;const i=Number(btn.dataset.pwhSlot),key=readHarmony().slots[i];if(!HABITS[key])return;harmonyReturnSlot=i;harmonyHabit=key;openTool(NATIVE_HABITS.has(key)?key:'habit');return;}
+ if(btn.dataset.pwhSlot!==undefined){if(harmonyDemo.active)return;if(quickSuppressed?.button===btn&&Date.now()<quickSuppressed.until){quickSuppressed=null;return;}if(btn.classList.contains('pw-harmony-leaf'))openQuick(btn);else openHarmonyDetail(btn);return;}
  if(btn.id==='pwHabitHealth'){$('calendarSpaceDialog').close();window.SEYVEO_HEALTH?.open();return;}
  if(btn.dataset.pwDuration){
   if(session)return;
