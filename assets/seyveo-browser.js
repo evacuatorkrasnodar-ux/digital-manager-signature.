@@ -134,7 +134,8 @@ const key='seyveo-browser-bookmarks-v1';
 const collectionsKey='seyveo-browser-collections-v1';
 const sessionKey='seyveo-browser-session-v1';
 function restoreSession(){try{const s=JSON.parse(localStorage.getItem(sessionKey)||'null');if(!s||!Array.isArray(s.tabs))return;const items=s.tabs.slice(0,20).filter(t=>t&&Number.isInteger(t.id)&&Array.isArray(t.entries)).map(t=>{const entries=t.entries.filter(u=>typeof u==='string'&&secureUrl(u)).slice(0,40);return{id:t.id,entries,position:Math.max(-1,Math.min(Number.isInteger(t.position)?t.position:-1,entries.length-1))}});if(items.length){tabs=items;active=tabs.some(t=>t.id===s.active)?s.active:tabs[0].id;nextId=Math.max(...tabs.map(t=>t.id),0)+1}if(Array.isArray(s.closed))recentlyClosed=s.closed.map(normalizeClosed).filter(Boolean).slice(0,25)}catch{}}
-function persistSession(){try{localStorage.setItem(sessionKey,JSON.stringify({tabs,active,closed:recentlyClosed}))}catch{}}
+let lastPersistedSession=null;
+function persistSession(){try{const value=JSON.stringify({tabs,active,closed:recentlyClosed});if(value===lastPersistedSession)return;localStorage.setItem(sessionKey,value);lastPersistedSession=value}catch{}}
 
 let showManagerHistory=false;
 let expandedHistory=null;
@@ -844,7 +845,7 @@ function render(){
   contList.append(card);
  }
  tabArea.replaceChildren();
- for(const item of tabs){const pill=document.createElement('span');pill.className='seyveo-browser-tab'+(item.id===active?' is-active':'');
+ if(!window.SEYVEO_BROWSER_DOCK?.isActive?.())for(const item of tabs){const pill=document.createElement('span');pill.className='seyveo-browser-tab'+(item.id===active?' is-active':'');
   // Site-specific glass tint, based on known site branding, never on inaccessible page pixels.
   const tabAddress=item.entries[item.position];
   if(tabAddress){
@@ -995,6 +996,7 @@ grab.addEventListener('pointercancel',()=>{grabStart=null});
 grab.addEventListener('click',()=>close());
 function open(value){
  if(value&&!secureUrl(value))return false;
+ if(closeTimer!==null){clearTimeout(closeTimer);closeTimer=null;root.classList.remove('sb-exiting')}
  suspendedForSayvi=false;
  try{localStorage.setItem('seyveo-browser-discovery-v1','seen')}catch{}
  root.hidden=false;
@@ -1003,7 +1005,8 @@ function open(value){
  document.dispatchEvent(new Event('seyveo:browser-open'));
  return true;
 }
-function close(){if(root.hidden||root.classList.contains('sb-exiting'))return;root.classList.add('sb-exiting');setTimeout(finishBrowserClose,220)}
+let closeTimer=null;
+function close(){if(root.hidden||root.classList.contains('sb-exiting'))return;root.classList.add('sb-exiting');closeTimer=setTimeout(()=>{closeTimer=null;finishBrowserClose()},220)}
 function finishBrowserClose(){root.classList.remove('sb-exiting');hideNativeSite();suspendedForSayvi=false;expandedHistory=null;closeBrowserSearch();tabManager(false);root.hidden=true;document.body.classList.remove('seyveo-browser-open');frame.removeAttribute('src');displayedTab=null;document.dispatchEvent(new Event('seyveo:browser-close'))}
 /* The dock house means SEYVEO Home, not Browser's internal blank tab.
    Keep all tab entries in the existing session for the next Browser visit. */
