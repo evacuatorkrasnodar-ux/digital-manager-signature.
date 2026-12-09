@@ -344,18 +344,18 @@
 /* Chameleon music faces — only the selected musical dial inherits the song palette. */
 #svWatchGallery .sw-chameleon-hub{display:none}
 #svWatchGallery .sw-stage.is-chameleon{--sw-chameleon-top:#315759;--sw-chameleon-bottom:#101c21;--sw-chameleon-accent:#a5c9b9;--sw-chameleon-ink:#eef5f1;--sw-chameleon-muted:#afc5bb}
-#svWatchGallery .sw-stage.is-chameleon .pw-harmony-final-field{opacity:1}
-#svWatchGallery .sw-stage.is-chameleon .pw-harmony-final-field>:is(circle,rect){fill:url(#sw-chameleon-gradient)}
+#svWatchGallery .sw-stage.pw-harmony-flower.is-face.is-chameleon .pw-harmony-final-field{opacity:1!important;visibility:visible}
+#svWatchGallery .sw-stage.is-chameleon .pw-harmony-final-field>:is(circle,rect){fill:url(#sw-chameleon-gradient)!important}
 #svWatchGallery .sw-stage.is-chameleon .sw-chameleon-top{stop-color:var(--sw-chameleon-top)}
 #svWatchGallery .sw-stage.is-chameleon .sw-chameleon-bottom{stop-color:var(--sw-chameleon-bottom)}
 #svWatchGallery .sw-stage.is-chameleon :is(.sw-chameleon-top,.sw-chameleon-bottom){transition:stop-color 1.4s ease}
 #svWatchGallery .sw-stage.is-chameleon :is(.sw-brand,.sw-spectrum rect){fill:var(--sw-chameleon-accent);transition:fill 1.4s ease}
 #svWatchGallery .sw-stage.is-chameleon .sw-time{fill:var(--sw-chameleon-ink);transition:fill 1.4s ease;font-size:72px;font-weight:300}
 #svWatchGallery .sw-stage.is-chameleon :is(.sw-date,.sw-motto){fill:var(--sw-chameleon-muted);transition:fill 1.4s ease}
-#svWatchGallery .sw-stage.is-chameleon :is(.pw-clock-tick,.sw-square-tick){stroke:var(--sw-chameleon-muted);transition:stroke 1.4s ease}
-#svWatchGallery .sw-stage.is-chameleon :is(.pw-clock-tick.is-major,.sw-square-tick.is-major,.pw-clock-hour,.pw-clock-minute){stroke:var(--sw-chameleon-accent);transition:stroke 1.4s ease}
+#svWatchGallery .sw-stage.is-chameleon :is(.pw-clock-tick,.sw-square-tick){stroke:var(--sw-chameleon-muted)!important;transition:stroke 1.4s ease}
+#svWatchGallery .sw-stage.is-chameleon :is(.pw-clock-tick.is-major,.sw-square-tick.is-major,.pw-clock-hour,.pw-clock-minute){stroke:var(--sw-chameleon-accent)!important;transition:stroke 1.4s ease}
 #svWatchGallery .sw-stage.is-chameleon :is(.pw-clock-hour-rim,.pw-clock-minute-rim){stroke:#e5e9e9}
-#svWatchGallery .sw-stage.is-chameleon .pw-clock-second{fill:var(--sw-chameleon-accent);stroke:var(--sw-chameleon-ink);transition:fill 1.4s ease,stroke 1.4s ease}
+#svWatchGallery .sw-stage.is-chameleon .pw-clock-second{fill:var(--sw-chameleon-accent)!important;stroke:var(--sw-chameleon-ink)!important;transition:fill 1.4s ease,stroke 1.4s ease}
 #svWatchGallery .sw-stage[data-face="chameleon-analog"] :is(.pw-harmony-core,#swg-pwHarmonyFace,#sw-date){display:none}
 #svWatchGallery .sw-stage[data-face="chameleon-analog"] .sw-digital{opacity:1;visibility:visible}
 #svWatchGallery .sw-stage[data-face="chameleon-analog"] .sw-brand{transform:translateY(-13px)}
