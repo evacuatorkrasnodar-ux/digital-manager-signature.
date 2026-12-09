@@ -976,16 +976,15 @@ function returnFaceToCare(){
 }
 function applyFaceMode(enabled){
  const care=$('pwCare'),flower=$('pwHarmonyFlower'),button=$('pwFaceToggle');
- const usable=!care.classList.contains('is-intro')&&!care.classList.contains('is-picking')&&!flower.classList.contains('is-assembling')&&(!harmonyDemo.active||interactivePreview());
- const face=usable&&enabled;
- if(!face&&liveFace)leaveLiveFace();
- care.classList.toggle('is-face',face);flower.classList.toggle('is-face',face);
- flower.classList.toggle('is-live-face',face&&liveFace);
- $('pwFaceRingBack').hidden=!(face&&liveFace);
- button.hidden=!usable;
- button.setAttribute('aria-label',liveFace?'Сказать время. Удерживайте, чтобы говорить с Сэйви':face?'Раскрыть живую Сэйви':'Показать циферблат гармонии');
- button.setAttribute('aria-pressed',String(face));
- const leaves=$('pwHarmonyLeaves');if(face)leaves.setAttribute('inert','');else if(quickOverlay.hidden)leaves.removeAttribute('inert');
+ // Clock-face presentation now belongs exclusively to Settings → Devices → Watches.
+ // Care remains the Harmony dashboard; do not restore a saved clock-face state here.
+ if(liveFace)leaveLiveFace();
+ care.classList.remove('is-face');flower.classList.remove('is-face','is-live-face');
+ $('pwFaceRingBack').hidden=true;
+ button.hidden=true;button.setAttribute('aria-pressed','false');
+ button.setAttribute('aria-label','Циферблат доступен в разделе «Часы и браслеты»');
+ $('pwLiveTime').textContent='';
+ const leaves=$('pwHarmonyLeaves');if(quickOverlay.hidden)leaves.removeAttribute('inert');
 }
 function toggleFaceMode(){
  if(radialDraft||!quickOverlay.hidden||$('pwFaceToggle').hidden)return;
