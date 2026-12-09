@@ -930,7 +930,14 @@ function openQuick(button){
    quickDone(ok,'Практика отмечена.');
   })]);
  }else if(key==='sleep'){
-  buttons([action('Записать сон',()=>detail(),true)]);
+  const quality=document.createElement('select');quality.setAttribute('aria-label','Как спалось');
+  for(const [value,label] of [['normal','Обычно'],['good','Хорошо'],['poor','Беспокойно']]){const opt=text('option',label);opt.value=value;quality.append(opt);}
+  const old=state.sleep.find(x=>x.date===today());quality.value=old?.quality||'normal';
+  const label=text('label','Как спалось','pw-quick-sleep-quality');label.append(quality);actions.append(label);
+  numberField('Часов сна',r.value,.5,24,.5,n=>{
+   const ok=saveSleepEntry(today(),n,quality.value);
+   if(ok)renderSleep();quickDone(ok,'Сон записан.');
+  });
  }else if(m.max===1){
   buttons([action(r.value?'Отменить отметку':'Отметить выполненным',()=>quickAddHabit(key,r.value?0:1),true)]);
   if(key==='gratitude')buttons([action('Написать хороший момент',()=>detail())]);
@@ -1078,16 +1085,19 @@ function recordMed(e){
   $('pwMedForm').reset();setInputDefaults();renderMeds();notice('Запись сохранена на устройстве.');
  }
 }
+function saveSleepEntry(date,hours,quality){
+ if(!dateOk(date)||date>today()||!Number.isFinite(hours)||hours<.5||hours>24||hours*2%1!==0||!['good','normal','poor'].includes(quality)){notice('Проверьте дату и часы сна.');return false;}
+ return save(d=>{
+   const existing=d.sleep.find(x=>x.date===date);
+   if(existing){existing.hours=hours;existing.quality=quality;}
+   else d.sleep.push({id:'sleep-'+Date.now(),date,hours,quality});
+   d.sleep=d.sleep.slice(-250);
+ });
+}
 function recordSleep(e){
  e.preventDefault();
  const date=$('pwSleepDate').value,hours=Number($('pwSleepHours').value),quality=$('pwSleepQuality').value;
- if(!dateOk(date)||date>today()||!Number.isFinite(hours)||hours<.5||hours>24||hours*2%1!==0){notice('Проверьте дату и часы сна.');return;}
- if(save(d=>{
-  const existing=d.sleep.find(x=>x.date===date);
-  if(existing){existing.hours=hours;existing.quality=quality;}
-  else d.sleep.push({id:'sleep-'+Date.now(),date,hours,quality});
-  d.sleep=d.sleep.slice(-250);
- })){renderSleep();$('pwSleepHours').value='';notice('Сон записан.');}
+ if(saveSleepEntry(date,hours,quality)){renderSleep();$('pwSleepHours').value='';notice('Сон записан.');}
 }
 function recordCycle(e){
  e.preventDefault();
