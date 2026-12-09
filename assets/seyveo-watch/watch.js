@@ -185,15 +185,37 @@ function paintDigital(now){
   stage.setAttribute('aria-label','Время '+time);
  }
 }
+function pixelMatrixLevels(audioActive,now){
+ const phase=now/1000,reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true;
+ return Array.from({length:31},(_,i)=>{
+  const wave=reduce?.5:.5+.5*Math.sin(phase*.82-i*.37);
+  const slow=reduce?.5:.5+.5*Math.sin(phase*.29+i*.19);
+  const count=audioActive?Math.min(8,Math.max(1,Math.round(smooth[i]*8))):reduce?1:1+Math.round(wave*1.25+slow*.65);
+  return Array.from({length:8},(_,j)=>{
+   if(audioActive)return j<count?Math.max(.5,.97-j*.055):.055;
+   const breath=reduce?.5:.5+.5*Math.sin(phase*.74-i*.16-j*.11);
+   return j<count?.105+breath*.075-j*.009:.028+breath*.018;
+  });
+ });
+}
 function paintSpectrum(){
  let valid=false;try{valid=window.SEYVEO_MOBILE_AUDIO?.readOutputSpectrum?.(bands)===true}catch{}
  if(!valid)bands.fill(0);
  for(let i=0;i<31;i++)smooth[i]=valid?Math.max(bands[i],smooth[i]*.78):0;
+ const audioActive=valid&&bands.some(value=>value>.024);
  if(face!=='pixel')dialog.querySelectorAll('#sw-bars [data-band]').forEach((r,i)=>{const h=2+smooth[i]*44;r.setAttribute('height',h.toFixed(2));r.setAttribute('y',(254-h).toFixed(2));r.setAttribute('opacity',valid?'.9':'.18')});
- else dialog.querySelectorAll('#sw-segments [data-band]').forEach((g,i)=>{const count=Math.round(smooth[i]*8);Array.from(g.children).forEach((r,j)=>r.setAttribute('opacity',j<count?String(.98-j*.035):'.07'))});
- const status=dialog.querySelector('.sw-status'),value=valid?'Спектр музыкального выхода · 31 полоса':'Спектр в ожидании доступного музыкального сигнала';
+ else{
+  const matrix=dialog.querySelector('#sw-segments'),mode=audioActive?'music':'idle';
+  if(matrix.dataset.mode!==mode)matrix.dataset.mode=mode;
+  const frame=pixelMatrixLevels(audioActive,performance.now());
+  dialog.querySelectorAll('#sw-segments [data-band]').forEach((g,i)=>Array.from(g.children).forEach((r,j)=>{
+   const opacity=frame[i][j],previous=Number(r.getAttribute('opacity'));
+   if(!Number.isFinite(previous)||Math.abs(previous-opacity)>.012)r.setAttribute('opacity',opacity.toFixed(3));
+  }));
+ }
+ const status=dialog.querySelector('.sw-status'),value=audioActive?'Спектр музыкального выхода · 31 полоса':'Эквалайзер мягко дышит в ожидании музыки';
  const ambient=isChameleon()&&stage.dataset.chameleonMode==='ambient';
- const hint=queueOpen()?'Листай треки и коснись нужного для воспроизведения':stage.classList.contains('is-remote-open')?'Управление текущим плеером SEYVEO':(ambient?'Chameleon · живые оттенки без музыки':value)+' · коснись спектра, чтобы открыть пульт';
+ const hint=queueOpen()?'Листай треки и коснись нужного для воспроизведения':stage.classList.contains('is-remote-open')?'Управление текущим плеером SEYVEO':(ambient?'Chameleon · живые оттенки без музыки':value)+' · коснись пульта, чтобы управлять музыкой';
  if(status.textContent!==hint)status.textContent=hint;
  if(stage.classList.contains('is-remote-open'))stage.querySelectorAll('.sw-remote-spectrum i').forEach((el,i)=>el.style.setProperty('--sw-level',String(.12+smooth[i]*.88)));
 }
