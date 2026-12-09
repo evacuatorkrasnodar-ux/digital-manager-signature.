@@ -440,12 +440,39 @@ function openCareWatch(mode,key='',origin=''){
  if(mode==='circle')renderCareCircle();else renderCareWheel();
  window.SEYVEO_SIGNATURE?.wake?.();
 }
+/* Square Harmony: exact rounded-rectangle clipping, with the live Signature visible
+   through the central opening. Same habit ordering and angular progress as round. */
+function squareCareWedge(from,to){
+ const count=Math.max(1,Math.ceil((to-from)/30)),points=[];
+ for(let i=0;i<=count;i++){const a=(from+(to-from)*i/count)*Math.PI/180;points.push([160+360*Math.sin(a),160-360*Math.cos(a)].join(' '));}
+ return 'M160 160 L'+points.join(' L')+' Z';
+}
 function renderCareCircle(){
  const circle=stage.querySelector('.sw-care-circle'),rows=careApi()?.circle?.()||[];
  circle.replaceChildren();circle.classList.toggle('is-dense',rows.length>6);
+ const square=stage.dataset.shape==='square';
  const svg=document.createElementNS(SVG,'svg');svg.setAttribute('viewBox','0 -35 320 390');svg.setAttribute('aria-hidden','true');
  svg.innerHTML='<defs><linearGradient id="swCarePearl" x1="10%" y1="0%" x2="95%" y2="100%"><stop class="sw-care-pearl-light" offset="0"/><stop class="sw-care-pearl-mid" offset=".48"/><stop class="sw-care-pearl-edge" offset="1"/></linearGradient><radialGradient id="swCareJade" cx="35%" cy="22%" r="95%"><stop class="sw-care-jade-light" offset="0"/><stop class="sw-care-jade-mid" offset=".55"/><stop class="sw-care-jade-edge" offset="1"/></radialGradient></defs>';
- for(const item of rows){
+ if(square){
+  // The inner screen starts just inside the original square clock tick marks.
+  // Even-odd clipping leaves a rounded-square 96 × 96 opening for the original canvas.
+  const clip=document.createElementNS(SVG,'clipPath');clip.id='swCareSquareClip';
+  const aperture=document.createElementNS(SVG,'path');
+  aperture.setAttribute('d','M51 -10 H269 Q298 -10 298 19 V301 Q298 330 269 330 H51 Q22 330 22 301 V19 Q22 -10 51 -10 Z M132 112 H188 Q208 112 208 132 V188 Q208 208 188 208 H132 Q112 208 112 188 V132 Q112 112 132 112 Z');
+  aperture.setAttribute('clip-rule','evenodd');clip.append(aperture);svg.querySelector('defs').append(clip);
+  const group=document.createElementNS(SVG,'g');group.setAttribute('clip-path','url(#swCareSquareClip)');
+  const add=(d,cls,attrs={})=>{const el=document.createElementNS(SVG,'path');el.setAttribute('d',d);el.setAttribute('class',cls);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);group.append(el);};
+  rows.forEach((item,i)=>{
+   const step=360/rows.length,from=(i-1)*step,to=i*step,ratio=Math.max(0,Math.min(1,Number(item.ratio)||0));
+   const path=squareCareWedge(from,to);add(path,'sw-care-petal');
+   if(ratio>0)add(squareCareWedge(from,from+step*ratio),'sw-care-square-progress',{fill:'url(#swCareJade)'});
+   if(rows.length>1){const a=from*Math.PI/180;add('M160 160 L'+(160+360*Math.sin(a))+' '+(160-360*Math.cos(a)),'sw-care-petal-edge');}
+  });
+  svg.append(group);
+  if(rows.length){
+   const rim=document.createElementNS(SVG,'rect');rim.setAttribute('x','112');rim.setAttribute('y','112');rim.setAttribute('width','96');rim.setAttribute('height','96');rim.setAttribute('rx','20');rim.setAttribute('class','sw-care-petal-edge');svg.append(rim);
+  }
+ }else for(const item of rows){
   const g=item.geometry;
   const petal=document.createElementNS(SVG,'path');petal.setAttribute('d',g.path);petal.setAttribute('class','sw-care-petal');svg.append(petal);
   const progress=document.createElementNS(SVG,'path');progress.setAttribute('d',g.sweep);progress.setAttribute('class','sw-care-petal-progress');progress.setAttribute('stroke-width',g.sweepWidth);progress.setAttribute('pathLength','100');progress.setAttribute('stroke-dasharray',(item.ratio*100)+' 100');progress.setAttribute('opacity',item.ratio>0?'1':'0');svg.append(progress);
@@ -453,7 +480,9 @@ function renderCareCircle(){
  }
  circle.append(svg);
  for(const item of rows){
-  const b=document.createElement('button');b.type='button';b.className='sw-care-leaf';const inset=rows.length>6?.84:.77,x=160+(item.geometry.cx-160)*inset,y=160+(item.geometry.cy-160)*inset;b.style.left=(x/320*100)+'%';b.style.top=((y+35)/390*100)+'%';
+  const b=document.createElement('button');b.type='button';b.className='sw-care-leaf';const inset=rows.length>6?.84:.77;let x=160+(item.geometry.cx-160)*inset,y=160+(item.geometry.cy-160)*inset;
+  if(square){const angle=Math.atan2(item.geometry.cx-160,160-item.geometry.cy)*180/Math.PI,[ox,oy]=squarePoint(angle,22),factor=rows.length>6?.76:.72;x=Math.max(49,Math.min(271,160+(ox-160)*factor));y=160+(oy-160)*factor;}
+  b.style.left=(x/320*100)+'%';b.style.top=((y+35)/390*100)+'%';
   b.setAttribute('aria-label',item.label+(item.goal?' · '+Math.round(item.ratio*100)+'%':''));
   b.innerHTML=item.icon;b.append(careText('span',item.label),careText('small',item.goal?Math.round(item.ratio*100)+'%':'—'));
   b.addEventListener('click',()=>openCareWatch('actions',item.key,'circle'));circle.append(b);
