@@ -38,6 +38,7 @@ import {analyzeBusinessMail} from './mail-intelligence.mjs';
 import {addApprovedExample,learningStats,findApprovedExamples} from './approved-learning.mjs';
 import {createLearningQueue} from './learning-queue.mjs';
 import {createVoiceWorker} from './voice-worker.mjs';
+import {createFixedVoiceCache,isFixedVoicePhrase} from './voice-cache.mjs';
 import {transcribeNoteAudio,noteAudioFormat,MAX_NOTE_AUDIO_BYTES} from './note-audio-transcriber.mjs';
 import {readApprovedWelcome,prepareWelcomeForPlayback} from './sayvi-approved-welcome.mjs';
 import {createBraveContextProvider,searchWithSources} from './live-search.mjs';
@@ -290,6 +291,7 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
  const memories=memoryStore||createMemoryStore();
  const proposals=learningQueue||createLearningQueue({approveExample:addApprovedExample});
  const voiceRunner=createVoiceWorker();
+ const fixedVoiceCache=createFixedVoiceCache();
  process.once('exit',()=>voiceRunner.close());
  let recognitionBusy=false,recognitionMinute=-1,recognitionCount=0;
  let discoveryMinute=-1,discoveryCount=0;
@@ -733,9 +735,13 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
     if(phrase.length<2||phrase.length>450)throw Error('Допустимая длина текста — от 2 до 450 символов.');
     // Request order is preserved: never run two CPU syntheses concurrently.
     // A cancelled browser may leave an in-flight synthesis; a retry can reuse it.
-    let wav=voiceCache.get(phrase);
+    const fixed=isFixedVoicePhrase(phrase);
+    if(fixed&&!await fixedVoiceCache.approved()){
+     send(res,503,{error:'Утверждённый голос Сэйви не активирован.'});return;
+    }
+    let wav=fixed?await fixedVoiceCache.read(phrase):voiceCache.get(phrase);
     if(wav){
-     voiceCache.delete(phrase);voiceCache.set(phrase,wav);
+     if(!fixed){voiceCache.delete(phrase);voiceCache.set(phrase,wav);}
      console.log('[SEYVEO Voice] Использую готовое локальное аудио.');
     }else{
      let promise=voiceJobs.get(phrase);
@@ -749,10 +755,17 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
        try{
         const output=join(folder,'reply.wav');
         // Same approved Qwen3-TTS voice and reference recording, unchanged.
+        if(fixed){
+         await voiceRunner.warmup();
+         if(voiceRunner.voiceIdentity()!=='approved'||!await fixedVoiceCache.approved())throw Error('Для этой фразы нужен утверждённый голос Сэйви. Перезапусти сервер после активации.');
+        }
         await voiceRunner.generate(phrase,output);
         const bytes=await readFile(output);
         if(bytes.length<44||bytes.length>15000000)throw Error('Неподдерживаемый размер аудио.');
-        rememberWav(phrase,bytes);
+        if(fixed){
+         if(!await fixedVoiceCache.approved())throw Error('Утверждённый голос больше недоступен.');
+         await fixedVoiceCache.store(phrase,bytes);
+        }else rememberWav(phrase,bytes);
         return bytes;
        }finally{
         await rm(folder,{recursive:true,force:true}).catch(()=>{});

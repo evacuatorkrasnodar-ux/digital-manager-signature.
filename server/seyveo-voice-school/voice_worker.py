@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import os
 import sys
 import traceback
 from pathlib import Path
@@ -36,6 +37,8 @@ def main():
     configure_stdio()
     try:
         reference = app_reference()
+        if os.environ.get('SEYVEO_APPROVED_VOICE_ONLY') == '1' and reference != active_path():
+            raise ValueError('Утверждённый голос Сэйви не активирован.')
     except ValueError as error:
         reply({"type": "fatal", "error": str(error)[:300]})
         return 1

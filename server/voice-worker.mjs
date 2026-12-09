@@ -8,17 +8,18 @@ import {fileURLToPath} from 'node:url';
 const WORKER_SCRIPT=resolve(dirname(fileURLToPath(import.meta.url)),'seyveo-voice-school','voice_worker.py');
 
 export function createVoiceWorker({spawnChild=spawn,python=process.platform==='win32'?'py':'python3',script=WORKER_SCRIPT}={}){
- let child=null,boot=null,bootResolve=null,bootReject=null,task=null,serial=0,buffer='';
+ let child=null,boot=null,bootResolve=null,bootReject=null,task=null,serial=0,buffer='',identity='';
  function reset(error){
   const failure=error instanceof Error?error:new Error(String(error||'Голосовой движок остановился.'));
   if(bootReject){const reject=bootReject;bootReject=null;bootResolve=null;reject(failure)}
   if(task){const rejected=task;task=null;clearTimeout(rejected.timer);rejected.reject(failure)}
-  child=null;boot=null;buffer='';
+  child=null;boot=null;buffer='';identity='';
  }
  function handle(line){
   let data;
   try{data=JSON.parse(line)}catch{return}
   if(data.type==='ready'){
+   identity=data.voice==='approved'?'approved':data.voice==='legacy'?'legacy':'';
    if(bootResolve){const resolveReady=bootResolve;bootResolve=null;bootReject=null;resolveReady()}
    return;
   }
@@ -84,5 +85,5 @@ export function createVoiceWorker({spawnChild=spawn,python=process.platform==='w
  function close(){
   if(child){const proc=child;reset(new Error('Голосовой движок остановлен.'));proc.kill()}
  }
- return {generate,warmup:start,close};
+ return {generate,warmup:start,close,voiceIdentity:()=>identity};
 }
