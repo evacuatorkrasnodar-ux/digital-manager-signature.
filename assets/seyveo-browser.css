@@ -100,6 +100,34 @@
 .sb-manager-switcher{display:flex;gap:7px;margin-bottom:16px}
 .sb-manager-switcher button{flex:1}
 .sb-browser-panel-scrim{position:fixed;z-index:2147483001;inset:0;background:#00000022;backdrop-filter:blur(3px)}
+
+/* Mobile navigation refinement: address is the primary control, tabs are secondary */
+.seyveo-browser .sb-browser-sitebar{order:1;width:min(100%,690px);margin:0 auto 10px;min-height:54px;height:54px;border-radius:20px;padding:0 13px;background:color-mix(in srgb,var(--orb-ink) 5%,var(--orb-panel));}
+.seyveo-browser .seyveo-browser-tabs{order:2;flex:0 0 34px;min-height:34px;height:34px;margin:0 auto 10px;gap:6px}
+.seyveo-browser .seyveo-browser-tabs>[data-tabs]{gap:6px}
+.seyveo-browser .seyveo-browser-tab{max-width:112px;min-height:30px;border-radius:11px;background:color-mix(in srgb,var(--orb-ink) 3%,transparent)}
+.seyveo-browser .seyveo-browser-tab.is-active{background:color-mix(in srgb,var(--orb-ink) 8%,transparent)}
+.seyveo-browser .seyveo-browser-tab button:first-child{max-width:82px;padding:5px 7px;font-size:9px}
+.seyveo-browser .seyveo-browser-tab button:last-child{padding:3px 6px;font-size:14px}
+.seyveo-browser .seyveo-browser-tabs>[data-new]{width:30px;height:30px;border-radius:10px;font-size:17px}
+.seyveo-browser .seyveo-browser-content{order:3;flex:1 1 auto;min-height:0;border-radius:20px}
+.seyveo-browser .seyveo-browser-blocked{background:transparent}
+.seyveo-browser .sb-browser-embed-message{width:min(100%,320px);gap:9px;padding:19px 18px;border-radius:20px;background:color-mix(in srgb,var(--orb-ink) 5%,var(--orb-panel));box-shadow:0 14px 40px #0000000a}
+.seyveo-browser .sb-browser-embed-message strong{font-size:14px;font-weight:550}
+.seyveo-browser .sb-browser-embed-message p{font-size:11px;line-height:1.45}
+.seyveo-browser .sb-browser-embed-message button{padding:8px 12px;border-radius:12px}
+body.seyveo-browser-open footer.dock.seyveo-browser-dock{width:min(calc(100vw - 34px),390px);height:58px;min-height:58px;padding:5px 8px;gap:3px}
+body.seyveo-browser-open footer.dock.seyveo-browser-dock>button{flex:1 1 0;min-width:0;height:46px;min-height:46px;padding:3px 2px;white-space:nowrap}
+body.seyveo-browser-open footer.dock.seyveo-browser-dock>button span{font-size:9px;letter-spacing:-.02em}
+body.seyveo-browser-open footer.dock.seyveo-browser-dock>button svg{width:20px;height:20px}
+@media(max-width:520px){
+ .seyveo-browser .sb-browser-sitebar{margin-bottom:8px;min-height:52px;height:52px}
+ .seyveo-browser .seyveo-browser-tabs{margin-bottom:8px}
+ .seyveo-browser .seyveo-browser-tab{max-width:104px}
+ .seyveo-browser .seyveo-browser-tab button:first-child{max-width:74px}
+ body.seyveo-browser-open footer.dock.seyveo-browser-dock{width:calc(100vw - 34px);height:58px;min-height:58px}
+}
+
 /* Native SEYVEO dock stays the only bottom navigation */
 .seyveo-browser-bottom{display:none!important}
 body.seyveo-browser-open{overflow:hidden!important}
