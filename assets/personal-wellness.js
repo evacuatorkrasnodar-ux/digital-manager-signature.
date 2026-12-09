@@ -125,7 +125,7 @@ host.innerHTML=`
     <div class="pw-demo-heading"><strong>Демонстрация</strong><output id="pwDemoValue" for="pwDemoRange">0 %</output><button type="button" id="pwDemoExit">Выйти</button></div>
     <input id="pwDemoRange" type="range" min="0" max="100" step="1" value="0" aria-label="Демонстрационный прогресс">
     <div class="pw-demo-actions"><button type="button" id="pwDemoPrev">− 1 цель</button><button type="button" id="pwDemoPlay">Воспроизвести</button><button type="button" id="pwDemoNext">+ 1 цель</button><button type="button" id="pwDemoReset">0%</button></div>
-    <small>Только визуальный тест. Ваши записи не изменяются.</small>
+    <button type="button" id="pwDemoFirst" class="pw-demo-first">Первая встреча</button><small>Только визуальный тест. Ваши записи не изменяются.</small>
    </section>
    <button id="pwHarmonyChoose" class="pw-harmony-choose" type="button">
     <svg class="pw-harmony-choose-icon" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13"/><circle cx="16" cy="16" r="8"/><circle cx="16" cy="16" r="3"/></svg>
@@ -142,7 +142,7 @@ host.innerHTML=`
    </div>
   </div>
   <section id="pwCareDetail" class="pw-detail" hidden>
-   <div data-pw-panel="harmony-settings" hidden><header class="pw-panel-head"><h3>Мои цели</h3><p>Выберите от 1 до 12 направлений своей гармонии.</p></header><form id="pwHarmonyForm" class="pw-form"><div id="pwHarmonyOptions"></div><label class="pw-harmony-sound"><input type="checkbox" id="pwHarmonySound"> Мягкий звук завершения</label><p class="pw-caption">Процент — выполнение выбранных привычек, а не оценка здоровья. Цели необязательны, не нужно добиваться их через силу.</p><button type="submit" class="pw-primary">Сохранить</button></form></div>
+   <div data-pw-panel="harmony-settings" hidden><header class="pw-panel-head"><h3>Мои цели</h3><p>Выбери то, что важно для тебя.</p><button type="submit" form="pwHarmonyForm" id="pwHarmonyDone" aria-label="Готово"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg></button></header><form id="pwHarmonyForm" class="pw-form"><div id="pwHarmonyOptions"></div><details class="pw-harmony-advanced"><summary>Дополнительные настройки</summary><div id="pwHarmonyTargets"></div><label class="pw-harmony-sound"><input type="checkbox" id="pwHarmonySound"> Мягкий звук завершения</label><p class="pw-caption">Цели необязательны. Не нужно выполнять их через силу.</p></details></form></div>
    <div data-pw-panel="habit" hidden>
     <header class="pw-panel-head pw-habit-head"><h3 id="pwHabitTitle"></h3><p id="pwHabitDescription"></p></header>
     <div class="pw-habit-orbit" id="pwHabitOrbit"><svg viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="72" class="pw-habit-track"/><circle cx="80" cy="80" r="72" pathLength="100" class="pw-habit-arc" id="pwHabitArc" transform="rotate(-90 80 80)"/></svg><span id="pwHabitIcon"></span><strong id="pwHabitToday"></strong><small id="pwHabitGoal"></small></div>
@@ -262,7 +262,8 @@ careInfo.addEventListener('click',()=>{
  overview.addEventListener('click',()=>{careDialog.classList.toggle('pw-show-extra-overview');const section=$('pwHarmonyOverview');section.open=careDialog.classList.contains('pw-show-extra-overview');if(section.open)section.scrollIntoView({block:'nearest'});});
  const journal=text('button','Другие записи','pw-demo-launch');journal.type='button';
  journal.addEventListener('click',()=>{careDialog.classList.toggle('pw-show-extra-records');const section=$('calendarSpaceJournal');section.open=careDialog.classList.contains('pw-show-extra-records');if(section.open)section.scrollIntoView({block:'nearest'});});
- carePrivacy.append(demo,overview,journal);
+ const first=text('button','Первая встреча','pw-demo-launch');first.type='button';first.addEventListener('click',()=>{closeCareInfo();startFirstMeeting()});
+ carePrivacy.append(first,demo,overview,journal);
  if(!opening){closeCareInfo();return}
  carePrivacy.hidden=false;careInfo.setAttribute('aria-expanded','true');$('svCareScroll').scrollTop=0;
 });
@@ -473,7 +474,7 @@ function resetSectionTools(section){
  });
 }
 function openTool(key){
- closeQuick(false);endHarmonyDemo(false);stopHabitTimer();if(session)stopSession(false);
+ closeQuick(false);if(!(key==='harmony-settings'&&harmonyDemo.firstMeeting))endHarmonyDemo(false);stopHabitTimer();if(session)stopSession(false);
  const care=CARE_TOOLS.has(key),section=care?'care':'health';
  if(care){
   $('pwCycleDetail').hidden=true;
@@ -740,7 +741,7 @@ const HABIT_COPY=Object.freeze({water:'Личная цель по воде',step
 const TIMED_HABITS=new Set(['stretch','outdoors','meditation','digital','reading']);
 const HABIT_PRESETS={stretch:[2,5,10],outdoors:[5,15,30],meditation:[1,5,10],digital:[5,15,30],reading:[5,15,30]};
 let harmonyHabit='',harmonyReturnSlot=0,harmonyShownDay='',harmonyWasComplete=false,assemblyPending=false,assemblyTimer=0;
-const harmonyDemo={active:false,percent:0,timer:0,complete:false};
+const harmonyDemo={active:false,firstMeeting:false,previewSlots:null,percent:0,timer:0,complete:false};
 function harmonyIcon(key){
  const native=icon(key);if(native)return native;
  const paths={stretch:'M16 5a2 2 0 1 0 0 .1M7 11l9 3 9-3M16 14v7m0 0-5 7m5-7 5 7',outdoors:'M16 3 6 16h6L5 24h22l-7-8h6ZM16 24v5',meditation:'M16 6a3 3 0 1 0 0 .1M16 12l-5 7-6 4m11-11 5 7 6 4M10 26h12',digital:'M9 4h14v24H9zM13 24h6M5 5l22 22',morning:'M4 24h24M9 20a7 7 0 0 1 14 0M16 4v5M5 11l4 4m18-4-4 4',reading:'M16 8C12 4 7 4 3 6v20c5-2 9-2 13 1 4-3 8-3 13-1V6c-4-2-9-2-13 2v19',gratitude:'M16 27S4 20 4 12a6 6 0 0 1 12-2 6 6 0 0 1 12 2c0 8-12 15-12 15Z'};
@@ -753,7 +754,7 @@ function readHarmony(){
  const goals={};for(const [k,h] of Object.entries(HABITS)){const v=raw.goals?.[k];goals[k]=typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=h.max?v:h.goal}
  return {slots,goals,logs:raw.logs&&typeof raw.logs==='object'&&!Array.isArray(raw.logs)?raw.logs:{},sound:raw.sound===true,moments:raw.moments&&typeof raw.moments==='object'&&!Array.isArray(raw.moments)?raw.moments:{}};
 }
-function demoSlots(){const s=readHarmony().slots;return s.length?s:['water','steps','breath','eyes'];}
+function demoSlots(){if(harmonyDemo.previewSlots!==null)return harmonyDemo.previewSlots;const s=readHarmony().slots;return s.length?s:['water','steps','breath','eyes'];}
 function writeHarmony(change){try{const h=readHarmony();change(h);localStorage.setItem(HARMONY_KEY,JSON.stringify(h));return true}catch{notice('Не удалось сохранить личные цели.');return false}}
 function habitReading(key,h){
  const meta=HABITS[key],date=today();let value=null,goal=key==='water'?state.waterGoal:h.goals[key];
@@ -808,20 +809,29 @@ function mountHarmonyLayout(slots){
 function demoRatio(percent,n,i){return Math.max(0,Math.min(1,percent*n/100-i))}
 function pauseHarmonyDemo(){clearInterval(harmonyDemo.timer);harmonyDemo.timer=0;$('pwDemoPlay').textContent='Воспроизвести'}
 function setHarmonyDemo(percent){if(!harmonyDemo.active)return;harmonyDemo.percent=Math.max(0,Math.min(100,Number(percent)||0));$('pwDemoRange').value=String(Math.round(harmonyDemo.percent));$('pwDemoValue').textContent=Math.round(harmonyDemo.percent)+' %';renderHarmony();}
+function startFirstMeeting(){
+ if(space!=='care'||$('pwCare').classList.contains('is-focused'))return;
+ closeQuick(false);pauseHarmonyDemo();clearTimeout(assemblyTimer);assemblyPending=false;
+ harmonyDemo.active=true;harmonyDemo.firstMeeting=true;harmonyDemo.previewSlots=[];harmonyDemo.complete=false;harmonyDemo.percent=0;
+ $('pwHarmonyFlower').classList.remove('is-assembling','is-complete','is-celebrating');
+ $('pwHarmonyDemo').hidden=false;$('pwCare').classList.add('is-demo','is-first-demo');setHarmonyDemo(0);
+ window.SEYVEO_SIGNATURE?.wake?.();
+}
 function startHarmonyDemo(){
  closeQuick(false);
  if(space!=='care'||$('pwCare').classList.contains('is-focused'))return;
- pauseHarmonyDemo();harmonyDemo.active=true;harmonyDemo.complete=false;
+ pauseHarmonyDemo();harmonyDemo.active=true;harmonyDemo.firstMeeting=false;harmonyDemo.previewSlots=null;harmonyDemo.complete=false;$('pwCare').classList.remove('is-first-demo');
  $('pwHarmonyDemo').hidden=false;$('pwCare').classList.add('is-demo');
  setHarmonyDemo(0);
 }
 function endHarmonyDemo(restore=true){
  if(!harmonyDemo.active)return;
- pauseHarmonyDemo();harmonyDemo.active=false;harmonyDemo.complete=false;harmonyDemo.percent=0;
- $('pwHarmonyDemo').hidden=true;$('pwCare').classList.remove('is-demo');$('pwHarmonyChoose').disabled=false;$('pwHarmonyOverviewList').querySelectorAll('button').forEach(b=>b.disabled=false);
+ pauseHarmonyDemo();harmonyDemo.active=false;harmonyDemo.firstMeeting=false;harmonyDemo.previewSlots=null;harmonyDemo.complete=false;harmonyDemo.percent=0;clearTimeout(assemblyTimer);assemblyPending=false;$('pwHarmonyFlower').classList.remove('is-assembling');
+ $('pwHarmonyDemo').hidden=true;$('pwCare').classList.remove('is-demo','is-first-demo');$('pwHarmonyChoose').disabled=false;$('pwHarmonyOverviewList').querySelectorAll('button').forEach(b=>b.disabled=false);
  $('pwHarmonyFlower').classList.remove('is-celebrating');
  if(restore)renderHarmony();
 }
+$('pwDemoFirst').addEventListener('click',startFirstMeeting);
 $('pwDemoRange').addEventListener('input',e=>{pauseHarmonyDemo();setHarmonyDemo(e.target.value)});
 $('pwDemoReset').addEventListener('click',()=>{pauseHarmonyDemo();setHarmonyDemo(0)});
 $('pwDemoExit').addEventListener('click',()=>{endHarmonyDemo();careInfo.focus({preventScroll:true})});
@@ -860,7 +870,7 @@ function renderHarmony(celebrate=false){
  if(space!=='care')return;
  const h=readHarmony(),date=today(),flower=$('pwHarmonyFlower'),care=$('pwCare');if(!flower||care.classList.contains('is-focused'))return;
  if(harmonyDemo.active)h.slots=demoSlots();
- const intro=!h.slots.length&&!harmonyDemo.active;
+ const intro=!h.slots.length;
  const changed=care.classList.contains('is-intro')!==intro;
  care.classList.toggle('is-intro',intro);flower.classList.toggle('is-intro',intro);
  $('pwHarmonyWelcome').hidden=!intro;$('pwHarmonyGreeting').hidden=!intro;$('pwDayClock').hidden=intro||harmonyDemo.active;
@@ -869,12 +879,12 @@ function renderHarmony(celebrate=false){
   $('pwHarmonyHello').textContent=introGreeting();harmonyShownDay=date;harmonyWasComplete=false;
   if(changed)window.SEYVEO_SIGNATURE?.wake?.();return;
  }
- if(assemblyPending&&!harmonyDemo.active){
+ if(assemblyPending){
   assemblyPending=false;clearTimeout(assemblyTimer);flower.classList.add('is-assembling');
   assemblyTimer=setTimeout(()=>{flower.classList.remove('is-assembling');window.SEYVEO_SIGNATURE?.wake?.();},2400);
  }
  mountHarmonyLayout(h.slots);paintDayClock();
- if(changed)window.SEYVEO_SIGNATURE?.wake?.();
+ if(changed||flower.classList.contains('is-assembling'))window.SEYVEO_SIGNATURE?.wake?.();
  if(celebrate)void flower.offsetWidth;
  $('pwHarmonyDate').textContent=new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
  let sum=0,configured=0,finished=0;
@@ -1075,17 +1085,16 @@ window.SEYVEO_CARE_QUICK=Object.freeze({
 let harmonyDraft=null,habitStarted=0,habitElapsed=0,habitTimerId=0,habitTimerDay='';
 function mountHarmonySettings(){
  const h=readHarmony(),list=$('pwHarmonyOptions');list.replaceChildren();$('pwHarmonySound').checked=h.sound;
- harmonyDraft={slots:h.slots.slice(),goals:{...h.goals,water:state.waterGoal}};
- $('pwHarmonyForm').querySelector('[type=submit]').textContent=h.slots.length?'Сохранить':'Собрать мою гармонию';
+ harmonyDraft={slots:harmonyDemo.firstMeeting?[]:h.slots.slice(),goals:{...h.goals,water:state.waterGoal}};
+ $('pwHarmonyDone').setAttribute('aria-label','Готово');
  const grid=text('div','','pw-habit-library');grid.setAttribute('role','group');grid.setAttribute('aria-label','Выбор направлений');list.append(grid);
  const count=text('p','','pw-library-count');count.setAttribute('aria-live','polite');list.append(count);
- const heading=text('h3','Личные цели','pw-library-subtitle');list.append(heading);
- const fields=text('div','','pw-library-fields');list.append(fields);
+ const fields=$('pwHarmonyTargets');fields.replaceChildren();$('pwHarmonyForm').querySelector('details').open=false;
  const tiles=new Map();
  for(const [key,meta] of Object.entries(HABITS)){
   const card=text('button','','pw-library-tile');card.type='button';
   card.innerHTML='<span class="pw-library-check" aria-hidden="true"></span><span class="pw-library-icon">'+harmonyIcon(meta.icon)+'</span>';
-  card.append(text('strong',meta.label),text('small',HABIT_COPY[key]));
+  card.append(text('strong',meta.label));
   card.addEventListener('click',()=>{
    const slots=harmonyDraft.slots;
    if(slots.includes(key))harmonyDraft.slots=slots.filter(k=>k!==key);
@@ -1097,8 +1106,8 @@ function mountHarmonySettings(){
  function paint(){
   const {slots,goals}=harmonyDraft;
   for(const [key,button] of tiles){const active=slots.includes(key);button.setAttribute('aria-pressed',String(active));button.querySelector('.pw-library-check').textContent=active?'✓':''}
-  count.textContent='Выбрано '+slots.length+' из 12';fields.replaceChildren();
-  $('pwHarmonyForm').querySelector('[type=submit]').disabled=slots.length<1||slots.length>12;
+  count.textContent=slots.length?'Выбрано '+slots.length+' из 12':'Выбери хотя бы одно направление';fields.replaceChildren();
+  $('pwHarmonyDone').disabled=slots.length<1||slots.length>12;
   for(const key of slots){
    const meta=HABITS[key],row=text('div','','pw-library-goal'),copy=text('div','','pw-library-goal-copy');
    const pict=text('span','','pw-library-goal-icon');pict.innerHTML=harmonyIcon(meta.icon);copy.append(pict,text('strong',meta.label));row.append(copy);
@@ -1181,6 +1190,9 @@ $('pwHabitFinish').addEventListener('click',()=>{
 $('pwHarmonyForm').addEventListener('submit',e=>{
  e.preventDefault();if(!harmonyDraft)return;const slots=harmonyDraft.slots.slice();
  if(slots.length<1||slots.length>12||new Set(slots).size!==slots.length||slots.some(k=>!Object.prototype.hasOwnProperty.call(HABITS,k))){notice('Выберите от 1 до 12 разных направлений.');return}
+ if(harmonyDemo.firstMeeting){
+  harmonyDemo.previewSlots=slots.slice();harmonyDemo.firstMeeting=false;$('pwCare').classList.remove('is-first-demo');assemblyPending=true;$('pwCareBack').click();return;
+ }
  const goals={};for(const k of slots){const v=Number(harmonyDraft.goals[k]||0);if(!Number.isFinite(v)||v<0||v>HABITS[k].max||(k==='sleep'?v*2%1:v%1)||(k==='water'&&v>0&&v<250)){notice('Проверьте личную цель для '+HABITS[k].label+'.');return}goals[k]=v}
  if(Object.prototype.hasOwnProperty.call(goals,'water')&&goals.water!==state.waterGoal&&!save(d=>d.waterGoal=goals.water))return;
  const first=!readHarmony().slots.length;
@@ -1242,7 +1254,7 @@ host.addEventListener('click',event=>{
   $('svCareScroll').scrollTop=0;
   renderHarmony(true);
   const leaf=host.querySelector('#pwHarmonyLeaves [data-pwh-slot="'+harmonyReturnSlot+'"]');
-  const target=$('pwCare').classList.contains('is-intro')?$('pwHarmonyWelcome'):previous==='harmony-settings'?$('pwHarmonyChoose'):leaf&&!leaf.disabled?leaf:$('pwHarmonyChoose');
+  const target=$('pwCare').classList.contains('is-intro')?$('pwHarmonyWelcome'):harmonyDemo.active?$('pwDemoPlay'):previous==='harmony-settings'?$('pwHarmonyChoose'):leaf&&!leaf.disabled?leaf:$('pwHarmonyChoose');
   if(target)target.focus({preventScroll:true});
   notice('');
   return;
