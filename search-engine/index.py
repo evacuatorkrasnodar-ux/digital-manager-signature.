@@ -3,11 +3,14 @@ import argparse
 import json
 import re
 import sqlite3
+import time
+import math
 from urllib.parse import urlsplit
 
 def build(db, source):
     with sqlite3.connect(db) as conn:
         conn.execute("CREATE VIRTUAL TABLE IF NOT EXISTS pages USING fts5(url UNINDEXED, title, text, tokenize='unicode61')")
+        conn.execute("CREATE TABLE IF NOT EXISTS page_meta(url TEXT PRIMARY KEY, fetched_at REAL)")
         with open(source, encoding="utf-8") as file:
             for line in file:
                 try:
@@ -21,19 +24,46 @@ def build(db, source):
                     continue
                 conn.execute("DELETE FROM pages WHERE url=?", (url,))
                 conn.execute("INSERT INTO pages(url,title,text) VALUES(?,?,?)", (url,title,body))
+                try:
+                    fetched = float(item.get("fetched_at", 0))
+                    if not math.isfinite(fetched) or not 0 < fetched <= time.time():
+                        fetched = None
+                except (ValueError, TypeError):
+                    fetched = None
+                conn.execute("INSERT OR REPLACE INTO page_meta VALUES(?,?)", (url,fetched))
 
 def search(db, query, limit=20):
     terms = re.findall(r"[^\W_]+", query[:400], flags=re.UNICODE)[:12]
     if not terms:
         return []
+    terms = list(dict.fromkeys(t.casefold() for t in terms))
     expression = " AND ".join('"' + term + '"*' for term in terms)
+    limit = max(1,min(int(limit),50))
     with sqlite3.connect(db) as conn:
-        rows = conn.execute(
-            "SELECT url,title,snippet(pages,2,'','',' … ',24),bm25(pages,0,5,1) "
-            "FROM pages WHERE pages MATCH ? ORDER BY bm25(pages,0,5,1) LIMIT ?",
-            (expression,max(1,min(int(limit),50))))
-        return [{"url":u,"label":t or urlsplit(u).hostname,"snippet":s,"score":-rank}
-                for u,t,s,rank in rows]
+        has_meta = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='page_meta'").fetchone()
+        stamp = "m.fetched_at" if has_meta else "NULL"
+        join = " LEFT JOIN page_meta m ON m.url=pages.url" if has_meta else ""
+        sql = ("SELECT pages.url,title,snippet(pages,2,'','',' … ',24),bm25(pages,0,5,1)," + stamp +
+               " FROM pages" + join + " WHERE pages MATCH ? ORDER BY bm25(pages,0,5,1) LIMIT ?")
+        rows = list(conn.execute(sql,(expression, min(250,limit*5))))
+        partial = False
+        if not rows and len(terms)>1:
+            partial = True
+            rows = list(conn.execute(sql,(" OR ".join('"' + t + '"*' for t in terms),min(250,limit*5))))
+    if not rows:
+        return []
+    peak = max(1e-12,max(-row[3] for row in rows))
+    now = time.time()
+    results = []
+    for url,title,snippet,rank,fetched in rows:
+        title_words = re.findall(r"[^\W_]+",title.casefold())
+        coverage = sum(any(w.startswith(t) for w in title_words) for t in terms)/len(terms)
+        exact = " ".join(terms) in " ".join(title_words)
+        freshness = math.exp(-max(0,now-fetched)/(30*86400)) if fetched else 0
+        score = 0.75*(-rank/peak)+0.15*coverage+0.07*exact+0.03*freshness
+        results.append({"url":url,"label":title or urlsplit(url).hostname,"snippet":snippet,
+                        "score":round(score,6),"partial":partial,"fetched_at":fetched})
+    return sorted(results,key=lambda x:(-x["score"],x["url"]))[:limit]
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
