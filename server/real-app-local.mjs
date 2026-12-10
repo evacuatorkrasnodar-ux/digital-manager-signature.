@@ -45,6 +45,7 @@ import {createBraveContextProvider,searchWithSources} from './live-search.mjs';
 import {createSeyveoWebProvider} from './seyveo-web.mjs';
 import {searchLocalIndex} from './seyveo-index.mjs';
 import {searchWebIndex} from './seyveo-web-index.mjs';
+import {answerFromWebIndex} from './seyveo-index-answer.mjs';
 import {planPublicResearch,reviewPublicSources} from './intelligence/research-planner.mjs';
 import {composeEvidenceBrief} from './intelligence/evidence-brief.mjs';
 
@@ -578,6 +579,14 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
      res.end(audio);
     }
    }catch{send(res,503,{error:'Не удалось прочитать локальное приветствие Сэйви.'})}
+   return;
+  }
+  if(req.method==='POST'&&path==='/api/seyveo-web-index-answer'){
+   if(req.headers.origin!==localOrigin(req)){send(res,403,{error:'Недоверенная страница.'});return}
+   if(!/^application\/json(?:\s*;|$)/i.test(String(req.headers['content-type']||''))){send(res,415,{error:'Ожидается JSON.'});return}
+   let q;try{q=await readQuestion(req)}catch{send(res,400,{error:'Некорректный запрос.'});return}
+   try{const result=await answerFromWebIndex(q,ROOT);send(res,result.status==='busy'?429:200,result)}
+   catch{send(res,503,{status:'unavailable',sources:[]})}
    return;
   }
   if(req.method==='POST'&&path==='/api/seyveo-web-index-search'){
