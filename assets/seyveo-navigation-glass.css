@@ -1381,3 +1381,13 @@ html:root[data-theme="light"] body #sayviSurfacePage#sayviSurfacePage[data-sv-su
   transition:color 120ms ease!important;
  }
 }
+
+/* Card semantic ink is owned by the master card token, not generic blue primary actions.
+   Layered important paint takes precedence over unlayered component CSS. */
+@layer seyveo-semantic-actions{
+ :root[data-theme="light"] .sv-card-system--rendered[data-sv-card-standard="review-avatar-v2"]:not([data-preview-theme="dark"] *) .sv-card-actions > button.sv-card-action[data-card-role="primary"],
+ #seyveoCardStudio [data-preview-theme="light"] .sv-card-system--rendered[data-sv-card-standard="review-avatar-v2"] .sv-card-actions > button.sv-card-action[data-card-role="primary"],
+ html:root[data-theme="light"] body #svReviewRoom #seyveoLivingMoment .lm-field:not([data-lm-composing="true"]) .lm-actions button.lm-polymer.sv-card-icon-button[data-sv-card-icon="sayvi"]:not([hidden]){
+  --sv-action-ink:var(--sv-card-sayvi-accent,#216D68);
+ }
+}

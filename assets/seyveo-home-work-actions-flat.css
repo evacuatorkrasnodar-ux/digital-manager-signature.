@@ -221,7 +221,7 @@
 :root[data-theme="light"] #homePage #seyveoLivingMoment{
  --sv-card-proposal-surface:#F5F5F7;
  --sv-card-proposal-ink:#1C1C1E;
- --sv-card-accent-sayvi:#6E6E73;
+ --sv-card-accent-sayvi:var(--sv-card-sayvi-accent,#216D68);
  --sv-card-accent-reply:#526F86;
  --sv-card-quiet-ink:#636366;
 }

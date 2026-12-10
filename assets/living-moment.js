@@ -299,7 +299,7 @@ function createSurface(primary,other=[],real=false,taskId=''){
   if(!active)return;
   // Source message is already visible in the headline; detail is only for composing.
   if(workMode!=='choose'&&workMode!=='done'){
-   workDetails.append(create('p','lm-section-label',workMode==='sayvi'?'✧ СЭЙВИ ПОДГОТОВИЛА ОТВЕТ':'ВАШ ОТВЕТ'));
+   workDetails.append(create('p',workMode==='sayvi'?'lm-section-label sv-sayvi-proposal':'lm-section-label lm-section-label--reply',workMode==='sayvi'?'✧ СЭЙВИ ПОДГОТОВИЛА ОТВЕТ':'ВАШ ОТВЕТ'));
    const label=create('label','lm-mail-edit-label');
    const input=create('textarea','lm-mail-edit-input');input.rows=3;input.maxLength=1200;input.value=workDraft;
    input.setAttribute('aria-label','Текст ответа Елене');
@@ -510,7 +510,7 @@ function createSurface(primary,other=[],real=false,taskId=''){
       paint(after,newWords,'rgba(105,217,165,.22)');
      }
      compare.append(before);
-     compare.append(create('p','lm-section-label','СТАЛО · ПРЕДЛОЖЕНИЕ СЭЙВИ'));
+     compare.append(create('p','lm-section-label sv-sayvi-proposal','СТАЛО · ПРЕДЛОЖЕНИЕ СЭЙВИ'));
      compare.append(after);
      documentDetails.append(compare);
      const downloadDraft=(name,blob)=>{
@@ -555,7 +555,7 @@ function createSurface(primary,other=[],real=false,taskId=''){
    }
   }
   if(documentStep==='preview'){
-   documentDetails.append(create('p','lm-section-label','Предложение Сэйви'));
+   documentDetails.append(create('p','lm-section-label sv-sayvi-proposal','Предложение Сэйви'));
    const text=create('p','lm-document-proposal',documentNote);
    text.setAttribute('aria-label','Исправленный текст Сэйви — предпросмотр');
    documentDetails.append(text);
@@ -665,7 +665,7 @@ function createSurface(primary,other=[],real=false,taskId=''){
    // before Sayvi or the user has chosen to prepare one.
    return;
   }
-  mailDetails.append(create('p',mailStep==='edit'?'lm-section-label lm-section-label--reply':'lm-section-label',
+  mailDetails.append(create('p',mailStep==='edit'?'lm-section-label lm-section-label--reply':'lm-section-label sv-sayvi-proposal',
    mailStep==='edit'?'Ваш ответ':'Предложение Сэйви'));
   if(mailStep==='edit'){
    const field=create('div','lm-mail-edit-label');

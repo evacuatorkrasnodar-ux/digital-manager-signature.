@@ -190,16 +190,16 @@
 #svReviewRoom .lm-inline-item .lm-inline-note{
  color:#59616A;font-size:11.5px;line-height:1.4;
 }
-/* Blue is reserved for Sayvi's own observation and canonical orbit mark.
+/* Emerald is reserved for Sayvi's own observation and canonical orbit mark.
    All regular copy keeps the dark, readable Apple-like ink. */
 #svReviewRoom #seyveoLivingMoment .lm-section-label.sv-sayvi-observation{
  display:flex;align-items:center;gap:5px;
- margin:10px 0 5px;color:#217FCD!important;
+ margin:10px 0 5px;color:var(--sv-card-sayvi-accent,#216D68)!important;
  font-size:12px;font-weight:550;line-height:1.4;letter-spacing:.005em;
  text-transform:none;
 }
 #svReviewRoom #seyveoLivingMoment .sv-sayvi-observation img.lm-sayvi-mark{
- color:#217FCD!important;stroke:currentColor;
+ color:var(--sv-card-sayvi-accent,#216D68)!important;stroke:currentColor;
  width:17px!important;height:17px!important;min-width:17px!important;
  max-width:17px!important;min-height:17px!important;max-height:17px!important;
  margin:0!important;flex:0 0 17px!important;
@@ -261,7 +261,7 @@
 }
 #svReviewRoom #seyveoLivingMoment .lm-field:not([data-lm-composing="true"])
  .lm-actions .lm-polymer.sv-card-icon-button[data-sv-card-icon="sayvi"]{
- color:#217FCD!important;
+ color:var(--sv-card-sayvi-accent,#216D68)!important;
 }
 /* Field material is copied from the 60px dock: matte silver, translucent
    pearl rim and a soft inner silver highlight, without the retired mint. */
@@ -707,14 +707,10 @@ html:root[data-theme][data-theme] body footer.dock.sv-shared-dock:not(.seyveo-mu
 
 /* SEYVEO Emerald · Review room only. Keep the shared Pearl material,
    original card actions, keyboard/editing mode and 44px touch targets. */
-html:root body #svReviewRoom{--sv-review-accent:#216D68;--sv-review-action-height:44px;}
-html:root[data-theme="dark"] body #svReviewRoom{--sv-review-accent:#8BC9BD;}
+html:root body #svReviewRoom{--sv-review-accent:var(--sv-card-sayvi-accent,#216D68);--sv-review-action-height:44px;}
+html:root[data-theme="dark"] body #svReviewRoom{--sv-review-accent:var(--sv-card-sayvi-accent,#8BC9BD);}
 html:root body #svReviewRoom #seyveoLivingMoment .lm-field:not([data-lm-composing="true"]) .lm-actions .lm-polymer.sv-card-icon-button[data-sv-card-icon="sayvi"]:not([hidden]),
 html:root body #svReviewRoom #seyveoLivingMoment .lm-field:not([data-lm-composing="true"]) .lm-actions .lm-polymer.sv-card-icon-button[data-sv-card-icon="sayvi"] .sv-card-icon-caption{
- color:var(--sv-review-accent)!important;
-}
-html:root[data-theme="light"] body #svReviewRoom.sv-review-room .sv-review-header > #svReviewBack,
-html:root[data-theme="light"] body #svReviewRoom.sv-review-room .sv-review-header > #svReviewBack:is(:active,:hover,:focus){
  color:var(--sv-review-accent)!important;
 }
 html:root body #svReviewRoom #seyveoLivingMoment .lm-field:not([data-lm-composing="true"]) .lm-actions{
@@ -752,4 +748,10 @@ html:root body #svReviewRoom #seyveoLivingMoment .lm-field:not([data-lm-composin
 @media(max-width:355px){
  html:root[data-theme="light"] body #svReviewRoom:not([hidden]) > .sv-review-header > h2{font-size:16px!important;}
  html:root body #svReviewRoom .sv-review-header #svReviewProgress{font-size:10px!important;}
+}
+
+/* Both observation and proposal use the same master ink, including expanded cards. */
+html:root body #svReviewRoom #seyveoLivingMoment .lm-field :is(.sv-sayvi-observation,.sv-sayvi-proposal){
+ color:var(--sv-card-sayvi-accent,#216D68)!important;
+ letter-spacing:0!important;font-weight:550!important;
 }

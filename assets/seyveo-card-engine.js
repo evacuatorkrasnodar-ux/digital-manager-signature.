@@ -483,6 +483,7 @@
   const showDraft=(editable)=>{
    draftPane.hidden=false;actions.hidden=true;
    draftTitle.textContent=editable?'Ваш вариант':'Предложение Сэйви';
+   draftTitle.dataset.cardSpeaker=editable?'user':'sayvi';
    decorateActionButton(draftSend,editable?'save':'send');
    draftSend.setAttribute('aria-label',editable?'Сохранить свой вариант':'Отправить предложенный вариант');
    draftInput.value=card.suggestion||card.fact||'';

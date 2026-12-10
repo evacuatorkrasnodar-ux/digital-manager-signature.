@@ -897,7 +897,7 @@
    card design. The shared semantic glass layer owns light button paint. */
 .sv-card-system--rendered[data-sv-card-standard="review-avatar-v2"]{
  --sv-card-ink:var(--text,#22262b);--sv-card-subtle:var(--secondary,#687582);
- --sv-card-body-ink:var(--sv-card-ink);--sv-card-observation-ink:#77BAF2;
+ --sv-card-body-ink:var(--sv-card-ink);--sv-card-observation-ink:var(--sv-card-sayvi-accent);
  box-sizing:border-box;display:flex;flex-direction:column;gap:0;width:100%;min-width:0;
  padding:8px 0 12px!important;background:transparent!important;border:0!important;
  border-radius:0!important;box-shadow:none!important;
@@ -907,11 +907,11 @@
 :root[data-theme="light"] .sv-card-system--rendered[data-sv-card-standard="review-avatar-v2"]:not([data-preview-theme="dark"] *),
 #seyveoCardStudio [data-preview-theme="light"] .sv-card-system--rendered[data-sv-card-standard="review-avatar-v2"]{
  --sv-card-ink:#22262b;--sv-card-subtle:#687582;--sv-card-body-ink:#39434E;
- --sv-card-observation-ink:#217FCD;
+ --sv-card-observation-ink:var(--sv-card-sayvi-accent);
 }
 #seyveoCardStudio [data-preview-theme="dark"] .sv-card-system--rendered[data-sv-card-standard="review-avatar-v2"]{
  --sv-card-ink:#F1F4F6;--sv-card-subtle:#AEBBC3;--sv-card-body-ink:#E5E9EC;
- --sv-card-observation-ink:#77BAF2;
+ --sv-card-observation-ink:var(--sv-card-sayvi-accent);
 }
 .sv-card-system--rendered[data-sv-card-standard="review-avatar-v2"] .sv-card-eyebrow{
  display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;
@@ -1012,3 +1012,18 @@
 :root[data-theme="dark"] .sv-card-system--rendered img.sv-potok-symbol,
 #seyveoCardStudio [data-preview-theme="dark"] img.sv-card-potok,
 #seyveoCardStudio [data-preview-theme="dark"] img.sv-potok-symbol{filter:none!important}
+
+/* Master Card Studio / Card Engine: one semantic Sayvi ink, inherited by future cards. */
+:root{--sv-card-sayvi-accent:#216D68}
+:root[data-theme="dark"]{--sv-card-sayvi-accent:#8BC9BD}
+#seyveoCardStudio [data-preview-theme="light"]{--sv-card-sayvi-accent:#216D68}
+#seyveoCardStudio [data-preview-theme="dark"]{--sv-card-sayvi-accent:#8BC9BD}
+.sv-card-system--rendered[data-sv-card-standard="review-avatar-v2"] .sv-card-draft-title[data-card-speaker="sayvi"]{
+ color:var(--sv-card-sayvi-accent)!important;
+}
+.sv-card-system--rendered[data-sv-card-standard="review-avatar-v2"] .sv-card-actions > button.sv-card-action[data-card-role="primary"]{
+ color:var(--sv-card-sayvi-accent)!important;
+}
+.sv-card-system--rendered[data-sv-card-standard="review-avatar-v2"] .sv-card-actions > button.sv-card-action[data-card-role="primary"]:focus-visible{
+ outline-color:var(--sv-card-sayvi-accent)!important;
+}
