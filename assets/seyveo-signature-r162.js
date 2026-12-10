@@ -537,14 +537,17 @@ function tick(){
   // including a short recovery window; never oscillate based on transient FPS.
   if(!suspended){e.suspend(true);suspended=true;}clearTimeout(loadTimer);loadTimer=0;redraw();schedule(150);return;
  }
- e?.setPresentationFrameRate?.(labOpen&&desktop&&budget>=66?30:60);e?.setPresentationReference?.(reference);e?.setPresentationPixels?.(Math.max(1,largestPixels));if(e&&suspended){suspended=false;e.suspend(false);lastState='';if(!first&&!loadTimer)loadTimer=setTimeout(()=>fail('Initial frame timeout'),35000);}
+ const packet=sample(),now=performance.now();
+ // Gentle idle breathing/turns do not need a full 60 GPU frames per second.
+ // Keep 60 FPS for music and voice; retain the existing studio budget cap.
+ const presentationRate=labOpen&&desktop&&budget>=66?30:(packet.state==='idle'?30:60);
+ e?.setPresentationFrameRate?.(presentationRate);e?.setPresentationReference?.(reference);e?.setPresentationPixels?.(Math.max(1,largestPixels));if(e&&suspended){suspended=false;e.suspend(false);lastState='';if(!first&&!loadTimer)loadTimer=setTimeout(()=>fail('Initial frame timeout'),35000);}
  e?.setCareMode?.(careMode);
  redraw();
  // The cached frame is only a temporary resize/handoff preview. Ask for
  // a fresh native frame even if the largest surface did not change size.
  if(layoutChanged&&e&&ready&&!suspended)e.refresh?.();
  if(carePresentation){schedule(120);return;}
- const packet=sample(),now=performance.now();
  if(e&&(packet.state!==lastState||now-lastSample>=100)){
   if(packet.state==='idle'){if(lastState!=='idle')e.idle();}
   else e.setActivity(packet);
