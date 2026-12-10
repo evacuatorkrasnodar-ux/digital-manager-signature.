@@ -351,12 +351,19 @@
  window.addEventListener('seyveo:shift-updated',renderEmployeeClock);
  window.addEventListener('seyveo:break-schedule-updated',renderEmployeeClock);
  $('seyveoShiftPlanned')?.addEventListener('input',renderEmployeeClock);
- const employeeClockInterval=setInterval(()=>{
-  if(isEmployee()&&!document.hidden&&location.hash==='#tasks')renderEmployeeClock();
- },1000);
- document.addEventListener('visibilitychange',()=>{
-  if(!document.hidden&&isEmployee())renderEmployeeClock();
- });
+ let employeeClockInterval=0;
+ function syncEmployeeClockTimer(){
+  const active=!document.hidden&&location.hash==='#tasks';
+  if(!active){if(employeeClockInterval)clearInterval(employeeClockInterval);employeeClockInterval=0;return;}
+  if(employeeClockInterval)return;
+  if(isEmployee())renderEmployeeClock();
+  employeeClockInterval=setInterval(()=>{
+   if(isEmployee())renderEmployeeClock();
+  },1000);
+ }
+ window.addEventListener('hashchange',syncEmployeeClockTimer);
+ document.addEventListener('visibilitychange',syncEmployeeClockTimer);
+ syncEmployeeClockTimer();
  window.addEventListener('seyveo:recognition-changed',renderEmployeeThanks);
  window.addEventListener('storage',event=>{
   if(event.key===SHIFT_KEY||event.key===LEGACY_SHIFT_KEY||event.key===BREAK_KEY)renderEmployeeClock();
