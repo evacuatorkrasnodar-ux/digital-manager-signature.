@@ -1569,8 +1569,10 @@ try {
  const aaButton=document.querySelector('#ultraAA');
  let aaEnabled=true,aaVisible=false,aaCanvas=null,aaDisplayCanvas=null,aaNote='';
  function hideUltraAA(){
-  if(aaCanvas)aaCanvas.hidden=true;
-  if(aaDisplayCanvas)aaDisplayCanvas.hidden=true;
+  const needsHide=!!(aaCanvas&&!aaCanvas.hidden)||!!(aaDisplayCanvas&&!aaDisplayCanvas.hidden);
+  if(!aaVisible&&!needsHide)return;
+  if(aaCanvas&&!aaCanvas.hidden)aaCanvas.hidden=true;
+  if(aaDisplayCanvas&&!aaDisplayCanvas.hidden)aaDisplayCanvas.hidden=true;
   if(aaVisible&&!hdrVisible)renderer.domElement.style.visibility='';
   aaVisible=false;
  }
