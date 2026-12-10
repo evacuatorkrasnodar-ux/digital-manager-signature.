@@ -2,6 +2,7 @@
 This orchestrates approved jobs; it does not silently fine-tune model weights.
 """
 import argparse, ctypes, json, os, sqlite3, subprocess, sys, time
+from urllib.parse import urlsplit
 from pathlib import Path
 from datetime import datetime, timezone
 
@@ -22,7 +23,33 @@ def connect():
       status TEXT NOT NULL DEFAULT 'queued', attempts INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL, updated_at TEXT NOT NULL, last_error TEXT)""")
     c.execute("""CREATE TABLE IF NOT EXISTS state(key TEXT PRIMARY KEY,value TEXT NOT NULL)""")
+    c.execute("""CREATE TABLE IF NOT EXISTS sites(seed TEXT PRIMARY KEY,max_pages INTEGER NOT NULL,interval_seconds INTEGER NOT NULL,next_run REAL NOT NULL,enabled INTEGER NOT NULL DEFAULT 1)""")
     c.commit(); return c
+def add_site(seed,max_pages,interval_seconds):
+    u=urlsplit(seed)
+    if u.scheme!="https" or not u.hostname or u.username or u.password or u.query or u.fragment:
+        raise ValueError("Provide a clean authorized HTTPS site URL")
+    pages=max(1,min(int(max_pages),10))
+    interval=max(3600,int(interval_seconds))
+    c=connect()
+    c.execute("INSERT OR REPLACE INTO sites(seed,max_pages,interval_seconds,next_run,enabled) VALUES(?,?,?,?,1)",
+              (seed,pages,interval,time.time()))
+    c.commit(); c.close()
+    log(f"site scheduled: {seed}; pages={pages}; interval={interval}s")
+def schedule_due(c):
+    due=c.execute("SELECT seed,max_pages,interval_seconds FROM sites WHERE enabled=1 AND next_run<=?",(time.time(),)).fetchall()
+    for seed,pages,interval in due:
+        active=False
+        for (payload,) in c.execute("SELECT payload FROM jobs WHERE kind='refresh_index' AND status IN ('queued','retry','running')"):
+            try:
+                if json.loads(payload).get("seed")==seed: active=True; break
+            except Exception: pass
+        if not active:
+            c.execute("INSERT INTO jobs(kind,payload,created_at,updated_at) VALUES(?,?,?,?)",
+                      ("refresh_index",json.dumps({"seed":seed,"max_pages":pages}),now(),now()))
+            log(f"scheduled refresh: {seed}")
+        c.execute("UPDATE sites SET next_run=? WHERE seed=?",(time.time()+interval,seed))
+    c.commit()
 def keep_awake(enable):
     if os.name!="nt": return
     flags=0x80000000 | (0x00000001 if enable else 0)
@@ -62,6 +89,7 @@ def worker(keep_awake_enabled=False, idle_seconds=60):
     log("station started")
     try:
         while True:
+            schedule_due(c)
             row=c.execute("SELECT id,kind,payload,attempts FROM jobs WHERE status IN ('queued','retry') ORDER BY id LIMIT 1").fetchone()
             if not row:
                 c.execute("INSERT OR REPLACE INTO state VALUES('heartbeat',?)",(now(),)); c.commit()
@@ -86,6 +114,7 @@ def worker(keep_awake_enabled=False, idle_seconds=60):
 def status():
     c=connect()
     for row in c.execute("SELECT status,COUNT(*) FROM jobs GROUP BY status"): print(f"{row[0]}: {row[1]}")
+    for seed,pages,interval,enabled in c.execute("SELECT seed,max_pages,interval_seconds,enabled FROM sites"): print(f"site: {seed} | pages={pages} | interval={interval}s | enabled={enabled}")
     row=c.execute("SELECT value FROM state WHERE key='heartbeat'").fetchone()
     print("last heartbeat:",row[0] if row else "not yet started")
     c.close()
@@ -95,10 +124,12 @@ def main():
     q=sub.add_parser("run"); q.add_argument("--keep-awake",action="store_true"); q.add_argument("--idle-seconds",type=int,default=60)
     q=sub.add_parser("status")
     q=sub.add_parser("enqueue-refresh"); q.add_argument("seed"); q.add_argument("--max-pages",type=int,default=5)
+    q=sub.add_parser("add-site"); q.add_argument("seed"); q.add_argument("--max-pages",type=int,default=5); q.add_argument("--interval-hours",type=int,default=24)
     q=sub.add_parser("enqueue-dataset"); q.add_argument("--source",default=str(HOME/"approved_examples.jsonl"))
     a=p.parse_args()
     if a.cmd=="run": worker(a.keep_awake,a.idle_seconds)
     elif a.cmd=="status": status()
     elif a.cmd=="enqueue-refresh": enqueue("refresh_index",{"seed":a.seed,"max_pages":a.max_pages})
+    elif a.cmd=="add-site": add_site(a.seed,a.max_pages,a.interval_hours*3600)
     elif a.cmd=="enqueue-dataset": enqueue("prepare_dataset",{"source":a.source})
 if __name__=="__main__": main()
