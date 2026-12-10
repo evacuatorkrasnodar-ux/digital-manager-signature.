@@ -50,6 +50,16 @@ def schedule_due(c):
             log(f"scheduled refresh: {seed}")
         c.execute("UPDATE sites SET next_run=? WHERE seed=?",(time.time()+interval,seed))
     c.commit()
+def set_site_state(seed,enabled,remove=False):
+    c=connect()
+    if remove:
+        c.execute("DELETE FROM sites WHERE seed=?",(seed,))
+        c.execute("UPDATE jobs SET status='cancelled',updated_at=? WHERE kind='refresh_index' AND status IN ('queued','retry') AND json_extract(payload,'$.seed')=?",(now(),seed))
+    else:
+        c.execute("UPDATE sites SET enabled=?,next_run=? WHERE seed=?",(1 if enabled else 0,time.time() if enabled else 0,seed))
+    changed=c.total_changes
+    c.commit(); c.close()
+    log(f"site {'removed' if remove else ('resumed' if enabled else 'paused')}: {seed}; changes={changed}")
 def keep_awake(enable):
     if os.name!="nt": return
     flags=0x80000000 | (0x00000001 if enable else 0)
@@ -125,11 +135,17 @@ def main():
     q=sub.add_parser("status")
     q=sub.add_parser("enqueue-refresh"); q.add_argument("seed"); q.add_argument("--max-pages",type=int,default=5)
     q=sub.add_parser("add-site"); q.add_argument("seed"); q.add_argument("--max-pages",type=int,default=5); q.add_argument("--interval-hours",type=int,default=24)
+    q=sub.add_parser("pause-site"); q.add_argument("seed")
+    q=sub.add_parser("resume-site"); q.add_argument("seed")
+    q=sub.add_parser("remove-site"); q.add_argument("seed")
     q=sub.add_parser("enqueue-dataset"); q.add_argument("--source",default=str(HOME/"approved_examples.jsonl"))
     a=p.parse_args()
     if a.cmd=="run": worker(a.keep_awake,a.idle_seconds)
     elif a.cmd=="status": status()
     elif a.cmd=="enqueue-refresh": enqueue("refresh_index",{"seed":a.seed,"max_pages":a.max_pages})
     elif a.cmd=="add-site": add_site(a.seed,a.max_pages,a.interval_hours*3600)
+    elif a.cmd=="pause-site": set_site_state(a.seed,False)
+    elif a.cmd=="resume-site": set_site_state(a.seed,True)
+    elif a.cmd=="remove-site": set_site_state(a.seed,False,True)
     elif a.cmd=="enqueue-dataset": enqueue("prepare_dataset",{"source":a.source})
 if __name__=="__main__": main()
