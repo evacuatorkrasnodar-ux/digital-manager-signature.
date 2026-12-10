@@ -3,12 +3,13 @@ import argparse
 import json
 import re
 import sqlite3
+from contextlib import closing
 import time
 import math
 from urllib.parse import urlsplit
 
 def build(db, source):
-    with sqlite3.connect(db) as conn:
+    with closing(sqlite3.connect(db)) as conn, conn:
         conn.execute("CREATE VIRTUAL TABLE IF NOT EXISTS pages USING fts5(url UNINDEXED, title, text, tokenize='unicode61')")
         conn.execute("CREATE TABLE IF NOT EXISTS page_meta(url TEXT PRIMARY KEY, fetched_at REAL)")
         with open(source, encoding="utf-8") as file:
@@ -39,7 +40,7 @@ def search(db, query, limit=20):
     terms = list(dict.fromkeys(t.casefold() for t in terms))
     expression = " AND ".join('"' + term + '"*' for term in terms)
     limit = max(1,min(int(limit),50))
-    with sqlite3.connect(db) as conn:
+    with closing(sqlite3.connect(db)) as conn, conn:
         has_meta = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='page_meta'").fetchone()
         stamp = "m.fetched_at" if has_meta else "NULL"
         join = " LEFT JOIN page_meta m ON m.url=pages.url" if has_meta else ""
