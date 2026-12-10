@@ -107,13 +107,13 @@
  font-variant-numeric:tabular-nums;color:#252A33;
  background:transparent;
 }
-/* SEYVEO Jade: current day stays identifiable without a colored fill.
+/* SEYVEO Emerald: current day stays identifiable without a colored fill.
    A chosen day gets a quieter graphite-on-silver indicator instead. */
 html:root body #tasksPage #svTasksDateNav .sv-agenda-day[data-today="true"] .sv-agenda-day-number{
  width:40px;height:40px;
  background:transparent!important;color:#216D68!important;
  border-radius:50%!important;border-color:transparent!important;
- box-shadow:inset 0 0 0 1px rgba(33,109,104,.34)!important;
+ box-shadow:inset 0 0 0 1px #216D68!important;
  font-size:22px;font-weight:630;
 }
 #tasksPage #svTasksDateNav .sv-agenda-day[data-selected="true"]:not([data-today="true"]) .sv-agenda-day-number{
