@@ -107,11 +107,13 @@
  font-variant-numeric:tabular-nums;color:#252A33;
  background:transparent;
 }
-/* Today is always blue, even while another day is being inspected.
+/* SEYVEO Jade: current day stays identifiable without a colored fill.
    A chosen day gets a quieter graphite-on-silver indicator instead. */
-#tasksPage #svTasksDateNav .sv-agenda-day[data-today="true"] .sv-agenda-day-number{
+html:root body #tasksPage #svTasksDateNav .sv-agenda-day[data-today="true"] .sv-agenda-day-number{
  width:40px;height:40px;
- background:#109BDD!important;color:#FFFFFF!important;
+ background:transparent!important;color:#216D68!important;
+ border-radius:50%!important;border-color:transparent!important;
+ box-shadow:inset 0 0 0 1px rgba(33,109,104,.34)!important;
  font-size:22px;font-weight:630;
 }
 #tasksPage #svTasksDateNav .sv-agenda-day[data-selected="true"]:not([data-today="true"]) .sv-agenda-day-number{
@@ -201,7 +203,7 @@
 }
 #tasksPage :is(#personalTaskList,#svAgendaPinnedDate) .sv-agenda-section-heading[data-today="true"] strong,
 #tasksPage :is(#personalTaskList,#svAgendaPinnedDate) .sv-agenda-section-heading[data-today="true"] .sv-agenda-section-date{
- color:#109BDD!important;
+ color:#216D68!important;
  line-height:1.2!important;
 }
 #tasksPage :is(#personalTaskList,#svAgendaPinnedDate) .sv-agenda-section-heading[data-today="true"] strong{
@@ -433,7 +435,7 @@
 :root[data-theme="dark"] #tasksPage #svTasksDateNav .sv-agenda-day-number{
  color:#E9EBF0;
 }
-:root[data-theme="dark"] #tasksPage #svTasksDateNav .sv-agenda-day[data-today="true"] .sv-agenda-day-number{color:#FFFFFF!important;background:#109BDD!important;}
+html:root[data-theme="dark"] body #tasksPage #svTasksDateNav .sv-agenda-day[data-today="true"] .sv-agenda-day-number{color:#8BC9BD!important;background:transparent!important;box-shadow:inset 0 0 0 1px rgba(139,201,189,.44)!important;}
 :root[data-theme="dark"] #tasksPage #svTasksDateNav .sv-agenda-day[data-selected="true"]:not([data-today="true"]) .sv-agenda-day-number{color:#F4F4F5!important;background:#50535A!important;}
 :root[data-theme="dark"] #tasksPage #svTasksDateNav .sv-agenda-mark[data-kind="work"]{background:#6CB9E8}
 :root[data-theme="dark"] #tasksPage #svTasksDateNav .sv-agenda-mark[data-kind="personal"]{background:#BCAFD2}
@@ -452,7 +454,7 @@
 }
 :root[data-theme="dark"] #tasksPage :is(#personalTaskList,#svAgendaPinnedDate) .sv-agenda-section-heading[data-today="true"] strong,
 :root[data-theme="dark"] #tasksPage :is(#personalTaskList,#svAgendaPinnedDate) .sv-agenda-section-heading[data-today="true"] .sv-agenda-section-date{
- color:#69C5F4!important;
+ color:#8BC9BD!important;
 }
 :root[data-theme="dark"] #tasksPage #personalTaskList .sv-agenda-empty-day{
  color:#A3A7B3!important;

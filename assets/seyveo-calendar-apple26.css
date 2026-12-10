@@ -1155,8 +1155,9 @@ html body #calendarPage #calendarView[data-mode="month"][data-month-layout="deta
  html body #calendarPage #calendarView[data-mode="month"][data-month-layout="details"] .cal-month>.cal-month-grid{transition:none!important}
 }
 
-/* Unified date colors. Current day takes priority over selection in every
-   calendar and date picker. No changes to date geometry or interaction. */
+/* Unified date colors. Current day takes priority over selection.
+   My Tasks has its own Jade outline in seyveo-my-tasks-agenda.css.
+   No changes to date geometry or interaction. */
 :root{--sv-date-selected-bg:#EEF0F3;--sv-date-selected-ink:#252A33;--sv-date-today-bg:#109BDD;}
 :root[data-theme="dark"]{--sv-date-selected-bg:#50535A;--sv-date-selected-ink:#F4F4F5;}
 html:root body #calendarPage :is(.cal-month-grid,.cal-week-grid) .cal-day[data-selected="true"]:not([data-today="true"]) .cal-day-number,
@@ -1168,7 +1169,6 @@ html:root body #svStandardPickerDialog .sv-standard-picker-day.is-selected:not(.
  border-radius:50%!important;box-shadow:none!important;border-color:transparent!important;
 }
 html:root body #calendarPage :is(.cal-month-grid,.cal-week-grid) .cal-day[data-today="true"] .cal-day-number,
-html:root body #tasksPage #svTasksDateNav .sv-agenda-day[data-today="true"] .sv-agenda-day-number,
 html:root body :is(#calendarEventDialog,#personalTaskDialog) .cal-pick-day.is-today,
 html:root body #calendarSpaceDialog .cal-velvet-days button.is-today,
 html:root body #svStandardPickerDialog .sv-standard-picker-day.is-today{
