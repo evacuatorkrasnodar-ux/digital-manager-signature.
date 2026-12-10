@@ -298,10 +298,14 @@ try{
  const stored=JSON.parse(localStorage.getItem(FAVORITES_KEY)||'[]');
  if(Array.isArray(stored))favorites=new Set(stored.filter(x=>typeof x==='string'&&x.length<350).slice(-200));
 }catch{}
-const favoriteId=file=>file?[
- String(file.name||'').trim().toLocaleLowerCase('ru-RU'),String(file.size||0),
- String(file.lastModified||0)
-].join('|'):'';
+const favoriteIdCache=new WeakMap();
+const favoriteId=file=>{
+ if(!file)return '';
+ if(file instanceof File&&favoriteIdCache.has(file))return favoriteIdCache.get(file);
+ const id=[String(file.name||'').trim().toLocaleLowerCase('ru-RU'),String(file.size||0),String(file.lastModified||0)].join('|');
+ if(file instanceof File)favoriteIdCache.set(file,id);
+ return id;
+};
 
 
 // Local musical identity is separate from the original file/storage ID.
