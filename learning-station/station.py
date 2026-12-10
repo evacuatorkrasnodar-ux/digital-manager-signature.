@@ -46,7 +46,7 @@ def schedule_due(c):
             except Exception: pass
         if not active:
             c.execute("INSERT INTO jobs(kind,payload,created_at,updated_at) VALUES(?,?,?,?)",
-                      ("refresh_index",json.dumps({"seed":seed,"max_pages":pages}),now(),now()))
+                      ("research_site",json.dumps({"seed":seed,"max_pages":pages}),now(),now()))
             log(f"scheduled refresh: {seed}")
         c.execute("UPDATE sites SET next_run=? WHERE seed=?",(time.time()+interval,seed))
     c.commit()
@@ -65,7 +65,7 @@ def keep_awake(enable):
     flags=0x80000000 | (0x00000001 if enable else 0)
     ctypes.windll.kernel32.SetThreadExecutionState(flags)
 def enqueue(kind,payload):
-    if kind not in {"refresh_index","prepare_dataset"}: raise ValueError("Unsupported job kind")
+    if kind not in {"refresh_index","research_site","prepare_dataset"}: raise ValueError("Unsupported job kind")
     c=connect()
     cur=c.execute("INSERT INTO jobs(kind,payload,created_at,updated_at) VALUES(?,?,?,?)",
                   (kind,json.dumps(payload,ensure_ascii=False),now(),now()))
@@ -78,6 +78,12 @@ def run_job(kind,payload):
         cmd=[sys.executable,str(ROOT/"search-engine"/"refresh.py"),seed,
              "--db",str(ROOT/"search-engine"/"seyveo-index.sqlite"),
              "--max-pages",str(pages),"--once"]
+        subprocess.run(cmd,cwd=ROOT,check=True,timeout=1800)
+    elif kind=="research_site":
+        seed=payload.get("seed","")
+        u=urlsplit(seed)
+        if u.scheme!="https" or not u.hostname: raise ValueError("Authorized HTTPS seed required")
+        cmd=[sys.executable,str(HOME/"research_pipeline.py"),seed,"--max-pages",str(max(1,min(int(payload.get("max_pages",5)),10))),"--delay","5"]
         subprocess.run(cmd,cwd=ROOT,check=True,timeout=1800)
     elif kind=="prepare_dataset":
         # Export only examples explicitly marked approved=true by a human.
@@ -142,7 +148,7 @@ def main():
     a=p.parse_args()
     if a.cmd=="run": worker(a.keep_awake,a.idle_seconds)
     elif a.cmd=="status": status()
-    elif a.cmd=="enqueue-refresh": enqueue("refresh_index",{"seed":a.seed,"max_pages":a.max_pages})
+    elif a.cmd=="enqueue-refresh": enqueue("research_site",{"seed":a.seed,"max_pages":a.max_pages})
     elif a.cmd=="add-site": add_site(a.seed,a.max_pages,a.interval_hours*3600)
     elif a.cmd=="pause-site": set_site_state(a.seed,False)
     elif a.cmd=="resume-site": set_site_state(a.seed,True)
