@@ -66,6 +66,9 @@ function changeTab(which){
  for(const panel of dialog.querySelectorAll('[data-svf-panel]')){
   panel.hidden=panel.dataset.svfPanel!==which;
  }
+ const info=dialog.querySelector('.svf-info');if(info)info.open=false;
+ dialog.dataset.familyView=which;
+ $('svfTitle').textContent=which==='plans'?'Наши планы':'Семья';
  if(which==='chat')renderMessages();else {closeEmoji();renderPlans();} requestAnimationFrame(syncFamilyJump);
 }
 function open(){
@@ -75,7 +78,7 @@ function open(){
   else {status('Ваш браузер не поддерживает окно семейного чата.');return}
  }
 }
-function close(){if(dialog.open)dialog.close()}
+function close(){if(dialog.dataset.familyView==='plans'){changeTab('chat');return}if(dialog.open)dialog.close()}
 function smartSuggestion(txt){
  if(/(?:купить|покупк|в магазин|закупить|заказать|молоко|хлеб|продукт)/i.test(txt)){
   return {text:txt,kind:'Список покупок',description:'Похоже на покупку. Добавить в семейные планы?'}
@@ -144,9 +147,7 @@ function renderMessages(){
  const thread=$('svfMessages');thread.replaceChildren();
  if(!messages.length){
   const empty=make('div','svf-empty');
-  const svg=make('span');svg.innerHTML='<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 8h26v18H18l-8 7v-7H7zM13 15h14M13 20h9"/></svg>';
-  empty.append(svg,make('strong',null,'Семья начинается с общения'),
-   make('span',null,'Напишите первое сообщение. Пока сообщения сохраняются только в этой вкладке.'));
+   empty.append(make('span',null,'Пока нет сообщений'));
   thread.append(empty);
  }else{
   for(const [index,msg] of messages.entries()){
