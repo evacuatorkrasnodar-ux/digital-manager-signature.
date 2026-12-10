@@ -40,10 +40,14 @@ const button=(txt,fn,cls)=>{
 let statusTimer;
 const status=txt=>{const el=$('svfStatus');clearTimeout(statusTimer);el.textContent=txt;statusTimer=setTimeout(()=>{el.textContent=''},5500)};
 const familyThread=$('svfMessages'),familyJump=$('svfScrollBottom');
-function syncFamilyJump(){familyJump.hidden=!dialog.open||$('svfChatPanel').hidden||familyThread.scrollHeight-familyThread.clientHeight-familyThread.scrollTop<125}
+const familyComposer=dialog.querySelector('.svf-composer-wrap');
+function syncFamilyJump(){
+ familyJump.hidden=!dialog.open||$('svfChatPanel').hidden||familyThread.scrollHeight-familyThread.clientHeight-familyThread.scrollTop<125;
+ if(!familyJump.hidden)familyJump.style.bottom=Math.ceil(familyComposer.getBoundingClientRect().height+12)+'px';
+}
 familyThread.addEventListener('scroll',syncFamilyJump,{passive:true});
 familyJump.addEventListener('click',()=>familyThread.scrollTo({top:familyThread.scrollHeight,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));
-if(typeof ResizeObserver==='function')new ResizeObserver(syncFamilyJump).observe(familyThread);
+if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(syncFamilyJump);observer.observe(familyThread);observer.observe(familyComposer);}
 const emojiTray=$('svfEmojiTray');
 function closeEmoji(){emojiTray.hidden=true}
 $('svfAttachEmoji').addEventListener('click',()=>{closeFamilyAttachMenu();emojiTray.hidden=!emojiTray.hidden});
@@ -142,7 +146,7 @@ function renderMessages(){
   const empty=make('div','svf-empty');
   const svg=make('span');svg.innerHTML='<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 8h26v18H18l-8 7v-7H7zM13 15h14M13 20h9"/></svg>';
   empty.append(svg,make('strong',null,'Семья начинается с общения'),
-   make('span',null,'Напишите первое сообщение. Пока чат доступен только на этом устройстве.'));
+   make('span',null,'Напишите первое сообщение. Пока сообщения сохраняются только в этой вкладке.'));
   thread.append(empty);
  }else{
   for(const [index,msg] of messages.entries()){
@@ -209,7 +213,7 @@ document.addEventListener('pointerdown',event=>{
  if(familyAttachMenu?.contains(event.target)||$('svfAttachButton')?.contains(event.target))return;
  closeFamilyAttachMenu();
 });
-document.addEventListener('keydown',event=>{if(event.key==='Escape')closeFamilyAttachMenu()});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'){closeFamilyAttachMenu();closeEmoji();}});
 function previewSharedFile(file){
  if(!(file instanceof File))return false;
  const valid=/\.(jpe?g|png|webp|gif|heic|heif|pdf|docx?|xlsx?|txt)$/i.test(file.name);
