@@ -10,10 +10,14 @@ const ownScript=document.currentScript;
 const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=watch-live-motion-1',ownScript.src).href;
 const isEmbeddedChat=window.parent!==window&&new URLSearchParams(location.search).get('embed')==='player';
 function qualityContext(c){return c.getContext('2d',{alpha:true});}
+const mountedCanvasCache=new WeakMap();
 function mount(parent,kind){
  if(!parent)return null;
- let c=Array.from(parent.children).find(n=>n.matches?.('canvas[data-seyveo-signature]'));
+ let c=mountedCanvasCache.get(parent);
+ if(c?.parentNode===parent&&c.hasAttribute('data-seyveo-signature'))return c;
+ c=Array.from(parent.children).find(n=>n.matches?.('canvas[data-seyveo-signature]'));
  if(!c){c=parent.ownerDocument.createElement('canvas');c.width=c.height=64;c.dataset.seyveoSignature=kind;c.setAttribute('aria-hidden','true');parent.append(c);}
+ mountedCanvasCache.set(parent,c);
  return c;
 }
 if(isEmbeddedChat){
