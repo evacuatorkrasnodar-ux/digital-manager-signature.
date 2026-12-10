@@ -991,9 +991,9 @@ const grab=document.createElement('button');
 grab.type='button';grab.className='sb-browser-grab';grab.setAttribute('aria-label','Закрыть браузер');root.append(grab);
 let grabStart=null;
 grab.addEventListener('pointerdown',e=>{grabStart=e.clientY;grab.setPointerCapture(e.pointerId)});
-grab.addEventListener('pointerup',e=>{if(grabStart!==null&&e.clientY-grabStart>35)close();grabStart=null});
+grab.addEventListener('pointerup',e=>{if(grabStart!==null&&e.clientY-grabStart>35)goToSeyveoHome();grabStart=null});
 grab.addEventListener('pointercancel',()=>{grabStart=null});
-grab.addEventListener('click',()=>close());
+grab.addEventListener('click',()=>goToSeyveoHome());
 function open(value){
  if(value&&!secureUrl(value))return false;
  if(closeTimer!==null){clearTimeout(closeTimer);closeTimer=null;root.classList.remove('sb-exiting')}
@@ -1007,7 +1007,7 @@ function open(value){
 }
 let closeTimer=null;
 function close(){if(root.hidden||root.classList.contains('sb-exiting'))return;root.classList.add('sb-exiting');closeTimer=setTimeout(()=>{closeTimer=null;finishBrowserClose()},220)}
-function finishBrowserClose(){root.classList.remove('sb-exiting');hideNativeSite();suspendedForSayvi=false;expandedHistory=null;closeBrowserSearch();tabManager(false,false);root.hidden=true;document.body.classList.remove('seyveo-browser-open');if(frame.hasAttribute('src'))frame.removeAttribute('src');displayedTab=null;document.dispatchEvent(new Event('seyveo:browser-close'))}
+function finishBrowserClose(){root.classList.remove('sb-exiting');hideNativeSite();suspendedForSayvi=false;expandedHistory=null;closeBrowserSearch();tabManager(false,false);root.hidden=true;document.body.classList.remove('seyveo-browser-open');document.dispatchEvent(new Event('seyveo:browser-close'))}
 /* The dock house means SEYVEO Home, not Browser's internal blank tab.
    Keep all tab entries in the existing session for the next Browser visit. */
 function goToSeyveoHome(){
