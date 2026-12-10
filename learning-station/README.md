@@ -48,3 +48,16 @@ Unregister-ScheduledTask -TaskName "SEYVEO Learning Station" -Confirm:$false
 ```
 
 For reliable 24/7 operation, configure BIOS power recovery after outage, adequate cooling, Windows updates/restart windows, and preferably a UPS. Never disable thermal or hardware protections.
+
+## Autonomous research pipeline
+Scheduled sites now run `research_pipeline.py`: it crawls only the authorized HTTPS origin, obeys the site's robots policy and delay, updates the local search index, and stores source-linked excerpts in `learning-station/knowledge.sqlite` as `pending_review` candidates. It does not silently treat excerpts as facts or train model weights.
+
+After adding an authorized site and starting the station, inspect candidate evidence:
+```powershell
+python learning-station/station.py review-queue
+```
+Approve an individual evidence candidate only after checking its source:
+```powershell
+python learning-station/station.py approve-candidate 1
+```
+Approval marks an evidence excerpt as reviewed knowledge; it is not a Qwen training example. Training examples remain a separate, human-curated prompt/response dataset.
