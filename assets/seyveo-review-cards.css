@@ -552,7 +552,7 @@ html:root[data-theme="light"] body #svReviewRoom:not([hidden])::before{
  border:0!important;
  /* Optical paint belongs to the shared semantic Avatar glass layer. */
 }
-#svReviewRoom #seyveoLivingMoment .lm-field:not([data-lm-composing="true"]) .lm-actions .sv-card-icon-button[data-sv-card-icon="sayvi"] .sv-card-icon-caption{color:inherit!important}
+#svReviewRoom #seyveoLivingMoment .lm-field:not([data-lm-composing="true"]) .lm-actions .sv-card-icon-button[data-sv-card-icon="sayvi"] .sv-card-icon-caption{color:var(--sv-review-accent,#216D68)!important}
 @media(max-width:365px){
  #svReviewRoom .sv-review-header{grid-template-columns:minmax(54px,1fr) auto minmax(54px,1fr)}
  #svReviewRoom .sv-review-header h2{font-size:17px!important}
@@ -704,3 +704,52 @@ html:root[data-theme][data-theme] body footer.dock.sv-shared-dock:not(.seyveo-mu
  font-weight:700!important;filter:none!important;box-shadow:none!important;
 }
 html:root[data-theme][data-theme] body footer.dock.sv-shared-dock:not(.seyveo-music-dock):not(.sv-music-navigation-only):not(.seyveo-browser-dock) > #navTasks#navTasks[data-sv-review-count]:is(.active,.sv-dock-nav-press)::after{background:#B83D35!important;color:#FFF!important}
+
+/* SEYVEO Emerald · Review room only. Keep the shared Pearl material,
+   original card actions, keyboard/editing mode and 44px touch targets. */
+html:root body #svReviewRoom{--sv-review-accent:#216D68;--sv-review-action-height:44px;}
+html:root[data-theme="dark"] body #svReviewRoom{--sv-review-accent:#8BC9BD;}
+html:root body #svReviewRoom #seyveoLivingMoment .lm-field:not([data-lm-composing="true"]) .lm-actions .lm-polymer.sv-card-icon-button[data-sv-card-icon="sayvi"]:not([hidden]),
+html:root body #svReviewRoom #seyveoLivingMoment .lm-field:not([data-lm-composing="true"]) .lm-actions .lm-polymer.sv-card-icon-button[data-sv-card-icon="sayvi"] .sv-card-icon-caption{
+ color:var(--sv-review-accent)!important;
+}
+html:root[data-theme="light"] body #svReviewRoom.sv-review-room .sv-review-header > #svReviewBack,
+html:root[data-theme="light"] body #svReviewRoom.sv-review-room .sv-review-header > #svReviewBack:is(:active,:hover,:focus){
+ color:var(--sv-review-accent)!important;
+}
+html:root body #svReviewRoom #seyveoLivingMoment .lm-field:not([data-lm-composing="true"]) .lm-actions{
+ gap:6px!important;padding-top:3px!important;padding-bottom:10px!important;
+}
+html:root body #svReviewRoom #seyveoLivingMoment .lm-field:not([data-lm-composing="true"]) .lm-actions .lm-polymer.sv-card-icon-button:is([data-sv-card-icon="sayvi"],[data-sv-card-icon="edit"],[data-sv-card-icon="navigate"]):not([hidden]){
+ min-height:var(--sv-review-action-height)!important;
+ height:auto!important;max-height:none!important;
+ padding:5px 8px!important;gap:5px!important;border-radius:22px!important;
+ font-size:14px!important;
+}
+html:root body #svReviewRoom #seyveoLivingMoment .lm-field:not([data-lm-composing="true"]) .lm-actions .lm-polymer.sv-card-icon-button:is([data-sv-card-icon="sayvi"],[data-sv-card-icon="edit"],[data-sv-card-icon="navigate"]) .sv-card-icon-caption{
+ font-size:14px!important;font-weight:550!important;line-height:1.25!important;
+}
+@media(max-width:480px){
+ html:root body #svReviewRoom #seyveoLivingMoment .lm-field:not([data-lm-composing="true"]) .lm-actions:has(> button[data-sv-card-icon="sayvi"]:not([hidden])):has(> button[data-sv-card-icon="edit"]:not([hidden])):has(> button[data-sv-card-icon="navigate"]:not([hidden])){
+  gap:6px!important;
+ }
+ html:root body #svReviewRoom #seyveoLivingMoment .lm-field:not([data-lm-composing="true"]) .lm-actions:has(> button[data-sv-card-icon="sayvi"]:not([hidden])):has(> button[data-sv-card-icon="edit"]:not([hidden])):has(> button[data-sv-card-icon="navigate"]:not([hidden])) > button:is([data-sv-card-icon="edit"],[data-sv-card-icon="navigate"]):not([hidden]){
+  min-height:44px!important;padding:5px 4px!important;
+ }
+ html:root[data-theme="light"] body #svReviewRoom.sv-review-room:not([hidden]){
+  --sv-review-head-height:calc(var(--sv-review-head-top) + 52px);
+ }
+ html:root[data-theme="light"] body #svReviewRoom:not([hidden]) > .sv-review-header{
+  grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  padding-bottom:8px!important;
+ }
+ html:root[data-theme="light"] body #svReviewRoom:not([hidden]) > .sv-review-header > h2{font-size:18px!important;}
+ html:root body #svReviewRoom .sv-review-header #svReviewProgress{font-size:11.5px!important;}
+ html:root[data-theme="light"] body #svReviewRoom:not([hidden]) > .sv-review-content{
+  padding-top:calc(var(--sv-review-head-height) + 8px)!important;
+ }
+}
+@media(max-width:355px){
+ html:root[data-theme="light"] body #svReviewRoom:not([hidden]) > .sv-review-header > h2{font-size:16px!important;}
+ html:root body #svReviewRoom .sv-review-header #svReviewProgress{font-size:10px!important;}
+}
