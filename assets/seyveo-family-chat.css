@@ -1,191 +1,95 @@
-/* SEYVEO Family · one personal Black Velvet conversation, not a second app.
- * Every selector is scoped to the family dialog. No changes to the sphere or dock. */
-.svf-dialog:not([open]){display:none!important}
-.svf-dialog{box-sizing:border-box;color:var(--text);width:min(96vw,545px);max-width:545px;height:min(730px,calc(100dvh - max(16px,env(safe-area-inset-top,0px)) - max(16px,env(safe-area-inset-bottom,0px))));max-height:calc(100dvh - max(16px,env(safe-area-inset-top,0px)) - max(16px,env(safe-area-inset-bottom,0px)));padding:0;border:0;border-radius:0;background:var(--sv-ui-sheet);-webkit-backdrop-filter:var(--sv-ui-sheet-filter);backdrop-filter:var(--sv-ui-sheet-filter);box-shadow:var(--sv-ui-sheet-shadow);overflow:hidden}
-.svf-dialog::backdrop{background:rgba(6,10,15,.46);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.svf-shell{box-sizing:border-box;height:100%;min-height:0;max-height:100%;display:flex;flex-direction:column;overflow:hidden}
-.svf-head{flex:none;padding:16px 16px 12px;background:transparent;border-bottom:1px solid var(--sv-ui-divider)}
-.svf-overline{display:flex;align-items:center;justify-content:flex-start;gap:9px}
-.svf-overline #svfClose.sv-nav-arrow{order:-1;flex:0 0 var(--sv-nav-single-size,44px)!important;margin-left:-6px!important}
-.svf-overline small{color:var(--secondary);font-size:9px;letter-spacing:.16em;font-weight:620}
-.svf-iconbutton{width:var(--sv-nav-single-size,44px);height:var(--sv-nav-single-size,44px);border:1px solid var(--soft-line);border-radius:50%;display:grid;place-items:center;background:transparent;color:var(--text);cursor:pointer;flex:none}
-.svf-iconbutton svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
-.svf-personas{display:flex;align-items:center;gap:13px;margin:8px 0 9px}
-.svf-faces{display:flex;align-items:center;padding-left:5px}
-.svf-face{width:35px;height:35px;margin-left:-5px;border:2px solid var(--bg);border-radius:50%;display:grid;place-items:center;color:var(--text);background:color-mix(in srgb,var(--seyveo-emerald) 16%,var(--card));box-shadow:inset 0 1px rgba(255,255,255,.08)}
-.svf-face:nth-child(2){background:color-mix(in srgb,var(--seyveo-emerald) 23%,var(--card2))}
-.svf-face:nth-child(3){background:color-mix(in srgb,var(--seyveo-emerald) 10%,var(--card))}
-.svf-face svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.45;fill:none;stroke-linecap:round}
-.svf-personas h2{font-size:23px;line-height:1.15;font-weight:560;letter-spacing:-.042em;margin:0}
-.svf-personas p{margin:3px 0 0;color:var(--secondary);font-size:11px;line-height:1.4}
-.svf-signal{display:inline-flex;gap:7px;align-items:center;margin:0;color:var(--secondary);font-size:11px;line-height:1.5}
-.svf-signal:before{content:"";width:6px;height:6px;flex:none;border-radius:50%;background:var(--seyveo-emerald)}
-.svf-tabs{display:flex;gap:20px;align-items:center;flex:none;padding:0 17px;border-bottom:1px solid var(--soft-line)}
-.svf-tab{cursor:pointer;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--secondary);min-height:48px;padding:5px 1px;font:inherit;font-size:13px;font-weight:560}
-.svf-tab[aria-selected=true]{border-bottom-color:var(--seyveo-emerald);color:var(--text)}
-.svf-panel{min-height:0;flex:1;display:flex;flex-direction:column}
-.svf-panel[hidden],.svf-attachment[hidden],.svf-suggestion[hidden]{display:none!important}
-.svf-thread{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:15px 13px;display:flex;flex-direction:column;gap:5px;scrollbar-width:none}
-.svf-empty{max-width:290px;align-self:center;text-align:center;display:grid;justify-items:center;gap:7px;color:var(--secondary);font-size:12px;line-height:1.5;margin:auto 0;padding:20px 8px}
-.svf-empty svg{width:36px;height:36px;stroke:var(--seyveo-emerald);stroke-width:1.2;fill:none;opacity:.78}
-.svf-empty strong{font-size:14px;color:var(--text);font-weight:570}
-.svf-msg{max-width:91%;align-self:flex-end;padding:11px 13px;border-radius:17px 17px 6px 17px;background:color-mix(in srgb,var(--seyveo-emerald) 16%,var(--bg));border:1px solid color-mix(in srgb,var(--seyveo-emerald) 26%,var(--soft-line));word-break:break-word}
-.svf-msg strong{display:block;margin:0 0 5px;color:var(--text);font-size:10px;font-weight:600}
-.svf-msg span{display:block;white-space:pre-wrap;font-size:13px;line-height:1.5}
-.svf-composer-wrap{flex:none;border-top:0;padding:8px 12px 12px}
-.svf-suggestion{display:grid;gap:7px;margin:1px 0 10px;border-left:2px solid var(--seyveo-emerald);padding:8px 11px;background:color-mix(in srgb,var(--seyveo-emerald) 5%,transparent);border-radius:0 12px 12px 0}
-.svf-suggestion strong{font-size:12px;font-weight:560}
-.svf-suggestion p{font-size:11px;line-height:1.48;color:var(--secondary);margin:0}
-.svf-action{font:inherit;font-size:12px;color:var(--text);background:none;border:0;min-height:38px;cursor:pointer;text-align:left;padding:6px 0;font-weight:550}
-.svf-action.is-strong{color:var(--text)}
-.svf-compose{display:flex;align-items:center;gap:var(--sv-input-gap,6px);min-height:56px;padding:5px 6px;border:1px solid var(--sv-input-border);border-radius:var(--sv-input-radius);background:var(--sv-input-surface);box-shadow:inset 0 1px 0 var(--sv-input-gloss);-webkit-backdrop-filter:var(--sv-input-blur);backdrop-filter:var(--sv-input-blur)}
-.svf-upload{display:grid;place-items:center;min-width:var(--sv-input-control,44px);width:var(--sv-input-control,44px);height:var(--sv-input-control,44px);flex:none;border:0;background:transparent;border-radius:50%;cursor:pointer;color:var(--text)}
-.svf-upload svg{width:var(--sv-input-icon-size,20px);height:var(--sv-input-icon-size,20px);stroke:currentColor;fill:none;stroke-width:var(--sv-input-icon-stroke,1.35);stroke-linecap:round}
-.svf-compose textarea{flex:1;min-height:44px;max-height:112px;resize:none;min-width:0;font:inherit;font-size:var(--sv-input-type,16px);color:var(--sv-input-ink,var(--text));background:transparent;border:0;outline:0;padding:10px 3px;line-height:var(--sv-input-leading,24px);scrollbar-width:none}
-.svf-compose textarea::placeholder{color:var(--sv-input-muted,var(--secondary));opacity:1}
-.svf-send{display:grid;place-items:center;border:0;border-radius:50%;min-width:var(--sv-input-control,44px);min-height:var(--sv-input-control,44px);width:var(--sv-input-control,44px);height:var(--sv-input-control,44px);padding:0;background:transparent;color:var(--text);font:inherit;cursor:pointer;flex:none}
-.svf-attachment{display:flex;align-items:center;gap:9px;padding:4px 0 9px;color:var(--secondary);font-size:11px;line-height:1.4;overflow-wrap:anywhere}
-.svf-attachment img{width:47px;height:38px;object-fit:cover;border-radius:8px}
-.svf-attachment span{flex:1;min-width:0}
-.svf-privacy{font-size:10.5px;line-height:1.5;color:var(--secondary);margin:8px 1px 0}
-.svf-join{flex:none;padding:0 16px 10px}
-.svf-join details{border-top:1px solid var(--soft-line)}
-.svf-join summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;list-style:none;color:var(--text);font-size:12px}
-.svf-join summary::-webkit-details-marker{display:none}
-.svf-join summary:after{content:"⌄";color:var(--secondary);font-size:16px}
-.svf-join p{font-size:11px;line-height:1.55;color:var(--secondary);margin:0 0 8px}
-.svf-plans{flex:1;min-height:190px;overflow-y:auto;padding:15px}
-.svf-plans h3{margin:0 0 7px;font-size:16px;font-weight:560;letter-spacing:-.025em}
-.svf-plans>p{font-size:12px;line-height:1.5;color:var(--secondary);margin:0 0 15px}
-.svf-plan-entry{display:flex;gap:9px;align-items:center;border-bottom:1px solid var(--soft-line);padding:11px 0}
-.svf-plan-entry label{display:flex;align-items:center;gap:10px;flex:1;min-width:0;font-size:13px;line-height:1.4;overflow-wrap:anywhere}
-.svf-plan-entry input{width:18px;height:18px;accent-color:var(--seyveo-emerald);flex:none}
-.svf-plan-entry[data-done="true"] label span{text-decoration:line-through;color:var(--secondary)}
-.svf-plan-form{display:flex;gap:8px;margin:16px 0 10px}
-.svf-plan-form input{flex:1;min-width:0;font:inherit;font-size:13px;padding:10px 4px;border:0;border-bottom:1px solid var(--soft-line);outline:0;background:transparent;color:var(--text)}
-.svf-button-lite{padding:8px;border:0;background:none;color:var(--secondary);font:inherit;font-size:11px;cursor:pointer;min-height:38px}
-.svf-status{margin:0;min-height:22px;font-size:11px;line-height:1.5;color:var(--secondary)}
-.svf-dialog :is(button,input,textarea,summary):focus-visible{outline:2px solid var(--seyveo-emerald);outline-offset:2px}
-@media(max-width:370px){.svf-dialog{width:98vw;border-radius:0}.svf-head{padding:12px 12px 8px}.svf-composer-wrap{padding:8px}.svf-send{padding:8px}}
-@media(prefers-reduced-motion:reduce){.svf-dialog *{scroll-behavior:auto!important}}
-
-/* No nested page: on ordinary screens the family view fits the viewport,
-   with scrolling only after there are more messages than can be displayed. */
-.svf-dialog .svf-thread,.svf-dialog .svf-plans{scrollbar-width:none;-ms-overflow-style:none}
-.svf-dialog .svf-thread::-webkit-scrollbar,.svf-dialog .svf-plans::-webkit-scrollbar{display:none;width:0;height:0}
-@media(max-height:610px){
- .svf-dialog{height:calc(100dvh - 16px);overflow:hidden;max-height:calc(100dvh - 16px)}
- .svf-shell{height:100%;min-height:0;overflow:hidden}
- .svf-thread,.svf-plans{min-height:0;overflow-y:auto}
+/* SEYVEO Family — single clean conversation. Shared SEYVEO material,
+   independent family data and actions. No Business selectors or overrides. */
+#seyveoFamilyDialog:not([open]){display:none!important}
+#seyveoFamilyDialog{
+ --svf-bg:#fff;--svf-ink:#20262b;--svf-muted:#68737b;
+ --svf-rule:rgba(70,80,89,.09);--svf-bubble:#216D68;
+ --svf-material:var(--sv-liquid-nav-material,rgba(244,247,247,.88));
+ box-sizing:border-box;position:fixed;inset:0;margin:auto;padding:0;
+ width:min(100%,720px);max-width:100%;
+ height:min(850px,100dvh);max-height:100dvh;overflow:hidden;
+ border:0;border-radius:0;color:var(--svf-ink);background:var(--svf-bg);
+ box-shadow:0 12px 64px rgba(20,35,42,.14);
 }
-
-/* SEYVEO: family chat input uses the same compact 56px touch geometry.
-   Longer drafts still grow within the same glass surface. */
-.svf-dialog .svf-compose,
-.svf-dialog .svf-compose:focus-within{
- box-sizing:border-box;
- min-height:56px;
- transition:none!important;
+:root[data-theme="dark"] #seyveoFamilyDialog{--svf-bg:#20252b;--svf-ink:#f4f4f6;--svf-muted:#aab4bc;--svf-rule:rgba(255,255,255,.09);--svf-bubble:#216D68;--svf-material:var(--sv-liquid-nav-material,rgba(43,49,55,.92))}
+#seyveoFamilyDialog::backdrop{background:rgba(20,30,35,.30)}
+#seyveoFamilyDialog [hidden]{display:none!important}
+#seyveoFamilyDialog .svf-shell{display:flex;flex-direction:column;height:100%;min-height:0;position:relative;overflow:hidden}
+#seyveoFamilyDialog .svf-head{position:relative;z-index:4;flex:none;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px;min-height:64px;padding:calc(6px + env(safe-area-inset-top,0px)) 12px 6px;background:var(--svf-material);-webkit-backdrop-filter:var(--sv-input-blur,blur(16px));backdrop-filter:var(--sv-input-blur,blur(16px));border:0}
+#seyveoFamilyDialog .svf-iconbutton,#seyveoFamilyDialog #svfClose{
+ box-sizing:border-box!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-width:44px!important;
+ display:grid!important;place-items:center!important;padding:0!important;margin:0!important;
+ border:0!important;background:transparent!important;box-shadow:none!important;border-radius:50%!important;color:var(--svf-ink)!important;
+ cursor:pointer;list-style:none;transform:none!important;transition:none!important;
 }
-
-
-/* All SEYVEO family messages: time INSIDE the lower-right corner, not above. */
-.svf-dialog .svf-msg{
- position:relative;
- box-sizing:border-box;
- width:max-content;min-width:65px;max-width:min(80%,340px);
- align-self:flex-end;
- padding:9px 13px 20px;
- border:0;
- border-radius:21px 13px 21px 21px;
- background:#38383A;
- color:#F4F4F6;
- box-shadow:none;
+#seyveoFamilyDialog .svf-iconbutton::-webkit-details-marker{display:none}
+#seyveoFamilyDialog .svf-iconbutton svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+#seyveoFamilyDialog .svf-personas{min-width:0;display:flex;align-items:center;justify-content:center;gap:9px}
+#seyveoFamilyDialog .svf-personas h2{margin:0;font:600 17px/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:-.02em;color:var(--svf-ink)}
+#seyveoFamilyDialog .svf-personas p{margin:2px 0 0;font:400 11px/1.3 system-ui,sans-serif;color:var(--svf-muted)}
+#seyveoFamilyDialog .svf-faces{display:flex;align-items:center;padding-left:4px;flex:none}
+#seyveoFamilyDialog .svf-face{box-sizing:border-box;width:32px;height:32px;margin-left:-4px;display:grid;place-items:center;border:2px solid var(--svf-bg);border-radius:50%;background:#e8efee;color:#216D68;flex:none}
+#seyveoFamilyDialog .svf-face:nth-child(2){background:#e6eaf0}
+#seyveoFamilyDialog .svf-face:nth-child(3){background:#d9e9e6}
+#seyveoFamilyDialog .svf-face svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}
+#seyveoFamilyDialog .svf-info{position:relative}
+#seyveoFamilyDialog .svf-info-card{position:absolute;top:50px;right:0;width:min(280px,80vw);box-sizing:border-box;padding:14px;border:1px solid var(--svf-rule);border-radius:20px;background:var(--svf-bg);box-shadow:0 10px 28px rgba(24,36,45,.13);font-size:13px;line-height:1.45}
+#seyveoFamilyDialog .svf-info-card p{margin:7px 0 0;color:var(--svf-muted)}
+#seyveoFamilyDialog .svf-tabs{display:flex;flex:none;justify-content:center;gap:24px;padding:0 12px;border-bottom:1px solid var(--svf-rule)}
+#seyveoFamilyDialog .svf-tab{position:relative;min-height:38px;border:0;border-bottom:2px solid transparent;padding:4px 8px;background:transparent;color:var(--svf-muted);font:500 13px/1.3 system-ui,sans-serif;cursor:pointer}
+#seyveoFamilyDialog .svf-tab[aria-selected="true"]{border-bottom-color:#216D68;color:var(--svf-ink)}
+#seyveoFamilyDialog .svf-panel{position:relative;min-height:0;flex:1;display:flex;flex-direction:column;overflow:hidden}
+#seyveoFamilyDialog .svf-thread{min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:5px;padding:12px 16px;scrollbar-width:none}
+#seyveoFamilyDialog .svf-thread::-webkit-scrollbar,#seyveoFamilyDialog .svf-plans::-webkit-scrollbar{display:none}
+#seyveoFamilyDialog .svf-empty{align-self:center;max-width:270px;margin:auto 0;padding:16px;text-align:center;display:grid;justify-items:center;gap:8px;color:var(--svf-muted);font-size:13px;line-height:1.45}
+#seyveoFamilyDialog .svf-empty strong{font-size:15px;color:var(--svf-ink);font-weight:550}
+#seyveoFamilyDialog .svf-empty svg{width:36px;height:36px;stroke:#216D68;fill:none;stroke-width:1.2}
+#seyveoFamilyDialog .svf-msg{position:relative;box-sizing:border-box;align-self:flex-end;width:max-content;min-width:65px;max-width:min(82%,420px);border:0;border-radius:19px 19px 5px 19px;background:var(--svf-bubble);color:#fff;padding:9px 13px 20px;overflow-wrap:anywhere;box-shadow:none}
+#seyveoFamilyDialog .svf-message-text{display:block;color:inherit;font:400 15.5px/1.34 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
+#seyveoFamilyDialog .svf-message-stamp{position:absolute;right:8px;bottom:3px;display:inline-flex;align-items:center;gap:4px;color:rgba(255,255,255,.83);font:500 10px/13px system-ui,sans-serif;white-space:nowrap;pointer-events:none}
+#seyveoFamilyDialog .svf-message-time{font:inherit;color:inherit;font-variant-numeric:tabular-nums}
+#seyveoFamilyDialog .svf-message-local-check{font:600 11px/1 system-ui,sans-serif;color:inherit}
+#seyveoFamilyDialog .svf-msg.svf-emoji-only{width:auto;min-width:65px;max-width:82%;background:none;color:var(--svf-ink);padding:0 0 17px;border-radius:0}
+#seyveoFamilyDialog .svf-emoji-only .svf-message-text{font-size:46px;line-height:1.2}
+#seyveoFamilyDialog .svf-emoji-only .svf-message-stamp{right:0;bottom:0;padding:1px 5px;border-radius:10px;background:rgba(39,44,49,.74)}
+#seyveoFamilyDialog .svf-msg.is-poll{max-width:min(90%,420px)}
+#seyveoFamilyDialog .svf-jump{position:absolute;right:18px;bottom:76px;z-index:2;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--svf-rule);background:var(--svf-material);color:var(--svf-ink);box-shadow:0 3px 12px rgba(20,35,42,.09);cursor:pointer}
+#seyveoFamilyDialog .svf-jump svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#seyveoFamilyDialog .svf-composer-wrap{position:relative;z-index:3;flex:none;padding:6px 6px max(8px,env(safe-area-inset-bottom,0px));border:0;background:var(--svf-bg);display:flex;flex-direction:column}
+#seyveoFamilyDialog #svfChatForm,#seyveoFamilyDialog #svfChatForm:focus-within{
+ position:relative;display:flex;align-items:flex-end;gap:4px;box-sizing:border-box;width:100%;min-height:56px;padding:5px 6px;
+ border:1px solid var(--sv-input-border,var(--svf-rule));border-radius:var(--sv-input-radius,24px);background:var(--svf-material);
+ box-shadow:inset 0 1px 0 var(--sv-input-gloss,rgba(255,255,255,.7));-webkit-backdrop-filter:var(--sv-input-blur,blur(18px));backdrop-filter:var(--sv-input-blur,blur(18px));transition:none;transform:none
 }
-.svf-dialog .svf-msg > .svf-message-text{
- display:block;
- min-width:0;
- margin:0;padding:0;
- color:inherit;
- font-size:15.5px;line-height:1.34;letter-spacing:-.012em;
- white-space:pre-wrap;overflow-wrap:anywhere;
-}
-.svf-dialog .svf-msg > .svf-message-stamp{
- position:absolute;right:8px;bottom:3px;
- display:inline-flex;align-items:center;justify-content:flex-end;gap:4px;
- margin:0;padding:0;
- font:500 10px/13px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;
- color:#D1D1D5;
- background:transparent;
- opacity:.84;
- text-shadow:0 1px 3px rgba(0,0,0,.52);
- white-space:nowrap;pointer-events:none;
-}
-.svf-dialog .svf-message-time{font:inherit;color:inherit;font-variant-numeric:tabular-nums}
-.svf-dialog .svf-message-local-check{font:650 11px/1 system-ui,sans-serif;color:#D1D2D6}
-/* A single emoji stands free, with the same floating corner clock as a sticker. */
-.svf-dialog .svf-msg.svf-emoji-only{
- width:76px;min-width:76px;max-width:76px;
- min-height:70px;
- padding:0;
- background:transparent;
- border:0;
- border-radius:0;
-}
-.svf-dialog .svf-msg.svf-emoji-only > .svf-message-text{
- font-size:54px;line-height:68px;
- text-align:center;white-space:nowrap;
-}
-.svf-dialog .svf-msg.svf-emoji-only > .svf-message-stamp{
- right:0;bottom:0;
- padding:2px 6px;
- background:rgba(31,33,36,.78);
- color:#F6F6F7;border-radius:11px;
-}
-:root[data-theme="light"] .svf-dialog .svf-msg:not(.svf-emoji-only){
- background:#3DAEFE;color:#FFFFFF;
-}
-:root[data-theme="light"] .svf-dialog .svf-msg:not(.svf-emoji-only) .svf-message-stamp{
- color:rgba(247,251,255,.9);text-shadow:none;
-}
-
-/* Matte header material ONLY while Family's Chat tab is active.
-   Plans and other application sections keep their existing surfaces. */
-#seyveoFamilyDialog:has(#svfChatPanel:not([hidden])) .svf-head{
- position:relative;isolation:isolate;
- background:transparent;border-bottom-color:transparent;
- --svf-head-edge:calc(16px + var(--sv-nav-single-size,44px));
- --svf-head-tint:rgba(30,35,42,.70);
-}
-:root[data-theme="light"] #seyveoFamilyDialog .svf-head{--svf-head-tint:var(--sv-white-pearl-header-face,rgba(247,247,248,.46))}
-#seyveoFamilyDialog:has(#svfChatPanel:not([hidden])) .svf-head::before{
- content:"";position:absolute;inset:0 0 auto;z-index:-1;pointer-events:none;
- height:calc(var(--svf-head-edge) + 24px);
- background:var(--svf-head-tint);
- -webkit-backdrop-filter:var(--sv-white-pearl-floating-blur,blur(10px) saturate(108%));backdrop-filter:var(--sv-white-pearl-floating-blur,blur(10px) saturate(108%));
- -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 var(--svf-head-edge),transparent 100%);
- mask-image:linear-gradient(to bottom,#000 0,#000 var(--svf-head-edge),transparent 100%);
-}
-@media(max-width:370px){
- #seyveoFamilyDialog:has(#svfChatPanel:not([hidden])) .svf-head{--svf-head-edge:calc(12px + var(--sv-nav-single-size,44px))}
-}
-@media(prefers-reduced-transparency:reduce){
- #seyveoFamilyDialog:has(#svfChatPanel:not([hidden])) .svf-head::before{
-  -webkit-backdrop-filter:none;backdrop-filter:none;
-  background:var(--bg,#20252b);
- }
-}
-#seyveoFamilyDialog:has(#svfChatPanel:not([hidden])) #svfClose.svf-iconbutton{
- width:44px;height:44px;min-width:44px;min-height:44px;
- background:rgba(246,250,255,.22);
- border:1px solid rgba(255,255,255,.34);
- box-shadow:0 3px 10px rgba(25,49,68,.075),inset 0 1px rgba(255,255,255,.16);
- -webkit-backdrop-filter:blur(14px) saturate(110%);
- backdrop-filter:blur(14px) saturate(110%);
-}
-#seyveoFamilyDialog:has(#svfChatPanel:not([hidden])) .svf-face{
- border-color:rgba(255,255,255,.3);
- background:rgba(221,234,244,.2);
- -webkit-backdrop-filter:blur(10px) saturate(110%);
- backdrop-filter:blur(10px) saturate(110%);
-}
+#seyveoFamilyDialog #svfMessageInput,#seyveoFamilyDialog #svfMessageInput:focus{box-sizing:border-box;flex:1;min-width:0;min-height:44px;max-height:112px;padding:10px 3px;line-height:24px;font-size:16px;margin:0;resize:none;color:var(--svf-ink);background:transparent!important;border:0!important;outline:0!important;box-shadow:none!important;scrollbar-width:none}
+#seyveoFamilyDialog #svfMessageInput::placeholder{color:var(--svf-muted)}
+#seyveoFamilyDialog .svf-upload,#seyveoFamilyDialog .svf-send{box-sizing:border-box;flex:none;display:grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:0;background:transparent;color:var(--svf-ink);box-shadow:none;border-radius:50%;cursor:pointer;font:inherit}
+#seyveoFamilyDialog .svf-upload svg,#seyveoFamilyDialog .svf-send svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+#seyveoFamilyDialog #svfChatForm .svf-send{color:#216D68}
+:root[data-theme="dark"] #seyveoFamilyDialog #svfChatForm .svf-send{color:#9ed5cd}
+#seyveoFamilyDialog .svf-attach-menu{position:absolute;bottom:calc(100% + 8px);left:0;right:0;z-index:6;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;box-sizing:border-box;padding:7px;background:var(--svf-bg);border:1px solid var(--svf-rule);border-radius:22px;box-shadow:0 6px 22px rgba(20,35,42,.10)}
+#seyveoFamilyDialog .svf-attach-menu button{display:flex;align-items:center;justify-content:center;flex:1 0 80px;flex-direction:column;gap:5px;min-height:60px;padding:4px;border:0;border-radius:12px;background:none;color:var(--svf-ink);font:500 11px/1.2 system-ui,sans-serif;cursor:pointer;text-align:center}
+#seyveoFamilyDialog .svf-attach-menu svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#seyveoFamilyDialog .svf-emoji-tray{order:-1;display:flex;gap:3px;overflow-x:auto;scrollbar-width:none;padding:4px 0 7px}
+#seyveoFamilyDialog .svf-emoji-option{flex:0 0 40px;min-height:40px;padding:0;border:0;background:transparent;font-size:24px;cursor:pointer}
+#seyveoFamilyDialog .svf-suggestion{display:grid;gap:5px;margin:0 7px 8px;padding:9px 12px;border-left:2px solid #216D68;border-radius:0 10px 10px 0;background:color-mix(in srgb,#216D68 6%,var(--svf-bg));font-size:12px;line-height:1.4}
+#seyveoFamilyDialog .svf-suggestion p{margin:0;color:var(--svf-muted)}
+#seyveoFamilyDialog .svf-action,#seyveoFamilyDialog .svf-button-lite{border:0;background:transparent;color:var(--svf-ink);font:inherit;min-height:38px;cursor:pointer;text-align:left;padding:5px}
+#seyveoFamilyDialog .svf-attachment{display:flex;align-items:center;gap:8px;padding:4px 8px 8px;font-size:12px;color:var(--svf-muted);overflow-wrap:anywhere}
+#seyveoFamilyDialog .svf-attachment img{width:47px;height:38px;object-fit:cover;border-radius:8px}
+#seyveoFamilyDialog .svf-plans{min-height:0;flex:1;overflow-y:auto;padding:16px;scrollbar-width:none}
+#seyveoFamilyDialog .svf-plans h3{margin:0 0 7px;font-size:17px}
+#seyveoFamilyDialog .svf-plans p{margin:0 0 14px;font-size:12px;color:var(--svf-muted);line-height:1.5}
+#seyveoFamilyDialog .svf-plan-entry{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--svf-rule);padding:8px 0}
+#seyveoFamilyDialog .svf-plan-entry label{display:flex;align-items:center;gap:10px;flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px}
+#seyveoFamilyDialog .svf-plan-entry input{accent-color:#216D68;width:18px;height:18px;flex:none}
+#seyveoFamilyDialog .svf-plan-entry[data-done="true"] label span{text-decoration:line-through;color:var(--svf-muted)}
+#seyveoFamilyDialog .svf-plan-form{display:flex;align-items:center;gap:12px;margin:12px 0}
+#seyveoFamilyDialog .svf-plan-form input{flex:1;min-width:0;padding:10px;border:1px solid var(--svf-rule);border-radius:16px;background:var(--svf-material);color:var(--svf-ink);font:inherit}
+#seyveoFamilyDialog .svf-plan-form .svf-send{width:auto;padding:0 8px}
+#seyveoFamilyDialog .svf-status{position:absolute;z-index:7;left:50%;top:112px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);box-sizing:border-box;margin:0;padding:8px 13px;background:var(--svf-bg);border:1px solid var(--svf-rule);border-radius:16px;box-shadow:0 3px 14px rgba(20,35,42,.09);color:var(--svf-muted);font-size:12px;line-height:1.35;pointer-events:none}
+#seyveoFamilyDialog .svf-status:empty{opacity:0;padding:0;border:0;box-shadow:none}
+#seyveoFamilyDialog :is(button,input,summary):focus-visible{outline:2px solid currentColor;outline-offset:2px}
+@media(max-width:600px){#seyveoFamilyDialog{height:100dvh;width:100vw;max-width:100vw;max-height:100dvh;margin:0;box-shadow:none}#seyveoFamilyDialog .svf-thread{padding-inline:12px}}
+@media(max-width:360px){#seyveoFamilyDialog .svf-face{width:28px;height:28px}#seyveoFamilyDialog .svf-head{padding-inline:6px;gap:4px}}
+@media(prefers-reduced-transparency:reduce){#seyveoFamilyDialog .svf-head,#seyveoFamilyDialog #svfChatForm{background:var(--svf-bg);-webkit-backdrop-filter:none;backdrop-filter:none}}

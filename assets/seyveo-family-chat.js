@@ -37,7 +37,22 @@ const make=(tag,cls,txt)=>{const node=document.createElement(tag);if(cls)node.cl
 const button=(txt,fn,cls)=>{
  const node=make('button',cls,txt);node.type='button';node.addEventListener('click',fn);return node;
 };
-const status=txt=>{$('svfStatus').textContent=txt};
+let statusTimer;
+const status=txt=>{const el=$('svfStatus');clearTimeout(statusTimer);el.textContent=txt;statusTimer=setTimeout(()=>{el.textContent=''},5500)};
+const familyThread=$('svfMessages'),familyJump=$('svfScrollBottom');
+function syncFamilyJump(){familyJump.hidden=!dialog.open||$('svfChatPanel').hidden||familyThread.scrollHeight-familyThread.clientHeight-familyThread.scrollTop<125}
+familyThread.addEventListener('scroll',syncFamilyJump,{passive:true});
+familyJump.addEventListener('click',()=>familyThread.scrollTo({top:familyThread.scrollHeight,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));
+if(typeof ResizeObserver==='function')new ResizeObserver(syncFamilyJump).observe(familyThread);
+const emojiTray=$('svfEmojiTray');
+function closeEmoji(){emojiTray.hidden=true}
+$('svfAttachEmoji').addEventListener('click',()=>{closeFamilyAttachMenu();emojiTray.hidden=!emojiTray.hidden});
+for(const emoji of ['😀','😂','❤️','👍','🙏','🥰','😘','😊','🎉','🤗','😎','👏','🔥','🌷','☀️','🏠','🚗','☕']){
+ const item=button(emoji,()=>{const field=familyDraft,a=field.selectionStart,b=field.selectionEnd;
+ if(field.value.length-(b-a)+emoji.length>field.maxLength)return;
+ field.setRangeText(emoji,a,b,'end');resizeFamilyDraft();field.focus()},'svf-emoji-option');item.setAttribute('aria-label',emoji);emojiTray.append(item);
+}
+
 function changeTab(which){
  if(which!=='chat'&&which!=='plans')return;
  for(const tab of dialog.querySelectorAll('[data-svf-tab]')){
@@ -47,12 +62,12 @@ function changeTab(which){
  for(const panel of dialog.querySelectorAll('[data-svf-panel]')){
   panel.hidden=panel.dataset.svfPanel!==which;
  }
- if(which==='chat')renderMessages();else renderPlans();
+ if(which==='chat')renderMessages();else {closeEmoji();renderPlans();} requestAnimationFrame(syncFamilyJump);
 }
 function open(){
  changeTab('chat');
  if(!dialog.open){
-  if(typeof dialog.showModal==='function')dialog.showModal();
+  if(typeof dialog.showModal==='function'){dialog.showModal();requestAnimationFrame(()=>{familyThread.scrollTop=familyThread.scrollHeight;syncFamilyJump()});}
   else {status('Ваш браузер не поддерживает окно семейного чата.');return}
  }
 }
@@ -127,7 +142,7 @@ function renderMessages(){
   const empty=make('div','svf-empty');
   const svg=make('span');svg.innerHTML='<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 8h26v18H18l-8 7v-7H7zM13 15h14M13 20h9"/></svg>';
   empty.append(svg,make('strong',null,'Семья начинается с общения'),
-   make('span',null,'Здесь появится ваш общий чат. Сейчас можно попробовать его внешний вид и умные подсказки без отправки сообщений.'));
+   make('span',null,'Напишите первое сообщение. Пока чат доступен только на этом устройстве.'));
   thread.append(empty);
  }else{
   for(const [index,msg] of messages.entries()){
@@ -151,7 +166,7 @@ function renderMessages(){
   }
  }
  thread.scrollTop=thread.scrollHeight;
- suggestionView();
+ suggestionView();requestAnimationFrame(syncFamilyJump);
 }
 function renderPlans(){
  const container=$('svfPlanList');container.replaceChildren();
@@ -182,6 +197,7 @@ $('svfAttachButton').addEventListener('click',event=>{
  event.stopPropagation();
  if(!familyAttachMenu)return fileInput.click();
  const open=familyAttachMenu.hidden;
+ if(open)closeEmoji();
  familyAttachMenu.hidden=!open;
  $('svfAttachButton').setAttribute('aria-expanded',String(open));
 });
@@ -228,7 +244,7 @@ $('svfChatForm').addEventListener('submit',event=>{
  messages.push({text,at:Date.now()});messages=messages.slice(-MAX_MSG);
  persist(MSG_KEY,messages);
  pendingSuggestion=smartSuggestion(value);
- field.value='';resizeFamilyDraft();fileInput.value='';discardFile();
+ field.value='';resizeFamilyDraft();fileInput.value='';discardFile();closeEmoji();
  renderMessages();
  status('Запись только в этой вкладке. Родные её не видят.');
 });
@@ -245,7 +261,7 @@ for(const tab of dialog.querySelectorAll('[data-svf-tab]')){
 }
 $('svfClose').addEventListener('click',close);
 dialog.addEventListener('click',event=>{if(event.target===dialog)close()});
-dialog.addEventListener('close',()=>{fileInput.value='';discardFile();closeFamilyAttachMenu();familyPollEditor?.close?.();familyPollEditor=null;});
+dialog.addEventListener('close',()=>{fileInput.value='';discardFile();closeFamilyAttachMenu();closeEmoji();const info=dialog.querySelector('.svf-info');if(info)info.open=false;familyPollEditor?.close?.();familyPollEditor=null;});
 window.addEventListener('seyveo:family-open',open);
 window.SEYVEO_FAMILY_CHAT=Object.freeze({open,prepareSharedFile:file=>{if(!(file instanceof File)||file.size>12*1024*1024||!/\.(jpe?g|png|webp|gif|heic|heif|pdf|docx?|xlsx?|txt)$/i.test(file.name))return false;open();return dialog.open&&previewSharedFile(file);}});
 changeTab('chat');
