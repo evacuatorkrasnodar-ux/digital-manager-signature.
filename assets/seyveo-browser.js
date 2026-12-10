@@ -952,7 +952,11 @@ function browserVoiceCommand(transcript){
   const query=search[1].trim();
   // Private context must never be silently sent to a public search engine.
   const privateQuery=/(?:парол|паспорт|договор|переписк|зарплат|клиент|сотрудник|(?:^|\s)(?:мой|моя|моё|мои|наши|наш)(?:\s|$))/iu.test(query);
-  if(query&&!privateQuery){navigate(target(query));return true;}
+  if(query&&!privateQuery){
+   const unified=window.SEYVEO_LIVE_SEARCH?.searchUnified?.(query,{section:'Браузер'});
+   if(window.SEYVEO_BROWSER_DOCK?.showSearch?.(query,unified))return true;
+   navigate(target(query));return true;
+  }
  }
  const open=intent.match(/^(?:открой|открыть|перейди\s+на|зайди\s+на)\s+(.+)$/iu);
  if(open){
