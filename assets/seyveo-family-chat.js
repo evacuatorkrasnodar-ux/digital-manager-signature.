@@ -6,7 +6,9 @@
 'use strict';
 const $=id=>document.getElementById(id),dialog=$('seyveoFamilyDialog');
 if(!dialog||!$('svfChatForm'))return;
-const MSG_KEY='seyveo-family-chat-demo-messages-v1';
+const LEGACY_MSG_KEY='seyveo-family-chat-demo-messages-v1';
+const ROOM_KEY='seyveo-family-local-rooms-v1';
+let MSG_KEY=LEGACY_MSG_KEY;
 const PLAN_KEY='seyveo-family-chat-demo-plans-v1';
 const MAX_MSG=55,MAX_PLAN=40;
 const read=(key)=>{
@@ -19,6 +21,12 @@ const persist=(key,value)=>{
 };
 const validMessage=m=>m&&typeof m.text==='string'&&typeof m.at==='number';
 const validPlan=p=>p&&typeof p.text==='string'&&typeof p.id==='string';
+const defaultRoom={id:'family',name:'Семья',kind:'group',favorite:false};
+let rooms=read(ROOM_KEY).filter(r=>r&&typeof r.id==='string'&&/^[a-z0-9-]{1,60}$/.test(r.id)&&typeof r.name==='string'&&['personal','group'].includes(r.kind)).slice(0,40);
+if(!rooms.some(r=>r.id==='family'))rooms.unshift(defaultRoom);
+let activeRoom=rooms.find(r=>r.id==='family'),filter='all',createKind='personal',plansBack='list';
+const roomKey=r=>r.id==='family'?LEGACY_MSG_KEY:LEGACY_MSG_KEY+'-'+r.id;
+const roomDrafts=new Map();
 let messages=read(MSG_KEY).filter(validMessage).slice(-MAX_MSG);
 let plans=read(PLAN_KEY).filter(validPlan).slice(-MAX_PLAN);
 let selectedFile=null,previewUrl=null,pendingSuggestion=null;
@@ -102,28 +110,59 @@ for(const emoji of ['😀','😂','❤️','👍','🙏','🥰','😘','😊','�
  field.setRangeText(emoji,a,b,'end');resizeFamilyDraft();field.focus()},'svf-emoji-option');item.setAttribute('aria-label',emoji);emojiTray.append(item);
 }
 
+const listMenu=dialog.querySelector('.svf-list-menu'),roomMenu=dialog.querySelector('.svf-info'),roomList=$('svfRoomList'),createForm=$('svfCreateRoom');
+function renderRoomList(){
+ roomList.replaceChildren();
+ const entries=rooms.map(room=>({room,last:read(roomKey(room)).filter(validMessage).slice(-1)[0]})).filter(({room})=>filter==='all'||filter==='favorite'&&room.favorite||room.kind===filter).sort((a,b)=>(b.last?.at||0)-(a.last?.at||0));
+ for(const {room,last} of entries){
+  const row=button('',()=>enterRoom(room),'svf-room-row');
+  const avatar=make('span','svf-room-avatar');
+  if(room.kind==='group')avatar.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m1-15a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 4v2"/></svg>';
+  else avatar.textContent=Array.from(room.name.trim())[0]?.toUpperCase()||'•';
+  const body=make('span','svf-room-body'),top=make('span','svf-room-top');
+  top.append(make('strong',null,room.name));
+  if(last&&Number.isFinite(new Date(last.at).getTime()))top.append(make('time','svf-room-date',new Date(last.at).toLocaleDateString('ru-RU',{day:'numeric',month:'short'})));
+  body.append(top,make('span','svf-room-sub',(room.kind==='group'?'Группа':'Личная')+' · '+(last?(last.voice?'Голосовое сообщение':last.poll?'Опрос: '+last.text:last.text):'Начать переписку')));
+  const arrow=make('span','svf-room-chevron','›');arrow.setAttribute('aria-hidden','true');
+  row.append(avatar,body,arrow);roomList.append(row);
+ }
+ if(!entries.length)roomList.append(make('p','svf-list-empty',filter==='favorite'?'Нет избранных переписок':'Нет переписок'));
+}
+function updateFavorite(){ $('svfFavoriteRoom').textContent=activeRoom.favorite?'Убрать из избранного':'В избранное';}
+function stashDraft(){roomDrafts.set(activeRoom.id,familyDraft.value);discardVoice();discardFile();$('svfFile').value='';pendingSuggestion=null;closeFamilyAttachMenu();closeEmoji();familyPollEditor?.close?.();familyPollEditor=null;}
+function enterRoom(room){
+ if(dialog.dataset.familyView==='chat')stashDraft();
+ activeRoom=room;MSG_KEY=roomKey(room);messages=read(MSG_KEY).filter(validMessage).slice(-MAX_MSG);
+ familyDraft.value=roomDrafts.get(room.id)||'';resizeFamilyDraft();changeTab('chat');
+}
 function changeTab(which){
- if(which!=='chat'&&which!=='plans')return;
+ if(!['list','chat','plans'].includes(which))return;
+ const prev=dialog.dataset.familyView;
+ if(which==='plans'&&prev!=='plans')plansBack=prev==='chat'?'chat':'list';
+ if(prev==='chat'&&which!=='chat')stashDraft();
  for(const tab of dialog.querySelectorAll('[data-svf-tab]')){
-  const yes=tab.dataset.svfTab===which;
-  tab.setAttribute('aria-selected',String(yes));tab.tabIndex=yes?0:-1;
+  const yes=tab.dataset.svfTab===which;tab.setAttribute('aria-selected',String(yes));tab.tabIndex=yes?0:-1;
  }
- for(const panel of dialog.querySelectorAll('[data-svf-panel]')){
-  panel.hidden=panel.dataset.svfPanel!==which;
- }
- const info=dialog.querySelector('.svf-info');if(info)info.open=false;
- dialog.dataset.familyView=which;
- $('svfTitle').textContent=which==='plans'?'Наши планы':'Семья';
- if(which==='chat')renderMessages();else {discardVoice();closeEmoji();renderPlans();} requestAnimationFrame(syncFamilyJump);
+ for(const panel of dialog.querySelectorAll('[data-svf-panel]'))panel.hidden=panel.dataset.svfPanel!==which;
+ roomMenu.open=false;listMenu.open=false;roomMenu.hidden=which==='list';listMenu.hidden=which!=='list';
+ createForm.hidden=true;dialog.dataset.familyView=which;
+ $('svfTitle').textContent=which==='list'?'Сообщения':which==='plans'?'Наши планы':activeRoom.name;
+ $('svfIntroduction').textContent=which==='chat'?'Локальный чат':'';
+ if(which==='chat'){updateFavorite();renderMessages();}else if(which==='plans')renderPlans();else renderRoomList();
+ requestAnimationFrame(syncFamilyJump);
 }
 function open(){
- changeTab('chat');
- if(!dialog.open){
-  if(typeof dialog.showModal==='function'){dialog.showModal();requestAnimationFrame(()=>{familyThread.scrollTop=familyThread.scrollHeight;syncFamilyJump()});}
-  else {status('Ваш браузер не поддерживает окно семейного чата.');return}
- }
+ if(!dialog.open){changeTab('list');if(typeof dialog.showModal==='function')dialog.showModal();else status('Ваш браузер не поддерживает окно семейного чата.');}
 }
-function close(){if(dialog.dataset.familyView==='plans'){changeTab('chat');return}if(dialog.open)dialog.close()}
+function close(){if(dialog.dataset.familyView==='plans'){changeTab(plansBack);return}if(dialog.dataset.familyView==='chat'){changeTab('list');return}if(dialog.open)dialog.close()}
+for(const item of dialog.querySelectorAll('[data-svf-filter]'))item.addEventListener('click',()=>{filter=item.dataset.svfFilter;for(const b of dialog.querySelectorAll('[data-svf-filter]'))b.setAttribute('aria-pressed',String(b===item));renderRoomList()});
+function beginCreate(kind){createKind=kind;listMenu.open=false;createForm.hidden=false;$('svfRoomNameLabel').textContent=kind==='personal'?'Имя близкого':'Название группы';$('svfRoomName').value='';$('svfRoomName').focus()}
+$('svfNewPersonal').addEventListener('click',()=>beginCreate('personal'));
+$('svfNewGroup').addEventListener('click',()=>beginCreate('group'));
+$('svfCancelRoom').addEventListener('click',()=>{createForm.hidden=true});
+$('svfListPlans').addEventListener('click',()=>changeTab('plans'));
+$('svfFavoriteRoom').addEventListener('click',()=>{const next=rooms.map(r=>r.id===activeRoom.id?{...r,favorite:!r.favorite}:r);if(persist(ROOM_KEY,next)){rooms=next;activeRoom=rooms.find(r=>r.id===activeRoom.id);updateFavorite();roomMenu.open=false;}});
+createForm.addEventListener('submit',e=>{e.preventDefault();const name=$('svfRoomName').value.trim();if(!name)return;if(rooms.length>=40){status('Достигнут лимит локальных переписок.');return}const room={id:'r-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),name,kind:createKind,favorite:false};const next=rooms.concat(room);if(!persist(ROOM_KEY,next))return;rooms=next;createForm.hidden=true;enterRoom(room)});
 function smartSuggestion(txt){
  if(/(?:купить|покупк|в магазин|закупить|заказать|молоко|хлеб|продукт)/i.test(txt)){
   return {text:txt,kind:'Список покупок',description:'Похоже на покупку. Добавить в семейные планы?'}
@@ -312,9 +351,9 @@ for(const tab of dialog.querySelectorAll('[data-svf-tab]')){
 }
 $('svfClose').addEventListener('click',close);
 dialog.addEventListener('click',event=>{if(event.target===dialog)close()});
-dialog.addEventListener('close',()=>{discardVoice();fileInput.value='';discardFile();closeFamilyAttachMenu();closeEmoji();const info=dialog.querySelector('.svf-info');if(info)info.open=false;familyPollEditor?.close?.();familyPollEditor=null;});
+dialog.addEventListener('close',()=>{if(dialog.dataset.familyView==='chat')roomDrafts.set(activeRoom.id,familyDraft.value);discardVoice();fileInput.value='';discardFile();closeFamilyAttachMenu();closeEmoji();const info=dialog.querySelector('.svf-info');if(info)info.open=false;familyPollEditor?.close?.();familyPollEditor=null;});
 window.addEventListener('pagehide',discardVoice);
 window.addEventListener('seyveo:family-open',open);
-window.SEYVEO_FAMILY_CHAT=Object.freeze({open,prepareSharedFile:file=>{if(!(file instanceof File)||file.size>12*1024*1024||!/\.(jpe?g|png|webp|gif|heic|heif|pdf|docx?|xlsx?|txt)$/i.test(file.name))return false;open();return dialog.open&&previewSharedFile(file);}});
-changeTab('chat');
+window.SEYVEO_FAMILY_CHAT=Object.freeze({open,prepareSharedFile:file=>{if(!(file instanceof File)||file.size>12*1024*1024||!/\.(jpe?g|png|webp|gif|heic|heif|pdf|docx?|xlsx?|txt)$/i.test(file.name))return false;open();if(!dialog.open)return false;enterRoom(rooms.find(r=>r.id==='family'));return previewSharedFile(file);}});
+changeTab('list');
 })();
