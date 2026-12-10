@@ -21,7 +21,7 @@
  layer.setAttribute('aria-label','Редактирование печатного текста');
  sheet.append(layer);
  const isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent||'')||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
- let active=false,editor=null,toolbar=null,draft=null,editingIndex=-1,boxes=[];
+ let active=false,editor=null,toolbar=null,draft=null,editingIndex=-1,boxes=[],controlObserver=null;
  const geometry=()=>paper.getEditGeometry();
  const toCss=(value,max)=>value/max*100+'%';
  // Safari auto-zooms the entire page when a focused textarea is below 16px.
@@ -39,8 +39,14 @@
   return Math.max(74,Math.ceil(dockBottom-sheetTop+14));
  };
  function placeControls(){
-  const top=controlsTop()+'px';
-  if(toolbar){toolbar.style.top=top;const rect=sheet.getBoundingClientRect(),v=window.visualViewport;const bottom=Math.min(rect.bottom,v?v.offsetTop+v.height:window.innerHeight);toolbar.style.setProperty('--sv-ti-available',Math.max(80,Math.floor(bottom-rect.top-controlsTop()-10))+'px');}
+  if(!toolbar)return;
+  const rect=sheet.getBoundingClientRect(),v=window.visualViewport,baseTop=controlsTop();
+  const bottom=Math.min(rect.bottom,v?v.offsetTop+v.height:window.innerHeight);
+  toolbar.style.setProperty('--sv-ti-available',Math.max(80,Math.floor(bottom-rect.top-baseTop-10))+'px');
+  const phone=window.matchMedia('(max-width:760px) and (hover:none) and (pointer:coarse)').matches;
+  const keyboard=v&&v.scale<1.1&&window.innerHeight-v.height-v.offsetTop>80;
+  const top=phone&&keyboard?Math.max(baseTop,Math.floor(bottom-rect.top-toolbar.offsetHeight-8)):baseTop;
+  const value=top+'px';if(toolbar.style.top!==value)toolbar.style.top=value;
  }
  // Apple Notes-like text: a consistent page margin, while the tap still sets
  // the vertical position. A text block can be dragged freely after saving.
@@ -76,6 +82,7 @@
     else paper.updateTextObject(editingIndex,item);
    }else if(editingIndex>=0)paper.removeTextObject(editingIndex);
   }
+  controlObserver?.disconnect();controlObserver=null;
   editor.remove();toolbar?.remove();editor=null;toolbar=null;draft=null;editingIndex=-1;
   paper.setTextEditing(-1);
   if(active)renderBoxes();
@@ -124,6 +131,10 @@
   const inspector=window.SEYVEO_EDITOR_CAPSULE?.textInspector({value:{size:draft.size,color:draft.color,font:draft.font||'system',alignment:draft.alignment||'left',mode:draft.mode||'normal'},modes:true,header:false,previewScale:.5,onFontSelected(){closeFormatting()},sizes:[24,32,40,44,48,56,64,72,80,88,96,104],justify:false,onChange(value){Object.assign(draft,value);place(editor,draft);autoHeight();}});
   if(inspector){toolbar.classList.add('sv-text-inspector-host');const footer=document.createElement('div');footer.className='sv-ti-row';const toggle=document.createElement('button');toggle.type='button';toggle.textContent='Aa';toggle.setAttribute('aria-label','Оформление текста');toggle.setAttribute('aria-expanded','false');toggle.dataset.svTextFormatToggle='';inspector.hidden=true;toggle.addEventListener('mousedown',e=>e.preventDefault());toggle.addEventListener('click',()=>{if(!inspector.hidden){closeFormatting();return;}inspector.hidden=false;toggle.setAttribute('aria-expanded','true');});editor.addEventListener('pointerdown',()=>{if(!inspector.hidden)closeFormatting(false);});done.innerHTML=icon('<path d="m5 12 4.5 4.5L19 7"/>');done.setAttribute('aria-label','Готово');done.title='Готово';footer.append(toggle,remove,done);toolbar.append(footer,inspector)}else toolbar.append(minus,plus,color,done,remove);
   layer.append(toolbar);placeControls();
+  if(window.matchMedia('(max-width:760px) and (hover:none) and (pointer:coarse)').matches){
+   toolbar.addEventListener('seyveo:text-inspector-layout',placeControls);
+   if(typeof ResizeObserver==='function'){controlObserver=new ResizeObserver(placeControls);controlObserver.observe(toolbar);}
+  }
   const syncColor=()=>{color.style.setProperty('--sv-text-color',draft.color)};
   const resize=step=>{
    draft.size=Math.max(24,Math.min(104,draft.size+step));

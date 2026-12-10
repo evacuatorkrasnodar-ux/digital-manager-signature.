@@ -125,9 +125,26 @@ function textInspector(options){
  for(const [id,[label,family]] of Object.entries(textFonts)){
   const b=makeButton('',()=>{set('font',id);options.onFontSelected?.(id);});b.style.fontFamily=family;b.title=label;b.setAttribute('aria-label',label);const name=el('span','sv-ti-font-name',label);const check=el('span','','✓');b.append(name,check);fontButtons.push([b,id,check]);fontList.append(b);
  }fonts.append(fontList);
+ // Compact touch inspector: the same controls and callbacks, one group at a time.
+ // Desktop retains its complete inspector; CSS alone selects the phone layout.
+ const mobileNav=el('div','sv-ti-mobile-nav');mobileNav.setAttribute('role','group');mobileNav.setAttribute('aria-label','Быстрое оформление');
+ const mobileButtons=[];
+ for(const [key,label,box,face] of [['font','Шрифт',fonts,'Aa'],['size','Размер',sizeGroup,'A↕'],['color','Цвет',palette,''],['align','Выравнивание',align,'']]){
+  box.dataset.svTiSection=key;
+  const b=makeButton(face,()=>{
+   const next=panel.dataset.svMobilePanel===key?'none':key;panel.dataset.svMobilePanel=next;
+   for(const [control,id] of mobileButtons)control.setAttribute('aria-expanded',String(id===next));
+   panel.dispatchEvent(new CustomEvent('seyveo:text-inspector-layout',{bubbles:true}));
+  });
+  b.setAttribute('aria-label',label);b.title=label;b.setAttribute('aria-expanded','false');
+  if(key==='color'){const dot=el('span','sv-ti-mobile-color');b.append(dot)}
+  if(key==='align')b.innerHTML=icon('<path d="M4 5h16M4 10h10M4 15h16M4 20h10"/>');
+  b.dataset.svTiAction=key;mobileButtons.push([b,key]);mobileNav.append(b);
+ }
+ panel.dataset.svMobilePanel='none';panel.insertBefore(mobileNav,preview);
  // Scroll remains local to the font catalog; the editor keeps its geometry.
  fontList.addEventListener('wheel',e=>e.stopPropagation(),{passive:true});
- function sync(){swatches.forEach(([b,c])=>b.setAttribute('aria-pressed',String(state.color===c)));custom.value=textColor(state.color);alignButtons.forEach(([b,id])=>b.setAttribute('aria-pressed',String(state.alignment===id)));fontButtons.forEach(([b,id,check])=>{b.setAttribute('aria-pressed',String((state.font||'system')===id));check.style.visibility=(state.font||'system')===id?'visible':'hidden'});range.value=String(Math.max(0,options.sizes.indexOf(Number(state.size))));sizeLabel.textContent=String(state.size)+(options.unit||'');range.style.setProperty('--ti-progress',(100*Number(range.value)/Math.max(1,options.sizes.length-1))+'%');modeButtons.forEach(([b,id])=>b.setAttribute('aria-pressed',String((state.mode||'normal')===id)));previewText.style.fontFamily=textFont(state.font)[1];previewText.style.fontSize=Math.max(14,Math.min(30,Number(state.size)*(options.previewScale||1.15)))+'px';previewText.style.textAlign=state.alignment==='both'?'left':state.alignment;previewText.style.color=state.color||'var(--ti-ink)';previewText.style.background=state.mode==='filled'?'#216d68':state.mode==='soft'?'rgba(127,127,127,.23)':'transparent';previewText.style.borderRadius='5px';}
+ function sync(){mobileNav.style.setProperty('--sv-ti-mobile-color',textColor(state.color));mobileNav.querySelector('[data-sv-ti-action="size"]').textContent=String(state.size)+(options.unit||'');swatches.forEach(([b,c])=>b.setAttribute('aria-pressed',String(state.color===c)));custom.value=textColor(state.color);alignButtons.forEach(([b,id])=>b.setAttribute('aria-pressed',String(state.alignment===id)));fontButtons.forEach(([b,id,check])=>{b.setAttribute('aria-pressed',String((state.font||'system')===id));check.style.visibility=(state.font||'system')===id?'visible':'hidden'});range.value=String(Math.max(0,options.sizes.indexOf(Number(state.size))));sizeLabel.textContent=String(state.size)+(options.unit||'');range.style.setProperty('--ti-progress',(100*Number(range.value)/Math.max(1,options.sizes.length-1))+'%');modeButtons.forEach(([b,id])=>b.setAttribute('aria-pressed',String((state.mode||'normal')===id)));previewText.style.fontFamily=textFont(state.font)[1];previewText.style.fontSize=Math.max(14,Math.min(30,Number(state.size)*(options.previewScale||1.15)))+'px';previewText.style.textAlign=state.alignment==='both'?'left':state.alignment;previewText.style.color=state.color||'var(--ti-ink)';previewText.style.background=state.mode==='filled'?'#216d68':state.mode==='soft'?'rgba(127,127,127,.23)':'transparent';previewText.style.borderRadius='5px';}
  panel.addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault()});
  panel.addEventListener('click',e=>e.stopPropagation());
  sync();return panel;
