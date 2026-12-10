@@ -49,10 +49,11 @@ document.addEventListener('seyveo:assistant-presence',e=>presence(e.detail?.phas
   const subscribers=new Map(),sampleBands=new Float32Array(8);
   let timer=0,serial=0;
   const sourceId=globalThis.crypto?.randomUUID?.()||String(Math.random());
+  function scheduleSend(delay){clearTimeout(timer);timer=setTimeout(send,delay)}
   function send(){
    const now=performance.now();
    for(const [id,until] of subscribers)if(now>until)subscribers.delete(id);
-   if(!subscribers.size){clearInterval(timer);timer=0;return;}
+   if(!subscribers.size){clearTimeout(timer);timer=0;return;}
    const audio=document.getElementById('sayviMusicAudio');
    let musicState;try{musicState=window.SEYVEO_MUSIC?.state?.()}catch{}
    const playing=!!(musicState?.playing||(audio&&!audio.paused&&!audio.ended&&!audio.error));
@@ -71,15 +72,16 @@ document.addEventListener('seyveo:assistant-presence',e=>presence(e.detail?.phas
    const voice=phase==='speaking'?.82:phase==='listening'?.72:phase==='thinking'?.56:0;
    const packet={type:'sample',sourceId,serial:++serial,state,voice,music:state==='music'?energy:0,peak:state==='music'?peak:0,playing,spectrum};
    for(const id of subscribers.keys())channel.postMessage({...packet,to:id});
+   scheduleSend(state==='idle'?1000:100);
   }
   channel.onmessage=e=>{
    const m=e.data;if(!m||typeof m.id!=='string'||m.id.length>120)return;
-   if(m.type==='hello'){subscribers.set(m.id,performance.now()+12000);if(!timer)timer=setInterval(send,100);send();}
-   else if(m.type==='bye'){subscribers.delete(m.id);if(!subscribers.size&&timer){clearInterval(timer);timer=0;}}
+   if(m.type==='hello'){subscribers.set(m.id,performance.now()+12000);if(!timer)send();}
+   else if(m.type==='bye'){subscribers.delete(m.id);if(!subscribers.size&&timer){clearTimeout(timer);timer=0;}}
   };
   document.addEventListener('seyveo:assistant-presence',()=>{if(subscribers.size)send()});
   document.addEventListener('seyveo:music-state',()=>{if(subscribers.size)send()});
-  window.addEventListener('pagehide',()=>{if(timer)clearInterval(timer);timer=0;subscribers.clear()});
+  window.addEventListener('pagehide',()=>{if(timer)clearTimeout(timer);timer=0;subscribers.clear()});
  })();
 let frame=null,ready=false,first=false,failed=false,retries=0,loadTimer=0,timer=0,queued=0,engineSize=0;
 let snapshot=null,spareSnapshot=null,largeSnapshot=null,largeSerial=0,targets=[],lastInfo=null,lastSample=0,chatCanvas=null,chatPhase='',chatUntil=0;
