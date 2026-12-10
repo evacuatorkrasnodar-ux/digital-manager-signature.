@@ -5,6 +5,7 @@ import json
 import time
 import urllib.parse as u
 import urllib.request as req
+from urllib.error import HTTPError
 import urllib.robotparser as robots
 from html.parser import HTMLParser
 
@@ -59,6 +60,11 @@ def crawl(seed, output, max_pages, delay):
     try:
         raw, _ = fetch(u.urlunsplit(("https", origin.netloc, "/robots.txt", "", "")))
         policy.parse(raw.splitlines())
+    except HTTPError as exc:
+        if exc.code != 404:
+            raise RuntimeError("Cannot verify robots.txt; stopping conservatively") from exc
+        policy.parse(["User-agent: *", "Disallow:"])
+        print("robots.txt absent (404); authorized crawl only")
     except Exception as exc:
         raise RuntimeError("Cannot verify robots.txt; stopping conservatively") from exc
     delay = max(delay, policy.crawl_delay(AGENT) or 0, policy.crawl_delay("*") or 0)
