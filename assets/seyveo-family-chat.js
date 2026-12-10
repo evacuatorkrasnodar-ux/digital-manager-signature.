@@ -22,17 +22,18 @@ const validPlan=p=>p&&typeof p.text==='string'&&typeof p.id==='string';
 let messages=read(MSG_KEY).filter(validMessage).slice(-MAX_MSG);
 let plans=read(PLAN_KEY).filter(validPlan).slice(-MAX_PLAN);
 let selectedFile=null,previewUrl=null,pendingSuggestion=null;
+let voiceDraft=null,voiceRecorder=null,voiceStream=null,voiceTimer=null,voiceGeneration=0,voicePending=false;
 /* The same single-line-to-four-line behavior as SEYVEO Input in work chat. */
 const familyDraft=$('svfMessageInput');
 function resizeFamilyDraft(){
  if(!familyDraft)return;
- familyDraft.style.height='44px';
- const h=familyDraft.value?Math.min(112,Math.max(44,familyDraft.scrollHeight)):44;
+ familyDraft.style.height='38px';
+ const h=familyDraft.value?Math.min(112,Math.max(38,familyDraft.scrollHeight)):38;
  familyDraft.style.height=h+'px';
  familyDraft.style.overflowY=familyDraft.scrollHeight>112?'auto':'hidden';
+ syncVoiceControls();
 }
 familyDraft?.addEventListener('input',resizeFamilyDraft);
-resizeFamilyDraft();
 const make=(tag,cls,txt)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(txt!==undefined)node.textContent=txt;return node};
 const button=(txt,fn,cls)=>{
  const node=make('button',cls,txt);node.type='button';node.addEventListener('click',fn);return node;
@@ -40,6 +41,50 @@ const button=(txt,fn,cls)=>{
 let statusTimer;
 const status=txt=>{const el=$('svfStatus');clearTimeout(statusTimer);el.textContent=txt;statusTimer=setTimeout(()=>{el.textContent=''},5500)};
 const familyThread=$('svfMessages'),familyJump=$('svfScrollBottom');
+const voiceButton=$('svfVoice'),sendButton=$('svfChatForm').querySelector('[type="submit"]'),voicePreview=$('svfVoicePreview');
+const micMarkup=voiceButton.innerHTML,stopMarkup='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>';
+function syncVoiceControls(){
+ const recording=voiceRecorder?.state==='recording',hasContent=!!(familyDraft.value.trim()||selectedFile||voiceDraft);
+ sendButton.hidden=recording||voicePending||!hasContent;voiceButton.hidden=!recording&&!voicePending&&hasContent;
+ voiceButton.disabled=voicePending;voiceButton.innerHTML=recording?stopMarkup:micMarkup;
+ voiceButton.setAttribute('aria-label',recording?'Остановить запись':'Записать голосовое сообщение');
+ voiceButton.title=voiceButton.getAttribute('aria-label');
+ $('svfChatForm').classList.toggle('svf-expanded',parseFloat(familyDraft.style.height)>38);
+}
+function releaseVoiceStream(){if(voiceStream){voiceStream.getTracks().forEach(t=>t.stop());voiceStream=null}}
+function discardVoice(){
+ voiceGeneration++;clearTimeout(voiceTimer);voicePending=false;
+ if(voiceRecorder&&voiceRecorder.state!=='inactive')voiceRecorder.stop();
+ voiceRecorder=null;releaseVoiceStream();voiceDraft=null;voicePreview.replaceChildren();voicePreview.hidden=true;syncVoiceControls();
+}
+function showVoicePreview(){
+ voicePreview.replaceChildren();voicePreview.hidden=!voiceDraft;if(!voiceDraft)return;
+ const audio=make('audio');audio.controls=true;audio.preload='metadata';audio.src=voiceDraft;
+ voicePreview.append(audio,button('Убрать',discardVoice,'svf-button-lite'));
+}
+voiceButton.addEventListener('click',async()=>{
+ if(voiceRecorder?.state==='recording'){voiceRecorder.stop();return}
+ if(voicePending)return;
+ if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder!=='function'){status('Запись голоса недоступна в этом браузере.');return}
+ const gen=++voiceGeneration;voicePending=true;syncVoiceControls();
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  if(gen!==voiceGeneration||!dialog.open||dialog.dataset.familyView!=='chat'){stream.getTracks().forEach(t=>t.stop());return}
+  voiceStream=stream;const recorder=new MediaRecorder(stream);voiceRecorder=recorder;const chunks=[];let bytes=0;
+  recorder.ondataavailable=e=>{if(e.data.size){bytes+=e.data.size;if(bytes<=1000000)chunks.push(e.data);if(bytes>1000000&&recorder.state==='recording')recorder.stop()}};
+  recorder.onstop=()=>{
+   clearTimeout(voiceTimer);if(gen!==voiceGeneration)return;
+   releaseVoiceStream();voiceRecorder=null;voicePending=false;syncVoiceControls();
+   if(bytes>1000000||!chunks.length){status('Запись слишком большая или пустая.');return}
+   const blob=new Blob(chunks,{type:recorder.mimeType||chunks[0].type});
+   const reader=new FileReader();reader.onload=()=>{if(gen!==voiceGeneration||!dialog.open)return;voiceDraft=String(reader.result);showVoicePreview();syncVoiceControls();status('Запись готова. Прослушайте и сохраните её в этой вкладке.')};reader.onerror=()=>status('Не удалось прочитать запись.');reader.readAsDataURL(blob);
+  };
+  recorder.onerror=()=>{if(gen===voiceGeneration){discardVoice();status('Ошибка записи голоса.')}};
+  recorder.start(250);voicePending=false;syncVoiceControls();status('Запись голоса · до 30 секунд');
+  voiceTimer=setTimeout(()=>{if(recorder.state==='recording')recorder.stop()},30000);
+ }catch(e){if(gen===voiceGeneration){discardVoice();status('Микрофон недоступен. Проверьте разрешение браузера.')}}
+});
+resizeFamilyDraft();
 const familyComposer=dialog.querySelector('.svf-composer-wrap');
 function syncFamilyJump(){
  familyJump.hidden=!dialog.open||$('svfChatPanel').hidden||familyThread.scrollHeight-familyThread.clientHeight-familyThread.scrollTop<125;
@@ -69,7 +114,7 @@ function changeTab(which){
  const info=dialog.querySelector('.svf-info');if(info)info.open=false;
  dialog.dataset.familyView=which;
  $('svfTitle').textContent=which==='plans'?'Наши планы':'Семья';
- if(which==='chat')renderMessages();else {closeEmoji();renderPlans();} requestAnimationFrame(syncFamilyJump);
+ if(which==='chat')renderMessages();else {discardVoice();closeEmoji();renderPlans();} requestAnimationFrame(syncFamilyJump);
 }
 function open(){
  changeTab('chat');
@@ -145,11 +190,7 @@ function openFamilyPollEditor(){
 
 function renderMessages(){
  const thread=$('svfMessages');thread.replaceChildren();
- if(!messages.length){
-  const empty=make('div','svf-empty');
-   empty.append(make('span',null,'Пока нет сообщений'));
-  thread.append(empty);
- }else{
+ if(messages.length){
   for(const [index,msg] of messages.entries()){
    const value=msg.text.slice(0,1150),bubble=make('div','svf-msg');
    const emojiOnly=/^[\p{Extended_Pictographic}\uFE0F\u200D\u{1F3FB}-\u{1F3FF}]{1,14}$/u.test(value.trim());
@@ -157,7 +198,10 @@ function renderMessages(){
    if(msg.poll&&window.SEYVEO_CHAT_POLLS?.validPoll?.(msg.poll)){
     bubble.classList.add('is-poll');
     const card=renderFamilyPoll(msg,index);if(card)bubble.append(card);
-   }else bubble.append(make('span','svf-message-text',value));
+   }else{
+    if(msg.voice&&typeof msg.voice==='string'&&/^data:audio\/[a-z0-9.+-]+(?:;[^,]*)?,/i.test(msg.voice)&&msg.voice.length<1400000){const audio=make('audio','svf-audio');audio.controls=true;audio.preload='metadata';audio.src=msg.voice;bubble.append(audio)}
+    if(value)bubble.append(make('span','svf-message-text',value));
+   }
    const when=new Date(msg.at);
    if(Number.isFinite(when.getTime())){
     const stamp=make('span','svf-message-stamp');
@@ -189,7 +233,7 @@ function renderPlans(){
 }
 function discardFile(){
  if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null}
- selectedFile=null;
+ selectedFile=null;syncVoiceControls();
  const preview=$('svfAttachment');preview.hidden=true;preview.replaceChildren();
 }
 const fileInput=$('svfFile');
@@ -222,7 +266,7 @@ function previewSharedFile(file){
   fileInput.value='';status('Выберите фото или документ до 12 МБ для локального предпросмотра.');
   return false;
  }
- discardFile();selectedFile=file;
+ discardFile();selectedFile=file;syncVoiceControls();
  const preview=$('svfAttachment');preview.hidden=false;
  if(/\.(jpe?g|png|webp|gif)$/i.test(file.name)){
   previewUrl=URL.createObjectURL(file);
@@ -244,10 +288,12 @@ fileInput.addEventListener('change',()=>previewSharedFile(fileInput.files?.[0]))
 $('svfChatForm').addEventListener('submit',event=>{
  event.preventDefault();
  const field=$('svfMessageInput'),value=field.value.trim();
- if(!value&&!selectedFile){status('Напишите сообщение или выберите фото или документ.');return}
+ if(voicePending||voiceRecorder?.state==='recording')return;
+ if(!value&&!selectedFile&&!voiceDraft){status('Напишите сообщение или выберите фото или документ.');return}
  const text=[value,selectedFile?'[Выбран файл: '+selectedFile.name+' · не отправлен и не сохранён]':''].filter(Boolean).join('\n');
- messages.push({text,at:Date.now()});messages=messages.slice(-MAX_MSG);
- persist(MSG_KEY,messages);
+ const next=messages.concat({text,at:Date.now(),...(voiceDraft?{voice:voiceDraft}:{})}).slice(-MAX_MSG);
+ if(!persist(MSG_KEY,next))return;
+ messages=next;discardVoice();
  pendingSuggestion=smartSuggestion(value);
  field.value='';resizeFamilyDraft();fileInput.value='';discardFile();closeEmoji();
  renderMessages();
@@ -266,7 +312,8 @@ for(const tab of dialog.querySelectorAll('[data-svf-tab]')){
 }
 $('svfClose').addEventListener('click',close);
 dialog.addEventListener('click',event=>{if(event.target===dialog)close()});
-dialog.addEventListener('close',()=>{fileInput.value='';discardFile();closeFamilyAttachMenu();closeEmoji();const info=dialog.querySelector('.svf-info');if(info)info.open=false;familyPollEditor?.close?.();familyPollEditor=null;});
+dialog.addEventListener('close',()=>{discardVoice();fileInput.value='';discardFile();closeFamilyAttachMenu();closeEmoji();const info=dialog.querySelector('.svf-info');if(info)info.open=false;familyPollEditor?.close?.();familyPollEditor=null;});
+window.addEventListener('pagehide',discardVoice);
 window.addEventListener('seyveo:family-open',open);
 window.SEYVEO_FAMILY_CHAT=Object.freeze({open,prepareSharedFile:file=>{if(!(file instanceof File)||file.size>12*1024*1024||!/\.(jpe?g|png|webp|gif|heic|heif|pdf|docx?|xlsx?|txt)$/i.test(file.name))return false;open();return dialog.open&&previewSharedFile(file);}});
 changeTab('chat');

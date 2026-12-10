@@ -15,7 +15,7 @@
 #seyveoFamilyDialog::backdrop{background:rgba(20,30,35,.30)}
 #seyveoFamilyDialog [hidden]{display:none!important}
 #seyveoFamilyDialog .svf-shell{display:flex;flex-direction:column;height:100%;min-height:0;position:relative;overflow:hidden}
-#seyveoFamilyDialog .svf-head{position:relative;z-index:4;flex:none;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:start;gap:8px;min-height:84px;padding:calc(6px + env(safe-area-inset-top,0px)) 10px 6px;background:var(--svf-bg);border:0;box-shadow:none}
+#seyveoFamilyDialog .svf-head{position:relative;z-index:4;flex:none;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:start;gap:8px;min-height:102px;padding:calc(6px + env(safe-area-inset-top,0px)) 10px 6px;background:var(--svf-bg);border:0;box-shadow:none}
 #seyveoFamilyDialog .svf-iconbutton,#seyveoFamilyDialog #svfClose{
  box-sizing:border-box!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-width:44px!important;
  display:grid!important;place-items:center!important;padding:0!important;margin:0!important;
@@ -27,11 +27,11 @@
 #seyveoFamilyDialog .svf-personas{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center}
 #seyveoFamilyDialog .svf-personas h2{margin:0;padding:4px 11px;border-radius:999px;background:var(--sv-volume-card-face,#f7f8fa);color:var(--svf-ink);font:600 16px/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:-.02em}
 #seyveoFamilyDialog .svf-personas p{margin:2px 0 0;font:400 10px/1.2 system-ui,sans-serif;color:var(--svf-muted)}
-#seyveoFamilyDialog .svf-faces{display:flex;align-items:center;padding-left:4px;flex:none}
-#seyveoFamilyDialog .svf-face{box-sizing:border-box;width:32px;height:32px;margin-left:-4px;display:grid;place-items:center;border:2px solid var(--svf-bg);border-radius:50%;background:#e8efee;color:#216D68;flex:none}
+#seyveoFamilyDialog .svf-faces{display:flex;align-items:center;padding-left:9px;flex:none;height:54px}
+#seyveoFamilyDialog .svf-face{box-sizing:border-box;width:46px;height:46px;margin-left:-9px;display:grid;place-items:center;border:2px solid var(--svf-bg);border-radius:50%;background:#e8efee;color:#216D68;flex:none}
 #seyveoFamilyDialog .svf-face:nth-child(2){background:#e6eaf0}
 #seyveoFamilyDialog .svf-face:nth-child(3){background:#d9e9e6}
-#seyveoFamilyDialog .svf-face svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}
+#seyveoFamilyDialog .svf-face svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.45;stroke-linecap:round}
 #seyveoFamilyDialog .svf-info{position:relative}
 #seyveoFamilyDialog .svf-info-card{position:absolute;top:50px;right:0;width:min(280px,80vw);box-sizing:border-box;padding:14px;border:1px solid var(--svf-rule);border-radius:20px;background:var(--svf-bg);box-shadow:0 10px 28px rgba(24,36,45,.13);font-size:13px;line-height:1.45}
 #seyveoFamilyDialog .svf-info-card p{margin:7px 0 0;color:var(--svf-muted)}
@@ -55,9 +55,9 @@
 #seyveoFamilyDialog .svf-msg.is-poll{max-width:min(90%,420px)}
 #seyveoFamilyDialog .svf-jump{position:absolute;right:18px;bottom:76px;z-index:2;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--svf-rule);background:var(--svf-material);color:var(--svf-ink);box-shadow:0 3px 12px rgba(20,35,42,.09);cursor:pointer}
 #seyveoFamilyDialog .svf-jump svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-#seyveoFamilyDialog .svf-composer-wrap{position:relative;z-index:3;flex:none;padding:6px 6px max(8px,env(safe-area-inset-bottom,0px));border:0;background:var(--svf-bg);display:flex;flex-direction:column}
-#seyveoFamilyDialog #svfChatForm,#seyveoFamilyDialog #svfChatForm:focus-within{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr);align-items:end;gap:10px;box-sizing:border-box;width:100%;min-height:56px;padding:6px 0;border:0!important;border-radius:0;background:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;transition:none;transform:none}
-#seyveoFamilyDialog #svfMessageInput,#seyveoFamilyDialog #svfMessageInput:focus{box-sizing:border-box;flex:1;min-width:0;min-height:44px;max-height:112px;padding:10px 0 10px 12px;line-height:24px;font-size:16px;margin:0;resize:none;color:var(--svf-ink);background:transparent!important;border:0!important;outline:0!important;box-shadow:none!important;scrollbar-width:none}
+#seyveoFamilyDialog .svf-composer-wrap{position:relative;z-index:3;flex:none;padding:0 10px max(6px,env(safe-area-inset-bottom,0px));border:0;background:var(--svf-bg);display:flex;flex-direction:column}
+#seyveoFamilyDialog #svfChatForm,#seyveoFamilyDialog #svfChatForm:focus-within{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr);align-items:end;gap:10px;box-sizing:border-box;width:min(430px,100%);min-height:56px;padding:6px 0;margin:0 auto;border:0!important;border-radius:0;background:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;transition:none;transform:none}
+#seyveoFamilyDialog #svfMessageInput,#seyveoFamilyDialog #svfMessageInput:focus{box-sizing:border-box;flex:1;min-width:0;min-height:38px;max-height:112px;padding:7px 0 7px 11px;line-height:24px;font-size:16px;margin:0;resize:none;color:var(--svf-ink);background:transparent!important;border:0!important;outline:0!important;box-shadow:none!important;scrollbar-width:none}
 #seyveoFamilyDialog #svfMessageInput::placeholder{color:var(--svf-muted)}
 #seyveoFamilyDialog .svf-upload,#seyveoFamilyDialog .svf-send{box-sizing:border-box;flex:none;display:grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:0;background:transparent;color:var(--svf-ink);box-shadow:none;border-radius:50%;cursor:pointer;font:inherit}
 #seyveoFamilyDialog .svf-upload svg,#seyveoFamilyDialog .svf-send svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
@@ -87,27 +87,36 @@
 #seyveoFamilyDialog .svf-status:empty{opacity:0;padding:0;border:0;box-shadow:none}
 #seyveoFamilyDialog :is(button,input,summary):focus-visible{outline:2px solid currentColor;outline-offset:2px}
 @media(max-width:600px){#seyveoFamilyDialog{height:100dvh;width:100vw;max-width:100vw;max-height:100dvh;margin:0;box-shadow:none}#seyveoFamilyDialog .svf-thread{padding-inline:12px}}
-@media(max-width:360px){#seyveoFamilyDialog .svf-face{width:28px;height:28px}#seyveoFamilyDialog .svf-head{padding-inline:6px;gap:4px}}
+@media(max-width:360px){#seyveoFamilyDialog .svf-face{width:42px;height:42px}#seyveoFamilyDialog .svf-head{padding-inline:6px;gap:4px}}
 @media(prefers-reduced-transparency:reduce){#seyveoFamilyDialog .svf-head,#seyveoFamilyDialog #svfChatForm{background:var(--svf-bg);-webkit-backdrop-filter:none;backdrop-filter:none}}
 
 /* Family adopts the exact Pearl control tokens from Work Messenger. */
 html:root body #seyveoFamilyDialog #svfChatForm > #svfAttachButton,
 html:root body #seyveoFamilyDialog #svfClose,
-html:root body #seyveoFamilyDialog .svf-editor{
+html:root body #seyveoFamilyDialog .svf-editor::before{
  box-sizing:border-box;background:var(--sv-volume-card-face,#f7f8fa)!important;
  border:var(--sv-volume-card-edge,1px solid #d5d9de)!important;
  box-shadow:var(--sv-volume-card-shadow,0 10px 28px rgba(28,38,48,.082),0 2px 6px rgba(28,38,48,.037),inset 0 1px 0 rgba(255,255,255,.82))!important;
  color:var(--sv-steel-ink,#57636b)!important;
  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
 }
-#seyveoFamilyDialog .svf-editor{display:flex;align-items:flex-end;min-width:0;min-height:44px;border-radius:24px;overflow:hidden}
+#seyveoFamilyDialog .svf-editor{display:flex;position:relative;isolation:isolate;align-items:center;min-width:0;min-height:44px;border-radius:24px;overflow:visible;background:none!important;border:0!important;box-shadow:none!important}
+#seyveoFamilyDialog .svf-editor::before{content:"";position:absolute;inset:3px 0;z-index:-1;border-radius:999px;pointer-events:none}
+#seyveoFamilyDialog .svf-expanded .svf-editor{align-items:flex-end}
+#seyveoFamilyDialog .svf-expanded .svf-editor::before{inset:0;border-radius:24px}
+#seyveoFamilyDialog #svfVoice,#seyveoFamilyDialog #svfChatForm .svf-send{width:44px;min-width:44px;height:44px;min-height:44px;color:var(--sv-steel-ink,#57636b)}
+#seyveoFamilyDialog #svfVoice svg{width:20px;height:20px;stroke-width:1.6}
+#seyveoFamilyDialog .svf-voice-preview{display:flex;align-items:center;gap:6px;padding:6px 0;margin:0 auto;width:min(430px,100%)}
+#seyveoFamilyDialog .svf-voice-preview audio,#seyveoFamilyDialog .svf-audio{width:min(230px,100%);max-width:100%;height:40px}
+#seyveoFamilyDialog .svf-audio{display:block}
+#seyveoFamilyDialog .svf-info > summary{color:var(--sv-steel-ink,#57636b)!important}
 #seyveoFamilyDialog #svfChatForm > #svfAttachButton{border-radius:50%!important}
 #seyveoFamilyDialog #svfChatForm > #svfAttachButton svg{width:22px;height:22px;stroke-width:1.55}
 #seyveoFamilyDialog .svf-info{justify-self:end}
 #seyveoFamilyDialog .svf-info-card .svf-tabs{background:none!important;box-shadow:none!important;border:0!important;display:grid!important}
 #seyveoFamilyDialog .svf-info-card .svf-tab{width:100%!important;text-align:left!important;border:0!important;box-shadow:none!important}
 :root[data-theme="dark"] #seyveoFamilyDialog .svf-personas h2{background:#343a41}
-:root[data-theme="dark"] body #seyveoFamilyDialog :is(#svfClose,#svfAttachButton,.svf-editor){background:#30363d!important;border:1px solid #454c54!important;color:#e5e9ec!important;box-shadow:none!important}
+:root[data-theme="dark"] body #seyveoFamilyDialog :is(#svfClose,#svfAttachButton),:root[data-theme="dark"] body #seyveoFamilyDialog .svf-editor::before{background:#30363d!important;border:1px solid #454c54!important;color:#e5e9ec!important;box-shadow:none!important}
 html:root:not([data-theme="dark"]) body #seyveoFamilyDialog:not([data-chat-wallpaper="sky"]):not([data-chat-wallpaper="evening"]) :is(.svf-shell,.svf-head,#svfChatPanel,.svf-thread,.svf-composer-wrap){background:#fff!important;box-shadow:none!important}
 #seyveoFamilyDialog .svf-info-card{z-index:10}
 #seyveoFamilyDialog[data-family-view="plans"] .svf-faces{display:none}
