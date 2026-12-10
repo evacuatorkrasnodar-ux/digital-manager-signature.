@@ -545,7 +545,7 @@ function tick(){
   lastState=packet.state;lastSample=now;
  }
  if(e&&pulseUntil>now&&packet.state==='idle'&&e.pulse?.()){pulseUntil=0;lastPulse=now;}
- schedule(packet.state==='idle'&&ready?450:100);
+ schedule(packet.state==='idle'&&ready?1000:100);
 }
 function wake(){clearTimeout(timer);timer=0;if(!queued&&!document.hidden)queued=requestAnimationFrame(()=>{queued=0;tick()});}
 function sleep(){clearTimeout(loadTimer);loadTimer=0;if(dockMotion)cancelAnimationFrame(dockMotion);dockMotion=null;if(dockOwner)setDockProgress(dockOwner,homeMode ? .75 : 1);if(homeFlight)finishHomeFlight(homeFlight,false);clearTimeout(timer);timer=0;if(queued)cancelAnimationFrame(queued);queued=0;api()?.suspend(true);suspended=true;}
