@@ -123,7 +123,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    lastPass.forEach(el=>el.removeAttribute('data-sv-full-glass-pass'));
    lastPort=null;lastControls=[];lastPass=[];lastSticky=null;
   }
-  function schedule(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;measure()})}
+  function schedule(){if(document.hidden||frame)return;if(!lastPort&&!visible(root))return;frame=requestAnimationFrame(()=>{frame=0;if(!document.hidden)measure()})}
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){if(frame)cancelAnimationFrame(frame);frame=0}else schedule()});
   function measure(){
    const oldPort=lastPort,oldTop=oldPort?.scrollTop||0;
    clear();
