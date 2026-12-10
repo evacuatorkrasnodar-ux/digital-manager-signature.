@@ -40,7 +40,7 @@ def schedule_due(c):
     due=c.execute("SELECT seed,max_pages,interval_seconds FROM sites WHERE enabled=1 AND next_run<=?",(time.time(),)).fetchall()
     for seed,pages,interval in due:
         active=False
-        for (payload,) in c.execute("SELECT payload FROM jobs WHERE kind='refresh_index' AND status IN ('queued','retry','running')"):
+        for (payload,) in c.execute("SELECT payload FROM jobs WHERE kind IN ('refresh_index','research_site') AND status IN ('queued','retry','running')"):
             try:
                 if json.loads(payload).get("seed")==seed: active=True; break
             except Exception: pass
@@ -54,7 +54,7 @@ def set_site_state(seed,enabled,remove=False):
     c=connect()
     if remove:
         c.execute("DELETE FROM sites WHERE seed=?",(seed,))
-        c.execute("UPDATE jobs SET status='cancelled',updated_at=? WHERE kind='refresh_index' AND status IN ('queued','retry') AND json_extract(payload,'$.seed')=?",(now(),seed))
+        c.execute("UPDATE jobs SET status='cancelled',updated_at=? WHERE kind IN ('refresh_index','research_site') AND status IN ('queued','retry') AND json_extract(payload,'$.seed')=?",(now(),seed))
     else:
         c.execute("UPDATE sites SET enabled=?,next_run=? WHERE seed=?",(1 if enabled else 0,time.time() if enabled else 0,seed))
     changed=c.total_changes
@@ -144,6 +144,8 @@ def main():
     q=sub.add_parser("pause-site"); q.add_argument("seed")
     q=sub.add_parser("resume-site"); q.add_argument("seed")
     q=sub.add_parser("remove-site"); q.add_argument("seed")
+    q=sub.add_parser("review-queue")
+    q=sub.add_parser("approve-candidate"); q.add_argument("candidate_id",type=int)
     q=sub.add_parser("enqueue-dataset"); q.add_argument("--source",default=str(HOME/"approved_examples.jsonl"))
     a=p.parse_args()
     if a.cmd=="run": worker(a.keep_awake,a.idle_seconds)
@@ -153,5 +155,14 @@ def main():
     elif a.cmd=="pause-site": set_site_state(a.seed,False)
     elif a.cmd=="resume-site": set_site_state(a.seed,True)
     elif a.cmd=="remove-site": set_site_state(a.seed,False,True)
+    elif a.cmd=="review-queue":
+        c=sqlite3.connect(HOME/"knowledge.sqlite")
+        for row in c.execute("SELECT id,title,url,excerpt FROM candidates WHERE status='pending_review' ORDER BY id LIMIT 30"):
+            print(json.dumps({"id":row[0],"title":row[1],"url":row[2],"excerpt":row[3]},ensure_ascii=False))
+        c.close()
+    elif a.cmd=="approve-candidate":
+        c=sqlite3.connect(HOME/"knowledge.sqlite")
+        cur=c.execute("UPDATE candidates SET status='approved' WHERE id=? AND status='pending_review'",(a.candidate_id,))
+        c.commit(); print("approved" if cur.rowcount else "not found or already reviewed"); c.close()
     elif a.cmd=="enqueue-dataset": enqueue("prepare_dataset",{"source":a.source})
 if __name__=="__main__": main()
