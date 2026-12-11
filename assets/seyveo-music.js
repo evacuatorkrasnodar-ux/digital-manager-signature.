@@ -1782,7 +1782,7 @@ function collectionRender(){
  const list=document.createElement('div');list.className='sv-collection-list';collection.append(list);
  if(!favoriteView&&queueOpen)renderChapters(list);
  if(!favoriteView){
-  const fade=()=>list.classList.toggle('sv-queue-more',list.scrollHeight-list.clientHeight-list.scrollTop>3);
+  const fade=()=>{list.classList.toggle('sv-queue-more',list.scrollHeight-list.clientHeight-list.scrollTop>3);list.classList.toggle('sv-queue-above',list.scrollTop>3)};
   list.addEventListener('scroll',fade,{passive:true});
   if(queueOpen)requestAnimationFrame(()=>{if(list.isConnected)fade()});
  }
