@@ -257,6 +257,16 @@ function bindReorder(button,tile,id){
  });
  button.addEventListener('pointercancel',()=>{dragged=null;tile.classList.remove('is-dragging')});
 }
+// The pressed state follows the real Home wheel, never shortcut usage history.
+function syncHomeModeButtons(){
+ const cluster=document.getElementById('orbCluster'),care=cluster?.getAttribute('data-home-care'),music=cluster?.getAttribute('data-home-music-wheel');
+ const activeCare=care!=null&&!['folding','releasing','released'].includes(care);
+ const activeMusic=!activeCare&&music!=null&&music!=='folding';
+ for(const [id,active] of [['music',activeMusic],['care',activeCare]]){
+  const button=rail.querySelector('[data-favorite-id="'+id+'"] > .sv-home-favorite');
+  if(button&&button.getAttribute('aria-pressed')!==String(active))button.setAttribute('aria-pressed',String(active));
+ }
+}
 function renderItems(){
  const oldHeight=rail.hidden?0:rail.getBoundingClientRect().height;
  list.replaceChildren();businessList.replaceChildren();
@@ -277,7 +287,7 @@ function renderItems(){
   });
   tile.append(button,minusButton(id,app.name));bindHold(button);bindReorder(button,tile,id);(firstIds.includes(id)?list:businessList).append(tile);
  }
- syncEditControls();
+ syncEditControls();syncHomeModeButtons();
  if(!rail.hidden&&Math.abs(rail.getBoundingClientRect().height-oldHeight)>1){
   homeShortcutTopLocked=false;
  }
@@ -581,6 +591,8 @@ const weather=document.getElementById('svSayviHomeWeather');
 if(weather){new ResizeObserver(show).observe(weather);new MutationObserver(show).observe(weather,{attributes:true,attributeFilter:['hidden','class','style']});}
 new MutationObserver(show).observe(root,{attributes:true,attributeFilter:['class']});
 new MutationObserver(show).observe(home,{attributes:true,attributeFilter:['hidden']});
+const modeCluster=document.getElementById('orbCluster');if(modeCluster)new MutationObserver(syncHomeModeButtons).observe(modeCluster,{attributes:true,attributeFilter:['data-home-care','data-home-music-wheel']});
+syncHomeModeButtons();
 document.addEventListener('click',e=>{
  const target=e.target.closest?.('[data-world-space],[data-calendar-space],[data-syp-tab],#noteModeText,#noteModeScan,#noteModeDraw');if(!target)return;
  const noteKey={noteModeText:'note-create',noteModeScan:'note-scan',noteModeDraw:'note-draw'}[target.id];
