@@ -5,18 +5,19 @@
  */
 import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
-import {CURRICULUM,teacherPrompt,judgePrompt,runAutonomousSchool} from './core.mjs';
+import {curriculumFor,teacherPrompt,judgePrompt,runAutonomousSchool} from './core.mjs';
 import {createLocalOllama,DEFAULT_TEACHER,DEFAULT_STUDENT} from './ollama.mjs';
 import {createSchoolStore} from './store.mjs';
 import {createApiTeacher} from './api-teacher.mjs';
 import {describeExam} from './report.mjs';
 
 export function parseArgs(args){
- const options={count:8,dryRun:false,check:false,help:false,teacherApi:false};
+ const options={count:8,dryRun:false,check:false,help:false,teacherApi:false,track:'conversation'};
  for(const arg of args){
   if(arg==='--dry-run')options.dryRun=true;
   else if(arg==='--teacher-api')options.teacherApi=true;
   else if(arg==='--check')options.check=true;
+  else if(arg==='--track=conversation'||arg==='--track=classic')options.track=arg.split('=')[1];
   else if(arg==='--help')options.help=true;
   else if(/^--count=\d+$/.test(arg))options.count=Number(arg.split('=')[1]);
   else throw Error('Неизвестный параметр: '+arg);
@@ -27,12 +28,13 @@ export function parseArgs(args){
 export async function run(args=process.argv.slice(2),{output=console.log,createClient=createLocalOllama,createStore=createSchoolStore}={}){
  const options=parseArgs(args);
  if(options.help){
-  output('SEYVEO Auto School\nnode server/seyveo-auto-school/run.mjs --check\nnode server/seyveo-auto-school/run.mjs --dry-run\nnode server/seyveo-auto-school/run.mjs --count=8');
+  output('SEYVEO Auto School\nnode server/seyveo-auto-school/run.mjs --check\nnode server/seyveo-auto-school/run.mjs --dry-run\nnode server/seyveo-auto-school/run.mjs --count=8\n--track=conversation (по умолчанию) или --track=classic');
   return {mode:'help'};
  }
  if(options.dryRun){
   output('План учебной сессии (без вызова моделей и без записи данных):');
-  for(let i=0;i<options.count;i++)output((i+1)+'. '+CURRICULUM[i%CURRICULUM.length].title);
+  const curriculum=curriculumFor(options.track);
+  for(let i=0;i<options.count;i++)output((i+1)+'. '+curriculum[i%curriculum.length].title);
   return {mode:'dry-run',count:options.count};
  }
  const client=createClient(),store=createStore();
@@ -42,9 +44,9 @@ export async function run(args=process.argv.slice(2),{output=console.log,createC
  if(options.check){output('✓ Нужные модели установлены. Облачных вызовов нет.');return {mode:'check'}}
  return store.locked(async()=>{
   let sessionIndex=1;
-  output('План: '+options.count+' экзаменов. Результаты и ответы будут видны после каждого экзамена.');
+  output('Программа: '+(options.track==='conversation'?'Русский язык и общение':'Классическая программа')+'. План: '+options.count+' экзаменов. Результаты и ответы будут видны после каждого экзамена.');
   const result=await runAutonomousSchool({
-   count:options.count,
+   count:options.count,track:options.track,
    generate:async(topic,sequence)=>apiTeacher?apiTeacher.generate(teacherPrompt(topic,sequence)):client.teacherJson(teacherPrompt(topic,sequence)),
    grade:async(lesson,answer,context)=>client.examinerJson(judgePrompt(lesson,answer,context)),
    studentAnswer:async(question)=>client.studentText(question),

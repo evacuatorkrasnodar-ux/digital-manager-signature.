@@ -11,7 +11,7 @@ if errorlevel 1 (
 echo.
 echo SEYVEO AUTO SCHOOL - teacher, student and examiner
 echo Qwen3 8B teacher - Qwen3 4B student
-echo 8 synthetic exams, with answers and explanations
+echo 8 conversation exams: Russian, context, reasoning and integrity
 echo On a CPU, each exam may take time; keep this window open.
 echo.
 node "server\seyveo-auto-school\run.mjs" --count=8

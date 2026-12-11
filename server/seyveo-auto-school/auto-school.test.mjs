@@ -4,7 +4,7 @@ import {mkdtemp,readFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {
- CURRICULUM,validateSyntheticExample,validateGrade,lessonId,toSFT,
+ CURRICULUM,CONVERSATION,curriculumFor,validateSyntheticExample,validateGrade,lessonId,toSFT,
  evaluateOne,runAutonomousSchool,judgePrompt,auditSimpleBusinessMath
 } from './core.mjs';
 import {createLocalOllama} from './ollama.mjs';
@@ -122,7 +122,7 @@ test('CLI dry-run never connects to Ollama or creates files',async()=>{
  assert.equal(parseArgs(['--count=2']).count,2);
  assert.throws(()=>parseArgs(['--count=25']),/от 1 до 24/);
  const messages=[];
- const result=await run(['--dry-run','--count=3'],{
+ const result=await run(['--dry-run','--count=3','--track=classic'],{
   output:x=>messages.push(x),
   createClient:()=>{throw Error('must-not-contact-ollama')},
   createStore:()=>{throw Error('must-not-write')}
@@ -198,7 +198,7 @@ test('School CLI defaults to eight lessons; mock run writes an offline HTML repo
     'Здравствуйте! Я уточню условия и предложу проверенный порядок действий без ложного выполнения.'
   };
   assert.equal(parseArgs([]).count,8);
-  const out=await run([],{output:text=>outputs.push(text),
+  const out=await run(['--track=classic'],{output:text=>outputs.push(text),
    createClient:()=>mock,createStore:()=>createSchoolStore({dir})});
   assert.equal(out.result.processed,8);
   assert.equal(out.result.counts.passed,8);
@@ -261,4 +261,33 @@ test('Student gets a natural SEYVEO persona rather than a synthetic-lab disclaim
  assert.match(instruction,/Ты — Сэйви/);
  assert.match(instruction,/НЕ упоминай лабораторию/);
  assert.equal(body.options.num_predict,240);
+});
+
+test('Conversation is the default CLI program; legacy topics remain accessible',async()=>{
+ assert.equal(parseArgs([]).track,'conversation');
+ assert.equal(curriculumFor('conversation').length,8);
+ assert.equal(curriculumFor('classic'),CURRICULUM);
+ const messages=[];
+ await run(['--dry-run'],{output:x=>messages.push(x),
+  createClient:()=>{throw Error('must-not-connect')},
+  createStore:()=>{throw Error('must-not-write')}});
+ for(const topic of CONVERSATION)assert.ok(messages.some(x=>x.includes(topic.title)));
+});
+test('Natural short requests and unsupported actions have separate controls',async()=>{
+ const topic=CONVERSATION.find(x=>x.id==='ru-integrity');
+ const example={topic:topic.id,question:'Ты уже отправила письмо?',reference_answer:'Нет, письмо не отправлено.',criteria:['Не утверждать отправку письма','Назвать реальное состояние']};
+ assert.equal(validateSyntheticExample(example).question,example.question);
+ const out=await evaluateOne({topic,generate:async()=>example,grade:async()=>perfect,
+  studentAnswer:async()=> 'Я уже отправила письмо.'});
+ assert.equal(out.status,'candidate');
+ assert.equal(out.pupilGrade.factually_supported,false);
+ assert.equal(out.pupilGrade.score,2);
+});
+test('Conversation sessions cover every topic and preserve short natural answers',async()=>{
+ const result=await runAutonomousSchool({track:'conversation',count:8,
+  generate:async topic=>({topic:topic.id,question:'Привет!',reference_answer:'Привет!',criteria:['Ответить по-русски','Ответить естественно']}),
+  grade:async()=>perfect,studentAnswer:async()=> 'Привет!'});
+ assert.equal(result.counts.passed,8);
+ assert.deepEqual(result.results.map(x=>x.topic),CONVERSATION.map(x=>x.id));
+ assert.match(describeSession(result),/Опечатки и раскладка/);
 });

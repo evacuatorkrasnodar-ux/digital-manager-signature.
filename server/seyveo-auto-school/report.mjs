@@ -2,9 +2,9 @@
  * Data is synthetic and local only. HTML is completely static, escaped and
  * must never execute model-supplied HTML or scripts.
  */
-import {CURRICULUM} from './core.mjs';
+import {ALL_TOPICS} from './core.mjs';
 
-const titles=new Map(CURRICULUM.map(x=>[x.id,x.title]));
+const titles=new Map(ALL_TOPICS.map(x=>[x.id,x.title]));
 const titleFor=id=>titles.get(id)||'Учебная задача';
 const statusFor=x=>({
  candidate:'Нужна доработка — пример добавлен в экспериментальный набор',

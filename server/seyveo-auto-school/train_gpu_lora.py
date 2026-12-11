@@ -46,7 +46,7 @@ def read_examples(path: Path) -> list[dict]:
             q, a = prompt[0]["content"], completion[0]["content"]
             if not isinstance(q, str) or not isinstance(a, str):
                 raise ValueError("Invalid answer type")
-            if not (25 <= len(q) <= 550 and 35 <= len(a) <= 1600):
+            if not (2 <= len(q) <= 550 and 2 <= len(a) <= 1600):
                 raise ValueError("Invalid answer length")
             examples.append({"prompt": prompt, "completion": completion})
         except (ValueError, KeyError, TypeError, IndexError) as error:
