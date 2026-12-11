@@ -124,7 +124,11 @@ function init(){
   return '';
  }
  const canRun=()=>!!scenario();
- const delayFor=mode=>mode==='care'?20:mode==='watch'?120:prefs.delay;
+ const mobileScreen=()=>/iPhone|iPad|iPod|Android/i.test(navigator.userAgent||'')||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)||matchMedia('(pointer:coarse)').matches;
+ const delayFor=mode=>mode==='care'?20:mode==='watch'?120:mobileScreen()?15:prefs.delay;
+ // Reserve the screen during real playback, before the idle timer expires.
+ // Do not change manual preferences; release automatic retention on leaving.
+ function syncAwake(){const homeRoute=!location.hash||location.hash==='#home',musicRoute=location.hash==='#sayvi-music';window.SEYVEO_SCREEN_AWAKE?.setAmbient?.(prefs.enabled&&!document.hidden&&listening()&&((homeRoute&&!home.hidden)||(musicRoute&&!$('sayviMusicPage')?.hidden)))}
  const isListeningMode=mode=>['home','music','radio','hifi','cinema'].includes(mode);
  function parentFor(mode){return mode==='watch'?$('svWatchGallery'):mode==='care'?$('calendarSpaceDialog'):['hifi','cinema'].includes(mode)?$('svSoundLabDialog'):document.body}
  function updatePresence(){const wake=window.SEYVEO_WAKE?.state?.();const eligible=['home','music','radio'].includes(currentMode);presence.hidden=currentMode==='care';presence.textContent=eligible&&wake?.active?(wake.ready?'Позовите: «Сэйви» или «Сэй»':'Подключаю микрофон…'):navigator.onLine===false?'Сэйви · нет сети':'Сэйви на связи';voiceButton.hidden=!(eligible&&wake?.supported);voiceButton.textContent=wake?.active?'Выключить вызов голосом':'Включить вызов голосом';}
@@ -138,7 +142,7 @@ function init(){
  function notify(){document.dispatchEvent(new CustomEvent('seyveo:ambient-state',{detail:{active}}))}
  function exit(rearm=true){clearTimeout(timer);timer=0;clearTimeout(grace);grace=0;clearInterval(rotateTimer);clearInterval(shiftTimer);clearInterval(metaTimer);metaTimer=0;armedAt=0;armedMode='';manualLab='';if(active){active=false;currentMode='';root.classList.remove('sv-listening-ambient');overlay.classList.remove('is-active');overlay.setAttribute('aria-hidden','true');overlay.tabIndex=-1;if(document.activeElement===overlay||overlay.contains(document.activeElement)){if(previousFocus?.isConnected&&visible(previousFocus))previousFocus.focus({preventScroll:true});else overlay.blur()}previousFocus=null;gravity=null;motionSamples=0;notify();if(overlay.parentNode!==document.body)document.body.append(overlay)}if(rearm)sync()}
  function enter(){timer=0;const mode=scenario();if(!mode||active||mode!==armedMode){armedAt=0;armedMode='';sync();return}const parent=parentFor(mode);if(!parent)return;active=true;currentMode=mode;activeAt=performance.now();gravity=null;motionSamples=0;colorIndex=0;previousFocus=document.activeElement;if(overlay.parentNode!==parent)parent.append(overlay);paintMode(mode);capture();updateMeta();paintColor();overlay.setAttribute('aria-hidden','false');overlay.tabIndex=0;overlay.classList.add('is-active');if(isListeningMode(mode))root.classList.add('sv-listening-ambient');notify();overlay.focus({preventScroll:true});metaTimer=setInterval(sync,1000);let step=0;shiftTimer=setInterval(()=>{step++;overlay.style.setProperty('--sv-ambient-x',[-4,4,0][step%3]+'px');overlay.style.setProperty('--sv-ambient-y',[3,-3,0][step%3]+'px')},180000)}
- function sync(){const mode=scenario();if(!mode){if(active||armedAt||timer)exit(false);return}if(active){if(mode!==currentMode){exit(false);sync();return}updateMeta();updatePresence();return}if(armedMode!==mode){clearTimeout(timer);timer=0;armedAt=0;armedMode=mode}if(!armedAt)armedAt=Date.now();if(!timer)timer=setTimeout(enter,Math.max(0,delayFor(mode)*1000-(Date.now()-armedAt)))}
+ function sync(){syncAwake();const mode=scenario();if(!mode){if(active||armedAt||timer)exit(false);return}if(active){if(mode!==currentMode){exit(false);sync();return}updateMeta();updatePresence();return}if(armedMode!==mode){clearTimeout(timer);timer=0;armedAt=0;armedMode=mode}if(!armedAt)armedAt=Date.now();if(!timer)timer=setTimeout(enter,Math.max(0,delayFor(mode)*1000-(Date.now()-armedAt)))}
  function activity(e){if(e&&!e.isTrusted)return;if(active){if(e?.type==='pointerdown'){e.preventDefault();e.stopPropagation()}exit(true)}else if(armedAt){clearTimeout(timer);timer=0;armedAt=0;sync()}}
  overlay.addEventListener('pointerdown',e=>{if(e.target.closest('.sv-ambient-voice'))return;e.stopPropagation()});
  overlay.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(!active)return;const voice=e.target.closest('.sv-ambient-voice')&&!voiceButton.hidden;exit(true);if(voice)window.SEYVEO_WAKE?.offer?.()});
@@ -177,14 +181,14 @@ function init(){
  }
  for(const name of ['playing','play','pause','ended','error','emptied'])audio.addEventListener(name,sync);
  document.addEventListener('seyveo:wake-state',e=>{if(e.detail?.armed||e.detail?.replying){exit(false)}else if(active){updatePresence()}else sync()});
- document.addEventListener('seyveo:music-state',sync);document.addEventListener('seyveo:music-view',sync);document.addEventListener('visibilitychange',()=>{if(document.hidden)exit(false);else sync()});
+ document.addEventListener('seyveo:music-state',sync);document.addEventListener('seyveo:music-view',sync);document.addEventListener('visibilitychange',()=>{if(document.hidden){window.SEYVEO_SCREEN_AWAKE?.setAmbient?.(false);exit(false)}else sync()});
  document.addEventListener('seyveo:assistant-presence',e=>{const phase=e.detail?.phase;if(['listening','thinking','speaking'].includes(phase)){voiceBusy=true;exit(false)}else if(['end','listening-end','idle'].includes(phase)){voiceBusy=false;sync()}});
  window.addEventListener('seyveo:manual-voice',()=>exit(false));
  for(const name of ['online','offline'])window.addEventListener(name,()=>{if(active)updatePresence()});
  document.addEventListener('click',()=>setTimeout(sync,0),true);
 
  for(const name of ['hashchange','seyveo:route-changed','seyveo:screen-awake-state','pageshow'])window.addEventListener(name,sync);
- window.addEventListener('pagehide',()=>exit(false));window.addEventListener('resize',()=>{if(active)exit(true)});
+ window.addEventListener('pagehide',()=>{window.SEYVEO_SCREEN_AWAKE?.setAmbient?.(false);exit(false)});window.addEventListener('resize',()=>{if(active)exit(true)});
  new MutationObserver(sync).observe(home,{attributes:true,attributeFilter:['hidden']});
  new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['class']});
  const musicObserver=new MutationObserver(sync);if(musicPage)musicObserver.observe(musicPage,{attributes:true,attributeFilter:['hidden','class','data-music-view']});if($('svNowMenu'))musicObserver.observe($('svNowMenu'),{attributes:true,attributeFilter:['hidden']});
