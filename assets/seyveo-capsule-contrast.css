@@ -1,3 +1,5 @@
+/* Reserve highest important priority for the shared no-press policy. */
+@layer svStaticButtons;
 /* SEYVEO Contrast Pearl: light capsule faces only. No geometry, circle buttons, microphone or browser changes. */
 :root[data-theme="light"]{
  --sv-capsule-contrast-face:#e9edf0;
