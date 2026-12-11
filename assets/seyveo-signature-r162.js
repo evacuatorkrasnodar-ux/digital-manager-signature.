@@ -7,7 +7,7 @@ function presence(p){if(['listening','thinking','speaking'].includes(p)){voicePh
 
 const noop=()=>{};
 const ownScript=document.currentScript;
-const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=watch-live-motion-1',ownScript.src).href;
+const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=home-care-closed-frame-v3',ownScript.src).href;
 const isEmbeddedChat=window.parent!==window&&new URLSearchParams(location.search).get('embed')==='player';
 function qualityContext(c){return c.getContext('2d',{alpha:true});}
 const mountedCanvasCache=new WeakMap();
@@ -466,6 +466,7 @@ window.SEYVEO_SIGNATURE_FRAME=Object.freeze({
    // The largest surface can reuse the exact-sized snapshot; smaller surfaces
    // must not be downsampled again from an already reduced snapshot.
    for(const t of targets)drawTarget(t,snapshot,paintSerial);
+   if(info?.careMode==='assemble'&&info.careClose>=.999&&info.careAmount<=.001){const cluster=targets.find(t=>t.c.dataset.seyveoSignature==='home')?.c.closest('#orbCluster[data-home-care]');if(cluster&&cluster.dataset.homeCare!=='closed'){cluster.dataset.homeCare='closed';window.dispatchEvent(new Event('seyveo:home-care-closed'));}}
    if(!first){first=true;retries=0;clearTimeout(loadTimer);loadTimer=0;setMode('r162-shared');homeRoot.classList.remove('sv-home-launch-pending');}
   }catch(error){fail(error.message);}
  },
@@ -519,7 +520,7 @@ function tick(){
   if(careTarget){careTarget.c.width=careTarget.c.width;careTarget.c.removeAttribute('data-signature-painted');painted.delete(careTarget.c);}
  }
  const flower=careTarget?.c.closest('.pw-harmony-flower');
- const careMode=homeCareActive?'closed':careTarget?((flower?.classList.contains('is-intro')||flower?.classList.contains('is-picking'))?'intro':flower?.classList.contains('is-assembling')?'assemble':flower?.classList.contains('is-live-face')?'watch':flower?.classList.contains('is-complete')?'open':'closed'):'';
+ const careMode=homeCareActive?'assemble':careTarget?((flower?.classList.contains('is-intro')||flower?.classList.contains('is-picking'))?'intro':flower?.classList.contains('is-assembling')?'assemble':flower?.classList.contains('is-live-face')?'watch':flower?.classList.contains('is-complete')?'open':'closed'):'';
  largestPixels=Math.max(0,...targets.map(t=>t.side));
  const layoutChanged=targets.length!==previousTargets.length||targets.some(t=>!previousTargets.some(p=>p.c===t.c&&p.w===t.w&&p.h===t.h&&p.side===t.side&&p.x===t.x&&p.y===t.y));
  if(!targets.length){if(!suspended){api()?.suspend(true);suspended=true;}clearTimeout(loadTimer);loadTimer=0;schedule(600);return;}
