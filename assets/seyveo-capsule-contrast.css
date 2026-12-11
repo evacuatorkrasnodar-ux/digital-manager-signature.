@@ -28,7 +28,8 @@ html:root[data-theme="light"] body #svcpWorkChatScreen[data-view="room"] #svcpCo
 html:root[data-theme="light"] body #seyveoFamilyDialog:not([data-chat-wallpaper="sky"]):not([data-chat-wallpaper="evening"]) #svfChatForm:not(.svf-expanded) .svf-editor::before,
 html:root[data-theme="light"] body #svAllTasksView > #svTaskSelectionHead.sv-delete-standard:not([hidden]),
 html:root[data-theme="light"] body .sv-bulk-selection-capsule:not([hidden]):not(.sv-delete-legacy):not(:where([data-sv-subject="browser"],[data-sv-subject="browser"] *,[data-sv-browser],[data-sv-browser] *,#svBrowserIndependentDock *,[data-chat-wallpaper="sky"] *,[data-chat-wallpaper="evening"] *,[data-preview-theme="dark"] *)){
- background-color:var(--sv-capsule-contrast-face)!important;border-color:var(--sv-capsule-contrast-rim)!important;box-shadow:var(--sv-capsule-contrast-shadow)!important;background-image:var(--sv-capsule-contrast-glint)!important;
+ /* Match the approved white search capsule, not the gray segmented track. */
+ background-color:#fff!important;background-image:none!important;border-color:rgba(135,145,155,.22)!important;box-shadow:0 2px 6px rgba(28,38,48,.045),inset 0 1px 0 rgba(255,255,255,.92)!important;
 }
 
 }
