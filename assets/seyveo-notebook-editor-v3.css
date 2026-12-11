@@ -1093,6 +1093,16 @@ html:root[data-theme="light"] body dialog#noteReviewDialog.notes-dialog.note-rev
  }
 }
 
+
+/* Reuse the approved dock material for this compact light menu. */
+html:root[data-theme="light"] body dialog#noteReviewDialog.notes-dialog.note-review-dialog[open]
+ > #svNoteAttachmentMenu.sv-note-attachment-menu{
+ --sv-menu-bg:var(--sv-white-pearl-floating-dock,#f7f8fa);
+ --sv-menu-border:var(--sv-white-pearl-edge,1px solid #d5d9de);
+ --sv-menu-shadow:var(--sv-white-pearl-dock-shadow);
+ --sv-menu-blur:var(--sv-white-pearl-floating-blur,none);
+}
+
 /* Exactly two attachment choices: compact, centered on the paperclip.
    The JS sets the horizontal anchor from the actual tapped button. */
 html:root body dialog#noteReviewDialog.notes-dialog.note-review-dialog[open]
