@@ -202,3 +202,56 @@ html body #svWorkShell > #svAllTasksTabs > button:focus-visible{outline:2px soli
 html:root[data-theme="dark"] body #svWorkShell > #svAllTasksTabs:not([hidden]){background:rgba(223,234,245,.085)!important;border-color:rgba(214,230,241,.15)!important}
 html:root[data-theme="dark"] body #svWorkShell > #svAllTasksTabs > button{color:#BDC4CD!important}
 html:root[data-theme="dark"] body #svWorkShell > #svAllTasksTabs > button[aria-pressed="true"]{background:rgba(213,227,240,.16)!important;color:#F8FAFC!important}
+
+/* All Tasks · compact Pearl filters and selection · 2026-12-11 */
+/* Only this workspace. Keep the header circles and all existing click handlers. */
+html:root body #svWorkShell#svWorkShell[data-shared-work="true"][data-task-tool-mode="all"] > #svAllTasksTabs#svAllTasksTabs:not([hidden]){
+ height:34px!important;min-height:34px!important;max-height:34px!important;
+ grid-template-rows:28px!important;grid-auto-rows:28px!important;
+ padding:2px!important;gap:2px!important;
+}
+html:root body #svWorkShell#svWorkShell[data-task-tool-mode="all"] > #svAllTasksTabs#svAllTasksTabs > button{
+ height:28px!important;min-height:28px!important;max-height:28px!important;
+ font-size:12.5px!important;
+}
+html:root body #svWorkShell[data-task-tool-mode="all"] #svAllTasksView .sv-tool-input{
+ height:36px!important;min-height:36px!important;max-height:36px!important;
+}
+html:root body #svAllTasksView .sv-tool-result input[type="checkbox"]:checked{
+ background-color:#216d68!important;border-color:#216d68!important;
+}
+html:root body #svAllTasksView .sv-tool-result input[type="checkbox"]:focus-visible,
+html:root body #svWorkShell > #svAllTasksTabs > button:focus-visible{outline-color:#216d68!important}
+@layer seyveo-segment-motion{
+ html:root[data-theme="light"] body #svWorkShell[data-task-tool-mode="all"] > #svAllTasksTabs[data-sv-motion-ready]{
+  background-color:var(--sv-white-pearl-surface,rgba(235,237,240,.62))!important;
+  border-color:rgba(135,145,155,.22)!important;
+  box-shadow:0 2px 6px rgba(28,38,48,.045)!important;
+ }
+}
+@layer seyveo-bulk-standard{
+ html:root body #svAllTasksView > #svTaskSelectionHead.sv-delete-standard:not([hidden]){
+  --sv-delete-action-ink:#216d68;
+  box-sizing:border-box!important;flex:0 0 46px!important;
+  height:46px!important;min-height:46px!important;
+  width:calc(100% - 24px)!important;max-width:404px!important;
+  margin:2px auto 0!important;padding:0 4px!important;
+  grid-template-rows:44px!important;gap:2px!important;
+  border-radius:999px!important;
+ }
+ html:root[data-theme="light"] body #svAllTasksView > #svTaskSelectionHead.sv-delete-standard:not([hidden]){
+  background:var(--sv-white-pearl-surface,rgba(235,237,240,.48))!important;
+  border:1px solid rgba(135,145,155,.20)!important;
+  box-shadow:0 2px 6px rgba(28,38,48,.04)!important;
+ }
+ html:root body #svAllTasksView > #svTaskSelectionHead.sv-delete-standard > :is(.sv-delete-done,.sv-delete-secondary),
+ html:root body #svAllTasksView > #svTaskSelectionHead.sv-delete-standard .sv-delete-all{color:#216d68!important}
+ html:root body #svAllTasksView > #svTaskSelectionHead.sv-delete-standard > .sv-delete-trash{--sv-delete-action-ink:#a45f60;color:var(--sv-delete-action-ink)!important}
+ html:root body #svAllTasksView > #svTaskSelectionHead.sv-delete-standard .sv-delete-count{font-size:13px!important;font-weight:550!important}
+ html:root body #svAllTasksView > #svTaskSelectionHead.sv-delete-standard .sv-delete-all{font-size:12px!important}
+ html:root body #svAllTasksView > #svTaskSelectionHead.sv-delete-standard > button svg{width:20px!important;height:20px!important}
+ html:root body #svAllTasksView > #svTaskSelectionHead.sv-delete-standard button:focus-visible{outline-color:#216d68!important}
+ html:root[data-theme="dark"] body #svAllTasksView > #svTaskSelectionHead.sv-delete-standard > :is(.sv-delete-done,.sv-delete-secondary),
+ html:root[data-theme="dark"] body #svAllTasksView > #svTaskSelectionHead.sv-delete-standard .sv-delete-all{color:#8ed1c8!important}
+ html:root[data-theme="dark"] body #svAllTasksView > #svTaskSelectionHead.sv-delete-standard > .sv-delete-trash{--sv-delete-action-ink:#ef9294}
+}
