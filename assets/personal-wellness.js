@@ -1730,6 +1730,7 @@ homeCareStyle.textContent='#pwHomeCareTimeRow{display:flex;align-items:center;ju
 homeCareStyle.textContent+="\n#homePage:has(#orbCluster[data-home-care]) :is(.message,#svHomeLivingLine){visibility:hidden!important;pointer-events:none!important}\n#svHomeCare .sv-home-care-heading{bottom:calc(100% + 10px);font-size:clamp(15px,3.8vw,20px);font-weight:500;letter-spacing:-.025em}\n#svHomeCare .sv-home-care-leaf{width:clamp(46px,15%,74px);font-size:clamp(10px,2.4vw,12px);line-height:1.15;gap:3px}\n#svHomeCare .sv-home-care-leaf svg{width:clamp(22px,6vw,30px);height:clamp(22px,6vw,30px)}\n#svHomeCareLater{top:calc(100% + 6px);background:transparent!important;border:0!important;box-shadow:none!important;font-size:13px;color:#216d68;min-height:44px;padding:0 18px}\n#svHomeCareActions{top:calc(100% + 5px);box-shadow:0 5px 24px #216d6812;background:#fff;max-width:90vw}\n#svHomeCare .sv-home-care-sector.is-active .sv-home-care-fill{animation:svHomeCarePulse 3s ease-in-out infinite}\n@keyframes svHomeCarePulse{0%,100%{fill-opacity:.78}50%{fill-opacity:1}}\n@media(prefers-reduced-motion:reduce){#svHomeCare .sv-home-care-sector.is-active .sv-home-care-fill{animation:none}}\n";
 homeCareStyle.textContent+='\nhtml.sv-home-care-active body #homePage .message,html.sv-home-care-active body #homePage #svHomeLivingLine,html.sv-home-care-active body #homePage #headline,html.sv-home-care-active body #homePage #subline{opacity:0!important;visibility:hidden!important;pointer-events:none!important}#svHomeCare .sv-home-care-leaf{width:44px;height:44px;min-height:44px;gap:0}#svHomeCare .sv-home-care-leaf svg{width:clamp(25px,6.6vw,34px);height:clamp(25px,6.6vw,34px)}#svHomeCare .sv-home-care-sector.is-active .sv-home-care-fill{animation:none;fill-opacity:.88}#svHomeCare.is-open .sv-home-care-sector.is-active .sv-home-care-fill{animation:svHomeCarePulse 3s ease-in-out infinite}';
 homeCareStyle.textContent+='\n#svHomeCare .sv-home-care-seam{pointer-events:none;vector-effect:non-scaling-stroke}#svHomeCare.is-open .sv-home-care-sector.is-active .sv-home-care-fill{fill:#b8d7ce;animation:svHomeCarePulse 3s ease-in-out infinite}#svHomeCare .sv-home-care-leaf.is-active svg{filter:drop-shadow(0 1px 5px #216d6833)}@media(prefers-reduced-motion:reduce){#svHomeCare.is-open .sv-home-care-sector.is-active .sv-home-care-fill{animation:none}}';
+homeCareStyle.textContent+='\n#svHomeCare.is-folding .sv-home-care-sector{transition-delay:var(--reverse-delay,0ms)}#svHomeCare.is-folding .sv-home-care-leaf,#svHomeCare.is-folding .sv-home-care-heading{transition-delay:0ms;opacity:0;pointer-events:none}#svHomeCare.is-folding #svHomeCareLater{visibility:hidden}';
 document.head.append(homeCareStyle);
 const homeCareTime=$('pwHomeCareTime');
 homeCareTime.addEventListener('change',()=>{if(!harmonyDemo.active&&/^([01]\d|2[0-3]):[0-5]\d$/.test(homeCareTime.value)&&writeHarmony(h=>h.homeTime=homeCareTime.value))$('pwFaceOfferStatus').textContent='Напоминание на главной: '+homeCareTime.value;});
@@ -1749,13 +1750,23 @@ function homeCarePosition(){
  Object.assign(homeCareLayer.style,{width:size+'px',height:size+'px',left:(r.left+r.width/2-c.left-size/2)+'px',top:(r.top+r.height/2-c.top-size/2)+'px'});
  return true;
 }
+function homeCareFinish(){
+ clearTimeout(homeCareTimer);clearTimeout(homeCareClosing);
+ homeCareLayer?.remove();homeCareLayer=null;homeCareBusy=false;homeCareManual=false;homeCareClosing=0;
+ $('orbCluster')?.removeAttribute('data-home-care');document.documentElement.classList.remove('sv-home-care-active');window.SEYVEO_SIGNATURE?.wake?.();
+}
 function homeCareClose(mark=false,instant=false){
  if(!homeCareLayer)return;
- clearTimeout(homeCareTimer);clearTimeout(homeCareClosing);
  if(mark&&!homeCareManual&&homeCareShown){try{localStorage.setItem(homeCareSeenKey,homeCareShown)}catch{}}
- const layer=homeCareLayer;layer.classList.remove('is-open');$('svHomeCareActions').hidden=true;
- const finish=()=>{layer.remove();homeCareLayer=null;homeCareBusy=false;homeCareManual=false;homeCareClosing=0;$('orbCluster')?.removeAttribute('data-home-care');document.documentElement.classList.remove('sv-home-care-active');window.SEYVEO_SIGNATURE?.wake?.();};
- if(instant)finish();else homeCareClosing=setTimeout(finish,850);
+ if(instant){homeCareFinish();return;}
+ if(homeCareClosing)return;
+ clearTimeout(homeCareTimer);
+ const layer=homeCareLayer,wasOpen=layer.classList.contains('is-open'),cluster=$('orbCluster'),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ layer.classList.remove('is-open');layer.classList.add('is-folding');$('svHomeCareActions').hidden=true;
+ cluster.dataset.homeCare='folding';
+ const release=()=>{if(homeCareLayer!==layer)return;cluster.dataset.homeCare='releasing';window.SEYVEO_SIGNATURE?.wake?.();homeCareClosing=setTimeout(homeCareFinish,20000);};
+ // Reverse the stagger, then wait for the real 3D opening frame.
+ homeCareClosing=setTimeout(release,wasOpen&&!reduced?700+Math.max(0,layer.querySelectorAll('.sv-home-care-sector').length-1)*35:0);
 }
 function homeCareAction(slot){
  const layer=homeCareLayer;if(!layer||homeCareBusy)return;
@@ -1784,7 +1795,7 @@ function homeCareOpen(stamp,manual=false){
  svg.append(defs);
  const active=slots.find(x=>x.goal>0&&x.ratio<1);
  slots.forEach((slot,i)=>{
-  const geometry=harmonySector(slots.length,i,true),g=document.createElementNS(PWH_SVG,'g');g.setAttribute('class','sv-home-care-sector'+(slot===active?' is-active':''));g.style.setProperty('--fan',(-i*30)+'deg');g.style.setProperty('--delay',(i*35)+'ms');
+  const geometry=harmonySector(slots.length,i,true),g=document.createElementNS(PWH_SVG,'g');g.setAttribute('class','sv-home-care-sector'+(slot===active?' is-active':''));g.style.setProperty('--fan',(-i*30)+'deg');g.style.setProperty('--delay',(i*35)+'ms');g.style.setProperty('--reverse-delay',((slots.length-1-i)*35)+'ms');
   const path=document.createElementNS(PWH_SVG,'path');path.setAttribute('d',geometry.path);path.setAttribute('fill','url(#svHomeCare-'+(slot===active?'pwhDialTint':'pwhPearl')+')');path.setAttribute('class','sv-home-care-fill');path.setAttribute('stroke','none');path.setAttribute('fill-opacity',slot===active?'.94':'.70');g.append(path);
   if(slots.length>1){const seam=document.createElementNS(PWH_SVG,'path');seam.setAttribute('class','sv-home-care-seam');seam.setAttribute('d',geometry.seam);seam.setAttribute('fill','none');seam.setAttribute('stroke','#fff');seam.setAttribute('stroke-opacity','.92');seam.setAttribute('stroke-width','1.15');seam.setAttribute('stroke-linecap','round');g.append(seam);}
   svg.append(g);
@@ -1808,8 +1819,9 @@ function homeCareCheck(){
  if(seen!==stamp&&homeCareShown!==stamp)homeCareOpen(stamp);
 }
 window.addEventListener('seyveo:home-care-closed',()=>{if(homeCareLayer&&!homeCareClosing){clearTimeout(homeCareTimer);homeCareLayer.classList.add('is-open');}});
+window.addEventListener('seyveo:home-care-released',()=>{if(homeCareLayer&&$('orbCluster')?.dataset.homeCare==='released')homeCareFinish();});
 window.SEYVEO_HOME_CARE=Object.freeze({toggle(){
- if(homeCareLayer){if(homeCareClosing){homeCareClose(false,true);return homeCareVisible()&&homeCareOpen('',true);}homeCareClose(true);return true;}
+ if(homeCareLayer){if(!homeCareClosing)homeCareClose(true);return true;}
  if(!homeCareVisible()||harmonyDemo.active)return false;
  return homeCareOpen('',true);
  }});
