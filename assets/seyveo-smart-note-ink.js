@@ -145,7 +145,7 @@
  paperPanel.id='svSmartNotePaperPanel';paperPanel.className='sv-smart-paper-panel';
  paperPanel.hidden=true;paperPanel.setAttribute('role','group');
  paperPanel.setAttribute('aria-label','Выбрать стиль бумаги');
- paperPanel.innerHTML=`<strong>Стиль бумаги</strong><div class="sv-smart-paper-options">
+ paperPanel.innerHTML=`<button type="button" class="sv-bottom-menu-grip" data-sv-paper-close aria-label="Свернуть настройки бумаги"></button><strong>Стиль бумаги</strong><div class="sv-smart-paper-options">
   <button type="button" data-sv-paper-choice="plain" aria-label="Чистый белый лист"><span class="sv-smart-paper-swatch" aria-hidden="true"></span><span>Чистый</span></button>
   <button type="button" data-sv-paper-choice="lined" aria-label="Бумага в линейку"><span class="sv-smart-paper-swatch" aria-hidden="true"></span><span>Линейка</span></button>
   <button type="button" data-sv-paper-choice="dots" aria-label="Бумага в точку"><span class="sv-smart-paper-swatch" aria-hidden="true"></span><span>Точки</span></button>
@@ -344,6 +344,7 @@
   paperTrigger.setAttribute('aria-expanded','false');
   inkPaperBtn.setAttribute('aria-expanded','false');
  };
+ paperPanel.querySelector('[data-sv-paper-close]').addEventListener('click',closePaper);
  const closeVoiceMenu=()=>{
   voiceMenu.hidden=true;
   voiceBtn.setAttribute('aria-expanded','false');
