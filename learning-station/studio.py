@@ -4,6 +4,7 @@ from tkinter import ttk, messagebox
 import subprocess, sys, sqlite3, json
 from pathlib import Path
 import station
+from school_panel import SchoolPanel
 
 HOME=Path(__file__).resolve().parent
 class Studio:
@@ -12,7 +13,8 @@ class Studio:
         self.worker=None
         self.commands=[]
         root.title("SEYVEO Intelligence Studio")
-        root.geometry("960x650")
+        root.geometry("1000x760")
+        root.minsize(890,680)
         root.configure(bg="white")
         style=ttk.Style()
         style.configure("TFrame",background="white")
@@ -35,7 +37,17 @@ class Studio:
             view=tk.Text(tab,wrap="word",font=("Segoe UI",11),bg="white",relief="flat")
             view.pack(fill="both",expand=True); view.configure(state="disabled")
             self.views[name]=view
+        school_tab=ttk.Frame(self.tabs,padding=10)
+        self.tabs.add(school_tab,text="Школа Сэйви")
+        self.school=SchoolPanel(school_tab,root)
+        self.tabs.select(school_tab)
+        root.protocol("WM_DELETE_WINDOW",self.close)
         self.refresh()
+    def close(self):
+        if self.school.running():
+            messagebox.showinfo("SEYVEO","Сейчас выполняется учебная операция. Дождитесь её завершения, чтобы не оборвать сохранение.")
+            return
+        self.root.destroy()
     def write(self,name,value):
         v=self.views[name]; v.configure(state="normal"); v.delete("1.0","end"); v.insert("1.0",value); v.configure(state="disabled")
     def start(self):

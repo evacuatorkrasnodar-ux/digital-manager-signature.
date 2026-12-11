@@ -5,10 +5,12 @@ on:
     branches: [main]
     paths:
       - 'server/seyveo-auto-school/**'
+      - 'learning-station/**'
       - '.github/workflows/seyveo-auto-school.yml'
   pull_request:
     paths:
       - 'server/seyveo-auto-school/**'
+      - 'learning-station/**'
       - '.github/workflows/seyveo-auto-school.yml'
   workflow_dispatch:
 
@@ -41,3 +43,9 @@ jobs:
       - name: Validate GPU handoff without GPU or network
         working-directory: server/seyveo-auto-school
         run: python -m unittest -v test_prepare_gpu_cycle.py test_review_gpu_cycle.py test_make_holdout.py test_continue_gpu_cycle.py test_assess_gpu_cycle.py
+
+      - name: Validate Studio school controls without GUI or GPU
+        working-directory: learning-station
+        run: |
+          python -m py_compile studio.py school_panel.py
+          python -m unittest -v test_school_panel.py
