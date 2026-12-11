@@ -2,8 +2,8 @@
 @layer svStaticButtons;
 /* SEYVEO Contrast Pearl: light capsule faces only. No geometry, circle buttons, microphone or browser changes. */
 :root[data-theme="light"]{
- --sv-capsule-contrast-face:#e9edf0;
- --sv-capsule-contrast-rim:#b8c0c7;
+ --sv-capsule-contrast-face:#e1e2e4;
+ --sv-capsule-contrast-rim:#d6d8da;
  --sv-capsule-contrast-glint:linear-gradient(180deg,#f4f5f6,#e1e5e8);
  --sv-capsule-contrast-shadow:0 2px 6px rgba(28,38,48,.09),inset 0 1px 0 rgba(255,255,255,.82);
 }
@@ -14,8 +14,27 @@ html:root[data-theme="light"] body :is([data-sv-motion-ready],#svAllTasksTabs,#s
 
 html:root[data-theme="light"] body [data-sv-motion-ready]:not(:where([data-sv-subject="browser"],[data-sv-subject="browser"] *,[data-sv-browser],[data-sv-browser] *,#svBrowserIndependentDock *,[data-chat-wallpaper="sky"] *,[data-chat-wallpaper="evening"] *,[data-preview-theme="dark"] *))::before,
 html:root[data-theme="light"] body :is([data-sv-motion-ready],#svAllTasksTabs,#svWorkTabs,#unifiedTasksTabs,#managerCalendarTabs,#calendarViewModes,.sv-pulse-periods,.pulse-periods,.sv-doc-switch,.sv-inbox-muted-tabs,.svf-tabs,.svmc-tabs):not([data-sv-motion-ready]):not(:where([data-sv-subject="browser"],[data-sv-subject="browser"] *,[data-sv-browser],[data-sv-browser] *,#svBrowserIndependentDock *,[data-chat-wallpaper="sky"] *,[data-chat-wallpaper="evening"] *,[data-preview-theme="dark"] *)) > button:is([aria-pressed="true"],[aria-selected="true"]){
- /* Flat white face floats above the track with a single soft ambient shadow. */
- background-color:#fff!important;background-image:none!important;box-shadow:0 1px 3px rgba(28,38,48,.09),0 2px 6px rgba(28,38,48,.045)!important;
+ /* Approved Pure / Adaptive Sound: flat jade, floating without displacement. */
+ background-color:#216d68!important;background-image:none!important;box-shadow:0 3px 7px rgba(20,55,53,.20),0 1px 2px rgba(20,55,53,.10)!important;border-color:transparent!important;
+}
+
+
+/* Selected text contrast and optical centering. Only single-choice capsules. */
+html:root[data-theme="light"] body :is([data-sv-motion-ready],#svAllTasksTabs,#svWorkTabs,#unifiedTasksTabs,#managerCalendarTabs,#calendarViewModes,.sv-pulse-periods,.pulse-periods,.sv-doc-switch,.sv-inbox-muted-tabs,.svf-tabs,.svmc-tabs):not(:where([data-sv-subject="browser"],[data-sv-subject="browser"] *,[data-sv-browser],[data-sv-browser] *,#svBrowserIndependentDock *,[data-chat-wallpaper="sky"] *,[data-chat-wallpaper="evening"] *,[data-preview-theme="dark"] *))>button:is([aria-pressed="true"],[aria-selected="true"]){
+ color:#fff!important;transform:none!important;translate:none!important;top:0!important;
+}
+html:root[data-theme="light"] body [data-sv-motion-ready]:not(:where([data-sv-subject="browser"],[data-sv-subject="browser"] *,[data-sv-browser],[data-sv-browser] *,#svBrowserIndependentDock *,[data-chat-wallpaper="sky"] *,[data-chat-wallpaper="evening"] *,[data-preview-theme="dark"] *)){
+ border-radius:999px!important;overflow:visible!important;
+}
+html:root[data-theme="light"] body [data-sv-motion-ready]:not(:where([data-sv-subject="browser"],[data-sv-subject="browser"] *,[data-sv-browser],[data-sv-browser] *,#svBrowserIndependentDock *,[data-chat-wallpaper="sky"] *,[data-chat-wallpaper="evening"] *,[data-preview-theme="dark"] *))>button:not([hidden]){
+ top:0!important;transform:none!important;translate:none!important;
+ color:#30363a!important;transition:color .22s ease!important;
+}
+html:root[data-theme="light"] body [data-sv-motion-ready]:not(:where([data-sv-subject="browser"],[data-sv-subject="browser"] *,[data-sv-browser],[data-sv-browser] *,#svBrowserIndependentDock *,[data-chat-wallpaper="sky"] *,[data-chat-wallpaper="evening"] *,[data-preview-theme="dark"] *))>button:is([aria-pressed="true"],[aria-selected="true"]){
+ color:#fff!important;background-color:transparent!important;background-image:none!important;box-shadow:none!important;border-color:transparent!important;
+}
+@media(prefers-reduced-motion:reduce){
+ html:root[data-theme="light"] body [data-sv-motion-ready]:not(:where([data-sv-subject="browser"],[data-sv-subject="browser"] *,[data-sv-browser],[data-sv-browser] *,#svBrowserIndependentDock *,[data-chat-wallpaper="sky"] *,[data-chat-wallpaper="evening"] *,[data-preview-theme="dark"] *))>button{transition:none!important}
 }
 
 /* Search capsules: use the exact approved dock material and shadow; keep search glyph images. */
