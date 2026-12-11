@@ -906,3 +906,58 @@ html:root body dialog#svHomeFavoritesEditor .sv-home-favorites-editor-grid > .sv
   height:auto!important;min-height:0!important;margin:0 0 2px!important;
  }
 }
+
+/* Home chooser · 11 Dec 2026: local emerald controls and matte header.
+   Keep the shared docks, microphone, browser and live preview untouched. */
+@layer seyveo-home-chooser-standard{
+ html:root[data-theme="light"] body dialog#svHomeFavoritesEditor{
+  --sv-confirm-face:#e4efed;
+  --sv-confirm-edge:rgba(33,109,104,.30);
+  --sv-confirm-ink:#216D68;
+  --sv-confirm-pressed:#d4e6e2;
+  --sv-confirm-pressed-edge:rgba(33,109,104,.42);
+ }
+ html:root[data-theme="light"] body dialog#svHomeFavoritesEditor .sv-home-favorites-auto[aria-pressed="true"] svg{
+  stroke:#216D68!important;
+ }
+ html:root[data-theme="light"] body dialog#svHomeFavoritesEditor .sv-home-favorites-editor-grid button[aria-pressed="true"]{
+  background:rgba(224,239,235,.92)!important;
+  background-image:none!important;
+  border-color:rgba(33,109,104,.24)!important;
+ }
+ html:root[data-theme="light"] body dialog#svHomeFavoritesEditor .sv-home-favorites-editor-grid button[aria-pressed="true"] small{
+  color:#216D68!important;background:transparent!important;
+ }
+ html:root[data-theme="light"] body dialog#svHomeFavoritesEditor .sv-home-favorites-tabs:not([hidden]){
+  height:34px!important;min-height:34px!important;max-height:34px!important;
+  grid-template-rows:26px!important;padding:3px!important;
+ }
+ html:root[data-theme="light"] body dialog#svHomeFavoritesEditor .sv-home-favorites-tabs > button{
+  height:26px!important;min-height:26px!important;max-height:26px!important;
+ }
+ /* Reuse the existing single pinned glass surface. Its feather starts
+    below the capsule, rather than fading across its face. */
+ html:root[data-theme="light"] body dialog#svHomeFavoritesEditor .sv-home-favorites-pinned::before{
+  inset:calc(-1 * var(--sv-home-avatar-top-inset,20px)) -18px -18px!important;
+  background:rgba(247,248,249,.79)!important;
+  -webkit-backdrop-filter:blur(12px) saturate(108%)!important;
+  backdrop-filter:blur(12px) saturate(108%)!important;
+  -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 18px),transparent 100%)!important;
+  mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 18px),transparent 100%)!important;
+  opacity:1!important;
+ }
+ html:root[data-theme="light"] body dialog#svHomeFavoritesEditor .sv-home-favorites-views{
+  padding-top:calc(var(--sv-home-avatar-head-height,38px) + 18px)!important;
+  scroll-padding-top:calc(var(--sv-home-avatar-head-height,38px) + 18px)!important;
+  padding-bottom:12px!important;
+ }
+ @media(prefers-reduced-transparency:reduce){
+  html:root[data-theme="light"] body dialog#svHomeFavoritesEditor .sv-home-favorites-pinned::before{
+   content:""!important;display:block!important;background:#f7f8f9!important;
+   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  }
+  html:root[data-theme="light"] body dialog#svHomeFavoritesEditor .sv-home-favorites-views{
+   margin-top:0!important;padding-top:18px!important;scroll-padding-top:18px!important;
+  }
+ }
+}
