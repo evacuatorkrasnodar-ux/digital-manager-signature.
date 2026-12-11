@@ -1127,11 +1127,12 @@ function animateQuick(open){
  quickFrame=requestAnimationFrame(tick);window.SEYVEO_SIGNATURE?.wake?.();
 }
 function showQuick(){
- quickOverlay.hidden=false;animateQuick(true);
+ quickOverlay.hidden=false;if(homeQuick){animateHomeQuick(true);}else animateQuick(true);
  const body=quickOverlay.querySelector('.pw-quick-body');if(body)body.scrollTop=0;
  $('pwQuickClose').focus({preventScroll:true});
 }
 function closeQuick(focus=true){
+ if(homeQuick){closeHomeQuick(focus);return;}
  if(quickOverlay.hidden)return;
  const target=quickButton;quickOverlay.hidden=true;animateQuick(false);quickOverlay.classList.remove('is-goal-picker');$('pwQuickDetail').hidden=false;quickButton=null;quickKey='';quickDay='';
  if(focus){const fallback=$('pwHarmonyChoose');if(target?.isConnected&&!target.disabled)target.focus({preventScroll:true});else fallback?.focus({preventScroll:true});}
@@ -1227,13 +1228,13 @@ function openHarmonyDetail(button){
  harmonyReturnSlot=i;harmonyHabit=key;openTool(NATIVE_HABITS.has(key)?key:'habit');
 }
 function quickStillValid(){
- if(space!=='care'||harmonyDemo.active||quickOverlay.hidden||quickDay!==today()){
+ if((space!=='care'&&(!homeQuick||!homeCareLayer))||harmonyDemo.active||quickOverlay.hidden||quickDay!==today()){
   closeQuick();return false;
  }
  return true;
 }
 function quickDone(ok,message){
- if(ok){closeQuick();renderHarmony(true);notice(message||'Запись сохранена.');}
+ if(ok){if(homeQuick){closeHomeQuick(false,true);return;}closeQuick();renderHarmony(true);notice(message||'Запись сохранена.');}
  else $('pwQuickMessage').textContent='Не удалось сохранить. Проверьте значение и повторите.';
 }
 function quickAddHabit(key,value){
@@ -1270,10 +1271,11 @@ function openPreviewQuick(button){
  else{const row=text('div','','pw-quick-buttons');for(const n of HABIT_PRESETS[key]||[5,10,15])row.append(action('+ '+n+' мин',()=>apply(r.value+n)));actions.append(row);field('Всего минут сегодня',r.value,0,m.max,1,apply);}
  showQuick();
 }
-function openQuick(button){
+function openQuick(button,fromHome=false){
  const i=Number(button.dataset.pwhSlot),key=readHarmony().slots[i];
- if(!HABITS[key]||space!=='care'||harmonyDemo.active||button.disabled)return;
- closeQuick(false);closeCareInfo();state=load();quickKey=key;quickButton=button;quickDay=today();
+ if(!HABITS[key]||(!fromHome&&space!=='care')||harmonyDemo.active||button.disabled)return;
+ if(!fromHome){closeQuick(false);closeCareInfo();}else $('pwQuickDetail').hidden=true;
+ state=load();quickKey=key;quickButton=button;quickDay=today();
  const h=readHarmony(),r=habitReading(key,h),m=r.meta,actions=$('pwQuickActions');
  $('pwQuickIcon').innerHTML=harmonyIcon(m.icon);$('pwQuickTitle').textContent=m.label;
  $('pwQuickSummary').textContent=m.max===1?(r.value?'Выполнено сегодня':'Ещё не отмечено'):(r.value===null?'Нет записи':format(r.value)+(m.unit?' '+m.unit:''))+(r.goal?' / '+format(r.goal)+(m.unit?' '+m.unit:''):' · цель не задана');
@@ -1292,10 +1294,10 @@ function openQuick(button){
   actions.append(form);
  }
  function detail(start=false){
-  const target=quickButton;openHarmonyDetail(target);
+  const target=quickButton;if(fromHome){const source=document.querySelector('[data-calendar-space="care"]');if(!source)return;homeCareFinish();source.click();const leaf=$('pwHarmonyLeaves').querySelector('[data-pwh-slot="'+i+'"]');if(leaf)openHarmonyDetail(leaf);}else openHarmonyDetail(target);
   if(start){if(key==='breath'||key==='eyes')$(key==='breath'?'pwBreathStart':'pwEyeStart').click();else if(TIMED_HABITS.has(key))$('pwHabitStart').click();}
  }
- if(!r.goal){buttons([action('Задать личную цель',()=>{closeQuick(false);startRadialPicker();const target=$('pwHarmonyLeaves').querySelector('[data-pwh-slot="'+Object.keys(HABITS).indexOf(key)+'"]');if(target)openRadialGoal(target);},true)]);}
+ if(!r.goal&&!fromHome){buttons([action('Задать личную цель',()=>{closeQuick(false);startRadialPicker();const target=$('pwHarmonyLeaves').querySelector('[data-pwh-slot="'+Object.keys(HABITS).indexOf(key)+'"]');if(target)openRadialGoal(target);},true)]);}
  if(key==='water'){
   const add=n=>quickDone(updateWater(n),'Вода записана.');
   buttons([action('+ 150 мл',()=>add(150)),action('+ 250 мл',()=>add(250),true),action('+ 500 мл',()=>add(500))]);
@@ -1323,7 +1325,7 @@ function openQuick(button){
   if(key==='morning'&&h.slots.includes('sleep')){
    const sleep=habitReading('sleep',h);
    actions.append(text('p',sleep.value===null?'Доброе утро! Время сна ещё не отмечено.':'Доброе утро! Сон: '+format(sleep.value)+' ч.','pw-quick-sleep-plan'));
-   if(sleep.value===null)buttons([action('Отметить сон',()=>{const leaf=host.querySelector('#pwHarmonyLeaves [data-pwh-slot="'+h.slots.indexOf('sleep')+'"]');if(leaf)openQuick(leaf);})]);
+   if(sleep.value===null)buttons([action('Отметить сон',()=>{const leaf=host.querySelector('#pwHarmonyLeaves [data-pwh-slot="'+h.slots.indexOf('sleep')+'"]');if(fromHome){const homeLeaf=homeCareLayer?.querySelector('[data-pwh-slot="'+h.slots.indexOf('sleep')+'"]');if(homeLeaf){resetHomeQuick();homeCareAction({key:'sleep'});}}else if(leaf)openQuick(leaf);})]);
   }
   buttons([action(r.value?'Отменить отметку':'Отметить выполненным',()=>quickAddHabit(key,r.value?0:1),true)]);
   if(key==='gratitude')buttons([action('Написать хороший момент',()=>detail())]);
@@ -1731,6 +1733,7 @@ homeCareStyle.textContent+="\n#homePage:has(#orbCluster[data-home-care]) :is(.me
 homeCareStyle.textContent+='\nhtml.sv-home-care-active body #homePage .message,html.sv-home-care-active body #homePage #svHomeLivingLine,html.sv-home-care-active body #homePage #headline,html.sv-home-care-active body #homePage #subline{opacity:0!important;visibility:hidden!important;pointer-events:none!important}#svHomeCare .sv-home-care-leaf{width:44px;height:44px;min-height:44px;gap:0}#svHomeCare .sv-home-care-leaf svg{width:clamp(25px,6.6vw,34px);height:clamp(25px,6.6vw,34px)}#svHomeCare .sv-home-care-sector.is-active .sv-home-care-fill{animation:none;fill-opacity:.88}#svHomeCare.is-open .sv-home-care-sector.is-active .sv-home-care-fill{animation:svHomeCarePulse 3s ease-in-out infinite}';
 homeCareStyle.textContent+='\n#svHomeCare .sv-home-care-seam{pointer-events:none;vector-effect:non-scaling-stroke}#svHomeCare.is-open .sv-home-care-sector.is-active .sv-home-care-fill{fill:#b8d7ce;animation:svHomeCarePulse 3s ease-in-out infinite}#svHomeCare .sv-home-care-leaf.is-active svg{filter:drop-shadow(0 1px 5px #216d6833)}@media(prefers-reduced-motion:reduce){#svHomeCare.is-open .sv-home-care-sector.is-active .sv-home-care-fill{animation:none}}';
 homeCareStyle.textContent+='\n#svHomeCare.is-folding .sv-home-care-sector{transition-delay:var(--reverse-delay,0ms)}#svHomeCare.is-folding .sv-home-care-leaf,#svHomeCare.is-folding .sv-home-care-heading{transition-delay:0ms;opacity:0;pointer-events:none}#svHomeCare.is-folding #svHomeCareLater{visibility:hidden}';
+homeCareStyle.textContent+="\n#svHomeCare #pwHarmonyQuick{\n position:absolute;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;\n padding:14px;box-sizing:border-box;background:rgba(30,53,49,.09);overflow:auto;\n}\n#svHomeCare #pwHarmonyQuick .pw-quick-card{\n box-sizing:border-box;width:min(100%,330px);max-height:100%;overflow:auto;\n padding:16px;display:grid;gap:12px;border-radius:26px;\n background:rgba(249,251,250,.96);color:#243d39;\n border:1px solid rgba(255,255,255,.92);\n box-shadow:0 12px 36px rgba(30,58,51,.16),inset 0 1px 0 #fff;\n -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);\n}\n#svHomeCare #pwHarmonyQuick header{display:grid;grid-template-columns:28px 1fr 32px;align-items:center;gap:9px}\n#svHomeCare #pwHarmonyQuick header strong{font-size:16px;line-height:1.2}\n#svHomeCare #pwQuickIcon{display:grid;place-items:center;color:#216d68}\n#svHomeCare #pwQuickIcon svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}\n#svHomeCare #pwHarmonyQuick button{min-width:0;min-height:44px;padding:8px 10px;border:0;border-radius:22px;background:#edf2f0;color:#305650;font:inherit;font-size:13px;font-weight:600;box-shadow:none;cursor:pointer;touch-action:manipulation}\n#svHomeCare #pwHarmonyQuick button.pw-quick-primary{background:#216d68;color:#fff}\n#svHomeCare #pwHarmonyQuick #pwQuickClose{display:grid;place-items:center;min-height:32px;height:32px;width:32px;padding:6px;background:transparent}\n#svHomeCare #pwQuickClose svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}\n#svHomeCare #pwHarmonyQuick .pw-quick-summary{font-size:15px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}\n#svHomeCare #pwHarmonyQuick .pw-quick-meter{height:4px;border-radius:5px;background:#dce7e3;overflow:hidden}\n#svHomeCare #pwQuickMeter{display:block;height:100%;background:#216d68;border-radius:5px;transition:width .2s ease}\n#svHomeCare #pwQuickActions{display:grid;gap:8px}\n#svHomeCare #pwHarmonyQuick .pw-quick-buttons{display:flex;gap:6px}\n#svHomeCare #pwHarmonyQuick .pw-quick-buttons>button{flex:1}\n#svHomeCare #pwHarmonyQuick .pw-quick-form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:7px;margin:0}\n#svHomeCare #pwHarmonyQuick .pw-quick-form label{display:grid;gap:4px;font-size:11px;color:#59716b;min-width:0}\n#svHomeCare #pwHarmonyQuick input{box-sizing:border-box;width:100%;height:44px;min-width:0;padding:8px 12px;border:1px solid #dce5e2;border-radius:22px;background:#fff;color:#243d39;font-size:16px;outline-offset:2px}\n#svHomeCare #pwQuickMessage{margin:0;color:#8b493b;font-size:12px}\n#svHomeCare #pwQuickMessage:empty{display:none}\n#svHomeCare #pwHarmonyQuick #pwQuickDetail{background:transparent;color:#216d68;min-height:40px}\n#svHomeCare #pwQuickMeter{transition:none}\n#svHomeCare #pwHarmonyQuick .pw-quick-sleep-quality{display:grid;grid-template-columns:1fr minmax(0,1fr);align-items:center;gap:8px;font-size:12px;color:#59716b}\n#svHomeCare #pwHarmonyQuick select{height:44px;min-width:0;padding:6px 10px;border:1px solid #dce5e2;border-radius:22px;background:#fff;color:#243d39;font-size:14px}\n#svHomeCare #pwHarmonyQuick .pw-quick-sleep-plan{font-size:12px;text-align:center;color:#59716b;margin:0;line-height:1.4}\n#svHomeCare #pwHarmonyQuick.is-goal-picker .pw-quick-meter{display:none}\n#svHomeCare #pwHarmonyQuick #pwQuickDetail[hidden]{display:none!important}\n#svHomeCare #pwHarmonyQuick.is-goal-picker .pw-quick-primary[type=\"submit\"]{min-width:44px;font-size:19px}\n#svHomeCare > #pwHarmonyQuick{\n position:absolute;inset:0;z-index:6;display:block;padding:0;overflow:hidden;\n border:0;border-radius:50%;background:none;box-shadow:none;\n}\n#svHomeCare #pwHarmonyQuick .pw-quick-card{\n position:absolute;top:23%;bottom:12%;left:13%;right:13%;width:auto;max-height:none;\n display:flex;flex-direction:column;gap:4px;padding:0;overflow:hidden;\n border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;\n color:#243d39;\n animation:pwQuickContent .35s .12s both;\n}\n#svHomeCare #pwHarmonyQuick header{\n display:grid;grid-template-columns:38px minmax(0,1fr) 38px;gap:3px;align-items:center;\n min-height:38px;flex-shrink:0;text-align:center;\n}\n#svHomeCare #pwQuickClose{grid-column:1;grid-row:1;width:38px;height:38px;min-height:38px;color:#216d68}\n#svHomeCare #pwQuickTitle{grid-column:2;grid-row:1;font-size:clamp(13px,3.8vw,17px)}\n#svHomeCare #pwQuickIcon{grid-column:3;grid-row:1}\n#svHomeCare #pwQuickIcon svg{width:21px;height:21px}\n#svHomeCare .pw-quick-body{\n flex:1;min-height:0;display:grid;align-content:start;gap:7px;overflow:auto;overscroll-behavior:contain;\n padding:2px 3px 8px;scrollbar-width:none;\n}\n#svHomeCare .pw-quick-body::-webkit-scrollbar{display:none}\n#svHomeCare .pw-quick-summary{font-size:clamp(12px,3.6vw,15px);line-height:1.2}\n#svHomeCare .pw-quick-meter{height:3px;margin:0 12% 2px}\n#svHomeCare #pwQuickActions{gap:6px}\n#svHomeCare #pwHarmonyQuick button:not(#pwQuickClose){\n min-height:40px;padding:6px 8px;font-size:12px;border-radius:999px;\n}\n#svHomeCare #pwHarmonyQuick input,\n#svHomeCare #pwHarmonyQuick select{height:40px;min-height:40px}\n#svHomeCare #pwQuickMessage{font-size:10px;text-align:center}\n#svHomeCare #pwQuickDetail{font-size:11px!important;min-height:36px!important}\n#svHomeCare #pwHarmonyQuick .pw-quick-card{animation:none}\n\n#svHomeCare.is-quick-home{z-index:5!important}\n#orbCluster.is-home-quick #orb{opacity:0!important;pointer-events:none!important;transition:opacity .28s ease!important}\n#svHomeCare.is-quick-home .sv-home-care-sector,#svHomeCare.is-quick-home .sv-home-care-leaf{opacity:0!important;pointer-events:none!important;transition:opacity .22s ease!important}\n#svHomeCare.is-quick-home .sv-home-quick-unfold{pointer-events:none;fill-opacity:1}\n#svHomeCare > #pwHarmonyQuick{pointer-events:auto}\n#svHomeCare #pwHarmonyQuick .pw-quick-card{top:12%;bottom:12%;left:13%;right:13%}\n#svHomeCare #pwHarmonyQuick header{position:static!important;background:none!important;box-shadow:none!important;padding:0!important}\n#svHomeCare #pwHarmonyQuick #pwQuickDetail[hidden],#svHomeCare #pwHarmonyQuick[hidden],#svHomeCare #svHomeCareLater[hidden]{display:none!important}\n@media(prefers-reduced-motion:reduce){#svHomeCare #pwHarmonyQuick .pw-quick-card{animation:none}#orbCluster.is-home-quick #orb{transition:none!important}}\n";
 document.head.append(homeCareStyle);
 const homeCareTime=$('pwHomeCareTime');
 homeCareTime.addEventListener('change',()=>{if(!harmonyDemo.active&&/^([01]\d|2[0-3]):[0-5]\d$/.test(homeCareTime.value)&&writeHarmony(h=>h.homeTime=homeCareTime.value))$('pwFaceOfferStatus').textContent='Напоминание на главной: '+homeCareTime.value;});
@@ -1751,6 +1754,7 @@ function homeCarePosition(){
  return true;
 }
 function homeCareFinish(){
+ resetHomeQuick();
  clearTimeout(homeCareTimer);clearTimeout(homeCareClosing);
  homeCareLayer?.remove();homeCareLayer=null;homeCareBusy=false;homeCareManual=false;homeCareClosing=0;
  $('orbCluster')?.removeAttribute('data-home-care');document.documentElement.classList.remove('sv-home-care-active');window.SEYVEO_SIGNATURE?.wake?.();
@@ -1760,6 +1764,7 @@ function homeCareClose(mark=false,instant=false){
  if(mark&&!homeCareManual&&homeCareShown){try{localStorage.setItem(homeCareSeenKey,homeCareShown)}catch{}}
  if(instant){homeCareFinish();return;}
  if(homeCareClosing)return;
+ if(homeQuick){closeHomeQuick(false,true);return;}
  clearTimeout(homeCareTimer);
  const layer=homeCareLayer,wasOpen=layer.classList.contains('is-open'),cluster=$('orbCluster'),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  layer.classList.remove('is-open');layer.classList.add('is-folding');$('svHomeCareActions').hidden=true;
@@ -1768,21 +1773,43 @@ function homeCareClose(mark=false,instant=false){
  // Reverse the stagger, then wait for the real 3D opening frame.
  homeCareClosing=setTimeout(release,wasOpen&&!reduced?700+Math.max(0,layer.querySelectorAll('.sv-home-care-sector').length-1)*35:0);
 }
+let homeQuick=null,homeQuickFrame=0;
+function resetHomeQuick(){
+ if(!homeQuick)return;
+ cancelAnimationFrame(homeQuickFrame);homeQuickFrame=0;
+ const {layer,path,button}=homeQuick;homeQuick=null;
+ quickOverlay.hidden=true;$('pwHarmonyFlower').append(quickOverlay);
+ $('pwQuickDetail').hidden=false;quickOverlay.classList.remove('is-goal-picker');
+ quickButton=null;quickKey='';quickDay='';
+ path.remove();layer.classList.remove('is-quick-home');
+ $('orbCluster')?.classList.remove('is-home-quick');
+ layer.querySelectorAll('.sv-home-care-leaf').forEach(el=>{el.disabled=false;});
+ const later=$('svHomeCareLater');if(later)later.hidden=false;
+}
+function animateHomeQuick(open,done){
+ if(!homeQuick)return;cancelAnimationFrame(homeQuickFrame);
+ const q=homeQuick,start=q.amount,target=open?1:0,duration=open?420:300;
+ const draw=v=>{q.amount=v;q.path.setAttribute('d',quickSectorPath(q.index,q.count,true,v));};
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){draw(target);done?.();return;}
+ let first=null;
+ const tick=t=>{if(homeQuick!==q)return;if(first===null)first=t;const u=Math.min(1,(t-first)/duration),ease=u*u*(3-2*u);draw(start+(target-start)*ease);if(u<1)homeQuickFrame=requestAnimationFrame(tick);else{homeQuickFrame=0;done?.();}};
+ homeQuickFrame=requestAnimationFrame(tick);
+}
+function closeHomeQuick(focus=true,finishCare=false){
+ if(!homeQuick||homeQuick.closing)return;
+ const q=homeQuick;q.closing=true;quickOverlay.hidden=true;
+ animateHomeQuick(false,()=>{if(homeQuick!==q)return;resetHomeQuick();if(finishCare)homeCareClose(true);else if(focus)q.button.focus({preventScroll:true});});
+}
 function homeCareAction(slot){
- const layer=homeCareLayer;if(!layer||homeCareBusy)return;
- const box=$('svHomeCareActions'),later=$('svHomeCareLater');box.replaceChildren();box.hidden=false;later.hidden=true;
- const title=document.createElement('strong');title.textContent=slot.label;title.style.width='100%';title.style.textAlign='center';box.append(title);
- const result=document.createElement('small');result.setAttribute('role','status');result.style.width='100%';
- function saveAction(action,value){
-  if(homeCareBusy)return;homeCareBusy=true;
-  const r=window.SEYVEO_CARE_WATCH.record(slot.key,action.kind,value);
-  if(r.ok)homeCareClose(true);else{homeCareBusy=false;result.textContent=r.message}
- }
- window.SEYVEO_CARE_WATCH.actions(slot.key).forEach(action=>{
-  if(action.kind==='number'){const input=document.createElement('input');input.type='number';input.min=String(action.min);input.max=String(action.max);input.step=String(action.step);input.value=action.value??'';input.setAttribute('aria-label',action.label);input.style.width='110px';box.append(input);const button=document.createElement('button');button.type='button';button.textContent='Сохранить';button.onclick=()=>{if(input.value!==''&&input.checkValidity())saveAction(action,Number(input.value));else result.textContent='Введите значение.'};box.append(button);}
-  else{const button=document.createElement('button');button.type='button';button.textContent=action.label;button.onclick=()=>saveAction(action,action.value);box.append(button);}
- });
- const back=document.createElement('button');back.type='button';back.textContent='Назад';back.onclick=()=>{box.hidden=true;later.hidden=false};box.append(back,result);
+ const layer=homeCareLayer;if(!layer||homeCareBusy||homeCareClosing||homeQuick)return;
+ const h=readHarmony(),index=h.slots.indexOf(slot.key),button=layer.querySelector('[data-pwh-slot="'+index+'"]');
+ if(index<0||!button)return;
+ const path=document.createElementNS(PWH_SVG,'path');path.setAttribute('class','sv-home-quick-unfold');path.setAttribute('fill','url(#svHomeCare-pwhPearl)');path.setAttribute('d',quickSectorPath(index,h.slots.length,true,0));
+ layer.querySelector('.sv-home-care-art').append(path);
+ homeQuick={layer,path,button,index,count:h.slots.length,amount:0,closing:false};
+ layer.classList.add('is-quick-home');$('orbCluster').classList.add('is-home-quick');layer.querySelectorAll('.sv-home-care-leaf').forEach(el=>{el.disabled=true;});
+ $('svHomeCareLater').hidden=true;layer.append(quickOverlay);
+ openQuick(button,true);
 }
 function homeCareOpen(stamp,manual=false){
  const cluster=$('orbCluster'),slots=window.SEYVEO_CARE_WATCH.circle();if(!cluster||!slots.length||(!manual&&!slots.some(x=>x.goal>0&&x.ratio<1)))return false;
@@ -1799,7 +1826,7 @@ function homeCareOpen(stamp,manual=false){
   const path=document.createElementNS(PWH_SVG,'path');path.setAttribute('d',geometry.path);path.setAttribute('fill','url(#svHomeCare-'+(slot===active?'pwhDialTint':'pwhPearl')+')');path.setAttribute('class','sv-home-care-fill');path.setAttribute('stroke','none');path.setAttribute('fill-opacity',slot===active?'.94':'.70');g.append(path);
   if(slots.length>1){const seam=document.createElementNS(PWH_SVG,'path');seam.setAttribute('class','sv-home-care-seam');seam.setAttribute('d',geometry.seam);seam.setAttribute('fill','none');seam.setAttribute('stroke','#fff');seam.setAttribute('stroke-opacity','.92');seam.setAttribute('stroke-width','1.15');seam.setAttribute('stroke-linecap','round');g.append(seam);}
   svg.append(g);
-  const button=document.createElement('button');button.type='button';button.className='sv-home-care-leaf';button.classList.toggle('is-done',slot.ratio>=1);button.classList.toggle('is-active',slot===active);button.setAttribute('aria-label',slot.label);button.innerHTML=slot.icon;button.title=slot.label;
+  const button=document.createElement('button');button.type='button';button.className='sv-home-care-leaf';button.dataset.pwhSlot=String(i);button.classList.toggle('is-done',slot.ratio>=1);button.classList.toggle('is-active',slot===active);button.setAttribute('aria-label',slot.label);button.innerHTML=slot.icon;button.title=slot.label;
   const a=Math.atan2(geometry.cy-160,geometry.cx-160);button.style.left=(50+40*Math.cos(a))+'%';button.style.top=(50+40*Math.sin(a))+'%';button.onclick=()=>homeCareAction(slot);layer.append(button);
  });
 
@@ -1819,9 +1846,10 @@ function homeCareCheck(){
  if(seen!==stamp&&homeCareShown!==stamp)homeCareOpen(stamp);
 }
 window.addEventListener('seyveo:home-care-closed',()=>{if(homeCareLayer&&!homeCareClosing){clearTimeout(homeCareTimer);homeCareLayer.classList.add('is-open');}});
+document.addEventListener('keydown',e=>{if(homeQuick&&e.key==='Escape'){e.preventDefault();closeHomeQuick();}});
 window.addEventListener('seyveo:home-care-released',()=>{if(homeCareLayer&&$('orbCluster')?.dataset.homeCare==='released')homeCareFinish();});
 window.SEYVEO_HOME_CARE=Object.freeze({toggle(){
- if(homeCareLayer){if(!homeCareClosing)homeCareClose(true);return true;}
+ if(homeCareLayer){if(homeQuick){closeHomeQuick(false,true);return true;}if(!homeCareClosing)homeCareClose(true);return true;}
  if(!homeCareVisible()||harmonyDemo.active)return false;
  return homeCareOpen('',true);
  }});
