@@ -734,7 +734,13 @@ favoriteButton?.addEventListener('click',toggleFavorite);
 
 // A dismissed remote stays hidden while the audio keeps playing.
 // Only explicit playback or selection restores a dismissed remote; routes and AutoMix do not.
-let miniDismissed=false;
+let miniDismissed=false,miniIdleHidden=false,miniIdleTimer=0;
+const MINI_IDLE_MS=180000;
+function syncMiniIdle(playing,eligible){
+ if(playing){clearTimeout(miniIdleTimer);miniIdleTimer=0;miniIdleHidden=false;return;}
+ if(!eligible||miniDismissed||miniIdleHidden){clearTimeout(miniIdleTimer);miniIdleTimer=0;return;}
+ if(!miniIdleTimer)miniIdleTimer=setTimeout(()=>{miniIdleTimer=0;if(!audio.paused&&!audio.ended&&!audio.error)return;miniIdleHidden=true;syncResume()},MINI_IDLE_MS);
+}
 // A selected local file is not a playing session. Show the small remote only
 // after the audio element has actually started playback at least once.
 let hasPlayed=false;
@@ -834,7 +840,8 @@ function syncResume(){
   if(inline){if(mini.parentNode!==miniHomeSlot)miniHomeSlot.append(mini)}
   else if(miniOrigin.parentNode&&mini.parentNode!==miniOrigin.parentNode)miniOrigin.parentNode.insertBefore(mini,miniOrigin.nextSibling);
   mini.classList.toggle('sv-music-mini-inline',inline);
-  mini.hidden=miniDismissed||(!inline&&(!loaded||!hasPlayed||audio.ended||(location.hash==='#sayvi-music'&&page.dataset.musicView!=='home'&&page.dataset.musicView!=='new'&&page.dataset.musicView!=='radio'&&page.dataset.musicView!=='radio-favorites'&&page.dataset.musicView!=='radio-archive'&&page.dataset.musicView!=='library'&&page.dataset.musicView!=='replay'&&page.dataset.musicView!=='history')));
+  syncMiniIdle(playing,loaded&&hasPlayed||inline);
+  mini.hidden=miniDismissed||miniIdleHidden||(!inline&&(!loaded||!hasPlayed||audio.ended||(location.hash==='#sayvi-music'&&page.dataset.musicView!=='home'&&page.dataset.musicView!=='new'&&page.dataset.musicView!=='radio'&&page.dataset.musicView!=='radio-favorites'&&page.dataset.musicView!=='radio-archive'&&page.dataset.musicView!=='library'&&page.dataset.musicView!=='replay'&&page.dataset.musicView!=='history')));
   mini.classList.toggle('is-playing',playing);
   if(loaded){
    const file=tracks[index];
@@ -2060,7 +2067,6 @@ function stopMusicAndHide(leave=false){
  syncResume();
 }
 stopAndHide?.addEventListener('click',()=>stopMusicAndHide(true));
-$('sayviMusicHideMini')?.addEventListener('click',()=>{hideMiniRemote();if(!window.SEYVEO_MUSIC_DOCK?.closePlayer?.())minimizeMusic()});
 
 /* Match the Now Playing dismissal gesture without taking over page scrolling.
  * Only a downward swipe across the album-art region can dismiss Music;
@@ -2108,7 +2114,6 @@ if(miniOpen){
   const panel=document.createElement('div');panel.id='svMiniRemoteMenu';panel.setAttribute('role','group');panel.setAttribute('aria-label','Управление мини-плеером');
   const actions=[
    ['Открыть плеер','<path d="M7 14l5-5 5 5"/>',()=>{if(window.SEYVEO_MUSIC_DOCK?.openPlayer)window.SEYVEO_MUSIC_DOCK.openPlayer();else open()}],
-   ['Скрыть мини-плеер','<path d="M7 10l5 5 5-5M4 20h16"/>',hideMiniRemote],
    ['Остановить и скрыть','<rect x="6" y="6" width="12" height="12" rx="2"/>',()=>stopMusicAndHide(false)]
   ];
   for(const [label,icon,action] of actions){const b=document.createElement('button');b.type='button';b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icon+'</svg>';const t=document.createElement('span');t.textContent=label;b.append(t);b.addEventListener('click',()=>{closeMenu();action()});panel.append(b)}
