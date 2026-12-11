@@ -514,7 +514,8 @@ function tick(){
   if(careTarget){careTarget.c.width=careTarget.c.width;careTarget.c.removeAttribute('data-signature-painted');painted.delete(careTarget.c);}
  }
  const flower=careTarget?.c.closest('.pw-harmony-flower');
- const careMode=careTarget?((flower?.classList.contains('is-intro')||flower?.classList.contains('is-picking'))?'intro':flower?.classList.contains('is-assembling')?'assemble':flower?.classList.contains('is-live-face')?'watch':flower?.classList.contains('is-complete')?'open':'closed'):'';
+ const homeCareActive=!careTarget&&targets.some(t=>t.c.dataset.seyveoSignature==='home'&&t.c.closest('#orbCluster[data-home-care]'));
+ const careMode=homeCareActive?'closed':careTarget?((flower?.classList.contains('is-intro')||flower?.classList.contains('is-picking'))?'intro':flower?.classList.contains('is-assembling')?'assemble':flower?.classList.contains('is-live-face')?'watch':flower?.classList.contains('is-complete')?'open':'closed'):'';
  largestPixels=Math.max(0,...targets.map(t=>t.side));
  const layoutChanged=targets.length!==previousTargets.length||targets.some(t=>!previousTargets.some(p=>p.c===t.c&&p.w===t.w&&p.h===t.h&&p.side===t.side&&p.x===t.x&&p.y===t.y));
  if(!targets.length){if(!suspended){api()?.suspend(true);suspended=true;}clearTimeout(loadTimer);loadTimer=0;schedule(600);return;}
@@ -531,7 +532,7 @@ function tick(){
  garageHoldUntil=desktopLab?garageHoldDeadline(nowClock,studio?.host?.dataset.svGaragePriority==='true',garageHoldUntil):0;
  // V376: keep calm automatic gestures on desktop too, except while the garage
  // owns the GPU or the measured visual budget indicates heavy load.
- e?.setAutoMotion?.(!carePresentation&&(!desktopLab||(nowClock>=garageHoldUntil&&budget<66)));
+ e?.setAutoMotion?.(!carePresentation&&!homeCareActive&&(!desktopLab||(nowClock>=garageHoldUntil&&budget<66)));
  if(e&&first&&snapshot&&desktopLab&&nowClock<garageHoldUntil&&!document.getElementById('seyveoPersistentChat')?.open){
   // V97: keep the full-quality cached image for the complete garage motion,
   // including a short recovery window; never oscillate based on transient FPS.
@@ -547,7 +548,7 @@ function tick(){
  // The cached frame is only a temporary resize/handoff preview. Ask for
  // a fresh native frame even if the largest surface did not change size.
  if(layoutChanged&&e&&ready&&!suspended)e.refresh?.();
- if(carePresentation){schedule(120);return;}
+ if(carePresentation||homeCareActive){lastState='';schedule(120);return;}
  if(e&&(packet.state!==lastState||now-lastSample>=100)){
   if(packet.state==='idle'){if(lastState!=='idle')e.idle();}
   else e.setActivity(packet);
