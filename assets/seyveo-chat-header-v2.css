@@ -162,8 +162,8 @@ html:root body #svcpWorkChatScreen[data-view="room"] #svcpConversation > .svcp-i
  z-index:-1!important;pointer-events:none!important;
  border:0!important;border-radius:0!important;box-shadow:none!important;
  background:var(--svcp-header-frost)!important;
- -webkit-backdrop-filter:var(--sv-white-pearl-floating-blur,blur(10px) saturate(108%))!important;
- backdrop-filter:var(--sv-white-pearl-floating-blur,blur(10px) saturate(108%))!important;
+ -webkit-backdrop-filter:var(--sv-header-glass-filter,blur(16px) saturate(108%))!important;
+ backdrop-filter:var(--sv-header-glass-filter,blur(16px) saturate(108%))!important;
  -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 var(--svcp-header-frost-edge),transparent 100%)!important;
  mask-image:linear-gradient(to bottom,#000 0,#000 var(--svcp-header-frost-edge),transparent 100%)!important;
  -webkit-mask-repeat:no-repeat!important;mask-repeat:no-repeat!important;
