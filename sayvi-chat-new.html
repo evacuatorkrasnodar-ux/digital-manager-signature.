@@ -1463,16 +1463,16 @@ html body > #sayviHistoryActions button#sayviHistoryDelete:active{
  background:#4A4A4C;
 }
 :root[data-theme="light"] body #sayviHistory .history-item-title{color:var(--sayvi-text)}
-/* V146: the same matte top row as every conversation; fade begins under Back. */
+/* One thin matte header, ending at the bottom of the real navigation buttons. */
 html body main::before{
  content:"";position:absolute;inset:0 0 auto 0;z-index:6;pointer-events:none;
  --sv-sayvi-header-edge:calc(env(safe-area-inset-top,0px) + 7px + var(--sv-nav-single-size,44px));
- height:calc(var(--sv-sayvi-header-edge) + 24px);
+ height:var(--sv-sayvi-header-edge);
  background:var(--sayvi-bg);
  background:color-mix(in srgb,var(--sayvi-bg) 82%,transparent);
- -webkit-backdrop-filter:var(--sv-white-pearl-floating-blur,blur(10px) saturate(108%));backdrop-filter:var(--sv-white-pearl-floating-blur,blur(10px) saturate(108%));
- -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 var(--sv-sayvi-header-edge),transparent 100%);
- mask-image:linear-gradient(to bottom,#000 0,#000 var(--sv-sayvi-header-edge),transparent 100%);
+ -webkit-backdrop-filter:var(--sv-header-glass-filter,blur(16px) saturate(108%));backdrop-filter:var(--sv-header-glass-filter,blur(16px) saturate(108%));
+ -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 6px),transparent 100%);
+ mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 6px),transparent 100%);
 }
 :root[data-theme="light"] body main::before{background:var(--sv-white-pearl-header-face,rgba(247,247,248,.46))}
 @media(prefers-reduced-transparency:reduce){
