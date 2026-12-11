@@ -1193,7 +1193,7 @@ function init(){
  }
  function enter(){
   if(active)return;active=true;nav.hidden=false;dock.classList.add('seyveo-music-dock','sv-music-navigation-only');
-  const key=pending==='radio'?'radio':pending==='new'?'new':pending?'player':'home';pending=false;last='home';show(key);
+  const key=pending==='library'?'library':pending==='radio'?'radio':pending==='new'?'new':pending?'player':'home';pending=false;last='home';show(key);
  }
  function leave(){
   closeHomeCardMenu?.();
@@ -1206,6 +1206,7 @@ function init(){
  }
  function refresh(){if(inside())enter();else leave()}
  function openPlayer(){if(active)return show('player');pending=true;return music()?.open?.()}
+ function openLibrary(){libraryMode='overview';playlistOpen='';if(active)return show('library');pending='library';const ok=music()?.open?.();if(!ok)pending=false;return !!ok}
  function openRadio(){if(active)return show('radio');pending='radio';const ok=music()?.open?.();if(!ok)pending=false;return !!ok}
  function openNew(){if(active)return show('new');pending='new';const ok=music()?.open?.();if(!ok)pending=false;return !!ok}
  function closePlayer(){
@@ -1224,7 +1225,7 @@ function init(){
  document.addEventListener('seyveo:music-state',()=>{const wasActive=active;refresh();if(wasActive)queueMusicRender()});
  document.addEventListener('seyveo:adaptive-sound',()=>{if(active&&['home','moods'].includes(view))queueMusicRender()});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(musicRenderFrame);musicRenderFrame=0;cancelAnimationFrame(recentFitFrame);recentFitFrame=0}else queueMusicRender()});
- window.SEYVEO_MUSIC_DOCK=Object.freeze({setMode:refresh,isActive:()=>active,show,openPlayer,openNew,openRadio,closePlayer,removeLibrary,searchTrackSwipe,addTrackToPlaylist,recommendLessTrack:id=>hideTaste([canonicalId(id)]),isLibraryPinned,toggleLibraryPin,trackPinActions,browsePlaylists:()=>personalLists.map(p=>({id:p.id,name:p.name,ids:canonicalIds(p.ids)}))});
+ window.SEYVEO_MUSIC_DOCK=Object.freeze({setMode:refresh,isActive:()=>active,show,openPlayer,openNew,openRadio,openLibrary,closePlayer,removeLibrary,searchTrackSwipe,addTrackToPlaylist,recommendLessTrack:id=>hideTaste([canonicalId(id)]),isLibraryPinned,toggleLibraryPin,trackPinActions,browsePlaylists:()=>personalLists.map(p=>({id:p.id,name:p.name,ids:canonicalIds(p.ids)}))});
  refresh();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
