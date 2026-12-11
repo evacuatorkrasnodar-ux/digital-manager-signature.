@@ -40,4 +40,4 @@ jobs:
 
       - name: Validate GPU handoff without GPU or network
         working-directory: server/seyveo-auto-school
-        run: python -m unittest -v test_prepare_gpu_cycle.py test_review_gpu_cycle.py test_make_holdout.py
+        run: python -m unittest -v test_prepare_gpu_cycle.py test_review_gpu_cycle.py test_make_holdout.py test_continue_gpu_cycle.py
