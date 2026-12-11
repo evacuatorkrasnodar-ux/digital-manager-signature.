@@ -102,7 +102,7 @@
  sayviPanel.setAttribute('role','region');
  sayviPanel.setAttribute('aria-labelledby','svSmartNoteSayviTitle');
  sayviPanel.hidden=true;
- sayviPanel.innerHTML=`<header class="sv-smart-sayvi-head">${sayviMark}<strong id="svSmartNoteSayviTitle">Сэйви · инструменты заметки</strong><button type="button" data-sv-sayvi-close aria-label="Свернуть инструменты Сэйви"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button></header>
+ sayviPanel.innerHTML=`<button type="button" class="sv-bottom-menu-grip" data-sv-sayvi-close aria-label="Свернуть инструменты Сэйви"></button><header class="sv-smart-sayvi-head">${sayviMark}<strong id="svSmartNoteSayviTitle">Сэйви · инструменты заметки</strong></header>
   <p class="sv-smart-sayvi-intro">Выбери действие. Исходный текст и рукопись не изменятся без твоего подтверждения.</p>
   <div class="sv-smart-sayvi-actions">
    <button type="button" data-sv-sayvi-action="recognize">${icon('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M7 12h10M7 16h7"/>')}<span>Распознать</span></button>
@@ -228,7 +228,7 @@
 
  inkPicker.classList.add('sv-note-markup-picker');
  inkPicker.innerHTML=`<div data-sv-ink-picker="styles" hidden>
- <div class="sv-note-markup-head"><button type="button" data-note-markup-close aria-label="Закрыть инструменты">${icon('<path d="m6 9 6 6 6-6"/>')}</button></div>
+ <div class="sv-note-markup-head"><button type="button" class="sv-bottom-menu-grip" data-note-markup-close aria-label="Закрыть инструменты"></button></div>
  <div class="sv-smart-ink-style-options">${['pen','pencil','marker','eraser','brush','line','calligraphy','watercolor','oil','spray'].map(tool=>[tool,tool==='eraser'?'Ластик':INK_STYLES[tool]]).map(([tool,label])=>`<button type="button" data-sv-pen-style="${tool}" aria-pressed="false" aria-label="${label}" title="${label}"></button>`).join('')}</div></div>
  <div data-sv-ink-picker="width" hidden>
  <label class="sv-note-markup-range"><span>Толщина</span><input type="range" min="1" max="70" step="1" aria-label="Толщина линии" data-note-markup-width><output data-note-width-value></output></label>
