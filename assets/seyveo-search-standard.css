@@ -110,7 +110,7 @@
 }
 
 /* SEYVEO slim search and chat input standard · 2026-12-11 */
-/* Keep 44px touch targets; the visual glass capsule is only 36px high.
+/* Compact visual capsules only; voice buttons retain their original sizes and material.
    Browser address bar and expanded editors have their own geometry. */
 @layer seyveo-search-standard{
  html:root body :is(.sv-search-input-shell:not(.sv-search-dock-glass),#svcpDirectorySearchBar,.svcp-room-scoped-search-field,#svcpWorkHistorySearchBar,.sv-cabinet-search,#seyveoContactSearchWrap,.sv-inbox-muted-search-wrap,#sayviHistory .history-search,.sv-search-capsule,#seyveoCallSearch,#manageRoadmapSearch,.sv-doc-template-search):not(:is(#sayviSurfacePage[data-sv-subject="browser"],#svBrowserIndependentDock,[data-sv-subject="browser"],[data-sv-browser]) *){
@@ -118,36 +118,14 @@
   max-height:36px!important;
   padding-block:0!important;
  }
- html:root body #svGlobalSearch{
-  --sv-search-bottom-height:44px;
- }
  html:root body #svGlobalSearch #svSearchEntry{
   box-sizing:border-box!important;height:36px!important;min-height:36px!important;max-height:36px!important;
   border-radius:999px!important;padding-block:0!important;
- }
- html:root body #svGlobalSearch #svGlobalSearchVoice:not([hidden]){
-  position:relative!important;isolation:isolate;box-sizing:border-box!important;
-  flex:0 0 44px!important;width:44px!important;min-width:44px!important;max-width:44px!important;
-  height:44px!important;min-height:44px!important;max-height:44px!important;
-  background:transparent!important;border:0!important;box-shadow:none!important;
-  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
- }
- html:root body #svGlobalSearch #svGlobalSearchVoice:not([hidden])::before{
-  content:""!important;display:block!important;position:absolute!important;inset:4px!important;z-index:-1;
-  pointer-events:none;border-radius:50%!important;
-  background:var(--sv-search-face)!important;border:var(--sv-search-edge)!important;
-  box-shadow:0 2px 6px rgba(28,38,48,.045)!important;
- }
- html:root body #svGlobalSearch #svGlobalSearchVoice[aria-pressed="true"]::before{
-  border-color:#216d68!important;
  }
  html:root[data-theme="light"] body #svGlobalSearch #svSearchEntry{
   background:var(--sv-white-pearl-surface,rgba(235,237,240,.62))!important;
   border:1px solid rgba(135,145,155,.22)!important;
   box-shadow:0 2px 6px rgba(28,38,48,.045)!important;
- }
- html:root[data-theme="light"] body #svGlobalSearch #svGlobalSearchVoice:not([hidden])::before{
-  border:1px solid rgba(135,145,155,.22)!important;
  }
  /* Chat compact faces only, not the functional row, keyboard or multiline layout. */
  html:root body main #sayviComposer:not(.sayvi-compose-expanded)::before{
@@ -159,13 +137,5 @@
  }
  html:root body #seyveoFamilyDialog #svfChatForm:not(.svf-expanded) .svf-editor::before{
   inset-block:calc((100% - 36px)/2)!important;
- }
- html:root body :is(#svGlobalSearchVoice,#sayviMic,#svcpVoiceRecord,#svfVoice) > svg{
-  width:20px!important;height:20px!important;
-  fill:none!important;stroke:currentColor!important;stroke-width:1.45!important;
-  stroke-linecap:round!important;stroke-linejoin:round!important;
- }
- html:root body :is(#svGlobalSearchVoice,#sayviMic,#svcpVoiceRecord,#svfVoice) > svg :is(path,rect,line,circle){
-  stroke-width:1.45!important;
  }
 }
