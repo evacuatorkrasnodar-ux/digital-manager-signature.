@@ -2306,18 +2306,33 @@ function playFromSearch(query){
  const ok=playIndexFromSearch(hits[0].index);
  return {status:ok?'started':'unavailable',track:hits[0]};
 }
+let localBeforeRadio=null;
 function playRadio(stations,id){
  const available=stations.filter(station=>station.radio&&(/^https:\/\//.test(station.stream||'')||(station.id==='krd107'&&['127.0.0.1:8790','localhost:8790'].includes(location.host)&&/^\/api\/seyveo-radio-107\?quality=(256|128)$/.test(station.stream||''))));
  const selected=available.findIndex(station=>station.id===id);if(selected<0)return false;
  if(isRadio()&&tracks[index].id===id){play();return true;}
+ if(!isRadio()&&tracks[index]&&!tracks[index].radio){savePosition(true);localBeforeRadio={file:tracks[index],order:queueOrder().slice(),seconds:audio.ended?0:Math.max(0,positionPending??audio.currentTime??0)};}
  tracks=available;miniDismissed=false;return switchTrack(selected,true);
+}
+// Restore the previous local session without changing the route or creating a second player.
+function resumeLocalMusic(){
+ if(!isRadio()&&tracks[index]&&!tracks[index].radio){if(audio.paused||audio.ended||window.SEYVEO_ADAPTIVE_SOUND?.isPausing?.())play();return true}
+ if(!localTracks.length)return false;
+ const snapshot=localBeforeRadio,saved=readPosition();
+ const current=snapshot&&localTracks.includes(snapshot.file)?snapshot.file:saved?localTracks.find(f=>favoriteId(f)===canonicalTrackId(saved.id)):null;
+ const file=current||recentFiles.find(f=>localTracks.includes(f))||localTracks[0];
+ const seconds=current===snapshot?.file?snapshot.seconds:current&&saved? saved.seconds:0;
+ const order=snapshot&&current===snapshot.file?snapshot.order.filter(f=>localTracks.includes(f)):null;
+ const restored=order?.includes(file)?{order,at:order.indexOf(file)}:restoreQueueOrder(saved);
+ if(restored&&restored.order[restored.at]===file){tracks=restored.order;shuffleOrder=tracks.slice();shufflePosition=restored.at;return switchTrack(restored.at,true,true,seconds)}
+ tracks=localTracks;return switchTrack(tracks.indexOf(file),true,false,seconds);
 }
 // Shared transport API for the studio; no independent playback session.
 function studioSelect(file,autoplay=true){if(!file)return false;if(!isRadio()&&tracks[index]===file){if(autoplay){miniDismissed=false;syncResume();if(audio.paused)smoothPlay()?.catch?.(()=>{})}return true}let at=tracks.indexOf(file);if(isRadio()||at<0){at=localTracks.indexOf(file);if(at<0)return false;tracks=localTracks}return switchTrack(at,autoplay)}
 function studioSeek(fraction){if(!Number.isFinite(audio.duration)||audio.duration<=0)return;mixCancel();clearTimeout(seekTimer);seekTimer=0;seekPreview=null;try{audio.currentTime=Math.max(0,Math.min(1,fraction))*audio.duration;updateTime();savePosition(true)}catch{}}
 window.SEYVEO_MUSIC=Object.freeze({
  hideMiniRemote,studioSelect,studioSeek,studioImport:ingest,studioToggle:play,studioNavigate:direction=>navigateTrack(direction,false),toggleCurrentFavorite:toggleFavorite,studioShuffle:()=>shuffleButton?.click(),studioRepeat:()=>repeatButton?.click(),studioQueue:()=>!isRadio()&&tracks.length?queueOrder():localTracks.slice().reverse(),queueFileAction,queueCollection,closeTrackContext:()=>trackContextClose?.(),isFavoriteTrack:isFavorite,queueSelect,queueHeading,queueAutoplayButton,bindQueueGesture,bindQueueContext,openTrackContextById,renderCurrentMenu,toggleAutoplayNext,studioPlayCollection:(ids,startId)=>playCollection(ids,startId,false),
- playRadio,replaySummary,replayPortrait,enrichReplayPortrait,discoveryTaste,sharedGenreTaste,genreTasteTags,removeRecentHistory,removeFavoriteFromList,removeLibraryTracks,
+ playRadio,resumeLocalMusic,replaySummary,replayPortrait,enrichReplayPortrait,discoveryTaste,sharedGenreTaste,genreTasteTags,removeRecentHistory,removeFavoriteFromList,removeLibraryTracks,
  understand,open,minimize:minimizeMusic,openQueue:showQueue,toggleQueue,closePanels:hidePanels,
  searchTracks,playFromSearch,playIndexFromSearch,playCollection,canonicalTrackId,refreshMini:syncResume,prepareTrackPreview,
  // Read-only access to the selected local File for optional visual analysis.
