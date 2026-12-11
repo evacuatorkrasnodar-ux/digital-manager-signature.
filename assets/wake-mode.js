@@ -5,10 +5,10 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const Speech=()=>window.SpeechRecognition||window.webkitSpeechRecognition;
-let active=false,armed=false,engine=null,started=0,shortEnds=0;
+let active=false,armed=false,engine=null,started=0,shortEnds=0,readyMic=false;
 let retryTimer=null,questionTimer=null,hintTimer=null,replyTimer=null;
 const musicRoute=()=>location.hash==='#sayvi-music';
-const allowedRoute=()=>!location.hash||musicRoute();
+const allowedRoute=()=>!location.hash||location.hash==='#home'||musicRoute();
 const root=document.documentElement;
 const musicEntry=$('svMusicWakeToggle');
 let replyUntil=0;
@@ -19,16 +19,18 @@ function hint(message){
  clearTimeout(hintTimer);
  hintTimer=setTimeout(()=>view.classList.remove('active'),3600);
 }
-function state(message){status.hidden=false;$('wakeVoiceLabel').textContent=message;root.classList.toggle('sv-music-wake-active',musicRoute()&&active);root.classList.toggle('sv-music-wake-listening',musicRoute()&&armed);if(musicEntry){musicEntry.setAttribute('aria-pressed',String(active));musicEntry.querySelector('span').textContent=active?'Выключить вызов Сэйви':'Вызов Сэйви голосом'}}
+function notify(){document.dispatchEvent(new CustomEvent('seyveo:wake-state',{detail:{active,armed,ready:readyMic}}))}
+function state(message){status.hidden=false;$('wakeVoiceLabel').textContent=message;root.classList.toggle('sv-music-wake-active',musicRoute()&&active);root.classList.toggle('sv-music-wake-listening',musicRoute()&&armed);if(musicEntry){musicEntry.setAttribute('aria-pressed',String(active));musicEntry.querySelector('span').textContent=active?'Выключить вызов Сэйви':'Вызов Сэйви голосом'}notify()}
 function duck(value){window.SEYVEO_ADAPTIVE_SOUND?.setVoiceDuck?.(value?0.24:1)}
 function stop(message=''){
- active=false;armed=false;
+ active=false;armed=false;readyMic=false;
  clearTimeout(retryTimer);clearTimeout(questionTimer);clearTimeout(replyTimer);replyUntil=0;duck(false);
  root.classList.remove('sv-music-wake-active','sv-music-wake-listening');if(musicEntry){musicEntry.setAttribute('aria-pressed','false');musicEntry.querySelector('span').textContent='Вызов Сэйви голосом'}
  const old=engine;engine=null;
  if(old){try{old.abort()}catch{try{old.stop()}catch{}}}
  status.hidden=true;
  button.classList.remove('wake-ready','wake-awake');
+ notify();
  if(message)hint(message);
 }
 function ready(){
@@ -67,14 +69,14 @@ function wakeLabel(){
 function wakeTail(text){
  // Word-boundary search without a dynamic regular expression: custom names
  // cannot inject pattern syntax or wake on a substring of another word.
- const phrase=' '+normalize(text)+' ';
+ const phrase=' '+normalize(text).replace(/^(?:эй|привет|слушай)\s+/,'')+' ';
  let match=null;
  const phrases=[...assistantNames(),...BRAND_WAKE];
  for(const item of phrases){
   const name=normalize(item);
   if(name.length<2)continue;
   const found=phrase.indexOf(' '+name+' ');
-  if(found>=0 && (!match || found<match.start || (found===match.start && name.length>match.length)))
+  if(found===0 && (!match || found<match.start || (found===match.start && name.length>match.length)))
    match={start:found,length:name.length,end:found+name.length+2};
  }
  return match?phrase.slice(match.end).trim():null;
@@ -82,7 +84,8 @@ function wakeTail(text){
 function deliver(text){
  const phrase=String(text||'').trim();
  if(!phrase)return;
- if(musicRoute()){
+ if(/^(?:отдыхай|не слушай|выключи (?:голосовой вызов|ожидание имени))$/u.test(normalize(phrase))){stop('Ожидание имени выключено');return}
+ if(musicRoute()||window.SEYVEO_MUSIC?.state?.()?.playing===true){
   // Music commands use the same local player. No synthetic second assistant.
   armed=false;clearTimeout(questionTimer);duck(false);button.classList.remove('wake-awake');button.classList.add('wake-ready');
   let action=null;try{action=window.SEYVEO_MUSIC_ACTIONS?.handle?.(phrase)}catch{}
@@ -103,7 +106,8 @@ function handleSpeech(text){
  if(tail!==null){
   armed=true;button.classList.remove('wake-ready');
   button.classList.add('wake-awake');
-  state('Слушаю. Что нужно?');if(musicRoute())duck(true);
+  window.SEYVEO_AMBIENT?.exit?.();
+  state('Слушаю. Что нужно?');duck(true);
   clearTimeout(questionTimer);
   questionTimer=setTimeout(ready,12000);
   if(tail)deliver(tail);
@@ -115,10 +119,11 @@ function begin(){
  if(!Ctor){stop('Браузер не поддерживает обращение по имени.');return}
  try{
   const sr=new Ctor();
-  engine=sr;sr.lang='ru-RU';sr.continuous=true;sr.interimResults=false;
+  engine=sr;readyMic=false;sr.lang='ru-RU';sr.continuous=true;sr.interimResults=false;
   sr.maxAlternatives=1;started=Date.now();
   sr.onstart=()=>{
    if(!active||engine!==sr)return;
+   readyMic=true;
    if(armed)state('Слушаю. Что нужно?');
    else ready();
   };
@@ -139,7 +144,7 @@ function begin(){
   };
   sr.onend=()=>{
    if(engine!==sr)return;
-   engine=null;
+   engine=null;readyMic=false;
    if(!active)return;
    if(document.hidden||!allowedRoute()){stop();return}
    shortEnds=Date.now()-started<7000?shortEnds+1:0;
@@ -179,8 +184,10 @@ $('wakeVoiceConfirm').addEventListener('click',()=>{
  start();
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
-window.addEventListener('hashchange',()=>{if(!allowedRoute())stop();else if(active){duck(armed&&musicRoute());state(armed?'Слушаю. Что нужно?':wakeLabel())}});
+window.addEventListener('hashchange',()=>{if(!allowedRoute())stop();else if(active){duck(armed);state(armed?'Слушаю. Что нужно?':wakeLabel())}});
 window.addEventListener('seyveo:manual-voice',()=>stop());
 window.addEventListener('seyveo:profile-changed',()=>{if(active&&!armed)state(wakeLabel())});
 window.addEventListener('storage',event=>{if(event.key===PROFILE&&active&&!armed)state(wakeLabel())});
+window.addEventListener('pagehide',()=>stop());
+window.SEYVEO_WAKE=Object.freeze({offer,stop:()=>stop('Ожидание имени выключено'),state:()=>({active,armed,ready:readyMic,supported:!!Speech()})});
 })();
