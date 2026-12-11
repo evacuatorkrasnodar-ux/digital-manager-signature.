@@ -13929,7 +13929,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
 
  // SEYVEO Touch: six radial petals around the unchanged live signature canvas.
  const touchLayer=document.createElement('div');touchLayer.className='sv-sayvi-touch';touchLayer.hidden=true;
- // The sphere floats freely: the decorative contact platform is retired.
+ // A soft contact shadow grounds the floating sphere; no decorative platform.
  const touchCenter=document.createElement('button');touchCenter.type='button';touchCenter.className='sv-touch-center';touchCenter.setAttribute('aria-label','Меню Сэйви');touchCenter.setAttribute('aria-expanded','false');touchCenter.setAttribute('aria-controls','svSayviTouchActions');
  const touchActions=document.createElement('div');touchActions.id='svSayviTouchActions';touchActions.className='sv-touch-actions';touchActions.setAttribute('role','group');touchActions.setAttribute('aria-label','Быстрые действия Сэйви');touchActions.setAttribute('aria-hidden','true');
  const touchNS='http://www.w3.org/2000/svg',touchArt=document.createElementNS(touchNS,'svg');touchArt.setAttribute('viewBox','0 0 320 320');touchArt.setAttribute('aria-hidden','true');touchArt.setAttribute('class','sv-touch-fan-art');
@@ -13956,6 +13956,12 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   const compactShowroom=labRoot.host.dataset.svLabLayout==='phone'&&workspaceEnvironment!=='studio';
   const visibleDiameter=2*Math.min(w*.44,h*.43)*.95*.80*(compactShowroom?1.15:1);
   const centerY=h*(compactShowroom?.45:.38);
+  // Soft contact shadow on the transparent hero canvas, not a platform or a filter.
+  // It shares the sphere geometry and follows the mobile canvas translation automatically.
+  const shadowW=visibleDiameter*.82,shadowH=visibleDiameter*.16;
+  const shadowTop=centerY+visibleDiameter*.54-shadowH/2;
+  const shadow='radial-gradient(ellipse at center,rgba(33,48,46,.24) 0%,rgba(33,48,46,.12) 36%,rgba(33,48,46,.035) 64%,rgba(33,48,46,0) 78%) 50% '+shadowTop.toFixed(2)+'px / '+shadowW.toFixed(2)+'px '+shadowH.toFixed(2)+'px no-repeat transparent';
+  matterOrbCanvas.style.setProperty('background',shadow,'important');
   touchLayer.style.setProperty('--touch-center-y',compactShowroom?'45%':'38%');
   touchLayer.style.left=localX+'px';touchLayer.style.top=localY+'px';touchLayer.style.width=w+'px';touchLayer.style.height=h+'px';
   touchLayer.style.setProperty('--touch-diameter',Math.max(44,visibleDiameter)+'px');
