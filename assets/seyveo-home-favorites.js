@@ -149,6 +149,8 @@ function icon(id){const lib=window.SEYVEO_APP_ICONS;return lib.svg(lib.has(id)?i
 function launch(id){
  const item=byId[id];if(!item||(id.startsWith('business-')&&!businessEnabled()))return;
  // Only the Home shortcut opens the inline Care circle. World settings keep their original route.
+ if(id==='music'&&window.SEYVEO_HOME_MUSIC_WHEEL?.toggle?.()){usage[id]=Math.min(10000,(Number(usage[id])||0)+1);save(USAGE,usage);return;}
+ if(id==='care')window.SEYVEO_HOME_MUSIC_WHEEL?.close?.();
  if(id==='care'&&window.SEYVEO_HOME_CARE?.toggle?.()){usage[id]=Math.min(10000,(Number(usage[id])||0)+1);save(USAGE,usage);return;}
  const result=item.action?.();
  if(!item.action){
