@@ -1,0 +1,84 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SEYVEO · Сэйви DJ Pilot</title><style>:root{color-scheme:light;--green:#216d68;--ink:#263d40;--muted:#607675;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f5f7f6;color:var(--ink)}*{box-sizing:border-box}body{margin:0;padding:24px 18px 48px}main{max-width:680px;margin:auto}header{display:flex;align-items:center;gap:14px;margin:12px 0 28px}.mark{width:48px;height:48px;display:grid;place-items:center;background:var(--green);border-radius:16px;color:white}h1{font-size:26px;margin:0;font-weight:650;letter-spacing:-.04em}header p{margin:2px 0 0;color:var(--muted);font-size:12px;letter-spacing:.07em}h2{font-size:17px;margin:0 0 12px}fieldset{border:0;padding:0;margin:0;min-width:0}.deck{padding:18px 0;border-top:1px solid #dfe6e4}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}label{display:block;font-size:13px;color:var(--muted)}input[type=number]{display:block;width:100%;margin-top:5px;border:1px solid #d3dddb;background:white;border-radius:12px;padding:12px;color:var(--ink);font:inherit;font-size:16px}input[type=file]{display:block;width:100%;font-size:13px}input::file-selector-button,button,a.download{font:inherit;border:0;border-radius:999px;padding:12px 18px;background:var(--green);color:white;cursor:pointer}input::file-selector-button{margin-right:8px}button{width:100%;margin:16px 0 0;font-weight:600;min-height:48px}button:disabled{opacity:.4;cursor:default}.info,#status,.note{font-size:13px;line-height:1.55;color:var(--muted);overflow-wrap:anywhere}#status{min-height:24px}audio{display:block;width:100%;margin:16px 0}a.download{display:inline-block;text-decoration:none}.toggle{margin-top:14px;color:var(--ink);display:flex;align-items:center;gap:8px}input[type=checkbox]{accent-color:var(--green);width:20px;height:20px}.back{color:var(--green);font-size:13px;text-decoration:none}footer{margin-top:24px}.timeline{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:12px 0}.timeline span{background:#e2ebe8;border-radius:6px;padding:9px 3px;text-align:center;font-size:12px}.timeline span:nth-child(even){background:#216d68;color:white}</style></head><body><main><a class="back" href="index.html#home">‹ SEYVEO</a><header><div class="mark"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 10C14 10 18 22 28 22M4 22C14 22 18 10 28 10" opacity=".8"/></svg></div><div><h1>Сэйви DJ</h1><p>SEYVEO · REMIX PILOT 01</p></div></header><p class="note">Экспериментальная лаборатория. Два трека, общий ритм, повторяемые фразы и новая аранжировка. Файлы обрабатываются локально, без загрузки на сервер.</p><fieldset id="form"><section class="deck"><h2>Трек A</h2><input id="file0" type="file" accept="audio/*,.mp3,.flac,.wav,.m4a" aria-label="Трек A"><p class="info" id="info0">Выберите локальный файл</p><div class="grid"><label>Темп · BPM<input id="bpm0" type="number" min="55" max="200" step=".1" placeholder="BPM"></label><label>Начало петли · сек<input id="offset0" type="number" min="0" step=".001" value="0"></label></div></section><section class="deck"><h2>Трек B</h2><input id="file1" type="file" accept="audio/*,.mp3,.flac,.wav,.m4a" aria-label="Трек B"><p class="info" id="info1">Выберите локальный файл</p><div class="grid"><label>Темп · BPM<input id="bpm1" type="number" min="55" max="200" step=".1" placeholder="BPM"></label><label>Начало петли · сек<input id="offset1" type="number" min="0" step=".001" value="0"></label></div></section><section class="deck"><h2>Ремикс · 16 тактов</h2><div class="timeline" aria-label="Структура ремикса"><span>A</span><span>A + B</span><span>B</span><span>B + A</span></div><label>Общий темп · BPM<input id="tempo" type="number" min="55" max="200" step=".1" placeholder="Темп трека A"></label><label class="toggle"><input id="drums" type="checkbox" checked>Добавить синтезированный ударный ритм</label><button id="render" type="button" disabled>Создать ремикс</button></section></fieldset><p id="status" role="status">Выберите два трека.</p><section id="result" hidden><h2>Результат</h2><audio id="preview" controls preload="metadata"></audio><a id="download" class="download" download="SEYVEO-DJ-Pilot.wav">Сохранить WAV</a></section><footer class="note">Пилот: анализ темпа и начальной сетки приблизительный, начало петли можно уточнить вручную. Скорость меняет высоту тона; раздельного вокала и инструментов пока нет. Используйте музыку, на обработку которой у вас есть права.</footer></main><script src="assets/seyveo-audio-analysis.js?v=mood-signal-1"></script><script>(function pilot(){
+ const $=id=>document.getElementById(id), ctxClass=window.AudioContext||window.webkitAudioContext, offlineClass=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+ const tracks=[null,null], jobs=[0,0];let ctx=null,busy=false,url=null;
+ const status=t=>{$('status').textContent=t};
+ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ const validTempo=v=>Number.isFinite(v)&&v>=55&&v<=200;
+ const num=id=>Number($(id).value);
+ function ready(){ $('render').disabled=busy||!tracks.every(Boolean)||!ctxClass||!offlineClass; }
+ function clearResult(){ $('preview').pause();$('preview').removeAttribute('src');$('preview').load();$('result').hidden=true;if(url){URL.revokeObjectURL(url);url=null;} }
+ async function load(i){
+  const job=++jobs[i],f=$('file'+i).files[0];tracks[i]=null;ready();clearResult();
+  if(!f){$('info'+i).textContent='Выберите локальный файл';return}
+  if(f.size>45*1024*1024){$('info'+i).textContent='Для прототипа: файл до 45 МБ';return}
+  $('info'+i).textContent='Читаю и анализирую…';
+  try{
+   if(!ctxClass||!offlineClass)throw Error('Web Audio недоступен');
+   ctx=ctx||new ctxClass();
+   const buffer=await ctx.decodeAudioData(await f.arrayBuffer());
+   if(job!==jobs[i])return;
+   if(buffer.duration<12||buffer.duration>720)throw Error('Выберите трек от 12 секунд до 12 минут');
+   let profile=null;
+   try{profile=await window.SEYVEO_AUDIO_ANALYSIS?.profileAsync(buffer,()=>new Promise(r=>setTimeout(r,0)),{lightweight:true})}catch{}
+   if(job!==jobs[i])return;
+   const head=profile?.head, detected=head?.bpm??profile?.bpm, confidence=head?.tempoConfidence??profile?.tempoConfidence??0;
+   const reliable=validTempo(detected)&&confidence>=.45;
+   const phase=head?.confidence>=.6&&Number.isFinite(head.phase)?head.phase:0;
+   tracks[i]={buffer,name:f.name};
+   $('bpm'+i).value=reliable?String(Math.round(detected*10)/10):'';
+   $('offset'+i).value=phase.toFixed(3);
+   $('offset'+i).max=String(Math.max(0,buffer.duration-5));
+   $('info'+i).textContent=f.name+' · '+Math.round(buffer.duration)+' с · '+(reliable?'оценка темпа '+$('bpm'+i).value+' BPM':'укажите BPM вручную')+(phase?' · сетка по началу':' · проверьте начало петли');
+  }catch(e){if(job===jobs[i])$('info'+i).textContent='Ошибка: '+e.message}
+  finally{if(job===jobs[i])ready()}
+ }
+ function wav(buffer){
+  const n=buffer.length,ch=2,bytes=n*ch*2,view=new DataView(new ArrayBuffer(44+bytes));
+  const tag=(p,s)=>{for(let i=0;i<s.length;i++)view.setUint8(p+i,s.charCodeAt(i))};
+  tag(0,'RIFF');view.setUint32(4,36+bytes,true);tag(8,'WAVE');tag(12,'fmt ');view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,ch,true);view.setUint32(24,buffer.sampleRate,true);view.setUint32(28,buffer.sampleRate*ch*2,true);view.setUint16(32,ch*2,true);view.setUint16(34,16,true);tag(36,'data');view.setUint32(40,bytes,true);
+  const a=buffer.getChannelData(0),b=buffer.getChannelData(1);let peak=0;
+  for(let i=0;i<n;i++)peak=Math.max(peak,Math.abs(a[i]),Math.abs(b[i]));
+  const gain=peak>.89?.89/peak:1;
+  for(let i=0;i<n;i++){view.setInt16(44+i*4,Math.round(clamp(a[i]*gain,-1,1)*32767),true);view.setInt16(46+i*4,Math.round(clamp(b[i]*gain,-1,1)*32767),true)}
+  return new Blob([view.buffer],{type:'audio/wav'});
+ }
+ async function render(){
+  if(busy||!tracks.every(Boolean))return;
+  const bpm=[num('bpm0'),num('bpm1')], offsets=[num('offset0'),num('offset1')], target=num('tempo')||bpm[0];
+  if(!bpm.every(validTempo)||!validTempo(target)){status('Укажите темп обеих песен и общий темп 55–200 BPM.');return}
+  const rate=bpm.map(v=>target/v),beat=60/target,bar=beat*4,block=bar*4;
+  if(rate.some(v=>v<.8||v>1.25)){status('Темпы слишком различаются. Выберите близкие по BPM песни или общий темп.');return}
+  if(offsets.some((v,i)=>!Number.isFinite(v)||v<0||v+block*rate[i]>tracks[i].buffer.duration)){status('Четырёхтактовая петля не помещается. Уменьшите точку начала или выберите более длинную песню.');return}
+  busy=true;ready();$('form').disabled=true;clearResult();status('Сэйви собирает 16 тактов ремикса…');
+  try{
+   const sr=44100,duration=block*4,offline=new offlineClass(2,Math.ceil(duration*sr),sr);
+   const master=offline.createGain();master.gain.value=.78;master.connect(offline.destination);
+   function phrase(i,start,level,highpass){
+    const src=offline.createBufferSource(),gain=offline.createGain(),filter=offline.createBiquadFilter();src.buffer=tracks[i].buffer;src.playbackRate.value=rate[i];
+    filter.type='highpass';filter.frequency.value=highpass;filter.Q.value=.707;
+    src.connect(filter);filter.connect(gain);gain.connect(master);
+    gain.gain.setValueAtTime(0,start);gain.gain.linearRampToValueAtTime(level,start+.018);
+    gain.gain.setValueAtTime(level,start+block-.035);gain.gain.linearRampToValueAtTime(0,start+block);
+    src.start(start,offsets[i]);src.stop(start+block);
+   }
+   phrase(0,0,.85,25);
+   phrase(0,block,.66,25);phrase(1,block,.45,220);
+   phrase(1,block*2,.85,25);
+   phrase(1,block*3,.65,25);phrase(0,block*3,.45,220);
+   if($('drums').checked){
+    for(let i=0;i<64;i++){
+     const t=i*beat,kick=offline.createOscillator(),g=offline.createGain();kick.type='sine';
+     kick.frequency.setValueAtTime(115,t);kick.frequency.exponentialRampToValueAtTime(48,t+.095);
+     g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.13,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+.14);
+     kick.connect(g);g.connect(master);kick.start(t);kick.stop(t+.15);
+    }
+   }
+   const audio=await offline.startRendering();url=URL.createObjectURL(wav(audio));$('preview').src=url;$('download').href=url;$('result').hidden=false;
+   status('Ремикс готов · '+target.toFixed(1)+' BPM · '+Math.round(duration)+' с · WAV');
+  }catch(e){status('Не удалось собрать ремикс: '+e.message)}
+  finally{busy=false;$('form').disabled=false;ready()}
+ }
+ $('file0').addEventListener('change',()=>load(0));$('file1').addEventListener('change',()=>load(1));$('render').addEventListener('click',render);
+ window.addEventListener('pagehide',()=>{if(url)URL.revokeObjectURL(url);ctx?.close().catch(()=>{})});ready();
+ if(!ctxClass||!offlineClass)status('Для теста необходим браузер с Web Audio.');
+})();</script></body></html>
