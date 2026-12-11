@@ -13989,7 +13989,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   // Soft contact shadow on the transparent hero canvas, not a platform or a filter.
   // It shares the sphere geometry and follows the mobile canvas translation automatically.
   const shadowW=visibleDiameter*.82,shadowH=visibleDiameter*.16;
-  const shadowTop=centerY+visibleDiameter*.54-shadowH/2;
+  const shadowTop=centerY+visibleDiameter*.65-shadowH/2;
   const shadow='radial-gradient(ellipse at center,rgba(33,48,46,.24) 0%,rgba(33,48,46,.12) 36%,rgba(33,48,46,.035) 64%,rgba(33,48,46,0) 78%) 50% '+shadowTop.toFixed(2)+'px / '+shadowW.toFixed(2)+'px '+shadowH.toFixed(2)+'px no-repeat transparent';
   matterOrbCanvas.style.setProperty('background',shadow,'important');
   touchLayer.style.setProperty('--touch-center-y',compactShowroom?'45%':'38%');
