@@ -943,9 +943,10 @@ html:root body dialog#svHomeFavoritesEditor .sv-home-favorites-editor-grid > .sv
     so the scrolling cards below remain unobscured. */
  html:root[data-theme="light"] body dialog#svHomeFavoritesEditor .sv-home-favorites-pinned::before{
   inset:calc(-1 * var(--sv-home-avatar-top-inset,20px)) -18px 0!important;
-  background:rgba(247,248,249,.79)!important;
-  -webkit-backdrop-filter:blur(12px) saturate(108%)!important;
-  backdrop-filter:blur(12px) saturate(108%)!important;
+  /* Exact shared material of .sv-new-avatar-pinned-head in navigation-glass.css. */
+  background:var(--sv-white-pearl-floating-dock)!important;
+  -webkit-backdrop-filter:var(--sv-white-pearl-floating-blur)!important;
+  backdrop-filter:var(--sv-white-pearl-floating-blur)!important;
   -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 6px),transparent 100%)!important;
   mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 6px),transparent 100%)!important;
   opacity:1!important;
@@ -957,7 +958,7 @@ html:root body dialog#svHomeFavoritesEditor .sv-home-favorites-editor-grid > .sv
  }
  @media(prefers-reduced-transparency:reduce){
   html:root[data-theme="light"] body dialog#svHomeFavoritesEditor .sv-home-favorites-pinned::before{
-   content:""!important;display:block!important;background:#f7f8f9!important;
+   content:""!important;display:block!important;background:#fff!important;
    -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
   }
   html:root[data-theme="light"] body dialog#svHomeFavoritesEditor .sv-home-favorites-views{
