@@ -212,7 +212,9 @@ def train_cycle(prior, rows, cases, manifest, output):
         "steps":trainer.state.global_step,"release_approved":False})
     after=evaluate("after")
     result=compare(before,after)
-    result.update({"changed_tensors":changed,"steps":trainer.state.global_step,"dataset_digest":manifest["dataset_digest"]})
+    result.update({"changed_tensors":changed,"steps":trainer.state.global_step,"dataset_digest":manifest["dataset_digest"],
+        "exam_digest":digest(cases),"before_digest":digest(before),"after_digest":digest(after),
+        "source_sha256":source_hash,"candidate_sha256":file_hash(dest/"adapter_model.safetensors")})
     write_json(output/"comparison.json",result)
     # Both answer sets are retained for independent human scoring.
     write_json(output/"status.json",{"stage":"awaiting_review","comparison":result,"release_approved":False})
