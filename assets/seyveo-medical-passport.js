@@ -58,6 +58,7 @@ overlay.innerHTML=[
  '<button type="button" id="svMedicalShare">Поделиться</button>',
  '</div>',
  '<p id="svMedicalShareMessage" class="sv-med-muted" role="status"></p>',
+ '<div class="sv-med-actions"><button type="button" id="svMedicalHealthSettings">Конфиденциальность и настройки здоровья</button></div>',
  '</div>',
  '<form id="svMedicalForm" hidden autocomplete="off">',
  '<p class="sv-med-intro">Заполните один раз. Сэйви добавит сохранённые лекарства и измерения автоматически.</p>',
@@ -502,6 +503,11 @@ function closePassport(){
  if(previousFocus?.isConnected)previousFocus.focus({preventScroll:true});
 }
 entry.addEventListener('click',openPassport);
+$('svMedicalHealthSettings').addEventListener('click',()=>{
+ const health=window.SEYVEO_HEALTH;
+ if(!health?.openSettings){$('svMedicalShareMessage').textContent='Настройки недоступны. Обновите страницу.';return;}
+ closePassport();health.openSettings();
+});
 $('svMedicalBack').addEventListener('click',closePassport);
 $('svMedicalEdit').addEventListener('click',()=>formDisplay(true));
 $('svMedicalCancel').addEventListener('click',()=>formDisplay(false));
