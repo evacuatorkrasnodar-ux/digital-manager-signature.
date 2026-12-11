@@ -406,9 +406,9 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 /* Adaptive translucent material only on the light, colored mood surface. */
 @media not all and (prefers-reduced-transparency:reduce){
 :host(:not([dark])) #healthScreen[data-view=mood]{--face:linear-gradient(var(--mood-control-tint,#e1ece155),var(--mood-control-tint,#e1ece155)),rgba(255,255,255,.32);--edge:1px solid rgba(255,255,255,.62);--shadow:0 4px 14px #17252212}
-:host(:not([dark])) #healthScreen[data-view=mood] :is(header>.circle,.health-tabs,.health-search-trigger,.mood-panel>.action){background:var(--face);border:var(--edge);box-shadow:var(--shadow);-webkit-backdrop-filter:blur(14px) saturate(115%);backdrop-filter:blur(14px) saturate(115%)}
+:host(:not([dark])) #healthScreen[data-view=mood] :is(header>.circle,.mood-panel>.action){background:var(--face);border:var(--edge);box-shadow:var(--shadow);-webkit-backdrop-filter:blur(14px) saturate(115%);backdrop-filter:blur(14px) saturate(115%)}
 :host(:not([dark])) #healthScreen[data-view=mood] .mood-panel>.action{border-radius:999px;color:var(--green)}
-:host(:not([dark])) #healthScreen[data-view=mood] .health-tabs .tab[aria-pressed=true]{background:rgba(255,255,255,.16)}
+
 }
 /* Health shadow DOM uses the same canonical header button tokens as other pages.
    Keep the dock, static summary header and existing navigation behavior. */
@@ -461,6 +461,25 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 .pulse-picker-panel{max-width:360px;text-align:center}
 #healthScreen[data-view=history] main>.action[data-go=pulse-measure]{min-height:44px;margin:8px 0 0;font-size:15px;font-weight:550}
 #healthScreen[data-view=history] main>.action[data-go=pulse-measure] svg{width:17px;height:17px}
+/* The Health shadow root cannot inherit document-level dock selectors.
+   Use the main dock's exact Silver / White Pearl material tokens in every
+   Health view, independently of mood gradients and form/card materials. */
+:host(:not([dark])) #healthScreen :is(.health-tabs,.health-search-trigger){
+ background:var(--sv-silver-dock-face,var(--sv-white-pearl-floating-dock,#f7f8fa));
+ background-image:var(--sv-silver-dock-glint,none);
+ border:var(--sv-silver-dock-edge,var(--sv-white-pearl-edge,1px solid #d5d9de));
+ box-shadow:var(--sv-silver-dock-shadow,var(--sv-white-pearl-dock-shadow));
+ -webkit-backdrop-filter:var(--sv-silver-dock-filter,var(--sv-white-pearl-floating-blur,none));
+ backdrop-filter:var(--sv-silver-dock-filter,var(--sv-white-pearl-floating-blur,none));
+}
+:host(:not([dark])) #healthScreen .health-tabs .tab[aria-pressed=true]{
+ background:var(--sv-light-dock-pressed-face,#f8f9fa);
+ box-shadow:var(--sv-light-dock-pressed-depth,inset 0 2px 5px #17252224,inset 0 -1px 2px #ffffff90);
+}
+:host(:not([dark])) #healthScreen .health-search-trigger:active{
+ box-shadow:var(--sv-silver-dock-shadow,var(--sv-white-pearl-dock-shadow));
+ transform:none;filter:none;
+}
 /* Compact dock labels; retain the existing dock geometry and material. */
 .health-tabs .tab{padding-inline:2px;font-size:clamp(10px,2.7vw,11px);white-space:nowrap}
 .cycle-consent{display:flex!important;align-items:center;gap:10px;font-size:14px;line-height:1.45;margin:12px 0}.cycle-consent input{width:20px!important;height:20px!important;flex:none;accent-color:var(--green)}.cycle-record{display:flex;align-items:center;justify-content:space-between;min-height:44px;border-bottom:1px solid var(--line);font-size:14px}.cycle-delete{min-height:44px;padding:8px;color:var(--green)}.cycle-controls{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}.cycle-controls summary{cursor:pointer;min-height:44px;padding:12px 0;font-weight:550}.cycle-controls .action{margin-top:8px}
