@@ -129,7 +129,7 @@ function init(){
   cluster.setAttribute('data-home-music-wheel','');root.classList.add('sv-home-music-wheel');if(!panel.hidden)panel.hidden=true;if(!back.hidden)back.hidden=true;replaceWeather(true);radialSync();
   radialOpening=setTimeout(()=>{if(radial===layer&&!radialClosing)layer.classList.add('is-open')},40);return true;
  }
- window.SEYVEO_HOME_MUSIC_WHEEL=Object.freeze({close:()=>radialClose(true),active:()=>!!radial,quickPlay:()=>{const music=window.SEYVEO_MUSIC,st=music?.state?.();if(!onHome()||!music||!st||st.trackIndex<0||!st.loaded)return false;radialDismissed=false;if(!st.playing||window.SEYVEO_ADAPTIVE_SOUND?.isPausing?.())music.studioToggle();schedule();return true;}});
+ window.SEYVEO_HOME_MUSIC_WHEEL=Object.freeze({close:()=>radialClose(true),active:()=>!!radial,quickPlay:()=>{if(!onHome())return false;if(radial){if(!radialClosing){radialDismissed=true;radialClose();}return true;}const music=window.SEYVEO_MUSIC,st=music?.state?.();if(!music||!st||st.trackIndex<0||!st.loaded)return false;radialDismissed=false;if(!st.playing||window.SEYVEO_ADAPTIVE_SOUND?.isPausing?.())music.studioToggle();schedule();return true;}});
  for(const name of ['playing','play','pause','ended','timeupdate','durationchange','loadedmetadata','volumechange'])audio.addEventListener(name,radialSync);
  for(const name of ['seyveo:music-state','seyveo:volume-state','seyveo:adaptive-sound','seyveo:audio-route'])document.addEventListener(name,radialSync);
  audio.addEventListener('webkitcurrentplaybacktargetiswirelesschanged',radialSync);
@@ -198,6 +198,8 @@ function init(){
   if(!sphereMode||root.classList.contains('sv-home-empty-arriving')||root.classList.contains('sv-home-empty-route-exit')||root.classList.contains('sv-home-weather-preview')){if(radial)radialClose(true);hide();return;}
   // The wheel follows the existing playback session on Home, never the app shortcut.
   if(!radial&&!radialDismissed&&(musicState?.trackIndex??-1)>=0)radialOpen();
+  // An explicit shortcut dismissal hides all Home player controls, not playback.
+  if(!radial&&radialDismissed){hide();return;}
   if(radial){if(!panel.hidden)panel.hidden=true;if(!back.hidden)back.hidden=true;replaceWeather(true);return;}
   const stageRect=stage.getBoundingClientRect(),orb=$('orb')?.getBoundingClientRect(),rail=$('svHomeFavorites'),railRect=rail&&!rail.hidden?rail.getBoundingClientRect():null,dock=document.querySelector('body > footer.dock.sv-shared-dock')?.getBoundingClientRect();
   if(!stageRect.height||!orb?.height){hide();return}
