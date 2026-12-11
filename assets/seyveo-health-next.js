@@ -405,7 +405,7 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 #healthScreen[data-view=meds] .med-editor .med-time-picker .med-time-done{width:min(100%,220px);margin:5px auto 0}
 /* Adaptive translucent material only on the light, colored mood surface. */
 @media not all and (prefers-reduced-transparency:reduce){
-:host(:not([dark])) #healthScreen[data-view=mood]{--face:linear-gradient(var(--mood-control-tint,#e1ece155),var(--mood-control-tint,#e1ece155)),rgba(255,255,255,.32);--edge:1px solid rgba(255,255,255,.62);--shadow:0 4px 14px #17252212}
+:host(:not([dark])) #healthScreen[data-view=mood] :is(main,header){--face:linear-gradient(var(--mood-control-tint,#e1ece155),var(--mood-control-tint,#e1ece155)),rgba(255,255,255,.32);--edge:1px solid rgba(255,255,255,.62);--shadow:0 4px 14px #17252212}
 :host(:not([dark])) #healthScreen[data-view=mood] :is(header>.circle,.mood-panel>.action){background:var(--face);border:var(--edge);box-shadow:var(--shadow);-webkit-backdrop-filter:blur(14px) saturate(115%);backdrop-filter:blur(14px) saturate(115%)}
 :host(:not([dark])) #healthScreen[data-view=mood] .mood-panel>.action{border-radius:999px;color:var(--green)}
 
@@ -465,10 +465,10 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
    Use the main dock's exact Silver / White Pearl material tokens in every
    Health view, independently of mood gradients and form/card materials. */
 :host(:not([dark])) #healthScreen :is(.health-tabs,.health-search-trigger){
- background:var(--sv-silver-dock-face,var(--sv-white-pearl-floating-dock,#f7f8fa));
- background-image:var(--sv-silver-dock-glint,none);
- border:var(--sv-silver-dock-edge,var(--sv-white-pearl-edge,1px solid #d5d9de));
- box-shadow:var(--sv-silver-dock-shadow,var(--sv-white-pearl-dock-shadow));
+ background-color:var(--sv-silver-dock-face,var(--sv-white-pearl-floating-dock,#f7f8fa))!important;
+ background-image:var(--sv-silver-dock-glint,none)!important;
+ border:var(--sv-silver-dock-edge,var(--sv-white-pearl-edge,1px solid #d5d9de))!important;
+ box-shadow:var(--sv-silver-dock-shadow,var(--sv-white-pearl-dock-shadow,0 10px 28px rgba(28,38,48,.082),0 2px 6px rgba(28,38,48,.037),inset 0 1px 0 rgba(255,255,255,.82)))!important;
  -webkit-backdrop-filter:var(--sv-silver-dock-filter,var(--sv-white-pearl-floating-blur,none));
  backdrop-filter:var(--sv-silver-dock-filter,var(--sv-white-pearl-floating-blur,none));
 }
