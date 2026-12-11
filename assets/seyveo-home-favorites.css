@@ -939,20 +939,20 @@ html:root body dialog#svHomeFavoritesEditor .sv-home-favorites-editor-grid > .sv
  html:root[data-theme="light"] body dialog#svHomeFavoritesEditor .sv-home-favorites-tabs > button{
   height:26px!important;min-height:26px!important;max-height:26px!important;
  }
- /* Reuse the existing single pinned glass surface. Its feather starts
-    below the capsule, rather than fading across its face. */
+ /* Matte header ends at the lower edge of the capsule; feather inward
+    so the scrolling cards below remain unobscured. */
  html:root[data-theme="light"] body dialog#svHomeFavoritesEditor .sv-home-favorites-pinned::before{
-  inset:calc(-1 * var(--sv-home-avatar-top-inset,20px)) -18px -18px!important;
+  inset:calc(-1 * var(--sv-home-avatar-top-inset,20px)) -18px 0!important;
   background:rgba(247,248,249,.79)!important;
   -webkit-backdrop-filter:blur(12px) saturate(108%)!important;
   backdrop-filter:blur(12px) saturate(108%)!important;
-  -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 18px),transparent 100%)!important;
-  mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 18px),transparent 100%)!important;
+  -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 6px),transparent 100%)!important;
+  mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 6px),transparent 100%)!important;
   opacity:1!important;
  }
  html:root[data-theme="light"] body dialog#svHomeFavoritesEditor .sv-home-favorites-views{
-  padding-top:calc(var(--sv-home-avatar-head-height,38px) + 18px)!important;
-  scroll-padding-top:calc(var(--sv-home-avatar-head-height,38px) + 18px)!important;
+  padding-top:calc(var(--sv-home-avatar-head-height,38px) + 4px)!important;
+  scroll-padding-top:calc(var(--sv-home-avatar-head-height,38px) + 4px)!important;
   padding-bottom:12px!important;
  }
  @media(prefers-reduced-transparency:reduce){
@@ -961,7 +961,7 @@ html:root body dialog#svHomeFavoritesEditor .sv-home-favorites-editor-grid > .sv
    -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
   }
   html:root[data-theme="light"] body dialog#svHomeFavoritesEditor .sv-home-favorites-views{
-   margin-top:0!important;padding-top:18px!important;scroll-padding-top:18px!important;
+   margin-top:0!important;padding-top:4px!important;scroll-padding-top:4px!important;
   }
  }
 }
