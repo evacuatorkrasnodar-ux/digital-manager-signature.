@@ -243,6 +243,6 @@ html body button:is(
  }
  /* The separate plus has its material on the enclosing dock circle. */
  html:root[data-theme="light"] body #svNoteHomeNew:active > svg{
-  stroke:currentColor!important;color:#0B0B0D!important;
+  stroke:currentColor!important;color:var(--sv-steel-ink,#57636B)!important;
  }
 }
