@@ -34,9 +34,8 @@ function init(){
  html:root body #sayviMusicPage #svNowMenu #svAmbientSettings{display:block;color:inherit;font:400 12px/1.35 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;padding:4px;box-sizing:border-box;flex-shrink:0}
  html:root body #sayviMusicPage #svAmbientSettings button{font:inherit!important;color:inherit!important;background:transparent!important;border:0!important;box-shadow:none!important;transform:none!important;margin:0!important;min-height:40px;box-sizing:border-box;padding:6px!important}
  #svAmbientSettings button::before,#svAmbientSettings button::after{content:none!important;display:none!important}
- #svAmbientSettings .sv-ambient-head{display:grid;grid-template-columns:34px minmax(0,1fr) 34px;align-items:center;text-align:center;min-height:40px}
- #svAmbientSettings .sv-ambient-head button{font-size:22px!important;padding:0!important}
- #svAmbientSettings .sv-ambient-head strong{font-size:12px!important;font-weight:600}
+ #svAmbientSettings .sv-ambient-head{display:grid;place-items:center;min-height:36px;text-align:center}
+ #svAmbientSettings .sv-ambient-head strong{font-size:13px!important;font-weight:600;color:#f4f7f6!important}
  #svAmbientSettings .sv-ambient-setting-row{display:flex;align-items:center;justify-content:space-between;gap:5px;width:100%;text-align:left}
  #svAmbientSettings .sv-ambient-setting-row small{font-size:11px!important;color:#aabfbd;white-space:nowrap}
  #svAmbientSettings .sv-ambient-switch{width:35px;height:21px;border-radius:20px;flex:0 0 35px;background:#546263;position:relative}
@@ -48,7 +47,16 @@ function init(){
  html:root body #sayviMusicPage #svNowMenu #svAmbientSettings .sv-ambient-grid>button[aria-pressed=true]{background:#216d68!important;border-color:#4c9990!important;color:#fff!important}
  #svNowMenu[data-ambient-page=delay] #svAmbientSettings .sv-ambient-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
  html:root body #sayviMusicPage #svNowMenu[data-ambient-page=delay] #svAmbientSettings .sv-ambient-grid>button{aspect-ratio:1;min-height:44px;padding:2px!important}
- #svAmbientSettings .sv-ambient-color-dot{width:18px;height:18px;border-radius:50%;border:1px solid #81928d;margin-bottom:3px}
+ /* Ambient palettes: clear ink and quiet matte surface, without translucent glare. */
+ html:root.sv-music-player-open body #sayviMusicPage#sayviMusicPage #svNowMenu[data-ambient-page]:not([data-ambient-page=main]):not([hidden]){background:#172326!important;background-image:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;color:#f0f4f3!important}
+ html:root body #sayviMusicPage #svNowMenu[data-ambient-page=color] #svAmbientSettings .sv-ambient-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px 0}
+ html:root body #sayviMusicPage #svNowMenu[data-ambient-page=color] #svAmbientSettings .sv-ambient-grid>button{display:flex!important;flex-direction:column;justify-content:center;align-items:center;gap:6px;min-height:78px;border:0!important;background:transparent!important;background-image:none!important;box-shadow:none!important;color:#edf3f1!important;filter:none!important;opacity:1!important}
+ #svAmbientSettings .sv-ambient-color-dot{display:block;width:34px;height:34px;flex:none;border-radius:50%;border:1px solid #879a9b;box-sizing:border-box;margin:0}
+ html:root body #sayviMusicPage #svNowMenu[data-ambient-page=color] #svAmbientSettings .sv-ambient-grid>button[aria-pressed=true]{background:transparent!important;color:#b5e8df!important;font-weight:600!important}
+ #svAmbientSettings [data-ambient-color][aria-pressed=true] .sv-ambient-color-dot{outline:2px solid #55b0a4;outline-offset:3px}
+ #svAmbientSettings [data-ambient-color=auto]{grid-column:1/-1}
+ html:root body #sayviMusicPage #svNowMenu #svAmbientSettings .sv-ambient-done{display:block;width:100%;text-align:center;min-height:36px;color:#c7d9d6!important;font-weight:500!important;border-top:1px solid rgba(195,218,216,.14)!important;border-radius:0!important}
+
  #svAmbientSettings .sv-ambient-notice{display:block;font-size:10px!important;color:#aabfbd;padding:2px 6px}
  #svAmbientSettings .sv-ambient-notice[hidden]{display:none!important}
  @media(prefers-reduced-motion:reduce){#svAmbientListening,#svAmbientListening .sv-ambient-content{transition:none!important}}
@@ -79,9 +87,10 @@ function init(){
  window.addEventListener('devicemotion',motion,{passive:true});
  if(wakeRow){
  const menu=$('svNowMenu'),opener=document.createElement('button'),settings=document.createElement('div');
- opener.type='button';opener.id='svAmbientOpen';opener.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.5A9 9 0 0 1 8.5 4a9 9 0 1 0 11.5 11.5z"/></svg><span>SEYVEO Ambient</span><small></small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';wakeRow.after(opener);
+ opener.type='button';opener.id='svAmbientOpen';opener.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.5A9 9 0 0 1 8.5 4a9 9 0 1 0 11.5 11.5z"/></svg><span>SEYVEO Ambient</span><small></small>';wakeRow.after(opener);
  settings.id='svAmbientSettings';settings.hidden=true;menu.append(settings);
  const timeLabels={30:'30 сек',60:'1 мин',180:'3 мин',300:'5 мин',600:'10 мин',900:'15 мин'};
+ const colorPreview={sapphire:"#355582",emerald:"#216d68",amethyst:"#775b96",graphite:"#656b75",titanium:"#8194a8",onyx:"#222426"};
  const colorLabels={sapphire:'Сапфир',emerald:'Изумруд',amethyst:'Аметист',graphite:'Графит',titanium:'Титан',onyx:'Оникс',auto:'Смена цветов'};
  let page='main',motionDenied=false;
  const switchArt='<span class="sv-ambient-switch" aria-hidden="true"><i></i></span>';
@@ -89,10 +98,11 @@ function init(){
  function setPage(next,focus=true){
   page=next;menu.dataset.ambientPage=next;settings.hidden=next==='main';syncOpener();
   if(next==='main'){if(focus)opener.focus({preventScroll:true});return}
-  const head='<div class="sv-ambient-head"><button type="button" data-ambient-action="back" aria-label="Назад">‹</button><strong>'+(next==='settings'?'Ambient':next==='delay'?'Время':'Цвет')+'</strong><span></span></div>';
-  if(next==='settings')settings.innerHTML=head+'<button type="button" class="sv-ambient-setting-row" data-ambient-action="enabled" aria-pressed="'+prefs.enabled+'"><span>Энергосбережение</span>'+switchArt+'</button><button type="button" class="sv-ambient-setting-row" data-ambient-action="delay"><span>Включать через</span><small>'+timeLabels[prefs.delay]+' ›</small></button><button type="button" class="sv-ambient-setting-row" data-ambient-action="color"><span>Цвет</span><small>'+colorLabels[prefs.color]+' ›</small></button><button type="button" class="sv-ambient-setting-row" data-ambient-action="motion" aria-pressed="'+prefs.motion+'"><span>При поднятии</span>'+switchArt+'</button><span class="sv-ambient-notice" '+(prefs.motion&&(!motionReady||motionDenied)?'':'hidden')+'>'+(motionDenied?'Доступ к датчику не разрешён.':!('DeviceMotionEvent'in window)?'Датчик недоступен.':'Требуется разрешение датчика.')+'</span>';
+  const head='<div class="sv-ambient-head"><strong>'+(next==='settings'?'Ambient':next==='delay'?'Время':'Цвет')+'</strong></div>';
+  if(next==='settings')settings.innerHTML=head+'<button type="button" class="sv-ambient-setting-row" data-ambient-action="enabled" aria-pressed="'+prefs.enabled+'"><span>Энергосбережение</span>'+switchArt+'</button><button type="button" class="sv-ambient-setting-row" data-ambient-action="delay"><span>Включать через</span><small>'+timeLabels[prefs.delay]+'</small></button><button type="button" class="sv-ambient-setting-row" data-ambient-action="color"><span>Цвет</span><small>'+colorLabels[prefs.color]+'</small></button><button type="button" class="sv-ambient-setting-row" data-ambient-action="motion" aria-pressed="'+prefs.motion+'"><span>При поднятии</span>'+switchArt+'</button><span class="sv-ambient-notice" '+(prefs.motion&&(!motionReady||motionDenied)?'':'hidden')+'>'+(motionDenied?'Доступ к датчику не разрешён.':!('DeviceMotionEvent'in window)?'Датчик недоступен.':'Требуется разрешение датчика.')+'</span>';
   else if(next==='delay')settings.innerHTML=head+'<div class="sv-ambient-grid">'+delays.map(v=>'<button type="button" data-ambient-delay="'+v+'" aria-pressed="'+(prefs.delay===v)+'">'+timeLabels[v]+'</button>').join('')+'</div>';
-  else settings.innerHTML=head+'<div class="sv-ambient-grid">'+Object.keys(colorLabels).map(v=>'<button type="button" data-ambient-color="'+v+'" aria-pressed="'+(prefs.color===v)+'"><span class="sv-ambient-color-dot" style="background:'+(palette[v]||'linear-gradient(135deg,#080f23,#216d68,#665087)')+'"></span>'+colorLabels[v]+'</button>').join('')+'</div>';
+  else settings.innerHTML=head+'<div class="sv-ambient-grid">'+Object.keys(colorLabels).map(v=>'<button type="button" data-ambient-color="'+v+'" aria-pressed="'+(prefs.color===v)+'"><span class="sv-ambient-color-dot" style="background:'+(palette[v]?'linear-gradient(145deg,'+colorPreview[v]+' 0%,'+palette[v]+' 78%)':'conic-gradient(#355582,#216d68,#775b96,#8194a8,#355582)')+'"></span>'+colorLabels[v]+'</button>').join('')+'</div>';
+  const done=document.createElement('button');done.type='button';done.className='sv-ambient-done';done.dataset.ambientAction='back';done.textContent=next==='settings'?'Готово':'Отмена';settings.append(done);
   menu.scrollTop=0;if(focus)settings.querySelector('button')?.focus({preventScroll:true});
  }
  function changed(){save();syncOpener();exit(true)}
