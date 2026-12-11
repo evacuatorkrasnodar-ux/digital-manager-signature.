@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Build a local, inspectable training handoff. No GPU, network or deployment."""
 import argparse
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -40,7 +39,13 @@ def load_prior(path):
         exam = read_member(z, "/report/exam.json")
     if not isinstance(old, list) or not isinstance(exam, list):
         raise ValueError("Unexpected Pilot07 report schema")
-    return [row(x["q"], x["a"], x.get("category", "prior")) for x in old], {key(x["q"]) for x in exam}, config
+    questions = set()
+    for x in exam:
+        q = x.get("q") if isinstance(x, dict) else x[1] if isinstance(x, list) and len(x) >= 2 else None
+        if not isinstance(q, str) or not q.strip():
+            raise ValueError("Invalid examination question")
+        questions.add(key(q))
+    return [row(x["q"], x["a"], x.get("category", "prior")) for x in old], questions, config
 
 def load_school(path):
     if not path.is_file():
