@@ -5580,7 +5580,36 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  const queueTitle=document.createElement('strong');queueTitle.textContent='Очередь';const queueList=document.createElement('div');queueList.className='sv-lab-player-list';const queueToolbar=document.createElement('div');queueToolbar.className='sv-lab-queue-toolbar';const queueFooter=document.createElement('div');queueFooter.className='sv-lab-queue-footer';queuePane.append(queueTitle,queueToolbar,queueList,queueFooter);
  const volumePane=document.createElement('div');volumePane.className='sv-lab-player-volume';volumePane.hidden=true;volumePane.id='svLabVolume';const volumeLabel=document.createElement('label');volumeLabel.textContent='Громкость лаборатории';volumeLabel.htmlFor='svLabPlayerVolumeRange';const volumeRange=document.createElement('input');volumeRange.id=volumeLabel.htmlFor;volumeRange.type='range';volumeRange.min='0';volumeRange.max='100';volumeRange.step='1';const volumeValue=document.createElement('output');const volumeMute=labPlayerButton('Выключить звук',labVolumeOn);volumeMute.classList.add('sv-lab-volume-mute');volumeMute.setAttribute('aria-pressed','false');volumePane.append(volumeLabel,volumeMute,volumeRange,volumeValue);
  playerExtra.append(queuePane,volumePane);labTransport.append(playerExtra);queueButton.setAttribute('aria-controls',queuePane.id);volumeButton.setAttribute('aria-controls',volumePane.id);
+ let queueAccessMenu=null,queueAccessAnchor=null;
+ function closeQueueAccess(restore=false){
+  const opener=queueAccessAnchor;
+  if(queueAccessMenu){queueAccessMenu.hidden=true;queueAccessMenu.remove();}
+  opener?.setAttribute('aria-expanded','false');
+  queueAccessMenu=null;queueAccessAnchor=null;
+  if(restore&&opener?.isConnected)opener.focus({preventScroll:true});
+ }
+ function openQueueAccess(menu,anchor){
+  closeQueueAccess();queueAccessMenu=menu;queueAccessAnchor=anchor;
+  menu.hidden=false;menu.style.visibility='hidden';labRoot.append(menu);
+  const host=labRoot.host,hr=host.getBoundingClientRect(),ar=anchor.getBoundingClientRect();
+  const sx=hr.width/Math.max(1,host.offsetWidth),sy=hr.height/Math.max(1,host.offsetHeight);
+  const w=host.clientWidth,h=host.clientHeight;
+  const vp=window.visualViewport;
+  const top=Math.max(8,((vp?.offsetTop||0)-hr.top)/sy+8),bottom=Math.min(h-8,((vp?.offsetTop||0)+(vp?.height||innerHeight)-hr.top)/sy-8);
+  menu.style.maxHeight=Math.max(40,bottom-top)+'px';
+  const mw=menu.offsetWidth,mh=menu.offsetHeight;
+  const left=(ar.left-hr.left)/sx-host.clientLeft;
+  const below=(ar.bottom-hr.top)/sy-host.clientTop+4,above=(ar.top-hr.top)/sy-host.clientTop-mh-4;
+  const panelBottom=(playerExtra.getBoundingClientRect().bottom-hr.top)/sy-host.clientTop;
+  const preferBelow=below+mh<=Math.min(bottom,panelBottom)||above<top&&below+mh<=bottom;
+  const y=Math.max(top,Math.min(preferBelow?below:above,bottom-mh));
+  menu.style.left=Math.max(8,Math.min(left,w-mw-8))+'px';menu.style.top=y+'px';
+  menu.style.visibility='';anchor.setAttribute('aria-expanded','true');
+ }
+ window.addEventListener('resize',()=>closeQueueAccess(),{passive:true});
+ window.visualViewport?.addEventListener('resize',()=>closeQueueAccess(),{passive:true});
  function syncPlayerExtra(){
+  if(queuePane.hidden)closeQueueAccess();
   playerExtra.hidden=queuePane.hidden&&volumePane.hidden;
   queueButton.setAttribute('aria-expanded',String(!queuePane.hidden));volumeButton.setAttribute('aria-expanded',String(!volumePane.hidden));
   if(!volumePane.hidden)syncPlayerVolume();eqDirty=true;visibleLast=-Infinity;
@@ -5669,16 +5698,17 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
   const music=mainMusic(),state=music?.state?.()||{};
   previousButton.disabled=labFiles.length<1;nextButton.disabled=labFiles.length<2;shuffleButton.disabled=labFiles.length<2||state.source==='radio';repeatButton.disabled=labFiles.length<1||state.source==='radio';
   shuffleButton.setAttribute('aria-pressed',String(labShuffle));repeatButton.setAttribute('aria-pressed',String(labRepeat));repeatButton.title=state.repeat==='one'?'Повтор песни':labRepeat?'Повтор очереди':'Повтор выключен';repeatButton.dataset.repeat=state.repeat||'off';
-  const scroll=queueList.scrollTop;queueList.replaceChildren();queueToolbar.replaceChildren();queueFooter.replaceChildren();
+  closeQueueAccess();const scroll=queueList.scrollTop;queueList.replaceChildren();queueToolbar.replaceChildren();queueFooter.replaceChildren();
   const views=[['queue','Очередь','<path d="M4 5h16M4 10h16M4 15h8M4 20h8m4-6 4.5 3-4.5 3z"/>'],['added','Недавно добавленные','<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>'],['history','Недавно играло','<path d="M3 5v5h5M3.9 9a9 9 0 1 1 .8 8M12 7v5l3 2"/>'],['favorites','Избранное','<path d="M11.78 3.08 Q12 2.56 12.22 3.08 L14.57 9.02 Q14.65 9.24 14.94 9.24 H21.58 Q22.08 9.24 21.7 9.56 L16.55 14.11 Q16.31 14.34 16.4 14.67 L18.03 20.86 Q18.16 21.36 17.76 21.04 L12.34 16.91 Q12 16.64 11.66 16.91 L6.24 21.04 Q5.84 21.36 5.97 20.86 L7.6 14.67 Q7.69 14.34 7.45 14.11 L2.3 9.56 Q1.92 9.24 2.42 9.24 H9.06 Q9.35 9.24 9.43 9.02 Z"/>'],['frequent','Часто слушаю','<path d="M5 18V11M10 18V7M15 18V4M20 18V9"/>'],['playlists','Плейлисты','<path d="M4 6h16M4 11h12M4 16h8M18 12v8m-4-4h8"/>']];
   const switchView=id=>{labQueueView=id;queueList.scrollTop=0;syncPlayerQueue()};
   const selected=views.find(v=>v[0]===labQueueView)||views[0];
   const access=document.createElement('button');access.type='button';access.className='sv-lab-queue-access';access.setAttribute('aria-expanded','false');access.setAttribute('aria-label','Быстрый доступ: '+selected[1]);access.innerHTML=labPlayerIcon(selected[2]);const accessLabel=document.createElement('span');accessLabel.textContent=selected[1];access.append(accessLabel);const chevron=document.createElement('span');chevron.className='sv-lab-queue-chevron';chevron.innerHTML=labPlayerIcon('<path d="m7 10 5 5 5-5"/>');access.append(chevron);
   const menu=document.createElement('div');menu.className='sv-lab-queue-access-menu';menu.hidden=true;menu.setAttribute('role','group');menu.setAttribute('aria-label','Быстрый доступ');
-  const closeAccess=()=>{menu.hidden=true;access.setAttribute('aria-expanded','false')};
-  access.onclick=()=>{menu.hidden=!menu.hidden;access.setAttribute('aria-expanded',String(!menu.hidden))};
+  const closeAccess=()=>closeQueueAccess();
+  access.setAttribute('aria-haspopup','true');
+  access.onclick=()=>{if(queueAccessMenu===menu)closeQueueAccess();else openQueueAccess(menu,access)};
   for(const [id,label,glyph] of views){const b=document.createElement('button');b.type='button';b.innerHTML=labPlayerIcon(glyph);const t=document.createElement('span');t.textContent=label;b.append(t);b.setAttribute('aria-pressed',String(id===labQueueView));if(id===labQueueView){const check=document.createElement('i');check.innerHTML=labPlayerIcon('<path d="m5 12 4 4 10-10"/>');b.append(check)}b.onclick=()=>{closeAccess();switchView(id)};menu.append(b)}
-  const routeButton=document.createElement('button');routeButton.type='button';routeButton.className='sv-lab-queue-route';routeButton.title='Выход звука';routeButton.setAttribute('aria-label','Выход звука');routeButton.innerHTML=labPlayerIcon('<path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-3M7 17H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1"/><path d="m12 13-7 8h14Z"/>');routeButton.onclick=()=>{closeAccess();window.SEYVEO_AUDIO_OUTPUT?.open({opener:routeButton,profile:()=>{closePlayerExtra();const item=collectionButtons.find(x=>x.id===workspaceEnvironment);if(item&&!roomTest)item.button.click()}})};queueToolbar.append(access,menu,routeButton);queueToolbar.onkeydown=e=>{if(e.key==='Escape'&&!menu.hidden){e.preventDefault();e.stopPropagation();closeAccess();access.focus()}};
+  const routeButton=document.createElement('button');routeButton.type='button';routeButton.className='sv-lab-queue-route';routeButton.title='Выход звука';routeButton.setAttribute('aria-label','Выход звука');routeButton.innerHTML=labPlayerIcon('<path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-3M7 17H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1"/><path d="m12 13-7 8h14Z"/>');routeButton.onclick=()=>{closeAccess();window.SEYVEO_AUDIO_OUTPUT?.open({opener:routeButton,profile:()=>{closePlayerExtra();const item=collectionButtons.find(x=>x.id===workspaceEnvironment);if(item&&!roomTest)item.button.click()}})};queueToolbar.append(access,routeButton);queueToolbar.onkeydown=e=>{if(e.key==='Escape'&&!menu.hidden){e.preventDefault();e.stopPropagation();closeAccess();access.focus()}};
   queueList.onclick=closeAccess;
   const infinity=music?.queueAutoplayButton?.();if(infinity){const label=infinity.querySelector('span');if(label)label.textContent='Авто';queueToolbar.append(infinity)}
   for(const [label,glyph,action] of [['Добавить музыку','<path d="M12 5v14M5 12h14"/>',()=>$('file').click()],['Недавно играло','<path d="M3 5v5h5M3.9 9a9 9 0 1 1 .8 8M12 7v5l3 2"/>',()=>switchView('history')]]){const b=document.createElement('button');b.type='button';b.innerHTML=labPlayerIcon(glyph);const t=document.createElement('span');t.textContent=label;b.append(t);b.onclick=action;queueFooter.append(b)}
@@ -7005,10 +7035,10 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  queuePane.append(labMoreActions,queueToolbar,queueList,queueFooter);
  const volumeClose=labPlayerButton('Закрыть управление громкостью','<path d="m6 9 6 6 6-6"/>');
  volumeClose.classList.add('sv-lab-volume-close');volumeClose.onclick=()=>closePlayerExtra(true);volumePane.append(volumeClose);
- labRoot.addEventListener('keydown',e=>{if(e.key==='Escape'&&!playerExtra.hidden){e.preventDefault();e.stopPropagation();closePlayerExtra(true)}});
+ labRoot.addEventListener('keydown',e=>{if(e.key==='Escape'&&!playerExtra.hidden){e.preventDefault();e.stopPropagation();if(queueAccessMenu)closeQueueAccess(true);else closePlayerExtra(true)}});
  labRoot.addEventListener('click',e=>{
   if(playerExtra.hidden)return;
-  const path=e.composedPath();if(!path.includes(playerExtra)&&!path.includes(labTransport))closePlayerExtra();
+  const path=e.composedPath();if(path.some(n=>n.classList?.contains('sv-lab-queue-access-menu')))return;if(queueAccessMenu&&!path.includes(queueAccessAnchor))closeQueueAccess();if(!path.includes(playerExtra)&&!path.includes(labTransport))closePlayerExtra();
  });
  const r35Style=document.createElement('style');r35Style.textContent=`
  .sv-lab-floating-queue{
@@ -17284,18 +17314,19 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host #svLabQueue .sv-lab-queue-toolbar>button svg,:host #svLabQueue .sv-lab-queue-footer>button svg{width:18px!important;height:18px!important;flex:0 0 18px}
  :host #svLabQueue .sv-lab-queue-chevron{display:grid;place-items:center;margin-left:2px;color:#879299}
  :host #svLabQueue .sv-lab-queue-chevron svg{width:13px!important;height:13px!important}
- :host #svLabQueue .sv-lab-queue-access-menu{position:absolute!important;top:calc(100% + 3px)!important;left:2px!important;width:min(224px,calc(100% - 4px))!important;max-height:calc(100vh - 100px);max-height:min(252px,calc(100dvh - 100px));box-sizing:border-box!important;padding:5px!important;border:1px solid rgba(38,59,61,.10)!important;border-radius:20px!important;background:#fff!important;background-image:none!important;box-shadow:0 8px 24px rgba(38,59,61,.12)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;color:#263b3d!important;z-index:6;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;color-scheme:light}
- :host #svLabQueue .sv-lab-queue-access-menu[hidden]{display:none!important}
- :host #svLabQueue .sv-lab-queue-access-menu::-webkit-scrollbar{display:none}
- :host #svLabQueue .sv-lab-queue-access-menu>button{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;height:40px!important;min-height:40px!important;max-height:40px!important;margin:0!important;padding:0 8px!important;border:0!important;border-radius:10px!important;box-shadow:none!important;background:transparent!important;background-image:none!important;color:#263b3d!important;font:400 12px/1.3 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;letter-spacing:normal!important;text-align:left!important;text-shadow:none!important;transform:none!important;scale:none!important;-webkit-text-fill-color:currentColor!important;-webkit-tap-highlight-color:transparent}
- :host #svLabQueue .sv-lab-queue-access-menu>button::before,:host #svLabQueue .sv-lab-queue-access-menu>button::after{content:none!important;display:none!important}
- :host #svLabQueue .sv-lab-queue-access-menu>button[aria-pressed=true]{background:transparent!important;color:#216d68!important;font-weight:550!important}
- :host #svLabQueue .sv-lab-queue-access-menu>button:active{background:#edf4f2!important}
- :host #svLabQueue .sv-lab-queue-access-menu>button:focus-visible{outline:2px solid #216d68!important;outline-offset:-2px!important}
- :host #svLabQueue .sv-lab-queue-access-menu>button>svg{width:18px!important;height:18px!important;min-width:18px!important;flex:0 0 18px!important;stroke-width:1.45!important;pointer-events:none}
- :host #svLabQueue .sv-lab-queue-access-menu>button>span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- :host #svLabQueue .sv-lab-queue-access-menu>button>i{display:grid!important;place-items:center;flex:0 0 16px;width:16px;height:16px;color:#216d68;pointer-events:none}
- :host #svLabQueue .sv-lab-queue-access-menu>button>i>svg{width:16px!important;height:16px!important;stroke-width:1.45!important}
+ :host(#svSoundLabFrame) > .sv-lab-queue-access-menu{position:absolute!important;width:min(216px,calc(100% - 16px))!important;box-sizing:border-box!important;padding:4px!important;border:1px solid rgba(38,59,61,.10)!important;border-radius:17px!important;background:#fff!important;background-image:none!important;box-shadow:0 8px 26px rgba(22,39,41,.16)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;color:#263b3d!important;z-index:90!important;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;color-scheme:light;pointer-events:auto!important}
+ :host(#svSoundLabFrame) > .sv-lab-queue-access-menu[hidden]{display:none!important}
+ :host(#svSoundLabFrame) > .sv-lab-queue-access-menu::-webkit-scrollbar{display:none}
+ :host(#svSoundLabFrame) > .sv-lab-queue-access-menu>button{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;height:34px!important;min-height:34px!important;max-height:34px!important;margin:0!important;padding:0 10px!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;background-image:none!important;color:#263b3d!important;font:400 12px/1.3 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;letter-spacing:normal!important;text-align:left!important;text-shadow:none!important;transform:none!important;scale:none!important;-webkit-text-fill-color:currentColor!important;-webkit-tap-highlight-color:transparent}
+ :host(#svSoundLabFrame) > .sv-lab-queue-access-menu>button::before,:host(#svSoundLabFrame) > .sv-lab-queue-access-menu>button::after{content:none!important;display:none!important}
+ :host(#svSoundLabFrame) > .sv-lab-queue-access-menu>button[aria-pressed=true]{background:transparent!important;color:#216d68!important;font-weight:550!important}
+ :host(#svSoundLabFrame) > .sv-lab-queue-access-menu>button:active{background:#edf4f2!important}
+ :host(#svSoundLabFrame) > .sv-lab-queue-access-menu>button:focus-visible{outline:2px solid #216d68!important;outline-offset:-2px!important}
+ :host(#svSoundLabFrame) > .sv-lab-queue-access-menu>button>svg{width:18px!important;height:18px!important;min-width:18px!important;flex:0 0 18px!important;stroke-width:1.45!important;pointer-events:none}
+ :host(#svSoundLabFrame) > .sv-lab-queue-access-menu>button>span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ :host(#svSoundLabFrame) > .sv-lab-queue-access-menu>button>i{display:grid!important;place-items:center;flex:0 0 16px;width:16px;height:16px;color:#216d68;pointer-events:none}
+ :host(#svSoundLabFrame) > .sv-lab-queue-access-menu>button>i>svg{width:16px!important;height:16px!important;stroke-width:1.45!important}
+ @media(pointer:coarse){:host(#svSoundLabFrame) > .sv-lab-queue-access-menu>button{height:44px!important;min-height:44px!important;max-height:44px!important}}
  :host #svLabQueue .sv-lab-queue-footer{display:grid;grid-template-columns:1fr 1fr;gap:3px;flex:0 0 auto;border-top:1px solid #dfe4e7;padding-top:2px}
  :host #svLabQueue .sv-lab-player-list{max-height:min(350px,43vh)!important;gap:0!important;margin:0!important;overflow-y:auto!important;overflow-x:hidden!important}
  :host #svLabQueue .sv-queue-section-head{padding:1px 4px 0!important;min-height:29px!important;margin:0!important}
