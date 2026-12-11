@@ -43,8 +43,12 @@ function init(){
   if(!radial||!onHome()||document.querySelector('dialog[open]'))return false;
   const r=orbNode.getBoundingClientRect(),c=cluster.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
   const rail=$('svHomeFavorites'),railTop=rail&&!rail.hidden?rail.getBoundingClientRect().top:innerHeight-65;
-  const size=Math.min(520,innerWidth-16,r.width*1.95,2*Math.min(y-55,railTop-y-50));
-  if(!r.width||size<r.width+35)return false;
+  // The orb hit box is larger than its visible signature canvas. Do not reject
+  // the wheel solely because its diameter is smaller than the transparent hit box.
+  const canvas=orbNode.querySelector('canvas[data-seyveo-signature]'),cr=canvas?.getBoundingClientRect();
+  const visualWidth=cr?.width>0?Math.min(r.width,cr.width):r.width*.75;
+  const size=Math.min(520,innerWidth-16,visualWidth*1.95,2*Math.min(y-50,railTop-y-48));
+  if(!r.width||!r.height||size<Math.max(170,visualWidth+18))return false;
   Object.assign(radial.style,{width:size+'px',height:size+'px',left:(x-c.left-size/2)+'px',top:(y-c.top-size/2)+'px'});
   return true;
  }
@@ -144,8 +148,10 @@ function init(){
   frame=0;const route=onHome();root.classList.toggle('sv-home-inline-music-route',route);
   const target=$('svSayviHomeWeather');
   if(weather!==target){replaceWeather(false);if(weather&&observer)observer.unobserve(weather);weather=target;if(weather&&observer)observer.observe(weather)}
-  const session=!!window.SEYVEO_MUSIC?.state?.().homeSession;
-  const playing=session&&!audio.paused&&!audio.ended;
+  const musicState=window.SEYVEO_MUSIC?.state?.();
+  const live=!!musicState?.playing||(!audio.paused&&!audio.ended&&!audio.error&&!!audio.currentSrc);
+  const session=!!musicState?.homeSession||live;
+  const playing=session&&live;
   // Ambient music deliberately hides the weather and replaces the empty-sphere
   // state. The embedded player must work in either sphere state, independently
   // of whether the forecast is loaded or painted.
@@ -154,7 +160,7 @@ function init(){
   if(cluster?.hasAttribute('data-home-care')||document.querySelector('dialog[open]')){if(radial)radialClose(true);hide();return;}
   if(!sphereMode||root.classList.contains('sv-home-empty-arriving')||root.classList.contains('sv-home-empty-route-exit')||root.classList.contains('sv-home-weather-preview')){if(radial)radialClose(true);hide();return;}
   // The wheel follows the existing playback session on Home, never the app shortcut.
-  if(!radial&&!radialDismissed&&(window.SEYVEO_MUSIC?.state?.().trackIndex??-1)>=0)radialOpen();
+  if(!radial&&!radialDismissed&&(musicState?.trackIndex??-1)>=0)radialOpen();
   if(radial){if(!panel.hidden)panel.hidden=true;if(!back.hidden)back.hidden=true;replaceWeather(true);return;}
   const stageRect=stage.getBoundingClientRect(),orb=$('orb')?.getBoundingClientRect(),rail=$('svHomeFavorites'),railRect=rail&&!rail.hidden?rail.getBoundingClientRect():null,dock=document.querySelector('body > footer.dock.sv-shared-dock')?.getBoundingClientRect();
   if(!stageRect.height||!orb?.height){hide();return}
@@ -212,12 +218,12 @@ function init(){
  }
  seek.addEventListener('input',()=>{if(Number.isFinite(audio.duration)&&audio.duration>0){audio.currentTime=audio.duration*Number(seek.value)/1000;updateTime()}});
  for(const name of ['playing','play','pause','ended','emptied','error'])audio.addEventListener(name,schedule);
- for(const name of ['timeupdate','durationchange','loadedmetadata'])audio.addEventListener(name,updateTime);
+ for(const name of ['timeupdate','durationchange','loadedmetadata'])audio.addEventListener(name,()=>{updateTime();if(!radial&&!radialDismissed&&onHome()&&(!audio.paused||window.SEYVEO_MUSIC?.state?.().homeSession))schedule()});
  document.addEventListener('seyveo:music-state',schedule);
  for(const name of ['hashchange','seyveo:route-changed','seyveo:home-weather-position','seyveo:home-shortcuts-layout','seyveo:home-sayvi-arrived','resize'])window.addEventListener(name,schedule,{passive:true});
  window.visualViewport?.addEventListener('resize',schedule,{passive:true});
  const careObserver=new MutationObserver(schedule);if(cluster)careObserver.observe(cluster,{attributes:true,attributeFilter:['data-home-care']});
- const routeClasses=['sv-home-empty-sphere','sv-music-ambient','sv-home-empty-arriving','sv-home-empty-route-exit','sv-home-weather-preview'];
+ const routeClasses=['sv-home-empty-sphere','sv-music-ambient','sv-home-empty-arriving','sv-home-empty-route-exit','sv-home-weather-preview','sv-home-empty-arrived','sv-r162-home-active','seyveo-conversation'];
  const routeState=()=>routeClasses.map(name=>root.classList.contains(name)?'1':'0').join('');let routeClassState=routeState();
  new MutationObserver(()=>{const state=routeState();if(state!==routeClassState){routeClassState=state;schedule()}}).observe(root,{attributes:true,attributeFilter:['class']});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0}else schedule()});
