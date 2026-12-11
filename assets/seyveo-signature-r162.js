@@ -7,7 +7,7 @@ function presence(p){if(['listening','thinking','speaking'].includes(p)){voicePh
 
 const noop=()=>{};
 const ownScript=document.currentScript;
-const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=home-care-reverse-v4',ownScript.src).href;
+const engineURL=new URL('../seyveo-3d-test.html?embed=signature&v=home-care-lower-wing-v5',ownScript.src).href;
 const isEmbeddedChat=window.parent!==window&&new URLSearchParams(location.search).get('embed')==='player';
 function qualityContext(c){return c.getContext('2d',{alpha:true});}
 const mountedCanvasCache=new WeakMap();
