@@ -109,7 +109,7 @@ function init(){
  const careInfo=()=>{const d=$('calendarSpaceDialog');if(!d?.open)return null;for(const [kind,clock,stage,start,stop] of [['breath','pwBreathClock','pwBreathStage','pwBreathStart','pwBreathStop'],['eyes','pwEyeClock','pwEyeStage','pwEyeStart','pwEyeStop']])if(visible($(stop))&&!$(stop).hidden&&$(start)?.textContent.trim()==='Пауза')return {kind,clock,stage};if(visible($('pwHabitTimer'))&&$('pwHabitStart')?.textContent.trim()==='Пауза'&&['Медитация','Цифровой отдых','Время без телефона','Без экрана'].includes($('pwHabitTitle')?.textContent.trim()))return {kind:'habit',clock:'pwHabitClock',stage:'pwHabitTitle'};return null};
  const labMode=()=>{const d=$('svSoundLabDialog');if(!d?.open)return '';const env=$('svSoundLabFrame')?.shadowRoot?.querySelector('.sv-lab-responsive[data-environment]')?.dataset.environment;return ['hifi','cinema'].includes(env)?env:''};
  function scenario(){
-  if(!prefs.enabled||document.hidden||voiceBusy||window.SEYVEO_WAKE?.state?.()?.armed||root.classList.contains('seyveo-conversation')||root.classList.contains('sv-global-search-open'))return '';
+  if(!prefs.enabled||document.hidden||voiceBusy||(window.SEYVEO_WAKE?.state?.()?.armed||window.SEYVEO_WAKE?.state?.()?.replying)||root.classList.contains('seyveo-conversation')||root.classList.contains('sv-global-search-open'))return '';
   const dialogs=[...document.querySelectorAll('dialog[open]')];
   if(dialogs.length){
    if(dialogs.length!==1)return '';
@@ -176,7 +176,7 @@ function init(){
  syncOpener();
  }
  for(const name of ['playing','play','pause','ended','error','emptied'])audio.addEventListener(name,sync);
- document.addEventListener('seyveo:wake-state',e=>{if(e.detail?.armed){exit(false)}else if(active){updatePresence()}else sync()});
+ document.addEventListener('seyveo:wake-state',e=>{if(e.detail?.armed||e.detail?.replying){exit(false)}else if(active){updatePresence()}else sync()});
  document.addEventListener('seyveo:music-state',sync);document.addEventListener('seyveo:music-view',sync);document.addEventListener('visibilitychange',()=>{if(document.hidden)exit(false);else sync()});
  document.addEventListener('seyveo:assistant-presence',e=>{const phase=e.detail?.phase;if(['listening','thinking','speaking'].includes(phase)){voiceBusy=true;exit(false)}else if(['end','listening-end','idle'].includes(phase)){voiceBusy=false;sync()}});
  window.addEventListener('seyveo:manual-voice',()=>exit(false));
