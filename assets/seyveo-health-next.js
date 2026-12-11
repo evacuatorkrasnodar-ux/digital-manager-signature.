@@ -51,7 +51,7 @@ main{position:relative;z-index:0;background:transparent}
 :host([dark]) .health-header-glass{background:rgba(24,27,28,.78)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.health-header-glass{background:rgba(248,250,249,.84)}:host([dark]) .health-header-glass{background:rgba(24,27,28,.88)}}
 @media(prefers-reduced-transparency:reduce){.health-header-glass{background:var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none;-webkit-mask-image:none;mask-image:none;inset-block-end:0}}
-header h1{font-size:19px;text-align:center;margin:0;letter-spacing:-.35px;font-weight:650;line-height:1.2}
+header h1{font-size:var(--sv-header-title-size,20px);text-align:center;margin:0;letter-spacing:var(--sv-header-title-tracking,-.02em);font-weight:var(--sv-header-title-weight,590);line-height:var(--sv-header-title-leading,1.2)}
 button,input,select{font:inherit;color:inherit}button{cursor:pointer;appearance:none;border:0;background:none;-webkit-tap-highlight-color:transparent}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--green);outline-offset:3px}
 svg{width:22px;height:22px;display:block;flex:none}
@@ -198,16 +198,15 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 #healthScreen[data-view=summary] .metric[data-empty] .value{font-size:14px;font-weight:500;line-height:1.3}
 #healthScreen[data-view=summary] .metric .top{font-size:13px;font-weight:600;line-height:1.3}
 #healthScreen[data-view=summary] .metric .unit{font-size:12px;font-weight:400}
-#healthScreen[data-view=summary] .summary-surface .mood-shortcut{border-radius:16px;min-height:49px;padding:8px 11px}
+#healthScreen[data-view=summary] .summary-surface :is(.mood-shortcut,.cycle-shortcut){margin-top:7px;background:var(--paper);border:0;border-radius:16px;min-height:49px;padding:8px 11px}
 @media(min-width:650px){#healthScreen[data-view=summary] .metric{min-height:82px}}
 #healthScreen[data-view=summary] .summary-grid{gap:7px}
 #healthScreen[data-view=summary] .mood-shortcut .symbol{background:#7463a510}
-#healthScreen[data-view=summary] .summary-passport{margin-top:8px;padding:9px 11px;border:0;border-radius:16px;background:var(--paper)}
-#healthScreen[data-view=summary] .summary-passport .symbol{width:32px;height:32px}
-#healthScreen[data-view=summary] :is(.mood-shortcut,.summary-passport) .info strong{font-size:15px;font-weight:600;letter-spacing:-.15px;line-height:1.25}
-#healthScreen[data-view=summary] :is(.mood-shortcut,.summary-passport) .info small{font-size:12px;line-height:1.4}
-#healthScreen[data-view=summary] :is(.mood-shortcut,.summary-passport)>svg{width:14px}
-#healthScreen[data-view=summary] :is(.mood-shortcut,.summary-passport) .symbol svg{width:18px;height:18px}
+#healthScreen[data-view=summary] .cycle-shortcut .symbol{width:32px;height:32px;color:var(--green)}
+#healthScreen[data-view=summary] :is(.mood-shortcut,.cycle-shortcut) .info strong{font-size:15px;font-weight:600;letter-spacing:-.15px;line-height:1.25}
+#healthScreen[data-view=summary] :is(.mood-shortcut,.cycle-shortcut) .info small{font-size:12px;line-height:1.4}
+#healthScreen[data-view=summary] :is(.mood-shortcut,.cycle-shortcut)>svg{width:14px}
+#healthScreen[data-view=summary] :is(.mood-shortcut,.cycle-shortcut) .symbol svg{width:18px;height:18px}
 #healthScreen[data-view=summary] .metric[data-empty] .value{font-weight:500}
 #healthScreen[data-view=summary] .privacy{margin-top:12px}
 :host(:not([dark])) #healthScreen[data-view=mood]{background:radial-gradient(ellipse at 50% 34%,var(--mood-glow,#e0ebc9) 0,transparent 56%),linear-gradient(165deg,var(--mood-bg,#e1ece1) 0,#f6f7ef 68%,#fff 100%)}
@@ -427,7 +426,7 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 }
 #healthScreen header>.circle svg{width:var(--sv-header-action-icon,20px);height:var(--sv-header-action-icon,20px);stroke-width:var(--sv-header-action-weight,1.85)}
 #healthScreen header>.circle[data-go=back] svg{width:var(--sv-header-back-icon,22px);height:var(--sv-header-back-icon,22px);stroke-width:var(--sv-header-back-weight,1.45)}
-:host(:not([dark])) #healthScreen[data-view=summary] :is(.metric,.summary-surface .mood-shortcut){
+:host(:not([dark])) #healthScreen[data-view=summary] :is(.metric,.summary-surface :is(.mood-shortcut,.cycle-shortcut)){
  background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:none;
 }
 /* Compact dock labels; retain the existing dock geometry and material. */
@@ -498,7 +497,7 @@ function summary(){const bp=bpRows(),w=wellness(),last=bp[0],sleep=w.sleep.filte
  if(sleep)metric(g,'Сон',String(sleep.hours).replace('.',','),'часов','moon','sleep-history',w.sleep.filter(x=>x?.date&&Number.isFinite(Number(x.hours))).slice().sort((a,b)=>a.date.localeCompare(b.date)).slice(-12).map(x=>Number(x.hours)),{date:sleep.date});
  metric(g,'Лекарства',scheduledMeds.length?done+' / '+scheduledMeds.length:'—','приёмов сегодня','pill','meds',[],{date:day(),emptyLabel:meds.some(x=>medActive(x,day()))?'Нет плановых приёмов':'Нет назначений',progress:scheduledMeds.length?done/scheduledMeds.length:-1});
  const mood=moodRows()[0];row('Самочувствие',mood?moodNames[mood.level-1]+' · '+dateText(mood.date):'Как вы себя чувствуете сейчас?','heart','mood',surface);surface.lastElementChild.classList.add('mood-shortcut');
- if(w.cycleEnabled===true)row('Отслеживание цикла','Личный календарь','cycle','cycle');
+ if(w.cycleEnabled===true){row('Отслеживание цикла','Личный календарь','cycle','cycle',surface);surface.lastElementChild.classList.add('cycle-shortcut');}
  append('p','privacy','Ручной ввод. Записи хранятся в этом браузере без шифрования. Сводка не заменяет консультацию врача.');
 }
 function form(type,html,label){const f=append('form','panel');f.dataset.form=type;f.innerHTML=html;const b=el('button','action',label);b.type='submit';f.append(b);const s=append('p','status','',f);s.setAttribute('role','status');return f}
