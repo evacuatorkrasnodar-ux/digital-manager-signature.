@@ -13927,15 +13927,25 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  @container sv-peq-panel (max-width:399px){:host([data-sv-lab-layout]) .sv-lab-responsive .sv-lab-column .sv-signature-analysis.sv-peq-active>.sv-peq-console-head.sv-peq-header>.sv-peq-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
  `;labRoot.append(resetGroupStyle);
 
- // SEYVEO Touch: six side actions; canvas and garage layout remain unchanged.
+ // SEYVEO Touch: six radial petals around the unchanged live signature canvas.
  const touchLayer=document.createElement('div');touchLayer.className='sv-sayvi-touch';touchLayer.hidden=true;
- // A separate stationary light layer: never filter or resample the sharp signature canvas.
- const sayviLight=document.createElement('div');sayviLight.className='sv-sayvi-showroom-light';sayviLight.setAttribute('aria-hidden','true');sayviLight.hidden=true;matterPanel.insertBefore(sayviLight,matterOrbCanvas);
+ // The sphere floats freely: the decorative contact platform is retired.
  const touchCenter=document.createElement('button');touchCenter.type='button';touchCenter.className='sv-touch-center';touchCenter.setAttribute('aria-label','Меню Сэйви');touchCenter.setAttribute('aria-expanded','false');touchCenter.setAttribute('aria-controls','svSayviTouchActions');
  const touchActions=document.createElement('div');touchActions.id='svSayviTouchActions';touchActions.className='sv-touch-actions';touchActions.setAttribute('role','group');touchActions.setAttribute('aria-label','Быстрые действия Сэйви');touchActions.setAttribute('aria-hidden','true');
- const touchLeft=document.createElement('div'),touchRight=document.createElement('div');touchLeft.className='sv-touch-side sv-touch-left';touchRight.className='sv-touch-side sv-touch-right';touchActions.append(touchLeft,touchRight);touchLayer.append(touchCenter,touchActions);matterPanel.append(touchLayer);
- let touchOpen=false,touchPage='modes';
- function touchPosition(){
+ const touchNS='http://www.w3.org/2000/svg',touchArt=document.createElementNS(touchNS,'svg');touchArt.setAttribute('viewBox','0 0 320 320');touchArt.setAttribute('aria-hidden','true');touchArt.setAttribute('class','sv-touch-fan-art');
+ touchActions.append(touchArt);touchLayer.append(touchCenter,touchActions);matterPanel.append(touchLayer);
+ let touchOpen=false,touchPage='modes',touchIdle=0,touchDemoTimer=0,touchFanInner=74,touchFanSize=220,touchDemoSeen=false;
+ const touchDemoKey='seyveo.soundlab.signature-fan.seen.v1',touchIdleMs=7000;
+ try{touchDemoSeen=localStorage.getItem(touchDemoKey)==='1'}catch{}
+ function touchMarkSeen(){touchDemoSeen=true;try{localStorage.setItem(touchDemoKey,'1')}catch{}}
+ function touchArm(){clearTimeout(touchIdle);if(touchOpen)touchIdle=setTimeout(()=>touchSet(false),touchIdleMs)}
+ function touchDemo(){
+  if(touchDemoSeen||touchDemoTimer||touchOpen||touchLayer.hidden||!isOpen()||document.hidden||!assistantSheet.hidden||!matterOrbCanvas.hasAttribute('data-signature-painted'))return;
+  const r=matterOrbCanvas.getBoundingClientRect();
+  if(r.width<100||r.height<70||r.bottom<0||r.top>innerHeight)return;
+  touchDemoTimer=setTimeout(()=>{touchDemoTimer=0;if(!touchDemoSeen&&isOpen()&&!document.hidden&&!touchLayer.hidden&&assistantSheet.hidden&&matterOrbCanvas.hasAttribute('data-signature-painted')&&matterOrbCanvas.offsetWidth>100){touchPosition(false);touchSet(true)}},750);
+ }
+ function touchPosition(allowDemo=true){
   if(touchLayer.hidden)return;
   const a=matterOrbCanvas.getBoundingClientRect(),p=matterPanel.getBoundingClientRect(),w=matterOrbCanvas.offsetWidth,h=matterOrbCanvas.offsetHeight;
   if(w<2||h<2||p.width<2||p.height<2)return;
@@ -13943,28 +13953,33 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   const localX=(a.left-p.left)/sx-matterPanel.clientLeft,localY=(a.top-p.top)/sy-matterPanel.clientTop;
   const compactShowroom=labRoot.host.dataset.svLabLayout==='phone'&&workspaceEnvironment!=='studio';
   const visibleDiameter=2*Math.min(w*.44,h*.43)*.95*.80*(compactShowroom?1.15:1);
-  sayviLight.style.left=(localX+w*.5)+'px';sayviLight.style.top=(localY+h*.45)+'px';sayviLight.style.setProperty('--sayvi-light-d',visibleDiameter+'px');sayviLight.style.setProperty('--sayvi-shadow-offset',compactShowroom?'.60':'.51');sayviLight.hidden=!matterOrbCanvas.hasAttribute('data-signature-painted');
+  const centerY=h*(compactShowroom?.45:.38);
   touchLayer.style.setProperty('--touch-center-y',compactShowroom?'45%':'38%');
   touchLayer.style.left=localX+'px';touchLayer.style.top=localY+'px';touchLayer.style.width=w+'px';touchLayer.style.height=h+'px';
-  const compact=h<225||w<340,sideRoom=Math.max(0,(w-visibleDiameter)/2),sideWidth=Math.max(44,Math.min(compact?74:88,sideRoom-8)),outer=w/2-sideWidth/2-3;
-  const sideOffset=Math.min(outer,Math.max(visibleDiameter/2+sideWidth/2+7,visibleDiameter/2+24));
   touchLayer.style.setProperty('--touch-diameter',Math.max(44,visibleDiameter)+'px');
-  touchLayer.style.setProperty('--touch-side-width',sideWidth+'px');
-  touchLayer.style.setProperty('--touch-side-offset',sideOffset+'px');
-  touchLayer.style.setProperty('--touch-arc',Math.max(0,Math.min(8,sideOffset-visibleDiameter/2-sideWidth/2-4))+'px');
-  touchLayer.classList.toggle('sv-touch-compact',compact);
+  // Scale only the menu, not the canvas; no layout reflow. On short screens,
+  // keep it within the host's horizontal bounds and the visible viewport.
+  const availableY=Math.max(100,2*Math.min(a.top+centerY-4,innerHeight-a.top-centerY-4));
+  const size=Math.max(96,Math.min(w-8,Math.max(visibleDiameter*1.9,visibleDiameter+100),Math.max(visibleDiameter+64,availableY),440));
+  const inner=Math.max(46,Math.min(111,160*(visibleDiameter/size)+2));
+  touchLayer.style.setProperty('--touch-fan-d',size+'px');touchLayer.style.setProperty('--touch-action-w',Math.max(44,Math.min(80,size*.30))+'px');
+  const compact=size<220;touchLayer.classList.toggle('sv-touch-compact',compact);
+  if(Math.abs(touchFanInner-inner)>.35||Math.abs(touchFanSize-size)>1){touchFanInner=inner;touchFanSize=size;paintTouchPetals()}
+  if(allowDemo!==false)touchDemo();
  }
  function touchSet(open,focus=false){
-  const next=!!open&&!touchLayer.hidden;if(next&&!touchOpen){touchPage='modes';renderTouchActions()};touchOpen=next;touchLayer.classList.toggle('sv-touch-open',touchOpen);touchCenter.setAttribute('aria-expanded',String(touchOpen));touchActions.setAttribute('aria-hidden',String(!touchOpen));for(const b of touchActions.querySelectorAll('button'))b.tabIndex=touchOpen?0:-1;touchPresence();if(focus)touchCenter.focus({preventScroll:true});
+  clearTimeout(touchDemoTimer);touchDemoTimer=0;
+  const next=!!open&&!touchLayer.hidden;if(next&&!touchOpen){touchPage='modes';renderTouchActions();touchMarkSeen()}
+  touchOpen=next;touchLayer.classList.toggle('sv-touch-open',touchOpen);touchCenter.setAttribute('aria-expanded',String(touchOpen));touchActions.setAttribute('aria-hidden',String(!touchOpen));for(const b of touchActions.querySelectorAll('button'))b.tabIndex=touchOpen?0:-1;touchPresence();touchArm();if(focus)touchCenter.focus({preventScroll:true});
  }
  function touchPresence(){
   const listening=$('carVoiceMic').getAttribute('aria-pressed')==='true';
-  showroomPresence.textContent=listening?'Сэйви слушает…':touchLayer.hidden?'Сэйви на связи':touchOpen?'Чем помочь?':'Коснитесь Сэйви';
-  showroomPresence.classList.toggle('sv-touch-hint',!touchLayer.hidden&&!listening&&!touchOpen);showroomPresence.classList.toggle('sv-touch-listening',listening);showroomPresence.classList.toggle('sv-touch-question',touchOpen&&!listening);if(!touchLayer.hidden&&!listening)showroomPresence.setAttribute('aria-expanded',String(touchOpen||!assistantSheet.hidden));
+  showroomPresence.textContent=listening?'Сэйви слушает…':'Сэйви на связи';
+  showroomPresence.classList.remove('sv-touch-hint','sv-touch-question');showroomPresence.classList.toggle('sv-touch-listening',listening);if(!touchLayer.hidden&&!listening)showroomPresence.setAttribute('aria-expanded',String(touchOpen||!assistantSheet.hidden));
   showroomPresence.setAttribute('aria-label',listening?'Сэйви слушает. Открыть общение':touchLayer.hidden?'Открыть общение с Сэйви':'Открыть меню Сэйви');
   showroomPresence.setAttribute('aria-controls',touchLayer.hidden||listening?assistantSheet.id:'svSayviTouchActions');
  }
- function touchSync(){const active=true;if(!active)touchSet(false);touchLayer.hidden=!active;if(!active)sayviLight.hidden=true;touchPresence();if(active)touchPosition()}
+ function touchSync(){touchLayer.hidden=false;touchPresence();touchPosition()}
  function touchTalk(mode){if(assistantSheet.hidden)envMic.click();if(mode==='memory'){showSayviMemory(true);return}if(!memoryPanel.hidden)showSayviMemory(false,false);if(mode==='voice'){if($('carVoiceMic').disabled||$('carVoiceMic').hidden){$('carVoiceText').focus();return}if($('carVoiceMic').getAttribute('aria-pressed')!=='true')$('carVoiceMic').click()}else if(mode==='text')$('carVoiceText').focus();else if(mode==='diagnostic'){stopVoiceSession();showSoundDiagnostic();$('carVoiceStatus').scrollIntoView({block:'nearest',behavior:'auto'});}else intelligencePanel.querySelector('.sv-lab-engine-actions')?.scrollIntoView({block:'nearest',behavior:'auto'})}
  const touchActionSpecs=[
  ['Голос','<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3m-4 0h8"/>',()=>touchTalk('voice')],
@@ -13979,16 +13994,36 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  const touchMore=['Ещё','<path d="M5 12h.01M12 12h.01M19 12h.01"/>',()=>changeTouchPage('other'),'page'];
  const touchModeSpecs=[touchActionSpecs[0],touchActionSpecs[1],touchSearch,touchActionSpecs[2],touchActionSpecs[3],touchMore];
  const touchOtherSpecs=[touchActionSpecs[4],touchActionSpecs[5],touchBack,touchSearch,touchActionSpecs[0],touchActionSpecs[1]];
- function changeTouchPage(page){touchPage=page;renderTouchActions();touchPresence()}
- function renderTouchActions(){
-  touchLeft.replaceChildren();touchRight.replaceChildren();
+ function changeTouchPage(page){touchPage=page;renderTouchActions();touchPresence();touchArm()}
+ function paintTouchPetals(){
   const specs=touchPage==='modes'?touchModeSpecs:touchOtherSpecs;
-  specs.forEach(([label,shape,action,kind],i)=>{const b=document.createElement('button');b.type='button';b.className='sv-touch-action';b.tabIndex=touchOpen?0:-1;b.setAttribute('aria-label',label);if(kind&&kind!=='page')b.setAttribute('aria-pressed',String(workspaceEnvironment===kind));b.style.setProperty('--touch-delay',((i%3)*35)+'ms');const icon=document.createElement('span');icon.className='sv-touch-icon';icon.innerHTML=labPlayerIcon(shape);const name=document.createElement('span');name.className='sv-touch-label';name.textContent=label;b.append(icon,name);b.onclick=()=>{if(kind==='page'){action();return}touchSet(false);action()};(i<3?touchLeft:touchRight).append(b)});
+  const point=(r,a)=>[160+r*Math.cos(a*Math.PI/180),160+r*Math.sin(a*Math.PI/180)].map(v=>v.toFixed(2)).join(' ');
+  const outer=154,inner=touchFanInner;
+  touchArt.innerHTML='<defs><linearGradient id="svTouchPearl" x2="95%" y2="100%"><stop stop-color="#fff"/><stop offset="1" stop-color="#dce5e3"/></linearGradient></defs>';
+  for(let i=0;i<specs.length;i++){
+   const angle=-150+i*60,a=angle-29.4,b=angle+29.4,g=document.createElementNS(touchNS,'g');
+   g.setAttribute('class','sv-touch-petal');g.style.setProperty('--touch-turn',(-i*30)+'deg');g.style.setProperty('--touch-delay',(i*35)+'ms');g.style.setProperty('--touch-reverse',((specs.length-i-1)*35)+'ms');
+   const p=document.createElementNS(touchNS,'path');
+   p.setAttribute('d','M'+point(outer,a)+' A'+outer+' '+outer+' 0 0 1 '+point(outer,b)+' L'+point(inner,b)+' A'+inner+' '+inner+' 0 0 0 '+point(inner,a)+' Z');
+   p.setAttribute('fill','url(#svTouchPearl)');p.setAttribute('fill-opacity','.86');p.setAttribute('stroke','#a2b8b2');p.setAttribute('stroke-width','.65');p.setAttribute('vector-effect','non-scaling-stroke');g.append(p);touchArt.append(g);
+  }
+  const buttonR=(inner+outer)/2;
+  for(const [i,b] of Array.from(touchActions.querySelectorAll('button')).entries()){
+   const angle=(-150+i*60)*Math.PI/180;b.style.left=(50+buttonR/3.2*Math.cos(angle))+'%';b.style.top=(50+buttonR/3.2*Math.sin(angle))+'%';
+  }
+ }
+ function renderTouchActions(){
+  for(const b of touchActions.querySelectorAll('button'))b.remove();
+  const specs=touchPage==='modes'?touchModeSpecs:touchOtherSpecs;
+  specs.forEach(([label,shape,action,kind],i)=>{const b=document.createElement('button');b.type='button';b.className='sv-touch-action';b.tabIndex=touchOpen?0:-1;b.setAttribute('aria-label',label);if(kind&&kind!=='page')b.setAttribute('aria-pressed',String(workspaceEnvironment===kind));b.style.setProperty('--touch-delay',(i*35)+'ms');b.style.setProperty('--touch-reverse',((specs.length-i-1)*35)+'ms');const icon=document.createElement('span');icon.className='sv-touch-icon';icon.innerHTML=labPlayerIcon(shape);const name=document.createElement('span');name.className='sv-touch-label';name.textContent=label;b.append(icon,name);b.onclick=()=>{if(kind==='page'){action();return}touchSet(false);action()};touchActions.append(b)});
+  paintTouchPetals();
  }
  renderTouchActions();envDock.hidden=true;
 
- touchCenter.onclick=()=>{if(!assistantSheet.hidden){closeAssistantSheet();return}touchPosition();touchSet(!touchOpen)};
- showroomPresence.onclick=()=>{if(touchLayer.hidden||$('carVoiceMic').getAttribute('aria-pressed')==='true'){envMic.click();return}touchPosition();touchSet(!touchOpen)};
+ touchCenter.onclick=()=>{if(!assistantSheet.hidden){closeAssistantSheet();return}touchPosition(false);touchSet(!touchOpen)};
+ touchActions.addEventListener('pointerdown',touchArm);touchActions.addEventListener('focusin',touchArm);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)touchSet(false);else touchDemo()});
+ showroomPresence.onclick=()=>{if(touchLayer.hidden||$('carVoiceMic').getAttribute('aria-pressed')==='true'){envMic.click();return}touchPosition(false);touchSet(!touchOpen)};
  labRoot.addEventListener('pointerdown',e=>{if(touchOpen&&!e.composedPath().includes(touchLayer)&&!e.composedPath().includes(showroomPresence))touchSet(false)},{capture:true});
  labRoot.addEventListener('keydown',e=>{if(e.key==='Escape'&&touchOpen){e.preventDefault();e.stopImmediatePropagation();touchSet(false,true)}},{capture:true});
  const touchObserver=new MutationObserver(touchSync);touchObserver.observe(assistantColumn,{attributes:true,attributeFilter:['class']});touchObserver.observe(labMain,{attributes:true,attributeFilter:['data-environment']});touchObserver.observe(newGarage,{attributes:true,attributeFilter:['hidden']});
@@ -13997,37 +14032,26 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(touchPosition);observer.observe(matterPanel);observer.observe(matterOrbCanvas)}
  window.addEventListener('resize',touchPosition,{passive:true});
  const touchStyle=document.createElement('style');touchStyle.id='svSayviTouchStyle';touchStyle.textContent=`
- :host .sv-sayvi-showroom-light{position:absolute!important;z-index:0!important;width:0;height:0;pointer-events:none!important;margin:0!important;padding:0!important;overflow:visible!important}
- :host .sv-sayvi-showroom-light[hidden]{display:none!important}
- /* V538: thin floating translucent pearl disc with muted emerald tint, independent of the live sphere. */
- :host .sv-sayvi-showroom-light::before{content:'';position:absolute;display:block;left:0;top:calc(var(--sayvi-light-d)*var(--sayvi-shadow-offset,.51) + var(--sayvi-light-d)*.035);width:calc(var(--sayvi-light-d)*1.10);height:calc(var(--sayvi-light-d)*.115);box-sizing:border-box;transform:translate(-50%,-50%);border-radius:50%;border:1px solid rgba(33,109,104,.19);background:radial-gradient(ellipse at 50% 49%,rgba(33,109,104,.1495) 0%,rgba(158,200,190,.1495) 40%,rgba(247,251,250,.80) 76%,rgba(220,235,230,.48) 100%);box-shadow:inset 0 1px 1px rgba(255,255,255,.94),0 1px 0 rgba(33,109,104,.10),0 8px 13px -4px rgba(40,74,68,.15);pointer-events:none}
- :host .sv-sayvi-showroom-light::after{content:'';position:absolute;left:0;top:calc(var(--sayvi-light-d)*var(--sayvi-shadow-offset,.51));width:calc(var(--sayvi-light-d)*.65);height:calc(var(--sayvi-light-d)*.12);transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse at center,rgba(27,65,58,.21) 0%,rgba(27,65,58,.09) 32%,rgba(27,65,58,.025) 54%,transparent 73%)}
  :host .sv-sayvi-touch{position:absolute!important;z-index:6;pointer-events:none!important;margin:0!important;padding:0!important;overflow:visible!important}
  :host .sv-sayvi-touch[hidden]{display:none!important}
- :host .sv-sayvi-touch .sv-touch-center{position:absolute!important;left:50%!important;top:var(--touch-center-y,45%)!important;transform:translate(-50%,-50%)!important;width:var(--touch-diameter,130px)!important;height:var(--touch-diameter,130px)!important;min-width:44px!important;min-height:44px!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;box-shadow:none!important;pointer-events:auto!important;cursor:pointer;touch-action:manipulation}
- :host .sv-touch-center:focus-visible{outline:2px solid #e7efed!important;outline-offset:3px}
- :host .sv-touch-actions{position:absolute!important;inset:0!important;pointer-events:none!important}
- :host .sv-touch-side{position:absolute!important;top:var(--touch-center-y,45%);transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(3px,.8vw,8px);width:var(--touch-side-width,72px);pointer-events:none}
- :host .sv-touch-left{left:calc(50% - var(--touch-side-offset,110px) - var(--touch-side-width,72px)/2);--touch-from:28px;--touch-inward:var(--touch-arc,10px)}
- :host .sv-touch-right{right:calc(50% - var(--touch-side-offset,110px) - var(--touch-side-width,72px)/2);--touch-from:-28px;--touch-inward:calc(-1 * var(--touch-arc,10px))}
- :host .sv-touch-side .sv-touch-action:first-child,:host .sv-touch-side .sv-touch-action:last-child{--touch-item-arc:var(--touch-inward)}
- :host .sv-sayvi-touch .sv-touch-action{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;box-sizing:border-box!important;width:100%!important;min-width:0!important;min-height:44px!important;padding:0!important;margin:0!important;background:transparent!important;box-shadow:none!important;border:0!important;color:#e3f3f5!important;opacity:0;visibility:hidden;pointer-events:none!important;transform:translateX(var(--touch-from,0px)) scale(.72)!important;transition:opacity .25s ease,transform .33s cubic-bezier(.2,.8,.2,1),visibility .33s!important;cursor:pointer;touch-action:manipulation}
- :host .sv-sayvi-touch.sv-touch-open .sv-touch-action{opacity:1;visibility:visible;pointer-events:auto!important;transform:translateX(var(--touch-item-arc,0px)) scale(1)!important;transition-delay:var(--touch-delay)!important}
- :host .sv-sayvi-touch .sv-touch-icon{display:grid;place-items:center;box-sizing:border-box;width:38px;height:38px;flex:none;border-radius:50%;border:1px solid rgba(231,239,237,.68);background:radial-gradient(circle at 34% 23%,rgba(217,244,241,.24),rgba(33,109,104,.13) 58%,rgba(25,90,86,.35));box-shadow:inset 0 0 0 2px rgba(231,239,237,.08),inset 0 1px 2px rgba(237,255,252,.24),0 0 7px rgba(33,109,104,.12);transition:box-shadow .16s ease,transform .16s ease}
- :host .sv-touch-action:active .sv-touch-icon{transform:scale(.94);box-shadow:inset 0 2px 6px #0006}
- :host .sv-touch-action:focus-visible{outline:2px solid #e7efed!important;outline-offset:2px;border-radius:8px}
- :host .sv-touch-icon svg{width:18px!important;height:18px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.45!important}
- :host .sv-sayvi-touch .sv-touch-action>.sv-touch-label{font:500 11px/1.15 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;color:#e3eff0!important;white-space:normal;text-align:center;letter-spacing:0!important}
- :host .sv-touch-compact .sv-touch-side{gap:2px;top:var(--touch-center-y,45%)}
- :host .sv-touch-compact .sv-touch-action{gap:1px}
- :host .sv-touch-compact .sv-touch-icon{width:34px;height:34px}
- :host .sv-sayvi-touch.sv-touch-compact .sv-touch-action>.sv-touch-label{font-size:10px!important}
- :host .sv-lab-matter-first>.sv-showroom-presence.sv-touch-hint{animation:svSayviHint 24s ease-in-out infinite!important}
- :host .sv-lab-matter-first>.sv-showroom-presence:is(.sv-touch-hint,.sv-touch-question)::before{display:none!important}
- :host .sv-lab-matter-first>.sv-showroom-presence.sv-touch-question{animation:none!important;opacity:1!important;font-weight:400!important}
- :host .sv-lab-matter-first>.sv-showroom-presence.sv-touch-hint:focus-visible,:host .sv-lab-matter-first>.sv-showroom-presence.sv-touch-listening{animation:none!important;opacity:1!important}
- @keyframes svSayviHint{0%,12%{opacity:1}19%,84%{opacity:0}92%,100%{opacity:1}}
- @media(prefers-reduced-motion:reduce){:host .sv-lab-matter-first>.sv-showroom-presence.sv-touch-hint{animation:none!important;opacity:1!important}:host .sv-touch-action{transition:none!important}}
+ :host .sv-sayvi-touch .sv-touch-center{position:absolute!important;z-index:3;left:50%!important;top:var(--touch-center-y,45%)!important;transform:translate(-50%,-50%)!important;width:var(--touch-diameter,130px)!important;height:var(--touch-diameter,130px)!important;min-width:44px!important;min-height:44px!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;box-shadow:none!important;pointer-events:auto!important;cursor:pointer;touch-action:manipulation}
+ :host .sv-touch-center:focus-visible{outline:2px solid #216d68!important;outline-offset:3px}
+ :host .sv-sayvi-touch #svSayviTouchActions{position:absolute!important;z-index:2;inset:auto!important;left:50%!important;top:var(--touch-center-y,45%)!important;transform:translate(-50%,-50%);width:var(--touch-fan-d,220px);height:var(--touch-fan-d,220px);overflow:visible!important;pointer-events:none!important}
+ :host .sv-touch-fan-art{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+ :host .sv-touch-petal{transform-origin:160px 160px;transform:rotate(var(--touch-turn)) scale(.25);opacity:0;transition:transform .65s cubic-bezier(.2,.8,.2,1),opacity .4s ease;transition-delay:var(--touch-reverse)}
+ :host .sv-touch-open .sv-touch-petal{transform:rotate(0) scale(1);opacity:1;transition-delay:var(--touch-delay)}
+ :host .sv-sayvi-touch #svSayviTouchActions>.sv-touch-action{position:absolute!important;z-index:2;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;box-sizing:border-box!important;width:var(--touch-action-w,64px)!important;min-width:44px!important;min-height:44px!important;height:44px!important;padding:0!important;margin:0!important;background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important;color:#216d68!important;opacity:0;visibility:hidden;pointer-events:none!important;transform:translate(-50%,-50%) scale(.75)!important;transition:opacity .25s ease,transform .33s cubic-bezier(.2,.8,.2,1),visibility .33s!important;transition-delay:var(--touch-reverse)!important;cursor:pointer;touch-action:manipulation}
+ :host .sv-sayvi-touch.sv-touch-open #svSayviTouchActions>.sv-touch-action{opacity:1;visibility:visible;pointer-events:auto!important;transform:translate(-50%,-50%) scale(1)!important;transition-delay:var(--touch-delay)!important}
+ :host .sv-sayvi-touch .sv-touch-icon{display:grid;place-items:center;box-sizing:border-box;width:24px;height:24px;flex:none;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+ :host .sv-sayvi-touch .sv-touch-icon svg{width:24px!important;height:24px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.55!important}
+ :host .sv-touch-action:focus-visible{outline:2px solid #216d68!important;outline-offset:2px;border-radius:8px}
+ :host .sv-sayvi-touch #svSayviTouchActions>.sv-touch-action>.sv-touch-label{font:500 11px/1.1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;color:#35443f!important;white-space:nowrap;text-align:center;letter-spacing:0!important}
+ :host .sv-sayvi-touch.sv-touch-compact #svSayviTouchActions>.sv-touch-action{gap:1px}
+ :host .sv-touch-compact .sv-touch-icon,:host .sv-touch-compact .sv-touch-icon svg{width:20px!important;height:20px!important}
+ :host .sv-sayvi-touch.sv-touch-compact #svSayviTouchActions>.sv-touch-action>.sv-touch-label{font-size:9px!important}
+ :host .sv-lab-matter-first>.sv-showroom-presence.sv-touch-listening{animation:none!important;opacity:1!important}
+ :host .sv-lab-matter-first:has(.sv-touch-open)>.sv-showroom-presence:not(.sv-touch-listening){visibility:hidden!important;pointer-events:none!important}
+ @media(prefers-reduced-motion:reduce){:host .sv-touch-action,:host .sv-touch-petal{transition:none!important}}
  `;labRoot.append(touchStyle);
  const touchModeStyle=document.createElement('style');touchModeStyle.textContent=`
  :host .sv-lab-dock-slot.sv-lab-top-environment>.sv-lab-env-dock[hidden]{display:none!important}
@@ -17970,7 +17994,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  }
  function activate(){syncLabSharedVolume();if(!studioOpenedOnce){studioProfileReady=true;studioProfileRestoring=true;try{setEnvironmentWorkspace(studioProfileMemory.last,false)}finally{studioProfileRestoring=false}restoreStudioProfile(workspaceEnvironment);studioOpenedOnce=true}try{if(!mainBridge()?.requestStudio?.())return false;createEngine();return true}catch{return false}}
  function open(){studioSessionOpen=true;beginStartupPaint();labClearanceKey='';consoleFitKey='';labAdaptiveUi.open=false;syncLabSharedVolume();labPaintMix();garageArrivalPending=!garageVisualRebuild;garageArrivalReturnLive=false;roomPanel.classList.remove('sv-lab-module-open');roomPanel.querySelector('.sv-lab-module-toggle')?.setAttribute('aria-expanded','false');refreshLabLibrary();eqDirty=true;visibleLast=-Infinity;visualLast=0;studioTickDeadline=0;studioPerfLast=0;studioPerfGap=16.7;studioPerfCost=0;studioScopeFrames=0;studioScopeSampleAt=0;studioScopePaint=-Infinity;studioPerfPlaying=null;studioPerfMode='';studioPerfVisibility='';studioEqPaint=null;studioIdleUntil=0;visualBudget=studioFrameMs;studioSetAttr(labRoot.host,'data-sv-visual-budget','17');syncLabHeaderClearance();queueLabClearance();if(!frame&&!document.hidden)frame=requestAnimationFrame(tick);activate();if(!intelligenceActive&&studioProfileMemory.profiles[studioSlot()]?.directorResume===true)startIntelligence();if(workspaceEnvironment==='car'){ngModeSet('3d');ngRefresh()}syncStudioRoute();selectLabPage('pro',false);monitorColumn.scrollTop=0;labScrollSurface().scrollTop=0;showGarageToolbar();queueConsoleFit();scheduleAnalysisHeaderAlignment();finishStartupPaint()}
-function close(event){const wasOpen=studioSessionOpen,resumeDirector=!!intelligenceActive;studioSessionOpen=false;stopSceneTest();startupPaintEpoch++;labRoot.host.removeAttribute('data-sv-initializing');matterOrbCanvas.removeAttribute('data-signature-painted');matterOrbCanvas.width=1;matterOrbCanvas.height=1;sayviLight.hidden=true;closeCategoryProfiles();closeGlassSelect();cancelAnimationFrame(consoleFitFrame);consoleFitFrame=0;consoleFitKey='';cancelAnimationFrame(clearanceFrame);clearanceFrame=0;labRoot.querySelector('.sv-director-summary[aria-expanded=true]:not([disabled])')?.click();resetMonitor();touchSet(false);if(ac)apply();ngDispose();newGarage.hidden=true;labAdaptiveUi.open=false;clearTimeout(studioProfileSaveTimer);clearTimeout(labFlashTimer);labTrackCopy.classList.remove('sv-lab-adaptive-show');garageArrivalPending=false;garageArrivalReturnLive=false;stopGarageArrival(activeCarViewer,false);clearVoiceComparison();cancelTastePreview();closeRoomSheet(false);openGarageAcousticSection('');garageAcousticMenu.hidden=true;syncAcousticButton();acousticDrag=null;if(!garageCatalogLayer.hidden)closeGarageCatalog();flushGaragePose(activeCarViewer);hideGarageHand();resetGarageToolbar();closeLabHelp();closePlayerExtra();closeAssistantSheet();visibleCanvases.clear();eqDirty=true;studioEqPaint=null;waterRows=[];for(const id of ['scope','eqPlot']){const c=$(id);if(c){c.width=1;c.height=1}}cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();if(intelligenceActive||liveAuto)stopLiveAuto(true);stopLiveMic();if(bypass){bypass=false;apply()}controls.forEach(c=>c.sync(true));if(workspaceEnvironment==='hifi'){hifiEngineerClear();hifiSpaceClear();if(hifiRta?.undo)hifiDiscardPending();}if(wasOpen)saveStudioProfile(resumeDirector);applyProtectedOutput();syncProtectionStatus();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null}
+function close(event){const wasOpen=studioSessionOpen,resumeDirector=!!intelligenceActive;studioSessionOpen=false;stopSceneTest();startupPaintEpoch++;labRoot.host.removeAttribute('data-sv-initializing');matterOrbCanvas.removeAttribute('data-signature-painted');matterOrbCanvas.width=1;matterOrbCanvas.height=1;closeCategoryProfiles();closeGlassSelect();cancelAnimationFrame(consoleFitFrame);consoleFitFrame=0;consoleFitKey='';cancelAnimationFrame(clearanceFrame);clearanceFrame=0;labRoot.querySelector('.sv-director-summary[aria-expanded=true]:not([disabled])')?.click();resetMonitor();touchSet(false);if(ac)apply();ngDispose();newGarage.hidden=true;labAdaptiveUi.open=false;clearTimeout(studioProfileSaveTimer);clearTimeout(labFlashTimer);labTrackCopy.classList.remove('sv-lab-adaptive-show');garageArrivalPending=false;garageArrivalReturnLive=false;stopGarageArrival(activeCarViewer,false);clearVoiceComparison();cancelTastePreview();closeRoomSheet(false);openGarageAcousticSection('');garageAcousticMenu.hidden=true;syncAcousticButton();acousticDrag=null;if(!garageCatalogLayer.hidden)closeGarageCatalog();flushGaragePose(activeCarViewer);hideGarageHand();resetGarageToolbar();closeLabHelp();closePlayerExtra();closeAssistantSheet();visibleCanvases.clear();eqDirty=true;studioEqPaint=null;waterRows=[];for(const id of ['scope','eqPlot']){const c=$(id);if(c){c.width=1;c.height=1}}cancelRoomTest('Измерение остановлено.');cancelVoiceMotion();stopVoiceSession();if(intelligenceActive||liveAuto)stopLiveAuto(true);stopLiveMic();if(bypass){bypass=false;apply()}controls.forEach(c=>c.sync(true));if(workspaceEnvironment==='hifi'){hifiEngineerClear();hifiSpaceClear();if(hifiRta?.undo)hifiDiscardPending();}if(wasOpen)saveStudioProfile(resumeDirector);applyProtectedOutput();syncProtectionStatus();cancelAnimationFrame(frame);frame=0;carRenderToken++;$('car3dFrame').replaceChildren();if(bmwDisplayURL){URL.revokeObjectURL(bmwDisplayURL);bmwDisplayURL=null}activeCarViewer=null}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(studioSessionOpen){clearTimeout(studioProfileSaveTimer);checkpointStudioProfile()}cancelAnimationFrame(frame);frame=0;studioTickDeadline=0;pauseStudioMeter()}else if(isOpen()&&!frame){studioTickDeadline=0;visibleLast=-Infinity;frame=requestAnimationFrame(tick)}});
  window.addEventListener('pagehide',close);window.addEventListener('pageshow',e=>{if(e.persisted&&isOpen())open()});return {open,close,activate};
 }
