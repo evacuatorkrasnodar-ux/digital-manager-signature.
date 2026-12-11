@@ -24,6 +24,10 @@ const grammar=[
  ['music.favorite',/^(?:добавь (?:эту песню |этот трек |песню |трек )?в избранное|(?:мне )?нравится (?:эта песня|этот трек|эта музыка)|поставь звездочку|сохрани (?:эту песню|этот трек) в избранное)$/],
  ['music.what',/^(?:что (?:сейчас )?играет|что (?:сейчас )?звучит|какой (?:сейчас )?трек|назови (?:трек|песню|композицию))$/],
  ['radio.play',/^(?:включи|запусти|поставь|продолжи)\s+(?:мне\s+)?радио$|^давай послушаем радио$/],
+ ['theme.light',/^(?:включи|выбери|поставь) (?:светлую|белую) тему$/],
+ ['theme.dark',/^(?:включи|выбери|поставь) (?:темную|черную) тему$/],
+ ['theme.auto',/^(?:включи|выбери|поставь) (?:автоматическую|системную) тему$/],
+ ['alarm',/^(?:(?:поставь|установи|включи) (?:мне )?будильник(?: на .+)?|разбуди меня(?: .+)?)$/],
  ['help',/^(?:что ты умеешь|какие команды ты понимаешь|покажи голосовые команды|помоги с командами)$/]
 ];
 function understand(raw){const q=normalize(raw);if(!q)return null;return grammar.find(x=>x[1].test(q))?.[0]||null}
@@ -37,6 +41,14 @@ function execute(intent,q){
  case 'presence':return reply('Да, я здесь. Чем помочь?');
  case 'thanks':return reply('Всегда рада помочь.');
  case 'identity':return reply('Я Сэйви, твой помощник SEYVEO.');
+ case 'theme.light':case 'theme.dark':case 'theme.auto':{
+  const theme=intent.split('.')[1],choice=document.querySelector('[data-theme-choice="'+theme+'"]');
+  if(!choice)return reply('Настройки темы пока недоступны.','unavailable');
+  choice.click();
+  const ok=choice.getAttribute('aria-pressed')==='true';
+  return ok?reply(theme==='light'?'Включила светлую тему.':theme==='dark'?'Включила тёмную тему.':'Включила автоматическую тему.','changed'):reply('Не удалось подтвердить смену темы.','error');
+ }
+ case 'alarm':return reply('Системный будильник из веб-приложения пока недоступен. Могу создать напоминание в SEYVEO. Скажи, когда напомнить.','unavailable');
  case 'help':return reply('Могу управлять музыкой и радио, сказать время, открыть раздел, записать воду или сон, помочь с делами и напоминаниями. Скажи, что нужно.');
  case 'music.what':{
   if(!st?.playing)return reply('Сейчас музыка не играет.','unavailable');
