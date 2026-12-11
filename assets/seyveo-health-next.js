@@ -304,21 +304,21 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 #healthScreen[data-view=meds] .med-list-row{width:100%;text-align:left}
 .med-reminder-popup{position:absolute;z-index:8;left:50%;top:calc(65px + env(safe-area-inset-top,0px));transform:translateX(-50%);width:min(360px,calc(100% - 24px));background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:12px;box-shadow:0 8px 24px #17252226;font-size:13px}
 .med-reminder-popup button{min-height:44px;padding:0 12px;color:var(--green)}
-#healthScreen[data-view=meds] .med-date-picker{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:16px;background:#17252236;overscroll-behavior:contain;touch-action:manipulation}
-#healthScreen[data-view=meds] .med-course-card{width:min(100%,350px);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;background:var(--paper);border:0;border-radius:26px;padding:12px 14px;box-shadow:0 12px 48px #17252229}
-#healthScreen[data-view=meds] .med-course-top{display:flex;align-items:center;justify-content:space-between;font-size:15px;gap:8px}
-#healthScreen[data-view=meds] .med-course-dismiss{width:44px;height:44px;display:grid;place-items:center;font-size:23px;font-weight:400;color:var(--muted);background:var(--soft);border-radius:50%;padding:0}
-#healthScreen[data-view=meds] .med-course-day:focus-visible{outline-offset:-3px;border-radius:50%}
-#healthScreen[data-view=meds] .med-date-picker[hidden]{display:none}
-#healthScreen[data-view=meds] .med-course-head{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;text-align:center;font-size:14px}
-#healthScreen[data-view=meds] .med-course-week,#healthScreen[data-view=meds] .med-course-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
-#healthScreen[data-view=meds] .med-course-week{font-size:11px;color:var(--muted);padding:4px 0}
-#healthScreen[data-view=meds] .med-course-day{display:grid;place-items:center;min-height:44px;min-width:0;padding:0;border:0;background:transparent;box-shadow:none;font-size:14px}
-#healthScreen[data-view=meds] .med-course-day .sv-shared-calendar-number{display:grid;place-items:center;width:32px;height:32px;border-radius:50%}
-#healthScreen[data-view=meds] .med-course-day.is-today .sv-shared-calendar-number{color:var(--green);font-weight:700}
-#healthScreen[data-view=meds] .med-course-day.is-selected .sv-shared-calendar-number{background:#216d68;color:white}
-#healthScreen[data-view=meds] .med-course-day:disabled{opacity:.3}
-#healthScreen[data-view=meds] .med-course-clear{width:100%;min-height:44px;color:var(--green);font-weight:550;font-size:13px;border:0;background:transparent}
+#healthScreen:is([data-view=meds],[data-view=cycle]) .med-date-picker{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:16px;background:#17252236;overscroll-behavior:contain;touch-action:manipulation}
+#healthScreen:is([data-view=meds],[data-view=cycle]) .med-course-card{width:min(100%,350px);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;background:var(--paper);border:0;border-radius:26px;padding:12px 14px;box-shadow:0 12px 48px #17252229}
+#healthScreen:is([data-view=meds],[data-view=cycle]) .med-course-top{display:flex;align-items:center;justify-content:space-between;font-size:15px;gap:8px}
+#healthScreen:is([data-view=meds],[data-view=cycle]) .med-course-dismiss{width:44px;height:44px;display:grid;place-items:center;font-size:23px;font-weight:400;color:var(--muted);background:var(--soft);border-radius:50%;padding:0}
+#healthScreen:is([data-view=meds],[data-view=cycle]) .med-course-day:focus-visible{outline-offset:-3px;border-radius:50%}
+#healthScreen:is([data-view=meds],[data-view=cycle]) .med-date-picker[hidden]{display:none}
+#healthScreen:is([data-view=meds],[data-view=cycle]) .med-course-head{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;text-align:center;font-size:14px}
+#healthScreen:is([data-view=meds],[data-view=cycle]) .med-course-week,#healthScreen:is([data-view=meds],[data-view=cycle]) .med-course-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
+#healthScreen:is([data-view=meds],[data-view=cycle]) .med-course-week{font-size:11px;color:var(--muted);padding:4px 0}
+#healthScreen:is([data-view=meds],[data-view=cycle]) .med-course-day{display:grid;place-items:center;min-height:44px;min-width:0;padding:0;border:0;background:transparent;box-shadow:none;font-size:14px}
+#healthScreen:is([data-view=meds],[data-view=cycle]) .med-course-day .sv-shared-calendar-number{display:grid;place-items:center;width:32px;height:32px;border-radius:50%}
+#healthScreen:is([data-view=meds],[data-view=cycle]) .med-course-day.is-today .sv-shared-calendar-number{color:var(--green);font-weight:700}
+#healthScreen:is([data-view=meds],[data-view=cycle]) .med-course-day.is-selected .sv-shared-calendar-number{background:#216d68;color:white}
+#healthScreen:is([data-view=meds],[data-view=cycle]) .med-course-day:disabled{opacity:.3}
+#healthScreen:is([data-view=meds],[data-view=cycle]) .med-course-clear{width:100%;min-height:44px;color:var(--green);font-weight:550;font-size:13px;border:0;background:transparent}
 /* Compact, consistent history typography and measured-data charts. */
 #healthScreen[data-view=history] :is(.history-kinds,.health-period){box-sizing:border-box;width:100%;max-width:100%;gap:2px;padding:2px;border-radius:999px}
 #healthScreen[data-view=history] .history-kinds{margin:4px 0 8px}
@@ -435,6 +435,27 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 :host(:not([dark])) #healthScreen[data-view=summary] :is(.metric,.summary-surface :is(.mood-shortcut,.cycle-shortcut)){
  background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:none;
 }
+/* Compact cycle editor: white canvas and the existing shared calendar renderer. */
+#healthScreen[data-view=cycle] .intro h2{font-size:23px;font-weight:590}
+#healthScreen[data-view=cycle] .cycle-editor{padding:0;background:transparent;border-radius:0;margin:12px 0 0}
+.cycle-fields{display:grid;gap:12px}
+.cycle-fields .bp-column-title{display:block;text-align:left;margin:0 0 5px}
+.cycle-editor .med-time-trigger{min-height:44px;font-size:15px;color:var(--ink);box-shadow:var(--sv-white-pearl-dock-shadow,var(--shadow));background:var(--face);border:var(--edge)}
+.cycle-editor>.action,.cycle-length-done{width:min(100%,220px);min-height:44px;margin:12px auto 0;font-size:15px;box-shadow:var(--sv-white-pearl-dock-shadow,var(--shadow))}
+.cycle-editor .status:empty{display:none}
+.cycle-length-picker[hidden]{display:none}
+.cycle-length-picker .bp-picker{grid-template-columns:minmax(0,1fr);max-width:126px;margin:8px auto 0}
+.cycle-length-picker .bp-wheel-frame{height:160px}
+.cycle-length-picker .bp-wheel.sv-unified-wheel{height:160px;min-height:160px;max-height:160px;padding:64px 0;scroll-padding:64px 0}
+.cycle-length-picker .bp-wheel>.sv-unified-wheel-option{height:32px;min-height:32px;max-height:32px}
+#healthScreen[data-view=cycle] .med-course-card{border-radius:16px}
+#healthScreen[data-view=cycle] .med-course-day{aspect-ratio:1;min-height:0}
+#healthScreen[data-view=cycle] .med-course-day .sv-shared-calendar-number,#healthScreen[data-view=cycle] .med-course-day:focus-visible{border-radius:8px}
+#healthScreen[data-view=cycle] .cycle-controls{border:0;padding:0}
+#healthScreen[data-view=cycle] .cycle-controls summary{display:flex;align-items:center;justify-content:space-between;list-style:none;font-size:15px}
+#healthScreen[data-view=cycle] .cycle-controls summary::-webkit-details-marker{display:none}
+#healthScreen[data-view=cycle] .cycle-controls summary::after{content:'';width:8px;height:8px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg);margin-right:6px}
+#healthScreen[data-view=cycle] .cycle-controls[open] summary::after{transform:rotate(225deg)}
 /* A single shared number wheel for independently recorded pulse. */
 .pulse-picker-panel .bp-picker{grid-template-columns:minmax(0,1fr);max-width:140px;margin:0 auto 12px}
 .pulse-picker-panel{max-width:360px;text-align:center}
@@ -814,20 +835,21 @@ function medSchedule(w,list){
  if(today&&manageable.length){const h=section('Ваши лекарства');medAddLink(h);const group=append('div','med-list-group');for(const x of manageable){const r=append('button','row med-list-row',undefined,group);r.type='button';r.dataset.medEdit=x.id;const symbol=append('span','med-pill',undefined,r),i=append('div','info',undefined,r);symbol.innerHTML=ico('pill');append('strong','',x.name,i);append('small','',String(x.dose||'')+' · '+(x.frequency==='prn'?'По необходимости':medTimes(x).join(', ')+' · '+(x.frequency==='weekdays'?'По дням недели':'Ежедневно'))+(x.endDate?' · до '+dateText(x.endDate):'')+(x.createdDate>day()?' · с '+dateText(x.createdDate):''),i);r.insertAdjacentHTML('beforeend',ico('chevron'))}}
 }
 function medItem(x,done,editable,at){const a=append('div','med-item'+(done?' is-taken':''));append('div','med-item-time',String(x.time||'—'),a);const info=append('div','med-item-info',undefined,a);const mark=append('span','med-pill',undefined,info);mark.innerHTML=ico('pill');const text=append('div','',undefined,info);append('strong','',x.name,text);append('small','muted',String(x.dose||''),text);if(done&&Number.isFinite(at))append('small','muted','Отмечено '+new Date(at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}),text);if(editable){const b=append('button','mini med-mark',done?'✓ Принято':'Отметить',a);b.type='button';b.dataset.med=x.logKey;b.setAttribute('aria-pressed',String(done));b.setAttribute('aria-label',done?'Отменить отметку о приёме':'Отметить фактический приём')}return a}
-function mountMedEndDate(f){
- const input=f.elements.namedItem('endDate'),trigger=f.querySelector('.med-date-trigger'),panel=f.querySelector('.med-date-picker'),label=trigger.querySelector('span'),shared=window.SEYVEO_SHARED_DATE_CALENDAR;
- const display=()=>{label.textContent=input.value?new Date(input.value+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}):'Без даты'};
+function mountMedEndDate(f,isCycle=false){
+ const caption=isCycle?'Дата начала':'Дата окончания курса';
+ const input=f.elements.namedItem(isCycle?'date':'endDate'),trigger=f.querySelector('.med-date-trigger'),panel=f.querySelector('.med-date-picker'),label=trigger.querySelector('span'),shared=window.SEYVEO_SHARED_DATE_CALENDAR;
+ const display=()=>{label.textContent=input.value?new Date(input.value+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}):(isCycle?'Выбрать дату':'Без даты')};
  display();
  if(!shared?.render){trigger.disabled=true;f.querySelector('.status').textContent='Календарь недоступен. Обновите страницу.';return}
- panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','Дата окончания курса');const card=append('div','med-course-card',undefined,panel);const top=append('div','med-course-top',undefined,card);append('strong','','Окончание курса',top);const dismiss=append('button','med-course-dismiss','×',top);dismiss.type='button';dismiss.setAttribute('aria-label','Закрыть календарь');const head=append('div','med-course-head',undefined,card),prev=append('button','calendar-arrow',undefined,head),title=append('strong','',undefined,head),next=append('button','calendar-arrow',undefined,head);
+ panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',caption);const card=append('div','med-course-card',undefined,panel);const top=append('div','med-course-top',undefined,card);append('strong','',isCycle?'Дата начала':'Окончание курса',top);const dismiss=append('button','med-course-dismiss','×',top);dismiss.type='button';dismiss.setAttribute('aria-label','Закрыть календарь');const head=append('div','med-course-head',undefined,card),prev=append('button','calendar-arrow',undefined,head),title=append('strong','',undefined,head),next=append('button','calendar-arrow',undefined,head);
  prev.type=next.type='button';prev.innerHTML=ico('back');next.innerHTML=ico('chevron');prev.setAttribute('aria-label','Предыдущий месяц');next.setAttribute('aria-label','Следующий месяц');
  const week=append('div','med-course-week',undefined,card);for(const d of ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'])append('span','',d,week);
- const grid=append('div','med-course-grid',undefined,card);grid.setAttribute('role','group');grid.setAttribute('aria-label','Дата окончания курса');
- const clear=append('button','med-course-clear','Без даты окончания',card);clear.type='button';let month=new Date();
+ const grid=append('div','med-course-grid',undefined,card);grid.setAttribute('role','group');grid.setAttribute('aria-label',caption);
+ const clear=append('button','med-course-clear','Без даты окончания',card);clear.type='button';if(isCycle)clear.textContent='Сегодня';let month=new Date();
  function toggle(on){panel.hidden=!on;trigger.setAttribute('aria-expanded',String(on));if(on){const date=input.value?new Date(input.value+'T12:00:00'):new Date();month=new Date(date.getFullYear(),date.getMonth(),1);paint();dismiss.focus({preventScroll:true})}else trigger.focus({preventScroll:true})}
- function commit(key){if(key&&key<day())return;input.value=key;display();toggle(false);trigger.focus({preventScroll:true})}
- function paint(){const now=new Date();prev.disabled=month.getFullYear()*12+month.getMonth()<=now.getFullYear()*12+now.getMonth();shared.render(month,{value:input.value,min:day()},title,grid,{dayClass:'med-course-day',blankClass:'med-course-blank',scope:'health',onSelect:commit});for(const button of grid.querySelectorAll('button')){button.querySelector('.sv-shared-calendar-dots')?.remove();const d=new Date(button.dataset.calPickDay+'T12:00:00');button.setAttribute('aria-label',d.toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}))}}
- trigger.addEventListener('click',()=>toggle(panel.hidden));prev.addEventListener('click',()=>{month=new Date(month.getFullYear(),month.getMonth()-1,1);paint()});next.addEventListener('click',()=>{month=new Date(month.getFullYear(),month.getMonth()+1,1);paint()});clear.addEventListener('click',()=>commit(''));dismiss.addEventListener('click',()=>toggle(false));panel.addEventListener('click',e=>{if(e.target===panel)toggle(false)});panel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();toggle(false);return}if(e.key==='Tab'){const buttons=[...panel.querySelectorAll('button:not(:disabled)')];const first=buttons[0],last=buttons[buttons.length-1],active=root.activeElement;if(e.shiftKey&&active===first){e.preventDefault();last?.focus()}else if(!e.shiftKey&&active===last){e.preventDefault();first?.focus()}}});
+ function commit(key){if(isCycle?(!cycleDateValid(key)||key>day()):(key&&key<day()))return;input.value=key;display();toggle(false);trigger.focus({preventScroll:true})}
+ function paint(){const now=new Date();prev.disabled=!isCycle&&month.getFullYear()*12+month.getMonth()<=now.getFullYear()*12+now.getMonth();next.disabled=isCycle&&month.getFullYear()*12+month.getMonth()>=now.getFullYear()*12+now.getMonth();shared.render(month,isCycle?{value:input.value,max:day()}:{value:input.value,min:day()},title,grid,{dayClass:'med-course-day',blankClass:'med-course-blank',scope:'health',onSelect:commit});for(const button of grid.querySelectorAll('button')){button.querySelector('.sv-shared-calendar-dots')?.remove();const d=new Date(button.dataset.calPickDay+'T12:00:00');button.setAttribute('aria-label',d.toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}))}}
+ trigger.addEventListener('click',()=>toggle(panel.hidden));prev.addEventListener('click',()=>{month=new Date(month.getFullYear(),month.getMonth()-1,1);paint()});next.addEventListener('click',()=>{month=new Date(month.getFullYear(),month.getMonth()+1,1);paint()});clear.addEventListener('click',()=>commit(isCycle?day():''));dismiss.addEventListener('click',()=>toggle(false));panel.addEventListener('click',e=>{if(e.target===panel)toggle(false)});panel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();toggle(false);return}if(e.key==='Tab'){const buttons=[...panel.querySelectorAll('button:not(:disabled)')];const first=buttons[0],last=buttons[buttons.length-1],active=root.activeElement;if(e.shiftKey&&active===first){e.preventDefault();last?.focus()}else if(!e.shiftKey&&active===last){e.preventDefault();first?.focus()}}});
 }
 function meds(){
  const w=wellness(),list=w.medications.filter(x=>x?.id&&x.name).slice().sort((a,b)=>String(a.time).localeCompare(String(b.time)));
@@ -845,6 +867,18 @@ function meds(){
 }
 function access(){section('Дополнительные функции');row('Отслеживание цикла',wellness().cycleEnabled===true?'Включено · управление данными':'По желанию · включить','cycle','cycle');section('Конфиденциальность');append('p','muted','Данные хранятся локально в браузере без шифрования. Apple Health и облачная синхронизация не подключены. Отчёт скачивается только по вашему действию.')}
 function cycleDateValid(s){return /^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(new Date(s+'T12:00:00').getTime())&&day(new Date(s+'T12:00:00'))===s}
+function mountCycleLength(f,initial){
+ const input=f.elements.namedItem('length'),trigger=f.querySelector('.cycle-length-trigger'),label=trigger.querySelector('span'),panel=f.querySelector('.cycle-length-picker'),save=f.querySelector('button[type=submit]'),shared=window.SEYVEO_WHEEL;
+ label.textContent=initial+' дн.';
+ if(!shared?.mount){trigger.disabled=true;save.disabled=true;f.querySelector('.status').textContent='Барабан недоступен. Обновите страницу.';return}
+ const column=append('div','bp-column',undefined,panel.querySelector('.bp-picker')),frame=append('div','bp-wheel-frame',undefined,column),wheel=append('div','bp-wheel',undefined,frame);
+ wheel.setAttribute('aria-label','Длина цикла, дней');
+ const controller=shared.mount(wheel,Array.from({length:25},(_,i)=>({value:21+i,label:String(21+i)})),initial,()=>{});
+ function toggle(on){panel.hidden=!on;trigger.setAttribute('aria-expanded',String(on));save.disabled=on;if(on){controller.set(Number(input.value));requestAnimationFrame(()=>{if(!panel.hidden)controller.center()})}}
+ trigger.addEventListener('click',()=>toggle(panel.hidden));
+ panel.querySelector('.cycle-length-done').addEventListener('click',()=>{input.value=String(controller.value);label.textContent=input.value+' дн.';toggle(false);trigger.focus({preventScroll:true})});
+ f.addEventListener('submit',e=>{if(!panel.hidden){e.preventDefault();e.stopPropagation()}});
+}
 function cycle(){
  const w=wellness(),enabled=w.cycleEnabled===true;
  if(!enabled){
@@ -856,10 +890,10 @@ function cycle(){
  }
  const dates=(Array.isArray(w.cycles)?w.cycles:[]).filter(x=>x&&cycleDateValid(x.date)).slice().sort((a,b)=>b.date.localeCompare(a.date));
  const length=Number.isInteger(w.cycleLength)&&w.cycleLength>=21&&w.cycleLength<=45?w.cycleLength:28;
- let next='—';if(dates.length){const d=new Date(dates[0].date+'T12:00:00');d.setDate(d.getDate()+length);next=dateText(day(d))}
+ let next='Пока нет данных';if(dates.length){const d=new Date(dates[0].date+'T12:00:00');d.setDate(d.getDate()+length);next=dateText(day(d))}
  title(next,'Ориентировочное следующее начало');
- const f=form('cycle-record','<label>Дата начала<input type="date" name="date" required></label><label>Обычная длина цикла, дней<input type="number" name="length" min="21" max="45" step="1" inputmode="numeric" required></label>','Сохранить');
- f.elements.namedItem('date').value=day();f.elements.namedItem('date').max=day();f.elements.namedItem('length').value=length;
+ const f=form('cycle-record','<div class="cycle-fields"><div><span class="bp-column-title">Дата начала</span><button type="button" class="med-time-trigger med-date-trigger" aria-expanded="false" aria-label="Выбрать дату начала"><span>Выбрать дату</span>'+ico('cycle')+'</button><input type="hidden" name="date"><div class="med-date-picker" hidden></div></div><div><span class="bp-column-title">Обычная длина цикла</span><button type="button" class="med-time-trigger cycle-length-trigger" aria-expanded="false" aria-label="Выбрать длину цикла"><span></span>'+ico('chevron')+'</button><input type="hidden" name="length"><div class="cycle-length-picker" hidden><div class="bp-picker" role="group" aria-label="Длина цикла"></div><button type="button" class="action cycle-length-done">Готово</button></div></div></div>','Сохранить');
+ f.classList.add('cycle-editor');f.elements.namedItem('date').value=day();f.elements.namedItem('length').value=length;mountMedEndDate(f,true);mountCycleLength(f,length);
  append('p','privacy','Прогноз приблизительный. Не использовать для контрацепции или диагноза.');
  section('История');if(!dates.length)append('p','muted','Нет записей');
  for(const record of dates){const line=append('div','cycle-record');append('span','',dateText(record.date)+' · '+record.date.slice(0,4),line);const b=append('button','cycle-delete','Удалить',line);b.type='button';b.dataset.cycleDelete=record.date}
