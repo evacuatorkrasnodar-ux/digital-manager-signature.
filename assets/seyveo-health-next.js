@@ -43,7 +43,7 @@ root.innerHTML=`<style>
 :host([dark]) #healthScreen{--paper:#181b1c;--soft:#242a29;--line:#35403d;--ink:#f2f6f4;--muted:#b3c1bb;--green:#8ed2c3;--face:#282e2e;--edge:1px solid #414a47;--shadow:0 6px 20px #0002}
 /* Full-bleed page, with the original content inset and a single fixed matte header. */
 .shell{--gutter:clamp(16px,4vw,36px);--head-height:calc(56px + env(safe-area-inset-top,0px));height:100%;display:flex;flex-direction:column;max-width:920px;margin:auto;padding:0 var(--gutter);border:0;border-radius:0;box-shadow:none}
-header{position:relative;z-index:3;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:12px;height:var(--head-height);padding:calc(6px + env(safe-area-inset-top,0px)) 0 6px;flex:0 0 var(--head-height);border:0;box-shadow:none;background:transparent}
+header{position:relative;z-index:3;display:grid;grid-template-columns:var(--sv-header-symmetric-grid,44px minmax(0,1fr) 44px);align-items:center;gap:var(--sv-header-gap,8px);height:var(--head-height);padding:calc(6px + env(safe-area-inset-top,0px)) 0 6px;flex:0 0 var(--head-height);border:0;box-shadow:none;background:transparent}
 .health-header-glass{position:absolute;inset:0 calc(-1 * var(--gutter)) -6px;z-index:0;pointer-events:none;background:rgba(248,250,249,.32);-webkit-backdrop-filter:blur(16px) saturate(135%);backdrop-filter:blur(16px) saturate(135%);border:0;border-radius:0;outline:0;box-shadow:none;-webkit-mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 18px),transparent 100%);mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 18px),transparent 100%)}
 header>.circle,header>h1{position:relative;z-index:1}
 /* The scroll surface must paint below the actual blur layer, not behind an opaque dock token. */
@@ -405,13 +405,28 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 :host(:not([dark])) #healthScreen[data-view=mood] .mood-panel>.action{border-radius:999px;color:var(--green)}
 :host(:not([dark])) #healthScreen[data-view=mood] .health-tabs .tab[aria-pressed=true]{background:rgba(255,255,255,.16)}
 }
-/* Summary is a clean static canvas, not another frosted scroll-under header. */
-:host(:not([dark])) #healthScreen[data-view=summary] header>.circle{
- background:var(--sv-volume-card-face,#f7f8fa);border:var(--sv-volume-card-edge,1px solid #d5d9de);
- box-shadow:var(--sv-volume-card-shadow,0 8px 24px #17252212);
- color:#57636b;-webkit-backdrop-filter:none;backdrop-filter:none;
+/* Health shadow DOM uses the same canonical header button tokens as other pages.
+   Keep the dock, static summary header and existing navigation behavior. */
+:host(:not([dark])) #healthScreen[data-view] header>.circle{
+ box-sizing:border-box;appearance:none;-webkit-appearance:none;
+ width:var(--sv-header-slot,44px);height:var(--sv-header-slot,44px);
+ min-width:var(--sv-header-slot,44px);min-height:var(--sv-header-slot,44px);
+ padding:0;margin:0;border-radius:50%;
+ background:var(--sv-header-circle,var(--sv-white-pearl-surface,#f7f8fa));
+ background-image:none;
+ border:var(--sv-header-circle-border,var(--sv-white-pearl-edge,1px solid #d5d9de));
+ box-shadow:var(--sv-header-circle-shadow,var(--sv-white-pearl-circle-shadow));
+ color:var(--sv-steel-ink,#57636b);
+ -webkit-backdrop-filter:var(--sv-header-circle-filter,none);backdrop-filter:var(--sv-header-circle-filter,none);
+ transform:none;transition:none;animation:none;filter:none;
 }
-:host(:not([dark])) #healthScreen[data-view=summary] header>.circle:active{box-shadow:var(--sv-volume-card-shadow,0 8px 24px #17252212)}
+:host(:not([dark])) #healthScreen[data-view] header>.circle:active{
+ background:var(--sv-header-circle,var(--sv-white-pearl-surface,#f7f8fa));
+ box-shadow:var(--sv-header-circle-shadow,var(--sv-white-pearl-circle-shadow));
+ color:var(--sv-steel-ink,#57636b);transform:none;opacity:1;
+}
+#healthScreen header>.circle svg{width:var(--sv-header-action-icon,20px);height:var(--sv-header-action-icon,20px);stroke-width:var(--sv-header-action-weight,1.85)}
+#healthScreen header>.circle[data-go=back] svg{width:var(--sv-header-back-icon,22px);height:var(--sv-header-back-icon,22px);stroke-width:var(--sv-header-back-weight,1.45)}
 :host(:not([dark])) #healthScreen[data-view=summary] :is(.metric,.summary-surface .mood-shortcut){
  background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:none;
 }
