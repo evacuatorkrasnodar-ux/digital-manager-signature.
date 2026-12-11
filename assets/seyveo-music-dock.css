@@ -481,10 +481,13 @@ html:root body #sayviMusicMini .sv-music-mini-transport :is(#sayviMusicMiniPlay,
 }
 html:root body #sayviMusicMini .sv-music-mini-transport #sayviMusicMiniPlay:has(.sv-mini-solid) svg > #sayviMusicMiniIcon{display:none!important}
 html:root body #sayviMusicMini .sv-music-mini-transport #sayviMusicMiniNext:has(.sv-mini-solid) svg > path:not(.sv-mini-solid){display:none!important}
-html:root body #sayviMusicMini .sv-music-mini-transport #sayviMusicMiniPlay[aria-pressed="false"] .sv-mini-solid-play,
-html:root body #sayviMusicMini .sv-music-mini-transport #sayviMusicMiniPlay[aria-pressed="true"] .sv-mini-solid-pause,
-html:root body #sayviMusicMini .sv-music-mini-transport #sayviMusicMiniNext .sv-mini-solid-next{
- display:inline!important;fill:currentColor!important;stroke:none!important;
+html:root body #sayviMusicMini .sv-music-mini-transport #sayviMusicMiniPlay[aria-pressed="false"] svg > .sv-mini-solid-play,
+html:root body #sayviMusicMini .sv-music-mini-transport #sayviMusicMiniPlay[aria-pressed="true"] svg > .sv-mini-solid-pause,
+html:root body #sayviMusicMini .sv-music-mini-transport #sayviMusicMiniNext svg > .sv-mini-solid-next{
+ display:inline!important;fill:currentColor!important;stroke:none!important;visibility:visible!important;
 }
+/* Keep the skip glyph visible even at the end of the queue, without enabling it. */
+html:root body #sayviMusicMini .sv-music-mini-transport #sayviMusicMiniNext:disabled{opacity:.55!important;visibility:visible!important}
+html:root body #sayviMusicMini .sv-music-mini-transport #sayviMusicMiniNext:disabled svg{opacity:1!important;visibility:visible!important}
 html:root[data-theme="light"] body #sayviMusicMini .sv-music-mini-transport :is(#sayviMusicMiniPlay,#sayviMusicMiniNext){color:#000!important}
 html:root body #sayviMusicMini .sv-music-mini-transport :is(#sayviMusicMiniPlay,#sayviMusicMiniNext) svg{width:24px!important;height:24px!important}
