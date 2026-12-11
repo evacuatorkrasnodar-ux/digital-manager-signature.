@@ -44,7 +44,7 @@ overlay.innerHTML=[
  '<button type="button" class="sv-med-edit" id="svMedicalEdit" aria-label="Редактировать медпаспорт"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M17.4 2.6a2.1 2.1 0 0 1 3 3L12 14l-4 1 1-4Z"/></svg></button>',
  '</header>',
  '<div id="svMedicalView">',
- '<div class="sv-med-brand"><span class="sv-sayvi-symbol" aria-hidden="true"></span><span>Экстренная медицинская карта</span></div>',
+ '<div class="sv-med-brand">Экстренная медицинская карта</div>',
  '<h3 id="svMedicalPerson"></h3>',
  '<p id="svMedicalUpdated" class="sv-med-muted"></p>',
  '<div id="svMedicalEssentials"></div>',
