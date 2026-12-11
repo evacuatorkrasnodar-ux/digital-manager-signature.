@@ -7,6 +7,7 @@
   '#svWorkTabs','#svAllTasksTabs','#unifiedTasksTabs','#managerCalendarTabs',
   '#svHomeFavoritesEditor .sv-home-favorites-tabs',
   '#calendarViewModes','.cal-scope','.sv-pulse-periods','.pulse-periods',
+  '#sayviMusicPage .sv-queue-picker-tabs',
   '#sayviSurfacePage[data-sv-subject="contract"] .sv-doc-switch',
   '#sayviSurfacePage[data-sv-subject="contract"] .svdf-list-filters',
   '#sayviSurfacePage[data-sv-subject="contract"] .sv-doc-edit-formats',
