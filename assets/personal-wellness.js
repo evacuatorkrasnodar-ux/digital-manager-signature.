@@ -1731,7 +1731,7 @@ homeCareStyle.textContent+="\n#homePage:has(#orbCluster[data-home-care]) :is(.me
 document.head.append(homeCareStyle);
 const homeCareTime=$('pwHomeCareTime');
 homeCareTime.addEventListener('change',()=>{if(!harmonyDemo.active&&/^([01]\d|2[0-3]):[0-5]\d$/.test(homeCareTime.value)&&writeHarmony(h=>h.homeTime=homeCareTime.value))$('pwFaceOfferStatus').textContent='Напоминание на главной: '+homeCareTime.value;});
-let homeCareLayer=null,homeCareTimer=0,homeCareClosing=0,homeCareShown='',homeCareBusy=false;
+let homeCareLayer=null,homeCareTimer=0,homeCareClosing=0,homeCareShown='',homeCareBusy=false,homeCareManual=false;
 const homeCareSeenKey='seyveo-care-home-seen-v1';
 function homeCareVisible(){
  const orb=$('orb'),home=$('homePage');
@@ -1750,9 +1750,9 @@ function homeCarePosition(){
 function homeCareClose(mark=false,instant=false){
  if(!homeCareLayer)return;
  clearTimeout(homeCareTimer);clearTimeout(homeCareClosing);
- if(mark){try{localStorage.setItem(homeCareSeenKey,homeCareShown)}catch{}}
+ if(mark&&!homeCareManual&&homeCareShown){try{localStorage.setItem(homeCareSeenKey,homeCareShown)}catch{}}
  const layer=homeCareLayer;layer.classList.remove('is-open');$('svHomeCareActions').hidden=true;
- const finish=()=>{layer.remove();homeCareLayer=null;homeCareBusy=false;$('orbCluster')?.removeAttribute('data-home-care');window.SEYVEO_SIGNATURE?.wake?.();};
+ const finish=()=>{layer.remove();homeCareLayer=null;homeCareBusy=false;homeCareManual=false;homeCareClosing=0;$('orbCluster')?.removeAttribute('data-home-care');window.SEYVEO_SIGNATURE?.wake?.();};
  if(instant)finish();else homeCareClosing=setTimeout(finish,850);
 }
 function homeCareAction(slot){
@@ -1771,15 +1771,16 @@ function homeCareAction(slot){
  });
  const back=document.createElement('button');back.type='button';back.textContent='Назад';back.onclick=()=>{box.hidden=true;later.hidden=false};box.append(back,result);
 }
-function homeCareOpen(stamp){
- const cluster=$('orbCluster'),slots=window.SEYVEO_CARE_WATCH.circle();if(!cluster||!slots.some(x=>x.goal>0&&x.ratio<1))return;
+function homeCareOpen(stamp,manual=false){
+ const cluster=$('orbCluster'),slots=window.SEYVEO_CARE_WATCH.circle();if(!cluster||!slots.length||(!manual&&!slots.some(x=>x.goal>0&&x.ratio<1)))return false;
  const layer=document.createElement('div');layer.id='svHomeCare';layer.setAttribute('aria-label','Забота на главной');layer.innerHTML='<div class="sv-home-care-heading" role="status">Пора позаботиться о себе</div><svg class="sv-home-care-art" viewBox="0 0 320 320" aria-hidden="true"></svg><button type="button" id="svHomeCareLater">Позже</button><div id="svHomeCareActions" hidden></div>';
- cluster.prepend(layer);homeCareLayer=layer;homeCareShown=stamp;homeCareBusy=false;
- if(!homeCarePosition()){layer.remove();homeCareLayer=null;return}
+ if(manual){layer.querySelector('.sv-home-care-heading').textContent='Забота';layer.querySelector('#svHomeCareLater').textContent='Закрыть';}
+ cluster.prepend(layer);homeCareLayer=layer;homeCareManual=manual;if(!manual)homeCareShown=stamp;homeCareBusy=false;
+ if(!homeCarePosition()){layer.remove();homeCareLayer=null;homeCareManual=false;if(!manual)homeCareShown='';return false;}
  const svg=layer.querySelector('.sv-home-care-art'),defs=document.createElementNS(PWH_SVG,'defs');
  for(const id of ['pwhPearl','pwhDialTint','pwhRimMetal','pwhRimInset']){const source=$(id);if(source){const copy=source.cloneNode(true);copy.id='svHomeCare-'+id;defs.append(copy)}}
  svg.append(defs);
- const active=slots.find(x=>x.goal>0&&x.ratio<1);
+ const active=manual?null:slots.find(x=>x.goal>0&&x.ratio<1);
  slots.forEach((slot,i)=>{
   const geometry=harmonySector(slots.length,i,true),g=document.createElementNS(PWH_SVG,'g');g.setAttribute('class','sv-home-care-sector'+(slot===active?' is-active':''));g.style.setProperty('--fan',(-i*30)+'deg');g.style.setProperty('--delay',(i*35)+'ms');
   const path=document.createElementNS(PWH_SVG,'path');path.setAttribute('d',geometry.path);path.setAttribute('fill','url(#svHomeCare-'+(slot===active?'pwhDialTint':'pwhPearl')+')');path.setAttribute('stroke','#cbdad6');path.setAttribute('stroke-width','.5');g.append(path);svg.append(g);
@@ -1790,9 +1791,10 @@ function homeCareOpen(stamp){
  $('svHomeCareLater').onclick=()=>homeCareClose(true);
  cluster.setAttribute('data-home-care','');window.SEYVEO_SIGNATURE?.wake?.();
  homeCareTimer=setTimeout(()=>{if(homeCareLayer===layer)layer.classList.add('is-open')},400);
+ return true;
 }
 function homeCareCheck(){
- if(homeCareLayer){if(!homeCareVisible()||readHarmony().facePlace!=='home'||!homeCarePosition())homeCareClose(false,true);return;}
+ if(homeCareLayer){if(!homeCareVisible()||(!homeCareManual&&readHarmony().facePlace!=='home')||!homeCarePosition())homeCareClose(false,true);return;}
  if(!homeCareVisible()||harmonyDemo.active)return;
  const h=readHarmony();if(h.facePlace!=='home'||!h.homeTime)return;
  const now=new Date(),clock=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
@@ -1800,6 +1802,13 @@ function homeCareCheck(){
  const stamp=today()+'T'+h.homeTime;let seen='';try{seen=localStorage.getItem(homeCareSeenKey)||''}catch{}
  if(seen!==stamp&&homeCareShown!==stamp)homeCareOpen(stamp);
 }
+window.SEYVEO_HOME_CARE=Object.freeze({toggle(){
+ if(homeCareLayer){if(homeCareClosing){homeCareClose(false,true);return homeCareVisible()&&homeCareOpen('',true);}homeCareClose(true);return true;}
+ if(!homeCareVisible()||harmonyDemo.active)return false;
+ return homeCareOpen('',true);
+ }});
+window.addEventListener('seyveo:route-changed',()=>{if(homeCareLayer&&!homeCareVisible())homeCareClose(false,true);});
+window.addEventListener('hashchange',()=>{if(homeCareLayer)homeCareClose(false,true);});
 setInterval(homeCareCheck,15000);
 window.addEventListener('resize',homeCareCheck);
 document.addEventListener('visibilitychange',homeCareCheck);
