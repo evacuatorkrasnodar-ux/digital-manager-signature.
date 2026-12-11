@@ -48,8 +48,19 @@ function execute(intent,q){
   if(!music||!audio)return reply('Плеер пока недоступен.','unavailable');
   if(st?.playing&&st.source!=='radio')return reply('Музыка уже играет.');
   if(music.resumeLocalMusic?.()===true)return reply('Запускаю музыку.','requested');
-  if(!st?.libraryCount&&!st?.loaded)return reply('Добавь песни в «Моя музыка», и я смогу их включать.','unavailable');
+  const ids=(music.browseTracks?.()||[]).map(t=>t.artKey).filter(Boolean);
+  if(ids.length&&music.studioPlayCollection?.(ids,ids[0])===true)return reply('Запускаю музыку.','requested');
+  if(st?.source==='radio'||!st?.loaded)return reply('Добавь песни в «Моя музыка» или выбери местную композицию.','unavailable');
   break;
+ }
+ case 'music.pause':{
+  if(!st?.playing)return reply('Музыка уже на паузе.','unchanged');
+  if(typeof music?.studioToggle==='function'){music.studioToggle();return reply(music.state?.().playing?'Ставлю музыку на паузу.':'Музыка на паузе.',music.state?.().playing?'requested':'changed')}
+  break;
+ }
+ case 'music.next':case 'music.previous':{
+  if(!st||st.trackIndex<0||typeof music?.studioNavigate!=='function')return reply('Сейчас нечего переключать.','unavailable');
+  const next=intent==='music.next';return music.studioNavigate(next?1:-1)===true?reply(next?'Переключаю на следующий трек.':'Возвращаю предыдущий трек.','requested'):reply('Другой трек сейчас недоступен.','unavailable');
  }
  case 'music.favorite':{
   if(!st?.playing||st.source==='radio'||!st.trackId||!music?.toggleCurrentFavorite)return reply('Включи местную композицию, чтобы добавить её в избранное.','unavailable');
