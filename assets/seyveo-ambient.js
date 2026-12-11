@@ -44,8 +44,10 @@ function init(){
  #svAmbientSettings button[aria-pressed=true] .sv-ambient-switch{background:#216d68}
  #svAmbientSettings button[aria-pressed=true] .sv-ambient-switch i{transform:translateX(14px)}
  #svAmbientSettings .sv-ambient-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:4px 0}
- html:root body #sayviMusicPage #svAmbientSettings .sv-ambient-grid>button{display:grid;place-items:center;min-height:56px;border-radius:8px!important;border:1px solid rgba(195,218,216,.18)!important;background:rgba(195,218,216,.06)!important;font-size:12px!important}
- html:root body #sayviMusicPage #svAmbientSettings .sv-ambient-grid>button[aria-pressed=true]{background:#216d68!important;border-color:#4c9990!important;color:#fff!important}
+ html:root body #sayviMusicPage #svNowMenu #svAmbientSettings .sv-ambient-grid>button{display:grid;place-items:center;min-height:56px;border-radius:8px!important;border:1px solid rgba(195,218,216,.18)!important;background:rgba(195,218,216,.06)!important;font-size:12px!important}
+ html:root body #sayviMusicPage #svNowMenu #svAmbientSettings .sv-ambient-grid>button[aria-pressed=true]{background:#216d68!important;border-color:#4c9990!important;color:#fff!important}
+ #svNowMenu[data-ambient-page=delay] #svAmbientSettings .sv-ambient-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ html:root body #sayviMusicPage #svNowMenu[data-ambient-page=delay] #svAmbientSettings .sv-ambient-grid>button{aspect-ratio:1;min-height:44px;padding:2px!important}
  #svAmbientSettings .sv-ambient-color-dot{width:18px;height:18px;border-radius:50%;border:1px solid #81928d;margin-bottom:3px}
  #svAmbientSettings .sv-ambient-notice{display:block;font-size:10px!important;color:#aabfbd;padding:2px 6px}
  #svAmbientSettings .sv-ambient-notice[hidden]{display:none!important}
