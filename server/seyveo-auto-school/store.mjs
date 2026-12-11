@@ -6,6 +6,7 @@ import {readFile,writeFile,rename,mkdir,rm,open} from 'node:fs/promises';
 import {join,dirname} from 'node:path';
 import {homedir} from 'node:os';
 import {describeSession,htmlSession} from './report.mjs';
+import {describeProgress,LOCAL_LIMIT} from './progress.mjs';
 
 export function schoolDataDir(){
  const base=process.platform==='win32'?
@@ -20,10 +21,11 @@ export function createSchoolStore({dir=schoolDataDir()}={}){
  const reportTextFile=join(dir,'last-session.txt');
  const reportHtmlFile=join(dir,'last-session.html');
  const reportJsonFile=join(dir,'last-session.json');
+ const progressFile=join(dir,'progress.txt');
  async function load(){
   try{
    const state=JSON.parse(await readFile(stateFile,'utf8'));
-   if(state?.version!==1||!Array.isArray(state.candidates)||state.candidates.length>5000)
+   if(state?.version!==1||!Array.isArray(state.candidates)||state.candidates.length>LOCAL_LIMIT)
     throw Error('invalid-school-state');
    return state;
   }catch(e){
@@ -46,7 +48,7 @@ export function createSchoolStore({dir=schoolDataDir()}={}){
  }
  return Object.freeze({
   dir,
-  paths:{stateFile,exportFile,lockFile,reportTextFile,reportHtmlFile,reportJsonFile},
+  paths:{stateFile,exportFile,lockFile,reportTextFile,reportHtmlFile,reportJsonFile,progressFile},
   load,
   async locked(task){
    await mkdir(dir,{recursive:true,mode:0o700});
@@ -70,7 +72,8 @@ export function createSchoolStore({dir=schoolDataDir()}={}){
     });
     added++;
    }
-   if(state.candidates.length>5000)throw Error('school-dataset-full');
+   if(state.candidates.length>LOCAL_LIMIT)throw Error('school-dataset-full');
+   state.totalAttempts=(state.totalAttempts??(state.runs||[]).reduce((s,x)=>s+(x.processed||0),0))+summary.processed;
    state.runs=[...(state.runs||[]),{
     at:new Date().toISOString(),processed:summary.processed,counts:summary.counts,added
    }].slice(-100);
@@ -80,7 +83,8 @@ export function createSchoolStore({dir=schoolDataDir()}={}){
    await atomicWrite(reportTextFile,describeSession({...summary,results},{at:recordedAt}));
    await atomicWrite(reportHtmlFile,htmlSession({...summary,results},{at:recordedAt}));
    await atomicWrite(reportJsonFile,JSON.stringify({recordedAt,...summary,results},null,2));
-   return {added,total:state.candidates.length,exportFile,reportTextFile,reportHtmlFile,reportJsonFile};
+   await atomicWrite(progressFile,describeProgress(state)+'\n');
+   return {added,total:state.candidates.length,exportFile,reportTextFile,reportHtmlFile,reportJsonFile,progressFile};
   }
  });
 }

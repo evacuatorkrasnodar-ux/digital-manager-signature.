@@ -291,3 +291,30 @@ test('Conversation sessions cover every topic and preserve short natural answers
  assert.deepEqual(result.results.map(x=>x.topic),CONVERSATION.map(x=>x.id));
  assert.match(describeSession(result),/Опечатки и раскладка/);
 });
+
+test('Progress counts unique candidates, not attempts or passed exams',async()=>{
+ const {progressFor}=await import('./progress.mjs');
+ const p=progressFor({candidates:[{id:'a',topic:'ru-natural'},{id:'a',topic:'ru-natural'},{id:'b',topic:'ru-context'}],runs:[{processed:8}]});
+ assert.equal(p.total,2);assert.equal(p.target,200000);assert.equal(p.attempts,8);assert.equal(p.rows[0].count,1);
+});
+test('Progress command reads the store without calling Ollama',async()=>{
+ const out=await run(['--progress'],{output:()=>{},createClient:()=>{throw Error('must-not-connect')},
+ createStore:()=>({load:async()=>({candidates:[],runs:[]})})});
+ assert.equal(out.mode,'progress');assert.equal(out.progress.total,0);
+ assert.throws(()=>parseArgs(['--batches=13']),/12/);
+});
+test('Batch runs checkpoint after each session and continue numbering',async()=>{
+ const dir=await mkdtemp(join(tmpdir(),'seyveo-batch-'));
+ try{
+ const numbers=[];
+ const mock={models:{teacher:'teacher',student:'student',examiner:'examiner'},verifyInstalled:async()=>true,
+ teacherJson:async prompt=>{
+ const n=Number(prompt.match(/Номер вариации: (\d+)/)?.[1]);numbers.push(n);
+ return {topic:prompt.match(/"topic":"([^"]+)"/)[1],question:'Как дела, вариант '+n+'?',reference_answer:'Всё хорошо, спасибо!',criteria:['Ответить естественно','Ответить на вопрос']};
+ },examinerJson:async()=>perfect,studentText:async()=> 'Всё хорошо, спасибо!'};
+ const out=await run(['--count=2','--batches=2'],{output:()=>{},createClient:()=>mock,createStore:()=>createSchoolStore({dir})});
+ assert.equal(out.batchesCompleted,2);assert.deepEqual(numbers,[1,2,3,4]);
+ const state=await createSchoolStore({dir}).load();assert.equal(state.totalAttempts,4);
+ assert.match(await readFile(out.storage.progressFile,'utf8'),/Попыток экзамена в локальном журнале: 4/);
+ }finally{await rm(dir,{recursive:true,force:true})}
+});

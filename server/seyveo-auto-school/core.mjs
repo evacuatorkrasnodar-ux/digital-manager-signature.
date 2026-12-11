@@ -165,15 +165,16 @@ export async function evaluateOne({topic,sequence=1,generate,grade,studentAnswer
  }
  return {status:'already-passed',...detail};
 }
-export async function runAutonomousSchool({count=8,track='classic',generate,grade,studentAnswer,onStart=()=>{},onResult=()=>{}}){
+export async function runAutonomousSchool({count=8,track='classic',sequenceStart=0,generate,grade,studentAnswer,onStart=()=>{},onResult=()=>{}}){
  const curriculum=curriculumFor(track);
+ if(!Number.isSafeInteger(sequenceStart)||sequenceStart<0)throw Error('invalid-sequence');
  if(!Number.isInteger(count)||count<1||count>24)throw Error('invalid-count');
  const results=[];
  for(let i=0;i<count;i++){
   const topic=curriculum[i%curriculum.length];
   await onStart({topic,index:i+1,total:count});
   try{
-   const result=await evaluateOne({topic,sequence:i+1,generate,grade,studentAnswer});
+   const result=await evaluateOne({topic,sequence:sequenceStart+i+1,generate,grade,studentAnswer});
    results.push(result);await onResult(result);
   }catch(error){
    const result={status:'rejected',topic:topic.id,reason:String(error?.message||'school-error').slice(0,100)};
