@@ -228,7 +228,7 @@
 
  inkPicker.classList.add('sv-note-markup-picker');
  inkPicker.innerHTML=`<div data-sv-ink-picker="styles" hidden>
- <div class="sv-note-markup-head"><button type="button" class="sv-bottom-menu-grip" data-note-markup-close aria-label="Закрыть инструменты"></button></div>
+ <div class="sv-note-markup-head"><button type="button" data-note-markup-close aria-label="Закрыть инструменты">${icon('<path d="m6 9 6 6 6-6"/>')}</button></div>
  <div class="sv-smart-ink-style-options">${['pen','pencil','marker','eraser','brush','line','calligraphy','watercolor','oil','spray'].map(tool=>[tool,tool==='eraser'?'Ластик':INK_STYLES[tool]]).map(([tool,label])=>`<button type="button" data-sv-pen-style="${tool}" aria-pressed="false" aria-label="${label}" title="${label}"></button>`).join('')}</div></div>
  <div data-sv-ink-picker="width" hidden>
  <label class="sv-note-markup-range"><span>Толщина</span><input type="range" min="1" max="70" step="1" aria-label="Толщина линии" data-note-markup-width><output data-note-width-value></output></label>
