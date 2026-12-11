@@ -1273,7 +1273,7 @@ function openPreviewQuick(button){
 }
 function openQuick(button,fromHome=false){
  const i=Number(button.dataset.pwhSlot),key=readHarmony().slots[i];
- if(!HABITS[key]||(!fromHome&&space!=='care')||harmonyDemo.active||button.disabled)return;
+ if(!HABITS[key]||(!fromHome&&space!=='care')||harmonyDemo.active||(!fromHome&&button.disabled))return;
  if(!fromHome){closeQuick(false);closeCareInfo();}else $('pwQuickDetail').hidden=true;
  state=load();quickKey=key;quickButton=button;quickDay=today();
  const h=readHarmony(),r=habitReading(key,h),m=r.meta,actions=$('pwQuickActions');
@@ -1743,7 +1743,7 @@ function homeCareVisible(){
  const orb=$('orb'),home=$('homePage');
  if(!orb||!home||document.hidden||home.hidden||document.querySelector('dialog[open]'))return false;
  const r=orb.getBoundingClientRect(),cs=getComputedStyle(orb);
- return r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&cs.visibility!=='hidden'&&cs.display!=='none'&&Number(cs.opacity)>0&&!!orb.querySelector('canvas[data-seyveo-signature="home"]');
+ return r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight&&cs.visibility!=='hidden'&&cs.display!=='none'&&(homeQuick||Number(cs.opacity)>0)&&!!orb.querySelector('canvas[data-seyveo-signature="home"]');
 }
 function homeCarePosition(){
  if(!homeCareLayer)return;
@@ -1767,7 +1767,7 @@ function homeCareClose(mark=false,instant=false){
  if(homeQuick){closeHomeQuick(false,true);return;}
  clearTimeout(homeCareTimer);
  const layer=homeCareLayer,wasOpen=layer.classList.contains('is-open'),cluster=$('orbCluster'),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
- layer.classList.remove('is-open');layer.classList.add('is-folding');$('svHomeCareActions').hidden=true;
+ layer.classList.remove('is-open');layer.classList.add('is-folding');
  cluster.dataset.homeCare='folding';
  const release=()=>{if(homeCareLayer!==layer)return;cluster.dataset.homeCare='releasing';window.SEYVEO_SIGNATURE?.wake?.();homeCareClosing=setTimeout(homeCareFinish,20000);};
  // Reverse the stagger, then wait for the real 3D opening frame.
@@ -1813,7 +1813,7 @@ function homeCareAction(slot){
 }
 function homeCareOpen(stamp,manual=false){
  const cluster=$('orbCluster'),slots=window.SEYVEO_CARE_WATCH.circle();if(!cluster||!slots.length||(!manual&&!slots.some(x=>x.goal>0&&x.ratio<1)))return false;
- const layer=document.createElement('div');layer.id='svHomeCare';layer.setAttribute('aria-label','Забота на главной');layer.innerHTML='<div class="sv-home-care-heading" role="status">Пора позаботиться о себе</div><svg class="sv-home-care-art" viewBox="0 0 320 320" aria-hidden="true"></svg><button type="button" id="svHomeCareLater">Позже</button><div id="svHomeCareActions" hidden></div>';
+ const layer=document.createElement('div');layer.id='svHomeCare';layer.setAttribute('aria-label','Забота на главной');layer.innerHTML='<div class="sv-home-care-heading" role="status">Пора позаботиться о себе</div><svg class="sv-home-care-art" viewBox="0 0 320 320" aria-hidden="true"></svg><button type="button" id="svHomeCareLater">Позже</button>';
  if(manual){layer.querySelector('.sv-home-care-heading').textContent='Забота';layer.querySelector('#svHomeCareLater').textContent='Закрыть';}
  cluster.prepend(layer);homeCareLayer=layer;homeCareManual=manual;if(!manual)homeCareShown=stamp;homeCareBusy=false;
  if(!homeCarePosition()){layer.remove();homeCareLayer=null;homeCareManual=false;if(!manual)homeCareShown='';return false;}
