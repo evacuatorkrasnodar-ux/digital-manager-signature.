@@ -1,6 +1,6 @@
 /* Reserve highest important priority for the shared no-press policy. */
 @layer svStaticButtons;
-/* SEYVEO Contrast Pearl: light capsule faces only. No geometry, circle buttons, microphone or browser changes. */
+/* SEYVEO White Pearl: light capsule faces only. No geometry, circle buttons, microphone or browser changes. */
 :root[data-theme="light"]{
  --sv-capsule-contrast-face:#e1e2e4;
  --sv-capsule-contrast-rim:#d6d8da;
@@ -9,7 +9,8 @@
 }
 @layer svCapsuleContrast{
 html:root[data-theme="light"] body :is([data-sv-motion-ready],#svAllTasksTabs,#svWorkTabs,#unifiedTasksTabs,#managerCalendarTabs,#calendarViewModes,.sv-pulse-periods,.pulse-periods,.sv-doc-switch,.sv-inbox-muted-tabs,.svf-tabs,.svmc-tabs):not(:where([data-sv-subject="browser"],[data-sv-subject="browser"] *,[data-sv-browser],[data-sv-browser] *,#svBrowserIndependentDock *,[data-chat-wallpaper="sky"] *,[data-chat-wallpaper="evening"] *,[data-preview-theme="dark"] *)){
- background-color:var(--sv-capsule-contrast-face)!important;border-color:var(--sv-capsule-contrast-rim)!important;box-shadow:none!important;background-image:none!important;
+ background-color:var(--sv-white-pearl-floating-dock,#f7f8fa)!important;border-color:var(--sv-volume-card-rim,#d5d9de)!important;box-shadow:var(--sv-white-pearl-dock-shadow)!important;background-image:none!important;
+ -webkit-backdrop-filter:var(--sv-white-pearl-floating-blur,none)!important;backdrop-filter:var(--sv-white-pearl-floating-blur,none)!important;
 }
 
 html:root[data-theme="light"] body [data-sv-motion-ready]:not(:where([data-sv-subject="browser"],[data-sv-subject="browser"] *,[data-sv-browser],[data-sv-browser] *,#svBrowserIndependentDock *,[data-chat-wallpaper="sky"] *,[data-chat-wallpaper="evening"] *,[data-preview-theme="dark"] *))::before,
@@ -18,6 +19,15 @@ html:root[data-theme="light"] body :is([data-sv-motion-ready],#svAllTasksTabs,#s
  background-color:#216d68!important;background-image:none!important;box-shadow:0 3px 7px rgba(20,55,53,.20),0 1px 2px rgba(20,55,53,.10)!important;border-color:transparent!important;
 }
 
+
+/* Sound mode track: the same dock material; the green moving selection is untouched. */
+html:root[data-theme="light"] body #svSmartMusicSheet[data-music-sheet="sound"] #svAdaptiveModes{
+ background:var(--sv-white-pearl-floating-dock,#f7f8fa)!important;
+ border-color:var(--sv-volume-card-rim,#d5d9de)!important;
+ box-shadow:var(--sv-white-pearl-dock-shadow)!important;
+ -webkit-backdrop-filter:var(--sv-white-pearl-floating-blur,none)!important;
+ backdrop-filter:var(--sv-white-pearl-floating-blur,none)!important;
+}
 
 /* Selected text contrast and optical centering. Only single-choice capsules. */
 html:root[data-theme="light"] body :is([data-sv-motion-ready],#svAllTasksTabs,#svWorkTabs,#unifiedTasksTabs,#managerCalendarTabs,#calendarViewModes,.sv-pulse-periods,.pulse-periods,.sv-doc-switch,.sv-inbox-muted-tabs,.svf-tabs,.svmc-tabs):not(:where([data-sv-subject="browser"],[data-sv-subject="browser"] *,[data-sv-browser],[data-sv-browser] *,#svBrowserIndependentDock *,[data-chat-wallpaper="sky"] *,[data-chat-wallpaper="evening"] *,[data-preview-theme="dark"] *))>button:is([aria-pressed="true"],[aria-selected="true"]){
