@@ -171,3 +171,78 @@ html body button:is(
  opacity:1!important;filter:none!important;
 }
 /* Keep the focus-visible accessibility ring: only the pressed face freezes. */
+
+/* 11 Dec 2026 · Static touch: no transient push-in, scale, dim or flash.
+   Keep the actual selected/current state, voice recording, focus and disabled
+   styling. The first important layer is reserved before other control layers. */
+@layer svStaticButtons{
+ :is(button,[role="button"],input[type="button"],input[type="submit"],input[type="reset"]){
+  -webkit-tap-highlight-color:transparent!important;
+ }
+ /* Ordinary native buttons: never animate a finger-down state. Leave
+    positioning transforms on arbitrary role=button and drag surfaces alone. */
+ html body button:not(:disabled):not([aria-disabled="true"]):not(:where([aria-busy="true"],.listening,.recording,.arming,[data-recording="true"],[data-dragging="true"],#assistantButton,[data-sv-voice],.sv-voice-button,[data-voice-action])):active{
+  scale:1!important;opacity:1!important;filter:none!important;transition:none!important;
+ }
+ html body :is(
+  .sv-header-material-circle,.sv-note-nav-circle,.sv-white-pearl-circle,
+  .sv-top-action,.sv-nav-back,.sv-nav-arrow,.sv-confirm-circle,
+  .sv-home-favorites-editor-head > button,.sv-home-favorites-editor-grid > button,
+  .sv-home-favorite-tile,.paper-choice-item,.sv-card-icon-button,.sv-card-action,
+  .svcp-work-chat-back,.svcp-work-history-top,.svcp-call-button,.sv-newdock-button,
+  .sv-doc-head-icon,.sv-mail-icon-button,.sv-ink-confirm,.sv-cabinet-plus,
+  .calendar-header-add,.personal-tasks-add,#svNoteDone,#notePaperSave,
+  #svNoteHomeNew,#svcpAttachFile,#calendarAdd,#personalAddTasks,
+  #sayviSurfaceBack,#noteReviewBack,#noteReadBack,#noteScanBack,
+  footer.dock.sv-shared-dock > button:not(#assistantButton),
+  footer.dock.sv-shared-dock .sv-music-nav-only > button,
+  .sv-note-tool-row.sv-shared-dock .sv-note-tools-compact > button,
+  #svPaperNewDock > button
+ ):not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]):not(.recording):active{
+  transform:none!important;translate:none!important;scale:1!important;
+  opacity:1!important;filter:none!important;transition:none!important;animation:none!important;
+ }
+ /* Native round confirm controls share the existing volume-card Pearl
+    material. No new shell, different shadow or press paint. */
+ html:root[data-theme="light"] body :is(
+  #personalTaskSave,#svNoteDone,#svScanTextDone,#svScanAnnotationDone,
+  #notePaperDialog:not(.sv-paper-scan-page):not(.sv-markup-ready) #notePaperSave,
+  .sv-doc-edit-done,.sv-doc-scanner-done,.sv-doc-detail-save,
+  .sv-doc-picker-round.sv-wheel-done,.sv-confirm-circle,
+  #sayviSurfacePage[data-sv-subject="mail"][data-sv-mail-mode="editor"] .sv-mail-editor-header > .sv-mail-send-trigger,
+  #svHomeFavoritesEditor .sv-home-favorites-editor-head > button
+ ):not([hidden]):not(:disabled):not([aria-disabled="true"]):not(:where(footer.dock *,[data-chat-wallpaper="sky"] *,[data-chat-wallpaper="evening"] *,[data-sv-subject="browser"] *,[data-preview-theme="dark"] *)){
+  background:var(--sv-white-pearl-surface,#f7f8fa)!important;
+  background-image:none!important;
+  border:var(--sv-white-pearl-edge,1px solid #d5d9de)!important;
+  box-shadow:var(--sv-white-pearl-circle-shadow,0 2px 6px rgba(28,38,48,.07))!important;
+  -webkit-backdrop-filter:var(--sv-white-pearl-blur,none)!important;
+  backdrop-filter:var(--sv-white-pearl-blur,none)!important;
+ }
+ /* Dock faces stay exactly as they are at rest. Only suppress a
+    momentary press on unselected icons, not the current route or tool. */
+ html body :is(
+  footer.dock.sv-shared-dock:not(.seyveo-music-dock):not(.seyveo-browser-dock) > button:is(#navHome,#navTasks,#navPicture,#navManage),
+  footer.dock.sv-shared-dock.seyveo-music-dock > button:not(#assistantButton),
+  footer.dock.sv-shared-dock.seyveo-music-dock .sv-music-nav-only > button,
+  footer.dock.sv-shared-dock.seyveo-browser-dock > button[data-sv-browser-action],
+  .sv-note-tool-row.sv-shared-dock .sv-note-tools-compact > button,
+  #svPaperNewDock > button.sv-newdock-button,
+  #svNoteHomeNew
+ ):not(.active):not([aria-current="page"]):not([aria-pressed="true"]):not([aria-expanded="true"]):not([data-sv-active="true"]):not(:disabled):not([aria-disabled="true"]):active{
+  background:transparent!important;background-image:none!important;box-shadow:none!important;
+  border-color:transparent!important;
+ }
+ html body :is(
+  footer.dock.sv-shared-dock > button:not(#assistantButton),
+  footer.dock.sv-shared-dock .sv-music-nav-only > button,
+  .sv-note-tool-row.sv-shared-dock .sv-note-tools-compact > button,
+  #svPaperNewDock > button.sv-newdock-button
+ ):not(.active):not([aria-current="page"]):not([aria-pressed="true"]):not([aria-expanded="true"]):not([data-sv-active="true"]):active::before{
+  opacity:0!important;
+ }
+ /* The separate plus has its material on the enclosing dock circle. */
+ html:root[data-theme="light"] body #svNoteHomeNew:active > svg{
+  stroke:currentColor!important;color:#0B0B0D!important;
+ }
+}
