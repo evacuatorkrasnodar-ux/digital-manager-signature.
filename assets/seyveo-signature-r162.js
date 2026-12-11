@@ -509,12 +509,16 @@ function tick(){
  // The same renderer supplies Care, never a second WebGL scene. A modal-specific
  // palette must not be copied to the dock, chat or home canvases.
  const careTarget=targets.find(t=>t.c.dataset.seyveoSignature==='care'&&t.c.closest('dialog[open][data-space="care"],#svWatchGallery[open]')&&!t.c.closest('#pwCare')?.classList.contains('is-focused'));
- targets=careTarget?[careTarget]:targets.filter(t=>t.c.dataset.seyveoSignature!=='care');
- if(carePresentation!==!!careTarget){carePresentation=!!careTarget;snapshot=spareSnapshot=largeSnapshot=null;lastState='';
+ const homeCareTarget=!careTarget&&targets.find(t=>t.c.dataset.seyveoSignature==='home'&&t.c.closest('#orbCluster[data-home-care]'));
+ const homeCareActive=!!homeCareTarget;
+ const presentationTarget=careTarget||homeCareTarget;
+ targets=presentationTarget?[presentationTarget]:targets.filter(t=>t.c.dataset.seyveoSignature!=='care');
+ if(carePresentation!==!!presentationTarget){carePresentation=!!presentationTarget;snapshot=spareSnapshot=largeSnapshot=null;lastState='';
+  // Preserve the last visible Home frame while the shared engine closes;
+  // modal Care still starts with its normal initial reveal.
   if(careTarget){careTarget.c.width=careTarget.c.width;careTarget.c.removeAttribute('data-signature-painted');painted.delete(careTarget.c);}
  }
  const flower=careTarget?.c.closest('.pw-harmony-flower');
- const homeCareActive=!careTarget&&targets.some(t=>t.c.dataset.seyveoSignature==='home'&&t.c.closest('#orbCluster[data-home-care]'));
  const careMode=homeCareActive?'closed':careTarget?((flower?.classList.contains('is-intro')||flower?.classList.contains('is-picking'))?'intro':flower?.classList.contains('is-assembling')?'assemble':flower?.classList.contains('is-live-face')?'watch':flower?.classList.contains('is-complete')?'open':'closed'):'';
  largestPixels=Math.max(0,...targets.map(t=>t.side));
  const layoutChanged=targets.length!==previousTargets.length||targets.some(t=>!previousTargets.some(p=>p.c===t.c&&p.w===t.w&&p.h===t.h&&p.side===t.side&&p.x===t.x&&p.y===t.y));
