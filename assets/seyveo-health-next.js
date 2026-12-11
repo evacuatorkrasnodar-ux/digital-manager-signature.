@@ -195,8 +195,8 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 #healthScreen[data-view=summary] .sectionHead h3{font-size:17px}
 #healthScreen[data-view=summary] .metric{box-shadow:none;padding:9px 12px;border-radius:16px;min-height:65px}
 #healthScreen[data-view=summary] .metric .value{font-size:clamp(22px,5.1vw,27px)}
-#healthScreen[data-view=summary] .metric[data-empty] .value{font-size:14px;font-weight:500;line-height:1.3}
-#healthScreen[data-view=summary] .metric .top{font-size:13px;font-weight:600;line-height:1.3}
+#healthScreen[data-view=summary] .metric[data-empty] .value{font-size:12px;font-weight:400;line-height:1.4}
+#healthScreen[data-view=summary] .metric .top{font-size:15px;font-weight:600;letter-spacing:-.15px;line-height:1.25;color:var(--ink);gap:8px}
 #healthScreen[data-view=summary] .metric .unit{font-size:12px;font-weight:400}
 #healthScreen[data-view=summary] .summary-surface :is(.mood-shortcut,.cycle-shortcut){margin-top:7px;background:var(--paper);border:0;border-radius:16px;min-height:49px;padding:8px 11px}
 @media(min-width:650px){#healthScreen[data-view=summary] .metric{min-height:82px}}
@@ -206,7 +206,13 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 #healthScreen[data-view=summary] :is(.mood-shortcut,.cycle-shortcut) .info strong{font-size:15px;font-weight:600;letter-spacing:-.15px;line-height:1.25}
 #healthScreen[data-view=summary] :is(.mood-shortcut,.cycle-shortcut) .info small{font-size:12px;line-height:1.4}
 #healthScreen[data-view=summary] :is(.mood-shortcut,.cycle-shortcut)>svg{width:14px}
-#healthScreen[data-view=summary] :is(.mood-shortcut,.cycle-shortcut) .symbol svg{width:18px;height:18px}
+/* One icon scale and stroke across all summary cards. No separate icon discs. */
+#healthScreen[data-view=summary] :is(.mood-shortcut,.cycle-shortcut) .symbol{width:18px;height:18px;background:transparent;border-radius:0}
+#healthScreen[data-view=summary] :is(.mood-shortcut,.cycle-shortcut){gap:8px}
+#healthScreen[data-view=summary] :is(.metric .top,.mood-shortcut .symbol,.cycle-shortcut .symbol) svg{width:18px;height:18px;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#healthScreen[data-view=summary] .metric .top svg{color:var(--metric-accent)}
+#healthScreen[data-view=summary] .summary-surface :is(.mood-shortcut,.cycle-shortcut){padding-inline:12px}
+#healthScreen[data-view=summary] :is(.mood-shortcut,.cycle-shortcut) .info strong{color:var(--ink)}
 #healthScreen[data-view=summary] .metric[data-empty] .value{font-weight:500}
 #healthScreen[data-view=summary] .privacy{margin-top:12px}
 :host(:not([dark])) #healthScreen[data-view=mood]{background:radial-gradient(ellipse at 50% 34%,var(--mood-glow,#e0ebc9) 0,transparent 56%),linear-gradient(165deg,var(--mood-bg,#e1ece1) 0,#f6f7ef 68%,#fff 100%)}
