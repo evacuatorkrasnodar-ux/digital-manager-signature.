@@ -13933,7 +13933,9 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  const touchCenter=document.createElement('button');touchCenter.type='button';touchCenter.className='sv-touch-center';touchCenter.setAttribute('aria-label','Меню Сэйви');touchCenter.setAttribute('aria-expanded','false');touchCenter.setAttribute('aria-controls','svSayviTouchActions');
  const touchActions=document.createElement('div');touchActions.id='svSayviTouchActions';touchActions.className='sv-touch-actions';touchActions.setAttribute('role','group');touchActions.setAttribute('aria-label','Быстрые действия Сэйви');touchActions.setAttribute('aria-hidden','true');
  const touchNS='http://www.w3.org/2000/svg',touchArt=document.createElementNS(touchNS,'svg');touchArt.setAttribute('viewBox','0 0 320 320');touchArt.setAttribute('aria-hidden','true');touchArt.setAttribute('class','sv-touch-fan-art');
- touchActions.append(touchArt);touchLayer.append(touchCenter,touchActions);matterPanel.append(touchLayer);
+ // Like Home, paint the petals behind the live sphere and keep only hit targets above it.
+ const touchBackdrop=document.createElement('div');touchBackdrop.className='sv-touch-backdrop';touchBackdrop.hidden=true;touchBackdrop.append(touchArt);matterPanel.insertBefore(touchBackdrop,matterOrbCanvas);
+ touchLayer.append(touchCenter,touchActions);matterPanel.append(touchLayer);
  let touchOpen=false,touchPage='modes',touchIdle=0,touchDemoTimer=0,touchFanInner=74,touchFanSize=220,touchDemoSeen=false;
  const touchDemoKey='seyveo.soundlab.signature-fan.seen.v1',touchIdleMs=7000;
  try{touchDemoSeen=localStorage.getItem(touchDemoKey)==='1'}catch{}
@@ -13963,14 +13965,15 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   const size=Math.max(96,Math.min(w-8,Math.max(visibleDiameter*1.9,visibleDiameter+100),Math.max(visibleDiameter+64,availableY),440));
   const inner=Math.max(46,Math.min(111,160*(visibleDiameter/size)+2));
   touchLayer.style.setProperty('--touch-fan-d',size+'px');touchLayer.style.setProperty('--touch-action-w',Math.max(44,Math.min(80,size*.30))+'px');
+  Object.assign(touchBackdrop.style,{left:(localX+w/2-size/2)+'px',top:(localY+centerY-size/2)+'px',width:size+'px',height:size+'px'});
   const compact=size<220;touchLayer.classList.toggle('sv-touch-compact',compact);
   if(Math.abs(touchFanInner-inner)>.35||Math.abs(touchFanSize-size)>1){touchFanInner=inner;touchFanSize=size;paintTouchPetals()}
   if(allowDemo!==false)touchDemo();
  }
  function touchSet(open,focus=false){
   clearTimeout(touchDemoTimer);touchDemoTimer=0;
-  const next=!!open&&!touchLayer.hidden;if(next&&!touchOpen){touchPage='modes';renderTouchActions();touchMarkSeen()}
-  touchOpen=next;touchLayer.classList.toggle('sv-touch-open',touchOpen);touchCenter.setAttribute('aria-expanded',String(touchOpen));touchActions.setAttribute('aria-hidden',String(!touchOpen));for(const b of touchActions.querySelectorAll('button'))b.tabIndex=touchOpen?0:-1;touchPresence();touchArm();if(focus)touchCenter.focus({preventScroll:true});
+  const next=!!open&&!touchLayer.hidden;if(next&&!touchOpen){if(touchPage!=='modes'){touchPage='modes';renderTouchActions()}touchMarkSeen();touchBackdrop.hidden=false;/* Commit the folded geometry before starting the transition. */touchArt.getBoundingClientRect();touchActions.getBoundingClientRect()}
+  touchOpen=next;touchLayer.classList.toggle('sv-touch-open',touchOpen);touchBackdrop.classList.toggle('sv-touch-open',touchOpen);touchCenter.setAttribute('aria-expanded',String(touchOpen));touchActions.setAttribute('aria-hidden',String(!touchOpen));for(const b of touchActions.querySelectorAll('button'))b.tabIndex=touchOpen?0:-1;touchPresence();touchArm();if(focus)touchCenter.focus({preventScroll:true});
  }
  function touchPresence(){
   const listening=$('carVoiceMic').getAttribute('aria-pressed')==='true';
@@ -13998,14 +14001,15 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  function paintTouchPetals(){
   const specs=touchPage==='modes'?touchModeSpecs:touchOtherSpecs;
   const point=(r,a)=>[160+r*Math.cos(a*Math.PI/180),160+r*Math.sin(a*Math.PI/180)].map(v=>v.toFixed(2)).join(' ');
-  const outer=154,inner=touchFanInner;
+  const outer=145.5,inner=Math.min(touchFanInner,outer-24);
   touchArt.innerHTML='<defs><linearGradient id="svTouchPearl" x2="95%" y2="100%"><stop stop-color="#fff"/><stop offset="1" stop-color="#dce5e3"/></linearGradient></defs>';
   for(let i=0;i<specs.length;i++){
-   const angle=-150+i*60,a=angle-29.4,b=angle+29.4,g=document.createElementNS(touchNS,'g');
+   const angle=-150+i*60,a=angle-30,b=angle+30,g=document.createElementNS(touchNS,'g');
    g.setAttribute('class','sv-touch-petal');g.style.setProperty('--touch-turn',(-i*30)+'deg');g.style.setProperty('--touch-delay',(i*35)+'ms');g.style.setProperty('--touch-reverse',((specs.length-i-1)*35)+'ms');
    const p=document.createElementNS(touchNS,'path');
    p.setAttribute('d','M'+point(outer,a)+' A'+outer+' '+outer+' 0 0 1 '+point(outer,b)+' L'+point(inner,b)+' A'+inner+' '+inner+' 0 0 0 '+point(inner,a)+' Z');
-   p.setAttribute('fill','url(#svTouchPearl)');p.setAttribute('fill-opacity','.86');p.setAttribute('stroke','#a2b8b2');p.setAttribute('stroke-width','.65');p.setAttribute('vector-effect','non-scaling-stroke');g.append(p);touchArt.append(g);
+   p.setAttribute('fill','url(#svTouchPearl)');p.setAttribute('fill-opacity','.70');g.append(p);
+   const seam=document.createElementNS(touchNS,'path');seam.setAttribute('d','M'+point(inner,b)+' L'+point(outer,b));seam.setAttribute('stroke','#a2b8b2');seam.setAttribute('stroke-width','1.35');seam.setAttribute('stroke-opacity','.8');seam.setAttribute('vector-effect','non-scaling-stroke');g.append(seam);touchArt.append(g);
   }
   const buttonR=(inner+outer)/2;
   for(const [i,b] of Array.from(touchActions.querySelectorAll('button')).entries()){
@@ -14037,13 +14041,15 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  :host .sv-sayvi-touch .sv-touch-center{position:absolute!important;z-index:3;left:50%!important;top:var(--touch-center-y,45%)!important;transform:translate(-50%,-50%)!important;width:var(--touch-diameter,130px)!important;height:var(--touch-diameter,130px)!important;min-width:44px!important;min-height:44px!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;box-shadow:none!important;pointer-events:auto!important;cursor:pointer;touch-action:manipulation}
  :host .sv-touch-center:focus-visible{outline:2px solid #216d68!important;outline-offset:3px}
  :host .sv-sayvi-touch #svSayviTouchActions{position:absolute!important;z-index:2;inset:auto!important;left:50%!important;top:var(--touch-center-y,45%)!important;transform:translate(-50%,-50%);width:var(--touch-fan-d,220px);height:var(--touch-fan-d,220px);overflow:visible!important;pointer-events:none!important}
- :host .sv-touch-fan-art{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+ :host .sv-touch-backdrop{position:absolute!important;z-index:0!important;pointer-events:none!important;overflow:visible!important;margin:0!important;padding:0!important}
+ :host .sv-touch-backdrop[hidden]{display:none!important}
+ :host .sv-touch-fan-art{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;shape-rendering:geometricPrecision}
  :host .sv-touch-petal{transform-origin:160px 160px;transform:rotate(var(--touch-turn)) scale(.25);opacity:0;transition:transform .65s cubic-bezier(.2,.8,.2,1),opacity .4s ease;transition-delay:var(--touch-reverse)}
  :host .sv-touch-open .sv-touch-petal{transform:rotate(0) scale(1);opacity:1;transition-delay:var(--touch-delay)}
- :host .sv-sayvi-touch #svSayviTouchActions>.sv-touch-action{position:absolute!important;z-index:2;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;box-sizing:border-box!important;width:var(--touch-action-w,64px)!important;min-width:44px!important;min-height:44px!important;height:44px!important;padding:0!important;margin:0!important;background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important;color:#216d68!important;opacity:0;visibility:hidden;pointer-events:none!important;transform:translate(-50%,-50%) scale(.75)!important;transition:opacity .25s ease,transform .33s cubic-bezier(.2,.8,.2,1),visibility .33s!important;transition-delay:var(--touch-reverse)!important;cursor:pointer;touch-action:manipulation}
- :host .sv-sayvi-touch.sv-touch-open #svSayviTouchActions>.sv-touch-action{opacity:1;visibility:visible;pointer-events:auto!important;transform:translate(-50%,-50%) scale(1)!important;transition-delay:var(--touch-delay)!important}
+ :host .sv-sayvi-touch #svSayviTouchActions>.sv-touch-action{position:absolute!important;z-index:2;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;box-sizing:border-box!important;width:var(--touch-action-w,64px)!important;min-width:44px!important;min-height:44px!important;height:44px!important;padding:0!important;margin:0!important;background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important;color:#216d68!important;opacity:0;visibility:hidden;pointer-events:none!important;transform:translate(-50%,-50%)!important;transition:opacity .25s ease,visibility .25s!important;transition-delay:0ms!important;cursor:pointer;touch-action:manipulation}
+ :host .sv-sayvi-touch.sv-touch-open #svSayviTouchActions>.sv-touch-action{opacity:1;visibility:visible;pointer-events:auto!important;transform:translate(-50%,-50%)!important;transition-delay:var(--touch-delay)!important}
  :host .sv-sayvi-touch .sv-touch-icon{display:grid;place-items:center;box-sizing:border-box;width:24px;height:24px;flex:none;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
- :host .sv-sayvi-touch .sv-touch-icon svg{width:24px!important;height:24px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.55!important}
+ :host .sv-sayvi-touch .sv-touch-icon svg{width:24px!important;height:24px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.55!important;shape-rendering:geometricPrecision;stroke-linecap:round;stroke-linejoin:round;filter:none!important}
  :host .sv-touch-action:focus-visible{outline:2px solid #216d68!important;outline-offset:2px;border-radius:8px}
  :host .sv-sayvi-touch #svSayviTouchActions>.sv-touch-action>.sv-touch-label{font:500 11px/1.1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;color:#35443f!important;white-space:nowrap;text-align:center;letter-spacing:0!important}
  :host .sv-sayvi-touch.sv-touch-compact #svSayviTouchActions>.sv-touch-action{gap:1px}
