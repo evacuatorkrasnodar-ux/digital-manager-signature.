@@ -1086,8 +1086,8 @@ try {
  let careMode='',careSince=null,careFromAmount=.7,careFromClose=0;
  // Preserve the approved jade S and pearl petals in all presentations.
  function setCareMode(value){
-  const next=['closed','open','intro','assemble','watch'].includes(value)?value:'';if(next===careMode)return;
-  const was=!!careMode;careFromAmount=(careMode==='intro'||next==='assemble'&&!was)&&Number.isFinite(presentedAmount)?presentedAmount:.72;careFromClose=(careMode==='intro'||next==='assemble'&&!was)&&Number.isFinite(presentedClose)?presentedClose:0;careMode=next;careSince=null;
+  const next=['closed','open','intro','assemble','watch','home-release'].includes(value)?value:'';if(next===careMode)return;
+  const was=!!careMode;careFromAmount=(careMode==='intro'||next==='assemble'&&!was||next==='home-release')&&Number.isFinite(presentedAmount)?presentedAmount:.72;careFromClose=(careMode==='intro'||next==='assemble'&&!was||next==='home-release')&&Number.isFinite(presentedClose)?presentedClose:0;careMode=next;careSince=null;
   // Reset the existing optical glass material on every presentation handoff.
   glass.emissiveIntensity=.052;
   if(was!==!!next)releaseFastCache();
@@ -2054,13 +2054,16 @@ try {
   if(careMode&&careSince===null)careSince=t;
   const careElapsed=careSince===null?0:t-careSince;
   const watchMode=careMode==='watch',watchOpen=careMode==='open'||watchMode;
-  const careAnimating=!reduced&&(careMode==='intro'||careMode==='assemble'&&careElapsed<1800||watchMode||watchOpen&&careElapsed<3000);
+  const careAnimating=!reduced&&(careMode==='intro'||(careMode==='assemble'||careMode==='home-release')&&careElapsed<1800||watchMode||watchOpen&&careElapsed<3000);
   let careClose=0;
   if(careMode==='intro'){
    careClose=0;amount=reduced?.72:.68+.26*(.5-.5*Math.cos(careElapsed/6500*2*Math.PI));
   }else if(careMode==='assemble'){
    const u=reduced?1:clamp(careElapsed/1800,0,1),ease=u*u*(3-2*u);
    careClose=careFromClose+(1-careFromClose)*ease;amount=careFromAmount*(1-ease);
+  }else if(careMode==='home-release'){
+   const u=reduced?1:clamp(careElapsed/1800,0,1),ease=u*u*(3-2*u);
+   careClose=careFromClose*(1-ease);amount=careFromAmount*(1-ease);
   }else if(careMode){
    const u=watchOpen?(reduced?1:clamp((careElapsed-1100)/1900,0,1)):0;
    const ease=u*u*(3-2*u);
@@ -2149,7 +2152,7 @@ try {
    }
    if(!keepAA&&!hdrVisible)hideUltraAA();
    // Copy during the same render task, before WebGL may discard its buffer.
-   if(sharedEmbed)sharedNotify('present',aaVisible&&aaDisplayCanvas&&!aaDisplayCanvas.hidden?aaDisplayCanvas:renderer.domElement,{care:!!careMode,careMode,careClose,careAmount:amount,fps:Math.round(fps||0),moving,fast:fastShown,aa:aaEnabled,pixels:renderer.domElement.width,referenceCSS:sharedReferenceCSS,studio:studioUltraEnabled?'ultra':studioEnabled?'studio':'original'});
+   if(sharedEmbed)sharedNotify('present',aaVisible&&aaDisplayCanvas&&!aaDisplayCanvas.hidden?aaDisplayCanvas:renderer.domElement,{care:!!careMode,careMode,careClose,careAmount:amount,careReleased:careMode==='home-release'&&(reduced||careElapsed>=1800),fps:Math.round(fps||0),moving,fast:fastShown,aa:aaEnabled,pixels:renderer.domElement.width,referenceCSS:sharedReferenceCSS,studio:studioUltraEnabled?'ultra':studioEnabled?'studio':'original'});
    presentedAmount=amount;presentedClose=careClose;presentedYaw=angle;presentedPitch=pitch;
    dirty=false;
   }
