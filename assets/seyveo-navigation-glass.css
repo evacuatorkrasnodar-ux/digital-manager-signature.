@@ -915,7 +915,8 @@ html:root[data-theme="light"] body #seyveoPayDialog#seyveoPayDialog:not(#svWorkS
 @layer seyveo-avatar-header-material{
  :root[data-theme="light"]{
   --sv-header-glass-face:var(--sv-white-pearl-header-face,var(--sv-white-pearl-floating-dock));
-  --sv-header-glass-filter:var(--sv-white-pearl-floating-blur);
+  /* Header glass must not inherit the flat dock's disabled blur. */
+  --sv-header-glass-filter:blur(16px) saturate(108%);
   --sv-header-glass-mask:linear-gradient(to bottom,#000 0,#000 calc(100% - 24px),transparent 100%);
  }
  html:root[data-theme="light"] body #svcpWorkChatScreen #svcpInboxSheet.sv-inbox-overlay:is([data-sv-inbox-screen="settings"],[data-sv-inbox-screen="notifications"],[data-sv-inbox-screen="muted-chats"]) > .sv-inbox-sheet-panel > .sv-inbox-sheet-head::before,
