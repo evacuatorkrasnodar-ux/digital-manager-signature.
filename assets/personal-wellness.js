@@ -1728,6 +1728,7 @@ window.SEYVEO_CARE_WATCH=Object.freeze({
 const homeCareStyle=document.createElement('style');
 homeCareStyle.textContent='#pwHomeCareTimeRow{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;margin:12px 0}#pwHomeCareTimeRow[hidden],#svHomeCare[hidden],#svHomeCareActions[hidden]{display:none!important}#svHomeCare{position:absolute;z-index:0;pointer-events:none;isolation:isolate}#orbCluster[data-home-care] #orb{z-index:2!important}#orbCluster[data-home-care]{overflow:visible!important}#svHomeCare svg.sv-home-care-art{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}#svHomeCare .sv-home-care-sector{transform-origin:160px 160px;opacity:0;transform:rotate(var(--fan)) scale(.25);transition:transform .65s cubic-bezier(.2,.8,.2,1),opacity .4s;transition-delay:var(--delay)}#svHomeCare.is-open .sv-home-care-sector{transform:rotate(0) scale(1);opacity:1}#svHomeCare .sv-home-care-heading{position:absolute;bottom:100%;left:0;right:0;text-align:center;font-size:16px;font-weight:500;line-height:1.3;color:#216d68;opacity:0;transition:opacity .35s .35s;white-space:nowrap}#svHomeCare.is-open .sv-home-care-heading{opacity:1}#svHomeCare .sv-home-care-leaf{position:absolute;transform:translate(-50%,-50%);width:44px;min-height:44px;display:grid;justify-items:center;align-content:center;gap:1px;color:#216d68;background:none;border:0;padding:0;opacity:0;pointer-events:none;font-size:9px;line-height:1.1;text-align:center;transition:opacity .3s .45s}#svHomeCare.is-open .sv-home-care-leaf{opacity:1;pointer-events:auto}#svHomeCare .sv-home-care-leaf svg{width:24px;height:24px}#svHomeCare .sv-home-care-leaf.is-done{opacity:.55}#svHomeCareActions{position:absolute;top:100%;left:50%;transform:translateX(-50%);width:min(280px,90vw);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;pointer-events:auto;z-index:4;color:#216d68;background:var(--surface,#fff);border-radius:16px;padding:8px}#svHomeCareActions button,#svHomeCareLater{font:inherit;font-size:12px;color:#216d68;border:1px solid #216d6833;border-radius:20px;background:#fff;padding:6px 10px}#svHomeCareLater{position:absolute;top:100%;left:50%;transform:translateX(-50%);pointer-events:auto}#svHomeCare.is-open #svHomeCareLater{opacity:1}#svHomeCare:not(.is-open) #svHomeCareLater{visibility:hidden}@media(prefers-reduced-motion:reduce){#svHomeCare *{transition:none!important}}';
 homeCareStyle.textContent+="\n#homePage:has(#orbCluster[data-home-care]) :is(.message,#svHomeLivingLine){visibility:hidden!important;pointer-events:none!important}\n#svHomeCare .sv-home-care-heading{bottom:calc(100% + 10px);font-size:clamp(15px,3.8vw,20px);font-weight:500;letter-spacing:-.025em}\n#svHomeCare .sv-home-care-leaf{width:clamp(46px,15%,74px);font-size:clamp(10px,2.4vw,12px);line-height:1.15;gap:3px}\n#svHomeCare .sv-home-care-leaf svg{width:clamp(22px,6vw,30px);height:clamp(22px,6vw,30px)}\n#svHomeCareLater{top:calc(100% + 6px);background:transparent!important;border:0!important;box-shadow:none!important;font-size:13px;color:#216d68;min-height:44px;padding:0 18px}\n#svHomeCareActions{top:calc(100% + 5px);box-shadow:0 5px 24px #216d6812;background:#fff;max-width:90vw}\n#svHomeCare .sv-home-care-sector.is-active path{animation:svHomeCarePulse 3s ease-in-out infinite}\n@keyframes svHomeCarePulse{0%,100%{fill-opacity:.78}50%{fill-opacity:1}}\n@media(prefers-reduced-motion:reduce){#svHomeCare .sv-home-care-sector.is-active path{animation:none}}\n";
+homeCareStyle.textContent+='\nhtml.sv-home-care-active body #homePage .message,html.sv-home-care-active body #homePage #svHomeLivingLine,html.sv-home-care-active body #homePage #headline,html.sv-home-care-active body #homePage #subline{opacity:0!important;visibility:hidden!important;pointer-events:none!important}#svHomeCare .sv-home-care-leaf{width:44px;height:44px;min-height:44px;gap:0}#svHomeCare .sv-home-care-leaf svg{width:clamp(25px,6.6vw,34px);height:clamp(25px,6.6vw,34px)}#svHomeCare .sv-home-care-sector.is-active path{animation:none;fill-opacity:.88}#svHomeCare.is-open .sv-home-care-sector.is-active path{animation:svHomeCarePulse 3s ease-in-out infinite}';
 document.head.append(homeCareStyle);
 const homeCareTime=$('pwHomeCareTime');
 homeCareTime.addEventListener('change',()=>{if(!harmonyDemo.active&&/^([01]\d|2[0-3]):[0-5]\d$/.test(homeCareTime.value)&&writeHarmony(h=>h.homeTime=homeCareTime.value))$('pwFaceOfferStatus').textContent='Напоминание на главной: '+homeCareTime.value;});
@@ -1742,7 +1743,7 @@ function homeCareVisible(){
 function homeCarePosition(){
  if(!homeCareLayer)return;
  const orb=$('orb'),cluster=$('orbCluster'),r=orb.getBoundingClientRect(),c=cluster.getBoundingClientRect();
- const size=Math.min(innerWidth-16,Math.max(r.width,r.height)*1.85,Math.max(0,2*Math.min(r.top+r.height/2-36,innerHeight-r.top-r.height/2-60)),500);
+ const size=Math.min(innerWidth-16,Math.max(r.width,r.height)*1.95,Math.max(0,2*Math.min(r.top+r.height/2-36,innerHeight-r.top-r.height/2-60)),520);
  if(size<r.width+35)return false;
  Object.assign(homeCareLayer.style,{width:size+'px',height:size+'px',left:(r.left+r.width/2-c.left-size/2)+'px',top:(r.top+r.height/2-c.top-size/2)+'px'});
  return true;
@@ -1752,7 +1753,7 @@ function homeCareClose(mark=false,instant=false){
  clearTimeout(homeCareTimer);clearTimeout(homeCareClosing);
  if(mark&&!homeCareManual&&homeCareShown){try{localStorage.setItem(homeCareSeenKey,homeCareShown)}catch{}}
  const layer=homeCareLayer;layer.classList.remove('is-open');$('svHomeCareActions').hidden=true;
- const finish=()=>{layer.remove();homeCareLayer=null;homeCareBusy=false;homeCareManual=false;homeCareClosing=0;$('orbCluster')?.removeAttribute('data-home-care');window.SEYVEO_SIGNATURE?.wake?.();};
+ const finish=()=>{layer.remove();homeCareLayer=null;homeCareBusy=false;homeCareManual=false;homeCareClosing=0;$('orbCluster')?.removeAttribute('data-home-care');document.documentElement.classList.remove('sv-home-care-active');window.SEYVEO_SIGNATURE?.wake?.();};
  if(instant)finish();else homeCareClosing=setTimeout(finish,850);
 }
 function homeCareAction(slot){
@@ -1778,19 +1779,20 @@ function homeCareOpen(stamp,manual=false){
  cluster.prepend(layer);homeCareLayer=layer;homeCareManual=manual;if(!manual)homeCareShown=stamp;homeCareBusy=false;
  if(!homeCarePosition()){layer.remove();homeCareLayer=null;homeCareManual=false;if(!manual)homeCareShown='';return false;}
  const svg=layer.querySelector('.sv-home-care-art'),defs=document.createElementNS(PWH_SVG,'defs');
- for(const id of ['pwhPearl','pwhDialTint','pwhRimMetal','pwhRimInset']){const source=$(id);if(source){const copy=source.cloneNode(true);copy.id='svHomeCare-'+id;defs.append(copy)}}
+ for(const id of ['pwhPearl','pwhDialTint']){const source=$(id);if(source){const copy=source.cloneNode(true);copy.id='svHomeCare-'+id;defs.append(copy)}}
  svg.append(defs);
  const active=manual?null:slots.find(x=>x.goal>0&&x.ratio<1);
  slots.forEach((slot,i)=>{
   const geometry=harmonySector(slots.length,i,true),g=document.createElementNS(PWH_SVG,'g');g.setAttribute('class','sv-home-care-sector'+(slot===active?' is-active':''));g.style.setProperty('--fan',(-i*30)+'deg');g.style.setProperty('--delay',(i*35)+'ms');
-  const path=document.createElementNS(PWH_SVG,'path');path.setAttribute('d',geometry.path);path.setAttribute('fill','url(#svHomeCare-'+(slot===active?'pwhDialTint':'pwhPearl')+')');path.setAttribute('stroke','#cbdad6');path.setAttribute('stroke-width','.5');g.append(path);svg.append(g);
-  const button=document.createElement('button');button.type='button';button.className='sv-home-care-leaf';button.classList.toggle('is-done',slot.ratio>=1);button.setAttribute('aria-label',slot.label);button.innerHTML=slot.icon;const label=document.createElement('span');label.textContent=slot.label;button.append(label);
+  const path=document.createElementNS(PWH_SVG,'path');path.setAttribute('d',geometry.path);path.setAttribute('fill','url(#svHomeCare-'+(slot===active?'pwhDialTint':'pwhPearl')+')');path.setAttribute('stroke','none');path.setAttribute('fill-opacity',slot===active?'.85':'.58');g.append(path);svg.append(g);
+  const button=document.createElement('button');button.type='button';button.className='sv-home-care-leaf';button.classList.toggle('is-done',slot.ratio>=1);button.setAttribute('aria-label',slot.label);button.innerHTML=slot.icon;button.title=slot.label;
   const a=Math.atan2(geometry.cy-160,geometry.cx-160);button.style.left=(50+40*Math.cos(a))+'%';button.style.top=(50+40*Math.sin(a))+'%';button.onclick=()=>homeCareAction(slot);layer.append(button);
  });
- const rim=document.createElementNS(PWH_SVG,'circle');rim.setAttribute('cx','160');rim.setAttribute('cy','160');rim.setAttribute('r','146.5');rim.setAttribute('fill','none');rim.setAttribute('stroke','url(#svHomeCare-pwhRimMetal)');rim.setAttribute('stroke-width','2.3');rim.setAttribute('class','sv-home-care-sector');rim.style.setProperty('--fan','0deg');rim.style.setProperty('--delay','150ms');svg.append(rim);
+
  $('svHomeCareLater').onclick=()=>homeCareClose(true);
- cluster.setAttribute('data-home-care','');window.SEYVEO_SIGNATURE?.wake?.();
- homeCareTimer=setTimeout(()=>{if(homeCareLayer===layer)layer.classList.add('is-open')},400);
+ cluster.setAttribute('data-home-care','closing');document.documentElement.classList.add('sv-home-care-active');window.SEYVEO_SIGNATURE?.wake?.();
+ // The fan opens only after the actual shared renderer presents a closed yin-yang frame.
+ homeCareTimer=setTimeout(()=>{if(homeCareLayer===layer&&!layer.classList.contains('is-open')){homeCareClose(false,true);if(!manual)homeCareShown='';}},20000);
  return true;
 }
 function homeCareCheck(){
@@ -1802,6 +1804,7 @@ function homeCareCheck(){
  const stamp=today()+'T'+h.homeTime;let seen='';try{seen=localStorage.getItem(homeCareSeenKey)||''}catch{}
  if(seen!==stamp&&homeCareShown!==stamp)homeCareOpen(stamp);
 }
+window.addEventListener('seyveo:home-care-closed',()=>{if(homeCareLayer&&!homeCareClosing){clearTimeout(homeCareTimer);homeCareLayer.classList.add('is-open');}});
 window.SEYVEO_HOME_CARE=Object.freeze({toggle(){
  if(homeCareLayer){if(homeCareClosing){homeCareClose(false,true);return homeCareVisible()&&homeCareOpen('',true);}homeCareClose(true);return true;}
  if(!homeCareVisible()||harmonyDemo.active)return false;
