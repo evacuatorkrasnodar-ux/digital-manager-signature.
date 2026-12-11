@@ -232,7 +232,7 @@ try {
   // Two-drop seal: the jade S fills the complete left region, the
   // pearl wing meets it at the same seam. The lower pearl petal is
   // folded into the silhouette until the original model opens.
-  if(amount===-1){
+  if(amount===-1||(part===2&&amount<0)){
    const y=clamp(refY+(p[1]-sphereY)*refR/ry,refTop,refBottom);
    const [lo,d,c,b,a,hi]=referenceBounds(y);
    const x=refX+(p[0]-sphereX)*refR/rx;
@@ -241,7 +241,9 @@ try {
    const closedLeft=part===1?b:lo;
    const closedRight=part===0?b:part===1?hi:lo+.0001*(d-lo);
    const u=right-left>1e-8?clamp((x-left)/(right-left),0,1):1;
-   return [sphereX+(closedLeft+(closedRight-closedLeft)*u-refX)*rx/refR,p[1]];
+   const sealed=sphereX+(closedLeft+(closedRight-closedLeft)*u-refX)*rx/refR;
+   // Lower wing follows intermediate spherical latitudes instead of a long chord.
+   return [part===2?p[0]+(sealed-p[0])*(-amount):sealed,p[1]];
   }
   if(!part||!amount)return p;
   const dx=part===1?-.82:.82,dy=part===1?-.22:.22;
@@ -396,7 +398,7 @@ try {
    for(let k=0;k<N;k++){
     const p=points[k],f=projected(p,1),b=projected(p,.932);
     // Fade the shoulder into the spherical rim and the pointed ends.
-    f[2]-=shoulderDepth[k]*smooth(f[2]/.32);
+    f[2]-=shoulderDepth[k]*smooth(f[2]/.32)*(part===2&&amount<0?1+amount:1);
     front.push(f);back.push(b);out.push(...f);
    }
    for(const p of back)out.push(...p);
@@ -406,7 +408,7 @@ try {
      const k=ring[j],f=front[k],b=back[k];
      // Shallow inward rounding of the wall, bounded by the existing
      // front/back depth. Fade it out at the sphere rim and the tips.
-     const round=.0015*Math.sin(Math.PI*t)**2*smooth(f[2]/.32);
+     const round=.0015*Math.sin(Math.PI*t)**2*smooth(f[2]/.32)*(part===2&&amount<0?1+amount:1);
      const xg=gradientX[k],yg=gradientY[k];
      out.push(f[0]+(b[0]-f[0])*t+xg*round,
               f[1]+(b[1]-f[1])*t-yg*round,
@@ -428,7 +430,8 @@ try {
     const z=Math.sqrt(Math.max(0,1-px*px-py*py));
     const t=clamp(z/.32,0,1),fade=smooth(t),fp=6*t*(1-t)/.32;
     const u=clamp(shoulderDistance[k]/shoulderWidth,0,1);
-    const dp=-2*shoulderAmplitude/shoulderWidth*(1-u)**2*(1+2*u);
+    const relief=part===2&&amount<0?1+amount:1;
+    const dp=-2*shoulderAmplitude/shoulderWidth*(1-u)**2*(1+2*u)*relief;
     let gx=gradientX[k],gy=gradientY[k];
     if(amount&&(part||amount===-1)&&dp!==0){
      const [x,y]=base[k],h=.05;
@@ -442,7 +445,7 @@ try {
       gx=xg;gy=yg;
      }
     }
-    const factor=1-shoulderDepth[k]*fp;
+    const factor=1-shoulderDepth[k]*fp*relief;
     // Upper petal only: soften the dark reflected band on its inner
     // right-hand turn. Keep the rounded geometry and perimeter fixed;
     // taper the normal correction continuously into the original face.
@@ -501,6 +504,13 @@ try {
    closed.setIndex(indices);surfaceNormals(closed,-1);
    (geometry.morphAttributes.position??=[]).push(closed.attributes.position);
    (geometry.morphAttributes.normal??=[]).push(closed.attributes.normal);
+   // Three lower-only intermediate samples keep the shell above the inner glass.
+   // Reuse the same topology, indices and original open geometry.
+   if(part===2)for(const close of [.25,.5,.75]){
+    const sample=new T.BufferGeometry();sample.setAttribute('position',new T.BufferAttribute(positions(-close),3));sample.setIndex(indices);surfaceNormals(sample,-close);
+    geometry.morphAttributes.position.push(sample.attributes.position);
+    geometry.morphAttributes.normal.push(sample.attributes.normal);
+   }
   }
   // Surface-distance mask for the real rounded shoulder of each solid.
   // Exclude the circular silhouette and keep the pointed ends unmodified.
@@ -2135,7 +2145,15 @@ try {
    if(sharedEmbed){
     shells[0].morphTargetInfluences[0]=careClose;
     shells[1].morphTargetInfluences[1]=careClose;
-    shells[2].morphTargetInfluences[1]=careClose;
+    // Piecewise spherical samples for the lower wing only, in both directions.
+    // Preserve the breathing influence and keep total morph weights <= 1.
+    const lower=shells[2].morphTargetInfluences,rest=clamp(1-amount,0,1);
+    const progress=rest>1e-8?clamp(careClose/rest,0,1)*4:0;
+    const segment=Math.min(3,Math.floor(progress)),fraction=progress-segment;
+    const order=[-1,2,3,4,1];
+    for(let i=1;i<lower.length;i++)lower[i]=0;
+    if(order[segment]>=0)lower[order[segment]]=rest*(1-fraction);
+    lower[order[segment+1]]=rest*fraction;
     // The folded petal must not leave a reflective silver sliver at the rim.
     shells[2].visible=careClose<.99999;
    }
