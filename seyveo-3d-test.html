@@ -1087,7 +1087,7 @@ try {
  // Preserve the approved jade S and pearl petals in all presentations.
  function setCareMode(value){
   const next=['closed','open','intro','assemble','watch'].includes(value)?value:'';if(next===careMode)return;
-  const was=!!careMode;careFromAmount=careMode==='intro'&&Number.isFinite(presentedAmount)?presentedAmount:.72;careFromClose=careMode==='intro'&&Number.isFinite(presentedClose)?presentedClose:0;careMode=next;careSince=null;
+  const was=!!careMode;careFromAmount=(careMode==='intro'||next==='assemble'&&!was)&&Number.isFinite(presentedAmount)?presentedAmount:.72;careFromClose=(careMode==='intro'||next==='assemble'&&!was)&&Number.isFinite(presentedClose)?presentedClose:0;careMode=next;careSince=null;
   // Reset the existing optical glass material on every presentation handoff.
   glass.emissiveIntensity=.052;
   if(was!==!!next)releaseFastCache();
@@ -2149,7 +2149,7 @@ try {
    }
    if(!keepAA&&!hdrVisible)hideUltraAA();
    // Copy during the same render task, before WebGL may discard its buffer.
-   if(sharedEmbed)sharedNotify('present',aaVisible&&aaDisplayCanvas&&!aaDisplayCanvas.hidden?aaDisplayCanvas:renderer.domElement,{care:!!careMode,fps:Math.round(fps||0),moving,fast:fastShown,aa:aaEnabled,pixels:renderer.domElement.width,referenceCSS:sharedReferenceCSS,studio:studioUltraEnabled?'ultra':studioEnabled?'studio':'original'});
+   if(sharedEmbed)sharedNotify('present',aaVisible&&aaDisplayCanvas&&!aaDisplayCanvas.hidden?aaDisplayCanvas:renderer.domElement,{care:!!careMode,careMode,careClose,careAmount:amount,fps:Math.round(fps||0),moving,fast:fastShown,aa:aaEnabled,pixels:renderer.domElement.width,referenceCSS:sharedReferenceCSS,studio:studioUltraEnabled?'ultra':studioEnabled?'studio':'original'});
    presentedAmount=amount;presentedClose=careClose;presentedYaw=angle;presentedPitch=pitch;
    dirty=false;
   }
