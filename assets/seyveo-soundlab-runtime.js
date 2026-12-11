@@ -5563,8 +5563,8 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  const labPlayerIcon=path=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>';
  const labPlayerButton=(label,path)=>{const el=document.createElement('button');el.type='button';el.className='sv-lab-player-icon';el.setAttribute('aria-label',label);el.title=label;el.innerHTML=labPlayerIcon(path);return el};
  const shuffleButton=labPlayerButton('Перемешать','<path d="M3 6h2.5c5.5 0 7.5 12 13 12H21m-4-4 4 4-4 4M3 18h2.5c5.5 0 7.5-12 13-12H21m-4-4 4 4-4 4"/>');
- const previousButton=labPlayerButton('Предыдущая композиция','<path d="M5 5v14M19 5l-11 7 11 7z"/>');
- const nextButton=labPlayerButton('Следующая композиция','<path d="M19 5v14M5 5l11 7-11 7z"/>');
+ const previousButton=labPlayerButton('Предыдущая композиция','<path d="M12 6.5 Q12 5.05 10.7 5.92 L2.95 11.08 Q1.57 12 2.95 12.92 L10.7 18.08 Q12 18.95 12 17.5 Z M22 6.5 Q22 5.05 20.7 5.92 L12.95 11.08 Q11.57 12 12.95 12.92 L20.7 18.08 Q22 18.95 22 17.5 Z" fill="currentColor" stroke="none" style="fill:currentColor!important;stroke:none!important"/>');
+ const nextButton=labPlayerButton('Следующая композиция','<path d="M2 6.5 Q2 5.05 3.3 5.92 L11.05 11.08 Q12.43 12 11.05 12.92 L3.3 18.08 Q2 18.95 2 17.5 Z M12 6.5 Q12 5.05 13.3 5.92 L21.05 11.08 Q22.43 12 21.05 12.92 L13.3 18.08 Q12 18.95 12 17.5 Z" fill="currentColor" stroke="none" style="fill:currentColor!important;stroke:none!important"/>');
  const repeatButton=labPlayerButton('Повтор очереди','<path d="M4 10V8a3 3 0 0 1 3-3h13m-4-4 4 4-4 4M20 14v2a3 3 0 0 1-3 3H4m4-4-4 4 4 4"/><path class="sv-lab-repeat-one" d="m10.5 10 1.5-1.5v7"/>');
  const queueButton=labPlayerButton('Очередь','<path d="M4 5h16M4 10h16M4 15h8M4 20h8m4-6 4.5 3-4.5 3z"/>');
  const labVolumeOn='<path d="M3 9h4l5-4v14l-5-4H3zM16 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/>';
@@ -5654,7 +5654,7 @@ const compactStyle=document.createElement('style');compactStyle.textContent=`
  audio.addEventListener('volumechange',syncPlayerVolume);document.addEventListener('seyveo:adaptive-sound',syncPlayerVolume);
  document.addEventListener('seyveo:volume-state',()=>{syncPlayerVolume();if(ac)syncStudioInputBudget();acousticAutoApply()});
  document.addEventListener('seyveo:audio-route',syncPlayerVolume);syncPlayerVolume();
- function syncPlayerIcon(){const paused=audio.paused;playButton.innerHTML=labPlayerIcon(paused?'<path d="M8 5.5 18 12 8 18.5z"/>':'<path d="M9 5v14m6-14v14"/>')}
+ function syncPlayerIcon(){const paused=audio.paused;playButton.innerHTML=labPlayerIcon(paused?'<path d="M7.5 6.1 Q7.5 4.5 8.95 5.4 L18.05 11 Q19.65 12 18.05 13 L8.95 18.6 Q7.5 19.5 7.5 17.9 Z" fill="currentColor" stroke="none" style="fill:currentColor!important;stroke:none!important"/>':'<path d="M7.1 3.2h2.5a1 1 0 0 1 1 1v15.6a1 1 0 0 1-1 1H7.1a1 1 0 0 1-1-1V4.2a1 1 0 0 1 1-1zM14.4 3.2h2.5a1 1 0 0 1 1 1v15.6a1 1 0 0 1-1 1h-2.5a1 1 0 0 1-1-1V4.2a1 1 0 0 1 1-1z" fill="currentColor" stroke="none" style="fill:currentColor!important;stroke:none!important"/>');playButton.setAttribute('aria-label',paused?'Воспроизвести':'Пауза');playButton.setAttribute('aria-pressed',String(!paused))}
  for(const event of ['play','pause','ended'])audio.addEventListener(event,syncPlayerIcon);syncPlayerIcon();
  function labMusicArtKey(file){return [String(file.name||'').trim().toLocaleLowerCase('ru-RU'),String(file.size||0),String(file.lastModified||0)].join('|')}
  function paintLabMusicArt(tile,key,src){
