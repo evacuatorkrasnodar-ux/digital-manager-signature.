@@ -1072,7 +1072,7 @@
    routeBody.scrollTop=oldScroll;
   }
   function outputSheet(options={}){
-   ensureRouteDialog();if(routeDialog.open)return true;routeOptions=options;routeOpener=options.opener||d.activeElement;routeNotice='';try{routeDialog.showModal()}catch{return false}renderRoute();return true;
+   ensureRouteDialog();if(routeDialog.open)return true;routeOptions=options;routeOpener=options.opener||d.activeElement;routeNotice='';routeDialog.querySelector('#svSharedAudioOutputTitle').textContent=options.title==='Sound Connect'?'Sound Connect':'Выход звука';try{routeDialog.showModal()}catch{return false}renderRoute();return true;
   }
   output?.addEventListener('click',()=>outputSheet());
   w.SEYVEO_AUDIO_OUTPUT=Object.freeze({open:outputSheet});
