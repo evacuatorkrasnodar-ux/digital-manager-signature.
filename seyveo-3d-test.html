@@ -1049,7 +1049,21 @@ try {
   g.setAttribute('svFrostDepth',new T.Float32BufferAttribute(frostDepth,1));
   g.setAttribute('svFlowPath',new T.Float32BufferAttribute(flowPath,1));
   g.setAttribute('svFlowAcross',new T.Float32BufferAttribute(flowAcross,1));
-  g.setAttribute('svContact',new T.Float32BufferAttribute(contact,1));g.setIndex(indices);g.computeBoundingSphere();return g;
+  g.setAttribute('svContact',new T.Float32BufferAttribute(contact,1));g.setIndex(indices);
+  // The lower optical channel must close with the moving jade boundary.
+  // Its right edge follows the same chord as the jade shell, while its
+  // recessed depth prevents an exposed glass spike in intermediate poses.
+  // The upper channel and both normal open poses remain bit-for-bit unchanged.
+  if(sharedEmbed&&part===1){
+   const folded=[],foldedNormals=[];
+   for(let i=0;i<points.length;i+=3){
+    const y=points[i+1],x=-Math.sqrt(Math.max(0,1-y*y));
+    folded.push(x,y,0);foldedNormals.push(x,y,0);
+   }
+   g.morphAttributes.position=[new T.Float32BufferAttribute(folded,3)];
+   g.morphAttributes.normal=[new T.Float32BufferAttribute(foldedNormals,3)];
+  }
+  g.computeBoundingSphere();return g;
  }
  // Keep the material the same as the existing interior, including glow.
  // The inner ball remains behind the channels during petal deformation.
@@ -2156,6 +2170,9 @@ try {
     lower[order[segment+1]]=rest*fraction;
     // The folded petal must not leave a reflective silver sliver at the rim.
     shells[2].visible=careClose<.99999;
+    // The lower glass follows the seal, not the stationary idle contour.
+    channels[1].morphTargetInfluences[0]=careClose;
+    channels[1].visible=careClose<.99999;
    }
    group.rotation.y=angle;group.rotation.x=pitch;
    fastShown=false;
