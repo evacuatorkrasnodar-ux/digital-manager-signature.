@@ -943,10 +943,10 @@ html:root body dialog#svHomeFavoritesEditor .sv-home-favorites-editor-grid > .sv
     so the scrolling cards below remain unobscured. */
  html:root[data-theme="light"] body dialog#svHomeFavoritesEditor .sv-home-favorites-pinned::before{
   inset:calc(-1 * var(--sv-home-avatar-top-inset,20px)) -18px 0!important;
-  /* Exact shared material of .sv-new-avatar-pinned-head in navigation-glass.css. */
-  background:var(--sv-white-pearl-floating-dock)!important;
-  -webkit-backdrop-filter:var(--sv-white-pearl-floating-blur)!important;
-  backdrop-filter:var(--sv-white-pearl-floating-blur)!important;
+  /* Exact shared header material, independent from flat dock paint. */
+  background:var(--sv-header-glass-face,rgba(247,247,248,.46))!important;
+  -webkit-backdrop-filter:var(--sv-header-glass-filter,blur(16px) saturate(108%))!important;
+  backdrop-filter:var(--sv-header-glass-filter,blur(16px) saturate(108%))!important;
   -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 6px),transparent 100%)!important;
   mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 6px),transparent 100%)!important;
   opacity:1!important;
