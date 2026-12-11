@@ -1605,7 +1605,7 @@ html[data-theme="light"]:not(.sv-music-player-open) #svSmartMusicSheet[data-musi
 
 </div>
 </section>
-</header><main class="home-main" id="homePage"><section id="stage" class="stage" data-mode="attention"><div id="orbCluster" class="orb-cluster"><button id="orb" class="plasma" aria-label="Действия Сэйви; удержание — голос"></button></div><div class="message" aria-live="polite"><div id="kicker" class="kicker">Сэйви · на связи</div><h2 id="headline"></h2><p id="subline"></p><div id="quietSignal" class="seyveo-quiet-signal" aria-hidden="true"><span class="quiet-signal-line quiet-signal-line--left"></span><span class="quiet-signal-line quiet-signal-line--right"></span><span class="quiet-signal-pearl"></span></div></div>
+</header><main class="home-main" id="homePage"><section id="stage" class="stage" data-mode="attention"><div id="orbCluster" class="orb-cluster"><button id="orb" class="plasma" aria-label="Общаться с Сэйви: нажмите для сообщения, удерживайте для голоса"></button></div><div class="message" aria-live="polite"><div id="kicker" class="kicker">Сэйви · на связи</div><h2 id="headline"></h2><p id="subline"></p><div id="quietSignal" class="seyveo-quiet-signal" aria-hidden="true"><span class="quiet-signal-line quiet-signal-line--left"></span><span class="quiet-signal-line quiet-signal-line--right"></span><span class="quiet-signal-pearl"></span></div></div>
 <aside id="seyveoNameTip" class="seyveo-name-tip" role="note" hidden><span><strong>Я Сэйви.</strong> Можешь называть меня Сэй.</span><button id="seyveoNameTipClose" type="button" aria-label="Скрыть подсказку об имени">Понятно</button></aside>
 <section id="svSmartStartHome" class="sv-smart-start-home" hidden aria-labelledby="svSmartStartHomeTitle">
  <p class="sv-smart-start-home-kicker">SEYVEO · знакомство</p>
@@ -2932,7 +2932,7 @@ html[data-theme="light"]:not(.sv-music-player-open) #svSmartMusicSheet[data-musi
   </div>
  </section>
 </section>
-</main><div id="voiceHint" class="voice-hint" role="status" aria-live="polite"></div>
+</main><div id="voiceHint" class="voice-hint" role="status" aria-live="polite">Нажмите — написать · удерживайте — говорить</div>
 <div id="wakeVoiceStatus" class="wake-voice-status" role="status" aria-live="polite" hidden><span class="wake-voice-dot" aria-hidden="true"></span><span id="wakeVoiceLabel">Ожидаю «SEYVEO»</span><button id="wakeVoiceStop" type="button">Выключить</button></div></div><!-- SEYVEO My Signature · one source for dock and Life heading. -->
 <svg class="seyveo-my-symbols" width="0" height="0" viewBox="0 0 1 1" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none">
  <defs>
@@ -6347,107 +6347,14 @@ window.SEYVEO_CONVERSATION_TOGGLE_VOICE=()=>{
   question.blur();
   startVoice();
 };
-// Home sphere: the short tap owns the command fan; holding still speaks.
+// Home sphere: a tap opens the SAME assistant composer; holding speaks.
 const homeOrb=$('orb');
-const svSphereFan=(()=>{
- const root=document.documentElement,cluster=$('orbCluster'),ns='http://www.w3.org/2000/svg';
- let layer=null,level=0,idle=0,fold=0,opening=0,closing=false,demoTimer=0,seen=false;
- const DEMO_KEY='seyveo-assistant-fan-seen-v1',IDLE_MS=7000;
- try{seen=localStorage.getItem(DEMO_KEY)==='1'}catch{}
- const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
- const activeHome=()=>!$('homePage')?.hidden&&(!location.hash||location.hash==='#home')&&!root.classList.contains('seyveo-conversation')&&homeOrb.parentElement===cluster;
- const exclusive=()=>cluster?.hasAttribute('data-home-care')||cluster?.hasAttribute('data-home-music-wheel')||!!document.querySelector('dialog[open]')||!!window.SEYVEO_GLOBAL_SEARCH?.isOpen?.();
- const items=[
-  ['voice','Голос','<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21m-3 0h6"/>',-150],
-  ['director','Режиссёр','<path d="M12 2.5 14.5 9.5 21.5 12 14.5 14.5 12 21.5 9.5 14.5 2.5 12 9.5 9.5Z"/>',-90],
-  ['recognize','Распознать','<path d="M3 10v4M6.6 7.5v9M10.2 3.8v16.4M13.8 7v10M17.4 5.5v13M21 10v4"/>',-30],
-  ['more','Ещё','<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',30],
-  ['search','Поиск','<circle cx="10.8" cy="10.8" r="6.6"/><path d="m15.7 15.7 5 5"/>',90],
-  ['write','Написать','<path d="M4 5h16v12H9l-5 4V5ZM8 9h8m-8 4h6"/>',150]
- ];
- const extra=[
-  ['settings','Настройки','<circle cx="12" cy="12" r="3"/><path d="m10 3-.8 2.5-2 .9-2.5-1.1-2 3.4 2.1 1.8v2.8l-2.1 1.8 2 3.4 2.5-1.1 2 .9.8 2.5h4l.8-2.5 2-.9 2.5 1.1 2-3.4-2.1-1.8v-2.8l2.1-1.8-2-3.4-2.5 1.1-2-.9L14 3Z"/>',-135],
-  ['shortcuts','Действия','<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>',-45],
-  ['history','История','<path d="M4 11a8 8 0 1 1 2 6M4 5v6h6M12 8v4l3 2"/>',45],
-  ['back','Назад','<path d="m15 5-7 7 7 7"/>',135]
- ];
- function markSeen(){seen=true;try{localStorage.setItem(DEMO_KEY,'1')}catch{}}
- function place(){
-  if(!layer||!activeHome()||exclusive())return false;
-  const r=homeOrb.getBoundingClientRect(),c=cluster.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
-  const canvas=homeOrb.querySelector('canvas[data-seyveo-signature]'),cr=canvas?.getBoundingClientRect();
-  const visualWidth=cr?.width>0?Math.min(r.width,cr.width):r.width*.75;
-  const rail=$('svHomeFavorites'),railTop=rail&&!rail.hidden?rail.getBoundingClientRect().top:innerHeight-65;
-  const size=Math.min(520,innerWidth-16,visualWidth*1.95,2*Math.min(y-32,railTop-y-8));
-  if(!r.width||!r.height||size<Math.max(170,visualWidth+18))return false;
-  Object.assign(layer.style,{width:size+'px',height:size+'px',left:(x-c.left-size/2)+'px',top:(y-c.top-size/2)+'px'});
-  return true;
- }
- function finish(){
-  clearTimeout(idle);clearTimeout(fold);clearTimeout(opening);layer?.remove();layer=null;closing=false;level=0;
-  cluster?.removeAttribute('data-sv-assistant-fan');root.classList.remove('sv-assistant-fan-open');homeOrb.setAttribute('aria-expanded','false');
- }
- function close(instant=false){
-  clearTimeout(idle);if(!layer)return;
-  if(instant){finish();return}if(closing)return;
-  closing=true;clearTimeout(opening);layer.classList.remove('is-open');layer.classList.add('is-folding');
-  for(const b of layer.querySelectorAll('button'))b.tabIndex=-1;
-  homeOrb.setAttribute('aria-expanded','false');fold=setTimeout(finish,reduced()?0:780);
- }
- function arm(){clearTimeout(idle);if(layer&&!closing)idle=setTimeout(()=>close(),IDLE_MS)}
- function act(key){
-  if(key==='more'||key==='back'){render(key==='more'?1:0);return}
-  close(true);
-  if(key==='voice'){window.SEYVEO_CONVERSATION_TOGGLE_VOICE?.();return}
-  if(key==='write'){if(typeof window.SEYVEO_CONVERSATION?.open==='function')window.SEYVEO_CONVERSATION.open();else openComposer();return}
-  if(key==='search'){window.SEYVEO_GLOBAL_SEARCH?.open?.();return}
-  if(key==='director'){window.SEYVEO_MUSIC_SMART?.soundSheet?.();return}
-  if(key==='recognize'){window.SEYVEO_MUSIC_SMART?.recognitionSheet?.();return}
-  if(key==='settings'){location.hash='#manage';return}
-  if(key==='history'){window.SEYVEO_CHAT_HISTORY?.open?.();return}
-  if(key==='shortcuts'){$('openAssistantQuickSettings')?.click()}
- }
- function render(which){
-  if(!layer)return;level=which;clearTimeout(opening);layer.classList.remove('is-open','is-folding');
-  layer.replaceChildren();const entries=level?extra:items;
-  const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 320 320');svg.setAttribute('aria-hidden','true');svg.classList.add('sv-af-art');
-  const dark=root.dataset.theme==='dark';svg.innerHTML='<defs><linearGradient id="svAfPearl" x2="95%" y2="100%"><stop stop-color="'+(dark?'#384b49':'#fff')+'"/><stop offset="1" stop-color="'+(dark?'#182a28':'#dce5e3')+'"/></linearGradient></defs>';
-  layer.append(svg);
-  const point=(r,a)=>[160+r*Math.cos(a*Math.PI/180),160+r*Math.sin(a*Math.PI/180)].map(v=>v.toFixed(3)).join(' ');
-  for(const [i,[key,label,icon,angle]] of entries.entries()){
-   const half=180/entries.length,a=angle-half,b=angle+half;
-   const g=document.createElementNS(ns,'g');g.classList.add('sv-af-sector');g.style.setProperty('--af-turn',(-i*30)+'deg');g.style.setProperty('--af-in',(i*35)+'ms');g.style.setProperty('--af-out',((entries.length-i-1)*35)+'ms');
-   const p=document.createElementNS(ns,'path');p.setAttribute('d','M'+point(151,a)+' A151 151 0 0 1 '+point(151,b)+' L'+point(48,b)+' A48 48 0 0 0 '+point(48,a)+' Z');p.setAttribute('fill','url(#svAfPearl)');p.setAttribute('fill-opacity','.74');g.append(p);
-   const seam=document.createElementNS(ns,'path');seam.setAttribute('d','M'+point(48,b)+' L'+point(151,b));seam.setAttribute('stroke','#a2b8b2');seam.setAttribute('stroke-width','.9');seam.setAttribute('vector-effect','non-scaling-stroke');g.append(seam);svg.append(g);
-   const button=document.createElement('button');button.type='button';button.className='sv-af-action';button.setAttribute('aria-label',label);button.tabIndex=-1;button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+icon+'</svg><span>'+label+'</span>';button.style.left=(50+39*Math.cos(angle*Math.PI/180))+'%';button.style.top=(50+39*Math.sin(angle*Math.PI/180))+'%';button.onclick=e=>{e.stopPropagation();act(key)};layer.append(button);
-  }
-  const current=layer;opening=setTimeout(()=>{if(layer===current&&!closing){current.classList.add('is-open');for(const b of current.querySelectorAll('button'))b.tabIndex=0;arm()}},reduced()?0:40);
- }
- function open(){
-  if(!activeHome()||exclusive()||!cluster)return false;
-  if(layer)finish();
-  layer=document.createElement('section');layer.id='svAssistantFan';layer.setAttribute('aria-label','Быстрые действия Сэйви');cluster.prepend(layer);
-  if(!place()){finish();return false}
-  cluster.setAttribute('data-sv-assistant-fan','');root.classList.add('sv-assistant-fan-open');homeOrb.setAttribute('aria-expanded','true');render(0);markSeen();return true;
- }
- function toggle(){if(!activeHome()||exclusive())return false;if(layer&&!closing){close();return true}return open()}
- function demo(){clearTimeout(demoTimer);if(seen||layer||!activeHome()||exclusive()||!root.classList.contains('sv-home-empty-arrived')||root.classList.contains('sv-home-empty-arriving')||root.classList.contains('sv-r162-home-flight')||document.hidden)return;demoTimer=setTimeout(()=>{if(!seen&&activeHome()&&!exclusive())open()},650)}
- function sync(){if(layer&&(!activeHome()||exclusive()||!place()))close(true);else if(!layer)demo()}
- homeOrb.setAttribute('aria-expanded','false');homeOrb.setAttribute('aria-label','Действия Сэйви; удержание — голос');
- document.addEventListener('keydown',e=>{if(layer&&e.key==='Escape'){e.preventDefault();close()}});
- document.addEventListener('pointerdown',e=>{if(layer&&!layer.contains(e.target)&&!homeOrb.contains(e.target))close(true)},true);
- document.addEventListener('visibilitychange',()=>{if(document.hidden)close(true);else demo()});
- window.addEventListener('resize',sync,{passive:true});window.addEventListener('hashchange',()=>{close(true);demo()});window.addEventListener('seyveo:home-sayvi-arrived',demo);
- new MutationObserver(sync).observe(cluster,{attributes:true,attributeFilter:['data-home-care','data-home-music-wheel']});
- let previousHomeState='';new MutationObserver(()=>{const state=['sv-home-empty-arrived','sv-home-empty-arriving','sv-r162-home-flight','seyveo-conversation'].map(c=>root.classList.contains(c)).join(',');if(state!==previousHomeState){previousHomeState=state;sync()}}).observe(root,{attributes:true,attributeFilter:['class']});
- window.addEventListener('load',demo,{once:true});return {toggle,close};
-})();
 let orbHoldTimer=null,orbHoldStarted=false,orbLastLongPress=0;
 homeOrb.addEventListener('pointerdown',event=>{
  if(event.button!==0||event.isPrimary===false)return;
  clearTimeout(orbHoldTimer);orbHoldStarted=false;
  orbHoldTimer=setTimeout(()=>{
-  orbHoldStarted=true;svSphereFan.close(true);dismissOrbBrand();
+  orbHoldStarted=true;dismissOrbBrand();
   if(!document.documentElement.classList.contains('seyveo-conversation'))startVoice();
  },500);
 });
@@ -6468,8 +6375,7 @@ homeOrb.addEventListener('click',()=>{
  if(document.documentElement.classList.contains('seyveo-conversation')){
    window.SEYVEO_CONVERSATION_TOGGLE_VOICE?.();return;
  }
- if(svSphereFan.toggle())return;
- // Outside the Home command fan, preserve the existing conversation route.
+ // One tap opens Chat even when a saved draft was left in the old strip.
  if(typeof window.SEYVEO_CONVERSATION?.open==='function'){
    window.SEYVEO_CONVERSATION.open();
    hint.classList.remove('active');
@@ -11105,27 +11011,25 @@ html:root[data-theme="light"][data-theme].sv-r162-home-active:not(.sv-music-ambi
 html:root[data-theme="light"][data-theme].sv-r162-home-active:not(.sv-music-ambient):not(.seyveo-conversation) body #homePage :is(#stage,#orbCluster)::after{
  content:none!important;display:none!important;
 }
-/* SEYVEO: the living sphere floats freely, without the former contact platform. */
-html:root[data-theme][data-theme] body #homePage #orb#orb::after,
-html:root[data-theme][data-theme] body #homePage #orb#orb[data-signature-frame-ready]::after{
- content:none!important;display:none!important;opacity:0!important;background:none!important;box-shadow:none!important;
+/* Local neutral contact shadow, behind the actual canvas. No blur/filter
+   on the renderer, no full-scene halo, and no new paint during flight. */
+html:root[data-theme][data-theme].sv-r162-home-active body #homePage #orb#orb::after{
+ content:""!important;display:block!important;position:absolute!important;
+ left:50%!important;top:88%!important;right:auto!important;bottom:auto!important;
+ width:58%!important;height:9%!important;margin:0!important;
+ transform:translateX(-50%)!important;z-index:1!important;pointer-events:none!important;
+ border:0!important;border-radius:50%!important;box-shadow:none!important;
+ background:radial-gradient(ellipse at center,rgba(42,46,49,.16) 0%,rgba(42,46,49,.075) 29%,rgba(42,46,49,.025) 51%,transparent 73%)!important;
+ filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ opacity:0!important;transition:opacity .55s ease!important;
 }
-/* Six-petal assistant command fan, independent of the Music and Care wheels. */
-html:root body #homePage #orbCluster[data-sv-assistant-fan]{overflow:visible!important}
-html:root body #homePage #orbCluster[data-sv-assistant-fan] #orb{z-index:2!important}
-html:root body #homePage #orbCluster #svAssistantFan{position:absolute;isolation:auto;z-index:auto;pointer-events:none!important;color:#216d68}
-#svAssistantFan .sv-af-art{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:0;pointer-events:none}
-#svAssistantFan .sv-af-sector{transform-origin:160px 160px;transform:rotate(var(--af-turn)) scale(.25);opacity:0;transition:transform .55s cubic-bezier(.2,.8,.2,1),opacity .35s ease;transition-delay:var(--af-in)}
-#svAssistantFan.is-open .sv-af-sector{transform:rotate(0) scale(1);opacity:1}
-#svAssistantFan.is-folding .sv-af-sector{transition-delay:var(--af-out)}
-html:root body #homePage #svAssistantFan button.sv-af-action{position:absolute;z-index:5!important;display:flex!important;flex-direction:column;justify-content:center;align-items:center;gap:3px;box-sizing:border-box;width:76px;min-width:44px;height:50px;min-height:44px;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;background-image:none!important;transform:translate(-50%,-50%)!important;color:#216d68!important;opacity:0;pointer-events:none!important;transition:opacity .2s ease;touch-action:manipulation}
-html:root body #homePage #svAssistantFan.is-open button.sv-af-action{opacity:1;pointer-events:auto!important}
-#svAssistantFan .sv-af-action svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;flex:none}
-#svAssistantFan .sv-af-action span{font:500 clamp(9px,2.4vw,12px)/1.1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;white-space:nowrap;color:#35443f}
-#svAssistantFan .sv-af-action:focus-visible{outline:2px solid currentColor!important;outline-offset:1px}
-html:root.sv-assistant-fan-open body #homePage #stage > .message{visibility:hidden!important;pointer-events:none!important}
-html[data-theme="dark"] #svAssistantFan .sv-af-action span{color:#e1e9e7}
-@media(prefers-reduced-motion:reduce){#svAssistantFan *{transition:none!important}}
+html:root[data-theme][data-theme].sv-r162-home-active.sv-home-empty-arrived:not(.sv-r162-home-flight):not(.sv-home-empty-arriving):not(.seyveo-conversation) body #homePage #orb#orb[data-signature-frame-ready]::after{opacity:1!important}
+html:root[data-theme="dark"][data-theme].sv-r162-home-active body #homePage #orb#orb::after{
+ background:radial-gradient(ellipse at center,rgba(0,0,0,.32) 0%,rgba(0,0,0,.15) 30%,rgba(0,0,0,.05) 55%,transparent 75%)!important;
+}
+@media(prefers-reduced-motion:reduce){
+ html:root[data-theme][data-theme].sv-r162-home-active body #homePage #orb#orb::after{transition:none!important}
+}
 </style>
 <script id="svOptionalDiagnostics">
 (()=>{'use strict';
