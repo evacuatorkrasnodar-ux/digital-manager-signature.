@@ -37,14 +37,13 @@
  transition:transform 360ms cubic-bezier(.22,1,.36,1),opacity 200ms ease!important;
 }
 :root[data-theme="dark"] footer.dock.sv-shared-dock.sv-dock-selection-ready > .sv-dock-active-indicator{opacity:1!important}
-:root[data-theme="dark"] footer.dock.sv-shared-dock.sv-dock-indicator-pressing > .sv-dock-active-indicator{--sv-indicator-scale:.992}
 
 /* Smart Notebook · the four resting icons already have equal round 52px
    targets (44px on compact devices). Only make their inset MATERIAL exact. */
 html:root[data-theme="light"] body dialog#noteReviewDialog.notes-dialog.note-review-dialog[open]:not(.sv-note-keyboard-open)
- .sv-note-bottom .sv-note-tool-row.sv-shared-dock > .sv-note-tools-compact > button:is([aria-pressed="true"],[aria-expanded="true"],:active),
+ .sv-note-bottom .sv-note-tool-row.sv-shared-dock > .sv-note-tools-compact > button:is([aria-pressed="true"],[aria-expanded="true"]),
 html:root[data-theme="dark"] body dialog#noteReviewDialog.notes-dialog.note-review-dialog[open]:not(.sv-note-keyboard-open)
- .sv-note-bottom .sv-note-tool-row.sv-shared-dock > .sv-note-tools-compact > button:is([aria-pressed="true"],[aria-expanded="true"],:active){
+ .sv-note-bottom .sv-note-tool-row.sv-shared-dock > .sv-note-tools-compact > button:is([aria-pressed="true"],[aria-expanded="true"]){
  box-sizing:border-box!important;aspect-ratio:1/1!important;border-radius:50%!important;
  border:var(--sv-inset-rim)!important;background:var(--sv-inset-fill)!important;
  box-shadow:var(--sv-inset-depth)!important;
@@ -55,7 +54,7 @@ html:root[data-theme="dark"] body dialog#noteReviewDialog.notes-dialog.note-revi
 /* Legacy New Note inset was removed. The new Home-equivalent button owns its own CSS. */
 /* Ink Studio · the existing compact top icons are square by contract.
    Don't alter their layout or drawing controls, only the active circle. */
-html:root body #notePaperDialog.sv-paper-studio[open] .sv-paper-top #svPaperNewDock > button.sv-newdock-button:not(:disabled):is([data-sv-active="true"],:active){
+html:root body #notePaperDialog.sv-paper-studio[open] .sv-paper-top #svPaperNewDock > button.sv-newdock-button:not(:disabled)[data-sv-active="true"]{
  box-sizing:border-box!important;aspect-ratio:1/1!important;border-radius:50%!important;
  border:var(--sv-inset-rim)!important;background:var(--sv-inset-fill)!important;
  box-shadow:var(--sv-inset-depth)!important;
@@ -82,21 +81,12 @@ html:root body dialog#calendarSpaceDialog.cal-space-dialog[open][data-space="hea
  transition:opacity .18s ease,transform .18s ease!important;
 }
 html:root body dialog#calendarSpaceDialog.cal-space-dialog[open][data-space="health"]
- > footer.dock.sv-shared-dock .sv-health-dock-tab:is([aria-pressed="true"],:active)::before{
+ > footer.dock.sv-shared-dock .sv-health-dock-tab[aria-pressed="true"]::before{
  opacity:1!important;transform:translate(-50%,-50%) scale(1)!important;
 }
 html:root body dialog#calendarSpaceDialog.cal-space-dialog[open][data-space="health"]
  > footer.dock.sv-shared-dock .sv-health-dock-tab > :is(svg,span){position:relative!important;z-index:1!important}
 
-/* Health's separate Search action is a round pearl button already. On
-   contact it takes the same inset finish without changing its footprint. */
-html:root body dialog#calendarSpaceDialog.cal-space-dialog[open][data-space="health"]
- > footer.dock.sv-shared-dock > #navManage:active{
- border-radius:50%!important;border:var(--sv-inset-rim)!important;
- background:var(--sv-inset-fill)!important;box-shadow:var(--sv-inset-depth)!important;
- -webkit-backdrop-filter:var(--sv-inset-blur)!important;backdrop-filter:var(--sv-inset-blur)!important;
- opacity:1!important;
-}
 
 @media(prefers-reduced-motion:reduce){
  html:root body dialog#calendarSpaceDialog[data-space="health"] .sv-health-dock-tab::before{
