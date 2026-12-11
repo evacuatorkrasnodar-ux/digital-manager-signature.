@@ -246,15 +246,20 @@ html:root body #svGlobalSearch #svSearchEntry>.sv-search-entry-glyph{
 html:root body #svGlobalSearch #svSearchEntry>input#svGlobalSearchInput{
  all:unset!important;display:block!important;box-sizing:border-box!important;
  width:100%!important;min-width:0!important;height:24px!important;
+ align-self:center!important;justify-self:stretch!important;margin:0!important;padding:0!important;transform:none!important;translate:none!important;text-align:left!important;
  font:400 16px/24px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif!important;
  color:var(--text)!important;caret-color:var(--text)!important;
  -webkit-appearance:none!important;appearance:none!important;
  -webkit-text-size-adjust:100%!important;text-size-adjust:100%!important;
 }
 html:root body #svGlobalSearch #svSearchEntry>input#svGlobalSearchInput::placeholder{
- font:400 14px/24px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif!important;
+ font:inherit!important;line-height:24px!important;
  letter-spacing:normal!important;color:var(--secondary)!important;opacity:1!important;
 }
+html:root[data-theme="light"] body #svGlobalSearch #svSearchEntry>input#svGlobalSearchInput::placeholder{
+ color:#737a81!important;
+}
+html:root body #svGlobalSearch #svSearchEntry>.sv-search-entry-glyph{align-self:center!important}
 html:root body #svGlobalSearch #svSearchEntry>#svGlobalSearchClear:not([hidden]){
  display:grid!important;place-items:center!important;width:26px!important;min-width:26px!important;
  height:32px!important;min-height:32px!important;margin:0!important;padding:0!important;
