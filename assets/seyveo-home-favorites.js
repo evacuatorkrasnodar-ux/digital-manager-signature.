@@ -148,6 +148,8 @@ card.addEventListener('click',e=>{
 function icon(id){const lib=window.SEYVEO_APP_ICONS;return lib.svg(lib.has(id)?id:'generic').outerHTML;}
 function launch(id){
  const item=byId[id];if(!item||(id.startsWith('business-')&&!businessEnabled()))return;
+ // Only the Home shortcut opens the inline Care circle. World settings keep their original route.
+ if(id==='care'&&window.SEYVEO_HOME_CARE?.toggle?.()){usage[id]=Math.min(10000,(Number(usage[id])||0)+1);save(USAGE,usage);return;}
  const result=item.action?.();
  if(!item.action){
   const source=document.querySelector(item.selector);
