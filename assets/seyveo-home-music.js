@@ -80,7 +80,7 @@ function init(){
  function radialFinish(){clearTimeout(radialTimer);clearTimeout(radialOpening);radial?.remove();radial=null;radialClosing=false;cluster?.removeAttribute('data-home-music-wheel');root.classList.remove('sv-home-music-wheel');schedule();}
  function radialClose(instant=false){if(!radial)return;if(instant){radialFinish();return;}if(radialClosing)return;radialClosing=true;cluster?.setAttribute('data-home-music-wheel','folding');clearTimeout(radialOpening);radial.classList.remove('is-open');radial.classList.add('is-folding');radialTimer=setTimeout(radialFinish,matchMedia('(prefers-reduced-motion: reduce)').matches?0:900);}
  function radialSync(){
-  if(!radial||radialClosing)return;
+  if(!radial||radialClosing||root.classList.contains('sv-listening-ambient'))return;
   if(!radialPlace()){radialClose(true);return;}
   const st=window.SEYVEO_MUSIC?.state?.()||{},playing=!!st.playing,has=st.trackIndex>=0;
   const radioMode=has&&st.source==='radio',station=radioMode?window.SEYVEO_RADIO?.currentStation?.():null;
@@ -183,7 +183,7 @@ function init(){
  }
  function hide(){if(!panel.hidden)panel.hidden=true;if(!back.hidden)back.hidden=true;replaceWeather(false)}
  function updateTime(){
-  if(panel.hidden||document.hidden)return;
+  if(panel.hidden||document.hidden||root.classList.contains('sv-listening-ambient'))return;
   const total=Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:0,now=Math.max(0,audio.currentTime||0),ratio=total?Math.min(1,now/total):0;
   const value=String(Math.round(ratio*1000)),progress=(ratio*100).toFixed(2)+'%',left=fmt(now),right=total?'−'+fmt(total-now):'—';
   if(seek.disabled!==!total)seek.disabled=!total;if(seek.value!==value)seek.value=value;
@@ -201,7 +201,7 @@ function init(){
   }
  }
  function layout(){
-  frame=0;const route=onHome();root.classList.toggle('sv-home-inline-music-route',route);
+  frame=0;if(root.classList.contains('sv-listening-ambient'))return;const route=onHome();root.classList.toggle('sv-home-inline-music-route',route);
   const target=$('svSayviHomeWeather');
   if(weather!==target){replaceWeather(false);if(weather&&observer)observer.unobserve(weather);weather=target;if(weather&&observer)observer.observe(weather)}
   const musicState=window.SEYVEO_MUSIC?.state?.();
@@ -279,6 +279,7 @@ function init(){
  for(const name of ['playing','play','pause','ended','emptied','error'])audio.addEventListener(name,schedule);
  for(const name of ['timeupdate','durationchange','loadedmetadata'])audio.addEventListener(name,()=>{updateTime();if(!radial&&!radialDismissed&&onHome()&&(!audio.paused||window.SEYVEO_MUSIC?.state?.().homeSession))schedule()});
  document.addEventListener('seyveo:music-state',schedule);
+ document.addEventListener('seyveo:ambient-state',()=>{if(!root.classList.contains('sv-listening-ambient')){radialSync();schedule()}});
  for(const name of ['hashchange','seyveo:route-changed','seyveo:home-weather-position','seyveo:home-shortcuts-layout','seyveo:home-sayvi-arrived','resize'])window.addEventListener(name,schedule,{passive:true});
  window.visualViewport?.addEventListener('resize',schedule,{passive:true});
  const careObserver=new MutationObserver(schedule);if(cluster)careObserver.observe(cluster,{attributes:true,attributeFilter:['data-home-care']});
