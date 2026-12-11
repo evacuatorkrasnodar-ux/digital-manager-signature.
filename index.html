@@ -12277,6 +12277,32 @@ html:root body #sayviMusicPage#sayviMusicPage #sayviMusicCollection#sayviMusicCo
 html:root body #sayviMusicPage#sayviMusicPage #sayviMusicCollection#sayviMusicCollection[data-collection-mode="tracks"] > .sv-queue-picker-panel > .sv-queue-picker-results::before,html:root body #sayviMusicPage#sayviMusicPage #sayviMusicCollection#sayviMusicCollection[data-collection-mode="tracks"] > .sv-queue-picker-panel > .sv-queue-picker-results::after{content:none!important;display:none!important}
 html:root body #sayviMusicPage#sayviMusicPage #sayviMusicCollection#sayviMusicCollection[data-collection-mode="tracks"] > .sv-queue-picker-panel > .sv-queue-picker-results{overflow-y:auto!important;overflow-x:hidden!important}
 </style>
+<style id="svQueuePickerCapsuleSoftShadow">
+/* Only the Add Music category capsule: no dock-sized rectangular halo. */
+html:root body #sayviMusicPage #sayviMusicCollection .sv-queue-picker-tabs{
+ --sv-white-pearl-dock-shadow:0 1px 3px rgba(28,38,48,.045);
+ --sv-volume-card-shadow:0 1px 3px rgba(28,38,48,.045);
+ --sv-white-pearl-floating-blur:none;
+}
+@layer svCapsuleContrast{
+ html:root[data-theme="light"] body #sayviMusicPage #sayviMusicCollection .sv-queue-picker-tabs[data-sv-motion-ready]{
+  box-shadow:0 1px 3px rgba(28,38,48,.045)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;filter:none!important;
+  border-radius:999px!important;
+ }
+ html:root[data-theme="light"] body #sayviMusicPage #sayviMusicCollection .sv-queue-picker-tabs[data-sv-motion-ready]::before{
+  box-shadow:0 1px 2px rgba(20,55,53,.10)!important;
+ }
+}
+@layer seyveo-segment-motion{
+ html:root[data-theme="light"] body #sayviMusicPage #sayviMusicCollection .sv-queue-picker-tabs[data-sv-motion-ready]{
+  box-shadow:0 1px 3px rgba(28,38,48,.045)!important;
+ }
+}
+html:root body #sayviMusicPage #sayviMusicCollection .sv-queue-picker-results .sv-queue-picker-row .sv-collection-art{
+ overflow:hidden;box-shadow:none!important;filter:none!important;
+}
+</style>
 <style id="svRoundedMusicTransportV635">
 /* Filled transport glyphs; button geometry and audio state remain unchanged. */
 html:root.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-music-view="player"]:not(.sv-music-radio-player) > .sv-music-controls > :is(#sayviMusicPrevious,#sayviMusicNext) svg > path:not(.sv-queue-filled-skip){display:none!important}
