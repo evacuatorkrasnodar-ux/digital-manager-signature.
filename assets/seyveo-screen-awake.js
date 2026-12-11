@@ -5,39 +5,40 @@
 'use strict';
 const KEY='seyveo-screen-awake-opt-in-v1';
 const $=id=>document.getElementById(id);
-let wanted=false,lock=null,inFlight=null,revision=0,lastState='off';
-try{wanted=localStorage.getItem(KEY)==='on'}catch{}
+let preference='auto',ambient=false,lock=null,inFlight=null,revision=0,lastState='off';
+try{const p=localStorage.getItem(KEY);if(p==='on'||p==='off')preference=p}catch{}
+const desired=()=>preference==='on'||(preference==='auto'&&ambient);
 const supported=()=>Boolean(window.isSecureContext&&navigator.wakeLock?.request);
 const send=(state,message)=>{
  lastState=state;
  window.dispatchEvent(new CustomEvent('seyveo:screen-awake-state',{detail:{
-  wanted,active:!!lock&&!lock.released,supported:supported(),state,message
+  wanted:desired(),automatic:preference==='auto',ambient,active:!!lock&&!lock.released,supported:supported(),state,message
  }}));
  syncUI();
 };
 function syncUI(){
  for(const button of document.querySelectorAll('[data-seyveo-screen-awake]')){
-  button.setAttribute('aria-pressed',String(wanted));
+  button.setAttribute('aria-pressed',String(desired()));
   if(button.closest('.sv-now-wake-row'))button.dataset.svAwakeActive=String(!!lock&&!lock.released);
-  button.textContent=wanted?(lock&&!lock.released?'Экран включён':'Пробую удержать'):'Не гасить экран';
-  button.title=wanted?'Выключить удержание экрана':'Оставить экран включённым, пока SEYVEO открыт';
+  button.textContent=desired()?(lock&&!lock.released?'Экран включён':'Пробую удержать'):'Не гасить экран';
+  button.title=desired()?'Выключить удержание экрана':'Оставить экран включённым, пока SEYVEO открыт';
  }
  for(const node of document.querySelectorAll('[data-seyveo-screen-awake-status]')){
   if(node.closest('.sv-now-wake-row')){
    node.textContent=!supported()?'Недоступно в этом браузере.':
     lock&&!lock.released?'Пока приложение открыто.':
-    wanted?(lastState==='denied'?'Система не разрешила удержание.':'Ожидает разрешения системы.'):
+    desired()?(lastState==='denied'?'Система не разрешила удержание.':'Ожидает разрешения системы.'):
     'Пока приложение открыто.';
    continue;
   }
   node.textContent=!supported()?'В этом браузере удержание экрана недоступно.':
    lock&&!lock.released?'Экран не будет автоматически гаснуть, пока SEYVEO открыт.':
-   wanted?(lastState==='denied'?'iOS не разрешила удерживать экран. Попробуй ещё раз касанием кнопки.':'Ожидаю разрешения iOS. Проверь экран или нажми кнопку ещё раз.'):
+   desired()?(lastState==='denied'?'iOS не разрешила удерживать экран. Попробуй ещё раз касанием кнопки.':'Ожидаю разрешения iOS. Проверь экран или нажми кнопку ещё раз.'):
    'Работает только при открытом SEYVEO. Не заменяет зарядку и не запускает фоновые действия.';
  }
 }
 async function request(){
- if(!wanted)return false;
+ if(!desired())return false;
  if(document.visibilityState!=='visible'){send('paused','Страница скрыта');return false}
  if(!supported()){send('unsupported','Браузер не поддерживает удержание экрана');return false}
  if(lock&&!lock.released)return true;
@@ -46,14 +47,14 @@ async function request(){
  inFlight=(async()=>{
   try{
    const sentinel=await navigator.wakeLock.request('screen');
-   if(!wanted||ticket!==revision||document.visibilityState!=='visible'){
+   if(!desired()||ticket!==revision||document.visibilityState!=='visible'){
     await sentinel.release();
     return false;
    }
    lock=sentinel;
    sentinel.addEventListener('release',()=>{
-    if(lock===sentinel)lock=null;
-    send('released','iOS могла снять удержание экрана');
+    if(lock!==sentinel)return;lock=null;
+    send('released','Система могла снять удержание экрана');
    });
    send('active','Экран включён, пока приложение видно');
    return true;
@@ -61,7 +62,7 @@ async function request(){
    send('denied',String(error?.name||'Отклонено системой'));
    return false;
   }
- })().finally(()=>{inFlight=null});
+ })().finally(()=>{inFlight=null;if(ticket!==revision&&desired()&&document.visibilityState==='visible')void request()});
  return inFlight;
 }
 async function release(){
@@ -71,12 +72,14 @@ async function release(){
  send('off','Удержание экрана выключено');
 }
 function setEnabled(on){
- wanted=Boolean(on);
- try{localStorage.setItem(KEY,wanted?'on':'off')}catch{}
- if(wanted)return request();
+ preference=on?'on':'off';
+ try{localStorage.setItem(KEY,preference)}catch{}
+ if(desired())return request();
  void release();return Promise.resolve(false);
 }
-function toggle(){return setEnabled(!wanted)}
+function toggle(){return setEnabled(!desired())}
+function setAmbient(on){on=Boolean(on);if(on===ambient)return;const before=desired();ambient=on;if(before===desired()){syncUI();return}if(desired())void request();else void release()}
+function retry(){if(desired()&&document.visibilityState==='visible'&&!(lock&&!lock.released)&&!inFlight)void request()}
 function handle(raw){
  if(typeof raw!=='string'||raw.length>250)return null;
  const q=raw.toLocaleLowerCase('ru-RU').replace(/ё/g,'е')
@@ -93,19 +96,19 @@ function handle(raw){
 }
 document.addEventListener('click',event=>{
  const btn=event.target.closest?.('[data-seyveo-screen-awake]');
- if(!btn)return;
+ if(!btn){if(event.isTrusted&&desired()&&lastState!=='unsupported')retry();return;}
  event.preventDefault();void toggle();
 });
 document.addEventListener('visibilitychange',()=>{
- if(document.visibilityState==='visible'){if(wanted)void request()}
+ if(document.visibilityState==='visible'){if(desired())void request()}
  else if(lock){const held=lock;lock=null;void held.release().catch(()=>{});send('paused','SEYVEO свернут')}
 });
 window.addEventListener('pagehide',()=>{if(lock){const held=lock;lock=null;void held.release().catch(()=>{})}});
-window.addEventListener('pageshow',()=>{if(wanted)void request()});
+window.addEventListener('pageshow',()=>{if(desired())void request()});
 window.SEYVEO_SCREEN_AWAKE=Object.freeze({
- enabled:()=>wanted,active:()=>!!lock&&!lock.released,
- supported,setEnabled,toggle,handle
+ enabled:()=>desired(),active:()=>!!lock&&!lock.released,
+ supported,setEnabled,setAmbient,toggle,handle,preference:()=>preference
 });
 syncUI();
-if(wanted&&document.visibilityState==='visible')void request();
+if(desired()&&document.visibilityState==='visible')void request();
 })();
