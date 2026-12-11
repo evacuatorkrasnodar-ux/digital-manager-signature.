@@ -911,11 +911,11 @@ html:root body dialog#svHomeFavoritesEditor .sv-home-favorites-editor-grid > .sv
    Keep the shared docks, microphone, browser and live preview untouched. */
 @layer seyveo-home-chooser-standard{
  html:root[data-theme="light"] body dialog#svHomeFavoritesEditor{
-  --sv-confirm-face:#fff;
-  --sv-confirm-edge:rgba(170,186,199,.30);
+  --sv-confirm-face:var(--sv-white-pearl-surface,#f7f8fa);
+  --sv-confirm-edge:var(--sv-volume-card-rim,#d5d9de);
   --sv-confirm-ink:#216D68;
-  --sv-confirm-pressed:#f4f6f7;
-  --sv-confirm-pressed-edge:rgba(170,186,199,.40);
+  --sv-confirm-pressed:var(--sv-confirm-face);
+  --sv-confirm-pressed-edge:var(--sv-confirm-edge);
  }
  html:root[data-theme="light"] body dialog#svHomeFavoritesEditor .sv-home-favorites-auto svg,
  html:root[data-theme="light"] body dialog#svHomeFavoritesEditor .sv-home-favorites-auto svg path{
