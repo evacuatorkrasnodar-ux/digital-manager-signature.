@@ -58,10 +58,9 @@ html body #svMedicalEntry svg{display:block;width:22px;height:22px}
  stroke-linecap:round;stroke-linejoin:round;
 }
 #svMedicalOverlay .sv-med-brand{
- display:flex;align-items:center;gap:9px;color:#dde0e2;
- font-weight:550;font-size:13px;margin-bottom:6px;
+ display:block;text-align:left;padding:0;color:#dde0e2;
+ font-weight:550;font-size:13px;line-height:1.35;margin-bottom:6px;
 }
-#svMedicalOverlay .sv-med-brand .sv-sayvi-symbol{width:22px;height:22px;color:#fafafa}
 #svMedicalOverlay #svMedicalPerson{font-weight:730;font-size:29px;line-height:1.1;letter-spacing:-.04em;margin:8px 0}
 #svMedicalOverlay .sv-med-muted{font-size:13px;line-height:1.45;color:#aeb5be;margin:5px 0}
 #svMedicalOverlay .sv-med-block{
@@ -152,8 +151,7 @@ html body #svMedicalEntry svg{display:block;width:22px;height:22px}
 #svMedicalOverlay #svMedicalPerson{font-size:25px;line-height:1.16;margin:7px 0 3px;letter-spacing:-.035em}
 #svMedicalOverlay #svMedicalPerson.sv-med-person-empty{font-size:22px;font-weight:640}
 #svMedicalOverlay #svMedicalUpdated{font-size:12px;line-height:1.35;margin:3px 0 11px}
-#svMedicalOverlay .sv-med-brand{font-size:12px;margin-bottom:4px;gap:7px}
-#svMedicalOverlay .sv-med-brand .sv-sayvi-symbol{width:18px;height:18px}
+#svMedicalOverlay .sv-med-brand{font-size:12px;margin-bottom:4px}
 #svMedicalOverlay #svMedicalEssentials .sv-med-block{
  margin:8px 0 10px;padding:14px 15px 10px;
  border-radius:17px;background:#22282e;
