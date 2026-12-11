@@ -1,11 +1,11 @@
-/* SEYVEO Ambient: opt-in via screen awake; only the idle Home listening surface. */
+/* SEYVEO Ambient: automatic idle Home listening, independent player appearance. */
 (()=>{
 'use strict';
 const root=document.documentElement,$=id=>document.getElementById(id);
 const KEY='seyveo-ambient-v1',palette={sapphire:'#080f23',emerald:'#041613',amethyst:'#160e23',graphite:'#111316',titanium:'#14191f',onyx:'#000000'};
-const colors=Object.keys(palette),delays=[30,60,180,300,600,900];
-let prefs={enabled:true,delay:180,color:'sapphire',motion:true};
-try{const p=JSON.parse(localStorage.getItem(KEY)||'null');if(p){prefs.enabled=p.enabled!==false;if(delays.includes(p.delay))prefs.delay=p.delay;if(colors.includes(p.color)||p.color==='auto')prefs.color=p.color;prefs.motion=p.motionChoice==='off'?false:true;prefs.motionChoice=p.motionChoice}}catch{}
+const colors=Object.keys(palette),themes=['ambient','light','dark'];
+let prefs={enabled:true,delay:90,theme:'ambient',motion:true};
+try{const p=JSON.parse(localStorage.getItem(KEY)||'null');if(p&&themes.includes(p.theme))prefs.theme=p.theme}catch{}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(prefs))}catch{}}
 function init(){
  const home=$('homePage'),audio=$('sayviMusicAudio'),wakeRow=document.querySelector('#svNowMenu .sv-now-wake-row');if(!home||!audio||$('svAmbientListening'))return;
@@ -36,29 +36,22 @@ function init(){
  #svAmbientSettings button::before,#svAmbientSettings button::after{content:none!important;display:none!important}
  #svAmbientSettings .sv-ambient-head{display:grid;place-items:center;min-height:36px;text-align:center}
  #svAmbientSettings .sv-ambient-head strong{font-size:13px!important;font-weight:600;color:#f4f7f6!important}
- #svAmbientSettings .sv-ambient-setting-row{display:flex;align-items:center;justify-content:space-between;gap:5px;width:100%;text-align:left}
- #svAmbientSettings .sv-ambient-setting-row small{font-size:11px!important;color:#aabfbd;white-space:nowrap}
- #svAmbientSettings .sv-ambient-switch{width:35px;height:21px;border-radius:20px;flex:0 0 35px;background:#546263;position:relative}
- #svAmbientSettings .sv-ambient-switch i{position:absolute;top:3px;left:3px;width:15px;height:15px;background:#fff;border-radius:50%}
- #svAmbientSettings button[aria-pressed=true] .sv-ambient-switch{background:#216d68}
- #svAmbientSettings button[aria-pressed=true] .sv-ambient-switch i{transform:translateX(14px)}
- #svAmbientSettings .sv-ambient-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:4px 0}
- html:root body #sayviMusicPage #svNowMenu #svAmbientSettings .sv-ambient-grid>button{display:grid;place-items:center;min-height:56px;border-radius:8px!important;border:1px solid rgba(195,218,216,.18)!important;background:rgba(195,218,216,.06)!important;font-size:12px!important}
- html:root body #sayviMusicPage #svNowMenu #svAmbientSettings .sv-ambient-grid>button[aria-pressed=true]{background:#216d68!important;border-color:#4c9990!important;color:#fff!important}
- #svNowMenu[data-ambient-page=delay] #svAmbientSettings .sv-ambient-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
- html:root body #sayviMusicPage #svNowMenu[data-ambient-page=delay] #svAmbientSettings .sv-ambient-grid>button{aspect-ratio:1;min-height:44px;padding:2px!important}
- /* Ambient palettes: clear ink and quiet matte surface, without translucent glare. */
- html:root.sv-music-player-open body #sayviMusicPage#sayviMusicPage #svNowMenu[data-ambient-page]:not([data-ambient-page=main]):not([hidden]){background:#172326!important;background-image:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;color:#f0f4f3!important}
- html:root body #sayviMusicPage #svNowMenu[data-ambient-page=color] #svAmbientSettings .sv-ambient-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px 0}
- html:root body #sayviMusicPage #svNowMenu[data-ambient-page=color] #svAmbientSettings .sv-ambient-grid>button{display:flex!important;flex-direction:column;justify-content:center;align-items:center;gap:6px;min-height:78px;border:0!important;background:transparent!important;background-image:none!important;box-shadow:none!important;color:#edf3f1!important;filter:none!important;opacity:1!important}
- #svAmbientSettings .sv-ambient-color-dot{display:block;width:34px;height:34px;flex:none;border-radius:50%;border:1px solid #879a9b;box-sizing:border-box;margin:0}
- html:root body #sayviMusicPage #svNowMenu[data-ambient-page=color] #svAmbientSettings .sv-ambient-grid>button[aria-pressed=true]{background:transparent!important;color:#b5e8df!important;font-weight:600!important}
- #svAmbientSettings [data-ambient-color][aria-pressed=true] .sv-ambient-color-dot{outline:2px solid #55b0a4;outline-offset:3px}
- #svAmbientSettings [data-ambient-color=auto]{grid-column:1/-1}
- html:root body #sayviMusicPage #svNowMenu #svAmbientSettings .sv-ambient-done{display:block;width:100%;text-align:center;min-height:36px;color:#c7d9d6!important;font-weight:500!important;border-top:1px solid rgba(195,218,216,.14)!important;border-radius:0!important}
-
- #svAmbientSettings .sv-ambient-notice{display:block;font-size:10px!important;color:#aabfbd;padding:2px 6px}
- #svAmbientSettings .sv-ambient-notice[hidden]{display:none!important}
+ #svAmbientSettings .sv-appearance-choice{display:flex;align-items:center;gap:10px;width:100%;text-align:left;min-height:48px!important}
+ #svAmbientSettings .sv-appearance-choice>span:nth-child(2){flex:1}
+ #svAmbientSettings .sv-appearance-choice[aria-pressed=true]{color:#a6e2d9!important}
+ #svAmbientSettings .sv-appearance-check{width:16px;text-align:center;color:#a6e2d9;font-size:16px}
+ #svAmbientSettings .sv-appearance-preview{width:34px;height:26px;border-radius:6px;border:1px solid rgba(195,218,216,.45);box-sizing:border-box;flex:none}
+ #svAmbientSettings [data-appearance=ambient] .sv-appearance-preview{background:linear-gradient(145deg,#26394f,#216d68,#504264)}
+ #svAmbientSettings [data-appearance=light] .sv-appearance-preview{background:#f6f7f7}
+ #svAmbientSettings [data-appearance=dark] .sv-appearance-preview{background:#181c20}
+ html:root.sv-music-player-open body #sayviMusicPage#sayviMusicPage #svNowMenu[data-ambient-page=settings]:not([hidden]){background:#172326!important;background-image:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;color:#f0f4f3!important}
+ html:root body #sayviMusicPage #svNowMenu #svAmbientSettings .sv-ambient-done{display:block;width:100%;text-align:center;min-height:36px;color:#d9e7e4!important;font-weight:500!important;border-top:1px solid rgba(195,218,216,.14)!important;border-radius:0!important}
+ html:root.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-music-view=player][data-player-appearance=light]{background:#f4f6f6!important;background-image:none!important;color:#243b3d!important;--sv-now-secondary:#52696b;--sv-range-empty:rgba(38,63,65,.2);--sv-range-filled:#216d68}
+ html:root.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-music-view=player][data-player-appearance=dark]{background:#15191b!important;background-image:none!important;color:#eef3f3!important}
+ html:root.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-music-view=player]:is([data-player-appearance=light],[data-player-appearance=dark]) > :is(.sv-now-ambient,.sv-now-backdrop){display:none!important;animation:none!important}
+ html:root.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-music-view=player][data-player-appearance=light] :is(#sayviMusicTrack,#sayviMusicArtist,.sv-music-times,#sayviMusicElapsed,#sayviMusicDuration,#svNowMixing,#svNowVolumeRow,.sv-now-tools>button,.sv-music-head button,.sv-music-controls button,.sv-music-track-bar button){color:#314e50!important;opacity:1!important}
+ html:root.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-music-view=player][data-player-appearance=light] #sayviMusicSeek{--sv-range-empty:rgba(38,63,65,.22)!important;--sv-range-filled:#216d68!important}
+ html:root.sv-music-player-open body #sayviMusicPage#sayviMusicPage[data-music-view=player][data-player-appearance=light] .sv-player-close-handle{background:#738786!important}
  @media(prefers-reduced-motion:reduce){#svAmbientListening,#svAmbientListening .sv-ambient-content{transition:none!important}}
  `;document.head.append(style);
  const overlay=document.createElement('div');overlay.id='svAmbientListening';overlay.setAttribute('role','button');overlay.setAttribute('aria-label','Вернуться к обычному экрану');overlay.setAttribute('aria-hidden','true');overlay.tabIndex=-1;
@@ -67,16 +60,15 @@ function init(){
  const title=overlay.querySelector('strong'),sub=overlay.querySelector('small'),canvas=overlay.querySelector('canvas'),fallback=overlay.querySelector('svg');
  let active=false,armedAt=0,timer=0,grace=0,rotateTimer=0,shiftTimer=0,colorIndex=0,previousFocus=null,motionReady=false,gravity=null,motionSamples=0,activeAt=0;
  const onHome=()=>!home.hidden&&(!location.hash||location.hash==='#home')&&!root.classList.contains('seyveo-conversation')&&!root.classList.contains('sv-global-search-open')&&!document.querySelector('dialog[open]')&&!$('orbCluster')?.hasAttribute('data-home-care')&&!home.querySelector('#svHomeFavorites.is-editing');
- const awake=()=>window.SEYVEO_SCREEN_AWAKE?.active?.()===true;
  const listening=()=>window.SEYVEO_MUSIC?.state?.()?.playing===true&&!audio.ended&&!audio.error;
- const canRun=()=>prefs.enabled&&!document.hidden&&onHome()&&awake();
+ const canRun=()=>!document.hidden&&onHome();
  function updateMeta(){const state=window.SEYVEO_MUSIC?.state?.(),radio=state?.source==='radio',station=radio?window.SEYVEO_RADIO?.currentStation?.():null;const t=radio?(station?.name||'Радио'):($('sayviMusicTrack')?.textContent||'Музыка');const a=radio?['Радио',station?.quality].filter(Boolean).join(' · '):($('sayviMusicArtist')?.textContent||'');if(title.textContent!==t)title.textContent=t;if(sub.textContent!==a)sub.textContent=a}
- function paintColor(){const color=prefs.color==='auto'?colors[colorIndex%colors.length]:prefs.color;overlay.style.setProperty('--sv-ambient-bg',palette[color]||palette.sapphire)}
+ function paintColor(){const color=prefs.theme==='ambient'?colors[colorIndex%colors.length]:'graphite';overlay.style.setProperty('--sv-ambient-bg',palette[color]||palette.graphite)}
  function capture(){canvas.hidden=true;fallback.hidden=false;const source=$('orb')?.querySelector('canvas[data-seyveo-signature]');if(!source?.width||!source.height||source.width<4)return;try{const ctx=canvas.getContext('2d');if(!ctx)return;const ratio=Math.min(1,256/Math.max(source.width,source.height));canvas.width=Math.max(1,Math.round(source.width*ratio));canvas.height=Math.max(1,Math.round(source.height*ratio));ctx.drawImage(source,0,0,canvas.width,canvas.height);if(!ctx.getImageData(0,0,canvas.width,canvas.height).data.some((v,i)=>i%4===3&&v>0))return;canvas.hidden=false;fallback.hidden=true}catch{}}
  function notify(){document.dispatchEvent(new CustomEvent('seyveo:ambient-state',{detail:{active}}))}
  function exit(rearm=true){clearTimeout(timer);timer=0;clearTimeout(grace);grace=0;clearInterval(rotateTimer);clearInterval(shiftTimer);armedAt=0;if(active){active=false;root.classList.remove('sv-listening-ambient');overlay.classList.remove('is-active');overlay.setAttribute('aria-hidden','true');overlay.tabIndex=-1;if(document.activeElement===overlay&&previousFocus?.isConnected)previousFocus.focus({preventScroll:true});else if(document.activeElement===overlay)overlay.blur();previousFocus=null;gravity=null;motionSamples=0;notify()}if(rearm)sync()}
- function enter(){timer=0;if(!canRun()||!listening()){armedAt=0;return}if(active)return;active=true;activeAt=performance.now();gravity=null;motionSamples=0;colorIndex=0;capture();updateMeta();paintColor();previousFocus=document.activeElement;overlay.setAttribute('aria-hidden','false');overlay.tabIndex=0;overlay.classList.add('is-active');root.classList.add('sv-listening-ambient');notify();overlay.focus({preventScroll:true});if(prefs.color==='auto')rotateTimer=setInterval(()=>{colorIndex++;paintColor()},300000);let step=0;shiftTimer=setInterval(()=>{step++;overlay.style.setProperty('--sv-ambient-x',[-6,6,0][step%3]+'px');overlay.style.setProperty('--sv-ambient-y',[4,-5,0][step%3]+'px')},180000)}
- function sync(){if(!canRun()){exit(false);return}if(!listening()){if(active||armedAt){if(!grace)grace=setTimeout(()=>{grace=0;if(!listening())exit(false);else sync()},4000)}return}clearTimeout(grace);grace=0;if(active){updateMeta();return}if(!armedAt)armedAt=Date.now();if(!timer)timer=setTimeout(enter,Math.max(0,prefs.delay*1000-(Date.now()-armedAt)))}
+ function enter(){timer=0;if(!canRun()||!listening()){armedAt=0;return}if(active)return;active=true;activeAt=performance.now();gravity=null;motionSamples=0;colorIndex=0;capture();updateMeta();paintColor();previousFocus=document.activeElement;overlay.setAttribute('aria-hidden','false');overlay.tabIndex=0;overlay.classList.add('is-active');root.classList.add('sv-listening-ambient');notify();overlay.focus({preventScroll:true});if(prefs.theme==='ambient')rotateTimer=setInterval(()=>{colorIndex++;paintColor()},300000);let step=0;shiftTimer=setInterval(()=>{step++;overlay.style.setProperty('--sv-ambient-x',[-6,6,0][step%3]+'px');overlay.style.setProperty('--sv-ambient-y',[4,-5,0][step%3]+'px')},180000)}
+ function sync(){if(!canRun()||!listening()){exit(false);return}clearTimeout(grace);grace=0;if(active){updateMeta();return}if(!armedAt)armedAt=Date.now();if(!timer)timer=setTimeout(enter,Math.max(0,prefs.delay*1000-(Date.now()-armedAt)))}
  function activity(e){if(e&&!e.isTrusted)return;if(active){if(e?.type==='pointerdown'){e.preventDefault();e.stopPropagation()}exit(true)}else if(armedAt){clearTimeout(timer);timer=0;armedAt=0;sync()}}
  overlay.addEventListener('pointerdown',activity);overlay.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(active)exit(true)});
  overlay.addEventListener('keydown',e=>{if(['Enter',' ','Escape'].includes(e.key)){e.preventDefault();e.stopPropagation();exit(true)}});
@@ -85,39 +77,30 @@ function init(){
  function motion(e){if(!active||!prefs.motion||!motionReady||performance.now()-activeAt<1200)return;const a=e.accelerationIncludingGravity;if(!a||![a.x,a.y,a.z].every(Number.isFinite))return;const v=[a.x,a.y,a.z],n=Math.hypot(...v);if(n<5||n>16)return;if(!gravity){gravity=v;return}const delta=Math.hypot(...v.map((x,i)=>x-gravity[i]));const dynamic=e.acceleration;const shake=dynamic&&[dynamic.x,dynamic.y,dynamic.z].every(Number.isFinite)?Math.hypot(dynamic.x,dynamic.y,dynamic.z):0;if(delta>3.5||shake>3.5){if(++motionSamples>=2)exit(true)}else motionSamples=0}
  if('DeviceMotionEvent'in window&&typeof window.DeviceMotionEvent.requestPermission!=='function')motionReady=true;
  window.addEventListener('devicemotion',motion,{passive:true});
+ const musicPage=$('sayviMusicPage');
+ const themeLabels={ambient:'Ambient',light:'Светлая',dark:'Тёмная'};
+ function applyTheme(){if(musicPage)musicPage.dataset.playerAppearance=prefs.theme;paintColor()}
+ applyTheme();
+ let motionAsked=false;
+ async function requestMotion(){if(motionAsked||motionReady||!('DeviceMotionEvent'in window))return;motionAsked=true;try{motionReady=typeof window.DeviceMotionEvent.requestPermission==='function'?await window.DeviceMotionEvent.requestPermission()==='granted':true}catch{motionReady=false}}
+ // iOS requires a real user gesture; request only on a relevant interaction.
+ document.addEventListener('click',e=>{if(e.isTrusted&&!motionReady&&!motionAsked&&((onHome()&&listening())||e.target.closest?.('#svAmbientOpen')))void requestMotion()},{capture:true,passive:true});
  if(wakeRow){
  const menu=$('svNowMenu'),opener=document.createElement('button'),settings=document.createElement('div');
- opener.type='button';opener.id='svAmbientOpen';opener.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.5A9 9 0 0 1 8.5 4a9 9 0 1 0 11.5 11.5z"/></svg><span>SEYVEO Ambient</span><small></small>';wakeRow.after(opener);
+ opener.type='button';opener.id='svAmbientOpen';opener.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z"/></svg><span>Оформление</span><small></small>';wakeRow.after(opener);
  settings.id='svAmbientSettings';settings.hidden=true;menu.append(settings);
- const timeLabels={30:'30 сек',60:'1 мин',180:'3 мин',300:'5 мин',600:'10 мин',900:'15 мин'};
- const colorPreview={sapphire:"#355582",emerald:"#216d68",amethyst:"#775b96",graphite:"#656b75",titanium:"#8194a8",onyx:"#222426"};
- const colorLabels={sapphire:'Сапфир',emerald:'Изумруд',amethyst:'Аметист',graphite:'Графит',titanium:'Титан',onyx:'Оникс',auto:'Смена цветов'};
- let page='main',motionDenied=false;
- const switchArt='<span class="sv-ambient-switch" aria-hidden="true"><i></i></span>';
- function syncOpener(){opener.querySelector('small').textContent=prefs.enabled?timeLabels[prefs.delay]:'Выкл.'}
+ function syncOpener(){opener.querySelector('small').textContent=themeLabels[prefs.theme]}
  function setPage(next,focus=true){
-  page=next;menu.dataset.ambientPage=next;settings.hidden=next==='main';syncOpener();
+  menu.dataset.ambientPage=next;settings.hidden=next==='main';syncOpener();
   if(next==='main'){if(focus)opener.focus({preventScroll:true});return}
-  const head='<div class="sv-ambient-head"><strong>'+(next==='settings'?'Ambient':next==='delay'?'Время':'Цвет')+'</strong></div>';
-  if(next==='settings')settings.innerHTML=head+'<button type="button" class="sv-ambient-setting-row" data-ambient-action="enabled" aria-pressed="'+prefs.enabled+'"><span>Энергосбережение</span>'+switchArt+'</button><button type="button" class="sv-ambient-setting-row" data-ambient-action="delay"><span>Включать через</span><small>'+timeLabels[prefs.delay]+'</small></button><button type="button" class="sv-ambient-setting-row" data-ambient-action="color"><span>Цвет</span><small>'+colorLabels[prefs.color]+'</small></button><button type="button" class="sv-ambient-setting-row" data-ambient-action="motion" aria-pressed="'+prefs.motion+'"><span>При поднятии</span>'+switchArt+'</button><span class="sv-ambient-notice" '+(prefs.motion&&(!motionReady||motionDenied)?'':'hidden')+'>'+(motionDenied?'Доступ к датчику не разрешён.':!('DeviceMotionEvent'in window)?'Датчик недоступен.':'Требуется разрешение датчика.')+'</span>';
-  else if(next==='delay')settings.innerHTML=head+'<div class="sv-ambient-grid">'+delays.map(v=>'<button type="button" data-ambient-delay="'+v+'" aria-pressed="'+(prefs.delay===v)+'">'+timeLabels[v]+'</button>').join('')+'</div>';
-  else settings.innerHTML=head+'<div class="sv-ambient-grid">'+Object.keys(colorLabels).map(v=>'<button type="button" data-ambient-color="'+v+'" aria-pressed="'+(prefs.color===v)+'"><span class="sv-ambient-color-dot" style="background:'+(palette[v]?'linear-gradient(145deg,'+colorPreview[v]+' 0%,'+palette[v]+' 78%)':'conic-gradient(#355582,#216d68,#775b96,#8194a8,#355582)')+'"></span>'+colorLabels[v]+'</button>').join('')+'</div>';
-  const done=document.createElement('button');done.type='button';done.className='sv-ambient-done';done.dataset.ambientAction='back';done.textContent=next==='settings'?'Готово':'Отмена';settings.append(done);
-  menu.scrollTop=0;if(focus)settings.querySelector('button')?.focus({preventScroll:true});
+  settings.innerHTML='<div class="sv-ambient-head"><strong>Оформление</strong></div>'+themes.map(v=>'<button type="button" class="sv-appearance-choice" data-appearance="'+v+'" aria-pressed="'+(prefs.theme===v)+'"><span class="sv-appearance-preview" aria-hidden="true"></span><span>'+themeLabels[v]+'</span><span class="sv-appearance-check" aria-hidden="true">'+(prefs.theme===v?'✓':'')+'</span></button>').join('')+'<button type="button" class="sv-ambient-done" data-ambient-action="back">Готово</button>';
+  menu.scrollTop=0;if(focus)settings.querySelector('button[aria-pressed=true]')?.focus({preventScroll:true});
  }
- function changed(){save();syncOpener();exit(true)}
- async function requestMotion(){if(!('DeviceMotionEvent'in window))return;try{motionReady=typeof window.DeviceMotionEvent.requestPermission==='function'?await window.DeviceMotionEvent.requestPermission()==='granted':true}catch{motionReady=false}motionDenied=!motionReady;if(page==='settings')setPage('settings',false)}
  opener.addEventListener('click',e=>{e.stopPropagation();setPage('settings')});
- settings.addEventListener('click',e=>{const btn=e.target.closest('button');if(!btn)return;e.stopPropagation();const action=btn.dataset.ambientAction;
- if(action==='back'){setPage(page==='settings'?'main':'settings');return}
- if(action==='delay'||action==='color'){setPage(action);return}
- if(btn.dataset.ambientDelay){prefs.delay=Number(btn.dataset.ambientDelay);changed();setPage('settings');return}
- if(btn.dataset.ambientColor){prefs.color=btn.dataset.ambientColor;changed();setPage('settings');return}
- if(action==='enabled'){prefs.enabled=!prefs.enabled;changed();setPage('settings',false);return}
- if(action==='motion'){if(prefs.motion&&!motionReady&&!motionDenied){void requestMotion();return}prefs.motion=!prefs.motion;prefs.motionChoice=prefs.motion?'on':'off';changed();setPage('settings',false);if(prefs.motion&&!motionReady)void requestMotion()}
+ settings.addEventListener('click',e=>{const btn=e.target.closest('button');if(!btn)return;e.stopPropagation();
+ if(btn.dataset.ambientAction==='back'){setPage('main');return}
+ if(themes.includes(btn.dataset.appearance)){prefs.theme=btn.dataset.appearance;save();applyTheme();setPage('settings')}
  });
- // iOS requires a real user gesture; use the explicit screen-awake activation.
- wakeRow.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest('[data-seyveo-screen-awake]')&&prefs.motion&&!motionReady&&!motionDenied&&!window.SEYVEO_SCREEN_AWAKE?.enabled?.())void requestMotion()});
  new MutationObserver(()=>{if(menu.hidden)setPage('main',false)}).observe(menu,{attributes:true,attributeFilter:['hidden']});
  syncOpener();
  }
