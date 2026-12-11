@@ -113,13 +113,13 @@ function init(){
   const dialogs=[...document.querySelectorAll('dialog[open]')];
   if(dialogs.length){
    if(dialogs.length!==1)return '';
-   const d=dialogs[0];if(d.id==='svWatchGallery'&&!d.querySelector('.is-remote-open,.is-watch-listening,.is-care-open')&&!d.querySelector('.sw-care:not([hidden])'))return 'watch';
+   const d=dialogs[0];if(d.id==='svWatchGallery'&&!d.querySelector('.is-remote-open,.is-watch-listening,.is-care-open')&&!d.querySelector('.sw-care-overlay:not([hidden])'))return 'watch';
    if(d.id==='calendarSpaceDialog'&&careInfo())return 'care';
    if(d.id==='svSoundLabDialog'&&manualLab&&manualLab===labMode()&&listening())return manualLab;
    return '';
   }
   if(!listening())return '';
-  if(onHome()&&!window.SEYVEO_HOME_MUSIC_WHEEL?.active?.())return 'home';
+  if(onHome())return 'home';
   if(musicOpen())return window.SEYVEO_MUSIC?.state?.()?.source==='radio'?'radio':'music';
   return '';
  }
@@ -132,7 +132,7 @@ function init(){
 
  function updateMeta(){if(currentMode==='watch'){const now=new Date();setText(title,new Intl.DateTimeFormat('ru-RU',{hour:'2-digit',minute:'2-digit'}).format(now));setText(sub,new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long'}).format(now));return}if(currentMode==='care'){const c=careInfo();if(c){setText(title,$(c.clock)?.textContent||'');setText(sub,$(c.stage)?.textContent||'')}return}const state=window.SEYVEO_MUSIC?.state?.(),radio=state?.source==='radio',station=radio?window.SEYVEO_RADIO?.currentStation?.():null;const t=radio?(station?.name||'Радио'):($('sayviMusicTrack')?.textContent||'Музыка');const a=radio?['Радио',station?.quality].filter(Boolean).join(' · '):($('sayviMusicArtist')?.textContent||'');if(title.textContent!==t)title.textContent=t;if(sub.textContent!==a)sub.textContent=a}
  function paintColor(){overlay.style.setProperty('--sv-ambient-bg','#070d0e')}
- function paintMode(mode){overlay.dataset.mode=mode;const labels={home:['AMBIENT','Сэйви позаботилась о вашем комфорте','Экран приглушён, чтобы снизить его яркость. Музыка продолжает играть.'],music:['LISTENING','Музыка звучит.','Экран отдыхает. Наслаждайтесь любимой музыкой без лишних деталей.'],radio:['ON AIR','Эфир продолжается.','Экран приглушён. Любимая радиостанция остаётся с вами.'],watch:['PRESENCE','Время для себя.','Спокойный экран времени. Коснитесь, чтобы вернуться к циферблату.'],care:['CARE','Время для отдыха.','Практика продолжается. Коснитесь экрана, если нужно изменить или завершить её.'],hifi:['HI-FI','Время услышать музыку.','Интерфейс приглушён. Воспроизведение продолжается, настройки звука не меняются.'],cinema:['CINEMA','Погрузитесь в звучание.','Интерфейс приглушён. Настройки звука остаются без изменений.']};const [name,h,c]=labels[mode];setText(brand,'SEYVEO · '+name);setText(heading,h);setText(copy,c);updatePresence()}
+ function paintMode(mode){overlay.dataset.mode=mode;const labels={home:['AMBIENT','Сэйви позаботилась о вашем комфорте','Экран приглушён для комфорта и экономии энергии на OLED. Музыка продолжает играть.'],music:['LISTENING','Музыка звучит.','Экран отдыхает. Наслаждайтесь любимой музыкой без лишних деталей.'],radio:['ON AIR','Эфир продолжается.','Экран приглушён. Любимая радиостанция остаётся с вами.'],watch:['PRESENCE','Время для себя.','Спокойный экран времени. Коснитесь, чтобы вернуться к циферблату.'],care:['CARE','Время для отдыха.','Практика продолжается. Коснитесь экрана, если нужно изменить или завершить её.'],hifi:['HI-FI','Время услышать музыку.','Интерфейс приглушён. Воспроизведение продолжается, настройки звука не меняются.'],cinema:['CINEMA','Погрузитесь в звучание.','Интерфейс приглушён. Настройки звука остаются без изменений.']};const [name,h,c]=labels[mode];setText(brand,'SEYVEO · '+name);setText(heading,h);setText(copy,c);updatePresence()}
 
  function capture(){canvas.hidden=true;fallback.hidden=false;const source=$('orb')?.querySelector('canvas[data-seyveo-signature]');if(!source?.width||!source.height||source.width<4)return;try{const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)return;const ratio=Math.min(1,256/Math.max(source.width,source.height));canvas.width=Math.max(1,Math.round(source.width*ratio));canvas.height=Math.max(1,Math.round(source.height*ratio));ctx.drawImage(source,0,0,canvas.width,canvas.height);if(!ctx.getImageData(0,0,canvas.width,canvas.height).data.some((v,i)=>i%4===3&&v>0))return;canvas.hidden=false;fallback.hidden=true}catch{}}
  function notify(){document.dispatchEvent(new CustomEvent('seyveo:ambient-state',{detail:{active}}))}
