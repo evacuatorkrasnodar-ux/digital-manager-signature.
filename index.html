@@ -1,6 +1,13 @@
 <!doctype html><html lang="ru" class="sv-work-first-paint" data-theme="light" data-palette="white"><head>
 <link rel="preload" as="script" href="assets/seyveo-signature-r162.js?v=watch-live-motion-1">
 <style id="svNoteRoundConfirmV1">
+/* One real glyph per state, served locally; no combining mark or CDN. */
+@font-face{font-family:"SEYVEO Note Marks";src:url("assets/seyveo-note-marks-v1.woff2") format("woff2");font-style:normal;font-weight:100 900;font-display:swap;unicode-range:U+2610-2611}
+html:root body #noteReviewDialog :is(#noteReviewText,#svNoteRichEditor),
+html:root body #noteReadDialog #noteReadContent,
+html:root body #notesList .sv-nb4-details :is(p,.sv-nb4-excerpt){
+ font-family:"SEYVEO Note Marks",-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif!important;
+}
 /* Notebook only. Reuse White Pearl, keep the canonical 44px geometry and handlers. */
 html:root[data-theme="light"] body #noteReviewDialog #svNoteDone{
  --sv-confirm-face:var(--sv-white-pearl-surface,#f7f8fa);
@@ -5267,7 +5274,7 @@ function renderNotes(){
   }else date.textContent=Number.isNaN(when.getTime())?'Моя запись':new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(when);
   // Preview the real first meaningful line, not the blank line between
   // a note title and its body. Never modify the stored note.
-  const lines=String(note.text||'').split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+  const lines=svNormalizeNoteMarks(note.text||'').split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
   const content=document.createElement('p');
   const isPaper=Boolean(note.paper)||note.noteKind==='handwriting'||note.noteKind==='art';
   content.textContent=(note.scanDocument||note.sampleKind==='scan-photo')?(note.title||'Скан документа'):note.noteKind==='handwriting'?(note.title||lines[0]||'Рукописная заметка'):
@@ -5539,7 +5546,7 @@ function openNoteRead(note,options=null){
   $('noteSmartDescription').textContent=(type==='event'?'В записи может быть встреча':'В записи может быть дело')+when+'.';
   $('noteSmartEvent').hidden=type!=='event'&&!noteActionDraft.date;
  }
- const savedText=String(note.text||'');
+ const savedText=svNormalizeNoteMarks(note.text||'');
  const readerName=$('noteReadName');
  const separator=savedText.indexOf('\n\n');
  // Only separate a conventional first-line title. Poems and unstructured
@@ -5555,7 +5562,7 @@ function openNoteRead(note,options=null){
   // Rich HTML belongs to the body; plain text remains authoritative
   // for search and sharing. Only show HTML if its text still matches.
   const probe=document.createElement('div');probe.innerHTML=safeRich;
-  const normalized=value=>String(value).replace(/\s+/g,' ').trim();
+  const normalized=value=>svNormalizeNoteMarks(value).replace(/\s+/g,' ').trim();
   if(normalized(probe.textContent)===normalized(body)&&(!note.text.includes('\n\n')||hasTitle)){
    $('noteReadContent').innerHTML=safeRich;
    $('noteReadContent').classList.add('sv-note-has-rich');
@@ -5660,6 +5667,7 @@ window.SEYVEO_NOTES_API=Object.freeze({
 /* Note review: real autosave, same existing local notes format and stable IDs. */
 let editingNoteID=null,reviewPreserveLines=false,noteSkipListOnClose=false,noteCalendarDate='',reviewScanID=null,reviewScanDrawing=false,reviewScanOrigin=false;
 let noteAutosaveTimer=0,noteSavedSnapshot='',noteSavedRichSnapshot='',noteAutosaveFailed=false;
+function svNormalizeNoteMarks(value){return String(value??'').replace(/^(?:✓\u20dd|✓○|✓◯)(?= |$)/gm,'☑').replace(/^○(?= |$)/gm,'☐');}
 function noteReviewValues(){
  const raw=$('noteReviewText').value;
  if(reviewScanID)return raw.slice(0,8000);
@@ -5715,7 +5723,7 @@ function openNoteReview(value,id=null,options=null){
  const noteValue=String(value||'').slice(0,8000);
  const titleMatch=reviewScanID?null:noteValue.match(/^([^\n]{1,120})\n\n([\s\S]*)$/);
  $('svNoteTitle').value=titleMatch?titleMatch[1]:'';
- $('noteReviewText').value=(titleMatch?titleMatch[2]:noteValue).replace(/^☐(?= |$)/gm,'○').replace(/^☑(?= |$)/gm,'✓\u20dd');
+ $('noteReviewText').value=svNormalizeNoteMarks(titleMatch?titleMatch[2]:noteValue);
  $('noteReviewText').wrap='soft';
  const previousNote=id?getNotes().find(note=>note.id===id):null;
  $('svNoteTitle').readOnly=!!reviewScanID;
@@ -7009,10 +7017,10 @@ window.addEventListener('load',()=>{
   const a=field.selectionStart,b=field.selectionEnd,begin=field.value.lastIndexOf('\n',a-1)+1;
   const endIndex=field.value.indexOf('\n',b),end=endIndex<0?field.value.length:endIndex;
   const segment=field.value.slice(begin,end);
-  const changed=segment.split('\n').map(line=>{
-   if(/^(?:☐|○)(?: |$)/.test(line))return line.replace(/^(?:☐|○)(?: |$)/,'✓\u20dd ');
-   if(/^(?:☑|✓\u20dd)(?: |$)/.test(line))return line.replace(/^(?:☑|✓\u20dd)(?: |$)/,'');
-   return '○ '+line;
+  const changed=svNormalizeNoteMarks(segment).split('\n').map(line=>{
+   if(/^☐(?: |$)/.test(line))return line.replace(/^☐(?: |$)/,'☑ ');
+   if(/^☑(?: |$)/.test(line))return line.replace(/^☑(?: |$)/,'');
+   return '☐ '+line;
   }).join('\n');
   field.setRangeText(changed,begin,end,'select');field.dispatchEvent(new Event('input',{bubbles:true}));field.focus()
  }
@@ -7027,7 +7035,7 @@ window.addEventListener('load',()=>{
  if(action==='voice'){const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;if(!Rec){status('Диктовка недоступна в этом браузере.');return}const rec=new Rec();rec.lang='ru-RU';rec.interimResults=false;btn.setAttribute('aria-pressed','true');rec.onresult=(ev)=>insert(ev.results[0][0].transcript+' ');rec.onerror=()=>status('Не удалось распознать речь.');rec.onend=()=>btn.setAttribute('aria-pressed','false');try{rec.start()}catch{status('Микрофон недоступен.')}}
  });
 })();
-</script><script src="assets/seyveo-note-richtext.js?v=20261208-compact-inspector-v6"></script><script src="assets/seyveo-note-attachments.js?v=20261125-sheet-v1"></script><script src="assets/seyveo-note-menu-dismiss.js?v=6"></script><script src="assets/seyveo-chat-jump.js?v=4"></script><script src="assets/sayvi-session-files.js?v=1"></script><script src="assets/seyveo-sayvi-paper-bridge.js?v=3"></script>
+</script><script src="assets/seyveo-note-richtext.js?v=20261211-round-check-v1"></script><script src="assets/seyveo-note-attachments.js?v=20261125-sheet-v1"></script><script src="assets/seyveo-note-menu-dismiss.js?v=6"></script><script src="assets/seyveo-chat-jump.js?v=4"></script><script src="assets/sayvi-session-files.js?v=1"></script><script src="assets/seyveo-sayvi-paper-bridge.js?v=3"></script>
 
 <script src="assets/seyveo-dock-active-glass.js?v=334-static-inset"></script>
 

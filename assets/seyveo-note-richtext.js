@@ -22,7 +22,7 @@
  const textApi=()=>window.SEYVEO_EDITOR_CAPSULE;
  const validFont=id=>Object.prototype.hasOwnProperty.call(textApi()?.textFonts||{},id)?id:'system';
  const validColor=value=>/^#[0-9a-f]{6}$/i.test(value||'')?value:'';
- function applyTextLook(node,font,color){node.style.fontFamily=font==='system'?'':(textApi()?.textFont(font)[1]||'');node.style.color=color;}
+ function applyTextLook(node,font,color){const stack=font==='system'?'':(textApi()?.textFont(font)[1]||'');if(stack)node.style.setProperty('font-family','"SEYVEO Note Marks", '+stack,'important');else node.style.removeProperty('font-family');node.style.color=color;}
  const sizes=[10,11,12,14,16,18],aligns=['left','center','right','both'];
  // Only a closed set of tones can be persisted. Do not trust arbitrary
  // inline CSS when loading a note, pasted HTML or a shared document.
@@ -31,7 +31,7 @@
  let markerTone='lemon';
  const allowed=new Set(['B','STRONG','EM','I','U','DIV','P','BR','H2','H3']);
  function cleanup(node,into){
-  if(node.nodeType===Node.TEXT_NODE){into.append(document.createTextNode(node.nodeValue||''));return;}
+  if(node.nodeType===Node.TEXT_NODE){into.append(document.createTextNode((node.nodeValue||'').replace(/(?:✓\u20dd|✓○|✓◯)/g,'☑').replace(/^○(?= |$)/gm,'☐')));return;}
   if(node.nodeType!==Node.ELEMENT_NODE)return;
   const tag=node.tagName.toUpperCase();
   if(['SCRIPT','STYLE','SVG','IFRAME','OBJECT','TEMPLATE'].includes(tag))return;
