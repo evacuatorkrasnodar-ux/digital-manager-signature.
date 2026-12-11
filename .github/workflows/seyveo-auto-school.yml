@@ -37,3 +37,7 @@ jobs:
           node --test server/seyveo-auto-school/auto-school.test.mjs
       - name: Check GPU training script syntax only
         run: python -m py_compile server/seyveo-auto-school/train_gpu_lora.py
+
+      - name: Validate GPU handoff without GPU or network
+        working-directory: server/seyveo-auto-school
+        run: python -m unittest -v test_prepare_gpu_cycle.py
