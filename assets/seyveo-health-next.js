@@ -69,7 +69,7 @@ h2,h3,p{margin:0}h2{font-size:27px;font-weight:650;letter-spacing:-.85px}h3{font
 .hero .orb{width:35px;height:35px}.hero>div:nth-child(2){min-width:0;flex:1}.hero h3{font-size:15px;line-height:1.3;margin-bottom:3px}.hero p{font-size:13px;color:var(--ink);font-weight:400;line-height:1.48}.hero[data-level=urgent]{display:grid;grid-template-columns:32px minmax(0,1fr);column-gap:9px;row-gap:5px;align-items:center;background:transparent;padding:2px 0 0;margin-bottom:8px;border-radius:0}.hero[data-level=urgent] .orb{width:32px;height:32px;margin:0}.hero[data-level=urgent] .hero-guidance{grid-column:1/-1}.hero[data-level=urgent] .health-details{grid-column:1/-1;margin:0}.hero[data-level=urgent] .hero-guidance{font-size:12px;line-height:1.42}.hero .urgent-heading{font-size:13px;font-weight:650;color:var(--ink);margin:2px 0}.hero .health-details{margin-top:4px;font-size:11px;color:var(--muted)}.hero .health-details summary{cursor:pointer;color:var(--green);min-height:28px;display:flex;align-items:center;width:max-content;max-width:100%;text-decoration:none}.hero .health-details summary::after{content:' ›';margin-left:4px}.hero .health-details[open] summary::after{transform:rotate(90deg)}.hero .health-details p{margin:3px 0}.hero h3{color:var(--green)}.hero[data-level=urgent] .urgent-heading{color:#a63b30}:host([dark]) .hero[data-level=urgent] .urgent-heading{color:#ffac98}.hero .health-source{display:inline-block;margin-top:5px;font-size:11px;color:var(--green);text-decoration:underline}.summary-date{margin-bottom:6px}.summary-grid{margin-bottom:7px;gap:7px}.summary-surface{padding:0;border-radius:0;background:transparent}.summary-surface .summary-grid{margin:0}.summary-surface .mood-shortcut{margin-top:7px;background:var(--paper);padding:9px 11px;border:0;border-radius:17px;min-height:53px}.summary-surface .mood-shortcut .symbol{width:32px;height:32px;color:#7463a5}.summary-surface .mood-shortcut .symbol svg{width:18px;height:18px}.summary-surface .mood-shortcut small{margin-top:1px}:host([dark]) .summary-surface{background:transparent}
 .sectionHead{display:flex;justify-content:space-between;align-items:center;margin:17px 0 8px}
 .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
-.metric{--metric-accent:var(--green);min-width:0;text-align:left;background:var(--paper);border:0;border-radius:17px;padding:9px 12px;min-height:68px;display:grid;grid-template-columns:minmax(0,1fr) minmax(60px,28%);grid-template-rows:auto 1fr;column-gap:6px;row-gap:3px;position:relative;box-shadow:0 1px 5px #17252206}.metric[data-go=pulse]{--metric-accent:#93485e}.metric[data-go=sleep]{--metric-accent:#665395}.metric[data-go=meds]{--metric-accent:#276c80}.metric[data-level=attention]{--metric-accent:#865317}.metric[data-level=urgent]{--metric-accent:#a43b30}:host([dark]) .metric[data-go=pulse]{--metric-accent:#e0a1b4}:host([dark]) .metric[data-go=sleep]{--metric-accent:#bca9ed}:host([dark]) .metric[data-go=meds]{--metric-accent:#84cbdf}:host([dark]) .metric[data-level=attention]{--metric-accent:#edbb76}:host([dark]) .metric[data-level=urgent]{--metric-accent:#ffac98}
+.metric{--metric-accent:var(--green);min-width:0;text-align:left;background:var(--paper);border:0;border-radius:17px;padding:9px 12px;min-height:68px;display:grid;grid-template-columns:minmax(0,1fr) minmax(60px,28%);grid-template-rows:auto 1fr;column-gap:6px;row-gap:3px;position:relative;box-shadow:0 1px 5px #17252206}.metric[data-go=pulse]{--metric-accent:#93485e}.metric:is([data-go=sleep],[data-go=sleep-history]){--metric-accent:#665395}.metric[data-go=meds]{--metric-accent:#276c80}.metric[data-level=attention]{--metric-accent:#865317}.metric[data-level=urgent]{--metric-accent:#a43b30}:host([dark]) .metric[data-go=pulse]{--metric-accent:#e0a1b4}:host([dark]) .metric:is([data-go=sleep],[data-go=sleep-history]){--metric-accent:#bca9ed}:host([dark]) .metric[data-go=meds]{--metric-accent:#84cbdf}:host([dark]) .metric[data-level=attention]{--metric-accent:#edbb76}:host([dark]) .metric[data-level=urgent]{--metric-accent:#ffac98}
 .metric .top{grid-column:1;grid-row:1;display:flex;align-items:center;gap:6px;color:var(--metric-accent);font-weight:600;font-size:13px}.metric .top svg{width:16px;height:16px;color:inherit}
 .metric-reading{grid-column:1;grid-row:2;align-self:center;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;min-width:0}.metric .value{font-size:clamp(21px,5.3vw,26px);font-weight:650;letter-spacing:-.65px;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.13}.metric[data-empty] .value{font-size:14px;font-weight:550;letter-spacing:0;color:var(--muted);white-space:normal}
 .metric .unit{font-size:11px;color:var(--muted);line-height:1.25}.metric[data-empty] .unit{display:none}.metric .arrow{grid-column:2;grid-row:1;justify-self:end;color:var(--muted)}.arrow svg{width:14px;height:14px}
@@ -178,9 +178,10 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 .health-search-trigger{position:absolute;bottom:var(--dock-bottom);right:calc(50% - var(--dock-total) / 2);z-index:4}
 :host([search-open]) .health-tabs,:host([search-open]) .health-search-trigger{visibility:hidden;opacity:0;pointer-events:none}
 /* Single continuous surface; no enclosing card group or extra backdrop layer. */
-:host(:not([dark])) #healthScreen[data-view=summary]{background:radial-gradient(ellipse 86% 190px at 0% 0%,#c7b9eccf,transparent 100%),radial-gradient(ellipse 86% 225px at 100% 0%,#aee0ddd9,transparent 100%),radial-gradient(ellipse 88% 180px at 0% 122px,#f4cfcdd4,transparent 100%),linear-gradient(to bottom,#e5e9f1 0,#f2f3f5 250px,#f2f3f5 100%)}
-:host(:not([dark])) #healthScreen[data-view=summary] .health-header-glass{background:rgba(248,250,249,.12)}
-#healthScreen[data-view=summary] main{padding-top:calc(var(--head-height) + 2px)}
+:host(:not([dark])) #healthScreen[data-view=summary]{background:#fff}
+#healthScreen[data-view=summary] .health-header-glass{display:none}
+#healthScreen[data-view=summary] header{background:var(--paper)}
+#healthScreen[data-view=summary] main{margin-top:0;padding-top:2px;scroll-padding-top:2px}
 #healthScreen[data-view=summary] .summary-date{font-size:12px;font-weight:500;line-height:1.4;margin:0 0 6px}
 :host(:not([dark])) #healthScreen[data-view=summary] .summary-date{color:#394943}
 :host(:not([dark])) #healthScreen[data-view=summary] .hero h3{color:#174c48}
@@ -404,10 +405,15 @@ input,select{width:100%;min-width:0;background:var(--paper);border:1px solid var
 :host(:not([dark])) #healthScreen[data-view=mood] .mood-panel>.action{border-radius:999px;color:var(--green)}
 :host(:not([dark])) #healthScreen[data-view=mood] .health-tabs .tab[aria-pressed=true]{background:rgba(255,255,255,.16)}
 }
-/* Summary header: let each control pick up the local gradient, without tinting the white cards or dock. */
-@media not all and (prefers-reduced-transparency:reduce){
-:host(:not([dark])) #healthScreen[data-view=summary] header>.circle{background:rgba(255,255,255,.30);border:1px solid rgba(255,255,255,.62);box-shadow:0 4px 14px #17252212;-webkit-backdrop-filter:blur(14px) saturate(115%);backdrop-filter:blur(14px) saturate(115%)}
-:host(:not([dark])) #healthScreen[data-view=summary] header>.circle:active{box-shadow:0 4px 14px #17252212}
+/* Summary is a clean static canvas, not another frosted scroll-under header. */
+:host(:not([dark])) #healthScreen[data-view=summary] header>.circle{
+ background:var(--sv-volume-card-face,#f7f8fa);border:var(--sv-volume-card-edge,1px solid #d5d9de);
+ box-shadow:var(--sv-volume-card-shadow,0 8px 24px #17252212);
+ color:#57636b;-webkit-backdrop-filter:none;backdrop-filter:none;
+}
+:host(:not([dark])) #healthScreen[data-view=summary] header>.circle:active{box-shadow:var(--sv-volume-card-shadow,0 8px 24px #17252212)}
+:host(:not([dark])) #healthScreen[data-view=summary] :is(.metric,.summary-surface .mood-shortcut){
+ background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:none;
 }
 /* Compact dock labels; retain the existing dock geometry and material. */
 .health-tabs .tab{padding-inline:2px;font-size:clamp(10px,2.7vw,11px);white-space:nowrap}
@@ -474,11 +480,10 @@ function summary(){const bp=bpRows(),w=wellness(),last=bp[0],sleep=w.sleep.filte
  section('Показатели');const surface=append('div','summary-surface'),g=append('div','grid summary-grid',undefined,surface);
  metric(g,'Давление',last?last.s+'/'+last.d:'—','мм рт. ст.','pressure','pressure',bp.slice(0,12).reverse().map(x=>[x.s,x.d]),{date:last?.date,level:insight.level});
  const pulses=pulseRows(),pulse=pulses[0];metric(g,'Пульс',pulse?String(pulse.p):'—','уд/мин','heart','pulse',pulses.slice(0,12).reverse().map(x=>x.p),{date:pulse?.date});
- metric(g,'Сон',sleep?String(sleep.hours).replace('.',','):'—','часов','moon','sleep',w.sleep.filter(x=>x?.date).slice().sort((a,b)=>a.date.localeCompare(b.date)).slice(-12).map(x=>Number(x.hours)),{date:sleep?.date});
+ if(sleep)metric(g,'Сон',String(sleep.hours).replace('.',','),'часов','moon','sleep-history',w.sleep.filter(x=>x?.date&&Number.isFinite(Number(x.hours))).slice().sort((a,b)=>a.date.localeCompare(b.date)).slice(-12).map(x=>Number(x.hours)),{date:sleep.date});
  metric(g,'Лекарства',scheduledMeds.length?done+' / '+scheduledMeds.length:'—','приёмов сегодня','pill','meds',[],{date:day(),emptyLabel:meds.some(x=>medActive(x,day()))?'Нет плановых приёмов':'Нет назначений',progress:scheduledMeds.length?done/scheduledMeds.length:-1});
  const mood=moodRows()[0];row('Самочувствие',mood?moodNames[mood.level-1]+' · '+dateText(mood.date):'Как вы себя чувствуете сейчас?','heart','mood',surface);surface.lastElementChild.classList.add('mood-shortcut');
  if(w.cycleEnabled===true)row('Отслеживание цикла','Личный календарь','cycle','cycle');
- row('Настройки здоровья','Конфиденциальность и хранение данных','lock','access');main.lastElementChild.classList.add('summary-passport');
  append('p','privacy','Ручной ввод. Записи хранятся в этом браузере без шифрования. Сводка не заменяет консультацию врача.');
 }
 function form(type,html,label){const f=append('form','panel');f.dataset.form=type;f.innerHTML=html;const b=el('button','action',label);b.type='submit';f.append(b);const s=append('p','status','',f);s.setAttribute('role','status');return f}
@@ -821,7 +826,7 @@ function cycle(){
  append('p','muted','Можно отключить календарь без удаления истории или удалить все даты с этого устройства.',controls);
  action('Отключить календарь','cycle-disable',controls,'lock');action('Удалить историю','cycle-erase',controls,'lock');
 }
-function add(){title('Новая запись','Выберите, что хотите записать');row('Давление и пульс','Ручное измерение','pressure','measure');row('Сон','Продолжительность и самочувствие','moon','sleep');row('Лекарство','Назначение врача','pill','med-add');row('Самочувствие','Личный дневник','heart','mood')}
+function add(){title('Новая запись','Выберите, что хотите записать');row('Давление и пульс','Ручное измерение','pressure','measure');row('Лекарство','Назначение врача','pill','med-add');row('Самочувствие','Личный дневник','heart','mood')}
 
 function resetSearch(){if(window.SEYVEO_GLOBAL_SEARCH?.isMedicalOpen?.())window.SEYVEO_GLOBAL_SEARCH.close();host.removeAttribute('search-open');searchTrigger.setAttribute('aria-expanded','false')}
 function openHealthSearch(){const api=window.SEYVEO_GLOBAL_SEARCH;if(!api?.open){append('p','status error','Поиск недоступен. Обновите страницу.');return}if(api.isMedicalOpen?.()){resetSearch();return}const ok=api.open({studioDialog:dialog,scope:'health',source:searchTrigger,onClose:()=>{host.removeAttribute('search-open');searchTrigger.setAttribute('aria-expanded','false')}});if(ok&&api.isMedicalOpen?.()){host.setAttribute('search-open','');searchTrigger.setAttribute('aria-expanded','true')}}
@@ -871,5 +876,5 @@ function checkMedReminder(){
  }catch{}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)closeMedPopup();else checkMedReminder()});window.addEventListener('focus',checkMedReminder);window.addEventListener('seyveo:wellness-changed',()=>setTimeout(checkMedReminder,100));dialog.addEventListener('close',closeMedPopup);setInterval(checkMedReminder,15000);setTimeout(checkMedReminder,1500);
-window.SEYVEO_HEALTH=Object.freeze({open,close,build:'health-history-v55'});
+window.SEYVEO_HEALTH=Object.freeze({open,close,openSettings(){if(!dialog.open)open();if(dialog.open)render('access')},build:'health-summary-clean-v56'});
 })();
