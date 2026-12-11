@@ -3,9 +3,9 @@
 'use strict';
 const root=document.documentElement,$=id=>document.getElementById(id);
 const KEY='seyveo-ambient-v1',palette={sapphire:'#080f23',emerald:'#041613',amethyst:'#160e23',graphite:'#111316',titanium:'#14191f',onyx:'#000000'};
-const colors=Object.keys(palette),delays=[180,300,600,900];
-let prefs={enabled:true,delay:180,color:'sapphire',motion:false};
-try{const p=JSON.parse(localStorage.getItem(KEY)||'null');if(p){prefs.enabled=p.enabled!==false;if(delays.includes(p.delay))prefs.delay=p.delay;if(colors.includes(p.color)||p.color==='auto')prefs.color=p.color;prefs.motion=p.motion===true}}catch{}
+const colors=Object.keys(palette),delays=[30,60,180,300,600,900];
+let prefs={enabled:true,delay:180,color:'sapphire',motion:true};
+try{const p=JSON.parse(localStorage.getItem(KEY)||'null');if(p){prefs.enabled=p.enabled!==false;if(delays.includes(p.delay))prefs.delay=p.delay;if(colors.includes(p.color)||p.color==='auto')prefs.color=p.color;prefs.motion=p.motionChoice==='off'?false:true;prefs.motionChoice=p.motionChoice}}catch{}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(prefs))}catch{}}
 function init(){
  const home=$('homePage'),audio=$('sayviMusicAudio'),wakeRow=document.querySelector('#svNowMenu .sv-now-wake-row');if(!home||!audio||$('svAmbientListening'))return;
@@ -22,13 +22,33 @@ function init(){
  #svAmbientListening small{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 12px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:#84969b}
  #svAmbientListening .sv-ambient-hint{margin-top:24px;font:400 11px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:#84969b}
  #svAmbientListening:focus-visible{outline:2px solid #84969b!important;outline-offset:-4px}
- #svAmbientSettings{color:inherit;font:inherit;padding:5px 8px;flex-shrink:0;box-sizing:border-box}
- #svAmbientSettings summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-size:12px;color:inherit}
- #svAmbientSettings .sv-ambient-field{display:flex;flex-direction:column;gap:4px;padding:5px 0;font:400 11px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
- #svAmbientSettings select,#svAmbientSettings button{width:100%;box-sizing:border-box;min-height:36px;border:1px solid currentColor;border-radius:12px;background:transparent;color:inherit;font:inherit;padding:5px 8px}
- #svAmbientSettings select option{color:#222;background:#fff}
- #svAmbientSettings label.sv-ambient-check{display:flex;align-items:center;gap:7px;min-height:36px;font-size:12px}
- #svAmbientSettings input{accent-color:#216d68}
+ /* One compact contextual row; settings occupy the same surface, not extra height. */
+ html:root body #sayviMusicPage #svNowMenu[data-ambient-page]:not([data-ambient-page="main"]) > :not(#svAmbientSettings){display:none!important}
+ html:root body #sayviMusicPage #svNowMenu #svAmbientSettings[hidden]{display:none!important}
+ html:root.sv-music-player-open body #sayviMusicPage#sayviMusicPage #svNowMenu:not([hidden]){bottom:max(24px,env(safe-area-inset-bottom,0px))!important;max-height:calc(100dvh - max(24px,env(safe-area-inset-bottom,0px)) - max(12px,env(safe-area-inset-top,0px)))!important;overflow-y:auto!important}
+ html:root.sv-music-player-open body #sayviMusicPage#sayviMusicPage.sv-queue-inline #svNowMenu:not([hidden]){bottom:auto!important;top:12px!important;max-height:calc(100dvh - 36px)!important}
+ html:root body #sayviMusicPage #svNowMenu #svAmbientOpen{display:flex!important;align-items:center;gap:8px;min-height:40px;width:100%;padding:2px 8px!important;box-sizing:border-box;border:0!important;background:transparent!important;box-shadow:none!important;color:inherit!important;text-align:left;font:400 12px/1.3 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;flex-shrink:0}
+ #svAmbientOpen>svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+ #svAmbientOpen>span{flex:1}
+ #svAmbientOpen>small{font-size:10px;color:#aabfbd}
+ html:root body #sayviMusicPage #svNowMenu #svAmbientSettings{display:block;color:inherit;font:400 12px/1.35 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;padding:4px;box-sizing:border-box;flex-shrink:0}
+ html:root body #sayviMusicPage #svAmbientSettings button{font:inherit!important;color:inherit!important;background:transparent!important;border:0!important;box-shadow:none!important;transform:none!important;margin:0!important;min-height:40px;box-sizing:border-box;padding:6px!important}
+ #svAmbientSettings button::before,#svAmbientSettings button::after{content:none!important;display:none!important}
+ #svAmbientSettings .sv-ambient-head{display:grid;grid-template-columns:34px minmax(0,1fr) 34px;align-items:center;text-align:center;min-height:40px}
+ #svAmbientSettings .sv-ambient-head button{font-size:22px!important;padding:0!important}
+ #svAmbientSettings .sv-ambient-head strong{font-size:12px!important;font-weight:600}
+ #svAmbientSettings .sv-ambient-setting-row{display:flex;align-items:center;justify-content:space-between;gap:5px;width:100%;text-align:left}
+ #svAmbientSettings .sv-ambient-setting-row small{font-size:11px!important;color:#aabfbd;white-space:nowrap}
+ #svAmbientSettings .sv-ambient-switch{width:35px;height:21px;border-radius:20px;flex:0 0 35px;background:#546263;position:relative}
+ #svAmbientSettings .sv-ambient-switch i{position:absolute;top:3px;left:3px;width:15px;height:15px;background:#fff;border-radius:50%}
+ #svAmbientSettings button[aria-pressed=true] .sv-ambient-switch{background:#216d68}
+ #svAmbientSettings button[aria-pressed=true] .sv-ambient-switch i{transform:translateX(14px)}
+ #svAmbientSettings .sv-ambient-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:4px 0}
+ html:root body #sayviMusicPage #svAmbientSettings .sv-ambient-grid>button{display:grid;place-items:center;min-height:56px;border-radius:8px!important;border:1px solid rgba(195,218,216,.18)!important;background:rgba(195,218,216,.06)!important;font-size:12px!important}
+ html:root body #sayviMusicPage #svAmbientSettings .sv-ambient-grid>button[aria-pressed=true]{background:#216d68!important;border-color:#4c9990!important;color:#fff!important}
+ #svAmbientSettings .sv-ambient-color-dot{width:18px;height:18px;border-radius:50%;border:1px solid #81928d;margin-bottom:3px}
+ #svAmbientSettings .sv-ambient-notice{display:block;font-size:10px!important;color:#aabfbd;padding:2px 6px}
+ #svAmbientSettings .sv-ambient-notice[hidden]{display:none!important}
  @media(prefers-reduced-motion:reduce){#svAmbientListening,#svAmbientListening .sv-ambient-content{transition:none!important}}
  `;document.head.append(style);
  const overlay=document.createElement('div');overlay.id='svAmbientListening';overlay.setAttribute('role','button');overlay.setAttribute('aria-label','Вернуться к обычному экрану');overlay.setAttribute('aria-hidden','true');overlay.tabIndex=-1;
@@ -55,10 +75,40 @@ function init(){
  function motion(e){if(!active||!prefs.motion||!motionReady||performance.now()-activeAt<1200)return;const a=e.accelerationIncludingGravity;if(!a||![a.x,a.y,a.z].every(Number.isFinite))return;const v=[a.x,a.y,a.z],n=Math.hypot(...v);if(n<5||n>16)return;if(!gravity){gravity=v;return}const delta=Math.hypot(...v.map((x,i)=>x-gravity[i]));const dynamic=e.acceleration;const shake=dynamic&&[dynamic.x,dynamic.y,dynamic.z].every(Number.isFinite)?Math.hypot(dynamic.x,dynamic.y,dynamic.z):0;if(delta>3.5||shake>3.5){if(++motionSamples>=2)exit(true)}else motionSamples=0}
  if('DeviceMotionEvent'in window&&typeof window.DeviceMotionEvent.requestPermission!=='function')motionReady=true;
  window.addEventListener('devicemotion',motion,{passive:true});
- if(wakeRow){const settings=document.createElement('details');settings.id='svAmbientSettings';settings.innerHTML='<summary>SEYVEO Ambient</summary><label class="sv-ambient-check"><input type="checkbox" data-ambient-enabled> Энергосбережение</label><label class="sv-ambient-field">Включать через<select data-ambient-delay><option value="180">3 минуты</option><option value="300">5 минут</option><option value="600">10 минут</option><option value="900">15 минут</option></select></label><label class="sv-ambient-field">Цвет<select data-ambient-color><option value="sapphire">Сапфир</option><option value="emerald">Изумруд</option><option value="amethyst">Аметист</option><option value="graphite">Графит</option><option value="titanium">Титан</option><option value="onyx">Оникс</option><option value="auto">Смена цветов</option></select></label><button type="button" data-ambient-motion>Пробуждение при поднятии</button><small data-ambient-motion-status></small>';wakeRow.after(settings);
- const enabled=settings.querySelector('[data-ambient-enabled]'),delay=settings.querySelector('[data-ambient-delay]'),color=settings.querySelector('[data-ambient-color]'),motionBtn=settings.querySelector('[data-ambient-motion]'),status=settings.querySelector('[data-ambient-motion-status]');enabled.checked=prefs.enabled;delay.value=String(prefs.delay);color.value=prefs.color;function motionUI(){motionBtn.setAttribute('aria-pressed',String(prefs.motion&&motionReady));status.textContent=!('DeviceMotionEvent'in window)?'Датчик недоступен.':prefs.motion&&motionReady?'Включено.':'Касание работает всегда.'}motionUI();
- settings.addEventListener('change',()=>{prefs.enabled=enabled.checked;prefs.delay=Number(delay.value);prefs.color=color.value;save();exit(true)});
- motionBtn.addEventListener('click',async e=>{e.stopPropagation();if(prefs.motion&&motionReady){prefs.motion=false;save();motionUI();return}if(!('DeviceMotionEvent'in window)){motionUI();return}try{motionReady=typeof window.DeviceMotionEvent.requestPermission==='function'?await window.DeviceMotionEvent.requestPermission()==='granted':true}catch{motionReady=false}prefs.motion=motionReady;save();motionUI()});}
+ if(wakeRow){
+ const menu=$('svNowMenu'),opener=document.createElement('button'),settings=document.createElement('div');
+ opener.type='button';opener.id='svAmbientOpen';opener.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.5A9 9 0 0 1 8.5 4a9 9 0 1 0 11.5 11.5z"/></svg><span>SEYVEO Ambient</span><small></small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';wakeRow.after(opener);
+ settings.id='svAmbientSettings';settings.hidden=true;menu.append(settings);
+ const timeLabels={30:'30 сек',60:'1 мин',180:'3 мин',300:'5 мин',600:'10 мин',900:'15 мин'};
+ const colorLabels={sapphire:'Сапфир',emerald:'Изумруд',amethyst:'Аметист',graphite:'Графит',titanium:'Титан',onyx:'Оникс',auto:'Смена цветов'};
+ let page='main',motionDenied=false;
+ const switchArt='<span class="sv-ambient-switch" aria-hidden="true"><i></i></span>';
+ function syncOpener(){opener.querySelector('small').textContent=prefs.enabled?timeLabels[prefs.delay]:'Выкл.'}
+ function setPage(next,focus=true){
+  page=next;menu.dataset.ambientPage=next;settings.hidden=next==='main';syncOpener();
+  if(next==='main'){if(focus)opener.focus({preventScroll:true});return}
+  const head='<div class="sv-ambient-head"><button type="button" data-ambient-action="back" aria-label="Назад">‹</button><strong>'+(next==='settings'?'Ambient':next==='delay'?'Время':'Цвет')+'</strong><span></span></div>';
+  if(next==='settings')settings.innerHTML=head+'<button type="button" class="sv-ambient-setting-row" data-ambient-action="enabled" aria-pressed="'+prefs.enabled+'"><span>Энергосбережение</span>'+switchArt+'</button><button type="button" class="sv-ambient-setting-row" data-ambient-action="delay"><span>Включать через</span><small>'+timeLabels[prefs.delay]+' ›</small></button><button type="button" class="sv-ambient-setting-row" data-ambient-action="color"><span>Цвет</span><small>'+colorLabels[prefs.color]+' ›</small></button><button type="button" class="sv-ambient-setting-row" data-ambient-action="motion" aria-pressed="'+prefs.motion+'"><span>При поднятии</span>'+switchArt+'</button><span class="sv-ambient-notice" '+(prefs.motion&&(!motionReady||motionDenied)?'':'hidden')+'>'+(motionDenied?'Доступ к датчику не разрешён.':!('DeviceMotionEvent'in window)?'Датчик недоступен.':'Требуется разрешение датчика.')+'</span>';
+  else if(next==='delay')settings.innerHTML=head+'<div class="sv-ambient-grid">'+delays.map(v=>'<button type="button" data-ambient-delay="'+v+'" aria-pressed="'+(prefs.delay===v)+'">'+timeLabels[v]+'</button>').join('')+'</div>';
+  else settings.innerHTML=head+'<div class="sv-ambient-grid">'+Object.keys(colorLabels).map(v=>'<button type="button" data-ambient-color="'+v+'" aria-pressed="'+(prefs.color===v)+'"><span class="sv-ambient-color-dot" style="background:'+(palette[v]||'linear-gradient(135deg,#080f23,#216d68,#665087)')+'"></span>'+colorLabels[v]+'</button>').join('')+'</div>';
+  menu.scrollTop=0;if(focus)settings.querySelector('button')?.focus({preventScroll:true});
+ }
+ function changed(){save();syncOpener();exit(true)}
+ async function requestMotion(){if(!('DeviceMotionEvent'in window))return;try{motionReady=typeof window.DeviceMotionEvent.requestPermission==='function'?await window.DeviceMotionEvent.requestPermission()==='granted':true}catch{motionReady=false}motionDenied=!motionReady;if(page==='settings')setPage('settings',false)}
+ opener.addEventListener('click',e=>{e.stopPropagation();setPage('settings')});
+ settings.addEventListener('click',e=>{const btn=e.target.closest('button');if(!btn)return;e.stopPropagation();const action=btn.dataset.ambientAction;
+ if(action==='back'){setPage(page==='settings'?'main':'settings');return}
+ if(action==='delay'||action==='color'){setPage(action);return}
+ if(btn.dataset.ambientDelay){prefs.delay=Number(btn.dataset.ambientDelay);changed();setPage('settings');return}
+ if(btn.dataset.ambientColor){prefs.color=btn.dataset.ambientColor;changed();setPage('settings');return}
+ if(action==='enabled'){prefs.enabled=!prefs.enabled;changed();setPage('settings',false);return}
+ if(action==='motion'){if(prefs.motion&&!motionReady&&!motionDenied){void requestMotion();return}prefs.motion=!prefs.motion;prefs.motionChoice=prefs.motion?'on':'off';changed();setPage('settings',false);if(prefs.motion&&!motionReady)void requestMotion()}
+ });
+ // iOS requires a real user gesture; use the explicit screen-awake activation.
+ wakeRow.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest('[data-seyveo-screen-awake]')&&prefs.motion&&!motionReady&&!motionDenied&&!window.SEYVEO_SCREEN_AWAKE?.enabled?.())void requestMotion()});
+ new MutationObserver(()=>{if(menu.hidden)setPage('main',false)}).observe(menu,{attributes:true,attributeFilter:['hidden']});
+ syncOpener();
+ }
  for(const name of ['playing','play','pause','ended','error','emptied'])audio.addEventListener(name,sync);
  document.addEventListener('seyveo:music-state',sync);document.addEventListener('visibilitychange',()=>{if(document.hidden)exit(false);else sync()});
  for(const name of ['hashchange','seyveo:route-changed','seyveo:screen-awake-state','pageshow'])window.addEventListener(name,sync);
