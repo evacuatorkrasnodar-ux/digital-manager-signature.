@@ -1838,7 +1838,7 @@ function homeCareOpen(stamp,manual=false){
 }
 function homeCareCheck(){
  if(homeCareLayer){if(!homeCareVisible()||(!homeCareManual&&readHarmony().facePlace!=='home')||!homeCarePosition())homeCareClose(false,true);return;}
- if(!homeCareVisible()||harmonyDemo.active)return;
+ if(!homeCareVisible()||harmonyDemo.active||window.SEYVEO_HOME_MUSIC_WHEEL?.active?.())return;
  const h=readHarmony();if(h.facePlace!=='home'||!h.homeTime)return;
  const now=new Date(),clock=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
  if(clock<h.homeTime)return;
