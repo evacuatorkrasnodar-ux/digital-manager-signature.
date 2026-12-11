@@ -19,6 +19,79 @@ function init(){
  stage.append(panel,back);
  const title=panel.querySelector('strong'),artist=panel.querySelector('small'),seek=panel.querySelector('input'),times=panel.querySelector('.sv-home-music-times');
  let frame=0,weather=null,observer=null;
+
+ // Signature radial music: never set Care mode or change the shared 3D pose.
+ const cluster=$('orbCluster'),orbNode=$('orb');
+ let radial=null,radialTimer=0,radialOpening=0,radialClosing=false;
+ const radialCSS=document.createElement('style');
+ radialCSS.textContent=
+ 'html.sv-home-music-wheel body #homePage :is(.message,#svHomeLivingLine,#svHomeInlineMusic,#svHomeMusicReturn){opacity:0!important;visibility:hidden!important;pointer-events:none!important}'+
+ '#orbCluster[data-home-music-wheel]{overflow:visible!important}#orbCluster[data-home-music-wheel] #orb{z-index:2!important}'+
+ '#svHomeMusicWheel{position:absolute;z-index:0;pointer-events:none;color:#216d68}#svHomeMusicWheel .sv-mw-art{position:absolute;inset:0;width:100%;height:100%;overflow:visible}'+
+ '#svHomeMusicWheel .sv-mw-sector{transform-origin:160px 160px;transform:rotate(var(--fan)) scale(.25);opacity:0;transition:transform .65s cubic-bezier(.2,.8,.2,1),opacity .4s;transition-delay:var(--delay)}#svHomeMusicWheel.is-open .sv-mw-sector{transform:rotate(0) scale(1);opacity:1}#svHomeMusicWheel.is-folding .sv-mw-sector{transition-delay:var(--reverse)}'+
+ '#svHomeMusicWheel button{pointer-events:none;opacity:0;transition:opacity .25s ease;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;color:#216d68;cursor:pointer}#svHomeMusicWheel.is-open button{opacity:1;pointer-events:auto}#svHomeMusicWheel button:disabled{opacity:.28;pointer-events:none}'+
+ '#svHomeMusicWheel .sv-mw-control{position:absolute;display:grid;place-items:center;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;z-index:3}#svHomeMusicWheel .sv-mw-control svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}#svHomeMusicWheel .sv-mw-control[aria-pressed=true] svg{fill:#216d68}'+
+ '#svHomeMusicWheel .sv-mw-meta{position:absolute;bottom:calc(100% + 6px);left:0;right:0;display:grid;gap:3px;text-align:center;min-height:44px;align-content:center}#svHomeMusicWheel .sv-mw-meta strong,#svHomeMusicWheel .sv-mw-meta small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#svHomeMusicWheel .sv-mw-meta strong{font-size:clamp(14px,3.8vw,19px);font-weight:500}#svHomeMusicWheel .sv-mw-meta small{font-size:12px;color:#59716b}'+
+ '#svHomeMusicWheel .sv-mw-bottom{position:absolute;top:calc(100% + 4px);left:12%;right:12%;display:grid;gap:4px;opacity:0;transition:opacity .25s;pointer-events:none}#svHomeMusicWheel.is-open .sv-mw-bottom{opacity:1;pointer-events:auto}#svHomeMusicWheel .sv-mw-bottom input{width:100%;height:20px;accent-color:#216d68;margin:0;touch-action:pan-x}#svHomeMusicWheel .sv-mw-row{display:flex;align-items:center;gap:6px;font-size:10px;font-variant-numeric:tabular-nums}#svHomeMusicWheel .sv-mw-row input{min-width:0;flex:1}#svHomeMusicWheel .sv-mw-row svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.4}'+
+ '@media(prefers-reduced-motion:reduce){#svHomeMusicWheel *{transition:none!important}}';
+ document.head.append(radialCSS);
+ const radialIcons={previous:prev,next,play,queue:'<svg viewBox="0 0 24 24"><path d="M4 5h16M4 10h16M4 15h11M4 20h8m7-5v7m-3-3h6"/></svg>',favorite:'<svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.8 6.4.9-4.6 4.5 1.1 6.4-5.7-3-5.7 3 1.1-6.4L2.8 9.7l6.4-.9Z"/></svg>',sound:'<svg viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/><circle cx="7" cy="5" r="2" fill="#fff"/><circle cx="16" cy="12" r="2" fill="#fff"/><circle cx="10" cy="19" r="2" fill="#fff"/></svg>'};
+ const ns='http://www.w3.org/2000/svg';
+ function radialPlace(){
+  if(!radial||!onHome()||document.querySelector('dialog[open]'))return false;
+  const r=orbNode.getBoundingClientRect(),c=cluster.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+  const rail=$('svHomeFavorites'),railTop=rail&&!rail.hidden?rail.getBoundingClientRect().top:innerHeight-65;
+  const size=Math.min(520,innerWidth-16,r.width*1.95,2*Math.min(y-55,railTop-y-50));
+  if(!r.width||size<r.width+35)return false;
+  Object.assign(radial.style,{width:size+'px',height:size+'px',left:(x-c.left-size/2)+'px',top:(y-c.top-size/2)+'px'});
+  return true;
+ }
+ function radialFinish(){clearTimeout(radialTimer);clearTimeout(radialOpening);radial?.remove();radial=null;radialClosing=false;cluster?.removeAttribute('data-home-music-wheel');root.classList.remove('sv-home-music-wheel');schedule();}
+ function radialClose(instant=false){if(!radial)return;if(instant){radialFinish();return;}if(radialClosing)return;radialClosing=true;clearTimeout(radialOpening);radial.classList.remove('is-open');radial.classList.add('is-folding');radialTimer=setTimeout(radialFinish,matchMedia('(prefers-reduced-motion: reduce)').matches?0:900);}
+ function radialSync(){
+  if(!radial||radialClosing)return;
+  if(!radialPlace()){radialClose(true);return;}
+  const st=window.SEYVEO_MUSIC?.state?.()||{},playing=!!st.playing,has=st.trackIndex>=0;
+  radial.querySelector('.sv-mw-meta strong').textContent=has?($('sayviMusicTrack')?.textContent||'Музыка'):'Моя музыка';
+  radial.querySelector('.sv-mw-meta small').textContent=has?($('sayviMusicArtist')?.textContent||''):'Выберите композицию';
+  const p=radial.querySelector('[data-mw="play"]');p.innerHTML=playing?pause:play;p.setAttribute('aria-label',playing?'Пауза':'Воспроизвести');
+  for(const [key,id] of [['previous','sayviMusicPrevious'],['next','sayviMusicNext'],['favorite','sayviMusicFavorite']]){const b=radial.querySelector('[data-mw="'+key+'"]'),source=$(id);b.disabled=!has||!source||source.disabled||(key==='favorite'&&(!playing||st.source==='radio'));if(key==='favorite')b.setAttribute('aria-pressed',String(source?.getAttribute('aria-pressed')==='true'));}
+  const total=Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:0,now=audio.currentTime||0;
+  const seek=radial.querySelector('[data-mw-seek]');seek.disabled=!total;if(document.activeElement!==seek)seek.value=String(total?Math.round(now/total*1000):0);
+  radial.querySelector('[data-mw-now]').textContent=fmt(now);radial.querySelector('[data-mw-end]').textContent=total?'−'+fmt(total-now):'—';
+  const gain=window.SEYVEO_ADAPTIVE_SOUND,volume=radial.querySelector('[data-mw-volume]');volume.disabled=!(gain?.state?.().gainAvailable??!window.SEYVEO_MOBILE_AUDIO?.needsGraph);if(document.activeElement!==volume)volume.value=String(Math.round((audio.muted?0:gain?.baseVolume?.()??audio.volume)*100));
+ }
+ function radialOpen(){
+  if(!onHome()||!cluster||!orbNode||document.querySelector('dialog[open]')||cluster.hasAttribute('data-home-care'))return false;
+  const layer=document.createElement('section');layer.id='svHomeMusicWheel';layer.setAttribute('aria-label','Музыка на главной');
+  layer.innerHTML='<svg class="sv-mw-art" viewBox="0 0 320 320" aria-hidden="true"><defs><linearGradient id="svMwPearl" x2="95%" y2="100%"><stop stop-color="#fff"/><stop offset="1" stop-color="#dce5e3"/></linearGradient></defs></svg><button type="button" class="sv-mw-meta" aria-label="Открыть музыку"><strong></strong><small></small></button><div class="sv-mw-bottom"><div class="sv-mw-row"><span data-mw-now>0:00</span><input data-mw-seek type="range" min="0" max="1000" value="0" aria-label="Положение воспроизведения"><span data-mw-end>—</span></div><div class="sv-mw-row"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/></svg><input data-mw-volume type="range" min="0" max="100" value="100" aria-label="Громкость"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Zm12-1q6 4 0 8m3-11q9 7 0 14"/></svg></div></div>';
+  const svg=layer.querySelector('.sv-mw-art'),items=[['favorite','Избранное',-90],['sound','Настройки звука',-30],['next','Следующий трек',30],['play','Воспроизвести',90],['previous','Предыдущий трек',150],['queue','Очередь',210]];
+  const pt=(r,a)=>[160+r*Math.cos(a*Math.PI/180),160+r*Math.sin(a*Math.PI/180)].map(v=>v.toFixed(3)).join(' ');
+  for(const [i,[key,label,angle]] of items.entries()){
+   const g=document.createElementNS(ns,'g');g.setAttribute('class','sv-mw-sector');g.style.setProperty('--fan',(-i*30)+'deg');g.style.setProperty('--delay',(i*35)+'ms');g.style.setProperty('--reverse',((items.length-i-1)*35)+'ms');
+   const path=document.createElementNS(ns,'path');path.setAttribute('d','M'+pt(145.5,angle-30)+' A145.5 145.5 0 0 1 '+pt(145.5,angle+30)+' L'+pt(48,angle+30)+' A48 48 0 0 0 '+pt(48,angle-30)+' Z');path.setAttribute('fill','url(#svMwPearl)');path.setAttribute('fill-opacity','.70');g.append(path);
+   const seam=document.createElementNS(ns,'path');seam.setAttribute('d','M'+pt(48,angle+30)+' L'+pt(145.5,angle+30));seam.setAttribute('stroke','#fff');seam.setAttribute('stroke-width','1.15');seam.setAttribute('vector-effect','non-scaling-stroke');g.append(seam);svg.append(g);
+   const b=document.createElement('button');b.type='button';b.className='sv-mw-control';b.dataset.mw=key;b.setAttribute('aria-label',label);b.title=label;b.innerHTML=radialIcons[key];b.style.left=(50+38*Math.cos(angle*Math.PI/180))+'%';b.style.top=(50+38*Math.sin(angle*Math.PI/180))+'%';layer.append(b);
+  }
+  cluster.prepend(layer);radial=layer;radialClosing=false;
+  if(!radialPlace()){radialFinish();return false;}
+  const full=()=>{radialClose(true);window.SEYVEO_MUSIC?.open?.()};
+  layer.querySelector('.sv-mw-meta').onclick=full;
+  layer.querySelector('[data-mw="play"]').onclick=()=>{if((window.SEYVEO_MUSIC?.state?.().trackIndex??-1)<0){full();return;}$('sayviMusicPlay')?.click();radialSync()};
+  for(const [key,id] of [['previous','sayviMusicPrevious'],['next','sayviMusicNext'],['favorite','sayviMusicFavorite']])layer.querySelector('[data-mw="'+key+'"]').onclick=()=>{$(id)?.click();radialSync()};
+  layer.querySelector('[data-mw="queue"]').onclick=()=>{radialClose(true);if(window.SEYVEO_MUSIC_DOCK?.openPlayer)window.SEYVEO_MUSIC_DOCK.openPlayer();else window.SEYVEO_MUSIC?.open?.();window.SEYVEO_MUSIC?.openQueue?.()};
+  layer.querySelector('[data-mw="sound"]').onclick=()=>{radialClose(true);const target=document.querySelector('[data-calendar-space="music"]');target?.click();};
+  layer.querySelector('[data-mw-seek]').oninput=e=>{if(Number.isFinite(audio.duration)&&audio.duration>0)audio.currentTime=audio.duration*Number(e.target.value)/1000};
+  layer.querySelector('[data-mw-volume]').oninput=e=>{const value=Number(e.target.value)/100;if(value>0&&audio.muted)audio.muted=false;if(!window.SEYVEO_ADAPTIVE_SOUND?.setBaseVolume?.(value))try{audio.volume=value}catch{}};
+  cluster.setAttribute('data-home-music-wheel','');root.classList.add('sv-home-music-wheel');hide();radialSync();
+  radialOpening=setTimeout(()=>{if(radial===layer&&!radialClosing)layer.classList.add('is-open')},40);return true;
+ }
+ window.SEYVEO_HOME_MUSIC_WHEEL=Object.freeze({toggle(){if(radial){radialClose();return true;}return radialOpen();},close:()=>radialClose(true),active:()=>!!radial});
+ for(const name of ['playing','play','pause','ended','timeupdate','durationchange','loadedmetadata','volumechange'])audio.addEventListener(name,radialSync);
+ for(const name of ['seyveo:music-state','seyveo:volume-state','seyveo:adaptive-sound'])document.addEventListener(name,radialSync);
+ for(const name of ['hashchange','seyveo:route-changed','resize','seyveo:home-shortcuts-layout'])window.addEventListener(name,radialSync);
+ document.addEventListener('keydown',e=>{if(radial&&e.key==='Escape'){e.preventDefault();radialClose();}});
+
  const onHome=()=>!home.hidden&&(!location.hash||location.hash==='#home')&&!root.classList.contains('seyveo-conversation');
  const fmt=n=>{n=Math.max(0,Math.floor(Number.isFinite(n)?n:0));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')};
  // Keep the weather's measured footprint, but suppress its paint and hit target.
@@ -72,7 +145,7 @@ function init(){
   // state. The embedded player must work in either sphere state, independently
   // of whether the forecast is loaded or painted.
   const sphereMode=root.classList.contains('sv-home-empty-sphere')||root.classList.contains('sv-music-ambient');
-  if(!route||!session||!sphereMode||root.classList.contains('sv-home-empty-arriving')||root.classList.contains('sv-home-empty-route-exit')||root.classList.contains('sv-home-weather-preview')){hide();return}
+  if(radial||!route||!session||!sphereMode||root.classList.contains('sv-home-empty-arriving')||root.classList.contains('sv-home-empty-route-exit')||root.classList.contains('sv-home-weather-preview')){hide();return}
   const stageRect=stage.getBoundingClientRect(),orb=$('orb')?.getBoundingClientRect(),rail=$('svHomeFavorites'),railRect=rail&&!rail.hidden?rail.getBoundingClientRect():null,dock=document.querySelector('body > footer.dock.sv-shared-dock')?.getBoundingClientRect();
   if(!stageRect.height||!orb?.height){hide();return}
   const topLimit=orb.bottom-Math.min(45,orb.height*.135)+5;
