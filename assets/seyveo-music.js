@@ -2320,7 +2320,7 @@ function resumeLocalMusic(){
  if(!localTracks.length)return false;
  const snapshot=localBeforeRadio,saved=readPosition();
  const current=snapshot&&localTracks.includes(snapshot.file)?snapshot.file:saved?localTracks.find(f=>favoriteId(f)===canonicalTrackId(saved.id)):null;
- const file=current||recentFiles.find(f=>localTracks.includes(f))||localTracks[0];
+ const file=current||recentFiles.find(f=>localTracks.includes(f));if(!file)return false;
  const seconds=current===snapshot?.file?snapshot.seconds:current&&saved? saved.seconds:0;
  const order=snapshot&&current===snapshot.file?snapshot.order.filter(f=>localTracks.includes(f)):null;
  const restored=order?.includes(file)?{order,at:order.indexOf(file)}:restoreQueueOrder(saved);
