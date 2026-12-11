@@ -232,7 +232,7 @@ try {
   // Two-drop seal: the jade S fills the complete left region, the
   // pearl wing meets it at the same seam. The lower pearl petal is
   // folded into the silhouette until the original model opens.
-  if(amount===-1||(part===2&&amount<0)){
+  if(amount===-1||((part===0||part===2)&&amount<0)){
    const y=clamp(refY+(p[1]-sphereY)*refR/ry,refTop,refBottom);
    const [lo,d,c,b,a,hi]=referenceBounds(y);
    const x=refX+(p[0]-sphereX)*refR/rx;
@@ -243,7 +243,7 @@ try {
    const u=right-left>1e-8?clamp((x-left)/(right-left),0,1):1;
    const sealed=sphereX+(closedLeft+(closedRight-closedLeft)*u-refX)*rx/refR;
    // Lower wing follows intermediate spherical latitudes instead of a long chord.
-   return [part===2?p[0]+(sealed-p[0])*(-amount):sealed,p[1]];
+   return [amount===-1?sealed:p[0]+(sealed-p[0])*(-amount),p[1]];
   }
   if(!part||!amount)return p;
   const dx=part===1?-.82:.82,dy=part===1?-.22:.22;
@@ -433,7 +433,7 @@ try {
     const relief=part===2&&amount<0?1+amount:1;
     const dp=-2*shoulderAmplitude/shoulderWidth*(1-u)**2*(1+2*u)*relief;
     let gx=gradientX[k],gy=gradientY[k];
-    if(amount&&(part||amount===-1)&&dp!==0){
+    if(amount&&(part||amount<0)&&dp!==0){
      const [x,y]=base[k],h=.05;
      const l=morph([x-h,y],part,amount),r=morph([x+h,y],part,amount);
      const d=morph([x,y-h],part,amount),v=morph([x,y+h],part,amount);
@@ -504,10 +504,29 @@ try {
    closed.setIndex(indices);surfaceNormals(closed,-1);
    (geometry.morphAttributes.position??=[]).push(closed.attributes.position);
    (geometry.morphAttributes.normal??=[]).push(closed.attributes.normal);
-   // Three lower-only intermediate samples keep the shell above the inner glass.
-   // Reuse the same topology, indices and original open geometry.
-   if(part===2)for(const close of [.25,.5,.75]){
-    const sample=new T.BufferGeometry();sample.setAttribute('position',new T.BufferAttribute(positions(-close),3));sample.setIndex(indices);surfaceNormals(sample,-close);
+   // Match the lower optical seam across the jade and silver surfaces.
+   // Preserve the original linear upper jade edge exactly, including normals.
+   if(part===0||part===2)for(const close of [.25,.5,.75]){
+    const sample=new T.BufferGeometry(),samplePositions=positions(-close);
+    const original=geometry.attributes.position.array,seal=closed.attributes.position.array;
+    const mask=k=>{
+     const p=base[k],y=clamp(refY+(p[1]-sphereY)*refR/ry,refTop,refBottom);
+     const [, ,left,right]=referenceBounds(y),x=refX+(p[0]-sphereX)*refR/rx;
+     const u=right-left>1e-8?clamp((x-left)/(right-left),0,1):1;
+     return smooth((y-startJ)/100)*(1-smooth(u/.85));
+    };
+    if(part===0)for(let k=0;k<samplePositions.length/3;k++){
+     const source=k<2*N?k%N:ring[(k-2*N)%L],w=mask(source);
+     for(let c=0;c<3;c++){const i=3*k+c,v=original[i]*(1-close)+seal[i]*close;samplePositions[i]=v+(samplePositions[i]-v)*w;}
+    }
+    sample.setAttribute('position',new T.BufferAttribute(samplePositions,3));sample.setIndex(indices);surfaceNormals(sample,-close);
+    if(part===0){
+     const n=sample.attributes.normal.array,n0=geometry.attributes.normal.array,n1=closed.attributes.normal.array;
+     for(let k=0;k<n.length/3;k++){
+      const source=k<2*N?k%N:ring[(k-2*N)%L],w=mask(source);
+      for(let c=0;c<3;c++){const i=3*k+c,v=n0[i]*(1-close)+n1[i]*close;n[i]=v+(n[i]-v)*w;}
+     }
+    }
     geometry.morphAttributes.position.push(sample.attributes.position);
     geometry.morphAttributes.normal.push(sample.attributes.normal);
    }
@@ -1062,6 +1081,16 @@ try {
    }
    g.morphAttributes.position=[new T.Float32BufferAttribute(folded,3)];
    g.morphAttributes.normal=[new T.Float32BufferAttribute(foldedNormals,3)];
+   for(const close of [.25,.5,.75]){
+    const p=[],n=[];
+    for(let i=0;i<points.length;i+=3){
+     const x=points[i]*(1-close)+folded[i]*close,y=points[i+1];
+     const z=Math.sqrt(Math.max(0,1-x*x-y*y)),nz=z/.942,l=Math.hypot(x,y,nz)||1;
+     p.push(x,y,z*.942);n.push(x/l,y/l,nz/l);
+    }
+    g.morphAttributes.position.push(new T.Float32BufferAttribute(p,3));
+    g.morphAttributes.normal.push(new T.Float32BufferAttribute(n,3));
+   }
   }
   g.computeBoundingSphere();return g;
  }
@@ -2157,7 +2186,13 @@ try {
    if(moving)lastMotionFrame=t;
    for(const m of shells.slice(1))m.morphTargetInfluences[0]=amount;
    if(sharedEmbed){
-    shells[0].morphTargetInfluences[0]=careClose;
+    const blendCare=(weights,progress,order,scale=1,start=0)=>{
+     const t=clamp(progress,0,1)*4,i=Math.min(3,Math.floor(t)),f=t-i;
+     for(let k=start;k<weights.length;k++)weights[k]=0;
+     if(order[i]>=0)weights[order[i]]=scale*(1-f);
+     weights[order[i+1]]=scale*f;
+    };
+    blendCare(shells[0].morphTargetInfluences,careClose,[-1,1,2,3,0]);
     shells[1].morphTargetInfluences[1]=careClose;
     // Piecewise spherical samples for the lower wing only, in both directions.
     // Preserve the breathing influence and keep total morph weights <= 1.
@@ -2171,7 +2206,7 @@ try {
     // The folded petal must not leave a reflective silver sliver at the rim.
     shells[2].visible=careClose<.99999;
     // The lower glass follows the seal, not the stationary idle contour.
-    channels[1].morphTargetInfluences[0]=careClose;
+    blendCare(channels[1].morphTargetInfluences,careClose,[-1,1,2,3,0]);
     channels[1].visible=careClose<.99999;
    }
    group.rotation.y=angle;group.rotation.x=pitch;
