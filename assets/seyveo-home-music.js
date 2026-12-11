@@ -39,6 +39,7 @@ function init(){
  radialCSS.textContent+="\n#svHomeMusicWheel .sv-mw-control svg{width:29px;height:29px}\n#svHomeMusicWheel .sv-mw-control:is([data-mw=previous],[data-mw=next],[data-mw=play]) svg{width:31px;height:31px;fill:currentColor!important;stroke:none!important}\n#svHomeMusicWheel .sv-mw-control:is([data-mw=previous],[data-mw=next],[data-mw=play]) svg path{fill:currentColor!important;stroke:none!important}\n#svHomeMusicWheel .sv-mw-control[data-mw=favorite][aria-pressed=true] svg{fill:currentColor!important}\n";
  radialCSS.textContent+="\n#svHomeMusicWheel .sv-mw-meta strong{font-weight:620;letter-spacing:-.02em}\n#svHomeMusicWheel .sv-mw-meta small{color:#747b81;font-weight:400}\nhtml[data-theme=dark] #svHomeMusicWheel .sv-mw-meta small{color:#adb4ba}\n#svHomeMusicWheel .sv-mw-row{display:grid;grid-template-columns:clamp(28px,8vw,38px) minmax(0,1fr) clamp(28px,8vw,38px);gap:6px;align-items:center;color:#687178}\n#svHomeMusicWheel .sv-mw-row>*{min-width:0}\n#svHomeMusicWheel .sv-mw-row>span:first-child{text-align:right}\n#svHomeMusicWheel .sv-mw-row>span:last-child{text-align:left}\n#svHomeMusicWheel .sv-mw-row>svg:first-child{justify-self:end}\n#svHomeMusicWheel .sv-mw-row>svg:last-child{justify-self:start}\n#svHomeMusicWheel .sv-mw-row>input{width:100%;margin:0!important;box-sizing:border-box!important}\n#svHomeMusicWheel .sv-mw-control:is([data-mw=shuffle],[data-mw=repeat]) svg{width:27px;height:27px;fill:none!important;stroke:currentColor!important}\n#svHomeMusicWheel .sv-mw-control:is([data-mw=shuffle],[data-mw=repeat])[aria-pressed=false]{color:#778984}\n#svHomeMusicWheel .sv-mw-control:is([data-mw=shuffle],[data-mw=repeat])[aria-pressed=true]::after{content:'';position:absolute;bottom:1px;left:calc(50% - 2px);width:4px;height:4px;border-radius:50%;background:#216d68;pointer-events:none}\n#svHomeMusicWheel [data-mw=repeat] .sv-repeat-one{display:none}\n#svHomeMusicWheel [data-mw=repeat][data-repeat=one] .sv-repeat-one{display:inline}\n";
  radialCSS.textContent+="\n#svHomeMusicWheel .sv-mw-control[data-mw=output] svg{width:29px;height:29px;fill:none!important;stroke:currentColor!important}\n#svHomeMusicWheel .sv-mw-control[data-mw=output][data-connected=true]::after{content:'';position:absolute;bottom:1px;left:calc(50% - 2px);width:4px;height:4px;border-radius:50%;background:#216d68;pointer-events:none}\n";
+ radialCSS.textContent+="\n#svHomeMusicWheel .sv-mw-control[data-mw=radio] svg{width:29px;height:29px;fill:none!important;stroke:currentColor!important}\n#svHomeMusicWheel .sv-mw-control[data-mw=radio][data-connected=true]::after{content:'';position:absolute;bottom:1px;left:calc(50% - 2px);width:4px;height:4px;border-radius:50%;background:#216d68;pointer-events:none}\n";
  document.head.append(radialCSS);
  // Reuse the full player's actual SVG artwork, not independent approximations.
  function playerGlyph(id,pathSelector){
@@ -55,14 +56,14 @@ function init(){
   play:playerGlyph('sayviMusicPlay','.sv-queue-rounded-play')||play,
   pause:playerGlyph('sayviMusicPlay','.sv-music-rounded-pause')||pause,
   queue:playerGlyph('svNowQueue'),
-  favorite:playerGlyph('sayviMusicFavorite'),
+  radio:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M7 7a7 7 0 0 0 0 10m10-10a7 7 0 0 1 0 10M4 4a11 11 0 0 0 0 16M20 4a11 11 0 0 1 0 16"/></svg>',
   output:playerGlyph('svNowOutput')||'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-3M7 17H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1"/><path d="m12 13-7 8h14Z"/></svg>',
   shuffle:playerGlyph('sayviMusicShuffle')||shuffleIcon,
   repeat:playerGlyph('sayviMusicRepeat')||repeatIcon
  };
  const ns='http://www.w3.org/2000/svg';
  function radialPlace(){
-  if(!radial||!onHome()||document.querySelector('dialog[open]'))return false;
+  if(!radial||!onHome()||document.querySelector('dialog[open]:not(#svSharedAudioOutput)'))return false;
   const r=orbNode.getBoundingClientRect(),c=cluster.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
   const rail=$('svHomeFavorites'),railTop=rail&&!rail.hidden?rail.getBoundingClientRect().top:innerHeight-65;
   // The orb hit box is larger than its visible signature canvas. Do not reject
@@ -83,7 +84,8 @@ function init(){
   radial.querySelector('.sv-mw-meta strong').textContent=has?($('sayviMusicTrack')?.textContent||'Музыка'):'Моя музыка';
   radial.querySelector('.sv-mw-meta small').textContent=has?($('sayviMusicArtist')?.textContent||''):'Выберите композицию';
   const p=radial.querySelector('[data-mw="play"]');if(p.dataset.playing!==String(playing)){p.dataset.playing=String(playing);p.innerHTML=playing?radialIcons.pause:radialIcons.play;p.setAttribute('aria-label',playing?'Пауза':'Воспроизвести');}
-  for(const [key,id] of [['previous','sayviMusicPrevious'],['next','sayviMusicNext'],['favorite','sayviMusicFavorite']]){const b=radial.querySelector('[data-mw="'+key+'"]'),source=$(id);b.disabled=!has||!source||source.disabled||(key==='favorite'&&(!playing||st.source==='radio'));if(key==='favorite')b.setAttribute('aria-pressed',String(source?.getAttribute('aria-pressed')==='true'));}
+  for(const [key,id] of [['previous','sayviMusicPrevious'],['next','sayviMusicNext']]){const b=radial.querySelector('[data-mw="'+key+'"]'),source=$(id);b.disabled=!has||!source||source.disabled;}
+  const radioButton=radial.querySelector('[data-mw="radio"]');if(radioButton){radioButton.dataset.connected=String(st.source==='radio'&&has);radioButton.setAttribute('aria-label',st.source==='radio'?'Радио — текущий источник':'Открыть радио');}
   for(const [key,id] of [['shuffle','sayviMusicShuffle'],['repeat','sayviMusicRepeat']]){
   const b=radial.querySelector('[data-mw="'+key+'"]'),source=$(id);if(!b)continue;
   b.disabled=!has||!source||source.disabled||st.source==='radio';
@@ -100,10 +102,10 @@ function init(){
   const gain=window.SEYVEO_ADAPTIVE_SOUND,volume=radial.querySelector('[data-mw-volume]');volume.disabled=!(gain?.state?.().gainAvailable??!window.SEYVEO_MOBILE_AUDIO?.needsGraph);if(document.activeElement!==volume)volume.value=String(Math.round((audio.muted?0:gain?.baseVolume?.()??audio.volume)*100));volume.style.setProperty('--sv-mw-progress',volume.value+'%');
  }
  function radialOpen(){
-  if(!onHome()||!cluster||!orbNode||document.querySelector('dialog[open]')||cluster.hasAttribute('data-home-care'))return false;
+  if(!onHome()||!cluster||!orbNode||document.querySelector('dialog[open]:not(#svSharedAudioOutput)')||cluster.hasAttribute('data-home-care'))return false;
   const layer=document.createElement('section');layer.id='svHomeMusicWheel';layer.setAttribute('aria-label','Музыка на главной');
   layer.innerHTML='<svg class="sv-mw-art" viewBox="0 0 320 320" aria-hidden="true"><defs><linearGradient id="svMwPearl" x2="95%" y2="100%"><stop stop-color="#fff"/><stop offset="1" stop-color="#dce5e3"/></linearGradient></defs></svg><button type="button" class="sv-mw-meta" aria-label="Открыть музыку"><strong></strong><small></small></button><div class="sv-mw-bottom"><div class="sv-mw-row"><span data-mw-now>0:00</span><input data-mw-seek type="range" min="0" max="1000" value="0" aria-label="Положение воспроизведения"><span data-mw-end>—</span></div><div class="sv-mw-row"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/></svg><input data-mw-volume type="range" min="0" max="100" value="100" aria-label="Громкость"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Zm12-1q6 4 0 8m3-11q9 7 0 14"/></svg></div></div>';
-  const svg=layer.querySelector('.sv-mw-art'),items=[['favorite','Избранное',-90],['output','Sound Connect — выход звука',-45],['next','Следующий трек',0],['repeat','Повтор',45],['play','Воспроизвести',90],['shuffle','Перемешивание',135],['previous','Предыдущий трек',180],['queue','Очередь',225]];
+  const svg=layer.querySelector('.sv-mw-art'),items=[['output','Sound Connect — выход звука',-90],['radio','Радио',-45],['next','Следующий трек',0],['repeat','Повтор',45],['play','Воспроизвести',90],['shuffle','Перемешивание',135],['previous','Предыдущий трек',180],['queue','Очередь',225]];
   const pt=(r,a)=>[160+r*Math.cos(a*Math.PI/180),160+r*Math.sin(a*Math.PI/180)].map(v=>v.toFixed(3)).join(' ');
   for(const [i,[key,label,angle]] of items.entries()){
    const start=(angle+(i===0?items[items.length-1][2]-360:items[i-1][2]))/2,end=(angle+(i===items.length-1?items[0][2]+360:items[i+1][2]))/2;
@@ -114,11 +116,11 @@ function init(){
   }
   cluster.prepend(layer);radial=layer;radialClosing=false;
   if(!radialPlace()){layer.remove();radial=null;return false;}
-  const full=()=>{radialClose(true);window.SEYVEO_MUSIC?.open?.()};
+  const full=()=>{radialClose(true);window.SEYVEO_MUSIC_DOCK?.openPlayer?.()||window.SEYVEO_MUSIC?.open?.()};
   layer.querySelector('.sv-mw-meta').onclick=full;
   layer.querySelector('[data-mw="play"]').onclick=()=>{const music=window.SEYVEO_MUSIC;if((music?.state?.().trackIndex??-1)<0){full();return;}music.studioToggle();radialSync()};
   for(const [key,direction] of [['previous',-1],['next',1]])layer.querySelector('[data-mw="'+key+'"]').onclick=()=>{window.SEYVEO_MUSIC?.studioNavigate?.(direction);radialSync()};
-  layer.querySelector('[data-mw="favorite"]').onclick=()=>{const music=window.SEYVEO_MUSIC,st=music?.state?.();if(st?.playing&&st.source!=='radio')music.toggleCurrentFavorite?.();radialSync()};
+  layer.querySelector('[data-mw="radio"]').onclick=()=>{radialClose(true);window.SEYVEO_MUSIC_DOCK?.openRadio?.()||window.SEYVEO_MUSIC?.open?.()};
   layer.querySelector('[data-mw="queue"]').onclick=()=>{radialClose(true);const dock=window.SEYVEO_MUSIC_DOCK,music=window.SEYVEO_MUSIC;let pending=true,timeout=0;const cleanup=()=>{pending=false;clearTimeout(timeout);document.removeEventListener('seyveo:music-view',ready)};const ready=()=>{if(pending&&location.hash==='#sayvi-music'&&$('sayviMusicPage')?.dataset.musicView==='player'){cleanup();music?.openQueue?.();}};document.addEventListener('seyveo:music-view',ready);timeout=setTimeout(cleanup,2500);if(dock?.openPlayer)dock.openPlayer();else music?.open?.();ready();};
   layer.querySelector('[data-mw="output"]').onclick=e=>{window.SEYVEO_AUDIO_OUTPUT?.open?.({opener:e.currentTarget,title:'Sound Connect'});};
   for(const [key,id] of [['shuffle','sayviMusicShuffle'],['repeat','sayviMusicRepeat']])layer.querySelector('[data-mw="'+key+'"]').onclick=()=>{const source=$(id);if(source&&!source.disabled){source.click();radialSync()}};
@@ -127,14 +129,14 @@ function init(){
   cluster.setAttribute('data-home-music-wheel','');root.classList.add('sv-home-music-wheel');if(!panel.hidden)panel.hidden=true;if(!back.hidden)back.hidden=true;replaceWeather(true);radialSync();
   radialOpening=setTimeout(()=>{if(radial===layer&&!radialClosing)layer.classList.add('is-open')},40);return true;
  }
- window.SEYVEO_HOME_MUSIC_WHEEL=Object.freeze({close:()=>radialClose(true),active:()=>!!radial});
+ window.SEYVEO_HOME_MUSIC_WHEEL=Object.freeze({close:()=>radialClose(true),active:()=>!!radial,quickPlay:()=>{const music=window.SEYVEO_MUSIC,st=music?.state?.();if(!onHome()||!music||!st||st.trackIndex<0||!st.loaded)return false;radialDismissed=false;if(!st.playing||window.SEYVEO_ADAPTIVE_SOUND?.isPausing?.())music.studioToggle();schedule();return true;}});
  for(const name of ['playing','play','pause','ended','timeupdate','durationchange','loadedmetadata','volumechange'])audio.addEventListener(name,radialSync);
  for(const name of ['seyveo:music-state','seyveo:volume-state','seyveo:adaptive-sound','seyveo:audio-route'])document.addEventListener(name,radialSync);
  audio.addEventListener('webkitcurrentplaybacktargetiswirelesschanged',radialSync);
  for(const name of ['connect','disconnect','connecting'])audio.remote?.addEventListener?.(name,radialSync);
  document.addEventListener('close',e=>{if(e.target?.id==='svSharedAudioOutput')schedule()},true);
  for(const name of ['hashchange','seyveo:route-changed','resize','seyveo:home-shortcuts-layout'])window.addEventListener(name,radialSync);
- document.addEventListener('keydown',e=>{if(radial&&e.key==='Escape'){e.preventDefault();radialDismissed=true;radialClose();}});
+ document.addEventListener('keydown',e=>{if(radial&&e.key==='Escape'&&!$('svSharedAudioOutput')?.open){e.preventDefault();radialDismissed=true;radialClose();}});
 
  const onHome=()=>!home.hidden&&(!location.hash||location.hash==='#home')&&!root.classList.contains('seyveo-conversation');
  const fmt=n=>{n=Math.max(0,Math.floor(Number.isFinite(n)?n:0));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')};
@@ -192,7 +194,7 @@ function init(){
   // of whether the forecast is loaded or painted.
   const sphereMode=root.classList.contains('sv-home-empty-sphere')||root.classList.contains('sv-music-ambient');
   if(!route||!session||audio.ended){radialDismissed=false;if(radial)radialClose(true);hide();return;}
-  if(cluster?.hasAttribute('data-home-care')||document.querySelector('dialog[open]')){if(radial)radialClose(true);hide();return;}
+  if(cluster?.hasAttribute('data-home-care')||document.querySelector('dialog[open]:not(#svSharedAudioOutput)')){if(radial)radialClose(true);hide();return;}
   if(!sphereMode||root.classList.contains('sv-home-empty-arriving')||root.classList.contains('sv-home-empty-route-exit')||root.classList.contains('sv-home-weather-preview')){if(radial)radialClose(true);hide();return;}
   // The wheel follows the existing playback session on Home, never the app shortcut.
   if(!radial&&!radialDismissed&&(musicState?.trackIndex??-1)>=0)radialOpen();
