@@ -13977,7 +13977,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  }
  function touchPresence(){
   const listening=$('carVoiceMic').getAttribute('aria-pressed')==='true';
-  showroomPresence.textContent=listening?'Сэйви слушает…':'Сэйви на связи';
+  showroomPresence.textContent=listening?'Сэйви слушает…':labRoot.host.dataset.svLabLayout==='wide'?'Сэйви · на связи':'Сэйви на связи';
   showroomPresence.classList.remove('sv-touch-hint','sv-touch-question');showroomPresence.classList.toggle('sv-touch-listening',listening);if(!touchLayer.hidden&&!listening)showroomPresence.setAttribute('aria-expanded',String(touchOpen||!assistantSheet.hidden));
   showroomPresence.setAttribute('aria-label',listening?'Сэйви слушает. Открыть общение':touchLayer.hidden?'Открыть общение с Сэйви':'Открыть меню Сэйви');
   showroomPresence.setAttribute('aria-controls',touchLayer.hidden||listening?assistantSheet.id:'svSayviTouchActions');
@@ -16829,8 +16829,21 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
   // Car help stays in its own header, not on the top workspace axis.
   delete host.dataset.svSayviInfoAlignmentError;
  }
+ function alignLabPresence(){
+  const wide=labRoot.host.hasAttribute('data-sv-full-console')&&labRoot.host.dataset.svLabLayout==='wide';
+  const listening=showroomPresence.classList.contains('sv-touch-listening');
+  const label=listening?'Сэйви слушает…':wide?'Сэйви · на связи':'Сэйви на связи';
+  if(showroomPresence.textContent!==label)showroomPresence.textContent=label;
+  if(!wide){showroomPresence.style.removeProperty('--sv-lab-presence-shift');return;}
+  if(!isOpen()||!showroomPresence.getClientRects().length||!headerBack.getClientRects().length)return;
+  const old=parseFloat(showroomPresence.style.getPropertyValue('--sv-lab-presence-shift'))||0;
+  const glyph=headerBack.querySelector('.sv-lab-return-glyph,svg')||headerBack;
+  const delta=Math.round((old+(alignmentLayoutMidpoint(glyph)-alignmentLayoutMidpoint(showroomPresence))/labAlignmentScale())*10)/10;
+  if(Number.isFinite(delta)&&Math.abs(delta-old)>.1)showroomPresence.style.setProperty('--sv-lab-presence-shift',delta+'px');
+ }
  function alignAnalysisHeader(){
   analysisHeaderFrame=0;
+  try{
   const host=labRoot.host;
   if(!host.hasAttribute('data-sv-full-console')||host.dataset.svLabLayout!=='wide'||host.dataset.svLabSetting!=='eq'){
    analyserPanel.style.removeProperty('margin-top');spatialPanel.querySelector('.sv-spatial-segments')?.style.removeProperty('--sv-spatial-mode-offset');alignColumnInformers();return;
@@ -16848,6 +16861,7 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
    analyserPanel.style.setProperty('margin-top',Math.round(delta*2)/2+'px','important');
   host.dataset.svAnalysisAlignmentError=String(Math.round((alignmentLayoutMidpoint(a)-alignmentLayoutMidpoint(b))*10)/10);
   alignColumnInformers();
+  }finally{alignLabPresence();}
  }
  function scheduleAnalysisHeaderAlignment(){
   if(analysisHeaderFrame)return;
@@ -17972,6 +17986,8 @@ x.font=(w>550?'12':'10')+'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-s
  /* V531: fixed phone showroom director capsule; original spatial styles restored. */
  :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-lab-layout=phone][data-sv-compact-pages]) .sv-lab-column-assistant>.sv-mobile-showroom-director{width:100%!important;max-width:326px!important;min-width:0!important;flex:0 0 44px!important;margin:6px auto 4px!important;align-self:center!important;box-sizing:border-box!important;}
  `;labRoot.append(signatureFeedbackStyle);
+
+ const desktopPresencePolish=document.createElement('style');desktopPresencePolish.textContent="\n :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-matter-first>.sv-showroom-presence{\n  position:relative!important;z-index:8!important;transform:translateY(var(--sv-lab-presence-shift,0px))!important;translate:none!important;\n  font:540 12px/1.35 -apple-system,BlinkMacSystemFont,\"SF Pro Text\",system-ui,sans-serif!important;letter-spacing:.13em!important;text-transform:uppercase!important;\n  color:#3d444a!important;background:none!important;box-shadow:none!important;-webkit-font-smoothing:antialiased;isolation:isolate;white-space:nowrap;transition:none!important;\n }\n :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-matter-first>.sv-showroom-presence::before{content:none!important;display:none!important}\n :host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-matter-first>.sv-showroom-presence:not(.sv-touch-listening)::after{\n  content:\"Сэйви · на связи\"!important;position:absolute!important;inset:0!important;margin:auto!important;width:max-content!important;height:max-content!important;display:block!important;pointer-events:none!important;white-space:nowrap;\n  color:transparent!important;-webkit-text-fill-color:transparent!important;background-image:var(--sv-home-letter-shine,linear-gradient(105deg,transparent 35%,rgba(78,127,160,.18) 41%,rgba(99,154,191,.92) 47%,rgba(228,244,252,.98) 50%,rgba(91,149,190,.95) 53%,rgba(83,133,166,.18) 59%,transparent 65%))!important;\n  background-size:230% 100%!important;-webkit-background-clip:text!important;background-clip:text!important;box-shadow:none!important;border:0!important;border-radius:0!important;transform:none!important;opacity:0;\n  animation:svLabPresenceLetterLight 60s linear infinite!important;\n }\n @keyframes svLabPresenceLetterLight{0%{background-position:100% 50%;opacity:0}.33%{opacity:1}2.42%{opacity:1}2.75%,100%{background-position:0% 50%;opacity:0}}\n @media(prefers-reduced-motion:reduce){:host(#svSoundLabFrame#svSoundLabFrame#svSoundLabFrame[data-sv-full-console][data-sv-lab-layout=wide]) .sv-lab-matter-first>.sv-showroom-presence::after{animation:none!important;opacity:0!important}}\n";labRoot.append(desktopPresencePolish);
 
  // Single first-paint transaction: outer host owns visibility, no individual arrow fade.
  let startupPaintEpoch=0;
