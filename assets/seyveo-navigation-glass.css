@@ -946,6 +946,7 @@ html:root[data-theme="light"] body #seyveoPayDialog#seyveoPayDialog:not(#svWorkS
     Existing measured full-header overlays remain the sole material owner. */
  html:root[data-theme="light"].sv-music-screen.sv-music-browse body #sayviMusicPage:not(.sv-editorial-cover-active) > .sv-music-head,
  html:root[data-theme="light"] body #calendarPage:not([hidden]) > .calendar-header,
+ html:root[data-theme="light"] body #svGlobalSearch .sv-search-chrome,
  html:root[data-theme="light"] body #manageThemeScreen:not([hidden]) > .manage-theme-head,
  html:root[data-theme="light"] body #sayviSurfacePage[data-sv-subject]:not([data-sv-subject="mail"]):not(.sv-full-glass-ready) > .sv-deep-top{
   background:var(--sv-header-glass-face)!important;background-image:none!important;
