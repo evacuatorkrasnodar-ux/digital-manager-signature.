@@ -882,11 +882,37 @@ html:root body dialog#notePaperDialog.sv-paper-studio[open] #svPaperBrushPicker.
  html:root body dialog.sv-doc-file-popover[open]{
   animation:svSharedMenuMusicEnter var(--sv-menu-motion-time) var(--sv-menu-motion-ease) backwards!important;
  }
- html:root body :is(#sayviMenu,#svcpAttachMenu,#svfAttachMenu,#svNoteAttachmentMenu,#svSmartVoiceMenu,.sv-task-context-menu[data-sv-opens-up="true"]){--sv-menu-motion-distance:5px}
+ html:root body :is(#sayviMenu,#svcpAttachMenu,#svfAttachMenu,#svNoteAttachmentMenu,#svNoteFormatMenu,#svSmartVoiceMenu,#svSmartNoteSayviPanel,#svSmartInkPicker,#svSmartNotePaperPanel,#svNoteMarkerPalette,.sv-task-context-menu[data-sv-opens-up="true"]){--sv-menu-motion-distance:12px;--sv-menu-motion-time:300ms;--sv-menu-motion-ease:cubic-bezier(.22,.7,.25,1)}
  html:root body :is(#sayviMenu,#sayviHistoryMenu).sv-menu-dismissing:not([hidden]){
   animation:svSharedMenuMusicExit 150ms ease-in both!important;pointer-events:none!important;
  }
  @media(prefers-reduced-motion:reduce){
   html:root body :is(.sv-menu-surface,.sv-task-context-menu,.sv-nb4-actions,#svcpInboxMenu,#svcpAttachMenu,#svcpReactionPicker,#svcpWorkHistoryMenu,.svcp-work-history-row-menu,.svcp-message-menu,#svfAttachMenu,#svNewTaskCameraMenu,#svNewTaskCalendarPopover,#svSmartInkPicker,#svSmartVoiceMenu,#svSmartNotePaperPanel,#svSmartNoteSayviPanel,#svNoteTopMenu,#svNoteAttachmentMenu,#svNoteFormatMenu,#svNoteMarkerPalette,#notePaperSettingsMenu,#notePaperPatternMenu,#notePaperColorMenu,#svPaperBrushPicker,#svNotebookListMenu,.sv-mail-gate-panel,.sv-mail-message-menu,.sv-mail-reply-menu,.sv-doc-list-menu,.sv-doc-folder-menu,.sv-doc-draft-actions,.sv-doc-word-menu,.sv-doc-scan-more-menu,.svdf-optional-actions,.svdv-more-options,.svdv-inline-menu,.svdv-ink-menu,#sayviMenu,#sayviHistoryMenu,.sv-reply-action-menu,#svMusicHistoryMenu,#svReplayPeriodMenu,.sv-doc-file-popover){animation:none!important}
+ }
+}
+
+/* Functional centered handles on audited bottom panels. Existing close
+   actions remain the single owner; do not remove navigation or save arrows. */
+@layer seyveo-menu-surface-standard{
+ html:root body :is(#svSmartNoteSayviPanel,#svSmartInkPicker) button.sv-bottom-menu-grip{
+  display:grid!important;place-items:center!important;align-self:center!important;
+  flex:0 0 24px!important;width:64px!important;min-width:64px!important;max-width:64px!important;
+  height:24px!important;min-height:24px!important;max-height:24px!important;
+  margin:0 auto!important;padding:0!important;border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;transform:none!important;
+  color:var(--sv-menu-secondary)!important;cursor:pointer;touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent!important;
+ }
+ html:root body :is(#svSmartNoteSayviPanel,#svSmartInkPicker) button.sv-bottom-menu-grip::before{
+  content:""!important;display:block!important;position:static!important;
+  width:34px!important;height:4px!important;border-radius:999px!important;
+  background:currentColor!important;opacity:.5!important;
+  box-shadow:none!important;transform:none!important;
+ }
+ html:root body :is(#svSmartNoteSayviPanel,#svSmartInkPicker) button.sv-bottom-menu-grip:active{
+  background:transparent!important;box-shadow:none!important;transform:none!important;
+ }
+ html:root body #svSmartInkPicker .sv-note-markup-head:has(> .sv-bottom-menu-grip){
+  display:flex!important;justify-content:center!important;align-items:center!important;
  }
 }
