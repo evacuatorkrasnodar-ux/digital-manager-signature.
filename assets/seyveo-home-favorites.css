@@ -967,20 +967,22 @@ html:root body dialog#svHomeFavoritesEditor .sv-home-favorites-editor-grid > .sv
  }
 }
 
-/* Home mode shortcuts: jade ink only; no painted capsule, no dock change. */
+/* Home modes: exact flat jade selector material, on the icon only. */
 html:root body #homePage #svHomeFavorites:not(.is-editing) .sv-home-favorite-tile:is([data-favorite-id="music"],[data-favorite-id="care"]) > .sv-home-favorite[aria-pressed="true"]{
- color:#216D68!important;
- --sv-icon-blue-wash:#dcece8;
- --sv-icon-rose-wash:#dcece8;
- --sv-icon-green-wash:#dcece8;
+ color:#216d68!important;
+ --sv-icon-blue-wash:transparent;
+ --sv-icon-rose-wash:transparent;
+ --sv-icon-green-wash:transparent;
 }
-html:root body #homePage #svHomeFavorites:not(.is-editing) .sv-home-favorite-tile:is([data-favorite-id="music"],[data-favorite-id="care"]) > .sv-home-favorite[aria-pressed="true"] .sv-home-favorite-label{
- color:#216D68!important;
+html:root body #homePage #svHomeFavorites:not(.is-editing) .sv-home-favorite-tile:is([data-favorite-id="music"],[data-favorite-id="care"]) > .sv-home-favorite[aria-pressed="true"] .sv-home-favorite-icon{
+ border-radius:50%!important;
+ background:#216d68!important;background-image:none!important;
+ border:0!important;box-shadow:0 3px 7px rgba(20,55,53,.20),0 1px 2px rgba(20,55,53,.10)!important;
+ transform:none!important;
 }
-html:root body #homePage #svHomeFavorites:not(.is-editing) .sv-home-favorite-tile:is([data-favorite-id="music"],[data-favorite-id="care"]) > .sv-home-favorite[aria-pressed="true"] .sv-home-favorite-icon svg,
-html:root body #homePage #svHomeFavorites:not(.is-editing) .sv-home-favorite-tile:is([data-favorite-id="music"],[data-favorite-id="care"]) > .sv-home-favorite[aria-pressed="true"] .sv-home-favorite-icon svg :is(path,circle,rect,ellipse,line,polyline,polygon):not([stroke="none"]){
- stroke:#216D68!important;
+html:root body #homePage #svHomeFavorites:not(.is-editing) .sv-home-favorite-tile:is([data-favorite-id="music"],[data-favorite-id="care"]) > .sv-home-favorite[aria-pressed="true"] .sv-home-favorite-label{color:#216d68!important}
+html:root body #homePage #svHomeFavorites:not(.is-editing) .sv-home-favorite-tile:is([data-favorite-id="music"],[data-favorite-id="care"]) > .sv-home-favorite[aria-pressed="true"] .sv-home-favorite-icon svg{
+ width:30px!important;height:30px!important;color:#fff!important;stroke:#fff!important;
 }
-html:root body #homePage #svHomeFavorites:not(.is-editing) .sv-home-favorite-tile:is([data-favorite-id="music"],[data-favorite-id="care"]) > .sv-home-favorite[aria-pressed="true"] .sv-home-favorite-icon svg :is(path,circle,rect,ellipse,polygon)[fill]:not([fill="none"]):not([fill="transparent"]){
- fill:#dcece8!important;
-}
+html:root body #homePage #svHomeFavorites:not(.is-editing) .sv-home-favorite-tile:is([data-favorite-id="music"],[data-favorite-id="care"]) > .sv-home-favorite[aria-pressed="true"] .sv-home-favorite-icon svg :is(path,circle,rect,ellipse,line,polyline,polygon):not([stroke="none"]){stroke:#fff!important}
+html:root body #homePage #svHomeFavorites:not(.is-editing) .sv-home-favorite-tile:is([data-favorite-id="music"],[data-favorite-id="care"]) > .sv-home-favorite[aria-pressed="true"] .sv-home-favorite-icon svg :is(path,circle,rect,ellipse,polygon)[fill]:not([fill="none"]):not([fill="transparent"]){fill:transparent!important}
