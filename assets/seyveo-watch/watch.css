@@ -338,7 +338,7 @@
 #svWatchGallery .sw-remote-controls button[data-sw-action="play"] svg{width:32px;height:32px}
 #svWatchGallery .sw-remote-volume{display:grid;grid-template-columns:17px minmax(0,1fr);gap:5px;align-items:center;box-sizing:border-box;width:80%;max-width:100%;min-width:0;margin:0 auto;align-self:center}
 #svWatchGallery .sw-remote-volume svg{width:17px;height:17px}
-#svWatchGallery[data-watch-theme="dark"][data-watch-resolved="red"]{--sw-night-base:#8c1225;--sw-night-mid:#b82535;--sw-night-edge:#4d0816;--sw-night-aura:#d6404d;--sw-night-track:#8e3040;--sw-night-metal:#e4a6ad;--sw-night-shadow:#6b1b2a;--sw-night-green:#ffd1d5;--sw-night-text:#fff5f5;--sw-night-muted:#f1bec4;}
+#svWatchGallery[data-watch-theme="dark"][data-watch-resolved="red"]{--sw-night-base:#581426;--sw-night-mid:#761f34;--sw-night-edge:#270a13;--sw-night-aura:#923347;--sw-night-track:#743344;--sw-night-metal:#b98991;--sw-night-shadow:#451322;--sw-night-green:#e5bac1;--sw-night-text:#f9edf0;--sw-night-muted:#cda8b0;}
 #svWatchGallery[data-watch-theme="dark"] :is(.sw-remote,.sw-remote-open){color:var(--sw-night-green)}
 #svWatchGallery[data-watch-theme="dark"] .sw-remote-track strong{color:var(--sw-night-text)}
 #svWatchGallery[data-watch-theme="dark"] :is(.sw-remote-track small,.sw-remote-seek>div){color:var(--sw-night-muted)}
