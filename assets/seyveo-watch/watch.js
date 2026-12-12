@@ -284,10 +284,20 @@ function tick(){
  if(now.getTime()-lastData>=1000||lastData<0){
   lastData=now.getTime();
   if(face==='harmony'){
-   let data=null;try{data=window.SEYVEO_CARE_WATCH?.snapshot(now);careReadingCount=data?.readings?.length||0;if(data)careLastError='';}catch(error){careLastError=String(error?.message||error);}
-   if(data){paintRings(stage,data.readings||[]);}if(data&&powerSaver&&careMode==='circle'){const sig=JSON.stringify((data.readings||[]).map(r=>[r.key,r.ratio,r.goal,r.value]));if(sig!==saverCareSignature)try{renderCareCircle()}catch(error){careLastError=String(error?.message||error);}}
-   const status=dialog.querySelector('.sw-status'),value=data?.readings?.length?'Кольца отражают твои цели из «Заботы»':'Выбери цели в разделе «Забота», чтобы появились кольца';
-   if(!careMode&&status.textContent!==value)status.textContent=value;
+   let data=null;careLastError='';
+   try{
+    data=careApi()?.snapshot(now);
+    if(!Array.isArray(data?.readings))throw new Error('Care data unavailable');
+    careReadingCount=data.readings.length;
+    paintRings(stage,data.readings);
+    if(powerSaver&&careMode==='circle'){
+     const sig=JSON.stringify(data.readings.map(r=>[r.key,r.ratio,r.goal,r.value]));
+     if(sig!==saverCareSignature)renderCareCircle();
+    }
+   }catch(error){careLastError=String(error?.message||error);}
+   dialog.dataset.careState=careLastError?'unavailable':careReadingCount?'ready':'empty';
+   const status=dialog.querySelector('.sw-status'),value=careLastError?'Данные «Заботы» недоступны':careReadingCount?'Кольца отражают твои цели из «Заботы»':'Цели «Заботы» не настроены на этом устройстве';
+   if(status.textContent!==value)status.textContent=value;
   }
  }
  if(isChameleon())paintChameleon();
@@ -303,7 +313,7 @@ function selectFace(id){
  cancelLiveVoice();liveStatusVoice='';liveStatusState='';liveStatusPass=0;
  if(spoke){window.SEYVEO_PRIVATE_VOICE?.stop?.();spoke=false}
  setRemote(false,false);closeCareWatch();
- face=id;stage.dataset.minuteSweep='false';paintLiveStatus();stage.querySelector('.sw-care-trigger').hidden=powerSaver||id!=='harmony';storeChoice(id);stage.dataset.face=id;syncSaverCareToggle();stage.querySelector('.sw-remote-open').hidden=!hasSpectrum();stage.classList.toggle('is-live-face',id==='live');stage.classList.toggle('is-digital',isDigital());stage.classList.toggle('is-classic',id==='classic');stage.classList.toggle('is-music-face',hasSpectrum());syncGradientMode();
+ face=id;delete dialog.dataset.careState;stage.dataset.minuteSweep='false';paintLiveStatus();stage.querySelector('.sw-care-trigger').hidden=powerSaver||id!=='harmony';storeChoice(id);stage.dataset.face=id;syncSaverCareToggle();stage.querySelector('.sw-remote-open').hidden=!hasSpectrum();stage.classList.toggle('is-live-face',id==='live');stage.classList.toggle('is-digital',isDigital());stage.classList.toggle('is-classic',id==='classic');stage.classList.toggle('is-music-face',hasSpectrum());syncGradientMode();
  dialog.querySelector('#sw-time').style.display=isDigital()&&id!=='pixel'?'':'none';
  dialog.querySelector('#sw-pixel').style.display=id==='pixel'?'':'none';
  dialog.querySelector('#sw-bars').style.display=hasSpectrum()&&id!=='pixel'?'':'none';
@@ -945,5 +955,5 @@ window.addEventListener('seyveo:wellness-changed',()=>{if(dialog?.open&&face==='
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(timer);timer=0;return;}if(dialog?.open){if(dialog.dataset.watchPalette==='auto')setPalette('auto');lastSecond=-1;lastData=-1;tick();scheduleWatchTick();}});
 new MutationObserver(()=>{if(dialog?.open&&dialog.dataset.watchPalette==='auto')setPalette('auto')}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-palette']});
 
-window.SEYVEO_WATCH=Object.freeze({analogDefs,analogMarkup,paintRings,paintAnalog,faces:FACES,open,openPowerSaver,closePowerSaver,powerSaverActive:()=>powerSaver&&!!dialog?.open,powerSaverEditing:()=>saverEditing,diagnostics:()=>({face,shape,powerSaver,saverEditing,careMode,careApi:!!careApi(),careReadingCount,careLastError,watchVersion:'49',stageRect:stage?{x:stage.getBoundingClientRect().x,y:stage.getBoundingClientRect().y,width:stage.getBoundingClientRect().width,height:stage.getBoundingClientRect().height}:null}),powerSaverInteractive:()=>saverEditing||!!saverCarePress||!!careMode||!!stage?.classList.contains('is-remote-open')||!!livePress||!!liveVoice});
+window.SEYVEO_WATCH=Object.freeze({analogDefs,analogMarkup,paintRings,paintAnalog,faces:FACES,open,openPowerSaver,closePowerSaver,powerSaverActive:()=>powerSaver&&!!dialog?.open,powerSaverEditing:()=>saverEditing,diagnostics:()=>({face,shape,powerSaver,saverEditing,careMode,careApi:!!careApi(),careReadingCount,careLastError,watchVersion:'50',stageRect:stage?{x:stage.getBoundingClientRect().x,y:stage.getBoundingClientRect().y,width:stage.getBoundingClientRect().width,height:stage.getBoundingClientRect().height}:null}),powerSaverInteractive:()=>saverEditing||!!saverCarePress||!!careMode||!!stage?.classList.contains('is-remote-open')||!!livePress||!!liveVoice});
 })();
