@@ -1856,3 +1856,6 @@
 @keyframes pwCareSheetIn{from{transform:translate(-50%,100%)}to{transform:translate(-50%,0)}}
 @media(min-width:700px){#calendarSpaceDialog[data-space="care"][data-care-sheet="true"] #pwCareDetail:not([hidden]){bottom:16px!important;border-radius:26px!important}}
 @media(prefers-reduced-motion:reduce){#calendarSpaceDialog[data-space="care"][data-care-sheet="true"] #pwCareDetail:not([hidden]){animation:none;transform:translateX(-50%)}#calendarSpaceDialog[data-space="care"][data-care-sheet="true"] #pwCareSheetShade{animation:none}}
+
+html body dialog#calendarSpaceDialog.cal-space-dialog[open][data-care-sheet="true"] > #svCareScroll.sv-care-scroll{overflow:hidden!important}
+#calendarSpaceDialog[data-space="care"][data-care-sheet="true"] #pwCareDetail>.pw-care-sheet-head{touch-action:none;user-select:none;-webkit-user-select:none}
