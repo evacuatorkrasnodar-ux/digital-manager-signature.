@@ -867,6 +867,15 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
    }
    return;
   }
+  // Temporary standalone voice test. Exact path only; no new API or filesystem access.
+  if(req.method==='GET'&&path==='/sayvi-voice-test.html'){
+   try{
+    const html=await readFile(resolve(ROOT,'sayvi-voice-test.html'),'utf8');
+    res.writeHead(200,{...HEADERS,'content-type':'text/html; charset=utf-8'});
+    res.end(html);
+   }catch{send(res,404,{error:'Тестовая страница голоса не найдена.'});}
+   return;
+  }
   // Explicitly serve the new blank Sayvi page, without exposing other root files.
   if(req.method==='GET'&&path==='/sayvi-chat-new.html'){
    try{
