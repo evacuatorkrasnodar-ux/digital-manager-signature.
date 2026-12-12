@@ -69,7 +69,7 @@ function paintAnalog(root,t,liveFace){
  part(root,'pwClockSecond').setAttribute('transform','rotate('+(t.getSeconds()*6)+' 160 160)');
 }
 
-const FACES=Object.freeze([{id:'harmony',name:'Harmony',label:'Кольца заботы'},{id:'live',name:'Live',label:'Живая Сэйви'},{id:'hifi',name:'Digital Hi-Fi',label:'Электронные часы'},{id:'pixel',name:'Pixel Sound',label:'Пиксельные часы'},{id:'classic',name:'Classic',label:'Классические стрелочные часы'},{id:'remote',name:'Music Remote',label:'Часы и пульт музыки'},{id:'chameleon-analog',name:'Chameleon Analog',label:'Стрелочные часы с цветом музыки'},{id:'chameleon-digital',name:'Chameleon Digital',label:'Электронные часы с цветом музыки'}]);
+const FACES=Object.freeze([{id:'harmony',name:'Harmony',label:'Кольца заботы'},{id:'live',name:'Live',label:'Живая Сэйви'},{id:'hifi',name:'Digital Hi-Fi',label:'Электронные часы'},{id:'pixel',name:'Pixel Sound',label:'Пиксельные часы'},{id:'classic',name:'Classic',label:'Классические стрелочные часы'},{id:'chameleon-analog',name:'Chameleon Analog',label:'Стрелочные часы с цветом музыки'},{id:'chameleon-digital',name:'Chameleon Digital',label:'Электронные часы с цветом музыки'}]);
 const PIXELS=Object.freeze({
  '0':['01110','11011','11011','11011','11011','11011','01110'],
  '1':['00100','01100','00100','00100','00100','00100','01110'],
@@ -151,10 +151,10 @@ function setShape(value){
  dialog.querySelectorAll('[data-sw-shape]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.swShape===shape)));
  selectFace(face);
 }
-function getChoice(){try{const v=localStorage.getItem(prefKey);return FACES.some(f=>f.id===v)?v:'harmony'}catch{return 'harmony'}}
+function getChoice(){try{const v=localStorage.getItem(prefKey);return v==='remote'?'hifi':FACES.some(f=>f.id===v)?v:'harmony'}catch{return 'harmony'}}
 function storeChoice(v){try{localStorage.setItem(prefKey,v)}catch{}}
 function isChameleon(){return face==='chameleon-analog'||face==='chameleon-digital'}
-function isDigital(){return face==='hifi'||face==='pixel'||face==='remote'||face==='chameleon-digital'}
+function isDigital(){return face==='hifi'||face==='pixel'||face==='chameleon-digital'}
 function hasSpectrum(){return isDigital()||face==='chameleon-analog'}
 const chameleonFallback=[['#77969B','#315759'],['#8299B8','#354D73'],['#A091B3','#55446F'],['#BA9A81','#74513D'],['#819D8E','#3C6555'],['#B18F9E','#754C61'],['#8D9FAE','#465A71'],['#A9A17D','#6D633F']];
 const CHAMELEON_IDLE_MS=60000;
@@ -216,9 +216,9 @@ function paintSpectrum(){
  let valid=false;try{valid=window.SEYVEO_MOBILE_AUDIO?.readOutputSpectrum?.(bands)===true}catch{}
  if(!valid)bands.fill(0);
  for(let i=0;i<31;i++)smooth[i]=valid?Math.max(bands[i],smooth[i]*.78):0;
- const audioActive=valid&&bands.some(value=>value>.024);
- if(face!=='pixel')dialog.querySelectorAll('#sw-bars [data-band]').forEach((r,i)=>{const h=2+smooth[i]*44;r.setAttribute('height',h.toFixed(2));r.setAttribute('y',(254-h).toFixed(2));r.setAttribute('opacity',valid?'.9':'.18')});
- else{
+ const audioActive=valid&&bands.some(value=>value>.024),remoteOpen=stage.classList.contains('is-remote-open');
+ if(!remoteOpen&&face!=='pixel')dialog.querySelectorAll('#sw-bars [data-band]').forEach((r,i)=>{const h=2+smooth[i]*44;r.setAttribute('height',h.toFixed(2));r.setAttribute('y',(254-h).toFixed(2));r.setAttribute('opacity',valid?'.9':'.18')});
+ else if(!remoteOpen){
   const matrix=dialog.querySelector('#sw-segments'),mode=audioActive?'music':'idle';
   if(matrix.dataset.mode!==mode)matrix.dataset.mode=mode;
   const frame=pixelMatrixLevels(audioActive,performance.now());
@@ -231,7 +231,7 @@ function paintSpectrum(){
  const ambient=isChameleon()&&stage.dataset.chameleonMode==='ambient';
  const hint=queueOpen()?'Листай треки и коснись нужного для воспроизведения':stage.classList.contains('is-remote-open')?'Управление текущим плеером SEYVEO':(ambient?'Chameleon · живые оттенки без музыки':value)+' · коснись пульта, чтобы управлять музыкой';
  if(status.textContent!==hint)status.textContent=hint;
- if(stage.classList.contains('is-remote-open'))stage.querySelectorAll('.sw-remote-spectrum i').forEach((el,i)=>el.style.setProperty('--sw-level',String(.12+smooth[i]*.88)));
+ if(remoteOpen&&!queueOpen())stage.querySelectorAll('.sw-remote-spectrum i').forEach((el,i)=>{const level=(.12+smooth[i]*.88).toFixed(3);if(el.style.getPropertyValue('--sw-level')!==level)el.style.setProperty('--sw-level',level)});
 }
 // Live presence mirrors the Home caption, using the existing clock tick.
 let liveStatusState='',liveStatusPass=0,liveStatusVoice='';
@@ -319,14 +319,14 @@ function setPalette(id){
 /* Music Remote controls the existing transport. No independent Audio element or graph. */
 const REMOTE_ICONS=Object.freeze({
  back:'<path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
- previous:'<path d="M5 5h2v14H5zM19 5 8 12l11 7z" fill="currentColor"/>',
- next:'<path d="M17 5h2v14h-2zM5 5l11 7-11 7z" fill="currentColor"/>',
- play:'<path d="M8 4.5 20 12 8 19.5z" fill="currentColor"/>',
+ previous:'<rect x="4.5" y="5" width="2.5" height="14" rx="1" fill="currentColor"/><path d="M18.5 5.7Q19.5 5.1 19.5 6.3V17.7Q19.5 18.9 18.5 18.3L9 12.8Q7.8 12 9 11.2Z" fill="currentColor"/>',
+ next:'<rect x="17" y="5" width="2.5" height="14" rx="1" fill="currentColor"/><path d="M5.5 5.7Q4.5 5.1 4.5 6.3V17.7Q4.5 18.9 5.5 18.3L15 12.8Q16.2 12 15 11.2Z" fill="currentColor"/>',
+ play:'<path d="M8 5.4Q7 4.8 7 6.1V17.9Q7 19.2 8 18.6L18.6 12.9Q20.1 12 18.6 11.1Z" fill="currentColor"/>',
  pause:'<rect x="7" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/>',
  music:'<path d="M9 17V6l11-2v11M9 17c0 3-6 4-6 1s6-4 6-1Zm11-2c0 3-6 4-6 1s6-4 6-1Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
  volume:'<path d="M4 10h4l5-4v12l-5-4H4zM16 9c2 2 2 4 0 6M19 6c4 4 4 8 0 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>'
 });
-const remoteIcon=id=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+REMOTE_ICONS[id]+'</svg>';
+const remoteIcon=id=>'<svg viewBox="0 0 24 24" shape-rendering="geometricPrecision" focusable="false" aria-hidden="true">'+REMOTE_ICONS[id]+'</svg>';
 function remoteMarkup(){
  return '<button type="button" class="sw-remote-open" aria-label="Открыть пульт музыки; удержание — очередь" aria-expanded="false">'+remoteIcon('music')+'</button><section class="sw-remote" aria-label="Пульт SEYVEO Music" hidden><div class="sw-remote-head"><button type="button" class="sw-remote-grabber" data-sw-action="back" aria-label="Вернуться к часам"><span aria-hidden="true"></span></button><strong>SEYVEO Music</strong></div><div class="sw-remote-track-row" role="button" tabindex="0" aria-label="Открыть очередь воспроизведения"><span class="sw-remote-art" aria-hidden="true">'+remoteIcon('music')+'</span><div class="sw-remote-track"><strong data-sw-track>Нет трека</strong><small data-sw-artist>Выбери музыку в плеере</small></div></div><div class="sw-remote-spectrum" aria-hidden="true">'+'<i></i>'.repeat(31)+'</div><div class="sw-remote-seek"><input type="range" min="0" max="1000" value="0" step="1" data-sw-range="seek" aria-label="Перемотка"><div><span data-sw-elapsed>0:00</span><span data-sw-duration>—</span></div></div><div class="sw-remote-controls"><button type="button" data-sw-action="previous" aria-label="Предыдущий трек">'+remoteIcon('previous')+'</button><button type="button" data-sw-action="play" aria-label="Воспроизвести">'+remoteIcon('play')+'</button><button type="button" data-sw-action="next" aria-label="Следующий трек">'+remoteIcon('next')+'</button></div><div class="sw-remote-volume">'+remoteIcon('volume')+'<input type="range" min="0" max="100" step="1" value="50" data-sw-range="volume" aria-label="Громкость музыки"></div><section class="sw-queue" aria-label="Очередь воспроизведения" hidden><div class="sw-queue-current"><small>Сейчас играет</small><strong data-sw-queue-title></strong><span data-sw-queue-artist></span></div><small class="sw-queue-label"></small><div class="sw-queue-list" tabindex="0" aria-label="Список треков"></div></section></section>';
 }
@@ -394,7 +394,7 @@ function setRemote(open,focus=true){
 function paintRemoteRange(range){
  const min=Number(range.min)||0,max=Number(range.max)||100;
  const progress=Math.max(0,Math.min(100,(Number(range.value)-min)/Math.max(1,max-min)*100));
- range.style.setProperty('--sw-range-progress',progress+'%');
+ const value=progress.toFixed(2)+'%';if(range.style.getPropertyValue('--sw-range-progress')!==value)range.style.setProperty('--sw-range-progress',value);
 }
 function paintRemote(targetStage=stage){
  const music=window.SEYVEO_MUSIC,audio=document.getElementById('sayviMusicAudio'),panel=targetStage.querySelector('.sw-remote');
@@ -414,12 +414,13 @@ function paintRemote(targetStage=stage){
  for(const [action,id] of [['previous','sayviMusicPrevious'],['next','sayviMusicNext']])panel.querySelector('[data-sw-action="'+action+'"]').disabled=!loaded||!!document.getElementById(id)?.disabled;
  const seek=panel.querySelector('[data-sw-range="seek"]'),duration=audio.duration,current=audio.currentTime,seekable=loaded&&state.source!=='radio'&&Number.isFinite(duration)&&duration>0;
  seek.disabled=!seekable;
- if(document.activeElement!==seek&&!seek.dataset.dragging)seek.value=seekable?String(Math.round(Math.min(1,Math.max(0,current/duration))*1000)):'0';
- set('[data-sw-elapsed]',seekable?remoteTime(current):state.source==='radio'&&loaded?'Эфир':'0:00');
+ if(!seek.dataset.dragging)seek.value=seekable?String(Math.round(Math.min(1,Math.max(0,current/duration))*1000)):'0';
+ const displayedTime=seek.dataset.dragging&&seekable?duration*Number(seek.value)/1000:current;
+ set('[data-sw-elapsed]',seekable?remoteTime(displayedTime):state.source==='radio'&&loaded?'Эфир':'0:00');
  set('[data-sw-duration]',seekable?remoteTime(duration):'—');
  const volume=panel.querySelector('[data-sw-range="volume"]'),engine=window.SEYVEO_ADAPTIVE_SOUND;
  volume.disabled=typeof engine?.setBaseVolume!=='function';
- const base=engine?.baseVolume?.();if(document.activeElement!==volume&&!volume.dataset.dragging&&Number.isFinite(base))volume.value=String(Math.round(base*100));
+ const base=engine?.baseVolume?.();if(!volume.dataset.dragging&&Number.isFinite(base))volume.value=String(Math.round(base*100));
  paintRemoteRange(seek);paintRemoteRange(volume);
 }
 function bindRemote(){
@@ -445,7 +446,10 @@ function bindRemote(){
  window.addEventListener('blur',()=>{remotePointer=null;gesture=null;armRemoteIdle();});
  for(const event of ['click','input','change','keydown'])panel.addEventListener(event,armRemoteIdle);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){clearRemoteIdle();remotePointer=null;gesture=null;}else armRemoteIdle();});
- stage.querySelectorAll('[data-sw-range]').forEach(range=>{paintRemoteRange(range);range.addEventListener('input',()=>paintRemoteRange(range));range.addEventListener('change',()=>paintRemoteRange(range));});
+ const ranges=Array.from(stage.querySelectorAll('[data-sw-range]'));
+ const endRanges=()=>{ranges.forEach(range=>delete range.dataset.dragging)};
+ for(const event of ['pointerup','pointercancel','touchend','touchcancel','blur'])window.addEventListener(event,endRanges,{passive:true});
+ ranges.forEach(range=>{paintRemoteRange(range);for(const event of ['pointerdown','touchstart'])range.addEventListener(event,()=>{if(!range.disabled)range.dataset.dragging='true'},{passive:true});range.addEventListener('input',()=>paintRemoteRange(range));range.addEventListener('change',()=>{delete range.dataset.dragging;paintRemoteRange(range)});});
  const trigger=stage.querySelector('.sw-remote-open'),track=stage.querySelector('.sw-remote-track-row');
  let hold=0,press=null,suppressUntil=0;
  const cancelHold=()=>{clearTimeout(hold);hold=0;press=null;};
@@ -458,6 +462,9 @@ function bindRemote(){
  const endHold=e=>{if(press?.id===e.pointerId)cancelHold();if(suppressUntil===Infinity)suppressUntil=Date.now()+450;};
  window.addEventListener('pointerup',endHold);window.addEventListener('pointercancel',endHold);window.addEventListener('blur',()=>{cancelHold();suppressUntil=0;});
  stage.addEventListener('click',e=>{if(Date.now()<suppressUntil){e.preventDefault();e.stopImmediatePropagation();}},true);
+ bindWatchTouchTap(trigger,()=>dialog.open&&hasSpectrum()&&!dialog.classList.contains('is-ambient-editing')&&Date.now()>=suppressUntil);
+ bindWatchTouchTap(track,()=>dialog.open&&stage.classList.contains('is-remote-open')&&!queueOpen()&&Date.now()>=suppressUntil);
+ stage.querySelectorAll('[data-sw-action]').forEach(button=>bindWatchTouchTap(button,()=>dialog.open&&stage.classList.contains('is-remote-open')&&!button.disabled));
  trigger.addEventListener('click',()=>setRemote(true));
  track.addEventListener('click',openQueue);
  track.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openQueue();}});

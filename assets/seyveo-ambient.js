@@ -127,7 +127,7 @@ function init(){
  function reviewDiscreet(){try{return localStorage.getItem('seyveo-discreet-mode-v1')==='on'||window.SEYVEO_DISCREET_MODE===true}catch{return window.SEYVEO_DISCREET_MODE===true}}
  function updateReview(){
   if(!active||overlay.dataset.signatureWatch!=='true'){reviewButton.hidden=true;reviewDetail.hidden=true;return}
-  let total=0,demo=0;try{demo=Math.max(0,Math.floor(Number(window.SEYVEO_LIVING_MOMENT?.reviewCount?.())||0));const count=window.SEYVEO_REVIEW_CARDS?.count;const badge=Number($('navTasks')?.getAttribute('data-sv-review-count'))||0;total=Math.max(demo,Math.floor(Number(typeof count==='function'?count():badge)||0))}catch{total=demo}
+  let total=0,demo=0;try{demo=Math.max(0,Math.floor(Number(window.SEYVEO_LIVING_MOMENT?.reviewCount?.())||0));const count=window.SEYVEO_REVIEW_CARDS?.count;const badge=Number($('navTasks')?.getAttribute('data-sv-review-count'))||0;total=Math.max(demo,badge,Math.floor(Number(typeof count==='function'?count():0)||0))}catch{total=demo}
   const now=Date.now(),increased=lastReviewTotal!==null&&(total>lastReviewTotal||demo>lastReviewDemo);
   if(increased&&total){const allDemo=demo===total;let message=allDemo?'Новое учебное уведомление':'Новое уведомление Сэйви';
    const item=reviewRecommendation;
@@ -218,7 +218,7 @@ function init(){
  // handlers; keep review/restart/voice buttons and actual reminder actions.
  function ownsAmbientAction(target){
   if(target?.closest('.seyveo-reminder,#svAmbientWatchPresence,#svAmbientWatchRestart'))return true;
-  return !!target?.closest('#svWatchGallery.is-ambient-presentation :is(button,input,select,textarea,[role="button"],.sw-care-wheel,.sw-queue-list,.sw-remote,.sw-care-wheel-panel)');
+  return !!target?.closest('#svWatchGallery.is-ambient-presentation :is(button,input,select,textarea,[role="button"],.sw-care-wheel,.sw-queue-list,.sw-care-wheel-panel)');
  }
  function activateAmbient(e){
   if(!active||!e.isTrusted)return;
