@@ -12,7 +12,7 @@
 <section><h2>2. Ответ Сэйви</h2><div class="meta" id="route">Выбери режим.</div><div class="reply" id="answer" aria-live="polite">Здесь появится ответ.</div><div class="buttons"><button id="repeat" disabled>▶ Повторить голос</button><button id="stop">Остановить</button></div><div class="status" id="status" role="status">Готова к проверке.</div></section>
 <section><h2>3. Сравнение голоса A / B</h2><textarea id="sample" maxlength="420" aria-label="Одинаковая фраза для сравнения">Привет! Я Сэйви. Рада тебя слышать. Чем могу помочь?</textarea><div class="buttons"><button id="a">▶ A · Команды</button><button id="b">▶ B · Чат</button></div><p>Один и тот же текст проходит через реальные настройки озвучивания команд и чата. В этом сравнении модель ответа не запускается: проверяем только звучание.</p></section>
 <footer>Тестовая страница · не часть основного интерфейса</footer></main>
-<script src="assets/seyveo-command-engine.js?v=20261212-natural-speech-v7"></script>
+<script src="assets/seyveo-command-engine.js?v=20261212-kind-fallback-v8"></script>
 <script src="assets/seyveo-private-voice.js?v=20261212-unified-v2" data-sv-explicit-voice></script>
 <script>
 (()=>{
@@ -33,7 +33,7 @@ function local(){
  const q=$('question').value.trim();if(!q)return;stop();voice?.prepare();
  if(!engine){display('Модуль команд недоступен.','Ошибка загрузки','wake-command');return;}
  const intent=engine.understand(q);
- if(!intent){display('Не распознала команду.','Без интеллекта · нет совпадения','wake-command');speak(last,scope);return;}
+ if(!intent){const out=engine.fallback?.(q);display(out?.message||'Хм… Не совсем поняла. Можешь повторить?','Без интеллекта · '+(out?.intent||'уточнение'),'wake-command');speak(last,scope);return;}
  if(!allowed.has(intent)){
   display('Команда распознана. Для выполнения открой основной SEYVEO.','Без интеллекта · '+intent+' · проверка распознавания','wake-command');
   speak(last,scope);return;
