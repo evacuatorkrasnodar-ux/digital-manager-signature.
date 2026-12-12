@@ -76,9 +76,9 @@ test('command clock format reuses the approved spoken clock cache',()=>{
 });
 
 test('expanded library contains bounded public command responses, not arbitrary conversation',()=>{
- assert.equal(commandPhrases.length,468);
+ assert.equal(commandPhrases.length,571);
  assert.equal(new Set(commandPhrases).size,commandPhrases.length);
- for(const phrase of ['Запускаю музыку.','Открываю «Календарь».','Громкость 30 процентов.','Не распознала команду.'])assert.ok(isFixedVoicePhrase(phrase));
+ for(const phrase of ['Запускаю музыку.','Открываю «Календарь».','Громкость 30 процентов.','Не распознала команду.','Хм… Хороший сегодня настрой. А у тебя?','Окей, включаю.'])assert.ok(isFixedVoicePhrase(phrase));
  assert.ok(commandPhrases.every(p=>p.length>=2&&p.length<=170&&isFixedVoicePhrase(p)));
  assert.ok(!isFixedVoicePhrase('Моя личная переписка'));
 });
