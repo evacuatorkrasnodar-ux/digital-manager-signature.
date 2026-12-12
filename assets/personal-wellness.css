@@ -1729,3 +1729,8 @@
 #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-leaf-icon .sv-care-signature-icon{
  transform:scale(1.15);transform-origin:50% 50%;
 }
+
+/* Care goal selection: clear the draft, then save with the existing checkmark. */
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-radial-selection{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;text-align:center}
+#calendarSpaceDialog[data-space="care"] #pwCare #pwRadialClear{font:500 12px/1.3 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--secondary,#61706e);background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;width:auto!important;min-width:0!important;height:auto!important;min-height:32px!important;padding:4px 8px!important;white-space:nowrap;cursor:pointer}
+#calendarSpaceDialog[data-space="care"] #pwCare #pwRadialClear[hidden]{display:none!important}
