@@ -1296,7 +1296,7 @@ function openQuick(button,fromHome=false){
  function numberField(label,value,min,max,step,onSave,submit='Записать'){
   const form=document.createElement('form');form.className='pw-quick-form';form.noValidate=true;
   const field=text('label',label);const input=document.createElement('input');input.type='number';input.inputMode=step===.5?'decimal':'numeric';input.min=String(min);input.max=String(max);input.step=String(step);input.value=value===null?'':String(value);input.required=true;
-  field.append(input);const button=text('button',submit,'pw-quick-primary');button.type='submit';form.append(field,button);
+  field.append(input);const button=text('button','','pw-quick-primary');button.type='submit';button.setAttribute('aria-label',submit);button.title=submit;button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg>';form.append(field,button);
   form.addEventListener('submit',e=>{e.preventDefault();if(!quickStillValid())return;const n=Number(input.value);if(!input.value.trim()||!Number.isFinite(n)||n<min||n>max||Math.abs(n/step-Math.round(n/step))>1e-8){$('pwQuickMessage').textContent='Проверьте значение.';return;}onSave(n);});
   actions.append(form);
  }
