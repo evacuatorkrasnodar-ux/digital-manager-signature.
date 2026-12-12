@@ -582,7 +582,9 @@
 #svWatchGallery.is-power-saver:not(.is-saver-editing) > .sw-stage{
  position:absolute!important;grid-area:auto;left:50%!important;top:var(--sw-saver-clock-center)!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;width:var(--sw-dial-width);height:auto;aspect-ratio:320/390;z-index:0;
 }
-#svWatchGallery.is-power-saver:not(.is-saver-editing) > :is(.sw-saver-presence,.sw-saver-review,.sw-saver-track,.sw-saver-return){position:relative;z-index:3}
+#svWatchGallery.is-power-saver:not(.is-saver-editing) > :is(.sw-saver-presence,.sw-saver-review,.sw-saver-return){position:relative;z-index:3}
+#svWatchGallery.is-power-saver:not(.is-saver-editing) > .sw-saver-track{position:absolute;grid-area:auto;left:50%;top:calc(var(--sw-saver-clock-center) + var(--sw-dial-width) * .609375 + 12px);transform:translateX(-50%);width:min(calc(100% - 36px),440px);margin:0;z-index:3}
+@media(max-height:500px){#svWatchGallery.is-power-saver:not(.is-saver-editing) > .sw-saver-track{top:calc(var(--sw-saver-clock-center) + var(--sw-dial-width) * .609375 + 4px)}}
 #svWatchGallery.is-power-saver:not(.is-saver-editing) .sw-stage .sw-live-presence{display:none!important}
 #svWatchGallery .sw-saver-presence{grid-row:1;grid-column:1;align-self:center;text-align:center;font:500 11px/1.35 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;opacity:.76;cursor:pointer}
 #svWatchGallery .sw-saver-track{grid-row:3;grid-column:1;min-width:0;width:min(100%,440px);text-align:center;cursor:pointer;align-self:center;display:grid;justify-items:center;gap:2px}
