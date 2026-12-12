@@ -1818,3 +1818,41 @@
 #calendarSpaceDialog[data-sleep-detail="true"] #pwCare .pw-sleep-time-control>button[aria-expanded="true"]{background:rgba(33,109,104,.09)!important;color:#216d68}
 #calendarSpaceDialog[data-sleep-detail="true"] #pwCare .pw-sleep-time-picker{padding:0 6px 4px}
 #calendarSpaceDialog[data-sleep-detail="true"] #pwCare.is-sleep-picking :is(#pwSleepMorning,#pwHabitHealth){display:none!important}
+
+/* Care settings sheet: the signature wheel stays in context. Only one sheet
+   opens, with independent scrolling and no second full-screen navigation. */
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-care-sheet-head{display:none}
+#calendarSpaceDialog[data-space="care"][data-care-sheet="true"] #pwCare.is-focused>.pw-care-dashboard{display:grid!important;pointer-events:none}
+#calendarSpaceDialog[data-space="care"][data-care-sheet="true"] #pwCareBack{display:none!important}
+#calendarSpaceDialog[data-space="care"][data-care-sheet="true"] #pwCareSheetShade:not([hidden]){position:fixed;inset:0;z-index:1000;background:rgba(22,35,34,.22);touch-action:none;animation:pwCareShadeIn .18s ease both}
+#calendarSpaceDialog[data-space="care"][data-care-sheet="true"] #pwCareDetail:not([hidden]){
+ position:fixed!important;z-index:1001;left:50%!important;right:auto!important;top:auto!important;bottom:0!important;
+ width:min(100%,520px)!important;max-width:520px;max-height:min(74vh,610px);max-height:min(74dvh,610px);
+ margin:0!important;padding:0 18px max(16px,env(safe-area-inset-bottom))!important;
+ box-sizing:border-box;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
+ -webkit-overflow-scrolling:touch;scrollbar-width:none;
+ background:var(--surface,#fff)!important;color:var(--text,#202625);
+ border:0!important;border-radius:26px 26px 0 0!important;box-shadow:0 -8px 36px #152b2524!important;
+ animation:pwCareSheetIn .3s cubic-bezier(.2,.8,.2,1) both;
+}
+#calendarSpaceDialog[data-space="care"][data-care-sheet="true"] #pwCareDetail::-webkit-scrollbar{display:none}
+#calendarSpaceDialog[data-space="care"][data-care-sheet="true"] #pwCareDetail>.pw-care-sheet-head{
+ position:sticky!important;top:0;z-index:5;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;
+ grid-template-rows:14px 44px;align-items:center;text-align:center;gap:0;margin:0 0 8px;padding:3px 0 0!important;
+ background:var(--surface,#fff)!important;box-shadow:none!important;border:0!important;
+}
+#calendarSpaceDialog[data-space="care"][data-care-sheet="true"] .pw-care-sheet-grip{grid-column:1/-1;justify-self:center;width:34px;height:4px;border-radius:9px;background:var(--soft-line,#c8cfcd)}
+#calendarSpaceDialog[data-space="care"][data-care-sheet="true"] #pwCareSheetTitle{grid-column:2;grid-row:2;font:600 16px/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+#calendarSpaceDialog[data-space="care"][data-care-sheet="true"] #pwCareSheetClose{grid-column:3;grid-row:2;justify-self:end;display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;box-shadow:none!important;color:var(--secondary,#61706e)}
+#calendarSpaceDialog[data-space="care"][data-care-sheet="true"] #pwCareSheetClose svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+#calendarSpaceDialog[data-space="care"][data-care-sheet="true"] #pwCareDetail .pw-panel-head h3{display:none!important}
+#calendarSpaceDialog[data-space="care"][data-care-sheet="true"] #pwCareDetail .pw-panel-head:has(>p[hidden]){display:none!important}
+#calendarSpaceDialog[data-space="care"][data-care-sheet="true"] #pwCareDetail .pw-panel-head p{font-size:12px;line-height:1.4;text-align:center}
+#calendarSpaceDialog[data-space="care"][data-care-sheet="true"][data-sleep-detail="true"] #pwHabitOrbit{display:none!important}
+#calendarSpaceDialog[data-space="care"][data-care-sheet="true"][data-sleep-detail="true"] .pw-sleep-routine>h3{display:none!important}
+#calendarSpaceDialog[data-space="care"][data-care-sheet="true"] #pwCareDetail #pwStatus{position:sticky;bottom:0;background:var(--surface,#fff);font-size:12px;text-align:center;margin:4px 0 0}
+#calendarSpaceDialog[data-space="care"][data-care-sheet="true"] #pwCareDetail #pwStatus:empty{display:none}
+@keyframes pwCareShadeIn{from{opacity:0}to{opacity:1}}
+@keyframes pwCareSheetIn{from{transform:translate(-50%,100%)}to{transform:translate(-50%,0)}}
+@media(min-width:700px){#calendarSpaceDialog[data-space="care"][data-care-sheet="true"] #pwCareDetail:not([hidden]){bottom:16px!important;border-radius:26px!important}}
+@media(prefers-reduced-motion:reduce){#calendarSpaceDialog[data-space="care"][data-care-sheet="true"] #pwCareDetail:not([hidden]){animation:none;transform:translateX(-50%)}#calendarSpaceDialog[data-space="care"][data-care-sheet="true"] #pwCareSheetShade{animation:none}}
