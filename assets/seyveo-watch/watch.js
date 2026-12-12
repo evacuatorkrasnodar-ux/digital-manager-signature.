@@ -881,14 +881,25 @@ function bindSaverGestures(){
  const interactive=t=>t?.closest?.('.sw-time-button,.sw-care-trigger,.sw-remote-open,.sw-remote,.sw-care-overlay,.sw-saver-review,.sw-saver-restart');
  const controls=t=>t?.closest?.('[data-sw-palette],[data-sw-shape],[data-sw-choice]');
  const inside=t=>!!t?.closest?.('#svWatchGallery');
+ // In Ambient Safari can hit the transformed stage instead of its transparent
+ // time button. Resolve the visible Live sphere geometrically for genuine taps.
+ function liveHit(x,y,target){
+  if(saverEditing||face!=='live'||!stage?.contains(target)||target.closest?.('.sw-remote,.sw-care-overlay'))return false;
+  if(target.closest?.('.sw-time-button'))return true;
+  for(const node of [stage.querySelector('.sw-time-button'),stage.querySelector('.sw-native-signature')]){
+   if(!node)continue;const r=node.getBoundingClientRect();if(!r.width||!r.height)continue;
+   if(Math.hypot((x-r.left-r.width/2)/(r.width/2),(y-r.top-r.height/2)/(r.height/2))<=1)return true;
+  }return false;
+ }
  function begin(id,x,y,target){
   if(!powerSaver||!dialog.open||!inside(target))return;
   const control=controls(target);
   const harmonyDial=!saverEditing&&face==='harmony'&&stage?.contains(target);
-  if(!saverEditing&&!control&&!harmonyDial&&(interactive(target)||stage?.classList.contains('is-remote-open')||careMode))return;
+  const liveDial=liveHit(x,y,target)&&(id.startsWith('t')||!target.closest?.('.sw-time-button'));
+  if(!saverEditing&&!control&&!harmonyDial&&!liveDial&&(interactive(target)||stage?.classList.contains('is-remote-open')||careMode))return;
   clearTimeout(saverIdle);clearTimeout(saverHold);
-  saverGesture={id,x,y,target,control,harmonyDial,held:false};
-  if(!saverEditing&&!control)saverHold=setTimeout(()=>{if(saverGesture?.id===id){saverGesture.held=true;openSaverPicker();}},550);
+  saverGesture={id,x,y,target,control,harmonyDial,liveDial,at:performance.now(),held:false};
+  if(!saverEditing&&!control&&!liveDial)saverHold=setTimeout(()=>{if(saverGesture?.id===id){saverGesture.held=true;openSaverPicker();}},550);
  }
  function move(id,x,y){if(saverGesture?.id===id&&Math.hypot(x-saverGesture.x,y-saverGesture.y)>12)clearTimeout(saverHold);}
  function finish(id,x,y,cancel=false){
@@ -896,6 +907,15 @@ function bindSaverGestures(){
   const g=saverGesture;saverGesture=null;clearTimeout(saverHold);
   const dx=x-g.x,dy=y-g.y,distance=Math.hypot(dx,dy);
   if(cancel){armSaverPicker();return false;}
+  if(g.liveDial){
+   // Run in the original trusted touchend, before generic wake and synthesized click.
+   if(distance<=14&&performance.now()-g.at<500&&!livePress?.started&&Date.now()>=liveSuppress){
+    clearTimeout(liveHold);liveHold=0;livePress=null;
+    announceLiveTime();saverSuppress=performance.now()+700;return true;
+   }
+   // Long press belongs to Live voice, not the saver picker or wake handler.
+   return false;
+  }
   if(g.held){saverSuppress=performance.now()+450;armSaverPicker();return true;}
   if(!g.control&&Math.abs(dx)>36&&Math.abs(dx)>Math.abs(dy)*1.3){
    const n=FACES.findIndex(f=>f.id===face);selectFace(FACES[(n+(dx<0?1:-1)+FACES.length)%FACES.length].id,true);saverSuppress=performance.now()+450;armSaverPicker();return true;
@@ -992,5 +1012,5 @@ for(const event of ['seyveo:care-watch-ready','seyveo:wellness-changed'])window.
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(timer);timer=0;return;}if(dialog?.open){if(dialog.dataset.watchPalette==='auto')setPalette('auto');lastSecond=-1;lastData=-1;tick();scheduleWatchTick();}});
 new MutationObserver(()=>{if(dialog?.open&&dialog.dataset.watchPalette==='auto')setPalette('auto')}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-palette']});
 
-window.SEYVEO_WATCH=Object.freeze({analogDefs,analogMarkup,paintRings,paintAnalog,faces:FACES,open,openPowerSaver,closePowerSaver,powerSaverActive:()=>powerSaver&&!!dialog?.open,powerSaverEditing:()=>saverEditing,diagnostics:()=>({face,shape,powerSaver,saverEditing,careMode,careApi:!!careApi(),careReadingCount,careLastError,watchVersion:'60',renderedRings:stage?(nativeWatchCore?Number(stage.querySelector('.sw-native-rings')?.dataset.count)||0:part(stage,'pwHarmonyFace')?.children.length||0):0,selectedFace:getChoice(),careState:dialog?.dataset.careState||null,stageRect:stage?{x:stage.getBoundingClientRect().x,y:stage.getBoundingClientRect().y,width:stage.getBoundingClientRect().width,height:stage.getBoundingClientRect().height}:null}),powerSaverInteractive:()=>saverEditing||!!careMode||!!stage?.classList.contains('is-remote-open')||!!livePress||!!liveVoice||liveTimePending||liveReplyActive});
+window.SEYVEO_WATCH=Object.freeze({analogDefs,analogMarkup,paintRings,paintAnalog,faces:FACES,open,openPowerSaver,closePowerSaver,powerSaverActive:()=>powerSaver&&!!dialog?.open,powerSaverEditing:()=>saverEditing,diagnostics:()=>({face,shape,powerSaver,saverEditing,careMode,careApi:!!careApi(),careReadingCount,careLastError,watchVersion:'60',renderedRings:stage?(nativeWatchCore?Number(stage.querySelector('.sw-native-rings')?.dataset.count)||0:part(stage,'pwHarmonyFace')?.children.length||0):0,selectedFace:getChoice(),careState:dialog?.dataset.careState||null,stageRect:stage?{x:stage.getBoundingClientRect().x,y:stage.getBoundingClientRect().y,width:stage.getBoundingClientRect().width,height:stage.getBoundingClientRect().height}:null}),powerSaverInteractive:()=>saverEditing||!!careMode||!!stage?.classList.contains('is-remote-open')||!!livePress||!!liveVoice||liveTimePending||liveReplyActive||liveStatusVoice==='playing'});
 })();
