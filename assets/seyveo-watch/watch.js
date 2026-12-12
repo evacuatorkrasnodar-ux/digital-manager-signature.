@@ -876,7 +876,7 @@ function paintSaverCaption(){
  const key=title+'|'+artist;
  if(key!==lastSaverTrack){lastSaverTrack=key;setSaverText(caption.querySelector('strong'),title);setSaverText(caption.querySelector('small'),artist);}
  caption.hidden=!title;restart.hidden=!finished;
- line.hidden=face==='live';setSaverText(line,navigator.onLine===false?'Сэйви · нет связи':'Сэйви · на связи');
+ line.hidden=false;setSaverText(line,face==='live'?(stage.querySelector('.sw-live-presence-letters')?.textContent?.trim()||(navigator.onLine===false?'Сэйви · нет связи':'Сэйви · на связи')):(navigator.onLine===false?'Сэйви · нет связи':'Сэйви · на связи'));
  let total=0,demo=0;try{total=Math.max(0,Math.floor(Number(window.SEYVEO_REVIEW_CARDS?.count?.())||0));demo=Math.min(total,Math.max(0,Math.floor(Number(window.SEYVEO_LIVING_MOMENT?.reviewCount?.())||0)))}catch{}
  const now=Date.now(),reminder=document.querySelector('.seyveo-reminder');
  let discreet=window.SEYVEO_DISCREET_MODE===true;try{discreet=discreet||localStorage.getItem('seyveo-discreet-mode-v1')==='on'}catch{}
