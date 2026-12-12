@@ -172,7 +172,7 @@ host.innerHTML=`
        <button type="submit" class="pw-primary">Сохранить режим</button>
        <button type="button" id="pwSleepRoutineClear">Удалить расписание</button>
       </form>
-      <p class="pw-caption">Режим сна не включает системный будильник.</p>
+      <p class="pw-caption">Будильник настраивается отдельно.</p>
       <div id="pwSleepMorning" class="pw-sleep-morning"></div>
     </section>
     <button id="pwHabitHealth" type="button" class="pw-primary" hidden>Дневник сна</button><p class="pw-caption" id="pwHabitNote">Только то, что вы действительно сделали.</p>
@@ -1466,9 +1466,14 @@ function openSleepPicker(id){
  $('pwSleepTimePicker').hidden=false;$('pwCare').classList.add('is-sleep-picking');$('pwSleepPickerTitle').textContent=id==='pwSleepBed'?'Отбой':'Пробуждение';
  for(const key of ['pwSleepBed','pwSleepWake'])$(key+'Pick').setAttribute('aria-expanded',String(key===id));
  const choices=n=>Array.from({length:n},(_,value)=>({value,label:pad(value)}));
- if(!sleepHourWheel){sleepHourWheel=window.SEYVEO_WHEEL.mount($('pwSleepHoursWheel'),choices(24),h);sleepMinuteWheel=window.SEYVEO_WHEEL.mount($('pwSleepMinutesWheel'),choices(60),m);}
+ if(!sleepHourWheel){sleepHourWheel=window.SEYVEO_WHEEL.mount($('pwSleepHoursWheel'),choices(24),h,v=>setSleepDraftPart(0,v));sleepMinuteWheel=window.SEYVEO_WHEEL.mount($('pwSleepMinutesWheel'),choices(60),m,v=>setSleepDraftPart(1,v));}
  sleepHourWheel.set(h);sleepMinuteWheel.set(m);
+ input.value=pad(h)+':'+pad(m);updateSleepPlanPreview();
  requestAnimationFrame(()=>{if(sleepPickTarget===id){sleepHourWheel.center();sleepMinuteWheel.center();}});
+}
+function setSleepDraftPart(part,value){
+ if(!sleepPickTarget)return;
+ const input=$(sleepPickTarget),parts=(input.value||'00:00').split(':');parts[part]=pad(value);input.value=parts.join(':');updateSleepPlanPreview();
 }
 function syncSleepTimeButtons(){
  for(const id of ['pwSleepBed','pwSleepWake'])$(id+'Pick').textContent=$(id).value||'—:—';
@@ -1535,9 +1540,12 @@ function updateSleepPlanPreview(){
 $('pwSleepBed').addEventListener('input',updateSleepPlanPreview);
 $('pwSleepWake').addEventListener('input',updateSleepPlanPreview);
 $('pwSleepRoutineForm').addEventListener('submit',e=>{
- e.preventDefault();const bed=$('pwSleepBed').value,wake=$('pwSleepWake').value;
- if(!sleepMinutes(bed,wake)){notice('Выберите разное время отбоя и пробуждения.');return;}
- if(save(d=>d.sleepSchedule={bed,wake})){sleepDraftKey=null;paintSleepRoutine();notice('Режим сохранён. Будильник устанавливается отдельно.');}
+ e.preventDefault();
+ if(sleepPickTarget&&sleepHourWheel&&sleepMinuteWheel){const id=sleepPickTarget;$(id).value=pad(sleepHourWheel.value)+':'+pad(sleepMinuteWheel.value);}
+ const bed=$('pwSleepBed').value,wake=$('pwSleepWake').value;
+ if(!bed||!wake){openSleepPicker(!bed?'pwSleepBed':'pwSleepWake');notice('Укажите оба времени.');return;}
+ if(!sleepMinutes(bed,wake)){notice('Время отбоя и пробуждения должно различаться.');return;}
+ if(save(d=>d.sleepSchedule={bed,wake})){closeSleepPicker();sleepDraftKey=null;paintSleepRoutine();notice('Режим сохранён.');}
 });
 $('pwSleepRoutineClear').addEventListener('click',()=>{if(save(d=>d.sleepSchedule=null)){sleepDraftKey=null;paintSleepRoutine();notice('Расписание удалено.')}});
 function renderHabit(){
