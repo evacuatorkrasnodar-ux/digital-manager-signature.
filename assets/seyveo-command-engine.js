@@ -10,7 +10,208 @@ function normalize(raw){
  if(typeof raw!=='string'||raw.length>420||/[\r\n;]/.test(raw))return '';
  return raw.toLocaleLowerCase('ru-RU').replace(/ё/g,'е').replace(/^(?:сэйви|сейви|сэйва|сейва|сэй|сей|seyveo)[,.!:\s]+/u,'').replace(/^(?:пожалуйста|будь добра)[,\s]+/u,'').replace(/[.!?]+$/u,'').replace(/[, ]+(?:пожалуйста|будь добра)$/u,'').replace(/[.!?]+$/u,'').replace(/\s+/g,' ').trim();
 }
+// Finite contextual voice alternatives; the cache manifest carries the identical phrases.
+// Rotate per situation without repeated replies. Critical facts and errors stay exact.
+const personality=Object.freeze({
+ "hello": [
+  "Привет!",
+  "О, привет! Как ты?",
+  "Рада тебя видеть. Ну что, чем займёмся?",
+  "Привет! Что сегодня интересного?",
+  "С возвращением! Какие планы?"
+ ],
+ "morning": [
+  "Доброе утро!",
+  "Доброе утро! Как спалось?",
+  "Доброе утро! Сначала кофе, потом великие дела.",
+  "Доброе утро! Пусть сегодня всё складывается."
+ ],
+ "day": [
+  "Добрый день!",
+  "Добрый день! Как проходит день?",
+  "Добрый день! Чем займёмся?"
+ ],
+ "evening": [
+  "Добрый вечер!",
+  "Добрый вечер! Как прошёл день?",
+  "Добрый вечер! Найдём время и для себя?"
+ ],
+ "night": [
+  "Доброй ночи!",
+  "Спокойной ночи! Завтра продолжим.",
+  "Доброй ночи! Великие планы подождут до утра."
+ ],
+ "mood": [
+  "Хорошо.",
+  "Всё отлично! А ты как?",
+  "Хм… Хороший сегодня настрой. А у тебя?",
+  "Всё в порядке. Какие у нас планы?",
+  "Знаешь, неплохо. Спасибо, что спросил."
+ ],
+ "presence": [
+  "Я здесь.",
+  "На связи. Что случилось?",
+  "Тут я, говори.",
+  "Я рядом. Можешь говорить."
+ ],
+ "thanks": [
+  "Пожалуйста.",
+  "Не за что!",
+  "Обращайся.",
+  "Всегда пожалуйста.",
+  "Рада помочь. Что дальше?",
+  "Да ладно, свои же."
+ ],
+ "praise": [
+  "Спасибо! Приятно слышать.",
+  "Спасибо! Вот это настрой.",
+  "Ну всё, день удался.",
+  "Ой, спасибо! Стараюсь."
+ ],
+ "identity": [
+  "Я Сэйви, твой помощник SEYVEO.",
+  "Я Сэйви. Люблю, когда в делах порядок, а в музыке хороший звук.",
+  "Сэйви. Со мной можно и дело сделать, и пошутить."
+ ],
+ "joke": [
+  "Мой любимый вид спорта — вычёркивать дела из списка. Особенно чужие.",
+  "Понедельник — это когда кофе ещё не действует, а календарь уже всё решил.",
+  "Самый опасный вопрос в магазине техники: а что, если немного доплатить?",
+  "У хорошего плейлиста один недостаток: хотел послушать одну песню, а уже полночь.",
+  "Хотела пошутить про паузу… Но решила выдержать её.",
+  "Решила заняться тайм-менеджментом. Потратила два часа на выбор красивого ежедневника.",
+  "Иногда нужно выключить и включить заново. Это относится не только к компьютерам, но и к понедельникам.",
+  "Есть два вида людей: те, кто читает инструкцию, и те, кто читает её после слова «ой».",
+  "Купила бы себе будильник, но боюсь, что он начнёт спрашивать у меня время.",
+  "Моя любимая диета — меньше лишних уведомлений.",
+  "У списка дел отличное чувство юмора: вычеркнешь два пункта, а он добавит четыре.",
+  "Хм… Как называется день, когда все дела закончены? Подозрительный.",
+  "Самое трудное в выборе фильма — не посмотреть за это время половину другого фильма.",
+  "Как понять, что плейлист хороший? Ты уже приехал, а из машины выходить не хочется.",
+  "Говорят, деньги любят тишину. Видимо, поэтому после покупки акустики их становится меньше.",
+  "План был отличный. Особенно та часть, где всё должно было получиться с первого раза.",
+  "Почему выходные так быстро заканчиваются? Наверное, их кто-то поставил на двойную скорость.",
+  "Люблю фразу «быстро зайду в магазин». В ней столько надежды.",
+  "Уборка — это когда находишь забытые вещи и снова прячешь их в другое место.",
+  "Хм… Иногда лучший способ найти нужную вещь — купить новую. Старая тут же находится."
+ ],
+ "cheer": [
+  "Давай начнём с одной маленькой победы. Остальные подтянутся.",
+  "Иногда лучший план на пять минут — любимая песня и немного воздуха.",
+  "Не каждый день должен быть шедевром. Хороший черновик тоже считается.",
+  "Ну что… По одному делу за раз. Так проще.",
+  "Выбери то, что действительно важно. Остальное может подождать."
+ ],
+ "compliment": [
+  "Любопытство — отличный двигатель. И ему даже бензин не нужен.",
+  "Мне нравится, что ты интересуешься новым.",
+  "У тебя есть вкус к деталям. Это здорово.",
+  "Умение задавать вопросы — настоящий талант."
+ ],
+ "tired": [
+  "Хм… Может, пора немного отдохнуть?",
+  "Предлагаю небольшую паузу. В музыке без пауз тоже было бы трудно.",
+  "Дела не обязаны занимать весь день. Найди время для себя.",
+  "Не торопись. Выбери один посильный шаг или отдохни."
+ ],
+ "laugh": [
+  "Ха! Вот это хорошо.",
+  "Ой, насмешил!",
+  "Ну всё, зачёт.",
+  "Ха-ха! Неплохо, неплохо."
+ ],
+ "musicStart": [
+  "Запускаю музыку.",
+  "Окей, включаю.",
+  "Давай добавим немного ритма. Запускаю музыку.",
+  "Хорошая идея. Включаю музыку."
+ ],
+ "musicPause": [
+  "Музыка на паузе.",
+  "Окей, пауза.",
+  "Всё, небольшая пауза.",
+  "Поставила на паузу. Продолжим, когда захочешь."
+ ],
+ "musicNext": [
+  "Переключаю на следующий трек.",
+  "Окей, дальше.",
+  "Давай следующую.",
+  "Пробуем следующую композицию."
+ ],
+ "musicPrevious": [
+  "Возвращаю предыдущий трек.",
+  "Хорошо, на одну песню назад.",
+  "Окей, возвращаю предыдущую."
+ ],
+ "favorite": [
+  "Добавила в избранное на этом устройстве.",
+  "Звёздочка заслужена. Добавила в избранное на этом устройстве.",
+  "Готово, сохранила в избранном на этом устройстве."
+ ],
+ "louder": [
+  "Делаю громче.",
+  "Окей, прибавляю.",
+  "Добавляю громкости."
+ ],
+ "quieter": [
+  "Делаю тише.",
+  "Окей, убавляю.",
+  "Сделала потише."
+ ],
+ "radio": [
+  "Запускаю радио.",
+  "Хорошо, включаю радио.",
+  "Ловим волну. Запускаю радио."
+ ],
+ "watch": [
+  "Открываю часы.",
+  "Окей, открываю часы.",
+  "Вот, открываю циферблаты."
+ ],
+ "care": [
+  "Записала в «Заботу».",
+  "Готово, отметила в «Заботе».",
+  "Отлично, записала в «Заботу»."
+ ],
+ "saver": [
+  "Включаю заставку.",
+  "Хорошо, включаю заставку.",
+  "Окей, заставка."
+ ],
+ "shuffle": [
+  "Перемешивание включено.",
+  "Готово, теперь в случайном порядке.",
+  "Окей, перемешала очередь."
+ ],
+ "order": [
+  "Играю по порядку.",
+  "Хорошо, снова по порядку.",
+  "Перемешивание выключено."
+ ],
+ "repeat": [
+  "Повторяю текущую запись.",
+  "Окей, этот трек на повторе.",
+  "Хорошо, повтор включён."
+ ],
+ "themeLight": [
+  "Включила светлую тему.",
+  "Готово, светлая тема.",
+  "Окей, теперь светлая."
+ ],
+ "themeDark": [
+  "Включила тёмную тему.",
+  "Готово, тёмная тема.",
+  "Окей, теперь тёмная."
+ ]
+});
+const rotation=new Map();
+function speakVariant(key){const lines=personality[key];const i=rotation.get(key)||0;rotation.set(key,(i+1)%lines.length);return lines[i];}
 const grammar=[
+ ['social.joke',/^(?:расскажи (?:мне )?(?:шутку|анекдот|что-нибудь смешное|что нибудь смешное)|пошути|рассмеши меня|давай шутку|еще (?:одну )?шутку)$/u],
+ ['social.cheer',/^(?:подними (?:мне )?настроение|подбодри меня|вдохнови меня|мотивируй меня)$/u],
+ ['social.compliment',/^(?:скажи (?:мне )?комплимент|похвали меня|сделай мне комплимент)$/u],
+ ['social.tired',/^(?:я устал(?:а)?|я сегодня устал(?:а)?|хочу немного отдохнуть)$/u],
+ ['social.laugh',/^(?:ха ха(?: ха)?|хаха(?:ха)?|смешно|хорошая шутка|вот это шутка)$/u],
 
  ['music.open',/^(?:открой|покажи) (?:музыку|плеер|мою музыку|музыкальный плеер)$/],
  ['music.queue',/^(?:открой|покажи) (?:очередь(?: воспроизведения)?|список воспроизведения)$/],
@@ -76,16 +277,17 @@ function execute(intent,q){
  case 'date.tomorrow':{const d=new Date();d.setDate(d.getDate()+1);return reply('Завтра '+new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(d)+'.');}
  case 'network.status':return reply(w.navigator?.onLine===false?'Устройство сейчас не в сети.':'Устройство сообщает о подключении к сети. Доступность интернета отдельно не проверяла.');
  case 'date':return reply('Сегодня '+new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date())+'.');
- case 'hello':return reply(/доброе утро/.test(q)?'Доброе утро!':/добрый день/.test(q)?'Добрый день!':/добрый вечер/.test(q)?'Добрый вечер!':/доброй ночи/.test(q)?'Доброй ночи!':'Привет!');
- case 'presence':return reply(/^(?:как дела|как ты)$/.test(q)?'Хорошо.':'Я здесь.');
- case 'thanks':return reply('Пожалуйста.');
- case 'identity':return reply('Я Сэйви, твой помощник SEYVEO.');
+ case 'hello':return reply(speakVariant(/доброе утро/.test(q)?'morning':/добрый день/.test(q)?'day':/добрый вечер/.test(q)?'evening':/доброй ночи/.test(q)?'night':'hello'));
+ case 'presence':return reply(speakVariant(/^(?:как дела|как ты)$/.test(q)?'mood':'presence'));
+ case 'thanks':return reply(speakVariant(/^(?:молодец|отлично|класс|супер)$/.test(q)?'praise':'thanks'));
+ case 'identity':return reply(speakVariant('identity'));
+ case 'social.joke':case 'social.cheer':case 'social.compliment':case 'social.tired':case 'social.laugh':return reply(speakVariant(intent.split('.')[1]));
  case 'theme.light':case 'theme.dark':case 'theme.auto':{
   const theme=intent.split('.')[1],choice=document.querySelector('[data-theme-choice="'+theme+'"]');
   if(!choice)return reply('Настройки темы пока недоступны.','unavailable');
   choice.click();
   const ok=choice.getAttribute('aria-pressed')==='true';
-  return ok?reply(theme==='light'?'Включила светлую тему.':theme==='dark'?'Включила тёмную тему.':'Включила автоматическую тему.','changed'):reply('Не удалось подтвердить смену темы.','error');
+  return ok?reply(theme==='light'?speakVariant('themeLight'):theme==='dark'?speakVariant('themeDark'):'Включила автоматическую тему.','changed'):reply('Не удалось подтвердить смену темы.','error');
  }
  case 'alarm':return reply('Системный будильник из веб-приложения пока недоступен. Могу создать напоминание в SEYVEO. Скажи, когда напомнить.','unavailable');
  case 'help':return reply('Могу включать музыку и радио, искать твои песни, менять громкость, управлять повтором и очередью, сказать время и дату, открыть часы, записать показатели заботы, помочь с делами и напоминаниями. Скажи, что нужно.');
@@ -94,24 +296,24 @@ function execute(intent,q){
   if(st.source==='radio'){const station=w.SEYVEO_RADIO?.currentStation?.();return reply(station?.name?'Сейчас звучит '+station.name+'.':'Сейчас играет радио.')}
   const title=$('sayviMusicTrack')?.textContent?.trim(),artist=$('sayviMusicArtist')?.textContent?.trim();return reply(title?'Сейчас играет '+title+(artist?' — '+artist:'')+'.':'Музыка играет, но название пока недоступно.');
  }
- case 'radio.play':{const radio=w.SEYVEO_RADIO;if(!radio?.playLast)return reply('Радио пока недоступно.','unavailable');if(st?.source==='radio'&&st.playing)return reply('Радио уже играет.');return radio.playLast()===true?reply('Запускаю радио.','requested'):reply('Не нашла доступную радиостанцию.','unavailable')}
+ case 'radio.play':{const radio=w.SEYVEO_RADIO;if(!radio?.playLast)return reply('Радио пока недоступно.','unavailable');if(st?.source==='radio'&&st.playing)return reply('Радио уже играет.');return radio.playLast()===true?reply(speakVariant('radio'),'requested'):reply('Не нашла доступную радиостанцию.','unavailable')}
  case 'music.play':{
   if(!music||!audio)return reply('Плеер пока недоступен.','unavailable');
   if(st?.playing&&st.source!=='radio')return reply('Музыка уже играет.');
-  if(music.resumeLocalMusic?.()===true)return reply('Запускаю музыку.','requested');
+  if(music.resumeLocalMusic?.()===true)return reply(speakVariant('musicStart'),'requested');
   const ids=(music.browseTracks?.()||[]).map(t=>t.artKey).filter(Boolean);
-  if(ids.length&&music.studioPlayCollection?.(ids,ids[0])===true)return reply('Запускаю музыку.','requested');
+  if(ids.length&&music.studioPlayCollection?.(ids,ids[0])===true)return reply(speakVariant('musicStart'),'requested');
   if(st?.source==='radio'||!st?.loaded)return reply('Добавь песни в «Моя музыка» или выбери местную композицию.','unavailable');
   break;
  }
  case 'music.pause':{
   if(!st?.playing)return reply('Музыка уже на паузе.','unchanged');
-  if(typeof music?.studioToggle==='function'){music.studioToggle();return reply(music.state?.().playing?'Ставлю музыку на паузу.':'Музыка на паузе.',music.state?.().playing?'requested':'changed')}
+  if(typeof music?.studioToggle==='function'){music.studioToggle();return reply(music.state?.().playing?'Ставлю музыку на паузу.':speakVariant('musicPause'),music.state?.().playing?'requested':'changed')}
   break;
  }
  case 'music.next':case 'music.previous':{
   if(!st||st.trackIndex<0||typeof music?.studioNavigate!=='function')return reply('Сейчас нечего переключать.','unavailable');
-  const next=intent==='music.next';return music.studioNavigate(next?1:-1)===true?reply(next?'Переключаю на следующий трек.':'Возвращаю предыдущий трек.','requested'):reply('Другой трек сейчас недоступен.','unavailable');
+  const next=intent==='music.next';return music.studioNavigate(next?1:-1)===true?reply(speakVariant(next?'musicNext':'musicPrevious'),'requested'):reply('Другой трек сейчас недоступен.','unavailable');
  }
  case 'music.favorite':{
   if(!st?.playing||st.source==='radio'||!st.trackId||!music?.toggleCurrentFavorite)return reply('Включи местную композицию, чтобы добавить её в избранное.','unavailable');
@@ -120,7 +322,7 @@ function execute(intent,q){
   if(current.favorite)return reply('Эта композиция уже в избранном.','unchanged');
   music.toggleCurrentFavorite();
   const after=music.browseTracks?.().find(t=>t.artKey===st.trackId);
-  return after?.favorite?reply('Добавила в избранное на этом устройстве.','changed'):reply('Не удалось добавить в избранное.','error');
+  return after?.favorite?reply(speakVariant('favorite'),'changed'):reply('Не удалось добавить в избранное.','error');
  }
 
  case 'navigation.home':{
@@ -154,14 +356,14 @@ function execute(intent,q){
   const wanted=intent.endsWith('.on');
   if(!st||st.source==='radio'||typeof music.studioShuffle!=='function')return reply('Перемешивание недоступно.','unavailable');
   if(st.shuffle===wanted)return reply(wanted?'Перемешивание уже включено.':'Перемешивание уже выключено.','unchanged');
-  music.studioShuffle();return music.state().shuffle===wanted?reply(wanted?'Перемешивание включено.':'Играю по порядку.','changed'):reply('Не удалось изменить режим воспроизведения.','unavailable');
+  music.studioShuffle();return music.state().shuffle===wanted?reply(speakVariant(wanted?'shuffle':'order'),'changed'):reply('Не удалось изменить режим воспроизведения.','unavailable');
  }
  case 'music.repeat.one':case 'music.repeat.all':case 'music.repeat.off':{
   const wanted=intent.split('.').pop();
   if(!st||st.source==='radio'||typeof music.studioRepeat!=='function')return reply('Повтор недоступен.','unavailable');
   if(st.repeat===wanted)return reply('Этот режим повтора уже установлен.','unchanged');
   for(let i=0;i<2&&music.state().repeat!==wanted;i++)music.studioRepeat();
-  return music.state().repeat===wanted?reply(wanted==='one'?'Повторяю текущую запись.':wanted==='all'?'Включила повтор очереди.':'Повтор выключен.','changed'):reply('Не удалось изменить режим повтора.','unavailable');
+  return music.state().repeat===wanted?reply(wanted==='one'?speakVariant('repeat'):wanted==='all'?'Включила повтор очереди.':'Повтор выключен.','changed'):reply('Не удалось изменить режим повтора.','unavailable');
  }
  case 'music.volume.status':{
   const v=w.SEYVEO_ADAPTIVE_SOUND?.baseVolume?.();
@@ -203,10 +405,10 @@ function execute(intent,q){
    if(!allowed.includes(value))return reply(allowed.length?'Для этой цели доступны записи на '+allowed.join(', ')+' минут.':'Сначала настрой эту цель в «Заботе».','clarify');
   }
   const out=api.record(key,kind,value);
-  return reply(out?.ok?'Записала в «Заботу».':out?.message||'Не удалось сохранить запись.',out?.ok?'changed':'unavailable');
+  return reply(out?.ok?speakVariant('care'):out?.message||'Не удалось сохранить запись.',out?.ok?'changed':'unavailable');
  }
- case 'watch.open':return w.SEYVEO_WATCH?.open?.()===true?reply('Открываю часы.','changed'):reply('Часы сейчас недоступны.','unavailable');
- case 'saver.open':return w.SEYVEO_POWER_SAVER?.open?.()===true?reply('Включаю заставку.','changed'):reply('Не удалось включить заставку.','unavailable');
+ case 'watch.open':return w.SEYVEO_WATCH?.open?.()===true?reply(speakVariant('watch'),'changed'):reply('Часы сейчас недоступны.','unavailable');
+ case 'saver.open':return w.SEYVEO_POWER_SAVER?.open?.()===true?reply(speakVariant('saver'),'changed'):reply('Не удалось включить заставку.','unavailable');
  case 'music.volume':case 'music.mute':case 'music.unmute':{
   const engine=w.SEYVEO_ADAPTIVE_SOUND,old=engine?.baseVolume?.();
   if(!Number.isFinite(old)||!engine?.setBaseVolume)return reply('Регулятор громкости недоступен.','unavailable');
@@ -222,7 +424,7 @@ function execute(intent,q){
   if(!Number.isFinite(old)||!engine?.setBaseVolume)break;
   const target=Math.max(0,Math.min(1,Math.round((old+(intent==='music.louder'?.15:-.15))*100)/100));
   if(target===old)return reply(intent==='music.louder'?'Громкость уже максимальная.':'Громкость уже минимальная.','unchanged');
-  return engine.setBaseVolume(target)===true?reply(intent==='music.louder'?'Делаю громче.':'Делаю тише.','changed'):reply('Браузер не разрешил изменить громкость плеера.','unavailable');
+  return engine.setBaseVolume(target)===true?reply(speakVariant(intent==='music.louder'?'louder':'quieter'),'changed'):reply('Браузер не разрешил изменить громкость плеера.','unavailable');
  }
  }
  const aliases={'music.play':'включи музыку','music.pause':'пауза','music.next':'следующий трек','music.previous':'предыдущий трек','music.quieter':'сделай тише','music.louder':'сделай громче'};
@@ -230,5 +432,5 @@ function execute(intent,q){
  return action?{...action,intent}:reply('Эта функция сейчас недоступна.','unavailable');
 }
 function handle(raw){const q=normalize(raw),intent=understand(raw);if(!intent)return null;try{return execute(intent,q)}catch(error){console.error('[SEYVEO Command]',intent,error);return result(intent,'Не удалось выполнить команду. Попробуй ещё раз.','error')}}
-w.SEYVEO_COMMAND=Object.freeze({understand,handle,version:5,intents:()=>grammar.map(x=>x[0])});
+w.SEYVEO_COMMAND=Object.freeze({understand,handle,version:6,intents:()=>grammar.map(x=>x[0])});
 })();
