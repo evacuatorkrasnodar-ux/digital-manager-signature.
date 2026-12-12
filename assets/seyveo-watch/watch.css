@@ -658,7 +658,15 @@
  #svWatchGallery .sw-saver-track:has(.sw-saver-restart:not([hidden])) small{display:none}
 }
 
-#svWatchGallery.is-power-saver .sw-stage.is-care-circle .sw-care-leaf{pointer-events:none!important;cursor:default}
+/* Native iOS Harmony: keep the original concentric geometry and use dependable solid SVG paint in both modes. */
+#svWatchGallery .sw-stage[data-native-ring-paint="true"][data-face="harmony"]:not(.is-care-open) #swg-pwHarmonyFace{opacity:1;visibility:visible;transform:none;transition:none}
+#svWatchGallery .sw-stage[data-native-ring-paint="true"][data-face="harmony"] .pw-face-edge{stroke:#94ada5}
+#svWatchGallery .sw-stage[data-native-ring-paint="true"][data-face="harmony"] .pw-face-track{stroke:#dbe8e3}
+#svWatchGallery .sw-stage[data-native-ring-paint="true"][data-face="harmony"] .pw-face-progress{stroke:#216d68}
+#svWatchGallery[data-watch-theme="dark"] .sw-stage[data-native-ring-paint="true"][data-face="harmony"] .pw-face-edge{stroke:#80938e}
+#svWatchGallery[data-watch-theme="dark"] .sw-stage[data-native-ring-paint="true"][data-face="harmony"] .pw-face-track{stroke:#4e615c}
+#svWatchGallery[data-watch-theme="dark"] .sw-stage[data-native-ring-paint="true"][data-face="harmony"] .pw-face-progress{stroke:#83c4b1}
+#svWatchGallery.is-power-saver .sw-stage.is-care-circle :is(.sw-care-leaf,.sw-care-center){pointer-events:none!important;cursor:default}
 
 #svWatchGallery.is-power-saver:not(.is-saver-editing) > .sw-saver-presence,#svWatchGallery.is-power-saver:not(.is-saver-editing) > .sw-saver-track{pointer-events:none}
 #svWatchGallery.is-power-saver:not(.is-saver-editing) .sw-saver-restart{pointer-events:auto}

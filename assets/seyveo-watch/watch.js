@@ -44,7 +44,7 @@ function paintRings(root,readings){
     el.setAttribute('cx','160');el.setAttribute('cy','160');el.setAttribute('r',String(r));
     el.setAttribute('transform','rotate(-90 160 160)');
    }
-   el.setAttribute('class',cls);el.setAttribute('pathLength','100');return el;
+   el.setAttribute('class',cls);el.setAttribute('fill','none');el.setAttribute('pathLength','100');return el;
   };
   const pitch=Math.min(19,96/Math.max(1,n)),width=Math.min(7.2,pitch*.49);
   readings.forEach((reading,i)=>{
@@ -56,8 +56,9 @@ function paintRings(root,readings){
  }
  readings.forEach((r,i)=>{
   const progress=group.querySelector('[data-face-ring="'+i+'"] .pw-face-progress');if(!progress)return;
-  progress.style.strokeDasharray=(r.ratio*100).toFixed(3)+' 100';
-  progress.style.opacity=r.ratio>0?'1':'0';
+  const ratio=Math.max(0,Math.min(1,Number(r.ratio)||0));
+  progress.style.strokeDasharray=(ratio*100).toFixed(3)+' 100';
+  progress.style.opacity=ratio>0?'1':'0';
  });
 }
 
@@ -610,7 +611,7 @@ function renderCareCircle(){
   b.innerHTML=item.icon;b.append(careText('span',item.label),careText('small',item.goal?Math.round(item.ratio*100)+'%':'—'));
   if(!powerSaver){bindWatchTouchTap(b,()=>dialog.open&&careMode==='circle');b.addEventListener('click',()=>openCareWatch('actions',item.key,'circle'));}circle.append(b);
  }
- const center=document.createElement('button');center.type='button';center.className='sw-care-center';center.setAttribute('aria-label','Вернуться к часам');center.title='Вернуться к часам';bindWatchTouchTap(center,()=>dialog.open&&careMode==='circle'&&!saverEditing);center.addEventListener('click',()=>closeCareWatch(!powerSaver));circle.append(center);
+ const center=document.createElement(powerSaver?'div':'button');if(!powerSaver)center.type='button';center.className='sw-care-center';center.setAttribute('aria-label','Вернуться к часам');center.title='Вернуться к часам';if(!powerSaver){bindWatchTouchTap(center,()=>dialog.open&&careMode==='circle'&&!saverEditing);center.addEventListener('click',()=>closeCareWatch(true));}circle.append(center);
  if(!rows.length){const empty=careText('p',api?'Выбери направления в разделе «Забота»':'Показатели «Заботы» пока недоступны','sw-care-empty-circle');circle.append(empty);}
 }
 function scheduleCareWheel(){
@@ -775,8 +776,8 @@ function createGallery(){
  window.addEventListener('seyveo:review-count',()=>{if(powerSaver&&dialog.open)paintSaverCaption();});
  window.addEventListener('seyveo:home-recommendation-changed',e=>{const d=e.detail;saverRecommendation=d&&typeof d.title==='string'?{title:d.title.trim().slice(0,100),isDemo:d.isDemo===true,at:Date.now()}:null;});
  bindSaverGestures();
- dialog.addEventListener('click',event=>{if(!powerSaver||saverEditing||performance.now()<saverSuppress||event.defaultPrevented)return;const target=event.target;if(careMode&&stage.contains(target))return;if(target===dialog||target===stage||target.closest('.sw-saver-presence,.sw-saver-track'))closePowerSaver();});
- document.body.append(dialog);stage=dialog.querySelector('.sw-stage');
+ dialog.addEventListener('click',event=>{if(!powerSaver||saverEditing||performance.now()<saverSuppress||event.defaultPrevented)return;const target=event.target;if(face==='harmony'&&stage.contains(target)){if(careMode==='circle')closeCareWatch();else openCareWatch('circle');return;}if(careMode&&stage.contains(target))return;if(target===dialog||target===stage||target.closest('.sw-saver-presence,.sw-saver-track'))closePowerSaver();});
+ document.body.append(dialog);stage=dialog.querySelector('.sw-stage');if(nativeWatchCore)stage.dataset.nativeRingPaint='true';
  if(nativeWatchCore){
   const canvas=document.createElement('canvas');canvas.className='sw-native-signature';canvas.dataset.seyveoSignature='care';canvas.width=canvas.height=64;canvas.setAttribute('aria-hidden','true');
   stage.querySelector(':scope > svg').after(canvas);
@@ -810,7 +811,7 @@ function openSaverPicker(){
 /* One native Harmony control in both gallery and saver. Saver only changes action permissions. */
 function syncCareTrigger(){
  const trigger=stage?.querySelector('.sw-care-trigger');if(!trigger)return;
- trigger.hidden=face!=='harmony'||!!careMode||(powerSaver&&saverEditing);
+ trigger.hidden=face!=='harmony'||!!careMode||powerSaver;
  trigger.setAttribute('aria-label',powerSaver?'Показать показатели Заботы':'Открыть круг Заботы. Удержание — быстрые действия');
 }
 function bindSaverGestures(){
@@ -821,9 +822,10 @@ function bindSaverGestures(){
  function begin(id,x,y,target){
   if(!powerSaver||!dialog.open||!inside(target))return;
   const control=controls(target);
-  if(!saverEditing&&!control&&(interactive(target)||stage?.classList.contains('is-remote-open')||careMode))return;
+  const harmonyDial=!saverEditing&&face==='harmony'&&stage?.contains(target);
+  if(!saverEditing&&!control&&!harmonyDial&&(interactive(target)||stage?.classList.contains('is-remote-open')||careMode))return;
   clearTimeout(saverIdle);clearTimeout(saverHold);
-  saverGesture={id,x,y,target,control,held:false};
+  saverGesture={id,x,y,target,control,harmonyDial,held:false};
   if(!saverEditing&&!control)saverHold=setTimeout(()=>{if(saverGesture?.id===id){saverGesture.held=true;openSaverPicker();}},550);
  }
  function move(id,x,y){if(saverGesture?.id===id&&Math.hypot(x-saverGesture.x,y-saverGesture.y)>12)clearTimeout(saverHold);}
@@ -844,6 +846,7 @@ function bindSaverGestures(){
     saverSuppress=performance.now()+450;armSaverPicker();return true;
    }
    if(saverEditing){if(g.target.closest('.sw-saver-return,.sw-stage'))closeSaverPicker();else armSaverPicker();saverSuppress=performance.now()+450;return true;}
+   if(g.harmonyDial){if(careMode==='circle')closeCareWatch();else openCareWatch('circle');saverSuppress=performance.now()+700;return true;}
    closePowerSaver();return true;
   }
   armSaverPicker();return false;
@@ -928,5 +931,5 @@ window.addEventListener('seyveo:wellness-changed',()=>{if(dialog?.open&&face==='
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(timer);timer=0;return;}if(dialog?.open){if(dialog.dataset.watchPalette==='auto')setPalette('auto');lastSecond=-1;lastData=-1;tick();scheduleWatchTick();}});
 new MutationObserver(()=>{if(dialog?.open&&dialog.dataset.watchPalette==='auto')setPalette('auto')}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-palette']});
 
-window.SEYVEO_WATCH=Object.freeze({analogDefs,analogMarkup,paintRings,paintAnalog,faces:FACES,open,openPowerSaver,closePowerSaver,powerSaverActive:()=>powerSaver&&!!dialog?.open,powerSaverEditing:()=>saverEditing,diagnostics:()=>({face,shape,powerSaver,saverEditing,careMode,careApi:!!careApi(),careReadingCount,careLastError,watchVersion:'53',stageRect:stage?{x:stage.getBoundingClientRect().x,y:stage.getBoundingClientRect().y,width:stage.getBoundingClientRect().width,height:stage.getBoundingClientRect().height}:null}),powerSaverInteractive:()=>saverEditing||!!careMode||!!stage?.classList.contains('is-remote-open')||!!livePress||!!liveVoice});
+window.SEYVEO_WATCH=Object.freeze({analogDefs,analogMarkup,paintRings,paintAnalog,faces:FACES,open,openPowerSaver,closePowerSaver,powerSaverActive:()=>powerSaver&&!!dialog?.open,powerSaverEditing:()=>saverEditing,diagnostics:()=>({face,shape,powerSaver,saverEditing,careMode,careApi:!!careApi(),careReadingCount,careLastError,watchVersion:'54',stageRect:stage?{x:stage.getBoundingClientRect().x,y:stage.getBoundingClientRect().y,width:stage.getBoundingClientRect().width,height:stage.getBoundingClientRect().height}:null}),powerSaverInteractive:()=>saverEditing||!!careMode||!!stage?.classList.contains('is-remote-open')||!!livePress||!!liveVoice});
 })();
