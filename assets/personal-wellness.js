@@ -147,7 +147,7 @@ host.innerHTML=`
   </div>
   <div id="pwCareSheetShade" hidden aria-hidden="true"></div>
    <section id="pwCareDetail" class="pw-detail" hidden aria-labelledby="pwCareSheetTitle">
-    <header class="pw-care-sheet-head"><span class="pw-care-sheet-grip" aria-hidden="true"></span><strong id="pwCareSheetTitle">Настройки</strong><button id="pwCareSheetClose" type="button" aria-label="Закрыть настройки"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
+    <header class="pw-care-sheet-head"><button id="pwCareSheetClose" type="button" aria-label="Закрыть настройки"><span class="pw-care-sheet-grip" aria-hidden="true"></span></button><strong id="pwCareSheetTitle">Настройки</strong></header>
    <div data-pw-panel="harmony-settings" hidden><header class="pw-panel-head"><h3>Мои цели</h3><p>Выбери то, что важно для тебя.</p><button type="submit" form="pwHarmonyForm" id="pwHarmonyDone" aria-label="Готово"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg></button></header><form id="pwHarmonyForm" class="pw-form"><div id="pwHarmonyOptions"></div><details class="pw-harmony-advanced"><summary>Дополнительные настройки</summary><div id="pwHarmonyTargets"></div><label class="pw-harmony-sound"><input type="checkbox" id="pwHarmonySound"> Мягкий звук завершения</label><p class="pw-caption">Цели необязательны. Не нужно выполнять их через силу.</p></details></form></div>
    <div data-pw-panel="care-reminders" hidden><header class="pw-panel-head"><h3>Напоминания</h3><p>По желанию, отдельно для каждого направления.</p></header><div id="pwCareReminderList" class="pw-care-reminder-list"></div><p class="pw-caption">Напоминания появляются на главной, пока SEYVEO открыто. Системные уведомления пока не подключены.</p></div>
     <div data-pw-panel="habit" hidden>
@@ -456,6 +456,7 @@ function setToolFocus(section,focused){
   const sheet=active&&CARE_TOOLS.has(careTool);
   const dashboard=$('pwCare').querySelector('.pw-care-dashboard');
   const detail=$('pwCareDetail');
+  delete dialog.dataset.careSheetClosing;detail.style.removeProperty('--pw-care-drag');
   dialog.dataset.careSheet=String(sheet);
   $('pwCareSheetShade').hidden=!sheet;
   dashboard.toggleAttribute('inert',sheet);
@@ -1469,7 +1470,12 @@ function openSleepPicker(id){
  if(!sleepHourWheel){sleepHourWheel=window.SEYVEO_WHEEL.mount($('pwSleepHoursWheel'),choices(24),h,v=>setSleepDraftPart(0,v));sleepMinuteWheel=window.SEYVEO_WHEEL.mount($('pwSleepMinutesWheel'),choices(60),m,v=>setSleepDraftPart(1,v));}
  sleepHourWheel.set(h);sleepMinuteWheel.set(m);
  input.value=pad(h)+':'+pad(m);updateSleepPlanPreview();
- requestAnimationFrame(()=>{if(sleepPickTarget===id){sleepHourWheel.center();sleepMinuteWheel.center();}});
+ requestAnimationFrame(()=>{if(sleepPickTarget!==id)return;
+  for(const wheel of [sleepHourWheel,sleepMinuteWheel]){
+   wheel.center();const node=wheel.node,selected=node.querySelector('.is-selected');
+   if(selected){const n=Array.prototype.indexOf.call(node.children,selected);node.scrollTop=n*selected.offsetHeight;}
+  }
+ });
 }
 function setSleepDraftPart(part,value){
  if(!sleepPickTarget)return;
@@ -1479,17 +1485,36 @@ function syncSleepTimeButtons(){
  for(const id of ['pwSleepBed','pwSleepWake'])$(id+'Pick').textContent=$(id).value||'—:—';
 }
 function dismissCareSheet(){
- if(careDialog.dataset.careSheet!=='true')return;
+ if(careDialog.dataset.careSheet!=='true'||careDialog.dataset.careSheetClosing==='true')return;
  if(sleepPickTarget)closeSleepPicker();
- $('pwCareBack').click();
+ const detail=$('pwCareDetail');
+ const finish=()=>{if(careDialog.dataset.careSheetClosing!=='true')return;delete careDialog.dataset.careSheetClosing;detail.style.removeProperty('--pw-care-drag');$('pwCareBack').click();};
+ careDialog.dataset.careSheetClosing='true';
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)finish();else setTimeout(finish,260);
 }
 $('pwCareSheetShade').addEventListener('click',dismissCareSheet);
-$('pwCareSheetClose').addEventListener('click',dismissCareSheet);
+let careSheetSuppress=0;
+$('pwCareSheetClose').addEventListener('click',()=>{if(Date.now()>careSheetSuppress)dismissCareSheet();});
 const careSheetHeader=$('pwCareDetail').querySelector('.pw-care-sheet-head');
 let careSheetDrag=null;
-careSheetHeader.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('button'))return;careSheetDrag={id:e.pointerId,x:e.clientX,y:e.clientY};try{careSheetHeader.setPointerCapture(e.pointerId)}catch{}});
-careSheetHeader.addEventListener('pointerup',e=>{const drag=careSheetDrag;careSheetDrag=null;if(drag?.id===e.pointerId&&e.clientY-drag.y>60&&Math.abs(e.clientX-drag.x)<55)dismissCareSheet();});
-careSheetHeader.addEventListener('pointercancel',()=>{careSheetDrag=null;});
+careSheetHeader.addEventListener('pointerdown',e=>{
+ if(e.button!==0||careDialog.dataset.careSheetClosing==='true')return;
+ const target=e.target.closest('button')||careSheetHeader;
+ careSheetDrag={id:e.pointerId,x:e.clientX,y:e.clientY,t:Date.now()};
+ try{target.setPointerCapture(e.pointerId)}catch{}
+});
+careSheetHeader.addEventListener('pointermove',e=>{
+ const drag=careSheetDrag;if(drag?.id!==e.pointerId)return;
+ const dy=Math.max(0,e.clientY-drag.y);if(dy>5)$('pwCareDetail').style.setProperty('--pw-care-drag',dy+'px');
+});
+careSheetHeader.addEventListener('pointerup',e=>{
+ const drag=careSheetDrag;careSheetDrag=null;if(drag?.id!==e.pointerId)return;
+ const dy=e.clientY-drag.y,dx=Math.abs(e.clientX-drag.x),speed=dy/Math.max(1,Date.now()-drag.t);
+ if(dy>8||dx>8)careSheetSuppress=Date.now()+350;
+ if(dx<70&&(dy>72||dy>26&&speed>.45))dismissCareSheet();
+ else $('pwCareDetail').style.removeProperty('--pw-care-drag');
+});
+careSheetHeader.addEventListener('pointercancel',()=>{careSheetDrag=null;$('pwCareDetail').style.removeProperty('--pw-care-drag');});
 
 careDialog.addEventListener('click',e=>{
  const arrow=e.target.closest('.sv-nav-arrow');
