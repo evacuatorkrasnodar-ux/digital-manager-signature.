@@ -17,7 +17,7 @@ export function clockPhrase(h,m){
  if(m===0)return manifest.hybrid.wholeHours[h];
  return manifest.hybrid.hours[h].slice(0,-1)+' '+manifest.hybrid.minutes[m];
 }
-export const fixedPhrases=Object.freeze([...Array.from({length:1440},(_,i)=>clockPhrase(Math.floor(i/60),i%60)),...manifest.greetings,...manifest.care,...manifest.reactions]);
+export const fixedPhrases=Object.freeze([...Array.from({length:1440},(_,i)=>clockPhrase(Math.floor(i/60),i%60)),...manifest.greetings,...manifest.care,...manifest.reactions,...(manifest.commands||[])]);
 const known=new Set(fixedPhrases);
 // Compatibility with the existing dial: translate only its exact legacy numeric clock requests.
 const numericClock=new Map(Array.from({length:1440},(_,i)=>{
@@ -32,7 +32,9 @@ export function normalizeClockPhrase(phrase){
  return phrase;
 }
 const clockTimes=new Map(Array.from({length:1440},(_,i)=>[clockPhrase(Math.floor(i/60),i%60),[Math.floor(i/60),i%60]]));
-export const hybridPhrases=Object.freeze([...manifest.hybrid.hours,...manifest.hybrid.minutes.filter(Boolean),...manifest.hybrid.wholeHours,...manifest.hybrid.special,...manifest.greetings,...manifest.care,...manifest.reactions]);
+export const commandPhrases=Object.freeze([...(manifest.commands||[])]);
+export const hybridPhrases=Object.freeze([...new Set([...manifest.hybrid.hours,...manifest.hybrid.minutes.filter(Boolean),...manifest.hybrid.wholeHours,...manifest.hybrid.special,...manifest.greetings,...manifest.care,...manifest.reactions,...commandPhrases])]);
+const prepared=new Set(hybridPhrases);
 export const demoTimes=Object.freeze([...manifest.hybrid.demoTimes,...manifest.hybrid.demoWhole]);
 export const demoPhrases=Object.freeze([...new Set([...manifest.hybrid.demoTimes.flatMap(([h,m])=>[manifest.hybrid.hours[h],manifest.hybrid.minutes[m]]),...manifest.hybrid.demoWhole.map(([h,m])=>clockPhrase(h,m))])]);
 export const isFixedVoicePhrase=phrase=>known.has(phrase);
@@ -66,7 +68,7 @@ export function createFixedVoiceCache({root=join(process.env.LOCALAPPDATA||join(
   return a&&b?joinVoiceWav(a,b):null;
  }
  async function store(phrase,wav){
-  if(!known.has(phrase)||!validWav(wav)||!await approved())return false;
+  if(!(known.has(phrase)||prepared.has(phrase))||!validWav(wav)||!await approved())return false;
   const target=file(phrase),tmp=target+'.'+randomUUID()+'.tmp';
   try{
    await mkdir(folder,{recursive:true});
@@ -75,5 +77,7 @@ export function createFixedVoiceCache({root=join(process.env.LOCALAPPDATA||join(
    return true;
   }catch{return false}finally{await rm(tmp,{force:true}).catch(()=>{})}
  }
- return {read,store,approved};
+ // Explicit allowlisted batch preparation; exact clips only, never arbitrary chat.
+ async function readPreparedClip(phrase){return prepared.has(phrase)&&await approved()?readClip(phrase):null;}
+ return {read,store,approved,readPreparedClip};
 }
