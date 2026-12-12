@@ -143,7 +143,7 @@ function gallerySvg(){
  return '<svg viewBox="0 -35 320 390" aria-hidden="true">'+prefixed('<defs>'+sharedDefs+analogDefs+'<radialGradient id="sw-square-live-aura" gradientUnits="userSpaceOnUse" cx="148" cy="137" r="205"><stop offset="0" stop-color="#365752"/><stop offset=".38" stop-color="#29423a"/><stop offset=".72" stop-color="#172b27"/><stop offset="1" stop-color="#0b1413"/></radialGradient><radialGradient id="sw-square-live-shadow"><stop offset="0" stop-color="#02090b" stop-opacity=".5"/><stop offset=".5" stop-color="#02090b" stop-opacity=".22"/><stop offset="1" stop-color="#02090b" stop-opacity="0"/></radialGradient><radialGradient id="sw-chameleon-gradient" cx="45%" cy="30%" r="78%"><stop class="sw-chameleon-top" stop-color="#315759"/><stop offset="1" class="sw-chameleon-bottom" stop-color="#101c21"/></radialGradient></defs>'+round+square+analogMarkup())+digitalMarkup()+'<g class="sw-chameleon-hub"><circle cx="160" cy="160" r="5" fill="#dce8e4"/><circle cx="160" cy="160" r="2.7"/></g>'+(nativeWatchCore?'':'<g class="pw-harmony-core"><foreignObject x="130" y="130" width="60" height="60"><div xmlns="http://www.w3.org/1999/xhtml" class="pw-harmony-live-surface"><canvas data-seyveo-signature="care" width="64" height="64" aria-hidden="true"></canvas></div></foreignObject></g>')+classic+'</svg>';
 }
 
-let dialog=null,stage=null,face='harmony',shape='round',timer=0,lastSecond=-1,lastMinute='',lastData=-1,previousFocus=null,spoke=false,powerSaver=false,saverEditing=false,saverHold=0,saverIdle=0,saverGesture=null,saverSuppress=0,lastSaverSpectrum=0,lastSaverTrack='',lastSaverPlaying=null;
+let dialog=null,stage=null,face='classic',shape='round',timer=0,lastSecond=-1,lastMinute='',lastData=-1,previousFocus=null,spoke=false,powerSaver=false,saverEditing=false,saverHold=0,saverIdle=0,saverGesture=null,saverSuppress=0,lastSaverSpectrum=0,lastSaverTrack='',lastSaverPlaying=null;
 const bands=new Float32Array(31),smooth=new Float32Array(31);
 const prefKey='seyveo-watch-face-v1',shapeKey='seyveo-watch-shape-v1';
 function defaultShape(){const ua=navigator.userAgent||'';return /iPhone|iPod/i.test(ua)?'square':'round'}
@@ -154,8 +154,14 @@ function setShape(value){
  dialog.querySelectorAll('[data-sw-shape]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.swShape===shape)));
  selectFace(face);
 }
-function getChoice(){try{const v=localStorage.getItem(prefKey);return v==='remote'?'hifi':FACES.some(f=>f.id===v)?v:'harmony'}catch{return 'harmony'}}
-function storeChoice(v){try{localStorage.setItem(prefKey,v)}catch{}}
+/* The selected dial belongs to the user, never to Care or the saver lifecycle. */
+let sessionFace=null;
+const validFace=id=>FACES.some(f=>f.id===id);
+function getChoice(){
+ try{const v=localStorage.getItem(prefKey);if(v==='remote')return 'hifi';if(validFace(v))return v;}catch{}
+ return validFace(sessionFace)?sessionFace:'classic';
+}
+function storeChoice(v){if(!validFace(v))return;sessionFace=v;try{localStorage.setItem(prefKey,v)}catch{}}
 function isChameleon(){return dialog?.dataset.watchPalette==='gradient'}
 function isDigital(){return face==='hifi'||face==='pixel'}
 function hasSpectrum(){return isDigital()}
@@ -282,25 +288,7 @@ function tick(){
   if(isDigital())paintDigital(now);
   else stage.setAttribute('aria-label','Время '+pad(now.getHours())+':'+pad(now.getMinutes()));
  }
- if(now.getTime()-lastData>=1000||lastData<0){
-  lastData=now.getTime();
-  if(face==='harmony'){
-   let data=null;careLastError='';
-   try{
-    data=careApi()?.snapshot(now);
-    if(!Array.isArray(data?.readings))throw new Error('Care data unavailable');
-    careReadingCount=data.readings.length;
-    paintRings(stage,data.readings);
-    if(powerSaver&&careMode==='circle'){
-     const sig=JSON.stringify(data.readings.map(r=>[r.key,r.ratio,r.goal,r.value]));
-     if(sig!==saverCareSignature)renderCareCircle();
-    }
-   }catch(error){careLastError=String(error?.message||error);}
-   dialog.dataset.careState=careLastError?'unavailable':careReadingCount?'ready':'empty';
-   const status=dialog.querySelector('.sw-status'),value=careLastError?'Данные «Заботы» недоступны':careReadingCount?'Кольца отражают твои цели из «Заботы»':'Цели «Заботы» не настроены на этом устройстве';
-   if(status.textContent!==value)status.textContent=value;
-  }
- }
+ if(face==='harmony'&&(now.getTime()-lastData>=1000||lastData<0))refreshHarmonyData(now);
  if(isChameleon())paintChameleon();
  if(hasSpectrum()){
   const active=saverAudioPlaying(),remote=stage.classList.contains('is-remote-open');
@@ -309,12 +297,31 @@ function tick(){
  if(powerSaver&&now.getTime()-saverMetaAt>=1000){saverMetaAt=now.getTime();paintSaverCaption();}
  if(hasSpectrum()&&stage.classList.contains('is-remote-open')&&(!powerSaver||second!==lastRemotePaintSecond)){lastRemotePaintSecond=second;paintRemote();if(queueOpen())paintQueue();}
 }
-function selectFace(id){
- if(!FACES.some(f=>f.id===id))return;
+/* Read-only Care bridge: refresh Harmony alone, never selection, clock, music or voice. */
+function refreshHarmonyData(now=new Date()){
+ if(!dialog?.open||face!=='harmony'||document.hidden)return;
+ lastData=now.getTime();careLastError='';careReadingCount=0;
+ try{
+  const data=careApi()?.snapshot(now);
+  if(!Array.isArray(data?.readings))throw new Error('Care data unavailable');
+  careReadingCount=data.readings.length;
+  paintRings(stage,data.readings);
+  if(powerSaver&&careMode==='circle'){
+   const sig=JSON.stringify(data.readings.map(r=>[r.key,r.ratio,r.goal,r.value]));
+   if(sig!==saverCareSignature)renderCareCircle();
+  }
+ }catch(error){careLastError=String(error?.message||error);paintRings(stage,[]);}
+ dialog.dataset.careState=careLastError?'unavailable':careReadingCount?'ready':'empty';
+ const status=dialog.querySelector('.sw-status'),value=careLastError?'Данные «Заботы» недоступны':careReadingCount?'Кольца отражают твои цели из «Заботы»':'Цели «Заботы» не настроены на этом устройстве';
+ if(status.textContent!==value)status.textContent=value;
+}
+function selectFace(id,remember=false){
+ if(!validFace(id))return;
+ if(remember)storeChoice(id);
  cancelLiveVoice();liveStatusVoice='';liveStatusState='';liveStatusPass=0;
  if(spoke){window.SEYVEO_PRIVATE_VOICE?.stop?.();spoke=false}
  setRemote(false,false);closeCareWatch();
- face=id;delete dialog.dataset.careState;stage.dataset.minuteSweep='false';paintLiveStatus();storeChoice(id);stage.dataset.face=id;syncCareTrigger();stage.querySelector('.sw-remote-open').hidden=!hasSpectrum();stage.classList.toggle('is-live-face',id==='live');stage.classList.toggle('is-digital',isDigital());stage.classList.toggle('is-classic',id==='classic');stage.classList.toggle('is-music-face',hasSpectrum());syncGradientMode();
+ face=id;delete dialog.dataset.careState;stage.dataset.minuteSweep='false';paintLiveStatus();stage.dataset.face=id;syncCareTrigger();stage.querySelector('.sw-remote-open').hidden=!hasSpectrum();stage.classList.toggle('is-live-face',id==='live');stage.classList.toggle('is-digital',isDigital());stage.classList.toggle('is-classic',id==='classic');stage.classList.toggle('is-music-face',hasSpectrum());syncGradientMode();
  dialog.querySelector('#sw-time').style.display=isDigital()&&id!=='pixel'?'':'none';
  dialog.querySelector('#sw-pixel').style.display=id==='pixel'?'':'none';
  dialog.querySelector('#sw-bars').style.display=hasSpectrum()&&id!=='pixel'?'':'none';
@@ -803,7 +810,7 @@ function createGallery(){
  dialog.querySelector('.sw-close').addEventListener('click',()=>dialog.close());
  dialog.querySelectorAll('[data-sw-palette]').forEach(b=>b.addEventListener('click',()=>{setPalette(b.dataset.swPalette);armSaverPicker();}));
  dialog.querySelectorAll('[data-sw-shape]').forEach(b=>b.addEventListener('click',()=>{setShape(b.dataset.swShape);armSaverPicker();}));
- dialog.querySelectorAll('[data-sw-choice]').forEach(b=>b.addEventListener('click',()=>{selectFace(b.dataset.swChoice);armSaverPicker();}));
+ dialog.querySelectorAll('[data-sw-choice]').forEach(b=>b.addEventListener('click',()=>{selectFace(b.dataset.swChoice,true);armSaverPicker();}));
  dialog.querySelector('.sw-time-button').addEventListener('click',announceLiveTime);
  dialog.addEventListener('cancel',e=>{if(powerSaver&&saverEditing){e.preventDefault();closeSaverPicker();return;}if(careMode){e.preventDefault();careBack();return;}if(stage.classList.contains('is-remote-open')){e.preventDefault();setRemote(false)}});
  dialog.addEventListener('close',()=>{if(dialog.open)return;finishPowerSaver();liveStatusVoice='';paintLiveStatus();cancelLiveVoice();chameleonIdleSince=null;chameleonPlayedTrack='';chameleonTrack='';closeCareWatch();setRemote(false,false);clearTimeout(timer);timer=0;if(spoke){window.SEYVEO_PRIVATE_VOICE?.stop?.();spoke=false}window.SEYVEO_SIGNATURE?.wake?.();previousFocus?.focus?.({preventScroll:true})});
@@ -842,13 +849,13 @@ function bindSaverGestures(){
   if(cancel){armSaverPicker();return false;}
   if(g.held){saverSuppress=performance.now()+450;armSaverPicker();return true;}
   if(!g.control&&Math.abs(dx)>36&&Math.abs(dx)>Math.abs(dy)*1.3){
-   const n=FACES.findIndex(f=>f.id===face);selectFace(FACES[(n+(dx<0?1:-1)+FACES.length)%FACES.length].id);saverSuppress=performance.now()+450;armSaverPicker();return true;
+   const n=FACES.findIndex(f=>f.id===face);selectFace(FACES[(n+(dx<0?1:-1)+FACES.length)%FACES.length].id,true);saverSuppress=performance.now()+450;armSaverPicker();return true;
   }
   if(distance<=14){
    if(g.control&&saverEditing){
     if(g.control.dataset.swPalette)setPalette(g.control.dataset.swPalette);
     else if(g.control.dataset.swShape)setShape(g.control.dataset.swShape);
-    else if(g.control.dataset.swChoice)selectFace(g.control.dataset.swChoice);
+    else if(g.control.dataset.swChoice)selectFace(g.control.dataset.swChoice,true);
     saverSuppress=performance.now()+450;armSaverPicker();return true;
    }
    if(saverEditing){if(g.target.closest('.sw-saver-return,.sw-stage'))closeSaverPicker();else armSaverPicker();saverSuppress=performance.now()+450;return true;}
@@ -932,10 +939,9 @@ function finishPowerSaver(){
  document.dispatchEvent(new CustomEvent('seyveo:ambient-state',{detail:{active:false}}));
 }
 document.addEventListener('click',e=>{if(e.target.closest('#svSmartWatchGallery'))open()});
-window.addEventListener('seyveo:care-watch-ready',()=>{if(dialog?.open&&face==='harmony'){lastData=-1;tick();}});
-window.addEventListener('seyveo:wellness-changed',()=>{if(dialog?.open&&face==='harmony'){lastData=-1;tick();}});
+for(const event of ['seyveo:care-watch-ready','seyveo:wellness-changed'])window.addEventListener(event,()=>refreshHarmonyData());
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(timer);timer=0;return;}if(dialog?.open){if(dialog.dataset.watchPalette==='auto')setPalette('auto');lastSecond=-1;lastData=-1;tick();scheduleWatchTick();}});
 new MutationObserver(()=>{if(dialog?.open&&dialog.dataset.watchPalette==='auto')setPalette('auto')}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-palette']});
 
-window.SEYVEO_WATCH=Object.freeze({analogDefs,analogMarkup,paintRings,paintAnalog,faces:FACES,open,openPowerSaver,closePowerSaver,powerSaverActive:()=>powerSaver&&!!dialog?.open,powerSaverEditing:()=>saverEditing,diagnostics:()=>({face,shape,powerSaver,saverEditing,careMode,careApi:!!careApi(),careReadingCount,careLastError,watchVersion:'55',stageRect:stage?{x:stage.getBoundingClientRect().x,y:stage.getBoundingClientRect().y,width:stage.getBoundingClientRect().width,height:stage.getBoundingClientRect().height}:null}),powerSaverInteractive:()=>saverEditing||!!careMode||!!stage?.classList.contains('is-remote-open')||!!livePress||!!liveVoice||liveTimePending||liveReplyActive});
+window.SEYVEO_WATCH=Object.freeze({analogDefs,analogMarkup,paintRings,paintAnalog,faces:FACES,open,openPowerSaver,closePowerSaver,powerSaverActive:()=>powerSaver&&!!dialog?.open,powerSaverEditing:()=>saverEditing,diagnostics:()=>({face,shape,powerSaver,saverEditing,careMode,careApi:!!careApi(),careReadingCount,careLastError,watchVersion:'56',selectedFace:getChoice(),careState:dialog?.dataset.careState||null,stageRect:stage?{x:stage.getBoundingClientRect().x,y:stage.getBoundingClientRect().y,width:stage.getBoundingClientRect().width,height:stage.getBoundingClientRect().height}:null}),powerSaverInteractive:()=>saverEditing||!!careMode||!!stage?.classList.contains('is-remote-open')||!!livePress||!!liveVoice||liveTimePending||liveReplyActive});
 })();
