@@ -1139,7 +1139,7 @@ try {
  let careMode='',careSince=null,careFromAmount=.7,careFromClose=0;
  // Preserve the approved jade S and pearl petals in all presentations.
  function setCareMode(value){
-  const next=['closed','open','intro','assemble','watch','home-release'].includes(value)?value:'';if(next===careMode)return;
+  const next=['closed','open','intro','assemble','watch','watch-still','home-release'].includes(value)?value:'';if(next===careMode)return;
   const was=!!careMode;careFromAmount=(careMode==='intro'||next==='assemble'&&!was||next==='home-release')&&Number.isFinite(presentedAmount)?presentedAmount:.72;careFromClose=(careMode==='intro'||next==='assemble'&&!was||next==='home-release')&&Number.isFinite(presentedClose)?presentedClose:0;careMode=next;careSince=null;
   // Reset the existing optical glass material on every presentation handoff.
   glass.emissiveIntensity=.052;
@@ -2117,6 +2117,9 @@ try {
   }else if(careMode==='home-release'){
    const u=reduced?1:clamp(careElapsed/1800,0,1),ease=u*u*(3-2*u);
    careClose=careFromClose*(1-ease);amount=careFromAmount*(1-ease);
+  }else if(careMode==='watch-still'){
+   // Original open Live watch pose, from the first rendered frame. No Care animation.
+   careClose=0;amount=.42;glass.emissiveIntensity=.070;
   }else if(careMode){
    const u=watchOpen?(reduced?1:clamp((careElapsed-1100)/1900,0,1)):0;
    const ease=u*u*(3-2*u);
