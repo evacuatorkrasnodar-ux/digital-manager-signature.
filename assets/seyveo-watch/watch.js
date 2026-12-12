@@ -95,8 +95,18 @@ function digitalMarkup(){
 function prefixed(s){return s.replace(/id="(pwh[^"]+|pw(?:HarmonyFace|LiveDial|ClockHour|ClockMinute|ClockSecond))"/g,'id="swg-$1"').replace(/url\(#(pwh[^)]+)\)/g,'url(#swg-$1)');}
 /* Rounded rectangular screen. Ray intersections preserve the actual clock angles. */
 function squarePoint(angle,inset=0){
+ return roundedDialPoint(angle,153,188,49,inset);
+}
+/* Inner scale is measured from the actual inner bezel rect:
+   x=15, y=-17, width=290, height=354, rx=43. All marks and the
+   second lamp use this same contour, never the outer metal. */
+const SQUARE_SCALE=Object.freeze({outer:6,minor:10,major:15,quarter:17,lamp:20,hand:25});
+function squareScalePoint(angle,inset){
+ return roundedDialPoint(angle,145,177,43,inset);
+}
+function roundedDialPoint(angle,halfWidth,halfHeight,corner,inset){
  const a=angle*Math.PI/180,dx=Math.sin(a),dy=-Math.cos(a);
- const hx=153-inset,hy=188-inset,r=49-inset;
+ const hx=halfWidth-inset,hy=halfHeight-inset,r=Math.max(0,corner-inset);
  let lo=0,hi=260;
  for(let i=0;i<24;i++){
   const t=(lo+hi)/2,x=Math.abs(dx*t)-(hx-r),y=Math.abs(dy*t)-(hy-r);
@@ -109,7 +119,7 @@ const xy=(p)=>p.map(v=>v.toFixed(3));
 function squareTicks(){
  return Array.from({length:60},(_,i)=>{
   const major=i%5===0,quarter=i%15===0;
-  const [x1,y1]=xy(squarePoint(i*6,major?14:9)),[x2,y2]=xy(squarePoint(i*6,4));
+  const [x1,y1]=xy(squareScalePoint(i*6,quarter?SQUARE_SCALE.quarter:major?SQUARE_SCALE.major:SQUARE_SCALE.minor)),[x2,y2]=xy(squareScalePoint(i*6,SQUARE_SCALE.outer));
   return '<line class="sw-square-tick'+(major?' is-major':'')+(quarter?' is-quarter':'')+'" x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'"/>';
  }).join('');
 }
@@ -250,9 +260,9 @@ function tick(){
   if(face==='hifi')for(const [id,y1,y2] of [['pwClockHour',47,27],['pwClockMinute',57,18]])for(const line of part(stage,id).children){line.setAttribute('y1',String(y1));line.setAttribute('y2',String(y2));}
   const dot=part(stage,'pwClockSecond');
   if(shape==='square'){
-   const [x,y]=squarePoint(now.getSeconds()*6,5);dot.setAttribute('cx',String(x));dot.setAttribute('cy',String(y));dot.removeAttribute('transform');
+   const [x,y]=squareScalePoint(now.getSeconds()*6,SQUARE_SCALE.lamp);dot.setAttribute('cx',String(x));dot.setAttribute('cy',String(y));dot.removeAttribute('transform');
    if(face==='live'||face==='hifi')for(const [id,a,len] of [['pwClockHour',(now.getHours()%12+now.getMinutes()/60)*30,18],['pwClockMinute',(now.getMinutes()+now.getSeconds()/60)*6,24]]){
-    const [x,y]=squarePoint(a,face==='hifi'?12:5),r=Math.hypot(x-160,y-160);for(const l of part(stage,id).children){l.setAttribute('y1',String(160-r+len));l.setAttribute('y2',String(160-r));}
+    const [x,y]=squareScalePoint(a,SQUARE_SCALE.hand),r=Math.hypot(x-160,y-160);for(const l of part(stage,id).children){l.setAttribute('y1',String(160-r+len));l.setAttribute('y2',String(160-r));}
    }
   }else{dot.setAttribute('cx','160');dot.setAttribute('cy','12');}
   if(face==='classic'||face==='chameleon-analog'){
@@ -905,8 +915,8 @@ function mountAmbientFace(host){
     panel.querySelectorAll('.sw-remote-spectrum i').forEach((el,i)=>el.style.setProperty('--sw-level',String(.12+Math.max(0,Math.min(1,levels[i]))*.88)));
    }
    if(host.dataset.shape==='square'){
-    if(['hifi','remote','pixel'].includes(face))for(const [id,angle,len] of [['pwClockHour',(now.getHours()%12+now.getMinutes()/60)*30,18],['pwClockMinute',(now.getMinutes()+now.getSeconds()/60)*6,24]]){const [x,y]=squarePoint(angle,12),r=Math.hypot(x-160,y-160);for(const l of part(host,id).children){l.setAttribute('y1',String(160-r+len));l.setAttribute('y2',String(160-r))}}
-    const [x,y]=squarePoint(now.getSeconds()*6,5);const second=part(host,'pwClockSecond');second.removeAttribute('transform');second.setAttribute('cx',String(x));second.setAttribute('cy',String(y));
+    if(['hifi','remote','pixel'].includes(face))for(const [id,angle,len] of [['pwClockHour',(now.getHours()%12+now.getMinutes()/60)*30,18],['pwClockMinute',(now.getMinutes()+now.getSeconds()/60)*6,24]]){const [x,y]=squareScalePoint(angle,SQUARE_SCALE.hand),r=Math.hypot(x-160,y-160);for(const l of part(host,id).children){l.setAttribute('y1',String(160-r+len));l.setAttribute('y2',String(160-r))}}
+    const [x,y]=squareScalePoint(now.getSeconds()*6,SQUARE_SCALE.lamp);const second=part(host,'pwClockSecond');second.removeAttribute('transform');second.setAttribute('cx',String(x));second.setAttribute('cy',String(y));
    }else{const second=part(host,'pwClockSecond');second.setAttribute('cx','160');second.setAttribute('cy','12')}
    lastMinute=minute;host.setAttribute('aria-label','Время '+minute);return face;
  }
