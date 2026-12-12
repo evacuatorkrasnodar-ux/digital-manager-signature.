@@ -12,13 +12,13 @@
 <section><h2>2. Ответ Сэйви</h2><div class="meta" id="route">Выбери режим.</div><div class="reply" id="answer" aria-live="polite">Здесь появится ответ.</div><div class="buttons"><button id="repeat" disabled>▶ Повторить голос</button><button id="stop">Остановить</button></div><div class="status" id="status" role="status">Готова к проверке.</div></section>
 <section><h2>3. Сравнение голоса A / B</h2><textarea id="sample" maxlength="420" aria-label="Одинаковая фраза для сравнения">Привет! Я Сэйви. Рада тебя слышать. Чем могу помочь?</textarea><div class="buttons"><button id="a">▶ A · Команды</button><button id="b">▶ B · Чат</button></div><p>Один и тот же текст проходит через реальные настройки озвучивания команд и чата. В этом сравнении модель ответа не запускается: проверяем только звучание.</p></section>
 <footer>Тестовая страница · не часть основного интерфейса</footer></main>
-<script src="assets/seyveo-command-engine.js?v=20261212-cached-voice-v5"></script>
+<script src="assets/seyveo-command-engine.js?v=20261212-personality-v6"></script>
 <script src="assets/seyveo-private-voice.js?v=20261212-unified-v2" data-sv-explicit-voice></script>
 <script>
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id),voice=window.SEYVEO_PRIVATE_VOICE,engine=window.SEYVEO_COMMAND;
-const allowed=new Set(['time','date','date.tomorrow','hello','presence','thanks','identity','help','network.status']);
+const allowed=new Set(['time','date','date.tomorrow','hello','presence','thanks','identity','help','network.status','social.joke','social.cheer','social.compliment','social.tired','social.laugh']);
 let last='',scope='wake-command',pending=null,revision=0;
 const status=(text,error=false)=>{$('status').textContent=text;$('status').classList.toggle('warn',error);};
 function stop(){revision++;pending?.abort();pending=null;voice?.stop();$('ai').disabled=false;status('Остановлено.');}
@@ -59,7 +59,7 @@ async function ai(){
  }catch(e){if(ticket===revision&&!controller.signal.aborted){display(answer,'Интеллект · ошибка','chat-reply');status(String(e.message||e),true);}}
  finally{controller.abort();if(ticket===revision){pending=null;$('ai').disabled=false;}}
 }
-const examples=['Сэйви, привет!','Сколько времени?','Какое сегодня число?','Как дела?','Кто ты?','Спасибо!','Включи музыку','Громкость на 30 процентов','Покажи очередь','Открой часы','Сколько я выпил воды сегодня?','Что ты умеешь?'];
+const examples=['Сэйви, привет!','Сколько времени?','Какое сегодня число?','Как дела?','Пошути','Подними настроение','Скажи комплимент','Я устал','Смешно','Кто ты?','Спасибо!','Включи музыку','Громкость на 30 процентов','Покажи очередь','Открой часы','Сколько я выпил воды сегодня?','Что ты умеешь?'];
 for(const phrase of examples){const b=document.createElement('button');b.type='button';b.textContent=phrase;b.addEventListener('click',()=>{$('question').value=phrase;local();});$('samples').append(b);}
 $('local').addEventListener('click',local);$('ai').addEventListener('click',ai);$('stop').addEventListener('click',stop);
 $('repeat').addEventListener('click',()=>{stop();speak(last,scope);});
