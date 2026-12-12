@@ -191,6 +191,10 @@ const arrow='<svg class="pw-card-arrow" viewBox="0 0 24 24" aria-hidden="true"><
 const btn=(key,label,sub)=>'<button type="button" class="pw-card" data-pw-tool="'+key+'" aria-pressed="false" aria-label="'+(cardActions[key]||label)+'" aria-describedby="pwCard'+key+'">'+
  icon(key)+'<strong>'+label+'</strong><small id="pwCard'+key+'">'+sub+'</small>'+
  '<span class="pw-card-action" aria-hidden="true">'+(['breath','water','eyes','steps'].includes(key)?'':(cardActions[key]||'Открыть'))+arrow+'</span></button>';
+/* Safari can misplace transformed SVG foreignObject surfaces. Keep the same
+   shared Signature canvas in a native HTML wrapper on iOS. */
+const nativeCareCore=/iPhone|iPad|iPod/i.test(navigator.userAgent||'')||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const careSignatureMarkup='<div class="pw-harmony-live-surface"><canvas data-seyveo-signature="care" width="64" height="64" aria-hidden="true"></canvas></div>';
 host.innerHTML=`
  <section id="pwCare">
   <button type="button" class="pw-tool-back" id="pwCareBack" hidden aria-label="Вернуться к инструментам заботы">
@@ -241,14 +245,11 @@ host.innerHTML=`
       <circle cx="160" cy="160" r="155" class="pw-day-progress" id="pwDayProgress" pathLength="100" transform="rotate(-90 160 160)"/>
      </g>
      <path id="pwQuickUnfold" fill="url(#pwhPearl)" d="" aria-hidden="true"/>
-     <g class="pw-harmony-core">
-      <foreignObject x="130" y="130" width="60" height="60" class="pw-harmony-live">
-       <div xmlns="http://www.w3.org/1999/xhtml" class="pw-harmony-live-surface"><canvas data-seyveo-signature="care" width="64" height="64" aria-hidden="true"></canvas></div>
-      </foreignObject>
-     </g>
+     ${nativeCareCore?'':`<g class="pw-harmony-core"><foreignObject x="130" y="130" width="60" height="60" class="pw-harmony-live"><div xmlns="http://www.w3.org/1999/xhtml" class="pw-harmony-live-surface"><canvas data-seyveo-signature="care" width="64" height="64" aria-hidden="true"></canvas></div></foreignObject></g>`}
      <g class="pw-harmony-glow"><circle cx="160" cy="160" r="82" fill="none" stroke="#9ccdc0" stroke-width="1.5"/></g>
     </svg>
-    <div id="pwHarmonyLeaves"></div>
+    ${nativeCareCore?'<div class="pw-harmony-core pw-native-care-core" aria-hidden="true">'+careSignatureMarkup+'</div>':''}
+     <div id="pwHarmonyLeaves"></div>
     <button id="pwFaceRingBack" type="button" hidden aria-label="Вернуться к заботе"></button>
     <button id="pwFaceToggle" type="button" hidden aria-label="Показать циферблат гармонии"></button>
     <output id="pwLiveTime" role="status" aria-live="polite"></output>

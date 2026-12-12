@@ -2026,3 +2026,16 @@ html body #calendarSpaceDialog[data-space="care"][data-care-sheet="true"][data-c
 @keyframes pwQuickContentDismiss{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(5px)}}
 @media(max-width:360px){:is(#calendarSpaceDialog[data-space="care"] #pwHarmonyFlower,#svHomeCare) > #pwHarmonyQuick:not([hidden]) .pw-quick-card{top:11%;bottom:15%;left:17%;right:17%}}
 @media(prefers-reduced-motion:reduce){#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower:is(.is-quick-open,.is-quick-return) .pw-harmony-core{transition:none!important}#pwHarmonyQuick.is-quick-dismissing .pw-quick-card{animation:none!important}}
+
+/* iOS Care: HTML compositing, identical center and 60/320 scale as the SVG core.
+   Existing intro, picking, completion and quick-action transforms still apply. */
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower > .pw-native-care-core{
+ position:absolute;inset:0;z-index:1;pointer-events:none;overflow:visible;
+ transform-box:border-box;transform-origin:50% 50%;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower > .pw-native-care-core > .pw-harmony-live-surface{
+ position:absolute;left:40.625%;top:40.625%;width:18.75%;height:18.75%;pointer-events:none;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-native-care-core canvas{
+ display:block;width:100%;height:100%;pointer-events:none;background:transparent;
+}
