@@ -122,7 +122,7 @@ host.innerHTML=`
     <button id="pwHarmonyWelcome" type="button" hidden aria-label="Собрать свою гармонию"></button>
    </div>
    <div id="pwHarmonyGreeting" class="pw-harmony-greeting" hidden><strong id="pwHarmonyHello"></strong><small id="pwHarmonyInvitation">Нажми на меня — позаботимся о тебе.</small></div>
-   <div id="pwRadialActions" hidden><button type="button" id="pwRadialCancel" aria-label="Отменить выбор"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg></button><span id="pwRadialCount" aria-live="polite"></span><button type="button" id="pwRadialDone" aria-label="Готово"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg></button></div>
+   <div id="pwRadialActions" hidden><button type="button" id="pwRadialCancel" aria-label="Отменить выбор"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg></button><div class="pw-radial-selection"><span id="pwRadialCount" aria-live="polite"></span><button type="button" id="pwRadialClear" hidden>Снять все цели</button></div><button type="button" id="pwRadialDone" aria-label="Готово"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg></button></div>
    <section id="pwFaceOffer" hidden aria-label="Где видеть гармонию"><p class="pw-face-offer-title">Хочешь, я буду рядом?</p><p class="pw-face-offer-copy">Выбери, где ты хочешь видеть свою гармонию.</p><div class="pw-face-destinations"><button type="button" data-pw-face-place="watch">Часы</button><button type="button" data-pw-face-place="widget">Виджет</button><button type="button" data-pw-face-place="wallpaper">Живой экран</button><button type="button" data-pw-face-place="home">На главной</button></div><label id="pwHomeCareTimeRow" hidden>Время напоминания <input id="pwHomeCareTime" type="time" aria-label="Время напоминания на главной"></label><p id="pwFaceOfferStatus" role="status"></p><button id="pwFaceLater" type="button">Позже</button></section>
    <button id="pwDayClock" type="button" class="pw-day-clock" aria-label="Время личного дня. Настроить режим" hidden><span id="pwDayClockText"></span></button>
    <section id="pwHarmonyDemo" class="pw-harmony-demo" hidden aria-label="Демонстрация анимации">
@@ -1172,8 +1172,9 @@ function paintRadialPicker(){
  flower.classList.remove('is-intro','is-complete','is-assembling','is-celebrating');flower.classList.add('is-picking');applyFaceMode(false);
  $('pwHarmonyWelcome').hidden=true;$('pwHarmonyGreeting').hidden=false;$('pwDayClock').hidden=true;$('pwRadialActions').hidden=false;
  $('pwHarmonyHello').textContent='Выбери свою заботу';$('pwHarmonyInvitation').textContent='Коснись лепестка, чтобы настроить цель.';
- $('pwRadialCount').textContent=radialDraft.slots.length?'Выбрано: '+radialDraft.slots.length:'Выбери направления';
- $('pwRadialDone').disabled=!radialDraft.slots.length||radialFinishing;
+ $('pwRadialCount').textContent=radialDraft.slots.length?'Выбрано: '+radialDraft.slots.length:'Цели не выбраны';
+ $('pwRadialClear').hidden=radialDraft.demo||!radialDraft.slots.length;$('pwRadialClear').disabled=radialFinishing;
+ $('pwRadialDone').disabled=radialFinishing||(radialDraft.demo&&!radialDraft.slots.length);
  mountHarmonyLayout(all,true);
  all.forEach((key,i)=>{
   const m=HABITS[key],selected=radialDraft.slots.includes(key),b=flower.querySelector('[data-pwh-slot="'+i+'"]'),art=flower.querySelector('[data-pwh-art="'+i+'"]'),seam=flower.querySelector('[data-pwh-seam="'+i+'"]');
@@ -1209,8 +1210,12 @@ function openRadialGoal(button){
  showQuick();
 }
 function finishRadialPicker(){
- const d=radialDraft;if(!d||radialFinishing||!d.slots.length)return;
+ const d=radialDraft;if(!d||radialFinishing||(d.demo&&!d.slots.length))return;
  const all=Object.keys(HABITS),slots=all.filter(k=>d.slots.includes(k));
+ if(!d.demo&&!slots.length){
+  if(!writeHarmony(h=>{h.slots=[];h.face=false;}))return;
+  cancelRadial(false);assemblyPending=false;faceOfferPending=false;renderHarmony();window.SEYVEO_SIGNATURE?.wake?.();return;
+ }
  if(!d.demo){
   if(slots.includes('water')&&d.goals.water!==state.waterGoal&&!save(x=>x.waterGoal=d.goals.water))return;
   if(!writeHarmony(h=>{h.slots=slots;for(const k of slots)h.goals[k]=d.goals[k];if(d.first)h.face=false;}))return;
@@ -1402,8 +1407,8 @@ function mountHarmonySettings(){
  function paint(){
   const {slots,goals}=harmonyDraft;
   for(const [key,button] of tiles){const active=slots.includes(key);button.setAttribute('aria-pressed',String(active));button.querySelector('.pw-library-check').textContent=active?'✓':''}
-  count.textContent=slots.length?'Выбрано '+slots.length+' из 12':'Выбери хотя бы одно направление';fields.replaceChildren();
-  $('pwHarmonyDone').disabled=slots.length<1||slots.length>12;
+  count.textContent=slots.length?'Выбрано '+slots.length+' из 12':'Цели не выбраны';fields.replaceChildren();
+  $('pwHarmonyDone').disabled=(harmonyDemo.firstMeeting&&!slots.length)||slots.length>12;
   for(const key of slots){
    const meta=HABITS[key],row=text('div','','pw-library-goal'),copy=text('div','','pw-library-goal-copy');
    const pict=text('span','','pw-library-goal-icon');pict.innerHTML=harmonyIcon(meta.icon);copy.append(pict,text('strong',meta.label));row.append(copy);
@@ -1485,15 +1490,15 @@ $('pwHabitFinish').addEventListener('click',()=>{
 });
 $('pwHarmonyForm').addEventListener('submit',e=>{
  e.preventDefault();if(!harmonyDraft)return;const slots=harmonyDraft.slots.slice();
- if(slots.length<1||slots.length>12||new Set(slots).size!==slots.length||slots.some(k=>!Object.prototype.hasOwnProperty.call(HABITS,k))){notice('Выберите от 1 до 12 разных направлений.');return}
+ if((harmonyDemo.firstMeeting&&!slots.length)||slots.length>12||new Set(slots).size!==slots.length||slots.some(k=>!Object.prototype.hasOwnProperty.call(HABITS,k))){notice('Проверьте выбранные направления.');return}
  if(harmonyDemo.firstMeeting){
   harmonyDemo.previewSlots=slots.slice();harmonyDemo.firstMeeting=false;$('pwCare').classList.remove('is-first-demo');assemblyPending=true;$('pwCareBack').click();return;
  }
  const goals={};for(const k of slots){const v=Number(harmonyDraft.goals[k]||0);if(!Number.isFinite(v)||v<0||v>HABITS[k].max||(k==='sleep'?v*2%1:v%1)||(k==='water'&&v>0&&v<250)){notice('Проверьте личную цель для '+HABITS[k].label+'.');return}goals[k]=v}
  if(Object.prototype.hasOwnProperty.call(goals,'water')&&goals.water!==state.waterGoal&&!save(d=>d.waterGoal=goals.water))return;
  const first=!readHarmony().slots.length;
- if(writeHarmony(h=>{h.slots=slots;Object.assign(h.goals,goals);h.sound=$('pwHarmonySound').checked})){
-  if(first)assemblyPending=true;
+ if(writeHarmony(h=>{h.slots=slots;Object.assign(h.goals,goals);h.sound=$('pwHarmonySound').checked;if(!slots.length)h.face=false;})){
+  if(first&&slots.length)assemblyPending=true;
   renderWater();$('pwCareBack').click();
  }
 });
@@ -1570,6 +1575,7 @@ host.addEventListener('click',event=>{
  }
  if(btn.id==='pwHarmonyWelcome'||btn.id==='pwHarmonySettings'||btn.id==='pwHarmonyChoose'){startRadialPicker();return;}
  if(btn.id==='pwRadialCancel'){cancelRadial();return;}
+ if(btn.id==='pwRadialClear'){if(radialDraft&&!radialDraft.demo&&!radialFinishing){radialDraft.slots=[];closeQuick(false);paintRadialPicker();}return;}
  if(btn.id==='pwRadialDone'){finishRadialPicker();return;}
  if(btn.id==='pwDayClock'){if(!harmonyDemo.active){harmonyHabit='sleep';openTool('habit')}return;}
  if(btn.dataset.pwhSlot!==undefined){if(radialDraft){openRadialGoal(btn);return;}if(interactivePreview()){openPreviewQuick(btn);return;}if(harmonyDemo.active)return;if(quickSuppressed?.button===btn&&Date.now()<quickSuppressed.until){quickSuppressed=null;return;}if(btn.classList.contains('pw-harmony-leaf'))openQuick(btn);else openHarmonyDetail(btn);return;}
@@ -1839,7 +1845,7 @@ function homeCareOpen(stamp,manual=false){
 function homeCareCheck(){
  if(homeCareLayer){if(!homeCareVisible()||(!homeCareManual&&readHarmony().facePlace!=='home')||!homeCarePosition())homeCareClose(false,true);return;}
  if(!homeCareVisible()||harmonyDemo.active||window.SEYVEO_HOME_MUSIC_WHEEL?.active?.())return;
- const h=readHarmony();if(h.facePlace!=='home'||!h.homeTime)return;
+ const h=readHarmony();if(!h.slots.length||h.facePlace!=='home'||!h.homeTime)return;
  const now=new Date(),clock=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
  if(clock<h.homeTime)return;
  const stamp=today()+'T'+h.homeTime;let seen='';try{seen=localStorage.getItem(homeCareSeenKey)||''}catch{}
