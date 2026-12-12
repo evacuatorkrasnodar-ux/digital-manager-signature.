@@ -1135,7 +1135,7 @@ function renderHarmony(celebrate=false){
 /* Harmony V51 — fast entries over the circle, using the existing daily journals. */
 const quickOverlay=document.createElement('div');
 quickOverlay.id='pwHarmonyQuick';quickOverlay.hidden=true;
-quickOverlay.innerHTML='<section class="pw-quick-card" role="dialog" aria-modal="true" aria-labelledby="pwQuickTitle"><header><span id="pwQuickIcon"></span><strong id="pwQuickTitle"></strong><button type="button" id="pwQuickClose" aria-label="Вернуться к кругу"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg></button></header><div class="pw-quick-body"><div class="pw-quick-summary" id="pwQuickSummary"></div><div class="pw-quick-meter" aria-hidden="true"><span id="pwQuickMeter"></span></div><div id="pwQuickActions"></div><p id="pwQuickMessage" role="status"></p><button type="button" id="pwQuickDetail" class="pw-quick-detail">Подробнее и настройки</button></div></section>';
+quickOverlay.innerHTML='<section class="pw-quick-card" role="dialog" aria-modal="true" aria-labelledby="pwQuickTitle"><header><span id="pwQuickIcon"></span><strong id="pwQuickTitle"></strong><button type="button" id="pwQuickClose" aria-label="Закрыть меню и вернуться к кругу"><span class="pw-quick-grabber" aria-hidden="true"></span></button></header><div class="pw-quick-body"><div class="pw-quick-summary" id="pwQuickSummary"></div><div class="pw-quick-meter" aria-hidden="true"><span id="pwQuickMeter"></span></div><div id="pwQuickActions"></div><p id="pwQuickMessage" role="status"></p><button type="button" id="pwQuickDetail" class="pw-quick-detail">Подробнее и настройки</button></div></section>';
 $('pwHarmonyFlower').append(quickOverlay);
 let quickButton=null,quickKey='',quickDay='',quickPress=null,quickSuppressed=null,quickFrame=0,quickMorph=null,quickAmount=0;
 /* V57 — unfold the exact selected SVG sector into the existing pearl circle. */
@@ -1167,13 +1167,23 @@ function animateQuick(open){
  const tick=t=>{if(first===null)first=t;const u=Math.min(1,(t-first)/duration),ease=u*u*(3-2*u);draw(start+(target-start)*ease);if(u<1)quickFrame=requestAnimationFrame(tick);else finish();};
  quickFrame=requestAnimationFrame(tick);window.SEYVEO_SIGNATURE?.wake?.();
 }
+let quickCloseTimer=0;
+function clearQuickClose(){
+ clearTimeout(quickCloseTimer);quickCloseTimer=0;quickOverlay.classList.remove('is-quick-dismissing');quickOverlay.removeAttribute('inert');
+}
+function requestQuickClose(){
+ if(quickOverlay.hidden||quickCloseTimer)return;
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){closeQuick();return}
+ quickOverlay.classList.add('is-quick-dismissing');quickOverlay.setAttribute('inert','');
+ quickCloseTimer=setTimeout(()=>{clearQuickClose();closeQuick()},150);
+}
 function showQuick(){
- quickOverlay.hidden=false;if(homeQuick){animateHomeQuick(true);}else animateQuick(true);
+ clearQuickClose();quickOverlay.hidden=false;if(homeQuick){animateHomeQuick(true);}else animateQuick(true);
  const body=quickOverlay.querySelector('.pw-quick-body');if(body)body.scrollTop=0;
  $('pwQuickClose').focus({preventScroll:true});
 }
 function closeQuick(focus=true){
- if(homeQuick){closeHomeQuick(focus);return;}
+ clearQuickClose();if(homeQuick){closeHomeQuick(focus);return;}
  if(quickOverlay.hidden)return;
  const target=quickButton;quickOverlay.hidden=true;animateQuick(false);quickOverlay.classList.remove('is-goal-picker');$('pwQuickDetail').hidden=false;quickButton=null;quickKey='';quickDay='';
  if(focus){const fallback=$('pwHarmonyChoose');if(target?.isConnected&&!target.disabled)target.focus({preventScroll:true});else fallback?.focus({preventScroll:true});}
@@ -1383,12 +1393,12 @@ function openQuick(button,fromHome=false){
  }
  showQuick();
 }
-$('pwQuickClose').addEventListener('click',()=>closeQuick());
+$('pwQuickClose').addEventListener('click',requestQuickClose);
 $('pwQuickDetail').addEventListener('click',()=>{if(quickStillValid())openHarmonyDetail(quickButton)});
-quickOverlay.addEventListener('click',e=>{if(e.target===quickOverlay)closeQuick()});
+quickOverlay.addEventListener('click',e=>{if(e.target===quickOverlay)requestQuickClose()});
 careDialog.addEventListener('keydown',e=>{
  if(quickOverlay.hidden)return;
- if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();closeQuick();return;}
+ if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();requestQuickClose();return;}
  if(e.key==='Tab'){
   const focusable=[...quickOverlay.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled])')].filter(el=>!el.hidden&&el.getClientRects().length);
   const first=focusable[0],last=focusable[focusable.length-1];
@@ -1916,7 +1926,7 @@ function homeCareClose(mark=false,instant=false){
 }
 let homeQuick=null,homeQuickFrame=0;
 function resetHomeQuick(){
- if(!homeQuick)return;
+ clearQuickClose();if(!homeQuick)return;
  cancelAnimationFrame(homeQuickFrame);homeQuickFrame=0;
  const {layer,path,button}=homeQuick;homeQuick=null;
  quickOverlay.hidden=true;$('pwHarmonyFlower').append(quickOverlay);
@@ -1937,7 +1947,7 @@ function animateHomeQuick(open,done){
  homeQuickFrame=requestAnimationFrame(tick);
 }
 function closeHomeQuick(focus=true,finishCare=false){
- if(!homeQuick||homeQuick.closing)return;
+ clearQuickClose();if(!homeQuick||homeQuick.closing)return;
  const q=homeQuick;q.closing=true;quickOverlay.hidden=true;
  animateHomeQuick(false,()=>{if(homeQuick!==q)return;resetHomeQuick();if(finishCare)homeCareClose(true);else if(focus)q.button.focus({preventScroll:true});});
 }

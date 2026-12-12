@@ -1992,3 +1992,37 @@ html body #calendarSpaceDialog[data-space="care"][data-care-sheet="true"][data-c
 @keyframes pwEyeSoftBlink{0%,34%,62%,100%{transform:scaleY(1);opacity:1}46%,50%{transform:scaleY(.04);opacity:0}}
 @keyframes pwEyeClosedLid{0%,34%,62%,100%{opacity:0}46%,50%{opacity:1}}
 @media(prefers-reduced-motion:reduce){html body #calendarSpaceDialog[data-space="care"][data-care-sheet="true"][data-care-sheet-tool="eyes"] #calendarPersonalTools #pwCareDetail [data-pw-panel="eyes"] #pwEye .pw-eye-guide *,html body #calendarSpaceDialog[data-space="care"][data-care-sheet="true"][data-care-sheet-tool="eyes"] #calendarPersonalTools #pwCareDetail [data-pw-panel="eyes"] #pwEye .pw-eye-guide>g{animation:none!important}}
+
+/* Care quick actions: no second Signature; one discreet close handle. */
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-quick-open .pw-harmony-core{
+ opacity:0!important;transform:scale(.88);
+ transition:opacity .18s ease,transform .28s cubic-bezier(.22,.75,.22,1)!important;
+ pointer-events:none!important;
+}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-quick-return .pw-harmony-core{
+ transition:opacity .28s ease .05s,transform .30s cubic-bezier(.22,.75,.22,1)!important;
+}
+:is(#calendarSpaceDialog[data-space="care"] #pwHarmonyFlower,#svHomeCare) > #pwHarmonyQuick:not([hidden]) .pw-quick-card{
+ top:12%;bottom:16%;left:18%;right:18%;gap:5px;
+}
+:is(#calendarSpaceDialog[data-space="care"] #pwHarmonyFlower,#svHomeCare) > #pwHarmonyQuick:not([hidden]) header{
+ display:grid!important;grid-template-columns:24px minmax(0,1fr) 24px!important;grid-template-rows:28px auto;
+ min-height:0!important;row-gap:2px!important;align-items:center;text-align:center;
+}
+:is(#calendarSpaceDialog[data-space="care"] #pwHarmonyFlower,#svHomeCare) > #pwHarmonyQuick:not([hidden]) #pwQuickClose{
+ grid-column:1/-1!important;grid-row:1!important;justify-self:center;display:grid!important;place-items:center;
+ width:72px!important;height:28px!important;min-height:28px!important;padding:0!important;
+ background:transparent!important;box-shadow:none!important;border:0!important;border-radius:20px!important;
+}
+#pwQuickClose .pw-quick-grabber{display:block;width:34px;height:4px;border-radius:999px;background:currentColor;opacity:.48;pointer-events:none}
+#pwQuickClose:active .pw-quick-grabber{opacity:.9}
+:is(#calendarSpaceDialog[data-space="care"] #pwHarmonyFlower,#svHomeCare) > #pwHarmonyQuick:not([hidden]) #pwQuickTitle{
+ grid-row:2!important;grid-column:2!important;justify-self:center;text-align:center;line-height:1.2;
+}
+:is(#calendarSpaceDialog[data-space="care"] #pwHarmonyFlower,#svHomeCare) > #pwHarmonyQuick:not([hidden]) #pwQuickIcon{grid-row:2!important;grid-column:3!important;justify-self:center}
+:is(#calendarSpaceDialog[data-space="care"] #pwHarmonyFlower,#svHomeCare) > #pwHarmonyQuick:not([hidden]) .pw-quick-body{padding-top:2px;gap:5px}
+#pwHarmonyQuick.is-quick-dismissing{pointer-events:none!important}
+#pwHarmonyQuick.is-quick-dismissing .pw-quick-card{animation:pwQuickContentDismiss .15s ease both!important}
+@keyframes pwQuickContentDismiss{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(5px)}}
+@media(max-width:360px){:is(#calendarSpaceDialog[data-space="care"] #pwHarmonyFlower,#svHomeCare) > #pwHarmonyQuick:not([hidden]) .pw-quick-card{top:11%;bottom:15%;left:17%;right:17%}}
+@media(prefers-reduced-motion:reduce){#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower:is(.is-quick-open,.is-quick-return) .pw-harmony-core{transition:none!important}#pwHarmonyQuick.is-quick-dismissing .pw-quick-card{animation:none!important}}
