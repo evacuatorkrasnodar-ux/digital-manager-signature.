@@ -462,7 +462,7 @@ function bindRemote(){
  const endHold=e=>{if(press?.id===e.pointerId)cancelHold();if(suppressUntil===Infinity)suppressUntil=Date.now()+450;};
  window.addEventListener('pointerup',endHold);window.addEventListener('pointercancel',endHold);window.addEventListener('blur',()=>{cancelHold();suppressUntil=0;});
  stage.addEventListener('click',e=>{if(Date.now()<suppressUntil){e.preventDefault();e.stopImmediatePropagation();}},true);
- bindWatchTouchTap(trigger,()=>dialog.open&&hasSpectrum()&&!dialog.classList.contains('is-ambient-editing')&&Date.now()>=suppressUntil);
+ bindWatchTouchTap(trigger,()=>dialog.open&&hasSpectrum()&&Date.now()>=suppressUntil);
  bindWatchTouchTap(track,()=>dialog.open&&stage.classList.contains('is-remote-open')&&!queueOpen()&&Date.now()>=suppressUntil);
  stage.querySelectorAll('[data-sw-action]').forEach(button=>bindWatchTouchTap(button,()=>dialog.open&&stage.classList.contains('is-remote-open')&&!button.disabled));
  trigger.addEventListener('click',()=>setRemote(true));
@@ -626,7 +626,7 @@ function bindWatchTouchTap(button,canTap){
 }
 function bindCareWatch(){
  const trigger=stage.querySelector('.sw-care-trigger'),wheel=stage.querySelector('.sw-care-wheel');
- bindWatchTouchTap(trigger,()=>dialog.open&&face==='harmony'&&!careMode&&!dialog.classList.contains('is-ambient-editing')&&Date.now()>=careSuppress);
+ bindWatchTouchTap(trigger,()=>dialog.open&&face==='harmony'&&!careMode&&Date.now()>=careSuppress);
  trigger.addEventListener('pointerdown',e=>{if(e.button!==0||e.isPrimary===false)return;careCancelHold();carePress={id:e.pointerId,x:e.clientX,y:e.clientY};careHold=setTimeout(()=>{if(!carePress)return;careSuppress=Date.now()+900;openCareWatch('wheel');},550);});
  window.addEventListener('pointermove',e=>{if(carePress?.id===e.pointerId&&Math.hypot(e.clientX-carePress.x,e.clientY-carePress.y)>10)careCancelHold();},{passive:true});
  for(const event of ['pointerup','pointercancel'])window.addEventListener(event,e=>{if(carePress?.id===e.pointerId)careCancelHold();});
@@ -686,7 +686,7 @@ function beginLiveVoice(press){
 }
 function bindLiveWatchVoice(){
  const button=stage.querySelector('.sw-time-button');
- bindWatchTouchTap(button,()=>dialog.open&&face==='live'&&!dialog.classList.contains('is-ambient-editing')&&Date.now()>=liveSuppress);
+ bindWatchTouchTap(button,()=>dialog.open&&face==='live'&&Date.now()>=liveSuppress);
  const down=e=>{
   if(face!=='live'||!dialog.open||livePress||e.button!==0||e.isPrimary===false)return;
   window.SEYVEO_PRIVATE_VOICE?.prepare?.();
@@ -731,7 +731,7 @@ function createGallery(){
  dialog.addEventListener('close',()=>{if(dialog.open)return;liveStatusVoice='';paintLiveStatus();cancelLiveVoice();chameleonIdleSince=null;chameleonPlayedTrack='';chameleonTrack='';closeCareWatch();setRemote(false,false);clearInterval(timer);timer=0;if(spoke){window.SEYVEO_PRIVATE_VOICE?.stop?.();spoke=false}window.SEYVEO_SIGNATURE?.wake?.();previousFocus?.focus?.({preventScroll:true})});
 }
 function open(){
- if(!dialog)createGallery();if(dialog.open||ambientMount)return;
+ if(!dialog)createGallery();if(dialog.open)return;
  previousFocus=document.activeElement;dialog.showModal();setPalette(getPalette());face=getChoice();setShape(getShape());
  clearInterval(timer);timer=setInterval(tick,100);dialog.querySelector('.sw-close').focus({preventScroll:true});
 }
@@ -739,72 +739,5 @@ document.addEventListener('click',e=>{if(e.target.closest('#svSmartWatchGallery'
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&dialog?.open){if(dialog.dataset.watchPalette==='auto')setPalette('auto');lastSecond=-1;lastData=-1;tick()}});
 new MutationObserver(()=>{if(dialog?.open&&dialog.dataset.watchPalette==='auto')setPalette('auto')}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-palette']});
 
-/* One native gallery instance. Ambient only owns placement and selection gestures. */
-let ambientMount=null;
-function mountAmbient(host){
- if(!host||ambientMount||dialog?.open)return null;
- if(!dialog)createGallery();
- const originalParent=dialog.parentNode,originalNext=dialog.nextSibling;
- previousFocus=document.activeElement;
- const mount={host,originalParent,originalNext,cleanup:()=>{}};ambientMount=mount;
- dialog.classList.add('is-ambient-presentation');host.append(dialog);
- let edit=false,idle=0,hold=0,gesture=null,suppress=0;
- const controls=dialog.querySelector('.sw-shapes'),palette=dialog.querySelector('.sw-palette');
- function fit(){
-  const width=host.clientWidth,height=host.clientHeight;
-  const reserved=edit?controls.offsetHeight+palette.offsetHeight+12:0;
-  if(width&&height)dialog.style.setProperty('--sw-ambient-fit',Math.max(1,Math.min(width,560,(height-reserved)*320/390))+'px');
- }
- function arm(){clearTimeout(idle);if(edit&&!gesture)idle=setTimeout(closePicker,4500)}
- function closePicker(){clearTimeout(idle);edit=false;dialog.classList.remove('is-ambient-editing');fit()}
- function openPicker(){
-  if(!dialog.open)return;setRemote(false,false);closeCareWatch();edit=true;dialog.classList.add('is-ambient-editing');fit();arm();
- }
- function step(delta){const i=FACES.findIndex(f=>f.id===face);selectFace(FACES[(i+delta+FACES.length)%FACES.length].id);arm()}
- function down(e){
-  if(e.button!==0||e.isPrimary===false)return;
-  // Voice, Care and queue keep their original long-press actions.
-  if(!edit&&(e.target.closest('button,input,select,.sw-remote,.sw-care-overlay')||stage.classList.contains('is-remote-open')||careMode))return;
-  clearTimeout(idle);clearTimeout(hold);gesture={id:e.pointerId,x:e.clientX,y:e.clientY,held:false};
-  if(!edit)hold=setTimeout(()=>{if(gesture){gesture.held=true;openPicker()}},550);
- }
- function move(e){if(gesture?.id===e.pointerId&&Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)>12)clearTimeout(hold)}
- function finish(e,cancel=false){
-  if(gesture?.id!==e.pointerId)return;const g=gesture;gesture=null;clearTimeout(hold);
-  const dx=e.clientX-g.x,dy=e.clientY-g.y;
-  if(g.held)suppress=performance.now()+500;
-  else if(!cancel&&edit&&Math.abs(dx)>36&&Math.abs(dx)>Math.abs(dy)*1.3){step(dx<0?1:-1);suppress=performance.now()+500}
-  arm();
- }
- function up(e){finish(e)}
- function cancel(e){finish(e,true)}
- function block(e){if(edit||performance.now()<suppress){e.preventDefault();e.stopImmediatePropagation()}}
- function context(e){if(!e.target.closest('button,input,.sw-remote,.sw-care-overlay'))e.preventDefault()}
- function changed(){if(edit){fit();arm()}}
- const resize=typeof ResizeObserver==='function'?new ResizeObserver(fit):null;
- resize?.observe(host);
- stage.addEventListener('pointerdown',down);
- window.addEventListener('pointermove',move,{passive:true});window.addEventListener('pointerup',up);window.addEventListener('pointercancel',cancel);
- stage.addEventListener('click',block,true);stage.addEventListener('contextmenu',context);
- controls.addEventListener('click',changed);palette.addEventListener('click',changed);window.addEventListener('resize',fit);
- mount.cleanup=()=>{clearTimeout(idle);clearTimeout(hold);resize?.disconnect();stage.removeEventListener('pointerdown',down);window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',cancel);stage.removeEventListener('click',block,true);stage.removeEventListener('contextmenu',context);controls.removeEventListener('click',changed);palette.removeEventListener('click',changed);window.removeEventListener('resize',fit);dialog.classList.remove('is-ambient-editing');dialog.style.removeProperty('--sw-ambient-fit')};
- try{
-  dialog.show();setPalette(getPalette());face=getChoice();setShape(getShape());
-  clearInterval(timer);timer=setInterval(tick,100);fit();
- }catch(error){unmountAmbient();throw error}
- return Object.freeze({element:dialog,active:()=>ambientMount===mount&&dialog.open,close:()=>{if(ambientMount===mount)unmountAmbient()},openPicker,closePicker,editing:()=>edit,
- ownsGesture:()=>edit||performance.now()<suppress,
- state:()=>({face,shape,palette:dialog.dataset.watchResolved,hasPlayer:hasSpectrum(),remoteOpen:stage.classList.contains('is-remote-open'),careOpen:!!careMode,editing:edit,
- chameleon:isChameleon()?{top:stage.style.getPropertyValue('--sw-chameleon-top').trim(),bottom:stage.style.getPropertyValue('--sw-chameleon-bottom').trim()}:null})});
-}
-function unmountAmbient(){
- if(!ambientMount)return;
- const {originalParent,originalNext,cleanup}=ambientMount;ambientMount=null;cleanup();
- cancelLiveVoice();closeCareWatch();setRemote(false,false);clearInterval(timer);timer=0;
- if(spoke){window.SEYVEO_PRIVATE_VOICE?.stop?.();spoke=false}
- if(dialog.open)dialog.close();
- dialog.classList.remove('is-ambient-presentation');
- if(originalNext?.parentNode===originalParent)originalParent.insertBefore(dialog,originalNext);else originalParent.append(dialog);
-}
-window.SEYVEO_WATCH=Object.freeze({analogDefs,analogMarkup,paintRings,paintAnalog,mountAmbient,faces:FACES,open});
+window.SEYVEO_WATCH=Object.freeze({analogDefs,analogMarkup,paintRings,paintAnalog,faces:FACES,open});
 })();

@@ -544,21 +544,3 @@
 #svWatchGallery[data-watch-theme="light"] #sw-square-live-shadow stop:nth-child(1){stop-opacity:.17;stop-color:#456d65}
 #svWatchGallery[data-watch-theme="light"] #sw-square-live-shadow stop:nth-child(2){stop-opacity:.07;stop-color:#456d65}
 #svWatchGallery .sw-stage[data-shape="round"] .sw-live-presence{font-size:clamp(7px,2.25vw,10px);letter-spacing:.105em}
-
-/* Ambient mounting: original gallery styles above remain untouched.
-   This single layout replaces every former Ambient-specific watch rule. */
-#svAmbientWatchSlot > #svWatchGallery.is-ambient-presentation[open]{
- position:relative!important;inset:auto!important;margin:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
- display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);place-items:center;box-sizing:border-box;padding:0!important;
- background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important;
- pointer-events:none;z-index:auto;
-}
-#svAmbientWatchSlot > #svWatchGallery.is-ambient-presentation > :not(.sw-stage){display:none!important}
-#svAmbientWatchSlot > #svWatchGallery.is-ambient-presentation .sw-stage{
- width:var(--sw-ambient-fit,min(88vw,560px,50vh))!important;max-width:100%;aspect-ratio:320/390;margin:0!important;pointer-events:auto;
-}
-#svAmbientWatchSlot > #svWatchGallery.is-ambient-editing[open]{grid-template-rows:auto minmax(0,1fr) auto;gap:4px}
-#svAmbientWatchSlot > #svWatchGallery.is-ambient-editing > .sw-shapes{display:flex!important;grid-row:1;width:min(280px,92%);pointer-events:auto;margin:0!important}
-#svAmbientWatchSlot > #svWatchGallery.is-ambient-editing > .sw-stage{grid-row:2;touch-action:none;-webkit-touch-callout:none}
-#svAmbientWatchSlot > #svWatchGallery.is-ambient-editing > .sw-stage :is(button,input,.sw-remote,.sw-care-overlay){pointer-events:none!important}
-#svAmbientWatchSlot > #svWatchGallery.is-ambient-editing > .sw-palette{display:grid!important;grid-row:3;width:min(400px,100%);pointer-events:auto;margin:0!important}
