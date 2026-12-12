@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>SEYVEO · Тест голоса</title>
+<style>
+:root{color-scheme:light;--green:#216d68;--ink:#172b2a;--sub:#61706f;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f6f7f7;color:var(--ink)}*{box-sizing:border-box}body{margin:0}main{max-width:680px;margin:auto;padding:32px 18px 56px}header{display:flex;align-items:center;justify-content:space-between;margin-bottom:32px}header strong{letter-spacing:.13em;font-size:13px;color:var(--green)}a{color:var(--green);text-decoration:none;font-size:14px}h1{font-size:30px;letter-spacing:-.04em;margin:0 0 9px}h2{font-size:16px;margin:0 0 12px}p{line-height:1.55;margin:6px 0;color:var(--sub);font-size:14px}section{margin-top:22px;padding:20px;background:#fff;border-radius:22px;box-shadow:0 5px 25px #1c35350a}textarea{width:100%;min-height:88px;resize:vertical;font:inherit;font-size:17px;border:1px solid #dce5e3;border-radius:14px;background:#fafbfb;padding:12px;color:var(--ink)}textarea:focus{outline:2px solid #216d6855;outline-offset:1px}button{font:inherit;font-size:14px;min-height:44px;border:0;border-radius:14px;background:#edf2f1;color:var(--ink);padding:10px 14px;cursor:pointer}button:active{transform:scale(.98)}button.primary{background:var(--green);color:white}button:disabled{opacity:.42;cursor:default}.buttons{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.buttons button{flex:1 1 auto}.samples{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px}.samples button{font-size:13px;background:#f2f5f4}.reply{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;font-size:16px;padding:12px 0;min-height:56px}.meta{font-size:12px;color:var(--sub);overflow-wrap:anywhere}.status{margin-top:13px;font-size:14px;color:var(--green)}.warn{color:#8e4a28}footer{margin-top:20px;text-align:center;font-size:12px;color:var(--sub)}@media(max-width:480px){main{padding-top:20px}section{padding:16px}h1{font-size:27px}}
+</style></head><body><main>
+<header><strong>SEYVEO</strong><a href="./index.html#home">← На главную</a></header>
+<h1>Голос Сэйви</h1><p>Временная лаборатория. Проверяем команды и фирменное озвучивание без микрофона.</p>
+<section><h2>1. Напиши или выбери фразу</h2><textarea id="question" maxlength="420" aria-label="Команда или вопрос">Сэйви, привет!</textarea>
+<div class="samples" id="samples"></div>
+<div class="buttons"><button class="primary" id="local">Без интеллекта</button><button id="ai">С интеллектом</button></div>
+<p>Команды проверяются настоящим Command Engine. В этой отдельной лаборатории действия с музыкой, записями и настройками не выполняются. Запрос «С интеллектом» отправляется существующему серверу чата.</p></section>
+<section><h2>2. Ответ Сэйви</h2><div class="meta" id="route">Выбери режим.</div><div class="reply" id="answer" aria-live="polite">Здесь появится ответ.</div><div class="buttons"><button id="repeat" disabled>▶ Повторить голос</button><button id="stop">Остановить</button></div><div class="status" id="status" role="status">Готова к проверке.</div></section>
+<section><h2>3. Сравнение голоса A / B</h2><textarea id="sample" maxlength="420" aria-label="Одинаковая фраза для сравнения">Привет! Я Сэйви. Рада тебя слышать. Чем могу помочь?</textarea><div class="buttons"><button id="a">▶ A · Команды</button><button id="b">▶ B · Чат</button></div><p>Один и тот же текст проходит через реальные настройки озвучивания команд и чата. В этом сравнении модель ответа не запускается: проверяем только звучание.</p></section>
+<footer>Тестовая страница · не часть основного интерфейса</footer></main>
+<script src="assets/seyveo-command-engine.js?v=20261212-deterministic-v4"></script>
+<script src="assets/seyveo-private-voice.js?v=20261212-unified-v2" data-sv-explicit-voice></script>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id),voice=window.SEYVEO_PRIVATE_VOICE,engine=window.SEYVEO_COMMAND;
+const allowed=new Set(['time','date','date.tomorrow','hello','presence','thanks','identity','help','network.status']);
+let last='',scope='wake-command',pending=null,revision=0;
+const status=(text,error=false)=>{$('status').textContent=text;$('status').classList.toggle('warn',error);};
+function stop(){revision++;pending?.abort();pending=null;voice?.stop();$('ai').disabled=false;status('Остановлено.');}
+function speak(text,owner){
+ if(!text.trim())return;
+ if(!voice?.readOwned){status('Фирменный голос не загружен.',true);return;}
+ voice.stop();voice.prepare();
+ if(!voice.readOwned(text,owner))status('Голос занят. Попробуй ещё раз.',true);
+}
+function display(text,route,owner){last=text;scope=owner;$('answer').textContent=text;$('route').textContent=route;$('repeat').disabled=!text.trim();}
+function local(){
+ const q=$('question').value.trim();if(!q)return;stop();voice?.prepare();
+ if(!engine){display('Модуль команд недоступен.','Ошибка загрузки','wake-command');return;}
+ const intent=engine.understand(q);
+ if(!intent){display('Не распознала команду.','Без интеллекта · нет совпадения','wake-command');speak(last,scope);return;}
+ if(!allowed.has(intent)){
+  display('Команда распознана. Для выполнения открой основной SEYVEO.','Без интеллекта · '+intent+' · проверка распознавания','wake-command');
+  speak(last,scope);return;
+ }
+ const result=engine.handle(q);
+ display(result?.message||'Нет ответа.','Без интеллекта · '+intent,'wake-command');speak(last,scope);
+}
+async function ai(){
+ const q=$('question').value.trim();if(!q)return;stop();voice?.prepare();
+ const ticket=revision,controller=new AbortController();pending=controller;$('ai').disabled=true;
+ display('','Интеллект · запрос к серверу','chat-reply');status('Получаю ответ интеллекта…');
+ let answer='',done=false;
+ try{
+  const response=await fetch('/api/seyveo-stream',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({message:q,history:[]}),signal:controller.signal});
+  if(!response.ok||!response.body)throw Error('Сервер интеллекта недоступен: HTTP '+response.status+'.');
+  const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='';
+  const line=raw=>{if(!raw.trim())return;const part=JSON.parse(raw);if(part.type==='delta'&&typeof part.text==='string'){answer+=part.text;if(answer.length>20000)throw Error('Ответ слишком длинный для теста.');if(ticket===revision)$('answer').textContent=answer;}else if(part.type==='done')done=true;else if(part.type==='error')throw Error(part.text||'Ошибка сервера.');};
+  while(true){const chunk=await reader.read();if(ticket!==revision){await reader.cancel();return;}if(chunk.done)break;buffer+=decoder.decode(chunk.value,{stream:true});const lines=buffer.split('\n');buffer=lines.pop();for(const row of lines)line(row);}
+  buffer+=decoder.decode();if(buffer.trim())line(buffer);
+  if(!done||!answer.trim())throw Error('Сервер не завершил ответ.');
+  if(ticket!==revision)return;
+  display(answer,'Интеллект · ответ сервера','chat-reply');speak(last,scope);
+ }catch(e){if(ticket===revision&&!controller.signal.aborted){display(answer,'Интеллект · ошибка','chat-reply');status(String(e.message||e),true);}}
+ finally{controller.abort();if(ticket===revision){pending=null;$('ai').disabled=false;}}
+}
+const examples=['Сэйви, привет!','Сколько времени?','Какое сегодня число?','Как дела?','Кто ты?','Спасибо!','Включи музыку','Громкость на 30 процентов','Покажи очередь','Открой часы','Сколько я выпил воды сегодня?','Что ты умеешь?'];
+for(const phrase of examples){const b=document.createElement('button');b.type='button';b.textContent=phrase;b.addEventListener('click',()=>{$('question').value=phrase;local();});$('samples').append(b);}
+$('local').addEventListener('click',local);$('ai').addEventListener('click',ai);$('stop').addEventListener('click',stop);
+$('repeat').addEventListener('click',()=>{stop();speak(last,scope);});
+for(const [id,owner] of [['a','wake-command'],['b','chat-reply']])$(id).addEventListener('click',()=>{stop();const text=$('sample').value.trim();if(!text)return;display(text,id==='a'?'A · путь команд':'B · путь чата',owner);speak(text,owner);});
+$('question').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();local();}});
+document.addEventListener('seyveo:voice-status',e=>{const d=e.detail||{};if(!['wake-command','chat-reply'].includes(d.owner))return;status(d.stage==='preparing'?'Готовлю фирменный голос…':d.stage==='playing'?'Сэйви говорит…':d.stage==='error'?'Голос недоступен: '+(d.message||'ошибка сервера'):'Озвучивание завершено.',d.stage==='error');});
+window.addEventListener('pagehide',()=>{pending?.abort();});
+})();
+</script></body></html>
