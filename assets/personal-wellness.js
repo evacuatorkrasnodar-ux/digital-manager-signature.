@@ -4,7 +4,6 @@
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id),host=$('calendarPersonalTools');
-if(!host||!window.SEYVEO_SPACES)return;
 const KEY='seyveo-private-health-care-v1';
 const pad=n=>String(n).padStart(2,'0');
 const dateKey=(d=new Date())=>[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-');
@@ -42,6 +41,140 @@ function load(){
  }catch{return def()}
 }
 let state=load(),space='',careTool='',healthTool='',session=null,timer=0,lastWater=0,lastWaterDate='';
+/* Shared read-only watch data is initialized before any Care DOM mounting. */
+const HARMONY_KEY='seyveo-harmony-v1';
+const HABITS=Object.freeze({
+ water:{label:'Вода',unit:'мл',max:6000,goal:0,icon:'water'},
+ steps:{label:'Шаги',unit:'',max:200000,goal:0,icon:'steps'},
+ breath:{label:'Дыхание',unit:'практик',max:20,goal:1,icon:'breath'},
+ eyes:{label:'Отдых для глаз',unit:'пауз',max:30,goal:1,icon:'eyes'},
+ sleep:{label:'Сон',unit:'ч',max:24,goal:0,icon:'sleep',note:'По записи сна в разделе «Здоровье».'},
+ stretch:{label:'Разминка',unit:'мин',max:1440,goal:0,icon:'stretch'},
+ outdoors:{label:'Свежий воздух',unit:'мин',max:1440,goal:0,icon:'outdoors'},
+ meditation:{label:'Медитация',unit:'мин',max:1440,goal:0,icon:'meditation'},
+ digital:{label:'Цифровой отдых',unit:'мин',max:1440,goal:0,icon:'digital'},
+ morning:{label:'Утренний ритуал',unit:'',max:1,goal:1,icon:'morning'},
+ reading:{label:'Чтение',unit:'мин',max:1440,goal:0,icon:'reading'},
+ gratitude:{label:'Благодарность',unit:'',max:1,goal:1,icon:'gratitude'}
+});
+
+let harmonyIconSerial=0;
+function harmonyIcon(key){
+ const id='svci-'+(++harmonyIconSerial),jade='url(#'+id+'-j)',pearl='url(#'+id+'-p)',edge='url(#'+id+'-e)',metal='url(#'+id+'-m)';
+ // A restrained platinum hairline beneath the darker jade edge gives a machined finish.
+ const p=(d,fill='none',stroke=edge,w=1.45)=>{
+  const path='<path d="'+d+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+w+'"/>';
+  return stroke===edge?'<path d="'+d+'" fill="none" stroke="'+metal+'" stroke-width="'+(w+1.05)+'"/>'+path:path;
+ };
+ const c=(x,y,r,fill=jade,stroke='none',w=1)=>{
+  const shape='<circle cx="'+x+'" cy="'+y+'" r="'+r+'"';
+  return (stroke===edge?shape+' fill="none" stroke="'+metal+'" stroke-width="'+(w+.9)+'"/>':'')+shape+' fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+w+'"/>';
+ };
+ const light=(d)=>p(d,'none','#ffffff',.9);
+ const line=d=>p(d,'none','#216d68',1.55);
+ const art={
+  water:()=>p('M16 3C13.1 8 7 14.4 7 20a9 9 0 0 0 18 0C25 14.4 18.9 8 16 3Z',pearl)+p('M8.2 19.2c3.2-2.6 6.1 1.8 9.1.5 2.4-1.1 4.1-1.7 6.5-.7l.1 1.3a7.9 7.9 0 0 1-15.8 0Z',jade,'none')+light('M11 21.3a5 5 0 0 0 3 4.2'),
+  steps:()=>'<g transform="rotate(-18 10 20)">'+p('M9.6 13.4c-3.5 0-5.3 3.8-4.1 7.1.6 1.7 1.7 2.4 1.7 4.4 0 2.9 2.8 4 4.8 2.4 1.8-1.4 1.2-3.7 1.9-6.1 1.1-3.7-.7-7.8-4.3-7.8Z',jade)+c(5.6,10.8,1.3)+c(8.7,9.1,1.55)+c(12.1,9.8,1.35)+'</g><g transform="rotate(18 22 12)">'+p('M22.1 9.1c-3.5 0-5.1 4-4.1 7.7.7 2.4.1 4.7 1.9 6.1 2 1.6 4.8.5 4.8-2.4 0-2 1.1-2.7 1.7-4.4 1.2-3.3-.7-7-4.3-7Z',jade)+c(18.9,5.9,1.35)+c(22.1,4.7,1.55)+c(25.3,6.1,1.3)+'</g>',
+  breath:()=>p('M3.5 12h16.2c6.6 0 6.6-9.2.9-9.2-2.6 0-4.3 1.8-4.3 3.9','none',edge,2.1)+p('M3.5 17h21.2c5.1 0 5.1 7.2.3 7.2-1.9 0-3.1-1.3-3.1-2.9','none',jade,2.1)+p('M5 22h8.5c4.5 0 4.5 6.4.4 6.4-1.8 0-2.8-1.2-2.8-2.5','none',edge,1.8),
+  eyes:()=>p('M2.8 16C6.5 10 11.2 7.6 16 7.6S25.5 10 29.2 16C25.5 22 20.8 24.4 16 24.4S6.5 22 2.8 16Z',pearl)+c(16,16,6.6,jade,edge,1)+c(16,16,3.2,'#174c47')+c(14.1,13.4,1.5,'#fff'),
+  sleep:()=>p('M21.5 3.2A13 13 0 1 0 28.1 23.7 11 11 0 0 1 21.5 3.2Z',jade)+light('M9 10.1a10 10 0 0 0 3.9 14.4')+p('M25 5.3v6.2M21.9 8.4h6.2M28 13.4v3.6M26.2 15.2h3.6','none',edge,1.2),
+  stretch:()=>p('M4.1 10.1c.5-.6 1.3-.6 2-.2 3.9 2.4 6.8 3.4 9.9 3.4 4.1 0 7.3-1.6 10-4 .7-.6 1.6-.5 2 .1.5.7.2 1.4-.4 2-3.1 3.1-6.1 4.8-9 5.4l-.7 4.2 6.5 6.8c.5.6.4 1.2-.1 1.6-.6.5-1.4.3-1.9-.2l-7-6.2-5.8 6.2c-.6.6-1.3.6-1.8.1-.5-.4-.5-1.1-.1-1.7l6.1-7.5.2-3.3c-3.7-.5-6.7-2.1-9.5-4.7-.6-.6-.9-1.3-.4-2Z',jade,edge,.85)+c(16,6.1,3.25,jade,edge,.85)+light('M14.2 5a2.1 2.1 0 0 1 1.8-1.1')+p('M6.5 12.2c4 2.5 7.2 3 10 2.6','none','#b8e3d5',.8),
+  outdoors:()=>p('M14 23h4v5.5h-4Z',jade,edge,.85)+p('M16 14.8 28 24.5Q28.5 25.2 27.1 25.2H4.9Q3.5 25.2 4 24.5Z',jade,edge,1)+p('M16 8.7 25.7 18.5Q26.2 19.2 25 19.2H7Q5.8 19.2 6.3 18.5Z',jade,edge,1)+p('M16 2.8 22.8 13.2Q23.2 13.9 22.1 13.9H9.9Q8.8 13.9 9.2 13.2Z',jade,edge,1)+p('M16 4.5 11 12.3M12.5 15 8.8 17.7M10.7 21.3 7 23.8','none','#d5f0e5',1.05),
+  meditation:()=>p('M16 26C9 26 4.4 21.5 3 16.8c6.8-.6 11 2.8 13 9.2Z',jade)+p('M16 26c7 0 11.6-4.5 13-9.2-6.8-.6-11 2.8-13 9.2Z',jade)+p('M16 25.7C9.7 22.2 6.8 14.9 8 9.3c5.8 1.8 8.6 8.6 8 16.4ZM16 25.7c6.3-3.5 9.2-10.8 8-16.4-5.8 1.8-8.6 8.6-8 16.4Z',pearl)+p('M16 3.8c-5.7 6.4-6.8 14.5 0 21.6 6.8-7.1 5.7-15.2 0-21.6Z',pearl)+light('M16 7.3v13'),
+  digital:()=>p('M10.2 3h11.6a3 3 0 0 1 3 3v20a3 3 0 0 1-3 3H10.2a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Z',jade,edge,1.1)+p('M10.7 6.5h10.6a1.3 1.3 0 0 1 1.3 1.3v14.6a1.3 1.3 0 0 1-1.3 1.3H10.7a1.3 1.3 0 0 1-1.3-1.3V7.8a1.3 1.3 0 0 1 1.3-1.3Z',pearl,'none')+p('M13.5 4.8h5','none','#effbf7',.8)+c(16,26.2,1.15,pearl)+p('M4.1 4.5 27.9 28.3','none','#f8fbfa',3.65)+p('M4.1 4.5 27.9 28.3','none',edge,1.85)+p('M5 4.4 27.7 27.1','none','#81b7a7',.55),
+  morning:()=>p('M6.5 23a9.5 9.5 0 0 1 19 0Z',jade)+p('M3 23h26M16 3v4M5.2 8.4l2.8 3M26.8 8.4l-2.8 3M3.1 16.1l3.6 1M28.9 16.1l-3.6 1','none',edge,1.6)+light('M10 19.4a7 7 0 0 1 6-4.2'),
+  reading:()=>p('M16 8.4C11.3 4.5 7.2 4.5 3.8 6.4v18c4.2-1.6 8.2-1 12.2 2.1 4-3.1 8-3.7 12.2-2.1v-18C24.8 4.5 20.7 4.5 16 8.4Z',pearl)+line('M16 8.4v18M6.8 12.1c2.3-.5 4.2-.1 6 1M6.8 16.1c2.3-.5 4.2-.1 6 1')+p('M20.5 6.1v9l2.1-1.8 2.2 1.8V5.8Z',jade,'none'),
+  gratitude:()=>p('M16 27S3.4 19.1 3.4 11.8C3.4 5.6 11.1 3 16 9c4.9-6 12.6-3.4 12.6 2.8C28.6 19.1 16 27 16 27Z',pearl)+p('M6.4 16h5l2.5-5.1 3.2 9.7 2.7-5.1h5.7','none',jade,1.65)+light('M7.5 10.3a4.2 4.2 0 0 1 4.5-2')
+ };
+ const defs='<defs><linearGradient id="'+id+'-j" gradientUnits="userSpaceOnUse" x1="5" y1="3" x2="27" y2="30"><stop stop-color="#b7e0d1"/><stop offset=".25" stop-color="#72b4a1"/><stop offset=".48" stop-color="#287d70"/><stop offset=".72" stop-color="#216d68"/><stop offset="1" stop-color="#124641"/></linearGradient><linearGradient id="'+id+'-p" gradientUnits="userSpaceOnUse" x1="4" y1="3" x2="28" y2="30"><stop stop-color="#fff"/><stop offset=".32" stop-color="#fbfdfc"/><stop offset=".62" stop-color="#e4ede9"/><stop offset="1" stop-color="#abc7bf"/></linearGradient><linearGradient id="'+id+'-e" gradientUnits="userSpaceOnUse" x1="3" y1="2" x2="27" y2="30"><stop stop-color="#60998a"/><stop offset=".33" stop-color="#216d68"/><stop offset=".72" stop-color="#174c47"/><stop offset="1" stop-color="#2a776b"/></linearGradient><linearGradient id="'+id+'-m" gradientUnits="userSpaceOnUse" x1="3" y1="2" x2="27" y2="30"><stop stop-color="#fff"/><stop offset=".26" stop-color="#dbe7e2"/><stop offset=".48" stop-color="#a1b7b0"/><stop offset=".67" stop-color="#f8fcfa"/><stop offset="1" stop-color="#a7bdb5"/></linearGradient></defs>';
+ const optical={water:1.04,steps:1.02,breath:.97,eyes:1.02,sleep:.96,stretch:1,outdoors:1.02,meditation:1,digital:1.04,morning:1,reading:1.02,gratitude:1.04};
+ const name=Object.prototype.hasOwnProperty.call(art,key)?key:'gratitude',scale=optical[name];
+ return '<svg class="sv-care-signature-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">'+defs+'<g stroke-linecap="round" stroke-linejoin="round" transform="translate(16 16) scale('+scale+') translate(-16 -16)">'+art[name]()+'</g></svg>';
+}
+function readHarmony(){
+ let raw={};try{raw=JSON.parse(localStorage.getItem(HARMONY_KEY)||'{}')||{}}catch{}
+ const saved=Array.isArray(raw.slots)?[...new Set(raw.slots.filter(k=>Object.prototype.hasOwnProperty.call(HABITS,k)))].slice(0,12):[];
+ const slots=saved;
+ const reminders={};for(const k of Object.keys(HABITS)){const v=raw.reminders?.[k];if(v&&typeof v.time==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v.time))reminders[k]={time:v.time,enabled:v.enabled===true};}
+ const goals={};for(const [k,h] of Object.entries(HABITS)){const v=raw.goals?.[k];goals[k]=typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=h.max?v:h.goal}
+ return {slots,goals,reminders,face:raw.face===true,facePlace:['watch','widget','wallpaper','home'].includes(raw.facePlace)?raw.facePlace:'',homeTime:typeof raw.homeTime==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(raw.homeTime)?raw.homeTime:'',logs:raw.logs&&typeof raw.logs==='object'&&!Array.isArray(raw.logs)?raw.logs:{},sound:raw.sound===true,moments:raw.moments&&typeof raw.moments==='object'&&!Array.isArray(raw.moments)?raw.moments:{}};
+}
+
+function habitReading(key,h){
+ const meta=HABITS[key],date=today();let value=null,goal=key==='water'?state.waterGoal:h.goals[key];
+ if(key==='water')value=Number(state.water[date])||0;
+ else if(key==='steps')value=stepCount(getStep(date));
+ else if(key==='breath'||key==='eyes')value=Number(state.sessions[date]?.[key])||0;
+ else if(key==='sleep'){const row=state.sleep.find(x=>x?.date===date);value=row&&Number.isFinite(Number(row.hours))?Number(row.hours):null}
+ else {const v=h.logs[date]?.[key];value=typeof v==='number'&&Number.isFinite(v)?v:null}
+ const ratio=goal>0?Math.max(0,Math.min(1,(value||0)/goal)):0;
+ return {value,goal,ratio,meta};
+}
+
+const PWH_SVG='http://www.w3.org/2000/svg';
+function harmonyPoint(radius,angle){const a=angle*Math.PI/180;return [160+radius*Math.cos(a),160+radius*Math.sin(a)].map(v=>Math.round(v*1000)/1000)}
+function harmonyArc(radius,from,to){const a=harmonyPoint(radius,from),b=harmonyPoint(radius,to);return 'M'+a.join(' ')+' A'+radius+' '+radius+' 0 '+(to-from>180?1:0)+' 1 '+b.join(' ')}
+function harmonySector(n,i,picking=false){
+ const step=360/n,center=-90-step/2+i*step,gap=n===1?.01:0,from=center-step/2+gap,to=center+step/2-gap;
+ const inner=picking?48:27,outer=145.5,innerEnd=harmonyPoint(inner,to),innerStart=harmonyPoint(inner,from);
+ const path=harmonyArc(outer,from,to)+' L'+innerEnd.join(' ')+' A'+inner+' '+inner+' 0 '+(to-from>180?1:0)+' 0 '+innerStart.join(' ')+' Z';
+ const arc=harmonyArc(150,from+Math.min(1.2,step*.04),to-Math.min(1.2,step*.04));
+ const sweep=harmonyArc((inner+outer)/2,from,to);
+ const seam='M'+harmonyPoint(inner,to).join(' ')+' L'+harmonyPoint(outer,to).join(' ');
+ const labelAngle=n===1?-90:center,[cx,cy]=harmonyPoint(picking?117:n>=5?103:94,labelAngle),rad=center*Math.PI/180;
+ return {path,arc,sweep,seam,sweepWidth:outer-inner,cx,cy,dx:Math.cos(rad),dy:Math.sin(rad)};
+}
+function dayClock(now,schedule){
+ const n=now.getHours()*60+now.getMinutes()+now.getSeconds()/60;
+ const time=t=>Number(t.slice(0,2))*60+Number(t.slice(3));
+ if(!schedule)return {ratio:n/1440,label:'Время суток',range:'00:00 — 24:00'};
+ const wake=time(schedule.wake),bed=time(schedule.bed),span=(bed-wake+1440)%1440;
+ if(!span)return {ratio:n/1440,label:'Время суток',range:'00:00 — 24:00'};
+ const elapsed=(n-wake+1440)%1440,rest=elapsed>=span;
+ const waiting=bed>wake&&n<wake;
+ return {ratio:rest?(waiting?0:1):elapsed/span,label:rest?(waiting?'До пробуждения':'Время отдыха'):'Личный день',range:schedule.wake+' — '+schedule.bed};
+}
+
+/* Settings watch gallery: same real journal and personal care goals. */
+window.SEYVEO_CARE_WATCH=Object.freeze({
+ snapshot(now=new Date()){
+  state=load();const h=readHarmony();
+  return {readings:h.slots.map(key=>{const r=habitReading(key,h);return {key,ratio:r.ratio,label:r.meta.label,unit:r.meta.unit,value:r.value,goal:r.goal,max:r.meta.max};}),day:dayClock(now,state.sleepSchedule).ratio};
+ },
+ circle(){
+  state=load();const h=readHarmony();
+  return h.slots.map((key,i)=>{const r=habitReading(key,h);return {key,label:r.meta.label,unit:r.meta.unit,value:r.value,goal:r.goal,ratio:r.ratio,max:r.meta.max,geometry:harmonySector(h.slots.length,i,true),icon:harmonyIcon(r.meta.icon)};});
+ },
+ actions(key){
+  state=load();const h=readHarmony();if(!h.slots.includes(key))return [];
+  const m=HABITS[key],r=habitReading(key,h);
+  if(key==='water')return [150,250,500].map(value=>({label:'Выпил '+value+' мл',value,kind:'add'}));
+  if(key==='steps')return [{label:'Шагов сегодня',kind:'number',min:0,max:200000,step:1,value:r.value}];
+  if(key==='sleep')return [{label:'Часов сна сегодня',kind:'number',min:.5,max:24,step:.5,value:r.value}];
+  if(key==='breath'||key==='eyes')return [{label:key==='breath'?'Выполнил практику':'Сделал перерыв',kind:'add',value:1}];
+  if(m.max===1)return [{label:r.value?'Отменить отметку':'Отметить выполненным',kind:'set',value:r.value?0:1}];
+  return (HABIT_PRESETS[key]||[5,10,15]).map(value=>({label:'Выполнил '+value+' мин',kind:'add',value}));
+ },
+ record(key,kind,value){
+  if(harmonyDemo.active||!Number.isFinite(value))return {ok:false,message:'Запись недоступна.'};
+  state=load();const h=readHarmony(),m=HABITS[key],date=today();
+  if(!m||!h.slots.includes(key))return {ok:false,message:'Направление больше не выбрано.'};
+  let ok=false;
+  if(key==='water'&&kind==='add'&&[150,250,500].includes(value))ok=!!updateWater(value);
+  else if(key==='steps'&&kind==='number'&&Number.isInteger(value)&&value>=0&&value<=200000){ok=!!window.SEYVEO_SPACES?.saveSteps?.(date,value);if(ok)renderSteps();}
+  else if(key==='sleep'&&kind==='number'&&value>=.5&&value<=24&&value*2%1===0){const old=state.sleep.find(x=>x.date===date);ok=saveSleepEntry(date,value,['good','normal','poor'].includes(old?.quality)?old.quality:'normal');if(ok)renderSleep();}
+  else if((key==='breath'||key==='eyes')&&kind==='add'&&value===1)ok=save(d=>{const prev=d.sessions[date]||{};d.sessions[date]={...prev,[key]:(Number(prev[key])||0)+1};});
+  else if(!NATIVE_HABITS.has(key)&&key!=='sleep'&&Number.isInteger(value)&&((m.max===1&&kind==='set'&&[0,1].includes(value))||(m.max>1&&kind==='add'&&(HABIT_PRESETS[key]||[5,10,15]).includes(value)))){
+   ok=writeHarmony(next=>{const prev=Number(next.logs[date]?.[key])||0;next.logs[date]={...(next.logs[date]||{}),[key]:kind==='set'?value:Math.min(m.max,prev+value)};for(const old of Object.keys(next.logs).sort().slice(0,-366))delete next.logs[old];});
+   if(ok)window.dispatchEvent(new Event('seyveo:wellness-changed'));
+  }
+  return {ok,message:ok?'Запись сохранена.':'Не удалось сохранить. Проверьте значение.'};
+ }
+});
+window.dispatchEvent(new Event('seyveo:care-watch-ready'));
+
+
+if(!host||!window.SEYVEO_SPACES)return;
 const icon=(name)=>({
  breath:'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 12c5-6 10-5 11 0s-3 7-6 4M3 22c8-6 13-4 15 0s-3 6-6 4M17 7c5-4 10-3 11 2s-3 6-6 5"/></svg>',
  water:'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C12 9 8 15 8 20a8 8 0 0 0 16 0c0-5-4-11-8-17Z"/><path d="M12 21c0 2 2 4 4 4"/></svg>',
@@ -769,21 +902,6 @@ function renderCycle(){
 }
 
 /* SEYVEO Harmony: selected daily habits, independent of health assessments. */
-const HARMONY_KEY='seyveo-harmony-v1';
-const HABITS=Object.freeze({
- water:{label:'Вода',unit:'мл',max:6000,goal:0,icon:'water'},
- steps:{label:'Шаги',unit:'',max:200000,goal:0,icon:'steps'},
- breath:{label:'Дыхание',unit:'практик',max:20,goal:1,icon:'breath'},
- eyes:{label:'Отдых для глаз',unit:'пауз',max:30,goal:1,icon:'eyes'},
- sleep:{label:'Сон',unit:'ч',max:24,goal:0,icon:'sleep',note:'По записи сна в разделе «Здоровье».'},
- stretch:{label:'Разминка',unit:'мин',max:1440,goal:0,icon:'stretch'},
- outdoors:{label:'Свежий воздух',unit:'мин',max:1440,goal:0,icon:'outdoors'},
- meditation:{label:'Медитация',unit:'мин',max:1440,goal:0,icon:'meditation'},
- digital:{label:'Цифровой отдых',unit:'мин',max:1440,goal:0,icon:'digital'},
- morning:{label:'Утренний ритуал',unit:'',max:1,goal:1,icon:'morning'},
- reading:{label:'Чтение',unit:'мин',max:1440,goal:0,icon:'reading'},
- gratitude:{label:'Благодарность',unit:'',max:1,goal:1,icon:'gratitude'}
-});
 const NATIVE_HABITS=new Set(['water','steps','breath','eyes']);
 const HABIT_COPY=Object.freeze({water:'Личная цель по воде',steps:'Ежедневная активность',breath:'Минуты спокойствия',eyes:'Перерывы от экрана',sleep:'Режим отдыха',stretch:'Лёгкие упражнения в комфортном темпе',outdoors:'Прогулка на улице',meditation:'Время наедине с собой',digital:'Время без телефона',morning:'Спокойное начало дня',reading:'Время для любимой книги',gratitude:'Запишите хороший момент дня'});
 const TIMED_HABITS=new Set(['stretch','outdoors','meditation','digital','reading']);
@@ -794,115 +912,13 @@ let radialDraft=null,radialTimer=0,radialRevealTimer=0,radialFinishing=false,fac
 /* SEYVEO Signature Icons — twelve original 32-unit vector glyphs.
  * Shared satin jade/platinum materials, no bitmap, filter or external asset.
  * Gradient IDs are scoped per instance, including simultaneous journal views. */
-let harmonyIconSerial=0;
-function harmonyIcon(key){
- const id='svci-'+(++harmonyIconSerial),jade='url(#'+id+'-j)',pearl='url(#'+id+'-p)',edge='url(#'+id+'-e)',metal='url(#'+id+'-m)';
- // A restrained platinum hairline beneath the darker jade edge gives a machined finish.
- const p=(d,fill='none',stroke=edge,w=1.45)=>{
-  const path='<path d="'+d+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+w+'"/>';
-  return stroke===edge?'<path d="'+d+'" fill="none" stroke="'+metal+'" stroke-width="'+(w+1.05)+'"/>'+path:path;
- };
- const c=(x,y,r,fill=jade,stroke='none',w=1)=>{
-  const shape='<circle cx="'+x+'" cy="'+y+'" r="'+r+'"';
-  return (stroke===edge?shape+' fill="none" stroke="'+metal+'" stroke-width="'+(w+.9)+'"/>':'')+shape+' fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+w+'"/>';
- };
- const light=(d)=>p(d,'none','#ffffff',.9);
- const line=d=>p(d,'none','#216d68',1.55);
- const art={
-  water:()=>p('M16 3C13.1 8 7 14.4 7 20a9 9 0 0 0 18 0C25 14.4 18.9 8 16 3Z',pearl)+p('M8.2 19.2c3.2-2.6 6.1 1.8 9.1.5 2.4-1.1 4.1-1.7 6.5-.7l.1 1.3a7.9 7.9 0 0 1-15.8 0Z',jade,'none')+light('M11 21.3a5 5 0 0 0 3 4.2'),
-  steps:()=>'<g transform="rotate(-18 10 20)">'+p('M9.6 13.4c-3.5 0-5.3 3.8-4.1 7.1.6 1.7 1.7 2.4 1.7 4.4 0 2.9 2.8 4 4.8 2.4 1.8-1.4 1.2-3.7 1.9-6.1 1.1-3.7-.7-7.8-4.3-7.8Z',jade)+c(5.6,10.8,1.3)+c(8.7,9.1,1.55)+c(12.1,9.8,1.35)+'</g><g transform="rotate(18 22 12)">'+p('M22.1 9.1c-3.5 0-5.1 4-4.1 7.7.7 2.4.1 4.7 1.9 6.1 2 1.6 4.8.5 4.8-2.4 0-2 1.1-2.7 1.7-4.4 1.2-3.3-.7-7-4.3-7Z',jade)+c(18.9,5.9,1.35)+c(22.1,4.7,1.55)+c(25.3,6.1,1.3)+'</g>',
-  breath:()=>p('M3.5 12h16.2c6.6 0 6.6-9.2.9-9.2-2.6 0-4.3 1.8-4.3 3.9','none',edge,2.1)+p('M3.5 17h21.2c5.1 0 5.1 7.2.3 7.2-1.9 0-3.1-1.3-3.1-2.9','none',jade,2.1)+p('M5 22h8.5c4.5 0 4.5 6.4.4 6.4-1.8 0-2.8-1.2-2.8-2.5','none',edge,1.8),
-  eyes:()=>p('M2.8 16C6.5 10 11.2 7.6 16 7.6S25.5 10 29.2 16C25.5 22 20.8 24.4 16 24.4S6.5 22 2.8 16Z',pearl)+c(16,16,6.6,jade,edge,1)+c(16,16,3.2,'#174c47')+c(14.1,13.4,1.5,'#fff'),
-  sleep:()=>p('M21.5 3.2A13 13 0 1 0 28.1 23.7 11 11 0 0 1 21.5 3.2Z',jade)+light('M9 10.1a10 10 0 0 0 3.9 14.4')+p('M25 5.3v6.2M21.9 8.4h6.2M28 13.4v3.6M26.2 15.2h3.6','none',edge,1.2),
-  stretch:()=>p('M4.1 10.1c.5-.6 1.3-.6 2-.2 3.9 2.4 6.8 3.4 9.9 3.4 4.1 0 7.3-1.6 10-4 .7-.6 1.6-.5 2 .1.5.7.2 1.4-.4 2-3.1 3.1-6.1 4.8-9 5.4l-.7 4.2 6.5 6.8c.5.6.4 1.2-.1 1.6-.6.5-1.4.3-1.9-.2l-7-6.2-5.8 6.2c-.6.6-1.3.6-1.8.1-.5-.4-.5-1.1-.1-1.7l6.1-7.5.2-3.3c-3.7-.5-6.7-2.1-9.5-4.7-.6-.6-.9-1.3-.4-2Z',jade,edge,.85)+c(16,6.1,3.25,jade,edge,.85)+light('M14.2 5a2.1 2.1 0 0 1 1.8-1.1')+p('M6.5 12.2c4 2.5 7.2 3 10 2.6','none','#b8e3d5',.8),
-  outdoors:()=>p('M14 23h4v5.5h-4Z',jade,edge,.85)+p('M16 14.8 28 24.5Q28.5 25.2 27.1 25.2H4.9Q3.5 25.2 4 24.5Z',jade,edge,1)+p('M16 8.7 25.7 18.5Q26.2 19.2 25 19.2H7Q5.8 19.2 6.3 18.5Z',jade,edge,1)+p('M16 2.8 22.8 13.2Q23.2 13.9 22.1 13.9H9.9Q8.8 13.9 9.2 13.2Z',jade,edge,1)+p('M16 4.5 11 12.3M12.5 15 8.8 17.7M10.7 21.3 7 23.8','none','#d5f0e5',1.05),
-  meditation:()=>p('M16 26C9 26 4.4 21.5 3 16.8c6.8-.6 11 2.8 13 9.2Z',jade)+p('M16 26c7 0 11.6-4.5 13-9.2-6.8-.6-11 2.8-13 9.2Z',jade)+p('M16 25.7C9.7 22.2 6.8 14.9 8 9.3c5.8 1.8 8.6 8.6 8 16.4ZM16 25.7c6.3-3.5 9.2-10.8 8-16.4-5.8 1.8-8.6 8.6-8 16.4Z',pearl)+p('M16 3.8c-5.7 6.4-6.8 14.5 0 21.6 6.8-7.1 5.7-15.2 0-21.6Z',pearl)+light('M16 7.3v13'),
-  digital:()=>p('M10.2 3h11.6a3 3 0 0 1 3 3v20a3 3 0 0 1-3 3H10.2a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Z',jade,edge,1.1)+p('M10.7 6.5h10.6a1.3 1.3 0 0 1 1.3 1.3v14.6a1.3 1.3 0 0 1-1.3 1.3H10.7a1.3 1.3 0 0 1-1.3-1.3V7.8a1.3 1.3 0 0 1 1.3-1.3Z',pearl,'none')+p('M13.5 4.8h5','none','#effbf7',.8)+c(16,26.2,1.15,pearl)+p('M4.1 4.5 27.9 28.3','none','#f8fbfa',3.65)+p('M4.1 4.5 27.9 28.3','none',edge,1.85)+p('M5 4.4 27.7 27.1','none','#81b7a7',.55),
-  morning:()=>p('M6.5 23a9.5 9.5 0 0 1 19 0Z',jade)+p('M3 23h26M16 3v4M5.2 8.4l2.8 3M26.8 8.4l-2.8 3M3.1 16.1l3.6 1M28.9 16.1l-3.6 1','none',edge,1.6)+light('M10 19.4a7 7 0 0 1 6-4.2'),
-  reading:()=>p('M16 8.4C11.3 4.5 7.2 4.5 3.8 6.4v18c4.2-1.6 8.2-1 12.2 2.1 4-3.1 8-3.7 12.2-2.1v-18C24.8 4.5 20.7 4.5 16 8.4Z',pearl)+line('M16 8.4v18M6.8 12.1c2.3-.5 4.2-.1 6 1M6.8 16.1c2.3-.5 4.2-.1 6 1')+p('M20.5 6.1v9l2.1-1.8 2.2 1.8V5.8Z',jade,'none'),
-  gratitude:()=>p('M16 27S3.4 19.1 3.4 11.8C3.4 5.6 11.1 3 16 9c4.9-6 12.6-3.4 12.6 2.8C28.6 19.1 16 27 16 27Z',pearl)+p('M6.4 16h5l2.5-5.1 3.2 9.7 2.7-5.1h5.7','none',jade,1.65)+light('M7.5 10.3a4.2 4.2 0 0 1 4.5-2')
- };
- const defs='<defs><linearGradient id="'+id+'-j" gradientUnits="userSpaceOnUse" x1="5" y1="3" x2="27" y2="30"><stop stop-color="#b7e0d1"/><stop offset=".25" stop-color="#72b4a1"/><stop offset=".48" stop-color="#287d70"/><stop offset=".72" stop-color="#216d68"/><stop offset="1" stop-color="#124641"/></linearGradient><linearGradient id="'+id+'-p" gradientUnits="userSpaceOnUse" x1="4" y1="3" x2="28" y2="30"><stop stop-color="#fff"/><stop offset=".32" stop-color="#fbfdfc"/><stop offset=".62" stop-color="#e4ede9"/><stop offset="1" stop-color="#abc7bf"/></linearGradient><linearGradient id="'+id+'-e" gradientUnits="userSpaceOnUse" x1="3" y1="2" x2="27" y2="30"><stop stop-color="#60998a"/><stop offset=".33" stop-color="#216d68"/><stop offset=".72" stop-color="#174c47"/><stop offset="1" stop-color="#2a776b"/></linearGradient><linearGradient id="'+id+'-m" gradientUnits="userSpaceOnUse" x1="3" y1="2" x2="27" y2="30"><stop stop-color="#fff"/><stop offset=".26" stop-color="#dbe7e2"/><stop offset=".48" stop-color="#a1b7b0"/><stop offset=".67" stop-color="#f8fcfa"/><stop offset="1" stop-color="#a7bdb5"/></linearGradient></defs>';
- const optical={water:1.04,steps:1.02,breath:.97,eyes:1.02,sleep:.96,stretch:1,outdoors:1.02,meditation:1,digital:1.04,morning:1,reading:1.02,gratitude:1.04};
- const name=Object.prototype.hasOwnProperty.call(art,key)?key:'gratitude',scale=optical[name];
- return '<svg class="sv-care-signature-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">'+defs+'<g stroke-linecap="round" stroke-linejoin="round" transform="translate(16 16) scale('+scale+') translate(-16 -16)">'+art[name]()+'</g></svg>';
-}
-function readHarmony(){
- let raw={};try{raw=JSON.parse(localStorage.getItem(HARMONY_KEY)||'{}')||{}}catch{}
- const saved=Array.isArray(raw.slots)?[...new Set(raw.slots.filter(k=>Object.prototype.hasOwnProperty.call(HABITS,k)))].slice(0,12):[];
- const slots=saved;
- const reminders={};for(const k of Object.keys(HABITS)){const v=raw.reminders?.[k];if(v&&typeof v.time==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v.time))reminders[k]={time:v.time,enabled:v.enabled===true};}
- const goals={};for(const [k,h] of Object.entries(HABITS)){const v=raw.goals?.[k];goals[k]=typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=h.max?v:h.goal}
- return {slots,goals,reminders,face:raw.face===true,facePlace:['watch','widget','wallpaper','home'].includes(raw.facePlace)?raw.facePlace:'',homeTime:typeof raw.homeTime==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(raw.homeTime)?raw.homeTime:'',logs:raw.logs&&typeof raw.logs==='object'&&!Array.isArray(raw.logs)?raw.logs:{},sound:raw.sound===true,moments:raw.moments&&typeof raw.moments==='object'&&!Array.isArray(raw.moments)?raw.moments:{}};
-}
 function demoSlots(){if(harmonyDemo.previewSlots!==null)return harmonyDemo.previewSlots;const s=readHarmony().slots;return s.length?s:['water','steps','breath','eyes'];}
 function writeHarmony(change){try{const h=readHarmony();change(h);localStorage.setItem(HARMONY_KEY,JSON.stringify(h));return true}catch{notice('Не удалось сохранить личные цели.');return false}}
-function habitReading(key,h){
- const meta=HABITS[key],date=today();let value=null,goal=key==='water'?state.waterGoal:h.goals[key];
- if(key==='water')value=Number(state.water[date])||0;
- else if(key==='steps')value=stepCount(getStep(date));
- else if(key==='breath'||key==='eyes')value=Number(state.sessions[date]?.[key])||0;
- else if(key==='sleep'){const row=state.sleep.find(x=>x?.date===date);value=row&&Number.isFinite(Number(row.hours))?Number(row.hours):null}
- else {const v=h.logs[date]?.[key];value=typeof v==='number'&&Number.isFinite(v)?v:null}
- const ratio=goal>0?Math.max(0,Math.min(1,(value||0)/goal)):0;
- return {value,goal,ratio,meta};
-}
 function harmonyTone(){
  try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;const ctx=new Audio();ctx.resume().then(()=>{[523.25,659.25,783.99].forEach((hz,i)=>{const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+i*.12;o.type='sine';o.frequency.value=hz;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.035,t+.04);g.gain.exponentialRampToValueAtTime(.0001,t+.48);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.5)});setTimeout(()=>ctx.close().catch(()=>{}),1000)}).catch(()=>ctx.close().catch(()=>{}))}catch{}
 }
 
 /* Equal-angle annular sectors, no fixed four-slot geometry. */
-const PWH_SVG='http://www.w3.org/2000/svg';
-function harmonyPoint(radius,angle){const a=angle*Math.PI/180;return [160+radius*Math.cos(a),160+radius*Math.sin(a)].map(v=>Math.round(v*1000)/1000)}
-function harmonyArc(radius,from,to){const a=harmonyPoint(radius,from),b=harmonyPoint(radius,to);return 'M'+a.join(' ')+' A'+radius+' '+radius+' 0 '+(to-from>180?1:0)+' 1 '+b.join(' ')}
-function harmonySector(n,i,picking=false){
- const step=360/n,center=-90-step/2+i*step,gap=n===1?.01:0,from=center-step/2+gap,to=center+step/2-gap;
- const inner=picking?48:27,outer=145.5,innerEnd=harmonyPoint(inner,to),innerStart=harmonyPoint(inner,from);
- const path=harmonyArc(outer,from,to)+' L'+innerEnd.join(' ')+' A'+inner+' '+inner+' 0 '+(to-from>180?1:0)+' 0 '+innerStart.join(' ')+' Z';
- const arc=harmonyArc(150,from+Math.min(1.2,step*.04),to-Math.min(1.2,step*.04));
- const sweep=harmonyArc((inner+outer)/2,from,to);
- const seam='M'+harmonyPoint(inner,to).join(' ')+' L'+harmonyPoint(outer,to).join(' ');
- const labelAngle=n===1?-90:center,[cx,cy]=harmonyPoint(picking?117:n>=5?103:94,labelAngle),rad=center*Math.PI/180;
- return {path,arc,sweep,seam,sweepWidth:outer-inner,cx,cy,dx:Math.cos(rad),dy:Math.sin(rad)};
-}
-/* Settings watch gallery: same real journal and personal care goals. */
-window.SEYVEO_CARE_WATCH=Object.freeze({
- snapshot(now=new Date()){
-  state=load();const h=readHarmony();
-  return {readings:h.slots.map(key=>{const r=habitReading(key,h);return {key,ratio:r.ratio,label:r.meta.label,unit:r.meta.unit,value:r.value,goal:r.goal,max:r.meta.max};}),day:dayClock(now,state.sleepSchedule).ratio};
- },
- circle(){
-  state=load();const h=readHarmony();
-  return h.slots.map((key,i)=>{const r=habitReading(key,h);return {key,label:r.meta.label,unit:r.meta.unit,value:r.value,goal:r.goal,ratio:r.ratio,max:r.meta.max,geometry:harmonySector(h.slots.length,i,true),icon:harmonyIcon(r.meta.icon)};});
- },
- actions(key){
-  state=load();const h=readHarmony();if(!h.slots.includes(key))return [];
-  const m=HABITS[key],r=habitReading(key,h);
-  if(key==='water')return [150,250,500].map(value=>({label:'Выпил '+value+' мл',value,kind:'add'}));
-  if(key==='steps')return [{label:'Шагов сегодня',kind:'number',min:0,max:200000,step:1,value:r.value}];
-  if(key==='sleep')return [{label:'Часов сна сегодня',kind:'number',min:.5,max:24,step:.5,value:r.value}];
-  if(key==='breath'||key==='eyes')return [{label:key==='breath'?'Выполнил практику':'Сделал перерыв',kind:'add',value:1}];
-  if(m.max===1)return [{label:r.value?'Отменить отметку':'Отметить выполненным',kind:'set',value:r.value?0:1}];
-  return (HABIT_PRESETS[key]||[5,10,15]).map(value=>({label:'Выполнил '+value+' мин',kind:'add',value}));
- },
- record(key,kind,value){
-  if(harmonyDemo.active||!Number.isFinite(value))return {ok:false,message:'Запись недоступна.'};
-  state=load();const h=readHarmony(),m=HABITS[key],date=today();
-  if(!m||!h.slots.includes(key))return {ok:false,message:'Направление больше не выбрано.'};
-  let ok=false;
-  if(key==='water'&&kind==='add'&&[150,250,500].includes(value))ok=!!updateWater(value);
-  else if(key==='steps'&&kind==='number'&&Number.isInteger(value)&&value>=0&&value<=200000){ok=!!window.SEYVEO_SPACES?.saveSteps?.(date,value);if(ok)renderSteps();}
-  else if(key==='sleep'&&kind==='number'&&value>=.5&&value<=24&&value*2%1===0){const old=state.sleep.find(x=>x.date===date);ok=saveSleepEntry(date,value,['good','normal','poor'].includes(old?.quality)?old.quality:'normal');if(ok)renderSleep();}
-  else if((key==='breath'||key==='eyes')&&kind==='add'&&value===1)ok=save(d=>{const prev=d.sessions[date]||{};d.sessions[date]={...prev,[key]:(Number(prev[key])||0)+1};});
-  else if(!NATIVE_HABITS.has(key)&&key!=='sleep'&&Number.isInteger(value)&&((m.max===1&&kind==='set'&&[0,1].includes(value))||(m.max>1&&kind==='add'&&(HABIT_PRESETS[key]||[5,10,15]).includes(value)))){
-   ok=writeHarmony(next=>{const prev=Number(next.logs[date]?.[key])||0;next.logs[date]={...(next.logs[date]||{}),[key]:kind==='set'?value:Math.min(m.max,prev+value)};for(const old of Object.keys(next.logs).sort().slice(0,-366))delete next.logs[old];});
-   if(ok)window.dispatchEvent(new Event('seyveo:wellness-changed'));
-  }
-  return {ok,message:ok?'Запись сохранена.':'Не удалось сохранить. Проверьте значение.'};
- }
-});
-window.dispatchEvent(new Event('seyveo:care-watch-ready'));
-
 function mountHarmonyLayout(slots,picking=false){
  const flower=$('pwHarmonyFlower'),svg=$('pwHarmonySectors'),seams=$('pwHarmonySeams'),arcs=$('pwHarmonyOuterArcs'),leaves=$('pwHarmonyLeaves'),list=$('pwHarmonyOverviewList'),key=(picking?'pick:':'')+slots.join('|'),n=slots.length;
  if(flower.dataset.layout===key)return;
@@ -972,16 +988,6 @@ $('pwDemoPlay').addEventListener('click',()=>{
  harmonyDemo.timer=setInterval(()=>{if(!harmonyDemo.active||space!=='care'||document.hidden){pauseHarmonyDemo();return}setHarmonyDemo(harmonyDemo.percent+2);if(harmonyDemo.percent>=100)pauseHarmonyDemo()},300);
 });
 /* Time follows the device wall clock, never a countdown started by visiting Care. */
-function dayClock(now,schedule){
- const n=now.getHours()*60+now.getMinutes()+now.getSeconds()/60;
- const time=t=>Number(t.slice(0,2))*60+Number(t.slice(3));
- if(!schedule)return {ratio:n/1440,label:'Время суток',range:'00:00 — 24:00'};
- const wake=time(schedule.wake),bed=time(schedule.bed),span=(bed-wake+1440)%1440;
- if(!span)return {ratio:n/1440,label:'Время суток',range:'00:00 — 24:00'};
- const elapsed=(n-wake+1440)%1440,rest=elapsed>=span;
- const waiting=bed>wake&&n<wake;
- return {ratio:rest?(waiting?0:1):elapsed/span,label:rest?(waiting?'До пробуждения':'Время отдыха'):'Личный день',range:schedule.wake+' — '+schedule.bed};
-}
 function paintDayClock(){
  if(space!=='care'||$('pwCare').classList.contains('is-focused')||$('pwCare').classList.contains('is-intro')||radialDraft)return;
  const c=dayClock(new Date(),state.sleepSchedule);
