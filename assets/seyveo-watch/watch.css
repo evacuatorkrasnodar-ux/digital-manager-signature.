@@ -539,6 +539,8 @@
 @keyframes swGalleryMinutePearl{35%{stroke:#77838c;opacity:1}65%{stroke:#b3bdc5;opacity:1}}
 #svWatchGallery[data-watch-theme="dark"] .sw-stage[data-minute-sweep="true"] :is(.pw-clock-tick,.sw-square-tick){animation-name:swGalleryMinutePearlDark}
 @keyframes swGalleryMinutePearlDark{35%{stroke:#fff;opacity:1}65%{stroke:#c0c8ce;opacity:.95}}
+#svWatchGallery .sw-stage.is-chameleon[data-minute-sweep="true"] :is(.pw-clock-tick,.sw-square-tick){animation-name:swGalleryMinuteChameleon;transition:none!important}
+@keyframes swGalleryMinuteChameleon{0%,100%{filter:none}35%{filter:brightness(2.5) drop-shadow(0 0 .85px #fff);opacity:1}65%{filter:brightness(1.55);opacity:1}}
 @media(prefers-reduced-motion:reduce){#svWatchGallery .sw-stage[data-minute-sweep="true"] :is(.pw-clock-tick,.sw-square-tick){animation:none}}
 
 /* Live Signature polish: rectangular watch uses the round optical field,
