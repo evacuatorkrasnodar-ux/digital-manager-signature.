@@ -1480,6 +1480,12 @@ function dismissCareSheet(){
 }
 $('pwCareSheetShade').addEventListener('click',dismissCareSheet);
 $('pwCareSheetClose').addEventListener('click',dismissCareSheet);
+const careSheetHeader=$('pwCareDetail').querySelector('.pw-care-sheet-head');
+let careSheetDrag=null;
+careSheetHeader.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('button'))return;careSheetDrag={id:e.pointerId,x:e.clientX,y:e.clientY};try{careSheetHeader.setPointerCapture(e.pointerId)}catch{}});
+careSheetHeader.addEventListener('pointerup',e=>{const drag=careSheetDrag;careSheetDrag=null;if(drag?.id===e.pointerId&&e.clientY-drag.y>60&&Math.abs(e.clientX-drag.x)<55)dismissCareSheet();});
+careSheetHeader.addEventListener('pointercancel',()=>{careSheetDrag=null;});
+
 careDialog.addEventListener('click',e=>{
  const arrow=e.target.closest('.sv-nav-arrow');
  if(careDialog.dataset.careSheet==='true'&&arrow&&arrow===careDialog.querySelector(':scope > .sv-nav-arrow')){
