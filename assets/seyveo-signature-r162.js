@@ -85,7 +85,7 @@ document.addEventListener('seyveo:assistant-presence',e=>presence(e.detail?.phas
  })();
 let frame=null,ready=false,first=false,failed=false,retries=0,loadTimer=0,timer=0,queued=0,engineSize=0;
 let snapshot=null,spareSnapshot=null,largeSnapshot=null,largeSerial=0,targets=[],lastInfo=null,lastSample=0,chatCanvas=null,chatPhase='',chatUntil=0;
-let carePresentation=false;
+let carePresentation=false,closedCareFrame=null;
 let garageHoldUntil=0,desktopLabLast=false;
 function garageHoldDeadline(now,active,previous){return active?now+1200:previous;}
 let lastState='',suspended=false,largestPixels=0,paintSerial=0,pulseUntil=0,lastPulse=0;
@@ -457,6 +457,10 @@ window.SEYVEO_SIGNATURE_FRAME=Object.freeze({
    if(snapshot.width!==n||snapshot.height!==n){snapshot.width=snapshot.height=n;}
    const g=qualityContext(snapshot);g.globalCompositeOperation='copy';g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(source,0,0,n,n);
    paintSerial++;lastInfo={...info,sourcePixels:source.width,snapshotPixels:n};
+   // Retain only a fully closed, verified Care pose; never the open Home orb.
+   if(info?.care && info.careClose>=.999 && info.careAmount<=.001 && source.width>=64 && (!closedCareFrame||closedCareFrame.width<Math.min(192,source.width))){
+    const side=Math.min(192,source.width,source.height);const c=document.createElement('canvas');c.width=c.height=side;const cg=qualityContext(c);cg.drawImage(source,0,0,side,side);if(cg.getImageData(0,0,side,side).data.some((v,i)=>i%4===3&&v>0))closedCareFrame=c;
+   }
    if(n>=160&&!info?.moving&&(!largeSnapshot||n>=largeSnapshot.width||targets.some(t=>t.side===n&&t.side>=160))){
     /* Keep the native still frame by reference; detach before the next write. */
     if(largeSnapshot&&largeSnapshot!==snapshot)spareSnapshot=largeSnapshot;
@@ -568,7 +572,7 @@ function tick(){
 function wake(){clearTimeout(timer);timer=0;if(!queued&&!document.hidden)queued=requestAnimationFrame(()=>{queued=0;tick()});}
 function sleep(){clearTimeout(loadTimer);loadTimer=0;if(dockMotion)cancelAnimationFrame(dockMotion);dockMotion=null;if(dockOwner)setDockProgress(dockOwner,homeMode ? .75 : 1);if(homeFlight)finishHomeFlight(homeFlight,false);clearTimeout(timer);timer=0;if(queued)cancelAnimationFrame(queued);queued=0;api()?.suspend(true);suspended=true;}
 function pulse(){const now=performance.now();if(now-lastPulse>15000||!lastPulse)pulseUntil=now+1800;wake();}
-window.SEYVEO_SIGNATURE=Object.freeze({presence,pulse,wake,mount,paint:()=>false,paintLab:()=>true,hdrPaint:noop,qualityContext,attachChat,detachChat,chatPresence,getGraphicsInfo:()=>({mode:'r162-shared',ready,first,failed,scenes:frame?1:0,surfaces:targets.map(t=>t.c.dataset.seyveoSignature||'lab-hero'),fps:Number(lastInfo?.fps)||0,info:lastInfo})});
+window.SEYVEO_SIGNATURE=Object.freeze({presence,pulse,wake,mount,paint:()=>false,paintLab:()=>true,hdrPaint:noop,qualityContext,attachChat,detachChat,chatPresence,getClosedCareFrame:()=>closedCareFrame,getGraphicsInfo:()=>({mode:'r162-shared',ready,first,failed,scenes:frame?1:0,surfaces:targets.map(t=>t.c.dataset.seyveoSignature||'lab-hero'),fps:Number(lastInfo?.fps)||0,info:lastInfo})});
 for(const event of ['seyveo:music-state','seyveo:music-view','seyveo:route-changed','seyveo:assistant-presence','seyveo:ambient-state'])document.addEventListener(event,wake);
 for(const event of ['play','playing','pause','ended','emptied','error'])document.addEventListener(event,e=>{if(e.target?.id==='sayviMusicAudio')wake()},true);
 for(const event of ['hashchange','popstate','pageshow','seyveo:route-changed','seyveo:broadcast-setup-complete'])window.addEventListener(event,wake);
