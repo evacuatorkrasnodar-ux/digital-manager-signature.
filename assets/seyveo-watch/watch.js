@@ -717,21 +717,26 @@ function mountAmbientFace(host){
  gradient('pwhFinalAura',['#191e24','#191e24','#191e24','#191e24']);
  gradient('pwhFacePearl',['#282e33','#2b3237','#252b31','#22282d']);
  gradient('pwhFaceEdge',['#434c50','#525c60','#373f43']);
+ // Neutral machined platinum, independent of the green Care progress rings.
+ gradient('pwhClockJade',['#7e8489','#e6e9eb','#fafbfc','#c4c9ce','#8b9299']);
+ gradient('pwhClockTickMetal',['#939da3','#f4f6f7','#808b92']);
+ gradient('pwhClockPlatinum',['#eef0f1','#8a949a','#f7f8f9','#707b83','#cdd2d5','#f5f6f7']);
+ const lamp=document.createElementNS(SVG,'filter');lamp.setAttribute('id','swa-second-lamp');lamp.setAttribute('x','-180%');lamp.setAttribute('y','-180%');lamp.setAttribute('width','460%');lamp.setAttribute('height','460%');lamp.innerHTML='<feGaussianBlur in="SourceGraphic" stdDeviation="1.25" result="halo"/><feMerge><feMergeNode in="halo"/><feMergeNode in="SourceGraphic"/></feMerge>';svg.querySelector('defs').append(lamp);
  const st=document.createElementNS(SVG,'style');
  st.textContent='#svAmbientWatch>svg{width:100%;height:100%;display:block;overflow:visible}'+
  '#svAmbientWatch .pw-face-edge{fill:none;stroke:url(#swa-pwhFaceEdge);opacity:.85}#svAmbientWatch .pw-face-track{fill:none;stroke:url(#swa-pwhFacePearl)}#svAmbientWatch .pw-face-progress{fill:none;stroke:url(#swa-pwhFaceJade);stroke-linecap:round}'+
  '#svAmbientWatch .pw-clock-bezel-outer{fill:none;stroke:url(#swa-pwhClockPlatinum);stroke-width:1.55;opacity:.65}#svAmbientWatch .pw-clock-tick{stroke:#72817e;stroke-width:.78;stroke-linecap:round;opacity:.72}#svAmbientWatch .pw-clock-tick-rim{stroke:url(#swa-pwhClockTickMetal);stroke-width:2.55;stroke-linecap:round}#svAmbientWatch .pw-clock-tick-rim.is-quarter{stroke-width:3.1}#svAmbientWatch .pw-clock-tick.is-major{stroke:url(#swa-pwhClockJade);stroke-width:1.55;opacity:1}#svAmbientWatch .pw-clock-tick.is-quarter{stroke-width:2.1}'+
- '#svAmbientWatch .pw-clock-hour-rim,#svAmbientWatch .pw-clock-minute-rim{stroke:#dbe5e1;stroke-linecap:round}#svAmbientWatch .pw-clock-hour-rim{stroke-width:7}#svAmbientWatch .pw-clock-minute-rim{stroke-width:5.1}#svAmbientWatch .pw-clock-hour{stroke:url(#swa-pwhClockJade);stroke-width:5.1;stroke-linecap:round}#svAmbientWatch .pw-clock-minute{stroke:url(#swa-pwhClockJade);stroke-width:3.45;stroke-linecap:round}#svAmbientWatch .pw-clock-second{fill:url(#swa-pwhClockSecondJade);stroke:#71817c;stroke-width:.5}'+
+ '#svAmbientWatch .pw-clock-hour-rim,#svAmbientWatch .pw-clock-minute-rim{stroke:#626c74;stroke-linecap:round}#svAmbientWatch .pw-clock-hour-rim{stroke-width:5.2}#svAmbientWatch .pw-clock-minute-rim{stroke-width:3.7}#svAmbientWatch .pw-clock-hour{stroke:url(#swa-pwhClockJade);stroke-width:4.2;stroke-linecap:round}#svAmbientWatch .pw-clock-minute{stroke:url(#swa-pwhClockJade);stroke-width:2.8;stroke-linecap:round}'+
  '#svAmbientWatch .sw-digital{font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif}#svAmbientWatch .sw-time{fill:#b9c9c6;font-size:72px;font-weight:300;letter-spacing:-4px;font-variant-numeric:tabular-nums}#svAmbientWatch .sw-brand{fill:#8ac7b5;font-size:12px;letter-spacing:3px;font-weight:550}#svAmbientWatch .sw-date{fill:#9eb0ac;font-size:11.5px;font-weight:500;letter-spacing:.35px}#svAmbientWatch .sw-motto{fill:#8b9b99;font-size:8px;letter-spacing:.65px}#svAmbientWatch .sw-spectrum rect{fill:#72847f;opacity:.21}'+
  '#svAmbientWatch[data-face="harmony"] .sw-digital,#svAmbientWatch[data-face="hifi"] :is(.pw-harmony-core,#swa-pwHarmonyFace){display:none}'+
- '#svAmbientWatch[data-face="hifi"] .pw-clock-hour-rim{stroke-width:6.5}#svAmbientWatch[data-face="hifi"] .pw-clock-hour{stroke-width:4.6}#svAmbientWatch[data-face="hifi"] .pw-clock-minute-rim{stroke-width:4.8}#svAmbientWatch[data-face="hifi"] .pw-clock-minute{stroke-width:3.1}'+
- '#svAmbientWatch .pw-clock-second{fill:#9ac8b9;stroke:#d9e7e1;stroke-width:.7}'+
+ '#svAmbientWatch[data-face="hifi"] .pw-clock-hour-rim{stroke-width:4.8}#svAmbientWatch[data-face="hifi"] .pw-clock-hour{stroke-width:3.8}#svAmbientWatch[data-face="hifi"] .pw-clock-minute-rim{stroke-width:3.5}#svAmbientWatch[data-face="hifi"] .pw-clock-minute{stroke-width:2.6}'+
+ '#svAmbientWatch .pw-clock-second{fill:#fff;stroke:none;filter:url(#swa-second-lamp)}'+
  '#svAmbientWatch[data-minute-sweep="true"] .pw-clock-tick{animation:swaMinutePearl .65s ease-in-out var(--swa-tick-delay,0ms) 1 both}'+
- '@keyframes swaMinutePearl{35%{stroke:#d8e6e2;opacity:1}65%{stroke:#91c7b8;opacity:.95}}'+
+ '@keyframes swaMinutePearl{35%{stroke:#d8e6e2;opacity:1}65%{stroke:#c0c8ce;opacity:.95}}'+
  '@media(prefers-reduced-motion:reduce){#svAmbientWatch[data-minute-sweep="true"] .pw-clock-tick{animation:none}}';
  svg.prepend(st);
  const ticks=Array.from(part(host,'pwLiveDial').querySelectorAll('.pw-clock-tick'));ticks.forEach((tick,i)=>tick.style.setProperty('--swa-tick-delay',String(i*32)+'ms'));
- part(host,'pwClockSecond').setAttribute('r','2.3');
+ part(host,'pwClockSecond').setAttribute('r','1.65');
  let last='',lastRead=0,readings=[],lastMinute='',lastPaintedMinute=null,sweepUntil=0,closedFrame=null;
  function paintClosedCare(){try{const source=window.SEYVEO_SIGNATURE?.getClosedCareFrame?.();if(!source?.width||!source.height||source===closedFrame)return;const ctx=image.getContext('2d',{willReadFrequently:true});ctx.clearRect(0,0,192,192);ctx.drawImage(source,0,0,192,192);if(!ctx.getImageData(0,0,192,192).data.some((v,i)=>i%4===3&&v>0))return;closedFrame=source;foreign.style.display='';placeholder.style.display='none'}catch{}}
  const fmt=new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long'});
