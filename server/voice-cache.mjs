@@ -24,7 +24,13 @@ const numericClock=new Map(Array.from({length:1440},(_,i)=>{
  const h=Math.floor(i/60),m=i%60;
  return ['Сейчас '+h+' '+unit(h,['час','часа','часов'])+' '+m+' '+unit(m,['минута','минуты','минут'])+'.',clockPhrase(h,m)];
 }));
-export const normalizeClockPhrase=phrase=>numericClock.get(phrase)||phrase;
+export function normalizeClockPhrase(phrase){
+ const known=numericClock.get(phrase);if(known)return known;
+ // The command engine uses HH:MM; reuse the already recorded clock voice.
+ const m=typeof phrase==='string'&&phrase.match(/^Сейчас (\d{1,2}):(\d{2})\.$/u);
+ if(m&&Number(m[1])<24&&Number(m[2])<60)return clockPhrase(Number(m[1]),Number(m[2]));
+ return phrase;
+}
 const clockTimes=new Map(Array.from({length:1440},(_,i)=>[clockPhrase(Math.floor(i/60),i%60),[Math.floor(i/60),i%60]]));
 export const hybridPhrases=Object.freeze([...manifest.hybrid.hours,...manifest.hybrid.minutes.filter(Boolean),...manifest.hybrid.wholeHours,...manifest.hybrid.special,...manifest.greetings,...manifest.care,...manifest.reactions]);
 export const demoTimes=Object.freeze([...manifest.hybrid.demoTimes,...manifest.hybrid.demoWhole]);
