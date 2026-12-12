@@ -505,25 +505,25 @@
    Chameleon retains its changing dial, ticks and spectrum. */
 #svWatchGallery .sw-stage{--sw-hand-edge:#626c74;--sw-lamp-edge:#505a62;--sw-lamp-halo:drop-shadow(0 0 .65px rgba(47,56,63,.56));}
 #svWatchGallery[data-watch-theme="dark"] .sw-stage,#svWatchGallery .sw-stage.is-chameleon{--sw-lamp-edge:none;--sw-lamp-halo:drop-shadow(0 0 1.25px #fff) drop-shadow(0 0 2px rgba(255,255,255,.48));}
-#svWatchGallery .sw-stage :is(.pw-clock-hour-rim,.pw-clock-minute-rim){stroke:var(--sw-hand-edge);stroke-linecap:round}
-#svWatchGallery .sw-stage .pw-clock-hour-rim{stroke-width:5.2}
-#svWatchGallery .sw-stage .pw-clock-minute-rim{stroke-width:3.7}
-#svWatchGallery .sw-stage .pw-clock-hour{stroke:url(#swg-pwhClockHandPlatinum);stroke-width:4.2;stroke-linecap:round}
-#svWatchGallery .sw-stage .pw-clock-minute{stroke:url(#swg-pwhClockHandPlatinum);stroke-width:2.8;stroke-linecap:round}
-#svWatchGallery .sw-stage .pw-clock-second{fill:#fff;stroke:var(--sw-lamp-edge);stroke-width:.7;filter:var(--sw-lamp-halo);transition:none}
-#svWatchGallery .sw-stage.is-classic .pw-clock-hour-rim{stroke:var(--sw-hand-edge);stroke-width:5.2}
-#svWatchGallery .sw-stage.is-classic .pw-clock-minute-rim{stroke:var(--sw-hand-edge);stroke-width:3.7}
-#svWatchGallery .sw-stage.is-classic .pw-clock-hour{stroke-width:4.2}
-#svWatchGallery .sw-stage.is-classic .pw-clock-minute{stroke-width:2.8}
-#svWatchGallery .sw-stage.is-classic .pw-clock-second{r:1.65}
-#svWatchGallery .sw-stage.is-chameleon :is(.pw-clock-hour-rim,.pw-clock-minute-rim){stroke:var(--sw-hand-edge)}
+#svWatchGallery .sw-stage :is(.pw-clock-hour-rim,.pw-clock-minute-rim){stroke:var(--sw-hand-edge)!important;stroke-linecap:round!important}
+#svWatchGallery .sw-stage .pw-clock-hour-rim{stroke-width:5.2!important}
+#svWatchGallery .sw-stage .pw-clock-minute-rim{stroke-width:3.7!important}
+#svWatchGallery .sw-stage .pw-clock-hour{stroke:url(#swg-pwhClockHandPlatinum)!important;stroke-width:4.2!important;stroke-linecap:round!important}
+#svWatchGallery .sw-stage .pw-clock-minute{stroke:url(#swg-pwhClockHandPlatinum)!important;stroke-width:2.8!important;stroke-linecap:round!important}
+#svWatchGallery .sw-stage .pw-clock-second{fill:#fff!important;stroke:var(--sw-lamp-edge)!important;stroke-width:.7!important;filter:var(--sw-lamp-halo)!important;transition:none!important}
+#svWatchGallery .sw-stage.is-classic .pw-clock-hour-rim{stroke:var(--sw-hand-edge)!important;stroke-width:5.2!important}
+#svWatchGallery .sw-stage.is-classic .pw-clock-minute-rim{stroke:var(--sw-hand-edge)!important;stroke-width:3.7!important}
+#svWatchGallery .sw-stage.is-classic .pw-clock-hour{stroke-width:4.2!important}
+#svWatchGallery .sw-stage.is-classic .pw-clock-minute{stroke-width:2.8!important}
+#svWatchGallery .sw-stage.is-classic .pw-clock-second{r:1.65!important}
+#svWatchGallery .sw-stage.is-chameleon :is(.pw-clock-hour-rim,.pw-clock-minute-rim){stroke:var(--sw-hand-edge)!important}
 #svWatchGallery .sw-stage[data-face="hifi"]:not(.is-remote-open) :is(#swg-pwClockHour,#swg-pwClockMinute){display:inline}
-#svWatchGallery .sw-stage[data-face="hifi"] .pw-clock-hour-rim{stroke-width:4.8}
-#svWatchGallery .sw-stage[data-face="hifi"] .pw-clock-minute-rim{stroke-width:3.5}
-#svWatchGallery .sw-stage[data-face="hifi"] .pw-clock-hour{stroke-width:3.8}
-#svWatchGallery .sw-stage[data-face="hifi"] .pw-clock-minute{stroke-width:2.6}
+#svWatchGallery .sw-stage[data-face="hifi"] .pw-clock-hour-rim{stroke-width:4.8!important}
+#svWatchGallery .sw-stage[data-face="hifi"] .pw-clock-minute-rim{stroke-width:3.5!important}
+#svWatchGallery .sw-stage[data-face="hifi"] .pw-clock-hour{stroke-width:3.8!important}
+#svWatchGallery .sw-stage[data-face="hifi"] .pw-clock-minute{stroke-width:2.6!important}
 #svWatchGallery .sw-stage[data-minute-sweep="true"] :is(.pw-clock-tick,.sw-square-tick){animation:swGalleryMinutePearl .65s ease-in-out var(--sw-tick-delay,0ms) 1 both}
-@keyframes swGalleryMinutePearl{35%{stroke:#77838c;opacity:1}65%{stroke:#b3bdc5;opacity:1}}
+@keyframes swGalleryMinutePearl{35%{stroke:#77838c!important;opacity:1}65%{stroke:#b3bdc5!important;opacity:1}}
 #svWatchGallery[data-watch-theme="dark"] .sw-stage[data-minute-sweep="true"] :is(.pw-clock-tick,.sw-square-tick){animation-name:swGalleryMinutePearlDark}
-@keyframes swGalleryMinutePearlDark{35%{stroke:#fff;opacity:1}65%{stroke:#c0c8ce;opacity:.95}}
+@keyframes swGalleryMinutePearlDark{35%{stroke:#fff!important;opacity:1}65%{stroke:#c0c8ce!important;opacity:.95}}
 @media(prefers-reduced-motion:reduce){#svWatchGallery .sw-stage[data-minute-sweep="true"] :is(.pw-clock-tick,.sw-square-tick){animation:none}}
