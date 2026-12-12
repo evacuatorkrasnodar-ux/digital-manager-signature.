@@ -704,11 +704,11 @@ function mountAmbientFace(host){
  svg.setAttribute('viewBox','0 0 320 320');
  for(const el of svg.querySelectorAll('.sw-square-surface,.sw-classic,.sw-chameleon-hub,.sw-pixel,#swa-segments'))el.remove();
  const core=svg.querySelector('.pw-harmony-core'),foreign=core.querySelector('foreignObject');
- // The app's current original Signature is captured once, not animated on the idle screen.
- foreign.innerHTML='<div xmlns="http://www.w3.org/1999/xhtml" style="width:100%;height:100%;display:grid;place-items:center"><canvas width="96" height="96" style="width:100%;height:100%;object-fit:contain;display:block"></canvas></div>';
+ // Harmony must always use the fully closed Care Signature, never the open Home orb.
+ foreign.innerHTML='<div xmlns="http://www.w3.org/1999/xhtml" style="width:100%;height:100%;display:grid;place-items:center"><canvas width="192" height="192" style="width:100%;height:100%;object-fit:contain;display:block"></canvas></div>';
  const image=foreign.querySelector('canvas');
  const placeholder=document.createElementNS(SVG,'g');
- placeholder.innerHTML='<circle cx="160" cy="160" r="32" fill="#d0d6d3"/><path d="M160 128a32 32 0 0 0 0 64c-14-2-19-13-12-23 5-7 14-9 22-14 11-7 8-20-10-27Z" fill="#216d68"/>';
+ placeholder.innerHTML='<defs><radialGradient id="swa-care-platinum" cx="30%" cy="20%" r="90%"><stop stop-color="#f8fcfb"/><stop offset=".55" stop-color="#d8e2df"/><stop offset="1" stop-color="#91a5a2"/></radialGradient><radialGradient id="swa-care-jade" cx="30%" cy="18%" r="90%"><stop stop-color="#69a99b"/><stop offset=".52" stop-color="#216d68"/><stop offset="1" stop-color="#123e3c"/></radialGradient></defs><circle cx="160" cy="160" r="28" fill="url(#swa-care-platinum)"/><path d="M160 132 A28 28 0 0 1 160 188 A14 14 0 0 1 160 160 A14 14 0 0 0 160 132Z" fill="url(#swa-care-jade)"/><circle cx="160" cy="160" r="27.6" fill="none" stroke="#bccbc6" stroke-width=".7"/>';
  core.insertBefore(placeholder,foreign);foreign.style.display='none';
  const gradient=(id,colors)=>svg.querySelectorAll('#swa-'+id+' stop').forEach((stop,i)=>{if(colors[i])stop.setAttribute('stop-color',colors[i])});
  gradient('pwhPearl',['#1d2228','#191e24','#171c22']);
@@ -732,11 +732,12 @@ function mountAmbientFace(host){
  svg.prepend(st);
  const ticks=Array.from(part(host,'pwLiveDial').querySelectorAll('.pw-clock-tick'));ticks.forEach((tick,i)=>tick.style.setProperty('--swa-tick-delay',String(i*32)+'ms'));
  part(host,'pwClockSecond').setAttribute('r','2.3');
- let last='',lastRead=0,readings=[],lastMinute='',lastPaintedMinute=null,sweepUntil=0;
+ let last='',lastRead=0,readings=[],lastMinute='',lastPaintedMinute=null,sweepUntil=0,closedFrame=null;
+ function paintClosedCare(){try{const source=window.SEYVEO_SIGNATURE?.getClosedCareFrame?.();if(!source?.width||!source.height||source===closedFrame)return;const ctx=image.getContext('2d',{willReadFrequently:true});ctx.clearRect(0,0,192,192);ctx.drawImage(source,0,0,192,192);if(!ctx.getImageData(0,0,192,192).data.some((v,i)=>i%4===3&&v>0))return;closedFrame=source;foreign.style.display='';placeholder.style.display='none'}catch{}}
  const fmt=new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long'});
  return Object.freeze({
   reset(){lastPaintedMinute=null;sweepUntil=0;host.dataset.minuteSweep='false'},
-  capture(source){try{if(!source?.width||!source.height)return;const ctx=image.getContext('2d',{willReadFrequently:true});ctx.clearRect(0,0,96,96);ctx.drawImage(source,0,0,96,96);if(!ctx.getImageData(0,0,96,96).data.some((v,i)=>i%4===3&&v>0))return;foreign.style.display='';placeholder.style.display='none'}catch{}},
+  capture(){paintClosedCare()},
   paint(now=new Date(),force=false){
    const stamp=now.getTime();
    if(force||!lastRead||stamp-lastRead>=60000||stamp<lastRead){lastRead=stamp;try{readings=window.SEYVEO_CARE_WATCH?.snapshot(now)?.readings||[]}catch{readings=[]}}
@@ -749,6 +750,7 @@ function mountAmbientFace(host){
    lastPaintedMinute=minuteIndex;
    const sweep=stamp<sweepUntil;if(host.dataset.minuteSweep!==String(sweep))host.dataset.minuteSweep=String(sweep);
    if(face==='harmony'){
+    paintClosedCare();
     if(force||lastMinute!==minute)paintRings(host,readings);
     paintAnalog(host,now,false);
    }else if(force||minute!==lastMinute){
