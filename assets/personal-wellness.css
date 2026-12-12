@@ -2031,7 +2031,8 @@ html body #calendarSpaceDialog[data-space="care"][data-care-sheet="true"][data-c
    Existing intro, picking, completion and quick-action transforms still apply. */
 #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower > .pw-native-care-core{
  position:absolute;inset:0;z-index:1;pointer-events:none;overflow:visible;
- transform-box:border-box;transform-origin:50% 50%;
+ /* State-specific SVG selectors must never change the HTML pivot. */
+ transform-box:border-box!important;transform-origin:50% 50%!important;
 }
 #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower > .pw-native-care-core > .pw-harmony-live-surface{
  position:absolute;left:40.625%;top:40.625%;width:18.75%;height:18.75%;pointer-events:none;
