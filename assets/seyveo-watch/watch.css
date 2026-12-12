@@ -400,6 +400,12 @@
 #svWatchGallery .sw-stage.is-chameleon .sw-classic-number{fill:var(--sw-chameleon-ink);transition:fill 1.4s ease}
 #svWatchGallery .sw-stage.is-chameleon .sw-pixel rect{fill:var(--sw-chameleon-accent);transition:fill 1.4s ease}
 #svWatchGallery .sw-stage.is-chameleon[data-chameleon-mode="ambient"] :is(.sw-classic-number,.sw-pixel rect){transition-duration:12s;transition-timing-function:ease-in-out}
+/* Signature Red: same radial field as the red phase of Gradient, without animation. */
+#svWatchGallery[data-watch-resolved="red"] .sw-stage:not(.is-chameleon){--sw-chameleon-top:#4D0000;--sw-chameleon-bottom:#1C0806}
+#svWatchGallery[data-watch-resolved="red"] .sw-stage:not(.is-chameleon) .pw-harmony-final-field>:is(circle,rect),
+#svWatchGallery[data-watch-resolved="red"] .sw-stage:not(.is-chameleon)[data-shape="square"].is-live-face .sw-square-live-depth>rect{fill:url(#sw-chameleon-gradient)!important}
+#svWatchGallery[data-watch-resolved="red"] .sw-stage:not(.is-chameleon) .sw-chameleon-top{stop-color:#4D0000}
+#svWatchGallery[data-watch-resolved="red"] .sw-stage:not(.is-chameleon) .sw-chameleon-bottom{stop-color:#1C0806}
 #svWatchGallery .sw-stage.is-chameleon .sw-chameleon-top{stop-color:var(--sw-chameleon-top)}
 #svWatchGallery .sw-stage.is-chameleon .sw-chameleon-bottom{stop-color:var(--sw-chameleon-bottom)}
 #svWatchGallery .sw-stage.is-chameleon :is(.sw-chameleon-top,.sw-chameleon-bottom){transition:stop-color 1.4s ease}
