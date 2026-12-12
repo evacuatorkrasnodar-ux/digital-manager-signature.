@@ -705,10 +705,39 @@ new MutationObserver(()=>{if(dialog?.open&&dialog.dataset.watchPalette==='auto')
 function mountAmbientFace(host){
  if(!host)return null;
  host.dataset.shape=getShape();
+ host.tabIndex=0;
  host.innerHTML=gallerySvg().replace(/id="(swg-|sw-)([^"]+)"/g,'id="swa-$2"').replace(/url\(#(?:swg-|sw-)([^)]+)\)/g,'url(#swa-$1)');
  const svg=host.querySelector('svg');
  svg.setAttribute('viewBox',host.dataset.shape==='square'?'0 -35 320 390':'0 0 320 320');
- for(const el of svg.querySelectorAll('.sw-classic,.sw-chameleon-hub,.sw-pixel,#swa-segments'))el.remove();
+ // Reuse the original gallery artwork; keep the automatic Care/Hi-Fi default.
+ const ambientFaceKey='seyveo-ambient-face-v1';
+ const ambientFaces=[{id:'auto',name:'Автоматически'},...FACES.filter(f=>['harmony','hifi','classic','pixel','remote'].includes(f.id))];
+ let selected='auto';try{const saved=localStorage.getItem(ambientFaceKey);if(ambientFaces.some(f=>f.id===saved))selected=saved}catch{}
+ const picker=document.createElement('div');picker.className='sw-ambient-picker';picker.hidden=true;
+ picker.innerHTML='<div class="sw-ambient-shapes" role="group" aria-label="Форма циферблата"><button type="button" data-ambient-shape="round">Круглые</button><button type="button" data-ambient-shape="square">Квадратные</button></div><div class="sw-ambient-picker-footer"><button type="button" data-ambient-step="-1" aria-label="Предыдущий циферблат">‹</button><div><strong data-ambient-name></strong><small data-ambient-position></small></div><button type="button" data-ambient-step="1" aria-label="Следующий циферблат">›</button><button type="button" data-ambient-done>Готово</button></div>';
+ host.after(picker);let editing=false,draft=selected,draftShape=getShape();
+ function paintPicker(){
+  picker.querySelectorAll('[data-ambient-shape]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ambientShape===draftShape)));
+  const idx=ambientFaces.findIndex(f=>f.id===draft);picker.querySelector('[data-ambient-name]').textContent=ambientFaces[idx].name;picker.querySelector('[data-ambient-position]').textContent=(idx+1)+' / '+ambientFaces.length;
+ }
+ function stepPicker(delta){
+  if(!editing)return;
+  const i=ambientFaces.findIndex(f=>f.id===draft);
+  draft=ambientFaces[(i+delta+ambientFaces.length)%ambientFaces.length].id;
+  paintPicker();paintHere(new Date(),true);
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&svg.animate)svg.animate([{opacity:.25,transform:'translateX('+(delta>0?10:-10)+'px)'},{opacity:1,transform:'translateX(0)'}],{duration:200,easing:'ease-out'});
+ }
+ function closePicker(save){
+  if(!editing)return;
+  if(save){selected=draft;try{localStorage.setItem(ambientFaceKey,selected);localStorage.setItem(shapeKey,draftShape)}catch{}}
+  editing=false;picker.hidden=true;host.closest('#svAmbientListening')?.removeAttribute('data-face-picker');
+  paintHere(new Date(),true);
+ }
+ function openPicker(){
+  setRemoteHere(false);editing=true;draft=selected;draftShape=getShape();picker.hidden=false;host.closest('#svAmbientListening')?.setAttribute('data-face-picker','true');paintPicker();paintHere(new Date(),true);
+ }
+ picker.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.ambientShape){draftShape=b.dataset.ambientShape;paintPicker();paintHere(new Date(),true)}else if(b.dataset.ambientStep)stepPicker(Number(b.dataset.ambientStep));else if(b.hasAttribute('data-ambient-done'))closePicker(true)});
+
  host.classList.add('sw-ambient-stage');
  host.removeAttribute('role');host.setAttribute('role','group');
  const remoteContainer=document.createElement('div');remoteContainer.innerHTML=remoteMarkup();
@@ -781,18 +810,22 @@ function mountAmbientFace(host){
  let last='',lastRead=0,readings=[],lastMinute='',lastPaintedMinute=null,sweepUntil=0,closedFrame=null;
  function paintClosedCare(){try{const source=window.SEYVEO_SIGNATURE?.getClosedCareFrame?.();if(!source?.width||!source.height||source===closedFrame)return;const ctx=image.getContext('2d',{willReadFrequently:true});ctx.clearRect(0,0,192,192);ctx.drawImage(source,0,0,192,192);if(!ctx.getImageData(0,0,192,192).data.some((v,i)=>i%4===3&&v>0))return;closedFrame=source;foreign.style.display='';placeholder.style.display='none'}catch{}}
  const fmt=new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long'});
- return Object.freeze({
-  reset(){setRemoteHere(false);clearTimeout(remoteExit);panel.hidden=true;panel.classList.remove('is-leaving');lastPaintedMinute=null;sweepUntil=0;host.dataset.minuteSweep='false'},
+ const api={
+  reset(){closePicker(false);setRemoteHere(false);clearTimeout(remoteExit);panel.hidden=true;panel.classList.remove('is-leaving');lastPaintedMinute=null;sweepUntil=0;host.dataset.minuteSweep='false'},
   remoteOpen:()=>remoteOpen,
+  editing:()=>editing,openPicker,closePicker,stepPicker,
   openRemote(){const state=window.SEYVEO_MUSIC?.state?.();if(!state?.playing||!state.loaded||state.trackIndex<0)return false;setRemoteHere(true);return true},
   closeRemote(){setRemoteHere(false)},
   capture(){paintClosedCare()},
-  paint(now=new Date(),force=false){
+  paint:paintHere
+ };
+ function paintHere(now=new Date(),force=false){
    const stamp=now.getTime();
-   const nextShape=getShape();if(host.dataset.shape!==nextShape){host.dataset.shape=nextShape;svg.setAttribute('viewBox',nextShape==='square'?'0 -35 320 390':'0 0 320 320');force=true}
+   const nextShape=editing?draftShape:getShape();if(host.dataset.shape!==nextShape){host.dataset.shape=nextShape;svg.setAttribute('viewBox',nextShape==='square'?'0 -35 320 390':'0 0 320 320');force=true}
    if(remoteOpen)paintRemote(host);
    if(force||!lastRead||stamp-lastRead>=60000||stamp<lastRead){lastRead=stamp;try{readings=window.SEYVEO_CARE_WATCH?.snapshot(now)?.readings||[]}catch{readings=[]}}
-   const face=readings.length?'harmony':'hifi';
+   const choice=editing?draft:selected;
+   const face=choice==='auto'?(readings.length?'harmony':'hifi'):choice;
    if(face!==last){host.dataset.face=face;last=face;force=true}
    const minute=pad(now.getHours())+':'+pad(now.getMinutes());
    const minuteIndex=Math.floor(stamp/60000);
@@ -805,21 +838,33 @@ function mountAmbientFace(host){
     if(force||lastMinute!==minute)paintRings(host,readings);
     paintAnalog(host,now,false);
    }else if(force||minute!==lastMinute){
+    svg.querySelectorAll('[data-sw-digit]').forEach((g,i)=>g.querySelectorAll('[data-cell]').forEach(r=>{const [y,x]=r.dataset.cell.split(',').map(Number);r.classList.toggle('on',PIXELS[minute[i]][y][x]==='1')}));
+    svg.querySelector('#swa-classic-date').textContent=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long'}).format(now).toUpperCase();
     svg.querySelector('#swa-hours').textContent=minute.slice(0,2);
     svg.querySelector('#swa-minutes').textContent=minute.slice(3);
     svg.querySelector('#swa-date').textContent=fmt.format(now).toUpperCase();
    }
-   if(face==='hifi'){
+   if(face!=='harmony')paintAnalog(host,now,false);
+   if(face==='hifi'||face==='remote'||face==='pixel'){
     // Mechanical hands stay in the outer band so they never obscure digits.
     paintAnalog(host,now,false);
     for(const [id,y1,y2] of [['pwClockHour',32,19],['pwClockMinute',40,14]])for(const line of part(host,id).children){line.setAttribute('y1',String(y1));line.setAttribute('y2',String(y2));}
    }
+   if(face==='pixel'){
+    const levels=new Float32Array(31);let valid=false;try{valid=window.SEYVEO_MOBILE_AUDIO?.readOutputSpectrum?.(levels)===true}catch{}
+    svg.querySelectorAll('#swa-segments [data-band]').forEach((g,i)=>Array.from(g.children).forEach((r,j)=>r.setAttribute('opacity',valid&&j<Math.round(levels[i]*8)?'.85':'.07')));
+   }
+   if(remoteOpen){
+    const levels=new Float32Array(31);try{window.SEYVEO_MOBILE_AUDIO?.readOutputSpectrum?.(levels)}catch{}
+    panel.querySelectorAll('.sw-remote-spectrum i').forEach((el,i)=>el.style.setProperty('--sw-level',String(.12+Math.max(0,Math.min(1,levels[i]))*.88)));
+   }
    if(host.dataset.shape==='square'){
+    if(['hifi','remote','pixel'].includes(face))for(const [id,angle,len] of [['pwClockHour',(now.getHours()%12+now.getMinutes()/60)*30,18],['pwClockMinute',(now.getMinutes()+now.getSeconds()/60)*6,24]]){const [x,y]=squarePoint(angle,12),r=Math.hypot(x-160,y-160);for(const l of part(host,id).children){l.setAttribute('y1',String(160-r+len));l.setAttribute('y2',String(160-r))}}
     const [x,y]=squarePoint(now.getSeconds()*6,5);const second=part(host,'pwClockSecond');second.removeAttribute('transform');second.setAttribute('cx',String(x));second.setAttribute('cy',String(y));
    }else{const second=part(host,'pwClockSecond');second.setAttribute('cx','160');second.setAttribute('cy','12')}
    lastMinute=minute;host.setAttribute('aria-label','Время '+minute);return face;
-  }
- });
+ }
+ return Object.freeze(api);
 }
 
 window.SEYVEO_WATCH=Object.freeze({analogDefs,analogMarkup,paintRings,paintAnalog,mountAmbientFace,faces:FACES,open});

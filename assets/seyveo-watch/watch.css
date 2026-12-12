@@ -586,3 +586,38 @@
 #svAmbientWatch .sw-remote.is-leaving{pointer-events:none;animation:swRemoteHide .22s ease both}
 @media(max-height:500px){#svAmbientWatch .sw-remote{gap:0;inset:7% 11%}#svAmbientWatch .sw-remote-head{min-height:18px;padding-top:0}#svAmbientWatch .sw-remote-controls button{height:28px;min-height:28px}#svAmbientWatch .sw-remote input[data-sw-range]{height:18px}#svAmbientWatch .sw-remote-head .sw-remote-grabber{top:-12px;height:20px;min-height:20px}#svAmbientWatch .sw-remote-spectrum{display:none}}
 @media(prefers-reduced-motion:reduce){#svAmbientWatch .sw-remote,#svAmbientWatch .sw-remote.is-leaving{animation:none!important}#svAmbientWatch :is(.sw-digital,.pw-harmony-core,#swa-pwHarmonyFace,#swa-pwClockHour,#swa-pwClockMinute){transition:none!important}}
+
+/* Ambient face selector: same dial position, compact top shape switch. */
+#svAmbientListening#svAmbientListening #svAmbientWatch[data-shape="square"]{width:calc(var(--sv-ambient-dial-size) * .8205128)!important}
+#svAmbientWatch{touch-action:none;-webkit-touch-callout:none}
+#svAmbientWatch.is-remote-open{touch-action:auto}
+#svAmbientWatch :is(.sw-classic,.sw-chameleon-hub,.sw-pixel,#swa-segments){display:none}
+#svAmbientWatch:not([data-face="harmony"]) :is(.pw-harmony-core,#swa-pwHarmonyFace){display:none}
+#svAmbientWatch[data-face="classic"] .sw-digital{display:none}
+#svAmbientWatch[data-face="classic"] .sw-classic{display:inline}
+#svAmbientWatch[data-shape="round"] .sw-classic-square,#svAmbientWatch[data-shape="square"] .sw-classic-round{display:none}
+#svAmbientWatch .sw-classic-number{font:400 19.5px Georgia,"Times New Roman",serif;fill:#dfe6ec}
+#svAmbientWatch[data-face="pixel"] #swa-time,#svAmbientWatch[data-face="pixel"] #swa-bars{display:none!important}
+#svAmbientWatch[data-face="pixel"] :is(.sw-pixel,#swa-segments){display:inline}
+#svAmbientWatch .sw-pixel rect{fill:#87c5b0;opacity:.065}
+#svAmbientWatch .sw-pixel rect.on{opacity:1}
+#svAmbientWatch.is-remote-open .sw-classic{opacity:0}
+#svAmbientWatch[data-minute-sweep="true"] .sw-square-tick{animation:swaMinutePearl .65s ease-in-out var(--swa-tick-delay,0ms) 1 both}
+#svAmbientListening #svAmbientWatch .sw-remote :is(.sw-remote-head strong,.sw-remote-track strong){font:550 clamp(11px,2.1vh,16px)/1.2 system-ui;color:#dfe6ec}
+#svAmbientListening #svAmbientWatch .sw-remote .sw-remote-track small{font-size:clamp(9px,1.6vh,12px);color:#a1b0c2}
+#svAmbientListening #svAmbientWatch .sw-remote input[data-sw-range]{touch-action:none}
+#svAmbientListening .sw-ambient-picker[hidden]{display:none!important}
+#svAmbientListening .sw-ambient-picker{position:absolute;inset:0;pointer-events:none;z-index:4;font:500 13px/1.3 system-ui}
+#svAmbientListening .sw-ambient-shapes{position:absolute;top:calc(44px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;gap:3px;padding:3px;border-radius:999px;background:#ffffff0b;box-shadow:inset 0 0 0 1px #ffffff18;pointer-events:auto}
+#svAmbientListening .sw-ambient-picker button{border:0!important;background:transparent!important;box-shadow:none!important;border-radius:999px;color:#b9c9c6;min-height:38px;padding:5px 13px;font:inherit;cursor:pointer;white-space:nowrap}
+#svAmbientListening .sw-ambient-shapes button[aria-pressed="true"]{background:#216d68!important;color:#fff}
+#svAmbientListening .sw-ambient-picker-footer{position:absolute;left:50%;bottom:calc(45px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:grid;grid-template-columns:44px minmax(100px,1fr) 44px;align-items:center;width:min(86vw,340px);pointer-events:auto}
+#svAmbientListening .sw-ambient-picker-footer div{text-align:center}
+#svAmbientListening .sw-ambient-picker-footer strong{font:550 15px/1.4 system-ui;color:#dfe6ec}
+#svAmbientListening .sw-ambient-picker-footer small{font:400 11px/1.4 system-ui;color:#91aaa4}
+#svAmbientListening .sw-ambient-picker-footer [data-ambient-step]{font-size:24px}
+#svAmbientListening .sw-ambient-picker-footer [data-ambient-done]{grid-column:1/-1;justify-self:center;color:#8ac7b5}
+#svAmbientListening[data-face-picker="true"] :is(#svAmbientNow,#svAmbientRestart,#svAmbientReview){visibility:hidden!important;pointer-events:none!important}
+#svAmbientListening[data-face-picker="true"] #svAmbientWatch{touch-action:none}
+@media(max-height:500px){#svAmbientListening .sw-ambient-shapes{top:22px}#svAmbientListening .sw-ambient-picker-footer{bottom:15px}#svAmbientListening[data-face-picker="true"] .sv-ambient-content{--sv-ambient-dial-size:min(42vh,76vw)!important}}
+@media(prefers-reduced-motion:reduce){#svAmbientWatch[data-minute-sweep="true"] .sw-square-tick{animation:none}}

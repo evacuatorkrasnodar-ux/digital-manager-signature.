@@ -240,7 +240,7 @@ function init(){
   for(let i=0;i<31;i++){const value=Number(spectrumBands[i])||0;spectrumSmooth[i]=valid?Math.max(Math.min(1,Math.max(0,value)),spectrumSmooth[i]*.78):0;const r=bars[i];if(!r)continue;const h=2+spectrumSmooth[i]*44;r.setAttribute('height',h.toFixed(2));r.setAttribute('y',(254-h).toFixed(2));r.setAttribute('opacity',valid?'.9':'.18')}
  }
  function updateNowPlaying(){
-  setupSpectrum();const state=window.SEYVEO_MUSIC?.state?.(),show=overlay.dataset.signatureWatch==='true'&&listening()&&!signatureFace?.remoteOpen?.();
+  setupSpectrum();const state=window.SEYVEO_MUSIC?.state?.(),show=overlay.dataset.signatureWatch==='true'&&listening()&&!signatureFace?.remoteOpen?.()&&!signatureFace?.editing?.();
   if(nowPlaying.hidden===show)nowPlaying.hidden=!show;if(overlay.dataset.nowPlaying!==String(show))overlay.dataset.nowPlaying=String(show);
   const original=signatureHost.querySelector('#swa-bars');if(original)original.style.display=show&&signatureHost.dataset.face!=='harmony'?'':'none';
   if(!show){nowSpectrum.setAttribute('hidden','');if(spectrumTimer)stopSpectrum();return}
@@ -320,7 +320,7 @@ function init(){
 
  function capture(){canvas.hidden=true;fallback.hidden=false;const source=$('orb')?.querySelector('canvas[data-seyveo-signature]');if(!source?.width||!source.height||source.width<4)return;try{const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)return;const ratio=Math.min(1,256/Math.max(source.width,source.height));canvas.width=Math.max(1,Math.round(source.width*ratio));canvas.height=Math.max(1,Math.round(source.height*ratio));ctx.drawImage(source,0,0,canvas.width,canvas.height);if(!ctx.getImageData(0,0,canvas.width,canvas.height).data.some((v,i)=>i%4===3&&v>0))return;canvas.hidden=false;fallback.hidden=true}catch{}}
  function notify(){document.dispatchEvent(new CustomEvent('seyveo:ambient-state',{detail:{active}}))}
- function exit(rearm=true){clearTimeout(timer);timer=0;clearTimeout(grace);grace=0;clearInterval(rotateTimer);clearInterval(shiftTimer);clearInterval(metaTimer);metaTimer=0;stopSpectrum();nowPlaying.hidden=true;overlay.dataset.nowPlaying='false';armedAt=0;armedMode='';manualLab='';reviewButton.hidden=true;reviewDetail.hidden=true;lastReviewTotal=null;lastReviewDemo=null;reviewUntil=0;if(active){lastStatusMinute=-1;presence.classList.remove('is-light-pass');signatureFace?.reset?.();active=false;currentMode='';root.classList.remove('sv-listening-ambient');overlay.classList.remove('is-active');overlay.setAttribute('aria-hidden','true');overlay.tabIndex=-1;if(document.activeElement===overlay||overlay.contains(document.activeElement)){if(previousFocus?.isConnected&&visible(previousFocus))previousFocus.focus({preventScroll:true});else overlay.blur()}previousFocus=null;gravity=null;motionSamples=0;notify();if(overlay.parentNode!==document.body)document.body.append(overlay)}if(rearm)sync()}
+ function exit(rearm=true){clearAmbientHold();ambientGesture=null;clearTimeout(timer);timer=0;clearTimeout(grace);grace=0;clearInterval(rotateTimer);clearInterval(shiftTimer);clearInterval(metaTimer);metaTimer=0;stopSpectrum();nowPlaying.hidden=true;overlay.dataset.nowPlaying='false';armedAt=0;armedMode='';manualLab='';reviewButton.hidden=true;reviewDetail.hidden=true;lastReviewTotal=null;lastReviewDemo=null;reviewUntil=0;if(active){lastStatusMinute=-1;presence.classList.remove('is-light-pass');signatureFace?.reset?.();active=false;currentMode='';root.classList.remove('sv-listening-ambient');overlay.classList.remove('is-active');overlay.setAttribute('aria-hidden','true');overlay.tabIndex=-1;if(document.activeElement===overlay||overlay.contains(document.activeElement)){if(previousFocus?.isConnected&&visible(previousFocus))previousFocus.focus({preventScroll:true});else overlay.blur()}previousFocus=null;gravity=null;motionSamples=0;notify();if(overlay.parentNode!==document.body)document.body.append(overlay)}if(rearm)sync()}
  function enter(){timer=0;const mode=scenario();if(!mode||active||mode!==armedMode){armedAt=0;armedMode='';sync();return}const parent=parentFor(mode);if(!parent)return;active=true;currentMode=mode;activeAt=performance.now();gravity=null;motionSamples=0;colorIndex=0;previousFocus=document.activeElement;if(overlay.parentNode!==parent)parent.append(overlay);paintMode(mode);capture();if(overlay.dataset.signatureWatch==='true')signatureFace?.capture?.(canvas.hidden?null:canvas);updateMeta(true);paintColor();overlay.setAttribute('aria-hidden','false');overlay.tabIndex=0;overlay.classList.add('is-active');root.classList.toggle('sv-listening-ambient',isListeningMode(mode)||mode==='standby');notify();overlay.focus({preventScroll:true});metaTimer=setInterval(sync,1000);let step=0;shiftTimer=setInterval(()=>{step++;overlay.style.setProperty('--sv-ambient-x',[-4,4,0][step%3]+'px');overlay.style.setProperty('--sv-ambient-y',[3,-3,0][step%3]+'px')},180000)}
  function sync(){syncAwake();const mode=scenario();if(!mode){if(active||armedAt||timer)exit(false);return}if(active){if(mode!==currentMode){if(homeMode(mode)&&homeMode(currentMode)){currentMode=mode;paintMode(mode);updateMeta(true);notify();return}exit(false);sync();return}updateMeta();updatePresence();return}if(armedMode!==mode){clearTimeout(timer);timer=0;if(!homeMode(armedMode)||!homeMode(mode))armedAt=0;armedMode=mode}if(!armedAt)armedAt=Date.now();if(!timer)timer=setTimeout(enter,Math.max(0,delayFor(mode)*1000-(Date.now()-armedAt)))}
  function activity(e){if(e&&!e.isTrusted)return;if(active){if(e?.type==='pointerdown'){e.preventDefault();e.stopPropagation()}exit(true)}else if(armedAt){clearTimeout(timer);timer=0;armedAt=0;sync()}}
@@ -331,7 +331,12 @@ function init(){
  function activateAmbient(e){
   if(!active||!e.isTrusted)return;
   const target=e.target?.closest?e.target:e.target?.parentElement;
-  if(target?.closest('.seyveo-reminder'))return;
+  if(target?.closest('.seyveo-reminder,.sw-ambient-picker'))return;
+  if(performance.now()<ambientGestureSuppress){if(e.cancelable)e.preventDefault();e.stopImmediatePropagation();return}
+  if(signatureFace?.editing?.()){
+   if(e.cancelable)e.preventDefault();e.stopImmediatePropagation();
+   if(!target?.closest('#svAmbientWatch')){signatureFace.closePicker(true);updateMeta(true)}return;
+  }
   // Real controls must receive their own click/input events, including on iOS.
   if(target?.closest('#svAmbientWatch .sw-remote')&&signatureFace?.remoteOpen?.())return;
   if(e.cancelable)e.preventDefault();e.stopImmediatePropagation();
@@ -341,7 +346,26 @@ function init(){
   }
   if(target?.closest('#svAmbientReview')&&!reviewButton.hidden){exit(false);if(!location.hash||location.hash==='#home'){window.dispatchEvent(new Event('seyveo:open-card-review'));}else{location.hash='#home';let attempts=0;const openReview=()=>{if(!home.hidden&&(!location.hash||location.hash==='#home'))window.dispatchEvent(new Event('seyveo:open-card-review'));else if(++attempts<20)setTimeout(openReview,50)};setTimeout(openReview,0)}return}if(target?.closest('#svAmbientRestart button')&&!restart.hidden){window.SEYVEO_MUSIC?.restartCurrentQueue?.();sync();return}const voice=target?.closest('.sv-ambient-voice')&&!voiceButton.hidden;const homeWake=signatureMode(currentMode);exit(true);if(homeWake&&location.hash&&location.hash!=='#home')location.hash='#home';if(voice)window.SEYVEO_WAKE?.offer?.()
  }
- let ambientTouch=null;
+ let ambientTouch=null,ambientGesture=null,ambientHold=0,ambientGestureSuppress=0;
+ function clearAmbientHold(){clearTimeout(ambientHold);ambientHold=0}
+ window.addEventListener('pointerdown',e=>{
+  if(!active||!e.isTrusted||e.button!==0||e.isPrimary===false||!e.target?.closest?.('#svAmbientWatch')||signatureFace?.remoteOpen?.())return;
+  clearAmbientHold();ambientGesture={id:e.pointerId,x:e.clientX,y:e.clientY,held:false};
+  if(!signatureFace?.editing?.())ambientHold=setTimeout(()=>{
+   if(!active||!ambientGesture)return;ambientGesture.held=true;signatureFace?.openPicker?.();updateMeta(true);
+  },550);
+ },{capture:true,passive:true});
+ window.addEventListener('pointermove',e=>{if(ambientGesture?.id===e.pointerId&&Math.hypot(e.clientX-ambientGesture.x,e.clientY-ambientGesture.y)>12)clearAmbientHold()},{capture:true,passive:true});
+ window.addEventListener('pointerup',e=>{
+  const g=ambientGesture;if(!g||g.id!==e.pointerId)return;ambientGesture=null;clearAmbientHold();
+  const dx=e.clientX-g.x,dy=e.clientY-g.y;
+  if(g.held){ambientGestureSuppress=performance.now()+450;return}
+  if(signatureFace?.editing?.()&&Math.abs(dx)>36&&Math.abs(dx)>Math.abs(dy)*1.3){signatureFace.stepPicker(dx<0?1:-1);ambientGestureSuppress=performance.now()+450;updateMeta(true)}
+ },{capture:true,passive:true});
+ window.addEventListener('pointercancel',()=>{ambientGesture=null;clearAmbientHold()},{capture:true,passive:true});
+ signatureHost.addEventListener('contextmenu',e=>{if(!active||signatureFace?.remoteOpen?.())return;e.preventDefault()});
+ signatureHost.addEventListener('keydown',e=>{if(!active)return;if(signatureFace?.editing?.()&&['ArrowLeft','ArrowRight','Escape','Enter'].includes(e.key)){e.preventDefault();e.stopPropagation();if(e.key==='ArrowLeft'||e.key==='ArrowRight')signatureFace.stepPicker(e.key==='ArrowRight'?1:-1);else signatureFace.closePicker(e.key==='Enter');updateMeta(true)}else if(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10')){e.preventDefault();e.stopPropagation();signatureFace?.openPicker?.();updateMeta(true)}});
+
  window.addEventListener('touchstart',e=>{
   if(!active||!e.isTrusted||e.touches.length!==1||e.target?.closest?.('.seyveo-reminder')){ambientTouch=null;return}
   const t=e.touches[0];ambientTouch={id:t.identifier,x:t.clientX,y:t.clientY};
@@ -355,10 +379,10 @@ function init(){
  },{capture:true,passive:false});
  // Desktop and keyboard-generated button clicks remain supported.
  window.addEventListener('click',activateAmbient,{capture:true,passive:false});
- overlay.addEventListener('keydown',e=>{if(e.target?.closest?.('#svAmbientWatch .sw-remote')){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();signatureFace?.closeRemote?.();updateMeta(true)}return}if((e.target===voiceButton||e.target===restartButton||e.target===reviewButton)&&e.key!=='Escape')return;if(['Enter',' ','Escape'].includes(e.key)){e.preventDefault();e.stopPropagation();exit(true)}});
+ overlay.addEventListener('keydown',e=>{if(signatureFace?.editing?.()){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();signatureFace.closePicker(false);updateMeta(true)}return}if(e.target?.closest?.('#svAmbientWatch .sw-remote')){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();signatureFace?.closeRemote?.();updateMeta(true)}return}if((e.target===voiceButton||e.target===restartButton||e.target===reviewButton)&&e.key!=='Escape')return;if(['Enter',' ','Escape'].includes(e.key)){e.preventDefault();e.stopPropagation();exit(true)}});
  for(const name of ['pointerdown','keydown','wheel','touchstart'])document.addEventListener(name,e=>{if(!active&&!overlay.contains(e.target))activity(e)},{capture:true,passive:true});
  document.addEventListener('pointermove',e=>{if(!active&&e.pointerType==='mouse'&&(Math.abs(e.movementX)+Math.abs(e.movementY)>2))activity(e)},{passive:true});
- function motion(e){if(!active||!prefs.motion||!motionReady||performance.now()-activeAt<1200)return;const a=e.accelerationIncludingGravity;if(!a||![a.x,a.y,a.z].every(Number.isFinite))return;const v=[a.x,a.y,a.z],n=Math.hypot(...v);if(n<5||n>16)return;if(!gravity){gravity=v;return}const delta=Math.hypot(...v.map((x,i)=>x-gravity[i]));const dynamic=e.acceleration;const shake=dynamic&&[dynamic.x,dynamic.y,dynamic.z].every(Number.isFinite)?Math.hypot(dynamic.x,dynamic.y,dynamic.z):0;if(delta>3.5||shake>3.5){if(++motionSamples>=2){const homeWake=signatureMode(currentMode);exit(true);if(homeWake&&location.hash&&location.hash!=='#home')location.hash='#home'}}else motionSamples=0}
+ function motion(e){if(signatureFace?.editing?.()||!active||!prefs.motion||!motionReady||performance.now()-activeAt<1200)return;const a=e.accelerationIncludingGravity;if(!a||![a.x,a.y,a.z].every(Number.isFinite))return;const v=[a.x,a.y,a.z],n=Math.hypot(...v);if(n<5||n>16)return;if(!gravity){gravity=v;return}const delta=Math.hypot(...v.map((x,i)=>x-gravity[i]));const dynamic=e.acceleration;const shake=dynamic&&[dynamic.x,dynamic.y,dynamic.z].every(Number.isFinite)?Math.hypot(dynamic.x,dynamic.y,dynamic.z):0;if(delta>3.5||shake>3.5){if(++motionSamples>=2){const homeWake=signatureMode(currentMode);exit(true);if(homeWake&&location.hash&&location.hash!=='#home')location.hash='#home'}}else motionSamples=0}
  if('DeviceMotionEvent'in window&&typeof window.DeviceMotionEvent.requestPermission!=='function')motionReady=true;
  window.addEventListener('devicemotion',motion,{passive:true});
  const musicPage=$('sayviMusicPage');
