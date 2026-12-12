@@ -716,10 +716,10 @@ function mountAmbientFace(host){
  placeholder.innerHTML='<defs><radialGradient id="swa-care-platinum" cx="30%" cy="20%" r="90%"><stop stop-color="#f8fcfb"/><stop offset=".55" stop-color="#d8e2df"/><stop offset="1" stop-color="#91a5a2"/></radialGradient><radialGradient id="swa-care-jade" cx="30%" cy="18%" r="90%"><stop stop-color="#69a99b"/><stop offset=".52" stop-color="#216d68"/><stop offset="1" stop-color="#123e3c"/></radialGradient></defs><circle cx="160" cy="160" r="28" fill="url(#swa-care-platinum)"/><path d="M160 132 A28 28 0 0 1 160 188 A14 14 0 0 1 160 160 A14 14 0 0 0 160 132Z" fill="url(#swa-care-jade)"/><circle cx="160" cy="160" r="27.6" fill="none" stroke="#bccbc6" stroke-width=".7"/>';
  core.insertBefore(placeholder,foreign);foreign.style.display='none';
  const gradient=(id,colors)=>svg.querySelectorAll('#swa-'+id+' stop').forEach((stop,i)=>{if(colors[i])stop.setAttribute('stop-color',colors[i])});
- gradient('pwhPearl',['#1d2228','#191e24','#171c22']);
+ gradient('pwhPearl',['#19243a','#121b2d','#101724']);
  gradient('pwhRimMetal',['#aab7b6','#39434a','#8e9ba0','#353e43','#a5b2b1']);
  gradient('pwhRimInset',['#424d52','#718181','#394449']);
- gradient('pwhFinalAura',['#191e24','#191e24','#191e24','#191e24']);
+ gradient('pwhFinalAura',['#121b2d','#121b2d','#121b2d','#121b2d']);
  gradient('pwhFacePearl',['#282e33','#2b3237','#252b31','#22282d']);
  gradient('pwhFaceEdge',['#434c50','#525c60','#373f43']);
  // Neutral machined platinum, independent of the green Care progress rings.
