@@ -27,7 +27,7 @@ function suspend(){clearTimeout(retryTimer);const old=engine;engine=null;readyMi
 function stop(message=''){
  const wasReplying=replying;active=false;armed=false;replying=false;dialogue=false;followUp=false;++ticket;
  clearTimeout(questionTimer);clearTimeout(replyTimer);suspend();duck(false);
- if(wasReplying)window.SEYVEO_PRIVATE_VOICE?.stop?.();
+ if(wasReplying)window.SEYVEO_PRIVATE_VOICE?.stopOwned?.('wake-command');
  state('');if(message)hint(message);
 }
 function norm(text){return String(text||'').toLocaleLowerCase('ru-RU').replace(/ё/g,'е').replace(/[,.!?;:]+/g,' ').replace(/\s+/g,' ').trim()}
@@ -54,9 +54,9 @@ function reply(message){
  const id=++ticket;replying=true;armed=false;clearTimeout(questionTimer);clearTimeout(replyTimer);suspend();duck(true);state(text);
  const finish=()=>{if(active&&replying&&id===ticket){clearTimeout(replyTimer);listenAgain()}};
  const voice=window.SEYVEO_PRIVATE_VOICE;
- if(!voice?.read){hint(text);replyTimer=setTimeout(finish,1400);return}
+ if(!voice?.readOwned){hint(text);replyTimer=setTimeout(finish,1400);return}
  replyTimer=setTimeout(()=>{if(active&&replying&&id===ticket)stop('Голосовой ответ не завершился. Включите вызов снова.');},60000);
- try{Promise.resolve(voice.read(text)).catch(finish)}catch{finish()}
+ try{if(!voice.readOwned(text,'wake-command')){hint(text);replyTimer=setTimeout(finish,1400)}}catch{finish()}
 }
 function deliver(text){
  const phrase=String(text||'').trim(),q=norm(phrase);if(!phrase)return;
@@ -64,11 +64,11 @@ function deliver(text){
  if(/^(?:отдыхай|до связи|закончим разговор|хватит разговаривать)$/u.test(q)){dialogue=false;followUp=false;reply('Хорошо. Позови меня, когда понадоблюсь.');return}
  if(/^(?:давай поговорим|давай пообщаемся|поговорим|режим разговора)$/u.test(q)){dialogue=true;reply('Я рядом. Рассказывай.');return}
  let action=null;try{action=window.SEYVEO_COMMAND?.handle?.(phrase)||window.SEYVEO_MUSIC_ACTIONS?.handle?.(phrase)}catch{}
- if(action){if(action.status==='recognition-request'){stop();action.open?.();return}reply(action.message||'Не удалось получить результат.');return}
+ if(action){if(action.status==='recognition-request'){stop();action.open?.();return}if(action.status==='clarify')followUp=true;reply(action.message||'Не удалось получить результат.');return}
  if(typeof window.SEYVEO_VOICE_EXECUTE!=='function'){reply('Помощник ещё загружается. Попробуй снова.');return}
  replying=true;armed=false;clearTimeout(questionTimer);suspend();duck(true);state(dialogue?'Обрабатываю запрос…':'Выполняю команду…');
  const id=++ticket;let answered=false;
- const finish=text=>{if(answered||!active||id!==ticket)return;answered=true;reply(text)};
+ const finish=(text,options)=>{if(answered||!active||id!==ticket)return;answered=true;if(options?.followUp===true)followUp=true;reply(text)};
  try{window.SEYVEO_VOICE_EXECUTE(phrase,{reply:finish,hint:finish,commandsOnly:!dialogue})}catch{finish('Не удалось обработать запрос.')}
  if(!answered&&active&&id===ticket)replyTimer=setTimeout(()=>{if(active&&replying&&id===ticket)listenAgain()},2500);
 }
@@ -98,11 +98,11 @@ if(status)document.body.append(status);
 $('wakeVoiceStop')?.addEventListener('click',()=>stop('Ожидание имени выключено'));
 $('wakeVoiceCancel')?.addEventListener('click',()=>$('wakeVoiceConsent')?.close());
 $('wakeVoiceConfirm')?.addEventListener('click',()=>{$('wakeVoiceConsent')?.close();try{localStorage.setItem('seyveo-wake-consent-v1','yes')}catch{}start()});
-document.addEventListener('seyveo:voice-status',e=>{if(!active||!replying)return;const stage=e.detail?.stage;if(stage==='idle'||stage==='error'){if(stage==='error')hint('Голос недоступен. Ответ показан текстом.');clearTimeout(replyTimer);listenAgain()}});
+document.addEventListener('seyveo:voice-status',e=>{if(!active||!replying||e.detail?.owner!=='wake-command')return;const stage=e.detail?.stage;if(stage==='idle'||stage==='error'){if(stage==='error')hint('Голос недоступен. Ответ показан текстом.');clearTimeout(replyTimer);listenAgain()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
-window.addEventListener('hashchange',()=>{if(!allowedRoute())stop();else if(active&&!replying){duck(armed);state(armed?'Слушаю. Что нужно?':'Ожидаю «Сэйви» или «Сэй»')}});
+window.addEventListener('hashchange',()=>{if(!allowedRoute()&&!replying)stop();else if(active&&!replying){duck(armed);state(armed?'Слушаю. Что нужно?':'Ожидаю «Сэйви» или «Сэй»')}});
 window.addEventListener('seyveo:manual-voice',()=>stop());
 window.addEventListener('pagehide',()=>stop());
-new MutationObserver(records=>{if(active&&records.some(r=>r.target.tagName==='DIALOG'&&r.target.open))stop()}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
+new MutationObserver(records=>{if(active&&!replying&&records.some(r=>r.target.tagName==='DIALOG'&&r.target.open))stop()}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
 window.SEYVEO_WAKE=Object.freeze({offer,stop:()=>stop('Ожидание имени выключено'),state:snapshot});
 })();
