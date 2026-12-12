@@ -269,14 +269,26 @@
 :root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face #pwLiveTime{color:var(--sw-night-text)}
 
 /* Direct color selector; separate preference from the application theme. */
-#svWatchGallery .sw-palette{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin:8px auto 10px;width:100%;max-width:420px}
-#svWatchGallery .sw-palette-option{min-width:0;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;padding:5px 0 2px;background:transparent!important;border:0!important;box-shadow:none!important;cursor:pointer;color:var(--text,#203c36)}
-#svWatchGallery .sw-palette-swatch{display:block;position:relative;flex:0 0 28px;width:28px;height:28px;aspect-ratio:1;border-radius:50%!important;background:var(--sw-swatch);background-clip:padding-box;border:1px solid #aeb9bd70;box-sizing:border-box;box-shadow:inset 0 1px 2px #ffffff45,inset 0 -2px 3px #00000014;transform:none!important}
-#svWatchGallery .sw-palette-option[aria-pressed="true"] .sw-palette-swatch{outline:2px solid #216d68;outline-offset:3px}
-#svWatchGallery .sw-palette-option small{display:block;max-width:100%;font-size:9px;font-weight:500;line-height:1.2;text-align:center;white-space:normal;overflow-wrap:normal}
-#svWatchGallery .sw-palette-option[aria-pressed="true"] small{font-weight:650;color:#216d68}
-#svWatchGallery[data-watch-theme="dark"] .sw-palette-option[aria-pressed="true"] .sw-palette-swatch{outline-color:var(--sw-night-green)}
-#svWatchGallery[data-watch-theme="dark"] .sw-palette-option[aria-pressed="true"] small{color:var(--sw-night-green)}
+/* Watch palette — precise circles based on the compact Notebook swatch material.
+   One painted circle, one thin edge, one selection outline. No blurred halos. */
+#svWatchGallery .sw-palette{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin:8px auto 10px;width:100%;max-width:420px;--sw-palette-selection:#216d68;--sw-swatch-edge:rgba(28,43,48,.20)}
+#svWatchGallery[data-watch-theme="dark"] .sw-palette{--sw-palette-selection:#a6d2c4;--sw-swatch-edge:rgba(236,242,248,.22)}
+#svWatchGallery .sw-palette-option{
+ box-sizing:border-box!important;display:grid!important;grid-template-rows:36px minmax(24px,auto);justify-items:center;align-items:center;
+ width:100%!important;min-width:0!important;min-height:66px!important;height:auto!important;padding:2px 0 0!important;margin:0!important;
+ gap:3px!important;background:transparent!important;border:0!important;border-radius:8px!important;box-shadow:none!important;
+ cursor:pointer;color:var(--text,#203c36);transform:none!important;filter:none!important;touch-action:manipulation;
+}
+#svWatchGallery .sw-palette-option::before,#svWatchGallery .sw-palette-option::after{content:none!important;display:none!important}
+#svWatchGallery .sw-palette-swatch{
+ display:block!important;box-sizing:border-box!important;width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;
+ max-width:28px!important;max-height:28px!important;aspect-ratio:1;border-radius:50%!important;
+ background:var(--sw-swatch)!important;background-clip:border-box!important;border:1px solid var(--sw-swatch-edge)!important;
+ box-shadow:none!important;outline:0;transform:none!important;filter:none!important;opacity:1!important;transition:none!important;
+}
+#svWatchGallery .sw-palette-option[aria-pressed="true"] .sw-palette-swatch{outline:1.5px solid var(--sw-palette-selection)!important;outline-offset:2px!important}
+#svWatchGallery .sw-palette-option small{display:block;align-self:start;max-width:100%;font-size:9px!important;font-weight:500;line-height:1.2;text-align:center;white-space:normal;overflow-wrap:normal;letter-spacing:0}
+#svWatchGallery .sw-palette-option[aria-pressed="true"] small{font-weight:650;color:var(--sw-palette-selection)}
 #svWatchGallery[data-watch-theme="dark"]{background:var(--sw-night-base);color:var(--sw-night-text)}
 #svWatchGallery[data-watch-theme="dark"] :is(.sw-palette-option,.sw-note,.sw-status){color:var(--sw-night-muted)}
 #svWatchGallery[data-watch-theme="light"]{background:#fff;color:#203c36}
