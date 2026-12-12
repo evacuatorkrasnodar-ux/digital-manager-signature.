@@ -145,7 +145,9 @@ host.innerHTML=`
    <button id="pwCycleOpen" class="pw-card pw-cycle-card" type="button" aria-expanded="false"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="7" width="22" height="21" rx="4"/><path d="M5 13h22M11 4v6M21 4v6M16 24s-5-3-5-6a2.8 2.8 0 0 1 5-1.6 2.8 2.8 0 0 1 5 1.6c0 3-5 6-5 6Z"/></svg><strong>Женский цикл</strong><small>Личный календарь</small><span class="pw-card-action" aria-hidden="true">${arrow}</span></button>
    </div>
   </div>
-  <section id="pwCareDetail" class="pw-detail" hidden>
+  <div id="pwCareSheetShade" hidden aria-hidden="true"></div>
+   <section id="pwCareDetail" class="pw-detail" hidden aria-labelledby="pwCareSheetTitle">
+    <header class="pw-care-sheet-head"><span class="pw-care-sheet-grip" aria-hidden="true"></span><strong id="pwCareSheetTitle">Настройки</strong><button id="pwCareSheetClose" type="button" aria-label="Закрыть настройки"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
    <div data-pw-panel="harmony-settings" hidden><header class="pw-panel-head"><h3>Мои цели</h3><p>Выбери то, что важно для тебя.</p><button type="submit" form="pwHarmonyForm" id="pwHarmonyDone" aria-label="Готово"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg></button></header><form id="pwHarmonyForm" class="pw-form"><div id="pwHarmonyOptions"></div><details class="pw-harmony-advanced"><summary>Дополнительные настройки</summary><div id="pwHarmonyTargets"></div><label class="pw-harmony-sound"><input type="checkbox" id="pwHarmonySound"> Мягкий звук завершения</label><p class="pw-caption">Цели необязательны. Не нужно выполнять их через силу.</p></details></form></div>
    <div data-pw-panel="care-reminders" hidden><header class="pw-panel-head"><h3>Напоминания</h3><p>По желанию, отдельно для каждого направления.</p></header><div id="pwCareReminderList" class="pw-care-reminder-list"></div><p class="pw-caption">Напоминания появляются на главной, пока SEYVEO открыто. Системные уведомления пока не подключены.</p></div>
     <div data-pw-panel="habit" hidden>
@@ -450,7 +452,28 @@ function setToolFocus(section,focused){
  $(care?'pwCareBack':'pwHealthBack').hidden=!active;
  const dialog=$('calendarSpaceDialog');
  dialog.dataset[care?'careFocus':'healthFocus']=String(active);
- if(care){if(!active||careTool!=='habit'||harmonyHabit!=='sleep'){if(dialog.dataset.sleepDetail==='true')$('calendarSpaceTitleHeading').textContent='Забота';delete dialog.dataset.sleepDetail;closeSleepPicker();}if(active)closeCareInfo();}
+ if(care){
+  const sheet=active&&CARE_TOOLS.has(careTool);
+  const dashboard=$('pwCare').querySelector('.pw-care-dashboard');
+  const detail=$('pwCareDetail');
+  dialog.dataset.careSheet=String(sheet);
+  $('pwCareSheetShade').hidden=!sheet;
+  dashboard.toggleAttribute('inert',sheet);
+  if(sheet){
+   dashboard.setAttribute('aria-hidden','true');
+   detail.setAttribute('role','dialog');detail.setAttribute('aria-modal','true');
+   const panel=detail.querySelector('[data-pw-panel="'+careTool+'"]');
+   const title=careTool==='habit'?HABITS[harmonyHabit]?.label:panel?.querySelector('h3')?.textContent;
+   $('pwCareSheetTitle').textContent=title||'Настройки';
+   detail.scrollTop=0;
+  }else{
+   dashboard.removeAttribute('aria-hidden');
+   detail.removeAttribute('role');detail.removeAttribute('aria-modal');
+  }
+  $('calendarSpaceTitleHeading').textContent='Забота';
+  if(!active||careTool!=='habit'||harmonyHabit!=='sleep'){delete dialog.dataset.sleepDetail;closeSleepPicker();}
+  if(active)closeCareInfo();
+ }
  if(active)$('svCareScroll').scrollTop=0;
 }
 function resetTools(){
@@ -502,7 +525,7 @@ function openTool(key){
    p.setAttribute('aria-pressed',String(!active&&p.dataset.pwTool===key));
  });
  setToolFocus(section,!active);
- if(!active)$(care?'pwCareBack':'pwHealthBack').focus({preventScroll:true});
+ if(!active)$(care&&careDialog.dataset.careSheet==='true'?'pwCareSheetClose':care?'pwCareBack':'pwHealthBack').focus({preventScroll:true});
  if(!active&&care&&key==='steps')fillSteps();
  if(!active&&key==='harmony-settings')mountHarmonySettings();
  if(!active&&key==='care-reminders')mountCareReminders();
@@ -1449,7 +1472,31 @@ function openSleepPicker(id){
 function syncSleepTimeButtons(){
  for(const id of ['pwSleepBed','pwSleepWake'])$(id+'Pick').textContent=$(id).value||'—:—';
 }
-careDialog.addEventListener('click',e=>{if(careDialog.dataset.sleepDetail==='true'&&e.target.closest('.sv-nav-arrow')===careDialog.querySelector(':scope > .sv-nav-arrow')){e.preventDefault();e.stopImmediatePropagation();if(sleepPickTarget){closeSleepPicker();return;}$('pwCareBack').click();}},true);
+function dismissCareSheet(){
+ if(careDialog.dataset.careSheet!=='true')return;
+ if(sleepPickTarget)closeSleepPicker();
+ $('pwCareBack').click();
+}
+$('pwCareSheetShade').addEventListener('click',dismissCareSheet);
+$('pwCareSheetClose').addEventListener('click',dismissCareSheet);
+careDialog.addEventListener('click',e=>{
+ const arrow=e.target.closest('.sv-nav-arrow');
+ if(careDialog.dataset.careSheet==='true'&&arrow&&arrow===careDialog.querySelector(':scope > .sv-nav-arrow')){
+  e.preventDefault();e.stopImmediatePropagation();dismissCareSheet();
+ }
+},true);
+careDialog.addEventListener('keydown',e=>{
+ if(careDialog.dataset.careSheet!=='true')return;
+ if(e.key==='Escape'){
+  if(sleepPickTarget||!pwDatePopup.hidden||!pwTimePopup.hidden)return;
+  e.preventDefault();e.stopImmediatePropagation();dismissCareSheet();return;
+ }
+ if(e.key!=='Tab')return;
+ const items=[...$('pwCareDetail').querySelectorAll('button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex="0"]')].filter(el=>el.tabIndex>=0&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden');
+ if(!items.length)return;
+ if(e.shiftKey&&(document.activeElement===items[0]||!items.includes(document.activeElement))){e.preventDefault();items.at(-1).focus();}
+ else if(!e.shiftKey&&(document.activeElement===items.at(-1)||!items.includes(document.activeElement))){e.preventDefault();items[0].focus();}
+},true);
 $('pwSleepBedPick').addEventListener('click',()=>openSleepPicker('pwSleepBed'));
 $('pwSleepWakePick').addEventListener('click',()=>openSleepPicker('pwSleepWake'));
 $('pwSleepPickerDone').addEventListener('click',()=>{
@@ -1489,7 +1536,8 @@ $('pwSleepRoutineClear').addEventListener('click',()=>{if(save(d=>d.sleepSchedul
 function renderHabit(){
  const h=readHarmony(),r=habitReading(harmonyHabit,h),sleep=harmonyHabit==='sleep',timed=TIMED_HABITS.has(harmonyHabit),binary=r.meta.max===1,gratitude=harmonyHabit==='gratitude';
  $('pwHabitTitle').textContent=r.meta.label;$('pwHabitDescription').textContent=sleep?'':(r.meta.note||HABIT_COPY[harmonyHabit]);$('pwHabitDescription').hidden=sleep;
- if(sleep){careDialog.dataset.sleepDetail='true';$('calendarSpaceTitleHeading').textContent='Сон';}else if(careDialog.dataset.sleepDetail==='true'){delete careDialog.dataset.sleepDetail;$('calendarSpaceTitleHeading').textContent='Забота';}
+ if(sleep){careDialog.dataset.sleepDetail='true';}else{delete careDialog.dataset.sleepDetail;}
+ if(careDialog.dataset.careSheet==='true')$('pwCareSheetTitle').textContent=r.meta.label;
  $('pwHabitIcon').innerHTML=harmonyIcon(r.meta.icon);$('pwHabitArc').style.strokeDasharray=(r.ratio*100)+' 100';
  $('pwHabitOrbit').dataset.kind=harmonyHabit;
  $('pwHabitOrbit').classList.toggle('is-done',r.goal>0&&r.ratio>=1);
