@@ -1780,3 +1780,29 @@
 :is(#calendarSpaceDialog[data-space="care"] #pwHarmonyFlower,#svHomeCare) > #pwHarmonyQuick:not([hidden]) .pw-quick-buttons>button.pw-quick-primary{background:#216d68!important;color:#fff!important;border:1px solid #216d68!important;box-shadow:none!important}
 :is(#calendarSpaceDialog[data-space="care"] #pwHarmonyFlower,#svHomeCare) > #pwHarmonyQuick:not([hidden]) .pw-quick-form .pw-quick-primary[type="submit"]{display:grid;place-items:center;overflow:hidden;padding:0!important;line-height:1;background:#216d68!important;color:#fff!important;border:0!important;box-shadow:none!important}
 :is(#calendarSpaceDialog[data-space="care"] #pwHarmonyFlower,#svHomeCare) > #pwHarmonyQuick:not([hidden]) .pw-quick-form .pw-quick-primary[type="submit"] svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+
+/* Sleep routine — shared SEYVEO time drums, one open picker at a time. */
+#calendarSpaceDialog[data-space="care"] #pwCare #pwHabitDescription[hidden],#calendarSpaceDialog[data-space="care"] #pwCare #pwSleepTimePicker[hidden]{display:none!important}
+#calendarSpaceDialog[data-space="care"] #pwCare #pwHabitOrbit[data-kind="sleep"]{width:128px;margin:4px auto 10px;gap:3px}
+#calendarSpaceDialog[data-space="care"] #pwCare #pwHabitOrbit[data-kind="sleep"] #pwHabitIcon svg{width:30px;height:30px}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-sleep-routine{gap:7px;padding:0}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-sleep-routine-form{gap:8px}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-sleep-times{gap:8px}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-sleep-time-control{display:grid;gap:2px;min-width:0;text-align:center;padding:8px 10px 5px;background:var(--sv-volume-card-face,var(--card2));border-radius:18px}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-sleep-time-control>span{font-size:12px;color:var(--secondary)}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-sleep-time-control>button{width:100%;min-height:44px;background:transparent!important;border:0!important;box-shadow:none!important;font:500 24px/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--text);font-variant-numeric:tabular-nums;padding:3px!important}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-sleep-time-control>button[aria-expanded="true"]{color:#216d68;background:rgba(33,109,104,.09)!important}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-sleep-time-picker{width:min(100%,290px);margin:0 auto;padding:0 12px 4px;box-sizing:border-box}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-sleep-time-picker>header{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;position:static!important;padding:0!important;background:none!important;box-shadow:none!important}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-sleep-time-picker>header>strong{grid-column:2;font-size:13px;font-weight:600}
+#calendarSpaceDialog[data-space="care"] #pwCare #pwSleepPickerDone{grid-column:3;display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;color:#216d68}
+#calendarSpaceDialog[data-space="care"] #pwCare #pwSleepPickerDone svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-sleep-wheel-pair{display:grid;grid-template-columns:minmax(0,1fr) 14px minmax(0,1fr);align-items:end;gap:4px;text-align:center}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-sleep-wheel-pair>div{min-width:0}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-sleep-wheel-pair>div>span{font-size:11px;color:var(--secondary)}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-sleep-wheel-pair>b{align-self:end;height:200px;display:grid;place-items:center;font-size:19px;font-weight:500;color:var(--secondary)}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-sleep-planned{gap:0;padding:2px}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-sleep-planned strong{font-size:22px}
+#calendarSpaceDialog[data-space="care"] #pwCare #pwSleepRoutineForm>button[type="submit"]{justify-self:center;width:min(100%,250px);min-height:44px;padding:8px 16px!important;background:#216d68!important;color:#fff!important;border:0!important;border-radius:999px!important;box-shadow:none!important;font-size:14px;font-weight:550;text-decoration:none}
+#calendarSpaceDialog[data-space="care"] #pwCare #pwSleepRoutine>.pw-caption{font-size:11px;line-height:1.4;margin:0;text-align:center;color:var(--secondary)}
+#calendarSpaceDialog[data-space="care"] #pwCare .pw-sleep-morning{gap:3px}
