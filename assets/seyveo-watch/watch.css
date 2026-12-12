@@ -664,3 +664,20 @@
 #svAmbientWatch .sw-remote-volume{grid-template-columns:calc(var(--swa-control-unit,1px)*14) minmax(0,1fr);margin:0 9%}
 #svAmbientWatch .sw-remote-volume svg{width:100%;height:auto}
 @media(max-height:500px){#svAmbientWatch .sw-remote{inset:10% 14%;gap:1px}#svAmbientWatch .sw-remote-spectrum,#svAmbientWatch .sw-remote-head strong{display:none}}
+
+/* Live Signature polish: rectangular watch uses the round optical field,
+   not a stretched glow. The original animated Signature canvas is retained. */
+#svWatchGallery .sw-stage[data-shape="square"].is-live-face .sw-square-live-depth{display:inline!important;pointer-events:none}
+#svWatchGallery .sw-stage[data-shape="square"].is-live-face .pw-harmony-core{transform:scale(3.55)}
+#svWatchGallery .sw-stage[data-shape="square"].is-live-face .pw-harmony-live-surface canvas{filter:contrast(1.055) saturate(1.045)}
+#svWatchGallery[data-watch-theme="dark"] #sw-square-live-aura stop:nth-child(1){stop-color:var(--sw-night-aura)}
+#svWatchGallery[data-watch-theme="dark"] #sw-square-live-aura stop:nth-child(2){stop-color:var(--sw-night-mid)}
+#svWatchGallery[data-watch-theme="dark"] #sw-square-live-aura stop:nth-child(3){stop-color:var(--sw-night-base)}
+#svWatchGallery[data-watch-theme="dark"] #sw-square-live-aura stop:nth-child(4){stop-color:var(--sw-night-edge)}
+#svWatchGallery[data-watch-theme="light"] #sw-square-live-aura stop:nth-child(1){stop-color:#fff}
+#svWatchGallery[data-watch-theme="light"] #sw-square-live-aura stop:nth-child(2){stop-color:#eaf3f0}
+#svWatchGallery[data-watch-theme="light"] #sw-square-live-aura stop:nth-child(3){stop-color:#e1ebe7}
+#svWatchGallery[data-watch-theme="light"] #sw-square-live-aura stop:nth-child(4){stop-color:#cfdfda}
+#svWatchGallery[data-watch-theme="light"] #sw-square-live-shadow stop:nth-child(1){stop-opacity:.17;stop-color:#456d65}
+#svWatchGallery[data-watch-theme="light"] #sw-square-live-shadow stop:nth-child(2){stop-opacity:.07;stop-color:#456d65}
+#svWatchGallery .sw-stage[data-shape="round"] .sw-live-presence{font-size:clamp(7px,2.25vw,10px);letter-spacing:.105em}
