@@ -580,6 +580,19 @@
 #svWatchGallery.is-power-saver .sw-stage{
  grid-row:4;grid-column:1;align-self:center;justify-self:center;margin:0!important;
 }
+/* Anchor the watch at the original optical center, independently of metadata. */
+#svWatchGallery.is-power-saver:not(.is-saver-editing) > .sw-stage{
+ grid-row:1 / -1;position:relative;top:-23px;z-index:0;
+}
+#svWatchGallery.is-power-saver:not(.is-saver-editing) > :is(.sw-saver-presence,.sw-saver-review,.sw-saver-track,.sw-saver-return){position:relative;z-index:3}
+#svWatchGallery.is-power-saver:not(.is-saver-editing) .sw-stage .sw-live-presence{display:none!important}
+@media(max-height:500px){
+ #svWatchGallery.is-power-saver:not(.is-saver-editing) > .sw-stage{top:-14px}
+}
+@media(max-height:440px){
+ #svWatchGallery.is-power-saver:not(.is-saver-editing)[open]{grid-template-rows:16px 24px 30px minmax(0,1fr) 22px}
+ #svWatchGallery.is-power-saver:not(.is-saver-editing) > .sw-stage{top:0}
+}
 #svWatchGallery .sw-saver-presence{grid-row:1;grid-column:1;align-self:center;text-align:center;font:500 11px/1.35 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;opacity:.76;cursor:pointer}
 #svWatchGallery .sw-saver-track{grid-row:3;grid-column:1;min-width:0;width:min(100%,440px);text-align:center;cursor:pointer}
 #svWatchGallery .sw-saver-track :is(strong,small){display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 13px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
