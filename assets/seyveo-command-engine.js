@@ -742,5 +742,34 @@ function execute(intent,q){
  return action?{...action,intent}:reply('Эта функция сейчас недоступна.','unavailable');
 }
 function handle(raw){const parsed=parseSpoken(raw);if(!parsed)return null;const {q,intent}=parsed;try{return execute(intent,q)}catch(error){console.error('[SEYVEO Command]',intent,error);return result(intent,'Не удалось выполнить команду. Попробуй ещё раз.','error')}}
-w.SEYVEO_COMMAND=Object.freeze({understand,handle,version:7,intents:()=>grammar.map(x=>x[0])});
+// Fallbacks do not execute actions or claim knowledge. Separate unclear speech from a question beyond command mode.
+const fallbackPools=Object.freeze({
+ "unclear": [
+  "Хм… Не совсем поняла. Можешь повторить?",
+  "Кажется, я не уловила мысль. Скажи ещё раз?",
+  "Подожди, давай уточним. Что ты хочешь сделать?",
+  "Не хочу угадывать за тебя. Скажи чуть иначе?"
+ ],
+ "unknown": [
+  "Хм… Тут я не уверена. Не хочу отвечать наугад.",
+  "Хороший вопрос. Точного ответа сейчас у меня нет.",
+  "Не буду придумывать. Тебе нужен точный ответ.",
+  "Знаешь, пока не могу ответить уверенно."
+ ],
+ "unavailable": [
+  "Похоже, сейчас не получается. Попробуем ещё раз?",
+  "Хм… Пока не вышло. Давай попробуем чуть позже."
+ ],
+ "conversationOffer": [
+  "Можем обсудить это подробнее. Просто скажи: давай поговорим.",
+  "Это скорее вопрос для разговора. Скажи: давай поговорим."
+ ]
+});
+function fallback(raw,kind){
+ const q=normalize(raw);
+ const key=Object.hasOwn(fallbackPools,kind)?kind:/^(?:почему|зачем|когда|где|кто|что такое|как|сколько|какой|какая|какие|расскажи о|объясни)(?:\s|$)/u.test(q)?'conversationOffer':'unclear';
+ const lines=fallbackPools[key],id='fallback:'+key,i=rotation.get(id)||0;rotation.set(id,(i+1)%lines.length);
+ return result('fallback.'+key,lines[i],key==='unclear'?'clarify':'answer');
+}
+w.SEYVEO_COMMAND=Object.freeze({understand,handle,fallback,version:8,intents:()=>grammar.map(x=>x[0])});
 })();
