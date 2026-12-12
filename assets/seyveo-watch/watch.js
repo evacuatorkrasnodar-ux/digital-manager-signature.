@@ -219,14 +219,14 @@ function paintSpectrum(){
  if(!valid)bands.fill(0);
  for(let i=0;i<31;i++)smooth[i]=valid?Math.max(bands[i],smooth[i]*.78):0;
  const audioActive=valid&&bands.some(value=>value>.024),remoteOpen=stage.classList.contains('is-remote-open');
- if(!remoteOpen&&face!=='pixel')dialog.querySelectorAll('#sw-bars [data-band]').forEach((r,i)=>{const h=2+smooth[i]*44;r.setAttribute('height',h.toFixed(2));r.setAttribute('y',(254-h).toFixed(2));r.setAttribute('opacity',valid?'.9':'.18')});
+ if(!remoteOpen&&face!=='pixel')dialog.querySelectorAll('#sw-bars [data-band]').forEach((r,i)=>{const h=2+Math.round(smooth[i]*44*2)/2;const height=String(h),y=String(254-h),opacity=valid?'.9':'.18';if(r.getAttribute('height')!==height)r.setAttribute('height',height);if(r.getAttribute('y')!==y)r.setAttribute('y',y);if(r.getAttribute('opacity')!==opacity)r.setAttribute('opacity',opacity)});
  else if(!remoteOpen){
   const matrix=dialog.querySelector('#sw-segments'),mode=audioActive?'music':'idle';
   if(matrix.dataset.mode!==mode)matrix.dataset.mode=mode;
   const frame=pixelMatrixLevels(audioActive,performance.now());
   dialog.querySelectorAll('#sw-segments [data-band]').forEach((g,i)=>Array.from(g.children).forEach((r,j)=>{
    const opacity=frame[i][j],previous=Number(r.getAttribute('opacity'));
-   if(!Number.isFinite(previous)||Math.abs(previous-opacity)>.012)r.setAttribute('opacity',opacity.toFixed(3));
+   if(!Number.isFinite(previous)||Math.abs(previous-opacity)>(powerSaver ? .035 : .012))r.setAttribute('opacity',opacity.toFixed(3));
   }));
  }
  const status=dialog.querySelector('.sw-status'),value=audioActive?'Спектр музыкального выхода · 31 полоса':'Эквалайзер мягко дышит в ожидании музыки';
@@ -237,6 +237,9 @@ function paintSpectrum(){
 }
 // Live presence mirrors the Home caption, using the existing clock tick.
 let liveStatusState='',liveStatusPass=0,liveStatusVoice='';
+let lastRemotePaintSecond=-1,saverMetaAt=0,saverReviewTotal=null,saverReviewUntil=0,saverReviewMessage='',saverRecommendation=null;
+const saverAudioPlaying=()=>{const a=document.getElementById('sayviMusicAudio');return !!a&&!a.paused&&!a.ended&&!a.error;};
+const setSaverText=(n,v)=>{if(n.textContent!==v)n.textContent=v;};
 function paintLiveStatus(now=Date.now()){
  const line=stage?.querySelector('.sw-live-presence');if(!line)return;
  const visible=!!dialog?.open&&face==='live'&&!document.hidden;
@@ -289,11 +292,11 @@ function tick(){
  }
  if(isChameleon())paintChameleon();
  if(hasSpectrum()){
-  const active=!!window.SEYVEO_MUSIC?.state?.()?.playing||stage.classList.contains('is-remote-open');
-  if(!powerSaver||active&&now.getTime()-lastSaverSpectrum>=250||lastSaverPlaying!==active){paintSpectrum();lastSaverSpectrum=now.getTime();lastSaverPlaying=active;}
+  const active=saverAudioPlaying(),remote=stage.classList.contains('is-remote-open');
+  if(!queueOpen()&&(!powerSaver||(active||remote)&&now.getTime()-lastSaverSpectrum>=100||lastSaverPlaying!==active)){paintSpectrum();lastSaverSpectrum=now.getTime();lastSaverPlaying=active;}
  }
- if(powerSaver)paintSaverCaption();
- if(hasSpectrum()&&stage.classList.contains('is-remote-open')){paintRemote();if(queueOpen())paintQueue();}
+ if(powerSaver&&now.getTime()-saverMetaAt>=1000){saverMetaAt=now.getTime();paintSaverCaption();}
+ if(hasSpectrum()&&stage.classList.contains('is-remote-open')&&(!powerSaver||second!==lastRemotePaintSecond)){lastRemotePaintSecond=second;paintRemote();if(queueOpen())paintQueue();}
 }
 function selectFace(id){
  if(!FACES.some(f=>f.id===id))return;
@@ -740,8 +743,13 @@ function layoutNativeWatchCore(){
 function createGallery(){
  dialog=document.createElement('dialog');dialog.id='svWatchGallery';dialog.setAttribute('aria-labelledby','sw-gallery-title');
  dialog.innerHTML='<header class="sw-header"><button type="button" class="sw-close" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg></button><strong id="sw-gallery-title">Циферблаты</strong><span></span></header><div class="sw-shapes" role="group" aria-label="Форма часов"><button type="button" data-sw-shape="round">Круглые</button><button type="button" data-sw-shape="square">Прямоугольные</button></div><div class="sw-stage pw-harmony-flower is-face" role="group">'+gallerySvg()+'<div class="sw-live-presence" role="status" aria-live="polite" hidden><span class="sw-live-presence-letters"></span><span class="sw-live-presence-light" aria-hidden="true"></span></div><button type="button" class="sw-time-button" aria-label="Сказать время. Удержание — разговор с Сэйви"></button>'+remoteMarkup()+careMarkup()+'</div><p class="sw-name"></p>'+paletteMarkup()+'<div class="sw-choices" role="group" aria-label="Выбор циферблата">'+FACES.map(f=>'<button type="button" data-sw-choice="'+f.id+'" aria-label="'+f.name+' — '+f.label+'">'+f.name+'</button>').join('')+'</div><p class="sw-status"></p><p class="sw-note">Выбор сохраняется на этом устройстве. Для установки на физические часы потребуется нативное приложение.</p>';
- dialog.insertAdjacentHTML('beforeend','<div class="sw-saver-presence" hidden></div><div class="sw-saver-track" hidden><strong></strong><small></small></div><button type="button" class="sw-saver-return" aria-label="Вернуться из заставки" hidden><span></span></button>');
+ dialog.insertAdjacentHTML('beforeend','<div class="sw-saver-presence" hidden></div><button type="button" class="sw-saver-review" hidden><strong></strong><small hidden></small></button><div class="sw-saver-track" hidden><strong></strong><small></small><button type="button" class="sw-saver-restart" hidden>Включить ещё раз</button></div><button type="button" class="sw-saver-return" aria-label="Вернуться из заставки" hidden><span>Ambient · режим экономии</span></button>');
  dialog.querySelector('.sw-saver-return').addEventListener('click',()=>{if(performance.now()<saverSuppress)return;if(saverEditing)closeSaverPicker();else closePowerSaver();});
+ dialog.querySelector('.sw-saver-restart').addEventListener('click',e=>{e.stopPropagation();window.SEYVEO_MUSIC?.restartCurrentQueue?.();paintSaverCaption();});
+ dialog.querySelector('.sw-saver-review').addEventListener('click',e=>{e.stopPropagation();const reminder=document.querySelector('.seyveo-reminder');closePowerSaver();if(reminder)return;if(!location.hash||location.hash==='#home'){window.dispatchEvent(new Event('seyveo:open-card-review'));}else{location.hash='#home';let n=0;const reveal=()=>{const h=document.getElementById('homePage');if((!h||!h.hidden)&&location.hash==='#home')window.dispatchEvent(new Event('seyveo:open-card-review'));else if(++n<20)setTimeout(reveal,50)};setTimeout(reveal,100);}});
+ document.addEventListener('seyveo:music-state',()=>{if(powerSaver&&dialog.open){paintSaverCaption();scheduleWatchTick();}});
+ window.addEventListener('seyveo:review-count',()=>{if(powerSaver&&dialog.open)paintSaverCaption();});
+ window.addEventListener('seyveo:home-recommendation-changed',e=>{const d=e.detail;saverRecommendation=d&&typeof d.title==='string'?{title:d.title.trim().slice(0,100),isDemo:d.isDemo===true,at:Date.now()}:null;});
  bindSaverGestures();
  dialog.addEventListener('click',event=>{if(!powerSaver||saverEditing||performance.now()<saverSuppress||event.defaultPrevented)return;const target=event.target;if(target===dialog||target===stage||target.closest('.sw-saver-presence,.sw-saver-track'))closePowerSaver();});
  document.body.append(dialog);stage=dialog.querySelector('.sw-stage');
@@ -777,7 +785,7 @@ function openSaverPicker(){
 }
 function bindSaverGestures(){
  // iOS uses native TouchEvents here. Mouse/pen use PointerEvents; never process both.
- const interactive=t=>t?.closest?.('.sw-time-button,.sw-care-trigger,.sw-remote-open,.sw-remote,.sw-care-overlay');
+ const interactive=t=>t?.closest?.('.sw-time-button,.sw-care-trigger,.sw-remote-open,.sw-remote,.sw-care-overlay,.sw-saver-review,.sw-saver-restart');
  const controls=t=>t?.closest?.('[data-sw-palette],[data-sw-shape],[data-sw-choice]');
  const inside=t=>!!t?.closest?.('#svWatchGallery');
  function begin(id,x,y,target){
@@ -830,22 +838,31 @@ function bindSaverGestures(){
  dialog.addEventListener('contextmenu',e=>{if(powerSaver)e.preventDefault();});
 }
 function paintSaverCaption(){
- const caption=dialog.querySelector('.sw-saver-track'),line=dialog.querySelector('.sw-saver-presence');
- const state=window.SEYVEO_MUSIC?.state?.(),audio=document.getElementById('sayviMusicAudio');
- const playing=!!(state?.playing||(audio&&!audio.paused&&!audio.ended&&!audio.error));
- const title=playing?document.getElementById('sayviMusicTrack')?.textContent?.trim()||'':'';
- const artist=title?document.getElementById('sayviMusicArtist')?.textContent?.trim()||'':'';
+ if(!powerSaver||!dialog?.open)return;
+ const caption=dialog.querySelector('.sw-saver-track'),line=dialog.querySelector('.sw-saver-presence'),restart=caption.querySelector('.sw-saver-restart'),review=dialog.querySelector('.sw-saver-review');
+ const state=window.SEYVEO_MUSIC?.state?.(),playing=saverAudioPlaying()||!!state?.playing,finished=!playing&&state?.queueFinished===true;
+ const title=finished?'Музыка закончилась':playing?document.getElementById('sayviMusicTrack')?.textContent?.trim()||'Музыка':'';
+ const artist=finished?'Сэйви · включить музыку снова?':title?document.getElementById('sayviMusicArtist')?.textContent?.trim()||'':'';
  const key=title+'|'+artist;
- if(key!==lastSaverTrack){lastSaverTrack=key;caption.querySelector('strong').textContent=title;caption.querySelector('small').textContent=artist;}
- caption.hidden=!title;
- line.hidden=face==='live';line.textContent=navigator.onLine===false?'Сэйви · нет связи':'Сэйви · на связи';
+ if(key!==lastSaverTrack){lastSaverTrack=key;setSaverText(caption.querySelector('strong'),title);setSaverText(caption.querySelector('small'),artist);}
+ caption.hidden=!title;restart.hidden=!finished;
+ line.hidden=false;setSaverText(line,navigator.onLine===false?'Сэйви · нет связи':'Сэйви · на связи');
+ let total=0,demo=0;try{total=Math.max(0,Math.floor(Number(window.SEYVEO_REVIEW_CARDS?.count?.())||0));demo=Math.min(total,Math.max(0,Math.floor(Number(window.SEYVEO_LIVING_MOMENT?.reviewCount?.())||0)))}catch{}
+ const now=Date.now(),reminder=document.querySelector('.seyveo-reminder');
+ let discreet=window.SEYVEO_DISCREET_MODE===true;try{discreet=discreet||localStorage.getItem('seyveo-discreet-mode-v1')==='on'}catch{}
+ if(total&&saverReviewTotal!==null&&total>saverReviewTotal){const item=saverRecommendation;saverReviewMessage=demo===total?'Новое учебное уведомление':'Новое уведомление Сэйви';if(item&&now-item.at<15000&&!discreet&&item.isDemo===(demo===total))saverReviewMessage=(item.isDemo?'Учебное · ':'')+item.title;saverReviewUntil=now+8000;}
+ if(!total||total<(saverReviewTotal??0))saverReviewUntil=0;saverReviewTotal=total;
+ const k=total%10,h=total%100,noun=h>=11&&h<=14?'уведомлений':k===1?'уведомление':k>=2&&k<=4?'уведомления':'уведомлений';
+ const label=reminder?'Напоминание Сэйви':total?total+' '+noun+(demo===total?' · учебные':demo?' · '+demo+' учебн.':''):'';
+ const detail=reminder&&!discreet?reminder.querySelector('.seyveo-reminder-title')?.textContent?.trim()||'':!discreet&&now<saverReviewUntil?saverReviewMessage:'';
+ review.hidden=!label;setSaverText(review.querySelector('strong'),label);setSaverText(review.querySelector('small'),detail);review.querySelector('small').hidden=!detail;
 }
 function scheduleWatchTick(){
  clearTimeout(timer);
  if(!dialog?.open||document.hidden){timer=0;return;}
- const playing=!!window.SEYVEO_MUSIC?.state?.()?.playing;
+ const playing=saverAudioPlaying();
  const interactive=stage.classList.contains('is-remote-open')||!!careMode;
- const delay=!powerSaver?100:interactive||playing&&hasSpectrum()?250:Math.max(40,1000-Date.now()%1000+12);
+ const delay=!powerSaver?100:playing&&hasSpectrum()&&!queueOpen()?100:interactive?250:Math.max(40,1000-Date.now()%1000+12);
  timer=setTimeout(()=>{timer=0;tick();scheduleWatchTick();},delay);
 }
 function open(){
@@ -855,7 +872,7 @@ function open(){
 }
 function openPowerSaver(){
  if(!dialog)createGallery();if(dialog.open||document.hidden)return false;
- powerSaver=true;lastSaverPlaying=null;lastSaverSpectrum=0;lastSaverTrack='';
+ powerSaver=true;lastSaverPlaying=null;lastSaverSpectrum=0;lastSaverTrack='';saverMetaAt=0;saverReviewTotal=null;saverReviewUntil=0;lastRemotePaintSecond=-1;
  dialog.classList.add('is-power-saver');dialog.style.removeProperty('--sw-saver-chameleon');dialog.querySelector('.sw-saver-return').hidden=false;
  document.documentElement.classList.add('sv-listening-ambient');
  try{if(!open())throw Error('Watch already open');}
@@ -868,7 +885,7 @@ function closePowerSaver(){if(powerSaver&&dialog?.open){dialog.close();finishPow
 function finishPowerSaver(){
  if(!powerSaver)return;
  clearTimeout(saverHold);clearTimeout(saverIdle);saverGesture=null;closeSaverPicker();saverSuppress=0;
- powerSaver=false;dialog.classList.remove('is-power-saver');dialog.querySelector('.sw-saver-return').hidden=true;dialog.querySelector('.sw-saver-track').hidden=true;dialog.querySelector('.sw-saver-presence').hidden=true;document.documentElement.classList.remove('sv-listening-ambient');
+ powerSaver=false;dialog.classList.remove('is-power-saver');dialog.querySelector('.sw-saver-return').hidden=true;dialog.querySelector('.sw-saver-track').hidden=true;dialog.querySelector('.sw-saver-presence').hidden=true;dialog.querySelector('.sw-saver-review').hidden=true;document.documentElement.classList.remove('sv-listening-ambient');
  document.dispatchEvent(new CustomEvent('seyveo:ambient-state',{detail:{active:false}}));
 }
 document.addEventListener('click',e=>{if(e.target.closest('#svSmartWatchGallery'))open()});
