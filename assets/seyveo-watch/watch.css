@@ -530,11 +530,11 @@
 #svWatchGallery .sw-stage.is-classic .pw-clock-minute{stroke-width:2.8!important}
 #svWatchGallery .sw-stage.is-classic .pw-clock-second{r:1.65!important}
 #svWatchGallery .sw-stage.is-chameleon :is(.pw-clock-hour-rim,.pw-clock-minute-rim){stroke:var(--sw-hand-edge)!important}
-#svWatchGallery .sw-stage[data-face="hifi"]:not(.is-remote-open) :is(#swg-pwClockHour,#swg-pwClockMinute){display:inline}
-#svWatchGallery .sw-stage[data-face="hifi"] .pw-clock-hour-rim{stroke-width:4.8!important}
-#svWatchGallery .sw-stage[data-face="hifi"] .pw-clock-minute-rim{stroke-width:3.5!important}
-#svWatchGallery .sw-stage[data-face="hifi"] .pw-clock-hour{stroke-width:3.8!important}
-#svWatchGallery .sw-stage[data-face="hifi"] .pw-clock-minute{stroke-width:2.6!important}
+#svWatchGallery .sw-stage.is-digital:not(.is-remote-open) :is(#swg-pwClockHour,#swg-pwClockMinute){display:inline}
+#svWatchGallery .sw-stage.is-digital .pw-clock-hour-rim{stroke-width:4.8!important}
+#svWatchGallery .sw-stage.is-digital .pw-clock-minute-rim{stroke-width:3.5!important}
+#svWatchGallery .sw-stage.is-digital .pw-clock-hour{stroke-width:3.8!important}
+#svWatchGallery .sw-stage.is-digital .pw-clock-minute{stroke-width:2.6!important}
 #svWatchGallery .sw-stage[data-minute-sweep="true"] :is(.pw-clock-tick,.sw-square-tick){animation:swGalleryMinutePearl .65s ease-in-out var(--sw-tick-delay,0ms) 1 both}
 @keyframes swGalleryMinutePearl{35%{stroke:#77838c;opacity:1}65%{stroke:#b3bdc5;opacity:1}}
 #svWatchGallery[data-watch-theme="dark"] .sw-stage[data-minute-sweep="true"] :is(.pw-clock-tick,.sw-square-tick){animation-name:swGalleryMinutePearlDark}
@@ -573,7 +573,10 @@
 #svWatchGallery.is-power-saver[data-watch-theme="light"][open]{background:#e5ebe8!important;color:#38554f!important}
 #svWatchGallery.is-power-saver::backdrop{background:#000}
 #svWatchGallery.is-power-saver > :not(.sw-stage,.sw-saver-presence,.sw-saver-track,.sw-saver-return){display:none!important}
-#svWatchGallery.is-power-saver.is-saver-chameleon[open]{background:var(--sw-saver-chameleon,var(--sw-night-edge,#101418))!important}
+#svWatchGallery.is-saver-chameleon[open]{background:var(--sw-saver-chameleon,#101c21)!important;color:#eef5f1!important;transition:background-color 1.4s ease}
+#svWatchGallery.is-saver-chameleon[data-chameleon-mode="ambient"][open]{transition-duration:12s}
+#svWatchGallery.is-saver-chameleon[open] :is(.sw-note,.sw-status,.sw-saver-presence,.sw-saver-track){color:#dce7e5}
+@media(prefers-reduced-motion:reduce){#svWatchGallery.is-saver-chameleon[open]{transition:none!important}}
 #svWatchGallery.is-power-saver .sw-stage{
  grid-row:2;grid-column:1;align-self:center;justify-self:center;box-sizing:border-box;
  width:min(88vw,520px,max(72px,calc((100vh - 166px) * .8205)))!important;
