@@ -256,8 +256,10 @@ function tick(){
  const now=new Date(),second=Math.floor(now.getTime()/1000);
  if(second!==lastSecond){
   const previousSecond=lastSecond;lastSecond=second;paintLiveStatus(now.getTime());paintAnalog(stage,now,face==='live');
-  if((face==='harmony'||face==='hifi')&&previousSecond===second-1&&now.getSeconds()===0)stage.dataset.minuteSweep='true';
-  else if(now.getSeconds()>=3||previousSecond!==second-1)stage.dataset.minuteSweep='false';
+  // One clockwise pearl pass on every face at the minute boundary.
+  const minuteChanged=previousSecond>=0&&Math.floor(previousSecond/60)!==Math.floor(second/60);
+  if(minuteChanged&&second>previousSecond&&now.getSeconds()<3)stage.dataset.minuteSweep='true';
+  else if(now.getSeconds()>=3||previousSecond<0||second<previousSecond)stage.dataset.minuteSweep='false';
   // Hybrid Digital Hi-Fi: mechanical hands stay out of the numerals and spectrum.
   if(face==='hifi')for(const [id,y1,y2] of [['pwClockHour',47,27],['pwClockMinute',57,18]])for(const line of part(stage,id).children){line.setAttribute('y1',String(y1));line.setAttribute('y2',String(y2));}
   const dot=part(stage,'pwClockSecond');
