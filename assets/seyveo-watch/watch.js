@@ -293,7 +293,7 @@ function tick(){
  if(isChameleon())paintChameleon();
  if(hasSpectrum()){
   const active=saverAudioPlaying(),remote=stage.classList.contains('is-remote-open');
-  if(!queueOpen()&&(!powerSaver||(active||remote)&&now.getTime()-lastSaverSpectrum>=100||lastSaverPlaying!==active)){paintSpectrum();lastSaverSpectrum=now.getTime();lastSaverPlaying=active;}
+  if(!queueOpen()&&(!powerSaver||(active||remote)&&now.getTime()-lastSaverSpectrum>=67||lastSaverPlaying!==active)){paintSpectrum();lastSaverSpectrum=now.getTime();lastSaverPlaying=active;}
  }
  if(powerSaver&&now.getTime()-saverMetaAt>=1000){saverMetaAt=now.getTime();paintSaverCaption();}
  if(hasSpectrum()&&stage.classList.contains('is-remote-open')&&(!powerSaver||second!==lastRemotePaintSecond)){lastRemotePaintSecond=second;paintRemote();if(queueOpen())paintQueue();}
@@ -747,7 +747,7 @@ function createGallery(){
  dialog.querySelector('.sw-saver-return').addEventListener('click',()=>{if(performance.now()<saverSuppress)return;if(saverEditing)closeSaverPicker();else closePowerSaver();});
  dialog.querySelector('.sw-saver-restart').addEventListener('click',e=>{e.stopPropagation();window.SEYVEO_MUSIC?.restartCurrentQueue?.();paintSaverCaption();});
  dialog.querySelector('.sw-saver-review').addEventListener('click',e=>{e.stopPropagation();const reminder=document.querySelector('.seyveo-reminder');closePowerSaver();if(reminder)return;if(!location.hash||location.hash==='#home'){window.dispatchEvent(new Event('seyveo:open-card-review'));}else{location.hash='#home';let n=0;const reveal=()=>{const h=document.getElementById('homePage');if((!h||!h.hidden)&&location.hash==='#home')window.dispatchEvent(new Event('seyveo:open-card-review'));else if(++n<20)setTimeout(reveal,50)};setTimeout(reveal,100);}});
- document.addEventListener('seyveo:music-state',()=>{if(powerSaver&&dialog.open){paintSaverCaption();scheduleWatchTick();}});
+ document.addEventListener('seyveo:music-state',()=>{if(powerSaver&&dialog.open){const active=saverAudioPlaying();if(active!==lastSaverPlaying||Date.now()-saverMetaAt>=500){saverMetaAt=Date.now();paintSaverCaption();}if(active!==lastSaverPlaying&&hasSpectrum()){lastSaverPlaying=active;paintSpectrum();lastSaverSpectrum=Date.now();scheduleWatchTick();}}});
  window.addEventListener('seyveo:review-count',()=>{if(powerSaver&&dialog.open)paintSaverCaption();});
  window.addEventListener('seyveo:home-recommendation-changed',e=>{const d=e.detail;saverRecommendation=d&&typeof d.title==='string'?{title:d.title.trim().slice(0,100),isDemo:d.isDemo===true,at:Date.now()}:null;});
  bindSaverGestures();
@@ -846,7 +846,7 @@ function paintSaverCaption(){
  const key=title+'|'+artist;
  if(key!==lastSaverTrack){lastSaverTrack=key;setSaverText(caption.querySelector('strong'),title);setSaverText(caption.querySelector('small'),artist);}
  caption.hidden=!title;restart.hidden=!finished;
- line.hidden=false;setSaverText(line,navigator.onLine===false?'Сэйви · нет связи':'Сэйви · на связи');
+ line.hidden=face==='live';setSaverText(line,navigator.onLine===false?'Сэйви · нет связи':'Сэйви · на связи');
  let total=0,demo=0;try{total=Math.max(0,Math.floor(Number(window.SEYVEO_REVIEW_CARDS?.count?.())||0));demo=Math.min(total,Math.max(0,Math.floor(Number(window.SEYVEO_LIVING_MOMENT?.reviewCount?.())||0)))}catch{}
  const now=Date.now(),reminder=document.querySelector('.seyveo-reminder');
  let discreet=window.SEYVEO_DISCREET_MODE===true;try{discreet=discreet||localStorage.getItem('seyveo-discreet-mode-v1')==='on'}catch{}
@@ -862,7 +862,7 @@ function scheduleWatchTick(){
  if(!dialog?.open||document.hidden){timer=0;return;}
  const playing=saverAudioPlaying();
  const interactive=stage.classList.contains('is-remote-open')||!!careMode;
- const delay=!powerSaver?100:playing&&hasSpectrum()&&!queueOpen()?100:interactive?250:Math.max(40,1000-Date.now()%1000+12);
+ const delay=!powerSaver?100:playing&&hasSpectrum()&&!queueOpen()?67:interactive?250:Math.max(40,1000-Date.now()%1000+12);
  timer=setTimeout(()=>{timer=0;tick();scheduleWatchTick();},delay);
 }
 function open(){
