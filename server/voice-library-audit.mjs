@@ -17,6 +17,8 @@ for(const [key,lines] of Object.entries(m.personality||{})){
  if(scenarios[key])for(let i=0;i<lines.length*2;i++)check('rotation:'+key+':'+i,()=>engine.handle(scenarios[key])?.message===lines[i%lines.length]);
 }
 for(let i=0;i<1440;i++){const h=Math.floor(i/60),n=i%60;check('clock:'+i,()=>normalizeClockPhrase('Сейчас '+String(h).padStart(2,'0')+':'+String(n).padStart(2,'0')+'.')===clockPhrase(h,n));}
+for(const [q,intent] of Object.entries({'Сэйви, ну, вруби музон!':'music.play','ну ээ скок времени':'time','слушай, чуть громче':'music.louder','crjkmrj dhtvtyb':'time','drk.xb vepsre':'music.play','ну погромче давай':'music.louder','Сэйви, чё за песня?':'music.what','громкость пополам':'music.volume','здарова':'hello','пасиб':'thanks','давай прикол':'social.joke'}))check('natural:'+q,()=>engine.understand(q)===intent);
+for(const q of ['не включай музыку','не надо включать музыку','я не хочу музыку','если включить музыку что будет','почему ты не включаешь музыку','включи музыку и выключи звук','не ставь будильник','не добавляй в избранное','скажи как включить музыку','не надо громче','я сказал не включай музыку','музыка или радио','ну не включай музыку'])check('negative:'+q,()=>engine.understand(q)===null);
 check('private-text:not-cached',()=>!isFixedVoicePhrase('Проверочный произвольный текст личного разговора.'));
 check('unknown:not-falsely-handled',()=>engine.handle('Какая температура на Солнце?')===null);
 check('music:unavailable-not-success',()=>engine.handle('Включи музыку')?.status==='unavailable');
