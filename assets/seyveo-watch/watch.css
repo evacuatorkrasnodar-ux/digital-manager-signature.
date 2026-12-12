@@ -621,3 +621,22 @@
 #svAmbientListening[data-face-picker="true"] #svAmbientWatch{touch-action:none}
 @media(max-height:500px){#svAmbientListening .sw-ambient-shapes{top:22px}#svAmbientListening .sw-ambient-picker-footer{bottom:15px}#svAmbientListening[data-face-picker="true"] .sv-ambient-content{--sv-ambient-dial-size:min(42vh,76vw)!important}}
 @media(prefers-reduced-motion:reduce){#svAmbientWatch[data-minute-sweep="true"] .sw-square-tick{animation:none}}
+
+/* Quiet auto-save selector; no navigation arrows or confirmation buttons. */
+#svAmbientListening .sw-ambient-picker-footer{display:flex;flex-direction:column;justify-content:center;gap:7px;pointer-events:none;bottom:calc(58px + env(safe-area-inset-bottom,0px))}
+#svAmbientListening .sw-ambient-face-dots{display:flex;align-items:center;justify-content:center;gap:6px}
+#svAmbientListening .sw-ambient-face-dots i{width:5px;height:5px;border-radius:50%;background:#73828d;opacity:.5}
+#svAmbientListening .sw-ambient-face-dots i.is-current{opacity:1;background:#8ac7b5}
+#svAmbientWatch .pw-clock-bezel-outer{fill:none!important}
+#svAmbientWatch .sw-classic>circle:first-of-type{fill:#dce6e4;stroke:#8ac7b5;stroke-width:1.15}
+#svAmbientWatch .sw-classic>circle:last-of-type{fill:#216d68}
+#svAmbientWatch .sw-classic .sw-brand{font:600 11.5px system-ui;letter-spacing:3.3px}
+#svAmbientWatch .sw-classic .sw-date{font:500 10.8px system-ui;letter-spacing:.8px}
+#svAmbientWatch .sw-time-colon{animation:swaColonBreath 1s ease-in-out infinite}
+#svAmbientWatch[data-face="pixel"] #swa-segments{display:inline!important}
+#svAmbientWatch[data-face="pixel"] .sw-pixel rect{fill:#b9c9c6}
+#svAmbientWatch[data-face="classic"] .sw-classic-round,#svAmbientWatch[data-face="classic"] .sw-classic-square{fill:#dfe6ec}
+#svAmbientWatch[data-shape="round"] .sw-classic-square,#svAmbientWatch[data-shape="square"] .sw-classic-round{display:none!important}
+#svAmbientWatch.is-remote-open :is(.sw-classic,.sw-digital,.pw-harmony-core,#swa-pwHarmonyFace,#swa-pwClockHour,#swa-pwClockMinute){opacity:0!important;pointer-events:none}
+@media(max-height:500px){#svAmbientListening .sw-ambient-picker-footer{bottom:22px;gap:3px}}
+@media(prefers-reduced-motion:reduce){#svAmbientWatch .sw-time-colon{animation:none!important}}

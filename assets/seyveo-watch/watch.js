@@ -714,43 +714,56 @@ function mountAmbientFace(host){
  const ambientFaces=[{id:'auto',name:'Автоматически'},...FACES.filter(f=>['harmony','hifi','classic','pixel','remote'].includes(f.id))];
  let selected='auto';try{const saved=localStorage.getItem(ambientFaceKey);if(ambientFaces.some(f=>f.id===saved))selected=saved}catch{}
  const picker=document.createElement('div');picker.className='sw-ambient-picker';picker.hidden=true;
- picker.innerHTML='<div class="sw-ambient-shapes" role="group" aria-label="Форма циферблата"><button type="button" data-ambient-shape="round">Круглые</button><button type="button" data-ambient-shape="square">Квадратные</button></div><div class="sw-ambient-picker-footer"><button type="button" data-ambient-step="-1" aria-label="Предыдущий циферблат">‹</button><div><strong data-ambient-name></strong><small data-ambient-position></small></div><button type="button" data-ambient-step="1" aria-label="Следующий циферблат">›</button><button type="button" data-ambient-done>Готово</button></div>';
- host.after(picker);let editing=false,draft=selected,draftShape=getShape();
+ picker.innerHTML='<div class="sw-ambient-shapes" role="group" aria-label="Форма циферблата"><button type="button" data-ambient-shape="round">Круглые</button><button type="button" data-ambient-shape="square">Квадратные</button></div><div class="sw-ambient-picker-footer" aria-live="polite"><strong data-ambient-name></strong><span class="sw-ambient-face-dots" aria-hidden="true"></span></div>';
+ host.after(picker);let editing=false,draft=selected,draftShape=getShape(),pickerIdle=0,pickerPointer=null;
+ const dots=picker.querySelector('.sw-ambient-face-dots');
+ ambientFaces.forEach(()=>dots.append(document.createElement('i')));
+ function savePicker(){selected=draft;try{localStorage.setItem(ambientFaceKey,selected);localStorage.setItem(shapeKey,draftShape)}catch{}}
+ function armPickerIdle(){clearTimeout(pickerIdle);if(editing&&pickerPointer===null)pickerIdle=setTimeout(()=>closePicker(true),4500)}
+ function holdPicker(id){if(!editing)return;pickerPointer=id;clearTimeout(pickerIdle)}
+ function releasePicker(id){if(pickerPointer!==id)return;pickerPointer=null;armPickerIdle()}
+
  function paintPicker(){
   picker.querySelectorAll('[data-ambient-shape]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ambientShape===draftShape)));
-  const idx=ambientFaces.findIndex(f=>f.id===draft);picker.querySelector('[data-ambient-name]').textContent=ambientFaces[idx].name;picker.querySelector('[data-ambient-position]').textContent=(idx+1)+' / '+ambientFaces.length;
+  const idx=ambientFaces.findIndex(f=>f.id===draft);picker.querySelector('[data-ambient-name]').textContent=ambientFaces[idx].name;Array.from(dots.children).forEach((el,i)=>el.classList.toggle('is-current',i===idx));
  }
  function stepPicker(delta){
   if(!editing)return;
   const i=ambientFaces.findIndex(f=>f.id===draft);
   draft=ambientFaces[(i+delta+ambientFaces.length)%ambientFaces.length].id;
-  paintPicker();paintHere(new Date(),true);
+  savePicker();paintPicker();paintHere(new Date(),true);armPickerIdle();
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&svg.animate)svg.animate([{opacity:.25,transform:'translateX('+(delta>0?10:-10)+'px)'},{opacity:1,transform:'translateX(0)'}],{duration:200,easing:'ease-out'});
  }
  function closePicker(save){
   if(!editing)return;
-  if(save){selected=draft;try{localStorage.setItem(ambientFaceKey,selected);localStorage.setItem(shapeKey,draftShape)}catch{}}
-  editing=false;picker.hidden=true;host.closest('#svAmbientListening')?.removeAttribute('data-face-picker');
+  if(save)savePicker();
+  clearTimeout(pickerIdle);pickerPointer=null;editing=false;picker.hidden=true;host.closest('#svAmbientListening')?.removeAttribute('data-face-picker');
   paintHere(new Date(),true);
  }
  function openPicker(){
-  setRemoteHere(false);editing=true;draft=selected;draftShape=getShape();picker.hidden=false;host.closest('#svAmbientListening')?.setAttribute('data-face-picker','true');paintPicker();paintHere(new Date(),true);
+  setRemoteHere(false);editing=true;draft=selected;draftShape=getShape();picker.hidden=false;host.closest('#svAmbientListening')?.setAttribute('data-face-picker','true');paintPicker();paintHere(new Date(),true);armPickerIdle();
  }
- picker.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.ambientShape){draftShape=b.dataset.ambientShape;paintPicker();paintHere(new Date(),true)}else if(b.dataset.ambientStep)stepPicker(Number(b.dataset.ambientStep));else if(b.hasAttribute('data-ambient-done'))closePicker(true)});
+ picker.addEventListener('click',e=>{const b=e.target.closest('button[data-ambient-shape]');if(!b)return;draftShape=b.dataset.ambientShape;savePicker();paintPicker();paintHere(new Date(),true);armPickerIdle()});
 
  host.classList.add('sw-ambient-stage');
  host.removeAttribute('role');host.setAttribute('role','group');
  const remoteContainer=document.createElement('div');remoteContainer.innerHTML=remoteMarkup();
  const panel=remoteContainer.querySelector('.sw-remote');host.append(panel);
  panel.querySelector('.sw-remote-track-row').removeAttribute('role');panel.querySelector('.sw-remote-track-row').removeAttribute('tabindex');panel.querySelector('.sw-remote-track-row').removeAttribute('aria-label');
- let remoteOpen=false,remoteExit=0;
+ let remoteOpen=false,remoteExit=0,ambientRemoteIdle=0,ambientRemotePointer=null;
+ function armAmbientRemote(){clearTimeout(ambientRemoteIdle);if(remoteOpen&&ambientRemotePointer===null&&!document.hidden)ambientRemoteIdle=setTimeout(()=>setRemoteHere(false),REMOTE_IDLE_MS)}
  function setRemoteHere(open){
-  clearTimeout(remoteExit);panel.classList.remove('is-leaving');remoteOpen=!!open;
+  clearTimeout(ambientRemoteIdle);ambientRemotePointer=null;clearTimeout(remoteExit);panel.classList.remove('is-leaving');remoteOpen=!!open;
   host.classList.toggle('is-remote-open',remoteOpen);
-  if(remoteOpen){panel.hidden=false;paintRemote(host)}
+  if(remoteOpen){panel.hidden=false;paintRemote(host);armAmbientRemote()}
   else if(!panel.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches){panel.classList.add('is-leaving');remoteExit=setTimeout(()=>{panel.hidden=true;panel.classList.remove('is-leaving')},220)}
   else panel.hidden=true;
+  if(!remoteOpen&&panel.contains(document.activeElement))host.focus({preventScroll:true});
  }
+ panel.addEventListener('pointerdown',e=>{if(remoteOpen){ambientRemotePointer=e.pointerId;clearTimeout(ambientRemoteIdle)}});
+ for(const type of ['pointerup','pointercancel'])window.addEventListener(type,e=>{if(ambientRemotePointer===e.pointerId){ambientRemotePointer=null;armAmbientRemote()}});
+ for(const type of ['click','input','change','keydown'])panel.addEventListener(type,armAmbientRemote);
+ window.addEventListener('blur',()=>{ambientRemotePointer=null;armAmbientRemote()});
  panel.querySelectorAll('[data-sw-action]').forEach(b=>b.addEventListener('click',()=>{
   const action=b.dataset.swAction,music=window.SEYVEO_MUSIC;
   if(action==='back'){setRemoteHere(false);return}
@@ -813,7 +826,7 @@ function mountAmbientFace(host){
  const api={
   reset(){closePicker(false);setRemoteHere(false);clearTimeout(remoteExit);panel.hidden=true;panel.classList.remove('is-leaving');lastPaintedMinute=null;sweepUntil=0;host.dataset.minuteSweep='false'},
   remoteOpen:()=>remoteOpen,
-  editing:()=>editing,openPicker,closePicker,stepPicker,
+  editing:()=>editing,openPicker,closePicker,stepPicker,holdPicker,releasePicker,
   openRemote(){const state=window.SEYVEO_MUSIC?.state?.();if(!state?.playing||!state.loaded||state.trackIndex<0)return false;setRemoteHere(true);return true},
   closeRemote(){setRemoteHere(false)},
   capture(){paintClosedCare()},
@@ -832,7 +845,7 @@ function mountAmbientFace(host){
    // Only sweep on an observed minute transition, not when reopening after sleep.
    if(lastPaintedMinute!==null&&minuteIndex===lastPaintedMinute+1&&stamp%60000<2500&&!force)sweepUntil=stamp+2700;
    lastPaintedMinute=minuteIndex;
-   const sweep=stamp<sweepUntil;if(host.dataset.minuteSweep!==String(sweep))host.dataset.minuteSweep=String(sweep);
+   const sweep=stamp<sweepUntil&&!remoteOpen&&!editing;if(host.dataset.minuteSweep!==String(sweep))host.dataset.minuteSweep=String(sweep);
    if(face==='harmony'){
     paintClosedCare();
     if(force||lastMinute!==minute)paintRings(host,readings);
@@ -845,14 +858,15 @@ function mountAmbientFace(host){
     svg.querySelector('#swa-date').textContent=fmt.format(now).toUpperCase();
    }
    if(face!=='harmony')paintAnalog(host,now,false);
+   if(face==='classic')for(const [id,y2] of (host.dataset.shape==='round'?[['pwClockHour',88],['pwClockMinute',57]]:[['pwClockHour',78],['pwClockMinute',35]]))for(const l of part(host,id).children){l.setAttribute('y1','172');l.setAttribute('y2',String(y2))}
    if(face==='hifi'||face==='remote'||face==='pixel'){
     // Mechanical hands stay in the outer band so they never obscure digits.
     paintAnalog(host,now,false);
     for(const [id,y1,y2] of [['pwClockHour',32,19],['pwClockMinute',40,14]])for(const line of part(host,id).children){line.setAttribute('y1',String(y1));line.setAttribute('y2',String(y2));}
    }
    if(face==='pixel'){
-    const levels=new Float32Array(31);let valid=false;try{valid=window.SEYVEO_MOBILE_AUDIO?.readOutputSpectrum?.(levels)===true}catch{}
-    svg.querySelectorAll('#swa-segments [data-band]').forEach((g,i)=>Array.from(g.children).forEach((r,j)=>r.setAttribute('opacity',valid&&j<Math.round(levels[i]*8)?'.85':'.07')));
+    const levels=new Float32Array(31);let valid=false;try{valid=window.SEYVEO_MUSIC?.state?.()?.playing===true&&window.SEYVEO_MOBILE_AUDIO?.readOutputSpectrum?.(levels)===true}catch{}
+    svg.querySelectorAll('#swa-segments [data-band]').forEach((g,i)=>Array.from(g.children).forEach((r,j)=>r.setAttribute('opacity',j<(valid?Math.max(1,Math.min(8,Math.round(levels[i]*8))):1)?(valid?'.85':'.25'):'.07')));
    }
    if(remoteOpen){
     const levels=new Float32Array(31);try{window.SEYVEO_MOBILE_AUDIO?.readOutputSpectrum?.(levels)}catch{}
