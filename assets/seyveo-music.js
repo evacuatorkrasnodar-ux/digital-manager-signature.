@@ -92,7 +92,7 @@ const providers=Object.freeze({
   copy:'Сейчас доступно настоящее прослушивание ваших собственных аудиофайлов. Они сохраняются в локальной медиатеке этого браузера и не отправляются на сервер.'
  }
 });
-let tracks=[],localTracks=[],index=-1,url=null,selectVersion=0,queueOpen=false,collectionMode='tracks',radioFallback=false;
+let tracks=[],localTracks=[],index=-1,url=null,selectVersion=0,queueOpen=false,collectionMode='tracks',radioFallback=false,queueFinished=false;
 let trackContextClose=null;
 let seekPreview=null,seekTimer=0;
  const isRadio=()=>!!tracks[index]?.radio;
@@ -1876,6 +1876,7 @@ function collectionRender(){
 }
 function switchTrack(i,autoplay=false,fromNavigation=false,resumeSeconds=0,mixHandoff=false){
  if(!tracks.length)return false;
+ queueFinished=false;
  if(autoplay&&!fromNavigation&&!mixHandoff)miniDismissed=false;
  clearTimeout(seekTimer);seekTimer=0;seekPreview=null;
  const newIndex=((i%tracks.length)+tracks.length)%tracks.length;
@@ -2231,9 +2232,9 @@ audio.addEventListener('loadedmetadata',()=>{restorePosition();updateTime();load
 audio.addEventListener('canplay',loadChapters);
 audio.addEventListener('canplay',()=>{restorePosition();updateTime()});
 audio.addEventListener('play',stopChapterScan);
-audio.addEventListener('playing',()=>{mixPrimaryPlaying();stopChapterScan();homeMusicSession=true;const file=tracks[index];if(file&&!file.radio){recentFiles=[file,...recentFiles.filter(item=>item!==file)].slice(0,12);recentPlayedAt.set(file,Date.now());for(const item of recentPlayedAt.keys())if(!recentFiles.includes(item))recentPlayedAt.delete(item);rememberRecent()}updatePlay();sayviMessage('');qualifyDiscoveryListen()});
+audio.addEventListener('playing',()=>{queueFinished=false;mixPrimaryPlaying();stopChapterScan();homeMusicSession=true;const file=tracks[index];if(file&&!file.radio){recentFiles=[file,...recentFiles.filter(item=>item!==file)].slice(0,12);recentPlayedAt.set(file,Date.now());for(const item of recentPlayedAt.keys())if(!recentFiles.includes(item))recentPlayedAt.delete(item);rememberRecent()}updatePlay();sayviMessage('');qualifyDiscoveryListen()});
 audio.addEventListener('pause',()=>{cancelBeatTimer();if(mix&&audio.paused&&!audio.ended&&!['handoff','settling'].includes(mix.phase))mixCancel();stopDiscoveryListen();savePosition(true);updatePlay();if(chapterBusy){chapterProgress='Продолжаю анализ сборника…';updateChapterStatus()}else scheduleChapterScan()});
-audio.addEventListener('ended',()=>{stopDiscoveryListen();if(mixEngine()?.isPausing?.()){mixCancel();updatePlay();return}if(isRadio()){updatePlay();radioRecover('error');sayviMessage(radioWanted&&radioRetry<3?'Эфир прервался. Восстанавливаю…':'Эфир прервался. Нажмите Play для повторного подключения.');return}if(mixFinish())return;if(!navigateTrack(1,true)){savePosition(true);updatePlay();sayviMessage('Сэйви: музыка закончилась. Включить ещё раз?')}});
+audio.addEventListener('ended',()=>{stopDiscoveryListen();if(mixEngine()?.isPausing?.()){mixCancel();updatePlay();return}if(isRadio()){updatePlay();radioRecover('error');sayviMessage(radioWanted&&radioRetry<3?'Эфир прервался. Восстанавливаю…':'Эфир прервался. Нажмите Play для повторного подключения.');return}if(mixFinish())return;if(!navigateTrack(1,true)){queueFinished=true;savePosition(true);updatePlay();sayviMessage('Сэйви: музыка закончилась. Включить ещё раз?')}});
 audio.addEventListener('error',()=>{mixCancel();stopDiscoveryListen();updatePlay();if(isRadio()){radioRecover('error');sayviMessage(radioWanted&&radioRetry<3?'Восстанавливаю эфир…':'Эфир недоступен. Попробуйте другую станцию.');return}if(index>=0)sayviMessage('Не смогла прочитать эту запись. Возможно, её формат не поддерживается.')});
 /* Screen lock/background can dispatch lifecycle changes.
  * Never stop an actively playing track on pagehide: the OS decides if WebKit
@@ -2335,8 +2336,18 @@ function resumeLocalMusic(){
 // Shared transport API for the studio; no independent playback session.
 function studioSelect(file,autoplay=true){if(!file)return false;if(!isRadio()&&tracks[index]===file){if(autoplay){miniDismissed=false;syncResume();if(audio.paused)smoothPlay()?.catch?.(()=>{})}return true}let at=tracks.indexOf(file);if(isRadio()||at<0){at=localTracks.indexOf(file);if(at<0)return false;tracks=localTracks}return switchTrack(at,autoplay)}
 function studioSeek(fraction){if(!Number.isFinite(audio.duration)||audio.duration<=0)return;mixCancel();clearTimeout(seekTimer);seekTimer=0;seekPreview=null;try{audio.currentTime=Math.max(0,Math.min(1,fraction))*audio.duration;updateTime();savePosition(true)}catch{}}
+function restartCurrentQueue(){
+ if(!tracks.length||isRadio()||!queueFinished)return false;
+ const order=queueOrder();if(!order.length)return false;
+ const first=tracks.indexOf(order[0]);if(first<0)return false;
+ if(shuffle){shuffleOrder=order;shufflePosition=0}
+ const started=switchTrack(first,true,true);
+ if(!started){queueFinished=true;updatePlay()}
+ return started;
+}
+function ambientTrack(){const file=tracks[index];if(!file)return null;const info=infoFor(file);const art=file.radio?file.artwork:(trackThumbnails.get(file)||coverDataURL);return {title:info.title||file.name||'',artist:info.artist||'',artwork:typeof art==='string'?art:null,favorite:!file.radio&&isFavorite(file),canNavigate:tracks.length>1||chapterRows.length>1,radio:!!file.radio};}
 window.SEYVEO_MUSIC=Object.freeze({
- hideMiniRemote,studioSelect,studioSeek,studioImport:ingest,studioToggle:play,studioNavigate:direction=>navigateTrack(direction,false),toggleCurrentFavorite:toggleFavorite,studioShuffle:()=>shuffleButton?.click(),studioRepeat:()=>repeatButton?.click(),studioQueue:()=>!isRadio()&&tracks.length?queueOrder():localTracks.slice().reverse(),queueFileAction,queueCollection,closeTrackContext:()=>trackContextClose?.(),isFavoriteTrack:isFavorite,queueSelect,queueHeading,queueAutoplayButton,bindQueueGesture,bindQueueContext,openTrackContextById,renderCurrentMenu,toggleAutoplayNext,studioPlayCollection:(ids,startId)=>playCollection(ids,startId,false),
+ restartCurrentQueue,ambientTrack,hideMiniRemote,studioSelect,studioSeek,studioImport:ingest,studioToggle:play,studioNavigate:direction=>navigateTrack(direction,false),toggleCurrentFavorite:toggleFavorite,studioShuffle:()=>shuffleButton?.click(),studioRepeat:()=>repeatButton?.click(),studioQueue:()=>!isRadio()&&tracks.length?queueOrder():localTracks.slice().reverse(),queueFileAction,queueCollection,closeTrackContext:()=>trackContextClose?.(),isFavoriteTrack:isFavorite,queueSelect,queueHeading,queueAutoplayButton,bindQueueGesture,bindQueueContext,openTrackContextById,renderCurrentMenu,toggleAutoplayNext,studioPlayCollection:(ids,startId)=>playCollection(ids,startId,false),
  playRadio,resumeLocalMusic,replaySummary,replayPortrait,enrichReplayPortrait,discoveryTaste,sharedGenreTaste,genreTasteTags,removeRecentHistory,removeFavoriteFromList,removeLibraryTracks,
  understand,open,minimize:minimizeMusic,openQueue:showQueue,toggleQueue,closePanels:hidePanels,
  searchTracks,playFromSearch,playIndexFromSearch,playCollection,canonicalTrackId,refreshMini:syncResume,prepareTrackPreview,
@@ -2350,7 +2361,7 @@ window.SEYVEO_MUSIC=Object.freeze({
  state:()=>Object.freeze({
   libraryLoading,libraryCount:localTracks.length,librarySaving:librarySaving>0,savedCount:savedSongCount(),
   loaded:tracks.length,trackIndex:index,trackId:!isRadio()&&tracks[index]?favoriteId(tracks[index]):null,playing:!!tracks.length&&!audio.paused&&!audio.ended,shuffle,repeat,autoplayNext,autoMix,
-  homeSession:homeMusicSession,
+  homeSession:homeMusicSession,queueFinished,
   source:isRadio()?'radio':'local-file',stationId:isRadio()?tracks[index].id:null,quality:isRadio()?(radioFallback?tracks[index].fallbackQuality:tracks[index].quality):null,connectedServices:0
  })
 });
