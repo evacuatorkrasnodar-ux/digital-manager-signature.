@@ -180,7 +180,7 @@ host.innerHTML=`
    </div>
    <div data-pw-panel="breath" hidden>
     <header class="pw-panel-head"><h3>Минута спокойствия</h3><p>Дышите в комфортном ритме. Без задержек.</p></header>
-    <div class="pw-segment-field"><span class="pw-control-label">Длительность</span><div class="pw-segments" role="group" aria-label="Длительность практики">
+    <div class="pw-segment-field"><span class="pw-control-label">Длительность</span><div id="pwBreathSegments" class="pw-segments" data-duration="1" role="group" aria-label="Длительность практики">
      <button type="button" data-pw-duration="1" aria-pressed="true">1 мин</button><button type="button" data-pw-duration="3" aria-pressed="false">3 мин</button><button type="button" data-pw-duration="5" aria-pressed="false">5 мин</button>
     </div><input id="pwBreathDuration" type="hidden" value="1"></div>
     <div class="pw-center"><div id="pwBreathRing" class="pw-breath-ring is-preview" aria-hidden="true"><span class="pw-breath-aura"></span><span class="pw-breath-orbit"></span><div class="pw-breath-disc"><span class="pw-breath-core"></span></div></div><strong id="pwBreathStage">Вдох — 4 сек. · выдох — 6 сек.</strong><output id="pwBreathClock" class="pw-clock">01:00</output><div class="pw-actions"><button type="button" id="pwBreathStart" class="pw-primary">Начать</button><button type="button" id="pwBreathStop" hidden>Завершить</button></div></div>
@@ -1786,7 +1786,7 @@ $('pwStepsForm').addEventListener('submit',event=>{
  else notice('Не удалось сохранить шаги. Проверьте память браузера.');
 });
 $('pwStepsDate').addEventListener('change',fillSteps);
-$('pwBreathDuration').addEventListener('change',()=>{if(!session)$('pwBreathClock').textContent=clock(Number($('pwBreathDuration').value)*60)});
+$('pwBreathDuration').addEventListener('change',()=>{const value=$('pwBreathDuration').value;if(!session&&['1','3','5'].includes(value)){$('pwBreathSegments').dataset.duration=value;$('pwBreathClock').textContent=clock(Number(value)*60);}});
 // The form already performs explicit checks and shows a SEYVEO notice; avoid OS validation bubbles.
 $('pwMedForm').noValidate=true;
 $('pwMedForm').addEventListener('submit',recordMed);
