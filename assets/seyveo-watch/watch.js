@@ -732,7 +732,7 @@ function mountAmbientFace(host){
  '#svAmbientWatch .pw-face-edge{fill:none;stroke:url(#swa-pwhFaceEdge);opacity:.85}#svAmbientWatch .pw-face-track{fill:none;stroke:url(#swa-pwhFacePearl)}#svAmbientWatch .pw-face-progress{fill:none;stroke:url(#swa-pwhFaceJade);stroke-linecap:round}'+
  '#svAmbientWatch .pw-clock-bezel-outer{fill:none;stroke:url(#swa-pwhClockPlatinum);stroke-width:1.55;opacity:.65}#svAmbientWatch .pw-clock-tick{stroke:#72817e;stroke-width:.78;stroke-linecap:round;opacity:.72}#svAmbientWatch .pw-clock-tick-rim{stroke:url(#swa-pwhClockTickMetal);stroke-width:2.55;stroke-linecap:round}#svAmbientWatch .pw-clock-tick-rim.is-quarter{stroke-width:3.1}#svAmbientWatch .pw-clock-tick.is-major{stroke:url(#swa-pwhClockJade);stroke-width:1.55;opacity:1}#svAmbientWatch .pw-clock-tick.is-quarter{stroke-width:2.1}'+
  '#svAmbientWatch .pw-clock-hour-rim,#svAmbientWatch .pw-clock-minute-rim{stroke:#626c74;stroke-linecap:round}#svAmbientWatch .pw-clock-hour-rim{stroke-width:5.2}#svAmbientWatch .pw-clock-minute-rim{stroke-width:3.7}#svAmbientWatch .pw-clock-hour{stroke:url(#swa-pwhClockJade);stroke-width:4.2;stroke-linecap:round}#svAmbientWatch .pw-clock-minute{stroke:url(#swa-pwhClockJade);stroke-width:2.8;stroke-linecap:round}'+
- '#svAmbientWatch .sw-digital{font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif}#svAmbientWatch .sw-time{fill:#b9c9c6;font-size:72px;font-weight:300;letter-spacing:-4px;font-variant-numeric:tabular-nums}#svAmbientWatch .sw-brand{fill:#8ac7b5;font-size:12px;letter-spacing:3px;font-weight:550}#svAmbientWatch .sw-date{fill:#9eb0ac;font-size:11.5px;font-weight:500;letter-spacing:.35px}#svAmbientWatch .sw-motto{fill:#8b9b99;font-size:8px;letter-spacing:.65px}#svAmbientWatch .sw-spectrum rect{fill:#72847f;opacity:.21}'+
+ '#svAmbientWatch .sw-digital{font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif}#svAmbientWatch .sw-time{fill:#b9c9c6;font-size:72px;font-weight:300;letter-spacing:-4px;font-variant-numeric:tabular-nums}#svAmbientWatch .sw-brand{fill:#8ac7b5;font-size:12px;letter-spacing:3px;font-weight:550}#svAmbientWatch .sw-date{fill:#9eb0ac;font-size:11.5px;font-weight:500;letter-spacing:.35px}#svAmbientWatch .sw-motto{fill:#8b9b99;font-size:8px;letter-spacing:.65px}#svAmbientWatch .sw-spectrum rect{fill:#87c5b0}'+
  '#svAmbientWatch[data-face="harmony"] .sw-digital,#svAmbientWatch[data-face="hifi"] :is(.pw-harmony-core,#swa-pwHarmonyFace){display:none}'+
  '#svAmbientWatch[data-face="hifi"] .pw-clock-hour-rim{stroke-width:4.8}#svAmbientWatch[data-face="hifi"] .pw-clock-hour{stroke-width:3.8}#svAmbientWatch[data-face="hifi"] .pw-clock-minute-rim{stroke-width:3.5}#svAmbientWatch[data-face="hifi"] .pw-clock-minute{stroke-width:2.6}'+
  '#svAmbientWatch .pw-clock-second{fill:#fff;stroke:none;filter:url(#swa-second-lamp)}'+
@@ -773,7 +773,7 @@ function mountAmbientFace(host){
    if(face==='hifi'){
     // Mechanical hands stay in the outer band so they never obscure digits.
     paintAnalog(host,now,false);
-    for(const [id,y1,y2] of [['pwClockHour',47,27],['pwClockMinute',57,18]])for(const line of part(host,id).children){line.setAttribute('y1',String(y1));line.setAttribute('y2',String(y2));}
+    for(const [id,y1,y2] of [['pwClockHour',32,19],['pwClockMinute',40,14]])for(const line of part(host,id).children){line.setAttribute('y1',String(y1));line.setAttribute('y2',String(y2));}
    }
    lastMinute=minute;host.setAttribute('aria-label','Время '+minute);return face;
   }
