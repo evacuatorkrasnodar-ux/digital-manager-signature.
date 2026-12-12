@@ -621,3 +621,16 @@
 /* Watch remote cycle: native controls and scrolling remain independent. */
 #svWatchGallery.is-power-saver .sw-stage.is-remote-open{touch-action:auto}
 #svWatchGallery .sw-remote .sw-queue-list{touch-action:pan-y}
+
+/* iPhone/iPad native Signature canvas. No scaled SVG foreignObject, no extra scene. */
+#svWatchGallery .sw-stage > canvas.sw-native-signature{
+ position:absolute!important;display:block;margin:0!important;padding:0!important;border:0!important;
+ max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important;
+ background:transparent!important;box-shadow:none!important;transform:none!important;
+ pointer-events:none!important;z-index:1;object-fit:contain;filter:none!important;
+}
+#svWatchGallery .sw-stage:not([data-face="live"]):not([data-face="harmony"]) > canvas.sw-native-signature,
+#svWatchGallery .sw-stage.is-care-open:not(.is-care-circle) > canvas.sw-native-signature{display:none!important}
+#svWatchGallery .sw-stage > canvas.sw-native-signature:not([data-signature-painted]){opacity:0}
+#svWatchGallery .sw-stage > .sw-live-presence{z-index:2}
+#svWatchGallery .sw-stage > .sw-care-overlay{z-index:2}
