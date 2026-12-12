@@ -100,7 +100,7 @@ function squarePoint(angle,inset=0){
 /* Inner scale is measured from the actual inner bezel rect:
    x=15, y=-17, width=290, height=354, rx=43. All marks and the
    second lamp use this same contour, never the outer metal. */
-const SQUARE_SCALE=Object.freeze({outer:6,minor:10,major:15,quarter:17,lamp:20,hand:25});
+const SQUARE_SCALE=Object.freeze({outer:6,minor:10,major:15,quarter:17,lamp:16,hand:25});
 function squareScalePoint(angle,inset){
  return roundedDialPoint(angle,145,177,43,inset);
 }
