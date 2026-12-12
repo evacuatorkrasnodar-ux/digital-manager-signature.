@@ -101,6 +101,8 @@ function squarePoint(angle,inset=0){
    x=15, y=-17, width=290, height=354, rx=43. All marks and the
    second lamp use this same contour, never the outer metal. */
 const SQUARE_SCALE=Object.freeze({outer:6,minor:10,major:15,quarter:17,lamp:16,hand:25});
+// Round lamp follows the inner tips of the minute scale, not the metal bezel.
+const ROUND_LAMP_Y=21;
 function squareScalePoint(angle,inset){
  return roundedDialPoint(angle,145,177,43,inset);
 }
@@ -264,7 +266,7 @@ function tick(){
    if(face==='live'||face==='hifi')for(const [id,a,len] of [['pwClockHour',(now.getHours()%12+now.getMinutes()/60)*30,18],['pwClockMinute',(now.getMinutes()+now.getSeconds()/60)*6,24]]){
     const [x,y]=squareScalePoint(a,SQUARE_SCALE.hand),r=Math.hypot(x-160,y-160);for(const l of part(stage,id).children){l.setAttribute('y1',String(160-r+len));l.setAttribute('y2',String(160-r));}
    }
-  }else{dot.setAttribute('cx','160');dot.setAttribute('cy','12');}
+  }else{dot.setAttribute('cx','160');dot.setAttribute('cy',String(ROUND_LAMP_Y));}
   if(face==='classic'||face==='chameleon-analog'){
    for(const [id,y2] of (shape==='round'?[['pwClockHour',88],['pwClockMinute',57]]:[['pwClockHour',78],['pwClockMinute',35]]))for(const l of part(stage,id).children){l.setAttribute('y1','172');l.setAttribute('y2',String(y2));}
    dialog.querySelector('#sw-classic-date').textContent=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long'}).format(now).toUpperCase();
@@ -917,7 +919,7 @@ function mountAmbientFace(host){
    if(host.dataset.shape==='square'){
     if(['hifi','remote','pixel'].includes(face))for(const [id,angle,len] of [['pwClockHour',(now.getHours()%12+now.getMinutes()/60)*30,18],['pwClockMinute',(now.getMinutes()+now.getSeconds()/60)*6,24]]){const [x,y]=squareScalePoint(angle,SQUARE_SCALE.hand),r=Math.hypot(x-160,y-160);for(const l of part(host,id).children){l.setAttribute('y1',String(160-r+len));l.setAttribute('y2',String(160-r))}}
     const [x,y]=squareScalePoint(now.getSeconds()*6,SQUARE_SCALE.lamp);const second=part(host,'pwClockSecond');second.removeAttribute('transform');second.setAttribute('cx',String(x));second.setAttribute('cy',String(y));
-   }else{const second=part(host,'pwClockSecond');second.setAttribute('cx','160');second.setAttribute('cy','12')}
+   }else{const second=part(host,'pwClockSecond');second.setAttribute('cx','160');second.setAttribute('cy',String(ROUND_LAMP_Y))}
    lastMinute=minute;host.setAttribute('aria-label','Время '+minute);return face;
  }
  return Object.freeze(api);
