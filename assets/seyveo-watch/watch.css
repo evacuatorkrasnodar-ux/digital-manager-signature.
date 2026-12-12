@@ -112,9 +112,9 @@
 #svWatchGallery .sw-close{width:44px;height:44px;border:0;background:transparent;color:#216d68;display:grid;place-items:center;cursor:pointer}
 #svWatchGallery .sw-close svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 #svWatchGallery .sw-stage{position:relative;width:min(100%,360px,49vh);aspect-ratio:1;margin:0 auto}
-#svWatchGallery .sw-stage>svg{display:block;width:100%;height:100%;overflow:visible}
+#svWatchGallery .sw-stage>svg{display:block;width:100%;height:100%;overflow:visible;pointer-events:none}
 #svWatchGallery .pw-harmony-core{transform-origin:160px 160px;transform-box:view-box}
-#svWatchGallery .pw-harmony-live-surface,#svWatchGallery .pw-harmony-live-surface canvas{width:100%;height:100%;display:block;background:transparent}
+#svWatchGallery .pw-harmony-live-surface,#svWatchGallery .pw-harmony-live-surface canvas{width:100%;height:100%;display:block;background:transparent;pointer-events:none!important}
 #svWatchGallery canvas:not([data-signature-painted]){opacity:0}
 #svWatchGallery .pw-harmony-final-field{opacity:0;transition:opacity .45s ease}
 #svWatchGallery .sw-stage.is-digital .pw-harmony-final-field{opacity:1}
@@ -138,7 +138,7 @@
 #svWatchGallery .sw-choices button[aria-pressed="true"]{border-color:#216d68;background:#e1eeea;color:#216d68}
 #svWatchGallery .sw-name{margin:8px 0 0;text-align:center;font-size:15px;font-weight:600}
 #svWatchGallery .sw-note,#svWatchGallery .sw-status{margin:6px 0 0;text-align:center;font-size:11px;line-height:1.4;color:var(--secondary,#52736a)}
-#svWatchGallery .sw-time-button{position:absolute;inset:30%;border:0;border-radius:50%;background:transparent;cursor:pointer;touch-action:manipulation}
+#svWatchGallery .sw-time-button{position:absolute;inset:30%;z-index:4;border:0;border-radius:50%;background:transparent;cursor:pointer;touch-action:manipulation;pointer-events:auto;-webkit-touch-callout:none}
 #svWatchGallery .sw-stage:not(.is-live-face) .sw-time-button{display:none}
 /* Live: the same quiet letter-light treatment as Home, without a looping animation. */
 #svWatchGallery .sw-live-presence{position:absolute;top:17%;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;isolation:isolate;text-align:center;font:540 clamp(8px,2.8vw,12px)/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;letter-spacing:.13em;text-transform:uppercase;color:#46605b;-webkit-font-smoothing:antialiased}

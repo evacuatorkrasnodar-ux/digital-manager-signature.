@@ -510,10 +510,15 @@ function sample(){
 function schedule(delay){clearTimeout(timer);if(!document.hidden)timer=setTimeout(()=>{timer=0;tick()},delay);}
 function tick(){
  if(document.hidden)return;
- // Ambient uses a static captured Home frame; suspend the shared GPU renderer.
- if(homeRoot.classList.contains('sv-listening-ambient')){if(!suspended){api()?.suspend(true);suspended=true;}clearTimeout(loadTimer);loadTimer=0;return;}
+ // Ambient only renders the original watch's visible living Signature.
+ // Other ambient faces and the covered Home scene do not own GPU time.
+ const ambient=homeRoot.classList.contains('sv-listening-ambient');
+ const ambientStage=ambient?document.querySelector('#svAmbientListening.is-active #svWatchGallery.is-ambient-presentation[open] .sw-stage'):null;
+ const ambientCanvas=ambientStage&&['live','harmony'].includes(ambientStage.dataset.face)?ambientStage.querySelector('canvas[data-seyveo-signature="care"]'):null;
+ if(ambient&&!ambientCanvas){targets=[];if(!suspended){api()?.suspend(true);suspended=true;}clearTimeout(loadTimer);loadTimer=0;return;}
  const previousTargets=targets;
  targets=collect();
+ if(ambient)targets=targets.filter(t=>t.c===ambientCanvas);
  // The same renderer supplies Care, never a second WebGL scene. A modal-specific
  // palette must not be copied to the dock, chat or home canvases.
  const careTarget=targets.find(t=>t.c.dataset.seyveoSignature==='care'&&t.c.closest('dialog[open][data-space="care"],#svWatchGallery[open]')&&!t.c.closest('#pwCare')?.classList.contains('is-focused'));
