@@ -512,6 +512,14 @@ function squareCareWedge(from,to){
  for(let i=0;i<=count;i++){const a=(from+(to-from)*i/count)*Math.PI/180;points.push([160+360*Math.sin(a),160-360*Math.cos(a)].join(' '));}
  return 'M160 160 L'+points.join(' L')+' Z';
 }
+// Match the original Care sphere without the additional annular frame.
+const CARE_WATCH_CORE_RADIUS=37;
+function watchCareSector(count,index){
+ const step=360/count,from=-90-step+index*step+(count===1?.01:0),to=-90+index*step-(count===1?.01:0),inner=CARE_WATCH_CORE_RADIUS,outer=145.5,large=to-from>180?1:0;
+ const point=(r,a)=>[160+r*Math.cos(a*Math.PI/180),160+r*Math.sin(a*Math.PI/180)].map(v=>Math.round(v*1000)/1000).join(' ');
+ const arc=(r)=>'M'+point(r,from)+' A'+r+' '+r+' 0 '+large+' 1 '+point(r,to);
+ return {path:arc(outer)+' L'+point(inner,to)+' A'+inner+' '+inner+' 0 '+large+' 0 '+point(inner,from)+' Z',sweep:arc((inner+outer)/2),sweepWidth:outer-inner,seam:'M'+point(inner,to)+' L'+point(outer,to)};
+}
 function renderCareCircle(){
  const circle=stage.querySelector('.sw-care-circle'),rows=careApi()?.circle?.()||[];
  circle.replaceChildren();circle.classList.toggle('is-dense',rows.length>6);
@@ -520,10 +528,10 @@ function renderCareCircle(){
  svg.innerHTML='<defs><linearGradient id="swCarePearl" x1="10%" y1="0%" x2="95%" y2="100%"><stop class="sw-care-pearl-light" offset="0"/><stop class="sw-care-pearl-mid" offset=".48"/><stop class="sw-care-pearl-edge" offset="1"/></linearGradient><radialGradient id="swCareJade" cx="35%" cy="22%" r="95%"><stop class="sw-care-jade-light" offset="0"/><stop class="sw-care-jade-mid" offset=".55"/><stop class="sw-care-jade-edge" offset="1"/></radialGradient></defs>';
  if(square){
   // The inner screen starts just inside the original square clock tick marks.
-  // Even-odd clipping leaves a circular 96-unit opening for the original living Signature.
+  // The opening hugs the live Signature; no additional ring or rim.
   const clip=document.createElementNS(SVG,'clipPath');clip.id='swCareSquareClip';
   const aperture=document.createElementNS(SVG,'path');
-  aperture.setAttribute('d','M58 -10 H262 A36 36 0 0 1 298 26 V294 A36 36 0 0 1 262 330 H58 A36 36 0 0 1 22 294 V26 A36 36 0 0 1 58 -10 Z M208 160 A48 48 0 1 0 112 160 A48 48 0 1 0 208 160 Z');
+  aperture.setAttribute('d','M58 -10 H262 A36 36 0 0 1 298 26 V294 A36 36 0 0 1 262 330 H58 A36 36 0 0 1 22 294 V26 A36 36 0 0 1 58 -10 Z M'+(160+CARE_WATCH_CORE_RADIUS)+' 160 A'+CARE_WATCH_CORE_RADIUS+' '+CARE_WATCH_CORE_RADIUS+' 0 1 0 '+(160-CARE_WATCH_CORE_RADIUS)+' 160 A'+CARE_WATCH_CORE_RADIUS+' '+CARE_WATCH_CORE_RADIUS+' 0 1 0 '+(160+CARE_WATCH_CORE_RADIUS)+' 160 Z');
   aperture.setAttribute('clip-rule','evenodd');clip.append(aperture);svg.querySelector('defs').append(clip);
   const group=document.createElementNS(SVG,'g');group.setAttribute('clip-path','url(#swCareSquareClip)');
   const add=(d,cls,attrs={})=>{const el=document.createElementNS(SVG,'path');el.setAttribute('d',d);el.setAttribute('class',cls);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);group.append(el);};
@@ -538,22 +546,13 @@ function renderCareCircle(){
    add('M160 160 L'+(160+360*Math.sin(a))+' '+(160-360*Math.cos(a)),'sw-care-square-seam');
   });
   svg.append(group);
-  if(rows.length){
-   const pearl=document.createElementNS(SVG,'radialGradient');pearl.id='swCareHubPearl';
-   pearl.setAttribute('cx','38%');pearl.setAttribute('cy','26%');pearl.setAttribute('r','80%');
-   [['0','sw-care-hub-light'],['.65','sw-care-hub-mid'],['1','sw-care-hub-edge']].forEach(([offset,cls])=>{
-    const stop=document.createElementNS(SVG,'stop');stop.setAttribute('offset',offset);stop.setAttribute('class',cls);pearl.append(stop);
-   });
-   svg.querySelector('defs').append(pearl);
-   const hub=document.createElementNS(SVG,'path');hub.setAttribute('d','M208 160 A48 48 0 1 0 112 160 A48 48 0 1 0 208 160 Z M198 160 A38 38 0 1 0 122 160 A38 38 0 1 0 198 160 Z');hub.setAttribute('fill-rule','evenodd');hub.setAttribute('class','sw-care-hub-pearl');svg.append(hub);
-   const rim=document.createElementNS(SVG,'circle');rim.setAttribute('cx','160');rim.setAttribute('cy','160');rim.setAttribute('r','48');rim.setAttribute('class','sw-care-hub-rim');svg.append(rim);
-  }
- }else for(const item of rows){
-  const g=item.geometry;
+ }else for(const [index,item] of rows.entries()){
+  const g=watchCareSector(rows.length,index);
   const petal=document.createElementNS(SVG,'path');petal.setAttribute('d',g.path);petal.setAttribute('class','sw-care-petal');svg.append(petal);
   const progress=document.createElementNS(SVG,'path');progress.setAttribute('d',g.sweep);progress.setAttribute('class','sw-care-petal-progress');progress.setAttribute('stroke-width',g.sweepWidth);progress.setAttribute('pathLength','100');progress.setAttribute('stroke-dasharray',(item.ratio*100)+' 100');progress.setAttribute('opacity',item.ratio>0?'1':'0');svg.append(progress);
-  const edge=document.createElementNS(SVG,'path');edge.setAttribute('d',g.path);edge.setAttribute('class','sw-care-petal-edge');svg.append(edge);
  }
+ // Draw radial seams only, after all progress fills, with no central outline.
+ if(!square&&rows.length>1)for(let i=0;i<rows.length;i++){const edge=document.createElementNS(SVG,'path');edge.setAttribute('d',watchCareSector(rows.length,i).seam);edge.setAttribute('class','sw-care-petal-edge');svg.append(edge)}
  circle.append(svg);
  for(const item of rows){
   const b=document.createElement('button');b.type='button';b.className='sw-care-leaf';const inset=rows.length>6?.84:.77;let x=160+(item.geometry.cx-160)*inset,y=160+(item.geometry.cy-160)*inset;
