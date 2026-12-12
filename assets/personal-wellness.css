@@ -1859,3 +1859,23 @@
 
 html body dialog#calendarSpaceDialog.cal-space-dialog[open][data-care-sheet="true"] > #svCareScroll.sv-care-scroll{overflow:hidden!important}
 #calendarSpaceDialog[data-space="care"][data-care-sheet="true"] #pwCareDetail>.pw-care-sheet-head{touch-action:none;user-select:none;-webkit-user-select:none}
+
+/* Sleep: three-row time drums, live draft, one save action. */
+html body #calendarSpaceDialog[data-space="care"][data-care-sheet="true"][data-sleep-detail="true"] #pwCareDetail:not([hidden]){max-height:min(65vh,460px)!important;max-height:min(65dvh,460px)!important;padding:0 16px max(12px,env(safe-area-inset-bottom))!important}
+html body #calendarSpaceDialog[data-space="care"][data-care-sheet="true"][data-sleep-detail="true"] #pwCareDetail>.pw-care-sheet-head{grid-template-rows:10px 38px;margin-bottom:4px;padding-top:2px!important}
+html body #calendarSpaceDialog[data-space="care"][data-care-sheet="true"][data-sleep-detail="true"] #pwCare .pw-sleep-routine,html body #calendarSpaceDialog[data-space="care"][data-care-sheet="true"][data-sleep-detail="true"] #pwCare .pw-sleep-routine-form{gap:6px}
+html body #calendarSpaceDialog[data-space="care"][data-care-sheet="true"][data-sleep-detail="true"] #pwCare .pw-sleep-time-control{padding:0 4px;gap:3px}
+html body #calendarSpaceDialog[data-space="care"][data-care-sheet="true"][data-sleep-detail="true"] #pwCare .pw-sleep-time-control>button{min-height:44px;font-size:21px!important;line-height:1.15!important;padding:4px!important}
+html body #calendarSpaceDialog[data-space="care"][data-care-sheet="true"][data-sleep-detail="true"] #pwCare .pw-sleep-time-picker{width:min(100%,260px);padding:0 4px!important}
+html body #calendarSpaceDialog[data-space="care"][data-care-sheet="true"][data-sleep-detail="true"] #pwCare .pw-sleep-time-picker>header{display:none!important}
+html body #calendarSpaceDialog[data-space="care"][data-care-sheet="true"][data-sleep-detail="true"] #pwCare .pw-sleep-wheel-pair{gap:4px;grid-template-columns:minmax(0,1fr) 12px minmax(0,1fr)}
+html body #calendarSpaceDialog[data-space="care"][data-care-sheet="true"][data-sleep-detail="true"] #pwCare .pw-sleep-wheel-pair>div>span{display:block;font-size:11px!important;line-height:1.2}
+html body #calendarSpaceDialog[data-space="care"][data-care-sheet="true"][data-sleep-detail="true"] #pwCare .pw-sleep-wheel-pair .sv-unified-wheel{height:108px!important;min-height:108px!important;max-height:108px!important;padding:36px 0!important;scroll-padding:36px 0!important}
+html body #calendarSpaceDialog[data-space="care"][data-care-sheet="true"][data-sleep-detail="true"] #pwCare .pw-sleep-wheel-pair .sv-unified-wheel>.sv-unified-wheel-option{height:36px!important;min-height:36px!important;max-height:36px!important;font-size:17px!important}
+html body #calendarSpaceDialog[data-space="care"][data-care-sheet="true"][data-sleep-detail="true"] #pwCare .pw-sleep-wheel-pair>b{height:108px}
+html body #calendarSpaceDialog[data-space="care"][data-care-sheet="true"][data-sleep-detail="true"] #pwCare .pw-sleep-planned{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;padding:4px 0}
+html body #calendarSpaceDialog[data-space="care"][data-care-sheet="true"][data-sleep-detail="true"] #pwCare .pw-sleep-planned strong{font-size:18px!important}
+html body #calendarSpaceDialog[data-space="care"][data-care-sheet="true"][data-sleep-detail="true"] #pwCare .pw-sleep-planned small{font-size:11px!important;line-height:1.2}
+html body #calendarSpaceDialog[data-space="care"][data-care-sheet="true"][data-sleep-detail="true"] #pwCare #pwSleepRoutineForm>button[type="submit"]{min-height:44px!important;margin:0!important}
+html body #calendarSpaceDialog[data-space="care"][data-care-sheet="true"][data-sleep-detail="true"] #pwCare #pwSleepRoutine>.pw-caption{font-size:11px!important;line-height:1.3!important;margin:4px 0 0!important;padding:0!important;text-align:center}
+html body #calendarSpaceDialog[data-space="care"][data-care-sheet="true"][data-sleep-detail="true"] #pwCareDetail #pwStatus{position:static!important;min-height:0!important;font-size:11px!important;line-height:1.3!important;padding:0!important;margin:4px 0 0!important}
