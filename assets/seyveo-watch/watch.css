@@ -313,15 +313,15 @@
 #svWatchGallery .sw-remote{position:absolute;inset:16% 12%;display:flex;flex-direction:column;justify-content:center;gap:clamp(2px,.65vh,7px);color:#216d68;text-align:center;animation:swRemoteReveal .36s cubic-bezier(.22,.75,.22,1) both}
 #svWatchGallery .sw-stage[data-shape="square"] .sw-remote{inset:11% 10%}
 #svWatchGallery .sw-remote[hidden]{display:none!important}
-#svWatchGallery .sw-remote-head{position:relative;display:grid;grid-template-columns:1fr;justify-items:center;align-items:center;min-height:32px;padding-top:10px;font-size:clamp(10px,1.9vh,13px)}
+#svWatchGallery .sw-remote-head{position:relative;display:grid;grid-template-columns:1fr;justify-items:center;align-items:center;min-height:32px;padding-top:0;font-size:clamp(10px,1.9vh,13px)}
 #svWatchGallery .sw-remote{touch-action:pan-x}
 #svWatchGallery .sw-remote.is-leaving{pointer-events:none;animation:swRemoteHide .22s ease both}
 @keyframes swRemoteHide{from{opacity:1}to{opacity:0}}
 #svWatchGallery .sw-remote-head strong{font-weight:550;white-space:nowrap;letter-spacing:-.02em}
 #svWatchGallery .sw-remote button{display:grid;place-items:center;justify-self:center;min-width:0;padding:0;border:0!important;box-shadow:none!important;background:transparent!important;color:inherit;cursor:pointer}
 #svWatchGallery .sw-remote button:disabled{opacity:.3;cursor:default}
-#svWatchGallery .sw-remote-head .sw-remote-grabber{position:absolute;top:-23px;left:50%;transform:translateX(-50%);width:64px;height:32px;min-height:32px;border-radius:20px;touch-action:none;z-index:2}
-#svWatchGallery .sw-remote-grabber span{display:block;width:34px;height:4px;border-radius:999px;background:currentColor;opacity:.65;pointer-events:none}
+#svWatchGallery .sw-remote-head .sw-remote-grabber{position:static;width:100%;height:auto;min-height:30px;border-radius:0;touch-action:manipulation;z-index:2;font:inherit}
+#svWatchGallery .sw-remote-grabber strong{pointer-events:none}
 #svWatchGallery .sw-remote-grabber:focus-visible{outline:2px solid currentColor;outline-offset:1px}
 #svWatchGallery .sw-remote-track-row{display:grid;grid-template-columns:clamp(23px,4.4vh,32px) minmax(0,1fr) clamp(23px,4.4vh,32px);align-items:center;gap:6px;margin:0 4%;text-align:center}
 #svWatchGallery .sw-remote-track{grid-column:2;text-align:center}
@@ -356,7 +356,7 @@
 #svWatchGallery[data-watch-theme="dark"] :is(.sw-remote-track small,.sw-remote-seek>div){color:var(--sw-night-muted)}
 #svWatchGallery[data-watch-theme="dark"] .sw-remote input[type="range"][data-sw-range]{--sw-range-filled:#b5c5c6;--sw-range-empty:rgba(231,242,246,.20)}
 @keyframes swRemoteReveal{from{opacity:0}to{opacity:1}}
-@media(max-height:740px){#svWatchGallery .sw-stage{width:min(100%,360px,42vh)}#svWatchGallery .sw-remote{gap:1px}#svWatchGallery .sw-remote-head{min-height:27px;padding-top:8px}#svWatchGallery .sw-remote-head .sw-remote-grabber{top:-22px;height:30px;min-height:30px}}
+@media(max-height:740px){#svWatchGallery .sw-stage{width:min(100%,360px,42vh)}#svWatchGallery .sw-remote{gap:1px}#svWatchGallery .sw-remote-head{min-height:27px;padding-top:0}#svWatchGallery .sw-remote-head .sw-remote-grabber{min-height:27px}}
 @media(prefers-reduced-motion:reduce){#svWatchGallery .sw-remote,#svWatchGallery .sw-remote.is-leaving{animation:none}#svWatchGallery :is(.sw-spectrum,.sw-digital){transition:none!important}}
 
 /* Compact SEYVEO playback queue: first track follows the current song, the rest scroll naturally. */
@@ -588,7 +588,7 @@
 #svWatchGallery .sw-saver-track :is(strong,small){display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 13px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
 #svWatchGallery .sw-saver-track small{font-size:11px;opacity:.65}
 #svWatchGallery .sw-saver-return{grid-row:4;grid-column:1;min-width:70px;min-height:30px;display:grid;place-items:center;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;cursor:pointer}
-#svWatchGallery .sw-saver-return span{display:block;width:40px;height:3px;background:currentColor;border-radius:3px;opacity:.42}
+#svWatchGallery .sw-saver-return span{display:none!important}
 #svWatchGallery.is-power-saver .sw-stage :is(.pw-harmony-core,.pw-harmony-final-field){transition:none!important}
 @media(max-height:500px){
  #svWatchGallery.is-power-saver[open]{grid-template-rows:22px minmax(0,1fr) 30px 22px;gap:2px;padding:4px 12px!important}
@@ -617,3 +617,7 @@
  #svWatchGallery.is-power-saver.is-saver-editing > .sw-choices{grid-column:2;grid-row:3}
  #svWatchGallery.is-power-saver.is-saver-editing > .sw-saver-return{grid-column:1 / 3;grid-row:4}
 }
+
+/* Watch remote cycle: native controls and scrolling remain independent. */
+#svWatchGallery.is-power-saver .sw-stage.is-remote-open{touch-action:auto}
+#svWatchGallery .sw-remote .sw-queue-list{touch-action:pan-y}
