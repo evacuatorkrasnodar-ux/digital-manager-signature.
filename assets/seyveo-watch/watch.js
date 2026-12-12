@@ -131,7 +131,8 @@ function gallerySvg(){
 let dialog=null,stage=null,face='harmony',shape='round',timer=0,lastSecond=-1,lastMinute='',lastData=-1,previousFocus=null,spoke=false;
 const bands=new Float32Array(31),smooth=new Float32Array(31);
 const prefKey='seyveo-watch-face-v1',shapeKey='seyveo-watch-shape-v1';
-function getShape(){try{return localStorage.getItem(shapeKey)==='square'?'square':'round'}catch{return 'round'}}
+function defaultShape(){const ua=navigator.userAgent||'';return /iPhone|iPod/i.test(ua)?'square':'round'}
+function getShape(){try{const saved=localStorage.getItem(shapeKey);if(saved==='square'||saved==='round')return saved}catch{}return defaultShape()}
 function setShape(value){
  shape=value==='square'?'square':'round';stage.dataset.shape=shape;
  try{localStorage.setItem(shapeKey,shape)}catch{}
@@ -382,8 +383,8 @@ function paintRemoteRange(range){
  const progress=Math.max(0,Math.min(100,(Number(range.value)-min)/Math.max(1,max-min)*100));
  range.style.setProperty('--sw-range-progress',progress+'%');
 }
-function paintRemote(){
- const music=window.SEYVEO_MUSIC,audio=document.getElementById('sayviMusicAudio'),panel=stage.querySelector('.sw-remote');
+function paintRemote(targetStage=stage){
+ const music=window.SEYVEO_MUSIC,audio=document.getElementById('sayviMusicAudio'),panel=targetStage.querySelector('.sw-remote');
  if(!music||!audio)return;
  const state=music.state(),info=music.diagnostics(),loaded=state.loaded>0&&state.trackIndex>=0;
  const set=(sel,value)=>{const el=panel.querySelector(sel);if(el.textContent!==value)el.textContent=value};
@@ -400,12 +401,12 @@ function paintRemote(){
  for(const [action,id] of [['previous','sayviMusicPrevious'],['next','sayviMusicNext']])panel.querySelector('[data-sw-action="'+action+'"]').disabled=!loaded||!!document.getElementById(id)?.disabled;
  const seek=panel.querySelector('[data-sw-range="seek"]'),duration=audio.duration,current=audio.currentTime,seekable=loaded&&state.source!=='radio'&&Number.isFinite(duration)&&duration>0;
  seek.disabled=!seekable;
- if(document.activeElement!==seek)seek.value=seekable?String(Math.round(Math.min(1,Math.max(0,current/duration))*1000)):'0';
+ if(document.activeElement!==seek&&!seek.dataset.dragging)seek.value=seekable?String(Math.round(Math.min(1,Math.max(0,current/duration))*1000)):'0';
  set('[data-sw-elapsed]',seekable?remoteTime(current):state.source==='radio'&&loaded?'Эфир':'0:00');
  set('[data-sw-duration]',seekable?remoteTime(duration):'—');
  const volume=panel.querySelector('[data-sw-range="volume"]'),engine=window.SEYVEO_ADAPTIVE_SOUND;
  volume.disabled=typeof engine?.setBaseVolume!=='function';
- const base=engine?.baseVolume?.();if(document.activeElement!==volume&&Number.isFinite(base))volume.value=String(Math.round(base*100));
+ const base=engine?.baseVolume?.();if(document.activeElement!==volume&&!volume.dataset.dragging&&Number.isFinite(base))volume.value=String(Math.round(base*100));
  paintRemoteRange(seek);paintRemoteRange(volume);
 }
 function bindRemote(){
@@ -703,11 +704,44 @@ new MutationObserver(()=>{if(dialog?.open&&dialog.dataset.watchPalette==='auto')
    extra WebGL renderer, gallery state changes or interactive watch controls. */
 function mountAmbientFace(host){
  if(!host)return null;
- host.dataset.shape='round';
+ host.dataset.shape=getShape();
  host.innerHTML=gallerySvg().replace(/id="(swg-|sw-)([^"]+)"/g,'id="swa-$2"').replace(/url\(#(?:swg-|sw-)([^)]+)\)/g,'url(#swa-$1)');
  const svg=host.querySelector('svg');
- svg.setAttribute('viewBox','0 0 320 320');
- for(const el of svg.querySelectorAll('.sw-square-surface,.sw-classic,.sw-chameleon-hub,.sw-pixel,#swa-segments'))el.remove();
+ svg.setAttribute('viewBox',host.dataset.shape==='square'?'0 -35 320 390':'0 0 320 320');
+ for(const el of svg.querySelectorAll('.sw-classic,.sw-chameleon-hub,.sw-pixel,#swa-segments'))el.remove();
+ host.classList.add('sw-ambient-stage');
+ host.removeAttribute('role');host.setAttribute('role','group');
+ const remoteContainer=document.createElement('div');remoteContainer.innerHTML=remoteMarkup();
+ const panel=remoteContainer.querySelector('.sw-remote');host.append(panel);
+ panel.querySelector('.sw-remote-track-row').removeAttribute('role');panel.querySelector('.sw-remote-track-row').removeAttribute('tabindex');panel.querySelector('.sw-remote-track-row').removeAttribute('aria-label');
+ let remoteOpen=false,remoteExit=0;
+ function setRemoteHere(open){
+  clearTimeout(remoteExit);panel.classList.remove('is-leaving');remoteOpen=!!open;
+  host.classList.toggle('is-remote-open',remoteOpen);
+  if(remoteOpen){panel.hidden=false;paintRemote(host)}
+  else if(!panel.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches){panel.classList.add('is-leaving');remoteExit=setTimeout(()=>{panel.hidden=true;panel.classList.remove('is-leaving')},220)}
+  else panel.hidden=true;
+ }
+ panel.querySelectorAll('[data-sw-action]').forEach(b=>b.addEventListener('click',()=>{
+  const action=b.dataset.swAction,music=window.SEYVEO_MUSIC;
+  if(action==='back'){setRemoteHere(false);return}
+  if(!music?.state?.()?.loaded)return;
+  if(action==='play')music.studioToggle?.();else if(action==='previous'||action==='next')music.studioNavigate?.(action==='previous'?-1:1);
+  paintRemote(host);
+ }));
+ const seek=panel.querySelector('[data-sw-range="seek"]'),volume=panel.querySelector('[data-sw-range="volume"]');
+ for(const range of [seek,volume]){
+  range.addEventListener('pointerdown',()=>{range.dataset.dragging='true'});
+  range.addEventListener('pointercancel',()=>{delete range.dataset.dragging});
+  range.addEventListener('change',()=>{delete range.dataset.dragging;range.blur()});
+  range.addEventListener('input',()=>paintRemoteRange(range));
+ }
+ window.addEventListener('pointerup',()=>{delete seek.dataset.dragging;delete volume.dataset.dragging});
+ seek.addEventListener('input',()=>{const audio=document.getElementById('sayviMusicAudio');if(Number.isFinite(audio?.duration))panel.querySelector('[data-sw-elapsed]').textContent=remoteTime(audio.duration*Number(seek.value)/1000)});
+ seek.addEventListener('change',()=>{if(!seek.disabled)window.SEYVEO_MUSIC?.studioSeek?.(Number(seek.value)/1000);paintRemote(host)});
+ volume.addEventListener('input',()=>{window.SEYVEO_ADAPTIVE_SOUND?.setBaseVolume?.(Number(volume.value)/100)});
+ volume.addEventListener('change',()=>paintRemote(host));
+
  const core=svg.querySelector('.pw-harmony-core'),foreign=core.querySelector('foreignObject');
  // Harmony must always use the fully closed Care Signature, never the open Home orb.
  foreign.innerHTML='<div xmlns="http://www.w3.org/1999/xhtml" style="width:100%;height:100%;display:grid;place-items:center"><canvas width="192" height="192" style="width:100%;height:100%;object-fit:contain;display:block"></canvas></div>';
@@ -742,16 +776,21 @@ function mountAmbientFace(host){
  '@keyframes swaColonBreath{0%,100%{opacity:1}50%{opacity:.35}}'+
  '@media(prefers-reduced-motion:reduce){#svAmbientWatch[data-minute-sweep="true"] .pw-clock-tick,#svAmbientWatch[data-face="hifi"] .sw-time-colon{animation:none}}';
  svg.prepend(st);
- const ticks=Array.from(part(host,'pwLiveDial').querySelectorAll('.pw-clock-tick'));ticks.forEach((tick,i)=>tick.style.setProperty('--swa-tick-delay',String(i*32)+'ms'));
+ const ticks=Array.from(svg.querySelectorAll('.pw-clock-tick,.sw-square-tick'));ticks.forEach((tick,i)=>tick.style.setProperty('--swa-tick-delay',String(i*32)+'ms'));
  part(host,'pwClockSecond').setAttribute('r','1.65');
  let last='',lastRead=0,readings=[],lastMinute='',lastPaintedMinute=null,sweepUntil=0,closedFrame=null;
  function paintClosedCare(){try{const source=window.SEYVEO_SIGNATURE?.getClosedCareFrame?.();if(!source?.width||!source.height||source===closedFrame)return;const ctx=image.getContext('2d',{willReadFrequently:true});ctx.clearRect(0,0,192,192);ctx.drawImage(source,0,0,192,192);if(!ctx.getImageData(0,0,192,192).data.some((v,i)=>i%4===3&&v>0))return;closedFrame=source;foreign.style.display='';placeholder.style.display='none'}catch{}}
  const fmt=new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long'});
  return Object.freeze({
-  reset(){lastPaintedMinute=null;sweepUntil=0;host.dataset.minuteSweep='false'},
+  reset(){setRemoteHere(false);clearTimeout(remoteExit);panel.hidden=true;panel.classList.remove('is-leaving');lastPaintedMinute=null;sweepUntil=0;host.dataset.minuteSweep='false'},
+  remoteOpen:()=>remoteOpen,
+  openRemote(){const state=window.SEYVEO_MUSIC?.state?.();if(!state?.playing||!state.loaded||state.trackIndex<0)return false;setRemoteHere(true);return true},
+  closeRemote(){setRemoteHere(false)},
   capture(){paintClosedCare()},
   paint(now=new Date(),force=false){
    const stamp=now.getTime();
+   const nextShape=getShape();if(host.dataset.shape!==nextShape){host.dataset.shape=nextShape;svg.setAttribute('viewBox',nextShape==='square'?'0 -35 320 390':'0 0 320 320');force=true}
+   if(remoteOpen)paintRemote(host);
    if(force||!lastRead||stamp-lastRead>=60000||stamp<lastRead){lastRead=stamp;try{readings=window.SEYVEO_CARE_WATCH?.snapshot(now)?.readings||[]}catch{readings=[]}}
    const face=readings.length?'harmony':'hifi';
    if(face!==last){host.dataset.face=face;last=face;force=true}
@@ -775,6 +814,9 @@ function mountAmbientFace(host){
     paintAnalog(host,now,false);
     for(const [id,y1,y2] of [['pwClockHour',32,19],['pwClockMinute',40,14]])for(const line of part(host,id).children){line.setAttribute('y1',String(y1));line.setAttribute('y2',String(y2));}
    }
+   if(host.dataset.shape==='square'){
+    const [x,y]=squarePoint(now.getSeconds()*6,5);const second=part(host,'pwClockSecond');second.removeAttribute('transform');second.setAttribute('cx',String(x));second.setAttribute('cy',String(y));
+   }else{const second=part(host,'pwClockSecond');second.setAttribute('cx','160');second.setAttribute('cy','12')}
    lastMinute=minute;host.setAttribute('aria-label','Время '+minute);return face;
   }
  });
