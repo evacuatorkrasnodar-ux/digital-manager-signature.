@@ -747,26 +747,56 @@ function openSaverPicker(){
  setRemote(false,false);closeCareWatch();saverEditing=true;dialog.classList.add('is-saver-editing');window.SEYVEO_SIGNATURE?.wake?.();armSaverPicker();
 }
 function bindSaverGestures(){
- const interactive=t=>t.closest('.sw-time-button,.sw-care-trigger,.sw-remote-open,.sw-remote,.sw-care-overlay');
- const controls=t=>t.closest('.sw-shapes,.sw-palette,.sw-choices');
- dialog.addEventListener('pointerdown',e=>{
-  if(!powerSaver||e.button!==0||e.isPrimary===false)return;
-  if(controls(e.target)){armSaverPicker();return;}
-  if(!saverEditing&&(interactive(e.target)||stage?.classList.contains('is-remote-open')||careMode))return;
-  clearTimeout(saverIdle);clearTimeout(saverHold);saverGesture={id:e.pointerId,x:e.clientX,y:e.clientY,held:false};
-  if(!saverEditing)saverHold=setTimeout(()=>{if(saverGesture){saverGesture.held=true;saverSuppress=performance.now()+800;openSaverPicker();}},550);
- },true);
- window.addEventListener('pointermove',e=>{if(saverGesture?.id===e.pointerId&&Math.hypot(e.clientX-saverGesture.x,e.clientY-saverGesture.y)>12)clearTimeout(saverHold);},{passive:true});
- function finish(e,cancel=false){
-  if(saverGesture?.id!==e.pointerId)return;const g=saverGesture;saverGesture=null;clearTimeout(saverHold);
-  const dx=e.clientX-g.x,dy=e.clientY-g.y;
-  if(g.held)saverSuppress=performance.now()+600;
-  else if(!cancel&&Math.abs(dx)>36&&Math.abs(dx)>Math.abs(dy)*1.3){
-   const n=FACES.findIndex(f=>f.id===face);selectFace(FACES[(n+(dx<0?1:-1)+FACES.length)%FACES.length].id);saverSuppress=performance.now()+600;
-  }
-  armSaverPicker();
+ // iOS uses native TouchEvents here. Mouse/pen use PointerEvents; never process both.
+ const interactive=t=>t?.closest?.('.sw-time-button,.sw-care-trigger,.sw-remote-open,.sw-remote,.sw-care-overlay');
+ const controls=t=>t?.closest?.('[data-sw-palette],[data-sw-shape],[data-sw-choice]');
+ const inside=t=>!!t?.closest?.('#svWatchGallery');
+ function begin(id,x,y,target){
+  if(!powerSaver||!dialog.open||!inside(target))return;
+  const control=controls(target);
+  if(!saverEditing&&!control&&(interactive(target)||stage?.classList.contains('is-remote-open')||careMode))return;
+  clearTimeout(saverIdle);clearTimeout(saverHold);
+  saverGesture={id,x,y,target,control,held:false};
+  if(!saverEditing&&!control)saverHold=setTimeout(()=>{if(saverGesture?.id===id){saverGesture.held=true;openSaverPicker();}},550);
  }
- window.addEventListener('pointerup',e=>finish(e));window.addEventListener('pointercancel',e=>finish(e,true));
+ function move(id,x,y){if(saverGesture?.id===id&&Math.hypot(x-saverGesture.x,y-saverGesture.y)>12)clearTimeout(saverHold);}
+ function finish(id,x,y,cancel=false){
+  if(saverGesture?.id!==id)return false;
+  const g=saverGesture;saverGesture=null;clearTimeout(saverHold);
+  const dx=x-g.x,dy=y-g.y,distance=Math.hypot(dx,dy);
+  if(cancel){armSaverPicker();return false;}
+  if(g.held){saverSuppress=performance.now()+450;armSaverPicker();return true;}
+  if(!g.control&&Math.abs(dx)>36&&Math.abs(dx)>Math.abs(dy)*1.3){
+   const n=FACES.findIndex(f=>f.id===face);selectFace(FACES[(n+(dx<0?1:-1)+FACES.length)%FACES.length].id);saverSuppress=performance.now()+450;armSaverPicker();return true;
+  }
+  if(distance<=14){
+   if(g.control&&saverEditing){
+    if(g.control.dataset.swPalette)setPalette(g.control.dataset.swPalette);
+    else if(g.control.dataset.swShape)setShape(g.control.dataset.swShape);
+    else if(g.control.dataset.swChoice)selectFace(g.control.dataset.swChoice);
+    saverSuppress=performance.now()+450;armSaverPicker();return true;
+   }
+   if(saverEditing){if(g.target.closest('.sw-saver-return'))closeSaverPicker();else armSaverPicker();saverSuppress=performance.now()+450;return true;}
+   closePowerSaver();return true;
+  }
+  armSaverPicker();return false;
+ }
+ // Capture on window so the old gesture handlers and Safari's click synthesis
+ // cannot swallow the saver wake/picker gesture. Interactive watch controls
+ // are deliberately left to their original touch/voice/Care handlers.
+ window.addEventListener('touchstart',e=>{
+  if(!powerSaver||e.touches.length!==1)return;
+  const t=e.changedTouches[0];begin('t'+t.identifier,t.clientX,t.clientY,e.target);
+ },{capture:true,passive:true});
+ window.addEventListener('touchmove',e=>{if(!powerSaver)return;for(const t of e.changedTouches)move('t'+t.identifier,t.clientX,t.clientY);},{capture:true,passive:true});
+ for(const type of ['touchend','touchcancel'])window.addEventListener(type,e=>{
+  if(!powerSaver)return;for(const t of e.changedTouches){if(finish('t'+t.identifier,t.clientX,t.clientY,type==='touchcancel')){if(e.cancelable)e.preventDefault();e.stopImmediatePropagation();break;}}
+ },{capture:true,passive:false});
+ window.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.button!==0||e.isPrimary===false)return;begin('p'+e.pointerId,e.clientX,e.clientY,e.target);},{capture:true,passive:true});
+ window.addEventListener('pointermove',e=>{if(e.pointerType!=='touch')move('p'+e.pointerId,e.clientX,e.clientY);},{capture:true,passive:true});
+ for(const type of ['pointerup','pointercancel'])window.addEventListener(type,e=>{
+  if(e.pointerType==='touch'||!powerSaver)return;if(finish('p'+e.pointerId,e.clientX,e.clientY,type==='pointercancel')){if(e.cancelable)e.preventDefault();e.stopImmediatePropagation();}
+ },{capture:true,passive:false});
  dialog.addEventListener('click',e=>{if(!powerSaver)return;if(performance.now()<saverSuppress||saverEditing&&e.target.closest('.sw-stage')){e.preventDefault();e.stopImmediatePropagation();}},true);
  dialog.addEventListener('contextmenu',e=>{if(powerSaver)e.preventDefault();});
 }
@@ -792,7 +822,7 @@ function scheduleWatchTick(){
 function open(){
  if(!dialog)createGallery();if(dialog.open)return false;
  previousFocus=document.activeElement;dialog.showModal();setPalette(getPalette());face=getChoice();setShape(getShape());
- scheduleWatchTick();dialog.querySelector('.sw-close').focus({preventScroll:true});return true;
+ scheduleWatchTick();dialog.querySelector(powerSaver?'.sw-saver-return':'.sw-close').focus({preventScroll:true});return true;
 }
 function openPowerSaver(){
  if(!dialog)createGallery();if(dialog.open||document.hidden)return false;
@@ -805,7 +835,7 @@ function openPowerSaver(){
  document.dispatchEvent(new CustomEvent('seyveo:ambient-state',{detail:{active:true}}));
  return true;
 }
-function closePowerSaver(){if(powerSaver&&dialog?.open)dialog.close();}
+function closePowerSaver(){if(powerSaver&&dialog?.open){dialog.close();finishPowerSaver();}}
 function finishPowerSaver(){
  if(!powerSaver)return;
  clearTimeout(saverHold);clearTimeout(saverIdle);saverGesture=null;closeSaverPicker();saverSuppress=0;
