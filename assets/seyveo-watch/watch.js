@@ -158,9 +158,9 @@ function storeChoice(v){try{localStorage.setItem(prefKey,v)}catch{}}
 function isChameleon(){return dialog?.dataset.watchPalette==='gradient'}
 function isDigital(){return face==='hifi'||face==='pixel'}
 function hasSpectrum(){return isDigital()}
-const chameleonFallback=[['#77969B','#315759'],['#8299B8','#354D73'],['#A091B3','#55446F'],['#BA9A81','#74513D'],['#819D8E','#3C6555'],['#B18F9E','#754C61'],['#8D9FAE','#465A71'],['#A9A17D','#6D633F']];
+const chameleonFallback=[['#77969B','#315759'],['#8299B8','#354D73'],['#A091B3','#55446F'],['#BA9A81','#74513D'],['#819D8E','#3C6555'],['#B18F9E','#754C61'],['#8D9FAE','#465A71'],['#A9A17D','#6D633F'],['#B18B89','#4D0000']];
 const CHAMELEON_IDLE_MS=60000;
-const chameleonIdleOrder=[4,1,2,3,6,7,0];
+const chameleonIdleOrder=[4,1,2,8,3,6,7,0];
 let lastChameleon='',chameleonIdleSince=null,chameleonTrack='',chameleonCheckAt=-1,chameleonPlayedTrack='';
 function paintChameleon(){
  if(!isChameleon())return;
@@ -313,7 +313,7 @@ function selectFace(id){
  dialog.querySelector('.sw-status').textContent=id==='live'?'Коснись Сэйви — время. Удерживай — разговор.':id==='classic'?'Классический стрелочный циферблат.':hasSpectrum()?'Коснись спектра, чтобы открыть пульт музыки.':'';
  lastSecond=-1;lastMinute='';lastData=-1;smooth.fill(0);layoutNativeWatchCore();tick();window.SEYVEO_SIGNATURE?.wake?.();
 }
-const PALETTES=Object.freeze([{"id":"auto","label":"Авто","color":"linear-gradient(135deg,#f3f5f5 0%,#dce2e3 49.8%,#343e43 50.2%,#20282c 100%)"},{"id":"white","label":"White Velvet","color":"linear-gradient(145deg,#fff,#d7e8e1)"},{"id":"graphite","label":"Classic Graphite","color":"linear-gradient(145deg,#65727b,#191e24)"},{"id":"emerald","label":"Emerald Royale","color":"linear-gradient(145deg,#48766a,#101c1b)"},{"id":"sapphire","label":"Midnight Sapphire","color":"linear-gradient(145deg,#536c96,#121b2d)"},{"id":"plum","label":"Copper Dune","color":"linear-gradient(145deg,#a0806d,#241c1c)"},{"id":"red","label":"Signature Red","color":"radial-gradient(ellipse at 30% 20%,#c7b9b31c 0%,transparent 55%),linear-gradient(145deg,#641f1f 0%,#4D0000 33%,#581011 49%,#4D0000 63%,#290000 100%)"},{"id":"gradient","label":"Gradient","color":"conic-gradient(from 25deg,#587da0,#8978a4,#b48e86,#b5a477,#6a9c8b,#507e88,#587da0)"}]),paletteKey='seyveo-watch-palette-v2';
+const PALETTES=Object.freeze([{"id":"auto","label":"Авто","color":"linear-gradient(135deg,#f3f5f5 0%,#dce2e3 49.8%,#343e43 50.2%,#20282c 100%)"},{"id":"white","label":"White Velvet","color":"linear-gradient(145deg,#fff,#d7e8e1)"},{"id":"graphite","label":"Classic Graphite","color":"linear-gradient(145deg,#65727b,#191e24)"},{"id":"emerald","label":"Emerald Royale","color":"linear-gradient(145deg,#48766a,#101c1b)"},{"id":"sapphire","label":"Midnight Sapphire","color":"linear-gradient(145deg,#536c96,#121b2d)"},{"id":"plum","label":"Copper Dune","color":"linear-gradient(145deg,#a0806d,#241c1c)"},{"id":"red","label":"Signature Red","color":"radial-gradient(ellipse at 30% 20%,#c7b9b31c 0%,transparent 55%),linear-gradient(145deg,#641f1f 0%,#4D0000 33%,#581011 49%,#4D0000 63%,#290000 100%)"},{"id":"gradient","label":"Gradient","color":"conic-gradient(from 25deg,#587da0,#8978a4,#4D0000,#b48e86,#b5a477,#6a9c8b,#507e88,#587da0)"}]),paletteKey='seyveo-watch-palette-v2';
 function getPalette(){try{if(powerSaver){const p=localStorage.getItem('seyveo-saver-palette-v2');return PALETTES.some(x=>x.id===p)?p:'graphite';}const p=localStorage.getItem(paletteKey);if(PALETTES.some(x=>x.id===p))return p;const legacy=localStorage.getItem('seyveo-watch-palette-v1');return legacy!=='auto'&&PALETTES.some(x=>x.id===legacy)?legacy:'graphite'}catch{return 'graphite'}}
 function paletteMarkup(){return '<div class="sw-palette" role="group" aria-label="Цвет циферблата">'+PALETTES.map(p=>'<button type="button" class="sw-palette-option" data-sw-palette="'+p.id+'" title="'+p.label+'" aria-label="'+p.label+'" aria-pressed="false"><span class="sw-palette-swatch" style="--sw-swatch:'+p.color+'"></span><small>'+p.label+'</small></button>').join('')+'</div>'}
 function migrateLegacyFace(){
