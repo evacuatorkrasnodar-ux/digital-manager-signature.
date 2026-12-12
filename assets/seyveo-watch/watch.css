@@ -614,7 +614,11 @@
 }
 
 /* Watch remote cycle: native controls and scrolling remain independent. */
-#svWatchGallery.is-power-saver .sw-stage.is-remote-open{touch-action:auto}
+#svWatchGallery.is-power-saver .sw-stage:is(.is-remote-open,.is-care-open){touch-action:auto}
+#svWatchGallery.is-power-saver:not(.is-saver-editing) .sw-stage[data-face="harmony"] .sw-care-trigger:not([hidden]){pointer-events:auto!important;touch-action:manipulation;z-index:5}
+#svWatchGallery.is-power-saver:not(.is-saver-editing) .sw-stage.is-care-open .sw-care-overlay{z-index:5}
+#svWatchGallery.is-power-saver:not(.is-saver-editing) .sw-stage.is-care-open :is(.sw-care-leaf,.sw-care-center,.sw-care-back,.sw-care-row,.sw-care-wheel-panel,.sw-care-wheel input,.sw-care-wheel form button){pointer-events:auto!important}
+#svWatchGallery.is-power-saver .sw-stage.is-care-open .sw-care-wheel{touch-action:pan-y;-webkit-overflow-scrolling:touch}
 #svWatchGallery .sw-remote .sw-queue-list{touch-action:pan-y}
 
 /* iPhone/iPad native Signature canvas. No scaled SVG foreignObject, no extra scene. */
