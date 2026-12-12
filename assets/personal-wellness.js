@@ -162,14 +162,15 @@ host.innerHTML=`
       <h3>Сон и пробуждение</h3>
       <form id="pwSleepRoutineForm" class="pw-sleep-routine-form">
        <div class="pw-sleep-times">
-        <label><span>Отбой</span><input id="pwSleepBed" type="time" required></label>
-        <label><span>Пробуждение</span><input id="pwSleepWake" type="time" required></label>
+        <div class="pw-sleep-time-control"><span>Отбой</span><input id="pwSleepBed" type="hidden"><button id="pwSleepBedPick" type="button" aria-label="Выбрать время отбоя" aria-expanded="false" aria-controls="pwSleepTimePicker">—:—</button></div>
+        <div class="pw-sleep-time-control"><span>Пробуждение</span><input id="pwSleepWake" type="hidden"><button id="pwSleepWakePick" type="button" aria-label="Выбрать время пробуждения" aria-expanded="false" aria-controls="pwSleepTimePicker">—:—</button></div>
        </div>
-       <div class="pw-sleep-planned"><strong id="pwSleepPlanned">—</strong><small>Планируемый отдых</small></div>
+       <section id="pwSleepTimePicker" class="pw-sleep-time-picker" hidden aria-label="Выбор времени сна"><header><strong id="pwSleepPickerTitle">Время</strong><button type="button" id="pwSleepPickerDone" aria-label="Подтвердить время"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg></button></header><div class="pw-sleep-wheel-pair"><div><span>Часы</span><div id="pwSleepHoursWheel" aria-label="Часы"></div></div><b aria-hidden="true">:</b><div><span>Минуты</span><div id="pwSleepMinutesWheel" aria-label="Минуты"></div></div></div></section>
+       <div class="pw-sleep-planned"><strong id="pwSleepPlanned">—</strong><small>Продолжительность отдыха</small></div>
        <button type="submit" class="pw-primary">Сохранить режим</button>
        <button type="button" id="pwSleepRoutineClear">Удалить расписание</button>
       </form>
-      <p class="pw-caption">Расписание не измеряет сон и не устанавливает будильник телефона. Поставьте будильник в приложении «Часы».</p>
+      <p class="pw-caption">Режим сна не включает системный будильник.</p>
       <div id="pwSleepMorning" class="pw-sleep-morning"></div>
     </section>
     <button id="pwHabitHealth" type="button" class="pw-primary" hidden>Дневник сна</button><p class="pw-caption" id="pwHabitNote">Только то, что вы действительно сделали.</p>
@@ -471,7 +472,7 @@ function openSpace(view){
 }
 function resetSectionTools(section){
  const care=section==='care';if(care)stopHabitTimer();
- if(care)careTool='';else healthTool='';
+ if(care){careTool='';closeSleepPicker();sleepDraftKey=null;}else healthTool='';
  $(care?'pwCareDetail':'pwHealthDetail').hidden=true;
  setToolFocus(section,false);
  host.querySelectorAll('[data-pw-panel]').forEach(p=>{
@@ -504,7 +505,7 @@ function openTool(key){
  if(!active&&care&&key==='steps')fillSteps();
  if(!active&&key==='harmony-settings')mountHarmonySettings();
  if(!active&&key==='care-reminders')mountCareReminders();
- if(!active&&key==='habit')renderHabit();
+ if(!active&&key==='habit'){closeSleepPicker();sleepDraftKey=null;renderHabit();}
  if(!active)notice('');
 }
 const eyeStages=[
@@ -1428,9 +1429,36 @@ function stopHabitTimer(){
 }
 function habitSeconds(){return Math.floor((habitElapsed+(habitStarted?Math.max(0,Date.now()-habitStarted):0))/1000)}
 function paintHabitTimer(){if(habitTimerDay&&habitTimerDay!==today()){stopHabitTimer();return}$('pwHabitClock').textContent=clock(habitSeconds());$('pwHabitStart').textContent=habitStarted?'Пауза':habitElapsed?'Продолжить':'Начать';$('pwHabitFinish').hidden=habitSeconds()<60;$('pwHabitReset').hidden=!habitStarted&&!habitElapsed}
+let sleepDraftKey=null,sleepPickTarget='',sleepHourWheel=null,sleepMinuteWheel=null;
+function closeSleepPicker(){
+ sleepPickTarget='';$('pwSleepTimePicker').hidden=true;
+ for(const id of ['pwSleepBedPick','pwSleepWakePick'])$(id).setAttribute('aria-expanded','false');
+}
+function openSleepPicker(id){
+ if(sleepPickTarget===id){closeSleepPicker();return;}
+ if(!window.SEYVEO_WHEEL?.mount){notice('Барабан времени недоступен. Обновите приложение.');return;}
+ sleepPickTarget=id;const input=$(id),value=input.value||(id==='pwSleepBed'?'23:00':'07:00'),[h,m]=value.split(':').map(Number);
+ $('pwSleepTimePicker').hidden=false;$('pwSleepPickerTitle').textContent=id==='pwSleepBed'?'Отбой':'Пробуждение';
+ for(const key of ['pwSleepBed','pwSleepWake'])$(key+'Pick').setAttribute('aria-expanded',String(key===id));
+ const choices=n=>Array.from({length:n},(_,value)=>({value,label:pad(value)}));
+ if(!sleepHourWheel){sleepHourWheel=window.SEYVEO_WHEEL.mount($('pwSleepHoursWheel'),choices(24),h);sleepMinuteWheel=window.SEYVEO_WHEEL.mount($('pwSleepMinutesWheel'),choices(60),m);}
+ sleepHourWheel.set(h);sleepMinuteWheel.set(m);
+ requestAnimationFrame(()=>{if(sleepPickTarget===id){sleepHourWheel.center();sleepMinuteWheel.center();}});
+}
+function syncSleepTimeButtons(){
+ for(const id of ['pwSleepBed','pwSleepWake'])$(id+'Pick').textContent=$(id).value||'—:—';
+}
+$('pwSleepBedPick').addEventListener('click',()=>openSleepPicker('pwSleepBed'));
+$('pwSleepWakePick').addEventListener('click',()=>openSleepPicker('pwSleepWake'));
+$('pwSleepPickerDone').addEventListener('click',()=>{
+ if(!sleepPickTarget||!sleepHourWheel||!sleepMinuteWheel)return;
+ const id=sleepPickTarget;$(id).value=pad(sleepHourWheel.value)+':'+pad(sleepMinuteWheel.value);
+ closeSleepPicker();updateSleepPlanPreview();$(id+'Pick').focus({preventScroll:true});
+});
+$('calendarSpaceDialog').addEventListener('keydown',e=>{if(e.key==='Escape'&&sleepPickTarget){const id=sleepPickTarget;e.preventDefault();e.stopPropagation();closeSleepPicker();$(id+'Pick').focus({preventScroll:true});}});
 function paintSleepRoutine(){
- const p=state.sleepSchedule,bed=$('pwSleepBed'),wake=$('pwSleepWake');
- bed.value=p?.bed||'';wake.value=p?.wake||'';
+ const p=state.sleepSchedule,bed=$('pwSleepBed'),wake=$('pwSleepWake'),key=JSON.stringify(p||null);
+ if(sleepDraftKey!==key){bed.value=p?.bed||'';wake.value=p?.wake||'';sleepDraftKey=key;closeSleepPicker();}
  updateSleepPlanPreview();
  $('pwSleepRoutineClear').hidden=!p;
  const row=state.sleep.find(x=>x.date===today()),box=$('pwSleepMorning');box.replaceChildren();
@@ -1444,6 +1472,7 @@ function paintSleepRoutine(){
  });box.append(b);
 }
 function updateSleepPlanPreview(){
+ syncSleepTimeButtons();
  const n=sleepMinutes($('pwSleepBed').value,$('pwSleepWake').value);
  $('pwSleepPlanned').textContent=n?sleepDurationLabel(n):'—';
 }
@@ -1452,12 +1481,12 @@ $('pwSleepWake').addEventListener('input',updateSleepPlanPreview);
 $('pwSleepRoutineForm').addEventListener('submit',e=>{
  e.preventDefault();const bed=$('pwSleepBed').value,wake=$('pwSleepWake').value;
  if(!sleepMinutes(bed,wake)){notice('Выберите разное время отбоя и пробуждения.');return;}
- if(save(d=>d.sleepSchedule={bed,wake})){paintSleepRoutine();notice('Режим сохранён. Будильник устанавливается отдельно.');}
+ if(save(d=>d.sleepSchedule={bed,wake})){sleepDraftKey=null;paintSleepRoutine();notice('Режим сохранён. Будильник устанавливается отдельно.');}
 });
-$('pwSleepRoutineClear').addEventListener('click',()=>{if(save(d=>d.sleepSchedule=null)){paintSleepRoutine();notice('Расписание удалено.')}});
+$('pwSleepRoutineClear').addEventListener('click',()=>{if(save(d=>d.sleepSchedule=null)){sleepDraftKey=null;paintSleepRoutine();notice('Расписание удалено.')}});
 function renderHabit(){
  const h=readHarmony(),r=habitReading(harmonyHabit,h),sleep=harmonyHabit==='sleep',timed=TIMED_HABITS.has(harmonyHabit),binary=r.meta.max===1,gratitude=harmonyHabit==='gratitude';
- $('pwHabitTitle').textContent=r.meta.label;$('pwHabitDescription').textContent=r.meta.note||HABIT_COPY[harmonyHabit];
+ $('pwHabitTitle').textContent=r.meta.label;$('pwHabitDescription').textContent=sleep?'':(r.meta.note||HABIT_COPY[harmonyHabit]);$('pwHabitDescription').hidden=sleep;
  $('pwHabitIcon').innerHTML=harmonyIcon(r.meta.icon);$('pwHabitArc').style.strokeDasharray=(r.ratio*100)+' 100';
  $('pwHabitOrbit').dataset.kind=harmonyHabit;
  $('pwHabitOrbit').classList.toggle('is-done',r.goal>0&&r.ratio>=1);
