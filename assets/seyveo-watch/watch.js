@@ -314,6 +314,7 @@ function setPalette(id){
  dialog.dataset.watchTheme=resolved==='white'?'light':'dark';
  dialog.querySelectorAll('[data-sw-palette]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.swPalette===id)));
  try{localStorage.setItem(paletteKey,id)}catch{}
+ document.dispatchEvent(new CustomEvent('seyveo:watch-palette',{detail:{palette:resolved}}));
 }
 /* Music Remote controls the existing transport. No independent Audio element or graph. */
 const REMOTE_ICONS=Object.freeze({
@@ -785,7 +786,9 @@ function mountAmbient(host){
   clearInterval(timer);timer=setInterval(tick,100);fit();
  }catch(error){unmountAmbient();throw error}
  return Object.freeze({element:dialog,active:()=>ambientMount===mount&&dialog.open,close:()=>{if(ambientMount===mount)unmountAmbient()},openPicker,closePicker,editing:()=>edit,
- state:()=>({face,shape,palette:dialog.dataset.watchResolved,hasPlayer:hasSpectrum(),remoteOpen:stage.classList.contains('is-remote-open'),careOpen:!!careMode,editing:edit})});
+ ownsGesture:()=>edit||performance.now()<suppress,
+ state:()=>({face,shape,palette:dialog.dataset.watchResolved,hasPlayer:hasSpectrum(),remoteOpen:stage.classList.contains('is-remote-open'),careOpen:!!careMode,editing:edit,
+ chameleon:isChameleon()?{top:stage.style.getPropertyValue('--sw-chameleon-top').trim(),bottom:stage.style.getPropertyValue('--sw-chameleon-bottom').trim()}:null})});
 }
 function unmountAmbient(){
  if(!ambientMount)return;
