@@ -679,3 +679,58 @@
 }
 #svWatchGallery .sw-stage[data-face="harmony"][data-native-rings-ready="true"]:not(.is-care-open) > canvas.sw-native-rings{display:block}
 #svWatchGallery .sw-stage[data-native-ring-paint="true"] #swg-pwHarmonyFace{display:none!important}
+
+/* Ambient face carousel. The center is the original live stage; previews are static SVG. */
+#svWatchGallery .sw-saver-carousel,#svWatchGallery .sw-saver-picker-label{display:none!important}
+#svWatchGallery.is-power-saver.is-saver-editing > .sw-choices{display:none!important}
+#svWatchGallery.is-power-saver.is-saver-editing > .sw-stage{
+ grid-row:2;grid-column:1;z-index:2;align-self:center;justify-self:center;
+ width:min(340px,56vw,40vh)!important;touch-action:none;
+}
+#svWatchGallery.is-power-saver.is-saver-editing > .sw-saver-carousel{
+ display:grid!important;grid-row:2;grid-column:1;grid-template-columns:1fr 1fr;
+ width:min(100%,720px);height:100%;min-height:0;align-items:center;justify-self:center;
+ pointer-events:none;z-index:1;touch-action:none;
+}
+#svWatchGallery .sw-saver-carousel button{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+ width:min(20vw,126px);min-width:0;max-width:100%;padding:0!important;
+ color:inherit;background:transparent!important;border:0!important;box-shadow:none!important;
+ pointer-events:auto;touch-action:none;cursor:pointer;opacity:.73;
+ transition:opacity .2s ease,scale .2s ease;
+}
+#svWatchGallery .sw-saver-carousel button:first-child{justify-self:start}
+#svWatchGallery .sw-saver-carousel button:last-child{justify-self:end}
+#svWatchGallery .sw-saver-carousel button:hover,#svWatchGallery .sw-saver-carousel button:focus-visible{opacity:1}
+#svWatchGallery .sw-saver-carousel button:active{scale:.95}
+#svWatchGallery .sw-saver-carousel svg{width:100%;height:auto;overflow:visible}
+#svWatchGallery .sw-saver-carousel button span{font-size:clamp(9px,2.4vw,12px);line-height:1.15;text-align:center;white-space:normal}
+#svWatchGallery .sw-preview-case{fill:var(--sw-preview-base,#dce7e2);stroke:var(--sw-preview-metal,#8ca49b);stroke-width:1.8}
+#svWatchGallery .sw-preview-tick{stroke:currentColor;opacity:.54;stroke-width:.55}
+#svWatchGallery .sw-preview-tick.major{stroke-width:1.2;opacity:.9}
+#svWatchGallery .sw-preview-hand{fill:none;stroke:currentColor;stroke-width:2.7;stroke-linecap:round}
+#svWatchGallery .sw-preview-hand.minute{stroke-width:1.7}
+#svWatchGallery .sw-preview-ring{fill:none;stroke:currentColor;stroke-width:2.4;opacity:.17}
+#svWatchGallery .sw-preview-progress{fill:none;stroke:var(--sw-preview-accent,#216d68);stroke-width:2.4;stroke-linecap:round}
+#svWatchGallery .sw-preview-live{fill:var(--sw-preview-accent,#216d68);opacity:.13}
+#svWatchGallery .sw-preview-signature{fill:none;stroke:var(--sw-preview-accent,#216d68);stroke-width:7;stroke-linecap:round}
+#svWatchGallery .sw-preview-numbers text,#svWatchGallery .sw-preview-time{fill:currentColor;text-anchor:middle;dominant-baseline:central;font:500 9px system-ui}
+#svWatchGallery .sw-preview-time{font-size:23px;font-weight:300;font-variant-numeric:tabular-nums}
+#svWatchGallery .sw-preview-time.pixel{font-family:monospace;font-weight:600;letter-spacing:-1px}
+#svWatchGallery .sw-preview-bar{fill:var(--sw-preview-accent,#216d68)}
+#svWatchGallery[data-watch-theme="dark"] .sw-saver-carousel{--sw-preview-base:var(--sw-night-mid);--sw-preview-metal:var(--sw-night-metal);--sw-preview-accent:var(--sw-night-green)}
+#svWatchGallery.is-power-saver.is-saver-editing > .sw-saver-picker-label{
+ display:grid!important;grid-row:4;grid-column:1;gap:5px;text-align:center;justify-items:center;align-self:center;
+}
+#svWatchGallery .sw-saver-picker-name{font:500 18px/1.2 system-ui;letter-spacing:-.03em}
+#svWatchGallery .sw-saver-picker-label small{font-size:10px;opacity:.65}
+#svWatchGallery .sw-saver-picker-dots{display:flex;align-items:center;gap:6px;height:7px}
+#svWatchGallery .sw-saver-picker-dots i{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.25;transition:opacity .2s,width .2s}
+#svWatchGallery .sw-saver-picker-dots i.is-current{width:14px;border-radius:5px;opacity:.9}
+@media(max-height:500px){
+ #svWatchGallery.is-power-saver.is-saver-editing > .sw-stage{grid-column:1;grid-row:1 / 4;width:min(54%,54vh)!important}
+ #svWatchGallery.is-power-saver.is-saver-editing > .sw-saver-carousel{grid-column:1;grid-row:1 / 4;width:100%}
+ #svWatchGallery .sw-saver-carousel button{width:min(20%,80px);min-width:38px}
+ #svWatchGallery.is-power-saver.is-saver-editing > .sw-saver-picker-label{grid-column:2;grid-row:3}
+}
+@media(prefers-reduced-motion:reduce){#svWatchGallery .sw-saver-carousel button,#svWatchGallery .sw-saver-picker-dots i{transition:none!important}}
