@@ -523,7 +523,7 @@
 #svWatchGallery .sw-stage[data-face="hifi"] .pw-clock-hour{stroke-width:3.8!important}
 #svWatchGallery .sw-stage[data-face="hifi"] .pw-clock-minute{stroke-width:2.6!important}
 #svWatchGallery .sw-stage[data-minute-sweep="true"] :is(.pw-clock-tick,.sw-square-tick){animation:swGalleryMinutePearl .65s ease-in-out var(--sw-tick-delay,0ms) 1 both}
-@keyframes swGalleryMinutePearl{35%{stroke:#77838c!important;opacity:1}65%{stroke:#b3bdc5!important;opacity:1}}
+@keyframes swGalleryMinutePearl{35%{stroke:#77838c;opacity:1}65%{stroke:#b3bdc5;opacity:1}}
 #svWatchGallery[data-watch-theme="dark"] .sw-stage[data-minute-sweep="true"] :is(.pw-clock-tick,.sw-square-tick){animation-name:swGalleryMinutePearlDark}
-@keyframes swGalleryMinutePearlDark{35%{stroke:#fff!important;opacity:1}65%{stroke:#c0c8ce!important;opacity:.95}}
+@keyframes swGalleryMinutePearlDark{35%{stroke:#fff;opacity:1}65%{stroke:#c0c8ce;opacity:.95}}
 @media(prefers-reduced-motion:reduce){#svWatchGallery .sw-stage[data-minute-sweep="true"] :is(.pw-clock-tick,.sw-square-tick){animation:none}}
