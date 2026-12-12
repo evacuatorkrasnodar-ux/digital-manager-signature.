@@ -738,7 +738,9 @@ function mountAmbientFace(host){
  '#svAmbientWatch .pw-clock-second{fill:#fff;stroke:none;filter:url(#swa-second-lamp)}'+
  '#svAmbientWatch[data-minute-sweep="true"] .pw-clock-tick{animation:swaMinutePearl .65s ease-in-out var(--swa-tick-delay,0ms) 1 both}'+
  '@keyframes swaMinutePearl{35%{stroke:#d8e6e2;opacity:1}65%{stroke:#c0c8ce;opacity:.95}}'+
- '@media(prefers-reduced-motion:reduce){#svAmbientWatch[data-minute-sweep="true"] .pw-clock-tick{animation:none}}';
+ '#svAmbientWatch[data-face="hifi"] .sw-time-colon{animation:swaColonBreath 1s ease-in-out infinite}'+
+ '@keyframes swaColonBreath{0%,100%{opacity:1}50%{opacity:.35}}'+
+ '@media(prefers-reduced-motion:reduce){#svAmbientWatch[data-minute-sweep="true"] .pw-clock-tick,#svAmbientWatch[data-face="hifi"] .sw-time-colon{animation:none}}';
  svg.prepend(st);
  const ticks=Array.from(part(host,'pwLiveDial').querySelectorAll('.pw-clock-tick'));ticks.forEach((tick,i)=>tick.style.setProperty('--swa-tick-delay',String(i*32)+'ms'));
  part(host,'pwClockSecond').setAttribute('r','1.65');
