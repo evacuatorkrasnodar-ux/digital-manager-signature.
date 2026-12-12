@@ -571,6 +571,8 @@
 #svWatchGallery.is-power-saver[data-watch-theme="light"][open]{background:#e5ebe8!important;color:#38554f!important}
 #svWatchGallery.is-power-saver::backdrop{background:#000}
 #svWatchGallery.is-power-saver > :not(.sw-stage,.sw-saver-presence,.sw-saver-review,.sw-saver-track,.sw-saver-return){display:none!important}
+/* An empty Harmony dial must distinguish missing goals from a data error. */
+#svWatchGallery.is-power-saver:not(.is-saver-editing):is([data-care-state="empty"],[data-care-state="unavailable"]) > .sw-status{display:block!important;grid-row:3;grid-column:1;align-self:start;margin:0;padding:2px 12px;max-width:90%;font-size:11px;line-height:1.3;text-align:center;color:inherit;opacity:.65;pointer-events:none}
 #svWatchGallery.is-saver-chameleon[open]{background:var(--sw-saver-chameleon,#101c21)!important;color:#eef5f1!important;transition:background-color 1.4s ease}
 #svWatchGallery.is-saver-chameleon[data-chameleon-mode="ambient"][open]{transition-duration:12s}
 #svWatchGallery.is-saver-chameleon[open] :is(.sw-note,.sw-status,.sw-saver-presence,.sw-saver-track){color:#dce7e5}
