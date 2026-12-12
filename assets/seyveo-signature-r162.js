@@ -514,7 +514,7 @@ function tick(){
  // Ambient only renders the original watch's visible living Signature.
  // Other ambient faces and the covered Home scene do not own GPU time.
  const ambient=homeRoot.classList.contains('sv-listening-ambient');
- const ambientStage=ambient?document.querySelector('#svAmbientListening.is-active #svWatchGallery.is-ambient-presentation[open] .sw-stage'):null;
+ const ambientStage=ambient?document.querySelector('#svWatchGallery.is-power-saver[open] .sw-stage'):null;
  const ambientCanvas=ambientStage&&['live','harmony'].includes(ambientStage.dataset.face)?ambientStage.querySelector('canvas[data-seyveo-signature="care"]'):null;
  if(ambient&&!ambientCanvas){targets=[];if(!suspended){api()?.suspend(true);suspended=true;}clearTimeout(loadTimer);loadTimer=0;return;}
  const previousTargets=targets;
@@ -561,14 +561,14 @@ function tick(){
  const packet=sample(),now=performance.now();
  // Gentle idle breathing/turns do not need a full 60 GPU frames per second.
  // Keep 60 FPS for music and voice; retain the existing studio budget cap.
- const presentationRate=labOpen&&desktop&&budget>=66?30:(packet.state==='idle'?30:60);
+ const presentationRate=ambient?30:labOpen&&desktop&&budget>=66?30:(packet.state==='idle'?30:60);
  e?.setPresentationFrameRate?.(presentationRate);e?.setPresentationReference?.(reference);e?.setPresentationPixels?.(Math.max(1,largestPixels));if(e&&suspended){suspended=false;e.suspend(false);lastState='';if(!first&&!loadTimer)loadTimer=setTimeout(()=>fail('Initial frame timeout'),35000);}
  e?.setCareMode?.(careMode);
  redraw();
  // The cached frame is only a temporary resize/handoff preview. Ask for
  // a fresh native frame even if the largest surface did not change size.
  if(layoutChanged&&e&&ready&&!suspended)e.refresh?.();
- if(carePresentation||homeCareActive){lastState='';schedule(120);return;}
+ if(carePresentation||homeCareActive){lastState='';schedule(ambient?1000:120);return;}
  if(e&&(packet.state!==lastState||now-lastSample>=100)){
   if(packet.state==='idle'){if(lastState!=='idle')e.idle();}
   else e.setActivity(packet);
