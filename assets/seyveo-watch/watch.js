@@ -69,7 +69,7 @@ function paintAnalog(root,t,liveFace){
  part(root,'pwClockSecond').setAttribute('transform','rotate('+(t.getSeconds()*6)+' 160 160)');
 }
 
-const FACES=Object.freeze([{id:'harmony',name:'Harmony',label:'Кольца заботы'},{id:'live',name:'Live',label:'Живая Сэйви'},{id:'hifi',name:'Digital Hi-Fi',label:'Электронные часы'},{id:'pixel',name:'Pixel Sound',label:'Пиксельные часы'},{id:'classic',name:'Classic',label:'Классические стрелочные часы'},{id:'chameleon-analog',name:'Chameleon Analog',label:'Стрелочные часы с цветом музыки'},{id:'chameleon-digital',name:'Chameleon Digital',label:'Электронные часы с цветом музыки'}]);
+const FACES=Object.freeze([{id:'harmony',name:'Harmony',label:'Кольца заботы'},{id:'live',name:'Live',label:'Живая Сэйви'},{id:'hifi',name:'Digital Hi-Fi',label:'Электронные часы'},{id:'pixel',name:'Pixel Sound',label:'Пиксельные часы'},{id:'classic',name:'Classic',label:'Классические стрелочные часы'}]);
 const PIXELS=Object.freeze({
  '0':['01110','11011','11011','11011','11011','11011','01110'],
  '1':['00100','01100','00100','00100','00100','00100','01110'],
@@ -155,9 +155,9 @@ function setShape(value){
 }
 function getChoice(){try{const v=localStorage.getItem(prefKey);return v==='remote'?'hifi':FACES.some(f=>f.id===v)?v:'harmony'}catch{return 'harmony'}}
 function storeChoice(v){try{localStorage.setItem(prefKey,v)}catch{}}
-function isChameleon(){return face==='chameleon-analog'||face==='chameleon-digital'}
-function isDigital(){return face==='hifi'||face==='pixel'||face==='chameleon-digital'}
-function hasSpectrum(){return isDigital()||face==='chameleon-analog'}
+function isChameleon(){return dialog?.dataset.watchPalette==='gradient'}
+function isDigital(){return face==='hifi'||face==='pixel'}
+function hasSpectrum(){return isDigital()}
 const chameleonFallback=[['#77969B','#315759'],['#8299B8','#354D73'],['#A091B3','#55446F'],['#BA9A81','#74513D'],['#819D8E','#3C6555'],['#B18F9E','#754C61'],['#8D9FAE','#465A71'],['#A9A17D','#6D633F']];
 const CHAMELEON_IDLE_MS=60000;
 const chameleonIdleOrder=[4,1,2,3,6,7,0];
@@ -187,7 +187,7 @@ function paintChameleon(){
   const pair=followsMusic?chameleonFallback[(hash>>>0)%chameleonFallback.length]:chameleonFallback[chameleonIdleOrder[idleStep%chameleonIdleOrder.length]];
   top=hex(pair[1]);bottom=top.map(v=>Math.round(8+v*.27));accent=hex(pair[0]).map(v=>Math.round(42+v*.79));
  }
- const ink=accent.map(v=>Math.round(210+v*.16)),muted=accent.map(v=>Math.round(105+v*.46));
+ const ink=accent.map(v=>Math.min(255,Math.round(210+v*.16))),muted=accent.map(v=>Math.min(255,Math.round(105+v*.46)));
  const values=[top,bottom,accent,ink,muted].map(v=>'rgb('+v.join(',')+')'),key=values.join('|');
  if(key===lastChameleon)return;lastChameleon=key;
  ['top','bottom','accent','ink','muted'].forEach((name,i)=>stage.style.setProperty('--sw-chameleon-'+name,values[i]));dialog.style.setProperty('--sw-saver-chameleon',values[1]);
@@ -231,7 +231,7 @@ function paintSpectrum(){
  }
  const status=dialog.querySelector('.sw-status'),value=audioActive?'Спектр музыкального выхода · 31 полоса':'Эквалайзер мягко дышит в ожидании музыки';
  const ambient=isChameleon()&&stage.dataset.chameleonMode==='ambient';
- const hint=queueOpen()?'Листай треки и коснись нужного для воспроизведения':stage.classList.contains('is-remote-open')?'Управление текущим плеером SEYVEO':(ambient?'Chameleon · живые оттенки без музыки':value)+' · коснись пульта, чтобы управлять музыкой';
+ const hint=queueOpen()?'Листай треки и коснись нужного для воспроизведения':stage.classList.contains('is-remote-open')?'Управление текущим плеером SEYVEO':(ambient?'Gradient · живые оттенки без музыки':value)+' · коснись пульта, чтобы управлять музыкой';
  if(status.textContent!==hint)status.textContent=hint;
  if(remoteOpen&&!queueOpen())stage.querySelectorAll('.sw-remote-spectrum i').forEach((el,i)=>{const level=(.12+smooth[i]*.88).toFixed(3);if(el.style.getPropertyValue('--sw-level')!==level)el.style.setProperty('--sw-level',level)});
 }
@@ -274,7 +274,7 @@ function tick(){
     const [x,y]=squareScalePoint(a,SQUARE_SCALE.hand),r=Math.hypot(x-160,y-160);for(const l of part(stage,id).children){l.setAttribute('y1',String(160-r+len));l.setAttribute('y2',String(160-r));}
    }
   }else{dot.setAttribute('cx','160');dot.setAttribute('cy',String(ROUND_LAMP_Y));}
-  if(face==='classic'||face==='chameleon-analog'){
+  if(face==='classic'){
    for(const [id,y2] of (shape==='round'?[['pwClockHour',88],['pwClockMinute',57]]:[['pwClockHour',78],['pwClockMinute',35]]))for(const l of part(stage,id).children){l.setAttribute('y1','172');l.setAttribute('y2',String(y2));}
    dialog.querySelector('#sw-classic-date').textContent=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long'}).format(now).toUpperCase();
   }
@@ -303,7 +303,7 @@ function selectFace(id){
  cancelLiveVoice();liveStatusVoice='';liveStatusState='';liveStatusPass=0;
  if(spoke){window.SEYVEO_PRIVATE_VOICE?.stop?.();spoke=false}
  setRemote(false,false);closeCareWatch();
- face=id;dialog.classList.toggle('is-saver-chameleon',isChameleon());if(!isChameleon()){delete dialog.dataset.chameleonMode;dialog.style.removeProperty('--sw-saver-chameleon');}stage.dataset.minuteSweep='false';paintLiveStatus();stage.querySelector('.sw-care-trigger').hidden=id!=='harmony';storeChoice(id);stage.dataset.face=id;stage.querySelector('.sw-remote-open').hidden=!hasSpectrum();stage.classList.toggle('is-live-face',id==='live');stage.classList.toggle('is-digital',isDigital());stage.classList.toggle('is-classic',id==='classic');stage.classList.toggle('is-music-face',hasSpectrum());stage.classList.toggle('is-chameleon',isChameleon());lastChameleon='';chameleonCheckAt=-1;if(!isChameleon()){chameleonIdleSince=null;chameleonTrack='';chameleonPlayedTrack='';delete stage.dataset.chameleonMode;}
+ face=id;stage.dataset.minuteSweep='false';paintLiveStatus();stage.querySelector('.sw-care-trigger').hidden=id!=='harmony';storeChoice(id);stage.dataset.face=id;stage.querySelector('.sw-remote-open').hidden=!hasSpectrum();stage.classList.toggle('is-live-face',id==='live');stage.classList.toggle('is-digital',isDigital());stage.classList.toggle('is-classic',id==='classic');stage.classList.toggle('is-music-face',hasSpectrum());syncGradientMode();
  dialog.querySelector('#sw-time').style.display=isDigital()&&id!=='pixel'?'':'none';
  dialog.querySelector('#sw-pixel').style.display=id==='pixel'?'':'none';
  dialog.querySelector('#sw-bars').style.display=hasSpectrum()&&id!=='pixel'?'':'none';
@@ -313,18 +313,28 @@ function selectFace(id){
  dialog.querySelector('.sw-status').textContent=id==='live'?'Коснись Сэйви — время. Удерживай — разговор.':id==='classic'?'Классический стрелочный циферблат.':hasSpectrum()?'Коснись спектра, чтобы открыть пульт музыки.':'';
  lastSecond=-1;lastMinute='';lastData=-1;smooth.fill(0);layoutNativeWatchCore();tick();window.SEYVEO_SIGNATURE?.wake?.();
 }
-const PALETTES=Object.freeze([{"id":"auto","label":"Авто","color":"linear-gradient(135deg,#f3f5f5 0%,#dce2e3 49.8%,#343e43 50.2%,#20282c 100%)"},{"id":"white","label":"White Velvet","color":"linear-gradient(145deg,#fff,#d7e8e1)"},{"id":"graphite","label":"Classic Graphite","color":"linear-gradient(145deg,#65727b,#191e24)"},{"id":"emerald","label":"Emerald Royale","color":"linear-gradient(145deg,#48766a,#101c1b)"},{"id":"sapphire","label":"Midnight Sapphire","color":"linear-gradient(145deg,#536c96,#121b2d)"},{"id":"plum","label":"Copper Dune","color":"linear-gradient(145deg,#a0806d,#241c1c)"},{"id":"red","label":"Signature Red","color":"radial-gradient(ellipse at 30% 20%,#c7b9b31c 0%,transparent 55%),linear-gradient(145deg,#641f1f 0%,#4D0000 33%,#581011 49%,#4D0000 63%,#290000 100%)"}]),paletteKey='seyveo-watch-palette-v2';
+const PALETTES=Object.freeze([{"id":"auto","label":"Авто","color":"linear-gradient(135deg,#f3f5f5 0%,#dce2e3 49.8%,#343e43 50.2%,#20282c 100%)"},{"id":"white","label":"White Velvet","color":"linear-gradient(145deg,#fff,#d7e8e1)"},{"id":"graphite","label":"Classic Graphite","color":"linear-gradient(145deg,#65727b,#191e24)"},{"id":"emerald","label":"Emerald Royale","color":"linear-gradient(145deg,#48766a,#101c1b)"},{"id":"sapphire","label":"Midnight Sapphire","color":"linear-gradient(145deg,#536c96,#121b2d)"},{"id":"plum","label":"Copper Dune","color":"linear-gradient(145deg,#a0806d,#241c1c)"},{"id":"red","label":"Signature Red","color":"radial-gradient(ellipse at 30% 20%,#c7b9b31c 0%,transparent 55%),linear-gradient(145deg,#641f1f 0%,#4D0000 33%,#581011 49%,#4D0000 63%,#290000 100%)"},{"id":"gradient","label":"Gradient","color":"conic-gradient(from 25deg,#587da0,#8978a4,#b48e86,#b5a477,#6a9c8b,#507e88,#587da0)"}]),paletteKey='seyveo-watch-palette-v2';
 function getPalette(){try{if(powerSaver){const p=localStorage.getItem('seyveo-saver-palette-v2');return PALETTES.some(x=>x.id===p)?p:'graphite';}const p=localStorage.getItem(paletteKey);if(PALETTES.some(x=>x.id===p))return p;const legacy=localStorage.getItem('seyveo-watch-palette-v1');return legacy!=='auto'&&PALETTES.some(x=>x.id===legacy)?legacy:'graphite'}catch{return 'graphite'}}
 function paletteMarkup(){return '<div class="sw-palette" role="group" aria-label="Цвет циферблата">'+PALETTES.map(p=>'<button type="button" class="sw-palette-option" data-sw-palette="'+p.id+'" title="'+p.label+'" aria-label="'+p.label+'" aria-pressed="false"><span class="sw-palette-swatch" style="--sw-swatch:'+p.color+'"></span><small>'+p.label+'</small></button>').join('')+'</div>'}
+function migrateLegacyFace(){
+ try{const old=localStorage.getItem(prefKey);if(old!=='chameleon-analog'&&old!=='chameleon-digital')return;localStorage.setItem(paletteKey,'gradient');localStorage.setItem('seyveo-saver-palette-v2','gradient');localStorage.setItem(prefKey,old==='chameleon-analog'?'classic':'hifi');}catch{}
+}
+function syncGradientMode(){
+ const enabled=isChameleon();stage.classList.toggle('is-chameleon',enabled);dialog.classList.toggle('is-saver-chameleon',enabled);lastChameleon='';chameleonCheckAt=-1;
+ if(enabled){paintChameleon();return;}
+ chameleonIdleSince=null;chameleonTrack='';chameleonPlayedTrack='';delete stage.dataset.chameleonMode;delete dialog.dataset.chameleonMode;dialog.style.removeProperty('--sw-saver-chameleon');
+ for(const name of ['top','bottom','accent','ink','muted'])stage.style.removeProperty('--sw-chameleon-'+name);
+}
 function setPalette(id){
  if(!PALETTES.some(p=>p.id===id))id='graphite';
  dialog.dataset.watchPalette=id;
  const root=document.documentElement;
- const resolved=id==='auto'?(root.dataset.theme==='dark'?( ['graphite','sapphire','plum'].includes(root.dataset.palette)?root.dataset.palette:'emerald'):'white'):id;
+ const resolved=id==='gradient'?'graphite':id==='auto'?(root.dataset.theme==='dark'?( ['graphite','sapphire','plum'].includes(root.dataset.palette)?root.dataset.palette:'emerald'):'white'):id;
  dialog.dataset.watchResolved=resolved;
  dialog.dataset.watchTheme=resolved==='white'?'light':'dark';
  dialog.querySelectorAll('[data-sw-palette]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.swPalette===id)));
  try{localStorage.setItem(powerSaver?'seyveo-saver-palette-v2':paletteKey,id)}catch{}
+ syncGradientMode();
  document.dispatchEvent(new CustomEvent('seyveo:watch-palette',{detail:{palette:resolved}}));
 }
 /* Music Remote controls the existing transport. No independent Audio element or graph. */
@@ -897,7 +907,7 @@ function scheduleWatchTick(){
 }
 function open(){
  if(!dialog)createGallery();if(dialog.open)return false;
- previousFocus=document.activeElement;dialog.showModal();setPalette(getPalette());face=getChoice();setShape(getShape());
+ previousFocus=document.activeElement;dialog.showModal();migrateLegacyFace();setPalette(getPalette());face=getChoice();setShape(getShape());
  scheduleWatchTick();dialog.querySelector(powerSaver?'.sw-saver-return':'.sw-close').focus({preventScroll:true});return true;
 }
 function openPowerSaver(){
