@@ -303,7 +303,7 @@ function selectFace(id){
  cancelLiveVoice();liveStatusVoice='';liveStatusState='';liveStatusPass=0;
  if(spoke){window.SEYVEO_PRIVATE_VOICE?.stop?.();spoke=false}
  setRemote(false,false);closeCareWatch();
- face=id;stage.dataset.minuteSweep='false';paintLiveStatus();stage.querySelector('.sw-care-trigger').hidden=id!=='harmony';storeChoice(id);stage.dataset.face=id;stage.querySelector('.sw-remote-open').hidden=!hasSpectrum();stage.classList.toggle('is-live-face',id==='live');stage.classList.toggle('is-digital',isDigital());stage.classList.toggle('is-classic',id==='classic');stage.classList.toggle('is-music-face',hasSpectrum());syncGradientMode();
+ face=id;stage.dataset.minuteSweep='false';paintLiveStatus();stage.querySelector('.sw-care-trigger').hidden=powerSaver||id!=='harmony';storeChoice(id);stage.dataset.face=id;syncSaverCareToggle();stage.querySelector('.sw-remote-open').hidden=!hasSpectrum();stage.classList.toggle('is-live-face',id==='live');stage.classList.toggle('is-digital',isDigital());stage.classList.toggle('is-classic',id==='classic');stage.classList.toggle('is-music-face',hasSpectrum());syncGradientMode();
  dialog.querySelector('#sw-time').style.display=isDigital()&&id!=='pixel'?'':'none';
  dialog.querySelector('#sw-pixel').style.display=id==='pixel'?'':'none';
  dialog.querySelector('#sw-bars').style.display=hasSpectrum()&&id!=='pixel'?'':'none';
@@ -517,15 +517,15 @@ function bindRemote(){
  stage.addEventListener('keydown',e=>{if(e.key==='Escape'&&stage.classList.contains('is-remote-open')){e.preventDefault();e.stopPropagation();setRemote(false)}});
 }
 /* Harmony watch: one care circle and one action wheel, backed by the existing journal. */
-let careMode='',careKey='',careOrigin='',careFrame=0,careHold=0,carePress=null,careSuppress=0,saverCarePress=null,saverCareHold=0,saverCareSignature='',careLastError='',careReadingCount=0;
-function careMarkup(){return '<button type="button" class="sw-care-trigger" aria-label="Открыть круг Заботы. Удержание — быстрые действия" hidden></button><section class="sw-care-overlay" aria-label="Забота" hidden><div class="sw-care-circle" hidden></div><div class="sw-care-wheel-panel" hidden><button type="button" class="sw-care-back" aria-label="Назад"><span></span></button><strong class="sw-care-title"></strong><div class="sw-care-wheel" tabindex="0" aria-label="Быстрые действия"></div><small class="sw-care-message" role="status"></small></div></section>';}
+let careMode='',careKey='',careOrigin='',careFrame=0,careHold=0,carePress=null,careSuppress=0,saverCarePress=null,saverCareSignature='',careLastError='',careReadingCount=0;
+function careMarkup(){return '<button type="button" class="sw-care-trigger" aria-label="Открыть круг Заботы. Удержание — быстрые действия" hidden></button><button type="button" class="sw-care-saver-toggle" aria-label="Показать показатели Заботы" hidden></button><section class="sw-care-overlay" aria-label="Забота" hidden><div class="sw-care-circle" hidden></div><div class="sw-care-wheel-panel" hidden><button type="button" class="sw-care-back" aria-label="Назад"><span></span></button><strong class="sw-care-title"></strong><div class="sw-care-wheel" tabindex="0" aria-label="Быстрые действия"></div><small class="sw-care-message" role="status"></small></div></section>';}
 function careApi(){return window.SEYVEO_CARE_WATCH;}
 function careCancelHold(){clearTimeout(careHold);careHold=0;carePress=null;}
 function closeCareWatch(focus=false){
  if(!stage)return;
  careCancelHold();careMode='';careKey='';careOrigin='';careSuppress=0;saverCareSignature='';
  stage.classList.remove('is-care-open','is-care-circle');stage.querySelector('.sw-care-overlay').hidden=true;
- const trigger=stage.querySelector('.sw-care-trigger');trigger.hidden=face!=='harmony';
+ const trigger=stage.querySelector('.sw-care-trigger');trigger.hidden=powerSaver||face!=='harmony';syncSaverCareToggle();
  if(focus&&face==='harmony')trigger.focus({preventScroll:true});
  window.SEYVEO_SIGNATURE?.wake?.();
 }
@@ -536,7 +536,7 @@ function openCareWatch(mode,key='',origin=''){
  careMode=mode;careKey=key;careOrigin=origin;
  stage.classList.add('is-care-open');stage.classList.toggle('is-care-circle',mode==='circle');stage.querySelector('.sw-care-trigger').hidden=true;
  const overlay=stage.querySelector('.sw-care-overlay'),circle=overlay.querySelector('.sw-care-circle'),wheel=overlay.querySelector('.sw-care-wheel-panel');
- overlay.hidden=false;circle.hidden=mode!=='circle';wheel.hidden=mode==='circle';
+ overlay.hidden=false;circle.hidden=mode!=='circle';wheel.hidden=mode==='circle';syncSaverCareToggle();
  if(mode==='circle'){
   try{renderCareCircle();}catch(error){careLastError=String(error?.message||error);circle.replaceChildren(careText('p','Не удалось загрузить показатели «Заботы».','sw-care-empty-circle'));}
  }else renderCareWheel();
@@ -773,7 +773,7 @@ function createGallery(){
   if(typeof ResizeObserver==='function'){mobileCoreResize=new ResizeObserver(layoutNativeWatchCore);mobileCoreResize.observe(stage);}
   window.addEventListener('resize',layoutNativeWatchCore,{passive:true});
  }
- part(stage,'pwClockSecond').setAttribute('r','1.65');for(const selector of ['.pw-clock-tick','.sw-square-tick'])stage.querySelectorAll(selector).forEach((tick,i)=>tick.style.setProperty('--sw-tick-delay',String(i*32)+'ms'));bindRemote();bindCareWatch();bindLiveWatchVoice();
+ part(stage,'pwClockSecond').setAttribute('r','1.65');for(const selector of ['.pw-clock-tick','.sw-square-tick'])stage.querySelectorAll(selector).forEach((tick,i)=>tick.style.setProperty('--sw-tick-delay',String(i*32)+'ms'));bindRemote();bindCareWatch();bindSaverCareToggle();bindLiveWatchVoice();
  document.addEventListener('seyveo:voice-status',e=>{if(!dialog.open||face!=='live'||!spoke)return;liveStatusVoice=e.detail?.stage||'';paintLiveStatus();});
  for(const event of ['online','offline'])window.addEventListener(event,()=>paintLiveStatus());
  document.addEventListener('visibilitychange',()=>paintLiveStatus());
@@ -792,44 +792,49 @@ function createGallery(){
  dialog.addEventListener('close',()=>{if(dialog.open)return;finishPowerSaver();liveStatusVoice='';paintLiveStatus();cancelLiveVoice();chameleonIdleSince=null;chameleonPlayedTrack='';chameleonTrack='';closeCareWatch();setRemote(false,false);clearTimeout(timer);timer=0;if(spoke){window.SEYVEO_PRIVATE_VOICE?.stop?.();spoke=false}window.SEYVEO_SIGNATURE?.wake?.();previousFocus?.focus?.({preventScroll:true})});
 }
 function armSaverPicker(){clearTimeout(saverIdle);if(powerSaver&&saverEditing&&!saverGesture)saverIdle=setTimeout(closeSaverPicker,6500);}
-function closeSaverPicker(){clearTimeout(saverIdle);saverEditing=false;dialog?.classList.remove('is-saver-editing');if(powerSaver){layoutNativeWatchCore();window.SEYVEO_SIGNATURE?.wake?.();}}
+function closeSaverPicker(){clearTimeout(saverIdle);saverEditing=false;dialog?.classList.remove('is-saver-editing');syncSaverCareToggle();if(powerSaver){layoutNativeWatchCore();window.SEYVEO_SIGNATURE?.wake?.();}}
 function openSaverPicker(){
  if(!powerSaver||!dialog?.open)return;
- setRemote(false,false);closeCareWatch();saverEditing=true;dialog.classList.add('is-saver-editing');layoutNativeWatchCore();window.SEYVEO_SIGNATURE?.wake?.();armSaverPicker();
+ setRemote(false,false);closeCareWatch();saverEditing=true;dialog.classList.add('is-saver-editing');syncSaverCareToggle();layoutNativeWatchCore();window.SEYVEO_SIGNATURE?.wake?.();armSaverPicker();
+}
+/* One permanent native control for the saver Harmony view. The generic
+   wake gesture ignores this control; no geometry hit-testing or competing taps. */
+function syncSaverCareToggle(){
+ const button=stage?.querySelector('.sw-care-saver-toggle');if(!button)return;
+ button.hidden=!powerSaver||saverEditing||face!=='harmony';
+ button.setAttribute('aria-pressed',String(careMode==='circle'));
+ button.setAttribute('aria-label',careMode==='circle'?'Вернуться к часам':'Показать показатели Заботы');
+}
+function bindSaverCareToggle(){
+ const button=stage.querySelector('.sw-care-saver-toggle');
+ let suppressClickUntil=0;
+ const enabled=()=>powerSaver&&!saverEditing&&face==='harmony'&&dialog.open;
+ const toggle=()=>{if(!enabled())return;if(careMode==='circle')closeCareWatch();else openCareWatch('circle');};
+ const begin=(id,x,y)=>{if(enabled())saverCarePress={id,x,y};};
+ const end=(id,x,y,cancel=false)=>{
+  const g=saverCarePress;if(!g||g.id!==id)return false;saverCarePress=null;
+  if(cancel||!enabled())return false;
+  const dx=x-g.x,dy=y-g.y;let handled=false;
+  if(!careMode&&Math.abs(dx)>36&&Math.abs(dx)>Math.abs(dy)*1.3){const i=FACES.findIndex(f=>f.id===face);selectFace(FACES[(i+(dx<0?1:-1)+FACES.length)%FACES.length].id);handled=true;}
+  else if(Math.hypot(dx,dy)<=18){toggle();handled=true;}
+  if(handled)suppressClickUntil=performance.now()+700;return handled;
+ };
+ if(window.PointerEvent){
+  button.addEventListener('pointerdown',e=>{if(e.isPrimary===false||e.button!==0)return;begin(e.pointerId,e.clientX,e.clientY);try{button.setPointerCapture(e.pointerId)}catch{}});
+  button.addEventListener('pointerup',e=>{if(end(e.pointerId,e.clientX,e.clientY)&&e.cancelable)e.preventDefault();});
+  button.addEventListener('pointercancel',e=>end(e.pointerId,e.clientX,e.clientY,true));
+ }else{
+  button.addEventListener('touchstart',e=>{const t=e.changedTouches?.[0];if(e.touches.length===1&&t)begin(t.identifier,t.clientX,t.clientY);},{passive:true});
+  button.addEventListener('touchend',e=>{const t=Array.from(e.changedTouches||[]).find(t=>t.identifier===saverCarePress?.id);if(t&&end(t.identifier,t.clientX,t.clientY)&&e.cancelable)e.preventDefault();},{passive:false});
+  button.addEventListener('touchcancel',()=>{saverCarePress=null;},{passive:true});
+ }
+ button.addEventListener('click',e=>{e.stopPropagation();if(performance.now()<suppressClickUntil&&e.detail!==0)return;toggle();});
 }
 function bindSaverGestures(){
  // iOS uses native TouchEvents here. Mouse/pen use PointerEvents; never process both.
- const interactive=t=>t?.closest?.('.sw-time-button,.sw-care-trigger,.sw-remote-open,.sw-remote,.sw-care-overlay,.sw-saver-review,.sw-saver-restart');
+ const interactive=t=>t?.closest?.('.sw-time-button,.sw-care-trigger,.sw-care-saver-toggle,.sw-remote-open,.sw-remote,.sw-care-overlay,.sw-saver-review,.sw-saver-restart');
  const controls=t=>t?.closest?.('[data-sw-palette],[data-sw-shape],[data-sw-choice]');
  const inside=t=>!!t?.closest?.('#svWatchGallery');
- // The saver Harmony dial is read-only. Route the actual face rectangle,
- // even when Safari reports a canvas, SVG or dialog as the hit target.
- function resetCareTouch(){clearTimeout(saverCareHold);saverCareHold=0;saverCarePress=null;}
- function careHit(target,x,y){
-  if(!powerSaver||saverEditing||face!=='harmony'||!dialog?.open)return '';
-  const box=stage.getBoundingClientRect();if(!box.width||!box.height)return '';
-  const unit=Math.min(box.width/320,box.height/390),cx=box.left+box.width/2,cy=box.top+box.height/2;
-  const dx=Math.abs(x-cx),dy=Math.abs(y-cy);
-  if(dx>153*unit||dy>(shape==='square'?185:153)*unit||shape==='round'&&Math.hypot(dx,dy)>153*unit)return '';
-  if(target?.closest?.('.sw-saver-review,.sw-saver-restart,.sw-saver-return'))return '';
-  if(careMode==='circle')return Math.hypot(dx,dy)<=48*unit?'close':'read';
-  if(careMode)return '';
-  return 'open';
- }
- function beginCareTouch(id,x,y,target){
-  const action=careHit(target,x,y);if(!action)return false;
-  resetCareTouch();clearTimeout(saverHold);saverGesture=null;careCancelHold();careSuppress=0;
-  saverCarePress={id,x,y,action,moved:false};return true;
- }
- function moveCareTouch(id,x,y){const g=saverCarePress;if(g?.id===id&&Math.hypot(x-g.x,y-g.y)>14)g.moved=true;}
- function finishCareTouch(id,x,y,cancel){
-  const g=saverCarePress;if(!g||g.id!==id)return false;resetCareTouch();
-  if(cancel)return false;
-  const dx=x-g.x,dy=y-g.y;
-  if(g.action==='open'&&Math.abs(dx)>36&&Math.abs(dx)>Math.abs(dy)*1.3){const n=FACES.findIndex(f=>f.id===face);selectFace(FACES[(n+(dx<0?1:-1)+FACES.length)%FACES.length].id);saverSuppress=performance.now()+450;return true;}
-  if(!g.moved&&Math.hypot(dx,dy)<=14&&powerSaver&&dialog.open){if(g.action==='open')openCareWatch('circle');else if(g.action==='close')closeCareWatch();saverSuppress=performance.now()+450;return true;}
-  return g.action==='read';
- }
  function begin(id,x,y,target){
   if(!powerSaver||!dialog.open||!inside(target))return;
   const control=controls(target);
@@ -865,23 +870,21 @@ function bindSaverGestures(){
  // are deliberately left to their original touch/voice/Care handlers.
  window.addEventListener('touchstart',e=>{
   if(!powerSaver||e.touches.length!==1)return;
-  const t=e.changedTouches?.[0];if(!t)return;if(beginCareTouch('t'+t.identifier,t.clientX,t.clientY,e.target))return;begin('t'+t.identifier,t.clientX,t.clientY,e.target);
+  const t=e.changedTouches?.[0];if(!t)return;begin('t'+t.identifier,t.clientX,t.clientY,e.target);
  },{capture:true,passive:true});
- window.addEventListener('touchmove',e=>{if(!powerSaver)return;for(const t of Array.from(e.changedTouches||[])){moveCareTouch('t'+t.identifier,t.clientX,t.clientY);move('t'+t.identifier,t.clientX,t.clientY);}},{capture:true,passive:true});
+ window.addEventListener('touchmove',e=>{if(!powerSaver)return;for(const t of Array.from(e.changedTouches||[])){move('t'+t.identifier,t.clientX,t.clientY);}},{capture:true,passive:true});
  for(const type of ['touchend','touchcancel'])window.addEventListener(type,e=>{
-  if(!powerSaver){resetCareTouch();return;}for(const t of Array.from(e.changedTouches||[])){if(finishCareTouch('t'+t.identifier,t.clientX,t.clientY,type==='touchcancel')||finish('t'+t.identifier,t.clientX,t.clientY,type==='touchcancel')){if(e.cancelable)e.preventDefault();e.stopImmediatePropagation();break;}}
+  if(!powerSaver)return;for(const t of Array.from(e.changedTouches||[])){if(finish('t'+t.identifier,t.clientX,t.clientY,type==='touchcancel')){if(e.cancelable)e.preventDefault();e.stopImmediatePropagation();break;}}
  },{capture:true,passive:false});
- window.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.button!==0||e.isPrimary===false)return;if(beginCareTouch('p'+e.pointerId,e.clientX,e.clientY,e.target))return;begin('p'+e.pointerId,e.clientX,e.clientY,e.target);},{capture:true,passive:true});
- window.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'){moveCareTouch('p'+e.pointerId,e.clientX,e.clientY);move('p'+e.pointerId,e.clientX,e.clientY);}},{capture:true,passive:true});
+ window.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.button!==0||e.isPrimary===false)return;begin('p'+e.pointerId,e.clientX,e.clientY,e.target);},{capture:true,passive:true});
+ window.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'){move('p'+e.pointerId,e.clientX,e.clientY);}},{capture:true,passive:true});
  for(const type of ['pointerup','pointercancel'])window.addEventListener(type,e=>{
-  if(e.pointerType==='touch'||!powerSaver)return;if(finishCareTouch('p'+e.pointerId,e.clientX,e.clientY,type==='pointercancel')||finish('p'+e.pointerId,e.clientX,e.clientY,type==='pointercancel')){if(e.cancelable)e.preventDefault();e.stopImmediatePropagation();}
+  if(e.pointerType==='touch'||!powerSaver)return;if(finish('p'+e.pointerId,e.clientX,e.clientY,type==='pointercancel')){if(e.cancelable)e.preventDefault();e.stopImmediatePropagation();}
  },{capture:true,passive:false});
  dialog.addEventListener('click',e=>{
   if(!powerSaver)return;
   if(performance.now()<saverSuppress||saverEditing&&e.target.closest('.sw-stage')){e.preventDefault();e.stopImmediatePropagation();return;}
-  // Native click is a fallback when a WebKit gesture has no matching TouchEvent.
-  const action=careHit(e.target,e.clientX,e.clientY);
-  if(action){e.preventDefault();e.stopImmediatePropagation();if(action==='open')openCareWatch('circle');else if(action==='close')closeCareWatch();saverSuppress=performance.now()+450;}
+
  },true);
  dialog.addEventListener('contextmenu',e=>{if(powerSaver)e.preventDefault();});
 }
@@ -932,8 +935,8 @@ function openPowerSaver(){
 function closePowerSaver(){if(powerSaver&&dialog?.open){dialog.close();finishPowerSaver();}}
 function finishPowerSaver(){
  if(!powerSaver)return;
- clearTimeout(saverHold);clearTimeout(saverIdle);clearTimeout(saverCareHold);saverCarePress=null;saverGesture=null;closeSaverPicker();saverSuppress=0;
- powerSaver=false;dialog.classList.remove('is-power-saver');dialog.querySelector('.sw-saver-return').hidden=true;dialog.querySelector('.sw-saver-track').hidden=true;dialog.querySelector('.sw-saver-presence').hidden=true;dialog.querySelector('.sw-saver-review').hidden=true;document.documentElement.classList.remove('sv-listening-ambient');
+ clearTimeout(saverHold);clearTimeout(saverIdle);saverCarePress=null;saverGesture=null;closeSaverPicker();saverSuppress=0;
+ powerSaver=false;syncSaverCareToggle();dialog.classList.remove('is-power-saver');dialog.querySelector('.sw-saver-return').hidden=true;dialog.querySelector('.sw-saver-track').hidden=true;dialog.querySelector('.sw-saver-presence').hidden=true;dialog.querySelector('.sw-saver-review').hidden=true;document.documentElement.classList.remove('sv-listening-ambient');
  document.dispatchEvent(new CustomEvent('seyveo:ambient-state',{detail:{active:false}}));
 }
 document.addEventListener('click',e=>{if(e.target.closest('#svSmartWatchGallery'))open()});
@@ -942,5 +945,5 @@ window.addEventListener('seyveo:wellness-changed',()=>{if(dialog?.open&&face==='
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(timer);timer=0;return;}if(dialog?.open){if(dialog.dataset.watchPalette==='auto')setPalette('auto');lastSecond=-1;lastData=-1;tick();scheduleWatchTick();}});
 new MutationObserver(()=>{if(dialog?.open&&dialog.dataset.watchPalette==='auto')setPalette('auto')}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-palette']});
 
-window.SEYVEO_WATCH=Object.freeze({analogDefs,analogMarkup,paintRings,paintAnalog,faces:FACES,open,openPowerSaver,closePowerSaver,powerSaverActive:()=>powerSaver&&!!dialog?.open,powerSaverEditing:()=>saverEditing,diagnostics:()=>({face,shape,powerSaver,saverEditing,careMode,careApi:!!careApi(),careReadingCount,careLastError,watchVersion:'47',stageRect:stage?{x:stage.getBoundingClientRect().x,y:stage.getBoundingClientRect().y,width:stage.getBoundingClientRect().width,height:stage.getBoundingClientRect().height}:null}),powerSaverInteractive:()=>saverEditing||!!saverCarePress||!!careMode||!!stage?.classList.contains('is-remote-open')||!!livePress||!!liveVoice});
+window.SEYVEO_WATCH=Object.freeze({analogDefs,analogMarkup,paintRings,paintAnalog,faces:FACES,open,openPowerSaver,closePowerSaver,powerSaverActive:()=>powerSaver&&!!dialog?.open,powerSaverEditing:()=>saverEditing,diagnostics:()=>({face,shape,powerSaver,saverEditing,careMode,careApi:!!careApi(),careReadingCount,careLastError,watchVersion:'49',stageRect:stage?{x:stage.getBoundingClientRect().x,y:stage.getBoundingClientRect().y,width:stage.getBoundingClientRect().width,height:stage.getBoundingClientRect().height}:null}),powerSaverInteractive:()=>saverEditing||!!saverCarePress||!!careMode||!!stage?.classList.contains('is-remote-open')||!!livePress||!!liveVoice});
 })();
