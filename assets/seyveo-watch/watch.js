@@ -246,8 +246,8 @@ function paintLiveStatus(now=Date.now()){
  const visible=!!dialog?.open&&face==='live'&&!document.hidden;
  if(!visible){line.hidden=true;line.classList.remove('is-light-pass');liveStatusState='';liveStatusPass=0;return;}
  line.hidden=false;
- const state=navigator.onLine===false?'offline':stage.classList.contains('is-watch-listening')?'listening':liveStatusVoice==='playing'?'speaking':liveStatusVoice==='preparing'?'thinking':'online';
- const words={online:'Сэйви · на связи',offline:'Сэйви · нет связи',listening:'Сэйви · слушает',thinking:'Сэйви · думает',speaking:'Сэйви · говорит'};
+ const state=liveTimeError?'voice-error':navigator.onLine===false?'offline':stage.classList.contains('is-watch-listening')?'listening':liveStatusVoice==='playing'?'speaking':liveStatusVoice==='preparing'?'thinking':'online';
+ const words={online:'Сэйви · на связи',offline:'Сэйви · нет связи',listening:'Сэйви · слушает',thinking:'Сэйви · думает',speaking:'Сэйви · говорит','voice-error':'Сэйви · голос недоступен'};
  const changed=state!==liveStatusState;liveStatusState=state;
  if(changed){line.dataset.state=state;line.querySelector('.sw-live-presence-letters').textContent=words[state];line.querySelector('.sw-live-presence-light').textContent=words[state];line.classList.remove('is-light-pass');}
  if(state==='online'&&(changed||now-liveStatusPass>=60000)){
@@ -648,7 +648,7 @@ function careBack(){
 }
 /* Safari may miss a compatibility click over a transformed SVG foreignObject.
    Complete a genuine short touch on the original control, once only. */
-function bindWatchTouchTap(button,canTap){
+function bindWatchTouchTap(button,canTap,onTap=()=>button.click()){
  let touch=null,suppressUntil=0;
  button.addEventListener('touchstart',e=>{
   if(e.touches.length!==1){touch=null;return}
@@ -661,7 +661,7 @@ function bindWatchTouchTap(button,canTap){
   const t=Array.from(e.changedTouches).find(x=>x.identifier===g.id);
   if(!t||performance.now()-g.at>=450||Math.hypot(t.clientX-g.x,t.clientY-g.y)>12||!canTap())return;
   if(e.cancelable)e.preventDefault();
-  suppressUntil=performance.now()+700;button.click();
+  suppressUntil=performance.now()+700;onTap();
  },{passive:false});
  button.addEventListener('click',e=>{if(e.isTrusted&&e.detail!==0&&performance.now()<suppressUntil){e.preventDefault();e.stopImmediatePropagation()}},true);
 }
@@ -681,10 +681,10 @@ function bindCareWatch(){
 }
 /* Live: short press announces time, a deliberate hold listens to one utterance.
    Use the shared assistant interpreter and approved voice, not another chatbot. */
-let liveVoice=null,livePress=null,liveHold=0,liveSuppress=0,liveReplyActive=false;
+let liveVoice=null,livePress=null,liveHold=0,liveSuppress=0,liveReplyActive=false,liveTimePending=false,liveTimeTimer=0,liveTimeError='';
 const liveHint=text=>{if(dialog?.open&&face==='live')dialog.querySelector('.sw-status').textContent=String(text||'')};
 function cancelLiveVoice(){
- clearTimeout(liveHold);liveHold=0;livePress=null;liveSuppress=0;liveReplyActive=false;
+ clearTimeout(liveHold);liveHold=0;livePress=null;liveSuppress=0;liveReplyActive=false;clearTimeout(liveTimeTimer);liveTimePending=false;liveTimeError='';
  const sr=liveVoice;liveVoice=null;if(sr){try{sr.abort()}catch{}}
  stage?.classList.remove('is-watch-listening');
  document.dispatchEvent(new CustomEvent('seyveo:assistant-presence',{detail:{phase:'listening-end'}}));
@@ -725,9 +725,21 @@ function beginLiveVoice(press){
  liveHint('Включаю микрофон…');
  try{sr.start()}catch{liveVoice=null;clearListening();liveHint('Микрофон недоступен.');}
 }
+function announceLiveTime(){
+ if(!dialog?.open||face!=='live'||saverEditing||Date.now()<liveSuppress)return;
+ const now=new Date(),h=now.getHours(),m=now.getMinutes(),unit=(n,forms)=>forms[n%100>=11&&n%100<=14?2:n%10===1?0:n%10>=2&&n%10<=4?1:2];
+ const voice=window.SEYVEO_PRIVATE_VOICE;
+ if(!voice?.read){liveTimeError='Голос Сэйви недоступен';liveHint(liveTimeError);paintLiveStatus();return;}
+ // Called directly from the trusted touchend on iOS, not from a synthesized click.
+ voice.stop?.();voice.prepare?.();spoke=true;liveTimeError='';liveTimePending=true;liveStatusVoice='preparing';paintLiveStatus();
+ clearTimeout(liveTimeTimer);liveTimeTimer=setTimeout(()=>{if(!liveTimePending)return;liveTimePending=false;voice.stop?.();liveTimeError='Не удалось озвучить время';liveHint(liveTimeError);paintLiveStatus();},30000);
+ const hour=h===1?'один час':h+' '+unit(h,['час','часа','часов']);
+ const minute=m===0?'ровно':m===1?'одна минута':m===2?'две минуты':m+' '+unit(m,['минута','минуты','минут']);
+ void voice.read('Сейчас '+hour+' '+minute+'.');
+}
 function bindLiveWatchVoice(){
  const button=stage.querySelector('.sw-time-button');
- bindWatchTouchTap(button,()=>dialog.open&&face==='live'&&Date.now()>=liveSuppress);
+ bindWatchTouchTap(button,()=>dialog.open&&face==='live'&&!saverEditing&&Date.now()>=liveSuppress,announceLiveTime);
  const down=e=>{
   if(face!=='live'||!dialog.open||livePress||e.button!==0||e.isPrimary===false)return;
   window.SEYVEO_PRIVATE_VOICE?.prepare?.();
@@ -785,20 +797,14 @@ function createGallery(){
   window.addEventListener('resize',layoutNativeWatchCore,{passive:true});
  }
  part(stage,'pwClockSecond').setAttribute('r','1.65');for(const selector of ['.pw-clock-tick','.sw-square-tick'])stage.querySelectorAll(selector).forEach((tick,i)=>tick.style.setProperty('--sw-tick-delay',String(i*32)+'ms'));bindRemote();bindCareWatch();bindLiveWatchVoice();
- document.addEventListener('seyveo:voice-status',e=>{if(!dialog.open||face!=='live'||!spoke)return;liveStatusVoice=e.detail?.stage||'';paintLiveStatus();});
+ document.addEventListener('seyveo:voice-status',e=>{if(!dialog.open||face!=='live'||!spoke)return;liveStatusVoice=e.detail?.stage||'';if(liveTimePending&&['idle','error'].includes(liveStatusVoice)){liveTimePending=false;clearTimeout(liveTimeTimer);if(liveStatusVoice==='error'){liveTimeError='Не удалось озвучить время';liveHint(e.detail?.message||liveTimeError);}}paintLiveStatus();});
  for(const event of ['online','offline'])window.addEventListener(event,()=>paintLiveStatus());
  document.addEventListener('visibilitychange',()=>paintLiveStatus());
  dialog.querySelector('.sw-close').addEventListener('click',()=>dialog.close());
  dialog.querySelectorAll('[data-sw-palette]').forEach(b=>b.addEventListener('click',()=>{setPalette(b.dataset.swPalette);armSaverPicker();}));
  dialog.querySelectorAll('[data-sw-shape]').forEach(b=>b.addEventListener('click',()=>{setShape(b.dataset.swShape);armSaverPicker();}));
  dialog.querySelectorAll('[data-sw-choice]').forEach(b=>b.addEventListener('click',()=>{selectFace(b.dataset.swChoice);armSaverPicker();}));
- dialog.querySelector('.sw-time-button').addEventListener('click',()=>{
-  if(Date.now()<liveSuppress)return;
-  const now=new Date(),h=now.getHours(),m=now.getMinutes(),unit=(n,forms)=>forms[n%100>=11&&n%100<=14?2:n%10===1?0:n%10>=2&&n%10<=4?1:2];
-  const voice=window.SEYVEO_PRIVATE_VOICE;
-  if(!voice?.read){dialog.querySelector('.sw-status').textContent='Голос Сэйви недоступен';return;}
-  voice.prepare?.();voice.stop?.();spoke=true;void voice.read('Сейчас '+h+' '+unit(h,['час','часа','часов'])+' '+m+' '+unit(m,['минута','минуты','минут'])+'.');
- });
+ dialog.querySelector('.sw-time-button').addEventListener('click',announceLiveTime);
  dialog.addEventListener('cancel',e=>{if(powerSaver&&saverEditing){e.preventDefault();closeSaverPicker();return;}if(careMode){e.preventDefault();careBack();return;}if(stage.classList.contains('is-remote-open')){e.preventDefault();setRemote(false)}});
  dialog.addEventListener('close',()=>{if(dialog.open)return;finishPowerSaver();liveStatusVoice='';paintLiveStatus();cancelLiveVoice();chameleonIdleSince=null;chameleonPlayedTrack='';chameleonTrack='';closeCareWatch();setRemote(false,false);clearTimeout(timer);timer=0;if(spoke){window.SEYVEO_PRIVATE_VOICE?.stop?.();spoke=false}window.SEYVEO_SIGNATURE?.wake?.();previousFocus?.focus?.({preventScroll:true})});
 }
@@ -931,5 +937,5 @@ window.addEventListener('seyveo:wellness-changed',()=>{if(dialog?.open&&face==='
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(timer);timer=0;return;}if(dialog?.open){if(dialog.dataset.watchPalette==='auto')setPalette('auto');lastSecond=-1;lastData=-1;tick();scheduleWatchTick();}});
 new MutationObserver(()=>{if(dialog?.open&&dialog.dataset.watchPalette==='auto')setPalette('auto')}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-palette']});
 
-window.SEYVEO_WATCH=Object.freeze({analogDefs,analogMarkup,paintRings,paintAnalog,faces:FACES,open,openPowerSaver,closePowerSaver,powerSaverActive:()=>powerSaver&&!!dialog?.open,powerSaverEditing:()=>saverEditing,diagnostics:()=>({face,shape,powerSaver,saverEditing,careMode,careApi:!!careApi(),careReadingCount,careLastError,watchVersion:'54',stageRect:stage?{x:stage.getBoundingClientRect().x,y:stage.getBoundingClientRect().y,width:stage.getBoundingClientRect().width,height:stage.getBoundingClientRect().height}:null}),powerSaverInteractive:()=>saverEditing||!!careMode||!!stage?.classList.contains('is-remote-open')||!!livePress||!!liveVoice});
+window.SEYVEO_WATCH=Object.freeze({analogDefs,analogMarkup,paintRings,paintAnalog,faces:FACES,open,openPowerSaver,closePowerSaver,powerSaverActive:()=>powerSaver&&!!dialog?.open,powerSaverEditing:()=>saverEditing,diagnostics:()=>({face,shape,powerSaver,saverEditing,careMode,careApi:!!careApi(),careReadingCount,careLastError,watchVersion:'55',stageRect:stage?{x:stage.getBoundingClientRect().x,y:stage.getBoundingClientRect().y,width:stage.getBoundingClientRect().width,height:stage.getBoundingClientRect().height}:null}),powerSaverInteractive:()=>saverEditing||!!careMode||!!stage?.classList.contains('is-remote-open')||!!livePress||!!liveVoice||liveTimePending||liveReplyActive});
 })();
