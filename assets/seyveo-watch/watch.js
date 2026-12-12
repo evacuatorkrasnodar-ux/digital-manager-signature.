@@ -140,7 +140,7 @@ function gallerySvg(){
  return '<svg viewBox="0 -35 320 390" aria-hidden="true">'+prefixed('<defs>'+sharedDefs+analogDefs+'<radialGradient id="sw-square-live-aura" gradientUnits="userSpaceOnUse" cx="148" cy="137" r="205"><stop offset="0" stop-color="#365752"/><stop offset=".38" stop-color="#29423a"/><stop offset=".72" stop-color="#172b27"/><stop offset="1" stop-color="#0b1413"/></radialGradient><radialGradient id="sw-square-live-shadow"><stop offset="0" stop-color="#02090b" stop-opacity=".5"/><stop offset=".5" stop-color="#02090b" stop-opacity=".22"/><stop offset="1" stop-color="#02090b" stop-opacity="0"/></radialGradient><radialGradient id="sw-chameleon-gradient" cx="45%" cy="30%" r="78%"><stop class="sw-chameleon-top" stop-color="#315759"/><stop offset="1" class="sw-chameleon-bottom" stop-color="#101c21"/></radialGradient></defs>'+round+square+analogMarkup())+digitalMarkup()+'<g class="sw-chameleon-hub"><circle cx="160" cy="160" r="5" fill="#dce8e4"/><circle cx="160" cy="160" r="2.7"/></g>'+'<g class="pw-harmony-core"><foreignObject x="130" y="130" width="60" height="60"><div xmlns="http://www.w3.org/1999/xhtml" class="pw-harmony-live-surface"><canvas data-seyveo-signature="care" width="64" height="64" aria-hidden="true"></canvas></div></foreignObject></g>'+classic+'</svg>';
 }
 
-let dialog=null,stage=null,face='harmony',shape='round',timer=0,lastSecond=-1,lastMinute='',lastData=-1,previousFocus=null,spoke=false;
+let dialog=null,stage=null,face='harmony',shape='round',timer=0,lastSecond=-1,lastMinute='',lastData=-1,previousFocus=null,spoke=false,powerSaver=false,lastSaverSpectrum=0,lastSaverTrack='',lastSaverPlaying=null;
 const bands=new Float32Array(31),smooth=new Float32Array(31);
 const prefKey='seyveo-watch-face-v1',shapeKey='seyveo-watch-shape-v1';
 function defaultShape(){const ua=navigator.userAgent||'';return /iPhone|iPod/i.test(ua)?'square':'round'}
@@ -286,7 +286,11 @@ function tick(){
   }
  }
  if(isChameleon())paintChameleon();
- if(hasSpectrum())paintSpectrum();
+ if(hasSpectrum()){
+  const active=!!window.SEYVEO_MUSIC?.state?.()?.playing||stage.classList.contains('is-remote-open');
+  if(!powerSaver||active&&now.getTime()-lastSaverSpectrum>=250||lastSaverPlaying!==active){paintSpectrum();lastSaverSpectrum=now.getTime();lastSaverPlaying=active;}
+ }
+ if(powerSaver)paintSaverCaption();
  if(hasSpectrum()&&stage.classList.contains('is-remote-open')){paintRemote();if(queueOpen())paintQueue();}
 }
 function selectFace(id){
@@ -714,6 +718,9 @@ function bindLiveWatchVoice(){
 function createGallery(){
  dialog=document.createElement('dialog');dialog.id='svWatchGallery';dialog.setAttribute('aria-labelledby','sw-gallery-title');
  dialog.innerHTML='<header class="sw-header"><button type="button" class="sw-close" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg></button><strong id="sw-gallery-title">Циферблаты</strong><span></span></header><div class="sw-shapes" role="group" aria-label="Форма часов"><button type="button" data-sw-shape="round">Круглые</button><button type="button" data-sw-shape="square">Прямоугольные</button></div><div class="sw-stage pw-harmony-flower is-face" role="group">'+gallerySvg()+'<div class="sw-live-presence" role="status" aria-live="polite" hidden><span class="sw-live-presence-letters"></span><span class="sw-live-presence-light" aria-hidden="true"></span></div><button type="button" class="sw-time-button" aria-label="Сказать время. Удержание — разговор с Сэйви"></button>'+remoteMarkup()+careMarkup()+'</div><p class="sw-name"></p>'+paletteMarkup()+'<div class="sw-choices" role="group" aria-label="Выбор циферблата">'+FACES.map(f=>'<button type="button" data-sw-choice="'+f.id+'" aria-label="'+f.name+' — '+f.label+'">'+f.name+'</button>').join('')+'</div><p class="sw-status"></p><p class="sw-note">Выбор сохраняется на этом устройстве. Для установки на физические часы потребуется нативное приложение.</p>';
+ dialog.insertAdjacentHTML('beforeend','<div class="sw-saver-presence" hidden></div><div class="sw-saver-track" hidden><strong></strong><small></small></div><button type="button" class="sw-saver-return" aria-label="Вернуться из заставки" hidden><span></span></button>');
+ dialog.querySelector('.sw-saver-return').addEventListener('click',closePowerSaver);
+ dialog.addEventListener('click',event=>{if(!powerSaver||event.defaultPrevented)return;const target=event.target;if(target===dialog||target===stage||target.closest('.sw-saver-presence,.sw-saver-track'))closePowerSaver();});
  document.body.append(dialog);stage=dialog.querySelector('.sw-stage');part(stage,'pwClockSecond').setAttribute('r','1.65');for(const selector of ['.pw-clock-tick','.sw-square-tick'])stage.querySelectorAll(selector).forEach((tick,i)=>tick.style.setProperty('--sw-tick-delay',String(i*32)+'ms'));bindRemote();bindCareWatch();bindLiveWatchVoice();
  document.addEventListener('seyveo:voice-status',e=>{if(!dialog.open||face!=='live'||!spoke)return;liveStatusVoice=e.detail?.stage||'';paintLiveStatus();});
  for(const event of ['online','offline'])window.addEventListener(event,()=>paintLiveStatus());
@@ -730,16 +737,52 @@ function createGallery(){
   voice.prepare?.();voice.stop?.();spoke=true;void voice.read('Сейчас '+h+' '+unit(h,['час','часа','часов'])+' '+m+' '+unit(m,['минута','минуты','минут'])+'.');
  });
  dialog.addEventListener('cancel',e=>{if(careMode){e.preventDefault();careBack();return;}if(stage.classList.contains('is-remote-open')){e.preventDefault();if(queueOpen())setQueue(false);else setRemote(false)}});
- dialog.addEventListener('close',()=>{if(dialog.open)return;liveStatusVoice='';paintLiveStatus();cancelLiveVoice();chameleonIdleSince=null;chameleonPlayedTrack='';chameleonTrack='';closeCareWatch();setRemote(false,false);clearInterval(timer);timer=0;if(spoke){window.SEYVEO_PRIVATE_VOICE?.stop?.();spoke=false}window.SEYVEO_SIGNATURE?.wake?.();previousFocus?.focus?.({preventScroll:true})});
+ dialog.addEventListener('close',()=>{if(dialog.open)return;finishPowerSaver();liveStatusVoice='';paintLiveStatus();cancelLiveVoice();chameleonIdleSince=null;chameleonPlayedTrack='';chameleonTrack='';closeCareWatch();setRemote(false,false);clearTimeout(timer);timer=0;if(spoke){window.SEYVEO_PRIVATE_VOICE?.stop?.();spoke=false}window.SEYVEO_SIGNATURE?.wake?.();previousFocus?.focus?.({preventScroll:true})});
+}
+function paintSaverCaption(){
+ const caption=dialog.querySelector('.sw-saver-track'),line=dialog.querySelector('.sw-saver-presence');
+ const state=window.SEYVEO_MUSIC?.state?.(),audio=document.getElementById('sayviMusicAudio');
+ const playing=!!(state?.playing||(audio&&!audio.paused&&!audio.ended&&!audio.error));
+ const title=playing?document.getElementById('sayviMusicTrack')?.textContent?.trim()||'':'';
+ const artist=title?document.getElementById('sayviMusicArtist')?.textContent?.trim()||'':'';
+ const key=title+'|'+artist;
+ if(key!==lastSaverTrack){lastSaverTrack=key;caption.querySelector('strong').textContent=title;caption.querySelector('small').textContent=artist;}
+ caption.hidden=!title;
+ line.hidden=face==='live';line.textContent=navigator.onLine===false?'Сэйви · нет связи':'Сэйви · на связи';
+}
+function scheduleWatchTick(){
+ clearTimeout(timer);
+ if(!dialog?.open||document.hidden){timer=0;return;}
+ const playing=!!window.SEYVEO_MUSIC?.state?.()?.playing;
+ const interactive=stage.classList.contains('is-remote-open')||!!careMode;
+ const delay=!powerSaver?100:interactive||playing&&hasSpectrum()?250:Math.max(40,1000-Date.now()%1000+12);
+ timer=setTimeout(()=>{timer=0;tick();scheduleWatchTick();},delay);
 }
 function open(){
- if(!dialog)createGallery();if(dialog.open)return;
+ if(!dialog)createGallery();if(dialog.open)return false;
  previousFocus=document.activeElement;dialog.showModal();setPalette(getPalette());face=getChoice();setShape(getShape());
- clearInterval(timer);timer=setInterval(tick,100);dialog.querySelector('.sw-close').focus({preventScroll:true});
+ scheduleWatchTick();dialog.querySelector('.sw-close').focus({preventScroll:true});return true;
+}
+function openPowerSaver(){
+ if(!dialog)createGallery();if(dialog.open||document.hidden)return false;
+ powerSaver=true;lastSaverPlaying=null;lastSaverSpectrum=0;lastSaverTrack='';
+ dialog.classList.add('is-power-saver');dialog.querySelector('.sw-saver-return').hidden=false;
+ document.documentElement.classList.add('sv-listening-ambient');
+ try{if(!open())throw Error('Watch already open');}
+ catch(error){powerSaver=false;dialog.classList.remove('is-power-saver');document.documentElement.classList.remove('sv-listening-ambient');return false;}
+ dialog.querySelector('.sw-saver-return').focus({preventScroll:true});
+ document.dispatchEvent(new CustomEvent('seyveo:ambient-state',{detail:{active:true}}));
+ return true;
+}
+function closePowerSaver(){if(powerSaver&&dialog?.open)dialog.close();}
+function finishPowerSaver(){
+ if(!powerSaver)return;
+ powerSaver=false;dialog.classList.remove('is-power-saver');dialog.querySelector('.sw-saver-return').hidden=true;dialog.querySelector('.sw-saver-track').hidden=true;dialog.querySelector('.sw-saver-presence').hidden=true;document.documentElement.classList.remove('sv-listening-ambient');
+ document.dispatchEvent(new CustomEvent('seyveo:ambient-state',{detail:{active:false}}));
 }
 document.addEventListener('click',e=>{if(e.target.closest('#svSmartWatchGallery'))open()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&dialog?.open){if(dialog.dataset.watchPalette==='auto')setPalette('auto');lastSecond=-1;lastData=-1;tick()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(timer);timer=0;return;}if(dialog?.open){if(dialog.dataset.watchPalette==='auto')setPalette('auto');lastSecond=-1;lastData=-1;tick();scheduleWatchTick();}});
 new MutationObserver(()=>{if(dialog?.open&&dialog.dataset.watchPalette==='auto')setPalette('auto')}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-palette']});
 
-window.SEYVEO_WATCH=Object.freeze({analogDefs,analogMarkup,paintRings,paintAnalog,faces:FACES,open});
+window.SEYVEO_WATCH=Object.freeze({analogDefs,analogMarkup,paintRings,paintAnalog,faces:FACES,open,openPowerSaver,closePowerSaver,powerSaverActive:()=>powerSaver&&!!dialog?.open});
 })();
