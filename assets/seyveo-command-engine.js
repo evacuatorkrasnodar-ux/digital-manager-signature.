@@ -76,9 +76,9 @@ function execute(intent,q){
  case 'date.tomorrow':{const d=new Date();d.setDate(d.getDate()+1);return reply('Завтра '+new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(d)+'.');}
  case 'network.status':return reply(w.navigator?.onLine===false?'Устройство сейчас не в сети.':'Устройство сообщает о подключении к сети. Доступность интернета отдельно не проверяла.');
  case 'date':return reply('Сегодня '+new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date())+'.');
- case 'hello':return reply(/доброе утро/.test(q)?'Доброе утро! Рада тебя слышать.':/добрый вечер/.test(q)?'Добрый вечер! Я рядом.':/доброй ночи/.test(q)?'Доброй ночи. Хорошего отдыха.':'Привет! Рада тебя слышать.');
- case 'presence':return reply('Да, я здесь. Чем помочь?');
- case 'thanks':return reply('Всегда рада помочь.');
+ case 'hello':return reply(/доброе утро/.test(q)?'Доброе утро!':/добрый день/.test(q)?'Добрый день!':/добрый вечер/.test(q)?'Добрый вечер!':/доброй ночи/.test(q)?'Доброй ночи!':'Привет!');
+ case 'presence':return reply(/^(?:как дела|как ты)$/.test(q)?'Хорошо.':'Я здесь.');
+ case 'thanks':return reply('Пожалуйста.');
  case 'identity':return reply('Я Сэйви, твой помощник SEYVEO.');
  case 'theme.light':case 'theme.dark':case 'theme.auto':{
   const theme=intent.split('.')[1],choice=document.querySelector('[data-theme-choice="'+theme+'"]');
@@ -230,5 +230,5 @@ function execute(intent,q){
  return action?{...action,intent}:reply('Эта функция сейчас недоступна.','unavailable');
 }
 function handle(raw){const q=normalize(raw),intent=understand(raw);if(!intent)return null;try{return execute(intent,q)}catch(error){console.error('[SEYVEO Command]',intent,error);return result(intent,'Не удалось выполнить команду. Попробуй ещё раз.','error')}}
-w.SEYVEO_COMMAND=Object.freeze({understand,handle,version:4,intents:()=>grammar.map(x=>x[0])});
+w.SEYVEO_COMMAND=Object.freeze({understand,handle,version:5,intents:()=>grammar.map(x=>x[0])});
 })();
