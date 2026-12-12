@@ -269,11 +269,11 @@
 :root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face #pwLiveTime{color:var(--sw-night-text)}
 
 /* Direct color selector; separate preference from the application theme. */
-#svWatchGallery .sw-palette{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;margin:6px auto 10px;max-width:400px}
-#svWatchGallery .sw-palette-option{min-width:0;min-height:59px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:3px 1px 2px;background:transparent!important;border:0!important;box-shadow:none!important;cursor:pointer;color:var(--text,#203c36)}
-#svWatchGallery .sw-palette-swatch{display:block;width:28px;height:28px;border-radius:50%;background:var(--sw-swatch);border:1px solid #8da49a80;box-sizing:border-box;box-shadow:inset 0 1px 2px #ffffff38}
+#svWatchGallery .sw-palette{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin:8px auto 10px;width:100%;max-width:420px}
+#svWatchGallery .sw-palette-option{min-width:0;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;padding:5px 0 2px;background:transparent!important;border:0!important;box-shadow:none!important;cursor:pointer;color:var(--text,#203c36)}
+#svWatchGallery .sw-palette-swatch{display:block;position:relative;flex:0 0 28px;width:28px;height:28px;aspect-ratio:1;border-radius:50%!important;background:var(--sw-swatch);background-clip:padding-box;border:1px solid #aeb9bd70;box-sizing:border-box;box-shadow:inset 0 1px 2px #ffffff45,inset 0 -2px 3px #00000014;transform:none!important}
 #svWatchGallery .sw-palette-option[aria-pressed="true"] .sw-palette-swatch{outline:2px solid #216d68;outline-offset:3px}
-#svWatchGallery .sw-palette-option small{display:block;max-width:100%;font-size:9px;font-weight:500;line-height:1.15;text-align:center;white-space:normal;overflow-wrap:normal}
+#svWatchGallery .sw-palette-option small{display:block;max-width:100%;font-size:9px;font-weight:500;line-height:1.2;text-align:center;white-space:normal;overflow-wrap:normal}
 #svWatchGallery .sw-palette-option[aria-pressed="true"] small{font-weight:650;color:#216d68}
 #svWatchGallery[data-watch-theme="dark"] .sw-palette-option[aria-pressed="true"] .sw-palette-swatch{outline-color:var(--sw-night-green)}
 #svWatchGallery[data-watch-theme="dark"] .sw-palette-option[aria-pressed="true"] small{color:var(--sw-night-green)}
@@ -338,6 +338,7 @@
 #svWatchGallery .sw-remote-controls button[data-sw-action="play"] svg{width:32px;height:32px}
 #svWatchGallery .sw-remote-volume{display:grid;grid-template-columns:17px minmax(0,1fr);gap:5px;align-items:center;box-sizing:border-box;width:80%;max-width:100%;min-width:0;margin:0 auto;align-self:center}
 #svWatchGallery .sw-remote-volume svg{width:17px;height:17px}
+#svWatchGallery[data-watch-theme="dark"][data-watch-resolved="red"]{--sw-night-base:#8c1225;--sw-night-mid:#b82535;--sw-night-edge:#4d0816;--sw-night-aura:#d6404d;--sw-night-track:#8e3040;--sw-night-metal:#e4a6ad;--sw-night-shadow:#6b1b2a;--sw-night-green:#ffd1d5;--sw-night-text:#fff5f5;--sw-night-muted:#f1bec4;}
 #svWatchGallery[data-watch-theme="dark"] :is(.sw-remote,.sw-remote-open){color:var(--sw-night-green)}
 #svWatchGallery[data-watch-theme="dark"] .sw-remote-track strong{color:var(--sw-night-text)}
 #svWatchGallery[data-watch-theme="dark"] :is(.sw-remote-track small,.sw-remote-seek>div){color:var(--sw-night-muted)}

@@ -302,11 +302,11 @@ function selectFace(id){
  dialog.querySelector('.sw-status').textContent=id==='live'?'Коснись Сэйви — время. Удерживай — разговор.':id==='classic'?'Классический стрелочный циферблат.':hasSpectrum()?'Коснись спектра, чтобы открыть пульт музыки.':'';
  lastSecond=-1;lastMinute='';lastData=-1;smooth.fill(0);tick();window.SEYVEO_SIGNATURE?.wake?.();
 }
-const PALETTES=Object.freeze([{"id":"auto","label":"Авто","color":"linear-gradient(135deg,#f5faf7 50%,#263b34 50%)"},{"id":"white","label":"White Velvet","color":"linear-gradient(145deg,#fff,#d7e8e1)"},{"id":"graphite","label":"Classic Graphite","color":"linear-gradient(145deg,#65727b,#191e24)"},{"id":"emerald","label":"Emerald Royale","color":"linear-gradient(145deg,#48766a,#101c1b)"},{"id":"sapphire","label":"Midnight Sapphire","color":"linear-gradient(145deg,#536c96,#121b2d)"},{"id":"plum","label":"Copper Dune","color":"linear-gradient(145deg,#a0806d,#241c1c)"}]),paletteKey='seyveo-watch-palette-v1';
-function getPalette(){try{const p=localStorage.getItem(paletteKey);return PALETTES.some(x=>x.id===p)?p:'auto'}catch{return 'auto'}}
+const PALETTES=Object.freeze([{"id":"auto","label":"Авто","color":"linear-gradient(135deg,#eef2f3 0%,#dce4e6 46%,#596469 53%,#222a30 100%)"},{"id":"white","label":"White Velvet","color":"linear-gradient(145deg,#fff,#d7e8e1)"},{"id":"graphite","label":"Classic Graphite","color":"linear-gradient(145deg,#65727b,#191e24)"},{"id":"emerald","label":"Emerald Royale","color":"linear-gradient(145deg,#48766a,#101c1b)"},{"id":"sapphire","label":"Midnight Sapphire","color":"linear-gradient(145deg,#536c96,#121b2d)"},{"id":"plum","label":"Copper Dune","color":"linear-gradient(145deg,#a0806d,#241c1c)"},{"id":"red","label":"Signature Red","color":"linear-gradient(145deg,#ed5258,#ac1225 58%,#700d1d)"}]),paletteKey='seyveo-watch-palette-v2';
+function getPalette(){try{const p=localStorage.getItem(paletteKey);if(PALETTES.some(x=>x.id===p))return p;const legacy=localStorage.getItem('seyveo-watch-palette-v1');return legacy!=='auto'&&PALETTES.some(x=>x.id===legacy)?legacy:'graphite'}catch{return 'graphite'}}
 function paletteMarkup(){return '<div class="sw-palette" role="group" aria-label="Цвет циферблата">'+PALETTES.map(p=>'<button type="button" class="sw-palette-option" data-sw-palette="'+p.id+'" title="'+p.label+'" aria-label="'+p.label+'" aria-pressed="false"><span class="sw-palette-swatch" style="--sw-swatch:'+p.color+'"></span><small>'+p.label+'</small></button>').join('')+'</div>'}
 function setPalette(id){
- if(!PALETTES.some(p=>p.id===id))id='auto';
+ if(!PALETTES.some(p=>p.id===id))id='graphite';
  dialog.dataset.watchPalette=id;
  const root=document.documentElement;
  const resolved=id==='auto'?(root.dataset.theme==='dark'?( ['graphite','sapphire','plum'].includes(root.dataset.palette)?root.dataset.palette:'emerald'):'white'):id;

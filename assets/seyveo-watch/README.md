@@ -10,10 +10,12 @@ The gallery includes round and softly rounded rectangular preview formats, with 
 
 Night collection follows the resolved document theme automatically, including existing Graphite, Emerald, Sapphire and Copper palettes. SVG gradient stops, metal, numerals, progress and spectra are themed without changing the existing light theme, geometry or live Signature canvas. Applies to gallery and existing Care clock modes only. Native watch installation remains out of scope.
 
-Visible six-option palette below the preview (Auto, White Velvet, Classic Graphite, Emerald Royale, Midnight Sapphire, Copper Dune). Explicit colors affect only the watch gallery. Auto follows app theme. Preference saved separately from face and shape. Existing Care theme rules retained. 
+Visible seven-option palette below the preview (Auto, White Velvet, Classic Graphite, Emerald Royale, Midnight Sapphire, Copper Dune, Signature Red). Explicit colors affect only the watch gallery. Auto follows app theme. Preference saved separately from face and shape. Existing Care theme rules retained. 
 
 Classic remains selected when changing between round and rectangular formats, and supports all existing palette choices. Browser visual verification remains pending.
 
 Music Remote is not a separate face. The shared music controller remains available from spectrum faces in both shapes and all palettes. Tap the dial to reveal a same-surface controller using the existing Music studioToggle/studioNavigate/studioSeek and Adaptive Sound base-volume API. No new audio element, file picker or playback graph. Radio seeking is disabled; device-controlled volume may be unavailable. No native watch connection; this controls the current browser session. Visual and audio-device testing pending.
 
 The retired full-screen Ambient screensaver and its gallery reparenting, idle timers, motion and touch handlers have been removed. The gallery is a standalone settings dialog. Music appearance is independent; a new screensaver must be implemented separately.
+
+Classic Graphite is the default palette. The v2 preference migrates existing explicit non-Auto choices, and users may select Auto again. Signature Red is a new watch-only color.
