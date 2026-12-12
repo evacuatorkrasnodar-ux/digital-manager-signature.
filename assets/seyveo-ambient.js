@@ -136,7 +136,22 @@ function init(){
  #svAmbientNow small{font:400 12px/1.35 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:#8da7a0;max-width:100%}
  #svAmbientNowSpectrum{width:min(44vw,175px);height:24px;display:block;overflow:visible}
  #svAmbientNowSpectrum rect{fill:#77b7a5}
- #svAmbientWatch #swa-bars rect{fill:#77b7a5}
+ #svAmbientWatch #swa-bars rect{fill:#87c5b0}
+ /* Keep the track attached to the dial, with a quiet status at the bottom. */
+ #svAmbientListening[data-signature-watch="true"][data-now-playing="true"] .sv-ambient-content{position:relative;grid-template-rows:auto auto;align-content:center;row-gap:clamp(12px,2.4vh,24px);padding-top:max(56px,calc(env(safe-area-inset-top,0px) + 32px));padding-bottom:max(56px,calc(env(safe-area-inset-bottom,0px) + 32px))}
+ #svAmbientListening[data-signature-watch="true"][data-now-playing="true"] .sv-ambient-brand{position:absolute;top:max(22px,env(safe-area-inset-top,0px));left:0;right:0;text-align:center}
+ #svAmbientListening[data-signature-watch="true"][data-now-playing="true"] #svAmbientWatch{grid-row:1;width:min(88vw,60vh,560px,max(84px,calc(100vh - 222px)));width:min(88vw,60dvh,560px,max(84px,calc(100dvh - 222px)))}
+ #svAmbientListening[data-signature-watch="true"][data-now-playing="true"] #svAmbientNow{grid-row:2;gap:4px}
+ #svAmbientListening[data-signature-watch="true"][data-now-playing="true"] .sv-ambient-presence{position:absolute;bottom:max(24px,env(safe-area-inset-bottom,0px));left:0;right:0}
+ #svAmbientNow strong{color:#d1dce5}
+ #svAmbientNow small{color:#a1b0c2}
+ #svAmbientNowSpectrum rect{fill:#87c5b0}
+ @media(max-height:500px){
+ #svAmbientListening[data-signature-watch="true"][data-now-playing="true"] .sv-ambient-content{row-gap:5px;padding-top:30px;padding-bottom:30px}
+ #svAmbientListening[data-signature-watch="true"][data-now-playing="true"] .sv-ambient-brand{top:8px}
+ #svAmbientListening[data-signature-watch="true"][data-now-playing="true"] .sv-ambient-presence{bottom:8px}
+ #svAmbientListening[data-signature-watch="true"][data-now-playing="true"] #svAmbientWatch{width:min(76vw,58vh,max(84px,calc(100vh - 130px)))}
+ }
  html.sv-listening-ambient body .seyveo-reminder{z-index:2147482100!important;left:50%!important;right:auto!important;transform:translateX(-50%);width:min(390px,calc(100vw - 28px))!important;background:#20282c!important;color:#dce7e4!important;border:1px solid #52645f!important;box-shadow:0 10px 30px rgba(0,0,0,.25)!important;--secondary:#a5bab3;--text:#dce7e4;--line:#52645f;--card2:#293632}
  html.sv-listening-ambient body .seyveo-reminder-caption{color:#9bc0b4}
  html.sv-listening-ambient body .seyveo-reminder-actions button{color:#dce7e4!important}
