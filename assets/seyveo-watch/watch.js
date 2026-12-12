@@ -26,8 +26,8 @@ const analogMarkup=()=>`     <g id="pwHarmonyFace" aria-hidden="true"></g>
       </g>`;
 function paintRings(root,readings){
  const group=part(root,'pwHarmonyFace'),n=readings.length,square=root.dataset.shape==='square',key=(square?'square:':'round:')+readings.map(x=>x.key).join('|');
- if(group.dataset.layout!==key){
-  group.dataset.layout=key;group.replaceChildren();
+ if(group.getAttribute('data-layout')!==key||group.children.length!==n){
+  const fragment=document.createDocumentFragment();
   // Native concentric contours: a square-watch progress path starts at twelve
   // and follows the rounded case clockwise. Circular faces keep their old geometry.
   const contour=(r,cls)=>{
@@ -44,20 +44,23 @@ function paintRings(root,readings){
     el.setAttribute('cx','160');el.setAttribute('cy','160');el.setAttribute('r',String(r));
     el.setAttribute('transform','rotate(-90 160 160)');
    }
-   el.setAttribute('class',cls);el.setAttribute('fill','none');el.setAttribute('pathLength','100');return el;
+   el.setAttribute('class',cls);el.setAttribute('fill','none');if(root.getAttribute('data-native-ring-paint')!=='true')el.setAttribute('pathLength','100');return el;
   };
   const pitch=Math.min(19,96/Math.max(1,n)),width=Math.min(7.2,pitch*.49);
   readings.forEach((reading,i)=>{
-   const ring=document.createElementNS(SVG,'g');ring.dataset.faceRing=String(i);ring.style.setProperty('--pw-face-i',String(i));
+   const ring=document.createElementNS(SVG,'g');ring.setAttribute('data-face-ring',String(i));ring.style.setProperty('--pw-face-i',String(i));
    const radius=(square?132:136)-i*pitch,edge=contour(radius,'pw-face-edge'),track=contour(radius,'pw-face-track'),progress=contour(radius,'pw-face-progress');
    edge.setAttribute('stroke-width',String(width+.85));track.setAttribute('stroke-width',String(width));progress.setAttribute('stroke-width',String(width));
-   progress.style.strokeDasharray='0 100';progress.style.opacity='0';ring.append(edge,track,progress);group.append(ring);
+   progress.style.strokeDasharray='0 100';progress.style.opacity='0';ring.append(edge,track,progress);fragment.append(ring);
   });
+  group.replaceChildren(fragment);group.setAttribute('data-layout',key);
  }
  readings.forEach((r,i)=>{
   const progress=group.querySelector('[data-face-ring="'+i+'"] .pw-face-progress');if(!progress)return;
   const ratio=Math.max(0,Math.min(1,Number(r.ratio)||0));
-  progress.style.strokeDasharray=(ratio*100).toFixed(3)+' 100';
+  const native=root.getAttribute('data-native-ring-paint')==='true';
+  let length=100;if(native){try{length=progress.getTotalLength()||100}catch{}}
+  progress.style.strokeDasharray=(ratio*length).toFixed(3)+' '+length.toFixed(3);
   progress.style.opacity=ratio>0?'1':'0';
  });
 }
@@ -300,19 +303,22 @@ function tick(){
 /* Read-only Care bridge: refresh Harmony alone, never selection, clock, music or voice. */
 function refreshHarmonyData(now=new Date()){
  if(!dialog?.open||face!=='harmony'||document.hidden)return;
- lastData=now.getTime();careLastError='';careReadingCount=0;
+ lastData=now.getTime();careLastError='';careReadingCount=0;let data=null;
  try{
-  const data=careApi()?.snapshot(now);
-  if(!Array.isArray(data?.readings))throw new Error('Care data unavailable');
+  data=careApi()?.snapshot(now);
+  if(!Array.isArray(data?.readings))throw new Error('Care API');
   careReadingCount=data.readings.length;
-  paintRings(stage,data.readings);
+ }catch(error){careLastError='Данные: '+String(error?.message||error);}
+ if(data&&Array.isArray(data.readings)){
+  try{paintRings(stage,data.readings);}catch(error){careLastError='Кольца: '+String(error?.message||error);}
   if(powerSaver&&careMode==='circle'){
-   const sig=JSON.stringify(data.readings.map(r=>[r.key,r.ratio,r.goal,r.value]));
-   if(sig!==saverCareSignature)renderCareCircle();
+   try{const sig=JSON.stringify(data.readings.map(r=>[r.key,r.ratio,r.goal,r.value]));if(sig!==saverCareSignature)renderCareCircle();}
+   catch(error){careLastError='Лепестки: '+String(error?.message||error);}
   }
- }catch(error){careLastError=String(error?.message||error);paintRings(stage,[]);}
+ }
+ const count=part(stage,'pwHarmonyFace')?.children.length||0;
  dialog.dataset.careState=careLastError?'unavailable':careReadingCount?'ready':'empty';
- const status=dialog.querySelector('.sw-status'),value=careLastError?'Данные «Заботы» недоступны':careReadingCount?'Кольца отражают твои цели из «Заботы»':'Цели «Заботы» не настроены на этом устройстве';
+ const status=dialog.querySelector('.sw-status'),value=careLastError?'Гармония V57 · '+careLastError.slice(0,85):careReadingCount?'Гармония V57 · целей '+careReadingCount+' · колец '+count:'Гармония V57 · на этом устройстве нет сохранённых целей';
  if(status.textContent!==value)status.textContent=value;
 }
 function selectFace(id,remember=false){
@@ -943,5 +949,5 @@ for(const event of ['seyveo:care-watch-ready','seyveo:wellness-changed'])window.
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(timer);timer=0;return;}if(dialog?.open){if(dialog.dataset.watchPalette==='auto')setPalette('auto');lastSecond=-1;lastData=-1;tick();scheduleWatchTick();}});
 new MutationObserver(()=>{if(dialog?.open&&dialog.dataset.watchPalette==='auto')setPalette('auto')}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-palette']});
 
-window.SEYVEO_WATCH=Object.freeze({analogDefs,analogMarkup,paintRings,paintAnalog,faces:FACES,open,openPowerSaver,closePowerSaver,powerSaverActive:()=>powerSaver&&!!dialog?.open,powerSaverEditing:()=>saverEditing,diagnostics:()=>({face,shape,powerSaver,saverEditing,careMode,careApi:!!careApi(),careReadingCount,careLastError,watchVersion:'56',selectedFace:getChoice(),careState:dialog?.dataset.careState||null,stageRect:stage?{x:stage.getBoundingClientRect().x,y:stage.getBoundingClientRect().y,width:stage.getBoundingClientRect().width,height:stage.getBoundingClientRect().height}:null}),powerSaverInteractive:()=>saverEditing||!!careMode||!!stage?.classList.contains('is-remote-open')||!!livePress||!!liveVoice||liveTimePending||liveReplyActive});
+window.SEYVEO_WATCH=Object.freeze({analogDefs,analogMarkup,paintRings,paintAnalog,faces:FACES,open,openPowerSaver,closePowerSaver,powerSaverActive:()=>powerSaver&&!!dialog?.open,powerSaverEditing:()=>saverEditing,diagnostics:()=>({face,shape,powerSaver,saverEditing,careMode,careApi:!!careApi(),careReadingCount,careLastError,watchVersion:'57',renderedRings:stage?part(stage,'pwHarmonyFace')?.children.length||0:0,selectedFace:getChoice(),careState:dialog?.dataset.careState||null,stageRect:stage?{x:stage.getBoundingClientRect().x,y:stage.getBoundingClientRect().y,width:stage.getBoundingClientRect().width,height:stage.getBoundingClientRect().height}:null}),powerSaverInteractive:()=>saverEditing||!!careMode||!!stage?.classList.contains('is-remote-open')||!!livePress||!!liveVoice||liveTimePending||liveReplyActive});
 })();
