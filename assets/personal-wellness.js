@@ -450,7 +450,7 @@ function setToolFocus(section,focused){
  $(care?'pwCareBack':'pwHealthBack').hidden=!active;
  const dialog=$('calendarSpaceDialog');
  dialog.dataset[care?'careFocus':'healthFocus']=String(active);
- if(care&&active)closeCareInfo();
+ if(care){if(!active||careTool!=='habit'||harmonyHabit!=='sleep'){if(dialog.dataset.sleepDetail==='true')$('calendarSpaceTitleHeading').textContent='Забота';delete dialog.dataset.sleepDetail;closeSleepPicker();}if(active)closeCareInfo();}
  if(active)$('svCareScroll').scrollTop=0;
 }
 function resetTools(){
@@ -1432,14 +1432,14 @@ function habitSeconds(){return Math.floor((habitElapsed+(habitStarted?Math.max(0
 function paintHabitTimer(){if(habitTimerDay&&habitTimerDay!==today()){stopHabitTimer();return}$('pwHabitClock').textContent=clock(habitSeconds());$('pwHabitStart').textContent=habitStarted?'Пауза':habitElapsed?'Продолжить':'Начать';$('pwHabitFinish').hidden=habitSeconds()<60;$('pwHabitReset').hidden=!habitStarted&&!habitElapsed}
 let sleepDraftKey=null,sleepPickTarget='',sleepHourWheel=null,sleepMinuteWheel=null;
 function closeSleepPicker(){
- sleepPickTarget='';$('pwSleepTimePicker').hidden=true;
+ sleepPickTarget='';$('pwSleepTimePicker').hidden=true;$('pwCare').classList.remove('is-sleep-picking');
  for(const id of ['pwSleepBedPick','pwSleepWakePick'])$(id).setAttribute('aria-expanded','false');
 }
 function openSleepPicker(id){
  if(sleepPickTarget===id){closeSleepPicker();return;}
  if(!window.SEYVEO_WHEEL?.mount){notice('Барабан времени недоступен. Обновите приложение.');return;}
  sleepPickTarget=id;const input=$(id),value=input.value||(id==='pwSleepBed'?'23:00':'07:00'),[h,m]=value.split(':').map(Number);
- $('pwSleepTimePicker').hidden=false;$('pwSleepPickerTitle').textContent=id==='pwSleepBed'?'Отбой':'Пробуждение';
+ $('pwSleepTimePicker').hidden=false;$('pwCare').classList.add('is-sleep-picking');$('pwSleepPickerTitle').textContent=id==='pwSleepBed'?'Отбой':'Пробуждение';
  for(const key of ['pwSleepBed','pwSleepWake'])$(key+'Pick').setAttribute('aria-expanded',String(key===id));
  const choices=n=>Array.from({length:n},(_,value)=>({value,label:pad(value)}));
  if(!sleepHourWheel){sleepHourWheel=window.SEYVEO_WHEEL.mount($('pwSleepHoursWheel'),choices(24),h);sleepMinuteWheel=window.SEYVEO_WHEEL.mount($('pwSleepMinutesWheel'),choices(60),m);}
@@ -1449,6 +1449,7 @@ function openSleepPicker(id){
 function syncSleepTimeButtons(){
  for(const id of ['pwSleepBed','pwSleepWake'])$(id+'Pick').textContent=$(id).value||'—:—';
 }
+careDialog.addEventListener('click',e=>{if(careDialog.dataset.sleepDetail==='true'&&e.target.closest('.sv-nav-arrow')===careDialog.querySelector(':scope > .sv-nav-arrow')){e.preventDefault();e.stopImmediatePropagation();if(sleepPickTarget){closeSleepPicker();return;}$('pwCareBack').click();}},true);
 $('pwSleepBedPick').addEventListener('click',()=>openSleepPicker('pwSleepBed'));
 $('pwSleepWakePick').addEventListener('click',()=>openSleepPicker('pwSleepWake'));
 $('pwSleepPickerDone').addEventListener('click',()=>{
@@ -1488,6 +1489,7 @@ $('pwSleepRoutineClear').addEventListener('click',()=>{if(save(d=>d.sleepSchedul
 function renderHabit(){
  const h=readHarmony(),r=habitReading(harmonyHabit,h),sleep=harmonyHabit==='sleep',timed=TIMED_HABITS.has(harmonyHabit),binary=r.meta.max===1,gratitude=harmonyHabit==='gratitude';
  $('pwHabitTitle').textContent=r.meta.label;$('pwHabitDescription').textContent=sleep?'':(r.meta.note||HABIT_COPY[harmonyHabit]);$('pwHabitDescription').hidden=sleep;
+ if(sleep){careDialog.dataset.sleepDetail='true';$('calendarSpaceTitleHeading').textContent='Сон';}else if(careDialog.dataset.sleepDetail==='true'){delete careDialog.dataset.sleepDetail;$('calendarSpaceTitleHeading').textContent='Забота';}
  $('pwHabitIcon').innerHTML=harmonyIcon(r.meta.icon);$('pwHabitArc').style.strokeDasharray=(r.ratio*100)+' 100';
  $('pwHabitOrbit').dataset.kind=harmonyHabit;
  $('pwHabitOrbit').classList.toggle('is-done',r.goal>0&&r.ratio>=1);
