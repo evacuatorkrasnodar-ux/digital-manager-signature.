@@ -10,7 +10,7 @@
  const announce=(stage,message='')=>{
   document.dispatchEvent(new CustomEvent('seyveo:voice-status',{detail:{stage,message,owner}}));
  };
- const splitPhrases=value=>{
+ const splitPhrases=(value,scope)=>{
   // Short natural utterances synthesize much more reliably on local CPU.
   // Emoji and formatting never change the displayed reply, only spoken text.
   let left=String(value||'')
@@ -24,7 +24,8 @@
    .replace(/[\u200b-\u200d\uFE0E\uFE0F\u20e3]/g,'')
    .replace(/\p{Extended_Pictographic}/gu,'')
    .replace(/[`*_#~|]/g,'')
-   .replace(/\s+/g,' ').trim().slice(0,3000);
+   .replace(/\s+/g,' ').trim();
+  if(scope!=='chat-reply')left=left.slice(0,3000);
   const parts=[];
   const MAX_PHRASE=170;
   while(left){
@@ -82,6 +83,8 @@
    if(context.state!=='running')throw Error('Браузер заблокировал звук. Нажми динамик ещё раз.');
    const node=context.createBufferSource();
    node.buffer=decoded;
+   // Both chat and command replies use the same unmodified audio signal.
+   node.playbackRate.value=1;node.detune.value=0;
    node.connect(context.destination);
    source=node;request=null;
    node.onended=()=>{
@@ -104,7 +107,7 @@
  const read=async (text,scope=null)=>{
   // Pressing the speaker again stops both synthesis and playback.
   if(starting||request||source){stop();return}
-  const parts=splitPhrases(text);
+  const parts=splitPhrases(text,scope);
   if(!parts.length)return;
   owner=scope;
   // Unlock sound NOW, inside the physical click handler.
@@ -135,7 +138,7 @@
  // Scoped guidance never interrupts another speaker. Only its owner may cancel it.
  const readOwned=(text,scope)=>{if(!scope||starting||request||source)return false;void read(text,scope);return true};
  const stopOwned=scope=>{if(scope&&owner===scope){stop();return true}return false};
- window.SEYVEO_PRIVATE_VOICE=Object.freeze({read,stop,prepare,readOwned,stopOwned});
+ window.SEYVEO_PRIVATE_VOICE=Object.freeze({read,stop,prepare,readOwned,stopOwned,version:'unified-2'});
  if(!explicitOnly)window.SEYVEO_CONVERSATION_READ_REPLY=read;
  window.addEventListener('pagehide',stop,{once:true});
 })();
