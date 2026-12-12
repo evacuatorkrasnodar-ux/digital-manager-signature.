@@ -6,9 +6,9 @@
 (()=>{
  'use strict';
  const explicitOnly=document.currentScript?.hasAttribute('data-sv-explicit-voice')===true;
- let context=null,source=null,request=null,revision=0,starting=false;
+ let context=null,source=null,request=null,revision=0,starting=false,owner=null;
  const announce=(stage,message='')=>{
-  document.dispatchEvent(new CustomEvent('seyveo:voice-status',{detail:{stage,message}}));
+  document.dispatchEvent(new CustomEvent('seyveo:voice-status',{detail:{stage,message,owner}}));
  };
  const splitPhrases=value=>{
   // Short natural utterances synthesize much more reliably on local CPU.
@@ -50,7 +50,7 @@
    try{current.stop()}catch{}
    try{current.disconnect()}catch{}
   }
-  announce('idle');
+  announce('idle');owner=null;
  };
  const previousStop=window.SEYVEO_CONVERSATION_STOP_SPEECH;
  if(!explicitOnly)window.SEYVEO_CONVERSATION_STOP_SPEECH=()=>{
@@ -90,22 +90,23 @@
     try{node.disconnect()}catch{}
     if(ticket!==revision)return;
     if(index+1<parts.length)void playPart(parts,index+1,ticket);
-    else announce('idle');
+    else{announce('idle');owner=null;}
    };
    node.start(0);
    announce('playing',parts.length>1?('Часть '+(index+1)+' из '+parts.length):'');
   }catch(error){
    if(ticket!==revision||error?.name==='AbortError')return;
    request=null;source=null;
-   announce('error',String(error?.message||'Не удалось создать звук.'));
+   announce('error',String(error?.message||'Не удалось создать звук.'));owner=null;
    console.error('[SEYVEO Voice]',error);
   }
  };
- const read=async text=>{
+ const read=async (text,scope=null)=>{
   // Pressing the speaker again stops both synthesis and playback.
   if(starting||request||source){stop();return}
   const parts=splitPhrases(text);
   if(!parts.length)return;
+  owner=scope;
   // Unlock sound NOW, inside the physical click handler.
   try{
    const AudioEngine=window.AudioContext||window.webkitAudioContext;
@@ -118,7 +119,7 @@
    if(ticket===revision)void playPart(parts,0,ticket);
   }catch(error){
    starting=false;
-   announce('error',String(error?.message||error));
+   announce('error',String(error?.message||error));owner=null;
   }
  };
  // A physical watch gesture can unlock the same audio context before
@@ -131,7 +132,10 @@
    if(context.state!=='running')void context.resume().catch(()=>{});
   }catch{}
  };
- window.SEYVEO_PRIVATE_VOICE=Object.freeze({read,stop,prepare});
+ // Scoped guidance never interrupts another speaker. Only its owner may cancel it.
+ const readOwned=(text,scope)=>{if(!scope||starting||request||source)return false;void read(text,scope);return true};
+ const stopOwned=scope=>{if(scope&&owner===scope){stop();return true}return false};
+ window.SEYVEO_PRIVATE_VOICE=Object.freeze({read,stop,prepare,readOwned,stopOwned});
  if(!explicitOnly)window.SEYVEO_CONVERSATION_READ_REPLY=read;
  window.addEventListener('pagehide',stop,{once:true});
 })();
