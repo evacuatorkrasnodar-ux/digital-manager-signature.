@@ -458,6 +458,7 @@ function setToolFocus(section,focused){
   const detail=$('pwCareDetail');
   delete dialog.dataset.careSheetClosing;detail.style.removeProperty('--pw-care-drag');
   dialog.dataset.careSheet=String(sheet);
+  if(sheet)dialog.dataset.careSheetTool=careTool;else delete dialog.dataset.careSheetTool;
   $('pwCareSheetShade').hidden=!sheet;
   dashboard.toggleAttribute('inert',sheet);
   if(sheet){
