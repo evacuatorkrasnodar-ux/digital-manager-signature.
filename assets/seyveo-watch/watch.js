@@ -285,7 +285,7 @@ function tick(){
   lastData=now.getTime();
   if(face==='harmony'){
    let data=null;try{data=window.SEYVEO_CARE_WATCH?.snapshot(now);careReadingCount=data?.readings?.length||0;if(data)careLastError='';}catch(error){careLastError=String(error?.message||error);}
-   if(data)paintRings(stage,data.readings||[]);if(data&&powerSaver&&careMode==='circle'){const sig=JSON.stringify((data.readings||[]).map(r=>[r.key,r.ratio,r.goal,r.value]));if(sig!==saverCareSignature)try{renderCareCircle()}catch(error){careLastError=String(error?.message||error);}}
+   if(data){paintRings(stage,data.readings||[]);}if(data&&powerSaver&&careMode==='circle'){const sig=JSON.stringify((data.readings||[]).map(r=>[r.key,r.ratio,r.goal,r.value]));if(sig!==saverCareSignature)try{renderCareCircle()}catch(error){careLastError=String(error?.message||error);}}
    const status=dialog.querySelector('.sw-status'),value=data?.readings?.length?'Кольца отражают твои цели из «Заботы»':'Выбери цели в разделе «Забота», чтобы появились кольца';
    if(!careMode&&status.textContent!==value)status.textContent=value;
   }
@@ -865,11 +865,11 @@ function bindSaverGestures(){
  // are deliberately left to their original touch/voice/Care handlers.
  window.addEventListener('touchstart',e=>{
   if(!powerSaver||e.touches.length!==1)return;
-  const t=e.changedTouches[0];if(beginCareTouch('t'+t.identifier,t.clientX,t.clientY,e.target))return;begin('t'+t.identifier,t.clientX,t.clientY,e.target);
+  const t=e.changedTouches?.[0];if(!t)return;if(beginCareTouch('t'+t.identifier,t.clientX,t.clientY,e.target))return;begin('t'+t.identifier,t.clientX,t.clientY,e.target);
  },{capture:true,passive:true});
- window.addEventListener('touchmove',e=>{if(!powerSaver)return;for(const t of e.changedTouches){moveCareTouch('t'+t.identifier,t.clientX,t.clientY);move('t'+t.identifier,t.clientX,t.clientY);}},{capture:true,passive:true});
+ window.addEventListener('touchmove',e=>{if(!powerSaver)return;for(const t of Array.from(e.changedTouches||[])){moveCareTouch('t'+t.identifier,t.clientX,t.clientY);move('t'+t.identifier,t.clientX,t.clientY);}},{capture:true,passive:true});
  for(const type of ['touchend','touchcancel'])window.addEventListener(type,e=>{
-  if(!powerSaver){resetCareTouch();return;}for(const t of e.changedTouches){if(finishCareTouch('t'+t.identifier,t.clientX,t.clientY,type==='touchcancel')||finish('t'+t.identifier,t.clientX,t.clientY,type==='touchcancel')){if(e.cancelable)e.preventDefault();e.stopImmediatePropagation();break;}}
+  if(!powerSaver){resetCareTouch();return;}for(const t of Array.from(e.changedTouches||[])){if(finishCareTouch('t'+t.identifier,t.clientX,t.clientY,type==='touchcancel')||finish('t'+t.identifier,t.clientX,t.clientY,type==='touchcancel')){if(e.cancelable)e.preventDefault();e.stopImmediatePropagation();break;}}
  },{capture:true,passive:false});
  window.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.button!==0||e.isPrimary===false)return;if(beginCareTouch('p'+e.pointerId,e.clientX,e.clientY,e.target))return;begin('p'+e.pointerId,e.clientX,e.clientY,e.target);},{capture:true,passive:true});
  window.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'){moveCareTouch('p'+e.pointerId,e.clientX,e.clientY);move('p'+e.pointerId,e.clientX,e.clientY);}},{capture:true,passive:true});
@@ -911,7 +911,7 @@ function scheduleWatchTick(){
  const playing=saverAudioPlaying();
  const interactive=stage.classList.contains('is-remote-open')||!!careMode;
  const delay=!powerSaver?100:playing&&hasSpectrum()&&!queueOpen()?67:interactive?250:Math.max(40,1000-Date.now()%1000+12);
- timer=setTimeout(()=>{timer=0;tick();scheduleWatchTick();},delay);
+ timer=setTimeout(()=>{timer=0;try{tick();}finally{scheduleWatchTick();}},delay);
 }
 function open(){
  if(!dialog)createGallery();if(dialog.open)return false;
@@ -937,8 +937,10 @@ function finishPowerSaver(){
  document.dispatchEvent(new CustomEvent('seyveo:ambient-state',{detail:{active:false}}));
 }
 document.addEventListener('click',e=>{if(e.target.closest('#svSmartWatchGallery'))open()});
+window.addEventListener('seyveo:care-watch-ready',()=>{if(dialog?.open&&face==='harmony'){lastData=-1;tick();}});
+window.addEventListener('seyveo:wellness-changed',()=>{if(dialog?.open&&face==='harmony'){lastData=-1;tick();}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(timer);timer=0;return;}if(dialog?.open){if(dialog.dataset.watchPalette==='auto')setPalette('auto');lastSecond=-1;lastData=-1;tick();scheduleWatchTick();}});
 new MutationObserver(()=>{if(dialog?.open&&dialog.dataset.watchPalette==='auto')setPalette('auto')}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-palette']});
 
-window.SEYVEO_WATCH=Object.freeze({analogDefs,analogMarkup,paintRings,paintAnalog,faces:FACES,open,openPowerSaver,closePowerSaver,powerSaverActive:()=>powerSaver&&!!dialog?.open,powerSaverEditing:()=>saverEditing,diagnostics:()=>({face,shape,powerSaver,saverEditing,careMode,careApi:!!careApi(),careReadingCount,careLastError,watchVersion:'45',stageRect:stage?{x:stage.getBoundingClientRect().x,y:stage.getBoundingClientRect().y,width:stage.getBoundingClientRect().width,height:stage.getBoundingClientRect().height}:null}),powerSaverInteractive:()=>saverEditing||!!saverCarePress||!!careMode||!!stage?.classList.contains('is-remote-open')||!!livePress||!!liveVoice});
+window.SEYVEO_WATCH=Object.freeze({analogDefs,analogMarkup,paintRings,paintAnalog,faces:FACES,open,openPowerSaver,closePowerSaver,powerSaverActive:()=>powerSaver&&!!dialog?.open,powerSaverEditing:()=>saverEditing,diagnostics:()=>({face,shape,powerSaver,saverEditing,careMode,careApi:!!careApi(),careReadingCount,careLastError,watchVersion:'47',stageRect:stage?{x:stage.getBoundingClientRect().x,y:stage.getBoundingClientRect().y,width:stage.getBoundingClientRect().width,height:stage.getBoundingClientRect().height}:null}),powerSaverInteractive:()=>saverEditing||!!saverCarePress||!!careMode||!!stage?.classList.contains('is-remote-open')||!!livePress||!!liveVoice});
 })();
