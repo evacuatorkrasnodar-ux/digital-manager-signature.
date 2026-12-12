@@ -22,10 +22,10 @@
 }
 :is(#calendarSpaceDialog[data-space="care"] #pwCare,#svWatchGallery) .pw-harmony-flower.is-face .pw-harmony-shape,
 :is(#calendarSpaceDialog[data-space="care"] #pwCare,#svWatchGallery) .pw-harmony-flower.is-face .pw-harmony-leaf{pointer-events:none!important}
-#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face .pw-harmony-core{
+:is(#calendarSpaceDialog[data-space="care"] #pwCare,#svWatchGallery) .pw-harmony-flower.is-face .pw-harmony-core{
  transform:scale(1.22);transition:transform .65s cubic-bezier(.22,.75,.22,1);
 }
-#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face.is-complete .pw-harmony-core{transform:scale(1.42)}
+:is(#calendarSpaceDialog[data-space="care"] #pwCare,#svWatchGallery) .pw-harmony-flower.is-face.is-complete .pw-harmony-core{transform:scale(1.42)}
 :is(#calendarSpaceDialog[data-space="care"] #pwCare,#svWatchGallery) .pw-harmony-flower.is-face .pw-harmony-final-field{opacity:0}
 :is(#calendarSpaceDialog[data-space="care"] #pwCare,#svWatchGallery) #pwFaceToggle{
  position:absolute;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);
@@ -84,7 +84,7 @@
 :is(#calendarSpaceDialog[data-space="care"] #pwCare,#svWatchGallery) .pw-clock-second{fill:var(--sw-pwhClockSecondJade,url(#pwhClockSecondJade));stroke:#f0f8f5;stroke-width:.5}
 :is(#calendarSpaceDialog[data-space="care"] #pwCare,#svWatchGallery) .pw-harmony-flower.is-live-face :is(#pwHarmonyFace,#swg-pwHarmonyFace){opacity:0;transform:scale(1.05)}
 :is(#calendarSpaceDialog[data-space="care"] #pwCare,#svWatchGallery) .pw-harmony-flower.is-live-face .pw-harmony-final-field{opacity:1;transition-delay:0s}
-#calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face.is-live-face .pw-harmony-core{
+:is(#calendarSpaceDialog[data-space="care"] #pwCare,#svWatchGallery) .pw-harmony-flower.is-face.is-live-face .pw-harmony-core{
  transform:scale(3.35);transition:transform .85s cubic-bezier(.22,.75,.22,1);
 }
 :is(#calendarSpaceDialog[data-space="care"] #pwCare,#svWatchGallery) .is-live-face #pwFaceToggle{width:63%;height:63%;touch-action:none;user-select:none;-webkit-touch-callout:none}
@@ -113,12 +113,8 @@
 #svWatchGallery .sw-close svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 #svWatchGallery .sw-stage{position:relative;width:min(100%,360px,49vh);aspect-ratio:1;margin:0 auto}
 #svWatchGallery .sw-stage>svg{display:block;width:100%;height:100%;overflow:visible;pointer-events:none}
-/* Native HTML canvas at final dial size: no enlarged SVG foreignObject raster. */
-#svWatchGallery .sw-stage > .pw-harmony-core{position:absolute;left:50%;top:50%;width:22.875%;height:auto;aspect-ratio:1;transform:translate(-50%,-50%);transform-origin:center;pointer-events:none}
-#svWatchGallery .sw-stage.is-complete > .pw-harmony-core{width:26.625%}
-#svWatchGallery .sw-stage.is-live-face > .pw-harmony-core{width:62.8125%}
-#svWatchGallery .sw-stage[data-shape="square"].is-live-face > .pw-harmony-core{width:66.5625%}
-#svWatchGallery .pw-harmony-live-surface,#svWatchGallery .pw-harmony-live-surface canvas{width:100%;height:100%;display:block;background:transparent;pointer-events:none!important;filter:none!important}
+#svWatchGallery .pw-harmony-core{transform-origin:160px 160px;transform-box:view-box}
+#svWatchGallery .pw-harmony-live-surface,#svWatchGallery .pw-harmony-live-surface canvas{width:100%;height:100%;display:block;background:transparent;pointer-events:none!important}
 #svWatchGallery canvas:not([data-signature-painted]){opacity:0}
 #svWatchGallery .pw-harmony-final-field{opacity:0;transition:opacity .45s ease}
 #svWatchGallery .sw-stage.is-digital .pw-harmony-final-field{opacity:1}
@@ -145,7 +141,7 @@
 #svWatchGallery .sw-time-button{position:absolute;inset:30%;z-index:4;border:0;border-radius:50%;background:transparent;cursor:pointer;touch-action:manipulation;pointer-events:auto;-webkit-touch-callout:none}
 #svWatchGallery .sw-stage:not(.is-live-face) .sw-time-button{display:none}
 /* Live: the same quiet letter-light treatment as Home, without a looping animation. */
-#svWatchGallery .sw-live-presence{position:absolute;top:17%;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;isolation:isolate;text-align:center;font:540 clamp(8px,2.8vw,12px)/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;letter-spacing:.13em;text-transform:uppercase;color:#46605b;-webkit-font-smoothing:antialiased}
+#svWatchGallery .sw-live-presence{position:absolute;top:19%;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;isolation:isolate;text-align:center;font:500 clamp(7px,2.25vw,10px)/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;letter-spacing:.13em;text-transform:uppercase;color:#46605b;-webkit-font-smoothing:antialiased}
 #svWatchGallery .sw-live-presence[hidden]{display:none!important}
 #svWatchGallery .sw-live-presence-letters{display:block;color:inherit}
 #svWatchGallery .sw-live-presence-light{position:absolute;inset:0;white-space:nowrap;color:transparent!important;-webkit-text-fill-color:transparent!important;background-image:var(--sv-home-letter-shine,linear-gradient(105deg,transparent 35%,#639abf 47%,#e4f4fc 50%,#5b95be 53%,transparent 65%));background-size:230% 100%;background-position:100% 50%;background-clip:text;-webkit-background-clip:text;opacity:0}
@@ -158,6 +154,7 @@
 #svWatchGallery[data-watch-theme="dark"] .sw-live-presence:is([data-state="listening"],[data-state="speaking"]){color:var(--sw-night-green)}
 #svWatchGallery[data-watch-theme="light"] .sw-stage.is-live-face #swg-pwhFinalAura>stop:nth-child(2){stop-color:#e8f3ef}
 #svWatchGallery[data-watch-theme="light"] .sw-stage.is-live-face #swg-pwhFinalAura>stop:nth-child(3){stop-color:#d4e7df}
+#svWatchGallery .sw-stage.is-live-face .pw-harmony-live-surface canvas{filter:contrast(1.035) saturate(1.02)}
 @media(prefers-reduced-motion:reduce){#svWatchGallery .sw-live-presence .sw-live-presence-light{animation:none!important;opacity:0!important}}
 
 @media(prefers-reduced-motion:reduce){#svWatchGallery *{transition:none!important;animation:none!important}}
@@ -547,6 +544,8 @@
 /* Live Signature polish: rectangular watch uses the round optical field,
    not a stretched glow. The original animated Signature canvas is retained. */
 #svWatchGallery .sw-stage[data-shape="square"].is-live-face .sw-square-live-depth{display:inline!important;pointer-events:none}
+#svWatchGallery .sw-stage[data-shape="square"].is-live-face .pw-harmony-core{transform:scale(3.55)}
+#svWatchGallery .sw-stage[data-shape="square"].is-live-face .pw-harmony-live-surface canvas{filter:contrast(1.055) saturate(1.045)}
 #svWatchGallery[data-watch-theme="dark"] #sw-square-live-aura stop:nth-child(1){stop-color:var(--sw-night-aura)}
 #svWatchGallery[data-watch-theme="dark"] #sw-square-live-aura stop:nth-child(2){stop-color:var(--sw-night-mid)}
 #svWatchGallery[data-watch-theme="dark"] #sw-square-live-aura stop:nth-child(3){stop-color:var(--sw-night-base)}
@@ -557,4 +556,4 @@
 #svWatchGallery[data-watch-theme="light"] #sw-square-live-aura stop:nth-child(4){stop-color:#cfdfda}
 #svWatchGallery[data-watch-theme="light"] #sw-square-live-shadow stop:nth-child(1){stop-opacity:.17;stop-color:#456d65}
 #svWatchGallery[data-watch-theme="light"] #sw-square-live-shadow stop:nth-child(2){stop-opacity:.07;stop-color:#456d65}
-#svWatchGallery .sw-stage[data-shape="round"] .sw-live-presence{font-size:clamp(7px,2.25vw,10px);letter-spacing:.105em}
+#svWatchGallery .sw-stage[data-shape="round"] .sw-live-presence{font-size:clamp(6px,1.9vw,8.5px);letter-spacing:.105em}
