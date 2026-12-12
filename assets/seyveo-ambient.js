@@ -10,19 +10,10 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(prefs))}catch{}}
 function init(){
  const home=$('homePage'),audio=$('sayviMusicAudio'),wakeRow=document.querySelector('#svNowMenu .sv-now-wake-row');if(!home||!audio||$('svAmbientListening'))return;
  const style=document.createElement('style');style.textContent=`
- #svAmbientListening{position:fixed!important;inset:0!important;z-index:2147482000!important;display:grid!important;place-items:center!important;box-sizing:border-box!important;background:var(--sv-ambient-bg,#080f23)!important;color:#a6b3b8!important;opacity:0;visibility:hidden;pointer-events:none!important;transition:opacity .55s ease,background-color 3s ease,visibility .55s!important;overflow:hidden!important;isolation:isolate;touch-action:manipulation;user-select:none}
- #svAmbientListening.is-active{opacity:1;visibility:visible;pointer-events:auto!important;cursor:pointer;-webkit-tap-highlight-color:transparent}
- #svAmbientListening.is-active .sv-ambient-content{pointer-events:auto!important;touch-action:manipulation}
- #svAmbientListening .sv-ambient-content{display:grid;justify-items:center;gap:14px;width:min(78vw,360px);text-align:center;transform:translate(var(--sv-ambient-x,0px),var(--sv-ambient-y,0px));transition:transform 1s ease}
- #svAmbientListening .sv-ambient-brand{font:500 10px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:.24em;color:#84969b}
- #svAmbientListening .sv-ambient-orb{width:clamp(100px,31vw,168px);height:auto;aspect-ratio:1;display:grid;place-items:center;position:relative;margin:12px 0}
- #svAmbientListening .sv-ambient-orb canvas,#svAmbientListening .sv-ambient-orb svg{width:100%;height:100%;display:block;position:absolute;inset:0}
- #svAmbientListening .sv-ambient-orb canvas{filter:brightness(.46) saturate(.83);object-fit:contain}
- #svAmbientListening .sv-ambient-orb canvas[hidden],#svAmbientListening .sv-ambient-orb svg[hidden]{display:none!important}
- #svAmbientListening strong{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 clamp(17px,4vw,23px)/1.3 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:#c1cdce}
- #svAmbientListening small{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 12px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:#84969b}
- #svAmbientListening .sv-ambient-hint{margin-top:24px;font:400 11px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:#84969b}
- #svAmbientListening:focus-visible{outline:2px solid #84969b!important;outline-offset:-4px}
+ /* Base overlay; never style the native watch descendants. */
+ #svAmbientListening{position:fixed!important;inset:0!important;z-index:2147482000!important;display:grid!important;place-items:center;box-sizing:border-box;background:#070d0e!important;color:#a6b3b8;opacity:0;visibility:hidden;pointer-events:none!important;transition:opacity .4s ease,visibility .4s;overflow:hidden;isolation:isolate;touch-action:manipulation;user-select:none}
+ #svAmbientListening.is-active{opacity:1;visibility:visible;pointer-events:auto!important;-webkit-tap-highlight-color:transparent}
+ #svAmbientListening > [hidden]{display:none!important}
  /* One compact contextual row; settings occupy the same surface, not extra height. */
  html:root body #sayviMusicPage #svNowMenu[data-ambient-page]:not([data-ambient-page="main"]) > :not(#svAmbientSettings){display:none!important}
  html:root body #sayviMusicPage #svNowMenu #svAmbientSettings[hidden]{display:none!important}
@@ -68,87 +59,63 @@ function init(){
  html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player][data-player-appearance=light] #svNowVolume .sv-volume-track{background:linear-gradient(to right,#216d68 0%,#216d68 var(--sv-volume-progress,100%),#c6cfce var(--sv-volume-progress,100%),#c6cfce 100%)!important}
  html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player][data-player-appearance=light].sv-queue-inline:not(.sv-music-radio-player):not(.sv-karaoke-active):not(.sv-music-lyrics-mode) > #sayviMusicCollection#sayviMusicCollection[data-collection-mode=tracks]:not([hidden]) .sv-music-track-row.sv-queue-target{box-shadow:inset 0 -2px 0 #216d68!important}
  html:root.sv-music-screen.sv-music-player-open body #sayviMusicPage#sayviMusicPage#sayviMusicPage[data-music-view=player][data-player-appearance=light].sv-queue-inline:not(.sv-music-radio-player):not(.sv-karaoke-active):not(.sv-music-lyrics-mode) > #sayviMusicCollection#sayviMusicCollection[data-collection-mode=tracks]:not([hidden]) .sv-music-track-row.sv-queue-target.sv-queue-target-before{box-shadow:inset 0 2px 0 #216d68!important}
- /* Ambient Modes: static sound artwork, restrained OLED-friendly palette. */
- #svAmbientListening{background:radial-gradient(ellipse at 50% 40%,rgba(33,109,104,.16),transparent 52%),#070d0e!important}
- #svAmbientListening .sv-ambient-content{position:relative;width:min(88vw,580px);gap:10px;padding:12px;box-sizing:border-box;max-height:100%;overflow:auto}
- #svAmbientListening .sv-ambient-brand{font-size:11px;letter-spacing:.28em;color:#9eb1ad}
- #svAmbientListening .sv-ambient-scene{position:relative;display:grid;place-items:center;width:min(74vw,410px);height:clamp(112px,28vh,245px);margin:5px 0}
+ /* Separate fallback for Care exercises and Sound Lab; no watch styling. */
+ #svAmbientListening > .sv-ambient-content{display:grid;justify-items:center;gap:10px;width:min(88vw,580px);max-height:100%;padding:12px;box-sizing:border-box;text-align:center;overflow:auto}
+ #svAmbientListening > .sv-ambient-content > .sv-ambient-brand{font:500 11px/1.4 system-ui;letter-spacing:.24em;color:#9eb1ad}
+ #svAmbientListening .sv-ambient-scene{position:relative;display:grid;place-items:center;width:min(74vw,410px);height:clamp(92px,28vh,245px)}
  #svAmbientListening .sv-ambient-art{position:absolute;width:100%;height:100%;inset:0;pointer-events:none}
- #svAmbientListening .sv-ambient-orb{width:clamp(78px,22vw,140px);margin:0;animation:svAmbientBreathe 12s ease-in-out infinite}
+ #svAmbientListening .sv-ambient-orb{width:clamp(70px,22vw,140px);aspect-ratio:1;position:relative}
+ #svAmbientListening .sv-ambient-orb > :is(canvas,svg){width:100%;height:100%;position:absolute;inset:0}
+ #svAmbientListening .sv-ambient-orb > [hidden],#svAmbientListening > .sv-ambient-content > [hidden]{display:none!important}
  #svAmbientListening .sv-ambient-orb canvas{filter:brightness(.65) saturate(.78)}
- #svAmbientListening .sv-ambient-heading{font:500 clamp(20px,4.4vw,30px)/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:-.03em;color:#d9e5e0;margin:0;text-wrap:balance}
- #svAmbientListening .sv-ambient-copy{max-width:390px;font:400 clamp(12px,2.7vw,15px)/1.5 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:#95aaa5;margin:0}
- #svAmbientListening .sv-ambient-meta{display:grid;justify-items:center;gap:4px;width:100%;margin-top:8px;min-width:0}
- #svAmbientListening .sv-ambient-meta strong{font-size:clamp(17px,4vw,25px);color:#c8d8d2;max-width:100%}
- #svAmbientListening .sv-ambient-meta small{color:#8fa4a0}
- #svAmbientListening .sv-ambient-presence{display:flex;align-items:center;gap:7px;font:400 11px/1.3 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:.04em;color:#9bb2ab;margin-top:8px}
- #svAmbientListening .sv-ambient-presence::before{content:'';width:5px;height:5px;border-radius:50%;background:#79a99d}
- #svAmbientListening .sv-ambient-voice{min-height:44px;padding:0 12px;color:#a6c5bc;background:transparent;border:0;border-bottom:1px solid #28413b;font:400 13px/1.3 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;cursor:pointer}
- #svAmbientListening .sv-ambient-voice[hidden],#svAmbientListening .sv-ambient-presence[hidden]{display:none!important}
- #svAmbientListening .sv-ambient-hint{margin:4px 0 0;color:#82948f;font-size:12px}
- #svAmbientListening .sv-ambient-motto{font:400 10px/1.3 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:.11em;color:#667e78;margin-top:4px}
- #svAmbientListening[data-mode=watch] .sv-ambient-meta strong,#svAmbientListening[data-mode=care] .sv-ambient-meta strong{font-variant-numeric:tabular-nums;font-size:clamp(38px,12vw,76px);letter-spacing:-.04em;font-weight:300}
- #svAmbientListening[data-mode=watch] .sv-ambient-art,#svAmbientListening[data-mode=care] .sv-ambient-art{opacity:.55}
- #svAmbientListening[data-mode=care] .sv-ambient-orb{animation:none}
- #svAmbientListening[data-mode=care] .sv-ambient-motto{display:none}
- /* Signature Standby: real local time, minute-only updates, no video or seconds animation. */
- #svAmbientListening[data-mode=standby]{background:#050a0a!important}
- #svAmbientListening[data-mode=standby] .sv-ambient-content{display:flex;flex-direction:column;align-items:center;width:min(90vw,560px);gap:10px;padding:20px 12px}
- #svAmbientListening[data-mode=standby] .sv-ambient-brand{order:0;color:#7f9690;letter-spacing:.32em;font-size:10px}
- #svAmbientListening[data-mode=standby] .sv-ambient-scene{order:1;width:90px;height:90px;margin:12px 0 2px}
- #svAmbientListening[data-mode=standby] .sv-ambient-art{display:none}
- #svAmbientListening[data-mode=standby] .sv-ambient-orb{width:72px;animation:none}
- #svAmbientListening[data-mode=standby] .sv-ambient-meta{order:2;gap:7px;margin:0 0 18px}
- #svAmbientListening[data-mode=standby] .sv-ambient-meta strong{font:250 clamp(64px,18vw,126px)/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:-.07em;font-variant-numeric:tabular-nums;color:#c1d5cf;overflow:visible}
- #svAmbientListening[data-mode=standby] .sv-ambient-meta small{font-size:clamp(13px,3.8vw,18px);color:#829e95;white-space:normal;text-transform:none}
- #svAmbientListening[data-mode=standby] .sv-ambient-heading{order:3;font-size:clamp(18px,4vw,23px);color:#b4c8c0}
- #svAmbientListening[data-mode=standby] .sv-ambient-copy{order:4;max-width:320px;color:#81958d;font-size:13px}
- #svAmbientListening[data-mode=standby] .sv-ambient-presence{order:5;margin-top:8px}
- #svAmbientListening[data-mode=standby] .sv-ambient-voice{order:6}
- #svAmbientListening[data-mode=standby] .sv-ambient-hint{order:7;color:#768c84}
- #svAmbientListening[data-mode=standby] .sv-ambient-motto{order:8;margin-top:10px}
- #svAmbientListening .sv-ambient-listening-clock{font:300 20px/1.1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:#9eb3aa;font-variant-numeric:tabular-nums;letter-spacing:.06em}
- #svAmbientListening .sv-ambient-listening-clock[hidden]{display:none!important}
- @media(max-height:500px){#svAmbientListening[data-mode=standby] .sv-ambient-content{gap:4px;padding:6px}#svAmbientListening[data-mode=standby] .sv-ambient-scene{width:54px;height:54px;margin:0}#svAmbientListening[data-mode=standby] .sv-ambient-orb{width:50px}#svAmbientListening[data-mode=standby] .sv-ambient-meta{margin:0 0 4px}#svAmbientListening[data-mode=standby] .sv-ambient-meta strong{font-size:clamp(45px,12vh,76px)}#svAmbientListening[data-mode=standby] .sv-ambient-copy{display:none}}
- /* The original gallery is mounted as a single active face. */
- #svAmbientListening[data-signature-watch="true"]{background:radial-gradient(ellipse at 50% 43%,#19243a 0%,#101724 56%,#080f23 100%)!important}
- #svAmbientListening[data-signature-watch="true"] .sv-ambient-content{position:absolute;inset:0;display:block;width:100%;height:100%;max-height:100%;padding:0;overflow:hidden;pointer-events:none!important;transform:none!important}
- #svAmbientListening[data-signature-watch="true"] :is(.sv-ambient-scene,.sv-ambient-heading,.sv-ambient-copy,.sv-ambient-meta,.sv-ambient-hint,.sv-ambient-motto,.sv-ambient-listening-clock,.sv-ambient-voice){display:none!important}
- #svAmbientListening[data-signature-watch="true"] .sv-ambient-presence{position:absolute;top:calc(13px + env(safe-area-inset-top,0px));left:0;right:0;text-align:center;font:540 12px/1.35 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:.13em;text-transform:uppercase;color:#dfe6ec;pointer-events:none;white-space:nowrap;margin:0}
- #svAmbientListening[data-signature-watch="true"] .sv-ambient-presence::before{display:none}
- #svAmbientListening[data-signature-watch="true"] .sv-ambient-presence::after{content:attr(data-shine-text);position:absolute;inset:0;display:block;color:transparent;-webkit-text-fill-color:transparent;background-image:linear-gradient(105deg,transparent 35%,rgba(160,207,234,.2) 41%,rgba(189,228,250,.96) 47%,#fff 50%,rgba(188,226,249,.96) 53%,rgba(160,207,234,.2) 59%,transparent 65%);background-size:230% 100%;background-position:100% 50%;-webkit-background-clip:text;background-clip:text;opacity:0}
- #svAmbientListening[data-signature-watch="true"] .sv-ambient-presence.is-light-pass::after{animation:svAmbientStatusLight 1.65s ease both}
+ #svAmbientListening > .sv-ambient-content > .sv-ambient-heading{font:500 clamp(20px,4.4vw,30px)/1.2 system-ui;color:#d9e5e0;margin:0}
+ #svAmbientListening > .sv-ambient-content > .sv-ambient-copy{max-width:390px;font:400 clamp(12px,2.7vw,15px)/1.5 system-ui;color:#95aaa5;margin:0}
+ #svAmbientListening .sv-ambient-meta{display:grid;justify-items:center;gap:4px;width:100%;min-width:0}
+ #svAmbientListening .sv-ambient-meta > strong{font:500 clamp(17px,4vw,25px)/1.3 system-ui;color:#c8d8d2}
+ #svAmbientListening .sv-ambient-meta > small{font:400 12px/1.4 system-ui;color:#8fa4a0}
+ #svAmbientListening[data-mode="care"] .sv-ambient-meta > strong{font:300 clamp(38px,12vw,76px)/1.1 system-ui;font-variant-numeric:tabular-nums}
+ #svAmbientListening > .sv-ambient-content > .sv-ambient-presence{font:400 11px/1.4 system-ui;color:#9bb2ab}
+ #svAmbientListening .sv-ambient-voice{min-height:44px;background:transparent;border:0;color:#a6c5bc}
+ #svAmbientListening .sv-ambient-hint,#svAmbientListening .sv-ambient-motto{font:400 11px/1.4 system-ui;color:#82948f}
+ #svAmbientListening .sv-ambient-listening-clock{font:300 20px/1.1 system-ui;color:#9eb3aa}
+ /* Clean watch shell: its own labels, separate slot for the original gallery. */
+ #svAmbientListening[data-signature-watch="true"]{background:radial-gradient(ellipse at 50% 43%,var(--sv-ambient-mid,#19243a),var(--sv-ambient-edge,#080f23) 88%)!important}
+ #svAmbientListening[data-watch-palette="white"]{--sv-ambient-mid:#242d32;--sv-ambient-edge:#101518}
+ #svAmbientListening[data-watch-palette="graphite"]{--sv-ambient-mid:#252d34;--sv-ambient-edge:#101418}
+ #svAmbientListening[data-watch-palette="emerald"]{--sv-ambient-mid:#172b27;--sv-ambient-edge:#081411}
+ #svAmbientListening[data-watch-palette="sapphire"]{--sv-ambient-mid:#192b44;--sv-ambient-edge:#080f23}
+ #svAmbientListening[data-watch-palette="plum"]{--sv-ambient-mid:#34292a;--sv-ambient-edge:#171111}
+ #svAmbientWatchShell{position:relative;width:100%;height:100%;min-height:0;box-sizing:border-box;display:grid;grid-template-rows:28px 42px minmax(0,1fr) 46px 22px;justify-items:center;align-items:center;gap:2px;padding:max(12px,env(safe-area-inset-top,0px)) 16px max(12px,env(safe-area-inset-bottom,0px));text-align:center;overflow:hidden}
+ #svAmbientWatchShell > [hidden]{display:none!important}
+ #svAmbientWatchPresence{grid-row:1;position:relative;display:block;white-space:nowrap;max-width:100%;padding:4px 8px;border:0!important;box-shadow:none!important;background:transparent!important;color:#dfe6ec;font:540 12px/1.35 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:.13em;text-transform:uppercase;cursor:pointer}
+ #svAmbientWatchPresence::after{content:attr(data-shine-text);position:absolute;inset:4px 8px;display:block;color:transparent;-webkit-text-fill-color:transparent;background-image:linear-gradient(105deg,transparent 35%,#bde4fa 47%,#fff 50%,#bce2f9 53%,transparent 65%);background-size:230% 100%;background-position:100% 50%;background-clip:text;-webkit-background-clip:text;opacity:0;pointer-events:none}
+ #svAmbientWatchPresence.is-light-pass::after{animation:svAmbientStatusLight 1.65s ease both}
  @keyframes svAmbientStatusLight{0%{background-position:100% 50%;opacity:0}12%{opacity:1}88%{opacity:1}100%{background-position:0% 50%;opacity:0}}
- #svAmbientListening[data-signature-watch="true"] .sv-ambient-brand{position:absolute;bottom:max(20px,calc(env(safe-area-inset-bottom,0px) + 7px));left:0;right:0;text-align:center;font-size:10px;color:#91a1b6;pointer-events:none}
- #svAmbientListening[data-signature-watch="true"] #svAmbientReview{pointer-events:auto;z-index:2}
- html.sv-listening-ambient body .seyveo-reminder{z-index:2147482100!important;left:50%!important;right:auto!important;transform:translateX(-50%);width:min(390px,calc(100vw - 28px))!important;top:calc(44px + env(safe-area-inset-top,0px))!important;padding:10px 14px 8px!important;background:#19243a!important;color:#dfe6ec!important;border:1px solid #40547a!important;border-radius:20px!important;--secondary:#a1b0c2;--text:#dfe6ec;--line:#40547a;--card2:#222f47}
- html.sv-listening-ambient body .seyveo-reminder-caption{font-size:10px;color:#b5c5dc;letter-spacing:.08em}
- html.sv-listening-ambient body .seyveo-reminder-title{margin-top:5px;font-size:14px}
- html.sv-listening-ambient body .seyveo-reminder-copy{margin:3px 0 5px}
- html.sv-listening-ambient body .seyveo-reminder-actions{gap:6px}
- html.sv-listening-ambient body .seyveo-reminder-actions button{background:transparent!important;box-shadow:none!important;border-color:#40547a!important;color:#dfe6ec!important}
- @keyframes svAmbientInfoReveal{from{opacity:0}to{opacity:1}}
- @media(max-height:500px){#svAmbientListening[data-signature-watch="true"] .sv-ambient-presence{top:6px}#svAmbientListening[data-signature-watch="true"] .sv-ambient-brand{bottom:6px}html.sv-listening-ambient body .seyveo-reminder{top:calc(28px + env(safe-area-inset-top,0px))!important}}
- @media(prefers-reduced-motion:reduce){#svAmbientListening .sv-ambient-presence.is-light-pass::after{animation:none!important}}
- /* Real review count, with an explicit training label. No duplicated card data. */
- #svAmbientListening[data-signature-watch="true"] #svAmbientReview{position:absolute!important;grid-area:auto!important;top:calc(40px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(86vw,350px);min-height:44px;display:grid;justify-items:center;align-content:center;gap:3px;padding:4px 10px!important;box-sizing:border-box;border:0!important;background:transparent!important;box-shadow:none!important;color:#b5c5dc;font:400 12px/1.35 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;text-align:center;z-index:2;cursor:pointer}
- #svAmbientReview[hidden],#svAmbientReviewDetail[hidden]{display:none!important}
+ #svAmbientWatchSlot{grid-row:3;width:100%;height:100%;min-width:0;min-height:0;position:relative;display:grid;place-items:center;pointer-events:none}
+ #svAmbientWatchCaption{grid-row:5;color:#91a1b6;font:400 10px/1.35 system-ui;letter-spacing:.11em}
+ #svAmbientWatchInfo{grid-row:4;display:grid;gap:3px;justify-items:center;min-width:0;max-width:min(100%,440px)}
+ #svAmbientWatchInfo > :is(strong,small){display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #svAmbientWatchInfo > strong{font:500 14px/1.25 system-ui;color:#d1dce5}
+ #svAmbientWatchInfo > small{font:400 11px/1.3 system-ui;color:#a1b0c2}
+ #svAmbientWatchRestart{grid-row:4;min-height:36px;border:0!important;box-shadow:none!important;background:transparent!important;color:#8ac7b5;font:400 12px/1.3 system-ui;cursor:pointer}
+ #svAmbientReview{grid-row:2;min-height:36px;max-width:min(86vw,350px);display:grid;justify-items:center;align-content:center;gap:3px;padding:4px 10px!important;border:0!important;background:transparent!important;box-shadow:none!important;color:#b5c5dc;font:400 12px/1.35 system-ui;cursor:pointer}
+ #svAmbientReviewDetail[hidden]{display:none!important}
  #svAmbientReviewCount{display:flex;align-items:center;gap:6px;max-width:100%}
  #svAmbientReviewCount::before{content:'';width:5px;height:5px;border-radius:50%;background:#87c5b0;flex:none}
- #svAmbientReviewDetail{display:block;color:#dfe6ec;font-size:13px;font-weight:450;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;animation:svAmbientInfoReveal .32s ease-out both}
- #svAmbientReview:focus-visible{outline:1px solid #87c5b0;border-radius:12px}
+ #svAmbientReviewDetail{color:#dfe6ec;font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ html.sv-listening-ambient body .seyveo-reminder{z-index:2147482100!important;left:50%!important;right:auto!important;transform:translateX(-50%);width:min(390px,calc(100vw - 28px))!important;top:calc(44px + env(safe-area-inset-top,0px))!important;padding:10px 14px 8px!important;background:#19243a!important;color:#dfe6ec!important;border:1px solid #40547a!important;border-radius:20px!important;--secondary:#a1b0c2;--text:#dfe6ec;--line:#40547a;--card2:#222f47}
  html.sv-listening-ambient body:has(.seyveo-reminder) #svAmbientReview{visibility:hidden!important;pointer-events:none!important}
- @media(max-height:500px){#svAmbientListening[data-signature-watch="true"] #svAmbientReview{top:22px;min-height:32px;font-size:11px}#svAmbientReviewDetail{font-size:11px}}
- @media(prefers-reduced-motion:reduce){#svAmbientReviewDetail{animation:none!important}}
- @keyframes svAmbientBreathe{0%,100%{transform:scale(.97)}50%{transform:scale(1.025)}}
- @media(max-height:500px){#svAmbientListening .sv-ambient-scene{height:92px;margin:0}#svAmbientListening .sv-ambient-orb{width:70px}#svAmbientListening .sv-ambient-content{gap:5px}#svAmbientListening .sv-ambient-motto{display:none}}
- @media(prefers-reduced-motion:reduce){#svAmbientListening,#svAmbientListening .sv-ambient-content{transition:none!important}#svAmbientListening .sv-ambient-orb{animation:none!important}}
- @media(max-height:360px){#svAmbientListening .sv-ambient-scene{display:none}}
+ @media(max-height:500px){#svAmbientWatchShell{grid-template-rows:20px 24px minmax(0,1fr) 30px 14px;padding:4px 10px;gap:1px}#svAmbientWatchPresence{font-size:10px;padding:2px 6px}#svAmbientReview{min-height:24px;font-size:10px}#svAmbientWatchInfo>strong{font-size:11px}#svAmbientWatchInfo>small{font-size:9px}#svAmbientWatchCaption{font-size:9px}}
+ @media(prefers-reduced-motion:reduce){#svAmbientListening{transition:none!important}#svAmbientWatchPresence.is-light-pass::after{animation:none!important}}
  `;document.head.append(style);
  const overlay=document.createElement('div');overlay.id='svAmbientListening';overlay.setAttribute('role','button');overlay.setAttribute('aria-label','Вернуться к обычному экрану');overlay.setAttribute('aria-hidden','true');overlay.tabIndex=-1;
  overlay.setAttribute('role','region');overlay.setAttribute('aria-label','SEYVEO Ambient');
  overlay.innerHTML='<div class="sv-ambient-content"><span class="sv-ambient-brand">SEYVEO · AMBIENT</span><span class="sv-ambient-listening-clock" hidden></span><div class="sv-ambient-scene"><svg class="sv-ambient-art" viewBox="0 0 420 250" aria-hidden="true" fill="none"><defs><linearGradient id="svAmbientWave"><stop stop-color="#22423e" stop-opacity="0"/><stop offset=".5" stop-color="#4f8175" stop-opacity=".55"/><stop offset="1" stop-color="#22423e" stop-opacity="0"/></linearGradient><radialGradient id="svAmbientHalo"><stop stop-color="#386e61" stop-opacity=".28"/><stop offset="1" stop-color="#152a27" stop-opacity="0"/></radialGradient></defs><ellipse cx="210" cy="125" rx="148" ry="115" fill="url(#svAmbientHalo)"/><g stroke="url(#svAmbientWave)" stroke-width=".8"><ellipse cx="210" cy="125" rx="82" ry="78"/><ellipse cx="210" cy="125" rx="103" ry="96" opacity=".65"/><ellipse cx="210" cy="125" rx="125" ry="114" opacity=".4"/><path d="M0 130C65 130 72 69 139 87S204 178 269 153 353 111 420 130"/><path d="M0 142C62 142 82 92 143 104S205 162 271 142 358 124 420 142" opacity=".65"/><path d="M0 115C62 115 82 57 143 73S205 184 271 168 358 100 420 115" opacity=".5"/></g></svg><div class="sv-ambient-orb"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="#263d40"/><path d="M56 7C15 29 24 46 58 58S77 80 46 94C67 66 32 67 18 47C13 30 30 11 56 7Z" fill="#216d68"/><path d="M56 7C15 29 24 46 58 58S77 80 46 94" fill="none" stroke="#719c92" stroke-width="4" opacity=".65"/></svg><canvas hidden aria-hidden="true"></canvas></div></div><h2 class="sv-ambient-heading"></h2><p class="sv-ambient-copy"></p><div class="sv-ambient-meta"><strong></strong><small></small></div><span class="sv-ambient-presence">Сэйви на связи</span><button type="button" class="sv-ambient-voice" hidden>Поговорить с Сэйви</button><span class="sv-ambient-hint">Коснитесь экрана, чтобы вернуться</span><span class="sv-ambient-motto">The Intelligence of Sound.</span></div>';
- document.body.append(overlay);
+ const fallbackContent=overlay.querySelector('.sv-ambient-content');
+ const watchShell=document.createElement('div');watchShell.id='svAmbientWatchShell';watchShell.hidden=true;
+ watchShell.innerHTML='<button type="button" id="svAmbientWatchPresence" aria-label="Сэйви на связи. Выбрать оформление часов">Сэйви · на связи</button><div id="svAmbientWatchSlot"></div><div id="svAmbientWatchInfo" hidden><strong></strong><small></small></div><button type="button" id="svAmbientWatchRestart" hidden>Музыка закончилась · включить снова</button><span id="svAmbientWatchCaption">Ambient · режим экономии</span>';
+ overlay.append(watchShell);document.body.append(overlay);
+ const watchSlot=watchShell.querySelector('#svAmbientWatchSlot'),watchPresence=watchShell.querySelector('#svAmbientWatchPresence'),watchInfo=watchShell.querySelector('#svAmbientWatchInfo'),watchRestart=watchShell.querySelector('#svAmbientWatchRestart');
  const title=overlay.querySelector('.sv-ambient-meta strong'),sub=overlay.querySelector('.sv-ambient-meta small'),canvas=overlay.querySelector('canvas'),fallback=overlay.querySelector('.sv-ambient-orb svg'),heading=overlay.querySelector('.sv-ambient-heading'),copy=overlay.querySelector('.sv-ambient-copy'),brand=overlay.querySelector('.sv-ambient-brand'),presence=overlay.querySelector('.sv-ambient-presence'),voiceButton=overlay.querySelector('.sv-ambient-voice'),listeningClock=overlay.querySelector('.sv-ambient-listening-clock');
  let nativeWatch=null,ambientRoute='';
  const signatureMode=mode=>['home','standby','music','radio'].includes(mode);
@@ -156,7 +123,7 @@ function init(){
  const reviewButton=document.createElement('button');reviewButton.type='button';reviewButton.id='svAmbientReview';reviewButton.hidden=true;
  const reviewCountLabel=document.createElement('span');reviewCountLabel.id='svAmbientReviewCount';
  const reviewDetail=document.createElement('span');reviewDetail.id='svAmbientReviewDetail';reviewDetail.hidden=true;reviewDetail.setAttribute('aria-live','polite');
- reviewButton.append(reviewCountLabel,reviewDetail);presence.after(reviewButton);
+ reviewButton.append(reviewCountLabel,reviewDetail);watchPresence.after(reviewButton);
  let lastReviewTotal=null,lastReviewDemo=null,reviewUntil=0,reviewRecommendation=null;
  function reviewNoun(n){const k=n%10,h=n%100;return h>=11&&h<=14?'уведомлений':k===1?'уведомление':k>=2&&k<=4?'уведомления':'уведомлений'}
  function reviewDiscreet(){try{return localStorage.getItem('seyveo-discreet-mode-v1')==='on'||window.SEYVEO_DISCREET_MODE===true}catch{return window.SEYVEO_DISCREET_MODE===true}}
@@ -217,17 +184,26 @@ function init(){
  const homeMode=mode=>signatureMode(mode);
  function parentFor(mode){return mode==='watch'?$('svWatchGallery'):mode==='care'?$('calendarSpaceDialog'):['hifi','cinema'].includes(mode)?$('svSoundLabDialog'):document.body}
  let lastStatusMinute=-1;
- function updatePresence(){if(overlay.dataset.signatureWatch==='true'){presence.hidden=false;const online=navigator.onLine!==false,status=online?'Сэйви · на связи':'Сэйви · нет связи';setText(presence,status);presence.dataset.shineText=status;const minute=Math.floor(Date.now()/60000);if(online&&lastStatusMinute!==minute){lastStatusMinute=minute;presence.classList.remove('is-light-pass');if(!matchMedia('(prefers-reduced-motion: reduce)').matches){void presence.offsetWidth;presence.classList.add('is-light-pass')}}else if(!online)presence.classList.remove('is-light-pass');voiceButton.hidden=true;return}const wake=window.SEYVEO_WAKE?.state?.();const eligible=['home','music','radio','standby'].includes(currentMode);presence.hidden=currentMode==='care';presence.textContent=eligible&&wake?.active?(wake.ready?'Позовите: «Сэйви» или «Сэй»':'Подключаю микрофон…'):navigator.onLine===false?'Сэйви · нет сети':'Сэйви на связи';voiceButton.hidden=!(eligible&&wake?.supported);voiceButton.textContent=wake?.active?'Выключить вызов голосом':'Включить вызов голосом';}
+ function updatePresence(){if(overlay.dataset.signatureWatch==='true'){watchPresence.hidden=false;const online=navigator.onLine!==false,status=online?'Сэйви · на связи':'Сэйви · нет связи';setText(watchPresence,status);watchPresence.dataset.shineText=status;const minute=Math.floor(Date.now()/60000);if(online&&lastStatusMinute!==minute){lastStatusMinute=minute;watchPresence.classList.remove('is-light-pass');if(!matchMedia('(prefers-reduced-motion: reduce)').matches){void watchPresence.offsetWidth;watchPresence.classList.add('is-light-pass')}}else if(!online)watchPresence.classList.remove('is-light-pass');voiceButton.hidden=true;return}const wake=window.SEYVEO_WAKE?.state?.();const eligible=['home','music','radio','standby'].includes(currentMode);presence.hidden=currentMode==='care';presence.textContent=eligible&&wake?.active?(wake.ready?'Позовите: «Сэйви» или «Сэй»':'Подключаю микрофон…'):navigator.onLine===false?'Сэйви · нет сети':'Сэйви на связи';voiceButton.hidden=!(eligible&&wake?.supported);voiceButton.textContent=wake?.active?'Выключить вызов голосом':'Включить вызов голосом';}
  function setText(el,value){if(el.textContent!==value)el.textContent=value}
 
- function updateMeta(force=false){const now=new Date();if(overlay.dataset.signatureWatch==='true'&&nativeWatchActive()){updateReview();return}if(currentMode==='standby'||currentMode==='watch'){setText(title,timeFormat.format(now));setText(sub,dateFormat.format(now));return}if(!listeningClock.hidden)setText(listeningClock,timeFormat.format(now));if(currentMode==='care'){const c=careInfo();if(c){setText(title,$(c.clock)?.textContent||'');setText(sub,$(c.stage)?.textContent||'')}return}const state=window.SEYVEO_MUSIC?.state?.(),radio=state?.source==='radio',station=radio?window.SEYVEO_RADIO?.currentStation?.():null;const t=radio?(station?.name||'Радио'):($('sayviMusicTrack')?.textContent||'Музыка');const a=radio?['Радио',station?.quality].filter(Boolean).join(' · '):($('sayviMusicArtist')?.textContent||'');if(title.textContent!==t)title.textContent=t;if(sub.textContent!==a)sub.textContent=a}
- function paintColor(){overlay.style.setProperty('--sv-ambient-bg','#070d0e')}
- function paintMode(mode){overlay.dataset.mode=mode;const signature=signatureMode(mode)&&nativeWatchActive();overlay.dataset.signatureWatch=String(signature);if(signature){setText(brand,'Ambient · режим экономии');updatePresence();return}listeningClock.hidden=!['home','music','radio'].includes(mode);const labels={standby:['STANDBY','Сэйви рядом','Экран в спокойном режиме. Коснитесь или поднимите телефон, чтобы продолжить.'],home:['AMBIENT','Сэйви позаботилась о вашем комфорте','Экран приглушён для комфорта и экономии энергии на OLED. Музыка продолжает играть.'],music:['LISTENING','Музыка звучит.','Экран отдыхает. Наслаждайтесь любимой музыкой без лишних деталей.'],radio:['ON AIR','Эфир продолжается.','Экран приглушён. Любимая радиостанция остаётся с вами.'],watch:['PRESENCE','Время для себя.','Спокойный экран времени. Коснитесь, чтобы вернуться к циферблату.'],care:['CARE','Время для отдыха.','Практика продолжается. Коснитесь экрана, если нужно изменить или завершить её.'],hifi:['HI-FI','Время услышать музыку.','Интерфейс приглушён. Воспроизведение продолжается, настройки звука не меняются.'],cinema:['CINEMA','Погрузитесь в звучание.','Интерфейс приглушён. Настройки звука остаются без изменений.']};const [name,h,c]=labels[mode];setText(brand,'SEYVEO · '+name);setText(heading,h);setText(copy,c);updatePresence()}
+ function updateWatchChrome(){
+  const state=nativeWatch?.state?.();if(!state)return;
+  overlay.dataset.watchPalette=state.palette||'emerald';
+  const music=window.SEYVEO_MUSIC?.state?.(),show=state.hasPlayer&&!state.remoteOpen&&!state.editing&&!state.careOpen&&listening();
+  watchInfo.hidden=!show;watchRestart.hidden=!(state.hasPlayer&&!state.remoteOpen&&!state.editing&&music?.queueFinished&&!listening());
+  if(show){let info={};try{info=window.SEYVEO_MUSIC?.diagnostics?.()||{}}catch{}const radio=music?.source==='radio',station=radio?window.SEYVEO_RADIO?.currentStation?.():null;setText(watchInfo.querySelector('strong'),String(radio?(station?.name||'Радио'):(info.title||$('sayviMusicTrack')?.textContent||'Музыка')));setText(watchInfo.querySelector('small'),String(radio?'Радио':(info.artist||$('sayviMusicArtist')?.textContent||'')))}
+ }
+ watchPresence.addEventListener('click',()=>{if(nativeWatch?.editing?.())nativeWatch.closePicker();else nativeWatch?.openPicker?.();updateWatchChrome()});
+ watchRestart.addEventListener('click',()=>{window.SEYVEO_MUSIC?.restartCurrentQueue?.();updateWatchChrome()});
+ function updateMeta(force=false){const now=new Date();if(overlay.dataset.signatureWatch==='true'&&nativeWatchActive()){updateWatchChrome();updateReview();return}if(currentMode==='standby'||currentMode==='watch'){setText(title,timeFormat.format(now));setText(sub,dateFormat.format(now));return}if(!listeningClock.hidden)setText(listeningClock,timeFormat.format(now));if(currentMode==='care'){const c=careInfo();if(c){setText(title,$(c.clock)?.textContent||'');setText(sub,$(c.stage)?.textContent||'')}return}const state=window.SEYVEO_MUSIC?.state?.(),radio=state?.source==='radio',station=radio?window.SEYVEO_RADIO?.currentStation?.():null;const t=radio?(station?.name||'Радио'):($('sayviMusicTrack')?.textContent||'Музыка');const a=radio?['Радио',station?.quality].filter(Boolean).join(' · '):($('sayviMusicArtist')?.textContent||'');if(title.textContent!==t)title.textContent=t;if(sub.textContent!==a)sub.textContent=a}
+ function paintColor(){if(nativeWatchActive())updateWatchChrome()}
+ function paintMode(mode){overlay.dataset.mode=mode;const signature=signatureMode(mode)&&nativeWatchActive();overlay.dataset.signatureWatch=String(signature);watchShell.hidden=!signature;fallbackContent.hidden=signature;if(signature){updateWatchChrome();updatePresence();return}listeningClock.hidden=!['home','music','radio'].includes(mode);const labels={standby:['STANDBY','Сэйви рядом','Экран в спокойном режиме. Коснитесь или поднимите телефон, чтобы продолжить.'],home:['AMBIENT','Сэйви позаботилась о вашем комфорте','Экран приглушён для комфорта и экономии энергии на OLED. Музыка продолжает играть.'],music:['LISTENING','Музыка звучит.','Экран отдыхает. Наслаждайтесь любимой музыкой без лишних деталей.'],radio:['ON AIR','Эфир продолжается.','Экран приглушён. Любимая радиостанция остаётся с вами.'],watch:['PRESENCE','Время для себя.','Спокойный экран времени. Коснитесь, чтобы вернуться к циферблату.'],care:['CARE','Время для отдыха.','Практика продолжается. Коснитесь экрана, если нужно изменить или завершить её.'],hifi:['HI-FI','Время услышать музыку.','Интерфейс приглушён. Воспроизведение продолжается, настройки звука не меняются.'],cinema:['CINEMA','Погрузитесь в звучание.','Интерфейс приглушён. Настройки звука остаются без изменений.']};const [name,h,c]=labels[mode];setText(brand,'SEYVEO · '+name);setText(heading,h);setText(copy,c);updatePresence()}
 
  function capture(){canvas.hidden=true;fallback.hidden=false;const source=$('orb')?.querySelector('canvas[data-seyveo-signature]');if(!source?.width||!source.height||source.width<4)return;try{const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)return;const ratio=Math.min(1,256/Math.max(source.width,source.height));canvas.width=Math.max(1,Math.round(source.width*ratio));canvas.height=Math.max(1,Math.round(source.height*ratio));ctx.drawImage(source,0,0,canvas.width,canvas.height);if(!ctx.getImageData(0,0,canvas.width,canvas.height).data.some((v,i)=>i%4===3&&v>0))return;canvas.hidden=false;fallback.hidden=true}catch{}}
  function notify(){document.dispatchEvent(new CustomEvent('seyveo:ambient-state',{detail:{active}}))}
- function exit(rearm=true){clearTimeout(timer);timer=0;clearTimeout(grace);grace=0;clearInterval(rotateTimer);clearInterval(shiftTimer);clearInterval(metaTimer);metaTimer=0;armedAt=0;armedMode='';manualLab='';reviewButton.hidden=true;reviewDetail.hidden=true;lastReviewTotal=null;lastReviewDemo=null;reviewUntil=0;if(active){lastStatusMinute=-1;presence.classList.remove('is-light-pass');active=false;currentMode='';const mounted=nativeWatch;nativeWatch=null;mounted?.close?.();overlay.dataset.signatureWatch='false';root.classList.remove('sv-listening-ambient');overlay.classList.remove('is-active');overlay.setAttribute('aria-hidden','true');overlay.tabIndex=-1;if(document.activeElement===overlay||overlay.contains(document.activeElement)){if(previousFocus?.isConnected&&visible(previousFocus))previousFocus.focus({preventScroll:true});else overlay.blur()}previousFocus=null;gravity=null;motionSamples=0;notify();if(overlay.parentNode!==document.body)document.body.append(overlay)}if(rearm)sync()}
- function enter(){timer=0;const mode=scenario();if(!mode||active||mode!==armedMode){armedAt=0;armedMode='';sync();return}const parent=parentFor(mode);if(!parent)return;active=true;currentMode=mode;ambientRoute=location.hash;activeAt=performance.now();gravity=null;motionSamples=0;colorIndex=0;previousFocus=document.activeElement;if(overlay.parentNode!==parent)parent.append(overlay);if(signatureMode(mode)){try{nativeWatch=window.SEYVEO_WATCH?.mountAmbient?.(overlay)||null}catch(error){console.warn('SEYVEO Ambient: native watch unavailable',error);nativeWatch=null}if(!nativeWatch){exit(false);return}}paintMode(mode);if(!nativeWatch)capture();updateMeta(true);paintColor();overlay.setAttribute('aria-hidden','false');overlay.tabIndex=0;overlay.classList.add('is-active');root.classList.toggle('sv-listening-ambient',isListeningMode(mode)||mode==='standby');notify();if(!nativeWatch)overlay.focus({preventScroll:true});metaTimer=setInterval(sync,1000);let step=0;shiftTimer=setInterval(()=>{step++;overlay.style.setProperty('--sv-ambient-x',[-4,4,0][step%3]+'px');overlay.style.setProperty('--sv-ambient-y',[3,-3,0][step%3]+'px')},180000)}
+ function exit(rearm=true){clearTimeout(timer);timer=0;clearTimeout(grace);grace=0;clearInterval(rotateTimer);clearInterval(shiftTimer);clearInterval(metaTimer);metaTimer=0;armedAt=0;armedMode='';manualLab='';reviewButton.hidden=true;reviewDetail.hidden=true;lastReviewTotal=null;lastReviewDemo=null;reviewUntil=0;if(active){lastStatusMinute=-1;watchPresence.classList.remove('is-light-pass');active=false;currentMode='';const mounted=nativeWatch;nativeWatch=null;mounted?.close?.();watchShell.hidden=true;fallbackContent.hidden=false;overlay.dataset.signatureWatch='false';root.classList.remove('sv-listening-ambient');overlay.classList.remove('is-active');overlay.setAttribute('aria-hidden','true');overlay.tabIndex=-1;if(document.activeElement===overlay||overlay.contains(document.activeElement)){if(previousFocus?.isConnected&&visible(previousFocus))previousFocus.focus({preventScroll:true});else overlay.blur()}previousFocus=null;gravity=null;motionSamples=0;notify();if(overlay.parentNode!==document.body)document.body.append(overlay)}if(rearm)sync()}
+ function enter(){timer=0;const mode=scenario();if(!mode||active||mode!==armedMode){armedAt=0;armedMode='';sync();return}const parent=parentFor(mode);if(!parent)return;active=true;currentMode=mode;ambientRoute=location.hash;activeAt=performance.now();gravity=null;motionSamples=0;colorIndex=0;previousFocus=document.activeElement;if(overlay.parentNode!==parent)parent.append(overlay);if(signatureMode(mode)){watchShell.hidden=false;fallbackContent.hidden=true;try{nativeWatch=window.SEYVEO_WATCH?.mountAmbient?.(watchSlot)||null}catch(error){console.warn('SEYVEO Ambient: native watch unavailable',error);nativeWatch=null}if(!nativeWatch){exit(false);watchShell.hidden=true;fallbackContent.hidden=false;return}}paintMode(mode);if(!nativeWatch)capture();updateMeta(true);paintColor();overlay.setAttribute('aria-hidden','false');overlay.tabIndex=0;overlay.classList.add('is-active');root.classList.toggle('sv-listening-ambient',isListeningMode(mode)||mode==='standby');notify();if(!nativeWatch)overlay.focus({preventScroll:true});metaTimer=setInterval(sync,1000);let step=0;shiftTimer=setInterval(()=>{step++;overlay.style.setProperty('--sv-ambient-x',[-4,4,0][step%3]+'px');overlay.style.setProperty('--sv-ambient-y',[3,-3,0][step%3]+'px')},180000)}
  function sync(){syncAwake();const mode=scenario();if(!mode){if(active||armedAt||timer)exit(false);return}if(active){if(mode!==currentMode){if(homeMode(mode)&&homeMode(currentMode)){currentMode=mode;paintMode(mode);updateMeta(true);notify();return}exit(false);sync();return}updateMeta();updatePresence();return}if(armedMode!==mode){clearTimeout(timer);timer=0;if(!homeMode(armedMode)||!homeMode(mode))armedAt=0;armedMode=mode}if(!armedAt)armedAt=Date.now();if(!timer)timer=setTimeout(enter,Math.max(0,delayFor(mode)*1000-(Date.now()-armedAt)))}
  function activity(e){if(e&&!e.isTrusted)return;if(active){if(e?.type==='pointerdown'){e.preventDefault();e.stopPropagation()}exit(true)}else if(armedAt){clearTimeout(timer);timer=0;armedAt=0;sync()}}
  overlay.addEventListener('pointerdown',e=>{e.stopPropagation()});
@@ -238,13 +214,13 @@ function init(){
   if(!active||!e.isTrusted)return;
   const target=e.target?.closest?e.target:e.target?.parentElement;
   // Do not intercept original watch actions.
-  if(target?.closest('.seyveo-reminder,#svWatchGallery.is-ambient-presentation .sw-stage'))return;
+  if(target?.closest('.seyveo-reminder,#svWatchGallery.is-ambient-presentation, #svAmbientWatchPresence, #svAmbientWatchRestart'))return;
   if(e.cancelable)e.preventDefault();e.stopImmediatePropagation();
   if(target?.closest('#svAmbientReview')&&!reviewButton.hidden){exit(false);if(!location.hash||location.hash==='#home'){window.dispatchEvent(new Event('seyveo:open-card-review'));}else{location.hash='#home';let attempts=0;const openReview=()=>{if(!home.hidden&&(!location.hash||location.hash==='#home'))window.dispatchEvent(new Event('seyveo:open-card-review'));else if(++attempts<20)setTimeout(openReview,50)};setTimeout(openReview,0)}return}const voice=target?.closest('.sv-ambient-voice')&&!voiceButton.hidden;const homeWake=signatureMode(currentMode);exit(true);if(homeWake&&location.hash&&location.hash!=='#home')location.hash='#home';if(voice)window.SEYVEO_WAKE?.offer?.()
  }
  let ambientTouch=null;
  window.addEventListener('touchstart',e=>{
-  if(!active||!e.isTrusted||e.touches.length!==1||e.target?.closest?.('.seyveo-reminder,#svWatchGallery.is-ambient-presentation .sw-stage')){ambientTouch=null;return}
+  if(!active||!e.isTrusted||e.touches.length!==1||e.target?.closest?.('.seyveo-reminder,#svWatchGallery.is-ambient-presentation, #svAmbientWatchPresence, #svAmbientWatchRestart')){ambientTouch=null;return}
   const t=e.touches[0];ambientTouch={id:t.identifier,x:t.clientX,y:t.clientY};
  },{capture:true,passive:true});
  window.addEventListener('touchcancel',()=>{ambientTouch=null},{capture:true,passive:true});
@@ -256,10 +232,10 @@ function init(){
  },{capture:true,passive:false});
  // Desktop and keyboard-generated button clicks remain supported.
  window.addEventListener('click',activateAmbient,{capture:true,passive:false});
- overlay.addEventListener('keydown',e=>{if(e.target?.closest?.('#svWatchGallery.is-ambient-presentation .sw-stage'))return;if((e.target===voiceButton||e.target===reviewButton)&&e.key!=='Escape')return;if(['Enter',' ','Escape'].includes(e.key)){e.preventDefault();e.stopPropagation();exit(true)}});
+ overlay.addEventListener('keydown',e=>{if(e.target?.closest?.('#svWatchGallery.is-ambient-presentation, #svAmbientWatchPresence, #svAmbientWatchRestart'))return;if((e.target===voiceButton||e.target===reviewButton)&&e.key!=='Escape')return;if(['Enter',' ','Escape'].includes(e.key)){e.preventDefault();e.stopPropagation();exit(true)}});
  for(const name of ['pointerdown','keydown','wheel','touchstart'])document.addEventListener(name,e=>{if(!active&&!overlay.contains(e.target))activity(e)},{capture:true,passive:true});
  document.addEventListener('pointermove',e=>{if(!active&&e.pointerType==='mouse'&&(Math.abs(e.movementX)+Math.abs(e.movementY)>2))activity(e)},{passive:true});
- function motion(e){if(!active||!prefs.motion||!motionReady||performance.now()-activeAt<1200)return;const a=e.accelerationIncludingGravity;if(!a||![a.x,a.y,a.z].every(Number.isFinite))return;const v=[a.x,a.y,a.z],n=Math.hypot(...v);if(n<5||n>16)return;if(!gravity){gravity=v;return}const delta=Math.hypot(...v.map((x,i)=>x-gravity[i]));const dynamic=e.acceleration;const shake=dynamic&&[dynamic.x,dynamic.y,dynamic.z].every(Number.isFinite)?Math.hypot(dynamic.x,dynamic.y,dynamic.z):0;if(delta>3.5||shake>3.5){if(++motionSamples>=2){const homeWake=signatureMode(currentMode);exit(true);if(homeWake&&location.hash&&location.hash!=='#home')location.hash='#home'}}else motionSamples=0}
+ function motion(e){if(nativeWatch?.editing?.()||!active||!prefs.motion||!motionReady||performance.now()-activeAt<1200)return;const a=e.accelerationIncludingGravity;if(!a||![a.x,a.y,a.z].every(Number.isFinite))return;const v=[a.x,a.y,a.z],n=Math.hypot(...v);if(n<5||n>16)return;if(!gravity){gravity=v;return}const delta=Math.hypot(...v.map((x,i)=>x-gravity[i]));const dynamic=e.acceleration;const shake=dynamic&&[dynamic.x,dynamic.y,dynamic.z].every(Number.isFinite)?Math.hypot(dynamic.x,dynamic.y,dynamic.z):0;if(delta>3.5||shake>3.5){if(++motionSamples>=2){const homeWake=signatureMode(currentMode);exit(true);if(homeWake&&location.hash&&location.hash!=='#home')location.hash='#home'}}else motionSamples=0}
  if('DeviceMotionEvent'in window&&typeof window.DeviceMotionEvent.requestPermission!=='function')motionReady=true;
  window.addEventListener('devicemotion',motion,{passive:true});
  const musicPage=$('sayviMusicPage');
@@ -306,7 +282,7 @@ function init(){
  new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['class']});
  const musicObserver=new MutationObserver(sync);if(musicPage)musicObserver.observe(musicPage,{attributes:true,attributeFilter:['hidden','class','data-music-view']});if($('svNowMenu'))musicObserver.observe($('svNowMenu'),{attributes:true,attributeFilter:['hidden']});
  if($('orbCluster'))musicObserver.observe($('orbCluster'),{attributes:true,attributeFilter:['data-home-care']});
- document.addEventListener('close',e=>{if(active&&nativeWatchActive()&&e.target!==nativeWatch.element)return;if(active)exit(false);sync()},true);
+ document.addEventListener('close',e=>{if(e.target?.open)return;if(active&&nativeWatchActive()&&e.target!==nativeWatch.element)return;if(active)exit(false);sync()},true);
  document.addEventListener('cancel',e=>{if(active&&overlay.parentNode===e.target){e.preventDefault();exit(true)}},true);
  function installLabAction(){
   const d=$('svSoundLabDialog');if(!d?.open)return;
