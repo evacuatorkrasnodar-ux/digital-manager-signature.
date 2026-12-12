@@ -465,12 +465,13 @@ function setToolFocus(section,focused){
    const panel=detail.querySelector('[data-pw-panel="'+careTool+'"]');
    const title=careTool==='habit'?HABITS[harmonyHabit]?.label:panel?.querySelector('h3')?.textContent;
    $('pwCareSheetTitle').textContent=title||'Настройки';
+   detail.append($('pwStatus'));
    detail.scrollTop=0;
   }else{
    dashboard.removeAttribute('aria-hidden');
    detail.removeAttribute('role');detail.removeAttribute('aria-modal');
+   host.append($('pwStatus'));
   }
-  $('calendarSpaceTitleHeading').textContent='Забота';
   if(!active||careTool!=='habit'||harmonyHabit!=='sleep'){delete dialog.dataset.sleepDetail;closeSleepPicker();}
   if(active)closeCareInfo();
  }
