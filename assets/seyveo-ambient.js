@@ -110,7 +110,7 @@ function init(){
  #svAmbientListening .sv-ambient-listening-clock[hidden]{display:none!important}
  @media(max-height:500px){#svAmbientListening[data-mode=standby] .sv-ambient-content{gap:4px;padding:6px}#svAmbientListening[data-mode=standby] .sv-ambient-scene{width:54px;height:54px;margin:0}#svAmbientListening[data-mode=standby] .sv-ambient-orb{width:50px}#svAmbientListening[data-mode=standby] .sv-ambient-meta{margin:0 0 4px}#svAmbientListening[data-mode=standby] .sv-ambient-meta strong{font-size:clamp(45px,12vh,76px)}#svAmbientListening[data-mode=standby] .sv-ambient-copy{display:none}}
  /* Original SEYVEO watch faces, without a second player or decorative artwork. */
- #svAmbientListening[data-signature-watch="true"]{background:#191e24!important}
+ #svAmbientListening[data-signature-watch="true"]{background:radial-gradient(ellipse at 50% 43%,#19243a 0%,#101724 56%,#080f23 100%)!important}
  #svAmbientListening[data-signature-watch="true"] .sv-ambient-content{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;align-content:center;justify-items:center;align-items:center;width:100%;height:100%;max-height:100%;padding:max(22px,env(safe-area-inset-top,0px)) 18px max(24px,env(safe-area-inset-bottom,0px));gap:12px;box-sizing:border-box;overflow:hidden}
  #svAmbientListening[data-signature-watch="true"] .sv-ambient-brand{font:400 11px/1.5 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:.11em;text-transform:none;color:#91aaa4}
  #svAmbientListening[data-signature-watch="true"] :is(.sv-ambient-scene,.sv-ambient-heading,.sv-ambient-copy,.sv-ambient-meta,.sv-ambient-hint,.sv-ambient-motto,.sv-ambient-listening-clock,.sv-ambient-voice){display:none!important}
