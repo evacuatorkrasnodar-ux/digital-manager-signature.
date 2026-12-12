@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {clockPhrase,fixedPhrases,hybridPhrases,demoPhrases,isFixedVoicePhrase,createFixedVoiceCache,normalizeClockPhrase,clipCacheKey} from './voice-cache.mjs';
+import {clockPhrase,fixedPhrases,hybridPhrases,commandPhrases,demoPhrases,isFixedVoicePhrase,createFixedVoiceCache,normalizeClockPhrase,clipCacheKey} from './voice-cache.mjs';
 import {joinVoiceWav} from './voice-cache-join.mjs';
-test('exactly 1440 distinct clock phrases and 75 fixed additions',()=>{
+test('1440 distinct clock phrases and additive fixed command library',()=>{
  const times=Array.from({length:1440},(_,i)=>clockPhrase(Math.floor(i/60),i%60));
  assert.equal(new Set(times).size,1440);
- assert.equal(new Set(fixedPhrases).size,1515);
+ assert.equal(new Set(fixedPhrases).size,1515+commandPhrases.length);
  assert.equal(clockPhrase(0,0),'Сейчас полночь.');
  assert.equal(clockPhrase(1,21),'Сейчас один час двадцать одна минута.');
  assert.equal(clockPhrase(22,14),'Сейчас двадцать два часа четырнадцать минут.');
@@ -23,12 +23,14 @@ test('cache refuses missing approval and arbitrary phrases',async()=>{
   const c=createFixedVoiceCache({root});
   assert.equal(await c.approved(),false);
   assert.equal(await c.read(clockPhrase(0,0)),null);
+  assert.equal(await c.readPreparedClip('Привет!'),null);
+  assert.equal(await c.readPreparedClip('Личный разговор'),null);
   assert.equal(await c.store('Личный разговор',Buffer.alloc(64)),false);
  }finally{await rm(root,{recursive:true,force:true})}
 });
 
-test('hybrid plan has 195 unique phrases, demo has 9',()=>{
- assert.equal(new Set(hybridPhrases).size,195);
+test('hybrid plan preserves 195 original phrases and adds command phrases',()=>{
+ assert.equal(new Set(hybridPhrases).size,195+commandPhrases.length);
  assert.equal(new Set(demoPhrases).size,9);
  assert.ok(demoPhrases.every(p=>hybridPhrases.includes(p)));
 });
@@ -71,4 +73,12 @@ test('command clock format reuses the approved spoken clock cache',()=>{
  for(let h=0;h<24;h++)for(let m=0;m<60;m++)assert.equal(normalizeClockPhrase('Сейчас '+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+'.'),clockPhrase(h,m));
  assert.equal(normalizeClockPhrase('Сейчас 25:00.'),'Сейчас 25:00.');
  assert.equal(normalizeClockPhrase('Сейчас 12:60.'),'Сейчас 12:60.');
+});
+
+test('expanded library contains bounded public command responses, not arbitrary conversation',()=>{
+ assert.equal(commandPhrases.length,468);
+ assert.equal(new Set(commandPhrases).size,commandPhrases.length);
+ for(const phrase of ['Запускаю музыку.','Открываю «Календарь».','Громкость 30 процентов.','Не распознала команду.'])assert.ok(isFixedVoicePhrase(phrase));
+ assert.ok(commandPhrases.every(p=>p.length>=2&&p.length<=170&&isFixedVoicePhrase(p)));
+ assert.ok(!isFixedVoicePhrase('Моя личная переписка'));
 });
