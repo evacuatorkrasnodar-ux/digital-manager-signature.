@@ -29,14 +29,14 @@ function onAmbient(e){
  else{gravity=null;motionSamples=0;arm();}
 }
 document.addEventListener('seyveo:ambient-state',onAmbient);
-function activity(){if(!active())arm();}
+function activity(e){if(!active()&&e?.isTrusted!==false)arm();}
 for(const event of ['pointerdown','keydown','touchstart','wheel','input'])document.addEventListener(event,activity,{capture:true,passive:true});
 window.addEventListener('hashchange',()=>{if(active())exit();arm();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(timer);timer=0;if(active())exit();}else arm();});
 window.addEventListener('pagehide',()=>{clearTimeout(timer);timer=0;if(active())exit();});
 window.addEventListener('pageshow',arm);
 function motion(e){
- if(!active()||!prefs.motion||performance.now()-entered<1800)return;
+ if(!active()||!prefs.motion||watch()?.powerSaverInteractive?.()||performance.now()-entered<1800)return;
  const a=e.accelerationIncludingGravity;if(!a||![a.x,a.y,a.z].every(Number.isFinite))return;
  const v=[a.x,a.y,a.z],n=Math.hypot(...v);if(n<5||n>16)return;
  if(!gravity){gravity=v;return;}
