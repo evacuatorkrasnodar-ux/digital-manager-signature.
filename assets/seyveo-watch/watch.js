@@ -301,6 +301,48 @@ function tick(){
  if(hasSpectrum()&&stage.classList.contains('is-remote-open')&&(!powerSaver||second!==lastRemotePaintSecond)){lastRemotePaintSecond=second;paintRemote();if(queueOpen())paintQueue();}
 }
 /* Read-only Care bridge: refresh Harmony alone, never selection, clock, music or voice. */
+/* iOS only: paint the same concentric geometry directly into a 2D canvas.
+   The original SVG hands, bezel and living Signature remain untouched. */
+function paintNativeHarmony(readings,now=new Date()){
+ const canvas=stage.querySelector('.sw-native-rings'),svg=stage.querySelector('svg');
+ if(!canvas||!svg)throw Error('Canvas Harmony unavailable');
+ const box=svg.getBoundingClientRect(),host=stage.getBoundingClientRect(),unit=Math.min(box.width/320,box.height/390);
+ if(!(unit>0))return 0;
+ const width=320*unit,height=390*unit,dpr=Math.min(3,window.devicePixelRatio||1);
+ canvas.style.left=(box.left-host.left+(box.width-width)/2)+'px';
+ canvas.style.top=(box.top-host.top+(box.height-height)/2)+'px';
+ canvas.style.width=width+'px';canvas.style.height=height+'px';
+ const w=Math.max(1,Math.round(width*dpr)),h=Math.max(1,Math.round(height*dpr));
+ if(canvas.width!==w)canvas.width=w;if(canvas.height!==h)canvas.height=h;
+ const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas 2D unavailable');
+ ctx.setTransform(w/320,0,0,h/390,0,h*35/390);ctx.clearRect(0,-35,320,390);
+ const n=readings.length,square=shape==='square',pitch=Math.min(19,96/Math.max(1,n)),thickness=Math.min(7.2,pitch*.49),dark=dialog.dataset.watchTheme==='dark';
+ const edge=dark?'#80938e':'#94ada5',track=dark?'#4e615c':'#dbe8e3',jade=dark?'#83c4b1':'#216d68';
+ function contour(r){
+  ctx.beginPath();
+  if(!square){ctx.arc(160,160,r,-Math.PI/2,Math.PI*1.5);ctx.closePath();return 2*Math.PI*r;}
+  const hx=r,hy=r*1.2,k=r*.36,l=160-hx,t=160-hy,b=160+hy,right=160+hx;
+  ctx.moveTo(160,t);ctx.lineTo(right-k,t);ctx.arcTo(right,t,right,t+k,k);
+  ctx.lineTo(right,b-k);ctx.arcTo(right,b,right-k,b,k);
+  ctx.lineTo(l+k,b);ctx.arcTo(l,b,l,b-k,k);
+  ctx.lineTo(l,t+k);ctx.arcTo(l,t,l+k,t,k);ctx.lineTo(160,t);ctx.closePath();
+  return 4*(hx+hy)-8*k+2*Math.PI*k;
+ }
+ ctx.globalCompositeOperation='source-over';ctx.lineCap='butt';
+ for(let i=0;i<n;i++){
+  const r=(square?132:136)-i*pitch,len=contour(r),ratio=Math.max(0,Math.min(1,Number(readings[i].ratio)||0));
+  ctx.setLineDash([]);ctx.strokeStyle=edge;ctx.lineWidth=thickness+.85;ctx.stroke();
+  ctx.strokeStyle=track;ctx.lineWidth=thickness;ctx.stroke();
+  if(ratio>0){ctx.strokeStyle=jade;ctx.lineCap='round';ctx.setLineDash(ratio>=1?[]:[ratio*len,len]);ctx.stroke();ctx.lineCap='butt';}
+ }
+ // Preserve the original silver SVG hands above the rings by clearing only
+ // their narrow footprint. The original SVG remains the source of the hands.
+ ctx.setLineDash([]);ctx.globalCompositeOperation='destination-out';ctx.lineCap='round';
+ for(const [angle,y2,line] of [[(now.getHours()%12+now.getMinutes()/60)*30,77,5.2],[(now.getMinutes()+now.getSeconds()/60)*6,34,3.7]]){
+  ctx.save();ctx.translate(160,160);ctx.rotate(angle*Math.PI/180);ctx.beginPath();ctx.moveTo(0,112-160);ctx.lineTo(0,y2-160);ctx.lineWidth=line;ctx.strokeStyle='#000';ctx.stroke();ctx.restore();
+ }
+ ctx.globalCompositeOperation='source-over';canvas.dataset.count=String(n);stage.dataset.nativeRingsReady='true';return n;
+}
 function refreshHarmonyData(now=new Date()){
  if(!dialog?.open||face!=='harmony'||document.hidden)return;
  lastData=now.getTime();careLastError='';careReadingCount=0;let data=null;
@@ -310,15 +352,15 @@ function refreshHarmonyData(now=new Date()){
   careReadingCount=data.readings.length;
  }catch(error){careLastError='Данные: '+String(error?.message||error);}
  if(data&&Array.isArray(data.readings)){
-  try{paintRings(stage,data.readings);}catch(error){careLastError='Кольца: '+String(error?.message||error);}
+  try{if(nativeWatchCore)paintNativeHarmony(data.readings,now);else paintRings(stage,data.readings);}catch(error){delete stage.dataset.nativeRingsReady;careLastError='Кольца: '+String(error?.message||error);}
   if(powerSaver&&careMode==='circle'){
    try{const sig=JSON.stringify(data.readings.map(r=>[r.key,r.ratio,r.goal,r.value]));if(sig!==saverCareSignature)renderCareCircle();}
    catch(error){careLastError='Лепестки: '+String(error?.message||error);}
   }
  }
- const count=part(stage,'pwHarmonyFace')?.children.length||0;
+ const count=nativeWatchCore?Number(stage.querySelector('.sw-native-rings')?.dataset.count)||0:part(stage,'pwHarmonyFace')?.children.length||0;
  dialog.dataset.careState=careLastError?'unavailable':careReadingCount?'ready':'empty';
- const status=dialog.querySelector('.sw-status'),value=careLastError?'Гармония V57 · '+careLastError.slice(0,85):careReadingCount?'Гармония V57 · целей '+careReadingCount+' · колец '+count:'Гармония V57 · на этом устройстве нет сохранённых целей';
+ const status=dialog.querySelector('.sw-status'),value=careLastError?'Гармония V60 · '+careLastError.slice(0,85):careReadingCount?'Гармония V60 · целей '+careReadingCount+' · колец '+count:'Гармония V60 · на этом устройстве нет сохранённых целей';
  if(status.textContent!==value)status.textContent=value;
 }
 function selectFace(id,remember=false){
@@ -804,8 +846,9 @@ function createGallery(){
  dialog.addEventListener('click',event=>{if(!powerSaver||saverEditing||performance.now()<saverSuppress||event.defaultPrevented)return;const target=event.target;if(face==='harmony'&&stage.contains(target)){if(careMode==='circle')closeCareWatch();else openCareWatch('circle');return;}if(careMode&&stage.contains(target))return;if(target===dialog||target===stage||target.closest('.sw-saver-presence,.sw-saver-track'))closePowerSaver();});
  document.body.append(dialog);stage=dialog.querySelector('.sw-stage');if(nativeWatchCore)stage.dataset.nativeRingPaint='true';
  if(nativeWatchCore){
+  const rings=document.createElement('canvas');rings.className='sw-native-rings';rings.setAttribute('aria-hidden','true');stage.querySelector(':scope > svg').after(rings);
   const canvas=document.createElement('canvas');canvas.className='sw-native-signature';canvas.dataset.seyveoSignature='care';canvas.width=canvas.height=64;canvas.setAttribute('aria-hidden','true');
-  stage.querySelector(':scope > svg').after(canvas);
+  rings.after(canvas);
   if(typeof ResizeObserver==='function'){mobileCoreResize=new ResizeObserver(layoutNativeWatchCore);mobileCoreResize.observe(stage);}
   window.addEventListener('resize',layoutNativeWatchCore,{passive:true});
  }
@@ -949,5 +992,5 @@ for(const event of ['seyveo:care-watch-ready','seyveo:wellness-changed'])window.
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(timer);timer=0;return;}if(dialog?.open){if(dialog.dataset.watchPalette==='auto')setPalette('auto');lastSecond=-1;lastData=-1;tick();scheduleWatchTick();}});
 new MutationObserver(()=>{if(dialog?.open&&dialog.dataset.watchPalette==='auto')setPalette('auto')}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-palette']});
 
-window.SEYVEO_WATCH=Object.freeze({analogDefs,analogMarkup,paintRings,paintAnalog,faces:FACES,open,openPowerSaver,closePowerSaver,powerSaverActive:()=>powerSaver&&!!dialog?.open,powerSaverEditing:()=>saverEditing,diagnostics:()=>({face,shape,powerSaver,saverEditing,careMode,careApi:!!careApi(),careReadingCount,careLastError,watchVersion:'57',renderedRings:stage?part(stage,'pwHarmonyFace')?.children.length||0:0,selectedFace:getChoice(),careState:dialog?.dataset.careState||null,stageRect:stage?{x:stage.getBoundingClientRect().x,y:stage.getBoundingClientRect().y,width:stage.getBoundingClientRect().width,height:stage.getBoundingClientRect().height}:null}),powerSaverInteractive:()=>saverEditing||!!careMode||!!stage?.classList.contains('is-remote-open')||!!livePress||!!liveVoice||liveTimePending||liveReplyActive});
+window.SEYVEO_WATCH=Object.freeze({analogDefs,analogMarkup,paintRings,paintAnalog,faces:FACES,open,openPowerSaver,closePowerSaver,powerSaverActive:()=>powerSaver&&!!dialog?.open,powerSaverEditing:()=>saverEditing,diagnostics:()=>({face,shape,powerSaver,saverEditing,careMode,careApi:!!careApi(),careReadingCount,careLastError,watchVersion:'60',renderedRings:stage?(nativeWatchCore?Number(stage.querySelector('.sw-native-rings')?.dataset.count)||0:part(stage,'pwHarmonyFace')?.children.length||0):0,selectedFace:getChoice(),careState:dialog?.dataset.careState||null,stageRect:stage?{x:stage.getBoundingClientRect().x,y:stage.getBoundingClientRect().y,width:stage.getBoundingClientRect().width,height:stage.getBoundingClientRect().height}:null}),powerSaverInteractive:()=>saverEditing||!!careMode||!!stage?.classList.contains('is-remote-open')||!!livePress||!!liveVoice||liveTimePending||liveReplyActive});
 })();

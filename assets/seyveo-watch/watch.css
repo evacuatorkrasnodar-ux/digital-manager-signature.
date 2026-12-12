@@ -670,3 +670,12 @@
 
 #svWatchGallery.is-power-saver:not(.is-saver-editing) > .sw-saver-presence,#svWatchGallery.is-power-saver:not(.is-saver-editing) > .sw-saver-track{pointer-events:none}
 #svWatchGallery.is-power-saver:not(.is-saver-editing) .sw-saver-restart{pointer-events:auto}
+
+/* Native iOS Harmony: a single ring renderer, no duplicate SVG rings. */
+#svWatchGallery .sw-stage > canvas.sw-native-rings{
+ position:absolute!important;display:none;pointer-events:none!important;z-index:0;
+ margin:0!important;padding:0!important;border:0!important;transform:none!important;
+ max-width:none!important;max-height:none!important;background:transparent!important;box-shadow:none!important;
+}
+#svWatchGallery .sw-stage[data-face="harmony"][data-native-rings-ready="true"]:not(.is-care-open) > canvas.sw-native-rings{display:block}
+#svWatchGallery .sw-stage[data-native-ring-paint="true"] #swg-pwHarmonyFace{display:none!important}
