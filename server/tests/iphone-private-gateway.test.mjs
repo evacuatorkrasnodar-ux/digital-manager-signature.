@@ -170,3 +170,23 @@ test('approved voice endpoint is owner-only and returns audio through the privat
   assert.equal(audio.status,200);assert.equal(audio.headers['content-type'],'audio/wav');assert.equal(audio.body,'mock-wav');assert.equal(calls,1);
  }finally{await close(gateway);await close(upstream);}
 });
+
+test('private Signature engine preserves embedded navigation; other files stay denied',async()=>{
+ const upstream=createServer((req,res)=>{
+  assert.equal(req.headers['sec-fetch-dest'],'iframe');
+  assert.equal(req.headers['sec-fetch-mode'],'navigate');
+  assert.equal(req.headers['sec-fetch-site'],'same-origin');
+  res.writeHead(200,{'content-type':'text/html','x-frame-options':'SAMEORIGIN','content-security-policy':"frame-ancestors 'self'"});res.end('engine');
+ });
+ const upPort=await listen(upstream),gateway=createIphoneGateway({config:conf,upstreamPort:upPort}),port=await listen(gateway);
+ try{
+  const path='/seyveo-3d-test.html?embed=signature&v=watch-still-v8';
+  const actual=await get(port,path,{headers:{...headers(),'sec-fetch-dest':'iframe','sec-fetch-mode':'navigate'}});
+  assert.equal(actual.status,200);assert.equal(actual.headers['x-frame-options'],'SAMEORIGIN');
+  const legacy=await get(port,path,{headers:{host:hostname,'tailscale-user-login':owner}});
+  assert.equal(legacy.status,200);
+  assert.equal((await get(port,path,{headers:{...headers(),'sec-fetch-site':'cross-site','sec-fetch-dest':'iframe','sec-fetch-mode':'navigate'}})).status,403);
+  assert.equal((await get(port,path,{headers:{host:hostname}})).status,403);
+  assert.equal((await get(port,'/server/real-app-local.mjs',{headers:headers()})).status,404);
+ }finally{await close(gateway);await close(upstream);}
+});

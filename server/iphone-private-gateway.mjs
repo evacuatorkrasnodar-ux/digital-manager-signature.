@@ -11,7 +11,7 @@ const LOOPBACK='127.0.0.1';
 const LOCAL_ORIGIN='http://127.0.0.1:8790';
 const MAX_BODY=20480;
 const METHODS=Object.freeze({
- GET:new Set(['/','/index.html','/manifest.webmanifest','/api/seyveo-status','/api/seyveo-memory','/api/seyveo-intelligence-catalog','/api/seyveo-music-discovery']),
+ GET:new Set(['/','/index.html','/manifest.webmanifest','/seyveo-3d-test.html','/sayvi-chat-new.html','/api/seyveo-status','/api/seyveo-memory','/api/seyveo-intelligence-catalog','/api/seyveo-music-discovery']),
  POST:new Set(['/api/seyveo-stream','/api/seyveo-ask','/api/seyveo-memory','/api/seyveo-agent-plan','/api/seyveo-agent-review','/api/seyveo-intelligence-preview','/api/seyveo-private-tts'])
 });
 
@@ -29,9 +29,9 @@ export function gatewayConfig(env=process.env){
 }
 
 function pathAllowed(method,path){
- if(method==='GET')
-  return METHODS.GET.has(path)||
-    (/^\/assets\/[a-zA-Z0-9._/-]+$/.test(path)&&!path.split('/').includes('..'));
+ const asset=/^\/assets\/[a-zA-Z0-9._/-]+$/.test(path)&&!path.split('/').includes('..');
+ if(method==='HEAD')return asset;
+ if(method==='GET')return METHODS.GET.has(path)||asset;
  return method==='POST'&&METHODS.POST.has(path);
 }
 
@@ -52,6 +52,20 @@ export function authorizeGatewayRequest(req,config){
  }
  return 200;
 }
+// Preserve actual navigation metadata. Older Safari may omit Fetch Metadata:
+ // only explicit same-origin embeddable documents receive the fallback;
+ // upstream still returns frame-ancestors self, not unrestricted framing.
+ function navigationHeaders(req){
+  const u=new URL(req.url,'http://127.0.0.1:8790');
+  const signature=u.pathname==='/seyveo-3d-test.html'&&u.searchParams.get('embed')==='signature';
+  const chat=u.pathname==='/sayvi-chat-new.html'&&u.searchParams.get('embed')==='player';
+  const paper=['/','/index.html'].includes(u.pathname)&&u.searchParams.get('seyveo-draw')==='chat'&&u.searchParams.get('embed')==='1';
+  const fallback=req.method==='GET'&&(signature||chat||paper)&&!req.headers['sec-fetch-site']&&!req.headers['sec-fetch-dest']&&!req.headers['sec-fetch-mode'];
+  if(fallback)return {'sec-fetch-site':'same-origin','sec-fetch-dest':'iframe','sec-fetch-mode':'navigate'};
+  const result={};
+  for(const name of ['sec-fetch-dest','sec-fetch-mode'])if(req.headers[name])result[name]=req.headers[name];
+  return result;
+ }
 function send(res,status,error){
  if(res.headersSent){res.destroy();return}
  res.writeHead(status,{'content-type':'application/json; charset=utf-8',
@@ -101,6 +115,8 @@ export function createIphoneGateway({config=gatewayConfig(),upstreamPort=8790}={
    hostname:LOOPBACK,port:upstreamPort,path:req.url,method:req.method,
    headers:{
     host:'127.0.0.1:8790',origin:LOCAL_ORIGIN,'sec-fetch-site':'same-origin',
+    ...navigationHeaders(req),
+    ...(req.headers.range?{range:req.headers.range}:{}),
     ...(req.method==='POST'?{'content-type':'application/json','content-length':body.length}:{})
    },
    timeout:130000
@@ -108,7 +124,7 @@ export function createIphoneGateway({config=gatewayConfig(),upstreamPort=8790}={
    if(res.destroyed){upres.destroy();return}
    const headers={'cache-control':'no-store','x-content-type-options':'nosniff'};
    for(const key of ['content-type','content-security-policy','referrer-policy',
-                      'x-frame-options','cross-origin-resource-policy','x-accel-buffering'])
+                      'x-frame-options','cross-origin-resource-policy','x-accel-buffering','content-length','content-range','accept-ranges'])
     if(upres.headers[key])headers[key]=upres.headers[key];
    res.writeHead(upres.statusCode||502,headers);
    upres.pipe(res);
