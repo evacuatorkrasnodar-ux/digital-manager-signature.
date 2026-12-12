@@ -647,3 +647,12 @@
  #svWatchGallery .sw-saver-track .sw-saver-restart{min-height:20px;padding:1px 10px!important}
  #svWatchGallery .sw-saver-track:has(.sw-saver-restart:not([hidden])) small{display:none}
 }
+
+/* Harmony ambient uses the original goal contours and read-only petals.
+   Explicit SVG visibility keeps WebKit from inheriting hidden face styles. */
+#svWatchGallery.is-power-saver:not(.is-saver-editing) .sw-stage[data-face="harmony"]:not(.is-care-open) #swg-pwHarmonyFace{display:inline!important;visibility:visible!important;opacity:1!important;transform:none!important}
+#svWatchGallery.is-power-saver .sw-stage[data-face="harmony"]:not(.is-care-open) #swg-pwHarmonyFace .pw-face-edge{fill:none;stroke:url(#swg-pwhFaceEdge) #879c95}
+#svWatchGallery.is-power-saver .sw-stage[data-face="harmony"]:not(.is-care-open) #swg-pwHarmonyFace .pw-face-track{fill:none;stroke:url(#swg-pwhFacePearl) #65727b}
+#svWatchGallery.is-power-saver .sw-stage[data-face="harmony"]:not(.is-care-open) #swg-pwHarmonyFace .pw-face-progress{fill:none;stroke:url(#swg-pwhFaceJade) #70b8a5}
+#svWatchGallery.is-power-saver .sw-stage.is-care-circle .sw-care-leaf{pointer-events:none!important;cursor:default}
+#svWatchGallery.is-power-saver .sw-stage.is-care-circle .sw-care-center{pointer-events:auto!important;cursor:pointer}
