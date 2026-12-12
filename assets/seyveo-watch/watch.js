@@ -727,7 +727,7 @@ function mountAmbientFace(host){
  '#svAmbientWatch[data-face="hifi"] .pw-clock-hour-rim{stroke-width:6.5}#svAmbientWatch[data-face="hifi"] .pw-clock-hour{stroke-width:4.6}#svAmbientWatch[data-face="hifi"] .pw-clock-minute-rim{stroke-width:4.8}#svAmbientWatch[data-face="hifi"] .pw-clock-minute{stroke-width:3.1}'+
  '#svAmbientWatch .pw-clock-second{fill:#9ac8b9;stroke:#d9e7e1;stroke-width:.7}'+
  '#svAmbientWatch[data-minute-sweep="true"] .pw-clock-tick{animation:swaMinutePearl .65s ease-in-out var(--swa-tick-delay,0ms) 1 both}'+
- '@keyframes swaMinutePearl{0%,100%{opacity:revert}35%{stroke:#d8e6e2;opacity:1}65%{stroke:#91c7b8;opacity:.95}}'+
+ '@keyframes swaMinutePearl{35%{stroke:#d8e6e2;opacity:1}65%{stroke:#91c7b8;opacity:.95}}'+
  '@media(prefers-reduced-motion:reduce){#svAmbientWatch[data-minute-sweep="true"] .pw-clock-tick{animation:none}}';
  svg.prepend(st);
  const ticks=Array.from(part(host,'pwLiveDial').querySelectorAll('.pw-clock-tick'));ticks.forEach((tick,i)=>tick.style.setProperty('--swa-tick-delay',String(i*32)+'ms'));
