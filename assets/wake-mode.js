@@ -10,7 +10,7 @@ const allowedRoute=()=>!location.hash||location.hash==='#home'||musicRoute();
 const status=$('wakeVoiceStatus'),button=$('assistantButton'),musicEntry=$('svMusicWakeToggle');
 let active=false,armed=false,readyMic=false,replying=false,dialogue=false,followUp=false,engine=null;
 let retryTimer=0,questionTimer=0,replyTimer=0,hintTimer=0,started=0,shortEnds=0,ticket=0;
-const snapshot=()=>({active,armed,ready:readyMic,replying,dialogue,supported:!!Speech()});
+const snapshot=()=>({active,armed,ready:readyMic,replying,dialogue,mode:dialogue?'dialogue':'commands',supported:!!Speech()});
 function hint(message){const view=$('voiceHint');if(!view)return;view.textContent=message;view.classList.add('active');clearTimeout(hintTimer);hintTimer=setTimeout(()=>view.classList.remove('active'),3600)}
 function notify(){document.dispatchEvent(new CustomEvent('seyveo:wake-state',{detail:snapshot()}))}
 function state(message){
@@ -66,10 +66,10 @@ function deliver(text){
  let action=null;try{action=window.SEYVEO_COMMAND?.handle?.(phrase)||window.SEYVEO_MUSIC_ACTIONS?.handle?.(phrase)}catch{}
  if(action){if(action.status==='recognition-request'){stop();action.open?.();return}reply(action.message||'Не удалось получить результат.');return}
  if(typeof window.SEYVEO_VOICE_EXECUTE!=='function'){reply('Помощник ещё загружается. Попробуй снова.');return}
- replying=true;armed=false;clearTimeout(questionTimer);suspend();duck(true);state('Обрабатываю запрос…');
+ replying=true;armed=false;clearTimeout(questionTimer);suspend();duck(true);state(dialogue?'Обрабатываю запрос…':'Выполняю команду…');
  const id=++ticket;let answered=false;
  const finish=text=>{if(answered||!active||id!==ticket)return;answered=true;reply(text)};
- try{window.SEYVEO_VOICE_EXECUTE(phrase,{reply:finish,hint:finish})}catch{finish('Не удалось обработать запрос.')}
+ try{window.SEYVEO_VOICE_EXECUTE(phrase,{reply:finish,hint:finish,commandsOnly:!dialogue})}catch{finish('Не удалось обработать запрос.')}
  if(!answered&&active&&id===ticket)replyTimer=setTimeout(()=>{if(active&&replying&&id===ticket)listenAgain()},2500);
 }
 function handleSpeech(text){
