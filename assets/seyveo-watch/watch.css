@@ -1,5 +1,5 @@
 /* Harmony V58 — the same dial becomes a quiet, numberless ring face. */
-:is(#calendarSpaceDialog[data-space="care"] #pwCare,#svWatchGallery) :is(#pwHarmonyFace,#swg-pwHarmonyFace){
+:is(#calendarSpaceDialog[data-space="care"] #pwCare,#svWatchGallery) :is(#pwHarmonyFace,:is(#swg-pwHarmonyFace,[data-sw-part="swg-pwHarmonyFace"])){
  pointer-events:none;opacity:0;transform:scale(.91);transform-origin:160px 160px;transform-box:view-box;
  transition:opacity .55s ease,transform .65s cubic-bezier(.22,.75,.22,1);
 }
@@ -9,7 +9,7 @@
  fill:none;stroke:var(--sw-pwhFaceJade,url(#pwhFaceJade));stroke-linecap:round;stroke-dasharray:0 100;
  transition:stroke-dasharray .85s cubic-bezier(.22,.75,.22,1),opacity .35s ease;
 }
-:is(#calendarSpaceDialog[data-space="care"] #pwCare,#svWatchGallery) .pw-harmony-flower.is-face :is(#pwHarmonyFace,#swg-pwHarmonyFace){opacity:1;transform:scale(1)}
+:is(#calendarSpaceDialog[data-space="care"] #pwCare,#svWatchGallery) .pw-harmony-flower.is-face :is(#pwHarmonyFace,:is(#swg-pwHarmonyFace,[data-sw-part="swg-pwHarmonyFace"])){opacity:1;transform:scale(1)}
 :is(#calendarSpaceDialog[data-space="care"] #pwCare,#svWatchGallery) .pw-harmony-flower :is(#pwHarmonySectors,#pwHarmonySeams,#pwHarmonyOuterArcs){
  transition:opacity .5s ease,transform .6s cubic-bezier(.22,.75,.22,1);
  transform-origin:160px 160px;transform-box:view-box;
@@ -57,14 +57,14 @@
  justify-self:center;min-height:36px;background:transparent!important;border:0!important;box-shadow:none!important;color:var(--secondary);font-size:12px
 }
 @media(prefers-reduced-motion:reduce){
- :is(#calendarSpaceDialog[data-space="care"] #pwCare,#svWatchGallery) :is(:is(#pwHarmonyFace,#swg-pwHarmonyFace),.pw-face-progress,#pwHarmonySectors,#pwHarmonySeams,#pwHarmonyOuterArcs,#pwFaceOffer,.pw-harmony-core){animation:none!important;transition:none!important}
+ :is(#calendarSpaceDialog[data-space="care"] #pwCare,#svWatchGallery) :is(:is(#pwHarmonyFace,:is(#swg-pwHarmonyFace,[data-sw-part="swg-pwHarmonyFace"])),.pw-face-progress,#pwHarmonySectors,#pwHarmonySeams,#pwHarmonyOuterArcs,#pwFaceOffer,.pw-harmony-core){animation:none!important;transition:none!important}
 }
 
 /* Harmony V59 — one fixed circle; original Signature grows inside the live clock. */
-:is(#calendarSpaceDialog[data-space="care"] #pwCare,#svWatchGallery) :is(#pwLiveDial,#swg-pwLiveDial){
+:is(#calendarSpaceDialog[data-space="care"] #pwCare,#svWatchGallery) :is(#pwLiveDial,:is(#swg-pwLiveDial,[data-sw-part="swg-pwLiveDial"])){
  opacity:0;pointer-events:none;transition:opacity .5s ease;fill:none;
 }
-:is(#calendarSpaceDialog[data-space="care"] #pwCare,#svWatchGallery) .is-face :is(#pwLiveDial,#swg-pwLiveDial){opacity:1}
+:is(#calendarSpaceDialog[data-space="care"] #pwCare,#svWatchGallery) .is-face :is(#pwLiveDial,:is(#swg-pwLiveDial,[data-sw-part="swg-pwLiveDial"])){opacity:1}
 /* Watch finish: actual SVG metal edges, no blur, no glow, no bitmap. */
 :is(#calendarSpaceDialog[data-space="care"] #pwCare,#svWatchGallery) .pw-clock-bezel-outer{stroke:var(--sw-pwhClockPlatinum,url(#pwhClockPlatinum));stroke-width:2.1;fill:none}
 :is(#calendarSpaceDialog[data-space="care"] #pwCare,#svWatchGallery) .pw-clock-tick{stroke:#69877e;stroke-width:.78;stroke-linecap:round;opacity:.92}
@@ -82,7 +82,7 @@
 :is(#calendarSpaceDialog[data-space="care"] #pwCare,#svWatchGallery) .pw-harmony-flower.is-face:not(.is-live-face) .pw-clock-hour-rim{stroke-width:7.8}
 :is(#calendarSpaceDialog[data-space="care"] #pwCare,#svWatchGallery) .pw-harmony-flower.is-face:not(.is-live-face) .pw-clock-minute-rim{stroke-width:6.15}
 :is(#calendarSpaceDialog[data-space="care"] #pwCare,#svWatchGallery) .pw-clock-second{fill:var(--sw-pwhClockSecondJade,url(#pwhClockSecondJade));stroke:#f0f8f5;stroke-width:.5}
-:is(#calendarSpaceDialog[data-space="care"] #pwCare,#svWatchGallery) .pw-harmony-flower.is-live-face :is(#pwHarmonyFace,#swg-pwHarmonyFace){opacity:0;transform:scale(1.05)}
+:is(#calendarSpaceDialog[data-space="care"] #pwCare,#svWatchGallery) .pw-harmony-flower.is-live-face :is(#pwHarmonyFace,:is(#swg-pwHarmonyFace,[data-sw-part="swg-pwHarmonyFace"])){opacity:0;transform:scale(1.05)}
 :is(#calendarSpaceDialog[data-space="care"] #pwCare,#svWatchGallery) .pw-harmony-flower.is-live-face .pw-harmony-final-field{opacity:1;transition-delay:0s}
 :is(#calendarSpaceDialog[data-space="care"] #pwCare,#svWatchGallery) .pw-harmony-flower.is-face.is-live-face .pw-harmony-core{
  transform:scale(3.35);transition:transform .85s cubic-bezier(.22,.75,.22,1);
@@ -99,7 +99,7 @@
 }
 :is(#calendarSpaceDialog[data-space="care"] #pwCare,#svWatchGallery) #pwLiveTime:empty,:is(#calendarSpaceDialog[data-space="care"] #pwCare,#svWatchGallery) .pw-harmony-flower:not(.is-live-face) #pwLiveTime{display:none}
 @media(prefers-reduced-motion:reduce){
- :is(#calendarSpaceDialog[data-space="care"] #pwCare,#svWatchGallery) :is(:is(#pwLiveDial,#swg-pwLiveDial),.pw-harmony-flower.is-face.is-live-face .pw-harmony-core){transition:none!important}
+ :is(#calendarSpaceDialog[data-space="care"] #pwCare,#svWatchGallery) :is(:is(#pwLiveDial,:is(#swg-pwLiveDial,[data-sw-part="swg-pwLiveDial"])),.pw-harmony-flower.is-face.is-live-face .pw-harmony-core){transition:none!important}
 }
 
 
@@ -118,7 +118,7 @@
 #svWatchGallery canvas:not([data-signature-painted]){opacity:0}
 #svWatchGallery .pw-harmony-final-field{opacity:0;transition:opacity .45s ease}
 #svWatchGallery .sw-stage.is-digital .pw-harmony-final-field{opacity:1}
-#svWatchGallery .sw-stage.is-digital :is(.pw-harmony-core,#swg-pwHarmonyFace,#swg-pwClockHour,#swg-pwClockMinute){display:none}
+#svWatchGallery .sw-stage.is-digital :is(.pw-harmony-core,:is(#swg-pwHarmonyFace,[data-sw-part="swg-pwHarmonyFace"]),:is(#swg-pwClockHour,[data-sw-part="swg-pwClockHour"]),:is(#swg-pwClockMinute,[data-sw-part="swg-pwClockMinute"])){display:none}
 #svWatchGallery .sw-digital{opacity:0;visibility:hidden;transition:opacity .4s ease;pointer-events:none}
 #svWatchGallery .is-digital .sw-digital{opacity:1;visibility:visible}
 #svWatchGallery .sw-digital text{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
@@ -130,8 +130,8 @@
 #svWatchGallery .sw-pixel rect.on{opacity:1}
 #svWatchGallery .sw-spectrum rect{fill:#216d68}
 /* Pixel Sound: a quiet 31 × 8 matrix, gently breathing at rest and following the live output spectrum. */
-#svWatchGallery .sw-stage[data-face="pixel"] #sw-segments rect{transition:opacity .2s ease,fill .35s ease;shape-rendering:geometricPrecision}
-@media(prefers-reduced-motion:reduce){#svWatchGallery .sw-stage[data-face="pixel"] #sw-segments rect{transition:none!important}}
+#svWatchGallery .sw-stage[data-face="pixel"] :is(#sw-segments,[data-sw-part="sw-segments"]) rect{transition:opacity .2s ease,fill .35s ease;shape-rendering:geometricPrecision}
+@media(prefers-reduced-motion:reduce){#svWatchGallery .sw-stage[data-face="pixel"] :is(#sw-segments,[data-sw-part="sw-segments"]) rect{transition:none!important}}
 
 #svWatchGallery .sw-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0 8px}
 #svWatchGallery .sw-choices button{min-height:44px;border-radius:999px;border:1px solid #d5e0dc;background:var(--sv-volume-card-face,#f6f9f8);color:#365650;font:500 13px system-ui;cursor:pointer;box-shadow:none;padding:7px}
@@ -152,8 +152,8 @@
 #svWatchGallery[data-watch-theme="dark"] .sw-live-presence-light{background-image:linear-gradient(105deg,transparent 35%,#bde4fa 47%,#fff 50%,#bce2f9 53%,transparent 65%)}
 #svWatchGallery[data-watch-theme="dark"] .sw-live-presence[data-state="offline"]{color:#e2a39f}
 #svWatchGallery[data-watch-theme="dark"] .sw-live-presence:is([data-state="listening"],[data-state="speaking"]){color:var(--sw-night-green)}
-#svWatchGallery[data-watch-theme="light"] .sw-stage.is-live-face #swg-pwhFinalAura>stop:nth-child(2){stop-color:#e8f3ef}
-#svWatchGallery[data-watch-theme="light"] .sw-stage.is-live-face #swg-pwhFinalAura>stop:nth-child(3){stop-color:#d4e7df}
+#svWatchGallery[data-watch-theme="light"] .sw-stage.is-live-face :is(#swg-pwhFinalAura,[data-sw-part="swg-pwhFinalAura"])>stop:nth-child(2){stop-color:#e8f3ef}
+#svWatchGallery[data-watch-theme="light"] .sw-stage.is-live-face :is(#swg-pwhFinalAura,[data-sw-part="swg-pwhFinalAura"])>stop:nth-child(3){stop-color:#d4e7df}
 #svWatchGallery .sw-stage.is-live-face .pw-harmony-live-surface canvas{filter:contrast(1.035) saturate(1.02)}
 @media(prefers-reduced-motion:reduce){#svWatchGallery .sw-live-presence .sw-live-presence-light{animation:none!important;opacity:0!important}}
 
@@ -172,7 +172,7 @@
 #svWatchGallery .sw-square-tick.is-major{stroke:#216d68;stroke-width:1.75}
 #svWatchGallery .sw-square-tick.is-quarter{stroke-width:2.4}
 #svWatchGallery .sw-stage.is-classic .sw-classic{display:inline}
-#svWatchGallery .sw-stage.is-classic :is(.pw-harmony-core,#swg-pwHarmonyFace){display:none}
+#svWatchGallery .sw-stage.is-classic :is(.pw-harmony-core,:is(#swg-pwHarmonyFace,[data-sw-part="swg-pwHarmonyFace"])){display:none}
 /* Classic: restrained satin dial, fine engraved marks and a polished central pin.
    Only Classic uses these refinements, in both case shapes. */
 #svWatchGallery .sw-classic-number{font:400 19.5px Georgia,"Times New Roman",serif;fill:#224e47;font-variant-numeric:lining-nums tabular-nums;letter-spacing:-.25px}
@@ -191,8 +191,8 @@
 #svWatchGallery .sw-stage.is-classic .pw-clock-second{r:1.6}
 #svWatchGallery .sw-classic>circle:first-of-type{fill:url(#swg-pwhFacePearl);stroke:url(#swg-pwhClockPlatinum);stroke-width:1.15}
 #svWatchGallery .sw-classic>circle:last-of-type{fill:url(#swg-pwhClockSecondJade)}
-#svWatchGallery[data-watch-theme="light"] .sw-stage.is-classic #swg-pwhPearl>stop:nth-child(2){stop-color:#f7faf8}
-#svWatchGallery[data-watch-theme="light"] .sw-stage.is-classic #swg-pwhPearl>stop:nth-child(3){stop-color:#e4ece9}
+#svWatchGallery[data-watch-theme="light"] .sw-stage.is-classic :is(#swg-pwhPearl,[data-sw-part="swg-pwhPearl"])>stop:nth-child(2){stop-color:#f7faf8}
+#svWatchGallery[data-watch-theme="light"] .sw-stage.is-classic :is(#swg-pwhPearl,[data-sw-part="swg-pwhPearl"])>stop:nth-child(3){stop-color:#e4ece9}
 #svWatchGallery .sw-choices button[data-sw-choice="classic"]{grid-column:1/-1}
 
 /* Night collection: real SVG optical materials, not an inverted bitmap. The resolved app theme (including Auto) owns the watch palette. */
@@ -200,52 +200,52 @@
 :root[data-theme="dark"][data-palette="graphite"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"][data-watch-resolved="graphite"]{--sw-night-base:#191e24;--sw-night-mid:#252d34;--sw-night-edge:#101418;--sw-night-aura:#34424a;--sw-night-track:#3c4b50;--sw-night-metal:#939fa7;--sw-night-shadow:#39434a;}
 :root[data-theme="dark"][data-palette="sapphire"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"][data-watch-resolved="sapphire"]{--sw-night-base:#121b2d;--sw-night-mid:#1b2b42;--sw-night-edge:#0c1321;--sw-night-aura:#30455e;--sw-night-track:#35485b;--sw-night-metal:#93a9c5;--sw-night-shadow:#34465b;}
 :root[data-theme="dark"][data-palette="plum"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"][data-watch-resolved="plum"]{--sw-night-base:#241c1c;--sw-night-mid:#34292a;--sw-night-edge:#171111;--sw-night-aura:#4b3935;--sw-night-track:#4b4440;--sw-night-metal:#b3a19a;--sw-night-shadow:#4b3b38;}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhPearl,#swg-pwhPearl)>stop:nth-child(1){stop-color:var(--sw-night-mid)}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhPearl,#swg-pwhPearl)>stop:nth-child(2){stop-color:var(--sw-night-base)}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhPearl,#swg-pwhPearl)>stop:nth-child(3){stop-color:var(--sw-night-edge)}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhFinalAura,#swg-pwhFinalAura)>stop:nth-child(1){stop-color:var(--sw-night-aura)}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhFinalAura,#swg-pwhFinalAura)>stop:nth-child(2){stop-color:var(--sw-night-mid)}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhFinalAura,#swg-pwhFinalAura)>stop:nth-child(3){stop-color:var(--sw-night-base)}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhFinalAura,#swg-pwhFinalAura)>stop:nth-child(4){stop-color:var(--sw-night-edge)}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhRimMetal,#swg-pwhRimMetal)>stop:nth-child(1){stop-color:var(--sw-night-rim-start,#c4d2cc)}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhRimMetal,#swg-pwhRimMetal)>stop:nth-child(2){stop-color:var(--sw-night-shadow)}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhRimMetal,#swg-pwhRimMetal)>stop:nth-child(3){stop-color:var(--sw-night-metal)}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhRimMetal,#swg-pwhRimMetal)>stop:nth-child(4){stop-color:var(--sw-night-edge)}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhRimMetal,#swg-pwhRimMetal)>stop:nth-child(5){stop-color:var(--sw-night-rim-end,#a8bab3)}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhRimInset,#swg-pwhRimInset)>stop:nth-child(1){stop-color:var(--sw-night-shadow)}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhRimInset,#swg-pwhRimInset)>stop:nth-child(2){stop-color:var(--sw-night-track)}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhRimInset,#swg-pwhRimInset)>stop:nth-child(3){stop-color:var(--sw-night-metal)}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhFacePearl,#swg-pwhFacePearl)>stop:nth-child(1){stop-color:var(--sw-night-track)}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhFacePearl,#swg-pwhFacePearl)>stop:nth-child(2){stop-color:var(--sw-night-mid)}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhFacePearl,#swg-pwhFacePearl)>stop:nth-child(3){stop-color:var(--sw-night-base)}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhFacePearl,#swg-pwhFacePearl)>stop:nth-child(4){stop-color:var(--sw-night-track)}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhFaceEdge,#swg-pwhFaceEdge)>stop:nth-child(1){stop-color:var(--sw-night-shadow)}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhFaceEdge,#swg-pwhFaceEdge)>stop:nth-child(2){stop-color:var(--sw-night-metal)}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhFaceEdge,#swg-pwhFaceEdge)>stop:nth-child(3){stop-color:var(--sw-night-shadow)}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhFaceJade,#swg-pwhFaceJade)>stop:nth-child(1){stop-color:#a4d5c7}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhFaceJade,#swg-pwhFaceJade)>stop:nth-child(2){stop-color:#70b8a5}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhFaceJade,#swg-pwhFaceJade)>stop:nth-child(3){stop-color:#3d8e80}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhFaceJade,#swg-pwhFaceJade)>stop:nth-child(4){stop-color:#216d68}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhClockPlatinum,#swg-pwhClockPlatinum)>stop:nth-child(1){stop-color:#edf4f1}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhClockPlatinum,#swg-pwhClockPlatinum)>stop:nth-child(2){stop-color:var(--sw-night-metal)}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhClockPlatinum,#swg-pwhClockPlatinum)>stop:nth-child(3){stop-color:#e0ebe6}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhClockPlatinum,#swg-pwhClockPlatinum)>stop:nth-child(4){stop-color:var(--sw-night-shadow)}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhClockPlatinum,#swg-pwhClockPlatinum)>stop:nth-child(5){stop-color:#b9cac2}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhClockPlatinum,#swg-pwhClockPlatinum)>stop:nth-child(6){stop-color:#edf4f1}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhClockJade,#swg-pwhClockJade)>stop:nth-child(1){stop-color:#4b8e80}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhClockJade,#swg-pwhClockJade)>stop:nth-child(2){stop-color:#a3d8ca}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhClockJade,#swg-pwhClockJade)>stop:nth-child(3){stop-color:#d4e9e1}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhClockJade,#swg-pwhClockJade)>stop:nth-child(4){stop-color:#7ebdac}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhClockJade,#swg-pwhClockJade)>stop:nth-child(5){stop-color:#397c72}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhClockTickMetal,#swg-pwhClockTickMetal)>stop:nth-child(1){stop-color:var(--sw-night-metal)}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhClockTickMetal,#swg-pwhClockTickMetal)>stop:nth-child(2){stop-color:#e1eae6}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhClockTickMetal,#swg-pwhClockTickMetal)>stop:nth-child(3){stop-color:var(--sw-night-shadow)}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhClockSecondJade,#swg-pwhClockSecondJade)>stop:nth-child(1){stop-color:#d0eee4}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhClockSecondJade,#swg-pwhClockSecondJade)>stop:nth-child(2){stop-color:#8ac7b5}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhClockSecondJade,#swg-pwhClockSecondJade)>stop:nth-child(3){stop-color:#327a6d}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhRimGreen,#swg-pwhRimGreen)>stop:nth-child(1){stop-color:#a4d5c7}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhRimGreen,#swg-pwhRimGreen)>stop:nth-child(2){stop-color:#6cb6a4}
-:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhRimGreen,#swg-pwhRimGreen)>stop:nth-child(3){stop-color:#3b8f80}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhPearl,:is(#swg-pwhPearl,[data-sw-part="swg-pwhPearl"]))>stop:nth-child(1){stop-color:var(--sw-night-mid)}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhPearl,:is(#swg-pwhPearl,[data-sw-part="swg-pwhPearl"]))>stop:nth-child(2){stop-color:var(--sw-night-base)}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhPearl,:is(#swg-pwhPearl,[data-sw-part="swg-pwhPearl"]))>stop:nth-child(3){stop-color:var(--sw-night-edge)}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhFinalAura,:is(#swg-pwhFinalAura,[data-sw-part="swg-pwhFinalAura"]))>stop:nth-child(1){stop-color:var(--sw-night-aura)}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhFinalAura,:is(#swg-pwhFinalAura,[data-sw-part="swg-pwhFinalAura"]))>stop:nth-child(2){stop-color:var(--sw-night-mid)}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhFinalAura,:is(#swg-pwhFinalAura,[data-sw-part="swg-pwhFinalAura"]))>stop:nth-child(3){stop-color:var(--sw-night-base)}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhFinalAura,:is(#swg-pwhFinalAura,[data-sw-part="swg-pwhFinalAura"]))>stop:nth-child(4){stop-color:var(--sw-night-edge)}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhRimMetal,:is(#swg-pwhRimMetal,[data-sw-part="swg-pwhRimMetal"]))>stop:nth-child(1){stop-color:var(--sw-night-rim-start,#c4d2cc)}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhRimMetal,:is(#swg-pwhRimMetal,[data-sw-part="swg-pwhRimMetal"]))>stop:nth-child(2){stop-color:var(--sw-night-shadow)}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhRimMetal,:is(#swg-pwhRimMetal,[data-sw-part="swg-pwhRimMetal"]))>stop:nth-child(3){stop-color:var(--sw-night-metal)}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhRimMetal,:is(#swg-pwhRimMetal,[data-sw-part="swg-pwhRimMetal"]))>stop:nth-child(4){stop-color:var(--sw-night-edge)}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhRimMetal,:is(#swg-pwhRimMetal,[data-sw-part="swg-pwhRimMetal"]))>stop:nth-child(5){stop-color:var(--sw-night-rim-end,#a8bab3)}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhRimInset,:is(#swg-pwhRimInset,[data-sw-part="swg-pwhRimInset"]))>stop:nth-child(1){stop-color:var(--sw-night-shadow)}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhRimInset,:is(#swg-pwhRimInset,[data-sw-part="swg-pwhRimInset"]))>stop:nth-child(2){stop-color:var(--sw-night-track)}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhRimInset,:is(#swg-pwhRimInset,[data-sw-part="swg-pwhRimInset"]))>stop:nth-child(3){stop-color:var(--sw-night-metal)}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhFacePearl,:is(#swg-pwhFacePearl,[data-sw-part="swg-pwhFacePearl"]))>stop:nth-child(1){stop-color:var(--sw-night-track)}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhFacePearl,:is(#swg-pwhFacePearl,[data-sw-part="swg-pwhFacePearl"]))>stop:nth-child(2){stop-color:var(--sw-night-mid)}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhFacePearl,:is(#swg-pwhFacePearl,[data-sw-part="swg-pwhFacePearl"]))>stop:nth-child(3){stop-color:var(--sw-night-base)}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhFacePearl,:is(#swg-pwhFacePearl,[data-sw-part="swg-pwhFacePearl"]))>stop:nth-child(4){stop-color:var(--sw-night-track)}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhFaceEdge,:is(#swg-pwhFaceEdge,[data-sw-part="swg-pwhFaceEdge"]))>stop:nth-child(1){stop-color:var(--sw-night-shadow)}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhFaceEdge,:is(#swg-pwhFaceEdge,[data-sw-part="swg-pwhFaceEdge"]))>stop:nth-child(2){stop-color:var(--sw-night-metal)}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhFaceEdge,:is(#swg-pwhFaceEdge,[data-sw-part="swg-pwhFaceEdge"]))>stop:nth-child(3){stop-color:var(--sw-night-shadow)}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhFaceJade,:is(#swg-pwhFaceJade,[data-sw-part="swg-pwhFaceJade"]))>stop:nth-child(1){stop-color:#a4d5c7}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhFaceJade,:is(#swg-pwhFaceJade,[data-sw-part="swg-pwhFaceJade"]))>stop:nth-child(2){stop-color:#70b8a5}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhFaceJade,:is(#swg-pwhFaceJade,[data-sw-part="swg-pwhFaceJade"]))>stop:nth-child(3){stop-color:#3d8e80}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhFaceJade,:is(#swg-pwhFaceJade,[data-sw-part="swg-pwhFaceJade"]))>stop:nth-child(4){stop-color:#216d68}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhClockPlatinum,:is(#swg-pwhClockPlatinum,[data-sw-part="swg-pwhClockPlatinum"]))>stop:nth-child(1){stop-color:#edf4f1}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhClockPlatinum,:is(#swg-pwhClockPlatinum,[data-sw-part="swg-pwhClockPlatinum"]))>stop:nth-child(2){stop-color:var(--sw-night-metal)}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhClockPlatinum,:is(#swg-pwhClockPlatinum,[data-sw-part="swg-pwhClockPlatinum"]))>stop:nth-child(3){stop-color:#e0ebe6}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhClockPlatinum,:is(#swg-pwhClockPlatinum,[data-sw-part="swg-pwhClockPlatinum"]))>stop:nth-child(4){stop-color:var(--sw-night-shadow)}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhClockPlatinum,:is(#swg-pwhClockPlatinum,[data-sw-part="swg-pwhClockPlatinum"]))>stop:nth-child(5){stop-color:#b9cac2}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhClockPlatinum,:is(#swg-pwhClockPlatinum,[data-sw-part="swg-pwhClockPlatinum"]))>stop:nth-child(6){stop-color:#edf4f1}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhClockJade,:is(#swg-pwhClockJade,[data-sw-part="swg-pwhClockJade"]))>stop:nth-child(1){stop-color:#4b8e80}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhClockJade,:is(#swg-pwhClockJade,[data-sw-part="swg-pwhClockJade"]))>stop:nth-child(2){stop-color:#a3d8ca}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhClockJade,:is(#swg-pwhClockJade,[data-sw-part="swg-pwhClockJade"]))>stop:nth-child(3){stop-color:#d4e9e1}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhClockJade,:is(#swg-pwhClockJade,[data-sw-part="swg-pwhClockJade"]))>stop:nth-child(4){stop-color:#7ebdac}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhClockJade,:is(#swg-pwhClockJade,[data-sw-part="swg-pwhClockJade"]))>stop:nth-child(5){stop-color:#397c72}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhClockTickMetal,:is(#swg-pwhClockTickMetal,[data-sw-part="swg-pwhClockTickMetal"]))>stop:nth-child(1){stop-color:var(--sw-night-metal)}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhClockTickMetal,:is(#swg-pwhClockTickMetal,[data-sw-part="swg-pwhClockTickMetal"]))>stop:nth-child(2){stop-color:#e1eae6}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhClockTickMetal,:is(#swg-pwhClockTickMetal,[data-sw-part="swg-pwhClockTickMetal"]))>stop:nth-child(3){stop-color:var(--sw-night-shadow)}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhClockSecondJade,:is(#swg-pwhClockSecondJade,[data-sw-part="swg-pwhClockSecondJade"]))>stop:nth-child(1){stop-color:#d0eee4}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhClockSecondJade,:is(#swg-pwhClockSecondJade,[data-sw-part="swg-pwhClockSecondJade"]))>stop:nth-child(2){stop-color:#8ac7b5}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhClockSecondJade,:is(#swg-pwhClockSecondJade,[data-sw-part="swg-pwhClockSecondJade"]))>stop:nth-child(3){stop-color:#327a6d}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhRimGreen,:is(#swg-pwhRimGreen,[data-sw-part="swg-pwhRimGreen"]))>stop:nth-child(1){stop-color:#a4d5c7}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhRimGreen,:is(#swg-pwhRimGreen,[data-sw-part="swg-pwhRimGreen"]))>stop:nth-child(2){stop-color:#6cb6a4}
+:is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) :is(#pwhRimGreen,:is(#swg-pwhRimGreen,[data-sw-part="swg-pwhRimGreen"]))>stop:nth-child(3){stop-color:#3b8f80}
 :is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) .pw-day-track{stroke:var(--sw-night-track);opacity:1}
 :is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) .pw-day-progress{stroke:var(--sw-night-green)}
 :is(:root[data-theme="dark"] #calendarSpaceDialog[data-space="care"] #pwCare .pw-harmony-flower.is-face,#svWatchGallery[data-watch-theme="dark"]) .pw-clock-tick:not(.is-major){stroke:var(--sw-night-muted);opacity:.73}
@@ -435,7 +435,7 @@
 /* Harmony watch care controls: same fixed bezel, no extra card backgrounds. */
 #svWatchGallery .sw-care-trigger{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:29%;height:24%;min-width:44px;min-height:44px;border:0!important;border-radius:50%;background:transparent!important;box-shadow:none!important;touch-action:manipulation;user-select:none;-webkit-touch-callout:none;cursor:pointer;z-index:3}
 #svWatchGallery .sw-care-trigger:focus-visible{outline:2px solid #216d68;outline-offset:3px}
-#svWatchGallery .sw-stage.is-care-open :is(#swg-pwHarmonyFace,#swg-pwClockHour,#swg-pwClockMinute){opacity:0!important;visibility:hidden;pointer-events:none}
+#svWatchGallery .sw-stage.is-care-open :is(:is(#swg-pwHarmonyFace,[data-sw-part="swg-pwHarmonyFace"]),:is(#swg-pwClockHour,[data-sw-part="swg-pwClockHour"]),:is(#swg-pwClockMinute,[data-sw-part="swg-pwClockMinute"])){opacity:0!important;visibility:hidden;pointer-events:none}
 #svWatchGallery .sw-stage.is-care-open:not(.is-care-circle) .pw-harmony-core{opacity:0!important;visibility:hidden;pointer-events:none}
 #svWatchGallery .sw-stage.is-care-circle .pw-harmony-core{opacity:1!important;visibility:visible;pointer-events:none}
 /* Fine satin bezel only while the Care circle is open. */
@@ -533,7 +533,7 @@
 #svWatchGallery .sw-stage.is-classic .pw-clock-minute{stroke-width:2.8!important}
 #svWatchGallery .sw-stage.is-classic .pw-clock-second{r:1.65!important}
 #svWatchGallery .sw-stage.is-chameleon :is(.pw-clock-hour-rim,.pw-clock-minute-rim){stroke:var(--sw-hand-edge)!important}
-#svWatchGallery .sw-stage.is-digital:not(.is-remote-open) :is(#swg-pwClockHour,#swg-pwClockMinute){display:inline}
+#svWatchGallery .sw-stage.is-digital:not(.is-remote-open) :is(:is(#swg-pwClockHour,[data-sw-part="swg-pwClockHour"]),:is(#swg-pwClockMinute,[data-sw-part="swg-pwClockMinute"])){display:inline}
 #svWatchGallery .sw-stage.is-digital .pw-clock-hour-rim{stroke-width:4.8!important}
 #svWatchGallery .sw-stage.is-digital .pw-clock-minute-rim{stroke-width:3.5!important}
 #svWatchGallery .sw-stage.is-digital .pw-clock-hour{stroke-width:3.8!important}
@@ -551,16 +551,16 @@
 #svWatchGallery .sw-stage[data-shape="square"].is-live-face .sw-square-live-depth{display:inline!important;pointer-events:none}
 #svWatchGallery .sw-stage[data-shape="square"].is-live-face .pw-harmony-core{transform:scale(3.55)}
 #svWatchGallery .sw-stage[data-shape="square"].is-live-face .pw-harmony-live-surface canvas{filter:contrast(1.055) saturate(1.045)}
-#svWatchGallery[data-watch-theme="dark"] #sw-square-live-aura stop:nth-child(1){stop-color:var(--sw-night-aura)}
-#svWatchGallery[data-watch-theme="dark"] #sw-square-live-aura stop:nth-child(2){stop-color:var(--sw-night-mid)}
-#svWatchGallery[data-watch-theme="dark"] #sw-square-live-aura stop:nth-child(3){stop-color:var(--sw-night-base)}
-#svWatchGallery[data-watch-theme="dark"] #sw-square-live-aura stop:nth-child(4){stop-color:var(--sw-night-edge)}
-#svWatchGallery[data-watch-theme="light"] #sw-square-live-aura stop:nth-child(1){stop-color:#fff}
-#svWatchGallery[data-watch-theme="light"] #sw-square-live-aura stop:nth-child(2){stop-color:#eaf3f0}
-#svWatchGallery[data-watch-theme="light"] #sw-square-live-aura stop:nth-child(3){stop-color:#e1ebe7}
-#svWatchGallery[data-watch-theme="light"] #sw-square-live-aura stop:nth-child(4){stop-color:#cfdfda}
-#svWatchGallery[data-watch-theme="light"] #sw-square-live-shadow stop:nth-child(1){stop-opacity:.17;stop-color:#456d65}
-#svWatchGallery[data-watch-theme="light"] #sw-square-live-shadow stop:nth-child(2){stop-opacity:.07;stop-color:#456d65}
+#svWatchGallery[data-watch-theme="dark"] :is(#sw-square-live-aura,[data-sw-part="sw-square-live-aura"]) stop:nth-child(1){stop-color:var(--sw-night-aura)}
+#svWatchGallery[data-watch-theme="dark"] :is(#sw-square-live-aura,[data-sw-part="sw-square-live-aura"]) stop:nth-child(2){stop-color:var(--sw-night-mid)}
+#svWatchGallery[data-watch-theme="dark"] :is(#sw-square-live-aura,[data-sw-part="sw-square-live-aura"]) stop:nth-child(3){stop-color:var(--sw-night-base)}
+#svWatchGallery[data-watch-theme="dark"] :is(#sw-square-live-aura,[data-sw-part="sw-square-live-aura"]) stop:nth-child(4){stop-color:var(--sw-night-edge)}
+#svWatchGallery[data-watch-theme="light"] :is(#sw-square-live-aura,[data-sw-part="sw-square-live-aura"]) stop:nth-child(1){stop-color:#fff}
+#svWatchGallery[data-watch-theme="light"] :is(#sw-square-live-aura,[data-sw-part="sw-square-live-aura"]) stop:nth-child(2){stop-color:#eaf3f0}
+#svWatchGallery[data-watch-theme="light"] :is(#sw-square-live-aura,[data-sw-part="sw-square-live-aura"]) stop:nth-child(3){stop-color:#e1ebe7}
+#svWatchGallery[data-watch-theme="light"] :is(#sw-square-live-aura,[data-sw-part="sw-square-live-aura"]) stop:nth-child(4){stop-color:#cfdfda}
+#svWatchGallery[data-watch-theme="light"] :is(#sw-square-live-shadow,[data-sw-part="sw-square-live-shadow"]) stop:nth-child(1){stop-opacity:.17;stop-color:#456d65}
+#svWatchGallery[data-watch-theme="light"] :is(#sw-square-live-shadow,[data-sw-part="sw-square-live-shadow"]) stop:nth-child(2){stop-opacity:.07;stop-color:#456d65}
 #svWatchGallery .sw-stage[data-shape="round"] .sw-live-presence{font-size:clamp(7px,2.25vw,10px);letter-spacing:.105em}
 
 /* SEYVEO Energy Saver: same native watch, no copied dial or second renderer. */
@@ -646,74 +646,52 @@
 #svWatchGallery .sw-saver-review strong::before{content:'';flex:none;width:5px;height:5px;background:#87c5b0;border-radius:50%}
 #svWatchGallery .sw-saver-review small{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 12px/1.25 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
 #svWatchGallery .sw-saver-track .sw-saver-restart{min-height:26px;padding:2px 14px!important;border:1px solid currentColor!important;border-radius:999px!important;color:inherit;background:transparent!important;box-shadow:none!important;font:500 11px/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;cursor:pointer}
-#svWatchGallery.is-power-saver .sw-stage[data-face="pixel"] #sw-segments rect{transition:opacity .09s linear}
+#svWatchGallery.is-power-saver .sw-stage[data-face="pixel"] :is(#sw-segments,[data-sw-part="sw-segments"]) rect{transition:opacity .09s linear}
 @media(max-height:500px){
  #svWatchGallery .sw-saver-track{gap:0}
  #svWatchGallery .sw-saver-track .sw-saver-restart{min-height:20px;padding:1px 10px!important}
  #svWatchGallery .sw-saver-track:has(.sw-saver-restart:not([hidden])) small{display:none}
 }
 
-/* Native iOS Harmony: keep the original concentric geometry and use dependable solid SVG paint in both modes. */
-#svWatchGallery .sw-stage[data-native-ring-paint="true"][data-face="harmony"]:not(.is-care-open) #swg-pwHarmonyFace{opacity:1;visibility:visible;transform:none;transition:none}
-#svWatchGallery .sw-stage[data-native-ring-paint="true"][data-face="harmony"] .pw-face-edge{stroke:#94ada5}
-#svWatchGallery .sw-stage[data-native-ring-paint="true"][data-face="harmony"] .pw-face-track{stroke:#dbe8e3}
-#svWatchGallery .sw-stage[data-native-ring-paint="true"][data-face="harmony"] .pw-face-progress{stroke:#216d68}
-#svWatchGallery[data-watch-theme="dark"] .sw-stage[data-native-ring-paint="true"][data-face="harmony"] .pw-face-edge{stroke:#80938e}
-#svWatchGallery[data-watch-theme="dark"] .sw-stage[data-native-ring-paint="true"][data-face="harmony"] .pw-face-track{stroke:#4e615c}
-#svWatchGallery[data-watch-theme="dark"] .sw-stage[data-native-ring-paint="true"][data-face="harmony"] .pw-face-progress{stroke:#83c4b1}
 #svWatchGallery.is-power-saver .sw-stage.is-care-circle :is(.sw-care-leaf,.sw-care-center){pointer-events:none!important;cursor:default}
 
 #svWatchGallery.is-power-saver:not(.is-saver-editing) > .sw-saver-presence,#svWatchGallery.is-power-saver:not(.is-saver-editing) > .sw-saver-track{pointer-events:none}
 #svWatchGallery.is-power-saver:not(.is-saver-editing) .sw-saver-restart{pointer-events:auto}
 
-/* Native iOS Harmony: a single ring renderer, no duplicate SVG rings. */
-#svWatchGallery .sw-stage > canvas.sw-native-rings{
- position:absolute!important;display:none;pointer-events:none!important;z-index:0;
- margin:0!important;padding:0!important;border:0!important;transform:none!important;
- max-width:none!important;max-height:none!important;background:transparent!important;box-shadow:none!important;
-}
-#svWatchGallery .sw-stage[data-face="harmony"][data-native-rings-ready="true"]:not(.is-care-open) > canvas.sw-native-rings{display:block}
-#svWatchGallery .sw-stage[data-native-ring-paint="true"] #swg-pwHarmonyFace{display:none!important}
 
-/* Ambient face carousel. The center is the original live stage; previews are static SVG. */
+/* Ambient: three matching dial surfaces, directly following the gesture.
+   Only the center has the shared live renderer; previews are static SVG. */
 #svWatchGallery .sw-saver-carousel,#svWatchGallery .sw-saver-picker-label{display:none!important}
 #svWatchGallery.is-power-saver.is-saver-editing > .sw-choices{display:none!important}
 #svWatchGallery.is-power-saver.is-saver-editing > .sw-stage{
  grid-row:2;grid-column:1;z-index:2;align-self:center;justify-self:center;
- width:min(340px,56vw,40vh)!important;touch-action:none;
+ width:min(340px,61vw,44vh)!important;touch-action:none;
+ transform:translateX(var(--sw-carousel-x,0px)) scale(var(--sw-carousel-scale,1));
+ opacity:var(--sw-carousel-opacity,1);transform-origin:center;
 }
 #svWatchGallery.is-power-saver.is-saver-editing > .sw-saver-carousel{
- display:grid!important;grid-row:2;grid-column:1;grid-template-columns:1fr 1fr;
- width:min(100%,720px);height:100%;min-height:0;align-items:center;justify-self:center;
- pointer-events:none;z-index:1;touch-action:none;
+ position:relative;display:block!important;grid-row:2;grid-column:1;
+ width:100%;height:100%;min-height:0;align-self:center;justify-self:center;
+ pointer-events:none;z-index:3;touch-action:none;
 }
 #svWatchGallery .sw-saver-carousel button{
- display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
- width:min(20vw,126px);min-width:0;max-width:100%;padding:0!important;
- color:inherit;background:transparent!important;border:0!important;box-shadow:none!important;
- pointer-events:auto;touch-action:none;cursor:pointer;opacity:.73;
- transition:opacity .2s ease,scale .2s ease;
+ position:absolute;display:block;left:50%;top:50%;
+ width:min(340px,61vw,44vh);min-width:0;max-width:none;aspect-ratio:320/390;
+ padding:0!important;color:inherit;background:transparent!important;
+ border:0!important;border-radius:0!important;box-shadow:none!important;
+ pointer-events:auto;touch-action:none;cursor:pointer;transform-origin:center;
+ transform:translate(-50%,-50%) translateX(var(--sw-carousel-x,0px)) scale(var(--sw-carousel-scale,.72));
+ opacity:var(--sw-carousel-opacity,.48);
 }
-#svWatchGallery .sw-saver-carousel button:first-child{justify-self:start}
-#svWatchGallery .sw-saver-carousel button:last-child{justify-self:end}
-#svWatchGallery .sw-saver-carousel button:hover,#svWatchGallery .sw-saver-carousel button:focus-visible{opacity:1}
-#svWatchGallery .sw-saver-carousel button:active{scale:.95}
-#svWatchGallery .sw-saver-carousel svg{width:100%;height:auto;overflow:visible}
-#svWatchGallery .sw-saver-carousel button span{font-size:clamp(9px,2.4vw,12px);line-height:1.15;text-align:center;white-space:normal}
-#svWatchGallery .sw-preview-case{fill:var(--sw-preview-base,#dce7e2);stroke:var(--sw-preview-metal,#8ca49b);stroke-width:1.8}
-#svWatchGallery .sw-preview-tick{stroke:currentColor;opacity:.54;stroke-width:.55}
-#svWatchGallery .sw-preview-tick.major{stroke-width:1.2;opacity:.9}
-#svWatchGallery .sw-preview-hand{fill:none;stroke:currentColor;stroke-width:2.7;stroke-linecap:round}
-#svWatchGallery .sw-preview-hand.minute{stroke-width:1.7}
-#svWatchGallery .sw-preview-ring{fill:none;stroke:currentColor;stroke-width:2.4;opacity:.17}
-#svWatchGallery .sw-preview-progress{fill:none;stroke:var(--sw-preview-accent,#216d68);stroke-width:2.4;stroke-linecap:round}
-#svWatchGallery .sw-preview-live{fill:var(--sw-preview-accent,#216d68);opacity:.13}
-#svWatchGallery .sw-preview-signature{fill:none;stroke:var(--sw-preview-accent,#216d68);stroke-width:7;stroke-linecap:round}
-#svWatchGallery .sw-preview-numbers text,#svWatchGallery .sw-preview-time{fill:currentColor;text-anchor:middle;dominant-baseline:central;font:500 9px system-ui}
-#svWatchGallery .sw-preview-time{font-size:23px;font-weight:300;font-variant-numeric:tabular-nums}
-#svWatchGallery .sw-preview-time.pixel{font-family:monospace;font-weight:600;letter-spacing:-1px}
-#svWatchGallery .sw-preview-bar{fill:var(--sw-preview-accent,#216d68)}
-#svWatchGallery[data-watch-theme="dark"] .sw-saver-carousel{--sw-preview-base:var(--sw-night-mid);--sw-preview-metal:var(--sw-night-metal);--sw-preview-accent:var(--sw-night-green)}
+#svWatchGallery .sw-saver-carousel .sw-preview-stage{
+ display:block;position:relative;width:100%!important;height:100%;margin:0!important;aspect-ratio:320/390;
+ pointer-events:none!important;touch-action:none;overflow:visible;
+}
+#svWatchGallery .sw-saver-carousel .sw-preview-stage *{pointer-events:none!important;transition:none!important;animation:none!important}
+#svWatchGallery.is-power-saver.is-saver-editing.is-carousel-settling > .sw-stage,
+#svWatchGallery.is-power-saver.is-saver-editing.is-carousel-settling .sw-saver-carousel button{
+ transition:transform 340ms cubic-bezier(.22,.78,.2,1),opacity 340ms cubic-bezier(.22,.78,.2,1)!important;
+}
 #svWatchGallery.is-power-saver.is-saver-editing > .sw-saver-picker-label{
  display:grid!important;grid-row:4;grid-column:1;gap:5px;text-align:center;justify-items:center;align-self:center;
 }
@@ -724,8 +702,12 @@
 #svWatchGallery .sw-saver-picker-dots i.is-current{width:14px;border-radius:5px;opacity:.9}
 @media(max-height:500px){
  #svWatchGallery.is-power-saver.is-saver-editing > .sw-stage{grid-column:1;grid-row:1 / 4;width:min(54%,54vh)!important}
- #svWatchGallery.is-power-saver.is-saver-editing > .sw-saver-carousel{grid-column:1;grid-row:1 / 4;width:100%}
- #svWatchGallery .sw-saver-carousel button{width:min(20%,80px);min-width:38px}
+ #svWatchGallery.is-power-saver.is-saver-editing > .sw-saver-carousel{grid-column:1;grid-row:1 / 4}
+ #svWatchGallery .sw-saver-carousel button{width:min(54%,54vh)}
  #svWatchGallery.is-power-saver.is-saver-editing > .sw-saver-picker-label{grid-column:2;grid-row:3}
 }
-@media(prefers-reduced-motion:reduce){#svWatchGallery .sw-saver-carousel button,#svWatchGallery .sw-saver-picker-dots i{transition:none!important}}
+@media(prefers-reduced-motion:reduce){
+ #svWatchGallery.is-power-saver.is-saver-editing.is-carousel-settling > .sw-stage,
+ #svWatchGallery.is-power-saver.is-saver-editing.is-carousel-settling .sw-saver-carousel button,
+ #svWatchGallery .sw-saver-picker-dots i{transition:none!important}
+}
