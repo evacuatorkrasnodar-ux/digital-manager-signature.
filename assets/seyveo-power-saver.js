@@ -3,8 +3,12 @@
 'use strict';
 const KEY='seyveo-power-saver-v1',root=document.documentElement;
 const watch=()=>window.SEYVEO_WATCH,active=()=>!!watch()?.powerSaverActive?.();
-let prefs={enabled:true,delay:30,motion:true};
-try{const p=JSON.parse(localStorage.getItem(KEY)||'null');if(p){prefs.enabled=p.enabled!==false;prefs.motion=p.motion!==false;if([15,30,60,120,300].includes(p.delay))prefs.delay=p.delay;}}catch{}
+const DEFAULT_DELAY=30,DELAYS=[15,30,60,120,300],MIGRATION=KEY+'-delay30-v2';
+let prefs={enabled:true,delay:DEFAULT_DELAY,motion:true};
+try{const p=JSON.parse(localStorage.getItem(KEY)||'null');if(p){prefs.enabled=p.enabled!==false;prefs.motion=p.motion!==false;if(DELAYS.includes(p.delay))prefs.delay=p.delay;}
+ // One-time reset of the old 15-second setting; subsequent explicit choices are preserved.
+ if(localStorage.getItem(MIGRATION)!=='1'){if(prefs.delay===15){prefs.delay=DEFAULT_DELAY;localStorage.setItem(KEY,JSON.stringify(prefs));}localStorage.setItem(MIGRATION,'1');}
+}catch{}
 let timer=0,settings=null,entered=0,gravity=null,motionSamples=0,orientationBase=null,orientationSamples=0,lastMotionAt=0,lastOrientationAt=0,lastWakeReason='',permission='unknown',lastTouchAt=0;
 const motionSupported=()=>typeof window.DeviceMotionEvent!=='undefined'||typeof window.DeviceOrientationEvent!=='undefined';
 function save(){try{localStorage.setItem(KEY,JSON.stringify(prefs))}catch{}}
@@ -12,7 +16,7 @@ function eligible(){
  if(!prefs.enabled||document.hidden||active()||document.querySelector('dialog[open]'))return false;
  if(!['','#home','#sayvi-music'].includes(location.hash))return false;
  const el=document.activeElement;if(el?.matches('input:not([type="range"]),textarea,select,[contenteditable="true"]'))return false;
- if(root.classList.contains('seyveo-conversation'))return false;
+ if(root.classList.contains('seyveo-conversation')||root.classList.contains('sv-home-care-active'))return false;
  const menu=document.getElementById('svNowMenu');if(menu&&!menu.hidden&&menu.getClientRects().length)return false;
  return true;
 }
@@ -31,7 +35,10 @@ function onAmbient(e){
 }
 document.addEventListener('seyveo:ambient-state',onAmbient);
 function activity(e){if(e?.isTrusted===false)return;if(active()&&['pointerdown','touchstart'].includes(e?.type)){lastTouchAt=performance.now();return;}if(!active())arm();}
-for(const event of ['pointerdown','keydown','touchstart','wheel','input'])document.addEventListener(event,activity,{capture:true,passive:true});
+for(const event of ['pointerdown','pointerup','keydown','touchstart','touchend','wheel','scroll','input','change','focusin'])document.addEventListener(event,activity,{capture:true,passive:true});
+// Mouse movement counts as activity on desktop, with throttling to avoid timer churn.
+let lastMouseActivity=0;
+document.addEventListener('pointermove',e=>{if(active()||e.pointerType!=='mouse'||e.isTrusted===false)return;const now=performance.now();if(now-lastMouseActivity>=500){lastMouseActivity=now;activity(e);}}, {capture:true,passive:true});
 window.addEventListener('hashchange',()=>{if(active())exit();arm();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(timer);timer=0;if(active())exit();}else arm();});
 window.addEventListener('pagehide',()=>{clearTimeout(timer);timer=0;if(active())exit();});
@@ -79,7 +86,7 @@ function buildSettings(){
  const style=document.createElement('style');style.textContent='#svPowerSaverDialog{box-sizing:border-box;width:min(92vw,400px);max-height:90vh;margin:auto;padding:16px;border:0;border-radius:26px;background:var(--card,#fff);color:var(--text,#203c36);box-shadow:0 12px 50px #173a3020;overflow:auto}#svPowerSaverDialog::backdrop{background:#12252155}#svPowerSaverDialog header{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;margin-bottom:8px}#svPowerSaverDialog header button{width:44px;height:44px;background:transparent!important;border:0!important;box-shadow:none!important;color:#216d68}#svPowerSaverDialog header svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}#svPowerSaverDialog .ps-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;font:500 13px system-ui}#svPowerSaverDialog input[type=checkbox]{accent-color:#216d68;width:22px;height:22px;flex:none}#svPowerSaverDialog select{max-width:136px;padding:7px;border:1px solid #78958e44;border-radius:10px;background:var(--card2,#f4f7f6);color:inherit;font:inherit}#svPowerSaverDialog .ps-action{display:block;width:100%;min-height:44px;margin-top:8px;border:0!important;border-radius:999px;background:var(--sv-volume-card-face,#edf4f1);color:inherit;font:500 13px system-ui}#svPowerSaverDialog p,#svPowerSaverDialog small{font:400 11px/1.4 system-ui;color:var(--secondary,#52736a);text-align:center}#svPowerSaverDialog [hidden]{display:none!important}';
  document.head.append(style);document.body.append(d);
  d.querySelector('[data-ps-close]').addEventListener('click',()=>d.close());
- d.querySelector('#psEnabled').addEventListener('change',e=>{prefs.enabled=e.target.checked;save();arm();});
+ d.querySelector('#psEnabled').addEventListener('change',e=>{prefs.enabled=e.target.checked;d.querySelector('#psDelay').disabled=!prefs.enabled;save();arm();});
  d.querySelector('#psDelay').addEventListener('change',e=>{prefs.delay=Number(e.target.value);save();arm();});
  d.querySelector('#psMotion').addEventListener('change',e=>{prefs.motion=e.target.checked;save();paintSensorStatus();if(prefs.motion)void permitMotion();});
  d.querySelector('[data-ps-sensors]').addEventListener('click',()=>{if(!prefs.motion){prefs.motion=true;d.querySelector('#psMotion').checked=true;save();}void permitMotion();});
@@ -89,7 +96,7 @@ function buildSettings(){
 }
 function openSettings(){
  if(!settings)settings=buildSettings();if(settings.open)return;
- settings.querySelector('#psEnabled').checked=prefs.enabled;settings.querySelector('#psDelay').value=String(prefs.delay);settings.querySelector('#psMotion').checked=prefs.motion;settings.showModal();paintSensorStatus();settings.dispatchEvent(new Event('ps-open'));
+ settings.querySelector('#psEnabled').checked=prefs.enabled;settings.querySelector('#psDelay').disabled=!prefs.enabled;settings.querySelector('#psDelay').value=String(prefs.delay);settings.querySelector('#psMotion').checked=prefs.motion;settings.showModal();paintSensorStatus();settings.dispatchEvent(new Event('ps-open'));
 }
 document.addEventListener('click',e=>{if(e.target.closest?.('#svPowerSaverSettings,#svPowerSaverMusic'))openSettings();});
 function init(){
