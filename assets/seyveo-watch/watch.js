@@ -133,11 +133,13 @@ function classicNumbers(round=false){
  }).join('');
 }
 // Start at twelve o'clock rather than the upper-left corner.
+// iOS WebKit can paint a transformed SVG foreignObject at its unscaled origin.
+const nativeWatchCore=/iPhone|iPad|iPod/i.test(navigator.userAgent||'')||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function gallerySvg(){
  const round='<g class="sw-round-surface"><g fill="none"><circle cx="160" cy="160" r="150" stroke="url(#pwhRimMetal)" stroke-width="8.4"/><circle cx="160" cy="160" r="154" stroke="#fdfefe" stroke-width=".8"/><circle cx="160" cy="160" r="146" stroke="url(#pwhRimInset)" stroke-width="1.2"/></g><circle cx="160" cy="160" r="145.5" fill="url(#pwhPearl)"/><g class="pw-harmony-final-field"><circle cx="160" cy="160" r="145.5" fill="url(#pwhFinalAura)"/></g></g>';
  const square='<g class="sw-square-surface"><rect x="7" y="-25" width="306" height="370" rx="51" fill="url(#pwhPearl)" stroke="url(#pwhRimMetal)" stroke-width="8"/><rect x="11" y="-21" width="298" height="362" rx="47" fill="none" stroke="#fff" stroke-width=".9"/><rect x="15" y="-17" width="290" height="354" rx="43" fill="none" stroke="url(#pwhRimInset)" stroke-width="1.15"/><g class="pw-harmony-final-field"><rect x="16" y="-16" width="288" height="352" rx="42" fill="url(#pwhFinalAura)"/></g><g class="sw-square-live-depth" style="display:none"><rect x="17" y="-15" width="286" height="350" rx="41" fill="url(#sw-square-live-aura)"/><ellipse cx="160" cy="233" rx="93" ry="31" fill="url(#sw-square-live-shadow)"/></g><g class="sw-square-ticks">'+squareTicks()+'</g></g>';
  const classic='<g class="sw-classic"><g class="sw-classic-round">'+classicNumbers(true)+'</g><g class="sw-classic-square">'+classicNumbers()+'</g><text x="160" y="72" class="sw-brand" text-anchor="middle">SEYVEO</text><text x="160" y="241" class="sw-date" id="sw-classic-date" text-anchor="middle"></text><circle cx="160" cy="160" r="5.8" fill="#dce8e4" stroke="#216d68" stroke-width="1.3"/><circle cx="160" cy="160" r="2.8" fill="#216d68"/></g>';
- return '<svg viewBox="0 -35 320 390" aria-hidden="true">'+prefixed('<defs>'+sharedDefs+analogDefs+'<radialGradient id="sw-square-live-aura" gradientUnits="userSpaceOnUse" cx="148" cy="137" r="205"><stop offset="0" stop-color="#365752"/><stop offset=".38" stop-color="#29423a"/><stop offset=".72" stop-color="#172b27"/><stop offset="1" stop-color="#0b1413"/></radialGradient><radialGradient id="sw-square-live-shadow"><stop offset="0" stop-color="#02090b" stop-opacity=".5"/><stop offset=".5" stop-color="#02090b" stop-opacity=".22"/><stop offset="1" stop-color="#02090b" stop-opacity="0"/></radialGradient><radialGradient id="sw-chameleon-gradient" cx="45%" cy="30%" r="78%"><stop class="sw-chameleon-top" stop-color="#315759"/><stop offset="1" class="sw-chameleon-bottom" stop-color="#101c21"/></radialGradient></defs>'+round+square+analogMarkup())+digitalMarkup()+'<g class="sw-chameleon-hub"><circle cx="160" cy="160" r="5" fill="#dce8e4"/><circle cx="160" cy="160" r="2.7"/></g>'+'<g class="pw-harmony-core"><foreignObject x="130" y="130" width="60" height="60"><div xmlns="http://www.w3.org/1999/xhtml" class="pw-harmony-live-surface"><canvas data-seyveo-signature="care" width="64" height="64" aria-hidden="true"></canvas></div></foreignObject></g>'+classic+'</svg>';
+ return '<svg viewBox="0 -35 320 390" aria-hidden="true">'+prefixed('<defs>'+sharedDefs+analogDefs+'<radialGradient id="sw-square-live-aura" gradientUnits="userSpaceOnUse" cx="148" cy="137" r="205"><stop offset="0" stop-color="#365752"/><stop offset=".38" stop-color="#29423a"/><stop offset=".72" stop-color="#172b27"/><stop offset="1" stop-color="#0b1413"/></radialGradient><radialGradient id="sw-square-live-shadow"><stop offset="0" stop-color="#02090b" stop-opacity=".5"/><stop offset=".5" stop-color="#02090b" stop-opacity=".22"/><stop offset="1" stop-color="#02090b" stop-opacity="0"/></radialGradient><radialGradient id="sw-chameleon-gradient" cx="45%" cy="30%" r="78%"><stop class="sw-chameleon-top" stop-color="#315759"/><stop offset="1" class="sw-chameleon-bottom" stop-color="#101c21"/></radialGradient></defs>'+round+square+analogMarkup())+digitalMarkup()+'<g class="sw-chameleon-hub"><circle cx="160" cy="160" r="5" fill="#dce8e4"/><circle cx="160" cy="160" r="2.7"/></g>'+(nativeWatchCore?'':'<g class="pw-harmony-core"><foreignObject x="130" y="130" width="60" height="60"><div xmlns="http://www.w3.org/1999/xhtml" class="pw-harmony-live-surface"><canvas data-seyveo-signature="care" width="64" height="64" aria-hidden="true"></canvas></div></foreignObject></g>')+classic+'</svg>';
 }
 
 let dialog=null,stage=null,face='harmony',shape='round',timer=0,lastSecond=-1,lastMinute='',lastData=-1,previousFocus=null,spoke=false,powerSaver=false,saverEditing=false,saverHold=0,saverIdle=0,saverGesture=null,saverSuppress=0,lastSaverSpectrum=0,lastSaverTrack='',lastSaverPlaying=null;
@@ -306,7 +308,7 @@ function selectFace(id){
  dialog.querySelectorAll('[data-sw-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.swChoice===id)));
  dialog.querySelector('.sw-name').textContent=FACES.find(f=>f.id===id).name;
  dialog.querySelector('.sw-status').textContent=id==='live'?'Коснись Сэйви — время. Удерживай — разговор.':id==='classic'?'Классический стрелочный циферблат.':hasSpectrum()?'Коснись спектра, чтобы открыть пульт музыки.':'';
- lastSecond=-1;lastMinute='';lastData=-1;smooth.fill(0);tick();window.SEYVEO_SIGNATURE?.wake?.();
+ lastSecond=-1;lastMinute='';lastData=-1;smooth.fill(0);layoutNativeWatchCore();tick();window.SEYVEO_SIGNATURE?.wake?.();
 }
 const PALETTES=Object.freeze([{"id":"auto","label":"Авто","color":"linear-gradient(135deg,#f3f5f5 0%,#dce2e3 49.8%,#343e43 50.2%,#20282c 100%)"},{"id":"white","label":"White Velvet","color":"linear-gradient(145deg,#fff,#d7e8e1)"},{"id":"graphite","label":"Classic Graphite","color":"linear-gradient(145deg,#65727b,#191e24)"},{"id":"emerald","label":"Emerald Royale","color":"linear-gradient(145deg,#48766a,#101c1b)"},{"id":"sapphire","label":"Midnight Sapphire","color":"linear-gradient(145deg,#536c96,#121b2d)"},{"id":"plum","label":"Copper Dune","color":"linear-gradient(145deg,#a0806d,#241c1c)"},{"id":"red","label":"Signature Red","color":"radial-gradient(ellipse at 30% 20%,#c7b9b31c 0%,transparent 55%),linear-gradient(145deg,#641f1f 0%,#4D0000 33%,#581011 49%,#4D0000 63%,#290000 100%)"}]),paletteKey='seyveo-watch-palette-v2';
 function getPalette(){try{if(powerSaver){const p=localStorage.getItem('seyveo-saver-palette-v2');return PALETTES.some(x=>x.id===p)?p:'graphite';}const p=localStorage.getItem(paletteKey);if(PALETTES.some(x=>x.id===p))return p;const legacy=localStorage.getItem('seyveo-watch-palette-v1');return legacy!=='auto'&&PALETTES.some(x=>x.id===legacy)?legacy:'graphite'}catch{return 'graphite'}}
@@ -720,6 +722,21 @@ function bindLiveWatchVoice(){
  button.addEventListener('keyup',e=>{if(e.code!=='Space'||livePress?.id!=='keyboard')return;e.preventDefault();const wasLong=livePress.started;finish({pointerId:'keyboard'});if(!wasLong)button.click();});
  document.addEventListener('seyveo:voice-status',e=>{if(!liveReplyActive||!dialog?.open||face!=='live')return;if(e.detail?.stage==='error'){liveReplyActive=false;liveHint(dialog.querySelector('.sw-status').textContent+' · Озвучивание недоступно.');}else if(e.detail?.stage==='idle')liveReplyActive=false;});
 }
+let mobileCoreResize=null;
+function layoutNativeWatchCore(){
+ if(!nativeWatchCore||!stage||!dialog?.open)return;
+ const canvas=stage.querySelector('.sw-native-signature'),svg=stage.querySelector(':scope > svg');
+ if(!canvas||!svg)return;
+ const box=svg.getBoundingClientRect(),host=stage.getBoundingClientRect();
+ const unit=Math.min(box.width/320,box.height/390);
+ if(!Number.isFinite(unit)||unit<=0)return;
+ // Same optical dimensions as the existing SVG transforms; viewBox center is (160,160).
+ const side=60*(face==='live'?(shape==='square'?3.55:3.35):1.22)*unit;
+ const values={width:side,height:side,left:box.left-host.left+(box.width-side)/2,top:box.top-host.top+(box.height-side)/2};
+ let changed=false;
+ for(const [name,n] of Object.entries(values)){const value=n.toFixed(3)+'px';if(canvas.style[name]!==value){canvas.style[name]=value;changed=true;}}
+ if(changed)window.SEYVEO_SIGNATURE?.wake?.();
+}
 function createGallery(){
  dialog=document.createElement('dialog');dialog.id='svWatchGallery';dialog.setAttribute('aria-labelledby','sw-gallery-title');
  dialog.innerHTML='<header class="sw-header"><button type="button" class="sw-close" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg></button><strong id="sw-gallery-title">Циферблаты</strong><span></span></header><div class="sw-shapes" role="group" aria-label="Форма часов"><button type="button" data-sw-shape="round">Круглые</button><button type="button" data-sw-shape="square">Прямоугольные</button></div><div class="sw-stage pw-harmony-flower is-face" role="group">'+gallerySvg()+'<div class="sw-live-presence" role="status" aria-live="polite" hidden><span class="sw-live-presence-letters"></span><span class="sw-live-presence-light" aria-hidden="true"></span></div><button type="button" class="sw-time-button" aria-label="Сказать время. Удержание — разговор с Сэйви"></button>'+remoteMarkup()+careMarkup()+'</div><p class="sw-name"></p>'+paletteMarkup()+'<div class="sw-choices" role="group" aria-label="Выбор циферблата">'+FACES.map(f=>'<button type="button" data-sw-choice="'+f.id+'" aria-label="'+f.name+' — '+f.label+'">'+f.name+'</button>').join('')+'</div><p class="sw-status"></p><p class="sw-note">Выбор сохраняется на этом устройстве. Для установки на физические часы потребуется нативное приложение.</p>';
@@ -727,7 +744,14 @@ function createGallery(){
  dialog.querySelector('.sw-saver-return').addEventListener('click',()=>{if(performance.now()<saverSuppress)return;if(saverEditing)closeSaverPicker();else closePowerSaver();});
  bindSaverGestures();
  dialog.addEventListener('click',event=>{if(!powerSaver||saverEditing||performance.now()<saverSuppress||event.defaultPrevented)return;const target=event.target;if(target===dialog||target===stage||target.closest('.sw-saver-presence,.sw-saver-track'))closePowerSaver();});
- document.body.append(dialog);stage=dialog.querySelector('.sw-stage');part(stage,'pwClockSecond').setAttribute('r','1.65');for(const selector of ['.pw-clock-tick','.sw-square-tick'])stage.querySelectorAll(selector).forEach((tick,i)=>tick.style.setProperty('--sw-tick-delay',String(i*32)+'ms'));bindRemote();bindCareWatch();bindLiveWatchVoice();
+ document.body.append(dialog);stage=dialog.querySelector('.sw-stage');
+ if(nativeWatchCore){
+  const canvas=document.createElement('canvas');canvas.className='sw-native-signature';canvas.dataset.seyveoSignature='care';canvas.width=canvas.height=64;canvas.setAttribute('aria-hidden','true');
+  stage.querySelector(':scope > svg').after(canvas);
+  if(typeof ResizeObserver==='function'){mobileCoreResize=new ResizeObserver(layoutNativeWatchCore);mobileCoreResize.observe(stage);}
+  window.addEventListener('resize',layoutNativeWatchCore,{passive:true});
+ }
+ part(stage,'pwClockSecond').setAttribute('r','1.65');for(const selector of ['.pw-clock-tick','.sw-square-tick'])stage.querySelectorAll(selector).forEach((tick,i)=>tick.style.setProperty('--sw-tick-delay',String(i*32)+'ms'));bindRemote();bindCareWatch();bindLiveWatchVoice();
  document.addEventListener('seyveo:voice-status',e=>{if(!dialog.open||face!=='live'||!spoke)return;liveStatusVoice=e.detail?.stage||'';paintLiveStatus();});
  for(const event of ['online','offline'])window.addEventListener(event,()=>paintLiveStatus());
  document.addEventListener('visibilitychange',()=>paintLiveStatus());
@@ -746,10 +770,10 @@ function createGallery(){
  dialog.addEventListener('close',()=>{if(dialog.open)return;finishPowerSaver();liveStatusVoice='';paintLiveStatus();cancelLiveVoice();chameleonIdleSince=null;chameleonPlayedTrack='';chameleonTrack='';closeCareWatch();setRemote(false,false);clearTimeout(timer);timer=0;if(spoke){window.SEYVEO_PRIVATE_VOICE?.stop?.();spoke=false}window.SEYVEO_SIGNATURE?.wake?.();previousFocus?.focus?.({preventScroll:true})});
 }
 function armSaverPicker(){clearTimeout(saverIdle);if(powerSaver&&saverEditing&&!saverGesture)saverIdle=setTimeout(closeSaverPicker,6500);}
-function closeSaverPicker(){clearTimeout(saverIdle);saverEditing=false;dialog?.classList.remove('is-saver-editing');if(powerSaver)window.SEYVEO_SIGNATURE?.wake?.();}
+function closeSaverPicker(){clearTimeout(saverIdle);saverEditing=false;dialog?.classList.remove('is-saver-editing');if(powerSaver){layoutNativeWatchCore();window.SEYVEO_SIGNATURE?.wake?.();}}
 function openSaverPicker(){
  if(!powerSaver||!dialog?.open)return;
- setRemote(false,false);closeCareWatch();saverEditing=true;dialog.classList.add('is-saver-editing');window.SEYVEO_SIGNATURE?.wake?.();armSaverPicker();
+ setRemote(false,false);closeCareWatch();saverEditing=true;dialog.classList.add('is-saver-editing');layoutNativeWatchCore();window.SEYVEO_SIGNATURE?.wake?.();armSaverPicker();
 }
 function bindSaverGestures(){
  // iOS uses native TouchEvents here. Mouse/pen use PointerEvents; never process both.
