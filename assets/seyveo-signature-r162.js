@@ -411,9 +411,7 @@ function drawTarget(t,source,serial){
  }
  // Never enlarge a dock-sized or motion-reduced source onto a hero canvas.
  // Retain the last sharp frame until the engine delivers native pixels.
- // The original live watch must keep receiving every breathing/turn frame,
- // including the renderer's adaptive-resolution frames.
- if(side>=160&&Math.min(source.width,source.height)<side&&!c.closest('#svWatchGallery .sw-stage.is-live-face'))return;
+ if(side>=160&&Math.min(source.width,source.height)<side)return;
  const old=painted.get(c);if(c.hasAttribute('data-signature-painted')&&old?.serial===serial&&old.w===w&&old.h===h&&old.side===side&&old.x===x&&old.y===y&&c.width===w&&c.height===h)return;
  if(c.width!==w||c.height!==h){c.width=w;c.height=h;}
  const g=qualityContext(c);if(!g)return;
@@ -439,7 +437,7 @@ function drawTarget(t,source,serial){
  }
  painted.set(c,{serial,w,h,side,x,y});
 }
-function redraw(){if(snapshot)for(const t of targets){const liveWatch=!!t.c.closest('#svWatchGallery .sw-stage.is-live-face');const useLarge=!liveWatch&&t.side>=160&&snapshot.width<t.side&&largeSnapshot?.width>=t.side;drawTarget(t,useLarge?largeSnapshot:snapshot,useLarge?largeSerial:paintSerial);}}
+function redraw(){if(snapshot)for(const t of targets){const useLarge=t.side>=160&&snapshot.width<t.side&&largeSnapshot?.width>=t.side;drawTarget(t,useLarge?largeSnapshot:snapshot,useLarge?largeSerial:paintSerial);}}
 function fail(reason){
  clearTimeout(loadTimer);loadTimer=0;ready=false;first=false;failed=true;
  frame?.remove();frame=null;engineSize=0;setMode(snapshot?'r162-recovering':'r162-error');
@@ -471,7 +469,7 @@ window.SEYVEO_SIGNATURE_FRAME=Object.freeze({
    // Each live surface gets at most one resampling from the engine frame.
    // The largest surface can reuse the exact-sized snapshot; smaller surfaces
    // must not be downsampled again from an already reduced snapshot.
-   for(const t of targets)drawTarget(t,t.c.closest('#svWatchGallery .sw-stage.is-live-face')?source:snapshot,paintSerial);
+   for(const t of targets)drawTarget(t,snapshot,paintSerial);
    if(info?.careMode==='assemble'&&info.careClose>=.999&&info.careAmount<=.001){const cluster=targets.find(t=>t.c.dataset.seyveoSignature==='home')?.c.closest('#orbCluster[data-home-care]');if(cluster&&cluster.dataset.homeCare==='closing'){cluster.dataset.homeCare='closed';window.dispatchEvent(new Event('seyveo:home-care-closed'));}}
    if(info?.careReleased&&info.careClose<=.001){const cluster=targets.find(t=>t.c.dataset.seyveoSignature==='home')?.c.closest('#orbCluster[data-home-care="releasing"]');if(cluster){cluster.dataset.homeCare='released';window.dispatchEvent(new Event('seyveo:home-care-released'));}}
    if(!first){first=true;retries=0;clearTimeout(loadTimer);loadTimer=0;setMode('r162-shared');homeRoot.classList.remove('sv-home-launch-pending');}
