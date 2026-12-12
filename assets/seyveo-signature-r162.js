@@ -376,7 +376,9 @@ function collect(){
  const labDialog=document.getElementById('svSoundLabDialog'),lab=getLab(),chatOpen=document.getElementById('seyveoPersistentChat')?.open;
  if(chatCanvas&&!chatCanvas.isConnected){chatCanvas=null;chatPhase='';chatUntil=0;}
  let canvases=[];
- if(chatOpen){if(chatCanvas)canvases.push(chatCanvas);}
+ const watchCanvas=document.querySelector('#svWatchGallery[open] .sw-stage > canvas.sw-native-signature');
+ if(watchCanvas){if(visible(watchCanvas))canvases.push(watchCanvas);}
+ else if(chatOpen){if(chatCanvas)canvases.push(chatCanvas);}
  else if(labDialog?.open&&lab){canvases.push(...lab.querySelectorAll('canvas[data-seyveo-signature]'));const hero=lab.querySelector('canvas#orb');if(hero)canvases.push(hero);}
  else canvases.push(...document.querySelectorAll('canvas[data-seyveo-signature]'));
  // The dock is its own presentation target even when the route owns a separate dialog.
@@ -411,8 +413,12 @@ function drawTarget(t,source,serial){
  }
  // Never enlarge a dock-sized or motion-reduced source onto a hero canvas.
  // Retain the last sharp frame until the engine delivers native pixels.
- if(side>=160&&Math.min(source.width,source.height)<side)return;
- const old=painted.get(c);if(c.hasAttribute('data-signature-painted')&&old?.serial===serial&&old.w===w&&old.h===h&&old.side===side&&old.x===x&&old.y===y&&c.width===w&&c.height===h)return;
+ const old=painted.get(c),sourceSide=Math.min(source.width,source.height);
+ // The native iOS watch surface may receive a slightly undersized AA frame.
+ // Show the real pose immediately rather than leaving the whole face blank;
+ // never replace an already sharper same-size watch frame with a smaller one.
+ if(side>=160&&sourceSide<side&&(!c.classList.contains('sw-native-signature')||(c.hasAttribute('data-signature-painted')&&old?.w===w&&old?.h===h&&old?.sourceSide>sourceSide)))return;
+ if(c.hasAttribute('data-signature-painted')&&old?.serial===serial&&old.w===w&&old.h===h&&old.side===side&&old.x===x&&old.y===y&&c.width===w&&c.height===h)return;
  if(c.width!==w||c.height!==h){c.width=w;c.height=h;}
  const g=qualityContext(c);if(!g)return;
  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);g.imageSmoothingEnabled=source.width!==side||source.height!==side;g.imageSmoothingQuality='high';
@@ -435,7 +441,7 @@ function drawTarget(t,source,serial){
   c.dataset.signatureBuild='162-shared';c.dataset.signaturePainted='1';
   if(c.dataset.seyveoSignature==='home'&&c.parentElement?.id==='orb')c.parentElement.dataset.signatureFrameReady='1';
  }
- painted.set(c,{serial,w,h,side,x,y});
+ painted.set(c,{serial,w,h,side,x,y,sourceSide});
 }
 function redraw(){if(snapshot)for(const t of targets){const useLarge=t.side>=160&&snapshot.width<t.side&&largeSnapshot?.width>=t.side;drawTarget(t,useLarge?largeSnapshot:snapshot,useLarge?largeSerial:paintSerial);}}
 function fail(reason){
