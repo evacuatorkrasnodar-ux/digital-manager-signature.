@@ -4,18 +4,25 @@
 'use strict';
 const w=window,$=id=>document.getElementById(id);
 const result=(intent,message,status='answer')=>({intent,message,status});
+const numWords=Object.freeze({'ноль':0,'десять':10,'двадцать':20,'тридцать':30,'сорок':40,'пятьдесят':50,'шестьдесят':60,'семьдесят':70,'восемьдесят':80,'девяносто':90,'сто':100,'половину':50,'половина':50});
+function volumeNumber(q){const token=q.match(/(?:^|\s)(\d{1,3}|ноль|десять|двадцать|тридцать|сорок|пятьдесят|шестьдесят|семьдесят|восемьдесят|девяносто|сто|половину|половина)(?:\s*%|\s+процент(?:а|ов)?|$)/u)?.[1];return token===undefined?null:(Object.hasOwn(numWords,token)?numWords[token]:Number(token));}
 function normalize(raw){
  if(typeof raw!=='string'||raw.length>420||/[\r\n;]/.test(raw))return '';
  return raw.toLocaleLowerCase('ru-RU').replace(/ё/g,'е').replace(/^(?:сэйви|сейви|сэйва|сейва|сэй|сей|seyveo)[,.!:\s]+/u,'').replace(/^(?:пожалуйста|будь добра)[,\s]+/u,'').replace(/[.!?]+$/u,'').replace(/[, ]+(?:пожалуйста|будь добра)$/u,'').replace(/[.!?]+$/u,'').replace(/\s+/g,' ').trim();
 }
 const grammar=[
  ['time',/^(?:сколько (?:сейчас )?времени|который час|какое сейчас время|скажи (?:мне )?время|время сейчас)$/],
+ ['music.volume',/^(?:(?:установи|поставь|сделай|выставь) (?:громкость|звук)(?: на)?|громкость(?: на)?) (?:\d{1,3}|ноль|десять|двадцать|тридцать|сорок|пятьдесят|шестьдесят|семьдесят|восемьдесят|девяносто|сто|половину|половина)(?:\s*%|\s+процент(?:а|ов)?)?$/],
+ ['music.mute',/^(?:без звука|выключи звук|отключи звук|убери звук|сделай без звука|звук на ноль)$/],
+ ['music.unmute',/^(?:верни звук|включи звук|восстанови звук)$/],
+ ['saver.open',/^(?:включи заставку|покажи заставку|запусти заставку|включи режим экономии)$/],
+ ['watch.open',/^(?:открой|покажи) (?:часы|циферблаты)$/],
  ['date',/^(?:какое сегодня число|какая сегодня дата|скажи (?:мне )?дату|какой сегодня день(?: недели)?)$/],
  ['hello',/^(?:привет|приветик|здравствуй|здравствуйте|доброе утро|добрый день|добрый вечер|доброй ночи)$/],
  ['presence',/^(?:ты (?:тут|здесь|на связи|меня слышишь)|слышишь меня|ты со мной|ты рядом|как дела|как ты)$/],
  ['thanks',/^(?:спасибо(?: большое)?|благодарю(?: тебя)?|молодец|отлично|класс|супер)$/],
  ['identity',/^(?:кто ты|как тебя зовут|твое имя|ты кто)$/],
- ['music.play',/^(?:включи|запусти|поставь|продолжи|проиграй)\s+(?:мне\s+)?(?:мою\s+|любимую\s+)?музыку$|^(?:играй дальше|продолжи воспроизведение|давай послушаем музыку|хочу послушать музыку)$/],
+ ['music.play',/^(?:включи|запусти|поставь|продолжи|проиграй)\s+(?:мне\s+)?(?:мою\s+|любимую\s+)?музыку$|^(?:играй дальше|продолжи воспроизведение|продолжай играть|давай послушаем музыку|хочу послушать музыку|музыку включи|играй музыку)$/],
  ['music.pause',/^(?:пауза|стоп музыка|выключи музыку|останови музыку|поставь (?:музыку )?на паузу|приостанови (?:музыку|воспроизведение)|хватит музыки)$/],
  ['music.next',/^(?:следующ(?:ий|ую) (?:трек|песню|композицию)|следующая песня|следующий|переключи (?:трек|песню|музыку)|пропусти (?:трек|песню)|давай следующую)$/],
  ['music.previous',/^(?:предыдущ(?:ий|ую) (?:трек|песню|композицию)|предыдущая песня|предыдущий|верни предыдущ(?:ий|ую)|прошлая песня)$/],
@@ -31,6 +38,7 @@ const grammar=[
  ['help',/^(?:что ты умеешь|какие команды ты понимаешь|покажи голосовые команды|помоги с командами)$/]
 ];
 function understand(raw){const q=normalize(raw);if(!q)return null;return grammar.find(x=>x[1].test(q))?.[0]||null}
+let lastAudibleVolume=50;
 function execute(intent,q){
  const music=w.SEYVEO_MUSIC,st=music?.state?.(),audio=$('sayviMusicAudio');
  const reply=(message,status)=>result(intent,message,status);
@@ -83,6 +91,17 @@ function execute(intent,q){
   const after=music.browseTracks?.().find(t=>t.artKey===st.trackId);
   return after?.favorite?reply('Добавила в избранное на этом устройстве.','changed'):reply('Не удалось добавить в избранное.','error');
  }
+ case 'watch.open':return w.SEYVEO_WATCH?.open?.()===true?reply('Открываю часы.','changed'):reply('Часы сейчас недоступны.','unavailable');
+ case 'saver.open':return w.SEYVEO_POWER_SAVER?.open?.()===true?reply('Включаю заставку.','changed'):reply('Не удалось включить заставку.','unavailable');
+ case 'music.volume':case 'music.mute':case 'music.unmute':{
+  const engine=w.SEYVEO_ADAPTIVE_SOUND,old=engine?.baseVolume?.();
+  if(!Number.isFinite(old)||!engine?.setBaseVolume)return reply('Регулятор громкости недоступен.','unavailable');
+  const value=intent==='music.volume'?volumeNumber(q):intent==='music.mute'?0:(old>0?Math.round(old*100):lastAudibleVolume);
+  if(!Number.isFinite(value)||value<0||value>100)return reply('Назови громкость от нуля до ста процентов.','unavailable');
+  if(old>0&&value===0)lastAudibleVolume=Math.round(old*100);
+  if(engine.setBaseVolume(value/100)!==true)return reply('Браузер не разрешил изменить громкость плеера.','unavailable');
+  return reply(intent==='music.mute'?'Выключила звук.':intent==='music.unmute'?'Вернула звук.':'Громкость '+value+' процентов.','changed');
+ }
  case 'music.quieter':case 'music.louder':{
   if(!st?.playing&&!location.hash.includes('sayvi-music'))return reply('Сейчас музыка не играет.','unavailable');
   const engine=w.SEYVEO_ADAPTIVE_SOUND,old=engine?.baseVolume?.();
@@ -97,5 +116,5 @@ function execute(intent,q){
  return action?{...action,intent}:reply('Эта функция сейчас недоступна.','unavailable');
 }
 function handle(raw){const q=normalize(raw),intent=understand(raw);if(!intent)return null;try{return execute(intent,q)}catch(error){console.error('[SEYVEO Command]',intent,error);return result(intent,'Не удалось выполнить команду. Попробуй ещё раз.','error')}}
-w.SEYVEO_COMMAND=Object.freeze({understand,handle,version:1,intents:()=>grammar.map(x=>x[0])});
+w.SEYVEO_COMMAND=Object.freeze({understand,handle,version:3,intents:()=>grammar.map(x=>x[0])});
 })();
