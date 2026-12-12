@@ -1192,7 +1192,7 @@ function openRadialGoal(button){
  closeQuick(false);quickButton=button;quickKey=key;quickDay=today();
  quickOverlay.classList.add('is-goal-picker');$('pwQuickDetail').hidden=true;
  $('pwQuickIcon').innerHTML=harmonyIcon(m.icon);$('pwQuickTitle').textContent=m.label;
- $('pwQuickSummary').textContent=m.max===1?'Отметка за день':'Твоя личная цель';
+ $('pwQuickSummary').textContent=m.max===1?'Отметка за день':'';
  $('pwQuickMessage').textContent='';
  const actions=$('pwQuickActions');actions.replaceChildren();
  const selected=radialDraft.slots.includes(key);
