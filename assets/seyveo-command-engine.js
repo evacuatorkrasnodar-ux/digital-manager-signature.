@@ -11,6 +11,35 @@ function normalize(raw){
  return raw.toLocaleLowerCase('ru-RU').replace(/ё/g,'е').replace(/^(?:сэйви|сейви|сэйва|сейва|сэй|сей|seyveo)[,.!:\s]+/u,'').replace(/^(?:пожалуйста|будь добра)[,\s]+/u,'').replace(/[.!?]+$/u,'').replace(/[, ]+(?:пожалуйста|будь добра)$/u,'').replace(/[.!?]+$/u,'').replace(/\s+/g,' ').trim();
 }
 const grammar=[
+
+ ['music.open',/^(?:открой|покажи) (?:музыку|плеер|мою музыку|музыкальный плеер)$/],
+ ['music.queue',/^(?:открой|покажи) (?:очередь(?: воспроизведения)?|список воспроизведения)$/],
+ ['music.restart',/^(?:сначала|с начала|повтори с начала|включи (?:эту песню|этот трек) сначала|начни (?:песню|трек) сначала)$/],
+ ['music.seek',/^(?:перемотай|перемотка) (?:на )?(\d{1,2})[:.](\d{2})$/],
+ ['music.jump',/^(?:перемотай|промотай) (?:на )?(\d{1,3}) (?:секунд[уы]?|сек) (?:вперед|назад)$/],
+ ['music.shuffle.on',/^(?:включи перемешивание|перемешай (?:песни|треки|музыку)|играй в случайном порядке)$/],
+ ['music.shuffle.off',/^(?:выключи перемешивание|отключи перемешивание|играй по порядку)$/],
+ ['music.repeat.one',/^(?:повторяй (?:эту песню|этот трек)|включи повтор (?:песни|трека)|поставь (?:эту песню|этот трек) на повтор)$/],
+ ['music.repeat.all',/^(?:включи повтор (?:всех песен|очереди|плейлиста)|повторяй (?:все песни|очередь|плейлист))$/],
+ ['music.repeat.off',/^(?:выключи повтор|отключи повтор|убери повтор)$/],
+ ['music.volume.status',/^(?:какая (?:сейчас )?громкость|сколько процентов громкости|на сколько установлен звук)$/],
+ ['music.favorites.play',/^(?:включи|поставь|проиграй) (?:мое избранное|избранное|избранные песни|любимые песни)$/],
+ ['music.library.count',/^(?:сколько у меня (?:песен|треков|композиций)|сколько песен в медиатеке)$/],
+ ['music.remaining',/^(?:сколько осталось (?:до конца (?:песни|трека)|играть)|сколько еще (?:играет|играть) (?:песня|трек))$/],
+ ['care.progress',/^(?:как (?:там )?моя забота|покажи прогресс заботы|какой у меня прогресс|как мои цели заботы)$/],
+ ['care.water.status',/^(?:сколько (?:я )?выпил(?:а)? воды(?: сегодня)?|сколько воды (?:я )?выпил(?:а)?(?: сегодня)?|сколько воды осталось до цели)$/],
+ ['care.steps.status',/^(?:сколько (?:у меня )?шагов(?: сегодня)?|сколько (?:я )?прошел(?:а)? шагов(?: сегодня)?)$/],
+ ['care.sleep.status',/^(?:сколько (?:я )?спал(?:а)?(?: сегодня)?|сколько часов (?:я )?спал(?:а)?(?: сегодня)?)$/],
+ ['care.steps.record',/^(?:я прошел(?:а)?|запиши|отметь) (\d{1,6}) шаг(?:ов|а)?(?: сегодня)?$/],
+ ['care.breath.record',/^(?:я (?:выполнил(?:а)?|сделал(?:а)?) дыхательную практику|отметь дыхательную практику|запиши дыхательную практику)$/],
+ ['care.eyes.record',/^(?:я (?:сделал(?:а)?|закончил(?:а)?) перерыв для глаз|отметь отдых для глаз|запиши отдых для глаз)$/],
+ ['care.habit.record',/^(?:отметь|запиши) (?:утренний ритуал|благодарность)(?: выполненн(?:ым|ой))?$|^я (?:выполнил(?:а)?|закончил(?:а)?) утренний ритуал$/],
+ ['care.minutes.record',/^(?:запиши|отметь) (\d{1,3}) (?:минут[уы]?|мин) (?:разминки|медитации|чтения|свежего воздуха|цифрового отдыха)$/],
+ ['saver.status',/^(?:когда включается заставка|через сколько включается заставка|включена ли заставка)$/],
+ ['saver.settings',/^(?:открой|покажи) настройки заставки$/],
+ ['date.tomorrow',/^(?:какое завтра число|какой завтра день(?: недели)?|какая завтра дата)$/],
+ ['network.status',/^(?:есть ли интернет|есть ли связь с интернетом|я в сети|интернет работает)$/],
+ ['navigation.home',/^(?:домой|на главную|вернись на главную|верни меня на главную)$/],
  ['time',/^(?:сколько (?:сейчас )?времени|который час|какое сейчас время|скажи (?:мне )?время|время сейчас)$/],
  ['music.volume',/^(?:(?:установи|поставь|сделай|выставь) (?:громкость|звук)(?: на)?|громкость(?: на)?) (?:\d{1,3}|ноль|десять|двадцать|тридцать|сорок|пятьдесят|шестьдесят|семьдесят|восемьдесят|девяносто|сто|половину|половина)(?:\s*%|\s+процент(?:а|ов)?)?$/],
  ['music.mute',/^(?:без звука|выключи звук|отключи звук|убери звук|сделай без звука|звук на ноль)$/],
@@ -44,6 +73,8 @@ function execute(intent,q){
  const reply=(message,status)=>result(intent,message,status);
  switch(intent){
  case 'time':{const d=new Date();return reply('Сейчас '+new Intl.DateTimeFormat('ru-RU',{hour:'numeric',minute:'2-digit'}).format(d)+'.')}
+ case 'date.tomorrow':{const d=new Date();d.setDate(d.getDate()+1);return reply('Завтра '+new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(d)+'.');}
+ case 'network.status':return reply(w.navigator?.onLine===false?'Устройство сейчас не в сети.':'Устройство сообщает о подключении к сети. Доступность интернета отдельно не проверяла.');
  case 'date':return reply('Сегодня '+new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date())+'.');
  case 'hello':return reply(/доброе утро/.test(q)?'Доброе утро! Рада тебя слышать.':/добрый вечер/.test(q)?'Добрый вечер! Я рядом.':/доброй ночи/.test(q)?'Доброй ночи. Хорошего отдыха.':'Привет! Рада тебя слышать.');
  case 'presence':return reply('Да, я здесь. Чем помочь?');
@@ -57,7 +88,7 @@ function execute(intent,q){
   return ok?reply(theme==='light'?'Включила светлую тему.':theme==='dark'?'Включила тёмную тему.':'Включила автоматическую тему.','changed'):reply('Не удалось подтвердить смену темы.','error');
  }
  case 'alarm':return reply('Системный будильник из веб-приложения пока недоступен. Могу создать напоминание в SEYVEO. Скажи, когда напомнить.','unavailable');
- case 'help':return reply('Могу управлять музыкой и радио, сказать время, открыть раздел, записать воду или сон, помочь с делами и напоминаниями. Скажи, что нужно.');
+ case 'help':return reply('Могу включать музыку и радио, искать твои песни, менять громкость, управлять повтором и очередью, сказать время и дату, открыть часы, записать показатели заботы, помочь с делами и напоминаниями. Скажи, что нужно.');
  case 'music.what':{
   if(!st?.playing)return reply('Сейчас музыка не играет.','unavailable');
   if(st.source==='radio'){const station=w.SEYVEO_RADIO?.currentStation?.();return reply(station?.name?'Сейчас звучит '+station.name+'.':'Сейчас играет радио.')}
@@ -91,6 +122,89 @@ function execute(intent,q){
   const after=music.browseTracks?.().find(t=>t.artKey===st.trackId);
   return after?.favorite?reply('Добавила в избранное на этом устройстве.','changed'):reply('Не удалось добавить в избранное.','error');
  }
+
+ case 'navigation.home':{
+  const nav=w.SEYVEO_INTENT_NAV,plan=nav?.understand?.('открой главную'),out=plan&&nav.execute(plan);
+  return reply(out?.message||'Главная сейчас недоступна.',out?.ok?'requested':'unavailable');
+ }
+ case 'music.open':case 'music.queue':{
+  if(typeof music?.open!=='function'||(intent==='music.queue'&&typeof music.openQueue!=='function'))return reply('Плеер сейчас недоступен.','unavailable');
+  music.open();if(intent==='music.queue')music.openQueue();
+  return reply(intent==='music.queue'?'Открываю очередь воспроизведения.':'Открываю музыку.','requested');
+ }
+ case 'music.library.count':return Number.isInteger(st?.libraryCount)?reply('В твоей медиатеке '+st.libraryCount+' аудиофайлов.'):reply('Медиатека пока недоступна.','unavailable');
+ case 'music.favorites.play':{
+  const ids=(music?.browseTracks?.()||[]).filter(t=>t.favorite).map(t=>t.artKey).filter(Boolean);
+  if(!ids.length)return reply('В избранном пока нет песен.','unavailable');
+  return music.studioPlayCollection?.(ids,ids[0])===true?reply('Запускаю избранное.','requested'):reply('Не удалось запустить избранное.','unavailable');
+ }
+ case 'music.remaining':{
+  if(!audio||st?.source==='radio'||st?.trackIndex<0||!Number.isFinite(audio.duration)||audio.duration<=0)return reply('Длительность записи сейчас неизвестна.','unavailable');
+  const sec=Math.max(0,Math.ceil(audio.duration-audio.currentTime));
+  return reply('Осталось '+Math.floor(sec/60)+' мин. '+sec%60+' сек.');
+ }
+ case 'music.restart':case 'music.seek':case 'music.jump':{
+  if(!audio||!st||st.source==='radio'||st.trackIndex<0||!Number.isFinite(audio.duration)||audio.duration<=0||typeof music.studioSeek!=='function')return reply('Перемотка этой записи недоступна.','unavailable');
+  let target=0;
+  if(intent==='music.seek'){const m=q.match(/(\d{1,2})[:.](\d{2})$/);if(!m||+m[2]>59)return reply('Назови минуты и секунды, например 2:30.','clarify');target=+m[1]*60+ +m[2];if(target>audio.duration)return reply('Запись короче указанного времени.','unavailable');}
+  if(intent==='music.jump'){const m=q.match(/(\d{1,3}) /);target=Math.max(0,Math.min(audio.duration,audio.currentTime+Number(m[1])*(q.endsWith('назад')?-1:1)));}
+  music.studioSeek(target/audio.duration);return reply('Перематываю запись.','requested');
+ }
+ case 'music.shuffle.on':case 'music.shuffle.off':{
+  const wanted=intent.endsWith('.on');
+  if(!st||st.source==='radio'||typeof music.studioShuffle!=='function')return reply('Перемешивание недоступно.','unavailable');
+  if(st.shuffle===wanted)return reply(wanted?'Перемешивание уже включено.':'Перемешивание уже выключено.','unchanged');
+  music.studioShuffle();return music.state().shuffle===wanted?reply(wanted?'Перемешивание включено.':'Играю по порядку.','changed'):reply('Не удалось изменить режим воспроизведения.','unavailable');
+ }
+ case 'music.repeat.one':case 'music.repeat.all':case 'music.repeat.off':{
+  const wanted=intent.split('.').pop();
+  if(!st||st.source==='radio'||typeof music.studioRepeat!=='function')return reply('Повтор недоступен.','unavailable');
+  if(st.repeat===wanted)return reply('Этот режим повтора уже установлен.','unchanged');
+  for(let i=0;i<2&&music.state().repeat!==wanted;i++)music.studioRepeat();
+  return music.state().repeat===wanted?reply(wanted==='one'?'Повторяю текущую запись.':wanted==='all'?'Включила повтор очереди.':'Повтор выключен.','changed'):reply('Не удалось изменить режим повтора.','unavailable');
+ }
+ case 'music.volume.status':{
+  const v=w.SEYVEO_ADAPTIVE_SOUND?.baseVolume?.();
+  return Number.isFinite(v)?reply('Громкость плеера SEYVEO — '+Math.round(v*100)+' процентов.'):reply('Громкость плеера недоступна.','unavailable');
+ }
+ case 'saver.status':{
+  const state=w.SEYVEO_POWER_SAVER?.state?.();
+  if(!state)return reply('Настройки заставки недоступны.','unavailable');
+  return reply(state.enabled?'Заставка включается после '+state.delay+' секунд бездействия.':'Автоматическая заставка выключена.');
+ }
+ case 'saver.settings':{
+  if(!w.SEYVEO_POWER_SAVER?.settings)return reply('Настройки заставки недоступны.','unavailable');
+  w.SEYVEO_POWER_SAVER.settings();return reply('Открываю настройки заставки.','requested');
+ }
+ case 'care.progress':case 'care.water.status':case 'care.steps.status':case 'care.sleep.status':{
+  if(w.SEYVEO_DISCREET_MODE===true)return reply('Открой личные показатели в разделе «Забота».','unavailable');
+  const rows=w.SEYVEO_CARE_WATCH?.snapshot?.()?.readings;
+  if(!Array.isArray(rows))return reply('Данные заботы недоступны.','unavailable');
+  if(intent==='care.progress'){
+   const goals=rows.filter(r=>Number.isFinite(r.goal)&&r.goal>0);
+   return goals.length?reply('Сегодня выполнено целей: '+goals.filter(r=>r.ratio>=1).length+' из '+goals.length+'.'):reply('В заботе пока нет настроенных целей.','unavailable');
+  }
+  const key=intent.split('.')[1],row=rows.find(r=>r.key===key);
+  if(!row||row.value===null||!Number.isFinite(row.value))return reply('Нет записанного показателя. Проверь раздел «Забота».','unavailable');
+  if(key==='water'&&q.includes('осталось'))return row.goal>0?reply('До цели осталось '+Math.max(0,row.goal-row.value)+' миллилитров.'):reply('Цель воды пока не установлена.','unavailable');
+  return reply(key==='water'?'Сегодня записано '+row.value+' миллилитров воды.':key==='steps'?'Сегодня записано шагов: '+row.value+'.':'В журнале за сегодня '+row.value+' часов сна.');
+ }
+ case 'care.steps.record':case 'care.breath.record':case 'care.eyes.record':case 'care.habit.record':case 'care.minutes.record':{
+  const api=w.SEYVEO_CARE_WATCH;
+  if(!api?.record)return reply('Запись заботы недоступна.','unavailable');
+  let key=intent.split('.')[1],kind='add',value=1;
+  if(key==='steps'){kind='number';value=+q.match(/\d+/)[0];}
+  if(key==='habit'){key=q.includes('благодарность')?'gratitude':'morning';kind='set';}
+  if(key==='minutes'){const names={'разминки':'stretch','медитации':'meditation','чтения':'reading','свежего воздуха':'outdoors','цифрового отдыха':'digital'};key=names[Object.keys(names).find(s=>q.endsWith(s))];value=+q.match(/\d+/)[0];}
+  if(key==='steps'&&(value<0||value>200000))return reply('Уточни количество шагов за сегодня.','clarify');
+  if(key==='minutes'||!key||!Number.isFinite(value)||value<0)return reply('Уточни значение.','clarify');
+  if(intent==='care.minutes.record'){
+   const allowed=(api.actions?.(key)||[]).filter(a=>a.kind==='add').map(a=>a.value);
+   if(!allowed.includes(value))return reply(allowed.length?'Для этой цели доступны записи на '+allowed.join(', ')+' минут.':'Сначала настрой эту цель в «Заботе».','clarify');
+  }
+  const out=api.record(key,kind,value);
+  return reply(out?.ok?'Записала в «Заботу».':out?.message||'Не удалось сохранить запись.',out?.ok?'changed':'unavailable');
+ }
  case 'watch.open':return w.SEYVEO_WATCH?.open?.()===true?reply('Открываю часы.','changed'):reply('Часы сейчас недоступны.','unavailable');
  case 'saver.open':return w.SEYVEO_POWER_SAVER?.open?.()===true?reply('Включаю заставку.','changed'):reply('Не удалось включить заставку.','unavailable');
  case 'music.volume':case 'music.mute':case 'music.unmute':{
@@ -116,5 +230,5 @@ function execute(intent,q){
  return action?{...action,intent}:reply('Эта функция сейчас недоступна.','unavailable');
 }
 function handle(raw){const q=normalize(raw),intent=understand(raw);if(!intent)return null;try{return execute(intent,q)}catch(error){console.error('[SEYVEO Command]',intent,error);return result(intent,'Не удалось выполнить команду. Попробуй ещё раз.','error')}}
-w.SEYVEO_COMMAND=Object.freeze({understand,handle,version:3,intents:()=>grammar.map(x=>x[0])});
+w.SEYVEO_COMMAND=Object.freeze({understand,handle,version:4,intents:()=>grammar.map(x=>x[0])});
 })();
