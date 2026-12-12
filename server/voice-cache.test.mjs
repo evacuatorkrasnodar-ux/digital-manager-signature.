@@ -66,3 +66,9 @@ test('only the affected 21:01 sample is regenerated as one sentence',()=>{
  assert.equal(clipCacheKey(clockPhrase(7,0)),clockPhrase(7,0));
  assert.equal(clipCacheKey('одна минута.'),'одна минута.');
 });
+
+test('command clock format reuses the approved spoken clock cache',()=>{
+ for(let h=0;h<24;h++)for(let m=0;m<60;m++)assert.equal(normalizeClockPhrase('Сейчас '+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+'.'),clockPhrase(h,m));
+ assert.equal(normalizeClockPhrase('Сейчас 25:00.'),'Сейчас 25:00.');
+ assert.equal(normalizeClockPhrase('Сейчас 12:60.'),'Сейчас 12:60.');
+});
