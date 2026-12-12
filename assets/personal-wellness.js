@@ -207,7 +207,7 @@ host.innerHTML=`
    </div>
    <div data-pw-panel="eyes" hidden>
     <header class="pw-panel-head"><h3>Отдых для глаз</h3><p>Минута отдыха от экрана. Не нужно следить за анимацией.</p></header>
-    <div class="pw-center"><div id="pwEye" class="pw-eye" data-eye-phase="distance" aria-hidden="true"><svg viewBox="0 0 64 64" class="pw-eye-guide" focusable="false"><g class="pw-eye-distance"><circle cx="45" cy="19" r="5"/><path d="M7 43 23 25 36 39 44 31 57 43M8 49h48" /></g><g class="pw-eye-blink"><g class="pw-eye-lids"><path d="M7 32Q32 8 57 32Q32 56 7 32Z"/><circle cx="32" cy="32" r="8"/></g><path class="pw-eye-closed" d="M7 32Q32 39 57 32"/></g><g class="pw-eye-focus"><g class="pw-eye-far"><path d="m31 29 10-13 13 13M34 28h17"/><circle cx="51" cy="12" r="3"/></g><g class="pw-eye-near"><path d="M12 48V32a3 3 0 0 1 6 0v9m0 0 4-2 4 2 4-1 3 3v5c0 5-4 8-8 8h-4c-5 0-9-3-9-8Z"/></g><path d="M21 21h7m-3-3 3 3-3 3" opacity=".55"/></g><g class="pw-eye-done"><path d="m18 32 9 9 19-20"/></g></svg></div><strong id="pwEyeStage">Посмотрите вдаль</strong><p id="pwEyeTip">На предмет примерно в шести метрах или дальше.</p><output id="pwEyeClock" class="pw-clock">01:00</output><div class="pw-actions"><button type="button" id="pwEyeStart" class="pw-primary">Начать</button><button type="button" id="pwEyeStop" hidden>Завершить</button></div></div>
+    <div class="pw-center"><div id="pwEye" class="pw-eye" data-eye-phase="distance" aria-hidden="true"><svg viewBox="0 0 64 64" class="pw-eye-guide" focusable="false"><g class="pw-eye-distance"><circle cx="45" cy="19" r="5"/><path d="M7 43 23 25 36 39 44 31 57 43M8 49h48" /></g><g class="pw-eye-blink"><g class="pw-eye-lids"><path d="M7 32Q32 8 57 32Q32 56 7 32Z"/><circle cx="32" cy="32" r="8"/></g><path class="pw-eye-closed" d="M7 32Q32 39 57 32"/></g><g class="pw-eye-focus"><g class="pw-eye-near"><circle cx="15" cy="32" r="9"/><circle cx="15" cy="32" r="3"/></g><g class="pw-eye-far"><circle cx="49" cy="32" r="5"/><circle cx="49" cy="32" r="1"/></g><path d="M29 27h10m-3-3 3 3-3 3M35 37H25m3-3-3 3 3 3" stroke-width="1.5"/></g><g class="pw-eye-done"><path d="m18 32 9 9 19-20"/></g></svg></div><strong id="pwEyeStage">Посмотрите вдаль</strong><p id="pwEyeTip">На предмет примерно в шести метрах или дальше.</p><output id="pwEyeClock" class="pw-clock">01:00</output><div class="pw-actions"><button type="button" id="pwEyeStart" class="pw-primary">Начать</button><button type="button" id="pwEyeStop" hidden>Завершить</button></div></div>
     <p class="pw-caption">Перерывы помогают снизить зрительное напряжение, но не исправляют зрение.</p>
    </div>
    <div data-pw-panel="steps" hidden>
@@ -498,6 +498,7 @@ function openSpace(view){
  setInputDefaults();state=load();render();
 }
 function resetSectionTools(section){
+ if(section==='care')stopEyeVoice();
  const care=section==='care';if(care)stopHabitTimer();
  if(care){careTool='';closeSleepPicker();sleepDraftKey=null;}else healthTool='';
  $(care?'pwCareDetail':'pwHealthDetail').hidden=true;
@@ -510,6 +511,7 @@ function resetSectionTools(section){
  });
 }
 function openTool(key){
+ stopEyeVoice();
  closeFaceOffer();cancelRadial(false);closeQuick(false);if(!(key==='harmony-settings'&&harmonyDemo.firstMeeting))endHarmonyDemo(false);stopHabitTimer();if(session)stopSession(false);
  const care=CARE_TOOLS.has(key),section=care?'care':'health';
  if(care){
@@ -535,15 +537,21 @@ function openTool(key){
  if(!active&&key==='habit'){closeSleepPicker();sleepDraftKey=null;renderHabit();}
  if(!active)notice('');
 }
+const EYE_VOICE_OWNER='care-eye-guide';
+let eyeVoiceDeadline=0;
+function stopEyeVoice(){clearTimeout(eyeVoiceDeadline);eyeVoiceDeadline=0;window.SEYVEO_PRIVATE_VOICE?.stopOwned?.(EYE_VOICE_OWNER)}
+function sayEyeGuide(phrase){stopEyeVoice();if(document.hidden||!phrase)return;const voice=window.SEYVEO_PRIVATE_VOICE;if(voice?.readOwned?.(phrase,EYE_VOICE_OWNER)){eyeVoiceDeadline=setTimeout(stopEyeVoice,12000)}}
+document.addEventListener('seyveo:voice-status',event=>{if(event.detail?.owner===EYE_VOICE_OWNER&&['idle','error'].includes(event.detail.stage)){clearTimeout(eyeVoiceDeadline);eyeVoiceDeadline=0}});
 const eyeStages=[
- {seconds:20,name:'Посмотрите вдаль',tip:'На предмет примерно в шести метрах или дальше.'},
- {seconds:15,name:'Поморгайте спокойно',tip:'Несколько мягких морганий, без усилий.'},
- {seconds:25,name:'Близко и далеко',tip:'Переводите взгляд между реальными близкими и дальними предметами, без усилий.'}
+ {seconds:20,name:'Посмотрите вдаль',tip:'На предмет примерно в шести метрах или дальше.',voice:'Посмотрите вдаль, на предмет примерно в шести метрах.'},
+ {seconds:15,name:'Поморгайте спокойно',tip:'Несколько мягких морганий, без усилий.',voice:'Мягко поморгайте несколько раз, без усилий.'},
+ {seconds:25,name:'Близко и далеко',tip:'Переводите взгляд между реальными близкими и дальними предметами, без усилий.',voice:'Медленно переводите взгляд с близкого предмета вдаль и обратно.'}
 ];
 const clock=n=>{const sec=Math.max(0,Math.ceil(n));return pad(Math.floor(sec/60))+':'+pad(sec%60)};
 function stopSession(done=false){
  clearInterval(timer);timer=0;
  const old=session;session=null;
+ if(!old||old.kind==='eyes')stopEyeVoice();
  if(!old)return;
  if(old.kind==='breath'){
   $('pwBreathRing').className='pw-breath-ring is-preview';
@@ -558,6 +566,7 @@ function stopSession(done=false){
   $('pwEyeClock').textContent=done?'00:00':'01:00';
   $('pwEyeStage').textContent=done?'Пауза завершена':eyeStages[0].name;
   $('pwEyeTip').textContent=done?'Можно возвращаться к делам.':eyeStages[0].tip;
+  if(done)sayEyeGuide('Отдых завершён. Можно возвращаться к делам.');
  }
  if(done){
   if(save(d=>{
@@ -576,10 +585,10 @@ function startSession(kind){
   if(session.paused){
    // Keep the current breathing animation frame instead of shrinking the pearl.
    if(isBreath)$('pwBreathRing').classList.add('is-paused');
-   else $('pwEye').classList.remove('is-running');
+   else{$('pwEye').classList.remove('is-running');stopEyeVoice();}
   }else{
    if(isBreath)$('pwBreathRing').classList.remove('is-paused');
-   else $('pwEye').classList.add('is-running');
+   else{$('pwEye').classList.add('is-running');window.SEYVEO_PRIVATE_VOICE?.prepare?.();}
    tick();timer=setInterval(tick,250);
   }
   return;
@@ -590,7 +599,7 @@ function startSession(kind){
   $('pwBreathDuration').disabled=true;
   host.querySelectorAll('[data-pw-duration]').forEach(button=>button.disabled=true);
  }
- else{$('pwEye').dataset.eyePhase='distance';$('pwEye').classList.add('is-running');}
+ else{$('pwEye').dataset.eyePhase='distance';$('pwEye').classList.add('is-running');window.SEYVEO_PRIVATE_VOICE?.prepare?.();session.eyeSpoken=-1;}
  tick();
  timer=setInterval(tick,250);
 }
@@ -611,6 +620,7 @@ function tick(){
   let elapsed=session.elapsed,index=0;
   while(index<eyeStages.length-1&&elapsed>=eyeStages[index].seconds){elapsed-=eyeStages[index].seconds;index++;}
   const phase=['distance','blink','focus'][index];if($('pwEye').dataset.eyePhase!==phase)$('pwEye').dataset.eyePhase=phase;
+  if(session.eyeSpoken!==index){session.eyeSpoken=index;sayEyeGuide(eyeStages[index].voice);}
   if($('pwEyeStage').textContent!==eyeStages[index].name)
    $('pwEyeStage').textContent=eyeStages[index].name;
   if($('pwEyeTip').textContent!==eyeStages[index].tip)
@@ -1813,8 +1823,9 @@ document.addEventListener('visibilitychange',()=>{
   clearInterval(timer);timer=0;
   $(session.kind==='breath'?'pwBreathStart':'pwEyeStart').textContent='Продолжить';
   if(session.kind==='breath')$('pwBreathRing').classList.add('is-paused');
-  else $('pwEye').classList.remove('is-running');
+  else{$('pwEye').classList.remove('is-running');stopEyeVoice();}
  }
+ if(document.hidden)stopEyeVoice();
  if(!document.hidden&&space){state=load();setInputDefaults();render();if(careTool==='habit')paintHabitTimer();}
 });
 /* Settings watch gallery: same real journal and personal care goals. */
