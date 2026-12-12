@@ -271,7 +271,7 @@
 /* Direct color selector; separate preference from the application theme. */
 /* Watch palette — precise circles based on the compact Notebook swatch material.
    One borderless painted circle. Selection is shown by the label only. */
-#svWatchGallery .sw-palette{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin:8px auto 10px;width:100%;max-width:420px;--sw-palette-selection:#216d68}
+#svWatchGallery .sw-palette{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;margin:8px auto 10px;width:100%;max-width:420px;--sw-palette-selection:#216d68}
 #svWatchGallery[data-watch-theme="dark"] .sw-palette{--sw-palette-selection:#a6d2c4}
 #svWatchGallery .sw-palette-option{
  box-sizing:border-box!important;display:grid!important;grid-template-rows:36px minmax(24px,auto);justify-items:center;align-items:center;
@@ -391,11 +391,15 @@
 #svWatchGallery[data-watch-theme="dark"] .sw-queue-label{border-color:var(--sw-night-track)}
 @media(prefers-reduced-motion:reduce){#svWatchGallery .sw-queue{animation:none}}
  
-/* Chameleon music faces — only the selected musical dial inherits the song palette. */
+/* Gradient palette — colors only, independent of the selected watch face. */
 #svWatchGallery .sw-chameleon-hub{display:none}
 #svWatchGallery .sw-stage.is-chameleon{--sw-chameleon-top:#315759;--sw-chameleon-bottom:#101c21;--sw-chameleon-accent:#a5c9b9;--sw-chameleon-ink:#eef5f1;--sw-chameleon-muted:#afc5bb}
 #svWatchGallery .sw-stage.pw-harmony-flower.is-face.is-chameleon .pw-harmony-final-field{opacity:1!important;visibility:visible}
 #svWatchGallery .sw-stage.is-chameleon .pw-harmony-final-field>:is(circle,rect){fill:url(#sw-chameleon-gradient)!important}
+#svWatchGallery .sw-stage.is-chameleon[data-shape="square"].is-live-face .sw-square-live-depth>rect{fill:url(#sw-chameleon-gradient)!important}
+#svWatchGallery .sw-stage.is-chameleon .sw-classic-number{fill:var(--sw-chameleon-ink);transition:fill 1.4s ease}
+#svWatchGallery .sw-stage.is-chameleon .sw-pixel rect{fill:var(--sw-chameleon-accent);transition:fill 1.4s ease}
+#svWatchGallery .sw-stage.is-chameleon[data-chameleon-mode="ambient"] :is(.sw-classic-number,.sw-pixel rect){transition-duration:12s;transition-timing-function:ease-in-out}
 #svWatchGallery .sw-stage.is-chameleon .sw-chameleon-top{stop-color:var(--sw-chameleon-top)}
 #svWatchGallery .sw-stage.is-chameleon .sw-chameleon-bottom{stop-color:var(--sw-chameleon-bottom)}
 #svWatchGallery .sw-stage.is-chameleon :is(.sw-chameleon-top,.sw-chameleon-bottom){transition:stop-color 1.4s ease}
@@ -406,14 +410,7 @@
 #svWatchGallery .sw-stage.is-chameleon :is(.pw-clock-tick.is-major,.sw-square-tick.is-major){stroke:var(--sw-chameleon-accent)!important;transition:stroke 1.4s ease}
 #svWatchGallery .sw-stage.is-chameleon :is(.pw-clock-hour-rim,.pw-clock-minute-rim){stroke:#e5e9e9}
 
-#svWatchGallery .sw-stage[data-face="chameleon-analog"] :is(.pw-harmony-core,#swg-pwHarmonyFace,#sw-date){display:none}
-#svWatchGallery .sw-stage[data-face="chameleon-analog"] .sw-digital{opacity:1;visibility:visible}
-#svWatchGallery .sw-stage[data-face="chameleon-analog"] .sw-brand{transform:translateY(-13px)}
-#svWatchGallery .sw-stage[data-face="chameleon-analog"] .sw-chameleon-hub{display:inline}
-#svWatchGallery .sw-stage[data-face="chameleon-analog"] .sw-chameleon-hub circle:last-child{fill:var(--sw-chameleon-accent);transition:fill 1.4s ease}
-#svWatchGallery .sw-stage[data-face="chameleon-analog"].is-remote-open :is(.sw-digital,.sw-chameleon-hub,#swg-pwClockHour,#swg-pwClockMinute){opacity:0;visibility:hidden}
 #svWatchGallery .sw-stage.is-music-face:not(.is-remote-open) .sw-remote-open:not([hidden]){display:grid}
-#svWatchGallery .sw-stage[data-face="chameleon-analog"] .sw-remote-open{inset:60% 17% auto;width:66%;height:16%;min-height:44px;border-radius:12px}
 #svWatchGallery .sw-stage.is-chameleon :is(.sw-remote,.sw-remote-open){color:var(--sw-chameleon-accent);transition:color 1.4s ease}
 #svWatchGallery .sw-stage.is-chameleon :is(.sw-remote-track strong,.sw-queue-current strong,.sw-queue-row strong){color:var(--sw-chameleon-ink);transition:color 1.4s ease}
 #svWatchGallery .sw-stage.is-chameleon :is(.sw-remote-track small,.sw-remote-seek>div,.sw-queue-current span,.sw-queue-row small){color:var(--sw-chameleon-muted);transition:color 1.4s ease}
