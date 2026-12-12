@@ -2357,6 +2357,7 @@ html:root[data-theme="light"][data-theme] body main #sayviMessages .turn[data-ro
  #sayviMessages .sv-sayvi-weather-hero-details{font-size:11px}
 }
 </style>
+<script src="assets/seyveo-private-voice.js?v=20261212-unified-v2" data-sv-explicit-voice></script>
 </head>
 <body>
 <main>
@@ -3181,114 +3182,42 @@ html:root[data-theme="light"][data-theme] body main #sayviMessages .turn[data-ro
   }
   return '';
  }
- let speakingTurn=null,speechButton=null;
- let voiceAudio=null,voiceBlobUrl=null,voiceController=null,voiceGeneration=0;
+ let speakingTurn=null,speechButton=null,voiceFeedback=null;
  function stopReplySpeech(){
+  const button=speechButton;
+  speakingTurn=null;speechButton=null;voiceFeedback=null;
+  window.SEYVEO_PRIVATE_VOICE?.stopOwned?.('chat-reply');
   window.SEYVEO_SIGNATURE?.presence('stop');
-  ++voiceGeneration;
-  try{voiceController?.abort()}catch{}
-  voiceController=null;
-  if(voiceAudio){try{voiceAudio.pause();voiceAudio.removeAttribute('src');voiceAudio.load()}catch{}}
-  voiceAudio=null;
-  if(voiceBlobUrl){URL.revokeObjectURL(voiceBlobUrl);voiceBlobUrl=null}
-  if(speechButton){
-   speechButton.setAttribute('aria-pressed','false');
-   speechButton.setAttribute('aria-label','Озвучить ответ');
-   speechButton.title='Озвучить ответ';
+  if(button){
+   button.setAttribute('aria-pressed','false');
+   button.setAttribute('aria-label','Озвучить ответ');
+   button.title='Озвучить ответ';
   }
-  speakingTurn=null;speechButton=null;
  }
- function voicePhrases(text){
-  // Keep sentences complete. The private voice endpoint accepts <=450 chars.
-  const source=String(text||'').replace(/\s+/gu,' ').trim();
-  const units=source.match(/[^.!?…]+(?:[.!?…]+(?=\s|$)|$)/gu)||[source];
-  const chunks=[];
-  let current='';
-  function add(part){
-   const p=part.trim();if(!p)return;
-   if(current&&current.length+1+p.length>420){chunks.push(current);current=''}
-   if(p.length<=420){current=current?current+' '+p:p;return}
-   // Rare extra-long sentence: split at word boundaries only.
-   for(const word of p.split(/\s+/u)){
-    if(!word)continue;
-    if(current&&current.length+1+word.length>420){chunks.push(current);current=''}
-    if(word.length>420){
-     if(current){chunks.push(current);current=''}
-     for(let n=0;n<word.length;n+=420)chunks.push(word.slice(n,n+420));
-    }else current=current?current+' '+word:word;
-   }
-  }
-  for(const unit of units)add(unit);
-  if(current)chunks.push(current);
-  return chunks;
- }
- async function toggleReplySpeech(turn,bubble,button,feedback){
+ function toggleReplySpeech(turn,bubble,button,feedback){
   if(speakingTurn===turn){stopReplySpeech();return}
   stopReplySpeech();
-  const parts=voicePhrases(replySource(bubble).trim());
-  if(!parts.length)return;
-  const generation=voiceGeneration;
-  speakingTurn=turn;speechButton=button;
+  const text=replySource(bubble).trim(),voice=window.SEYVEO_PRIVATE_VOICE;
+  if(!text)return;
+  if(!voice?.readOwned){feedback.textContent='Наш голос Сэйви временно недоступен. Ответ целиком остался в чате.';return}
+  speakingTurn=turn;speechButton=button;voiceFeedback=feedback;
   button.setAttribute('aria-pressed','true');
   button.setAttribute('aria-label','Остановить озвучивание');
-  button.title='Остановить озвучивание';
-  feedback.textContent='';
-  const controller=new AbortController();voiceController=controller;
-  // Fetch only one phrase ahead while the current phrase is playing.
-  // Backend serializes CPU synthesis, so this never runs multiple models.
-  const prepared=new Map();
-  async function prepare(index){
-   if(index>=parts.length)return null;
-   if(prepared.has(index))return prepared.get(index);
-   const task=(async()=>{
-    const response=await fetch('/api/seyveo-private-tts',{
-     method:'POST',credentials:'same-origin',
-     headers:{'content-type':'application/json'},
-     body:JSON.stringify({text:parts[index]}),signal:controller.signal
-    });
-    if(!response.ok||!(response.headers.get('content-type')||'').includes('audio/wav'))
-     throw Error('voice-unavailable');
-    const blob=await response.blob();
-    if(blob.size<44||blob.size>15000000)throw Error('voice-invalid-audio');
-    return blob;
-   })();
-   // A prefetched request may fail while an earlier clip plays.
-   // Attach a handler right away to avoid an unhandled rejection.
-   task.catch(()=>{});
-   prepared.set(index,task);
-   return task;
-  }
-  try{
-   for(let n=0;n<parts.length;n++){
-    if(controller.signal.aborted||generation!==voiceGeneration)return;
-    const blob=await prepare(n);
-    prepared.delete(n);
-    if(controller.signal.aborted||generation!==voiceGeneration)return;
-    const url=URL.createObjectURL(blob);voiceBlobUrl=url;
-    const audio=new Audio(url);voiceAudio=audio;
-    audio.addEventListener('playing',()=>window.SEYVEO_SIGNATURE?.presence('speaking'),{once:true});
-    // Trigger synthesis of the next phrase before playing this clip.
-    // No user-facing loading or "part 1/3" text.
-    if(n+1<parts.length)prepare(n+1).catch(()=>{});
-    await new Promise((resolve,reject)=>{
-     const aborted=()=>resolve();
-     controller.signal.addEventListener('abort',aborted,{once:true});
-     audio.onended=resolve;
-     audio.onerror=()=>reject(Error('voice-playback-error'));
-     const playback=audio.play();
-     if(playback&&typeof playback.catch==='function')playback.catch(reject);
-    });
-    if(controller.signal.aborted||generation!==voiceGeneration)return;
-    audio.pause();audio.removeAttribute('src');
-    voiceAudio=null;URL.revokeObjectURL(url);voiceBlobUrl=null;
-   }
-   if(generation===voiceGeneration){stopReplySpeech();feedback.textContent=''}
-  }catch(error){
-   if(generation!==voiceGeneration||controller.signal.aborted)return;
-   stopReplySpeech();
-   feedback.textContent='Наш голос Сэйви временно недоступен. Ответ целиком остался в чате.';
+  button.title='Остановить озвучивание';feedback.textContent='';
+  if(!voice.readOwned(text,'chat-reply')){
+   stopReplySpeech();feedback.textContent='Голос занят. Попробуй ещё раз.';
   }
  }
+ document.addEventListener('seyveo:voice-status',event=>{
+  if(event.detail?.owner!=='chat-reply'||!speakingTurn)return;
+  const phase=event.detail.stage;
+  if(phase==='playing')window.SEYVEO_SIGNATURE?.presence('speaking');
+  else if(phase==='idle'||phase==='error'){
+   const feedback=voiceFeedback;
+   stopReplySpeech();
+   if(feedback)feedback.textContent=phase==='error'?'Наш голос Сэйви временно недоступен. Ответ целиком остался в чате.':'';
+  }
+ });
  function browserSearchForReply(turn,bubble,feedback){
   const question=findReplyQuestion(turn);
   const answer=replySource(bubble).trim();
