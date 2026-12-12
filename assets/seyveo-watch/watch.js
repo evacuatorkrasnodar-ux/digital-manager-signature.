@@ -58,7 +58,9 @@ function paintRings(root,readings){
  readings.forEach((r,i)=>{
   const progress=group.querySelector('[data-face-ring="'+i+'"] .pw-face-progress');if(!progress)return;
   const ratio=Math.max(0,Math.min(1,Number(r.ratio)||0));
-  let length=100;try{length=progress.getTotalLength()||100}catch{}
+  const radius=(square?132:136)-i*Math.min(19,96/Math.max(1,n)),corner=radius*.36;
+  // Analytic perimeter is reliable even for detached SVG previews on Safari.
+  const length=square?4*(radius+radius*1.2)-8*corner+2*Math.PI*corner:2*Math.PI*radius;
   progress.style.strokeDasharray=(ratio*length).toFixed(3)+' '+length.toFixed(3);
   progress.style.opacity=ratio>0?'1':'0';
  });
@@ -364,7 +366,7 @@ function setPalette(id){
  dialog.dataset.watchTheme=resolved==='white'?'light':'dark';
  dialog.querySelectorAll('[data-sw-palette]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.swPalette===id)));
  try{localStorage.setItem(powerSaver?'seyveo-saver-palette-v2':paletteKey,id)}catch{}
- syncGradientMode();
+ syncGradientMode();if(saverEditing)syncSaverCarousel();
  document.dispatchEvent(new CustomEvent('seyveo:watch-palette',{detail:{palette:resolved}}));
 }
 /* Music Remote controls the existing transport. No independent Audio element or graph. */
@@ -831,7 +833,7 @@ function createGallery(){
  dialog.addEventListener('close',()=>{if(dialog.open)return;finishPowerSaver();liveStatusVoice='';paintLiveStatus();cancelLiveVoice();chameleonIdleSince=null;chameleonPlayedTrack='';chameleonTrack='';closeCareWatch();setRemote(false,false);clearTimeout(timer);timer=0;if(spoke){window.SEYVEO_PRIVATE_VOICE?.stop?.();spoke=false}window.SEYVEO_SIGNATURE?.wake?.();previousFocus?.focus?.({preventScroll:true})});
 }
 /* Ambient carousel: actual shared dial SVGs, one live Signature renderer. */
-let carouselFrame=0,carouselTimer=0,carouselPosition=0,carouselSettling=false,previewSerial=0;
+let carouselTimer=0,carouselPosition=0,carouselSettling=false,previewSerial=0;
 const signaturePreviewFrames={};
 function rememberSignaturePreview(){
  if(!stage||!['live','harmony'].includes(face))return;
@@ -847,7 +849,8 @@ function signaturePreview(id){
 function saverPreview(id){
  const root=document.createElement('span'),now=new Date(),time=pad(now.getHours())+':'+pad(now.getMinutes()),digital=['hifi','pixel'].includes(id);
  root.className='sw-stage pw-harmony-flower is-face sw-preview-stage';root.dataset.face=id;root.dataset.shape=shape;
- root.classList.toggle('is-live-face',id==='live');root.classList.toggle('is-classic',id==='classic');root.classList.toggle('is-digital',digital);root.classList.toggle('is-music-face',digital);
+ root.classList.toggle('is-live-face',id==='live');root.classList.toggle('is-classic',id==='classic');root.classList.toggle('is-digital',digital);root.classList.toggle('is-music-face',digital);root.classList.toggle('is-chameleon',isChameleon());
+ for(const name of ['top','bottom','accent','ink','muted']){const v=stage.style.getPropertyValue('--sw-chameleon-'+name);if(v)root.style.setProperty('--sw-chameleon-'+name,v);}
  root.innerHTML=gallerySvg();
  const svg=root.querySelector('svg');
  paintWatchHands(root,now,id,shape);
@@ -880,9 +883,10 @@ function syncSaverCarousel(){
  const i=FACES.findIndex(f=>f.id===face),n=FACES.length;
  for(const [side,offset] of [['prev',-1],['next',1]]){
   const item=FACES[(i+offset+n)%n],b=dialog.querySelector('[data-sw-preview="'+side+'"]');
-  if(!b)continue;b.dataset.swChoice=item.id;b.setAttribute('aria-label',(offset<0?'Предыдущий: ':'Следующий: ')+item.name);b.replaceChildren(saverPreview(item.id));
+  if(!b)continue;b.dataset.swChoice=item.id;b.setAttribute('aria-pressed','false');b.setAttribute('aria-label',(offset<0?'Предыдущий: ':'Следующий: ')+item.name);b.replaceChildren(saverPreview(item.id));
  }
  const title=dialog.querySelector('.sw-saver-picker-name'),dots=dialog.querySelector('.sw-saver-picker-dots');
+ const hint=dialog.querySelector('.sw-saver-picker-label small');if(hint)hint.textContent=face==='harmony'&&dialog.dataset.careState==='empty'?'Настрой цели в «Заботе» · листай часы':face==='harmony'&&dialog.dataset.careState==='unavailable'?'Данные «Заботы» недоступны · листай часы':'Листай влево или вправо';
  if(title)title.textContent=FACES[i].name;
  if(dots)dots.innerHTML=FACES.map((f,j)=>'<i'+(i===j?' class="is-current"':'')+'></i>').join('');
 }
@@ -898,7 +902,7 @@ function positionSaverCarousel(position,animate=false){
  }
 }
 function resetSaverCarousel(){
- clearTimeout(carouselTimer);cancelAnimationFrame(carouselFrame);carouselFrame=carouselTimer=0;carouselSettling=false;carouselPosition=0;dialog?.classList.remove('is-carousel-settling');
+ clearTimeout(carouselTimer);carouselTimer=0;carouselSettling=false;carouselPosition=0;dialog?.classList.remove('is-carousel-settling');
  for(const node of [stage,...(dialog?.querySelectorAll('[data-sw-preview]')||[])])if(node)for(const prop of ['--sw-carousel-x','--sw-carousel-scale','--sw-carousel-opacity'])node.style.removeProperty(prop);
 }
 function settleSaverCarousel(direction=0){
