@@ -12,7 +12,7 @@ const LOCAL_ORIGIN='http://127.0.0.1:8790';
 const MAX_BODY=20480;
 const METHODS=Object.freeze({
  GET:new Set(['/','/index.html','/manifest.webmanifest','/api/seyveo-status','/api/seyveo-memory','/api/seyveo-intelligence-catalog','/api/seyveo-music-discovery']),
- POST:new Set(['/api/seyveo-stream','/api/seyveo-ask','/api/seyveo-memory','/api/seyveo-agent-plan','/api/seyveo-agent-review','/api/seyveo-intelligence-preview'])
+ POST:new Set(['/api/seyveo-stream','/api/seyveo-ask','/api/seyveo-memory','/api/seyveo-agent-plan','/api/seyveo-agent-review','/api/seyveo-intelligence-preview','/api/seyveo-private-tts'])
 });
 
 export function gatewayConfig(env=process.env){
@@ -85,10 +85,13 @@ export function createIphoneGateway({config=gatewayConfig(),upstreamPort=8790}={
    send(res,415,'json-required');return;
   }
   // The only owner is allowed, but accidental runaway queries are capped.
-  const now=Math.floor(Date.now()/60000),entry=counters.get(config.owner);
-  if(!entry||entry.minute!==now)counters.set(config.owner,{minute:now,count:1});
-  else if(entry.count>=30){send(res,429,'rate-limit');return}
-  else entry.count++;
+  // Static assets must not consume the API request budget on initial page load.
+  if(path.startsWith('/api/')){
+   const now=Math.floor(Date.now()/60000),entry=counters.get(config.owner);
+   if(!entry||entry.minute!==now)counters.set(config.owner,{minute:now,count:1});
+   else if(entry.count>=30){send(res,429,'rate-limit');return}
+   else entry.count++;
+  }
   let body=Buffer.alloc(0);
   if(req.method==='POST'){
    try{body=await readBody(req)}

@@ -149,3 +149,24 @@ test('owner alone can load the real app and stream local answer, never private f
   await close(upstream);
  }
 });
+test('approved voice endpoint is owner-only and returns audio through the private gateway',async()=>{
+ let calls=0;
+ const upstream=createServer(async(req,res)=>{
+  if(req.url.startsWith('/assets/')){res.writeHead(200);res.end('asset');return;}
+  assert.equal(req.url,'/api/seyveo-private-tts');
+  assert.equal(req.headers.origin,'http://127.0.0.1:8790');
+  let body='';for await(const chunk of req)body+=chunk;
+  assert.equal(JSON.parse(body).text,'Сейчас семь часов ровно.');
+  calls++;res.writeHead(200,{'content-type':'audio/wav'});res.end('mock-wav');
+ });
+ const upPort=await listen(upstream),gateway=createIphoneGateway({config:conf,upstreamPort:upPort}),port=await listen(gateway);
+ const request={method:'POST',headers:{...headers(),origin,'content-type':'application/json'},body:JSON.stringify({text:'Сейчас семь часов ровно.'})};
+ try{
+  for(let i=0;i<35;i++)assert.equal((await get(port,'/assets/test-'+i+'.js',{headers:headers()})).status,200);
+  assert.equal((await get(port,'/api/seyveo-private-tts',{...request,headers:{...request.headers,'tailscale-user-login':'other@example.com'}})).status,403);
+  assert.equal((await get(port,'/api/seyveo-private-tts',{...request,headers:{...request.headers,origin:'https://evil.example'}})).status,403);
+  assert.equal((await get(port,'/api/seyveo-private-tts',{headers:headers()})).status,404);
+  const audio=await get(port,'/api/seyveo-private-tts',request);
+  assert.equal(audio.status,200);assert.equal(audio.headers['content-type'],'audio/wav');assert.equal(audio.body,'mock-wav');assert.equal(calls,1);
+ }finally{await close(gateway);await close(upstream);}
+});
