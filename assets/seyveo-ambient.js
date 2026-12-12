@@ -135,8 +135,6 @@ function init(){
  #svAmbientNow[hidden],#svAmbientNowSpectrum[hidden]{display:none!important}
  #svAmbientNow strong{font:500 clamp(13px,3.8vw,19px)/1.25 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:#c5d3d0;max-width:100%}
  #svAmbientNow small{font:400 12px/1.35 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:#8da7a0;max-width:100%}
- #svAmbientNowSpectrum{width:min(44vw,175px);height:24px;display:block;overflow:visible}
- #svAmbientNowSpectrum rect{fill:#77b7a5}
  #svAmbientWatch #swa-bars rect{fill:#87c5b0}
  /* Keep the track attached to the dial, with a quiet status at the bottom. */
  #svAmbientListening[data-signature-watch="true"][data-now-playing="true"] .sv-ambient-content{position:relative;grid-template-rows:auto auto;align-content:center;row-gap:clamp(12px,2.4vh,24px);padding-top:max(56px,calc(env(safe-area-inset-top,0px) + 32px));padding-bottom:max(56px,calc(env(safe-area-inset-bottom,0px) + 32px))}
@@ -146,7 +144,6 @@ function init(){
  #svAmbientListening[data-signature-watch="true"][data-now-playing="true"] .sv-ambient-presence{position:absolute;bottom:max(24px,env(safe-area-inset-bottom,0px));left:0;right:0}
  #svAmbientNow strong{color:#d1dce5}
  #svAmbientNow small{color:#a1b0c2}
- #svAmbientNowSpectrum rect{fill:#87c5b0}
  @media(max-height:500px){
  #svAmbientListening[data-signature-watch="true"][data-now-playing="true"] .sv-ambient-content{row-gap:5px;padding-top:30px;padding-bottom:30px}
  #svAmbientListening[data-signature-watch="true"][data-now-playing="true"] .sv-ambient-brand{top:8px}
@@ -226,31 +223,29 @@ function init(){
  const signatureHost=overlay.querySelector('#svAmbientWatch'),restart=overlay.querySelector('#svAmbientRestart'),restartButton=restart.querySelector('button');let signatureFace=null;const signatureMode=mode=>['home','standby','music','radio'].includes(mode);
  const nowPlaying=document.createElement('div');nowPlaying.id='svAmbientNow';nowPlaying.hidden=true;
  const nowTitle=document.createElement('strong'),nowArtist=document.createElement('small');
- const nowSpectrum=document.createElementNS('http://www.w3.org/2000/svg','svg');
- nowSpectrum.id='svAmbientNowSpectrum';nowSpectrum.setAttribute('viewBox','55 206 210 50');nowSpectrum.setAttribute('aria-hidden','true');nowSpectrum.setAttribute('hidden','');
- nowPlaying.append(nowTitle,nowArtist,nowSpectrum);signatureHost.after(nowPlaying);
- const spectrumBands=new Float32Array(31),spectrumSmooth=new Float32Array(31);let spectrumTimer=0,ambientBars=[],harmonyBars=[];
- function stopSpectrum(){clearInterval(spectrumTimer);spectrumTimer=0;spectrumSmooth.fill(0);spectrumBands.fill(0);for(const r of [...ambientBars,...harmonyBars]){r.setAttribute('height','2');r.setAttribute('y','252');r.setAttribute('opacity','.18')}}
- function setupSpectrum(){if(ambientBars.length)return;const original=signatureHost.querySelector('#swa-bars');if(!original)return;ambientBars=[...original.querySelectorAll('[data-band]')];const clone=original.cloneNode(true);clone.removeAttribute('id');nowSpectrum.replaceChildren(clone);harmonyBars=[...clone.querySelectorAll('[data-band]')]}
+ nowPlaying.append(nowTitle,nowArtist);signatureHost.after(nowPlaying);
+ const spectrumBands=new Float32Array(31),spectrumSmooth=new Float32Array(31);let spectrumTimer=0,ambientBars=[];
+ function stopSpectrum(){clearInterval(spectrumTimer);spectrumTimer=0;spectrumSmooth.fill(0);spectrumBands.fill(0);for(const r of ambientBars){r.setAttribute('height','2');r.setAttribute('y','240');r.setAttribute('opacity','.18')}}
+ function setupSpectrum(){if(!ambientBars.length)ambientBars=[...signatureHost.querySelectorAll('#swa-bars [data-band]')]}
  function paintAmbientSpectrum(){
-  if(!active||document.hidden||!listening()||overlay.dataset.signatureWatch!=='true'){stopSpectrum();return}
+  if(!active||document.hidden||!listening()||signatureFace?.remoteOpen?.()||signatureFace?.editing?.()){stopSpectrum();return}
   let valid=false;try{valid=window.SEYVEO_MOBILE_AUDIO?.readOutputSpectrum?.(spectrumBands)===true}catch{}
   if(!valid)spectrumBands.fill(0);
-  const bars=['harmony','classic'].includes(signatureHost.dataset.face)?harmonyBars:ambientBars;
-  for(let i=0;i<31;i++){const value=Number(spectrumBands[i])||0;spectrumSmooth[i]=valid?Math.max(Math.min(1,Math.max(0,value)),spectrumSmooth[i]*.78):0;const r=bars[i];if(!r)continue;const h=2+spectrumSmooth[i]*44;r.setAttribute('height',h.toFixed(2));r.setAttribute('y',(254-h).toFixed(2));r.setAttribute('opacity',valid?'.9':'.18')}
+  for(let i=0;i<31;i++){const value=Number(spectrumBands[i])||0;spectrumSmooth[i]=valid?Math.max(Math.min(1,Math.max(0,value)),spectrumSmooth[i]*.78):0;const r=ambientBars[i];if(!r)continue;const height=2+spectrumSmooth[i]*27;r.setAttribute('height',height.toFixed(2));r.setAttribute('y',(242-height).toFixed(2));r.setAttribute('opacity',valid?'.9':'.18')}
  }
  function updateNowPlaying(){
   setupSpectrum();const state=window.SEYVEO_MUSIC?.state?.(),show=overlay.dataset.signatureWatch==='true'&&listening()&&!signatureFace?.remoteOpen?.()&&!signatureFace?.editing?.();
   if(nowPlaying.hidden===show)nowPlaying.hidden=!show;if(overlay.dataset.nowPlaying!==String(show))overlay.dataset.nowPlaying=String(show);
-  const original=signatureHost.querySelector('#swa-bars'),externalSpectrum=['harmony','classic'].includes(signatureHost.dataset.face);if(original)original.style.display=show&&!externalSpectrum&&signatureHost.dataset.face!=='pixel'?'':'none';
-  if(!show){nowSpectrum.setAttribute('hidden','');if(spectrumTimer)stopSpectrum();return}
+  const original=signatureHost.querySelector('#swa-bars'),face=signatureHost.dataset.face,hasBars=['hifi','remote'].includes(face);
+  if(original)original.style.display=hasBars&&!signatureFace?.remoteOpen?.()?'inline':'none';
+  if(!show){if(spectrumTimer)stopSpectrum();return}
   let info={};try{info=window.SEYVEO_MUSIC?.diagnostics?.()||{}}catch{}
   const radio=state?.source==='radio',station=radio?window.SEYVEO_RADIO?.currentStation?.():null;
   setText(nowTitle,String(radio?(station?.name||info.title||'Радио'):(info.title||$('sayviMusicTrack')?.textContent||'Музыка')));
   setText(nowArtist,String(radio?['Радио',station?.quality||state?.quality].filter(Boolean).join(' · '):(info.artist||$('sayviMusicArtist')?.textContent||'')));
   nowArtist.hidden=!nowArtist.textContent.trim();
-  if(externalSpectrum)nowSpectrum.removeAttribute('hidden');else nowSpectrum.setAttribute('hidden','');
-  if(!spectrumTimer&&!matchMedia('(prefers-reduced-motion: reduce)').matches){paintAmbientSpectrum();spectrumTimer=setInterval(paintAmbientSpectrum,125)}
+  if(hasBars&&!spectrumTimer&&!matchMedia('(prefers-reduced-motion: reduce)').matches){paintAmbientSpectrum();spectrumTimer=setInterval(paintAmbientSpectrum,125)}
+  else if(!hasBars&&spectrumTimer)stopSpectrum();
  }
  const reviewButton=document.createElement('button');reviewButton.type='button';reviewButton.id='svAmbientReview';reviewButton.hidden=true;
  const reviewCountLabel=document.createElement('span');reviewCountLabel.id='svAmbientReviewCount';

@@ -568,7 +568,6 @@
 #svAmbientWatch .sw-remote-volume svg{width:17px;height:17px}
 #svAmbientWatch .sw-remote-track-row[role="button"]{cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #svAmbientWatch.sw-ambient-stage{position:relative;pointer-events:auto!important;cursor:pointer;--sw-night-green:#8ac7b5;--sw-night-text:#dfe6ec;--sw-night-muted:#a1b0c2}
-#svAmbientWatch[data-shape="square"]{width:calc(var(--sv-ambient-dial-size) * .8205128)!important}
 #svAmbientWatch[data-shape="square"] .sw-round-surface,#svAmbientWatch[data-shape="round"] .sw-square-surface,#svAmbientWatch[data-shape="square"] :is(.pw-clock-bezel-outer,.pw-clock-tick,.pw-clock-tick-rim){display:none}
 #svAmbientWatch .sw-square-tick{stroke:#72817e;stroke-width:.78;stroke-linecap:round;opacity:.72}
 #svAmbientWatch .sw-square-tick.is-major{stroke:#dce6e4;stroke-width:1.55;opacity:1}
@@ -615,8 +614,6 @@
 #svAmbientListening .sw-ambient-picker-footer div{text-align:center}
 #svAmbientListening .sw-ambient-picker-footer strong{font:550 15px/1.4 system-ui;color:#dfe6ec}
 #svAmbientListening .sw-ambient-picker-footer small{font:400 11px/1.4 system-ui;color:#91aaa4}
-#svAmbientListening .sw-ambient-picker-footer [data-ambient-step]{font-size:24px}
-#svAmbientListening .sw-ambient-picker-footer [data-ambient-done]{grid-column:1/-1;justify-self:center;color:#8ac7b5}
 #svAmbientListening[data-face-picker="true"] :is(#svAmbientNow,#svAmbientRestart,#svAmbientReview){visibility:hidden!important;pointer-events:none!important}
 #svAmbientListening[data-face-picker="true"] #svAmbientWatch{touch-action:none}
 @media(max-height:500px){#svAmbientListening .sw-ambient-shapes{top:22px}#svAmbientListening .sw-ambient-picker-footer{bottom:15px}#svAmbientListening[data-face-picker="true"] .sv-ambient-content{--sv-ambient-dial-size:min(42vh,76vw)!important}}
@@ -640,3 +637,30 @@
 #svAmbientWatch.is-remote-open :is(.sw-classic,.sw-digital,.pw-harmony-core,#swa-pwHarmonyFace,#swa-pwClockHour,#swa-pwClockMinute){opacity:0!important;pointer-events:none}
 @media(max-height:500px){#svAmbientListening .sw-ambient-picker-footer{bottom:22px;gap:3px}}
 @media(prefers-reduced-motion:reduce){#svAmbientWatch .sw-time-colon{animation:none!important}}
+
+/* Ambient case geometry is authoritative: all artwork is clipped in SVG user units. */
+#svAmbientListening#svAmbientListening[data-signature-watch="true"] #svAmbientWatch{box-sizing:border-box;min-width:0;min-height:0;max-width:100%;max-height:100%;aspect-ratio:auto;overflow:hidden;isolation:isolate;border-radius:50%}
+#svAmbientListening#svAmbientListening[data-signature-watch="true"] #svAmbientWatch[data-shape="square"]{width:calc(var(--sv-ambient-dial-size) * .8205128)!important;border-radius:16% / 13%}
+#svAmbientListening #svAmbientWatch>svg{display:block;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;overflow:hidden!important;position:static!important}
+#svAmbientWatch .sw-digital text,#svAmbientWatch .sw-classic text{stroke:none;dominant-baseline:auto}
+#svAmbientWatch .sw-classic-number{dominant-baseline:central!important}
+#svAmbientWatch .sw-spectrum rect{stroke:none!important}
+#svAmbientWatch[data-face="pixel"] #swa-segments{display:inline}
+#svAmbientWatch.is-remote-open #swa-segments{visibility:hidden}
+#svAmbientWatch .sw-remote{box-sizing:border-box;min-height:0;min-width:0;overflow:hidden;inset:15% 13%;gap:calc(var(--swa-control-unit,1px)*3);justify-content:center}
+#svAmbientWatch[data-shape="square"] .sw-remote{inset:10% 12%}
+#svAmbientWatch .sw-remote>*{flex-shrink:0;min-width:0}
+#svAmbientWatch .sw-remote-head{min-height:0;padding-top:calc(var(--swa-control-unit,1px)*12)}
+#svAmbientWatch .sw-remote-head .sw-remote-grabber{top:0;height:calc(var(--swa-control-unit,1px)*12);min-height:0}
+#svAmbientWatch .sw-remote-grabber span{height:3px}
+#svAmbientWatch .sw-remote-track-row{grid-template-columns:calc(var(--swa-control-unit,1px)*22) minmax(0,1fr) calc(var(--swa-control-unit,1px)*22);gap:3px;margin:0}
+#svAmbientListening #svAmbientWatch .sw-remote :is(.sw-remote-head strong,.sw-remote-track strong){font-size:clamp(9px,calc(var(--swa-control-unit,1px)*13),16px)}
+#svAmbientListening #svAmbientWatch .sw-remote .sw-remote-track small{font-size:clamp(8px,calc(var(--swa-control-unit,1px)*10),12px)}
+#svAmbientWatch .sw-remote-spectrum{height:calc(var(--swa-control-unit,1px)*7);margin:0 12%}
+#svAmbientWatch .sw-remote input[type="range"][data-sw-range]{height:calc(var(--swa-control-unit,1px)*20)}
+#svAmbientWatch .sw-remote-controls button{width:calc(var(--swa-control-unit,1px)*38);height:calc(var(--swa-control-unit,1px)*34);min-height:0}
+#svAmbientWatch .sw-remote-controls button svg{width:calc(var(--swa-control-unit,1px)*20);height:calc(var(--swa-control-unit,1px)*20)}
+#svAmbientWatch .sw-remote-controls button[data-sw-action="play"] svg{width:calc(var(--swa-control-unit,1px)*26);height:calc(var(--swa-control-unit,1px)*26)}
+#svAmbientWatch .sw-remote-volume{grid-template-columns:calc(var(--swa-control-unit,1px)*14) minmax(0,1fr);margin:0 9%}
+#svAmbientWatch .sw-remote-volume svg{width:100%;height:auto}
+@media(max-height:500px){#svAmbientWatch .sw-remote{inset:10% 14%;gap:1px}#svAmbientWatch .sw-remote-spectrum,#svAmbientWatch .sw-remote-head strong{display:none}}

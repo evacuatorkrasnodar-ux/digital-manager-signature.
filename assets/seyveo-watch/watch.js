@@ -709,6 +709,25 @@ function mountAmbientFace(host){
  host.innerHTML=gallerySvg().replace(/id="(swg-|sw-)([^"]+)"/g,'id="swa-$2"').replace(/url\(#(?:swg-|sw-)([^)]+)\)/g,'url(#swa-$1)');
  const svg=host.querySelector('svg');
  svg.setAttribute('viewBox',host.dataset.shape==='square'?'0 -35 320 390':'0 0 320 320');
+ svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+ const clip=document.createElementNS(SVG,'clipPath');clip.id='swa-interior';clip.setAttribute('clipPathUnits','userSpaceOnUse');
+ const roundClip=document.createElementNS(SVG,'circle'),squareClip=document.createElementNS(SVG,'rect');
+ for(const [k,v] of Object.entries({cx:160,cy:160,r:143}))roundClip.setAttribute(k,String(v));
+ for(const [k,v] of Object.entries({x:17,y:-15,width:286,height:350,rx:41}))squareClip.setAttribute(k,String(v));
+ clip.append(roundClip,squareClip);svg.querySelector('defs').append(clip);
+ for(const el of svg.querySelectorAll('.sw-digital,.sw-classic,#swa-pwHarmonyFace,.pw-harmony-core'))el.setAttribute('clip-path','url(#swa-interior)');
+ function syncCase(){
+  const square=host.dataset.shape==='square';
+  roundClip.style.display=square?'none':'inline';squareClip.style.display=square?'inline':'none';
+  svg.querySelector('.sw-round-surface').style.display=square?'none':'inline';
+  svg.querySelector('.sw-square-surface').style.display=square?'inline':'none';
+ }
+ syncCase();
+ // Compact original 31-band spectrum, safely inside the circular as well as rectangular dial.
+ const lineBars=Array.from(svg.querySelectorAll('#swa-bars [data-band]'));
+ lineBars.forEach((r,i)=>{r.setAttribute('x',String(96+i*4.15));r.setAttribute('width','2.65');r.setAttribute('y','240');r.setAttribute('height','2')});
+ const matrixBars=Array.from(svg.querySelectorAll('#swa-segments [data-band]'));
+ matrixBars.forEach((g,i)=>Array.from(g.children).forEach((r,j)=>{r.setAttribute('x',String(96+i*4.15));r.setAttribute('y',String(240-j*3.6));r.setAttribute('width','2.65');r.setAttribute('height','2.65')}));
  // Reuse the original gallery artwork; keep the automatic Care/Hi-Fi default.
  const ambientFaceKey='seyveo-ambient-face-v1';
  const ambientFaces=[{id:'auto',name:'Автоматически'},...FACES.filter(f=>['harmony','hifi','classic','pixel','remote'].includes(f.id))];
@@ -749,13 +768,16 @@ function mountAmbientFace(host){
  host.removeAttribute('role');host.setAttribute('role','group');
  const remoteContainer=document.createElement('div');remoteContainer.innerHTML=remoteMarkup();
  const panel=remoteContainer.querySelector('.sw-remote');host.append(panel);
+ // The remote lives in the same case; measure the actual dial, not the viewport.
+ function fitRemote(){const box=host.getBoundingClientRect();if(box.height>0&&box.width>0)host.style.setProperty('--swa-control-unit',Math.max(1,Math.min(box.width,box.height)/320)+'px')}
+ if(typeof ResizeObserver==='function')new ResizeObserver(fitRemote).observe(host);
  panel.querySelector('.sw-remote-track-row').removeAttribute('role');panel.querySelector('.sw-remote-track-row').removeAttribute('tabindex');panel.querySelector('.sw-remote-track-row').removeAttribute('aria-label');
  let remoteOpen=false,remoteExit=0,ambientRemoteIdle=0,ambientRemotePointer=null;
  function armAmbientRemote(){clearTimeout(ambientRemoteIdle);if(remoteOpen&&ambientRemotePointer===null&&!document.hidden)ambientRemoteIdle=setTimeout(()=>setRemoteHere(false),REMOTE_IDLE_MS)}
  function setRemoteHere(open){
   clearTimeout(ambientRemoteIdle);ambientRemotePointer=null;clearTimeout(remoteExit);panel.classList.remove('is-leaving');remoteOpen=!!open;
   host.classList.toggle('is-remote-open',remoteOpen);
-  if(remoteOpen){panel.hidden=false;paintRemote(host);armAmbientRemote()}
+  if(remoteOpen){fitRemote();panel.hidden=false;paintRemote(host);armAmbientRemote()}
   else if(!panel.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches){panel.classList.add('is-leaving');remoteExit=setTimeout(()=>{panel.hidden=true;panel.classList.remove('is-leaving')},220)}
   else panel.hidden=true;
   if(!remoteOpen&&panel.contains(document.activeElement))host.focus({preventScroll:true});
@@ -804,7 +826,7 @@ function mountAmbientFace(host){
  gradient('pwhClockPlatinum',['#eef0f1','#8a949a','#f7f8f9','#707b83','#cdd2d5','#f5f6f7']);
  const lamp=document.createElementNS(SVG,'filter');lamp.setAttribute('id','swa-second-lamp');lamp.setAttribute('x','-180%');lamp.setAttribute('y','-180%');lamp.setAttribute('width','460%');lamp.setAttribute('height','460%');lamp.innerHTML='<feGaussianBlur in="SourceGraphic" stdDeviation="1.25" result="halo"/><feMerge><feMergeNode in="halo"/><feMergeNode in="SourceGraphic"/></feMerge>';svg.querySelector('defs').append(lamp);
  const st=document.createElementNS(SVG,'style');
- st.textContent='#svAmbientWatch>svg{width:100%;height:100%;display:block;overflow:visible}'+
+ st.textContent='#svAmbientWatch>svg{width:100%;height:100%;display:block;overflow:hidden}'+
  '#svAmbientWatch .pw-face-edge{fill:none;stroke:url(#swa-pwhFaceEdge);opacity:.85}#svAmbientWatch .pw-face-track{fill:none;stroke:url(#swa-pwhFacePearl)}#svAmbientWatch .pw-face-progress{fill:none;stroke:url(#swa-pwhFaceJade);stroke-linecap:round}'+
  '#svAmbientWatch .pw-clock-bezel-outer{fill:none;stroke:url(#swa-pwhClockPlatinum);stroke-width:1.55;opacity:.65}#svAmbientWatch .pw-clock-tick{stroke:#72817e;stroke-width:.78;stroke-linecap:round;opacity:.72}#svAmbientWatch .pw-clock-tick-rim{stroke:url(#swa-pwhClockTickMetal);stroke-width:2.55;stroke-linecap:round}#svAmbientWatch .pw-clock-tick-rim.is-quarter{stroke-width:3.1}#svAmbientWatch .pw-clock-tick.is-major{stroke:url(#swa-pwhClockJade);stroke-width:1.55;opacity:1}#svAmbientWatch .pw-clock-tick.is-quarter{stroke-width:2.1}'+
  '#svAmbientWatch .pw-clock-hour-rim,#svAmbientWatch .pw-clock-minute-rim{stroke:#626c74;stroke-linecap:round}#svAmbientWatch .pw-clock-hour-rim{stroke-width:5.2}#svAmbientWatch .pw-clock-minute-rim{stroke-width:3.7}#svAmbientWatch .pw-clock-hour{stroke:url(#swa-pwhClockJade);stroke-width:4.2;stroke-linecap:round}#svAmbientWatch .pw-clock-minute{stroke:url(#swa-pwhClockJade);stroke-width:2.8;stroke-linecap:round}'+
@@ -834,12 +856,22 @@ function mountAmbientFace(host){
  };
  function paintHere(now=new Date(),force=false){
    const stamp=now.getTime();
-   const nextShape=editing?draftShape:getShape();if(host.dataset.shape!==nextShape){host.dataset.shape=nextShape;svg.setAttribute('viewBox',nextShape==='square'?'0 -35 320 390':'0 0 320 320');force=true}
+   const nextShape=editing?draftShape:getShape();if(host.dataset.shape!==nextShape){host.dataset.shape=nextShape;svg.setAttribute('viewBox',nextShape==='square'?'0 -35 320 390':'0 0 320 320');syncCase();force=true}
    if(remoteOpen)paintRemote(host);
    if(force||!lastRead||stamp-lastRead>=60000||stamp<lastRead){lastRead=stamp;try{readings=window.SEYVEO_CARE_WATCH?.snapshot(now)?.readings||[]}catch{readings=[]}}
    const choice=editing?draft:selected;
    const face=choice==='auto'?(readings.length?'harmony':'hifi'):choice;
    if(face!==last){host.dataset.face=face;last=face;force=true}
+   const digital=['hifi','pixel','remote'].includes(face);
+   svg.querySelector('.sw-digital').style.display=digital?'inline':'none';
+   svg.querySelector('.sw-classic').style.display=face==='classic'?'inline':'none';
+   svg.querySelector('.pw-harmony-core').style.display=face==='harmony'?'inline':'none';
+   part(host,'pwHarmonyFace').style.display=face==='harmony'?'inline':'none';
+   svg.querySelector('#swa-time').style.display=digital&&face!=='pixel'?'inline':'none';
+   svg.querySelector('#swa-pixel').style.display=face==='pixel'?'inline':'none';
+   svg.querySelector('#swa-segments').style.display=face==='pixel'?'inline':'none';
+   svg.querySelector('.sw-classic-round').style.display=host.dataset.shape==='round'?'inline':'none';
+   svg.querySelector('.sw-classic-square').style.display=host.dataset.shape==='square'?'inline':'none';
    const minute=pad(now.getHours())+':'+pad(now.getMinutes());
    const minuteIndex=Math.floor(stamp/60000);
    // Only sweep on an observed minute transition, not when reopening after sleep.
