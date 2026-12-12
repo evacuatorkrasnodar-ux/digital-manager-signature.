@@ -206,8 +206,8 @@ host.innerHTML=`
     <p class="pw-caption">Это общая справочная информация, не медицинская оценка. Не пейте через силу; если врач ограничил жидкость, следуйте назначению.</p>
    </div>
    <div data-pw-panel="eyes" hidden>
-    <header class="pw-panel-head"><h3>Отдых для глаз</h3><p>Короткий перерыв по правилу 20–20–20.</p></header>
-    <div class="pw-center"><div id="pwEye" class="pw-eye" aria-hidden="true">${icon('eyes')}</div><strong id="pwEyeStage">Посмотрите вдаль</strong><p id="pwEyeTip">На предмет примерно в шести метрах или дальше.</p><output id="pwEyeClock" class="pw-clock">01:00</output><div class="pw-actions"><button type="button" id="pwEyeStart" class="pw-primary">Начать</button><button type="button" id="pwEyeStop" hidden>Завершить</button></div></div>
+    <header class="pw-panel-head"><h3>Отдых для глаз</h3><p>Минута отдыха от экрана. Не нужно следить за анимацией.</p></header>
+    <div class="pw-center"><div id="pwEye" class="pw-eye" data-eye-phase="distance" aria-hidden="true"><svg viewBox="0 0 64 64" class="pw-eye-guide" focusable="false"><g class="pw-eye-distance"><circle cx="45" cy="19" r="5"/><path d="M7 43 23 25 36 39 44 31 57 43M8 49h48" /></g><g class="pw-eye-blink"><g class="pw-eye-lids"><path d="M7 32Q32 8 57 32Q32 56 7 32Z"/><circle cx="32" cy="32" r="8"/></g><path class="pw-eye-closed" d="M7 32Q32 39 57 32"/></g><g class="pw-eye-focus"><g class="pw-eye-far"><path d="m31 29 10-13 13 13M34 28h17"/><circle cx="51" cy="12" r="3"/></g><g class="pw-eye-near"><path d="M12 48V32a3 3 0 0 1 6 0v9m0 0 4-2 4 2 4-1 3 3v5c0 5-4 8-8 8h-4c-5 0-9-3-9-8Z"/></g><path d="M21 21h7m-3-3 3 3-3 3" opacity=".55"/></g><g class="pw-eye-done"><path d="m18 32 9 9 19-20"/></g></svg></div><strong id="pwEyeStage">Посмотрите вдаль</strong><p id="pwEyeTip">На предмет примерно в шести метрах или дальше.</p><output id="pwEyeClock" class="pw-clock">01:00</output><div class="pw-actions"><button type="button" id="pwEyeStart" class="pw-primary">Начать</button><button type="button" id="pwEyeStop" hidden>Завершить</button></div></div>
     <p class="pw-caption">Перерывы помогают снизить зрительное напряжение, но не исправляют зрение.</p>
    </div>
    <div data-pw-panel="steps" hidden>
@@ -538,7 +538,7 @@ function openTool(key){
 const eyeStages=[
  {seconds:20,name:'Посмотрите вдаль',tip:'На предмет примерно в шести метрах или дальше.'},
  {seconds:15,name:'Поморгайте спокойно',tip:'Несколько мягких морганий, без усилий.'},
- {seconds:25,name:'Близко и далеко',tip:'Неспешно переведите взгляд с близкого предмета вдаль.'}
+ {seconds:25,name:'Близко и далеко',tip:'Переводите взгляд между реальными близкими и дальними предметами, без усилий.'}
 ];
 const clock=n=>{const sec=Math.max(0,Math.ceil(n));return pad(Math.floor(sec/60))+':'+pad(sec%60)};
 function stopSession(done=false){
@@ -553,7 +553,7 @@ function stopSession(done=false){
   $('pwBreathStage').textContent=done?'Пауза завершена':'Вдох — 4 сек. · выдох — 6 сек.';
   $('pwBreathClock').textContent=done?'00:00':clock(Number($('pwBreathDuration').value)*60);
  }else{
-  $('pwEye').classList.remove('is-running');
+  $('pwEye').classList.remove('is-running');$('pwEye').dataset.eyePhase=done?'done':'distance';
   $('pwEyeStart').textContent='Начать';$('pwEyeStop').hidden=true;
   $('pwEyeClock').textContent=done?'00:00':'01:00';
   $('pwEyeStage').textContent=done?'Пауза завершена':eyeStages[0].name;
@@ -590,7 +590,7 @@ function startSession(kind){
   $('pwBreathDuration').disabled=true;
   host.querySelectorAll('[data-pw-duration]').forEach(button=>button.disabled=true);
  }
- else $('pwEye').classList.add('is-running');
+ else{$('pwEye').dataset.eyePhase='distance';$('pwEye').classList.add('is-running');}
  tick();
  timer=setInterval(tick,250);
 }
@@ -610,6 +610,7 @@ function tick(){
  }else{
   let elapsed=session.elapsed,index=0;
   while(index<eyeStages.length-1&&elapsed>=eyeStages[index].seconds){elapsed-=eyeStages[index].seconds;index++;}
+  const phase=['distance','blink','focus'][index];if($('pwEye').dataset.eyePhase!==phase)$('pwEye').dataset.eyePhase=phase;
   if($('pwEyeStage').textContent!==eyeStages[index].name)
    $('pwEyeStage').textContent=eyeStages[index].name;
   if($('pwEyeTip').textContent!==eyeStages[index].tip)
