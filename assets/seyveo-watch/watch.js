@@ -170,7 +170,7 @@ function paintChameleon(){
  if(!loaded||chameleonPlayedTrack!==trackKey)chameleonPlayedTrack=state?.playing?trackKey:'';
  const followsMusic=loaded&&(state.playing||chameleonPlayedTrack===trackKey);
  const mode=followsMusic?(state.playing?'music':'paused'):'ambient';
- if(stage.dataset.chameleonMode!==mode)stage.dataset.chameleonMode=mode;
+ if(stage.dataset.chameleonMode!==mode)stage.dataset.chameleonMode=mode;dialog.dataset.chameleonMode=mode;
  if(followsMusic){chameleonIdleSince=null;if(!state.playing&&chameleonTrack===trackKey&&lastChameleon)return;chameleonTrack=trackKey;}
  else{chameleonTrack='';if(chameleonIdleSince===null)chameleonIdleSince=now;}
  const rgb=s=>{const a=String(s||'').match(/\d+(?:\.\d+)?/g)?.map(Number);return a?.length===3&&a.every(v=>v>=0&&v<=255)?a:null;};
@@ -188,7 +188,7 @@ function paintChameleon(){
  const ink=accent.map(v=>Math.round(210+v*.16)),muted=accent.map(v=>Math.round(105+v*.46));
  const values=[top,bottom,accent,ink,muted].map(v=>'rgb('+v.join(',')+')'),key=values.join('|');
  if(key===lastChameleon)return;lastChameleon=key;
- ['top','bottom','accent','ink','muted'].forEach((name,i)=>stage.style.setProperty('--sw-chameleon-'+name,values[i]));if(powerSaver)dialog.style.setProperty('--sw-saver-chameleon',values[1]);
+ ['top','bottom','accent','ink','muted'].forEach((name,i)=>stage.style.setProperty('--sw-chameleon-'+name,values[i]));dialog.style.setProperty('--sw-saver-chameleon',values[1]);
 }
 function paintDigital(now){
  const time=pad(now.getHours())+':'+pad(now.getMinutes());
@@ -261,11 +261,11 @@ function tick(){
   if(minuteChanged&&second>previousSecond&&now.getSeconds()<3)stage.dataset.minuteSweep='true';
   else if(now.getSeconds()>=3||previousSecond<0||second<previousSecond)stage.dataset.minuteSweep='false';
   // Hybrid Digital Hi-Fi: mechanical hands stay out of the numerals and spectrum.
-  if(face==='hifi')for(const [id,y1,y2] of [['pwClockHour',47,27],['pwClockMinute',57,18]])for(const line of part(stage,id).children){line.setAttribute('y1',String(y1));line.setAttribute('y2',String(y2));}
+  if(isDigital())for(const [id,y1,y2] of [['pwClockHour',47,27],['pwClockMinute',57,18]])for(const line of part(stage,id).children){line.setAttribute('y1',String(y1));line.setAttribute('y2',String(y2));}
   const dot=part(stage,'pwClockSecond');
   if(shape==='square'){
    const [x,y]=squareScalePoint(now.getSeconds()*6,SQUARE_SCALE.lamp);dot.setAttribute('cx',String(x));dot.setAttribute('cy',String(y));dot.removeAttribute('transform');
-   if(face==='live'||face==='hifi')for(const [id,a,len] of [['pwClockHour',(now.getHours()%12+now.getMinutes()/60)*30,18],['pwClockMinute',(now.getMinutes()+now.getSeconds()/60)*6,24]]){
+   if(face==='live'||isDigital())for(const [id,a,len] of [['pwClockHour',(now.getHours()%12+now.getMinutes()/60)*30,18],['pwClockMinute',(now.getMinutes()+now.getSeconds()/60)*6,24]]){
     const [x,y]=squareScalePoint(a,SQUARE_SCALE.hand),r=Math.hypot(x-160,y-160);for(const l of part(stage,id).children){l.setAttribute('y1',String(160-r+len));l.setAttribute('y2',String(160-r));}
    }
   }else{dot.setAttribute('cx','160');dot.setAttribute('cy',String(ROUND_LAMP_Y));}
@@ -298,7 +298,7 @@ function selectFace(id){
  cancelLiveVoice();liveStatusVoice='';liveStatusState='';liveStatusPass=0;
  if(spoke){window.SEYVEO_PRIVATE_VOICE?.stop?.();spoke=false}
  setRemote(false,false);closeCareWatch();
- face=id;dialog.classList.toggle('is-saver-chameleon',powerSaver&&isChameleon());stage.dataset.minuteSweep='false';paintLiveStatus();stage.querySelector('.sw-care-trigger').hidden=id!=='harmony';storeChoice(id);stage.dataset.face=id;stage.querySelector('.sw-remote-open').hidden=!hasSpectrum();stage.classList.toggle('is-live-face',id==='live');stage.classList.toggle('is-digital',isDigital());stage.classList.toggle('is-classic',id==='classic');stage.classList.toggle('is-music-face',hasSpectrum());stage.classList.toggle('is-chameleon',isChameleon());lastChameleon='';chameleonCheckAt=-1;if(!isChameleon()){chameleonIdleSince=null;chameleonTrack='';chameleonPlayedTrack='';delete stage.dataset.chameleonMode;}
+ face=id;dialog.classList.toggle('is-saver-chameleon',isChameleon());if(!isChameleon()){delete dialog.dataset.chameleonMode;dialog.style.removeProperty('--sw-saver-chameleon');}stage.dataset.minuteSweep='false';paintLiveStatus();stage.querySelector('.sw-care-trigger').hidden=id!=='harmony';storeChoice(id);stage.dataset.face=id;stage.querySelector('.sw-remote-open').hidden=!hasSpectrum();stage.classList.toggle('is-live-face',id==='live');stage.classList.toggle('is-digital',isDigital());stage.classList.toggle('is-classic',id==='classic');stage.classList.toggle('is-music-face',hasSpectrum());stage.classList.toggle('is-chameleon',isChameleon());lastChameleon='';chameleonCheckAt=-1;if(!isChameleon()){chameleonIdleSince=null;chameleonTrack='';chameleonPlayedTrack='';delete stage.dataset.chameleonMode;}
  dialog.querySelector('#sw-time').style.display=isDigital()&&id!=='pixel'?'':'none';
  dialog.querySelector('#sw-pixel').style.display=id==='pixel'?'':'none';
  dialog.querySelector('#sw-bars').style.display=hasSpectrum()&&id!=='pixel'?'':'none';
