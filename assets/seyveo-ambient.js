@@ -11,7 +11,8 @@ function init(){
  const home=$('homePage'),audio=$('sayviMusicAudio'),wakeRow=document.querySelector('#svNowMenu .sv-now-wake-row');if(!home||!audio||$('svAmbientListening'))return;
  const style=document.createElement('style');style.textContent=`
  #svAmbientListening{position:fixed!important;inset:0!important;z-index:2147482000!important;display:grid!important;place-items:center!important;box-sizing:border-box!important;background:var(--sv-ambient-bg,#080f23)!important;color:#a6b3b8!important;opacity:0;visibility:hidden;pointer-events:none!important;transition:opacity .55s ease,background-color 3s ease,visibility .55s!important;overflow:hidden!important;isolation:isolate;touch-action:manipulation;user-select:none}
- #svAmbientListening.is-active{opacity:1;visibility:visible;pointer-events:auto!important}
+ #svAmbientListening.is-active{opacity:1;visibility:visible;pointer-events:auto!important;cursor:pointer;-webkit-tap-highlight-color:transparent}
+ #svAmbientListening.is-active .sv-ambient-content{pointer-events:auto!important;touch-action:manipulation}
  #svAmbientListening .sv-ambient-content{display:grid;justify-items:center;gap:14px;width:min(78vw,360px);text-align:center;transform:translate(var(--sv-ambient-x,0px),var(--sv-ambient-y,0px));transition:transform 1s ease}
  #svAmbientListening .sv-ambient-brand{font:500 10px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:.24em;color:#84969b}
  #svAmbientListening .sv-ambient-orb{width:clamp(100px,31vw,168px);height:auto;aspect-ratio:1;display:grid;place-items:center;position:relative;margin:12px 0}
@@ -324,7 +325,30 @@ function init(){
  function sync(){syncAwake();const mode=scenario();if(!mode){if(active||armedAt||timer)exit(false);return}if(active){if(mode!==currentMode){if(homeMode(mode)&&homeMode(currentMode)){currentMode=mode;paintMode(mode);updateMeta(true);notify();return}exit(false);sync();return}updateMeta();updatePresence();return}if(armedMode!==mode){clearTimeout(timer);timer=0;if(!homeMode(armedMode)||!homeMode(mode))armedAt=0;armedMode=mode}if(!armedAt)armedAt=Date.now();if(!timer)timer=setTimeout(enter,Math.max(0,delayFor(mode)*1000-(Date.now()-armedAt)))}
  function activity(e){if(e&&!e.isTrusted)return;if(active){if(e?.type==='pointerdown'){e.preventDefault();e.stopPropagation()}exit(true)}else if(armedAt){clearTimeout(timer);timer=0;armedAt=0;sync()}}
  overlay.addEventListener('pointerdown',e=>{e.stopPropagation()});
- overlay.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(!active)return;if(e.target.closest('#svAmbientReview')&&!reviewButton.hidden){exit(false);if(!location.hash||location.hash==='#home'){window.dispatchEvent(new Event('seyveo:open-card-review'));}else{location.hash='#home';let attempts=0;const openReview=()=>{if(!home.hidden&&(!location.hash||location.hash==='#home'))window.dispatchEvent(new Event('seyveo:open-card-review'));else if(++attempts<20)setTimeout(openReview,50)};setTimeout(openReview,0)}return}if(e.target.closest('#svAmbientRestart button')&&!restart.hidden){window.SEYVEO_MUSIC?.restartCurrentQueue?.();sync();return}const voice=e.target.closest('.sv-ambient-voice')&&!voiceButton.hidden;exit(true);if(voice)window.SEYVEO_WAKE?.offer?.()});
+ // Safari does not always synthesize a click for a passive, non-button
+ // fullscreen surface. Wake on a completed trusted touch, before other UI
+ // handlers; keep review/restart/voice buttons and actual reminder actions.
+ function activateAmbient(e){
+  if(!active||!e.isTrusted)return;
+  const target=e.target?.closest?e.target:e.target?.parentElement;
+  if(target?.closest('.seyveo-reminder'))return;
+  if(e.cancelable)e.preventDefault();e.stopImmediatePropagation();
+  if(target?.closest('#svAmbientReview')&&!reviewButton.hidden){exit(false);if(!location.hash||location.hash==='#home'){window.dispatchEvent(new Event('seyveo:open-card-review'));}else{location.hash='#home';let attempts=0;const openReview=()=>{if(!home.hidden&&(!location.hash||location.hash==='#home'))window.dispatchEvent(new Event('seyveo:open-card-review'));else if(++attempts<20)setTimeout(openReview,50)};setTimeout(openReview,0)}return}if(target?.closest('#svAmbientRestart button')&&!restart.hidden){window.SEYVEO_MUSIC?.restartCurrentQueue?.();sync();return}const voice=target?.closest('.sv-ambient-voice')&&!voiceButton.hidden;exit(true);if(voice)window.SEYVEO_WAKE?.offer?.()
+ }
+ let ambientTouch=null;
+ window.addEventListener('touchstart',e=>{
+  if(!active||!e.isTrusted||e.touches.length!==1||e.target?.closest?.('.seyveo-reminder')){ambientTouch=null;return}
+  const t=e.touches[0];ambientTouch={id:t.identifier,x:t.clientX,y:t.clientY};
+ },{capture:true,passive:true});
+ window.addEventListener('touchcancel',()=>{ambientTouch=null},{capture:true,passive:true});
+ window.addEventListener('touchend',e=>{
+  const start=ambientTouch;ambientTouch=null;if(!active||!start||!e.isTrusted)return;
+  const t=Array.from(e.changedTouches).find(t=>t.identifier===start.id);
+  if(!t||Math.hypot(t.clientX-start.x,t.clientY-start.y)>24)return;
+  activateAmbient(e);
+ },{capture:true,passive:false});
+ // Desktop and keyboard-generated button clicks remain supported.
+ window.addEventListener('click',activateAmbient,{capture:true,passive:false});
  overlay.addEventListener('keydown',e=>{if((e.target===voiceButton||e.target===restartButton||e.target===reviewButton)&&e.key!=='Escape')return;if(['Enter',' ','Escape'].includes(e.key)){e.preventDefault();e.stopPropagation();exit(true)}});
  for(const name of ['pointerdown','keydown','wheel','touchstart'])document.addEventListener(name,e=>{if(!active&&!overlay.contains(e.target))activity(e)},{capture:true,passive:true});
  document.addEventListener('pointermove',e=>{if(!active&&e.pointerType==='mouse'&&(Math.abs(e.movementX)+Math.abs(e.movementY)>2))activity(e)},{passive:true});
