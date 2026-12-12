@@ -242,12 +242,16 @@ function tick(){
  if(!dialog?.open||document.hidden)return;
  const now=new Date(),second=Math.floor(now.getTime()/1000);
  if(second!==lastSecond){
-  lastSecond=second;paintLiveStatus(now.getTime());paintAnalog(stage,now,face==='live');
+  const previousSecond=lastSecond;lastSecond=second;paintLiveStatus(now.getTime());paintAnalog(stage,now,face==='live');
+  if((face==='harmony'||face==='hifi')&&previousSecond===second-1&&now.getSeconds()===0)stage.dataset.minuteSweep='true';
+  else if(now.getSeconds()>=3||previousSecond!==second-1)stage.dataset.minuteSweep='false';
+  // Hybrid Digital Hi-Fi: mechanical hands stay out of the numerals and spectrum.
+  if(face==='hifi')for(const [id,y1,y2] of [['pwClockHour',47,27],['pwClockMinute',57,18]])for(const line of part(stage,id).children){line.setAttribute('y1',String(y1));line.setAttribute('y2',String(y2));}
   const dot=part(stage,'pwClockSecond');
   if(shape==='square'){
    const [x,y]=squarePoint(now.getSeconds()*6,5);dot.setAttribute('cx',String(x));dot.setAttribute('cy',String(y));dot.removeAttribute('transform');
-   if(face==='live')for(const [id,a,len] of [['pwClockHour',(now.getHours()%12+now.getMinutes()/60)*30,18],['pwClockMinute',(now.getMinutes()+now.getSeconds()/60)*6,24]]){
-    const [x,y]=squarePoint(a,5),r=Math.hypot(x-160,y-160);for(const l of part(stage,id).children){l.setAttribute('y1',String(160-r+len));l.setAttribute('y2',String(160-r));}
+   if(face==='live'||face==='hifi')for(const [id,a,len] of [['pwClockHour',(now.getHours()%12+now.getMinutes()/60)*30,18],['pwClockMinute',(now.getMinutes()+now.getSeconds()/60)*6,24]]){
+    const [x,y]=squarePoint(a,face==='hifi'?12:5),r=Math.hypot(x-160,y-160);for(const l of part(stage,id).children){l.setAttribute('y1',String(160-r+len));l.setAttribute('y2',String(160-r));}
    }
   }else{dot.setAttribute('cx','160');dot.setAttribute('cy','12');}
   if(face==='classic'||face==='chameleon-analog'){
@@ -275,7 +279,7 @@ function selectFace(id){
  cancelLiveVoice();liveStatusVoice='';liveStatusState='';liveStatusPass=0;
  if(spoke){window.SEYVEO_PRIVATE_VOICE?.stop?.();spoke=false}
  setRemote(false,false);closeCareWatch();
- face=id;paintLiveStatus();stage.querySelector('.sw-care-trigger').hidden=id!=='harmony';storeChoice(id);stage.dataset.face=id;stage.querySelector('.sw-remote-open').hidden=!hasSpectrum();stage.classList.toggle('is-live-face',id==='live');stage.classList.toggle('is-digital',isDigital());stage.classList.toggle('is-classic',id==='classic');stage.classList.toggle('is-music-face',hasSpectrum());stage.classList.toggle('is-chameleon',isChameleon());lastChameleon='';chameleonCheckAt=-1;if(!isChameleon()){chameleonIdleSince=null;chameleonTrack='';chameleonPlayedTrack='';delete stage.dataset.chameleonMode;}
+ face=id;stage.dataset.minuteSweep='false';paintLiveStatus();stage.querySelector('.sw-care-trigger').hidden=id!=='harmony';storeChoice(id);stage.dataset.face=id;stage.querySelector('.sw-remote-open').hidden=!hasSpectrum();stage.classList.toggle('is-live-face',id==='live');stage.classList.toggle('is-digital',isDigital());stage.classList.toggle('is-classic',id==='classic');stage.classList.toggle('is-music-face',hasSpectrum());stage.classList.toggle('is-chameleon',isChameleon());lastChameleon='';chameleonCheckAt=-1;if(!isChameleon()){chameleonIdleSince=null;chameleonTrack='';chameleonPlayedTrack='';delete stage.dataset.chameleonMode;}
  dialog.querySelector('#sw-time').style.display=isDigital()&&id!=='pixel'?'':'none';
  dialog.querySelector('#sw-pixel').style.display=id==='pixel'?'':'none';
  dialog.querySelector('#sw-bars').style.display=hasSpectrum()&&id!=='pixel'?'':'none';
@@ -667,7 +671,7 @@ function bindLiveWatchVoice(){
 function createGallery(){
  dialog=document.createElement('dialog');dialog.id='svWatchGallery';dialog.setAttribute('aria-labelledby','sw-gallery-title');
  dialog.innerHTML='<header class="sw-header"><button type="button" class="sw-close" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg></button><strong id="sw-gallery-title">Циферблаты</strong><span></span></header><div class="sw-shapes" role="group" aria-label="Форма часов"><button type="button" data-sw-shape="round">Круглые</button><button type="button" data-sw-shape="square">Прямоугольные</button></div><div class="sw-stage pw-harmony-flower is-face" role="group">'+gallerySvg()+'<div class="sw-live-presence" role="status" aria-live="polite" hidden><span class="sw-live-presence-letters"></span><span class="sw-live-presence-light" aria-hidden="true"></span></div><button type="button" class="sw-time-button" aria-label="Сказать время. Удержание — разговор с Сэйви"></button>'+remoteMarkup()+careMarkup()+'</div><p class="sw-name"></p>'+paletteMarkup()+'<div class="sw-choices" role="group" aria-label="Выбор циферблата">'+FACES.map(f=>'<button type="button" data-sw-choice="'+f.id+'" aria-label="'+f.name+' — '+f.label+'">'+f.name+'</button>').join('')+'</div><p class="sw-status"></p><p class="sw-note">Выбор сохраняется на этом устройстве. Для установки на физические часы потребуется нативное приложение.</p>';
- document.body.append(dialog);stage=dialog.querySelector('.sw-stage');part(stage,'pwClockSecond').setAttribute('r','1.65');bindRemote();bindCareWatch();bindLiveWatchVoice();
+ document.body.append(dialog);stage=dialog.querySelector('.sw-stage');part(stage,'pwClockSecond').setAttribute('r','1.65');for(const selector of ['.pw-clock-tick','.sw-square-tick'])stage.querySelectorAll(selector).forEach((tick,i)=>tick.style.setProperty('--sw-tick-delay',String(i*32)+'ms'));bindRemote();bindCareWatch();bindLiveWatchVoice();
  document.addEventListener('seyveo:voice-status',e=>{if(!dialog.open||face!=='live'||!spoke)return;liveStatusVoice=e.detail?.stage||'';paintLiveStatus();});
  for(const event of ['online','offline'])window.addEventListener(event,()=>paintLiveStatus());
  document.addEventListener('visibilitychange',()=>paintLiveStatus());
