@@ -584,9 +584,9 @@ function renderCareCircle(){
   b.style.left=(x/320*100)+'%';b.style.top=((y+35)/390*100)+'%';
   b.setAttribute('aria-label',item.label+(item.goal?' · '+Math.round(item.ratio*100)+'%':''));
   b.innerHTML=item.icon;b.append(careText('span',item.label),careText('small',item.goal?Math.round(item.ratio*100)+'%':'—'));
-  b.addEventListener('click',()=>openCareWatch('actions',item.key,'circle'));circle.append(b);
+  bindWatchTouchTap(b,()=>dialog.open&&careMode==='circle');b.addEventListener('click',()=>openCareWatch('actions',item.key,'circle'));circle.append(b);
  }
- const center=document.createElement('button');center.type='button';center.className='sw-care-center';center.setAttribute('aria-label','Вернуться к часам');center.title='Вернуться к часам';center.addEventListener('click',()=>closeCareWatch(true));circle.append(center);
+ const center=document.createElement('button');center.type='button';center.className='sw-care-center';center.setAttribute('aria-label','Вернуться к часам');center.title='Вернуться к часам';bindWatchTouchTap(center,()=>dialog.open&&careMode==='circle');center.addEventListener('click',()=>closeCareWatch(true));circle.append(center);
  if(!rows.length){const empty=careText('p','Выбери направления в разделе «Забота»','sw-care-empty-circle');circle.append(empty);}
 }
 function scheduleCareWheel(){
@@ -605,7 +605,7 @@ function renderCareWheel(){
  const panel=stage.querySelector('.sw-care-wheel-panel'),wheel=panel.querySelector('.sw-care-wheel'),message=panel.querySelector('.sw-care-message'),api=careApi(),rows=api?.snapshot?.().readings||[];
  const item=rows.find(x=>x.key===careKey);panel.querySelector('.sw-care-title').textContent=careMode==='actions'?(item?.label||'Забота'):'Быстрые действия';
  message.textContent='';wheel.replaceChildren();wheel.classList.remove('is-form','is-empty');
- const addRow=(label,sub,fn)=>{const b=document.createElement('button');b.type='button';b.className='sw-care-row';b.append(careText('strong',label));if(sub)b.append(careText('small',sub));b.addEventListener('click',fn);wheel.append(b);};
+ const addRow=(label,sub,fn)=>{const b=document.createElement('button');b.type='button';b.className='sw-care-row';b.append(careText('strong',label));if(sub)b.append(careText('small',sub));bindWatchTouchTap(b,()=>dialog.open&&!!careMode&&careMode!=='circle');b.addEventListener('click',fn);wheel.append(b);};
  const saveAction=(action,value)=>{const result=api?.record?.(careKey,action.kind,value);if(!result?.ok){message.textContent=result?.message||'Не удалось сохранить.';return;}lastData=-1;tick();const label=action.kind==='add'&&careKey==='water'?'Вода записана · '+value+' мл':'Запись сохранена';if(careOrigin==='circle'){openCareWatch('circle');dialog.querySelector('.sw-status').textContent=label;}else{closeCareWatch(true);dialog.querySelector('.sw-status').textContent=label;} };
  if(careMode==='actions'){
   for(const action of api?.actions?.(careKey)||[]){
@@ -642,15 +642,15 @@ function bindWatchTouchTap(button,canTap){
 }
 function bindCareWatch(){
  const trigger=stage.querySelector('.sw-care-trigger'),wheel=stage.querySelector('.sw-care-wheel');
- bindWatchTouchTap(trigger,()=>dialog.open&&face==='harmony'&&!careMode&&Date.now()>=careSuppress);
- trigger.addEventListener('pointerdown',e=>{if(e.button!==0||e.isPrimary===false)return;careCancelHold();carePress={id:e.pointerId,x:e.clientX,y:e.clientY};careHold=setTimeout(()=>{if(!carePress)return;careSuppress=Date.now()+900;openCareWatch('wheel');},550);});
+ bindWatchTouchTap(trigger,()=>!powerSaver&&dialog.open&&face==='harmony'&&!careMode&&Date.now()>=careSuppress);
+ trigger.addEventListener('pointerdown',e=>{if(powerSaver&&e.pointerType==='touch'||e.button!==0||e.isPrimary===false)return;careCancelHold();carePress={id:e.pointerId,x:e.clientX,y:e.clientY};careHold=setTimeout(()=>{if(!carePress)return;careSuppress=Date.now()+900;openCareWatch('wheel');},550);});
  window.addEventListener('pointermove',e=>{if(carePress?.id===e.pointerId&&Math.hypot(e.clientX-carePress.x,e.clientY-carePress.y)>10)careCancelHold();},{passive:true});
  for(const event of ['pointerup','pointercancel'])window.addEventListener(event,e=>{if(carePress?.id===e.pointerId)careCancelHold();});
  window.addEventListener('blur',careCancelHold);
  trigger.addEventListener('click',()=>{if(Date.now()>=careSuppress)openCareWatch('circle');});
  trigger.addEventListener('contextmenu',e=>{e.preventDefault();careCancelHold();careSuppress=Date.now()+900;openCareWatch('wheel');});
  trigger.addEventListener('keydown',e=>{if(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10')){e.preventDefault();openCareWatch('wheel');}});
- stage.querySelector('.sw-care-back').addEventListener('click',careBack);
+ const back=stage.querySelector('.sw-care-back');bindWatchTouchTap(back,()=>dialog.open&&!!careMode&&careMode!=='circle');back.addEventListener('click',careBack);
  wheel.addEventListener('scroll',scheduleCareWheel,{passive:true});window.addEventListener('resize',scheduleCareWheel);
  stage.addEventListener('keydown',e=>{if(e.key==='Escape'&&careMode){e.preventDefault();e.stopPropagation();careBack();}});
 }
@@ -751,7 +751,7 @@ function createGallery(){
  window.addEventListener('seyveo:review-count',()=>{if(powerSaver&&dialog.open)paintSaverCaption();});
  window.addEventListener('seyveo:home-recommendation-changed',e=>{const d=e.detail;saverRecommendation=d&&typeof d.title==='string'?{title:d.title.trim().slice(0,100),isDemo:d.isDemo===true,at:Date.now()}:null;});
  bindSaverGestures();
- dialog.addEventListener('click',event=>{if(!powerSaver||saverEditing||performance.now()<saverSuppress||event.defaultPrevented)return;const target=event.target;if(target===dialog||target===stage||target.closest('.sw-saver-presence,.sw-saver-track'))closePowerSaver();});
+ dialog.addEventListener('click',event=>{if(!powerSaver||saverEditing||performance.now()<saverSuppress||event.defaultPrevented)return;const target=event.target;if(careMode&&stage.contains(target))return;if(target===dialog||target===stage||target.closest('.sw-saver-presence,.sw-saver-track'))closePowerSaver();});
  document.body.append(dialog);stage=dialog.querySelector('.sw-stage');
  if(nativeWatchCore){
   const canvas=document.createElement('canvas');canvas.className='sw-native-signature';canvas.dataset.seyveoSignature='care';canvas.width=canvas.height=64;canvas.setAttribute('aria-hidden','true');
@@ -788,6 +788,27 @@ function bindSaverGestures(){
  const interactive=t=>t?.closest?.('.sw-time-button,.sw-care-trigger,.sw-remote-open,.sw-remote,.sw-care-overlay,.sw-saver-review,.sw-saver-restart');
  const controls=t=>t?.closest?.('[data-sw-palette],[data-sw-shape],[data-sw-choice]');
  const inside=t=>!!t?.closest?.('#svWatchGallery');
+ let careTouch=null,careTouchTimer=0;
+ function resetCareTouch(){clearTimeout(careTouchTimer);careTouchTimer=0;careTouch=null;}
+ function careHit(target,x,y){
+  if(!powerSaver||saverEditing||face!=='harmony'||careMode||!inside(target))return false;
+  const button=stage.querySelector('.sw-care-trigger');if(!button||button.hidden)return false;
+  if(target.closest?.('.sw-care-trigger'))return true;
+  if(target!==stage&&!stage.contains(target))return false;
+  const box=button.getBoundingClientRect();return box.width>0&&box.height>0&&x>=box.left&&x<=box.right&&y>=box.top&&y<=box.bottom;
+ }
+ function beginCareTouch(t,target){
+  if(!careHit(target,t.clientX,t.clientY))return false;
+  resetCareTouch();clearTimeout(saverHold);saverGesture=null;careCancelHold();careSuppress=0;
+  const g={id:t.identifier,x:t.clientX,y:t.clientY,held:false,moved:false};careTouch=g;
+  careTouchTimer=setTimeout(()=>{if(careTouch===g&&!g.moved&&powerSaver&&dialog.open){g.held=true;careSuppress=Date.now()+900;openCareWatch('wheel');}},550);return true;
+ }
+ function finishCareTouch(t,cancel){
+  const g=careTouch;if(!g||g.id!==t.identifier)return false;resetCareTouch();
+  if(cancel)return false;
+  if(g.held){saverSuppress=performance.now()+450;return true;}
+  if(!g.moved&&Math.hypot(t.clientX-g.x,t.clientY-g.y)<=14&&powerSaver&&dialog.open){openCareWatch('circle');saverSuppress=performance.now()+450;return true;}return false;
+ }
  function begin(id,x,y,target){
   if(!powerSaver||!dialog.open||!inside(target))return;
   const control=controls(target);
@@ -823,11 +844,11 @@ function bindSaverGestures(){
  // are deliberately left to their original touch/voice/Care handlers.
  window.addEventListener('touchstart',e=>{
   if(!powerSaver||e.touches.length!==1)return;
-  const t=e.changedTouches[0];begin('t'+t.identifier,t.clientX,t.clientY,e.target);
+  const t=e.changedTouches[0];if(beginCareTouch(t,e.target))return;begin('t'+t.identifier,t.clientX,t.clientY,e.target);
  },{capture:true,passive:true});
- window.addEventListener('touchmove',e=>{if(!powerSaver)return;for(const t of e.changedTouches)move('t'+t.identifier,t.clientX,t.clientY);},{capture:true,passive:true});
+ window.addEventListener('touchmove',e=>{if(!powerSaver)return;for(const t of e.changedTouches){if(careTouch?.id===t.identifier&&Math.hypot(t.clientX-careTouch.x,t.clientY-careTouch.y)>12){careTouch.moved=true;clearTimeout(careTouchTimer);}move('t'+t.identifier,t.clientX,t.clientY);}},{capture:true,passive:true});
  for(const type of ['touchend','touchcancel'])window.addEventListener(type,e=>{
-  if(!powerSaver)return;for(const t of e.changedTouches){if(finish('t'+t.identifier,t.clientX,t.clientY,type==='touchcancel')){if(e.cancelable)e.preventDefault();e.stopImmediatePropagation();break;}}
+  if(!powerSaver){resetCareTouch();return;}for(const t of e.changedTouches){if(finishCareTouch(t,type==='touchcancel')||finish('t'+t.identifier,t.clientX,t.clientY,type==='touchcancel')){if(e.cancelable)e.preventDefault();e.stopImmediatePropagation();break;}}
  },{capture:true,passive:false});
  window.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.button!==0||e.isPrimary===false)return;begin('p'+e.pointerId,e.clientX,e.clientY,e.target);},{capture:true,passive:true});
  window.addEventListener('pointermove',e=>{if(e.pointerType!=='touch')move('p'+e.pointerId,e.clientX,e.clientY);},{capture:true,passive:true});
