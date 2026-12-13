@@ -729,7 +729,7 @@ function handleQuick(raw){
 }
 let lastAudibleVolume=50;
 function ruCountForm(n,forms){n=Math.abs(n);return forms[!Number.isInteger(n)?1:n%100>=11&&n%100<=14?2:n%10===1?0:n%10>=2&&n%10<=4?1:2];}
-function execute(intent,q,step){
+function execute(intent,q,step,scope='text'){
  const music=w.SEYVEO_MUSIC,st=music?.state?.(),audio=$('sayviMusicAudio');
  const reply=(message,status)=>result(intent,message,status);
  switch(intent){
@@ -825,7 +825,14 @@ function execute(intent,q,step){
    const date=x.date||x.due||'';
    return '«'+x.title+'» — '+(date?date.split('-').reverse().join('.')+(x.time?' в '+x.time:''):'без срока')+(isTask&&x.done?', выполнено':'');
   };
-  if(found.length===1)return reply('Нашла: '+desc(found[0])+'.');
+  if(found.length===1){
+   const x=found[0];
+   if(x.id&&!x.done){
+    pendingConversation={kind:'plan.context',scope,route:location.hash,until:Date.now()+(scope==='voice'?85000:30000),isTask,old:{id:x.id,title:x.title,date:x.date||x.due||'',time:x.time||''},stage:'found'};
+    return reply('Нашла: '+desc(x)+'. Могу перенести эту запись.','clarify');
+   }
+   return reply('Нашла: '+desc(x)+'.');
+  }
   return reply('Нашла несколько записей: '+found.slice(0,5).map(desc).join('; ')+(found.length>5?'. Всего '+found.length+'. Уточни название.':'.'));
  }
  case 'tasks.today':case 'tasks.tomorrow':case 'tasks.overdue':
@@ -1150,11 +1157,51 @@ function taskMoveConversation(raw,scope){
  return date?review(d,date):keep({...d,stage:'date'},'На какой день перенести «'+d.title+'»?');
 }
 
+function contextualPlanMove(raw,scope){
+ const q=normalize(raw);
+ const existing=hasPendingConversation(scope)&&pendingConversation.kind==='plan.context'?pendingConversation:null;
+ const start=q.match(/^(?:а[, ]+)?(?:перенеси|перенесем|перенесём|давай перенесем) (?:ее|его|это|эту встречу|эту задачу|это дело|это событие)(?: (.+))?$/u);
+ if(!existing)return start?result('plans.move','Сначала найди конкретное дело или встречу, которую нужно перенести.','unavailable'):null;
+ clearConversation();
+ const reply=(message,status='clarify')=>result('plans.move',message,status);
+ if(w.SEYVEO_DISCREET_MODE===true)return reply('Открой личные планы.','unavailable');
+ const keep=(patch,message)=>{pendingConversation={...existing,...patch,until:Date.now()+(scope==='voice'?85000:30000)};return reply(message)};
+ const yes=/^(?:да|да[, ]+переноси|подтверждаю|переноси|все верно)$/u.test(q);
+ if(/^(?:нет|отмена|отмени|не надо|передумал(?:а)?|оставь как было|нет[, ]+оставь как было|забудь)$/u.test(q))return reply('Хорошо, ничего не меняю.','unchanged');
+ if(existing.stage==='found'&&!start)return null;
+ const api=existing.isTask?w.SEYVEO_PERSONAL_TASK_TOOLS:w.SEYVEO_CALENDAR_PICKER_DATA;
+ const rows=api?.voiceList?.(),old=existing.old;
+ const matches=Array.isArray(rows)?rows.filter(x=>x.id===old.id&&!x.done&&x.title===old.title&&(x.date||x.due||'')===old.date&&(x.time||'')===old.time):[];
+ if(matches.length!==1)return reply('Запись изменилась или недоступна. Найди её заново.','unavailable');
+ if(yes){
+  if(existing.stage!=='confirm')return keep({stage:'date'},'Сначала уточни новую дату или время.');
+  const outcome=api.voiceMove?.(old,existing.date,existing.time);
+  if(outcome==='changed')return reply('Перенесла «'+old.title+'» на '+existing.date.split('-').reverse().join('.')+(existing.time?' в '+existing.time:'')+'.','changed');
+  if(outcome==='conflict')return keep({stage:'date'},'Это время занято или слишком близко к другому событию. Назови другое.');
+  return reply('Не удалось перенести запись. Проверь дату и время и найди её заново.','unavailable');
+ }
+ if(!start&&parseSpoken(raw))return null;
+ const value=(start?start[1]||'':q).replace(/^(?:(?:нет[, ]+|а[, ]+|лучше[, ]+|тогда[, ]+|давай[, ]+)){1,4}/u,'').trim();
+ if(!value)return keep({stage:'date'},'На какой день или время перенести «'+old.title+'»?');
+ const parts=w.SEYVEO_REMINDER_NL?.parseParts?.(value,new Date(),true);
+ if(!parts?.recognized||parts.error||parts.rest){
+  if(!start&&existing.stage==='confirm'&&!/^(?:а |лучше |нет[, ]|тогда |на |в |во |к |\d)/u.test(q))return null;
+  return keep({stage:'date'},parts?.error||'Уточни точную дату или время, например завтра в 18:00.');
+ }
+ const date=parts.date||existing.date||old.date,time=parts.time||existing.time||old.time;
+ const pad=n=>String(n).padStart(2,'0'),local=new Date(date+'T'+(time||'23:59')+':00');
+ if(!date||!Number.isFinite(local.getTime())||[local.getFullYear(),pad(local.getMonth()+1),pad(local.getDate())].join('-')!==date||(time&&pad(local.getHours())+':'+pad(local.getMinutes())!==time)||local.getTime()<=Date.now())
+  return keep({stage:'date'},'Уточни будущую дату и время.');
+ if(date===old.date&&time===old.time)return reply('Запись уже назначена на это время.','unchanged');
+ return keep({date,time,stage:'confirm'},'Перенести «'+old.title+'» на '+date.split('-').reverse().join('.')+(time?' в '+time:'')+'? Скажи «да» или уточни дату и время.');
+}
+
 function handle(raw,{scope='text'}={}){
+ const contextual=contextualPlanMove(raw,scope);if(contextual)return contextual;
  const move=taskMoveConversation(raw,scope);if(move)return move;
  const parsed=resolveConversation(raw,scope)||parseSpoken(raw);if(!parsed)return null;
  const {q,intent}=parsed;
- try{const out=execute(intent,q,parsed.step);rememberClarification(parsed,out,scope);return out}catch(error){console.error('[SEYVEO Command]',intent,error);return result(intent,'Не удалось выполнить команду. Попробуй ещё раз.','error')}
+ try{const out=execute(intent,q,parsed.step,scope);rememberClarification(parsed,out,scope);return out}catch(error){console.error('[SEYVEO Command]',intent,error);return result(intent,'Не удалось выполнить команду. Попробуй ещё раз.','error')}
 }
 // Fallbacks do not execute actions or claim knowledge. Separate unclear speech from a question beyond command mode.
 const fallbackPools=Object.freeze({
