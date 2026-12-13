@@ -261,6 +261,31 @@ function localFile(path){
  if(!file.startsWith(resolve(ROOT,'assets')+sep))return null;
  return TYPES[extname(file).toLowerCase()]?file:null;
 }
+function currentCalendarAnswer(input,now=new Date()){
+ const q=String(input||'').toLocaleLowerCase('ru-RU').replace(/ё/g,'е').trim().replace(/^(?:сэйви|сейви|сэйва|сейва|сэй|сей|seyveo)[,!:.\s]+/u,'').replace(/^пожалуйста[,\s]+/u,'').replace(/[.?!\s]+$/u,'').replace(/\s+/g,' ');
+ if(/^(?:сколько (?:сейчас )?времени|сколько времени сейчас|который час|какое сейчас время|скажи (?:мне )?время|скок времени|сколько щас времени)$/u.test(q))return 'Сейчас '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+'.';
+ let offset=0,label='Сегодня';
+ if(/^(?:какое сегодня число|сегодня какое число|какое число сегодня|какая сегодня дата|какая сейчас дата|какая дата сегодня|какое сейчас число|какой сегодня день(?: недели)?|сегодня какой день(?: недели)?|скажи (?:мне )?(?:сегодняшнюю дату|дату)|число сегодня|какое щас число)$/u.test(q)){}
+ else if(/^(?:какое завтра число|какое число завтра|завтра какое число|какая завтра дата|какой завтра день(?: недели)?|завтра какой день)$/u.test(q)){offset=1;label='Завтра';}
+ else if(/^(?:какое вчера было число|какое число было вчера|какое вчера число|какой вчера был день(?: недели)?|какая вчера была дата)$/u.test(q)){offset=-1;label='Вчера';}
+ else return null;
+ const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+offset);
+ const day=new Intl.DateTimeFormat('ru-RU',{weekday:'long'}).format(d);
+ const month=new Intl.DateTimeFormat('ru-RU',{month:'long',day:'numeric'}).format(d).replace(/^\d+\s+/u,'');
+ return label+' '+day+', '+d.getDate()+' '+month+' '+d.getFullYear()+' года.';
+}
+function spokenCalendarDate(phrase){
+ const m=String(phrase||'').match(/^(Сегодня|Завтра|Вчера)\s+(понедельник|вторник|среда|четверг|пятница|суббота|воскресенье),?\s+(\d{1,2})\s+(января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)\s+(20\d{2})\s+(?:года|г\.?)\.*$/iu);
+ if(!m)return phrase;
+ const ordinal=['','первое','второе','третье','четвёртое','пятое','шестое','седьмое','восьмое','девятое','десятое','одиннадцатое','двенадцатое','тринадцатое','четырнадцатое','пятнадцатое','шестнадцатое','семнадцатое','восемнадцатое','девятнадцатое','двадцатое'];
+ const tens=['','','двадцать','тридцать','сорок','пятьдесят','шестьдесят','семьдесят','восемьдесят','девяносто'];
+ const ordTens=['','','двадцатое','тридцатое','сороковое','пятидесятое','шестидесятое','семидесятое','восьмидесятое','девяностое'];
+ const ord=n=>n<=20?ordinal[n]:n%10?tens[Math.floor(n/10)]+' '+ordinal[n%10]:ordTens[Math.floor(n/10)];
+ const day=Number(m[3]),year=Number(m[5])-2000;
+ if(day<1||day>31)return phrase;
+ const yearText=year===0?'двухтысячного':'две тысячи '+ord(year).replace(/ое$/u,'ого').replace(/ее$/u,'его');
+ return m[1]+', '+m[2]+'. '+ord(day)+' '+m[4]+' '+yearText+' года.';
+}
 export function createRealLocalServer({memoryStore,learningQueue,searchProvider,noteTranscriber=transcribeNoteAudio,radioArchiveMonitor=false}={}){
  // Force offline AI, even if a paid API key exists in the environment.
  process.env.SEYVEO_ENABLE_LOCAL='1';
@@ -799,7 +824,7 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
          await voiceRunner.warmup();
          if(voiceRunner.voiceIdentity()!=='approved'||!await fixedVoiceCache.approved())throw Error('Для этой фразы нужен утверждённый голос Сэйви. Перезапусти сервер после активации.');
         }
-        await voiceRunner.generate(phrase,output);
+        await voiceRunner.generate(spokenCalendarDate(phrase),output);
         const bytes=await readFile(output);
         if(bytes.length<44||bytes.length>15000000)throw Error('Неподдерживаемый размер аудио.');
         if(fixed){
@@ -1141,6 +1166,13 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
     res.end(JSON.stringify({type:'delta',text:reply})+'\n'+JSON.stringify({type:'done',source:'input-check',cloud:false,executed:false})+'\n');
     return;
    }
+   const calendarAnswer=!images.length?currentCalendarAnswer(message.message):null;
+   if(calendarAnswer){
+    count++;
+    res.writeHead(200,{...HEADERS,'content-type':'application/x-ndjson; charset=utf-8','x-accel-buffering':'no'});
+    res.end(JSON.stringify({type:'delta',text:calendarAnswer})+'\n'+JSON.stringify({type:'done',source:'system-clock',cloud:false,executed:false})+'\n');
+    return;
+   }
    const math=businessChatAnswer(message.message);
    if(math&&!images.length){
     count++;
@@ -1278,6 +1310,8 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
    let message;
    try{message=await readQuestion(req)}
    catch{send(res,400,{error:'Нужен вопрос до 4000 символов.'});return}
+   const calendarAnswer=currentCalendarAnswer(message);
+   if(calendarAnswer){count++;send(res,200,{text:calendarAnswer,source:'system-clock',model:null,cloud:false,executed:false});return;}
    const math=businessChatAnswer(message);
    if(math){
     count++;
