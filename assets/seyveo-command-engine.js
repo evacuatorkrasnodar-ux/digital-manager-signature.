@@ -213,6 +213,7 @@ const grammar=[
  ['social.tired',/^(?:я устал(?:а)?|я сегодня устал(?:а)?|хочу немного отдохнуть)$/u],
  ['social.laugh',/^(?:ха ха(?: ха)?|хаха(?:ха)?|смешно|хорошая шутка|вот это шутка)$/u],
 
+ ['plans.dayAdvice',/^(?:(?:помоги (?:мне )?)?(?:спланируй|распланируй|организуй) (?:мне )?(?:мой )?день(?: на завтра| завтра| сегодня| на сегодня)?|помоги (?:мне )?(?:спланировать|распланировать|организовать) (?:мой )?день(?: на завтра| завтра| сегодня| на сегодня)?|(?:с чего (?:мне )?начать|что (?:мне )?сделать в первую очередь|что (?:у меня )?самое важное)(?: сегодня| завтра)?|(?:оцени|проверь) (?:мою )?нагрузку(?: на сегодня| на завтра| сегодня| завтра)?|(?:когда (?:мне )?отдохнуть|найди (?:мне )?время для отдыха)(?: сегодня| завтра)?|(?:составь|предложи) (?:мне )?план (?:на день|на сегодня|на завтра))$/u],
  ['plans.week',/^(?:что у меня|какие (?:у меня )?(?:дела|планы|встречи)|что запланировано|покажи (?:мне )?(?:планы|дела|встречи)) (?:на (?:этой|следующей) неделе|на (?:эту|следующую) неделю|на неделю)$/u],
  ['plans.free',/^(?:(?:когда (?:я свободен|я свободна|у меня есть свободное время)|(?:найди|подбери|покажи) (?:мне )?свободное время(?: для встречи)?|есть ли (?:у меня )?свободное время)(?: .+)?)$/u],
  ['tasks.today',/^(?:что у меня сегодня по плану|что у меня сегодня|какие (?:у меня )?дела на сегодня|какие планы на сегодня|что запланировано на сегодня)$/u],
@@ -809,6 +810,48 @@ function execute(intent,q,step,scope='text'){
   return music.state?.().playing?reply('Останавливаю радио.','requested'):reply('Радио на паузе.','changed');
  }
 
+ case 'plans.dayAdvice':{
+  if(w.SEYVEO_DISCREET_MODE===true)return reply('Открой личные планы.','unavailable');
+  const rows=w.SEYVEO_CALENDAR_PICKER_DATA?.voiceSchedule?.(),engine=w.SEYVEO_CALENDAR_TIME;
+  if(!Array.isArray(rows)||typeof engine?.nearest!=='function')return reply('Не удалось проверить дела и календарь.','unavailable');
+  const now=new Date(),pad=n=>String(n).padStart(2,'0'),iso=d=>[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-');
+  const tomorrow=/завтра/u.test(q),day=new Date(now.getFullYear(),now.getMonth(),now.getDate()+(tomorrow?1:0),12),date=iso(day);
+  const label=tomorrow?'На завтра':'На сегодня',current=tomorrow?0:now.getHours()*60+now.getMinutes();
+  const min=t=>Number(t.slice(0,2))*60+Number(t.slice(3)),clock=n=>pad(Math.floor(n/60))+':'+pad(n%60);
+  const dayRows=rows.filter(x=>x.date===date);
+  const personalTasks=rows.filter(x=>x.source==='task'&&!x.privateBusy&&(!x.date||x.date<=date));
+  const overdue=personalTasks.filter(x=>x.date&&x.date<date);
+  const priorities={high:0,medium:1,none:2,low:3};
+  const rank=x=>x.date&&x.date<date?0:x.date===date?1:2;
+  const sorted=personalTasks.slice().sort((a,b)=>rank(a)-rank(b)||(priorities[a.priority]??2)-(priorities[b.priority]??2)||(a.date||'9999').localeCompare(b.date||'9999')||(a.time||'99:00').localeCompare(b.time||'99:00'));
+  const scheduled=dayRows.filter(x=>x.time).sort((a,b)=>a.time.localeCompare(b.time));
+  const visible=scheduled.filter(x=>!x.privateBusy&&min(x.time)+(x.duration||60)+(x.travel||0)>current);
+  const fixed=visible.slice(0,4).map(x=>x.time+' — «'+x.title+'»');
+  const allDay=dayRows.some(x=>x.source==='event'&&!x.time);
+  const unknown=dayRows.some(x=>!x.time||!x.duration);
+  const timed=rows.filter(x=>x.date&&x.time).map(x=>({...x,duration:x.duration||60}));
+  // Estimate occupied minutes by union, avoiding double counting overlapping appointments.
+  const ranges=scheduled.map(x=>[Math.max(540,current,min(x.time)-(x.travel||0)),Math.min(1140,min(x.time)+(x.duration||60)+(x.travel||0))]).filter(([a,b])=>b>a).sort((a,b)=>a[0]-b[0]);
+  let occupied=0,end=-1;
+  for(const [a,b] of ranges){occupied+=Math.max(0,b-Math.max(a,end));end=Math.max(end,b)}
+  const available=Math.max(0,1140-Math.max(540,current));
+  const heavy=allDay||(available>0&&occupied>=available*.7)||personalTasks.filter(x=>x.date===date).length>=6;
+  // Calendar engine recognizes 30-minute durations. A proposed break is not saved.
+  let rest='';
+  if(!allDay){for(let m=Math.ceil(Math.max(540,current+1)/30)*30;m+30<=1140;m+=30){
+   const time=clock(m),local=new Date(date+'T'+time+':00');
+   if(iso(local)!==date||local.getHours()!==Math.floor(m/60)||local.getMinutes()!==m%60)continue;
+   if(!engine.nearest(timed,date,time,null,{duration:30,travel:0})){rest=time;break}
+  }}
+  const restText=rest?'Для отдыха можно предварительно выделить 30 минут с '+rest+' до '+clock(min(rest)+30)+'.':'Не нашла подтверждённого получасового окна для отдыха между 09:00 и 19:00.';
+  const uncertainty=unknown?' Есть записи без времени или длительности; неизвестную длительность оцениваю в 60 минут.':'';
+  const scopeNote=' Оценка по локальным делам и календарю; ничего не меняю.';
+  if(/отдохнуть|для отдыха/u.test(q))return reply(label+': '+restText+uncertainty+scopeNote);
+  const load=allDay?'Есть событие без указанного времени; оценить свободный день целиком нельзя.':available===0?'Рабочий интервал до 19:00 уже закончился.': 'В оставшемся интервале 09:00–19:00 по записям занято около '+occupied+' из '+available+' минут.';
+  if(/нагрузку/u.test(q))return reply(label+': '+load+(heavy?' День выглядит насыщенным. Не добавляй новые дела без необходимости.':'')+' '+restText+uncertainty+scopeNote);
+  const main=sorted.slice(0,3).map(x=>'«'+x.title+'»'+(x.date&&x.date<date?' (просрочено)':x.priority==='high'?' (высокий приоритет)':''));
+  return reply(label+'. '+(fixed.length?'В расписании: '+fixed.join('; ')+'. ':'')+(main.length?'В первую очередь предлагаю: '+main.join('; ')+'. ':'Нет незавершённых дел с наступившим сроком или без срока. ')+(overdue.length?'Просроченных дел: '+overdue.length+'. ':'')+load+(heavy?' Лучше оставить запас и не перегружать день.':'')+' '+restText+uncertainty+scopeNote);
+ }
  case 'plans.week':case 'plans.free':{
   if(w.SEYVEO_DISCREET_MODE===true)return reply('Открой личные планы.','unavailable');
   const now=new Date(),pad=n=>String(n).padStart(2,'0'),iso=d=>[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-');
