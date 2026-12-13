@@ -155,6 +155,19 @@ function init(){
   const added=library.slice().sort((a,b)=>b.addedAt-a.addedAt||b.index-a.index).slice(0,30).map(t=>t.artKey),frequent=(music()?.frequentTracks?.()||[]).slice(0,30).map(t=>t.artKey);
   return [{id:'smart:added',name:'Недавно добавленные',sub:'Сначала новые',ids:added},{id:'smart:recent',name:'Недавно играло',sub:'История прослушивания',ids:recent},{id:'smart:favorites',name:'Любимые песни',sub:'Избранное',ids:favorite},{id:'smart:frequent',name:'Часто слушаю',sub:'По времени прослушивания',ids:frequent},{id:'smart:taste',name:'В твоём вкусе',sub:'По твоей музыке и радио',ids:taste}];
  }
+ // Explicit voice requests reuse the existing local taste ranking and exclusions.
+ function voiceRecommendations(){
+  const library=music()?.browseTracks?.();
+  if(!Array.isArray(library))return null;
+  const byId=new Map(library.map(t=>[t.artKey,t]));
+  const excluded=new Set(canonicalIds([...tasteHidden]));
+  const current=music()?.state?.()?.trackId;
+  const usable=t=>t&&typeof t.artKey==='string'&&t.artKey!==current&&!excluded.has(t.artKey)&&typeof t.title==='string'&&t.title.trim();
+  const candidates=sayviHomeRecommendations(library,smartLists(library),excluded).map(id=>byId.get(id)).filter(usable);
+  const favorite=library.filter(t=>usable(t)&&t.favorite===true).sort((a,b)=>(Number(a.playedAt)||0)-(Number(b.playedAt)||0));
+  const selected=candidates.length?candidates:favorite;
+  return {basis:candidates.length?'taste':favorite.length?'favorites':'none',tracks:[...new Map(selected.map(t=>[t.artKey,t])).values()].slice(0,12).map(t=>({id:t.artKey,title:t.title,artist:t.artist==='Моя музыка'?'':t.artist||''}))};
+ }
  function playlistButton(label,fn,cls=''){
   const b=document.createElement('button');b.type='button';b.className='sv-pl-button '+cls;b.textContent=label;b.addEventListener('click',fn);return b
  }
@@ -1225,7 +1238,7 @@ function init(){
  document.addEventListener('seyveo:music-state',()=>{const wasActive=active;refresh();if(wasActive)queueMusicRender()});
  document.addEventListener('seyveo:adaptive-sound',()=>{if(active&&['home','moods'].includes(view))queueMusicRender()});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(musicRenderFrame);musicRenderFrame=0;cancelAnimationFrame(recentFitFrame);recentFitFrame=0}else queueMusicRender()});
- window.SEYVEO_MUSIC_DOCK=Object.freeze({setMode:refresh,isActive:()=>active,show,openPlayer,openNew,openRadio,openLibrary,closePlayer,removeLibrary,searchTrackSwipe,addTrackToPlaylist,recommendLessTrack:id=>hideTaste([canonicalId(id)]),isLibraryPinned,toggleLibraryPin,trackPinActions,browsePlaylists:()=>personalLists.map(p=>({id:p.id,name:p.name,ids:canonicalIds(p.ids)}))});
+ window.SEYVEO_MUSIC_DOCK=Object.freeze({setMode:refresh,isActive:()=>active,show,openPlayer,openNew,openRadio,openLibrary,closePlayer,removeLibrary,searchTrackSwipe,addTrackToPlaylist,recommendLessTrack:id=>hideTaste([canonicalId(id)]),voiceRecommendations,isLibraryPinned,toggleLibraryPin,trackPinActions,browsePlaylists:()=>personalLists.map(p=>({id:p.id,name:p.name,ids:canonicalIds(p.ids)}))});
  refresh();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
