@@ -14,7 +14,7 @@ function understand(input,now=new Date()){
  body=body.slice(match[0].length).replace(/^\s*[:.,!—-]\s*/,'').trim();
  const ask=message=>({status:'clarify',kind:'task',message});
  if(!body)return ask('Что нужно сделать? Например: «Добавь дело купить продукты завтра».');
- if(/(?:^|\s)(?:через\s+(?:\d+|недел\w*|месяц|год|час)|следующ\w*|прошл\w*|кажд\w*|ежедневн\w*|еженедел\w*)/i.test(body)||
+ if(/(?:^|\s)(?:через\s+(?:\d+|недел[а-яё]*|месяц|год|час)|следующ[а-яё]*|прошл[а-яё]*|кажд[а-яё]*|ежедневн[а-яё]*|еженедел[а-яё]*)/i.test(body)||
     /утром|вечером|ночью|после обеда|к вечеру|до обеда/i.test(body))
   return ask('Уточните конкретную дату. Для напоминаний по часам используйте календарь.');
  // Time is read after removing the calendar date; do not mistake a date number for an hour.
@@ -52,13 +52,18 @@ function understand(input,now=new Date()){
  /(?:^|\s)\d{1,2}[./-]\d{1,2}(?=\s|$)/.test(body))return ask('Уточните одну дату, пожалуйста.');
  if(reminder&&!date)return ask('На какой день напомнить? Например: «Напомни завтра позвонить маме».');
  let time='';
- const timeMatch=body.match(/(?:^|\s)(?:в|к)\s*(\d{1,2})(?::(\d{1,2}))?(?:\s*(утра|вечера|дня|час(?:а|ов)?))?(?=\s|$|[,.!?])/i);
+ const clocks=[...body.matchAll(/(?:^|\s)(?:в|к)\s+(\d{1,2})(?::(\d{1,2}))?(?:\s*(утра|вечера|дня|час(?:а|ов)?))?(?=\s|$|[,.!?])/giu)].filter(x=>x[2]||x[3]||!(/^(?:этаж[а-яё]*|кабинет[а-яё]*|офис[а-яё]*|квартир[а-яё]*|дом[а-яё]*)(?=\s|$|[,.!?])/iu.test(body.slice(x.index+x[0].length).trim())));
+ if(clocks.length>1)return ask('Уточните одно время дела.');
+ const timeMatch=clocks[0];
  if(timeMatch){
   let hours=Number(timeMatch[1]),minutes=timeMatch[2]===undefined?0:Number(timeMatch[2]);
   const part=String(timeMatch[3]||'').toLowerCase();
   if((part==='вечера'||part==='дня')&&hours>0&&hours<12)hours+=12;
   if(part==='утра'&&hours===12)hours=0;
   if(hours>23||minutes>59)return ask('Уточните время, например «в 09:00».');
+  if(!date)return ask('На какой день запланировать это дело?');
+  const local=new Date(date.getFullYear(),date.getMonth(),date.getDate(),hours,minutes);
+  if(format(local)!==format(date)||local.getHours()!==hours||local.getMinutes()!==minutes)return ask('Такого местного времени нет. Уточните время.');
   time=String(hours).padStart(2,'0')+':'+String(minutes).padStart(2,'0');
   body=body.replace(timeMatch[0],' ').replace(/\s+/g,' ').trim();
  }
