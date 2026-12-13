@@ -167,11 +167,12 @@ function followCreation(p,text){
  const ready=(patch={})=>{
   const d={...p,...patch};
   const label=d.date?d.date.split('-').reverse().join('.'):'без срока';
-  return keep({...patch,needsCorrection:false,stage:'confirm'},'Записать «'+d.title+'» '+label+(d.time?' в '+d.time:'')+(d.date&&!d.time?' без указанного времени':'')+'? Скажи «да» или уточни дату и время.');
+  return keep({...patch,needsCorrection:false,stage:'confirm'},'Записать «'+d.title+'» '+label+(d.time?' в '+d.time:'')+(d.date&&!d.time?' без указанного времени':'')+'? Скажи «да» или уточни название, дату и время.');
  };
  if(window.SEYVEO_DISCREET_MODE===true){clearPendingLocal();return {kind:p.kind,status:'unavailable',message:'Открой личные планы.'};}
  if(/^(?:отмена|отмени|не надо|забудь|стоп|нет|передумал(?:а)?)$/iu.test(text)){clearPendingLocal();return {kind:p.kind,status:'cancelled',message:'Хорошо, ничего не записываю.'};}
  const yes=/^(?:(?:да|ага)[,\s]+)?(?:да|подтверждаю|сохрани|сохраняй|записывай|запиши|все верно|всё верно|верно|правильно)$/iu.test(text);
+ if(yes&&p.awaitingTitle)return reply('Сначала назови новое название.');
  if(yes&&p.stage==='confirm'&&p.needsCorrection)return reply('Сначала уточни правильную дату и время.');
  if(yes&&p.stage==='confirm'){
   if(p.date){const local=new Date(p.date+'T'+(p.time||'23:59')+':00');if(!Number.isFinite(local.getTime())||local.getTime()<=Date.now()){return keep({date:'',time:'',stage:'date'},'Эта дата или время уже прошли. На какой день записать?')}}
@@ -179,6 +180,23 @@ function followCreation(p,text){
   return executePlan({kind:p.kind,draft:{status:'ready',title:p.title,date:p.date,time:p.time,remindAtStart:false}});
  }
  if(yes)return reply(p.stage==='title'?'Сначала назови поручение.':p.stage==='date'?'Сначала назови дату.':'Укажи время или скажи «без времени».');
+ // Explicit field corrections belong to the current creation, not another action.
+ const correction=text.replace(/^(?:(?:нет[,\s]+|лучше[,\s]+|тогда[,\s]+|давай[,\s]+)){1,4}/iu,'').trim();
+ const rename=correction.match(/^(?:(?:измени|поменяй|исправь)\s+название|переименуй(?:\s+(?:встречу|событие|дело|задачу))?|назови(?:\s+(?:встречу|событие|дело|задачу))?|новое название)(?:\s*:\s*|\s+(?:на\s+|в\s+)?|$)(.*)$/iu);
+ if(rename&&p.title){
+  const title=rename[1].trim().replace(/^[«"]|[»"]$/gu,'').trim();
+  if(!title||title.length>140)return keep({awaitingTitle:true},'Как теперь назвать поручение?');
+  if(p.stage==='confirm'&&!p.needsCorrection)return ready({title,awaitingTitle:false});
+  return keep({title,awaitingTitle:false},p.needsCorrection||p.stage==='date'?'Название изменено. Уточни дату и время.':'Название изменено. Во сколько? Можно сказать «без времени».');
+ }
+ if(p.awaitingTitle){
+  if(yes)return reply('Сначала назови новое название.');
+  if(/^(?:включи|выключи|открой|покажи|создай|добавь|запиши|напомни|перенеси|расскажи|объясни|почему|зачем|как|сколько|где|когда|привет|спасибо)(?:\s|$)/iu.test(text)||window.SEYVEO_COMMAND?.understand?.(text)){clearPendingLocal();return null;}
+  const title=text.trim().replace(/^[«"]|[»"]$/gu,'').trim();
+  if(!title||title.length>140)return reply('Назови новое название, пожалуйста.');
+  if(p.stage==='confirm'&&!p.needsCorrection)return ready({title,awaitingTitle:false});
+  return keep({title,awaitingTitle:false},p.needsCorrection||p.stage==='date'?'Название изменено. Уточни дату и время.':'Название изменено. Во сколько? Можно сказать «без времени».');
+ }
  // An explicit new command or question abandons this draft.
  if(window.SEYVEO_COMMAND?.understand?.(text)||/^(?:включи|выключи|открой|покажи|создай|добавь|запиши|напомни|перенеси|расскажи|объясни|почему|зачем|как|сколько|где|когда|привет|спасибо)(?:\s|$)/iu.test(text)){clearPendingLocal();return null;}
  if(p.stage==='title'){
@@ -192,7 +210,7 @@ function followCreation(p,text){
   if(parts?.date)return keep({title:name,date:parts.date,stage:'time'},'Во сколько? Можно сказать «без времени».');
   return keep({title:name,time:parts?.time||'',stage:'date'},p.kind==='task'?'На какой день? Можно сказать «без срока».':'На какой день назначить встречу?');
  }
- const value=text.replace(/^(?:(?:нет[,\s]+|лучше[,\s]+|тогда[,\s]+|давай[,\s]+|всё-таки[,\s]+|все-таки[,\s]+)){1,4}/iu,'').trim();
+ const value=text.replace(/^(?:(?:нет[,\s]+|лучше[,\s]+|тогда[,\s]+|давай[,\s]+|всё-таки[,\s]+|все-таки[,\s]+)){1,4}/iu,'').trim().replace(/^(?:(?:измени|поменяй|исправь)\s+(?:дату|время)(?:\s+на)?|(?:дата|время)\s*:)(?:\s+|$)/iu,'').trim();
  if(p.kind==='task'&&/^(?:без срока|без даты)$/iu.test(value))return ready({date:'',time:''});
  if(p.date&&/^(?:без времени|весь день)$/iu.test(value))return ready({time:''});
  const parts=window.SEYVEO_REMINDER_NL?.parseParts?.(value,new Date(),true);
