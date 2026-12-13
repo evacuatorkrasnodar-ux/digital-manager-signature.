@@ -57,7 +57,18 @@ function expandScheduledDate(text){
  return boundary+prefix+(/ на $/iu.test(prefix)?ord(n):gen(ord(n)))+' '+month;
  });
 }
-export function prepareRussianSpeech(text,{repairOnly=false}={}){
+function expandTechnicalSpeech(text){
+ const dictionary={
+  'USB':'ю эс би','HDMI':'эйч ди эм ай','SSD':'эс эс ди','CPU':'си пи ю','GPU':'джи пи ю',
+  'DSP':'ди эс пи','EQ':'и кью','MP3':'эм пэ три','FLAC':'флак','WAV':'вэйв','AAC':'эй эй си',
+  'Wi-Fi':'вай-фай','Bluetooth':'блютуз','Hi-Fi':'хай-фай','Hi-Res':'хай-рез','iPhone':'айфон',
+  'ПК':'пэ ка'
+ };
+ // Preserve code spans, URLs, paths, email addresses, file names and unknown identifiers.
+ // A token must be a complete known term; never transliterate arbitrary names.
+ return text.replace(/`[^`\n]*`|[^\s]*[\/\\@][^\s]*|(?<![\p{L}\p{N}_.-])(?:USB|HDMI|SSD|CPU|GPU|DSP|EQ|MP3|FLAC|WAV|AAC|Wi-Fi|Bluetooth|Hi-Fi|Hi-Res|iPhone|ПК)(?![\p{L}\p{N}_-]|\.[\p{L}\p{N}])/gu,token=>Object.hasOwn(dictionary,token)?dictionary[token]:token);
+}
+function normalizeQuantities(text,{repairOnly=false}={}){
  const original=String(text||'');
  const source=repairOnly?original:expandScheduledDate(expandScheduledTime(original));
  // Only standalone quantities and explicit nominative answer shapes.
@@ -77,4 +88,9 @@ export function prepareRussianSpeech(text,{repairOnly=false}={}){
   if(!prefix)spoken=spoken[0].toLocaleUpperCase('ru-RU')+spoken.slice(1);
   return boundary+prefix+spoken+terminal+tail;
  });
+}
+
+export function prepareRussianSpeech(text,{repairOnly=false}={}){
+ const prepared=normalizeQuantities(text,{repairOnly});
+ return repairOnly?prepared:expandTechnicalSpeech(prepared);
 }
