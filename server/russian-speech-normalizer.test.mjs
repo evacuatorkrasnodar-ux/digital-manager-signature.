@@ -138,6 +138,69 @@ const cases=[
   [
     "Выезд 3 мая.",
     "Выезд третьего мая."
+  ],
+  [
+    "Подключи USB и HDMI.",
+    "Подключи ю эс би и эйч ди эм ай."
+  ],
+  [
+    "Настрой DSP и EQ.",
+    "Настрой ди эс пи и и кью."
+  ],
+  [
+    "Форматы MP3, FLAC и WAV.",
+    "Форматы эм пэ три, флак и вэйв."
+  ],
+  [
+    "Подключение через Wi-Fi или Bluetooth.",
+    "Подключение через вай-фай или блютуз."
+  ],
+  [
+    "Hi-Fi и Hi-Res.",
+    "хай-фай и хай-рез."
+  ],
+  [
+    "На iPhone и ПК.",
+    "На айфон и пэ ка."
+  ],
+  [
+    "CPU, GPU, SSD.",
+    "си пи ю, джи пи ю, эс эс ди."
+  ],
+  [
+    "Файл USB.wav и MP3Encoder.",
+    "Файл USB.wav и MP3Encoder."
+  ],
+  [
+    "https://example.com/USB и user@USB.ru",
+    "https://example.com/USB и user@USB.ru"
+  ],
+  [
+    "C:\\USB\\DSP и /USB/HDMI.",
+    "C:\\USB\\DSP и /USB/HDMI."
+  ],
+  [
+    "Введи `USB` и DSP_v2.",
+    "Введи `USB` и DSP_v2."
+  ],
+  [
+    "USB-C, Wi-Fi6, iPhone15.",
+    "USB-C, Wi-Fi6, iPhone15."
+  ],
+  [
+    "С помощью ИИ.",
+    "С помощью ИИ."
+  ],
+  [
+    "Подключи USB.",
+    "Подключи USB.",
+    {
+      "repairOnly": true
+    }
+  ],
+  [
+    "BMW X5M и Qwen3.",
+    "BMW X5M и Qwen3."
   ]
 ];
 for(const [input,expected,options] of cases)test(input,()=>assert.equal(prepareRussianSpeech(input,options),expected));
