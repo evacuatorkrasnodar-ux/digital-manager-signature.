@@ -7,6 +7,12 @@
  'use strict';
  const explicitOnly=document.currentScript?.hasAttribute('data-sv-explicit-voice')===true;
  let context=null,source=null,request=null,revision=0,starting=false,owner=null;
+ let pendingTrace=null,activeJournalId=null;
+ // Diagnostic metadata only; never retain raw microphone audio in the browser.
+ const setTrace=value=>{pendingTrace={value,at:Date.now()};};
+ const deviceName=()=>/iPhone|iPod/i.test(navigator.userAgent||'')?'iPhone':/iPad/i.test(navigator.userAgent||'')?'iPad':/Android/i.test(navigator.userAgent||'')?'Android':/Windows/i.test(navigator.userAgent||'')?'Windows':'other';
+ const journalId=()=>{try{return Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')}catch{return null}};
+ const markJournal=(id,status)=>{if(!id)return;try{void fetch('/api/seyveo-private-tts',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({journalEvent:{id,status}})}).catch(()=>{})}catch{}};
  const announce=(stage,message='')=>{
   document.dispatchEvent(new CustomEvent('seyveo:voice-status',{detail:{stage,message,owner}}));
  };
@@ -43,6 +49,7 @@
  };
  const stop=()=>{
   ++revision;starting=false;
+  markJournal(activeJournalId,'stopped');activeJournalId=null;
   const pending=request;request=null;
   if(pending)pending.abort();
   const current=source;source=null;
@@ -58,17 +65,18 @@
   stop();
   if(typeof previousStop==='function')previousStop();
  };
- const playPart=async(parts,index,ticket)=>{
+ const playPart=async(parts,index,ticket,trace)=>{
   if(ticket!==revision)return;
   starting=false;
   const abort=new AbortController();
   request=abort;
+  const id=trace.enabled?journalId():null;activeJournalId=id;
   announce('preparing',parts.length>1?('Часть '+(index+1)+' из '+parts.length):'');
   try{
    const response=await fetch('/api/seyveo-private-tts',{
     method:'POST',credentials:'same-origin',signal:abort.signal,
     headers:{'content-type':'application/json'},
-    body:JSON.stringify({text:parts[index]})
+    body:JSON.stringify({text:parts[index],journal:trace.enabled,...(trace.enabled?{trace:{id,question:trace.question,route:trace.route,device:trace.device}}:{})})
    });
    if(!response.ok){
     const data=await response.json().catch(()=>({}));
@@ -92,7 +100,8 @@
     source=null;
     try{node.disconnect()}catch{}
     if(ticket!==revision)return;
-    if(index+1<parts.length)void playPart(parts,index+1,ticket);
+    markJournal(id,'played');activeJournalId=null;
+    if(index+1<parts.length)void playPart(parts,index+1,ticket,trace);
     else{announce('idle');owner=null;}
    };
    node.start(0);
@@ -100,12 +109,16 @@
   }catch(error){
    if(ticket!==revision||error?.name==='AbortError')return;
    request=null;source=null;
+   markJournal(id,'error');activeJournalId=null;
    announce('error',String(error?.message||'Не удалось создать звук.'));owner=null;
    console.error('[SEYVEO Voice]',error);
   }
  };
- const read=async (text,scope=null)=>{
+ const read=async (text,scope=null,metadata=null)=>{
   // Pressing the speaker again stops both synthesis and playback.
+  const value=pendingTrace&&Date.now()-pendingTrace.at<10000?pendingTrace.value:metadata;
+  pendingTrace=null;
+  const trace={enabled:window.SEYVEO_DISCREET_MODE!==true,question:typeof value?.question==='string'?value.question.slice(0,300):'',route:typeof value?.route==='string'?value.route.slice(0,100):(scope||'direct-voice'),device:deviceName()};
   if(starting||request||source){stop();return}
   const parts=splitPhrases(text,scope);
   if(!parts.length)return;
@@ -119,7 +132,7 @@
    const ticket=++revision;
    starting=true;
    await unlock;
-   if(ticket===revision)void playPart(parts,0,ticket);
+   if(ticket===revision)void playPart(parts,0,ticket,trace);
   }catch(error){
    starting=false;
    announce('error',String(error?.message||error));owner=null;
@@ -136,9 +149,9 @@
   }catch{}
  };
  // Scoped guidance never interrupts another speaker. Only its owner may cancel it.
- const readOwned=(text,scope)=>{if(!scope||starting||request||source)return false;void read(text,scope);return true};
+ const readOwned=(text,scope,metadata=null)=>{if(!scope||starting||request||source){pendingTrace=null;return false}void read(text,scope,metadata);return true};
  const stopOwned=scope=>{if(scope&&owner===scope){stop();return true}return false};
- window.SEYVEO_PRIVATE_VOICE=Object.freeze({read,stop,prepare,readOwned,stopOwned,version:'unified-2'});
+ window.SEYVEO_PRIVATE_VOICE=Object.freeze({read,stop,prepare,readOwned,stopOwned,setTrace,version:'unified-3-journal'});
  if(!explicitOnly)window.SEYVEO_CONVERSATION_READ_REPLY=read;
  window.addEventListener('pagehide',stop,{once:true});
 })();
