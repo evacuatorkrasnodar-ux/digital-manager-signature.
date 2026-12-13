@@ -341,7 +341,7 @@ function handle(raw){
   let applied=false;
   if(adaptive)applied=adaptive.setBaseVolume(target);else{try{audio.volume=target;applied=Math.abs(audio.volume-target)<=.025}catch{}}
   if(!applied){
-   const message='iPhone не разрешает менять системную громкость из браузера. Используй боковые кнопки. Громкость телефона регулируется боковыми кнопками.';
+   const message='iPhone не разрешает менять системную громкость из браузера. Используй боковые кнопки.';
    msg(message);return {status:'unsupported',message};
   }
   const message=(up?'Делаю громче':'Делаю тише')+'.';
