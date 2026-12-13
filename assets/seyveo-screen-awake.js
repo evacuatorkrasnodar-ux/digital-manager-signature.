@@ -7,7 +7,9 @@ const KEY='seyveo-screen-awake-opt-in-v1';
 const $=id=>document.getElementById(id);
 let preference='auto',ambient=false,lock=null,inFlight=null,revision=0,lastState='off';
 try{const p=localStorage.getItem(KEY);if(p==='on'||p==='off')preference=p}catch{}
-const desired=()=>preference==='on'||(preference==='auto'&&ambient);
+let voicePhase='',voiceStage='',wakeTurn=false,voiceGrace=false,voiceTimer=0;
+const voiceBusy=()=>Boolean(window.SEYVEO_LOCAL_PENDING||wakeTurn||['listening','thinking','ack','speaking'].includes(voicePhase)||['preparing','playing'].includes(voiceStage));
+const desired=()=>preference==='on'||(preference==='auto'&&(ambient||voiceBusy()||voiceGrace));
 const supported=()=>Boolean(window.isSecureContext&&navigator.wakeLock?.request);
 const send=(state,message)=>{
  lastState=state;
@@ -105,6 +107,32 @@ document.addEventListener('visibilitychange',()=>{
 });
 window.addEventListener('pagehide',()=>{if(lock){const held=lock;lock=null;void held.release().catch(()=>{})}});
 window.addEventListener('pageshow',()=>{if(desired())void request()});
+// Hold the foreground screen during a real voice turn and for two minutes
+// after it. Never override an explicit Off preference or system restrictions.
+function voiceActivity(){
+ clearTimeout(voiceTimer);
+ if(voiceBusy()){
+  voiceGrace=true;
+  if(desired())void request();
+ }else if(voiceGrace){
+  voiceTimer=setTimeout(()=>{voiceGrace=false;if(!desired())void release();},120000);
+ }
+ syncUI();
+}
+document.addEventListener('seyveo:assistant-presence',e=>{voicePhase=e.detail?.phase||'';voiceActivity()});
+document.addEventListener('seyveo:voice-status',e=>{
+ voiceStage=e.detail?.stage||'';
+ if(['idle','error'].includes(voiceStage)&&['ack','speaking'].includes(voicePhase))voicePhase='';
+ voiceActivity();
+});
+document.addEventListener('seyveo:wake-state',e=>{
+ const w=e.detail||{};const next=!!(w.active&&(w.armed||w.replying));
+ if(next===wakeTurn)return;
+ wakeTurn=next;voiceActivity();
+});
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){clearTimeout(voiceTimer);voiceGrace=false;voicePhase='';voiceStage='';wakeTurn=false;}
+});
 window.SEYVEO_SCREEN_AWAKE=Object.freeze({
  enabled:()=>desired(),active:()=>!!lock&&!lock.released,
  supported,setEnabled,setAmbient,toggle,handle,preference:()=>preference
