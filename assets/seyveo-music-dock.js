@@ -168,6 +168,25 @@ function init(){
   const selected=candidates.length?candidates:favorite;
   return {basis:candidates.length?'taste':favorite.length?'favorites':'none',tracks:[...new Map(selected.map(t=>[t.artKey,t])).values()].slice(0,12).map(t=>({id:t.artKey,title:t.title,artist:t.artist==='Моя музыка'?'':t.artist||''}))};
  }
+ // Voice mood requests share existing mood scoring. No new audio analysis or network.
+ function voiceMoodRecommendations(mood){
+  const library=music()?.browseTracks?.();
+  const definition=moodDefinitions.find(d=>d[0]===(mood==='work'?'calm':mood));
+  if(!Array.isArray(library)||!definition)return null;
+  const [kind,,,pattern]=definition,regex=new RegExp(pattern,'i');
+  const excluded=new Set(canonicalIds([...tasteHidden]));
+  const preferred=new Set(smartLists(library).find(p=>p.id==='smart:taste')?.ids||[]);
+  const current=music()?.state?.()?.trackId;
+  const rows=library.filter(t=>t&&typeof t.artKey==='string'&&t.artKey!==current&&!excluded.has(t.artKey)&&typeof t.title==='string'&&t.title.trim()).map(t=>{
+   const score=homeMoodScore(t,kind,regex),p=t.moodProfile,signal=p?.signal;
+   const measured=Number.isFinite(p?.bpm)&&Number.isFinite(p.tempoConfidence)&&p.tempoConfidence>=.45&&signal?.windows>=2&&Number.isFinite(signal.rmsDb)&&Number.isFinite(signal.bassShare);
+   // Sleep uses measured slow/quiet recordings only, never titles alone.
+   // Work is a calm-music suggestion, not a claim about concentration.
+   const suitable=kind!=='sleep'||(measured&&p.bpm>=45&&p.bpm<=85&&signal.rmsDb<=-24);
+   return {t,score:suitable?score:0,measured};
+  }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||Number(preferred.has(b.t.artKey))-Number(preferred.has(a.t.artKey))||Number(b.t.favorite===true)-Number(a.t.favorite===true)||(Number(a.t.playedAt)||0)-(Number(b.t.playedAt)||0));
+  return {tracks:[...new Map(rows.map(x=>[x.t.artKey,x])).values()].slice(0,20).map(({t,measured})=>({id:t.artKey,title:t.title,artist:t.artist==='Моя музыка'?'':t.artist||'',measured}))};
+ }
  function playlistButton(label,fn,cls=''){
   const b=document.createElement('button');b.type='button';b.className='sv-pl-button '+cls;b.textContent=label;b.addEventListener('click',fn);return b
  }
@@ -1238,7 +1257,7 @@ function init(){
  document.addEventListener('seyveo:music-state',()=>{const wasActive=active;refresh();if(wasActive)queueMusicRender()});
  document.addEventListener('seyveo:adaptive-sound',()=>{if(active&&['home','moods'].includes(view))queueMusicRender()});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(musicRenderFrame);musicRenderFrame=0;cancelAnimationFrame(recentFitFrame);recentFitFrame=0}else queueMusicRender()});
- window.SEYVEO_MUSIC_DOCK=Object.freeze({setMode:refresh,isActive:()=>active,show,openPlayer,openNew,openRadio,openLibrary,closePlayer,removeLibrary,searchTrackSwipe,addTrackToPlaylist,recommendLessTrack:id=>hideTaste([canonicalId(id)]),voiceRecommendations,isLibraryPinned,toggleLibraryPin,trackPinActions,browsePlaylists:()=>personalLists.map(p=>({id:p.id,name:p.name,ids:canonicalIds(p.ids)}))});
+ window.SEYVEO_MUSIC_DOCK=Object.freeze({setMode:refresh,isActive:()=>active,show,openPlayer,openNew,openRadio,openLibrary,closePlayer,removeLibrary,searchTrackSwipe,addTrackToPlaylist,recommendLessTrack:id=>hideTaste([canonicalId(id)]),voiceRecommendations,voiceMoodRecommendations,isLibraryPinned,toggleLibraryPin,trackPinActions,browsePlaylists:()=>personalLists.map(p=>({id:p.id,name:p.name,ids:canonicalIds(p.ids)}))});
  refresh();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
