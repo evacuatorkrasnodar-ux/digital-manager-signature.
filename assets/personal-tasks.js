@@ -1878,7 +1878,14 @@ window.SEYVEO_PERSONAL_TASK_HISTORY=Object.freeze({
    store. No duplicate history database or unconfirmed automatic removals. */
 window.SEYVEO_PERSONAL_TASK_TOOLS=Object.freeze({
  list:()=>read().map(item=>({id:item.id,title:item.title,due:item.due,done:item.done,
-  createdAt:item.createdAt,doneAt:item.doneAt})),
+  createdAt:item.createdAt,doneAt:item.doneAt,time:item.time,priority:item.priority,repeat:item.repeat})),
+ voiceList:()=>{
+  try{
+   const stored=JSON.parse(localStorage.getItem(KEY)||'[]');
+   if(!Array.isArray(stored)||stored.some(t=>!t||typeof t.id!=='string'||typeof t.title!=='string'))return null;
+   return read().map(t=>({id:t.id,title:t.title,due:t.due,time:t.time,done:t.done,priority:t.priority,repeat:t.repeat}));
+  }catch{return null}
+ },
  removeMany:ids=>{
   if(!Array.isArray(ids)||!ids.length||ids.length>MAX)return false;
   return svTrashArchiveMany(ids);
