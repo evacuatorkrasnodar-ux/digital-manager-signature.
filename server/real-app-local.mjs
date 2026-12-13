@@ -39,6 +39,7 @@ import {addApprovedExample,learningStats,findApprovedExamples} from './approved-
 import {createLearningQueue} from './learning-queue.mjs';
 import {createVoiceWorker} from './voice-worker.mjs';
 import {createFixedVoiceCache,isFixedVoicePhrase,normalizeClockPhrase} from './voice-cache.mjs';
+import {createVoiceInventory} from './voice-inventory.mjs';
 import {transcribeNoteAudio,noteAudioFormat,MAX_NOTE_AUDIO_BYTES} from './note-audio-transcriber.mjs';
 import {readApprovedWelcome,prepareWelcomeForPlayback} from './sayvi-approved-welcome.mjs';
 import {createBraveContextProvider,searchWithSources} from './live-search.mjs';
@@ -294,6 +295,8 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
  const proposals=learningQueue||createLearningQueue({approveExample:addApprovedExample});
  const voiceRunner=createVoiceWorker();
  const fixedVoiceCache=createFixedVoiceCache();
+ const dialogueVoiceManifest=JSON.parse(readFileSync(new URL('./seyveo-voice-school/voice-cache-phrases.json',import.meta.url),'utf8'));
+ const dialogueVoiceInventory=createVoiceInventory({cache:fixedVoiceCache,personality:dialogueVoiceManifest.personality,isFixedVoicePhrase});
  process.once('exit',()=>voiceRunner.close());
  let recognitionBusy=false,recognitionMinute=-1,recognitionCount=0;
  let discoveryMinute=-1,discoveryCount=0;
@@ -734,6 +737,24 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
     send(res,503,{status:'unavailable',query,results:[],
      message:'Не удалось проверить информацию в интернете. Попробуй позже.'});
    }
+   return;
+  }
+  // Read-only, same-origin inventory for the isolated dialogue lab.
+  if(req.method==='POST'&&path==='/api/seyveo-dialogue-voice-inventory'){
+   if(req.headers.origin!==localOrigin(req)){send(res,403,{error:'Только локальная страница SEYVEO.'});return}
+   if(Number(req.headers['content-length']||0)!==0||req.headers['transfer-encoding']){send(res,400,{error:'Запрос без тела.'});return}
+   try{send(res,200,await dialogueVoiceInventory.read())}
+   catch{send(res,503,{version:1,approved:false,groups:{}})}
+   return;
+  }
+  if(req.method==='GET'&&path==='/living-dialogue-lab.html'){
+   try{const bytes=await readFile(resolve(ROOT,'living-dialogue-lab.html'));res.writeHead(200,{...HEADERS,'content-type':'text/html; charset=utf-8'});res.end(bytes)}
+   catch{send(res,404,{error:'Ресурс не найден.'})}
+   return;
+  }
+  if(req.method==='GET'&&["/server/living-dialogue.mjs","/server/voice-dialogue-session.mjs","/server/voice-reply-router.mjs","/server/voice-turn-controller.mjs","/server/intent-clarification.mjs","/server/voice-character.mjs","/server/voice-initiative.mjs","/server/voice-expression.mjs","/server/voice-recovery.mjs","/server/navigation-topic-support.mjs","/server/spoken-language-extension.mjs"].includes(path)){
+   try{const bytes=await readFile(resolve(ROOT,'.'+path));res.writeHead(200,{...HEADERS,'content-type':'text/javascript; charset=utf-8'});res.end(bytes)}
+   catch{send(res,404,{error:'Ресурс не найден.'})}
    return;
   }
   if(req.method==='POST'&&path==='/api/seyveo-private-tts'){
