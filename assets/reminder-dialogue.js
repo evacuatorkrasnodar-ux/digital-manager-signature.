@@ -34,22 +34,27 @@ function parseParts(input,now=new Date(),short=false){
   m=/(?:^|\s)(?:в\s+|во\s+|на\s+)?(понедельник|вторник|среду|четверг|пятницу|субботу|воскресенье)(?=\s|$|[,.!?])/i.exec(rest);
   if(m){const n=(weekdays[m[1].toLowerCase()]-now.getDay()+7)%7;date=iso(plus(now,n||7));recognized=true;take(m)}
  }
- if(/(?:^|\s)(?:через|следующ\w*|кажд\w*|ежедневно|еженедельно)(?=\s|$)/i.test(rest))
+ if(/(?:^|\s)(?:через|следующ[а-яё]*|кажд[а-яё]*|ежедневно|еженедельно)(?=\s|$|[,.!?])/iu.test(rest))
   return {recognized:true,error:'Уточни конкретный день и время.'};
  const words={ноль:0,один:1,одна:1,два:2,три:3,четыре:4,пять:5,шесть:6,семь:7,восемь:8,девять:9,десять:10,одиннадцать:11,двенадцать:12};
- m=/(?:^|\s)(?:в\s+|к\s+)?(\d{1,2}|ноль|один|одна|два|три|четыре|пять|шесть|семь|восемь|девять|десять|одиннадцать|двенадцать)(?::(\d{1,2}))?\s*(утра|утром|вечера|вечером|дня)?(?=\s|$|[,.!?])/i.exec(rest);
+ const clocks=/(?:^|\s)(?:в\s+|к\s+)?(\d{1,2}|ноль|один|одна|два|три|четыре|пять|шесть|семь|восемь|девять|десять|одиннадцать|двенадцать)(?::(\d{1,2}))?\s*(утра|утром|вечера|вечером|дня)?(?=\s|$|[,.!?])/giu;
+ const candidates=[...rest.matchAll(clocks)].filter(x=>{
+  const token=x[0].trim();
+  const explicit=/^(?:в|к)\s+/iu.test(token)||/^\d{1,2}:\d{1,2}/u.test(token)||!!x[3];
+  // Bare hours are allowed at the start after a date, or in a time-only reply.
+  // Quantities in a task title are not time: "купить 2 билета".
+  const suffix=rest.slice(x.index+x[0].length).trim();
+  const quantity=/^(?:этаж[а-яё]*|билет[а-яё]*|штук[а-яё]*|рубл[а-яё]*|литр[а-яё]*|кг|карт[а-яё]*|документ[а-яё]*)(?=\s|$|[,.!?])/iu.test(suffix);
+  return explicit||(!quantity&&((date&&!rest.slice(0,x.index).trim())||(short&&rest.replace(/[.!?]$/u,'').trim()===token)));
+ });
+ if(candidates.length>1)return {recognized:true,error:'Уточни одно время, пожалуйста.'};
+ m=candidates[0];
  if(m){
-  const token=m[0].trim();
-  const explicit=/^(?:в|к)\s+/i.test(token)||/^\d{1,2}:\d{1,2}/.test(token);
-  // '8 этаж' is a title unless the day/clock was explicit.
-  const clock=explicit||date||(short&&rest.replace(/[.!?]$/,'').trim()===token);
-  if(clock){
    let hour=words[m[1].toLowerCase()]??Number(m[1]),minute=m[2]?Number(m[2]):0;
    if(/вечера|вечером|дня/i.test(m[3]||'')&&hour>0&&hour<12)hour+=12;
    if(/утра|утром/i.test(m[3]||'')&&hour===12)hour=0;
    if(hour>23||minute>59)return {recognized:true,error:'Уточни время, например «в 08:00».'};
    time=pad(hour)+':'+pad(minute);recognized=true;take(m);
-  }
  }
  if(/(?:^|\s)(?:сегодня|завтра|послезавтра)(?=\s|$|[,.!?])/i.test(rest)||
  /(?:^|\s)\d{1,2}[./-]\d{1,2}(?=\s|$)/.test(rest))return {recognized:true,error:'Уточни одну дату, пожалуйста.'};
@@ -61,8 +66,9 @@ const question=(title,date,time)=>!title?'О чём тебе напомнить?
 function build(title,date,time,now){
  if(title.length>140)return {status:'clarify',kind:'reminder',title:'',date,time,message:'Сократи название напоминания.'};
  const due=date&&time?new Date(date+'T'+time+':00'):null;
- const old=due&&Number.isFinite(due.getTime())&&due.getTime()<=now.getTime();
- const ask=old?'Это время уже прошло. Назови другое время.':question(title,date,time);
+ const invalid=due&&(!Number.isFinite(due.getTime())||iso(due)!==date||pad(due.getHours())+':'+pad(due.getMinutes())!==time);
+ const old=due&&!invalid&&due.getTime()<=now.getTime();
+ const ask=invalid?'Такого местного времени нет. Назови другое время.':old?'Это время уже прошло. Назови другое время.':question(title,date,time);
  return {status:ask?'clarify':'ready',kind:'reminder',title,date,time,message:ask};
 }
 function fromPhrase(input,now=new Date()){
