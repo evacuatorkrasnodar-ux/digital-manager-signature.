@@ -39,8 +39,12 @@ function onAmbient(e){
 document.addEventListener('seyveo:ambient-state',onAmbient);
 function voiceActivity(){if(voiceBusy()&&active())exit('voice');arm();}
 document.addEventListener('seyveo:assistant-presence',e=>{voicePhase=e.detail?.phase||'';voiceActivity()});
-document.addEventListener('seyveo:voice-status',e=>{voiceStage=e.detail?.stage||'';voiceActivity()});
-document.addEventListener('seyveo:wake-state',e=>{const w=e.detail||{};wakeTurn=!!(w.active&&(w.armed||w.replying));voiceActivity()});
+document.addEventListener('seyveo:voice-status',e=>{
+ voiceStage=e.detail?.stage||'';
+ if(['idle','error'].includes(voiceStage)&&['ack','speaking'].includes(voicePhase))voicePhase='';
+ voiceActivity();
+});
+document.addEventListener('seyveo:wake-state',e=>{const w=e.detail||{};const next=!!(w.active&&(w.armed||w.replying));if(next===wakeTurn)return;wakeTurn=next;voiceActivity()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){voicePhase='';voiceStage='';wakeTurn=false;}});
 
 function activity(e){if(e?.isTrusted===false)return;if(active()&&['pointerdown','touchstart'].includes(e?.type)){lastTouchAt=performance.now();return;}if(!active())arm();}
