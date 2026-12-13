@@ -8,20 +8,23 @@ import {createVoiceTurnController} from './voice-turn-controller.mjs';
 
 import {createIntentClarification} from './intent-clarification.mjs';
 
+import {createVoiceCharacter} from './voice-character.mjs';
+
 export function createLivingDialogue({
  understand,personality,isReady,releaseMic,play,executeCommand,askIntelligence,
- existingReply,clarify,onPhase,now,idleMs,requestMs,makeAbort,confirmTopics=false,topics
+ existingReply,clarify,onPhase,now,idleMs,requestMs,makeAbort,confirmTopics=false,topics,characterEnabled=false
 }){
  for(const adapter of [executeCommand,askIntelligence,existingReply,clarify])
   if(typeof adapter!=='function')throw new TypeError('Missing dialogue response adapter');
  const session=createVoiceDialogueSession({now,idleMs,requestMs});
- const baseRouter=createVoiceReplyRouter({understand,personality,isReady});
+ const character=characterEnabled?createVoiceCharacter():null;
+ const baseRouter=createVoiceReplyRouter({understand,personality,isReady,character});
  const confirmation=confirmTopics?createIntentClarification({understand,topics,now}):null;
  const router={route:(raw,options)=>confirmation?.route(raw)||baseRouter.route(raw,options)};
  const respond=async(route,{signal})=>{
   if(signal.aborted)throw new Error('Cancelled');
   switch(route.kind){
-   case 'confirmation-request':case 'confirmation-cancelled':return {text:route.answer};
+   case 'character-reply':case 'confirmation-request':case 'confirmation-cancelled':return {text:route.answer};
    case 'command':return executeCommand({intent:route.intent,text:route.text},{signal});
    case 'intelligence':return askIntelligence({text:route.text,context:route.context},{signal});
    case 'existing':return existingReply({intent:route.intent,reason:route.reason},{signal});
@@ -33,8 +36,8 @@ export function createLivingDialogue({
  let generation=0;
  const reset=()=>{++generation;confirmation?.clear()};
  return Object.freeze({
-  open(){reset();controller.open()},
-  close(){reset();controller.close()},
+  open(){reset();character?.reset();controller.open()},
+  close(){reset();character?.reset();controller.close()},
   interrupt(){reset();return controller.interrupt()},
   snapshot:controller.snapshot,
   async accept(raw,options){
