@@ -703,12 +703,26 @@ function hasPendingConversation(scope='text'){
 }
 function resolveConversation(raw,scope){
  if(!hasPendingConversation(scope)){clearConversation();return null;}
- const kind=pendingConversation.kind;
+ const previous=pendingConversation,kind=previous.kind;
  clearConversation();
  const q=normalize(raw);
  if(/^(?:нет|отмена|не надо|передумал(?:а)?|забудь|не хочу)$/u.test(q))return {q,intent:'music.nochange'};
  // A new explicit command overrides a pending answer, even if a title matches it.
  if(parseSpoken(raw))return null;
+ if(kind==='plan.read'){
+  // Only short, exact time follow-ups. Never derive a write from a read.
+  const day=q.match(/^(?:а[, ]+)?(?:на )?(сегодня|завтра)$/u)?.[1];
+  const nextWeek=/^(?:а[, ]+)?(?:на )?следующ(?:ей неделе|ую неделю)$/u.test(q);
+  const thisWeek=/^(?:а[, ]+)?(?:на )?эт(?:ой неделе|у неделю)$/u.test(q);
+  if(previous.intent==='plans.week'&&(nextWeek||thisWeek))return {intent:'plans.week',q:nextWeek?'что у меня на следующей неделе':'что у меня на этой неделе'};
+  if(!day)return null;
+  if(['tasks.today','tasks.tomorrow'].includes(previous.intent))return {intent:day==='завтра'?'tasks.tomorrow':'tasks.today',q:'что у меня '+day};
+  if(previous.intent==='plans.dayAdvice'){
+   const base=/нагрузку/u.test(previous.q)?'оцени нагрузку':/отдохнуть|для отдыха/u.test(previous.q)?'когда мне отдохнуть':'спланируй день';
+   return {intent:'plans.dayAdvice',q:base+' '+day};
+  }
+  return null;
+ }
  // Answer only the question asked. Never guess a mood from track titles.
  const name=q.replace(/^(?:(?:давай|лучше|например)[,\s]+){1,2}/u,'');
  if(kind==='genre'){
@@ -733,6 +747,11 @@ function resolveConversation(raw,scope){
  return null;
 }
 function rememberClarification(parsed,out,scope){
+ if(out?.status==='answer'&&['tasks.today','tasks.tomorrow','plans.week','plans.dayAdvice'].includes(parsed.intent)&&w.SEYVEO_DISCREET_MODE!==true){
+  pendingConversation={kind:'plan.read',intent:parsed.intent,q:parsed.q,scope,route:location.hash,until:Date.now()+(scope==='voice'?85000:30000)};
+  out.followUp=true;
+  return;
+ }
  const kind=parsed.intent==='music.mood.clarify'?'genre':parsed.intent.match(/^music\.clarify\.(artist|album|track|radio)$/u)?.[1];
  if(kind&&out?.status==='clarify'){
   pendingConversation={kind,scope,route:location.hash,until:Date.now()+(scope==='voice'?85000:30000)};
