@@ -9,6 +9,7 @@ import gzip
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -37,7 +38,9 @@ def catalog(mode='hybrid'):
     if manifest["approvedSha256"] != APPROVED_SHA256:
         raise ValueError("Версия библиотеки не совпадает с утверждённым голосом.")
     hybrid = manifest["hybrid"]
-    if mode == "demo":
+    if mode == "music-fix":
+        phrases = [p for p in manifest["commands"] if re.fullmatch(r"Громкость \d+ процент(?:а|ов)?\.|В твоей медиатеке \d+ аудиофайл(?:а|ов)?\.", p)]
+    elif mode == "demo":
         phrases = [p for h, m in hybrid["demoTimes"] for p in (hybrid["hours"][h], hybrid["minutes"][m])]
         phrases += [clock_phrase(h, m, hybrid) for h, m in hybrid["demoWhole"]]
     else:
@@ -103,7 +106,7 @@ def main():
     parser = argparse.ArgumentParser(description="SEYVEO Voice Cache — approved voice only")
     parser.add_argument("--status", action="store_true", help="Проверить библиотеку без запуска модели")
     parser.add_argument("--limit", type=int, default=0, help="Сгенерировать не более N недостающих фраз; 0 — все")
-    parser.add_argument("--mode", choices=["demo", "hybrid", "full"], default="hybrid")
+    parser.add_argument("--mode", choices=["demo", "hybrid", "full", "music-fix"], default="hybrid")
     args = parser.parse_args()
     if args.limit < 0:
         parser.error("--limit must be >= 0")
@@ -116,7 +119,13 @@ def main():
     if not is_approved(reference):
         print("Сначала активируй утверждённый голос Сэйви (activate-approved-voice.cmd).")
         return 1
-    pending = [p for p in phrases if not ready_file(filename(folder, p, revisions))]
+    if args.mode == "music-fix":
+        live = folder
+        folder = reference.parent / "voice-cache-review" / (version + "-" + APPROVED_SHA256)
+        pending = [p for p in phrases if not ready_file(filename(live, p, revisions)) and not ready_file(filename(folder, p, revisions))]
+        print(f"Недостающих исправленных фраз: {len(pending)}. Кандидаты только для проверки: {folder}", flush=True)
+    else:
+        pending = [p for p in phrases if not ready_file(filename(folder, p, revisions))]
     print(f"Готово: {len(phrases)-len(pending)} / {len(phrases)}", flush=True)
     if args.status or not pending:
         return 0
@@ -136,7 +145,7 @@ def main():
             output = Path(tmp) / "phrase.wav"
             for i, phrase in enumerate(pending, 1):
                 target = filename(folder, phrase, revisions)
-                if ready_file(target):
+                if ready_file(target) or (args.mode == "music-fix" and ready_file(filename(live, phrase, revisions))):
                     continue
                 if not is_approved(reference):
                     raise RuntimeError("Утверждённый голос изменился. Генерация остановлена.")
