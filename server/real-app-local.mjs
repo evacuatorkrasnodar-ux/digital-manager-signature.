@@ -29,6 +29,7 @@ import {askLocalStream} from './local-stream.mjs';
 import {isDocumentWritingRequest} from './russian-writing.mjs';
 import {loadKnowledgeLibrary,retrieveKnowledge,knowledgeContext} from './knowledge-engine.mjs';
 import {createMemoryStore,memoryContext,memoryFileLocation} from './local-memory.mjs';
+import {createDeviceSyncStore,DEVICE_SYNC_PAGE,SYNC_MAX_BYTES} from './device-sync.mjs';
 import {memoryCommand,memoryResultText} from './conversation-memory.mjs';
 import {validateHistory} from './local-dialogue.mjs';
 import {planAgentTask} from './agent/planner.mjs';
@@ -460,6 +461,7 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
  const proposals=learningQueue||createLearningQueue({approveExample:addApprovedExample});
  const voiceRunner=createVoiceWorker();
  const voiceJournal=createVoiceJournal();
+ const deviceSync=createDeviceSyncStore(join(dirname(memoryFileLocation()),'device-sync'));
  console.log('[SEYVEO Voice Journal] Local folder:',voiceJournal.root);
  const coreBuild=coreBuildFingerprint(ROOT),instanceId=randomUUID();
  console.log('[SEYVEO Core] Build:',coreBuild.id,'Instance:',instanceId,'Files:',coreBuild.complete?'ok':'missing');
@@ -543,6 +545,22 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
  const server=createServer(async(req,res)=>{
   if(!safe(req)){send(res,403,{error:'Только этот компьютер.'});return}
   const path=(req.url||'').split('?')[0];
+  // Isolated migration page, served at the SAME browser origin as Home.
+  if(req.method==='GET'&&(path==='/'||path==='/index.html')&&new URL(req.url,ORIGIN).searchParams.get('deviceSync')==='1'){
+   res.writeHead(200,{...HEADERS,'content-type':'text/html; charset=utf-8'});res.end(DEVICE_SYNC_PAGE);return;
+  }
+  if(req.method==='POST'&&path==='/api/seyveo-device-sync'){
+   if(req.headers.origin!==localOrigin(req)){send(res,403,{error:'Недоверенная страница.'});return}
+   if(!/^application\/json(?:\s*;|$)/i.test(String(req.headers['content-type']||''))){send(res,415,{error:'Ожидается JSON.'});return}
+   let size=0;const chunks=[];let tooLarge=false;
+   try{
+    for await(const chunk of req){size+=chunk.length;if(size>SYNC_MAX_BYTES){tooLarge=true;continue}chunks.push(chunk)}
+    if(tooLarge){send(res,413,{error:'Копия больше 512 КБ.'});return}
+    const input=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    send(res,200,deviceSync.handle(input));
+   }catch(error){send(res,400,{error:typeof error?.message==='string'&&/^[А-Яа-яЁё]/u.test(error.message)?error.message.slice(0,200):'Не удалось сохранить или сравнить копии.'})}
+   return;
+  }
   if((req.method==='GET'||req.method==='HEAD')&&path==='/assets/seyveo-garage-signature-r60.hdr'){
    if(!signatureGarageHDR)signatureGarageHDR=buildSignatureGarageHDR();
    res.writeHead(200,{...HEADERS,'content-type':'image/vnd.radiance','content-length':String(signatureGarageHDR.length),'cache-control':'private, max-age=86400'});
