@@ -18,7 +18,7 @@ const close=/^(?:не сейчас|потом|не хочу|не хочу гов
 export function createVoiceInitiative(){
  let enabled=true,turn=0,lastPrompt=-100;
  const cursors=new Map();
- function reset(){enabled=true;turn=0;lastPrompt=-100;cursors.clear()}
+ function reset(preferences={}){enabled=typeof preferences.questions==='boolean'?preferences.questions:true;turn=0;lastPrompt=-100;cursors.clear()}
  function route(raw,base,{dialogue=false,context=[]}={}){
   if(typeof raw!=='string'||raw.length>420||/[\r\n;"«»]/u.test(raw))return base;
   if(!dialogue)return base;
