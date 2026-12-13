@@ -12,7 +12,7 @@ function parseCalendarInstruction(input,now=new Date()){
  if(!intro)return null;
  let body=request.slice(intro[0].length).trim();
  const bodyLower=body.toLocaleLowerCase('ru-RU');
- if(/в блокнот|в заметк|в документ|в список покупок|будильник/i.test(bodyLower))return null;
+ if(/в блокнот|в заметк|в документ|в список покупок|будильник|^(?:дело|задачу)(?:\s|$)|в список дел/i.test(bodyLower))return null;
  const calendarHint=/календар|расписани|событи|встреч|звонок|при[её]м|к\s+(?:врачу|стоматологу|доктору|педиатру)/i.test(bodyLower);
  const dateHint=/сегодня|завтра|послезавтра|понедельник|вторник|среду|четверг|пятницу|субботу|воскресенье|\d{1,2}[./-]\d{1,2}|\d{1,2}\s+(?:января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)/i.test(bodyLower);
  if(!calendarHint&&!(dateHint&&/^(запиши|запланируй|назначь)$/.test(intro[1])))return null;
@@ -35,7 +35,7 @@ function parseCalendarInstruction(input,now=new Date()){
    date=new Date(year,month-1,day);
    if(year<1900||year>2100||date.getFullYear()!==year||date.getMonth()!==month-1||date.getDate()!==day)
     return clarify('Дата выглядит неверной. Уточните день и месяц.');
-   if(!explicitYear&&format(date)<format(now))date=new Date(year+1,month-1,day);
+   if(!explicitYear&&format(date)<format(now)){date=new Date(year+1,month-1,day);if(date.getMonth()!==month-1||date.getDate()!==day||date.getFullYear()>2100)return clarify('Уточните год даты.');}
    body=body.replace(match[0],' ').trim();
   }
  }
@@ -48,7 +48,7 @@ function parseCalendarInstruction(input,now=new Date()){
    date=new Date(year,month,day);
    if(year<1900||year>2100||date.getFullYear()!==year||date.getMonth()!==month||date.getDate()!==day)
     return clarify('Не получается определить дату. Проверьте число и месяц.');
-   if(!explicitYear&&format(date)<format(now))date=new Date(year+1,month,day);
+   if(!explicitYear&&format(date)<format(now)){date=new Date(year+1,month,day);if(date.getMonth()!==month||date.getDate()!==day||date.getFullYear()>2100)return clarify('Уточните год даты.');}
    body=body.replace(match[0],' ').trim();
   }
  }
@@ -62,11 +62,16 @@ function parseCalendarInstruction(input,now=new Date()){
   }
  }
  if(!date)return clarify('Уточните дату. Например: «Запиши меня к стоматологу на вторник в 15:00».');
+ if(/(?:^|\s)(?:сегодня|завтра|послезавтра|понедельник|вторник|среду|четверг|пятницу|субботу|воскресенье)(?=\s|$|[,.!?])|(?:^|\s)\d{1,2}[./-]\d{1,2}(?:[./-]\d{4})?(?=\s|$|[,.!?])|(?:^|\s)\d{1,2}\s+(?:января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)(?=\s|$|[,.!?])/iu.test(body))return clarify('Уточните одну дату события.');
  let time='';
- match=body.match(/(?:^|\s)(?:в|к|на)\s*(\d{1,2})(?::(\d{1,2}))?(?=\s|$|[,.!?])/i);
+ const clocks=[...body.matchAll(/(?:^|\s)(?:в|к)\s+(\d{1,2})(?::(\d{1,2}))?(?=\s|$|[,.!?])/giu)].filter(x=>!(/^(?:этаж[а-яё]*|кабинет[а-яё]*|офис[а-яё]*|квартир[а-яё]*|дом[а-яё]*)(?=\s|$|[,.!?])/iu.test(body.slice(x.index+x[0].length).trim())&&!x[2]));
+ if(clocks.length>1)return clarify('Уточните одно время события.');
+ match=clocks[0];
  if(match){
   const hour=Number(match[1]),minute=match[2]===undefined?0:Number(match[2]);
   if(hour>23||minute>59)return clarify('Уточните время в формате 15:00 или 15:30.');
+  const local=new Date(date.getFullYear(),date.getMonth(),date.getDate(),hour,minute);
+  if(format(local)!==format(date)||local.getHours()!==hour||local.getMinutes()!==minute)return clarify('Такого местного времени нет. Уточните время.');
   time=String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0');
   body=body.replace(match[0],' ').replace(/^(?:часов|часа|час)\s*/i,'').trim();
  }
@@ -75,7 +80,7 @@ function parseCalendarInstruction(input,now=new Date()){
  let title=body.replace(/\s*пожалуйста[.!?]*\s*$/i,'').trim();
  for(let n=0;n<2;n++)title=title.replace(/^(?:меня|мне)\s+/i,'').replace(/^(?:в календарь|в расписание)\s+/i,'').trim();
  title=title.replace(/[,.!?]+$/,'').trim().replace(/^встречу(?=\s|$)/i,'Встреча');
- if(!title)return clarify('Что именно записать? Добавьте название события.');
+ if(!title||/^(?:в календарь|в расписание|событие)$/iu.test(title))return clarify('Что именно записать? Добавьте название события.');
  return {status:'ready',title:sentence(title.slice(0,140)),date:format(date),time};
 }
 window.SEYVEO_CALENDAR_NL=parseCalendarInstruction;
