@@ -31,6 +31,7 @@ function state(message){
 function duck(on){window.SEYVEO_ADAPTIVE_SOUND?.setVoiceDuck?.(on?.24:1)}
 function suspend(){clearTimeout(retryTimer);const old=engine;engine=null;readyMic=false;if(old){try{old.abort()}catch{try{old.stop()}catch{}}}}
 function stop(message=''){
+ window.SEYVEO_COMMAND?.clearConversation?.('voice');
  needsTap=false;musicSession=false;musicUntil=0;
  const wasReplying=replying;active=false;armed=false;replying=false;dialogue=false;followUp=false;++ticket;
  clearTimeout(questionTimer);clearTimeout(replyTimer);suspend();duck(false);
@@ -66,7 +67,7 @@ function finishAction(action){
  if(action.status==='clarify')followUp=true;
  reply(action.message||'Не удалось получить результат.');
 }
-function ready(){if(!active)return;armed=false;dialogue=false;followUp=false;clearTimeout(questionTimer);duck(false);state(showReady())}
+function ready(){if(!active)return;window.SEYVEO_COMMAND?.clearConversation?.('voice');armed=false;dialogue=false;followUp=false;clearTimeout(questionTimer);duck(false);state(showReady())}
 function arm(){armed=true;duck(true);state(dialogue?'Слушаю дальше…':'Слушаю. Что нужно?');clearTimeout(questionTimer);questionTimer=setTimeout(ready,12000)}
 function listenAgain(){
  if(!active)return;
@@ -88,11 +89,12 @@ function deliver(text){
  const phrase=String(text||'').trim(),q=norm(phrase);if(!phrase)return;
  if(/^(?:не слушай|выключи (?:голосовой вызов|ожидание имени|микрофон))$/u.test(q)){disable();return}
  if(/^(?:отдыхай|до связи|закончим разговор|хватит разговаривать)$/u.test(q)){disable();return}
- if(/^(?:давай поговорим|давай пообщаемся|поговорим|режим разговора)$/u.test(q)){dialogue=true;reply('Я рядом. Рассказывай.');return}
+ if(/^(?:давай поговорим|давай пообщаемся|поговорим|режим разговора)$/u.test(q)){window.SEYVEO_COMMAND?.clearConversation?.('voice');dialogue=true;reply('Я рядом. Рассказывай.');return}
  let action=null;try{
  const cmd=window.SEYVEO_COMMAND;
  // Explicit name or armed turn may start music, but ambiguous phrases need music context.
- action=(musicContext()||(!dialogue&&window.SEYVEO_MUSIC?.state?.()?.playing)?cmd?.handleQuick?.(phrase):null)||cmd?.handle?.(phrase)||window.SEYVEO_MUSIC_ACTIONS?.handle?.(phrase);
+ const awaiting=cmd?.hasPendingConversation?.('voice');
+ action=(!awaiting&&(musicContext()||(!dialogue&&window.SEYVEO_MUSIC?.state?.()?.playing))?cmd?.handleQuick?.(phrase):null)||cmd?.handle?.(phrase,{scope:'voice'})||window.SEYVEO_MUSIC_ACTIONS?.handle?.(phrase);
  }catch{}
  if(action){finishAction(action);return}
  // Questions following an explicit invocation can continue within the existing timed dialogue.
