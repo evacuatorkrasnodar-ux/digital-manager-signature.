@@ -1939,6 +1939,18 @@ window.SEYVEO_PERSONAL_TASK_TOOLS=Object.freeze({
   return svTrashArchiveMany(ids);
  },
  rescheduleMany:svRescheduleTasks,
+ voiceMove(old,due,time){
+  if(window.SEYVEO_DISCREET_MODE===true)return 'unavailable';
+  if(!old||!strDate(due)||due<svTaskISO(new Date())||typeof time!=='string'||(time&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)))return 'invalid';
+  if(time){const local=new Date(due+'T'+time+':00');if(!Number.isFinite(local.getTime())||svTaskISO(local)!==due||local.getHours()!==Number(time.slice(0,2))||local.getMinutes()!==Number(time.slice(3))||local.getTime()<=Date.now())return 'invalid';}
+  let stale=false;
+  const ok=svPatchTasks([old.id],x=>{
+   if(x.done===true||x.title.trim().slice(0,140)!==old.title||(x.due||'')!==old.date||(x.time||'')!==old.time){stale=true;return null;}
+   return x.repeat==='monthly'?{due,time,repeatAnchor:Number(due.slice(8,10))}:{due,time};
+  });
+  if(!ok)return stale?'stale':'error';
+  render();svNotifyTaskStoreChanged();return 'changed';
+ },
  setCompleted:svSetTaskCompleted,
  setPriority:svSetTaskPriority
 });
