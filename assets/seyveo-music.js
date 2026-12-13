@@ -1484,7 +1484,7 @@ function queueSnapshot(){
  if(isRadio())return null;
  const current=tracks[index],order=queueOrder(),at=order.indexOf(current);
  if(!current||at<0)return null;
- const describe=file=>{const info=infoFor(file);return {id:favoriteId(file),title:info.title||safeName(file),artist:info.artist||''}};
+ const describe=file=>{const info=infoFor(file);return {id:favoriteId(file),title:info.title||safeName(file),artist:info.artist||'',album:info.album||''}};
  return {current:describe(current),upcoming:order.slice(at+1).map(describe),repeat,shuffle,autoplayNext};
 }
 function removeNextFromQueue(){
