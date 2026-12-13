@@ -1156,7 +1156,7 @@ function execute(intent,q,step,scope='text'){
  }
  case 'music.volume.status':{
   const v=w.SEYVEO_ADAPTIVE_SOUND?.baseVolume?.();
-  return Number.isFinite(v)?reply('Громкость — '+Math.round(v*100)+' '+ruCountForm(Math.round(v*100),['процент','процента','процентов'])+'.'):reply('Громкость плеера недоступна.','unavailable');
+  return Number.isFinite(v)?reply('Громкость '+Math.round(v*100)+' '+ruCountForm(Math.round(v*100),['процент','процента','процентов'])+'.'):reply('Громкость плеера недоступна.','unavailable');
  }
  case 'saver.status':{
   const state=w.SEYVEO_POWER_SAVER?.state?.();
