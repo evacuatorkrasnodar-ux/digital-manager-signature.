@@ -1477,6 +1477,18 @@ function editQueue(from,to,remove=false){
  const file=order.splice(from,1)[0];if(!remove)order.splice(to,0,file);
  return applyQueueOrder(order);
 }
+function queueSnapshot(){
+ if(isRadio())return null;
+ const current=tracks[index],order=queueOrder(),at=order.indexOf(current);
+ if(!current||at<0)return null;
+ const describe=file=>{const info=infoFor(file);return {id:favoriteId(file),title:info.title||safeName(file),artist:info.artist||''}};
+ return {current:describe(current),upcoming:order.slice(at+1).map(describe),repeat,shuffle,autoplayNext};
+}
+function removeNextFromQueue(){
+ if(isRadio())return false;
+ const order=queueOrder(),at=order.indexOf(tracks[index]);
+ return at>=0&&at+1<order.length&&editQueue(at+1,-1,true);
+}
 function queueFileAction(file,action){
  if(action==='favorite'){
   if(!file||file.radio||!localTracks.includes(file))return false;
@@ -2327,7 +2339,7 @@ let localBeforeRadio=null;
 function playRadio(stations,id){
  const available=stations.filter(station=>station.radio&&(/^https:\/\//.test(station.stream||'')||(station.id==='krd107'&&['127.0.0.1:8790','localhost:8790'].includes(location.host)&&/^\/api\/seyveo-radio-107\?quality=(256|128)$/.test(station.stream||''))));
  const selected=available.findIndex(station=>station.id===id);if(selected<0)return false;
- if(isRadio()&&tracks[index].id===id){play();return true;}
+ if(isRadio()&&tracks[index].id===id){if(audio.paused||audio.ended||audio.error||window.SEYVEO_ADAPTIVE_SOUND?.isPausing?.())play();return true;}
  if(!isRadio()&&tracks[index]&&!tracks[index].radio){savePosition(true);localBeforeRadio={file:tracks[index],order:queueOrder().slice(),seconds:audio.ended?0:Math.max(0,positionPending??audio.currentTime??0)};}
  tracks=available;miniDismissed=false;return switchTrack(selected,true);
 }
@@ -2358,7 +2370,7 @@ function restartCurrentQueue(){
 }
 function ambientTrack(){const file=tracks[index];if(!file)return null;const info=infoFor(file);const art=file.radio?file.artwork:(trackThumbnails.get(file)||coverDataURL);return {title:info.title||file.name||'',artist:info.artist||'',artwork:typeof art==='string'?art:null,favorite:!file.radio&&isFavorite(file),canNavigate:tracks.length>1||chapterRows.length>1,radio:!!file.radio};}
 window.SEYVEO_MUSIC=Object.freeze({
- restartCurrentQueue,ambientTrack,hideMiniRemote,studioSelect,studioSeek,studioImport:ingest,studioToggle:play,studioNavigate:direction=>navigateTrack(direction,false),toggleCurrentFavorite:toggleFavorite,setCurrentFavorite,studioShuffle:()=>shuffleButton?.click(),studioRepeat:()=>repeatButton?.click(),studioQueue:()=>!isRadio()&&tracks.length?queueOrder():localTracks.slice().reverse(),queueFileAction,queueCollection,closeTrackContext:()=>trackContextClose?.(),isFavoriteTrack:isFavorite,queueSelect,queueHeading,queueAutoplayButton,bindQueueGesture,bindQueueContext,openTrackContextById,renderCurrentMenu,toggleAutoplayNext,studioPlayCollection:(ids,startId)=>playCollection(ids,startId,false),
+ restartCurrentQueue,ambientTrack,hideMiniRemote,studioSelect,studioSeek,studioImport:ingest,studioToggle:play,studioNavigate:direction=>navigateTrack(direction,false),toggleCurrentFavorite:toggleFavorite,setCurrentFavorite,studioShuffle:()=>shuffleButton?.click(),studioRepeat:()=>repeatButton?.click(),studioQueue:()=>!isRadio()&&tracks.length?queueOrder():localTracks.slice().reverse(),queueFileAction,queueCollection,queueSnapshot,removeNextFromQueue,closeTrackContext:()=>trackContextClose?.(),isFavoriteTrack:isFavorite,queueSelect,queueHeading,queueAutoplayButton,bindQueueGesture,bindQueueContext,openTrackContextById,renderCurrentMenu,toggleAutoplayNext,studioPlayCollection:(ids,startId)=>playCollection(ids,startId,false),
  playRadio,resumeLocalMusic,replaySummary,replayPortrait,enrichReplayPortrait,discoveryTaste,sharedGenreTaste,genreTasteTags,removeRecentHistory,removeFavoriteFromList,removeLibraryTracks,
  understand,open,minimize:minimizeMusic,openQueue:showQueue,toggleQueue,closePanels:hidePanels,
  searchTracks,playFromSearch,playIndexFromSearch,playCollection,canonicalTrackId,refreshMini:syncResume,prepareTrackPreview,
