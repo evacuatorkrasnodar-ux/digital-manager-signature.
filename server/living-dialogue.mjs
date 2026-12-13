@@ -14,9 +14,11 @@ import {createVoiceInitiative} from './voice-initiative.mjs';
 
 import {createVoiceExpression} from './voice-expression.mjs';
 
+import {createVoiceRecovery} from './voice-recovery.mjs';
+
 export function createLivingDialogue({
  understand,personality,isReady,releaseMic,play,executeCommand,askIntelligence,
- existingReply,clarify,onPhase,now,idleMs,requestMs,makeAbort,confirmTopics=false,topics,characterEnabled=false,initiativeEnabled=false,expressionEnabled=false
+ existingReply,clarify,onPhase,now,idleMs,requestMs,makeAbort,confirmTopics=false,topics,characterEnabled=false,initiativeEnabled=false,expressionEnabled=false,recoveryEnabled=false
 }){
  for(const adapter of [executeCommand,askIntelligence,existingReply,clarify])
   if(typeof adapter!=='function')throw new TypeError('Missing dialogue response adapter');
@@ -33,7 +35,8 @@ export function createLivingDialogue({
   const withInitiative=initiative?initiative.route(raw,base,options):base;
   return expression?expression.route(raw,withInitiative,{...options,style:character?.snapshot().style}):withInitiative;
  }};
- const respond=async(route,{signal})=>{
+ const recovery=recoveryEnabled?createVoiceRecovery():null;
+ const dispatch=async(route,{signal})=>{
   if(signal.aborted)throw new Error('Cancelled');
   switch(route.kind){
    case 'expression-reply':case 'initiative-reply':case 'character-reply':case 'confirmation-request':case 'confirmation-cancelled':return {text:route.answer};
@@ -44,6 +47,7 @@ export function createLivingDialogue({
    default:throw new Error('Unsupported voice route');
   }
  };
+ const respond=(route,options)=>recovery?recovery.respond(route,dispatch,options):dispatch(route,options);
  const controller=createVoiceTurnController({session,router,releaseMic,respond,play,onPhase:p=>{if(p==='closed')confirmation?.clear();onPhase?.(p)},makeAbort});
  let generation=0;
  const reset=()=>{++generation;confirmation?.clear()};
