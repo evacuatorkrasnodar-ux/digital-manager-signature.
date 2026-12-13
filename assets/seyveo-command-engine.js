@@ -213,6 +213,8 @@ const grammar=[
  ['social.tired',/^(?:я устал(?:а)?|я сегодня устал(?:а)?|хочу немного отдохнуть)$/u],
  ['social.laugh',/^(?:ха ха(?: ха)?|хаха(?:ха)?|смешно|хорошая шутка|вот это шутка)$/u],
 
+ ['plans.week',/^(?:что у меня|какие (?:у меня )?(?:дела|планы|встречи)|что запланировано|покажи (?:мне )?(?:планы|дела|встречи)) (?:на (?:этой|следующей) неделе|на (?:эту|следующую) неделю|на неделю)$/u],
+ ['plans.free',/^(?:(?:когда (?:я свободен|я свободна|у меня есть свободное время)|(?:найди|подбери|покажи) (?:мне )?свободное время(?: для встречи)?|есть ли (?:у меня )?свободное время)(?: .+)?)$/u],
  ['tasks.today',/^(?:что у меня сегодня по плану|что у меня сегодня|какие (?:у меня )?дела на сегодня|какие планы на сегодня|что запланировано на сегодня)$/u],
  ['tasks.tomorrow',/^(?:что у меня завтра|какие (?:у меня )?дела на завтра|какие планы на завтра|что запланировано на завтра)$/u],
  ['plans.find',/^(?:(?:найди|поищи|отыщи|покажи) (?:мне )?(?:дело|задачу|встречу|событие|запись в календаре) .+|(?:когда|во сколько) (?:у меня )?(?:встреча|событие|дело|задача) .+|(?:есть ли|есть у меня) (?:у меня )?(?:дело|задача|встреча|событие) .+)$/u],
@@ -807,6 +809,59 @@ function execute(intent,q,step,scope='text'){
   return music.state?.().playing?reply('Останавливаю радио.','requested'):reply('Радио на паузе.','changed');
  }
 
+ case 'plans.week':case 'plans.free':{
+  if(w.SEYVEO_DISCREET_MODE===true)return reply('Открой личные планы.','unavailable');
+  const now=new Date(),pad=n=>String(n).padStart(2,'0'),iso=d=>[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-');
+  const plus=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n,12);
+  const today=iso(now),monday=plus(now,-((now.getDay()+6)%7));
+  const rows=w.SEYVEO_CALENDAR_PICKER_DATA?.voiceSchedule?.();
+  if(!Array.isArray(rows))return reply('Не удалось прочитать календарь и дела.','unavailable');
+  const dateLabel=d=>d.split('-').reverse().join('.');
+  if(intent==='plans.week'){
+   const next=/следующ/u.test(q),rolling=/на неделю$/u.test(q),from=next?plus(monday,7):plus(now,0),to=next?plus(monday,13):rolling?plus(now,6):plus(monday,6);
+   const start=iso(from),end=iso(to);
+   const plan=rows.filter(x=>!x.privateBusy&&x.date&&x.date>=start&&x.date<=end).sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'99:00').localeCompare(b.time||'99:00'));
+   const byDay=new Map();for(const x of plan.slice(0,12)){if(!byDay.has(x.date))byDay.set(x.date,[]);byDay.get(x.date).push((x.time?x.time+' — ':'')+x.title)}
+   const range=dateLabel(start)+' — '+dateLabel(end);
+   return reply(plan.length?'Личные планы на '+range+': '+[...byDay].map(([d,list])=>dateLabel(d)+': '+list.join('; ')).join('. ')+(plan.length>12?'. Всего '+plan.length+' записей. Остальные в календаре.':'.'):'В личных делах и событиях на '+range+' записей нет.');
+  }
+  const engine=w.SEYVEO_CALENDAR_TIME;
+  if(typeof engine?.nearest!=='function')return reply('Проверка занятых интервалов сейчас недоступна.','unavailable');
+  let tail=q.replace(/^(?:когда (?:я свободен|я свободна|у меня есть свободное время)|(?:найди|подбери|покажи) (?:мне )?свободное время(?: для встречи)?|есть ли (?:у меня )?свободное время)/u,'').trim();
+  let duration=60;
+  const length=tail.match(/(?:^|\s)(?:на\s+)?(30|60|90|120)\s*минут(?:у|ы)?(?=\s|$)/u);
+  const hour=tail.match(/(?:^|\s)(?:на\s+)?(?:один\s+)?час(?=\s|$)/u);
+  if(length){duration=Number(length[1]);tail=(tail.slice(0,length.index)+' '+tail.slice(length.index+length[0].length)).trim()}
+  else if(hour){tail=(tail.slice(0,hour.index)+' '+tail.slice(hour.index+hour[0].length)).trim()}
+  let from=plus(now,0),to=plus(now,6);
+  if(/^(?:на этой неделе|на эту неделю)$/u.test(tail))to=plus(monday,6);
+  else if(/^(?:на следующей неделе|на следующую неделю)$/u.test(tail)){from=plus(monday,7);to=plus(monday,13)}
+  else if(tail){
+   const parts=w.SEYVEO_REMINDER_NL?.parseParts?.(tail,now,true);
+   if(!parts?.date||parts.time||parts.error||parts.rest||parts.date<today)return reply('Уточни день поиска и длительность: 30, 60, 90 или 120 минут.','clarify');
+   from=new Date(parts.date+'T12:00:00');to=from;
+  }
+  const start=iso(from),end=iso(to),current=now.getHours()*60+now.getMinutes();
+  const timed=rows.filter(x=>x.date&&x.time).map(x=>({...x,duration:x.duration||60}));
+  const unknown=rows.some(x=>x.date&&x.date>=start&&x.date<=end&&(!x.time||!x.duration));
+  const slots=[];
+  for(let d=from;d<=to&&slots.length<3;d=plus(d,1)){
+   const date=iso(d);
+   // All-day calendar events may occupy the day; untimed tasks are warnings, not reservations.
+   if(rows.some(x=>x.date===date&&x.source==='event'&&!x.time))continue;
+   for(let m=540;m+duration<=1140&&slots.length<3;m+=30){
+    if(date===today&&m<=current)continue;
+    const time=pad(Math.floor(m/60))+':'+pad(m%60);
+    const local=new Date(date+'T'+time+':00');
+    if(iso(local)!==date||local.getHours()!==Math.floor(m/60)||local.getMinutes()!==m%60)continue;
+    if(engine.nearest(timed,date,time,null,{duration,travel:0}))continue;
+    slots.push({date,time});m+=duration-30;
+   }
+  }
+  const note=unknown?' Есть записи без точного времени или длительности. Для неизвестной длительности принято 60 минут; это предварительная оценка.':' Это оценка по локальным делам и календарю, без внешних расписаний.';
+  if(!slots.length)return reply('Не нашла подходящих интервалов на '+dateLabel(start)+' — '+dateLabel(end)+' с 09:00 до 19:00 для встречи на '+duration+' минут.'+note);
+  return reply('По локальным записям есть варианты на '+duration+' минут: '+slots.map(x=>dateLabel(x.date)+' в '+x.time).join('; ')+'. Поиск с 09:00 до 19:00.'+note);
+ }
  case 'plans.find':{
   if(w.SEYVEO_DISCREET_MODE===true)return reply('Открой личные планы в разделе «Мои дела».','unavailable');
   const match=q.match(/^(?:(?:найди|поищи|отыщи|покажи) (?:мне )?|(?:когда|во сколько) (?:у меня )?|(?:есть ли|есть у меня) (?:у меня )?)(дело|задачу|задача|встречу|встреча|событие|запись в календаре) (.+)$/u);
