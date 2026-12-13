@@ -226,8 +226,13 @@ function routeFor(query){
 const isPrivateQuery = value =>
  /(?:парол|паспорт|договор|переписк|зарплат|клиент|сотрудник|мои?\s+(?:письм|документ|контакт|файл)|наши?\s+(?:данн|запис)|личн|секретн)|(?:^|\s)(?:мой|моя|моё|мои|моей|моего|моих|мной|наши|наш|нашей|наших)(?:\s|$)/iu.test(value);
 
+function notebookMediaLookup(q){
+ const m=q.match(/^(?:найди|найти|покажи|отыщи|поищи|ищи|открой)\s+(?:(?:мне|мои|мою|мой|наши|нашу|пожалуйста)\s+)*(голосов(?:ую|ые|ая|ой)|рукописн(?:ую|ые|ая|ой))\s+(?:запис[ьи]|записей|заметк[ауеи]|заметок)(?=\s|$|[:,])\s*[:,]?\s*(?:(?:про|о|об|по теме)\s+)?(.*)$/u);
+ return m?{kind:m[1].startsWith('голос')?'voice':'ink',term:m[2].trim().slice(0,200)}:null;
+}
 function notebookLookup(value){
  const q=withoutWake(value);
+ const media=notebookMediaLookup(q);if(media)return media;
  if(/^(?:открой|покажи)\s+(?:мой\s+)?(?:блокнот|заметки)$/u.test(q))return null;
  const patterns=[
  /^(?:что|где)\s+(?:я|мы)\s+(?:записал(?:а|и)?|записывал(?:а|и)?|сохранил(?:а|и)?)(?=\s|$|[:,])\s*[:,]?\s*(?:(?:в\s+(?:моем\s+)?блокноте|в\s+заметках)\s+)?(?:(?:про|о|об|по теме)\s+)?(.*)$/u,
@@ -272,10 +277,30 @@ function notebookScore(note,query,{typos=false}={}){
  }
  return Math.max(direct,weakest);
 }
-function searchableNotebook(query,{typos=false}={}){
+function noteSearchParts(n){
+ const texts=Array.isArray(n.paper?.texts)?n.paper.texts.slice(0,100).map(t=>typeof t?.text==='string'?t.text:'').filter(Boolean):[];
+ return {ink:n.noteKind==='handwriting'||Boolean(n.inlineInk?.strokes?.length)||Boolean(n.paper&&!n.scanDocument&&n.noteKind!=='art'),texts};
+}
+function mediaNotebookScore(n,query,{kind='',typos=false,voice=new Map()}={}){
+ const parts=noteSearchParts(n), recordings=voice.get(n.id)||[];
+ if(kind==='voice'&&!recordings.length)return 0;
+ if(kind==='ink'&&!parts.ink)return 0;
+ if(!query)return 1;
+ let score=notebookScore(n,query,{typos});
+ for(const t of parts.texts)score=Math.max(score,notebookScore({text:t},query,{typos}));
+ if(kind!=='ink')for(const v of recordings){
+  const transcript=String(v.transcript||'');
+  for(let i=0;i<transcript.length;i+=7500)score=Math.max(score,notebookScore({text:transcript.slice(i,i+8000)},query,{typos}));
+ }
+ return score;
+}
+function searchableNotebook(query,{typos=false,kind='',voice=new Map()}={}){
  const notes=window.SEYVEO_NOTES_API?.getNotes?.();
  if(!Array.isArray(notes))return [];
- return notes.slice(0,100).filter(n=>n&&!n.paper&&typeof n.id==='string'&&typeof n.text==='string').map(n=>({n,score:query?notebookScore(n,query,{typos}):1})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||(Date.parse(b.n.updatedAt||b.n.createdAt)||0)-(Date.parse(a.n.updatedAt||a.n.createdAt)||0)).slice(0,18).map(({n})=>({title:nice(n.title||n.text).slice(0,90)||'Заметка',meta:'Личный блокнот',action:'note:'+n.id}));
+ return notes.slice(0,100).filter(n=>n&&typeof n.id==='string'&&typeof n.text==='string')
+ .map(n=>({n,score:mediaNotebookScore(n,query,{kind,typos,voice})})).filter(x=>x.score>0)
+ .sort((a,b)=>b.score-a.score||(Date.parse(b.n.updatedAt||b.n.createdAt)||0)-(Date.parse(a.n.updatedAt||a.n.createdAt)||0))
+ .slice(0,18).map(({n})=>({title:nice(n.title||n.text).slice(0,90)||'Заметка',meta:voice.has(n.id)?'Блокнот · голосовая запись':noteSearchParts(n).ink?'Блокнот · рукописная заметка':'Личный блокнот',action:'note:'+n.id}));
 }
 function searchableRecords(query,ctx={kind:'global'}){
  if(query.length<2)return [];
@@ -1146,10 +1171,30 @@ function render(){
  const noteQuery=notebookLookup(raw);
  if(noteQuery&&['global','life'].includes(searchContext().kind)){
   preparedPlan=null;
-  liveMatches=searchableNotebook(noteQuery.term,{typos:true});
-  results.append(heading('Личный блокнот'));
-  if(liveMatches.length)for(const entry of liveMatches.slice(0,10))results.append(itemRow(entry,'record'));
-  else results.append(note('Подходящих заметок нет. Попробуй другую формулировку.'));
+  const opts={typos:true,kind:noteQuery.kind||''};
+  const paint=(voice=new Map(),pending=false,failed=false)=>{
+   liveMatches=searchableNotebook(noteQuery.term,{...opts,voice});
+   results.replaceChildren(heading('Личный блокнот'));
+   if(liveMatches.length)for(const entry of liveMatches.slice(0,10))results.append(itemRow(entry,'record'));
+   if(pending)results.append(note('Проверяю голосовые записи…'));
+   else if(failed)results.append(note('Голосовые записи пока недоступны для поиска.'));
+   else if(!liveMatches.length)results.append(note('Подходящих заметок нет. Попробуй другую формулировку.'));
+  };
+  const lookup=window.SEYVEO_NOTE_ATTACHMENTS?.searchVoiceTexts;
+  const route=location.hash;
+  const current=()=>active&&searchEpoch===epoch&&field.value.trim()===raw&&location.hash===route;
+  const searchVoice=opts.kind!=='ink'&&(Boolean(noteQuery.term)||opts.kind==='voice');
+  paint(new Map(),searchVoice&&Boolean(lookup),searchVoice&&!lookup);
+  if(searchVoice&&lookup){
+   vaultSearchTimer=setTimeout(async()=>{
+    vaultSearchTimer=null;
+    try{
+     const ids=(window.SEYVEO_NOTES_API?.getNotes?.()||[]).map(n=>n.id);
+     const found=await lookup(ids);
+     if(current())paint(found);
+    }catch{if(current())paint(new Map(),false,true)}
+   },250);
+  }
   return;
  }
  // Build the routing decision while the user types. The submission reuses
@@ -1469,7 +1514,19 @@ function visit(action,{reveal=false}={}){
   return;
  }
  if(action.startsWith('note:')){
-  const detail={id:action.slice(5)};
+  const id=action.slice(5);
+  const api=window.SEYVEO_NOTES_API;
+  const saved=api?.getNotes?.().find(n=>n.id===id);
+  if(saved&&(saved.paper||saved.noteKind==='handwriting'||saved.inlineInk?.strokes?.length)){
+   const list=document.getElementById('notesDialog');if(list?.open)list.close();
+   if(saved.paper&&(saved.scanDocument||saved.sampleKind==='scan-photo')){
+    if(window.SEYVEO_NOTE_SCANNER?.openSaved?.(saved))return;
+   }else if(saved.noteKind==='handwriting'||saved.inlineInk?.strokes?.length){
+    if(window.SEYVEO_HANDWRITING?.open?.(saved))return;
+   }else if(window.SEYVEO_PAPER?.open){window.SEYVEO_PAPER.open(saved);return;}
+   api?.openNotes?.();api?.message?.('Не удалось открыть лист. Исходная запись сохранена.');return;
+  }
+  const detail={id};
   window.dispatchEvent(new CustomEvent('seyveo:note-open-source',{detail}));
   if(detail.result?.status!=='opened')window.SEYVEO_NOTES_API?.message?.(detail.result?.message||'Заметка не найдена.');
   return;
