@@ -652,6 +652,7 @@ function handleQuick(raw){
  try{return execute(p.intent,p.q,p.step)}catch(error){return result(p.intent,'Не удалось выполнить команду.','error')}
 }
 let lastAudibleVolume=50;
+function ruCountForm(n,forms){n=Math.abs(n);return forms[!Number.isInteger(n)?1:n%100>=11&&n%100<=14?2:n%10===1?0:n%10>=2&&n%10<=4?1:2];}
 function execute(intent,q,step){
  const music=w.SEYVEO_MUSIC,st=music?.state?.(),audio=$('sayviMusicAudio');
  const reply=(message,status)=>result(intent,message,status);
@@ -792,7 +793,7 @@ function execute(intent,q,step){
   music.open();if(intent==='music.queue')music.openQueue();
   return reply(intent==='music.queue'?'Открываю очередь воспроизведения.':'Открываю музыку.','requested');
  }
- case 'music.library.count':return Number.isInteger(st?.libraryCount)?reply('В твоей медиатеке '+st.libraryCount+' аудиофайлов.'):reply('Медиатека пока недоступна.','unavailable');
+ case 'music.library.count':return Number.isInteger(st?.libraryCount)?reply('В твоей медиатеке '+st.libraryCount+' '+ruCountForm(st.libraryCount,['аудиофайл','аудиофайла','аудиофайлов'])+'.'):reply('Медиатека пока недоступна.','unavailable');
  case 'music.favorites.play':case 'music.favorites.shuffle':
  case 'music.select.artist':case 'music.select.album':case 'music.select.track':case 'music.select.genre':case 'music.select.named':{
   if(typeof music?.browseTracks!=='function'||typeof music?.studioPlayCollection!=='function')return reply('Медиатека пока недоступна.','unavailable');
@@ -913,7 +914,7 @@ function execute(intent,q,step){
  }
  case 'music.volume.status':{
   const v=w.SEYVEO_ADAPTIVE_SOUND?.baseVolume?.();
-  return Number.isFinite(v)?reply('Громкость плеера SEYVEO — '+Math.round(v*100)+' процентов.'):reply('Громкость плеера недоступна.','unavailable');
+  return Number.isFinite(v)?reply('Громкость плеера SEYVEO — '+Math.round(v*100)+' '+ruCountForm(Math.round(v*100),['процент','процента','процентов'])+'.'):reply('Громкость плеера недоступна.','unavailable');
  }
  case 'saver.status':{
   const state=w.SEYVEO_POWER_SAVER?.state?.();
@@ -934,8 +935,8 @@ function execute(intent,q,step){
   }
   const key=intent.split('.')[1],row=rows.find(r=>r.key===key);
   if(!row||row.value===null||!Number.isFinite(row.value))return reply('Нет записанного показателя. Проверь раздел «Забота».','unavailable');
-  if(key==='water'&&q.includes('осталось'))return row.goal>0?reply('До цели осталось '+Math.max(0,row.goal-row.value)+' миллилитров.'):reply('Цель воды пока не установлена.','unavailable');
-  return reply(key==='water'?'Сегодня записано '+row.value+' миллилитров воды.':key==='steps'?'Сегодня записано шагов: '+row.value+'.':'В журнале за сегодня '+row.value+' часов сна.');
+  if(key==='water'&&q.includes('осталось'))return row.goal>0?reply('До цели осталось '+Math.max(0,row.goal-row.value)+' '+ruCountForm(Math.max(0,row.goal-row.value),['миллилитр','миллилитра','миллилитров'])+'.'):reply('Цель воды пока не установлена.','unavailable');
+  return reply(key==='water'?'Сегодня записано '+row.value+' '+ruCountForm(row.value,['миллилитр','миллилитра','миллилитров'])+' воды.':key==='steps'?'Сегодня записано шагов: '+row.value+'.':'В журнале за сегодня '+row.value+' '+ruCountForm(row.value,['час','часа','часов'])+' сна.');
  }
  case 'care.steps.record':case 'care.breath.record':case 'care.eyes.record':case 'care.habit.record':case 'care.minutes.record':{
   const api=w.SEYVEO_CARE_WATCH;
@@ -962,7 +963,7 @@ function execute(intent,q,step){
   if(!Number.isFinite(value)||value<0||value>100)return reply('Назови громкость от нуля до ста процентов.','unavailable');
   if(old>0&&value===0)lastAudibleVolume=Math.round(old*100);
   if(engine.setBaseVolume(value/100)!==true)return reply('Браузер не разрешил изменить громкость плеера.','unavailable');
-  return reply(intent==='music.mute'?'Выключила звук.':intent==='music.unmute'?'Вернула звук.':'Громкость '+value+' процентов.','changed');
+  return reply(intent==='music.mute'?'Выключила звук.':intent==='music.unmute'?'Вернула звук.':'Громкость '+value+' '+ruCountForm(value,['процент','процента','процентов'])+'.','changed');
  }
  case 'music.quieter':case 'music.louder':{
   if(!st?.playing&&!location.hash.includes('sayvi-music'))return reply('Сейчас музыка не играет.','unavailable');
