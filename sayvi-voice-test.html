@@ -7,8 +7,8 @@
 <h1>Голос Сэйви</h1><p>Временная лаборатория. Проверяем команды и фирменное озвучивание без микрофона.</p>
 <section><h2>1. Напиши или выбери фразу</h2><textarea id="question" maxlength="420" aria-label="Команда или вопрос">Сэйви, привет!</textarea>
 <div class="samples" id="samples"></div>
-<div class="buttons"><button class="primary" id="local">Без интеллекта</button><button id="ai">С интеллектом</button></div>
-<p>Команды проверяются настоящим Command Engine. В этой отдельной лаборатории действия с музыкой, записями и настройками не выполняются. Запрос «С интеллектом» отправляется существующему серверу чата.</p></section>
+<div class="buttons"><button class="primary" id="local">Локальные команды</button><button id="ai">Ответ интеллекта</button></div>
+<p>Локальные команды проверяют понимание намерения. Музыка, записи и настройки в лаборатории не изменяются; реальные действия проверяй на главной. Ответ интеллекта отправляется серверу чата. Звучание проверяется отдельно.</p></section>
 <section><h2>2. Ответ Сэйви</h2><div class="meta" id="route">Выбери режим.</div><div class="reply" id="answer" aria-live="polite">Здесь появится ответ.</div><div class="buttons"><button id="repeat" disabled>▶ Повторить голос</button><button id="stop">Остановить</button></div><div class="status" id="status" role="status">Готова к проверке.</div></section>
 <section><h2>3. Сравнение голоса A / B</h2><textarea id="sample" maxlength="420" aria-label="Одинаковая фраза для сравнения">Привет! Я Сэйви. Рада тебя слышать. Чем могу помочь?</textarea><div class="buttons"><button id="a">▶ A · Команды</button><button id="b">▶ B · Чат</button></div><p>Один и тот же текст проходит через реальные настройки озвучивания команд и чата. В этом сравнении модель ответа не запускается: проверяем только звучание.</p></section>
 <footer>Тестовая страница · не часть основного интерфейса</footer></main>
@@ -35,8 +35,8 @@ function local(){
  const intent=engine.understand(q);
  if(!intent){const out=engine.fallback?.(q);display(out?.message||'Хм… Не совсем поняла. Можешь повторить?','Без интеллекта · '+(out?.intent||'уточнение'),'wake-command');speak(last,scope);return;}
  if(!allowed.has(intent)){
-  display('Команда распознана. Для выполнения открой основной SEYVEO.','Без интеллекта · '+intent+' · проверка распознавания','wake-command');
-  speak(last,scope);return;
+  display('Намерение распознано: '+intent+'. Действие не выполнялось. Проверь его в основном SEYVEO.','Только распознавание · без выполнения','wake-command');
+  last='';$('repeat').disabled=true;status('Служебное сообщение не озвучивается.');return;
  }
  const result=engine.handle(q);
  display(result?.message||'Нет ответа.','Без интеллекта · '+intent,'wake-command');speak(last,scope);
@@ -45,17 +45,17 @@ async function ai(){
  const q=$('question').value.trim();if(!q)return;stop();voice?.prepare();
  const ticket=revision,controller=new AbortController();pending=controller;$('ai').disabled=true;
  display('','Интеллект · запрос к серверу','chat-reply');status('Получаю ответ интеллекта…');
- let answer='',done=false;
+ let answer='',done=false,answerSource='';
  try{
   const response=await fetch('/api/seyveo-stream',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({message:q,history:[]}),signal:controller.signal});
   if(!response.ok||!response.body)throw Error('Сервер интеллекта недоступен: HTTP '+response.status+'.');
   const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='';
-  const line=raw=>{if(!raw.trim())return;const part=JSON.parse(raw);if(part.type==='delta'&&typeof part.text==='string'){answer+=part.text;if(answer.length>20000)throw Error('Ответ слишком длинный для теста.');if(ticket===revision)$('answer').textContent=answer;}else if(part.type==='done')done=true;else if(part.type==='error')throw Error(part.text||'Ошибка сервера.');};
+  const line=raw=>{if(!raw.trim())return;const part=JSON.parse(raw);if(part.type==='delta'&&typeof part.text==='string'){answer+=part.text;if(answer.length>20000)throw Error('Ответ слишком длинный для теста.');if(ticket===revision)$('answer').textContent=answer;}else if(part.type==='done'){done=true;answerSource=String(part.source||'');}else if(part.type==='error')throw Error(part.text||'Ошибка сервера.');};
   while(true){const chunk=await reader.read();if(ticket!==revision){await reader.cancel();return;}if(chunk.done)break;buffer+=decoder.decode(chunk.value,{stream:true});const lines=buffer.split('\n');buffer=lines.pop();for(const row of lines)line(row);}
   buffer+=decoder.decode();if(buffer.trim())line(buffer);
   if(!done||!answer.trim())throw Error('Сервер не завершил ответ.');
   if(ticket!==revision)return;
-  display(answer,'Интеллект · ответ сервера','chat-reply');speak(last,scope);
+  display(answer,'Ответ сервера · '+(answerSource||'источник не указан'),'chat-reply');speak(last,scope);
  }catch(e){if(ticket===revision&&!controller.signal.aborted){display(answer,'Интеллект · ошибка','chat-reply');status(String(e.message||e),true);}}
  finally{controller.abort();if(ticket===revision){pending=null;$('ai').disabled=false;}}
 }
