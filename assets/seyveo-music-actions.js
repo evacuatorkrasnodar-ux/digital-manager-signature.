@@ -341,10 +341,10 @@ function handle(raw){
   let applied=false;
   if(adaptive)applied=adaptive.setBaseVolume(target);else{try{audio.volume=target;applied=Math.abs(audio.volume-target)<=.025}catch{}}
   if(!applied){
-   const message='iPhone не разрешает менять системную громкость из браузера. Используй боковые кнопки. В мобильном SEYVEO сделаем отдельное управление.';
+   const message='iPhone не разрешает менять системную громкость из браузера. Используй боковые кнопки. Громкость телефона регулируется боковыми кнопками.';
    msg(message);return {status:'unsupported',message};
   }
-  const message=(up?'Делаю громче':'Делаю тише')+' в плеере SEYVEO.';
+  const message=(up?'Делаю громче':'Делаю тише')+'.';
   msg(message);return {status:'changed',message};
  }
  return null;
