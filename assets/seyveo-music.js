@@ -56,7 +56,7 @@ const recentPlayedAt=new Map();
 const infoFor=file=>file?.radio?{title:file.name,artist:(file.city||file.country),display:file.name,album:'SEYVEO RADIO'}:file?(trackDescriptions.get(file)||cleanTrackInfo(fallbackInfo(file))):fallbackInfo(null);
 const safeName=file=>infoFor(file).display;
 const smoothPlay=()=>{if(isRadio())radioWanted=true;return window.SEYVEO_ADAPTIVE_SOUND?.playSmooth?.()??audio.play()};
-const smoothPause=()=>{radioStopRecovery();if(mix?.phase==='starting')mixCancel();const engine=window.SEYVEO_ADAPTIVE_SOUND;if(engine?.pauseSmooth)engine.pauseSmooth(mixCancel);else{mixCancel();audio.pause()}};
+const smoothPause=()=>{playIntentVersion++;radioStopRecovery();if(mix?.phase==='starting')mixCancel();const engine=window.SEYVEO_ADAPTIVE_SOUND;if(engine?.pauseSmooth)engine.pauseSmooth(mixCancel);else{mixCancel();audio.pause()}};
 // Shorten only unambiguous repeated compilation phrases in the player.
 // The original title remains in metadata, collection and media session.
 function setPlayerTitle(value,compact=true){
@@ -92,6 +92,7 @@ const providers=Object.freeze({
   copy:'Сейчас доступно настоящее прослушивание ваших собственных аудиофайлов. Они сохраняются в локальной медиатеке этого браузера и не отправляются на сервер.'
  }
 });
+let playIntentVersion=0;
 let tracks=[],localTracks=[],index=-1,url=null,selectVersion=0,queueOpen=false,collectionMode='tracks',radioFallback=false,queueFinished=false;
 let trackContextClose=null;
 let seekPreview=null,seekTimer=0;
@@ -794,20 +795,22 @@ function updatePlay(){
  $('sayviMusicPlayIcon')?.setAttribute('d',playing?'M8 5v14M16 5v14':'M8 5.5 18 12 8 18.5z');
  syncResume();
 }
-let radioAirState='',radioWanted=false,radioRetry=0,radioTimer=0,radioStable=0;
-function radioStopRecovery(){radioWanted=false;radioRetry=0;clearTimeout(radioTimer);clearTimeout(radioStable);radioTimer=radioStable=0}
+let radioAirState='',radioWanted=false,radioRetry=0,radioTimer=0,radioStable=0,radioEpoch=0;
+function radioStopRecovery(){radioEpoch++;radioWanted=false;radioRetry=0;clearTimeout(radioTimer);clearTimeout(radioStable);radioTimer=radioStable=0}
 function radioRecover(reason){
  if(!isRadio()||!radioWanted)return;
  if(radioRetry>=3){sayviMessage('Эфир недоступен. Нажмите Play для повторного подключения.');return}
  if(navigator.onLine===false)return;
  if(radioTimer){if(reason==='stall')return;clearTimeout(radioTimer);radioTimer=0}
- const version=selectVersion,station=tracks[index];const delay=reason==='stall'?8500:Math.min(8000,1000*2**radioRetry);
- radioTimer=setTimeout(()=>{radioTimer=0;if(!radioWanted||version!==selectVersion||tracks[index]!==station)return;
+ const version=selectVersion,station=tracks[index],epoch=radioEpoch;const delay=reason==='stall'?8500:Math.min(8000,1000*2**radioRetry);
+ const valid=()=>radioWanted&&epoch===radioEpoch&&version===selectVersion&&tracks[index]===station&&isRadio();
+ radioTimer=setTimeout(()=>{radioTimer=0;if(!valid())return;
   if(reason==='stall'&&(audio.paused||audio.readyState>=3))return;
   radioRetry++;soundLabCounts.radioRetries++;if(station.fallback&&!radioFallback)radioFallback=true;
   const source=radioFallback?station.fallback:station.stream;if(!source)return;
   sayviMessage('Восстанавливаю эфир…');audio.src=source;
-  try{Promise.resolve(audio.play()).catch(()=>radioRecover('error'))}catch{radioRecover('error')}
+  const retry=()=>{if(valid())radioRecover('error')};
+  try{Promise.resolve(audio.play()).catch(retry)}catch{retry()}
  },delay);
 }
 for(const event of ['waiting','stalled'])audio.addEventListener(event,()=>{if(isRadio()&&!audio.paused)radioRecover('stall')});
@@ -1967,13 +1970,15 @@ function play(){
   sayviMessage('Выберите свои аудиофайлы — Сэйви откроет их здесь.');
   return;
  }
- if(!audio.paused&&!audio.ended&&!window.SEYVEO_ADAPTIVE_SOUND?.isPausing?.()){smoothPause();return}
+ if(!audio.paused&&!audio.ended&&!audio.error&&!window.SEYVEO_ADAPTIVE_SOUND?.isPausing?.()){smoothPause();return}
  miniDismissed=false;
  if(isRadio()){radioStopRecovery();if(!audio.getAttribute('src')||audio.error||audio.ended)audio.src=radioFallback?tracks[index].fallback:tracks[index].stream;}
- const p=smoothPlay();
- if(p&&typeof p.catch==='function')p.catch(()=>{
-  sayviMessage('Не удалось начать воспроизведение. Возможно, формат файла не поддерживается этим устройством.');
- });
+ const version=selectVersion,intent=++playIntentVersion;
+ const report=error=>{
+  if(version!==selectVersion||intent!==playIntentVersion||error?.name==='AbortError')return;
+  sayviMessage(error?.name==='NotAllowedError'?'Для запуска коснитесь Play. Браузер ограничил автоматическое воспроизведение.':'Не удалось начать воспроизведение. Проверьте источник или формат записи.');
+ };
+ try{Promise.resolve(smoothPlay()).catch(report)}catch(error){report(error)}
 }
 function wLyrics(){return window.SEYVEO_LYRICS}
 function ingest(list){
@@ -2345,7 +2350,7 @@ function playRadio(stations,id){
 }
 // Restore the previous local session without changing the route or creating a second player.
 function resumeLocalMusic(){
- if(!isRadio()&&tracks[index]&&!tracks[index].radio){if(audio.paused||audio.ended||window.SEYVEO_ADAPTIVE_SOUND?.isPausing?.())play();return true}
+ if(!isRadio()&&tracks[index]&&!tracks[index].radio){if(audio.error)return switchTrack(index,true,true);if(audio.paused||audio.ended||window.SEYVEO_ADAPTIVE_SOUND?.isPausing?.())play();return true}
  if(!localTracks.length)return false;
  const snapshot=localBeforeRadio,saved=readPosition();
  const current=snapshot&&localTracks.includes(snapshot.file)?snapshot.file:saved?localTracks.find(f=>favoriteId(f)===canonicalTrackId(saved.id)):null;
