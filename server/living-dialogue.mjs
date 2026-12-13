@@ -52,7 +52,7 @@ export function createLivingDialogue({
  let generation=0;
  const reset=()=>{++generation;confirmation?.clear()};
  return Object.freeze({
-  open(){reset();character?.reset();initiative?.reset();expression?.reset();controller.open()},
+  open(preferences={}){reset();character?.reset(preferences);initiative?.reset(preferences);expression?.reset();controller.open()},
   close(){reset();character?.reset();initiative?.reset();expression?.reset();controller.close()},
   interrupt(){reset();return controller.interrupt()},
   snapshot:controller.snapshot,
