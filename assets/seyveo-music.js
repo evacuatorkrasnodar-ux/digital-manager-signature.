@@ -721,14 +721,21 @@ function updateFavorite(){
  favoriteButton.setAttribute('aria-label',!file?'Выберите трек для избранного':liked?'Убрать из избранного':'Добавить в избранное');
  favoriteButton.title=liked?'Убрать из избранного':'В избранное';
 }
+function setCurrentFavorite(wanted){
+ const file=index>=0?tracks[index]:null;
+ if(typeof wanted!=='boolean'||!file||file.radio||!localTracks.includes(file))return false;
+ if(isFavorite(file)===wanted)return true;
+ // Use the same storage-first transaction as the queue context menu.
+ // Do not change the star or report success if persistence fails.
+ if(!queueFileAction(file,'favorite')){
+  sayviMessage('Не удалось сохранить избранное на этом устройстве.');
+  return false;
+ }
+ return isFavorite(file)===wanted;
+}
 function toggleFavorite(){
- const file=index>=0?tracks[index]:null;if(!file)return;
- if(file.radio)return;
-  const key=favoriteId(file);
- if(favorites.has(key))favorites.delete(key);else favorites.add(key);
- try{localStorage.setItem(FAVORITES_KEY,JSON.stringify([...favorites].slice(-200)))}
- catch{sayviMessage('Не удалось сохранить избранное на этом устройстве.')}
- updateFavorite();collectionRender();syncResume();
+ const file=index>=0?tracks[index]:null;
+ return !!file&&setCurrentFavorite(!isFavorite(file));
 }
 favoriteButton?.addEventListener('click',toggleFavorite);
 
@@ -2351,7 +2358,7 @@ function restartCurrentQueue(){
 }
 function ambientTrack(){const file=tracks[index];if(!file)return null;const info=infoFor(file);const art=file.radio?file.artwork:(trackThumbnails.get(file)||coverDataURL);return {title:info.title||file.name||'',artist:info.artist||'',artwork:typeof art==='string'?art:null,favorite:!file.radio&&isFavorite(file),canNavigate:tracks.length>1||chapterRows.length>1,radio:!!file.radio};}
 window.SEYVEO_MUSIC=Object.freeze({
- restartCurrentQueue,ambientTrack,hideMiniRemote,studioSelect,studioSeek,studioImport:ingest,studioToggle:play,studioNavigate:direction=>navigateTrack(direction,false),toggleCurrentFavorite:toggleFavorite,studioShuffle:()=>shuffleButton?.click(),studioRepeat:()=>repeatButton?.click(),studioQueue:()=>!isRadio()&&tracks.length?queueOrder():localTracks.slice().reverse(),queueFileAction,queueCollection,closeTrackContext:()=>trackContextClose?.(),isFavoriteTrack:isFavorite,queueSelect,queueHeading,queueAutoplayButton,bindQueueGesture,bindQueueContext,openTrackContextById,renderCurrentMenu,toggleAutoplayNext,studioPlayCollection:(ids,startId)=>playCollection(ids,startId,false),
+ restartCurrentQueue,ambientTrack,hideMiniRemote,studioSelect,studioSeek,studioImport:ingest,studioToggle:play,studioNavigate:direction=>navigateTrack(direction,false),toggleCurrentFavorite:toggleFavorite,setCurrentFavorite,studioShuffle:()=>shuffleButton?.click(),studioRepeat:()=>repeatButton?.click(),studioQueue:()=>!isRadio()&&tracks.length?queueOrder():localTracks.slice().reverse(),queueFileAction,queueCollection,closeTrackContext:()=>trackContextClose?.(),isFavoriteTrack:isFavorite,queueSelect,queueHeading,queueAutoplayButton,bindQueueGesture,bindQueueContext,openTrackContextById,renderCurrentMenu,toggleAutoplayNext,studioPlayCollection:(ids,startId)=>playCollection(ids,startId,false),
  playRadio,resumeLocalMusic,replaySummary,replayPortrait,enrichReplayPortrait,discoveryTaste,sharedGenreTaste,genreTasteTags,removeRecentHistory,removeFavoriteFromList,removeLibraryTracks,
  understand,open,minimize:minimizeMusic,openQueue:showQueue,toggleQueue,closePanels:hidePanels,
  searchTracks,playFromSearch,playIndexFromSearch,playCollection,canonicalTrackId,refreshMini:syncResume,prepareTrackPreview,
