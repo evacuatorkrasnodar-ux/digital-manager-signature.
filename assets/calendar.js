@@ -1105,6 +1105,15 @@ window.SEYVEO_CALENDAR_DATE=iso;
 // Read-only agenda for shared date pickers. Scope follows the same calendar
 // permissions, never changes the visible calendar or creates records.
 window.SEYVEO_CALENDAR_PICKER_DATA=Object.freeze({
+ // Read only personal calendar events, not notes, spaces or business entries.
+ voiceList(){
+  if(window.SEYVEO_DISCREET_MODE===true)return null;
+  try{
+   const stored=JSON.parse(localStorage.getItem(STORE)||'[]');
+   if(!Array.isArray(stored)||stored.some(x=>!x||typeof x.id!=='string'||typeof x.title!=='string'||!at(x.date)))return null;
+   return events().filter(x=>x.kind==='personal').map(x=>({id:x.id,title:x.title,date:x.date,time:x.time}));
+  }catch{return null}
+ },
  day(date,requested){
   if(!at(date))return [];
   const permitted=requested==='business'?(managerPreview()?'business':'restricted'):requested==='personal'?'personal':selectedScope();
