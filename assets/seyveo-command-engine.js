@@ -668,10 +668,39 @@ function parseQuick(raw){
  const p=parseSpoken(quickAliases[bare]||(numeric?'громкость '+(numeric[1]==='пять'?'5':numeric[1]):bare));
  return p&&quickAllowed.has(p.intent)?p:null;
 }
+// One-turn clarification, in RAM only. No transcript or persistent user data.
+let pendingConversation=null;
+function clearConversation(scope){
+ if(!scope||pendingConversation?.scope===scope)pendingConversation=null;
+}
+function hasPendingConversation(scope='text'){
+ const p=pendingConversation;
+ if(p&&(Date.now()>=p.until||p.route!==location.hash))clearConversation();
+ return pendingConversation?.scope===scope;
+}
+function resolveConversation(raw,scope){
+ if(!hasPendingConversation(scope)){clearConversation();return null;}
+ clearConversation();
+ const q=normalize(raw);
+ if(/^(?:нет|отмена|не надо|передумал(?:а)?|забудь|не хочу)$/u.test(q))return {q,intent:'music.nochange'};
+ // Answer only the question asked. Never guess a mood from track titles.
+ const name=q.replace(/^(?:(?:давай|лучше|например)[,\s]+){1,2}/u,'');
+ if(Object.hasOwn(musicGenreNames,name))return {q:'включи '+name,intent:'music.select.genre'};
+ if(name==='классическая музыка')return {q:'включи классику',intent:'music.select.genre'};
+ if(name==='поп музыка')return {q:'включи поп',intent:'music.select.genre'};
+ return null;
+}
+function rememberClarification(parsed,out,scope){
+ if(parsed.intent==='music.mood.clarify'&&out?.status==='clarify'){
+  pendingConversation={scope,route:location.hash,until:Date.now()+(scope==='voice'?85000:30000)};
+ }
+}
+
 function understand(raw){return parseSpoken(raw)?.intent||null}
 function understandQuick(raw){return parseQuick(raw)?.intent||null}
 function handleQuick(raw){
  const p=parseQuick(raw);if(!p)return null;
+ clearConversation();
  try{return execute(p.intent,p.q,p.step)}catch(error){return result(p.intent,'Не удалось выполнить команду.','error')}
 }
 let lastAudibleVolume=50;
@@ -1005,7 +1034,11 @@ function execute(intent,q,step){
  const action=aliases[intent]&&w.SEYVEO_MUSIC_ACTIONS?.handle?.(aliases[intent]);
  return action?{...action,intent}:reply('Эта функция сейчас недоступна.','unavailable');
 }
-function handle(raw){const parsed=parseSpoken(raw);if(!parsed)return null;const {q,intent}=parsed;try{return execute(intent,q,parsed.step)}catch(error){console.error('[SEYVEO Command]',intent,error);return result(intent,'Не удалось выполнить команду. Попробуй ещё раз.','error')}}
+function handle(raw,{scope='text'}={}){
+ const parsed=resolveConversation(raw,scope)||parseSpoken(raw);if(!parsed)return null;
+ const {q,intent}=parsed;
+ try{const out=execute(intent,q,parsed.step);rememberClarification(parsed,out,scope);return out}catch(error){console.error('[SEYVEO Command]',intent,error);return result(intent,'Не удалось выполнить команду. Попробуй ещё раз.','error')}
+}
 // Fallbacks do not execute actions or claim knowledge. Separate unclear speech from a question beyond command mode.
 const fallbackPools=Object.freeze({
  "unclear": [
@@ -1035,5 +1068,5 @@ function fallback(raw,kind){
  const lines=fallbackPools[key],id='fallback:'+key,i=rotation.get(id)||0;rotation.set(id,(i+1)%lines.length);
  return result('fallback.'+key,lines[i],key==='unclear'?'clarify':'answer');
 }
-w.SEYVEO_COMMAND=Object.freeze({understand,handle,understandQuick,handleQuick,fallback,version:16,intents:()=>[...grammar.map(x=>x[0]),'music.nochange','music.mood.clarify','conversation.correction']});
+w.SEYVEO_COMMAND=Object.freeze({understand,handle,understandQuick,handleQuick,fallback,clearConversation,hasPendingConversation,version:17,intents:()=>[...grammar.map(x=>x[0]),'music.nochange','music.mood.clarify','conversation.correction']});
 })();
