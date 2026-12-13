@@ -1018,6 +1018,7 @@ function paintSaverCaption(){
  if(!powerSaver||!dialog?.open)return;
  const caption=dialog.querySelector('.sw-saver-track'),line=dialog.querySelector('.sw-saver-presence'),restart=caption.querySelector('.sw-saver-restart'),review=dialog.querySelector('.sw-saver-review');
  const state=window.SEYVEO_MUSIC?.state?.(),playing=saverAudioPlaying()||!!state?.playing,finished=!playing&&state?.queueFinished===true;
+ const spectrumState=playing?'true':'false';if(dialog.dataset.saverMusicPlaying!==spectrumState)dialog.dataset.saverMusicPlaying=spectrumState;
  const title=finished?'Музыка закончилась':playing?document.getElementById('sayviMusicTrack')?.textContent?.trim()||'Музыка':'';
  const artist=finished?'Сэйви · включить музыку снова?':title?document.getElementById('sayviMusicArtist')?.textContent?.trim()||'':'';
  const key=title+'|'+artist;
