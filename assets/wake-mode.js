@@ -10,6 +10,7 @@ const allowedRoute=()=>!location.hash||location.hash==='#home'||musicRoute();
 const status=$('wakeVoiceStatus'),button=$('assistantButton'),musicEntry=$('svMusicWakeToggle');
 let active=false,armed=false,readyMic=false,replying=false,dialogue=false,followUp=false,engine=null;
 let musicSession=false,musicUntil=0;
+let lastHeard='',lastRoute='wake-handler';
 const CONSENT='seyveo-wake-consent-v1',AUTO='seyveo-wake-auto-v1';
 let autoBlocked=false,needsTap=false;
 const pref=k=>{try{return localStorage.getItem(k)}catch{return null}};
@@ -31,6 +32,7 @@ function state(message){
 function duck(on){window.SEYVEO_ADAPTIVE_SOUND?.setVoiceDuck?.(on?.24:1)}
 function suspend(){clearTimeout(retryTimer);const old=engine;engine=null;readyMic=false;if(old){try{old.abort()}catch{try{old.stop()}catch{}}}}
 function stop(message=''){
+ lastHeard='';lastRoute='wake-handler';
  window.SEYVEO_COMMAND?.clearConversation?.('voice');
  window.SEYVEO_LOCAL_ACTIONS?.clearPendingReminder?.();
  needsTap=false;musicSession=false;musicUntil=0;
@@ -56,6 +58,7 @@ function musicContext(){const st=window.SEYVEO_MUSIC?.state?.();return musicSess
 function renewMusic(){musicSession=true;musicUntil=Date.now()+45000;}
 function showReady(){return !readyMic?'Подключаю микрофон…':musicContext()?'Сэйви · быстрые команды музыки':'Ожидаю «Сэйви» или «Сэй»';}
 function finishAction(action){
+ lastRoute=action.intent||'wake-handler';
  const ok=['requested','changed','unchanged','answer','paused'].includes(action.status);
  const media=/^(?:music\.|radio\.)/.test(action.intent||'');
  if(media&&ok){
@@ -68,7 +71,7 @@ function finishAction(action){
  if(action.status==='clarify'||action.followUp===true)followUp=true;
  reply(action.message||'Не удалось получить результат.');
 }
-function ready(){if(!active)return;window.SEYVEO_COMMAND?.clearConversation?.('voice');window.SEYVEO_LOCAL_ACTIONS?.clearPendingReminder?.();armed=false;dialogue=false;followUp=false;clearTimeout(questionTimer);duck(false);state(showReady())}
+function ready(){if(!active)return;lastHeard='';lastRoute='wake-handler';window.SEYVEO_COMMAND?.clearConversation?.('voice');window.SEYVEO_LOCAL_ACTIONS?.clearPendingReminder?.();armed=false;dialogue=false;followUp=false;clearTimeout(questionTimer);duck(false);state(showReady())}
 function arm(){armed=true;duck(true);state(dialogue?'Слушаю дальше…':'Слушаю. Что нужно?');clearTimeout(questionTimer);questionTimer=setTimeout(ready,12000)}
 function listenAgain(){
  if(!active)return;
@@ -84,7 +87,8 @@ function reply(message){
  const voice=window.SEYVEO_PRIVATE_VOICE;
  if(!voice?.readOwned){hint(text);replyTimer=setTimeout(finish,1400);return}
  replyTimer=setTimeout(()=>{if(active&&replying&&id===ticket)stop('Голосовой ответ не завершился. Включите вызов снова.');},60000);
- try{if(!voice.readOwned(text,'wake-command')){hint(text);replyTimer=setTimeout(finish,1400)}}catch{finish()}
+ const metadata={question:lastHeard,route:lastRoute};lastHeard='';lastRoute='wake-handler';
+ try{if(!voice.readOwned(text,'wake-command',metadata)){hint(text);replyTimer=setTimeout(finish,1400)}}catch{finish()}
 }
 function deliver(text){
  const phrase=String(text||'').trim(),q=norm(phrase);if(!phrase)return;
@@ -112,11 +116,11 @@ function deliver(text){
 function handleSpeech(text){
  if(!active||replying||document.hidden||!allowedRoute()||document.querySelector('dialog[open]'))return;
  const tail=wakeTail(text);
- if(tail!==null){window.SEYVEO_AMBIENT?.exit?.();arm();if(tail)deliver(tail);else{followUp=true;reply('Слушаю.')}}else if(armed)deliver(text);else if(musicContext()){
+ if(tail!==null){lastHeard=String(text);lastRoute='wake-handler';window.SEYVEO_AMBIENT?.exit?.();arm();if(tail)deliver(tail);else{followUp=true;reply('Слушаю.')}}else if(armed){lastHeard=String(text);lastRoute='wake-handler';deliver(text);}else if(musicContext()){
  if(/^(?:отдыхай|не слушай|выключи микрофон|выключи голосовой вызов)$/u.test(norm(text))){disable();return}
  const cmd=window.SEYVEO_COMMAND;
  // Only exact known music commands, never arbitrary conversation or another app action.
- if(cmd?.understandQuick?.(text)){const action=cmd.handleQuick(text);if(action)finishAction(action)}
+ if(cmd?.understandQuick?.(text)){lastHeard=String(text);lastRoute='wake-handler';const action=cmd.handleQuick(text);if(action)finishAction(action)}
 }
 }
 function begin(){
