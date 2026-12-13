@@ -65,7 +65,7 @@ function finishAction(action){
   }
  }
  if(action.status==='recognition-request'){stop();action.open?.();return}
- if(action.status==='clarify')followUp=true;
+ if(action.status==='clarify'||action.followUp===true)followUp=true;
  reply(action.message||'Не удалось получить результат.');
 }
 function ready(){if(!active)return;window.SEYVEO_COMMAND?.clearConversation?.('voice');window.SEYVEO_LOCAL_ACTIONS?.clearPendingReminder?.();armed=false;dialogue=false;followUp=false;clearTimeout(questionTimer);duck(false);state(showReady())}
