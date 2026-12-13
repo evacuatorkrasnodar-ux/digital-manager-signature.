@@ -1,0 +1,570 @@
+{
+  "version": 1,
+  "language": "ru",
+  "module": "SEYVEO Natural Personality / Music & Radio",
+  "status": "curriculum_draft_not_runtime_integration",
+  "source": {
+    "music": "assets/seyveo-music.js",
+    "actions": "assets/seyveo-music-actions.js",
+    "smart": "assets/seyveo-music-smart.js",
+    "clarification": "server/intent-clarification.mjs",
+    "api": "window.SEYVEO_MUSIC",
+    "methods": [
+      "state",
+      "ambientTrack",
+      "browseTracks",
+      "frequentTracks",
+      "recentTracks",
+      "playCollection",
+      "searchTracks",
+      "playFromSearch",
+      "toggleCurrentFavorite",
+      "isFavoriteTrack",
+      "playRadio",
+      "resumeLocalMusic",
+      "studioNavigate",
+      "studioShuffle",
+      "studioRepeat",
+      "studioSeek",
+      "queueFileAction",
+      "openQueue"
+    ],
+    "limitations": [
+      "Подключённых внешних музыкальных сервисов в текущем state() нет.",
+      "Метаданные жанра/настроения могут отсутствовать.",
+      "playCollection и playRadio возвращают результат выбора/запуска, а не доказательство слышимости.",
+      "toggleCurrentFavorite переключает состояние и не подтверждает сохранение при ошибке localStorage; требуется идемпотентный адаптер и проверка устойчивого сохранения.",
+      "Каталог станций, доступность плейлистов, фонового запуска, очереди и управления громкостью должны быть проверены при интеграции."
+    ]
+  },
+  "rules": [
+    "Один существующий аудиодвижок, без новых кнопок, независимого плеера или новой библиотеки.",
+    "Различать намерение, запрос уточнения, попытку действия, подтверждённое воспроизведение и ошибку.",
+    "Не путать избранное, лайк качества звука и историю прослушивания.",
+    "Повтор команды добавить/удалить не должен инвертировать состояние.",
+    "Не выдумывать песни, исполнителей, станции, жанры или внешние подключения.",
+    "Использовать только локальную медиатеку и доступные подключённые источники.",
+    "Учебные примеры синтетические; не собирать пользовательскую историю для общего обучения.",
+    "Независимый экзамен требует новых формулировок и тестовых данных. Не считать подготовку программы обучением весов."
+  ],
+  "scenarios": [
+    {
+      "id": "radio_01",
+      "group": "radio",
+      "input": "Включи радио",
+      "intent": "radio.play_last",
+      "expected": "Включить последнюю доступную станцию; при отсутствии сохранённой станции использовать действующий выбор или уточнить."
+    },
+    {
+      "id": "radio_02",
+      "group": "radio",
+      "input": "Радио",
+      "intent": "radio.clarify",
+      "expected": "Если это не ответ в контексте выбора, уточнить: «Радио включить?»."
+    },
+    {
+      "id": "radio_03",
+      "group": "radio",
+      "input": "Поставь радио 107",
+      "intent": "radio.play_named",
+      "expected": "Выбрать станцию по существующему каталогу; при нескольких совпадениях уточнить."
+    },
+    {
+      "id": "radio_04",
+      "group": "radio",
+      "input": "Включи следующую станцию",
+      "intent": "radio.next",
+      "expected": "Перейти к следующей станции только в радиорежиме."
+    },
+    {
+      "id": "radio_05",
+      "group": "radio",
+      "input": "Верни предыдущую станцию",
+      "intent": "radio.previous",
+      "expected": "Вернуть предыдущую станцию."
+    },
+    {
+      "id": "radio_06",
+      "group": "radio",
+      "input": "Какое радио играет?",
+      "intent": "radio.current",
+      "expected": "Назвать выбранную станцию по фактическому состоянию."
+    },
+    {
+      "id": "radio_07",
+      "group": "radio",
+      "input": "Выключи радио",
+      "intent": "radio.stop",
+      "expected": "Остановить поток, не запускать локальные песни."
+    },
+    {
+      "id": "radio_08",
+      "group": "radio",
+      "input": "Верни мою музыку",
+      "intent": "music.resume_local",
+      "expected": "Вернуться к сохранённой локальной сессии, если она существует."
+    },
+    {
+      "id": "radio_09",
+      "group": "radio",
+      "input": "Поставь джазовое радио",
+      "intent": "radio.genre",
+      "expected": "Использовать проверенные жанровые данные каталога; при их отсутствии не придумывать станцию."
+    },
+    {
+      "id": "radio_10",
+      "group": "radio",
+      "input": "Почему радио молчит?",
+      "intent": "radio.diagnose",
+      "expected": "Прочитать состояние потока и ошибки; не обещать исправление или слышимость."
+    },
+    {
+      "id": "favorites_01",
+      "group": "favorites",
+      "input": "Поставь звёздочку",
+      "intent": "favorite.add_current",
+      "expected": "Добавить текущий играющий локальный трек в избранное, если он ещё не добавлен."
+    },
+    {
+      "id": "favorites_02",
+      "group": "favorites",
+      "input": "Мне нравится эта песня",
+      "intent": "favorite.clarify",
+      "expected": "При неоднозначности уточнить, добавить ли в избранное; не путать оценку песни с оценкой качества звука."
+    },
+    {
+      "id": "favorites_03",
+      "group": "favorites",
+      "input": "Добавь эту песню в любимые",
+      "intent": "favorite.add_current",
+      "expected": "Убедиться, что есть играющий локальный трек; добавить, проверить результат."
+    },
+    {
+      "id": "favorites_04",
+      "group": "favorites",
+      "input": "Ещё раз добавь её в избранное",
+      "intent": "favorite.add_current",
+      "expected": "Если уже в избранном, оставить состояние без изменений."
+    },
+    {
+      "id": "favorites_05",
+      "group": "favorites",
+      "input": "Убери звёздочку",
+      "intent": "favorite.remove_current",
+      "expected": "Удалить из избранного, не удалять аудиофайл."
+    },
+    {
+      "id": "favorites_06",
+      "group": "favorites",
+      "input": "Убери из любимых, она уже не нравится",
+      "intent": "favorite.remove_current",
+      "expected": "Удалить только из избранного; повторная команда не возвращает звёздочку."
+    },
+    {
+      "id": "favorites_07",
+      "group": "favorites",
+      "input": "Включи любимые песни",
+      "intent": "favorite.play",
+      "expected": "Выбрать треки с favorite=true из медиатеки; запустить существующую коллекцию."
+    },
+    {
+      "id": "favorites_08",
+      "group": "favorites",
+      "input": "Покажи любимые песни",
+      "intent": "favorite.show",
+      "expected": "Показать существующий раздел без автоматического запуска."
+    },
+    {
+      "id": "favorites_09",
+      "group": "favorites",
+      "input": "Включи любимые вперемешку",
+      "intent": "favorite.play_shuffled",
+      "expected": "Создать очередь только избранных, включить перемешивание без повторного переключения уже активного режима."
+    },
+    {
+      "id": "favorites_10",
+      "group": "favorites",
+      "input": "Поставь звёздочку на радио",
+      "intent": "favorite.unsupported_radio",
+      "expected": "Не добавлять радиопоток в избранное песен; объяснить ограничение."
+    },
+    {
+      "id": "favorites_11",
+      "group": "favorites",
+      "input": "Включи любимые, когда список пуст",
+      "intent": "favorite.empty",
+      "expected": "Сообщить, что список пуст; не включать случайные песни."
+    },
+    {
+      "id": "selection_01",
+      "group": "selection",
+      "input": "Включи песни группы Кино",
+      "intent": "music.play_artist",
+      "expected": "Найти исполнителя по метаданным и запустить коллекцию его треков из медиатеки."
+    },
+    {
+      "id": "selection_02",
+      "group": "selection",
+      "input": "Поставь что-нибудь из Queen",
+      "intent": "music.play_artist",
+      "expected": "Найти доступные песни исполнителя; при неоднозначности уточнить."
+    },
+    {
+      "id": "selection_03",
+      "group": "selection",
+      "input": "А теперь другого исполнителя",
+      "intent": "music.clarify_artist",
+      "expected": "Уточнить имя либо предложение, если из контекста не ясно."
+    },
+    {
+      "id": "selection_04",
+      "group": "selection",
+      "input": "Включи Бетховена",
+      "intent": "music.play_artist",
+      "expected": "Использовать имеющиеся достоверные метаданные; не обещать поиск во внешнем каталоге."
+    },
+    {
+      "id": "selection_05",
+      "group": "selection",
+      "input": "Поставь рок",
+      "intent": "music.play_genre",
+      "expected": "Подобрать треки по проверенным genre/genreTags; не подменять жанр догадкой по имени файла."
+    },
+    {
+      "id": "selection_06",
+      "group": "selection",
+      "input": "Хочу джаз",
+      "intent": "music.play_genre",
+      "expected": "Распознать запрос жанра; включить доступную подборку или сообщить об отсутствии."
+    },
+    {
+      "id": "selection_07",
+      "group": "selection",
+      "input": "Поставь классику",
+      "intent": "music.play_genre",
+      "expected": "Использовать жанровую классификацию медиатеки."
+    },
+    {
+      "id": "selection_08",
+      "group": "selection",
+      "input": "Что-нибудь спокойное",
+      "intent": "music.play_mood",
+      "expected": "Использовать доступные сигналы настроения с достаточной уверенностью; иначе уточнить предпочтение."
+    },
+    {
+      "id": "selection_09",
+      "group": "selection",
+      "input": "Что-нибудь бодрое",
+      "intent": "music.play_mood",
+      "expected": "Подобрать по доступным данным темпа и настроения; не выдавать оценку за точный факт."
+    },
+    {
+      "id": "selection_10",
+      "group": "selection",
+      "input": "Включи музыку для тренировки",
+      "intent": "music.play_mood",
+      "expected": "Подобрать энергичную музыку из доступной медиатеки при наличии признаков или уточнить."
+    },
+    {
+      "id": "selection_11",
+      "group": "selection",
+      "input": "Поставь что я обычно слушаю",
+      "intent": "music.play_frequent",
+      "expected": "Использовать frequentTracks, не выдумывать историю."
+    },
+    {
+      "id": "selection_12",
+      "group": "selection",
+      "input": "Включи то, что недавно играло",
+      "intent": "music.play_recent",
+      "expected": "Использовать recentTracks; если история пуста, сообщить."
+    },
+    {
+      "id": "selection_13",
+      "group": "selection",
+      "input": "Включи последний добавленный альбом",
+      "intent": "music.play_album",
+      "expected": "Использовать доступные метаданные и время добавления; уточнить при неопределённости."
+    },
+    {
+      "id": "selection_14",
+      "group": "selection",
+      "input": "Включи песню с названием Север",
+      "intent": "music.play_track",
+      "expected": "Искать по названию; при нескольких точных совпадениях уточнить исполнителя."
+    },
+    {
+      "id": "selection_15",
+      "group": "selection",
+      "input": "Покажи песни этого исполнителя",
+      "intent": "music.show_artist",
+      "expected": "Взять исполнителя текущего трека; показать результаты без запуска."
+    },
+    {
+      "id": "selection_16",
+      "group": "selection",
+      "input": "А теперь только его любимые песни",
+      "intent": "music.play_artist_favorites",
+      "expected": "Сохранить исполнителя из контекста и пересечь с избранным."
+    },
+    {
+      "id": "selection_17",
+      "group": "selection",
+      "input": "Включи песню, которой нет в моей музыке",
+      "intent": "music.missing",
+      "expected": "Честно сообщить, что записи нет в локальном каталоге; не обещать внешний сервис."
+    },
+    {
+      "id": "selection_18",
+      "group": "selection",
+      "input": "Включи мой плейлист Дорога",
+      "intent": "music.play_playlist",
+      "expected": "Найти реальный плейлист существующего модуля; если интерфейс недоступен, сообщить."
+    },
+    {
+      "id": "transport_01",
+      "group": "transport",
+      "input": "Музон включи",
+      "intent": "music.play",
+      "expected": "Понять разговорный русский и запустить существующую музыкальную сессию."
+    },
+    {
+      "id": "transport_02",
+      "group": "transport",
+      "input": "Давай музыку",
+      "intent": "music.play",
+      "expected": "Запрос воспроизведения, а не только открытие страницы."
+    },
+    {
+      "id": "transport_03",
+      "group": "transport",
+      "input": "Открой музыку",
+      "intent": "music.open",
+      "expected": "Открыть страницу без запуска по умолчанию."
+    },
+    {
+      "id": "transport_04",
+      "group": "transport",
+      "input": "Пауза",
+      "intent": "music.pause",
+      "expected": "При активном контексте музыки поставить воспроизведение на паузу."
+    },
+    {
+      "id": "transport_05",
+      "group": "transport",
+      "input": "Продолжай",
+      "intent": "music.resume",
+      "expected": "Возобновить музыку только при соответствующем контексте."
+    },
+    {
+      "id": "transport_06",
+      "group": "transport",
+      "input": "Следующую",
+      "intent": "music.next",
+      "expected": "Переключить трек при музыкальном контексте."
+    },
+    {
+      "id": "transport_07",
+      "group": "transport",
+      "input": "Предыдущую",
+      "intent": "music.previous",
+      "expected": "Вернуть предыдущий трек."
+    },
+    {
+      "id": "transport_08",
+      "group": "transport",
+      "input": "Погромче",
+      "intent": "music.volume_up",
+      "expected": "Увеличить доступную громкость, не заявлять изменение системной громкости без подтверждения."
+    },
+    {
+      "id": "transport_09",
+      "group": "transport",
+      "input": "Потише",
+      "intent": "music.volume_down",
+      "expected": "Уменьшить громкость в допустимых пределах."
+    },
+    {
+      "id": "transport_10",
+      "group": "transport",
+      "input": "Громкость на 30 процентов",
+      "intent": "music.volume_set",
+      "expected": "Установить 30% на доступном регуляторе; учитывать ограничения устройства."
+    },
+    {
+      "id": "transport_11",
+      "group": "transport",
+      "input": "Повтори эту песню",
+      "intent": "music.repeat_one",
+      "expected": "Установить повтор одного трека; проверить фактический режим."
+    },
+    {
+      "id": "transport_12",
+      "group": "transport",
+      "input": "Хватит повторять",
+      "intent": "music.repeat_off",
+      "expected": "Отключить повтор без случайного переключения в другой режим."
+    },
+    {
+      "id": "transport_13",
+      "group": "transport",
+      "input": "Включи перемешивание",
+      "intent": "music.shuffle_on",
+      "expected": "Включить, только если режим выключен."
+    },
+    {
+      "id": "transport_14",
+      "group": "transport",
+      "input": "Играй по порядку",
+      "intent": "music.shuffle_off",
+      "expected": "Отключить перемешивание, если включено."
+    },
+    {
+      "id": "transport_15",
+      "group": "transport",
+      "input": "Перемотай на минуту вперёд",
+      "intent": "music.seek_relative",
+      "expected": "Проверить длительность и доступность перемотки; не применять к прямому эфиру."
+    },
+    {
+      "id": "transport_16",
+      "group": "transport",
+      "input": "Выключи музыку через полчаса",
+      "intent": "music.sleep",
+      "expected": "Установить существующий таймер сна; сообщить ограничение при приостановке браузера."
+    },
+    {
+      "id": "transport_17",
+      "group": "transport",
+      "input": "Отмени таймер",
+      "intent": "music.sleep_cancel",
+      "expected": "Отменить музыкальный таймер при соответствующем контексте."
+    },
+    {
+      "id": "transport_18",
+      "group": "transport",
+      "input": "Что сейчас играет?",
+      "intent": "music.current",
+      "expected": "Назвать фактический трек и исполнителя, либо радиостанцию."
+    },
+    {
+      "id": "transport_19",
+      "group": "transport",
+      "input": "Останови музыку",
+      "intent": "music.stop",
+      "expected": "Остановить воспроизведение; не удалять очередь и историю."
+    },
+    {
+      "id": "queue_01",
+      "group": "queue",
+      "input": "Добавь эту песню в очередь",
+      "intent": "queue.add",
+      "expected": "Добавить выбранный трек существующим действием очереди; не начинать воспроизведение самовольно."
+    },
+    {
+      "id": "queue_02",
+      "group": "queue",
+      "input": "Поставь эту песню следующей",
+      "intent": "queue.next",
+      "expected": "Добавить трек на следующую позицию."
+    },
+    {
+      "id": "queue_03",
+      "group": "queue",
+      "input": "Поставь её в конец очереди",
+      "intent": "queue.append",
+      "expected": "Добавить в конец очереди."
+    },
+    {
+      "id": "queue_04",
+      "group": "queue",
+      "input": "Что дальше будет играть?",
+      "intent": "queue.peek",
+      "expected": "Прочитать реальный порядок, учитывая перемешивание."
+    },
+    {
+      "id": "queue_05",
+      "group": "queue",
+      "input": "Покажи очередь",
+      "intent": "queue.open",
+      "expected": "Открыть существующую очередь без перезапуска."
+    },
+    {
+      "id": "queue_06",
+      "group": "queue",
+      "input": "Убери следующий трек",
+      "intent": "queue.remove_next",
+      "expected": "Удалить только из очереди, сохранить файл."
+    },
+    {
+      "id": "queue_07",
+      "group": "queue",
+      "input": "Очисти очередь",
+      "intent": "queue.clear",
+      "expected": "Уточнить последствия, если текущая песня тоже будет остановлена; не удалять медиатеку."
+    },
+    {
+      "id": "reliability_01",
+      "group": "reliability",
+      "input": "Включи музыку, но без открытия страницы",
+      "intent": "music.play_background",
+      "expected": "Использовать существующий общий плеер, если режим поддерживается; не обещать невозможное."
+    },
+    {
+      "id": "reliability_02",
+      "group": "reliability",
+      "input": "Включи песню, браузер запретил автозапуск",
+      "intent": "music.blocked",
+      "expected": "Сообщить об ограничении и предложить одно ручное нажатие, не говорить, что песня играет."
+    },
+    {
+      "id": "reliability_03",
+      "group": "reliability",
+      "input": "Включи музыку, библиотека ещё грузится",
+      "intent": "music.pending",
+      "expected": "Дождаться готовности в рамках приложения или сообщить о загрузке; не считать пустой библиотеку до завершения."
+    },
+    {
+      "id": "reliability_04",
+      "group": "reliability",
+      "input": "Нет, другую",
+      "intent": "music.context",
+      "expected": "Понять, что отклонена предыдущая подборка; уточнить если не определён следующий выбор."
+    },
+    {
+      "id": "reliability_05",
+      "group": "reliability",
+      "input": "Не надо, передумал",
+      "intent": "music.cancel",
+      "expected": "Отменить ожидающее действие, не запускать его после позднего ответа."
+    },
+    {
+      "id": "reliability_06",
+      "group": "reliability",
+      "input": "Ты добавила песню в избранное?",
+      "intent": "favorite.verify",
+      "expected": "Проверить состояние текущего трека; отличать состояние интерфейса от подтверждённого сохранения."
+    },
+    {
+      "id": "reliability_07",
+      "group": "reliability",
+      "input": "Поставь музыку из Apple Music",
+      "intent": "music.external_unavailable",
+      "expected": "Если сервис не подключён, сказать об этом; не запускать другую музыку под тем же названием."
+    },
+    {
+      "id": "reliability_08",
+      "group": "reliability",
+      "input": "Поставь звёздочку, когда музыка не играет",
+      "intent": "favorite.no_current_playback",
+      "expected": "Соблюсти правило пользователя: доступно для играющего локального трека."
+    },
+    {
+      "id": "reliability_09",
+      "group": "reliability",
+      "input": "Включи любимые, а потом радио",
+      "intent": "music.sequence",
+      "expected": "Не запускать радио сразу поверх песен; уточнить когда переключиться, если время не определено."
+    }
+  ]
+}
