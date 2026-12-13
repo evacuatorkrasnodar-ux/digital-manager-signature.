@@ -228,34 +228,54 @@ const isPrivateQuery = value =>
 
 function notebookLookup(value){
  const q=withoutWake(value);
- const m=q.match(/^(?:(?:найди|найти|отыщи|поищи|ищи|покажи|открой|где)\s+(?:(?:мне|мои?|мою|нашу|наши|пожалуйста)\s+)*(?:заметк[ауеи]|заметок|запис[ьи]|записей|в\s+(?:моем\s+)?блокноте|в\s+заметках)|(?:в\s+блокноте|в\s+заметках))(?=\s|$|[:,])\s*[:,]?\s*(?:(?:про|о|об|по теме)\s+)?(.*)$/u);
- return m?{term:m[1].trim().slice(0,200)}:null;
+ if(/^(?:открой|покажи)\s+(?:мой\s+)?(?:блокнот|заметки)$/u.test(q))return null;
+ const patterns=[
+ /^(?:что|где)\s+(?:я|мы)\s+(?:записал(?:а|и)?|записывал(?:а|и)?|сохранил(?:а|и)?)(?=\s|$|[:,])\s*[:,]?\s*(?:(?:в\s+(?:моем\s+)?блокноте|в\s+заметках)\s+)?(?:(?:про|о|об|по теме)\s+)?(.*)$/u,
+ /^(?:(?:найди|найти|отыщи|поищи|ищи|покажи|открой|где)\s+(?:(?:мне|мой|мои|мою|нашу|наши|пожалуйста|старую|старые|последнюю|последние)\s+)*(?:заметк[ауеи]|заметок|запис[ьи]|записей|в\s+(?:моем\s+)?блокноте|в\s+заметках)|(?:в\s+блокноте|в\s+заметках))(?=\s|$|[:,])\s*[:,]?\s*(?:(?:про|о|об|по теме)\s+)?(.*)$/u,
+ /^(?:найди|найти|поищи|ищи|покажи)\s+(.+?)\s+в\s+(?:моем\s+)?(?:блокноте|заметках)$/u
+ ];
+ for(const re of patterns){const m=q.match(re);if(m)return {term:m[1].trim().slice(0,200)}}
+ return null;
 }
-function notebookScore(note,query){
+function notebookScore(note,query,{typos=false}={}){
  const title=String(note.title||'').slice(0,160);
  const body=String(note.text||'').slice(0,8000);
  const match=makeMatch(query);
- const direct=Math.max(match(title,{fuzzy:false})+Number(Boolean(match(title,{fuzzy:false})))*15,match(body,{fuzzy:false}));
+ const titleScore=match(title,{fuzzy:false});
+ const direct=Math.max(titleScore?titleScore+15:0,match(body,{fuzzy:false}));
  if(direct>=72)return direct;
  const tokens=value=>normalize(value).match(/[\p{L}\p{N}]+/gu)||[];
  const stop=new Set(['про','для','это','где','как','что','мне','мой','моя','мои','или','обо','надо','нужно']);
- const terms=tokens(query).filter(x=>x.length>=3&&!stop.has(x)).slice(0,8);
+ const terms=tokens(query).filter(x=>!stop.has(x)).slice(0,12);
  if(!terms.length)return direct;
- const words=tokens(title+' '+body);
+ const words=[...new Set(tokens(title+' '+body))];
  const groups=[
- ['автомобил','машин','авто'],['акустик','аудиосистем','звук'],['ремонт','почин','исправ'],
+ ['автомобил','машин'],['акустик','аудиосистем','звук'],['ремонт','почин','исправ'],
  ['встреч','созвон','переговор'],['покуп','куп','приобрет'],['отпуск','каникул','путешеств'],
- ['оплат','платеж','перевод денег'],['работ','трудоустро','ваканс']
+ ['оплат','платеж'],['трудоустро','ваканс']
  ];
- const prefix=(a,b)=>a===b||(a.length>=5&&b.length>=5&&a.slice(0,5)===b.slice(0,5));
- const groupMatch=(a,b)=>groups.some(g=>g.some(p=>a.startsWith(p))&&g.some(p=>b.startsWith(p)));
- const all=terms.every(a=>words.some(b=>prefix(a,b)||groupMatch(a,b)));
- return Math.max(direct,all?52:0);
+ const prefix=(a,b)=>a===b||(/^[а-я]+$/u.test(a)&&/^[а-я]+$/u.test(b)&&a.length>=5&&b.length>=5&&a.slice(0,5)===b.slice(0,5));
+ const groupMatch=(a,b)=>(a==='авто'&&/^(?:машин|автомобил)/u.test(b))||(b==='авто'&&/^(?:машин|автомобил)/u.test(a))||groups.some(g=>g.some(p=>a.startsWith(p))&&g.some(p=>b.startsWith(p)));
+ const typo=(a,b)=>{
+  if(!typos||a.length<5||b.length<4||Math.abs(a.length-b.length)>1||!/^[а-я]+$/u.test(a)||!/^[а-я]+$/u.test(b))return false;
+  if(a.length===b.length){let d=[];for(let i=0;i<a.length;i++)if(a[i]!==b[i])d.push(i);return d.length===1||(d.length===2&&d[1]===d[0]+1&&a[d[0]]===b[d[1]]&&a[d[1]]===b[d[0]])}
+  const longer=a.length>b.length?a:b,shorter=a.length>b.length?b:a;
+  let i=0;while(i<shorter.length&&longer[i]===shorter[i])i++;
+  return longer.slice(i+1)===shorter.slice(i);
+ };
+ let weakest=66;
+ for(const a of terms){
+  if(words.some(b=>prefix(a,b)))continue;
+  if(words.some(b=>groupMatch(a,b))){weakest=Math.min(weakest,52);continue}
+  if(words.some(b=>typo(a,b))){weakest=Math.min(weakest,40);continue}
+  return direct;
+ }
+ return Math.max(direct,weakest);
 }
-function searchableNotebook(query){
+function searchableNotebook(query,{typos=false}={}){
  const notes=window.SEYVEO_NOTES_API?.getNotes?.();
  if(!Array.isArray(notes))return [];
- return notes.slice(0,100).filter(n=>n&&!n.paper&&typeof n.id==='string'&&typeof n.text==='string').map(n=>({n,score:query?notebookScore(n,query):1})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||(Date.parse(b.n.updatedAt||b.n.createdAt)||0)-(Date.parse(a.n.updatedAt||a.n.createdAt)||0)).slice(0,18).map(({n})=>({title:nice(n.title||n.text).slice(0,90)||'Заметка',meta:'Личный блокнот',action:'note:'+n.id}));
+ return notes.slice(0,100).filter(n=>n&&!n.paper&&typeof n.id==='string'&&typeof n.text==='string').map(n=>({n,score:query?notebookScore(n,query,{typos}):1})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||(Date.parse(b.n.updatedAt||b.n.createdAt)||0)-(Date.parse(a.n.updatedAt||a.n.createdAt)||0)).slice(0,18).map(({n})=>({title:nice(n.title||n.text).slice(0,90)||'Заметка',meta:'Личный блокнот',action:'note:'+n.id}));
 }
 function searchableRecords(query,ctx={kind:'global'}){
  if(query.length<2)return [];
@@ -1126,7 +1146,7 @@ function render(){
  const noteQuery=notebookLookup(raw);
  if(noteQuery&&['global','life'].includes(searchContext().kind)){
   preparedPlan=null;
-  liveMatches=searchableNotebook(noteQuery.term);
+  liveMatches=searchableNotebook(noteQuery.term,{typos:true});
   results.append(heading('Личный блокнот'));
   if(liveMatches.length)for(const entry of liveMatches.slice(0,10))results.append(itemRow(entry,'record'));
   else results.append(note('Подходящих заметок нет. Попробуй другую формулировку.'));
@@ -1196,8 +1216,8 @@ async function submitSearch(){
  if(tasksContext()&&!isQuestion(withoutWake(raw))&&!needsAssistant(withoutWake(raw))){close();window.SEYVEO_WORK_SHELL?.searchTasks(raw);return;}
  const now=searchContext();
  if(['global','life'].includes(now.kind)&&notebookLookup(raw)){
-  if(liveMatches.length===1)visit(liveMatches[0].action);
-  else results.querySelector('button[data-search-action^="note:"]')?.focus({preventScroll:true});
+  // Even a single suggested hit can be approximate. Let the person choose.
+  results.querySelector('button[data-search-action^="note:"]')?.focus({preventScroll:true});
   return;
  }
  const stable=preparedPlan?.raw===raw&&preparedPlan.route===location.hash
