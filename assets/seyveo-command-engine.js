@@ -276,7 +276,7 @@ const grammar=[
  ['thanks',/^(?:спасибо(?: большое)?|благодарю(?: тебя)?|молодец|отлично|класс|супер)$/],
  ['identity',/^(?:кто ты|как тебя зовут|твое имя|ты кто)$/],
  ['music.play',/^(?:включи|запусти|поставь|продолжи|проиграй)\s+(?:мне\s+)?(?:мою\s+|любимую\s+)?музыку$|^(?:играй дальше|продолжи воспроизведение|продолжай играть|давай послушаем музыку|хочу послушать музыку|музыку включи|играй музыку)$/],
- ['music.pause',/^(?:пауза|стоп музыка|выключи музыку|останови музыку|поставь (?:музыку )?на паузу|приостанови (?:музыку|воспроизведение)|хватит музыки)$/],
+ ['music.pause',/^(?:пауза|стоп музыка|выключи музыку|останови музыку|поставь (?:музыку )?на паузу|приостанови (?:музыку|воспроизведение)|хватит музыки(?: на сегодня)?|музыки достаточно(?: на сегодня)?|на сегодня хватит музыки)$/],
  ['music.next',/^(?:следующ(?:ий|ую) (?:трек|песню|композицию)|следующая песня|следующий|переключи (?:трек|песню|музыку)|пропусти (?:трек|песню)|давай следующую)$/],
  ['music.previous',/^(?:предыдущ(?:ий|ую) (?:трек|песню|композицию)|предыдущая песня|предыдущий|верни предыдущ(?:ий|ую)|прошлая песня)$/],
  ['music.quieter',/^(?:слишком громко|убавь(?: (?:звук|громкость|музыку))?|уменьши громкость|(?:сделай )?(?:звук |музыку )?п?о?тише|потише музыку)$/],
@@ -599,7 +599,21 @@ function musicSelection(q){
  if(name&&rows.some(t=>musicSelectionKey(t.artist)===name||musicSelectionKey(t.title)===name||musicSelectionKey(t.album)===name))return {q,intent:'music.select.named'};
  return null;
 }
+function musicSafety(q){
+ const mediaWords=/(?:музык|музон|радио|песн|трек|пауз|избранн|звездоч|громкост|звук|перемеш|повтор|очеред|плеер)/u;
+ const negative=q.match(/^(?:(?:ну|слушай|ой|пожалуйста)[,\s]+)*(?:не надо|не нужно|не стоит|не хочу|не)\s+(.+)$/u);
+ if(negative&&mediaWords.test(negative[1]))return {q,intent:'music.nochange'};
+ // Execute at most one explicit replacement. Never execute the abandoned request.
+ const change=q.match(/^(включи музыку|включи радио|поставь музыку|поставь радио|выключи музыку|выключи радио|пауза)[,\s]+(?:нет|ой нет)[,\s]+(?:лучше\s+)?(радио|музыку|включи радио|включи музыку|выключи радио|выключи музыку|пауза)$/u);
+ if(change){
+  const next=change[2]==='радио'?'включи радио':change[2]==='музыку'?'включи музыку':change[2];
+  return {q:next,intent:next==='включи радио'?'radio.play':next==='выключи радио'?'radio.stop':next==='включи музыку'?'music.play':'music.pause'};
+ }
+ if(mediaWords.test(q)&&/^(?:включи|поставь|проиграй|выключи|добавь|убери|сохрани|сделай|запусти)\s/u.test(q)&&/(?:,\s*(?:нет|ой нет|не надо|отмена|передумал(?:а)?)(?:[,\s]|$)|\s+(?:нет\s+не надо|ой нет|не надо|отмена|передумал(?:а)?)$)/u.test(q))return {q,intent:'music.nochange'};
+ return null;
+}
 function matchSpoken(q){
+ const safe=musicSafety(q);if(safe)return safe;
  const direct=grammar.find(x=>x[1].test(q));if(direct)return {q,intent:direct[0]};
  const canonical=Object.hasOwn(spokenAliases,q)?spokenAliases[q]:null;
  if(canonical){const found=grammar.find(x=>x[1].test(canonical));if(found)return {q:canonical,intent:found[0]};}
@@ -636,7 +650,10 @@ const smallVolume=/^(?:сделай )?(?:чуть(?: чуть)?|чуток|не�
 const relativeVolume=/^(убавь|прибавь|уменьши|увеличь)(?: (?:звук|громкость))? на (\d{1,3}|пять|десять|пятнадцать|двадцать|двадцать пять|тридцать|сорок|пятьдесят)(?:\s*%| процентов?)?$/u;
 const quickAllowed=new Set(['music.play','music.pause','music.next','music.previous','music.quieter','music.louder','music.volume','music.mute','music.unmute','music.restart','music.favorite','music.favorite.remove','radio.next','radio.previous','radio.stop','music.favorites.play','music.favorites.shuffle','music.select.artist','music.select.album','music.select.track','music.select.genre','music.select.named','music.playlist.play','music.playlist.add','music.queue.peek','music.queue.next','music.queue.append','music.queue.removeNext','music.queue.clear','radio.named','music.what','music.volume.status','music.repeat.one','music.repeat.all','music.repeat.off','music.shuffle.on','music.shuffle.off','radio.play']);
 function parseQuick(raw){
- const q=normalize(raw).replace(/[,]+/g,' ').replace(/\s+/g,' ').trim();if(!q)return null;
+ const original=normalize(raw);
+ // Do not lose cancellation punctuation or execute a corrected request passively.
+ if(musicSafety(original))return null;
+ const q=original.replace(/[,]+/g,' ').replace(/\s+/g,' ').trim();if(!q)return null;
  const bare=q.replace(/^(?:ну|давай|ой) /u,'');
  let m=bare.match(smallVolume);if(m)return {q:bare,intent:m[1]==='тише'?'music.quieter':'music.louder',step:5};
  m=bare.match(relativeVolume);
@@ -657,6 +674,7 @@ function execute(intent,q,step){
  const music=w.SEYVEO_MUSIC,st=music?.state?.(),audio=$('sayviMusicAudio');
  const reply=(message,status)=>result(intent,message,status);
  switch(intent){
+ case 'music.nochange':return reply('Хорошо, ничего не меняю.','unchanged');
  case 'time':{const d=new Date();return reply('Сейчас '+new Intl.DateTimeFormat('ru-RU',{hour:'numeric',minute:'2-digit'}).format(d)+'.')}
  case 'date.tomorrow':{const d=new Date();d.setDate(d.getDate()+1);return reply('Завтра '+new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(d)+'.');}
  case 'network.status':return reply(w.navigator?.onLine===false?'Устройство сейчас не в сети.':'Устройство сообщает о подключении к сети. Доступность интернета отдельно не проверяла.');
@@ -914,7 +932,7 @@ function execute(intent,q,step){
  }
  case 'music.volume.status':{
   const v=w.SEYVEO_ADAPTIVE_SOUND?.baseVolume?.();
-  return Number.isFinite(v)?reply('Громкость плеера SEYVEO — '+Math.round(v*100)+' '+ruCountForm(Math.round(v*100),['процент','процента','процентов'])+'.'):reply('Громкость плеера недоступна.','unavailable');
+  return Number.isFinite(v)?reply('Громкость — '+Math.round(v*100)+' '+ruCountForm(Math.round(v*100),['процент','процента','процентов'])+'.'):reply('Громкость плеера недоступна.','unavailable');
  }
  case 'saver.status':{
   const state=w.SEYVEO_POWER_SAVER?.state?.();
@@ -1009,5 +1027,5 @@ function fallback(raw,kind){
  const lines=fallbackPools[key],id='fallback:'+key,i=rotation.get(id)||0;rotation.set(id,(i+1)%lines.length);
  return result('fallback.'+key,lines[i],key==='unclear'?'clarify':'answer');
 }
-w.SEYVEO_COMMAND=Object.freeze({understand,handle,understandQuick,handleQuick,fallback,version:14,intents:()=>grammar.map(x=>x[0])});
+w.SEYVEO_COMMAND=Object.freeze({understand,handle,understandQuick,handleQuick,fallback,version:15,intents:()=>[...grammar.map(x=>x[0]),'music.nochange']});
 })();
