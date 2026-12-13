@@ -1212,7 +1212,7 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
     const documentMode=!images.length&&isDocumentWritingRequest(message.message);
     let documentText='';
     const result=await askLocalStream(message.message,{
-     name:'SEYVEO',memory:memoryContext(facts),examples,knowledge,history:message.history,images,signal:controller.signal,
+     name:'SEYVEO',memory:memoryContext(facts,message.message),examples,knowledge,history:message.history,images,signal:controller.signal,
      onDelta:token=>{
       if(firstTextMs===null)firstTextMs=Date.now()-startedAt;
       // Wait for one coherent document; do not stream a false file refusal or
