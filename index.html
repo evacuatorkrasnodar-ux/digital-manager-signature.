@@ -6146,6 +6146,15 @@ window.SEYVEO_DOCK_VOICE_CLICK_SUPPRESSED=()=>{
 };
 let hintTimeout=null;
 function setHint(value){
+  // On Home the persistent top status is the sole voice activity caption.
+  // Keep error messages and instructions on other surfaces accessible.
+  const home=$('homePage');
+  if(window.SEYVEO_HOME_STATUS_LIGHT&&home&&!home.hidden&&
+    (!location.hash||location.hash==='#home')&&
+    !document.documentElement.classList.contains('seyveo-conversation')&&
+    /^(?:Слушаю|Включаю микрофон)/u.test(String(value||''))){
+    clearTimeout(hintTimeout);hint.classList.remove('active');return;
+  }
   hint.textContent=value;hint.classList.add('active');
   clearTimeout(hintTimeout);
   hintTimeout=setTimeout(()=>{if(!fab.classList.contains('listening'))hint.classList.remove('active')},
@@ -7058,7 +7067,7 @@ window.addEventListener('load',()=>{
 
 <script src="assets/seyveo-progressive-discovery.js?v=6-optional-music-tastes"></script>
 
-<script src="assets/seyveo-home-status-light.js?v=20261213-silver-voice-v1"></script>
+<script src="assets/seyveo-home-status-light.js?v=20261213-silver-voice-v2"></script>
 
 <script src="assets/seyveo-weather-brief.js?v=320-home-weather"></script>
 <script src="assets/seyveo-home-music.js?v=20261211-ambient-v20"></script>
