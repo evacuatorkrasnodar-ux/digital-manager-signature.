@@ -1708,6 +1708,10 @@ async function put(e){
    remindBefore:[15,30,60].includes(draft.remindBefore)?draft.remindBefore:0,
    ...(pendingSourceNoteId?{sourceNoteId:pendingSourceNoteId}:{})};
  });
+ // A repeated handoff from the same note must not silently duplicate a task.
+ if(pendingSourceNoteId&&additions.some(item=>all.some(old=>old.sourceNoteId===pendingSourceNoteId&&taskKey(old.title)===taskKey(item.title)&&old.due===item.due&&(old.time||'')===(item.time||'')))){
+  $('personalTaskStatus').textContent='Такое дело из этой заметки уже есть. Проверьте список дел.';return;
+ }
  const next=[...all,...additions];
  if(!await persistFile(additions.map(item=>item.id)))return;
  if(!save(next)){$('personalTaskStatus').textContent='Не удалось сохранить. Проверьте память браузера.';return}
@@ -2304,7 +2308,12 @@ window.addEventListener('seyveo:task-plan-note',event=>{
  if(suggestedType)suggestedType.checked=true;
  pendingSourceNoteId=safeNoteId(draft.sourceNoteId);
  const requested=typeof draft.date==='string'?draft.date:'';
- if(strDate(requested))date.value=requested;
+ if(strDate(requested)){
+  date.value=requested;
+  const clock=$('personalTaskTime');
+  if(clock&&/^([01]\d|2[0-3]):[0-5]\d$/.test(String(draft.time||'')))clock.value=draft.time;
+ }
+ dialog.dispatchEvent(new Event('sv-task-editor-sync'));
  syncDueDateDisplay();
  $('personalTaskStatus').textContent='SEYVEO заметил возможное дело в заметке. Проверьте название и срок, затем сохраните.';
  focusTaskWriting();
