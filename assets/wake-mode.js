@@ -9,6 +9,7 @@ const musicRoute=()=>location.hash==='#sayvi-music';
 const allowedRoute=()=>!location.hash||location.hash==='#home'||musicRoute();
 const status=$('wakeVoiceStatus'),button=$('assistantButton'),musicEntry=$('svMusicWakeToggle');
 let active=false,armed=false,readyMic=false,replying=false,dialogue=false,followUp=false,engine=null;
+let musicSession=false,musicUntil=0;
 let retryTimer=0,questionTimer=0,replyTimer=0,hintTimer=0,started=0,shortEnds=0,ticket=0;
 const snapshot=()=>({active,armed,ready:readyMic,replying,dialogue,mode:dialogue?'dialogue':'commands',supported:!!Speech()});
 function hint(message){const view=$('voiceHint');if(!view)return;view.textContent=message;view.classList.add('active');clearTimeout(hintTimer);hintTimer=setTimeout(()=>view.classList.remove('active'),3600)}
@@ -25,6 +26,7 @@ function state(message){
 function duck(on){window.SEYVEO_ADAPTIVE_SOUND?.setVoiceDuck?.(on?.24:1)}
 function suspend(){clearTimeout(retryTimer);const old=engine;engine=null;readyMic=false;if(old){try{old.abort()}catch{try{old.stop()}catch{}}}}
 function stop(message=''){
+ musicSession=false;musicUntil=0;
  const wasReplying=replying;active=false;armed=false;replying=false;dialogue=false;followUp=false;++ticket;
  clearTimeout(questionTimer);clearTimeout(replyTimer);suspend();duck(false);
  if(wasReplying)window.SEYVEO_PRIVATE_VOICE?.stopOwned?.('wake-command');
@@ -40,7 +42,24 @@ function wakeTail(text){
  for(const name of names()){if(!clean.startsWith(name))continue;const next=clean[name.length];if(next&&!/[\s,!.?:—-]/u.test(next))continue;return rest.slice(name.length).replace(/^[\s,!.?:—-]+/u,'').trim()}
  return null;
 }
-function ready(){if(!active)return;armed=false;dialogue=false;followUp=false;clearTimeout(questionTimer);duck(false);state('Ожидаю «Сэйви» или «Сэй»')}
+// Explicitly enabled wake mode only; no background mic or generic wake word.
+function musicContext(){const st=window.SEYVEO_MUSIC?.state?.();return musicSession&&(st?.playing||Date.now()<musicUntil);}
+function renewMusic(){musicSession=true;musicUntil=Date.now()+45000;}
+function showReady(){return musicContext()?'Сэйви · быстрые команды музыки':'Ожидаю «Сэйви» или «Сэй»';}
+function finishAction(action){
+ const ok=['requested','changed','unchanged','answer','paused'].includes(action.status);
+ const media=/^(?:music\.|radio\.)/.test(action.intent||'');
+ if(media&&ok){
+  renewMusic();
+  if(/^(?:music\.(?:play|pause|next|previous|quieter|louder|volume|restart|favorite|mute|unmute)|radio\.play)$/.test(action.intent)&&action.status!=='answer'){
+   hint(action.message||'Готово');ready();return;
+  }
+ }
+ if(action.status==='recognition-request'){stop();action.open?.();return}
+ if(action.status==='clarify')followUp=true;
+ reply(action.message||'Не удалось получить результат.');
+}
+function ready(){if(!active)return;armed=false;dialogue=false;followUp=false;clearTimeout(questionTimer);duck(false);state(showReady())}
 function arm(){armed=true;duck(true);state(dialogue?'Слушаю дальше…':'Слушаю. Что нужно?');clearTimeout(questionTimer);questionTimer=setTimeout(ready,12000)}
 function listenAgain(){
  if(!active)return;
@@ -61,10 +80,16 @@ function reply(message){
 function deliver(text){
  const phrase=String(text||'').trim(),q=norm(phrase);if(!phrase)return;
  if(/^(?:не слушай|выключи (?:голосовой вызов|ожидание имени|микрофон))$/u.test(q)){stop('Ожидание имени выключено');return}
- if(/^(?:отдыхай|до связи|закончим разговор|хватит разговаривать)$/u.test(q)){dialogue=false;followUp=false;reply('Хорошо. Позови меня, когда понадоблюсь.');return}
+ if(/^(?:отдыхай|до связи|закончим разговор|хватит разговаривать)$/u.test(q)){dialogue=false;followUp=false;musicSession=false;musicUntil=0;reply('Хорошо. Позови меня, когда понадоблюсь.');return}
  if(/^(?:давай поговорим|давай пообщаемся|поговорим|режим разговора)$/u.test(q)){dialogue=true;reply('Я рядом. Рассказывай.');return}
- let action=null;try{action=window.SEYVEO_COMMAND?.handle?.(phrase)||window.SEYVEO_MUSIC_ACTIONS?.handle?.(phrase)}catch{}
- if(action){if(action.status==='recognition-request'){stop();action.open?.();return}if(action.status==='clarify')followUp=true;reply(action.message||'Не удалось получить результат.');return}
+ let action=null;try{
+ const cmd=window.SEYVEO_COMMAND;
+ // Explicit name or armed turn may start music, but ambiguous phrases need music context.
+ action=(musicContext()||(!dialogue&&window.SEYVEO_MUSIC?.state?.()?.playing)?cmd?.handleQuick?.(phrase):null)||cmd?.handle?.(phrase)||window.SEYVEO_MUSIC_ACTIONS?.handle?.(phrase);
+ }catch{}
+ if(action){finishAction(action);return}
+ // Questions following an explicit invocation can continue within the existing timed dialogue.
+ if(/^(?:(?:а )?(?:скажи|расскажи|объясни|ты знаешь|ты не знаешь|почему|зачем|кто|что|где|когда|как|сколько)(?:\s|$))/u.test(q))dialogue=true;
  if(typeof window.SEYVEO_VOICE_EXECUTE!=='function'){reply('Помощник ещё загружается. Попробуй снова.');return}
  replying=true;armed=false;clearTimeout(questionTimer);suspend();duck(true);state(dialogue?'Обрабатываю запрос…':'Выполняю команду…');
  const id=++ticket;let answered=false;
@@ -75,7 +100,11 @@ function deliver(text){
 function handleSpeech(text){
  if(!active||replying||document.hidden||!allowedRoute()||document.querySelector('dialog[open]'))return;
  const tail=wakeTail(text);
- if(tail!==null){window.SEYVEO_AMBIENT?.exit?.();arm();if(tail)deliver(tail);else{followUp=true;reply('Слушаю.')}}else if(armed)deliver(text);
+ if(tail!==null){window.SEYVEO_AMBIENT?.exit?.();arm();if(tail)deliver(tail);else{followUp=true;reply('Слушаю.')}}else if(armed)deliver(text);else if(musicContext()){
+ const cmd=window.SEYVEO_COMMAND;
+ // Only exact known music commands, never arbitrary conversation or another app action.
+ if(cmd?.understandQuick?.(text)){const action=cmd.handleQuick(text);if(action)finishAction(action)}
+}
 }
 function begin(){
  if(!active||replying||engine||document.hidden||!allowedRoute())return;
@@ -100,7 +129,7 @@ $('wakeVoiceCancel')?.addEventListener('click',()=>$('wakeVoiceConsent')?.close(
 $('wakeVoiceConfirm')?.addEventListener('click',()=>{$('wakeVoiceConsent')?.close();try{localStorage.setItem('seyveo-wake-consent-v1','yes')}catch{}start()});
 document.addEventListener('seyveo:voice-status',e=>{if(!active||!replying||e.detail?.owner!=='wake-command')return;const stage=e.detail?.stage;if(stage==='idle'||stage==='error'){if(stage==='error')hint('Голос недоступен. Ответ показан текстом.');clearTimeout(replyTimer);listenAgain()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
-window.addEventListener('hashchange',()=>{if(!allowedRoute()&&!replying)stop();else if(active&&!replying){duck(armed);state(armed?'Слушаю. Что нужно?':'Ожидаю «Сэйви» или «Сэй»')}});
+window.addEventListener('hashchange',()=>{if(!allowedRoute()&&!replying)stop();else if(active&&!replying){duck(armed);state(armed?'Слушаю. Что нужно?':showReady())}});
 window.addEventListener('seyveo:manual-voice',()=>stop());
 window.addEventListener('pagehide',()=>stop());
 new MutationObserver(records=>{if(active&&!replying&&records.some(r=>r.target.tagName==='DIALOG'&&r.target.open))stop()}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});

@@ -269,6 +269,7 @@ const grammar=[
 ];
 // Explicit whole-utterance aliases, not substring guesses.
 const spokenAliases=Object.freeze({
+ "музыка": "включи музыку",
  "музыку": "включи музыку",
  "музон": "включи музыку",
  "вруби музыку": "включи музыку",
@@ -577,9 +578,39 @@ function parseSpoken(raw){
  }
  return null;
 }
+// Short, ambiguous utterances are only commands in an established music context.
+const quickAliases=Object.freeze({
+ "дальше":"следующий трек","следующая":"следующий трек","следующий":"следующий трек",
+ "другую":"следующий трек","другой":"следующий трек","не эту":"следующий трек","переключи":"следующий трек","пропусти":"следующий трек","давай другую":"следующий трек",
+ "назад":"предыдущий трек","предыдущая":"предыдущий трек","предыдущий":"предыдущий трек","верни прошлую":"предыдущий трек","давай ту что была":"предыдущий трек",
+ "стоп":"пауза","хватит":"пауза","останови":"пауза","выключи":"пауза",
+ "продолжи":"играй дальше","продолжай":"играй дальше","играй":"играй дальше","включай":"играй дальше",
+ "еще раз":"сначала","повтори":"сначала","давай по новой":"сначала",
+ "в избранное":"добавь в избранное","сохрани эту":"добавь в избранное","добавь эту":"добавь в избранное","эту оставь в избранном":"добавь в избранное",
+ "кто поет":"что играет","что за песня":"что играет",
+ "на половину":"громкость 50 процентов","на максимум":"громкость 100 процентов","на всю":"громкость 100 процентов"
+});
+const smallVolume=/^(?:сделай )?(?:чуть(?: чуть)?|чуток|немного|слегка) (?:по)?(тише|громче)$/u;
+const relativeVolume=/^(убавь|прибавь|уменьши|увеличь)(?: (?:звук|громкость))? на (\d{1,3}|пять|десять|пятнадцать|двадцать|двадцать пять|тридцать|сорок|пятьдесят)(?:\s*%| процентов?)?$/u;
+const quickAllowed=new Set(['music.play','music.pause','music.next','music.previous','music.quieter','music.louder','music.volume','music.mute','music.unmute','music.restart','music.favorite','music.what','music.volume.status','music.repeat.one','music.repeat.all','music.repeat.off','music.shuffle.on','music.shuffle.off','radio.play']);
+function parseQuick(raw){
+ const q=normalize(raw).replace(/[,]+/g,' ').replace(/\s+/g,' ').trim();if(!q)return null;
+ const bare=q.replace(/^(?:ну|давай|ой) /u,'');
+ let m=bare.match(smallVolume);if(m)return {q:bare,intent:m[1]==='тише'?'music.quieter':'music.louder',step:5};
+ m=bare.match(relativeVolume);
+ if(m){const nums={'пять':5,'десять':10,'пятнадцать':15,'двадцать':20,'двадцать пять':25,'тридцать':30,'сорок':40,'пятьдесят':50};const step=nums[m[2]]??Number(m[2]);if(step>=1&&step<=100)return {q:bare,intent:/^(убавь|уменьши)$/.test(m[1])?'music.quieter':'music.louder',step};return null;}
+ const numeric=bare.match(/^на (\d{1,3}|пять|десять|двадцать|тридцать|сорок|пятьдесят|шестьдесят|семьдесят|восемьдесят|девяносто|сто)(?:\s*%| процентов?)?$/u);
+ const p=parseSpoken(quickAliases[bare]||(numeric?'громкость '+(numeric[1]==='пять'?'5':numeric[1]):bare));
+ return p&&quickAllowed.has(p.intent)?p:null;
+}
 function understand(raw){return parseSpoken(raw)?.intent||null}
+function understandQuick(raw){return parseQuick(raw)?.intent||null}
+function handleQuick(raw){
+ const p=parseQuick(raw);if(!p)return null;
+ try{return execute(p.intent,p.q,p.step)}catch(error){return result(p.intent,'Не удалось выполнить команду.','error')}
+}
 let lastAudibleVolume=50;
-function execute(intent,q){
+function execute(intent,q,step){
  const music=w.SEYVEO_MUSIC,st=music?.state?.(),audio=$('sayviMusicAudio');
  const reply=(message,status)=>result(intent,message,status);
  switch(intent){
@@ -732,7 +763,8 @@ function execute(intent,q){
   if(!st?.playing&&!location.hash.includes('sayvi-music'))return reply('Сейчас музыка не играет.','unavailable');
   const engine=w.SEYVEO_ADAPTIVE_SOUND,old=engine?.baseVolume?.();
   if(!Number.isFinite(old)||!engine?.setBaseVolume)break;
-  const target=Math.max(0,Math.min(1,Math.round((old+(intent==='music.louder'?.15:-.15))*100)/100));
+  const amount=(step??(/(?:чуть|чуток|немного|слегка)/u.test(q)?5:10))/100;
+  const target=Math.max(0,Math.min(1,Math.round((old+(intent==='music.louder'?amount:-amount))*100)/100));
   if(target===old)return reply(intent==='music.louder'?'Громкость уже максимальная.':'Громкость уже минимальная.','unchanged');
   return engine.setBaseVolume(target)===true?reply(speakVariant(intent==='music.louder'?'louder':'quieter'),'changed'):reply('Браузер не разрешил изменить громкость плеера.','unavailable');
  }
@@ -771,5 +803,5 @@ function fallback(raw,kind){
  const lines=fallbackPools[key],id='fallback:'+key,i=rotation.get(id)||0;rotation.set(id,(i+1)%lines.length);
  return result('fallback.'+key,lines[i],key==='unclear'?'clarify':'answer');
 }
-w.SEYVEO_COMMAND=Object.freeze({understand,handle,fallback,version:8,intents:()=>grammar.map(x=>x[0])});
+w.SEYVEO_COMMAND=Object.freeze({understand,handle,understandQuick,handleQuick,fallback,version:9,intents:()=>grammar.map(x=>x[0])});
 })();
