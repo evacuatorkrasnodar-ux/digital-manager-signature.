@@ -683,6 +683,7 @@ function execute(intent,q,step){
   return reply('Не удалось запустить местную музыку. Проверь медиатеку.','unavailable');
  }
  case 'music.pause':{
+  if(w.SEYVEO_ADAPTIVE_SOUND?.isPausing?.())return reply('Музыка уже плавно останавливается.','requested');
   if(!st?.playing)return reply('Музыка уже на паузе.','unchanged');
   if(typeof music?.studioToggle==='function'){music.studioToggle();return reply(music.state?.().playing?'Ставлю музыку на паузу.':speakVariant('musicPause'),music.state?.().playing?'requested':'changed')}
   break;
@@ -708,6 +709,7 @@ function execute(intent,q,step){
  }
  case 'radio.stop':{
   if(st?.source!=='radio')return reply('Радио сейчас не включено.','unchanged');
+  if(w.SEYVEO_ADAPTIVE_SOUND?.isPausing?.())return reply('Радио уже плавно останавливается.','requested');
   if(!st.playing)return reply('Радио уже на паузе.','unchanged');
   if(typeof music?.studioToggle!=='function')return reply('Управление радио недоступно.','unavailable');
   music.studioToggle();
@@ -939,5 +941,5 @@ function fallback(raw,kind){
  const lines=fallbackPools[key],id='fallback:'+key,i=rotation.get(id)||0;rotation.set(id,(i+1)%lines.length);
  return result('fallback.'+key,lines[i],key==='unclear'?'clarify':'answer');
 }
-w.SEYVEO_COMMAND=Object.freeze({understand,handle,understandQuick,handleQuick,fallback,version:12,intents:()=>grammar.map(x=>x[0])});
+w.SEYVEO_COMMAND=Object.freeze({understand,handle,understandQuick,handleQuick,fallback,version:13,intents:()=>grammar.map(x=>x[0])});
 })();
