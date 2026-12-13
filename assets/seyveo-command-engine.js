@@ -213,6 +213,13 @@ const grammar=[
  ['social.tired',/^(?:я устал(?:а)?|я сегодня устал(?:а)?|хочу немного отдохнуть)$/u],
  ['social.laugh',/^(?:ха ха(?: ха)?|хаха(?:ха)?|смешно|хорошая шутка|вот это шутка)$/u],
 
+ ['tasks.today',/^(?:что у меня сегодня по плану|что у меня сегодня|какие (?:у меня )?дела на сегодня|какие планы на сегодня|что запланировано на сегодня)$/u],
+ ['tasks.tomorrow',/^(?:что у меня завтра|какие (?:у меня )?дела на завтра|какие планы на завтра|что запланировано на завтра)$/u],
+ ['tasks.overdue',/^(?:какие дела я не успел(?:а)? выполнить|какие (?:у меня )?просроченные дела|что я просрочил(?:а)?|покажи просроченные дела)$/u],
+ ['tasks.complete',/^(?:отметь (?:дело|задачу) (.+?) выполненн(?:ым|ой)|(?:заверши|выполни) (?:дело|задачу) (.+)|отметь дело выполненным)$/u],
+ ['tasks.restore',/^(?:восстанови|верни в список) (?:дело|задачу) (.+)$/u],
+ ['tasks.move',/^перенеси (?:дело|задачу) (.+?) на (сегодня|завтра|послезавтра|\d{1,2}[./-]\d{1,2}(?:[./-]\d{4})?)$/u],
+ ['tasks.priority',/^(?:сделай (?:дело|задачу) (.+?) (важным|важной|обычным|обычной)|установи (высокий|средний|низкий) приоритет (?:делу|задаче) (.+)|сделай это дело важным)$/u],
  ['music.open',/^(?:открой|покажи) (?:музыку|плеер|мою музыку|музыкальный плеер)$/],
  ['music.queue',/^(?:открой|покажи) (?:очередь(?: воспроизведения)?|список воспроизведения)$/],
  ['music.restart',/^(?:сначала|с начала|повтори с начала|включи (?:эту песню|этот трек) сначала|начни (?:песню|трек) сначала)$/],
@@ -716,6 +723,66 @@ function execute(intent,q,step){
   return music.state?.().playing?reply('Останавливаю радио.','requested'):reply('Радио на паузе.','changed');
  }
 
+ case 'tasks.today':case 'tasks.tomorrow':case 'tasks.overdue':
+ case 'tasks.complete':case 'tasks.restore':case 'tasks.move':case 'tasks.priority':{
+  if(w.SEYVEO_DISCREET_MODE===true)return reply('Открой личные планы в разделе «Мои дела».','unavailable');
+  const api=w.SEYVEO_PERSONAL_TASK_TOOLS,rows=api?.voiceList?.();
+  if(!Array.isArray(rows))return reply('Список дел сейчас недоступен.','unavailable');
+  const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+  const now=new Date(),today=iso(now),clock=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  if(intent==='tasks.today'||intent==='tasks.tomorrow'){
+   const day=new Date(now.getFullYear(),now.getMonth(),now.getDate()+(intent==='tasks.tomorrow'?1:0)),date=iso(day);
+   const calendar=w.SEYVEO_CALENDAR_PICKER_DATA;
+   if(typeof calendar?.day!=='function')return reply('Календарь сейчас недоступен. Открой «Мои дела», чтобы посмотреть задачи.','unavailable');
+   const entries=calendar.day(date,'personal');
+   if(!Array.isArray(entries))return reply('Не удалось прочитать планы.','unavailable');
+   const known=new Map(entries.map(x=>[x.id,x]));
+   for(const t of rows.filter(t=>!t.done&&t.due===date))if(!known.has(t.id))known.set(t.id,t);
+   const plan=[...known.values()].sort((a,b)=>(a.time||'99:00').localeCompare(b.time||'99:00'));
+   const when=intent==='tasks.tomorrow'?'На завтра':'На сегодня';
+   return reply(plan.length?when+' в личном календаре и делах: '+plan.slice(0,5).map(t=>(t.time?t.time+' — ':'')+t.title).join('; ')+(plan.length>5?'. Всего записей: '+plan.length+'. Остальные в календаре.':'.'):when+' записей пока нет.');
+  }
+  if(intent==='tasks.overdue'){
+   const late=rows.filter(t=>!t.done&&t.due&&(t.due<today||(t.due===today&&t.time&&t.time<clock)));
+   return reply(late.length?'Просроченные дела: '+late.slice(0,5).map(t=>t.title).join('; ')+(late.length>5?'. Всего: '+late.length+'.':'.'):'Просроченных дел нет.');
+  }
+  let name='',priority='',date='';
+  if(intent==='tasks.complete'){const m=q.match(/^(?:отметь (?:дело|задачу) (.+?) выполненн(?:ым|ой)|(?:заверши|выполни) (?:дело|задачу) (.+))$/u);name=m?.[1]||m?.[2]||'';}
+  if(intent==='tasks.restore')name=q.match(/^(?:восстанови|верни в список) (?:дело|задачу) (.+)$/u)?.[1]||'';
+  if(intent==='tasks.move'){
+   const m=q.match(/^перенеси (?:дело|задачу) (.+?) на (.+)$/u);name=m?.[1]||'';
+   const term=m?.[2],relative={сегодня:0,завтра:1,послезавтра:2};
+   if(Object.hasOwn(relative,term))date=iso(new Date(now.getFullYear(),now.getMonth(),now.getDate()+relative[term]));
+   else{const x=term?.match(/^(\d{1,2})[./-](\d{1,2})(?:[./-](\d{4}))?$/u);if(x){
+    const y=x[3]?+x[3]:now.getFullYear(),mo=+x[2],d=+x[1];
+    let dt=new Date(y,mo-1,d);
+    if(!x[3]&&iso(dt)<today)dt=new Date(y+1,mo-1,d);
+    if(dt.getFullYear()>=1900&&dt.getFullYear()<=2100&&dt.getMonth()===mo-1&&dt.getDate()===d)date=iso(dt);
+   }}
+   if(!date)return reply('Уточни правильную дату переноса.','clarify');
+  }
+  if(intent==='tasks.priority'){
+   const m=q.match(/^(?:сделай (?:дело|задачу) (.+?) (важным|важной|обычным|обычной)|установи (высокий|средний|низкий) приоритет (?:делу|задаче) (.+))$/u);
+   name=m?.[1]||m?.[4]||'';priority=m?.[3]?({высокий:'high',средний:'medium',низкий:'low'})[m[3]]:/^важн/.test(m?.[2]||'')?'high':'none';
+  }
+  const key=musicSelectionKey(name);
+  if(!key||/^(?:это|эту|текущее|текущую)$/u.test(key))return reply('Назови дело, которое нужно изменить.','clarify');
+  const found=rows.filter(t=>musicSelectionKey(t.title)===key);
+  if(found.length!==1)return reply(found.length?'Есть несколько дел с таким названием. Выбери нужное в списке.':'Не нашла дело с таким названием.',found.length?'clarify':'unavailable');
+  const t=found[0];
+  if(intent==='tasks.complete'||intent==='tasks.restore'){
+   const wanted=intent==='tasks.complete';
+   if(t.done===wanted)return reply(wanted?'Это дело уже выполнено.':'Это дело уже в списке активных.','unchanged');
+   return api.setCompleted?.(t.id,wanted)===true?reply(wanted?'Отметила дело выполненным.':'Вернула дело в активные.','changed'):reply('Не удалось сохранить изменение дела.','error');
+  }
+  if(t.done)return reply('Это дело уже выполнено. Сначала восстанови его.','unavailable');
+  if(intent==='tasks.move'){
+   if(t.due===date)return reply('Дело уже назначено на этот день.','unchanged');
+   return api.rescheduleMany?.([t.id],date)===true?reply('Перенесла дело на '+date.split('-').reverse().join('.')+'.','changed'):reply('Не удалось перенести дело.','error');
+  }
+  if(t.priority===priority)return reply('Этот приоритет уже установлен.','unchanged');
+  return api.setPriority?.(t.id,priority)===true?reply('Изменила приоритет дела.','changed'):reply('Не удалось изменить приоритет.','error');
+ }
  case 'navigation.home':{
   const nav=w.SEYVEO_INTENT_NAV,plan=nav?.understand?.('открой главную'),out=plan&&nav.execute(plan);
   return reply(out?.message||'Главная сейчас недоступна.',out?.ok?'requested':'unavailable');
@@ -941,5 +1008,5 @@ function fallback(raw,kind){
  const lines=fallbackPools[key],id='fallback:'+key,i=rotation.get(id)||0;rotation.set(id,(i+1)%lines.length);
  return result('fallback.'+key,lines[i],key==='unclear'?'clarify':'answer');
 }
-w.SEYVEO_COMMAND=Object.freeze({understand,handle,understandQuick,handleQuick,fallback,version:13,intents:()=>grammar.map(x=>x[0])});
+w.SEYVEO_COMMAND=Object.freeze({understand,handle,understandQuick,handleQuick,fallback,version:14,intents:()=>grammar.map(x=>x[0])});
 })();
