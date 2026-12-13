@@ -18,7 +18,7 @@ import {createVoiceRecovery} from './voice-recovery.mjs';
 
 export function createLivingDialogue({
  understand,personality,isReady,releaseMic,play,executeCommand,askIntelligence,
- existingReply,clarify,onPhase,now,idleMs,requestMs,makeAbort,confirmTopics=false,topics,characterEnabled=false,initiativeEnabled=false,expressionEnabled=false,recoveryEnabled=false
+ existingReply,clarify,onPhase,now,idleMs,requestMs,makeAbort,confirmTopics=false,topics,characterEnabled=false,initiativeEnabled=false,expressionEnabled=false,recoveryEnabled=false,spokenExtension=null
 }){
  for(const adapter of [executeCommand,askIntelligence,existingReply,clarify])
   if(typeof adapter!=='function')throw new TypeError('Missing dialogue response adapter');
@@ -31,7 +31,15 @@ export function createLivingDialogue({
  const router={route:(raw,options)=>{
   const confirmed=confirmation?.route(raw);
   if(confirmed)return confirmed;
-  const base=baseRouter.route(raw,options);
+  let base=baseRouter.route(raw,options);
+  // Repair unresolved speech only. No assumed playback context.
+  if(spokenExtension&&['intelligence','clarify'].includes(base.kind)){
+   const candidate=spokenExtension.interpret(raw,{active:options.active,musicFocus:false});
+   if(candidate.kind==='known'&&candidate.mode==='normal'&&candidate.text!==raw&&understand(candidate.text)===candidate.intent){
+    const repaired=baseRouter.route(candidate.text,options);
+    if(repaired.kind==='command'&&repaired.intent===candidate.intent)base=repaired;
+   }
+  }
   const withInitiative=initiative?initiative.route(raw,base,options):base;
   return expression?expression.route(raw,withInitiative,{...options,style:character?.snapshot().style}):withInitiative;
  }};
@@ -61,7 +69,7 @@ export function createLivingDialogue({
    const token=++generation;
    const result=await controller.accept(raw,options);
    if(token===generation){
-    if(result.kind==='answered'&&result.route==='confirmation-request')confirmation?.played();
+    if(result.kind==='answered'&&!result.recovered&&result.route==='confirmation-request')confirmation?.played();
     else if(result.kind!=='ignored')confirmation?.clear();
    }
    return result;
