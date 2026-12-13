@@ -283,8 +283,9 @@ function spokenCalendarDate(phrase){
  const ord=n=>n<=20?ordinal[n]:n%10?tens[Math.floor(n/10)]+' '+ordinal[n%10]:ordTens[Math.floor(n/10)];
  const day=Number(m[3]),year=Number(m[5])-2000;
  if(day<1||day>31)return phrase;
- const yearText=year===0?'двухтысячного':'две тысячи '+ord(year).replace(/ое$/u,'ого').replace(/ее$/u,'его');
- return m[1]+', '+m[2]+'. '+ord(day)+' '+m[4]+' '+yearText+' года.';
+ const yearText=year===0?'двухтысячного':'две тысячи '+ord(year).replace(/третье$/u,'третьего').replace(/ое$/u,'ого');
+ const dayText=ord(day);
+ return m[1]+' '+m[2]+'. '+dayText[0].toLocaleUpperCase('ru-RU')+dayText.slice(1)+' '+m[4]+' '+yearText+' года.';
 }
 export function createRealLocalServer({memoryStore,learningQueue,searchProvider,noteTranscriber=transcribeNoteAudio,radioArchiveMonitor=false}={}){
  // Force offline AI, even if a paid API key exists in the environment.
