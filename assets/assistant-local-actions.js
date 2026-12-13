@@ -167,11 +167,12 @@ function followCreation(p,text){
  const ready=(patch={})=>{
   const d={...p,...patch};
   const label=d.date?d.date.split('-').reverse().join('.'):'без срока';
-  return keep({...patch,stage:'confirm'},'Записать «'+d.title+'» '+label+(d.time?' в '+d.time:'')+(d.date&&!d.time?' без указанного времени':'')+'? Скажи «да» или уточни дату и время.');
+  return keep({...patch,needsCorrection:false,stage:'confirm'},'Записать «'+d.title+'» '+label+(d.time?' в '+d.time:'')+(d.date&&!d.time?' без указанного времени':'')+'? Скажи «да» или уточни дату и время.');
  };
  if(window.SEYVEO_DISCREET_MODE===true){clearPendingLocal();return {kind:p.kind,status:'unavailable',message:'Открой личные планы.'};}
  if(/^(?:отмена|отмени|не надо|забудь|стоп|нет|передумал(?:а)?)$/iu.test(text)){clearPendingLocal();return {kind:p.kind,status:'cancelled',message:'Хорошо, ничего не записываю.'};}
  const yes=/^(?:да|подтверждаю|сохрани|сохраняй|записывай|все верно|всё верно)$/iu.test(text);
+ if(yes&&p.stage==='confirm'&&p.needsCorrection)return reply('Сначала уточни правильную дату и время.');
  if(yes&&p.stage==='confirm'){
   if(p.date){const local=new Date(p.date+'T'+(p.time||'23:59')+':00');if(!Number.isFinite(local.getTime())||local.getTime()<=Date.now()){return keep({date:'',time:'',stage:'date'},'Эта дата или время уже прошли. На какой день записать?')}}
   clearPendingLocal();
@@ -195,7 +196,7 @@ function followCreation(p,text){
  if(p.kind==='task'&&/^(?:без срока|без даты)$/iu.test(value))return ready({date:'',time:''});
  if(p.date&&/^(?:без времени|весь день)$/iu.test(value))return ready({time:''});
  const parts=window.SEYVEO_REMINDER_NL?.parseParts?.(value,new Date(),true);
- if(parts?.error)return reply(parts.error);
+ if(parts?.error)return keep({needsCorrection:true},parts.error);
  if(!parts?.recognized||parts.rest){clearPendingLocal();return null;}
  const date=parts.date||p.date,time=parts.time||p.time;
  if(!date)return keep({time,stage:'date'},'На какой день записать?');
