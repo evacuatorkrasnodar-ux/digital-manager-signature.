@@ -23,7 +23,8 @@ function reminderTime(item){
  return start.getTime();
 }
 function reminderKey(item){
- const key=[item.id,item.date,item.time,item.remind,item.updatedAt||''].join('|');
+ // Keep delivery identity stable when only the title or notes change.
+ const key=[item.id,item.date,item.time,item.remind,''].join('|');
  return item.source==='task'?'task|'+key:key;
 }
 function reminderItems(calendar,tasks){
@@ -36,10 +37,12 @@ function reminderItems(calendar,tasks){
 function dueReminders(list,now=Date.now(),seen=new Set()){
  const timestamp=now instanceof Date?now.getTime():Number(now);
  if(!Number.isFinite(timestamp)||!Array.isArray(list))return [];
- const ready=[];
+ const ready=[],queued=new Set();
  for(const item of list.slice(-450)){
   const when=reminderTime(item);
-  if(when===null||seen.has(reminderKey(item)))continue;
+  if(when===null)continue;
+  const key=reminderKey(item);
+  if(seen.has(key)||queued.has(key))continue;
   const until=when-timestamp,lead=Number(item.remind);
   // -1 means at the exact event time. A short grace window covers iOS
   // timer throttling when the app becomes visible, not closed-app pushes.
@@ -47,7 +50,7 @@ function dueReminders(list,now=Date.now(),seen=new Set()){
   // Never flood the person with appointments from long ago.
   const grace=30*60000;
   if(lead===-1?(until>0||until<=-grace):(until<=-grace||until>lead*60000))continue;
-  ready.push({item,when,until,key:reminderKey(item)});
+  queued.add(key);ready.push({item,when,until,key});
  }
  return ready.sort((a,b)=>a.when-b.when||String(a.item.title).localeCompare(String(b.item.title),'ru'));
 }
@@ -55,23 +58,25 @@ if(typeof module!=='undefined'&&module.exports){
  module.exports={reminderTime,reminderKey,dueReminders,reminderItems};
 }
 if(typeof document==='undefined'||typeof window==='undefined')return;
-const seen=new Set();
-// Keep one receipt per reminder across app reloads, but expire old receipts.
-try{
- const saved=JSON.parse(localStorage.getItem(SEEN)||'[]');
+const seen=new Set(),receipts=new Map();
+// Migrate receipts from the old key format, which included updatedAt.
+function stableReceiptKey(key){return key.replace(/\|\d{4}-\d{2}-\d{2}T[^|]+$/,'|');}
+function refreshSeen(){
  const fresh=Date.now()-14*86400000;
- if(Array.isArray(saved))saved.filter(x=>x&&typeof x.key==='string'&&Number(x.at)>=fresh)
-  .slice(-250).forEach(x=>seen.add(x.key));
-}catch{}
-let panel=null,closeTimer=0,current=null;
-function persist(){
  try{
-  const now=Date.now(),fresh=now-14*86400000;
-  const previous=JSON.parse(localStorage.getItem(SEEN)||'[]');
-  const rows=Array.isArray(previous)?previous.filter(x=>x&&typeof x.key==='string'&&Number(x.at)>=fresh):[];
-  const saved=new Map(rows.map(x=>[x.key,x.at]));
-  for(const key of seen)saved.set(key,now);
-  localStorage.setItem(SEEN,JSON.stringify([...saved].slice(-250).map(([key,at])=>({key,at}))));
+  const saved=JSON.parse(localStorage.getItem(SEEN)||'[]');
+  if(Array.isArray(saved))for(const x of saved.slice(-500))if(x&&typeof x.key==='string'&&Number(x.at)>=fresh){const key=stableReceiptKey(x.key);receipts.set(key,Math.max(receipts.get(key)||0,Number(x.at)));}
+ }catch{}
+ for(const [key,at] of receipts)if(at<fresh)receipts.delete(key);
+ seen.clear();for(const key of receipts.keys())seen.add(key);
+}
+refreshSeen();
+let panel=null,closeTimer=0,current=null;
+function persist(key){
+ refreshSeen();
+ receipts.set(key,Date.now());seen.add(key);
+ try{
+  localStorage.setItem(SEEN,JSON.stringify([...receipts].sort((a,b)=>a[1]-b[1]).slice(-500).map(([key,at])=>({key,at}))));
  }catch{}
 }
 function events(){
@@ -100,46 +105,51 @@ function updateText(){
  const copy=panel.querySelector('.seyveo-reminder-copy');
  const minutes=Math.max(0,Math.ceil((current.when-Date.now())/60000));
  const privateMode=discreet();
- title.textContent=privateMode?'Скоро запланированное событие':String(current.item.title).trim().slice(0,140);
- copy.textContent=(minutes>0?'Через '+minutes+' мин':'Сейчас')+' · '+(privateMode?'Откройте календарь, чтобы узнать подробности.':'Откройте календарь, если нужно изменить планы.');
+ title.textContent=privateMode?'Запланированное напоминание':String(current.item.title).trim().slice(0,140);
+ const elapsed=Math.floor((Date.now()-current.when)/60000),where=current.item.source==='task'?'Мои дела':'календарь';
+ copy.textContent=(minutes>0?'Через '+minutes+' мин':elapsed>0?'Начало '+elapsed+' мин назад':'Сейчас')+' · Откройте '+where+', чтобы '+(privateMode?'узнать подробности.':'посмотреть планы.');
 }
 function show(next){
- current=next;seen.add(next.key);persist();
+ current=next;
  const host=document.createElement('section');panel=host;
  host.className='seyveo-reminder';
  host.setAttribute('role','status');host.setAttribute('aria-live','polite');
- const caption=document.createElement('span');caption.className='seyveo-reminder-caption';caption.textContent='SEYVEO · КАЛЕНДАРЬ';
+ const isTask=next.item.source==='task';
+ const caption=document.createElement('span');caption.className='seyveo-reminder-caption';caption.textContent=isTask?'SEYVEO · МОИ ДЕЛА':'SEYVEO · КАЛЕНДАРЬ';
  const title=document.createElement('strong');title.className='seyveo-reminder-title';
  const copy=document.createElement('p');copy.className='seyveo-reminder-copy';
  const controls=document.createElement('div');controls.className='seyveo-reminder-actions';
- const open=document.createElement('button');open.type='button';open.textContent='Календарь';open.setAttribute('aria-label','Открыть календарь');
+ const open=document.createElement('button');open.type='button';open.textContent=isTask?'Мои дела':'Календарь';open.setAttribute('aria-label',isTask?'Открыть мои дела':'Открыть календарь');
  const dismiss=document.createElement('button');dismiss.type='button';dismiss.textContent='Понятно';dismiss.setAttribute('aria-label','Закрыть напоминание');
  open.addEventListener('click',()=>{
   const date=current?.item?.date;
-  close();if(location.hash!=='#calendar')location.hash='#calendar';
-  else window.dispatchEvent(new Event('seyveo:calendar-open'));
-  if(date)window.dispatchEvent(new CustomEvent('seyveo:calendar-focus-date',{detail:{date}}));
+  close();
+  if(isTask){if(location.hash!=='#tasks')location.hash='#tasks';if(date)window.dispatchEvent(new CustomEvent('seyveo:tasks-focus-date',{detail:{date}}));}
+  else{if(location.hash!=='#calendar')location.hash='#calendar';else window.dispatchEvent(new Event('seyveo:calendar-open'));if(date)window.dispatchEvent(new CustomEvent('seyveo:calendar-focus-date',{detail:{date}}));}
  });
  dismiss.addEventListener('click',close);
  controls.append(open,dismiss);host.append(caption,title,copy,controls);
- document.body.append(host);updateText();
+ document.body.append(host);updateText();persist(next.key);
  // A short-lived toast was too easy to miss, especially for older users.
  closeTimer=setTimeout(close,45000);
 }
 function check(){
- if(!canShow()){if(panel)removePanel();return}
+ if(!canShow()){if(panel){panel.hidden=true;clearTimeout(closeTimer);closeTimer=0;}return}
+ refreshSeen();
+ const list=events();
  if(panel){
-  if(!events().some(x=>reminderKey(x)===current?.key)){removePanel();return}
-  updateText();return;
+  const item=list.find(x=>reminderKey(x)===current?.key);
+  if(!item||Date.now()-current.when>=30*60000){removePanel();}
+  else{current.item=item;if(panel.hidden){panel.hidden=false;closeTimer=setTimeout(close,45000);}updateText();return;}
  }
- const next=dueReminders(events(),Date.now(),seen)[0];
+ const next=dueReminders(list,Date.now(),seen)[0];
  if(next)show(next);
 }
 window.addEventListener('seyveo:calendar-changed',check);
 window.addEventListener('seyveo:tasks-changed',check);
 window.addEventListener('seyveo:personal-tasks-changed',check);
 window.addEventListener('seyveo:future-committed',check);
-window.addEventListener('storage',event=>{if(event.key===KEY||event.key===TASKS||event.key==='seyveo-discreet-mode-v1')check()});
+window.addEventListener('storage',event=>{if(event.key===KEY||event.key===TASKS||event.key===SEEN||event.key==='seyveo-discreet-mode-v1')check()});
 window.addEventListener('focus',check);
 document.addEventListener('visibilitychange',check);
 window.setInterval(check,15000);
