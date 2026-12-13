@@ -71,7 +71,7 @@ async function accept(text){
 if(!privateHost||!voice||!cmd||!window.SEYVEO_INTENT_NAV){status('Нужен личный сервер SEYVEO');$('start').disabled=true}
 else{
  const support=createNavigationTopicSupport({understandCommand:cmd.understand,understandNavigation:window.SEYVEO_INTENT_NAV.understand});
- dialogue=createLivingDialogue({understand:support.understand,topics:support.topics,confirmTopics:true,isReady:()=>false,releaseMic,play,askIntelligence,
+ dialogue=createLivingDialogue({understand:support.understand,topics:support.topics,confirmTopics:true,characterEnabled:true,initiativeEnabled:true,expressionEnabled:true,isReady:()=>false,releaseMic,play,askIntelligence,
  // No cache inventory is available in this page. Never claim a clip is ready.
  existingReply:async({intent})=>{const safe={hello:'Привет!',presence:'Я здесь.',thanks:'Пожалуйста.',identity:'Я Сэйви.'};return {text:safe[intent]||'Давай поговорим.'}},
  executeCommand:async({intent})=>{note('Распознана команда: '+intent+' (не выполнена)');return {text:'Команда распознана. Это испытательный режим.'}},
