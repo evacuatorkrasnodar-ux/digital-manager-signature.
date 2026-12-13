@@ -451,15 +451,17 @@
   refreshEditor,
   refreshReader,
   updateTranscript,
-  async saveRecordedAudio(blob,durationMs,transcript=''){
+  async saveRecordedAudio(blob,durationMs,transcript='',expectedNoteId=''){
    if(!editor.open)throw new Error('Заметка закрыта.');
    if(!blob?.size)throw new Error('Получилась пустая запись. Повтори ещё раз.');
    if(blob.size>MAX_FILE)throw new Error('Запись больше 10 МБ. Запиши более короткий фрагмент.');
-   await openDatabase();
    const noteId=editor.dataset.noteId||window.SEYVEO_NOTES_EDITOR?.ensureRecord?.();
-   if(!noteId)throw new Error('Не удалось создать запись заметки.');
+   if(!noteId||expectedNoteId&&noteId!==expectedNoteId)throw new Error('Исходная заметка недоступна.');
+   await openDatabase();
+   if(!editor.open||editor.dataset.noteId!==noteId)throw new Error('Исходная заметка закрыта.');
    const before=await attachmentsFor(noteId);
    if(before.length>=MAX_PER_NOTE)throw new Error('В этой заметке уже 12 вложений.');
+   if(!editor.open||editor.dataset.noteId!==noteId)throw new Error('Исходная заметка закрыта.');
    const extension=blob.type.includes('mp4')?'m4a':blob.type.includes('ogg')?'ogg':'webm';
    const name='Голосовая запись '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})+'.'+extension;
    const file=new File([blob],name,{type:blob.type||'audio/webm'});
