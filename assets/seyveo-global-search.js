@@ -226,6 +226,37 @@ function routeFor(query){
 const isPrivateQuery = value =>
  /(?:парол|паспорт|договор|переписк|зарплат|клиент|сотрудник|мои?\s+(?:письм|документ|контакт|файл)|наши?\s+(?:данн|запис)|личн|секретн)|(?:^|\s)(?:мой|моя|моё|мои|моей|моего|моих|мной|наши|наш|нашей|наших)(?:\s|$)/iu.test(value);
 
+function notebookLookup(value){
+ const q=withoutWake(value);
+ const m=q.match(/^(?:(?:найди|найти|отыщи|поищи|ищи|покажи|открой|где)\s+(?:(?:мне|мои?|мою|нашу|наши|пожалуйста)\s+)*(?:заметк[ауеи]|заметок|запис[ьи]|записей|в\s+(?:моем\s+)?блокноте|в\s+заметках)|(?:в\s+блокноте|в\s+заметках))(?=\s|$|[:,])\s*[:,]?\s*(?:(?:про|о|об|по теме)\s+)?(.*)$/u);
+ return m?{term:m[1].trim().slice(0,200)}:null;
+}
+function notebookScore(note,query){
+ const title=String(note.title||'').slice(0,160);
+ const body=String(note.text||'').slice(0,8000);
+ const match=makeMatch(query);
+ const direct=Math.max(match(title,{fuzzy:false})+Number(Boolean(match(title,{fuzzy:false})))*15,match(body,{fuzzy:false}));
+ if(direct>=72)return direct;
+ const tokens=value=>normalize(value).match(/[\p{L}\p{N}]+/gu)||[];
+ const stop=new Set(['про','для','это','где','как','что','мне','мой','моя','мои','или','обо','надо','нужно']);
+ const terms=tokens(query).filter(x=>x.length>=3&&!stop.has(x)).slice(0,8);
+ if(!terms.length)return direct;
+ const words=tokens(title+' '+body);
+ const groups=[
+ ['автомобил','машин','авто'],['акустик','аудиосистем','звук'],['ремонт','почин','исправ'],
+ ['встреч','созвон','переговор'],['покуп','куп','приобрет'],['отпуск','каникул','путешеств'],
+ ['оплат','платеж','перевод денег'],['работ','трудоустро','ваканс']
+ ];
+ const prefix=(a,b)=>a===b||(a.length>=5&&b.length>=5&&a.slice(0,5)===b.slice(0,5));
+ const groupMatch=(a,b)=>groups.some(g=>g.some(p=>a.startsWith(p))&&g.some(p=>b.startsWith(p)));
+ const all=terms.every(a=>words.some(b=>prefix(a,b)||groupMatch(a,b)));
+ return Math.max(direct,all?52:0);
+}
+function searchableNotebook(query){
+ const notes=window.SEYVEO_NOTES_API?.getNotes?.();
+ if(!Array.isArray(notes))return [];
+ return notes.slice(0,100).filter(n=>n&&!n.paper&&typeof n.id==='string'&&typeof n.text==='string').map(n=>({n,score:query?notebookScore(n,query):1})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||(Date.parse(b.n.updatedAt||b.n.createdAt)||0)-(Date.parse(a.n.updatedAt||a.n.createdAt)||0)).slice(0,18).map(({n})=>({title:nice(n.title||n.text).slice(0,90)||'Заметка',meta:'Личный блокнот',action:'note:'+n.id}));
+}
 function searchableRecords(query,ctx={kind:'global'}){
  if(query.length<2)return [];
  const records=[],match=makeMatch(query);
@@ -245,12 +276,7 @@ function searchableRecords(query,ctx={kind:'global'}){
   if(!match(item.title))continue;
   records.push({title:nice(item.title).slice(0,140),meta:'Календарь'+(item.date?' · '+item.date:'')+(item.time?' · '+item.time:''),action:'date:'+item.date});
  }
- const notes=window.SEYVEO_NOTES_API?.getNotes?.();
- if(Array.isArray(notes))for(const note of notes.slice(0,100)){
-  if(!note||note.paper||typeof note.text!=='string'||!match(note.text,{fuzzy:false}))continue;
-  const flattened=nice(note.text).replace(/\s+/g,' ');
-  records.push({title:flattened.slice(0,90),meta:'Личный блокнот',action:'space:notes'});
- }
+ if(ctx.kind==='global'||ctx.kind==='life')records.push(...searchableNotebook(query));
  // The working task list is in the same browser, but preview roles are not
  // authorization. Never show another employee's items in the employee preview.
  if(window.SEYVEO_PREVIEW?.isManager?.()===true||window.SEYVEO_PREVIEW?.isEmployee?.()===true){
@@ -309,7 +335,7 @@ function itemRow(entry,kind){
  button.setAttribute('aria-label',entry.title+' · '+(entry.meta||'Открыть раздел'));
  const icon=document.createElement('span');icon.className='sv-search-result-symbol';
  icon.setAttribute('aria-hidden','true');
- const glyph=entry.action==='public-search'||entry.action.startsWith('public-source:')?'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c-5 5-5 13 0 18m0-18c5 5 5 13 0 18':entry.action.startsWith('music-suggest:')?'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8v-2a7 5 0 0 1 14 0v2':entry.action.startsWith('music-index:')?'M9 18V5l11-2v13M9 9l11-2M9 18a3 2 0 1 1-6 0 3 2 0 0 1 6 0Zm11-2a3 2 0 1 1-6 0 3 2 0 0 1 6 0Z':entry.action.startsWith('docs:')?'M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6':entry.action.startsWith('mail:')?'M3 5h18v14H3zM3 6l9 7 9-7':entry.action.startsWith('date:')?'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16':entry.action==='tasks'?'M5 6h14M5 12h14M5 18h14':entry.action==='space:notes'?'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5':'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z';
+ const glyph=entry.action==='public-search'||entry.action.startsWith('public-source:')?'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c-5 5-5 13 0 18m0-18c5 5 5 13 0 18':entry.action.startsWith('music-suggest:')?'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8v-2a7 5 0 0 1 14 0v2':entry.action.startsWith('music-index:')?'M9 18V5l11-2v13M9 9l11-2M9 18a3 2 0 1 1-6 0 3 2 0 0 1 6 0Zm11-2a3 2 0 1 1-6 0 3 2 0 0 1 6 0Z':entry.action.startsWith('docs:')?'M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6':entry.action.startsWith('mail:')?'M3 5h18v14H3zM3 6l9 7 9-7':entry.action.startsWith('date:')?'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16':entry.action==='tasks'?'M5 6h14M5 12h14M5 18h14':(entry.action==='space:notes'||entry.action.startsWith('note:'))?'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5':'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z';
  if(entry.action==='ask'||entry.action==='ask-artist'){
   const mark=document.createElement('span');
   mark.className='sv-sayvi-symbol';
@@ -387,7 +413,7 @@ function scopedRecord(entry,ctx){
   case 'calendar':return entry.action.startsWith('date:');
   case 'mail':return entry.action.startsWith('mail:');
   case 'documents':return entry.action==='docs:'+ctx.area;
-  case 'life':return entry.action==='space:notes'||entry.action.startsWith('date:')||(entry.action==='tasks'&&!entry.meta?.startsWith('Рабочее'));
+  case 'life':return entry.action==='space:notes'||entry.action.startsWith('note:')||entry.action.startsWith('date:')||(entry.action==='tasks'&&!entry.meta?.startsWith('Рабочее'));
   default:return false;
  }
 }
@@ -1097,6 +1123,15 @@ function render(){
  if(radioContext()){preparedPlan=null;radioResults(window.SEYVEO_RADIO?.search?.(raw)||[],raw);return;}
  if(podcastContext()){preparedPlan=null;results.append(raw?actionButton('Найти подкасты','podcast-search','Каталог подкастов'):note('Название, автор или тема.'));if(raw.length>=2)results.append(actionButton('Спросить Сэйви','ask','Другие вопросы в чате'));return;}
 
+ const noteQuery=notebookLookup(raw);
+ if(noteQuery&&['global','life'].includes(searchContext().kind)){
+  preparedPlan=null;
+  liveMatches=searchableNotebook(noteQuery.term);
+  results.append(heading('Личный блокнот'));
+  if(liveMatches.length)for(const entry of liveMatches.slice(0,10))results.append(itemRow(entry,'record'));
+  else results.append(note('Подходящих заметок нет. Попробуй другую формулировку.'));
+  return;
+ }
  // Build the routing decision while the user types. The submission reuses
  // this in-memory plan if text and page context have not changed. Automatic
  // public lookup is separately opted in and never uses local record contents.
@@ -1160,6 +1195,11 @@ async function submitSearch(){
  if(podcastContext()){close();window.SEYVEO_PODCAST_SEARCH?.search(raw);return;}
  if(tasksContext()&&!isQuestion(withoutWake(raw))&&!needsAssistant(withoutWake(raw))){close();window.SEYVEO_WORK_SHELL?.searchTasks(raw);return;}
  const now=searchContext();
+ if(['global','life'].includes(now.kind)&&notebookLookup(raw)){
+  if(liveMatches.length===1)visit(liveMatches[0].action);
+  else results.querySelector('button[data-search-action^="note:"]')?.focus({preventScroll:true});
+  return;
+ }
  const stable=preparedPlan?.raw===raw&&preparedPlan.route===location.hash
   &&preparedPlan.area===(now.area||'');
  const planned=stable?preparedPlan.detected:intention(raw);
@@ -1406,6 +1446,12 @@ function visit(action,{reveal=false}={}){
   }));
   if(window.SEYVEO_SAYVI_SURFACES?.open?.(kind,area)!==true)
    location.hash=isDocs?'#sayvi-documents':'#sayvi-mail';
+  return;
+ }
+ if(action.startsWith('note:')){
+  const detail={id:action.slice(5)};
+  window.dispatchEvent(new CustomEvent('seyveo:note-open-source',{detail}));
+  if(detail.result?.status!=='opened')window.SEYVEO_NOTES_API?.message?.(detail.result?.message||'Заметка не найдена.');
   return;
  }
  if(action==='tasks'){location.hash='#tasks';return;}
