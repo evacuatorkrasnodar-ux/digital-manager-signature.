@@ -140,7 +140,59 @@ function careSleep(raw){
  if(!api?.recordSleep)return {kind:'care-sleep',status:'error',message:'Откройте Сэйви из основного приложения, чтобы записать сон в Заботу.'};
  return api.recordSleep(hours);
 }
+// Keep only an unfinished, explicit local request; never reinterpret an old
+// completed action or a bare "yes" as a new write. This memory lives in this page.
+let pendingLocal=null;
+const clearPendingLocal=()=>{pendingLocal=null;};
+function cleanFollowup(raw){
+ return String(raw||'').trim().replace(/^(?:сэйви|сейви|сэйва|сейва|сэй|сей|seyveo)[,!.:\s]+/iu,'')
+ .replace(/[.!?]+$/u,'').trim();
+}
+function followPendingLocal(raw){
+ const previous=pendingLocal;
+ if(!previous)return null;
+ if(Date.now()-previous.at>120000){clearPendingLocal();return null;}
+ const text=cleanFollowup(raw);
+ if(/^(?:отмена|отмени|не надо|забудь|стоп|нет)$/iu.test(text)){
+  clearPendingLocal();return {kind:previous.kind,status:'cancelled',message:'Хорошо, ничего не записываю.'};
+ }
+ if(/^(?:да|подтверждаю|сохрани|сохраняй|записывай|все верно|всё верно)$/iu.test(text)){
+  if(!previous.draft)return {kind:previous.kind,status:'clarify',message:'Сначала назови недостающую дату, пожалуйста.'};
+  clearPendingLocal();return executePlan({kind:previous.kind,draft:previous.draft});
+ }
+ const value=text.replace(/^(?:нет[,\s]+|лучше\s+|давай\s+|тогда\s+)/iu,'').trim();
+ const grammar=window.SEYVEO_REMINDER_NL;
+ const parts=grammar?.parseParts?.(value,new Date(),true);
+ if(!parts?.recognized||parts.rest){clearPendingLocal();return null;}
+ if(parts.error)return {kind:previous.kind,status:'clarify',message:parts.error};
+ if(!parts.date&&!previous.draft?.date)return {kind:previous.kind,status:'clarify',message:'На какой день? Например, завтра.'};
+ const date=parts.date||previous.draft.date;
+ const time=parts.time||previous.draft?.time||'';
+ const parser=previous.kind==='calendar'?window.SEYVEO_CALENDAR_NL:window.SEYVEO_TASK_NL;
+ const [y,m,d]=date.split('-');
+ let plan;
+ if(previous.draft){
+  // Validate a corrected draft through the original grammar; preserve its title.
+  const local=new Date(date+'T'+(time||'12:00')+':00');
+  if(!Number.isFinite(local.getTime())||local.getFullYear()!==+y||local.getMonth()+1!==+m||local.getDate()!==+d||
+    (time&&(local.getHours()!==+time.slice(0,2)||local.getMinutes()!==+time.slice(3))))return {kind:previous.kind,status:'clarify',message:'Такого местного времени нет. Назови другое.'};
+  plan={...previous.draft,date,time};
+ }else{
+  const suffix=' на '+d+'.'+m+'.'+y+(time?' в '+time:'');
+  plan=parser?.(previous.phrase+suffix);
+ }
+ if(plan?.status!=='ready')return {kind:previous.kind,status:'clarify',message:plan?.message||'Уточни дату и время.'};
+ pendingLocal={...previous,draft:plan,at:Date.now()};
+ return {kind:previous.kind,status:'clarify',message:'Записать «'+plan.title+'» на '+plan.date+(plan.time?' в '+plan.time:'')+'? Скажи «да» или уточни дату и время.'};
+}
+function rememberLocalClarification(kind,phrase,plan){
+ if(plan?.status!=='clarify'||!['task','calendar'].includes(kind))return;
+ // Only a missing-date question is safe to resume by appending a date.
+ if(!/^(?:Уточните дату\.|На какой день запланировать)/iu.test(plan.message||''))return;
+ pendingLocal={kind,phrase,draft:null,at:Date.now()};
+}
 function handle(raw){
+ const continuation=followPendingLocal(raw);if(continuation)return continuation;
  const water=careWater(raw);if(water)return water;
  const sleep=careSleep(raw);if(sleep)return sleep;
  const phrase=typeof raw==='string'?raw.trim():'';
@@ -156,7 +208,7 @@ function handle(raw){
  ];
  for(const [kind,parser] of sequence){
   const plan=typeof parser==='function'?parser(phrase):null;
-  if(plan)return execute(kind,plan);
+  if(plan){rememberLocalClarification(kind,phrase,plan);return execute(kind,plan);}
  }
  return null;
 }
@@ -173,7 +225,7 @@ function previewAction(raw){
  if(event?.status==='ready')return{kind:'calendar',source:'event',draft:{title:event.title.trim().replace(/\s+/g,' '),date:event.date,time:event.time||'',remindAtStart:false}};
  return null;
 }
-window.SEYVEO_LOCAL_ACTIONS=Object.freeze({handle,executePlan,previewAction,clearPendingReminder:()=>rememberReminder(null)});
+window.SEYVEO_LOCAL_ACTIONS=Object.freeze({handle,executePlan,previewAction,clearPendingReminder:()=>{rememberReminder(null);clearPendingLocal()},followPendingLocal,clearPendingLocal});
 
 if(typeof module!=='undefined'&&module.exports)module.exports={handle,execute,executePlan};
 })();
