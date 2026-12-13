@@ -1,7 +1,10 @@
 import {createLivingDialogue} from '../server/living-dialogue.mjs';
 import {createNavigationTopicSupport} from '../server/navigation-topic-support.mjs';
 import {createVoiceRecovery} from '../server/voice-recovery.mjs';
+import {createVoicePreferences} from '../server/voice-preferences.mjs';
 const recovery=createVoiceRecovery();
+let storage;try{storage=window.localStorage}catch{}
+const preferences=createVoicePreferences(storage);
 const $=id=>document.getElementById(id);
 const voice=window.SEYVEO_PRIVATE_VOICE,cmd=window.SEYVEO_COMMAND,scope='living-dialogue-lab';
 const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -63,7 +66,7 @@ function phase(p){
  if(p==='listening'&&active){idleTimer=setTimeout(()=>stop(),20000);void listen()}
  if(p==='closed'&&active){active=false;++epoch;void releaseMic().catch(()=>{});controls()}
 }
-function controls(){$('start').disabled=active||!privateHost;$('interrupt').disabled=!active;$('stop').disabled=!active;$('send').disabled=!active}
+function controls(){for(const id of ['prefStyle','prefHumor','prefQuestions','prefConsent','prefApply','prefClear'])$(id).disabled=active;$('start').disabled=active||!privateHost;$('interrupt').disabled=!active;$('stop').disabled=!active;$('send').disabled=!active}
 function stop(){active=false;++epoch;clearTimeout(idleTimer);dialogue?.close();voice?.stopOwned(scope);void releaseMic().catch(()=>{});controls();status('Разговор завершён')}
 async function accept(text){
  if(!active||mode!=='listening')return;
@@ -73,12 +76,17 @@ async function accept(text){
 if(!privateHost||!voice||!cmd||!window.SEYVEO_INTENT_NAV){status('Нужен личный сервер SEYVEO');$('start').disabled=true}
 else{
  const support=createNavigationTopicSupport({understandCommand:cmd.understand,understandNavigation:window.SEYVEO_INTENT_NAV.understand});
+ const readPreferences=()=>({style:$('prefStyle').value,humor:$('prefHumor').checked,questions:$('prefQuestions').checked});
+ const showPreferences=()=>{const p=preferences.snapshot();$('prefStyle').value=p.style;$('prefHumor').checked=p.humor;$('prefQuestions').checked=p.questions;$('prefConsent').checked=p.saved;};
+ showPreferences();
+ $('prefApply').onclick=()=>{if(active)return;const value=readPreferences();if($('prefConsent').checked){const r=preferences.save(value,true);$('prefStatus').textContent=r.ok?'Настройки сохранены на этом устройстве.':'Не удалось сохранить. Настройки действуют в этой вкладке.'}else{const r=preferences.clear();preferences.apply(value);$('prefStatus').textContent=r.ok?'Настройки действуют только в этой вкладке.':'Не удалось удалить прежние сохранённые настройки.'}};
+ $('prefClear').onclick=()=>{if(active)return;const r=preferences.clear();showPreferences();$('prefStatus').textContent=r.ok?'Настройки сброшены.':'Не удалось удалить сохранённые настройки.'};
  dialogue=createLivingDialogue({understand:support.understand,topics:support.topics,confirmTopics:true,characterEnabled:true,initiativeEnabled:true,expressionEnabled:true,recoveryEnabled:true,isReady:()=>false,releaseMic,play,askIntelligence,
  // No cache inventory is available in this page. Never claim a clip is ready.
  existingReply:async({intent})=>{const safe={hello:'Привет!',presence:'Я здесь.',thanks:'Пожалуйста.',identity:'Я Сэйви.'};return {text:safe[intent]||'Давай поговорим.'}},
  executeCommand:async({intent})=>{note('Распознана команда: '+intent+' (не выполнена)');return {text:'Команда распознана. Это испытательный режим.'}},
  clarify:async()=>({text:'Не совсем поняла. Можешь повторить?'}),onPhase:phase});
- $('start').onclick=()=>{voice.prepare();$('log').textContent='';dialogue.open();active=true;++epoch;controls();phase('listening')};
+ $('start').onclick=()=>{voice.prepare();$('log').textContent='';dialogue.open(preferences.snapshot());active=true;++epoch;controls();phase('listening')};
  $('interrupt').onclick=()=>{voice.prepare();++epoch;dialogue.interrupt()};
  $('stop').onclick=stop;
  $('form').onsubmit=e=>{e.preventDefault();const text=$('text').value.trim();if(text&&active&&mode==='listening'){$('text').value='';void accept(text)}};
