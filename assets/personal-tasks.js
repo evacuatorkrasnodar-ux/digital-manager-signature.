@@ -750,7 +750,7 @@ function svTaskISO(d){
 function svTaskDate(iso){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(iso||''))return null;
  const d=new Date(iso+'T12:00:00');
- return Number.isNaN(d.getTime())?null:d;
+ return Number.isNaN(d.getTime())||svTaskISO(d)!==iso?null:d;
 }
 function svTaskShiftDay(iso,days){
  const d=svTaskDate(iso)||new Date();
@@ -1715,6 +1715,64 @@ function exitTaskEditor(){
  if(!dialog.open)return;
  dialog.close();
 }
+/* Modify existing records without reconstructing the stored task schema.
+   A failed read or an ambiguous ID must never overwrite other records. */
+function svPatchTasks(ids,transform){
+ if(!Array.isArray(ids)||!ids.length||ids.length>MAX||ids.some(id=>typeof id!=='string'||!id||id.length>160))return false;
+ const chosen=new Set(ids);
+ let records;try{records=JSON.parse(localStorage.getItem(KEY)||'[]')}catch{return false}
+ if(!Array.isArray(records))return false;
+ const targets=records.filter(t=>t&&chosen.has(t.id));
+ if(targets.length!==chosen.size||new Set(targets.map(t=>t.id)).size!==chosen.size)return false;
+ const revised=new Map();
+ for(const task of targets){
+  if(typeof task.title!=='string'||!task.title.trim())return false;
+  const patch=transform(task);
+  if(!patch)return false;
+  revised.set(task.id,{...task,...patch});
+ }
+ const next=records.map(t=>t&&revised.has(t.id)?revised.get(t.id):t);
+ const unchanged=targets.every(t=>JSON.stringify(t)===JSON.stringify(revised.get(t.id)));
+ if(unchanged)return true;
+ try{
+  localStorage.setItem(KEY,JSON.stringify(next));
+  const check=JSON.parse(localStorage.getItem(KEY)||'[]');
+  if(JSON.stringify(check)!==JSON.stringify(next))return false;
+ }catch{return false}
+ return true;
+}
+function svSetTaskCompleted(id,wanted){
+ if(typeof wanted!=='boolean')return false;
+ const before=read().find(t=>t.id===id);
+ if(!before)return false;
+ const ok=svPatchTasks([id],task=>((task.done===true)===wanted?{}:{done:wanted,doneAt:wanted?new Date().toISOString():''}));
+ if(!ok)return false;
+ if(before.done!==wanted){
+  justCompletedTaskId=wanted?id:'';
+  render();svNotifyTaskStoreChanged();
+ }
+ return true;
+}
+function svRescheduleTasks(ids,due){
+ if(typeof due!=='string'||!strDate(due))return false;
+ const ok=svPatchTasks(ids,task=>{
+  if(task.done===true)return null;
+  if(task.time){
+   if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(task.time))return null;
+   const local=new Date(due+'T'+task.time+':00');
+   if(!Number.isFinite(local.getTime())||svTaskISO(local)!==due||local.getHours()!==Number(task.time.slice(0,2))||local.getMinutes()!==Number(task.time.slice(3)))return null;
+  }
+  return {due};
+ });
+ if(ok){render();svNotifyTaskStoreChanged()}
+ return ok;
+}
+function svSetTaskPriority(id,priority){
+ if(!['none','low','medium','high'].includes(priority))return false;
+ const ok=svPatchTasks([id],task=>task.done===true?null:{priority});
+ if(ok){render();svNotifyTaskStoreChanged()}
+ return ok;
+}
 function change(id,del=false){
  const all=read(),target=all.find(item=>item.id===id);if(!target)return;
  if(del){
@@ -1722,13 +1780,8 @@ function change(id,del=false){
    if(!svTrashArchiveMany([id])){showTaskError('Не удалось переместить дело в «Недавно удалённые». Проверьте память устройства.');return}
    return;
  }else{
-   target.done=!target.done;target.doneAt=target.done?new Date().toISOString():'';
-   if(!save(all)){showTaskError('Не удалось сохранить изменение. Проверьте память устройства.');return}
+   if(!svSetTaskCompleted(id,!target.done))showTaskError('Не удалось сохранить изменение. Проверьте память устройства.');
  }
- justCompletedTaskId=!del&&target.done?target.id:'';
- render();
- window.dispatchEvent(new Event('seyveo:personal-tasks-changed'));
- window.dispatchEvent(new CustomEvent('seyveo:future-committed',{detail:{area:'tasks'}}));
 }
 /* SEYVEO · Recently Deleted. Deletion is reversible for thirty days;
    attachments stay attached until final disposal, not until a toast expires. */
@@ -1818,12 +1871,7 @@ window.SEYVEO_PERSONAL_TASK_HISTORY=Object.freeze({
  restore:id=>{
   const all=read(),task=all.find(item=>item.id===id&&item.done);
   if(!task)return false;
-  task.done=false;task.doneAt='';
-  if(!save(all))return false;
-  justCompletedTaskId='';render();
-  window.dispatchEvent(new Event('seyveo:personal-tasks-changed'));
-  window.dispatchEvent(new CustomEvent('seyveo:future-committed',{detail:{area:'tasks'}}));
-  return true;
+  return svSetTaskCompleted(id,false);
  }
 });
 /* Shared Tasks toolbar: selection deletes from the SAME validated local
@@ -1835,20 +1883,9 @@ window.SEYVEO_PERSONAL_TASK_TOOLS=Object.freeze({
   if(!Array.isArray(ids)||!ids.length||ids.length>MAX)return false;
   return svTrashArchiveMany(ids);
  },
- rescheduleMany:(ids,due)=>{
-  if(!Array.isArray(ids)||!ids.length||ids.length>MAX||typeof due!=='string'||!strDate(due))return false;
-  const chosen=new Set(ids);
-  let records;try{records=JSON.parse(localStorage.getItem(KEY)||'[]')}catch{return false}
-  if(!Array.isArray(records))return false;
-  const active=new Set(read().filter(t=>!t.done).map(t=>t.id));
-  if([...chosen].some(id=>!active.has(id)))return false;
-  const next=records.map(t=>t&&chosen.has(t.id)?{...t,due}:t);
-  try{localStorage.setItem(KEY,JSON.stringify(next))}catch{return false}
-  render();
-  window.dispatchEvent(new Event('seyveo:personal-tasks-changed'));
-  window.dispatchEvent(new CustomEvent('seyveo:future-committed',{detail:{area:'tasks'}}));
-  return true;
- }
+ rescheduleMany:svRescheduleTasks,
+ setCompleted:svSetTaskCompleted,
+ setPriority:svSetTaskPriority
 });
 /* Task edits from the Center of Decisions use the existing local editor.
    This is not a second store; edits require explicit confirmation. */
@@ -1898,11 +1935,10 @@ window.addEventListener('seyveo:home-task-complete',event=>{
  }
  const task=read().find(item=>item.id===id&&!item.done);
  if(!task){
-  if(detail)detail.result={ok:false,message:'Дело уже завершено или изменено.'};
+  if(detail)detail.result=read().some(item=>item.id===id&&item.done)?{ok:true,message:'Дело уже выполнено.'}:{ok:false,message:'Дело не найдено или изменено.'};
   return;
  }
- change(id);
- const completed=read().some(item=>item.id===id&&item.done);
+ const completed=svSetTaskCompleted(id,true)&&read().some(item=>item.id===id&&item.done);
  if(detail)detail.result=completed?{ok:true,message:'Дело отмечено выполненным.'}:
    {ok:false,message:'Не удалось сохранить. Проверьте память устройства.'};
 });
