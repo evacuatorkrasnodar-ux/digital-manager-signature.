@@ -311,13 +311,29 @@ function spokenCalendarDate(phrase){
  return m[1]+' '+m[2]+'. '+dayText[0].toLocaleUpperCase('ru-RU')+dayText.slice(1)+' '+m[4]+' '+yearText+' года.';
 }
 // Read-only small talk before the model, using the existing approved phrase bank.
+// Strict whole-utterance recognition, shared rules for device and server.
+function canonicalSmallTalk(raw){
+ if(typeof raw!=='string'||raw.length>180||/[\r\n;]/u.test(raw))return null;
+ let q=raw.toLocaleLowerCase('ru-RU').replace(/ё/g,'е').trim();
+ const name='(?:сей вео|сейв ео|сей ви|сей-вео|сейв-ео|сейвео|сэйвео|сейвио|сейвеу|сэйви|сейви|сэйва|сейва|сэй|сей|seyveo)';
+ const sep='[,.!?…:—–\\s]+';
+ const leading=new RegExp('^'+name+sep,'u');
+ q=q.replace(leading,'').replace(/^(?:(?:ну|слушай|скажи|пожалуйста|эй|а)[,.!?…:\s]+){1,3}/u,'').replace(leading,'');
+ q=q.replace(new RegExp(sep+name+'[.!?…\\s]*$','u'),'').replace(/[.!?…]+$/u,'').replace(/\s+/g,' ').trim();
+ const greet=q.match(/^(?:привет|приветик|здравствуй|здравствуйте|доброе утро|добрый день|добрый вечер|доброй ночи)[,.!?…:\s]+(.+)$/u);
+ if(greet)q=greet[1].replace(leading,'').trim();
+ if(/^(?:как дела|как ты|как у тебя дела|как дела у тебя|как твои дела|как ты себя чувствуешь|как ты сегодня|как делишки|как делы|как жизнь|как оно|че как|чо как|ну как ты|как поживаешь|как дела то|как ты там|как делишки у тебя|как настроение|как твое настроение|как у тебя настроение|как сегодня дела|как дела сегодня|у тебя все хорошо|все хорошо у тебя|как твои делишки|как у тебя делишки|как ты поживаешь|как у тебя сегодня дела|как твои дела сегодня|как самочувствие|как дела[,.!?\s]+как настроение)$/u.test(q))return 'как дела';
+ if(/^(?:привет|приветик|здравствуй|здравствуйте|доброе утро|добрый день|добрый вечер|доброй ночи|ты тут|ты здесь|ты на связи|ты меня слышишь|слышишь меня|ты со мной|ты рядом|спасибо(?: большое)?|благодарю(?: тебя)?|молодец|отлично|класс|супер)$/u.test(q))return q;
+ return null;
+}
+
 function createLocalSmallTalk(personality){
  const rotation=new Map();
  return raw=>{
   if(typeof raw!=='string'||raw.length>180||/[\r\n;]/u.test(raw))return null;
-  const q=raw.toLocaleLowerCase('ru-RU').replace(/ё/g,'е').trim().replace(/^(?:сэйви|сейви|сэйва|сейва|сэй|сей|seyveo)[,.!?:\s]+/u,'').replace(/[.!?…]+$/u,'').replace(/\s+/g,' ').trim();
+  const q=canonicalSmallTalk(raw);if(!q)return null;
   let group=null;
-  if(/^(?:как дела|как ты|как у тебя дела|как дела у тебя|как твои дела|как ты себя чувствуешь|как делишки|как делы|как жизнь|как оно|че как|чо как|ну как ты|как поживаешь|как дела то|как ты там|как делишки у тебя|как настроение|как твое настроение|как у тебя настроение|как сегодня дела|как дела сегодня|у тебя все хорошо|все хорошо у тебя)$/u.test(q))group='mood';
+  if(q==='как дела')group='mood';
   else if(/^(?:привет|приветик|здравствуй|здравствуйте)$/u.test(q))group='hello';
   else if(q==='доброе утро')group='morning';
   else if(q==='добрый день')group='day';
