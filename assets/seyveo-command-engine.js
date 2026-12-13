@@ -255,6 +255,9 @@ const grammar=[
  ['radio.next',/^(?:следующая станция|следующую станцию|следующая радиостанция|переключи на следующую (?:радио)?станцию|включи следующую (?:радио)?станцию)$/],
  ['radio.previous',/^(?:предыдущая станция|предыдущую станцию|предыдущая радиостанция|верни предыдущую (?:радио)?станцию)$/],
  ['radio.stop',/^(?:выключи радио|останови радио|пауза радио)$/],
+ ['music.recommend',/^(?:посоветуй (?:мне )?(?:музыку|песни|что послушать)|что (?:мне )?послушать|подбери (?:мне )?музыку(?: по моему вкусу)?|покажи (?:музыку |песни )?в моем вкусе)$/u],
+ ['music.recommend.play',/^(?:включи|поставь|проиграй) (?:мне )?(?:музыку по моему вкусу|музыку в моем вкусе|подборку в моем вкусе|рекомендованную музыку)$/u],
+ ['music.recommend.less',/^(?:рекомендуй реже (?:эту песню|этот трек)|не рекомендуй (?:эту песню|этот трек)|эту песню рекомендуй реже)$/u],
  ['music.favorites.shuffle',/^(?:включи|поставь|проиграй) (?:мое избранное|избранное|избранные песни|любимые песни|любимую музыку) (?:вперемешку|в случайном порядке)$/],
  ['music.favorites.play',/^(?:включи|поставь|проиграй) (?:мое избранное|избранное|избранные песни|любимые песни|любимую музыку)$/],
  ['music.playlist.play',/^(?:включи|поставь|проиграй) (?:мне )?(?:мой )?плейлист (.+)$/u],
@@ -622,6 +625,8 @@ function musicSelection(q){
  return null;
 }
 function musicSafety(q){
+ // Only the exact explicit preference request is an exception to cancellation.
+ if(/^не рекомендуй (?:эту песню|этот трек)$/u.test(q))return null;
  const mediaWords=/(?:музык|музон|радио|песн|трек|пауз|избранн|звездоч|громкост|звук|перемеш|повтор|очеред|плеер)/u;
  const negative=q.match(/^(?:(?:ну|слушай|ой|пожалуйста)[,\s]+)*(?:не надо|не нужно|не стоит|не хочу|не)\s+(.+)$/u);
  if(negative&&mediaWords.test(negative[1]))return {q,intent:'music.nochange'};
@@ -1099,6 +1104,26 @@ function execute(intent,q,step,scope='text'){
   return reply(intent==='music.queue'?'Открываю очередь воспроизведения.':'Открываю музыку.','requested');
  }
  case 'music.library.count':return Number.isInteger(st?.libraryCount)?reply('В твоей медиатеке '+st.libraryCount+' '+ruCountForm(st.libraryCount,['аудиофайл','аудиофайла','аудиофайлов'])+'.'):reply('Медиатека пока недоступна.','unavailable');
+ case 'music.recommend':case 'music.recommend.play':case 'music.recommend.less':{
+  if(w.SEYVEO_DISCREET_MODE===true)return reply('Открой личную медиатеку.','unavailable');
+  const dock=w.SEYVEO_MUSIC_DOCK;
+  if(intent==='music.recommend.less'){
+   if(!st?.playing||st.source==='radio'||!st.trackId||typeof dock?.recommendLessTrack!=='function')return reply('Включи местную песню, чтобы изменить рекомендации.','unavailable');
+   return dock.recommendLessTrack(st.trackId)===true?reply('Учту это в подборке по твоему вкусу.','changed'):reply('Не удалось сохранить предпочтение.','error');
+  }
+  if(st?.libraryLoading)return reply('Медиатека ещё загружается.','unavailable');
+  const selection=dock?.voiceRecommendations?.();
+  if(!selection||!Array.isArray(selection.tracks))return reply('Музыкальные рекомендации сейчас недоступны.','unavailable');
+  const tracks=selection.tracks.filter(t=>typeof t.id==='string'&&typeof t.title==='string');
+  if(!tracks.length)return reply('Пока нет подходящих записей в медиатеке. Добавь любимые песни или послушай музыку, чтобы появилась подборка.','unavailable');
+  const basis=selection.basis==='taste'?'По истории прослушивания':'Из избранного';
+  if(intent==='music.recommend.play'){
+   const ids=[...new Set(tracks.map(t=>t.id))];
+   return music?.studioPlayCollection?.(ids,ids[0])===true?reply('Запускаю подборку. '+basis+'.','requested'):reply('Не удалось запустить подборку.','unavailable');
+  }
+  const names=tracks.slice(0,3).map(t=>'«'+t.title.slice(0,100)+'»'+(t.artist?' — '+String(t.artist).slice(0,80):''));
+  return reply(basis+' могу предложить: '+names.join('; ')+'. Если захочешь, скажи: включи музыку по моему вкусу.');
+ }
  case 'music.favorites.play':case 'music.favorites.shuffle':
  case 'music.select.artist':case 'music.select.album':case 'music.select.track':case 'music.select.genre':case 'music.select.named':{
   if(typeof music?.browseTracks!=='function'||typeof music?.studioPlayCollection!=='function')return reply('Медиатека пока недоступна.','unavailable');
