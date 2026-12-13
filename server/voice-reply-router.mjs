@@ -1,7 +1,7 @@
 /* Living Dialogue: read-only voice routing prototype. Not loaded by production.
  * Readiness must be supplied by a verified local audio-cache inventory.
  * Routing never executes actions, synthesizes audio or invokes a model. */
-export function createVoiceReplyRouter({understand,personality={},isReady=()=>false}={}){
+export function createVoiceReplyRouter({understand,personality={},isReady=()=>false,character=null}={}){
  if(typeof understand!=='function')throw new TypeError('Trusted command parser required');
  const cursors=new Map();
  const normalize=text=>text.toLocaleLowerCase('ru-RU').replace(/ё/g,'е').replace(/^(?:сэйви|сейви|сэйва|сейва|сэй|сей|seyveo)[,.!?:\s]+/u,'').replace(/[,.!?;:…]+/g,' ').replace(/\s+/g,' ').trim();
@@ -17,9 +17,10 @@ export function createVoiceReplyRouter({understand,personality={},isReady=()=>fa
   const suffix=intent?.startsWith('social.')?intent.slice(7):'';
   return social.has(suffix)?suffix:null;
  }
- function choose(group){
+ function choose(group,context){
   const pool=Array.isArray(personality[group])?[...new Set(personality[group].filter(p=>typeof p==='string'&&p.length>=2&&p.length<=170&&isReady(p)===true))]:[];
   if(!pool.length)return null;
+  if(character)return character.choose(group,pool,{context});
   let next=(cursors.get(group)||0)%pool.length;
   const text=pool[next];cursors.set(group,next+1);return text;
  }
@@ -30,9 +31,13 @@ export function createVoiceReplyRouter({understand,personality={},isReady=()=>fa
   // Preserve the full utterance. Do not silently truncate it into a command.
   if(text.length>1000)return {kind:'clarify',reason:'too-long'};
   let intent=null;try{intent=understand(text)||null}catch{return {kind:'clarify',reason:'parser-unavailable'}}
+  const preference=character?.control(text);
+  if(preference)return preference;
   const group=category(intent,q);
   if(group){
-   const answer=choose(group);
+   if(group==='joke'&&character?.snapshot().humor===false)return {kind:'character-reply',answer:'Договорились без шуток. Если передумаешь, скажи «можно шутить».'};
+   const answer=choose(group,context);
+   if(group==='joke'&&character&&!answer&&dialogue)return {kind:'intelligence',text,context:Array.isArray(context)?context.slice(-3):[]};
    return answer?{kind:'ready',intent,group,answer}:{kind:'existing',intent,reason:'no-ready-clip'};
   }
   if(intent)return {kind:'command',intent,text};
