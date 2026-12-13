@@ -2358,7 +2358,11 @@ function resumeLocalMusic(){
 }
 // Shared transport API for the studio; no independent playback session.
 function studioSelect(file,autoplay=true){if(!file)return false;if(!isRadio()&&tracks[index]===file){if(autoplay){miniDismissed=false;syncResume();if(audio.paused)smoothPlay()?.catch?.(()=>{})}return true}let at=tracks.indexOf(file);if(isRadio()||at<0){at=localTracks.indexOf(file);if(at<0)return false;tracks=localTracks}return switchTrack(at,autoplay)}
-function studioSeek(fraction){if(!Number.isFinite(audio.duration)||audio.duration<=0)return;mixCancel();clearTimeout(seekTimer);seekTimer=0;seekPreview=null;try{audio.currentTime=Math.max(0,Math.min(1,fraction))*audio.duration;updateTime();savePosition(true)}catch{}}
+function studioSeek(fraction){
+ if(isRadio()||index<0||!Number.isFinite(fraction)||!Number.isFinite(audio.duration)||audio.duration<=0)return false;
+ mixCancel();clearTimeout(seekTimer);seekTimer=0;seekPreview=null;
+ try{audio.currentTime=Math.max(0,Math.min(1,fraction))*audio.duration;updateTime();savePosition(true);return true}catch{return false}
+}
 function restartCurrentQueue(){
  if(!tracks.length||isRadio()||!queueFinished)return false;
  const order=queueOrder();if(!order.length)return false;
