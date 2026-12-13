@@ -615,6 +615,7 @@ function musicSafety(q){
 function matchSpoken(q){
  if(/^(?:(?:ой|ну)[,\s]+)?нет[,\s]+(?:я )?не это имел(?:а)? в виду$/u.test(q))return {q,intent:'conversation.correction'};
  const safe=musicSafety(q);if(safe)return safe;
+ if(/^перенеси (?:дело|задачу)(?:\s+.+)?$/u.test(q))return {q,intent:'tasks.move'};
  const missing=q.match(/^(?:включи|поставь|проиграй|выбери) (?:мне )?(исполнителя|группу|альбом|песню|трек|композицию|радиостанцию)$/u);
  if(missing){const kind=({исполнителя:'artist',группу:'artist',альбом:'album',песню:'track',трек:'track',композицию:'track',радиостанцию:'radio'})[missing[1]];return {q,intent:'music.clarify.'+kind};}
  if(/^(?:включи|поставь) (?:мне )?(?:что-нибудь|что нибудь) (?:спокойное|расслабляющее|веселое|энергичное)$/u.test(q))return {q,intent:'music.mood.clarify'};
@@ -1060,7 +1061,75 @@ function execute(intent,q,step){
  const action=aliases[intent]&&w.SEYVEO_MUSIC_ACTIONS?.handle?.(aliases[intent]);
  return action?{...action,intent}:reply('Эта функция сейчас недоступна.','unavailable');
 }
+// Task rescheduling is a bounded draft, never an implicit write.
+function taskMoveConversation(raw,scope){
+ const q=normalize(raw);
+ const existing=hasPendingConversation(scope)&&pendingConversation.kind==='task.move'?pendingConversation:null;
+ const start=q.match(/^перенеси (?:дело|задачу)(?:\s+(.+))?$/u);
+ if(!start&&!existing)return null;
+ if(existing)clearConversation();
+ const reply=(message,status='clarify')=>result('tasks.move',message,status);
+ if(w.SEYVEO_DISCREET_MODE===true)return reply('Открой личные планы в разделе «Мои дела».','unavailable');
+ const api=w.SEYVEO_PERSONAL_TASK_TOOLS,rows=api?.voiceList?.();
+ if(!Array.isArray(rows))return reply('Список дел сейчас недоступен.','unavailable');
+ const keep=(draft,message)=>{
+  pendingConversation={...draft,kind:'task.move',scope,route:location.hash,until:Date.now()+(scope==='voice'?85000:30000)};
+  return reply(message);
+ };
+ const dateOf=value=>{
+  const parts=w.SEYVEO_REMINDER_NL?.parseParts?.(value,new Date(),true);
+  if(!parts?.date||parts.error||parts.rest||parts.time)return '';
+  const now=new Date(),today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+  return parts.date>=today?parts.date:'';
+ };
+ const find=name=>rows.filter(t=>musicSelectionKey(t.title)===musicSelectionKey(name));
+ const snapshot=t=>({id:t.id,title:t.title,originalDue:t.due||'',originalTime:t.time||''});
+ const current=d=>rows.find(t=>t.id===d.id&&!t.done&&t.title===d.title&&(t.due||'')===d.originalDue&&(t.time||'')===d.originalTime);
+ const review=(d,date)=>{
+  if(d.originalDue===date)return reply('Дело уже назначено на этот день.','unchanged');
+  return keep({...d,date,stage:'confirm'},'Перенести «'+d.title+'» на '+date.split('-').reverse().join('.')+(d.originalTime?' в '+d.originalTime:'')+'? Скажи «да» или уточни дату.');
+ };
+ if(!start&&existing){
+  if(/^(?:нет|отмена|отмени|не надо|забудь|передумал(?:а)?)$/u.test(q))return reply('Хорошо, ничего не меняю.','unchanged');
+  if(existing.stage==='confirm'&&/^(?:да|подтверждаю|переноси|все верно)$/u.test(q)){
+   if(!current(existing))return reply('Дело изменилось. Начни перенос заново.','unavailable');
+   if(dateOf(existing.date.split('-').reverse().join('.'))!==existing.date)return reply('Дата уже не подходит. Начни перенос заново.','unavailable');
+   return api.rescheduleMany?.([existing.id],existing.date)===true?reply('Перенесла дело на '+existing.date.split('-').reverse().join('.')+'.','changed'):reply('Не удалось перенести дело.','error');
+  }
+  if(parseSpoken(raw))return null;
+  if(existing.stage==='name'){
+   const found=find(q);
+   if(found.length!==1)return reply(found.length?'Есть несколько дел с таким названием. Выбери нужное в списке.':'Не нашла дело с таким названием. Начни перенос заново.','unavailable');
+   if(found[0].done)return reply('Это дело уже выполнено.','unavailable');
+   const d=snapshot(found[0]);
+   return existing.date?review(d,existing.date):keep({...d,stage:'date'},'На какой день перенести «'+d.title+'»?');
+  }
+  if(!current(existing))return reply('Дело изменилось. Начни перенос заново.','unavailable');
+  const value=q.replace(/^(?:(?:нет[, ]+|лучше\s+|тогда\s+)){1,3}/u,'');
+  const date=dateOf(value);
+  if(date)return review(existing,date);
+  // Only a date-like answer or a premature yes keeps this draft alive.
+  if(/^(?:да|на\s+|в\s+|сегодня|завтра|послезавтра|\d|понедельник|вторник|среду|четверг|пятницу|субботу|воскресенье)/u.test(value))
+   return keep({...existing,date:'',stage:'date'},'Уточни один день переноса, например завтра.');
+  return null;
+ }
+ clearConversation();
+ const body=start[1]||'';
+ const split=body.match(/^(.*?)\s+на\s+(.+)$/u);
+ const name=split?split[1]:body;
+ const bareDate=body.match(/^на\s+(.+)$/u);
+ const date=split?dateOf(split[2]):bareDate?dateOf(bareDate[1]):'';
+ if(!name||bareDate||/^(?:это|эту|текущее|текущую)$/u.test(name))
+  return keep({stage:'name',date},'Какое дело перенести? Назови его.');
+ const found=find(name);
+ if(found.length!==1)return reply(found.length?'Есть несколько дел с таким названием. Выбери нужное в списке.':'Не нашла дело с таким названием.','unavailable');
+ if(found[0].done)return reply('Это дело уже выполнено. Сначала восстанови его.','unavailable');
+ const d=snapshot(found[0]);
+ return date?review(d,date):keep({...d,stage:'date'},'На какой день перенести «'+d.title+'»?');
+}
+
 function handle(raw,{scope='text'}={}){
+ const move=taskMoveConversation(raw,scope);if(move)return move;
  const parsed=resolveConversation(raw,scope)||parseSpoken(raw);if(!parsed)return null;
  const {q,intent}=parsed;
  try{const out=execute(intent,q,parsed.step);rememberClarification(parsed,out,scope);return out}catch(error){console.error('[SEYVEO Command]',intent,error);return result(intent,'Не удалось выполнить команду. Попробуй ещё раз.','error')}
@@ -1094,5 +1163,5 @@ function fallback(raw,kind){
  const lines=fallbackPools[key],id='fallback:'+key,i=rotation.get(id)||0;rotation.set(id,(i+1)%lines.length);
  return result('fallback.'+key,lines[i],key==='unclear'?'clarify':'answer');
 }
-w.SEYVEO_COMMAND=Object.freeze({understand,handle,understandQuick,handleQuick,fallback,clearConversation,hasPendingConversation,version:18,intents:()=>[...grammar.map(x=>x[0]),'music.nochange','music.mood.clarify','conversation.correction',...['artist','album','track','radio'].map(k=>'music.clarify.'+k)]});
+w.SEYVEO_COMMAND=Object.freeze({understand,handle,understandQuick,handleQuick,fallback,clearConversation,hasPendingConversation,version:19,intents:()=>[...grammar.map(x=>x[0]),'music.nochange','music.mood.clarify','conversation.correction',...['artist','album','track','radio'].map(k=>'music.clarify.'+k)]});
 })();
