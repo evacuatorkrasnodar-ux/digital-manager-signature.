@@ -228,7 +228,11 @@ const grammar=[
  ['radio.next',/^(?:следующая станция|следующую станцию|следующая радиостанция|переключи на следующую (?:радио)?станцию|включи следующую (?:радио)?станцию)$/],
  ['radio.previous',/^(?:предыдущая станция|предыдущую станцию|предыдущая радиостанция|верни предыдущую (?:радио)?станцию)$/],
  ['radio.stop',/^(?:выключи радио|останови радио|пауза радио)$/],
- ['music.favorites.play',/^(?:включи|поставь|проиграй) (?:мое избранное|избранное|избранные песни|любимые песни)$/],
+ ['music.favorites.shuffle',/^(?:включи|поставь|проиграй) (?:мое избранное|избранное|избранные песни|любимые песни|любимую музыку) (?:вперемешку|в случайном порядке)$/],
+ ['music.favorites.play',/^(?:включи|поставь|проиграй) (?:мое избранное|избранное|избранные песни|любимые песни|любимую музыку)$/],
+ ['music.select.artist',/^(?:включи|поставь|проиграй) (?:мне )?(?:песни (?:группы |исполнителя )?|исполнителя |группу )(.+)$/u],
+ ['music.select.album',/^(?:включи|поставь|проиграй) (?:мне )?альбом (.+)$/u],
+ ['music.select.track',/^(?:включи|поставь|проиграй) (?:мне )?(?:песню|трек|композицию) (.+)$/u],
  ['music.library.count',/^(?:сколько у меня (?:песен|треков|композиций)|сколько песен в медиатеке)$/],
  ['music.remaining',/^(?:сколько осталось (?:до конца (?:песни|трека)|играть)|сколько еще (?:играет|играть) (?:песня|трек))$/],
  ['care.progress',/^(?:как (?:там )?моя забота|покажи прогресс заботы|какой у меня прогресс|как мои цели заботы)$/],
@@ -564,11 +568,27 @@ const spokenAliases=Object.freeze({
  "громкость на максимум": "громкость 100 процентов",
  "громкость на полную": "громкость 100 процентов"
 });
+const musicGenreNames=Object.freeze({
+ 'рок':'rock','русский рок':'russian rock','rock':'rock','поп':'pop','поп музыку':'pop','поп-музыку':'pop','русский поп':'russian pop','pop':'pop','джаз':'jazz','jazz':'jazz','классику':'classical','классика':'classical','классическую музыку':'classical','classical':'classical','электронную музыку':'electronic','электронику':'electronic','electronic':'electronic','танцевальную музыку':'dance','диско':'dance','dance':'dance','хип-хоп':'hip hop','хип хоп':'hip hop','рэп':'hip hop','rap':'hip hop','инди':'indie','шансон':'russian chanson','кантри':'country','блюз':'blues','соул':'soul','фолк':'folk'
+});
+function musicSelectionKey(v){return String(v??'').normalize('NFKC').toLocaleLowerCase('ru-RU').replace(/ё/g,'е').replace(/^[«"“]+|[»"”]+$/g,'').replace(/\s+/g,' ').trim()}
+function musicSelection(q){
+ const m=q.match(/^(?:включи|поставь|проиграй|хочу) (?:мне )?(.+)$/u);if(!m)return null;
+ const name=musicSelectionKey(m[1].replace(/^(?:жанр |музыку в жанре )/u,''));
+ if(Object.hasOwn(musicGenreNames,name))return {q,intent:'music.select.genre'};
+ if(/^(?:жанр |музыку в жанре )/u.test(m[1]))return {q,intent:'music.select.genre'};
+ // Unqualified names are supported only if present exactly in the existing library.
+ // Never guess a music intent for unrelated commands.
+ if(q.startsWith('хочу '))return null;
+ const rows=w.SEYVEO_MUSIC?.browseTracks?.()||[];
+ if(name&&rows.some(t=>musicSelectionKey(t.artist)===name||musicSelectionKey(t.title)===name||musicSelectionKey(t.album)===name))return {q,intent:'music.select.named'};
+ return null;
+}
 function matchSpoken(q){
  const direct=grammar.find(x=>x[1].test(q));if(direct)return {q,intent:direct[0]};
  const canonical=Object.hasOwn(spokenAliases,q)?spokenAliases[q]:null;
  if(canonical){const found=grammar.find(x=>x[1].test(canonical));if(found)return {q:canonical,intent:found[0]};}
- return null;
+ return musicSelection(q);
 }
 function parseSpoken(raw){
  const q=normalize(raw);if(!q)return null;
@@ -599,7 +619,7 @@ const quickAliases=Object.freeze({
 });
 const smallVolume=/^(?:сделай )?(?:чуть(?: чуть)?|чуток|немного|слегка) (?:по)?(тише|громче)$/u;
 const relativeVolume=/^(убавь|прибавь|уменьши|увеличь)(?: (?:звук|громкость))? на (\d{1,3}|пять|десять|пятнадцать|двадцать|двадцать пять|тридцать|сорок|пятьдесят)(?:\s*%| процентов?)?$/u;
-const quickAllowed=new Set(['music.play','music.pause','music.next','music.previous','music.quieter','music.louder','music.volume','music.mute','music.unmute','music.restart','music.favorite','music.favorite.remove','radio.next','radio.previous','radio.stop','music.favorites.play','music.what','music.volume.status','music.repeat.one','music.repeat.all','music.repeat.off','music.shuffle.on','music.shuffle.off','radio.play']);
+const quickAllowed=new Set(['music.play','music.pause','music.next','music.previous','music.quieter','music.louder','music.volume','music.mute','music.unmute','music.restart','music.favorite','music.favorite.remove','radio.next','radio.previous','radio.stop','music.favorites.play','music.favorites.shuffle','music.select.artist','music.select.album','music.select.track','music.select.genre','music.select.named','music.what','music.volume.status','music.repeat.one','music.repeat.all','music.repeat.off','music.shuffle.on','music.shuffle.off','radio.play']);
 function parseQuick(raw){
  const q=normalize(raw).replace(/[,]+/g,' ').replace(/\s+/g,' ').trim();if(!q)return null;
  const bare=q.replace(/^(?:ну|давай|ой) /u,'');
@@ -696,11 +716,46 @@ function execute(intent,q,step){
   return reply(intent==='music.queue'?'Открываю очередь воспроизведения.':'Открываю музыку.','requested');
  }
  case 'music.library.count':return Number.isInteger(st?.libraryCount)?reply('В твоей медиатеке '+st.libraryCount+' аудиофайлов.'):reply('Медиатека пока недоступна.','unavailable');
- case 'music.favorites.play':{
-  if(st?.libraryLoading&&!st?.libraryCount)return reply('Медиатека ещё загружается.','unavailable');
-  const ids=(music?.browseTracks?.()||[]).filter(t=>t.favorite).map(t=>t.artKey).filter(Boolean);
-  if(!ids.length)return reply('В избранном пока нет песен.','unavailable');
-  return music.studioPlayCollection?.(ids,ids[0])===true?reply('Запускаю избранное.','requested'):reply('Не удалось запустить избранное.','unavailable');
+ case 'music.favorites.play':case 'music.favorites.shuffle':
+ case 'music.select.artist':case 'music.select.album':case 'music.select.track':case 'music.select.genre':case 'music.select.named':{
+  if(typeof music?.browseTracks!=='function'||typeof music?.studioPlayCollection!=='function')return reply('Медиатека пока недоступна.','unavailable');
+  if(st?.libraryLoading)return reply('Медиатека ещё загружается.','unavailable');
+  const rows=music.browseTracks();
+  if(!Array.isArray(rows))return reply('Медиатека пока недоступна.','unavailable');
+  let chosen=[], label='', kind=intent.split('.').pop();
+  const fav=intent.startsWith('music.favorites.');
+  if(fav){chosen=rows.filter(t=>t.favorite===true);label='избранное';}
+  else{
+   const raw=kind==='artist'?q.match(/^(?:включи|поставь|проиграй) (?:мне )?(?:песни (?:группы |исполнителя )?|исполнителя |группу )(.+)$/u)?.[1]:
+    kind==='album'?q.match(/^(?:включи|поставь|проиграй) (?:мне )?альбом (.+)$/u)?.[1]:
+    kind==='track'?q.match(/^(?:включи|поставь|проиграй) (?:мне )?(?:песню|трек|композицию) (.+)$/u)?.[1]:
+    q.match(/^(?:включи|поставь|проиграй|хочу) (?:мне )?(.+)$/u)?.[1];
+   const name=musicSelectionKey(raw?.replace(/^(?:жанр |музыку в жанре )/u,''));
+   if(!name)return reply('Уточни, что включить.','clarify');
+   const exact=k=>rows.filter(t=>musicSelectionKey(t[k])===name);
+   if(kind==='named'){
+    const kinds=['artist','album','title'].filter(k=>exact(k).length);
+    if(kinds.length!==1)return reply('Уточни: исполнитель, альбом или песня?','clarify');
+    kind=kinds[0]==='title'?'track':kinds[0];
+   }
+   if(kind==='genre'){
+    const tag=Object.hasOwn(musicGenreNames,name)?musicGenreNames[name]:null;
+    chosen=rows.filter(t=>musicSelectionKey(t.genre)===name||(tag&&Array.isArray(t.genreTags)&&t.genreTags.includes(tag)));
+   }else chosen=exact(kind==='track'?'title':kind);
+   if(kind==='track'&&chosen.length>1)return reply('Нашла несколько песен с таким названием. Уточни исполнителя или выбери запись в медиатеке.','clarify');
+   if(kind==='album'&&new Set(chosen.map(t=>musicSelectionKey(t.artist))).size>1)return reply('Нашла одноимённые альбомы разных исполнителей. Уточни исполнителя.','clarify');
+   label=kind==='artist'?chosen[0]?.artist:kind==='album'?chosen[0]?.album:kind==='track'?chosen[0]?.title:name;
+  }
+  const ids=[...new Set(chosen.map(t=>t.artKey).filter(id=>typeof id==='string'&&id.length))];
+  if(!ids.length)return reply(fav?'В избранном пока нет песен.':'В твоей медиатеке не нашла подходящих записей.','unavailable');
+  const shuffled=intent==='music.favorites.shuffle';
+  const start=shuffled?ids[Math.floor(Math.random()*ids.length)]:ids[0];
+  if(music.studioPlayCollection(ids,start)!==true)return reply('Не удалось запустить подборку.','unavailable');
+  if(shuffled&&ids.length>1&&music.state?.().shuffle!==true){
+   music.studioShuffle?.();
+   if(music.state?.().shuffle!==true)return reply('Запускаю избранное, но перемешивание включить не удалось.','requested');
+  }
+  return reply('Запускаю '+(fav?'избранное'+(shuffled&&ids.length>1?' вперемешку':''):'«'+label+'»')+'.','requested');
  }
  case 'music.remaining':{
   if(!audio||st?.source==='radio'||st?.trackIndex<0||!Number.isFinite(audio.duration)||audio.duration<=0)return reply('Длительность записи сейчас неизвестна.','unavailable');
@@ -824,5 +879,5 @@ function fallback(raw,kind){
  const lines=fallbackPools[key],id='fallback:'+key,i=rotation.get(id)||0;rotation.set(id,(i+1)%lines.length);
  return result('fallback.'+key,lines[i],key==='unclear'?'clarify':'answer');
 }
-w.SEYVEO_COMMAND=Object.freeze({understand,handle,understandQuick,handleQuick,fallback,version:10,intents:()=>grammar.map(x=>x[0])});
+w.SEYVEO_COMMAND=Object.freeze({understand,handle,understandQuick,handleQuick,fallback,version:11,intents:()=>grammar.map(x=>x[0])});
 })();
