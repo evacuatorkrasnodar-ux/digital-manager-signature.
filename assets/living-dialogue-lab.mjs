@@ -1,4 +1,5 @@
 import {createLivingDialogue} from '../server/living-dialogue.mjs';
+import {createNavigationTopicSupport} from '../server/navigation-topic-support.mjs';
 const $=id=>document.getElementById(id);
 const voice=window.SEYVEO_PRIVATE_VOICE,cmd=window.SEYVEO_COMMAND,scope='living-dialogue-lab';
 const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -67,9 +68,10 @@ async function accept(text){
  note('Ты: '+text);const result=await dialogue.accept(text);
  if(result.kind==='error'){note('Ошибка испытания. Проверь сервер, голос и разрешения.');stop()}
 }
-if(!privateHost||!voice||!cmd){status('Нужен личный сервер SEYVEO');$('start').disabled=true}
+if(!privateHost||!voice||!cmd||!window.SEYVEO_INTENT_NAV){status('Нужен личный сервер SEYVEO');$('start').disabled=true}
 else{
- dialogue=createLivingDialogue({understand:cmd.understand,confirmTopics:true,isReady:()=>false,releaseMic,play,askIntelligence,
+ const support=createNavigationTopicSupport({understandCommand:cmd.understand,understandNavigation:window.SEYVEO_INTENT_NAV.understand});
+ dialogue=createLivingDialogue({understand:support.understand,topics:support.topics,confirmTopics:true,isReady:()=>false,releaseMic,play,askIntelligence,
  // No cache inventory is available in this page. Never claim a clip is ready.
  existingReply:async({intent})=>{const safe={hello:'Привет!',presence:'Я здесь.',thanks:'Пожалуйста.',identity:'Я Сэйви.'};return {text:safe[intent]||'Давай поговорим.'}},
  executeCommand:async({intent})=>{note('Распознана команда: '+intent+' (не выполнена)');return {text:'Команда распознана. Это испытательный режим.'}},
