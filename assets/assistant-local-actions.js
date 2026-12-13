@@ -72,45 +72,46 @@ function executePlan(plan){
 }
 /* Short-lived unfinished conversational intent. The same typed and voice
  * entry point uses this. Session-only memory; no second calendar store. */
-const CONTEXT_KEY='seyveo-pending-reminder-v1';
+// Unfinished reminder data stays in RAM; discard legacy session drafts.
 let pendingReminder=null;
-try{
- const item=JSON.parse(sessionStorage.getItem(CONTEXT_KEY)||'null');
- if(item&&typeof item.title==='string'&&Date.now()-item.at<20*60000)pendingReminder=item;
-}catch{}
+try{sessionStorage.removeItem('seyveo-pending-reminder-v1')}catch{}
 function rememberReminder(value){
- pendingReminder=value?{title:value.title,date:value.date||'',time:value.time||'',at:Date.now()}:null;
- try{
-  if(pendingReminder)sessionStorage.setItem(CONTEXT_KEY,JSON.stringify(pendingReminder));
-  else sessionStorage.removeItem(CONTEXT_KEY);
- }catch{}
+ pendingReminder=value?{title:value.title,date:value.date||'',time:value.time||'',ready:value.status==='ready',at:Date.now(),route:window.location?.hash||''}:null;
+}
+function saveReminder(response){
+ const due=new Date(response.date+'T'+response.time+':00');
+ if(!response.title||!response.date||!response.time||!Number.isFinite(due.getTime())||due.getTime()<=Date.now()){
+  return {kind:'reminder',status:'clarify',message:'Это время уже прошло или указано неверно. Назови другое время.'};
+ }
+ return executePlan({kind:'calendar',draft:{status:'ready',title:response.title,date:response.date,time:response.time,remindAtStart:true}});
+}
+function followReminder(phrase){
+ const p=pendingReminder,grammar=window.SEYVEO_REMINDER_NL;
+ if(!p||!grammar)return null;
+ if(Date.now()-p.at>120000||p.route!==(window.location?.hash||'')){rememberReminder(null);return null;}
+ const text=cleanFollowup(phrase);
+ if(/^(?:да|подтверждаю|сохрани|сохраняй|записывай|все верно|всё верно)$/iu.test(text)){
+  if(!p.ready)return {kind:'reminder',status:'clarify',message:!p.title?'О чём тебе напомнить?':!p.date?'На какой день?':'Во сколько напомнить?'};
+  rememberReminder(null);
+  const out=saveReminder(p);
+  if(out.status==='clarify')rememberReminder({...p,status:'clarify'});
+  return out;
+ }
+ const response=grammar.followup(phrase,p);
+ if(!response){rememberReminder(null);return null;}
+ if(response.status==='cancelled'){rememberReminder(null);return response;}
+ rememberReminder(response);
+ if(response.status==='ready')return {kind:'reminder',status:'clarify',message:'Напомнить «'+response.title+'» на '+response.date+' в '+response.time+'? Скажи «да» или уточни дату и время.'};
+ return response;
 }
 function processReminder(phrase){
  const grammar=window.SEYVEO_REMINDER_NL;
  if(!grammar)return null;
- const fresh=grammar.fromPhrase(phrase);
- const response=fresh||grammar.followup(phrase,pendingReminder);
- if(!response){
-  if(pendingReminder)rememberReminder(null);
-  return null;
- }
- if(response.status==='cancelled'){
-  rememberReminder(null);return response;
- }
- if(response.status==='clarify'){
-  if(response.title)rememberReminder(response);
-  else rememberReminder(null);
-  return response;
- }
- if(response.status==='ready'){
-  const result=executePlan({kind:'calendar',draft:{
-   status:'ready',title:response.title,date:response.date,
-   time:response.time,remindAtStart:true
-  }});
-  if(result.status==='saved'||result.status==='already')rememberReminder(null);
-  else rememberReminder(response);
-  return result;
- }
+ const response=grammar.fromPhrase(phrase);
+ if(!response)return null;
+ clearPendingLocal();
+ if(response.status==='clarify'){rememberReminder(response);return response;}
+ if(response.status==='ready'){rememberReminder(null);return saveReminder(response);}
  return response;
 }
 /* Explicit spoken or typed water entries; never infer consumption from a question. */
@@ -149,6 +150,7 @@ function cleanFollowup(raw){
  .replace(/[.!?]+$/u,'').trim();
 }
 function followPendingLocal(raw){
+ const reminder=followReminder(raw);if(reminder)return reminder;
  const previous=pendingLocal;
  if(!previous)return null;
  if(Date.now()-previous.at>120000){clearPendingLocal();return null;}
@@ -189,6 +191,7 @@ function rememberLocalClarification(kind,phrase,plan){
  if(plan?.status!=='clarify'||!['task','calendar'].includes(kind))return;
  // Only a missing-date question is safe to resume by appending a date.
  if(!/^(?:Уточните дату\.|На какой день запланировать)/iu.test(plan.message||''))return;
+ rememberReminder(null);
  pendingLocal={kind,phrase,draft:null,at:Date.now()};
 }
 function handle(raw){
