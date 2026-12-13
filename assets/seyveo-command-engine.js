@@ -213,6 +213,7 @@ const grammar=[
  ['social.tired',/^(?:я устал(?:а)?|я сегодня устал(?:а)?|хочу немного отдохнуть)$/u],
  ['social.laugh',/^(?:ха ха(?: ха)?|хаха(?:ха)?|смешно|хорошая шутка|вот это шутка)$/u],
 
+ ['plans.care',/^(?:(?:спланируй|распланируй|организуй) (?:мне )?(?:мой )?день с учетом заботы|помоги (?:мне )?спланировать день с учетом заботы|(?:составь|предложи) (?:мне )?план заботы(?: на сегодня)?|что (?:у меня )?(?:осталось|еще нужно сделать) в заботе|как (?:у меня )?дела с заботой|какие (?:у меня )?цели (?:в|по) заботе)$/u],
  ['plans.dayAdvice',/^(?:(?:помоги (?:мне )?)?(?:спланируй|распланируй|организуй) (?:мне )?(?:мой )?день(?: на завтра| завтра| сегодня| на сегодня)?|помоги (?:мне )?(?:спланировать|распланировать|организовать) (?:мой )?день(?: на завтра| завтра| сегодня| на сегодня)?|(?:с чего (?:мне )?начать|что (?:мне )?сделать в первую очередь|что (?:у меня )?самое важное)(?: сегодня| завтра)?|(?:оцени|проверь) (?:мою )?нагрузку(?: на сегодня| на завтра| сегодня| завтра)?|(?:когда (?:мне )?отдохнуть|найди (?:мне )?время для отдыха)(?: сегодня| завтра)?|(?:составь|предложи) (?:мне )?план (?:на день|на сегодня|на завтра))$/u],
  ['plans.week',/^(?:что у меня|какие (?:у меня )?(?:дела|планы|встречи)|что запланировано|покажи (?:мне )?(?:планы|дела|встречи)) (?:на (?:этой|следующей) неделе|на (?:эту|следующую) неделю|на неделю)$/u],
  ['plans.free',/^(?:(?:когда (?:я свободен|я свободна|у меня есть свободное время)|(?:найди|подбери|покажи) (?:мне )?свободное время(?: для встречи)?|есть ли (?:у меня )?свободное время)(?: .+)?)$/u],
@@ -810,6 +811,38 @@ function execute(intent,q,step,scope='text'){
   return music.state?.().playing?reply('Останавливаю радио.','requested'):reply('Радио на паузе.','changed');
  }
 
+ case 'plans.care':{
+  if(w.SEYVEO_DISCREET_MODE===true)return reply('Открой личную «Заботу».','unavailable');
+  const snapshot=w.SEYVEO_CARE_WATCH?.snapshot?.();
+  if(!Array.isArray(snapshot?.readings))return reply('Данные «Заботы» сейчас недоступны.','unavailable');
+  const allowed=new Set(['water','steps','breath','eyes','sleep','stretch','outdoors','meditation','digital','morning','reading','gratitude']);
+  const readings=snapshot.readings.filter(x=>allowed.has(x?.key)&&typeof x.label==='string'&&Number.isFinite(x.goal)&&x.goal>0);
+  if(!readings.length)return reply('В «Заботе» пока нет выбранных целей с заданным значением. Настрой их под себя.');
+  const known=readings.filter(x=>Number.isFinite(x.value)&&x.value>=0);
+  const completed=known.filter(x=>x.value>=x.goal);
+  const remaining=known.filter(x=>x.value<x.goal);
+  const missing=readings.filter(x=>!known.includes(x));
+  const names=x=>x.map(r=>r.label).join(', ');
+  const status='По сегодняшним записям «Заботы»: '+(completed.length?'Цели выполнены: '+names(completed)+'. ':'')+(remaining.length?'Пока не достигнуты: '+names(remaining)+'. ':'')+(missing.length?'Нет записанных данных: '+names(missing)+'. ':'');
+  if(!/спланир|распланир|организуй|план заботы/u.test(q))return reply(status+'Это данные твоих записей, а не оценка здоровья.');
+  const rows=w.SEYVEO_CALENDAR_PICKER_DATA?.voiceSchedule?.(),engine=w.SEYVEO_CALENDAR_TIME;
+  if(!Array.isArray(rows)||typeof engine?.nearest!=='function')return reply(status+'Не удалось проверить свободное время в календаре.','unavailable');
+  const now=new Date(),pad=n=>String(n).padStart(2,'0'),date=[now.getFullYear(),pad(now.getMonth()+1),pad(now.getDate())].join('-');
+  const current=now.getHours()*60+now.getMinutes(),timed=rows.filter(x=>x.date&&x.time).map(x=>({...x,duration:x.duration||60}));
+  const possible=new Set(['eyes','stretch','outdoors','meditation','digital','breath','reading']);
+  const candidate=remaining.find(x=>possible.has(x.key));
+  let time='';
+  if(candidate&&!rows.some(x=>x.date===date&&x.source==='event'&&!x.time)){
+   for(let m=Math.ceil(Math.max(540,current+1)/30)*30;m+30<=1140;m+=30){
+    const t=pad(Math.floor(m/60))+':'+pad(m%60),local=new Date(date+'T'+t+':00');
+    if(local.getHours()!==Math.floor(m/60)||local.getMinutes()!==m%60)continue;
+    if(!engine.nearest(timed,date,t,null,{duration:30,travel:0})){time=t;break}
+   }
+  }
+  const suggestion=candidate?(time?'Можно предварительно оставить окно в '+time+' для выбранной цели «'+candidate.label+'», если тебе удобно. ':'Не нашла подходящего окна для выбранной активности до 19:00. '):'Не буду предлагать дополнительную активность без незавершенной выбранной цели. ';
+  const uncertain=rows.some(x=>x.date===date&&(!x.time||!x.duration))?' В календаре есть записи без времени или длительности, поэтому окно приблизительное.':'';
+  return reply(status+suggestion+uncertain+' Ничего не записываю и не меняю. Это бытовое планирование, не медицинская рекомендация.');
+ }
  case 'plans.dayAdvice':{
   if(w.SEYVEO_DISCREET_MODE===true)return reply('Открой личные планы.','unavailable');
   const rows=w.SEYVEO_CALENDAR_PICKER_DATA?.voiceSchedule?.(),engine=w.SEYVEO_CALENDAR_TIME;
