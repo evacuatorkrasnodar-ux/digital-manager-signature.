@@ -68,6 +68,19 @@ export function createMemoryStore(path=memoryFileLocation()){
    await write(items);
    return {items,duplicate:false};
   }),
+  update:(id,text,expectedText)=>serialize(async()=>{
+   if(typeof id!=='string'||! /^[a-f0-9-]{36}$/i.test(id))throw Error('invalid-id');
+   const note=validateNote(text);
+   const items=await read();
+   const idx=items.findIndex(x=>x.id===id);
+   if(idx<0)throw Error('unknown-id');
+   if(typeof expectedText!=='string'||items[idx].text!==expectedText)throw Error('stale-note');
+   if(items.some((x,i)=>i!==idx&&x.text.toLocaleLowerCase('ru')===note.toLocaleLowerCase('ru')))throw Error('duplicate-note');
+   if(items[idx].text===note)return items;
+   items[idx]={...items[idx],text:note};
+   await write(items);
+   return items;
+  }),
   remove:id=>serialize(async()=>{
    if(typeof id!=='string'||! /^[a-f0-9-]{36}$/i.test(id))throw Error('invalid-id');
    const items=await read();
