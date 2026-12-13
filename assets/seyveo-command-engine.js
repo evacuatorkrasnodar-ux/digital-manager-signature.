@@ -827,7 +827,7 @@ function execute(intent,q,step){
   let target=0;
   if(intent==='music.seek'){const m=q.match(/(\d{1,2})[:.](\d{2})$/);if(!m||+m[2]>59)return reply('Назови минуты и секунды, например 2:30.','clarify');target=+m[1]*60+ +m[2];if(target>audio.duration)return reply('Запись короче указанного времени.','unavailable');}
   if(intent==='music.jump'){const m=q.match(/(\d{1,3}) /);target=Math.max(0,Math.min(audio.duration,audio.currentTime+Number(m[1])*(q.endsWith('назад')?-1:1)));}
-  music.studioSeek(target/audio.duration);return reply('Перематываю запись.','requested');
+  return music.studioSeek(target/audio.duration)===true?reply('Перематываю запись.','requested'):reply('Не удалось перемотать запись.','unavailable');
  }
  case 'music.shuffle.on':case 'music.shuffle.off':{
   const wanted=intent.endsWith('.on');
