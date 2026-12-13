@@ -35,6 +35,7 @@ function execute(kind,draft){
   const old=api.getNotes();
   if(old[0]?.text===value && Date.now()-Number(old[0]?.createdAt||0)<60000)
    return {kind,status:'already',message:'Эта мысль уже записана в Блокнот.'};
+  if(old.length>=100)return {kind,status:'full',message:'В Блокноте уже 100 записей. Освободи место, чтобы сохранить новую мысль. Старые записи не удалены.'};
   const record={id:String(Date.now())+'-'+Math.random().toString(36).slice(2),text:value,createdAt:Date.now()};
   if(!api.putNotes([record,...old]))return {kind,status:'error',message:'Не удалось сохранить запись. Проверьте память устройства.'};
   return {kind,status:'saved',message:'Готово! Записала в Блокнот.'};
@@ -142,14 +143,16 @@ function careSleep(raw){
 function handle(raw){
  const water=careWater(raw);if(water)return water;
  const sleep=careSleep(raw);if(sleep)return sleep;
- const reminder=processReminder(String(raw||'').trim());
- if(reminder)return reminder;
  const phrase=typeof raw==='string'?raw.trim():'';
  if(!phrase)return null;
+ // Explicit notebook instructions keep their content even when it mentions a task or meeting.
+ const notePlan=window.SEYVEO_NOTE_NL?.(phrase);
+ if(notePlan){rememberReminder(null);return execute('note',notePlan);}
+ const reminder=processReminder(phrase);
+ if(reminder)return reminder;
  const sequence=[
   ['task',window.SEYVEO_TASK_NL],
-  ['calendar',window.SEYVEO_CALENDAR_NL],
-  ['note',window.SEYVEO_NOTE_NL]
+  ['calendar',window.SEYVEO_CALENDAR_NL]
  ];
  for(const [kind,parser] of sequence){
   const plan=typeof parser==='function'?parser(phrase):null;
