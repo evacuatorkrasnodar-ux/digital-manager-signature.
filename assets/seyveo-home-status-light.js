@@ -1,5 +1,5 @@
-/* SEYVEO · one living Home status, four truthful states and a single light pass.
-   No perpetual marquee, fabricated speech or network-connectivity promises. */
+/* SEYVEO · one living Home status with real voice lifecycle states.
+   Audio playback and microphone events drive the neutral silver indicator. */
 (()=>{
  'use strict';
  const root=document.documentElement;
@@ -15,6 +15,7 @@
  }
  const words=Object.freeze({
   online:'Сэйви · на связи',
+  listening:'Сэйви · слушает',
   thinking:'Сэйви · думает',
   speaking:'Сэйви · говорит',
   offline:'Сэйви · нет связи'
@@ -29,6 +30,7 @@
  line.setAttribute('aria-live','polite');
  line.setAttribute('aria-atomic','true');
  let state='',assistantPhase='online',phaseTimer=0;
+ let wakeState=window.SEYVEO_WAKE?.state?.()||{},voiceStage='idle';
  let lightTimer=0,lastPassAt=0,lastInteractionAt=Date.now();
  const reduceMotion=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  const homeVisible=()=>!document.hidden&&!home.hidden&&
@@ -50,7 +52,12 @@
   lightTimer=setTimeout(()=>line.classList.remove('sv-home-status-light-running'),1850);
  }
  function refresh({onEntry=false}={}){
-  const next=navigator.onLine===false?'offline':assistantPhase;
+  const actualPhase=voiceStage==='playing'?'speaking':
+   voiceStage==='preparing'?'thinking':
+   assistantPhase!=='online'?assistantPhase:
+   wakeState.replying?'thinking':
+   wakeState.active&&wakeState.armed&&wakeState.ready?'listening':'online';
+  const next=navigator.onLine===false?'offline':actualPhase;
   if(next!==state){
    state=next;
    base.textContent=words[state];
@@ -74,9 +81,24 @@
   if(phase==='speaking'){setPhase('speaking',30000);return;}
   if(phase==='ack'||phase==='thinking'){setPhase('thinking',2200);return;}
   if(phase==='listening'){
-   setPhase('online');passLight();return;
+   setPhase('listening',30000);return;
   }
   if(['listening-end','end','stop','text'].includes(phase))setPhase('online');
+ });
+ document.addEventListener('seyveo:wake-state',event=>{
+  wakeState=event.detail||{};
+  refresh();
+ });
+ document.addEventListener('seyveo:voice-status',event=>{
+  const stage=event.detail?.stage;
+  if(!['preparing','playing','idle','error'].includes(stage))return;
+  voiceStage=stage;
+  if(stage==='idle'||stage==='error'){
+   if(assistantPhase==='speaking'||assistantPhase==='thinking'){
+    clearTimeout(phaseTimer);assistantPhase='online';
+   }
+  }
+  refresh();
  });
  window.addEventListener('offline',()=>refresh());
  window.addEventListener('online',()=>refresh({onEntry:true}));
@@ -98,6 +120,7 @@
    line.classList.remove('sv-home-status-light-running');
   }else{
    lastInteractionAt=Date.now();
+   wakeState=window.SEYVEO_WAKE?.state?.()||{};
    refresh({onEntry:true});
   }
  });
