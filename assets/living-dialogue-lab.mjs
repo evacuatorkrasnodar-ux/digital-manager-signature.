@@ -1,5 +1,7 @@
 import {createLivingDialogue} from '../server/living-dialogue.mjs';
 import {createNavigationTopicSupport} from '../server/navigation-topic-support.mjs';
+import {createVoiceRecovery} from '../server/voice-recovery.mjs';
+const recovery=createVoiceRecovery();
 const $=id=>document.getElementById(id);
 const voice=window.SEYVEO_PRIVATE_VOICE,cmd=window.SEYVEO_COMMAND,scope='living-dialogue-lab';
 const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -51,8 +53,8 @@ async function listen(){
  const r=new Rec();recognition=r;r.lang='ru-RU';r.continuous=false;r.interimResults=false;let phrase='',failed=false;
  r.onresult=e=>{for(let i=e.resultIndex||0;i<e.results.length;i++){if(e.results[i].isFinal!==false)phrase+=(phrase?' ':'')+(e.results[i][0]?.transcript||'')}};
  r.onerror=e=>{if(e.error!=='aborted'&&e.error!=='no-speech'){failed=true;note('Микрофон: '+e.error)}};
- r.onend=()=>{if(recognition!==r)return;recognition=null;const waiter=ending;ending=null;waiter?.resolve();if(waiter||!active||id!==epoch||mode!=='listening')return;audioType('playback');if(failed){stop();return}if(phrase.trim())void accept(phrase);else status('Не услышала. Напиши фразу или нажми «Перебить».')};
- try{audioType('play-and-record');r.start()}catch(e){recognition=null;note('Не удалось начать запись: '+e.message);status('Распознавание недоступно. Можно написать фразу.')}
+ r.onend=()=>{if(recognition!==r)return;recognition=null;const waiter=ending;ending=null;waiter?.resolve();if(waiter||!active||id!==epoch||mode!=='listening')return;audioType('playback');if(failed){stop();status(recovery.message('microphone'));return}if(phrase.trim())void accept(phrase);else status(recovery.message('silence'))};
+ try{audioType('play-and-record');r.start()}catch(e){recognition=null;note('Не удалось начать запись: '+e.message);status(recovery.message('microphone'))}
 }
 function phase(p){
  mode=p;clearTimeout(idleTimer);
@@ -66,12 +68,12 @@ function stop(){active=false;++epoch;clearTimeout(idleTimer);dialogue?.close();v
 async function accept(text){
  if(!active||mode!=='listening')return;
  note('Ты: '+text);const result=await dialogue.accept(text);
- if(result.kind==='error'){note('Ошибка испытания. Проверь сервер, голос и разрешения.');stop()}
+ if(result.kind==='error'){const message=recovery.message(result.stage==='voice'?'voice':result.stage==='microphone'?'microphone':'general');note(message);stop();status(message)}
 }
 if(!privateHost||!voice||!cmd||!window.SEYVEO_INTENT_NAV){status('Нужен личный сервер SEYVEO');$('start').disabled=true}
 else{
  const support=createNavigationTopicSupport({understandCommand:cmd.understand,understandNavigation:window.SEYVEO_INTENT_NAV.understand});
- dialogue=createLivingDialogue({understand:support.understand,topics:support.topics,confirmTopics:true,characterEnabled:true,initiativeEnabled:true,expressionEnabled:true,isReady:()=>false,releaseMic,play,askIntelligence,
+ dialogue=createLivingDialogue({understand:support.understand,topics:support.topics,confirmTopics:true,characterEnabled:true,initiativeEnabled:true,expressionEnabled:true,recoveryEnabled:true,isReady:()=>false,releaseMic,play,askIntelligence,
  // No cache inventory is available in this page. Never claim a clip is ready.
  existingReply:async({intent})=>{const safe={hello:'Привет!',presence:'Я здесь.',thanks:'Пожалуйста.',identity:'Я Сэйви.'};return {text:safe[intent]||'Давай поговорим.'}},
  executeCommand:async({intent})=>{note('Распознана команда: '+intent+' (не выполнена)');return {text:'Команда распознана. Это испытательный режим.'}},
