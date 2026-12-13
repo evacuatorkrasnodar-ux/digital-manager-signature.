@@ -73,11 +73,13 @@
   const id=trace.enabled?journalId():null;activeJournalId=id;
   announce('preparing',parts.length>1?('Часть '+(index+1)+' из '+parts.length):'');
   try{
+   window.SEYVEO_VOICE_DEBUG?.add('АУДИО запрос: '+parts[index]);
    const response=await fetch('/api/seyveo-private-tts',{
     method:'POST',credentials:'same-origin',signal:abort.signal,
     headers:{'content-type':'application/json'},
     body:JSON.stringify({text:parts[index],journal:trace.enabled,...(trace.enabled?{trace:{id,question:trace.question,route:trace.route,device:trace.device}}:{})})
    });
+   window.SEYVEO_VOICE_DEBUG?.add('АУДИО HTTP '+response.status);
    if(!response.ok){
     const data=await response.json().catch(()=>({}));
     throw Error(data.error||'Ошибка голосового сервера: '+response.status);
