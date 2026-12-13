@@ -171,7 +171,7 @@ export function adaptOriginalHome(html){
  let served=html.replace(marker,()=>BRIDGE).replace('Демо · ИИ не подключён</small>','Локальный ИИ · Qwen3 4B</small>');
  // In the LOCAL copy only: keep the composer awake after the first question.
  const armIdle='function armComposerIdle(){';
- const voiceFallback=' const answer=getDemoAnswer(phrase);';
+ const voiceFallback=" const answer=commandsOnly?(uncertain?.message||'Хм… Не совсем поняла. Можешь повторить?'):getDemoAnswer(phrase);";
  const boot='restoreDraft();setComposerMode(composerMode);render();syncAppPage();';
  if(!served.includes(armIdle)||!served.includes(voiceFallback)||!served.includes(boot)){
   console.error('[SEYVEO Home] Optional voice hook changed; refusing unconnected Home.');
@@ -179,7 +179,7 @@ export function adaptOriginalHome(html){
  }
  served=served.replace(armIdle,armIdle+'if(window.SEYVEO_LOCAL_CHAT_ACTIVE)return;');
  served=served.replace(voiceFallback,
-  '  if(window.SEYVEO_LOCAL_VOICE_BRIDGE?.(phrase))return;\n'+voiceFallback);
+  '  if(!commandsOnly&&window.SEYVEO_LOCAL_VOICE_BRIDGE?.(phrase))return;\n'+voiceFallback);
  served=served.replace(boot,LOCAL_VOICE_UI+'\n'+boot);
  // Locate the existing submit handler independently of optional input normalization.
  // The approved Russian keyboard-layout helper may change the q expression.
