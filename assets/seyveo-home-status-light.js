@@ -53,10 +53,10 @@
  }
  function refresh({onEntry=false}={}){
   const actualPhase=voiceStage==='playing'?'speaking':
-   voiceStage==='preparing'?'thinking':
+   voiceStage==='preparing'||window.SEYVEO_LOCAL_PENDING?'thinking':
    assistantPhase!=='online'?assistantPhase:
-   wakeState.replying?'thinking':
-   wakeState.active&&wakeState.armed&&wakeState.ready?'listening':'online';
+   wakeState.active&&wakeState.replying?'thinking':
+   wakeState.active&&wakeState.ready?'listening':'online';
   const next=navigator.onLine===false?'offline':actualPhase;
   if(next!==state){
    state=next;
@@ -79,7 +79,8 @@
  document.addEventListener('seyveo:assistant-presence',event=>{
   const phase=event.detail?.phase;
   if(phase==='speaking'){setPhase('speaking',30000);return;}
-  if(phase==='ack'||phase==='thinking'){setPhase('thinking',2200);return;}
+  if(phase==='thinking'){setPhase('thinking');return;}
+  if(phase==='ack'){setPhase('thinking',2200);return;}
   if(phase==='listening'){
    setPhase('listening',30000);return;
   }
@@ -108,7 +109,7 @@
   window.addEventListener(name,transition);
  window.addEventListener('hashchange',()=>{
   lastInteractionAt=Date.now();
-  if(homeVisible())passLight();
+  refresh({onEntry:true});
  });
  window.addEventListener('seyveo:route-changed',()=>{
   lastInteractionAt=Date.now();
@@ -133,6 +134,11 @@
   if(state==='online'&&homeVisible()&&now-lastPassAt>=60000&&
      now-lastInteractionAt>=45000)passLight();
  },15000);
+ // Reconcile on return and when the recognizer has started before this module.
+ window.addEventListener('pageshow',()=>{
+  wakeState=window.SEYVEO_WAKE?.state?.()||wakeState;
+  refresh({onEntry:true});
+ });
  window.SEYVEO_HOME_STATUS_LIGHT=Object.freeze({getState:()=>state});
  refresh();
 })();
