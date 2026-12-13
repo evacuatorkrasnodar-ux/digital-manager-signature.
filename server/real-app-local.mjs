@@ -3,6 +3,7 @@
    production index.html, plasma, layouts, local data or public app.
  */
 import {createServer, get as radioHttpGet} from 'node:http';
+import {createHash,randomUUID} from 'node:crypto';
 import {Transform} from 'node:stream';
 import {readFileSync,writeFileSync,mkdirSync,renameSync} from 'node:fs';
 import {lookupMusicReleases} from './music-discovery.mjs';
@@ -79,6 +80,18 @@ function recoverDocumentRequest(question){
 }
 
 const ROOT=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+// Fingerprint the actual files served by the shared PC/iPhone app.
+const CORE_BUILD_FILES=Object.freeze(['index.html','sayvi-chat-new.html','assets/seyveo-command-engine.js','assets/wake-mode.js','assets/seyveo-private-voice.js','server/real-app-local.mjs','server/voice-cache.mjs','server/voice-worker.mjs','server/seyveo-voice-school/voice_worker.py','server/seyveo-voice-school/voice-cache-phrases.json']);
+function coreBuildFingerprint(root){
+ const hash=createHash('sha256');let complete=true;
+ for(const file of CORE_BUILD_FILES){
+  hash.update(file+'\n');
+  try{hash.update(createHash('sha256').update(readFileSync(resolve(root,file))).digest('hex'));}
+  catch{complete=false;hash.update('missing');}
+  hash.update('\n');
+ }
+ return {id:hash.digest('hex').slice(0,16),complete};
+}
 const HOST='127.0.0.1',PORT=8790,ORIGIN='http://127.0.0.1:8790';
 const TYPES={'.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.woff2':'font/woff2','.woff':'font/woff','.avif':'image/avif','.gif':'image/gif','.mp4':'video/mp4','.webm':'video/webm','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.wav':'audio/wav','.mp3':'audio/mpeg','.json':'application/json','.webmanifest':'application/manifest+json','.ico':'image/x-icon'};
 const HEADERS={
@@ -344,6 +357,9 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
  const memories=memoryStore||createMemoryStore();
  const proposals=learningQueue||createLearningQueue({approveExample:addApprovedExample});
  const voiceRunner=createVoiceWorker();
+ const coreBuild=coreBuildFingerprint(ROOT),instanceId=randomUUID();
+ console.log('[SEYVEO Core] Build:',coreBuild.id,'Instance:',instanceId,'Files:',coreBuild.complete?'ok':'missing');
+ console.log('[SEYVEO Core] Project:',ROOT);
  const fixedVoiceCache=createFixedVoiceCache();
  const dialogueVoiceManifest=JSON.parse(readFileSync(new URL('./seyveo-voice-school/voice-cache-phrases.json',import.meta.url),'utf8'));
  const localSmallTalk=createLocalSmallTalk(dialogueVoiceManifest.personality);
@@ -827,7 +843,8 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
     // Request order is preserved: never run two CPU syntheses concurrently.
     // A cancelled browser may leave an in-flight synthesis; a retry can reuse it.
     const fixed=isFixedVoicePhrase(phrase);
-    if(fixed&&!await fixedVoiceCache.approved()){
+    // Every reply, cached or newly synthesized, must use the approved voice.
+    if(!await fixedVoiceCache.approved()){
      send(res,503,{error:'Утверждённый голос Сэйви не активирован.'});return;
     }
     let wav=fixed?await fixedVoiceCache.read(phrase):voiceCache.get(phrase);
@@ -846,19 +863,17 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
        try{
         const output=join(folder,'reply.wav');
         // Same approved Qwen3-TTS voice and reference recording, unchanged.
-        if(fixed){
-         await voiceRunner.warmup();
-         if(voiceRunner.voiceIdentity()!=='approved'||!await fixedVoiceCache.approved())throw Error('Для этой фразы нужен утверждённый голос Сэйви. Перезапусти сервер после активации.');
-        }
+        await voiceRunner.warmup();
+        if(voiceRunner.voiceIdentity()!=='approved'||!await fixedVoiceCache.approved())throw Error('Для этой фразы нужен утверждённый голос Сэйви. Перезапусти сервер после активации.');
         const spoken=prepareRussianSpeech(spokenCalendarDate(phrase));
         // Preserve the approved cache; normalize only newly synthesized speech.
         await voiceRunner.generate(spoken.length<=450?spoken:phrase,output);
         const bytes=await readFile(output);
         if(bytes.length<44||bytes.length>15000000)throw Error('Неподдерживаемый размер аудио.');
-        if(fixed){
-         if(!await fixedVoiceCache.approved())throw Error('Утверждённый голос больше недоступен.');
-         await fixedVoiceCache.store(phrase,bytes);
-        }else rememberWav(phrase,bytes);
+        if(!await fixedVoiceCache.approved())throw Error('Утверждённый голос больше недоступен.');
+        if(fixed)await fixedVoiceCache.store(phrase,bytes);
+        else rememberWav(phrase,bytes);
+        console.log('[SEYVEO Voice] Generated with approved voice.');
         return bytes;
        }finally{
         await rm(folder,{recursive:true,force:true}).catch(()=>{});
@@ -1378,7 +1393,8 @@ export function createRealLocalServer({memoryStore,learningQueue,searchProvider,
     const data=await response.json();
     online=response.ok&&Array.isArray(data.models)&&data.models.some(m=>m.name==='qwen3:4b-instruct');
    }catch{}
-   send(res,200,{online,model:'qwen3:4b-instruct',cloud:false});return;
+   const current=coreBuildFingerprint(ROOT);
+   send(res,200,{online,model:'qwen3:4b-instruct',cloud:false,core:{build:coreBuild.id,instance:instanceId,filesComplete:coreBuild.complete&&current.complete,restartRequired:current.id!==coreBuild.id},voice:{approvedReference:await fixedVoiceCache.approved(),worker:voiceRunner.voiceIdentity()||'not-started',policy:'approved-only'}});return;
   }
   if(req.method==='GET'){
    const file=localFile(path);
