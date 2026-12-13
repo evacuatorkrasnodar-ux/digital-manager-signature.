@@ -34,8 +34,32 @@ function russianQuantity(value){
  if(fraction){const k=Number(fraction),den=[null,['десятая','десятых','десятых'],['сотая','сотых','сотых'],['тысячная','тысячных','тысячных']][fraction.length];return {spoken:sign+words(n,true)+' '+(n%10===1&&n%100!==11?'целая':'целых')+' '+words(k,true)+' '+(k%10===1&&k%100!==11?den[0]:den[2])+' '+a[1]+suffix,unit:a[1]};}
  return {spoken:sign+words(n,f)+' '+forms(n,a)+suffix,unit:forms(n,a)};
 }
+function expandScheduledTime(text){
+ const make=(h,m,afterV)=>{
+  const hour=russianQuantity(h+' час').spoken;
+  if(m===0)return hour+(afterV?'':' ровно');
+  let minute=russianQuantity(m+' минута').spoken;
+  if(afterV&&m%10===1&&m%100!==11)minute=minute.replace(/одна минута$/u,'одну минуту');
+  return hour+' '+minute;
+ };
+ return text.replace(/(^|[.!?]\s+)((?:(?:Встреча|Звонок|Будильник|Напоминание|Начало|Окончание|Выезд|Приём)(?: назначен[ао]?| запланирован[ао]?)? (?:на |в ))|(?:Время|Начало|Окончание)(?: — |: ))([01]?\d|2[0-3]):([0-5]\d)(?=$|[.!?](?:\s|$))/giu,
+ (all,boundary,prefix,h,m)=>boundary+prefix+make(Number(h),Number(m),/\s(?:в|на)\s$/iu.test(prefix)));
+}
+function expandScheduledDate(text){
+ const days=['','первое','второе','третье','четвёртое','пятое','шестое','седьмое','восьмое','девятое','десятое','одиннадцатое','двенадцатое','тринадцатое','четырнадцатое','пятнадцатое','шестнадцатое','семнадцатое','восемнадцатое','девятнадцатое','двадцатое'];
+ const months=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+ const ord=n=>n<=20?days[n]:n===30?'тридцатое':(n<30?'двадцать ':'тридцать ')+days[n%10];
+ const gen=s=>s.replace(/третье$/u,'третьего').replace(/ое$/u,'ого');
+ return text.replace(/(^|[.!?]\s+)((?:Встреча|Звонок|Напоминание|Приём|Выезд)(?: назначен[ао]?| запланирован[ао]?)?(?: на)? )(\d{1,2}) (января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)(?=$|[.!?](?:\s|$))/giu,
+ (all,boundary,prefix,d,month)=>{
+ const n=Number(d),idx=months.indexOf(month.toLowerCase()),max=[31,29,31,30,31,30,31,31,30,31,30,31][idx];
+ if(n<1||n>max)return all;
+ return boundary+prefix+(/ на $/iu.test(prefix)?ord(n):gen(ord(n)))+' '+month;
+ });
+}
 export function prepareRussianSpeech(text,{repairOnly=false}={}){
- const source=String(text||'');
+ const original=String(text||'');
+ const source=repairOnly?original:expandScheduledDate(expandScheduledTime(original));
  // Only standalone quantities and explicit nominative answer shapes.
  // Do not guess case in free-form sentences, identifiers or quoted text.
  const re=/(^|[.!?]\s+)((?:В твоей медиатеке |Громкость(?: плеера SEYVEO)?(?: —|:)? |Сегодня записано |До цели осталось |В журнале за сегодня |Стоимость(?: —|:)? |Цена(?: —|:)? |Температура(?: —|:)? |Частота(?: —|:)? |Длительность(?: —|:)? |Расстояние(?: —|:)? |Вес(?: —|:)? |Осталось |Итого(?: —|:)? )?)([+-]?(?:\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+)(?:[,.]\d{1,3})?)(\s*)([а-яёa-z%₽°]+\.?)(\s+(?:воды|сна))?(?=$|[.!?](?:\s|$))/giu;
