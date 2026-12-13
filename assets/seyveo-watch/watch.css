@@ -659,6 +659,16 @@
 #svWatchGallery.is-power-saver:not(.is-saver-editing) .sw-saver-restart{pointer-events:auto}
 
 
+/* Ambient finishing: quiet metadata and satin round Digital Hi-Fi bezel.
+   No geometry, palette, dial hands or other faces are changed. */
+#svWatchGallery.is-power-saver:not(.is-saver-editing) > .sw-saver-review strong{font-weight:400;opacity:.82}
+#svWatchGallery.is-power-saver:not(.is-saver-editing) > .sw-saver-review strong::before{opacity:1}
+#svWatchGallery.is-power-saver:not(.is-saver-editing) > .sw-saver-return span{opacity:.50}
+#svWatchGallery.is-power-saver:not(.is-saver-editing) > .sw-stage[data-face="hifi"][data-shape="round"] .sw-round-surface > g[fill="none"] > circle:nth-child(2){stroke-opacity:.72}
+#svWatchGallery.is-power-saver:not(.is-saver-editing) > .sw-stage[data-face="hifi"][data-shape="round"] .sw-round-surface > g[fill="none"] > circle:nth-child(3){stroke-opacity:.87}
+#svWatchGallery.is-power-saver:not(.is-saver-editing) > .sw-stage[data-face="hifi"][data-shape="round"] .pw-clock-bezel-outer{stroke-opacity:.84}
+#svWatchGallery.is-power-saver:not(.is-saver-editing)[data-saver-music-playing="false"] > .sw-stage[data-face="hifi"]:not(.is-remote-open) #sw-bars{visibility:hidden}
+
 /* Ambient: three matching dial surfaces, directly following the gesture.
    Only the center has the shared live renderer; previews are static SVG. */
 #svWatchGallery .sw-saver-carousel,#svWatchGallery .sw-saver-picker-label{display:none!important}
