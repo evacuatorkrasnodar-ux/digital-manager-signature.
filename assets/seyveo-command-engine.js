@@ -613,7 +613,10 @@ function musicSafety(q){
  return null;
 }
 function matchSpoken(q){
+ if(/^(?:(?:ой|ну)[,\s]+)?нет[,\s]+(?:я )?не это имел(?:а)? в виду$/u.test(q))return {q,intent:'conversation.correction'};
  const safe=musicSafety(q);if(safe)return safe;
+ if(/^(?:включи|поставь) (?:мне )?(?:что-нибудь|что нибудь) (?:спокойное|расслабляющее|веселое|энергичное)$/u.test(q))return {q,intent:'music.mood.clarify'};
+ if(/^(?:сделай )?(?:чуть(?:[- ]чуть)?|чуток|немного|слегка) (?:по)?(тише|громче)$/u.test(q))return {q,intent:/тише$/u.test(q)?'music.quieter':'music.louder',step:5};
  const direct=grammar.find(x=>x[1].test(q));if(direct)return {q,intent:direct[0]};
  const canonical=Object.hasOwn(spokenAliases,q)?spokenAliases[q]:null;
  if(canonical){const found=grammar.find(x=>x[1].test(canonical));if(found)return {q:canonical,intent:found[0]};}
@@ -639,6 +642,9 @@ const quickAliases=Object.freeze({
  "дальше":"следующий трек","следующая":"следующий трек","следующий":"следующий трек",
  "другую":"следующий трек","другой":"следующий трек","не эту":"следующий трек","переключи":"следующий трек","пропусти":"следующий трек","давай другую":"следующий трек",
  "назад":"предыдущий трек","предыдущая":"предыдущий трек","предыдущий":"предыдущий трек","верни прошлую":"предыдущий трек","давай ту что была":"предыдущий трек",
+ "нет давай другую песню":"следующий трек","нет давай другую":"следующий трек","нет не эту":"следующий трек",
+ "верни ту которая играла до этого":"предыдущий трек","верни ту что играла до этого":"предыдущий трек",
+ "эту оставь мне нравится":"добавь в избранное","эта мне нравится":"добавь в избранное","оставь эту в избранном":"добавь в избранное",
  "стоп":"пауза","хватит":"пауза","останови":"пауза","выключи":"пауза",
  "продолжи":"играй дальше","продолжай":"играй дальше","играй":"играй дальше","включай":"играй дальше",
  "еще раз":"сначала","повтори":"сначала","давай по новой":"сначала",
@@ -675,6 +681,8 @@ function execute(intent,q,step){
  const reply=(message,status)=>result(intent,message,status);
  switch(intent){
  case 'music.nochange':return reply('Хорошо, ничего не меняю.','unchanged');
+ case 'conversation.correction':return reply('Поняла. Скажи, что именно ты хочешь.','clarify');
+ case 'music.mood.clarify':return reply('Какой жанр включить? Например, джаз или классику.','clarify');
  case 'time':{const d=new Date();return reply('Сейчас '+new Intl.DateTimeFormat('ru-RU',{hour:'numeric',minute:'2-digit'}).format(d)+'.')}
  case 'date.tomorrow':{const d=new Date();d.setDate(d.getDate()+1);return reply('Завтра '+new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(d)+'.');}
  case 'network.status':return reply(w.navigator?.onLine===false?'Устройство сейчас не в сети.':'Устройство сообщает о подключении к сети. Доступность интернета отдельно не проверяла.');
@@ -997,7 +1005,7 @@ function execute(intent,q,step){
  const action=aliases[intent]&&w.SEYVEO_MUSIC_ACTIONS?.handle?.(aliases[intent]);
  return action?{...action,intent}:reply('Эта функция сейчас недоступна.','unavailable');
 }
-function handle(raw){const parsed=parseSpoken(raw);if(!parsed)return null;const {q,intent}=parsed;try{return execute(intent,q)}catch(error){console.error('[SEYVEO Command]',intent,error);return result(intent,'Не удалось выполнить команду. Попробуй ещё раз.','error')}}
+function handle(raw){const parsed=parseSpoken(raw);if(!parsed)return null;const {q,intent}=parsed;try{return execute(intent,q,parsed.step)}catch(error){console.error('[SEYVEO Command]',intent,error);return result(intent,'Не удалось выполнить команду. Попробуй ещё раз.','error')}}
 // Fallbacks do not execute actions or claim knowledge. Separate unclear speech from a question beyond command mode.
 const fallbackPools=Object.freeze({
  "unclear": [
@@ -1027,5 +1035,5 @@ function fallback(raw,kind){
  const lines=fallbackPools[key],id='fallback:'+key,i=rotation.get(id)||0;rotation.set(id,(i+1)%lines.length);
  return result('fallback.'+key,lines[i],key==='unclear'?'clarify':'answer');
 }
-w.SEYVEO_COMMAND=Object.freeze({understand,handle,understandQuick,handleQuick,fallback,version:15,intents:()=>[...grammar.map(x=>x[0]),'music.nochange']});
+w.SEYVEO_COMMAND=Object.freeze({understand,handle,understandQuick,handleQuick,fallback,version:16,intents:()=>[...grammar.map(x=>x[0]),'music.nochange','music.mood.clarify','conversation.correction']});
 })();
