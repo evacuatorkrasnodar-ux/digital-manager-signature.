@@ -11,7 +11,7 @@ const calm=new Set(['Привет!','Доброе утро!','Добрый де�
 export function createVoiceCharacter(){
  let style='balanced',humor=true;
  const used=new Map();
- function reset(){style='balanced';humor=true;used.clear()}
+ function reset(preferences={}){style=['balanced','concise','warm'].includes(preferences.style)?preferences.style:'balanced';humor=typeof preferences.humor==='boolean'?preferences.humor:true;used.clear()}
  function control(raw){
   const q=characterNorm(raw);
   if(directives.has(q)){const [next,answer]=directives.get(q);style=next;return {kind:'character-reply',answer}}
