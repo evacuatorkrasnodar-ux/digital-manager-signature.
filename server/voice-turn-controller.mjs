@@ -24,10 +24,12 @@ export function createVoiceTurnController({session,router,releaseMic,respond,pla
   const current=()=>token===generation&&!abort.signal.aborted;
   const valid=expected=>current()&&session.snapshot().state===expected;
   const stale=()=>{if(current())close();return {kind:'cancelled'};};
+  let failureStage='microphone';
   try{
    phase('releasing-mic');
    await releaseMic({signal:abort.signal});
    if(!valid('thinking'))return stale();
+   failureStage='response';
    const route=router.route(raw,{active:true,dialogue,context:turn.context});
    if(route.kind==='stop'){close();return route;}
    let answer;
@@ -38,14 +40,15 @@ export function createVoiceTurnController({session,router,releaseMic,respond,pla
    }
    if(!valid('thinking'))return stale();
    if(!session.reply(turn.id,answer?.text,{privateTurn:answer?.privateTurn===true})){close();return {kind:'error'};}
+   failureStage='voice';
    phase('speaking');
    await play(answer.text,{signal:abort.signal,route});
    if(!valid('speaking'))return stale();
    if(!session.playbackEnded(turn.id)){close();return {kind:'error'};}
-   job=null;phase('listening');return {kind:'answered',route:route.kind};
+   job=null;phase('listening');return {kind:'answered',route:route.kind,...(answer.recovered?{recovered:true}:{})};
   }catch{
    if(!current())return {kind:'cancelled'};
-   close();return {kind:'error'};
+   close();return {kind:'error',stage:failureStage};
   }
  }
  return Object.freeze({open,close,interrupt,accept,snapshot:()=>session.snapshot()});
